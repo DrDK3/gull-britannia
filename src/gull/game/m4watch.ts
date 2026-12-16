@@ -55,6 +55,15 @@ export const MARSHAL = { shortWalk: 8, relayAt: 5.4, leaveAt: 11, hears: 55 } as
  * off the casing.
  */
 export const TAKES_WAIT = 4.4;
+/**
+ * (walkout, D109) Matros Ilyin's letter home, at the mess table under the pipe run: he writes, reads it back to himself
+ * and seals it (s). Writing or reading, he looks up at a gull carrying something along the pipe over him; sealing it,
+ * his eyes are on the flap. His place in the boat's frame.
+ */
+export const LETTER = { writes: 24, reads: 6, seals: 10 } as const;
+export const LETTER_AT = { a: 8.4, c: -0.3 } as const;
+/** (walkout) He is at his table if within this of his place (m, in plan). */
+const AT_TABLE_M = 1.2;
 /** Borovsky's round: takes the crate at the plank, hands it down, watches the hatch. */
 const TAKES = 0;
 const HANDS = 1;
@@ -79,6 +88,8 @@ export class M4Watch implements StealthDirector {
   chaikin!: Guard;
   golubev!: Guard;
   krull!: Guard;
+  /** (walkout) Matros Ilyin, writing home at the mess table. */
+  ilyin!: Guard;
   ratings: Guard[] = [];
   /** Men up on deck (the alarm), and their places there. */
   readonly onDeck = new Set<Guard>();
@@ -213,10 +224,13 @@ export class M4Watch implements StealthDirector {
       this.ratingRound.push(round);
       this.ratings.push(crew(`rating${i + 1}`, i ? 'Matros Pavlov' : 'Matros Kotov', 'the forward torpedo room', round));
     }
-    crew('mess', 'Matros Ilyin', 'the crew space', [
-      { ...at({ a: 8.4, c: -0.3 }), yaw: PORT, wait: 20, anim: 'read', label: 'writes home at the mess table' },
-      { ...at({ a: 8.4, c: -0.3 }), yaw: PORT, wait: 6, anim: 'stretch', label: 'reads it back to himself' },
-    ]);
+    // (walkout, D109) His letter: the tell is said as he finishes reading it back, and sealing it he licks the flap.
+    const letter = pool('m4', 'ilyin').extra!['letter']!;
+    this.ilyin = crew('mess', 'Matros Ilyin', 'the crew space', [
+      { ...at(LETTER_AT), yaw: PORT, wait: LETTER.writes, anim: 'read', label: 'writes home at the mess table' },
+      { ...at(LETTER_AT), yaw: PORT, wait: LETTER.reads, anim: 'stretch', label: 'reads it back to himself', tell: { before: 1.5, say: letter[0] } },
+      { ...at(LETTER_AT), yaw: PORT, wait: LETTER.seals, anim: 'sip', label: 'seals his letter, his eyes on the flap' },
+    ], guardLines(pool('m4', 'ilyin')));
     crew('helm', 'Starshina Sokol', 'the control room', [
       { ...at(SPOT.helm), yaw: STBD, wait: 14, anim: 'idle', label: 'at the planes' },
       { ...at({ a: -13.2, c: 0.5 }), yaw: AFT, wait: 5, anim: 'look_around', label: 'looks aft, into the galley' },
@@ -264,6 +278,21 @@ export class M4Watch implements StealthDirector {
   golubevListening(): boolean {
     const g = this.golubev;
     return g.state === GuardState.Routine && g.atStep;
+  }
+
+  /** (walkout) Ilyin is at his mess table (on his round, or wondering there), not aft for the tea nor on deck. */
+  ilyinAtTable(): boolean {
+    const g = this.ilyin;
+    if (this.onDeck.has(g)) return false;
+    const p = at(LETTER_AT);
+    return Math.hypot(g.pos.e - p.e, g.pos.n - p.n) < AT_TABLE_M;
+  }
+
+  /** (walkout) Seconds Ilyin has left sealing his letter, his eyes on the flap: 0 unless he is at it. */
+  sealLeft(): number {
+    const g = this.ilyin;
+    if (g.state !== GuardState.Routine || g.routineStep !== 2 || !g.atStep) return 0;
+    return g.stepTimeLeft;
   }
 
   /** (middles) When Golubev, gone aft with his log, will turn back for his set (mission time, s); -1 if he has not. */

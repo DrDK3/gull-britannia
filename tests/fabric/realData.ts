@@ -22,6 +22,7 @@ import { fillBehindQuays } from '../../src/sim/env/quays';
 import { DartGeo } from '../../src/sim/geo/dart';
 import { layKingswearFormation } from '../../src/render/layout67/kingswearFormation';
 import { cutBehindHouses, roadPoints, withoutShelves } from '../../src/render/layout67/hillCut';
+import { layPetroxYard, withoutPetroxYard } from '../../src/render/layout67/petroxYard';
 import { housesToCut } from '../../src/render/layout67/hillCutSkips';
 import { layBoatFloat, levelBoatFloat, squareBoatFloatCorners } from '../../src/render/boatfloatPlan';
 import { decodeGridPlanes, isGzip } from '../../src/sim/geo/pack';
@@ -71,6 +72,8 @@ export function realTownData(): RealTown {
   const filled = quays.length ? fillBehindQuays(town, quays) : Float32Array.from(town.values);
   // As src/render/dart.ts: Bayard's Cove Fort's yard cut out of the cliff, before the roads read the ground.
   layFortYard(t, filled);
+  // As src/render/dart.ts: St Petrox's yard cut to the church's floor, before the roads read the ground.
+  const petroxCut = layPetroxYard(t, filled);
   // As src/render/dart.ts: the Boat Float's quays made level before the roads read the ground.
   const floatBed = levelBoatFloat(t, filled);
   const sample = (values: Float32Array, e: number, n: number): number | undefined => {
@@ -104,7 +107,7 @@ export function realTownData(): RealTown {
   // As src/render/dart.ts: the Embankments' parking aprons, laid before anything is stood on the street.
   layEmbankmentAprons(net, roads.roads, groundAt, features.buildings);
   // As src/render/dart.ts (`streetGroundAt`): the ground without the houses' shelves, which the terrace rule reads.
-  const street = withoutShelves(uncut, cut, carved);
+  const street = withoutPetroxYard(withoutShelves(uncut, cut, carved), petroxCut);
   const streetGroundAt = (e: number, n: number) => rdycPlatformAt(e, n) ?? sample(street, e, n) ?? geo.bedElevation(n, e);
   cached = { features, roads, net, groundAt, streetGroundAt, quays, town: { spec: t, values: carved }, geo };
   return cached;

@@ -28,7 +28,9 @@ describe('the 1967 landmarks', () => {
     // Pannier Market (about 6 500) were drawn here; the frame's budget is held by tests/e2e/budget.e2e.cjs.
     // handoff: (station67) 42,288 before Kingswear's booking office, platform and footbridge were drawn as built
     // (about 2,800 more, after their flat faces were made two triangles each); the frame's budget moved by under 1 per cent.
-    expect(lm.stats.triangles).toBeLessThan(46000);
+    // Gull Britannia: (the lead, O-69) 45,470 before the nine inns' hanging signs, lamps and blackboards and the two
+    // fronts with drawn joinery (about 2,150 in all, src/render/landmarks67/inns.ts); the budget suite passed with them.
+    expect(lm.stats.triangles).toBeLessThan(48500);
     let meshes = 0;
     lm.group.traverse((o) => {
       if ((o as { isMesh?: boolean }).isMesh) meshes += 1;

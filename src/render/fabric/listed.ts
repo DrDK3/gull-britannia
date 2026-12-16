@@ -3212,6 +3212,16 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     note: 'Two houses and the public house by the higher ferry: one long range of painted rubble, two storeys, slate-hung above, with a canted bay to the first floor at the inn end. The data has a flat-topped block 44 m across that takes in the later extensions behind. Drawn as the one range along the road (TOWN_BLOCKS); the yard behind is open.',
   },
   {
+    k: 3174,
+    at: [-269, 957],
+    name: 'The Floating Bridge Inn: the bar at the ferry’s slip',
+    entry: '1297083',
+    front: { finish: FINISH.paint, wall: WHITE },
+    side: { finish: FINISH.paint },
+    also: [{ faces: 57 }, { faces: 147 }],
+    note: 'The inn’s low range at the head of the higher ferry’s slip, the house the name board and the sign hang on: painted like the listed range it stands against, with windows to the slip and to the road. The data’s heights are kept (E: that this outline is part of the inn of 1967, and its paint; nobody has yet said what it was then).',
+  },
+  {
     k: 3520,
     at: [17.8, -496.3],
     name: 'Paradise Point and Oriel House, Warfleet',

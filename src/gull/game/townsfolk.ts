@@ -31,6 +31,7 @@
  * Only people within THINK_M of the gull think; the rest walk or stand. DOM-free, three.js-free, deterministic.
  */
 import { Mover, type MoverContext, type MoverDriver } from './movers';
+import type { RoadTraffic } from './roadTraffic';
 import type { Shape } from './scenery';
 import type { V3 } from './world';
 
@@ -328,6 +329,9 @@ interface Walk extends WalkState {
    * they mean to be (nothing, once it has gone by).
    */
   aside?: { e: number; n: number; toE: number; toN: number };
+  /** (cars and people) Stood aside for the road's traffic, not the tank; and when a place to stand was last looked for and not found (a step's count). */
+  asideCar?: boolean;
+  noAside?: number;
   /**
    * (the lead, O-39) A patrol's other soldier (their place among the folk), and whether this one is held up on their
    * own account (the gull, the tank, an answer): the mate stands while they are, and does not hold them up in turn.
@@ -387,6 +391,16 @@ export interface Folk {
   noticeFor: number;
   /** The gull's droppings have just come down on them (splatAt): they answer that next. */
   splatted?: boolean;
+  /**
+   * (cars and people) When a vehicle was last near them, and when a driver last stopped for them or its body was held
+   * off them (the driver's steps); for one who stands: where they have stepped back to out of a vehicle's way, and
+   * how long their own place has been clear (s).
+   */
+  carNear?: number;
+  inWay?: number;
+  heldOff?: number;
+  back?: { e: number; n: number };
+  clearFor?: number;
 }
 
 /** handoff: (garrison) A walker caught between the tank and the end of their path squeezes by after this (s). */
@@ -399,6 +413,31 @@ const ASIDE_MPS = 1.3;
 const ASIDE_MAX_M = 6;
 const ASIDE_ROOM_M = 0.5;
 const ASIDE_LEVEL_M = 0.35;
+
+/**
+ * Round "cars and people" (the owner, 16 Dec 2026: "Please ensure cars cannot go through people"; roadTraffic.ts has
+ * the driver's half). Someone on foot keeps out of a vehicle's body and out of its way (`carsWay`): a walker does not
+ * step into either (they wait at the edge, CAR_STEP_M short); one caught in a vehicle's way goes on out of it if
+ * their own way leaves it within CAR_OUT_M, and otherwise stands aside; one standing there steps back. A place to
+ * stand is the nearest within CAR_ASIDE_MAX_M that is clear of every way by CAR_AIR_M, on the level, and reached
+ * without crossing a body; they come back when their own place has been clear CAR_BACK_S. Only people a vehicle is
+ * near think about any of it (`carNear`, kept CAR_NEAR_TICKS steps), so the street's step costs what it did.
+ */
+const CAR_STEP_M = 0.9;
+const CAR_OUT_M = 3;
+const CAR_ASIDE_MAX_M = 4;
+const CAR_AIR_M = 0.25;
+/** One a vehicle's body is held off (it would turn or swing onto them) gives it this much room (m), within CAR_HARD_TICKS steps of being told. */
+const CAR_HARD_AIR_M = 0.7;
+const CAR_HARD_TICKS = 3;
+const CAR_BACK_S = 0.8;
+const CAR_NEAR_TICKS = 10;
+/** A driver's warning is heeded this many steps, and a place to stand is looked for again after this many. */
+const CAR_WARNED_TICKS = 30;
+const CAR_LOOK_AGAIN_TICKS = 30;
+/** The standing people are filed by squares of this size (m), for `within`. */
+const FILE_M = 16;
+const fileKey = (e: number, n: number) => (Math.floor(e / FILE_M) + 2048) * 4096 + Math.floor(n / FILE_M) + 2048;
 
 export class Townsfolk implements MoverDriver {
   readonly name = 'people';
@@ -415,6 +454,15 @@ export class Townsfolk implements MoverDriver {
    * about to be, 0 elsewhere, `r` m round (e, n). Walkers wait at its edge.
    */
   keepOut?: (e: number, n: number, r: number) => number;
+  /**
+   * handoff: (cars and people) The road's traffic (roadTraffic.ts RoadTraffic.wayAt): 2 where a vehicle's body is, 1
+   * where one is coming, 0 elsewhere, `r` m round (e, n) for feet at `h`.
+   */
+  carsWay?: (e: number, n: number, r: number, h?: number) => number;
+  /** (cars and people) The standing people by square (`within`), the walkers, and the list `within` answers with. */
+  private filed = new Map<number, Folk[]>();
+  private readonly walkers: Folk[] = [];
+  private readonly found: Mover[] = [];
   private t = 0;
   private ticks = 0;
   /** (U-7) Who is answering the gull now, if anyone, and when the next answer may begin (the driver's clock, s). */
@@ -445,6 +493,7 @@ export class Townsfolk implements MoverDriver {
       const p = { look: w.look, child: w.child, act: ACTS.walk, nature: w.nature, second: w.second, patrol: w.patrol };
       const walk: Walk = { seg: w.seg, dir: w.dir, s: w.s, v: w.v, side: w.side, pace: w.v, inside: false, mate: w.mate };
       this.folk.push({ i, key: i, mover, look: w.look, child: w.child, scale: w.scale, act: ACTS.walk, ...natureOf(p, i), walk, group: -1, away: false, facing: 0, pose: 'walk', progress: 0, phase: 'calm', t: 0, met: 0, fed: 0, cool: COOL_S, clear: true, done: false, noticeFor: NOTICE_S });
+      this.walkers.push(this.folk[this.folk.length - 1]!);
       this.movers.push(mover);
       i++;
     }
@@ -512,8 +561,67 @@ export class Townsfolk implements MoverDriver {
         f.mover.teleport(f.mover.pose.e, f.mover.pose.n, f.mover.pose.h, f.mover.pose.heading);
       }
       f.mover.active = !f.away && !(f.walk?.inside ?? false);
+      f.carNear = undefined;
+      f.inWay = undefined;
+      f.heldOff = undefined;
+      f.back = undefined;
+      f.clearFor = undefined;
     }
     this.near.length = 0;
+    // (cars and people) The standing people a driver looks for, by square: on their feet, on the ground.
+    this.filed = new Map();
+    for (const f of this.folk) {
+      if (!f.home || f.away || f.home.floating || f.act === ACTS.sit || f.act === ACTS.lounge) continue;
+      const k = fileKey(f.home.e, f.home.n);
+      const list = this.filed.get(k);
+      if (list) list.push(f);
+      else this.filed.set(k, [f]);
+    }
+  }
+
+  /**
+   * handoff: (cars and people) Everyone on their feet and about within `r` m of (e, n), as their movers, for the
+   * road's traffic (the list is reused: the caller's until the next call). Whoever is found knows a vehicle is near.
+   */
+  within(e: number, n: number, r: number): readonly Mover[] {
+    const out = this.found;
+    out.length = 0;
+    const tick = this.ticks;
+    for (const f of this.walkers) {
+      if (!f.mover.active) continue;
+      const p = f.mover.pose;
+      if (Math.abs(p.e - e) > r || Math.abs(p.n - n) > r) continue;
+      f.carNear = tick;
+      out.push(f.mover);
+    }
+    // (One who has stepped back is no more than CAR_ASIDE_MAX_M from where they are filed.)
+    const reach = r + CAR_ASIDE_MAX_M + 0.5;
+    const i0 = Math.floor((e - reach) / FILE_M);
+    const i1 = Math.floor((e + reach) / FILE_M);
+    const j0 = Math.floor((n - reach) / FILE_M);
+    const j1 = Math.floor((n + reach) / FILE_M);
+    for (let i = i0; i <= i1; i++) {
+      for (let j = j0; j <= j1; j++) {
+        const list = this.filed.get((i + 2048) * 4096 + j + 2048);
+        if (!list) continue;
+        for (const f of list) {
+          if (!f.mover.active) continue;
+          const p = f.mover.pose;
+          if (Math.abs(p.e - e) > r || Math.abs(p.n - n) > r) continue;
+          f.carNear = tick;
+          out.push(f.mover);
+        }
+      }
+    }
+    return out;
+  }
+
+  /** handoff: (cars and people) A driver is stopping for this person, or its body is held off them (RoadTraffic.warn). */
+  warned(m: Mover, hard = false): void {
+    const f = this.folkOf(m);
+    if (!f) return;
+    f.inWay = this.ticks;
+    if (hard) f.heldOff = this.ticks;
   }
 
   /** The person a mover is, if it is one of the town's. */
@@ -556,6 +664,8 @@ export class Townsfolk implements MoverDriver {
       }
       if (f.walk) this.moveWalker(f, dt, ctx);
       else {
+        // (cars and people) One standing in a vehicle's way steps back out of it, and comes back when it has gone.
+        if (f.back || (f.inWay !== undefined && this.ticks - f.inWay <= CAR_WARNED_TICKS && f.phase === 'calm')) this.mindCars(f, dt);
         if (f.up) this.seat(f, ctx);
         if (f.home!.floating && f.phase === 'calm') f.mover.place(p.e, p.n, f.home!.h + ctx.waterLevel, f.facing);
       }
@@ -599,14 +709,17 @@ export class Townsfolk implements MoverDriver {
     let squeeze = false;
     let pinned = false;
     let aside = false;
-    if (this.keepOut && w.aside) {
+    // (cars and people) In the tank's way (not under its hull): it is waiting for them, so they wait there for nobody.
+    let inTanksWay = false;
+    if (w.aside && (w.asideCar ? this.carsWay : this.keepOut)) {
       // (Their own way waits meanwhile: no step along it, and none across their road.)
       v = 0;
       still = true;
-      aside = this.keepAside(w, f.mover.pose, len, dt);
+      aside = this.keepAside(f, w, f.mover.pose, len, dt);
     } else if (this.keepOut) {
       const p = f.mover.pose;
       const here = this.keepOut(p.e, p.n, 0.3);
+      inTanksWay = here === 1;
       // The way they go along their route, and the way they are stepping across it (to the footway on their side).
       const a = this.o.routeAt(w.seg, w.s);
       const b = this.o.routeAt(w.seg, Math.max(0, Math.min(len, w.s + w.dir * 0.5)));
@@ -654,6 +767,18 @@ export class Townsfolk implements MoverDriver {
             } else squeeze = true;
           }
         } else if (there === 2 && here === 0) v = 0;
+        else if (here === 2 && this.keepOut(p.e + ue * 0.6, p.n + un * 0.6, 0.05) === 2) {
+          // (cars and people) Under its hull's edge with their way on through the hull itself (its bow swung over
+          // one turning about at a path's end, and they walked back across it): the nearest place off it, and
+          // there until it has gone; with nowhere to go they stand, and it backs off.
+          v = 0;
+          const to = this.offTheHull(p);
+          if (to) {
+            w.aside = { e: 0, n: 0, toE: to.e - p.e, toN: to.n - p.n };
+            w.asideCar = undefined;
+            aside = true;
+          }
+        }
       }
       if (!pinned) (w as Walk & { pinned?: number }).pinned = 0;
       if (squeeze) still = false;
@@ -662,12 +787,75 @@ export class Townsfolk implements MoverDriver {
     // stands; going the same way, the one behind makes up or loses what the gap is out by.
     let forMate = false;
     if (v > 0 && mate) {
-      if (mate.held) {
+      // (Not in the tank's way: it waits for whoever is in it, and the other soldier, stood aside for a car that was
+      // itself waiting for the tank, kept this one there and the tank at a stand for three minutes.)
+      if (mate.held && !inTanksWay) {
         v = 0;
         forMate = true;
       } else if (mate.dir === w.dir && (mate.s - w.s) * w.dir > 0) {
         const out = (mate.s - w.s) * w.dir - MATE_GAP_M;
         v *= Math.max(0.6, Math.min(1.3, 1 + 0.5 * out));
+      }
+    }
+    // (cars and people) The road's traffic: not a step into a vehicle's body or its way (they wait at its edge); one
+    // caught in its way goes on out of it, or stands aside.
+    const cw = this.carsWay;
+    if (cw && !w.aside && f.carNear !== undefined && this.ticks - f.carNear <= CAR_NEAR_TICKS && f.answer !== 'chase') {
+      const p = f.mover.pose;
+      const here = cw(p.e, p.n, BODY_R, p.h);
+      const a = this.o.routeAt(w.seg, w.s);
+      const b = this.o.routeAt(w.seg, Math.max(0, Math.min(len, w.s + w.dir * 0.5)));
+      const ul = Math.hypot(b.e - a.e, b.n - a.n) || 1;
+      const ue = (b.e - a.e) / ul;
+      const un = (b.n - a.n) / ul;
+      if (f.heldOff !== undefined && this.ticks - f.heldOff <= CAR_HARD_TICKS && this.asideForCars(w, p, CAR_HARD_AIR_M)) {
+        // A vehicle's body is held off them (it would swing onto them where they stand): they give it room.
+        v = 0;
+        still = true;
+        aside = true;
+      } else if (here === 0) {
+        // (In the tank's way they go on into a vehicle's way, never its body: the driver stops for them, and may
+        // be waiting for the tank, which is waiting for them.)
+        if (v > 0 && cw(p.e + ue * CAR_STEP_M, p.n + un * CAR_STEP_M, BODY_R, p.h) > (inTanksWay ? 1 : 0)) v = 0;
+        // Nor the step across their road to the footway on their side (as for the tank).
+        const ww = w as Walk & { across?: number; want?: number };
+        if (ww.across !== undefined && ww.want !== undefined) {
+          const to = w.dir * Math.sign(w.side || 1) * ww.want - ww.across;
+          const k = Math.sign(to) * w.dir * CAR_STEP_M;
+          if (Math.abs(to) > 0.02 && cw(p.e - un * k, p.n + ue * k, BODY_R, p.h) > 0) still = true;
+        }
+      } else if (here === 1) {
+        let out = false;
+        for (let k = 0.5; k <= CAR_OUT_M; k += 0.5) {
+          const c = cw(p.e + ue * k, p.n + un * k, BODY_R, p.h);
+          if (c === 2) break;
+          if (c === 0) {
+            out = true;
+            break;
+          }
+        }
+        if (out) {
+          // On out of it, and not kept in it by the other soldier's wait (a wait for the gull or for the tank
+          // stands: one walked on into the tank's tail at their own pace with a car behind them).
+          if (f.phase === 'calm' && !w.turning && (v > 0 || forMate)) {
+            v = Math.max(v, w.pace);
+            forMate = false;
+          }
+        } else if (this.ticks - (w.noAside ?? -CAR_LOOK_AGAIN_TICKS) >= CAR_LOOK_AGAIN_TICKS && this.asideForCars(w, p)) {
+          v = 0;
+          still = true;
+          aside = true;
+        } else {
+          if (!w.aside) w.noAside = this.ticks;
+          if (v > 0 && cw(p.e + ue * 0.35, p.n + un * 0.35, BODY_R, p.h) === 2) v = 0;
+        }
+      } else if (v > 0 && cw(p.e + ue * 0.35, p.n + un * 0.35, BODY_R, p.h) === 2) {
+        // Against a body: not further into it (one who can goes round by standing aside).
+        if (this.ticks - (w.noAside ?? -CAR_LOOK_AGAIN_TICKS) >= CAR_LOOK_AGAIN_TICKS && this.asideForCars(w, p)) {
+          still = true;
+          aside = true;
+        } else if (!w.aside) w.noAside = this.ticks;
+        v = 0;
       }
     }
     if (w.mate !== undefined) w.held = v <= 0 && !forMate;
@@ -722,17 +910,94 @@ export class Townsfolk implements MoverDriver {
   }
 
   /**
+   * (cars and people) One under the tank's hull's edge whose way on is through the hull: the nearest level place
+   * clear of it and of its way, reached without crossing the hull. Undefined where there is none within ASIDE_MAX_M.
+   */
+  private offTheHull(p: { e: number; n: number }): { e: number; n: number } | undefined {
+    const ko = this.keepOut!;
+    const here = this.o.feet(p.e, p.n);
+    let best: { e: number; n: number } | undefined;
+    let bestK = Infinity;
+    for (let i = 0; i < 12; i++) {
+      const ce = Math.sin((i * Math.PI) / 6);
+      const cn = Math.cos((i * Math.PI) / 6);
+      for (let k = 0.5; k <= ASIDE_MAX_M && k < bestK; k += 0.5) {
+        const e = p.e + ce * k;
+        const n = p.n + cn * k;
+        if (ko(e, n, 0.05) === 2 || Math.abs(this.o.feet(e, n) - here) > ASIDE_LEVEL_M + k / 6) break;
+        if (ko(e, n, ASIDE_ROOM_M) !== 0) continue;
+        best = { e, n };
+        bestK = k;
+        break;
+      }
+    }
+    return best;
+  }
+
+  /**
    * (the lead) One stood aside for the tank: on to their place aside, there until their own way is clear of it, then
    * back. Whether they are stepping (not standing).
    */
-  private keepAside(w: Walk, p: { e: number; n: number }, len: number, dt: number): boolean {
+  private keepAside(f: Folk, w: Walk, p: { e: number; n: number; h: number }, len: number, dt: number): boolean {
     const as = w.aside!;
     const be = p.e - as.e;
     const bn = p.n - as.n;
     const a = this.o.routeAt(w.seg, w.s);
     const b = this.o.routeAt(w.seg, Math.max(0, Math.min(len, w.s + w.dir * 0.5)));
     const ul = Math.hypot(b.e - a.e, b.n - a.n) || 1;
-    const clear = this.keepOut!(be, bn, 0.3) === 0 && this.keepOut!(be + (b.e - a.e) / ul, bn + (b.n - a.n) / ul, 0.3) === 0;
+    let clear: boolean;
+    if (w.asideCar) {
+      // (cars and people) Their own way clear of every vehicle and its way, and no driver stopping for them now.
+      const cw = this.carsWay!;
+      const warned = f.inWay !== undefined && this.ticks - f.inWay <= CAR_WARNED_TICKS;
+      clear = !warned && cw(be, bn, BODY_R + 0.1, p.h) === 0 && cw(be + (b.e - a.e) / ul, bn + (b.n - a.n) / ul, BODY_R + 0.1, p.h) === 0;
+      // And the walk back to it: the straight line there crosses no vehicle and no vehicle's way (one came back
+      // through a Land Rover's quarter as it turned in beside them).
+      const back = Math.hypot(as.e, as.n);
+      for (let x = 0.5; clear && x < back; x += 0.5) {
+        const k = 1 - x / back;
+        clear = cw(be + as.e * k, bn + as.n * k, BODY_R + 0.1, p.h) === 0;
+      }
+      // No longer clear on the way back: they stop where they are (and step off again if that is in a way).
+      if (!clear && as.toE === 0 && as.toN === 0 && back > 0.05) {
+        as.toE = as.e;
+        as.toN = as.n;
+      }
+      // Where they stand has come into a vehicle's way (the other lane's), or its body is held off them: somewhere else.
+      const hard = f.heldOff !== undefined && this.ticks - f.heldOff <= CAR_HARD_TICKS;
+      const rest = Math.hypot(as.toE - as.e, as.toN - as.n) < 0.05;
+      if (!clear && warned && rest && (hard || cw(p.e, p.n, BODY_R, p.h) > 0)) {
+        const to = this.clearPlace(p.e, p.n, p.h, hard ? CAR_HARD_AIR_M : CAR_AIR_M);
+        if (to) {
+          as.toE = to.e - be;
+          as.toN = to.n - bn;
+        }
+      }
+      // (The tank as well.) Out of its way where they stand, they stay there while its way is over their own. In
+      // its way, it is waiting for them, and the vehicle they stood aside for may be waiting for it: a place clear
+      // of both, or of the tank alone (a driver stops for them), or else back to their own way and on out of it.
+      const ko = this.keepOut;
+      const tank = ko ? ko(p.e, p.n, 0.3) : 0;
+      if (ko && tank === 0 && clear && (ko(be, bn, 0.3) !== 0 || ko(be + (b.e - a.e) / ul, bn + (b.n - a.n) / ul, 0.3) !== 0)) clear = false;
+      if (tank > 0 && !clear && rest) {
+        const to = this.clearPlace(p.e, p.n, p.h, CAR_AIR_M) ?? this.clearPlace(p.e, p.n, p.h, CAR_AIR_M, true);
+        if (to) {
+          as.toE = to.e - be;
+          as.toN = to.n - bn;
+        } else clear = true;
+      }
+    } else {
+      clear = this.keepOut!(be, bn, 0.3) === 0 && this.keepOut!(be + (b.e - a.e) / ul, bn + (b.n - a.n) / ul, 0.3) === 0;
+      // (cars and people) Its way has come over where they stand aside (it has turned, or come on round a corner):
+      // somewhere else, or with nowhere to go back to their own way, and on out of it.
+      if (!clear && Math.hypot(as.toE - as.e, as.toN - as.n) < 0.05 && this.keepOut!(p.e, p.n, 0.3) > 0) {
+        const to = this.offTheHull(p);
+        if (to) {
+          as.toE = to.e - be;
+          as.toN = to.n - bn;
+        } else clear = true;
+      }
+    }
     if (clear) as.toE = as.toN = 0;
     const de = as.toE - as.e;
     const dn = as.toN - as.n;
@@ -741,12 +1006,116 @@ export class Townsfolk implements MoverDriver {
     if (d <= go) {
       as.e = as.toE;
       as.n = as.toN;
-      if (clear) w.aside = undefined;
+      if (clear) {
+        w.aside = undefined;
+        w.asideCar = undefined;
+      }
       return false;
     }
-    as.e += (de / d) * go;
-    as.n += (dn / d) * go;
+    const ne = as.e + (de / d) * go;
+    const nn = as.n + (dn / d) * go;
+    // (cars and people) Never a step into a vehicle's body.
+    if (w.asideCar && this.carsWay!(be + ne, bn + nn, BODY_R, p.h) === 2 && this.carsWay!(p.e, p.n, BODY_R, p.h) !== 2) return true;
+    if (w.asideCar && this.keepOut && this.keepOut(be + ne, bn + nn, 0.25) === 2 && this.keepOut(p.e, p.n, 0.25) !== 2) return true;
+    as.e = ne;
+    as.n = nn;
     return true;
+  }
+
+  /**
+   * (cars and people) The nearest place to stand clear of the road's traffic from (pe, pn): out of every vehicle's
+   * body and way by CAR_AIR_M, on the level with where they are (not a wall's top, a quay's edge or the water), and
+   * reached without crossing a body. Undefined where there is none within CAR_ASIDE_MAX_M. With `tankOnly`, a place
+   * out of the tank's way that is in no vehicle's body: for one the tank is waiting for.
+   */
+  private clearPlace(pe: number, pn: number, h: number, air = CAR_AIR_M, tankOnly = false): { e: number; n: number } | undefined {
+    const cw = this.carsWay!;
+    const here = this.o.feet(pe, pn);
+    let best: { e: number; n: number } | undefined;
+    let bestK = Infinity;
+    for (let i = 0; i < 12; i++) {
+      const ce = Math.sin((i * Math.PI) / 6);
+      const cn = Math.cos((i * Math.PI) / 6);
+      for (let k = 0.5; k <= CAR_ASIDE_MAX_M && k < bestK; k += 0.5) {
+        const e = pe + ce * k;
+        const n = pn + cn * k;
+        const c = cw(e, n, BODY_R + air, h);
+        if (c === 2 && k > 0.5 && cw(e, n, BODY_R, h) === 2) break;
+        // (`tankOnly`: out of the tank's way and of every vehicle's body, whatever vehicle's way it is in.)
+        if (tankOnly ? c === 2 && cw(e, n, BODY_R, h) === 2 : c !== 0) continue;
+        // (Nor in the tank's way: it waits for whoever stands there, and they for the car.)
+        if (this.keepOut && this.keepOut(e, n, ASIDE_ROOM_M) !== 0) continue;
+        if (Math.abs(this.o.feet(e, n) - here) > ASIDE_LEVEL_M + k / 6) break;
+        best = { e, n };
+        bestK = k;
+        break;
+      }
+    }
+    return best;
+  }
+
+  /** (cars and people) A walker in a vehicle's way with nowhere to go on to: a place to stand aside, if there is one. */
+  private asideForCars(w: Walk, p: { e: number; n: number; h: number }, air = CAR_AIR_M): boolean {
+    const to = this.clearPlace(p.e, p.n, p.h, air);
+    if (!to) return false;
+    w.aside = { e: 0, n: 0, toE: to.e - p.e, toN: to.n - p.n };
+    w.asideCar = true;
+    return true;
+  }
+
+  /**
+   * (cars and people) One who stands, in a vehicle's way: back out of it to a clear place at a walk, there until
+   * their own place has been clear CAR_BACK_S, then back to it. A step into a vehicle's body is not taken.
+   */
+  private mindCars(f: Folk, dt: number): void {
+    const cw = this.carsWay;
+    const h = f.home!;
+    if (!cw || h.floating || f.act === ACTS.sit || f.act === ACTS.lounge) return;
+    const p = f.mover.pose;
+    const warned = f.inWay !== undefined && this.ticks - f.inWay <= CAR_WARNED_TICKS;
+    const hard = f.heldOff !== undefined && this.ticks - f.heldOff <= CAR_HARD_TICKS;
+    if (!f.back) {
+      if (!warned || f.phase !== 'calm') return;
+      const to = this.clearPlace(p.e, p.n, p.h, hard ? CAR_HARD_AIR_M : CAR_AIR_M);
+      if (!to) return;
+      f.back = to;
+      f.clearFor = 0;
+    } else if (Math.hypot(f.back.e - p.e, f.back.n - p.n) < 0.05) {
+      // Where they stepped back to is in a vehicle's way too, or its body is held off them there: somewhere else.
+      // The tank's way over it: out of that first (it is waiting for them, and the vehicle may be waiting for it).
+      const tank = this.keepOut !== undefined && this.keepOut(p.e, p.n, 0.3) > 0;
+      if (tank || (warned && (hard || cw(p.e, p.n, BODY_R, p.h) > 0))) {
+        const to = this.clearPlace(p.e, p.n, p.h, hard ? CAR_HARD_AIR_M : CAR_AIR_M) ?? (tank ? this.clearPlace(p.e, p.n, p.h, CAR_AIR_M, true) : undefined);
+        if (to) f.back = to;
+      }
+    }
+    if (f.phase !== 'calm') return;
+    const homeClear = !warned && cw(h.e, h.n, BODY_R + CAR_AIR_M, h.h) === 0;
+    f.clearFor = homeClear ? (f.clearFor ?? 0) + dt : 0;
+    const home = f.clearFor > CAR_BACK_S;
+    const to = home ? h : f.back;
+    const de = to.e - p.e;
+    const dn = to.n - p.n;
+    const d = Math.hypot(de, dn);
+    if (d < 0.02) {
+      if (home) {
+        f.back = undefined;
+        f.pose = 'own';
+        f.facing = h.facing;
+        f.mover.place(h.e, h.n, h.h, f.facing);
+      } else f.pose = 'stand';
+      return;
+    }
+    const step = Math.min(d, ASIDE_MPS * dt);
+    const e = p.e + (de / d) * step;
+    const n = p.n + (dn / d) * step;
+    if ((cw(e, n, BODY_R - 0.02, p.h) === 2 && cw(p.e, p.n, BODY_R - 0.02, p.h) !== 2) || (this.keepOut !== undefined && this.keepOut(e, n, 0.25) === 2 && this.keepOut(p.e, p.n, 0.25) !== 2)) {
+      f.pose = 'stand';
+      return;
+    }
+    f.facing = turnTo(f.facing, Math.atan2(de, dn), dt * 6);
+    f.pose = 'walk';
+    f.mover.place(e, n, d - step < 0.02 && home ? h.h : this.o.feet(e, n), f.facing);
   }
 
   /** Put a walker where their route and the pavement say, feet on what is drawn, easing up and down a step. */
@@ -796,6 +1165,14 @@ export class Townsfolk implements MoverDriver {
         pn = was.n + (cap > 0 ? (toN / to) * cap : 0);
         lag = to - cap;
       }
+    }
+    // (cars and people) Never into a vehicle's body: the step that would be (along their way, across their road,
+    // aside, or catching up with where their way has them) is not taken.
+    const cw = this.carsWay;
+    if (cw && !first && f.carNear !== undefined && this.ticks - f.carNear <= CAR_NEAR_TICKS && (pe !== was.e || pn !== was.n) && cw(pe, pn, BODY_R - 0.02, was.h) === 2 && cw(was.e, was.n, BODY_R - 0.02, was.h) !== 2) {
+      pe = was.e;
+      pn = was.n;
+      lag = Math.max(lag, to);
     }
     w.catching = lag > LAG_FEET_M && !hold;
     const moved = w.feetSeg !== w.seg || w.feetS === undefined || Math.abs(w.s - w.feetS) >= every;
@@ -1105,6 +1482,8 @@ export class Townsfolk implements MoverDriver {
     const base = h.floating ? h.h + ctx.waterLevel : h.h;
     const y = h.floating ? base : this.o.feet(e, n);
     if (Math.abs(y - base) > 0.3) return;
+    // (cars and people) Not into a vehicle's body.
+    if (this.carsWay && this.carsWay(e, n, BODY_R - 0.02, p.h) === 2 && this.carsWay(p.e, p.n, BODY_R - 0.02, p.h) !== 2) return;
     f.mover.place(e, n, y, f.facing);
   }
 
@@ -1136,6 +1515,8 @@ export class Townsfolk implements MoverDriver {
     const step = Math.min(d, 1.2 * dt);
     const e = p.e + (de / d) * step;
     const n = p.n + (dn / d) * step;
+    // (cars and people) Not into a vehicle's body: they wait for it to go by.
+    if (this.carsWay && this.carsWay(e, n, BODY_R - 0.02, p.h) === 2 && this.carsWay(p.e, p.n, BODY_R - 0.02, p.h) !== 2) return;
     f.facing = turnTo(f.facing, Math.atan2(de, dn), dt * 6);
     f.pose = 'walk';
     f.mover.place(e, n, h.floating ? p.h : d - step < 0.02 ? h.h : this.o.feet(e, n), f.facing);
@@ -1246,4 +1627,15 @@ export function lob(a: V3, b: V3, vel: V3 | undefined, speed: number, gentle = f
   const ang = Math.atan(tan);
   const vh = speed * Math.cos(ang);
   return { e: (de / x) * vh, n: (dn / x) * vh, h: speed * Math.sin(ang) };
+}
+
+/**
+ * (cars and people) The road's traffic and the town's people made known to each other, as the game does it
+ * (src/gull/app/game.ts) and the tests (tests/gull/moverPlans.ts): drivers stop for people and are never moved onto
+ * one; people keep out of a vehicle's body and its way.
+ */
+export function meetOnTheRoad(road: RoadTraffic, folk: Townsfolk): void {
+  road.people = (e, n, r) => folk.within(e, n, r);
+  road.warn = (m, hard) => folk.warned(m, hard);
+  folk.carsWay = (e, n, r, h) => road.wayAt(e, n, r, h);
 }

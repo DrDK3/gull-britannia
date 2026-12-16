@@ -508,7 +508,9 @@ export function theGlass(f: Flight): boolean {
     const l = m.lampPos();
     // handoff: (roads) 7 m astern, not 6: with the roads' bake Sorokin had the gull in his eye at the first drop and the
     // second came too late for the key; 7 m flies on main's bake and on the roads' alike.
-    return v3(l.e - Math.sin(m.boatYaw) * 7, l.n - Math.cos(m.boatYaw) * 7, l.h);
+    // handoff: (castleway) 6 m again: with castleway's bake (St Petrox's yard, the paths' ends) 7 m chased her past the
+    // Harbour Office and into the light's sweep, and the boom stayed down; 6 m flies on main's bake and on castleway's.
+    return v3(l.e - Math.sin(m.boatYaw) * 6, l.n - Math.cos(m.boatYaw) * 6, l.h);
   };
   if (!p.chase(behind, 7, 8, 60, 16)) return fail(p, 'never astern of her');
   if (!p.dropOn(() => m.lampPos(), 6, 40, 13, true)) return fail(p, 'never hit the glass');

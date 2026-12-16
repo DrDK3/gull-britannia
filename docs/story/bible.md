@@ -25,7 +25,7 @@ Seven people above the Market on Tuesdays, resisting in principle since 1963; ne
 
 **The friend** is Reuben Tozer, skipper of the crabber *Dorothy May*, which he named in 1946 without saying for whom. She is named for Mother: Dorothy May Yeo.
 
-**The list is the Committee's own.** In April the Committee resolved (Item 7, Economies) to wind Section G up as uneconomic, and minuted its assets for disposal: a back room in Lower Street, a crabber on charter, one wireless, one ring. Mr Widger takes the Committee's minutes on Tuesdays and files for the Kommandatura's Finance Section the rest of the week; a carbon went to Finance, because that is where carbons go. Lt Voronova reads everything Finance receives. Nobody betrayed anybody. **The leak is procedure.**
+**The list is the Committee's own.** In April the Committee resolved (Item 7, Economies) to wind Section G up as uneconomic, and minuted its assets for disposal: the back room of the Dolphin in Market Street, a crabber on charter, one wireless, one ring. Mr Widger takes the Committee's minutes on Tuesdays and files for the Kommandatura's Finance Section the rest of the week; a carbon went to Finance, because that is where carbons go. Lt Voronova reads everything Finance receives. Nobody betrayed anybody. **The leak is procedure.**
 
 | File | Adds the question | The player learns |
 | --- | --- | --- |
@@ -101,7 +101,7 @@ Both sides field an awkward squad that comes good by the wrong road. Section G's
 
 The rule for the squad: **laugh with them**. Nobody in No. 4 Section is stupid; they are bored, kind, fond of tea and badly led, and when they come good it is in their own style and by accident. The Starshina is never the butt; he is the straight man, and the only one who sees the bird for what it is. Lapin is never cheeky to him. The Colonel's vanity is the target, not his men, and never Russians as people. The squad's comedy is period: the drill square, the forms, Part II Orders, a song that has outlived its verses. Nothing in it comes from a film or programme: no character, name, line, catchphrase, scene or prop.
 
-Section G's own squad gets one new strand. **Gristle was Scrumpy's drill instructor**, on the roof of the Royal Castle Hotel, and his report on File 1 reads, in full: "Just." Scrumpy attested by eating the recruiting notice in the chandlery window (OPERATIVES WANTED · LIGHT DUTIES · CHIPS), which the Committee accepted as a signature.
+Section G's own squad gets one new strand. **Gristle was Scrumpy's drill instructor**, on the roof of the Royal Castle Hotel, and his report on File 1 reads, in full: "Just." Scrumpy attested by eating the recruiting notice in the Dolphin’s window (OPERATIVES WANTED · LIGHT DUTIES · CHIPS), which the Committee accepted as a signature.
 
 | File | No. 4 Section | Where the player meets it |
 | --- | --- | --- |

@@ -746,7 +746,10 @@ export class TankPatrol implements MoverDriver {
     if (Math.abs(e - p.e) > reach || Math.abs(n - p.n) > reach) return 0;
     if (this.bodyHolds(this.s, e, n, r)) return 2;
     const to = this.s + CLAIM_M + (this.v * this.v) / (2 * BRAKE);
-    for (let s = this.s + 1; s <= Math.min(this.length, to); s += 1) {
+    // (cars and people) Every half metre, as `inTheWay` looks: in a tight turn its bow's corner swings 0.8 m for a
+    // metre of its round, and at a metre a place it would sweep read as clear (one stood aside there, and it came on
+    // and backed off for ten minutes).
+    for (let s = this.s + 0.5; s <= Math.min(this.length, to); s += 0.5) {
       if (this.bodyHolds(s, e, n, r)) return 1;
     }
     return 0;

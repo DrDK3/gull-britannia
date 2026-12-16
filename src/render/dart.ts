@@ -2,6 +2,7 @@ import { buildBayardsCoveFort, fortLightAt, layFortYard } from './bayards';
 // handoff: (landmarks) the 1967 landmarks and their lettering (docs/1967/landmarks.md).
 import { MODELLED_67, buildLandmarks67 } from './landmarks67';
 import { cutBehindHouses, roadPoints, withoutShelves } from './layout67/hillCut';
+import { layPetroxYard, withoutPetroxYard } from './layout67/petroxYard'; // Gull Britannia: (castleway) St Petrox's yard
 import { housesToCut } from './layout67/hillCutSkips';
 import { buildLayout67 } from './layout67'; // handoff: (layout)
 import { nearRails, RAIL_TREES_M } from './layout67/kingswearTrack'; // Gull Britannia: (the lead, O-18) no trees on the rails
@@ -293,12 +294,16 @@ export class DartScene {
     // The quays first (the ground behind each wall filled level to its top), then the roads: they cut and fill
     // the town ground the terrain, buildings and everything else stand on.
     let input = input0;
+    let petroxCut: ReturnType<typeof layPetroxYard> | undefined;
     if (input0.town && input0.quays?.length) input = { ...input0, town: { ...input0.town, values: fillBehindQuays(input0.town, input0.quays) } };
     // Gull Britannia: (the lead) Bayard's Cove Fort's yard is a platform cut out of the cliff (src/render/bayards.ts), cut
     // before the roads read the ground, so that the footpath through the fort and Castle Steps lie on it as cut.
     if (input.town) {
       const values = Float32Array.from(input.town.values);
       layFortYard(input.town.spec, values);
+      // Gull Britannia: (castleway, E-28) St Petrox's yard cut to the church's floor, before the roads read the ground, so
+      // that the footpath round the church lies on it (src/render/layout67/petroxYard.ts).
+      petroxCut = layPetroxYard(input.town.spec, values);
       input = { ...input, town: { ...input.town, values } };
     }
     // Gull Britannia: (the lead; owner, 14 Dec 2026) the Boat Float's quays made level before the roads read the ground,
@@ -349,9 +354,11 @@ export class DartScene {
     }
     this.input = input;
     // Gull Britannia: (the lead, O-44) the ground without the houses' shelves, for the terrace rule alone.
-    if (shelves && input.town) this.streetInput = { ...input, town: { ...input.town, values: withoutShelves(shelves.uncut, shelves.cut, input.town.values) } };
+    // Gull Britannia: (castleway) and without St Petrox's yard, which the roads were given cut: what the trees' plan reads.
+    if (shelves && input.town) this.streetInput = { ...input, town: { ...input.town, values: petroxCut ? withoutPetroxYard(withoutShelves(shelves.uncut, shelves.cut, input.town.values), petroxCut) : withoutShelves(shelves.uncut, shelves.cut, input.town.values) } };
     // Gull Britannia (ground7, X-6): the shelves' faces drawn as rubble walls in the terrain's shader (drawing only).
-    if (shelves && input.town) setShelves(input.town.spec, shelves.uncut, shelves.cut, input.town.values);
+    // (castleway) St Petrox's yard's back is one of them.
+    if (shelves && input.town) setShelves(input.town.spec, petroxCut ? withoutPetroxYard(shelves.uncut, petroxCut) : shelves.uncut, shelves.cut, input.town.values);
     // Gull Britannia: a parking apron under every bay of the Embankments, laid before anything is stood on the street
     // (src/render/roads.ts, `setAprons`).
     if (this.roadNet && input.roads) layEmbankmentAprons(this.roadNet, input.roads.roads, (e, n) => this.groundAt(e, n), input.features?.buildings);

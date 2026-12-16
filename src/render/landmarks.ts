@@ -10,6 +10,7 @@ import { addChurchPost } from './landmarks67/churchPosts';
 import { batteryDetails } from './landmarks67/castle'; // Gull Britannia: (landmarks3)
 import { MARKET_LANDMARKS } from './landmarks67/market'; // Gull Britannia: (landmarks3)
 import { WARFLEET_LANDMARKS } from './landmarks67/warfleet'; // Gull Britannia: (landmarks4)
+import { PETROX_EAVES, PETROX_FLOOR } from './layout67/petroxYard'; // Gull Britannia: (castleway)
 import { guildhallGables } from './landmarks67/guildhall'; // Gull Britannia: (landmarks3)
 import { churchDetails, multiGable, multiGableWindows, stairTurret, towerButtresses, towerFlag, towerWest, weathervane, type ChurchOpts } from './landmarks67/churches';
 
@@ -237,7 +238,11 @@ export const LANDMARKS: LandmarkSpec[] = [
     // and aisle are roofed by ./landmarks67/churches.ts multiGable, twin gables side by side (the brief; E).
     win: WIN.none,
     shape: 'f',
-    heights: { base: 7.6, eaves: 12.4, top: 12.4 },
+    // Gull Britannia: (castleway, E-28, D98) the base is the foot of the east end over the castle (the data's); the floor
+    // is PETROX_FLOOR, at the doors, on the yard cut for it (src/render/layout67/petroxYard.ts), and the nave's walls stand
+    // 4.4 m over it (E, low walls under big roofs, as before: they had stood 4.8 m over the base, and the yard's ground
+    // came up to 0.8 m under the eaves).
+    heights: { base: 7.6, eaves: PETROX_EAVES, top: PETROX_EAVES },
     // Nave and chancel low; the data's top is the tower (two-stage west tower, embattled).
     // Gull Britannia (agent landmarks2): the tower in two stages with its belfry openings and an embattled parapet
     // (pinnacledTower without pinnacles or clocks), and round-arched windows down the nave (arched windows, E: how many).
@@ -766,12 +771,13 @@ export const PETROX_TOWER_TOP = 23.3;
  * Gull Britannia: (the lead, O-11) St Petrox's west tower stands where the church's own outline puts it: the square
  * that stands out of the middle of its west end (5.6 m; the 1.5 m of outline south of it is the stair turret's). Until
  * 13 December it was drawn 5.6 m north-west of there, outside the outline, on the footpath and in front of the church's
- * own west door (docs/1967/landmarks-audit.md §17). `ground` is the turf at its west face (13.5 m at the north corner,
- * 15.4 m at the south: the hillside the church is set into), which its west window and its buttress are set by: the
- * church's base in the data (7.6 m) is the ground at its east end. File 6's perch is on it: `M6.petrox`
+ * own west door (docs/1967/landmarks-audit.md §17). `ground` is the yard at its west face, which its west window and its
+ * buttress are set by: since castleway (E-28) the yard cut to the church's floor (src/render/layout67/petroxYard.ts); it
+ * had been the hillside's turf, 13.5 m at the north corner and 15.4 m at the south. The church's base in the data
+ * (7.6 m) is the ground at its east end. File 6's perch is on it: `M6.petrox`
  * (src/gull/game/m6route.ts) is this point, held by tests/gull/churches.test.ts.
  */
-export const PETROX_TOWER = { at: [502.8, -648.9] as [number, number], w: 5.6, bearingDeg: 75, ground: { north: 13.5, south: 15.4 } };
+export const PETROX_TOWER = { at: [502.8, -648.9] as [number, number], w: 5.6, bearingDeg: 75, ground: { north: PETROX_FLOOR, south: PETROX_FLOOR } };
 
 function petroxDetails(kit: Kit, ring: [number, number][], base: number, eaves: number): void {
   const stone = 0xb0a891;
@@ -782,6 +788,7 @@ function petroxDetails(kit: Kit, ring: [number, number][], base: number, eaves: 
     stone,
     walls,
     roof: SLATE,
+    floor: PETROX_FLOOR,
     side: { w: 1.8, lights: 3, arch: 'tudor', transom: true, sill: 1.2 },
     skip: [{ at: PETROX_TOWER.at, r: 4.3 }],
     doors: [{ at: [504.15, -643.45], w: 1.2, h: 2.4, arch: 'tudor', plaque: true }],
