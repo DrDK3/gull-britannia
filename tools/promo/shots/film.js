@@ -118,26 +118,31 @@
       S.to(2.0);
       const a = S.at();
       this.a0 = { ...a, heading: a.yaw };
+      // She stands right of the middle, her head against the dark roof behind her: the look is at a point a hand to
+      // the camera's left of her, and the line has the lower left to itself.
+      this.stand = S.rel(this.a0, -0.076, 0.166, 0.07);
+      this.o = { at: this.stand };
       const T0 = S.now();
       let called = false;
       S.auto = (m, dt) => {
         const t = S.now() - T0;
-        // A slow look along the waterfront and back, as a gull does.
-        if (t < 2.6) S.look(this.a0.yaw + 0.5 * Math.sin((t / 2.6) * Math.PI * 2), 0, dt, 1.2);
-        if (t >= 2.9 && !called) {
+        // A slow look along the waterfront and back, as a gull does; the long call; and away.
+        if (t < 2.3) S.look(this.a0.yaw + 0.5 * Math.sin((t / 2.3) * Math.PI * 2), 0, dt, 1.2);
+        if (t >= 2.6 && !called) {
           called = true;
           m.press('call');
         }
-        S.ctl = t >= 4.3 ? { flap: true, forward: true } : {};
+        S.ctl = t >= 4.7 ? { flap: true, forward: true } : {};
       };
       return a;
     },
     each(S, t) {
       const a0 = this.a0;
-      const u = t / 5.2;
       const a = S.at();
-      const go = S.ease((t - 4.35) / 0.6);
-      S.cam(lin(S.rel(a0, 1.75, 0.8, 0.3), S.rel(a0, 1.5, 0.62, 0.24), u), lin([a0.e, a0.n, a0.h + 0.27], [a.e, a.n, a.h + 0.2], go), 30);
+      // On her feet the look stays where it is; once she leaps it goes with her, a frame behind.
+      const up = a.mode !== 0 || Math.abs(a.h - a0.h) > 0.05;
+      const at = eased(S, this.o, up ? [a.e, a.n, a.h + 0.05] : this.stand, 0.55);
+      S.cam(lin(S.rel(a0, 1.75, 0.8, 0.3), S.rel(a0, 1.5, 0.62, 0.24), t / 5.2), at, 30);
     },
   };
   // Away over the Boat Float and up the Embankment: from ahead of her, from her side, from close behind.
