@@ -866,7 +866,8 @@ function busGear(k: Kit, o: { front: number; rear: number; r: number; screenZ: n
   });
   if (k.far) return;
   k.as('loose', () => busLoose(k, o));
-  k.as('draw', () => {
+  // The wipers stand proud of the screen: 'loose', so that a parked bus (baked) leaves them out (population.ts).
+  k.as('loose', () => {
     for (const sx of [-1, 1]) k.strut('black', o.screenZ - 0.015, o.screenY + 0.05, o.screenZ - 0.015, o.screenY + 0.5, 0.015, 0.015, sx * W * 0.2);
   });
 }
@@ -924,7 +925,7 @@ function decker(k: Kit): void {
   busGear(k, { front: 1.6, rear: 6.1, r, screenZ: 0.14, screenY: 1.27, rain: 3.52, vents: { y: 3.42, z0: 0.45, z1: 7.75, n: 6 } });
   // (craft) The nearside's wing over the front wheel beside the bonnet; the cab's door on the offside.
   if (!k.far) {
-    k.as('draw', () => mudguard(k, 1.6, r, -W / 2 + 0.24, 0.48, 1.5, -1.5, 'body'));
+    k.as('loose', () => mudguard(k, 1.6, r, -W / 2 + 0.24, 0.48, 1.5, -1.5, 'body'));
     k.as('loose', () => {
       k.box('trim', 0.012, 1.4, 0.02, W / 2 + 0.004, 1.3, 0.42);
       k.box('trim', 0.012, 1.4, 0.02, W / 2 + 0.004, 1.3, 1.27);
@@ -956,7 +957,7 @@ function singleDecker(k: Kit): void {
   k.box('black', W + 0.02, 0.16, L - 0.4, 0, 0.44, L / 2);
   busGear(k, { front: 1.75, rear: 6.6, r, screenZ: 0.0, screenY: 1.45, rain: 2.54, vents: { y: 2.42, z0: 1.4, z1: L - 0.6, n: 7 } });
   // (craft) The entrance's two leaves.
-  if (!k.far) k.as('draw', () => k.box('body', 0.035, 1.9, 0.04, -W / 2 - 0.004, 1.35, 0.85));
+  if (!k.far) k.as('loose', () => k.box('body', 0.035, 1.9, 0.04, -W / 2 - 0.004, 1.35, 0.85));
   for (const sx of [-1, 1]) k.box('tail', 0.12, 0.12, 0.04, sx * (W / 2 - 0.12), 0.7, L);
   k.plate(-0.04, 0.5, true);
   k.plate(L + 0.04, 0.7, false);

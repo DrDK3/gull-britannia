@@ -34,7 +34,7 @@ describe('craft: vehicles', () => {
     for (const v of VEHICLES) {
       for (const g of [vehicleGeometry(v.id, false), vehicleGeometry(v.id, true), vehicleShapeGeometry(v.id)]) {
         g.computeBoundingBox();
-        expect(Math.abs(g.boundingBox!.min.y), v.id).toBeLessThan(0.03);
+        expect(Math.abs(g.boundingBox!.min.y), v.id).toBeLessThan(0.005);
       }
     }
   });

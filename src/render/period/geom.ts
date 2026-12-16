@@ -275,7 +275,8 @@ export class Kit {
     // wheel is 140 triangles of tyre, and a street of cars is many wheels in three shadow maps).
     const prof: [number, number][] = [[rim, -hw * 0.86], [r * 0.9, -hw], [r, -hw * 0.6], [r, hw * 0.6], [r * 0.9, hw], [rim, hw * 0.86]];
     const tyre = new THREE.LatheGeometry(prof.map(([a, b]) => new THREE.Vector2(a, b)), 14);
-    tyre.rotateZ(-Math.PI / 2);
+    // On its axle, turned half a side so that a corner of the tread, not a flat, is on the road.
+    tyre.rotateZ(-Math.PI / 2).rotateX(Math.PI / 14);
     this.add('tyre', tyre.translate(x, r, this.z(zNose)));
     // The wheel: flat faces across the tyre's bore, the outer one a bright rim round the disc, the inner one black.
     const face = x + s * (hw * 0.86 - 0.02);
@@ -292,7 +293,7 @@ export class Kit {
       return;
     }
     // A heavy wheel: the hub's boss and the ring of its nuts (one bright band: eight nuts at this size are noise).
-    this.cyl('trim', r * 0.24, r * 0.2, 0.05, 'x', face + s * 0.03, r, zNose, 8);
+    this.cyl('trim', r * 0.24, r * 0.2, 0.03, 'x', face + s * 0.01, r, zNose, 8); // inside the tyre's face: a parked bus is baked
     circle('steel', r * 0.37, face + s * 0.008, s, 10);
   }
 
