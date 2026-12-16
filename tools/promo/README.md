@@ -12,6 +12,7 @@ type, paper and stamp of the cards are the game's.
 | The cut | `cut.json` | The shots in order with their lengths (on the bars of the two tunes), the cards, the lines laid over the picture, and each clip's sounds. |
 | Sound | `film.py - - cues.json --cues`, then `sound.sh cues.json film.wav` → `sound.cjs` | The cue sheet from the cut, rendered offline through the game's master chain on a dev server. It prints the loudness by the second, because nobody here can hear it. |
 | The film | `film.py <frames dir> film.wav film.mp4` | Grades the frames a little, lays the cards and lines, and gives ffmpeg the lot (H.264, AAC, 1920×1080 at 30 a second, loudness brought to −15 LUFS). |
+| Flaws | `glitch.py <frames dir>` | Lists frames with a solid patch that is black in that frame alone (the water's mirror drops a piece now and then). The cut names the ones to mend (`repair`: shot, frames), and `film.py` takes the patch from the frames either side. |
 | For a telephone | `vertical.py film.mp4 tall.mp4` | The same film at 1080×1920: the wide picture between two panels of the game's paper, the name above and where to find it below. |
 
 A trial at a quarter of the size and every second frame: `W=640 H=360 EVERY=2 tools/promo/shoot.sh film <shot>`, then

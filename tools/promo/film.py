@@ -346,9 +346,27 @@ class Film:
             ImageDraw.Draw(im).text((80, 80), '%s  frame %d' % (c['shot'], k), font=font('type', 48), fill=PAPER)
             return im
         im = Image.open(p).convert('RGB')
+        if k in self.cut.get('repair', {}).get(c['shot'], []):
+            im = self.repaired(c['shot'], k, im)
         if im.size != (W, H):
             im = im.resize((W, H), Image.LANCZOS)
         return im
+
+    def repaired(self, shot, k, im):
+        """A frame the cut names as flawed (glitch.py finds them: a patch of the water's mirror drawn black for one
+        frame): what is black in it and in neither neighbour is taken from the two neighbours."""
+        near = [os.path.join(self.dir, shot, 'f_%05d.jpg' % j) for j in (k - 1, k + 1)]
+        near = [Image.open(q).convert('RGB') for q in near if os.path.exists(q)]
+        if not near:
+            return im
+        lum = np.asarray(im.convert('L'), np.int16)
+        mask = lum < 14
+        for q in near:
+            mask &= np.asarray(q.convert('L'), np.int16) > 36
+        grow = max(5, im.size[0] // 80) | 1
+        m = Image.fromarray(np.uint8(mask) * 255).filter(ImageFilter.MaxFilter(grow)).filter(ImageFilter.GaussianBlur(grow / 4))
+        fill = near[0] if len(near) == 1 else Image.blend(near[0], near[1], 0.5)
+        return Image.composite(fill, im, m)
 
     def frame(self, t):
         cut = self.cut
