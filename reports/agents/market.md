@@ -213,6 +213,8 @@ its mesh and the mesh's shadow).
   the north and from straight above after the slates; the flowers and the eggs; the kiosk; the George & Dragon from
   Mayors Avenue at 1.8 m. The market reads as four low slate ranges round a cobbled yard on market day, and the inn as
   a two-storey painted inn with its board and hanging sign.
-- **Still wrong, seen in the pictures**: the stacks' paired shafts are a bright orange-red against the buff walls; the
+- **The stacks' shafts** (16 December, `lead/polish-dec16`): a bright orange-red against the buff walls in the sun;
+  now a sootier brick (`BRICK`, `src/render/landmarks67/market.ts`). A colour only: no bake.
+- **Still wrong, seen in the pictures**: the
   map's footpaths cross the cobbles as pale paved strips with a wedge where two meet; the valley floor behind Noss lies
   under high water and is drawn dry and dark, as it was.

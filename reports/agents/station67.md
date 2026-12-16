@@ -162,7 +162,15 @@ and `posts` 202 → 208 (the trestles' four legs and the landing's two). The gri
   under it on the platform; from a gull's height over the bridge and over the yard. The building reads as a boarded
   railway office with its casements, doors and toothed canopy; the platform as paved stone with a white edge; the
   bridge as an open lattice with the sky through it.
-- **Still wrong, seen in the pictures**: the track bed under the shed is drawn paved (it was before this work); a
+- **The platform roads' beds** (after the station went to `main`, on `lead/polish-dec16`): the track bed under the
+  shed was drawn as paving slabs, and a picture from beyond the gable showed why and how far: the ground's rule for a
+  yard beside a house (`src/render/ground67/mask.ts`) takes the island platform's outline for a house and lays flags
+  or tar for 4 m round it. Platform 1's bed was paved on the platform's side from the shed to 103 m from the buffers,
+  and platform 2's on both sides for 67 m. Two ground areas (`kingswear-platform-1-road`, `kingswear-platform-2-road`,
+  `src/render/ground67/areas.ts`) lay ash along both roads from the buffers to the yard's own ground; platform 2's
+  reaches under the retaining wall, because the bank the 4 m grid leaves at the wall's foot, pale beside a dark bed,
+  showed its foot as a row of teeth. Drawing only: no bake. `tests/gull/station67.test.ts` holds both beds.
+- **Still wrong, seen in the pictures**: a
   knot of the street's people stands on the yard's cinders beyond platform 1's road (they were there before, 2.6 m and
   more from every road by rule), and from the platform they read as passengers waiting in the goods yard; the bridge's
   deck is a plain brown plank with no boards drawn.

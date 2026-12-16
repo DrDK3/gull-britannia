@@ -212,6 +212,56 @@ export const GROUND_AREAS: readonly GroundArea[] = [
   { id: 'kingswear-wharf-edge', line: WHARF_EDGE, width: 6, surface: 'setts', was: 'the wharf edge: granite setts along the river', confidence: 'low' },
   { id: 'kingswear-wharf-road', line: WHARF_RAILS[0], width: 3.4, surface: 'setts', was: 'the wharf road: rails set flush in setts, so carts could cross', confidence: 'low' },
   {
+    // Gull Britannia (the lead): the two platform roads' beds, from the buffers to where the yard's own ground takes
+    // over. The rule for a yard beside a house took the island platform's outline for one and laid flags or tar for
+    // 4 m round it: platform 1's rails ran over paving slabs under the train shed and half its bed was paved beyond,
+    // and platform 2's road lay on a pale paved strip for 70 m, plain from the air. Platform 1's band is from the
+    // shed's outer wall (2.6 m on the river side of the road's centre line) to the platform's face.
+    id: 'kingswear-platform-1-road',
+    line: [
+      [22.3, 74.0],
+      [32.2, 80.7],
+      [42.2, 87.4],
+      [52.2, 94.0],
+      [62.1, 100.7],
+      [72.1, 107.4],
+      [82.1, 114.0],
+      [92.1, 120.6],
+      [102.2, 127.1],
+      [112.1, 133.8],
+      [122.1, 140.5],
+      [131.9, 147.4],
+      [141.2, 154.8],
+    ],
+    width: 4.2,
+    surface: 'loose',
+    was: "platform 1 road's bed: ash and old ballast, as the yard beyond",
+    confidence: 'medium',
+  },
+  {
+    // Platform 2's: from the island's east face to the retaining wall under Fore Street (its face 3.3 m east of the
+    // road's centre line: src/render/layout67/kingswearFormation.ts WALL) and on under it, so that the bank the 4 m
+    // ground grid leaves at the wall's foot is ash as well: pale beside a dark bed, its foot was a row of teeth.
+    id: 'kingswear-platform-2-road',
+    line: [
+      [59.1, 82.3],
+      [68.9, 89.1],
+      [78.7, 95.9],
+      [88.5, 102.7],
+      [98.3, 109.5],
+      [108.1, 116.3],
+      [117.9, 123.0],
+      [127.7, 129.8],
+      [137.5, 136.7],
+      [147.0, 144.1],
+      [156.1, 152.1],
+    ],
+    width: 7.5,
+    surface: 'loose',
+    was: "platform 2 road's bed at the foot of the retaining wall: ash and old ballast",
+    confidence: 'medium',
+  },
+  {
     // Gull Britannia (agent grounds): the College's parade ground, in front of and below the main range (src/render/green/grounds.ts).
     id: 'college-parade-ground',
     ring: paradeRing(),
