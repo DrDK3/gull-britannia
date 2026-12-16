@@ -47,6 +47,8 @@ const NAMES: Record<string, string> = {
   kulik: 'Pte Kulik',
   osipov: 'Pte Osipov',
   sorokin: 'Sgt Sorokin',
+  filin: 'Starshina Filin',
+  lapin: 'Pte Lapin',
   courier: 'L/Cpl. Utkin, despatch rider',
   orderly: 'Pte Lapin, orderly', // handoff: (squad) the orderly is Pte Lapin
   cook: 'Starshina Pirogov, cook',
