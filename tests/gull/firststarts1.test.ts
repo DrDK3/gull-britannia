@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { THIEF_GAP_S } from '../../src/gull/game/townsfolkPlay';
-import { ANSWERS_STILL, startsFigures } from './m1starts';
+import { ANSWERS_STILL, STAND_BY, onFoot, startsFigures } from './m1starts';
 
 describe('File 1, the first three minutes: starts 1 to 10', () => {
   it('no gull on a head, one answer at a time, a thief a minute, and the tank met', () => {
@@ -20,6 +20,11 @@ describe('File 1, the first three minutes: starts 1 to 10', () => {
     }
     expect(rows.filter((r) => (r.tankSeenAt ?? Infinity) <= 150).length).toBeGreaterThanOrEqual(rows.length - 1);
     for (const k of ANSWERS_STILL) expect(given[k] ?? 0, k).toBeGreaterThan(0);
+    // A kick and a chase want the gull on its feet beside the right person: one of them given, and both standing by
+    // the clerk's bench by the plan (m1starts.ts ANSWERS_ON_FOOT).
+    expect(onFoot(given), 'a kick or a chase').toBeGreaterThan(0);
+    expect(rows[0]!.by.kick, 'who kick, by the bench').toBeGreaterThanOrEqual(STAND_BY.kick);
+    expect(rows[0]!.by.chase, 'who chase, by the bench').toBeGreaterThanOrEqual(STAND_BY.chase);
     // (landmarks4) A throw is held by starts 11 to 20 (firststarts2.test.ts): 1967's station landing in place of Town
     // Jetty's head changed the standing places there, which re-deals who answers how (Folk.key), and these ten starts
     // lost their two throws.

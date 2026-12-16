@@ -151,6 +151,15 @@ last two edits the roads audit, the facade audit, Kingswear's lanes, the river a
 tests). CI is the judge of the rest: the first push's run passed all three unit shards and 16 of 17 browser
 suites, the seventeenth being item 2.
 
+**The second push's run (49722303686):** every browser suite passed, `missions` among them, and two of the three
+unit shards; the third failed in `firststarts2` ("kick: expected 0 to be greater than 0"). Nobody was lost: the same
+four who kick stand within 35 m of the clerk's bench and the same eight by the station before and after the second
+bake, and the one man the footway's going moved 3 m still kicks as his second answer. A kick is given only to a gull
+on its feet beside a kicker, which the test's pilot seldom is: starts 11 to 20 gave two before and none after, while
+starts 1 to 10 gave two after. The test asked each ten starts for a kick by luck. It now asks each ten for a kick or
+a chase, and the plan for people of each answer standing by the bench (`ANSWERS_ON_FOOT`, `STAND_BY`,
+`tests/gull/m1starts.ts`); both halves pass here (starts 1 to 10 and 11 to 20, each run alone on the second bake).
+
 **Pictures (the lead's, the higher preset unless named):** `docs/screenshots/landmarks4/lead_*.jpg`: the quay and
 the landing from the south at 1.8 m, from the river and from above; File 6's queue on the jetty by night and its
 ferry at the pontoon; File 3 at low water before and after the footway went; File 2 from the mooring pile; the

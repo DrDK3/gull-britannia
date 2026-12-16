@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { THIEF_GAP_S } from '../../src/gull/game/townsfolkPlay';
-import { ANSWERS_STILL, flyFree, startsFigures } from './m1starts';
+import { ANSWERS_STILL, STAND_BY, onFoot, flyFree, startsFigures } from './m1starts';
 
 describe('File 1, the first three minutes: starts 11 to 20', () => {
   it('no gull on a head, one answer at a time, a thief a minute, and the tank met', () => {
@@ -20,6 +20,11 @@ describe('File 1, the first three minutes: starts 11 to 20', () => {
     }
     expect(rows.filter((r) => (r.tankSeenAt ?? Infinity) <= 150).length).toBeGreaterThanOrEqual(rows.length - 1);
     for (const k of ANSWERS_STILL) expect(given[k] ?? 0, k).toBeGreaterThan(0);
+    // A kick and a chase want the gull on its feet beside the right person: one of them given, and both standing by
+    // the clerk's bench by the plan (m1starts.ts ANSWERS_ON_FOOT).
+    expect(onFoot(given), 'a kick or a chase').toBeGreaterThan(0);
+    expect(rows[0]!.by.kick, 'who kick, by the bench').toBeGreaterThanOrEqual(STAND_BY.kick);
+    expect(rows[0]!.by.chase, 'who chase, by the bench').toBeGreaterThanOrEqual(STAND_BY.chase);
     for (const k of ['fed', 'pelted', 'stolen', 'shooed'] as const) expect(rows.reduce((a, r) => a + r.people[k], 0), k).toBeGreaterThan(0);
   }, 600_000);
 

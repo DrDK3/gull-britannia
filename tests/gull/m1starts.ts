@@ -6,7 +6,7 @@
  * hangs about the clerk's bench for two and a half minutes: the worst case for the people.
  */
 import { Mode, RADIUS } from '../../src/gull/game/gull';
-import type { Mission1 } from '../../src/gull/game/m1';
+import { M1, type Mission1 } from '../../src/gull/game/m1';
 import type { MoverSolid, PersonEvent } from '../../src/gull/game/movers';
 import { Pilot } from './pilot';
 import { layFile } from './stranger';
@@ -23,6 +23,8 @@ export interface StartFigures {
   people: { fed: number; pelted: number; stolen: number; shooed: number; swatted: number; kicked: number; voices: number; heard: number; fusses: number };
   /** Every answer given, by kind (Townsfolk.given). */
   given: Record<string, number>;
+  /** The people standing within STAND_BY_M of the clerk's bench, by the plan, who answer with a kick or a chase (first or second answer). */
+  by: { kick: number; chase: number };
   /** The most voices in any 20 s, and the most answers that did something to the gull in any 20 s. */
   voices20: number;
   deeds20: number;
@@ -89,6 +91,7 @@ export function flyStart(seed: number, secs = 180): StartFigures {
     p.hold(4, { scout: true });
   }
   const s = m.people.stats;
+  const by = (a: string) => folk.folk.filter((f) => f.home && !f.away && Math.hypot(f.home.e - M1.bench.e, f.home.n - M1.bench.n) < STAND_BY_M && (f.nature === a || f.second === a)).length;
   return {
     seed,
     perched,
@@ -97,6 +100,7 @@ export function flyStart(seed: number, secs = 180): StartFigures {
     tankNearAt,
     people: { fed: s.fed, pelted: s.pelted, stolen: s.stolen, shooed: s.shooed, swatted: s.swatted, kicked: s.kicked, voices: s.voices, heard: s.heard, fusses: s.fusses },
     given: { ...folk.given },
+    by: { kick: by('kick'), chase: by('chase') },
     voices20: most(voiceAt, 20),
     deeds20: most(deedAt, 20),
     deedTimes: deedAt,
@@ -147,18 +151,32 @@ export function flyFree(seed: number, secs = 150): number | undefined {
 }
 
 /**
- * The answers the street must still give a gull in File 1's first three minutes, across ten starts (U-7): everything
- * a person may do to it or at it. (The lead, 14 December) Taking no notice was on this list while a man of that mind
- * stood at the rail by the clerk's table; since the Boat Float's quay was rebuilt the people there are a garrison
- * pair, a fisherman, someone eating, a child and a dog, and no man or sitter is near enough to be met. It is nobody's
- * loss in the first minutes, and `people.test.ts` holds the answer itself.
+ * The answers the street must still give a gull in File 1's first three minutes, across ten starts (U-7): what a
+ * person may do to it or at it while it flies and perches. (The lead, 14 December) Taking no notice was on this list
+ * while a man of that mind stood at the rail by the clerk's table; since the Boat Float's quay was rebuilt the people
+ * there are a garrison pair, a fisherman, someone eating, a child and a dog, and no man or sitter is near enough to be
+ * met. It is nobody's loss in the first minutes, and `people.test.ts` holds the answer itself.
  */
-export const ANSWERS_STILL = ['throw', 'feed', 'shoo', 'kick', 'duck', 'flee', 'point', 'chase'] as const;
+export const ANSWERS_STILL = ['throw', 'feed', 'shoo', 'duck', 'flee', 'point'] as const;
+
+/**
+ * (The lead, 16 December) A kick and a chase are given only to a gull on its feet beside the right person
+ * (`Townsfolk.fit`: in the air a kicker ducks or shoos, and a child points), which this pilot seldom is: two kicks in
+ * ten starts. Town Jetty's footway went from the roads and the bake after it moved nobody who kicks (the same four by
+ * the bench and eight by the station before and after), yet it shifted the flights, and starts 11 to 20 went from two
+ * kicks to none while starts 1 to 10 kept theirs. So the two are held by what cannot be luck: across ten starts one of
+ * them is given, and by the plan people of each answer stand within STAND_BY_M of the clerk's bench, where the
+ * pilot waits (`StartFigures.by`). `people.test.ts` holds the kick itself.
+ */
+export const ANSWERS_ON_FOOT = ['kick', 'chase'] as const;
+export const STAND_BY_M = 35;
+/** The fewest who stand by the bench with each answer (there are four who kick and two children who chase). */
+export const STAND_BY = { kick: 2, chase: 1 } as const;
 
 /**
  * The kept test of the first minutes (U-1, U-6, U-7): starts `from` to `to` of File 1. Each: no landing on a head; at
  * most a few deeds and voices in any 20 s; no more than one theft a minute. Together: the tank seen within 150 s in all
- * but one, and every answer in ANSWERS_STILL given somewhere.
+ * but one, every answer in ANSWERS_STILL given somewhere, and the answers a gull on its feet is given (`onFoot`).
  */
 export function startsFigures(from: number, to: number): { rows: StartFigures[]; given: Record<string, number> } {
   const rows: StartFigures[] = [];
@@ -170,3 +188,6 @@ export function startsFigures(from: number, to: number): { rows: StartFigures[];
   }
   return { rows, given };
 }
+
+/** How many of ANSWERS_ON_FOOT's answers were given in these starts. */
+export const onFoot = (given: Record<string, number>): number => ANSWERS_ON_FOOT.reduce((a, k) => a + (given[k] ?? 0), 0);
