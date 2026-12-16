@@ -15,9 +15,9 @@
  * (research_notes, "Pubs and hotels").
  *
  * The Dolphin in Market Street is Section G's headquarters (the story's cast: Mother's back room). The research has
- * the house as the Royal Union Inn in 1967: in this June the Kommandatura has struck "Royal" and "Union" from every
- * licence, the landlord has painted the board out and a dolphin over the sign, and everybody calls it the Dolphin
- * (decision D120). The old board is still up behind the new one, painted out, and being the longer it shows its first
+ * the house as the Royal Union Inn in 1967: in this June the Kommandatura's licensing officer has returned the licence
+ * with "Union" struck out (there is one Union), the landlord has put up a new board and a dolphin over the door, and
+ * everybody calls it the Dolphin (decision D120). "Royal" he let pass: the Royal Castle and the Royal Dart keep theirs. The old board is still up behind the new one, painted out, and being the longer it shows its first
  * and last letters at each end.
  */
 import * as THREE from 'three';
@@ -79,9 +79,11 @@ const TIMBER = 0x4a2f1f;
 
 /**
  * The board hangs square to the wall: its picture is `wide` across (out from the wall) and `high`, its middle `out`
- * from the wall, its foot `drop` under the name board's.
+ * from the wall, its foot `drop` under the name board's and `clear` or more over the pavement. The arm it hangs from
+ * is `arm` over its foot, and under the eaves: on a low front the board comes down with the arm, to `low` over the
+ * pavement at the least (a hand over a tall man's hat).
  */
-export const SIGN = { wide: 0.95, high: 0.86, out: 0.62, drop: 0.2 } as const;
+export const SIGN = { wide: 0.95, high: 0.86, out: 0.62, drop: 0.2, clear: 2.3, arm: 1.35, low: 1.95 } as const;
 /** The name board's height (./kingswearYard.ts BOARD.h). */
 const BOARD_H = 0.62;
 
@@ -239,13 +241,14 @@ const PICTURES: Record<InnPicture, { field: number; draw: (P: Piece) => void }> 
   hotel: { field: 0x1e1f1d, draw: () => undefined },
 };
 
-/** The bracket and the framed board at `u` along the front, the board's foot at `y`. */
-function hang(kit: Kit, F: Front, u: number, y: number, picture: InnPicture, signs: Placed[]): void {
+/** The bracket and the framed board at `u` along the front: the board's foot at `y`, the arm it hangs from at `arm`. */
+function hang(kit: Kit, F: Front, u: number, y: number, arm: number, picture: InnPicture, signs: Placed[]): void {
   const t = kit.thin;
-  F.box(t, u, y + 1.35, 0.58, 0.06, 0.06, 1.16, IRON);
-  F.box(t, u, y + 0.75, 0.05, 0.08, 0.7, 0.1, IRON);
-  F.box(t, u, y + 1.02, 0.32, 0.04, 0.04, 0.75, IRON, new THREE.Euler(0.62, 0, 0));
-  for (const dv of [-0.3, 0.3]) F.box(t, u, y + 0.12 + SIGN.high + 0.05, SIGN.out + dv, 0.04, 1.35 - (0.12 + SIGN.high + 0.05), 0.04, IRON);
+  F.box(t, u, arm, 0.58, 0.06, 0.06, 1.16, IRON);
+  F.box(t, u, arm - 0.6, 0.05, 0.08, 0.7, 0.1, IRON);
+  F.box(t, u, arm - 0.33, 0.32, 0.04, 0.04, 0.75, IRON, new THREE.Euler(0.62, 0, 0));
+  const top = y + 0.12 + SIGN.high + 0.05;
+  for (const dv of [-0.3, 0.3]) F.box(t, u, top, SIGN.out + dv, 0.04, arm - top, 0.04, IRON);
   const pic = PICTURES[picture];
   F.box(t, u, y + 0.12, SIGN.out, 0.075, SIGN.high + 0.06, SIGN.wide + 0.06, GILT);
   F.box(t, u, y + 0.15, SIGN.out, 0.08, SIGN.high, SIGN.wide, pic.field);
@@ -307,12 +310,13 @@ export interface InnSignPlaced {
  * Kingswear's boards), so that the sign hangs beside it; an inn whose outline or front cannot be found is left out.
  * Returns the names done and where each sign's bracket leaves the wall (for the tests).
  */
-export function buildInnSigns(
+export function buildInnSigns<B extends InnSite>(
   kit: Kit,
-  buildings: readonly InnSite[],
+  buildings: readonly B[],
   signs: Placed[],
   ground: (e: number, n: number) => number,
   boardFeet: (text: string) => number | undefined,
+  eavesOf?: (b: B) => number | undefined,
 ): InnSignPlaced[] {
   const done: InnSignPlaced[] = [];
   for (const inn of INN_SIGNS) {
@@ -327,11 +331,19 @@ export function buildInnSigns(
     const u = ends.find((x) => !hidden(...F.en(x, SIGN.out + SIGN.wide / 2))) ?? ends[0]!;
     const other = u === ends[0] ? ends[1]! : ends[0]!;
     const gFoot = ground(...F.en(u, 0.8));
-    const y = Math.max(gFoot + 2.8, (boardFeet(inn.text) ?? site.b + 2.95) - SIGN.drop);
-    hang(kit, F, u, y, inn.picture, signs);
-    // The lamp at the front's other end, clear of the name board's foot; the blackboard under the sign.
+    const eaves = eavesOf?.(site);
+    let y = Math.max(gFoot + SIGN.clear, (boardFeet(inn.text) ?? site.b + 2.95) - SIGN.drop);
+    let arm = y + SIGN.arm;
+    if (eaves !== undefined && arm > eaves - 0.12) {
+      // A low front: the arm under the eaves and the board close under the arm.
+      arm = Math.max(eaves - 0.12, gFoot + SIGN.low + 1.07);
+      y = Math.min(y, arm - 1.07);
+    }
+    hang(kit, F, u, y, arm, inn.picture, signs);
+    // The lamp at the front's other end, under the eaves; the blackboard under the sign.
     const gLamp = ground(...F.en(other, 0.6));
-    if (!hidden(...F.en(other, 0.7))) lamp(kit, F, other, Math.max(gLamp + 3.0, y + 0.7));
+    const lantern = Math.min(Math.max(gLamp + 2.7, y + 0.6), (eaves ?? Infinity) - 0.5);
+    if (!hidden(...F.en(other, 0.7))) lamp(kit, F, other, lantern);
     blackboard(kit, F, u + (u < L / 2 ? 0.9 : -0.9), ground(...F.en(u, 0.3)), inn.chalk, signs);
     if (inn.text === DOLPHIN.text) {
       // The old board, painted out, behind the new one: it was longer, and its first and last letters still show

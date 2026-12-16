@@ -258,7 +258,7 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
   }
   // Gull Britannia: (the lead, O-69) every inn's painted sign on its bracket, a lamp and a blackboard; the Dolphin's
   // painted-out board and the landlord's notice (./inns.ts). Drawing only.
-  const innSigns = buildInnSigns(kit, input.buildings, signs, input.ground, (text) => (innBoards.find((x) => x.text === text) ?? boards.find((x) => x.text === text))?.h);
+  const innSigns = buildInnSigns(kit, input.buildings, signs, input.ground, (text) => (innBoards.find((x) => x.text === text) ?? boards.find((x) => x.text === text))?.h, (b) => input.storeys?.(b)?.eaves);
 
   // ---- Lettering on buildings drawn elsewhere.
   // The former Dartmouth station (src/render/station.ts's frame): BRITISH RAILWAYS on the river side's frieze, and

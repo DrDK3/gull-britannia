@@ -69,8 +69,8 @@ describe('the inns of 1967', () => {
       expect(edgeDistance(b!.r, [p.e, p.n]), s.text).toBeGreaterThan(SIGN.out - 0.12);
       expect(edgeDistance(b!.r, [p.e, p.n]), s.text).toBeLessThan(SIGN.out + 0.12);
       for (const at of [[p.e, p.n] as const, p.out]) expect(f.buildings.filter((x) => inRing(x.r, at)).map((x) => x.n ?? '?'), s.text).toEqual([]);
-      // Nobody walks into it: its foot is 2.8 m or more over the pavement.
-      expect(p.h, s.text).toBeGreaterThanOrEqual(ground() + 2.8 - 0.05);
+      // Nobody walks into it: its foot is well over a head.
+      expect(p.h, s.text).toBeGreaterThanOrEqual(ground() + SIGN.clear - 0.05);
       // Beside its name board: the sign's foot is a hand under the board's, unless the pavement is too near for that.
       const board = (lm.stats.innBoards ?? []).find((x) => x.text === s.text) ?? lm.stats.boards.find((x) => x.text === s.text);
       expect(board, s.text).toBeDefined();
@@ -91,6 +91,22 @@ describe('the inns of 1967', () => {
     expect(kit.fine.pos.length / 9).toBeLessThan(2000);
     // A blackboard for each, and the hotel's lettered board.
     for (const s of INN_SIGNS) expect(signs.some((x) => x.spec.lines.map((l) => l.text).join('|') === s.chalk.join('|')), s.text).toBe(true);
+  });
+
+  it('keeps a low front’s sign under its eaves and over a tall man’s hat', () => {
+    for (const over of [3.2, 3.6, 4.4, 9]) {
+      const kit = new Kit();
+      kit.fine = new Kit();
+      const hung = buildInnSigns(kit, f.buildings, [], ground, () => undefined, () => ground() + over);
+      expect(hung.length).toBe(INN_SIGNS.length);
+      for (const p of hung) {
+        expect(p.h, `${p.text}, eaves ${over} m`).toBeGreaterThanOrEqual(ground() + SIGN.low - 0.01);
+        // The highest of its ironwork is the arm, 1.07 m or more over the board's foot.
+        let top = -Infinity;
+        for (let i = 1; i < kit.fine.pos.length; i += 3) top = Math.max(top, kit.fine.pos[i]!);
+        if (over >= 3.2) expect(top, `eaves ${over} m`).toBeLessThanOrEqual(ground() + over + 0.01);
+      }
+    }
   });
 
   it('makes the Dolphin of the Royal Union Inn, with the old name under the paint and the notice by the door', () => {
