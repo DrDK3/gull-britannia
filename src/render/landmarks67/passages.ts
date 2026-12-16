@@ -111,7 +111,7 @@ export function buildOldBattery(kit: Kit, ring0: readonly (readonly [number, num
     putBox(kit.thin, F, b, hex);
   }
   // The gun's barrel along the carriage, and its muzzle (drawing; the plan's box is its solid where it is over air).
-  kit.thin.add(new THREE.CylinderGeometry(0.15, 0.22, 2.4, 10).rotateX(Math.PI / 2), F.m(2.4, S.floor + 1.15, -2.6), C.iron);
+  kit.thin.add(new THREE.CylinderGeometry(0.15, 0.22, 2.0, 10).rotateX(Math.PI / 2), F.m(2.4, S.floor + 1.15, -3.1), C.iron);
 
   // ---- the leads over the top, with the stair's well left open; a kerb round the well
   const pt = (u: number, i: number) => new THREE.Vector2(...passageAt(u, i));
@@ -127,8 +127,15 @@ export function buildOldBattery(kit: Kit, ring0: readonly (readonly [number, num
     putBox(kit.thin, F, { what: 'kerb', u0, u1, i0, i1, h0: S.top, h1: S.top + 0.18 }, C.coping);
   }
 
-  // ---- the parapet, as the town drew it (the same boxes: File 6's perch on its merlons is unchanged)
-  battlements(kit, ring, S.top, C.walls, false, C.coping);
+  // ---- the parapet, as the town drew it (the same boxes: File 6's perch on its merlons is unchanged), but the seaward
+  // edge's in the fine kit: it is over the embrasures, and solid by the plan (seawardParapet).
+  const seaward = ring.findIndex((a, k) => {
+    const b = ring[(k + 1) % ring.length]!;
+    const [ua, ia] = passageUI(a[0], a[1]);
+    const [ub, ib] = passageUI(b[0], b[1]);
+    return Math.abs(ia) < 0.05 && Math.abs(ib) < 0.05 && Math.abs(ua - ub) > 10;
+  });
+  battlements(kit, ring, S.top, C.walls, false, C.coping, (k) => (k === seaward ? kit.thin : kit));
 
   // ---- outside: granite round each embrasure (a segmental arch), quoins, loops to landward, the emplacement of 1940
   for (const x of EMBRASURES) {
@@ -139,7 +146,8 @@ export function buildOldBattery(kit: Kit, ring0: readonly (readonly [number, num
     F.box(kit, u, S.sill - 0.3, 0.12, w + 1.0, 0.3, 0.24, C.granite);
     for (let k = 0; k <= 8; k++) {
       const a = Math.PI * (0.15 + (0.7 * k) / 8);
-      F.box(kit, u - Math.cos(a) * (w / 2 + 0.2), S.head + Math.sin(a) * 0.45 - 0.25, 0.12, 0.42, 0.5, 0.24, C.granite);
+      // Drawing only: over the opening, baked, each would be a column to the ground in front of it.
+      F.box(kit.thin, u - Math.cos(a) * (w / 2 + 0.2), S.head + Math.sin(a) * 0.45 - 0.25, 0.12, 0.42, 0.5, 0.24, C.granite);
     }
   }
   for (let y = base + 0.3, k = 0; y < S.top - 0.4; y += 0.55, k++) {

@@ -6,6 +6,7 @@
  */
 import { BATTERY_LINES } from './battery';
 import { MARKET_LINE, inMarketYard, marketPerches } from './market';
+import { PASSAGES_LINE, inPassages, passagePerches } from './passages';
 import { CRUISER } from './cruiser';
 import { FLOTILLA, FLOTILLA_LINE, FLOTILLA_SAID_M } from './flotilla';
 import { windOf } from './flight/wind';
@@ -71,6 +72,8 @@ export class FreeFlight extends Mission {
   private memo?: Threshold;
   /** Whether Mother has said what the cruiser in the Range is (once a flight). */
   private cruiserSaid = false;
+  /** (passages, O-67) Whether the gull has been in at a way into the Old Battery this flight. */
+  passagesFound = false;
   /** (O-21) Which of PLACE_LINES she has said. */
   private readonly placesSaid = new Set<string>();
   /** (the lead, O-38) The paddle steamer as a mover, where the world has her, and the station's perch on her roof. */
@@ -98,6 +101,8 @@ export class FreeFlight extends Mission {
     this.gull.airSpeed = 12;
     this.addPerch('station', v3(-277, 372, this.world.cellTop(-277, 372)), 'Station roof');
     this.addPerch('fort', this.world.highestNear(-282.4, -14.7, 0.7), 'Fort parapet');
+    // (passages, O-67) The Old Battery's casemates, where the bake has hollowed them: the landing assist brings a gull in.
+    if (this.world.rooms.some((r) => r.id.startsWith('passages:'))) for (const p of passagePerches()) this.addPerch(p.id, v3(p.e, p.n, p.h), p.name);
     // (market, O-65) The Pannier Market's perches, from its plan.
     for (const p of marketPerches((e, n) => this.world.groundAt(e, n))) this.addPerch(p.id, v3(p.e, p.n, p.h), p.name);
     this.buildSteamer();
@@ -251,6 +256,12 @@ export class FreeFlight extends Mission {
       if (this.placesSaid.has(id) || Math.hypot(g.pos.e - b.at[0], g.pos.n - b.at[1]) >= b.r) continue;
       this.placesSaid.add(id);
       this.say(mother, b.line, 6, 'normal');
+    }
+    // (passages, O-67) The Old Battery's passages, the first time the gull goes in at one of its ways in.
+    if (!this.passagesFound && this.world.rooms.length && inPassages(g.pos.e, g.pos.n, g.pos.h)) {
+      this.passagesFound = true;
+      this.placesSaid.add('passages');
+      this.say(mother, PASSAGES_LINE, 6, 'normal');
     }
     // (market, O-65) The Pannier Market on market day, the first time the gull stands in its yard.
     if (!this.placesSaid.has('market') && g.mode === Mode.Ground && inMarketYard(g.pos.e, g.pos.n)) {

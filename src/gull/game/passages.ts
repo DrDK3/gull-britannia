@@ -162,14 +162,14 @@ const WALL_ROWS: readonly [number, number, readonly (readonly [number, number])[
 /** The things in the rooms (E; A: what the garrison keeps there). Baked: each stands on the floor with air above. */
 export const PASSAGE_PROPS: readonly PassageBox[] = [
   // The south-west casemate: a 64-pounder of 1861 on its traversing platform, left by the Ministry as an exhibit.
-  { what: 'racer', u0: 1.4, u1: 3.4, i0: 1.6, i1: 3.9, h0: P.floor, h1: P.floor + 0.15 },
-  { what: 'carriage', u0: 2.0, u1: 2.8, i0: 1.9, i1: 3.5, h0: P.floor + 0.15, h1: P.floor + 0.95 },
+  { what: 'racer', u0: 1.4, u1: 3.4, i0: 2.4, i1: 3.6, h0: P.floor, h1: P.floor + 0.15 },
+  { what: 'carriage', u0: 2.0, u1: 2.8, i0: 2.7, i1: 3.3, h0: P.floor + 0.15, h1: P.floor + 0.95 },
   // The middle casemate: the garrison's archive, a rack of box files and a clerk's table.
   { what: 'shelves', u0: 7.45, u1: 8.0, i0: 1.5, i1: 4.2, h0: P.floor, h1: P.floor + 2.0 },
-  { what: 'table', u0: 5.3, u1: 6.5, i0: 2.4, i1: 3.1, h0: P.floor, h1: P.floor + 0.75 },
+  { what: 'table', u0: 4.8, u1: 5.8, i0: 2.4, i1: 3.1, h0: P.floor, h1: P.floor + 0.75 },
   // The north-east casemate: crates of forms not yet filled in.
-  { what: 'crates', u0: 8.9, u1: 10.0, i0: 3.3, i1: 4.4, h0: P.floor, h1: P.floor + 0.9 },
-  { what: 'crates', u0: 11.0, u1: 12.0, i0: 3.4, i1: 4.4, h0: P.floor, h1: P.floor + 1.35 },
+  { what: 'crates', u0: 8.8, u1: 9.6, i0: 3.3, i1: 4.4, h0: P.floor, h1: P.floor + 0.9 },
+  { what: 'crates', u0: 11.4, u1: 12.0, i0: 3.4, i1: 4.4, h0: P.floor, h1: P.floor + 1.35 },
   // The magazine: shelves of ledgers where the powder was.
   { what: 'shelves', u0: -4.6, u1: -4.1, i0: 3.2, i1: 5.8, h0: P.floor, h1: P.floor + 1.8 },
 ];
@@ -192,9 +192,29 @@ export function passageBoxes(): { baked: PassageBox[]; plan: PassageBox[] } {
     baked.push({ what: 'step', u0: STAIR.u0, u1: STAIR.u1, i0: STAIR.i1 - STEP_TREAD * k, i1: STAIR.i1 - STEP_TREAD * (k - 1), h0: P.floor, h1: P.floor + STEP_RISE * k });
   }
   baked.push(...PASSAGE_PROPS);
+  // The parapet along the seaward face, over the embrasures' heads: a height grid would make each of its stones a column
+  // to the ground, and the embrasures would be shut. The town's `battlements` for this edge, box for box, but solid by
+  // the plan (the render draws the same boxes in the fine kit).
+  plan.push(...seawardParapet());
   // The gun's barrel where it reaches out over the floor towards the embrasure (the rest lies on the carriage).
-  plan.push({ what: 'barrel', u0: 2.24, u1: 2.56, i0: 1.35, i1: 1.9, h0: P.floor + 1.0, h1: P.floor + 1.3 });
+  plan.push({ what: 'barrel', u0: 2.24, u1: 2.56, i0: 2.1, i1: 2.7, h0: P.floor + 1.0, h1: P.floor + 1.3 });
   return { baked, plan };
+}
+
+/**
+ * The parapet of the seaward face as `battlements` (src/render/landmarks.ts) draws an edge with a coping: the wall 0.5 m
+ * thick and 0.9 m high, 0.25 m in from the face, and a merlon every 1.6 m or so, 0.8 m long and 0.65 m high; the
+ * copings 0.06 m proud each side.
+ */
+export function seawardParapet(): PassageBox[] {
+  const t = P.top;
+  const out: PassageBox[] = [{ what: 'parapet', u0: -0.28, u1: LEN + 0.28, i0: -0.06, i1: 0.56, h0: t, h1: t + 0.9 }];
+  const count = Math.max(1, Math.floor(LEN / 1.6));
+  for (let k = 0; k < count; k++) {
+    const u = (LEN * (k + 0.5)) / count;
+    out.push({ what: 'merlon', u0: u - 0.45, u1: u + 0.45, i0: -0.05, i1: 0.55, h0: t + 0.9, h1: t + 1.55 });
+  }
+  return out;
 }
 
 /** A box of the plan as a solid's middle, heading (rad: `u`), half sizes (hz along u, hx along i) and heights. */
@@ -272,9 +292,13 @@ export const PASSAGE_MOUTHS: readonly PassageMouth[] = [
 /** A perch on each casemate's floor, in from its embrasure, where the landing assist brings a gull in (on the floor). */
 export function passagePerches(): { id: string; name: string; e: number; n: number; h: number }[] {
   return PASSAGE_ROOMS.filter((r) => r.id.startsWith('casemate')).map((r, k) => {
-    // In the first casemate, beside the gun: on its side of the racer clear of the carriage.
-    const u = k === 0 ? 1.1 : (r.u0 + r.u1) / 2;
+    // Behind the embrasure, in line with it (the landing assist's look comes in through it), before the gun's muzzle.
+    const x = EMBRASURES[k]!;
+    const u = (x.u0 + x.u1) / 2;
     const [e, n] = passageAt(u, r.i0 + 0.8);
     return { id: `passages:${r.id}`, name: `Old Battery casemate ${k + 1}`, e, n, h: P.floor };
   });
 }
+
+/** Mother's line the first time a flight goes in (free flight; under 140 characters). */
+export const PASSAGES_LINE = 'The Old Battery. Casemates, a passage, a magazine. The garrison keeps its archive in there. I shall want to hear about it.';

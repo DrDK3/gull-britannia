@@ -35,6 +35,10 @@ import { buildOldBattery } from '../../src/render/landmarks67/passages';
 import { insideSolid2d } from '../../src/gull/game/world';
 import { realTownData } from '../fabric/realData';
 import { realScenery, realTown } from './realtown';
+import { FreeFlight } from '../../src/gull/game/free';
+import { Mode } from '../../src/gull/game/gull';
+import { v3 } from '../../src/gull/game/world';
+import { DT, Pilot } from './pilot';
 
 const S = PASSAGES;
 const t = realTownData();
@@ -118,9 +122,10 @@ describe('the plan', () => {
       }
     }
     // Nothing of the plan stands above the battery's top, so the highest thing within 6 m of the castle's point is the
-    // parapet's merlon as before (File 6's perch).
+    // parapet's merlon as before (File 6's perch). The seaward parapet is the town's, to its merlons' height.
     const { baked: bk, plan } = passageBoxes();
-    for (const b of [...bk, ...plan]) expect(b.h1).toBeLessThanOrEqual(S.top + 1e-6);
+    for (const b of [...bk, ...plan]) expect(b.h1).toBeLessThanOrEqual(S.top + (b.what === 'parapet' || b.what === 'merlon' ? 1.55 : 0) + 1e-6);
+    for (const b of plan) if (b.what === 'merlon') expect(b.i1).toBeLessThan(S.front);
     expect(Math.hypot(M6.castle.e - 540.03, M6.castle.n + 689.63)).toBeLessThan(6.5);
   });
 
@@ -218,7 +223,7 @@ describe.skipIf(!baked)('once baked', () => {
       const [e, n] = passageAt((r.u0 + r.u1) / 2, (r.i0 + r.i1) / 2);
       const hit = w.raycast({ e, n, h: S.floor + 0.6 }, { e, n, h: S.top + 5 });
       expect(hit, r.id).toBeTruthy();
-      expect(hit!.pos.h, r.id).toBeLessThan(r.ceiling + 0.05);
+      expect(hit!.point.h, r.id).toBeLessThan(r.ceiling + 0.05);
     }
     // The stair's well is open to the sky.
     const [e, n] = passageAt((STAIR.u0 + STAIR.u1) / 2, (STAIR.i1 + STAIR.landing) / 2);
@@ -230,6 +235,109 @@ describe.skipIf(!baked)('once baked', () => {
     expect(w.cellTop(stop.e, stop.n)).toBeGreaterThan(S.top - 0.1);
     const p = w.highestNear(M6.castle.e, M6.castle.n, 6);
     expect(p.h).toBeCloseTo(21.45, 1);
-    expect(Math.hypot(p.e - 540.03, p.n + 689.63)).toBeLessThan(0.3);
+    expect(Math.hypot(p.e - 540.35, p.n + 689.95)).toBeLessThan(0.1);
+  });
+
+  /** A free flight on the real town, the gull put down at (u, i) on the battery's floor (or in the air before it). */
+  function flight(): { m: FreeFlight; p: Pilot } {
+    const m = new FreeFlight(realTown()).init();
+    m.start();
+    return { m, p: new Pilot(m) };
+  }
+
+  /** Walk to (u, i) by the player's inputs: the view on it, forward when facing it. */
+  /** The rooms and doorways a walk has been in. */
+  const walked = new Set<string>();
+  function walk(p: Pilot, u: number, i: number, seconds = 30): boolean {
+    const g = p.g;
+    const [e, n] = passageAt(u, i);
+    for (let k = 0; k < seconds / DT; k++) {
+      if (Math.hypot(e - g.pos.e, n - g.pos.n) < 0.35) return true;
+      const want = Math.atan2(e - g.pos.e, n - g.pos.n);
+      p.look(want, -0.15, false);
+      const off = Math.abs(Math.atan2(Math.sin(want - g.yaw), Math.cos(want - g.yaw)));
+      p.step({ forward: off < 0.4 });
+      if (g.mode !== Mode.Ground) return false;
+      const r = inPassages(g.pos.e, g.pos.n, g.pos.h);
+      if (r) walked.add(r.id);
+    }
+    return false;
+  }
+
+  const where = (p: Pilot) => {
+    const g = p.g;
+    const [u, i] = passageUI(g.pos.e, g.pos.n);
+    return `at (${u.toFixed(2)}, ${i.toFixed(2)}), h ${g.pos.h.toFixed(2)}, ${Mode[g.mode]}`;
+  };
+
+  it('lands a gull through each embrasure, by the landing assist, and walks her out of it and away', () => {
+    for (const [k, x] of EMBRASURES.entries()) {
+      const { m, p } = flight();
+      const g = m.gull;
+      const uc = (x.u0 + x.u1) / 2;
+      // 15 m out to sea from the embrasure (inside the assist's reach), level with its opening, flying in.
+      const [e0, n0] = passageAt(uc, -15);
+      g.spawn(v3(e0, n0, S.sill + 1.2), PASSAGE_MOUTHS[k]!.inward, -0.05);
+      g.setMode(Mode.Air);
+      g.launched = true;
+      g.flight = 'steady';
+      g.flyDir = g.lookDir();
+      g.airSpeed = 10;
+      const perch = m.perches.find((q) => q.id === `passages:casemate-${k + 1}`)!;
+      expect(perch, x.id).toBeDefined();
+      let landed = false;
+      for (let s = 0; s < 25 / DT && !landed; s++) {
+        p.lookAt(perch.pos);
+        p.step(g.mode === Mode.Air ? { land: true } : {});
+        landed = g.mode === Mode.Ground;
+      }
+      expect(landed, `${x.id}: ${where(p)}`).toBe(true);
+      expect(inPassages(g.pos.e, g.pos.n, g.pos.h)?.id, `${x.id} inside: ${where(p)}`).toBe(`casemate-${k + 1}`);
+      // In a room: {flap} is a hop, not a take-off.
+      p.hold(0.6);
+      // Out: to the embrasure's back, onto its sill, and off.
+      expect(walk(p, uc, S.front + 0.35), `${x.id} to the sill: ${where(p)}`).toBe(true);
+      expect(walk(p, uc, 0.45), `${x.id} on the sill: ${where(p)}`).toBe(true);
+      expect(g.pos.h - 0.3, `${x.id} on the sill`).toBeGreaterThan(S.sill - 0.15);
+      p.look(PASSAGE_MOUTHS[k]!.inward + Math.PI, 0, false);
+      p.hold(1);
+      expect(p.hold(3, { flap: true, forward: true }, () => g.mode === Mode.Air && passageUI(g.pos.e, g.pos.n)[1] < -3), `${x.id} away: ${where(p)}`).toBe(true);
+    }
+  }, 300_000);
+
+  it('walks a gull through every room and doorway, and up the stair onto the roof', () => {
+    const { m, p } = flight();
+    const g = m.gull;
+    const [e0, n0] = passageAt(2.4, 2.0);
+    g.spawn(v3(e0, n0, S.floor + 0.35), PASSAGE_MOUTHS[0]!.inward, -0.1);
+    g.setMode(Mode.Ground);
+    p.hold(1);
+    walked.clear();
+    const route: [number, number][] = [
+      [3.5, 2.0], [3.5, 3.9], [2.5, 4.0], [2.4, 5.5], [2.4, 7.45], // casemate 1 round the gun, its doorway, the passage
+      [-2.2, 7.45], [-2.2, 6.3], [-2.2, 4.5], [-3.0, 3.6], [-2.2, 6.3], [-2.2, 7.45], // the magazine and back
+      [5.6, 7.45], [5.6, 5.5], [6.4, 3.8], [6.4, 2.0], [6.4, 3.8], [5.6, 5.5], [5.6, 7.45], // casemate 2 and back
+      [10.4, 7.45], [10.4, 5.5], [10.4, 2.4], [10.4, 5.5], [10.4, 7.45], // casemate 3 and back
+      [13.7, 7.45], [13.7, 6.4], [13.7, 1.5], // the landing, up the stair
+    ];
+    for (const [u, i] of route) {
+      expect(walk(p, u, i, 40), `to (${u}, ${i}): ${where(p)}`).toBe(true);
+    }
+    expect([...walked].sort()).toEqual([...PASSAGE_ROOMS, ...PASSAGE_DOORS].map((r) => r.id).sort());
+    // At the stair's head, on the roof's level; then off the roof.
+    expect(walk(p, 13.7, 0.6, 10), `onto the front: ${where(p)}`).toBe(true);
+    expect(g.pos.h - 0.3, where(p)).toBeGreaterThan(S.top - 0.2);
+    expect(p.hold(4, { flap: true, forward: true }, () => g.mode === Mode.Air && g.pos.h > S.top + 2), `off the roof: ${where(p)}`).toBe(true);
+  }, 300_000);
+
+  it('says the line once in free flight and gives the find, and no air moves in a casemate', () => {
+    const { m, p } = flight();
+    const g = m.gull;
+    const [e0, n0] = passageAt(6.4, 2.6);
+    expect(m.world.wind(e0, n0, S.floor + 1)).toEqual({ e: 0, n: 0, h: 0 });
+    g.spawn(v3(e0, n0, S.floor + 0.35), 0, -0.1);
+    g.setMode(Mode.Ground);
+    p.hold(1);
+    expect(m.passagesFound).toBe(true);
   });
 });
