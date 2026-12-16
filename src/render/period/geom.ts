@@ -271,28 +271,29 @@ export class Kit {
     const s = Math.sign(x) || 1;
     const hw = width / 2;
     const rim = r * (hub ? 0.66 : 0.6);
-    // The tyre as a lathe about its axle: tread, shoulders, the sidewall down to the bead at the rim.
-    const prof: [number, number][] = [
-      [rim, -hw * 0.86], [r * 0.86, -hw], [r * 0.965, -hw * 0.9], [r, -hw * 0.55],
-      [r, hw * 0.55], [r * 0.965, hw * 0.9], [r * 0.86, hw], [rim, hw * 0.86],
-    ];
-    const tyre = new THREE.LatheGeometry(prof.map(([a, b]) => new THREE.Vector2(a, b)), 16);
+    // The tyre as a lathe about its axle: tread, shoulders, the sidewall down to the bead at the rim (14 sides: a
+    // wheel is 140 triangles of tyre, and a street of cars is many wheels in three shadow maps).
+    const prof: [number, number][] = [[rim, -hw * 0.86], [r * 0.9, -hw], [r, -hw * 0.6], [r, hw * 0.6], [r * 0.9, hw], [rim, hw * 0.86]];
+    const tyre = new THREE.LatheGeometry(prof.map(([a, b]) => new THREE.Vector2(a, b)), 14);
     tyre.rotateZ(-Math.PI / 2);
     this.add('tyre', tyre.translate(x, r, this.z(zNose)));
-    // The wheel: a dished disc across the tyre's bore (both faces closed), a bright rim ring at its edge.
-    const face = x + s * (hw * 0.86 - 0.025);
-    this.cyl('black', rim, rim, width * 0.86, 'x', x, r, zNose, 10);
-    if (disc === undefined) this.cyl('steel', rim * 0.98, rim * 0.98, 0.02, 'x', face, r, zNose, 16);
-    else this.cyl('body', rim * 0.98, rim * 0.98, 0.02, 'x', face, r, zNose, 16, disc === 'body' ? undefined : disc);
-    if (hub) this.add('chrome', new THREE.TorusGeometry(rim * 0.97, Math.max(0.008, r * 0.03), 3, 16).rotateY(Math.PI / 2).translate(face + s * 0.006, r, this.z(zNose)));
+    // The wheel: flat faces across the tyre's bore, the outer one a bright rim round the disc, the inner one black.
+    const face = x + s * (hw * 0.86 - 0.02);
+    const circle = (role: Role, rr: number, at: number, out: number, seg: number, colour?: number) =>
+      this.add(role, new THREE.CircleGeometry(rr, seg).rotateY((out * Math.PI) / 2).translate(at, r, this.z(zNose)), colour);
+    circle('black', rim, x - s * (hw * 0.86 - 0.02), -s, 10);
+    circle(hub ? 'chrome' : 'steel', rim, face, s, 14);
+    const discR = rim * (hub ? 0.86 : 0.97);
+    if (disc === undefined) circle('steel', discR, face + s * 0.004, s, 14);
+    else circle('body', discR, face + s * 0.004, s, 14, disc === 'body' ? undefined : disc);
     if (hub) {
       // A car's chrome hubcap: a low dome.
-      this.sphere('chrome', r * 0.42, 0.3, 1, 1, face + s * 0.012, r, zNose, 10);
+      this.sphere('chrome', r * 0.42, 0.3, 1, 1, face + s * 0.008, r, zNose, 8);
       return;
     }
     // A heavy wheel: the hub's boss and the ring of its nuts (one bright band: eight nuts at this size are noise).
-    this.cyl('trim', r * 0.24, r * 0.2, 0.05, 'x', face + s * 0.03, r, zNose, 10);
-    this.cyl('steel', r * 0.37, r * 0.37, 0.016, 'x', face + s * 0.012, r, zNose, 10);
+    this.cyl('trim', r * 0.24, r * 0.2, 0.05, 'x', face + s * 0.03, r, zNose, 8);
+    circle('steel', r * 0.37, face + s * 0.008, s, 10);
   }
 
   /** Both wheels of an axle. */

@@ -43,6 +43,35 @@ const C = {
   red: 0xb3261e,
 };
 
+/**
+ * Gull Britannia: (craft) the deck's plating: seams across every 3.2 m and fore and aft at 2.6 m and 5.2 m out, a
+ * darker line a hand wide just over the deck, on the forecastle and the quarterdeck (drawing only).
+ */
+function deckSeams(kit: Kit): void {
+  const pos: number[] = [];
+  const up = V(0, 1, 0);
+  const w = 0.05;
+  const y = (z: number) => (z < BREAK_Z ? deckAt(Math.min(z, BREAK_Z - 1e-6)) : QUARTER_Y) + 0.03;
+  for (let z = -98; z < 103; z += 3.2) {
+    if (Math.abs(z - BREAK_Z) < 0.6) continue;
+    const h = deckHalfAt(z) - 0.25;
+    if (h < 0.5) continue;
+    quad(pos, V(-h, y(z), z - w), V(h, y(z), z - w), V(h, y(z), z + w), V(-h, y(z), z + w), up);
+  }
+  for (const x of [2.6, 5.2]) {
+    for (const s of [-1, 1]) {
+      for (let z = -96; z < 102; z += 2) {
+        const z1 = z + 2;
+        if (z < BREAK_Z && z1 > BREAK_Z) continue;
+        if (deckHalfAt(z) < x + 0.4 || deckHalfAt(z1) < x + 0.4) continue;
+        const xa = s * x;
+        quad(pos, V(xa - w, y(z), z), V(xa + w, y(z), z), V(xa + w, y(z1), z1), V(xa - w, y(z1), z1), up);
+      }
+    }
+  }
+  kit.add(geometryOf(pos), PAINT, C.deckWorn);
+}
+
 /** A flat quad a→b→c→d, wound so that it faces the way `out` points. */
 function quad(pos: number[], a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, out: THREE.Vector3): void {
   const n = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(d, a));
@@ -420,6 +449,27 @@ export function cruiser1967(): THREE.Group {
   // A shallow V, its point forward: each wing swept aft by `sweep`, the two about the solid's line.
   const wing = bw.half / Math.cos(bw.sweep);
   for (const s of [-1, 1]) kit.add(new THREE.BoxGeometry(wing, bw.height, 0.12), PAINT, C.grey, place((s * bw.half) / 2, deckAt(bw.z) + bw.height / 2, bw.z, -s * bw.sweep));
+  // Gull Britannia: (craft) the breakwater's brackets on its after face, the deck's plating seams, the cables' links:
+  // drawing only (her solid shape is her plan's, src/gull/game/cruiser.ts).
+  for (const s of [-1, 1]) {
+    for (let t = 0.6; t < bw.half / Math.cos(bw.sweep) - 0.2; t += 1.3) {
+      const x = s * t * Math.cos(bw.sweep);
+      const z = bw.z + t * Math.sin(bw.sweep) + 0.3;
+      kit.add(new THREE.BoxGeometry(0.07, bw.height * 0.8, 0.45), PAINT, C.grey, place(x, deckAt(z) + bw.height * 0.4, z, -s * bw.sweep));
+    }
+  }
+  deckSeams(kit);
+  for (const s of [-1, 1]) {
+    const a = V(s * 2.2, deckAt(-89) + 0.12, -89);
+    const b = V(s * 2.6, deckAt(-98) + 0.12, -98);
+    const n = Math.round(a.distanceTo(b) / 0.34);
+    const yaw = Math.atan2(b.x - a.x, b.z - a.z);
+    for (let k = 0; k <= n; k++) {
+      const p = a.clone().lerp(b, k / n);
+      const flat = k % 2 === 0;
+      kit.add(new THREE.BoxGeometry(flat ? 0.3 : 0.07, flat ? 0.07 : 0.3, 0.42), PAINT, C.black, place(p.x, p.y + (flat ? 0.04 : 0.12), p.z, yaw));
+    }
+  }
   for (const c of CAPSTANS) {
     drum(kit, c.x, c.z, c.r, deckAt(c.z), deckAt(c.z) + c.h, C.greyDark, 10, c.r * 0.7);
     drum(kit, c.x, c.z, c.r * 0.9, deckAt(c.z) + c.h, deckAt(c.z) + c.h + 0.1, C.black, 10);
