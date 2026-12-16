@@ -402,10 +402,17 @@ export class World {
   private readonly nearA: ScenerySolid[] = [];
   private readonly nearB: ScenerySolid[] = [];
 
-  constructor(o: { grids: Grid[]; waterLevel: number; beyond?: (e: number, n: number) => number; ground?: (e: number, n: number) => number; bounds?: World['bounds']; posts?: readonly Post[] }) {
+  /**
+   * Where the tide reaches (src/gull/game/tideMask.ts): low ground that the picture keeps dry (Victoria Road, the
+   * Pannier Market's yard) is ground whatever the water's level. Without it, every cell under the level is water.
+   */
+  private readonly tidal?: (e: number, n: number) => boolean;
+
+  constructor(o: { grids: Grid[]; waterLevel: number; beyond?: (e: number, n: number) => number; ground?: (e: number, n: number) => number; bounds?: World['bounds']; posts?: readonly Post[]; tidal?: (e: number, n: number) => boolean }) {
     // Finest first: cellTop and cellBox take the first grid that covers a point.
     this.grids = [...o.grids].sort((a, b) => a.cell - b.cell);
     this.wl = o.waterLevel;
+    this.tidal = o.tidal;
     this.beyond = o.beyond ?? (() => -50);
     this.ground = o.ground;
     const g = this.grids[this.grids.length - 1];
@@ -710,9 +717,18 @@ export class World {
     return undefined;
   }
 
-  /** The water at (e, n, h): its level, or −Infinity inside a room, which is dry whatever the river outside does. */
+  /**
+   * The water at (e, n, h): its level, or −Infinity inside a room, which is dry whatever the river outside does, and
+   * on ground the tide does not reach (`tidal`).
+   */
   private waterAt(e: number, n: number, h: number): number {
-    return this.rooms.length && this.roomAt(e, n, h) ? -Infinity : this.waterLevel;
+    if (this.rooms.length && this.roomAt(e, n, h)) return -Infinity;
+    return this.tideReaches(e, n) ? this.waterLevel : -Infinity;
+  }
+
+  /** Whether the tide reaches (e, n): everywhere, in a world that was told nothing of it. */
+  tideReaches(e: number, n: number): boolean {
+    return !this.tidal || this.tidal(e, n);
   }
 
   /** Move the world's own clock on (the gusts, a shift of wind). A mission calls this once a step. */
@@ -1023,7 +1039,7 @@ export class World {
     for (const s of this.solids) if (insideSolid2d(s, e, n)) h = Math.max(h, s.h1);
     for (const s of this.postsNear(e, n, 0)) if (insideSolid2d(s, e, n)) h = Math.max(h, s.h1);
     for (const s of this.sceneryNear(e, n, 0, this.nearA)) if (insideSolid2d(s, e, n)) h = Math.max(h, s.h1);
-    if (this.waterLevel > h) return { h: this.waterLevel, water: true };
+    if (this.waterLevel > h && this.tideReaches(e, n)) return { h: this.waterLevel, water: true };
     return { h, water: false };
   }
 

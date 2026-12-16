@@ -17,6 +17,7 @@
  * world's sight lines, from the mission's state. Nothing a player must know is only in a print: the caption is the
  * print's text alternative, and each line is said elsewhere too.
  */
+import { MARKET_PLAN, marketAt } from './market';
 import type { Mission } from './mission';
 import { tagOf, type CastId } from './story';
 import { insideSolid2d, segmentHitsSolid, v3, type V3, type World } from './world';
@@ -132,6 +133,9 @@ export const END_PRINTS: Record<string, Place> = {
   m7: { who: { prop: 'steam', up: 3 }, caption: 'Cruiser Protokol, the Range. 10.58 hrs. Tea: nil.', lost: 'Cruiser Protokol, the Range. 11.00 hrs. Practice as ordered.', frame: 30, dist: 62, up: 16 },
 };
 
+/** The middle of the Pannier Market's Court House (e, n). */
+const COURT_ROOM = marketAt((MARKET_PLAN.court.u0 + MARKET_PLAN.court.u1) / 2, (MARKET_PLAN.court.v0 + MARKET_PLAN.court.v1) / 2);
+
 /** What a file's debrief reveals that can be photographed, beside the debrief. */
 export const REVEAL_PRINTS: Record<string, Place> = {
   m1: { who: { at: (m) => v3(-282, 1150, m.world.cellTop(-282, 1150) + 2) }, caption: 'Sandquay. Berth reserved: S-197.', frame: 30, dist: 70, up: 12, from: 75 },
@@ -140,7 +144,10 @@ export const REVEAL_PRINTS: Record<string, Place> = {
   // point was in a courtyard behind it, with no clear line from anywhere, and the print fell back to looking straight
   // down on the courtyard's paving from 140 m: a grey blur. Now a point before the central block at half its height.
   m3: { who: { at: () => v3(-631.2, 992.0, 63) }, caption: 'The College. Mr Tozer within, with flask.', frame: 45, dist: 130, up: 10, from: 152 },
-  m5: { who: { at: (m) => v3(-476, 404, m.world.cellTop(-476, 404) + 0.5) }, caption: 'The Pannier Market. The room above it. Tuesdays.', frame: 22, dist: 45, up: 14 },
+  // handoff: (market) the room above the market is the Court House's upper storey, in the yard's middle (its walls are
+  // the market's scenery list, not the grids): the subject is at its windows, 1.2 m under the eaves
+  // (or on the grid's top, where a bake before the market's has the Court House a block).
+  m5: { who: { at: (m) => v3(...COURT_ROOM, Math.max(MARKET_PLAN.court.eaves - 1.2, m.world.cellTop(...COURT_ROOM) + 0.5)) }, caption: 'The Pannier Market. The room above it. Tuesdays.', frame: 22, dist: 45, up: 14 },
 };
 
 /** Which way `who` faces (compass, rad), where that is known: a portrait is taken from the front. */

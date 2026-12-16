@@ -30,7 +30,7 @@ import { FOLK_BAND, folkBandIn } from './folkBand'; // (the lead, O-43)
 import type { TankPatrol } from './tankPatrol'; // (U-6)
 import { CLEAN_ESCAPE_POINTS, ORDNANCE_CAP, STEALTH_POINTS, approachOf, hitsOnTarget, ordnanceScore, type Approach } from './scoring';
 import { COMMON_REMARKS as REMARK, beat, fill, hasBeat, tagOf, type Priority, type RadioLine } from './story';
-import { World, add, closestOnSegment, dist, dist2d, scale, v3, type Room, type Solid, type V3 } from './world';
+import { World, add, closestOnSegment, dist, dist2d, insideSolid2d, scale, v3, type Room, type ScenerySolid, type Solid, type V3 } from './world';
 
 export type Tone = 'good' | 'food' | 'warn' | 'bad' | 'info';
 
@@ -1259,6 +1259,7 @@ export abstract class Mission implements GullHost, GuardHost {
    * with a word from Mother. And over a footbridge rather than into it, and off before a bank the grids hold over the
    * line (trees, a cutting's side: the grids are coarse out along the river).
    */
+  private readonly roofScratch: ScenerySolid[] = [];
   protected offTheTrain(): void {
     const g = this.gull;
     const m = g.mode === Mode.Ground ? g.riding?.mover : undefined;
@@ -1272,8 +1273,20 @@ export abstract class Mission implements GullHost, GuardHost {
     let blocked = false;
     if (sp > 0.3) {
       const here = W.cellTop(g.pos.e, g.pos.n);
+      // handoff: (station67) and a roof the grids leave out with the air under it (Kingswear's footbridge, the shed's gable),
+      // when its underside is low enough to meet her: its top, as though the grids held it.
+      const over = (e: number, n: number): number => {
+        let top = -Infinity;
+        for (const s of W.sceneryNear(e, n, 0.5, this.roofScratch)) {
+          if (s.tag !== 'roof' || s.mover || !insideSolid2d(s, e, n)) continue;
+          if (s.h0 < g.pos.h + GULL_R + 0.1 && s.h1 > g.pos.h - GULL_R) top = Math.max(top, s.h1);
+        }
+        return top;
+      };
       for (let d = 1; d <= 3 + sp * 0.5; d += 0.5) {
-        const top = W.cellTop(g.pos.e + (m.vel.e / sp) * d, g.pos.n + (m.vel.n / sp) * d);
+        const pe = g.pos.e + (m.vel.e / sp) * d;
+        const pn = g.pos.n + (m.vel.n / sp) * d;
+        const top = Math.max(W.cellTop(pe, pn), over(pe, pn));
         if (!(top > g.pos.h && top > here + 0.5)) continue;
         if (top < g.pos.h + 4) {
           g.perch = undefined;

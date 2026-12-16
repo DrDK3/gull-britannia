@@ -75,8 +75,130 @@ function boxAt(kit: Kit, e: number, y: number, n: number, w: number, h: number, 
   kit.box(e, y, n, w, h, l, brg, hex);
 }
 
-/** The footbridge (solid). */
+/**
+ * Gull Britannia (station67): the footbridge's figures (m). Its deck is at FOOTBRIDGE.deck (m ODN); the lattice girders
+ * either side are the parapets, their bottom booms `girder` under the deck's top, so a train passes under it with
+ * 4.8 m to spare over the rail. The stair at the river end turns back along the shore from a landing.
+ */
+export const FOOTBRIDGE_FORM = {
+  /** The girders' depth under the deck's top (bottom boom), and their height over it (top boom). */
+  girder: 0.55,
+  parapet: 1.3,
+  /** The deck's solid lengths along the span. */
+  piece: 4,
+  /** The landing at the river end: its middle `landing` m beyond the span's end, square, `landingW` across. */
+  landing: 1.3,
+  landingW: 2.6,
+  /** The stair: its width, a step's rise at most, a tread's thickness. */
+  stairW: 1.5,
+  rise: 0.19,
+  tread: 0.12,
+  /** A trestle's legs (square, m) and their offset outside the deck's edge. */
+  leg: 0.32,
+  legOut: 0.1,
+} as const;
+
+/** A level box of the footbridge (the train shed's kind: src/render/railway.ts ShedBox). */
+export interface BridgeBox {
+  e: number;
+  n: number;
+  /** The compass heading of its length (rad). */
+  heading: number;
+  hx: number;
+  hz: number;
+  h0: number;
+  h1: number;
+}
+
+/**
+ * Gull Britannia (station67): what is solid of the footbridge, as level boxes and posts, with the air under it. The
+ * baked height grids hold one height a cell, so the bridge was a block from its deck to the yard over five roads (the
+ * lead read the grid along every rail: +5.5 to +6.9 m). Now the drawn bridge is drawing only (`landmark-fine`) and this
+ * plan is given to the world as the scenery's 'station' solids (src/gull/view/heightCapture.ts gatherScenery) and the
+ * trestles' legs and the landing's as posts: the deck, the girders as parapets, the landing and the stair's treads.
+ * The stone landing in the bank at Fore Street's end and the trestles' footings stay solid by being drawn (they stand
+ * on the ground).
+ */
+export function footbridgePlan(ground: (e: number, n: number) => number): { boxes: BridgeBox[]; posts: Post[] } {
+  const F = FOOTBRIDGE_FORM;
+  const { a, b, deck, width } = FOOTBRIDGE;
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const ue = (b[0] - a[0]) / L;
+  const un = (b[1] - a[1]) / L;
+  const heading = Math.atan2(ue, un);
+  const at = (s: number, x: number): [number, number] => [a[0] + ue * s + un * x, a[1] + un * s - ue * x];
+  const boxes: BridgeBox[] = [];
+  const posts: Post[] = [];
+  const pieces = Math.ceil(L / F.piece);
+  for (let k = 0; k < pieces; k++) {
+    const s0 = (L * k) / pieces;
+    const s1 = (L * (k + 1)) / pieces;
+    const [e, n] = at((s0 + s1) / 2, 0);
+    // A centimetre over at each end, so that two lengths meet with no crack between them.
+    boxes.push({ e, n, heading, hx: width / 2 + 0.1, hz: (s1 - s0) / 2 + 0.01, h0: deck - F.girder, h1: deck });
+    for (const x of [-width / 2, width / 2]) {
+      const [pe, pn] = at((s0 + s1) / 2, x);
+      boxes.push({ e: pe, n: pn, heading, hx: 0.08, hz: (s1 - s0) / 2 + 0.01, h0: deck, h1: deck + F.parapet });
+    }
+  }
+  // The landing at the river end, with a rail round its far side.
+  const [le, ln] = at(L + F.landing, 0);
+  boxes.push({ e: le, n: ln, heading, hx: F.landingW / 2, hz: F.landingW / 2, h0: deck - F.girder, h1: deck });
+  {
+    const [re, rn] = at(L + F.landing + F.landingW / 2 - 0.08, 0);
+    boxes.push({ e: re, n: rn, heading, hx: F.landingW / 2, hz: 0.08, h0: deck, h1: deck + 1.1 });
+  }
+  // The stair: from the landing's edge towards its foot, each tread a level box.
+  for (const t of footbridgeStair(ground)) boxes.push({ e: t.e, n: t.n, heading: t.heading, hx: F.stairW / 2, hz: t.len / 2 + 0.01, h0: t.top - F.tread, h1: t.top });
+  // The trestles' legs (the landing's are listed as they are drawn).
+  for (const s of FOOTBRIDGE.trestles) {
+    for (const x of [-width / 2 - F.legOut, width / 2 + F.legOut]) {
+      const [pe, pn] = at(s, x);
+      const g = ground(pe, pn);
+      posts.push({ what: 'footbridge trestle', e: +pe.toFixed(2), n: +pn.toFixed(2), ground: +g.toFixed(2), height: +(deck - F.girder - g).toFixed(2), radius: F.leg / 2 + 0.02 });
+    }
+  }
+  return { boxes, posts };
+}
+
+/** The stair's treads, from the landing down to the foot at FOOTBRIDGE.stairTo: each tread's middle, heading, length and top. */
+export function footbridgeStair(ground: (e: number, n: number) => number): { e: number; n: number; heading: number; len: number; top: number }[] {
+  const F = FOOTBRIDGE_FORM;
+  const { a, b, deck } = FOOTBRIDGE;
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const ue = (b[0] - a[0]) / L;
+  const un = (b[1] - a[1]) / L;
+  const [le, ln] = [a[0] + ue * (L + F.landing), a[1] + un * (L + F.landing)];
+  const [se, sn] = FOOTBRIDGE.stairTo;
+  const g = ground(se, sn);
+  const dl = Math.hypot(se - le, sn - ln);
+  const de = (se - le) / dl;
+  const dn = (sn - ln) / dl;
+  // From the landing's edge (half its width from its middle, along the stair's line) to the foot.
+  const start = F.landingW / 2;
+  const run = dl - start;
+  const steps = Math.ceil((deck - g) / F.rise);
+  const len = run / steps;
+  const out: { e: number; n: number; heading: number; len: number; top: number }[] = [];
+  for (let k = 0; k < steps - 1; k++) {
+    const d = start + (k + 0.5) * len;
+    out.push({ e: le + de * d, n: ln + dn * d, heading: Math.atan2(de, dn), len, top: deck - (k + 1) * ((deck - g) / steps) });
+  }
+  return out;
+}
+
+/** Gull Britannia (station67): the footbridge's solids as last built (buildFootbridge), for the bake. */
+export const FOOTBRIDGE_SOLIDS: { boxes: BridgeBox[] } = { boxes: [] };
+
+/**
+ * The footbridge of 1895 (Wikipedia, Kingswear railway station: "a long footbridge", not joined to the platforms, from
+ * the main road to the waterfront: V): two lattice girders on two braced trestles and a stone landing in the bank at
+ * Fore Street, a stair down to the shore. Drawn in `landmark-fine` (drawing only) but for the footings and the bank's
+ * landing; what is solid of it is `footbridgePlan`, with the air under it, and its posts are listed in POSTS.
+ */
 export function buildFootbridge(kit: Kit, ground: (e: number, n: number) => number): void {
+  const F = FOOTBRIDGE_FORM;
+  const k = kit.thin;
   const { a, b, deck, width } = FOOTBRIDGE;
   const de = b[0] - a[0];
   const dn = b[1] - a[1];
@@ -85,15 +207,23 @@ export function buildFootbridge(kit: Kit, ground: (e: number, n: number) => numb
   const un = dn / L;
   const brg = (Math.atan2(ue, un) * 180) / Math.PI;
   const at = (s: number, x: number): [number, number] => [a[0] + ue * s + un * x, a[1] + un * s - ue * x];
-  // Deck and the two lattice girders as parapets (1.3 m), with their top and bottom booms.
+  const plan = footbridgePlan(ground);
+  FOOTBRIDGE_SOLIDS.boxes = plan.boxes;
+  for (const p of plan.posts) POSTS.push(p);
+  // The deck: planks on cross girders, its edge a dark plate.
   const [me, mn] = at(L / 2, 0);
-  boxAt(kit, me, deck - 0.3, mn, width, 0.3, L + 0.4, brg, C.deck);
+  boxAt(k, me, deck - 0.12, mn, width, 0.12, L + 0.4, brg, C.deck);
+  boxAt(k, me, deck - 0.32, mn, width - 0.1, 0.2, L + 0.4, brg, C.steel);
+  for (let s = 0.4; s < L; s += 1.6) {
+    const [ce, cn] = at(s, 0);
+    boxAt(k, ce, deck - F.girder + 0.05, cn, width + 0.2, 0.18, 0.12, brg, C.steel);
+  }
   for (const x of [-width / 2, width / 2]) {
     const [ge, gn] = at(L / 2, x);
-    boxAt(kit, ge, deck - 0.45, gn, 0.14, 0.2, L + 0.4, brg, C.steel);
-    boxAt(kit, ge, deck + 1.25, gn, 0.18, 0.12, L + 0.4, brg, C.steel);
-    // The lattice: diagonals each way, about every 1.2 m (thin flat bars in the girder's plane).
-    for (let s = 0.6; s < L; s += 1.2) {
+    // Bottom boom (to the girder's depth), top boom, and the lattice between: diagonals each way about every 1.6 m.
+    boxAt(k, ge, deck - F.girder, gn, 0.16, 0.22, L + 0.4, brg, C.steel);
+    boxAt(k, ge, deck + F.parapet - 0.12, gn, 0.2, 0.12, L + 0.4, brg, C.steel);
+    for (let s = 0.8; s < L; s += 1.6) {
       const [pe, pn] = at(s, x);
       for (const sg of [-1, 1]) {
         const m = new THREE.Matrix4().compose(
@@ -101,55 +231,76 @@ export function buildFootbridge(kit: Kit, ground: (e: number, n: number) => numb
           new THREE.Quaternion().setFromEuler(new THREE.Euler(0, (-brg * Math.PI) / 180, 0, 'YXZ')).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), sg * 0.75)),
           new THREE.Vector3(1, 1, 1),
         );
-        kit.add(new THREE.BoxGeometry(0.06, 1.95, 0.06), m, C.lattice);
+        // An open square bar (eight triangles; a box's ends are never seen).
+        k.add(new THREE.CylinderGeometry(0.045, 0.045, 2.2, 4, 1, true).rotateY(Math.PI / 4), m, C.lattice);
       }
     }
+    // Uprights at every fourth panel.
+    for (let s = 0.6; s < L; s += 4.8) {
+      const [pe, pn] = at(s, x);
+      boxAt(k, pe, deck - F.girder, pn, 0.14, F.girder + F.parapet, 0.1, brg, C.steel);
+    }
   }
-  // Trestles: two legs each, braced, on the yard in the gaps between the tracks (tools/kingswear/check.ts: 3.7 m and
-  // more from the nearest track's middle).
+  // Trestles: two legs each, braced across, on stone footings in the gaps between the tracks (tools/kingswear/check.ts:
+  // 3.7 m and more from the nearest track's middle). The footings are solid; the steel is drawing (its legs are posts).
   for (const s of FOOTBRIDGE.trestles) {
-    for (const x of [-width / 2 - 0.1, width / 2 + 0.1]) {
+    let low = Infinity;
+    for (const x of [-width / 2 - F.legOut, width / 2 + F.legOut]) {
       const [pe, pn] = at(s, x);
       const g = ground(pe, pn);
-      boxAt(kit, pe, g - 0.2, pn, 0.32, deck - g - 0.25, 0.32, brg, C.steel);
+      low = Math.min(low, g);
+      boxAt(k, pe, g - 0.2, pn, F.leg, deck - F.girder - g + 0.2, F.leg, brg, C.steel);
     }
     const [ce, cn] = at(s, 0);
     const g = ground(ce, cn);
-    boxAt(kit, ce, (g + deck) / 2 - 0.1, cn, width + 0.4, 0.18, 0.2, brg, C.steel);
-    boxAt(kit, ce, g - 0.3, cn, width + 1.0, 0.45, 1.0, brg, C.stone);
+    for (const y of [(g + deck) / 2 - 0.1, deck - F.girder - 0.5]) boxAt(k, ce, y, cn, width + 0.4, 0.18, 0.2, brg, C.steel);
+    // Diagonal braces across the trestle.
+    for (const sg of [-1, 1]) {
+      const h = deck - F.girder - 0.5 - g;
+      const m = new THREE.Matrix4().compose(
+        new THREE.Vector3(ce, g + h / 2, -cn),
+        new THREE.Quaternion().setFromEuler(new THREE.Euler(0, (-brg * Math.PI) / 180, 0, 'YXZ')).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), sg * Math.atan2(width + 0.2, h))),
+        new THREE.Vector3(1, 1, 1),
+      );
+      k.add(new THREE.BoxGeometry(0.08, Math.hypot(width + 0.2, h), 0.08), m, C.lattice);
+    }
+    boxAt(kit, ce, low - 0.3, cn, width + 1.0, 0.45, 1.0, brg, C.stone);
   }
-  // The bank end: a stone landing into the slope below Fore Street.
+  // The bank end: a stone landing into the slope below Fore Street (solid: it stands on the bank).
   {
     const [pe, pn] = at(-1.2, 0);
     const g = ground(pe, pn);
     boxAt(kit, pe, Math.min(g, deck) - 2.5, pn, width + 1.2, deck - Math.min(g, deck) + 2.5 - 0.3, 3.0, brg, C.stone);
   }
-  // The river end: a stair down to the shore, turned back along the shore (south-west), with its own handrails.
+  // The river end: a landing on two legs, then the stair down to the shore, turned back along it, with stringers and
+  // handrails.
   {
+    const [be, bn] = at(L + F.landing, 0);
+    boxAt(k, be, deck - 0.3, bn, F.landingW, 0.3, F.landingW, brg, C.deck);
+    const [re, rn] = at(L + F.landing + F.landingW / 2 - 0.08, 0);
+    boxAt(k, re, deck, rn, F.landingW, 1.1, 0.06, brg, C.steel);
+    for (const x of [-F.landingW / 2 + 0.15, F.landingW / 2 - 0.15]) {
+      const [pe, pn] = at(L + F.landing + F.landingW / 2 - 0.15, x);
+      const g = ground(pe, pn);
+      boxAt(k, pe, g - 0.2, pn, 0.2, deck - 0.3 - g + 0.2, 0.2, brg, C.steel);
+      POSTS.push({ what: 'footbridge landing leg', e: +pe.toFixed(2), n: +pn.toFixed(2), ground: +g.toFixed(2), height: +(deck - 0.3 - g).toFixed(2), radius: 0.12 });
+    }
+    const treads = footbridgeStair(ground);
+    for (const t of treads) boxAt(k, t.e, t.top - F.tread, t.n, F.stairW, F.tread, t.len + 0.02, (t.heading * 180) / Math.PI, C.deck);
     const [se, sn] = FOOTBRIDGE.stairTo;
     const g = ground(se, sn);
-    const [be, bn] = at(L + 0.9, 0);
     const sde = se - be;
     const sdn = sn - bn;
     const sl = Math.hypot(sde, sdn);
-    const sb = (Math.atan2(sde, sdn) * 180) / Math.PI;
-    boxAt(kit, be, deck - 0.3, bn, 2.6, 0.3, 2.6, brg, C.deck);
-    const steps = Math.ceil((deck - g) / 0.19);
-    for (let k = 0; k < steps; k++) {
-      const f = (k + 0.5) / steps;
-      const y = deck - (k + 1) * ((deck - g) / steps);
-      boxAt(kit, be + sde * f, y, bn + sdn * f, 1.5, 0.12, sl / steps + 0.02, sb, C.deck);
-    }
-    // Stringers and a post at the foot.
-    for (const x of [-0.8, 0.8]) {
+    for (const x of [-(F.stairW / 2 + 0.05), F.stairW / 2 + 0.05]) {
       const ox = (sdn / sl) * x;
       const oy = (-sde / sl) * x;
       const mid = new THREE.Vector3(be + sde / 2 + ox, (deck + g) / 2 - 0.1, -(bn + sdn / 2 + oy));
       const dir = new THREE.Vector3(sde, g - deck, -sdn).normalize();
-      kit.add(new THREE.BoxGeometry(0.12, 0.35, Math.hypot(sl, deck - g)), new THREE.Matrix4().lookAt(new THREE.Vector3(), dir, new THREE.Vector3(0, 1, 0)).setPosition(mid), C.steel);
-      kit.thin.add(new THREE.BoxGeometry(0.05, 0.05, Math.hypot(sl, deck - g)), new THREE.Matrix4().lookAt(new THREE.Vector3(), dir, new THREE.Vector3(0, 1, 0)).setPosition(mid.clone().add(new THREE.Vector3(0, 1.0, 0))), C.steel);
+      k.add(new THREE.BoxGeometry(0.1, 0.3, Math.hypot(sl, deck - g)), new THREE.Matrix4().lookAt(new THREE.Vector3(), dir, new THREE.Vector3(0, 1, 0)).setPosition(mid), C.steel);
+      k.add(new THREE.BoxGeometry(0.05, 0.05, Math.hypot(sl, deck - g)), new THREE.Matrix4().lookAt(new THREE.Vector3(), dir, new THREE.Vector3(0, 1, 0)).setPosition(mid.clone().add(new THREE.Vector3(0, 1.0, 0))), C.steel);
     }
-    boxAt(kit, se, g - 0.2, sn, 0.3, deck - g + 1.4, 0.3, sb, C.steel);
+    boxAt(k, se, g - 0.2, sn, 0.3, 1.4, 0.3, (Math.atan2(sde, sdn) * 180) / Math.PI, C.steel);
   }
 }
 

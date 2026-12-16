@@ -26,12 +26,15 @@ describe('the 1967 landmarks', () => {
     expect(lm.stats.signs).toBeGreaterThanOrEqual(10);
     // Cheap: in a handful of meshes. Gull Britannia (landmarks3): 25 000 before Dartmouth Castle (about 10 000) and the
     // Pannier Market (about 6 500) were drawn here; the frame's budget is held by tests/e2e/budget.e2e.cjs.
-    expect(lm.stats.triangles).toBeLessThan(43000);
+    // handoff: (station67) 42,288 before Kingswear's booking office, platform and footbridge were drawn as built
+    // (about 2,800 more, after their flat faces were made two triangles each); the frame's budget moved by under 1 per cent.
+    expect(lm.stats.triangles).toBeLessThan(46000);
     let meshes = 0;
     lm.group.traverse((o) => {
       if ((o as { isMesh?: boolean }).isMesh) meshes += 1;
     });
-    expect(meshes).toBeLessThanOrEqual(6);
+    // (market) seven: the Pannier Market's open parts are a mesh of their own (`market`), which the bake leaves out by name.
+    expect(meshes).toBeLessThanOrEqual(7);
   });
 
   it('stands no ferry board inside a building', () => {

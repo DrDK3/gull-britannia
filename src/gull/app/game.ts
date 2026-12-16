@@ -43,6 +43,7 @@ import { KNOT } from '../game/flight/wind';
 import { gustPatches, readWind, type GustPatch, type WeatherId } from '../game/weather';
 import { World, insideSolid2d, type Solid, type V3 } from '../game/world';
 import { PLAY_BOUNDS } from '../game/playArea';
+import { tideReaches } from '../game/tideMask';
 import { coverToInt16, dropToInt16, gridToInt16, loadCollision } from '../view/collisionData';
 import { data1967 } from '../view/era1967';
 import { GullModel } from '../view/gullModel';
@@ -730,7 +731,10 @@ export class GullGame {
     // but not on roofs or treetops overhead: World.groundAt reads what is drawn against this bare ground.
     // handoff: (garrison) World.groundAt now takes footAt, not the cell's top, and does the comparing itself.
     const ground = (e: number, n: number) => dart.groundAt(e, n);
-    this.world = new World({ grids, waterLevel: this.waterLevel(), beyond: (e, n) => dart.groundAt(e, n), ground, bounds: PLAY_BOUNDS, posts });
+    // The game's water is the picture's: low ground inland that the water's mask keeps dry (Victoria Road, the Pannier
+    // Market's yard) is ground to a gull at every tide (src/gull/game/tideMask.ts).
+    const tidal = dart.maskDistance ? tideReaches(dart.maskDistance) : undefined;
+    this.world = new World({ grids, waterLevel: this.waterLevel(), beyond: (e, n) => dart.groundAt(e, n), ground, bounds: PLAY_BOUNDS, posts, tidal });
     // The townspeople keep their feet on what is drawn under them (owner, 10 Dec 2026: "People are walking in mid-air
     // at times"): the baked town says what that is, where its grids are fine enough to say (half a metre).
     const world = this.world;

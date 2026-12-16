@@ -10,6 +10,7 @@ import { planDressing } from '../../src/render/dressing/plan';
 import { StreetLife } from '../../src/render/population';
 import { platformLevel, trainShedSolids } from '../../src/render/railway';
 import { kingswearPlatform } from '../../src/render/landmarks67/kingswear';
+import { footbridgePlan } from '../../src/render/landmarks67/kingswearYard';
 import { moorings1967 } from '../../src/gull/view/era1967';
 import { sceneryLists } from '../../src/gull/view/heightCapture';
 import { berthOccupancy } from '../../src/sim/env/marinas';
@@ -57,6 +58,8 @@ export function planScenery(detail: 'high' | 'low' = 'high'): SceneryList[] {
   // Kingswear's train shed and canopy, from the platform road's own frame (the game takes them from the drawn station).
   const kp = f.railway ? kingswearPlatform(f.railway, t.groundAt) : undefined;
   const station = kp?.platform ? trainShedSolids(kp.main, kp.prof, kp.platform, platformLevel(kp.main, kp.prof, kp.platform)).boxes : [];
+  // handoff: (station67) and the footbridge's deck, girders, landing and stair, with the air under them.
+  if (f.railway) station.push(...footbridgePlan(t.groundAt).boxes);
   const lists = sceneryLists({ parked: street.parkedRest, ground: t.groundAt, moorings, berths, boatfloat: [], lying: [], ships: [], ebbAt: (n, e) => geo.streamPattern(n, e).tidal, furniture: street.furnitureStanding(), station });
   cache.set(detail, lists);
   return lists;

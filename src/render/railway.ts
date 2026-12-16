@@ -678,8 +678,9 @@ export class RailwayView {
       m.name = 'platform';
       m.receiveShadow = true;
       this.group.add(m);
-      // White coping along the edges.
-      const pts = [...ring, ring[0]!].map(([e, n]) => V(e, top + 0.02, -n));
+      // White coping along the edges. Gull Britannia (station67): Kingswear's island has its own faces, stone coping and
+      // painted edge (src/render/landmarks67/kingswearPlatform.ts), and here none: they were a mesh an edge.
+      const pts = r.station === st ? [] : [...ring, ring[0]!].map(([e, n]) => V(e, top + 0.02, -n));
       for (let i = 1; i < pts.length; i++) {
         const a = pts[i - 1]!;
         const b = pts[i]!;
@@ -854,14 +855,38 @@ export class RailwayView {
     // Canopy beyond: lattice piers on the platform's middle, a shallow ridged roof over the platform, and a timber
     // valance with a sawtooth edge along both long sides (A: the Western Region's pattern; the list entry names only
     // the piers). Its lowest point over the platform road is 4.07 m above the rails, clear of a unit's 3.9 m.
-    for (let s = CANOPY.from + 3; s <= CANOPY.to; s += 6) {
+    // Gull Britannia (station67): each pier a lattice of two flat bars laced between (1308783: "iron lattice piers", V),
+    // on a cast base, with a capital; curved brackets each way under the beam that carries the roof (drawn as two
+    // straight braces each side, E), and the beam itself. All within the pier's post (CANOPY_FORM.pierR) but the
+    // brackets and beam, which are under the roof.
+    const IRON = 0x2f4a3a;
+    for (let s = CANOPY.from + 3; s <= CANOPY.to; s += CANOPY_FORM.pierEvery) {
       const q = side(s);
       if (q.far < 2) continue;
       const m = (1.6 + q.far) / 2;
-      const base = cross(s, m, platformTop);
-      const top = cross(s, m, platformTop + 3.4);
-      kit.rod(base, top, 0.11, M, 0x2f4a3a, 4);
-      kit.rod(cross(s, 1.4, platformTop + 3.4), cross(s, q.far + 0.2, platformTop + 3.4), 0.07, M, 0x2f4a3a, 4);
+      const top = platformTop + CANOPY_FORM.pierUp;
+      // Across the platform (w) the pier's two flanges, 0.16 apart; along it the lacing between them.
+      for (const dw of [-0.08, 0.08]) kit.rod(cross(s, m + dw, platformTop + 0.45), cross(s, m + dw, top - 0.25), 0.03, M, IRON, 4);
+      for (let y = platformTop + 0.45, k = 0; y < top - 0.45; y += 0.22, k++) {
+        const sg = k % 2 ? 1 : -1;
+        kit.rod(cross(s, m - 0.08 * sg, y), cross(s, m + 0.08 * sg, y + 0.22), 0.012, M, IRON, 3);
+      }
+      kit.rod(cross(s, m, platformTop), cross(s, m, platformTop + 0.45), 0.1, M, IRON, 6);
+      kit.rod(cross(s, m, top - 0.25), cross(s, m, top), 0.11, M, IRON, 6);
+      // The beam across under the roof, and its brackets.
+      kit.rod(cross(s, 1.4, top), cross(s, q.far + 0.2, top), 0.07, M, IRON, 4);
+      for (const sg of [-1, 1]) {
+        const reach = sg < 0 ? Math.min(1.6, m - 1.5) : Math.min(1.6, q.far + 0.1 - m);
+        kit.rod(cross(s, m, top - 1.0), cross(s, m + sg * reach, top), 0.025, M, IRON, 4);
+        kit.rod(cross(s, m, top - 0.55), cross(s, m + sg * reach * 0.55, top), 0.02, M, IRON, 4);
+      }
+    }
+    // The canopy's boarded soffit: boards along, under the roof.
+    // A paler boarding under the sheets, and its joints (A).
+    strip(CANOPY.from, CANOPY.to, 1.2, Infinity, () => platformTop + 3.52, () => platformTop + 3.82, 0xb3a586);
+    for (let w = 1.5; w < 7.2; w += 0.6) {
+      const y = () => platformTop + 3.505 + (w - 1.2) * 0.04;
+      strip(CANOPY.from, CANOPY.to, w, w + 0.04, y, y, 0x6d6250);
     }
     strip(CANOPY.from, CANOPY.to, 1.2, Infinity, () => platformTop + 3.55, () => platformTop + 3.85, C.lap);
     for (const [w, yTop] of [[1.2, 3.55], [Infinity, 3.85]] as const) {

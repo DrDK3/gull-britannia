@@ -7,6 +7,7 @@ import { landmarkFor } from '../../src/render/landmarks';
 import { MODELLED_67, buildLandmarks67 } from '../../src/render/landmarks67';
 import { INN_BOARDS, OLDTOWN_LANDMARKS, OLDTOWN_MODELLED } from '../../src/render/landmarks67/oldtownPlan';
 import { notAShop } from '../../src/render/dressing/civic';
+import { inShopStreets } from '../../src/render/fabric/facade';
 
 const f = features1967(JSON.parse(readFileSync(new URL('../../public/geo/features.json', import.meta.url), 'utf8')) as DartFeatures);
 const ground = () => 6;
@@ -38,7 +39,8 @@ describe('the old town', () => {
     for (const ib of INN_BOARDS) {
       const b = f.buildings.find((x) => landmarkFor(x.r) === undefined && inRing(x.r, ib.at));
       expect(b, ib.text).toBeDefined();
-      expect(notAShop(b!.n), `${ib.text} (${b!.n})`).toBe(true);
+      // (market) An outline with no name outside the shop streets is no shop by rule (the George & Dragon's).
+      expect(notAShop(b!.n) || (b!.n == null && !inShopStreets(ib.at[0], ib.at[1])), `${ib.text} (${b!.n})`).toBe(true);
       const p = placed.find((x) => x.text === ib.text)!;
       // The point 1.5 m in front of the board is in front of its own wall and inside no building: a wall that can
       // be seen from its street, not a party wall.

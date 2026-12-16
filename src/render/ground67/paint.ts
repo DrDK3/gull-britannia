@@ -228,12 +228,9 @@ if (uGroundBox.z > 0.0) {
         looseC = mix(looseC, vec3(0.3, 0.29, 0.27) * (0.85 + 0.3 * tNoise(gp * 1.1)), smoothstep(0.5, 0.8, ashN) * cind * 0.55);
         looseC = mix(looseC, vec3(0.06, 0.058, 0.056), smoothstep(0.6, 0.85, tNoise(gp * 0.5 + 17.0)) * cind * 0.45);
         looseC = mix(looseC, looseC * 0.72, smoothstep(0.62, 0.9, tNoise(gp * 0.09 + 9.0)));
-        float band = floor(q.y / 4.6);
-        float bv = abs(q.y - (band + 0.5) * 4.6);
-        float ghost = cind * step(0.5, tHash(vec2(band, 41.0))) * (1.0 - smoothstep(1.2, 1.45, bv));
-        float sleeper = (1.0 - smoothstep(0.12, 0.16 + 0.75 * qfw.x, abs(fract(q.x / 0.75) - 0.5) * 0.75)) * mid;
-        looseC = mix(looseC, vec3(0.27, 0.25, 0.22) * (0.85 + 0.3 * tNoise(gp * 2.3)), ghost * 0.55);
-        looseC *= 1.0 - ghost * (0.3 * sleeper * step(0.3, tHash(vec2(floor(q.x / 0.75), band))) + 0.5 * (1.0 - smoothstep(0.2, 0.6, bv)) * (0.5 + 0.5 * tNoise(gp * 1.3)));
+        // Gull Britannia (station67): no ghosts of lifted sidings. No road at Kingswear is known to have been lifted by
+        // June 1967 (docs/1967/kingswear-station.md §6), and the ghosts, heavy from the air, lay under and beside the
+        // rails of the 1967 plan.
         looseC = mix(looseC0, mix(looseC, looseC * 0.55, puddle * cind), midN);
         if (near > 0.0) {
           // Gravel or cinders: stones and grit near to, rust in the cinders.

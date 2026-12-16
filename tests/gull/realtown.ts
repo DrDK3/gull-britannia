@@ -12,7 +12,7 @@
  * fell down the cliff's face and out of the map, which cannot happen in the game.
  */
 import { readFileSync } from 'node:fs';
-import { gunzipSync } from 'node:zlib';
+import { gunzipSync, inflateSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { World, type Grid, type Post } from '../../src/gull/game/world';
 import { decodeGridPlanes } from '../../src/sim/geo/pack';
@@ -20,6 +20,7 @@ import { WATER } from './m1world';
 import { readInt16LE } from '../../src/gull/view/collisionData';
 import { addSceneryLists, type Lie, type SceneryList } from '../../src/gull/game/scenery';
 import { PLAY_BOUNDS } from '../../src/gull/game/playArea';
+import { tideDistance, tideReaches, type TideMaskSpec } from '../../src/gull/game/tideMask';
 
 /** The grids' directory. `GULL_GEO_DIR` points the tests at another bake of the town (an older one, say): a route that
  * only holds on one bake is too finely balanced, since every change of roofs changes the wind's lee. */
@@ -87,6 +88,68 @@ function levelBeyond(grids: readonly Grid[]): (e: number, n: number) => number {
   };
 }
 
+/**
+ * An 8-bit greyscale PNG's pixels, rows top to bottom (the water mask is one: no palette, no alpha, not interlaced).
+ * The game reads the same file through a canvas; the tests have none.
+ */
+function greyPng(bytes: Uint8Array): { w: number; h: number; px: Uint8Array } {
+  const b = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length);
+  let w = 0;
+  let h = 0;
+  const data: Buffer[] = [];
+  for (let p = 8; p < b.length; ) {
+    const len = b.readUInt32BE(p);
+    const type = b.toString('latin1', p + 4, p + 8);
+    if (type === 'IHDR') {
+      w = b.readUInt32BE(p + 8);
+      h = b.readUInt32BE(p + 12);
+      if (b[p + 16] !== 8 || b[p + 17] !== 0 || b[p + 20] !== 0) throw new Error('the water mask is not an 8-bit greyscale PNG');
+    } else if (type === 'IDAT') data.push(b.subarray(p + 8, p + 8 + len));
+    p += 12 + len;
+  }
+  const raw = inflateSync(Buffer.concat(data));
+  const px = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const filter = raw[y * (w + 1)]!;
+    for (let x = 0; x < w; x++) {
+      const left = x ? px[y * w + x - 1]! : 0;
+      const up = y ? px[(y - 1) * w + x]! : 0;
+      const corner = x && y ? px[(y - 1) * w + x - 1]! : 0;
+      let predicted = 0;
+      if (filter === 1) predicted = left;
+      else if (filter === 2) predicted = up;
+      else if (filter === 3) predicted = (left + up) >> 1;
+      else if (filter === 4) {
+        const q = left + up - corner;
+        const dl = Math.abs(q - left);
+        const du = Math.abs(q - up);
+        const dc = Math.abs(q - corner);
+        predicted = dl <= du && dl <= dc ? left : du <= dc ? up : corner;
+      }
+      px[y * w + x] = (raw[y * (w + 1) + 1 + x]! + predicted) & 255;
+    }
+  }
+  return { w, h, px };
+}
+
+let mask: { distance: (e: number, n: number) => number } | undefined;
+
+/**
+ * The signed distance (m) into the tidal water at (e, n), from the picture's own water mask: what the game's world
+ * is given, so that the tests' town is dry and wet where the game's is (src/gull/game/tideMask.ts).
+ */
+export function realTideDistance(): (e: number, n: number) => number {
+  if (!mask) {
+    // The mask is the picture's, whichever bake the grids are read from (GULL_GEO_DIR).
+    const dir = fileURLToPath(new URL('../../public/geo/', import.meta.url));
+    const m = JSON.parse(readFileSync(dir + 'manifest.json', 'utf8')) as { waterMask: TideMaskSpec & { file: string } };
+    const img = greyPng(new Uint8Array(readFileSync(dir + m.waterMask.file)));
+    if (img.w !== m.waterMask.nx || img.h !== m.waterMask.ny) throw new Error('the water mask is not the size the manifest gives');
+    mask = { distance: tideDistance(m.waterMask, (k) => img.px[k]!) };
+  }
+  return mask.distance;
+}
+
 /** The baked posts (World.posts). */
 export function realPosts(): Post[] {
   return load().posts;
@@ -103,7 +166,7 @@ export function realScenery(): SceneryList[] {
  */
 export function realTown(waterLevel = WATER, lie: Lie = 'ebb'): World {
   const { grids, posts, scenery } = load();
-  const w = new World({ grids, waterLevel, beyond: levelBeyond(grids), bounds: PLAY_BOUNDS, posts });
+  const w = new World({ grids, waterLevel, beyond: levelBeyond(grids), bounds: PLAY_BOUNDS, posts, tidal: tideReaches(realTideDistance()) });
   addSceneryLists(w, scenery, lie);
   return w;
 }

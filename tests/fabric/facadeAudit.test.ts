@@ -144,8 +144,10 @@ describe('the facades audit, on the real town', () => {
 
   // Shopfronts (owner, 9 Dec: "All shop windows look the same"): on main (b04725f) 16 of 162 shops had no door drawn
   // (counted from their wall pieces: OUTFITTER and WOOL SHOP in Fairfax Place, ANTIQUES in Lower Street among them).
+  // (market, O-65) 150 since the Pannier Market's south range is the market's own: its outer walls are blind (list entry
+  // 1297094), and its two shops by rule (Home & Hardware, Greek Delight: today's names) went with them.
   it('gives every shop a door', () => {
-    expect(shops.shops).toBeGreaterThan(150);
+    expect(shops.shops).toBeGreaterThanOrEqual(150);
     expect(shops.doorless).toBe(0);
   });
 
