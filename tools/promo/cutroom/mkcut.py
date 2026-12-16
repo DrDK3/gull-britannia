@@ -57,7 +57,8 @@ clip({'shot': 'a5_cruiser', 'seconds': 2 * B6, 'fadeOut': 0.45,
 b = clip({'shot': 'b1_scrumpy', 'seconds': 5.0, 'fadeIn': 0.35,
           'sound': {'beds': [{'name': 'bed_gulls', 'from': 0, 'to': 5.2, 'gain': 0.7, 'fade': 0.5}, {'name': 'bed_water', 'from': 0, 'to': 5.2, 'gain': 0.6, 'fade': 0.5}],
                     'shots': [{'name': 'squawk', 'at': 2.7, 'gain': 0.9}, {'name': 'flap', 'at': 4.72, 'gain': 0.6}, {'name': 'flap', 'at': 4.93, 'gain': 0.6}]}})
-line(['THE GULLS ARE NOT.'], b + 0.45, 2.05)
+# (Over the dark roof beside her, clear of her nest.)
+line(['THE GULLS ARE NOT.'], b + 0.45, 2.05, y=620)
 # ---- the game: eleven bars of the title's tune, and three more under the last card
 c = clip({'shot': 'c1_flight', 'seconds': 2 * BT,
           'sound': {'music': [{'track': 'title', 'at': 0, 'bars': 14, 'gain': 1.0, 'fadeOut': 3.0}],
