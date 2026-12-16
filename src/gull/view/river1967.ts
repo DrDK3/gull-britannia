@@ -191,7 +191,7 @@ export function ferries1967(ferries: readonly Ferry[]): Ferry[] {
       if (!near(end, [-243.3, 348.8])) return x;
       if (x.name === 'Dartmouth Pedestrian Ferry') return { ...x, route: [...x.route.slice(0, -1), pontoonFace] };
       // Gull Britannia: (landmarks4, D85) the Totnes boat comes down past the pontoon, round under the quay and up
-      // alongside its wall south of the station, bow up-river, ahead of the company's two boats lying there.
+      // alongside its wall south of the station, bow up-river, ahead of the company's two boats lying further down.
       if (x.name === 'Totnes to Dartmouth Ferry') return { ...x, route: [...x.route.slice(0, -1), ...TOTNES_LANDING] };
       return x;
     });
@@ -385,13 +385,14 @@ export type LyingKind = 'duke' | 'paddler-laid-up' | 'paddler-sheds' | 'coaster'
 const deg = (d: number) => (d * Math.PI) / 180;
 
 /**
- * A point along the South Embankment's wall south of the station's jetty (south to north: where it slants out to the
- * jetty), `off` m out from it. Gull Britannia: (landmarks4, D85) the river boats lay here, against the wall, once
- * Town Jetty's head (of 1986) was taken away; they had lain along its river face.
+ * A point along the South Embankment's wall below the Totnes boat's berth (south to north, the wall as baked between
+ * n 205 and 240), `off` m out from it. Gull Britannia: (landmarks4, D85) the river boats lay against the Embankment's
+ * wall once Town Jetty's head (of 1986) was taken away; they had lain along its river face. They lie this far south,
+ * behind File 1's opening view: against the wall by the station they cost that view 25 draw calls (the budget's cap).
  */
 function alongQuay(t: number, off: number): { e: number; n: number; heading: number } {
-  const a = [-274.3, 316];
-  const b = [-270.5, 346];
+  const a = [-273.2, 205];
+  const b = [-272.5, 240];
   const L = Math.hypot(b[0]! - a[0]!, b[1]! - a[1]!);
   const ue = (b[0]! - a[0]!) / L;
   const un = (b[1]! - a[1]!) / L;
@@ -407,8 +408,8 @@ function alongQuay(t: number, off: number): { e: number; n: number; heading: num
  * - PS Kingswear Castle, laid up in Old Mill Creek and waiting for her tow (E: in the creek's channel).
  * - A Dutch or German coaster of about 160 ft on the ship buoys MS3 and MS4, for Totnes with timber (E).
  * - A small coastal tanker alongside at Sandquay with the College's fuel (E: on the marina's front, clear of S-197).
- * - Two of the Steamboat Company's white motor vessels against the quay wall south of the station, bows up-river,
- *   the smaller lying outside the larger (D85).
+ * - Two of the Steamboat Company's white motor vessels against the South Embankment's wall below the Totnes boat's
+ *   berth, bows up-river, the smaller lying outside the larger (D85).
  */
 export const FIXED_AFLOAT_1967: readonly (LyingBoat & { kind: LyingKind; name: string; bed?: number })[] = [
   { id: 'Duke of Devonshire', what: 'paddle steamer', kind: 'duke', name: 'PS Duke of Devonshire', e: 22, n: 1236, heading: deg(18), length: 52, beam: 14 },
@@ -416,8 +417,8 @@ export const FIXED_AFLOAT_1967: readonly (LyingBoat & { kind: LyingKind; name: s
   { id: 'Kingswear Castle', what: 'paddle steamer', kind: 'paddler-laid-up', name: 'PS Kingswear Castle', e: -760, n: 1405, heading: deg(100), length: 34.7, beam: 8.5 },
   { id: 'coaster', what: 'coaster', kind: 'coaster', name: 'a coaster on the buoys', e: -96, n: 530, heading: deg(10.7), length: 49, beam: 8 },
   { id: 'tanker', what: 'tanker', kind: 'tanker', name: 'a coastal tanker at Sandquay', e: -234.7, n: 1082.1, heading: deg(155.6), length: 40, beam: 7.5 },
-  { id: 'Dartmouth Castle', what: 'river boat', kind: 'river-boat', name: 'MV Dartmouth Castle', ...alongQuay(13.5, 0.6 + 6.1 / 2), length: 26.5, beam: 6.1 },
-  { id: 'Berry Castle', what: 'river boat', kind: 'river-boat', name: 'MV Berry Castle', ...alongQuay(13.5, 0.6 + 6.1 + 0.6 + 5 / 2), length: 20, beam: 5 },
+  { id: 'Dartmouth Castle', what: 'river boat', kind: 'river-boat', name: 'MV Dartmouth Castle', ...alongQuay(17, 0.6 + 6.1 / 2), length: 26.5, beam: 6.1 },
+  { id: 'Berry Castle', what: 'river boat', kind: 'river-boat', name: 'MV Berry Castle', ...alongQuay(17, 0.6 + 6.1 + 0.6 + 5 / 2), length: 20, beam: 5 },
   // Gull Britannia: (garrison, owner O-6: "the submarine to be well defended") the garrison's boom of floats off
   // S-197's berth at Sandquay, 30 m out from her and clear of her way down the river in File 6, and its picket boat
   // lying to its northern end. Not in 1967's sources: the occupation's.

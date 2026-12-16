@@ -48,7 +48,8 @@ Today's Town Jetty is left out by name (`MODERN_FIXED_NAMED`, `src/gull/view/riv
   and across the boards to board her (`Mission6.stageGround`). Lt Voronova's 22.38 post is on the boards.
 - File 3: Pte Grushkov and the photographer moved onto the quay by the jetty.
 - The river: the Totnes boat's route ends at the South Embankment wall south of the station, bow up-river; the two
-  company boats lie against the same wall, the second rafted outside the first; the Kingswear ferry's route ends at the
+  company boats lie against the same wall further down, between n 209 and 235, the second rafted outside the first
+  (against the wall by the station they were in File 1's opening view and took it 3 draw calls over the budget's cap); the Kingswear ferry's route ends at the
   pontoon's river face.
 - The survey's station "The station jetty" stands on the jetty's south rail (a gull between the rails could not get up
   again in the acceptance flight).
