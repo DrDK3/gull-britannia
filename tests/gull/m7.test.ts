@@ -7,7 +7,7 @@ import { ALERT_TOP } from '../../src/gull/game/alert';
 import { RULES } from '../../src/gull/game/awards';
 import { CRUISER, GALLEY_VENT, HALF_LENGTH, deckAt, deckHalfAt } from '../../src/gull/game/cruiser';
 import { Mode, NO_CONTROLS, RADIUS, type GullControls } from '../../src/gull/game/gull';
-import { BOOMS, COMING_M, DECK_S, GUNS, LADDER, LANE_M, LEE_BREATH_S, LIGHTERS, LIGHTER_IN, LIGHTER_OUT, M7, M7_CONDITIONS, M7_WATER, Mission7, SIDE_X, STAGE, TEA_S, TUB_BLIND_S, VENT_R, WHALER, laneSolids } from '../../src/gull/game/m7';
+import { BOOMS, COMING_M, DECK_S, ENDING, GUNS, LADDER, LANE_M, LEE_BREATH_S, LIGHTERS, LIGHTER_IN, LIGHTER_OUT, M7, M7_CONDITIONS, M7_WATER, Mission7, SIDE_X, STAGE, TEA_S, TUB_BLIND_S, VENT_R, WHALER, laneSolids } from '../../src/gull/game/m7';
 import type { MissionEvent, Results } from '../../src/gull/game/mission';
 import { OPERATION_IDS, conditionsFor, createMission } from '../../src/gull/game/operations';
 import { M7_STORY, STORY } from '../../src/gull/game/story';
@@ -365,10 +365,12 @@ describe('File 7: her deck, and the Wing', () => {
 });
 
 describe('File 7: how it ends', () => {
-  it('one down the ventilator: the guns fall silent, steam comes up, and the file ends well twenty seconds on', () => {
+  it('one down the ventilator: the guns fall silent, steam comes up, and the file ends well once its last words are said (ENDING)', () => {
     const x = play(5);
     const mm = x.m;
     const v = mm.ventTop();
+    // (seventh) The opening read first, as in play: the file's last words are said in turn after it (ENDING).
+    run(x, 25);
     // In from her port beam over the lighters and the gun tub, two and a half metres over the ventilator's mouth: let
     // go when the marker is on it.
     flying(x, mm.at(GALLEY_VENT.x - 26, GALLEY_VENT.z, GALLEY_VENT.top + 2.6), CRUISER.heading + Math.PI / 2);
@@ -386,7 +388,7 @@ describe('File 7: how it ends', () => {
     expect(mm.steam.data).toMatchObject({ on: true });
     expect(mm.cue()).toBeUndefined();
     const bursts = mm.tally.bursts;
-    run(x, 25, {}, () => mm.finished);
+    run(x, ENDING.cap + 2, {}, () => mm.finished);
     expect(mm.finished).toBe(true);
     expect(mm.tally.bursts).toBe(bursts);
     expect(x.results?.outcome).toBe('complete');

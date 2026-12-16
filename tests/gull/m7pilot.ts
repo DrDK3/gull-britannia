@@ -188,6 +188,6 @@ export function roundAgain(r: Run): boolean {
 }
 
 /** Let the file run to its end sheet. */
-export function toTheEnd(r: Run, seconds = 30): boolean {
+export function toTheEnd(r: Run, seconds = 45): boolean {
   return r.p.hold(seconds, {}, () => r.m.finished);
 }

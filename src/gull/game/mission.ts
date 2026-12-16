@@ -1906,8 +1906,8 @@ export abstract class Mission implements GullHost, GuardHost {
   }
 
   /** Where a drop released now would land, and whether that is on a target: the HUD's marker. */
-  dropPrediction(): { point: V3; onTarget: boolean } | undefined {
-    return this.gull.predictDrop(this.world, (a, b, t) => this.poopTargetAt(a, b, t)?.pos);
+  dropPrediction(lead = 0): { point: V3; onTarget: boolean } | undefined {
+    return this.gull.predictDrop(this.world, (a, b, t) => this.poopTargetAt(a, b, t + lead)?.pos, lead);
   }
 
   /** What a hit on this target is counted against: repeats on one target are worth less each time. */
@@ -2346,7 +2346,15 @@ export abstract class Mission implements GullHost, GuardHost {
       it.drop(v3(0, 0, 2));
       this.lostFromBeak.add(it);
       this.toast(`Crashed. Dropped: ${it.name}`, 'bad');
-    } else if (this.stats.tumbles === 1) this.sayLine('common.tumble');
+    } else if (this.stats.tumbles === 1 && this.tumbleTip()) this.sayLine('common.tumble');
+  }
+
+  /**
+   * (seventh, X-1) Whether the first tumble's landing lesson ("Brake with {back} before you touch down...") is said here.
+   * File 7 keeps it off the cruiser, where a landing is what the hose punishes. Always, by default.
+   */
+  protected tumbleTip(): boolean {
+    return true;
   }
 
   onPayloadEmpty(): void {
@@ -2450,7 +2458,8 @@ export abstract class Mission implements GullHost, GuardHost {
         const flat = dist2d(g.pos, wanted.pos);
         if (!g.isAirborne() && flat < DELIVERY_REACH && Math.abs(g.pos.h - wanted.pos.h) < 3) return `Hold {forward} to walk to ${wanted.label}, then {interact}.`;
         const what = theName(it.name);
-        const goes = `${what.charAt(0).toUpperCase()}${what.slice(1)} goes to ${wanted.label}.`;
+        // (seventh, X-12) The verb agrees with the thing: "The chips in newspaper go to the gull on the punt."
+        const goes = `${what.charAt(0).toUpperCase()}${what.slice(1)} ${it.plural ? 'go' : 'goes'} to ${wanted.label}.`;
         // (W-18) On its feet in the open with the thing, a long way from where it goes: the first thing named is the
         // take-off. Told only "hold {land} at the marker", a literal player stood on the courier's table with the
         // dispatch in its beak for as long as it took to read the line, and on two starts in twenty the sentry turned.

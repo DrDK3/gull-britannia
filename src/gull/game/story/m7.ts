@@ -81,10 +81,11 @@ export const M7_STORY: FileStory = {
     },
     {
       id: 'm7.gull',
-      when: 'After the welcome, in turn: the gull under her bows, and the chips.',
+      when: 'After the welcome, in turn: the gull under her bows, and the chips (line 1 while they are still at the gull’s feet; line 2 once they are in its beak; neither once he has them).',
       lines: [
         say('mother', 'A gull on the punt under her bows. One of hers. He has tapped at us since dawn, and nothing fires at him.'),
         say('mother', 'Mr Tozer’s chips are at your feet: {interact}. Take them to him. Low, and dead ahead of her.'),
+        say('mother', 'Mr Tozer’s chips are for him. Low, and dead ahead of her.'),
       ],
     },
     { id: 'm7.eat', when: 'The lead tries to eat the chips.', lines: [say('mother', 'Those are his, Scrumpy. I know. I do know.')] },
@@ -154,6 +155,11 @@ export const M7_STORY: FileStory = {
       lines: [aloud('sinitsyn', 'There is a gull on the sight! Sitting on it! I cannot lay!'), say('mother', 'The tub is blind while he sits there. Forty seconds. Go.')],
     },
     { id: 'm7.deck', when: 'Swept off her deck by the hose for the first time.', lines: [say('mother', 'Do not stand on her. The boatswain has a hose, and feelings about paint.')] },
+    {
+      id: 'm7.howDeck',
+      when: 'Swept off her deck a second time, before two passes have missed: Mother says how, once (then m7.how’s second line).',
+      lines: [say('mother', 'Not on her deck. On the wing, over the ventilator, and let go: {poop}. You need not land to post a letter.')],
+    },
     {
       id: 'm7.alarmed',
       when: 'The ladder reaches “alarmed”, the last rung before the top (the base mission). In this file chalk never takes it further.',
