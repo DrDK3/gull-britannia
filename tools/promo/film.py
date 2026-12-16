@@ -409,7 +409,7 @@ class Film:
         cmd = ['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % (W, H), '-r', str(FPS), '-i', '-']
         if wav and wav != '-':
             # The sound is brought to the loudness a telephone's feed expects (nobody here can hear it: it is measured).
-            cmd += ['-i', wav, '-af', 'loudnorm=I=-15:TP=-1.5:LRA=11', '-ar', '48000', '-c:a', 'aac', '-b:a', '256k', '-shortest']
+            cmd += ['-i', wav, '-af', loudness(wav), '-ar', '48000', '-c:a', 'aac', '-b:a', '256k', '-shortest']
         cmd += ['-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-level', '4.2', '-movflags', '+faststart', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', out]
         p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
         for i in range(n):
@@ -420,6 +420,18 @@ class Film:
         rc = p.wait()
         print('done', n, 'frames,', '%.2f s;' % self.cut['seconds'], 'ffmpeg', rc, '; shots with frames missing:', sorted(self.missing) or 'none')
         return rc
+
+
+def loudness(wav, target=-16.0):
+    """The filter that brings a soundtrack to `target` LUFS: one gain for the whole film, from its measured loudness,
+    and a limiter 2 dB under full scale for the few bangs that would pass it. (A levelling filter that rides the gain
+    flattened the quiet before the tune and dipped the tune at every bang.)"""
+    r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', wav, '-af', 'ebur128', '-f', 'null', '-'], capture_output=True, text=True)
+    at = [ln for ln in r.stderr.split('\n') if ln.strip().startswith('I:')]
+    lufs = float(at[-1].split()[1]) if at else -33.0
+    gain = max(0.0, min(30.0, target - lufs))
+    print('sound: %.1f LUFS as rendered, %.1f dB of gain to %.0f LUFS' % (lufs, gain, target), flush=True)
+    return 'volume=%.2fdB,alimiter=limit=0.794:attack=5:release=60:level=0' % gain
 
 
 def main():
