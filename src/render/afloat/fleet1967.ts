@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Kit, VMAT, cabin, hull, place, type Hull } from '../vessels';
-import { FLEET_67, type BoatType } from '../../gull/game/fleet67'; // Gull Britannia (agent afloat2): the fleet's plan
+import { FLEET_67, type BoatType } from '../../gull/game/fleet67';
+import { fitOut } from './fitOut'; // Gull Britannia: (craft) the hull's fittings, drawing only // Gull Britannia (agent afloat2): the fleet's plan
 
 /**
  * The moored fleet of June 1967 for the berthed boats (src/render/berthed.ts): wooden boats of the period
@@ -246,6 +247,7 @@ function cutter(c: CutterSpec): THREE.Group {
   if (c.mizzen) mizzen(kit, h.deck(c.mizzen.at * L), c.mizzen.at * L, c.mizzen.top, top, -0.14 * L, c.cover, c.spar ?? SPAR);
   ensignAft(kit, h.sheer(L / 2 - 0.3), L / 2 - 0.3);
   if (c.tender !== undefined) dinghy(kit, L / 2 + 3.2, c.tender);
+  fitOut(kit, h, { L, topsides: c.topsides, strake: SPAR, weed: true, deck: { colour: c.deck ?? BUFF_DECK, beam, bulwark: 0.08 }, hatch: { z: -0.3 * L, colour: MAHOGANY } });
   return built(kit, 'cutter-1967');
 }
 
@@ -294,6 +296,7 @@ function sloop(c: SloopSpec): THREE.Group {
     });
   }
   if (c.tender !== undefined) dinghy(kit, L / 2 + 3.0, c.tender);
+  fitOut(kit, h, { L, topsides: c.topsides, strake: c.requisitioned ? 0x2b2b2b : SPAR, weed: true, deck: { colour: BUFF_DECK, beam, bulwark: 0.06 }, hatch: { z: -0.32 * L, colour: MAHOGANY } });
   return built(kit, 'sloop-1967');
 }
 
@@ -315,6 +318,7 @@ function launch(topsides: number, tender?: number, house = MAHOGANY): THREE.Grou
   kit.rod(V(0, cy + 1.16, cz - cl * 0.2), V(0, cy + 2.4, cz - cl * 0.2), 0.03, VMAT.paint, SPAR, 4);
   ensignAft(kit, h.sheer(L / 2 - 0.2), L / 2 - 0.2);
   if (tender !== undefined) dinghy(kit, L / 2 + 3.0, tender);
+  fitOut(kit, h, { L, topsides, strake: MAHOGANY, weed: true, deck: { colour: BUFF_DECK, beam, bulwark: 0.06 } });
   return built(kit, 'launch-1967');
 }
 
@@ -337,6 +341,7 @@ function motorSailer(topsides: number): THREE.Group {
   kit.add(new THREE.CapsuleGeometry(0.17, 2.6, 2, 6).scale(0.85, 1, 1.2), VMAT.canvas, 0xa0522d, place(0, md + 1.4, mz + 1.55, 0, Math.PI / 2));
   kit.rod(V(0, h.sheer(-L / 2 + 0.2), -L / 2 + 0.3), V(0, md + 6.6, mz), 0.012, VMAT.paint, RIGGING, 3);
   ensignAft(kit, h.sheer(L / 2 - 0.3), L / 2 - 0.3);
+  fitOut(kit, h, { L, topsides, strake: MAHOGANY, weed: true, deck: { colour: BUFF_DECK, beam, bulwark: 0.2 }, hatch: { z: -0.36 * L, colour: MAHOGANY } });
   return built(kit, 'motor-sailer-1967');
 }
 
@@ -363,6 +368,7 @@ export function crabber(topsides: number, house: number, extra?: (kit: Kit) => v
   kit.rod(V(0, h.deck(-L * 0.3), -L * 0.3), V(0, h.deck(-L * 0.3) + 3.6, -L * 0.3), 0.06, VMAT.paint, SPAR, 5);
   kit.add(new THREE.CylinderGeometry(0.22, 0.22, 0.2, 10), VMAT.paint, 0x2b2b2b, place(0.9, h.deck(-0.05 * L) + 0.7, -0.05 * L).multiply(new THREE.Matrix4().makeRotationZ(Math.PI / 2)));
   for (let k = 0; k < 4; k++) kit.box(0.7, 0.5, 0.7, VMAT.paint, 0x5a4a35, (k % 2 ? 0.45 : -0.45), h.deck(-0.08 * L) + 0.25 + (k > 1 ? 0.5 : 0), -0.12 * L - (k % 2) * 0.1);
+  fitOut(kit, h, { L, topsides, strake: 0x2b2a28, weed: true, metal: 0x8f9396, deck: { colour: 0x6b5a48, beam, bulwark: 0.3 } });
   extra?.(kit);
   return built(kit, 'crabber-1967');
 }
@@ -380,6 +386,7 @@ function dinghyAlone(colour: number, inside: number): THREE.Group {
     kit.rod(V(s * 0.6, h.deck(0) + 0.7, -3.5), V(s * 0.5, h.deck(0) + 0.7, 3.8), 0.06, VMAT.paint, 0xb08a55, 4);
     for (const u of [0.35, 0.65]) kit.box(0.03, 0.04, L * 0.8, VMAT.paint, 0x3a2a1a, s * (h.half(0) + 0.01), h.sheer(0) * u, 0);
   }
+  fitOut(kit, h, { L, topsides: colour, seams: 'clinker', strake: 0xb08a55, weed: true, cleats: false });
   return built(kit, 'dinghy-1967');
 }
 
@@ -394,6 +401,7 @@ function dayboat(topsides: number): THREE.Group {
   kit.box(1.2, 0.7, 1.4, VMAT.paint, MAHOGANY, 0, h.deck(0.05 * L) + 0.35, 0.05 * L);
   for (const s of [-1, 1]) kit.box(0.45, 0.3, 3.0, VMAT.paint, MAHOGANY, s * (h.deckHalf(0.3 * L) - 0.3), h.deck(0.3 * L) + 0.15, 0.3 * L);
   ensignAft(kit, h.sheer(L / 2 - 0.2), L / 2 - 0.2);
+  fitOut(kit, h, { L, topsides, seams: 'clinker', strake: MAHOGANY, weed: true });
   return built(kit, 'dayboat-1967');
 }
 
@@ -427,6 +435,7 @@ function greyLaunch(number?: string): THREE.Group {
     for (const s of [-1, 1]) kit.add(new THREE.BoxGeometry(0.04, 0.14, 0.8 * L), VMAT.paint, 0xb8281c, place(s * (h.half(0) + 0.015), h.sheer(0) - 0.08, 0));
     ensignAft(kit, h.sheer(L / 2 - 0.3), L / 2 - 0.35, true, 1.8);
   } else ensignAft(kit, h.sheer(L / 2 - 0.3), L / 2 - 0.35);
+  fitOut(kit, h, { L, topsides: grey, strake: 0x2b2b2b, weed: true, metal: 0x8f9396, deck: { colour: 0x5d5e58, beam, bulwark: 0.18 } });
   return built(kit, number ? 'garrison-launch-1967' : 'pinnace-1967');
 }
 

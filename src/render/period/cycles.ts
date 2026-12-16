@@ -54,7 +54,8 @@ const onWheel = (zc: number, yc: number, rr: number, th: number): [number, numbe
  * A thin curved strip round a wheel (a mudguard, a hand cart's iron tyre seen as a band): radius R, `w` across, from
  * angle a0 to a1 (0 at the top, positive towards the nose), crowned by `crown` at its middle. Both faces.
  */
-function arcStrip(k: Kit, role: Role, zc: number, yc: number, x: number, R: number, w: number, a0: number, a1: number, crown: number, colour?: number): void {
+/** Gull Britannia: (craft) exported for the lorries' and buses' mudguards (period/vehicles.ts). */
+export function arcStrip(k: Kit, role: Role, zc: number, yc: number, x: number, R: number, w: number, a0: number, a1: number, crown: number, colour?: number): void {
   const n = Math.max(4, Math.round((Math.abs(a1 - a0) / Math.PI) * (k.far ? 8 : 18)));
   const us = k.far ? [-1, 0, 1] : [-1, -0.5, 0, 0.5, 1];
   const pos: number[] = [];

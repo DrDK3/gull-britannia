@@ -6,7 +6,8 @@
  */
 import * as THREE from 'three';
 import { FERRIES_1967 } from '../../render/afloat/ferries1967';
-import { VEHICLE, vehicleGeometry, type VehicleId } from '../../render/period/vehicles';
+// handoff: (craft) a vehicle's shape is measured from its solid parts (vehicleShapeGeometry: no drawing-only detail).
+import { VEHICLE, vehicleShapeGeometry, type VehicleId } from '../../render/period/vehicles';
 import { vesselModels } from '../../render/traffic';
 import type { VesselKind } from '../../sim/env/traffic';
 import { shapeToData, type ShapeData } from '../game/scenery';
@@ -50,7 +51,7 @@ function solidOnly(g: THREE.Object3D): THREE.Object3D {
 export function measureMoverShapes(vehicles: readonly VehicleId[], vessels: readonly { id: string; kind: VesselKind; label: string; length: number; beam: number }[]): MoverShapesData {
   const out: MoverShapesData = { vehicles: {}, vessels: {}, tugs: {}, stock: {} };
   for (const kind of Object.keys(STOCK).sort() as StockKind[]) out.stock[kind] = shapeToData(shapeOf(stockGeometry(kind), STOCK_SHAPE));
-  for (const id of [...new Set(vehicles)].sort()) out.vehicles[id] = shapeToData(id === 'tank' ? shapeOf(vehicleGeometry(id, false), TANK_SHAPE) : VEHICLE[id].kind === 'small' ? shapeOf(vehicleGeometry(id, false), SMALL_SHAPE) : trimEnds(shapeOf(vehicleGeometry(id, false), CAR_SHAPE)));
+  for (const id of [...new Set(vehicles)].sort()) out.vehicles[id] = shapeToData(id === 'tank' ? shapeOf(vehicleShapeGeometry(id), TANK_SHAPE) : VEHICLE[id].kind === 'small' ? shapeOf(vehicleShapeGeometry(id), SMALL_SHAPE) : trimEnds(shapeOf(vehicleShapeGeometry(id), CAR_SHAPE)));
   for (const v of [...vessels].sort((a, b) => a.id.localeCompare(b.id))) {
     if (out.vessels[v.id]) continue;
     const m = vesselModels(v, FERRIES_1967);

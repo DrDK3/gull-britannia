@@ -50,6 +50,9 @@ export const VMAT = sharedAll({
   steel: new THREE.MeshStandardMaterial({ color: 0xd4d9de, roughness: 0.25, metalness: 0.9 }),
   rubber: new THREE.MeshStandardMaterial({ color: 0x18191b, roughness: 0.9 }),
   canvas: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide }),
+  // Gull Britannia: (craft) a warship's grey is flat paint: at 0.55 it took the whole sky's mirror (src/gull/view/finish.ts)
+  // and the patrol vessels read white at a gull's glancing angle.
+  matt: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0.04 }),
 });
 let glassApplied = false;
 function applyGlass(): void {
@@ -74,6 +77,27 @@ export class Kit {
    * them lie in File 1's opening view, under the budget's cap of draws.
    */
   flat = false;
+  /**
+   * Gull Britannia: (craft) the parts added while this is set are drawing only: fittings (a cleat, a fender, the lands
+   * of planking, a rubbing strake) that a vessel's measured shape leaves out (solidShapes reads a mesh's first
+   * `userData.solidCount` vertices), so that her shape and the bake's lists do not move with them.
+   */
+  fine = false;
+  /** Gull Britannia: (craft) the paint this kit's VMAT.paint parts take instead (VMAT.matt for a warship's grey). */
+  paint?: THREE.Material;
+  private readonly fineParts = new Set<THREE.BufferGeometry>();
+
+  /** Gull Britannia: (craft) `fn`'s parts drawing only (Kit.fine). */
+  drawing(fn: () => void): this {
+    const was = this.fine;
+    this.fine = true;
+    try {
+      fn();
+    } finally {
+      this.fine = was;
+    }
+    return this;
+  }
 
   /** Add a part (its transform baked in); painted materials take `colour` as vertex colour unless it has one. */
   add(geo: THREE.BufferGeometry, material: THREE.Material, colour?: number, m?: THREE.Matrix4): this {
@@ -86,6 +110,7 @@ export class Kit {
         geo.deleteAttribute('color');
       }
     }
+    if (this.paint && material === VMAT.paint) material = this.paint;
     let g = geo.index ? geo.toNonIndexed() : geo;
     if (m) g.applyMatrix4(m);
     if (!g.getAttribute('normal')) g.computeVertexNormals();
@@ -105,6 +130,7 @@ export class Kit {
     }
     const list = this.parts.get(material) ?? [];
     list.push(g);
+    if (this.fine) this.fineParts.add(g);
     this.parts.set(material, list);
     return this;
   }
@@ -138,7 +164,10 @@ export class Kit {
   build(name: string): THREE.Group {
     const out = new THREE.Group();
     out.name = name;
-    for (const [mat, geos] of this.parts) {
+    for (const [mat, all] of this.parts) {
+      // Gull Britannia: (craft) the solid parts first, the drawing-only ones after them (Kit.fine).
+      const geos = [...all.filter((g) => !this.fineParts.has(g)), ...all.filter((g) => this.fineParts.has(g))];
+      const solidCount = geos.reduce((a, g) => a + (this.fineParts.has(g) ? 0 : g.getAttribute('position').count), 0);
       const names = Object.keys(geos[0]!.attributes).filter((n) => geos.every((g) => g.getAttribute(n)));
       const clean = geos.map((g) => {
         const extra = Object.keys(g.attributes).filter((n) => !names.includes(n));
@@ -151,7 +180,8 @@ export class Kit {
       if (!merged) continue;
       sanitiseNormals(merged);
       const mesh = new THREE.Mesh(merged, mat);
-      mesh.name = `${name}-${mat === VMAT.glass ? 'glass' : mat === VMAT.paint || mat === VMAT.gloss ? 'body' : 'fittings'}`;
+      if (solidCount < merged.getAttribute('position').count) mesh.userData.solidCount = solidCount;
+      mesh.name = `${name}-${mat === VMAT.glass ? 'glass' : mat === VMAT.paint || mat === VMAT.gloss || mat === VMAT.matt ? 'body' : 'fittings'}`;
       out.add(mesh);
     }
     if (this.parts.has(VMAT.glass)) applyGlass();

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { castOnlyInto, setShadowCull, shadowCullFrame } from '../../src/render/shadowCull';
+import { castOnlyInto, castWholeOnlyInto, setShadowCull, shadowCullFrame } from '../../src/render/shadowCull';
 import { tileMesh } from '../../src/render/tiles';
 
 /** A camera 20 m up at the origin looking north (−z), and the sun from the south-west at 38°. */
@@ -106,6 +106,28 @@ describe('shadow caster culling (budget)', () => {
     setShadowCull(false);
     expect(f.map((x) => detailed.intersectsFrustum(x))).toEqual([true, true, true]);
     expect(standIn.intersectsFrustum(f[2]!)).toBe(false);
+    setShadowCull(true);
+  });
+
+  it('keeps what is never culled by its bounds in every view, and out of the maps it is not given', () => {
+    const camera = new THREE.PerspectiveCamera(70, 16 / 9, 0.3, 25000);
+    camera.position.set(0, 20, 0);
+    camera.lookAt(0, 0, -100);
+    camera.updateMatrixWorld();
+    const maps = [0, 1, 2].map((i) => ({ shadow: new THREE.DirectionalLight().shadow, near: [0, 180, 400][i]!, far: [200, 420, Infinity][i]! }));
+    shadowCullFrame(camera, new THREE.Vector3(0.3, -0.8, 0.3).normalize(), maps, false);
+    // The maps' own frustums, not widened: the flock's stored bounds are a metre at the origin, behind every one of them.
+    const f = maps.map((m) => m.shadow.getFrustum());
+    for (const x of f) x.setFromProjectionMatrix(new THREE.Matrix4().makeOrthographic(-5, 5, 5, -5, 0.1, 10).multiply(new THREE.Matrix4().makeTranslation(0, 0, -5000)));
+    const flock = box(0, 1, 9000, 1);
+    flock.frustumCulled = false;
+    castWholeOnlyInto(flock, 0b011);
+    expect(flock.frustumCulled).toBe(true);
+    expect(f.map((x) => flock.intersectsFrustum(x))).toEqual([true, true, false]);
+    // A view that looks nowhere near its stored bounds still draws it.
+    expect(flock.intersectsFrustum(new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().makeOrthographic(-1, 1, 1, -1, 0.1, 2)))).toBe(true);
+    setShadowCull(false);
+    expect(f.map((x) => flock.intersectsFrustum(x))).toEqual([true, true, true]);
     setShadowCull(true);
   });
 });

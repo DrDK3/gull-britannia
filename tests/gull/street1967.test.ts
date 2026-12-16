@@ -6,7 +6,7 @@ import { CAR_SIZE, CAR_TRIM, carParts } from '../../src/render/carShape';
 import { LOOKS, optionOf, personPartsGeometry } from '../../src/render/people';
 import { FURNITURE, furnitureGeometry } from '../../src/render/period/furniture';
 import { FERRY_QUEUES, KEEP_CLEAR, LISTED, clearOfMissions, ferryQueue, planStreet } from '../../src/render/period/street';
-import { VEHICLES, vehicleGeometry } from '../../src/render/period/vehicles';
+import { VEHICLES, vehicleGeometry, vehicleParts } from '../../src/render/period/vehicles';
 import { StreetLife, type RoadsData } from '../../src/render/population';
 import { createRng } from '../../src/sim/math/rng';
 import { realTown } from './realtown';
@@ -21,7 +21,9 @@ describe('1967 vehicles', () => {
     for (const v of VEHICLES) {
       const near = vehicleGeometry(v.id, false);
       const far = vehicleGeometry(v.id, true);
-      const b = near.boundingBox!;
+      // handoff: (craft) mirrors on their arms are 'loose' parts (src/render/period/geom.ts Part.use): the size is the rest's.
+      const b = new THREE.Box3();
+      for (const p of vehicleParts(v.id, false)) if (p.use !== 'loose') b.union(new THREE.Box3().setFromBufferAttribute(p.geo.getAttribute('position') as THREE.BufferAttribute));
       const size = b.getSize(new THREE.Vector3());
       // Length along z, width across x (mirrors and the sidecar aside), height up y: within 12% (bumpers, plates).
       // handoff: (garrison) the tank's published length and height are its hull's and its turret roof's; with the gun
