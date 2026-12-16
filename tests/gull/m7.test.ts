@@ -457,6 +457,9 @@ describe('File 7: the way home (D94)', () => {
     for (const c of mm.cooks) expect(Math.hypot(c.pos.e - c.roost.e, c.pos.n - c.roost.n, c.pos.h - c.roost.h)).toBeGreaterThan(1);
     expect(mm.cue()?.text).toMatch(/seven metres/);
     expect(mm.objectiveState('home')).toBe('active');
+    // The tea's clock is off the plate, and the Wing, who can no longer be asked, is off the bill.
+    expect(mm.deadline).toBeUndefined();
+    expect(mm.objectiveState('ask')).toBe('hidden');
   });
 
   it('low out over the lighters, under seven metres, she is never touched; Baklanov sees them off', () => {

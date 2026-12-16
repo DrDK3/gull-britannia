@@ -1077,6 +1077,9 @@ export class Mission7 extends Mission {
     this.setObjective('home', 'active');
     this.chaseAt = this.elapsed + CHASE.delay;
     if (this.objectiveState('clean') === 'active') this.completeObjective('clean');
+    // (the lead) The Wing can no longer be asked (onSignal): an order that cannot be done leaves the bill. It stood there
+    // all the way home, with its key beside it, and the key did nothing.
+    if (this.objectiveState('ask') === 'active') this.setObjective('ask', 'hidden');
     this.toast(T('hit'), 'good');
     this.sfx('tea', this.ventTop(), 2);
     this.sfx('objective', undefined, -2);
