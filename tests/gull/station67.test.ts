@@ -14,8 +14,11 @@ import { Kit, insideRing } from '../../src/render/landmarks';
 import { BOOKING_OFFICE, buildBookingOffice, buildKingswearRailway, kingswearPlatform } from '../../src/render/landmarks67/kingswear';
 import { PLATFORM_FORM, buildPlatformDetail, platformEdges } from '../../src/render/landmarks67/kingswearPlatform';
 import { FOOTBRIDGE, FOOTBRIDGE_FORM, POSTS, SIGNALS, footbridgePlan, type BridgeBox } from '../../src/render/landmarks67/kingswearYard';
+import { kingswearTrackPlan } from '../../src/render/layout67/kingswearTrack';
 import { kingswearPlatformFolk } from '../../src/render/period/platformFolk';
-import { platformLevel, trainShedSolids } from '../../src/render/railway';
+import { SHED, SHED_FORM, platformLevel, shedFrame, trainShedSolids } from '../../src/render/railway';
+import { AUTO_BOXES, GROUND_AREAS } from '../../src/render/ground67/areas';
+import { areaSdf, buildGroundMask, surfaceAt } from '../../src/render/ground67/mask';
 import { FreeFlight } from '../../src/gull/game/free';
 import { Mode } from '../../src/gull/game/gull';
 import { insideSolid2d, v3 } from '../../src/gull/game/world';
@@ -247,4 +250,63 @@ describe('the footbridge of 1895, with the air under it', () => {
     expect(Math.abs(g.pos.h - 0.3 - deck), here()).toBeLessThan(0.15);
     expect(tumbles).toBe(0);
   }, 240_000);
+});
+
+describe("the platform roads' beds", () => {
+  it('are the yard\'s ash from the buffers on, where the rule for a yard beside a house laid paving', () => {
+    const grid = { e0: -10, n0: 40, cell: 2, nx: 130, ny: 115 };
+    const mask = (areas: typeof GROUND_AREAS) =>
+      buildGroundMask({
+        grid,
+        buildings: t.features.buildings.filter((b) => b.r.length >= 3 && b.r.some(([e, n]) => e > -20 && e < 260 && n > 30 && n < 280)).map((b) => b.r),
+        quays: [],
+        roads: [],
+        lawns: [],
+        ground: t.groundAt,
+        green: () => 0,
+        towns: AUTO_BOXES,
+        areas,
+      });
+    const one = GROUND_AREAS.find((a) => a.id === 'kingswear-platform-1-road')!;
+    const two = GROUND_AREAS.find((a) => a.id === 'kingswear-platform-2-road')!;
+    const withThem = mask(GROUND_AREAS);
+    const without = mask(GROUND_AREAS.filter((a) => a !== one && a !== two));
+    // Under the shed, platform 1's band is from the outer wall to the platform's face (the coping overhangs the rest),
+    // and not far under the platform or beyond the wall.
+    for (let s = SHED.from + 2; s <= SHED.to - 1; s += 1) {
+      const f = shedFrame(kp.main, kp.platform!, s);
+      const at = (w: number) => [f.p.e + f.re * w, f.p.n + f.rn * w] as const;
+      for (const w of [SHED_FORM.wallW + 0.05, -1.2, 0, 1.3]) expect(areaSdf(one, ...at(w)), `s ${s}, w ${w}`).toBeLessThan(0);
+      for (const w of [SHED_FORM.wallW - 0.5, 1.9]) expect(areaSdf(one, ...at(w)), `s ${s}, w ${w}`).toBeGreaterThan(0);
+    }
+    // A point `s` m along a road and `w` m to its right (going north from the buffers).
+    const along = (line: readonly (readonly [number, number])[], s: number, w: number) => {
+      let left = s;
+      for (let i = 1; i < line.length; i++) {
+        const [ae, an] = line[i - 1]!;
+        const [be, bn] = line[i]!;
+        const L = Math.hypot(be - ae, bn - an);
+        if (left <= L || i === line.length - 1) return [ae + ((be - ae) * left) / L + ((bn - an) / L) * w, an + ((bn - an) * left) / L - ((be - ae) / L) * w] as const;
+        left -= L;
+      }
+      return [NaN, NaN] as const;
+    };
+    const roads = kingswearTrackPlan(rw.lines).roads;
+    // Each band's middle (the mask is on 2 m cells and `surfaceAt` reads the nearest): the platform is on platform 1
+    // road's right and on platform 2 road's left.
+    for (const [id, area, s1, w] of [['platform-1', one, 144, -0.65], ['platform-2', two, 121, 0.9]] as const) {
+      const line = roads.find((r) => r.id === id)!.line;
+      let paved = 0;
+      let seen = 0;
+      for (let s = 4; s <= s1; s += 2) {
+        const [e, n] = along(line, s, w);
+        expect(areaSdf(area, e, n), `${id}, s ${s}`).toBeLessThan(-1.5);
+        seen++;
+        expect(surfaceAt(withThem, grid, e, n), `${id}, s ${s}`).toBe('loose');
+        if (surfaceAt(without, grid, e, n) !== 'loose') paved++;
+      }
+      // What it mends: a good part of each bed was not ash before.
+      expect(paved, id).toBeGreaterThan(seen / 4);
+    }
+  });
 });
