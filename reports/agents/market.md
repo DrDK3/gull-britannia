@@ -187,16 +187,32 @@ its mesh and the mesh's shadow).
   Road's west end and the market (about 630), the head of Waterhead Creek (about 100), a cove east of the castle (about
   80). None was drawn as water before. The Boat Float of 1967 is inside the mask or within 12 m of it.
 - **Checks** (each to a log, by its exit code): `npm run typecheck` 0, `npm run lint` 0, `npm run build` 0; 28 test
-  files one at a time, all 0: market (7 of 7 with the bake), tideMask, listed, facadeAudit, oldtown, landmarks67,
+  files one at a time, all 0 (before the slates): market (7 of 7 with the bake), tideMask, listed, facadeAudit, oldtown, landmarks67,
   permits, lookouts, folkBand, photographs, solids, survey, m3, planprompt34, camera, creek67, nossPlant, afloat,
   ferryQueues, delivery, boatfloat, m5, flotilla, townsfolk, m3pilot, m5pilot, peopleTown, tankPatrol (658 s). CI on
   4165483 (run 49688400969): all 21 jobs passed, the three unit shards and the budget suite among them.
-- **Pictures** (mine, 960×540, both presets; `docs/screenshots/market/lead_*`): Victoria Road at 1.8 m to the south
-  gate; the yard at 1.8 m to the Court House with the stalls; under the south-west arcade; the covered way from Market
-  Street; the north carriageway; from a gull's height; the George & Dragon from Mayors Avenue at 1.8 m. The market
-  reads as four low slate ranges round a cobbled yard on market day, and the inn as a two-storey painted inn with its
-  board and hanging sign.
+- **Slates that were never drawn.** From the north the market's roofs were brown (the agent's own picture from the
+  north shows it; from the south every roof was slate). The cause was not the winding: `rangeRoofAt` and `courtRoofAt`
+  answered -Infinity for a point a rounding error past the roof's edge, and an eaves' corner (a middle plus a half
+  width) is such a point as often as not: by the figures, both eaves of the north range, the east range's towards the
+  yard and the Court House's north one. Each slope with a corner at -Infinity was not drawn at all; the flat heads of
+  the walls showed in its place, and the bake had taken them for the roof (4.6 m where the ridge is 6.7 m). The roof
+  functions now take a point within `ROOF_EDGE` (a thousandth of a millimetre) of the edge as on the roof.
+  `tests/gull/market.test.ts` (8 now): every eaves is on its roof; no vertex of the market is off in the blue; a slate
+  is drawn over every slope of the four ranges (142 points half way up) and of the Court House, and the grid has it
+  over every closed length. Before the second bake that test failed on the north range at 4.6 m, as it should.
+- **The flowers stall stood in a kiosk.** The dressing's newspaper kiosk (`KIOSKS`, (-490.5, 417): an earlier agent's,
+  and solid) is at (25.0, 28.75) of the market's frame, and the flowers were at (24.0, 28.6): the kiosk stood through
+  the awning. The stall is on the yard's east side now, beyond the eggs ((29.6, 23.6), along v), clear of the kiosk, of
+  the walk round the Court House and of the map's path to the yard's north-east corner.
+- **Baked again**: `collision-town` 823 cells in six 20 m squares about the market, all up (to 3.12 m), and
+  `collision-harbour` 58 in the same six; the scenery's `market` list (12 things of 254: the stall). Nothing else.
+- **Pictures** (mine, 960×540; the higher preset kept as `docs/screenshots/market/lead_high_*`, the lower preset looked
+  at and not kept): Victoria Road at 1.8 m to the south gate; the yard at 1.8 m to the Court House with the stalls;
+  under the south-west arcade; the covered way from Market Street; the north carriageway; from a gull's height, from
+  the north and from straight above after the slates; the flowers and the eggs; the kiosk; the George & Dragon from
+  Mayors Avenue at 1.8 m. The market reads as four low slate ranges round a cobbled yard on market day, and the inn as
+  a two-storey painted inn with its board and hanging sign.
 - **Still wrong, seen in the pictures**: the stacks' paired shafts are a bright orange-red against the buff walls; the
-  map's footpaths cross the cobbles as pale paved strips with a wedge where two meet; a newspaper kiosk of the
-  dressing's plan stands in the yard's north-east corner (it was there before); the valley floor behind Noss lies under
-  high water and is drawn dry and dark, as it was.
+  map's footpaths cross the cobbles as pale paved strips with a wedge where two meet; the valley floor behind Noss lies
+  under high water and is drawn dry and dark, as it was.
