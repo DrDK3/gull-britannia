@@ -50,6 +50,7 @@ import { GullModel } from '../view/gullModel';
 import { CAMERA_LABEL, GULL_CAMERAS, GULL_FLOOR_Y, GullScene, type GullCamera, type GullPose, type PrintPending } from '../view/gullScene';
 import { captureHeights, gatherPosts, gatherScenery, type CaptureArea } from '../view/heightCapture';
 import { addSceneryLists, listSolids, type SceneryList } from '../game/scenery'; // handoff: (solids)
+import { passageRooms } from '../game/passages'; // (passages)
 import { fixedPart, MooringMovers, streamFromTide } from '../game/moorings'; // (movers)
 import { RoadTraffic } from '../game/roadTraffic'; // (movers)
 import { RiverMovers } from '../game/riverTraffic'; // (movers)
@@ -753,6 +754,9 @@ export class GullGame {
     const geo = data.geo;
     this.scenery = baked?.scenery ?? gatherScenery(dart, (n, e) => geo.streamPattern(n, e).tidal);
     addSceneryLists(this.world, this.scenery);
+    // (passages) the Old Battery's rooms: still air, a hop, the camera kept inside (src/gull/game/passages.ts), once the
+    // bake has hollowed it (its over-air parts are the list `passages`).
+    if (this.scenery.some((l) => l.kind === 'passages')) for (const r of passageRooms()) this.world.addRoom(r);
     this.addMovers(dart);
     view.setWeather(this.sceneWeather());
     this.publish({ progress: 'Painting the town…', loaded: 0.7 });
