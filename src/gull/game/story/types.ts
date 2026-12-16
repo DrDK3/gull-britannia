@@ -9,8 +9,8 @@
  *  - A name put into a line at play time is written `%who%` (never `{who}`, which would read as an action).
  */
 
-export type FileId = 'm1' | 'm2' | 'm3' | 'm4' | 'm5' | 'm6' | 'm7';
-export const FILE_IDS: FileId[] = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7'];
+export type FileId = 'm1' | 'm2' | 'm3' | 'm4' | 'm5' | 'm6' | 'm7' | 'm8';
+export const FILE_IDS: FileId[] = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8'];
 /** The campaign proper ends with this file (the logbook, the share card, the last brass); File 7 is a postscript to it. */
 export const LAST_FILE: FileId = 'm6';
 
@@ -42,6 +42,7 @@ export type CastId =
   | 'kulik'
   | 'osipov'
   | 'sorokin'
+  | 'pichugin'
   | 'garrison'
   // S-197
   | 'chaikin'
