@@ -27,10 +27,52 @@ export const STEM_HEADS_67: readonly number[] = [
 /** The rope's colour (sRGB): weathered manila. */
 export const ROPE = 0x6b5e45;
 
+/**
+ * Gull Britannia: (vessels) how far the line hangs slack at its middle (m): a pennant is never bar-taut (the owner's
+ * O-68; craft's line was a straight rod). The instance's y axis is kept the world's up across the line (buoyLineMatrix),
+ * so the bight is always below the chord.
+ */
+export const LINE_SAG = 0.16;
+/** Pieces along the line: a slack curve of four reads as rope. */
+const LINE_PIECES = 4;
+/** Sides round the rope. */
+const LINE_SIDES = 5;
+
+/** The line from 0 to 1 along +z, hanging LINE_SAG (m, unscaled) at its middle along −y: rings of LINE_SIDES. */
+function slackLine(): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const nor: number[] = [];
+  const ring = (t: number, k: number): [number, number, number, number, number] => {
+    const a = (k / LINE_SIDES) * Math.PI * 2;
+    const nx = Math.cos(a);
+    const ny = Math.sin(a);
+    return [nx * LINE_R, ny * LINE_R - LINE_SAG * 4 * t * (1 - t), t, nx, ny];
+  };
+  for (let i = 0; i < LINE_PIECES; i++) {
+    const t0 = i / LINE_PIECES;
+    const t1 = (i + 1) / LINE_PIECES;
+    for (let k = 0; k < LINE_SIDES; k++) {
+      const a0 = ring(t0, k);
+      const a1 = ring(t0, k + 1);
+      const b0 = ring(t1, k);
+      const b1 = ring(t1, k + 1);
+      // Facing out: wound a0, a1, b0 and a1, b1, b0 (the ring runs anticlockwise about +z).
+      for (const v of [a0, a1, b0, a1, b1, b0]) {
+        pos.push(v[0], v[1], v[2]);
+        nor.push(v[3], v[4], 0);
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  return g;
+}
+
 /** The buoy (radius 0.3 m, at the origin) and its line (along +z from 0 to 1), with `aLine` 0 on the buoy and 1 on the line. */
 export function buoyWithLine(): THREE.BufferGeometry {
   const ball = new THREE.SphereGeometry(0.3, 10, 8).toNonIndexed();
-  const line = new THREE.CylinderGeometry(LINE_R, LINE_R, 1, 5, 1, true).translate(0, 0.5, 0).rotateX(Math.PI / 2).toNonIndexed();
+  const line = slackLine();
   const out = new THREE.BufferGeometry();
   const pos: number[] = [];
   const nor: number[] = [];
@@ -73,13 +115,17 @@ export function buoyLineMaterial(m: THREE.MeshStandardMaterial): THREE.MeshStand
 /** Where a buoy's line is made fast aboard: the stem head (`end` 1) or the stern (−1) of a boat at (e, n) heading `heading`, `l` long, her stem head `head` × l over the water (STEM_HEADS_67). */
 export function lineFast(e: number, n: number, heading: number, l: number, end: 1 | -1, head = STEM_HEAD): THREE.Vector3 {
   const d = end * (l / 2 - 0.05 * l / 10);
-  return new THREE.Vector3(e + Math.sin(heading) * d, head * l, -(n + Math.cos(heading) * d));
+  // Gull Britannia: (vessels) a stern line is made fast lower than the stem head: her sheer falls aft (STERN_FAST).
+  return new THREE.Vector3(e + Math.sin(heading) * d, head * l * (end < 0 ? STERN_FAST : 1), -(n + Math.cos(heading) * d));
 }
 
-const Z = new THREE.Vector3(0, 0, 1);
-const tmpQ = new THREE.Quaternion();
+/** Gull Britannia: (vessels) a quarter's cleat over the stem head's height: the fleet's sheer is about a fifth lower aft (craft left it at the stem head's, a little high). */
+export const STERN_FAST = 0.8;
+
+const UP = new THREE.Vector3(0, 1, 0);
 const tmpD = new THREE.Vector3();
-const tmpS = new THREE.Vector3();
+const tmpX = new THREE.Vector3();
+const tmpY = new THREE.Vector3();
 
 /** The instance matrix of a buoy at (e, n) on the water (y 0.05) with its line to `to` (the floating group's frame). */
 export function buoyLineMatrix(out: THREE.Matrix4, e: number, n: number, to: THREE.Vector3 | undefined): THREE.Matrix4 {
@@ -87,6 +133,11 @@ export function buoyLineMatrix(out: THREE.Matrix4, e: number, n: number, to: THR
   if (!to) return out.makeTranslation(from.x, from.y, from.z).multiply(new THREE.Matrix4().makeScale(1, 1, 1e-3));
   tmpD.subVectors(to, from);
   const len = Math.max(1e-3, tmpD.length());
-  tmpQ.setFromUnitVectors(Z, tmpD.multiplyScalar(1 / len));
-  return out.compose(from, tmpQ, tmpS.set(1, 1, len));
+  // Gull Britannia: (vessels) the line's own y is the world's up across it (so its bight hangs down), x across both.
+  tmpD.multiplyScalar(1 / len);
+  tmpY.copy(UP).addScaledVector(tmpD, -UP.dot(tmpD));
+  if (tmpY.lengthSq() < 1e-8) tmpY.set(1, 0, 0);
+  tmpY.normalize();
+  tmpX.crossVectors(tmpY, tmpD).normalize();
+  return out.makeBasis(tmpX, tmpY, tmpD.multiplyScalar(len)).setPosition(from);
 }

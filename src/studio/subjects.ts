@@ -24,6 +24,8 @@ import { M5_PROPS, buildM5Prop, syncM5Prop } from '../gull/view/m5props';
 import { buildM6Prop, syncM6Prop } from '../gull/view/m6props';
 import { PLANK as M4PLANK } from '../gull/game/m4boat';
 import type { Prop } from '../gull/game/mission';
+import { bridge1967, float1967, gilbert1967, rds1967, tug1967 } from '../render/afloat/ferries1967';
+import { coaster1967, paddler1967, tanker1967 } from '../render/afloat/lying1967';
 
 export interface Subject {
   object: THREE.Object3D;
@@ -541,6 +543,37 @@ function setSubject(kind: string, pose: string): Subject {
   };
 }
 
+// ------------------------------------------------------------------ the river's vessels of 1967
+
+/**
+ * One of the river's vessels of 1967 (agent vessels): river:<tug|float|gilbert|cardiff|greenway|bridge|paddler|coaster|
+ * tanker>, drawn on the studio's ground as on the water (their y = 0 is the waterline; the ground stands in for it).
+ */
+function riverSubject(arg: string): Subject {
+  const make: Record<string, () => THREE.Group> = {
+    tug: () => tug1967(0),
+    float: () => float1967(25, 10),
+    gilbert: () => gilbert1967(17.6, 4.1, 0),
+    cardiff: () => rds1967(30.5, 6.4, 3),
+    greenway: () => rds1967(14, 5, 2),
+    bridge: () => bridge1967(),
+    paddler: () => paddler1967(34.7, 8.5, false, 'KINGSWEAR CASTLE'),
+    coaster: () => coaster1967(49, 8),
+    tanker: () => tanker1967(40, 7.5),
+  };
+  const object = new THREE.Group();
+  const made = (make[arg] ?? make['tug']!)();
+  made.traverse((o) => {
+    if (o.name === 'wake' || o.name === 'lights') o.visible = false;
+  });
+  object.add(made);
+  object.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(made);
+  const centre = box.getCenter(new THREE.Vector3());
+  const radius = Math.max(0.5, box.getSize(new THREE.Vector3()).length() / 2);
+  return { object, centre, radius };
+}
+
 // ------------------------------------------------------------------ registry
 
 type Maker = (pose: string, t: number, arg: string) => Subject;
@@ -555,6 +588,7 @@ export const SUBJECTS: Record<string, Maker> = {
   prop: (pose, _t, arg) => propSubject(arg, pose),
   fx: (_pose, t, arg) => fxSubject(arg, t),
   set: (pose, _t, arg) => setSubject(arg, pose),
+  river: (_pose, _t, arg) => riverSubject(arg),
 };
 
 export function makeSubject(show: string, pose: string, t: number): Subject {
