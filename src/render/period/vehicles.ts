@@ -765,7 +765,10 @@ function lorryForm(k: Kit, coal: boolean): void {
   }
   // Wheels: single at the front, twin at the back under its mudguards; the rear lamps on their bracket.
   k.axle(fa, r, W - 0.3, 0.26, false);
-  for (const sx of [-1, 1]) for (const dx of [-0.11, 0.11]) k.wheel(4.3, r, sx * ((W - 0.5) / 2) + dx, 0.2, false);
+  for (const sx of [-1, 1]) {
+    k.wheel(4.3, r, sx * ((W - 0.5) / 2 + 0.11), 0.2, false);
+    k.innerTwin(4.3, r, sx * ((W - 0.5) / 2 - 0.11), 0.2);
+  }
   if (!k.far) for (const sx of [-1, 1]) mudguard(k, 4.3, r, sx * ((W - 0.5) / 2), 0.5);
   if (!k.far) k.box('black', W - 0.2, 0.08, 0.06, 0, 0.84, k.L - 0.02);
   for (const sx of [-1, 1]) k.box('tail', 0.12, 0.1, 0.04, sx * (W / 2 - 0.15), 0.9, k.L);
@@ -856,7 +859,10 @@ function busGear(k: Kit, o: { front: number; rear: number; r: number; screenZ: n
   k.axle(o.front, o.r, W - 0.3, 0.28, false);
   k.as('measure', () => k.axle(o.rear, o.r, W - 0.5, 0.45, false));
   k.as('draw', () => {
-    for (const sx of [-1, 1]) for (const dx of [-0.12, 0.12]) k.wheel(o.rear, o.r, sx * ((W - 0.5) / 2) + dx, 0.21, false);
+    for (const sx of [-1, 1]) {
+      k.wheel(o.rear, o.r, sx * ((W - 0.5) / 2 + 0.12), 0.21, false);
+      k.innerTwin(o.rear, o.r, sx * ((W - 0.5) / 2 - 0.12), 0.21);
+    }
   });
   if (k.far) return;
   k.as('loose', () => busLoose(k, o));

@@ -296,6 +296,15 @@ export class Kit {
     circle('steel', r * 0.37, face + s * 0.008, s, 10);
   }
 
+  /**
+   * Gull Britannia: (craft) the inner wheel of a twin pair: only its tyre shows, behind the outer one, so a plain drum
+   * of tyre (none far off, where the outer wheel hides it).
+   */
+  innerTwin(zNose: number, r: number, x: number, width: number): void {
+    if (this.far) return;
+    this.cyl('tyre', r * 0.98, r * 0.98, width, 'x', x, r, zNose, 12);
+  }
+
   /** Both wheels of an axle. */
   axle(zNose: number, r: number, track: number, width: number, hub = true): void {
     this.wheel(zNose, r, -track / 2, width, hub);
