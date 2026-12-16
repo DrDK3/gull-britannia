@@ -1,6 +1,8 @@
 import { buildBayardsCoveFort, fortLightAt, layFortYard } from './bayards';
 // handoff: (landmarks) the 1967 landmarks and their lettering (docs/1967/landmarks.md).
 import { MODELLED_67, buildLandmarks67 } from './landmarks67';
+import { buildOldBattery } from './landmarks67/passages'; // Gull Britannia: (passages)
+import { OLD_BATTERY_ID } from '../gull/game/passages'; // Gull Britannia: (passages)
 import { cutBehindHouses, roadPoints, withoutShelves } from './layout67/hillCut';
 import { layPetroxYard, withoutPetroxYard } from './layout67/petroxYard'; // Gull Britannia: (castleway) St Petrox's yard
 import { housesToCut } from './layout67/hillCutSkips';
@@ -263,6 +265,8 @@ export class DartScene {
   shopsBuilt?: { num: number; trade: number; look: number; edges: [[number, number], [number, number]][]; door?: { edge: number; k: number } }[];
   /** Gull Britannia: (the lead, O-16) the numbers of the buildings drawn on a river wall (streetFit.ts, "at the tide"), for the tests. */
   tidalBuilt: number[] = [];
+  /** Gull Britannia: (passages) the Old Battery's inside, drawn only near (src/render/landmarks67/passages.ts). */
+  batteryInside?: THREE.Object3D;
   /** The Kingswear light (src/render/kingswearLight.ts), and the daylight (0 night … 1 day) its light follows. */
   private kingswearLight?: KingswearLightView;
   /** Bayard's Cove light (src/render/kingswearLight.ts). */
@@ -1002,6 +1006,12 @@ export class DartScene {
       // marina buildings at Noss; shopfronts on the named buildings of the town streets.
       // The yacht club (src/render/rdyc.ts), Bayard's Cove Fort and the Royal Dart with its wing
       // (src/render/royalDart.ts) are modelled as themselves, added after the loop.
+      // Gull Britannia: (passages) the Old Battery is drawn hollow, its casemates, passage and magazine open to the gull
+      // (src/render/landmarks67/passages.ts, its plan in src/gull/game/passages.ts): not as the builder's block.
+      if (this.input.era === '1967' && spec?.id === OLD_BATTERY_ID) {
+        this.batteryInside = buildOldBattery(kit, ring, b0.b).inside;
+        return;
+      }
       if (spec && (MODELLED.has(spec.id) || (this.input.era === '1967' && MODELLED_1967.has(spec.id)))) return; // handoff: (landmarks)
       // The Hindostan is a moored ship that OSM maps as a building: drawn as a ship below (buildShips).
       if (MOORED_SHIPS.has(b.n ?? '')) return;
@@ -1475,6 +1485,7 @@ export class DartScene {
     }
     if (kit.pos.length) this.fixed.add(kit.mesh('landmark-details'));
     if (kit.fine.pos.length) this.fixed.add(kit.fine.mesh('landmark-fine')); // Gull Britannia (agent landmarks2)
+    if (this.batteryInside) this.fixed.add(this.batteryInside); // Gull Britannia: (passages) the battery's inside, near
     this.fixed.add(roofscape.group());
     // The Royal Dart Yacht Club as itself, with its terrace and sea wall; its ensign flies from the flagstaff's gaff
     // and its burgee at the masthead.

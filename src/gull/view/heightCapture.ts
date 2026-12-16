@@ -36,6 +36,7 @@ import { mooredPoses } from './river1967';
 import { shapeOf, trimEnds, type ShapeOpts } from './solidShapes';
 import { shapeToData, type SceneryList, type SceneryThing, type ShapeData } from '../game/scenery';
 import { CRUISER, cruiserShape } from '../game/cruiser';
+import { passagesList } from '../game/passages'; // handoff: (passages)
 
 export interface CaptureArea {
   e0: number;
@@ -55,7 +56,7 @@ export interface CaptureArea {
 // hold heights only, so what is solid of them is listed with the air under it (sceneryLists 'station', gatherPosts).
 // Parked cars are left out too: how many are drawn depends on the scenery detail, and the baked world must suit all.
 // handoff: (jets) the Air Regiment's aircraft fly; never solid.
-const SKIP = new Set(['cars', 'parked-cars', 'walkers', 'people-on-quays', 'people-on-pontoons', 'woodland', 'dressing', 'crowd-things', 'landmark-fine', 'layout67-fine', 'trains', 'jets', 'helicopters', 'train-shed', 'steamer-run', 'plant', 'battery', 'market']); // (market) the Pannier Market's open parts are solid by their plan (sceneryLists 'market') // (battery) the missile batteries are solid by their plan (sceneryLists 'battery') // (noss) a yard's plant is solid by its plan (sceneryLists 'plant') // (grounds) the goods yard's drums, boxes and crates are drawing only // handoff: (landmarks2) finials and vanes are drawing only // handoff: (dressing) the set-dressing is drawing only // handoff: (trains) the trains move (src/gull/view/trainsView.ts)
+const SKIP = new Set(['cars', 'parked-cars', 'walkers', 'people-on-quays', 'people-on-pontoons', 'woodland', 'dressing', 'crowd-things', 'landmark-fine', 'layout67-fine', 'trains', 'jets', 'helicopters', 'train-shed', 'steamer-run', 'plant', 'battery', 'market', 'passages-inside']); // handoff: (passages) the Old Battery's inside detail is drawing only; its over-air parts are solid by their plan (sceneryLists 'passages') // (market) the Pannier Market's open parts are solid by their plan (sceneryLists 'market') // (battery) the missile batteries are solid by their plan (sceneryLists 'battery') // (noss) a yard's plant is solid by its plan (sceneryLists 'plant') // (grounds) the goods yard's drums, boxes and crates are drawing only // handoff: (landmarks2) finials and vanes are drawing only // handoff: (dressing) the set-dressing is drawing only // handoff: (trains) the trains move (src/gull/view/trainsView.ts)
 
 /**
  * Whether an object of the fixed scenery is left out of the solid town, by its name. The townspeople
@@ -622,5 +623,6 @@ export function sceneryLists(input: SceneryInput): SceneryList[] {
   // boxes and posts, from the plan that draws them (src/gull/game/battery.ts), each on the ground under it as drawn.
   out.push(batteryList(input.ground));
   out.push(marketList(input.ground)); // handoff: (market)
+  out.push(passagesList()); // handoff: (passages) the Old Battery's vaults and lintels, over air (src/gull/game/passages.ts)
   return out;
 }

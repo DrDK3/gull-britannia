@@ -129,14 +129,14 @@ function gunport(kit: Kit, F: Front, u: number, sill: number, w: number, h: numb
 }
 
 /** A loop for handguns: a tall slit with a round oillet at its foot, in a dressed surround. */
-function loop(kit: Kit, F: Front, u: number, y: number, h: number, stone: number): void {
+export function loop(kit: Kit, F: Front, u: number, y: number, h: number, stone: number): void {
   F.box(kit, u, y - 0.12, 0.03, 0.42, h + 0.24, 0.2, stone);
   F.box(kit, u, y, 0.04, 0.13, h, 0.2, CASTLE_STONE.dark);
   F.box(kit, u, y - 0.05, 0.04, 0.3, 0.26, 0.2, CASTLE_STONE.dark);
 }
 
 /** A small square-headed window of two lights, deep in a red sandstone surround. */
-function smallWindow(kit: Kit, F: Front, u: number, sill: number, w: number, h: number, stone: number): void {
+export function smallWindow(kit: Kit, F: Front, u: number, sill: number, w: number, h: number, stone: number): void {
   F.box(kit, u, sill - 0.14, 0.08, w + 0.4, 0.14, 0.3, stone);
   F.box(kit, u, sill + h, 0.08, w + 0.4, 0.2, 0.3, stone);
   for (const sd of [-1, 1]) F.box(kit, u + sd * (w / 2 + 0.1), sill, 0.08, 0.2, h, 0.3, stone);
@@ -441,7 +441,14 @@ export function batteryDetails(kit: Kit, ring: readonly P[], base: number, top: 
   }
   // Granite quoins at the seaward front's ends.
   for (let y = base + 0.3, k = 0; y < top - 0.4; y += 0.55, k++) for (const u of [0.35, sea.length - 0.35]) sea.box(kit, u + (k % 2 ? 0.2 : -0.2) * (u < 1 ? 1 : -1), y, 0.0, k % 2 ? 0.9 : 0.5, 0.5, 0.1, granite);
-  // The emplacement of 1940 on the roof: eight-sided, white-painted brick, castellated.
+  batteryEmplacement(kit, top);
+}
+
+/**
+ * The emplacement of 1940 on the battery's roof: eight-sided, white-painted brick, castellated (the listing). Gull
+ * Britannia: (passages) its own function, so that the battery drawn hollow (./passages.ts) draws it the same.
+ */
+export function batteryEmplacement(kit: Kit, top: number): void {
   const B = BATTERY_TURRET;
   kit.add(new THREE.CylinderGeometry(B.r, B.r * 1.03, B.up + 0.2, 8), new THREE.Matrix4().makeTranslation(B.at[0], top - 0.2 + (B.up + 0.2) / 2, -B.at[1]), 0xe4e0d6);
   for (let k = 0; k < 8; k++) {
