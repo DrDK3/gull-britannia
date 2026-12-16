@@ -78,6 +78,67 @@ covers the river's reach from the harbour to the College and Sandquay, where S-1
 park's size, not the record's**, which was not read here. The patrol's path on the park's west side and the North
 Embankment's footway on the east are 14 and 13 m from its wire.
 
+## Practice firings (the lead, O-74)
+
+The owner, 16 December 2026: "Please enable random testing of SAM missiles against gulls." The driver is
+`src/gull/game/samPractice.ts`, the mission's part `src/gull/game/samPlay.ts`, the drawing
+`src/gull/view/samView.ts` and `buildPracticeLauncher` in `src/render/battery/index.ts`; the test is
+`tests/gull/samPractice.test.ts`. The English Wikipedia's "S-75 Dvina" was read once more for this section
+(16 December 2026); nothing else was.
+
+**What the record has.**
+
+| | The record | Confidence |
+| --- | --- | --- |
+| Guidance | Radio command: the site's guidance radar follows both the target and the missile, and the missile is steered from the ground | E (Wikipedia, "S-75 Dvina": "Radio control command guidance") |
+| The round's flight | The booster burns four to five seconds, the main engine about twenty-two, to about Mach 3 (the article's table gives Mach 3.5 as the greatest) | E (the same article) |
+| How near it can engage | The first Dvina: no nearer than 8 km, and nothing under 450 m of height | E (the same article: "a minimum range of 8 km", "between 450 and 25,000 m") |
+| Target missiles | Rounds of the family were made as targets for practice (the article lists RM-75 target missiles for low and for high altitude) | E (the same article's list of variants) |
+| A round that finds nothing | Destroys itself | E in part (the same article tells of the wreck of a "self-destructed missile" in 1965); that every round did so at the end of its flight is A |
+| The S-125's figures | A solid booster and sustainer, a shorter least range and a lower floor than the S-75's (it was built for low flyers) | A (from memory; its article was not read again) |
+| Live practice | Soviet air defence units fired live rounds on ranges in the steppe, not from their own sites over a town | A |
+
+**What the game does, and why it is not the record.** A real round could not be fired at anything in this harbour:
+the nearest thing it could engage is further off than the game's whole map, and no radar of 1967 would hold a gull.
+The game's practice round is a slapstick of the real thing, at the game's own scale, with the record's order of
+events kept: a warning, the launcher laid, a boost in which the round goes where the rail pointed, then steering by
+command while the radar holds its target, and a round that destroys itself rather than come down. Every figure below
+is the game's (`SAM_FIGURES`, `samPractice.ts`).
+
+| | S-125, Coronation Park | S-75, the hill |
+| --- | --- | --- |
+| Holds a flying gull within | 360 m | 520 m |
+| Not nearer than | 60 m | 90 m |
+| Not lower than, over its own horizon | 3° | 3° |
+| The round's speed | 75 m/s | 90 m/s |
+| Unguided for (its boost) | 0.9 s | 1.3 s |
+| Turns at most | 0.55 rad/s | 0.4 rad/s |
+| Destroys itself after | 6.5 s | 8 s |
+
+- **When.** By a seeded schedule (`SAM_POLICY`): free flight, a practice every three to five minutes at the site nearer
+  the gull; Files 1, 3 and 4, the park's, twice at most (the files the aircraft fly in). None in a file's lessons, for a
+  while after them, or while an aircraft's, a helicopter's or the tank's warning is on the plate.
+- **The warning.** The radar must hold the gull for a second and a half; then a hand siren at the site, the plate
+  ("Battery tracking you · get behind a roof · 7 s"), Mother once a file, and the practice launcher seen coming round
+  and lifting. Never fewer than seven seconds from the siren to the round.
+- **The answer the player is told: get behind a roof.** The radar holds only a flying gull it can see, three degrees
+  and more over its own horizon: behind a roof or a hill, low over the water, or on its feet, the gull is lost, and
+  after two and a half seconds the battery stands down and says so. It also stands down for a gull inside its least
+  range, over what the launcher can lift to (58°), with something drawn in the rail's line, or sitting on the
+  launcher. A gull with a thing of the file in its beak is never taken up at all.
+- **The round.** Painted with three red bands (the game's own mark of a practice round; A). It bursts in chalk on
+  whatever it meets, and by itself when its motor is spent, so it never comes down anywhere. Within 2.2 m of a flying
+  gull the gull is marked: a tumble, the beak emptied, the breath gone and one rung of the alert ladder, which stops
+  short of the top, exactly as an aircraft's strike. Within 9 m it is a shove. A gull on its feet is never touched.
+- **With no gull in its beam** the practice finds an echo over the water after eight to twenty seconds and fires at
+  that: the town sees what the battery is, and Mother says so once.
+- **Afterwards** the rail is empty for two and a half minutes, and then a new round is on it. The practice launcher's
+  missiles are the driver's own solids (a mover each, tipped with the launcher), so an empty rail leaves nothing solid
+  that cannot be seen; every other missile is in the bake's list as before.
+
+Open, for the owner: D118 (how often, and in which files) and D119 (whether a marked gull should cost more than a
+tumble and a rung): `reports/backlog.md`.
+
 ## Paint
 
 Garrison green (`GARRISON_GREEN`) on every vehicle, cabin and launcher, as the garrison's motors are: no number and no

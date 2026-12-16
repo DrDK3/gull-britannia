@@ -49,7 +49,8 @@ interface Site {
   flame: THREE.Mesh;
   /** The smoke the round has left: where (the game's metres) and when (the movers' clock). */
   trail: { at: V3; t: number }[];
-  last: V3 | undefined;
+  /** The last puff left, while the round flies. */
+  last: { at: V3; t: number } | undefined;
   laid: { traverse: number; elevation: number } | undefined;
 }
 
@@ -82,13 +83,33 @@ export class SamView {
     flameGeo.translate(0, 0, 1.6);
     this.sites = sam.runs.map((run) => {
       const d = drawn.find((x) => x.site === run.site.id);
-      const flame = new THREE.Mesh(flameGeo, new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+      const flame = new THREE.Mesh(flameGeo, new THREE.MeshBasicMaterial({ color: 0xffb648, transparent: true, opacity: 0.92, depthWrite: false, side: THREE.DoubleSide }));
       flame.name = 'sam-flame';
       flame.visible = false;
       this.group.add(flame);
       if (d) this.group.add(d.round);
       return { run, drawn: d, flame, trail: [], last: undefined, laid: undefined };
     });
+  }
+
+  /** Leave the round's smoke from the last puff to `to`, a puff every few metres, each at the moment it was passed. */
+  private layTrail(site: Site, to: V3, clock: number): void {
+    const from = site.last;
+    if (!from) return;
+    const de = to.e - from.at.e;
+    const dn = to.n - from.at.n;
+    const dh = to.h - from.at.h;
+    const d = Math.hypot(de, dn, dh);
+    const n = Math.floor(d / TRAIL_EVERY_M);
+    for (let j = 1; j <= n; j++) {
+      const f = (j * TRAIL_EVERY_M) / d;
+      site.trail.push({ at: { e: from.at.e + de * f, n: from.at.n + dn * f, h: from.at.h + dh * f }, t: from.t + (clock - from.t) * f });
+      if (site.trail.length > TRAIL_MOST) site.trail.shift();
+    }
+    if (n > 0) {
+      const f = (n * TRAIL_EVERY_M) / d;
+      site.last = { at: { e: from.at.e + de * f, n: from.at.n + dn * f, h: from.at.h + dh * f }, t: from.t + (clock - from.t) * f };
+    }
   }
 
   private put(i: number, at: THREE.Vector3, r: number, colour: THREE.Color): number {
@@ -150,14 +171,17 @@ export class SamView {
           const f = 0.85 + 0.3 * part(Math.floor(clock * 30), k + 1);
           site.flame.scale.set(1, 1, f);
         }
-        // A puff of smoke behind its tail every few metres.
+        // A puff of smoke behind its tail every few metres of its way: laid along the line from where the last
+        // one was left, so a slow frame (a second, on a software renderer) leaves a whole trail and not one puff.
         const tail = { e: e - R.dir.e * len, n: n - R.dir.n * len, h: h - R.dir.h * len };
-        if (!site.last || Math.hypot(tail.e - site.last.e, tail.n - site.last.n, tail.h - site.last.h) >= TRAIL_EVERY_M) {
-          site.trail.push({ at: tail, t: clock });
-          site.last = tail;
-          if (site.trail.length > TRAIL_MOST) site.trail.shift();
-        }
-      } else site.last = undefined;
+        if (!site.last) site.last = { at: r.firedFrom ? { ...r.firedFrom } : tail, t: Math.min(clock, r.firedAt) };
+        this.layTrail(site, tail, clock);
+      } else if (site.last) {
+        // Gone: the smoke goes on to where it burst.
+        const end = bursts.filter((x) => x.site === r.site.id).pop();
+        if (end) this.layTrail(site, { e: end.at.e - end.dir.e * 2, n: end.at.n - end.dir.n * 2, h: end.at.h - end.dir.h * 2 }, clock);
+        site.last = undefined;
+      }
       while (site.trail.length && clock - site.trail[0]!.t > TRAIL_S) site.trail.shift();
       site.trail.forEach((p, j) => {
         const age = clock - p.t;
