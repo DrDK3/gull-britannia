@@ -805,6 +805,10 @@ function churchyard(kit: Kit, ring: readonly P[], base: number, y: { count: numb
     if (placed >= y.count) break;
     const g = G.groundAt(e, n);
     if (Math.abs(g - base) > 12) continue;
+    // Gull Britannia: (castleway) none on a bank's or a retaining wall's face (St Petrox's yard): the ground under a
+    // stone falls no more than 0.6 m across its 1.2 m.
+    const fall = Math.max(Math.abs(G.groundAt(e + 0.6, n) - G.groundAt(e - 0.6, n)), Math.abs(G.groundAt(e, n + 0.6) - G.groundAt(e, n - 0.6)));
+    if (fall > 0.6) continue;
     const tone = shade(0x6f6c66, 0.8 + 0.3 * hash(k, 3));
     const lean = (hash(k, 7) - 0.5) * 0.12;
     if (k < 0.08) {

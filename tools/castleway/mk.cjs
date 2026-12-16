@@ -19,6 +19,11 @@ const views = {
     ['petrox_west', cam(482, -660, 6, 506, -646, 12)],
     ['petrox_river', cam(505, -595, 4, 512, -646, 12)],
   ],
+  petrox2: [
+    ['petrox_door', cam(504, -632, 1.8, 501, -646, 12)],
+    ['petrox_westend', cam(497.5, -641, 1.8, 504, -657, 12.5)],
+    ['petrox_oblique', cam(462, -700, 32, 506, -648, 12)],
+  ],
   warfleet: [
     ['warfleet_lane', cam(-42, -644, 1.8, -18, -619, 7)],
     ['warfleet_gull', cam(15, -585, 22, -20, -622, 6)],
