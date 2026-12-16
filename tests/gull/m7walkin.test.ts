@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { CRUISER, GALLEY_VENT, HALF_LENGTH, inCruiser } from '../../src/gull/game/cruiser';
 import { Mode, NO_CONTROLS, RADIUS, type GullControls } from '../../src/gull/game/gull';
 import { ITEM_KINDS, Item, ItemState, type ItemKind } from '../../src/gull/game/items';
-import { CHIPS_BACK_S, ENDING, M7_WATER, Mission7, PUNT } from '../../src/gull/game/m7';
+import { CHASE, CHIPS_BACK_S, ENDING, M7_WATER, Mission7, PUNT } from '../../src/gull/game/m7';
 import type { MissionEvent, Results } from '../../src/gull/game/mission';
 import { M7_STORY } from '../../src/gull/game/story';
 import { M7_DECODE } from '../../src/gull/game/story/m7decode';
@@ -226,7 +226,13 @@ describe('File 7: the walk-in', () => {
     expect(m.objectiveState('vent')).toBe('done');
     expect(m.objectiveState('chips')).toBe('failed');
     expect(m.objectiveState('code')).toBe('failed');
+    // (homeward, D94) Never fed, Baklanov is not at the ladder: her gulls give up by themselves (at her range, or
+    // for lunch), and he comes over to the Dorothy May after them.
+    expect(run(x, CHASE.delay + CHASE.max + 2, {}, () => m.chase === 'over')).toBe(true);
+    expect(m.seenOff).toBe(false);
+    expect(m.gaveUp).toBe(true);
     run(x, ENDING.cap + 2, {}, () => m.finished);
+    expect(x.said).toContain(M7_STORY.radio.find((b) => b.id === 'm7.giveUp')!.lines[0]!.text);
     expect(x.results?.outcome).toBe('complete');
     expect(x.results?.lines.find((l) => l[0] === 'A signal from a gull, read')?.[1] ?? 0).toBe(0);
     expect(m.earned()).not.toContain('m7.walkin');

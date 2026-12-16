@@ -43,6 +43,7 @@ export const M7_STORY: FileStory = {
     { id: 'bows', text: 'Come in over her bows, low: she cannot fire ahead' },
     { id: 'side', text: 'Fly down her port side, under her deck, inside the lighters' },
     { id: 'vent', text: 'Climb at the ladder. One on the galley ventilator' },
+    { id: 'home', text: 'Home to the Dorothy May, low: her gulls will not come under seven metres' },
     { id: 'ask', text: 'Optional: ask the Wing ({signal})', optional: true },
     { id: 'clean', text: 'Optional: come back the colour you went out', optional: true },
   ],
@@ -68,6 +69,7 @@ export const M7_STORY: FileStory = {
     deck: 'On her deck. Not in the ventilator',
     hit: 'In the samovar. Forty litres',
     cease: 'The cruiser has ceased firing',
+    cuffed: 'Cuffed by a gull of the galley. Get low',
   },
 
   radio: [
@@ -174,11 +176,44 @@ export const M7_STORY: FileStory = {
     },
     {
       id: 'm7.cease',
-      when: 'Six seconds after the hit: the guns fall silent.',
+      when: 'After the chase (six seconds after the hit at the earliest): the guns fall silent.',
       lines: [aloud('sinitsyn', 'Cease firing. Everything. Six years.'), say('mother', 'Practice postponed. Reason given: technical. Come back to the boat. There are chips.')],
     },
-    { id: 'm7.lead', when: 'Ten seconds after the hit.', lines: [say('gristle', 'Hit. …Lead.'), say('wimbush', 'Well done, dear. I shall want a bath.', 'flavour')] },
-    { id: 'm7.widger', when: 'The file ends well.', lines: [aloud('clerk', 'Chip? One each. I have not minuted it.')] },
+    {
+      id: 'm7.cooks',
+      when: 'Two and a half seconds after the hit: the galley’s two gulls come off the mainmast after the lead (m7home.ts).',
+      lines: [
+        say('kasha', 'Galley! Who has been at the galley?'),
+        say('mother', 'Her own gulls, off the mainmast. Get low, out over the lighters. They will not come under seven metres.', 'urgent'),
+      ],
+    },
+    {
+      id: 'm7.cuffed',
+      when: 'The first cuff from a gull of the galley. Dropped if the lead is under their floor, or the chase is over, by then.',
+      lines: [say('mother', 'Cuffed. They are cooks, not gunners. Get under seven metres and they will not follow.')],
+    },
+    {
+      id: 'm7.cuff',
+      when: 'Each cuff after the first, in turn.',
+      lines: [say('pelmen', 'That is for the tea!', 'flavour'), say('kasha', 'Forty litres! Two hours to boil!', 'flavour')],
+    },
+    {
+      id: 'm7.seenOff',
+      when: 'Baklanov, fed, meets the galley’s gulls on her port side and sees them off.',
+      lines: [say('baklanov', 'OFF. THEY ARE COOKS. I AM SIGNALS.'), say('kasha', 'Signals. Very well. We are going to lunch.', 'flavour')],
+    },
+    {
+      id: 'm7.giveUp',
+      when: 'The galley’s gulls give up: the lead beyond her range, or forty-five seconds of it (lunch).',
+      lines: [say('pelmen', 'Not past the range! Back! Lunch is at twelve!')],
+    },
+    {
+      id: 'm7.home',
+      when: 'The lead is home on the Dorothy May (line 0); Baklanov aboard beside it (line 1).',
+      lines: [say('mother', 'Home. Mr Tozer has the kettle on, and he has done more chips.'), say('baklanov', 'PERMISSION TO COME ABOARD. HAVE BROUGHT NOTHING. AM HUNGRY.')],
+    },
+    { id: 'm7.lead', when: 'After the chase, when the radio has read what came before.', lines: [say('gristle', 'Hit. …Lead.'), say('wimbush', 'Well done, dear. I shall want a bath.', 'flavour')] },
+    { id: 'm7.widger', when: 'The file ends well, with the lead home.', lines: [aloud('clerk', 'Chip? One each. I have not minuted it.')] },
     {
       id: 'm7.compromised',
       when: 'Eleven o’clock, and the samovar untouched: the practice is fired.',
@@ -367,6 +402,7 @@ export const M7_STORY: FileStory = {
     { when: 'The samovar was hit.', text: 'The Committee did not authorise the cancellation of a naval gunnery practice, and accepts no thanks for it.' },
     { when: 'The practice was fired.', text: 'The room above the Market is white. The Committee has resolved to describe this as redecoration.' },
     { when: 'The Wing was asked.', text: 'The Committee observes that the Bomber Wing was never on its books either.' },
+    { when: 'Baklanov saw her gulls off.', text: 'A seaman of a foreign navy saw off two of his own ship’s company in the Section’s interest. The Committee has not asked which interest he thought it was.' },
     { when: 'The signal was read.', text: 'A seaman of a foreign navy has been given asylum and chips by a Section that does not exist. The Committee has no heading for this, and has opened one.' },
   ],
 
