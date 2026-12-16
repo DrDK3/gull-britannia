@@ -526,8 +526,67 @@ export class RoadNetwork {
         }
       }
     }
+    // Gull Britannia: (castleway; the owner, 14 Dec 2026: "connect and correct all roads and paths") and a footpath's end
+    // that meets another footpath, at that path's level, eased the same way. Each read its level off its own line, and on
+    // the steep country paths a path's end stood up to 0.9 m over the path it joins (the hairpin on the hill at (-348,
+    // -351), the castle's woods): where two paths' strips share the ground, `carve` lays the lower, and the other's end was
+    // left in the air. Taken in the data's order; a path whose end meets one already eased meets it level and is left.
+    for (const p of this.profiles) {
+      if (p.c !== 'f' && p.c !== 'w') continue;
+      const N = p.h.length;
+      const len = p.s[N - 1]!;
+      for (const end of [0, N - 1]) {
+        const e = p.e[end]!;
+        const n = p.n[end]!;
+        if (contourGround(e, n) || inBayardsFort(e, n) || this.roadSurfaceAt(e, n) !== undefined) continue;
+        const m = this.pathLevelAt(e, n, p);
+        if (m === undefined) continue;
+        const d = m - p.h[end]!;
+        if (Math.abs(d) < 0.02) continue;
+        const reach = Math.min(12, len * 0.5);
+        for (let k = 0; k < N; k++) {
+          const x = Math.abs(p.s[k]! - p.s[end]!) / reach;
+          if (x >= 1) continue;
+          const f = 0.5 + 0.5 * Math.cos(Math.PI * x);
+          p.h[k] = p.h[k]! + d * f;
+        }
+      }
+    }
     // Gull Britannia: (roads) the flights of steps, once every road and path has its level: each meets what it joins.
     for (const [src, r] of data.roads.entries()) if (r.c === 'x' && r.l.length >= 2) this.addFlight(src, r.l, ground, inGrid);
+  }
+
+  /**
+   * Gull Britannia: (castleway) the level of another footpath's strip at (e, n) (the nearest sample's, along its line),
+   * or undefined where none but `not` is there.
+   */
+  private pathLevelAt(e: number, n: number, not: Profile): number | undefined {
+    const C = RoadNetwork.CELL;
+    const ci = Math.floor(e / C);
+    const cj = Math.floor(n / C);
+    let best: number | undefined;
+    let bd = Infinity;
+    for (let di = -1; di <= 1; di++) {
+      for (let dj = -1; dj <= 1; dj++) {
+        const list = this.index.get((ci + di) * 100003 + cj + dj);
+        if (!list) continue;
+        for (let q = 0; q < list.length; q += 2) {
+          const p = this.profiles[list[q]!]!;
+          if (p === not || (p.c !== 'f' && p.c !== 'w')) continue;
+          const k = list[q + 1]!;
+          const ve = e - p.e[k]!;
+          const vn = n - p.n[k]!;
+          const along = ve * p.de[k]! + vn * p.dn[k]!;
+          const lat = Math.abs(-ve * p.dn[k]! + vn * p.de[k]!);
+          if (Math.abs(along) > p.ds * 0.6 || lat > p.w + 0.6) continue;
+          const d = Math.hypot(along, lat);
+          if (d >= bd) continue;
+          bd = d;
+          best = RoadNetwork.levelAlong(p, k, along);
+        }
+      }
+    }
+    return best;
   }
 
   /**
