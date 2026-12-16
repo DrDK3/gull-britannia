@@ -441,6 +441,12 @@ def main():
         o = {'lines': ['DARTMOUTH, DEVON.', 'JUNE 1967.']}
         Image.fromarray(np.uint8(np.asarray(CARDS[a[k + 1]](float(a[k + 2]), o)))).save(a[2], quality=92)
         return 0
+    if '--sound' in a:
+        # film.py <silent.mp4> <wav> <out.mp4> --sound: the picture as rendered (film.py <frames> - silent.mp4) with a
+        # soundtrack laid on it. No frame is drawn or encoded again, so a new mix costs seconds.
+        cmd = ['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-i', a[0], '-i', a[1], '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy']
+        cmd += ['-af', loudness(a[1]), '-ar', '48000', '-c:a', 'aac', '-b:a', '256k', '-shortest', '-movflags', '+faststart', a[2]]
+        return subprocess.run(cmd).returncode
     film = Film(a[0])
     if '--still' in a:
         t = float(a[a.index('--still') + 1])
