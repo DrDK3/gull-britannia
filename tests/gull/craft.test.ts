@@ -1,0 +1,129 @@
+/**
+ * Round "craft" (O-68, the owner: "improve graphic fidelity of all boats, ships, cars and lorries"): the promises the
+ * finer models keep. Every vehicle has a near and a plain far shape, its wheels stand on the ground, its near shape
+ * keeps under a cap of triangles, and what it measures for its solid shape (vehicleShapeGeometry) is the old model's
+ * set of parts, never the drawing's (src/render/period/geom.ts Part.use). Every moored boat's fittings are drawing
+ * only (Kit.drawing: the measured shape reads a mesh's first userData.solidCount vertices), and every buoy's line runs
+ * from the buoy to her stem head.
+ */
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { VEHICLES, vehicleGeometry, vehicleParts, vehicleShapeGeometry, type VehicleKind } from '../../src/render/period/vehicles';
+import { VARIANTS_1967 } from '../../src/render/afloat/fleet1967';
+import { FLOTILLA } from '../../src/gull/game/flotilla';
+import { flotillaModel } from '../../src/render/afloat/patrol1967';
+import { STEM_HEAD, STEM_HEADS_67, buoyLineMatrix, lineFast } from '../../src/render/afloat/mooringLines';
+
+const tris = (g: THREE.BufferGeometry) => (g.index ? g.index.count : g.getAttribute('position').count) / 3;
+
+/** Near triangles a vehicle may take, by kind (the street draws up to 58 of them within 45 m at most). */
+const NEAR_CAP: Record<VehicleKind, number> = { car: 7000, van: 6000, lorry: 6000, bus: 5500, small: 4000, military: 5500 };
+
+describe('craft: vehicles', () => {
+  it('each has a near shape under its cap and a plain far shape', () => {
+    for (const v of VEHICLES) {
+      const near = tris(vehicleGeometry(v.id, false));
+      const far = tris(vehicleGeometry(v.id, true));
+      expect(near, v.id).toBeLessThanOrEqual(v.id === 'tank' ? 6000 : NEAR_CAP[v.kind]);
+      expect(far, v.id).toBeGreaterThan(100);
+      expect(far, v.id).toBeLessThan(near * 0.6);
+    }
+  });
+
+  it('stands on its wheels: the lowest point of every shape is the ground', () => {
+    for (const v of VEHICLES) {
+      for (const g of [vehicleGeometry(v.id, false), vehicleGeometry(v.id, true), vehicleShapeGeometry(v.id)]) {
+        g.computeBoundingBox();
+        expect(Math.abs(g.boundingBox!.min.y), v.id).toBeLessThan(0.005);
+      }
+    }
+  });
+
+  it('measures its solid shape from the plain parts, never from the drawing', () => {
+    for (const v of VEHICLES) {
+      const measured = vehicleParts(v.id, false, false, 'measure');
+      expect(measured.length, v.id).toBeGreaterThan(0);
+      for (const p of measured) expect(p.use === undefined || p.use === 'measure', v.id).toBe(true);
+      // The drawing stays within a hand of the measured shape across and along: mirrors and arms excepted (loose).
+      const drawn = new THREE.Box3();
+      for (const p of vehicleParts(v.id, false, false, 'draw')) if (p.use !== 'loose') drawn.union(new THREE.Box3().setFromBufferAttribute(p.geo.getAttribute('position') as THREE.BufferAttribute));
+      const shape = vehicleShapeGeometry(v.id);
+      shape.computeBoundingBox();
+      const b = shape.boundingBox!;
+      expect(drawn.min.x, v.id).toBeGreaterThan(b.min.x - 0.1);
+      expect(drawn.max.x, v.id).toBeLessThan(b.max.x + 0.1);
+      expect(drawn.min.z, v.id).toBeGreaterThan(b.min.z - 0.15);
+      expect(drawn.max.z, v.id).toBeLessThan(b.max.z + 0.15);
+    }
+  });
+});
+
+/** A model's meshes with drawing-only parts, and every mesh's solid vertex count. */
+function solidAndFine(o: THREE.Object3D): { fine: number; meshes: number } {
+  let fine = 0;
+  let meshes = 0;
+  o.traverse((x) => {
+    const m = x as THREE.Mesh;
+    if (!m.isMesh) return;
+    meshes++;
+    const n = m.geometry.getAttribute('position').count;
+    const s = m.userData.solidCount as number | undefined;
+    if (s !== undefined) {
+      expect(s).toBeLessThanOrEqual(n);
+      fine += n - s;
+    }
+  });
+  return { fine, meshes };
+}
+
+describe('craft: vessels', () => {
+  it('every moored boat and patrol vessel carries fittings that are drawing only', () => {
+    for (const v of VARIANTS_1967) expect(solidAndFine(v.make()).fine, v.id).toBeGreaterThan(0);
+    for (const v of FLOTILLA) if (v.kind !== 'crabber') expect(solidAndFine(flotillaModel(v, v.land)).fine, v.id).toBeGreaterThan(0);
+  });
+
+  it('every buoy’s line runs from the buoy to her stem head', () => {
+    const m = new THREE.Matrix4();
+    for (const l of [5, 8, 10, 14]) {
+      for (const heading of [0, 0.7, 2.4, -1.9]) {
+        // A swinging boat lies with her stem towards the buoy, l/2 + 2 m from it.
+        const be = 12;
+        const bn = -30;
+        const back = l / 2 + 2;
+        const e = be - Math.sin(heading) * back;
+        const n = bn - Math.cos(heading) * back;
+        const to = lineFast(e, n, heading, l, 1);
+        // Her stem head: on her centre line, a hand inside the stem, at the sheer's height.
+        const along = (to.x - e) * Math.sin(heading) + (-to.z - n) * Math.cos(heading);
+        expect(Math.abs(along - l / 2)).toBeLessThan(0.3);
+        expect(to.y).toBeCloseTo(STEM_HEAD * l, 6);
+        buoyLineMatrix(m, be, bn, to);
+        const end = new THREE.Vector3(0, 0, 1).applyMatrix4(m);
+        const start = new THREE.Vector3(0, 0, 0).applyMatrix4(m);
+        expect(end.distanceTo(to)).toBeLessThan(1e-3);
+        expect(start.distanceTo(new THREE.Vector3(be, 0.05, -bn))).toBeLessThan(1e-3);
+      }
+    }
+  });
+
+  it('the stem head is at each moored boat’s sheer at the bow', () => {
+    // Built 10 m long: the line is made fast STEM_HEADS_67 × 10 m over the water, at the top of her stem.
+    expect(STEM_HEADS_67.length).toBe(VARIANTS_1967.length);
+    VARIANTS_1967.forEach((v, k) => {
+      let top = -Infinity;
+      v.make().traverse((x) => {
+        const m = x as THREE.Mesh;
+        if (!m.isMesh) return;
+        m.updateWorldMatrix(true, false);
+        const p = m.geometry.getAttribute('position');
+        const q = new THREE.Vector3();
+        const n = (m.userData.solidCount as number | undefined) ?? p.count;
+        for (let i = 0; i < n; i++) {
+          q.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld);
+          if (q.z < -4.6 && q.z > -5.1 && Math.abs(q.x) < 0.3) top = Math.max(top, q.y);
+        }
+      });
+      expect(Math.abs(top - STEM_HEADS_67[k]! * 10), v.id).toBeLessThan(0.06);
+    });
+  });
+});

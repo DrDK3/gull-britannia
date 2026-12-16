@@ -175,6 +175,8 @@ export interface GullSceneEnv {
   tideRate?: number;
 }
 
+/** Named in the fixed scenery (src/render/roads.ts, src/render/railway.ts): left out of the water's mirror. */
+const FLAT_ON_THE_GROUND = ['roads', 'sleepers', 'check-rails'] as const;
 
 export class GullScene {
   readonly renderer: THREE.WebGLRenderer;
@@ -361,6 +363,23 @@ export class GullScene {
     if (!this.weather) this.rebuildEnvironment();
     this.onContextChange?.(false);
   };
+
+  /**
+   * What the water's mirror does not draw: the water itself, the rain, the gull's own view model, and (the lead,
+   * 16 December 2026) what lies flat on the ground: the roads' strips, the railway's sleepers and check rails. The
+   * mirror's eye is under the water looking up, and a face that looks at the sky has its back to it; what little of
+   * a steep street it could see from across the river is the ground under the tar, drawn all the same. They were a
+   * third of a million triangles a frame at File 1's opening.
+   */
+  private mirrorHidden(): THREE.Object3D[] {
+    if (this.flatFor !== this.dart) {
+      this.flatFor = this.dart;
+      this.flat = this.dart ? FLAT_ON_THE_GROUND.map((n) => this.dart!.fixed.getObjectByName(n)).filter((o): o is THREE.Object3D => !!o) : [];
+    }
+    return [this.water.mesh, this.water.farMesh, this.rain.lines, this.viewModel, ...this.flat];
+  }
+  private flat: THREE.Object3D[] = [];
+  private flatFor?: DartScene;
 
   setDart(dart: DartScene | undefined): void {
     if (this.dart) this.scene.remove(this.dart.fixed, this.dart.floating, this.dart.labels);
@@ -659,7 +678,7 @@ export class GullScene {
     this.updateWaterMarks(env); // Gull Britannia (agent water)
     this.updateGullOnWater(g, env); // Gull Britannia (agent water2)
     this.game.position.y = 0;
-    const drawn = this.water.reflectionWanted && this.reflection.render(this.renderer, this.scene, this.camera, [this.water.mesh, this.water.farMesh, this.rain.lines, this.viewModel], (this.scene.fog as THREE.FogExp2 | null)?.color ?? FOG);
+    const drawn = this.water.reflectionWanted && this.reflection.render(this.renderer, this.scene, this.camera, this.mirrorHidden(), (this.scene.fog as THREE.FogExp2 | null)?.color ?? FOG);
     this.water.reflectionDrawn(drawn);
     VIEWPORT.uViewportH.value = this.renderer.getDrawingBufferSize(this.bufferSize).y;
     if (this.graphics.ambientOcclusion) {
@@ -831,7 +850,7 @@ export class GullScene {
     SUN_THROUGH.uSunDirView.value.copy(this.sunDir).transformDirection(cam.matrixWorldInverse);
     this.water.update(this.water.time, cam);
     const fogColour = (this.scene.fog as THREE.FogExp2 | null)?.color ?? FOG;
-    const drawn = this.water.reflectionWanted && this.reflection.render(r, this.scene, cam, [this.water.mesh, this.water.farMesh, this.rain.lines, this.viewModel], fogColour);
+    const drawn = this.water.reflectionWanted && this.reflection.render(r, this.scene, cam, this.mirrorHidden(), fogColour);
     this.water.reflectionDrawn(drawn);
     const pr = r.getPixelRatio();
     const full = r.getSize(new THREE.Vector2());

@@ -27,7 +27,8 @@ import type { Grid, Post } from '../game/world';
 // Gull Britannia: (solids) the parked cars and what lies afloat, solid at their drawn shape.
 import { plannedCars } from '../../render/layout67/carparks';
 import { REST_OFF, restOn, wheelsOf } from '../../render/period/street';
-import { VEHICLE, vehicleGeometry, type VehicleId } from '../../render/period/vehicles';
+// handoff: (craft) a parked vehicle's shape is measured from its solid parts (vehicleShapeGeometry).
+import { VEHICLE, vehicleShapeGeometry, type VehicleId } from '../../render/period/vehicles';
 import { VARIANTS_1967 } from '../../render/afloat/fleet1967';
 import { mooringTrot } from '../../sim/env/trots';
 import { berthType } from '../game/fleet67'; // Gull Britannia (agent afloat2)
@@ -509,7 +510,7 @@ export function sceneryLists(input: SceneryInput): SceneryList[] {
     let k = carShape.get(id);
     if (k === undefined) {
       k = carShapes.length;
-      carShapes.push(shapeToData(VEHICLE[id].kind === 'small' ? shapeOf(vehicleGeometry(id, false), SMALL_SHAPE) : trimEnds(shapeOf(vehicleGeometry(id, false), CAR_SHAPE))));
+      carShapes.push(shapeToData(VEHICLE[id].kind === 'small' ? shapeOf(vehicleShapeGeometry(id), SMALL_SHAPE) : trimEnds(shapeOf(vehicleShapeGeometry(id), CAR_SHAPE))));
       carShape.set(id, k);
     }
     return k;

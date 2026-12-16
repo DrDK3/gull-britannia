@@ -11,6 +11,7 @@ import { BILL_GRIP, GULL_RIG, VIEW_BILL_LENGTH, buildGullGeometry, buildViewBill
 import { PAL } from './palette';
 import { RIG_SHELL, RigBatch, RigPose, outlinedRigMaterial, rigMaterial, type RigGeometry } from './rig';
 import { VIEWPORT } from '../../render/materialFx';
+import { castWholeOnlyInto } from '../../render/shadowCull';
 
 export type { GullAnim, GullIdle } from './gullRig';
 
@@ -290,6 +291,8 @@ export class GullFlock {
   constructor(readonly capacity: number) {
     this.batch = new RigBatch([{ geo: gullGeometry('flock'), copies: Math.max(1, capacity) }], rigMaterial(), 'gull-flock');
     this.mesh = this.batch.mesh;
+    // The flock's shadows are under a texel of the far shadow map (src/render/shadowCull.ts).
+    castWholeOnlyInto(this.mesh, 0b011);
     this.mesh.visible = false;
     for (let i = 0; i < capacity; i++) {
       this.states.push(newGullState(0.11 + i * 0.618));

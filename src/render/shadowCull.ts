@@ -30,7 +30,7 @@ interface Slice {
 
 const slices = new WeakMap<THREE.Frustum, Slice>();
 /** Objects that cast only into some cascades (bit i: cascade i), and whether they are drawn in the view at all. */
-const only = new WeakMap<THREE.Object3D, { cascades: number; shadowOnly: boolean }>();
+const only = new WeakMap<THREE.Object3D, { cascades: number; shadowOnly: boolean; whole?: boolean }>();
 const byCamera = new WeakMap<THREE.Camera, Slice>();
 const planes = [new THREE.Plane(), new THREE.Plane(), new THREE.Plane(), new THREE.Plane()];
 const camPos = new THREE.Vector3();
@@ -109,10 +109,12 @@ type Culls = { intersectsFrustum(f: THREE.Frustum): boolean };
 function patch(proto: Culls): void {
   const base = proto.intersectsFrustum;
   proto.intersectsFrustum = function (this: THREE.Object3D, f: THREE.Frustum): boolean {
-    if (!base.call(this, f)) return false;
-    if (enabled && !tileInFrustum(this, f)) return false;
     const o = only.get(this);
     const s = slices.get(f);
+    // (the lead) Something never culled by its bounds (castWholeOnlyInto): in every view, and whole in its maps.
+    if (o?.whole) return !s || !enabled || (o.cascades & (1 << s.index)) !== 0;
+    if (!base.call(this, f)) return false;
+    if (enabled && !tileInFrustum(this, f)) return false;
     if (o) {
       // Turned off, or not a shadow map (the view, the reflection): drawn as before, the stand-ins not at all.
       if (!s || !enabled) return !o.shadowOnly;
@@ -213,6 +215,20 @@ export function shadowCullFrame(camera: THREE.PerspectiveCamera, lightDir: THREE
 export function castOnlyInto(o: THREE.Object3D, cascades: number, shadowOnly = false): void {
   install();
   only.set(o, { cascades, shadowOnly });
+}
+
+/**
+ * (the lead, 16 December 2026) As `castOnlyInto`, for something that is never culled by its bounds (`frustumCulled`
+ * false: a skinned batch whose models move far from where their vertices are stored). It is still drawn in every
+ * view and whole in the maps named; three.js asks nothing of an object that is not culled, so it is marked culled
+ * here and answered for without its bounds. The gull flock and a file's own people cast into the two nearer maps:
+ * in the far one, read beyond some 400 m at a texel wider than a person, they were 127,000 triangles at File 6's
+ * opening for shadows under a texel.
+ */
+export function castWholeOnlyInto(o: THREE.Object3D, cascades: number): void {
+  install();
+  o.frustumCulled = true;
+  only.set(o, { cascades, shadowOnly: false, whole: true });
 }
 
 /** Off: every caster in a shadow camera's box is drawn (for comparing pictures). */

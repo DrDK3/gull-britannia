@@ -20,6 +20,7 @@ import * as THREE from 'three';
 import { PAL } from './palette';
 import { RigBatch, RigBuilder, RigDef, RigPose, castMaterial, type BatchSlot, type RigGeometry, type Skin, type SkinOut } from './rig';
 import { ball, box, flip, mirrorX, place, post, slab, tube, type Ring } from './shapes';
+import { castWholeOnlyInto } from '../../render/shadowCull';
 
 export type FigBone =
   | 'pelvis' | 'spine' | 'chest' | 'neck' | 'head' | 'hat'
@@ -1855,6 +1856,8 @@ export class Cast {
     );
     this.mesh = this.batch.mesh;
     this.mesh.visible = looks.length > 0;
+    // A person's shadow is under a texel of the far shadow map (src/render/shadowCull.ts).
+    castWholeOnlyInto(this.mesh, 0b011);
     looks.forEach((look, i) => this.figures.push(new Figure(this, this.batch.slots[i]!, look, 0.17 + i * 0.618)));
   }
 
