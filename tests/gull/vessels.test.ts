@@ -112,6 +112,8 @@ describe('vessels: mooring lines', () => {
       if (Math.abs(t - 0.5) < 0.01) lowest = Math.min(lowest, v.y - (from.y + (to.y - from.y) * t));
     }
     expect(lowest).toBeLessThan(-LINE_SAG * 0.8);
+    // 185 buoys are in every view of the harbour: a ball of 80 triangles and a line of 40.
+    expect(pos.count / 3).toBeLessThanOrEqual(120);
     expect(new THREE.Vector3(0, 0, 1).applyMatrix4(m).distanceTo(to)).toBeLessThan(1e-6);
     expect(new THREE.Vector3(0, 0, 0).applyMatrix4(m).distanceTo(from)).toBeLessThan(1e-6);
   });
