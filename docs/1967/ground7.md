@@ -46,9 +46,9 @@ second edition (about 1904, `25_inch/devon2nd`), and the six-inch National Grid 
 | 3107, (-309, 232) | "hospital", three storeys, flat, 13.2 m | 1904: "Cottage Hospital" lettered beside these outlines (E: the label); built 1894 (docs/1967/oldtown.md, V) | its front block of three storeys under a hipped roof, a two-storey wing behind |
 | 3103, (-310, 247) | "hospital", two storeys, flat | as above | a ward range of two storeys under a hipped roof |
 | 3106, (-306.5, 254) | "hospital", two storeys, flat | as above | a north range of two storeys under a hipped roof |
-| 3083, (-320, 300) | four storeys, flat, 16.3 m, its south wall blank over the Co-op's roof (the review's "long grey windowless block") | 1904: hatched as a strip of buildings along Swaffin's Slip (E) | one range of two storeys under slate along the slip, gabled each end |
+| 3083, (-320, 300) | four storeys, flat, 16.3 m, its south wall blank over the Co-op's roof (the review's "long grey windowless block") | 1904: hatched as a strip of buildings along Swaffin's Slip (E) | **left** (D96): File 1's nest is on its flat roof at (-297, 303), and its Ready gate's camera stands over it (`tests/gull/camera.test.ts` failed when it was drawn as one gabled range of two storeys) |
 
-All as `TOWN_BLOCKS` (`src/render/layout67/plan.ts`): no building renumbered, no shop made or unmade, the list of
+The first four as `TOWN_BLOCKS` (`src/render/layout67/plan.ts`): no building renumbered, no shop made or unmade, the list of
 buildings unchanged; the roofs and heights change, so it is a bake. The hospital's link (3108) is left flat: two
 storeys, 3.9 m wide, too narrow for a roof the parts' rule allows. The cottage hospital's walling and windows are not
 known (no photograph reached); they keep the town's rule.

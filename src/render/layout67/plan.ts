@@ -918,13 +918,14 @@ export const TOWN_BLOCKS: readonly { at: Pt; k: number; what: string; parts: rea
     what: 'the Floating Bridge Inn and the two houses beside it on Coombe Road: one long range of two storeys along the road (the extensions behind are later)',
     parts: [{ a: [-302.2, 932.54], b: [-269.8, 946.64], w: 7.5, eaves: 5.9, roof: 'g', pitch: 38 }],
   },
-  // Gull Britannia (ground7, X-9): the South Embankment between Oxford Slip and Swaffin's Slip. Today's data has three
+  // Gull Britannia (ground7, X-9): the South Embankment between Oxford Slip and the cottage hospital's north range. Today's data has four
   // flat-topped outlines there that read as offices of today from File 1's first minutes (the seventh review's "flat
-  // white block with plain blue windows" and "long grey windowless block"). The 25-inch sheet of about 1904 hatches
-  // each as old buildings, several to an outline, and the six-inch sheet of about 1960 has the blocks built up as
-  // before (NLS, read for positions only: docs/1967/ground7.md). Drawn as the ranges such buildings had under slate.
-  // Forms and heights are A; the outlines, their numbers and the list of buildings are unchanged; the heights change,
-  // so the bake follows.
+  // white block with plain blue windows"). The 25-inch sheet of about 1904 hatches each as old buildings, several to an
+  // outline, and letters the cottage hospital; the six-inch sheet of about 1960 has the blocks built up as before (NLS,
+  // read for positions only: docs/1967/ground7.md). Drawn as the ranges such buildings had under slate. Forms and
+  // heights are A; the outlines, their numbers and the list of buildings are unchanged; the heights change, so the bake
+  // follows. (The review's "long grey windowless block" on Swaffin's Slip, 3083, is left as it is: File 1's nest is on
+  // its flat roof. D96.)
   {
     at: [-304, 211],
     k: 3120,
@@ -954,12 +955,6 @@ export const TOWN_BLOCKS: readonly { at: Pt; k: number; what: string; parts: rea
     k: 3106,
     what: "the cottage hospital's north range, two storeys under a hipped roof",
     parts: [{ a: [-316.4, 254.8], b: [-296.6, 253.85], w: 6.0, eaves: 6.0, roof: 'h', pitch: 38 }],
-  },
-  {
-    at: [-320, 300],
-    k: 3083,
-    what: "the stores along Swaffin's Slip behind the Embankment (today a block of four storeys whose long side wall stood blank over its neighbour): one range of two storeys under slate, gabled at each end",
-    parts: [{ a: [-343.0, 299.8], b: [-296.3, 299.9], w: 7.0, eaves: 5.8, roof: 'g', pitch: 35 }],
   },
 ];
 
