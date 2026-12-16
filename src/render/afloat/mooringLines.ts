@@ -15,6 +15,15 @@ import * as THREE from 'three';
 export const LINE_R = 0.03;
 /** The stem head's height over the water, as a share of a boat's length (the fleet's models: about 1.05 m on 10 m). */
 export const STEM_HEAD = 0.105;
+/**
+ * Each type's stem head over the water, as a share of her length, in FLEET_67's order (measured from the drawn models,
+ * built 10 m long: tests/gull/craft.test.ts holds each to its model). A dinghy's sheer stands higher for her length
+ * than a cutter's, and a line made fast at the cutter's height hung over her bow.
+ */
+export const STEM_HEADS_67: readonly number[] = [
+  0.11, 0.11, 0.11, 0.113, 0.113, 0.113, 0.11, 0.11, 0.113, 0.125, 0.125, 0.14, 0.16, 0.16, 0.16, 0.175, 0.175, 0.155, 0.14, 0.14, 0.113,
+];
+
 /** The rope's colour (sRGB): weathered manila. */
 export const ROPE = 0x6b5e45;
 
@@ -61,10 +70,10 @@ export function buoyLineMaterial(m: THREE.MeshStandardMaterial): THREE.MeshStand
   return m;
 }
 
-/** Where a buoy's line is made fast aboard: the stem head (`end` 1) or the stern (−1) of a boat at (e, n) heading `heading`, `l` long. */
-export function lineFast(e: number, n: number, heading: number, l: number, end: 1 | -1): THREE.Vector3 {
+/** Where a buoy's line is made fast aboard: the stem head (`end` 1) or the stern (−1) of a boat at (e, n) heading `heading`, `l` long, her stem head `head` × l over the water (STEM_HEADS_67). */
+export function lineFast(e: number, n: number, heading: number, l: number, end: 1 | -1, head = STEM_HEAD): THREE.Vector3 {
   const d = end * (l / 2 - 0.05 * l / 10);
-  return new THREE.Vector3(e + Math.sin(heading) * d, STEM_HEAD * l, -(n + Math.cos(heading) * d));
+  return new THREE.Vector3(e + Math.sin(heading) * d, head * l, -(n + Math.cos(heading) * d));
 }
 
 const Z = new THREE.Vector3(0, 0, 1);

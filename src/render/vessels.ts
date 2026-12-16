@@ -50,6 +50,9 @@ export const VMAT = sharedAll({
   steel: new THREE.MeshStandardMaterial({ color: 0xd4d9de, roughness: 0.25, metalness: 0.9 }),
   rubber: new THREE.MeshStandardMaterial({ color: 0x18191b, roughness: 0.9 }),
   canvas: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide }),
+  // Gull Britannia: (craft) a warship's grey is flat paint: at 0.55 it took the whole sky's mirror (src/gull/view/finish.ts)
+  // and the patrol vessels read white at a gull's glancing angle.
+  matt: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0.04 }),
 });
 let glassApplied = false;
 function applyGlass(): void {
@@ -80,6 +83,8 @@ export class Kit {
    * `userData.solidCount` vertices), so that her shape and the bake's lists do not move with them.
    */
   fine = false;
+  /** Gull Britannia: (craft) the paint this kit's VMAT.paint parts take instead (VMAT.matt for a warship's grey). */
+  paint?: THREE.Material;
   private readonly fineParts = new Set<THREE.BufferGeometry>();
 
   /** Gull Britannia: (craft) `fn`'s parts drawing only (Kit.fine). */
@@ -105,6 +110,7 @@ export class Kit {
         geo.deleteAttribute('color');
       }
     }
+    if (this.paint && material === VMAT.paint) material = this.paint;
     let g = geo.index ? geo.toNonIndexed() : geo;
     if (m) g.applyMatrix4(m);
     if (!g.getAttribute('normal')) g.computeVertexNormals();
@@ -175,7 +181,7 @@ export class Kit {
       sanitiseNormals(merged);
       const mesh = new THREE.Mesh(merged, mat);
       if (solidCount < merged.getAttribute('position').count) mesh.userData.solidCount = solidCount;
-      mesh.name = `${name}-${mat === VMAT.glass ? 'glass' : mat === VMAT.paint || mat === VMAT.gloss ? 'body' : 'fittings'}`;
+      mesh.name = `${name}-${mat === VMAT.glass ? 'glass' : mat === VMAT.paint || mat === VMAT.gloss || mat === VMAT.matt ? 'body' : 'fittings'}`;
       out.add(mesh);
     }
     if (this.parts.has(VMAT.glass)) applyGlass();

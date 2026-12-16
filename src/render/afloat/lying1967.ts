@@ -270,6 +270,8 @@ export function boom1967(length: number): THREE.Group {
 export function picket1967(length: number, beam: number): THREE.Group {
   const g = new THREE.Group();
   const kit = new Kit();
+  // Gull Britannia: (craft) her grey is flat paint (VMAT.matt), not the sky's mirror.
+  kit.paint = VMAT.matt;
   const grey = 0x7d8488;
   const h = hull(kit, {
     length, beam, freeboard: 0.9, draft: 1.1, sheerBow: 0.5, sheerStern: 0.15, stemRake: 0.6, entry: 0.4, transom: 0.8, transomRake: -0.2, sternRise: 0.1,

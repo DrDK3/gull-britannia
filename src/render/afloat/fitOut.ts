@@ -87,16 +87,15 @@ export function fitOut(kit: Kit, h: Hull, o: FitOut): void {
   kit.drawing(() => {
     const L = o.L;
     for (const side of [-1, 1]) {
-      // The rubbing strake: a half-round along the sheer, a hand under it.
-      const strake = h.along(0.975, side, 0.025, 0.02, 0.985, 16);
-      kit.tube(strake, 0.035, VMAT.paint, o.strake ?? shade(o.topsides, 0.55));
+      // The rubbing strake: a band standing a little proud along the sheer (a tube was 800 triangles a boat).
+      band(kit, h.along(0.93, side, 0.035, 0.02, 0.985, 12), h.along(0.985, side, 0.035, 0.02, 0.985, 12), side, o.strake ?? shade(o.topsides, 0.55));
       // The seams of her planking or plating, as faint lines on the topsides.
       const seams = o.seams ?? 'carvel';
       if (seams !== 'none') {
         const us = seams === 'clinker' ? [0.62, 0.72, 0.82, 0.9] : seams === 'plating' ? [0.7, 0.86] : [0.66, 0.78, 0.89];
         const w = seams === 'clinker' ? 0.012 : 0.006;
         const c = shade(o.topsides, seams === 'clinker' ? 0.62 : 0.8);
-        for (const u of us) band(kit, h.along(u, side, 0.004, 0.03, 0.97, 16), h.along(u + w, side, 0.004, 0.03, 0.97, 16), side, c);
+        for (const u of us) band(kit, h.along(u, side, 0.004, 0.03, 0.97, 10), h.along(u + w, side, 0.004, 0.03, 0.97, 10), side, c);
       }
       // A weed line where the water laps her: green-brown, a hand deep.
       if (o.weed) {
@@ -110,7 +109,7 @@ export function fitOut(kit: Kit, h: Hull, o: FitOut): void {
       const d = o.deck;
       const camber = d.camber ?? Math.min(0.15, d.beam * 0.02);
       const pitch = d.pitch ?? 0.24;
-      const n = 16;
+      const n = 8;
       const c = shade(d.colour, 0.72);
       for (let x0 = pitch / 2; x0 < d.beam / 2 - 0.15; x0 += pitch) {
         for (const side of [-1, 1]) {
@@ -152,9 +151,7 @@ export function fitOut(kit: Kit, h: Hull, o: FitOut): void {
         for (const side of [-1, 1]) {
           const x = side * Math.max(0.15, h.deckHalf(z) - 0.18);
           const y = h.deck(z) + 0.03;
-          kit.box(0.08, 0.06, 0.3, VMAT.paint, metal, x, y, z);
-          kit.box(0.06, 0.05, 0.06, VMAT.paint, metal, x, y - 0.02, z - 0.06);
-          kit.box(0.06, 0.05, 0.06, VMAT.paint, metal, x, y - 0.02, z + 0.06);
+          kit.box(0.08, 0.07, 0.3, VMAT.paint, metal, x, y, z);
         }
       }
       const fz = -L / 2 + 0.25;

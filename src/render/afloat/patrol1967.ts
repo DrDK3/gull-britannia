@@ -5,6 +5,7 @@ import { ensign, lettering } from '../traffic';
 import { nameStrip } from './ferries1967';
 import { crabber, crabberFar, farGeometry } from './fleet1967';
 import { P122, P183, type FlotillaVessel } from '../../gull/game/flotilla';
+import { fitOut, shade } from './fitOut';
 
 /**
  * Gull Britannia: (flotilla) the garrison's patrol vessels and the crabbers alongside them (src/gull/game/flotilla.ts,
@@ -164,9 +165,42 @@ function stovepipe(kit: Kit, x: number, y: number, z: number): void {
   kit.add(new THREE.ConeGeometry(0.16, 0.18, 8), VMAT.paint, BLACK, place(x, y + 1.2, z));
 }
 
+/**
+ * Gull Britannia: (craft) a warship's deck fittings, drawing only: her rubbing strake and the seams of her plating
+ * (fitOut), pairs of bollards and fairleads along each side at `zs`, an anchor in each hawse, the cable to its pipe.
+ */
+function navalFittings(kit: Kit, h: Hull, L: number, deckAt: (z: number) => number, zs: number[], seams: 'carvel' | 'plating'): void {
+  fitOut(kit, h, { L, topsides: GREY, strake: shade(GREY, 0.7), seams, cleats: false });
+  kit.drawing(() => {
+    for (const z of zs) {
+      for (const s of [-1, 1]) {
+        const x = s * Math.max(0.3, h.deckHalf(z) - 0.45);
+        const y = deckAt(z);
+        kit.box(0.34, 0.06, 0.75, VMAT.paint, GREY_DARK, x, y + 0.03, z);
+        for (const dz of [-0.2, 0.2]) {
+          kit.add(new THREE.CylinderGeometry(0.1, 0.11, 0.32, 8), VMAT.paint, BLACK, place(x, y + 0.19, z + dz));
+          kit.add(new THREE.CylinderGeometry(0.13, 0.13, 0.04, 8), VMAT.paint, BLACK, place(x, y + 0.36, z + dz));
+        }
+      }
+    }
+    // The anchors in their hawses on the bows, the cable over the deck to the navel pipe.
+    const az = -L / 2 + L * 0.07;
+    for (const s of [-1, 1]) {
+      const x = s * (h.half(az) + 0.04);
+      const y = h.sheer(az) - 0.55;
+      kit.add(new THREE.CylinderGeometry(0.2, 0.2, 0.08, 10).rotateZ(Math.PI / 2), VMAT.paint, BLACK, place(x, y, az));
+      kit.box(0.08, 0.5, 0.12, VMAT.paint, BLACK, x + s * 0.02, y - 0.3, az + 0.05);
+      kit.box(0.09, 0.12, 0.55, VMAT.paint, BLACK, x + s * 0.02, y - 0.55, az + 0.05);
+      const dz = az + 2.2;
+      kit.rod(V(s * 0.7 * h.deckHalf(az + 0.5), deckAt(az + 0.5) + 0.04, az + 0.5), V(s * 0.35, deckAt(dz) + 0.04, dz), 0.05, VMAT.paint, 0x2b2b2b, 5);
+    }
+  });
+}
+
 /** A plain far shape: the hull as a prism to her deck, her houses, funnel and mast as boxes (one geometry). */
 function farShape(L: number, B: number, deckY: number, parts: [number, number, number, number, number, number][]): THREE.Mesh {
   const kit = new Kit();
+  kit.paint = VMAT.matt;
   const s = new THREE.Shape([[0, -L / 2], [B * 0.4, -L / 4], [B * 0.5, 0], [B * 0.44, L / 2], [-B * 0.44, L / 2], [-B * 0.5, 0], [-B * 0.4, -L / 4]].map(([x, y]) => new THREE.Vector2(x, y)));
   const gh = new THREE.ExtrudeGeometry(s, { depth: deckY + 0.4, bevelEnabled: false });
   gh.rotateX(Math.PI / 2);
@@ -196,6 +230,7 @@ export function p183(v: FlotillaVessel, land: number): THREE.Group {
   const near = new THREE.Group();
   const kit = new Kit();
   kit.flat = true;
+  kit.paint = VMAT.matt;
   const L = P183.length;
   const h = hull(kit, {
     length: L, beam: P183.beam, freeboard: 1.45, draft: P183.draught, sheerBow: 0.75, sheerStern: 0.05, stemRake: 1.6, entry: 0.42, transom: 0.86, transomRake: -0.15,
@@ -243,6 +278,7 @@ export function p183(v: FlotillaVessel, land: number): THREE.Group {
   brow(kit, land, land * (h.deckHalf(5) - 0.1), dk(5) + 0.1, 5, 1.8, 0.3);
   boardAt(near, kit, land, land * (h.deckHalf(3.6) - 0.15), dk(3.6), 3.6);
   lifebuoy(kit, land * (h.deckHalf(-4.5) - 0.05), dk(-4.5) + 0.7, -4.5, land);
+  navalFittings(kit, h, L, dk, [-10.2, 1.4, 11.4], 'carvel');
   const body = kit.build('patrol-183');
   near.add(body);
   pennant(near, h, v.pennant ?? '', -L * 0.34, { width: 1.6, height: 0.8, drop: 0.55, colour: '#eceae2', font: '700 220px Arial, Helvetica, sans-serif' });
@@ -263,6 +299,7 @@ export function p122(v: FlotillaVessel, land: number): THREE.Group {
   const near = new THREE.Group();
   const kit = new Kit();
   kit.flat = true;
+  kit.paint = VMAT.matt;
   const L = P122.length;
   const h = hull(kit, {
     length: L, beam: P122.beam, freeboard: 1.75, draft: P122.draught, sheerBow: 1.7, sheerStern: 0.25, stemRake: 2.2, entry: 0.4, transom: 0.7, transomRake: -0.6, sternRise: 0.1,
@@ -344,6 +381,7 @@ export function p122(v: FlotillaVessel, land: number): THREE.Group {
   // (No brow: her deck is under the jetty's at low water and over it at high; her ladder is the jetty's.)
   boardAt(near, kit, land, land * (h.deckHalf(9.6) - 0.15), dk(9.6), 9.6);
   for (const s of [-1, 1]) lifebuoy(kit, s * (h.deckHalf(12) - 0.05), dk(12) + 0.9, 12, s);
+  navalFittings(kit, h, L, (z) => (z > fz0 && z < fz1 ? fy(z) : dk(z)), [-20, 10.5, 22.6], 'plating');
   const body = kit.build('patrol-122');
   near.add(body);
   pennant(near, h, v.pennant ?? '', -L * 0.36, { width: 3.2, height: 1.3, drop: 1.1, colour: '#eceae2', font: '700 220px Arial, Helvetica, sans-serif' });

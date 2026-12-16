@@ -646,7 +646,6 @@ function thames(k: Kit): void {
  */
 function cabFurniture(k: Kit, o: { W: number; screenZ: number; screenY: [number, number]; doorZ: [number, number]; doorY: [number, number]; mirrorY: number; mirrorZ: number; step?: number }): void {
   if (k.far) return;
-  const { W } = o;
   k.as('loose', () => cabMirrors(k, o));
   k.as('draw', () => cabDetails(k, o));
 }

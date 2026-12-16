@@ -32,7 +32,7 @@ import { PONTOON, buildPontoons, type Pontoons } from './pontoons';
 import { ClubBurgee, ClubEnsign } from './clubEnsign';
 import { flagMotionReduced, trueWindAt, type WindAt } from './flagMotion'; // Gull Britannia: (battery) the radar stands still under reduced motion
 import { ShipBuoysView } from './mosaique';
-import { buoyLineMatrix, buoyLineMaterial, buoyWithLine, lineFast } from './afloat/mooringLines'; // Gull Britannia: (craft) the moorings' lines
+import { buoyLineMatrix, buoyLineMaterial, buoyWithLine, lineFast, STEM_HEAD, STEM_HEADS_67 } from './afloat/mooringLines'; // Gull Britannia: (craft) the moorings' lines
 import { MOSAIQUE, SHIP_BUOYS, mooredBerth } from '../sim/env/shipBuoys';
 import { buildIslets } from './islets';
 import { DAYMARK, buildDaymark } from './daymark';
@@ -1658,9 +1658,10 @@ export class DartScene {
       // Gull Britannia: (craft) and its line to her stem head (on a trot, the bow buoy's to her bow, the stern's to her stern).
       const ends: (1 | -1)[] = trot !== undefined ? [1, -1] : [1];
       (b.rf ? [] : trot !== undefined ? trotBuoys(b, trot) : [{ n: b.n, e: b.e }]).forEach((p, j) => {
-        const to = lineFast(pose.e, pose.n, pose.heading, b.l, ends[j] ?? 1);
+        const head = (b.v !== undefined ? STEM_HEADS_67[b.v] : undefined) ?? STEM_HEAD;
+        const to = lineFast(pose.e, pose.n, pose.heading, b.l, ends[j] ?? 1, head);
         // A trot's first buoy is ahead of her on her row: the line from it goes to whichever end of her is nearer.
-        const other = lineFast(pose.e, pose.n, pose.heading, b.l, ends[j] === 1 ? -1 : 1);
+        const other = lineFast(pose.e, pose.n, pose.heading, b.l, ends[j] === 1 ? -1 : 1, head);
         const near = Math.hypot(to.x - p.e, to.z + p.n) <= Math.hypot(other.x - p.e, other.z + p.n) ? to : other;
         buoyLineMatrix(m, p.e, p.n, near);
         this.buoys!.setMatrixAt(k++, m);
