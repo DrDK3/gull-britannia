@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { arcStrip, bicycle, handcart, pram } from './cycles';
 import { Kit, bodyShape, clipAbove, inSet, mergeParts, polyShape, type Part, type PartSet, type Role, type Taper } from './geom';
-import { loftProfile, roadDirt } from './loft';
+import { loftProfile, roadDirt, weather } from './loft';
 
 /**
  * The vehicles of a Devon street in June 1967 (docs/1967/wheels.md): a dozen cars, vans, lorries, a milk float,
@@ -254,7 +254,7 @@ function loftCar(k: Kit, s: CarSpec, side: THREE.Shape, W: number, sill: number,
   const t2 = tone(k);
   const dense = s.axles.map((a) => [a - r - 0.18, a + r + 0.18] as const);
   const body = loftProfile(side, {
-    L, width: W, W: k.W, shoulder: 0.085, crown: 0.028, tuck: 0.03, endRound: 0.13, step: 0.17, dense, fine: 0.075,
+    L, width: W, W: k.W, shoulder: 0.085, crown: 0.028, tuck: 0.03, endRound: 0.13, step: 0.21, dense, fine: 0.095,
     at: s.top.map(([z]) => z), taper: s.taper, under: true, caps: true, tint: roadDirt(sill, s.axles, r),
   });
   k.add('body', body.get('body')!);
@@ -269,8 +269,8 @@ function loftCar(k: Kit, s: CarSpec, side: THREE.Shape, W: number, sill: number,
   const lastB = Math.max(rz0, ...s.bPillars);
   const plan = s.taper ? { nose: s.taper.nose, noseLen: s.taper.noseLen, tail: s.taper.tail, tailLen: s.taper.tailLen } : undefined;
   const glass = loftProfile(polyShape(cabin, 0.025), {
-    L, width: gw, W: k.W, shoulder: 0.055, crown: 0.025, topIn: 0.075, step: 0.14,
-    at: [...s.cabin.map(([z]) => z), ...s.bPillars.flatMap((b) => [b - 0.04, b + 0.04]), rz0, rz1], taper: plan, under: true, caps: true,
+    L, width: gw, W: k.W, shoulder: 0.055, crown: 0.025, topIn: 0.075, step: 0.18,
+    at: [...s.cabin.map(([z]) => z), ...s.bPillars.flatMap((b) => [b - 0.045, b + 0.045]), rz0 + 0.03, rz1 - 0.03, rz1 + 0.02], taper: plan, under: true, caps: true,
     classify: (z, y, band) => {
       if (y > s.roofY + 0.004) return 'roof';
       const screen = z < rz0 + 0.03;
@@ -351,7 +351,16 @@ function carFromSpec(k: Kit, s: CarSpec): void {
   // Fins, hoods over the lamps, the flash.
   if (s.fins) {
     const f = s.fins;
-    for (const sx of [-1, 1]) k.strut('body', f.z0, f.y0, f.z1, f.y1, f.w ?? 0.06, f.h ?? 0.09, sx * (W / 2 - (f.inn ?? 0.05)));
+    // (coachwork) Near, the blade goes down into the rolled shoulder of the lofted body (on the slab it sat on the edge).
+    const deep = k.far ? 0 : 0.09;
+    k.fine(
+      () => {
+        for (const sx of [-1, 1]) k.strut('body', f.z0, f.y0, f.z1, f.y1, f.w ?? 0.06, f.h ?? 0.09, sx * (W / 2 - (f.inn ?? 0.05)));
+      },
+      () => {
+        for (const sx of [-1, 1]) k.strut('body', f.z0, f.y0 - deep / 2, f.z1, f.y1 - deep / 2, f.w ?? 0.06, (f.h ?? 0.09) + deep, sx * (W / 2 - (f.inn ?? 0.05) - 0.01));
+      },
+    );
   }
   const lz = s.lamps.z ?? -0.01;
   const lr = s.lamps.r ?? 0.09;
@@ -532,7 +541,7 @@ function wing(k: Kit, shape: THREE.Shape, width: number, bevel: number, x: numbe
   k.fine(
     () => k.profile('body', shape, width, bevel, x, undefined, taper),
     () => {
-      const g = loftProfile(shape, { L: k.L, width, x, W: k.W, shoulder: 0.1, crown: 0.02, tuck: 0.02, endRound: 0.12, step: 0.15, lean: true, dense: axles.map((a) => [a - r - 0.15, a + r + 0.15] as const), fine: 0.1, taper, under: true, caps: true, tint: roadDirt(sill, axles, r) });
+      const g = loftProfile(shape, { L: k.L, width, x, W: k.W, shoulder: 0.1, crown: 0.02, tuck: 0.02, endRound: 0.12, step: 0.2, lean: true, dense: axles.map((a) => [a - r - 0.15, a + r + 0.15] as const), fine: 0.13, taper, under: true, caps: true, tint: roadDirt(sill, axles, r) });
       k.add('body', g.get('body')!);
       k.add('black', g.get('under')!);
       k.add('body', g.get('cap')!);
@@ -1231,6 +1240,37 @@ function learnerPlate(k: Kit, x: number, y: number, zNose: number, front: boolea
 /** Gull Britannia: (garrison) how far the tank goes for its tracks to move on a phase (m): 24° of a road wheel. */
 export const TRACK_PHASE_M = (0.41 * 2 * Math.PI) / 15;
 
+/**
+ * Gull Britannia: (coachwork) the track's return run on side x at a phase: from the idler's top over each road wheel's
+ * top to the sprocket's, sagging between, as struts; and the grousers on it, moving forward a third of a link a phase.
+ */
+function tankReturnRun(k: Kit, x: number, phase: number): void {
+  const L = k.L;
+  const top: [number, number][] = [[0.45, 0.875]];
+  for (let i = 0; i < 5; i++) top.push([1.12 + i * 1.06, 0.86]);
+  top.push([L - 0.45, 0.875]);
+  const pts: [number, number][] = [top[0]!];
+  for (let i = 1; i < top.length; i++) {
+    const [z0, y0] = top[i - 1]!;
+    const [z1, y1] = top[i]!;
+    const sag = 0.045 * Math.min(1, (z1 - z0) / 1.06);
+    pts.push([(z0 + z1) / 2, (y0 + y1) / 2 - sag], [z1, y1]);
+  }
+  for (let i = 1; i < pts.length; i++) k.strut('tyre', pts[i - 1]![0], pts[i - 1]![1], pts[i]![0], pts[i]![1], 0.56, 0.05, x);
+  const yAt = (z: number): number => {
+    for (let i = 1; i < pts.length; i++) {
+      const [z0, y0] = pts[i - 1]!;
+      const [z1, y1] = pts[i]!;
+      if (z <= z1) return y0 + ((y1 - y0) * (z - z0)) / (z1 - z0);
+    }
+    return pts[pts.length - 1]![1];
+  };
+  const pitch = 3 * TRACK_PHASE_M;
+  for (let z = 0.6 + (((-phase / 3) % 1) + 1) % 1 * pitch; z < L - 0.6; z += pitch) {
+    k.add('black', new THREE.PlaneGeometry(0.5, 0.05).rotateX(-Math.PI / 2).translate(x, yAt(z) + 0.027, k.z(z)));
+  }
+}
+
 function tankHull(k: Kit, phase: number): void {
   const L = k.L;
   const W = k.W;
@@ -1250,19 +1290,52 @@ function tankHull(k: Kit, phase: number): void {
   for (const sx of [-1, 1]) {
     const x = sx * tx;
     k.box('tyre', 0.56, 0.08, L - 1.5, x, 0.04, L / 2);
-    k.box('tyre', 0.56, 0.06, L - 0.5, x, 0.88, L / 2);
+    // Gull Britannia: (coachwork) near, the return run is drawn lying on the road wheels' tops and sagging between
+    // them (there are no return rollers), with its links' grousers running forward as the bottom's lie still; the
+    // plain run is what is measured (Part.use), and the drawn one is under it.
+    k.fine(
+      () => k.box('tyre', 0.56, 0.06, L - 0.5, x, 0.88, L / 2),
+      () => tankReturnRun(k, x, phase),
+    );
     k.cyl('tyre', 0.42, 0.42, 0.56, 'x', x, 0.48, 0.45, 12);
     k.cyl('tyre', 0.42, 0.42, 0.56, 'x', x, 0.48, L - 0.45, 12);
+    if (!k.far) {
+      // Gull Britannia: (coachwork) the idler's hub and the sprocket's ring of teeth (drawing only), turning with the phase.
+      k.as('draw', () => {
+        k.cyl('trim', 0.2, 0.2, 0.6, 'x', x, 0.48, 0.45, 8);
+        k.cyl('trim', 0.3, 0.3, 0.6, 'x', x, 0.48, L - 0.45, 10);
+        for (let j = 0; j < 7; j++) {
+          const a = (2 * Math.PI * (j - phase / 3)) / 7;
+          k.add('trim', new THREE.BoxGeometry(0.6, 0.09, 0.1).rotateX(-a).translate(x, 0.48 + Math.cos(a) * 0.39, k.z(L - 0.45 + Math.sin(a) * 0.39)));
+        }
+      });
+    }
     // Five big road wheels, no return rollers; on the near model their holes and the track's links mark the turn.
     for (let i = 0; i < 5; i++) {
       const z = 1.12 + i * 1.06;
       k.cyl('trim', 0.41, 0.41, 0.5, 'x', x, 0.42, z, k.far ? 8 : 16);
       if (k.far) continue;
-      for (let j = 0; j < 5; j++) {
-        // Rolling forward (−z) the wheel's top goes forward: the holes turn back a third of a hole a phase.
-        const a = (2 * Math.PI * (j - phase / 3)) / 5;
-        k.box('black', 0.02, 0.09, 0.09, x + sx * 0.26, 0.42 + Math.cos(a) * 0.24, z + Math.sin(a) * 0.24);
-      }
+      // Gull Britannia: (coachwork) near, each hole is drawn as one dark face on the wheel's disc (the boxes are measured).
+      const holes = (quad: boolean) => {
+        for (let j = 0; j < 5; j++) {
+          // Rolling forward (−z) the wheel's top goes forward: the holes turn back a third of a hole a phase.
+          const a = (2 * Math.PI * (j - phase / 3)) / 5;
+          if (!quad) k.box('black', 0.02, 0.09, 0.09, x + sx * 0.26, 0.42 + Math.cos(a) * 0.24, z + Math.sin(a) * 0.24);
+          else k.add('black', new THREE.CircleGeometry(0.055, 6).rotateY(sx * Math.PI / 2).translate(x + sx * 0.252, 0.42 + Math.cos(a) * 0.24, k.z(z + Math.sin(a) * 0.24)));
+        }
+        // The rubber tyre's edge on the wheel's face.
+        if (quad) k.add('black', new THREE.RingGeometry(0.36, 0.41, 12, 1).rotateY(sx * Math.PI / 2).translate(x + sx * 0.251, 0.42, k.z(z)));
+      };
+      k.fine(() => holes(false), () => holes(true));
+    }
+    if (!k.far) {
+      // Gull Britannia: (coachwork) the tow cable along the track guard, its eyes on the hooks at each end (drawing only).
+      k.as('draw', () => {
+        const cx = sx * (tx + 0.22);
+        tube(k, 'black', [cx, 0.99, 1.0], [cx, 0.99, 3.3], 0.025, 0.025, 5, 0x2e2c27);
+        tube(k, 'black', [cx, 0.99, 3.3], [cx, 0.99, L - 1.1], 0.025, 0.025, 5, 0x2e2c27);
+        k.box('black', 0.05, 0.1, 0.1, cx, 0.99, 0.95);
+      });
     }
     // The links under the wheels lie still on the road as the hull goes over them: aft a third of a link a phase
     // (TRACK_PHASE_M, the wheel's own turn of a phase at its rim).
@@ -1416,6 +1489,8 @@ export function tankParts(phase: number, far = false, part: TankPart = 'all'): P
   const v = VEHICLE.tank;
   const k = new Kit(v.L, v.W, far);
   tank(k, phase, part);
+  // Gull Britannia: (coachwork) the hull's dust (weather): its foot is the road's, so the dirt is the same in every part.
+  weather(k.parts, ['body'], { rise: 1.4, depth: 0.45, wear: 0.07, foot: 0.42 });
   return k.parts;
 }
 
@@ -1510,6 +1585,17 @@ function zilFront(k: Kit, num: string): void {
       k.box('black', 0.03, 0.18, 0.12, sx * (Z.cabW / 2 + 0.16), 2.08, Z.cab0 - 0.06);
     }
     k.plate(0.0, 0.78, true, 0.5, 0.11, 6);
+    // Gull Britannia: (coachwork) the two towing hooks on the bumper, the convoy's blackout lamp on the left wing (a
+    // hood with a slit), and the starting handle's hole in the grille (drawing only).
+    k.as('draw', () => {
+      for (const sx of [-1, 1]) {
+        k.box('black', 0.06, 0.14, 0.12, sx * 0.62, 0.76, 0.0);
+        k.box('black', 0.06, 0.04, 0.08, sx * 0.62, 0.7, -0.06);
+      }
+      k.box('body', 0.16, 0.08, 0.1, -0.72, 1.62, 0.45);
+      k.box('black', 0.1, 0.012, 0.005, -0.72, 1.6, 0.397, 0x101010);
+      k.cyl('black', 0.03, 0.03, 0.02, 'z', 0, 0.98, 0.095, 6);
+    });
   }
   for (const a of Z.axles) armyAxle(k, a, Z.r, Z.track, Z.tyreW);
   // Rear wings over the tandem.
@@ -1530,16 +1616,81 @@ function cargoBed(k: Kit, z0: number, floor: number, side: number): void {
   k.box('body', W - 0.04, side + 0.12, 0.05, 0, floor + side / 2 + 0.06, z0 + 0.025);
   // The boards' joints.
   if (!k.far) for (const y of [floor + side * 0.35, floor + side * 0.7]) k.pair('black', 0.012, 0.02, len - 0.1, W / 2 - 0.016, y, zc);
+  // Gull Britannia: (coachwork) the drop sides' hinges along their foot and the stakes' pockets, the tailgate's two
+  // chains and its towing hook under it (drawing only).
+  if (!k.far) {
+    k.as('draw', () => {
+      const n = Math.max(3, Math.round(len / 1.1));
+      for (let i = 0; i < n; i++) {
+        const z = z0 + 0.3 + ((len - 0.6) * i) / (n - 1);
+        k.pair('black', 0.025, 0.07, 0.12, W / 2 - 0.008, floor - 0.02, z);
+        k.pair('body', 0.03, side * 0.9, 0.05, W / 2 - 0.006, floor + side * 0.5, z);
+      }
+      for (const sx of [-1, 1]) k.strut('black', L - 0.02, floor + side - 0.04, L - 0.06, floor + side + 0.18, 0.015, 0.015, sx * (W / 2 - 0.05));
+      k.box('black', 0.1, 0.12, 0.14, 0, floor - 0.32, L + 0.03);
+    });
+  }
 }
 
 /** A canvas tilt over a bed's bows, from z0 to z1 (z from the nose), from `foot` up to `top`. */
 function tilt(k: Kit, z0: number, z1: number, foot: number, top: number): void {
-  k.profile('canvas', polyShape([[z0, foot], [z0, top - 0.08], [z0 + 0.08, top], [z1 - 0.08, top], [z1, top - 0.08], [z1, foot]], 0.025), k.W - 0.02, 0.05, 0, TILT);
-  // The bows under the canvas show as ribs; the lashing along the foot.
-  if (!k.far) {
-    const n = Math.max(2, Math.round((z1 - z0) / 0.9));
-    for (let i = 1; i < n; i++) k.box('canvas', k.W + 0.008, 0.03, 0.05, 0, top + 0.002, z0 + ((z1 - z0) * i) / n, 0x4d5337);
-    k.pair('canvas', 0.02, 0.03, z1 - z0 - 0.1, k.W / 2, foot + 0.05, (z0 + z1) / 2, 0x3f4430);
+  const n = Math.max(2, Math.round((z1 - z0) / 0.9));
+  const side = polyShape([[z0, foot], [z0, top - 0.08], [z0 + 0.08, top], [z1 - 0.08, top], [z1, top - 0.08], [z1, foot]], 0.025);
+  // Gull Britannia: (coachwork) near, the canvas is lofted over its bows: the shoulders rolled, the cloth sagging a few
+  // centimetres between each pair of bows and drawn in a little at the sides, sun-faded on top and darker at the foot,
+  // and laced down the back. All inside the tilt's measured box (the plain one is what is measured: Part.use).
+  k.fine(
+    () => {
+      k.profile('canvas', side, k.W - 0.02, 0.05, 0, TILT);
+      // The bows under the canvas show as ribs; the lashing along the foot.
+      if (!k.far) {
+        for (let i = 1; i < n; i++) k.box('canvas', k.W + 0.008, 0.03, 0.05, 0, top + 0.002, z0 + ((z1 - z0) * i) / n, 0x4d5337);
+        k.pair('canvas', 0.02, 0.03, z1 - z0 - 0.1, k.W / 2, foot + 0.05, (z0 + z1) / 2, 0x3f4430);
+      }
+    },
+    () => tiltCloth(k, side, z0, z1, foot, top, n),
+  );
+}
+
+/** Gull Britannia: (coachwork) the near tilt: canvas lofted over `n` bays, sagging between the bows, laced at the back. */
+function tiltCloth(k: Kit, side: THREE.Shape, z0: number, z1: number, foot: number, top: number, n: number): void {
+  const bay = (z1 - z0) / n;
+  const bows = Array.from({ length: n + 1 }, (_, i) => z0 + bay * i);
+  const h = top - foot;
+  const cloth = loftProfile(side, {
+    L: k.L, width: k.W - 0.02, W: k.W, shoulder: 0.16, crown: 0.012, endRound: 0.03, step: bay / 4, at: bows, caps: true,
+    warp: (v) => {
+      // Between two bows the cloth hangs: 0 at a bow, deepest half way; more on top than down the sides.
+      const u = (v.z - z0) / bay;
+      const f = Math.sin(Math.PI * (u - Math.floor(u))) ** 2;
+      if (v.z <= z0 + 0.01 || v.z >= z1 - 0.01) return;
+      const up = Math.max(0, Math.min(1, (v.y - foot) / h));
+      v.y -= 0.035 * f * up ** 3;
+      v.x -= Math.sign(v.x) * 0.018 * f * Math.sin(Math.PI * Math.min(1, up * 1.15));
+    },
+    tint: (z, y) => {
+      const up = Math.max(0, Math.min(1, (y - foot) / h));
+      // Faded where the sun takes it, darker at the foot; a stain down from each bow.
+      const u = (z - z0) / bay;
+      const stain = 1 - 0.05 * Math.max(0, 1 - Math.abs(u - Math.round(u)) * 6) * (1 - up);
+      const l = (0.84 + 0.22 * up ** 2) * stain;
+      return [l, l * 1.01, l * 0.97];
+    },
+  });
+  k.add('canvas', cloth.get('body')!, TILT);
+  k.add('canvas', cloth.get('cap')!, TILT);
+  const W = k.W - 0.02;
+  // The bows' ends show at the foot as their sockets on the bed's side; the rope along the foot through its hooks.
+  for (const z of bows) for (const sx of [-1, 1]) k.box('black', 0.03, 0.12, 0.06, sx * (W / 2 + 0.006), foot + 0.04, Math.min(z1 - 0.04, Math.max(z0 + 0.04, z)));
+  k.pair('canvas', 0.02, 0.025, z1 - z0 - 0.1, W / 2 + 0.004, foot + 0.07, (z0 + z1) / 2, 0x3f4430);
+  // The back curtain's lacing: a slit up the middle closed by a zigzag of cord, and the curtain rolled at the top.
+  const back = z1 + 0.004;
+  k.box('black', 0.02, h - 0.2, 0.006, 0, foot + (h - 0.2) / 2 + 0.02, back);
+  for (let i = 0; i < 6; i++) {
+    const y = foot + 0.12 + i * ((h - 0.35) / 6);
+    const sx = i % 2 ? 1 : -1;
+    k.strut('black', back, y, back, y + (h - 0.35) / 6, 0.012, 0.008, sx * 0.04, 0x2b2a22);
+    k.box('black', 0.1, 0.012, 0.008, 0, y, back, 0x2b2a22);
   }
 }
 
@@ -1566,6 +1717,15 @@ function zilBox(k: Kit): void {
     k.pair('black', 0.03, 0.62, 0.04, 0.2, 1.17, L + 0.12);
     for (const sx of [-1, 1]) doorLozenge(k, sx, W / 2 + 0.003, 2.45, 4.7, 0.16);
     k.cyl('black', 0.03, 0.03, 0.25, 'y', -0.8, 3.27, 3.5, 6);
+    // Gull Britannia: (coachwork) the back door's three hinges, its handle and lock, the aerial's insulated base, the
+    // roof's rain strips and the box's corner posts (drawing only).
+    k.as('draw', () => {
+      for (const y of [1.55, 2.2, 2.85]) k.box('black', 0.06, 0.1, 0.03, -0.79, y, L + 0.02);
+      k.box('trim', 0.03, 0.14, 0.03, -0.08, 2.1, L + 0.03);
+      k.cyl('white', 0.05, 0.06, 0.12, 'y', -0.8, 3.2, 3.5, 6, 0xd8d2c0);
+      k.pair('black', 0.03, 0.025, L - 3.2, W / 2 - 0.04, 3.16, (3.0 + L) / 2);
+      for (const z of [3.02, L - 0.02]) k.pair('body', 0.05, 1.7, 0.05, W / 2 - 0.005, 2.2, z);
+    });
   }
 }
 
@@ -1695,6 +1855,10 @@ export function vehicleParts(id: VehicleId, far = false, two = false, set: PartS
   const k = new Kit(v.L, v.W, far);
   if (two && v.second !== undefined) k.tone2 = v.second;
   BUILD[id](k);
+  // Gull Britannia: (coachwork) road dirt low down on the paint, and a service vehicle's dull, streaked paint and canvas.
+  const v2 = VEHICLE[id];
+  if (v2.kind === 'military') weather(k.parts, ['body', 'canvas'], { rise: 0.7, depth: 0.42, wear: 0.06 });
+  else if (v2.kind !== 'small') weather(k.parts, ['body'], { rise: v2.kind === 'car' ? 0.25 : 0.35, depth: 0.22 });
   // Gull Britannia: (craft) the parts of the set asked for (Part.use): drawn on the move, measured, or baked as fixed.
   return k.parts.filter((p) => inSet(p, set));
 }

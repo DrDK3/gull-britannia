@@ -38,6 +38,8 @@ export interface LoftOptions {
   W: number;
   /** Fewer points a section (a small piece: a wing). */
   lean?: boolean;
+  /** Moves each point after the taper and before the normals (a tilt's sag between its bows): (x, y, z from the nose). */
+  warp?: (v: THREE.Vector3) => void;
   /** Close the underside (the foot of each section joined across): an underside geometry is returned as 'under'. */
   under?: boolean;
   /** Close the two ends with a fan each (returned as 'cap'). */
@@ -60,13 +62,12 @@ export function spanAt(pts: readonly THREE.Vector2[], z: number): [number, numbe
     const z0 = Math.min(a.x, b.x);
     const z1 = Math.max(a.x, b.x);
     if (z < z0 || z > z1) continue;
-    let y: number;
     if (z1 - z0 < 1e-9) {
       lo = Math.min(lo, a.y, b.y);
       hi = Math.max(hi, a.y, b.y);
       continue;
     }
-    y = a.y + ((b.y - a.y) * (z - a.x)) / (b.x - a.x);
+    const y = a.y + ((b.y - a.y) * (z - a.x)) / (b.x - a.x);
     lo = Math.min(lo, y);
     hi = Math.max(hi, y);
   }
@@ -106,12 +107,13 @@ function section(o: LoftOptions, half: number, yb: number, yt: number): { x: num
   const inAt = (y: number) => (topIn > 0 && ySh > yf ? topIn * Math.min(1, Math.max(0, (y - yf) / (ySh - yf))) ** 2 : 0);
   const left: { x: number; y: number; band: Band }[] = [];
   left.push({ x: -(half - tk - inAt(yb)), y: yb, band: 'foot' });
-  if (ySh > yf + 0.01) {
-    left.push({ x: -(half - tk * 0.3 - inAt(yf)), y: yf, band: 'flank' });
-    for (const f of o.lean ? [] : [0.33, 0.66]) {
-      const y = yf + (ySh - yf) * f;
-      left.push({ x: -(half - inAt(y)), y, band: 'flank' });
-    }
+  // Every section has the same points (a short one has them close together), so that the sections join point to point.
+  const yS = Math.max(yb, ySh);
+  const yF = Math.min(yf, yS);
+  left.push({ x: -(half - tk * 0.3 - inAt(yF)), y: yF, band: 'flank' });
+  for (const f of o.lean ? [] : [0.33, 0.66]) {
+    const y = yF + (yS - yF) * f;
+    left.push({ x: -(half - inAt(y)), y, band: 'flank' });
   }
   const inSh = topIn;
   left.push({ x: -(half - inSh), y: Math.max(ySh, yb), band: 'shoulder' });
@@ -160,7 +162,9 @@ export function loftProfile(shape: THREE.Shape, o: LoftOptions): Map<string, THR
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  const tris: [number, number, number, Band][] = [];
+  // Each quad's two triangles, with the quad's own corners (a piece is chosen by the quad's middle, so that a boundary
+  // between two pieces runs along the sections and the rings, never zigzags across a quad).
+  const tris: [number, number, number, Band, number, number, number, number][] = [];
   for (let i = 0; i + 1 < zs.length; i++) {
     for (let j = 0; j + 1 < n; j++) {
       const a = i * n + j;
@@ -168,13 +172,23 @@ export function loftProfile(shape: THREE.Shape, o: LoftOptions): Map<string, THR
       const c = a + n;
       const d = c + 1;
       const band = ringBands[i]![j]!;
-      tris.push([a, c, b, band], [b, c, d, band]);
+      tris.push([a, c, b, band, a, b, c, d], [b, c, d, band, a, b, c, d]);
     }
   }
   geo.setIndex(tris.flatMap(([a, b, c]) => [a, b, c]));
   // Taper (in plan at the ends, over the waist) moves x by the vertex's own height and place, then smooth normals.
   if (o.taper) taperGeometry(geo, o.L, o.W, o.taper);
-  else geo.computeVertexNormals();
+  if (o.warp) {
+    const p = geo.getAttribute('position');
+    const v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      v.set(p.getX(i), p.getY(i), p.getZ(i) + o.L / 2);
+      o.warp(v);
+      p.setXYZ(i, v.x, v.y, v.z - o.L / 2);
+    }
+    p.needsUpdate = true;
+  }
+  if (!o.taper || o.warp) geo.computeVertexNormals();
   const P = geo.getAttribute('position');
   const N = geo.getAttribute('normal');
   const out = new Map<string, { p: number[]; n: number[] }>();
@@ -187,9 +201,9 @@ export function loftProfile(shape: THREE.Shape, o: LoftOptions): Map<string, THR
       else b.n.push(N.getX(i), N.getY(i), N.getZ(i));
     }
   };
-  for (const [a, b, c, band] of tris) {
-    const zm = (P.getZ(a) + P.getZ(b) + P.getZ(c)) / 3 + o.L / 2;
-    const ym = (P.getY(a) + P.getY(b) + P.getY(c)) / 3;
+  for (const [a, b, c, band, q0, q1, q2, q3] of tris) {
+    const zm = (P.getZ(q0) + P.getZ(q1) + P.getZ(q2) + P.getZ(q3)) / 4 + o.L / 2;
+    const ym = (P.getY(q0) + P.getY(q1) + P.getY(q2) + P.getY(q3)) / 4;
     put(o.classify ? o.classify(zm, ym, band) : 'body', [a, b, c]);
   }
   const flat = (a: number, b: number, c: number): [number, number, number] => {
@@ -275,4 +289,42 @@ export function roadDirt(sill: number, axles: readonly number[], r: number, rise
     // Towards a dull brown grey (0.62, 0.57, 0.5), by d.
     return [1 - d * 0.38, 1 - d * 0.43, 1 - d * 0.5];
   };
+}
+
+/**
+ * Road dirt on the painted parts of a whole model that have none of their own (a van's flanks, a lorry's wings and
+ * bed, the tank's hull): within `rise` m of the lowest paint, darker and browner towards it, by `depth` at the foot.
+ * `wear` dulls all of them a little and streaks them along their length (a service vehicle's paint and canvas). A
+ * colour at each vertex: no triangle is added. Frame as the Kit's; `L` the vehicle's length.
+ */
+export function weather(parts: readonly { geo: THREE.BufferGeometry; role: string; colour?: number }[], roles: readonly string[], o: { rise: number; depth: number; wear?: number; foot?: number }): void {
+  const mine = parts.filter((p) => roles.includes(p.role) && !p.geo.getAttribute('aTint'));
+  let foot = o.foot ?? Infinity;
+  if (o.foot === undefined) {
+    for (const p of mine) {
+      const ps = p.geo.getAttribute('position');
+      for (let i = 0; i < ps.count; i++) foot = Math.min(foot, ps.getY(i));
+    }
+  }
+  if (!Number.isFinite(foot)) return;
+  const wear = o.wear ?? 0;
+  for (const p of mine) {
+    const ps = p.geo.getAttribute('position');
+    const t = new Float32Array(ps.count * 3);
+    let any = false;
+    for (let i = 0; i < ps.count; i++) {
+      const y = ps.getY(i);
+      let d = y < foot + o.rise ? Math.min(1, 1 - (y - foot) / o.rise) ** 1.4 * o.depth : 0;
+      // Streaks: washed down by the rain, a fixed pattern along the body (no random stream: the same every load).
+      const z = ps.getZ(i);
+      const w = wear > 0 ? wear * (0.6 + 0.4 * Math.sin(z * 7.3 + ps.getX(i) * 2.1) * Math.sin(z * 2.9)) : 0;
+      d = Math.min(1, d);
+      const k = 1 - w;
+      t[i * 3] = (1 - d * 0.36) * k;
+      t[i * 3 + 1] = (1 - d * 0.42) * k;
+      t[i * 3 + 2] = (1 - d * 0.5) * k;
+      if (d > 0 || w > 0) any = true;
+    }
+    if (any) p.geo.setAttribute('aTint', new THREE.BufferAttribute(t, 3));
+  }
 }
