@@ -37,7 +37,10 @@ outline.
 The data's outline of the battery (building "Dartmouth Castle" at (544, −696), base 8.6 m, top 19.9 m) is kept, and its
 seaward face, (545.3, −696.8) to (557.5, −687.3), 15.5 m on a bearing of 52°, faces 142°: south-east, as the listing
 says. The top (19.9 m) and the parapet on it are as the town's builder drew them, so File 6's perch on the merlons
-(540.03, −689.63, 21.45 m) and Mrs Wimbush's stop (549, −687) are where they were.
+(found by `highestNear` at (540.35, −689.95), 21.45 m, on the old bake and the new) and Mrs Wimbush's stop (549, −687)
+are where they were. The parapet along the seaward face is drawn the same, box for box, but is solid by the plan
+(`seawardParapet`), not by the grids: a height grid makes each of its stones a column to the ground, which shut the
+embrasures under it.
 
 | Part | Source | Drawn (u, i in m; heights m ODN) |
 | --- | --- | --- |
@@ -48,7 +51,7 @@ says. The top (19.9 m) and the parapet on it are as the town's builder drew them
 | The stair to the roof's guns | A (two guns on the roof, BLB) | twelve steps of 0.33 m in a bay at the passage's north-east end, open to the sky, rising towards the face (E) |
 | Barrack accommodation, guard room over the magazines | BLB, W | **not drawn**: the outline has no room for a second storey of rooms under the roof the perch needs; recorded here |
 | Ditch, rifle loops, murder holes to landward | W | four rifle loops in the landward wall (E: how many); no ditch (the data's ground there is the lane's turning place) |
-| A 64-pounder in the south-west casemate | BLB (64-pounders), W (traversing) | on its traversing platform, 2.4 m of barrel (E); in 1967 the Ministry's exhibit (A) |
+| A 64-pounder in the south-west casemate | BLB (64-pounders), W (traversing) | on its traversing platform, 2.0 m of barrel on a carriage kept low (0.6 m: the chase camera behind a gull must clear it in a room 2.9 m high; a game's liberty); in 1967 the Ministry's exhibit (A) |
 | The garrison's archive in the other casemates | the game's story (A) | box files on a rack, a clerk's table, crates of forms; the magazine's shelves hold ledgers |
 | Whitewash, dark dado, flagstones, lamps | A (the usual finish of a Victorian casemate) | drawing only |
 
