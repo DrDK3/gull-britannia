@@ -43,6 +43,21 @@ function inRing(r: readonly (readonly [number, number])[], e: number, n: number)
   return inside;
 }
 
+/**
+ * (platforms) The ground the wall was drawn for at `s` m along it: the quad's own, between its ends. A run of wall is
+ * drawn in quads between the points of the ground's profile along it (src/render/dart.ts `faceProfile`), and read as a
+ * straight line from the run's first end to its last it put a wall that follows a knee in the hill 2 m under its turf.
+ */
+function ownGround(p: Piece, s: number, f: number): number {
+  for (const q of p.quads) {
+    if (q.ga === undefined || q.gb === undefined) break;
+    const sa = Math.hypot(q.a[0] - p.p0[0], q.a[1] - p.p0[1]);
+    const sb = Math.hypot(q.b[0] - p.p0[0], q.b[1] - p.p0[1]);
+    if (s >= sa - 1e-6 && s <= sb + 1e-6) return q.ga + ((q.gb - q.ga) * (s - sa)) / (sb - sa || 1);
+  }
+  return p.g0 + (p.g1 - p.g0) * f;
+}
+
 export function sunkenHouses(b: Built, t: RealTown): Sunken[] {
   const ground = drawnGroundOf(t);
   const idx = new Map<string, Built['jobs'][number][]>();
@@ -84,13 +99,15 @@ export function sunkenHouses(b: Built, t: RealTown): Sunken[] {
       const n = p.p0[1] + un * s + on * 0.5;
       const g = ground(e, n);
       const top = p.top0 + (p.top1 - p.top0) * f;
-      const own = p.g0 + (p.g1 - p.g0) * f;
+      const own = ownGround(p, s, f);
       over = Math.max(over, g - own);
       shows = Math.min(shows, top - g);
       if (f > 0.3 && f < 0.7) mid = Math.max(mid, g - Math.max(p.datum, own));
     }
     const door = p.doors > 0 && mid > 0.1;
-    const sillUnder = over > 0.3;
+    // (platforms) A blank wall (a party wall with no neighbour drawn against it: no windows, no door) has nothing drawn
+    // clear of the ground: the turf up its foot is a house built into its slope, and only how little of it shows counts.
+    const sillUnder = p.flag !== 0 && over > 0.3;
     const low = shows < 1.8;
     if (!door && !sillUnder && !low) continue;
     const prev = by.get(job);

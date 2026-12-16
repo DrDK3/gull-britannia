@@ -4,6 +4,7 @@ import { MODELLED_67, buildLandmarks67 } from './landmarks67';
 import { buildOldBattery } from './landmarks67/passages'; // Gull Britannia: (passages)
 import { OLD_BATTERY_ID } from '../gull/game/passages'; // Gull Britannia: (passages)
 import { cutBehindHouses, roadPoints, withoutShelves } from './layout67/hillCut';
+import { groupLifts, offTheGrid } from './layout67/hillLift'; // Gull Britannia: (platforms, D134)
 import { layPetroxYard, withoutPetroxYard } from './layout67/petroxYard'; // Gull Britannia: (castleway) St Petrox's yard
 import { housesToCut } from './layout67/hillCutSkips';
 import { buildLayout67 } from './layout67'; // handoff: (layout)
@@ -70,7 +71,7 @@ import { railBedMask } from './layout67/railBed'; // Gull Britannia (ways)
 import { buildRdycClub, buildRdycPines, buildRdycPontoonGear, rdycForeshore, rdycKeepOut, rdycPlatformAt, type RdycClub } from './rdyc';
 import { buildRoyalDart, passengerPierAsDrawn, type RoyalDart } from './royalDart';
 import { MASK_MARGIN_M } from './water';
-import { RIVER_WALL_ODN, TIDAL_MIN_M, faceProfile, fitBuilding, hash01, onRiverWall, perched, wallInTide, type Surfaces } from './fabric/streetFit';
+import { RIVER_WALL_ODN, TIDAL_MIN_M, faceGround, faceProfile, fitBuilding, hash01, onRiverWall, perched, wallInTide, type Surfaces } from './fabric/streetFit';
 import { baysFor, doorBaysOn, runsOf, shopDoorBayOn } from './fabric/bays'; // Gull Britannia: (facades) windows on whole bays of each straight front
 import { Rows } from './fabric/rows'; // Gull Britannia: (facades) storey lines along a row
 import { Shops, shopCode } from './fabric/shops'; // Gull Britannia: (shopfronts) no two neighbours alike
@@ -951,7 +952,11 @@ export class DartScene {
     });
     const cover = buildingCover(buildings);
     const roadNet = this.roadNet;
-    const surfaces: Surfaces = { surfaceAt: (e, n) => roadNet?.surfaceAt(e, n), groundAt: (e, n) => this.groundAt(e, n) };
+    // Gull Britannia: (platforms, D134) beyond the towns' grid a wall reads the terrain's own triangles, as they are drawn
+    // (src/render/farGround.ts), not the 8 m grid's bilinear sample, which stood a few decimetres off them on a hill: a
+    // door chosen on the one stood under the turf of the other. Inside the grid this is the scene's groundAt.
+    const farTri = farGround(this.input.geo.elevation);
+    const surfaces: Surfaces = { surfaceAt: (e, n) => roadNet?.surfaceAt(e, n), groundAt: (e, n) => rdycPlatformAt(e, n) ?? townGround(this.input, e, n) ?? farTri(e, n) };
     const tideSurfaces = onRiverWall(surfaces); // Gull Britannia: (the lead, O-16) the ground a house at the tide believes
     // Gull Britannia: (the lead, O-44) the terrace rule reads the ground as the roads left it, not the houses' shelves.
     const streetSurfaces: Surfaces = { surfaceAt: surfaces.surfaceAt, groundAt: (e, n) => this.streetGroundAt(e, n) };
@@ -989,6 +994,21 @@ export class DartScene {
       if (!terrace) jobs.push({ bData, idx, num });
       else for (const house of terrace.houses) jobs.push({ bData: { ...bData, r: house.ring as [number, number][], w: house.w, s: 'g', d: house.d, b: house.b, e: house.e, t: house.t, f: house.f }, idx, num: house.k, house, terrace });
     });
+    // Gull Britannia: (platforms, D134) beyond the towns' grid no shelf is cut: each house is raised to stand a storey
+    // over the highest ground along its walls instead, every house of a group that touch by the most any of them needs
+    // (src/render/layout67/hillLift.ts). By outline, before the terrace rule: a terrace's houses rise together.
+    const offLift =
+      this.input.era === '1967'
+        ? groupLifts(
+            f.buildings.map((x) => {
+              if (x.r.length < 3 || landmarkFor(x.r) || perched(x.r) || !offTheGrid(this.input.town?.spec, x.r)) return undefined;
+              let a = 0;
+              for (let i = 0; i < x.r.length; i++) a += x.r[i]![0] * x.r[(i + 1) % x.r.length]![1] - x.r[(i + 1) % x.r.length]![0] * x.r[i]![1];
+              return { ring: a >= 0 ? x.r : [...x.r].reverse(), eaves: x.s ? (x.e ?? x.t) : x.t };
+            }),
+            (e, n) => faceGround(surfaces, e, n),
+          )
+        : [];
     jobs.forEach(({ bData, idx, num, house, terrace, part }) => {
       const ring = bData.r;
       if (ring.length < 3) return;
@@ -1115,7 +1135,14 @@ export class DartScene {
       // the lowest ground round them. Landmarks and buildings a mission perches on keep their heights.
       // Gull Britannia: (the lead, O-11) a listed row given its level keeps its houses' heights too: the road along its
       // back is no front of theirs (Roseville Street's row, with a lane four metres up behind it).
-      const fit = fitBuilding({ ring: pts, b: b.b, eaves: eaves0, t: b.t, party }, surfaces, landmark || perched(pts) || (!!house && row?.level !== undefined));
+      let fit = fitBuilding({ ring: pts, b: b.b, eaves: eaves0, t: b.t, party }, surfaces, landmark || perched(pts) || (!!house && row?.level !== undefined));
+      // Gull Britannia: (platforms, D134) beyond the towns' grid, raised by its group's lift (`offLift`, above) where the
+      // street fit has not raised it as far. Its ground floor rises with it where it has no street to take it from.
+      const want = offLift[idx];
+      if (want !== undefined && !landmark && want > fit.lift) {
+        const up = want - fit.lift;
+        fit = { ...fit, lift: want, datum: fit.main >= 0 ? fit.datum : fit.datum + up };
+      }
       const streetFit = fitBuilding({ ring: pts, b: b.b, eaves: eaves0, t: b.t, party }, streetSurfaces, true);
       if (fit.lift > 0) b = { ...b, t: b.t + fit.lift, e: b.e !== undefined ? b.e + fit.lift : undefined };
       const eaves = eaves0 + fit.lift;
@@ -1276,7 +1303,7 @@ export class DartScene {
         let doors = 0;
         if (windows) {
           // Gull Britannia: (facades) the run's bays whose middles stand on this piece (bit k for the run's bay k).
-          const ok = doorBaysOn(tidal ? faceProfile(surfaces, p0, p1) : profile, runStart, len, runLen, datum, eaves);
+          const ok = doorBaysOn(tidal ? faceProfile(surfaces, p0, p1) : profile, runStart, len, runLen, datum, eaves, street ? -0.05 : 0.05); // Gull Britannia: (platforms) a step off a street
           const odds = street ? 0.45 : 0.14;
           let chosen = ok.filter((k) => hash01(num * 131 + edge, k) < odds);
           if (!chosen.length && edge === fit.main && ok.length) chosen = [ok[Math.floor(hash01(num, edge) * ok.length)]!];

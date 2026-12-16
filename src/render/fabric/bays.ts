@@ -113,10 +113,13 @@ function profileAt(p: readonly (readonly [number, number])[], f: number): number
 /**
  * The bays of a run that may have a front door, among those whose middle lies on this piece of wall (from `from` to
  * `from + len` along the run, its ground `profile` over that piece): the ground under the door (its middle and its two
- * jambs) level within 0.3 m and from just above to 0.65 m below the ground floor (the datum), and the wall at least
- * 2.4 m above the datum. Returned as the run's bay indices (the shader reads bit `bay` of aGround.z).
+ * jambs) level within 0.3 m and from just above (`step`, -0.05 m) to 0.65 m below the ground floor (the datum), and the
+ * wall at least 2.4 m above the datum. Returned as the run's bay indices (the shader reads bit `bay` of aGround.z).
+ * Gull Britannia: (platforms) off a street the renderer asks a step (`step` 0.05 m): ground up to 0.05 m over the
+ * threshold, read 0.8 m out, stood over it half a metre out on a slope (tests/fabric/sunkenAudit.ts, "a door under the
+ * ground"). A street front's ground floor is its pavement's level, and its door stands on the pavement.
  */
-export function doorBaysOn(profile: readonly (readonly [number, number])[], from: number, len: number, runLen: number, datum: number, eaves: number): number[] {
+export function doorBaysOn(profile: readonly (readonly [number, number])[], from: number, len: number, runLen: number, datum: number, eaves: number, step = -0.05): number[] {
   const { n, w } = baysFor(runLen);
   if (eaves - datum < 2.4 || len < 1.2 || !n) return [];
   const out: number[] = [];
@@ -128,7 +131,7 @@ export function doorBaysOn(profile: readonly (readonly [number, number])[], from
     const lo = Math.min(...gs);
     if (hi - lo > 0.3) continue;
     const below = datum - hi;
-    if (below >= -0.05 && below <= 0.65) out.push(j);
+    if (below >= step && below <= 0.65) out.push(j);
   }
   return out;
 }
