@@ -9,6 +9,9 @@ import { K67, nameOnHull, rds1967 } from './ferries1967';
 import { cruiser1967 } from './cruiser1967';
 import { flotillaModel } from './patrol1967';
 import { FLOTILLA } from '../../gull/game/flotilla';
+import { fitOut } from './fitOut';
+import { anchor, bitts, coil, fairlead, ladder, stays } from './deckGear';
+import { nearOnly } from './nearDetail';
 
 /**
  * The vessels lying still on the river in June 1967 (src/gull/view/river1967.ts FIXED_AFLOAT_1967, from
@@ -119,7 +122,18 @@ export function paddler1967(length: number, beamOver: number, sheds: boolean, na
     kit.box(2.2, 0.3, 2.6, VMAT.canvas, 0x4a5640, 0, h.deck(-L * 0.38) + 0.15, -L * 0.38);
   }
   for (const s of [-1, 1]) lifebuoy(kit, s * (hb / 2 - 0.4), deck + 1.2, -L * 0.05, s);
-  g.add(kit.build(sheds ? 'totnes-castle' : 'kingswear-castle'));
+  // Gull Britannia: (vessels) her gear, drawing only and drawn close to (deckGear.ts, nearDetail.ts): her plating's
+  // seams, bitts and fairleads at the bow and the quarters, an anchor in each hawse, the mooring lines' bights on deck.
+  kit.drawing(() => {
+    fitOut(kit, h, { L, topsides: K67.black, strake: 0xd9d4c6, seams: 'plating', weed: true, cleats: false });
+    for (const z of [-L / 2 + 2.2, L / 2 - 1.8]) {
+      bitts(kit, 0, h.deck(z), z, 0x1a1a1a, { yaw: Math.PI / 2, r: 0.11, h: 0.42 });
+      for (const s of [-1, 1]) fairlead(kit, s * Math.max(0.3, h.deckHalf(z + (z < 0 ? -0.9 : 0.6)) - 0.05), h.sheer(z + (z < 0 ? -0.9 : 0.6)), z + (z < 0 ? -0.9 : 0.6), 0x1a1a1a);
+    }
+    for (const s of [-1, 1]) anchor(kit, s * h.half(-L / 2 + 1.9), h.sheer(-L / 2 + 1.9) - 1.0, -L / 2 + 1.9, s, 0.6);
+    coil(kit, -0.9, h.deck(L / 2 - 2.6), L / 2 - 2.6, 0.32);
+  });
+  g.add(nearOnly(kit.build(sheds ? 'totnes-castle' : 'kingswear-castle'), 70));
   // Her name in an arc of letters round each paddle box's rim, over the slots, black on white. (It was drawn
   // straight across the box and across the slots, where it could not be read.)
   for (const s of [-1, 1]) {
@@ -170,7 +184,23 @@ export function coaster1967(length: number, beam: number): THREE.Group {
   kit.rod(V(0, by + 4.5, bz - L * 0.04), V(0, by + 8.5, bz - L * 0.04), 0.07, VMAT.paint, 0xeeece4, 6);
   for (const s of [-1, 1]) lifebuoy(kit, s * (beam / 2 - 0.6), by + 3.2, bz - L * 0.02, s);
   ensign(g, kit, 0, h.sheer(L / 2 - 0.4), L / 2 - 0.5);
-  g.add(kit.build('coaster'));
+  // Gull Britannia: (vessels) her gear, drawing only and drawn close to: her plating, the mast's stays and the
+  // derricks' topping lifts, a ladder up the forecastle's break and the bridge front, bitts and fairleads, an anchor in
+  // each hawse.
+  kit.drawing(() => {
+    fitOut(kit, h, { L, topsides: K67.black, strake: 0x3a3836, seams: 'plating', weed: true, cleats: false });
+    const top = V(0, h.deck(mz) + 10.6, mz);
+    stays(kit, top, [-1, 1].flatMap((s) => [V(s * (beam / 2 - 0.4), h.sheer(mz - 1.5), mz - 1.5), V(s * (beam / 2 - 0.4), h.sheer(mz + 2.5), mz + 2.5)]), 0x2b2d30, 0.018);
+    for (const d of [-1, 1]) kit.rod(V(0, h.deck(mz) + 9.8, mz), V(0, h.deck(mz) + 7.5, mz + d * 5.5), 0.014, VMAT.paint, 0x2b2d30, 3);
+    for (const s of [-1, 1]) {
+      ladder(kit, V(s * 1.6, h.deck(-L * 0.36), -L * 0.36 + 0.1), V(s * 1.6, h.deck(-L * 0.36) + 1.1, -L * 0.36 + 0.1), 0.4, 0xd8c9a0);
+      anchor(kit, s * h.half(-L / 2 + 2.6), h.sheer(-L / 2 + 2.6) - 1.3, -L / 2 + 2.6, s, 0.8);
+      for (const z of [-L * 0.32, L * 0.44]) fairlead(kit, s * Math.max(0.3, h.deckHalf(z) - 0.08), h.sheer(z), z, 0x2b2b2b, 0, 0.36);
+    }
+    for (const z of [-L * 0.3, L * 0.43]) bitts(kit, 0, h.deck(z), z, 0x2b2b2b, { yaw: Math.PI / 2, r: 0.13, h: 0.45 });
+    ladder(kit, V(0.9, by + 2.42, bz - L * 0.04 - L * 0.045 - 0.1), V(0.9, by + 4.4, bz - L * 0.04 - L * 0.045 - 0.1), 0.4, 0xeeece4);
+  });
+  g.add(nearOnly(kit.build('coaster'), 80));
   return g;
 }
 
@@ -204,7 +234,19 @@ export function tanker1967(length: number, beam: number): THREE.Group {
   kit.add(new THREE.CylinderGeometry(0.61, 0.61, 0.5, 14), VMAT.paint, 0x1a1a1a, place(0, by + 4.75, bz + L * 0.06));
   kit.rod(V(0, h.deck(-L * 0.4), -L * 0.4), V(0, h.deck(-L * 0.4) + 6, -L * 0.4), 0.08, VMAT.paint, 0xeeece4, 6);
   ensign(g, kit, 0, h.sheer(L / 2 - 0.4), L / 2 - 0.5);
-  g.add(kit.build('tanker'));
+  // Gull Britannia: (vessels) her gear, drawing only and drawn close to: her plating, the catwalk's handrails, bitts and
+  // fairleads, an anchor in each hawse, a ladder up the bridge front.
+  kit.drawing(() => {
+    fitOut(kit, h, { L, topsides: K67.black, strake: 0x3a3836, seams: 'plating', weed: true, cleats: false });
+    for (const s of [-1, 1]) {
+      rail(kit, [V(s * 0.42, h.deck(0) + 2.03, t0), V(s * 0.42, h.deck(0) + 2.03, t1)], 0.9, { spacing: 1.5, colour: 0x6b6560, material: VMAT.paint, r: 0.022 });
+      anchor(kit, s * h.half(-L / 2 + 2.2), h.sheer(-L / 2 + 2.2) - 1.0, -L / 2 + 2.2, s, 0.7);
+      for (const z of [-L * 0.42, L * 0.45]) fairlead(kit, s * Math.max(0.3, h.deckHalf(z) - 0.08), h.sheer(z), z, 0x2b2b2b, 0, 0.34);
+    }
+    for (const z of [-L * 0.4 + 1.2, L * 0.44]) bitts(kit, 0, h.deck(z), z, 0x2b2b2b, { yaw: Math.PI / 2, r: 0.12, h: 0.42 });
+    ladder(kit, V(-1.0, by, bz - L * 0.1 - 0.12), V(-1.0, by + 2.3, bz - L * 0.1 - 0.12), 0.4, 0xeeece4);
+  });
+  g.add(nearOnly(kit.build('tanker'), 80));
   return g;
 }
 
