@@ -152,11 +152,12 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
   };
   const backTo = (v: View) => (back === v ? true : undefined);
   const done = st.saved.done;
-  // (archive, D121) A file that is found, not issued (File 8), is open from the find on, and not listed before it.
+  // (archive, D121) A file that is found, not issued (File 8), is open from the find on, and not listed before it,
+  // "Unlock all operations" or not: that setting opens what is issued, and does not find anything (D138).
   const found = st.saved.found ?? [];
   const openAt = (i: number) => {
     const o = OPERATIONS[i]!;
-    if (o.found) return st.settings.unlockAll || found.includes(o.id);
+    if (o.found) return found.includes(o.id);
     return st.settings.unlockAll || i === 0 || done.includes(OPERATIONS[i - 1]!.id);
   };
   // A postscript is not listed until it is open: a fresh profile sees the campaign's six files.
