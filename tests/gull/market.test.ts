@@ -20,12 +20,16 @@ import {
   RANGES,
   SOUTH_GATE,
   STALLS,
+  courtRoofAt,
+  gateRoofAt,
   marketAt,
   marketFolk,
   marketList,
   marketPerches,
+  marketRoofAt,
   marketSolids,
   marketUV,
+  rangeRoofAt,
   type MarketBox,
 } from '../../src/gull/game/market';
 import { listSolids } from '../../src/gull/game/scenery';
@@ -35,7 +39,9 @@ import { M4_WATER } from '../../src/gull/game/m4boat';
 import { v3, type World } from '../../src/gull/game/world';
 import { notAShop } from '../../src/render/dressing/civic';
 import { inShopStreets } from '../../src/render/fabric/facade';
+import { Kit } from '../../src/render/landmarks';
 import { buildLandmarks67 } from '../../src/render/landmarks67';
+import { buildMarket } from '../../src/render/landmarks67/market';
 import { GEORGE, GEORGE_NOTICE } from '../../src/render/landmarks67/george';
 import { INN_BOARDS } from '../../src/render/landmarks67/oldtownPlan';
 import { realTownData } from '../fabric/realData';
@@ -246,6 +252,85 @@ describe('the Pannier Market', () => {
     expect(up!.point.h - g.pos.h).toBeGreaterThan(2.0);
     expect(up!.point.h - g.pos.h).toBeLessThan(6.0); // near the ridge: the range is open to its rafters
   }, 300_000);
+
+  // The lead, 16 December: an eaves' corner is a middle plus a half width, and came out a rounding error off its own
+  // roof: the north range's slates, the east range's towards the yard and the Court House's north slope had a corner at
+  // -Infinity and were not drawn. The walls' flat heads showed in their place, and the bake took them for the roofs.
+  it('has every slate: an eaves is on its roof, nothing is drawn off in the blue, and each slope is drawn and baked', () => {
+    const over = MARKET_PLAN.over;
+    for (const r of RANGES) {
+      const H = (r.c1 - r.c0) / 2 + over;
+      const mid = (r.c0 + r.c1) / 2;
+      for (const side of [-1, 1]) for (const at of [r.s0 - over, (r.s0 + r.s1) / 2, r.s1 + over]) expect(Number.isFinite(rangeRoofAt(r, at, mid + side * H)), `${r.side} ${side} at ${at}`).toBe(true);
+      expect(rangeRoofAt(r, (r.s0 + r.s1) / 2, mid + H + 0.01)).toBe(-Infinity);
+    }
+    const C = MARKET_PLAN.court;
+    const half = (C.v1 - C.v0) / 2 + C.over;
+    for (const side of [-1, 1]) expect(Number.isFinite(courtRoofAt(C.u0, (C.v0 + C.v1) / 2 + side * half)), `the Court House ${side}`).toBe(true);
+    const gHalf = (SOUTH_GATE.u1 - SOUTH_GATE.u0) / 2 + MARKET_PLAN.gable.over;
+    for (const side of [-1, 1]) expect(Number.isFinite(gateRoofAt((SOUTH_GATE.u0 + SOUTH_GATE.u1) / 2 + side * gHalf, 1)), `the gate ${side}`).toBe(true);
+
+    const kit = new Kit();
+    const open = new Kit();
+    buildMarket(kit, open, ground, []);
+    for (const [name, k] of [
+      ['the closed ranges', kit],
+      ['the open parts', open],
+    ] as const) {
+      expect(k.pos.length, name).toBeGreaterThan(0);
+      expect(k.pos.every((x) => Number.isFinite(x)), name).toBe(true);
+    }
+    /** The highest thing drawn over a point (m ODN), by every triangle of the two kits. */
+    const drawnTop = (e: number, n: number): number => {
+      let top = -Infinity;
+      const x = e;
+      const z = -n;
+      for (const k of [kit, open]) {
+        const q = k.pos;
+        for (let i = 0; i + 8 < q.length; i += 9) {
+          const ax = q[i]!, az = q[i + 2]!, bx = q[i + 3]!, bz = q[i + 5]!, cx = q[i + 6]!, cz = q[i + 8]!;
+          const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+          if (Math.abs(d) < 1e-9) continue;
+          const l0 = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d;
+          const l1 = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d;
+          const l2 = 1 - l0 - l1;
+          if (l0 < 0 || l1 < 0 || l2 < 0) continue;
+          top = Math.max(top, l0 * q[i + 1]! + l1 * q[i + 4]! + l2 * q[i + 7]!);
+        }
+      }
+      return top;
+    };
+    const isOpen = (side: string, at: number) => OPEN_PARTS.some((o) => o.range === side && at > o.s0 - 0.6 && at < o.s1 + 0.6) || (side === 's' && at > SOUTH_GATE.u0 - 1 && at < SOUTH_GATE.u1 + 1);
+    const w = realTown();
+    let slopes = 0;
+    let bakedSlopes = 0;
+    for (const r of RANGES) {
+      const H = (r.c1 - r.c0) / 2 + over;
+      const mid = (r.c0 + r.c1) / 2;
+      for (const side of [-1, 1]) {
+        for (let at = r.s0 + H + 1.5; at < r.s1 - H - 1.5; at += 1.9) {
+          const c = mid + side * H * 0.5;
+          const [u, v] = r.axis === 'u' ? [at, c] : [c, at];
+          const [e, n] = marketAt(u, v);
+          const roof = marketRoofAt(u, v);
+          expect(drawnTop(e, n), `drawn over the ${r.side} range, side ${side}, at ${at.toFixed(1)}`).toBeGreaterThan(roof - 0.05);
+          slopes++;
+          if (!baked || isOpen(r.side, at)) continue;
+          expect(w.cellTop(e, n), `baked over the ${r.side} range, side ${side}, at ${at.toFixed(1)}`).toBeGreaterThan(roof - 0.6);
+          bakedSlopes++;
+        }
+      }
+    }
+    expect(slopes).toBeGreaterThan(100);
+    if (baked) expect(bakedSlopes).toBeGreaterThan(50);
+    // The Court House's two slopes, half way up each.
+    for (const side of [-1, 1]) {
+      for (const u of [C.u0 + 1, (C.u0 + C.u1) / 2 - 2.2, C.u1 - 1]) {
+        const v = (C.v0 + C.v1) / 2 + (side * half) / 2;
+        expect(drawnTop(...marketAt(u, v)), `drawn over the Court House, side ${side}, at ${u.toFixed(1)}`).toBeGreaterThan(courtRoofAt(u, v) - 0.05);
+      }
+    }
+  }, 120_000);
 });
 
 /** The compass direction (e, n) of a direction in the market's frame. */
