@@ -11,6 +11,7 @@ import { layPads } from '../../src/app/pads';
 import { features1967, roads1967 } from '../../src/gull/view/era1967';
 import { layEmbankmentAprons } from '../../src/render/period/street';
 import { RoadNetwork } from '../../src/render/roads';
+import { railBedMask } from '../../src/render/layout67/railBed';
 import { farGround } from '../../src/render/farGround';
 import type { RoadsData } from '../../src/render/population';
 import { rdycForeshore, rdycPlatformAt } from '../../src/render/rdyc';
@@ -96,7 +97,8 @@ export function realTownData(): RealTown {
   // As src/render/dart.ts: each road's kerbs and pavements kept out of the house fronts, before the cut.
   net.fitToBuildings(standingHouses(features.buildings.filter((b) => !overThePavement(b.r))));
   const reached = new Uint8Array(filled.length);
-  const carved = net.carve(filled, reached);
+  // As src/render/dart.ts: no footpath's bench in the railway's bed (src/render/layout67/railBed.ts).
+  const carved = net.carve(filled, reached, features.railway ? railBedMask(t, features.railway.lines) : undefined);
   // As src/render/dart.ts: a shelf cut for every house on a hillside, after the roads (src/render/layout67/hillCut.ts).
   const uncut = Float32Array.from(carved);
   const asLeft = { surfaceAt: (e: number, n: number) => net.surfaceAt(e, n), groundAt: (e: number, n: number) => rdycPlatformAt(e, n) ?? sample(uncut, e, n) ?? geo.bedElevation(n, e) };

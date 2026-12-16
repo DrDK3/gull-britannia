@@ -1274,7 +1274,9 @@ export class RoadNetwork {
    * Gull Britannia: (the lead, O-44) `reached`, if given, is marked at every grid point within a road's corridor or a
    * footpath's edge, lowered or not: the ground there is the roads' own, and the houses' shelves keep off it.
    */
-  carve(values: Float32Array, reached?: Uint8Array): Float32Array {
+  // Gull Britannia: (ways) `railBed`, a mask over the town grid of the railway's bed (src/render/layout67/railBed.ts),
+  // which no footpath's bench lowers or raises: the trains stand on the ground as drawn.
+  carve(values: Float32Array, reached?: Uint8Array, railBed?: Uint8Array): Float32Array {
     const t = this.town;
     if (!t) return values;
     const out = new Float32Array(values);
@@ -1368,6 +1370,7 @@ export class RoadNetwork {
             if (Math.abs(along) > S.step || lat > R) continue;
             const v = j * t.nx + i;
             if (reached) reached[v] = 1;
+            if (railBed?.[v]) continue;
             // Under a road's own strip the road has it (a path that crosses a road is drawn on it). Under the path's own
             // strip the path has it, before any road's corridor: a path along a bank above a road (Warfleet's) kept its
             // bank, where the road's corridor had laid the road's level under it 2 m below. Elsewhere in a road's corridor

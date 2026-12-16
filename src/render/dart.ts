@@ -63,6 +63,7 @@ import { quayMesh } from './quays';
 import { fillBehindQuays, type QuayWall } from '../sim/env/quays';
 import { RoadNetwork } from './roads';
 import { layKingswearFormation } from './layout67/kingswearFormation'; // Gull Britannia (kingswear3)
+import { railBedMask } from './layout67/railBed'; // Gull Britannia (ways)
 import { buildRdycClub, buildRdycPines, buildRdycPontoonGear, rdycForeshore, rdycKeepOut, rdycPlatformAt, type RdycClub } from './rdyc';
 import { buildRoyalDart, passengerPierAsDrawn, type RoyalDart } from './royalDart';
 import { MASK_MARGIN_M } from './water';
@@ -328,7 +329,9 @@ export class DartScene {
       if (base.features) this.roadNet.fitToBuildings(standingHouses(base.features.buildings.filter((b) => !overThePavement(b.r))));
       if (t) {
         const reached = new Uint8Array(t.values.length);
-        const carved = this.roadNet.carve(t.values, reached);
+        // Gull Britannia: (ways) no footpath's bench in the railway's bed (src/render/layout67/railBed.ts).
+        const railBed = base.features?.railway ? railBedMask(t.spec, base.features.railway.lines) : undefined;
+        const carved = this.roadNet.carve(t.values, reached, railBed);
         // Gull Britannia: (the lead; owner, 14 Dec 2026) a shelf cut for every house on a hillside, after the roads:
         // src/render/layout67/hillCut.ts. (A copy: `carve` gives back its input where there is no town grid.)
         const values = Float32Array.from(carved);
