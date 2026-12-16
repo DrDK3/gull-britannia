@@ -31,7 +31,8 @@ describe('the 1967 landmarks', () => {
     lm.group.traverse((o) => {
       if ((o as { isMesh?: boolean }).isMesh) meshes += 1;
     });
-    expect(meshes).toBeLessThanOrEqual(6);
+    // (market) seven: the Pannier Market's open parts are a mesh of their own (`market`), which the bake leaves out by name.
+    expect(meshes).toBeLessThanOrEqual(7);
   });
 
   it('stands no ferry board inside a building', () => {

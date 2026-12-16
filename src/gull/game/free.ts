@@ -5,6 +5,7 @@
  * not yet fixed, unless the player has turned it off (`pin`). Nothing fails and nothing is timed.
  */
 import { BATTERY_LINES } from './battery';
+import { MARKET_LINE, inMarketYard, marketPerches } from './market';
 import { CRUISER } from './cruiser';
 import { FLOTILLA, FLOTILLA_LINE, FLOTILLA_SAID_M } from './flotilla';
 import { windOf } from './flight/wind';
@@ -84,6 +85,8 @@ export class FreeFlight extends Mission {
     this.gull.airSpeed = 12;
     this.addPerch('station', v3(-277, 372, this.world.cellTop(-277, 372)), 'Station roof');
     this.addPerch('fort', this.world.highestNear(-282.4, -14.7, 0.7), 'Fort parapet');
+    // (market, O-65) The Pannier Market's perches, from its plan.
+    for (const p of marketPerches((e, n) => this.world.groundAt(e, n))) this.addPerch(p.id, v3(p.e, p.n, p.h), p.name);
     this.buildSteamer();
     // Every survey station is a perch: the landing assist finds it, and the gull settles on it.
     for (const s of STATIONS) {
@@ -219,6 +222,11 @@ export class FreeFlight extends Mission {
       if (this.placesSaid.has(id) || Math.hypot(g.pos.e - b.at[0], g.pos.n - b.at[1]) >= b.r) continue;
       this.placesSaid.add(id);
       this.say(mother, b.line, 6, 'normal');
+    }
+    // (market, O-65) The Pannier Market on market day, the first time the gull stands in its yard.
+    if (!this.placesSaid.has('market') && g.mode === Mode.Ground && inMarketYard(g.pos.e, g.pos.n)) {
+      this.placesSaid.add('market');
+      this.say(mother, MARKET_LINE, 6, 'normal');
     }
     for (const ev of this.survey.step(dt, { pos: g.pos, standing: g.mode === Mode.Ground })) {
       if (ev.type === 'fixed') {

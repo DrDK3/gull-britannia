@@ -18,6 +18,7 @@ import moverShapes from '../gull/game/moverShapes.json'; // Gull Britannia: (the
 import { kingswearPlatformFolk } from './period/platformFolk';
 import { LOOKOUT_GROUP, LOOKOUTS } from './period/lookouts'; // Gull Britannia: (the lead, O-47)
 import { BATTERY_CREW, BATTERY_CREW_GROUP, crewAt } from '../gull/game/battery'; // Gull Britannia: (battery) the batteries' crews
+import { MARKET_FOLK_GROUP, marketAt, marketFolk } from '../gull/game/market'; // handoff: (market) the market day's people
 import { CHECKPOINT_GROUP, CHECKPOINTS, checkpointSpots } from '../gull/game/checkpoints'; // Gull Britannia: (the lead, O-59)
 import { ARMED_SEED, PATROL, PATROL_BEATS } from './period/patrols'; // Gull Britannia: (the lead, O-39)
 import { BAND, BAND_GROUP, BAND_LOOK, BANDSMEN, bandsmanAt } from './period/band'; // Gull Britannia: (the lead, O-43)
@@ -1126,6 +1127,25 @@ export class StreetLife {
         const g = BATTERY_CREW_GROUP + k;
         this.still.push({ e, n, y, floating: false, facing, person: { look: LOOK.garrison, scale, ...dressPerson(LOOK.garrison, brng), phase: 0, rate: 0, act: x.prop === 'glasses' ? DO.watch : DO.hold, seed }, group: g, home: 0, cleared: false });
         this.crowdProps.push({ id: x.prop, e, n, y, yaw: facing, scale, group: g });
+      });
+    }
+    // handoff: (market; owner, 15 Dec 2026, O-65) the Pannier Market's market day (../gull/game/market.ts marketFolk):
+    // stallholders, customers and the garrison's inspector, a fixed plan after everyone else on a stream of its own, so
+    // that nobody's index moves and both presets have the same people.
+    if (o.railway) {
+      const mrng = createRng((o.seed ?? 4242) + 1967);
+      const LOOKS = { man: LOOK.man, woman: LOOK.woman, casual: LOOK.casual, garrison: LOOK.garrison } as const;
+      const ACTS = { idle: DO.idle, chat: DO.chat, hold: DO.hold, watch: DO.watch } as const;
+      marketFolk().forEach((x, k) => {
+        const [e, n] = marketAt(x.u, x.v);
+        const y = o.groundAt(e, n);
+        const facing = (x.facing * Math.PI) / 180;
+        const look = LOOKS[x.look];
+        const seed = 0.05 + mrng.next() * 0.3;
+        const scale = statureScale(mrng.next());
+        const g = MARKET_FOLK_GROUP + k;
+        this.still.push({ e, n, y, floating: false, facing, person: { look, scale, ...dressPerson(look, mrng), phase: 0, rate: 0, act: ACTS[x.act], seed }, group: g, home: 0, cleared: false });
+        if (x.prop) this.crowdProps.push({ id: x.prop, e, n, y, yaw: facing, scale, group: g });
       });
     }
     // Gull Britannia: (the lead) whoever and whatever was stood on the bare ground stands on it as it is drawn: by a

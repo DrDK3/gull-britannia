@@ -723,6 +723,22 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     extras: (h, ring) => [dormer(ring, SLIP_S, 0.12, 0.4, h, WHITE, h.roof), dormer(ring, SLIP_S, 0.6, 0.88, h, WHITE, h.roof), dormer(ring, SLIP_N, 0.12, 0.4, h, 0x8a8378, h.roof), dormer(ring, SLIP_N, 0.6, 0.88, h, 0x8a8378, h.roof)],
     note: 'A warehouse, probably of the eighteenth century: two storeys and attics, plastered to the front and rubble behind, two gabled dormers front and back.',
   },
+  // ---- (market, O-66) The George & Dragon in Mayor's Avenue: not listed; the data's height there is the default, and
+  // drawn from it the inn was a bungalow. Two storeys over the avenue, its door and board on the avenue (E,
+  // docs/1967/market.md §7). A changed eaves and roof: a bake.
+  {
+    k: 2890,
+    at: [-393.5, 536.8],
+    name: 'The George & Dragon, Mayor\'s Avenue',
+    entry: '-',
+    front: { finish: FINISH.paint, wall: 0xf0ead8, flags: FLAG.plinth | FLAG.darkJoinery },
+    side: { finish: FINISH.paint },
+    storeys: 2,
+    datum: 2.85,
+    eaves: 9.0,
+    top: 11.6,
+    note: 'An inn since at least 1823: a painted front with dark joinery, two storeys over the avenue, its door and name board on the avenue (estimated: not listed, and no source within reach gives its height).',
+  },
   // ---- Kingswear. No list entry and no source within reach describes the Ship Inn: a village inn's plain painted
   // front with dark joinery, on the two outlines beside the church (E, docs/1967/landmarks-audit.md §4).
   {
