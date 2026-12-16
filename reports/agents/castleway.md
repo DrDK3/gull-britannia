@@ -89,8 +89,20 @@ The lead must bake, and commit every file the bake changes.
 - `npm run typecheck`: 0. `npm run lint`: 0. `npm run build`: 0. All after the merge.
 - `tests/fabric/roadAudit.test.ts`: floating 215 → 209 m, buried 796 → 787 m. `facadeAudit`: wall showing under 1.8 m 727 → 717 m. Both passed.
 - `m6pilot` with the trial bake: 6 of 6 after the handoff (5 of 6 before it). With HEAD's bake: 6 of 6.
-- Full `npm test` with the trial bake: FULLTEST.
-- Budget: BUDGET.
+- Full `npm test` with the trial bake (after the merge): 205 of 206 files and 1,808 of 1,809 tests passed. The one failure was `trains.test.ts` "stand on drawn rail...", which timed out at 60 s on the shared machine. Run alone it passed 7 of 7.
+- Budget (`tools/budget.cjs`, the base's build against this branch's build). Nothing changed:
+
+  | Preset | View | Draw calls | Triangles |
+  | --- | --- | --- | --- |
+  | balanced | m1_opening | 1,636 → 1,636 | 11.41 M → 11.41 M |
+  | balanced | m6_opening | 1,843 → 1,843 | 13.69 M → 13.69 M |
+  | performance | m1_opening | 567 → 567 | 3.93 M → 3.93 M |
+  | performance | m6_opening | 477 → 477 | 3.87 M → 3.87 M |
+
+  The game's JavaScript a frame went from 5.3 to 10.0 ms (balanced) and from 6.0 to 8.9 ms (performance). These are software-renderer figures on a shared machine, and the later build includes main's File 7. My change adds nothing per frame.
+- `npm run e2e -- --only budget`: 32 of 32 passed, exit 0.
+- Load time was not measured. Nothing in the loading path changed.
+- Pictures: before and after on both presets (`petrox-default.jpg`, `petrox-high.jpg`), and Warfleet before (`warfleet-both.jpg`). The headstones on the retaining wall seen in the "after" pictures were fixed after they were taken and have not been photographed again.
 
 ## Handoffs
 
