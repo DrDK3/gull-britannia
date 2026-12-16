@@ -22,7 +22,7 @@ export const M7_STORY: FileStory = {
     file: 'SECTION G / FILE 7',
     dateline: 'THE RANGE, OFF DARTMOUTH · SATURDAY 17 JUNE 1967 · 10.50 HRS · SECTION DISSOLVED',
     brief:
-      'There is no Section G. There is a wireless, and a cruiser in the Range.\n\nAt eleven the Protokol fires a practice over the town: every gun, chalk. Her company does not go to stations without tea. She has one samovar.\n\nThe Wing tried, and is white. The way in is known to one gull of hers, on a punt under her bows, tapping since dawn. Mother is on the Dorothy May, privately.\n\nA postscript, not a campaign: one ship, one samovar, and a morning that is over by eleven either way.',
+      'There is no Section G. There is a wireless, and a cruiser in the Range.\n\nAt eleven the Protokol fires a practice over the town: every gun, chalk. Her company does not go to stations without tea. She has one samovar.\n\nThe Wing tried, and is white. One gull of hers knows the way in, and has been tapping since dawn. Mother is on the Dorothy May, privately.\n\nA postscript: over by eleven.',
     orders: ['Take the chips to the gull under her bows, low.', 'Find out what he is saying.', 'Then the samovar.', 'Before eleven.'],
     dossier:
       'Scrumpy,\n\n' +

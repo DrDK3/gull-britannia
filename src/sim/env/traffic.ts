@@ -403,6 +403,21 @@ function profile(
 }
 
 /**
+ * Gull Britannia: the way a boat faces at s by the chord from d behind her to d ahead, so that she comes round a corner
+ * over 2d however the track is cut into legs (facingAt's radius is held to half the shorter leg, and a river boat's
+ * track is cut every few metres).
+ */
+function chordFacing(route: Route, s: number, d: number): number {
+  // The chord is as long astern as ahead, and so shrinks to the track's own direction at either end: she lies at her
+  // berth as her last leg has her.
+  const dd = Math.min(d, s, route.length - s);
+  if (dd < 0.25) return along(route, s).dir;
+  const a = along(route, s - dd);
+  const b = along(route, s + dd);
+  return Math.hypot(b.e - a.e, b.n - a.n) > 1e-3 ? Math.atan2(b.e - a.e, b.n - a.n) : along(route, s).dir;
+}
+
+/**
  * The way a boat faces at s along a trip: the track's direction (reversed while going astern), turning
  * smoothly through each corner over a few metres either side rather than all at once.
  */
@@ -1206,8 +1221,16 @@ export class RiverTraffic {
     const q = epochMs < trip.t1 ? stateOnTrip(trip, epochMs) : { s: route.length, v: 0, crab: 0, hold: false };
     const p0 = along(route, q.s);
     const ends: [string, string] = fromA ? [`${sv.name}|A`, `${sv.name}|B`] : [`${sv.name}|B`, `${sv.name}|A`];
-    // (Going astern her bow points back along the track, and she turns through each corner of her way out, not at it.)
-    const p = this.landed(route, q.s, { n: p0.n, e: p0.e, heading: (lv ? facingAt(trip, q.s) : p0.dir) + q.crab }, ends);
+    // (Going astern her bow points back along the track, and she turns through each corner of her way out, not at it.
+    // Beyond her way out, and coming in, she faces along the chord from 10 m astern to 10 m ahead: 164 m out she came
+    // round 22 degrees in a step, or in two going away.)
+    let face = p0.dir;
+    if (lv) {
+      const own = facingAt(trip, q.s);
+      const f = Math.min(1, Math.max(0, (q.s - lv.slow) / 10));
+      face = f > 0 ? own + angleDiff(chordFacing(route, q.s, 10), own) * f * f * (3 - 2 * f) : own;
+    } else if (sv.leave) face = chordFacing(route, q.s, 10);
+    const p = this.landed(route, q.s, { n: p0.n, e: p0.e, heading: face + q.crab }, ends);
     const heading = p.heading;
     const moving = epochMs < trip.t1 && k <= lastK;
     return { ...base, n: p.n, e: p.e, heading, moving, sog: moving ? q.v : 0, phase: moving ? 'underway' : 'berthed', astern: moving && !!lv && q.s < lv.astern, parts: [{ n: p.n, e: p.e, heading, length: spec.length, beam: spec.beam }] };
