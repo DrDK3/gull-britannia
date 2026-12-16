@@ -302,6 +302,8 @@ export const LOOKS: Record<string, FigureLook> = {
   skipper: { ...CIVILIAN, id: 'skipper', height: 1.71, girth: 1.06, shoulders: 1.04, belly: 0.35, coat: 'jersey', tie: undefined, hat: 'skipcap', coatColour: PAL.jersey, coatDark: 0x1b2438, legColour: 0x3a3a3e, seaBoots: true, hair: PAL.hairGrey, skin: PAL.skinRuddy, brows: -0.5, moustache: 0, face: 1.05, rolledSleeves: true, pipe: true, right: 'flask' },
   // Sgt Sorokin on St Saviour's tower: a clipped moustache, his binoculars, his map case.
   sorokin: { ...SOLDIER, id: 'sorokin', height: 1.78, girth: 0.95, hair: PAL.hairBrown, skin: PAL.skinPale, brows: 0.5, moustache: 1, nose: 1.1, jaw: 1.06, roll: true, chevron: true, mapCase: true, right: undefined, left: 'binoculars' },
+  // File 8. Jr Sgt Pichugin, the archivist: thin, pale from the casemates, spectacles, sleeves rolled, his tea at hand.
+  archivist: { ...SOLDIER, id: 'archivist', height: 1.74, girth: 0.86, shoulders: 0.95, hair: PAL.hairBrown, skin: PAL.skinPale, brows: 0.4, moustache: 0, face: 0.96, nose: 1.05, jaw: 0.9, glasses: true, chevron: true, rolledSleeves: true, right: 'mug' },
   // The Colonel's photographer: a sports jacket over a black polo neck, spectacles, a box camera on its strap.
   photographer: { ...CIVILIAN, id: 'photographer', height: 1.75, girth: 0.9, belly: 0, coatColour: 0x5c5a4a, coatDark: 0x48463a, tie: undefined, polo: 0x1e1f22, hat: 'none', hair: PAL.hairDark, skin: PAL.skinPale, brows: 0.1, moustache: 0, glasses: true, left: 'camera' },
   // Pte Borovsky of the Anti-Gull Section: the same man, with a shrimp net instead of his mug.

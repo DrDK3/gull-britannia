@@ -4,7 +4,7 @@ import { campaignResult, cardFileName, shareResult, shareText, type ShareResult 
 import { emptyFile7G, type FileRecord } from '../../src/gull/game/awards';
 import type { Results } from '../../src/gull/game/mission';
 import { APPROACHES } from '../../src/gull/game/scoring';
-import { FILE_IDS, STORY } from '../../src/gull/game/story';
+import { FILE_IDS, FOUND_FILES, STORY } from '../../src/gull/game/story';
 
 const URL_ = 'https://drdk3.github.io/gull-britannia/';
 
@@ -140,7 +140,8 @@ describe('the result cards', () => {
       const ops = layoutCampaignCard(c, measure);
       checkLayout(ops, measure, 'Form 7G complete');
       expect(ops.some((o) => o.kind === 'text' && o.text === 'CAMPAIGN COMPLETE')).toBe(true);
-      expect(ops.filter((o) => o.kind === 'text' && /^file\.\d$/.test(o.id))).toHaveLength(FILE_IDS.length);
+      // (archive) A file found, not issued, has no row.
+      expect(ops.filter((o) => o.kind === 'text' && /^file\.\d$/.test(o.id))).toHaveLength(FILE_IDS.filter((id) => !FOUND_FILES.includes(id)).length);
     });
   }
 

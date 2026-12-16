@@ -152,9 +152,17 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
   };
   const backTo = (v: View) => (back === v ? true : undefined);
   const done = st.saved.done;
-  const unlocked = (i: number) => st.settings.unlockAll || i === 0 || done.includes(OPERATIONS[i - 1]!.id);
+  // (archive, D121) A file that is found, not issued (File 8), is open from the find on, and not listed before it,
+  // "Unlock all operations" or not: that setting opens what is issued, and does not find anything (D138).
+  const found = st.saved.found ?? [];
+  const openAt = (i: number) => {
+    const o = OPERATIONS[i]!;
+    if (o.found) return found.includes(o.id);
+    return st.settings.unlockAll || i === 0 || done.includes(OPERATIONS[i - 1]!.id);
+  };
   // A postscript is not listed until it is open: a fresh profile sees the campaign's six files.
-  const ops = OPERATIONS.filter((o, i) => o.playable && (!o.postscript || unlocked(i)));
+  const ops = OPERATIONS.filter((o, i) => o.playable && (!(o.postscript || o.found) || openAt(i)));
+  const unlocked = (j: number) => openAt(OPERATIONS.indexOf(ops[j]!));
   const surveyed = st.survey.fixed.length;
   // The file to play next is the one Enter opens: File 1 for a stranger, the postscript for whoever has just closed
   // File 6, and File 1 again when there is nothing left to do.
@@ -188,8 +196,11 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
               const open = unlocked(i);
               // A locked file is one line, its title only: the reason is said once, above the first of them.
               const firstLocked = i === ops.findIndex((_, j) => !unlocked(j));
+              // (archive) The files found, not issued, in a row of their own under the campaign's.
+              const firstFound = o.found && i === ops.findIndex((p) => p.found);
               return (
                 <Fragment key={o.id}>
+                  {firstFound && <h2 className="gb-h gb-found">Found, not issued</h2>}
                   {firstLocked && (
                     <p className="gb-fine gb-locked-note" id="gb-locked-note">
                       Finish the previous operation to open the next file.

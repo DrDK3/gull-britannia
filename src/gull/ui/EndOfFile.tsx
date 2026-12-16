@@ -179,7 +179,7 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
 
   const idx = OPERATIONS.findIndex((o) => o.id === r.missionId);
   // A compromised operation is not done: it opens no further file, and the first thing offered is another go.
-  const nextOp = !lost && idx >= 0 ? OPERATIONS.slice(idx + 1).find((o) => o.playable && !o.postscript) : undefined;
+  const nextOp = !lost && idx >= 0 ? OPERATIONS.slice(idx + 1).find((o) => o.playable && !o.postscript && !o.found) : undefined;
   // After the campaign's last file, its postscript: offered second, since the campaign has ended and says so first.
   const postscript = !lost && idx >= 0 && !nextOp && !OPERATIONS[idx]!.postscript ? OPERATIONS.slice(idx + 1).find((o) => o.playable && o.postscript) : undefined;
   const remarks = [...(rec?.remarks.first ?? []), ...r.remarks, ...(rec?.remarks.last ?? [])];
