@@ -98,7 +98,8 @@ The studio's sheets (four views each, with the shadow pass), before and after, f
 | Lying sheet | 30,836 | 30,836 |
 | S-197 and the Dorothy May | 96,120 | 96,120 |
 
-The lying sheet shows the boom and the picket boat, which were not changed. Every sheet has the same number of
+The lying sheet shows the paddler, the coaster, the tanker and a small Castle from beyond their near range, so it
+shows their far shapes, unchanged. Every sheet has the same number of
 draw calls before and after.
 
 ## The frame's budget
@@ -175,6 +176,10 @@ before (left) and after (right), with the studio's sheets under them. Which view
 - **g1 and g3, from the air:** these are 60 to 90 m off. The near shape only just reaches g3 (the bridge, 90 m),
   and g1 shows the old model, as intended.
 - **g5, the passenger ferry:** she is at her pontoon and small in the frame.
+- **The lying ships (the paddlers, the coaster, the tanker):** no picture shows their gear. The studio's lying
+  sheet is taken from beyond their near range, and no in-game view is close to them. A close sheet was planned, but
+  it waited 70 minutes for a browser slot (other agents' runs), and I stopped it. Their gear is held only by
+  `vessels.test.ts`, which checks that it is drawn close to and only there, not how it looks. Nobody has looked at it yet.
 
 ## Handoffs
 
