@@ -5,7 +5,7 @@ import { Kit, VMAT, cabin, hull, lifebuoy, navLights, place, rail, type Hull } f
 import { addPerson, bench, deckHalfOver, ensign, lettering, wake, type VesselModels } from '../traffic';
 import { buildM5Prop } from '../../gull/view/m5props';
 import { FREEBOARD, HALF_LEN, RAMP_END, RAMP_HALF } from '../../gull/game/m5ferry';
-import { fitOut, shade } from './fitOut';
+import { fitOut } from './fitOut';
 import { anchor, bitts, bollard, coil, deckLight, fairlead, grabRail, horn, ladder, sidelightScreen, tyreFender, windowFrames } from './deckGear';
 import { nearOnly } from './nearDetail';
 
@@ -512,11 +512,11 @@ export function rds1967(length: number, beam: number, seed: number, people = tru
     lifebuoy(kit, s * (h.deckHalf(fz) - 0.05), fy + 1.0, fz + fl / 2 + 0.2, s);
   }
   ensign(g, kit, 0, h.sheer(L / 2 - 0.3), L / 2 - 0.4);
-  // Gull Britannia: (vessels) her gear, drawing only and drawn close to: her plating (planking on the small boats), a
+  // Gull Britannia: (vessels) her gear, drawing only and drawn close to: a
   // rail along the saloon's roof each side to the flying bridge's, bitts and fairleads forward and aft, an anchor at
   // each bow (the big boats), the sidelights' screens on the wheelhouse, a horn, the awning's scalloped valance.
   kit.drawing(() => {
-    fitOut(kit, h, { L, topsides: K67.hullWhite, strake: shade(K67.hullWhite, 0.62), seams: big ? 'plating' : 'carvel', cleats: false });
+    // No plating lines on her: drawn proud of the shell they stood through the saloon's side (tests/gull/fittings.test.ts).
     const rw = (beam - 1.4) / 2;
     for (const s of [-1, 1]) {
       rail(kit, [V(s * rw, wy, fz - fl / 2 + 0.7), V(s * rw, wy, fz + fl / 2 - 0.2)], 0.9, { spacing: 1.0, colour: K67.white, material: VMAT.paint, r: 0.03 });
