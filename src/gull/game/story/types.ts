@@ -47,6 +47,7 @@ export type CastId =
   | 'chaikin'
   | 'golubev'
   | 'krull'
+  | 'ilyin'
   | 'oberst'
   | 'crew'
   // The cruiser Protokol (File 7)

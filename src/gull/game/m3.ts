@@ -29,7 +29,7 @@ import type { Perch } from './gull';
 import { Mode } from './gull';
 import { ItemState, type Item } from './items';
 import { M3Watch } from './m3watch';
-import { Mission, type DropPoint, type GradeBand, type MissionConditions, type Npc, type Prop } from './mission';
+import { DELIVERY_REACH, Mission, type DropPoint, type GradeBand, type MissionConditions, type Npc, type Prop } from './mission';
 import { NetMan, netAt, type NetZone } from './nets';
 import { APPROACHES, type Approach } from './scoring';
 import { windOf } from './flight/wind';
@@ -111,6 +111,24 @@ export function standOn(W: World, e: number, n: number): number {
 const BARREL = 1.8;
 /** (middles) Seconds beside her with Osipov's prompt up, uncalled, before Mother says why. */
 const OSIPOV_NUDGE = 6;
+/**
+ * (walkout, D108) The way home. The tin shines, and Sorokin's glass goes to anything that shines: carried in the air
+ * within `Spotter.glintCatchDeg` of the glass, in his sight, it takes the glass, which follows it (spotter.ts). A gull
+ * the glass follows that lands is standing in the glass, and the nest will not take the tin under it (he would have
+ * the nest). Behind the bank's roof, where its hip falls away east of the nest (`HIDE`), the tower cannot see: there
+ * the glass loses the tin, and having lost it by the bank he keeps his glass on the bank's roof for `BANK_WATCH_S`.
+ * "Go" for home only while the glass, as it will sweep for the next `HOME_GO` seconds (or as long as the flight needs,
+ * if less), stays `HOME_CLEAR_DEG` off every point of the way from the gull to the nest.
+ */
+export const HOME_GO = 9;
+export const HOME_CLEAR_DEG = 8.5;
+/** (walkout) Out of the tower's sight on the bank's roof, 5.9 m east of the nest (hidden to 2.5 m over its foot), and how long he watches it (s). */
+export const HIDE = { e: -315, n: 346.5 };
+export const BANK_WATCH_S = 12;
+/** (walkout) A glint lost this near the nest is lost "behind the bank" (m). */
+const BANK_NEAR = 15;
+/** (walkout) The screen's way home with the tin (Mission3.homeKey). */
+export type HomeKey = 'homeOff' | 'homeLow' | 'homeSeen' | 'homeWait' | 'homeGo' | 'homeGoAir' | 'homeRefused';
 
 /** Where things are (e, n). Heights come from the world. */
 export const M3 = {
@@ -222,6 +240,12 @@ export class Mission3 extends Mission {
   private lidRefused = -100;
   /** (middles) How long the gull has had Osipov's prompt in front of it, uncalled (s). */
   private osipovDwell = 0;
+  /** (walkout) Times the tin in the beak has taken the glass, and times the nest would not take it under the glass. */
+  glints = 0;
+  refusals = 0;
+  /** (walkout) Behind the bank's roof, where the way home waits out of the glass; on its way on "go". */
+  hidePerch!: Perch;
+  private homeGoing = false;
   /** Pulls on the peg of the hotel net (two free the Wing). */
   pegPulls = 0;
   delivered = false;
@@ -253,7 +277,9 @@ export class Mission3 extends Mission {
       // the gull this moment.
       when: (m) => {
         const m3 = m as Mission3;
-        return m3.spotter.inRange(m.gull.pos) && m.elapsed > 12 && !(m3.osipovPrompt() && !m3.spotter.sees(m.gull.pos));
+        // (walkout) Nor on the way home with the tin, where the way's own line says what the glass means now, and the
+        // nest's delivery is the action.
+        return m3.spotter.inRange(m.gull.pos) && m.elapsed > 12 && !(m3.osipovPrompt() && !m3.spotter.sees(m.gull.pos)) && m.beak !== m3.tin;
       },
       text: 'The tower reads the legs of a gull standing in his glass: fly while it is on you.',
       done: (m, s) => s.shown > 9 || (m as Mission3).spotter.passedOver > 0,
@@ -347,6 +373,8 @@ export class Mission3 extends Mission {
     this.addProp({ id: 'nest', kind: 'nest', pos: nest, yaw: 0 });
     this.nestPerch = this.addPerch('nest', nest, P('nest').name, P('nest').hint);
     this.home = this.addDrop('home', v3(nest.e, nest.n, nest.h + 0.05), 'the nest', ['tin', 'food'], 'nest', 2.4);
+    // (walkout) Where the bank's roof falls away from the tower, east of the nest.
+    this.hidePerch = this.addPerch('bankroof', v3(HIDE.e, HIDE.n, W.footAt(HIDE.e, HIDE.n)), P('bankroof').name, P('bankroof').hint);
 
     // Twelve boats on the mud, in the order of the list.
     ANNEX_A.forEach((b, i) => this.addBoat(b, i));
@@ -492,7 +520,8 @@ export class Mission3 extends Mission {
     this.addObjective('scout', O('scout'), () => this.watch.voronova.headPosition(), true, 'hidden');
     this.addObjective('boat', O('boat'), this.wheelhouseTop, false, 'hidden');
     this.addObjective('tin', O('tin'), () => (this.tin.state === ItemState.Placed ? this.tin.pos : undefined), false, 'hidden');
-    this.addObjective('home', O('home'), this.home.pos, false, 'hidden');
+    // (walkout) The marker for home is the nest when the way is clear, and the Embankment wall, out of the glass, when not.
+    this.addObjective('home', O('home'), () => this.homeTarget(), false, 'hidden');
     this.addObjective('wing', O('wing'), this.roostPerch.pos, true, 'hidden');
     this.addObjective('lunch', O('lunch'), undefined, true, 'hidden');
   }
@@ -555,10 +584,12 @@ export class Mission3 extends Mission {
       case 'm3.tagged':
         return () => this.delivered || this.tin.state !== ItemState.Placed;
       case 'm3.sorokin':
-      case 'm3.wall':
-      case 'm3.nets':
       case 'm3.got_tin':
         return () => this.delivered;
+      // (walkout) Where to fly and what is netted are no use once the tin is in the beak: the way home has its own line.
+      case 'm3.wall':
+      case 'm3.nets':
+        return () => this.delivered || this.tin.state !== ItemState.Placed;
       default:
         return undefined;
     }
@@ -667,7 +698,8 @@ export class Mission3 extends Mission {
         this.inGlassEver = true;
         if (!this.readByTower) this.beatOnce('m3.in_glass');
       } else if (e.kind === 'read') this.onRead();
-      else if (e.kind === 'shiny') {
+      else if (e.kind === 'glint') this.onGlint();
+      else if (e.kind === 'glint_lost') this.onGlintLost(); else if (e.kind === 'shiny') {
         this.glintUsed = this.glintUsed || this.sardineLid.state !== ItemState.Placed;
         so.say(pool('m3', 'sorokin').extra!['glint']![0]!, 3);
         if (this.glintUsed) {
@@ -825,6 +857,12 @@ export class Mission3 extends Mission {
       this.pullPeg();
       return;
     }
+    // (walkout) Not under the glass: he would have the nest.
+    if (this.running && this.beak === this.tin && this.glassOnTin() && this.dropInRange(this.tin) === this.home) {
+      this.refusals++;
+      this.toast(toast('m3', 'homeRefusedToast'), 'warn');
+      return;
+    }
     super.interact();
   }
 
@@ -849,6 +887,9 @@ export class Mission3 extends Mission {
     if (this.running && it?.kind === 'annex' && this.world.isWater(this.gull.pos.e, this.gull.pos.n)) return '{interact} Let go of Annex A, into the river';
     // (middles) Beside her with Osipov's eyes on the pot, the one thing to do.
     if (this.osipovPrompt()) return toast('m3', 'osipovWatch');
+    // (walkout) Home with the tin: the way past the glass, one thing at a time.
+    const hk = this.homeKey();
+    if (hk) return toast('m3', hk);
     if (this.running && !it && this.tin.state === ItemState.Placed && this.tin.locked && this.nearDorothy(3)) return 'The lid is down. The skipper lifts it for a gull on his wheelhouse.';
     const base = super.prompt();
     if (!this.running || this.objectiveState('scout') !== 'done' || this.tin.state !== ItemState.Placed || it || this.watch.pieceArmed) return base;
@@ -856,6 +897,129 @@ export class Mission3 extends Mission {
     const p = this.gull.isPerched() ? this.gull.perch : undefined;
     if (base && !(p?.hint && base === `${p.name} — ${p.hint}`)) return base;
     return toast('m3', !this.glassAway() ? 'planWait' : this.potWatched() ? 'planCall' : 'planGo');
+  }
+
+  // ------------------------------------------------------------------ (walkout) the way home
+
+  /** (walkout) Where the tin is to the glass: in a flying beak, the gull's place; otherwise nowhere. */
+  carriedShiny(): V3 | undefined {
+    const g = this.gull;
+    if (!this.running || this.beak !== this.tin || !g.isAirborne()) return undefined;
+    return v3(g.pos.e, g.pos.n, g.pos.h);
+  }
+
+  carrying(): boolean {
+    return this.beak === this.tin;
+  }
+
+  /** (walkout) Sorokin's glass is on the tin now: following it, or with the gull that has it standing in his glass. */
+  glassOnTin(): boolean {
+    const sp = this.spotter;
+    if (sp.holding?.why === 'glint') return true;
+    const g = this.gull.pos;
+    return this.beak === this.tin && sp.sees(v3(g.e, g.n, g.h));
+  }
+
+  /**
+   * (walkout) {land} with the tin while the way home is not clear comes down behind the bank's roof, not on the nest
+   * beside it: the nest under his glass would not take it.
+   */
+  override findPerch(from: V3, look: V3, maxDist: number, maxAngleDeg: number): Perch | undefined {
+    const best = super.findPerch(from, look, maxDist, maxAngleDeg);
+    if (this.beak !== this.tin || maxDist < DELIVERY_REACH) return best;
+    const k = this.homeKey();
+    if (k === 'homeGo' || k === 'homeGoAir' || k === undefined || k === 'homeWait') return best;
+    // Looking at the marker behind the bank's roof (out of the tower's sight, and so often out of the gull's until it
+    // is over the ridge): there, as the assist comes down at a wanted drop.
+    const h = this.hidePerch.pos;
+    const d = dist(from, h);
+    if (d > maxDist || d < 0.5) return best;
+    const to = v3((h.e - from.e) / d, (h.n - from.n) / d, (h.h - from.h) / d);
+    const ang = (Math.acos(Math.max(-1, Math.min(1, to.e * look.e + to.n * look.n + to.h * look.h))) * 180) / PI;
+    return ang <= maxAngleDeg + 10 ? this.hidePerch : best;
+  }
+
+  /**
+   * (walkout) Whether the way from `from` to the nest is the gull's: the glass is not on the tin, and as it will sweep
+   * for as long as the flight needs (HOME_GO at most) it comes no nearer than HOME_CLEAR_DEG to any point of the way.
+   */
+  homeClear(from: V3 = this.gull.pos): boolean {
+    const sp = this.spotter;
+    if (sp.holding?.why === 'glint') return false;
+    const nest = this.home.pos;
+    const flat = dist2d(from, nest);
+    const need = Math.min(HOME_GO, flat / 9 + 3);
+    const way: V3[] = [];
+    for (let k = 0; k <= 6; k++) way.push(v3(from.e + ((nest.e - from.e) * k) / 6, from.n + ((nest.n - from.n) * k) / 6, nest.h + 2));
+    const near = (HOME_CLEAR_DEG * PI) / 180;
+    for (const aim of sp.aimsAhead(need)) for (const p of way) if (sp.inRange(p) && sp.acrossFrom(aim, p) < near) return false;
+    return true;
+  }
+
+  /** (walkout) The gull is somewhere the tower cannot see (under the wall's edge, behind a roof, out of range). */
+  outOfGlass(): boolean {
+    const p = this.gull.pos;
+    const at = v3(p.e, p.n, p.h + 0.1);
+    return !this.spotter.inRange(at) || !this.lineOfSight(this.spotter.eye, at);
+  }
+
+  /**
+   * (walkout) The screen's line for the way home with the tin, as the plan's: go while the glass is on the Boat Float
+   * and will stay off the way; otherwise down under the Embankment wall, out of his sight, and wait there. At the nest
+   * with the way clear, the delivery's own line. Undefined without the tin.
+   */
+  homeKey(): HomeKey | undefined {
+    const g = this.gull;
+    if (!this.running || this.beak !== this.tin || this.delivered) return undefined;
+    if (g.mode === Mode.Tumble || g.mode === Mode.Water) return undefined;
+    const followed = this.glassOnTin();
+    const air = g.isAirborne();
+    if (!followed && this.dropInRange(this.tin) === this.home) return undefined;
+    if (followed) {
+      this.homeGoing = false;
+      // On its feet out of his sight he loses it in a moment: wait there.
+      if (!air && this.outOfGlass()) return 'homeWait';
+      if (!air && dist2d(g.pos, this.home.pos) < 3.5) return 'homeRefused';
+      return air ? 'homeSeen' : 'homeOff';
+    }
+    // On its way on "go", it goes on: the flight was judged clear when it set off.
+    if (air && this.homeGoing) return 'homeGoAir';
+    if (!air) this.homeGoing = false;
+    if (this.homeClear()) {
+      if (air) this.homeGoing = true;
+      return air ? 'homeGoAir' : 'homeGo';
+    }
+    if (air) return 'homeLow';
+    return this.outOfGlass() ? 'homeWait' : 'homeOff';
+  }
+
+  /** (walkout) The home order's marker: the nest on "go", behind the bank's roof otherwise. */
+  homeTarget(): V3 {
+    const k = this.homeKey();
+    if (k === 'homeGo' || k === 'homeGoAir' || k === undefined) return this.home.pos;
+    return this.hidePerch.pos;
+  }
+
+  /** (walkout) The tin has taken the glass: Sorokin says so, and Mother says what to do, once. */
+  private onGlint(): void {
+    this.glints++;
+    const so = this.sorokin;
+    so.say(pool('m3', 'sorokin').extra!['glint']![this.glints > 1 ? 1 : 0]!, 3);
+    this.toast(toast('m3', 'glintToast'), 'warn');
+    this.beatOnce('m3.glinted');
+  }
+
+  /** (walkout) The glass has lost the tin: behind the bank, he waits for it there. */
+  private onGlintLost(): void {
+    const so = this.sorokin;
+    const lines = pool('m3', 'sorokin').extra!;
+    if (this.beak !== this.tin || dist2d(this.gull.pos, this.home.pos) > BANK_NEAR) {
+      so.say(lines['lost']![1]!, 2.6);
+      return;
+    }
+    so.say(lines['bank']![0]!, 3.2);
+    const n = this.home.pos;
+    this.spotter.holdOn(v3(n.e, n.n, n.h + 0.3), BANK_WATCH_S, 'the bank roof');
   }
 
   /** (middles) Nothing has its eye on the Dorothy May's pot: the glass is elsewhere, and Osipov is not looking. */
