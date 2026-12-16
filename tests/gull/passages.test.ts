@@ -19,6 +19,7 @@ import {
   PASSAGE_DOORS,
   PASSAGE_MOUTHS,
   PASSAGE_ROOMS,
+  PASSAGES_LINE,
   STAIR,
   STEP_RISE,
   inPassages,
@@ -357,6 +358,44 @@ describe.skipIf(!baked)('once baked', () => {
     expect(g.pos.h - 0.3, where(p)).toBeGreaterThan(S.top - 0.2);
     expect(p.hold(4, { flap: true, forward: true }, () => g.mode === Mode.Air && g.pos.h > S.top + 2), `off the roof: ${where(p)}`).toBe(true);
   }, 300_000);
+
+  it('is found in free flight on twenty seeds, flown from the start to an embrasure by inputs alone, the line said once', () => {
+    const x = EMBRASURES[1]!;
+    const uc = (x.u0 + x.u1) / 2;
+    const out = (i: number, h: number) => {
+      const [e, n] = passageAt(uc, i);
+      return v3(e, n, h);
+    };
+    const failed: string[] = [];
+    for (let seed = 1; seed <= 20; seed++) {
+      const m = new FreeFlight(realTown(), undefined, seed).init();
+      m.start();
+      const p = new Pilot(m);
+      const g = m.gull;
+      let said = 0;
+      const count = () => {
+        said += m.events.filter((ev) => ev.type === 'radio' && ev.text === PASSAGES_LINE).length;
+        m.events.length = 0;
+      };
+      p.takeOff();
+      // Out to sea before the battery, then in level with the embrasure, and down by the landing assist.
+      let ok = p.flyTo(out(-45, S.sill + 4), 4, 240, count);
+      ok &&= p.flyTo(out(-24, S.sill + 1.5), 2.5, 30, count);
+      const perch = m.perches.find((q) => q.id === 'passages:casemate-2')!;
+      for (let k = 0; ok && k < 20 / DT && !m.passagesFound; k++) {
+        p.lookAt(perch.pos);
+        const near = Math.hypot(perch.pos.e - g.pos.e, perch.pos.n - g.pos.n) < 17;
+        p.step(g.mode === Mode.Air ? (near ? { land: true } : { forward: g.airSpeed < 11 }) : {});
+        count();
+      }
+      p.hold(8, {}, () => {
+        count();
+        return false;
+      });
+      if (!m.passagesFound || said !== 1) failed.push(`seed ${seed}: found ${m.passagesFound}, said ${said}, ${where(p)}`);
+    }
+    expect(failed).toEqual([]);
+  }, 900_000);
 
   it('says the line once in free flight and gives the find, and no air moves in a casemate', () => {
     const { m, p } = flight();
