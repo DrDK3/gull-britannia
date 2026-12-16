@@ -163,7 +163,7 @@ export const GUNS = {
 export const ENDING: { lead: number; sheet: number; cap: number; lines: readonly { id: string; n: number; at: number }[] } = {
   lead: 0.5,
   sheet: 3,
-  cap: 40,
+  cap: 50,
   lines: [
     { id: 'm7.hit', n: 0, at: 0 },
     { id: 'm7.hit', n: 1, at: 0 },
@@ -359,7 +359,9 @@ export class Mission7 extends Mission {
     this.id = 'm7';
     this.title = M7_STORY.title;
     this.lunchExpected = false;
-    this.parTime = 210;
+    // (seventh, X-2) A postscript's par: the walk-in, one pass and the last words take a lead who knows the way about
+    // ninety seconds of play (the decode sheet stops the clock), and the literal stranger 100 to 170.
+    this.parTime = 150;
     this.alarmedBeat = 'm7.alarmed';
     const W = this.world;
     const wl = W.waterLevel;

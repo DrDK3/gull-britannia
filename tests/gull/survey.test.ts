@@ -5,7 +5,7 @@
  * from free flight's start.
  */
 import { describe, expect, it } from 'vitest';
-import { FreeFlight } from '../../src/gull/game/free';
+import { FreeFlight, PIN_ABOVE, STATION_STALE_S } from '../../src/gull/game/free';
 import { Mode, NO_CONTROLS } from '../../src/gull/game/gull';
 import { PLACES, outside } from '../../src/gull/game/places';
 import { DISTRICTS, EMPTY_SURVEY, HOLD, RANK_NONE, STATIONS, Survey, cleanSurvey, rankFor, thresholds, type Station } from '../../src/gull/game/survey';
@@ -295,3 +295,72 @@ describe('an acceptance flight, the player’s inputs only', () => {
     expect(p.t).toBeLessThan(150);
   });
 });
+
+// (seventh) The seventh review's two findings in free flight, retaken.
+describe('free flight says the right thing at the right time (X-10, X-11)', () => {
+  it('a station’s description is said while it is the station just fixed, or not at all: never two stations on', () => {
+    const m = new FreeFlight(realTown(), 'calm').init();
+    m.start();
+    const aired: { t: number; text: string }[] = [];
+    const run = (secs: number) => {
+      for (let i = 0; i < secs * 60; i++) {
+        m.step(DT, NO_CONTROLS);
+        for (const e of m.takeEvents()) if (e.type === 'radio') aired.push({ t: m.elapsed, text: e.text });
+      }
+    };
+    // Four stations fixed one after another as fast as a gull can stand on each, while the opening is still read.
+    const ids = ['pontoon', 'station', 'boat-float', 'royal-castle'];
+    const fixedAt: number[] = [];
+    for (const id of ids) {
+      const st = STATIONS.find((x) => x.id === id)!;
+      const at = m.survey.at(st);
+      m.gull.spawn(v3(at.e, at.n, at.h + 0.31), 0);
+      run(2.5);
+      expect(m.survey.isFixed(st.id), id).toBe(true);
+      fixedAt.push(m.elapsed);
+    }
+    run(STATION_STALE_S + 30);
+    ids.forEach((id, k) => {
+      const st = STATIONS.find((x) => x.id === id)!;
+      for (const line of st.lines) {
+        const a = aired.find((x) => x.text === line);
+        if (!a) continue;
+        // Said before the next station was fixed, and within the stale time of its own.
+        if (k + 1 < ids.length) expect(a.t, `${id}: ${line}`).toBeLessThanOrEqual(fixedAt[k + 1]! + 0.1);
+        expect(a.t - fixedAt[k]!, `${id}: ${line}`).toBeLessThanOrEqual(STATION_STALE_S + 0.1);
+      }
+    });
+    // (The station fixed alone on a quiet radio is said: 'stamps, sounds and has Mother speak', above.)
+  });
+
+  it('under a roof’s pin, on its feet or in the air, the screen says to climb ({flap}), never {land}', () => {
+    const m = new FreeFlight(realTown(), 'calm').init();
+    m.start();
+    const st = STATIONS.find((x) => x.id === 'station')!;
+    const pin = m.survey.at(st);
+    // On the road beside the booking office, where the review's stranger stood 7 m under the pin for 110 s.
+    let foot: { e: number; n: number; h: number } | undefined;
+    for (let k = 4; k <= 12 && !foot; k++)
+      for (const a of [0, 1, 2, 3, 4, 5, 6, 7]) {
+        const e = pin.e + Math.sin((a * Math.PI) / 4) * k;
+        const n = pin.n + Math.cos((a * Math.PI) / 4) * k;
+        const h = m.world.groundAt(e, n);
+        if (pin.h - h > PIN_ABOVE.over + 2 && !m.world.roomAt(e, n, h + 0.2)) {
+          foot = { e, n, h };
+          break;
+        }
+      }
+    expect(foot, 'a place at the foot of the booking office').toBeDefined();
+    m.gull.spawn(v3(foot!.e, foot!.n, foot!.h + 0.31), 0);
+    for (let i = 0; i < 30; i++) m.step(DT, NO_CONTROLS);
+    expect(m.nextStation()?.id).toBe('station');
+    const onFeet = m.prompt();
+    expect(onFeet).toMatch(/^[^{]*\{flap\}/);
+    expect(onFeet).not.toMatch(/\{land\}/);
+    m.gull.setMode(Mode.Air);
+    const inAir = m.prompt();
+    expect(inAir).toMatch(/^Fly\b/);
+    expect(inAir).not.toMatch(/\{land\}/);
+  });
+});
+

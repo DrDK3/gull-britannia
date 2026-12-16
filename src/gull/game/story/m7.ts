@@ -22,7 +22,7 @@ export const M7_STORY: FileStory = {
     file: 'SECTION G / FILE 7',
     dateline: 'THE RANGE, OFF DARTMOUTH · SATURDAY 17 JUNE 1967 · 10.50 HRS · SECTION DISSOLVED',
     brief:
-      'There is no Section G. There is a wireless, and a cruiser in the Range.\n\nAt eleven the Protokol fires a practice over the town: every gun, chalk. Her company does not go to stations without tea. She has one samovar.\n\nThe Wing tried, and is white. The way in is known to one gull of hers, on a punt under her bows, tapping since dawn. Mother is on the Dorothy May, privately.',
+      'There is no Section G. There is a wireless, and a cruiser in the Range.\n\nAt eleven the Protokol fires a practice over the town: every gun, chalk. Her company does not go to stations without tea. She has one samovar.\n\nThe Wing tried, and is white. The way in is known to one gull of hers, on a punt under her bows, tapping since dawn. Mother is on the Dorothy May, privately.\n\nA postscript, not a campaign: one ship, one samovar, and a morning that is over by eleven either way.',
     orders: ['Take the chips to the gull under her bows, low.', 'Find out what he is saying.', 'Then the samovar.', 'Before eleven.'],
     dossier:
       'Scrumpy,\n\n' +
@@ -363,6 +363,7 @@ export const M7_STORY: FileStory = {
   committee: [
     { when: 'Always.', text: 'There being no Section G, the Committee has no remarks. It wishes this to be minuted.' },
     { when: 'Always.', text: 'A wireless ring written off on Friday at £11 4s. was in use on Saturday. The saving is withdrawn.' },
+    { when: 'Always.', text: 'A postscript is not a file. The Committee has filed it.' },
     { when: 'The samovar was hit.', text: 'The Committee did not authorise the cancellation of a naval gunnery practice, and accepts no thanks for it.' },
     { when: 'The practice was fired.', text: 'The room above the Market is white. The Committee has resolved to describe this as redecoration.' },
     { when: 'The Wing was asked.', text: 'The Committee observes that the Bomber Wing was never on its books either.' },
