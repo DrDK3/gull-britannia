@@ -61,6 +61,8 @@
   };
   /** Open a file (or free flight in a weather) past its Ready slip, held still, at full resolution. */
   S.open = (id, wx) => {
+    S.auto = S.ctl = undefined;
+    S.drop = false;
     g.startOperation(id, wx);
     g.begin('keys');
     g.frozen = true;
@@ -68,10 +70,31 @@
     g.view.setDynamicScale(1);
     if (g.mission) g.mission.lessonsSkipped = true;
     S.run(30);
+    S.n = 0;
     S.hide();
     S.followReset?.();
-    S.auto = S.ctl = undefined;
     return id;
+  };
+  /** Seconds of the game stepped since the file was opened (S.open), whoever stepped it. */
+  S.now = () => S.n / 60;
+  /** Step the game on to `t` seconds after the file was opened. */
+  S.to = (t) => {
+    while (S.n < Math.round(t * 60)) g.step(1 / 60);
+    return S.now();
+  };
+  /** A driver of the things that move ('garrison', 'trains', 'jets', 'helicopters', 'sam', 'steamer', 'river'). */
+  S.driver = (name) => g.mission.world.movers.driver(name);
+  /** No aircraft and no practice firing but what the shot asks for. */
+  S.quiet = () => {
+    for (const n of ['jets', 'helicopters', 'sam']) {
+      const d = S.driver(n);
+      if (d) d.nextAt = Infinity;
+    }
+  };
+  /** A point `f` metres ahead of a pose ({e, n, h, heading or yaw}), `r` to its right, `u` above it. */
+  S.rel = (p, f, r, u) => {
+    const a = p.heading ?? p.yaw ?? 0;
+    return [p.e + Math.sin(a) * f + Math.cos(a) * r, p.n + Math.cos(a) * f - Math.sin(a) * r, p.h + (u || 0)];
   };
   /** Called by the capture when the shot is set up: the game runs on the film's clock from here. */
   S.roll = () => {
@@ -121,9 +144,11 @@
     return held0(id);
   };
   const step0 = g.step.bind(g);
+  S.n = 0;
   g.step = (dt) => {
     if (S.auto) S.auto(g.mission, dt);
     step0(dt);
+    S.n++;
   };
   const LOOK = 2.2; // rad/s: an unhurried hand
   /** Turn the view towards a heading and pitch, for one step, as a hand on a mouse does. */

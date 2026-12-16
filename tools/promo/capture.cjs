@@ -123,12 +123,31 @@ function clockShim(gfx) {
       const shot = window.__shots[k];
       window.S.g.frozen = true;
       const r = shot.pre ? shot.pre(window.S) : undefined;
-      return { name: shot.name, seconds: shot.seconds, pre: r };
+      return { name: shot.name, seconds: shot.seconds, from: shot.from || 0, pre: r };
     }, k);
     log('shot', JSON.stringify(info).slice(0, 3000));
+    if (info.pre !== undefined) fs.writeFileSync(path.join(out, info.name + '_pre.json'), JSON.stringify(info.pre, null, 1));
     const dir = count.length > 1 || only ? path.join(out, info.name) : out;
     fs.mkdirSync(dir, { recursive: true });
-    const frames = Math.round(info.seconds * FPS);
+    // A shot may begin part of the way into what it sets up (`from`, seconds; FROM_S and SECONDS say otherwise for a
+    // trial): the game is stepped there without a picture, the shot's `each` called as it would have been.
+    const fromS = process.env.FROM_S !== undefined ? +process.env.FROM_S : info.from;
+    const secs = process.env.SECONDS !== undefined ? +process.env.SECONDS : info.seconds;
+    const skip = Math.round(fromS * FPS);
+    if (skip > 0) {
+      await page.evaluate(
+        ([k, n, fps]) => {
+          const shot = window.__shots[k];
+          for (let i = 0; i < n; i++) {
+            if (shot.each) shot.each(window.S, i / fps, i);
+            window.S.run(Math.round(60 / fps));
+          }
+        },
+        [k, skip, FPS],
+      );
+      log('stepped on', fromS, 's');
+    }
+    const frames = Math.round(secs * FPS);
     const from = +(process.env.FROM || 0);
     const to = Math.min(frames, +(process.env.TO || frames));
     // The film's clock from here: the game is let go, and waits for the first tick.
@@ -147,7 +166,7 @@ function clockShim(gfx) {
           window.__film.tick(ms);
           return a;
         },
-        [k, i, i / FPS, step * EVERY],
+        [k, i + skip, (i + skip) / FPS, step * EVERY],
       );
       if (i < from) continue;
       const f = path.join(dir, 'f_' + String(i / EVERY).padStart(5, '0') + '.jpg');
