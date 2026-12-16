@@ -140,10 +140,13 @@ export const SHELF_PAINT = /* glsl */ `
   float shA = atan(shH.y, shH.x + 1e-6);
   shA = floor(shA / 0.2618 + 0.5) * 0.2618;
   float shU = dot(shP, vec2(-sin(shA), cos(shA)));
-  // Courses of 0.27 m; each course its own stone length (0.35 to 0.8 m) and its own break.
-  float shYr = vGround.y / 0.27;
+  // Rubble brought to courses, not brickwork: no two courses the same depth (0.18 to 0.37 m), each with its own
+  // stone length (0.28 to 0.58 m, and one joint in four left out: see below) and its own break, and the beds a
+  // little out of true along the wall.
+  float shY = vGround.y + 0.07 * sin(vGround.y * 2.3) + 0.03 * sin(vGround.y * 6.1 + 1.0) + 0.03 * (tNoise(vec2(shU * 0.9, 3.0)) - 0.5);
+  float shYr = shY / 0.24;
   float shRow = floor(shYr);
-  float shLen = 0.35 + 0.45 * tHash(vec2(shRow, 1.3));
+  float shLen = 0.28 + 0.3 * tHash(vec2(shRow, 1.3));
   float shSx = shU / shLen + tHash(vec2(shRow, 7.1));
   vec2 shFw = max(vec2(abs(dFdx(shSx)) + abs(dFdy(shSx)), abs(dFdx(shYr)) + abs(dFdy(shYr))), vec2(1e-4));
   float shWall = 0.0;
@@ -156,15 +159,21 @@ export const SHELF_PAINT = /* glsl */ `
     }
   }
   if (shWall > 0.001) {
-    vec2 sid = vec2(floor(shSx), shRow);
+    // A long stone among the short: an odd cell's near joint is left out half the time, and the two cells are one stone.
+    float shCell = floor(shSx);
+    float shOdd = mod(shCell, 2.0);
+    float shDropL = shOdd * step(tHash(vec2(shCell, shRow) + 2.2), 0.5);
+    float shDropR = (1.0 - shOdd) * step(tHash(vec2(shCell + 1.0, shRow) + 2.2), 0.5);
+    vec2 sid = vec2(shCell - shDropL, shRow);
     float fine = 1.0 - smoothstep(0.25, 0.6, max(shFw.x, shFw.y));
-    // Slate rubble: grey-brown, each stone its own, some rusty, some greener with lichen.
+    // Slate rubble: grey-brown, each stone a little its own, a few rusty, a few greener with lichen. (The lead: the
+    // first paint had every stone its own strong colour, and near to the wall read as a quilt of tiles.)
     float hs = tHash(sid + 3.7);
-    vec3 stone = vec3(0.19, 0.178, 0.155) * (0.72 + 0.5 * mix(0.5, hs, fine));
-    stone = mix(stone, vec3(0.24, 0.17, 0.11), step(0.82, tHash(sid + 9.1)) * 0.6 * fine);
-    stone = mix(stone, vec3(0.15, 0.17, 0.11), step(0.88, tHash(sid + 4.4)) * 0.5 * fine);
+    vec3 stone = vec3(0.19, 0.178, 0.155) * (0.84 + 0.3 * mix(0.5, hs, fine));
+    stone = mix(stone, vec3(0.225, 0.17, 0.12), step(0.85, tHash(sid + 9.1)) * 0.35 * fine);
+    stone = mix(stone, vec3(0.15, 0.17, 0.115), step(0.9, tHash(sid + 4.4)) * 0.3 * fine);
     // Lime mortar in the joints, paler, recessed and shaded under each course.
-    float jx = gJoint(shSx, 0.06, shFw.x);
+    float jx = gJoint(shSx, 0.06, shFw.x) * mix(0.75, fract(shSx) < 0.5 ? 1.0 - shDropL : 1.0 - shDropR, fine);
     float jy = gJoint(shYr, 0.09, shFw.y);
     float joint = max(jx, jy);
     vec3 wallC = mix(stone, vec3(0.3, 0.29, 0.26), joint * 0.75);

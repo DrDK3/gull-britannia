@@ -74,6 +74,8 @@ export interface VesselState {
    * aboard, `since` seconds after she arrived and `left` before she leaves (Infinity overnight: nobody aboard).
    */
   deck?: { set: 0 | 1; since?: number; left?: number };
+  /** Gull Britannia: she is making sternway (a boat backing off a wall): the picture gives her no bow wave and no wake. */
+  astern?: boolean;
   /** Solid outlines for contact (the float and its tug for the Lower Ferry). */
   parts: VesselPart[];
   /** Keeping out of a sailing boat's way (COLREGs Rule 18(a)), for as long as she has to: +1 off to starboard, −1 to port. */
@@ -1208,7 +1210,7 @@ export class RiverTraffic {
     const p = this.landed(route, q.s, { n: p0.n, e: p0.e, heading: (lv ? facingAt(trip, q.s) : p0.dir) + q.crab }, ends);
     const heading = p.heading;
     const moving = epochMs < trip.t1 && k <= lastK;
-    return { ...base, n: p.n, e: p.e, heading, moving, sog: moving ? q.v : 0, phase: moving ? 'underway' : 'berthed', parts: [{ n: p.n, e: p.e, heading, length: spec.length, beam: spec.beam }] };
+    return { ...base, n: p.n, e: p.e, heading, moving, sog: moving ? q.v : 0, phase: moving ? 'underway' : 'berthed', astern: moving && !!lv && q.s < lv.astern, parts: [{ n: p.n, e: p.e, heading, length: spec.length, beam: spec.beam }] };
   }
 
   private readonly tripCache = new Map<string, Trip>();
@@ -1350,6 +1352,7 @@ export class RiverTraffic {
       out.push({
         id: m.id, name: m.marina, label: `${m.kind.label} ${m.outbound ? 'leaving' : 'returning to'} ${m.marina}`, unit: 0, kind: m.kind.kind,
         n: p.n, e: p.e, heading, moving: true, ram: false, length: m.length, beam: m.beam, sog: q.v, phase: q.hold ? 'holding' : 'underway',
+        astern: q.s < (m.trip.astern ?? 0), // Gull Britannia
         parts: [{ n: p.n, e: p.e, heading, length: m.length, beam: m.beam }],
       });
     }

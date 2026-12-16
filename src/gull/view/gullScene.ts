@@ -712,7 +712,9 @@ export class GullScene {
     const fn = camN - (f.z / fl) * 60;
     const wakes = [];
     for (const v of dart.vesselsNow) {
-      if (!v.moving || !(v.sog > 0.3)) continue;
+      // (the lead) Nor one making sternway: the wake is drawn from her bow aft, and a boat backing off a wall had a
+      // bow wave at the end she was leaving by and a wake where she had never been.
+      if (!v.moving || !(v.sog > 0.3) || v.astern) continue;
       const d = Math.hypot(v.e - fe, v.n - fn);
       if (d < 1500) wakes.push({ d, x: v.e, z: -v.n, hx: Math.sin(v.heading), hz: -Math.cos(v.heading), speed: v.sog, length: v.length, beam: v.beam });
     }

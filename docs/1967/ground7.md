@@ -17,7 +17,7 @@ second edition (about 1904, `25_inch/devon2nd`), and the six-inch National Grid 
   is 1.2 m high or more, damp streaks, ivy and fern in patches and weeds at its foot (`src/render/ground67/shelves.ts`).
   Which faces: a texture over the town grid made once the ground is cut (`setShelves`, from `src/render/dart.ts`),
   read in the shader with the face's own slope from the derivatives (a wall from about 37 degrees, wholly one by 44).
-  The stone's tones, the course height (0.27 m), stone lengths (0.35 to 0.8 m) and the coping (0.25 m) are A.
+  The stone's tones, the courses' depth (0.18 to 0.37 m, no two alike), stone lengths (0.28 to 0.58 m, with one joint in four left out for a long stone) and the coping (0.25 m) are A.
 - **Why not geometry.** A retaining wall drawn as its own mesh along each face is truer and would let the face stand
   upright, but it moves the ground (a bake of every grid on both hills with every scripted flight) and needs a mesh of
   its own for some hundreds of short walls. The painted wall reads right from the road and from a gull's height in
