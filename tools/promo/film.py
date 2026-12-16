@@ -424,14 +424,15 @@ class Film:
 
 def loudness(wav, target=-16.0):
     """The filter that brings a soundtrack to `target` LUFS: one gain for the whole film, from its measured loudness,
-    and a limiter 2 dB under full scale for the few bangs that would pass it. (A levelling filter that rides the gain
-    flattened the quiet before the tune and dipped the tune at every bang.)"""
+    and a limiter 3 dB under full scale for the few bangs that would pass it (at 2 dB the true peak after the AAC
+    coder was half a decibel under full scale). (A levelling filter that rides the gain flattened the quiet before
+    the tune and dipped the tune at every bang.)"""
     r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', wav, '-af', 'ebur128', '-f', 'null', '-'], capture_output=True, text=True)
     at = [ln for ln in r.stderr.split('\n') if ln.strip().startswith('I:')]
     lufs = float(at[-1].split()[1]) if at else -33.0
     gain = max(0.0, min(30.0, target - lufs))
     print('sound: %.1f LUFS as rendered, %.1f dB of gain to %.0f LUFS' % (lufs, gain, target), flush=True)
-    return 'volume=%.2fdB,alimiter=limit=0.794:attack=5:release=60:level=0' % gain
+    return 'volume=%.2fdB,alimiter=limit=0.708:attack=5:release=60:level=0' % gain
 
 
 def main():
@@ -442,10 +443,13 @@ def main():
         Image.fromarray(np.uint8(np.asarray(CARDS[a[k + 1]](float(a[k + 2]), o)))).save(a[2], quality=92)
         return 0
     if '--sound' in a:
-        # film.py <silent.mp4> <wav> <out.mp4> --sound: the picture as rendered (film.py <frames> - silent.mp4) with a
-        # soundtrack laid on it. No frame is drawn or encoded again, so a new mix costs seconds.
+        # film.py <silent.mp4> <wav> <out.mp4> --sound [kbit/s]: the picture as rendered (film.py <frames> - silent.mp4)
+        # with a soundtrack laid on it (256 kbit/s unless told). No frame is drawn or encoded again, so a new mix costs
+        # seconds, and a smaller film for sharing takes its sound from the mix, not from the master's coded sound.
+        k = a.index('--sound')
+        rate = (a[k + 1] if len(a) > k + 1 else '256') + 'k'
         cmd = ['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-i', a[0], '-i', a[1], '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy']
-        cmd += ['-af', loudness(a[1]), '-ar', '48000', '-c:a', 'aac', '-b:a', '256k', '-shortest', '-movflags', '+faststart', a[2]]
+        cmd += ['-af', loudness(a[1]), '-ar', '48000', '-c:a', 'aac', '-b:a', rate, '-shortest', '-movflags', '+faststart', a[2]]
         return subprocess.run(cmd).returncode
     film = Film(a[0])
     if '--still' in a:
