@@ -311,7 +311,8 @@ describe('a carriage at Kingswear', () => {
     expect(walk(outside(), 12), where()).toBe(true);
     expect(tr.carAt(g.pos), where()).toBeUndefined();
     expect(m.world.roomAt(g.pos.e, g.pos.n, g.pos.h)).toBeUndefined();
-    expect(m.world.rooms).toEqual([]);
+    // (The real town has rooms of its own: the Old Battery's.)
+    expect(m.world.rooms.some((r) => r.id === 'carriage')).toBe(false);
     // The train goes without her, and the file goes on.
     const gone = () => tr.leg === 'away' || (tr.leg === 'out' && Math.hypot(car.pose.e - g.pos.e, car.pose.n - g.pos.n) > 250);
     for (let i = 0; i < 420 * 60 && !gone(); i++) p.step();
