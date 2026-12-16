@@ -190,11 +190,28 @@ interface Profile {
 
 /** Gull Britannia: (ways) a road or path beyond the towns' grid is sampled this often (m), draped on the drawn ground. */
 const DRAPE_STEP_M = 2;
+/** Gull Britannia: (platforms, D136) a draped strip's top falls across by at most this (1 in 12): a lane benched into its hill. */
+const DRAPE_CROSS_MAX = 1 / 12;
 /** Gull Britannia: footpaths lower the town ground this far beyond their edges (m), to this far under them (m). */
 export const PATH_CLEAR = 3.6;
 export const PATH_UNDER = 0.06;
 /** Gull Britannia: (roads) a road's or a path's edge standing this far (m) over the ground beside it has a face drawn down. */
 const FACE_DROP_M = 0.12;
+// Gull Britannia: (the lead) `clearTar` leaves a point that is over a road's level by less than this (m): two roads that
+// meet on one level differ by a centimetre or two from sample to sample, and that is not earth on the tar.
+const CLEAR_TAR_M = 0.03;
+const CLEAR_TAR_REACH_M = 4;
+/**
+ * Gull Britannia: (platforms, D135) where `clearTar` works: the named places where two roads on different levels share
+ * a cell and earth lay across the lower one's tar (the lead's trial, lead/tar16). Over the whole town the rule traded
+ * buried tar for edges in the air (Kingswear's contour roads 3 to 4 m up with no face drawn), so it is kept to these,
+ * each read by the ways audit before and after (tests/fabric/wayAudit.test.ts, "keeps the earth off the tar"). Centre
+ * (e, n) and radius (m).
+ */
+export const TAR_PLACES: readonly { at: readonly [number, number]; r: number; name: string }[] = [
+  { at: [140, 130], r: 30, name: "Kingswear's Fore Street above the station" },
+  { at: [225, 186], r: 30, name: 'the Brixham Road junction' },
+];
 /** Gull Britannia: (roads) a road's corridor yields to another road's own strip: this far (m) is added to its distance. */
 const CORRIDOR_TIER = 1000;
 /** Gull Britannia: (roads) the narrowest pavement drawn (m): an old street's footway between the kerb and the house fronts. */
@@ -909,21 +926,54 @@ export class RoadNetwork {
 
   /**
    * Gull Britannia: (ways) how far the drawn top of a draped strip at lateral offset `off` (m, + left) from sample k
-   * stands over its level on the line: the drawn ground's own cross-fall there. 0 where the strip is not draped.
+   * stands over its level on the line. 0 where the strip is not draped.
+   * (platforms, D136) Not the drawn ground's own cross-fall any more: a lane draped on the hill tilted with it, banked
+   * like a track at (-1310, -80) with a parked car leaning 15 degrees on it. A real lane is benched into its hill: its
+   * top is a plane across falling at most DRAPE_CROSS_MAX (1 in 12) the way the ground falls, set so that neither edge
+   * is under the ground (`tilt`); the low side stands on the bank that `mesh` draws down to the ground (FACE_DROP_M).
    */
   cross(p: Profile, k: number, off: number): number {
-    if (!p.drape?.[k] || off === 0) return 0;
-    const le = -p.dn[k]!;
-    const ln = p.de[k]!;
-    return this.far(p.e[k]! + le * off, p.n[k]! + ln * off) - this.far(p.e[k]!, p.n[k]!);
+    if (!p.drape?.[k]) return 0;
+    // (A footpath still lies on the ground as drawn: nothing stands or drives on it that leans.)
+    if (p.c === 'f') return off === 0 ? 0 : this.far(p.e[k]! - p.dn[k]! * off, p.n[k]! + p.de[k]! * off) - this.far(p.e[k]!, p.n[k]!);
+    const [c, s] = this.tilt(p, k);
+    return c + s * off;
   }
 
   /** Gull Britannia: (ways) the same at a point (e, n) `side` m left of the line near sample k (and k2 along). */
   private crossAt(p: Profile, k: number, k2: number, e: number, n: number, side: number): number {
     if (!p.drape?.[k] || !p.drape[k2]) return 0;
-    const le = -p.dn[k]!;
-    const ln = p.de[k]!;
-    return this.far(e, n) - this.far(e - le * side, n - ln * side);
+    if (p.c === 'f') return this.far(e, n) - this.far(e + p.dn[k]! * side, n - p.de[k]! * side);
+    const [c, s] = this.tilt(p, k);
+    return c + s * side;
+  }
+
+  /** Gull Britannia: (platforms) each draped sample's bench, [rise of its middle over the line's level, fall across]. */
+  private readonly tilts = new WeakMap<Profile, Float32Array>();
+
+  /**
+   * Gull Britannia: (platforms, D136) a draped sample's bench: its top across is `h + c + s·off` for a lateral offset
+   * `off` (m, + left), `s` the ground's fall from edge to edge held to DRAPE_CROSS_MAX, and `c` the least rise that
+   * keeps both edges (the pavement's back where there is one) on or over the drawn ground.
+   */
+  private tilt(p: Profile, k: number): [number, number] {
+    let t = this.tilts.get(p);
+    if (!t) this.tilts.set(p, (t = new Float32Array(p.h.length * 2).fill(Number.NaN)));
+    if (Number.isNaN(t[2 * k]!)) {
+      const le = -p.dn[k]!;
+      const ln = p.de[k]!;
+      const w = p.w + Math.max(0, p.pave);
+      const e = p.e[k]!;
+      const n = p.n[k]!;
+      const g0 = this.far(e, n);
+      const gl = this.far(e + le * w, n + ln * w);
+      const gr = this.far(e - le * w, n - ln * w);
+      const sl = Math.max(-DRAPE_CROSS_MAX, Math.min(DRAPE_CROSS_MAX, (gl - gr) / (2 * w)));
+      const c = Math.max(gl - sl * w, gr + sl * w, g0) - g0;
+      t[2 * k] = c;
+      t[2 * k + 1] = sl;
+    }
+    return [t[2 * k]!, t[2 * k + 1]!];
   }
 
   /** Gull Britannia: (roads) a flight's tread top at distance s along it. */
@@ -1265,6 +1315,108 @@ export class RoadNetwork {
       }
     }
     return best;
+  }
+
+  /**
+   * Gull Britannia: (the lead; the owner, 16 Dec 2026: "many seem to have breaks in the road") no earth on the tar.
+   * `carve` gives each grid point the level of its nearest road, so where two roads on different levels share a cell
+   * (a raised walk beside a street, a side road leaving a main road on a hill) a point at the upper road's level stood
+   * inside the lower road's strip or a cell from it, and the ground's triangles lay over the lower road's tar as
+   * wedges of earth: Kingswear's Fore Street above the station, the Brixham Road junction (566 m in Kingswear alone
+   * by the ways audit). Here every grid point within a carved road's strip and one cell beyond it (the reach of a
+   * triangle that covers any of the strip) is lowered, never raised, to just under that road: the lower road wins,
+   * and the upper one stands on the wall or bank that `mesh` draws down its edge (FACE_DROP_M). Called on the ground
+   * after the houses' shelves are cut, in src/render/dart.ts and in the tests' real town, so the street's ground
+   * (`streetGroundAt`), which the terrace rule, the storeys and the trees read, is as `carve` left it. `railBed`
+   * points are left alone, as in `carve`. Returns how many points it lowered.
+   */
+  clearTar(values: Float32Array, railBed?: Uint8Array): number {
+    const t = this.town;
+    if (!t) return 0;
+    const S = ROAD_STYLE;
+    // A footpath keeps the ground under its own strip, as in `carve`: a path along a bank above a road keeps its bank.
+    const paths = new Uint8Array(values.length);
+    for (const p of this.profiles) {
+      if (!p.carved || p.c !== 'f') continue;
+      const R = p.w + 1;
+      for (let k = 0; k < p.h.length; k++) {
+        const e = p.e[k]!;
+        const n = p.n[k]!;
+        const i0 = Math.max(0, Math.floor((e - R - t.e0) / t.cell - 0.5));
+        const i1 = Math.min(t.nx - 1, Math.ceil((e + R - t.e0) / t.cell - 0.5));
+        const j0 = Math.max(0, Math.floor((n - R - t.n0) / t.cell - 0.5));
+        const j1 = Math.min(t.ny - 1, Math.ceil((n + R - t.n0) / t.cell - 0.5));
+        for (let j = j0; j <= j1; j++) {
+          const gn = t.n0 + (j + 0.5) * t.cell;
+          for (let i = i0; i <= i1; i++) {
+            const ve = t.e0 + (i + 0.5) * t.cell - e;
+            const vn = gn - n;
+            if (Math.abs(ve * p.de[k]! + vn * p.dn[k]!) <= S.step && Math.abs(-ve * p.dn[k]! + vn * p.de[k]!) <= R) paths[j * t.nx + i] = 1;
+          }
+        }
+      }
+    }
+    // Each road's level at a point is its nearest sample's, as in `carve` (the lowest of every sample in reach would
+    // dig a trench along a road that climbs); the point takes the lowest of the roads in reach.
+    const low = new Float32Array(values.length).fill(Infinity);
+    const near = new Float32Array(values.length).fill(Infinity);
+    const level = new Float32Array(values.length);
+    const whose = new Int32Array(values.length).fill(-1);
+    for (let pi = 0; pi < this.profiles.length; pi++) {
+      const p = this.profiles[pi]!;
+      if (!p.carved || p.c === 'f') continue;
+      const R = p.w + p.pave + CLEAR_TAR_REACH_M;
+      const N = p.h.length;
+      for (let k = 0; k < N; k++) {
+        const e = p.e[k]!;
+        const n = p.n[k]!;
+        const kw = contourGround(e, n);
+        const i0 = Math.max(0, Math.floor((e - R - t.e0) / t.cell - 0.5));
+        const i1 = Math.min(t.nx - 1, Math.ceil((e + R - t.e0) / t.cell - 0.5));
+        const j0 = Math.max(0, Math.floor((n - R - t.n0) / t.cell - 0.5));
+        const j1 = Math.min(t.ny - 1, Math.ceil((n + R - t.n0) / t.cell - 0.5));
+        for (let j = j0; j <= j1; j++) {
+          const gn = t.n0 + (j + 0.5) * t.cell;
+          for (let i = i0; i <= i1; i++) {
+            const ge = t.e0 + (i + 0.5) * t.cell;
+            const ve = ge - e;
+            const vn = gn - n;
+            const along = ve * p.de[k]! + vn * p.dn[k]!;
+            if (Math.abs(along) > S.step) continue;
+            const lat = Math.abs(-ve * p.dn[k]! + vn * p.de[k]!);
+            if (lat > R) continue;
+            const v = j * t.nx + i;
+            if (railBed?.[v]) continue;
+            if (paths[v] && lat > p.w + p.pave) continue;
+            if (whose[v] !== pi) {
+              if (whose[v]! >= 0 && level[v]! < low[v]!) low[v] = level[v]!;
+              whose[v] = pi;
+              near[v] = Infinity;
+            }
+            const d = Math.hypot(along, lat);
+            if (d >= near[v]!) continue;
+            near[v] = d;
+            level[v] = (kw ? p.h[k]! : RoadNetwork.levelAlong(p, k, along)) - S.under;
+          }
+        }
+      }
+    }
+    let lowered = 0;
+    // (platforms) Only at the named places (TAR_PLACES).
+    const placed = (v: number) => {
+      const e = t.e0 + ((v % t.nx) + 0.5) * t.cell;
+      const n = t.n0 + (Math.floor(v / t.nx) + 0.5) * t.cell;
+      return TAR_PLACES.some((q) => Math.hypot(e - q.at[0], n - q.at[1]) <= q.r);
+    };
+    for (let v = 0; v < values.length; v++) {
+      if (whose[v]! < 0 || !placed(v)) continue;
+      const l = Math.min(low[v]!, level[v]!);
+      if (values[v]! > l + CLEAR_TAR_M) {
+        values[v] = l;
+        lowered++;
+      }
+    }
+    return lowered;
   }
 
   /**

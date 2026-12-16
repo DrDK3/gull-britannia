@@ -98,11 +98,14 @@ export function realTownData(): RealTown {
   net.fitToBuildings(standingHouses(features.buildings.filter((b) => !overThePavement(b.r))));
   const reached = new Uint8Array(filled.length);
   // As src/render/dart.ts: no footpath's bench in the railway's bed (src/render/layout67/railBed.ts).
-  const carved = net.carve(filled, reached, features.railway ? railBedMask(t, features.railway.lines) : undefined);
+  const railBed = features.railway ? railBedMask(t, features.railway.lines) : undefined;
+  const carved = net.carve(filled, reached, railBed);
   // As src/render/dart.ts: a shelf cut for every house on a hillside, after the roads (src/render/layout67/hillCut.ts).
   const uncut = Float32Array.from(carved);
   const asLeft = { surfaceAt: (e: number, n: number) => net.surfaceAt(e, n), groundAt: (e: number, n: number) => rdycPlatformAt(e, n) ?? sample(uncut, e, n) ?? geo.bedElevation(n, e) };
   cutBehindHouses(t, carved, housesToCut(features.buildings, asLeft), roadPoints(reached));
+  // As src/render/dart.ts: no earth on the tar where two roads on different levels share a cell, after the shelves.
+  net.clearTar(carved, railBed);
   const cut = Float32Array.from(carved);
   // handoff: (kingswear3) as src/render/dart.ts: Kingswear's platform 2 road on its formation, after the roads.
   if (features.railway) layKingswearFormation({ ...t, values: carved }, features.railway.lines);

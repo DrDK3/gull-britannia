@@ -353,6 +353,9 @@ export class DartScene {
           const asLeft = { surfaceAt: (e: number, n: number) => roadNet.surfaceAt(e, n), groundAt: (e: number, n: number) => rdycPlatformAt(e, n) ?? townGround(street, e, n) ?? base.geo.bedElevation(n, e) };
           cutBehindHouses(t.spec, values, housesToCut(base.features.buildings, asLeft, base.era === '1967'), roadPoints(reached));
         }
+        // Gull Britannia: (the lead; owner, 16 Dec 2026) no earth on the tar where two roads on different levels share a
+        // cell: after the shelves, so the street's ground is as the roads left it (RoadNetwork.clearTar).
+        this.roadNet.clearTar(values, railBed);
         shelves = { uncut: carved, cut: values };
         input = { ...base, town: { ...t, values } };
       }
@@ -960,7 +963,16 @@ export class DartScene {
     // Gull Britannia: (platforms) what a wall's windows and doors keep clear of: the higher of that ground and the ground
     // as it is drawn (`drawnGroundAt`: the grid's points drawn up to the walls), which by a wall stood a metre and more
     // over the grid's bilinear sample: windows were drawn under the turf. Its foot still reaches the lower of the two.
-    const sillSurfaces: Surfaces = { surfaceAt: surfaces.surfaceAt, groundAt: (e, n) => Math.max(surfaces.groundAt(e, n), this.townDrawing()?.at(e, n) ?? -Infinity) };
+    // It is read about the point (0.8 m out: FACE_OUT_M) and 0.35 m round it, so the ground half a metre from the wall,
+    // where the drawn ground's slope by a wall is steepest, is under the sills too.
+    const drawnNear = (e: number, n: number) => {
+      const at = this.townDrawing()?.at;
+      if (!at) return -Infinity;
+      let m = at(e, n) ?? -Infinity;
+      for (const [de, dn] of SILL_RING) m = Math.max(m, at(e + de, n + dn) ?? -Infinity);
+      return m;
+    };
+    const sillSurfaces: Surfaces = { surfaceAt: surfaces.surfaceAt, groundAt: (e, n) => Math.max(surfaces.groundAt(e, n), drawnNear(e, n)) };
     const tideSurfaces = onRiverWall(surfaces); // Gull Britannia: (the lead, O-16) the ground a house at the tide believes
     // Gull Britannia: (the lead, O-44) the terrace rule reads the ground as the roads left it, not the houses' shelves.
     const streetSurfaces: Surfaces = { surfaceAt: surfaces.surfaceAt, groundAt: (e, n) => this.streetGroundAt(e, n) };
@@ -2066,6 +2078,8 @@ export class DartScene {
 }
 
 /** Storey height (m): typical of the terraces (E). Gull Britannia: (facades) the bays are src/render/fabric/bays.ts's. */
+// Gull Britannia: (platforms) where a wall's sills read the drawn ground round a point (src/render/dart.ts sillSurfaces).
+const SILL_RING: readonly (readonly [number, number])[] = [0, 1, 2, 3, 4, 5].map((k) => [0.35 * Math.cos((k * Math.PI) / 3), 0.35 * Math.sin((k * Math.PI) / 3)] as const);
 const STOREY_M = 2.8;
 
 /**
