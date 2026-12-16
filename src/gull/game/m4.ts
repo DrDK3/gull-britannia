@@ -951,7 +951,9 @@ export class Mission4 extends Mission {
     il.lastSeen = { ...g.pos };
     il.suspicion = Math.max(il.suspicion, SUSPICIOUS_AT + 10);
     const looks = pool('m4', 'ilyin').extra!['looks']!;
-    il.say(looks[Math.min(this.letterLooks - 1, looks.length - 1)]!, 3.4);
+    // Said once he has turned his question on it, over the line a question starts with.
+    const line = looks[Math.min(this.letterLooks - 1, looks.length - 1)]!;
+    this.after(0.25, () => il.say(line, 3.6));
     this.beatOnce('m4.letter_seen');
   }
 
