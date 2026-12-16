@@ -54,7 +54,10 @@ export type CastId =
   | 'sinitsyn'
   | 'drozdov'
   | 'petukhov'
-  | 'vorobyov';
+  | 'vorobyov'
+  | 'baklanov'
+  | 'kasha'
+  | 'pelmen';
 
 export type Side = 'section-g' | 'wing' | 'town' | 'garrison' | 'boat';
 

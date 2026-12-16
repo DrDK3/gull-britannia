@@ -36,16 +36,17 @@
  * gunnery view, from the same list (GarrisonPlay.shots).
  */
 import { ALERT_TOP, AlertLevel, HEAT } from './alert';
+export { CHASE, HOME, ShipGull, Wingman } from './m7home';
 import { CRUISER, GALLEY_VENT, HALF_LENGTH, MOUNT37, MOUNTS_37, TIER2_Y, cruiserAt, deckAt, deckHalfAt, inCruiser } from './cruiser';
 import { windOf } from './flight/wind';
 import { Decoder } from './decode';
-import { Mode, RADIUS, type Gull, type GullProfile } from './gull';
+import { Mode, RADIUS, type GullProfile } from './gull';
 import { ItemState, type Item } from './items';
 import { Mission, type DropPoint, type GradeBand, type MissionConditions, type Npc, type Poop, type PoopTarget, type Prop } from './mission';
-import { AllyGull, AllyState } from './parade';
+import { CHASE, COOKS_PLATFORM_Y, COOKS_ROOST, HOME, ShipGull, Wingman } from './m7home';
 import { Rng } from './rng';
 import { M7_STORY, barks, beat, objectiveText, perch, remark, tagOf, toast, type CastId } from './story';
-import { v3, type Solid, type V3, type World } from './world';
+import { dist as dist3, v3, type Solid, type V3, type World } from './world';
 
 /**
  * Saturday 17 June 1967, 10.50 British Summer Time (09.50 UTC), the morning after File 6: two and a quarter hours into
@@ -159,21 +160,50 @@ export const GUNS = {
  * `lead` s), none before its time after the hit (`at`: the cease-fire's toast with the first of its), and the sheet
  * comes `sheet` s after the last, or `cap` s after the hit at the latest. Before, eight lines went on the air in
  * fifteen seconds as the file ended, and a stranger who hit had 16 s of reading waiting.
+ *
+ * (homeward, D94) They are said over the way home now, not over a stopped gull, and the chase's in the same turn
+ * (lines said beside the queue jumped it: a cook's remark aired before the hit that set it off). Each waits for its
+ * `gate`, and one whose gate can no longer open is passed over: 'hit' at once; 'chaseOn' once the cooks' gulls are off
+ * the mast (passed over if the lead was home first); 'seen' once Baklanov has seen them off, 'gaveUp' once they have
+ * turned back by themselves (each passed over on the other way); 'chase' once the chase is over by either; 'home' once
+ * the lead is on the Dorothy May; 'baklanov' once he is aboard too (passed over HOME.bakWait s after the lead is home).
+ * A line marked `away` is passed over if the lead is home before it ("Come back to the boat"). Mother's warning at the
+ * chase is urgent and said by the chase itself. The file ends HOME.cap s after the hit at the latest.
  */
-export const ENDING: { lead: number; sheet: number; cap: number; lines: readonly { id: string; n: number; at: number }[] } = {
+export type EndGate = 'hit' | 'chaseOn' | 'seen' | 'gaveUp' | 'chase' | 'home' | 'baklanov';
+export const ENDING: { lead: number; sheet: number; cap: number; bakWait: number; lines: readonly { id: string; n: number; at: number; gate: EndGate; away?: boolean }[] } = {
   lead: 0.5,
   sheet: 3,
-  cap: 50,
+  cap: HOME.cap,
+  bakWait: 20,
   lines: [
-    { id: 'm7.hit', n: 0, at: 0 },
-    { id: 'm7.hit', n: 1, at: 0 },
-    { id: 'm7.hit', n: 2, at: 0 },
-    { id: 'm7.cease', n: 0, at: 6 },
-    { id: 'm7.cease', n: 1, at: 6 },
-    { id: 'm7.lead', n: 0, at: 10 },
-    { id: 'm7.lead', n: 1, at: 10 },
-    { id: 'm7.widger', n: 0, at: 15 },
+    { id: 'm7.hit', n: 0, at: 0, gate: 'hit' },
+    { id: 'm7.hit', n: 1, at: 0, gate: 'hit' },
+    { id: 'm7.cooks', n: 0, at: 0, gate: 'chaseOn' },
+    { id: 'm7.seenOff', n: 0, at: 0, gate: 'seen' },
+    { id: 'm7.seenOff', n: 1, at: 0, gate: 'seen' },
+    { id: 'm7.giveUp', n: 0, at: 0, gate: 'gaveUp' },
+    { id: 'm7.hit', n: 2, at: 6, gate: 'chase' },
+    { id: 'm7.cease', n: 0, at: 6, gate: 'chase' },
+    { id: 'm7.cease', n: 1, at: 6, gate: 'chase', away: true },
+    { id: 'm7.lead', n: 0, at: 10, gate: 'chase' },
+    { id: 'm7.lead', n: 1, at: 10, gate: 'chase' },
+    { id: 'm7.home', n: 0, at: 0, gate: 'home' },
+    { id: 'm7.home', n: 1, at: 0, gate: 'baklanov' },
+    { id: 'm7.widger', n: 0, at: 0, gate: 'home' },
   ],
+};
+
+/** (homeward) What the screen names on the way home (Mission7.homeKey). */
+export type HomeKey = 'up' | 'off' | 'offAfter' | 'low' | 'lowBak' | 'fly' | 'land';
+export const HOME_PROMPT: Readonly<Record<HomeKey, string>> = {
+  up: 'Take off: {flap}. Then home to the Dorothy May, low.',
+  off: 'Fly low, off her side and out over the lighters. Her gulls will not come under seven metres.',
+  offAfter: 'Fly off her side, out over the lighters. Then home to the Dorothy May.',
+  low: 'Fly low, under seven metres. Her gulls will not come down to the water.',
+  lowBak: 'Fly low, for the Dorothy May. Baklanov has her gulls.',
+  fly: 'Fly home to the Dorothy May, dead ahead of her. Mr Tozer has the kettle on.',
+  land: 'Land on the Dorothy May’s wheelhouse: hold {land} at the marker.',
 };
 
 /** On her deck on its feet this long (s) and the boatswain's hose sweeps the gull off. */
@@ -195,55 +225,6 @@ export const NOW = { lead: 0.3, hold: 0.45 } as const;
 const O = (id: string) => objectiveText('m7', id);
 const P = (id: string) => perch('m7', id);
 const T = (key: string) => toast('m7', key);
-
-/** A gull of the Wing that flies where File 7 sends it (the view draws it as any ally: pos, vel, yaw, state). */
-export class Wingman extends AllyGull {
-  /** Where it is going, in order; empty when it has arrived. */
-  private way: V3[] = [];
-  /** Sitting somewhere that is not its roost (Gristle on the tub). */
-  away: V3 | undefined;
-  speed = 15;
-
-  constructor(callsign: string, roost: V3, rng: Rng, yaw: number) {
-    super(callsign, roost, { x: 0, y: 0, z: 0 }, rng);
-    this.yaw = yaw;
-  }
-
-  get flying(): boolean {
-    return this.way.length > 0;
-  }
-
-  /** Fly by these points and settle on the last. */
-  send(way: V3[], settle: V3 | undefined): void {
-    this.way = way.map((p) => ({ ...p }));
-    this.away = settle ? { ...settle } : undefined;
-    this.state = AllyState.Circle;
-  }
-
-  override update(dt: number, _leader: Gull, _spawnPoop: (pos: V3, vel: V3) => void): void {
-    const next = this.way[0];
-    if (!next) {
-      this.vel = v3();
-      this.flapping = false;
-      this.state = AllyState.Roost;
-      this.pos = { ...(this.away ?? this.roost) };
-      return;
-    }
-    const d = v3(next.e - this.pos.e, next.n - this.pos.n, next.h - this.pos.h);
-    const l = Math.hypot(d.e, d.n, d.h);
-    const step = this.speed * dt;
-    if (l <= step) {
-      this.pos = { ...next };
-      this.way.shift();
-      return;
-    }
-    this.vel = v3((d.e / l) * this.speed, (d.n / l) * this.speed, (d.h / l) * this.speed);
-    this.pos = v3(this.pos.e + this.vel.e * dt, this.pos.n + this.vel.n * dt, this.pos.h + this.vel.h * dt);
-    this.yaw = Math.atan2(d.e, d.n);
-    this.flapping = true;
-    this.flapPhase += dt * 9;
-  }
-}
 
 /** (seventh, X-1) What the screen names at the ventilator (Mission7.ventKey). */
 export type VentKey = 'deck' | 'deckOff' | 'climb' | 'over' | 'now';
@@ -271,7 +252,7 @@ export class Mission7 extends Mission {
   private nextBurst = 0;
   /** Bursts on their way: when and where each goes off. */
   private readonly bursts: { at: number; to: V3 }[] = [];
-  readonly tally = { bursts: 0, chalked: 0, near: 0, lays: 0, swept: 0, deck: 0, passes: 0, missed: 0 };
+  readonly tally = { bursts: 0, chalked: 0, near: 0, lays: 0, swept: 0, deck: 0, passes: 0, missed: 0, cuffed: 0, cuffTumbles: 0 };
   /** The gull is on a pass down the lane, and has been past the ladder on it. */
   private onPass = false;
   /** The pass last counted as missed (a drop still falling when the pass ended may yet go in). */
@@ -309,7 +290,24 @@ export class Mission7 extends Mission {
   walkInSkipped = false;
   readonly decoder: Decoder;
   private decodeWanted = false;
-  baklanov!: Wingman;
+  baklanov!: ShipGull;
+  /** (homeward) The way home: the cooks' gulls, the chase ('mast' until it begins, 'over' once seen off or given up). */
+  readonly cooks: ShipGull[] = [];
+  chase: 'mast' | 'on' | 'over' = 'mast';
+  chaseAt = -1;
+  chaseEnd = -1;
+  /** Seen off by Baklanov (fed), or given up at her range or for lunch. */
+  seenOff = false;
+  gaveUp = false;
+  /** The chase began at all; and they turned back with a word (at her range, or for lunch). */
+  chased = false;
+  private gaveUpSaid = false;
+  /** When the lead was home on the Dorothy May (the mission's time), or -1. */
+  homeAt = -1;
+  private lastCuff = -Infinity;
+  /** Baklanov's part: to the ladder, then at her gulls; with the lead home; settled aboard. */
+  private bakLeg: 'punt' | 'ladder' | 'at' | 'escort' | 'aboard' = 'punt';
+  private bakSit = v3();
   chips!: Item;
   puntDrop!: DropPoint;
   private house = v3();
@@ -360,8 +358,9 @@ export class Mission7 extends Mission {
     this.title = M7_STORY.title;
     this.lunchExpected = false;
     // (seventh, X-2) A postscript's par: the walk-in, one pass and the last words take a lead who knows the way about
-    // ninety seconds of play (the decode sheet stops the clock), and the literal stranger 100 to 170.
-    this.parTime = 150;
+    // ninety seconds of play (the decode sheet stops the clock), and the literal stranger 100 to 170. (homeward, D94)
+    // The way home after the samovar adds about forty.
+    this.parTime = 190;
     this.alarmedBeat = 'm7.alarmed';
     const W = this.world;
     const wl = W.waterLevel;
@@ -478,7 +477,8 @@ export class Mission7 extends Mission {
         data: { halfL: PUNT.halfL, halfW: PUNT.halfW, top: PUNT.top, stemX: -PUNT.x, stemZ: -HALF_LENGTH - PUNT.z },
         solids: [{ solid: this.box(c.e, c.n, -H, PUNT.halfW, PUNT.halfL, wl - 0.25, wl + PUNT.top, 'punt'), dh0: -0.25, dh1: PUNT.top }],
       });
-      this.baklanov = new Wingman('Baklanov', this.at(PUNT.x, PUNT.z + 0.8, PUNT.top + 0.22), new Rng(4127), H);
+      this.baklanov = new ShipGull('Baklanov', this.at(PUNT.x, PUNT.z + 0.8, PUNT.top + 0.22), new Rng(4127), H);
+      this.baklanov.pace = CHASE.bakSpeed;
       this.allies.push(this.baklanov);
       this.addPerch('punt', this.at(PUNT.x, PUNT.z - 0.75, PUNT.top), P('punt').name, P('punt').hint, this.at(PUNT.x, PUNT.z + 0.8, PUNT.top + 0.3));
       this.puntDrop = this.addDrop('punt', this.at(PUNT.x, PUNT.z - 0.15, PUNT.top), 'the gull on the punt', ['chips'], 'nest', 2.4);
@@ -505,6 +505,17 @@ export class Mission7 extends Mission {
       this.allies.push(w);
       if (k === 0) this.gristle = w;
     });
+    // (homeward) The galley's gulls on the mainmast's platform, five metres from the ventilator, all morning. Their own
+    // random streams: the mission's is the guns'.
+    COOKS_ROOST.forEach((c, k) => {
+      const w = new ShipGull(k === 0 ? 'Kasha' : 'Pelmen', this.at(c.x, c.z, COOKS_PLATFORM_Y + 0.22), new Rng(7101 + k), H + (k === 0 ? -1 : 1) * Math.PI / 2);
+      this.allies.push(w);
+      this.cooks.push(w);
+    });
+    {
+      const h = house;
+      this.bakSit = v3(h.e - Math.cos(M7.dorothy.yaw) * 0.5, h.n + Math.sin(M7.dorothy.yaw) * 0.5, h.h + 0.22);
+    }
     const lp = this.at(-(LIGHTER_IN + LIGHTER.beam / 2), L1.z1 - LIGHTER.stackAft - 2.5, LIGHTER.stack);
     this.addPerch('lighter', lp, P('lighter').name, P('lighter').hint, this.ladderMark());
 
@@ -516,6 +527,7 @@ export class Mission7 extends Mission {
     this.addObjective('bows', O('bows'), () => this.gate(), false, 'hidden');
     this.addObjective('side', O('side'), () => this.stem(), false, 'hidden');
     this.addObjective('vent', O('vent'), () => this.ventTop(), false, 'hidden');
+    this.addObjective('home', O('home'), () => this.homeMark(), false, 'hidden');
     this.addObjective('ask', O('ask'), undefined, true);
     this.addObjective('clean', O('clean'), undefined, true);
     this.deadline = { label: 'Tea', clock: '11.00', at: TEA_S };
@@ -997,6 +1009,7 @@ export class Mission7 extends Mission {
     this.tickPass(dt);
     this.tickDeck(dt);
     this.tickTalk(dt);
+    this.tickHome(dt);
     this.tickEnd();
     if (this.hit || this.fired) return;
     const m = this.elapsed;
@@ -1046,6 +1059,9 @@ export class Mission7 extends Mission {
     if (t !== this.ventTarget || p.fromFlock || this.hit) return;
     this.hit = true;
     this.hitAt = this.elapsed;
+    // (the lead) The tea is spoilt: its clock comes off the plate. It ran on over the way home, and inside its last two
+    // minutes it made every line of the ending urgent (Mission.urgentMoment).
+    this.deadline = undefined;
     this.hitPass = Math.max(1, this.tally.passes);
     if (this.missedOn === this.tally.passes && this.tally.missed > 0) this.tally.missed--;
     this.hitBlind = this.tubBlind > 0;
@@ -1057,11 +1073,9 @@ export class Mission7 extends Mission {
     // A lead who knew the way and left him tapping: those orders were not done. He comes over all the same.
     for (const id of ['chips', 'code']) if (this.objectiveState(id) !== 'done') this.setObjective(id, 'failed');
     if (this.chips.state === ItemState.Held) this.beak = undefined;
-    this.after(3, () => {
-      const h = this.house;
-      const sit = v3(h.e - Math.cos(M7.dorothy.yaw) * 0.5, h.n + Math.sin(M7.dorothy.yaw) * 0.5, h.h + 0.22);
-      this.baklanov.send([this.at(PUNT.x, PUNT.z - 25, 3), v3(sit.e, sit.n, sit.h + 2.5), sit], sit);
-    });
+    // (homeward) The way home: the cooks' gulls come off the mainmast after CHASE.delay (tickHome).
+    this.setObjective('home', 'active');
+    this.chaseAt = this.elapsed + CHASE.delay;
     if (this.objectiveState('clean') === 'active') this.completeObjective('clean');
     this.toast(T('hit'), 'good');
     this.sfx('tea', this.ventTop(), 2);
@@ -1070,7 +1084,7 @@ export class Mission7 extends Mission {
     this.tickEnd();
   }
 
-  /** (seventh, X-1) The last words, in turn (ENDING); then the sheet. */
+  /** (seventh, X-1) The last words, in turn (ENDING), each at its gate (homeward); then the sheet. */
   private tickEnd(): void {
     if (!this.hit || this.completed) return;
     const since = this.elapsed - this.hitAt;
@@ -1078,6 +1092,12 @@ export class Mission7 extends Mission {
     const late = since > ENDING.cap - ENDING.sheet;
     if (!late && this.endN < L.length) {
       const l = L[this.endN]!;
+      const gate = this.gateOpen(l.gate);
+      if (gate === 'skip' || (l.away && this.homeAt >= 0)) {
+        this.endN++;
+        return;
+      }
+      if (gate === 'wait') return;
       // The first line at once; each after it when the one before is read, and not before its time.
       // (A line after colour waits for a quiet radio: colour is said only into one, and a line over it cuts it off.)
       const prev = L[this.endN - 1];
@@ -1089,7 +1109,212 @@ export class Mission7 extends Mission {
       this.endN++;
       return;
     }
-    if (late || this.teachFree() <= this.elapsed + ENDING.lead) this.completeMission(ENDING.sheet);
+    if (late && this.objectiveState('home') === 'active') this.setObjective('home', 'failed');
+    if (late || (this.homeAt >= 0 && this.teachFree() <= this.elapsed + ENDING.lead)) this.completeMission(ENDING.sheet);
+  }
+
+  /** (homeward) Whether a last line's gate is open (ENDING), shut for now, or never to open ('skip'). */
+  private gateOpen(gate: EndGate): 'open' | 'wait' | 'skip' {
+    const over = this.chase === 'over';
+    const at = (open: boolean, never = false): 'open' | 'wait' | 'skip' => (open ? 'open' : never ? 'skip' : 'wait');
+    switch (gate) {
+      case 'hit':
+        return 'open';
+      case 'chaseOn':
+        return at(this.chased, over && !this.chased);
+      case 'seen':
+        return at(this.seenOff, over && !this.seenOff);
+      case 'gaveUp':
+        return at(over && this.gaveUpSaid, over && !this.gaveUpSaid);
+      case 'chase':
+        return at(over);
+      case 'home':
+        return at(this.homeAt >= 0);
+      case 'baklanov':
+        return at(this.homeAt >= 0 && this.bakLeg === 'aboard' && !this.baklanov.flying, this.homeAt >= 0 && this.elapsed - this.homeAt > ENDING.bakWait);
+    }
+  }
+
+  // ------------------------------------------------------------------ the way home (homeward, D94)
+
+  /** On the Dorothy May: on its feet or afloat, within HOME.reach of her middle and no higher than her wheelhouse. */
+  isHome(): boolean {
+    const g = this.gull;
+    if (g.isAirborne() || g.mode === Mode.Tumble) return false;
+    const d = M7.dorothy;
+    return Math.hypot(g.pos.e - d.e, g.pos.n - d.n) <= HOME.reach && g.pos.h - this.world.waterLevel <= 0.95 + HOME.over;
+  }
+
+  /** Near her: over her plan, over the lane and the lighters, or close under her starboard side (her frame). */
+  private nearHer(p: V3 = this.gull.pos): boolean {
+    const { x, z } = inCruiser(p.e, p.n);
+    if (Math.abs(z) > HALF_LENGTH + 4) return false;
+    const zc = Math.max(-HALF_LENGTH, Math.min(HALF_LENGTH, z));
+    return x < 0 ? -x <= Math.max(deckHalfAt(zc) + 3, z >= LIGHTERS[0]!.z0 - 4 && z <= LIGHTERS[2]!.z1 + 4 ? LIGHTER_OUT + 2 : 0) : x <= deckHalfAt(zc) + 3;
+  }
+
+  /** The marker home: off her side, abeam, while the gull is near her; then the Dorothy May's wheelhouse. */
+  homeMark(): V3 {
+    const g = this.gull.pos;
+    if (!this.nearHer(g)) return { ...this.house };
+    const { x, z } = inCruiser(g.e, g.n);
+    const zc = Math.max(-HALF_LENGTH + 25, Math.min(HALF_LENGTH - 15, z));
+    // Her port side, the way the lead came in, unless it is over her starboard half: her funnels and her bridge
+    // are between (a pilot was held against the fore funnel for twenty seconds on its way to port).
+    return x < 0.5 ? this.at(-(LIGHTER_OUT + HOME.offOut), zc, HOME.offY) : this.at(deckHalfAt(zc) + HOME.offOut, zc, HOME.offY);
+  }
+
+  /**
+   * The cooks' gulls' floor at `p` (m over the water): CHASE.floor off her; over her plan and over the lane, her deck
+   * and CHASE.overDeck (they go neither under her side nor under her booms).
+   */
+  chaseFloor(p: V3): number {
+    const { x, z } = inCruiser(p.e, p.n);
+    if (Math.abs(z) > HALF_LENGTH + 2) return CHASE.floor;
+    const zc = Math.max(-HALF_LENGTH, Math.min(HALF_LENGTH, z));
+    const over = Math.abs(x) <= deckHalfAt(zc) + 1;
+    const lane = x < 0 && -x <= LIGHTER_OUT + 1 && z >= LIGHTERS[0]!.z0 - 2 && z <= LIGHTERS[2]!.z1 + 2;
+    return over || lane ? Math.max(CHASE.floor, deckAt(zc) + CHASE.overDeck) : CHASE.floor;
+  }
+
+  /** The lead is where her gulls can reach it: in the air or on its feet, at or above their floor. */
+  reachable(): boolean {
+    const g = this.gull;
+    if (g.mode === Mode.Tumble || g.mode === Mode.Water) return false;
+    return g.pos.h - this.world.waterLevel >= this.chaseFloor(g.pos);
+  }
+
+  /** Baklanov was fed: the walk-in done (or skipped by a test of the run, which stands for it). */
+  get fed(): boolean {
+    return this.met;
+  }
+
+  private tickHome(dt: number): void {
+    if (!this.hit || this.completed) return;
+    const g = this.gull;
+    const m = this.elapsed;
+    const wl = this.world.waterLevel;
+    if (this.homeAt < 0 && this.isHome()) {
+      this.homeAt = m;
+      this.completeObjective('home');
+      if (this.chase === 'on') this.endChase('home');
+      else if (this.chase === 'mast') this.chase = 'over';
+    }
+    if (this.chase === 'mast' && m >= this.chaseAt && this.homeAt < 0) this.startChase();
+    if (this.chase === 'on') {
+      const q = inCruiser(g.pos.e, g.pos.n);
+      if (this.fed && this.bakLeg === 'at' && this.cooks.some((c) => dist3(c.pos, this.baklanov.pos) < CHASE.seeOff)) this.endChase('seen');
+      else if (Math.hypot(q.x, Math.max(0, Math.abs(q.z) - HALF_LENGTH)) > GUNS.range) this.endChase('range');
+      else if (m - this.chaseAt > CHASE.max) this.endChase('lunch');
+    }
+    if (this.chase === 'on') {
+      const reach = this.reachable();
+      const fly = Math.hypot(g.vel.e, g.vel.n) > 1 ? v3(g.vel.e / Math.hypot(g.vel.e, g.vel.n), g.vel.n / Math.hypot(g.vel.e, g.vel.n), 0) : v3(Math.sin(g.yaw), Math.cos(g.yaw), 0);
+      this.cooks.forEach((c, k) => {
+        const side = k === 0 ? 0 : CHASE.flank;
+        const p = v3(g.pos.e + g.vel.e * CHASE.lead + fly.n * side, g.pos.n + g.vel.n * CHASE.lead - fly.e * side, g.pos.h + g.vel.h * CHASE.lead);
+        const floor = wl + this.chaseFloor(p);
+        if (c.cool > 0) p.h = Math.max(p.h, floor) + 5;
+        else p.h = reach ? Math.max(p.h, floor) : floor + CHASE.hover;
+        c.aim = p;
+        if (c.cool <= 0 && reach && m - this.lastCuff >= CHASE.gap && dist3(c.pos, g.pos) < CHASE.reach) this.cuff(c);
+      });
+      // Baklanov, fed: up off the punt, along her port side outside the lighters to the ladder, then at her gulls.
+      const b = this.baklanov;
+      if (this.fed) {
+        if (this.bakLeg === 'punt') this.bakLeg = 'ladder';
+        if (this.bakLeg === 'ladder') {
+          b.aim = this.at(-(LIGHTER_OUT + 5), LADDER.z0, 9);
+          if (dist3(b.pos, b.aim) < 6) this.bakLeg = 'at';
+        }
+        if (this.bakLeg === 'at') {
+          const near = this.cooks.reduce((a, c) => (dist3(c.pos, b.pos) < dist3(a.pos, b.pos) ? c : a));
+          b.aim = { ...near.pos };
+        }
+      }
+    }
+    this.tickBaklanov();
+    void dt;
+  }
+
+  private startChase(): void {
+    this.chase = 'on';
+    this.chased = true;
+    this.chaseAt = this.elapsed;
+    for (const c of this.cooks) c.vel = v3(0, 0, 2);
+    this.sfx('squawk', this.cooks[0]!.pos, 0, 0.9);
+    // The warning, urgent and at once; Kasha's cry takes its turn with the last words (ENDING).
+    this.sayLine('m7.cooks', 1);
+  }
+
+  /** The chase is over: seen off by Baklanov, given up at her range or for lunch, or the lead home. */
+  private endChase(why: 'seen' | 'range' | 'lunch' | 'home'): void {
+    if (this.chase !== 'on') return;
+    this.chase = 'over';
+    this.chaseEnd = this.elapsed;
+    if (why === 'seen') this.seenOff = true;
+    else this.gaveUp = true;
+    for (const c of this.cooks) {
+      c.aim = undefined;
+      c.send([v3(c.pos.e, c.pos.n, Math.max(c.pos.h, c.roost.h) + 3), v3(c.roost.e, c.roost.n, c.roost.h + 2), c.roost], undefined);
+    }
+    // Their words take their turn with the last words (ENDING).
+    this.gaveUpSaid = why === 'range' || why === 'lunch';
+  }
+
+  /** Baklanov after the chase: with the lead, fed; or over by himself, left tapping. Aboard the Dorothy May at the end. */
+  private tickBaklanov(): void {
+    const b = this.baklanov;
+    if (this.chase !== 'over' || this.bakLeg === 'aboard') return;
+    const g = this.gull;
+    const home = this.homeAt >= 0 || dist3(g.pos, this.house) < 25;
+    if (this.fed && this.bakLeg !== 'punt' && !home) {
+      // Escort: a little behind the lead and above it.
+      this.bakLeg = 'escort';
+      const l = Math.hypot(g.vel.e, g.vel.n) || 1;
+      b.aim = v3(g.pos.e - (g.vel.e / l) * 4, g.pos.n - (g.vel.n / l) * 4, g.pos.h + 2.5);
+      return;
+    }
+    if (!this.fed && !home && this.elapsed - this.chaseEnd < 3) return;
+    // Over to the Dorothy May's wheelhouse, beside the lead.
+    this.bakLeg = 'aboard';
+    b.aim = undefined;
+    const s = this.bakSit;
+    b.send([v3(b.pos.e, b.pos.n, Math.max(b.pos.h, this.world.waterLevel + 4)), v3(s.e, s.n, s.h + 2.5), s], s);
+  }
+
+  /** A cuff from one of her gulls: a shove, a tumble if it is the second within CHASE.tumbleWithin. No rung; nothing dropped. */
+  private cuff(c: ShipGull): void {
+    const g = this.gull;
+    const d = v3(g.pos.e - c.pos.e, g.pos.n - c.pos.n, 0);
+    const l = Math.hypot(d.e, d.n) || 1;
+    const away = v3(d.e / l, d.n / l, 0);
+    const twice = this.elapsed - this.lastCuff < CHASE.tumbleWithin;
+    this.tally.cuffed++;
+    if (twice && g.mode === Mode.Air) {
+      this.tally.cuffTumbles++;
+      g.knock(away, 5);
+    } else g.shove(v3(away.e * CHASE.push, away.n * CHASE.push, g.mode === Mode.Air ? -2.5 : 3));
+    this.lastCuff = this.elapsed;
+    c.cool = CHASE.cool;
+    c.cuffedAt = this.elapsed;
+    this.sfx('squawk', g.pos, -2, 1.15);
+    this.sfx('feathers', g.pos, -6);
+    this.toast(T('cuffed'), 'warn');
+    this.sayLineOnce('m7.cuffed', 'm7.cuffed', 0, undefined, () => this.chase !== 'on' || !this.reachable());
+    if (this.tally.cuffed > 1) this.sayLine('m7.cuff', (this.tally.cuffed - 2) % beat('m7.cuff').lines.length);
+  }
+
+  /** (homeward) What the screen names on the way home. */
+  homeKey(): HomeKey | undefined {
+    if (!this.running || !this.hit || this.completed || this.homeAt >= 0) return undefined;
+    const g = this.gull;
+    if (g.mode === Mode.Tumble) return undefined;
+    if (!g.isAirborne()) return 'up';
+    const near = this.nearHer();
+    if (this.chase === 'over') return near ? 'offAfter' : Math.hypot(g.pos.e - this.house.e, g.pos.n - this.house.n) > HOME.landM ? 'fly' : 'land';
+    if (near) return 'off';
+    return !this.reachable() && this.fed && !this.seenOff ? 'lowBak' : 'low';
   }
 
   /** A drop that lands aboard her near the ventilator and not in it. */
@@ -1107,6 +1332,8 @@ export class Mission7 extends Mission {
   // ------------------------------------------------------------------ HUD
 
   override cue(): { text: string; live: boolean } | undefined {
+    if (this.running && !this.completed && this.hit && this.chase === 'on')
+      return this.reachable() ? { text: 'CHASED: her gulls. Get under seven metres', live: true } : { text: 'Her gulls, overhead: they will not come lower', live: false };
     if (!this.running || this.completed || this.hit || this.fired) return undefined;
     switch (this.sight) {
       case 'seen': {
@@ -1123,6 +1350,8 @@ export class Mission7 extends Mission {
   }
 
   override prompt(): string {
+    const home = this.homeKey();
+    if (home) return HOME_PROMPT[home];
     if (!this.running || this.hit || this.fired) return super.prompt();
     const g = this.gull;
     if (!this.read && !this.beak && this.atPunt()) return this.met ? 'His signal again: {interact}.' : super.prompt();
@@ -1196,6 +1425,7 @@ export class Mission7 extends Mission {
       ['First pass', first ? 250 : 0],
       ['Nobody on the gun tub', this.hit && !this.hitBlind ? 200 : 0],
       ['Returned the colour he went out', this.hit && this.tally.chalked === 0 ? 200 : 0],
+      ['Home to the Dorothy May', this.homeAt >= 0 ? 100 : 0],
       [`Tea was ${Math.floor(left / 60)} min ${Math.floor(left % 60)} s away`, this.hit ? Math.min(150, Math.round(left / 4)) : 0],
     ];
   }
@@ -1215,6 +1445,7 @@ export class Mission7 extends Mission {
     if (this.hit) r.push(remark('m7', 'The samovar was hit.'));
     if (this.asked) r.push(remark('m7', 'The Wing was asked.'));
     if (this.read && !this.walkInSkipped) r.push(remark('m7', 'The signal was read.'));
+    if (this.seenOff) r.push(remark('m7', 'Baklanov saw her gulls off.'));
     return r;
   }
 

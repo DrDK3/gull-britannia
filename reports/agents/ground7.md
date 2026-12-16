@@ -80,3 +80,10 @@ Bake needed (roofs of the four South Embankment outlines, the school's copings).
   boats, the same): no bake of the lists.
 - Still open: block 3083 (D96), the leaning faces (D95), the New Ground (D97), the road by the school (X-7), and the
   foreshore at File 3's low water, which reads as black slabs from the air.
+
+**Later the same day (the lead).** The foreshore at File 3's low water: under the weed line the tidal ground is now mud
+flat, grey-brown and paler (`terrainDetail`, `src/render/dart.ts`: the `shore` colour below 0.7 m above datum), where it
+was weed-dark rock all the way down and read as black slabs from the air. Drawing only. Pictures on both presets from
+the air, the quay and the Float's mouth. Still as it was: the hard edges of the banks (the 4 m ground meets the water in
+straight lines), the pools between them, and the covered pontoon standing over the mud at springs.
+
