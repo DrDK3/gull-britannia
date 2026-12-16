@@ -361,6 +361,21 @@ export const CAST: Record<CastId, CastMember> = {
     samples: ['Somewhere in this town a woman is sending. Good fist. Old school.', 'I heard a wing. I know every sound she makes. That is not one.', 'One wheel short. I heard it go. It walked.'],
     files: ['m4', 'm6'],
   },
+  // (walkout, D109) The man at the mess table in File 4, on the way out with the wheel.
+  ilyin: {
+    id: 'ilyin',
+    name: 'Matros Pavel Ilyin, S-197',
+    tag: 'Matros Ilyin',
+    gameIds: ['mess'],
+    side: 'boat',
+    role: 'A rating of S-197 who writes home to his mother at the mess table every evening, and reads it back.',
+    wants: 'Something to put in the letter that his mother will believe.',
+    flaw: 'Looks up from it at anything at all, except while he seals it.',
+    arc: 'Sees a gull walk along the pipes with a wheel (4), and cannot put it in the letter.',
+    voice: 'Slow, fond, careful with words. Everything is material for the letter, and most of it is struck out.',
+    samples: ['Dear Mama. The river is very green. Again.', 'A gull. On the pipes. With a wheel. No. She will think I drink.', 'There. Now the envelope.'],
+    files: ['m4'],
+  },
   krull: {
     id: 'krull',
     name: 'Kapitänleutnant Dieter Krull, Volksmarine, technical liaison',

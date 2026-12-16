@@ -67,6 +67,12 @@ export const M4_STORY: FileStory = {
     wayAlong: 'Along the pipe run to the wireless office: hold {forward} to walk. The pipes are quiet.',
     // (wayin) Out with the wheel: the pipes, the ramp on his back, the river, round her bow.
     outAlong: 'Back along the pipe run to the hatch: hold {forward} to walk. Don’t flap.',
+    // (walkout, D109) Over the mess table, where Ilyin writes home: wait short of him, go while he seals it.
+    letterAlong: 'Back along the pipe run, short of the crew space: hold {forward} to walk. Don’t flap.',
+    letterWait: 'Ilyin is writing home under the pipe. He looks up at anything. Wait until he seals it.',
+    letterGo: 'He is sealing his letter, his eyes on the flap. Walk along the pipe over him with {forward}.',
+    letterBack: 'He will look up. Walk back along the pipe, short of the crew space, with {forward}.',
+    letterOn: 'He has seen you. On along the pipe to the hatch: hold {forward} to walk.',
     outWait: 'Borovsky is watching the hatch. Wait for his back.',
     outSeen: 'Somebody on deck is watching you. Wait until he looks away.',
     outGo: 'His back is turned. Walk up the ramp and out with {forward}.',
@@ -132,6 +138,16 @@ export const M4_STORY: FileStory = {
       when: 'Over the wireless office with Golubev at his set, the wheel and his log untouched (middles).',
       lines: [say('mother', 'Golubev will hear that wheel come off. He won’t leave his set tonight. He keeps a log. I’d hate to see anything happen to it.')],
     },
+    {
+      id: 'm4.letter',
+      when: 'On the pipe run with the wheel, short of the crew space, with Ilyin at the mess table under it (walkout, D109).',
+      lines: [say('mother', 'The man at the mess table is writing home. He looks up at anything, except while he seals it. Wait for that.')],
+    },
+    {
+      id: 'm4.letter_seen',
+      when: 'Ilyin has looked up from his letter at the gull with the wheel (walkout).',
+      lines: [say('mother', 'He has seen you. He won’t put it in the letter. Nobody would believe it. Keep walking.')],
+    },
     { id: 'm4.log', when: 'The bearing log is spoiled.', lines: [say('mother', 'The bearings are now illegible. I couldn’t have put it better myself. I couldn’t have put it at all.')] },
     { id: 'm4.samovar', when: 'The samovar knocked over.', lines: [say('mother', 'Tea, on the deck plates. Everyone has gone aft to look at it. Tea does that to people.', 'urgent')] },
     { id: 'm4.alarm', when: 'The lever marked ALARM pulled.', lines: [aloud('crew', 'Which lever? Not THAT lever!'), say('mother', 'That was the alarm. They are all going up on deck. In their vests.', 'urgent')] },
@@ -195,6 +211,48 @@ export const M4_STORY: FileStory = {
         lost: ['It has gone forward. I hear it.', 'Gone. Up. Out.'],
         // (middles) His log, spoiled from the pipes: he takes it aft to the captain at arm's length.
         log: ['Hm? …The pipes. On my log.', 'Captain. The pipes are dripping. On the log.'],
+      },
+    },
+    {
+      // (walkout, D109) Matros Ilyin, at the mess table under the pipe run, writing home.
+      who: 'ilyin',
+      role: 'guard',
+      calm: [
+        'Dear Mama. The river is very green. Again.',
+        'Dear Mama. The potatoes are in the tubes. Do not tell anyone.',
+        'What rhymes with Dartmouth? Nothing. Good.',
+        'Dear Mama. I have a hammock. Two men share it. Not at once.',
+        'Dear Mama. The English drink tea also. We are not so different.',
+        'Page four. Mama reads page four first. It must be good.',
+      ],
+      suspicious: [
+        'Hm? Feet. Somebody on the plates.',
+        'Who is there? I am writing to my mother.',
+        'Something walked past. I will not put it in.',
+        'Kotov? Is that you? Kotov has big feet. These are small.',
+        'Dear Mama. Something is in the boat. Crossed out.',
+        'If it is the Captain, I am writing the log. Very neatly.',
+      ],
+      alarmed: [
+        'Bird! On the plates! With feet!',
+        'Not on my letter! Not on Mama!',
+        'Captain! A bird! I am writing it down!',
+        'It walked over the envelope! There is a footprint!',
+        'Get it out! Mama will smell it on the paper!',
+        'Alarm! Or not. Captain? Which?',
+      ],
+      afterwards: [
+        'Dear Mama. A gull came aboard. Crossed out.',
+        'I will say it was a quiet evening. It was, mostly.',
+        'Mama will not believe this. I do not believe this.',
+        'Page five. Nothing happened. Then a gull.',
+        'The envelope is sealed. Whatever it saw, it stays in.',
+        'Tomorrow I write about the weather. Safer.',
+      ],
+      extra: {
+        // The tell as he finishes reading it back; what he says when he looks up at the gull overhead.
+        letter: ['There. Now the envelope.'],
+        looks: ['A gull. On the pipes. With a wheel. No. She will think I drink.', 'Again. With the wheel. I am not writing this down.'],
       },
     },
     {
