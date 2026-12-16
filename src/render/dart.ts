@@ -346,6 +346,9 @@ export class DartScene {
           const asLeft = { surfaceAt: (e: number, n: number) => roadNet.surfaceAt(e, n), groundAt: (e: number, n: number) => rdycPlatformAt(e, n) ?? townGround(street, e, n) ?? base.geo.bedElevation(n, e) };
           cutBehindHouses(t.spec, values, housesToCut(base.features.buildings, asLeft, base.era === '1967'), roadPoints(reached));
         }
+        // Gull Britannia: (the lead; owner, 16 Dec 2026) no earth on the tar where two roads on different levels share a
+        // cell: after the shelves, so the street's ground is as the roads left it (RoadNetwork.clearTar).
+        this.roadNet.clearTar(values, railBed);
         shelves = { uncut: carved, cut: values };
         input = { ...base, town: { ...t, values } };
       }

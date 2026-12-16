@@ -195,6 +195,10 @@ export const PATH_CLEAR = 3.6;
 export const PATH_UNDER = 0.06;
 /** Gull Britannia: (roads) a road's or a path's edge standing this far (m) over the ground beside it has a face drawn down. */
 const FACE_DROP_M = 0.12;
+// Gull Britannia: (the lead) `clearTar` leaves a point that is over a road's level by less than this (m): two roads that
+// meet on one level differ by a centimetre or two from sample to sample, and that is not earth on the tar.
+const CLEAR_TAR_M = 0.03;
+const CLEAR_TAR_REACH_M = 4;
 /** Gull Britannia: (roads) a road's corridor yields to another road's own strip: this far (m) is added to its distance. */
 const CORRIDOR_TIER = 1000;
 /** Gull Britannia: (roads) the narrowest pavement drawn (m): an old street's footway between the kerb and the house fronts. */
@@ -1265,6 +1269,102 @@ export class RoadNetwork {
       }
     }
     return best;
+  }
+
+  /**
+   * Gull Britannia: (the lead; the owner, 16 Dec 2026: "many seem to have breaks in the road") no earth on the tar.
+   * `carve` gives each grid point the level of its nearest road, so where two roads on different levels share a cell
+   * (a raised walk beside a street, a side road leaving a main road on a hill) a point at the upper road's level stood
+   * inside the lower road's strip or a cell from it, and the ground's triangles lay over the lower road's tar as
+   * wedges of earth: Kingswear's Fore Street above the station, the Brixham Road junction (566 m in Kingswear alone
+   * by the ways audit). Here every grid point within a carved road's strip and one cell beyond it (the reach of a
+   * triangle that covers any of the strip) is lowered, never raised, to just under that road: the lower road wins,
+   * and the upper one stands on the wall or bank that `mesh` draws down its edge (FACE_DROP_M). Called on the ground
+   * after the houses' shelves are cut, in src/render/dart.ts and in the tests' real town, so the street's ground
+   * (`streetGroundAt`), which the terrace rule, the storeys and the trees read, is as `carve` left it. `railBed`
+   * points are left alone, as in `carve`. Returns how many points it lowered.
+   */
+  clearTar(values: Float32Array, railBed?: Uint8Array): number {
+    const t = this.town;
+    if (!t) return 0;
+    const S = ROAD_STYLE;
+    // A footpath keeps the ground under its own strip, as in `carve`: a path along a bank above a road keeps its bank.
+    const paths = new Uint8Array(values.length);
+    for (const p of this.profiles) {
+      if (!p.carved || p.c !== 'f') continue;
+      const R = p.w + 1;
+      for (let k = 0; k < p.h.length; k++) {
+        const e = p.e[k]!;
+        const n = p.n[k]!;
+        const i0 = Math.max(0, Math.floor((e - R - t.e0) / t.cell - 0.5));
+        const i1 = Math.min(t.nx - 1, Math.ceil((e + R - t.e0) / t.cell - 0.5));
+        const j0 = Math.max(0, Math.floor((n - R - t.n0) / t.cell - 0.5));
+        const j1 = Math.min(t.ny - 1, Math.ceil((n + R - t.n0) / t.cell - 0.5));
+        for (let j = j0; j <= j1; j++) {
+          const gn = t.n0 + (j + 0.5) * t.cell;
+          for (let i = i0; i <= i1; i++) {
+            const ve = t.e0 + (i + 0.5) * t.cell - e;
+            const vn = gn - n;
+            if (Math.abs(ve * p.de[k]! + vn * p.dn[k]!) <= S.step && Math.abs(-ve * p.dn[k]! + vn * p.de[k]!) <= R) paths[j * t.nx + i] = 1;
+          }
+        }
+      }
+    }
+    // Each road's level at a point is its nearest sample's, as in `carve` (the lowest of every sample in reach would
+    // dig a trench along a road that climbs); the point takes the lowest of the roads in reach.
+    const low = new Float32Array(values.length).fill(Infinity);
+    const near = new Float32Array(values.length).fill(Infinity);
+    const level = new Float32Array(values.length);
+    const whose = new Int32Array(values.length).fill(-1);
+    for (let pi = 0; pi < this.profiles.length; pi++) {
+      const p = this.profiles[pi]!;
+      if (!p.carved || p.c === 'f') continue;
+      const R = p.w + p.pave + CLEAR_TAR_REACH_M;
+      const N = p.h.length;
+      for (let k = 0; k < N; k++) {
+        const e = p.e[k]!;
+        const n = p.n[k]!;
+        const kw = contourGround(e, n);
+        const i0 = Math.max(0, Math.floor((e - R - t.e0) / t.cell - 0.5));
+        const i1 = Math.min(t.nx - 1, Math.ceil((e + R - t.e0) / t.cell - 0.5));
+        const j0 = Math.max(0, Math.floor((n - R - t.n0) / t.cell - 0.5));
+        const j1 = Math.min(t.ny - 1, Math.ceil((n + R - t.n0) / t.cell - 0.5));
+        for (let j = j0; j <= j1; j++) {
+          const gn = t.n0 + (j + 0.5) * t.cell;
+          for (let i = i0; i <= i1; i++) {
+            const ge = t.e0 + (i + 0.5) * t.cell;
+            const ve = ge - e;
+            const vn = gn - n;
+            const along = ve * p.de[k]! + vn * p.dn[k]!;
+            if (Math.abs(along) > S.step) continue;
+            const lat = Math.abs(-ve * p.dn[k]! + vn * p.de[k]!);
+            if (lat > R) continue;
+            const v = j * t.nx + i;
+            if (railBed?.[v]) continue;
+            if (paths[v] && lat > p.w + p.pave) continue;
+            if (whose[v] !== pi) {
+              if (whose[v]! >= 0 && level[v]! < low[v]!) low[v] = level[v]!;
+              whose[v] = pi;
+              near[v] = Infinity;
+            }
+            const d = Math.hypot(along, lat);
+            if (d >= near[v]!) continue;
+            near[v] = d;
+            level[v] = (kw ? p.h[k]! : RoadNetwork.levelAlong(p, k, along)) - S.under;
+          }
+        }
+      }
+    }
+    let lowered = 0;
+    for (let v = 0; v < values.length; v++) {
+      if (whose[v]! < 0) continue;
+      const l = Math.min(low[v]!, level[v]!);
+      if (values[v]! > l + CLEAR_TAR_M) {
+        values[v] = l;
+        lowered++;
+      }
+    }
+    return lowered;
   }
 
   /**
