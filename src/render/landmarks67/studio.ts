@@ -8,6 +8,9 @@
  *   show   butterwalk | castle | bayards | bandstand | newcomen | station | kingswear | signal | sevenstars |
  *          sevenstarsnorth | cherub | dartmouth | market
  *   view   street (from the street or quay) | gull (from above, at roof height and more) | top
+ *   at     e,n,h of any other place to look at, with face (the bearing its front faces)
+ *   inn    0 to 8: an inn's hanging sign (./inns.ts INN_SIGNS in order), with at=e,n,h near it for the neighbours;
+ *          side=-1 looks from the other way along its street
  *   yaw    turns the camera round the subject (degrees)
  *   dist   distance multiplier
  *
@@ -20,6 +23,7 @@ import { Kit, buildExtra, landmarkFor, battlements } from '../landmarks';
 import { buildStation } from '../station';
 import { ccw, prismOf } from './front';
 import { MODELLED_67, buildLandmarks67 } from './index';
+import { SIGN } from './inns';
 
 declare global {
   interface Window {
@@ -63,7 +67,19 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xb9cad6);
 scene.add(new THREE.HemisphereLight(0xdfe9f2, 0x6d6a5f, 1.6));
 const sun = new THREE.DirectionalLight(0xfff3df, 2.6);
-const sub = SUBJECTS[SHOW] ?? SUBJECTS.butterwalk!;
+// Gull Britannia: (the lead, O-69) any place: at=e,n,h (the point looked at) with face=deg (the bearing its front
+// faces): the eye stands 9 m before it at the street, 16 m off and 12 m up for a gull.
+const AT = q.get('at')?.split(',').map(Number);
+const FACE = (Number(q.get('face') ?? 0) * Math.PI) / 180;
+const anywhere: (typeof SUBJECTS)[string] | undefined =
+  AT && AT.length === 3 && AT.every(Number.isFinite)
+    ? {
+        at: [AT[0]!, AT[1]!, AT[2]!],
+        street: [AT[0]! + Math.sin(FACE) * 9, AT[1]! + Math.cos(FACE) * 9, AT[2]! - 1.2],
+        gull: [AT[0]! + Math.sin(FACE) * 16, AT[1]! + Math.cos(FACE) * 16, AT[2]! + 12],
+      }
+    : undefined;
+const sub = anywhere ?? SUBJECTS[SHOW] ?? SUBJECTS.butterwalk!;
 sun.position.set(sub.at[0] + 60, 90, -(sub.at[1] - 80));
 sun.target.position.set(sub.at[0], 0, -sub.at[1]);
 sun.castShadow = true;
@@ -115,15 +131,26 @@ async function main(): Promise<void> {
   }
   const lm = buildLandmarks67({ buildings: f.buildings, railway: f.railway, ferries: f.ferries, ground, train: true });
   scene.add(lm.group);
+  // Gull Britannia: (the lead, O-69) inn=N looks at the Nth inn's hanging sign (./inns.ts INN_SIGNS), from before its
+  // front and to one side (side=1 or -1), since the sign's faces look along the street.
+  let look = sub;
+  const inn = (lm.stats.innSigns ?? [])[Number(q.get('inn') ?? -1)];
+  if (inn) {
+    const oe = (inn.out[0] - inn.e) / (SIGN.wide / 2);
+    const on = (inn.out[1] - inn.n) / (SIGN.wide / 2);
+    const side = Number(q.get('side') ?? 1);
+    const eye = (out: number, along: number, up: number): [number, number, number] => [inn.e + oe * out - on * along * side, inn.n + on * out + oe * along * side, inn.h + up];
+    look = { at: [inn.e, inn.n, inn.h + 0.3], street: eye(6, 5, -0.9), gull: eye(11, 8, 8) };
+  }
   // The camera.
   const yaw = (Number(q.get('yaw') ?? 0) * Math.PI) / 180;
   const k = Number(q.get('dist') ?? 1);
-  const eye = VIEW === 'top' ? [sub.at[0], sub.at[1] - 1, sub.at[2] + 70] : VIEW === 'gull' ? sub.gull : sub.street;
-  const dx = (eye[0]! - sub.at[0]) * k;
-  const dy = (eye[1]! - sub.at[1]) * k;
+  const eye = VIEW === 'top' ? [look.at[0], look.at[1] - 1, look.at[2] + 70] : VIEW === 'gull' ? look.gull : look.street;
+  const dx = (eye[0]! - look.at[0]) * k;
+  const dy = (eye[1]! - look.at[1]) * k;
   const cam = new THREE.PerspectiveCamera(55, stage.clientWidth / stage.clientHeight, 0.1, 3000);
-  cam.position.set(sub.at[0] + dx * Math.cos(yaw) + dy * Math.sin(yaw), eye[2]!, -(sub.at[1] - dx * Math.sin(yaw) + dy * Math.cos(yaw)));
-  cam.lookAt(sub.at[0], sub.at[2], -sub.at[1]);
+  cam.position.set(look.at[0] + dx * Math.cos(yaw) + dy * Math.sin(yaw), eye[2]!, -(look.at[1] - dx * Math.sin(yaw) + dy * Math.cos(yaw)));
+  cam.lookAt(look.at[0], look.at[2], -look.at[1]);
   renderer.info.autoReset = false;
   renderer.info.reset();
   renderer.render(scene, cam);

@@ -326,8 +326,11 @@ export function buildInnSigns<B extends InnSite>(
     const F = innFront(ccw(site.r), inn.face, hidden);
     if (!F) continue;
     const L = F.length;
-    // The end of the front the sign hangs at: the one whose board, 1.2 m out over the street, is over no neighbour.
-    const ends = [Math.min(1.2, L / 2 - 0.2), Math.max(L - 1.2, L / 2 + 0.2)];
+    // The end of the front the sign hangs at: the one whose board, 1.1 m out over the street, is over no neighbour.
+    // It hangs clear of the name board's end: 1.2 m in from the corner on a long front, a foot in on a short one
+    // (the Dartmouth Arms' front is 3.8 m, and the sign hung before its own name).
+    const inFrom = Math.max(0.3, Math.min(1.2, (L - (Math.min(L - 1.2, 5.5) + 0.12)) / 2 - 0.4));
+    const ends = [inFrom, L - inFrom];
     const u = ends.find((x) => !hidden(...F.en(x, SIGN.out + SIGN.wide / 2))) ?? ends[0]!;
     const other = u === ends[0] ? ends[1]! : ends[0]!;
     const gFoot = ground(...F.en(u, 0.8));
