@@ -40,7 +40,12 @@ a river wall", "Kingswear's long outlines are houses on the level", "Kingswear's
    ground's stone) or keep the rule to named places.
 3. **Steep country paths that float** (the hairpin at (−348, −351), 1.36 m), and **country junctions that meet
    with a seam** (526 m counted as gap; `ways` tried two patches and took both out: read why before a third).
-4. **The Floating Bridge's bar** at (−269, 957): the turf is 0.7 m over its own ground. With its ground right, its
+4. **A draped lane tilts across its width as the hill does** (D115's cost, seen by the lead after `ways` went
+   live): at (−1310, −80) the road is banked like a track and a parked Land Rover leans about 15° on it. A real
+   lane is benched into its hill. Cap a draped road's fall across its width (no more than about 1 in 12), and
+   draw the bank above it and the skirt below it so that no edge is left in the air; the parked cars and the
+   traffic read `surfaceAt`, so they follow. Parked cars are solid: this is a bake of the `cars` list too.
+5. **The Floating Bridge's bar** at (−269, 957): the turf is 0.7 m over its own ground. With its ground right, its
    `joinery` can come out of `INN_SIGNS` (`tests/gull/inns.test.ts`, `listed.test.ts`).
 
 ## The rules that bind this work
