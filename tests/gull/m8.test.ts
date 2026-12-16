@@ -63,7 +63,7 @@ describe('File 8: registered, and found', () => {
     expect(m.dossier.state).toBe(ItemState.Placed);
     expect(m8Place(m.dossier.pos.e, m.dossier.pos.n, m.dossier.pos.h)).toBe('casemate-2');
     expect(m.archivist.state).toBe(GuardState.Routine);
-    expect(m.deadline).toEqual({ label: M8_STORY.toasts!['van'], clock: '15.28', at: VAN_S });
+    expect(m.deadline).toEqual({ label: M8_STORY.toasts!['plate'], clock: '15.28', at: VAN_S });
     expect(m.prompt()).toBe('The archivist is next door. Walk there: hold {forward}.');
     // The marker: the doorway of the gun's casemate first.
     const t = m.currentTarget()!;

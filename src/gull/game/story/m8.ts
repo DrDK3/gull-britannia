@@ -51,7 +51,8 @@ export const M8_STORY: FileStory = {
   },
 
   toasts: {
-    van: 'Van for Plymouth at 15.28',
+    plate: 'Van for Plymouth',
+    van: 'The van will leave without it',
     gun: 'The exhibit: two degrees out of true',
     busy: 'He is at the gun, with the book',
     back: 'He has finished his entry',

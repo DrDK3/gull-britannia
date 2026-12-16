@@ -22,6 +22,7 @@
  *
  * Deterministic and DOM-free.
  */
+import type { Conspicuousness } from './conspicuous';
 import { windOf } from './flight/wind';
 import { RADIUS } from './gull';
 import { Guard, GuardState, type DistractionStep, type GuardStateId, type RoutineStep } from './guard';
@@ -258,7 +259,7 @@ export class Mission8 extends Mission {
     const s = this.at(M8.start);
     this.spawnGull(v3(s.e, s.n, P.floor + RADIUS + 0.03), INLAND - 0.35);
 
-    this.deadline = { label: T('van'), clock: '15.28', at: VAN_S };
+    this.deadline = { label: T('plate'), clock: '15.28', at: VAN_S };
 
     this.addObjective('scout', O('scout'), () => this.route(this.scoutGoal()));
     this.addObjective('gun', O('gun'), () => this.route(['casemate-1', M8.gunSpot]), false, 'hidden');
@@ -651,6 +652,24 @@ export class Mission8 extends Mission {
       this.setObjective('file', 'active');
       this.beat('m8.gun', () => this.atGun());
     }
+  }
+
+  /**
+   * The plate's "under the nose of the archivist" is for a gull in his room or his doorway: through a casemate's wall
+   * (2.7 m from the gun to his table) he is next door, not near.
+   */
+  override conspicuousnessFor(g: Guard, d: number): Conspicuousness {
+    if (g === this.archivist && this.walledOff(g)) return super.conspicuousnessFor(g, Infinity);
+    return super.conspicuousnessFor(g, d);
+  }
+
+  /** The gull and he are in two rooms of the battery, with no doorway between that either stands in. */
+  private walledOff(g: Guard): boolean {
+    const gp = this.gull.pos;
+    const mine = inPassages(gp.e, gp.n, gp.h);
+    const his = inPassages(g.pos.e, g.pos.n, g.pos.h + 0.5);
+    if (!mine || !his) return false;
+    return mine.id !== his.id && !mine.id.startsWith('door') && !his.id.startsWith('door');
   }
 
   override eat(): void {
