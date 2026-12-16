@@ -155,3 +155,48 @@ its mesh and the mesh's shadow).
   edits and a bake.
 - **D84, the George & Dragon's height.** Two storeys is an estimate. *Recommended: keep* until a photograph says
   otherwise.
+
+## The lead's pass (16 December)
+
+- **Merged** on `lead/market` from `main` d86c698: no conflict. Read: the report, the changes to shared files
+  (`free.ts`, `photographs.ts`, `population.ts`, `heightCapture.ts`, the tests' counts), the research note's account of
+  the inn and of the 1839 board (the board's words are the game's own; no mayor is named), and every new line.
+- **Baked** (build, `bake:collision`, `bake:diff`, build): `collision-town` 5,748 cells in twelve 20 m squares and
+  `collision-harbour` 419 in the same twelve: the nine about the market and three under the inn ((-400, 520),
+  (-400, 540), (-420, 520), up 2.6 to 3.0 m: its second storey). The scenery's list `market` is new; no other list
+  changed.
+- **The yard was water.** The agent's note that "the tests' town floods the yard" was true of the game too. The yard's
+  baked ground is 1.15 to 1.79 m above datum and Victoria Road before the gate 1.34 to 1.61 m; free flight opens with
+  the water at 1.18 m and rising to 1.38 m, File 6 plays at 1.77 m, File 5 at 2.12 m and File 4 at 2.26 m. The picture
+  keeps that ground dry (the water mask: tidal water and 24 m of bank), but `World` took every cell under the water's
+  level for water: 331 of 591 points of the yard a metre apart at free flight's high water, all of them in Files 4 and
+  5. A gull that came down in the market paddled on the cobbles, and a thing dropped there floated. **Put right at the
+  root**: `World` is given the picture's mask (`tidal`; `src/gull/game/tideMask.ts`), from `DartScene.maskDistance` in
+  the game and from the same PNG in the tests' real town (`tests/gull/realtown.ts` reads it with node's zlib; the file
+  is 8-bit grey with no colour chunk, so the canvas and the test read the same numbers). `waterAt` and `surfaceAt` are
+  the only two places the world compares with the level, and both now ask `tideReaches`. The wind still takes the level
+  over low ground, so no scripted flight changed. `tests/gull/tideMask.test.ts` (6): the margin is the picture's; Victoria
+  Road, Market Street and every metre of the yard are ground at 2.12 and 2.26 m while the river, the fairway, Sandquay
+  and the Range are water; a gull put down on the cobbles at 2.26 m stands, and one put down on the river floats. The
+  market's walk test now runs at File 4's high water instead of at low water.
+- **In the game itself** (the built site, free flight, then the water set to 2.26 m): `isWater` is false at three points
+  of the yard and two of Victoria Road and true in the river; a gull put down at the yard's middle is on its feet
+  (mode 0) 0.3 m over the cobbles (its centre). Picture: `docs/screenshots/market/lead_high_gull_on_cobbles_highwater.jpg`.
+- **What else the rule changes**: with the mask, 1,581 of 146,171 samples of ground under 2.3 m in the play area (4 m
+  apart) are inland of the margin and so no longer water at high tide: the valley floor behind Noss (about 700), Victoria
+  Road's west end and the market (about 630), the head of Waterhead Creek (about 100), a cove east of the castle (about
+  80). None was drawn as water before. The Boat Float of 1967 is inside the mask or within 12 m of it.
+- **Checks** (each to a log, by its exit code): `npm run typecheck` 0, `npm run lint` 0, `npm run build` 0; 28 test
+  files one at a time, all 0: market (7 of 7 with the bake), tideMask, listed, facadeAudit, oldtown, landmarks67,
+  permits, lookouts, folkBand, photographs, solids, survey, m3, planprompt34, camera, creek67, nossPlant, afloat,
+  ferryQueues, delivery, boatfloat, m5, flotilla, townsfolk, m3pilot, m5pilot, peopleTown, tankPatrol (658 s). CI on
+  4165483 (run 49688400969): all 21 jobs passed, the three unit shards and the budget suite among them.
+- **Pictures** (mine, 960×540, both presets; `docs/screenshots/market/lead_*`): Victoria Road at 1.8 m to the south
+  gate; the yard at 1.8 m to the Court House with the stalls; under the south-west arcade; the covered way from Market
+  Street; the north carriageway; from a gull's height; the George & Dragon from Mayors Avenue at 1.8 m. The market
+  reads as four low slate ranges round a cobbled yard on market day, and the inn as a two-storey painted inn with its
+  board and hanging sign.
+- **Still wrong, seen in the pictures**: the stacks' paired shafts are a bright orange-red against the buff walls; the
+  map's footpaths cross the cobbles as pale paved strips with a wedge where two meet; a newspaper kiosk of the
+  dressing's plan stands in the yard's north-east corner (it was there before); the valley floor behind Noss lies under
+  high water and is drawn dry and dark, as it was.
