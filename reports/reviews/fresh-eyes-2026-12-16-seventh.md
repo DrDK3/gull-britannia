@@ -21,7 +21,7 @@ Branch `agent/critic7`. Built from `origin/main` at fa154cc (Kingswear's platfor
 
 ## 1. First impressions (ten lines, before reading the earlier reviews' verdicts)
 
-1. The title is a clean dossier. Only File 1 is open, and the medal case shows "0 of N held". File 7 is not listed until the campaign is done, as D63 says (`a02_title`).
+1. The title is a clean dossier. Only File 1 is open, and a "Medal case" button sits beside Controls. File 7 is not listed until the campaign is done, as D63 says (`a02_title`).
 2. The ready gate on the nest is the best first screen the game has. The four choices are plain (`a04_ready_m1`).
 3. At 10 s on the station roof, Mother says to go and scout the sentry at Bayard's Cove while the plate's order is Lunch: two instructions at once (`a06_m1_010s`).
 4. At 60 s the street answers. A woman leans away from the gull, and people at eye level are boxy but varied (`a06_m1_060s`).
@@ -42,7 +42,7 @@ Branch `agent/critic7`. Built from `origin/main` at fa154cc (Kingswear's platfor
 
 **A ten-minute file takes a player who knows the way under a minute.** The run itself, from the punt to the vent, is about 12 s. The drop is one press. After it comes a flight out ahead of her stem, and the file ends at 57 s with 543 s left on the tea clock.
 
-Does the cruiser run feel like an ending? To the pilot it is a fine twelve seconds: the lane under her side, the booms, the ladder, a climb into her guns (`h7_13_the_lane`, `h7_14_ladder_to_vent`). But it is one pass, with nothing that changes when it is flown a second time, and nothing after the drop but flying away. It is a set piece, not an act.
+Does the cruiser run feel like an ending? To the pilot it is a fine twelve seconds: the lane under her side, the booms, the ladder, a climb into her guns (`h7_13_the_lane`, `h7_14_ladder_to_vent`). But it is one pass, and nothing comes after the drop but flying away. It is a set piece, not an act.
 
 ### 2.2 The literal stranger (twenty seeds, the stranger's trial reader at the code wheel)
 
@@ -52,7 +52,7 @@ Does the cruiser run feel like an ending? To the pilot it is a fine twelve secon
 | --- | --- | --- |
 | The chips | taken at 0 s | They are at the gull's feet at the start, and it picks them up on its first press |
 | The punt (meet and read) | 24.6 to 24.7 s | Delivered, met and read in one look. The decode sheet opens and the trial reader is through it in 7 to 17 wrong tries (nothing is timed) |
-| Down her port side | done 46.6 to 55.2 s | Chalked 0 to 3 times on the way (a "brushes off" toast). The alert climbs to Alarmed by about 73 s |
+| Down her port side | done 46.6 to 55.2 s | Chalked 0 to 3 times on the way (a "brushes off" toast). On seed 1000 the alert climbs to Alarmed by 73 s |
 | The vent | **failed on 20 of 20** | See below |
 
 **The rest of the file, on 17 of 20 seeds:**

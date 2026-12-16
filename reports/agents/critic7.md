@@ -67,3 +67,10 @@ No interfaces changed. The tools for the next reviewer are in `tools/review7/`:
 - `mk.cjs` writes the piece files;
 - `run.sh <url> <piece…>` waits for the machine's browser and writes JPEGs;
 - `helper.js` is the fourth review's helper.
+
+## Checks
+
+- `npm run typecheck`: exit 0.
+- `npm run lint`: exit 0. The first run failed on an unused variable in my own `tools/review7/mk.cjs`, which I removed.
+- `npm test`, run whole once: exit 0. 202 files and 1763 tests passed in 1274 s.
+- The scratch probes (`tests/gull/_probe*.test.ts`) were deleted before every commit.

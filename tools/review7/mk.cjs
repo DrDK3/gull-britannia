@@ -13,7 +13,6 @@ const ready = 'new Promise(r=>{const i=setInterval(()=>{if(S.g.state.gate==="rea
 const W = 9000;
 const pieces = {};
 const logAll = '({ objectives: S.g.mission.objectives.map((o) => o.id + ":" + o.state), log: S.g.messages.log.map((l) => [+l.t.toFixed(0), l.kind, (l.speaker || "") + " " + l.text.slice(0, 140)]) })';
-const sky = 'S.g.pushSky ? S.g.pushSky() : 0';
 
 // a. First impressions: the title, File 1's briefing, its gate, its first three minutes played as the helper's stranger.
 pieces.a = [
