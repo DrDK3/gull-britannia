@@ -4,7 +4,7 @@ import { BANDSTAND } from '../landmarks67/bandstand';
 import { setGreenMask } from './ground';
 import { buildGreenMask, GREEN_BOX, maskAt } from './greenMask';
 import { Kit } from '../landmarks';
-import { CRICKET, inEstate, MAST, SALUTING_BASE } from './grounds';
+import { CRICKET, inEstate, MAST, PARADE, paradeAt, SALUTING_BASE } from './grounds';
 import { hedgeFit, planAvenueGardens, planGardens, planHedges, planHerds, type Ground, type HedgeSegment, type Spot } from './placeGreen';
 
 /**
@@ -437,5 +437,45 @@ function collegeThings(G: (e: number, n: number) => number): THREE.Mesh {
       for (const k of [-1, 1]) kit.box(se + Math.cos(a) * k * 3, sg - 0.2, sn - Math.sin(a) * k * 3, 0.12, 0.9, 0.12, 0, 0x5a5048);
     }
   }
+  paradeMarks(kit, G);
   return kit.mesh('college-grounds');
+}
+
+/**
+ * Gull Britannia (agent ramparts, O-72: "improve graphic fidelity of the grounds"): the parade ground's edge and its
+ * paint. A granite kerb round the tar, a white line a metre and a half inside it, the markers' line across the river
+ * side with a white spot every 3 m where each file's right-hand man stands, and a dashed centre line from the stair to
+ * the mast. Laid in 4 m lengths on the ground under each (the parade is level to a few centimetres). Drawing only,
+ * like the rest of this mesh: a kerb 0.12 m high is under a gull's notice.
+ */
+function paradeMarks(kit: Kit, G: (e: number, n: number) => number): void {
+  const B = PARADE.bearingDeg;
+  const A = PARADE.length / 2;
+  const C = PARADE.width / 2;
+  const PAINT = 0xe6e3d8;
+  /** A straight run from (a0, c0) to (a1, c1) in the parade's frame, in lengths of 4 m or less. */
+  const run = (a0: number, c0: number, a1: number, c1: number, w: number, h: number, lift: number, hex: number, dash = 1): void => {
+    const len = Math.hypot(a1 - a0, c1 - c0);
+    const k = Math.max(1, Math.ceil(len / 4));
+    const along = (a1 - a0) !== 0 ? B : B + 90;
+    for (let i = 0; i < k; i++) {
+      const f = (i + 0.5) / k;
+      const [e, n] = paradeAt(a0 + (a1 - a0) * f, c0 + (c1 - c0) * f);
+      kit.box(e, G(e, n) + lift, n, w, h, (len / k) * dash, along, hex);
+    }
+  };
+  // The kerb: grey granite, its top 0.12 m over the tar.
+  for (const [a0, c0, a1, c1] of [[-A, -C, A, -C], [-A, C, A, C], [-A, -C, -A, C], [A, -C, A, C]] as const) run(a0, c0, a1, c1, 0.3, 0.2, -0.08, 0x8e8a82);
+  // The white line inside it.
+  const I = 1.5;
+  for (const [a0, c0, a1, c1] of [[-A + I, -C + I, A - I, -C + I], [-A + I, C - I, A - I, C - I], [-A + I, -C + I, -A + I, C - I], [A - I, -C + I, A - I, C - I]] as const) run(a0, c0, a1, c1, 0.1, 0.012, 0.03, PAINT);
+  // The markers' line, 6 m in from the river side (clear of the gun pit), with its spots, none at the mast's foot.
+  run(-A + 6, C - 6, A - 6, C - 6, 0.08, 0.012, 0.03, PAINT);
+  for (let a = -A + 6; a <= A - 6; a += 3) {
+    if (Math.abs(a) < 3) continue;
+    const [e, n] = paradeAt(a, C - 6);
+    kit.box(e, G(e, n) + 0.031, n, 0.4, 0.012, 0.4, B, PAINT);
+  }
+  // A dashed centre line across, from the range's side to the markers' line before the mast.
+  run(0, -C + I, 0, C - 6, 0.1, 0.012, 0.03, PAINT, 0.5);
 }
