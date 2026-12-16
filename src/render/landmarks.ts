@@ -1097,9 +1097,12 @@ function tint(hex: number, k: number): number {
   return (c(16) << 16) | (c(8) << 8) | c(0);
 }
 
-export function battlements(kit: Kit, ring: readonly (readonly [number, number])[], top: number, hex: number, corbelled = false, coping?: number): void {
+// handoff: (passages) `edgeKit` gives an edge's boxes to another kit (the Old Battery's seaward edge, over its
+// embrasures, goes to the fine kit and is solid by a plan); without it nothing changes.
+export function battlements(kit0: Kit, ring: readonly (readonly [number, number])[], top: number, hex: number, corbelled = false, coping?: number, edgeKit?: (i: number) => Kit): void {
   const out = corbelled ? 0.3 : 0;
   for (let i = 0; i < ring.length; i++) {
+    const kit = edgeKit ? edgeKit(i) : kit0;
     const a = ring[i]!;
     const b = ring[(i + 1) % ring.length]!;
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]);

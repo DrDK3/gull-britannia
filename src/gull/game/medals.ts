@@ -23,6 +23,7 @@ import { BREAKWATER, CRUISER, deckAt, deckHalfAt, inCruiser } from './cruiser';
 import { Mode, RADIUS } from './gull';
 import type { Mission, Results } from './mission';
 import { STATIONS, thresholds } from './survey';
+import { inPassages } from './passages';
 
 // ------------------------------------------------------------------ the table
 
@@ -138,10 +139,12 @@ export interface Tally {
   counted: number;
   /** Times File 2's formation was broken. */
   paradeBroken: number;
+  /** (passages, O-67) In free flight, went in at a way into the Old Battery (passages.ts `inPassages`). */
+  passages: boolean;
 }
 
 export function emptyTally(op: string): Tally {
-  return { op, spotted: 0, questions: 0, watcherHits: 0, filesDone: [], surveyFixed: 0, longestWing: 0, longestFall: 0, rode: [], trainRoofOff: false, focsle: false, cupola: false, batteries: [], fed: 0, kicked: 0, swatted: 0, stolen: 0, chalked: 0, jetStrikes: 0, heliStrikes: 0, samLost: 0, carriedOff: false, counted: 0, paradeBroken: 0 };
+  return { op, spotted: 0, questions: 0, watcherHits: 0, filesDone: [], surveyFixed: 0, longestWing: 0, longestFall: 0, rode: [], trainRoofOff: false, focsle: false, cupola: false, batteries: [], fed: 0, kicked: 0, swatted: 0, stolen: 0, chalked: 0, jetStrikes: 0, heliStrikes: 0, samLost: 0, carriedOff: false, counted: 0, paradeBroken: 0, passages: false };
 }
 
 /** How many of `at` (ascending) `n` reaches: the class. */
@@ -202,6 +205,8 @@ export const MEDALS: readonly Medal[] = [
   { id: 'hatstand', name: 'The Hat Stand', issuer: 'section', ribbon: [[BILLRED, 1], [NAVY, 1], [BILLRED, 1], [NAVY, 1], [BILLRED, 1]], shape: 'shield', emblem: 'hat', citation: 'For standing briefly on a member of the public, who was not consulted and said so.', hint: null, rule: (t) => yes(t.swatted > 0) },
   // ---- The garrison's forms
   { id: 'g.chalked', name: 'Certificate of Chalking', issuer: 'garrison', form: 'Form 217/4', ribbon: [[KHAKI, 3], [BILLRED, 1], [KHAKI, 3]], shape: 'form', emblem: 'plumb', citation: 'Tank 217 certifies one gull chalked with a practice round. The chalk is to be returned.', hint: 'Fly where Tank 217’s commander can see you, and do not take cover.', where: ['m1', 'm3', 'm4', 'free'], rule: (t) => yes(t.chalked > 0) },
+  // (passages, O-67) Found by going in; secret until then.
+  { id: 'g.battery', name: 'Notice of Entry by an Embrasure', issuer: 'garrison', form: 'Form 64/1861', ribbon: [[KHAKI, 2], [STRAW, 1], [KHAKI, 1], [STRAW, 1], [KHAKI, 2]], shape: 'form', emblem: 'folder', citation: 'The Old Battery was entered by an embrasure. Embrasures are for guns. The garrison has filed this.', hint: null, where: ['free'], rule: (t) => yes(t.op === 'free' && t.passages) },
   { id: 'g.parade', name: 'Notice of Damage to a Parade', issuer: 'garrison', form: 'Form 2/11', ribbon: [[DRAB, 2], [STRAW, 1], [DRAB, 2]], shape: 'form', emblem: 'feather', citation: 'The Adjutant records the parade broken by gulls and asks who authorised them.', hint: 'File 2: break the formation.', where: ['m2'], rule: (t) => yes(t.op === 'm2' && t.paradeBroken > 0) },
   { id: 'g.passenger', name: 'Unauthorised Passenger, Armoured', issuer: 'garrison', form: 'Form 217/9', ribbon: [[OLIVE, 3], [CREAM, 1], [OLIVE, 3]], shape: 'form', emblem: 'ticket', citation: 'Tank 217 reports a gull riding on its hull and charges it the usual fare, which is none.', hint: 'Stand on Tank 217 while it drives.', rule: (t) => yes(t.rode.includes('tank')) },
   { id: 'g.jet', name: 'Bird Strike, Acknowledged', issuer: 'garrison', form: 'Form 9', ribbon: [[SKY, 2], [KHAKI, 1], [SKY, 2]], shape: 'form', emblem: 'feather', citation: 'The Air Regiment acknowledges one gull struck at low level, and asks that it not recur.', hint: 'Be high over the river when the Air Regiment passes. It is not recommended.', where: ['m1', 'm3', 'm4', 'free'], rule: (t) => yes(t.jetStrikes > 0) },
@@ -441,6 +446,7 @@ export class MedalWatch {
       if (!t.focsle) t.focsle = this.onForecastle();
       if (!t.cupola) t.cupola = this.onCupola();
     }
+    if (m.id === 'free' && !t.passages && m.world.rooms.length && inPassages(g.pos.e, g.pos.n, g.pos.h)) t.passages = true;
     if (m.id === 'free') for (const b of BATTERY_LINES) if (!t.batteries.includes(b.id) && Math.hypot(g.pos.e - b.at[0], g.pos.n - b.at[1]) < b.r) t.batteries.push(b.id);
     this.readRide(dt);
   }
