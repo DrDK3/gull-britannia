@@ -2,6 +2,32 @@
 
 Bugs and gaps found while working on something else, with steps to reproduce. Each is outside the package in which it was found. Sizes: S is under a day, M is a few days, L is a week or more.
 
+## The seventh fresh-eyes review, 16 December 2026
+
+`reports/reviews/fresh-eyes-2026-12-16-seventh.md` (agent critic7; pictures in `docs/screenshots/review-7/`, step files
+in `tools/review7/`). X-n is its rank, by how much each matters to a stranger finishing and enjoying the game. Its
+verdicts on the owner's rows O-14 to O-66 are in the review's section 5 and on W-4 to W-17 in section 6; none is
+changed here. Played on `main` at fa154cc.
+
+| # | What | Size | State |
+| --- | --- | --- | --- |
+| X-1 | File 7: the literal stranger finishes 0 of 20; it holds {land} at the vent's marker, is put down on her deck and is hosed off about 132 times in nine minutes with no prompt on the deck (353 to 365 s of 600 with none) and no word from Mother between 89 s and 300 s | M | Open |
+| X-2 | File 7 is 57 s for a competent pilot (10 of 10 seeds, A or A+) on a 600 s clock, and its ending is one drop with nothing after it | M | Open |
+| X-3 | The jets' warning hides the coach's prompt and holds the stranger 12 to 25 s in File 1 (at 92.3 s on every first sitting, perched at the Dorothy May) and 17 s in File 4; the jets' seed does not depend on the mission's seed | S | Open |
+| X-4 | The hazards are almost never met and never bite: in 86 runs of Files 1, 3, 4 and free flight, 0 strikes, 0 chalkings, 0 rungs; the tank lays only in free flight, a helicopter's plate on 2 of 11 free sorties | M | Open |
+| X-5 | The files are still short and calm: File 3 over at 61 s (tin home at 21 s), File 1 105 to 132 s, File 4 144 s and now finished on 20 of 20 (W-5) | L | Open |
+| X-6 | The hill cut on Lower Contour Road, Kingswear (451, 288), shows as sheer green walls 4 to 6 m high (`o17_lower_contour_road`) | M | Open |
+| X-7 | The Lower Contour Road chapel (330, 195): the road strip stands proud of the turf and the building reads as a grey slab (`o52_chapel_lower_contour`) | S | Open |
+| X-8 | The George & Dragon (about −400, 530) stands beside a wide empty sheet of tarmac with painted islands (`o66_george_dragon`) | M | Open |
+| X-9 | The South Embankment's flat white block with plain blue windows, about (−285, 200 to 240), reads as an office of today (`a06_m1_090s`) | M | Open |
+| X-10 | Free flight: each survey station's description is said 30 to 50 s late (two stations on), and the tank's introduction comes at 87 s, after it has fired at 33 s | S | Open |
+| X-11 | Free flight: a stranger stood 7 m under the station roof's survey pin for about 110 s with no prompt (no "the pin is above you" help) | S | Open |
+| X-12 | File 7's opening: "The chips in newspaper goes to…" (`mission.ts:2453`, a plural label) and Mother's "chips are at your feet" said at 13 s, after they were taken at 0 s | S | Open |
+| X-13 | The garrison's men are still one man and Voronova still does not read as a woman (W-7, the same pictures) | M | Open |
+| X-14 | File 1's end sheet: the "More below" plate sits over the minute line (`a06_m1_180s`) | S | Open |
+| X-15 | The Embankment's ground is still clean tarmac with white lines at a gull's eye (the rest of W-15) | S | Open |
+| X-16 | The garrison's hazard medals (chalking, bird strike, rotor) were won in none of 86 runs; X-4 would bring them in reach | S | Open |
+
 ## The owner's later messages of 15 December 2026
 
 The owner's words, in full, in two messages:
