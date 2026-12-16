@@ -370,7 +370,15 @@
     each(S, t, i) {
       const sm = S.driver('sam');
       const R = sm.runs.map((r) => r.round).filter(Boolean)[0];
-      const at = eased(S, this.o, R ? lin(RAILS, [R.pos.e, R.pos.n, R.pos.h], 0.6) : RAILS, 0.2);
+      // The eye goes up after the round, but not so far that it leaves the park and the College behind.
+      let want = RAILS;
+      if (R) {
+        const w = lin(RAILS, [R.pos.e, R.pos.n, R.pos.h], 0.6);
+        const d = Math.hypot(w[0] - RAILS[0], w[1] - RAILS[1]);
+        const k = d > 30 ? 30 / d : 1;
+        want = [RAILS[0] + (w[0] - RAILS[0]) * k, RAILS[1] + (w[1] - RAILS[1]) * k, Math.min(w[2], 38)];
+      }
+      const at = eased(S, this.o, want, 0.2);
       S.cam([-215, 760, 10], at, 46);
       if (i % 15 === 0) return [r1(t), sm.runs.map((r) => r.state), R ? [r1(R.pos.e), r1(R.pos.n), r1(R.pos.h)] : null];
       return undefined;
