@@ -9,7 +9,8 @@ import type { DartFeatures } from '../../src/app/geoLoader';
 import { features1967 } from '../../src/gull/view/era1967';
 import { Kit } from '../../src/render/landmarks';
 import { INNS, buildLandmarks67 } from '../../src/render/landmarks67';
-import { DOLPHIN, DOLPHIN_NOTICE, DOLPHIN_OLD_NAME, INN_SIGNS, SIGN, buildInnSigns } from '../../src/render/landmarks67/inns';
+import { LISTED_HOUSES } from '../../src/render/fabric/listed';
+import { DOLPHIN, DOLPHIN_NOTICE, DOLPHIN_OLD_NAME, INN_SIGNS, JOINERY_DOOR, SIGN, buildInnSigns } from '../../src/render/landmarks67/inns';
 import { INN_BOARDS } from '../../src/render/landmarks67/oldtownPlan';
 import type { Placed } from '../../src/render/landmarks67/signs';
 import { INN_LINES } from '../../src/gull/game/free';
@@ -87,8 +88,8 @@ describe('the inns of 1967', () => {
     expect(hung.length).toBe(INN_SIGNS.length);
     expect(kit.pos.length).toBe(0);
     expect(kit.fine.pos.length).toBeGreaterThan(0);
-    // Cheap: under 2,000 triangles for the nine.
-    expect(kit.fine.pos.length / 9).toBeLessThan(2000);
+    // Cheap: under 2,300 triangles for the nine, the two drawn doors and the sashes.
+    expect(kit.fine.pos.length / 9).toBeLessThan(2300);
     // A blackboard for each, and the hotel's lettered board.
     for (const s of INN_SIGNS) expect(signs.some((x) => x.spec.lines.map((l) => l.text).join('|') === s.chalk.join('|')), s.text).toBe(true);
   });
@@ -107,6 +108,41 @@ describe('the inns of 1967', () => {
         if (over >= 3.2) expect(top, `eaves ${over} m`).toBeLessThanOrEqual(ground() + over + 0.01);
       }
     }
+  });
+
+  it('draws a door, and the Floating Bridge’s sashes, where the wall’s own rule gives the front none', () => {
+    // The ground about each house a little over its own base, as the town has it (level ground at 6 m would bury the
+    // Floating Bridge's bar to its name board).
+    const about = (e: number, n: number) => {
+      const near = [...INN_SIGNS].sort((a, b) => Math.hypot(a.at[0] - e, a.at[1] - n) - Math.hypot(b.at[0] - e, b.at[1] - n))[0]!;
+      return f.buildings.find((x) => inRing(x.r, near.at))!.b + 0.4;
+    };
+    const lm = buildLandmarks67({ buildings: f.buildings, ferries: f.ferries, ground: about, train: false });
+    const hung = lm.stats.innSigns ?? [];
+    for (const s of INN_SIGNS) {
+      const p = hung.find((x) => x.text === s.text)!;
+      if (!s.joinery) {
+        expect(p.door, s.text).toBeUndefined();
+        expect(p.sashes, s.text).toBeUndefined();
+        continue;
+      }
+      const b = f.buildings.find((x) => inRing(x.r, s.at))!;
+      // On its own wall, on the ground before it, and its head under the name board.
+      expect(p.door, s.text).toBeDefined();
+      expect(edgeDistance(b.r, [p.door!.e, p.door!.n]), s.text).toBeLessThan(0.08);
+      expect(p.door!.g, s.text).toBeCloseTo(about(...s.at), 2);
+      const board = (lm.stats.innBoards ?? []).find((x) => x.text === s.text)!;
+      expect(p.door!.g + JOINERY_DOOR.step + JOINERY_DOOR.h + 0.11, s.text).toBeLessThan(board.h);
+      // The sign is not hung in the doorway: its foot is over the door's head.
+      expect(p.h, s.text).toBeGreaterThan(p.door!.g + JOINERY_DOOR.step + JOINERY_DOOR.h);
+      if (s.joinery.sashes) expect(p.sashes, s.text).toBeGreaterThanOrEqual(3);
+    }
+    expect(INN_SIGNS.filter((s) => s.joinery).map((s) => s.text)).toEqual(['FLOATING BRIDGE INN', 'THE DOLPHIN']);
+    // The bar by the slip is painted as the inn it belongs to, and its line moves no height (so no bake).
+    const bar = LISTED_HOUSES.find((h) => h.k === 3174)!;
+    expect(bar).toBeDefined();
+    expect(inRing(f.buildings.find((x) => x.k === 3174)!.r, INN_SIGNS[0]!.at)).toBe(true);
+    for (const key of ['storeys', 'datum', 'eaves', 'top', 'roof', 'extras', 'parts'] as const) expect(bar[key], key).toBeUndefined();
   });
 
   it('makes the Dolphin of the Royal Union Inn, with the old name under the paint and the notice by the door', () => {

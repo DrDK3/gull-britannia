@@ -17,10 +17,18 @@
  * The Dolphin in Market Street is Section G's headquarters (the story's cast: Mother's back room). The research has
  * the house as the Royal Union Inn in 1967: in this June the Kommandatura's licensing officer has returned the licence
  * with "Union" struck out (there is one Union), the landlord has put up a new board and a dolphin over the door, and
- * everybody calls it the Dolphin (decision D120). "Royal" he let pass: the Royal Castle and the Royal Dart keep theirs. The old board is still up behind the new one, painted out, and being the longer it shows its first
- * and last letters at each end.
+ * everybody calls it the Dolphin (decision D120). "Royal" he let pass: the Royal Castle and the Royal Dart keep theirs.
+ * The old board is still up behind the new one, painted out, and being the longer it shows at each end.
+ *
+ * Two fronts have their joinery drawn here as well (`InnSign.joinery`: drawing only). The Dolphin's door is round the
+ * corner in Union Street by the wall's own rule (the pavement before its Market Street front is a hand too high for
+ * one, and the bay at that end has no window either): a house with a new sign over a blank bay did not read as open.
+ * The Floating Bridge's bar by the slip stands with its floor 0.4 to 1 m under the ground about it in the data, so the
+ * wall's rule draws no window and no door on it at all: it has a door under its name and a sash in every other bay
+ * until its heights are put right at a bake (reports/backlog.md, O-69).
  */
 import * as THREE from 'three';
+import { baysFor } from '../fabric/bays';
 import { insideRing, type Kit } from '../landmarks';
 import { Front, ccw } from './front';
 import type { Placed, SignSpec } from './signs';
@@ -36,6 +44,11 @@ export interface InnSign {
   picture: InnPicture;
   /** What is chalked on the blackboard by the wall: two or three short lines. */
   chalk: readonly string[];
+  /**
+   * Joinery drawn on the front where the wall's own rule draws none: a door in the bay at the sign's end or in the
+   * middle bay, in this paint, and a sash in every other bay (`sashes`). The bays are the wall's own (fabric/bays.ts).
+   */
+  joinery?: { door: 'end' | 'middle'; paint: number; sashes?: boolean };
 }
 
 /** The name painted out on the Dolphin's old board. */
@@ -58,8 +71,8 @@ export const DOLPHIN_NOTICE: SignSpec = {
 };
 
 export const INN_SIGNS: readonly InnSign[] = [
-  { text: 'FLOATING BRIDGE INN', at: [-269, 957], face: 90, picture: 'ferry', chalk: ['PASTIES', 'CRAB TEAS', 'FERRY QUEUE SERVED'] },
-  { ...DOLPHIN, picture: 'dolphin', chalk: ['DARTS THURSDAY', 'DOMINOES', 'NO WIRELESS'] },
+  { text: 'FLOATING BRIDGE INN', at: [-269, 957], face: 90, picture: 'ferry', chalk: ['PASTIES', 'CRAB TEAS', 'FERRY QUEUE SERVED'], joinery: { door: 'middle', paint: 0x1d2420, sashes: true } },
+  { ...DOLPHIN, picture: 'dolphin', chalk: ['DARTS THURSDAY', 'DOMINOES', 'NO WIRELESS'], joinery: { door: 'end', paint: 0x1f3a2b } },
   { text: 'MARKET INN', at: [-459.3, 402.1], face: 250, picture: 'basket', chalk: ['MARKET DAYS', 'OPEN ALL DAY', 'PIES'] },
   { text: 'SEALE ARMS', at: [-543, 380], face: 160, picture: 'shield', chalk: ['SKITTLES', 'SNUG AT REAR'] },
   { text: 'COMMERCIAL HOTEL', at: [-505, 362], face: 340, picture: 'hotel', chalk: ['LUNCHEONS', 'BEDS', 'TRAVELLERS WELCOME'] },
@@ -76,6 +89,13 @@ const RED = 0xb02a26;
 const SKY = 0x9fc3d9;
 const SEA = 0x3f6f8a;
 const TIMBER = 0x4a2f1f;
+const JOINERY = 0xece8dd;
+const GLASS = 0x2a3644;
+const STEP = 0x9a968d;
+const BRASS = 0xb9953f;
+/** A drawn door's leaf (m) and a drawn sash (its sill over the ground, its height at the most and the least). */
+export const JOINERY_DOOR = { w: 0.9, h: 1.98, step: 0.1 } as const;
+export const JOINERY_SASH = { w: 1.05, sill: 0.85, h: 1.25, least: 0.8 } as const;
 
 /**
  * The board hangs square to the wall: its picture is `wide` across (out from the wall) and `high`, its middle `out`
@@ -291,6 +311,36 @@ function blackboard(kit: Kit, F: Front, u: number, g: number, chalk: readonly st
   signs.push({ spec, m: F.m(u, g + c * Math.cos(lean), 0.2 + c * Math.sin(lean) + 0.02, new THREE.Euler(lean, 0, 0)) });
 }
 
+/** A flat piece on the wall, `v` proud of it: the middle of its foot at (u, y). */
+function flat(kit: Kit, F: Front, u: number, y: number, v: number, w: number, h: number, hex: number): void {
+  kit.thin.add(new THREE.PlaneGeometry(w, h), F.m(u, y + h / 2, v), hex);
+}
+
+/** A panelled door in its frame on a stone step, drawn on the wall (nothing solid): the ground before it at `g`. */
+function door(kit: Kit, F: Front, u: number, g: number, paint: number): void {
+  const { w, h, step } = JOINERY_DOOR;
+  const y = g + step;
+  F.box(kit.thin, u, g - 0.12, 0.24, w + 0.5, 0.12 + step, 0.48, STEP);
+  flat(kit, F, u, y, 0.03, w + 0.22, h + 0.11, JOINERY);
+  flat(kit, F, u, y, 0.045, w, h, paint);
+  const panel = new THREE.Color(paint).multiplyScalar(0.7).getHex();
+  for (const s of [-1, 1]) {
+    flat(kit, F, u + s * 0.215, y + 0.16, 0.055, 0.3, 0.62, panel);
+    flat(kit, F, u + s * 0.215, y + 0.96, 0.055, 0.3, 0.86, panel);
+  }
+  F.box(kit.thin, u + 0.34, y + 0.98, 0.07, 0.05, 0.05, 0.05, BRASS);
+}
+
+/** A sash window of two lights with a stone sill, drawn on the wall: its sill at `sill`, `h` high. */
+function sashOn(kit: Kit, F: Front, u: number, sill: number, h: number): void {
+  const w = JOINERY_SASH.w;
+  flat(kit, F, u, sill - 0.07, 0.03, w + 0.16, h + 0.15, JOINERY);
+  flat(kit, F, u, sill, 0.045, w, h, GLASS);
+  flat(kit, F, u, sill + h / 2 - 0.025, 0.055, w, 0.05, JOINERY);
+  flat(kit, F, u, sill, 0.055, 0.03, h, JOINERY);
+  F.box(kit.thin, u, sill - 0.13, 0.06, w + 0.3, 0.07, 0.12, STEP);
+}
+
 export interface InnSite {
   r: readonly (readonly [number, number])[];
   b: number;
@@ -303,6 +353,9 @@ export interface InnSignPlaced {
   n: number;
   h: number;
   out: [number, number];
+  /** Where its drawn door stands at the wall and the ground before it, and how many sashes are drawn (`InnSign.joinery`). */
+  door?: { e: number; n: number; g: number };
+  sashes?: number;
 }
 
 /**
@@ -343,28 +396,56 @@ export function buildInnSigns<B extends InnSite>(
       y = Math.min(y, arm - 1.07);
     }
     hang(kit, F, u, y, arm, inn.picture, signs);
-    // The lamp at the front's other end, under the eaves; the blackboard under the sign.
+    // The lamp at the front's other end, under the eaves.
     const gLamp = ground(...F.en(other, 0.6));
     const lantern = Math.min(Math.max(gLamp + 2.7, y + 0.6), (eaves ?? Infinity) - 0.5);
     if (!hidden(...F.en(other, 0.7))) lamp(kit, F, other, lantern);
-    blackboard(kit, F, u + (u < L / 2 ? 0.9 : -0.9), ground(...F.en(u, 0.3)), inn.chalk, signs);
+    // Drawn joinery: the door in its bay, a sash in every other bay under the name board, the blackboard by the door.
+    const by = boardFeet(inn.text);
+    const { n: bays } = baysFor(L);
+    const bw = L / Math.max(1, bays);
+    const inward = u < L / 2 ? 1 : -1;
+    let doorAt: InnSignPlaced['door'];
+    let sashes = 0;
+    let doorU: number | undefined;
+    if (inn.joinery && bays) {
+      const bay = inn.joinery.door === 'middle' ? Math.floor(bays / 2) : u < L / 2 ? 0 : bays - 1;
+      const ud = (bay + 0.5) * bw;
+      doorU = ud;
+      const gD = Math.max(...[-0.45, 0, 0.45].map((d) => ground(...F.en(ud + d, 0.3))));
+      door(kit, F, ud, gD, inn.joinery.paint);
+      const [de, dn] = F.en(ud, 0);
+      doorAt = { e: Math.round(de * 10) / 10, n: Math.round(dn * 10) / 10, g: Math.round(gD * 100) / 100 };
+      if (inn.joinery.sashes) {
+        for (let k = 0; k < bays; k++) {
+          if (k === bay) continue;
+          const us = (k + 0.5) * bw;
+          const sill = Math.max(...[-0.5, 0.5].map((d) => ground(...F.en(us + d, 0.3)))) + JOINERY_SASH.sill;
+          const h = Math.min(JOINERY_SASH.h, (by ?? Infinity) - 0.2 - sill);
+          if (h < JOINERY_SASH.least) continue;
+          sashOn(kit, F, us, sill, h);
+          sashes++;
+        }
+      }
+    }
+    const boardU = doorU === undefined ? u + inward * 0.9 : inn.joinery?.door === 'end' ? doorU + inward * 1.95 : doorU - inward * 1.05;
+    blackboard(kit, F, boardU, ground(...F.en(boardU, 0.3)), inn.chalk, signs);
     if (inn.text === DOLPHIN.text) {
       // The old board, painted out, behind the new one: it was longer, and its first and last letters still show
       // through the paint at each end (the new board's own box hides the rest).
-      const by = boardFeet(inn.text);
       if (by !== undefined) {
         const w = Math.min(L - 0.6, 0.6 + DOLPHIN_OLD_NAME.length * 0.27);
         F.box(kit.thin, L / 2, by, 0.015, w + 0.12, BOARD_H, 0.04, 0x2b2c29);
         signs.push({ spec: { lines: [{ text: DOLPHIN_OLD_NAME, size: 1, font: 'serif' }], fg: '#4b4d45', bg: '#2b2c29', w, h: BOARD_H - 0.12 }, m: F.m(L / 2, by + BOARD_H / 2, 0.04) });
       }
       // The landlord's notice beside the door, at eye height.
-      const un = u < L / 2 ? Math.max(1.0, L - 2.4) : Math.min(L - 1.0, 2.4);
+      const un = doorU !== undefined ? doorU + inward * 1.01 : u < L / 2 ? Math.max(1.0, L - 2.4) : Math.min(L - 1.0, 2.4);
       const gN = ground(...F.en(un, 0.5));
       F.box(kit.thin, un, gN + 1.33, 0.01, DOLPHIN_NOTICE.w + 0.04, DOLPHIN_NOTICE.h + 0.04, 0.02, 0x3a3a34);
       signs.push({ spec: { ...DOLPHIN_NOTICE }, m: F.m(un, gN + 1.35 + DOLPHIN_NOTICE.h / 2, 0.025) });
     }
     const [e, n] = F.en(u, SIGN.out);
-    done.push({ text: inn.text, e: Math.round(e * 10) / 10, n: Math.round(n * 10) / 10, h: Math.round(y * 10) / 10, out: F.en(u, SIGN.out + SIGN.wide / 2) });
+    done.push({ text: inn.text, e: Math.round(e * 10) / 10, n: Math.round(n * 10) / 10, h: Math.round(y * 10) / 10, out: F.en(u, SIGN.out + SIGN.wide / 2), door: doorAt, sashes: sashes || undefined });
   }
   return done;
 }

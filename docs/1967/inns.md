@@ -8,7 +8,7 @@ The research's list of licensed houses is `research_notes/Dartmouth and the Dart
 
 | House | Place (e, n) | In 1967 | How it is drawn |
 | --- | --- | --- | --- |
-| Floating Bridge Inn, Coombe Road | (−269, 957) | "Floating Bridge Inn, Sand Quay" in 1923; no dated source for the 1960s (unverified that the name was unchanged) | Name board; hanging sign of the ferry on her chains; lamp; blackboard |
+| Floating Bridge Inn, Coombe Road | (−269, 957) | "Floating Bridge Inn, Sand Quay" in 1923; no dated source for the 1960s (unverified that the name was unchanged) | Name board; hanging sign of the ferry on her chains; lamp; blackboard; the bar by the slip painted, with a drawn door and sashes (below) |
 | The Dolphin, Market Street | (−473, 444) | The audit has the house as the **Royal Union Inn** in 1967 | See "The Dolphin" below |
 | Market Inn, Market Street | (−459, 402) | Today's Market House Inn (audit) | Board; sign of a pannier of apples; lamp; blackboard |
 | Seale Arms, Victoria Road | (−543, 380) | Audit | Board; a shield that is nobody's arms; lamp; blackboard |
@@ -30,6 +30,13 @@ Every picture on a sign is the game's own. Nobody has said what any of these hou
 
 Which wall is a house's front is found by the rule the name boards use (the longest wall within 60° of a given bearing that is not against a neighbour); the sign hangs at the end of that wall where its board is over no other building, a hand under the name board's foot and never less than 2.8 m over the pavement.
 
+## Two fronts with their joinery drawn
+
+The town's walls paint their own windows and doors by rule, and the rule gives a front none where its ground floor is under the ground or the pavement is too high for a threshold. Two inns' fronts came out blank under their new signs, and each has joinery drawn on it (`InnSign.joinery`: flat pieces a hand proud of the wall, a stone step and sills; drawing only, so no bake).
+
+- **The Floating Bridge's bar by the slip** (outline 3174, the data's "The Floating Bridge"). The data stands its floor at 2.8 m with the ground about it at 3.0 to 4.5 m and gives it walls of 2.7 m under a tall roof, so the wall's rule drew a blank wall, and by its number it was red. It now has a line in `LISTED_HOUSES` (walling only: painted white like the listed range it stands against; no height is moved), a door under its name and a sash in each of the other four bays. That this outline was part of the inn in 1967, and its paint, are assumed. Its heights want putting right at a bake (two storeys on the ground it stands on); then the drawn joinery goes and the wall's own windows come.
+- **The Dolphin.** Its own door is round the corner in Union Street; before the Market Street front the pavement is a hand over the floor and the bay at the north end has neither door nor window. A door is drawn there, under the sign, with the notice and the blackboard beside it.
+
 ## The Dolphin
 
 The owner asks for the Dolphin; the audit says the house was the Royal Union Inn in 1967. Both are kept (decision D120): in this June the Kommandatura's licensing officer has returned the house's licence with "Union" struck out (there is one Union), the landlord has painted THE DOLPHIN on a new board and hung a dolphin over the door, and the old, longer board is still up behind the new one, painted out, with its first and last letters showing at each end. "Royal" was let pass, so the Royal Castle and the Royal Dart keep their names.
@@ -40,4 +47,4 @@ Nothing of the inside is drawn or entered: a room a gull can go into is a larger
 
 ## Code
 
-`src/render/landmarks67/inns.ts` (`INN_SIGNS`, `buildInnSigns`), called from `src/render/landmarks67/index.ts` after the name boards. Everything is `kit.thin` (`landmark-fine`): drawing only, so no bake. `tests/gull/inns.test.ts` holds a sign for every board, each on its own wall and over no neighbour, nothing solid, under 2,000 triangles for the nine, and the Dolphin's two names.
+`src/render/landmarks67/inns.ts` (`INN_SIGNS`, `buildInnSigns`), called from `src/render/landmarks67/index.ts` after the name boards. Everything is `kit.thin` (`landmark-fine`): drawing only, so no bake. `tests/gull/inns.test.ts` holds a sign for every board, each on its own wall and over no neighbour, nothing solid, under 2,300 triangles for the nine with the two drawn doors and the sashes, the doors on their own walls under their name boards, and the Dolphin's two names.
