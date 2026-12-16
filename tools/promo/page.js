@@ -191,7 +191,7 @@
     return { e: gl.pos.e, n: gl.pos.n, h: gl.pos.h, yaw: gl.yaw, fe: gl.flyDir?.e ?? Math.sin(gl.yaw), fn: gl.flyDir?.n ?? Math.cos(gl.yaw), speed: gl.airSpeed, mode: gl.mode };
   };
   /** A camera that keeps its place by the gull, smoothed: `back` metres behind her heading, `side` to her right, `up` above; looking `lead` metres ahead of her. */
-  const follow = { p: undefined, at: undefined };
+  const follow = { p: undefined, at: undefined, n: undefined };
   S.follow = (back, side, up, lead, fov, k) => {
     const a = S.at();
     const fl = Math.hypot(a.fe, a.fn) || 1;
@@ -199,14 +199,18 @@
     const fn = a.fn / fl;
     const want = [a.e - fe * back + fn * side, a.n - fn * back - fe * side, a.h + up];
     const look = [a.e + fe * lead, a.n + fn * lead, a.h + 0.2];
-    const u = k === undefined ? 0.12 : k;
+    // `k` is the share of the way made up in a film frame (two steps of the game), however often this is called: a
+    // trial that takes every second frame sees the camera the film will.
+    const steps = follow.n === undefined ? 2 : Math.max(1, S.n - follow.n);
+    follow.n = S.n;
+    const u = 1 - Math.pow(1 - (k === undefined ? 0.12 : k), steps / 2);
     follow.p = follow.p ? S.mix(follow.p, want, u) : want;
     follow.at = follow.at ? S.mix(follow.at, look, Math.min(1, u * 2.5)) : look;
     S.cam(follow.p, follow.at, fov);
     return follow.p.map((x) => +x.toFixed(1));
   };
   S.followReset = () => {
-    follow.p = follow.at = undefined;
+    follow.p = follow.at = follow.n = undefined;
   };
   /** The movers of a kind (or whose id matches), with their poses: to find the tank, a train, the steamer. */
   S.movers = (re) =>
