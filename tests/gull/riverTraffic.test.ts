@@ -124,6 +124,74 @@ describe('river traffic', () => {
     expect(worst).toBeLessThan(1.2);
   });
 
+  it('brings the Totnes boat round and alongside the Embankment’s wall with her hull over water all the way', () => {
+    // (the lead, D85) With Town Jetty's head gone she lies at the South Embankment's wall. As first routed she turned
+    // on a corner 4 m off it, and her bow went 9 m into the quay. Her hull as it is solid, every second she is within
+    // 90 m of her berth on a June day: no part of it over the quay, and no turn of more than 13 degrees in a second
+    // but the one where she lies (the timetable has her leave by the way she came, the other way round).
+    const day = Date.parse('1967-06-03T00:00:00Z');
+    const { river, w } = flight(day + 9 * 3600e3);
+    const body = river.hull('Totnes to Dartmouth Ferry#0')!.body;
+    const f = realTownData().features;
+    const end = f.ferries.find((x) => x.name === 'Totnes to Dartmouth Ferry')!.route.at(-1)!;
+    let near = 0;
+    let berthed = 0;
+    let worst = 0;
+    let where = '';
+    let turn = 0;
+    let was: { heading: number; e: number; n: number } | undefined;
+    for (let s = 9 * 3600; s < 17.6 * 3600; s++) {
+      river.reset(day + s * 1000, 1, w.waterLevel);
+      const p = body.pose;
+      if (!body.active || Math.hypot(p.e - end[0], p.n - end[1]) > 90) {
+        was = undefined;
+        continue;
+      }
+      near++;
+      const still = !!was && Math.hypot(p.e - was.e, p.n - was.n) < 1e-6;
+      if (still) berthed++;
+      if (was && !still && Math.hypot(was.e - end[0], was.n - end[1]) > 0.5) {
+        const d = Math.abs(Math.atan2(Math.sin(p.heading - was.heading), Math.cos(p.heading - was.heading)));
+        turn = Math.max(turn, d);
+      }
+      was = { heading: p.heading, e: p.e, n: p.n };
+      if (still) continue;
+      const sh = Math.sin(p.heading);
+      const ch = Math.cos(p.heading);
+      for (let a = -17; a <= 17; a += 0.5) {
+        for (let b = -4; b <= 4; b += 0.5) {
+          const e = p.e + sh * a + ch * b;
+          const n = p.n + ch * a - sh * b;
+          if (body.topAt(e, n) === -Infinity) continue;
+          const over = w.footAt(e, n) - w.waterLevel;
+          if (over > worst) {
+            worst = over;
+            where = `${e.toFixed(1)}, ${n.toFixed(1)} with her at ${p.e.toFixed(1)}, ${p.n.toFixed(1)}`;
+          }
+        }
+      }
+    }
+    // She came and went: three arrivals and two sailings in the day's hours.
+    expect(near).toBeGreaterThan(300);
+    expect(berthed).toBeGreaterThan(600);
+    expect(worst, where).toBeLessThan(0.3);
+    expect((turn * 180) / Math.PI).toBeLessThan(13);
+    // Where she lies: parallel to the wall within 3 degrees, bow up-river, and 0.5 m or more of water between.
+    river.reset(day + 13 * 3600e3, 1, w.waterLevel);
+    expect(Math.hypot(body.pose.e - end[0], body.pose.n - end[1])).toBeLessThan(0.01);
+    expect(Math.abs(Math.atan2(Math.sin(body.pose.heading), Math.cos(body.pose.heading)))).toBeLessThan((3 * Math.PI) / 180);
+    let gap = Infinity;
+    for (let n = body.pose.n - 14; n <= body.pose.n + 14; n += 1) {
+      let side = NaN;
+      for (let e = body.pose.e; e > body.pose.e - 8; e -= 0.05) if (body.topAt(e, n) !== -Infinity) side = e;
+      let wall = NaN;
+      for (let e = body.pose.e; e > body.pose.e - 12 && Number.isNaN(wall); e -= 0.05) if (w.footAt(e, n) > w.waterLevel + 0.4) wall = e;
+      if (!Number.isNaN(side) && !Number.isNaN(wall)) gap = Math.min(gap, side - wall);
+    }
+    expect(gap).toBeGreaterThan(0.5);
+    expect(gap).toBeLessThan(2.5);
+  }, 120_000);
+
   it('leaves out a vessel a file draws itself, by her service’s name', () => {
     const { m, river, w } = flight(Date.parse(FILE_START.m5!));
     m.hiddenVessels = ['Dartmouth Higher Ferry'];

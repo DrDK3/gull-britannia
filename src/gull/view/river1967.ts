@@ -169,13 +169,34 @@ type Ferry = DartFeatures['ferries'][number];
  */
 export const MODERN_FERRIES: ReadonlySet<string> = new Set(['Noss on Dart / Dartmouth Ferry', 'Dartmouth Castle Ferry', 'Dartmouth / Dittisham Ferry', 'Greenway Ferry']);
 
-/** The Totnes boat's way in to her place at the South Embankment's wall, and the place (D85; E). */
-const TOTNES_LANDING: [number, number][] = [
-  [-232, 330],
-  [-250, 252],
-  [-269.8, 258],
-  [-270.7, 296],
+/**
+ * The Totnes boat's way in to her place at the South Embankment's wall, and the place (D85; E). She comes down the
+ * river well off the wall, rounds up to starboard through the water south of her berth and comes up alongside, bow
+ * up-river. Gull Britannia: (the lead) the timetable turns a boat to each leg's bearing as she reaches it, and she is
+ * 30.5 m long: with a corner 4 m off the wall (the route as first drawn) her bow went 9 m into the quay as she
+ * turned. So the turn is an arc of 30 m in steps of under 8 degrees, clear of the company's two boats lying to the
+ * south of it, and the last 34 m close the wall at 11 degrees and less. tests/gull/riverTraffic.test.ts holds her
+ * hull over water all the way in and out.
+ */
+export const TOTNES_TURN = { centre: [-236, 262] as [number, number], radius: 30, from: 19.65, steps: 21 };
+const TOTNES_ALONGSIDE: [number, number][] = [
+  [-266.5, 268],
+  [-267.5, 275],
+  [-268.7, 282],
+  [-269.6, 288],
+  [-270.05, 292],
+  [-270.2, 296],
 ];
+const TOTNES_LANDING: [number, number][] = (() => {
+  const { centre, radius, from, steps } = TOTNES_TURN;
+  const arc: [number, number][] = [];
+  // From the point where her way down from the river meets the circle, round by the south to its west side.
+  for (let k = 0; k <= steps; k++) {
+    const a = ((from + ((180 - from) * k) / steps) * Math.PI) / 180;
+    arc.push([centre[0] + radius * Math.cos(a), centre[1] - radius * Math.sin(a)]);
+  }
+  return [...arc, ...TOTNES_ALONGSIDE];
+})();
 
 /**
  * The ferries of 1967 on today's routes, with their Dartmouth ends where they landed then: the passenger ferry at the
@@ -190,8 +211,9 @@ export function ferries1967(ferries: readonly Ferry[]): Ferry[] {
       const end = x.route[x.route.length - 1]!;
       if (!near(end, [-243.3, 348.8])) return x;
       if (x.name === 'Dartmouth Pedestrian Ferry') return { ...x, route: [...x.route.slice(0, -1), pontoonFace] };
-      // Gull Britannia: (landmarks4, D85) the Totnes boat comes down past the pontoon, round under the quay and up
-      // alongside its wall south of the station, bow up-river, ahead of the company's two boats lying further down.
+      // Gull Britannia: (landmarks4, D85) the Totnes boat comes down past the pontoon, rounds up off the quay and
+      // comes alongside its wall south of the station, bow up-river, ahead of the company's two boats lying further
+      // down (TOTNES_LANDING).
       if (x.name === 'Totnes to Dartmouth Ferry') return { ...x, route: [...x.route.slice(0, -1), ...TOTNES_LANDING] };
       return x;
     });
