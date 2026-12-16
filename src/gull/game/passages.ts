@@ -36,20 +36,20 @@ export const OLD_BATTERY_ID = 'dartmouth-castle-battery';
 /**
  * The seaward face's two ends, from the data's outline of the battery (its edge (545.3, −696.8) to (557.5, −687.3)),
  * and the heights. TOP is the data's top (19.9 m, kept: File 6's perch is on the parapet over it). The floor is over
- * the survey's ground under every room (15.4 m at most, behind the south-west casemate), so no ground is cut (E).
+ * the survey's ground under every room (15.6 m at most, behind the south-west casemate), so no ground is cut (E).
  */
 export const PASSAGES = {
   origin: [545.3, -696.8] as const,
   end: [557.5, -687.3] as const,
-  floor: 15.7,
+  floor: 15.9,
   top: 19.9,
   /** A casemate's vault at its crown, and the passage's and the magazine's ceiling (E). */
-  vault: 18.7,
-  ceiling: 18.3,
+  vault: 18.8,
+  ceiling: 18.4,
   /** An embrasure's sill and head (2.0 m high, 2.5 m wide: the brief's figure) and a doorway's head (E). */
-  sill: 16.0,
-  head: 18.0,
-  doorHead: 17.9,
+  sill: 16.2,
+  head: 18.2,
+  doorHead: 18.0,
   /** The front wall's thickness (E). */
   front: 1.2,
   /** The mass the rooms are built in: u from W to E, i up to BACK; below LOBE the south lobe is solid (E). */
