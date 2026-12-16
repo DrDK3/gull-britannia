@@ -168,6 +168,37 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
   // File 6, and File 1 again when there is nothing left to do.
   const nextAt = ops.findIndex((p, j) => unlocked(j) && !done.includes(p.id));
   const first = nextAt < 0 ? 0 : nextAt;
+  /** One file's row on the title: its button, and before the first locked one the reason, said once. */
+  const fileRow = (o: (typeof OPERATIONS)[number], i: number) => {
+    const best = st.saved.best[o.id];
+    // The file to play next: on a short screen only its line is said in full (gull.css; the rest keep theirs
+    // for a screen reader), so that every file and every button is in view at 960×540.
+    const next = i === nextAt;
+    const open = unlocked(i);
+    // A locked file is one line, its title only: the reason is said once, above the first of them.
+    const firstLocked = i === ops.findIndex((_, j) => !unlocked(j));
+    return (
+      <Fragment key={o.id}>
+        {firstLocked && (
+          <p className="gb-fine gb-locked-note" id="gb-locked-note">
+            Finish the previous operation to open the next file.
+          </p>
+        )}
+        <button className={open ? (i === first ? 'gb-primary' : '') : 'gb-locked'} data-autofocus={i === first && !back ? true : undefined} disabled={!open} aria-describedby={open ? undefined : 'gb-locked-note'} data-next={next || undefined} onClick={() => game.showBriefing(o.id)}>
+          <b>
+            File {OPERATIONS.indexOf(o) + 1}: {o.title}
+          </b>
+          {/* Every file its hook, open or not (U-17: a stranger knew only File 1 by more than its name). */}
+          <span className="gb-fine"> — {o.blurb}</span>
+          {best && (
+            <span className="gb-best">
+              Best: {best.grade} ({best.total})
+            </span>
+          )}
+        </button>
+      </Fragment>
+    );
+  };
   if (view === 'personnel') return <Form7G st={st} onClose={() => setView('menu')} />;
   if (view === 'logbook') return <Logbook st={st} onClose={() => setView('menu')} />;
   if (view === 'medals') return <MedalCaseSheet st={st} onClose={() => setView('menu')} />;
@@ -188,40 +219,17 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
           )}
           <div className="gb-menu-files">
             <h2 className="gb-h">Operations</h2>
-            {ops.map((o, i) => {
-              const best = st.saved.best[o.id];
-              // The file to play next: on a short screen only its line is said in full (gull.css; the rest keep theirs
-              // for a screen reader), so that every file and every button is in view at 960×540.
-              const next = i === nextAt;
-              const open = unlocked(i);
-              // A locked file is one line, its title only: the reason is said once, above the first of them.
-              const firstLocked = i === ops.findIndex((_, j) => !unlocked(j));
-              // (archive) The files found, not issued, in a row of their own under the campaign's.
-              const firstFound = o.found && i === ops.findIndex((p) => p.found);
-              return (
-                <Fragment key={o.id}>
-                  {firstFound && <h2 className="gb-h gb-found">Found, not issued</h2>}
-                  {firstLocked && (
-                    <p className="gb-fine gb-locked-note" id="gb-locked-note">
-                      Finish the previous operation to open the next file.
-                    </p>
-                  )}
-                  <button className={open ? (i === first ? 'gb-primary' : '') : 'gb-locked'} data-autofocus={i === first && !back ? true : undefined} disabled={!open} aria-describedby={open ? undefined : 'gb-locked-note'} data-next={next || undefined} onClick={() => game.showBriefing(o.id)}>
-                    <b>
-                      File {OPERATIONS.indexOf(o) + 1}: {o.title}
-                    </b>
-                    {/* Every file its hook, open or not (U-17: a stranger knew only File 1 by more than its name). */}
-                    <span className="gb-fine"> — {o.blurb}</span>
-                    {best && (
-                      <span className="gb-best">
-                        Best: {best.grade} ({best.total})
-                      </span>
-                    )}
-                  </button>
-                </Fragment>
-              );
-            })}
+            {ops.map((o, i) => (o.found ? null : fileRow(o, i)))}
           </div>
+          {/* (archive, File 8) The files found, not issued, in a block of their own: under the campaign's on a tall screen,
+              and at the head of the second column on a short wide one (gull.css), where under seven files the row was
+              cut off at the fold. In this order it is also where the Tab key goes next. */}
+          {ops.some((o) => o.found) && (
+            <div className="gb-menu-found">
+              <h2 className="gb-h">Found, not issued</h2>
+              {ops.map((o, i) => (o.found ? fileRow(o, i) : null))}
+            </div>
+          )}
           <div className="gb-menu-more">
             {surveyed >= STATIONS.length && (
               <p className="gb-fine gb-complete" data-survey-complete>
