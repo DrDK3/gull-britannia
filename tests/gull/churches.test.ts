@@ -11,6 +11,7 @@ import { STATIONS } from '../../src/gull/game/survey';
 import { M3 } from '../../src/gull/game/m3';
 import { M6 } from '../../src/gull/game/m6route';
 import { Kit, LANDMARKS, PETROX_TOWER, PETROX_TOWER_TOP, WIN, buildExtra, landmarkFor } from '../../src/render/landmarks';
+import { PETROX_EAVES } from '../../src/render/layout67/petroxYard';
 import { churchPosts } from '../../src/render/landmarks67/churchPosts';
 import { archRise, makeChurchGround, roofModel, setChurchGround } from '../../src/render/landmarks67/churches';
 import { realTown } from './realtown';
@@ -108,7 +109,8 @@ describe('the churches and chapels', () => {
     const petrox = LANDMARKS.find((l) => l.id === 'st-petrox')!;
     // The tower's top is the data's top, as before; the nave and aisle are roofed lower than it.
     expect(PETROX_TOWER_TOP).toBe(23.3);
-    expect(petrox.heights!.eaves).toBe(12.4);
+    // (castleway, D98) 4.4 m over the floor at its doors, on the yard cut for it (it was 12.4 m, 0.8 m over the bank).
+    expect(petrox.heights!.eaves).toBe(PETROX_EAVES);
     // St Saviour's roof (Files 1 and 2 perch on it) is the town's gabled roof as before: the same eaves and ridge.
     const b = f.buildings.find((x) => landmarkFor(x.r)?.id === 'st-saviours')!;
     const roof = roofModel(ccw(b.r), b.b, b.t);

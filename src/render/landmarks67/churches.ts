@@ -478,6 +478,12 @@ export function setChurchGround(g: ChurchGround | undefined): void {
 export interface ChurchOpts {
   /** The eaves (m ODN) when the landmark's heights give them; else the town's rule for a gabled church. */
   eaves?: number;
+  /**
+   * Gull Britannia: (castleway, D98) the floor (m ODN) of a church whose data base is the foot of its lowest wall, not
+   * its floor (St Petrox, on a hillside over the castle): its doors and windows are set from it, not from the ground
+   * under each, and the plinth still steps down to the ground where it falls away under the floor.
+   */
+  floor?: number;
   stone: number;
   walls: number;
   roof: number;
@@ -514,7 +520,9 @@ export interface ChurchOpts {
 /** The church's walls and their furniture on its footprint (counter-clockwise ring), its base and the data's top. */
 export function churchDetails(kit: Kit, ring: readonly P[], base: number, top: number, o: ChurchOpts): void {
   const roof = roofModel(ring, base, top, o.eaves);
-  const ground = (q: P) => (groundCtx ? Math.max(base, Math.min(groundCtx.groundAt(q[0], q[1]), base + 3)) : base);
+  const ground0 = (q: P) => (groundCtx ? Math.max(base, Math.min(groundCtx.groundAt(q[0], q[1]), base + 3)) : base);
+  // Where the doors and windows stand: the floor where one is given, else the ground under each.
+  const ground = (q: P) => o.floor ?? ground0(q);
   const skip = (q: P, pad: number) => (o.skip ?? []).some((s) => Math.hypot(q[0] - s.at[0], q[1] - s.at[1]) < s.r + pad);
   const doorPts = [...(o.doors ?? []).map((d) => d.at), ...(o.porches ?? []).map((p) => p.at)];
   const nearDoor = (q: P, pad: number) => doorPts.some((d) => Math.hypot(q[0] - d[0], q[1] - d[1]) < pad);
@@ -578,7 +586,7 @@ export function churchDetails(kit: Kit, ring: readonly P[], base: number, top: n
           const u = k === 0 ? 0.45 : k === count ? w.len - 0.45 : (w.len * k) / count;
           const q = pointOn(w, u);
           if (skip(q, 0.6) || nearDoor(q, 1.4)) continue;
-          buttress(kit, M, u, ground(q) - 0.3, topY + 0.1, o.stone, o.walls);
+          buttress(kit, M, u, ground0(q) - 0.3, topY + 0.1, o.stone, o.walls);
         }
       }
       continue;
