@@ -48,8 +48,9 @@ const S = (id: string, name: string, district: DistrictId, e: number, n: number,
 /** The stations, nearest the free flight's start first within each district. */
 export const STATIONS: readonly Station[] = [
   // The South Embankment and Bayard's Cove: the easy ones, near where free flight starts.
-  // (landmarks4, D85) At the root of the station's jetty, over the bridge down to the pontoon (src/gull/game/stationPier.ts).
-  S('pontoon', 'The station jetty', 'waterfront', -269.9, 358.3, ['The station jetty, and below it the pontoon: roofed, of about 1889, its bridge of 1928. The Kingswear ferry calls. Trains do not.']),
+  // (landmarks4, D85) On the south rail of the station's jetty, over the bridge down to the pontoon
+  // (src/gull/game/stationPier.ts). Between the rails a gull could not get up again.
+  S('pontoon', 'The station jetty', 'waterfront', -266.6, 356.3, ['The station jetty, and below it the pontoon: roofed, of about 1889, its bridge of 1928. The Kingswear ferry calls. Trains do not.']),
   S('station', 'Dartmouth Station', 'waterfront', -277, 372, ['Dartmouth Station. Booking office, canopy, a balustrade with iron stars. It has never had a train.', 'You buy your ticket here and take the boat to the train. The railway calls this a station.']),
   S('lower-ferry', 'The Lower Ferry slip', 'waterfront', -298.75, 105, ['The Lower Ferry. Floats pushed across by the borough’s two new tugs, about six cars at a time. The borough has run it since 1946.']),
   S('custom-house', 'The Old Custom House', 'waterfront', -320.6, 59, ['The Old Custom House, Bayard’s Cove. Built 1737 to 1739; the date is painted under the door hood. Customs still use it.', 'Next door is the Custom House proper. Two custom houses side by side. The Crown likes to be sure.']),

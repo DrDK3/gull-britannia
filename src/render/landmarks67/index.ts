@@ -8,6 +8,7 @@ import { Front, ccw } from './front';
 import { buildBookingOffice, buildKingswearRailway } from './kingswear';
 import { buildDartmouthCastle, type CastleStats } from './castle'; // Gull Britannia: (landmarks3)
 import { MARKET, MARKET_MODELLED, buildMarket } from './market'; // Gull Britannia: (landmarks3)
+import { WARFLEET_KILN, WARFLEET_MODELLED, buildWarfleetKiln } from './warfleet'; // Gull Britannia: (landmarks4)
 import { buildLychgate, buildMemorial, buildMilepost, buildPetroxShaft, buildSavioursShaft, buildTrough } from './monuments'; // Gull Britannia: (the lead, O-11)
 import { LAMP_GLASS, innBoard, type StoreyLines } from './kingswearYard';
 import { buildCherub, buildInnBoards, buildSevenStars } from './oldtown'; // Gull Britannia: (oldtown)
@@ -28,7 +29,7 @@ import { STATION_DIMS } from '../station'; // Gull Britannia: (the lead, O-23)
  */
 
 /** Landmark ids drawn here, so the town's building loop leaves their footprints out (src/render/dart.ts MODELLED). */
-export const MODELLED_67: readonly string[] = ['butterwalk-1', 'butterwalk-2', 'butterwalk-3', 'butterwalk-4', 'bandstand', 'kingswear-booking-office', 'kingswear-shed-roof', 'kingswear-canopy-roof', ...OLDTOWN_MODELLED, 'dartmouth-castle', ...MARKET_MODELLED];
+export const MODELLED_67: readonly string[] = ['butterwalk-1', 'butterwalk-2', 'butterwalk-3', 'butterwalk-4', 'bandstand', 'kingswear-booking-office', 'kingswear-shed-roof', 'kingswear-canopy-roof', ...OLDTOWN_MODELLED, 'dartmouth-castle', ...MARKET_MODELLED, ...WARFLEET_MODELLED];
 
 export interface Landmarks67Input {
   buildings: readonly { r: readonly (readonly [number, number])[]; b: number; t: number; n?: string | null }[];
@@ -159,6 +160,12 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
   if (byId.has('pannier-market')) {
     buildTrough(kit, input.ground);
     modelled.push('horse-trough');
+  }
+  // Gull Britannia: (landmarks4, D86) Warfleet's west lime kiln (./warfleet.ts), on the data's outline.
+  const kiln = byId.get(WARFLEET_KILN.id);
+  if (kiln) {
+    buildWarfleetKiln(kit, kiln.r, input.ground);
+    modelled.push(WARFLEET_KILN.id);
   }
   if (byId.has('royal-dart-hotel')) {
     buildLychgate(kit, input.ground);

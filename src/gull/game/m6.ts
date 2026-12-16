@@ -839,7 +839,7 @@ export class Mission6 extends Mission {
 
     // The queue at the pontoon gate: Borovsky at its head, Cpl. Dunayev on the gate, Pte Kulik beside him.
     // (landmarks4, D85) On the station's jetty: the gate at its end, Borovsky at the head of the queue at its root,
-    // and the rest back along the quay under the station's covered approach.
+    // and the rest back along the jetty's root and up the quay beside the station.
     const jh = STATION_PIER.jettyDeck;
     const onJetty = () => jh;
     const bp = QUEUE_HEAD;
@@ -905,14 +905,16 @@ export class Mission6 extends Mission {
     }
 
     // The queue: five townspeople and an old lady with a suitcase, behind Borovsky.
+    // (landmarks4) Four back along the jetty's root to the station's corner, then the queue turns north up the quay,
+    // clear of the covered approach's roof (which a gull may stand on).
     for (let i = 0; i < 5; i++) {
-      const q = { e: QUEUE_HEAD.e - 1.5 - i * 1.35, n: STATION_PIER.lineN + 0.1 + (i % 2) * 0.5 };
-      const n: Npc = { id: `passenger${i}`, style: i % 3 === 1 ? 'sailor' : 'civilian', pos: v3(q.e, q.n, W.groundAt(q.e, q.n)), yaw: PI / 2, anim: 'idle', headYaw: 0, headPitch: 0, phase: i, moving: false };
+      const q = i < 4 ? { e: QUEUE_HEAD.e - 1.4 - i * 1.1, n: STATION_PIER.lineN + 0.1 + (i % 2) * 0.5 } : { e: -272.0, n: STATION_PIER.lineN + 2.3 };
+      const n: Npc = { id: `passenger${i}`, style: i % 3 === 1 ? 'sailor' : 'civilian', pos: v3(q.e, q.n, W.groundAt(q.e, q.n)), yaw: i < 4 ? PI / 2 : PI, anim: 'idle', headYaw: 0, headPitch: 0, phase: i, moving: false };
       this.passengers.push(n);
       this.npcs.push(n);
     }
-    const mq = { e: QUEUE_HEAD.e - 9.0, n: STATION_PIER.lineN + 0.3 };
-    this.mother = { id: 'mother', style: 'civilian', pos: v3(mq.e, mq.n, W.groundAt(mq.e, mq.n)), yaw: PI / 2, anim: 'idle', headYaw: 0, headPitch: 0, phase: 0, moving: false };
+    const mq = { e: -271.6, n: STATION_PIER.lineN + 3.7 };
+    this.mother = { id: 'mother', style: 'civilian', pos: v3(mq.e, mq.n, W.groundAt(mq.e, mq.n)), yaw: PI, anim: 'idle', headYaw: 0, headPitch: 0, phase: 0, moving: false };
     this.npcs.push(this.mother);
     // handoff: (squad) Starshina Filin on the pontoon by the gate, at attention (beats.ts gives him his salute).
     // (garrison: a metre in from the pontoon's north edge; at 352.4 he stood over the water.) (landmarks4) On the
@@ -1386,13 +1388,16 @@ export class Mission6 extends Mission {
     this.nextSteps();
     const b = this.borovsky;
     b.carrying = undefined;
-    // Through the gate (stamped), along the arm and aboard.
-    const j = { e: -247.5, n: 349.6 };
+    // Through the gate (stamped), down the bridge, across the pontoon and aboard. (landmarks4, D85: the 1967 stage is
+    // further than today's arm was, so he steps out.)
+    const [je, jn] = STATION_PIER.at(0, STATION_PIER.pontoon.width / 2 - 0.7);
+    const j = { e: je, n: jn };
+    b.groundOverride = (e, n) => this.stageGround(e, n);
     b.distractions['board'] = [
       { anim: 'outrage', wait: 2.2 },
-      { e: -251.4, n: 350.2, speed: 1.4 },
-      { yaw: PI / 2, anim: 'read', wait: 3.0, busy: true },
-      { e: j.e, n: j.n, speed: 1.6, then: () => this.boardBorovsky() },
+      { e: M6.gate.e + 1.2, n: STATION_PIER.lineN, speed: 1.4 },
+      { yaw: PI / 2, anim: 'read', wait: 2.4, busy: true },
+      { e: j.e, n: j.n, speed: 2.0, then: () => this.boardBorovsky() },
       { anim: 'idle', wait: 9999, busy: true },
     ];
     b.startDistraction('board');
@@ -1406,6 +1411,19 @@ export class Mission6 extends Mission {
     if (this.objectiveState('key') === 'hidden') this.setObjective('key', 'active');
     if (this.objectiveState('chain') === 'hidden') this.setObjective('chain', 'active');
     if (this.wimbushState === 'waiting') this.after(9, () => this.toast('Mrs Wimbush waits on the Harbour Office roof with the key, for Mother’s broadcast at 22.30.', 'info'));
+  }
+
+  /**
+   * (landmarks4) Where a man walks from the jetty to the pontoon: the jetty's deck, the bridge sloping from it to the
+   * floating boards, and the boards at the water's height (the pontoon floats, so the bake holds none of it).
+   */
+  private stageGround(e: number, _n: number): number {
+    const deck = this.world.waterLevel + STATION_DECK_OVER_WATER;
+    const shore = STATION_PIER.bridge.shore[0];
+    const far = STATION_PIER.bridge.pontoon[0];
+    if (e <= shore) return STATION_PIER.jettyDeck;
+    if (e >= far) return deck;
+    return STATION_PIER.jettyDeck + ((e - shore) / (far - shore)) * (deck - STATION_PIER.jettyDeck);
   }
 
   /** Borovsky steps aboard the ferry. */

@@ -425,7 +425,8 @@ export function intoHisHand(f: Flight): boolean {
   if (m.beak !== m.warrant) return fail(p, 'no warrant to give');
   // (V-3) Out of the corporal's sight on the Embankment shelter's roof, 25 m off (it was the Dorothy May's wheelhouse;
   // she lies at the castle now).
-  if (!p.landAt(waitingRoof(m), 150)) return fail(p, 'not on the shelter');
+  // (landmarks4) Down the wind 10 m beyond it, not 22: 22 m down the wind of the roof is the jetty's gate.
+  if (!p.landAt(waitingRoof(m), 150, 10)) return fail(p, 'not on the shelter');
   p.note('waiting on the shelter');
   // (V-11) The cue the lesson names: the corporal's head goes down to a ticket (12 s); Borovsky turns to the river
   // 2 s into it. (It was Borovsky's own clock as well, which on some seeds never lined up with the corporal's.)
