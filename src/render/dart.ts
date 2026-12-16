@@ -82,6 +82,7 @@ import { QUAY_TAR_M } from './ground67/mask';
 import { inRing, LAWNS } from './green/greenMask';
 import { AUTO_BOXES, WHARF_RAILS } from './ground67/areas';
 import { makeChurchGround, setChurchGround } from './landmarks67/churches'; // Gull Britannia: (churches)
+import { farGround } from './farGround'; // Gull Britannia: (ways)
 import { Kit, NOSS, WIN, battlements, buildExtra, corniceBalustrade, insetRingAdaptive, landmarkFor, longAxisDeg, simplifyRing, type Look, notABuilding, overThePavement } from './landmarks';
 
 /**
@@ -319,7 +320,10 @@ export class DartScene {
       const base = input;
       const t = base.town;
       const raw = (e: number, n: number) => rdycPlatformAt(e, n) ?? townGround(base, e, n) ?? base.geo.bedElevation(n, e);
-      this.roadNet = new RoadNetwork(base.roads!, raw, t?.spec ? { e0: t.spec.e0, n0: t.spec.n0, cell: t.spec.cell, nx: t.spec.nx, ny: t.spec.ny } : undefined);
+      // Gull Britannia: (ways) beyond the grid a road is draped on the terrain's own triangles (src/render/farGround.ts).
+      const farTri = farGround(base.geo.elevation);
+      const far = (e: number, n: number) => rdycPlatformAt(e, n) ?? townGround(base, e, n) ?? farTri(e, n);
+      this.roadNet = new RoadNetwork(base.roads!, raw, t?.spec ? { e0: t.spec.e0, n0: t.spec.n0, cell: t.spec.cell, nx: t.spec.nx, ny: t.spec.ny } : undefined, far);
       // handoff: (roads) Gull Britannia: each road's kerbs and pavements kept out of the house fronts beside it, before the cut.
       if (base.features) this.roadNet.fitToBuildings(standingHouses(base.features.buildings.filter((b) => !overThePavement(b.r))));
       if (t) {

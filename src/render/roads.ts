@@ -180,8 +180,16 @@ interface Profile {
   pr: Float32Array;
   carved: boolean;
   flags: number;
+  /**
+   * Gull Britannia: (ways) 1 at a sample beyond the towns' grid, where the strip is draped on the ground as drawn (the 8 m
+   * terrain's triangles: `farGround`) with the ground's own cross-fall, in place of a level section with a face down one
+   * side. Undefined where the network has no grid (a test's stand-in town).
+   */
+  drape?: Uint8Array;
 }
 
+/** Gull Britannia: (ways) a road or path beyond the towns' grid is sampled this often (m), draped on the drawn ground. */
+const DRAPE_STEP_M = 2;
 /** Gull Britannia: footpaths lower the town ground this far beyond their edges (m), to this far under them (m). */
 export const PATH_CLEAR = 2.6;
 export const PATH_UNDER = 0.06;
@@ -349,8 +357,15 @@ export class RoadNetwork {
   /** Gull Britannia: (roads) the lines as drawn: the data's, with the ends that stopped short joined (`joinNearEnds`). */
   readonly lines: RoadsData['roads'];
 
-  constructor(data: RoadsData, ground: (e: number, n: number) => number, private readonly town?: GroundGrid) {
+  /**
+   * Gull Britannia: (ways) the ground as drawn beyond the towns' grid (the 8 m terrain's own triangles), where a strip is
+   * draped. `ground` where none is given.
+   */
+  private readonly far: (e: number, n: number) => number;
+
+  constructor(data: RoadsData, ground: (e: number, n: number) => number, private readonly town?: GroundGrid, far?: (e: number, n: number) => number) {
     const S = ROAD_STYLE;
+    this.far = far ?? ground;
     data = { ...data, roads: joinNearEnds(data.roads) };
     this.lines = data.roads;
     // Junctions of the roads (not the footpaths): where three or more road ends or through-vertices meet. Each
@@ -409,8 +424,17 @@ export class RoadNetwork {
       // Gull Britannia: (agent contour) and a road on Kingswear's hill that runs almost all its length in the grid: Lower
       // and Higher Contour Roads end 40 m past its edge, and riding on the ground (no lower than either edge) they stood
       // up to 2 m over the hillside below them for 600 m (tests/gull/contour.test.ts).
-      const carved = (inGrid(r.l[0]![0], r.l[0]![1]) && inGrid(r.l[r.l.length - 1]![0], r.l[r.l.length - 1]![1])) || (!!this.town && mostlyInGrid(r.l, inGrid));
-      const steps = Math.max(1, Math.ceil(len / (carved ? S.step : 2 * S.step)));
+      // Gull Britannia: (ways; the owner, 16 Dec 2026: "many seem to be too high above ground, too thick") with a grid, a
+      // road with any of its line in it is carved where it is in it and draped on the drawn ground where it is not. Riding
+      // on the ground, level across at the higher edge, a lane across a hillside stood up to 6 m over the ground at its
+      // lower edge on a face of earth (Fairview Road, Victoria Road's top, Waterpool Road: 17 km of faces over 0.3 m), and
+      // the houses' shelves were cut beside it, because a road that is not carved marks no ground as its own.
+      const anyIn = !!this.town && r.l.some(([e, n]) => inGrid(e, n));
+      const carved = (inGrid(r.l[0]![0], r.l[0]![1]) && inGrid(r.l[r.l.length - 1]![0], r.l[r.l.length - 1]![1])) || (!!this.town && mostlyInGrid(r.l, inGrid)) || anyIn;
+      // Draped pieces are sampled every 2 m: the 8 m terrain's triangles bend between samples 6 m apart, and a strip
+      // straight across a crease between them lay under the turf.
+      const someOut = !!this.town && r.l.some(([e, n]) => !inGrid(e, n));
+      const steps = Math.max(1, Math.ceil(len / (someOut ? DRAPE_STEP_M : carved ? S.step : 2 * S.step)));
       const N = steps + 1;
       const p: Profile = {
         c: r.c,
@@ -454,6 +478,7 @@ export class RoadNetwork {
       p.wr.fill(p.w);
       p.pl.fill(p.pave);
       p.pr.fill(p.pave);
+      if (this.town) p.drape = new Uint8Array(N);
       const raw = new Float64Array(N);
       for (let k = 0; k < N; k++) {
         const s = (len * k) / steps;
@@ -467,7 +492,11 @@ export class RoadNetwork {
         p.dn[k] = (qn - on) / dl;
         p.s[k] = s;
         const c = ground(e, n);
-        if (p.carved) raw[k] = c;
+        // Gull Britannia: (ways) beyond the grid, on the ground as drawn there, draped.
+        if (p.drape && !inGrid(e, n)) {
+          p.drape[k] = 1;
+          raw[k] = this.far(e, n);
+        } else if (p.carved) raw[k] = c;
         else {
           // Riding on the ground: no lower than the ground at either edge (it must not be buried).
           const le = -p.dn[k]! * p.w;
@@ -491,7 +520,8 @@ export class RoadNetwork {
         // so the surfaces never fight for the same depth.
         // Gull Britannia: a footpath is never smoothed below the ground at its middle (with carve() lowering the ground
         // beside it, the ground's 4 m triangles no longer rise through it in steps; agent ground).
-        p.h[k] = (p.carved && !path ? sm : Math.max(sm, raw[k]!)) + (path ? 0.04 : 0.02) + (CLASS_LIFT[r.c] ?? 0);
+        // Gull Britannia: (ways) a draped sample is not smoothed: it lies on the drawn ground, which it follows across.
+        p.h[k] = (p.drape?.[k] ? raw[k]! : p.carved && !path ? sm : Math.max(sm, raw[k]!)) + (path ? 0.04 : 0.02) + (CLASS_LIFT[r.c] ?? 0);
         const clear = clearOfJunction(p.e[k]!, p.n[k]!);
         p.mark[k] = len < 12 ? 0 : Math.min(1, Math.max(0, (clear - S.junctionClear) / 3));
         p.kerb[k] = p.pave > 0 && clear > 1 ? 1 : 0;
@@ -716,7 +746,7 @@ export class RoadNetwork {
           const vn = n - p.n[k]!;
           const along = ve * p.de[k]! + vn * p.dn[k]!;
           if (Math.abs(along) > p.ds * 0.6 || Math.abs(-ve * p.dn[k]! + vn * p.de[k]!) > p.w + 0.3) continue;
-          const h = RoadNetwork.levelAlong(p, k, along);
+          const h = RoadNetwork.levelAlong(p, k, along) + this.crossAt(p, k, k, e, n, -ve * p.dn[k]! + vn * p.de[k]!);
           if (best === undefined || h > best) best = h;
         }
       }
@@ -875,6 +905,25 @@ export class RoadNetwork {
     if (k2 === k) return p.h[k]!;
     const f = Math.min(1, Math.abs(along) / p.ds);
     return p.h[k]! + (p.h[k2]! - p.h[k]!) * f;
+  }
+
+  /**
+   * Gull Britannia: (ways) how far the drawn top of a draped strip at lateral offset `off` (m, + left) from sample k
+   * stands over its level on the line: the drawn ground's own cross-fall there. 0 where the strip is not draped.
+   */
+  cross(p: Profile, k: number, off: number): number {
+    if (!p.drape?.[k] || off === 0) return 0;
+    const le = -p.dn[k]!;
+    const ln = p.de[k]!;
+    return this.far(p.e[k]! + le * off, p.n[k]! + ln * off) - this.far(p.e[k]!, p.n[k]!);
+  }
+
+  /** Gull Britannia: (ways) the same at a point (e, n) `side` m left of the line near sample k (and k2 along). */
+  private crossAt(p: Profile, k: number, k2: number, e: number, n: number, side: number): number {
+    if (!p.drape?.[k] || !p.drape[k2]) return 0;
+    const le = -p.dn[k]!;
+    const ln = p.de[k]!;
+    return this.far(e, n) - this.far(e - le * side, n - ln * side);
   }
 
   /** Gull Britannia: (roads) a flight's tread top at distance s along it. */
@@ -1097,7 +1146,7 @@ export class RoadNetwork {
           const pe = p.e[k]! + ue * t - un * off;
           const pn = p.n[k]! + un * t + ue * off;
           const d = Math.hypot(pe - e, pn - n);
-          const h = p.h[k]! + ((p.h[k + 1]! - p.h[k]!) * t) / L;
+          const h = p.h[k]! + ((p.h[k + 1]! - p.h[k]!) * t) / L + this.crossAt(p, k, k + 1, pe, pn, off);
           // Where two strips overlap (a junction of paths), the higher is the one drawn on top.
           if (d > bestD || (best && d === bestD && best.h >= h)) continue;
           bestD = d;
@@ -1145,7 +1194,7 @@ export class RoadNetwork {
           }
           bestLat = lat;
           const span = Math.abs(p.s[k2]! - p.s[k]!) || 1;
-          const h = p.h[k]! + ((p.h[k2]! - p.h[k]!) * Math.abs(along)) / span;
+          const h = p.h[k]! + ((p.h[k2]! - p.h[k]!) * Math.abs(along)) / span + this.crossAt(p, k, k2, e, n, side);
           // Gull Britannia: no kerb to step up where a parking apron takes the pavement's place.
           best = h + (lat > wS && p.kerb[k] && !apronOn(p, k, k2, side) ? ROAD_STYLE.kerb : 0);
         }
@@ -1462,7 +1511,9 @@ export class RoadNetwork {
         const cur = pos.length / 3;
         const a = A(k);
         const b = B(k);
-        for (const [off, y] of [[a, ya(k)], [b, yb(k)]] as const) {
+        for (const [off, y0] of [[a, ya(k)], [b, yb(k)]] as const) {
+          // Gull Britannia: (ways) a draped strip follows the drawn ground across.
+          const y = y0 + this.cross(p, k, off);
           pos.push(p.e[k]! + le * off, y, -(p.n[k]! + ln * off));
           col.push(...colour);
           // Gull Britannia: (roads) the half-width of the carriageway on the vertex's own side.
@@ -1559,6 +1610,7 @@ export class RoadNetwork {
               wr: Float32Array.from(pick(p.wr, keep)),
               pl: Float32Array.from(pick(p.pl, keep)),
               pr: Float32Array.from(pick(p.pr, keep)),
+              drape: p.drape && Uint8Array.from(offA ? [p.drape[kOff]!, p.drape[kIn]!] : [p.drape[kIn]!, p.drape[kOff]!]),
             };
             strip(sub, 0, 1, -p.w, p.w, (q) => sub.h[q]!, (q) => sub.h[q]!, pathColour, KIND.path);
           }
@@ -1568,7 +1620,9 @@ export class RoadNetwork {
           for (const side of [-1, 1]) {
             const edge = side * p.w;
             const foot = (k: number) => ground(p.e[k]! - p.dn[k]! * edge * 1.15, p.n[k]! + p.de[k]! * edge * 1.15);
-            strip(p, k0, k1, edge, edge, (k) => Math.min(foot(k), p.h[k]!) - 0.3, h, town ? WALL : BANK, town ? KIND.wall : KIND.bank, side, (k) => !crossing(k) && p.h[k]! - foot(k) > FACE_DROP_M);
+            // Gull Britannia: (ways) the face's foot is the ground's, whatever the strip's cross-fall (`cross`, added in strip()).
+            const c = (k: number) => this.cross(p, k, edge);
+            strip(p, k0, k1, edge, edge, (k) => Math.min(foot(k), p.h[k]! + c(k)) - 0.3 - c(k), h, town ? WALL : BANK, town ? KIND.wall : KIND.bank, side, (k) => !crossing(k) && p.h[k]! + c(k) - foot(k) > FACE_DROP_M);
           }
           continue;
         }
@@ -1580,7 +1634,11 @@ export class RoadNetwork {
         const narrowed = (side: number, k: number) => wSide(side)[k]! + pSide(side)[k]! < p.w + p.pave - 1e-3;
         const pavedAt = (side: number, k: number) => p.pave > 0 && paved[side < 0 ? 0 : 1]![k] === 1;
         const tar = (side: number, k: number) => wSide(side)[k]! + (narrowed(side, k) && !pavedAt(side, k) ? FRONT_TUCK_M : 0);
-        strip(p, k0, k1, (k) => -tar(-1, k), (k) => tar(1, k), h, h, ASPHALT, KIND.carriageway);
+        // Gull Britannia: (ways) a draped carriageway in two halves, so that it follows the drawn ground at its middle too.
+        if (p.drape?.some((d) => d)) {
+          strip(p, k0, k1, (k) => -tar(-1, k), 0, h, h, ASPHALT, KIND.carriageway);
+          strip(p, k0, k1, 0, (k) => tar(1, k), h, h, ASPHALT, KIND.carriageway);
+        } else strip(p, k0, k1, (k) => -tar(-1, k), (k) => tar(1, k), h, h, ASPHALT, KIND.carriageway);
         for (const side of [-1, 1]) {
           const ws = wSide(side);
           const ps = pSide(side);
@@ -1596,7 +1654,7 @@ export class RoadNetwork {
             // a junction).
             strip(p, k0, k1, edge, edge, h, up, KERB, KIND.kerb, -side, kerbed, plain);
             strip(p, k0, k1, edge, back, up, up, PAVING, KIND.pavement, undefined, kerbed, plain);
-            if (!low) strip(p, k0, k1, back, back, (k) => Math.min(ground(p.e[k]! - p.dn[k]! * back(k), p.n[k]! + p.de[k]! * back(k)), p.h[k]!) - 0.4, up, p.carved ? WALL : BANK, KIND.wall, side, kerbed, plain);
+            if (!low) strip(p, k0, k1, back, back, (k) => Math.min(ground(p.e[k]! - p.dn[k]! * back(k), p.n[k]! + p.de[k]! * back(k)), p.h[k]! + this.cross(p, k, back(k))) - 0.4 - this.cross(p, k, back(k)), up, p.carved ? WALL : BANK, KIND.wall, side, kerbed, plain);
           }
           if (p.apron.some((a) => a !== 0 && a > 0 === side > 0)) {
             // Gull Britannia: the apron, tar at the carriageway's level out past the cars' noses, and a wall down from
@@ -1624,12 +1682,14 @@ export class RoadNetwork {
             const foot = (k: number) => ground(p.e[k]! - p.dn[k]! * edge(k) * 1.15, p.n[k]! + p.de[k]! * edge(k) * 1.15);
             // Gull Britannia: in the towns such a bank is a battered stone wall (the Boat Float's mouth, the quays), not
             // an earth bank (agent ground).
-            strip(p, k0, k1, edge, edge, (k) => Math.min(foot(k), p.h[k]!) - 0.3, h, town ? WALL : BANK, town ? KIND.wall : KIND.bank, side, (k) => (p.pave <= 0 || !kerbed(k)) && p.h[k]! - foot(k) > FACE_DROP_M, plain);
+            const c = (k: number) => this.cross(p, k, edge(k));
+            strip(p, k0, k1, edge, edge, (k) => Math.min(foot(k), p.h[k]! + c(k)) - 0.3 - c(k), h, town ? WALL : BANK, town ? KIND.wall : KIND.bank, side, (k) => (p.pave <= 0 || !kerbed(k)) && p.h[k]! + c(k) - foot(k) > FACE_DROP_M, plain);
           }
           // Gull Britannia: (roads) at low detail a pavement's back is still drawn where it stands well over the ground.
           if (p.pave > 0 && low) {
             const foot = (k: number) => ground(p.e[k]! - p.dn[k]! * back(k) * 1.04, p.n[k]! + p.de[k]! * back(k) * 1.04);
-            strip(p, k0, k1, back, back, (k) => Math.min(foot(k), p.h[k]!) - 0.3, up, p.carved ? WALL : BANK, KIND.wall, side, (k) => kerbed(k) && up(k) - foot(k) > 0.3, plain);
+            const c = (k: number) => this.cross(p, k, back(k));
+            strip(p, k0, k1, back, back, (k) => Math.min(foot(k), p.h[k]! + c(k)) - 0.3 - c(k), up, p.carved ? WALL : BANK, KIND.wall, side, (k) => kerbed(k) && up(k) + c(k) - foot(k) > 0.3, plain);
           }
         }
       }
