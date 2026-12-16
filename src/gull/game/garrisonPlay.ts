@@ -110,6 +110,8 @@ export class GarrisonPlay {
   /** When it was last in view (s), and whether the gull has yet left the ground. */
   private lastSeenAt: number | undefined;
   private flown = false;
+  /** (seventh, X-10) The introduction was said for the first lay, and the lay waits until it is read (mission s). */
+  private introUntil = 0;
 
   constructor(private readonly m: Mission) {}
 
@@ -231,6 +233,11 @@ export class GarrisonPlay {
     }
     this.sawT = this.sees ? this.sawT + dt : 0;
     if (!this.sees || (!engaged && this.sawT < GUN_NOTICE_S)) return;
+    // (seventh, X-10) Not before the player has been told what it is: the tank's introduction comes before its first lay.
+    // In free flight it fired at 33.4 s and was introduced at 87 s. Said now if it was not, at once (an urgent line:
+    // waiting for a quiet radio, the lay was lost on a busy survey), and the lay waits while it is read.
+    if (!m.hasSaid('garrison_seen')) this.introUntil = m.elapsed + m.sayLineNow('garrison_seen', 'common.garrison_tank');
+    if (m.elapsed < this.introUntil) return;
     if (!this.clear) {
       // He has seen it and cannot bring the gun round: the street is too narrow. His whistle, and a note of it.
       if (!engaged && m.elapsed - this.blockedAt >= BLOCKED_WHISTLE_S) {

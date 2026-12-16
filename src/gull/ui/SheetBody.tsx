@@ -41,7 +41,9 @@ export function SheetBody({ children, id, label, focusable = false }: { children
       {children}
       {more && (
         <div className="gb-more-below" aria-hidden="true">
-          <Sign id="down" /> More below
+          <span className="gb-more-below-plate">
+            <Sign id="down" /> More below
+          </span>
         </div>
       )}
     </div>

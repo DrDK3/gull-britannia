@@ -64,3 +64,19 @@ Bake needed (roofs of the four South Embankment outlines, the school's copings).
 - **D96:** leave 3083 flat for File 1's nest, or move the nest and the gate's camera and roof it.
 - **X-8:** whether the New Ground was tar, gravel or grass in June 1967; and whether Mayor's Avenue's second carriageway
   may be taken out at the cost of re-dealing the traffic.
+
+## The lead's notes at the merge (16 December)
+
+- **Baked by the lead** on the merged branch: 4,703 cells, all at the South Embankment's four ranges and Kingswear's
+  school; no list changed. CI run 49737644106 on that commit: all jobs passed.
+- **The stones were toned.** From the road the first paint read as a quilt of tiles (every stone its own strong
+  colour, every course 0.27 m). Courses are now 0.18 to 0.37 m with no two alike, one joint in four is left out for
+  a long stone, and the stones keep to the slate's grey-brown (`SHELF_PAINT`). Drawing only.
+- **The facade audit's figure** on this branch is 727 m of wall showing under 1.8 m above the hill behind it (the
+  guide said 683 m, which was the figure when the rule was first built).
+- **With this merge, the Totnes boat's sailing** (the lead; O-23's leftover): she leaves her berth at the Embankment's
+  wall astern for 58 m at 1 m/s, stops, and comes ahead round a 22 m turn to her route (`FerryRoute.leave`,
+  `totnesWayOut`); making sternway she is given no wake. The moorings' plan was compared before and after (137
+  boats, the same): no bake of the lists.
+- Still open: block 3083 (D96), the leaning faces (D95), the New Ground (D97), the road by the school (X-7), and the
+  foreshore at File 3's low water, which reads as black slabs from the air.

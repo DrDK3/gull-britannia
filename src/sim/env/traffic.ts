@@ -74,6 +74,8 @@ export interface VesselState {
    * aboard, `since` seconds after she arrived and `left` before she leaves (Infinity overnight: nobody aboard).
    */
   deck?: { set: 0 | 1; since?: number; left?: number };
+  /** Gull Britannia: she is making sternway (a boat backing off a wall): the picture gives her no bow wave and no wake. */
+  astern?: boolean;
   /** Solid outlines for contact (the float and its tug for the Lower Ferry). */
   parts: VesselPart[];
   /** Keeping out of a sailing boat's way (COLREGs Rule 18(a)), for as long as she has to: +1 off to starboard, −1 to port. */
@@ -398,6 +400,21 @@ function profile(
     out.push({ t, s, v: sog, crab, hold: waiting });
   }
   return out;
+}
+
+/**
+ * Gull Britannia: the way a boat faces at s by the chord from d behind her to d ahead, so that she comes round a corner
+ * over 2d however the track is cut into legs (facingAt's radius is held to half the shorter leg, and a river boat's
+ * track is cut every few metres).
+ */
+function chordFacing(route: Route, s: number, d: number): number {
+  // The chord is as long astern as ahead, and so shrinks to the track's own direction at either end: she lies at her
+  // berth as her last leg has her.
+  const dd = Math.min(d, s, route.length - s);
+  if (dd < 0.25) return along(route, s).dir;
+  const a = along(route, s - dd);
+  const b = along(route, s + dd);
+  return Math.hypot(b.e - a.e, b.n - a.n) > 1e-3 ? Math.atan2(b.e - a.e, b.n - a.n) : along(route, s).dir;
 }
 
 /**
@@ -1204,11 +1221,19 @@ export class RiverTraffic {
     const q = epochMs < trip.t1 ? stateOnTrip(trip, epochMs) : { s: route.length, v: 0, crab: 0, hold: false };
     const p0 = along(route, q.s);
     const ends: [string, string] = fromA ? [`${sv.name}|A`, `${sv.name}|B`] : [`${sv.name}|B`, `${sv.name}|A`];
-    // (Going astern her bow points back along the track, and she turns through each corner of her way out, not at it.)
-    const p = this.landed(route, q.s, { n: p0.n, e: p0.e, heading: (lv ? facingAt(trip, q.s) : p0.dir) + q.crab }, ends);
+    // (Going astern her bow points back along the track, and she turns through each corner of her way out, not at it.
+    // Beyond her way out, and coming in, she faces along the chord from 10 m astern to 10 m ahead: 164 m out she came
+    // round 22 degrees in a step, or in two going away.)
+    let face = p0.dir;
+    if (lv) {
+      const own = facingAt(trip, q.s);
+      const f = Math.min(1, Math.max(0, (q.s - lv.slow) / 10));
+      face = f > 0 ? own + angleDiff(chordFacing(route, q.s, 10), own) * f * f * (3 - 2 * f) : own;
+    } else if (sv.leave) face = chordFacing(route, q.s, 10);
+    const p = this.landed(route, q.s, { n: p0.n, e: p0.e, heading: face + q.crab }, ends);
     const heading = p.heading;
     const moving = epochMs < trip.t1 && k <= lastK;
-    return { ...base, n: p.n, e: p.e, heading, moving, sog: moving ? q.v : 0, phase: moving ? 'underway' : 'berthed', parts: [{ n: p.n, e: p.e, heading, length: spec.length, beam: spec.beam }] };
+    return { ...base, n: p.n, e: p.e, heading, moving, sog: moving ? q.v : 0, phase: moving ? 'underway' : 'berthed', astern: moving && !!lv && q.s < lv.astern, parts: [{ n: p.n, e: p.e, heading, length: spec.length, beam: spec.beam }] };
   }
 
   private readonly tripCache = new Map<string, Trip>();
@@ -1350,6 +1375,7 @@ export class RiverTraffic {
       out.push({
         id: m.id, name: m.marina, label: `${m.kind.label} ${m.outbound ? 'leaving' : 'returning to'} ${m.marina}`, unit: 0, kind: m.kind.kind,
         n: p.n, e: p.e, heading, moving: true, ram: false, length: m.length, beam: m.beam, sog: q.v, phase: q.hold ? 'holding' : 'underway',
+        astern: q.s < (m.trip.astern ?? 0), // Gull Britannia
         parts: [{ n: p.n, e: p.e, heading, length: m.length, beam: m.beam }],
       });
     }

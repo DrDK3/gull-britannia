@@ -146,10 +146,19 @@ describe('river traffic', () => {
     let astern = -Infinity;
     let ahead = Infinity;
     let was: { heading: number; e: number; n: number } | undefined;
+    let far: { heading: number } | undefined;
+    let turnFar = 0;
     for (let s = 9 * 3600; s < 17.6 * 3600; s++) {
       river.reset(day + s * 1000, 1, w.waterLevel);
       const p = body.pose;
-      if (!body.active || Math.hypot(p.e - end[0], p.n - end[1]) > 90) {
+      const off = Math.hypot(p.e - end[0], p.n - end[1]);
+      if (body.active && off > 90 && off < 400) {
+        // Farther out she comes round her track's corners over twenty metres: no more than 7 degrees in a second (164 m
+        // out she came round 22 in one step, the track's own corner).
+        if (far) turnFar = Math.max(turnFar, Math.abs(Math.atan2(Math.sin(p.heading - far.heading), Math.cos(p.heading - far.heading))));
+        far = { heading: p.heading };
+      } else far = undefined;
+      if (!body.active || off > 90) {
         was = undefined;
         continue;
       }
@@ -187,6 +196,8 @@ describe('river traffic', () => {
     expect(berthed).toBeGreaterThan(600);
     expect(worst, where).toBeLessThan(0.3);
     expect((turn * 180) / Math.PI).toBeLessThan(13);
+    expect((turnFar * 180) / Math.PI).toBeLessThan(7);
+    expect(turnFar).toBeGreaterThan(0);
     expect(astern).toBeLessThan(-0.5);
     expect(ahead).toBeGreaterThan(1);
     // Where she lies: parallel to the wall within 3 degrees, bow up-river, and 0.5 m or more of water between.

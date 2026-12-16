@@ -5,12 +5,13 @@
 import { describe, expect, it } from 'vitest';
 import { ALERT_TOP } from '../../src/gull/game/alert';
 import { RULES } from '../../src/gull/game/awards';
-import { CRUISER, GALLEY_VENT, HALF_LENGTH, deckAt, deckHalfAt } from '../../src/gull/game/cruiser';
+import { CRUISER, GALLEY_VENT, HALF_LENGTH, SHELTER_Y, deckAt, deckHalfAt } from '../../src/gull/game/cruiser';
+import { Coach } from '../../src/gull/game/coach';
 import { Mode, NO_CONTROLS, RADIUS, type GullControls } from '../../src/gull/game/gull';
-import { BOOMS, COMING_M, DECK_S, GUNS, LADDER, LANE_M, LEE_BREATH_S, LIGHTERS, LIGHTER_IN, LIGHTER_OUT, M7, M7_CONDITIONS, M7_WATER, Mission7, SIDE_X, STAGE, TEA_S, TUB_BLIND_S, VENT_R, WHALER, laneSolids } from '../../src/gull/game/m7';
+import { BOOMS, COMING_M, DECK_S, ENDING, GUNS, PASS_HELP, VENT_PROMPT, LADDER, LANE_M, LEE_BREATH_S, LIGHTERS, LIGHTER_IN, LIGHTER_OUT, M7, M7_CONDITIONS, M7_WATER, Mission7, SIDE_X, STAGE, TEA_S, TUB_BLIND_S, VENT_R, WHALER, laneSolids } from '../../src/gull/game/m7';
 import type { MissionEvent, Results } from '../../src/gull/game/mission';
 import { OPERATION_IDS, conditionsFor, createMission } from '../../src/gull/game/operations';
-import { M7_STORY, STORY } from '../../src/gull/game/story';
+import { M7_STORY, STORY, beat } from '../../src/gull/game/story';
 import { v3, type V3 } from '../../src/gull/game/world';
 import { manualTide } from '../../src/sim/env/tide';
 import { realTown } from './realtown';
@@ -365,10 +366,12 @@ describe('File 7: her deck, and the Wing', () => {
 });
 
 describe('File 7: how it ends', () => {
-  it('one down the ventilator: the guns fall silent, steam comes up, and the file ends well twenty seconds on', () => {
+  it('one down the ventilator: the guns fall silent, steam comes up, and the file ends well once its last words are said (ENDING)', () => {
     const x = play(5);
     const mm = x.m;
     const v = mm.ventTop();
+    // (seventh) The opening read first, as in play: the file's last words are said in turn after it (ENDING).
+    run(x, 25);
     // In from her port beam over the lighters and the gun tub, two and a half metres over the ventilator's mouth: let
     // go when the marker is on it.
     flying(x, mm.at(GALLEY_VENT.x - 26, GALLEY_VENT.z, GALLEY_VENT.top + 2.6), CRUISER.heading + Math.PI / 2);
@@ -386,7 +389,7 @@ describe('File 7: how it ends', () => {
     expect(mm.steam.data).toMatchObject({ on: true });
     expect(mm.cue()).toBeUndefined();
     const bursts = mm.tally.bursts;
-    run(x, 25, {}, () => mm.finished);
+    run(x, ENDING.cap + 2, {}, () => mm.finished);
     expect(mm.finished).toBe(true);
     expect(mm.tally.bursts).toBe(bursts);
     expect(x.results?.outcome).toBe('complete');
@@ -425,3 +428,100 @@ describe('File 7: how it ends', () => {
     for (const p of M7_STORY.personnel) expect(RULES.m7!.awards[p.id], p.id).toBeTypeOf('function');
   });
 });
+
+/**
+ * (seventh, X-1) The seventh review: the literal stranger held {land} at the ventilator's marker, as every other file
+ * taught it, was put on her deck by the landing assist, hosed off 2.5 s later, and did it again 132 times with no
+ * prompt. The whole file flown by the stranger is strangerFinishes7a and 7b.
+ */
+describe('File 7: at the ventilator (X-1)', () => {
+  /** The way in done: the ventilator is the order. */
+  function atTheVent(): Play {
+    const x = play();
+    x.m.setObjective('side', 'done');
+    x.m.setObjective('vent', 'active');
+    return x;
+  }
+
+  it('{land} held looking at the ventilator never chooses her deck', () => {
+    const x = atTheVent();
+    const mm = x.m;
+    const g = mm.gull;
+    const v = mm.ventTop();
+    flying(x, mm.at(GALLEY_VENT.x - 8, GALLEY_VENT.z - 8, SHELTER_Y + 5), CRUISER.heading + Math.PI * 0.75);
+    let snapped = 0;
+    for (let i = 0; i < 2 * 60; i++) {
+      const eye = g.eye();
+      g.yaw = Math.atan2(v.e - eye.e, v.n - eye.n);
+      g.pitch = Math.atan2(v.h - eye.h, Math.hypot(v.e - eye.e, v.n - eye.n));
+      mm.step(DT, { ...NO_CONTROLS, land: true }, false);
+      take(x);
+      if (g.mode === Mode.Snap) snapped++;
+    }
+    expect(snapped).toBe(0);
+    // Her deck is refused; the water beside her is not.
+    expect(mm.refuseSpot(mm.at(-2, 0, deckAt(0)))).toBe(true);
+    expect(mm.refuseSpot(mm.at(-(SIDE_X + 4), 0, 0))).toBe(false);
+  });
+
+  it('on her deck the screen says to get off it first, then the drop; in the lane at the ladder, to fly up', () => {
+    const x = atTheVent();
+    const mm = x.m;
+    standing(x, mm.at(-2, 25, SHELTER_Y));
+    run(x, 0.5);
+    expect(mm.aboardHer()).toBe(true);
+    expect(new Coach(mm).prompt()?.text).toBe(VENT_PROMPT.deck);
+    expect(VENT_PROMPT.deck).toMatch(/^[^{]*\{flap\}/);
+    for (const k of ['climb', 'over'] as const) expect(VENT_PROMPT[k]).toMatch(/^Fly\b/);
+    for (const t of Object.values(VENT_PROMPT)) expect(t).not.toMatch(/\{land\}/);
+  });
+
+  it('flying over the ventilator, the screen names it, and names {poop} only when a drop would go down it', () => {
+    const x = atTheVent();
+    const mm = x.m;
+    flying(x, mm.at(GALLEY_VENT.x - 26, GALLEY_VENT.z, GALLEY_VENT.top + 2.6), CRUISER.heading + Math.PI / 2);
+    const seen = new Set<string>();
+    let dropped = false;
+    for (let i = 0; i < 4 * 60 && !mm.hit; i++) {
+      const p = mm.prompt();
+      seen.add(p);
+      const now = p === VENT_PROMPT.now && !dropped;
+      if (now) {
+        // A reaction's time after it is read, as a player.
+        run(x, 0.3);
+        mm.step(DT, { ...NO_CONTROLS }, true);
+        dropped = true;
+      } else mm.step(DT, { ...NO_CONTROLS }, false);
+      take(x);
+    }
+    expect([...seen]).toContain(VENT_PROMPT.over);
+    expect([...seen]).toContain(VENT_PROMPT.now);
+    expect(run(x, 3, {}, () => mm.hit)).toBe(true);
+  });
+
+  it('swept twice, Mother says how, once; swept four times, the drop\'s ring shows whatever the setting', () => {
+    const x = atTheVent();
+    const mm = x.m;
+    for (let k = 1; k <= PASS_HELP.ringSwept; k++) {
+      standing(x, mm.at(-2, 25, SHELTER_Y));
+      run(x, DECK_S + 0.3, {}, () => mm.tally.swept >= k);
+      expect(mm.tally.swept).toBe(k);
+      expect(mm.dropHelp()).toBe(k >= PASS_HELP.ringSwept);
+    }
+    run(x, 60, {}, () => x.said.includes(line('m7.how', 1)));
+    expect(x.said.filter((t) => t === line('m7.howDeck'))).toHaveLength(1);
+    expect(x.said).toContain(line('m7.how', 1));
+    expect(x.said).not.toContain(line('m7.how'));
+  });
+
+  it('no landing lesson on or about her: the first tumble there does not say "Brake with {back} before you touch down"', () => {
+    const x = atTheVent();
+    const mm = x.m;
+    standing(x, mm.at(-2, 25, SHELTER_Y));
+    mm.onTumbled(0.5);
+    run(x, 15);
+    const tip = beat('common.tumble').lines[0]!.text;
+    expect(x.said).not.toContain(tip);
+  });
+});
+

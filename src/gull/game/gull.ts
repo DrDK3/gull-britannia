@@ -377,6 +377,11 @@ export interface GullHost {
   onTumbled(impact: number): void;
   onPayloadEmpty(): void;
   onOutOfBounds(): void;
+  /**
+   * (seventh, X-1) A spot the landing assist must not choose (File 7: the cruiser's deck, where the hose waits). The
+   * gull still comes down where it is flown; only the assist's glide is refused. None by default.
+   */
+  refuseSpot?(at: V3): boolean;
 }
 
 /** Things that happened in a step, for sound and pictures. */
@@ -978,7 +983,7 @@ export class Gull {
       const p = host.findPerch(this.pos, this.lookDir(), 18, 42);
       if (p && this.startSnap(p, world)) return;
       const spot = this.landingSpot(world);
-      if (spot && this.startSnapTo(spot, undefined, world)) return;
+      if (spot && !host.refuseSpot?.(spot) && this.startSnapTo(spot, undefined, world)) return;
     }
     // A slow hover down near a perch settles onto it (not while climbing away).
     if (this.airSpeed < 5 && this.landCooldown <= 0 && !liftIn && (this.braking || this.sink > 0.5)) {
@@ -1668,12 +1673,13 @@ export class Gull {
    * Where a poop released now would land (simulated), and the first target on its way if `target` says so. `target`
    * is given the time of flight so far (s), so that it can test moving targets where they will be.
    */
-  predictDrop(world: World, target?: (a: V3, b: V3, t: number) => V3 | undefined): { point: V3; onTarget: boolean } | undefined {
+  predictDrop(world: World, target?: (a: V3, b: V3, t: number) => V3 | undefined, lead = 0): { point: V3; onTarget: boolean } | undefined {
     if (this.mode !== Mode.Air || this.payload <= 0) return undefined;
+    // (seventh) `lead` s from now, flying on as it flies: where a drop let go after a reaction's time would fall.
     // Falls as the mission moves drops (dropStep), in coarser steps: exact for gravity and a steady wind, so the
     // marker and the splat agree. (Tuned with Mission 2's formation: the drop starts where the gull is now.)
     const dt = PREDICT_DT;
-    let p = add(this.pos, v3(0, 0, -0.25));
+    let p = add(add(this.pos, scale(this.vel, lead)), v3(0, 0, -0.25));
     let v = add(this.vel, v3(0, 0, -1));
     for (let i = 0; i < 4.8 / dt; i++) {
       const next = dropStep(world, p, v, dt, (i + 0.5) * dt);

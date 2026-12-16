@@ -22,6 +22,10 @@ import { insideSolid2d, v3, type V3, type World } from './world';
 export const WIND_EDGE = 220;
 /** After a threshold's radio line, this long before its memorandum is handed over (s, mission time). */
 const MEMO_AFTER = 3;
+/** (seventh, X-11) The pin counts as above the gull within this of it on the plan (m) and this far over it (m). */
+export const PIN_ABOVE = { within: 15, over: 2.5 } as const;
+/** (seventh, X-10) A station's description not yet said this long after it was fixed (s) is not said. */
+export const STATION_STALE_S = 20;
 /** Within this far of the cruiser in the Range (m), Mother says what she is: once a flight. */
 export const CRUISER_SAID_M = 380;
 export const CRUISER_LINE = 'That is the cruiser Protokol. Twelve six-inch guns, 1,250 men and, we are told, one samovar. Do not sit on the guns.';
@@ -187,6 +191,22 @@ export class FreeFlight extends Mission {
     return s ? { ...this.spotOf(s) } : undefined;
   }
 
+  /**
+   * (seventh, X-11) The pin on a roof above the gull: climb first, as File 1's coach says at the station roof
+   * (LAND_CLIMB). A stranger stood against the booking office's wall, 7 m under the pin, for 110 s with no prompt.
+   * In the air the line begins "Fly" and names no {land}: holding {land} never climbs.
+   */
+  override prompt(): string {
+    const own = super.prompt();
+    if (own || !this.running) return own;
+    const t = this.currentTarget();
+    const g = this.gull;
+    if (!t || g.mode === Mode.Tumble) return '';
+    const flat = Math.hypot(t.e - g.pos.e, t.n - g.pos.n);
+    if (flat > PIN_ABOVE.within || t.h - g.pos.h < PIN_ABOVE.over) return '';
+    return g.isAirborne() ? 'Fly up over the roof first: hold {flap}. The pin is above you.' : 'The pin is on the roof above you. Hold {flap} to take off and climb over it.';
+  }
+
   protected override onStart(): void {
     this.music('free');
     const mother = tagOf('mother');
@@ -232,7 +252,11 @@ export class FreeFlight extends Mission {
       if (ev.type === 'fixed') {
         this.sfx('objective', undefined, -3);
         this.banner(`Station fixed: ${ev.station.name} · ${ev.count} of ${this.survey.total}`, 'good', 3);
-        for (const line of ev.station.lines) this.say(mother, line, 6, 'normal');
+        // (seventh, X-10) A station's description is said while it is the station just fixed, or not at all: never two
+        // stations on (the Boat Float's was heard at the fifth station), nor long after (STATION_STALE_S).
+        const n = this.survey.count;
+        const at = this.elapsed;
+        for (const line of ev.station.lines) this.say(mother, line, 6, 'normal', () => this.survey.count > n || this.elapsed > at + STATION_STALE_S);
       } else {
         const t = ev.threshold;
         // The last one has the end of a file's brass; the others, the chime of a delivery.

@@ -14,7 +14,7 @@ export type ItemStateId = (typeof ItemState)[keyof typeof ItemState];
  * `mission`: papers and the like (carried, delivered, never eaten). `shiny`: catches a spotter's eye (spotter.ts).
  * A kind with neither `food` nor `mission` is a thing: it can be carried and dropped, not eaten.
  */
-export const ITEM_KINDS: Record<ItemKind, { name: string; food?: number; bonus?: number; bonusName?: string; mission?: boolean; shiny?: boolean; heavy?: boolean; heldScale: number }> = {
+export const ITEM_KINDS: Record<ItemKind, { name: string; food?: number; bonus?: number; bonusName?: string; mission?: boolean; shiny?: boolean; heavy?: boolean; plural?: boolean; heldScale: number }> = {
   chip: { name: 'Chip', food: 15, bonus: 25, bonusName: 'Chip bonus', heldScale: 1.3 },
   pasty: { name: 'Pasty', food: 30, bonus: 60, bonusName: 'Pasty bonus', heldScale: 0.75 },
   crust: { name: 'Bread crust', food: 6, heldScale: 1 },
@@ -44,7 +44,7 @@ export const ITEM_KINDS: Record<ItemKind, { name: string; food?: number; bonus?:
   biscuit: { name: 'Tea biscuit', food: 8, heldScale: 0.9 },
   // File 7: Mr Tozer's chips, in a page of the tide table, for a gull of the Baltic Fleet (the file's own: carried and
   // given, never eaten by the one who carries them).
-  chips: { name: 'Chips in newspaper', mission: true, heldScale: 0.8 },
+  chips: { name: 'Chips in newspaper', mission: true, plural: true, heldScale: 0.8 },
 };
 
 export class Item {
@@ -56,6 +56,8 @@ export class Item {
   readonly shiny: boolean;
   /** Heavy: it weighs the gull down (File 4's wheel; the mission decides how). */
   readonly heavy: boolean;
+  /** (seventh, X-12) Its name is plural ("Chips in newspaper"): a line about it says "go", not "goes". */
+  readonly plural: boolean;
   readonly food: number;
   readonly bonus: number;
   readonly bonusName: string;
@@ -95,6 +97,7 @@ export class Item {
     this.isFood = !k.mission && k.food !== undefined;
     this.shiny = !!k.shiny;
     this.heavy = !!k.heavy;
+    this.plural = !!k.plural;
     this.food = k.food ?? 0;
     this.bonus = k.bonus ?? 0;
     this.bonusName = k.bonusName ?? '';
