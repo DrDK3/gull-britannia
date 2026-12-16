@@ -130,6 +130,8 @@ export interface Tally {
   chalked: number;
   jetStrikes: number;
   heliStrikes: number;
+  /** (O-74) A missile battery tracked the gull, lost it and stood down (samPlay.ts `hid`). */
+  samLost: number;
   /** Carried off inside the train (the file lost to it). */
   carriedOff: boolean;
   /** Times Pte Osipov counted the gulls aloud (File 3). */
@@ -139,7 +141,7 @@ export interface Tally {
 }
 
 export function emptyTally(op: string): Tally {
-  return { op, spotted: 0, questions: 0, watcherHits: 0, filesDone: [], surveyFixed: 0, longestWing: 0, longestFall: 0, rode: [], trainRoofOff: false, focsle: false, cupola: false, batteries: [], fed: 0, kicked: 0, swatted: 0, stolen: 0, chalked: 0, jetStrikes: 0, heliStrikes: 0, carriedOff: false, counted: 0, paradeBroken: 0 };
+  return { op, spotted: 0, questions: 0, watcherHits: 0, filesDone: [], surveyFixed: 0, longestWing: 0, longestFall: 0, rode: [], trainRoofOff: false, focsle: false, cupola: false, batteries: [], fed: 0, kicked: 0, swatted: 0, stolen: 0, chalked: 0, jetStrikes: 0, heliStrikes: 0, samLost: 0, carriedOff: false, counted: 0, paradeBroken: 0 };
 }
 
 /** How many of `at` (ascending) `n` reaches: the class. */
@@ -204,6 +206,7 @@ export const MEDALS: readonly Medal[] = [
   { id: 'g.passenger', name: 'Unauthorised Passenger, Armoured', issuer: 'garrison', form: 'Form 217/9', ribbon: [[OLIVE, 3], [CREAM, 1], [OLIVE, 3]], shape: 'form', emblem: 'ticket', citation: 'Tank 217 reports a gull riding on its hull and charges it the usual fare, which is none.', hint: 'Stand on Tank 217 while it drives.', rule: (t) => yes(t.rode.includes('tank')) },
   { id: 'g.jet', name: 'Bird Strike, Acknowledged', issuer: 'garrison', form: 'Form 9', ribbon: [[SKY, 2], [KHAKI, 1], [SKY, 2]], shape: 'form', emblem: 'feather', citation: 'The Air Regiment acknowledges one gull struck at low level, and asks that it not recur.', hint: 'Be high over the river when the Air Regiment passes. It is not recommended.', where: ['m1', 'm3', 'm4', 'free'], rule: (t) => yes(t.jetStrikes > 0) },
   { id: 'g.rotor', name: 'Rotor Return', issuer: 'garrison', form: 'Form 9/2', ribbon: [[KHAKI, 1], [SLATE, 1], [KHAKI, 1], [SLATE, 1], [KHAKI, 1]], shape: 'form', emblem: 'feather', citation: 'The Air Regiment notes a gull among the blades and a helicopter sent home. Both are under repair.', hint: null, where: ['m1', 'm3', 'm4', 'free'], rule: (t) => yes(t.heliStrikes > 0) },
+  { id: 'g.sam', name: 'Notice of Target Lost', issuer: 'garrison', form: 'Form 9/5', ribbon: [[OLIVE, 2], [CREAM, 1], [SLATE, 1], [CREAM, 1], [OLIVE, 2]], shape: 'form', emblem: 'missile', citation: 'The missile battery tracked one gull and lost it behind a roof. The roof has been reported.', hint: 'When the missile battery’s siren sounds, be behind a roof before it stops.', where: ['m1', 'm3', 'm4', 'free'], rule: (t) => yes(t.samLost > 0) },
   { id: 'g.carried', name: 'Excess Fare Notice', issuer: 'garrison', form: 'Form 10/15', ribbon: [[MAROON, 2], [KHAKI, 1], [MAROON, 2]], shape: 'form', emblem: 'rails', citation: 'The railway carried one gull away without a ticket and has written to Section G for the fare.', hint: null, rule: (t) => yes(t.carriedOff) },
   { id: 'g.counted', name: 'Census Return', issuer: 'garrison', form: 'Form 3/9', ribbon: [[DRAB, 1], [CREAM, 1], [DRAB, 1], [CREAM, 1], [DRAB, 1]], shape: 'form', emblem: 'gull', citation: 'Pte Osipov counted the gulls aloud, twice, and enters the operative as “several”.', hint: null, where: ['m3'], rule: (t) => yes(t.op === 'm3' && t.counted > 0) },
 ];
@@ -428,6 +431,7 @@ export class MedalWatch {
     t.chalked = m.garrison.stats.chalked;
     t.jetStrikes = m.jets.stats.strikes;
     t.heliStrikes = m.helis.stats.strikes;
+    t.samLost = m.sam.stats.hid;
     t.carriedOff = m.carriedOff;
     if (m.id === 'm3') t.counted = (m as unknown as { watch?: { counts?: number } }).watch?.counts ?? 0;
     if (m.id === 'm2') t.paradeBroken = (m as unknown as { brokenCount?: number }).brokenCount ?? 0;

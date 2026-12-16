@@ -151,7 +151,8 @@ export class GarrisonPlay {
     if (!m.running || m.completed || m.finished || !GUN_POLICY[m.id] || m.inLessons()) return false;
     if (this.lessonsOverAt === undefined || m.elapsed - this.lessonsOverAt < (GUN_QUIET_S[m.id] ?? 60)) return false;
     // One thing at a time on the watch plate: an aircraft's warning comes first.
-    return !m.jets.cue() && !m.helis.cue();
+    // (O-74) Nor while a battery's radar has the gull: one warning at a time.
+    return !m.jets.cue() && !m.helis.cue() && !m.sam.cue();
   }
 
   /** The commander's eye: over his helmet in the cupola (the tank's own frame: src/render/period/vehicles.ts). */

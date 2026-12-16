@@ -49,6 +49,12 @@ export const COMMON_RADIO: RadioBeat[] = [
     lines: [say('mother', 'You have struck an aeroplane. The aeroplane came off worse. You will be named in the report.', 'urgent'), say('mother', 'One gull, one aircraft, one form. The garrison has it in writing now. Keep your head down for a while.')],
   },
   { id: 'jets.strike_again', when: 'Struck by an aircraft again in the same file.', lines: [say('mother', 'Again. The Air Regiment is running short of the form. Keep off the river when they come.', 'urgent')] },
+  // (O-74) The missile batteries' practice firings (src/gull/game/samPlay.ts). Mother speaks once a file of each.
+  { id: 'sam.warn', when: 'A battery’s radar first holds the gull in a file: the siren.', lines: [say('mother', 'That siren is the missile battery, and its radar has you. Get behind a roof, or go low. It cannot fire at what it cannot see.', 'urgent')] },
+  { id: 'sam.hid', when: 'A battery first loses the gull and stands down in a file.', lines: [say('mother', 'It has lost you and stood down. A roof beats a radar, Scrumpy. It always has.')] },
+  { id: 'sam.missed', when: 'A battery’s first round at the gull in a file misses.', lines: [say('mother', 'It missed, and must now account for the round. That is a week of forms. Next time be behind a roof before the siren stops.')] },
+  { id: 'sam.marked', when: 'The gull is marked by a battery’s practice round, the first time in a file.', lines: [say('mother', 'Chalk. A practice missile, and you were the practice. It is in their report, with a diagram. Roofs, Scrumpy.', 'urgent')] },
+  { id: 'sam.echo', when: 'A battery first fires a practice round at an echo within the gull’s hearing in a file, into a quiet radio.', lines: [say('mother', 'The battery is testing a round on a gull that is not there. One day it will try one that is. Mind the siren.', 'flavour')] },
   // (the lead, O-38) The paddle steamer on her round of the harbour (src/gull/game/steamer.ts): colour, once a file.
   { id: 'steamer.off', when: 'The paddle steamer is first under way in a file with the gull within sight of her, into a quiet radio.', lines: [say('mother', 'The Duke of Devonshire is in steam. The garrison calls it a cultural excursion. Attendance is voluntary, and is recorded.', 'flavour')] },
   // (the lead, O-43) The garrison's folk ensemble on the bandstand (src/gull/game/folkBand.ts): colour, once a file.
@@ -93,6 +99,10 @@ export const COMMON_REMARKS = {
   // (owner, 14 Dec 2026) the tank's gunnery (garrisonPlay.ts remarks): one of these at most.
   tank_chalked: { when: 'Chalked by the tank’s practice round.', text: 'The operative was marked with chalk by Tank 217 (occasions: %n%). The gunner has been commended. The Section finds this hard to forgive.' },
   tank_missed: { when: 'Fired on by the tank, never chalked.', text: 'Tank 217 fired on the operative (rounds, practice, chalk: %n%) and marked the town instead. The rounds have been written off.' },
+  // (O-74) the batteries' practice firings (samPlay.ts remarks): one of these at most.
+  sam_marked: { when: 'Marked by a battery’s practice round.', text: 'The operative was marked with chalk by a practice missile (occasions: %n%). The battery has framed the radar plot. The Section has not.' },
+  sam_missed: { when: 'Fired on by a battery, never marked.', text: 'The missile battery fired on the operative (rounds, practice: %n%) and missed. Each round is a week of forms, which the Section counts a success.' },
+  sam_hid: { when: 'Tracked by a battery, which lost the gull and stood down.', text: 'The missile battery tracked the operative (occasions: %n%) and lost it among the rooftops. Its radar operator has been spoken to.' },
   // (helicopters) a helicopter met at close quarters (helicoptersPlay.ts remarks).
   heli_strike: { when: 'Among a helicopter’s blades.', text: 'The operative met a helicopter of the Air Regiment at close quarters (occasions: %n%). Its crew describe the gull as ‘deliberate’. The Committee makes no comment.' },
 } satisfies Record<string, CommitteeRemark>;

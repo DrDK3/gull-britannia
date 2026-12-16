@@ -128,7 +128,8 @@ export const CABINS: Readonly<Record<CabinKind, CabinSpec>> = {
 };
 
 export type Piece =
-  | { kind: 'launcher'; id: string; at: Pt2; bearing: number; spec: LauncherSpec }
+  // `practice`: the launcher that carries the site's practice round (samPractice.ts turns it and fires from it).
+  | { kind: 'launcher'; id: string; at: Pt2; bearing: number; spec: LauncherSpec; practice?: boolean }
   | { kind: 'revetment'; id: string; at: Pt2; open: number; spec: RevetmentSpec }
   | { kind: CabinKind; id: string; at: Pt2; bearing: number };
 
@@ -142,6 +143,13 @@ export interface BatterySite {
   at: readonly number[];
   /** Where every launcher is trained (bearing): to the sea. */
   aim: number;
+  /**
+   * (O-74) Which launcher (an index of `at`) carries the practice round, and how high over its cabin's base the
+   * guidance radar's eye is (m): the driver of the practice firings (samPractice.ts) turns that launcher, and its
+   * missiles are that driver's solids, not the bake's.
+   */
+  practice: number;
+  eyeH: number;
   launcher: LauncherSpec;
   revetment: RevetmentSpec;
   /** The wire: a ring this far out, with a gate this wide on this bearing. */
@@ -161,6 +169,8 @@ export const S75_SITE: BatterySite = {
   ring: 52,
   at: [30, 90, 150, 210, 270, 330],
   aim: 150,
+  practice: 1,
+  eyeH: 6.5,
   launcher: SM63,
   revetment: S75_REVETMENT,
   wire: 74,
@@ -187,6 +197,8 @@ export const S125_SITE: BatterySite = {
   ring: 22,
   at: [45, 135, 225, 315],
   aim: 165,
+  practice: 0,
+  eyeH: 4.4,
   launcher: P71,
   revetment: S125_REVETMENT,
   wire: 34,
@@ -213,7 +225,7 @@ export function sitePieces(s: BatterySite): Piece[] {
   const out: Piece[] = [];
   s.at.forEach((b, i) => {
     const at = siteRing(s, b, s.ring);
-    out.push({ kind: 'launcher', id: `${s.id}-launcher-${i + 1}`, at, bearing: s.aim, spec: s.launcher });
+    out.push({ kind: 'launcher', id: `${s.id}-launcher-${i + 1}`, at, bearing: s.aim, spec: s.launcher, ...(i === s.practice ? { practice: true } : {}) });
     out.push({ kind: 'revetment', id: `${s.id}-revetment-${i + 1}`, at, open: (b + 180) % 360, spec: s.revetment });
   });
   for (const c of s.cabins) out.push({ kind: c.kind, id: `${s.id}-${c.id}`, at: siteAt(s, c.x, c.y), bearing: c.bearing });
@@ -240,22 +252,57 @@ export function pieceBase(p: Piece, ground: (e: number, n: number) => number): n
   return low;
 }
 
+/**
+ * A missile's axis on one rail (0 is the left) of a launcher at `at` on `base`, turned to `bearing` (deg) and lifted to
+ * `elevation` (rad): the trunnion, the axis's point over it (`over`), its tail and its nose. One set of figures for the
+ * launchers at rest (launcherMissiles) and for the one that is turned (samPractice.ts).
+ */
+export function railAxis(at: Pt2, base: number, L: LauncherSpec, bearing: number, elevation: number, rail: number): { tail: P3; nose: P3; pivot: P3; over: P3 } {
+  const c = L.rails === 1 ? 0 : (rail === 0 ? -1 : 1) * (L.spacing / 2);
+  const pivot = off(at, bearing, -L.pivotBack, c, base + L.pivotH);
+  // The missile rides over the beam: its axis is `overBeam` above the beam's line through the trunnion, square to it.
+  const over = off([pivot.e, pivot.n], bearing, -L.overBeam * Math.sin(elevation), 0, pivot.h + L.overBeam * Math.cos(elevation));
+  const tail = off([over.e, over.n], bearing, -L.tail * Math.cos(elevation), 0, over.h - L.tail * Math.sin(elevation));
+  const ahead = L.missile.length - L.tail;
+  const nose = off([over.e, over.n], bearing, ahead * Math.cos(elevation), 0, over.h + ahead * Math.sin(elevation));
+  return { tail, nose, pivot, over };
+}
+
 /** A missile's axis on a launcher: tail and nose, for each rail (left first), and the unit vector along it. */
 export function launcherMissiles(p: Extract<Piece, { kind: 'launcher' }>, base: number): { tail: P3; nose: P3; pivot: P3 }[] {
   const L = p.spec;
-  const el = rad(L.elevation);
   const out: { tail: P3; nose: P3; pivot: P3 }[] = [];
-  const offs = L.rails === 1 ? [0] : [-L.spacing / 2, L.spacing / 2];
-  for (const c of offs) {
-    const pivot = off(p.at, p.bearing, -L.pivotBack, c, base + L.pivotH);
-    // The missile rides over the beam: its axis is `overBeam` above the beam's line through the trunnion, square to it.
-    const a0 = off([pivot.e, pivot.n], p.bearing, -L.overBeam * Math.sin(el), 0, pivot.h + L.overBeam * Math.cos(el));
-    const tail = off([a0.e, a0.n], p.bearing, -L.tail * Math.cos(el), 0, a0.h - L.tail * Math.sin(el));
-    const ahead = L.missile.length - L.tail;
-    const nose = off([a0.e, a0.n], p.bearing, ahead * Math.cos(el), 0, a0.h + ahead * Math.sin(el));
-    out.push({ tail, nose, pivot });
+  for (let rail = 0; rail < L.rails; rail++) {
+    const a = railAxis(p.at, base, L, p.bearing, rad(L.elevation), rail);
+    out.push({ tail: a.tail, nose: a.nose, pivot: a.pivot });
   }
   return out;
+}
+
+/** (O-74) A missile on its rail as a mover's solid: this long a piece (m), each a box about the missile's axis. */
+export const RAIL_PIECE_M = 0.4;
+
+/**
+ * (O-74) A missile on a rail as a mover's shape, in the frame of its axis's point over the trunnion (`railAxis().over`):
+ * z aft along the axis, the axis at y = 0. The mover is tipped by the launcher's elevation (Mover's `tilt`), so the
+ * pieces follow the rail at any lift.
+ */
+export function railShape(L: LauncherSpec): ShapeData {
+  const M = L.missile;
+  const ahead = M.length - L.tail;
+  const b: number[][] = [];
+  for (let z0 = -ahead; z0 < L.tail - 1e-6; z0 += RAIL_PIECE_M) {
+    const z1 = Math.min(L.tail, z0 + RAIL_PIECE_M);
+    // The booster is the aft `booster` metres of it.
+    const d = (z0 + z1) / 2 > L.tail - M.booster ? M.boosterD : M.bodyD;
+    b.push([-d / 2, d / 2, z0, z1, -d / 2, d / 2]);
+  }
+  return { b, p: [] };
+}
+
+/** (O-74) A site's practice launcher. */
+export function practiceLauncher(s: BatterySite): Extract<Piece, { kind: 'launcher' }> {
+  return sitePieces(s).find((p): p is Extract<Piece, { kind: 'launcher' }> => p.kind === 'launcher' && p.practice === true)!;
 }
 
 /** A revetment's segments: for each, its middle bearing from the launcher and its arc (deg). */
@@ -309,7 +356,9 @@ export function pieceSolids(p: Piece, base: number, ground?: (e: number, n: numb
     box('outriggers', { e: p.at[0], n: p.at[1], h: base }, p.bearing, 0.5, L.reach * 2, 0.45);
     box('outriggers', { e: p.at[0], n: p.at[1], h: base }, p.bearing + 90, 0.5, L.reach * 2, 0.45);
     box('turntable', { e: p.at[0], n: p.at[1], h: base + L.baseH }, p.bearing, L.half * 1.5, L.half * 1.5, L.turnH - L.baseH);
-    for (const m of launcherMissiles(p, base)) {
+    // (O-74) The practice launcher turns, and its round leaves its rail: its missiles are the practice driver's solids
+    // (samPractice.ts: a mover each, where the launcher is laid), so that an empty rail keeps no solid nobody can see.
+    for (const m of p.practice ? [] : launcherMissiles(p, base)) {
       const M = L.missile;
       const split = lerp3(m.tail, m.nose, M.booster / M.length);
       for (const b of chain(m.tail, split, M.boosterD, M.boosterD, 1.2)) boxes.push({ ...b, what: 'missile' });

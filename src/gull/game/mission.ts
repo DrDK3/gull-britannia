@@ -28,6 +28,7 @@ import type { Helicopters } from './helicopters'; // (helicopters)
 import { STEAMER_LYING, type SteamerRun } from './steamer'; // (the lead, O-38)
 import { FOLK_BAND, folkBandIn } from './folkBand'; // (the lead, O-43)
 import type { TankPatrol } from './tankPatrol'; // (U-6)
+import { SamPlay } from './samPlay'; // (O-74) the batteries' practice firings
 import { CLEAN_ESCAPE_POINTS, ORDNANCE_CAP, STEALTH_POINTS, approachOf, hitsOnTarget, ordnanceScore, type Approach } from './scoring';
 import { COMMON_REMARKS as REMARK, beat, fill, hasBeat, tagOf, type Priority, type RadioLine } from './story';
 import { World, add, closestOnSegment, dist, dist2d, insideSolid2d, scale, v3, type Room, type ScenerySolid, type Solid, type V3 } from './world';
@@ -384,6 +385,8 @@ export abstract class Mission implements GullHost, GuardHost {
   readonly jets = new JetsPlay(this);
   /** (helicopters) What a helicopter's visit does to the gull (helicoptersPlay.ts; its driver is helicopters.ts). */
   readonly helis = new HelicoptersPlay(this);
+  /** (O-74) What a missile battery's practice firing does to the gull (samPlay.ts; its driver is samPractice.ts). */
+  readonly sam = new SamPlay(this);
   /** The garrison's memory of the gull: calm, suspicious, searching, alarmed (alert.ts). */
   readonly alert = new AlertLadder();
   /** How much Scrumpy stands out from the other gulls now, 0 to 1, and the main reason as a short phrase. */
@@ -1147,6 +1150,8 @@ export abstract class Mission implements GullHost, GuardHost {
     if (td) td.allowed = this.garrison.allowed();
     // (owner, 14 Dec 2026) and where its commander last saw the gull, for his gun.
     this.garrison.gunnery(dt);
+    // (O-74) and where each battery's radar holds the gull, for its practice round.
+    this.sam.watch();
     mv.step(dt, { waterLevel: this.world.waterLevel, gull: { pos: g.pos, onFoot: g.mode === Mode.Ground, afloat: g.mode === Mode.Water, vel: g.vel } });
     for (const ev of mv.events) {
       // handoff: (trains) a driver's own sound (the train's horn, its joints, the guard's whistle), and a radio line.
@@ -1156,12 +1161,18 @@ export abstract class Mission implements GullHost, GuardHost {
       else if (ev.type === 'jet') this.jets.onEvent(ev);
       // (helicopters) a helicopter's arrival, its blades and its downwash.
       else if (ev.type === 'heli') this.helis.onEvent(ev);
+      // (O-74) a battery's practice: its siren, its round, where the round burst.
+      else if (ev.type === 'sam') {
+        if (this.running) this.sam.onEvent(ev);
+      }
       // (people) What the town's people do about the gull: only in play.
       // handoff: (garrison) What the garrison's tank does about the gull (garrisonPlay.ts): only in play.
       else if (ev.type === 'garrison') {
         if (this.running) this.garrison.onEvent(ev);
       } else if (this.running) this.people.onEvent(ev);
     }
+    // (O-74) What each practice round in the air met on its way this step, and what its passing did.
+    this.sam.follow(dt);
     this.aboardTheTrain();
     this.offTheTrain();
   }
@@ -2621,6 +2632,7 @@ export abstract class Mission implements GullHost, GuardHost {
     r.push(...this.jets.remarks()); // handoff: (jets)
     r.push(...this.helis.remarks()); // (helicopters)
     r.push(...this.garrison.remarks()); // (owner, 14 Dec 2026) the tank's gunnery
+    r.push(...this.sam.remarks()); // (O-74) the batteries' practice firings
     return r;
   }
 

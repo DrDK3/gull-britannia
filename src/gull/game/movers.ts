@@ -24,6 +24,7 @@
  */
 import type { JetEvent } from './jets';
 import type { HeliEvent } from './helicopters'; // (helicopters) what a helicopter's visit says (helicopters.ts)
+import type { SamEvent } from './samPractice'; // (O-74) what a battery's practice firing says (samPractice.ts)
 import type { Shape } from './scenery';
 import type { Platform, ScenerySolid, V3 } from './world';
 
@@ -51,6 +52,12 @@ export interface MoverSpec {
   sight: boolean;
   /** Whose it is (a vessel's service name): World.hideScenery leaves a group out for a file that draws its own. */
   group?: string;
+  /**
+   * (O-74) Its boxes are turned about its pose's point by its pitch, each still a level box that holds its piece (as
+   * plant.ts `chain` makes a raking member): for a thing tipped steeply (a missile on a launcher laid at 50 degrees).
+   * Without it a box is only lifted by its middle, which serves a vehicle on a hill and a gun at 18 degrees.
+   */
+  tilt?: boolean;
 }
 
 /** A solid of a mover: a scenery solid that knows its mover (World.platformAt finds the platform by it). */
@@ -71,7 +78,7 @@ export function isAlive(s: ScenerySolid): boolean {
  * handoff: (trains) A horn may name its own sound ('train_horn', 'rail_joints', the guard's whistle); a driver may
  * have a radio line said (by its id).
  */
-export type MoverEvent = { type: 'horn'; at: V3; mover: string; sound?: string } | { type: 'line'; at: V3; mover: string; line: string } | PersonEvent | GarrisonEvent | JetEvent | HeliEvent;
+export type MoverEvent = { type: 'horn'; at: V3; mover: string; sound?: string } | { type: 'line'; at: V3; mover: string; line: string } | PersonEvent | GarrisonEvent | JetEvent | HeliEvent | SamEvent;
 
 
 /**
@@ -156,6 +163,8 @@ export class Mover {
   readonly tag: string;
   readonly sight: boolean;
   readonly group?: string;
+  /** (O-74) Its boxes are turned by its pitch (MoverSpec.tilt). */
+  readonly tilt: boolean;
   /** The pose now (after the latest step) and at the step before: the view draws between them (`drawn`). */
   readonly pose: MoverPose = { e: 0, n: 0, h: 0, heading: 0, pitch: 0, roll: 0 };
   readonly prev: MoverPose = { e: 0, n: 0, h: 0, heading: 0, pitch: 0, roll: 0 };
@@ -191,6 +200,7 @@ export class Mover {
     this.tag = spec.tag;
     this.sight = spec.sight;
     this.group = spec.group;
+    this.tilt = spec.tilt === true;
     const k = this.scale;
     this.boxes = spec.shape.boxes.map((b) => ({ xc: (b.x0 + b.x1) / 2, zc: (b.z0 + b.z1) / 2, hx: (k * (b.x1 - b.x0)) / 2, hz: (k * (b.z1 - b.z0)) / 2, y0: b.y0, y1: b.y1 }));
     let r = 0;
@@ -243,6 +253,26 @@ export class Mover {
     let i = 0;
     for (const b of this.boxes) {
       const sd = this.solidList[i++]!;
+      if (this.tilt) {
+        // (O-74) Turned about the pose's point by the pitch: forward and up of the box's middle, and the level box
+        // that holds the tipped piece.
+        const cp = Math.cos(p.pitch);
+        const yc = (b.y0 + b.y1) / 2;
+        const hh = (b.y1 - b.y0) / 2;
+        const fwd = -b.zc * cp - yc * sp;
+        const up = -b.zc * sp + yc * cp;
+        // (A box's half length is kept in metres; its heights in the shape's own units.)
+        const half = b.hz * Math.abs(sp) + k * hh * cp;
+        sd.e = p.e + k * (b.xc * c + fwd * s);
+        sd.n = p.n - k * (b.xc * s - fwd * c);
+        if (sd.kind === 'box') {
+          sd.yaw = -p.heading;
+          sd.hy = b.hz * cp + k * hh * Math.abs(sp);
+        }
+        sd.h0 = p.h + k * up - half;
+        sd.h1 = p.h + k * up + half;
+        continue;
+      }
       const dy = k * (-b.zc * sp + b.xc * sr);
       sd.e = p.e + k * (b.xc * c - b.zc * s);
       sd.n = p.n - k * (b.xc * s + b.zc * c);
