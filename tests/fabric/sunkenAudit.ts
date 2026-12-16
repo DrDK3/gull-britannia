@@ -4,7 +4,7 @@
  * drew is read against the ground as the terrain draws it, half a metre out from the wall (`feetInput`: the town grid's
  * triangles, snapped to the walls). A house is sunken when, on any wall of 3 m or more:
  *
- * - a **door** is drawn and the ground outside the wall's middle is more than 0.1 m over its ground floor (the wall's
+ * - a **door** is drawn and the ground before it (its middle and jambs; platforms) is more than 0.1 m over its ground floor (the wall's
  *   datum, where its storeys are counted from) and over the ground the wall was drawn for;
  * - the ground anywhere along it stands more than 0.3 m over the ground the wall was drawn for (`aGround`, which the
  *   facade shader keeps every window's **sill** and every door clear of): the turf over what is drawn as clear of it;
@@ -17,6 +17,7 @@
 import type { Built, Piece } from './facadeAudit';
 import type { RealTown } from './realData';
 import { drawnGroundOf, inPlay } from './wayAudit';
+import { baysFor } from '../../src/render/fabric/bays';
 
 export interface Sunken {
   num: number;
@@ -92,7 +93,6 @@ export function sunkenHouses(b: Built, t: RealTown): Sunken[] {
     if (jobAt(me + oe * 0.6, mn + on * 0.6)) continue;
     let over = -Infinity;
     let shows = Infinity;
-    let mid = -Infinity;
     for (let s = 0.25; s <= L - 0.25 + 1e-6; s += 0.5) {
       const f = s / L;
       const e = p.p0[0] + ue * s + oe * 0.5;
@@ -102,9 +102,26 @@ export function sunkenHouses(b: Built, t: RealTown): Sunken[] {
       const own = ownGround(p, s, f);
       over = Math.max(over, g - own);
       shows = Math.min(shows, top - g);
-      if (f > 0.3 && f < 0.7) mid = Math.max(mid, g - Math.max(p.datum, own));
     }
-    const door = p.doors > 0 && mid > 0.1;
+    // (platforms) A door is under the ground where the ground before it, at its middle or either jamb, stands more than
+    // 0.1 m over its threshold (the datum) and over the ground the wall was drawn for. (It read the wall's middle
+    // fifth, door or none there: a house raised onto its hill was given a door at its low end and counted for its
+    // high middle.) The run's bays as the shader counts them (baysFor, src/render/fabric/bays.ts).
+    let door = false;
+    if (p.doors > 0 && Math.abs(p.u1 - p.u0) > 1e-6) {
+      const { n: bays, w } = baysFor(p.len);
+      for (let k = 0; k < Math.min(bays, 23) && !door; k++) {
+        if (Math.floor(p.doors / 2 ** k) % 2 === 0) continue;
+        const uc = (k + 0.5) * w;
+        if (uc < Math.min(p.u0, p.u1) || uc > Math.max(p.u0, p.u1)) continue;
+        const sc = ((uc - p.u0) / (p.u1 - p.u0)) * L;
+        for (const d of [-0.45, 0, 0.45]) {
+          const s = Math.min(L, Math.max(0, sc + d));
+          const g = ground(p.p0[0] + ue * s + oe * 0.5, p.p0[1] + un * s + on * 0.5);
+          if (g - Math.max(p.datum, ownGround(p, s, s / L)) > 0.1) door = true;
+        }
+      }
+    }
     // (platforms) A blank wall (a party wall with no neighbour drawn against it: no windows, no door) has nothing drawn
     // clear of the ground: the turf up its foot is a house built into its slope, and only how little of it shows counts.
     const sillUnder = p.flag !== 0 && over > 0.3;

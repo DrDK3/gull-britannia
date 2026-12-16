@@ -7,8 +7,8 @@
  * heights there were not taken on the same ground: at Townstal and up the A379 a third of the houses had the turf at
  * their eaves on their uphill side, and some stood wholly under it, their roofs in the grass.
  *
- * So such a house is raised until a storey's window and its head show over the highest ground along its walls (the
- * same `show` as the shelves'), by at most `most`; its walls still reach down to the lowest ground round it, so on a
+ * So such a house, where less than `low` of wall shows, is raised until a storey's window and its head show over the
+ * highest ground along its walls (the same `show` as the shelves'), by at most `most`; its walls still reach down to the lowest ground round it, so on a
  * slope it has a taller front downhill, as the houses on these hills do. Only its heights move: the outline, its
  * number and everything the plans read from the data are as they were. Drawing, and the bake reads its roofs: a change
  * here is a bake of the grids beyond the town's (`hill`, `creek`, `harbour`, `range`). Every figure is an estimate (E).
@@ -28,8 +28,18 @@ export interface LiftGrid {
 export const HILL_LIFT = {
   /** Wall to show over the highest ground along the walls (m): HILL_CUT's. */
   show: HILL_CUT.show,
-  /** Raised by at most this (m): deeper, the house is truly below its ground, or the data is not a house (E). */
+  /** Raised by at most this (m) beyond the grid: deeper, the house is truly below its ground, or not a house (E). */
   most: 6,
+  /**
+   * Inside the grid, where the shelf could not be cut deep enough (a road's corridor, a neighbour's ground floor, a
+   * point the cut may not reach), by at most this (m): the street fit's own limit (MAX_LIFT_M, streetFit.ts).
+   */
+  mostInGrid: 3.5,
+  /**
+   * Only a house with less than this (m) of wall over the highest ground along it is raised (the audit's "low",
+   * tests/fabric/sunkenAudit.ts): one that shows a storey already keeps its heights, and its roof in the grids.
+   */
+  low: 2.2,
   /** The ground is read this far out from each wall (m), every metre along it. */
   out: 0.5,
 } as const;
@@ -58,7 +68,7 @@ export function offTheGrid(g: LiftGrid | undefined, ring: readonly (readonly [nu
  * highest ground (`ground`: a road's or a pavement's top where there is one) just outside any of its walls. `ring` is
  * counter-clockwise (e, n); `party(i)` is true for a wall with a neighbour against it, which is not read.
  */
-export function hillLift(ring: readonly (readonly [number, number])[], eaves: number, ground: (e: number, n: number) => number, party: (i: number) => boolean = () => false): number {
+export function hillLift(ring: readonly (readonly [number, number])[], eaves: number, ground: (e: number, n: number) => number, party: (i: number) => boolean = () => false, most: number = HILL_LIFT.most): number {
   let high = -Infinity;
   for (let i = 0; i < ring.length; i++) {
     if (party(i)) continue;
@@ -75,17 +85,17 @@ export function hillLift(ring: readonly (readonly [number, number])[], eaves: nu
       high = Math.max(high, ground(e, n));
     }
   }
-  if (!Number.isFinite(high)) return 0;
-  return Math.min(HILL_LIFT.most, Math.max(0, high + HILL_LIFT.show - eaves));
+  if (!Number.isFinite(high) || high + HILL_LIFT.low <= eaves) return 0;
+  return Math.min(most, Math.max(0, high + HILL_LIFT.show - eaves));
 }
 
 /**
  * The lift of every outline in `items` (undefined: left alone), as `hillLift` would give it, but the same for every
- * outline of a group that touch (a corner within `touch` m of another's): a pair of semis or a row raised house by
+ * outline of a group that touch, and none for a group with a member `fixed` (a corner within `touch` m of another's): a pair of semis or a row raised house by
  * house had its storeys out of line at every party wall (tests/fabric/facadeAudit.test.ts, "lines up the storeys").
  */
-export function groupLifts(items: readonly ({ ring: readonly (readonly [number, number])[]; eaves: number } | undefined)[], ground: (e: number, n: number) => number, touch = 0.5): (number | undefined)[] {
-  const own = items.map((x) => (x ? hillLift(x.ring, x.eaves, ground) : undefined));
+export function groupLifts(items: readonly ({ ring: readonly (readonly [number, number])[]; eaves: number; most?: number; fixed?: boolean } | undefined)[], ground: (e: number, n: number) => number, touch = 0.5): (number | undefined)[] {
+  const own = items.map((x) => (x && !x.fixed ? hillLift(x.ring, x.eaves, ground, undefined, x.most) : undefined));
   const parent = items.map((_, i) => i);
   const find = (i: number): number => {
     while (parent[i] !== i) i = parent[i] = parent[parent[i]!]!;
@@ -110,10 +120,16 @@ export function groupLifts(items: readonly ({ ring: readonly (readonly [number, 
     }
   });
   const most = new Map<number, number>();
+  // A group with a member that keeps its heights (`fixed`: a landmark, a listed house, a perch) is not raised at all.
+  const held = new Set<number>();
+  items.forEach((x, i) => {
+    if (x?.fixed) held.add(find(i));
+  });
   own.forEach((v, i) => {
+    if (held.has(find(i))) return;
     if (v === undefined) return;
     const r = find(i);
     most.set(r, Math.max(most.get(r) ?? 0, v));
   });
-  return own.map((v, i) => (v === undefined ? undefined : most.get(find(i))!));
+  return own.map((v, i) => (v === undefined || held.has(find(i)) ? undefined : most.get(find(i))!));
 }

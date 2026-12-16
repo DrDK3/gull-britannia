@@ -14,6 +14,7 @@ import { RIVER_WALL_ODN, TIDE_ODN, atRiver } from '../../src/render/fabric/stree
 import { M4_WATER } from '../../src/gull/game/m4boat';
 import { M5_WATER } from '../../src/gull/game/m5';
 import { realTownData } from './realData';
+import { drawnGroundOf } from './wayAudit';
 
 /**
  * Measured on main before this round (4b7caaa, 9 Dec 2026) with this audit: main's src/render/dart.ts built headless and
@@ -130,7 +131,8 @@ describe('the facades audit, on the real town', () => {
     // (The lead, O-44) 207 before the houses' shelves and 217 with them: behind a row the ground is now level where
     // the hill fell, so ten more pairs of back walls differ by more than the ground between them does. No floor moved
     // (the rows are lined up on the street's ground as before: `streetFit` in src/render/dart.ts).
-    expect(all.counts.row).toBeLessThanOrEqual(220);
+    // (platforms) 201 with the houses raised onto their hill, a touching group together (hillLift.ts).
+    expect(all.counts.row).toBeLessThanOrEqual(201);
   });
 
   // Holes left: 3 edges in the towns (4 m² in all), 30 over the map (78 m²): mostly terrace houses where one house's
@@ -210,6 +212,7 @@ describe('the facades audit, on the real town', () => {
   it('shows a storey of a house above the hill behind it', () => {
     const t = realTownData();
     const g = t.town.spec;
+    const drawn = drawnGroundOf(t);
     const inGrid = (e: number, n: number) => e > g.e0 + 8 && n > g.n0 + 8 && e < g.e0 + g.nx * g.cell - 8 && n < g.n0 + g.ny * g.cell - 8;
     let total = 0;
     let none = 0;
@@ -226,15 +229,22 @@ describe('the facades audit, on the real town', () => {
       for (const d of [0.8, 2.0, 3.2]) for (const f of [0.2, 0.5, 0.8]) if (t.net.surfaceAt(p.p0[0] + ue * p.len * f + un * d, p.p0[1] + un * p.len * f - ue * d) !== undefined) road = true;
       if (road) continue;
       total += p.len;
-      const show = Math.max(p.top0 - p.g0, p.top1 - p.g1);
+      // (platforms) The hill as it is drawn half a metre out at the wall's two ends (tests/fabric/wayAudit.ts
+      // drawnGroundOf), not the ground the wall was drawn for: walls now keep their windows clear of the higher of the
+      // grid's sample and the ground as drawn, and the wall's belief is no longer the hill. On the start of the second
+      // round (d1837cd) 622 m read this way (78 m showing nothing), against 699 m (109 m) read the old way.
+      const at = (f: number) => drawn(p.p0[0] + ue * (p.len * f) + un * 0.5, p.p0[1] + un * (p.len * f) - ue * 0.5);
+      const ends = [0.4 / p.len, 1 - 0.4 / p.len];
+      const show = Math.max(p.top0 - at(ends[0]!), p.top1 - at(ends[1]!));
       if (show < 0) none += p.len;
       if (show < 1.8) low += p.len;
     }
     console.log('walls facing the hill (m):', total.toFixed(0), 'showing under 1.8 m:', low.toFixed(0), 'nothing:', none.toFixed(0));
     expect(total).toBeGreaterThan(50000);
     // (agent ways) 717 m at the start of the round; 699 m once a road's corridor beyond its own reach may be cut.
-    expect(low).toBeLessThan(710);
-    expect(none).toBeLessThan(150);
+    // (platforms) 143 m and 40 m once a house the shelf could not free is raised (src/render/layout67/hillLift.ts).
+    expect(low).toBeLessThanOrEqual(143);
+    expect(none).toBeLessThanOrEqual(40);
   });
 
   it('makes no two neighbouring shopfronts alike', () => {

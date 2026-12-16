@@ -4,7 +4,7 @@ import { MODELLED_67, buildLandmarks67 } from './landmarks67';
 import { buildOldBattery } from './landmarks67/passages'; // Gull Britannia: (passages)
 import { OLD_BATTERY_ID } from '../gull/game/passages'; // Gull Britannia: (passages)
 import { cutBehindHouses, roadPoints, withoutShelves } from './layout67/hillCut';
-import { groupLifts, offTheGrid } from './layout67/hillLift'; // Gull Britannia: (platforms, D134)
+import { HILL_LIFT, groupLifts, offTheGrid } from './layout67/hillLift'; // Gull Britannia: (platforms, D134)
 import { layPetroxYard, withoutPetroxYard } from './layout67/petroxYard'; // Gull Britannia: (castleway) St Petrox's yard
 import { housesToCut } from './layout67/hillCutSkips';
 import { buildLayout67 } from './layout67'; // handoff: (layout)
@@ -957,6 +957,10 @@ export class DartScene {
     // door chosen on the one stood under the turf of the other. Inside the grid this is the scene's groundAt.
     const farTri = farGround(this.input.geo.elevation);
     const surfaces: Surfaces = { surfaceAt: (e, n) => roadNet?.surfaceAt(e, n), groundAt: (e, n) => rdycPlatformAt(e, n) ?? townGround(this.input, e, n) ?? farTri(e, n) };
+    // Gull Britannia: (platforms) what a wall's windows and doors keep clear of: the higher of that ground and the ground
+    // as it is drawn (`drawnGroundAt`: the grid's points drawn up to the walls), which by a wall stood a metre and more
+    // over the grid's bilinear sample: windows were drawn under the turf. Its foot still reaches the lower of the two.
+    const sillSurfaces: Surfaces = { surfaceAt: surfaces.surfaceAt, groundAt: (e, n) => Math.max(surfaces.groundAt(e, n), this.townDrawing()?.at(e, n) ?? -Infinity) };
     const tideSurfaces = onRiverWall(surfaces); // Gull Britannia: (the lead, O-16) the ground a house at the tide believes
     // Gull Britannia: (the lead, O-44) the terrace rule reads the ground as the roads left it, not the houses' shelves.
     const streetSurfaces: Surfaces = { surfaceAt: surfaces.surfaceAt, groundAt: (e, n) => this.streetGroundAt(e, n) };
@@ -1000,11 +1004,15 @@ export class DartScene {
     const offLift =
       this.input.era === '1967'
         ? groupLifts(
-            f.buildings.map((x) => {
-              if (x.r.length < 3 || landmarkFor(x.r) || perched(x.r) || !offTheGrid(this.input.town?.spec, x.r)) return undefined;
+            f.buildings.map((x, i) => {
+              // (A listed house keeps the heights its entry gives, and so does every house touching it, a landmark or a perch.)
+              if (x.r.length < 3 || notABuilding(x.r)) return undefined;
               let a = 0;
               for (let i = 0; i < x.r.length; i++) a += x.r[i]![0] * x.r[(i + 1) % x.r.length]![1] - x.r[(i + 1) % x.r.length]![0] * x.r[i]![1];
-              return { ring: a >= 0 ? x.r : [...x.r].reverse(), eaves: x.s ? (x.e ?? x.t) : x.t };
+              // Inside the grid, by less: there the shelf has freed what it could (HILL_LIFT.mostInGrid).
+              const off = offTheGrid(this.input.town?.spec, x.r);
+              const fixed = !!landmarkFor(x.r) || perched(x.r) || !!listedHouse(x.k ?? i);
+              return { ring: a >= 0 ? x.r : [...x.r].reverse(), eaves: x.s ? (x.e ?? x.t) : x.t, fixed, ...(off ? {} : { most: HILL_LIFT.mostInGrid }) };
             }),
             (e, n) => faceGround(surfaces, e, n),
           )
@@ -1141,7 +1149,7 @@ export class DartScene {
       const want = offLift[idx];
       if (want !== undefined && !landmark && want > fit.lift) {
         const up = want - fit.lift;
-        fit = { ...fit, lift: want, datum: fit.main >= 0 ? fit.datum : fit.datum + up };
+        fit = { ...fit, lift: want, datum: fit.datum + up };
       }
       const streetFit = fitBuilding({ ring: pts, b: b.b, eaves: eaves0, t: b.t, party }, streetSurfaces, true);
       if (fit.lift > 0) b = { ...b, t: b.t + fit.lift, e: b.e !== undefined ? b.e + fit.lift : undefined };
@@ -1154,7 +1162,7 @@ export class DartScene {
       // tide"): its walls believe the river wall's top at the river, and without a street to take its ground floor
       // from, that is its ground floor. Drawing only. Landmarks are drawn by their own entries.
       const tidal = this.input.era === '1967' && !look && wallInTide(pts, surfaces, party) >= TIDAL_MIN_M;
-      const believed = tidal ? tideSurfaces : surfaces;
+      const believed = tidal ? tideSurfaces : sillSurfaces; // Gull Britannia: (platforms) clear of the ground as drawn
       if (tidal && fit.main < 0 && listed?.datum === undefined && hSpec?.datum === undefined && house?.datum === undefined) datum = Math.max(datum, RIVER_WALL_ODN);
       if (tidal) this.tidalBuilt.push(num);
       // Gull Britannia: (the lead, O-11) a listed house's storeys are its entry's, counted from its street to its eaves

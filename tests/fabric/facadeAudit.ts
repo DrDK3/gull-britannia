@@ -81,7 +81,9 @@ export function buildTown(Scene: { prototype: object } = DartScene): Built {
   const t = realTownData();
   const fake: Record<string, unknown> = {
     // (platforms) and the towns' grid, as the scene has it: a house beyond it is raised (src/render/layout67/hillLift.ts).
-    input: { era: '1967', detail: 'high', features: t.features, roads: t.roads, geo: t.geo, town: t.town },
+    input: { era: '1967', detail: 'high', features: t.features, roads: t.roads, geo: t.geo, town: t.town, quays: t.quays },
+    // (platforms) and what the ground is drawn up to (DartScene.townDrawing): the walls read the ground as drawn.
+    features: t.features,
     roadNet: t.net,
     groundAt: t.groundAt,
     streetGroundAt: t.streetGroundAt,
