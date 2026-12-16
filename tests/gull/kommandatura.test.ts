@@ -213,7 +213,8 @@ describe('the men of the Kommandatura', () => {
     for (const [k, m] of men.entries()) {
       const x = COLLEGE_GUARD[k]!;
       expect([m.e, m.n]).toEqual([x.e, x.n]);
-      const under = w.footAt(m.e, m.n);
+      // Where a person stands: the drawn foot, or under a roof over him (the post's corrugated iron, once baked).
+      const under = w.groundAt(m.e, m.n);
       expect(m.h - under, x.id).toBeLessThan(0.15);
       expect(m.h - under, x.id).toBeGreaterThan(-0.1);
       // Nothing solid in his feet (0.3 m round him): the grids hold the ground there as drawn.

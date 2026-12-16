@@ -1,6 +1,6 @@
 # Agent ramparts: the Kommandatura's defences round the College (O-72)
 
-Branch `agent/ramparts`, made from `lead/ramparts-start`, with `origin/main` (ac8cf95, agent `craft`) merged in. Research, plan and decisions D125 to D127 are in `docs/1967/college-defences.md`. Pictures are in `docs/screenshots/ramparts/`: `before-*` and `after-*`, on both presets (`-bal` and `-high`), at 960×540, eight views each. The views are listed in `tools/ramparts/mk.cjs`.
+Branch `agent/ramparts`, made from `lead/ramparts-start`, with `origin/main` merged in twice (ac8cf95, agent `craft`; then 34763dc, the Old Battery's rooms). Research, plan and decisions D125 to D127 are in `docs/1967/college-defences.md`. Pictures are in `docs/screenshots/ramparts/`: `before-*` and `after-*`, on both presets (`-bal` and `-high`), at 960×540, eight views each. The views are listed in `tools/ramparts/mk.cjs`.
 
 ## What changed
 
@@ -63,7 +63,7 @@ No `// handoff:` comments are in code. These changes outside my brief are marked
 
 ## Trial bake (not committed; `public/geo` restored)
 
-`npm run build`, `bake:collision`, `bake:diff`, then `build` again; all exited 0.
+`npm run build`, `bake:collision`, `bake:diff`, then `build` again; all exited 0. It was run twice, on `main` at ac8cf95 and again after merging 34763dc, and both runs gave the same table.
 
 ```
 collision-college.i16z: 225 cells of 0.5 m changed, in 10 squares of 20 m
@@ -84,7 +84,16 @@ collision.json: "posts" 208 -> 214 (the flagstaff, the signals mast and the towe
 - Every change is in the estate or at its gate.
 - The changes up by 6 m or more are the watchtowers.
 - The 4.97 m change at (-580, 840) is the barrier's raised pole: the barrier kind draws its pole up, and the pole is solid.
-- NPMTEST_RESULT
+- **`npm test` on the first trial bake:** 214 of 215 files and 1862 of 1864 tests passed. The two failures were in my own `kommandatura.test.ts`:
+  - its check of the ground as baked read my own baked pieces;
+  - it compared a man under the post's roof to `footAt`, not `groundAt`.
+
+  The fixes:
+  - the test now looks past cells its own solid pieces may fill (`ownCell`) and uses `groundAt` for the men;
+  - the signaller moved from 1.5 m to 2.6 m before his cabin's door, out of the cabin's 2 m cell.
+
+  On the second trial bake, `kommandatura`, `carriage`, `passages` and `townsfolk` pass (51 tests). Unbaked, `kommandatura`, `lookouts`, `permits`, `folkBand` and `tests/dressing` pass (53).
+- **For the lead's bake:** commit all seven files the bake changes (`collision-college`, `collision-harbour`, each with its `-cover` and `-drop`, and `collision.json`).
 
 ## What is left, and what is wrong
 

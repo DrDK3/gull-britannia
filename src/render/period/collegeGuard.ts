@@ -60,7 +60,7 @@ export const COLLEGE_GUARD: readonly CollegeGuard[] = [
   man('field-layer', 'the playing fields’ gun', pieceLocal(...BACK.gun, GUN_TRAIN, -1.05, 1.15), GUN_TRAIN - 15, 'glasses'),
   man('field-loader', 'the playing fields’ gun', pieceLocal(...BACK.gun, GUN_TRAIN, 1.05, 1.15), GUN_TRAIN + 30, 'glasses'),
   // The signaller at his cabin's door with the message pad.
-  man('signaller', 'the signals post', pieceLocal(...BACK.aerial, 200, -0.5, -1.5), 200, 'clipboard'),
+  man('signaller', 'the signals post', pieceLocal(...BACK.aerial, 200, -0.5, -2.6), 200, 'clipboard'),
 ];
 
 /** The group numbers of the College's guard in the street's list of standing people (9,000,000 and on). */
