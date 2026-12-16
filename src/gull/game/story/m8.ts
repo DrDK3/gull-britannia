@@ -325,6 +325,6 @@ export const M8_STORY: FileStory = {
   sectionOrders: 'Part II Orders, 15.6.67. Jr Sgt Pichugin: relief to be considered (fourth consideration). Archive van: returned empty, signed for. Pte Kulik: waited for the van. Pte Osipov: thirty-five days. District Return: twenty-eighth of thirty-one.',
   borovskyFile: 'Odessa will hear that a file went missing at the castle, and that Borovsky was at the Cove all afternoon and has witnesses. He has the witnesses’ names.',
   pot: 'File No. 1 (Gulls), two hundred pages, string. A note on the tide table: “Bass, three. Weight of gull wrong. R. Tozer.”',
-  mothersNote: 'Read his own file before I did. Adequate. Polite, apparently.',
+  mothersNote: 'Fetched his own file before I had asked for it. Adequate. Polite, apparently.',
   garrisonNote: 'Archive day book: “Visitor, gull, one. Did not sign. Would be welcome again.”',
 };
