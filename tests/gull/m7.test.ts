@@ -8,7 +8,7 @@ import { RULES } from '../../src/gull/game/awards';
 import { CRUISER, GALLEY_VENT, HALF_LENGTH, SHELTER_Y, deckAt, deckHalfAt } from '../../src/gull/game/cruiser';
 import { Coach } from '../../src/gull/game/coach';
 import { Mode, NO_CONTROLS, RADIUS, type GullControls } from '../../src/gull/game/gull';
-import { BOOMS, COMING_M, DECK_S, ENDING, GUNS, PASS_HELP, VENT_PROMPT, LADDER, LANE_M, LEE_BREATH_S, LIGHTERS, LIGHTER_IN, LIGHTER_OUT, M7, M7_CONDITIONS, M7_WATER, Mission7, SIDE_X, STAGE, TEA_S, TUB_BLIND_S, VENT_R, WHALER, laneSolids } from '../../src/gull/game/m7';
+import { BOOMS, CHASE, COMING_M, DECK_S, ENDING, HOME, GUNS, PASS_HELP, VENT_PROMPT, LADDER, LANE_M, LEE_BREATH_S, LIGHTERS, LIGHTER_IN, LIGHTER_OUT, M7, M7_CONDITIONS, M7_WATER, Mission7, SIDE_X, STAGE, TEA_S, TUB_BLIND_S, VENT_R, WHALER, laneSolids } from '../../src/gull/game/m7';
 import type { MissionEvent, Results } from '../../src/gull/game/mission';
 import { OPERATION_IDS, conditionsFor, createMission } from '../../src/gull/game/operations';
 import { M7_STORY, STORY, beat } from '../../src/gull/game/story';
@@ -365,6 +365,21 @@ describe('File 7: her deck, and the Wing', () => {
   });
 });
 
+/** In from her port beam over the lighters and the gun tub, 2.6 m over the ventilator's mouth: let go when the marker is on it. */
+function dropIn(x: Play): void {
+  const mm = x.m;
+  flying(x, mm.at(GALLEY_VENT.x - 26, GALLEY_VENT.z, GALLEY_VENT.top + 2.6), CRUISER.heading + Math.PI / 2);
+  let let_go = false;
+  for (let i = 0; i < 4 * 60 && !mm.hit; i++) {
+    const on = !let_go && !!mm.dropPrediction()?.onTarget;
+    mm.step(DT, { ...NO_CONTROLS }, on);
+    let_go ||= on;
+    take(x);
+  }
+  expect(let_go).toBe(true);
+  expect(run(x, 3, {}, () => mm.hit)).toBe(true);
+}
+
 describe('File 7: how it ends', () => {
   it('one down the ventilator: the guns fall silent, steam comes up, and the file ends well once its last words are said (ENDING)', () => {
     const x = play(5);
@@ -372,27 +387,21 @@ describe('File 7: how it ends', () => {
     const v = mm.ventTop();
     // (seventh) The opening read first, as in play: the file's last words are said in turn after it (ENDING).
     run(x, 25);
-    // In from her port beam over the lighters and the gun tub, two and a half metres over the ventilator's mouth: let
-    // go when the marker is on it.
-    flying(x, mm.at(GALLEY_VENT.x - 26, GALLEY_VENT.z, GALLEY_VENT.top + 2.6), CRUISER.heading + Math.PI / 2);
-    let let_go = false;
-    for (let i = 0; i < 4 * 60 && !mm.hit; i++) {
-      const on = !let_go && !!mm.dropPrediction()?.onTarget;
-      mm.step(DT, { ...NO_CONTROLS }, on);
-      let_go ||= on;
-      take(x);
-    }
-    expect(let_go).toBe(true);
-    expect(run(x, 3, {}, () => mm.hit)).toBe(true);
+    dropIn(x);
     expect(Math.hypot(mm.gull.pos.e - v.e, mm.gull.pos.n - v.n)).toBeLessThan(40);
     for (const id of ['bows', 'side', 'vent']) expect(mm.objectiveState(id), id).toBe('done');
     expect(mm.steam.data).toMatchObject({ on: true });
     expect(mm.cue()).toBeUndefined();
+    expect(mm.objectiveState('home')).toBe('active');
     const bursts = mm.tally.bursts;
+    // (homeward) Left where it fell, the lead never gets home: the file ends at the cap, and well all the same.
     run(x, ENDING.cap + 2, {}, () => mm.finished);
     expect(mm.finished).toBe(true);
+    expect(mm.elapsed - mm.hitAt).toBeGreaterThan(ENDING.cap - 1);
     expect(mm.tally.bursts).toBe(bursts);
     expect(x.results?.outcome).toBe('complete');
+    expect(mm.objectiveState('home')).toBe('failed');
+    expect(x.results?.lines.find((l) => l[0] === 'Home to the Dorothy May')?.[1]).toBe(0);
     expect(x.results?.lines.find((l) => l[0] === 'One in the samovar')?.[1]).toBe(600);
     for (const id of ['m7.hit', 'm7.cease', 'm7.lead']) expect(x.said, id).toContain(line(id, id === 'm7.hit' ? 1 : id === 'm7.cease' ? 1 : 0));
     expect(x.said).not.toContain(line('m7.compromised'));
@@ -426,6 +435,97 @@ describe('File 7: how it ends', () => {
     expect(M7_STORY.intercept.alt?.[0]).toBeDefined();
     // Every citation and reprimand of the file has a rule.
     for (const p of M7_STORY.personnel) expect(RULES.m7!.awards[p.id], p.id).toBeTypeOf('function');
+  });
+});
+
+/**
+ * (homeward, D94) The way home: after the samovar two of her own gulls come off her mainmast after the lead. They
+ * never come under seven metres (CHASE.floor) and never under her side or her booms; a catch is a cuff, a shove and
+ * then at most a tumble, never an incident and never the end of the file. Baklanov, fed, sees them off at the ladder;
+ * the last words are said over the flight home, and the file ends when the lead is on the Dorothy May and they are read.
+ */
+describe('File 7: the way home (D94)', () => {
+  it('her gulls come off the mainmast after the hit; the screen says to get low, and Mother says why', () => {
+    const x = play(5);
+    const mm = x.m;
+    run(x, 25);
+    dropIn(x);
+    expect(mm.chase).toBe('mast');
+    run(x, CHASE.delay + 0.5);
+    expect(mm.chase).toBe('on');
+    expect(x.said).toContain(line('m7.cooks', 1));
+    for (const c of mm.cooks) expect(Math.hypot(c.pos.e - c.roost.e, c.pos.n - c.roost.n, c.pos.h - c.roost.h)).toBeGreaterThan(1);
+    expect(mm.cue()?.text).toMatch(/seven metres/);
+    expect(mm.objectiveState('home')).toBe('active');
+  });
+
+  it('low out over the lighters, under seven metres, she is never touched; Baklanov sees them off', () => {
+    const x = play(5);
+    const mm = x.m;
+    run(x, 25);
+    dropIn(x);
+    run(x, CHASE.delay + 0.5);
+    // Out past the lighters, low, and along her to the ladder's end, where Baklanov comes up.
+    const wl = mm.world.waterLevel;
+    flying(x, mm.at(-(LIGHTER_OUT + 10), GALLEY_VENT.z, 0), CRUISER.heading);
+    mm.gull.pos = v3(mm.gull.pos.e, mm.gull.pos.n, wl + 4);
+    const heat = mm.alert.heat;
+    let highest = 0;
+    expect(
+      run(x, CHASE.max + 5, {}, () => {
+        highest = Math.max(highest, mm.gull.pos.h - wl);
+        return mm.chase === 'over';
+      }),
+    ).toBe(true);
+    expect(highest).toBeLessThan(CHASE.floor);
+    expect(mm.tally.cuffed).toBe(0);
+    expect(mm.seenOff).toBe(true);
+    expect(mm.alert.heat).toBe(heat);
+  });
+
+  it('high over her a cook catches the lead: a cuff is a shove, the next close after it a tumble; never an incident, never the end', () => {
+    const x = play(5);
+    const mm = x.m;
+    run(x, 25);
+    dropIn(x);
+    run(x, CHASE.delay + 0.2);
+    const heat = mm.alert.heat;
+    const sharp = mm.alert.incidents;
+    // Over her deck at twelve metres, going aft at the cruise, again whenever it falls out of reach.
+    let cuffs = 0;
+    for (let k = 0; k < 8 && mm.tally.cuffed < 2; k++) {
+      flying(x, mm.at(0, -20, deckAt(-20) + 9), AFT);
+      run(x, 4, {}, () => mm.tally.cuffed > cuffs);
+      cuffs = mm.tally.cuffed;
+    }
+    expect(mm.tally.cuffed).toBeGreaterThanOrEqual(1);
+    expect(x.toasts).toContain(toast('cuffed'));
+    expect(mm.alert.heat).toBe(heat);
+    expect(mm.alert.incidents).toBe(sharp);
+    expect(mm.finished).toBe(false);
+    expect(mm.objectiveState('home')).toBe('active');
+    expect(mm.tally.cuffTumbles).toBeLessThanOrEqual(mm.tally.cuffed - 1);
+  });
+
+  it('on the Dorothy May the order is done, the last words are said, and the sheet comes up', () => {
+    const x = play(5);
+    const mm = x.m;
+    run(x, 25);
+    dropIn(x);
+    run(x, CHASE.delay + 0.5);
+    const deck = mm.perches.find((p) => p.id === 'dorothy:wheelhouse')!;
+    standing(x, deck.pos);
+    run(x, 1);
+    expect(mm.isHome()).toBe(true);
+    expect(mm.objectiveState('home')).toBe('done');
+    expect(mm.chase).toBe('over');
+    expect(run(x, ENDING.cap, {}, () => mm.finished)).toBe(true);
+    expect(mm.elapsed - mm.homeAt).toBeLessThan(HOME.cap);
+    expect(x.results?.outcome).toBe('complete');
+    expect(x.results?.lines.find((l) => l[0] === 'Home to the Dorothy May')?.[1]).toBe(100);
+    expect(x.said).toContain(line('m7.home'));
+    // Home before the chase was over: "Come back to the boat" is passed over.
+    expect(x.said).not.toContain(line('m7.cease', 1));
   });
 });
 

@@ -17,6 +17,11 @@ export interface Run7 {
   /** Seconds before the hit with nothing on the prompt, the gull in the air or on her (the review's "no prompt"). */
   blank: number;
   worstWait: number;
+  /** (homeward) When the lead was home on the Dorothy May (-1: never), cuffs by her galley's gulls, and the longest
+   * stretch with nothing on the prompt between the hit and home. */
+  homeAt: number;
+  cuffed: number;
+  blankHome: number;
 }
 
 export function strangerFile7(seed: number): Run7 {
@@ -24,17 +29,26 @@ export function strangerFile7(seed: number): Run7 {
   const m7 = m as Mission7;
   const s = new Stranger(m);
   let blank = 0;
+  let stretch = 0;
+  let blankHome = 0;
   s.each = () => {
-    if (!m7.hit && !(s.coach.prompt()?.text ?? '')) blank += 1 / 60;
+    const none = !(s.coach.prompt()?.text ?? '');
+    if (!m7.hit && none) blank += 1 / 60;
+    stretch = m7.hit && m7.homeAt < 0 && !m.completed && none ? stretch + 1 / 60 : 0;
+    blankHome = Math.max(blankHome, stretch);
   };
   m.start();
   while (m.running && m.elapsed < TEA_S + 5) s.play(Math.min(TEA_S + 5, m.elapsed + 5));
   const r = s.radio();
-  const run: Run7 = { seed, outcome: m.outcome ?? 'running', hitAt: m7.hitAt, swept: m7.tally.swept, chalked: m7.tally.chalked, blank, worstWait: r.worstWait };
+  const run: Run7 = { seed, outcome: m.outcome ?? 'running', hitAt: m7.hitAt, swept: m7.tally.swept, chalked: m7.tally.chalked, blank, worstWait: r.worstWait, homeAt: m7.homeAt, cuffed: m7.tally.cuffed, blankHome };
   const why = JSON.stringify(run);
   expect(m7.read, `${why}: the signal read`).toBe(true);
   expect(run.outcome, why).toBe('complete');
   expect(m7.hit, why).toBe(true);
+  // (homeward, D94) And home to the Dorothy May, past her galley's gulls, with the screen saying how all the way.
+  expect(run.homeAt, `${why}: home`).toBeGreaterThan(0);
+  expect(m7.objectiveState('home'), why).toBe('done');
+  expect(run.blankHome, why).toBeLessThan(30);
   // Never the loop the review found: at most a few sweeps, never 132.
   expect(run.swept, why).toBeLessThanOrEqual(4);
   // The screen says what to do: before, 353 to 365 s of the 600 had no prompt at all.

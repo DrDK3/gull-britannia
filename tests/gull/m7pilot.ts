@@ -6,7 +6,7 @@
  */
 import { HALF_LENGTH, deckHalfAt, inCruiser } from '../../src/gull/game/cruiser';
 import { Mode } from '../../src/gull/game/gull';
-import { LADDER, M7_WATER, Mission7, SIDE_X, TUB, type Sight } from '../../src/gull/game/m7';
+import { LADDER, M7, M7_WATER, Mission7, SIDE_X, TUB, type Sight } from '../../src/gull/game/m7';
 import type { Results } from '../../src/gull/game/mission';
 import { M7_DECODE } from '../../src/gull/game/story/m7decode';
 import type { V3 } from '../../src/gull/game/world';
@@ -187,7 +187,30 @@ export function roundAgain(r: Run): boolean {
   );
 }
 
-/** Let the file run to its end sheet. */
+/**
+ * (homeward) The way home after the hit: off her port side and out over the lighters, low (under the galley gulls'
+ * floor), then home to the Dorothy May and down on her wheelhouse with {land}. Returns whether it is home.
+ */
+export function flyHome(r: Run, seconds = 90): boolean {
+  const { m } = r;
+  if (!up(r)) return false;
+  const wl = m.world.waterLevel;
+  // Off her side by the marker, read again if the way is blocked (her funnels are between her two sides).
+  let off = m.homeMark();
+  const away = () => Math.hypot(off.e - M7.dorothy.e, off.n - M7.dorothy.n) > 20;
+  if (away() && !leg(r, 'off her side', { e: off.e, n: off.n, h: wl + 4 }, 6, 8)) {
+    off = m.homeMark();
+    if (away() && !leg(r, 'off her side again', { e: off.e, n: off.n, h: wl + 4 }, 6, 20)) return false;
+  }
+  const deck = m.perches.find((p) => p.id === 'dorothy:wheelhouse')!;
+  if (!leg(r, 'for home', { e: deck.pos.e, n: deck.pos.n, h: wl + 4.5 }, 40, seconds)) return false;
+  const ok = r.p.landOn(deck, 30) || r.p.hold(5, {}, () => m.isHome());
+  r.p.note(`home: ${m.isHome() ? 'yes' : 'NO'}`);
+  return ok && m.isHome();
+}
+
+/** (homeward) Home to the Dorothy May after the hit (flyHome), then let the file run to its end sheet. */
 export function toTheEnd(r: Run, seconds = 55): boolean {
+  if (r.m.hit && !r.m.finished && r.m.homeAt < 0 && !flyHome(r)) return false;
   return r.p.hold(seconds, {}, () => r.m.finished);
 }

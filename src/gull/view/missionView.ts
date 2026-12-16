@@ -1612,7 +1612,9 @@ export class MissionView {
       a.yawRate = airborne ? mo.yawRate : 0;
       a.speed = Math.hypot(ally.vel.e, ally.vel.n, ally.vel.h);
       a.diving = airborne && ally.vel.h < -6;
-      flock.place(i, pos, this.yawAt(ally, ally.yaw, alpha), Math.atan2(ally.vel.h, Math.max(1, Math.hypot(ally.vel.e, ally.vel.n))) * 0.6, a, dt, 1.08);
+      // (homeward) File 7's galley gulls, Kasha and Pelmen, are fat on its scraps: a size larger than the Wing.
+      const size = ally.callsign === 'Kasha' || ally.callsign === 'Pelmen' ? 1.26 : 1.08;
+      flock.place(i, pos, this.yawAt(ally, ally.yaw, alpha), Math.atan2(ally.vel.h, Math.max(1, Math.hypot(ally.vel.e, ally.vel.n))) * 0.6, a, dt, size);
     }
     a.diving = false;
     // The town's gulls: whatever the mission lists, each kept in its own slot for as long as it is listed.
