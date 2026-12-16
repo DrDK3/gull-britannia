@@ -657,11 +657,12 @@ body,
 /*
  * (finish, V-6) More below than the card shows: a plate at the body's foot, in words and a sign, never colour alone.
  * (seventh, X-14) It stands on a pad of paper the width of the body and its own height, so that the text goes under
- * the pad as under the fold of a page: a plate alone sat over the end sheet's minute line, word on word.
+ * the pad as under the fold of a page: a plate alone sat over the end sheet's minute line, word on word. Its inset is
+ * the body's bottom padding, taken back: a sticky box keeps inside the padding, and at 0 the text showed under the pad.
  */
 .gb-more-below {
   position: sticky;
-  bottom: 0;
+  bottom: -28px;
   z-index: 1;
   display: flex;
   align-items: center;

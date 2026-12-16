@@ -96,7 +96,8 @@ const { check, finish } = tally();
           lastIn: l.bottom <= b.bottom + 1 && l.bottom <= window.innerHeight,
           signIn: !!s && s.height > 0 && s.top >= b.top - 1 && s.bottom <= b.bottom + 1 && s.bottom <= window.innerHeight,
           // (seventh, X-14) The plate stands on a pad the body's width: the text goes under it, never under the plate alone.
-          strip: !s || (s.left <= b.left + 1 && s.right >= b.right - 1 - (body.offsetWidth - body.clientWidth)),
+          // and down to the body's foot, so that no text shows between the pad and the buttons.
+          strip: !s || (s.left <= b.left + 1 && s.right >= b.right - 1 - (body.offsetWidth - body.clientWidth) && s.bottom >= b.bottom - 2),
           scrolls: body.scrollHeight > body.clientHeight + 4,
           cardIn: card.top >= -1 && card.bottom <= window.innerHeight + 1,
           sizes: `body ${Math.round(b.height)} of ${body.scrollHeight}; last at ${Math.round(l.bottom)}`,
