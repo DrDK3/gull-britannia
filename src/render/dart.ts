@@ -203,7 +203,8 @@ export class DartScene {
   /** For the water surface (scene.ts): tidal water and its banks, so low ground inland stays dry. */
   readonly waterMask?: WaterMask;
   /** The same mask read back (signed distance to the tidal water, m, > 0 in it), where the browser could read it. */
-  private readonly maskDistance?: (e: number, n: number) => number;
+  // Gull Britannia: public, so that the game's water is the picture's (World's `tidal`, src/gull/game/tideMask.ts).
+  readonly maskDistance?: (e: number, n: number) => number;
   // Gull Britannia: public, so the game can make the trees solid.
   readonly woodland?: Woodland;
   // Gull Britannia: the 1967 roofscape, kept so that its aerials can follow the light.

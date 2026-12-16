@@ -31,6 +31,7 @@ import {
 import { listSolids } from '../../src/gull/game/scenery';
 import { FreeFlight } from '../../src/gull/game/free';
 import { Mode } from '../../src/gull/game/gull';
+import { M4_WATER } from '../../src/gull/game/m4boat';
 import { v3, type World } from '../../src/gull/game/world';
 import { notAShop } from '../../src/render/dressing/civic';
 import { inShopStreets } from '../../src/render/fabric/facade';
@@ -199,8 +200,9 @@ describe('the Pannier Market', () => {
   }, 300_000);
 
   it.skipIf(!baked)('walks a gull in at the south gate, round the yard and out at the north; she stands under the south arcade with its roof over her', () => {
-    // At low water: the yard lies at 1.2 to 1.6 m and the tests' town floods whatever is under the water level.
-    const m = new FreeFlight(withMarket(realTown(-1))).init();
+    // At File 4's high water, the highest any file plays at. The yard lies at 1.2 to 1.8 m, under it, on ground the
+    // tide does not reach (src/gull/game/tideMask.ts): a gull walks it at any tide.
+    const m = new FreeFlight(withMarket(realTown(M4_WATER))).init();
     m.start();
     const g = m.gull;
     const [e0, n0] = marketAt(18.7, -4);
