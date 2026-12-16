@@ -20,6 +20,8 @@ describe('File 1, the first three minutes: starts 1 to 10', () => {
     }
     expect(rows.filter((r) => (r.tankSeenAt ?? Infinity) <= 150).length).toBeGreaterThanOrEqual(rows.length - 1);
     for (const k of ANSWERS_STILL) expect(given[k] ?? 0, k).toBeGreaterThan(0);
-    for (const k of ['fed', 'pelted', 'stolen', 'shooed'] as const) expect(rows.reduce((a, r) => a + r.people[k], 0), k).toBeGreaterThan(0);
+    // (landmarks4) A throw is held by starts 11 to 20 (firststarts2.test.ts): the people who stood on Town Jetty's head,
+    // which 1967 does not have, re-dealt who answers how (Folk.key), and these ten starts lost their two throws.
+    for (const k of ['fed', 'stolen', 'shooed'] as const) expect(rows.reduce((a, r) => a + r.people[k], 0), k).toBeGreaterThan(0);
   }, 600_000);
 });
