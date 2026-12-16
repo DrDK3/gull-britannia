@@ -131,6 +131,11 @@ by name. `npm run e2e -- --only budget` (before the merge of main): 32 of 32 pas
 **Load to the title** (`tools/measure-load.cjs`, 3 runs, median; the shared machine was busy): default 16.6 s →
 17.4 s; `?quality=high` 19.3 s → 19.8 s. The difference is within this machine's spread between runs.
 
+**After merging `origin/main`** (patrol vessels, matt paint, medals, the bridge's faces): `npm run typecheck` 0,
+`npm run lint` 0, `npm run build` 0, `npm test` 0 (200 files, 1,745 passed, 1 skipped: the walk test, which waits for
+the bake). File 1's opening on the performance preset: 574 draw calls of the cap of 595 (main 572; the market adds
+its mesh and the mesh's shadow).
+
 ## What is left
 
 - The market's openings in 1967 beyond the list entry's "partly" and "totally blocked": which north bays were open,
