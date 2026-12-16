@@ -53,6 +53,11 @@
       { p: (S) => [lineE(318) + 5, 318, S.foot(lineE(318) + 5, 318) + 1.5], at: road(336, 1.5), fov: 40 },
       { p: (S) => [lineE(318) - 4, 318, S.foot(lineE(318) - 4, 318) + 1.5], at: road(336, 1.5), fov: 40 },
       { p: (S) => [lineE(300), 300, S.foot(lineE(300), 300) + 6], at: road(336, 1.5), fov: 30 },
+      // From over the station's roof, as File 2 opens.
+      { p: [-274, 382, 16], at: road(325, 0), fov: 50 },
+      { p: [-272, 372, 12.5], at: road(322, 0), fov: 40 },
+      { p: [-279, 366, 11.5], at: road(326, 0.5), fov: 44 },
+      { p: [-268, 360, 9], at: road(318, 1), fov: 36 },
     ],
   );
   return [cruiser, college, parade];
