@@ -53,7 +53,7 @@ import { addSceneryLists, listSolids, type SceneryList } from '../game/scenery';
 import { fixedPart, MooringMovers, streamFromTide } from '../game/moorings'; // (movers)
 import { RoadTraffic } from '../game/roadTraffic'; // (movers)
 import { RiverMovers } from '../game/riverTraffic'; // (movers)
-import { Townsfolk, type Folk } from '../game/townsfolk'; // (people)
+import { Townsfolk, meetOnTheRoad, type Folk } from '../game/townsfolk'; // (people)
 import { TankPatrol } from '../game/tankPatrol'; // (garrison)
 import { TANK_EARLY } from '../game/garrisonPlay'; // (U-6)
 import moverShapes from '../game/moverShapes.json'; // (movers) read from the drawn models by tools/movers-shapes.ts
@@ -995,6 +995,8 @@ export class GullGame {
     });
     // (garrison) The garrison's tank on its rounds, now and then (src/gull/game/tankPatrol.ts): the traffic and the
     // people give way to it, and it waits for them. Drawn by the street in the same batch as the traffic.
+    // (cars and people; the owner, 16 Dec 2026) Drivers stop for people on foot, and people keep out of their way.
+    meetOnTheRoad(road, folk);
     const tank = new TankPatrol({ plan: street.trafficPlan(), shape: moverShapes.vehicles.tank, roadAt: (e, n) => street.roadAt(e, n), others: [road.movers, folk.movers] });
     world.movers.add(tank);
     const keepOut = (e: number, n: number, r: number) => tank.keepOut(e, n, r);

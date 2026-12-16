@@ -33,12 +33,12 @@
 import { HEAT } from './alert';
 import { JUST_A_GULL, type Conspicuousness } from './conspicuous';
 import { windOf } from './flight/wind';
-import { Guard, GuardState, type GuardStateId } from './guard';
+import { Guard, GuardState, SUSPICIOUS_AT, type GuardStateId } from './guard';
 import { Mode, RADIUS, STANDARD_PROFILE, type Perch } from './gull';
 import { ItemState, type Item } from './items';
 import { buildEnclosure } from './enclosure';
 import { BRIDGE, CEIL, COMPARTMENTS, DECK, FITTINGS, FLOOR, FRAME, HATCH, INSIDE, JETTY, LAMP, LINK, M4_WATER, PIPES, PLAN, PLANK, RAMP, SHAFT, SPOT, STORES, hullPieces, type CompartmentId } from './m4boat';
-import { M4Watch } from './m4watch';
+import { LETTER_AT, M4Watch } from './m4watch';
 import { Mission, type DropPoint, type GradeBand, type MissionConditions, type PoopTarget, type Prop } from './mission';
 import { AllyGull } from './parade';
 import { APPROACHES, type Approach } from './scoring';
@@ -114,13 +114,45 @@ export const OVER_DESK = 0.25;
 /** The sheet waits for the file's last lines to be read, this long after the wheel is home at most (seconds). */
 export const LAST_WORDS_S = 20;
 /** (wayin) Out in the river with the wheel, past her bow: this far forward a flight to Mrs Wimbush keeps out of every
- * man's ears on deck (a, m: 18 m off Borovsky's hatch on the line to her roof). */
-export const PADDLE_TO_A = 40;
+ * man's ears on deck (a, m: 18 m off Borovsky's hatch on the line to her roof). (walkout) 47, not 40: the gull with the
+ * wheel turns wide on the wing, and from 40 its turn for the roof came back over her bow within 12 m of the hatch, where
+ * the wheel's clatter is heard (2 of the stranger's 20 starts, once its way out was longer by Ilyin's letter). */
+export const PADDLE_TO_A = 47;
 /** (wayin) Afloat, this far out from her side (|c|, m) is beyond Borovsky's eye at the hatch (10 m). */
 export const PADDLE_OUT_C = 13;
 
+/**
+ * (walkout, D109) On the way out the pipe run passes over the mess table, where Matros Ilyin writes home. With the wheel
+ * on the pipe this close along to him (m), he looks up at the gull unless he is sealing his letter, after it has been
+ * there this long (s): a question, one rung. The gull waits on the pipe at LETTER_WAIT_A (in the wardroom, short of
+ * the crew space), and is told to go while he has LETTER_GO seconds of sealing left: the walk over him at the wheel's
+ * pace, 2 m/s, is about 4.2 s.
+ */
+export const LETTER_SEES = 3.2;
+export const LETTER_LOOK_S = 0.3;
+export const LETTER_WAIT_A = 3.2;
+export const LETTER_GO = 5.6;
+
 /** (wayin) The screen's way in and out, as File 1's plan: wait or go at the hatch, and the pipe run between. */
-export type WayKey = 'inWait' | 'inSeen' | 'inGo' | 'inGoAir' | 'wayPipes' | 'wayAlong' | 'outAlong' | 'outWait' | 'outSeen' | 'outGo' | 'outPort' | 'outPaddle' | 'outAway';
+export type WayKey =
+  | 'inWait'
+  | 'inSeen'
+  | 'inGo'
+  | 'inGoAir'
+  | 'wayPipes'
+  | 'wayAlong'
+  | 'letterAlong'
+  | 'letterWait'
+  | 'letterGo'
+  | 'letterBack'
+  | 'letterOn'
+  | 'outAlong'
+  | 'outWait'
+  | 'outSeen'
+  | 'outGo'
+  | 'outPort'
+  | 'outPaddle'
+  | 'outAway';
 
 /** File 4's hop lesson, and the same lesson where the next thing is a walk along the deck to the wheel. */
 const HOP_TEXT = 'Under the deckhead {flap} is a hop. Face a ledge to hop up onto it.';
@@ -222,6 +254,10 @@ export class Mission4 extends Mission {
   private lastSpotted = -100;
   private wingT = 0;
   private wheelWas: number = ItemState.Placed;
+  /** (walkout) Seconds over Ilyin's letter while he would look up; when he last did (mission time); how often. */
+  private letterOver = 0;
+  letterLookedAt = -100;
+  letterLooks = 0;
   private heavyOn = false;
 
   /** File 4's lessons (coach.ts): each new verb or rule, one sentence, when it first matters. */
@@ -454,7 +490,9 @@ export class Mission4 extends Mission {
         else this.after(delay, show);
         delay += Math.max(2.6, l.text.length / 15);
       } else {
-        const e = () => this.sayStory(b.lines, i); // (U-3) through say: a line that teaches waits for room; (W-12) colour that keeps waits for quiet
+        // (walkout) Ilyin's letter is no use once he has looked up, or the gull is past him with the wheel.
+        const moot = id === 'm4.letter' ? () => this.letterMoot() : undefined;
+        const e = () => this.sayStory(b.lines, i, undefined, moot); // (U-3) through say: a line that teaches waits for room; (W-12) colour that keeps waits for quiet
         if (delay <= 0) e();
         else this.after(delay, e);
       }
@@ -673,6 +711,10 @@ export class Mission4 extends Mission {
     if (this.nearBoat(30) && !inside) this.beatOnce('m4.borovsky');
     // (middles) Over the office with Golubev at his set, the wheel and his log still where they were: Mother on his ears.
     if (inside && this.compartment() === 'wireless' && this.overhead() && this.watch.golubevListening() && !this.logSpoiled && this.wheel.state === ItemState.Placed) this.beatOnce('m4.ears');
+    // (walkout) On the pipe with the wheel, short of the mess table with Ilyin at it: Mother on his letter, once.
+    this.tickLetter(dt);
+    const lk = this.running ? this.letterKey() : undefined;
+    if (lk === 'letterWait' || lk === 'letterGo' || (lk === 'letterAlong' && FRAME.local(g.pos).a > LETTER_WAIT_A - 6)) this.beatOnce('m4.letter');
     if (inside) {
       for (const s of [SPOT.stencilSmoking, SPOT.stencilEscape]) if (dist2d(g.pos, FRAME.at(s.a, s.c)) < 3) this.beatOnce('m4.nelson');
       const cushion = this.inside(SPOT.cushion, FLOOR + 0.6);
@@ -844,6 +886,8 @@ export class Mission4 extends Mission {
       return !this.aboard() && this.offTheSide() ? 'outPort' : undefined;
     }
     if (this.aboard()) {
+      const letter = this.letterKey();
+      if (letter) return letter;
       if (this.onPipes() && FRAME.local(g.pos).a <= OUT_WAIT_A - 0.4) return 'outAlong';
       // Past where it waits the gull is on its way: go while his back is turned at all.
       const waiting = this.onPipes() && FRAME.local(g.pos).a < OUT_WAIT_A + 0.6;
@@ -857,6 +901,70 @@ export class Mission4 extends Mission {
     return undefined;
   }
 
+  /**
+   * (walkout, D109) The way out past Ilyin's letter, on the pipe run with the wheel, short of his far side: along to
+   * where it waits, wait, go while he seals it; past the waiting place, on while he seals it (or once he has looked
+   * up), back while he would. Undefined once past him, or with him away from his table (the tea, the alarm).
+   */
+  letterKey(): WayKey | undefined {
+    const g = this.gull;
+    if (this.beak !== this.wheel || g.mode !== Mode.Ground || !this.onPipes() || !this.watch.ilyinAtTable()) return undefined;
+    const a = FRAME.local(g.pos).a;
+    if (a >= LETTER_AT.a + LETTER_SEES) return undefined;
+    if (a < LETTER_WAIT_A - 0.4) return 'letterAlong';
+    if (a < LETTER_WAIT_A + 0.6) return this.letterClear(LETTER_GO) ? 'letterGo' : 'letterWait';
+    if (this.letterClear(0.01)) return 'letterGo';
+    return this.elapsed - this.letterLookedAt < 12 ? 'letterOn' : 'letterBack';
+  }
+
+  /**
+   * (walkout) No landing lesson once the wheel is home: the file's last words (the relay, the leave) are what is left to
+   * say, and a first tumble after the delivery held them past the sheet (keptcolour, once the walk out was longer).
+   */
+  protected override tumbleTip(): boolean {
+    return !this.delivered;
+  }
+
+  /** (walkout) Mother's line on Ilyin's letter has nothing left to say. */
+  private letterMoot(): boolean {
+    if (this.beak !== this.wheel || this.letterLooks > 0) return true;
+    return this.onPipes() && FRAME.local(this.gull.pos).a >= LETTER_AT.a + LETTER_SEES;
+  }
+
+  /** (walkout) Ilyin's eyes are on the flap of his letter for `s` seconds more, and he is wondering about nothing. */
+  letterClear(s: number): boolean {
+    const il = this.watch.ilyin;
+    return this.watch.sealLeft() >= s && il.state === GuardState.Routine && !il.noticing;
+  }
+
+  /**
+   * (walkout, D109) Ilyin looks up from his letter at a gull carrying the wheel along the pipe over him: writing it or
+   * reading it back, not sealing it. Once a pass: a question (one rung), his line, and Mother's once.
+   */
+  private tickLetter(dt: number): void {
+    const g = this.gull;
+    const il = this.watch.ilyin;
+    const over =
+      this.running &&
+      this.beak === this.wheel &&
+      this.onPipes() &&
+      this.watch.ilyinAtTable() &&
+      il.state === GuardState.Routine &&
+      this.watch.sealLeft() <= 0 &&
+      Math.abs(FRAME.local(g.pos).a - LETTER_AT.a) < LETTER_SEES;
+    this.letterOver = over ? this.letterOver + dt : 0;
+    if (this.letterOver < LETTER_LOOK_S || this.elapsed - this.letterLookedAt < 12) return;
+    this.letterLookedAt = this.elapsed;
+    this.letterLooks++;
+    il.lastSeen = { ...g.pos };
+    il.suspicion = Math.max(il.suspicion, SUSPICIOUS_AT + 10);
+    const looks = pool('m4', 'ilyin').extra!['looks']!;
+    // Said once he has turned his question on it, over the line a question starts with.
+    const line = looks[Math.min(this.letterLooks - 1, looks.length - 1)]!;
+    this.after(0.25, () => il.say(line, 3.6));
+    this.beatOnce('m4.letter_seen');
+  }
+
   /** (wayin) Where the marker stands for the way's line (wayKey), if it has its own place. */
   wayMarker(): V3 | undefined {
     const pipeEnd = this.inside({ a: PIPE_END_A, c: PIPE_MID_C }, PIPES.top);
@@ -867,6 +975,12 @@ export class Mission4 extends Mission {
         return pipeEnd;
       case 'wayAlong':
         return this.perches.find((p) => p.id === 'pipes:office')!.pos;
+      case 'letterAlong':
+      case 'letterWait':
+      case 'letterBack':
+        return this.inside({ a: LETTER_WAIT_A, c: PIPE_MID_C }, PIPES.top);
+      case 'letterGo':
+      case 'letterOn':
       case 'outAlong':
       case 'outWait':
       case 'outSeen':

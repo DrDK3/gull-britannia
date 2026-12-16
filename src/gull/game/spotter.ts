@@ -13,6 +13,10 @@
  *   `shinyHold` seconds (once a pass).
  * - The glass glints every `glintEvery` seconds: his tell, and the way to tell where he is looking.
  * - The mission can point the glass at a commotion for a while (`hold`).
+ * - (walkout, D108) Something shiny carried in flight (`SpotterHost.carriedShiny`: File 3's tin, in the beak) that
+ *   passes within `glintCatchDeg` of the glass, in plain sight, takes it too: the glass follows it (`why: 'glint'`)
+ *   until it has been out of his sight for `glintLoseS`, or `glintMaxS` have gone. It reads nothing in the air; a gull
+ *   that lands while the glass is on it is standing in the glass, and read as any other.
  *
  * It needs a man to stand in it: `syncGuard` keeps a Guard (offDuty, so his own eyes do nothing) pointed where the
  * glass points, with his routine as the sweep, so that his tag label reads "the Boat Float, middle · 4 s".
@@ -41,6 +45,10 @@ export interface SpotterHost {
   readonly items: readonly Item[];
   readonly ambient: readonly AmbientGull[];
   lineOfSight(a: V3, b: V3): boolean;
+  /** (walkout) Where a shiny thing is being carried through the air now, if one is (File 3's tin in a flying beak). */
+  carriedShiny?(): V3 | undefined;
+  /** (walkout) The gull has that shiny thing in its beak, flying or not. */
+  carrying?(): boolean;
 }
 
 export type SpotterEvent =
@@ -51,7 +59,11 @@ export type SpotterEvent =
   /** The glass moved on while it was reading the gulls around Scrumpy. */
   | { kind: 'passed_over'; company: number }
   /** Something shiny has his eye. */
-  | { kind: 'shiny'; item: Item };
+  | { kind: 'shiny'; item: Item }
+  /** (walkout) Something shiny in the air has his eye: the glass follows it. */
+  | { kind: 'glint' }
+  /** (walkout) The thing he followed is out of his sight: the glass goes back to its sweep. */
+  | { kind: 'glint_lost' };
 
 export class Spotter {
   /** How far the glass reaches (m), and how wide and tall the cone is (whole angles, degrees). */
@@ -69,6 +81,16 @@ export class Spotter {
   glintEvery = 2;
   /** How fast the glass pans (rad/s). */
   panRate = 7 * DEG;
+  /**
+   * (walkout) A glint in the air takes his eye this near the glass (degrees, across and up); he follows it until it
+   * has been out of his sight this long, or this long in all (s), and is not taken again by one for this long after (s).
+   */
+  glintCatchDeg = 7.5;
+  glintLoseS = 1.5;
+  glintMaxS = 15;
+  glintAgainS = 4;
+  private glintOut = 0;
+  private glintRest = 0;
 
   /** Where the glass points now: compass yaw (rad) and pitch (rad, > 0 up). */
   yaw = 0;
@@ -78,7 +100,7 @@ export class Spotter {
   phase: 'pan' | 'hold' = 'hold';
   private holdLeft = 0;
   /** Something other than the sweep has the glass: what, where, and for how much longer. */
-  holding: { why: 'shiny' | 'commotion'; at: V3; left: number; label: string; item?: Item } | undefined;
+  holding: { why: 'shiny' | 'commotion' | 'glint' | 'watch'; at: V3; left: number; label: string; item?: Item } | undefined;
   /** The gull is in the glass now (in any mode), and standing in it. */
   inGlass = false;
   standingInGlass = false;
@@ -160,6 +182,14 @@ export class Spotter {
     this.holding = { why: 'commotion', at: { ...at }, left: seconds, label };
   }
 
+  /**
+   * (walkout) Hold the glass on a place for a while, reading what stands there: a man who has lost something there
+   * and waits for it to show again (File 3: the bank's roof, where the tin went out of his sight).
+   */
+  holdOn(at: V3, seconds: number, label: string): void {
+    this.holding = { why: 'watch', at: { ...at }, left: seconds, label };
+  }
+
   /** Seconds to pan from the stop before `i` to `i`. */
   panTime(i: number): number {
     const a = this.aimOf(this.points[(i + this.points.length - 1) % this.points.length]!.at);
@@ -219,7 +249,9 @@ export class Spotter {
       if (t - dt <= 0) this.shinyCooldown.delete(it);
       else this.shinyCooldown.set(it, t - dt);
     }
-    if (this.holding) {
+    this.glintRest = Math.max(this.glintRest - dt, 0);
+    if (this.holding?.why === 'glint') this.followGlint(dt);
+    else if (this.holding) {
       const h = this.holding;
       const a = this.aimOf(h.at);
       this.panTo(a.yaw, a.pitch, this.panRate * 3, dt);
@@ -244,8 +276,101 @@ export class Spotter {
         this.phase = 'pan';
       }
     }
+    if (!this.holding) this.lookForGlint();
     if (!this.holding) this.lookForShiny();
     this.readGull(dt);
+  }
+
+  /** (walkout) Something shiny carried in the air, near the glass and in plain sight, takes his eye. */
+  private lookForGlint(): void {
+    const p = this.host.carriedShiny?.();
+    if (!p || this.glintRest > 0 || !this.inRange(p)) return;
+    const o = this.offGlass(p);
+    if (o.across > this.glintCatchDeg * DEG || o.up > this.glintCatchDeg * DEG) return;
+    if (!this.host.lineOfSight(this.eye, p)) return;
+    this.holding = { why: 'glint', at: { ...p }, left: this.glintMaxS, label: 'something shiny, flying' };
+    this.glintOut = 0;
+    this.events.push({ kind: 'glint' });
+  }
+
+  /**
+   * (walkout) The glass on a glint: it follows the thing (fast, as a man follows a bird with binoculars) while he can see
+   * it, the gull's feet included: carried on a gull that has landed, it is where the gull stands.
+   */
+  private followGlint(dt: number): void {
+    const h = this.holding!;
+    const g = this.host.gull;
+    const p = this.host.carriedShiny?.() ?? (this.host.carrying?.() ? v3(g.pos.e, g.pos.n, g.pos.h) : undefined);
+    if (p) h.at = { ...p };
+    const a = this.aimOf(h.at);
+    this.panTo(a.yaw, a.pitch, this.panRate * 4, dt);
+    h.left -= dt;
+    const seen = !!p && this.inRange(p) && this.host.lineOfSight(this.eye, p);
+    this.glintOut = seen ? 0 : this.glintOut + dt;
+    if (h.left <= 0 || this.glintOut >= this.glintLoseS) {
+      this.holding = undefined;
+      this.phase = 'pan';
+      this.glintRest = this.glintAgainS;
+      this.events.push({ kind: 'glint_lost' });
+    }
+  }
+
+  /**
+   * (walkout) Where the glass will point over the next `seconds`, a sample every `step`, if nothing takes it: what it
+   * holds now runs out, then the sweep goes on. (A glint it follows now is not predicted: ask `holding` first.)
+   */
+  aimsAhead(seconds: number, step = 0.25): { yaw: number; pitch: number }[] {
+    let yaw = this.yaw;
+    let pitch = this.pitch;
+    let index = this.index;
+    let phase = this.phase;
+    let holdLeft = this.holdLeft;
+    let held = this.holding && this.holding.why !== 'glint' ? { at: this.holding.at, left: this.holding.left } : undefined;
+    if (this.holding?.why === 'glint') phase = 'pan';
+    const out: { yaw: number; pitch: number }[] = [];
+    const pan = (to: V3, rate: number, dt: number): boolean => {
+      const b = this.aimOf(to);
+      const dy = wrap(b.yaw - yaw);
+      const dp = b.pitch - pitch;
+      const d = Math.hypot(dy * Math.cos(pitch), dp);
+      const s = rate * dt;
+      if (d <= s || d < 1e-6) {
+        yaw = b.yaw;
+        pitch = b.pitch;
+        return true;
+      }
+      yaw = wrap(yaw + (dy * s) / d);
+      pitch += (dp * s) / d;
+      return false;
+    };
+    for (let t = 0; t <= seconds + 1e-9; t += step) {
+      out.push({ yaw, pitch });
+      if (held) {
+        pan(held.at, this.panRate * 3, step);
+        held.left -= step;
+        if (held.left <= 0) {
+          held = undefined;
+          phase = 'pan';
+        }
+      } else if (phase === 'pan') {
+        if (pan(this.points[index]!.at, this.panRate, step)) {
+          phase = 'hold';
+          holdLeft = this.points[index]!.hold;
+        }
+      } else {
+        holdLeft -= step;
+        if (holdLeft <= 0) {
+          index = (index + 1) % this.points.length;
+          phase = 'pan';
+        }
+      }
+    }
+    return out;
+  }
+
+  /** (walkout) How far off an aim a point is, across (rad), as the glass sees it. */
+  acrossFrom(aim: { yaw: number }, p: V3): number {
+    return Math.abs(wrap(this.aimOf(p).yaw - aim.yaw));
   }
 
   /** Something shiny lying near the glass, where he can see it, takes his eye. */

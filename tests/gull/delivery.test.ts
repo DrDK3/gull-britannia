@@ -144,7 +144,10 @@ describe('a delivery lands (V-1)', () => {
     airborneAt(m, v3(nest.e + 30, nest.n + 40, nest.h + 12), nest);
     step(m, 2);
     const text = new Coach(m).prompt()?.text ?? '';
-    expect(text).toBe('The tobacco tin goes to the nest. Hold {land} at the marker.');
+    // (walkout) The way home's plan speaks first in File 3 (D108): it names the nest, or the bank's
+    // roof while the glass is on the way, and always how to come down.
+    expect(text).toMatch(/nest|bank’s roof/);
+    expect(text).toMatch(/Hold \{land\} at the marker\.$/);
     expect(text).not.toMatch(/set down|\{interact\}/i);
   });
 

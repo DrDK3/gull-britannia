@@ -397,11 +397,22 @@ export function rigMaterial(): THREE.MeshStandardMaterial {
 }
 
 /**
- * The outline shell's width on screen: `px` drawing-buffer pixels whatever the distance, but never thinner than the
- * shell is built (a few millimetres, close to) nor wider than `maxM` metres (so that a far gull is not a blot).
- * `viewportH` is the drawing buffer's height; the game's scene keeps it current (materialFx VIEWPORT).
+ * The outline shell's width on screen: `per1080` pixels of a picture 1080 lines high, whatever the distance and
+ * whatever the drawing buffer's size, but never under `px` drawing-buffer pixels (a thinner line breaks into dashes),
+ * never thinner than the shell is built (a few millimetres, close to) nor wider than `maxM` metres (so that a far gull
+ * is not a blot). `viewportH` is the drawing buffer's height; the game's scene keeps it current (materialFx VIEWPORT).
+ *
+ * (the lead; the owner, 16 Dec 2026: "the thick black outline is distracting") The width was a fixed count of buffer
+ * pixels, so on a machine that draws at a third of the screen's size (the frame rate's own scaling) a line of 2.2
+ * pixels was six or seven on the glass.
  */
-export const RIG_SHELL = { px: { value: 1.25 }, maxM: { value: 0.08 } };
+export const RIG_SHELL = { px: { value: 1 }, per1080: { value: 1.25 }, maxM: { value: 0.08 }, far: { value: new THREE.Vector3(0.55, 2.5, 7) } };
+/**
+ * (the lead) How the outlined model's own edges are shaded, in place of a heavy line: where a face turns away from
+ * the eye (from `from` to edge-on, by 1 − |n·v|) its light is taken down towards `tint` by `by`. Round forms get a
+ * soft, cool edge that parts a white bird from a white wall, and the model reads as a solid thing.
+ */
+export const RIG_RIM = { from: { value: 0.45 }, by: { value: 0.4 }, tint: { value: new THREE.Vector3(0.52, 0.6, 0.72) } };
 
 let OUTLINED: THREE.MeshStandardMaterial | undefined;
 /**
@@ -416,23 +427,47 @@ export function outlinedRigMaterial(viewportH: { value: number }): THREE.MeshSta
   m.onBeforeCompile = (shader, r) => {
     base.call(m, shader, r);
     shader.uniforms.uShellPx = RIG_SHELL.px;
+    shader.uniforms.uShell1080 = RIG_SHELL.per1080;
     shader.uniforms.uShellMax = RIG_SHELL.maxM;
     shader.uniforms.uShellViewH = viewportH;
+    shader.uniforms.uRimFrom = RIG_RIM.from;
+    shader.uniforms.uRimBy = RIG_RIM.by;
+    shader.uniforms.uRimTint = RIG_RIM.tint;
+    shader.uniforms.uShellFar = RIG_SHELL.far;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float shell;\nuniform float uShellPx;\nuniform float uShellMax;\nuniform float uShellViewH;')
+      .replace('#include <common>', '#include <common>\nattribute float shell;\nuniform float uShellPx;\nuniform float uShell1080;\nuniform float uShellMax;\nuniform float uShellViewH;\nvarying float vRigShell;')
       .replace(
         '#include <project_vertex>',
         /* glsl */ `#include <project_vertex>
+	vRigShell = shell;
 	if ( shell > 0.5 ) {
 		// The shell's normals point inwards (it is the model turned inside out): out is the other way.
 		float depth = max( 0.05, -mvPosition.z );
-		float w = min( uShellMax, uShellPx * 2.0 * depth / ( projectionMatrix[ 1 ][ 1 ] * max( 1.0, uShellViewH ) ) );
+		float viewH = max( 1.0, uShellViewH );
+		float px = max( uShellPx, uShell1080 * viewH / 1080.0 );
+		float w = min( uShellMax, px * 2.0 * depth / ( projectionMatrix[ 1 ][ 1 ] * viewH ) );
 		mvPosition.xyz -= normalize( transformedNormal ) * w;
 		gl_Position = projectionMatrix * mvPosition;
 	}`,
       );
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uRimFrom;\nuniform float uRimBy;\nuniform vec3 uRimTint;\nuniform vec3 uShellFar;\nvarying float vRigShell;')
+      .replace(
+        '#include <opaque_fragment>',
+        /* glsl */ `{
+		// The model's own edges, shaded (RIG_RIM); the shell is the line and is left as lit.
+		float rigTurn = 1.0 - abs( dot( normalize( vViewPosition ), normal ) );
+		float rigEdge = smoothstep( uRimFrom, 1.0, rigTurn ) * uRimBy * ( 1.0 - step( 0.5, vRigShell ) );
+		outgoingLight *= mix( vec3( 1.0 ), uRimTint, rigEdge );
+		// The line itself darkens with distance (RIG_SHELL.far: to x of its light between y and z metres): close to, a
+		// slate hairline; at the chase camera's distance, where it is a pixel wide and the bird a sliver seen from
+		// behind, dark enough to hold a white gull off a white boat.
+		outgoingLight *= mix( 1.0, uShellFar.x, step( 0.5, vRigShell ) * smoothstep( uShellFar.y, uShellFar.z, length( vViewPosition ) ) );
+	}
+	#include <opaque_fragment>`,
+      );
   };
-  m.customProgramCacheKey = () => 'rig-wrap-2-shell';
+  m.customProgramCacheKey = () => 'rig-wrap-4-shell-rim';
   OUTLINED = shared(m);
   return m;
 }

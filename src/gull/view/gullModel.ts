@@ -41,11 +41,20 @@ export const PLAYER_BILL = { yaw: 0, pitch: 0, holding: false };
 
 /**
  * How the player's gull is kept apart from what is behind it (fresh-eyes review, rank 1: pale on pale walls). The
- * outline shell, the hero's alone, is drawn this many drawing-buffer pixels wide (rig.ts had 1.25), so a white gull has
- * a dark edge against a pale wall or quay; and a soft, dark contact shadow lies on the roof, the ground or the water
- * under it, darkest when it stands there and fading out by CONTACT_FADE metres up.
+ * outline shell, the hero's alone, is a hairline: GULL_RIM_1080 pixels wide on a picture 1080 lines high, and never
+ * under GULL_RIM_MIN_PX of the drawing buffer's own; no wider than GULL_RIM_MAX_M metres far off. Its colour is a
+ * slate (PAL.outline), not black. With it the gull's own edges are shaded (rig.ts RIG_RIM), and a soft, dark contact
+ * shadow lies on the roof, the ground or the water under it, darkest when it stands there and fading out by
+ * CONTACT_FADE metres up.
+ *
+ * (the lead; the owner, 16 Dec 2026: "the thick black outline is distracting") It was 2.2 drawing-buffer pixels of
+ * near-black: three on the glass at the lower preset, six or seven when the frame rate's scaling had the buffer at a
+ * third, and as wide as a far gull's wing. The line is also lighter close to and darkens with distance (rig.ts
+ * RIG_SHELL.far): near, the shaded edges and the shadow do the work; far off, a small pale bird needs its line.
  */
-export const GULL_RIM_PX = 2.2;
+export const GULL_RIM_1080 = 1.5;
+export const GULL_RIM_MIN_PX = 1.3;
+export const GULL_RIM_MAX_M = 0.05;
 export const CONTACT_FADE = 14;
 const CONTACT_ALPHA = 0.5;
 
@@ -118,7 +127,9 @@ export class GullModel {
     this.root.name = 'player-gull';
     this.batch = new RigBatch([{ geo: gullGeometry('hero'), copies: 1 }], outlinedRigMaterial(VIEWPORT.uViewportH), 'player-gull-mesh');
     this.root.add(this.batch.mesh);
-    RIG_SHELL.px.value = GULL_RIM_PX;
+    RIG_SHELL.px.value = GULL_RIM_MIN_PX;
+    RIG_SHELL.per1080.value = GULL_RIM_1080;
+    RIG_SHELL.maxM.value = GULL_RIM_MAX_M;
     const mat = new THREE.MeshBasicMaterial({ map: contactTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, fog: true });
     this.contact = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), mat);
     this.contact.name = 'player-gull-contact';

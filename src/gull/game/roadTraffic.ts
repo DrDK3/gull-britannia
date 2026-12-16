@@ -9,8 +9,19 @@
  * Nobody runs a gull over: a driver sees a gull on its feet on the road ahead of it, out to LOOK_M along the way it is
  * going, and stops GULL_GAP_M short of it. A gull that comes down on the road right in front of a vehicle is met by
  * its bumper at walking pace at worst, and Mission.freeFromMovers puts a gull that would be pinned up into the air.
+ *
+ * Nobody runs a person over either (round "cars and people"; the owner, 16 Dec 2026: "Please ensure cars cannot go
+ * through people"). Counted on the real town, a vehicle's body met someone on foot about once every two seconds
+ * somewhere in it, nearly always a walker: a driver looked for the gull, the vehicle ahead, a gate and the tank, and
+ * for nobody on foot. Now
+ *  - a driver looks along its own way (its lane as smoothed: where its body will be) for a person in it, as far as it
+ *    needs to stop, and stops PERSON_GAP_M short of them (`room`);
+ *  - a body is never moved onto a person: the step that would bring it onto one is not taken (`step`, `onPerson`);
+ *  - people are told where a vehicle's body and its way are and keep out of them (`wayAt`, `warn`; townsfolk.ts): a
+ *    walker waits at the edge of its way, one in it goes on out of it or stands aside, one standing in it steps back.
+ * The people are the town's (`people`: Townsfolk.within), the same on both presets.
  */
-import { Mover, type MoverContext, type MoverDriver } from './movers';
+import { Mover, type MoverContext, type MoverDriver, type MoverPose } from './movers';
 import { Rng } from './rng';
 import { shapeFromData, type ShapeData } from './scenery';
 
@@ -40,6 +51,36 @@ export interface RoadTrafficInput {
 /** How far ahead a driver looks for a gull in the road (m, from its bumper), and how far short of it it stops. */
 export const LOOK_M = 22;
 export const GULL_GAP_M = 1.6;
+/** (cars and people) How far short of a person in its way a driver stops (m, from its bumper to their body). */
+export const PERSON_GAP_M = 1.2;
+/** A person's body (townsfolk.ts BODY_R), and the air a body is kept from one it is moved towards (m). */
+const PERSON_R = 0.2;
+const PERSON_CLEAR_M = 0.06;
+/** For someone on foot a body is this much bigger than for its driver (m), so that whoever holds it off knows they are against it. */
+const BODY_AIR_M = 0.1;
+/**
+ * Someone this far above or below the road under a vehicle (m), and as much again for every PERSON_LEVEL_RUN m they
+ * are from it, is not on it (a bridge, a quay's foot). At 1.5 m and no more for the distance a walker on a bank
+ * 1.6 m over a road in a cutting was nobody to the driver, and it nobody to them, until they stepped down into its side;
+ * and on a hill of one in six the road 14 m ahead is 2.3 m up.
+ */
+const PERSON_LEVEL_M = 2.2;
+const PERSON_LEVEL_RUN = 7;
+/**
+ * A vehicle's way, for people: from its nose on for WAY_S seconds of its speed and a metre (WAY_MIN_M at least,
+ * WAY_MAX_M at most), WAY_SIDE_M wider than its body to each side; and no way at all once it has stood WAY_STOOD_S
+ * for anything but a person (a queue at a gate is walked through, as people do).
+ */
+const WAY_S = 1.6;
+const WAY_MIN_M = 2.5;
+const WAY_MAX_M = 10;
+const WAY_STOOD_S = 1.5;
+const WAY_SIDE_M = 0.12;
+/** How often a vehicle's way is worked along it (m), and the most places kept. */
+const PATH_STEP_M = 1;
+const PATH_MOST = 40;
+/** Held by someone who does not get out of its way this long (s), a driver turns round, as at a dead end. */
+const PERSON_TURN_S = 14;
 /** The gap a driver keeps to the vehicle ahead when stopped (m). */
 const FOLLOW_GAP_M = 2.5;
 /** How far along its way a driver looks for a vehicle across it (m), and the room it leaves short of one (m). */
@@ -62,6 +103,8 @@ const HORN_TIMES = 3;
 const TANK_LOOK_M = 14;
 /** handoff: (garrison) A claim on a junction held this long while stopped short of it is given up (s). */
 const CLAIM_HOLD_S = 3;
+/** (cars and people) A ring of vehicles each stopped for the next is looked for this far round. */
+const RING_MOST = 6;
 /** handoff: (garrison) How long a driver waits nose to the tank before turning round (s). */
 const TANK_TURN_S = 8;
 /** handoff: (garrison) how fast a car backs away from the tank to turn round clear of it (m/s). */
@@ -128,8 +171,20 @@ interface Drive {
   /** Seconds stopped for a gull, and horns sounded. */
   waited: number;
   horns: number;
-  /** Why it is slowing: the gull, a vehicle ahead, or nothing. */
-  held: 'gull' | 'car' | undefined;
+  /** Why it is slowing: the gull, a vehicle ahead, someone on foot, or nothing. */
+  held: 'gull' | 'car' | 'person' | undefined;
+  /**
+   * (cars and people) Seconds stopped for a person and seconds stood still; its way ahead of its nose now (m), and
+   * that way's places (e, n pairs from the middle of its nose's width on, every PATH_STEP_M) as last worked.
+   */
+  personWait: number;
+  /** (cars and people) Its last step was not taken for someone on foot. */
+  off: boolean;
+  stood: number;
+  way: number;
+  path: Float64Array;
+  pathN: number;
+  pathTick: number;
   /** The vehicle it is keeping its distance from, if any. */
   by?: string;
   /** The junction it has claimed (its node), and how far past it it has gone (m) since it went over. */
@@ -203,6 +258,19 @@ export class RoadTraffic implements MoverDriver {
    * trains.ts). A vehicle already within `r` of one when it shuts drives on off it.
    */
   readonly barriers: { e: number; n: number; r: number; shut: () => boolean }[] = [];
+  /**
+   * handoff: (cars and people) The people on their feet within `r` m of (e, n), as their movers (townsfolk.ts
+   * Townsfolk.within; the list is the caller's until the next call). A driver stops short of one in its way.
+   */
+  people?: (e: number, n: number, r: number) => readonly Mover[];
+  /** handoff: (cars and people) Told of each person a driver is stopping for, or (`hard`) its body is held off (Townsfolk.warned). */
+  warn?: (person: Mover, hard: boolean) => void;
+  /** (cars and people) Steps taken, the people near the vehicle in hand, and what a step that may not be taken is put back from. */
+  private tick = 0;
+  private readonly near: Mover[] = [];
+  private readonly kept = { seg: 0, dir: 1 as 1 | -1, s: 0, next: 0, prev: 0, prevDir: 1 as 1 | -1, cruise: 0, past: 0, rng: 0 };
+  /** How many steps were not taken for someone on foot (for the tests). */
+  heldOff = 0;
 
   constructor(private readonly o: RoadTrafficInput) {
     this.seed = o.seed ?? 1967;
@@ -267,7 +335,7 @@ export class RoadTraffic implements MoverDriver {
       const bus = m.kind === 'bus';
       const keep = m.data as { halfLen: number; halfWid: number };
       const seg = this.segs[v.seg]!;
-      const d: Drive = { seg: v.seg, dir: v.dir, s: v.s, v: v.v, cruise: v.v, bus, halfBase: v.halfBase, halfLen: keep.halfLen, halfWid: keep.halfWid, next: -1, waited: 0, horns: 0, held: undefined, past: 0, prev: -1, prevDir: 1, offE: 0, offN: 0, at: { e: 0, n: 0, heading: 0 }, swing: false };
+      const d: Drive = { seg: v.seg, dir: v.dir, s: v.s, v: v.v, cruise: v.v, bus, halfBase: v.halfBase, halfLen: keep.halfLen, halfWid: keep.halfWid, next: -1, waited: 0, horns: 0, held: undefined, past: 0, prev: -1, prevDir: 1, offE: 0, offN: 0, at: { e: 0, n: 0, heading: 0 }, swing: false, personWait: 0, off: false, stood: 0, way: 0, path: new Float64Array(2 * PATH_MOST), pathN: 0, pathTick: -1 };
       m.data = d as unknown as Record<string, unknown>;
       m.active = !this.closed.has(v.seg) && seg.len > 0;
       d.next = this.choose(d);
@@ -539,13 +607,13 @@ export class RoadTraffic implements MoverDriver {
    * How far a vehicle can go before it must stop (m, from its bumper), and for what: the gull on its feet in the road
    * ahead (looked for along its way), or the vehicle ahead going its way.
    */
-  private room(m: Mover, ctx: MoverContext): { gap: number; why: 'gull' | 'car' | undefined; by?: Mover } {
+  private room(m: Mover, ctx: MoverContext): { gap: number; why: 'gull' | 'car' | 'person' | undefined; by?: Mover } {
     const d = this.d(m);
     // (smooth) By where it is on its lane, not by where its body is shown coming round: Drive.at.
     const p = d.at;
     const ph = m.pose.h;
     let gap = Infinity;
-    let why: 'gull' | 'car' | undefined;
+    let why: 'gull' | 'car' | 'person' | undefined;
     let by: Mover | undefined;
     const g = ctx.gull;
     // The gull, on its feet, about the road's level (not on a wall, a roof, or this vehicle's own roof).
@@ -557,6 +625,30 @@ export class RoadTraffic implements MoverDriver {
           gap = x - 0.3 - GULL_GAP_M;
           why = 'gull';
           break;
+        }
+      }
+    }
+    // (cars and people) Someone on foot in its way: looked for along its lane as smoothed, which is where its body
+    // will be, as far as it needs to stop in. Whoever is found is told (they get out of its way).
+    const near = this.near;
+    near.length = 0;
+    d.way = d.stood > WAY_STOOD_S && d.held !== 'person' ? 0 : Math.max(WAY_MIN_M, Math.min(WAY_MAX_M, d.v * WAY_S + 1));
+    if (this.people) {
+      const look = Math.min(LOOK_M, (d.v * d.v) / (2 * BRAKE) + PERSON_GAP_M + 2.5);
+      const sp = m.pose;
+      for (const o of this.people(sp.e, sp.n, d.halfLen + Math.max(look, d.way) + 3)) if (Math.abs(o.pose.h - sp.h) < PERSON_LEVEL_M * (1 + Math.hypot(o.pose.e - sp.e, o.pose.n - sp.n) / PERSON_LEVEL_RUN)) near.push(o);
+      if (near.length) {
+        this.pathOf(d, Math.max(look, d.way));
+        const reach = d.halfWid + PERSON_R + WAY_SIDE_M;
+        for (const o of near) {
+          const y = this.onPath(d, o.pose.e, o.pose.n, reach);
+          if (y < 0 || y - d.halfLen > look) continue;
+          this.warn?.(o, false);
+          const x = y - d.halfLen - PERSON_R - PERSON_GAP_M;
+          if (x < gap) {
+            gap = x;
+            why = 'person';
+          }
         }
       }
     }
@@ -664,6 +756,99 @@ export class RoadTraffic implements MoverDriver {
     return { gap, why, by };
   }
 
+  /**
+   * (cars and people) A vehicle's way as places: its lane as smoothed (where its body will be shown), every
+   * PATH_STEP_M from the middle of its nose's width on to `ahead` m past its nose, each with what is left by then of
+   * a jump being taken up. Worked once a step at most, and afresh once it has moved.
+   */
+  private pathOf(d: Drive, ahead: number): void {
+    const y0 = Math.max(0, d.halfLen - d.halfWid);
+    const n = Math.min(PATH_MOST, Math.ceil((d.halfLen + ahead - y0) / PATH_STEP_M) + 1);
+    if (d.pathTick === this.tick && d.pathN >= n) return;
+    const q = this.axF;
+    for (let i = 0; i < n; i++) {
+      const y = y0 + i * PATH_STEP_M;
+      this.smoothAt(d, y, q);
+      const k = Math.exp(-Math.max(0, y - d.halfLen) / OFFSET_EASE_M);
+      d.path[i * 2] = q[0] + d.offE * k;
+      d.path[i * 2 + 1] = q[1] + d.offN * k;
+    }
+    d.pathN = n;
+    d.pathTick = this.tick;
+  }
+
+  /** (cars and people) How far along a vehicle's way (m from its middle) a point first comes within `reach` of it; −1: nowhere. */
+  private onPath(d: Drive, e: number, n: number, reach: number): number {
+    const y0 = Math.max(0, d.halfLen - d.halfWid);
+    const r2 = reach * reach;
+    const path = d.path;
+    for (let i = 0; i < d.pathN; i++) {
+      const ae = path[i * 2]!;
+      const an = path[i * 2 + 1]!;
+      if (i === d.pathN - 1) return (e - ae) ** 2 + (n - an) ** 2 < r2 ? y0 + i * PATH_STEP_M : -1;
+      const be = path[i * 2 + 2]! - ae;
+      const bn = path[i * 2 + 3]! - an;
+      const t = Math.max(0, Math.min(1, ((e - ae) * be + (n - an) * bn) / (be * be + bn * bn || 1)));
+      if ((e - ae - be * t) ** 2 + (n - an - bn * t) ** 2 < r2) return y0 + (i + t) * PATH_STEP_M;
+    }
+    return -1;
+  }
+
+  /**
+   * handoff: (cars and people) For someone on foot at (e, n), `r` m round, feet at `h`: 2 where a vehicle's body is,
+   * 1 where one is coming (its way), 0 elsewhere. The people keep out of both (townsfolk.ts).
+   */
+  wayAt(e: number, n: number, r: number, h?: number): number {
+    let out = 0;
+    for (const m of this.movers) {
+      if (!m.active) continue;
+      const d = this.d(m);
+      const sp = m.pose;
+      const far = d.halfLen + d.way + r + 2;
+      const de = e - sp.e;
+      const dn = n - sp.n;
+      if (Math.abs(de) > far || Math.abs(dn) > far) continue;
+      if (h !== undefined && Math.abs(h - sp.h) > PERSON_LEVEL_M * (1 + Math.hypot(de, dn) / PERSON_LEVEL_RUN)) continue;
+      const s = Math.sin(sp.heading);
+      const c = Math.cos(sp.heading);
+      if (Math.abs(de * s + dn * c) < d.halfLen + r + BODY_AIR_M && Math.abs(de * c - dn * s) < d.halfWid + r + BODY_AIR_M) return 2;
+      if (out === 0 && d.way > 0) {
+        this.pathOf(d, d.way);
+        const y = this.onPath(d, e, n, d.halfWid + r + WAY_SIDE_M);
+        if (y >= 0 && y - d.halfLen <= d.way) out = 1;
+      }
+    }
+    return out;
+  }
+
+  /**
+   * (cars and people) Whether a body put at (e, n, yaw) would be further onto someone than it is at `now`: how far
+   * inside its sides and ends (and their body, and a little air) they would be. One it is passing, or drawing away
+   * from, does not hold it; one it would be moved onto does, and is told.
+   */
+  private onPerson(d: Drive, e: number, n: number, yaw: number, now: MoverPose, near: readonly Mover[]): boolean {
+    const hx = d.halfWid + PERSON_R + PERSON_CLEAR_M;
+    const hz = d.halfLen + PERSON_R + PERSON_CLEAR_M;
+    const s = Math.sin(yaw);
+    const c = Math.cos(yaw);
+    const s0 = Math.sin(now.heading);
+    const c0 = Math.cos(now.heading);
+    let hit = false;
+    for (const o of near) {
+      const de = o.pose.e - e;
+      const dn = o.pose.n - n;
+      const depth = Math.min(hz - Math.abs(de * s + dn * c), hx - Math.abs(de * c - dn * s));
+      if (depth <= 0) continue;
+      const de0 = o.pose.e - now.e;
+      const dn0 = o.pose.n - now.n;
+      const depth0 = Math.min(hz - Math.abs(de0 * s0 + dn0 * c0), hx - Math.abs(de0 * c0 - dn0 * s0));
+      if (depth <= Math.max(0, depth0) + 1e-4) continue;
+      this.warn?.(o, true);
+      hit = true;
+    }
+    return hit;
+  }
+
   /** How far ahead of its front (m) a vehicle can go before its way meets another's body (Infinity: it does not, within CROSS_LOOK_M). */
   private across(d: Drive, o: Mover, od: Drive): number {
     const q = od.at;
@@ -683,6 +868,7 @@ export class RoadTraffic implements MoverDriver {
 
   step(dt: number, ctx: MoverContext): void {
     if (dt <= 0) return;
+    this.tick++;
     for (const m of this.movers) {
       if (!m.active) continue;
       const d = this.d(m);
@@ -725,6 +911,18 @@ export class RoadTraffic implements MoverDriver {
         d.waited = 0;
         d.horns = 0;
       }
+      // (cars and people) Held by someone who does not get out of its way: after a while the driver turns round, as
+      // at a dead end.
+      d.personWait = (d.held === 'person' || d.off) && d.v < 0.1 ? d.personWait + dt : 0;
+      d.off = false;
+      if (d.personWait > PERSON_TURN_S && !d.backing) {
+        d.personWait = 0;
+        d.dir = d.dir === 1 ? -1 : 1;
+        d.next = this.choose(d);
+        if (d.claim !== undefined && this.claims.get(d.claim) === m.id) this.claims.delete(d.claim);
+        d.claim = undefined;
+      }
+      d.stood = d.v < 0.05 ? d.stood + dt : 0;
       // handoff: (garrison) Stopped for the tank a while (nose to it, or behind it in its turn): the driver turns round
       // (as at a dead end), sooner if it is coming at them.
       const th = this.tankHeading?.();
@@ -755,29 +953,69 @@ export class RoadTraffic implements MoverDriver {
           d.claim = undefined;
         }
       }
+      // (cars and people) With someone on foot near, the step is tried: its route and the stream are kept, to be put
+      // back if it may not be taken.
+      const near = this.near;
+      const kept = this.kept;
+      if (near.length) {
+        kept.seg = d.seg;
+        kept.dir = d.dir;
+        kept.s = d.s;
+        kept.next = d.next;
+        kept.prev = d.prev;
+        kept.prevDir = d.prevDir;
+        kept.cruise = d.cruise;
+        kept.past = d.past;
+        kept.rng = this.rng.state;
+      }
       this.advance(d, d.v * dt);
       this.setAt(d);
       const p = this.poseOf(d);
       // (smooth) A jump smoothing did not foresee is taken up and let go as it drives on; the body comes round to
       // its heading at a rate a vehicle can turn at.
       const ds = Math.abs(d.v) * dt;
+      let offE = d.offE;
+      let offN = d.offN;
       if (d.sm && Math.hypot(p.e - d.sm.e, p.n - d.sm.n) > 1.8 * ds + 0.04) {
-        d.offE += d.sm.e - p.e;
-        d.offN += d.sm.n - p.n;
+        offE += d.sm.e - p.e;
+        offN += d.sm.n - p.n;
+      }
+      const k = Math.exp(-Math.max(ds, OFFSET_STILL_MPS * dt) / OFFSET_EASE_M);
+      offE = Math.abs(offE) < 1e-4 ? 0 : offE * k;
+      offN = Math.abs(offN) < 1e-4 ? 0 : offN * k;
+      const yaw0 = d.yaw ?? p.heading;
+      const turn = Math.atan2(Math.sin(p.heading - yaw0), Math.cos(p.heading - yaw0));
+      const most = (TURN_STILL + Math.abs(d.v) / TURN_RADIUS_M) * dt;
+      const yawTo = yaw0 + Math.max(-most, Math.min(most, turn));
+      const yaw = Math.atan2(Math.sin(yawTo), Math.cos(yawTo));
+      // (cars and people) Never onto a person: the step that would bring its body onto one (driven on, swung round,
+      // or brought across to its lane) is not taken. It stands as it was; they are told, and get out of its way.
+      if (near.length && this.onPerson(d, p.e + offE, p.n + offN, yaw, m.pose, near)) {
+        d.seg = kept.seg;
+        d.dir = kept.dir;
+        d.s = kept.s;
+        d.next = kept.next;
+        d.prev = kept.prev;
+        d.prevDir = kept.prevDir;
+        d.cruise = kept.cruise;
+        d.past = kept.past;
+        this.rng.state = kept.rng;
+        this.setAt(d);
+        d.v = 0;
+        d.held = 'person';
+        d.off = true;
+        this.heldOff++;
+        continue;
       }
       if (d.sm) {
         d.sm.e = p.e;
         d.sm.n = p.n;
       } else d.sm = { e: p.e, n: p.n };
-      const k = Math.exp(-Math.max(ds, OFFSET_STILL_MPS * dt) / OFFSET_EASE_M);
-      d.offE = Math.abs(d.offE) < 1e-4 ? 0 : d.offE * k;
-      d.offN = Math.abs(d.offN) < 1e-4 ? 0 : d.offN * k;
-      const yaw0 = d.yaw ?? p.heading;
-      const turn = Math.atan2(Math.sin(p.heading - yaw0), Math.cos(p.heading - yaw0));
-      const most = (TURN_STILL + Math.abs(d.v) / TURN_RADIUS_M) * dt;
-      const yaw = yaw0 + Math.max(-most, Math.min(most, turn));
-      d.yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
+      d.offE = offE;
+      d.offN = offN;
+      d.yaw = yaw;
       d.swing = Math.cos(d.yaw - d.at.heading) < Math.cos(SWING);
+      d.pathTick = -1;
       m.place(p.e + d.offE, p.n + d.offN, p.h, d.yaw, p.pitch);
     }
   }
@@ -805,9 +1043,9 @@ export class RoadTraffic implements MoverDriver {
       // handoff: (garrison) Unless the one that has it has stopped for this one (it claimed it, and then this one came
       // across its way): then this one goes, its own way being clear of it (room), or the two would wait for ever, and
       // the tank behind them.
-      const h = this.movers.find((o) => o.id === holder);
-      const hd = h && this.d(h);
-      if (!(hd && hd.by === m.id && hd.v < 0.1)) return { gap: left - CROSS_GAP_M - 2, by: holder };
+      // (cars and people) Or it has stopped for one that has stopped for this one, and so on round (three at the two
+      // ends of a short road, each waiting for the next, once one of them had slowed for somebody on foot).
+      if (!this.waitsFor(holder, m.id)) return { gap: left - CROSS_GAP_M - 2, by: holder };
     }
     // Held short of it by something else: no claim yet (the junction stays free for those who can use it).
     if (room < left + d.halfLen * 2) return undefined;
@@ -815,6 +1053,23 @@ export class RoadTraffic implements MoverDriver {
     d.claim = node;
     d.past = -left;
     return undefined;
+  }
+
+  /**
+   * Whether the vehicle named has stopped for `id`, or for one that has stopped for it, and so on (RING_MOST
+   * vehicles at most): a ring of waiting, which whoever asks may break.
+   */
+  private waitsFor(from: string, id: string): boolean {
+    let at = from;
+    for (let k = 0; k < RING_MOST; k++) {
+      const o = this.movers.find((x) => x.id === at);
+      if (!o) return false;
+      const od = this.d(o);
+      if (od.v >= 0.1 || od.by === undefined) return false;
+      if (od.by === id) return true;
+      at = od.by;
+    }
+    return false;
   }
 
   /** On along its road; at its end, on to the next (chosen as it entered this one), or round at a dead end. */

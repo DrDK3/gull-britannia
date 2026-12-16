@@ -190,7 +190,8 @@ export type GullDetail = 'hero' | 'flock';
 export function buildGullGeometry(detail: GullDetail = 'hero'): RigGeometry<GullBone> {
   const b = new RigBuilder(GULL_RIG);
   const hero = detail === 'hero';
-  const seg = hero ? 14 : 10;
+  // (the lead) The hero is rounder (18 for 14): with a hairline for an outline its facets show.
+  const seg = hero ? 18 : 10;
 
   // ---------------------------------------------------------------- body
   const BODY: Ring[] = [
@@ -205,7 +206,8 @@ export function buildGullGeometry(detail: GullDetail = 'hero'): RigGeometry<Gull
     [0.228, 0.006, 0.005, 0, 0.006],
   ];
   b.add(tube('z', BODY, { seg, smooth: hero ? 2 : 1 }), PAL.gullWhite, 'body', {
-    paint: (_x, _y, z, _nx, ny) => (ny > 0.42 && z > -0.092 && z < 0.128 ? PAL.mantle : undefined),
+    // (the lead) The hero's belly and flanks are a shade off white underneath, so the body reads as round in flat light.
+    paint: (_x, _y, z, _nx, ny) => (ny > 0.42 && z > -0.092 && z < 0.128 ? PAL.mantle : hero && ny < -0.45 ? PAL.gullShade : undefined),
   });
 
   // ---------------------------------------------------------------- neck and head
