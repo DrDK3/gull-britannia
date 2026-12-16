@@ -470,10 +470,14 @@ export abstract class Mission implements GullHost, GuardHost {
   private thievingTimer = 0;
   private topHandled = false;
 
+  /** (seventh) The seed the file was laid with (the jets' passes take it too: Jets.seedFor). */
+  readonly missionSeed: number;
+
   constructor(
     readonly world: World,
     seed = 1967,
   ) {
+    this.missionSeed = seed;
     this.rng = new Rng(seed);
     // handoff: (solids) A new file leaves out no scenery until it says which vessels it draws itself.
     world.hideScenery([]);

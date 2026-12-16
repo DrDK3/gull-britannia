@@ -49,10 +49,8 @@ const REACTION_S = 0.3;
 export const FILE_WATER: Readonly<Record<string, number>> = { m1: WATER, m2: WATER, m3: M3_WATER, m4: M4_WATER, m5: M5_WATER, m6: M6_WATER, m7: M7_WATER, free: WATER };
 
 /** The jets' seed as the controller gives it for a file's first sortie (game.ts layMovers). */
-export function jetSeed(id: string, sortie = 1): number {
-  let s = 0x1967;
-  for (const ch of id) s = (s * 31 + ch.charCodeAt(0)) >>> 0;
-  return (s + sortie * 0x9e3779b1) >>> 0;
+export function jetSeed(id: string, sortie = 1, missionSeed = 1967): number {
+  return Jets.seedFor(id, sortie, missionSeed);
 }
 
 export interface Laid {
@@ -78,7 +76,7 @@ export function layFile(id: string, o: { seed?: number; weather?: 'calm' | 'bree
   tank.reset(ground, TANK_EARLY[id] ?? false);
   const jets = new Jets();
   w.movers.add(jets);
-  jets.reset(id, o.jetsSeed ?? jetSeed(id));
+  jets.reset(id, o.jetsSeed ?? jetSeed(id, 1, m.missionSeed));
   return { m, tank, folk, jets };
 }
 

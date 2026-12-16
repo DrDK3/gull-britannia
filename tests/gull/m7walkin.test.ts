@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { CRUISER, GALLEY_VENT, HALF_LENGTH, inCruiser } from '../../src/gull/game/cruiser';
 import { Mode, NO_CONTROLS, RADIUS, type GullControls } from '../../src/gull/game/gull';
-import { ItemState } from '../../src/gull/game/items';
+import { ITEM_KINDS, Item, ItemState, type ItemKind } from '../../src/gull/game/items';
 import { CHIPS_BACK_S, ENDING, M7_WATER, Mission7, PUNT } from '../../src/gull/game/m7';
 import type { MissionEvent, Results } from '../../src/gull/game/mission';
 import { M7_STORY } from '../../src/gull/game/story';
@@ -273,3 +273,26 @@ describe('File 7, the walk-in flown', () => {
     expect(p.said).not.toContain(line('m7.compromised'));
   }, 120_000);
 });
+
+// (seventh, X-12) The review heard "The chips in newspaper goes to the gull on the punt". The verb agrees with the
+// thing, for every file's own: each file's thing named in the generic delivery prompt.
+describe('the delivery prompt agrees with its thing (X-12)', () => {
+  it('File 7: the chips go to the gull on the punt', () => {
+    const x = play();
+    const m = x.m;
+    m.interact();
+    m.step(DT, NO_CONTROLS, false);
+    expect(m.beak).toBe(m.chips);
+    expect(m.prompt()).toBe('Hold {flap} to take off. The chips in newspaper go to the gull on the punt.');
+  });
+
+  it('every file’s own thing: "go" for the plural one, "goes" for the rest', () => {
+    const verbs = Object.fromEntries(
+      (Object.entries(ITEM_KINDS) as [ItemKind, (typeof ITEM_KINDS)[ItemKind]][])
+        .filter(([, k]) => k.mission)
+        .map(([kind]) => [kind, new Item('x', kind, v3(0, 0, 0)).plural ? 'go' : 'goes']),
+    );
+    expect(verbs).toEqual({ dispatch: 'goes', document: 'goes', tin: 'goes', annex: 'goes', wheel: 'goes', film: 'goes', warrant: 'goes', chips: 'go' });
+  });
+});
+

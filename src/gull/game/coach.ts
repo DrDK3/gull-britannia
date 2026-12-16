@@ -18,6 +18,7 @@
  */
 import { ACTION_IDS, actionsIn, defaultLabel, type ActionId } from './actions';
 import { Mode } from './gull';
+import { SAFE_LOW } from './jets';
 import type { Mission } from './mission';
 import { toast } from './story';
 
@@ -541,9 +542,16 @@ export class Coach {
     this.reminder = showing;
   }
 
-  /** (V-16) The jets' warning or pass is on (the watch plate's cue: JetsPlay.cue). */
+  /**
+   * (V-16) The jets' warning or pass is on (the watch plate's cue: JetsPlay.cue), for a gull they could touch. (seventh,
+   * X-3) A gull on its feet, perched or afloat under SAFE_LOW is never touched, and has a job to do: its prompt stays.
+   * Before, a stranger perched by the Dorothy May waited out every warning, 12 to 25 s of File 1.
+   */
   jetsOn(): boolean {
-    return !!this.mission.jets.cue();
+    const m = this.mission;
+    if (!m.jets.cue()) return false;
+    const g = m.gull;
+    return g.isAirborne() || g.mode === Mode.Tumble || g.pos.h - m.world.waterLevel >= SAFE_LOW;
   }
 
   /** What to show in the prompt slot now. */

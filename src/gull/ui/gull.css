@@ -654,7 +654,11 @@ body,
   padding: 28px 32px;
 }
 
-/* (finish, V-6) More below than the card shows: a plate at the body's foot, in words and a sign, never colour alone. */
+/*
+ * (finish, V-6) More below than the card shows: a plate at the body's foot, in words and a sign, never colour alone.
+ * (seventh, X-14) It stands on a pad of paper the width of the body and its own height, so that the text goes under
+ * the pad as under the fold of a page: a plate alone sat over the end sheet's minute line, word on word.
+ */
 .gb-more-below {
   position: sticky;
   bottom: 0;
@@ -662,15 +666,22 @@ body,
   display: flex;
   align-items: center;
   justify-content: center;
+  margin: 8px -32px -28px;
+  padding: 6px 12px 8px;
+  border-top: 1px solid var(--paper-edge);
+  background: var(--paper);
+  pointer-events: none;
+}
+
+.gb-more-below-plate {
+  display: flex;
+  align-items: center;
   gap: 6px;
-  width: max-content;
-  margin: 8px auto -8px;
   padding: 3px 12px;
   border: 1px solid var(--ink);
   background: var(--paper);
   color: var(--ink);
   font-size: 16px;
-  pointer-events: none;
 }
 
 .gb-sheet-foot {

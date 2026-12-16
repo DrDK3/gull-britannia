@@ -351,6 +351,18 @@ export class Jets implements MoverDriver {
     this.frames = this.movers.map((mover) => ({ mover, type: JET_TYPES.mig21, number: '00', back: 0, right: 0, up: 0, role: 'lead', smoking: false, climb: 0, passedGull: false, waggle: 0, s: 0, gone: true }));
   }
 
+  /**
+   * (seventh, X-3) The seed of a file's passes: its name, the sortie (every attempt its own), the mission's own seed
+   * and the sitting's (`sitting`: the controller's, drawn once a page; 0 in tests), so that no two first sittings meet
+   * the aircraft at the same second. Before, every first sitting of File 1 met them at 92.3 s.
+   */
+  static seedFor(fileId: string, sortie: number, missionSeed: number, sitting = 0): number {
+    let s = 0x1967;
+    for (const ch of fileId) s = (s * 31 + ch.charCodeAt(0)) >>> 0;
+    s = (s + sortie * 0x9e3779b1) >>> 0;
+    return (s ^ Math.imul(missionSeed >>> 0, 0x85ebca6b) ^ Math.imul(sitting >>> 0, 0xc2b2ae35)) >>> 0;
+  }
+
   /** A new file: its policy (by id) and its seed decide every pass. Nothing is about until the first is due. */
   reset(fileId: string, seed: number): void {
     this.policy = JET_POLICY[fileId];

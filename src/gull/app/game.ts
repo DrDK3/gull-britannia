@@ -417,6 +417,8 @@ export class GullGame {
   private helisView?: HelicoptersView;
   private steamerView?: SteamerView;
   private sorties = 0;
+  /** (seventh, X-3) This page's sitting, drawn once: the jets' passes differ from one sitting to the next. */
+  private readonly sitting = (Math.random() * 0x100000000) >>> 0;
   /** handoff: (trains) Kingswear's trains, gates and moving signal arms, drawn where the game has them. */
   private trainsView?: TrainsView;
   /** (movers) Half the day's tidal range (m), for the moorings' stream. */
@@ -1033,7 +1035,8 @@ export class GullGame {
     // a player cannot set a watch by them.
     let jseed = 0x1967;
     for (const ch of id) jseed = (jseed * 31 + ch.charCodeAt(0)) >>> 0;
-    world.movers.driver<Jets>('jets')?.reset(id, (jseed + ++this.sorties * 0x9e3779b1) >>> 0);
+    // (seventh, X-3) And the mission's seed and the sitting's, so that every first sitting is not the same (Jets.seedFor).
+    world.movers.driver<Jets>('jets')?.reset(id, Jets.seedFor(id, ++this.sorties, m.missionSeed, this.sitting));
     // (the lead, O-38) The paddle steamer: whether she sails in this file, and when, from the same seed.
     const duke = world.movers.driver<SteamerRun>('steamer');
     duke?.reset(id, (jseed * 13 + this.sorties * 0xc2b2ae35) >>> 0, world.waterLevel);
