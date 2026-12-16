@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { longAxisDeg, type Kit } from '../landmarks';
 import { hipRoofGeometry } from '../station';
-import { TrackProfile, trackGround } from '../railway';
+import { TrackProfile, platformLevel, trackGround } from '../railway';
+import { buildPlatformDetail } from './kingswearPlatform'; // Gull Britannia (station67)
 import { Railway, pathPoint, type RailPath, type RailwayFeatures } from '../../sim/env/railway';
 import { buildM5Prop } from '../../gull/view/m5props';
 import { Front, ccw, prismOf } from './front';
@@ -39,6 +40,10 @@ const C = {
   boxBoards: 0xd4c7a4,
   boxRoof: 0x4a4743,
   post: 0x2a2a2a,
+  // Gull Britannia (station67): the cornice (the boards' paler stone), the doors' leaves and their panels.
+  cornice: 0xe3d8bc,
+  door: 0x4a2a1c,
+  panel: 0x3a2116,
 };
 
 /** Gull Britannia (kingswear2): the bus stop's pole on Fore Street's north-west kerb, east of the booking office (A). */
@@ -70,35 +75,109 @@ function inRing(e: number, n: number, ring: readonly (readonly [number, number])
   return inside;
 }
 
-/** The booking office on its footprint, standing on `ground` (m ODN), its road side facing `roadDeg`. */
-export function buildBookingOffice(kit: Kit, ringIn: readonly (readonly [number, number])[], ground: number, top: number, signs: Placed[]): void {
+/**
+ * Gull Britannia (station67): the booking office's figures (m), after its list entry (1308783: V for what each thing
+ * is; every size E). Its front to the road has eight tall two-light casements and two doors with fanlights, in that
+ * order from the buffer end: the booking hall's door, under the canopy, is opposite the door to the platform, and
+ * the parcels office's door is the second (A). `front` lists the openings along the road front as shares of its
+ * length, 'w' a window and 'd' a door; `platform` the platform side's (the booking hall's door first).
+ */
+export const BOOKING_OFFICE = {
+  plinth: 0.6,
+  eaves: 4.0,
+  /** The eaves' projection and the cornice's depth. */
+  over: 0.45,
+  window: { w: 1.0, h: 2.1, sill: 0.95 },
+  door: { w: 1.3, h: 2.3, fan: 0.5 },
+  front: ['w', 'w', 'd', 'w', 'w', 'w', 'w', 'd', 'w', 'w'] as const,
+  platform: ['w', 'w', 'd', 'w', 'w', 'w', 'd', 'w'] as const,
+} as const;
+
+/** The openings of a wall: kind and middle (m along it), spread evenly. */
+export function openings(kinds: readonly ('w' | 'd')[], length: number): { kind: 'w' | 'd'; u: number }[] {
+  return kinds.map((kind, k) => ({ kind, u: (length * (k + 0.5)) / kinds.length }));
+}
+
+/**
+ * The booking office on its footprint, standing on `ground` (m ODN), its road front facing about 150°. `platformTop`
+ * (m ODN), where known, is the level its platform side's doors open on. Walls, roof, stacks and the canopy's roof are
+ * solid; joinery, boards, cornice and signs are drawing only (`kit.thin`).
+ */
+export function buildBookingOffice(kit: Kit, ringIn: readonly (readonly [number, number])[], ground: number, top: number, signs: Placed[], platformTop?: number): { front?: Front; platform?: Front; doors: { e: number; n: number; y: number; side: 'road' | 'platform' }[] } {
+  const B = BOOKING_OFFICE;
+  const thin = kit.thin;
   const ring = ccw(ringIn);
-  const plinth = ground + 0.6;
-  const eaves = ground + 4.0;
+  const plinth = ground + B.plinth;
+  const eaves = ground + B.eaves;
+  const doors: { e: number; n: number; y: number; side: 'road' | 'platform' }[] = [];
   kit.add(prismOf(ring, ground - 0.3, plinth), new THREE.Matrix4(), C.plinth);
   kit.add(prismOf(ring, plinth, eaves), new THREE.Matrix4(), C.boards);
-  // Each wall: board lines, a fascia board, windows with brown frames (doors on the road side).
-  let road: Front | undefined;
-  let roadLen = 0;
-  for (let i = 0; i < ring.length; i++) {
-    const F = new Front(ring[i]!, ring[(i + 1) % ring.length]!);
-    if (F.length < 1) continue;
-    for (let y = plinth + 0.22; y < eaves - 0.3; y += 0.22) F.box(kit, F.length / 2, y, 0.005, F.length, 0.03, 0.03, C.boardLine);
-    F.box(kit, F.length / 2, eaves - 0.3, 0.01, F.length + 0.04, 0.3, 0.05, C.trim);
-    for (const u of [0.06, F.length - 0.06]) F.box(kit, u, plinth, 0.02, 0.14, eaves - plinth, 0.06, C.trim);
-    const bays = Math.floor(F.length / 2.6);
-    for (let k = 0; k < bays; k++) {
-      const u = (F.length * (k + 0.5)) / bays;
-      F.box(kit, u, plinth + 0.75, 0.03, 1.15, 1.85, 0.05, C.trim);
-      F.box(kit, u, plinth + 0.85, 0.05, 0.95, 1.65, 0.04, C.glass);
-      F.box(kit, u, plinth + 1.6, 0.07, 0.95, 0.05, 0.03, C.trim);
+  // Which wall is the road front (facing about 150°) and which the platform side (about 330°): the longest of each.
+  const walls = ring.map((p, i) => new Front(p, ring[(i + 1) % ring.length]!)).filter((F) => F.length >= 0.5);
+  const facing = (F: Front, deg: number) => Math.abs((((Math.atan2(F.oe, F.on) * 180) / Math.PI - deg + 540) % 360) - 180);
+  const longest = (deg: number) => walls.filter((F) => facing(F, deg) < 50).sort((a, b) => b.length - a.length)[0];
+  const road = longest(150);
+  const plat = longest(330);
+  /** A flat face proud of a wall (two triangles where a box is twelve): the glass, bars, panels and board lines. */
+  const plate = (F: Front, u: number, y: number, v: number, w: number, h: number, hex: number) => {
+    if (w > 0 && h > 0) thin.add(new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0), F.m(u, y, v), hex);
+  };
+  /** A tall two-light casement: plain architrave, an apron under the sill, glazing bars; its sill `sill` m up. */
+  const casement = (F: Front, u: number, sill: number) => {
+    const W = B.window;
+    const y0 = sill;
+    F.box(thin, u, y0 - 0.06, 0.02, W.w + 0.24, W.h + 0.18, 0.05, C.trim);
+    plate(F, u, y0, 0.06, W.w, W.h, C.glass);
+    // Two lights: the frame round each and the bars across them (three panes a light).
+    for (const x of [-W.w / 2 + 0.03, 0, W.w / 2 - 0.03]) plate(F, u + x, y0, 0.08, x === 0 ? 0.07 : 0.05, W.h, 0xeee6d2);
+    for (const f of [0, 1 / 3, 2 / 3, 1]) plate(F, u, y0 + W.h * f - (f === 1 ? 0.05 : 0), 0.081, W.w, 0.05, 0xeee6d2);
+    // The sill and the apron.
+    F.box(thin, u, y0 - 0.1, 0.06, W.w + 0.34, 0.08, 0.12, C.trim);
+    F.box(thin, u, y0 - 0.62, 0.03, W.w + 0.1, 0.5, 0.04, C.trim);
+    plate(F, u, y0 - 0.56, 0.065, W.w - 0.1, 0.38, C.boards);
+  };
+  /** A door: two leaves, panelled below and glazed above, under a rectangular fanlight, in the window's architrave. */
+  const door = (F: Front, u: number, foot: number, side: 'road' | 'platform') => {
+    const D = B.door;
+    F.box(thin, u, foot, 0.02, D.w + 0.24, D.h + D.fan + 0.18, 0.05, C.trim);
+    F.box(kit, u, foot, -0.05, D.w, D.h, 0.12, C.door);
+    for (const x of [-D.w / 4, D.w / 4]) {
+      plate(F, u + x, foot + 1.15, 0.085, D.w / 2 - 0.16, D.h - 1.35, C.glass);
+      plate(F, u + x, foot + 0.2, 0.085, D.w / 2 - 0.2, 0.75, C.panel);
     }
-    // The road side: the outward normal pointing most to the south-east (bearing about 150°, E).
-    const az = (Math.atan2(F.oe, F.on) * 180) / Math.PI;
-    const off = Math.abs(((az - 150 + 540) % 360) - 180);
-    if (off < 50 && F.length > roadLen) {
-      road = F;
-      roadLen = F.length;
+    F.box(thin, u, foot, 0.08, 0.04, D.h, 0.02, C.trim);
+    F.box(thin, u, foot + D.h, 0.04, D.w, 0.08, 0.05, C.trim);
+    plate(F, u, foot + D.h + 0.08, 0.06, D.w - 0.1, D.fan - 0.12, C.glass);
+    for (const x of [-D.w / 6, D.w / 6]) plate(F, u + x, foot + D.h + 0.08, 0.075, 0.04, D.fan - 0.12, 0xeee6d2);
+    // A step to the road.
+    if (side === 'road') F.box(kit, u, Math.min(foot, ground) - 0.3, 0.35, D.w + 0.3, foot - Math.min(foot, ground) + 0.3, 0.6, 0x9a958b);
+    const [e, n] = F.en(u, 0.6);
+    doors.push({ e, n, y: foot, side });
+  };
+  for (const F of walls) {
+    // Board lines (horizontal boarding), corner posts, and the moulded cornice under the projecting eaves.
+    for (let y = plinth + 0.22; y < eaves - 0.3; y += 0.22) plate(F, F.length / 2, y, 0.02, F.length, 0.03, C.boardLine);
+    for (const u of [0.06, F.length - 0.06]) F.box(thin, u, plinth, 0.02, 0.14, eaves - plinth, 0.06, C.trim);
+    F.box(thin, F.length / 2, plinth - 0.06, 0.01, F.length + 0.04, 0.08, 0.06, C.trim);
+    F.box(thin, F.length / 2, eaves - 0.32, 0.01, F.length + 0.04, 0.22, 0.05, C.trim);
+    F.box(thin, F.length / 2, eaves - 0.12, 0.02, F.length + 0.3, 0.12, 0.22, C.cornice);
+    F.box(thin, F.length / 2, eaves - 0.02, 0.04, F.length + 0.7, 0.08, B.over - 0.02, C.cornice);
+    if (F === road) {
+      for (const o of openings(B.front, F.length)) {
+        if (o.kind === 'd') door(F, o.u, ground + 0.15, 'road');
+        else casement(F, o.u, ground + B.window.sill);
+      }
+    } else if (F === plat) {
+      // On the platform's level, where it is known: the booking hall's floor is a step over it (A).
+      const foot = platformTop ?? ground + 0.15;
+      for (const o of openings(B.platform, F.length)) {
+        if (o.kind === 'd') door(F, o.u, foot, 'platform');
+        else casement(F, o.u, Math.max(ground + B.window.sill, foot + 0.9));
+      }
+    } else if (F.length > 3.5) {
+      // The ends: one casement each, or two on a long one.
+      const n = F.length > 6 ? 2 : 1;
+      for (let k = 0; k < n; k++) casement(F, (F.length * (k + 0.5)) / n, Math.max(ground + B.window.sill, (platformTop ?? ground) + 0.9));
     }
   }
   // The hipped roof over the footprint's rectangle on its long axis.
@@ -115,53 +194,64 @@ export function buildBookingOffice(kit: Kit, ringIn: readonly (readonly [number,
   const rc: [number, number] = [ce + mA * Math.sin(t) + mX * Math.cos(t), cn + mA * Math.cos(t) - mX * Math.sin(t)];
   const rise = Math.max(1.6, Math.min(top - eaves, W * 0.45));
   const frame = new THREE.Matrix4().compose(new THREE.Vector3(rc[0], eaves, -rc[1]), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -t), new THREE.Vector3(1, 1, 1));
-  kit.add(hipRoofGeometry(L + 0.8, W + 0.8, rise), frame, C.asbestos);
-  // Gull Britannia (kingswear2): the "rendered chimney stacks" on the ridge (1308783, V): two, on the ridge's length
-  // (their places and size E), each with a cap and two pots.
+  kit.add(hipRoofGeometry(L + 2 * B.over, W + 2 * B.over, rise), frame, C.asbestos);
+  // The "rendered chimney stacks" on the ridge (1308783, V): two, on the ridge's length (their places and size E), each
+  // with a cap and two pots.
   const ridgeHalf = Math.max(0, (L - W) / 2);
   for (const u of [-0.55, 0.55]) {
     const stack = new THREE.Matrix4().multiplyMatrices(frame, new THREE.Matrix4().makeTranslation(0, 0, u * ridgeHalf));
     kit.add(new THREE.BoxGeometry(0.75, rise + 1.25, 0.55).translate(0, (rise + 1.25) / 2, 0), stack, 0xcfc6b4);
-    kit.add(new THREE.BoxGeometry(0.9, 0.12, 0.7).translate(0, rise + 1.31, 0), stack, 0x9b9384);
-    for (const x of [-0.18, 0.18]) kit.add(new THREE.CylinderGeometry(0.09, 0.11, 0.38, 6).translate(x, rise + 1.56, 0), stack, 0x9a5a3e);
+    thin.add(new THREE.BoxGeometry(0.9, 0.12, 0.7).translate(0, rise + 1.31, 0), stack, 0x9b9384);
+    for (const x of [-0.18, 0.18]) thin.add(new THREE.CylinderGeometry(0.09, 0.11, 0.38, 6).translate(x, rise + 1.56, 0), stack, 0x9a5a3e);
   }
-  // Corrugations: shallow ribs down the long slopes (E).
+  // Corrugations: shallow ribs down the long slopes, every 0.5 m (E), drawing only.
   for (let k = -Math.floor((L - W) / 2 / 0.5); k <= Math.floor((L - W) / 2 / 0.5); k++) {
     for (const s of [-1, 1]) {
-      const slope = Math.hypot((W + 0.8) / 2, rise);
-      const g = new THREE.BoxGeometry(slope, 0.04, 0.05).translate(slope / 2, 0.02, 0).applyMatrix4(new THREE.Matrix4().makeRotationZ(Math.atan2(rise, (W + 0.8) / 2)));
-      g.applyMatrix4(new THREE.Matrix4().makeScale(-s, 1, 1)).translate(s * ((W + 0.8) / 2), 0.01, k * 0.5);
-      kit.add(g, frame, 0x7d7c77);
+      const slope = Math.hypot((W + 2 * B.over) / 2, rise);
+      const g = new THREE.BoxGeometry(slope, 0.04, 0.05).translate(slope / 2, 0.02, 0).applyMatrix4(new THREE.Matrix4().makeRotationZ(Math.atan2(rise, (W + 2 * B.over) / 2)));
+      g.applyMatrix4(new THREE.Matrix4().makeScale(-s, 1, 1)).translate(s * ((W + 2 * B.over) / 2), 0.01, k * 0.5);
+      thin.add(g, frame, 0x7d7c77);
     }
   }
-  // The entrance canopy on the road side: flat-roofed, a moulded cornice and a zigzag fascia, on brackets.
+  // The entrance canopy on the road front, over the two doors: flat-roofed, a moulded cornice, a zigzag fascia and a
+  // boarded soffit (1308783: V), on brackets.
   if (road) {
     const R = road;
-    const cw = Math.min(R.length - 1.5, 9);
-    const mid = R.length / 2;
+    const ds = openings(B.front, R.length).filter((o) => o.kind === 'd');
+    const u0 = ds[0]!.u - 1.4;
+    const u1 = ds[ds.length - 1]!.u + 1.4;
+    const cw = u1 - u0;
+    const mid = (u0 + u1) / 2;
     const depth = 2.2;
     const y = eaves - 0.55;
     R.box(kit, mid, y, depth / 2, cw, 0.18, depth, C.canopy);
-    R.box(kit, mid, y + 0.18, depth - 0.06, cw + 0.1, 0.16, 0.16, C.trim);
-    R.box(kit, mid, y - 0.12, depth - 0.02, cw, 0.12, 0.05, C.canopy);
+    R.box(thin, mid, y + 0.18, depth - 0.06, cw + 0.1, 0.16, 0.16, C.trim);
+    R.box(thin, mid, y - 0.12, depth - 0.02, cw, 0.12, 0.05, C.canopy);
+    // The boarded soffit: boards across, under the roof.
+    for (let u = u0 + 0.1; u < u1; u += 0.3) R.box(thin, u, y - 0.02, depth / 2, 0.02, 0.02, depth - 0.1, C.boardLine);
     // The zigzag: a row of small triangles hanging from the fascia.
     const teeth = Math.round(cw / 0.3);
     const tooth = new THREE.Shape([new THREE.Vector2(-0.15, 0), new THREE.Vector2(0.15, 0), new THREE.Vector2(0, -0.22)]);
     const tg = new THREE.ShapeGeometry(tooth);
     for (let k = 0; k < teeth; k++) {
-      const u = mid - cw / 2 + (k + 0.5) * (cw / teeth);
-      kit.add(tg.clone(), R.m(u, y - 0.12, depth + 0.005), C.canopy);
+      const u = u0 + (k + 0.5) * (cw / teeth);
+      thin.add(tg.clone(), R.m(u, y - 0.12, depth + 0.005), C.canopy);
     }
-    for (const s of [-1, 1]) R.box(kit, mid + s * (cw / 2 - 0.3), y - 0.7, 0.3, 0.1, 0.7, 0.1, C.trim, new THREE.Euler(-0.8, 0, 0));
-    // Double doors under the canopy.
-    R.box(kit, mid, plinth, 0.04, 1.6, 2.3, 0.06, C.trim);
+    for (const s of [-1, 1]) R.box(thin, mid + s * (cw / 2 - 0.3), y - 0.7, 0.3, 0.1, 0.7, 0.1, C.trim, new THREE.Euler(-0.8, 0, 0));
     signs.push({
       spec: { ...STYLE.br, lines: [{ text: 'BRITISH RAILWAYS', size: 0.8 }, { text: 'KINGSWEAR STATION', size: 1 }], w: Math.min(cw - 1, 5.2), h: 0.62 },
       // Standing on the canopy's flat roof at its front edge, on a dark backing board.
       m: R.m(mid, y + 0.34 + 0.36, depth - 0.12),
     });
-    R.box(kit, mid, y + 0.34, depth - 0.135, Math.min(cw - 1, 5.2) + 0.1, 0.72, 0.02, C.trim);
+    R.box(thin, mid, y + 0.34, depth - 0.135, Math.min(cw - 1, 5.2) + 0.1, 0.72, 0.02, C.trim);
+    // The garrison's board beside it, screwed to the boarding between the first two windows: the station's name in
+    // Russian over the English (a Russian line never smaller than the English under it).
+    const ws = openings(B.front, R.length).filter((o) => o.kind === 'w');
+    const ub = (ws[0]!.u + ws[1]!.u) / 2;
+    R.box(thin, ub, ground + 1.55, 0.02, 0.86, 0.66, 0.03, 0x7a1a14);
+    signs.push({ spec: { fg: '#7a1a14', bg: '#efe6cf', edge: true, lines: [{ text: 'СТАНЦИЯ', size: 1 }, { text: 'КИНГСУИР', size: 1 }, { text: 'KINGSWEAR', size: 0.8, font: 'serif' }], w: 0.8, h: 0.6 }, m: R.m(ub, ground + 1.88, 0.045) });
   }
+  return { front: road, platform: plat, doors };
 }
 
 /**
@@ -199,18 +289,23 @@ export function kingswearPlatform(features: RailwayFeatures, ground: (e: number,
     }
     return { p, h, re: Math.cos(h) * side, rn: -Math.sin(h) * side, far };
   };
-  const platformTop = (s: number) => prof.at(s) + 0.92;
+  // Gull Britannia (station67): the platform is drawn level (src/render/railway.ts platformLevel); its seats, lamps and
+  // people stood on the rail's level along it plus the platform's height, up to 0.28 m over or under the paving.
+  const level = platform ? platformLevel(main, prof, platform) : undefined;
+  const platformTop = (s: number) => level ?? prof.at(s) + 0.92;
   return { main, prof, platform, at, platformTop };
 }
 
 /** The platform's boards, the signal box and the unit at the platform. */
-export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, ground: (e: number, n: number) => number, signs: Placed[], withTrain: boolean, street?: (e: number, n: number) => number | undefined): KingswearOut {
+export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, ground: (e: number, n: number) => number, signs: Placed[], withTrain: boolean, street?: (e: number, n: number) => number | undefined, buildings: readonly (readonly (readonly [number, number])[])[] = []): KingswearOut {
   POSTS.length = 0;
   LAMP_GLASS.length = 0;
   ALOFT.length = 0;
   const frame = kingswearPlatform(features, ground);
   if (!frame) return {};
   const { prof, at, platformTop } = frame;
+  // Gull Britannia (station67): the platform as a built thing: faces, coping, paving, the ramp, the numbers.
+  if (frame.platform) buildPlatformDetail(kit, features, frame, platformLevel(frame.main, frame.prof, frame.platform), ground, buildings, signs);
 
   // Running-in boards: near the platform's back edge, facing the track.
   for (const s of [58, 104]) {
