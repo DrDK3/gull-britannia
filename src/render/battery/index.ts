@@ -182,6 +182,14 @@ function drawLauncher(k: Kits, p: Extract<Piece, { kind: 'launcher' }>, base: nu
   }
   // The turntable, the trunnion's two cheeks and the elevating ram.
   cyl(k.near, mid.clone().setY(base + L.baseH), mid.clone().setY(base + L.turnH), L.half * 0.78, P.darkGreen, 16);
+  k.far.box(p.at[0], base, p.at[1], L.half * 2, L.turnH, L.half * 2, p.bearing, P.green);
+  // (O-74) The practice launcher turns and lifts, and its round leaves it: all that turns is drawn apart
+  // (buildPracticeLauncher), so that the game can lay it (src/gull/view/samView.ts).
+  if (p.practice) {
+    // (Far, its other rail's missile is a stroke with the rest; the practice round's own stroke can be hidden.)
+    for (const m of launcherMissiles(p, base).slice(1)) strut(k.far, V3(m.tail), V3(m.nose), L.missile.boosterD / 2, P.missile, 4, L.missile.bodyD / 2);
+    return;
+  }
   const ms = launcherMissiles(p, base);
   const el = (L.elevation * Math.PI) / 180;
   const dir = a.clone().multiplyScalar(Math.cos(el)).add(new THREE.Vector3(0, Math.sin(el), 0)).normalize();
@@ -215,7 +223,119 @@ function drawLauncher(k: Kits, p: Extract<Piece, { kind: 'launcher' }>, base: nu
     // Far: the missile as its solid boxes would read, a pale stroke.
     strut(k.far, tail, nose, L.missile.boosterD / 2, P.missile, 4, L.missile.bodyD / 2);
   }
-  k.far.box(p.at[0], base, p.at[1], L.half * 2, L.turnH, L.half * 2, p.bearing, P.green);
+}
+
+/**
+ * (O-74) The practice launcher's turning parts, in the launcher's own frame: its middle on its base at the origin,
+ * y up, and a launcher laid on bearing 0 looking along −z (north in the scene). `turn` is turned about y by the
+ * bearing and each of `tips` about x by the lift (`lay` does both, and sets the rams); `rails[i]` is rail i's missile
+ * (hidden while its round is away); `far` is the practice round as a stroke where it stands at rest, for the far
+ * level; `round` is the practice round by itself, its nose at the origin, flying along −z.
+ */
+export interface PracticeDrawn {
+  site: string;
+  root: THREE.Group;
+  turn: THREE.Group;
+  tip: THREE.Group;
+  rails: THREE.Mesh[];
+  far: THREE.Mesh;
+  round: THREE.Mesh;
+  /** The missile's length and its tail's distance aft of the point it is laid about (m). */
+  length: number;
+  lay(traverse: number, elevation: number): void;
+  tris: number;
+}
+
+/** A missile with its nose at the origin and its tail `length` along +z; the practice round carries two red bands. */
+function missileMesh(M: MissileSpec, low: boolean, practice: boolean, name: string): THREE.Mesh {
+  const kit = new Kit();
+  const tail = new THREE.Vector3(0, 0, M.length);
+  const nose = new THREE.Vector3(0, 0, 0);
+  missile(kit, tail, nose, M, low);
+  if (practice) {
+    // A practice round is told from a war round by its bands (B: the colour is the game's).
+    const body = M.length - M.booster;
+    for (const x of [M.booster + body * 0.12, M.booster + body * 0.6]) {
+      cyl(kit, new THREE.Vector3(0, 0, M.length - x), new THREE.Vector3(0, 0, M.length - x - 0.32), M.bodyD / 2 + 0.012, P.red, low ? 8 : 12);
+    }
+    const zb = M.length - M.booster * 0.5;
+    cyl(kit, new THREE.Vector3(0, 0, zb), new THREE.Vector3(0, 0, zb - 0.3), M.boosterD / 2 + 0.012, P.red, low ? 8 : 12);
+  }
+  return kit.mesh(name);
+}
+
+export function buildPracticeLauncher(p: Extract<Piece, { kind: 'launcher' }>, low: boolean): PracticeDrawn {
+  const L = p.spec;
+  const M = L.missile;
+  const X = new THREE.Vector3(1, 0, 0);
+  const Z = new THREE.Vector3(0, 0, 1);
+  const root = new THREE.Group();
+  root.name = 'battery-practice';
+  const turn = new THREE.Group();
+  const tip = new THREE.Group();
+  tip.position.set(0, L.pivotH, L.pivotBack);
+  root.add(turn);
+  turn.add(tip);
+  const ahead = M.length - L.tail;
+  const offs = L.rails === 1 ? [0] : [-L.spacing / 2, L.spacing / 2];
+  // The trunnion's two cheeks, on the turntable: they turn and do not tip.
+  const cheeks = new Kit();
+  for (const s of [-1, 1]) {
+    const w = (L.rails === 1 ? 0.55 : L.spacing / 2 + 0.55) * s;
+    const h = L.pivotH - L.turnH + 0.2;
+    frameBox(cheeks, new THREE.Vector3(w, (L.pivotH + L.turnH) / 2, L.pivotBack), X, UP, Z, 0.14, h, 1.2, P.green);
+  }
+  const cheekMesh = cheeks.mesh('battery-practice-cheeks');
+  turn.add(cheekMesh);
+  // What tips: each rail's launch beam and the shoes its missile rides on.
+  const beams = new Kit();
+  for (const cx of offs) {
+    const z0 = L.tail * 0.75;
+    const z1 = -ahead * 0.62;
+    frameBox(beams, new THREE.Vector3(cx, 0, (z0 + z1) / 2), X, UP, Z, 0.36, 0.42, z0 - z1, P.green);
+    for (const f of [0.2, 0.55]) frameBox(beams, new THREE.Vector3(cx, L.overBeam - M.bodyD / 2 - 0.1, L.tail - f * M.length), X, UP, Z, 0.18, 0.2, 0.3, P.darkGreen);
+  }
+  const beamMesh = beams.mesh('battery-practice-beams');
+  tip.add(beamMesh);
+  // The missiles: rail 0 carries the practice round.
+  const rails = offs.map((cx, i) => {
+    const m = missileMesh(M, low, i === 0, `battery-practice-rail-${i + 1}`);
+    m.position.set(cx, L.overBeam, -ahead);
+    tip.add(m);
+    return m;
+  });
+  // The elevating rams, from the turntable's front to under each beam: one mesh, a unit long, laid by `lay`.
+  const ramKit = new Kit();
+  for (const cx of offs) cyl(ramKit, new THREE.Vector3(cx, 0, 0), new THREE.Vector3(cx, 1, 0), 0.1, P.darkGreen, 6);
+  const ram = ramKit.mesh('battery-practice-ram');
+  ram.castShadow = false;
+  turn.add(ram);
+  const foot = new THREE.Vector3(0, L.turnH, -L.half * 0.6);
+  const top = new THREE.Vector3();
+  const lay = (traverse: number, elevation: number) => {
+    turn.rotation.y = -traverse;
+    tip.rotation.x = elevation;
+    const d = ahead * 0.35;
+    top.set(0, L.pivotH + Math.sin(elevation) * d, L.pivotBack - Math.cos(elevation) * d);
+    const len = top.distanceTo(foot);
+    ram.position.copy(foot);
+    ram.quaternion.setFromUnitVectors(UP, top.clone().sub(foot).multiplyScalar(1 / len));
+    ram.scale.set(1, len, 1);
+  };
+  lay((p.bearing * Math.PI) / 180, (L.elevation * Math.PI) / 180);
+  // Far: the practice round as a stroke where it stands at rest (scene axes about the launcher's middle).
+  const farKit = new Kit();
+  const rest = launcherMissiles({ ...p, at: [0, 0] }, 0)[0]!;
+  strut(farKit, V3(rest.tail), V3(rest.nose), M.boosterD / 2, P.missile, 4, M.bodyD / 2);
+  const far = farKit.mesh('battery-practice-far');
+  far.castShadow = false;
+  // And the round by itself, for its flight: the same shape as rail 0's.
+  const round = new THREE.Mesh(rails[0]!.geometry, rails[0]!.material);
+  round.name = 'battery-practice-round';
+  round.castShadow = false;
+  round.visible = false;
+  const all = [cheekMesh, beamMesh, ram, ...rails];
+  return { site: '', root, turn, tip, rails, far, round, length: M.length, lay, tris: all.reduce((n, m) => n + tris(m), 0) };
 }
 
 // ------------------------------------------------------------------ the revetment
@@ -559,10 +679,13 @@ function wire(k: Kits, s: BatterySite, ground: (e: number, n: number) => number)
 function buildSite(s: BatterySite, input: BatteryInput): { lod: THREE.LOD; stats: { near: number; fine: number; far: number } } {
   const k: Kits = { near: new Kit(), fine: new Kit(), far: new Kit(), spin: new Kit(), low: input.low === true };
   const ground = input.ground;
+  const practice: { drawn: PracticeDrawn; at: THREE.Vector3 }[] = [];
   for (const p of sitePieces(s)) {
     const base = pieceBase(p, ground);
-    if (p.kind === 'launcher') drawLauncher(k, p, base);
-    else if (p.kind === 'revetment') revetment(k, p, base, ground);
+    if (p.kind === 'launcher') {
+      drawLauncher(k, p, base);
+      if (p.practice) practice.push({ drawn: { ...buildPracticeLauncher(p, k.low), site: s.id }, at: new THREE.Vector3(p.at[0], base, -p.at[1]) });
+    } else if (p.kind === 'revetment') revetment(k, p, base, ground);
     else drawCabin(k, p, base);
     // Far, the radar's mast is a stroke.
     if (p.kind === 'p12') for (const q of pieceSolids(p, base).posts) cyl(k.far, new THREE.Vector3(q.e, q.h0, -q.n), new THREE.Vector3(q.e, q.h1, -q.n), q.r * 1.5, P.green, 4);
@@ -588,13 +711,26 @@ function buildSite(s: BatterySite, input: BatteryInput): { lod: THREE.LOD; stats
   }
   const farMesh = k.far.mesh('battery-far');
   farMesh.castShadow = false;
+  const far = new THREE.Group();
+  far.name = 'battery-far-level';
+  far.add(farMesh);
   const c = new THREE.Vector3(s.centre[0], ground(s.centre[0], s.centre[1]), -s.centre[1]);
   lod.position.copy(c);
   for (const m of [nearMesh, fineMesh, farMesh]) m.position.copy(c).multiplyScalar(-1);
+  // (O-74) The practice launcher's turning parts stand where the launcher does, laid at rest until the game lays them.
+  let turning = 0;
+  for (const pr of practice) {
+    pr.drawn.root.position.copy(pr.at).sub(c);
+    pr.drawn.far.position.copy(pr.at).sub(c);
+    near.add(pr.drawn.root);
+    far.add(pr.drawn.far);
+    turning += pr.drawn.tris;
+  }
   lod.addLevel(near, 0);
-  lod.addLevel(farMesh, FAR_M);
+  lod.addLevel(far, FAR_M);
   lod.userData.site = s.id;
-  return { lod, stats: { near: tris(nearMesh), fine: tris(fineMesh), far: tris(farMesh) } };
+  lod.userData.practice = practice[0]?.drawn;
+  return { lod, stats: { near: tris(nearMesh) + turning, fine: tris(fineMesh), far: tris(farMesh) + practice.reduce((n, pr) => n + tris(pr.drawn.far), 0) } };
 }
 
 /** Both batteries, each a LOD named `battery`, in one group named `battery`. */
@@ -608,6 +744,11 @@ export function buildBatteries(input: BatteryInput): BatteriesDrawn {
     stats[s.id] = d.stats;
   }
   return { group, stats };
+}
+
+/** (O-74) Each site's practice launcher as drawn, for the game to lay (src/gull/view/samView.ts). */
+export function practiceLaunchers(group: THREE.Object3D): PracticeDrawn[] {
+  return group.children.map((lod) => lod.userData.practice as PracticeDrawn | undefined).filter((x): x is PracticeDrawn => !!x);
 }
 
 /**
@@ -625,7 +766,7 @@ export function batteryMeshes(input: BatteryInput): { site: string; near: THREE.
   return buildBatteries(input).group.children.map((lod) => {
     const l = lod as THREE.LOD;
     const near = l.levels[0]!.object.children as THREE.Mesh[];
-    return { site: l.userData.site as string, near: near[0]!, fine: near[1]!, far: l.levels[1]!.object as THREE.Mesh };
+    return { site: l.userData.site as string, near: near[0]!, fine: near[1]!, far: l.levels[1]!.object.children[0] as THREE.Mesh };
   });
 }
 

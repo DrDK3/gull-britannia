@@ -12,7 +12,7 @@ import { SANDQUAY_BUILDINGS } from './sandquay67/plan'; // Gull Britannia: (terr
 import { acrossCut, planTerrace, roofAt, type House, type Terrace } from './fabric/terrace'; // Gull Britannia: (terraces) E-25
 import { WALL_ANCHORS } from './dressing/plan'; // Gull Britannia: (terraces) outlines the dressing hangs things on stay whole
 import { buildSandquay67 } from './sandquay67'; // Gull Britannia: (sandquay)
-import { buildBatteries, updateBatteries } from './battery'; // Gull Britannia: (battery) the garrison's missile batteries
+import { buildBatteries, practiceLaunchers, updateBatteries, type PracticeDrawn } from './battery'; // Gull Britannia: (battery) the garrison's missile batteries
 import { insideBatteryWire } from '../gull/game/battery'; // Gull Britannia: (battery) nobody walks inside the wire
 import { NOSS_HALL_AT, buildNossLettering } from './noss';
 import { ROYAL_CASTLE_AT, buildRoyalCastleLettering } from './royalCastle';
@@ -252,6 +252,11 @@ export class DartScene {
   private shipBuoys?: ShipBuoysView;
   private dressing?: Dressing; // Gull Britannia: the set-dressing of 1967 (its flags fly with the wind)
   private batteries?: THREE.Group; // Gull Britannia: (battery) the missile batteries (the early-warning radar turns)
+
+  /** Gull Britannia: (the lead, O-74) each battery's practice launcher as drawn, for the game to lay (src/gull/view/samView.ts). */
+  get practiceLaunchers(): PracticeDrawn[] {
+    return this.batteries ? practiceLaunchers(this.batteries) : [];
+  }
   /** Gull Britannia: (shopfronts) the shops as built: trade, front, street fronts, door (tests/fabric/facadeAudit.ts). */
   shopsBuilt?: { num: number; trade: number; look: number; edges: [[number, number], [number, number]][]; door?: { edge: number; k: number } }[];
   /** Gull Britannia: (the lead, O-16) the numbers of the buildings drawn on a river wall (streetFit.ts, "at the tide"), for the tests. */

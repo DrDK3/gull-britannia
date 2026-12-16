@@ -16,6 +16,9 @@ import { BATTERY_SITES, batteryList, launcherMissiles, pieceSolids, practiceLaun
 import { FreeFlight } from '../../src/gull/game/free';
 import { Mode, NO_CONTROLS } from '../../src/gull/game/gull';
 import { JET_POLICY, Jets } from '../../src/gull/game/jets';
+import { M1 } from '../../src/gull/game/m1';
+import { M3 } from '../../src/gull/game/m3';
+import { M4 } from '../../src/gull/game/m4';
 import type { MoverContext, MoverEvent } from '../../src/gull/game/movers';
 import { ARM_M, FORM_SAM, MARKED_M } from '../../src/gull/game/samPlay';
 import {
@@ -670,6 +673,28 @@ describe('the batteries’ practice rounds: in play on the real town', () => {
     expect(x.m.sam.allowed()).toBe(false);
     expect(x.d.allowed).toBe(false);
   }, 120_000);
+});
+
+describe('the batteries’ practice rounds: the files’ own ground', () => {
+  it('Files 1 and 3 play beyond the park battery’s reach, and File 4’s roof is under its clutter', () => {
+    const w = withBatteries(realTown());
+    const r = new SamPractice(ground).run('s125');
+    const fig = SAM_FIGURES.s125;
+    const far = (p: { e: number; n: number }) => Math.hypot(p.e - r.eye.e, p.n - r.eye.n);
+    expect(far(M1.nest)).toBeGreaterThan(fig.reach + 100);
+    expect(far({ e: (M3.float.eMin + M3.float.eMax) / 2, n: (M3.float.nMin + M3.float.nMax) / 2 })).toBeGreaterThan(fig.reach + 20);
+    expect(far(M3.nest)).toBeGreaterThan(fig.reach + 20);
+    // File 4's hotel roof is inside its reach: a gull on it, or within 5 m over it, is under the radar's three degrees,
+    // and so is one at S-197's berth. One that flies high over Sandquay may be tracked, as anywhere on the river.
+    const roof = far(M4.roof);
+    expect(roof).toBeLessThan(fig.reach);
+    const line = r.eye.h + roof * Math.tan(fig.clutter);
+    expect(line - w.cellTop(M4.roof.e, M4.roof.n)).toBeGreaterThan(5);
+    // The hill's site holds nothing below its own radar, which stands 160 m over the harbour.
+    const hill = new SamPractice(ground).run('s75');
+    expect(hill.eye.h).toBeGreaterThan(150);
+    expect(Math.hypot(hill.eye.e - M1.nest.e, hill.eye.n - M1.nest.n)).toBeGreaterThan(SAM_FIGURES.s75.reach + 100);
+  });
 });
 
 describe('the batteries’ practice rounds: the practice round on its rail', () => {

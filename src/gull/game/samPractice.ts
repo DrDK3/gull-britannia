@@ -49,10 +49,11 @@ export interface SamPolicy {
 
 /**
  * The files' policies. Free flight has both sites, often. Files 1, 3 and 4 (the files the aircraft and the tank's gun
- * are in) have the park's, twice at most: none of their ground is in its reach (File 3's Boat Float is 390 m from its
- * radar and File 4's berth 370 m), so there it is seen and heard firing at its echo, and it tracks only a gull that
- * flies up the river past it. Its radar never holds a gull that carries a thing of the file (SamPlay.radarSees), so
- * no file's thing is ever shot out of the beak. File 2 has none (the battery is turned out for the parade), File 5
+ * are in) have the park's, twice at most. Files 1 and 3 play beyond its reach (the Boat Float is 400 m and more from
+ * its radar), so there it is seen and heard firing at its echo. File 4's way to Sandquay passes it, and the hotel's
+ * roof is 340 m from its radar: a gull on that roof or at the berth is under its three degrees, and one that flies
+ * high up the river past the park may be tracked (review 7's X-4: a hazard that is met). Its radar never holds a gull
+ * that carries a thing of the file (SamPlay.radarSees), so no file's thing is ever shot out of the beak. File 2 has none (the battery is turned out for the parade), File 5
  * none (no practice firing before breakfast), File 6 none (nor after dark, when the forms cannot be read), File 7 none
  * (the Navy's practice has the range).
  */

@@ -62,6 +62,8 @@ import { JetsView } from '../view/jetsView'; // handoff: (jets)
 import { GunneryView } from '../view/gunneryView'; // (the lead, O-30) the tank's practice rounds
 import { Helicopters } from '../game/helicopters'; // (helicopters)
 import { HelicoptersView } from '../view/helicoptersView'; // (helicopters)
+import { SamPractice } from '../game/samPractice'; // (the lead, O-74) the batteries' practice rounds
+import { SamView } from '../view/samView'; // (the lead, O-74)
 import { STEAMER_LYING, SteamerRun } from '../game/steamer'; // (the lead, O-38)
 import { SteamerView } from '../view/steamerView'; // (the lead, O-38)
 import { Trains } from '../game/trains'; // handoff: (trains)
@@ -415,6 +417,7 @@ export class GullGame {
   private gunneryView?: GunneryView;
   /** (helicopters) The Air Regiment's helicopter on the river, drawn where the game has it. */
   private helisView?: HelicoptersView;
+  private samView?: SamView; // (the lead, O-74)
   private steamerView?: SteamerView;
   private sorties = 0;
   /**
@@ -949,6 +952,12 @@ export class GullGame {
       world.movers.add(helis);
       this.helisView = new HelicoptersView(helis);
       this.view.game.add(this.helisView.group);
+      // (the lead, O-74) The missile batteries' practice rounds (src/gull/game/samPractice.ts): each site's practice
+      // launcher is laid by the game, on the ground the batteries are drawn and baked on.
+      const sam = new SamPractice((e, n) => dart.groundAt(e, n));
+      world.movers.add(sam);
+      this.samView = new SamView(sam, dart.practiceLaunchers);
+      this.view.game.add(this.samView.group);
     }
     const street = dart.streetLife;
     // handoff: (trains) The Kingswear branch's trains (src/gull/game/trains.ts), the same on both presets.
@@ -1050,6 +1059,8 @@ export class GullGame {
     if (duke?.sails && !m.hiddenVessels.includes(STEAMER_LYING)) m.hiddenVessels = [...m.hiddenVessels, STEAMER_LYING];
     // (helicopters) The helicopters' visits likewise, on a stream of their own.
     world.movers.driver<Helicopters>('helicopters')?.reset(id, (jseed * 7 + this.sorties * 0x85ebca6b) >>> 0);
+    // (the lead, O-74) And the batteries' practice rounds, on another.
+    world.movers.driver<SamPractice>('sam')?.reset(id, (jseed * 11 + this.sorties * 0x27d4eb2f + m.missionSeed) >>> 0);
     // handoff: (trains) The branch's train where the file's seed puts it (on its way in, or standing at the platform).
     let seed = 0;
     for (const ch of id) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
@@ -2034,6 +2045,7 @@ export class GullGame {
       this.jetsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.darkness() ?? 0, dt, m.jets.puffs, m.elapsed, this.settings.reducedMotion, m.world.windSpec); // handoff: (jets); (look3) the wind carries the exhaust
       this.gunneryView?.sync(m.garrison.shots, m.elapsed, (e, n, h, out) => v.toScene(e, n, h, out), this.settings.reducedMotion, m.world.windSpec); // (the lead, O-30)
       this.helisView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.darkness() ?? 0, m.elapsed, this.settings.reducedMotion, { level: m.world.waterLevel, over: (e, n) => m.world.surfaceAt(e, n).water }); // (helicopters)
+      this.samView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.sam.bursts, m.elapsed, m.world.movers.t, this.settings.reducedMotion, m.world.windSpec); // (the lead, O-74)
       if (this.steamerView) {
         // (the lead, O-38) The paddle steamer's smoke goes down the wind: the wind's `fromDeg` is where it blows from.
         const ws = m.world.windSpec;
@@ -2245,7 +2257,7 @@ export class GullGame {
     const w = this.medalWatch;
     if (!m || !w || w.m !== m) return;
     this.enterMedals(w.take(), m.id);
-    const busy = m.inLessons() || this.st.msg.prompt?.kind === 'lesson' || !!m.jets.cue() || !!m.helis.cue() || m.turnWaiting() || !!this.st.print || !!this.st.msg.stamp;
+    const busy = m.inLessons() || this.st.msg.prompt?.kind === 'lesson' || !!m.jets.cue() || !!m.helis.cue() || !!m.sam.cue() || m.turnWaiting() || !!this.st.print || !!this.st.msg.stamp;
     if (this.st.medal) {
       this.medalLeft -= dt;
       if (busy && this.medalLeft > 0) this.medalQueue.unshift(this.st.medal);
@@ -2569,7 +2581,7 @@ export class GullGame {
         conspicuous: { level: m.conspicuousLevel, reason: m.conspicuousReason, value: m.conspicuousness },
         alert: { level: m.alert.level, name: m.alert.name, progress: m.alert.progress, why: m.alert.standing },
         deadline: m.deadline && left !== undefined && m.running && !m.completed ? { label: m.deadline.label, clock: m.deadline.clock, left } : undefined,
-        cue: m.cue() ?? m.jets.cue() ?? m.helis.cue() ?? m.garrison.cue(), // handoff: (parade); handoff: (jets) the warning of a low pass
+        cue: m.cue() ?? m.jets.cue() ?? m.helis.cue() ?? m.sam.cue() ?? m.garrison.cue(), // handoff: (parade); handoff: (jets) the warning of a low pass
         noticers,
         wind,
         place: { id: where.id, name: where.name, town: where.town },
