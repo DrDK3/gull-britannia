@@ -25,6 +25,7 @@ import { MOORED_SHIPS } from '../../src/render/period/street';
 import { TOWNS } from '../../src/render/population';
 import { HILL_BOX, CREEK_BOX, RANGE_BOX, PLAY_BOUNDS } from '../../src/gull/game/playArea';
 import { Woodland } from '../../src/render/trees';
+import { farGround } from '../../src/render/farGround';
 import { planAvenueGardens, onBed } from '../../src/render/green/placeGreen';
 import type { RealTown } from './realData';
 import type { RoadsData } from '../../src/render/population';
@@ -321,7 +322,11 @@ function levels(t: RealTown, ids: number[]): { floating: Fault[]; buried: Fault[
   const net = t.net;
   const floating: Fault[] = [];
   const buried: Fault[] = [];
-  const beside = (e: number, n: number) => Math.max(t.groundAt(e, n), net.surfaceAt(e, n, true) ?? -Infinity, net.pathTop(e, n) ?? -Infinity);
+  // (ways) Beyond the towns' grid, the ground as the terrain draws it (its 8 m triangles), on which a strip there is draped.
+  const far = farGround(t.geo.elevation);
+  const g = t.town.spec;
+  const groundAt = (e: number, n: number) => (e >= g.e0 && n >= g.n0 && e < g.e0 + g.nx * g.cell && n < g.n0 + g.ny * g.cell ? t.groundAt(e, n) : far(e, n));
+  const beside = (e: number, n: number) => Math.max(groundAt(e, n), net.surfaceAt(e, n, true) ?? -Infinity, net.pathTop(e, n) ?? -Infinity);
   for (const pi of ids) {
     const p = net.profiles[pi]!;
     const N = p.e.length;
@@ -337,14 +342,15 @@ function levels(t: RealTown, ids: number[]): { floating: Fault[]; buried: Fault[
       for (const side of [-1, 1]) {
         const paved = !path && net.pavementDrawn(pi, side, k);
         const top = p.h[k]!;
-        for (const off of [0, side * Math.max(0, p.w - 0.2)]) under = Math.max(under, t.groundAt(...at(off)) - top);
-        if (paved) under = Math.max(under, t.groundAt(...at(side * (p.w + p.pave - 0.2))) - (top + 0.12));
+        // (ways) the top as drawn: a strip draped beyond the grid follows the ground's cross-fall (RoadNetwork.cross).
+        for (const off of [0, side * Math.max(0, p.w - 0.2)]) under = Math.max(under, groundAt(...at(off)) - top - net.cross(p, k, off));
+        if (paved) under = Math.max(under, groundAt(...at(side * (p.w + p.pave - 0.2))) - (top + 0.12 + net.cross(p, k, side * (p.w + p.pave - 0.2))));
         // A face is drawn down from a pavement's back, from a parking apron's edge, and from any other edge of a road or
         // a path that stands over the ground beside it (src/render/roads.ts, FACE_DROP_M): where it is drawn the edge
         // does not float. Read where it is not: a path's edge across another road's carriageway, a lone sample.
-        const drop = (q: number) => q >= 0 && q < N && p.h[q]! - t.groundAt(p.e[q]! - p.dn[q]! * side * p.w * 1.15, p.n[q]! + p.de[q]! * side * p.w * 1.15) > 0.12;
+        const drop = (q: number) => q >= 0 && q < N && p.h[q]! + net.cross(p, q, side * p.w) - groundAt(p.e[q]! - p.dn[q]! * side * p.w * 1.15, p.n[q]! + p.de[q]! * side * p.w * 1.15) > 0.12;
         const face = paved || p.apron[k] !== 0 || (drop(k) && (drop(k - 1) || drop(k + 1)));
-        if (!face) over = Math.max(over, top - beside(...at(side * (p.w + 0.25))));
+        if (!face) over = Math.max(over, top + net.cross(p, k, side * p.w) - beside(...at(side * (p.w + 0.25))));
       }
       if (under > 0.3) {
         if (bu) {

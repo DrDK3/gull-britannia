@@ -191,7 +191,7 @@ interface Profile {
 /** Gull Britannia: (ways) a road or path beyond the towns' grid is sampled this often (m), draped on the drawn ground. */
 const DRAPE_STEP_M = 2;
 /** Gull Britannia: footpaths lower the town ground this far beyond their edges (m), to this far under them (m). */
-export const PATH_CLEAR = 2.6;
+export const PATH_CLEAR = 3.6;
 export const PATH_UNDER = 0.06;
 /** Gull Britannia: (roads) a road's or a path's edge standing this far (m) over the ground beside it has a face drawn down. */
 const FACE_DROP_M = 0.12;
@@ -1309,7 +1309,11 @@ export class RoadNetwork {
             // the lower road's level beside it).
             const d = Math.hypot(along, lat) + (kw || lat <= p.w + p.pave + OWN_M ? 0 : CORRIDOR_TIER);
             const v = j * t.nx + i;
-            if (reached) reached[v] = 1;
+            // Gull Britannia: (ways; the owner, 16 Dec 2026: "Please check for 'sunken houses'") the road's own ground (its
+            // strip and OWN_M beyond) is kept from the houses' shelves, not the whole corridor: the corridor's fill laid at
+            // the road's level up to a lower house's back wall buried it to the eaves (Southtown's river side, Fairview
+            // Road). The shelf is cut to the road's own ground, and a wall is drawn down the road's edge (FACE_DROP_M).
+            if (reached && (kw || lat <= p.w + p.pave + OWN_M)) reached[v] = 1;
             if (d >= best[v]!) continue;
             best[v] = d;
             // Just below the carriageway across the whole corridor (pavements are drawn on top of it): set any
@@ -1368,11 +1372,8 @@ export class RoadNetwork {
             // strip the path has it, before any road's corridor: a path along a bank above a road (Warfleet's) kept its
             // bank, where the road's corridor had laid the road's level under it 2 m below. Elsewhere in a road's corridor
             // the ground is only lowered under the path; beyond every road's, the path's bench.
-            // Kingswear's ground is agent contour's: its paths only lower the ground under them, as before the bench.
-            if (contourGround(e, n)) {
-              out[v] = Math.min(out[v]!, p.h[k]! - PATH_UNDER);
-              continue;
-            }
+            // Gull Britannia: (ways; the owner, 16 Dec 2026: "Please check every path") Kingswear's paths too lie on a bench:
+            // lowering the ground under them only, they stood on faces up to a metre over their slopes for 2 km.
             const own = lat <= p.w + 1;
             if (best[v]! < CORRIDOR_TIER || (!own && best[v]! < Infinity)) {
               out[v] = Math.min(out[v]!, p.h[k]! - PATH_UNDER);
@@ -1440,7 +1441,7 @@ export class RoadNetwork {
     for (const p of this.profiles) {
       if (!p.carved || p.c !== 'f') continue;
       for (let k = 0; k < p.h.length; k++) {
-        if (contourGround(p.e[k]!, p.n[k]!) || nearBayardsFort(p.e[k]!, p.n[k]!)) continue;
+        if (nearBayardsFort(p.e[k]!, p.n[k]!)) continue;
         const le = -p.dn[k]!;
         const ln = p.de[k]!;
         const off = Math.max(0, p.w - 0.2);

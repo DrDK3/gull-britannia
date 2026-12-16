@@ -424,7 +424,9 @@ export class DartScene {
     if (input.roads && this.roadNet) {
       const net = this.roadNet;
       const deckAt = f ? fixedDeckAt(f) : () => undefined;
-      this.fixed.add(net.mesh((e, n) => this.groundAt(e, n), input.detail === 'low' ? 'low' : 'high'));
+      // Gull Britannia: (ways) the faces down a strip's edge reach the ground as it is drawn (snapped to the walls), not
+      // the grid's own slope through them: read off the grid, 400 m of edge stood over the drawn ground with no face.
+      this.fixed.add(net.mesh((e, n) => this.drawnGroundAt(e, n), input.detail === 'low' ? 'low' : 'high'));
       this.street = new StreetLife({
         roads: input.roads,
         groundAt: (e, n) => this.groundAt(e, n),

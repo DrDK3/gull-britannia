@@ -143,9 +143,11 @@ export function drawnGroundOf(t: RealTown): (e: number, n: number) => number {
  * Builds the road meshes as the scene does and reads them. `detail` as the scene's (the performance preset is 'low':
  * the pavements' back faces are left out where they are low).
  */
-export function auditWays(t: RealTown, detail: 'high' | 'low' = 'high'): WayAudit {
-  const group = t.net.mesh(t.groundAt, detail);
+export function auditWays(t: RealTown, detail: 'high' | 'low' = 'high', meshGround: 'drawn' | 'grid' = 'drawn'): WayAudit {
   const drawn = drawnGroundOf(t);
+  // As src/render/dart.ts: the faces down a strip's edge reach the ground as drawn (`drawnGroundAt`). `meshGround`
+  // 'grid' builds them as the game did before (agent ways), on the grid's own slope, for the table's "before".
+  const group = t.net.mesh(meshGround === 'grid' ? t.groundAt : feetInput(t).feetAt, detail);
   // Kingswear's retaining wall under Fore Street and the fill behind it (src/render/layout67/kingswearFormation.ts) are
   // drawn as a landmark, not in the road meshes: an edge over them stands on them.
   const p2 = t.features.railway ? platform2Road(t.features.railway.lines) : undefined;
