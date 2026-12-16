@@ -124,7 +124,7 @@ scroller's padding: the inset is now `-28px`).
 
 ## X-2. File 7 is a postscript
 
-- Briefing: "A postscript, not a campaign: one ship, one samovar, and a morning that is over by eleven either way."
+- Briefing: "A postscript: over by eleven." (The lead, at the merge: the agent's line was "A postscript, not a campaign: one ship, one samovar, and a morning that is over by eleven either way.", which took the brief to 92 words against the 80 of `tests/gull/story.test.ts` and the words up front to 113 against 95 in `text.test.ts`; CI found it. The third paragraph lost "on a punt under her bows", which the first order says.)
 - Committee, always: "A postscript is not a file. The Committee has filed it."
 - `parTime` 150 s (was 210). The competent pilot hits at about 57 s and the paced ending adds about 40 s; the
   stranger is over at 97 to 135 s.
@@ -184,3 +184,14 @@ All on this branch, judged by exit code:
   D94's chase would fill it).
 - Free flight: the tank's first lay rarely gets to fire on a stranger now that it waits for its introduction.
 - The jets' sitting seed is drawn with `Math.random` in the controller (app layer, allowed); tests use sitting 0.
+
+## The lead's notes at the merge (16 December)
+
+- Merged onto the branch that has agent `ground7`'s bake (the South Embankment's ranges, by File 1's ground).
+  `m7`, `m7walkin`, `coachJets`, `survey`, `tankGun`, `strangerFinishes7a`, `afloat`, `riverTraffic` there: 8 files,
+  121 tests, exit 0.
+- **A page under a web driver is always sitting 0** (`src/gull/app/game.ts`): the sitting is drawn with
+  `Math.random` once a page, and the browser suites and the picture tools must meet the same aircraft at the same
+  second on every run.
+- D94 is in the backlog as recommended, and is the first item of the next play agent's brief
+  (`reports/agents/briefs/homeward.md`), with D55's two second things and X-4.
