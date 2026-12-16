@@ -323,6 +323,22 @@ export const ORDERS: readonly Face[] = [
     ),
     ppm: 200,
   },
+  // Gull Britannia (agent ramparts, O-72): the Kommandatura's gate at the foot of the College's drive (./kommandatura.ts).
+  {
+    ...order(
+      'order-kpp',
+      'КОМЕНДАТУРА',
+      'THE KOMMANDATURA · THE GATE',
+      [
+        'Passes are shown before asking, not after.',
+        'No pass: Form 3-K, at the hut, in triplicate.',
+        'A cup of tea is not a pass.',
+        'The lawns are closed to gulls until further notice.',
+      ],
+      'For the Commandant: the Guard Company',
+    ),
+    ppm: 180,
+  },
 ];
 
 /**

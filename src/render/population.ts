@@ -22,6 +22,8 @@ import { MARKET_FOLK_GROUP, marketAt, marketFolk } from '../gull/game/market'; /
 import { CHECKPOINT_GROUP, CHECKPOINTS, checkpointSpots } from '../gull/game/checkpoints'; // Gull Britannia: (the lead, O-59)
 import { ARMED_SEED, PATROL, PATROL_BEATS } from './period/patrols'; // Gull Britannia: (the lead, O-39)
 import { BAND, BAND_GROUP, BAND_LOOK, BANDSMEN, bandsmanAt } from './period/band'; // Gull Britannia: (the lead, O-43)
+import { COLLEGE_GUARD, COLLEGE_GUARD_GROUP } from './period/collegeGuard'; // Gull Britannia: (ramparts, O-72)
+import { inEstate } from './green/grounds'; // Gull Britannia: (ramparts, O-72)
 import { kingswearPlatform } from './landmarks67/kingswear'; // Gull Britannia: (the lead) the goods shed's place
 import { goodsShedRing } from './landmarks67/kingswearYard'; // Gull Britannia: (the lead)
 import { kingswearTrackPlan } from './layout67/kingswearTrack'; // Gull Britannia (kingswear5)
@@ -1020,6 +1022,9 @@ export class StreetLife {
       let k = 0;
       for (const d of o.dressing ?? []) {
         if (d.kind !== 'sandbags' && d.kind !== 'urn') continue;
+        // Gull Britannia: (ramparts, O-72) the Kommandatura's own post and urn at the College's gate are manned by its
+        // own plan, last of all (./period/collegeGuard.ts), so that nobody's place in the list moves.
+        if (inEstate(d.e, d.n) || (d.e < -440 && d.e > -600 && d.n > 830 && d.n < 880)) continue;
         const [x, z] = d.kind === 'sandbags' ? [0.45, -0.35] : [0.2, 0.75];
         const e = d.e + x * Math.cos(d.yaw) - z * Math.sin(d.yaw);
         const n = d.n - x * Math.sin(d.yaw) - z * Math.cos(d.yaw);
@@ -1146,6 +1151,22 @@ export class StreetLife {
         const g = MARKET_FOLK_GROUP + k;
         this.still.push({ e, n, y, floating: false, facing, person: { look, scale, ...dressPerson(look, mrng), phase: 0, rate: 0, act: ACTS[x.act], seed }, group: g, home: 0, cleared: false });
         if (x.prop) this.crowdProps.push({ id: x.prop, e, n, y, yaw: facing, scale, group: g });
+      });
+    }
+    // Gull Britannia: (ramparts; owner, 16 Dec 2026, O-72) the men of the Kommandatura's defences round the College
+    // (./period/collegeGuard.ts): a fixed plan on a stream of its own (who they look like), after everyone else, so that
+    // nobody's index moves and both presets have the same men. Each holds glasses or a clipboard: he points a gull out
+    // or salutes it. Only in the whole town (a test's small street has no College).
+    if (o.railway) {
+      const crng = createRng((o.seed ?? 4242) + 1905);
+      COLLEGE_GUARD.forEach((x, k) => {
+        const y = o.groundAt(x.e, x.n);
+        const facing = (x.facing * Math.PI) / 180;
+        const seed = 0.05 + crng.next() * 0.3;
+        const scale = statureScale(crng.next());
+        const g = COLLEGE_GUARD_GROUP + k;
+        this.still.push({ e: x.e, n: x.n, y, floating: false, facing, person: { look: x.look, scale, ...dressPerson(x.look, crng), phase: 0, rate: 0, act: x.act, seed }, group: g, home: 0, cleared: false });
+        this.crowdProps.push({ id: x.prop, e: x.e, n: x.n, y, yaw: facing, scale, group: g });
       });
     }
     // Gull Britannia: (the lead) whoever and whatever was stood on the bare ground stands on it as it is drawn: by a

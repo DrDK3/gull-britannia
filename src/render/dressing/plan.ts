@@ -7,6 +7,7 @@ import { KEEP_CLEAR, type RoadLine } from '../period/street';
 import { notAShop } from './civic';
 import { faceById } from './texts';
 import { BATTERY_SITES, gateBoard } from '../../gull/game/battery'; // Gull Britannia (agent battery)
+import { KOMMANDATURA } from './kommandatura'; // Gull Britannia (agent ramparts)
 
 /**
  * Gull Britannia: where the set-dressing stands (docs/1967/dressing.md). Pure: positions from the town's footprints,
@@ -59,7 +60,11 @@ export type PieceKind =
   // wire on trestles (drawing only).
   | 'tower'
   | 'staff'
-  | 'wire';
+  | 'wire'
+  // Gull Britannia (agent ramparts, O-72): the Kommandatura's twin 23 mm gun in a ring of sandbags (ring and mount
+  // solid, the barrels drawing), and its signals post, a cabin (solid) with a guyed mast (drawing; a post).
+  | 'gunpit'
+  | 'aerial';
 
 export const WALL_KINDS: ReadonlySet<PieceKind> = new Set(['case', 'poster', 'enamel', 'wallboard', 'banner', 'wallflag']);
 
@@ -602,6 +607,9 @@ const ON_GROUND: readonly GroundAsk[] = [
     const b = gateBoard(x);
     return ['board', b.e, b.n, b.facing, 'order-battery'];
   }),
+  // Gull Britannia (agent ramparts, O-72): the Kommandatura's defences round the College (./kommandatura.ts), last, so
+  // that nothing asked for before moves.
+  ...KOMMANDATURA,
 ];
 
 /** Doorsteps that get milk: street points by terraces (two bottles at the wall's foot). */
@@ -793,7 +801,7 @@ export function planDressing(input: PlanInput, bandstand: readonly [number, numb
   for (const p of POLES) pieces.push({ kind: 'flag', e: p.e, n: p.n, yaw: 141 * DEG, h: p.base, v: p.height });
 
   for (const [kind, e, n, yawDeg, face, v] of ON_GROUND) {
-    const room = kind === 'sentry' || kind === 'barrier' || kind === 'queue' ? 0.9 : kind === 'board' ? 0.9 : kind === 'sandbags' ? 1.8 : kind === 'knife' ? 1.6 : kind === 'urn' ? 0.9 : kind === 'tower' ? 1.9 : kind === 'wire' ? 1.0 : kind === 'staff' ? 0.4 : 0.5;
+    const room = kind === 'sentry' || kind === 'barrier' || kind === 'queue' ? 0.9 : kind === 'board' ? 0.9 : kind === 'sandbags' ? 1.8 : kind === 'knife' ? 1.6 : kind === 'urn' ? 0.9 : kind === 'tower' ? 1.9 : kind === 'wire' ? 1.0 : kind === 'staff' ? 0.4 : kind === 'gunpit' ? 2.8 : kind === 'aerial' ? 1.6 : 0.5;
     const s = groundSpot(town, e, n, room);
     if (!s) {
       miss(`${kind}${face ? ' ' + face : ''}: no room`, e, n);
