@@ -206,7 +206,7 @@
     S.open('m2');
     const m = S.g.mission;
     m.wingCalled = true; // the film's liberty: the Wing knows her voice already (the first call is from the hotel roof)
-    const st = { signalled: false, run: false, runAt: -1, i: 0, off: 0, key: '', pressedAt: -9, before: 0, dropAt: -1 };
+    const st = { signalled: false, run: false, runAt: -1, i: 0, off: 0, key: '', nowAt: -1, pressedAt: -9, before: 0, dropAt: -1 };
     const route = [
       [-300, 420, 22],
       [-290, 470, 22],
@@ -250,7 +250,10 @@
       const path = S.clamp(Math.atan2(dh, 14), -0.5, 0.45);
       S.look(Math.atan2(u, -25), Math.abs(dh) < 0.15 ? 0 : Math.sign(path) * (Math.abs(path) * 0.87 + 0.17), dt, 3);
       st.key = mm.strikeKey() || '';
-      if (st.key === 'now' && g.payload > 0 && st.dropAt < 0 && t > st.pressedAt + 0.4) {
+      // The game says "now" a reaction's time before the moment (RUN.lead, 0.3 s): she lets go as a player would.
+      if (st.key === 'now' && st.nowAt < 0) st.nowAt = t;
+      if (st.key !== 'now' && st.dropAt < 0 && st.pressedAt < 0) st.nowAt = -1;
+      if (st.nowAt >= 0 && t >= st.nowAt + 0.3 && g.payload > 0 && st.dropAt < 0 && t > st.pressedAt + 0.4) {
         st.before = mm.stats.drops;
         st.pressedAt = t;
         S.drop = true;
@@ -294,7 +297,7 @@
         S.to(t);
         out.push(wingNote(S, st, t));
       }
-      return { runAt: st.runAt, pressedAt: st.pressedAt, dropAt: st.dropAt, out };
+      return { runAt: st.runAt, nowAt: st.nowAt, pressedAt: st.pressedAt, dropAt: st.dropAt, out };
     },
     each(S) {
       S.follow(7, 0, 2.6, 30, 58, 0.25);
