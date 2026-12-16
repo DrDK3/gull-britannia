@@ -417,8 +417,12 @@ export class GullGame {
   private helisView?: HelicoptersView;
   private steamerView?: SteamerView;
   private sorties = 0;
-  /** (seventh, X-3) This page's sitting, drawn once: the jets' passes differ from one sitting to the next. */
-  private readonly sitting = (Math.random() * 0x100000000) >>> 0;
+  /**
+   * (seventh, X-3) This page's sitting, drawn once: the jets' passes differ from one sitting to the next. (The lead) A
+   * page driven by a script (the browser suites, the picture tools) is always sitting 0, so that a suite meets the same
+   * aircraft at the same second on every run.
+   */
+  private readonly sitting = typeof navigator !== 'undefined' && navigator.webdriver ? 0 : (Math.random() * 0x100000000) >>> 0;
   /** handoff: (trains) Kingswear's trains, gates and moving signal arms, drawn where the game has them. */
   private trainsView?: TrainsView;
   /** (movers) Half the day's tidal range (m), for the moorings' stream. */
