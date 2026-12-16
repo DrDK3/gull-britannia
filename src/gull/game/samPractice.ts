@@ -57,7 +57,7 @@ export interface SamPolicy {
  * (the Navy's practice has the range).
  */
 export const SAM_POLICY: Readonly<Record<string, SamPolicy | undefined>> = {
-  free: { first: [40, 110], every: [120, 220], most: 99, sites: ['s125', 's75'] },
+  free: { first: [60, 140], every: [170, 290], most: 99, sites: ['s125', 's75'] },
   m1: { first: [80, 180], every: [220, 340], most: 2, sites: ['s125'] },
   m3: { first: [80, 180], every: [200, 320], most: 2, sites: ['s125'] },
   m4: { first: [80, 180], every: [200, 320], most: 2, sites: ['s125'] },
@@ -109,6 +109,8 @@ export const NEAR_S = 3;
 export const OUT_S = 4;
 export const BLOCK_S = 4;
 export const GIVE_UP_S = 24;
+/** A gull at the launcher of a practice that has no target yet: put off after this long (s). */
+export const FOULED_S = 3;
 /** A practice stays open this long for want of a target (s); with no gull in the beam it finds an echo after this long. */
 export const WINDOW_S = 80;
 export const ECHO_AFTER_S: readonly [number, number] = [8, 20];
@@ -323,6 +325,7 @@ export class SamPractice implements MoverDriver {
     r.state = 'watch';
     r.t = 0;
     r.seenT = 0;
+    r.blockT = 0;
     r.engaging = undefined;
     r.echo = undefined;
     r.echoAt = this.rng.range(ECHO_AFTER_S[0], ECHO_AFTER_S[1]);
@@ -390,8 +393,12 @@ export class SamPractice implements MoverDriver {
           this.closed(true);
           return;
         }
-        if (r.fouled) r.seenT = 0;
-        else if (r.target) {
+        if (r.fouled) {
+          // A gull at the launcher itself: nothing is taken up, and after a moment the practice is put off.
+          r.seenT = 0;
+          r.blockT += dt;
+          if (r.blockT >= FOULED_S) return this.standDown(r, 'fouled', ctx);
+        } else if (r.target) {
           r.seenT += dt;
           if (r.seenT >= NOTICE_S) return this.track(r, 'gull', ctx);
         } else {

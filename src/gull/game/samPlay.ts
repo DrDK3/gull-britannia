@@ -53,6 +53,8 @@ const SIGHT_AWAY = 3;
 /** The gull's tumble from a round (m/s), and the shove of one that passes close. */
 const MARK_KNOCK = 9;
 const NEAR_PUSH = 4;
+/** The siren is sounded again this long after the warning (s), if the battery is still at it. */
+const SIREN_AGAIN_S = 3.5;
 /** A burst is kept for the drawing this long (s). */
 export const BURST_SHOWN_S = 7;
 /** Mother says what an echo's round was only to a gull within this of the site (m). */
@@ -295,14 +297,16 @@ export class SamPlay {
         return;
       case 'track':
         // The warning: the siren from the site, the cue on the plate (cue), Mother once a file.
-        if (ev.echo) {
-          this.stats.echoes++;
-          m.sfx('sam_siren', ev.at, -2);
-        } else {
+        if (ev.echo) this.stats.echoes++;
+        else {
           this.stats.tracked++;
-          m.sfx('sam_siren', ev.at, 2);
           m.sayLineOnce('sam_warn', 'sam.warn');
         }
+        // (The siren winds up and runs down in 3.4 s; a second turn of the handle if the practice is still on.)
+        m.sfx('sam_siren', ev.at, ev.echo ? -2 : 2);
+        m.after(SIREN_AGAIN_S, () => {
+          if (m.running && r.state === 'tracking') m.sfx('sam_siren', ev.at, ev.echo ? -2 : 2);
+        });
         return;
       case 'fire':
         this.stats.fired++;
@@ -319,7 +323,8 @@ export class SamPlay {
         return;
       case 'burst':
         this.bursts.push({ t: m.elapsed, site: ev.site, at: { ...ev.at }, dir: { ...(ev.dir ?? v3(0, 0, 1)) }, on: ev.on ?? 'sky' });
-        m.sfx(ev.on === 'water' ? 'splash' : 'chalk_puff', ev.at, ev.on === 'water' ? 2 : 3);
+        if (ev.on === 'water') m.sfx('splash', ev.at, 2);
+        else m.sfx('chalk_puff', ev.at, 3);
         // A round at the gull that met a roof, or burned out, before it came by: a miss all the same.
         if (!ev.echo && !st.judged) {
           st.judged = true;

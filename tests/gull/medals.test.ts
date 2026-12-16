@@ -68,6 +68,7 @@ const CASES: Record<string, { earns: Tally; cls: number; short: Tally[] }> = {
   'g.passenger': { earns: tally('m1', { rode: ['tank'] }), cls: 1, short: [tally('m1', { rode: ['road', 'train'] })] },
   'g.jet': { earns: tally('m4', { jetStrikes: 1 }), cls: 1, short: [tally('m4', { heliStrikes: 1 })] },
   'g.rotor': { earns: tally('m4', { heliStrikes: 1 }), cls: 1, short: [tally('m4', { jetStrikes: 1 })] },
+  'g.sam': { earns: tally('m4', { samLost: 1 }), cls: 1, short: [tally('m4', { jetStrikes: 1 })] },
   'g.carried': { earns: tally('m5', { carriedOff: true, outcome: 'compromised' }), cls: 1, short: [tally('m5', { rode: ['train'] })] },
   'g.counted': { earns: tally('m3', { counted: 1 }), cls: 1, short: [tally('m3'), tally('m4', { counted: 1 })] },
 };
@@ -203,9 +204,10 @@ describe('the watch', () => {
     m.people.stats.swatted = 1;
     m.people.stats.stolen = 1;
     m.helis.stats.strikes = 1;
+    m.sam.stats.hid = 1;
     m.carriedOff = true;
     w.step(1 / 60);
-    expect(w.take().map((a) => a.id)).toEqual(['boot', 'colleague', 'hatstand', 'g.rotor', 'g.carried']);
+    expect(w.take().map((a) => a.id)).toEqual(['boot', 'colleague', 'hatstand', 'g.rotor', 'g.sam', 'g.carried']);
   });
 
   it('gives nothing again that the case already held at that class', () => {

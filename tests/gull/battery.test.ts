@@ -123,7 +123,8 @@ describe('the missile batteries', () => {
     }
     // Every missile is held: its chain of boxes runs from tail to nose without a gap.
     for (const s of solids) {
-      if (s.piece.kind !== 'launcher') continue;
+      // (O-74) The practice launcher's missiles are the practice driver's movers, held in samPractice.test.ts.
+      if (s.piece.kind !== 'launcher' || s.piece.practice) continue;
       for (const m of launcherMissiles(s.piece, s.base)) {
         for (let f = 0; f <= 1; f += 0.05) {
           const e = m.tail.e + (m.nose.e - m.tail.e) * f;
