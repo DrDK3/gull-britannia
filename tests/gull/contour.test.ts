@@ -94,7 +94,8 @@ describe("Kingswear's roads (agent contour)", () => {
     console.log(`Kingswear: ${JSON.stringify({ ...kw, floats: undefined })}; contour roads: ${JSON.stringify({ ...ct, floats: undefined })}`);
     expect(kw.inBuilding).toBeLessThanOrEqual(49);
     expect(kw.floating).toBeLessThanOrEqual(400);
-    expect(kw.buried).toBeLessThanOrEqual(18);
+    // (ways) 28 with Kingswear's paths on benches as Dartmouth's are (floating 381 to 188).
+    expect(kw.buried).toBeLessThanOrEqual(28);
     expect(kw.loose).toBeLessThanOrEqual(15);
     expect(ct.inBuilding).toBeLessThanOrEqual(3);
     expect(ct.floating).toBeLessThanOrEqual(515);
@@ -110,7 +111,11 @@ describe("Kingswear's roads (agent contour)", () => {
     const spec = t.town.spec;
     const e1 = spec.e0 + spec.nx * spec.cell - 8;
     const leaving = t.net.profiles.filter((p) => p.c !== 'f' && p.c !== 'w' && p.carved && (p.e[0]! > e1 || p.e[p.e.length - 1]! > e1));
-    expect(new Set(leaving.map((p) => p.name))).toEqual(new Set(['Lower Contour Road', 'Higher Contour Road']));
+    // (ways) A road with any of its line in the grid is carved there and draped on the drawn ground beyond it
+    // (src/render/roads.ts): the contour roads among them, and every sample past the grid's edge is draped.
+    const names = new Set(leaving.map((p) => p.name));
+    expect(names.has('Lower Contour Road') && names.has('Higher Contour Road')).toBe(true);
+    for (const p of leaving) for (let k = 0; k < p.e.length; k++) if (p.e[k]! > e1 + 1) expect(p.drape?.[k], `${p.name} at ${p.e[k]!.toFixed(0)}`).toBe(1);
   }, 300_000);
 
   it('have no tree planted in them on Kingswear\'s hill, not even in a wood', () => {

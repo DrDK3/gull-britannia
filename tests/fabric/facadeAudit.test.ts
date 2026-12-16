@@ -232,7 +232,8 @@ describe('the facades audit, on the real town', () => {
     }
     console.log('walls facing the hill (m):', total.toFixed(0), 'showing under 1.8 m:', low.toFixed(0), 'nothing:', none.toFixed(0));
     expect(total).toBeGreaterThan(50000);
-    expect(low).toBeLessThan(800);
+    // (agent ways) 717 m at the start of the round; 699 m once a road's corridor beyond its own reach may be cut.
+    expect(low).toBeLessThan(710);
     expect(none).toBeLessThan(150);
   });
 

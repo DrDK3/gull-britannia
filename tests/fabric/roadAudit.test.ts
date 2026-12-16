@@ -53,12 +53,15 @@ export const NOW: Readonly<Record<string, number>> = {
   'end:building': 0,
   'end:water': 8,
   'end:dead end': 94,
-  'floating m': 218,
-  'floating over 1 m, m': 9,
+  // (agent ways, 16 December) Down from 218, 9, 796, 178 and 37: the roads that leave the grid are draped on the ground
+  // beyond it (src/render/roads.ts DRAPE_STEP_M), the paths' bench is wider (PATH_CLEAR) and Kingswear's paths take it,
+  // and beyond the grid this audit reads the terrain as its triangles draw it (farGround).
+  'floating m': 182,
+  'floating over 1 m, m': 3,
   // About as on main: the paths' benches bury less, two levels in one 4 m cell still bury.
-  'buried m': 796,
-  'buried over 1 m, m': 178,
-  'wall:footway in building': 37,
+  'buried m': 566,
+  'buried over 1 m, m': 175,
+  'wall:footway in building': 36,
   'wall:path in building': 7,
   'wall:over a quay wall': 1,
   'wall:bank with no steps': 0,

@@ -63,6 +63,7 @@ import { quayMesh } from './quays';
 import { fillBehindQuays, type QuayWall } from '../sim/env/quays';
 import { RoadNetwork } from './roads';
 import { layKingswearFormation } from './layout67/kingswearFormation'; // Gull Britannia (kingswear3)
+import { railBedMask } from './layout67/railBed'; // Gull Britannia (ways)
 import { buildRdycClub, buildRdycPines, buildRdycPontoonGear, rdycForeshore, rdycKeepOut, rdycPlatformAt, type RdycClub } from './rdyc';
 import { buildRoyalDart, passengerPierAsDrawn, type RoyalDart } from './royalDart';
 import { MASK_MARGIN_M } from './water';
@@ -82,6 +83,7 @@ import { QUAY_TAR_M } from './ground67/mask';
 import { inRing, LAWNS } from './green/greenMask';
 import { AUTO_BOXES, WHARF_RAILS } from './ground67/areas';
 import { makeChurchGround, setChurchGround } from './landmarks67/churches'; // Gull Britannia: (churches)
+import { farGround } from './farGround'; // Gull Britannia: (ways)
 import { Kit, NOSS, WIN, battlements, buildExtra, corniceBalustrade, insetRingAdaptive, landmarkFor, longAxisDeg, simplifyRing, type Look, notABuilding, overThePavement } from './landmarks';
 
 /**
@@ -324,12 +326,17 @@ export class DartScene {
       const base = input;
       const t = base.town;
       const raw = (e: number, n: number) => rdycPlatformAt(e, n) ?? townGround(base, e, n) ?? base.geo.bedElevation(n, e);
-      this.roadNet = new RoadNetwork(base.roads!, raw, t?.spec ? { e0: t.spec.e0, n0: t.spec.n0, cell: t.spec.cell, nx: t.spec.nx, ny: t.spec.ny } : undefined);
+      // Gull Britannia: (ways) beyond the grid a road is draped on the terrain's own triangles (src/render/farGround.ts).
+      const farTri = farGround(base.geo.elevation);
+      const far = (e: number, n: number) => rdycPlatformAt(e, n) ?? townGround(base, e, n) ?? farTri(e, n);
+      this.roadNet = new RoadNetwork(base.roads!, raw, t?.spec ? { e0: t.spec.e0, n0: t.spec.n0, cell: t.spec.cell, nx: t.spec.nx, ny: t.spec.ny } : undefined, far);
       // handoff: (roads) Gull Britannia: each road's kerbs and pavements kept out of the house fronts beside it, before the cut.
       if (base.features) this.roadNet.fitToBuildings(standingHouses(base.features.buildings.filter((b) => !overThePavement(b.r))));
       if (t) {
         const reached = new Uint8Array(t.values.length);
-        const carved = this.roadNet.carve(t.values, reached);
+        // Gull Britannia: (ways) no footpath's bench in the railway's bed (src/render/layout67/railBed.ts).
+        const railBed = base.features?.railway ? railBedMask(t.spec, base.features.railway.lines) : undefined;
+        const carved = this.roadNet.carve(t.values, reached, railBed);
         // Gull Britannia: (the lead; owner, 14 Dec 2026) a shelf cut for every house on a hillside, after the roads:
         // src/render/layout67/hillCut.ts. (A copy: `carve` gives back its input where there is no town grid.)
         const values = Float32Array.from(carved);
@@ -425,7 +432,9 @@ export class DartScene {
     if (input.roads && this.roadNet) {
       const net = this.roadNet;
       const deckAt = f ? fixedDeckAt(f) : () => undefined;
-      this.fixed.add(net.mesh((e, n) => this.groundAt(e, n), input.detail === 'low' ? 'low' : 'high'));
+      // Gull Britannia: (ways) the faces down a strip's edge reach the ground as it is drawn (snapped to the walls), not
+      // the grid's own slope through them: read off the grid, 400 m of edge stood over the drawn ground with no face.
+      this.fixed.add(net.mesh((e, n) => this.drawnGroundAt(e, n), input.detail === 'low' ? 'low' : 'high'));
       this.street = new StreetLife({
         roads: input.roads,
         groundAt: (e, n) => this.groundAt(e, n),

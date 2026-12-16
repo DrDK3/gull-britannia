@@ -32,6 +32,8 @@ export const STEP_M = 0.5;
 export const APRON_OUT_M = 8;
 /** ... plus this (m): a low apron of mud along the wall's foot. */
 export const APRON_M = 0.3;
+/** Gull Britannia: (ways) a point this much (m) higher than the house's own is not drawn at its wall. */
+export const UPHILL_KEEP_M = 0.5;
 /** How far outside (or inside) the wall's line a moved point is drawn (m). */
 const OFF_M = 0.06;
 /**
@@ -131,6 +133,12 @@ export function snapToWalls(spec: TownGridSpec, values: Float32Array, buildings:
             if ((!di && !dj) || isIn(pi, pj) || pi < 0 || pj < 0 || pi >= s.nx || pj >= s.ny) continue;
             const k = pj * s.nx + pi;
             if (Math.abs(h - values[k]!) <= STEP_M) continue;
+            // Gull Britannia: (ways; the owner, 16 Dec 2026: "Please check for 'sunken houses'") only a point lower than
+            // the house is drawn at its wall (a house above a road). A point higher than it (a road's level, or the hill,
+            // where the shelf could not be cut) drawn at the wall's foot laid that level against the wall and buried the
+            // house to its eaves (Southtown's river side under the road); left where it is, its slope runs down into the
+            // house, under the floor, and the wall shows.
+            if (values[k]! > h + UPHILL_KEEP_M) continue;
             const [pe, pn] = at(pi, pj);
             const [qe, qn, d] = nearestOnRing(r, pe, pn);
             if (d < 1e-3 || d > s.cell * 1.5) continue;

@@ -1,0 +1,1202 @@
+[
+ {
+  "id": "00_high_-817_399",
+  "fault": {
+   "kind": "high",
+   "what": "carriageway",
+   "e": -816.6,
+   "n": 398.6,
+   "by": 5.61,
+   "along": 28,
+   "side": "Dartmouth",
+   "town": false,
+   "road": "Fairview Road[r]#615",
+   "carved": false
+  },
+  "eye": [
+   -829.7,
+   393.7,
+   49.63
+  ],
+  "at": [
+   -816.6,
+   398.6,
+   44.73
+  ],
+  "air": [
+   -851.7,
+   406.9,
+   69.7
+  ]
+ },
+ {
+  "id": "01_buriededge_433_-904",
+  "fault": {
+   "kind": "buried edge",
+   "what": "steps",
+   "e": 433.3,
+   "n": -903.7,
+   "by": 6.02,
+   "along": 21.1,
+   "side": "Dartmouth",
+   "town": false,
+   "road": "-[f]#1199",
+   "carved": true
+  },
+  "eye": [
+   437.6,
+   -890.4,
+   11.07
+  ],
+  "at": [
+   433.3,
+   -903.7,
+   10.92
+  ],
+  "air": [
+   461.5,
+   -881.2,
+   35.9
+  ]
+ },
+ {
+  "id": "02_high_-986_360",
+  "fault": {
+   "kind": "high",
+   "what": "carriageway",
+   "e": -985.9,
+   "n": 359.9,
+   "by": 6.05,
+   "along": 16,
+   "side": "Dartmouth",
+   "town": false,
+   "road": "Fairview Road[r]#615",
+   "carved": false
+  },
+  "eye": [
+   -999.5,
+   356.6,
+   61.81
+  ],
+  "at": [
+   -985.9,
+   359.9,
+   57.12
+  ],
+  "air": [
+   -1019.7,
+   372.4,
+   82.1
+  ]
+ },
+ {
+  "id": "03_high_145_134",
+  "fault": {
+   "kind": "high",
+   "what": "pavement",
+   "e": 144.9,
+   "n": 133.6,
+   "by": 10.19,
+   "along": 4.4,
+   "side": "Dartmouth",
+   "town": true,
+   "road": "Fore Street[s]#1097",
+   "carved": true
+  },
+  "eye": [
+   133.2,
+   126,
+   15.97
+  ],
+  "at": [
+   144.9,
+   133.6,
+   14.71
+  ],
+  "air": [
+   108.8,
+   134,
+   39.7
+  ]
+ },
+ {
+  "id": "04_buriededge_-310_-24",
+  "fault": {
+   "kind": "buried edge",
+   "what": "steps",
+   "e": -309.9,
+   "n": -23.7,
+   "by": 3.88,
+   "along": 22.4,
+   "side": "Dartmouth",
+   "town": true,
+   "road": "Newcomen Road[s]#884",
+   "carved": true
+  },
+  "eye": [
+   -306.6,
+   -37.3,
+   17.59
+  ],
+  "at": [
+   -309.9,
+   -23.7,
+   13.13
+  ],
+  "air": [
+   -322.3,
+   -57.5,
+   38.1
+  ]
+ },
+ {
+  "id": "05_buried_-32_-557",
+  "fault": {
+   "kind": "buried",
+   "what": "carriageway",
+   "e": -31.9,
+   "n": -557.5,
+   "by": 3.25,
+   "along": 31,
+   "side": "Dartmouth",
+   "town": false,
+   "road": "Warfleet Road[s]#1049",
+   "carved": true
+  },
+  "eye": [
+   -37.4,
+   -570.4,
+   16.52
+  ],
+  "at": [
+   -31.9,
+   -557.5,
+   14.95
+  ],
+  "air": [
+   -62.1,
+   -577.1,
+   40
+  ]
+ },
+ {
+  "id": "06_high_-272_139",
+  "fault": {
+   "kind": "high",
+   "what": "steps",
+   "e": -272.1,
+   "n": 139.2,
+   "by": 3.03,
+   "along": 18.2,
+   "side": "Dartmouth",
+   "town": true,
+   "road": "South Embankment[s]#903",
+   "carved": true
+  },
+  "eye": [
+   -272.2,
+   153.2,
+   0.04
+  ],
+  "at": [
+   -272.1,
+   139.2,
+   -1.89
+  ],
+  "air": [
+   -252.4,
+   169.4,
+   23.1
+  ]
+ },
+ {
+  "id": "07_high_-158_-414",
+  "fault": {
+   "kind": "high",
+   "what": "carriageway",
+   "e": -157.6,
+   "n": -414,
+   "by": 5.85,
+   "along": 4.5,
+   "side": "Dartmouth",
+   "town": false,
+   "road": "Swannaton Road[u]#953",
+   "carved": false
+  },
+  "eye": [
+   -161.2,
+   -400.5,
+   33.27
+  ],
+  "at": [
+   -157.6,
+   -414,
+   39.15
+  ],
+  "air": [
+   -146,
+   -379.9,
+   64.1
+  ]
+ },
+ {
+  "id": "08_high_-293_363",
+  "fault": {
+   "kind": "high",
+   "what": "pavement",
+   "e": -293,
+   "n": 363.3,
+   "by": 3.62,
+   "along": 11.5,
+   "side": "Dartmouth",
+   "town": true,
+   "road": "The Quay[s]#864",
+   "carved": true
+  },
+  "eye": [
+   -279.1,
+   365,
+   4.88
+  ],
+  "at": [
+   -293,
+   363.3,
+   -0.4
+  ],
+  "air": [
+   -260.8,
+   347.1,
+   24.6
+  ]
+ },
+ {
+  "id": "09_high_-286_-301",
+  "fault": {
+   "kind": "high",
+   "what": "path",
+   "e": -286,
+   "n": -301.3,
+   "by": 3.37,
+   "along": 13,
+   "side": "Dartmouth",
+   "town": false,
+   "road": "-[f]#808",
+   "carved": true
+  },
+  "eye": [
+   -273.5,
+   -307.6,
+   44.72
+  ],
+  "at": [
+   -286,
+   -301.3,
+   43
+  ],
+  "air": [
+   -268.2,
+   -332.6,
+   68
+  ]
+ },
+ {
+  "id": "10_high_1309_-680",
+  "fault": {
+   "kind": "high",
+   "what": "carriageway",
+   "e": 1309.1,
+   "n": -679.8,
+   "by": 3.92,
+   "along": 9.5,
+   "side": "Kingswear",
+   "town": false,
+   "road": "-[v]#1223",
+   "carved": false
+  },
+  "eye": [
+   1295.9,
+   -675.3,
+   37.33
+  ],
+  "at": [
+   1309.1,
+   -679.8,
+   35.32
+  ],
+  "air": [
+   1287.2,
+   -651.2,
+   60.3
+  ]
+ },
+ {
+  "id": "11_thick_-1086_313",
+  "fault": {
+   "kind": "thick",
+   "what": "carriageway",
+   "e": -1086.2,
+   "n": 313.2,
+   "by": 2.88,
+   "along": 68,
+   "side": "Dartmouth",
+   "town": false,
+   "road": "Victoria Road[t]#561",
+   "carved": false
+  },
+  "eye": [
+   -1092.7,
+   300.8,
+   65.17
+  ],
+  "at": [
+   -1086.2,
+   313.2,
+   67.84
+  ],
+  "air": [
+   -1117.8,
+   295.8,
+   92.8
+  ]
+ },
+ {
+  "id": "12_buriededge_231_187",
+  "fault": {
+   "kind": "buried edge",
+   "what": "pavement",
+   "e": 230.6,
+   "n": 187.2,
+   "by": 2.51,
+   "along": 21.6,
+   "side": "Kingswear",
+   "town": true,
+   "road": "Brixham Road[s]#1138",
+   "carved": true
+  },
+  "eye": [
+   217,
+   183.7,
+   17.09
+  ],
+  "at": [
+   230.6,
+   187.2,
+   14.6
+  ],
+  "air": [
+   196.6,
+   199.1,
+   39.6
+  ]
+ },
+ {
+  "id": "13_high_464_-825",
+  "fault": {
+   "kind": "high",
+   "what": "steps",
+   "e": 464.1,
+   "n": -824.9,
+   "by": 3.36,
+   "along": 11,
+   "side": "Dartmouth",
+   "town": false,
+   "road": "-[f]#1192",
+   "carved": true
+  },
+  "eye": [
+   476,
+   -817.4,
+   30.41
+  ],
+  "at": [
+   464.1,
+   -824.9,
+   29.48
+  ],
+  "air": [
+   500.1,
+   -825.9,
+   54.5
+  ]
+ },
+ {
+  "id": "14_high_263_-552",
+  "fault": {
+   "kind": "high",
+   "what": "path",
+   "e": 263.3,
+   "n": -551.9,
+   "by": 3.46,
+   "along": 9.5,
+   "side": "Kingswear",
+   "town": false,
+   "road": "-[f]#1109",
+   "carved": true
+  },
+  "eye": [
+   249.9,
+   -555.9,
+   23.27
+  ],
+  "at": [
+   263.3,
+   -551.9,
+   17.97
+  ],
+  "air": [
+   228.8,
+   -541.4,
+   43
+  ]
+ },
+ {
+  "id": "15_high_-1196_-89",
+  "fault": {
+   "kind": "high",
+   "what": "carriageway",
+   "e": -1196.5,
+   "n": -89.1,
+   "by": 2.35,
+   "along": 18.5,
+   "side": "Dartmouth",
+   "town": false,
+   "road": "Waterpool Road[u]#574",
+   "carved": false
+  },
+  "eye": [
+   -1183.6,
+   -94.5,
+   109.18
+  ],
+  "at": [
+   -1196.5,
+   -89.1,
+   110.31
+  ],
+  "air": [
+   -1176.6,
+   -119.2,
+   135.3
+  ]
+ },
+ {
+  "id": "16_thick_562_-143",
+  "fault": {
+   "kind": "thick",
+   "what": "carriageway",
+   "e": 561.5,
+   "n": -142.7,
+   "by": 3.2,
+   "along": 39.5,
+   "side": "Kingswear",
+   "town": false,
+   "road": "Brookhill[r]#1164",
+   "carved": false
+  },
+  "eye": [
+   551.9,
+   -132.5,
+   38.9
+  ],
+  "at": [
+   561.5,
+   -142.7,
+   39.69
+  ],
+  "air": [
+   555.4,
+   -107.2,
+   64.7
+  ]
+ },
+ {
+  "id": "17_high_-132_-620",
+  "fault": {
+   "kind": "high",
+   "what": "carriageway",
+   "e": -132.1,
+   "n": -620,
+   "by": 4.72,
+   "along": 4.5,
+   "side": "Dartmouth",
+   "town": false,
+   "road": "Swannaton Road[u]#953",
+   "carved": false
+  },
+  "eye": [
+   -126.3,
+   -607.2,
+   54.07
+  ],
+  "at": [
+   -132.1,
+   -620,
+   52.72
+  ],
+  "air": [
+   -101.5,
+   -600.9,
+   77.7
+  ]
+ },
+ {
+  "id": "18_thick_382_-87",
+  "fault": {
+   "kind": "thick",
+   "what": "path",
+   "e": 381.5,
+   "n": -87,
+   "by": 2.48,
+   "along": 64.9,
+   "side": "Kingswear",
+   "town": true,
+   "road": "Beacon Road[f]#1128",
+   "carved": true
+  },
+  "eye": [
+   367.9,
+   -90.4,
+   29.72
+  ],
+  "at": [
+   381.5,
+   -87,
+   29.78
+  ],
+  "air": [
+   347.5,
+   -74.9,
+   54.8
+  ]
+ },
+ {
+  "id": "19_thick_-1023_-69",
+  "fault": {
+   "kind": "thick",
+   "what": "pavement",
+   "e": -1023.3,
+   "n": -69,
+   "by": 3.08,
+   "along": 40.5,
+   "side": "Dartmouth",
+   "town": false,
+   "road": "Waterpool Road[u]#574",
+   "carved": false
+  },
+  "eye": [
+   -1013.6,
+   -58.9,
+   103.89
+  ],
+  "at": [
+   -1023.3,
+   -69,
+   101.02
+  ],
+  "air": [
+   -988.1,
+   -61.4,
+   126
+  ]
+ },
+ {
+  "id": "20_thick_-1150_221",
+  "fault": {
+   "kind": "thick",
+   "what": "carriageway",
+   "e": -1149.9,
+   "n": 220.7,
+   "by": 3.66,
+   "along": 28.5,
+   "side": "Dartmouth",
+   "town": false,
+   "road": "Victoria Road[t]#561",
+   "carved": false
+  },
+  "eye": [
+   -1157.2,
+   208.7,
+   59.26
+  ],
+  "at": [
+   -1149.9,
+   220.7,
+   61.08
+  ],
+  "air": [
+   -1182.6,
+   205.5,
+   86.1
+  ]
+ },
+ {
+  "id": "21_high_-325_-158",
+  "fault": {
+   "kind": "high",
+   "what": "steps",
+   "e": -325.5,
+   "n": -158.1,
+   "by": 2.44,
+   "along": 15.9,
+   "side": "Dartmouth",
+   "town": false,
+   "road": "Southtown[s]#1008",
+   "carved": true
+  },
+  "eye": [
+   -327.3,
+   -144.2,
+   29.12
+  ],
+  "at": [
+   -325.5,
+   -158.1,
+   31
+  ],
+  "air": [
+   -309.6,
+   -125.8,
+   56
+  ]
+ },
+ {
+  "id": "22_high_-610_201",
+  "fault": {
+   "kind": "high",
+   "what": "carriageway",
+   "e": -610.5,
+   "n": 200.5,
+   "by": 1.85,
+   "along": 24,
+   "side": "Dartmouth",
+   "town": true,
+   "road": "Waterpool Road[u]#574",
+   "carved": false
+  },
+  "eye": [
+   -598.8,
+   208.1,
+   54.26
+  ],
+  "at": [
+   -610.5,
+   200.5,
+   55.54
+  ],
+  "air": [
+   -574.4,
+   200.1,
+   80.5
+  ]
+ },
+ {
+  "id": "23_thick_-1322_-77",
+  "fault": {
+   "kind": "thick",
+   "what": "pavement",
+   "e": -1322.4,
+   "n": -77.2,
+   "by": 2.85,
+   "along": 40,
+   "side": "Dartmouth",
+   "town": false,
+   "road": "Waterpool Road[u]#574",
+   "carved": false
+  },
+  "eye": [
+   -1308.6,
+   -75,
+   120.03
+  ],
+  "at": [
+   -1322.4,
+   -77.2,
+   119.52
+  ],
+  "air": [
+   -1289.6,
+   -92.1,
+   144.5
+  ]
+ },
+ {
+  "id": "24_thick_238_-38",
+  "fault": {
+   "kind": "thick",
+   "what": "pavement",
+   "e": 237.6,
+   "n": -38.2,
+   "by": 2.81,
+   "along": 39.5,
+   "side": "Kingswear",
+   "town": true,
+   "road": "Castle Road[r]#1125",
+   "carved": true
+  },
+  "eye": [
+   224,
+   -35.1,
+   48.22
+  ],
+  "at": [
+   237.6,
+   -38.2,
+   46.85
+  ],
+  "air": [
+   212.9,
+   -12,
+   71.9
+  ]
+ },
+ {
+  "id": "25_thick_-1843_1122",
+  "fault": {
+   "kind": "thick",
+   "what": "carriageway",
+   "e": -1842.6,
+   "n": 1122.1,
+   "by": 2.13,
+   "along": 68,
+   "side": "Dartmouth",
+   "town": false,
+   "road": "-[v]#261",
+   "carved": false
+  },
+  "eye": [
+   -1853.7,
+   1113.5,
+   20.08
+  ],
+  "at": [
+   -1842.6,
+   1122.1,
+   15.92
+  ],
+  "air": [
+   -1878.6,
+   1119.6,
+   40.9
+  ]
+ },
+ {
+  "id": "26_buriededge_-517_500",
+  "fault": {
+   "kind": "buried edge",
+   "what": "steps",
+   "e": -516.8,
+   "n": 499.9,
+   "by": 1.66,
+   "along": 26.6,
+   "side": "Dartmouth",
+   "town": true,
+   "road": "Newport Street[r]#738",
+   "carved": true
+  },
+  "eye": [
+   -505.8,
+   508.5,
+   11.79
+  ],
+  "at": [
+   -516.8,
+   499.9,
+   10.64
+  ],
+  "air": [
+   -480.9,
+   502.7,
+   35.6
+  ]
+ },
+ {
+  "id": "27_thick_-1119_-118",
+  "fault": {
+   "kind": "thick",
+   "what": "pavement",
+   "e": -1119.1,
+   "n": -117.6,
+   "by": 2.58,
+   "along": 41.5,
+   "side": "Dartmouth",
+   "town": false,
+   "road": "Waterpool Road[u]#574",
+   "carved": false
+  },
+  "eye": [
+   -1105.4,
+   -120.3,
+   102.75
+  ],
+  "at": [
+   -1119.1,
+   -117.6,
+   102.24
+  ],
+  "air": [
+   -1093.4,
+   -142.9,
+   127.2
+  ]
+ },
+ {
+  "id": "28_high_-732_70",
+  "fault": {
+   "kind": "high",
+   "what": "pavement",
+   "e": -732,
+   "n": 69.6,
+   "by": 2.69,
+   "along": 9.5,
+   "side": "Dartmouth",
+   "town": false,
+   "road": "Waterpool Road[u]#574",
+   "carved": false
+  },
+  "eye": [
+   -725.3,
+   81.9,
+   79.04
+  ],
+  "at": [
+   -732,
+   69.6,
+   78.74
+  ],
+  "air": [
+   -700.1,
+   86.4,
+   103.7
+  ]
+ },
+ {
+  "id": "29_thick_473_-102",
+  "fault": {
+   "kind": "thick",
+   "what": "carriageway",
+   "e": 472.5,
+   "n": -101.8,
+   "by": 2.5,
+   "along": 40.5,
+   "side": "Kingswear",
+   "town": false,
+   "road": "Beacon Lane[r]#1124",
+   "carved": true
+  },
+  "eye": [
+   459.1,
+   -97.9,
+   37.37
+  ],
+  "at": [
+   472.5,
+   -101.8,
+   35.84
+  ],
+  "air": [
+   449.3,
+   -74.2,
+   60.8
+  ]
+ },
+ {
+  "id": "30_buriededge_526_401",
+  "fault": {
+   "kind": "buried edge",
+   "what": "path",
+   "e": 526.3,
+   "n": 401.4,
+   "by": 2.29,
+   "along": 12,
+   "side": "Kingswear",
+   "town": false,
+   "road": "-[f]#1142",
+   "carved": true
+  },
+  "eye": [
+   521.1,
+   388.4,
+   13.41
+  ],
+  "at": [
+   526.3,
+   401.4,
+   7.14
+  ],
+  "air": [
+   496.6,
+   381,
+   32.1
+  ]
+ },
+ {
+  "id": "31_thick_-1234_136",
+  "fault": {
+   "kind": "thick",
+   "what": "carriageway",
+   "e": -1234.2,
+   "n": 135.8,
+   "by": 2.44,
+   "along": 42,
+   "side": "Dartmouth",
+   "town": false,
+   "road": "Victoria Road[t]#522",
+   "carved": false
+  },
+  "eye": [
+   -1240.6,
+   123.4,
+   52.92
+  ],
+  "at": [
+   -1234.2,
+   135.8,
+   51.66
+  ],
+  "air": [
+   -1265.7,
+   118.3,
+   76.7
+  ]
+ },
+ {
+  "id": "32_high_-275_262",
+  "fault": {
+   "kind": "high",
+   "what": "steps",
+   "e": -275.4,
+   "n": 262,
+   "by": 2.92,
+   "along": 7.1,
+   "side": "Dartmouth",
+   "town": true,
+   "road": "-[f]#927",
+   "carved": true
+  },
+  "eye": [
+   -269.7,
+   274.8,
+   0.41
+  ],
+  "at": [
+   -275.4,
+   262,
+   1.51
+  ],
+  "air": [
+   -244.9,
+   281.2,
+   26.5
+  ]
+ },
+ {
+  "id": "33_buriededge_42_56",
+  "fault": {
+   "kind": "buried edge",
+   "what": "pavement",
+   "e": 42.2,
+   "n": 56.3,
+   "by": 2.71,
+   "along": 8.1,
+   "side": "Dartmouth",
+   "town": true,
+   "road": "Fore Street[s]#1074",
+   "carved": true
+  },
+  "eye": [
+   30.6,
+   48.5,
+   5.59
+  ],
+  "at": [
+   42.2,
+   56.3,
+   5.84
+  ],
+  "air": [
+   6.1,
+   56.1,
+   30.8
+  ]
+ },
+ {
+  "id": "34_high_329_220",
+  "fault": {
+   "kind": "high",
+   "what": "path",
+   "e": 329.4,
+   "n": 219.9,
+   "by": 3.12,
+   "along": 6,
+   "side": "Kingswear",
+   "town": true,
+   "road": "-[f]#1119",
+   "carved": true
+  },
+  "eye": [
+   331.4,
+   206,
+   36.02
+  ],
+  "at": [
+   329.4,
+   219.9,
+   27.86
+  ],
+  "air": [
+   313.9,
+   187.4,
+   52.9
+  ]
+ },
+ {
+  "id": "35_high_162_-130",
+  "fault": {
+   "kind": "high",
+   "what": "path",
+   "e": 161.8,
+   "n": -130.1,
+   "by": 2.37,
+   "along": 10,
+   "side": "Kingswear",
+   "town": true,
+   "road": "-[f]#1100",
+   "carved": true
+  },
+  "eye": [
+   165.2,
+   -116.5,
+   8.08
+  ],
+  "at": [
+   161.8,
+   -130.1,
+   3.3
+  ],
+  "air": [
+   188.5,
+   -105.9,
+   28.3
+  ]
+ },
+ {
+  "id": "36_thick_80_-607",
+  "fault": {
+   "kind": "thick",
+   "what": "carriageway",
+   "e": 79.7,
+   "n": -606.9,
+   "by": 2.35,
+   "along": 40.5,
+   "side": "Dartmouth",
+   "town": false,
+   "road": "Castle Road[u]#1070",
+   "carved": true
+  },
+  "eye": [
+   93.7,
+   -606.2,
+   14.63
+  ],
+  "at": [
+   79.7,
+   -606.9,
+   11.74
+  ],
+  "air": [
+   110.7,
+   -625.3,
+   36.7
+  ]
+ },
+ {
+  "id": "37_thick_138_1353",
+  "fault": {
+   "kind": "thick",
+   "what": "carriageway",
+   "e": 137.6,
+   "n": 1353.4,
+   "by": 2.35,
+   "along": 40.5,
+   "side": "Dartmouth",
+   "town": false,
+   "road": "-[u]#1094",
+   "carved": false
+  },
+  "eye": [
+   127.7,
+   1363.3,
+   54.72
+  ],
+  "at": [
+   137.6,
+   1353.4,
+   52.86
+  ],
+  "air": [
+   130.5,
+   1388.7,
+   77.9
+  ]
+ },
+ {
+  "id": "38_thick_-1800_845",
+  "fault": {
+   "kind": "thick",
+   "what": "carriageway",
+   "e": -1800.3,
+   "n": 845.1,
+   "by": 2.25,
+   "along": 40,
+   "side": "Dartmouth",
+   "town": false,
+   "road": "-[u]#285",
+   "carved": false
+  },
+  "eye": [
+   -1786.5,
+   842.6,
+   56.71
+  ],
+  "at": [
+   -1800.3,
+   845.1,
+   52.45
+  ],
+  "air": [
+   -1774.4,
+   820.1,
+   77.5
+  ]
+ },
+ {
+  "id": "39_thick_-382_268",
+  "fault": {
+   "kind": "thick",
+   "what": "steps",
+   "e": -381.9,
+   "n": 268.2,
+   "by": 1.66,
+   "along": 72.7,
+   "side": "Dartmouth",
+   "town": true,
+   "road": "Higher Street[u]#837",
+   "carved": true
+  },
+  "eye": [
+   -383.3,
+   282.1,
+   9.09
+  ],
+  "at": [
+   -381.9,
+   268.2,
+   7.77
+  ],
+  "air": [
+   -365,
+   300,
+   32.8
+  ]
+ }
+]
