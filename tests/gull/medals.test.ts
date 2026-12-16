@@ -53,6 +53,7 @@ const CASES: Record<string, { earns: Tally; cls: number; short: Tally[] }> = {
   campaign: { earns: done('m6', { filesDone: [...CAMPAIGN_FILES] }), cls: 1, short: [done('m6', { filesDone: ['m1', 'm2', 'm3', 'm4', 'm6'] }), tally('m6', { filesDone: [...CAMPAIGN_FILES] })] },
   survey: { earns: tally('free', { surveyFixed: STATIONS.length }), cls: 3, short: [tally('free', { surveyFixed: SURVEY_AT[0]! - 1 }), tally('m1', { surveyFixed: STATIONS.length })] },
   cupola: { earns: tally('m4', { cupola: true }), cls: 1, short: [tally('m4')] },
+  'g.battery': { earns: tally('free', { passages: true }), cls: 1, short: [tally('free'), tally('m6', { passages: true })] },
   forecastle: { earns: tally('free', { focsle: true }), cls: 1, short: [tally('free')] },
   batteries: { earns: tally('free', { batteries: ['s75', 's125'] }), cls: 1, short: [tally('free', { batteries: ['s75'] })] },
   tunnel: { earns: tally('m5', { trainRoofOff: true }), cls: 1, short: [tally('m5', { rode: ['train'] })] },

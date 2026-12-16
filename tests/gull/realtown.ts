@@ -20,6 +20,7 @@ import { WATER } from './m1world';
 import { readInt16LE } from '../../src/gull/view/collisionData';
 import { addSceneryLists, type Lie, type SceneryList } from '../../src/gull/game/scenery';
 import { PLAY_BOUNDS } from '../../src/gull/game/playArea';
+import { passageRooms } from '../../src/gull/game/passages';
 import { tideDistance, tideReaches, type TideMaskSpec } from '../../src/gull/game/tideMask';
 
 /** The grids' directory. `GULL_GEO_DIR` points the tests at another bake of the town (an older one, say): a route that
@@ -168,5 +169,7 @@ export function realTown(waterLevel = WATER, lie: Lie = 'ebb'): World {
   const { grids, posts, scenery } = load();
   const w = new World({ grids, waterLevel, beyond: levelBeyond(grids), bounds: PLAY_BOUNDS, posts, tidal: tideReaches(realTideDistance()) });
   addSceneryLists(w, scenery, lie);
+  // (passages) the Old Battery's rooms, as the game adds them once the bake has hollowed it.
+  if (scenery.some((l) => l.kind === 'passages')) for (const r of passageRooms()) w.addRoom(r);
   return w;
 }

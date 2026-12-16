@@ -375,7 +375,10 @@ describe('what each file needs is not shut in', () => {
         const near = w.sceneryNear(p.e, p.n, RADIUS);
         // Inside one (more than a few centimetres), or under one (something over it within 3 m).
         const into = near.filter((s) => insideSolid2d(s, p.e, p.n) && p.h > s.h0 + 0.05 && p.h < s.h1 - 0.05);
-        const over = near.filter((s) => insideSolid2d(s, p.e, p.n) && s.h0 > p.h && s.h0 < p.h + 3);
+        // handoff: (passages) A place in a room of the world is under its ceiling on purpose (the Old Battery's
+        // casemates): a roof's underside over it is that ceiling, not a car's or a boat's.
+        const roomed = !!w.rooms.length && !!w.roomAt(p.e, p.n, p.h);
+        const over = near.filter((s) => insideSolid2d(s, p.e, p.n) && s.h0 > p.h && s.h0 < p.h + 3 && !(roomed && s.tag === 'roof'));
         if (into.length || over.length) bad.push(`${what} at (${p.e.toFixed(1)}, ${p.n.toFixed(1)}, ${p.h.toFixed(1)}): ${[...into, ...over].map((s) => s.tag).join(', ')}`);
       }
       console.log(`${id} (stream ${ebb}): ${spots.length} places checked${bad.length ? `; ${bad.join('; ')}` : ''}`);
