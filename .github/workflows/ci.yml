@@ -54,16 +54,18 @@ jobs:
           retention-days: 30
 
   unit:
-    # `npm test` in three parts, side by side with the build and the browser suites. Vitest deals the test files out by
-    # a hash of their names, so the parts are not equal: 3, 8 and 8 minutes on a busy four-core machine on 12 December.
-    # A new test file needs no change here. The site is published only if every part passes.
-    name: Unit tests (part ${{ matrix.shard }} of 3)
+    # The unit tests in five parts, side by side with the build and the browser suites. tools/unit-parts.cjs deals the
+    # test files out by their weight: Vitest's own --shard deals by a hash of their names, and on 16 December two of
+    # its three parts took 18 and 19 minutes (one was cancelled by this job's limit, and the publish with it) while the
+    # third took five. A new test file needs no change here; one that grows past a minute is added to that tool's
+    # list. The site is published only if every part passes.
+    name: Unit tests (part ${{ matrix.part }} of 5)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        part: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -71,7 +73,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm test -- --shard=${{ matrix.shard }}/3
+      - run: npx vitest run $(node tools/unit-parts.cjs ${{ matrix.part }} 5)
 
   e2e:
     # The browser suites, each on its own machine: together they took 31 to 38 minutes in one job (software WebGL
