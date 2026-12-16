@@ -184,3 +184,14 @@ All on this branch, judged by exit code:
   D94's chase would fill it).
 - Free flight: the tank's first lay rarely gets to fire on a stranger now that it waits for its introduction.
 - The jets' sitting seed is drawn with `Math.random` in the controller (app layer, allowed); tests use sitting 0.
+
+## The lead's notes at the merge (16 December)
+
+- Merged onto the branch that has agent `ground7`'s bake (the South Embankment's ranges, by File 1's ground).
+  `m7`, `m7walkin`, `coachJets`, `survey`, `tankGun`, `strangerFinishes7a`, `afloat`, `riverTraffic` there: 8 files,
+  121 tests, exit 0.
+- **A page under a web driver is always sitting 0** (`src/gull/app/game.ts`): the sitting is drawn with
+  `Math.random` once a page, and the browser suites and the picture tools must meet the same aircraft at the same
+  second on every run.
+- D94 is in the backlog as recommended, and is the first item of the next play agent's brief
+  (`reports/agents/briefs/homeward.md`), with D55's two second things and X-4.
