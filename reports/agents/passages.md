@@ -1,7 +1,7 @@
 # Agent passages: the Old Battery's passages (O-67)
 
 Brief: `reports/agents/briefs/passages.md`. Branch `agent/passages`, from `lead/ways16` (481d645), with `origin/main`
-(0949d81) merged. The owner asked for "a discoverable mission related to Dartmouth Castle passages". Of the brief's
+merged at 0949d81 and again at ac8cf95 (agent `craft`). The owner asked for "a discoverable mission related to Dartmouth Castle passages". Of the brief's
 three items, **item 1 (the passages as a place) is done**. **Item 2 (finding it) is half done**: Mother's line, the find
 and a medal are built, but the cabinet row and keeping the find in the player's progress are not. **Item 3 (File 8) is
 not started.**
@@ -116,6 +116,10 @@ not started.**
   The inside is not drawn at either opening.
 - I did not run `npm run e2e -- --only budget` or the whole `npm test`. The time went to the trial bakes and to the
   budget runs, which are the same views the suite caps.
+- After the merge of ac8cf95: lint 0, build 0, and on the trial bake `passages`, `m6`, `m6end`, `solids`, `camera`,
+  `landmarks67`, `medals`, `story`, `text` and `craft`: 10 files, 152 tests passed. The budget was measured before that
+  merge; my own parts are the same (the inside casts no shadow; drawing-only detail is in `landmark-fine`, which now
+  casts only into the two near maps), so +3,126 triangles at `m6_opening` balanced is the most it costs.
 - Pictures, at 960×540 on the high, low and default presets: `docs/screenshots/passages/`. There are five views: from
   the sea at a gull's height, from the lane at 1.8 m, casemate 2, the gun, and the passage.
 
