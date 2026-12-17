@@ -29,7 +29,7 @@ Branch `agent/critic8`, from `lead/round5-start` (ecade92: `main` a09d878 with a
 | Hazards in free flight | every hazard met on every start; the batteries marked the stranger on 8 of 20 (11 rounds at it, 8 hits, 23 at echoes); the tank laid 20 times and fired none; no jets' strike, no rotor strike; 0 to 3 tumbles, no beak emptied | scratch probe |
 | Load | title at 25.8 s (median of three) | `tools/measure-load.cjs` |
 | Budget | every view inside its caps; the lower preset at the Lower Ferry is 4.132 M of 4.15 M triangles | `tools/budget.cjs`, both presets |
-| Checks | ⟨CHECKS⟩ | logs in the scratch directory |
+| Checks | `npm run typecheck` exit 0, `npm run lint` exit 0, `npm test` exit 0 (221 files, 1,912 tests, 1,733 s), run once with the probes deleted | logs in the scratch directory |
 
 ## What I could not do or judge
 
