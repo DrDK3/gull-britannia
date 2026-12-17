@@ -44,10 +44,10 @@ By kind (the same classification probe on both):
 | kind | start | now |
 | --- | ---: | ---: |
 | at the grid's edge or beyond (edge) | 250 | 26 |
-| no shelf cut at all (uncut) | 220 | 40 |
-| shelf cut, but short (cutShort) | 171 | 40 |
-| a terrace's cut house (terracePiece) | 71 | 20 |
-| a road or path within 5 m (road) | 51 | 21 |
+| no shelf cut at all (uncut) | 220 | 34 |
+| shelf cut, but short (cutShort) | 171 | 43 |
+| a terrace's cut house (terracePiece) | 71 | 19 |
+| a road or path within 5 m (road) | 51 | 22 |
 
 Facades audit, walls facing the hill with under 1.8 m showing (now read against the drawn ground): 622 m becomes
 143 m, and 78 m with nothing showing becomes 40.4 m. Rows out of line: 201, where the limit was 220 (it is now 201).
@@ -119,7 +119,99 @@ What they show:
 
 ## Verification
 
-RESULTS
+Every run on this branch merged with `origin/main` at a09d878. Exit codes are each command's own.
+
+### Commands
+
+| command | result |
+| --- | --- |
+| `npm run typecheck` | 0 |
+| `npm run lint` | 0 |
+| `npm run build` | 0 |
+| `npm test`, on the trial bake | 1: 219 of 221 files passed, 1911 of 1913 tests |
+| `npm test`, final (unbaked, as committed) | 0: 221 of 221 files, 1913 of 1913 tests |
+| `npm run e2e -- --only budget` | 0: 32 of 32 checks passed, on the trial bake's build |
+
+- **The trial-bake run.** Its two failures were `firststarts1` and `firststarts2`, timed out at 600 s while the budget
+  runs and another agent's browser shared the machine. Run again alone they passed: 3 of 3, exit 0.
+- **The named tests, on the trial bake**, in one run, every file passed: 34 files, 209 tests, exit 0. The list was:
+  - the audits: sunken, wayAudit, roadAudit, facadeAudit, hillCut, contour;
+  - the town's people and traffic: peopleTown, townsfolk, filesFeet, feet, patrols, tankPatrol, roadTraffic,
+    ferryQueues, trains, trainsPilot;
+  - kingswear3, kingswear4, kingswear5, monuments, listed, inns;
+  - the pilots m1pilot to m7pilot, strangerFinishes1, strangerFinishes34, strangerFinishes5;
+  - carsAndPeople and riverTraffic.
+- **After the last changes** (the bench and the sill worked out once, a sill reading three points of the drawn ground,
+  the performance preset's banks from 0.12 m), all drawing only: tests/fabric, contour, kingswear4 and kingswear5
+  passed again (87 of 87).
+
+### Audits: start (d1837cd) and now
+
+Each NOW in the tests is set to what this branch reaches.
+
+| audit | start | now |
+| --- | --- | --- |
+| sunken | see the tables above | see the tables above |
+| facades: walls facing the hill, under 1.8 m showing / nothing showing | 622 m / 78 m | 143 m / 40.4 m |
+| ways: buried edge | 2516 | 2415 |
+| ways: buried | 1425 | 1344 |
+| ways: gap | 526 | 470 |
+| ways: hole | 152 | 150 |
+| ways: thick | 5604 | 5604 |
+| ways: high | 4006 | 4150 (rises: D136) |
+| ways: step | 225 | 245 (rises: D136) |
+| ways: high over 1 m | 409 | 460 (rises: D136) |
+| roads: buried | 566 | 546 |
+| roads: floating | 182 | 182 |
+| contour: Lower Contour Road's floating points | 2 | 15 (rises: D135) |
+
+### Trial bake
+
+On the merge with a09d878: `npm run build && npm run bake:collision && npm run bake:diff && npm run build`, each
+exit 0. Afterwards `git checkout -- public/geo`.
+
+| grid | cells changed | squares of 20 m |
+| --- | ---: | ---: |
+| collision-town (0.5 m) | 34,949 | 134 |
+| collision-north (0.5 m) | 2,086 | 10 |
+| collision-college | 0 | 0 |
+| collision-kingswear (0.5 m) | 14,998 | 54 |
+| collision-castle | 0 | 0 |
+| collision-harbour (2 m) | 18,167 | 802 |
+| collision-range (2 m) | 1,029 | 73 |
+| collision-hill (2 m) | 15,243 | 764 |
+| collision-creek (2 m) | 3,200 | 177 |
+| **in all** | **89,672** | |
+
+- **The lists:** the scenery's `cars` changed, 19 of 308 (the parked cars on the benched lanes).
+- **Where the cells move:**
+  - every change is up (houses raised), except at the Brixham Road junction, where (240, 180) goes down 3.47 m and
+    (120, 120) goes down 2.13 m (the tar cleared);
+  - the largest rises are 3.5 m: the old town by (-300, -60), the hill west of the Embankment, Kingswear by (40, 0)
+    to (140, -40), Sandquay's (-340, 1160) by 3.16 m.
+- **Every file's scripted flight passed on it** (above).
+
+### Budget (`tools/budget.cjs`, the four capped views; start d1837cd, then this branch)
+
+| view | balanced triangles | cap | performance triangles | cap |
+| --- | --- | ---: | --- | ---: |
+| s05_town_roofs_oblique | 8.58 M → 8.63 M | 8.80 M | 3.59 M → 3.60 M | 3.65 M |
+| s08_lower_ferry | 8.50 M → 8.57 M | 8.75 M | 4.137 M → 4.145 M | 4.15 M |
+| m1_opening | 11.36 M → 11.42 M | 11.65 M | 4.07 M → 4.08 M | 4.20 M |
+| m6_opening | 13.74 M → 13.79 M | 13.90 M | 3.99 M → 3.99 M | 4.05 M |
+
+- **Draw calls** are within 7 of the start on every view.
+- **The roads mesh at low detail:** the banks drawn from 3 cm took it from 421 k to 563 k triangles, and s08 to
+  4.20 M, over its cap. At low detail the banks are drawn from 0.12 m, as before (445 k). s08's margin under its cap
+  is now 4.5 k triangles.
+- **At high detail** the roads mesh is 433 k → 574 k triangles.
+
+### Load (`tools/measure-load.cjs`, 3 runs, median time to the title)
+
+- **Main (a09d878) and this branch, back to back:** 21.6 s and 21.8 s.
+- **An earlier pair**, before I cached the bench and cut the sill's reads: 26.2 s and 28.0 s.
+- **In node:** the town's builder takes 5.9 s (start 5.2 s) and the roads mesh 1.44 s (start 1.03 s).
+- The machine was shared throughout (load average about 5), so single figures move by seconds.
 
 ## What is left
 
