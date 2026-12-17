@@ -203,7 +203,7 @@ const DRAPE_BATTER = 1.5;
 const DRAPE_BATTER_MAX = 8;
 /** Gull Britannia: (platforms) how far (m) a bench's bank goes into the turf at its foot: between two samples the 8 m ground may lie lower than the line of feet. */
 const DRAPE_SINK = 0.3;
-/** Gull Britannia: (platforms) a benched lane's bank is drawn wherever its edge stands this far (m) over the ground: between two samples the ground may fall further. */
+/** Gull Britannia: (platforms) a benched lane's bank is drawn wherever its edge stands this far (m) over the ground: between two samples the ground may fall further. Not at low detail (the performance preset), where FACE_DROP_M stands: 3 cm took the roads from 421 k to 563 k triangles and s08 over its cap. */
 const DRAPE_FACE_M = 0.03;
 /** Gull Britannia: (platforms) a draped road's end lies on the ground for the first of these (m), and takes its bench by the second. */
 const DRAPE_EASE_M = [3, 12] as const;
@@ -1962,7 +1962,7 @@ export class RoadNetwork {
             // Gull Britannia: (platforms) on a draped road also the sample either side of a gap in the pavement: the pavement
             // and its bank stop a whole step short of where this bank starts, and a benched lane stood over the gap on nothing.
             const open = (k: number) => !kerbed(k) || (!!p.drape?.[k] && ((k > 0 && !kerbed(k - 1)) || (k + 1 < N && !kerbed(k + 1))));
-            face(p, k0, k1, edge, h, (k) => Math.min(foot(k), p.h[k]! + c(k)) - 0.3 - c(k), town ? WALL : BANK, town ? KIND.wall : KIND.bank, side, (k) => (p.pave <= 0 || open(k)) && p.h[k]! + c(k) - foot(k) > (p.drape?.[k] ? DRAPE_FACE_M : FACE_DROP_M), plain);
+            face(p, k0, k1, edge, h, (k) => Math.min(foot(k), p.h[k]! + c(k)) - 0.3 - c(k), town ? WALL : BANK, town ? KIND.wall : KIND.bank, side, (k) => (p.pave <= 0 || open(k)) && p.h[k]! + c(k) - foot(k) > (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DROP_M), plain);
           }
           // Gull Britannia: (roads) at low detail a pavement's back is still drawn where it stands well over the ground.
           if (p.pave > 0 && low) {
