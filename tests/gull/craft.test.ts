@@ -127,3 +127,21 @@ describe('craft: vessels', () => {
     });
   });
 });
+
+// Round "coachwork": the road dirt is a vertex attribute (`aTint`) that mergeParts reads; the deck loads and the
+// vessels merge a car's parts with three's mergeGeometries, which fails (and drew nothing) when only some had it.
+describe('the parts of a car merge for the decks and the vessels', () => {
+  it('every car type merges', async () => {
+    const { carParts } = await import('../../src/render/carShape');
+    const { mergeGeometries } = await import('three/addons/utils/BufferGeometryUtils.js');
+    for (const t of [0, 1, 2, 3] as const) {
+      for (const light of [false, true]) {
+        const parts = carParts(t, light).map((p) => (p.geo.index ? p.geo.toNonIndexed() : p.geo));
+        for (const g of parts) if (!g.getAttribute('normal')) g.computeVertexNormals();
+        const names = (g: THREE.BufferGeometry) => Object.keys(g.attributes).filter((n) => n !== 'uv').sort().join(',');
+        expect(new Set(parts.map(names)).size, `type ${t}`).toBe(1);
+        expect(mergeGeometries(parts.map((g) => { const c = g.clone(); c.deleteAttribute('uv'); return c; }))).not.toBeNull();
+      }
+    }
+  });
+});

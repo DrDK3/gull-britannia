@@ -30,6 +30,9 @@ export type Role =
   /** Gull Britannia: (craft) painted or plated steel: a wheel, a rim, a nut, a grab rail. */
   | 'steel';
 
+/** Gull Britannia: (coachwork) a headlamp's lens: pale, faintly blue, not the white of a plate's letters. */
+const LENS = 0xdfe5e6;
+
 /** Fixed colours (sRGB hex) for every role but the body, which takes the instance's paint. */
 export const ROLE_COLOUR: Record<Exclude<Role, 'body'>, number> = {
   glass: 0x1d242b,
@@ -182,6 +185,24 @@ export class Kit {
     this.parts.push(this.use ? { geo, role, colour, use: this.use } : { geo, role, colour });
   }
 
+  /**
+   * Gull Britannia: (coachwork) a part in two forms: near, the plain one is measured (the solid shape as it was) and the
+   * finer one drawn in its place; far, or inside a block that is measured only, the plain one alone; inside a block that
+   * is drawn only (or loose), the finer one alone.
+   */
+  fine(plain: () => void, finer: () => void): void {
+    if (this.far || this.use === 'measure') {
+      plain();
+      return;
+    }
+    if (this.use) {
+      finer();
+      return;
+    }
+    this.as('measure', plain);
+    this.as('draw', finer);
+  }
+
   /** Gull Britannia: (craft) the parts `fn` adds are for `use` only (Part.use). */
   as(use: PartUse, fn: () => void): void {
     const was = this.use;
@@ -330,19 +351,55 @@ export class Kit {
 
   /** Round headlamps both sides: a chrome rim and the glass. */
   headlamps(zNose: number, y: number, x: number, r = 0.09): void {
-    for (const s of [-1, 1]) {
-      this.cyl('chrome', r * 1.12, r * 1.12, 0.06, 'z', s * x, y, zNose + 0.03, 10);
-      this.cyl('light', r, r, 0.02, 'z', s * x, y, zNose - 0.005, 10);
-    }
+    // Gull Britannia: (coachwork) near, a turned chrome bezel round a domed lens (they were flat white discs).
+    this.fine(
+      () => {
+        for (const s of [-1, 1]) {
+          this.cyl('chrome', r * 1.12, r * 1.12, 0.06, 'z', s * x, y, zNose + 0.03, 10);
+          this.cyl('light', r, r, 0.02, 'z', s * x, y, zNose - 0.005, 10);
+        }
+      },
+      () => {
+        for (const s of [-1, 1]) {
+          const bezel = new THREE.LatheGeometry([[r * 0.98, 0.0], [r * 1.18, 0.012], [r * 1.12, 0.06]].map(([a, b]) => new THREE.Vector2(a, b)), 10);
+          // The lathe's axis is y: turned to point aft from the lamp's face.
+          bezel.rotateX(Math.PI / 2);
+          this.add('chrome', bezel.translate(s * x, y, this.z(zNose)));
+          const lens = new THREE.SphereGeometry(r, 10, 3, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.32, 1).rotateX(-Math.PI / 2);
+          this.add('light', lens.translate(s * x, y, this.z(zNose + 0.004)), LENS);
+        }
+      },
+    );
   }
 
   /** A chrome bumper across the front or back with two over-riders and short returns round the corners. */
   bumper(zNose: number, y: number, width: number, front: boolean, role: Role = 'chrome'): void {
     const dir = front ? 1 : -1;
-    this.box(role, width, 0.1, 0.08, 0, y, zNose);
-    if (this.far) return;
-    this.pair(role, 0.05, 0.1, 0.22, width / 2 - 0.02, y, zNose + dir * 0.1);
-    this.pair(role, 0.06, 0.2, 0.1, width * 0.28, y + 0.04, zNose - dir * 0.03);
+    // Gull Britannia: (coachwork) near, a blade of rounded section whose ends wrap round the corners, and two
+    // over-riders standing up off it as rounded posts (it was three boxes).
+    this.fine(
+      () => {
+        this.box(role, width, 0.1, 0.08, 0, y, zNose);
+        if (this.far) return;
+        this.pair(role, 0.05, 0.1, 0.22, width / 2 - 0.02, y, zNose + dir * 0.1);
+        this.pair(role, 0.06, 0.2, 0.1, width * 0.28, y + 0.04, zNose - dir * 0.03);
+      },
+      () => {
+        const blade = new THREE.CylinderGeometry(0.05, 0.05, width - 0.1, 8, 1, true).rotateZ(Math.PI / 2).scale(1, 1, 0.8);
+        this.add(role, blade.translate(0, y, this.z(zNose)));
+        for (const s of [-1, 1]) {
+          // The end: a quarter turn of the blade round the corner, then a short return along the side.
+          const turn = new THREE.TorusGeometry(0.05, 0.05, 6, 3, Math.PI / 2).rotateX(Math.PI / 2);
+          // Laid flat, the quarter runs from +x round to +z; turned so that it runs from the blade's end to the return.
+          turn.rotateY(s > 0 ? (front ? Math.PI / 2 : 0) : front ? Math.PI : -Math.PI / 2);
+          this.add(role, turn.translate(s * (width / 2 - 0.1), y, this.z(zNose + dir * 0.05)));
+          const ret = new THREE.CylinderGeometry(0.045, 0.045, 0.14, 6, 1).rotateX(Math.PI / 2).scale(0.8, 1, 1);
+          this.add(role, ret.translate(s * (width / 2 - 0.05 + 0.005), y, this.z(zNose + dir * 0.12)));
+          const over = new THREE.CapsuleGeometry(0.03, 0.13, 1, 6).scale(1, 1, 1.2);
+          this.add(role, over.translate(s * width * 0.28, y + 0.04, this.z(zNose - dir * 0.03)));
+        }
+      },
+    );
   }
 }
 
@@ -449,10 +506,13 @@ export function mergeParts(parts: readonly Part[], paintWhite = true, finish: bo
     const ps = g.getAttribute('position');
     const ns = g.getAttribute('normal');
     const isPaint = p.role === 'body' && p.colour === undefined ? 1 : 0;
+    // Gull Britannia: (coachwork) `aTint` on a part's geometry darkens its colour (or the paint) vertex by vertex: road dirt.
+    const tint = g.getAttribute('aTint');
     for (let i = 0; i < ps.count; i++) {
       pos.push(ps.getX(i), ps.getY(i), ps.getZ(i));
       nor.push(ns.getX(i), ns.getY(i), ns.getZ(i));
-      col.push(c.r, c.g, c.b);
+      if (tint) col.push(c.r * tint.getX(i), c.g * tint.getY(i), c.b * tint.getZ(i));
+      else col.push(c.r, c.g, c.b);
       paint.push(isPaint);
       const f = finish ? (finish === 'matt' && p.role === 'body' ? MATT_PAINT : ROLE_FINISH[p.role]) : undefined;
       fin.push(f ? f[0] : 0, f ? f[1] : 0);
