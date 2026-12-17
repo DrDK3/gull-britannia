@@ -5,6 +5,9 @@ import { Kit, VMAT, cabin, hull, lifebuoy, navLights, place, rail, type Hull } f
 import { addPerson, bench, deckHalfOver, ensign, lettering, wake, type VesselModels } from '../traffic';
 import { buildM5Prop } from '../../gull/view/m5props';
 import { FREEBOARD, HALF_LEN, RAMP_END, RAMP_HALF } from '../../gull/game/m5ferry';
+import { fitOut } from './fitOut';
+import { anchor, bitts, bollard, coil, deckLight, fairlead, grabRail, horn, ladder, sidelightScreen, tyreFender, windowFrames } from './deckGear';
+import { nearOnly } from './nearDetail';
 
 /**
  * The river's ferries and passenger boats as they were in June 1967 (docs/1967/afloat.md), drawn in place of
@@ -138,8 +141,31 @@ export function tug1967(seed = 0): THREE.Group {
   for (const x of [-0.7, 0.7]) kit.rod(V(x, h.deck(3), 3), V(x, h.deck(3) + 0.55, 3), 0.11, VMAT.paint, K67.black);
   kit.rod(V(-0.7, h.deck(3) + 0.42, 3), V(0.7, h.deck(3) + 0.42, 3), 0.06, VMAT.paint, K67.black);
   kit.box(1.2, 0.12, 1.2, VMAT.paint, K67.buff, 0, h.deck(2) + 0.06, 2);
+  // Gull Britannia: (vessels) her gear, drawing only and drawn close to (deckGear.ts, nearDetail.ts): the plating's
+  // seams, bitts on the foredeck and on her quarters, fairleads, an anchor in each hawse, the sidelights' screens on the
+  // wheelhouse, a horn, a grab rail round its top and a ladder up its back, a deck light, the towing line coiled aft.
+  kit.drawing(() => {
+    fitOut(kit, h, { L, topsides: K67.black, strake: K67.buff, seams: 'plating', cleats: false });
+    const bz = -L / 2 + 1.35;
+    bitts(kit, 0, h.deck(bz), bz, K67.black, { yaw: Math.PI / 2, r: 0.1, h: 0.42 });
+    for (const s of [-1, 1]) {
+      const fz = -L / 2 + 0.85;
+      fairlead(kit, s * Math.max(0.2, h.deckHalf(fz) - 0.05), h.sheer(fz), fz, K67.black, 0, 0.26);
+      const az = -L / 2 + 1.15;
+      anchor(kit, s * h.half(az), h.sheer(az) - 0.78, az, s, 0.5);
+      const qz = L / 2 - 0.75;
+      bollard(kit, s * (h.deckHalf(qz) - 0.35), h.deck(qz), qz, K67.black, 0.09, 0.32);
+      sidelightScreen(kit, s * 1.08, wy + 1.42, wz - 0.25, s);
+    }
+    horn(kit, 0.55, wy + 2.12, wz - 0.85);
+    const ry = wy + 1.98;
+    grabRail(kit, [V(-0.95, ry, wz + 1.0), V(-0.95, ry, wz - 1.0), V(0.95, ry, wz - 1.0), V(0.95, ry, wz + 1.0)], K67.buff, 0.14);
+    ladder(kit, V(-0.55, wy, wz + 1.23), V(-0.55, ry + 0.1, wz + 1.23), 0.36, K67.buff);
+    deckLight(kit, 0.6, wy + 1.75, wz + 1.27);
+    coil(kit, -0.75, h.deck(3.9), 3.9, 0.3);
+  });
   addPerson(kit, 0.4, wy, wz + 0.2, 0, 11);
-  g.add(kit.build('tug-hull'));
+  g.add(nearOnly(kit.build('tug-hull')));
   // Her name on her bows: Hauley IV (1965) or Hauley V (1966), the two that ran the floats in 1967.
   nameOnHull(g, h, seed % 2 ? 'HAULEY V' : 'HAULEY IV', -L * 0.3, { width: 2.2, height: 0.3, drop: 0.32 });
   navLights(g, { length: L, beam: B, mastY: wy + 3.6, mastZ: wz + 0.4, sideY: wy + 1.5, ram: true, role: 'towing-alongside' });
@@ -195,7 +221,30 @@ export function float1967(length: number, beam: number): THREE.Group {
     bar.add(bk.build('gate'));
     g.add(bar);
   }
-  g.add(kit.build('float'));
+  // Gull Britannia: (vessels) her gear, drawing only and drawn close to: the plating's seams, timber wheel guards along
+  // the car deck, a bollard at each corner of her walkways, a hand winch at the foot of each gallows for the ramp's
+  // chains, and the posts' raking braces.
+  kit.drawing(() => {
+    fitOut(kit, h, { L: length, topsides: K67.black, strake: 0x4a3c2c, seams: 'plating', cleats: false });
+    for (const s of [-1, 1]) {
+      kit.box(0.16, 0.12, deckL - 3.2, VMAT.paint, 0x5e5040, s * (beam / 2 - walk - 0.26), deckY + 0.06, 0);
+      for (const e of [-1, 1]) {
+        const z = e * (deckL / 2 - 0.4);
+        bollard(kit, s * (beam / 2 - 0.42), deckY + 0.06, e * (deckL / 2 - 1.1), 0x2b2e33, 0.1, 0.32);
+        // The winch: a frame on the walkway beside the posts, a drum across it and a crank.
+        const wx = s * (half + 0.48);
+        const wz = z - e * 1.05;
+        kit.box(0.34, 0.5, 0.42, VMAT.paint, 0x2b2e33, wx, deckY + 0.31, wz);
+        kit.add(new THREE.CylinderGeometry(0.13, 0.13, 0.4, 8).rotateZ(Math.PI / 2), VMAT.paint, 0x55524c, place(wx, deckY + 0.62, wz));
+        kit.rod(V(wx + s * 0.22, deckY + 0.62, wz), V(wx + s * 0.22, deckY + 0.42, wz + 0.22), 0.02, VMAT.paint, 0x2b2e33, 4);
+        // The chain led from the winch's drum up to the beam's sheave.
+        kit.rod(V(wx, deckY + 0.7, wz), V(s * (half - 0.4), deckY + 2.95, z), 0.018, VMAT.paint, 0x2b2e33, 4);
+        // Each pair of posts braced inboard down to the deck.
+        kit.rod(V(s * half, deckY + 2.2, z - e * 0.35), V(s * half, deckY + 0.05, z - e * 1.55), 0.06, VMAT.paint, K67.white, 6);
+      }
+    }
+  });
+  g.add(nearOnly(kit.build('float')));
   // Her name along both sides, white on black, on the plating below the deck's edge (it stood a hand above it).
   nameOnHull(g, h, 'DARTMOUTH FERRY FLOAT II', 0, { width: Math.min(length * 0.6, 14), height: 0.42, drop: 0.36, font: '700 120px Georgia, serif' });
   // Cars two abreast in three rows, foot passengers on the walkways (src/render/deckLoad.ts).
@@ -217,13 +266,19 @@ export function float1967(length: number, beam: number): THREE.Group {
     const w = 2 * half - 0.3;
     rk.box(w, 0.16, plate, VMAT.paint, 0x5e5446, 0, 0, (end * plate) / 2);
     for (let k = 0; k < 5; k++) rk.box(w, 0.04, 0.08, VMAT.paint, 0x3a3631, 0, 0.09, end * (0.4 + k * 0.7));
-    for (const s of [-1, 1]) {
-      rk.box(0.12, 0.3, plate, VMAT.paint, K67.black, s * (w / 2 + 0.06), 0.1, (end * plate) / 2);
-      // A chain from the ramp's lip up towards the gallows beam (it swings with the ramp: a fair likeness).
-      rk.rod(V(s * (w / 2 - 0.3), 0.15, end * (plate - 0.2)), V(s * (w / 2 - 0.3), 2.9, end * 0.2), 0.03, VMAT.paint, 0x2b2e33, 4);
-    }
+    for (const s of [-1, 1]) rk.box(0.12, 0.3, plate, VMAT.paint, K67.black, s * (w / 2 + 0.06), 0.1, (end * plate) / 2);
     pivot.add(rk.build('ramp'));
     g.add(pivot);
+    // Gull Britannia: (the lead, O-68) the ramp's two chains, from its lip to the sheaves on the gallows beam, laid
+    // between the two wherever the ramp is (layChains, each frame through `sync`). As rods fixed to the ramp they
+    // never met the beam, and with the ramp down on a slip they leaned out over the water with nothing at their heads.
+    const ck = new Kit();
+    for (const s of [-1, 1]) ck.rod(V(s * (half - 0.4), 0, 0), V(s * (half - 0.4), 1, 0), 0.03, VMAT.paint, 0x2b2e33, 4);
+    const chains = ck.build('ramp-chains');
+    chains.name = end < 0 ? 'chains-bow' : 'chains-stern';
+    chains.userData.chain = { lip: [0.15, end * (plate - 0.2)], top: [deckY + 2.9, end * (deckL / 2 - 0.4)] } satisfies ChainRun;
+    g.add(chains);
+    layChains(chains, pivot);
   }
   navLights(g, { length: deckL, beam, mastY: deckY + 3.4, mastZ: deckL / 2 - 0.4, sideY: deckY + 2.4, role: 'towed-alongside' });
   return g;
@@ -258,6 +313,40 @@ export function bridge1967(): THREE.Group {
   g.userData.deckLayout = layout;
   g.userData.no7 = true;
   return g;
+}
+
+/** A ramp's chains: the lip's place in the ramp's own frame (y, z) and the sheaves' in the vessel's (y, z). */
+interface ChainRun {
+  lip: [number, number];
+  top: [number, number];
+}
+
+/** Lay a ramp's pair of chains (unit rods along y) from its lip, wherever the ramp has turned to, up to the sheaves. */
+function layChains(chains: THREE.Object3D, ramp: THREE.Object3D): void {
+  const c = chains.userData.chain as ChainRun;
+  const a = ramp.rotation.x;
+  // The lip in the vessel's frame: the ramp's own point turned about its hinge.
+  const y = ramp.position.y + c.lip[0] * Math.cos(a) - c.lip[1] * Math.sin(a);
+  const z = ramp.position.z + c.lip[0] * Math.sin(a) + c.lip[1] * Math.cos(a);
+  const dy = c.top[0] - y;
+  const dz = c.top[1] - z;
+  chains.position.set(0, y, z);
+  chains.rotation.set(Math.atan2(dz, dy), 0, 0);
+  chains.scale.set(1, Math.hypot(dy, dz), 1);
+}
+
+/** The Lower Ferry's float: her ramps' chains follow the ramps (the traffic's view turns those just after this). */
+function syncFloat(body: THREE.Object3D): void {
+  const ud = body.userData as { chains?: [THREE.Object3D, THREE.Object3D][] };
+  if (!ud.chains) {
+    ud.chains = [];
+    for (const [c, r] of [['chains-bow', 'ramp-bow'], ['chains-stern', 'ramp-stern']] as const) {
+      const chains = body.getObjectByName(c);
+      const ramp = body.getObjectByName(r);
+      if (chains && ramp) ud.chains.push([chains, ramp]);
+    }
+  }
+  for (const [chains, ramp] of ud.chains) layChains(chains, ramp);
 }
 
 const UPV = new THREE.Vector3(0, 1, 0);
@@ -337,7 +426,29 @@ export function gilbert1967(length: number, beam: number, seed: number): THREE.G
   for (const s of [-1, 1]) bench(kit, s * (deckHalfOver(h, az - al / 2, az + al / 2) - 0.3), h.deck(az), az, al, -s, 2, seed + 10 + s);
   for (let i = 0; i < 3; i++) addPerson(kit, (i - 1) * 0.7, h.deck(-L * 0.38), -L * 0.36 + (i % 2) * 0.5, Math.PI, seed + 30 + i);
   ensign(g, kit, 0, h.sheer(L / 2 - 0.3), L / 2 - 0.4);
-  g.add(kit.build('passenger-ferry'));
+  // Gull Britannia: (vessels) her gear, drawing only and drawn close to: her planking, the saloon's window frames, a grab
+  // rail along its roof, bitts and fairleads forward, an anchor at each bow, the sidelights' screens on the wheelhouse,
+  // a horn on the funnel, bollards on her quarters and tyres over her side for the pontoons.
+  kit.drawing(() => {
+    fitOut(kit, h, { L, topsides: K67.black, strake: K67.varnish, seams: 'carvel', cleats: false });
+    const sw = (beam - 0.9) / 2;
+    const roofY = sy + 1.75 + 0.09;
+    for (const s of [-1, 1]) {
+      windowFrames(kit, s * sw, s, sy + 1.75 * 0.42, sy + 1.75 * 0.82, sz - sl / 2 + 0.9, sz + sl / 2 - 0.5, 1.05, K67.varnish);
+      grabRail(kit, [V(s * (sw - 0.15), roofY, wz + 1.1), V(s * (sw - 0.15), roofY, sz + sl / 2 - 0.4)], K67.varnish, 0.1);
+      const lz = -L / 2 + 0.95;
+      fairlead(kit, s * Math.max(0.2, h.deckHalf(lz) - 0.05), h.sheer(lz), lz, 0x9a9a92, 0, 0.24);
+      anchor(kit, s * h.half(-L / 2 + 1.3), h.sheer(-L / 2 + 1.3) - 0.8, -L / 2 + 1.3, s, 0.45);
+      const qz = L / 2 - 0.8;
+      bollard(kit, s * (h.deckHalf(qz) - 0.3), h.deck(qz), qz, 0x9a9a92, 0.07, 0.26);
+      sidelightScreen(kit, s * 0.98, sy + 1.84 + 0.75, wz - 0.25, s);
+      // (The first hangs clear of her name's last letter: at -0.18 L it hung over it.)
+      for (const z of [-L * 0.13, L * 0.05, L * 0.28]) tyreFender(kit, s * (h.half(z) + 0.14), h.sheer(z) - 0.55, z, s, h.sheer(z) + 0.02);
+    }
+    bitts(kit, 0, h.deck(-L / 2 + 1.6), -L / 2 + 1.6, 0x9a9a92, { yaw: Math.PI / 2, r: 0.075, h: 0.34 });
+    horn(kit, 0, sy + 1.84 + 1.15, fz - 0.47);
+  });
+  g.add(nearOnly(kit.build('passenger-ferry')));
   // Her name on her bows: one of British Railways' two Gilberts.
   nameOnHull(g, h, seed % 2 ? 'HUMPHREY GILBERT' : 'ADRIAN GILBERT', -L * 0.3, { width: 4.2, height: 0.42, drop: 0.42 });
   navLights(g, { length: L, beam, mastY: sy + 4.4, mastZ: wz, sideY: sy + 2.6 });
@@ -442,7 +553,26 @@ export function rds1967(length: number, beam: number, seed: number, people = tru
     lifebuoy(kit, s * (h.deckHalf(fz) - 0.05), fy + 1.0, fz + fl / 2 + 0.2, s);
   }
   ensign(g, kit, 0, h.sheer(L / 2 - 0.3), L / 2 - 0.4);
-  g.add(kit.build(big ? 'river-cruiser' : 'river-boat'));
+  // Gull Britannia: (vessels) her gear, drawing only and drawn close to: a
+  // rail along the saloon's roof each side to the flying bridge's, bitts and fairleads forward and aft, an anchor at
+  // each bow (the big boats), the sidelights' screens on the wheelhouse, a horn, the awning's scalloped valance.
+  kit.drawing(() => {
+    // No plating lines on her: drawn proud of the shell they stood through the saloon's side (tests/gull/fittings.test.ts).
+    const rw = (beam - 1.4) / 2;
+    for (const s of [-1, 1]) {
+      rail(kit, [V(s * rw, wy, fz - fl / 2 + 0.7), V(s * rw, wy, fz + fl / 2 - 0.2)], 0.9, { spacing: 1.0, colour: K67.white, material: VMAT.paint, r: 0.03 });
+      for (const z of [-L / 2 + 1.0, L / 2 - 0.9]) fairlead(kit, s * Math.max(0.25, h.deckHalf(z) - 0.08), h.sheer(z), z, 0x9a9a92, 0, 0.3);
+      if (big) anchor(kit, s * h.half(-L / 2 + 1.6), h.sheer(-L / 2 + 1.6) - 0.95, -L / 2 + 1.6, s, 0.55);
+      sidelightScreen(kit, s * ((big ? 2.4 : 2.0) / 2 + 0.03), wy + 1.0, wz - 0.2, s);
+    }
+    for (const z of [-L / 2 + 1.7, L / 2 - 1.1]) bitts(kit, 0, h.deck(z), z, 0x2b2b2b, { yaw: Math.PI / 2, r: big ? 0.1 : 0.08, h: 0.38 });
+    horn(kit, 0.45, wy + 1.95, wz - (big ? 0.9 : 0.7));
+    // The valance: a strip of the awning's canvas along each side and across each end, hanging a hand under its edge.
+    const vy = top - 0.1;
+    for (const s of [-1, 1]) kit.box(0.02, 0.2, a1 - a0 + 0.3, VMAT.canvas, K67.awning, s * (aw + 0.1), vy, (a0 + a1) / 2);
+    for (const z of [a0 - 0.15, a1 + 0.15]) kit.box(2 * aw + 0.2, 0.2, 0.02, VMAT.canvas, K67.awning, 0, vy, z);
+  });
+  g.add(nearOnly(kit.build(big ? 'river-cruiser' : 'river-boat')));
   // Her name on her bows, black on white (the Steamboat Company's boats were all Castles).
   if (name) nameOnHull(g, h, name, -L * 0.3, { width: Math.min(5, L * 0.2), height: 0.45, drop: 0.35, colour: '#1a1a1a' });
   // The pennant at the masthead: a flag like her ensign (a pivot named 'ensign', turned by the wind she feels and
@@ -482,6 +612,7 @@ export const FERRIES_1967: VesselModels = {
   tug: (seed?: number) => tug1967(seed),
   sync(body, s, slipAhead, dt) {
     if (s.kind === 'floating-bridge') syncBridge(body, s, slipAhead, dt);
+    else if (s.kind === 'tug-float') syncFloat(body);
   },
   ownCables: ['floating-bridge'],
 };
