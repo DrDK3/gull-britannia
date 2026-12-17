@@ -71,7 +71,9 @@ function slackLine(): THREE.BufferGeometry {
 
 /** The buoy (radius 0.3 m, at the origin) and its line (along +z from 0 to 1), with `aLine` 0 on the buoy and 1 on the line. */
 export function buoyWithLine(): THREE.BufferGeometry {
-  const ball = new THREE.SphereGeometry(0.3, 10, 8).toNonIndexed();
+  // 80 triangles: every buoy of the harbour is in every view of it, and the lower preset's view from the Lower Ferry
+  // was 10,000 triangles under its cap with a ball of 140.
+  const ball = new THREE.SphereGeometry(0.3, 8, 6).toNonIndexed();
   const line = slackLine();
   const out = new THREE.BufferGeometry();
   const pos: number[] = [];

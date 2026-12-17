@@ -22,14 +22,16 @@ const HEAVY = {
   'tests/gull/strangerFinishes7a.test.ts': 209,
   'tests/gull/unseen1.test.ts': 172,
   'tests/gull/carsAndPeople.test.ts': 162,
+  'tests/gull/strangerFinishes8.test.ts': 160, // estimated from a local run, not yet a CI figure
   'tests/gull/strangerFinishes34.test.ts': 159,
   'tests/gull/keptcolour.test.ts': 157,
-  'tests/gull/openings.test.ts': 151,
+  'tests/gull/openings.test.ts': 175, // 151 before File 8's opening joined it
   'tests/gull/strangerFinishes1.test.ts': 149,
   'tests/gull/strangerFinishes5.test.ts': 142,
   'tests/gull/tankGun.test.ts': 134,
   'tests/gull/strangerFinishes6.test.ts': 112,
   'tests/gull/landhold.test.ts': 98,
+  'tests/gull/m8pilot.test.ts': 90, // estimated from a local run, not yet a CI figure
   'tests/fabric/wayAudit.test.ts': 90,
   'tests/fabric/sunken.test.ts': 90,
   'tests/gull/peopleTown.test.ts': 79,

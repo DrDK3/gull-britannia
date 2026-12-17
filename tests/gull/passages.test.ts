@@ -10,6 +10,7 @@
  * one. Once the bake has the list: the grids hold walls where the plan has walls and the floor in every room, and a
  * gull is walked in at every embrasure, through every room and doorway, up the stair and out on the roof.
  */
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import {
   CAMERA_LOW,
@@ -33,11 +34,13 @@ import {
 import { listSolids } from '../../src/gull/game/scenery';
 import { WIMBUSH_STOPS, M6 } from '../../src/gull/game/m6route';
 import { Kit, landmarkFor } from '../../src/render/landmarks';
-import { buildOldBattery } from '../../src/render/landmarks67/passages';
+import { GUN_64, GUN_MESH, GUN_PIVOT, VAULT_SPRING, buildOldBattery, traverseGun } from '../../src/render/landmarks67/passages';
 import { insideSolid2d } from '../../src/gull/game/world';
+import { notSolid } from '../../src/gull/view/heightCapture';
 import { realTownData } from '../fabric/realData';
 import { realScenery, realTown } from './realtown';
 import { FreeFlight } from '../../src/gull/game/free';
+import { M8 } from '../../src/gull/game/m8';
 import { Mode } from '../../src/gull/game/gull';
 import { v3 } from '../../src/gull/game/world';
 import { DT, Pilot } from './pilot';
@@ -217,6 +220,142 @@ describe('the plan', () => {
     console.log(`Old Battery triangles: baked ${out.triangles.baked}, fine ${out.triangles.fine}, inside ${out.triangles.inside}`);
     expect(out.triangles.baked + out.triangles.fine).toBeLessThan(9000);
     expect(out.triangles.inside).toBeLessThan(6000);
+  });
+
+  it("draws the 64-pounder about the plan's solid gun, low in its casemate, and each vault under the plan's ceiling", () => {
+    const kit = new Kit();
+    kit.fine = new Kit();
+    const out = buildOldBattery(kit, battery.r, battery.b);
+    out.inside.updateMatrixWorld(true);
+    const pts: [number, number, number][] = [];
+    const v = new THREE.Vector3();
+    out.inside.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const p = m.geometry.getAttribute('position');
+      for (let k = 0; k < p.count; k++) {
+        v.fromBufferAttribute(p, k).applyMatrix4(m.matrixWorld);
+        const [u, i] = passageUI(v.x, -v.z);
+        pts.push([u, i, v.y - S.floor]);
+      }
+    });
+    expect(pts.length).toBeGreaterThan(3000);
+    const casemates = PASSAGE_ROOMS.filter((r) => r.id.startsWith('casemate'));
+    expect(casemates.length).toBe(3);
+    for (const r of casemates) {
+      const inRoom = pts.filter(([u, i]) => u > r.u0 - 0.001 && u < r.u1 + 0.001 && i > r.i0 - 0.001 && i < r.i1 + 0.001);
+      // Nothing of the inside is under the floor or over the plan's ceiling, which is what is solid over the room.
+      for (const [, , h] of inRoom) {
+        expect(h).toBeGreaterThan(-0.001);
+        expect(h).toBeLessThan(r.ceiling - S.floor + 0.001);
+      }
+      // The vault's lining: it springs from the side walls and its crown is at the ceiling.
+      const lining = inRoom.filter(([, i, h]) => h > VAULT_SPRING - 0.001 && (Math.abs(i - r.i0) < 0.002 || Math.abs(i - r.i1) < 0.002));
+      expect(lining.length, r.id).toBeGreaterThanOrEqual(72);
+      expect(Math.max(...lining.map((q) => q[2])), r.id).toBeGreaterThan(r.ceiling - S.floor - 0.05);
+      expect(Math.min(...lining.map((q) => q[2])), r.id).toBeCloseTo(VAULT_SPRING, 2);
+      // Under the vault's spring the middle of the gun's room is clear above 1.1 m (the chase camera's room over the gun).
+      if (r.id !== 'casemate-1') continue;
+      const mid = inRoom.filter(([u, i, h]) => u > r.u0 + 0.5 && u < r.u1 - 0.5 && i < r.i1 - 0.4 && h < VAULT_SPRING - 0.1);
+      expect(Math.max(...mid.map((q) => q[2])), r.id).toBeLessThan(1.1);
+    }
+    // The drawn gun is where the solid one is: its muzzle fills the plan's barrel box and ends at that box's end,
+    // its breech is over the plan's carriage, and its trucks stand about the plan's racer.
+    const { baked: boxes, plan } = passageBoxes();
+    const barrel = plan.find((b) => b.what === 'barrel')!;
+    const carriage = boxes.find((b) => b.what === 'carriage')!;
+    const racer = boxes.find((b) => b.what === 'racer')!;
+    expect(GUN_64.u).toBeCloseTo((barrel.u0 + barrel.u1) / 2, 6);
+    expect(GUN_64.i - GUN_64.muzzle).toBeCloseTo(barrel.i0, 6);
+    expect(S.floor + GUN_64.axis).toBeGreaterThan(barrel.h0);
+    expect(S.floor + GUN_64.axis).toBeLessThan(barrel.h1);
+    const band = pts.filter(([u, , h]) => u > barrel.u0 - 0.1 && u < barrel.u1 + 0.1 && h > 0.5 && h < 1.05);
+    expect(Math.min(...band.map((q) => q[1]))).toBeGreaterThan(barrel.i0 - 0.07);
+    const over = pts.filter(([u, i, h]) => u > carriage.u0 && u < carriage.u1 && i > carriage.i0 && i < carriage.i1 && h > 0.3 && h < 1.2);
+    expect(over.length).toBeGreaterThan(100);
+    expect(Math.max(...over.map((q) => q[2]))).toBeGreaterThan(barrel.h1 - S.floor - 0.05);
+    // (The racers' arcs and the pivot's plate are flat in the floor, under 0.06 m, and go where the platform would swing.)
+    const low = pts.filter(([u, i, h]) => u > 0.9 && u < 3.7 && i > 1.3 && i < 4.3 && h > 0.06 && h < 0.3);
+    for (const [u, i] of low) {
+      expect(u).toBeGreaterThan(racer.u0 - 0.12);
+      expect(u).toBeLessThan(racer.u1 + 0.12);
+      expect(i).toBeGreaterThan(racer.i0 - 0.12);
+      expect(i).toBeLessThan(racer.i1 + 0.12);
+    }
+    // Where File 8's gull and its archivist stand at the gun, nothing is drawn in them: the rack of shells keeps to
+    // the front corner (the gull once stood in its last shell), and the side arms hang over his shoulder.
+    for (const [su, si, tall] of [[...M8.gunSpot, 0.6], [...M8.gunSide, 1.3]] as const) {
+      const inIt = pts.filter(([u, i, h]) => Math.hypot(u - su, i - si) < 0.22 && h > 0.07 && h < tall);
+      expect(inIt.length, `${su}, ${si}`).toBe(0);
+    }
+  });
+});
+
+describe('the gun out of true', () => {
+  it('turns about its pivot under the sill, its breech towards the south-west wall, and nothing else of the inside moves', () => {
+    const kit = new Kit();
+    kit.fine = new Kit();
+    const out = buildOldBattery(kit, battery.r, battery.b);
+    const gun = out.inside.getObjectByName(GUN_MESH) as THREE.Mesh;
+    const pivot = out.inside.getObjectByName(GUN_PIVOT)!;
+    expect(gun.isMesh).toBe(true);
+    // The bake leaves the gun out by its name, as it leaves the rest of the inside.
+    expect(notSolid(GUN_MESH)).toBe(true);
+    expect(notSolid('passages-inside')).toBe(true);
+    const read = (m: THREE.Mesh): [number, number, number][] => {
+      out.inside.updateMatrixWorld(true);
+      const p = m.geometry.getAttribute('position');
+      const v = new THREE.Vector3();
+      const pts: [number, number, number][] = [];
+      for (let k = 0; k < p.count; k++) {
+        v.fromBufferAttribute(p, k).applyMatrix4(m.matrixWorld);
+        const [u, i] = passageUI(v.x, -v.z);
+        pts.push([u, i, v.y - S.floor]);
+      }
+      return pts;
+    };
+    const rest = out.inside.getObjectByName('passages-inside') as THREE.Mesh;
+    const square = read(gun);
+    const restSquare = read(rest);
+    // Square: the gun's mesh is the barrel and the carriage, about the plan's gun, and the pivot is under the sill.
+    const mid = (k: 0 | 1) => (Math.min(...square.map((q) => q[k])) + Math.max(...square.map((q) => q[k]))) / 2;
+    expect(mid(0)).toBeCloseTo(GUN_64.u, 1);
+    out.inside.updateMatrixWorld(true);
+    const pw = new THREE.Vector3().setFromMatrixPosition(pivot.matrixWorld);
+    const [pu, pi] = passageUI(pw.x, -pw.z);
+    expect(pu).toBeCloseTo(GUN_64.u, 3);
+    expect(pi).toBeCloseTo(S.front, 3);
+    expect(pw.y).toBeCloseTo(S.floor, 3);
+    // Out of true: every point turns about the pivot by the gun's angle; the breech goes south-west by about 0.3 m.
+    traverseGun(out.inside, 1);
+    const turned = read(gun);
+    let breech = 0;
+    for (let k = 0; k < square.length; k++) {
+      const a = square[k]!;
+      const b = turned[k]!;
+      expect(b[2]).toBeCloseTo(a[2], 4);
+      expect(Math.hypot(b[0] - pu, b[1] - pi)).toBeCloseTo(Math.hypot(a[0] - pu, a[1] - pi), 3);
+      // Behind the pivot everything goes towards the south-west wall (u falling), further the further back.
+      if (a[1] > pi + 0.2) expect(b[0]).toBeLessThan(a[0]);
+      breech = Math.max(breech, a[0] - b[0]);
+    }
+    expect(breech).toBeGreaterThan(0.26);
+    expect(breech).toBeLessThan(0.36);
+    // Clear of the south-west wall and of the side arms on it, and of the other wall.
+    const room = PASSAGE_ROOMS.find((r) => r.id === 'casemate-1')!;
+    expect(Math.min(...turned.map((q) => q[0]))).toBeGreaterThan(room.u0 + 0.2);
+    expect(Math.max(...turned.map((q) => q[0]))).toBeLessThan(room.u1 - 0.2);
+    expect(Math.max(...turned.map((q) => q[1]))).toBeLessThan(room.i1 - 0.1);
+    const restTurned = read(rest);
+    for (let k = 0; k < restSquare.length; k += 7) expect(restTurned[k]).toEqual(restSquare[k]);
+    // Half way, and beyond the ends, which are held.
+    traverseGun(out.inside, 0.5);
+    expect(pivot.rotation.y).toBeCloseTo(GUN_64.out / 2, 6);
+    traverseGun(out.inside, 3);
+    expect(pivot.rotation.y).toBeCloseTo(GUN_64.out, 6);
+    traverseGun(out.inside, -1);
+    expect(pivot.rotation.y).toBe(0);
+    expect(read(gun)[0]).toEqual(square[0]);
   });
 });
 

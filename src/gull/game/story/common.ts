@@ -96,6 +96,7 @@ export const COMMON_REMARKS = {
   jets_mist: { when: 'File 5: no aircraft.', text: 'No aircraft flew. Nothing flies low in a river mist, which the Section counts among the mist’s virtues.' },
   jets_gale: { when: 'File 6: no aircraft.', text: 'No aircraft flew. The Air Regiment does not fly low in a gale. Section G does. This has been noted.' },
   jets_range: { when: 'File 7: no aircraft.', text: 'No aircraft flew. The Air Regiment does not fly through the Navy’s practice. The Navy had said eleven.' },
+  jets_vault: { when: 'File 8: no aircraft.', text: 'No aircraft flew. None was heard in the casemates, where nothing is heard but reading aloud.' },
   // (owner, 14 Dec 2026) the tank's gunnery (garrisonPlay.ts remarks): one of these at most.
   tank_chalked: { when: 'Chalked by the tank’s practice round.', text: 'The operative was marked with chalk by Tank 217 (occasions: %n%). The gunner has been commended. The Section finds this hard to forgive.' },
   tank_missed: { when: 'Fired on by the tank, never chalked.', text: 'Tank 217 fired on the operative (rounds, practice, chalk: %n%) and marked the town instead. The rounds have been written off.' },

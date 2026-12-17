@@ -79,6 +79,8 @@ export const TRACKS: Record<string, TrackSpec> = {
   m6: { tempo: 108, root: 50, chords: [i_, VI, VII, i_, iv, VI, v_, i_], bars: 16, oompah: true, pad: true, melody: 'cornet', melodyBars: [4, 5, 6, 7], brushes: true, level: 0.6, seed: 606 },
   // File 7, a bright morning in the Range and a ship's band that is not quite together: A-flat, a hornpipe's bounce.
   m7: { tempo: 116, root: 56, chords: [I, IV, I, V7, I, vi, ii, V7], bars: 16, oompah: true, melody: 'cornet', melodyBars: [2, 3, 6, 7], brushes: true, level: 0.6, seed: 717 },
+  // File 8, an afternoon in a vaulted archive: G minor, slow and plucked, with the bells of a clock nobody winds.
+  m8: { tempo: 84, root: 55, chords: [i_, iv, i_, v_, VI, iv, v_, i_], bars: 8, pad: true, bells: true, melody: 'pluck', melodyBars: [1, 2, 5, 6], level: 0.5, seed: 818 },
   free: { tempo: 92, root: 58, chords: [I, IV, vi, V7], bars: 8, pad: true, melody: 'pluck', melodyBars: [1, 3, 5, 7], brushes: true, bleeps: true, level: 0.5, seed: 707 },
   results: { tempo: 92, root: 53, chords: [I, vi, ii, V7], bars: 4, oompah: true, pad: true, level: 0.55, seed: 808 },
   results_lost: { tempo: 76, root: 50, chords: [i_, iv, VI, v_], bars: 4, pad: true, bleeps: true, level: 0.5, seed: 909 },

@@ -61,6 +61,11 @@ export const INN_LINES: readonly (typeof PLACE_LINES)[number][] = [
  * group, as a place's line (kept out of PLACE_LINES, which a flight over the hill and the creek hears in full). */
 export const FLOTILLA_PLACE: (typeof PLACE_LINES)[number] = { id: 'flotilla', at: FLOTILLA.filter((v) => v.kind !== 'crabber').map((v) => [v.e, v.n] as const), r: FLOTILLA_SAID_M, line: FLOTILLA_LINE };
 
+/** (archive, D121) The file found in the Old Battery, how long it is offered there and then, and the offer. */
+export const FOUND_FILE = 'm8';
+export const FOUND_OFFER_S = 20;
+export const FOUND_PROMPT = 'File 8 found: {signal} to open it now. Or fly on: it keeps in the cabinet.';
+
 export class FreeFlight extends Mission {
   /** The weather chosen (undefined: File 1's day, as the older tests fly it). */
   readonly weather?: WeatherId;
@@ -74,6 +79,13 @@ export class FreeFlight extends Mission {
   private cruiserSaid = false;
   /** (passages, O-67) Whether the gull has been in at a way into the Old Battery this flight. */
   passagesFound = false;
+  /**
+   * (archive, D121) File 8 is found with the passages: the controller saves it with the progress (`takeFound`), and for
+   * FOUND_OFFER_S the prompt offers it, to be opened at once with {signal} (`takeOpen`) or left: it keeps.
+   */
+  private foundToSave?: string;
+  private openWanted?: string;
+  private offerUntil = -1;
   /** (O-21) Which of PLACE_LINES she has said. */
   private readonly placesSaid = new Set<string>();
   /** (the lead, O-38) The paddle steamer as a mover, where the world has her, and the station's perch on her roof. */
@@ -194,6 +206,32 @@ export class FreeFlight extends Mission {
     return m;
   }
 
+  /** (archive) A file found this flight, to be saved with the progress; once taken, it is gone. */
+  takeFound(): string | undefined {
+    const f = this.foundToSave;
+    this.foundToSave = undefined;
+    return f;
+  }
+
+  /** (archive) The file the player asked to open now ({signal} while it is offered); once taken, it is gone. */
+  takeOpen(): string | undefined {
+    const f = this.openWanted;
+    this.openWanted = undefined;
+    return f;
+  }
+
+  /** (archive) The found file is on offer: the prompt says so, and {signal} opens it. */
+  get offering(): boolean {
+    return this.running && this.offerUntil >= 0 && this.elapsed < this.offerUntil;
+  }
+
+  protected override onSignal(): boolean {
+    if (!this.offering) return false;
+    this.offerUntil = -1;
+    this.openWanted = FOUND_FILE;
+    return true;
+  }
+
   /** The nearest station not yet fixed, from the gull. */
   nextStation(): Station | undefined {
     return this.survey.nearestOpen(this.gull.pos);
@@ -211,6 +249,7 @@ export class FreeFlight extends Mission {
    * In the air the line begins "Fly" and names no {land}: holding {land} never climbs.
    */
   override prompt(): string {
+    if (this.offering) return FOUND_PROMPT;
     const own = super.prompt();
     if (own || !this.running) return own;
     const t = this.currentTarget();
@@ -262,6 +301,10 @@ export class FreeFlight extends Mission {
       this.passagesFound = true;
       this.placesSaid.add('passages');
       this.say(mother, PASSAGES_LINE, 6, 'normal');
+      // (archive) And the file in there.
+      this.foundToSave = FOUND_FILE;
+      this.offerUntil = this.elapsed + FOUND_OFFER_S;
+      this.sayLine('m8.found', 0);
     }
     // (market, O-65) The Pannier Market on market day, the first time the gull stands in its yard.
     if (!this.placesSaid.has('market') && g.mode === Mode.Ground && inMarketYard(g.pos.e, g.pos.n)) {

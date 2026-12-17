@@ -6,7 +6,7 @@
  */
 import type { File7G, FileRecord } from '../game/awards';
 import { fmtTime, type Results } from '../game/mission';
-import { FILE_IDS, STORY, type FileId } from '../game/story';
+import { FILE_IDS, FOUND_FILES, STORY, type FileId } from '../game/story';
 
 /** One file's review, as a card or a line of text shows it. */
 export interface ShareResult {
@@ -85,7 +85,8 @@ export function shareText(s: ShareResult): string {
 
 /** Form 7G's card: every file, played or not, with its best grade and how many of its citations are on file. */
 export function campaignResult(f: File7G, best: Record<string, { total: number; grade: string }>, done: string[], url: string): CampaignResult {
-  const files = FILE_IDS.map((id) => {
+  // (archive) A file found, not issued, is no row of the campaign's card.
+  const files = FILE_IDS.filter((id) => !FOUND_FILES.includes(id)).map((id) => {
     const s = STORY[id];
     const e = f.files[id];
     const b = best[id];

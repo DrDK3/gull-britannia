@@ -1,0 +1,10 @@
+# The shots whose cameras are settled: taken first, at full size.
+a3_tank_low - 2.5
+a1_steamer - 4.7
+a2_banner - 2.5
+a3_tank_high - 2.5
+a4_parade - 2.5
+a5_cruiser - 4.7
+b1_scrumpy - 5.2
+c6_heli_far - 2.8
+c1_flight - 7.7

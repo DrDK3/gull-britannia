@@ -583,6 +583,13 @@ function buildItem(kind: ItemKind): THREE.Object3D {
       add(g, new THREE.BoxGeometry(0.05, 0.024, 0.05), MAT.red, 0, 0.012, 0, false).rotation.y = Math.PI / 4;
       add(g, new THREE.BoxGeometry(0.012, 0.025, 0.19), MAT.canvas, 0.08, 0.012, 0, false);
       break;
+    case 'dossier':
+      // A buff folder, thick with paper, tied with string; a red classification stripe on its cover.
+      add(g, new THREE.BoxGeometry(0.25, 0.034, 0.32), MAT.manila, 0, 0.017, 0, false);
+      add(g, new THREE.BoxGeometry(0.232, 0.03, 0.3), MAT.paper, 0.004, 0.017, 0, false);
+      add(g, new THREE.BoxGeometry(0.252, 0.036, 0.008), MAT.canvas, 0, 0.017, 0.02, false);
+      add(g, new THREE.BoxGeometry(0.03, 0.036, 0.322), MAT.red, -0.09, 0.0175, 0, false);
+      break;
     case 'tin':
       // A flat tobacco tin, its lid printed with a band.
       add(g, new THREE.BoxGeometry(0.11, 0.026, 0.075), MAT.tinGold, 0, 0.013, 0, false);
