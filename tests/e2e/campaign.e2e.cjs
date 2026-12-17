@@ -13,6 +13,9 @@
 //     game is paused under it, and it is read by the keyboard alone: the wheel turned and set, each word chosen, and
 //     "Go" puts it away and the file goes on. No serious or critical violation on either page of it.
 //  e. Progress survives a reload. "Unlock all operations" (Settings, Assists) opens every file on a fresh profile.
+//  h. File 8 is found, not issued (which "Unlock all operations" does not do): the Old Battery's passages, entered in
+//     free flight, keep it with the progress and offer it; the title lists it under a heading of its own, where it
+//     opens, and at 960×540 it and every other button of the title are in view, whatever else is listed.
 //
 //   node tests/e2e/campaign.e2e.cjs <url>
 const { launch, openGame, tally, waitGate, waitScreen, waitFor, clickNow, drawn, scanner, sheet, sheetIs, reload } = require('./lib.cjs');
@@ -301,6 +304,77 @@ async function throughTheEnd(page, n) {
   await clickNow(page, 'Back');
   files = await fileButtons(page);
   check('e. and turned off again, File 1 alone', files.filter((f) => f.open).map((f) => f.n).join() === '1', JSON.stringify(files));
+
+  // h. File 8 is found, not issued.
+  await page.evaluate(() => window.__gull.game.startOperation('free', 'calm'));
+  await waitGate(page, 'ready', 120000);
+  await page.evaluate(() => window.__gull.game.begin('keys'));
+  await waitGate(page, 'flying');
+  const find = await page.evaluate(() => {
+    const g = window.__gull.game;
+    g.frozen = true;
+    const m = g.mission;
+    const before = (g.state.saved.found ?? []).length;
+    // The passage behind the casemates, on its floor (passages.ts: passageAt(5, 7.4); the floor is at 15.9 m).
+    m.gull.setMode(0);
+    Object.assign(m.gull.pos, { e: 544.7, n: -687.89, h: 15.95 });
+    for (let i = 0; i < 20; i++) g.step(1 / 60);
+    const kept = JSON.parse(localStorage.getItem('gull-britannia.progress') ?? '{}').found ?? [];
+    return { before, found: g.state.saved.found ?? [], kept, offering: m.offering, prompt: m.prompt() };
+  });
+  check('h. File 8 is found in the Old Battery’s passages: kept with the progress, and offered on the prompt', find.before === 0 && find.found.join() === 'm8' && find.kept.join() === 'm8' && find.offering === true && /^File 8 found/.test(find.prompt), JSON.stringify(find));
+  // Asked for on the spot ({signal} while it is offered), its briefing comes up over free flight.
+  await page.evaluate(() => {
+    const g = window.__gull.game;
+    g.mission.onSignal();
+    g.step(1 / 60);
+  });
+  check('h. asked for there, File 8’s briefing comes up', (await waitScreen(page, 'briefing', 30000)) && (await page.evaluate(() => window.__gull.game.state.operation)) === 'm8');
+  await page.evaluate(() => window.__gull.game.toTitle());
+  await waitScreen(page, 'title');
+  files = await fileButtons(page);
+  const foundRow = () =>
+    page.evaluate(() => {
+      const b = document.querySelector('.gb-menu-found > button');
+      return { heads: [...document.querySelectorAll('.gb-menu-found > h2')].map((h) => h.textContent), text: (b?.textContent ?? '').trim().slice(0, 23), open: !!b && !b.disabled };
+    });
+  let row = await foundRow();
+  check('h. the title lists it under "Found, not issued", open, and the six files are as they were', files.length === 7 && files.filter((f) => f.open).map((f) => f.n).join() === '1,8' && row.heads.join() === 'Found, not issued' && row.text === 'File 8: Casemate Closed' && row.open, JSON.stringify({ files, row }));
+  // On a short wide screen it is at the head of the second column, and nothing of the title is under the fold: on a
+  // fresh profile, with File 7 the next to play, and with all seven done (under seven files its row was cut off).
+  await page.setViewportSize({ width: 960, height: 540 });
+  const ALL = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7'];
+  for (const [what, done] of [
+    ['a fresh profile', []],
+    ['six files done', ALL.slice(0, 6)],
+    ['seven files done', ALL],
+  ]) {
+    await page.evaluate((ids) => {
+      const g = window.__gull.game;
+      // The title drawn for this progress (the controller's own publish: nothing is saved).
+      g.publish({ saved: { ...g.state.saved, done: ids } });
+    }, done);
+    await waitFor(page, (n) => document.querySelectorAll('.gb-menu-files > button').length === n, done.length < 6 ? 6 : 7, 20000);
+    const seen = await page.evaluate(() => {
+      const card = document.querySelector('.gb-card.gb-menu').getBoundingClientRect();
+      const out = [];
+      for (const b of document.querySelectorAll('.gb-menu-cols button')) {
+        const r = b.getBoundingClientRect();
+        if (r.top < card.top || r.bottom > card.bottom || r.bottom > innerHeight) out.push(`${b.textContent.trim().slice(0, 20)} ${Math.round(r.top)}-${Math.round(r.bottom)}`);
+      }
+      const f = document.querySelector('.gb-menu-found > button').getBoundingClientRect();
+      const o = document.querySelector('.gb-menu-files > button').getBoundingClientRect();
+      return { out, foot: Math.round(card.bottom), found: [Math.round(f.left), Math.round(f.top)], first: [Math.round(o.right), Math.round(o.top)] };
+    });
+    check(`h. 960×540, ${what}: every button of the title is in view, File 8 at the head of the second column`, seen.out.length === 0 && seen.found[0] > seen.first[0] && Math.abs(seen.found[1] - seen.first[1]) <= 4, JSON.stringify(seen));
+  }
+  await page.evaluate(() => {
+    const g = window.__gull.game;
+    g.publish({ saved: { ...g.state.saved, done: [] } });
+  });
+  await waitFor(page, () => document.querySelectorAll('.gb-menu-files > button').length === 6, null, 20000);
+  await clickNow(page, 'File 8');
+  check('h. and from the title, File 8’s briefing comes up', (await waitScreen(page, 'briefing', 30000)) && (await page.evaluate(() => window.__gull.game.state.operation)) === 'm8');
 
   check('no page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
   console.log(`     (the suite: ${((Date.now() - t0) / 1000).toFixed(0)} s)`);

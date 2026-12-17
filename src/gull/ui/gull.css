@@ -365,6 +365,7 @@ body,
 
 .gb-menu > button,
 .gb-menu-files > button,
+.gb-menu-found > button,
 .gb-menu-more > button {
   display: block;
   width: 100%;
@@ -406,6 +407,7 @@ body,
   }
 
   .gb-menu-files > button,
+  .gb-menu-found > button,
   .gb-menu-more > button {
     margin: 4px 0;
   }
@@ -436,7 +438,8 @@ body,
   }
 
   /* Every file on one line but the next one to play (S-1, S-13: the foot was cut). The line stays for a screen reader. */
-  .gb-menu-files > button:not([data-next]) > .gb-fine {
+  .gb-menu-files > button:not([data-next]) > .gb-fine,
+  .gb-menu-found > button:not([data-next]) > .gb-fine {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -525,6 +528,60 @@ body,
 
   .gb-menu-cols:has(> .gb-complete) > .gb-credits {
     grid-row: 3;
+  }
+
+  /*
+   * (File 8) A file found, not issued: at the head of the second column, its heading level with "Operations", so that
+   * it is in view whatever else is listed (under seven files its row was cut off at the fold, or below it). One line
+   * even when it is the next to play (its hook stays for a screen reader: the column is too narrow for it), and the
+   * lesser buttons a little lower, as the files are when there are seven. What height the files' column has to spare
+   * goes to the row under the buttons, not between them.
+   */
+  .gb-menu-cols:has(> .gb-menu-found) {
+    grid-template-rows: auto auto 1fr auto;
+  }
+
+  .gb-menu-cols:has(> .gb-menu-found) > .gb-menu-files {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+  }
+
+  .gb-menu-cols > .gb-menu-found {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .gb-menu-found > button,
+  .gb-menu-cols:has(> .gb-menu-found) > .gb-menu-more > button {
+    min-height: 38px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    margin: 3px 0;
+  }
+
+  .gb-menu-found > button > .gb-fine {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .gb-menu-cols:has(> .gb-menu-found) > .gb-menu-more {
+    grid-column: 2;
+    grid-row: 2;
+    padding-top: 0;
+    margin-top: 0;
+  }
+
+  .gb-menu-cols:has(> .gb-menu-found) > .gb-complete {
+    grid-row: 3;
+    margin-top: 6px;
+  }
+
+  .gb-menu-cols:has(> .gb-menu-found) > .gb-credits {
+    grid-row: 4;
   }
 }
 

@@ -84,7 +84,7 @@ import { Photographer, type Print } from '../game/photographs';
 import { develop } from './darkroom';
 import { enterOnFile, fileRecord, type File7G, type FileRecord } from '../game/awards';
 import { loadNarratorMemory, loadPersonnel, saveNarratorMemory, savePersonnel } from './storyStore';
-import { loadMedals, loadProgress, loadSurvey, saveMedals, saveProgress, saveSurvey, type Progress } from './progress';
+import { loadMedals, loadProgress, loadSurvey, saveMedals, saveProgress, saveSurvey, withFound, type Progress } from './progress';
 import { MedalWatch, enterAwards, type Award, type MedalCase, type RunAward } from '../game/medals';
 import { FreeFlight } from '../game/free';
 import { Mission7 } from '../game/m7'; // (the lead, O-40) the signal from a gull
@@ -1209,7 +1209,7 @@ export class GullGame {
     }
     const runMedals = mw?.runAwards();
     this.medalQueue = [];
-    const saved: Progress = { done: [...this.st.saved.done], best: { ...this.st.saved.best } };
+    const saved: Progress = { ...this.st.saved, done: [...this.st.saved.done], best: { ...this.st.saved.best } };
     // A compromised operation is not done: it is not filed, cannot be the best run, and opens nothing.
     if (r.outcome !== 'compromised') {
       if (!saved.done.includes(r.missionId)) saved.done.push(r.missionId);
@@ -1820,6 +1820,28 @@ export class GullGame {
       this.publish({ surveyMemo: memo.id });
       this.pause('survey');
     }
+    // (archive, D121) A file found in free flight is kept with the progress from the find on; asked for, it opens now.
+    const found = m.takeFound();
+    if (found) {
+      const saved = withFound(this.st.saved, found);
+      if (saved !== this.st.saved) {
+        saveProgress(saved);
+        this.publish({ saved });
+      }
+    }
+    const open = m.takeOpen();
+    if (open) setTimeout(() => this.openFound(open), 0);
+  }
+
+  /** (archive) Free flight is left for a found file's briefing (between frames: the step that asked has finished). */
+  private openFound(id: string): void {
+    if (!(this.mission instanceof FreeFlight)) return;
+    this.wantCapture = false;
+    if (document.pointerLockElement) document.exitPointerLock();
+    this.audio.setPaused(false);
+    this.messages.clear();
+    this.publish({ gate: 'ready', paused: false, results: undefined, msg: this.messages.view, overlays: [], surveyMemo: undefined, decode: undefined, print: undefined, medal: undefined, runMedals: undefined });
+    this.showBriefing(id);
   }
 
   /** File 7: when the mission wants its signal read, the sheet goes up over a paused game (nothing is on the clock). */

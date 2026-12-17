@@ -85,6 +85,12 @@ Commandant's wing at the College (the pavilion with the two offices) is a missio
 The passenger ferry's route is the Dartmouth Pedestrian Ferry's in features.json; the launch is drawn after the
 1960s ferries of that service in general, not a particular boat.
 
+**File 8 (Casemate Closed).** Wednesday 14 June 1967, 15.20 BST. The tide is an estimate, not a 1967 table: high
+water about 14.00 BST, 4.5 m above chart datum, so the file is an hour and a half into the ebb. That the garrison
+kept an archive in the Old Battery's casemates, the archivist and his day book are invented; the 64-pounder of 1861
+on its traversing platform is after the battery's list entry and `docs/1967/castle-passages.md`, which says what is
+guessed.
+
 ## Unverified: check before relying on these
 
 - Pre-decimal currency, in use until February 1971. Not yet used on screen.

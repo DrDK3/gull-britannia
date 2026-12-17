@@ -6,6 +6,14 @@ export interface Progress {
   /** Operations finished (the next one unlocks). */
   done: string[];
   best: Record<string, { total: number; grade: string }>;
+  /** (archive, D121) Files found, not issued (File 8, in the Old Battery): the cabinet lists one from the find on. */
+  found?: string[];
+}
+
+/** Add a found file to progress (a new object; the same one if it was there already). */
+export function withFound(p: Progress, id: string): Progress {
+  if (p.found?.includes(id)) return p;
+  return { ...p, found: [...(p.found ?? []), id] };
 }
 
 const KEY = 'gull-britannia.progress';
@@ -13,7 +21,9 @@ const KEY = 'gull-britannia.progress';
 export function loadProgress(): Progress {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Progress> | null;
-    return { done: Array.isArray(raw?.done) ? raw!.done.filter((x) => typeof x === 'string') : [], best: raw?.best && typeof raw.best === 'object' ? raw.best : {} };
+    const strings = (x: unknown) => (Array.isArray(x) ? x.filter((y): y is string => typeof y === 'string') : []);
+    const found = strings(raw?.found);
+    return { done: strings(raw?.done), best: raw?.best && typeof raw.best === 'object' ? raw.best : {}, ...(found.length ? { found } : {}) };
   } catch {
     return { done: [], best: {} };
   }
