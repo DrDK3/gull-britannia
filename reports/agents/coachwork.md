@@ -129,8 +129,8 @@ stands where it stood; one landing on its very corner finds it rounded. D133.
   regenerated), solids 24/24, carsAndPeople 2/2, roadTraffic 5/5, ferryQueues 4/4, tankPatrol 11/11 (round 13.98
   min, car hits 0, folk hits 0), tankGun 12/12, tankEntrance 1/1, garrisonPosts 3/3, battery 7/7, permits 7/7;
   motors and closeup 10/10.
-- `npm test` on the trial bake: see the hand-back message (it was running when this was written; the container's
-  restart killed the first full run).
+- `npm test` on the trial bake (after merging main): exit 0, 221 files, 1,912 tests passed. Then
+  `git checkout -- public/geo` (exit 0): nothing of the bake is committed.
 - `npm run build` 0. Budget as above, no shader warning, no console error after the fix.
 - Not run: the `budget` browser suite (`npm run e2e -- --only budget`): the budget tool's figures above are the
   same views and caps; the lead should run the suite on merge. Load time not measured (the change adds geometry
