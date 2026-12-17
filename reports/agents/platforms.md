@@ -26,16 +26,16 @@ files are not committed).
   - Era 1967 only. No house is renumbered, no shop is made or unmade, and no terrace is made or unmade: those rules
     read `streetGroundAt`, which is unchanged.
 - **Windows keep clear of the ground as drawn.** A sill now reads the higher of the grid's sample and the drawn ground
-  (`townDrawing`), at the wall and at six points round it 0.35 m out (`SILL_RING`). Beyond the grid the walls now
+  (`townDrawing`), at the wall and, at its highest, 0.35 m round it (`drawnNear`: on the drawn ground's plane, the middle plus the radius times its slope, from three reads). Beyond the grid the walls now
   read the terrain's own 8 m triangles (`farGround`), which is what is drawn there.
 - **A door off a street keeps a 5 cm step over the ground** (`doorBaysOn`'s `step`, `src/render/fabric/bays.ts`). On
   a street the old rule stands (−5 cm), so a door on a pavement keeps its place.
 
 | Sunken audit (houses) | start, d1837cd | now |
 | --- | ---: | ---: |
-| houses | 763 | 148 |
+| houses | 763 | 144 |
 | a door under the ground | 11 | 4 |
-| turf over what is drawn clear of it (sill) | 473 | 57 |
+| turf over what is drawn clear of it (sill) | 473 | 54 |
 | under 1.8 m of wall showing | 406 | 90 |
 | turf 1 m or more over it | 49 | 2 |
 
@@ -138,7 +138,7 @@ None. Every change outside the brief's files is in vendored code and marked `// 
 ## Decisions for the owner and the lead
 
 - **D134: raise a house onto its hill where its shelf cannot be cut.** Recommendation: take it. It is the bulk of the
-  fix (763 sunken houses to 148), it renumbers nothing, and it leaves listed houses and landmarks alone. It is a bake
+  fix (763 sunken houses to 144), it renumbers nothing, and it leaves listed houses and landmarks alone. It is a bake
   (every grid changes; table above).
 - **D135: clear the tar only at the two named places, and keep an upper road's own strip.** Recommendation: take it.
   The cost is 26 m more edge over the lowered ground, and Lower Contour Road's last 15 m standing on its wall

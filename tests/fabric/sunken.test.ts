@@ -33,9 +33,9 @@ export const START: Readonly<Record<string, number>> = {
 
 /** Where agent platforms left them: no count may rise above these. */
 export const NOW: Readonly<Record<string, number>> = {
-  houses: 148,
+  houses: 144,
   'a door under the ground': 4,
-  'the turf over what is drawn clear of it': 57,
+  'the turf over what is drawn clear of it': 54,
   'under 1.8 m showing': 90,
   'the turf 1 m or more over it': 2
 };

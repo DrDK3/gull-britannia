@@ -952,21 +952,21 @@ export class RoadNetwork {
   cross(p: Profile, k: number, off: number): number {
     if (!p.drape?.[k]) return 0;
     // (A footpath still lies on the ground as drawn: nothing stands or drives on it that leans.)
-    const lie = off === 0 ? 0 : this.far(p.e[k]! - p.dn[k]! * off, p.n[k]! + p.de[k]! * off) - this.far(p.e[k]!, p.n[k]!);
-    if (p.c === 'f') return lie;
+    const lie = () => (off === 0 ? 0 : this.far(p.e[k]! - p.dn[k]! * off, p.n[k]! + p.de[k]! * off) - this.far(p.e[k]!, p.n[k]!));
+    if (p.c === 'f') return lie();
     const [c, s, steep] = this.tilt(p, k);
-    const f = this.benched(p, k) * steep;
-    return f * (c + s * off) + (1 - f) * lie;
+    const f = steep > 0 ? this.benched(p, k) * steep : 0;
+    return f >= 1 ? c + s * off : f * (c + s * off) + (1 - f) * lie();
   }
 
   /** Gull Britannia: (ways) the same at a point (e, n) `side` m left of the line near sample k (and k2 along). */
   private crossAt(p: Profile, k: number, k2: number, e: number, n: number, side: number): number {
     if (!p.drape?.[k] || !p.drape[k2]) return 0;
-    const lie = this.far(e, n) - this.far(e + p.dn[k]! * side, n - p.de[k]! * side);
-    if (p.c === 'f') return lie;
+    const lie = () => this.far(e, n) - this.far(e + p.dn[k]! * side, n - p.de[k]! * side);
+    if (p.c === 'f') return lie();
     const [c, s, steep] = this.tilt(p, k);
-    const f = this.benched(p, k) * steep;
-    return f * (c + s * side) + (1 - f) * lie;
+    const f = steep > 0 ? this.benched(p, k) * steep : 0;
+    return f >= 1 ? c + s * side : f * (c + s * side) + (1 - f) * lie();
   }
 
   /**
@@ -975,6 +975,16 @@ export class RoadNetwork {
    * set by their own lines' ground do not meet at different levels; the bench comes in over DRAPE_EASE_M beyond it.
    */
   private benched(p: Profile, k: number): number {
+    let b = this.benches.get(p);
+    if (!b) this.benches.set(p, (b = new Float32Array(p.h.length).fill(Number.NaN)));
+    if (Number.isNaN(b[k]!)) b[k] = this.benchedAt(p, k);
+    return b[k]!;
+  }
+
+  /** Gull Britannia: (platforms) `benched`, worked out once a sample. */
+  private readonly benches = new WeakMap<Profile, Float32Array>();
+
+  private benchedAt(p: Profile, k: number): number {
     // Kingswear's two contour roads (contour ground), carved on the grid and draped beyond it, lie on their hill (agent contour,
     // tests/gull/contour.test.ts): benched, Lower Contour Road stood 0.8 m over it where it leaves the grid.
     if (p.carved && contourGround(p.e[0]!, p.n[0]!)) return 0;
@@ -1776,9 +1786,12 @@ export class RoadNetwork {
      * out to the drawn ground (DRAPE_BATTER); elsewhere an upright face to `foot(k)` as before.
      */
     const face = (p: Profile, k0: number, k1: number, off: (k: number) => number, top: (k: number) => number, foot: (k: number) => number, colour: number[], kd: number, side: number, use?: (k: number) => boolean, step?: (k: number) => boolean) => {
+      const outs = new Map<number, number>();
       const out = (k: number) => {
         const o = off(k);
         if (!p.drape?.[k]) return o;
+        const known = outs.get(k);
+        if (known !== undefined) return known;
         // Out at its slope to where it meets the ground and goes DRAPE_SINK into it, reading the ground again where it
         // reaches: on a hill the ground falls on beyond the edge, and the bank must run further out to meet it.
         let o2 = o;
@@ -1787,6 +1800,7 @@ export class RoadNetwork {
           const fall = top(k) + this.cross(p, k, o) - g;
           o2 = o + side * Math.min(DRAPE_BATTER_MAX, Math.max(0, fall + DRAPE_SINK) * DRAPE_BATTER);
         }
+        outs.set(k, o2);
         return o2;
       };
       const bottom = (k: number) => {
