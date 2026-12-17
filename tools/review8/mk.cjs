@@ -205,5 +205,28 @@ pieces.p = [
   { eval: 'S.ca([-240, 972, 14], [-269, 957, 4])', wait: W, shot: 'p_g2_floating_bridge_perch' },
 ];
 
+// hx. Retakes and near views (balanced): the Lower Ferry's slip from the road, a garrison lorry and the town's cars at
+// the kerb close to (O-68, agent coachwork's work as merged and not yet verified).
+pieces.hx = [
+  { eval: helper },
+  { eval: cams },
+  { eval: "S.open('free', 'breeze'); S.run(7200); 1", wait: 4000 },
+  { eval: 'S.street(-310, 112, 8, 1.8, -292, 100, 0.5)', wait: W, shot: 'g5_lower_ferry_road' },
+  { eval: 'S.street(-278, 161, 4, 1.8, -284.5, 168, 1.4)', wait: W, shot: 'o68_lorry_near' },
+  { eval: 'S.street(-276, 176, 4, 1.6, -286, 186, 0.6)', wait: W, shot: 'o68_kerb_cars_near' },
+  { eval: "(() => { const L = (S.drv('road').movers || []).filter((x) => x.active !== false && x.kind === 'car'); let best, bd = 1e9; for (const x of L) { const k = Math.hypot(x.pose.e + 300, x.pose.n - 300); if (k < bd) { bd = k; best = x; } } if (!best) return 'none'; const p = best.pose; return [best.id, S.cam2([p.e + Math.sin(p.heading + 1.1) * 4.5, p.n + Math.cos(p.heading + 1.1) * 4.5, p.h + 1.6], [p.e, p.n, p.h + 0.7])]; })()", wait: W, shot: 'o68_moving_car_near' },
+  { eval: "(() => { const L = (S.drv('road').movers || []).filter((x) => x.active !== false && x.kind === 'bus'); const best = L[0]; if (!best) return 'none'; const p = best.pose; return [best.id, S.cam2([p.e + Math.sin(p.heading + 0.9) * 8, p.n + Math.cos(p.heading + 0.9) * 8, p.h + 2], [p.e, p.n, p.h + 1.5])]; })()", wait: W, shot: 'o68_bus_near' },
+];
+
+// hy. The College's gate again (the first two cameras ended on the bank and under the ground), and the parade ground.
+pieces.hy = [
+  { eval: helper },
+  { eval: cams },
+  { eval: "S.open('free', 'breeze'); S.run(7200); 1", wait: 4000 },
+  { eval: 'S.cg(-556, 848, 1.8, -576, 862, 1.5)', wait: W, shot: 'o72_college_gate' },
+  { eval: 'S.cg(-548, 852, 12, -578, 864, 1)', wait: W, shot: 'o72_college_gate_air' },
+  { eval: 'S.cg(-555, 925, 25, -615, 973, 2)', wait: W, shot: 'o72_parade_ground_air' },
+];
+
 for (const [k, v] of Object.entries(pieces)) fs.writeFileSync(path.join(__dirname, `${k}.json`), JSON.stringify(v, null, 1));
 console.log(Object.keys(pieces).join(' '));
