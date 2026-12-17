@@ -88,6 +88,8 @@ import { loadMedals, loadProgress, loadSurvey, saveMedals, saveProgress, saveSur
 import { MedalWatch, enterAwards, type Award, type MedalCase, type RunAward } from '../game/medals';
 import { FreeFlight } from '../game/free';
 import { Mission7 } from '../game/m7'; // (the lead, O-40) the signal from a gull
+import { Mission8 } from '../game/m8'; // (the lead, O-67) the casemate's gun, out of true
+import { traverseGun } from '../../render/landmarks67/passages';
 import type { DecodeView } from '../game/decode';
 import type { SurveyRecord, Threshold } from '../game/survey';
 import { loadSettings, saveSettings, type Settings } from './settings';
@@ -2110,6 +2112,8 @@ export class GullGame {
       this.audio.listenerYaw = pose.yaw; // handoff: (sound) left and right follow the view.
     }
     if (!m) this.trainsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), 0, dt); // handoff: (trains) under the title too
+    // (the lead, O-67) The Old Battery's gun stands as File 8 has it: put out of true by the gull, squared by Pichugin.
+    if (this.dart?.batteryInside) traverseGun(this.dart.batteryInside, m instanceof Mission8 ? m.gunTurn : 0);
     this.sound.step(playing ? m : undefined, dt); // handoff: (sound)
     const cam = v.camera.position;
     this.audio.listener = { e: cam.x, n: -cam.z, h: cam.y + wl };
