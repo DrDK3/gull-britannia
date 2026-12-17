@@ -294,11 +294,12 @@ function gun64(still: Kit, kit: Kit, F: Front): void {
     still.add(new THREE.CylinderGeometry(hr, hr, head, 10).rotateX(Math.PI / 2), at(wall, y, 1.05 + head / 2), hex, true);
   }
   for (const z of [-0.7, 0.7]) still.add(new THREE.BoxGeometry(0.09, 0.3, 0.04), at(wall - 0.025, 1.5, z), dark);
-  // By the north-east wall, a rack of five shells standing in a timber rail, points up.
+  // By the north-east wall, a rack of five shells standing in a timber rail, points up: in the front corner, clear
+  // of where File 8's gull stands to put the gun out (`M8.gunSpot`, abreast of the carriage).
   const rack = 4.0 - G.u - 0.16;
-  still.add(new THREE.BoxGeometry(0.24, 0.08, 1.3), at(rack, 0.04, 0.75), C.timber);
+  still.add(new THREE.BoxGeometry(0.24, 0.08, 1.3), at(rack, 0.04, 1.2), C.timber);
   for (let k = 0; k < 5; k++) {
-    const z = 0.25 + k * 0.25;
+    const z = 0.7 + k * 0.25;
     still.add(new THREE.CylinderGeometry(0.08, 0.08, 0.26, 10), at(rack, 0.21, z), dark, true);
     still.add(new THREE.ConeGeometry(0.08, 0.14, 10), at(rack, 0.41, z), dark, true);
     still.add(new THREE.CylinderGeometry(0.083, 0.083, 0.03, 10), at(rack, 0.11, z), 0x8f6a2f, true);

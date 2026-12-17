@@ -40,6 +40,7 @@ import { notSolid } from '../../src/gull/view/heightCapture';
 import { realTownData } from '../fabric/realData';
 import { realScenery, realTown } from './realtown';
 import { FreeFlight } from '../../src/gull/game/free';
+import { M8 } from '../../src/gull/game/m8';
 import { Mode } from '../../src/gull/game/gull';
 import { v3 } from '../../src/gull/game/world';
 import { DT, Pilot } from './pilot';
@@ -280,6 +281,12 @@ describe('the plan', () => {
       expect(u).toBeLessThan(racer.u1 + 0.12);
       expect(i).toBeGreaterThan(racer.i0 - 0.12);
       expect(i).toBeLessThan(racer.i1 + 0.12);
+    }
+    // Where File 8's gull and its archivist stand at the gun, nothing is drawn in them: the rack of shells keeps to
+    // the front corner (the gull once stood in its last shell), and the side arms hang over his shoulder.
+    for (const [su, si, tall] of [[...M8.gunSpot, 0.6], [...M8.gunSide, 1.3]] as const) {
+      const inIt = pts.filter(([u, i, h]) => Math.hypot(u - su, i - si) < 0.22 && h > 0.07 && h < tall);
+      expect(inIt.length, `${su}, ${si}`).toBe(0);
     }
   });
 });
