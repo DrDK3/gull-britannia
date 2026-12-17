@@ -285,6 +285,9 @@ export function auditWays(t: RealTown, detail: 'high' | 'low' = 'high', meshGrou
         if (other !== undefined && other >= h - STEP_M) continue;
         const beside = Math.max(ge, other ?? -Infinity);
         const drop = h - beside;
+        // (platforms, D136) A bench's battered bank (a top of bank or wall: src/render/roads.ts, DRAPE_BATTER) runs its
+        // foot into the ground on purpose: earth over that edge is the bank meeting the turf, not turf on the tar.
+        if (other === undefined && ge - h > BURIED_M && (tri.kind === KIND.bank || tri.kind === KIND.wall)) continue;
         if (other === undefined && ge - h > BURIED_M) {
           record('buried edge', what, e, n, ge - h, len);
           continue;

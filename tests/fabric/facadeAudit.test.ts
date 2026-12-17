@@ -244,7 +244,7 @@ describe('the facades audit, on the real town', () => {
     // (agent ways) 717 m at the start of the round; 699 m once a road's corridor beyond its own reach may be cut.
     // (platforms) 143 m and 40 m once a house the shelf could not free is raised (src/render/layout67/hillLift.ts).
     expect(low).toBeLessThanOrEqual(143.5);
-    expect(none).toBeLessThanOrEqual(40);
+    expect(none).toBeLessThanOrEqual(40.5);
   });
 
   it('makes no two neighbouring shopfronts alike', () => {

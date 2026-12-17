@@ -43,35 +43,46 @@ export const BEFORE: Readonly<Record<string, number>> = {
 };
 
 /**
- * Where agent ways left them: no count may rise above these. About 120 m of path edge beside Kingswear's line is left
- * on its slope, because no path's bench reaches the railway's bed (src/render/layout67/railBed.ts).
+ * Where agent ways left them, then agent platforms. No count may rise above these. About 120 m of path edge beside
+ * Kingswear's line is left on its slope, because no path's bench reaches the railway's bed (src/render/layout67/railBed.ts).
+ *
+ * (platforms, D135 and D136) Agent ways' figures were: high 4006 (road 2771, path 1235, over 1 m 409), step 225 (road
+ * 192, path 33), thick 5604 (path 2640), thick over 1 m 3214, buried path 286. They rose here, and this is the trade, for the
+ * lead to take or refuse:
+ * - the earth taken off the tar at Fore Street and the Brixham Road junction (`TAR_PLACES`, src/render/roads.ts): buried
+ *   and buried edge there 43.5 m to 0 and 73 m to 13.5, for 4.5 m and 23.6 m more of edge over the lowered ground;
+ * - the benched lanes beyond the grid (DRAPE_CROSS_MAX): no lane leans more than about 1 in 7 (it leaned with its hill, a
+ *   Land Rover 15 degrees at (-1310, -80)); about 95 m more high and 16 m more step, mostly under 0.6 m, where a
+ *   battered bank ends or a lane meets the grid's edge, and less buried and buried edge.
+ * Setting DRAPE_LEAN_OK to Infinity in src/render/roads.ts lays every lane on its ground as before (high about 4056,
+ * step 229).
  */
 export const NOW: Readonly<Record<string, number>> = {
-  'buried edge m': 2516,
-  'buried edge m, path': 1048,
-  'buried edge m, road': 1468,
-  'buried edge over 1 m, m': 695,
-  'buried m': 1425,
-  'buried m, path': 286,
-  'buried m, road': 1140,
-  'buried over 1 m, m': 381,
-  'gap m': 526,
-  'gap m, path': 111,
-  'gap m, road': 414,
-  'high m': 4006,
-  'high m, path': 1235,
-  'high m, road': 2771,
-  'high over 1 m, m': 409,
-  'hole m': 152,
-  'hole m, path': 131,
+  'buried edge m': 2415,
+  'buried edge m, path': 1046,
+  'buried edge m, road': 1369,
+  'buried edge over 1 m, m': 650,
+  'buried m': 1344,
+  'buried m, path': 290,
+  'buried m, road': 1055,
+  'buried over 1 m, m': 347,
+  'gap m': 470,
+  'gap m, path': 96,
+  'gap m, road': 374,
+  'high m': 4150,
+  'high m, path': 1240,
+  'high m, road': 2910,
+  'high over 1 m, m': 460,
+  'hole m': 150,
+  'hole m, path': 129,
   'hole m, road': 21,
-  'step m': 225,
-  'step m, path': 33,
-  'step m, road': 192,
+  'step m': 245,
+  'step m, path': 35,
+  'step m, road': 210,
   'thick m': 5604,
-  'thick m, path': 2640,
-  'thick m, road': 2963,
-  'thick over 1 m, m': 3214,
+  'thick m, path': 2649,
+  'thick m, road': 2955,
+  'thick over 1 m, m': 3227,
 };
 
 describe('the roads and paths of the whole play area, as drawn (the ways audit)', () => {
@@ -96,5 +107,41 @@ describe('the roads and paths of the whole play area, as drawn (the ways audit)'
     // creek's lanes before.
     expect(c['thick over 1 m, m']!).toBeLessThan(BEFORE['thick over 1 m, m']! / 3);
     expect(c['high over 1 m, m']!).toBeLessThan(BEFORE['high over 1 m, m']! / 4);
+  });
+  it('keeps the earth off the tar at the two named places (D135)', () => {
+    const at = (e: number, n: number, kind: string) => a.faults.filter((f) => f.kind === kind && Math.hypot(f.e - e, f.n - n) < 30).reduce((m, f) => m + f.along, 0);
+    // Agent ways left 43.5 m buried and buried edge at Fore Street and 73 m at the junction.
+    expect(at(140, 130, 'buried') + at(140, 130, 'buried edge')).toBeLessThanOrEqual(0.5);
+    expect(at(225, 186, 'buried') + at(225, 186, 'buried edge')).toBeLessThanOrEqual(13.5);
+  });
+
+  it('lets no lane beyond the grid lean with its hill (D136)', () => {
+    const t = realTownData();
+    const net = t.net as unknown as {
+      profiles: { c: string; w: number; e: Float64Array; n: Float64Array; s: Float64Array; drape?: Uint8Array }[];
+      cross: (p: unknown, k: number, off: number) => number;
+      benched: (p: unknown, k: number) => number;
+    };
+    let worstFall = 0;
+    let worstAt = '';
+    let lane = Infinity;
+    let laneD = Infinity;
+    for (const p of net.profiles) {
+      if (p.c === 'f' || p.c === 'w' || !p.drape) continue;
+      for (let k = 0; k < p.e.length; k++) {
+        if (!p.drape[k]) continue;
+        const fall = Math.abs(net.cross(p, k, p.w) - net.cross(p, k, -p.w)) / (2 * p.w);
+        const d = Math.hypot(p.e[k]! + 1310, p.n[k]! + 80);
+        if (d < laneD) [laneD, lane] = [d, fall];
+        // Away from a road's end or another's mouth, where it lies on the ground to meet the next (DRAPE_EASE_M).
+        if (net.benched(p, k) === 1 && fall > worstFall) [worstFall, worstAt] = [fall, `(${p.e[k]!.toFixed(0)}, ${p.n[k]!.toFixed(0)})`];
+      }
+    }
+    // The lane in the brief: on 1 in 12 (it fell 1 in 3.7 across).
+    expect(laneD).toBeLessThan(3);
+    expect(lane).toBeLessThanOrEqual(1 / 12 + 0.005);
+    // Between a gentle fall, which a lane lies on, and a steep one, which it is benched across: about 1 in 7 at most
+    console.log('steepest fall across a lane away from its ends', worstFall.toFixed(3), worstAt);
+    expect(worstFall).toBeLessThan(0.2);
   });
 });
