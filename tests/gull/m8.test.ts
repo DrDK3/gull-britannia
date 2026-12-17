@@ -14,7 +14,7 @@ import { NO_CONTROLS, RADIUS } from '../../src/gull/game/gull';
 import { HELI_POLICY } from '../../src/gull/game/helicopters';
 import { ItemState } from '../../src/gull/game/items';
 import { JET_POLICY, NO_JETS_WHY } from '../../src/gull/game/jets';
-import { ENTRY_S, M8, M8_CONDITIONS, M8_WATER, Mission8, SCRUB_S, VAN_S, m8At, m8Place } from '../../src/gull/game/m8';
+import { ENTRY_S, HEAVE_S, M8, M8_CONDITIONS, M8_WATER, Mission8, SCRUB_S, SHOVE_S, VAN_S, m8At, m8Place } from '../../src/gull/game/m8';
 import { OPERATION_IDS, conditionsFor, createMission } from '../../src/gull/game/operations';
 import { PASSAGES, passageUI } from '../../src/gull/game/passages';
 import { SAM_POLICY } from '../../src/gull/game/samPractice';
@@ -130,6 +130,42 @@ describe('File 8: the archivist and his gun', () => {
     expect(m.prompt()).toBe('Put the gun out of true: {interact}.');
     m.interact();
     expect(m.gunUses).toBe(2);
+  });
+
+  it('the gun is seen to go: out of true at the shove, out while he walks round, square again under his hands', () => {
+    const { m, p } = fresh();
+    expect(m.gunTurn).toBe(0);
+    expect(p.walkWay([BESIDE, M8.gunSpot])).toBe(true);
+    expect(m.gunTurn).toBe(0);
+    m.interact();
+    // Out in the time of a shove, and no further.
+    for (let k = 0; k < SHOVE_S / DT + 2; k++) p.step();
+    expect(m.gunTurn).toBe(1);
+    // It stands out of true all the way of his walk round.
+    let least = 1;
+    expect(p.wait(20, () => ((least = Math.min(least, m.gunTurn)), m.atGun()))).toBe(true);
+    expect(least).toBe(1);
+    // He heaves it square, steadily, within his squaring, and it is square before he turns to his book.
+    const at = m.elapsed;
+    let last = m.gunTurn;
+    expect(
+      p.wait(SCRUB_S, () => {
+        expect(m.gunTurn).toBeLessThanOrEqual(last);
+        expect(last - m.gunTurn).toBeLessThan((2 * DT) / HEAVE_S);
+        last = m.gunTurn;
+        return m.gunTurn === 0;
+      }),
+    ).toBe(true);
+    expect(m.elapsed - at).toBeGreaterThan(HEAVE_S - 1);
+    expect(m.elapsed - at).toBeLessThan(SCRUB_S);
+    expect(m.atGun()).toBe(true);
+    // And it stays square until it is put out again.
+    expect(p.wait(60, () => m.atDesk())).toBe(true);
+    expect(m.gunTurn).toBe(0);
+    m.interact();
+    expect(m.gunUses).toBe(2);
+    for (let k = 0; k < SHOVE_S / DT + 2; k++) p.step();
+    expect(m.gunTurn).toBe(1);
   });
 
   it('sees the gull with the file under his nose and has it back, with thanks: no loss, no rung, the gun again', () => {

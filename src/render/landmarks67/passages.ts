@@ -214,7 +214,19 @@ export const GUN_64 = {
   /** The pivot the platform traverses about, under the embrasure's sill (z), and the two racers' radii (the trucks' own). */
   pivot: 1.9,
   racers: [1.67, 2.53] as const,
+  /** Put out of true, the platform is traversed this far about its pivot (rad: its breech 0.3 m towards the south-west wall). */
+  out: (6 * Math.PI) / 180,
 } as const;
+
+/** The names of the gun's own mesh (in the bake's SKIP: drawing only) and of the group that turns it about its pivot. */
+export const GUN_MESH = 'passages-gun';
+export const GUN_PIVOT = 'passages-gun-pivot';
+
+/** Turn the drawn gun out of true by `turn` (0 square, 1 as far as it goes): File 8's state, set each frame. */
+export function traverseGun(inside: THREE.Object3D, turn: number): void {
+  const pivot = inside.getObjectByName(GUN_PIVOT);
+  if (pivot) pivot.rotation.y = GUN_64.out * Math.min(1, Math.max(0, turn));
+}
 
 /**
  * (the lead, rooms) The Ministry's exhibit in the south-west casemate: a 64-pounder rifled muzzle-loader on a sliding
@@ -223,9 +235,11 @@ export const GUN_64 = {
  * swell, a cascabel and a tompion in the bore), trunnions in two iron cheeks, the slide's beams and transoms, four
  * trucks on two racers let into the floor, a quoin under the breech; and on the walls a rammer and a sponge on hooks
  * and a rack of five shells. No part reaches further than the plan's boxes by more than a hand, save the trucks, the
- * racers (flat in the floor) and what is against the walls.
+ * racers (flat in the floor) and what is against the walls. What traverses with the platform is given to `kit` (the
+ * gun's own mesh, turned about the pivot by File 8: traverseGun); the racers, the pivot's plate and what is on the
+ * walls and the floor to `still`.
  */
-function gun64(kit: Kit, F: Front): void {
+function gun64(still: Kit, kit: Kit, F: Front): void {
   const G = GUN_64;
   const at = (x: number, y: number, z: number, rot?: THREE.Euler) => F.m(G.u + x, S.floor + y, -G.i + z, rot);
   const metal = 0x34383a;
@@ -270,24 +284,24 @@ function gun64(kit: Kit, F: Front): void {
   const arcs: [number, number][] = [[G.racers[0], 56], [G.racers[1], 36]];
   for (const [r, deg] of arcs) {
     const a = (deg * Math.PI) / 180;
-    kit.add(new THREE.RingGeometry(r - 0.04, r + 0.04, 20, 1, Math.PI / 2 - a, 2 * a).rotateX(-Math.PI / 2), at(0, 0.018, G.pivot), dark);
+    still.add(new THREE.RingGeometry(r - 0.04, r + 0.04, 20, 1, Math.PI / 2 - a, 2 * a).rotateX(-Math.PI / 2), at(0, 0.018, G.pivot), dark);
   }
-  kit.add(new THREE.CylinderGeometry(0.12, 0.14, 0.05, 10), at(0, 0.025, G.pivot - 0.2), dark);
+  still.add(new THREE.CylinderGeometry(0.12, 0.14, 0.05, 10), at(0, 0.025, G.pivot - 0.2), dark);
   // On the south-west wall, the side arms on two hooks: a rammer and a sponge, their heads towards the embrasure.
   const wall = 0.8 - G.u + 0.07;
   for (const [y, head, hex, hr] of [[1.42, 0.16, C.timber, 0.065], [1.6, 0.28, 0xd8d2c0, 0.075]] as const) {
-    kit.add(new THREE.CylinderGeometry(0.02, 0.02, 2.1, 6).rotateX(Math.PI / 2), at(wall, y, 0.0), C.timber);
-    kit.add(new THREE.CylinderGeometry(hr, hr, head, 10).rotateX(Math.PI / 2), at(wall, y, 1.05 + head / 2), hex, true);
+    still.add(new THREE.CylinderGeometry(0.02, 0.02, 2.1, 6).rotateX(Math.PI / 2), at(wall, y, 0.0), C.timber);
+    still.add(new THREE.CylinderGeometry(hr, hr, head, 10).rotateX(Math.PI / 2), at(wall, y, 1.05 + head / 2), hex, true);
   }
-  for (const z of [-0.7, 0.7]) kit.add(new THREE.BoxGeometry(0.09, 0.3, 0.04), at(wall - 0.025, 1.5, z), dark);
+  for (const z of [-0.7, 0.7]) still.add(new THREE.BoxGeometry(0.09, 0.3, 0.04), at(wall - 0.025, 1.5, z), dark);
   // By the north-east wall, a rack of five shells standing in a timber rail, points up.
   const rack = 4.0 - G.u - 0.16;
-  kit.add(new THREE.BoxGeometry(0.24, 0.08, 1.3), at(rack, 0.04, 0.75), C.timber);
+  still.add(new THREE.BoxGeometry(0.24, 0.08, 1.3), at(rack, 0.04, 0.75), C.timber);
   for (let k = 0; k < 5; k++) {
     const z = 0.25 + k * 0.25;
-    kit.add(new THREE.CylinderGeometry(0.08, 0.08, 0.26, 10), at(rack, 0.21, z), dark, true);
-    kit.add(new THREE.ConeGeometry(0.08, 0.14, 10), at(rack, 0.41, z), dark, true);
-    kit.add(new THREE.CylinderGeometry(0.083, 0.083, 0.03, 10), at(rack, 0.11, z), 0x8f6a2f, true);
+    still.add(new THREE.CylinderGeometry(0.08, 0.08, 0.26, 10), at(rack, 0.21, z), dark, true);
+    still.add(new THREE.ConeGeometry(0.08, 0.14, 10), at(rack, 0.41, z), dark, true);
+    still.add(new THREE.CylinderGeometry(0.083, 0.083, 0.03, 10), at(rack, 0.11, z), 0x8f6a2f, true);
   }
 }
 
@@ -317,8 +331,10 @@ function buildInside(): { lod: THREE.LOD; triangles: number } {
   // fire, whitewashed, under the flat soffit the plan has (which stays what is solid: the lining is a skin, seen from
   // below only, so a lens over it by the wall looks through it into the room).
   for (const r of PASSAGE_ROOMS.filter((x) => x.id.startsWith('casemate'))) vault(kit, F, r.u0, r.u1, r.i0, r.i1, S.floor + VAULT_SPRING, r.ceiling - 0.02);
-  // The gun on its carriage, its racers in the floor, its side arms on the wall and its shells.
-  gun64(kit, F);
+  // The gun on its carriage (its own mesh, which File 8 traverses), its racers in the floor, its side arms on the wall
+  // and its shells.
+  const gun = new Kit();
+  gun64(kit, gun, F);
   // Lamps: one over each casemate's doorway, two along the passage, one in the magazine's lamp recess (behind glass).
   const lamp = (u: number, i: number, h: number) => {
     kit.add(new THREE.BoxGeometry(0.26, 0.34, 0.26), F.m(u, h, -i), C.lamp);
@@ -343,10 +359,25 @@ function buildInside(): { lod: THREE.LOD; triangles: number } {
   mesh.receiveShadow = true;
   const [ce, cn] = passageAt(5, 4);
   mesh.position.set(-ce, -S.floor, cn);
+  // The gun: one more mesh in the same material, under a group at the platform's pivot (on the floor under the sill).
+  const gunMesh = gun.mesh(GUN_MESH);
+  (gunMesh.material as THREE.Material).dispose();
+  gunMesh.material = mesh.material;
+  gunMesh.castShadow = false;
+  gunMesh.receiveShadow = true;
+  const [pe, pn] = F.en(GUN_64.u, -(GUN_64.i - GUN_64.pivot));
+  gunMesh.position.set(-pe, -S.floor, pn);
+  const pivot = new THREE.Group();
+  pivot.name = GUN_PIVOT;
+  pivot.position.set(pe - ce, 0, -(pn - cn));
+  pivot.add(gunMesh);
+  const near = new THREE.Group();
+  near.name = 'passages-inside-near';
+  near.add(mesh, pivot);
   const lod = new THREE.LOD();
   lod.name = 'passages-inside-lod';
   lod.position.set(ce, S.floor, -cn);
-  lod.addLevel(mesh, 0);
+  lod.addLevel(near, 0);
   lod.addLevel(new THREE.Object3D(), INSIDE_M);
-  return { lod, triangles: Math.round(kit.pos.length / 9) };
+  return { lod, triangles: Math.round((kit.pos.length + gun.pos.length) / 9) };
 }

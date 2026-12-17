@@ -60,6 +60,9 @@ export const SCRUB_S = 26;
 export const ENTRY_S = 6;
 /** A loose file in the battery is filed again after this long in his sight (s). */
 const REFILE_S = 2;
+/** The gun goes out of true in this long (a shove), and he heaves it square again in this long of his squaring (s). */
+export const SHOVE_S = 0.6;
+export const HEAVE_S = 9;
 
 const P = PASSAGES;
 const PI = Math.PI;
@@ -151,6 +154,13 @@ export class Mission8 extends Mission {
   pot!: DropPoint;
   /** Times the gun was put out of true; times he took the file back; times he came back to the file still on his table. */
   gunUses = 0;
+  /**
+   * How far the gun stands out of true, 0 (square) to 1: shoved out when the gull puts it out, heaved back while he
+   * squares it. The view traverses the drawn gun by it (src/render/landmarks67/passages.ts traverseGun); nothing solid
+   * moves.
+   */
+  gunTurn = 0;
+  private gunOut = false;
   caught = 0;
   missed = 0;
   /** The file is in the pot (and when); the van has gone; the file was lost to it. */
@@ -492,6 +502,12 @@ export class Mission8 extends Mission {
       if (!this.away()) this.beat('m8.visitor');
     }
 
+    // The gun: out of true at a shove, and square again under his hands.
+    if (this.gunOut && this.atGun() && a.anim === 'scrub') {
+      this.gunTurn = Math.max(0, this.gunTurn - dt / HEAVE_S);
+      if (this.gunTurn === 0) this.gunOut = false;
+    } else if (this.gunOut) this.gunTurn = Math.min(1, this.gunTurn + dt / SHOVE_S);
+
     // At the gun: the first time, Mother says go.
     const away = this.away();
     if (this.atGun() && this.dossier.state === ItemState.Placed) this.once('m8.go', () => this.beat('m8.go', () => this.dossier.state !== ItemState.Placed));
@@ -641,6 +657,7 @@ export class Mission8 extends Mission {
   /** The gun is put out of true: he goes to it. */
   private putGunOut(): void {
     this.gunUses++;
+    this.gunOut = true;
     const a = this.archivist;
     a.distractions['gun'] = this.gunErrand((k, n = 0) => barks('m8', 'pichugin', k)[n]!);
     a.startDistraction('gun');

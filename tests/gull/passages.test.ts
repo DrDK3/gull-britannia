@@ -34,8 +34,9 @@ import {
 import { listSolids } from '../../src/gull/game/scenery';
 import { WIMBUSH_STOPS, M6 } from '../../src/gull/game/m6route';
 import { Kit, landmarkFor } from '../../src/render/landmarks';
-import { GUN_64, VAULT_SPRING, buildOldBattery } from '../../src/render/landmarks67/passages';
+import { GUN_64, GUN_MESH, GUN_PIVOT, VAULT_SPRING, buildOldBattery, traverseGun } from '../../src/render/landmarks67/passages';
 import { insideSolid2d } from '../../src/gull/game/world';
+import { notSolid } from '../../src/gull/view/heightCapture';
 import { realTownData } from '../fabric/realData';
 import { realScenery, realTown } from './realtown';
 import { FreeFlight } from '../../src/gull/game/free';
@@ -280,6 +281,74 @@ describe('the plan', () => {
       expect(i).toBeGreaterThan(racer.i0 - 0.12);
       expect(i).toBeLessThan(racer.i1 + 0.12);
     }
+  });
+});
+
+describe('the gun out of true', () => {
+  it('turns about its pivot under the sill, its breech towards the south-west wall, and nothing else of the inside moves', () => {
+    const kit = new Kit();
+    kit.fine = new Kit();
+    const out = buildOldBattery(kit, battery.r, battery.b);
+    const gun = out.inside.getObjectByName(GUN_MESH) as THREE.Mesh;
+    const pivot = out.inside.getObjectByName(GUN_PIVOT)!;
+    expect(gun.isMesh).toBe(true);
+    // The bake leaves the gun out by its name, as it leaves the rest of the inside.
+    expect(notSolid(GUN_MESH)).toBe(true);
+    expect(notSolid('passages-inside')).toBe(true);
+    const read = (m: THREE.Mesh): [number, number, number][] => {
+      out.inside.updateMatrixWorld(true);
+      const p = m.geometry.getAttribute('position');
+      const v = new THREE.Vector3();
+      const pts: [number, number, number][] = [];
+      for (let k = 0; k < p.count; k++) {
+        v.fromBufferAttribute(p, k).applyMatrix4(m.matrixWorld);
+        const [u, i] = passageUI(v.x, -v.z);
+        pts.push([u, i, v.y - S.floor]);
+      }
+      return pts;
+    };
+    const rest = out.inside.getObjectByName('passages-inside') as THREE.Mesh;
+    const square = read(gun);
+    const restSquare = read(rest);
+    // Square: the gun's mesh is the barrel and the carriage, about the plan's gun, and the pivot is under the sill.
+    const mid = (k: 0 | 1) => (Math.min(...square.map((q) => q[k])) + Math.max(...square.map((q) => q[k]))) / 2;
+    expect(mid(0)).toBeCloseTo(GUN_64.u, 1);
+    out.inside.updateMatrixWorld(true);
+    const pw = new THREE.Vector3().setFromMatrixPosition(pivot.matrixWorld);
+    const [pu, pi] = passageUI(pw.x, -pw.z);
+    expect(pu).toBeCloseTo(GUN_64.u, 3);
+    expect(pi).toBeCloseTo(S.front, 3);
+    expect(pw.y).toBeCloseTo(S.floor, 3);
+    // Out of true: every point turns about the pivot by the gun's angle; the breech goes south-west by about 0.3 m.
+    traverseGun(out.inside, 1);
+    const turned = read(gun);
+    let breech = 0;
+    for (let k = 0; k < square.length; k++) {
+      const a = square[k]!;
+      const b = turned[k]!;
+      expect(b[2]).toBeCloseTo(a[2], 4);
+      expect(Math.hypot(b[0] - pu, b[1] - pi)).toBeCloseTo(Math.hypot(a[0] - pu, a[1] - pi), 3);
+      // Behind the pivot everything goes towards the south-west wall (u falling), further the further back.
+      if (a[1] > pi + 0.2) expect(b[0]).toBeLessThan(a[0]);
+      breech = Math.max(breech, a[0] - b[0]);
+    }
+    expect(breech).toBeGreaterThan(0.26);
+    expect(breech).toBeLessThan(0.36);
+    // Clear of the south-west wall and of the side arms on it, and of the other wall.
+    const room = PASSAGE_ROOMS.find((r) => r.id === 'casemate-1')!;
+    expect(Math.min(...turned.map((q) => q[0]))).toBeGreaterThan(room.u0 + 0.2);
+    expect(Math.max(...turned.map((q) => q[0]))).toBeLessThan(room.u1 - 0.2);
+    expect(Math.max(...turned.map((q) => q[1]))).toBeLessThan(room.i1 - 0.1);
+    const restTurned = read(rest);
+    for (let k = 0; k < restSquare.length; k += 7) expect(restTurned[k]).toEqual(restSquare[k]);
+    // Half way, and beyond the ends, which are held.
+    traverseGun(out.inside, 0.5);
+    expect(pivot.rotation.y).toBeCloseTo(GUN_64.out / 2, 6);
+    traverseGun(out.inside, 3);
+    expect(pivot.rotation.y).toBeCloseTo(GUN_64.out, 6);
+    traverseGun(out.inside, -1);
+    expect(pivot.rotation.y).toBe(0);
+    expect(read(gun)[0]).toEqual(square[0]);
   });
 });
 
