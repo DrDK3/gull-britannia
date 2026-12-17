@@ -36,7 +36,12 @@ export function wheelBase(type: CarType): [number, number] {
 
 /** The parts of a car of this type, in its own frame. `light`: the plain version (fewer segments, no plate letters). */
 export function carParts(type: CarType, light = false): CarPart[] {
-  return vehicleParts(CAR_TYPE_VEHICLE[type], light).map((p) => ({ geo: p.geo, role: p.role }));
+  // Gull Britannia: (coachwork) these parts are merged with three's mergeGeometries, which needs every geometry to
+  // have the same attributes: the road dirt's `aTint` (loft.ts) is left out here.
+  return vehicleParts(CAR_TYPE_VEHICLE[type], light).map((p) => {
+    if (p.geo.getAttribute('aTint')) p.geo.deleteAttribute('aTint');
+    return { geo: p.geo, role: p.role };
+  });
 }
 
 /** Colours (sRGB hex) for the parts that do not take the body's colour. */
