@@ -44,6 +44,7 @@ export const ACTIONS = {
   log: { kind: 'app', verb: 'read the radio log', keys: ['KeyL'] },
   repeat: { kind: 'app', verb: 'hear the last message again', keys: ['KeyV'] },
   orders: { kind: 'app', verb: 'show all the orders', keys: ['KeyO'] }, // handoff: (frontdoor) the quiet HUD calls up the full bill
+  mute: { kind: 'app', verb: 'turn the sound off or on', keys: ['KeyM'] }, // (review 8, Y-12) in flight and on the pause sheet
   accept: { kind: 'menu', verb: 'choose', keys: ['Enter'] },
   cancel: { kind: 'menu', verb: 'go back', keys: ['Escape'] },
 } as const satisfies Record<string, ActionInfo>;

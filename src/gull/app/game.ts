@@ -1450,6 +1450,7 @@ export class GullGame {
         if (ev.repeat) return;
         if (on.includes('pause')) this.toReady();
         else if ((on.includes('log') && this.st.pauseTab === 'log') || (on.includes('help') && this.st.pauseTab === 'controls')) this.resume();
+        else if (on.includes('mute')) this.toggleMute();
         return;
       }
       if (on.length || code.startsWith('Arrow')) ev.preventDefault();
@@ -1609,7 +1610,17 @@ export class GullGame {
     log: () => this.pause('log'),
     repeat: () => this.repeatRadio(),
     orders: () => this.toggleBill(),
+    mute: () => this.toggleMute(),
   };
+
+  /**
+   * (review 8, Y-12) All sound off, or on again: {mute} in flight and on the pause sheet, and the switch at the head of
+   * the title's and the pause's cards. The three volumes are kept as they were set. In flight a toast says which.
+   */
+  toggleMute(): void {
+    this.updateSettings({ muted: !this.settings.muted });
+    if (this.st.screen === 'playing' && this.st.gate === 'flying') this.messages.toast(this.settings.muted ? 'Sound off.' : 'Sound on.', 'info');
+  }
 
   /**
    * (look4, V-13) Whether the quiet HUD shows the whole bill: for a while after it is called or the orders change, but
@@ -1681,7 +1692,7 @@ export class GullGame {
   }
 
   private applySettings(s: Settings): void {
-    this.audio.setVolumes(s.master, s.music, s.effects);
+    this.audio.setVolumes(s.muted ? 0 : s.master, s.music, s.effects);
     this.audio.onCaption = s.soundCaptions ? (text) => this.messages.toast(`[${text}]`, 'info') : undefined; // handoff: (sound) sound captions.
     const v = this.view;
     if (!v) return;

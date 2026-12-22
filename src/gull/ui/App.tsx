@@ -205,7 +205,10 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
   return (
     // A new view is a new card, so that the focus moves into it (to its data-autofocus control).
     <Card key={view} label="Gull Britannia" className="gb-menu" overlay="gb-title" adjust={view === 'settings'} onClose={view === 'menu' ? undefined : () => setView('menu')}>
-      <div className="gb-stamp">Section G · Most secret</div>
+      <div className="gb-headrow">
+        <div className="gb-stamp">Section G · Most secret</div>
+        <MuteButton game={game} st={st} />
+      </div>
       <h1>Gull Britannia</h1>
       <p className="gb-tag">Dartmouth, Devon, 1967. The town is under occupation. The gulls are not.</p>
       {view === 'menu' && (
@@ -439,6 +442,19 @@ function surveyOrder(st: GameState): string {
   return `Standing order, Form 27G: land on each survey station and stand still. ${n} of ${STATIONS.length} fixed.`;
 }
 
+/**
+ * (review 8, Y-12) The sound's switch, beside the stamp at the head of the title's and the pause's cards: all sound off
+ * or on in one press, where a stranger looks first (it was a tab of Settings). Its words say the state, so it has no
+ * aria-pressed; a card never opens with the focus on it (data-aside: dialog.ts, padNav.ts).
+ */
+function MuteButton({ game, st }: { game: GullGame; st: GameState }) {
+  return (
+    <button className="gb-mute" data-aside data-mute onClick={() => game.toggleMute()}>
+      {st.settings.muted ? 'Sound: off' : 'Sound: on'}
+    </button>
+  );
+}
+
 const PAUSE_TABS: [PauseTab, string][] = [
   ['orders', 'Orders'],
   ['controls', 'Controls'],
@@ -466,7 +482,10 @@ function PauseMenu({ game, st }: { game: GullGame; st: GameState }) {
   if (st.decode) return <DecodeCard game={game} st={st} />;
   return (
     <Card label="Paused" className="gb-menu gb-pause" adjust={!confirm && tab === 'settings'} onClose={() => (confirm ? setConfirm(undefined) : game.toReady())}>
-      <div className="gb-stamp">Paused</div>
+      <div className="gb-headrow">
+        <div className="gb-stamp">Paused</div>
+        <MuteButton game={game} st={st} />
+      </div>
       <h2>{st.operationTitle}</h2>
       {!confirm && (
         <>

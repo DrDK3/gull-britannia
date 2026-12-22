@@ -31,7 +31,11 @@ export function useDialog(ref: RefObject<HTMLElement | null>, onClose?: () => vo
     closers.set(el, close);
     const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (!el.contains(document.activeElement)) {
-      const target = el.querySelector<HTMLElement>('[data-autofocus]') ?? el.querySelector<HTMLElement>(FOCUSABLE);
+      // Not a control that stands aside at the card's head (the sound's switch, data-aside), unless it is the only one.
+      const target =
+        el.querySelector<HTMLElement>('[data-autofocus]') ??
+        [...el.querySelectorAll<HTMLElement>(FOCUSABLE)].find((x) => !x.hasAttribute('data-aside')) ??
+        el.querySelector<HTMLElement>(FOCUSABLE);
       target?.focus({ preventScroll: true });
     }
     const onKey = (e: KeyboardEvent) => {

@@ -20,6 +20,8 @@ export interface Settings {
   cameraLean: number;
   fov: number;
   master: number;
+  /** (review 8, Y-12) All sound off, whatever the three volumes say: the switch on the title and the pause sheet, and {mute}. */
+  muted: boolean;
   music: number;
   effects: number;
   /** The predicted-impact ring under the gull. */
@@ -73,6 +75,7 @@ export const DEFAULT_SETTINGS: Settings = {
   cameraLean: 0.5,
   fov: 70,
   master: 0.8,
+  muted: false,
   music: 0.6,
   effects: 0.9,
   dropMarker: true,

@@ -252,6 +252,16 @@ describe('settings', () => {
     expect(SETTINGS_VERSION).toBe(2);
   });
 
+  it('(review 8, Y-12) keeps the mute switch as saved, off by default, and {mute} is a key of the application', () => {
+    expect(DEFAULT_SETTINGS.muted).toBe(false);
+    expect(cleanSettings({ muted: true }).muted).toBe(true);
+    expect(cleanSettings({ muted: 'yes' }).muted).toBe(false);
+    // The volumes are not touched by it.
+    expect(cleanSettings({ muted: true, master: 0.35 }).master).toBe(0.35);
+    expect(ACTIONS.mute.kind).toBe('app');
+    expect(new InputMap().press('KeyM')).toEqual(['mute']);
+  });
+
   it('checks the new settings: sizes never below the designed size, a known subtitle background, game speed 70 to 100%', () => {
     const s = cleanSettings({ hudScale: 0.8, textScale: 1.3, subtitleSize: 1.5, subtitleBg: 'paper', gameSpeed: 0.7, autoLand: true, stickyScout: 'on', cameraLean: 2 });
     expect(s.hudScale).toBe(1);

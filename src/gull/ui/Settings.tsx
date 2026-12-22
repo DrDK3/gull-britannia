@@ -166,6 +166,9 @@ export function SettingsTabs({ game, st, inPause = false, top = false }: { game:
             <label>
               Effects <input type="range" min={0} max={1} step={0.05} value={s.effects} aria-valuetext={pct(s.effects)} onChange={(e) => set({ effects: +e.target.value })} />
             </label>
+            <label className="gb-check">
+              <input type="checkbox" checked={s.muted} onChange={(e) => set({ muted: e.target.checked })} /> Mute all sound (the volumes above are kept)
+            </label>
           </>
         )}
         {tab === 'access' && (

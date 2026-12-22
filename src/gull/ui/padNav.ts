@@ -40,7 +40,9 @@ function controls(top: HTMLElement): HTMLElement[] {
 /** The control a keyboard player gets when the card opens: its [data-autofocus] control, else its first. */
 function firstControl(top: HTMLElement): HTMLElement | undefined {
   const auto = [...top.querySelectorAll('[data-autofocus]')].find((el) => shown(el) && !(el as HTMLButtonElement).disabled);
-  return (auto as HTMLElement | undefined) ?? controls(top)[0];
+  // Not a control that stands aside at the card's head (the sound's switch, data-aside), unless it is the only one.
+  const all = controls(top);
+  return (auto as HTMLElement | undefined) ?? all.find((el) => !el.hasAttribute('data-aside')) ?? all[0];
 }
 
 export function controlKind(el: Element): ControlKind {

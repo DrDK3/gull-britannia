@@ -201,6 +201,25 @@ body,
   font-size: 0.875rem;
 }
 
+/*
+ * (review 8, Y-12) The head of the title's and the pause's cards: the stamp, and the sound's switch at the other end,
+ * no taller than the stamp, so that no row below moves. On a card too narrow for both the switch goes under the stamp.
+ */
+.gb-headrow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.gb-card button.gb-mute {
+  min-height: 0;
+  padding: 3px 10px;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
 .gb-loadbar {
   height: 6px;
   margin: 14px 0 10px;
