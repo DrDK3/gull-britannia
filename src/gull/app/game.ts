@@ -285,12 +285,22 @@ export const MEDAL_S = 4.5;
 /** Frames drawn at a Ready gate before its prints are taken (the first frames of a file are slow by nature). */
 const GATE_FRAMES = 4;
 /**
+ * (the lead, O-80) A wingbeat's level (dB): the first of a run at FLAP_DB, sinking by FLAP_SINK_DB over
+ * FLAP_SINK_BEATS beats kept up without a gap of FLAP_RUN_GAP_S. A take-off and a burst are heard; steady flapping is
+ * a whisper under the air.
+ */
+const FLAP_DB = -8;
+const FLAP_SINK_DB = 14;
+const FLAP_SINK_BEATS = 5;
+const FLAP_RUN_GAP_S = 0.7;
+/**
  * Gull Britannia (the lead): the end sheets' prints are taken in the last frame of play only where a frame is cheap.
  * Below this frame rate (a software renderer, a machine without a working graphics card) a print costs tens of
  * seconds and the game stood still for one to three minutes before its end sheet: there the sheet goes up at once
  * and the prints develop under it, as they did before. The rate is the last full second's; none yet reads as slow.
  */
 const END_PRINT_MIN_FPS = 15;
+
 /** And no more than this of the last frame goes on them (ms): what is left is taken over the next frames. */
 const END_PRINT_BUDGET_MS = 150;
 
@@ -396,6 +406,9 @@ export class GullGame {
   readonly model = new GullModel();
   readonly audio = new GameAudio();
   private readonly sound = new SoundDriver(this.audio); // handoff: (sound)
+  /** The wingbeats heard in a row, and when the last was (the mission's clock, s). */
+  private flapRun = 0;
+  private flapAt = -1;
   settings: Settings = loadSettings();
   /** Seconds since the current operation's clock started (or since the title scene's did). */
   time = 0;
@@ -1909,7 +1922,15 @@ export class GullGame {
     const m = this.mission;
     if (!m) return;
     const ev = m.gull.events;
-    if (ev.flap) this.audio.play('flap', undefined, -8, 0.9 + Math.random() * 0.2);
+    if (ev.flap) {
+      // (the lead, O-80) The first beats of a climb are heard; kept up, they sink under the air. The owner found the
+      // sounds "repetative": a first-time player's gull beat its wings 1,202 times in five minutes of free flight
+      // (333 a minute in the air), every beat at one level.
+      const t = m.elapsed;
+      this.flapRun = t - this.flapAt < FLAP_RUN_GAP_S && t >= this.flapAt ? this.flapRun + 1 : 0;
+      this.flapAt = t;
+      this.audio.play('flap', undefined, FLAP_DB - FLAP_SINK_DB * Math.min(1, this.flapRun / FLAP_SINK_BEATS), 0.9 + Math.random() * 0.2);
+    }
     if (ev.land) this.audio.play('land', undefined, -6);
     if (ev.splash) this.audio.play('splash', undefined, -4);
     if (ev.bonk) this.audio.play('bonk', undefined, -2);
