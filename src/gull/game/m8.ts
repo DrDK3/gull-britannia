@@ -27,7 +27,7 @@ import { windOf } from './flight/wind';
 import { RADIUS } from './gull';
 import { Guard, GuardState, type DistractionStep, type GuardStateId, type RoutineStep } from './guard';
 import { ItemState, type Item } from './items';
-import { Mission, type DropPoint, type GradeBand, type MissionConditions } from './mission';
+import { Mission, type CloseView, type DropPoint, type GradeBand, type MissionConditions } from './mission';
 import { M6 } from './m6route';
 import { ARCHIVE_PILE, PASSAGES, PASSAGES_YAW, PASSAGE_ROOMS, STAIR, inPassages, passageAt, passagePerches, passageUI } from './passages';
 import { M8_STORY, barks, beat, guardLines, objectiveText, perch, pool, remark, toast } from './story';
@@ -105,6 +105,15 @@ export const M8 = {
   kulik: [3.0, 10.6] as const,
   osipov: [4.4, 11.2] as const,
 } as const;
+
+/**
+ * (review 8, Y-4) The view at his table. The gull stands at M8.fileSpot with the back wall 0.9 m behind her tail and
+ * the table before her, and the chase camera, with no room, stood at the table's edge and showed neither her nor the
+ * file. While the file is on the table and she is at it, the camera stands out in the room to her right, over her
+ * shoulder, and looks down across her at the pile (Mission.closeView). It comes on when the file is in her reach (the
+ * prompt's own test) and stays until she is `off` metres from the pile, so it does not flick at the edge.
+ */
+export const TABLE_VIEW = { eye: [6.9, 4.0] as const, eyeUp: 1.6, at: [5.3, 3.05] as const, atUp: 0.7, off: 1.6 } as const;
 
 /** The doorways' middles along the face (door-1, door-2, door-3), and their mouths each side (i). */
 const DOOR_U = [2.4, 5.6, 10.4] as const;
@@ -380,6 +389,25 @@ export class Mission8 extends Mission {
     return this.archivist.state === GuardState.Routine;
   }
 
+  /** (review 8, Y-4) The view at his table is held (TABLE_VIEW; kept in tick). */
+  private tableView = false;
+
+  override closeView(): CloseView | undefined {
+    if (!this.tableView) return undefined;
+    return { eye: this.at(TABLE_VIEW.eye, TABLE_VIEW.eyeUp), at: this.at(TABLE_VIEW.at, TABLE_VIEW.atUp) };
+  }
+
+  private keepTableView(pl: M8Place): void {
+    const d = this.dossier;
+    const g = this.gull;
+    if (d.state !== ItemState.Placed || g.isAirborne() || pl !== 'casemate-2') {
+      this.tableView = false;
+      return;
+    }
+    if (this.findGrabbable() === d) this.tableView = true;
+    else if (Math.hypot(g.pos.e - d.pos.e, g.pos.n - d.pos.n) > TABLE_VIEW.off) this.tableView = false;
+  }
+
   /** Where the gull is. */
   place(): M8Place {
     const p = this.gull.pos;
@@ -549,6 +577,7 @@ export class Mission8 extends Mission {
     const g = this.gull;
     const t = this.elapsed;
     const pl = this.place();
+    this.keepTableView(pl);
 
     // The scout's prompt: Mother names him the first time he is in plain view.
     if (this.objectiveState('scout') === 'active' && this.seesHim() && t > 3) this.once('m8.scout', () => this.beat('m8.scout', () => this.objectiveState('scout') !== 'active'));

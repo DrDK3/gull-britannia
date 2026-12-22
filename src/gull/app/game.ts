@@ -2021,6 +2021,8 @@ export class GullGame {
       // The first Ready gate of a file, before anything has run: its own view of the gull and the town, if it has one.
       // With `hold`, it stays into the first second, until the gull is off or the player looks about.
       gate: this.mission!.gateView && ((!this.started && this.st.gate === 'ready') || this.releaseGate(g)) ? this.mission!.gateView : undefined,
+      // (review 8, Y-4) A view held where the chase has no room behind her (File 8's table), unless she is scouting.
+      close: g.scouting ? undefined : this.mission!.closeView(),
       // The times it has turned to what a perch is for: the view follows (gullScene.ts).
       faced: g.faced,
       // handoff: m4. The room the gull is in (a submarine's compartment): the chase camera stays inside it.

@@ -146,6 +146,11 @@ export interface GullPose {
    */
   gate?: GateViewSpec;
   /**
+   * A view held for a moment on foot (Mission.closeView): the camera stands at `eye` and looks at `at` (world frame),
+   * eased to and from the chase (a cut under reduced motion).
+   */
+  close?: { eye: { e: number; n: number; h: number }; at: { e: number; n: number; h: number } };
+  /**
    * Counts the times the gull has turned to face what a perch is for (Gull.faced). When it changes, the view sweeps
    * from where it was to the new look over PERCH_TURN_S (a cut under reduced motion).
    */
@@ -255,6 +260,8 @@ export class GullScene {
   private blend?: { p: THREE.Vector3; q: THREE.Quaternion; t: number };
   /** The last frame was drawn from the Ready gate's view. */
   private wasGate = false;
+  /** The last frame was drawn from a held close view (GullView.close). */
+  private wasClose = false;
   /** This frame is the first after the gate's view: the boom starts where it is to be, and the blend eases to it. */
   private wasGateFrame = false;
   /** The chase camera's boom (chaseCam.ts). */
@@ -1032,7 +1039,24 @@ export class GullScene {
     if (leftGate && !reduced && this.camera.position.distanceTo(body) < 40) this.blend = { p: this.camera.position.clone(), q: this.camera.quaternion.clone(), t: 0 };
     this.wasGate = !!gate;
     this.wasGateFrame = leftGate;
-    if (this.mode === 'chase' && gate) {
+    // (review 8, Y-4) A held close view (File 8's table): eased in and out as a change of camera is.
+    const close = this.mode === 'chase' && !gate ? g.close : undefined;
+    const leftClose = this.wasClose && !close;
+    if (!!close !== this.wasClose && !reduced && this.camera.position.distanceTo(body) < 40) this.blend = { p: this.camera.position.clone(), q: this.camera.quaternion.clone(), t: 0 };
+    this.wasClose = !!close;
+    if (this.mode === 'chase' && close) {
+      this.gateTip = 0;
+      this.toScene(close.eye.e, close.eye.n, close.eye.h, this.camera.position);
+      this.camera.up.set(0, 1, 0);
+      this.camera.lookAt(this.toScene(close.at.e, close.at.n, close.at.h));
+      // Never under the plates at the foot: the chase's own rule (below).
+      this.camera.updateMatrixWorld(true);
+      const gp = this.toScene(g.e, g.n, g.h).project(this.camera);
+      if (gp.z < 1 && gp.y < this.gullFloor) {
+        const t = Math.tan((this.camera.fov * Math.PI) / 360);
+        this.camera.rotateX(Math.atan(gp.y * t) - Math.atan(this.gullFloor * t));
+      }
+    } else if (this.mode === 'chase' && gate) {
       // The Ready gate's own view of the gull and what the file is about (chaseCam.ts gateCamera).
       const v = gateCamera(g, gate);
       this.toScene(v.eye.e, v.eye.n, v.eye.h, this.camera.position);
@@ -1068,7 +1092,7 @@ export class GullScene {
       // the mission's solids, swinging up over them or coming in (chaseCam.ts). In a room the room's walls are the
       // limit instead (they are solids the height grid knows nothing of), a little wider.
       const roomId = g.room?.id ?? '';
-      const snap = !!this.blend || leftGate || cut || roomId !== this.roomId;
+      const snap = !!this.blend || leftGate || leftClose || cut || roomId !== this.roomId;
       this.roomId = roomId;
       const groundAt = env.groundAt;
       const solidAt = env.solidAt;

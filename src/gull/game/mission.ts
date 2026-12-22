@@ -58,6 +58,16 @@ export interface GateView {
   hold?: boolean; // handoff: (frontdoor) File 1's first second held on its gate view
 }
 
+/**
+ * A view held for a moment on foot (Mission.closeView): the camera stands at `eye` and looks at `at`, both fixed, with
+ * the gull and what she is there for both in it. For a place where the chase camera has no room behind her (File 8's
+ * table: a wall at her tail and a table before her; review 8, Y-4). The view eases to it and back to the chase.
+ */
+export interface CloseView {
+  eye: { e: number; n: number; h: number };
+  at: { e: number; n: number; h: number };
+}
+
 /** The day an operation happens on: its clock, wind, tide and sky. The controller builds the scene's weather from it. */
 export interface MissionConditions {
   /** When the operation starts (ISO, UTC). */
@@ -587,6 +597,10 @@ export abstract class Mission implements GullHost, GuardHost {
       if (o.state === 'done') done++;
     }
     return done > 0;
+  }
+  /** A fixed view for where the gull stands now, if the file has one there (see CloseView). */
+  closeView(): CloseView | undefined {
+    return undefined;
   }
   debriefText(): string {
     return '';
