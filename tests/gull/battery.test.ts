@@ -32,6 +32,7 @@ import {
   type Piece,
 } from '../../src/gull/game/battery';
 import { listSolids } from '../../src/gull/game/scenery';
+import { SamPractice } from '../../src/gull/game/samPractice';
 import { FreeFlight } from '../../src/gull/game/free';
 import { Mode } from '../../src/gull/game/gull';
 import { STATIONS } from '../../src/gull/game/survey';
@@ -121,26 +122,9 @@ describe('the missile batteries', () => {
       }
       for (const p of s.posts) expect(Math.abs(p.h0 - ground(p.e, p.n) - 3.2), `${s.piece.id}: the mast on its van`).toBeLessThan(0.5);
     }
-    // Every missile is held: its chain of boxes runs from tail to nose without a gap.
-    for (const s of solids) {
-      // (O-74) The practice launcher's missiles are the practice driver's movers, held in samPractice.test.ts.
-      if (s.piece.kind !== 'launcher' || s.piece.practice) continue;
-      for (const m of launcherMissiles(s.piece, s.base)) {
-        for (let f = 0; f <= 1; f += 0.05) {
-          const e = m.tail.e + (m.nose.e - m.tail.e) * f;
-          const n = m.tail.n + (m.nose.n - m.tail.n) * f;
-          const h = m.tail.h + (m.nose.h - m.tail.h) * f;
-          const held = s.boxes.some((b) => {
-            const de = e - b.e;
-            const dn = n - b.n;
-            const a = de * Math.sin(b.heading) + dn * Math.cos(b.heading);
-            const c = de * Math.cos(b.heading) - dn * Math.sin(b.heading);
-            return b.what === 'missile' && Math.abs(a) <= b.hz + 0.01 && Math.abs(c) <= b.hx + 0.01 && h >= b.h0 - 0.01 && h <= b.h1 + 0.01;
-          });
-          expect(held, `${s.piece.id} ${f.toFixed(2)} along the missile`).toBe(true);
-        }
-      }
-    }
+    // (launchers) No missile on a launcher is in the bake's list: each is the practice driver's mover, a mover a rail,
+    // where its launcher is laid (held along its rail in samWake.test.ts and samPractice.test.ts).
+    for (const s of solids) if (s.piece.kind === 'launcher') expect(s.boxes.filter((b) => b.what === 'missile'), s.piece.id).toHaveLength(0);
     // Pieces do not stand in each other: no two pieces' footprints (their ground-standing boxes) meet, revetments apart.
     const feet = solids.filter((s) => s.piece.kind !== 'revetment' && s.piece.kind !== 'launcher').map((s) => ({ id: s.piece.id, b: s.boxes[0]! }));
     for (const s of solids.filter((x) => x.piece.kind === 'revetment')) for (const f of feet) for (const b of s.boxes) expect(Math.hypot(b.e - f.b.e, b.n - f.b.n), `${f.id} in ${s.piece.id}`).toBeGreaterThan(f.b.hz + 1);
@@ -265,14 +249,21 @@ describe('the missile batteries', () => {
 
   it('is flown to: a gull stands on a missile on its launcher, on the hill and in the park', () => {
     for (const id of ['s75-launcher-4', 's125-launcher-2']) {
-      const l = launchers.find((x) => x.id === id)!;
-      const s = solids.find((x) => x.piece.id === id)!;
-      const [m0] = launcherMissiles(l, s.base);
+      const w = withBatteries(realTown());
+      // (launchers) The missiles are the practice driver's movers, where the launchers are laid (at rest here).
+      const d = new SamPractice(ground);
+      w.movers.add(d);
+      d.reset('free', 1);
+      const lay = d.runs.flatMap((r) => r.lays).find((l) => l.piece.id === id)!;
+      const boxes = lay.rails[0]!.solids();
+      const [m0] = launcherMissiles(lay.piece, lay.base);
       const f = 0.32;
       const spot = { e: m0!.tail.e + (m0!.nose.e - m0!.tail.e) * f, n: m0!.tail.n + (m0!.nose.n - m0!.tail.n) * f, h: 0 };
-      spot.h = Math.max(...s.boxes.filter((b) => b.what === 'missile' && Math.hypot(b.e - spot.e, b.n - spot.n) < b.hz + 0.05).map((b) => b.h1));
+      spot.h = Math.max(...boxes.filter((b) => Math.hypot(b.e - spot.e, b.n - spot.n) < 0.45).map((b) => b.h1));
       expect(Number.isFinite(spot.h), id).toBe(true);
-      const m = new FreeFlight(withBatteries(realTown())).init();
+      const m = new FreeFlight(w).init();
+      // (A battery that wakes follows the gull in: here it sleeps, so the launcher stays where it is.)
+      m.sam.following = () => false;
       m.start();
       landOn(m, [spot.e + 50, spot.n + 40, spot.h + 25], spot);
       const g = m.gull;

@@ -24,12 +24,19 @@
  *   or already tumbling is never touched. Never a death, never the end of a file.
  * - **The echo**: with no gull in its beam a practice fires at an echo over the water. Nothing is warned of, because
  *   nothing is in danger; the town hears the siren and sees the round go, and Mother says what it was, once.
+ * - **The waking** (agent launchers, the owner, 22 December 2026): each step this tells the driver where each site's
+ *   radar holds a flying gull within WAKE_M (`seen`), which launchers must wait for a gull standing in their
+ *   revetments (`SamLay.waits`) and, once, where each launcher may be laid without its rails meeting anything drawn
+ *   (`freeTable`). A site that only follows cries no wolf: a short klaxon from the site on a proper waking (never in a
+ *   file's lessons), the traverse's whine while its launchers move, the lamp, and Mother once a file, as colour
+ *   (`sam.follow`). No plate, no siren, no rung: those are a practice's alone.
  */
 import { ALERT_TOP, AlertLevel, HEAT } from './alert';
 import { Mode } from './gull';
 import type { Mission } from './mission';
 import { isAlive, type MoverSolid } from './movers';
-import { SAM_POLICY, SAM_QUIET_S, type SamEvent, type SamPractice, type SamRun, type SamSiteId } from './samPractice';
+import { SAM_POLICY, SAM_QUIET_S, WAKE_FILES, WAKE_M, type FreeTable, type SamEvent, type SamLay, type SamPractice, type SamRun, type SamSiteId } from './samPractice';
+import { railAxis } from './battery';
 import { COMMON_REMARKS, fill } from './story';
 import { v3, type ScenerySolid, type V3 } from './world';
 
@@ -59,6 +66,20 @@ const SIREN_AGAIN_S = 3.5;
 export const BURST_SHOWN_S = 7;
 /** Mother says what an echo's round was only to a gull within this of the site (m). */
 const ECHO_SAID_M = 900;
+/** (launchers) A launcher's table of free lays: every FREE_BINS of a turn, and its lift every FREE_LIFT_DEG or so. */
+export const FREE_BINS = 72;
+const FREE_LIFT_DEG = 6;
+/** Bearings of a table worked out a step (each 1.4 to 2.4 ms on the real town here: a launcher's table in 18 steps, a site's in two seconds). */
+const FREE_BINS_STEP = 4;
+/** The table is worked out, a launcher a step, once the gull comes within this of the site's waking range (m). */
+const FREE_MARGIN_M = 200;
+/** The klaxon: a lower level and a quicker rate of the siren (dB, rate), twice, this far apart (s). */
+const KLAXON_DB = -9;
+const KLAXON_RATE = 2.2;
+const KLAXON_AGAIN_S = 0.55;
+/** The traverse's whine while a site's launchers move, at most once in this long (s), heard within this (m). */
+const WHINE_EVERY_S = 1.6;
+const WHINE_HEARD_M = 450;
 
 /** A round's burst, for the drawing: when (mission s), where, the way it was going, and what it met. */
 export interface SamBurst {
@@ -71,6 +92,8 @@ export interface SamBurst {
 
 interface Sight {
   sees: boolean;
+  /** (launchers) The radar holds the gull at the last look, practice or none. */
+  radar: boolean;
   sightIn: number;
   /** A round at the gull: the radar's line broken (s), the nearest it has come, and whether its pass is judged. */
   lostT: number;
@@ -79,7 +102,9 @@ interface Sight {
 }
 
 export class SamPlay {
-  readonly stats = { windows: 0, tracked: 0, echoes: 0, fired: 0, atGull: 0, marked: 0, near: 0, wide: 0, stoodDown: 0, hid: 0, unguided: 0 };
+  readonly stats = { windows: 0, tracked: 0, echoes: 0, fired: 0, atGull: 0, marked: 0, near: 0, wide: 0, stoodDown: 0, hid: 0, unguided: 0, woke: 0, klaxons: 0, byWake: 0 };
+  /** (launchers) When each site last whined (mission s). */
+  private readonly whined = new Map<SamSiteId, number>();
   /** The bursts lately (BURST_SHOWN_S), for the drawing. */
   readonly bursts: SamBurst[] = [];
   private readonly sight = new Map<SamSiteId, Sight>();
@@ -94,7 +119,7 @@ export class SamPlay {
 
   private of(r: SamRun): Sight {
     let s = this.sight.get(r.site.id);
-    if (!s) this.sight.set(r.site.id, (s = { sees: false, sightIn: 0, lostT: 0, closest: Infinity, judged: true }));
+    if (!s) this.sight.set(r.site.id, (s = { sees: false, radar: false, sightIn: 0, lostT: 0, closest: Infinity, judged: true }));
     return s;
   }
 
@@ -131,7 +156,7 @@ export class SamPlay {
   private through(r: SamRun): (s: ScenerySolid) => boolean {
     return (s) => {
       const mv = (s as Partial<MoverSolid>).mover;
-      return (!!mv && r.rails.includes(mv)) || isAlive(s);
+      return (!!mv && r.lays.some((l) => l.rails.includes(mv))) || isAlive(s);
     };
   }
 
@@ -142,9 +167,101 @@ export class SamPlay {
     return !this.m.world.raycast(a.nose, end, 0, this.through(r));
   }
 
+  /** (launchers) May a site wake in this file now: a file of WAKE_FILES, in play (in its lessons too, without a sound). */
+  following(): boolean {
+    const m = this.m;
+    return m.running && !m.completed && !m.finished && WAKE_FILES.has(m.id);
+  }
+
+  /** (launchers) A launcher's table of free lays being worked out: the next bearing to try, and the table so far. */
+  private building: { lay: SamLay; next: number; table: FreeTable } | undefined;
+
+  /** (launchers) The lifts a launcher's table is kept at: its stops, and about every FREE_LIFT_DEG between. */
+  static freeLifts(l: SamLay): number[] {
+    const lifts: number[] = [];
+    const k = Math.max(1, Math.round(((l.stops[1] - l.stops[0]) * 180) / Math.PI / FREE_LIFT_DEG));
+    for (let i = 0; i <= k; i++) lifts.push(l.stops[0] + ((l.stops[1] - l.stops[0]) * i) / k);
+    return lifts;
+  }
+
   /**
-   * Each step, before the movers': tell every site where its radar holds the gull, whether its rail's line is clear,
-   * and whether a gull is at the launcher. (The driver has no world to look through; this has.)
+   * (launchers) Whether a launcher laid on bearing `brg` (deg) and lift `lift` (rad) has its missiles' lines clear of
+   * everything drawn but its own base and the batteries' missiles: each missile's axis, four lines about it as far out
+   * as the booster, and the launch beam's line under it, along the beam.
+   */
+  layClear(l: SamLay, brg: number, lift: number): boolean {
+    const w = this.m.world;
+    const L = l.piece.spec;
+    const own = l.piece.id;
+    const through = (s: ScenerySolid) => {
+      const mv = (s as Partial<MoverSolid>).mover;
+      if (mv && mv.kind === 'missile') return true;
+      return isAlive(s) || (s as { group?: string }).group === own;
+    };
+    const R = L.missile.boosterD / 2 + 0.1;
+    const ahead = L.missile.length - L.tail;
+    for (let rail = 0; rail < L.rails; rail++) {
+      const a = railAxis(l.piece.at, l.base, L, brg, lift, rail);
+      const len = Math.hypot(a.nose.e - a.tail.e, a.nose.n - a.tail.n, a.nose.h - a.tail.h);
+      const u = v3((a.nose.e - a.tail.e) / len, (a.nose.n - a.tail.n) / len, (a.nose.h - a.tail.h) / len);
+      const side = v3(Math.cos((brg * Math.PI) / 180), -Math.sin((brg * Math.PI) / 180), 0);
+      const up = v3(side.n * u.h - side.h * u.n, side.h * u.e - side.e * u.h, side.e * u.n - side.n * u.e);
+      // [across, up, from (m along the missile from its tail), to]
+      const lines: [number, number, number, number][] = [
+        [0, 0, 0, len],
+        [R, 0, 0, len],
+        [-R, 0, 0, len],
+        [0, R, 0, len],
+        [0, -R, 0, len],
+        [0, -(L.overBeam + 0.2), L.tail * 0.25, L.tail + ahead * 0.62],
+      ];
+      for (const [sx, uy, f0, f1] of lines) {
+        const at = (f: number) => v3(a.tail.e + u.e * f + side.e * sx + up.e * uy, a.tail.n + u.n * f + side.n * sx + up.n * uy, a.tail.h + u.h * f + side.h * sx + up.h * uy);
+        if (w.raycast(at(f0), at(f1), 0, through)) return false;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * (launchers) Where a launcher may be laid: for every bearing of FREE_BINS and lift of its table, whether it is
+   * clear (layClear). Its pose at rest is always free (it is drawn there). Worked out whole here (the tests); in play,
+   * FREE_BINS_STEP bearings a step (`buildTables`).
+   */
+  freeTable(l: SamLay, from = 0, to = FREE_BINS, table?: FreeTable): FreeTable {
+    const lifts = table?.lifts ?? SamPlay.freeLifts(l);
+    const t0 = table ?? { bins: FREE_BINS, lifts, ok: new Uint8Array(FREE_BINS * lifts.length) };
+    for (let t = from; t < to; t++) for (let e = 0; e < lifts.length; e++) t0.ok[t * lifts.length + e] = this.layClear(l, (t * 360) / FREE_BINS, lifts[e]!) ? 1 : 0;
+    if (to >= FREE_BINS) {
+      const tr = Math.round((((((l.rest.traverse * 180) / Math.PI) % 360) + 360) % 360) / (360 / FREE_BINS)) % FREE_BINS;
+      let er = 0;
+      while (er < lifts.length - 1 && lifts[er + 1]! <= l.rest.elevation + 1e-9) er++;
+      for (const dt of [-1, 0, 1]) for (const de of [0, 1]) t0.ok[((tr + dt + FREE_BINS) % FREE_BINS) * lifts.length + Math.min(lifts.length - 1, er + de)] = 1;
+    }
+    return t0;
+  }
+
+  /** (launchers) A few bearings more of the next launcher's table near the gull; a launcher's table is given when whole. */
+  private buildTables(r: SamRun): void {
+    if (!this.building) {
+      const lay = r.lays.find((x) => !x.free);
+      if (!lay) return;
+      this.building = { lay, next: 0, table: { bins: FREE_BINS, lifts: SamPlay.freeLifts(lay), ok: new Uint8Array(FREE_BINS * SamPlay.freeLifts(lay).length) } };
+    }
+    const b = this.building;
+    const to = Math.min(FREE_BINS, b.next + FREE_BINS_STEP);
+    this.freeTable(b.lay, b.next, to, b.table);
+    b.next = to;
+    if (to >= FREE_BINS) {
+      b.lay.free = b.table;
+      this.building = undefined;
+    }
+  }
+
+  /**
+   * Each step, before the movers': tell every site where its radar holds the gull (for a practice, and for a waking),
+   * whether its rail's line is clear, whether a gull is at the practice launcher, and which launchers must wait for a
+   * gull in their revetments. (The driver has no world to look through; this has.)
    */
   watch(): void {
     const d = this.driver;
@@ -154,25 +271,42 @@ export class SamPlay {
     while (this.bursts.length && m.elapsed - this.bursts[0]!.t > BURST_SHOWN_S) this.bursts.shift();
     const may = this.allowed();
     d.allowed = may;
+    const follow = this.following();
+    d.following = follow;
+    // A launcher in play moves only once its table of free lays is whole.
+    d.checked = true;
     const g = m.gull;
     for (const r of d.runs) {
       const st = this.of(r);
       const L = r.launcher.at;
       r.fouled = Math.hypot(g.pos.e - L[0], g.pos.n - L[1]) < FOUL_M && g.pos.h < r.base + FOUL_OVER_M;
       r.target = undefined;
-      if (r.state !== 'watch' && r.state !== 'tracking' && r.state !== 'away') {
+      r.seen = undefined;
+      const far = Math.hypot(g.pos.e - r.eye.e, g.pos.n - r.eye.n);
+      // (launchers) Each launcher's table of free lays, a launcher a step, once the gull draws near the site.
+      if (far < WAKE_M[r.site.id] + FREE_MARGIN_M && (!this.building || r.lays.includes(this.building.lay))) this.buildTables(r);
+      // (launchers) A launcher waits while a gull stands in its revetment and not on the launcher itself.
+      for (const l of r.lays) {
+        const onIt = !!g.riding?.mover && l.rails.includes(g.riding.mover as never);
+        l.waits = g.mode !== Mode.Air && !onIt && Math.hypot(g.pos.e - l.piece.at[0], g.pos.n - l.piece.at[1]) < r.site.revetment.inner + 0.5 && g.pos.h < l.base + 8;
+      }
+      const practising = r.state === 'watch' || r.state === 'tracking' || r.state === 'away';
+      const waking = follow && far <= WAKE_M[r.site.id];
+      if (!practising && !waking) {
         st.sees = false;
         st.sightIn = 0;
         continue;
       }
       if (--st.sightIn <= 0) {
         st.sightIn = r.state === 'away' ? SIGHT_AWAY : SIGHT_EVERY;
+        st.radar = this.radarSees(r);
         // A practice finds its target only while it may; a round already away is steered while the radar holds it. A
         // gull inside the minimum range is not taken up (one that comes inside it later stands the battery down).
-        st.sees = (r.state === 'away' || may) && this.radarSees(r) && (r.state !== 'watch' || Math.hypot(g.pos.e - r.eye.e, g.pos.n - r.eye.n) >= r.fig.near);
+        st.sees = practising && (r.state === 'away' || may) && st.radar && (r.state !== 'watch' || far >= r.fig.near);
         if (r.state === 'tracking') r.clear = this.launchClear(d, r);
       }
       if (st.sees) r.target = { e: g.pos.e, n: g.pos.n, h: g.pos.h };
+      if (waking && st.radar) r.seen = { e: g.pos.e, n: g.pos.n, h: g.pos.h };
     }
   }
 
@@ -185,6 +319,13 @@ export class SamPlay {
     if (!d) return;
     const m = this.m;
     const g = m.gull;
+    for (const r of d.runs) {
+      // (launchers) The traverse's whine while the site's launchers come round, within earshot.
+      if (r.moving && m.running && !m.inLessons() && m.elapsed - (this.whined.get(r.site.id) ?? -Infinity) >= WHINE_EVERY_S && Math.hypot(g.pos.e - r.eye.e, g.pos.n - r.eye.n) < WHINE_HEARD_M) {
+        this.whined.set(r.site.id, m.elapsed);
+        m.sfx('tank_turret', { e: r.eye.e, n: r.eye.n, h: r.eye.h - 2 }, -4, 1.15);
+      }
+    }
     for (const r of d.runs) {
       const R = r.round;
       if (!R) continue;
@@ -294,6 +435,23 @@ export class SamPlay {
     switch (ev.what) {
       case 'window':
         this.stats.windows++;
+        if (ev.byWake) this.stats.byWake++;
+        return;
+      case 'wake':
+        // (launchers) The site has woken for the gull. A proper waking barks twice from the site, never over a lesson.
+        this.stats.woke++;
+        if (ev.klaxon && !m.inLessons()) {
+          this.stats.klaxons++;
+          m.sfx('sam_siren', ev.at, KLAXON_DB, KLAXON_RATE);
+          m.after(KLAXON_AGAIN_S, () => {
+            if (m.running) m.sfx('sam_siren', ev.at, KLAXON_DB, KLAXON_RATE);
+          });
+          // Mother once a file, as colour into a quiet radio, and not when this pass is a practice (its siren says it).
+          if (!ev.byWake && m.elapsed > 0) m.sayLineOnce('sam_follow', 'sam.follow');
+        }
+        return;
+      case 'stand':
+      case 'sleep':
         return;
       case 'track':
         // The warning: the siren from the site, the cue on the plate (cue), Mother once a file.

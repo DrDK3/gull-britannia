@@ -80,12 +80,17 @@ export interface LauncherSpec {
   rails: 1 | 2;
   spacing: number;
   missile: MissileSpec;
+  /**
+   * (launchers) The lift's stops (deg): the least and the most the beam is raised. The S-75's long missile rides 3 m
+   * aft of its trunnion, and past 48 degrees its tail met the outriggers and the turf (it was laid to 58 before).
+   */
+  lift: readonly [number, number];
 }
 
 /** The S-75's launcher (SM-63 family): one rail on a turntable over a cruciform base. */
-export const SM63: LauncherSpec = { half: 1.5, baseH: 0.9, reach: 3.8, turnH: 1.35, pivotH: 2.1, pivotBack: 0.6, overBeam: 0.6, tail: 3.0, elevation: 22, rails: 1, spacing: 0, missile: V750 };
+export const SM63: LauncherSpec = { half: 1.5, baseH: 0.9, reach: 3.8, turnH: 1.35, pivotH: 2.1, pivotBack: 0.6, overBeam: 0.6, tail: 3.0, elevation: 22, rails: 1, spacing: 0, missile: V750, lift: [8, 48] };
 /** The S-125's launcher (5P71 family): two rails side by side on a turntable. */
-export const P71: LauncherSpec = { half: 1.3, baseH: 0.8, reach: 2.9, turnH: 1.2, pivotH: 1.9, pivotBack: 0.5, overBeam: 0.45, tail: 1.8, elevation: 20, rails: 2, spacing: 1.5, missile: V600 };
+export const P71: LauncherSpec = { half: 1.3, baseH: 0.8, reach: 2.9, turnH: 1.2, pivotH: 1.9, pivotBack: 0.5, overBeam: 0.45, tail: 1.8, elevation: 20, rails: 2, spacing: 1.5, missile: V600, lift: [8, 58] };
 
 // ------------------------------------------------------------------ the pieces
 
@@ -300,6 +305,11 @@ export function railShape(L: LauncherSpec): ShapeData {
   return { b, p: [] };
 }
 
+/** (launchers) A site's launchers, in the order of its ring (`at`). */
+export function siteLaunchers(s: BatterySite): Extract<Piece, { kind: 'launcher' }>[] {
+  return sitePieces(s).filter((p): p is Extract<Piece, { kind: 'launcher' }> => p.kind === 'launcher');
+}
+
 /** (O-74) A site's practice launcher. */
 export function practiceLauncher(s: BatterySite): Extract<Piece, { kind: 'launcher' }> {
   return sitePieces(s).find((p): p is Extract<Piece, { kind: 'launcher' }> => p.kind === 'launcher' && p.practice === true)!;
@@ -356,14 +366,10 @@ export function pieceSolids(p: Piece, base: number, ground?: (e: number, n: numb
     box('outriggers', { e: p.at[0], n: p.at[1], h: base }, p.bearing, 0.5, L.reach * 2, 0.45);
     box('outriggers', { e: p.at[0], n: p.at[1], h: base }, p.bearing + 90, 0.5, L.reach * 2, 0.45);
     box('turntable', { e: p.at[0], n: p.at[1], h: base + L.baseH }, p.bearing, L.half * 1.5, L.half * 1.5, L.turnH - L.baseH);
-    // (O-74) The practice launcher turns, and its round leaves its rail: its missiles are the practice driver's solids
-    // (samPractice.ts: a mover each, where the launcher is laid), so that an empty rail keeps no solid nobody can see.
-    for (const m of p.practice ? [] : launcherMissiles(p, base)) {
-      const M = L.missile;
-      const split = lerp3(m.tail, m.nose, M.booster / M.length);
-      for (const b of chain(m.tail, split, M.boosterD, M.boosterD, 1.2)) boxes.push({ ...b, what: 'missile' });
-      for (const b of chain(split, m.nose, M.bodyD, M.bodyD, 1.2)) boxes.push({ ...b, what: 'missile' });
-    }
+    // (launchers; O-74 for the practice launcher) Every launcher turns to follow a gull when its site wakes, and the
+    // practice round leaves its rail: every missile on a launcher is the practice driver's solid (samPractice.ts: a
+    // mover a rail, where the launcher is laid), so that what is solid is where it is drawn, and an empty rail keeps
+    // no solid nobody can see. The bake lists only what stands still.
   } else if (p.kind === 'revetment') {
     const R = p.spec;
     for (const a of revetmentArcs(p)) {

@@ -88,6 +88,12 @@ interface Kits {
   /** The early-warning radar's head, which turns: drawn about its mast's top (`spinAt`). */
   spin: Kit;
   spinAt?: THREE.Vector3;
+  /** (launchers) The guidance radar's aerials, which follow the gull: drawn about the turntable's top at bearing 0. */
+  aerial: Kit;
+  aerialAt?: THREE.Vector3;
+  aerialBearing?: number;
+  /** (launchers) The lamp on the control cabin's roof (scene). */
+  lampAt?: THREE.Vector3;
   low: boolean;
 }
 
@@ -183,70 +189,52 @@ function drawLauncher(k: Kits, p: Extract<Piece, { kind: 'launcher' }>, base: nu
   // The turntable, the trunnion's two cheeks and the elevating ram.
   cyl(k.near, mid.clone().setY(base + L.baseH), mid.clone().setY(base + L.turnH), L.half * 0.78, P.darkGreen, 16);
   k.far.box(p.at[0], base, p.at[1], L.half * 2, L.turnH, L.half * 2, p.bearing, P.green);
-  // (O-74) The practice launcher turns and lifts, and its round leaves it: all that turns is drawn apart
-  // (buildPracticeLauncher), so that the game can lay it (src/gull/view/samView.ts).
-  if (p.practice) {
-    // (Far, its other rail's missile is a stroke with the rest; the practice round's own stroke can be hidden.)
-    for (const m of launcherMissiles(p, base).slice(1)) strut(k.far, V3(m.tail), V3(m.nose), L.missile.boosterD / 2, P.missile, 4, L.missile.bodyD / 2);
-    return;
-  }
+  // (launchers; O-74 for the practice launcher) Every launcher turns and lifts to follow a gull, and the practice
+  // round leaves its rail: all that turns is drawn apart (buildLaunchers), instanced a site, so that the game can lay
+  // each one (src/gull/view/samView.ts). Far, the missiles are strokes where they stand at rest; the practice round's
+  // own stroke is apart, so that it can be hidden while the round is away.
   const ms = launcherMissiles(p, base);
-  const el = (L.elevation * Math.PI) / 180;
-  const dir = a.clone().multiplyScalar(Math.cos(el)).add(new THREE.Vector3(0, Math.sin(el), 0)).normalize();
-  const up = c.clone().cross(dir).normalize().multiplyScalar(-1);
-  if (up.y < 0) up.multiplyScalar(-1);
-  const pv = V3(ms[0]!.pivot).addScaledVector(c, (L.rails === 1 ? 0 : L.spacing / 2));
-  for (const s of [-1, 1]) {
-    const w = (L.rails === 1 ? 0.55 : L.spacing / 2 + 0.55) * s;
-    const top = pv.clone().addScaledVector(c, w);
-    const foot = top.clone().setY(base + L.turnH);
-    frameBox(k.near, foot.clone().add(top).multiplyScalar(0.5), c, UP, a.clone(), 0.14, top.y - foot.y + 0.2, 1.2, P.green);
-  }
-  for (const m of ms) {
-    const tail = V3(m.tail);
-    const nose = V3(m.nose);
-    const pivot = V3(m.pivot);
-    // The launch beam under the missile, from behind the trunnion to under the missile's middle; the ram from the
-    // turntable's front to under the beam.
-    const b0 = pivot.clone().addScaledVector(dir, -L.tail * 0.75);
-    const b1 = pivot.clone().addScaledVector(dir, (L.missile.length - L.tail) * 0.62);
-    frameBox(k.near, b0.clone().add(b1).multiplyScalar(0.5), c, up, dir, 0.36, 0.42, b0.distanceTo(b1), P.green);
-    const ramFoot = new THREE.Vector3(p.at[0], base + L.turnH, -p.at[1]).addScaledVector(a, L.half * 0.6);
-    const ramTop = pivot.clone().addScaledVector(dir, (L.missile.length - L.tail) * 0.35);
-    strut(k.fine, ramFoot.clone().addScaledVector(c, pivot.clone().sub(mid).dot(c)), ramTop, 0.1, P.darkGreen, 6);
-    // The shoes the missile rides on.
-    for (const x of [0.2, 0.55]) {
-      const s = tail.clone().lerp(nose, x).addScaledVector(up, -L.missile.bodyD / 2 - 0.1);
-      frameBox(k.fine, s, c, up, dir, 0.18, 0.2, 0.3, P.darkGreen);
-    }
-    missile(k.near, tail, nose, L.missile, k.low);
-    // Far: the missile as its solid boxes would read, a pale stroke.
-    strut(k.far, tail, nose, L.missile.boosterD / 2, P.missile, 4, L.missile.bodyD / 2);
-  }
+  for (const m of p.practice ? ms.slice(1) : ms) strut(k.far, V3(m.tail), V3(m.nose), L.missile.boosterD / 2, P.missile, 4, L.missile.bodyD / 2);
+  void a;
+  void c;
 }
 
 /**
- * (O-74) The practice launcher's turning parts, in the launcher's own frame: its middle on its base at the origin,
- * y up, and a launcher laid on bearing 0 looking along −z (north in the scene). `turn` is turned about y by the
- * bearing and each of `tips` about x by the lift (`lay` does both, and sets the rams); `rails[i]` is rail i's missile
- * (hidden while its round is away); `far` is the practice round as a stroke where it stands at rest, for the far
- * level; `round` is the practice round by itself, its nose at the origin, flying along −z.
+ * (launchers; O-74) A site's launchers' turning parts, every launcher of it: the trunnion's cheeks (they turn), the
+ * launch beams with their shoes and the missiles on them (they turn and tip), the elevating rams, each part one
+ * instanced mesh a site, an instance a launcher (a rail, for the missiles), laid by `lay`; and the practice round on its
+ * rail apart (it carries the practice's bands and is hidden while it is away). `far` is the practice round as a stroke
+ * where it stands at rest, for the far level; `round` is the practice round by itself, its nose at the origin, flying
+ * along −z. `aim` lays the guidance radar's aerial (a compass bearing and a nod, rad); `lamp` is where the control
+ * cabin's lamp is (scene, m ODN), which the view lights while the site is awake.
  */
 export interface PracticeDrawn {
   site: string;
   root: THREE.Group;
-  turn: THREE.Group;
-  tip: THREE.Group;
-  rails: THREE.Mesh[];
+  /** Which launcher (its place in the ring) carries the practice round. */
+  practice: number;
+  /** How many launchers, and rails each. */
+  count: number;
+  rails: number;
+  lay(i: number, traverse: number, elevation: number): void;
+  /** Show or hide launcher i's missile on rail `rail` (the practice round, while it is away). */
+  showRail(i: number, rail: number, on: boolean): void;
+  /** Whether launcher i's missile on rail `rail` is shown. */
+  railShown(i: number, rail: number): boolean;
+  /** Send what `lay` and `showRail` changed to the picture. */
+  commit(): void;
   far: THREE.Mesh;
   round: THREE.Mesh;
-  /** The missile's length and its tail's distance aft of the point it is laid about (m). */
+  /** The practice round on its rail (the practice launcher's rail 0). */
+  onRail: THREE.Mesh;
+  aim(bearing: number, nod: number): void;
+  lamp: THREE.Vector3 | undefined;
+  /** The missile's length (m). */
   length: number;
-  lay(traverse: number, elevation: number): void;
   tris: number;
 }
 
-/** A missile with its nose at the origin and its tail `length` along +z; the practice round carries two red bands. */
+/** A missile with its nose at the origin and its tail `length` along +z; the practice round carries red bands. */
 function missileMesh(M: MissileSpec, low: boolean, practice: boolean, name: string): THREE.Mesh {
   const kit = new Kit();
   const tail = new THREE.Vector3(0, 0, M.length);
@@ -264,18 +252,21 @@ function missileMesh(M: MissileSpec, low: boolean, practice: boolean, name: stri
   return kit.mesh(name);
 }
 
-export function buildPracticeLauncher(p: Extract<Piece, { kind: 'launcher' }>, low: boolean): PracticeDrawn {
-  const L = p.spec;
+const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+
+/**
+ * A site's launchers' turning parts (see PracticeDrawn), for launchers `at` (each its place, scene, relative to the
+ * site's origin), of spec `L`, laid at rest.
+ */
+export function buildLaunchers(pieces: readonly Extract<Piece, { kind: 'launcher' }>[], at: readonly THREE.Vector3[], low: boolean): Omit<PracticeDrawn, 'site' | 'aim' | 'lamp'> {
+  const L = pieces[0]!.spec;
   const M = L.missile;
+  const N = pieces.length;
+  const practice = Math.max(0, pieces.findIndex((p) => p.practice));
   const X = new THREE.Vector3(1, 0, 0);
   const Z = new THREE.Vector3(0, 0, 1);
   const root = new THREE.Group();
-  root.name = 'battery-practice';
-  const turn = new THREE.Group();
-  const tip = new THREE.Group();
-  tip.position.set(0, L.pivotH, L.pivotBack);
-  root.add(turn);
-  turn.add(tip);
+  root.name = 'battery-launchers';
   const ahead = M.length - L.tail;
   const offs = L.rails === 1 ? [0] : [-L.spacing / 2, L.spacing / 2];
   // The trunnion's two cheeks, on the turntable: they turn and do not tip.
@@ -285,9 +276,7 @@ export function buildPracticeLauncher(p: Extract<Piece, { kind: 'launcher' }>, l
     const h = L.pivotH - L.turnH + 0.2;
     frameBox(cheeks, new THREE.Vector3(w, (L.pivotH + L.turnH) / 2, L.pivotBack), X, UP, Z, 0.14, h, 1.2, P.green);
   }
-  const cheekMesh = cheeks.mesh('battery-practice-cheeks');
-  turn.add(cheekMesh);
-  // What tips: each rail's launch beam and the shoes its missile rides on.
+  // What tips: each rail's launch beam and the shoes its missile rides on (in the tip's frame: the trunnion at 0).
   const beams = new Kit();
   for (const cx of offs) {
     const z0 = L.tail * 0.75;
@@ -295,47 +284,132 @@ export function buildPracticeLauncher(p: Extract<Piece, { kind: 'launcher' }>, l
     frameBox(beams, new THREE.Vector3(cx, 0, (z0 + z1) / 2), X, UP, Z, 0.36, 0.42, z0 - z1, P.green);
     for (const f of [0.2, 0.55]) frameBox(beams, new THREE.Vector3(cx, L.overBeam - M.bodyD / 2 - 0.1, L.tail - f * M.length), X, UP, Z, 0.18, 0.2, 0.3, P.darkGreen);
   }
-  const beamMesh = beams.mesh('battery-practice-beams');
-  tip.add(beamMesh);
-  // The missiles: rail 0 carries the practice round.
-  const rails = offs.map((cx, i) => {
-    const m = missileMesh(M, low, i === 0, `battery-practice-rail-${i + 1}`);
-    m.position.set(cx, L.overBeam, -ahead);
-    tip.add(m);
-    return m;
-  });
-  // The elevating rams, from the turntable's front to under each beam: one mesh, a unit long, laid by `lay`.
+  // The elevating rams, from the turntable's front to under each beam: a unit long, laid by `lay`.
   const ramKit = new Kit();
   for (const cx of offs) cyl(ramKit, new THREE.Vector3(cx, 0, 0), new THREE.Vector3(cx, 1, 0), 0.1, P.darkGreen, 6);
-  const ram = ramKit.mesh('battery-practice-ram');
-  ram.castShadow = false;
-  turn.add(ram);
+  const inst = (kit: Kit, name: string, n: number, shadow: boolean): THREE.InstancedMesh => {
+    const m = kit.mesh(name);
+    const im = new THREE.InstancedMesh(m.geometry, m.material, n);
+    im.name = name;
+    im.castShadow = shadow;
+    im.receiveShadow = true;
+    return im;
+  };
+  const cheekI = inst(cheeks, 'battery-cheeks', N, true);
+  const beamI = inst(beams, 'battery-beams', N, true);
+  const ramI = inst(ramKit, 'battery-rams', N, false);
+  // The missiles: every rail's but the practice round's, one instance each (i * rails + rail, the practice round's left
+  // out: `slot`); the practice round on its rail apart.
+  const plain = missileMesh(M, low, false, 'battery-missiles');
+  const missI = new THREE.InstancedMesh(plain.geometry, plain.material, N * L.rails - 1);
+  missI.name = 'battery-missiles';
+  missI.castShadow = true;
+  missI.receiveShadow = true;
+  const onRail = missileMesh(M, low, true, 'battery-practice-rail-1');
+  onRail.matrixAutoUpdate = false;
+  const slot = (i: number, rail: number) => {
+    const k = i * L.rails + rail;
+    const p = practice * L.rails;
+    return k > p ? k - 1 : k;
+  };
+  // Every part's instances move about the site, a few metres at most: one sphere about them all, for the culling.
+  const mid = at.reduce((v, x) => v.add(x), new THREE.Vector3()).multiplyScalar(1 / N);
+  const reach = Math.max(...at.map((x) => x.distanceTo(mid))) + M.length + 6;
+  for (const im of [cheekI, beamI, ramI, missI]) {
+    im.boundingSphere = new THREE.Sphere(mid.clone(), reach);
+    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    root.add(im);
+  }
+  root.add(onRail);
+  const shown = pieces.map(() => offs.map(() => true));
+  const laid = pieces.map(() => ({ t: NaN, e: NaN }));
+  const T = new THREE.Matrix4();
+  const R = new THREE.Matrix4();
+  const tip = new THREE.Matrix4();
+  const tmp = new THREE.Matrix4();
   const foot = new THREE.Vector3(0, L.turnH, -L.half * 0.6);
   const top = new THREE.Vector3();
-  const lay = (traverse: number, elevation: number) => {
-    turn.rotation.y = -traverse;
-    tip.rotation.x = elevation;
+  const q = new THREE.Quaternion();
+  const dir = new THREE.Vector3();
+  const one = new THREE.Vector3(1, 1, 1);
+  const missileAt = (i: number, rail: number, out: THREE.Matrix4) => out.copy(tip).multiply(tmp.makeTranslation(offs[rail]!, L.overBeam, -ahead));
+  const lay = (i: number, traverse: number, elevation: number) => {
+    const l = laid[i]!;
+    if (l.t === traverse && l.e === elevation) return;
+    l.t = traverse;
+    l.e = elevation;
+    // The turn: about the launcher's middle on its base; the tip: about the trunnion, by the lift.
+    T.makeTranslation(at[i]!.x, at[i]!.y, at[i]!.z).multiply(R.makeRotationY(-traverse));
+    cheekI.setMatrixAt(i, T);
+    tip.copy(T).multiply(tmp.makeTranslation(0, L.pivotH, L.pivotBack)).multiply(R.makeRotationX(elevation));
+    beamI.setMatrixAt(i, tip);
     const d = ahead * 0.35;
     top.set(0, L.pivotH + Math.sin(elevation) * d, L.pivotBack - Math.cos(elevation) * d);
     const len = top.distanceTo(foot);
-    ram.position.copy(foot);
-    ram.quaternion.setFromUnitVectors(UP, top.clone().sub(foot).multiplyScalar(1 / len));
-    ram.scale.set(1, len, 1);
+    q.setFromUnitVectors(UP, dir.copy(top).sub(foot).multiplyScalar(1 / len));
+    ramI.setMatrixAt(i, tmp.copy(T).multiply(R.compose(foot, q, one.set(1, len, 1))));
+    for (let rail = 0; rail < offs.length; rail++) {
+      if (i === practice && rail === 0) {
+        missileAt(i, rail, onRail.matrix);
+        onRail.matrixWorldNeedsUpdate = true;
+        continue;
+      }
+      missI.setMatrixAt(slot(i, rail), shown[i]![rail] ? missileAt(i, rail, R) : ZERO);
+    }
+    dirty = true;
   };
-  lay((p.bearing * Math.PI) / 180, (L.elevation * Math.PI) / 180);
+  let dirty = true;
+  const showRail = (i: number, rail: number, on: boolean) => {
+    if (shown[i]![rail] === on) return;
+    shown[i]![rail] = on;
+    if (i === practice && rail === 0) {
+      onRail.visible = on;
+      return;
+    }
+    // Laid again at once, shown or hidden.
+    const l = laid[i]!;
+    const t = l.t;
+    const e = l.e;
+    l.t = NaN;
+    lay(i, t, e);
+  };
+  const commit = () => {
+    if (!dirty) return;
+    dirty = false;
+    for (const im of [cheekI, beamI, ramI, missI]) im.instanceMatrix.needsUpdate = true;
+  };
+  pieces.forEach((p, i) => lay(i, (p.bearing * Math.PI) / 180, (L.elevation * Math.PI) / 180));
+  commit();
   // Far: the practice round as a stroke where it stands at rest (scene axes about the launcher's middle).
   const farKit = new Kit();
-  const rest = launcherMissiles({ ...p, at: [0, 0] }, 0)[0]!;
+  const pp = pieces[practice]!;
+  const rest = launcherMissiles({ ...pp, at: [0, 0] }, 0)[0]!;
   strut(farKit, V3(rest.tail), V3(rest.nose), M.boosterD / 2, P.missile, 4, M.bodyD / 2);
   const far = farKit.mesh('battery-practice-far');
   far.castShadow = false;
-  // And the round by itself, for its flight: the same shape as rail 0's.
-  const round = new THREE.Mesh(rails[0]!.geometry, rails[0]!.material);
+  far.position.copy(at[practice]!);
+  // And the round by itself, for its flight: the same shape as the practice round on its rail.
+  const round = new THREE.Mesh(onRail.geometry, onRail.material);
   round.name = 'battery-practice-round';
   round.castShadow = false;
   round.visible = false;
-  const all = [cheekMesh, beamMesh, ram, ...rails];
-  return { site: '', root, turn, tip, rails, far, round, length: M.length, lay, tris: all.reduce((n, m) => n + tris(m), 0) };
+  const per = (m: THREE.Mesh) => tris(m);
+  const sum = N * (per(cheekI) + per(beamI) + per(ramI)) + (N * L.rails - 1) * per(missI) + per(onRail);
+  return {
+    root,
+    practice,
+    count: N,
+    rails: offs.length,
+    lay,
+    showRail,
+    railShown: (i, rail) => shown[i]![rail]!,
+    commit,
+    far,
+    round,
+    onRail,
+    length: M.length,
+    tris: sum,
+  };
 }
 
 // ------------------------------------------------------------------ the revetment
@@ -487,32 +561,30 @@ function drawCabin(k: Kits, p: Extract<Piece, { kind: CabinKind }>, base: number
     }
     return;
   }
+  if (p.id.endsWith('-control')) {
+    // (launchers) The duty lamp on the control cabin's roof, at its front end: a red glass in a cage on a short post,
+    // lit by the view while the site is awake (src/gull/view/samView.ts). Drawing only.
+    const foot = at(C.l / 2 - 0.7, C.w / 2 - 0.6, C.h + 0.03);
+    cyl(k.fine, foot, foot.clone().setY(foot.y + 0.3), 0.04, P.darkGreen, 6);
+    const g0 = foot.clone().setY(foot.y + 0.3);
+    cyl(k.near, g0, g0.clone().setY(g0.y + 0.06), 0.16, P.darkGreen, 10);
+    cyl(k.near, g0.clone().setY(g0.y + 0.06), g0.clone().setY(g0.y + 0.36), 0.13, P.red, 12);
+    cyl(k.near, g0.clone().setY(g0.y + 0.36), g0.clone().setY(g0.y + 0.42), 0.15, P.darkGreen, 10, 0.08);
+    for (let i = 0; i < 4; i++) {
+      const ang = (i * Math.PI) / 2 + Math.PI / 4;
+      const o = new THREE.Vector3(Math.cos(ang) * 0.15, 0, Math.sin(ang) * 0.15);
+      strut(k.fine, g0.clone().add(o).setY(g0.y + 0.06), g0.clone().add(o).setY(g0.y + 0.36), 0.012, P.darkGreen, 3);
+    }
+    k.lampAt = g0.clone().setY(g0.y + 0.21);
+  }
   const roof = at(0, 0, C.h);
-  if (p.kind === 'snr75') {
-    // The fire-control radar's aerials on their turntable: a horizontal trough to the left, a vertical trough to the
-    // right, the command dish left of all, two narrow-beam dishes over the horizontal trough; tilted up a little.
-    cyl(k.near, roof, roof.clone().setY(roof.y + 0.6), 1.05, P.darkGreen, 14);
-    const tilt = 0.18;
-    const face = a.clone().multiplyScalar(Math.cos(tilt)).add(new THREE.Vector3(0, Math.sin(tilt), 0)).normalize();
-    const vup = c.clone().cross(face).normalize();
-    if (vup.y < 0) vup.multiplyScalar(-1);
-    const hub = roof.clone().setY(roof.y + 1.6).addScaledVector(a, 0.3);
-    frameBox(k.near, hub, c, vup, face, 1.6, 1.6, 1.2, P.green);
-    const trough = (ctr: THREE.Vector3, w: number, h: number) => {
-      frameBox(k.near, ctr.clone().addScaledVector(face, -0.45), c, vup, face, w, h, 0.08, P.green);
-      for (const s of [-1, 1]) frameBox(k.near, ctr.clone().addScaledVector(vup, (s * h) / 2), c, vup, face, w, 0.06, 0.9, P.green);
-      for (const s of [-1, 1]) frameBox(k.fine, ctr.clone().addScaledVector(c, (s * w) / 2), c, vup, face, 0.06, h, 0.9, P.green);
-    };
-    trough(hub.clone().addScaledVector(c, -2.6).addScaledVector(vup, 0.5), 4.8, 1.0);
-    trough(hub.clone().addScaledVector(c, 1.6).addScaledVector(vup, 1.6), 1.0, 4.4);
-    const dish = (ctr: THREE.Vector3, r: number) => {
-      const m = new THREE.Matrix4().makeBasis(c, face, vup.clone().multiplyScalar(-1)).setPosition(ctr);
-      k.near.add(new THREE.CylinderGeometry(r, r * 0.55, 0.35, 14, 1, false), m, P.green);
-    };
-    dish(hub.clone().addScaledVector(c, -5.3).addScaledVector(vup, 0.6), 0.55);
-    dish(hub.clone().addScaledVector(c, -3.6).addScaledVector(vup, 1.55), 0.5);
-    dish(hub.clone().addScaledVector(c, -1.6).addScaledVector(vup, 1.55), 0.5);
-    strut(k.fine, hub, hub.clone().addScaledVector(c, -5.3).addScaledVector(vup, 0.6), 0.06, P.darkGreen, 4);
+  if (p.kind === 'snr75' || p.kind === 'snr125') {
+    // (launchers) The turntable stands; the aerials over it turn and nod to follow the gull (drawAerial, laid by the
+    // view: src/gull/view/samView.ts).
+    cyl(k.near, roof, roof.clone().setY(roof.y + (p.kind === 'snr75' ? 0.6 : 0.7)), p.kind === 'snr75' ? 1.05 : 0.85, P.darkGreen, 14);
+    drawAerial(k.aerial, p.kind);
+    k.aerialAt = roof.clone();
+    k.aerialBearing = p.bearing;
   } else if (p.kind === 'p12') {
     // The early-warning radar: a mast at the back of the van, a frame at its head with the Yagis in two banks of
     // three rows, all looking one way.
@@ -542,28 +614,12 @@ function drawCabin(k: Kits, p: Extract<Piece, { kind: CabinKind }>, base: number
         strut(spin.fine, q.clone().addScaledVector(look.c, -half), q.clone().addScaledVector(look.c, half), 0.012, P.white, 3);
       }
     }
-  } else if (p.kind === 'snr125') {
-    // The low-level guidance radar's post: a turntable, a cabin of the aerials' feed, the big transmitter dish in the
-    // middle, the two tracking troughs either side at an angle, the command aerial over them, a camera's box.
-    cyl(k.near, roof, roof.clone().setY(roof.y + 0.7), 0.85, P.darkGreen, 14);
-    const tilt = 0.12;
-    const face = a.clone().multiplyScalar(Math.cos(tilt)).add(new THREE.Vector3(0, Math.sin(tilt), 0)).normalize();
-    const vup = c.clone().cross(face).normalize();
-    if (vup.y < 0) vup.multiplyScalar(-1);
-    const hub = roof.clone().setY(roof.y + 1.6);
-    frameBox(k.near, hub.clone().addScaledVector(face, -0.4), c, vup, face, 1.4, 1.3, 1.1, P.green);
-    frameBox(k.near, hub.clone().addScaledVector(face, 0.25), c, vup, face, 1.9, 1.5, 0.3, P.green);
-    frameBox(k.fine, hub.clone().addScaledVector(face, 0.41), c, vup, face, 1.7, 1.3, 0.02, P.black);
-    for (const s of [-1, 1]) {
-      const side = c.clone().multiplyScalar(Math.cos(0.5)).addScaledVector(face, -s * Math.sin(0.5)).normalize();
-      frameBox(k.near, hub.clone().addScaledVector(c, s * 1.7).addScaledVector(face, 0.1), side.multiplyScalar(s), vup, face.clone().cross(vup).cross(vup).multiplyScalar(-1).normalize(), 0.5, 2.4, 0.25, P.green);
-    }
-    frameBox(k.near, hub.clone().addScaledVector(vup, 1.35), c, vup, face, 2.8, 0.55, 0.5, P.green);
-    frameBox(k.fine, hub.clone().addScaledVector(vup, 0.9).addScaledVector(c, 0.9), c, vup, face, 0.35, 0.3, 0.5, P.black);
   } else if (p.kind === 'p15') {
-    // The low-level search radar: two elliptical dishes one over the other on a post over the van's roof.
+    // The low-level search radar: two elliptical dishes one over the other on a post over the van's roof. (launchers)
+    // The head turns always, as the early-warning radar's on the hill does: drawn about the post (`spinAt`).
     const post = roof.clone().addScaledVector(a, -0.6);
     cyl(k.near, post, post.clone().setY(post.y + 1.6), 0.16, P.darkGreen, 8);
+    k.spinAt = post.clone();
     const look = axes(p.bearing - 30);
     for (const [hh, tilt] of [[1.3, 0.12], [2.6, 0.32]] as const) {
       const face = look.a.clone().multiplyScalar(Math.cos(tilt)).add(new THREE.Vector3(0, Math.sin(tilt), 0)).normalize();
@@ -571,10 +627,59 @@ function drawCabin(k: Kits, p: Extract<Piece, { kind: CabinKind }>, base: number
       if (vup.y < 0) vup.multiplyScalar(-1);
       const ctr = post.clone().setY(post.y + hh).addScaledVector(look.a, 0.45);
       const m = new THREE.Matrix4().makeBasis(look.c.clone().multiplyScalar(2.6), face.clone().multiplyScalar(0.12), vup.clone().multiplyScalar(0.62)).setPosition(ctr);
-      k.near.add(new THREE.CylinderGeometry(1, 1, 1, 18), m, P.green);
-      strut(k.fine, ctr.clone().addScaledVector(face, 0.1), ctr.clone().addScaledVector(face, 1.5), 0.04, P.darkGreen, 4);
+      k.spin.add(new THREE.CylinderGeometry(1, 1, 1, 18), m, P.green);
+      strut(k.spin, ctr.clone().addScaledVector(face, 0.1), ctr.clone().addScaledVector(face, 1.5), 0.04, P.darkGreen, 4);
     }
   }
+}
+
+/**
+ * (launchers) The guidance radar's aerials, about the top of their turntable (the origin), looking north (−z) as laid
+ * at bearing 0 and no nod: the S-75's horizontal and vertical troughs, its command dish and narrow-beam dishes; the
+ * S-125's transmitter dish, its two tracking troughs at an angle, the command aerial over them and a camera's box.
+ */
+function drawAerial(kit: Kit, kind: 'snr75' | 'snr125'): void {
+  const a = new THREE.Vector3(0, 0, -1);
+  const c = new THREE.Vector3(1, 0, 0);
+  const roof = new THREE.Vector3(0, 0, 0);
+  if (kind === 'snr75') {
+    const tilt = 0.18;
+    const face = a.clone().multiplyScalar(Math.cos(tilt)).add(new THREE.Vector3(0, Math.sin(tilt), 0)).normalize();
+    const vup = c.clone().cross(face).normalize();
+    if (vup.y < 0) vup.multiplyScalar(-1);
+    const hub = roof.clone().setY(roof.y + 1.6).addScaledVector(a, 0.3);
+    frameBox(kit, hub, c, vup, face, 1.6, 1.6, 1.2, P.green);
+    const trough = (ctr: THREE.Vector3, w: number, h: number) => {
+      frameBox(kit, ctr.clone().addScaledVector(face, -0.45), c, vup, face, w, h, 0.08, P.green);
+      for (const s of [-1, 1]) frameBox(kit, ctr.clone().addScaledVector(vup, (s * h) / 2), c, vup, face, w, 0.06, 0.9, P.green);
+      for (const s of [-1, 1]) frameBox(kit, ctr.clone().addScaledVector(c, (s * w) / 2), c, vup, face, 0.06, h, 0.9, P.green);
+    };
+    trough(hub.clone().addScaledVector(c, -2.6).addScaledVector(vup, 0.5), 4.8, 1.0);
+    trough(hub.clone().addScaledVector(c, 1.6).addScaledVector(vup, 1.6), 1.0, 4.4);
+    const dish = (ctr: THREE.Vector3, r: number) => {
+      const m = new THREE.Matrix4().makeBasis(c, face, vup.clone().multiplyScalar(-1)).setPosition(ctr);
+      kit.add(new THREE.CylinderGeometry(r, r * 0.55, 0.35, 14, 1, false), m, P.green);
+    };
+    dish(hub.clone().addScaledVector(c, -5.3).addScaledVector(vup, 0.6), 0.55);
+    dish(hub.clone().addScaledVector(c, -3.6).addScaledVector(vup, 1.55), 0.5);
+    dish(hub.clone().addScaledVector(c, -1.6).addScaledVector(vup, 1.55), 0.5);
+    strut(kit, hub, hub.clone().addScaledVector(c, -5.3).addScaledVector(vup, 0.6), 0.06, P.darkGreen, 4);
+    return;
+  }
+  const tilt = 0.12;
+  const face = a.clone().multiplyScalar(Math.cos(tilt)).add(new THREE.Vector3(0, Math.sin(tilt), 0)).normalize();
+  const vup = c.clone().cross(face).normalize();
+  if (vup.y < 0) vup.multiplyScalar(-1);
+  const hub = roof.clone().setY(roof.y + 1.6);
+  frameBox(kit, hub.clone().addScaledVector(face, -0.4), c, vup, face, 1.4, 1.3, 1.1, P.green);
+  frameBox(kit, hub.clone().addScaledVector(face, 0.25), c, vup, face, 1.9, 1.5, 0.3, P.green);
+  frameBox(kit, hub.clone().addScaledVector(face, 0.41), c, vup, face, 1.7, 1.3, 0.02, P.black);
+  for (const s of [-1, 1]) {
+    const side = c.clone().multiplyScalar(Math.cos(0.5)).addScaledVector(face, -s * Math.sin(0.5)).normalize();
+    frameBox(kit, hub.clone().addScaledVector(c, s * 1.7).addScaledVector(face, 0.1), side.multiplyScalar(s), vup, face.clone().cross(vup).cross(vup).multiplyScalar(-1).normalize(), 0.5, 2.4, 0.25, P.green);
+  }
+  frameBox(kit, hub.clone().addScaledVector(vup, 1.35), c, vup, face, 2.8, 0.55, 0.5, P.green);
+  frameBox(kit, hub.clone().addScaledVector(vup, 0.9).addScaledVector(c, 0.9), c, vup, face, 0.35, 0.3, 0.5, P.black);
 }
 
 // ------------------------------------------------------------------ the ground: track, cables, wire
@@ -677,14 +782,14 @@ function wire(k: Kits, s: BatterySite, ground: (e: number, n: number) => number)
 
 /** One site drawn: its LOD (near and far) and its triangles. */
 function buildSite(s: BatterySite, input: BatteryInput): { lod: THREE.LOD; stats: { near: number; fine: number; far: number } } {
-  const k: Kits = { near: new Kit(), fine: new Kit(), far: new Kit(), spin: new Kit(), low: input.low === true };
+  const k: Kits = { near: new Kit(), fine: new Kit(), far: new Kit(), spin: new Kit(), aerial: new Kit(), low: input.low === true };
   const ground = input.ground;
-  const practice: { drawn: PracticeDrawn; at: THREE.Vector3 }[] = [];
+  const launchers: { p: Extract<Piece, { kind: 'launcher' }>; at: THREE.Vector3 }[] = [];
   for (const p of sitePieces(s)) {
     const base = pieceBase(p, ground);
     if (p.kind === 'launcher') {
       drawLauncher(k, p, base);
-      if (p.practice) practice.push({ drawn: { ...buildPracticeLauncher(p, k.low), site: s.id }, at: new THREE.Vector3(p.at[0], base, -p.at[1]) });
+      launchers.push({ p, at: new THREE.Vector3(p.at[0], base, -p.at[1]) });
     } else if (p.kind === 'revetment') revetment(k, p, base, ground);
     else drawCabin(k, p, base);
     // Far, the radar's mast is a stroke.
@@ -700,37 +805,57 @@ function buildSite(s: BatterySite, input: BatteryInput): { lod: THREE.LOD; stats
   const fineMesh = k.fine.mesh('battery-fine');
   fineMesh.castShadow = false;
   near.add(nearMesh, fineMesh);
+  const c = new THREE.Vector3(s.centre[0], ground(s.centre[0], s.centre[1]), -s.centre[1]);
   if (k.spinAt && k.spin.pos.length) {
-    // The turning head: its geometry about the mast's top, the mesh at the top, turned by `updateBatteries`.
+    // The turning head: its geometry about the mast's top (the post, in the park), turned by `updateBatteries`.
     const spin = k.spin.mesh('battery-spin');
     spin.castShadow = false;
     spin.geometry.translate(-k.spinAt.x, -k.spinAt.y, -k.spinAt.z);
-    spin.position.copy(k.spinAt).sub(new THREE.Vector3(s.centre[0], ground(s.centre[0], s.centre[1]), -s.centre[1]));
+    spin.position.copy(k.spinAt).sub(c);
     spin.userData.spin = true;
     near.add(spin);
+  }
+  // (launchers) The guidance radar's aerials, laid by the game (`aim`): turned about the turntable, nodded about the hub.
+  let aim: PracticeDrawn['aim'] = () => {};
+  let aerialTris = 0;
+  if (k.aerialAt && k.aerial.pos.length) {
+    const aerial = k.aerial.mesh('battery-aerial');
+    aerial.castShadow = false;
+    aerial.matrixAutoUpdate = false;
+    const where = k.aerialAt.clone().sub(c);
+    const T = new THREE.Matrix4();
+    const R = new THREE.Matrix4();
+    const H = 1.6;
+    aim = (bearing, nod) => {
+      aerial.matrix.makeTranslation(where.x, where.y, where.z).multiply(R.makeRotationY(-bearing)).multiply(T.makeTranslation(0, H, 0)).multiply(R.makeRotationX(nod)).multiply(T.makeTranslation(0, -H, 0));
+      aerial.matrixWorldNeedsUpdate = true;
+    };
+    aim(((k.aerialBearing ?? 0) * Math.PI) / 180, 0);
+    near.add(aerial);
+    aerialTris = tris(aerial);
   }
   const farMesh = k.far.mesh('battery-far');
   farMesh.castShadow = false;
   const far = new THREE.Group();
   far.name = 'battery-far-level';
   far.add(farMesh);
-  const c = new THREE.Vector3(s.centre[0], ground(s.centre[0], s.centre[1]), -s.centre[1]);
   lod.position.copy(c);
   for (const m of [nearMesh, fineMesh, farMesh]) m.position.copy(c).multiplyScalar(-1);
-  // (O-74) The practice launcher's turning parts stand where the launcher does, laid at rest until the game lays them.
-  let turning = 0;
-  for (const pr of practice) {
-    pr.drawn.root.position.copy(pr.at).sub(c);
-    pr.drawn.far.position.copy(pr.at).sub(c);
-    near.add(pr.drawn.root);
-    far.add(pr.drawn.far);
-    turning += pr.drawn.tris;
-  }
+  // (launchers; O-74) Every launcher's turning parts, instanced, stand where the launchers do, laid at rest until the
+  // game lays them.
+  const built = buildLaunchers(
+    launchers.map((x) => x.p),
+    launchers.map((x) => x.at.clone().sub(c)),
+    k.low,
+  );
+  const drawn: PracticeDrawn = { ...built, site: s.id, aim, lamp: k.lampAt?.clone() };
+  near.add(built.root);
+  far.add(built.far);
   lod.addLevel(near, 0);
   lod.addLevel(far, FAR_M);
   lod.userData.site = s.id;
-  lod.userData.practice = practice[0]?.drawn;
-  return { lod, stats: { near: tris(nearMesh) + turning, fine: tris(fineMesh), far: tris(farMesh) + practice.reduce((n, pr) => n + tris(pr.drawn.far), 0) } };
+  lod.userData.practice = drawn;
+  return { lod, stats: { near: tris(nearMesh) + built.tris + aerialTris + (k.spinAt ? k.spin.pos.length / 9 : 0), fine: tris(fineMesh), far: tris(farMesh) + tris(built.far) } };
 }
 
 /** Both batteries, each a LOD named `battery`, in one group named `battery`. */
@@ -746,14 +871,14 @@ export function buildBatteries(input: BatteryInput): BatteriesDrawn {
   return { group, stats };
 }
 
-/** (O-74) Each site's practice launcher as drawn, for the game to lay (src/gull/view/samView.ts). */
+/** (launchers; O-74) Each site's launchers, aerial and lamp as drawn, for the game to lay (src/gull/view/samView.ts). */
 export function practiceLaunchers(group: THREE.Object3D): PracticeDrawn[] {
   return group.children.map((lod) => lod.userData.practice as PracticeDrawn | undefined).filter((x): x is PracticeDrawn => !!x);
 }
 
 /**
- * Turn the early-warning radar's head by the clock (s): drawing only. Under reduced motion it stands still, looking
- * where it was built to look.
+ * Turn the early-warning radar's head on the hill and the search radar's in the park by the clock (s): drawing only.
+ * Under reduced motion each stands still, looking where it was built to look.
  */
 export function updateBatteries(group: THREE.Object3D, time: number, still: boolean): void {
   group.traverse((o) => {
