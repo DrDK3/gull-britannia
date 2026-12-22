@@ -110,9 +110,9 @@ export function knock(sr: number, len: number, m: Material, force: number, r: Rn
   // A soft contact is a dull one.
   filter(exc, sr, 'lp', 600 + m.hard * 9000, 0.6);
   const modes = m.modes.map((md) => ({ f: md.f * (1 + detune * (r() * 2 - 1)), tau: md.tau * between(r, 0.8, 1.2), amp: md.amp }));
-  const out = resonate(exc, sr, modes, 0.6 + 0.4 * (1 - m.hard));
+  const out = resonate(exc, sr, modes, 0.6 + 0.4 * (1 - m.hard), true);
   if (m.body) {
-    const low = resonate(exc, sr, [{ f: m.body * between(r, 0.85, 1.15), tau: between(r, 0.015, 0.035), amp: between(r, 0.4, 0.9) }]);
+    const low = resonate(exc, sr, [{ f: m.body * between(r, 0.85, 1.15), tau: between(r, 0.015, 0.035), amp: between(r, 0.4, 0.9) }], 0, true);
     for (let i = 0; i < n; i++) out[i] = out[i]! + low[i]!;
   }
   if (m.grit > 0) grains(out, sr, r, 0, Math.min(len, 0.02), Math.round(4 + 10 * m.grit), 2500, 7000, 0.15 * m.grit * force, 0.002);

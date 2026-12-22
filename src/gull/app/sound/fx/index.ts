@@ -6,7 +6,10 @@
 import type { FxDef } from './bake';
 import { GULL_FX } from './defs/gull';
 import { WATER_FX } from './defs/water';
+import { PEOPLE_FX } from './defs/people';
+import { MACHINE_FX } from './defs/machines';
+import { CUE_FX } from './defs/cues';
 
-export const FX: Record<string, FxDef> = { ...GULL_FX, ...WATER_FX };
+export const FX: Record<string, FxDef> = { ...GULL_FX, ...WATER_FX, ...PEOPLE_FX, ...MACHINE_FX, ...CUE_FX };
 
 export type { FxDef } from './bake';

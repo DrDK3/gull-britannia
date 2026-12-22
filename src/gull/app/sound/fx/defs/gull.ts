@@ -303,7 +303,7 @@ function mudStep(sr: number, r: Rng): Buf {
 /** Hitting something: the body's thump, a puff of feathers, a small indignant "kek". */
 function bonk(sr: number, r: Rng): Buf {
   const out = buf(sr, 0.5);
-  const body = knock(sr, 0.2, { modes: [{ f: between(r, 110, 140), tau: 0.03, amp: 1.5 }, { f: between(r, 700, 900), tau: 0.008, amp: 0.4 }], grit: 0, hard: 0.35 }, 1, r);
+  const body = knock(sr, 0.2, { modes: [{ f: between(r, 95, 160), tau: between(r, 0.015, 0.04), amp: 1.5 }, { f: between(r, 500, 1000), tau: 0.008, amp: between(r, 0.3, 1) }, { f: between(r, 1600, 2600), tau: 0.004, amp: between(r, 0.1, 0.5) }], grit: 0.1, hard: between(r, 0.3, 0.6) }, 1, r);
   mixInto(out, body, 0, 1);
   grains(out, sr, r, 0.01, 0.2, 14, 2500, 7000, 0.07, 0.006);
   if (r() < 0.8) {

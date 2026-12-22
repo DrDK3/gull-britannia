@@ -121,3 +121,36 @@ describe('the gull', () => {
     }
   });
 });
+
+/** The strongest period in a stretch, by autocorrelation, as a frequency between `lo` and `hi`. */
+function pitchOf(x: Float32Array, sr: number, lo: number, hi: number): number {
+  let best = 0;
+  let at = 0;
+  for (let lag = Math.floor(sr / hi); lag <= Math.ceil(sr / lo); lag++) {
+    let s = 0;
+    for (let i = 0; i + lag < x.length; i++) s += x[i]! * x[i + lag]!;
+    if (s > best) [best, at] = [s, lag];
+  }
+  return sr / at;
+}
+
+describe('people and cues', () => {
+  it("shouts like a man: a fundamental of 150 to 250 Hz and most of the energy in the first two formants' region", () => {
+    for (const t of bakeAll('oi', FX['oi']!)) {
+      const c = t.chans[0]!;
+      // The loudest 60 ms.
+      const w = Math.round(0.06 * t.sr);
+      let top = 0;
+      let start = 0;
+      for (let i = 0; i + w < c.length; i += w >> 2) {
+        let s = 0;
+        for (let j = 0; j < w; j++) s += c[i + j]! ** 2;
+        if (s > top) [top, start] = [s, i];
+      }
+      const f0 = pitchOf(c.subarray(start, start + w), t.sr, 120, 300);
+      expect(f0).toBeGreaterThan(140);
+      expect(f0).toBeLessThan(260);
+      expect(bandShare(c, t.sr, 400, 3000)).toBeGreaterThan(0.6);
+    }
+  });
+});

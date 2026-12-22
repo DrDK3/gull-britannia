@@ -322,7 +322,10 @@ export function ring(out: Buf, sr: number, at: number, modes: readonly Mode[], g
   return out;
 }
 
-/** A two-pole resonator driven by its input: rings at `f` with time constant `tau`, unit gain at the peak. */
+/**
+ * A two-pole resonator driven by its input: rings at `f` with time constant `tau`. Unit gain at the peak for a steady
+ * input; with `impulse`, a unit impulse sets it ringing at unit amplitude (a struck mode).
+ */
 export class Reson {
   private y1 = 0;
   private y2 = 0;
@@ -333,14 +336,16 @@ export class Reson {
     readonly sr: number,
     f: number,
     tau: number,
+    readonly impulse = false,
   ) {
     this.set(f, tau);
   }
   set(f: number, tau: number): void {
     const r = Math.exp(-1 / (Math.max(1e-4, tau) * this.sr));
-    this.c1 = 2 * r * Math.cos((TAU * Math.min(f, this.sr * 0.48)) / this.sr);
+    const th = (TAU * Math.min(f, this.sr * 0.48)) / this.sr;
+    this.c1 = 2 * r * Math.cos(th);
     this.c2 = -r * r;
-    this.gain = 1 - r;
+    this.gain = this.impulse ? Math.sin(th) : 1 - r;
   }
   tick(x: number): number {
     const y = this.gain * x + this.c1 * this.y1 + this.c2 * this.y2;
@@ -351,9 +356,9 @@ export class Reson {
 }
 
 /** Drive a bank of resonators with an excitation: what a struck body does with the knock it is given. */
-export function resonate(exc: Buf, sr: number, modes: readonly Mode[], dry = 0): Buf {
+export function resonate(exc: Buf, sr: number, modes: readonly Mode[], dry = 0, impulse = false): Buf {
   const out = new Float32Array(exc.length);
-  const bank = modes.filter((m) => m.f < sr * 0.48).map((m) => ({ r: new Reson(sr, m.f, m.tau), a: m.amp }));
+  const bank = modes.filter((m) => m.f < sr * 0.48).map((m) => ({ r: new Reson(sr, m.f, m.tau, impulse), a: m.amp }));
   for (let i = 0; i < exc.length; i++) {
     const x = exc[i]!;
     let y = x * dry;

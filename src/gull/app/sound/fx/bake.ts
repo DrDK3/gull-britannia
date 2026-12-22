@@ -49,7 +49,7 @@ export function bakeTake(name: string, def: FxDef, take: number): Baked {
   const sr = def.sr ?? DEFAULT_SR;
   const made = def.make(sr, rng(seedOf(name, take)), take);
   const raw = Array.isArray(made) ? made : [made];
-  const n = Math.min(Math.ceil(def.len * sr), Math.max(...raw.map((c) => c.length)));
+  const n = Math.min(Math.floor(def.len * sr), Math.max(...raw.map((c) => c.length)));
   const chans = raw.map((c) => {
     const b = c.length === n ? c : c.slice(0, n);
     dcBlock(b, sr, 15);
