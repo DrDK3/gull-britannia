@@ -1,7 +1,12 @@
 /**
  * The mission's own cues, which must be the clearest things in the mix and pleasant the fortieth time. None is in a
- * key (the music is agent maestro's, in keys of its own): a rubber stamp on a form, a pencil's tick and a desk bell's
- * inharmonic ring, a camera's shutter, wood blocks, a handbell, an electric alarm bell, a klaxon.
+ * key (the music is agent maestro's, in keys of its own): a rubber stamp on a form, a pencil's tick and its end
+ * tapped on the desk, a camera's shutter, wood blocks, a drum, a klaxon.
+ *
+ * (the lead, O-80) No bell in any cue that play repeats. The owner, after playing: "bells constantly dominating the
+ * soundtrack". An order done rang a desk bell at 2.1 kHz seven times in a first-time player's first hundred seconds
+ * of File 1 (every lesson is an order) and thirteen times in five minutes of free flight; the ladder's first two
+ * rungs were handbells and its top two an electric alarm bell. Only the medal keeps its handbell: a few a file.
  */
 import type { FxDef } from '../bake';
 import { brown, buf, filter, mixInto, saturate, shape, soften, white, type Buf } from '../dsp';
@@ -14,6 +19,8 @@ import { bell } from './machines';
 const DESK: Material = { modes: [{ f: 180, tau: 0.03, amp: 1 }, { f: 420, tau: 0.025, amp: 0.8 }, { f: 950, tau: 0.015, amp: 0.4 }], grit: 0, hard: 0.5 };
 /** A wood block: a hollow cavity's ring and the block's own modes. */
 const block = (f: number): Material => ({ modes: [{ f, tau: 0.05, amp: 1 }, { f: f * 2.73, tau: 0.02, amp: 0.4 }, { f: f * 4.1, tau: 0.01, amp: 0.2 }], grit: 0, hard: 0.95 });
+/** A pencil's end on a desk through a sheet of paper: small, dry and wooden. */
+const pencilEnd = (f: number): Material => ({ modes: [{ f, tau: 0.03, amp: 1 }, { f: f * 2.45, tau: 0.018, amp: 0.5 }, { f: f * 4.8, tau: 0.01, amp: 0.25 }], grit: 0, hard: 0.75 });
 /** A shutter's parts. */
 const SHUTTER: Material = { modes: [{ f: 2900, tau: 0.01, amp: 1 }, { f: 5200, tau: 0.008, amp: 0.6 }, { f: 1600, tau: 0.012, amp: 0.4 }], grit: 0, hard: 1 };
 
@@ -39,9 +46,9 @@ function stamp(sr: number, r: Rng): Buf {
   return out;
 }
 
-/** An order done: a pencil's tick on the list and the desk bell. */
+/** An order done: a pencil's tick on the list, and its end tapped twice on the desk, the second tap a little higher. */
 function tick(sr: number, r: Rng): Buf {
-  const out = buf(sr, 0.95);
+  const out = buf(sr, 0.6);
   const s1 = white(Math.ceil(0.03 * sr), r);
   filter(s1, sr, 'bp', 3500, 1.2);
   shape(s1, sr, 0.003, 0.01);
@@ -50,7 +57,10 @@ function tick(sr: number, r: Rng): Buf {
   filter(s2, sr, 'bp', (t) => 3000 + 8000 * t, 1.2);
   shape(s2, sr, 0.01, 0.03);
   mixInto(out, s2, 0.04 * sr, 0.3);
-  bell(out, sr, r, between(r, 0.12, 0.15), near(r, 2140, 0.01), 0.45, 0.5, true);
+  const at = between(r, 0.16, 0.19);
+  const f = near(r, 330, 0.04);
+  mixInto(out, knock(sr, 0.2, pencilEnd(f), 0.8, r), at * sr, 0.6);
+  mixInto(out, knock(sr, 0.2, pencilEnd(f * 1.26), 1, r), (at + between(r, 0.1, 0.12)) * sr, 0.75);
   return out;
 }
 
@@ -91,13 +101,6 @@ function lost(sr: number, r: Rng): Buf {
   return out;
 }
 
-/** An electric alarm bell: a clapper on a gong at twenty a second. */
-function alarmBell(sr: number, r: Rng, dur: number, f = near(r, 1250, 0.02)): Buf {
-  const out = buf(sr, dur + 0.5);
-  for (let t = 0; t < dur; t += 1 / between(r, 17, 20)) bell(out, sr, r, t, f, 0.25, 0.35 * (1 - 0.3 * (t / dur)), true);
-  return out;
-}
-
 /** Wood blocks, struck in turn, each lower: the ladder coming down. */
 function blocks(sr: number, r: Rng, fs: number[], gap: number, len: number, shuffle = false): Buf {
   const out = buf(sr, len);
@@ -106,29 +109,35 @@ function blocks(sr: number, r: Rng, fs: number[], gap: number, len: number, shuf
   return out;
 }
 
-/** The ladder going up: a handbell (or two), a snare's rattle, the alarm bell, the klaxon. */
+/**
+ * The ladder going up: wood blocks rising (the mirror of the ladder coming down, harder and higher), then with a
+ * snare's rattle, then a drum under the klaxon's growl, then the klaxon twice. No bell on any rung.
+ */
 function rungUp(sr: number, r: Rng, rung: number): Buf {
   const out = buf(sr, [0.75, 0.95, 1.15, 1.6][rung - 1]!);
+  const drum = (g: number) => {
+    const d = brown(Math.ceil(0.4 * sr), r);
+    soften(d, sr, 120);
+    soften(d, sr, 120);
+    shape(d, sr, 0.003, 0.1);
+    mixInto(out, d, 0, g);
+  };
   if (rung === 1) {
-    bell(out, sr, r, 0, near(r, 1720, 0.01), 0.35, 0.7, true);
-    mixInto(out, knock(sr, 0.2, block(near(r, 700, 0.02)), 1, r), 0, 0.6);
+    mixInto(out, knock(sr, 0.3, block(near(r, 700, 0.015)), 1, r), 0, 0.85);
+    mixInto(out, knock(sr, 0.3, block(near(r, 880, 0.015)), 1, r), between(r, 0.15, 0.17) * sr, 1);
   } else if (rung === 2) {
-    bell(out, sr, r, 0, near(r, 1720, 0.01), 0.3, 0.7, true);
-    bell(out, sr, r, 0.16, near(r, 1720, 0.01), 0.35, 0.8, true);
+    [700, 880, 1050].forEach((f, i) => mixInto(out, knock(sr, 0.3, block(near(r, f, 0.015)), 1, r), (i * 0.13 + between(r, 0, 0.01)) * sr, 0.85 + 0.08 * i));
     const rattle = white(Math.ceil(0.25 * sr), r);
     filter(rattle, sr, 'bp', 2400, 0.9);
     shape(rattle, sr, 0.002, 0.06);
-    mixInto(out, rattle, 0.32 * sr, 0.35);
+    mixInto(out, rattle, 0.42 * sr, 0.35);
   } else if (rung === 3) {
-    mixInto(out, alarmBell(sr, r, 0.7), 0, 1);
-    const drum = brown(Math.ceil(0.4 * sr), r);
-    soften(drum, sr, 120);
-    soften(drum, sr, 120);
-    shape(drum, sr, 0.003, 0.1);
-    mixInto(out, drum, 0, 4);
+    drum(4);
+    mixInto(out, klaxon(sr, r, 0.45), 0.12 * sr, 0.5);
   } else {
-    mixInto(out, alarmBell(sr, r, 1.1), 0, 0.8);
-    mixInto(out, klaxon(sr, r, 0.6), 0.1 * sr, 0.6);
+    drum(3);
+    mixInto(out, klaxon(sr, r, 0.6), 0.1 * sr, 0.7);
+    mixInto(out, klaxon(sr, r, 0.6), 0.85 * sr, 0.6);
   }
   return out;
 }
@@ -143,7 +152,7 @@ function baton(sr: number, r: Rng): Buf {
 
 export const CUE_FX: Record<string, FxDef> = {
   deliver: { sr: 32000, len: 0.45, takes: 4, loud: -16, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => stamp(sr, r) },
-  objective: { sr: 32000, len: 0.95, takes: 3, loud: -17, spread: { rate: 0.01, gain: 1 }, make: (sr, r) => tick(sr, r) },
+  objective: { sr: 32000, len: 0.6, takes: 5, loud: -20, spread: { rate: 0.02, gain: 1 }, make: (sr, r) => tick(sr, r) },
   tag: { sr: 32000, len: 0.25, takes: 4, loud: -18, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => shutter(sr, r) },
   medal: { len: 1.4, takes: 3, sr: 32000, loud: -17, spread: { rate: 0.01, gain: 1 }, make: (sr, r) => medal(sr, r) },
   alert: { len: 0.55, takes: 3, loud: -14, spread: { rate: 0.02, gain: 1 }, make: (sr, r) => klaxon(sr, r) },

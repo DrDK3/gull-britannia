@@ -153,4 +153,31 @@ describe('people and cues', () => {
       expect(bandShare(c, t.sr, 400, 3000)).toBeGreaterThan(0.6);
     }
   });
+
+  it('(the lead, O-80) rings no bell in a cue that play repeats: an order done, the ladder’s first rungs and a halyard die away like wood', () => {
+    // The owner: "bells constantly dominating the soundtrack". A struck bell rings on after the strike; wood is gone
+    // in a tenth of a second. The ring: from the last 20 ms within 12 dB of the loudest to the last within 40 dB of it.
+    const ring = (name: string): number => {
+      let worst = 0;
+      for (const t of bakeAll(name, FX[name]!)) {
+        const c = t.chans[0]!;
+        const w = Math.round(0.02 * t.sr);
+        const rms: number[] = [];
+        for (let i = 0; i + w <= c.length; i += w) {
+          let e = 0;
+          for (let j = 0; j < w; j++) e += c[i + j]! ** 2;
+          rms.push(Math.sqrt(e / w));
+        }
+        const top = Math.max(...rms);
+        const lastOver = (db: number) => rms.findLastIndex((x) => x > top * Math.pow(10, -db / 20));
+        worst = Math.max(worst, (lastOver(40) - lastOver(12)) * 0.02);
+      }
+      return worst;
+    };
+    // Measured: wood and rope 0.10 to 0.28 s (the snare's rattle after the blocks is the longest), a klaxon 0.02 s,
+    // the bells that are left 0.6 to 0.9 s.
+    for (const name of ['objective', 'rung_up_1', 'rung_up_2', 'rung_up_3', 'rung_top', 'halyard']) expect(ring(name), name).toBeLessThan(0.35);
+    // The measure does hear a bell: the medal keeps its handbell (a few a file) and the boom its own (seldom).
+    for (const name of ['medal', 'bell_buoy']) expect(ring(name), name).toBeGreaterThan(0.5);
+  });
 });
