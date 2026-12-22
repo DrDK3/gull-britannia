@@ -82,6 +82,12 @@ const VIEWS = {
   sav_perch: [-360, 330, -1, 22, -396, 346, 12],
   quay_air: [-300, 330, -1, 28, -335, 360, 3],
 };
+// The sixth review's own three pictures, by its own cameras.
+const REVIEW = {
+  c_people_embankment_5m: "S.near('people', -290, 330, 5, 1.6)",
+  u05_sandquay_yard_eye: 'S.stand(-245, 1004, -262, 1012)',
+  k04_along_platform: 'S.at(110, 150, 6, 40, 80)',
+};
 const pick = only ? only.split(',') : Object.keys(VIEWS);
 const steps = [
   { eval: helper },
@@ -92,6 +98,7 @@ const steps = [
   { eval: "S.g.begin('keys'); S.g.frozen = true; if (S.g.mission.skipTutorial) S.g.mission.skipTutorial(); S.run(1800); 1" },
 ];
 for (const k of pick) {
+  if (REVIEW[k]) { steps.push({ eval: `(async () => { await ${REVIEW[k]}; for (let i = 0; i < 4; i++) await new Promise((r) => requestAnimationFrame(r)); return 1; })()`, wait: 2500, shot: k }); continue; }
   if (!VIEWS[k]) throw new Error(`no view ${k}`);
   steps.push({ eval: `S.v(${VIEWS[k].join(', ')})`, shot: k });
 }

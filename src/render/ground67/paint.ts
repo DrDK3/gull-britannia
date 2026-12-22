@@ -270,7 +270,10 @@ if (uGroundBox.z > 0.0) {
         // shader lays on the lanes across it. 0.254 is the terrain's own colour, which multiplies all of this.
         if (cind < 0.5) {
           float openH;
-          looseC = openGround(gp, near, mpp, mix(0.62, 0.14, smoothstep(0.0, -1.8, gs.a)), openH) / 0.254;
+          float dryK = smoothstep(1.4, 2.5, vGround.y + (tNoise(gp * 0.7) - 0.5) * 0.5); // no grass under high water
+          looseC = openGround(gp, near, mpp, mix(0.62, 0.14, smoothstep(0.0, -1.8, gs.a)) * dryK, openH) / 0.254;
+          // Under high water it is wet shingle, dark and a little green.
+          looseC *= mix(vec3(0.5, 0.54, 0.46), vec3(1.0), dryK);
           looseC = mix(looseC, looseC * 0.75, puddle);
           gBumpH += gc.a * openH;
         } else if (near > 0.0) {
