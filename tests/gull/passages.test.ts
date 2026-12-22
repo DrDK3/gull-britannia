@@ -267,6 +267,9 @@ describe('the plan', () => {
     const racer = boxes.find((b) => b.what === 'racer')!;
     expect(GUN_64.u).toBeCloseTo((barrel.u0 + barrel.u1) / 2, 6);
     expect(GUN_64.i - GUN_64.muzzle).toBeCloseTo(barrel.i0, 6);
+    // (E-31) and it is solid to its breech, over the carriage and behind it.
+    expect(GUN_64.i - GUN_64.breech).toBeCloseTo(barrel.i1, 6);
+    expect(barrel.h0).toBeCloseTo(carriage.h1, 6);
     expect(S.floor + GUN_64.axis).toBeGreaterThan(barrel.h0);
     expect(S.floor + GUN_64.axis).toBeLessThan(barrel.h1);
     const band = pts.filter(([u, , h]) => u > barrel.u0 - 0.1 && u < barrel.u1 + 0.1 && h > 0.5 && h < 1.05);

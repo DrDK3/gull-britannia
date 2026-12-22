@@ -1169,10 +1169,13 @@ export class DartScene {
       let fit = fitBuilding({ ring: pts, b: b.b, eaves: eaves0, t: b.t, party }, surfaces, landmark || perched(pts) || (!!house && row?.level !== undefined));
       // Gull Britannia: (platforms, D134) beyond the towns' grid, raised by its group's lift (`offLift`, above) where the
       // street fit has not raised it as far. Its ground floor rises with it where it has no street to take it from.
+      // (the lead) A house on a street keeps its ground floor at its pavement and is the taller for it, as a house on
+      // these hills is (three storeys to the street, one to the hill behind): raised with its roof, the ground floor
+      // of 152 houses stood 2 to 4 m over their pavements, with no door and a blank wall under the first windows.
       const want = offLift[idx];
       if (want !== undefined && !landmark && want > fit.lift) {
         const up = want - fit.lift;
-        fit = { ...fit, lift: want, datum: fit.datum + up };
+        fit = { ...fit, lift: want, datum: fit.main >= 0 ? fit.datum : fit.datum + up };
       }
       const streetFit = fitBuilding({ ring: pts, b: b.b, eaves: eaves0, t: b.t, party }, streetSurfaces, true);
       if (fit.lift > 0) b = { ...b, t: b.t + fit.lift, e: b.e !== undefined ? b.e + fit.lift : undefined };

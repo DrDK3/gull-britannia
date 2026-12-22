@@ -196,8 +196,10 @@ export function passageBoxes(): { baked: PassageBox[]; plan: PassageBox[] } {
   // to the ground, and the embrasures would be shut. The town's `battlements` for this edge, box for box, but solid by
   // the plan (the render draws the same boxes in the fine kit).
   plan.push(...seawardParapet());
-  // The gun's barrel where it reaches out over the floor towards the embrasure (the rest lies on the carriage).
-  plan.push({ what: 'barrel', u0: 2.24, u1: 2.56, i0: 2.1, i1: 2.7, h0: P.floor + 0.62, h1: P.floor + 0.92 });
+  // The gun's barrel from its muzzle to its breech (E-31: it was solid only where it reaches out over the floor towards
+  // the embrasure, and a gull walked through the breech behind the carriage). A box about the tube as drawn
+  // (src/render/landmarks67/passages.ts GUN_64: 2.0 m long about i 3.1, its axis 0.77 m up, 0.18 to 0.235 m in radius).
+  plan.push({ what: 'barrel', u0: 2.2, u1: 2.6, i0: 2.1, i1: 4.1, h0: P.floor + 0.6, h1: P.floor + 0.97 });
   return { baked, plan };
 }
 
