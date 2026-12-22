@@ -239,6 +239,13 @@ export class GullScene {
   /** The lowest the gull's feet may stand in the chase camera's picture (y, −1…1): GULL_FLOOR_Y, or just above the
    * plates at the foot of the screen as they stand now (the controller measures them). */
   gullFloor = GULL_FLOOR_Y;
+  /**
+   * (review 8, Y-5) Just above the plates at the foot of the screen as they stand now (y, −1…1), or −1 with none there:
+   * a gate's view held into play (File 1's first seconds) tips down to keep the gull's feet above them.
+   */
+  plateFloor = -1;
+  /** How far a held gate's view is tipped down for the plates (rad, eased; 0 or less). */
+  private gateTip = 0;
   /** Field of view for chase and first person (deg; the settings change it). */
   baseFov = 70;
   /** Camera motion (roll with banking, head bob): off with reduced motion. */
@@ -1031,7 +1038,17 @@ export class GullScene {
       this.toScene(v.eye.e, v.eye.n, v.eye.h, this.camera.position);
       this.camera.up.set(0, 1, 0);
       this.camera.lookAt(this.camera.position.clone().add(new THREE.Vector3(v.dir.e, v.dir.h, -v.dir.n).multiplyScalar(100)));
+      // (review 8, Y-5) Held into play, the gate's view has the prompt and the radio at its foot, and at 960×540 a radio
+      // line of three rows stood the prompt over the gull on her nest. The view tips down, eased, until her feet stand
+      // above them (the chase's own rule, below); at the Ready gate there are no such plates and nothing tips.
+      this.camera.updateMatrixWorld(true);
+      const gp = this.toScene(g.e, g.n, g.h).project(this.camera);
+      const t = Math.tan((this.camera.fov * Math.PI) / 360);
+      const want = gp.z < 1 && gp.y < this.plateFloor ? Math.atan(gp.y * t) - Math.atan(this.plateFloor * t) : 0;
+      this.gateTip += (want - this.gateTip) * (reduced ? 1 : 1 - Math.exp(-4 * dt));
+      this.camera.rotateX(this.gateTip);
     } else if (this.mode === 'chase') {
+      this.gateTip = 0;
       const scout = g.scouting;
       this.wideK += ((g.wide ? 1 : 0) - this.wideK) * (1 - Math.exp(-2 * dt));
       // Standing, walking or swimming: the camera comes in to her height (review 1210, S-10); out again on take-off. At

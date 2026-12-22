@@ -2353,7 +2353,6 @@ export class GullGame {
    * A label with nowhere near to go is hidden for the frame.
    */
   private placeAnchors(m: Mission, alpha: number): void {
-    if (!this.anchors.size) return;
     const v = this.view!;
     const mv = this.missionView;
     const view = { w: v.renderer.domElement.clientWidth, h: v.renderer.domElement.clientHeight };
@@ -2366,7 +2365,11 @@ export class GullGame {
       let top = view.h;
       for (const b of this.hudBoxes) if (b.y > view.h * 0.5 && b.x < view.w * 0.55 && b.x + b.w > view.w * 0.45) top = Math.min(top, b.y);
       v.gullFloor = top < view.h ? Math.min(-0.2, Math.max(GULL_FLOOR_Y, 1 - (2 * top) / view.h + 0.05)) : GULL_FLOOR_Y;
+      // (review 8, Y-5) A gate's view held into play keeps her feet above the same plates, and is left alone without them.
+      v.plateFloor = top < view.h && this.st.gate !== 'ready' ? Math.min(-0.2, 1 - (2 * top) / view.h + 0.05) : -1;
     }
+    // The plates are measured with or without a label to place (the camera's floor is theirs).
+    if (!this.anchors.size) return;
     const taken = [...this.hudBoxes];
     // The gull itself: no label or pin is set down on it (review 3: on the ground the pin's distance sat on the gull).
     const gull = this.gullBox(m, view);
