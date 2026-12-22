@@ -15,7 +15,7 @@ import type { V3 } from '../game/world';
 import type { Bed } from '../game/soundscape';
 import { LOOPS, RECIPES, distanceGain, type Recipe } from './sound/recipes';
 import { Synth, masterChain, type LoopHandle } from './sound/synth';
-import { MusicPlayer, MUSIC_BUS_SHARE } from './sound/music/player';
+import { MusicPlayer, MUSIC_BUS_SHARE, type MusicStats } from './sound/music/player';
 export { FOLK_CAPTION } from './sound/music/player';
 
 const dB = (g: number) => Math.pow(10, g / 20);
@@ -89,8 +89,7 @@ export class GameAudio {
       this.musicBus = ctx.createGain();
       this.musicBus.connect(this.master);
       this.applyVolumes();
-      const synth = this.synth;
-      this.player.attach({ ctx, bus: this.musicBus, play: (r, out, t, rate, gain) => synth.play(r, out, t, rate, gain) });
+      this.player.attach({ ctx, bus: this.musicBus });
       this.timer = setInterval(() => this.schedule(), 40);
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
@@ -130,6 +129,9 @@ export class GameAudio {
     const r = RECIPES[name];
     if (!ctx || !r || ctx.state !== 'running' || this.pausedNow) return;
     if (name === 'band_falter') this.player.bandFalter();
+    // (agent maestro) The score answers an order done, a delivery, an award with a sting of its own, in key and on
+    // the beat, through the music's bus; with the music off the recipe below is heard instead.
+    if (!at && this.player.sting(name, gainDb)) return;
     let g = dB(gainDb);
     let pan = 0;
     if (at) {
@@ -339,10 +341,11 @@ export class GameAudio {
   }
 
   /** Counts for tests and the sound board: one-shots sounding, beds playing, nodes alive and the most at once. */
-  stats(): { voices: number; beds: number; nodes: number; peakNodes: number; bedNames: string[]; track: string } {
+  stats(): { voices: number; beds: number; nodes: number; peakNodes: number; bedNames: string[]; track: string; music: MusicStats } {
     const now = this.ctx?.currentTime ?? 0;
     const bedNames = [...this.beds].map(([k, a]) => `${k} ${a.level.toFixed(3)}`);
-    return { voices: this.voices.filter((v) => v.end > now).length, beds: this.beds.size, nodes: this.synth?.alive ?? 0, peakNodes: this.synth?.peakAlive ?? 0, bedNames, track: this.player.trackNow };
+    const music = this.player.stats();
+    return { voices: this.voices.filter((v) => v.end > now).length, beds: this.beds.size, nodes: (this.synth?.alive ?? 0) + music.nodes, peakNodes: this.synth?.peakAlive ?? 0, bedNames, track: this.player.trackNow, music };
   }
 
   stopAll(): void {
@@ -355,6 +358,7 @@ export class GameAudio {
 
   dispose(): void {
     if (this.timer) clearInterval(this.timer);
+    this.player.dispose();
     void this.ctx?.close();
   }
 }

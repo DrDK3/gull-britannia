@@ -3,12 +3,14 @@
 //   node node_modules/.bin/vite --port 4395 --strictPort      (the dev server: it serves the sound's modules as they are)
 //   node tools/promo/sound.cjs http://127.0.0.1:4395/ <cues.json> <out.wav>
 //
-// Nothing is recorded and nothing is brought in: every note is the game's band (score.ts) and every effect a recipe the
+// Nothing is recorded and nothing is brought in: every note is the game's score (music/, by its own mix) and every effect a recipe the
 // game plays (recipes.ts), through the game's own master chain. The cue sheet says when:
 //   { seconds, music: [{ track, at, bars, fromBar?, tension?, gain?, fadeIn?, fadeOut? }],
 //     beds:  [{ name, from, to, gain, tone?, fade?, pan? }],
 //     shots: [{ name, at, gain?, rate?, pan? }] }
-// Times are seconds from the film's start; a bar of a track is four beats of beatSeconds(track).
+// Times are seconds from the film's start; a bar is the cue's own (its tempo, metre and slowing at the end).
+// (agent maestro) The film was cut to the old score at ff86827: a track named here is now the new score's cue of that
+// name, and 'tension' is the file's trouble figure at that rung.
 // The page is the sound board's (?soundboard), which loads none of the town. Never beside another browser.
 const fs = require('fs');
 const path = require('path');
@@ -24,7 +26,10 @@ const RATE = 48000;
 async function render(cue) {
   const { Synth, masterChain, seeded } = await import('/src/gull/app/sound/synth.ts');
   const { RECIPES, LOOPS } = await import('/src/gull/app/sound/recipes.ts');
-  const { barNotes, beatSeconds, noteRecipe } = await import('/src/gull/app/sound/score.ts');
+  const { cueByName } = await import('/src/gull/app/sound/music/catalogue.ts');
+  const { NoteCache, renderCue } = await import('/src/gull/app/sound/music/mix.ts');
+  const { SCORE_TRIM_DB } = await import('/src/gull/app/sound/music/player.ts');
+  const notes = new NoteCache(cue.rate, 256 << 20);
   const R = cue.rate;
   const ctx = new OfflineAudioContext(2, Math.ceil(cue.seconds * R), R);
   const synth = new Synth(ctx, seeded(1967));
@@ -39,9 +44,14 @@ async function render(cue) {
   };
   for (const m of cue.music || []) {
     const bus = ctx.createGain();
-    const g = 0.5 * (m.gain ?? 1); // the game's music bus at full volume is 0.5
-    const spb = beatSeconds(m.track);
-    const end = m.at + m.bars * 4 * spb;
+    const g = 0.5 * Math.pow(10, SCORE_TRIM_DB / 20) * (m.gain ?? 1); // the game's music bus at full volume is 0.5
+    const c = cueByName(m.tension ? `tension:${m.track}` : m.track);
+    if (!c) {
+      missing.push(m.track);
+      continue;
+    }
+    const st = renderCue(c, notes, { from: m.fromBar ?? 0, count: m.bars, rung: m.tension ?? 0 });
+    const end = m.at + st.seconds;
     bus.gain.setValueAtTime(m.fadeIn ? 0.0001 : g, Math.max(0, m.at - 0.01));
     if (m.fadeIn) bus.gain.linearRampToValueAtTime(g, m.at + m.fadeIn);
     if (m.fadeOut) {
@@ -49,7 +59,13 @@ async function render(cue) {
       bus.gain.linearRampToValueAtTime(0.0001, end);
     }
     bus.connect(master);
-    for (let b = 0; b < m.bars; b++) for (const n of barNotes(m.track, (m.fromBar ?? 0) + b, m.tension ?? 0)) synth.play(noteRecipe(n, spb), bus, m.at + (b * 4 + n.beat) * spb);
+    const buf = ctx.createBuffer(2, st.left.length, R);
+    buf.copyToChannel(st.left, 0);
+    buf.copyToChannel(st.right, 1);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(bus);
+    src.start(m.at);
   }
   const rand = seeded(67);
   for (const b of cue.beds || []) {

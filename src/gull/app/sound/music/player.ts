@@ -1,20 +1,31 @@
 /**
- * The music's player (agent maestro): everything that decides what music sounds and when, moved out of the engine
- * (audio.ts) so that the engine keeps the effects, the beds and the mix, and the music keeps itself.
+ * The music's player (agent maestro). The engine (audio.ts) hands it the context and the music's bus (`attach`),
+ * tells it the levels and the pause, and calls `schedule(now)` from its clock about every 40 ms; the player hands back
+ * what `stats()` needs. It decides what sounds (score.ts has the rule), asks for each bar a little ahead of time
+ * (renderer.ts: in a worker), and starts each bar's buffer on its bar line. One AudioBufferSourceNode a bar, taken
+ * apart when it ends.
  *
- * The engine hands the player its context, a way to play a recipe, and the music's bus (`attach`), tells it the
- * levels and the pause (`setLevels`, `setPaused`), and calls `schedule(now)` from its own clock about every 40 ms.
- * The player hands back what `stats()` needs (`track`).
- *
- * The garrison's folk ensemble has its own bus, fed into the music's bus (it is music in the scene: it follows the
- * music's volume and is silent in the pause menu).
+ * What it plays:
+ * - the title's theme, once, then a rest (score.ts REST);
+ * - a file's opening cue, once, as the file opens; then nothing but punctuation:
+ *   - trouble: while the alert ladder is up, the file's tension figure (cues.ts `tension`), its rung read at each bar,
+ *     coming in on a bar line (the opening cue, if it is still playing, finishes the bar it is in and stops there:
+ *     no note is cut), and, once the ladder has been down two seconds, the cadence, on the next bar line;
+ *   - stings: an order done, a delivery, an award, a file done or lost, in the key of the file (`sting`), on the
+ *     next beat of whatever is playing; the engine's own recipe is played instead when the music is off;
+ * - a band in the scene: File 2's parade (round and round, louder near it, silent but for the drum in a falter), the
+ *   bandstand's balalaikas (their own clock, faster each round; the file's music gives way as they near);
+ * - the end sheets' endings, once, after the sting.
  */
-import { RECIPES, type Recipe } from '../recipes';
-import { TRACKS, barNotes, barSounds, beatSeconds, beatSecondsAt, folkPlace, noteRecipe, type Note } from '../score';
+import { barSeconds, cueSeconds, type Cue } from './arrange';
+import { cueByName } from './catalogue';
+import { STING_NAMES, type StingName } from './cues';
+import { makeRenderer, type BarJob, type Renderer } from './renderer';
+import { END_TRACKS, REST, TRACKS, folkPlace, isFileTrack } from '../score';
 
 /**
  * (the lead, O-43) The folk ensemble on the bandstand: its level beside it (of the music's volume), how fast the
- * file's own bed gives way as it nears, how near it must be for its caption, and the caption.
+ * file's own music gives way as it nears, how near it must be for its caption, and the caption.
  */
 const FOLK_LEVEL = 0.75;
 const FOLK_DUCK = 1.8;
@@ -24,57 +35,108 @@ export const FOLK_CAPTION = 'A balalaika band, getting faster';
 const CAPTION_GAP = 8;
 /** The music bus's own gain for the music's volume (audio.ts applyVolumes): the folk bus is set against it. */
 export const MUSIC_BUS_SHARE = 0.5;
-
-/** The band's instruments in the bed (score.ts): the brass and the drums, not the Radiophonic workshop next door. */
-const BAND_INSTS = new Set<Note['inst']>(['tuba', 'cornet', 'horn', 'brush', 'snare', 'drum']);
+/**
+ * The score's level into the music's bus. The cues are written at about −22 LUFS of their own; this sets the music
+ * about 11 dB under a typical effect at the default settings (docs/sound/music.md, the measured table).
+ */
+export const SCORE_TRIM_DB = -7;
+/** Seconds the ladder must be down before the cadence. */
+const CALM_S = 2;
+/** Seconds ahead a bar is asked for (a tension figure less, so that a new rung is heard within about a bar). */
+const AHEAD_S = 2.6;
+const AHEAD_TROUBLE_S = 1.2;
+/** The recipe names the score answers with a sting of its own. */
+const STING_FOR: Record<string, StingName> = { objective: 'objective', deliver: 'deliver', medal: 'medal', sting_complete: 'complete', sting_lost: 'lost' };
 
 /** What the engine gives the player at unlock. */
 export interface MusicHost {
   ctx: BaseAudioContext;
-  /** Play a recipe into `out` at time `t` with an extra `gain`; returns when it ends (synth.ts Synth.play). */
-  play(r: Recipe, out: AudioNode, t: number, rate?: number, gain?: number): number;
   /** The music's bus: everything the player makes goes into it. */
   bus: AudioNode;
 }
 
-const END_TRACKS = ['title', 'results', 'results_lost', 'epilogue'];
+/** A cue being played, bar by bar, on a time line. */
+interface Stream {
+  key: string;
+  cue: Cue;
+  out: GainNode;
+  /** The next bar to ask for, and when it begins (context time). */
+  bar: number;
+  at: number;
+  /** The bar at which it stops (exclusive); undefined: the cue's end, or never for a loop. */
+  end?: number;
+  /** The rung for each bar asked for (a tension figure). */
+  rung?: () => number;
+  /** A filter for a bar (File 2's band in a falter). */
+  filter?: (bar: number) => string | undefined;
+  ahead: number;
+  inFlight: number;
+  sources: Set<AudioBufferSourceNode>;
+  /** Set when its last bar has been asked for: the time it ends. */
+  endsAt?: number;
+  stopped?: boolean;
+  /** Ended of itself: its gain is taken apart when its last buffer has rung out. */
+  retired?: boolean;
+}
+
+export interface MusicStats {
+  track: string;
+  /** What is sounding: each stream's name and the bar it has reached. */
+  playing: string[];
+  /** Nodes the music has alive (sources and its gains). */
+  nodes: number;
+  /** Bytes of audio held (buffers scheduled or ringing, the stings kept ready, the worker's note cache). */
+  bytes: number;
+  peakBytes: number;
+  /** The longest piece of work on the main thread (ms), and the longest a bar took to render (ms). */
+  longestSliceMs: number;
+  longestBarMs: number;
+  /** Bars that came back too late to play. */
+  late: number;
+}
 
 export class MusicPlayer {
   private host?: MusicHost;
-  private folkBus?: GainNode;
+  private renderer?: Renderer;
   private track = '';
-  /** The operation now ('m1' …), for the music's bed. */
+  /** The operation now ('m1' …): its cue, the key of its stings. */
   private file = '';
   private tension = 0;
   private chase = false;
-  private beat = 0;
-  private nextBeat = 0;
-  private barCache?: { key: string; notes: Note[] };
-  /** (O-78) The bar up to which a file's bed plays on after the alert ladder was last up: the pass it was in (score.ts REST). */
-  private playOn = 0;
   private pausedNow = false;
   private vol = { master: 0.8, music: 0.6 };
   private captioned = new Map<string, number>();
-  /** File 2's band (setMusicSource): how near it is, and the beats [from, to) of a falter. */
+  private main?: Stream;
+  private trouble?: Stream;
+  private cad?: Stream;
+  private band?: Stream;
+  private folk?: Stream;
+  /** When the title's theme may come round again; when the ladder came down. */
+  private titleAgain = 0;
+  private calmSince?: number;
+  /** A start asked for before the clock was known (music() before attach, or finish's pause). */
+  private startAt = 0;
+  /** File 2's band (setMusicSource): how near it is, and the bars [from, to) of its stream in a falter. */
   private bandNear: number | undefined;
   private falter: [number, number] = [-1, -1];
-  /**
-   * (the lead, O-43) The garrison's folk ensemble on the bandstand (setFolkBand): how near it is (0: out of earshot or
-   * not playing), and its own beat: it keeps its own time, faster each time round (score.ts FOLK).
-   */
+  /** (the lead, O-43) The folk ensemble: how near it is (0: out of earshot or not playing). */
   private folkNear = 0;
-  private folkBeat = 0;
-  private folkNext = 0;
-  private folkCache?: { bar: number; notes: Note[] };
+  /** Stings rendered ready for the file's key: name → its bars' buffers. */
+  private stings = new Map<string, AudioBuffer[]>();
+  private stingKey = '';
+  private live = 0;
+  private bytes = 0;
+  private peakBytes = 0;
+  private longestBarMs = 0;
+  private longestSliceMs = 0;
+  private late = 0;
   /** Called with a caption's text (the bandstand's); unset, no captions. */
   onCaption?: (text: string) => void;
 
   /** The engine is unlocked: start making sound, from whatever was asked for before. */
   attach(host: MusicHost): void {
     this.host = host;
-    this.folkBus = host.ctx.createGain();
-    this.folkBus.gain.value = 0;
-    this.folkBus.connect(host.bus);
+    this.renderer = makeRenderer(host.ctx.sampleRate);
     const t = this.track;
     this.track = '';
     if (t) this.music(t);
@@ -93,29 +155,40 @@ export class MusicPlayer {
     return this.track;
   }
 
+  private get now(): number {
+    return this.host?.ctx.currentTime ?? 0;
+  }
+
+  private get silent(): boolean {
+    return this.vol.music <= 0 || this.vol.master <= 0;
+  }
+
+  // ------------------------------------------------------------------ what is asked for
+
   /**
-   * The music: 'title', 'results', 'epilogue', or 'mission' (the bed of the file now; `setFile`) and 'chase' (the
-   * same bed with the tension up). Changing between 'mission' and 'chase' does not restart the bed.
+   * The music: 'title', 'results', 'results_lost', 'epilogue', or 'mission' (the cue of the file now; `setFile`) and
+   * 'chase' (the same with the tension up). Changing between 'mission' and 'chase' does not restart the cue. '' stops.
    */
   music(name: string): void {
     this.chase = name === 'chase';
     const resolved = name === 'mission' || name === 'chase' ? (TRACKS[this.file] ? this.file : 'free') : name;
     if (resolved === this.track) return;
     this.track = resolved;
-    this.beat = 0;
-    this.playOn = 0;
-    this.barCache = undefined;
-    if (this.host) this.nextBeat = this.host.ctx.currentTime + 0.1;
+    this.stopAll(0.4);
+    this.titleAgain = 0;
+    this.calmSince = undefined;
+    this.onceDone = false;
+    this.startAt = this.now + 0.35;
   }
 
-  /** The operation now (its music bed). */
+  /** The operation now (its cue, and its stings' key). */
   setFile(file: string): void {
     if (file === this.file) return;
     this.file = file;
-    if (this.track && TRACKS[file] && !END_TRACKS.includes(this.track)) this.music(this.chase ? 'chase' : 'mission');
+    if (this.track && TRACKS[file] && !END_TRACKS.includes(this.track) && this.track !== 'title') this.music(this.chase ? 'chase' : 'mission');
   }
 
-  /** The alert ladder's rung (the tension layers). */
+  /** The alert ladder's rung (the tension figure). */
   setTension(rung: number): void {
     this.tension = rung;
   }
@@ -123,7 +196,7 @@ export class MusicPlayer {
   /**
    * Gull Britannia (agent parade2): the file's music has a place in the scene (File 2's band, Mission.musicSource).
    * `near` is how close the listener is to it, 0 (far: the brass at less than half) to 1 (beside it); undefined, the
-   * music is everywhere as before. With a band, a bass drum keeps the beat on one and three.
+   * band is not in the scene.
    */
   setMusicSource(near: number | undefined): void {
     this.bandNear = near === undefined ? undefined : Math.max(0, Math.min(1, near));
@@ -132,13 +205,13 @@ export class MusicPlayer {
   /**
    * Gull Britannia: (the lead, O-43) the garrison's folk ensemble on the bandstand in Royal Avenue Gardens, heard by
    * how near the listener is: 0 (out of earshot, or no band in this file) to 1 (at the bandstand). It is music in the
-   * scene, so it follows the music's volume and is silent in the pause menu; near it, the file's own bed gives way.
+   * scene, so it follows the music's volume and is silent in the pause menu; near it, the file's own music gives way.
    */
   setFolkBand(near: number): void {
     const was = this.folkNear;
     this.folkNear = Math.max(0, Math.min(1, near));
     if (was < FOLK_CAPTION_NEAR && this.folkNear >= FOLK_CAPTION_NEAR && this.onCaption) {
-      const now = this.host?.ctx.currentTime ?? 0;
+      const now = this.now;
       if (now - (this.captioned.get('folk') ?? -1e9) >= CAPTION_GAP) {
         this.captioned.set('folk', now);
         this.onCaption(FOLK_CAPTION);
@@ -148,100 +221,367 @@ export class MusicPlayer {
 
   /** The band stops for two bars from the next bar line, all but the bass drum (the 'band_falter' sound, m2.ts). */
   bandFalter(): void {
-    const from = Math.ceil(this.beat / 4) * 4;
-    this.falter = [from, from + 8];
-  }
-
-  /** A note of the bed as the band plays it now: louder near the band, silent in a falter but for the drum. */
-  private asBand(n: Note, beat: number): Note | undefined {
-    if (this.bandNear === undefined || !BAND_INSTS.has(n.inst)) return n;
-    if (beat >= this.falter[0] && beat < this.falter[1] && n.inst !== 'drum') return undefined;
-    return { ...n, vel: n.vel * (0.42 + 0.58 * this.bandNear) };
+    const s = this.band;
+    if (!s) return;
+    // The next bar not yet asked for is the first that can be changed.
+    this.falter = [s.bar, s.bar + 2];
   }
 
   /**
-   * The end of an operation: a sting, then the review's music. After the last file, a silence first (the river,
+   * A sting of the score's for a recipe the game asks for ('objective', 'deliver', 'medal', 'sting_complete',
+   * 'sting_lost'), in the file's key, on the next beat of what is playing. False when the score has none for it or
+   * the music is off: then the engine plays its own recipe.
+   */
+  sting(recipe: string, gainDb = 0): boolean {
+    const name = STING_FOR[recipe];
+    const h = this.host;
+    if (!name || !h || this.silent || this.pausedNow) return false;
+    const key = this.stingKeyNow();
+    const cueName = `sting:${name}:${key}`;
+    const cue = cueByName(cueName)!;
+    const at = this.nextBeat(this.now + 0.03);
+    const out = this.gainNode(Math.pow(10, gainDb / 20) * Math.pow(10, 3 / 20));
+    const ready = this.stings.get(cueName);
+    if (ready) {
+      let t = at;
+      ready.forEach((buf, bar) => {
+        this.startBuffer(buf, out, t);
+        t += barSeconds(cue, bar);
+      });
+      this.releaseLater(out, t + 6);
+      return true;
+    }
+    // Not ready: ask for it now (a fraction of a second late, but in key).
+    const s: Stream = { key: cueName, cue, out, bar: 0, at: Math.max(at, this.now + 0.25), ahead: 10, inFlight: 0, sources: new Set() };
+    this.feed(s);
+    this.releaseLater(out, s.at + cueSeconds(cue) + 6);
+    return true;
+  }
+
+  /**
+   * The end of an operation: the sting, then the review's music. After the last file, a silence first (the river,
    * the ferry gone), then the epilogue. (The engine stops its beds.)
    */
   finish(outcome: 'complete' | 'compromised', missionId: string): void {
     const last = missionId === 'm6' && outcome === 'complete';
+    this.stopAll(0.6);
     this.track = '';
-    const h = this.host;
-    if (h && this.vol.music > 0) {
-      const sting = RECIPES[outcome === 'complete' ? 'sting_complete' : 'sting_lost']!;
-      h.play(sting, h.bus, h.ctx.currentTime + (last ? 2.5 : 0.05), 1, 1.6);
+    if (this.host && !this.silent) {
+      const name = outcome === 'complete' ? 'complete' : 'lost';
+      const cueName = `sting:${name}:${this.stingKeyNow()}`;
+      const cue = cueByName(cueName)!;
+      const out = this.gainNode(Math.pow(10, 3 / 20));
+      const s: Stream = { key: cueName, cue, out, bar: 0, at: this.now + (last ? 2.5 : 0.3), ahead: 10, inFlight: 0, sources: new Set() };
+      this.feed(s);
+      this.releaseLater(out, s.at + cueSeconds(cue) + 6);
     }
-    const next = last ? 'epilogue' : outcome === 'complete' ? 'results' : 'results_lost';
-    this.music(next);
-    if (h) this.nextBeat = h.ctx.currentTime + (last ? 6 : 3);
+    this.track = last ? 'epilogue' : outcome === 'complete' ? 'results' : 'results_lost';
+    this.startAt = this.now + (last ? 7 : 3.5);
   }
 
-  /** The folk ensemble's notes for the next fifth of a second, at its level for how near it is. */
-  private scheduleFolk(now: number): void {
-    const h = this.host;
-    if (!h || !this.folkBus) return;
-    const heard = this.folkNear > 0 && !this.pausedNow && this.vol.music > 0 && this.vol.master > 0;
-    // The folk bus feeds the music's bus (MUSIC_BUS_SHARE of the music's volume), so it is set against that share.
-    this.folkBus.gain.setTargetAtTime(heard ? (FOLK_LEVEL * this.folkNear * this.folkNear) / MUSIC_BUS_SHARE : 0, now, 0.15);
-    if (!heard) {
-      this.folkNext = 0;
-      return;
-    }
-    // Coming into earshot (or after the tab was hidden): where the performance has got to by the clock.
-    if (this.folkNext < now - 0.25) {
-      const at = folkPlace(now + 0.05);
-      this.folkBeat = at.beat;
-      this.folkNext = now + 0.05 + at.wait;
-    }
-    const bars = TRACKS.folk!.bars;
-    while (this.folkNext < now + 0.2) {
-      const bar = Math.floor(this.folkBeat / 4) % bars;
-      const spb = beatSecondsAt('folk', bar);
-      if (this.folkCache?.bar !== bar) this.folkCache = { bar, notes: barNotes('folk', bar) };
-      const b = this.folkBeat % 4;
-      for (const n of this.folkCache.notes) if (n.beat >= b && n.beat < b + 1) h.play(noteRecipe(n, spb), this.folkBus, this.folkNext + (n.beat - b) * spb);
-      this.folkNext += spb;
-      this.folkBeat++;
-    }
-  }
+  // ------------------------------------------------------------------ the clock
 
-  /** The engine's clock: schedule what sounds in the next fifth of a second. */
+  /** The engine's clock: decide what plays, and ask for and start the bars of the next few seconds. */
   schedule(now: number): void {
     const h = this.host;
     if (!h) return;
     this.scheduleFolk(now);
-    if (!this.track) return;
-    // After the tab was hidden (timers throttled) the schedule is far behind: start again from now, not with a burst.
-    if (this.nextBeat < now - 0.25) this.nextBeat = now + 0.05;
-    const spb = beatSeconds(this.track);
-    const silent = this.vol.music <= 0 || this.vol.master <= 0;
-    const file = !END_TRACKS.includes(this.track);
-    const tension = file ? Math.max(this.tension, this.chase ? 2 : 0) : 0;
-    const passBars = TRACKS[this.track]?.bars ?? 8;
-    while (this.nextBeat < now + 0.2) {
-      // (O-78) Music is punctuation: a file's bed rests between passes unless the ladder is up or a band stands in the
-      // scene, and the title's tune rests after two (score.ts barSounds). A pass begun in trouble is played out.
-      const barNow = Math.floor(this.beat / 4);
-      if (file && tension >= 1) this.playOn = (Math.floor(barNow / passBars) + 1) * passBars;
-      if (!silent && (barNow < this.playOn || barSounds(this.track, barNow, tension, file && this.bandNear !== undefined))) {
-        const bar = Math.floor(this.beat / 4);
-        const key = `${this.track}:${bar}:${tension}`;
-        if (this.barCache?.key !== key) this.barCache = { key, notes: barNotes(this.track, bar, tension) };
-        const b = this.beat % 4;
-        // A band in the scene keeps time on a bass drum (and it is the drum that carries on when the band stops).
-        const notes = file && this.bandNear !== undefined && b % 2 === 0 ? [...this.barCache.notes, { beat: b, inst: 'drum' as const, midi: 0, dur: 0.5, vel: 0.3 }] : this.barCache.notes;
-        for (const n0 of notes) {
-          if (n0.beat < b || n0.beat >= b + 1) continue;
-          const n = file ? this.asBand(n0, this.beat) : n0;
-          // (the lead, O-43) Near the bandstand the file's own bed gives way to the band there.
-          // The band's own loudness goes by the square of its nearness; the file's bed gives way sooner (gone by
-          // 0.55 of the way in), so that two tunes in two keys are never heard at one strength.
-          const duck = file ? Math.max(0, 1 - FOLK_DUCK * this.folkNear) : 1;
-          if (n && duck > 0.05) h.play(noteRecipe(duck < 1 ? { ...n, vel: n.vel * duck } : n, spb), h.bus, this.nextBeat + (n.beat - b) * spb);
-        }
+    const file = isFileTrack(this.track);
+    // The file's music gives way near the bandstand (gone by 0.55 of the way in).
+    const duck = file ? Math.max(0, 1 - FOLK_DUCK * this.folkNear) : 1;
+    for (const s of [this.main, this.trouble, this.cad, this.band]) if (s && !s.stopped) s.out.gain.setTargetAtTime(this.levelOf(s) * duck, now, 0.15);
+    if (this.track && now >= this.startAt) {
+      if (file) this.scheduleFile(now);
+      else if (!this.main && !this.onceDone && (this.track !== 'title' || now >= this.titleAgain)) {
+        this.main = this.stream(this.track, Math.max(now + 0.1, this.startAt));
+        if (!this.main) this.track = '';
       }
-      this.nextBeat += spb;
-      this.beat++;
     }
+    for (const s of [this.main, this.trouble, this.cad, this.band]) if (s) this.feed(s);
+    // A cue that has run its course.
+    if (this.main?.endsAt !== undefined && now > this.main.endsAt) {
+      if (this.track === 'title') this.titleAgain = this.main.endsAt + REST.title;
+      else if (!this.main.cue.loop) this.onceDone = true;
+      this.retire(this.main);
+      this.main = undefined;
+    }
+    if (this.cad?.endsAt !== undefined && now > this.cad.endsAt) this.cad = this.retire(this.cad);
+    if (this.trouble?.endsAt !== undefined && now > this.trouble.endsAt) this.trouble = this.retire(this.trouble);
+    if (this.band?.endsAt !== undefined && now > this.band.endsAt) this.band = this.retire(this.band);
+    this.prepareStings();
+  }
+
+  /** A file: its cue once, the tension figure while the ladder is up and its cadence after, a band in the scene. */
+  private scheduleFile(now: number): void {
+    const rung = Math.min(3, Math.max(this.tension, this.chase ? 2 : 0));
+    // File 2's music is its band: in the scene when the mission places it, beside the listener on the board.
+    const bandOn = this.bandNear !== undefined || !!TRACKS[this.track]?.loop;
+    // The opening cue, once, as the file opens (and not over trouble already under way).
+    if (!this.opened && !bandOn) {
+      this.opened = true;
+      if (rung < 1) this.main = this.stream(this.track, Math.max(now + 0.1, this.startAt));
+    }
+    if (bandOn) {
+      // The band is the music: anything else finishes its bar and stops.
+      if (!this.band) {
+        const after = this.endAtBar([this.main, this.trouble, this.cad], now);
+        this.band = this.stream(this.track, after, { loop: true });
+        if (this.band) this.band.filter = (bar) => (bar >= this.falter[0] && bar < this.falter[1] ? 'falter' : undefined);
+      }
+      return;
+    }
+    if (this.band && this.band.end === undefined) this.endAtBar([this.band], now);
+    if (rung >= 1) {
+      this.calmSince = undefined;
+      if (!this.trouble || this.trouble.end !== undefined) {
+        const after = this.endAtBar([this.main, this.cad, this.trouble], now);
+        this.trouble = this.stream(`tension:${this.track}`, after, { loop: true, ahead: AHEAD_TROUBLE_S });
+        if (this.trouble) this.trouble.rung = () => Math.max(1, Math.min(3, Math.max(this.tension, this.chase ? 2 : 0)));
+      }
+    } else if (this.trouble && this.trouble.end === undefined) {
+      this.calmSince ??= now;
+      if (now - this.calmSince >= CALM_S) {
+        const after = this.endAtBar([this.trouble], now);
+        this.cad = this.stream(`cadence:${this.track}`, after);
+      }
+    }
+  }
+
+  /** Whether this file's opening cue has been played; whether a cue that plays once has. */
+  private opened = false;
+  private onceDone = false;
+
+  /** A stream that ended of itself: its gain goes when its last buffer has rung out. */
+  private retire(s: Stream): undefined {
+    s.retired = true;
+    if (!s.sources.size && !s.inFlight) this.releaseLater(s.out, this.now);
+    return undefined;
+  }
+
+  /** Stop these streams at their next bar line not yet asked for; returns when the last of them ends (or soon). */
+  private endAtBar(list: (Stream | undefined)[], now: number): number {
+    let t = now + 0.15;
+    for (const s of list) {
+      if (!s || s.stopped) continue;
+      if (s.end === undefined || s.end > s.bar) s.end = s.bar;
+      s.endsAt = s.at;
+      t = Math.max(t, s.at);
+    }
+    return t;
+  }
+
+  /** A new stream of a cue, starting at `at`. */
+  private stream(name: string, at: number, o: { loop?: boolean; ahead?: number } = {}): Stream | undefined {
+    const cue = cueByName(name);
+    if (!cue) return undefined;
+    const s: Stream = { key: name, cue, out: this.gainNode(0), bar: 0, at, ahead: o.ahead ?? AHEAD_S, inFlight: 0, sources: new Set() };
+    s.out.gain.value = this.levelOf(s);
+    return s;
+  }
+
+  /** A stream's level: the score's trim and the cue's own level; File 2's band louder near it. */
+  private levelOf(s: Stream): number {
+    let g = Math.pow(10, SCORE_TRIM_DB / 20);
+    if (s === this.band) g *= 0.42 + 0.58 * (this.bandNear ?? 1);
+    return g;
+  }
+
+  /** Ask for the bars of the next few seconds, and start each when it comes back. */
+  private feed(s: Stream): void {
+    const r = this.renderer;
+    if (!r || s.stopped) return;
+    const now = this.now;
+    // After the tab was hidden (timers throttled) a stream is far behind: start again from now, not with a burst.
+    if (s.at < now - 0.25 && s.endsAt === undefined) {
+      const skip = Math.ceil((now - s.at) / barSeconds(s.cue, s.bar));
+      for (let k = 0; k < skip; k++) s.at += barSeconds(s.cue, s.bar++);
+    }
+    while (s.at - now < s.ahead && s.inFlight < 3) {
+      const last = s.end ?? (s.cue.loop ? Infinity : s.cue.bars);
+      if (s.bar >= last) {
+        s.endsAt ??= s.at;
+        return;
+      }
+      const bar = s.bar;
+      const at = s.at;
+      s.bar++;
+      s.at += barSeconds(s.cue, s.cue.loop ? bar % s.cue.bars : bar);
+      if (this.silent) continue;
+      const job: BarJob = { name: s.key, bar, rung: s.rung?.() ?? 0, filter: s.filter?.(bar) };
+      s.inFlight++;
+      void r.render(job).then((res) => {
+        s.inFlight--;
+        this.longestBarMs = Math.max(this.longestBarMs, res.ms);
+        const h = this.host;
+        if (!h || s.stopped) return;
+        if (at < h.ctx.currentTime + 0.005) {
+          this.late++;
+          return;
+        }
+        const t0 = performance.now();
+        const buf = h.ctx.createBuffer(2, res.left.length, h.ctx.sampleRate);
+        buf.copyToChannel(res.left as Float32Array<ArrayBuffer>, 0);
+        buf.copyToChannel(res.right as Float32Array<ArrayBuffer>, 1);
+        this.longestSliceMs = Math.max(this.longestSliceMs, performance.now() - t0, r.longestSliceMs);
+        this.startBuffer(buf, s.out, at, s);
+      });
+    }
+  }
+
+  private startBuffer(buf: AudioBuffer, out: AudioNode, at: number, s?: Stream): void {
+    const h = this.host!;
+    const src = h.ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(out);
+    const bytes = buf.length * buf.numberOfChannels * 4;
+    this.live++;
+    this.bytes += bytes;
+    this.peakBytes = Math.max(this.peakBytes, this.bytes + (this.renderer?.cacheBytes() ?? 0) + this.stingBytes());
+    s?.sources.add(src);
+    src.onended = () => {
+      src.disconnect();
+      s?.sources.delete(src);
+      this.live--;
+      this.bytes -= bytes;
+      if (s?.retired && !s.stopped && !s.sources.size && !s.inFlight) {
+        s.stopped = true;
+        this.releaseLater(s.out, this.now);
+      }
+    };
+    src.start(at);
+  }
+
+  private gainNode(g: number): GainNode {
+    const h = this.host!;
+    const n = h.ctx.createGain();
+    n.gain.value = g;
+    n.connect(h.bus);
+    this.live++;
+    return n;
+  }
+
+  /** Take a gain node apart once nothing more can reach it. */
+  private releaseLater(n: GainNode, until: number): void {
+    setTimeout(
+      () => {
+        n.disconnect();
+        this.live--;
+      },
+      Math.max(0, until - this.now) * 1000 + 250,
+    );
+  }
+
+  /** Stop a stream: fade it over `fade` seconds and stop its buffers. */
+  private stopStream(s: Stream | undefined, fade: number): void {
+    if (!s || s.stopped) return;
+    s.stopped = true;
+    const now = this.now;
+    s.out.gain.cancelScheduledValues(now);
+    s.out.gain.setTargetAtTime(0, now, fade / 4);
+    for (const src of s.sources) {
+      try {
+        src.stop(now + fade);
+      } catch {
+        // already stopped
+      }
+    }
+    this.releaseLater(s.out, now + fade + 0.1);
+  }
+
+  private stopAll(fade: number): void {
+    for (const s of [this.main, this.trouble, this.cad, this.band]) this.stopStream(s, fade);
+    this.main = this.trouble = this.cad = this.band = undefined;
+    this.opened = false;
+  }
+
+  /** The next beat of what is playing (or `t` itself if nothing is), no sooner than `t`. */
+  private nextBeat(t: number): number {
+    const s = [this.trouble, this.main, this.cad, this.band].find((x) => x && !x.stopped && (x.endsAt === undefined || x.endsAt > t));
+    if (!s) return t;
+    const bar = Math.max(0, s.bar - 1);
+    const spb = barSeconds(s.cue, s.cue.loop ? bar % s.cue.bars : bar) / s.cue.beatsPerBar;
+    // s.at is the start of the next bar not yet asked for; count back in beats.
+    const k = Math.floor((s.at - t) / spb);
+    return Math.max(t, s.at - k * spb);
+  }
+
+  private stingKeyNow(): string {
+    return TRACKS[this.file] && this.file !== 'folk' ? this.file : 'title';
+  }
+
+  private stingBytes(): number {
+    let b = 0;
+    for (const bufs of this.stings.values()) for (const x of bufs) b += x.length * x.numberOfChannels * 4;
+    return b;
+  }
+
+  /** Keep the file's stings rendered and ready, so an order done is heard on time. */
+  private prepareStings(): void {
+    const key = this.stingKeyNow();
+    const r = this.renderer;
+    const h = this.host;
+    if (!r || !h || key === this.stingKey) return;
+    this.stingKey = key;
+    this.stings.clear();
+    for (const name of STING_NAMES) {
+      const cueName = `sting:${name}:${key}`;
+      const cue = cueByName(cueName)!;
+      const bufs: AudioBuffer[] = [];
+      let left = cue.bars;
+      for (let bar = 0; bar < cue.bars; bar++) {
+        void r.render({ name: cueName, bar, rung: 0 }).then((res) => {
+          if (this.stingKey !== key) return;
+          const buf = h.ctx.createBuffer(2, res.left.length, h.ctx.sampleRate);
+          buf.copyToChannel(res.left as Float32Array<ArrayBuffer>, 0);
+          buf.copyToChannel(res.right as Float32Array<ArrayBuffer>, 1);
+          bufs[bar] = buf;
+          if (--left === 0) this.stings.set(cueName, bufs);
+        });
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ the bandstand
+
+  /** The folk ensemble: heard by nearness, on its own clock, silent when out of earshot, paused or muted. */
+  private scheduleFolk(now: number): void {
+    const heard = this.folkNear > 0 && !this.pausedNow && !this.silent;
+    if (!heard) {
+      if (this.folk) {
+        this.stopStream(this.folk, 0.6);
+        this.folk = undefined;
+      }
+      return;
+    }
+    if (!this.folk) {
+      // Coming into earshot: where the performance has got to by the clock (its next bar line).
+      const at = folkPlace(now + 0.4);
+      this.folk = this.stream('folk', now + 0.4 + at.wait, { loop: true });
+      if (!this.folk) return;
+      this.folk.bar = at.bar;
+    }
+    // The folk stream feeds the music's bus (MUSIC_BUS_SHARE of the music's volume), so it is set against that share.
+    this.folk.out.gain.setTargetAtTime((Math.pow(10, SCORE_TRIM_DB / 20) * (FOLK_LEVEL * this.folkNear * this.folkNear)) / MUSIC_BUS_SHARE, now, 0.15);
+    this.feed(this.folk);
+  }
+
+  /** Counts for the engine's stats() and the sound board. */
+  stats(): MusicStats {
+    const playing = (
+      [
+        ['cue', this.main],
+        ['trouble', this.trouble],
+        ['cadence', this.cad],
+        ['band', this.band],
+        ['bandstand', this.folk],
+      ] as const
+    )
+      .filter(([, s]) => s && !s.stopped)
+      .map(([k, s]) => `${k} ${s!.key} bar ${s!.bar}${s!.rung ? ` rung ${s!.rung()}` : ''}`);
+    return { track: this.track, playing, nodes: this.live, bytes: this.bytes + (this.renderer?.cacheBytes() ?? 0) + this.stingBytes(), peakBytes: this.peakBytes, longestSliceMs: this.longestSliceMs, longestBarMs: this.longestBarMs, late: this.late };
+  }
+
+  dispose(): void {
+    this.renderer?.dispose();
   }
 }

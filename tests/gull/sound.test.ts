@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LADDER, LOOPS, RECIPES, distanceGain, recipeEnd } from '../../src/gull/app/sound/recipes';
-import { REST, TRACKS, TRACK_NAMES, barNotes, barSounds, beatSeconds, noteRecipe } from '../../src/gull/app/sound/score';
+import { END_TRACKS, REST, TRACKS, TRACK_NAMES, barSounds, isFileTrack } from '../../src/gull/app/sound/score';
 import { SCAPE_BEDS, SoundWatch, WATCH_CUES, airCutoff, bedsFor, surfaceUnder, type SceneState, type SoundSubject } from '../../src/gull/game/soundscape';
 import { v3 } from '../../src/gull/game/world';
 
@@ -334,98 +334,50 @@ describe('the sound watch', () => {
   });
 });
 
-// ------------------------------------------------------------------ the music
+// ------------------------------------------------------------------ the music (agent maestro: more in music.test.ts)
 
 describe('the music', () => {
-  it('(O-78) is punctuation: a file’s bed plays once and rests, the title twice; trouble and a band play on', () => {
+  it('(O-78) is punctuation: a file’s cue plays once, the title once and then rests, the endings once; trouble and a band play on', () => {
     for (const name of TRACK_NAMES) {
       const t = TRACKS[name]!;
-      const barS = (4 * 60) / t.tempo;
+      const barS = t.seconds / t.bars;
       const sounding = (tension: number, band: boolean) => {
         const out: boolean[] = [];
         for (let bar = 0; bar < 2000; bar++) out.push(barSounds(name, bar, tension, band));
         return out;
       };
       const calm = sounding(0, false);
-      const file = !['title', 'results', 'results_lost', 'epilogue', 'folk'].includes(name);
-      if (!file && name !== 'title') {
-        // The end sheets, the epilogue and the bandstand's own tune play through.
+      // It opens with its cue, whole.
+      expect(calm.slice(0, t.bars).every(Boolean), name).toBe(true);
+      if (name === 'folk') {
+        // The bandstand's band plays on: it stands in the scene.
         expect(calm.every(Boolean), name).toBe(true);
         continue;
       }
-      // It opens with the tune, whole.
-      const passes = name === 'title' ? REST.titlePasses : 1;
-      expect(calm.slice(0, t.bars * passes).every(Boolean), name).toBe(true);
-      // Then every rest is at least the stated seconds, a whole number of passes, and the tune comes back at its top.
-      let rest = 0;
-      for (let bar = t.bars * passes; bar < calm.length; bar++) {
-        if (!calm[bar]) {
-          rest++;
-          continue;
+      if (isFileTrack(name) || END_TRACKS.includes(name)) {
+        // Once, and never again of itself.
+        expect(calm.slice(t.bars).some(Boolean), name).toBe(false);
+      } else {
+        // The title: every rest at least the stated seconds, and the tune back at its top.
+        let rest = 0;
+        for (let bar = t.bars; bar < calm.length; bar++) {
+          if (!calm[bar]) {
+            rest++;
+            continue;
+          }
+          if (rest) {
+            expect(rest * barS, `${name} rest before bar ${bar}`).toBeGreaterThanOrEqual(REST.title);
+            expect(bar % (t.bars + rest), name).toBe(0);
+          }
+          rest = 0;
         }
-        if (rest) {
-          expect(rest * barS, `${name} rest before bar ${bar}`).toBeGreaterThanOrEqual(name === 'title' ? REST.title : REST.file);
-          expect(rest % t.bars, name).toBe(0);
-          expect(bar % t.bars, name).toBe(0);
-        }
-        rest = 0;
+        expect(calm.filter(Boolean).length / calm.length, name).toBeLessThan(0.45);
       }
-      // In calm play it sounds for under a third of the time (the title under 55 per cent).
-      const share = calm.filter(Boolean).length / calm.length;
-      expect(share, name).toBeLessThan(name === 'title' ? 0.55 : 0.34);
       // With the ladder up, or a band standing in the scene, a file plays on.
-      if (file) {
+      if (isFileTrack(name)) {
         expect(sounding(1, false).every(Boolean), name).toBe(true);
         expect(sounding(0, true).every(Boolean), name).toBe(true);
       }
     }
   });
-
-  it('loops: bar n and bar n + its length are the same notes', () => {
-    for (const name of TRACK_NAMES) {
-      const t = TRACKS[name]!;
-      for (const bar of [0, 3, t.bars - 1]) expect(barNotes(name, bar + t.bars), `${name} ${bar}`).toEqual(barNotes(name, bar));
-    }
-  });
-
-  it('is the same every time (seeded), and different from file to file', () => {
-    expect(barNotes('title', 2)).toEqual(barNotes('title', 2));
-    expect(JSON.stringify(barNotes('m3', 1))).not.toBe(JSON.stringify(barNotes('m6', 1)));
-  });
-
-  it('keeps every note inside its bar (no note cut at the loop)', () => {
-    for (const name of TRACK_NAMES) {
-      for (let bar = 0; bar < TRACKS[name]!.bars; bar++) {
-        for (const n of barNotes(name, bar, 3)) {
-          expect(n.beat, `${name} ${bar}`).toBeGreaterThanOrEqual(0);
-          expect(n.beat, `${name} ${bar}`).toBeLessThan(4);
-          expect(n.beat + n.dur, `${name} ${bar} ${n.inst}`).toBeLessThanOrEqual(4.6);
-          expect(n.vel).toBeGreaterThan(0);
-          expect(n.vel).toBeLessThanOrEqual(1);
-        }
-      }
-    }
-  });
-
-  it('adds a layer for each rung of tension', () => {
-    const counts = [0, 1, 2, 3].map((k) => barNotes('m4', 0, k).length);
-    for (let k = 1; k < 4; k++) expect(counts[k]!).toBeGreaterThan(counts[k - 1]!);
-  });
-
-  it('makes every note a recipe that ends within its stated length', () => {
-    for (const name of TRACK_NAMES) {
-      const spb = beatSeconds(name);
-      for (let bar = 0; bar < 8; bar++) for (const n of barNotes(name, bar, 3)) {
-        const r = noteRecipe(n, spb);
-        expect(recipeEnd(r), `${name} ${n.inst}`).toBeLessThanOrEqual(r.len + 1e-9);
-      }
-    }
-  });
-
-  it('writes melodies in the key, from the chords (no borrowed tune)', () => {
-    // Every melody note of the title is in B-flat major.
-    const scale = [0, 2, 4, 5, 7, 9, 11];
-    for (let bar = 0; bar < 16; bar++) for (const n of barNotes('title', bar).filter((x) => x.inst === 'cornet')) expect(scale).toContain((((n.midi - 58) % 12) + 12) % 12);
-  });
 });
-
