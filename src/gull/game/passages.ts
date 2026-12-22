@@ -312,6 +312,3 @@ export function passagePerches(): { id: string; name: string; e: number; n: numb
     return { id: `passages:${r.id}`, name: `Old Battery casemate ${k + 1}`, e, n, h: P.floor };
   });
 }
-
-/** Mother's line the first time a flight goes in (free flight; under 140 characters). */
-export const PASSAGES_LINE = 'The Old Battery. Casemates, a passage, a magazine. The garrison keeps its archive in there. I shall want to hear about it.';

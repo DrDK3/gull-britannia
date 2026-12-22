@@ -66,6 +66,8 @@ export const PLACES: readonly Place[] = [
   P('southtown', 'Southtown', 'dartmouth', 45, [-335, -20], [-300, -110], [-225, -260], [-95, -400]),
   P('warfleet', 'Warfleet Creek', 'dartmouth', 70, [20, -505]),
   P('gallants-bower', 'Gallants Bower', 'dartmouth', 110, [198, -614]),
+  // (finder, Y-1) The battery of 1861 under the castle, File 8's place: named on the plate as the gull comes near it.
+  P('old-battery', 'The Old Battery', 'dartmouth', 16, [551.4, -692]),
   P('dartmouth-castle', 'Dartmouth Castle', 'dartmouth', 70, [535, -670]),
   P('college', 'Britannia Royal Naval College', 'dartmouth', 120, [-800, 1000], [-570, 1060]),
   P('townstal', 'Townstal', 'dartmouth', 420, [-1500, 250]),

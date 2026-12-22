@@ -64,8 +64,8 @@ export const M8_STORY: FileStory = {
   radio: [
     {
       id: 'm8.found',
-      when: 'Free flight: the first time the gull goes in at one of the battery’s ways in. The file is found, and kept.',
-      lines: [say('mother', 'There is a file in there with your name on it. I have put it in the cabinet. Open it now, or fly on. It keeps.')],
+      when: 'Free flight: the first time the gull goes in at one of the battery’s ways in. What the place is, and the file found and kept, in one line (Y-17).',
+      lines: [say('mother', 'The Old Battery: the garrison’s archive. There is a file in it with your name on. It is in the cabinet. Open it now, or fly on.')],
     },
     {
       id: 'm8.start',
