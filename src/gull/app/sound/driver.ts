@@ -4,7 +4,7 @@
  * are. The controller calls `step` once a frame; with no mission (the title, the review) the beds fall away.
  */
 import type { Mission } from '../../game/mission';
-import { SoundWatch, airCutoff, bedsFor } from '../../game/soundscape';
+import { SoundWatch, airCutoff, bedsFor, placeOf } from '../../game/soundscape';
 import type { GameAudio } from '../audio';
 
 const EVERY = 0.1;
@@ -30,7 +30,7 @@ export class SoundDriver {
     this.acc = 0;
     this.audio.setFile(m.id);
     this.audio.setTension(scene.alert);
-    this.audio.setScene(bedsFor(scene), airCutoff(scene));
+    this.audio.setScene(bedsFor(scene), airCutoff(scene), placeOf(scene));
     for (const c of cues) this.audio.play(c.name, c.at, c.gain ?? 0, c.rate ?? 1);
   }
 }

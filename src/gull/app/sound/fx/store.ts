@@ -1,0 +1,166 @@
+/**
+ * Where baked sound is kept: AudioBuffers by kind and name, baked on demand by a worker (or, with no worker, one job a
+ * slice on the main thread between frames), the oldest unused let go when the store holds more than CAP_BYTES. A
+ * sound asked for that is not baked yet is queued at the front; the engine plays its old self meanwhile, or waits.
+ */
+import { runJob, type Done, type Job, type JobKind } from './jobs';
+
+/** The most the store holds (bytes of sample data); past it the least lately used go. */
+export const CAP_BYTES = 36e6;
+
+export type StoreMode = 'worker' | 'idle' | 'sync';
+
+export class FxStore {
+  private readonly bufs = new Map<string, AudioBuffer[]>();
+  private readonly sizes = new Map<string, number>();
+  private readonly used = new Map<string, number>();
+  private readonly queued = new Set<string>();
+  private queue: Job[] = [];
+  private inFlight?: Job;
+  private worker?: Worker;
+  private clock = 0;
+  private timer?: ReturnType<typeof setTimeout>;
+  /** Bytes held, the longest bake of one job (ms, wherever it ran), the longest the main thread spent on one (ms). */
+  bytes = 0;
+  longestBakeMs = 0;
+  longestMainMs = 0;
+  jobs = 0;
+  mode: StoreMode;
+  /** Called when something is baked. */
+  onReady?: (kind: JobKind, name: string) => void;
+
+  constructor(
+    readonly ctx: BaseAudioContext,
+    mode: StoreMode = 'worker',
+  ) {
+    this.mode = mode;
+    if (mode === 'worker') {
+      try {
+        this.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+        this.worker.onmessage = (e: MessageEvent<Done>) => this.receive(e.data);
+        this.worker.onerror = () => this.fallBack();
+      } catch {
+        this.fallBack();
+      }
+    }
+  }
+
+  private fallBack(): void {
+    this.worker?.terminate();
+    this.worker = undefined;
+    this.mode = 'idle';
+    if (this.inFlight) this.queue.unshift(this.inFlight);
+    this.inFlight = undefined;
+    this.pump();
+  }
+
+  private key(kind: JobKind, name: string): string {
+    return `${kind}:${name}`;
+  }
+
+  /** The buffers of a baked thing, or undefined (and it is asked for, at the front of the queue). */
+  get(kind: JobKind, name: string): AudioBuffer[] | undefined {
+    const k = this.key(kind, name);
+    const b = this.bufs.get(k);
+    if (b) {
+      this.used.set(k, ++this.clock);
+      return b;
+    }
+    if (this.mode === 'sync') {
+      this.receive(runJob({ kind, name, sr: this.ctx.sampleRate }));
+      return this.bufs.get(k);
+    }
+    this.want(kind, name, true);
+    return undefined;
+  }
+
+  has(kind: JobKind, name: string): boolean {
+    return this.bufs.has(this.key(kind, name));
+  }
+
+  /** Ask for something to be baked: at the front of the queue if `urgent`, else at the back. */
+  want(kind: JobKind, name: string, urgent = false): void {
+    const k = this.key(kind, name);
+    if (this.bufs.has(k)) return;
+    const job: Job = { kind, name, sr: this.ctx.sampleRate };
+    if (this.queued.has(k)) {
+      if (!urgent) return;
+      this.queue = this.queue.filter((j) => this.key(j.kind, j.name) !== k);
+    }
+    this.queued.add(k);
+    if (urgent) this.queue.unshift(job);
+    else this.queue.push(job);
+    this.pump();
+  }
+
+  /** Bake these in the background, in order. */
+  warm(kind: JobKind, names: readonly string[]): void {
+    for (const n of names) this.want(kind, n);
+  }
+
+  /** Waiting to be baked. */
+  get waiting(): number {
+    return this.queue.length + (this.inFlight ? 1 : 0);
+  }
+
+  private pump(): void {
+    if (this.mode === 'sync' || this.inFlight || !this.queue.length) return;
+    const job = this.queue.shift()!;
+    this.inFlight = job;
+    if (this.worker) {
+      this.worker.postMessage(job);
+      return;
+    }
+    // No worker: one job in a slice of its own, between frames.
+    this.timer = setTimeout(() => {
+      this.timer = undefined;
+      const t0 = performance.now();
+      const done = runJob(job);
+      this.receive(done);
+      this.longestMainMs = Math.max(this.longestMainMs, performance.now() - t0);
+    }, 0);
+  }
+
+  private receive(d: Done): void {
+    const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
+    const k = this.key(d.kind, d.name);
+    if (this.inFlight && this.key(this.inFlight.kind, this.inFlight.name) === k) this.inFlight = undefined;
+    this.queued.delete(k);
+    this.jobs++;
+    this.longestBakeMs = Math.max(this.longestBakeMs, d.ms);
+    if (d.takes.length) {
+      const list = d.takes.map((t) => {
+        const b = this.ctx.createBuffer(t.chans.length, t.chans[0]!.length, t.sr);
+        t.chans.forEach((c, i) => b.copyToChannel(c as Float32Array<ArrayBuffer>, i));
+        return b;
+      });
+      const size = d.takes.reduce((s, t) => s + t.chans.reduce((a, c) => a + c.byteLength, 0), 0);
+      this.bufs.set(k, list);
+      this.sizes.set(k, size);
+      this.used.set(k, ++this.clock);
+      this.bytes += size;
+      this.evict(k);
+    }
+    if (typeof performance !== 'undefined' && this.mode === 'worker') this.longestMainMs = Math.max(this.longestMainMs, performance.now() - t0);
+    this.onReady?.(d.kind, d.name);
+    this.pump();
+  }
+
+  private evict(keep: string): void {
+    while (this.bytes > CAP_BYTES) {
+      let oldest: string | undefined;
+      let t = Infinity;
+      for (const [k, u] of this.used) if (k !== keep && !k.startsWith('hall:') && u < t) [oldest, t] = [k, u];
+      if (!oldest) return;
+      this.bytes -= this.sizes.get(oldest) ?? 0;
+      this.bufs.delete(oldest);
+      this.sizes.delete(oldest);
+      this.used.delete(oldest);
+    }
+  }
+
+  dispose(): void {
+    this.worker?.terminate();
+    if (this.timer) clearTimeout(this.timer);
+  }
+}

@@ -1,0 +1,543 @@
+/**
+ * The effects engine (Web Audio): plays baked takes and textures from the store through the mix of mix.ts.
+ *
+ *   take ─ low-pass (distance, brightness) ─ gain ─ pan ─┬─ bus (gull · near · world · people · mission)
+ *                                                        └─ send ─ hall (two convolvers, crossfaded by room)
+ *   world, people ─ duck (under mission cues) ─ air (mist, a hull) ─┐
+ *   gull, near, mission, hall ─────────────────────────────────────┴─ glue (a gentle compressor) ─ out
+ *
+ * A bed is its textures looping from a random point, each through a filter and a gain that follow its tone (and an
+ * engine's rate that follows its speed), the whole under one level, distance's low-pass and pan, with one-shots
+ * scattered through it. A placed bed's pitch follows how fast its distance changes (Doppler). Works on any
+ * BaseAudioContext: the game's, and an OfflineAudioContext for measurement (measure.ts).
+ */
+import type { V3 } from '../../../game/world';
+import { LOOPS, RECIPES } from '../recipes';
+import type { LoopHandle, Synth } from '../synth';
+import { BED_DEFS, texturesOf, type BedDef, type BedLayer } from './beds';
+import type { Room } from './hall';
+import { FX } from './index';
+import { BUS_DB, DUCK_DB, DUCK_S, FX_TRIM_DB, airAt, busOf, doppler, fallOff, panAt, sendAt, type Bus } from './mix';
+import { rng, type Rng } from './rng';
+import type { FxStore } from './store';
+
+/** One-shots sounding at once, at most. */
+export const VOICE_CAP = 24;
+/** Beds at once, at most (the loudest win). */
+export const BED_CAP = 12;
+/** A sound asked for before it is baked waits this long (s) for it, then is dropped. */
+const PEND_S = 0.3;
+
+const dB = (g: number) => Math.pow(10, g / 20);
+
+export interface BedWant {
+  name: string;
+  key: string;
+  gain: number;
+  tone?: number;
+  at?: V3;
+}
+
+interface Voice {
+  nodes: AudioNode[];
+  out: GainNode;
+  end: number;
+  gain: number;
+}
+
+interface Layer {
+  L: BedLayer;
+  src: AudioBufferSourceNode;
+  g: GainNode;
+  f?: BiquadFilterNode;
+}
+
+interface PlayingBed {
+  name: string;
+  def?: BedDef;
+  level: GainNode;
+  lp: BiquadFilterNode;
+  pan?: StereoPannerNode;
+  send: GainNode;
+  layers: Layer[];
+  nodes: AudioNode[];
+  /** When each scattered one-shot is next due. */
+  next: number[];
+  gain: number;
+  panNow: number;
+  lpNow: number;
+  tone: number;
+  /** Doppler: the last distance, when, and the smoothed rate of change. */
+  d?: number;
+  t?: number;
+  vr: number;
+  rate: number;
+  /** Played by the old synthesiser until its textures are baked. */
+  old?: LoopHandle;
+}
+
+interface Pending {
+  name: string;
+  at?: V3;
+  gainDb: number;
+  rate: number;
+  until: number;
+}
+
+export class Engine {
+  readonly buses = {} as Record<Bus, GainNode>;
+  private readonly duck: GainNode;
+  readonly air: BiquadFilterNode;
+  readonly input: GainNode;
+  private readonly glue: DynamicsCompressorNode;
+  private readonly revIn: GainNode;
+  private readonly conv: [ConvolverNode, ConvolverNode];
+  private readonly convGain: [GainNode, GainNode];
+  private convOn = 0;
+  private room?: Room;
+  private roomWanted: Room = 'open';
+  private voices: Voice[] = [];
+  private beds = new Map<string, PlayingBed>();
+  private pending: Pending[] = [];
+  private lastTake = new Map<string, number>();
+  private readonly r: Rng;
+  /** Nodes made for voices and beds and not yet taken apart, and the most at once. */
+  alive = 0;
+  peakAlive = 0;
+  listener: V3 = { e: 0, n: 0, h: 0 };
+  listenerYaw = 0;
+  /** Called when a sound is heard (for captions). */
+  onPlayed?: (name: string) => void;
+
+  constructor(
+    readonly ctx: BaseAudioContext,
+    readonly store: FxStore,
+    out: AudioNode,
+    readonly synth?: Synth,
+    seed = 1,
+  ) {
+    this.r = rng(seed);
+    this.input = ctx.createGain();
+    this.input.gain.value = dB(FX_TRIM_DB);
+    this.glue = ctx.createDynamicsCompressor();
+    this.glue.threshold.value = -20;
+    this.glue.knee.value = 10;
+    this.glue.ratio.value = 2;
+    this.glue.attack.value = 0.02;
+    this.glue.release.value = 0.25;
+    this.input.connect(this.glue).connect(out);
+    this.air = ctx.createBiquadFilter();
+    this.air.type = 'lowpass';
+    this.air.frequency.value = 16000;
+    this.air.Q.value = 0.5;
+    this.air.connect(this.input);
+    this.duck = ctx.createGain();
+    this.duck.connect(this.air);
+    for (const b of ['gull', 'near', 'world', 'people', 'mission'] as Bus[]) {
+      const g = ctx.createGain();
+      g.gain.value = dB(BUS_DB[b]);
+      g.connect(b === 'world' || b === 'people' ? this.duck : this.input);
+      this.buses[b] = g;
+    }
+    this.revIn = ctx.createGain();
+    const mk = (): [ConvolverNode, GainNode] => {
+      const c = ctx.createConvolver();
+      c.normalize = false;
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      this.revIn.connect(c);
+      c.connect(g).connect(this.input);
+      return [c, g];
+    };
+    const [c0, g0] = mk();
+    const [c1, g1] = mk();
+    this.conv = [c0, c1];
+    this.convGain = [g0, g1];
+    store.onReady = (kind, name) => {
+      if (kind === 'hall' && name === this.roomWanted) this.setRoom(this.roomWanted);
+    };
+    this.setRoom('open');
+  }
+
+  private count(n: number): void {
+    this.alive += n;
+    this.peakAlive = Math.max(this.peakAlive, this.alive);
+  }
+
+  // ------------------------------------------------------------------ the hall
+
+  /** The kind of place the listener is in: its hall crossfades in over most of a second. */
+  setRoom(room: Room): void {
+    this.roomWanted = room;
+    if (room === this.room) return;
+    const ir = this.store.get('hall', room)?.[0];
+    if (!ir) return;
+    const t = this.ctx.currentTime;
+    const next = this.room === undefined ? this.convOn : 1 - this.convOn;
+    this.conv[next]!.buffer = ir;
+    this.convGain[next]!.gain.setTargetAtTime(1, t, 0.25);
+    if (next !== this.convOn) this.convGain[this.convOn]!.gain.setTargetAtTime(0, t, 0.25);
+    this.convOn = next;
+    this.room = room;
+  }
+
+  get roomNow(): Room {
+    return this.roomWanted;
+  }
+
+  // ------------------------------------------------------------------ one-shots
+
+  private placeOf(at: V3): { d: number; pan: number } {
+    const de = at.e - this.listener.e;
+    const dn = at.n - this.listener.n;
+    const d = Math.hypot(de, dn, at.h - this.listener.h);
+    return { d, pan: panAt(Math.atan2(de, dn), this.listenerYaw, d) };
+  }
+
+  /** Room for one more voice of gain `g`: the quietest gives way to a louder one; otherwise the new one is dropped. */
+  private voiceFree(g: number): boolean {
+    const now = this.ctx.currentTime;
+    this.voices = this.voices.filter((v) => v.end > now);
+    if (this.voices.length < VOICE_CAP) return true;
+    let q = this.voices[0]!;
+    for (const v of this.voices) if (v.gain < q.gain) q = v;
+    if (q.gain >= g) return false;
+    q.out.gain.setTargetAtTime(0, now, 0.02);
+    q.end = now;
+    this.voices.splice(this.voices.indexOf(q), 1);
+    return true;
+  }
+
+  /**
+   * Play an effect: `at` places it (quieter, duller and wetter with distance, to the left or right); `into` plays it
+   * inside a bed (its one-shots) instead of on its bus, with a pan of its own; `when` is a time on the context's clock.
+   * True if it sounded (or will, once baked).
+   */
+  play(name: string, at?: V3, gainDb = 0, rate = 1, into?: { node: AudioNode; pan: number; level: number }, when = 0): boolean {
+    const ctx = this.ctx;
+    const r = RECIPES[name];
+    const def = FX[name];
+    if (!r) return false;
+    let g = dB(gainDb);
+    let pan = into?.pan ?? 0;
+    let lp = 20000;
+    let d = 0;
+    if (at) {
+      const p = this.placeOf(at);
+      d = p.d;
+      g *= fallOff(d, r.ref ?? 8);
+      pan = p.pan;
+      lp = airAt(d);
+      if (g < 0.01) return false;
+    }
+    const sp = def?.spread;
+    if (sp?.rate) rate *= 1 + (this.r() * 2 - 1) * sp.rate;
+    if (sp?.gain) g *= dB((this.r() * 2 - 1) * sp.gain);
+    if (sp?.bright) lp = Math.min(lp, 18000 * Math.pow(2, -4 * sp.bright * this.r()));
+    if (!this.voiceFree(g * (into?.level ?? 1))) return false;
+    const takes = def ? this.store.get('fx', name) : undefined;
+    const bus = this.buses[busOf(r.group, name)];
+    const dest = into?.node ?? bus;
+    const t = Math.max(ctx.currentTime + 0.005, when);
+    if (!takes) {
+      // Not baked yet: its old self, if it has one; else it waits a moment.
+      if (r.layers.length && this.synth) {
+        const out = ctx.createGain();
+        out.gain.value = g;
+        out.connect(dest);
+        const end = this.synth.play(r, out, t, rate);
+        this.voices.push({ nodes: [out], out, end, gain: g });
+        setTimeout(() => out.disconnect(), (end - ctx.currentTime) * 1000 + 250);
+      } else if (def && !into) this.pending.push({ name, at, gainDb, rate, until: ctx.currentTime + PEND_S });
+      else return false;
+      this.onPlayed?.(name);
+      return true;
+    }
+    // A take, never the same one twice running.
+    let k = Math.floor(this.r() * takes.length);
+    if (takes.length > 1 && k === this.lastTake.get(name)) k = (k + 1) % takes.length;
+    this.lastTake.set(name, k);
+    const buf = takes[k]!;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = rate;
+    const out = ctx.createGain();
+    out.gain.value = g;
+    const nodes: AudioNode[] = [src, out];
+    let head: AudioNode = src;
+    if (lp < 17000) {
+      const f = ctx.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.value = lp;
+      f.Q.value = 0.6;
+      head.connect(f);
+      head = f;
+      nodes.push(f);
+    }
+    head.connect(out);
+    let tail: AudioNode = out;
+    if (pan) {
+      const p = ctx.createStereoPanner();
+      p.pan.value = Math.max(-1, Math.min(1, pan));
+      out.connect(p);
+      tail = p;
+      nodes.push(p);
+    }
+    tail.connect(dest);
+    if (!into && (at || bus === this.buses.gull)) {
+      const s = ctx.createGain();
+      s.gain.value = sendAt(this.roomWanted, d);
+      tail.connect(s).connect(this.revIn);
+      nodes.push(s);
+    }
+    this.count(nodes.length);
+    const end = t + buf.duration / rate;
+    const v: Voice = { nodes, out, end, gain: g * (into?.level ?? 1) };
+    this.voices.push(v);
+    src.onended = () => {
+      for (const n of nodes) n.disconnect();
+      this.count(-nodes.length);
+    };
+    src.start(t);
+    if (bus === this.buses.mission && !into) this.duckFor(t);
+    this.onPlayed?.(name);
+    return true;
+  }
+
+  private duckFor(t: number): void {
+    const g = this.duck.gain;
+    g.cancelScheduledValues(t);
+    g.setTargetAtTime(dB(DUCK_DB), t, 0.03);
+    g.setTargetAtTime(1, t + DUCK_S, 0.3);
+  }
+
+  // ------------------------------------------------------------------ beds
+
+  /** The beds wanted now; the loudest BED_CAP play. */
+  setBeds(want: BedWant[]): void {
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const list: (BedWant & { g: number; pan: number; d: number })[] = [];
+    for (const b of want) {
+      const r = LOOPS[b.name];
+      if (!r) continue;
+      let g = b.gain;
+      let pan = 0;
+      let d = 0;
+      if (b.at) {
+        const p = this.placeOf(b.at);
+        d = p.d;
+        g *= fallOff(d, r.ref ?? 20);
+        pan = p.pan;
+      }
+      if (g < 0.006) continue;
+      list.push({ ...b, g, pan, d });
+    }
+    list.sort((a, b) => b.g - a.g);
+    const keep = new Set(list.slice(0, BED_CAP).map((w) => w.key));
+    for (const [key, a] of this.beds) {
+      if (!keep.has(key)) {
+        this.stopBed(a, t);
+        this.beds.delete(key);
+      }
+    }
+    for (const w of list) {
+      if (!keep.has(w.key)) continue;
+      let a = this.beds.get(w.key);
+      // A bed still on its old self whose textures are now baked: change over.
+      if (a?.old && texturesOf(w.name).every((x) => this.store.has('tex', x))) {
+        this.stopBed(a, t);
+        this.beds.delete(w.key);
+        a = undefined;
+      }
+      if (!a) {
+        a = this.startBed(w.name, !!w.at);
+        if (!a) continue;
+        this.beds.set(w.key, a);
+      }
+      this.steerBed(a, w, t);
+    }
+  }
+
+  private startBed(name: string, placed: boolean): PlayingBed | undefined {
+    const ctx = this.ctx;
+    const r = LOOPS[name]!;
+    const def = BED_DEFS[name];
+    const t = ctx.currentTime;
+    const texs = def ? texturesOf(name).map((x) => [x, this.store.get('tex', x)?.[0]] as const) : [];
+    const ready = def && texs.every(([, b]) => !!b);
+    const level = ctx.createGain();
+    level.gain.value = 0;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 18000;
+    lp.Q.value = 0.6;
+    level.connect(lp);
+    const nodes: AudioNode[] = [level, lp];
+    let tail: AudioNode = lp;
+    let pan: StereoPannerNode | undefined;
+    if (placed) {
+      pan = ctx.createStereoPanner();
+      lp.connect(pan);
+      tail = pan;
+      nodes.push(pan);
+    }
+    const bus = this.buses[busOf(r.group, name)];
+    tail.connect(bus);
+    const send = ctx.createGain();
+    send.gain.value = 0;
+    tail.connect(send).connect(this.revIn);
+    nodes.push(send);
+    const bed: PlayingBed = { name, def, level, lp, pan, send, layers: [], nodes, next: [], gain: 0, panNow: 0, lpNow: 18000, tone: -1, vr: 0, rate: 1 };
+    if (!ready) {
+      if (!this.synth) {
+        for (const n of nodes) n.disconnect();
+        return undefined;
+      }
+      // Its old self until its textures are baked (they have been asked for).
+      const old = this.synth.loop(name, level, t, false);
+      if (old) {
+        old.level.gain.value = 1;
+        bed.old = old;
+      }
+    } else {
+      const map = new Map(texs);
+      for (const L of def.layers) {
+        const b = map.get(L.tex)!;
+        const src = ctx.createBufferSource();
+        src.buffer = b;
+        src.loop = true;
+        const g = ctx.createGain();
+        g.gain.value = dB(L.db);
+        let head: AudioNode = src;
+        let f: BiquadFilterNode | undefined;
+        if (L.filter) {
+          f = ctx.createBiquadFilter();
+          f.type = L.filter.type;
+          f.frequency.value = L.filter.f;
+          f.Q.value = L.filter.q ?? 0.7;
+          src.connect(f);
+          head = f;
+          nodes.push(f);
+        }
+        head.connect(g).connect(level);
+        nodes.push(src, g);
+        // From a different point of the loop each time.
+        src.start(t, this.r() * b.duration);
+        bed.layers.push({ L, src, g, f });
+      }
+      bed.next = (def.events ?? []).map((e) => t + e.every[0] * this.r() + this.r() * (e.every[1] - e.every[0]) * 0.5);
+    }
+    // Every effect the bed scatters, baked ahead.
+    for (const e of def?.events ?? []) this.store.want('fx', e.name);
+    this.count(nodes.length);
+    return bed;
+  }
+
+  private steerBed(a: PlayingBed, w: BedWant & { g: number; pan: number; d: number }, t: number): void {
+    if (Math.abs(w.g - a.gain) > 0.02 * Math.max(a.gain, 0.05)) {
+      a.level.gain.setTargetAtTime(w.g, t, 0.3);
+      a.gain = w.g;
+    }
+    if (a.pan && Math.abs(w.pan - a.panNow) > 0.03) {
+      a.pan.pan.setTargetAtTime(w.pan, t, 0.2);
+      a.panNow = w.pan;
+    }
+    if (w.at) {
+      const f = airAt(w.d);
+      if (Math.abs(f - a.lpNow) > 0.05 * a.lpNow) {
+        a.lp.frequency.setTargetAtTime(f, t, 0.3);
+        a.lpNow = f;
+      }
+      a.send.gain.setTargetAtTime(sendAt(this.roomWanted, w.d), t, 0.3);
+      // Doppler: how fast the distance is changing.
+      if (a.d !== undefined && a.t !== undefined && t > a.t) a.vr = 0.6 * a.vr + 0.4 * ((w.d - a.d) / (t - a.t));
+      a.d = w.d;
+      a.t = t;
+    } else a.send.gain.setTargetAtTime(sendAt(this.roomWanted, 20), t, 0.3);
+    const tone = Math.max(0, Math.min(1, w.tone ?? 0));
+    const rate = w.at ? doppler(a.vr) : 1;
+    if (a.old) {
+      if (w.tone !== undefined) a.old.setTone(tone, t);
+      return;
+    }
+    if (Math.abs(tone - a.tone) < 0.01 && Math.abs(rate - a.rate) < 0.004) return;
+    a.tone = tone;
+    a.rate = rate;
+    for (const l of a.layers) {
+      const L = l.L;
+      if (L.dbTone !== undefined) l.g.gain.setTargetAtTime(dB(L.db + (L.dbTone - L.db) * tone), t, 0.25);
+      if (l.f && L.filter?.fTone !== undefined) l.f.frequency.setTargetAtTime(L.filter.f + (L.filter.fTone - L.filter.f) * tone, t, 0.25);
+      const base = L.rateTone ? 1 + (L.rateTone - 1) * tone : 1;
+      if (L.rateTone || w.at) l.src.playbackRate.setTargetAtTime(base * rate, t, 0.2);
+    }
+  }
+
+  private stopBed(a: PlayingBed, t: number): void {
+    a.level.gain.cancelScheduledValues(t);
+    a.level.gain.setTargetAtTime(0, t, 0.15);
+    a.old?.stop(t);
+    for (const l of a.layers) l.src.stop(t + 1);
+    const nodes = a.nodes;
+    const done = () => {
+      for (const n of nodes) n.disconnect();
+      this.count(-nodes.length);
+    };
+    if (a.layers.length) a.layers[0]!.src.onended = done;
+    else setTimeout(done, a.old ? 1300 : 0);
+  }
+
+  /** The beds' scattered one-shots, and sounds waiting to be baked: called often (every 40 ms or so). */
+  tick(now = this.ctx.currentTime): void {
+    if (this.pending.length) {
+      const wait = this.pending;
+      this.pending = [];
+      for (const p of wait) {
+        if (p.until < now) continue;
+        if (this.store.has('fx', p.name)) this.play(p.name, p.at, p.gainDb, p.rate);
+        else this.pending.push(p);
+      }
+    }
+    for (const a of this.beds.values()) {
+      const ev = a.def?.events;
+      if (!ev || a.old) continue;
+      for (let i = 0; i < ev.length; i++) {
+        const due = a.next[i]!;
+        if (due > now + 0.1) continue;
+        const e = ev[i]!;
+        const at = Math.max(due, now + 0.01);
+        a.next[i] = at + e.every[0] + this.r() * (e.every[1] - e.every[0]);
+        if (a.gain < 0.02 || (e.toneMin !== undefined && a.tone < e.toneMin)) continue;
+        const n = e.burst ? e.burst[0] + Math.floor(this.r() * (e.burst[1] - e.burst[0] + 1)) : 1;
+        const pan = (this.r() * 2 - 1) * (e.pan ?? 0);
+        let t = at;
+        for (let j = 0; j < n; j++) {
+          const rate = e.rate ? e.rate[0] + this.r() * (e.rate[1] - e.rate[0]) : 1;
+          this.play(e.name, undefined, e.gainDb, rate, { node: a.level, pan: a.pan ? 0 : pan, level: a.gain }, t);
+          if (e.gap) t += e.gap[0] + this.r() * (e.gap[1] - e.gap[0]);
+        }
+      }
+    }
+  }
+
+  /** One-shots sounding, beds playing and what each is. */
+  get voicesNow(): number {
+    const now = this.ctx.currentTime;
+    return this.voices.filter((v) => v.end > now).length;
+  }
+
+  get bedList(): string[] {
+    return [...this.beds].map(([k, a]) => `${k} ${a.gain.toFixed(3)}${a.old ? ' (old)' : ''}`);
+  }
+
+  get bedCount(): number {
+    return this.beds.size;
+  }
+
+  stopAll(): void {
+    const t = this.ctx.currentTime;
+    for (const a of this.beds.values()) this.stopBed(a, t);
+    this.beds.clear();
+    this.pending = [];
+  }
+}

@@ -165,6 +165,27 @@ export function bedsFor(s: SceneState): Bed[] {
         if (src.speed > 0.001) out.push({ name: 'src_boom', key: `boom:${src.id}`, gain: outside, at });
         break;
       }
+      // (foley) The road's cars and buses near the gull, up with their speed.
+      case 'road':
+        out.push({ name: 'src_road', key: `road:${src.id}`, gain: (src.data['bus'] === true ? 1 : 0.8) * outside * end, tone: clamp01(src.speed / 14), at });
+        break;
+      // (foley) The moorings near the gull: halyards in any breeze, and the stream under a buoy when it is down on the water.
+      case 'moorings': {
+        const n = (src.data['boats'] as number | undefined) ?? 1;
+        out.push({ name: 'bed_halyards', key: 'halyards', gain: Math.min(1, 0.4 + n / 12) * outside * end * (0.3 + 0.7 * clamp01(s.windKn / 14)), tone: clamp01(s.windKn / 20), at });
+        if (!s.airborne || s.height < 4) out.push({ name: 'bed_stream', key: 'stream', gain: 0.8 * outside * end * (1 - smooth(s.height, 1, 6)), at });
+        break;
+      }
+      // (foley) Fixed places with a life of their own: the yard at Sandquay, Kingswear station, the garrison's posts.
+      case 'yard':
+        if (s.dark < 0.5) out.push({ name: 'bed_yard', key: 'yard', gain: 0.9 * outside * end, at });
+        break;
+      case 'station':
+        out.push({ name: 'bed_station', key: 'station', gain: 0.8 * outside * end, at });
+        break;
+      case 'post':
+        out.push({ name: 'bed_post', key: `post:${src.id}`, gain: 0.8 * outside * end, at });
+        break;
     }
   }
   return out.filter((b) => b.gain > 0.01);
@@ -178,6 +199,26 @@ export function airCutoff(s: SceneState): number {
   else if (s.indoors === 'room') f = Math.min(f, 3500);
   return f;
 }
+
+/** The kind of place the listener is in, for the hall: inside steel, inside stone, low in a street, or the open. */
+export type Place = 'open' | 'street' | 'hull' | 'stone';
+
+export function placeOf(s: SceneState): Place {
+  if (s.indoors === 'steel') return 'hull';
+  if (s.indoors === 'room') return 'stone';
+  // Low over the streets, with little water about: the house fronts close either side.
+  if (s.height < 14 && s.waterNear < 0.35) return 'street';
+  return 'open';
+}
+
+/** (foley) Places that sound of themselves, where they are (e, n, h): Sandquay's yard, Kingswear station, the garrison's posts. */
+export const PLACES: readonly { kind: 'yard' | 'station' | 'post'; id: string; pos: V3; reach: number }[] = [
+  { kind: 'yard', id: 'sandquay', pos: { e: -330, n: 1150, h: 4 }, reach: 220 },
+  { kind: 'station', id: 'kingswear', pos: { e: 60, n: 80, h: 5 }, reach: 200 },
+  { kind: 'post', id: 'station', pos: { e: -280, n: 404, h: 4.5 }, reach: 90 },
+  { kind: 'post', id: 'sandquay', pos: { e: -336, n: 1182, h: 5 }, reach: 90 },
+  { kind: 'post', id: 'kingswear', pos: { e: 57, n: 42, h: 5 }, reach: 90 },
+];
 
 // ------------------------------------------------------------------ watching the game
 
@@ -247,6 +288,7 @@ export class SoundWatch {
   private wind = -1;
   private stopped = new Map<string, number>();
   private first = true;
+  private mode = -1;
 
   /** Forget everything (a new operation). */
   reset(): void {
@@ -260,6 +302,7 @@ export class SoundWatch {
     this.lit = false;
     this.wind = -1;
     this.first = true;
+    this.mode = -1;
   }
 
   step(m: SoundSubject, dt: number): { scene: SceneState; cues: Cue[] } {
@@ -287,6 +330,14 @@ export class SoundWatch {
     if (g.mode === 0 && flat > 0.3 && halfCycle !== this.walkStep) cues.push({ name: STEP_CUE[surfaceUnder(m)], gain: -10, rate: 0.92 + (halfCycle % 3) * 0.06 });
     if (g.mode === 2 && flat > 0.3 && halfCycle !== this.paddleStep) cues.push({ name: 'paddle', gain: -8, rate: 0.9 + (halfCycle % 2) * 0.15 });
     this.walkStep = this.paddleStep = halfCycle;
+
+    // (foley) The gull's own changes: off the ground, a tumble, and its feet as it comes down on something.
+    if (this.mode >= 0 && g.mode !== this.mode) {
+      if (g.mode === 1 && (this.mode === 0 || this.mode === 2)) cues.push({ name: 'takeoff', gain: -6 });
+      if (g.mode === 3) cues.push({ name: 'tumble', gain: -4 });
+      if (g.mode === 0 && (this.mode === 1 || this.mode === 4)) cues.push({ name: STEP_CUE[surfaceUnder(m)], gain: -6 });
+    }
+    this.mode = g.mode;
 
     // The set pieces: how fast each is going, and what changed.
     const sources: Source[] = [];
@@ -357,6 +408,26 @@ export class SoundWatch {
       if (Math.hypot(mv.pose.e - g.pos.e, mv.pose.n - g.pos.n) > 400) continue;
       sources.push({ kind: 'diesel', id: mv.id, pos: { e: mv.pose.e, n: mv.pose.n, h: mv.pose.h + 2 }, speed: Math.hypot(mv.vel.e, mv.vel.n), visible: true, data: {} });
     }
+
+    // (foley) The road's traffic near the gull (the nearest two moving), and the moorings about it.
+    const road: { id: string; pos: V3; v: number; d: number; bus: boolean }[] = [];
+    let boats = 0;
+    let boatAt: V3 | undefined;
+    let boatD = Infinity;
+    for (const mv of w.movers?.all ?? []) {
+      const d = Math.hypot(mv.pose.e - g.pos.e, mv.pose.n - g.pos.n);
+      if ((mv.kind === 'car' || mv.kind === 'bus') && d < 70) {
+        const v = Math.hypot(mv.vel.e, mv.vel.n);
+        if (v > 0.5) road.push({ id: mv.id, pos: { e: mv.pose.e, n: mv.pose.n, h: mv.pose.h + 0.6 }, v, d, bus: mv.kind === 'bus' });
+      } else if (mv.kind === 'boat' && d < 70) {
+        boats++;
+        if (d < boatD) [boatD, boatAt] = [d, { e: mv.pose.e, n: mv.pose.n, h: mv.pose.h + 1 }];
+      }
+    }
+    road.sort((a, b) => a.d - b.d);
+    for (const r of road.slice(0, 2)) sources.push({ kind: 'road', id: r.id, pos: r.pos, speed: r.v, visible: true, data: { bus: r.bus } });
+    if (boatAt) sources.push({ kind: 'moorings', id: 'moorings', pos: boatAt, speed: 0, visible: true, data: { boats } });
+    for (const p of PLACES) if (Math.hypot(p.pos.e - g.pos.e, p.pos.n - g.pos.n) < p.reach) sources.push({ kind: p.kind, id: p.id, pos: p.pos, speed: 0, visible: true, data: {} });
 
     // File 6's searchlight letting the gull go.
     const lit = m.light?.busyWith === 'gull';
@@ -452,7 +523,9 @@ export const WATCH_CUES = [
   'hatch',
   'light_on',
   'light_lost',
+  'takeoff',
+  'tumble',
 ];
 
 /** Every bed name bedsFor can ask for. */
-export const SCAPE_BEDS = ['bed_water', 'bed_town', 'bed_wind', 'bed_air', 'bed_rigging', 'bed_gale', 'bed_gulls', 'bed_hull', 'bed_mud', 'bed_search', 'bed_fog', 'bed_boots', 'bed_boots_steel', 'src_sub', 'src_paddles', 'src_diesel', 'src_launch', 'src_motor', 'src_buoy', 'src_boom', 'src_tank', 'src_heli'];
+export const SCAPE_BEDS = ['bed_water', 'bed_town', 'bed_wind', 'bed_air', 'bed_rigging', 'bed_gale', 'bed_gulls', 'bed_hull', 'bed_mud', 'bed_search', 'bed_fog', 'bed_boots', 'bed_boots_steel', 'src_sub', 'src_paddles', 'src_diesel', 'src_launch', 'src_motor', 'src_buoy', 'src_boom', 'src_tank', 'src_heli', 'src_road', 'bed_halyards', 'bed_stream', 'bed_yard', 'bed_station', 'bed_post'];

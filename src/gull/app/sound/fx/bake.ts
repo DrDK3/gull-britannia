@@ -20,7 +20,7 @@ export interface Spread {
 export interface FxDef {
   /** The longest a take may sound at rate 1 (s). */
   len: number;
-  /** The rate it is made at (Hz): 32 kHz by default; 16 kHz or less for long dull things; 44.1 kHz for the brightest. */
+  /** The rate it is made at (Hz): 24 kHz by default; 16 kHz or less for long dull things; 32 kHz or more for the brightest. */
   sr?: number;
   /** How many takes (3 or more). */
   takes?: number;
@@ -39,7 +39,7 @@ export interface Baked {
   chans: Float32Array[];
 }
 
-export const DEFAULT_SR = 32000;
+export const DEFAULT_SR = 24000;
 export const DEFAULT_TAKES = 3;
 /** No take's sample peak goes over this (dBFS): the master chain has a limiter, but it is never to be leaned on. */
 export const TAKE_PEAK_DB = -3;
@@ -49,7 +49,12 @@ export function bakeTake(name: string, def: FxDef, take: number): Baked {
   const sr = def.sr ?? DEFAULT_SR;
   const made = def.make(sr, rng(seedOf(name, take)), take);
   const raw = Array.isArray(made) ? made : [made];
-  const n = Math.min(Math.floor(def.len * sr), Math.max(...raw.map((c) => c.length)));
+  let n = Math.min(Math.floor(def.len * sr), Math.max(...raw.map((c) => c.length)));
+  // Trailing silence (60 dB under the peak) is cut, so a take holds only what sounds.
+  const top = Math.max(...raw.map((c) => peakOf(c.subarray(0, n))));
+  let last = 0;
+  for (const c of raw) for (let i = Math.min(n, c.length) - 1; i > last; i--) if (Math.abs(c[i]!) > top * 1e-3) { last = i; break; }
+  n = Math.min(n, last + Math.round(0.01 * sr));
   const chans = raw.map((c) => {
     const b = c.length === n ? c : c.slice(0, n);
     dcBlock(b, sr, 15);

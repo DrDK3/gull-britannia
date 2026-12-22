@@ -137,12 +137,12 @@ function mudPop(sr: number, r: Rng): Buf {
 }
 
 export const WATER_FX: Record<string, FxDef> = {
-  splash: { len: 1.3, takes: 4, loud: -16, spread: { rate: 0.06, gain: 1.5, bright: 0.2 }, make: (sr, r) => splash(sr, r) },
-  plop: { len: 0.45, takes: 5, loud: -22, spread: { rate: 0.1, gain: 2, bright: 0.2 }, make: (sr, r) => plop(sr, r) },
+  splash: { sr: 32000, len: 1.3, takes: 4, loud: -16, spread: { rate: 0.06, gain: 1.5, bright: 0.2 }, make: (sr, r) => splash(sr, r) },
+  plop: { sr: 32000, len: 0.45, takes: 5, loud: -22, spread: { rate: 0.1, gain: 2, bright: 0.2 }, make: (sr, r) => plop(sr, r) },
   paddle: { len: 0.3, takes: 6, loud: -28, spread: { rate: 0.08, gain: 2, bright: 0.2 }, make: (sr, r) => paddle(sr, r) },
-  skim: { len: 0.55, takes: 4, loud: -22, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => skim(sr, r) },
+  skim: { sr: 32000, len: 0.55, takes: 4, loud: -22, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => skim(sr, r) },
   lap: { len: 1.3, takes: 8, sr: 22050, loud: -26, spread: { rate: 0.1, gain: 3, bright: 0.3 }, make: (sr, r) => lap(sr, r) },
   lap_hull: { len: 1.3, takes: 6, sr: 22050, loud: -26, spread: { rate: 0.1, gain: 3, bright: 0.3 }, make: (sr, r) => lapHull(sr, r) },
-  drip: { len: 0.3, takes: 5, loud: -26, spread: { rate: 0.12, gain: 2 }, make: (sr, r) => drip(sr, r) },
+  drip: { sr: 32000, len: 0.3, takes: 5, loud: -26, spread: { rate: 0.12, gain: 2 }, make: (sr, r) => drip(sr, r) },
   mud_pop: { len: 0.15, takes: 6, loud: -28, spread: { rate: 0.2, gain: 3 }, make: (sr, r) => mudPop(sr, r) },
 };

@@ -1,56 +1,45 @@
 /**
- * Sound, made in the browser (Web Audio): every effect and every bed is synthesised from the table in
- * sound/recipes.ts, and the music is a little brass band with a Radiophonic workshop next door (sound/score.ts).
- * No audio files.
+ * Sound, made in the browser (Web Audio). Every effect and every bed is a model of the thing that makes it, written as
+ * code in sound/fx/ and baked into buffers by a worker after the first gesture (never on the loading screen), then
+ * played by the effects engine (sound/fx/engine.ts) through a mix of buses, a hall and a glue compressor; the music is
+ * agent maestro's (sound/music/player.ts). No audio files.
  *
- * The mix:   one-shots of the gull ──────────────┐
- *            the world (beds, placed one-shots) ─ air (a lowpass: mist, a hull) ─┴─ effects ─┐
- *            music ─────────────────────────────────────────────────────────────── music ───┴─ master ─ headroom ─ limiter ─ out
+ * The mix:   effects engine (gull · near · world · people · mission, the hall) ─ effects ─┐
+ *            music ──────────────────────────────────────────────────────────── music ───┴─ master ─ headroom ─ limiter ─ out
  *
  * Nothing exists until the first user gesture (unlock), so nothing can play on the loading screen. Voices are capped
- * (VOICE_CAP one-shots at once; BED_CAP beds), noise buffers are made once, and every graph is taken apart when it
- * ends (Synth counts the nodes alive: `stats()`).
+ * (VOICE_CAP one-shots at once; BED_CAP beds), and every graph is taken apart when it ends (`stats()` counts the nodes
+ * alive). A sound asked for before it is baked plays its old synthesised self (sound/recipes.ts) or waits a moment.
  */
 import type { V3 } from '../game/world';
 import type { Bed } from '../game/soundscape';
-import { LOOPS, RECIPES, distanceGain, type Recipe } from './sound/recipes';
-import { Synth, masterChain, type LoopHandle } from './sound/synth';
+import { LOOPS, RECIPES, type Recipe } from './sound/recipes';
+import { Synth, masterChain } from './sound/synth';
 import { MusicPlayer, MUSIC_BUS_SHARE } from './sound/music/player';
+import { Engine } from './sound/fx/engine';
+import { FxStore } from './sound/fx/store';
+import { FX } from './sound/fx/index';
+import { BED_DEFS, texturesOf } from './sound/fx/beds';
+import type { Room } from './sound/fx/hall';
 export { FOLK_CAPTION } from './sound/music/player';
+export { VOICE_CAP, BED_CAP } from './sound/fx/engine';
 
-const dB = (g: number) => Math.pow(10, g / 20);
-
-/** One-shots sounding at once, at most. */
-export const VOICE_CAP = 24;
-/** Beds at once, at most (the loudest win). */
-export const BED_CAP = 12;
 /** A caption for the same sound is not repeated within this many seconds. */
 const CAPTION_GAP = 8;
 
-interface Voice {
-  out: GainNode;
-  end: number;
-  gain: number;
-}
-
-interface ActiveBed {
-  handle: LoopHandle;
-  /** The level last set, to skip automation that changes nothing. */
-  level: number;
-  pan: number;
-}
+/** Baked first, in this order, as soon as sound starts: the gull, the cues, the commonest beds' textures and calls. */
+const WARM_FX = ['flap', 'land', 'takeoff', 'squawk', 'splash', 'paddle', 'skim', 'step_roof', 'step_quay', 'step_wood', 'grab', 'gulp', 'poop', 'splat', 'bonk', 'tumble', 'deliver', 'objective', 'tag', 'alert', 'lost', 'rung_up_1', 'rung_up_2', 'rung_up_3', 'rung_top', 'rung_down_2', 'rung_down_1', 'rung_down_0', 'medal', 'gull_far', 'boot', 'halyard', 'oi', 'shoo', 'huh', 'whistle', 'gust'];
+const WARM_BEDS = ['bed_wind', 'bed_air', 'bed_water', 'bed_town', 'bed_gulls'];
 
 export class GameAudio {
   private ctx?: AudioContext;
   private synth?: Synth;
+  private engine?: Engine;
+  private store?: FxStore;
   private master?: GainNode;
   private fxBus?: GainNode;
-  private worldBus?: GainNode;
-  private air?: BiquadFilterNode;
   private musicBus?: GainNode;
   private vol = { master: 0.8, music: 0.6, effects: 0.9 };
-  private voices: Voice[] = [];
-  private beds = new Map<string, ActiveBed>();
   /** Beds a mission asked for itself (the 'loop' event), on top of the soundscape's. */
   private manual = new Map<string, { gain: number; tone?: number }>();
   private scene: Bed[] = [];
@@ -79,15 +68,16 @@ export class GameAudio {
       this.master.connect(headroom);
       this.fxBus = ctx.createGain();
       this.fxBus.connect(this.master);
-      this.air = ctx.createBiquadFilter();
-      this.air.type = 'lowpass';
-      this.air.frequency.value = 16000;
-      this.air.Q.value = 0.5;
-      this.air.connect(this.fxBus);
-      this.worldBus = ctx.createGain();
-      this.worldBus.connect(this.air);
       this.musicBus = ctx.createGain();
       this.musicBus.connect(this.master);
+      this.store = new FxStore(ctx);
+      this.engine = new Engine(ctx, this.store, this.fxBus, this.synth, Math.floor(Math.random() * 2 ** 31));
+      this.engine.onPlayed = (name) => this.caption(name);
+      // Bake ahead: the halls, then what is heard first.
+      this.store.warm('hall', ['open', 'street']);
+      this.store.warm('fx', WARM_FX);
+      for (const b of WARM_BEDS) this.store.warm('tex', texturesOf(b));
+      this.store.warm('hall', ['hull', 'stone']);
       this.applyVolumes();
       const synth = this.synth;
       this.player.attach({ ctx, bus: this.musicBus, play: (r, out, t, rate, gain) => synth.play(r, out, t, rate, gain) });
@@ -115,78 +105,25 @@ export class GameAudio {
     this.fxBus!.gain.setTargetAtTime(this.pausedNow ? 0 : this.vol.effects, t, 0.05);
   }
 
-  /** The gain and pan of a sound at `at` (game position) for the listener now. */
-  private place(at: V3, ref: number): { g: number; pan: number } {
-    const de = at.e - this.listener.e;
-    const dn = at.n - this.listener.n;
-    const d = Math.hypot(de, dn, at.h - this.listener.h);
-    const bearing = Math.atan2(de, dn);
-    return { g: distanceGain(d, ref), pan: Math.sin(bearing - this.listenerYaw) * 0.75 * Math.min(1, d / 6) };
+  private sync(): void {
+    if (!this.engine) return;
+    this.engine.listener = this.listener;
+    this.engine.listenerYaw = this.listenerYaw;
   }
 
-  /** Play an effect; `at` (game position) places it: quieter with distance, to the left or right. */
+  /** Play an effect; `at` (game position) places it: quieter, duller and wetter with distance, to the left or right. */
   play(name: string, at?: V3, gainDb = 0, rate = 1): void {
     const ctx = this.ctx;
-    const r = RECIPES[name];
-    if (!ctx || !r || ctx.state !== 'running' || this.pausedNow) return;
+    if (!ctx || !this.engine || !RECIPES[name] || ctx.state !== 'running' || this.pausedNow) return;
     if (name === 'band_falter') this.player.bandFalter();
-    let g = dB(gainDb);
-    let pan = 0;
-    if (at) {
-      const p = this.place(at, r.ref ?? 8);
-      g *= p.g;
-      pan = p.pan;
-      if (g < 0.01) return;
-    }
-    if (!this.voiceFree(g)) return;
-    const out = ctx.createGain();
-    out.gain.value = g;
-    if (at && pan) {
-      const p = ctx.createStereoPanner();
-      p.pan.value = pan;
-      out.connect(p).connect(this.worldBus!);
-      this.start(r, out, rate, g, [p]);
-    } else {
-      out.connect(at ? this.worldBus! : this.fxBus!);
-      this.start(r, out, rate, g, []);
-    }
-    this.caption(name, r);
+    this.sync();
+    this.engine.play(name, at, gainDb, rate);
   }
 
-  private start(r: Recipe, out: GainNode, rate: number, g: number, extra: AudioNode[]): void {
-    const ctx = this.ctx!;
-    const t = ctx.currentTime + 0.005;
-    const end = this.synth!.play(r, out, t, rate);
-    const v: Voice = { out, end, gain: g };
-    this.voices.push(v);
-    setTimeout(
-      () => {
-        out.disconnect();
-        for (const n of extra) n.disconnect();
-        const i = this.voices.indexOf(v);
-        if (i >= 0) this.voices.splice(i, 1);
-      },
-      (end - ctx.currentTime) * 1000 + 250,
-    );
-  }
-
-  /** Room for one more voice of gain `g`: the quietest gives way to a louder one; otherwise the new one is dropped. */
-  private voiceFree(g: number): boolean {
-    const now = this.ctx!.currentTime;
-    this.voices = this.voices.filter((v) => v.end > now);
-    if (this.voices.length < VOICE_CAP) return true;
-    let q = this.voices[0]!;
-    for (const v of this.voices) if (v.gain < q.gain) q = v;
-    if (q.gain >= g) return false;
-    q.out.gain.setTargetAtTime(0, now, 0.02);
-    q.end = now;
-    this.voices.splice(this.voices.indexOf(q), 1);
-    return true;
-  }
-
-  private caption(name: string, r: Recipe): void {
-    if (!this.onCaption || !r.caption) return;
-    const now = this.ctx!.currentTime;
+  private caption(name: string): void {
+    const r: Recipe | undefined = RECIPES[name];
+    if (!this.onCaption || !r?.caption || !this.ctx) return;
+    const now = this.ctx.currentTime;
     if (now - (this.captioned.get(name) ?? -1e9) < CAPTION_GAP) return;
     this.captioned.set(name, now);
     this.onCaption(r.caption);
@@ -196,73 +133,37 @@ export class GameAudio {
 
   /** A bed a mission (the 'loop' event) or the sound board asks for itself: on or off, at a level in dB, a tone. */
   loop(name: string, on: boolean, gainDb = 0, tone?: number): void {
-    if (on) this.manual.set(name, { gain: dB(gainDb), tone });
+    if (on) this.manual.set(name, { gain: Math.pow(10, gainDb / 20), tone });
     else this.manual.delete(name);
     this.applyBeds();
   }
 
-  /** The soundscape's beds now (soundscape.ts bedsFor), and how muffled the world is (Hz). */
-  setScene(beds: Bed[], airHz = 16000): void {
+  /** The soundscape's beds now (soundscape.ts bedsFor), how muffled the world is (Hz), and the kind of place (its hall). */
+  setScene(beds: Bed[], airHz = 16000, room: Room = 'open'): void {
     this.scene = beds;
-    if (this.air && this.ctx) this.air.frequency.setTargetAtTime(airHz, this.ctx.currentTime, 0.4);
+    if (this.engine && this.ctx) {
+      this.engine.air.frequency.setTargetAtTime(airHz, this.ctx.currentTime, 0.4);
+      this.engine.setRoom(room);
+    }
     this.applyBeds();
   }
 
-  private applyBeds(): void {
-    const ctx = this.ctx;
-    if (!ctx || !this.synth) return;
-    const t = ctx.currentTime;
-    const want: { key: string; bed: Bed; g: number; pan: number }[] = [];
-    for (const b of [...this.scene, ...[...this.manual].map(([name, b]) => ({ name, ...b }) as Bed)]) {
-      const r = LOOPS[b.name];
-      if (!r) continue;
-      let g = b.gain;
-      let pan = 0;
-      if (b.at) {
-        const p = this.place(b.at, r.ref ?? 20);
-        g *= p.g;
-        pan = p.pan;
-      }
-      if (g < 0.006) continue;
-      want.push({ key: b.key ?? b.name, bed: b, g, pan });
-    }
-    want.sort((a, b) => b.g - a.g);
-    const keep = new Set(want.slice(0, BED_CAP).map((w) => w.key));
-    for (const [key, a] of this.beds) {
-      if (!keep.has(key)) {
-        a.handle.stop(t);
-        this.beds.delete(key);
-      }
-    }
-    for (const w of want) {
-      if (!keep.has(w.key)) continue;
-      let a = this.beds.get(w.key);
-      if (!a) {
-        const h = this.synth.loop(w.bed.name, this.bedBus(w.bed.name), t, !!w.bed.at);
-        if (!h) continue;
-        a = { handle: h, level: 0, pan: 0 };
-        this.beds.set(w.key, a);
-      }
-      if (Math.abs(w.g - a.level) > 0.02 * Math.max(a.level, 0.05)) {
-        a.handle.level.gain.setTargetAtTime(w.g, t, 0.3);
-        a.level = w.g;
-      }
-      if (a.handle.pan && Math.abs(w.pan - a.pan) > 0.03) {
-        a.handle.pan.pan.setTargetAtTime(w.pan, t, 0.2);
-        a.pan = w.pan;
-      }
-      if (w.bed.tone !== undefined) a.handle.setTone(w.bed.tone, t);
-    }
+  /** The hall by hand (the sound board); the soundscape sets it in play through setScene. */
+  setRoom(room: Room): void {
+    this.engine?.setRoom(room);
   }
 
-  /** The gull's own rush of air is near (not muffled by the mist); everything else is the world. */
-  private bedBus(name: string): AudioNode {
-    return name === 'bed_air' ? this.fxBus! : this.worldBus!;
+  private applyBeds(): void {
+    if (!this.engine) return;
+    this.sync();
+    const want = [...this.scene, ...[...this.manual].map(([name, b]) => ({ name, ...b }) as Bed)]
+      .filter((b) => LOOPS[b.name])
+      .map((b) => ({ name: b.name, key: b.key ?? b.name, gain: b.gain, tone: b.tone, at: b.at }));
+    this.engine.setBeds(want);
   }
 
   /** Earlier versions took the rush of air from here; the soundscape drives it now. Kept so callers still work. */
   setWind(_speed: number): void {}
-
   // ------------------------------------------------------------------ music (sound/music/player.ts)
 
   /** The music: 'title', 'results', 'epilogue', or 'mission' and 'chase' (the file's own bed). */
@@ -311,50 +212,44 @@ export class GameAudio {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running') return;
     const now = ctx.currentTime;
-    // The beds' scattered one-shots (drips, halyards, distant gulls).
-    if (!this.pausedNow) {
-      for (const a of this.beds.values()) {
-        const ev = a.handle.recipe.events;
-        if (!ev) continue;
-        for (let i = 0; i < ev.length; i++) {
-          const due = a.handle.next[i]!;
-          if (due > now + 0.1) continue;
-          const e = ev[i]!;
-          const at = Math.max(due, now + 0.01);
-          a.handle.next[i] = at + e.every[0] + Math.random() * (e.every[1] - e.every[0]);
-          const r = RECIPES[e.name];
-          if (!r || a.level < 0.02 || !this.voiceFree(a.level * dB(e.gainDb))) continue;
-          const out = ctx.createGain();
-          out.gain.value = dB(e.gainDb);
-          out.connect(a.handle.input);
-          const rate = e.rate ? e.rate[0] + Math.random() * (e.rate[1] - e.rate[0]) : 1;
-          const end = this.synth!.play(r, out, at, rate);
-          const v: Voice = { out, end, gain: a.level * dB(e.gainDb) };
-          this.voices.push(v);
-          setTimeout(() => out.disconnect(), (end - now) * 1000 + 250);
-        }
-      }
-    }
+    // The beds' scattered one-shots, and sounds waiting to be baked.
+    if (!this.pausedNow) this.engine?.tick();
     this.player.schedule(now);
   }
 
   /** Counts for tests and the sound board: one-shots sounding, beds playing, nodes alive and the most at once. */
-  stats(): { voices: number; beds: number; nodes: number; peakNodes: number; bedNames: string[]; track: string } {
-    const now = this.ctx?.currentTime ?? 0;
-    const bedNames = [...this.beds].map(([k, a]) => `${k} ${a.level.toFixed(3)}`);
-    return { voices: this.voices.filter((v) => v.end > now).length, beds: this.beds.size, nodes: this.synth?.alive ?? 0, peakNodes: this.synth?.peakAlive ?? 0, bedNames, track: this.player.trackNow };
+  stats(): { voices: number; beds: number; nodes: number; peakNodes: number; bedNames: string[]; track: string; baked: number; waiting: number; bytes: number; longestBakeMs: number; longestMainMs: number; room: string } {
+    const e = this.engine;
+    const s = this.store;
+    return {
+      voices: e?.voicesNow ?? 0,
+      beds: e?.bedCount ?? 0,
+      nodes: (this.synth?.alive ?? 0) + (e?.alive ?? 0),
+      peakNodes: (this.synth?.peakAlive ?? 0) + (e?.peakAlive ?? 0),
+      bedNames: e?.bedList ?? [],
+      track: this.player.trackNow,
+      baked: s?.jobs ?? 0,
+      waiting: s?.waiting ?? 0,
+      bytes: s?.bytes ?? 0,
+      longestBakeMs: s?.longestBakeMs ?? 0,
+      longestMainMs: s?.longestMainMs ?? 0,
+      room: e?.roomNow ?? 'open',
+    };
   }
 
   stopAll(): void {
     this.manual.clear();
     this.scene = [];
-    if (!this.ctx) return;
-    for (const a of this.beds.values()) a.handle.stop(this.ctx.currentTime);
-    this.beds.clear();
+    this.engine?.stopAll();
   }
 
   dispose(): void {
     if (this.timer) clearInterval(this.timer);
+    this.store?.dispose();
     void this.ctx?.close();
   }
 }
+
+/** Every name that is baked from code (the rest are synthesised live: the music's stings and the band). */
+export const BAKED = Object.keys(FX);
+export const BEDS_AS_CODE = Object.keys(BED_DEFS);

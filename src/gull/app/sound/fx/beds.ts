@@ -1,0 +1,426 @@
+/**
+ * The beds as code. A bed is layers of texture, each a seamless loop baked once at a low rate and played round by the
+ * engine through a live filter (its tone), and one-shots scattered through it from the effects' takes, sometimes in
+ * bursts. The layers of one bed have lengths that share no small factor, so the whole never comes round again in a
+ * way an ear can catch, and every layer carries a slow wander of its own. Pure: the worker bakes the textures, the
+ * engine (app/audio.ts) and the scene renderer (tools/foley/scene.ts) play them by the same rules.
+ */
+import type { Baked } from './bake';
+import { brown, filter, mixInto, pink, rmsOf, scale, shape, soften, white, wander, type Buf } from './dsp';
+import { bubbles, grains, knock, type Material } from './physical';
+import { between, near, rng, seedOf, type Rng } from './rng';
+import { lap } from './defs/water';
+import { talk } from './defs/people';
+import { engine } from './defs/machines';
+
+/** A loop's texture: made a little long, then its end crossfaded into its start. */
+export interface Texture {
+  /** Length of the loop (s). */
+  len: number;
+  sr: number;
+  stereo?: boolean;
+  make(sr: number, r: Rng, n: number): Buf | [Buf, Buf];
+}
+
+/** A layer of a bed: a texture at a level (dB, relative to the texture's own −8 dBFS RMS), through a filter that follows the tone. */
+export interface BedLayer {
+  tex: string;
+  db: number;
+  /** Level at tone 1, if it changes with tone. */
+  dbTone?: number;
+  filter?: { type: 'lowpass' | 'highpass' | 'bandpass'; f: number; fTone?: number; q?: number };
+  /** Play rate at tone 1 (an engine's speed); 1 at tone 0. */
+  rateTone?: number;
+}
+
+/** One-shots scattered through a bed. */
+export interface BedEvent {
+  name: string;
+  /** Seconds between one and the next (or between bursts). */
+  every: [number, number];
+  gainDb: number;
+  rate?: [number, number];
+  /** Several at once, `gap` apart (a dog barking twice, gulls answering). */
+  burst?: [number, number];
+  gap?: [number, number];
+  /** How far left or right each may sit (0 to 1). */
+  pan?: number;
+  /** Only above this tone (halyards in a breeze). */
+  toneMin?: number;
+}
+
+export interface BedDef {
+  layers: BedLayer[];
+  events?: BedEvent[];
+}
+
+/** Texture level: every texture is baked to this RMS (dBFS). */
+export const TEXTURE_RMS_DB = -8;
+const XFADE = 0.25;
+
+/** Two pink noises that differ (a stereo field). */
+function pair(n: number, r: Rng, make: (n: number, r: Rng) => Buf): [Buf, Buf] {
+  return [make(n, r), make(n, r)];
+}
+
+/** Multiply by a slow wander between `lo` and 1. */
+function drift(b: Buf, sr: number, hz: number, lo: number, r: Rng): Buf {
+  const w = wander(b.length, sr, hz, r);
+  for (let i = 0; i < b.length; i++) b[i] = b[i]! * (lo + (1 - lo) * w[i]!);
+  return b;
+}
+
+/** Water lapping: laps scattered through a slosh, left and right. */
+function lapping(sr: number, r: Rng, n: number, rate: number): [Buf, Buf] {
+  const out: [Buf, Buf] = [new Float32Array(n), new Float32Array(n)];
+  const secs = n / sr;
+  for (let t = between(r, 0, 0.3); t < secs; t += between(r, 0.3, 1.3) / rate) {
+    const l = lap(sr, r);
+    const p = r();
+    mixInto(out[0], l, t * sr, Math.sqrt(1 - p) * between(r, 0.4, 1));
+    mixInto(out[1], l, t * sr, Math.sqrt(p) * between(r, 0.4, 1));
+  }
+  for (const c of out) {
+    const slosh = brown(n, r);
+    soften(slosh, sr, 300);
+    drift(slosh, sr, 0.25, 0.2, r);
+    mixInto(c, slosh, 0, 0.35);
+  }
+  return out;
+}
+
+/** The town: a murmur of streets and talk too far off to be words. */
+function murmur(sr: number, r: Rng, n: number): [Buf, Buf] {
+  const out = pair(n, r, brown);
+  for (const c of out) {
+    filter(c, sr, 'bp', 240, 0.6);
+    drift(c, sr, 0.2, 0.5, r);
+    scale(c, 0.6);
+  }
+  const secs = n / sr;
+  for (let t = 0; t < secs; t += between(r, 0.4, 1.6)) {
+    const v = talk(sr, r, between(r, 0.8, 2));
+    soften(v, sr, 1100);
+    const p = r();
+    const g = between(r, 0.05, 0.2);
+    mixInto(out[0], v, t * sr, g * Math.sqrt(1 - p));
+    mixInto(out[1], v, t * sr, g * Math.sqrt(p));
+  }
+  return out;
+}
+
+/** Air moving: noise with a slow wander (wind), its depth `lo`. */
+function moving(sr: number, r: Rng, n: number, colour: 'brown' | 'pink' | 'white', hz: number, lo: number): [Buf, Buf] {
+  const make = colour === 'brown' ? brown : colour === 'pink' ? pink : white;
+  const out = pair(n, r, make);
+  const w = wander(n, sr, hz, r);
+  for (const c of out) {
+    const own = wander(n, sr, hz * 2.3, r);
+    for (let i = 0; i < n; i++) c[i] = c[i]! * (lo + (1 - lo) * (0.7 * w[i]! + 0.3 * own[i]!));
+  }
+  return out;
+}
+
+/** Wind singing in wires: narrow bands of noise that come and go (Aeolian tones). */
+function wires(sr: number, r: Rng, n: number): Buf {
+  const out = new Float32Array(n);
+  for (const f of [610, 925, 1340, 1810]) {
+    const w = white(n, r);
+    filter(w, sr, 'bp', f * near(r, 1, 0.03), 40);
+    drift(w, sr, between(r, 0.15, 0.4), 0, r);
+    mixInto(out, w, 0, between(r, 0.5, 1));
+  }
+  return out;
+}
+
+/** A hull's hum: the auxiliary's beat, the mains' 50 Hz and its harmonic, the steel's rumble. */
+function hum(sr: number, r: Rng, n: number): Buf {
+  const out = engine(sr, r, n / sr, () => 25, 70, 6, 0.1);
+  scale(out, 0.3);
+  for (let i = 0; i < n; i++) out[i] = out[i]! + 0.15 * Math.sin((2 * Math.PI * 50 * i) / sr) + 0.08 * Math.sin((2 * Math.PI * 100 * i) / sr + 1);
+  const b = brown(n, r);
+  soften(b, sr, 200);
+  mixInto(out, drift(b, sr, 0.1, 0.5, r), 0, 0.5);
+  return out;
+}
+
+/** Mud at low water: thousands of tiny pops and ticks. */
+function crackle(sr: number, r: Rng, n: number): [Buf, Buf] {
+  const out: [Buf, Buf] = [new Float32Array(n), new Float32Array(n)];
+  const secs = n / sr;
+  for (const c of out) {
+    bubbles(c, sr, r, 0, secs - 0.05, Math.round(secs * 25), 1800, 6500, 0.15, 6, 0.3);
+    grains(c, sr, r, 0, secs - 0.02, Math.round(secs * 40), 3000, 9000, 0.08, 0.002, 2);
+  }
+  return out;
+}
+
+/** Paddle floats slapping in turn and the water churned. */
+function paddles(sr: number, r: Rng, n: number): Buf {
+  const out = brown(n, r);
+  filter(out, sr, 'bp', 450, 0.8);
+  scale(out, 0.5);
+  const secs = n / sr;
+  const beat = 1 / 1.6;
+  for (let t = 0; t < secs - 0.3; t += beat * near(r, 1, 0.05)) {
+    const s = white(Math.ceil(0.25 * sr), r);
+    filter(s, sr, 'bp', between(r, 500, 900), 0.8);
+    shape(s, sr, 0.005, 0.07);
+    mixInto(out, s, t * sr, between(r, 0.5, 1));
+    bubbles(out, sr, r, t + 0.02, t + 0.3, 8, 300, 1200, 0.15);
+  }
+  return out;
+}
+
+/** Track links over the sprockets and rollers: a clatter at the track's pitch. */
+function tracks(sr: number, r: Rng, n: number): Buf {
+  const LINKS: Material = { modes: [{ f: 900, tau: 0.02, amp: 1 }, { f: 1700, tau: 0.015, amp: 0.6 }, { f: 2900, tau: 0.01, amp: 0.3 }], grit: 0.3, hard: 0.9 };
+  const out = brown(n, r);
+  soften(out, sr, 250);
+  scale(out, 0.6);
+  const secs = n / sr;
+  for (let t = 0; t < secs - 0.1; t += (1 / 7.5) * near(r, 1, 0.1)) mixInto(out, knock(sr, 0.08, LINKS, 1, r), t * sr, between(r, 0.3, 1));
+  return out;
+}
+
+/** A helicopter's blades slapping the air, twelve to the second, and its radial engine's drone. */
+function blades(sr: number, r: Rng, n: number): Buf {
+  const out = engine(sr, r, n / sr, () => 70, 90, 14, 0.1);
+  scale(out, 0.35);
+  const secs = n / sr;
+  for (let t = 0; t < secs - 0.06; t += 1 / 12) {
+    const s = pink(Math.ceil(0.06 * sr), r);
+    filter(s, sr, 'bp', 500, 0.7);
+    shape(s, sr, 0.004, 0.018);
+    mixInto(out, s, t * sr, near(r, 1, 0.1));
+  }
+  return out;
+}
+
+/** Leaves in a breeze: a rustle that comes in gusts. */
+function leaves(sr: number, r: Rng, n: number): [Buf, Buf] {
+  const out = moving(sr, r, n, 'white', 0.3, 0);
+  for (const c of out) {
+    filter(c, sr, 'hp', 2200, 0.7);
+    grains(c, sr, r, 0, n / sr - 0.02, Math.round((n / sr) * 30), 2500, 8000, 0.1, 0.004);
+  }
+  return out;
+}
+
+/** The stream past a buoy: gurgles and a chuckle of bubbles. */
+function stream(sr: number, r: Rng, n: number): Buf {
+  const out = brown(n, r);
+  filter(out, sr, 'bp', 350, 1);
+  drift(out, sr, 0.8, 0.3, r);
+  bubbles(out, sr, r, 0, n / sr - 0.1, Math.round((n / sr) * 18), 350, 1400, 0.25, 4, 0.15);
+  return out;
+}
+
+const eng = (len: number, sr: number, fire: number, pipe: number, cyl: number, rough: number): Texture => ({ len, sr, make: (s, r, n) => engine(s, r, n / s, () => fire * near(r, 1, 0.01), pipe, cyl, rough) });
+const air = (len: number, sr: number, colour: 'brown' | 'pink' | 'white', hz: number, lo: number): Texture => ({ len, sr, stereo: true, make: (s, r, n) => moving(s, r, n, colour, hz, lo) });
+
+export const TEXTURES: Record<string, Texture> = {
+  lapping_a: { len: 9.7, sr: 16000, stereo: true, make: (s, r, n) => lapping(s, r, n, 1) },
+  lapping_b: { len: 13.3, sr: 11025, stereo: true, make: (s, r, n) => lapping(s, r, n, 0.6) },
+  lapping_hull: { len: 7.9, sr: 11025, make: (s, r, n) => lapping(s, r, n, 0.8)[0] },
+  murmur: { len: 11.3, sr: 11025, stereo: true, make: (s, r, n) => murmur(s, r, n) },
+  wind_lo: air(12.7, 8000, 'brown', 0.12, 0.25),
+  wind_hi: air(8.9, 16000, 'white', 0.3, 0.1),
+  air: { len: 4.3, sr: 22050, make: (s, r, n) => drift(white(n, r), s, 2, 0.75, r) },
+  wires: { len: 10.1, sr: 16000, make: (s, r, n) => wires(s, r, n) },
+  hum: { len: 6.1, sr: 8000, make: (s, r, n) => hum(s, r, n) },
+  crackle: { len: 7.9, sr: 22050, stereo: true, make: (s, r, n) => crackle(s, r, n) },
+  hush: air(10.7, 8000, 'brown', 0.08, 0.5),
+  howl: air(11.9, 11025, 'brown', 0.09, 0.15),
+  howl_hi: air(7.3, 16000, 'white', 0.2, 0.05),
+  gen: eng(2.0, 11025, 30, 110, 6, 0.12),
+  gen_b: eng(2.9, 11025, 30, 95, 6, 0.15),
+  paddles: { len: 7.3, sr: 11025, make: (s, r, n) => paddles(s, r, n) },
+  paddle_engine: eng(3.7, 8000, 9, 80, 2, 0.1),
+  dmu: eng(3.1, 11025, 42, 140, 6, 0.12),
+  launch: eng(2.3, 11025, 55, 180, 4, 0.15),
+  wash: air(6.7, 11025, 'brown', 0.4, 0.4),
+  motor: { len: 3.7, sr: 16000, make: (s, r, n) => { const e = engine(s, r, n / s, () => 180, 700, 2, 0.05); const h = white(n, r); filter(h, s, 'hp', 4500); return mixInto(e, h, 0, 0.15); } },
+  tank: eng(3.3, 11025, 32, 70, 12, 0.25),
+  tracks: { len: 2.6, sr: 16000, make: (s, r, n) => tracks(s, r, n) },
+  heli: { len: 2.5, sr: 11025, make: (s, r, n) => blades(s, r, n) },
+  drum: eng(2.1, 11025, 60, 120, 2, 0.2),
+  car: eng(2.7, 11025, 35, 110, 4, 0.15),
+  tyres: air(5.3, 11025, 'pink', 0.6, 0.6),
+  leaves: { len: 9.3, sr: 16000, stereo: true, make: (s, r, n) => leaves(s, r, n) },
+  stream: { len: 6.9, sr: 16000, make: (s, r, n) => stream(s, r, n) },
+};
+
+export const BED_DEFS: Record<string, BedDef> = {
+  bed_water: { layers: [{ tex: 'lapping_a', db: -14 }, { tex: 'lapping_b', db: -18 }] },
+  bed_town: {
+    layers: [{ tex: 'murmur', db: -16 }],
+    events: [
+      { name: 'boot', every: [0.9, 3.5], gainDb: -12, rate: [0.9, 1.1], burst: [2, 6], gap: [0.45, 0.6], pan: 0.6 },
+      { name: 'door_far', every: [6, 18], gainDb: -2, pan: 0.8 },
+      { name: 'voice_far', every: [3, 9], gainDb: -2, pan: 0.8 },
+      { name: 'dog_far', every: [15, 40], gainDb: -2, burst: [1, 3], gap: [0.35, 0.6], pan: 0.9 },
+      { name: 'cart_far', every: [20, 50], gainDb: -2, pan: 0.7 },
+      { name: 'car_far', every: [10, 30], gainDb: -2, pan: 0.7 },
+    ],
+  },
+  bed_wind: {
+    layers: [
+      { tex: 'wind_lo', db: -20, dbTone: -8, filter: { type: 'bandpass', f: 300, fTone: 800, q: 0.6 } },
+      { tex: 'wind_hi', db: -40, dbTone: -22, filter: { type: 'bandpass', f: 1400, fTone: 2600, q: 1.2 } },
+    ],
+  },
+  bed_air: { layers: [{ tex: 'air', db: -32, dbTone: -10, filter: { type: 'bandpass', f: 350, fTone: 1750, q: 0.6 } }] },
+  bed_rigging: {
+    layers: [{ tex: 'wires', db: -30, dbTone: -20, rateTone: 1.25 }],
+    events: [
+      { name: 'halyard', every: [0.4, 2.2], gainDb: -2, rate: [0.8, 1.3], pan: 0.8 },
+      { name: 'creak', every: [3, 8], gainDb: -6, rate: [0.8, 1.2], pan: 0.6 },
+    ],
+  },
+  bed_gulls: {
+    layers: [],
+    events: [
+      { name: 'gull_far', every: [3, 11], gainDb: -4, rate: [0.85, 1.2], pan: 0.9 },
+      { name: 'gull_far', every: [14, 40], gainDb: -6, rate: [0.9, 1.15], burst: [2, 4], gap: [0.3, 0.9], pan: 0.9 },
+      { name: 'gull_mew', every: [12, 30], gainDb: -16, rate: [0.9, 1.1], pan: 0.9 },
+    ],
+  },
+  bed_hull: {
+    layers: [{ tex: 'hum', db: -18 }, { tex: 'lapping_hull', db: -26, filter: { type: 'lowpass', f: 500 } }],
+    events: [
+      { name: 'drip', every: [1.2, 4], gainDb: -6, rate: [0.8, 1.3], pan: 0.7 },
+      { name: 'pump', every: [5, 9], gainDb: -6, pan: 0.4 },
+      { name: 'creak', every: [6, 14], gainDb: -10, rate: [0.7, 0.9], pan: 0.7 },
+      { name: 'lap_hull', every: [2, 5], gainDb: -10, pan: 0.6 },
+    ],
+  },
+  bed_mud: {
+    layers: [{ tex: 'crackle', db: -26 }],
+    events: [
+      { name: 'mud_pop', every: [0.25, 1.5], gainDb: -6, rate: [0.7, 1.5], pan: 0.8 },
+      { name: 'tap', every: [2.5, 7], gainDb: -8, rate: [0.9, 1.1], burst: [2, 5], gap: [0.3, 0.5], pan: 0.5 },
+      { name: 'drip', every: [3, 9], gainDb: -10, rate: [0.8, 1.4], pan: 0.8 },
+    ],
+  },
+  bed_search: {
+    layers: [],
+    events: [
+      { name: 'whistle_far', every: [5, 12], gainDb: -4, rate: [0.95, 1.05], pan: 0.8 },
+      { name: 'boot', every: [1.5, 4], gainDb: -12, rate: [0.9, 1.1], burst: [3, 8], gap: [0.45, 0.6], pan: 0.7 },
+      { name: 'shout_far', every: [8, 20], gainDb: -6, pan: 0.8 },
+    ],
+  },
+  bed_boots: { layers: [], events: [{ name: 'boot', every: [0.45, 0.7], gainDb: -6, rate: [0.9, 1.1], pan: 0.3 }] },
+  bed_boots_steel: { layers: [], events: [{ name: 'boot_steel', every: [0.45, 0.75], gainDb: -6, rate: [0.9, 1.1], pan: 0.3 }] },
+  bed_fog: { layers: [{ tex: 'hush', db: -24, filter: { type: 'lowpass', f: 220 } }], events: [{ name: 'fog_signal', every: [20, 32], gainDb: -4 }] },
+  bed_gale: {
+    layers: [
+      { tex: 'howl', db: -24, dbTone: -12, filter: { type: 'bandpass', f: 380, fTone: 700, q: 2.5 } },
+      { tex: 'howl_hi', db: -40, dbTone: -28, filter: { type: 'bandpass', f: 900, fTone: 1500, q: 6 } },
+    ],
+  },
+  src_sub: { layers: [{ tex: 'gen', db: -18, rateTone: 1.4, filter: { type: 'lowpass', f: 400, fTone: 900 } }, { tex: 'gen_b', db: -24, rateTone: 1.4 }] },
+  src_paddles: {
+    layers: [
+      { tex: 'paddles', db: -32, dbTone: -16, rateTone: 1.3 },
+      { tex: 'paddle_engine', db: -22, dbTone: -18, rateTone: 1.3 },
+    ],
+    events: [{ name: 'chain', every: [5, 11], gainDb: -8, rate: [0.9, 1.1] }],
+  },
+  src_diesel: { layers: [{ tex: 'dmu', db: -18, dbTone: -14, rateTone: 2, filter: { type: 'lowpass', f: 600, fTone: 2000 } }] },
+  src_launch: { layers: [{ tex: 'launch', db: -18, dbTone: -15, rateTone: 1.6, filter: { type: 'lowpass', f: 600, fTone: 1500 } }, { tex: 'wash', db: -60, dbTone: -22, filter: { type: 'bandpass', f: 700, q: 0.8 } }] },
+  src_motor: { layers: [{ tex: 'motor', db: -24 }] },
+  src_buoy: {
+    layers: [{ tex: 'stream', db: -30 }],
+    events: [{ name: 'bell_buoy', every: [3, 7], gainDb: -4, rate: [0.97, 1.03] }],
+  },
+  src_tank: {
+    layers: [
+      { tex: 'tank', db: -16, dbTone: -16, rateTone: 1.5, filter: { type: 'lowpass', f: 500, fTone: 1200 } },
+      { tex: 'tracks', db: -40, dbTone: -20, rateTone: 1.6 },
+    ],
+    events: [{ name: 'track_squeal', every: [3, 9], gainDb: -6, rate: [0.9, 1.1], toneMin: 0.2 }],
+  },
+  src_heli: { layers: [{ tex: 'heli', db: -14, rateTone: 1.08 }] },
+  src_boom: { layers: [{ tex: 'drum', db: -20 }], events: [{ name: 'boom_chain', every: [1.2, 1.6], gainDb: -6 }] },
+  // New beds (foley): the road's traffic near the gull, halyards at the moorings, trees, the stream under a buoy, the
+  // yard at Sandquay, the station at Kingswear, the garrison's posts.
+  src_road: { layers: [{ tex: 'car', db: -20, dbTone: -16, rateTone: 1.8, filter: { type: 'lowpass', f: 700, fTone: 1800 } }, { tex: 'tyres', db: -50, dbTone: -24, filter: { type: 'bandpass', f: 700, q: 0.7 } }] },
+  bed_halyards: {
+    layers: [],
+    events: [
+      { name: 'halyard', every: [0.6, 3.5], gainDb: -4, rate: [0.8, 1.3], pan: 0.9, toneMin: 0.1 },
+      { name: 'rope_creak', every: [5, 14], gainDb: -8, rate: [0.8, 1.2], pan: 0.8 },
+    ],
+  },
+  bed_trees: { layers: [{ tex: 'leaves', db: -36, dbTone: -22 }] },
+  bed_stream: { layers: [{ tex: 'stream', db: -24 }] },
+  bed_yard: {
+    layers: [],
+    events: [
+      { name: 'yard_hammer', every: [4, 12], gainDb: -2, pan: 0.6 },
+      { name: 'yard_saw', every: [12, 30], gainDb: -4, pan: 0.6 },
+      { name: 'clank', every: [10, 30], gainDb: -4, pan: 0.6 },
+      { name: 'voice_far', every: [6, 16], gainDb: -4, pan: 0.6 },
+    ],
+  },
+  bed_station: {
+    layers: [],
+    events: [
+      { name: 'trolley', every: [15, 40], gainDb: 0, pan: 0.5 },
+      { name: 'voice_far', every: [5, 14], gainDb: -4, pan: 0.6 },
+      { name: 'door_far', every: [10, 25], gainDb: -2, pan: 0.6 },
+      { name: 'whistle_far', every: [40, 90], gainDb: -6, pan: 0.4 },
+    ],
+  },
+  bed_post: {
+    layers: [],
+    events: [
+      { name: 'wireless', every: [3, 6], gainDb: -2, pan: 0.2 },
+      { name: 'kettle', every: [40, 90], gainDb: -2, pan: 0.2 },
+      { name: 'tea', every: [15, 40], gainDb: -6, pan: 0.2 },
+      { name: 'voice_far', every: [6, 16], gainDb: 0, pan: 0.3 },
+    ],
+  },
+};
+
+/** Bake a texture: made long, crossfaded end into start so it loops without a seam, levelled to TEXTURE_RMS_DB. */
+export function bakeTexture(name: string): Baked {
+  const t = TEXTURES[name];
+  if (!t) throw new Error(`no texture ${name}`);
+  const n = Math.round(t.len * t.sr);
+  const x = Math.round(XFADE * t.sr);
+  const made = t.make(t.sr, rng(seedOf(name, 0)), n + x);
+  const raw = Array.isArray(made) ? made : [made];
+  const chans = raw.map((c) => {
+    const out = c.slice(0, n);
+    // The tail (n .. n+x) fades out over the head (0 .. x), which fades in: equal power.
+    for (let i = 0; i < x; i++) {
+      const k = i / x;
+      out[i] = out[i]! * Math.sin((k * Math.PI) / 2) + (c[n + i] ?? 0) * Math.cos((k * Math.PI) / 2);
+    }
+    return out;
+  });
+  // Remove any DC, then the level.
+  for (const c of chans) {
+    let m = 0;
+    for (let i = 0; i < c.length; i++) m += c[i]!;
+    m /= c.length;
+    for (let i = 0; i < c.length; i++) c[i] = c[i]! - m;
+  }
+  const rms = Math.sqrt(chans.reduce((s, c) => s + rmsOf(c) ** 2, 0) / chans.length);
+  const g = rms > 0 ? Math.pow(10, TEXTURE_RMS_DB / 20) / rms : 1;
+  for (const c of chans) scale(c, g);
+  return { sr: t.sr, chans };
+}
+
+/** The textures a bed needs. */
+export function texturesOf(bed: string): string[] {
+  return [...new Set((BED_DEFS[bed]?.layers ?? []).map((l) => l.tex))];
+}
+
+/** Every one-shot a bed scatters. */
+export function eventsOf(bed: string): string[] {
+  return [...new Set((BED_DEFS[bed]?.events ?? []).map((e) => e.name))];
+}

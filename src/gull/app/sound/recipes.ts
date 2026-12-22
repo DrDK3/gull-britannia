@@ -146,73 +146,73 @@ const bell = (f: number, at: number, d: number, peak: number): ToneLayer[] =>
 
 export const RECIPES: Record<string, Recipe> = {
   // ---- the gull
-  flap: { group: 'gull', note: 'One wingbeat: a soft whump of air.', len: 0.17, layers: [hiss(0.01, 0.13, 0.45, bp(700, 1.2)), tone('sine', [[0, 120], [0.1, 80]], 0.01, 0.1, 0.12)] },
-  land: { group: 'gull', note: 'Touching down.', len: 0.15, layers: [tone('sine', [[0, 140], [0.12, 60]], 0.005, 0.12, 0.45), hiss(0.005, 0.08, 0.22, lp(900))] },
-  splash: { group: 'gull', note: 'Into the water.', len: 0.52, layers: [hiss(0.01, 0.45, 0.45, lp(2500, 0.8, 400)), tone('sine', [[0, 500], [0.15, 150]], 0.005, 0.15, 0.2)] },
-  paddle: { group: 'gull', note: 'A paddle of webbed feet on the surface.', len: 0.16, layers: [hiss(0.01, 0.12, 0.18, bp(900, 1.5, 500)), tone('sine', [[0, 420], [0.08, 260]], 0.004, 0.07, 0.06)] },
-  plop: { group: 'gull', note: 'A dropping into the water.', len: 0.12, layers: [tone('sine', [[0, 900], [0.09, 250]], 0.003, 0.09, 0.35)] },
-  bonk: { group: 'gull', note: 'Hitting something solid.', len: 0.2, layers: [tone('square', [[0, 320], [0.16, 110]], 0.003, 0.16, 0.28, { filter: lp(1400, 1) }), hiss(0.002, 0.05, 0.25)] },
-  skim: { group: 'gull', note: 'Feet skimming the water.', len: 0.36, layers: [hiss(0.02, 0.3, 0.26, hp(2500))] },
-  poop: { group: 'gull', note: 'Bombs away (a modest sound).', len: 0.08, layers: [tone('sine', [[0, 950], [0.06, 480]], 0.003, 0.06, 0.22)] },
-  splat: { group: 'gull', note: 'A hit.', len: 0.17, layers: [hiss(0.002, 0.15, 0.5, { type: 'lowpass', f: 1100, q: 1, track: true }), tone('sine', [[0, 220], [0.12, 70]], 0.002, 0.12, 0.35)] },
-  grab: { group: 'gull', note: 'Picking something up.', len: 0.1, layers: [tone('triangle', [[0, 520], [0.08, 920]], 0.003, 0.08, 0.32)] },
-  gulp: { group: 'gull', note: 'Swallowing.', len: 0.3, layers: [tone('sine', [[0, 320], [0.28, 110]], 0.01, 0.27, 0.42, { vib: { hz: 18, depth: 40 } })] },
-  squawk: { group: 'gull', note: 'The long call: kyow-kyow-kyow.', len: 0.58, layers: [kyow(0), kyow(0.19), kyow(0.38)] },
-  flock: { group: 'gull', note: 'Gulls answering.', len: 1.0, layers: [ref('squawk', 0, 0.85, -3), ref('squawk', 0.13, 0.94, -4), ref('squawk', 0.26, 1.03, -5), ref('squawk', 0.39, 1.12, -6)] },
-  gull_far: { group: 'world', note: 'Another gull, some way off.', len: 0.62, ref: 40, layers: [kyow(0, 0.14), kyow(0.21, 0.12), kyow(0.42, 0.1)] },
-  step_roof: { group: 'gull', note: 'A gull’s foot on slate.', len: 0.08, layers: step(300, bp(3200, 2), 0.12, 0.05) },
-  step_quay: { group: 'gull', note: 'A gull’s foot on stone.', len: 0.08, layers: step(220, bp(2400, 1.5), 0.08, 0.05) },
-  step_wood: { group: 'gull', note: 'A gull’s foot on planks.', len: 0.1, layers: step(180, bp(1100, 2), 0.1, 0.07) },
-  step_steel: { group: 'gull', note: 'A gull’s foot on steel plate: it rings.', len: 0.32, layers: [...step(260, bp(4200, 3), 0.1, 0.05), tone('sine', 1740, 0.002, 0.28, 0.035), tone('sine', 2610, 0.002, 0.2, 0.025)] },
-  step_mud: { group: 'gull', note: 'A gull’s foot in the mud: a small suck.', len: 0.14, layers: [hiss(0.01, 0.1, 0.14, lp(600, 2, 250)), tone('sine', [[0, 180], [0.1, 320]], 0.02, 0.08, 0.08)] },
+  flap: { group: 'gull', note: 'One wingbeat: a soft whump of air.', len: 0.4, layers: [hiss(0.01, 0.13, 0.45, bp(700, 1.2)), tone('sine', [[0, 120], [0.1, 80]], 0.01, 0.1, 0.12)] },
+  land: { group: 'gull', note: 'Touching down.', len: 0.55, layers: [tone('sine', [[0, 140], [0.12, 60]], 0.005, 0.12, 0.45), hiss(0.005, 0.08, 0.22, lp(900))] },
+  splash: { group: 'gull', note: 'Into the water.', len: 1.3, layers: [hiss(0.01, 0.45, 0.45, lp(2500, 0.8, 400)), tone('sine', [[0, 500], [0.15, 150]], 0.005, 0.15, 0.2)] },
+  paddle: { group: 'gull', note: 'A paddle of webbed feet on the surface.', len: 0.3, layers: [hiss(0.01, 0.12, 0.18, bp(900, 1.5, 500)), tone('sine', [[0, 420], [0.08, 260]], 0.004, 0.07, 0.06)] },
+  plop: { group: 'gull', note: 'A dropping into the water.', len: 0.45, layers: [tone('sine', [[0, 900], [0.09, 250]], 0.003, 0.09, 0.35)] },
+  bonk: { group: 'gull', note: 'Hitting something solid.', len: 0.5, layers: [tone('square', [[0, 320], [0.16, 110]], 0.003, 0.16, 0.28, { filter: lp(1400, 1) }), hiss(0.002, 0.05, 0.25)] },
+  skim: { group: 'gull', note: 'Feet skimming the water.', len: 0.55, layers: [hiss(0.02, 0.3, 0.26, hp(2500))] },
+  poop: { group: 'gull', note: 'Bombs away (a modest sound).', len: 0.13, layers: [tone('sine', [[0, 950], [0.06, 480]], 0.003, 0.06, 0.22)] },
+  splat: { group: 'gull', note: 'A hit.', len: 0.35, layers: [hiss(0.002, 0.15, 0.5, { type: 'lowpass', f: 1100, q: 1, track: true }), tone('sine', [[0, 220], [0.12, 70]], 0.002, 0.12, 0.35)] },
+  grab: { group: 'gull', note: 'Picking something up.', len: 0.2, layers: [tone('triangle', [[0, 520], [0.08, 920]], 0.003, 0.08, 0.32)] },
+  gulp: { group: 'gull', note: 'Swallowing.', len: 0.5, layers: [tone('sine', [[0, 320], [0.28, 110]], 0.01, 0.27, 0.42, { vib: { hz: 18, depth: 40 } })] },
+  squawk: { group: 'gull', note: 'The long call: kyow-kyow-kyow.', len: 1.6, layers: [kyow(0), kyow(0.19), kyow(0.38)] },
+  flock: { group: 'gull', note: 'Gulls answering.', len: 2, layers: [ref('squawk', 0, 0.85, -3), ref('squawk', 0.13, 0.94, -4), ref('squawk', 0.26, 1.03, -5), ref('squawk', 0.39, 1.12, -6)] },
+  gull_far: { group: 'world', note: 'Another gull, some way off.', len: 3.2, ref: 40, layers: [kyow(0, 0.14), kyow(0.21, 0.12), kyow(0.42, 0.1)] },
+  step_roof: { group: 'gull', note: 'A gull’s foot on slate.', len: 0.12, layers: step(300, bp(3200, 2), 0.12, 0.05) },
+  step_quay: { group: 'gull', note: 'A gull’s foot on stone.', len: 0.1, layers: step(220, bp(2400, 1.5), 0.08, 0.05) },
+  step_wood: { group: 'gull', note: 'A gull’s foot on planks.', len: 0.16, layers: step(180, bp(1100, 2), 0.1, 0.07) },
+  step_steel: { group: 'gull', note: 'A gull’s foot on steel plate: it rings.', len: 0.4, layers: [...step(260, bp(4200, 3), 0.1, 0.05), tone('sine', 1740, 0.002, 0.28, 0.035), tone('sine', 2610, 0.002, 0.2, 0.025)] },
+  step_mud: { group: 'gull', note: 'A gull’s foot in the mud: a small suck.', len: 0.25, layers: [hiss(0.01, 0.1, 0.14, lp(600, 2, 250)), tone('sine', [[0, 180], [0.1, 320]], 0.02, 0.08, 0.08)] },
 
   // ---- people
-  huh: { group: 'people', note: 'A man taking notice: "Huh?"', len: 0.32, layers: [tone('sawtooth', [[0, 150], [0.3, 230]], 0.02, 0.28, 0.45, { filter: bp(900, 3) })] },
-  whistle: { group: 'people', note: 'A sentry’s pea whistle.', len: 0.67, ref: 30, caption: 'Whistle', layers: [tone('sine', 2600, 0.01, 0.6, 0.22, { vib: { hz: 26, depth: 180 } })] },
+  huh: { group: 'people', note: 'A man taking notice: "Huh?"', len: 0.45, layers: [tone('sawtooth', [[0, 150], [0.3, 230]], 0.02, 0.28, 0.45, { filter: bp(900, 3) })] },
+  whistle: { group: 'people', note: 'A sentry’s pea whistle.', len: 0.9, ref: 30, caption: 'Whistle', layers: [tone('sine', 2600, 0.01, 0.6, 0.22, { vib: { hz: 26, depth: 180 } })] },
   // File 2's band (agent parade2): at the break the cornets split on a sour note and stop, and the bass drum goes on alone
   // for two bars (the music's own drum, audio.ts bandFalter); then the bandmaster's two taps on his stand and the band
   // picks it up again.
   band_falter: { group: 'mission', note: 'The band at the break: a cornet cracks on a sour note and gives up.', len: 1.0, ref: 40, caption: 'The band stops, a drum plays on', layers: [...brass([74, 75], 0, 0.02, 0.18, 0.35, 0.07, 2400), tone('sawtooth', [[0, midi(73)], [0.55, midi(66)]], 0.01, 0.5, 0.05, { at: 0.3, filter: lp(1800, 1) })] },
   band_resume: { group: 'mission', note: 'The bandmaster’s baton on his stand, twice: from letter B.', len: 0.5, ref: 30, caption: 'The band starts again', layers: [0, 0.27].flatMap((at) => [tone('triangle', 1900, 0.001, 0.05, 0.08, { at }), hiss(0.001, 0.03, 0.1, bp(3000, 2), { at })]) },
-  whistle_far: { group: 'file3', note: 'A searcher’s whistle, across the mud.', len: 0.5, ref: 60, layers: [tone('sine', 2450, 0.02, 0.22, 0.09, { vib: { hz: 24, depth: 150 } }), tone('sine', 2450, 0.02, 0.18, 0.08, { at: 0.28, vib: { hz: 24, depth: 150 } })] },
-  throw: { group: 'people', note: 'Something thrown.', len: 0.4, layers: [hiss(0.05, 0.3, 0.45, bp(400, 2, 1800))] },
-  tea: { group: 'people', note: 'A cup and saucer, and tea.', len: 0.3, layers: [tone('sine', 2100, 0.002, 0.15, 0.22), hiss(0.01, 0.25, 0.26, bp(1600), { at: 0.03 })] },
+  whistle_far: { group: 'file3', note: 'A searcher’s whistle, across the mud.', len: 0.6, ref: 60, layers: [tone('sine', 2450, 0.02, 0.22, 0.09, { vib: { hz: 24, depth: 150 } }), tone('sine', 2450, 0.02, 0.18, 0.08, { at: 0.28, vib: { hz: 24, depth: 150 } })] },
+  throw: { group: 'people', note: 'Something thrown.', len: 0.5, layers: [hiss(0.05, 0.3, 0.45, bp(400, 2, 1800))] },
+  tea: { group: 'people', note: 'A cup and saucer, and tea.', len: 1, layers: [tone('sine', 2100, 0.002, 0.15, 0.22), hiss(0.01, 0.25, 0.26, bp(1600), { at: 0.03 })] },
   // Round "people": the town answering a gull (src/gull/game/townsfolk.ts).
   // handoff: (people) the townspeople's answers to the gull (src/gull/game/townsfolk.ts).
-  shoo: { group: 'people', note: 'A townsperson shooing a gull off: "Shoo!"', len: 0.45, ref: 15, caption: 'Shoo', layers: [hiss(0.03, 0.35, 0.5, bp(2600, 1.5)), tone('sawtooth', [[0, 210], [0.3, 170]], 0.02, 0.3, 0.2, { filter: bp(800, 3) })] },
-  oi: { group: 'people', note: 'A man hit from above: "Oi!"', len: 0.4, ref: 20, caption: 'Oi', layers: [tone('sawtooth', [[0, 180], [0.12, 240], [0.35, 200]], 0.02, 0.33, 0.5, { filter: bp(1000, 3) })] },
-  gasp: { group: 'people', note: 'Someone startled by a gull: a sharp breath in.', len: 0.3, ref: 10, layers: [hiss(0.01, 0.25, 0.35, bp(1800, 2)), tone('sine', [[0, 520], [0.2, 700]], 0.01, 0.2, 0.08)] },
-  whoop: { group: 'people', note: 'A child running at a gull, delighted.', len: 0.45, ref: 12, caption: 'Child whoops', layers: [tone('triangle', [[0, 500], [0.25, 900]], 0.02, 0.35, 0.3, { filter: bp(1200, 2) })] },
-  kick: { group: 'people', note: 'A shoe swung at a gull, and missing: a swish of air.', len: 0.25, ref: 10, layers: [hiss(0.02, 0.18, 0.4, bp(700, 1.2, 1500))] },
-  stomp: { group: 'people', note: 'A boot stamped.', len: 0.08, layers: [hiss(0.002, 0.06, 0.4, lp(600))] },
-  boot: { group: 'people', note: 'A soldier’s boot on the street.', len: 0.1, ref: 12, layers: [hiss(0.002, 0.06, 0.2, lp(700)), tone('sine', [[0, 110], [0.06, 70]], 0.002, 0.06, 0.12)] },
-  boot_steel: { group: 'file4', note: 'A sea boot on a steel deck.', len: 0.3, ref: 12, layers: [hiss(0.002, 0.05, 0.18, lp(900)), tone('sine', 820, 0.002, 0.25, 0.04), tone('sine', 1310, 0.002, 0.2, 0.03)] },
-  tell: { group: 'people', note: 'A man’s tell: he is about to turn. A small clearing of the throat.', len: 0.3, layers: [hiss(0.02, 0.1, 0.25, bp(500, 3)), tone('sawtooth', [[0, 120], [0.16, 105]], 0.03, 0.18, 0.25, { at: 0.06, filter: bp(700, 4) })] },
-  bark: { group: 'file5', note: 'Comrade Coco the dachshund: two short yaps, in German.', len: 0.3, ref: 20, caption: 'Dog barks, nobody listens', layers: [0, 0.17].flatMap((at) => [tone('sawtooth', [[0, 620], [0.1, 380]], 0.005, 0.09, 0.4, { at, filter: { type: 'bandpass', f: 1100, q: 2.5, track: true } }), hiss(0.003, 0.05, 0.12, bp(1800, 1.5), { at })]) },
+  shoo: { group: 'people', note: 'A townsperson shooing a gull off: "Shoo!"', len: 0.6, ref: 15, caption: 'Shoo', layers: [hiss(0.03, 0.35, 0.5, bp(2600, 1.5)), tone('sawtooth', [[0, 210], [0.3, 170]], 0.02, 0.3, 0.2, { filter: bp(800, 3) })] },
+  oi: { group: 'people', note: 'A man hit from above: "Oi!"', len: 0.45, ref: 20, caption: 'Oi', layers: [tone('sawtooth', [[0, 180], [0.12, 240], [0.35, 200]], 0.02, 0.33, 0.5, { filter: bp(1000, 3) })] },
+  gasp: { group: 'people', note: 'Someone startled by a gull: a sharp breath in.', len: 0.35, ref: 10, layers: [hiss(0.01, 0.25, 0.35, bp(1800, 2)), tone('sine', [[0, 520], [0.2, 700]], 0.01, 0.2, 0.08)] },
+  whoop: { group: 'people', note: 'A child running at a gull, delighted.', len: 0.55, ref: 12, caption: 'Child whoops', layers: [tone('triangle', [[0, 500], [0.25, 900]], 0.02, 0.35, 0.3, { filter: bp(1200, 2) })] },
+  kick: { group: 'people', note: 'A shoe swung at a gull, and missing: a swish of air.', len: 0.35, ref: 10, layers: [hiss(0.02, 0.18, 0.4, bp(700, 1.2, 1500))] },
+  stomp: { group: 'people', note: 'A boot stamped.', len: 0.3, layers: [hiss(0.002, 0.06, 0.4, lp(600))] },
+  boot: { group: 'people', note: 'A soldier’s boot on the street.', len: 0.3, ref: 12, layers: [hiss(0.002, 0.06, 0.2, lp(700)), tone('sine', [[0, 110], [0.06, 70]], 0.002, 0.06, 0.12)] },
+  boot_steel: { group: 'file4', note: 'A sea boot on a steel deck.', len: 0.45, ref: 12, layers: [hiss(0.002, 0.05, 0.18, lp(900)), tone('sine', 820, 0.002, 0.25, 0.04), tone('sine', 1310, 0.002, 0.2, 0.03)] },
+  tell: { group: 'people', note: 'A man’s tell: he is about to turn. A small clearing of the throat.', len: 0.45, layers: [hiss(0.02, 0.1, 0.25, bp(500, 3)), tone('sawtooth', [[0, 120], [0.16, 105]], 0.03, 0.18, 0.25, { at: 0.06, filter: bp(700, 4) })] },
+  bark: { group: 'file5', note: 'Comrade Coco the dachshund: two short yaps, in German.', len: 0.45, ref: 20, caption: 'Dog barks, nobody listens', layers: [0, 0.17].flatMap((at) => [tone('sawtooth', [[0, 620], [0.1, 380]], 0.005, 0.09, 0.4, { at, filter: { type: 'bandpass', f: 1100, q: 2.5, track: true } }), hiss(0.003, 0.05, 0.12, bp(1800, 1.5), { at })]) },
 
   // ---- the mission's own cues
-  deliver: { group: 'mission', note: 'Delivered.', len: 0.65, layers: [660, 990].map((f, i) => tone('triangle', f, 0.005, 0.4, 0.3, { at: i * 0.12 })) },
-  objective: { group: 'mission', note: 'An order done: a little rising arpeggio.', len: 0.7, layers: [523.3, 659.3, 784, 1046.5].map((f, i) => tone('triangle', f, 0.005, 0.35, 0.2, { at: i * 0.08 })) },
-  medal: { group: 'mission', note: '(medals) An award: a small bell twice over a quiet brass chord, for the Committee’s grudging pleasure.', len: 1.5, layers: [...bell(midi(79), 0, 0.9, 0.06), ...bell(midi(84), 0.16, 1.2, 0.06), ...brass([60, 64, 67], 0.16, 0.03, 0.35, 0.6, 0.035, 1400)] },
-  tag: { group: 'mission', note: 'Someone tagged.', len: 0.2, layers: [1200, 1600].map((f, i) => tone('sine', f, 0.003, 0.07, 0.25, { at: i * 0.09 })) },
-  gust: { group: 'world', note: 'A gust on its way: a rush that swells over a second and a half, rising.', len: 2.0, caption: 'Gust coming', layers: [hiss(1.1, 0.7, 0.32, bp(300, 0.8, 1100), { color: 'brown' }), hiss(1.2, 0.6, 0.1, hp(2000))] },
+  deliver: { group: 'mission', note: 'Delivered.', len: 0.53, layers: [660, 990].map((f, i) => tone('triangle', f, 0.005, 0.4, 0.3, { at: i * 0.12 })) },
+  objective: { group: 'mission', note: 'An order done: a little rising arpeggio.', len: 0.95, layers: [523.3, 659.3, 784, 1046.5].map((f, i) => tone('triangle', f, 0.005, 0.35, 0.2, { at: i * 0.08 })) },
+  medal: { group: 'mission', note: '(medals) An award: a small bell twice over a quiet brass chord, for the Committee’s grudging pleasure.', len: 1.4, layers: [...bell(midi(79), 0, 0.9, 0.06), ...bell(midi(84), 0.16, 1.2, 0.06), ...brass([60, 64, 67], 0.16, 0.03, 0.35, 0.6, 0.035, 1400)] },
+  tag: { group: 'mission', note: 'Someone tagged.', len: 0.25, layers: [1200, 1600].map((f, i) => tone('sine', f, 0.003, 0.07, 0.25, { at: i * 0.09 })) },
+  gust: { group: 'world', note: 'A gust on its way: a rush that swells over a second and a half, rising.', len: 2, caption: 'Gust coming', layers: [hiss(1.1, 0.7, 0.32, bp(300, 0.8, 1100), { color: 'brown' }), hiss(1.2, 0.6, 0.1, hp(2000))] },
   alert: { group: 'alert', note: 'Spotted: a stab of muted brass (also the submarine’s klaxon, three times).', len: 0.55, layers: brass([58, 61, 65, 70], 0, 0.01, 0, 0.5, 0.11, 1800) },
-  lost: { group: 'alert', note: 'Line of sight broken.', len: 0.5, layers: [tone('triangle', [[0, 620], [0.45, 300]], 0.01, 0.45, 0.32)] },
+  lost: { group: 'alert', note: 'Line of sight broken.', len: 0.55, layers: [tone('triangle', [[0, 620], [0.45, 300]], 0.01, 0.45, 0.32)] },
   spotted: { group: 'file6', note: 'The searchlight finds you: a relay’s snap and a bright electric zing.', len: 0.6, caption: 'Searchlight on you', layers: [hiss(0.001, 0.03, 0.45, hp(1500)), tone('square', [[0, 90], [0.05, 60]], 0.002, 0.05, 0.22, { filter: lp(600) }), tone('sawtooth', [[0, 1800], [0.5, 2400]], 0.01, 0.5, 0.06, { at: 0.02, filter: bp(2200, 4) })] },
-  light_lost: { group: 'file6', note: 'The searchlight lets you go: the relay drops out.', len: 0.25, layers: [hiss(0.001, 0.025, 0.3, hp(1200)), tone('square', [[0, 70], [0.15, 45]], 0.002, 0.15, 0.12, { filter: lp(400) })] },
+  light_lost: { group: 'file6', note: 'The searchlight lets you go: the relay drops out.', len: 0.3, layers: [hiss(0.001, 0.025, 0.3, hp(1200)), tone('square', [[0, 70], [0.15, 45]], 0.002, 0.15, 0.12, { filter: lp(400) })] },
 
-  // ---- the alert ladder: each rung its own cue. Up is brass, rising and louder; down is a falling woodwind pair.
+  // ---- the alert ladder: each rung its own cue. Up is bells and then the alarm; down is wood blocks, falling.
   rung_up_1: { group: 'alert', note: 'Ladder up to Suspicious: two muted brass notes, a fourth up.', len: 0.75, caption: 'Alert up: suspicious', layers: [...brass([62], 0, 0.02, 0.12, 0.2, 0.12), ...brass([67], 0.22, 0.02, 0.2, 0.3, 0.12)] },
   rung_up_2: { group: 'alert', note: 'Ladder up to Searching: three rising notes and a snare.', len: 0.95, caption: 'Alert up: searching', layers: [...brass([62], 0, 0.02, 0.08, 0.15, 0.11), ...brass([67], 0.16, 0.02, 0.08, 0.15, 0.11), ...brass([70, 74], 0.32, 0.02, 0.25, 0.35, 0.1, 2200), hiss(0.002, 0.14, 0.22, bp(1800, 0.8), { at: 0.32 })] },
   rung_up_3: { group: 'alert', note: 'Ladder up to Alarmed: a full brass chord over a bass drum.', len: 1.15, caption: 'Alert up: alarmed', layers: [...brass([50, 57, 62, 65, 69], 0, 0.015, 0.4, 0.6, 0.075, 2600), tone('sine', [[0, 90], [0.3, 45]], 0.003, 0.35, 0.4), hiss(0.002, 0.2, 0.2, bp(1600, 0.8))] },
   rung_top: { group: 'alert', note: 'Top of the ladder: the game is up. A falling brass cluster and a drum.', len: 1.6, caption: 'Lockdown', layers: [...brass([50, 56, 62, 63], 0, 0.01, 0.3, 1.1, 0.08, 2400).map((l) => ({ ...l, pitch: [[0, (l.pitch[0] as [number, number])[1]], [1.3, (l.pitch[0] as [number, number])[1] * 0.84]] as Pitch })), tone('sine', [[0, 80], [0.6, 40]], 0.003, 0.8, 0.45)] },
   rung_down_2: { group: 'alert', note: 'Ladder down to Searching: two soft falling notes.', len: 0.8, caption: 'Alert down: searching', layers: [tone('triangle', midi(76), 0.02, 0.3, 0.16), tone('triangle', midi(72), 0.02, 0.4, 0.16, { at: 0.25 })] },
   rung_down_1: { group: 'alert', note: 'Ladder down to Suspicious: two soft notes, lower.', len: 0.8, caption: 'Alert down: suspicious', layers: [tone('triangle', midi(72), 0.02, 0.3, 0.15), tone('triangle', midi(67), 0.02, 0.4, 0.15, { at: 0.25 })] },
-  rung_down_0: { group: 'alert', note: 'Ladder down to Calm: three falling notes coming to rest.', len: 1.0, caption: 'Alert down: calm', layers: [tone('triangle', midi(72), 0.02, 0.25, 0.14), tone('triangle', midi(67), 0.02, 0.25, 0.14, { at: 0.2 }), tone('triangle', midi(60), 0.02, 0.45, 0.16, { at: 0.4 })] },
+  rung_down_0: { group: 'alert', note: 'Ladder down to Calm: three falling notes coming to rest.', len: 1, caption: 'Alert down: calm', layers: [tone('triangle', midi(72), 0.02, 0.25, 0.14), tone('triangle', midi(67), 0.02, 0.25, 0.14, { at: 0.2 }), tone('triangle', midi(60), 0.02, 0.45, 0.16, { at: 0.4 })] },
 
   // ---- world
   // (movers) A driver stopped for a gull in the road: two short parps of a 1960s horn, a little out of tune with itself.
-  car_horn: { group: 'world', note: 'A car’s horn: two short parps, waiting for a gull to move.', len: 0.62, ref: 30, caption: 'Car horn', layers: [0, 0.3].flatMap((at) => [tone('square', 415, 0.01, 0.06, 0.07, { at, hold: 0.14, detune: 12, filter: lp(1600, 1.2) }), tone('sawtooth', 523, 0.01, 0.06, 0.04, { at, hold: 0.14, filter: lp(1800, 1) })]) },
+  car_horn: { group: 'world', note: 'A car’s horn: two short parps, waiting for a gull to move.', len: 0.7, ref: 30, caption: 'Car horn', layers: [0, 0.3].flatMap((at) => [tone('square', 415, 0.01, 0.06, 0.07, { at, hold: 0.14, detune: 12, filter: lp(1600, 1.2) }), tone('sawtooth', 523, 0.01, 0.06, 0.04, { at, hold: 0.14, filter: lp(1800, 1) })]) },
   // handoff: (jets) the Air Regiment's low passes (src/gull/game/jetsPlay.ts). The approach is played four times as it
   // grows, louder each time; the pass is the loudest second in the game; the rumble goes away to the sea.
   jet_approach: { group: 'world', note: 'Jet engines far up the river: a rumble and a thin whine, growing.', len: 3.4, caption: 'Jets coming down the river', layers: [hiss(1.4, 2.0, 0.34, lp(260, 0.8, 520), { color: 'brown' }), tone('sine', [[0, 2300], [3.2, 2600]], 1.6, 1.8, 0.035, { vib: { hz: 5, depth: 12 } })] },
@@ -222,7 +222,7 @@ export const RECIPES: Record<string, Recipe> = {
   // Gull Britannia: (the lead, O-30) the garrison's tank lays its gun and fires a practice round (src/gull/game/garrisonPlay.ts).
   tank_turret: { group: 'world', note: 'A tank’s turret coming round: a clank, and an electric whine that settles.', len: 1.5, ref: 45, caption: 'Tank turret turning', layers: [hiss(0.002, 0.08, 0.2, bp(900, 2)), tone('sawtooth', [[0, 190], [0.35, 330], [1.3, 315]], 0.08, 0.3, 0.05, { hold: 0.9, filter: lp(1400, 1.2) }), tone('sine', [[0, 95], [1.3, 105]], 0.1, 0.3, 0.05, { hold: 0.9 })] },
   tank_gun: { group: 'world', note: 'A tank’s gun firing a practice round: a flat crack, a thump, and the echo off the hills across the river.', len: 2.8, ref: 220, caption: 'Tank gun fires', layers: [hiss(0.001, 0.09, 0.3, hp(1500)), tone('sine', [[0, 150], [0.3, 38]], 0.002, 0.45, 0.36), hiss(0.005, 0.5, 0.28, lp(700, 0.8, 160), { color: 'brown' }), hiss(0.2, 1.7, 0.15, lp(380, 0.8, 120), { at: 0.6, color: 'brown' })] },
-  chalk_puff: { group: 'world', note: 'A practice round bursting: a dull slap and a hiss of chalk.', len: 0.75, ref: 110, caption: 'Chalk round bursts', layers: [tone('sine', [[0, 190], [0.12, 70]], 0.002, 0.2, 0.3), hiss(0.004, 0.55, 0.26, bp(1400, 0.8))] },
+  chalk_puff: { group: 'world', note: 'A practice round bursting: a dull slap and a hiss of chalk.', len: 0.8, ref: 110, caption: 'Chalk round bursts', layers: [tone('sine', [[0, 190], [0.12, 70]], 0.002, 0.2, 0.3), hiss(0.004, 0.55, 0.26, bp(1400, 0.8))] },
   // Gull Britannia: (the lead, O-74) a missile battery's practice firing (src/gull/game/samPlay.ts): the siren is the
   // warning and carries across the harbour; the launch is heard from the far bank; the pass is for a near miss.
   sam_siren: { group: 'world', note: 'A hand-cranked siren at the missile battery: it winds up, holds and runs down.', len: 3.4, ref: 320, caption: 'Battery siren', layers: [tone('sawtooth', [[0, 210], [1.0, 640], [2.4, 660], [3.3, 230]], 0.4, 0.9, 0.16, { hold: 2.0, filter: lp(1700, 1.1) }), tone('sine', [[0, 105], [1.0, 320], [2.4, 330], [3.3, 115]], 0.4, 0.9, 0.1, { hold: 2.0 })] },
@@ -232,41 +232,66 @@ export const RECIPES: Record<string, Recipe> = {
   // Gull Britannia: (helicopters) under a helicopter's rotor (src/gull/game/helicoptersPlay.ts).
   heli_wash: { group: 'world', note: 'Under a helicopter’s rotor: a heavy, beating gust.', len: 1.2, ref: 30, caption: 'Rotor downwash', layers: [hiss(0.04, 1.1, 0.4, bp(360, 0.7, 150), { color: 'brown' }), hiss(0.02, 0.6, 0.14, hp(1500))] },
   jet_strike: { group: 'world', note: 'A bird strike: a thump on the airframe, the engine coughing twice, feathers.', len: 2.2, ref: 120, caption: 'Bird strike', layers: [tone('sine', [[0, 120], [0.2, 45]], 0.003, 0.3, 0.4), hiss(0.002, 0.12, 0.3, lp(1200)), ...[0.45, 0.9].flatMap((at) => [hiss(0.01, 0.22, 0.3, lp(500), { at, color: 'brown' }), tone('square', [[0, 90], [0.15, 60]], 0.005, 0.2, 0.08, { at, filter: lp(700) })]), hiss(0.05, 0.9, 0.08, bp(4200, 2), { at: 1.1 })] },
-  feathers: { group: 'world', note: 'A puff of feathers and an indignant gull.', len: 0.9, ref: 25, caption: 'Feathers fly', layers: [...[0, 0.12, 0.27].map((at) => hiss(0.01, 0.16, 0.16, bp(3800, 1.6), { at })), tone('triangle', [[0, 1250], [0.4, 900]], 0.02, 0.4, 0.08, { at: 0.3 })] },
+  feathers: { group: 'world', note: 'A puff of feathers and an indignant gull.', len: 0.95, ref: 25, caption: 'Feathers fly', layers: [...[0, 0.12, 0.27].map((at) => hiss(0.01, 0.16, 0.16, bp(3800, 1.6), { at })), tone('triangle', [[0, 1250], [0.4, 900]], 0.02, 0.4, 0.08, { at: 0.3 })] },
   // handoff: (trains) the Kingswear branch (src/gull/game/trains.ts): the guard's whistle before the off, the doors
   // slammed shut, and the rail joints under a passing train (two bogies over each joint: diddly-dum).
   // (the lead, O-38) PS Duke of Devonshire's steam whistle: three short blasts as she goes astern from her buoy, one long as she goes ahead.
   steamer_astern: { group: 'world', note: 'Three short blasts on a steam whistle: her engines are going astern.', len: 2.4, ref: 260, caption: 'Three short blasts on a steam whistle', layers: [0, 0.75, 1.5].flatMap((at) => [tone('sine', [[0, 615], [0.09, 660]], 0.04, 0.16, 0.09, { at, hold: 0.36, vib: { hz: 6, depth: 5 } }), tone('triangle', 990, 0.04, 0.16, 0.03, { at, hold: 0.36 }), hiss(0.03, 0.2, 0.06, bp(1900, 1.2), { at, hold: 0.36 })]) },
   steamer_whistle: { group: 'world', note: 'One long blast on a steam whistle: she is under way.', len: 2.8, ref: 260, caption: 'A long blast on a steam whistle', layers: [tone('sine', [[0, 610], [0.14, 660], [2.0, 655], [2.4, 600]], 0.06, 0.35, 0.09, { hold: 1.9, vib: { hz: 6, depth: 5 } }), tone('triangle', 990, 0.06, 0.35, 0.03, { hold: 1.9 }), hiss(0.05, 0.4, 0.06, bp(1900, 1.2), { hold: 1.9 })] },
   guard_whistle: { group: 'world', note: 'The guard’s whistle: one long trilled blast before the train leaves.', len: 1.15, ref: 40, caption: 'Whistle on the platform', layers: [tone('sine', 2850, 0.02, 0.18, 0.1, { hold: 0.8, vib: { hz: 28, depth: 170 } }), hiss(0.02, 0.18, 0.05, bp(3000, 2), { hold: 0.8 })] },
-  doors_slam: { group: 'world', note: 'Carriage doors slammed shut along the train, one after another.', len: 1.2, ref: 40, caption: 'Doors slam', layers: [0, 0.32, 0.8].flatMap((at, i) => [tone('sine', [[0, 150 - i * 10], [0.12, 60]], 0.002, 0.16, 0.32, { at }), hiss(0.002, 0.09, 0.22, lp(900), { at }), tone('triangle', 520 + i * 40, 0.002, 0.12, 0.03, { at })]) },
-  rail_joints: { group: 'world', note: 'A train over the rail joints: two bogies, diddly-dum.', len: 0.75, ref: 25, caption: 'Train passing', layers: [0, 0.08, 0.52, 0.6].flatMap((at) => [hiss(0.001, 0.05, 0.2, bp(1100, 2), { at }), tone('sine', [[0, 170], [0.05, 85]], 0.001, 0.07, 0.14, { at })]) },
-  halyard: { group: 'world', note: 'A halyard slapping a mast.', len: 0.25, ref: 25, layers: [tone('triangle', [[0, 1450], [0.2, 1380]], 0.001, 0.2, 0.08), hiss(0.001, 0.03, 0.14, bp(3000, 2))] },
+  doors_slam: { group: 'world', note: 'Carriage doors slammed shut along the train, one after another.', len: 1.3, ref: 40, caption: 'Doors slam', layers: [0, 0.32, 0.8].flatMap((at, i) => [tone('sine', [[0, 150 - i * 10], [0.12, 60]], 0.002, 0.16, 0.32, { at }), hiss(0.002, 0.09, 0.22, lp(900), { at }), tone('triangle', 520 + i * 40, 0.002, 0.12, 0.03, { at })]) },
+  rail_joints: { group: 'world', note: 'A train over the rail joints: two bogies, diddly-dum.', len: 0.8, ref: 25, caption: 'Train passing', layers: [0, 0.08, 0.52, 0.6].flatMap((at) => [hiss(0.001, 0.05, 0.2, bp(1100, 2), { at }), tone('sine', [[0, 170], [0.05, 85]], 0.001, 0.07, 0.14, { at })]) },
+  halyard: { group: 'world', note: 'A halyard slapping a mast.', len: 0.35, ref: 25, layers: [tone('triangle', [[0, 1450], [0.2, 1380]], 0.001, 0.2, 0.08), hiss(0.001, 0.03, 0.14, bp(3000, 2))] },
   gale_rise: { group: 'world', note: 'The wind gets up another notch: a long rising howl.', len: 3.2, caption: 'The wind rises', layers: [hiss(1.4, 1.6, 0.28, bp(250, 1.5, 900), { color: 'brown', hold: 0.2 }), tone('sine', [[0, 340], [2.5, 520]], 1.2, 1.8, 0.03, { vib: { hz: 0.7, depth: 20 } })] },
-  drip: { group: 'file4', note: 'A drip in the bilge.', len: 0.16, ref: 10, layers: [tone('sine', [[0, 1400], [0.06, 2600]], 0.002, 0.12, 0.12)] },
-  creak: { group: 'world', note: 'Timber or hull creaking.', len: 0.6, ref: 15, layers: [tone('sawtooth', [[0, 95], [0.5, 120]], 0.08, 0.45, 0.22, { filter: bp(600, 5), vib: { hz: 23, depth: 12 } })] },
-  mud_pop: { group: 'file3', note: 'A bubble of mud popping.', len: 0.1, ref: 8, layers: [tone('sine', [[0, 300], [0.05, 700]], 0.004, 0.06, 0.1), hiss(0.002, 0.04, 0.05, lp(800))] },
-  tap: { group: 'file3', note: 'A hammer on a boat on the hard, some way off.', len: 0.12, ref: 30, layers: [tone('triangle', [[0, 900], [0.08, 820]], 0.001, 0.09, 0.1), hiss(0.001, 0.02, 0.1, bp(2500))] },
+  drip: { group: 'file4', note: 'A drip in the bilge.', len: 0.3, ref: 10, layers: [tone('sine', [[0, 1400], [0.06, 2600]], 0.002, 0.12, 0.12)] },
+  creak: { group: 'world', note: 'Timber or hull creaking.', len: 0.8, ref: 15, layers: [tone('sawtooth', [[0, 95], [0.5, 120]], 0.08, 0.45, 0.22, { filter: bp(600, 5), vib: { hz: 23, depth: 12 } })] },
+  mud_pop: { group: 'file3', note: 'A bubble of mud popping.', len: 0.15, ref: 8, layers: [tone('sine', [[0, 300], [0.05, 700]], 0.004, 0.06, 0.1), hiss(0.002, 0.04, 0.05, lp(800))] },
+  tap: { group: 'file3', note: 'A hammer on a boat on the hard, some way off.', len: 0.2, ref: 30, layers: [tone('triangle', [[0, 900], [0.08, 820]], 0.001, 0.09, 0.1), hiss(0.001, 0.02, 0.1, bp(2500))] },
 
   // ---- File 4: S-197
-  crate_land: { group: 'file4', note: 'A crate set down on steel.', len: 0.5, ref: 15, layers: [tone('sine', [[0, 120], [0.2, 55]], 0.003, 0.25, 0.45), hiss(0.002, 0.12, 0.3, lp(1200)), tone('sine', 640, 0.002, 0.4, 0.04)] },
+  crate_land: { group: 'file4', note: 'A crate set down on steel.', len: 0.6, ref: 15, layers: [tone('sine', [[0, 120], [0.2, 55]], 0.003, 0.25, 0.45), hiss(0.002, 0.12, 0.3, lp(1200)), tone('sine', 640, 0.002, 0.4, 0.04)] },
   winch: { group: 'file4', note: 'A hand winch: a ratchet, clicking.', len: 0.9, ref: 20, layers: [0, 0.11, 0.22, 0.33, 0.44, 0.55, 0.66].map((at) => hiss(0.001, 0.025, 0.4, bp(3400, 3), { at })) },
   hatch: { group: 'file4', note: 'A steel hatch swung shut: a deep clang.', len: 1.5, ref: 25, caption: 'Hatch slams', layers: [tone('sine', [[0, 110], [0.3, 60]], 0.003, 0.35, 0.35), ...bell(310, 0, 1.4, 0.12), hiss(0.002, 0.1, 0.3, lp(1500))] },
-  pump: { group: 'file4', note: 'A bilge pump, some way aft.', len: 0.7, ref: 20, layers: [tone('square', [[0, 55], [0.6, 50]], 0.08, 0.5, 0.06, { filter: lp(300) }), hiss(0.1, 0.4, 0.05, bp(400, 2))] },
+  pump: { group: 'file4', note: 'A bilge pump, some way aft.', len: 0.8, ref: 20, layers: [tone('square', [[0, 55], [0.6, 50]], 0.08, 0.5, 0.06, { filter: lp(300) }), hiss(0.1, 0.4, 0.05, bp(400, 2))] },
 
   // ---- File 5: the floating bridge, the 07.05, the mist
   chain: { group: 'file5', note: 'Chains through the floating bridge’s guides.', len: 0.8, ref: 30, caption: 'Chains clank', layers: [0, 0.14, 0.31, 0.45].flatMap((at, i) => [tone('triangle', 1150 + i * 90, 0.001, 0.25, 0.06, { at }), hiss(0.001, 0.04, 0.12, bp(2600, 2), { at })]) },
   ramp: { group: 'file5', note: 'The ferry’s ramp coming down on the slip.', len: 0.9, ref: 40, layers: [tone('sine', [[0, 90], [0.4, 50]], 0.01, 0.5, 0.45), hiss(0.003, 0.25, 0.25, lp(800)), ...bell(240, 0, 0.8, 0.06)] },
   train_horn: { group: 'file5', note: 'A diesel unit’s two-tone horn.', len: 1.5, ref: 150, caption: 'Train horn', layers: [...[midi(71), midi(67)].flatMap((f, i) => [tone('sawtooth', f, 0.04, 0.12, 0.09, { at: i * 0.62, hold: 0.42, detune: 9, filter: lp(2400, 1) }), tone('square', f * 1.5, 0.04, 0.12, 0.03, { at: i * 0.62, hold: 0.42, filter: lp(2400, 1) })])] },
-  train_brakes: { group: 'file5', note: 'Brakes coming on: a squeal and a hiss of air.', len: 2.0, ref: 60, layers: [tone('sine', [[0, 2900], [1.2, 2650]], 0.3, 0.9, 0.025, { vib: { hz: 6, depth: 25 } }), hiss(0.05, 1.2, 0.12, hp(3000), { at: 0.6, hold: 0.1 })] },
-  station_bell: { group: 'file5', note: 'Britannia Halt’s bell.', len: 2.0, ref: 80, caption: 'Station bell', layers: [0, 0.45, 0.9].flatMap((at) => bell(880, at, 1.0, 0.1)) },
-  fog_signal: { group: 'file5', note: 'A fog signal, a long way off: a low, two-second moan.', len: 3.0, ref: 400, caption: 'Fog signal, distant', layers: [tone('sawtooth', midi(43), 0.5, 0.9, 0.09, { hold: 1.3, detune: 6, filter: lp(380, 1.2) }), tone('sine', midi(43), 0.5, 0.9, 0.1, { hold: 1.3 })] },
+  train_brakes: { group: 'file5', note: 'Brakes coming on: a squeal and a hiss of air.', len: 2, ref: 60, layers: [tone('sine', [[0, 2900], [1.2, 2650]], 0.3, 0.9, 0.025, { vib: { hz: 6, depth: 25 } }), hiss(0.05, 1.2, 0.12, hp(3000), { at: 0.6, hold: 0.1 })] },
+  station_bell: { group: 'file5', note: 'Britannia Halt’s bell.', len: 2, ref: 80, caption: 'Station bell', layers: [0, 0.45, 0.9].flatMap((at) => bell(880, at, 1.0, 0.1)) },
+  fog_signal: { group: 'file5', note: 'A fog signal, a long way off: a low, two-second moan.', len: 3, ref: 400, caption: 'Fog signal, distant', layers: [tone('sawtooth', midi(43), 0.5, 0.9, 0.09, { hold: 1.3, detune: 6, filter: lp(380, 1.2) }), tone('sine', midi(43), 0.5, 0.9, 0.1, { hold: 1.3 })] },
 
   // ---- File 6: the gale, the light, the boom, the last ferry
   light_on: { group: 'file6', note: 'The searchlight’s arc striking.', len: 0.4, ref: 60, layers: [hiss(0.001, 0.04, 0.3, hp(1200)), hiss(0.02, 0.3, 0.06, bp(120, 2))] },
   ferry_signal: { group: 'file6', note: 'The last ferry’s departure: a bell, then one long blast.', len: 3.4, ref: 200, caption: 'The ferry sounds her horn', layers: [...bell(1050, 0, 0.6, 0.07), ...bell(1050, 0.35, 0.6, 0.07), tone('sawtooth', midi(57), 0.08, 0.3, 0.08, { at: 0.9, hold: 1.9, detune: 8, filter: lp(1400) }), tone('sine', midi(45), 0.08, 0.3, 0.09, { at: 0.9, hold: 1.9 })] },
   bell_buoy: { group: 'file6', note: 'The bell on the boom, rung by the swell.', len: 1.6, ref: 90, layers: bell(620, 0, 1.5, 0.11) },
   boom_chain: { group: 'file6', note: 'The boom coming up: chain over the drum.', len: 1.4, ref: 120, caption: 'Boom chain rattles', layers: [0, 0.09, 0.2, 0.28, 0.4, 0.51, 0.6, 0.72, 0.83, 0.95].flatMap((at, i) => [hiss(0.001, 0.05, 0.12, bp(1800 + (i % 3) * 400, 2), { at }), tone('triangle', 700 + (i % 4) * 60, 0.001, 0.15, 0.03, { at })]) },
+
+  // ---- (foley) made as code only (sound/fx/): no old self, so a play waits a moment for its bake
+  long_call: { group: 'gull', note: 'The herring gull’s long call: head down, then head up, kyow after kyow.', len: 3.2, layers: [] },
+  gull_mew: { group: 'gull', note: 'A mew: one long, plaintive, falling note.', len: 0.8, layers: [] },
+  gull_alarm: { group: 'gull', note: 'The alarm: ha-ha-ha, harsh and quick.', len: 1.2, layers: [] },
+  gull_beg: { group: 'gull', note: 'Begging: thin, high, piping.', len: 1.3, layers: [] },
+  takeoff: { group: 'gull', note: 'Off the ground: a hop, a scrabble of feet and hard first wingbeats.', len: 1.2, layers: [] },
+  tumble: { group: 'gull', note: 'Tumbling: wings anyhow, feathers and a squawk.', len: 1.5, layers: [] },
+  lap: { group: 'world', note: 'A wavelet against a quay wall: a hollow clop and a slosh.', len: 1.3, ref: 12, layers: [] },
+  lap_hull: { group: 'world', note: 'Water against a hull: a deeper knock through the plating.', len: 1.3, ref: 12, layers: [] },
+  voice_far: { group: 'people', note: 'Someone talking a street away: the tune of speech, no words.', len: 1.6, ref: 25, layers: [] },
+  shout_far: { group: 'people', note: 'A shout across the mud.', len: 1, ref: 60, layers: [] },
+  wireless: { group: 'people', note: 'A wireless in the guard post: a band and an announcer, through a small speaker.', len: 3, ref: 15, layers: [] },
+  dog_far: { group: 'world', note: 'A dog barking a few streets off.', len: 1.4, ref: 60, layers: [] },
+  samovar: { group: 'people', note: 'The samovar: its water ticking towards the boil.', len: 2.2, ref: 8, layers: [] },
+  kettle: { group: 'people', note: 'A kettle coming up to the whistle.', len: 2.6, ref: 15, layers: [] },
+  trolley: { group: 'world', note: 'A platform barrow on iron wheels over the slabs.', len: 2.5, ref: 25, layers: [] },
+  rope_creak: { group: 'world', note: 'A mooring line under load, creaking on a bollard.', len: 0.6, ref: 10, layers: [] },
+  yard_hammer: { group: 'world', note: 'A caulking mallet at work in the yard.', len: 2, ref: 50, layers: [] },
+  yard_saw: { group: 'world', note: 'A hand saw in the yard.', len: 2.4, ref: 30, layers: [] },
+  clank: { group: 'world', note: 'Steel plate set down on the stack.', len: 1.2, ref: 50, layers: [] },
+  door_far: { group: 'world', note: 'A door shut across the street.', len: 0.6, ref: 30, layers: [] },
+  cart_far: { group: 'world', note: 'A cart on iron tyres over setts, some streets off.', len: 2.5, ref: 60, layers: [] },
+  car_far: { group: 'world', note: 'A car in the next street, up and away.', len: 3, ref: 60, layers: [] },
+  track_squeal: { group: 'world', note: 'The tank’s tracks squealing as it turns.', len: 0.55, ref: 40, layers: [] },
 
   // ---- music stings (played on the music bus)
   sting_complete: { group: 'music', note: 'File complete: a brass cadence.', len: 3.0, layers: [...brass([53, 60, 65, 69], 0, 0.02, 0.18, 0.2, 0.07), ...brass([55, 62, 67, 71], 0.42, 0.02, 0.18, 0.2, 0.07), ...brass([48, 60, 64, 67, 72], 0.84, 0.03, 0.9, 1.1, 0.065, 2200), ...bell(midi(84), 0.84, 1.8, 0.05)] },
@@ -469,6 +494,14 @@ export const LOOPS: Record<string, LoopRecipe> = {
     layers: [{ src: 'osc', wave: 'square', f: 60, filter: { type: 'lowpass', f: 300, q: 2 }, gain: 0.04, lfo: { hz: 4, depth: 0.6, on: 'gain' } }],
     events: [{ name: 'boom_chain', every: [1.2, 1.6], gainDb: -6 }],
   },
+  // (foley) New beds, made as code only (sound/fx/beds.ts).
+  src_road: { group: 'world', note: 'A car or a bus going by near the gull: its engine and tyres (tone: speed).', ref: 15, layers: [] },
+  bed_halyards: { group: 'world', note: 'Halyards tapping on masts at the moorings (in any breeze), a line creaking.', ref: 40, layers: [] },
+  bed_trees: { group: 'world', note: 'Leaves in the breeze (tone: the wind).', ref: 25, layers: [] },
+  bed_stream: { group: 'world', note: 'The stream chuckling past a mooring buoy.', ref: 10, layers: [] },
+  bed_yard: { group: 'world', note: 'Sandquay’s yard at work: mallets, a saw, plate, voices.', ref: 50, layers: [] },
+  bed_station: { group: 'world', note: 'Kingswear station between trains: a barrow, voices, a door.', ref: 40, layers: [] },
+  bed_post: { group: 'people', note: 'A garrison post: the wireless, a kettle, tea, a word or two.', ref: 20, layers: [] },
 };
 
 /** Every one-shot name and every bed name. */
