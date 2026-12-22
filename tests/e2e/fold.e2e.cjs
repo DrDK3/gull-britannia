@@ -1,7 +1,8 @@
 // End-to-end: a long sheet says there is more (review 5, V-6).
 //
 // At 1280×720 and 960×540 the briefing and every kind of end sheet, lost and won, show their last line or a "More below"
-// plate, and scrolled to the end the last line with the plate gone.
+// plate, and scrolled to the end the last line with the plate gone. (finder, Y-3) And the title, at both sizes, has every
+// file and every button in view without scrolling.
 //
 // (the lead) This was part j of the `layout` suite until 12 December: the two together took 12 to 14 minutes on CI, at
 // the limit a suite is split at, and this half is the one whose waits grow on a slow machine (a sheet's plate comes
@@ -17,6 +18,44 @@ const { check, finish } = tally();
   const { page, errors } = await openGame(browser, url, { width: 1280, height: 720 });
   // The picture is drawn coarse for this suite: it measures the sheets, and a full-size frame takes seconds to draw.
   await page.evaluate(() => window.__gull.game.view.setDynamicScale(0.3));
+
+  // (finder, Y-3) The title: at 1280×720 as at 960×540, every file and every button in view without scrolling (the licence lines
+  // may scroll), on a fresh profile, with a file found, and with the campaign complete and a file found.
+  await waitScreen(page, 'title', 60000);
+  const ALL = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7'];
+  for (const [w, hgt] of [
+    [1280, 720],
+    [960, 540],
+  ]) {
+    await page.setViewportSize({ width: w, height: hgt });
+    for (const [what, done, found] of [
+      ['a fresh profile', [], []],
+      ['a file found', [], ['m8']],
+      ['the campaign complete and a file found', ALL, ['m8']],
+    ]) {
+      await page.evaluate(([d, f]) => {
+        const g = window.__gull.game;
+        g.publish({ saved: { ...g.state.saved, done: d, found: f } });
+      }, [done, found]);
+      await waitFor(page, (n) => document.querySelectorAll('.gb-menu-found > button').length === n, found.length, 20000);
+      await drawn(page, 1);
+      const seen = await page.evaluate(() => {
+        const card = document.querySelector('.gb-card.gb-menu');
+        const c = card.getBoundingClientRect();
+        const out = [];
+        for (const b of card.querySelectorAll('.gb-menu-cols button')) {
+          const r = b.getBoundingClientRect();
+          if (r.top < c.top || r.bottom > c.bottom || r.bottom > innerHeight || r.right > innerWidth) out.push(`${b.textContent.trim().slice(0, 20)} ${Math.round(r.top)}-${Math.round(r.bottom)}`);
+        }
+        return { out, scrolls: card.scrollHeight > card.clientHeight + 4, sizes: `card ${Math.round(c.height)} of ${card.scrollHeight}` };
+      });
+      check(`${w}×${hgt}, the title with ${what}: every file and button in view`, seen.out.length === 0, JSON.stringify(seen));
+    }
+  }
+  await page.evaluate(() => {
+    const g = window.__gull.game;
+    g.publish({ saved: { ...g.state.saved, done: [], found: [] } });
+  });
 
   // The briefing and each kind of end sheet, lost and won, at 1280×720 and 960×540: the last line is in view, or the
   // "More below" plate is; scrolled to the end, the last line is in view and the plate has gone.

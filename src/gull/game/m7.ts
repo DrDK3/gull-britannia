@@ -1225,7 +1225,11 @@ export class Mission7 extends Mission {
       // Baklanov, fed: up off the punt, along her port side outside the lighters to the ladder, then at her gulls.
       const b = this.baklanov;
       if (this.fed) {
-        if (this.bakLeg === 'punt') this.bakLeg = 'ladder';
+        // (beats, Y-8) Not until he has finished the chips: the chase is felt for that long.
+        if (this.bakLeg === 'punt' && m - this.chaseAt >= CHASE.bakAfter) {
+          this.bakLeg = 'ladder';
+          this.sayLine('m7.bakUp', 0);
+        }
         if (this.bakLeg === 'ladder') {
           b.aim = this.at(-(LIGHTER_OUT + 5), LADDER.z0, 9);
           if (dist3(b.pos, b.aim) < 6) this.bakLeg = 'at';
@@ -1317,7 +1321,7 @@ export class Mission7 extends Mission {
     const near = this.nearHer();
     if (this.chase === 'over') return near ? 'offAfter' : Math.hypot(g.pos.e - this.house.e, g.pos.n - this.house.n) > HOME.landM ? 'fly' : 'land';
     if (near) return 'off';
-    return !this.reachable() && this.fed && !this.seenOff ? 'lowBak' : 'low';
+    return !this.reachable() && this.fed && !this.seenOff && this.bakLeg !== 'punt' ? 'lowBak' : 'low';
   }
 
   /** A drop that lands aboard her near the ventilator and not in it. */

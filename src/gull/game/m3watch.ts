@@ -116,6 +116,9 @@ export class M3Watch implements StealthDirector {
   /** (middles) Pte Osipov, standing by number nine; when he last counted the gulls, and how often. */
   osipov!: Guard;
   countedAt = -100;
+  /** (beats, Y-6) This start's count and recount (s): COUNT_TIME and RECOUNT_TIME, give or take, from the file's stream. */
+  countTime: number = COUNT_TIME;
+  recountTime: number = RECOUNT_TIME;
   counts = 0;
   /** Annex A and its carbons: the one in use is `list`. */
   lists: Item[] = [];
@@ -347,8 +350,8 @@ export class M3Watch implements StealthDirector {
     const pot = m.potAt;
     const away = Math.atan2(o.pos.e - pot.e, o.pos.n - pot.n);
     o.distractions['count'] = [
-      { yaw: away, anim: 'look_up', wait: COUNT_TIME, busy: true, say: lines['count']![0] },
-      { yaw: away, anim: 'look_up', wait: RECOUNT_TIME, busy: true, say: lines['count']![1] },
+      { yaw: away, anim: 'look_up', wait: this.countTime, busy: true, say: lines['count']![0] },
+      { yaw: away, anim: 'look_up', wait: this.recountTime, busy: true, say: lines['count']![1] },
     ];
     o.startDistraction('count');
     return true;

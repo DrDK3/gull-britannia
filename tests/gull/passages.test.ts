@@ -20,7 +20,6 @@ import {
   PASSAGE_DOORS,
   PASSAGE_MOUTHS,
   PASSAGE_ROOMS,
-  PASSAGES_LINE,
   STAIR,
   STEP_RISE,
   inPassages,
@@ -44,6 +43,7 @@ import { M8 } from '../../src/gull/game/m8';
 import { Mode } from '../../src/gull/game/gull';
 import { v3 } from '../../src/gull/game/world';
 import { DT, Pilot } from './pilot';
+import { line } from '../../src/gull/game/story';
 
 const S = PASSAGES;
 const t = realTownData();
@@ -516,7 +516,7 @@ describe.skipIf(!baked)('once baked', () => {
       const g = m.gull;
       let said = 0;
       const count = () => {
-        said += m.events.filter((ev) => ev.type === 'radio' && ev.text === PASSAGES_LINE).length;
+        said += m.events.filter((ev) => ev.type === 'radio' && ev.text === line('m8.found')).length;
         m.events.length = 0;
       };
       p.takeOff();

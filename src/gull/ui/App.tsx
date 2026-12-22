@@ -160,8 +160,10 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
     if (o.found) return found.includes(o.id);
     return st.settings.unlockAll || i === 0 || done.includes(OPERATIONS[i - 1]!.id);
   };
-  // A postscript is not listed until it is open: a fresh profile sees the campaign's six files.
-  const ops = OPERATIONS.filter((o, i) => o.playable && (!(o.postscript || o.found) || openAt(i)));
+  // A postscript is not listed until it is open: a fresh profile sees the campaign's six files. (finder, Y-13) Once a
+  // file is found it is listed, and the postscript then has its place too, locked, so that File 8 does not follow 6.
+  const anyFound = OPERATIONS.some((o) => o.found && o.playable && found.includes(o.id));
+  const ops = OPERATIONS.filter((o, i) => o.playable && (!(o.postscript || o.found) || openAt(i) || (o.postscript && anyFound)));
   const unlocked = (j: number) => openAt(OPERATIONS.indexOf(ops[j]!));
   const surveyed = st.survey.fixed.length;
   // The file to play next is the one Enter opens: File 1 for a stranger, the postscript for whoever has just closed
@@ -229,7 +231,7 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
               cut off at the fold. In this order it is also where the Tab key goes next. */}
           {ops.some((o) => o.found) && (
             <div className="gb-menu-found">
-              <h2 className="gb-h">Found, not issued</h2>
+              <h2 className="gb-h">Found in the field</h2>
               {ops.map((o, i) => (o.found ? fileRow(o, i) : null))}
             </div>
           )}

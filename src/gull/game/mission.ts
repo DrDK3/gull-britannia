@@ -572,6 +572,22 @@ export abstract class Mission implements GullHost, GuardHost {
   primaryDone(): boolean {
     return this.completed;
   }
+
+  /**
+   * (beats, Y-18) The file's last words: every order it gives that is not optional is done, and it is closing by itself
+   * (its last lines, a lap home, the sheet's few seconds). The HUD says to stand easy (STAND_EASY in coach.ts) and the
+   * coach teaches nothing more. Never in a lost file, nor while an order that is not optional is open or still to come.
+   */
+  standingEasy(): boolean {
+    if (!this.running || this.outcome === 'compromised') return false;
+    let done = 0;
+    for (const o of this.objectives) {
+      if (o.optional) continue;
+      if (o.state === 'active' || o.state === 'hidden') return false;
+      if (o.state === 'done') done++;
+    }
+    return done > 0;
+  }
   debriefText(): string {
     return '';
   }

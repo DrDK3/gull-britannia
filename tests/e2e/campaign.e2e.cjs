@@ -339,22 +339,25 @@ async function throughTheEnd(page, n) {
       return { heads: [...document.querySelectorAll('.gb-menu-found > h2')].map((h) => h.textContent), text: (b?.textContent ?? '').trim().slice(0, 23), open: !!b && !b.disabled };
     });
   let row = await foundRow();
-  check('h. the title lists it under "Found, not issued", open, and the six files are as they were', files.length === 7 && files.filter((f) => f.open).map((f) => f.n).join() === '1,8' && row.heads.join() === 'Found, not issued' && row.text === 'File 8: Casemate Closed' && row.open, JSON.stringify({ files, row }));
+  check('h. the title lists it under "Found in the field", open, the six files as they were and File 7 in its place, locked (Y-13)', files.length === 8 && files.filter((f) => f.open).map((f) => f.n).join() === '1,8' && files.map((f) => f.n).join() === '1,2,3,4,5,6,7,8' && row.heads.join() === 'Found in the field' && row.text === 'File 8: Casemate Closed' && row.open, JSON.stringify({ files, row }));
   // On a short wide screen it is at the head of the second column, and nothing of the title is under the fold: on a
   // fresh profile, with File 7 the next to play, and with all seven done (under seven files its row was cut off).
-  await page.setViewportSize({ width: 960, height: 540 });
   const ALL = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7'];
-  for (const [what, done] of [
-    ['a fresh profile', []],
-    ['six files done', ALL.slice(0, 6)],
-    ['seven files done', ALL],
+  // (finder, Y-3) And at 1280×720, where the card was one column and scrolled.
+  for (const [what, done, w, h] of [
+    ['a fresh profile', [], 960, 540],
+    ['six files done', ALL.slice(0, 6), 960, 540],
+    ['seven files done', ALL, 960, 540],
+    ['a fresh profile', [], 1280, 720],
+    ['seven files done', ALL, 1280, 720],
   ]) {
+    await page.setViewportSize({ width: w, height: h });
     await page.evaluate((ids) => {
       const g = window.__gull.game;
       // The title drawn for this progress (the controller's own publish: nothing is saved).
       g.publish({ saved: { ...g.state.saved, done: ids } });
     }, done);
-    await waitFor(page, (n) => document.querySelectorAll('.gb-menu-files > button').length === n, done.length < 6 ? 6 : 7, 20000);
+    await waitFor(page, () => document.querySelectorAll('.gb-menu-files > button').length === 7, null, 20000);
     const seen = await page.evaluate(() => {
       const card = document.querySelector('.gb-card.gb-menu').getBoundingClientRect();
       const out = [];
@@ -366,13 +369,14 @@ async function throughTheEnd(page, n) {
       const o = document.querySelector('.gb-menu-files > button').getBoundingClientRect();
       return { out, foot: Math.round(card.bottom), found: [Math.round(f.left), Math.round(f.top)], first: [Math.round(o.right), Math.round(o.top)] };
     });
-    check(`h. 960×540, ${what}: every button of the title is in view, File 8 at the head of the second column`, seen.out.length === 0 && seen.found[0] > seen.first[0] && Math.abs(seen.found[1] - seen.first[1]) <= 4, JSON.stringify(seen));
+    check(`h. ${w}×${h}, ${what}: every button of the title is in view, File 8 at the head of the second column`, seen.out.length === 0 && seen.found[0] > seen.first[0] && Math.abs(seen.found[1] - seen.first[1]) <= 4, JSON.stringify(seen));
   }
   await page.evaluate(() => {
     const g = window.__gull.game;
     g.publish({ saved: { ...g.state.saved, done: [] } });
   });
-  await waitFor(page, () => document.querySelectorAll('.gb-menu-files > button').length === 6, null, 20000);
+  await page.setViewportSize({ width: 960, height: 540 });
+  await waitFor(page, () => document.querySelectorAll('.gb-menu-files > button').length === 7, null, 20000);
   await clickNow(page, 'File 8');
   check('h. and from the title, File 8’s briefing comes up', (await waitScreen(page, 'briefing', 30000)) && (await page.evaluate(() => window.__gull.game.state.operation)) === 'm8');
 
