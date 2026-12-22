@@ -46,6 +46,16 @@ function views(pfx) {
   return [{ eval: helper }, { eval: look3 }, { eval: hold }, { eval: "S.open('free', 'breeze'); S.run(60 * 30); S.drv('sam').wakeFire = 0; 1" }, ...site(pfx, 'park'), ...site(pfx, 'hill')];
 }
 
-const pieces = { p: views('p_'), h: views('h_') };
+// Only the lamps: lit, at each site.
+const lamp = (pfx) => {
+  const out = [];
+  for (const k of ['park', 'hill']) {
+    const s = SITES[k];
+    out.push({ eval: `S.site = '${s.id}'; 1` }, { eval: `S.hold(${s.east[0]}, ${s.east[1]}, ${s.up}, 8)` });
+    out.push({ eval: cam(s.lamp[0] - 5, s.lamp[1] + 5, 4.6, s.lamp[0], s.lamp[1], 3.2), wait: W, shot: `${pfx}${k}_d_lamp` });
+  }
+  return [{ eval: helper }, { eval: look3 }, { eval: hold }, { eval: "S.open('free', 'breeze'); S.run(60 * 30); S.drv('sam').wakeFire = 0; 1" }, ...out];
+};
+const pieces = { p: views('p_'), h: views('h_'), l: lamp('p_'), hl: lamp('h_') };
 for (const [k, steps] of Object.entries(pieces)) fs.writeFileSync(path.join(__dirname, `${k}.json`), JSON.stringify(steps, null, 1) + '\n');
 console.log('wrote', Object.keys(pieces).join(' '));

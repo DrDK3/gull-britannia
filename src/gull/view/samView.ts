@@ -43,7 +43,7 @@ const SPRAY = new THREE.Color(0xdfe9ee);
 const FORWARD = new THREE.Vector3(0, 0, -1);
 /** The lamp: one turn of its shutter (s), and how dim it goes between (0 to 1). Slow: nothing strobes. */
 const LAMP_TURN_S = 2.4;
-const LAMP_LOW = 0.35;
+const LAMP_LOW = 0.55;
 /** How far out of its glass towards the eye a lamp's glow is drawn (m): more than the glass's radius. */
 const LAMP_OUT_M = 0.3;
 
@@ -96,7 +96,7 @@ export class SamView {
     flameGeo.translate(0, 0, 1.6);
     const lg = new THREE.BufferGeometry();
     lg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(sam.runs.length * 3), 3));
-    this.lamps = glowPoints(lg, { sizeM: 1.4, minPx: 3, maxPx: 18, colour: 0xff3424, alpha: 1 });
+    this.lamps = glowPoints(lg, { sizeM: 2.4, minPx: 3, maxPx: 30, colour: 0xff3424, alpha: 1 });
     this.lamps.name = 'sam-lamps';
     // A point is tested for depth at its middle, which is inside the lamp's glass: each is drawn a little out of the
     // glass towards the eye that draws it (the view's, or the water's mirror's).
