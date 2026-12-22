@@ -1,0 +1,123 @@
+// The effects as code (src/gull/app/sound/fx/): the kit measures what it should, every take is clean, takes differ,
+// and each family sounds where the real thing does (docs/sound/effects.md has the targets).
+import { describe, expect, it } from 'vitest';
+import { bakeAll, bakeTake, DEFAULT_TAKES, TAKE_PEAK_DB } from '../../src/gull/app/sound/fx/bake';
+import { Svf, buf, filter, white } from '../../src/gull/app/sound/fx/dsp';
+import { FX } from '../../src/gull/app/sound/fx/index';
+import { bandShare, centroid, integrated, likeness, momentaryMax, samplePeak, truePeak } from '../../src/gull/app/sound/fx/loudness';
+import { bubble } from '../../src/gull/app/sound/fx/physical';
+import { rng } from '../../src/gull/app/sound/fx/rng';
+import { kyow } from '../../src/gull/app/sound/fx/defs/gull';
+
+const sine = (sr: number, f: number, secs: number, amp: number, ph = 0) => {
+  const b = new Float32Array(Math.round(sr * secs));
+  for (let i = 0; i < b.length; i++) b[i] = amp * Math.sin((2 * Math.PI * f * i) / sr + ph);
+  return b;
+};
+
+describe('the kit', () => {
+  it('meters loudness by BS.1770: a 1 kHz sine at −20 dBFS in one channel is −23 LUFS, at 44.1 and 48 kHz', () => {
+    for (const sr of [44100, 48000]) {
+      const s = sine(sr, 1000, 5, Math.pow(10, -20 / 20));
+      expect(integrated([s], sr)).toBeCloseTo(-23.0, 0);
+      // Both channels: 3 dB louder.
+      expect(integrated([s, s], sr)).toBeCloseTo(-20.0, 0);
+    }
+  });
+
+  it('finds a true peak between the samples', () => {
+    // A sine at a quarter of the rate, 45 degrees out: every sample is at 0.707 of the true peak.
+    const s = sine(48000, 12000, 0.1, 0.9, Math.PI / 4);
+    expect(samplePeak([s])).toBeLessThan(20 * Math.log10(0.9) - 2.5);
+    expect(truePeak([s])).toBeGreaterThan(20 * Math.log10(0.9) - 0.6);
+  });
+
+  it('filters: a band-pass passes its centre at unit gain', () => {
+    const sr = 32000;
+    const f = new Svf(sr, 1000, 4);
+    const s = sine(sr, 1000, 0.5, 1);
+    let p = 0;
+    for (let i = 0; i < s.length; i++) {
+      f.tick(s[i]!);
+      if (i > sr * 0.2) p = Math.max(p, Math.abs(f.bp));
+    }
+    expect(p).toBeGreaterThan(0.95);
+    expect(p).toBeLessThan(1.05);
+    const n = filter(white(sr, rng(1)), sr, 'lp', 500);
+    expect(centroid(n, sr)).toBeLessThan(1200);
+  });
+
+  it('makes a bubble ring at its Minnaert frequency and rise', () => {
+    const sr = 32000;
+    const b = buf(sr, 0.2);
+    bubble(b, sr, 0, 1000, 0.5, 0.1);
+    const c = centroid(b, sr);
+    expect(c).toBeGreaterThan(1000);
+    expect(c).toBeLessThan(1300);
+  });
+});
+
+describe('every effect', () => {
+  const names = Object.keys(FX);
+
+  it('has three takes or more, each inside its length, ramped at both ends, under its peak and not silent', () => {
+    for (const name of names) {
+      const def = FX[name]!;
+      expect(def.takes ?? DEFAULT_TAKES, name).toBeGreaterThanOrEqual(3);
+      for (const t of bakeAll(name, def)) {
+        for (const c of t.chans) {
+          expect(c.length / t.sr, name).toBeLessThanOrEqual(def.len + 1e-6);
+          expect(c.every(Number.isFinite), `${name} finite`).toBe(true);
+          expect(Math.abs(c[0]!), `${name} starts at rest`).toBeLessThan(1e-3);
+          expect(Math.abs(c[c.length - 1]!), `${name} ends at rest`).toBeLessThan(1e-3);
+        }
+        expect(samplePeak(t.chans), name).toBeLessThanOrEqual(TAKE_PEAK_DB + 0.01);
+        expect(momentaryMax(t.chans, t.sr), name).toBeGreaterThan(-45);
+      }
+    }
+  });
+
+  it('is never the same twice: no two takes correlate above 0.9', () => {
+    for (const name of names) {
+      const takes = bakeAll(name, FX[name]!).map((t) => t.chans[0]!.subarray(0, Math.min(t.chans[0]!.length, t.sr)));
+      const sr = FX[name]!.sr ?? 32000;
+      for (let i = 0; i < takes.length; i++) for (let j = i + 1; j < takes.length; j++) expect(likeness(takes[i]!, takes[j]!, sr, 0.002), `${name} ${i}/${j}`).toBeLessThan(0.9);
+    }
+  });
+
+  it('is the same take every time it is baked (seeded)', () => {
+    const a = bakeTake('squawk', FX['squawk']!, 1).chans[0]!;
+    const b = bakeTake('squawk', FX['squawk']!, 1).chans[0]!;
+    expect(a).toEqual(b);
+  });
+});
+
+describe('the gull', () => {
+  it('calls where a herring gull does: energy between 1 and 4 kHz, in notes a fifth to a third of a second', () => {
+    for (const name of ['squawk', 'long_call']) {
+      for (const t of bakeAll(name, FX[name]!)) expect(bandShare(t.chans[0]!, t.sr, 1000, 4000), name).toBeGreaterThan(0.6);
+    }
+    const sr = 32000;
+    const k = kyow(sr, rng(3), 0.24, 1, 0.5);
+    expect(k.length / sr).toBeGreaterThanOrEqual(0.2);
+    expect(k.length / sr).toBeLessThanOrEqual(0.34);
+  });
+
+  it('walks on slate that rings above 2 kHz and planks that sound below 1 kHz', () => {
+    const roof = bakeAll('step_roof', FX['step_roof']!);
+    const wood = bakeAll('step_wood', FX['step_wood']!);
+    for (const t of roof) expect(centroid(t.chans[0]!, t.sr)).toBeGreaterThan(2000);
+    for (const t of wood) expect(centroid(t.chans[0]!, t.sr)).toBeLessThan(1000);
+  });
+
+  it('splashes broadband, with a low thump first', () => {
+    for (const t of bakeAll('splash', FX['splash']!)) {
+      const c = t.chans[0]!;
+      // Something in every octave from 125 Hz to 4 kHz.
+      expect(bandShare(c, t.sr, 88, 177)).toBeGreaterThan(0.005);
+      expect(bandShare(c, t.sr, 2800, 5600)).toBeGreaterThan(0.005);
+      // The first 30 ms are low.
+      expect(centroid(c.subarray(0, Math.round(0.03 * t.sr)), t.sr)).toBeLessThan(centroid(c.subarray(Math.round(0.1 * t.sr), Math.round(0.5 * t.sr)), t.sr));
+    }
+  });
+});
