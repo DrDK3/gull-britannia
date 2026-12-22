@@ -17,13 +17,27 @@ export const BEFORE: Readonly<Record<string, number>> = {
   'the turf 1 m or more over it': 783
 };
 
-/** Where agent ways left them: no count may rise above these. */
-export const NOW: Readonly<Record<string, number>> = {
-  houses: 992,
-  'a door under the ground': 30,
-  'the turf over what is drawn clear of it': 732,
+/**
+ * (platforms) Where agent ways left them, read by the audit as it then was (992). The audit now reads a wall's own
+ * ground quad by quad (a run's profile is not straight between its ends), takes turf against a blank wall as no sill
+ * over, and reads a door's ground at the door's own bay: on the start of the second round (lead/round3-start, d1837cd)
+ * that read as below.
+ */
+export const START: Readonly<Record<string, number>> = {
+  houses: 763,
+  'a door under the ground': 11,
+  'the turf over what is drawn clear of it': 473,
   'under 1.8 m showing': 406,
-  'the turf 1 m or more over it': 193
+  'the turf 1 m or more over it': 49
+};
+
+/** Where agent platforms left them: no count may rise above these. */
+export const NOW: Readonly<Record<string, number>> = {
+  houses: 144,
+  'a door under the ground': 4,
+  'the turf over what is drawn clear of it': 54,
+  'under 1.8 m showing': 90,
+  'the turf 1 m or more over it': 2
 };
 
 describe('sunken houses, by house', () => {

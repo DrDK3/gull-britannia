@@ -348,7 +348,14 @@ function levels(t: RealTown, ids: number[]): { floating: Fault[]; buried: Fault[
         // A face is drawn down from a pavement's back, from a parking apron's edge, and from any other edge of a road or
         // a path that stands over the ground beside it (src/render/roads.ts, FACE_DROP_M): where it is drawn the edge
         // does not float. Read where it is not: a path's edge across another road's carriageway, a lone sample.
-        const drop = (q: number) => q >= 0 && q < N && p.h[q]! + net.cross(p, q, side * p.w) - groundAt(p.e[q]! - p.dn[q]! * side * p.w * 1.15, p.n[q]! + p.de[q]! * side * p.w * 1.15) > 0.12;
+        // (platforms) A draped lane's bank as src/render/roads.ts draws it: read 0.1 m past the edge too, from 0.03 m.
+        const drop = (q: number) => {
+          if (q < 0 || q >= N) return false;
+          let foot = groundAt(p.e[q]! - p.dn[q]! * side * p.w * 1.15, p.n[q]! + p.de[q]! * side * p.w * 1.15);
+          const draped = !!p.drape?.[q];
+          if (draped) foot = Math.min(foot, groundAt(p.e[q]! - p.dn[q]! * side * (p.w + 0.1), p.n[q]! + p.de[q]! * side * (p.w + 0.1)));
+          return p.h[q]! + net.cross(p, q, side * p.w) - foot > (draped ? 0.03 : 0.12);
+        };
         const face = paved || p.apron[k] !== 0 || (drop(k) && (drop(k - 1) || drop(k + 1)));
         if (!face) over = Math.max(over, top + net.cross(p, k, side * p.w) - beside(...at(side * (p.w + 0.25))));
       }

@@ -53,7 +53,7 @@ export interface Piece {
   g0: number;
   g1: number;
   /** Quads: plan ends and bottom/top at each end (m ODN). */
-  quads: { a: [number, number]; b: [number, number]; ba: number; bb: number; ta: number; tb: number }[];
+  quads: { a: [number, number]; b: [number, number]; ba: number; bb: number; ta: number; tb: number; ga?: number; gb?: number }[];
 }
 
 export interface Built {
@@ -80,7 +80,10 @@ const inTown = (e: number, n: number) => TOWNS.some((t) => e >= t.eMin && e <= t
 export function buildTown(Scene: { prototype: object } = DartScene): Built {
   const t = realTownData();
   const fake: Record<string, unknown> = {
-    input: { era: '1967', detail: 'high', features: t.features, roads: t.roads, geo: t.geo },
+    // (platforms) and the towns' grid, as the scene has it: a house beyond it is raised (src/render/layout67/hillLift.ts).
+    input: { era: '1967', detail: 'high', features: t.features, roads: t.roads, geo: t.geo, town: t.town, quays: t.quays },
+    // (platforms) and what the ground is drawn up to (DartScene.townDrawing): the walls read the ground as drawn.
+    features: t.features,
     roadNet: t.net,
     groundAt: t.groundAt,
     streetGroundAt: t.streetGroundAt,
@@ -130,7 +133,8 @@ export function buildTown(Scene: { prototype: object } = DartScene): Built {
       const len = F[i * 4 + 2]!;
       const trade = F[i * 4 + 3]!;
       const doors = G[i * 3 + 2]!;
-      const quad = { a: [v0.e, v0.n] as [number, number], b: [v1.e, v1.n] as [number, number], ba: v0.y, bb: v1.y, ta: v5.y, tb: v2.y };
+      // (platforms) and the ground each quad was drawn for at its ends: a run's profile is not straight between its ends.
+      const quad = { a: [v0.e, v0.n] as [number, number], b: [v1.e, v1.n] as [number, number], ba: v0.y, bb: v1.y, ta: v5.y, tb: v2.y, ga: datum + v0.g / scale, gb: datum + v1.g / scale };
       const cont =
         last &&
         last.zTop === zTop &&
