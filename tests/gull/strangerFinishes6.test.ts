@@ -22,5 +22,7 @@ describe('the stranger finishes File 6 (W-1)', () => {
     const r = wholeFile('m6', REVIEW_SEEDS[0]!, { cap: 720, deliver: 'ring' });
     expect(r.delivered, `seed ${r.seed}: ${JSON.stringify(r)}`).toBeGreaterThan(0);
     expect(r.outcome, `seed ${r.seed}`).toBe('complete');
+    // (pushback, W-6) It met none in File 6 before; the town answers it on the way: none of a stranger's files goes by unremarked.
+    expect(Object.values(r.answers).reduce((a, b) => a + b, 0), `seed ${r.seed}: ${JSON.stringify(r.answers)}`).toBeGreaterThanOrEqual(3);
   }, 900_000);
 });

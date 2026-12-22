@@ -16,7 +16,9 @@
  * the air it presses {poop} when the prompt begins with it, a reaction's time (0.3 s) after it reads it; and a
  * prompt that begins "Fly" and names no {land} is an order to fly, so it steers at the marker and does not land at it,
  * and keeps its track on the marker in a cross wind (a person told to fly along a road sees it slide sideways under
- * them, and turns into the wind).
+ * them, and turns into the wind). Agent pushback gave it a temper, for the one prompt that offers a choice (File 4: "Wait
+ * until he seals it, or {call}"): it does the first thing named, and waits; an impatient one (`patient = false`) does the
+ * other.
  *
  * The figures the review gave (radio in bursts, swats, the tank never met) are measured with this, before and after.
  */
@@ -126,6 +128,9 @@ export class Stranger {
   each?: () => void;
   /** How fast it turns its view (rad/s): a mouse's by default; `TRACKPAD_TURN` for the slowest hand the game allows. */
   turn: { yaw: number; pitch: number } = MOUSE_TURN;
+
+  /** (pushback, Y-7) Offered "Wait …, or {action}", it waits; impatient, it takes the action. */
+  patient = true;
 
   constructor(readonly m: Mission) {
     this.coach = new Coach(m);
@@ -258,7 +263,7 @@ export class Stranger {
         st.scout = 5;
         st.scouted = true;
         st.scoutAt = this.nearestGuard() ?? T;
-      } else if (/^[^{]*\{(interact|eat|signal|call|poop)\}/.test(pr) && st.pressed <= 0) {
+      } else if (!(this.patient && /\bWait\b[^{]*, or \{/.test(pr)) && /^[^{]*\{(interact|eat|signal|call|poop)\}/.test(pr) && st.pressed <= 0) {
         // (middles) {call} too: File 3's Osipov counts gulls when he hears one. And {poop}: File 4's log, from the pipe.
         const verb = pr.match(/\{(interact|eat|signal|call|poop)\}/)![1];
         if (verb === 'interact') m.interact();
@@ -422,6 +427,8 @@ export interface WholeRun {
   /** When the order that wants it delivered was done (s), or -1. */
   delivered: number;
   t: number;
+  /** (pushback, W-6) Answers the street gave it, by kind (`Townsfolk.given`). */
+  answers: Readonly<Record<string, number>>;
 }
 
 /**
@@ -429,7 +436,7 @@ export interface WholeRun {
  * `giveUp`) that many seconds without the file's own thing in the beak, or (with `untilDelivered`) the delivery made.
  */
 export function wholeFile(id: string, seed: number, o: { cap: number; giveUp?: number; untilDelivered?: boolean; deliver: string; turn?: { yaw: number; pitch: number } }): WholeRun {
-  const { m } = layFile(id, { seed });
+  const { m, folk } = layFile(id, { seed });
   const s = new Stranger(m);
   if (o.turn) s.turn = o.turn;
   let got = -1;
@@ -445,7 +452,7 @@ export function wholeFile(id: string, seed: number, o: { cap: number; giveUp?: n
     if (o.untilDelivered && delivered >= 0) break;
   }
   const outcome = m.finished || m.completed ? m.outcome : 'running';
-  return { seed, outcome, got, delivered, t: m.elapsed };
+  return { seed, outcome, got, delivered, t: m.elapsed, answers: { ...folk.given } as Record<string, number> };
 }
 
 /** The review's twenty starts (reports/agents/critic5.md, "The numbers"). */

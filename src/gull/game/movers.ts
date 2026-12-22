@@ -115,7 +115,7 @@ export type PersonEvent =
   /** A sound a person makes (a shout, a whoop, a bark), and how far it carries (m): a soldier in earshot hears it. */
   | { type: 'voice'; at: V3; sound: string; carry: number; fuss: boolean; mover: string }
   /** A person answered the gull: what they did (for Mother, once each, and the tests). */
-  | { type: 'answer'; at: V3; answer: string; mover: string; kind?: string };
+  | { type: 'answer'; at: V3; answer: string; mover: string; kind?: string; /** (pushback) From further off (townsfolk.ts HAIL). */ far?: boolean };
 
 /** What a driver may know of the world in a step. */
 export interface MoverContext {
@@ -124,7 +124,8 @@ export interface MoverContext {
   /** The water's level now (m ODN). */
   waterLevel: number;
   /** The gull, and how it is: on its feet (standing, walking, perched), afloat, or in the air. */
-  gull?: { pos: V3; onFoot: boolean; afloat: boolean; vel?: V3 };
+  /** handoff: (pushback) and, for who may be seen answering it: the way it looks (compass, rad), and whether it has a clear line to a point. */
+  gull?: { pos: V3; onFoot: boolean; afloat: boolean; vel?: V3; yaw?: number; sees?: (p: V3) => boolean };
   /** Say something (a horn). */
   emit(ev: MoverEvent): void;
 }

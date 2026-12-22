@@ -1187,7 +1187,9 @@ export abstract class Mission implements GullHost, GuardHost {
     this.garrison.gunnery(dt);
     // (O-74) and where each battery's radar holds the gull, for its practice round.
     this.sam.watch();
-    mv.step(dt, { waterLevel: this.world.waterLevel, gull: { pos: g.pos, onFoot: g.mode === Mode.Ground, afloat: g.mode === Mode.Water, vel: g.vel } });
+    // handoff: (pushback) and the way the gull looks and what it has a clear line to: somebody answering it from down
+    // the street is somebody the player can see (townsfolk.ts HAIL).
+    mv.step(dt, { waterLevel: this.world.waterLevel, gull: { pos: g.pos, onFoot: g.mode === Mode.Ground, afloat: g.mode === Mode.Water, vel: g.vel, yaw: g.yaw, sees: (p) => this.world.lineOfSight(g.eye(), p) } });
     for (const ev of mv.events) {
       // handoff: (trains) a driver's own sound (the train's horn, its joints, the guard's whistle), and a radio line.
       if (ev.type === 'horn') this.sfx(ev.sound ?? 'car_horn', ev.at);

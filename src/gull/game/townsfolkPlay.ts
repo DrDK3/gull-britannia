@@ -57,7 +57,7 @@ export class TownsfolkPlay {
   /** What the town has done to the gull in this file. */
   readonly stats = { fed: 0, ate: 0, kicked: 0, pelted: 0, dodged: 0, shooed: 0, swatted: 0, stolen: 0, voices: 0, heard: 0, fusses: 0 };
   /** Every answer given (townsfolk.ts Answer), in order, with the mission's time: for the tests. */
-  readonly log: { t: number; answer: string; mover: string }[] = [];
+  readonly log: { t: number; answer: string; mover: string; far?: boolean }[] = [];
   private readonly fed: Fed[] = [];
   private seq = 0;
   /** When another gull last took the food (the mission's time), or never. */
@@ -119,7 +119,9 @@ export class TownsfolkPlay {
         return;
       }
       case 'answer':
-        this.log.push({ t: m.elapsed, answer: ev.answer, mover: ev.mover });
+        this.log.push({ t: m.elapsed, answer: ev.answer, mover: ev.mover, far: ev.far });
+        // (pushback) From further off it is a thing seen, and Mother does not remark on it.
+        if (ev.far) return;
         // (the lead, O-47) A lookout on a tower has pointed the gull out, or saluted it: Mother, once a file.
         if (ev.kind === 'lookout') m.sayLineOnce('people_lookout', 'common.people_lookout');
         // (the lead, O-59) A sentry checking permits has looked up from his clipboard at the gull: Mother, once a file.
