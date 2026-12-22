@@ -450,11 +450,11 @@ body,
 }
 
 /*
- * A short, wide screen (960×540): the folder is wider, in two columns (the files; the rest), so that every file and
- * every button is in view; the title's camera turns further to keep the town and the gull beside it (game.ts
- * titleCamera, SHORT_WIDE).
+ * A short, wide screen (960×540, and up to 800 lines: 1280×720; finder, Y-3): the folder is wider, in two columns (the
+ * files; the rest), so that every file and every button is in view; the title's camera turns further to keep the town
+ * and the gull beside it (game.ts titleCamera, SHORT_WIDE, which asks the same question: TITLE_TWO_COLUMNS).
  */
-@media (max-height: 600px) and (min-width: 900px) {
+@media (max-height: 800px) and (min-width: 900px) {
   .gb-title .gb-card.gb-menu:has(.gb-menu-cols) {
     width: clamp(300px, 68vw, 720px);
   }

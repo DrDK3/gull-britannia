@@ -14,7 +14,7 @@ import { NO_CONTROLS, RADIUS } from '../../src/gull/game/gull';
 import { HELI_POLICY } from '../../src/gull/game/helicopters';
 import { ItemState } from '../../src/gull/game/items';
 import { JET_POLICY, NO_JETS_WHY } from '../../src/gull/game/jets';
-import { ENTRY_S, HEAVE_S, M8, M8_CONDITIONS, M8_WATER, Mission8, SCRUB_S, SHOVE_S, VAN_S, m8At, m8Place } from '../../src/gull/game/m8';
+import { ENTRY_S, HEAVE_S, M8, M8_CONDITIONS, M8_WATER, Mission8, PEN_AT, SCRUB_S, SHOVE_S, VAN_S, m8At, m8Place } from '../../src/gull/game/m8';
 import { OPERATION_IDS, conditionsFor, createMission } from '../../src/gull/game/operations';
 import { PASSAGES, passageUI } from '../../src/gull/game/passages';
 import { SAM_POLICY } from '../../src/gull/game/samPractice';
@@ -38,10 +38,10 @@ const OUT2 = [5.6, 7.35] as const;
 const BESIDE = [3.75, 3.95] as const;
 
 describe('File 8: registered, and found', () => {
-  it('is an operation after File 7, on Wednesday 14 June 1967 at 15.20, an hour and a half into the ebb', () => {
+  it('is an operation after File 7, on Wednesday 14 June 1967 at 15.24, an hour and a half into the ebb', () => {
     expect(OPERATION_IDS.indexOf('m8')).toBe(OPERATION_IDS.indexOf('m7') + 1);
     expect(conditionsFor('m8')).toBe(M8_CONDITIONS);
-    expect(M8_CONDITIONS.startTime).toBe('1967-06-14T14:20:00Z');
+    expect(M8_CONDITIONS.startTime).toBe('1967-06-14T14:24:00Z');
     const tide = manualTide(Date.parse(M8_CONDITIONS.hwTime), M8_CONDITIONS.hwHeightM, M8_CONDITIONS.lwHeightM);
     const t0 = Date.parse(M8_CONDITIONS.startTime);
     expect(Math.abs(tide.at(t0).height - 2.62 - M8_WATER)).toBeLessThan(0.05);
@@ -113,10 +113,16 @@ describe('File 8: the archivist and his gun', () => {
     m.interact();
     expect(m.gunUses).toBe(1);
     expect(p.wait(20, () => m.atGun())).toBe(true);
+    // (finder, Y-6) The first time, not yet: a few seconds in, he goes back to his table for his pen, and out again.
+    expect(m.prompt()).toBe('Wait. Let him by.');
+    expect(p.wait(PEN_AT[1] + 1, () => m.onPenTrip())).toBe(true);
+    expect(m.prompt()).toBe('Wait. He has gone back for his pen.');
+    expect(p.wait(40, () => m.atGun() && m.penFoundAt >= 0)).toBe(true);
+    expect(p.said).toContain(beat('m8.pen').lines[1]!.text);
     expect(m.prompt()).toBe('Go. The file is on his table: hold {forward}.');
     const at = m.elapsed;
     expect(p.wait(60, () => !m.away())).toBe(true);
-    expect(m.elapsed - at).toBeGreaterThan(SCRUB_S + ENTRY_S - 1);
+    expect(m.elapsed - at).toBeGreaterThan(SCRUB_S - PEN_AT[1] + ENTRY_S - 1);
     // Back from the gun with the file still on his table: Mother says so, and he walks home by the passage.
     expect(m.prompt()).toBe('Wait. He is coming back.');
     for (let k = 0; k < 30 / DT && !m.atDesk(); k++) {
@@ -149,7 +155,7 @@ describe('File 8: the archivist and his gun', () => {
     const at = m.elapsed;
     let last = m.gunTurn;
     expect(
-      p.wait(SCRUB_S, () => {
+      p.wait(SCRUB_S + 30, () => {
         expect(m.gunTurn).toBeLessThanOrEqual(last);
         expect(last - m.gunTurn).toBeLessThan((2 * DT) / HEAVE_S);
         last = m.gunTurn;
@@ -157,7 +163,8 @@ describe('File 8: the archivist and his gun', () => {
       }),
     ).toBe(true);
     expect(m.elapsed - at).toBeGreaterThan(HEAVE_S - 1);
-    expect(m.elapsed - at).toBeLessThan(SCRUB_S);
+    // (finder) With his walk back for his pen between.
+    expect(m.elapsed - at).toBeLessThan(SCRUB_S + 30);
     expect(m.atGun()).toBe(true);
     // And it stays square until it is put out again.
     expect(p.wait(60, () => m.atDesk())).toBe(true);

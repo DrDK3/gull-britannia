@@ -174,6 +174,13 @@ export const PASSAGE_PROPS: readonly PassageBox[] = [
   { what: 'shelves', u0: -4.6, u1: -4.1, i0: 3.2, i1: 5.8, h0: P.floor, h1: P.floor + 1.8 },
 ];
 
+/**
+ * (finder, Y-4) The archivist's in-tray: a pile of box files on the doorway's side of his table, the file on top of it,
+ * so that a gull on the floor beside the table, and the chase camera behind it, see the file (on the bare table it was
+ * under the camera's eye line). Drawing only (src/render/landmarks67/passages.ts); the file is laid on its top (m8.ts).
+ */
+export const ARCHIVE_PILE = { u: 5.3, i: 2.8, w: 0.36, d: 0.28, top: P.floor + 0.75 + 0.33 } as const;
+
 /** Every box of the battery's rooms: walls and steps (baked), over-air parts (`plan`), the furniture (baked). */
 export function passageBoxes(): { baked: PassageBox[]; plan: PassageBox[] } {
   const baked: PassageBox[] = [];
