@@ -52,6 +52,19 @@ export interface SceneState {
   windKn: number;
   /** How much of the gull's surroundings is water (0 to 1). */
   waterNear: number;
+  /**
+   * (the lead, O-80) What the place is, so that places differ. Each is 0 to 1 and may be absent (a scene made by hand):
+   * `shore`, how near the water's edge is (a quay wall, a beach, a bank: lapping is a sound of the edge); `sea`, how
+   * far this is the Range's water and not the river's; `trees`, how wooded the ground about is; `built`, how many
+   * roofs stand about. `people` is how many of the street's people are within PEOPLE_M, and `clear` the gull's height
+   * over whatever is under it (m): `height` is over the water, and a hilltop is a hundred metres up.
+   */
+  shore?: number;
+  sea?: number;
+  trees?: number;
+  built?: number;
+  people?: number;
+  clear?: number;
   /** Inside a hull (steel) or a room (an office). */
   indoors: 'no' | 'steel' | 'room';
   /** Mist (0 clear to 1 thick); dark (0 day to 1 night). */
@@ -92,14 +105,29 @@ export function bedsFor(s: SceneState): Bed[] {
   // The ending: the beds fall away, leaving only the water, very low (silence used on purpose).
   const end = s.over ? 0.25 : 1;
   const outside = inside ? (s.indoors === 'steel' ? 0.12 : 0.35) : 1;
-  const ground = nearGround(s.height) * outside * end;
+  // (the lead, O-80) What is under the gull is heard by its height over that, not over the water: a hilltop's wood is
+  // as near to a gull over it as the quay is to a gull over the quay.
+  const clear = s.clear ?? s.height;
+  const ground = nearGround(clear) * outside * end;
   const gale = galeOf(s.windKn);
-  // Water near the river; the town over the streets (quieter at night and in mist).
-  if (s.waterNear > 0.05) out.push({ name: 'bed_water', gain: 0.9 * clamp01(s.waterNear * 1.3) * ground * (1 + 0.4 * gale) });
-  const town = (1 - s.waterNear) * ground * (1 - 0.5 * s.dark) * (1 - 0.4 * s.mist) * (s.file === 'm3' ? 0.6 : 1);
-  if (town > 0.05) out.push({ name: 'bed_town', gain: 0.8 * town });
-  // The weather's wind, everywhere outside: louder and brighter with the wind speed.
   const wind = clamp01(s.windKn / 34);
+  // (the lead, O-80) Lapping is the sound of an edge (a wall, a hull, a beach) heard from beside it: none in
+  // mid-river, none from a roof's height. The owner: "the water sounds are too forward".
+  const shore = s.shore ?? edgeOf(s.waterNear);
+  const lap = shore * (1 - smooth(s.height, LAP_HEARD_M[0], LAP_HEARD_M[1])) * outside * end;
+  if (lap > 0.02) out.push({ name: 'bed_water', gain: 0.9 * lap * (1 + 0.4 * gale), tone: clamp01(s.windKn / 20) });
+  // Open water under a low gull: the wavelets' wash, up with the wind, and almost nothing in a calm.
+  const wash = clamp01(s.waterNear * 1.2 - 0.2) * (1 - 0.6 * shore) * (1 - smooth(s.height, 6, 45)) * (0.12 + 0.88 * clamp01(s.windKn / 22)) * outside * end;
+  if (wash > 0.02) out.push({ name: 'bed_river', gain: wash, tone: clamp01(s.windKn / 22) });
+  // The town is its people: the murmur is heard where they are (quieter at night and in mist), not wherever there is
+  // land. A scene with no count of them keeps the old rule.
+  const crowd = s.people === undefined ? 1 - s.waterNear : clamp01(s.people / CROWD_FULL);
+  const town = crowd * ground * (1 - 0.5 * s.dark) * (1 - 0.4 * s.mist) * (s.file === 'm3' ? 0.6 : 1);
+  if (town > 0.05) out.push({ name: 'bed_town', gain: 0.8 * town, tone: crowd });
+  // Leaves, where there are trees: up with the wind.
+  const leaves = (s.trees ?? 0) * (0.3 + 0.7 * clamp01(s.windKn / 16)) * nearGround(clear * 1.6) * outside * end;
+  if (leaves > 0.03) out.push({ name: 'bed_trees', gain: leaves, tone: clamp01(s.windKn / 20) });
+  // The weather's wind, everywhere outside: louder and brighter with the wind speed.
   out.push({ name: 'bed_wind', gain: (0.35 + 0.65 * wind) * outside * end, tone: wind });
   // The rush of the gull's own speed through the air (it is the gull's: indoors too, while flying).
   const rush = clamp01((s.airSpeed - 4) / 22 + (s.diving ? 0.25 : 0));
@@ -109,8 +137,9 @@ export function bedsFor(s: SceneState): Bed[] {
     out.push({ name: 'bed_rigging', gain: gale * clamp01(s.waterNear + 0.3) * ground, tone: gale });
     out.push({ name: 'bed_gale', gain: gale * end, tone: gale });
   }
-  // Other gulls: fewer at night, and none once it is over.
-  if (!s.over) out.push({ name: 'bed_gulls', gain: (1 - 0.7 * s.dark) * outside * (1 - 0.5 * smooth(s.height, 40, 150)) });
+  // Other gulls: fewer at night, fewer inland (they are the harbour's), and none once it is over.
+  const harbour = clamp01(0.4 + 0.6 * Math.max(clamp01(s.waterNear * 2), shore));
+  if (!s.over) out.push({ name: 'bed_gulls', gain: (1 - 0.7 * s.dark) * outside * (1 - 0.5 * smooth(s.height, 40, 150)) * harbour });
   // Below decks.
   if (s.indoors === 'steel') out.push({ name: 'bed_hull', gain: 0.9 * end });
   // File 3: the mud at low water and the search through the boats.
@@ -172,7 +201,8 @@ export function bedsFor(s: SceneState): Bed[] {
       // (foley) The moorings near the gull: halyards in any breeze, and the stream under a buoy when it is down on the water.
       case 'moorings': {
         const n = (src.data['boats'] as number | undefined) ?? 1;
-        out.push({ name: 'bed_halyards', key: 'halyards', gain: Math.min(1, 0.4 + n / 12) * outside * end * (0.3 + 0.7 * clamp01(s.windKn / 14)), tone: clamp01(s.windKn / 20), at });
+        // (the lead, O-80) Heard from among the boats, not from over the river: and in a breeze, not in any air.
+        out.push({ name: 'bed_halyards', key: 'halyards', gain: Math.min(1, 0.3 + n / 16) * outside * end * (0.2 + 0.8 * clamp01(s.windKn / 16)) * (1 - 0.85 * smooth(s.height, 10, 40)), tone: clamp01(s.windKn / 20), at });
         if (!s.airborne || s.height < 4) out.push({ name: 'bed_stream', key: 'stream', gain: 0.8 * outside * end * (1 - smooth(s.height, 1, 6)), at });
         break;
       }
@@ -190,6 +220,20 @@ export function bedsFor(s: SceneState): Bed[] {
   }
   return out.filter((b) => b.gain > 0.01);
 }
+
+/** Lapping is heard from this height over the water (m) down: whole at the first, gone by the second. */
+export const LAP_HEARD_M: readonly [number, number] = [2.5, 16];
+/** The street's people within PEOPLE_M that make the town's murmur whole. */
+export const CROWD_FULL = 12;
+export const PEOPLE_M = 55;
+
+/** How much of an edge a share of water is: none where all is water or all is land, whole where they are half and half. */
+export function edgeOf(waterNear: number): number {
+  return 1 - Math.abs(2 * clamp01(waterNear) - 1);
+}
+
+/** How wooded the ground about a place is (0 to 1): the app answers from the woods' own plan (sound/driver.ts). */
+export type LandSense = (e: number, n: number) => { trees: number };
 
 /** How muffled the world is (the cut-off of the air between the gull and everything else, Hz). */
 export function airCutoff(s: SceneState): number {
@@ -247,6 +291,11 @@ export interface SoundSubject {
   light?: { busyWith: string };
 }
 
+/** The place is read this often (s) and eased by this share each time; the sea begins south of the castles (n, m). */
+const SENSE_EVERY = 0.5;
+const SENSE_EASE = 0.35;
+const SEA_FROM_N: readonly [number, number] = [620, 900];
+
 /** The kinds of prop that make a noise of their own. */
 const SOUNDING = new Set(['submarine', 'floating_bridge', 'dmu', 'launch', 'searchlight', 'boom', 'stores', 'winch']);
 
@@ -289,6 +338,9 @@ export class SoundWatch {
   private stopped = new Map<string, number>();
   private first = true;
   private mode = -1;
+  /** (the lead, O-80) What the place is, read every SENSE_EVERY s and eased, so a bed never jumps at a boundary. */
+  private sense = { shore: 0, sea: 0, trees: 0, built: 0, people: 0 };
+  private senseAcc = Infinity;
 
   /** Forget everything (a new operation). */
   reset(): void {
@@ -303,9 +355,41 @@ export class SoundWatch {
     this.wind = -1;
     this.first = true;
     this.mode = -1;
+    this.senseAcc = Infinity;
   }
 
-  step(m: SoundSubject, dt: number): { scene: SceneState; cues: Cue[] } {
+  /** What the place is: the water's edge, the sea, roofs, trees and people about the gull. */
+  private senses(m: SoundSubject, land?: LandSense): { shore: number; sea: number; trees: number; built: number; people: number } {
+    const g = m.gull;
+    const w = m.world;
+    const ring = (R: number): number => {
+      let k = 0;
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4 + R;
+        if (w.isWater(g.pos.e + Math.sin(a) * R, g.pos.n + Math.cos(a) * R)) k++;
+      }
+      return k / 8;
+    };
+    // The edge: water and land both within a few metres, or within thirty.
+    const shore = Math.max(edgeOf(ring(10)), 0.6 * edgeOf(ring(28)));
+    // Roofs: what stands more than a storey over its own ground, at sixteen points about the gull.
+    let roofs = 0;
+    for (const R of [16, 38]) {
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4 + R;
+        const e = g.pos.e + Math.sin(a) * R;
+        const n = g.pos.n + Math.cos(a) * R;
+        if (!w.isWater(e, n) && w.surfaceAt(e, n).h - w.groundAt(e, n) > 2.5) roofs++;
+      }
+    }
+    const trees = clamp01(land?.(g.pos.e, g.pos.n).trees ?? 0);
+    let people = 0;
+    for (const mv of w.movers?.all ?? []) if (mv.kind === 'person' && Math.abs(mv.pose.e - g.pos.e) < PEOPLE_M && Math.hypot(mv.pose.e - g.pos.e, mv.pose.n - g.pos.n) < PEOPLE_M) people++;
+    // A wood's crowns are "roofs" to the grid: what is left when the trees are taken off is the town's.
+    return { shore, sea: smooth(-g.pos.n, SEA_FROM_N[0], SEA_FROM_N[1]), trees, built: clamp01(roofs / 16 - 0.8 * trees), people };
+  }
+
+  step(m: SoundSubject, dt: number, land?: LandSense): { scene: SceneState; cues: Cue[] } {
     const cues: Cue[] = [];
     const g = m.gull;
     const w = m.world;
@@ -448,6 +532,14 @@ export class SoundWatch {
     if (w.isWater(g.pos.e, g.pos.n)) water += 2;
     const room = w.rooms.find((r) => inRoom(r, g.pos.e, g.pos.n, g.pos.h, 0.3));
     const vis = m.visibility();
+    // (the lead, O-80) What the place is.
+    this.senseAcc += dt;
+    if (this.senseAcc >= SENSE_EVERY) {
+      const now = this.senses(m, land);
+      const k = this.senseAcc === Infinity ? 1 : SENSE_EASE;
+      for (const key of ['shore', 'sea', 'trees', 'built', 'people'] as const) this.sense[key] += (now[key] - this.sense[key]) * k;
+      this.senseAcc = 0;
+    }
     const scene: SceneState = {
       file: m.id,
       airborne: g.mode === 1 || g.mode === 3,
@@ -457,6 +549,12 @@ export class SoundWatch {
       // The wind where the gull is, but the weather is heard in a lee too (the gale over the roofs).
       windKn: Math.max(Math.hypot(g.wind.e, g.wind.n), 0.7 * ws) / KNOT,
       waterNear: water / 10,
+      shore: this.sense.shore,
+      sea: this.sense.sea,
+      trees: this.sense.trees,
+      built: this.sense.built,
+      people: this.sense.people,
+      clear: Math.max(0, g.pos.h - Math.max(w.waterLevel, w.surfaceAt(g.pos.e, g.pos.n).h)),
       indoors: room ? (m.id === 'm4' ? 'steel' : 'room') : 'no',
       mist: vis === undefined ? 0 : clamp01(1 - vis / 1000),
       dark: m.darkness() ?? 0,
@@ -528,4 +626,4 @@ export const WATCH_CUES = [
 ];
 
 /** Every bed name bedsFor can ask for. */
-export const SCAPE_BEDS = ['bed_water', 'bed_town', 'bed_wind', 'bed_air', 'bed_rigging', 'bed_gale', 'bed_gulls', 'bed_hull', 'bed_mud', 'bed_search', 'bed_fog', 'bed_boots', 'bed_boots_steel', 'src_sub', 'src_paddles', 'src_diesel', 'src_launch', 'src_motor', 'src_buoy', 'src_boom', 'src_tank', 'src_heli', 'src_road', 'bed_halyards', 'bed_stream', 'bed_yard', 'bed_station', 'bed_post'];
+export const SCAPE_BEDS = ['bed_water', 'bed_town', 'bed_wind', 'bed_air', 'bed_rigging', 'bed_gale', 'bed_gulls', 'bed_hull', 'bed_mud', 'bed_search', 'bed_fog', 'bed_boots', 'bed_boots_steel', 'src_sub', 'src_paddles', 'src_diesel', 'src_launch', 'src_motor', 'src_buoy', 'src_boom', 'src_tank', 'src_heli', 'src_road', 'bed_halyards', 'bed_stream', 'bed_yard', 'bed_station', 'bed_post', 'bed_river', 'bed_trees'];

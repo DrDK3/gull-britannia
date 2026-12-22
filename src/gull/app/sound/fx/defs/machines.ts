@@ -492,12 +492,16 @@ function trolley(sr: number, r: Rng): Buf {
 
 // ------------------------------------------------------------------ the harbour's things
 
-/** A halyard slapping a mast: a hollow wooden knock, or the shackle's clink, or both. */
+/**
+ * A halyard slapping a mast: rope on a hollow wooden spar, and now and then a shackle's dull tick with it.
+ * (the lead, O-80) Two takes in three had the shackle ringing at twice its length: among moorings that was a bell
+ * every two seconds, and the owner heard "bells constantly dominating". Boats of 1967 have wooden masts and rope.
+ */
 function halyard(sr: number, r: Rng): Buf {
   const out = buf(sr, 0.35);
   const kind = r();
-  if (kind < 0.6) mixInto(out, knock(sr, 0.3, { ...MAST, modes: MAST.modes.map((m) => ({ ...m, f: m.f * between(r, 0.8, 1.25) })) }, 1, r), 0, 1);
-  if (kind > 0.35) mixInto(out, knock(sr, 0.25, { ...LINK, modes: LINK.modes.map((m) => ({ ...m, f: m.f * between(r, 0.85, 1.2), tau: m.tau * 2 })) }, 0.7, r), between(r, 0, 0.02) * sr, 0.6);
+  mixInto(out, knock(sr, 0.3, { ...MAST, modes: MAST.modes.map((m) => ({ ...m, f: m.f * between(r, 0.8, 1.25) })) }, 1, r), 0, 1);
+  if (kind > 0.85) mixInto(out, knock(sr, 0.12, { ...LINK, modes: LINK.modes.map((m) => ({ ...m, f: m.f * between(r, 0.85, 1.2), tau: m.tau * 0.5 })) }, 0.5, r), between(r, 0, 0.02) * sr, 0.25);
   // The wire's own short buzz against the mast.
   grains(out, sr, r, 0.005, 0.05, 4, 1500, 4000, 0.06, 0.004);
   return out;

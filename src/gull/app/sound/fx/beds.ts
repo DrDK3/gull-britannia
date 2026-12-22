@@ -47,6 +47,24 @@ export interface BedEvent {
   pan?: number;
   /** Only above this tone (halyards in a breeze). */
   toneMin?: number;
+  /**
+   * (the lead, O-80) Calls come in spells with silences between (seconds on, seconds off), and through a spell they
+   * come from one side: a bird calls a while from where it sits, a man hammers a while, and then there is quiet.
+   * Without this a bed is busy at one rate for ever, which is what made the harbour tiring to listen to.
+   */
+  spell?: { on: [number, number]; off: [number, number] };
+  /** Each sounds from somewhere between these distances (m): quieter and duller the further off (farGain, mix.ts airAt). */
+  far?: [number, number];
+}
+
+/** How loud a bed's scattered sound is from `d` m, 1 at the nearest it comes (`near` m): half the open air's law, since these are far sounds already. */
+export function farGain(d: number, near: number): number {
+  return d <= near ? 1 : Math.pow(near / d, 0.6);
+}
+
+/** A distance for a scattered sound: as likely between 10 and 20 m as between 100 and 200 (`u` 0 to 1). */
+export function farAt(far: [number, number], u: number): number {
+  return far[0] * Math.pow(far[1] / far[0], u);
 }
 
 export interface BedDef {
@@ -85,6 +103,16 @@ function lapping(sr: number, r: Rng, n: number, rate: number): [Buf, Buf] {
     soften(slosh, sr, 300);
     drift(slosh, sr, 0.25, 0.2, r);
     mixInto(c, slosh, 0, 0.35);
+  }
+  return out;
+}
+
+/** (the lead, O-80) The water's slow slosh against a wall, with no lap in it: the laps are scattered one at a time (bed_water), so none comes round with the loop. */
+function sloshing(sr: number, r: Rng, n: number): [Buf, Buf] {
+  const out = pair(n, r, brown);
+  for (const c of out) {
+    soften(c, sr, 300);
+    drift(c, sr, 0.25, 0.2, r);
   }
   return out;
 }
@@ -220,8 +248,7 @@ const eng = (len: number, sr: number, fire: number, pipe: number, cyl: number, r
 const air = (len: number, sr: number, colour: 'brown' | 'pink' | 'white', hz: number, lo: number): Texture => ({ len, sr, stereo: true, make: (s, r, n) => moving(s, r, n, colour, hz, lo) });
 
 export const TEXTURES: Record<string, Texture> = {
-  lapping_a: { len: 9.7, sr: 16000, stereo: true, make: (s, r, n) => lapping(s, r, n, 1) },
-  lapping_b: { len: 13.3, sr: 11025, stereo: true, make: (s, r, n) => lapping(s, r, n, 0.6) },
+  slosh: { len: 11.9, sr: 8000, stereo: true, make: (s, r, n) => sloshing(s, r, n) },
   lapping_hull: { len: 7.9, sr: 11025, make: (s, r, n) => lapping(s, r, n, 0.8)[0] },
   murmur: { len: 11.3, sr: 11025, stereo: true, make: (s, r, n) => murmur(s, r, n) },
   wind_lo: air(12.7, 8000, 'brown', 0.12, 0.25),
@@ -252,16 +279,30 @@ export const TEXTURES: Record<string, Texture> = {
 };
 
 export const BED_DEFS: Record<string, BedDef> = {
-  bed_water: { layers: [{ tex: 'lapping_a', db: -14 }, { tex: 'lapping_b', db: -18 }] },
-  bed_town: {
-    layers: [{ tex: 'murmur', db: -16 }],
+  // (the lead, O-80) The water's edge: a low slosh, and laps one at a time from along the wall, some near, most not.
+  // It was two loops of laps at −14 and −18 dB, heard from any height over any water.
+  bed_water: {
+    layers: [{ tex: 'slosh', db: -29, dbTone: -24 }],
     events: [
-      { name: 'boot', every: [0.9, 3.5], gainDb: -12, rate: [0.9, 1.1], burst: [2, 6], gap: [0.45, 0.6], pan: 0.6 },
-      { name: 'door_far', every: [6, 18], gainDb: -2, pan: 0.8 },
-      { name: 'voice_far', every: [3, 9], gainDb: -2, pan: 0.8 },
-      { name: 'dog_far', every: [15, 40], gainDb: -2, burst: [1, 3], gap: [0.35, 0.6], pan: 0.9 },
-      { name: 'cart_far', every: [20, 50], gainDb: -2, pan: 0.7 },
-      { name: 'car_far', every: [10, 30], gainDb: -2, pan: 0.7 },
+      { name: 'lap', every: [0.8, 2.8], gainDb: -6, rate: [0.8, 1.25], pan: 0.9, far: [4, 45] },
+      { name: 'lap', every: [1.5, 5], gainDb: -4, rate: [0.7, 1.1], pan: 0.9, far: [3, 18], spell: { on: [6, 20], off: [8, 30] } },
+      { name: 'plop', every: [12, 40], gainDb: -12, rate: [0.8, 1.3], pan: 0.9, far: [5, 40] },
+    ],
+  },
+  // Open water under a low gull: the wavelets' wash, and a lap now and then in a breeze.
+  bed_river: {
+    layers: [{ tex: 'wash', db: -31, dbTone: -20, filter: { type: 'bandpass', f: 450, fTone: 1100, q: 0.5 } }],
+    events: [{ name: 'lap', every: [3, 10], gainDb: -18, rate: [0.9, 1.4], pan: 0.9, far: [10, 60], toneMin: 0.25 }],
+  },
+  bed_town: {
+    layers: [{ tex: 'murmur', db: -22, dbTone: -18 }],
+    events: [
+      { name: 'boot', every: [1.5, 5], gainDb: -10, rate: [0.9, 1.1], burst: [2, 6], gap: [0.45, 0.6], pan: 0.6, far: [5, 30], spell: { on: [8, 25], off: [6, 30] } },
+      { name: 'door_far', every: [9, 28], gainDb: 0, pan: 0.8, far: [10, 60] },
+      { name: 'voice_far', every: [3, 10], gainDb: 0, pan: 0.8, far: [8, 50], spell: { on: [10, 35], off: [8, 30] } },
+      { name: 'dog_far', every: [25, 70], gainDb: 0, burst: [1, 3], gap: [0.35, 0.6], pan: 0.9, far: [30, 150] },
+      { name: 'cart_far', every: [30, 80], gainDb: 0, pan: 0.7, far: [20, 80] },
+      { name: 'car_far', every: [14, 40], gainDb: 0, pan: 0.7, far: [20, 100] },
     ],
   },
   bed_wind: {
@@ -274,23 +315,24 @@ export const BED_DEFS: Record<string, BedDef> = {
   bed_rigging: {
     layers: [{ tex: 'wires', db: -30, dbTone: -20, rateTone: 1.25 }],
     events: [
-      { name: 'halyard', every: [0.4, 2.2], gainDb: -2, rate: [0.8, 1.3], pan: 0.8 },
+      { name: 'halyard', every: [0.9, 3.5], gainDb: -6, rate: [0.8, 1.3], pan: 0.8, far: [10, 80] },
       { name: 'creak', every: [3, 8], gainDb: -6, rate: [0.8, 1.2], pan: 0.6 },
     ],
   },
   bed_gulls: {
     layers: [],
     events: [
-      { name: 'gull_far', every: [3, 11], gainDb: -4, rate: [0.85, 1.2], pan: 0.9 },
-      { name: 'gull_far', every: [14, 40], gainDb: -6, rate: [0.9, 1.15], burst: [2, 4], gap: [0.3, 0.9], pan: 0.9 },
-      { name: 'gull_mew', every: [12, 30], gainDb: -16, rate: [0.9, 1.1], pan: 0.9 },
+      // (the lead, O-80) One gull calls a while from somewhere and stops; a few answer now and then; and there is quiet between.
+      { name: 'gull_far', every: [2.5, 8], gainDb: -2, rate: [0.85, 1.2], pan: 0.9, far: [40, 300], spell: { on: [8, 28], off: [14, 60] } },
+      { name: 'gull_far', every: [20, 60], gainDb: -3, rate: [0.9, 1.15], burst: [2, 4], gap: [0.3, 0.9], pan: 0.9, far: [60, 250] },
+      { name: 'gull_mew', every: [8, 25], gainDb: -14, rate: [0.9, 1.1], pan: 0.9, far: [15, 80], spell: { on: [10, 30], off: [30, 90] } },
     ],
   },
   bed_hull: {
     layers: [{ tex: 'hum', db: -18 }, { tex: 'lapping_hull', db: -26, filter: { type: 'lowpass', f: 500 } }],
     events: [
-      { name: 'drip', every: [1.2, 4], gainDb: -6, rate: [0.8, 1.3], pan: 0.7 },
-      { name: 'pump', every: [5, 9], gainDb: -6, pan: 0.4 },
+      { name: 'drip', every: [2, 8], gainDb: -6, rate: [0.8, 1.3], pan: 0.7 },
+      { name: 'pump', every: [9, 22], gainDb: -6, pan: 0.4 },
       { name: 'creak', every: [6, 14], gainDb: -10, rate: [0.7, 0.9], pan: 0.7 },
       { name: 'lap_hull', every: [2, 5], gainDb: -10, pan: 0.6 },
     ],
@@ -298,15 +340,15 @@ export const BED_DEFS: Record<string, BedDef> = {
   bed_mud: {
     layers: [{ tex: 'crackle', db: -26 }],
     events: [
-      { name: 'mud_pop', every: [0.25, 1.5], gainDb: -6, rate: [0.7, 1.5], pan: 0.8 },
-      { name: 'tap', every: [2.5, 7], gainDb: -8, rate: [0.9, 1.1], burst: [2, 5], gap: [0.3, 0.5], pan: 0.5 },
+      { name: 'mud_pop', every: [0.5, 2.5], gainDb: -8, rate: [0.7, 1.5], pan: 0.8, far: [2, 20] },
+      { name: 'tap', every: [4, 12], gainDb: -10, rate: [0.9, 1.1], burst: [2, 5], gap: [0.3, 0.5], pan: 0.5, far: [20, 90], spell: { on: [10, 30], off: [25, 70] } },
       { name: 'drip', every: [3, 9], gainDb: -10, rate: [0.8, 1.4], pan: 0.8 },
     ],
   },
   bed_search: {
     layers: [],
     events: [
-      { name: 'whistle_far', every: [5, 12], gainDb: -4, rate: [0.95, 1.05], pan: 0.8 },
+      { name: 'whistle_far', every: [9, 26], gainDb: -4, rate: [0.95, 1.05], pan: 0.8 },
       { name: 'boot', every: [1.5, 4], gainDb: -12, rate: [0.9, 1.1], burst: [3, 8], gap: [0.45, 0.6], pan: 0.7 },
       { name: 'shout_far', every: [8, 20], gainDb: -6, pan: 0.8 },
     ],
@@ -333,7 +375,8 @@ export const BED_DEFS: Record<string, BedDef> = {
   src_motor: { layers: [{ tex: 'motor', db: -24 }] },
   src_buoy: {
     layers: [{ tex: 'stream', db: -30 }],
-    events: [{ name: 'bell_buoy', every: [3, 7], gainDb: -4, rate: [0.97, 1.03] }],
+    // (the lead, O-80) The swell rings it when it will: it rang every five seconds, at −4 dB.
+    events: [{ name: 'bell_buoy', every: [9, 26], gainDb: -11, rate: [0.97, 1.03] }],
   },
   src_tank: {
     layers: [
@@ -350,8 +393,11 @@ export const BED_DEFS: Record<string, BedDef> = {
   bed_halyards: {
     layers: [],
     events: [
-      { name: 'halyard', every: [0.6, 3.5], gainDb: -4, rate: [0.8, 1.3], pan: 0.9, toneMin: 0.1 },
-      { name: 'rope_creak', every: [5, 14], gainDb: -8, rate: [0.8, 1.2], pan: 0.8 },
+      // (the lead, O-80) Rope on a wooden mast, in a breeze of five knots and more, in gusts with quiet between. It was
+      // a shackle's ring every two seconds wherever a boat lay within 70 m: the owner's "bells constantly dominating".
+      { name: 'halyard', every: [1.2, 5], gainDb: -3, rate: [0.8, 1.3], pan: 0.9, toneMin: 0.25, far: [12, 90], spell: { on: [6, 22], off: [8, 35] } },
+      { name: 'rope_creak', every: [7, 20], gainDb: -6, rate: [0.8, 1.2], pan: 0.8, far: [6, 40] },
+      { name: 'lap_hull', every: [2.5, 8], gainDb: -5, rate: [0.8, 1.2], pan: 0.9, far: [6, 40] },
     ],
   },
   bed_trees: { layers: [{ tex: 'leaves', db: -36, dbTone: -22 }] },
@@ -359,7 +405,7 @@ export const BED_DEFS: Record<string, BedDef> = {
   bed_yard: {
     layers: [],
     events: [
-      { name: 'yard_hammer', every: [4, 12], gainDb: -2, pan: 0.6 },
+      { name: 'yard_hammer', every: [4, 12], gainDb: -2, pan: 0.6, spell: { on: [10, 30], off: [15, 45] } },
       { name: 'yard_saw', every: [12, 30], gainDb: -4, pan: 0.6 },
       { name: 'clank', every: [10, 30], gainDb: -4, pan: 0.6 },
       { name: 'voice_far', every: [6, 16], gainDb: -4, pan: 0.6 },
@@ -377,7 +423,7 @@ export const BED_DEFS: Record<string, BedDef> = {
   bed_post: {
     layers: [],
     events: [
-      { name: 'wireless', every: [3, 6], gainDb: -2, pan: 0.2 },
+      { name: 'wireless', every: [4, 9], gainDb: -2, pan: 0.2, spell: { on: [12, 40], off: [10, 40] } },
       { name: 'kettle', every: [40, 90], gainDb: -2, pan: 0.2 },
       { name: 'tea', every: [15, 40], gainDb: -6, pan: 0.2 },
       { name: 'voice_far', every: [6, 16], gainDb: 0, pan: 0.3 },

@@ -73,7 +73,7 @@ import { TrainsView } from '../view/trainsView'; // handoff: (trains)
 import { semaphoreArms } from '../../render/landmarks67/kingswearYard'; // handoff: (trains)
 import { MissionView } from '../view/missionView';
 import { GameAudio } from './audio';
-import { SoundDriver } from './sound/driver'; // handoff: (sound) the soundscape's beds and cues.
+import { SoundDriver, landFromTrees } from './sound/driver'; // handoff: (sound) the soundscape's beds and cues.
 import { BRIEFINGS, FREE_DATELINE, OPERATIONS, type Briefing } from './briefings';
 import { InputMap, PAD_LOOK_RATE, loadBindings, padChanges, readPad, saveBindings, trackpadSteer, type Device, type InputProfile, type PadLike } from './input';
 import { intersects, placeBox, type Box } from './labels';
@@ -732,6 +732,9 @@ export class GullGame {
     await nextFrame();
     const dart = new DartScene({ manifest: data.manifest, geo: data.geo, features: data.features, drape: data.drape, drapeDrawn: data.drapeDrawn, town: data.town, waterMask: data.waterMask, roads: data.roads, quays: data.quays, detail: this.flags.bake ? 'high' : view.quality, era: '1967' });
     this.dart = dart;
+    // (the lead, O-80) What the ground is, for the soundscape: a wood sounds of leaves.
+    const woods = dart.woodland;
+    if (woods) this.sound.land = landFromTrees((e0, n0, e1, n1) => woods.treesIn(e0, n0, e1, n1));
     performance.mark('gb:scene');
     const baked = await bakedP;
     let grids = baked?.grids;

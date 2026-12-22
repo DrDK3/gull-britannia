@@ -500,6 +500,7 @@ export const LOOPS: Record<string, LoopRecipe> = {
   src_road: { group: 'world', note: 'A car or a bus going by near the gull: its engine and tyres (tone: speed).', ref: 15, layers: [] },
   bed_halyards: { group: 'world', note: 'Halyards tapping on masts at the moorings (in any breeze), a line creaking.', ref: 40, layers: [] },
   bed_trees: { group: 'world', note: 'Leaves in the breeze (tone: the wind).', ref: 25, layers: [] },
+  bed_river: { group: 'world', note: '(the lead, O-80) Open water under a low gull: the wavelets’ wash (tone: the wind).', ref: 25, layers: [] },
   bed_stream: { group: 'world', note: 'The stream chuckling past a mooring buoy.', ref: 10, layers: [] },
   bed_yard: { group: 'world', note: 'Sandquay’s yard at work: mallets, a saw, plate, voices.', ref: 50, layers: [] },
   bed_station: { group: 'world', note: 'Kingswear station between trains: a barrow, voices, a door.', ref: 40, layers: [] },

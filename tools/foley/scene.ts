@@ -9,7 +9,7 @@
 import { bedsFor, placeOf, type SceneState, type Source } from '../../src/gull/game/soundscape';
 import { LOOPS, RECIPES } from '../../src/gull/app/sound/recipes';
 import { bakeAll } from '../../src/gull/app/sound/fx/bake';
-import { BED_DEFS, bakeTexture } from '../../src/gull/app/sound/fx/beds';
+import { BED_DEFS, bakeTexture, farAt, farGain, type BedEvent } from '../../src/gull/app/sound/fx/beds';
 import { impulse } from '../../src/gull/app/sound/fx/hall';
 import { FX } from '../../src/gull/app/sound/fx/index';
 import { fft } from '../../src/gull/app/sound/fx/loudness';
@@ -42,7 +42,7 @@ const src = (kind: string, id: string, e: number, n: number, h: number, speed = 
 export const SCENES: Record<string, Scene> = {
   quay: {
     note: 'The Boat Float on a calm morning: the gull on the rail, boats about, a car along the Embankment, the town behind.',
-    state: { file: 'free', airborne: false, airSpeed: 0, diving: false, height: 4, windKn: 6, waterNear: 0.4, indoors: 'no', mist: 0, dark: 0, alert: 0, walkers: 0, over: false, sources: [src('moorings', 'moorings', 18, 6, 1, 0, { boats: 7 }), src('road', 'car', -14, 4, 3, 9)] },
+    state: { file: 'free', airborne: false, airSpeed: 0, diving: false, height: 4, windKn: 6, waterNear: 0.4, shore: 0.8, people: 7, built: 0.4, trees: 0, clear: 0, indoors: 'no', mist: 0, dark: 0, alert: 0, walkers: 0, over: false, sources: [src('moorings', 'moorings', 18, 6, 1, 0, { boats: 7 }), src('road', 'car', -14, 4, 3, 9)] },
     shots: (r, secs) => {
       const out: Shot[] = [];
       for (let t = 2; t < secs; t += 4 + r() * 6) out.push({ t, name: 'step_quay', gainDb: -10 }, { t: t + 0.25, name: 'step_quay', gainDb: -10, rate: 1.05 });
@@ -52,7 +52,7 @@ export const SCENES: Record<string, Scene> = {
   },
   river: {
     note: 'High over the river in a breeze: the gull cruising at 12 m/s, beating now and then, the harbour far below.',
-    state: { file: 'free', airborne: true, airSpeed: 12, diving: false, height: 60, windKn: 14, waterNear: 1, indoors: 'no', mist: 0, dark: 0, alert: 0, walkers: 0, over: false, sources: [] },
+    state: { file: 'free', airborne: true, airSpeed: 12, diving: false, height: 60, windKn: 14, waterNear: 1, shore: 0, people: 0, built: 0, trees: 0, clear: 60, indoors: 'no', mist: 0, dark: 0, alert: 0, walkers: 0, over: false, sources: [] },
     shots: (r, secs) => {
       const out: Shot[] = [];
       // Bouts of wingbeats (game.ts plays a flap at −8 dB, rate 0.9 to 1.1), glides between.
@@ -63,6 +63,22 @@ export const SCENES: Record<string, Scene> = {
       out.push({ t: 20, name: 'squawk', gainDb: -2 }, { t: 41, name: 'gust', gainDb: -10 });
       return out;
     },
+  },
+  // (the lead, O-80) The places the owner flew through and found alike: each is a minute of standing still there.
+  moorings: {
+    note: 'Low over the trots in a breeze: the gull gliding at 8 m among nine moored boats, open water all round.',
+    state: { file: 'free', airborne: true, airSpeed: 10, diving: false, height: 8, windKn: 12, waterNear: 1, shore: 0.05, people: 0, built: 0, trees: 0, clear: 8, indoors: 'no', mist: 0, dark: 0, alert: 0, walkers: 0, over: false, sources: [src('moorings', 'moorings', 20, 10, 1, 0, { boats: 9 })] },
+    shots: () => [],
+  },
+  street: {
+    note: 'On a shop’s gutter in Foss Street at midday: a dozen people below, roofs all round, no water in sight.',
+    state: { file: 'free', airborne: false, airSpeed: 0, diving: false, height: 9, windKn: 5, waterNear: 0, shore: 0, people: 13, built: 0.8, trees: 0.05, clear: 0, indoors: 'no', mist: 0, dark: 0, alert: 0, walkers: 0, over: false, sources: [src('road', 'car', 30, -10, 3, 6)] },
+    shots: () => [],
+  },
+  wood: {
+    note: 'Over the hanging wood above Kingswear in a breeze: the gull at 12 m over the crowns, 110 m over the river, nobody about.',
+    state: { file: 'free', airborne: true, airSpeed: 10, diving: false, height: 110, windKn: 11, waterNear: 0, shore: 0, people: 0, built: 0, trees: 0.95, clear: 12, indoors: 'no', mist: 0, dark: 0, alert: 0, walkers: 0, over: false, sources: [] },
+    shots: () => [],
   },
   below: {
     note: 'Below decks in S-197 (File 4): the hull, the generator alongside, a sailor walking, the hatch, stores coming aboard.',
@@ -161,7 +177,14 @@ function convolve(x: Float64Array, h: Float32Array): Float64Array {
   return out;
 }
 
-export function renderScene(name: string, secs: number, sr: number): { L: Float32Array; R: Float32Array } {
+/** What a bed came to in a scene: its level (dB RMS at the bus, before the bus's and the output's gains) and how many of its scattered sounds were heard. */
+export interface Stem {
+  bed: string;
+  rmsDb: number;
+  events: number;
+}
+
+export function renderScene(name: string, secs: number, sr: number, stems?: Stem[]): { L: Float32Array; R: Float32Array } {
   const sc = SCENES[name];
   if (!sc) throw new Error(`no scene ${name}`);
   const r = rng(0x5ce + name.length);
@@ -226,17 +249,38 @@ export function renderScene(name: string, secs: number, sr: number): { L: Float3
       const rate = L.rateTone ? 1 + (L.rateTone - 1) * tone : 1;
       addClip(out, sr, filtered(tex, f), 0, rate, g, 0, 20000, true, r() * tex.chans[0]!.length / tex.sr, secs);
     }
+    // The scattered sounds, by the engine's rules (engine.ts spellFrom, scatter): spells with silences between, each
+    // call from somewhere between the nearest and the furthest it comes.
+    let heard = 0;
+    const spellFrom = (e: BedEvent, t: number, first: boolean, was?: boolean) => {
+      const pan = (r() * 2 - 1) * (e.pan ?? 0);
+      if (!e.spell) return { on: true, until: Infinity, pan };
+      const mid = (x: [number, number]) => (x[0] + x[1]) / 2;
+      const on = first ? r() < mid(e.spell.on) / (mid(e.spell.on) + mid(e.spell.off)) : !was;
+      const [lo, hi] = on ? e.spell.on : e.spell.off;
+      return { on, until: t + (lo + r() * (hi - lo)) * (first ? r() : 1), pan };
+    };
     for (const e of def.events ?? []) {
+      let sp = spellFrom(e, 0, true);
       for (let t = e.every[0] * r() + r() * (e.every[1] - e.every[0]) * 0.5; t < secs; t += e.every[0] + r() * (e.every[1] - e.every[0])) {
-        if (e.toneMin !== undefined && tone < e.toneMin) continue;
+        while (t >= sp.until) sp = spellFrom(e, sp.until, false, sp.on);
+        if (!sp.on || (e.toneMin !== undefined && tone < e.toneMin)) continue;
         const k = e.burst ? e.burst[0] + Math.floor(r() * (e.burst[1] - e.burst[0] + 1)) : 1;
-        const pan = (r() * 2 - 1) * (e.pan ?? 0);
+        const pan = e.spell ? Math.max(-1, Math.min(1, sp.pan + (r() * 2 - 1) * 0.12)) : (r() * 2 - 1) * (e.pan ?? 0);
+        const d = e.far ? farAt(e.far, r()) : 0;
+        const farDb = e.far ? 20 * Math.log10(farGain(d, e.far[0])) : 0;
         let tt = t;
         for (let j = 0; j < k; j++) {
-          shot({ t: tt, name: e.name, gainDb: e.gainDb, rate: e.rate ? e.rate[0] + r() * (e.rate[1] - e.rate[0]) : 1 }, { out, level: 1, pan: bd.at ? 0 : pan, lp: 20000 });
+          shot({ t: tt, name: e.name, gainDb: e.gainDb + farDb, rate: e.rate ? e.rate[0] + r() * (e.rate[1] - e.rate[0]) : 1 }, { out, level: 1, pan: bd.at ? 0 : pan, lp: e.far ? airAt(d) : 20000 });
+          heard++;
           if (e.gap) tt += e.gap[0] + r() * (e.gap[1] - e.gap[0]);
         }
       }
+    }
+    if (stems) {
+      let sum = 0;
+      for (let i = 0; i < n; i++) sum += (out[0][i]! * level) ** 2 + (out[1][i]! * level) ** 2;
+      stems.push({ bed: bd.key ?? bd.name, rmsDb: 10 * Math.log10(sum / (2 * n) + 1e-12), events: heard });
     }
     // The bed's level, low-pass and pan, then its bus and its send.
     const target = bus(b);

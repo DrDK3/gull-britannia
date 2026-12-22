@@ -5,7 +5,7 @@
  *   npx tsx tools/foley/render.ts <outdir> reel <title> <name> […]   one file: each sound three times (three takes),
  *                                                                     with the spread a play has, a second apart
  *   npx tsx tools/foley/render.ts <outdir> group <group>             a reel of one family (recipes.ts groups)
- *   npx tsx tools/foley/render.ts <outdir> scene <quay|river|below> [seconds]
+ *   npx tsx tools/foley/render.ts <outdir> scene <quay|river|moorings|street|wood|below> [seconds]
  *                                                                     a scene: the beds and their scattered sounds
  *                                                                     mixed as the engine mixes them (scene.ts)
  *
@@ -16,7 +16,7 @@ import { FX } from '../../src/gull/app/sound/fx/index';
 import { integrated, truePeak } from '../../src/gull/app/sound/fx/loudness';
 import { rng } from '../../src/gull/app/sound/fx/rng';
 import { RECIPES } from '../../src/gull/app/sound/recipes';
-import { renderScene, SCENES } from './scene';
+import { renderScene, SCENES, type Stem } from './scene';
 import { mp3Beside, resample, writeWav } from './wav';
 
 const OUT_SR = 48000;
@@ -100,8 +100,11 @@ if (mode === 'sound') {
     process.exit(2);
   }
   const secs = +(rest[1] ?? 60);
-  const { L, R } = renderScene(name, secs, OUT_SR);
+  const stems: Stem[] = [];
+  const { L, R } = renderScene(name, secs, OUT_SR, stems);
   save(`${outdir}/scene-${name}.wav`, L, R);
+  // Which bed is how loud, and how busy (the lead, O-80): the loudest first.
+  for (const st of stems.sort((a, b) => b.rmsDb - a.rmsDb)) console.log(`  ${st.bed.padEnd(16)} ${st.rmsDb.toFixed(1).padStart(6)} dB  ${String(st.events).padStart(3)} sounds in ${secs} s`);
 } else {
   console.error(`unknown mode ${mode}`);
   process.exit(2);

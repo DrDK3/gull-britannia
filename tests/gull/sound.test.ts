@@ -136,17 +136,64 @@ const scene = (over: Partial<SceneState> = {}): SceneState => ({
 const gainOf = (beds: ReturnType<typeof bedsFor>, name: string) => beds.filter((b) => b.name === name).reduce((s, b) => s + b.gain, 0);
 
 describe('the soundscape', () => {
-  it('laps over the river and murmurs over the town', () => {
-    const river = bedsFor(scene({ waterNear: 1 }));
+  it('laps at the water’s edge and murmurs over the town', () => {
+    const quay = bedsFor(scene({ waterNear: 0.5, height: 3 }));
+    const river = bedsFor(scene({ waterNear: 1, height: 3 }));
     const town = bedsFor(scene({ waterNear: 0 }));
-    expect(gainOf(river, 'bed_water')).toBeGreaterThan(0.5);
+    expect(gainOf(quay, 'bed_water')).toBeGreaterThan(0.5);
     expect(gainOf(river, 'bed_town')).toBe(0);
     expect(gainOf(town, 'bed_town')).toBeGreaterThan(0.5);
     expect(gainOf(town, 'bed_water')).toBe(0);
   });
 
-  it('lets the ground fall away as the gull climbs', () => {
-    expect(gainOf(bedsFor(scene({ height: 150 })), 'bed_water')).toBeLessThan(gainOf(bedsFor(scene({ height: 5 })), 'bed_water') * 0.3);
+  it('(the lead, O-80) keeps the water back: no lapping in mid-river or from a roof’s height, only a wash under a low gull', () => {
+    // The owner: "the water sounds are too forward". Lapping is the sound of an edge heard from beside it.
+    expect(gainOf(bedsFor(scene({ waterNear: 1, height: 3 })), 'bed_water')).toBe(0);
+    expect(gainOf(bedsFor(scene({ waterNear: 0.5, height: 20 })), 'bed_water')).toBe(0);
+    expect(gainOf(bedsFor(scene({ waterNear: 0.5, shore: 0, height: 3 })), 'bed_water')).toBe(0);
+    expect(gainOf(bedsFor(scene({ waterNear: 0.9, shore: 1, height: 3 })), 'bed_water')).toBeGreaterThan(0.5);
+    const wash = (windKn: number, height = 5) => gainOf(bedsFor(scene({ waterNear: 1, height, windKn })), 'bed_river');
+    expect(wash(14)).toBeGreaterThan(wash(2) * 2);
+    expect(wash(2)).toBeLessThan(0.25);
+    expect(wash(14, 60)).toBe(0);
+    // The scattered laps are quieter than the loops they replace (−14 and −18 dB), and come one at a time.
+    for (const e of BED_DEFS['bed_water']!.events ?? []) expect(e.far, e.name).toBeDefined();
+    for (const l of BED_DEFS['bed_water']!.layers) expect(l.db).toBeLessThanOrEqual(-26);
+  });
+
+  it('(the lead, O-80) makes places differ: the town is where its people are, a wood sounds of leaves, gulls are the harbour’s', () => {
+    const street = bedsFor(scene({ waterNear: 0, height: 6, clear: 2, people: 14, built: 0.8, trees: 0 }));
+    const lane = bedsFor(scene({ waterNear: 0, height: 60, clear: 2, people: 0, built: 0.4, trees: 0.1 }));
+    const wood = bedsFor(scene({ waterNear: 0, height: 110, clear: 10, people: 0, built: 0, trees: 0.9 }));
+    expect(gainOf(street, 'bed_town')).toBeGreaterThan(0.5);
+    expect(gainOf(lane, 'bed_town')).toBe(0);
+    expect(gainOf(wood, 'bed_town')).toBe(0);
+    expect(gainOf(wood, 'bed_trees')).toBeGreaterThan(0.3);
+    expect(gainOf(street, 'bed_trees')).toBe(0);
+    // A hilltop is a hundred metres over the water and ten over its own wood: the wood is heard.
+    expect(gainOf(bedsFor(scene({ waterNear: 0, height: 110, clear: 90, trees: 0.9 })), 'bed_trees')).toBeLessThan(gainOf(wood, 'bed_trees') * 0.4);
+    const quayGulls = gainOf(bedsFor(scene({ waterNear: 0.5 })), 'bed_gulls');
+    expect(gainOf(wood, 'bed_gulls')).toBeLessThan(quayGulls * 0.6);
+  });
+
+  it('(the lead, O-80) rings no bell at the moorings: rope on wood, in a breeze, in gusts with quiet between', () => {
+    // The owner: "bells constantly dominating the soundtrack". It was a shackle's ring every two seconds near any boat.
+    const boats = (windKn: number, height: number) => gainOf(bedsFor(scene({ windKn, height, sources: [{ kind: 'moorings', id: 'moorings', pos: v3(10, 0, 1), speed: 0, visible: true, data: { boats: 8 } }] })), 'bed_halyards');
+    expect(boats(12, 5)).toBeGreaterThan(boats(3, 5) * 1.8);
+    expect(boats(12, 45)).toBeLessThan(boats(12, 5) * 0.25);
+    const h = BED_DEFS['bed_halyards']!.events!.find((e) => e.name === 'halyard')!;
+    expect(h.spell).toBeDefined();
+    expect(h.toneMin).toBeGreaterThanOrEqual(0.25);
+    expect((h.every[0] + h.every[1]) / 2).toBeGreaterThan(3);
+    // Every bed's calls that go on and on have their silences, or come seldom.
+    for (const [name, b] of Object.entries(BED_DEFS)) {
+      if (name.startsWith('src_') || name.startsWith('bed_boots')) continue;
+      for (const e of b.events ?? []) {
+        const mean = (e.every[0] + e.every[1]) / 2;
+        expect(e.spell !== undefined || mean >= 1.5, `${name} → ${e.name}: every ${mean} s for ever`).toBe(true);
+      }
+    }
+    for (const e of BED_DEFS['src_buoy']!.events ?? []) expect((e.every[0] + e.every[1]) / 2, 'the boom’s bell').toBeGreaterThan(12);
   });
 
   it('follows the wind speed, and the airspeed and the dive', () => {
