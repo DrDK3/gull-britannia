@@ -132,7 +132,10 @@ describe('the facades audit, on the real town', () => {
     // the hill fell, so ten more pairs of back walls differ by more than the ground between them does. No floor moved
     // (the rows are lined up on the street's ground as before: `streetFit` in src/render/dart.ts).
     // (platforms) 201 with the houses raised onto their hill, a touching group together (hillLift.ts).
-    expect(all.counts.row).toBeLessThanOrEqual(201);
+    // (The lead) 231 with a raised house on a street keeping its ground floor at its pavement: raised whole, 152
+    // houses stood over their streets with no door. Such a house is the taller by its lift, so its storeys are divided
+    // afresh and 30 more pairs (of 2,154) differ from a neighbour's; on the towns' street fronts 22 of 25, as before.
+    expect(all.counts.row).toBeLessThanOrEqual(231);
   });
 
   // Holes left: 3 edges in the towns (4 m² in all), 30 over the map (78 m²): mostly terrace houses where one house's
