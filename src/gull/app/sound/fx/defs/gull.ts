@@ -299,8 +299,10 @@ export function wingbeat(sr: number, r: Rng, hard = 0): Buf {
   const upAt = down + between(r, 0.02, 0.05);
   const up = between(r, 0.08, 0.11);
   mixInto(out, whoosh(sr, up, between(r, 900, 1100), between(r, 1300, 1700), 1.1, up * 0.4, 0.55, r), upAt * sr, between(r, 0.14, 0.36) + 0.15 * hard);
-  // The primaries' tips flicking at the bottom of the stroke.
-  grains(out, sr, r, down * 0.7, down + 0.03, Math.round(3 + 8 * hard), 2500, 6500, 0.05 + 0.05 * hard, 0.004);
+  // The primaries at the bottom of the stroke: flicking in a hard beat, only brushing in an easy one. (habitat) Three
+  // flicks in every beat were clicks, and on the wing there are three beats a second and more.
+  if (hard > 0) grains(out, sr, r, down * 0.7, down + 0.03, Math.round(3 + 8 * hard), 2500, 6500, 0.05 + 0.05 * hard, 0.004);
+  else mixInto(out, whoosh(sr, 0.09, between(r, 3200, 4200), between(r, 2200, 3000), 0.6, 0.03, 0.5, r), down * between(r, 0.5, 0.75) * sr, between(r, 0.03, 0.09));
   return out;
 }
 
@@ -470,7 +472,7 @@ export const GULL_FX: Record<string, FxDef> = {
   gull_beg: { sr: 32000, len: 1.3, takes: 3, loud: -22, spread: { rate: 0.04, gain: 1.5 }, make: (sr, r) => beg(sr, r) },
   flock: { len: 2.0, takes: 4, stereo: true, loud: -16, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => flock(sr, r, 4 + Math.floor(r() * 3), 2.0) },
   gull_far: { sr: 32000, len: 3.2, takes: 14, loud: -24, spread: { rate: 0.06, gain: 2, bright: 0.3 }, make: (sr, r, k) => farCall(sr, r, k) },
-  flap: { sr: 32000, len: 0.4, takes: 12, loud: -24, spread: { rate: 0.08, gain: 1.5, bright: 0.3 }, make: (sr, r) => wingbeat(sr, r, 0) },
+  flap: { sr: 32000, len: 0.4, takes: 16, loud: -24, spread: { rate: 0.08, gain: 1.5, bright: 0.3 }, make: (sr, r) => wingbeat(sr, r, 0) },
   takeoff: { sr: 32000, len: 1.2, takes: 10, loud: -20, spread: { rate: 0.05, gain: 1 }, make: (sr, r) => takeoff(sr, r) },
   land: { len: 0.55, takes: 8, loud: -22, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => land(sr, r) },
   bonk: { sr: 32000, len: 0.5, takes: 4, loud: -18, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => bonk(sr, r) },

@@ -468,7 +468,7 @@ export const BED_DEFS: Record<string, BedDef> = {
   },
   bed_night: {
     layers: [],
-    events: [{ name: 'owl', every: [10, 20], gainDb: 2, rate: [0.96, 1.05], pan: 0.9, far: [60, 350], spell: { on: [30, 70], off: [50, 160] }, one: true, greet: 0.5 }],
+    events: [{ name: 'owl', every: [10, 20], gainDb: 6, rate: [0.96, 1.05], pan: 0.9, far: [60, 350], spell: { on: [30, 70], off: [50, 160] }, one: true, greet: 0.5 }],
   },
   bed_fields: {
     layers: [{ tex: 'grass', db: -38, dbTone: -25 }],
@@ -502,7 +502,7 @@ export const BED_DEFS: Record<string, BedDef> = {
   bed_reach: {
     layers: [],
     events: [
-      { name: 'launch_far', every: [5.5, 6.5], gainDb: -2, rate: [0.94, 1.06], pan: 0.9, far: [150, 600], spell: { on: [25, 60], off: [50, 150] }, one: true, greet: 0.4 },
+      { name: 'launch_far', every: [5.5, 6.5], gainDb: -4, rate: [0.94, 1.06], pan: 0.9, far: [150, 600], spell: { on: [25, 60], off: [50, 150] }, one: true, greet: 0.4 },
       { name: 'tern', every: [2.5, 8], gainDb: -2, rate: [0.95, 1.05], pan: 0.9, far: [30, 200], spell: { on: [10, 28], off: [30, 110] }, greet: 0.5 },
     ],
   },

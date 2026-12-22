@@ -134,7 +134,7 @@ export function bedsFor(s: SceneState): Bed[] {
   // The town is its people: the murmur is heard where they are (quieter at night and in mist), not wherever there is
   // land. A scene with no count of them keeps the old rule.
   const crowd = s.people === undefined ? 1 - s.waterNear : crowdOf(s.people);
-  const town = 0.76 * Math.pow(crowd, 0.6) * ground * (1 - 0.5 * s.dark) * (1 - 0.4 * s.mist) * (s.file === 'm3' ? 0.6 : 1) * (s.clear === undefined ? 1 : 1 - 0.6 * smooth(clear, 5, 30));
+  const town = 0.8 * Math.pow(crowd, 0.6) * ground * (1 - 0.5 * s.dark) * (1 - 0.4 * s.mist) * (s.file === 'm3' ? 0.6 : 1) * (s.clear === undefined ? 1 : 1 - 0.6 * smooth(clear, 5, 30));
   if (town > 0.04) out.push({ name: 'bed_town', gain: town, tone: crowd });
   // Leaves, where there are trees: up with the wind.
   const leaves = (s.trees ?? 0) * (0.3 + 0.7 * clamp01(s.windKn / 16)) * nearGround(clear * 1.6) * outside * end;
@@ -292,11 +292,11 @@ export const CROWD_FULL = 45;
 
 /**
  * (habitat) How much of a crowd so many people within 55 m make, by the ratio and not the count, as an ear has it:
- * two or three make none, half a dozen in a lane 0.3, a street's fourteen 0.55, the Embankment's 75 to 92 (read in the
+ * three make none, half a dozen in a lane 0.2, a street's fourteen 0.5, the Embankment's 75 to 92 (read in the
  * game) 1. Twelve were a full crowd before, so a lane and the Embankment murmured alike.
  */
 export function crowdOf(people: number): number {
-  return clamp01((Math.log(1 + people / 3) / Math.log(1 + CROWD_FULL / 3) - 0.17) / 0.83);
+  return clamp01((Math.log(1 + people / 3) / Math.log(1 + CROWD_FULL / 3) - 0.25) / 0.75);
 }
 export const PEOPLE_M = 55;
 
