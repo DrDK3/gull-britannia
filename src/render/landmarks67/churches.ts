@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Kit } from '../landmarks';
+import { KIT_FACE, type Kit } from '../landmarks';
 import { addChurchPost, addTowerCloth } from './churchPosts';
 
 /**
@@ -486,6 +486,8 @@ export interface ChurchOpts {
   floor?: number;
   stone: number;
   walls: number;
+  /** Gull Britannia: (groundeye) buttresses and porches in the walls' rubble (landmarks.ts KIT_FACE). */
+  masonry?: boolean;
   roof: number;
   /** Windows down the long walls, one to a bay of `bay` m (default 3.8). */
   side?: Win;
@@ -586,7 +588,7 @@ export function churchDetails(kit: Kit, ring: readonly P[], base: number, top: n
           const u = k === 0 ? 0.45 : k === count ? w.len - 0.45 : (w.len * k) / count;
           const q = pointOn(w, u);
           if (skip(q, 0.6) || nearDoor(q, 1.4)) continue;
-          buttress(kit, M, u, ground0(q) - 0.3, topY + 0.1, o.stone, o.walls);
+          buttress(kit, M, u, ground0(q) - 0.3, topY + 0.1, o.stone, o.walls, o.masonry);
         }
       }
       continue;
@@ -685,14 +687,19 @@ function placeWindow(kit: Kit, M: THREE.Matrix4, u: number, g: number, topY: num
 }
 
 /** A buttress of two stages, each with a weathered offset, from y0 to y1, at x along the wall. */
-function buttress(kit: Kit, M: THREE.Matrix4, x: number, y0: number, y1: number, stone: number, walls: number): void {
+function buttress(kit: Kit, M: THREE.Matrix4, x: number, y0: number, y1: number, stone: number, walls: number, masonry = false): void {
   const h = y1 - y0;
   if (h < 1.5) return;
   const w = 0.72;
   const yA = y0 + h * 0.55;
+  const rubble = masonry ? KIT_FACE.rubble : KIT_FACE.plain; // Gull Britannia: (groundeye) as the wall behind it
+  kit.surface = rubble;
   wbox(kit, M, x, y0, w, yA - y0, 0, 0.85, walls);
+  kit.surface = KIT_FACE.plain;
   kit.add(prism3([[x - w / 2, yA, 0], [x - w / 2, yA, 0.85], [x - w / 2, yA + 0.5, 0]], [[x + w / 2, yA, 0], [x + w / 2, yA, 0.85], [x + w / 2, yA + 0.5, 0]]), M, stone);
+  kit.surface = rubble;
   wbox(kit, M, x, yA, w - 0.1, y1 - yA - 0.45, 0, 0.5, walls);
+  kit.surface = KIT_FACE.plain;
   kit.add(prism3([[x - (w - 0.1) / 2, y1 - 0.45, 0], [x - (w - 0.1) / 2, y1 - 0.45, 0.5], [x - (w - 0.1) / 2, y1, 0]], [[x + (w - 0.1) / 2, y1 - 0.45, 0], [x + (w - 0.1) / 2, y1 - 0.45, 0.5], [x + (w - 0.1) / 2, y1, 0]]), M, stone);
   // A string of dressed stone at the offset.
   wbox(kit, M, x, yA - 0.1, w + 0.06, 0.1, 0, 0.9, stone);
@@ -702,7 +709,9 @@ function buttress(kit: Kit, M: THREE.Matrix4, x: number, y0: number, y1: number,
 function porch(kit: Kit, w: Wall, p: NonNullable<ChurchOpts['porches']>[number], g: number, o: ChurchOpts): void {
   const M = frame(w);
   const u = projectOn(w, p.at);
+  if (o.masonry) kit.surface = KIT_FACE.rubble; // Gull Britannia: (groundeye)
   wbox(kit, M, u, g - 0.4, p.w, p.h + 0.4, 0, p.d, o.walls);
+  kit.surface = KIT_FACE.plain;
   wbox(kit, M, u, g - 0.4, p.w + 0.2, 0.8, 0, p.d + 0.1, o.stone);
   const top = g + p.h;
   if (p.roof === 'gable') {

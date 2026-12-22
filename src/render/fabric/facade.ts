@@ -1,3 +1,4 @@
+import { rubbleGlsl } from '../ground67/grain'; // Gull Britannia: (groundeye)
 import * as THREE from 'three';
 import { BUMP_GLSL } from '../bump';
 import { BAY, STOREY, hash01 } from './streetFit';
@@ -24,7 +25,7 @@ import { TRADE_LIST } from './shops';
  */
 
 /** Wall finishes (aFace.x). */
-export const FINISH = { paint: 0, roughcast: 1, rubble: 2, slate: 3, brick: 4, stucco: 5, slateAbove: 6 } as const;
+export const FINISH = { paint: 0, roughcast: 1, rubble: 2, slate: 3, brick: 4, stucco: 5, slateAbove: 6, /** Gull Britannia: (groundeye) a church's rubble (ground67/grain.ts rubbleWall). */ masonry: 7 } as const;
 /** Facade flags (bits of aFace.y). */
 // Gull Britannia: (churches) noBoard: a stone church or chapel, with no painted board along its eaves.
 export const FLAG = { quoins: 1, strings: 2, rustic: 4, plinth: 8, gable: 16, street: 32, sixPane: 64, darkJoinery: 128, sooty: 256, noBoard: 512, riverWall: 1024 } as const;
@@ -276,6 +277,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
         }
         // How much of a pattern of period 1 in u survives the pixel's footprint: 1 near, 0 once a cell is under ~2 px.
         float keep(float u) { return 1.0 - smoothstep(0.25, 0.55, fwidth(u)); }
+        ${rubbleGlsl('bHash', 'bNoise')}
         ${BUMP_GLSL}
         ${BAYS_GLSL}
         ${GOODS_GLSL}`,
@@ -306,7 +308,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
           } else if (vWall.z > 0.0) {
             // Gull Britannia: the retaining wall under a house, and the river wall under one at the tide (below)
             float fin = vWall.y < -2.0 * ${S} || (hasBit(floor(vFace.y + 0.5), ${FLAG.riverWall.toFixed(1)}) && vWall.y < vGround.x) ? 2.0 : floor(vFace.x + 0.5);
-            bool rub = fin > 1.5 && fin < 2.5;
+            bool rub = fin > 1.5 && fin < 2.5 || fin > 6.5;
             bool rough = fin > 0.5 && fin < 1.5;
             vec2 bf = rub ? vec2(2.6, 11.0) : rough ? vec2(19.0, 41.0) : vec2(7.0, 23.0);
             bumpH = bNoise(vWall.xy * bf.x) * 0.7 + bNoise(vWall.xy * bf.y) * 0.35;
@@ -370,7 +372,10 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
             float broad = bNoise(vec2(vWall.x, storeyY) * 0.7 + seed);
             vec3 stone = base * (0.9 + 0.12 * tone + 0.1 * (broad - 0.5)) * mix(vec3(1.0), vec3(1.04, 1.0, 0.94), step(0.8, bHash(c.zy)));
             diffuseColor.rgb = mix(stone, base * 1.14, c.x * 0.45);
-          } else if (fin > 2.5 && fin < 3.5 || (fin > 5.5 && storeyY > ${S} - 0.05)) {
+          } else if (fin > 6.5) {
+            float masonH;
+            diffuseColor.rgb = rubbleWall(vec2(vWall.x + seed * 3.7, storeyY), vec2(wx, wy), base, masonH);
+          } else if (fin > 2.5 && fin < 3.5 || (fin > 5.5 && fin < 6.5 && storeyY > ${S} - 0.05)) {
             // Slate-hanging: courses of 0.2 m, slates 0.3 m wide, staggered; grey with a few purple slates.
             // The course lines (each slate's lower edge casting a thin shadow) carry it; the side joints are faint.
             vec3 c = courses(vec2(vWall.x, storeyY), 0.24, 0.13, 0.03);

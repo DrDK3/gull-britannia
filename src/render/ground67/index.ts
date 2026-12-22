@@ -3,22 +3,14 @@ import type { RoadsData } from '../population';
 import { ROAD_STYLE, roadWidth } from '../roads';
 import { GROUND_GRID } from './areas';
 import type { Pt, Ring } from './mask';
+import { GROUND_UNIFORMS } from './uniforms';
 import { courseFieldFromData, groundMaskFromData, type GroundData } from './source';
 
-export { GROUND_HEAD, GROUND_PAINT } from './paint';
+export { GROUND_DAMP, GROUND_GRAIN, GROUND_HEAD, GROUND_PAINT } from './paint';
 export { flushRails } from './rails';
 
-/**
- * Gull Britannia: the towns' open ground of 1967 (docs/1967/ground.md). The terrain's shader reads its mask through
- * these uniforms; until the mask is ready (built in a worker while the rest of the town loads, about half a second
- * of one core) the box is empty and nothing is painted.
- */
-export const GROUND_UNIFORMS = {
-  uGround: { value: null as THREE.Texture | null },
-  uGroundBox: { value: new THREE.Vector4(0, 0, 0, 0) },
-  /** Gull Britannia (streets): the courses' direction field (mask.ts buildCourseField), on the same grid. */
-  uCourse: { value: null as THREE.Texture | null },
-};
+// Gull Britannia: (groundeye) in a file of their own, so that the roads' shader can read the courses' field too.
+export { GROUND_UNIFORMS };
 
 function gridTexture(bytes: Uint8Array): THREE.DataTexture {
   const g = GROUND_GRID;

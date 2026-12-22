@@ -55,12 +55,12 @@ Hand-drawn places:
 
 | Place | Surface | Confidence |
 | --- | --- | --- |
-| The New Ground (Mayor's Avenue car park), about (−400 to −289, 474–566) | Tar | Medium |
+| The New Ground (Mayor's Avenue car park), about (−400 to −289, 474–566) | Rolled gravel with grass at its edges (tar until 22 December: `docs/1967/groundeye.md`) | Low |
 | The Boat Float, all round the basin to the streets about it, short of the Royal Avenue Gardens' lawn | Tar (setts along the walls where the quay rule finds them) | Medium |
 | Bayard's Cove, between the street and the quay wall | Setts | High |
 | The Market Square and the Pannier Market court, (−501 to −459, 389–425) | Setts | Low |
 | Kingswear wharf, from the train shed's river side to the goods yard | Cinders, with a 4.5 m band of setts along the wharf edge and a 3.4 m band of setts round the wharf road's rails | Medium (railway ground), low (the layout of the road and the setts) |
-| The four ferry slips (Lower and Higher, both banks), along each crossing from 16–18 m up the shore to 14–16 m into the water, 8–9 m wide | Concrete, ribbed, weed-dark below 2 m ODN | Medium |
+| The four ferry slips (Lower and Higher, both banks), along each crossing from 16–18 m up the shore to 14–16 m into the water, 8–9 m wide | The drawn slips of the Lower Ferry are pitched stone (`docs/1967/groundeye.md`); the mask's strip under them is concrete, ribbed, weed-dark below 2 m ODN | Low |
 
 **Kingswear's wharf wall.** Today's shore there is a sloping bank (the marina's); the wharf of the six-inch sheet was
 "a straight wharf with sidings along it" (`docs/1967/layout.md`). A quay wall now stands along today's shore at about

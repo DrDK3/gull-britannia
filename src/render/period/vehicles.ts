@@ -940,10 +940,51 @@ function milkFloat(k: Kit): void {
   k.plate(k.L + 0.03, 0.62, false, 0.36, 0.1, 5);
 }
 
-/** Destination box at the front: a black blind with a cream line of words. */
-function destination(k: Kit, y: number, zNose: number, w = 1.1): void {
+/**
+ * Gull Britannia: (groundeye; E-19) the letters of a destination blind as strokes in a unit square (x to the reader's
+ * right, y up), sans, as a blind's were. Only the letters the blinds below need.
+ */
+const BLIND: Record<string, readonly (readonly [number, number, number, number])[]> = {
+  A: [[0, 0, 0.5, 1], [0.5, 1, 1, 0], [0.2, 0.36, 0.8, 0.36]],
+  D: [[0, 0, 0, 1], [0, 1, 0.65, 1], [0.65, 1, 1, 0.72], [1, 0.72, 1, 0.28], [1, 0.28, 0.65, 0], [0.65, 0, 0, 0]],
+  E: [[0, 0, 0, 1], [0, 1, 1, 1], [0, 0.52, 0.8, 0.52], [0, 0, 1, 0]],
+  H: [[0, 0, 0, 1], [1, 0, 1, 1], [0, 0.52, 1, 0.52]],
+  M: [[0, 0, 0, 1], [0, 1, 0.5, 0.3], [0.5, 0.3, 1, 1], [1, 1, 1, 0]],
+  N: [[0, 0, 0, 1], [0, 1, 1, 0], [1, 0, 1, 1]],
+  O: [[0, 0.2, 0, 0.8], [0, 0.8, 0.25, 1], [0.25, 1, 0.75, 1], [0.75, 1, 1, 0.8], [1, 0.8, 1, 0.2], [1, 0.2, 0.75, 0], [0.75, 0, 0.25, 0], [0.25, 0, 0, 0.2]],
+  R: [[0, 0, 0, 1], [0, 1, 0.8, 1], [0.8, 1, 1, 0.8], [1, 0.8, 0.8, 0.48], [0.8, 0.48, 0, 0.48], [0.5, 0.48, 1, 0]],
+  S: [[1, 0.9, 0.7, 1], [0.7, 1, 0.2, 1], [0.2, 1, 0, 0.78], [0, 0.78, 0.2, 0.55], [0.2, 0.55, 0.8, 0.45], [0.8, 0.45, 1, 0.22], [1, 0.22, 0.8, 0], [0.8, 0, 0.3, 0], [0.3, 0, 0, 0.1]],
+  T: [[0, 1, 1, 1], [0.5, 1, 0.5, 0]],
+  U: [[0, 1, 0, 0.2], [0, 0.2, 0.25, 0], [0.25, 0, 0.75, 0], [0.75, 0, 1, 0.2], [1, 0.2, 1, 1]],
+};
+
+/**
+ * Destination box at the front: a black blind with a cream line of words. Gull Britannia: (groundeye; E-19) with a word
+ * on it, 0.17 m high, for a gull that passes at 10 or 15 m, where a cream dash was. The place only: no service, operator
+ * or number. The dash stays in the measured shape (src/gull/game/moverShapes.json), so nothing solid changes.
+ */
+function destination(k: Kit, y: number, zNose: number, w = 1.1, place = 'DARTMOUTH'): void {
   k.box('black', w, 0.26, 0.05, 0, y, zNose);
-  if (!k.far) k.box('cream', w * 0.8, 0.07, 0.02, 0, y, zNose - 0.03);
+  // The word is on the plain model too (some 80 triangles, on three or four buses in the town): the plain one is what the
+  // default preset shows from 14 m (fleet.ts PLAIN_NEAR), which is where the word is read.
+  if (!k.far) k.as('measure', () => k.box('cream', w * 0.8, 0.07, 0.02, 0, y, zNose - 0.03));
+  k.as('draw', () => {
+    const H = 0.17;
+    const T = 0.024;
+    const pitch = Math.min(0.15, (w - 0.1) / place.length);
+    const W = pitch * 0.68;
+    [...place].forEach((ch, i) => {
+      const x0 = (i - (place.length - 1) / 2) * pitch - W / 2;
+      for (const [ax, ay, bx, by] of BLIND[ch] ?? []) {
+        const dx = (bx - ax) * W;
+        const dy = (by - ay) * (H - T);
+        const g = new THREE.PlaneGeometry(Math.hypot(dx, dy) + T * 0.7, T).rotateZ(Math.atan2(dy, dx));
+        // Laid out for a reader looking at it, then turned to face the way the bus goes.
+        g.translate(x0 + ((ax + bx) / 2) * W, ((ay + by) / 2 - 0.5) * (H - T), 0).rotateY(Math.PI);
+        k.add('cream', g.translate(0, y, k.z(zNose - 0.029)));
+      }
+    });
+  });
 }
 
 /** Gold-on-green fleetname, as a strip of letters along a side (WESTERN NATIONAL: 15 letters and a space). */
@@ -1076,7 +1117,7 @@ function singleDecker(k: Kit): void {
   k.box('cream', W + 0.03, 0.14, L - 0.3, 0, 1.38, L / 2);
   k.box('chrome', 1.0, 0.36, 0.04, 0, 0.82, 0.0);
   k.headlamps(0.0, 0.85, 0.9, 0.1);
-  destination(k, 2.72, -0.01, 1.3);
+  destination(k, 2.72, -0.01, 1.3, 'TOTNES');
   fleetname(k, 1.05, 2.6);
   k.box('black', W + 0.02, 0.16, L - 0.4, 0, 0.44, L / 2);
   busGear(k, { front: 1.75, rear: 6.6, r, screenZ: 0.0, screenY: 1.45, rain: 2.54, vents: { y: 2.42, z0: 1.4, z1: L - 0.6, n: 7 } });

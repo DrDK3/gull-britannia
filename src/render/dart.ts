@@ -82,7 +82,8 @@ import { bedBehindQuays, drawnGround, snapToWalls } from './fabric/groundFit'; /
 import { tileLargeMeshes } from './tiles'; // Gull Britannia (agent budget)
 import { castOnlyInto } from './shadowCull'; // Gull Britannia (the lead)
 // Gull Britannia: the towns' open ground of 1967 (src/render/ground67/: quays, squares, forecourts, yards, slips).
-import { flushRails, GROUND_HEAD, GROUND_PAINT, GROUND_UNIFORMS, startTownGround } from './ground67';
+import { slipMaterial } from './ground67/slips'; // Gull Britannia: (groundeye)
+import { flushRails, GROUND_DAMP, GROUND_GRAIN, GROUND_HEAD, GROUND_PAINT, GROUND_UNIFORMS, startTownGround } from './ground67';
 import { setShelves, SHELF_HEAD, SHELF_PAINT, SHELF_UNIFORMS } from './ground67/shelves';
 import { QUAY_TAR_M } from './ground67/mask';
 import { inRing, LAWNS } from './green/greenMask';
@@ -1319,6 +1320,7 @@ export class DartScene {
         } else if (!windows && !look) {
           finish = FINISH.rubble;
         }
+        if (spec?.masonry) finish = FINISH.masonry; // Gull Britannia: (groundeye) St Saviour's stone
         if (spec?.stone || church || chapel) flags |= FLAG.noBoard; // Gull Britannia: (churches) no eaves board on a stone church
         // Gull Britannia: (the lead, O-11) nor across a listed front that stands under its own gable (Holset House, No. 13
         // the Quay): the board was a dark band across the gable's foot.
@@ -1804,6 +1806,7 @@ export class DartScene {
    */
   private buildSlipways(f: DartFeatures): THREE.Mesh {
     const pos: number[] = [];
+    const slip: number[] = []; // Gull Britannia: (groundeye) for the paint (ground67/slips.ts)
     const idx: number[] = [];
     for (const fr of f.ferries.filter((x) => /Lower Ferry|Higher Ferry/.test(x.name))) {
       const w = (/Higher/.test(fr.name) ? 12 : 9) / 2;
@@ -1823,7 +1826,10 @@ export class DartScene {
           const n = a[1] + un * d;
           // Never above the ground there (a ramp laid on it) and on down below low water.
           const y = Math.min(this.groundAt(e, n) + 0.15, 3.2 - 0.12 * Math.max(0, d));
-          for (const side of [-1, 1]) pos.push(e - un * w * side, y, -(n + ue * w * side));
+          for (const side of [-1, 1]) {
+            pos.push(e - un * w * side, y, -(n + ue * w * side));
+            slip.push(d, w * side, w);
+          }
           if (k > 0) {
             const i0 = base + (k - 1) * 2;
             idx.push(i0, i0 + 2, i0 + 1, i0 + 1, i0 + 2, i0 + 3);
@@ -1833,9 +1839,11 @@ export class DartScene {
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('aSlip', new THREE.Float32BufferAttribute(slip, 3));
     geo.setIndex(idx);
     geo.computeVertexNormals();
-    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x9c988e, roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+    // Gull Britannia: (groundeye) pitched stone, weedy below high water, in place of one flat cream sheet.
+    const mesh = new THREE.Mesh(geo, slipMaterial());
     mesh.name = 'slipways';
     mesh.receiveShadow = true;
     return mesh;
@@ -2194,6 +2202,7 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask): void {
           vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
           return mix(mix(tHash(i), tHash(i + vec2(1.0, 0.0)), u.x), mix(tHash(i + vec2(0.0, 1.0)), tHash(i + vec2(1.0, 1.0)), u.x), u.y);
         }
+        ${GROUND_GRAIN}
         ${BUMP_GLSL}`,
       )
       .replace(
@@ -2276,8 +2285,8 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask): void {
         `#include <roughnessmap_fragment>
         // Gull Britannia: (surfaces) wet mud has a sheen (gPaved: none where it is paved).
         roughnessFactor = mix(roughnessFactor, 0.35, fsWet * (1.0 - gPaved) * 0.8);
-        // Gull Britannia (streets): and so has a puddle on the tar or in the cinders (ground67 gWet).
-        roughnessFactor = mix(roughnessFactor, 0.22, gWet * gPaved);`,
+        // Gull Britannia: (groundeye) a puddle on the tar is damp, not a mirror: at 0.22 it was the blue of a dry day's sky.
+        roughnessFactor = mix(roughnessFactor, ${GROUND_DAMP.toFixed(2)}, gWet * gPaved);`,
       );
     greenGround(shader); // Gull Britannia: lawns, vegetable plots, fields and hedgebanks (src/render/green/ground.ts)
     // Gull Britannia (ground7, X-6): the shelves' faces as rubble walls, over the green paint (ground67/shelves.ts).

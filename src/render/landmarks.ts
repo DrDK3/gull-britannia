@@ -1,3 +1,4 @@
+import { rubbleGlsl, stonesGlsl } from './ground67/grain'; // Gull Britannia: (groundeye)
 import * as THREE from 'three';
 // Gull Britannia: details of the 1967 landmarks that keep the building shader (docs/1967/landmarks.md).
 import { customHouseDetails, oldCustomHouseDetails, royalCastleDetails } from './landmarks67/details';
@@ -72,6 +73,8 @@ export interface Look {
   parapetCoping?: number;
   /** Gull Britannia (churches): stone to the eaves, with no painted board along them (FLAG.noBoard). */
   stone?: boolean;
+  /** Gull Britannia: (groundeye) its walls in the churches' rubble (fabric/facade.ts FINISH.masonry), stone by stone. */
+  masonry?: boolean;
 }
 
 export interface LandmarkSpec extends Look {
@@ -149,6 +152,7 @@ export const LANDMARKS: LandmarkSpec[] = [
   },
   {
     id: 'st-saviours',
+    masonry: true, // Gull Britannia: (groundeye) "Local stone rubble" (Historic England 1293197): it read as grey render
     stone: true, // Gull Britannia: (churches)
     at: [-396, 346],
     walls: 0x7d776d,
@@ -738,6 +742,7 @@ export const LANDMARKS: LandmarkSpec[] = [
 export const SAVIOURS_STAFF = { de: -1.6, dn: 1.5, height: 7 } as const;
 
 const SAVIOURS: ChurchOpts = {
+  masonry: true, // Gull Britannia: (groundeye)
   stone: 0xb7ad96,
   walls: 0x7d776d,
   roof: SLATE,
@@ -1023,10 +1028,69 @@ export function prism(front: [number, number, number][], back: [number, number, 
 }
 
 /** Accumulates coloured, flat-shaded geometry in Three.js space (x = e, y = up, z = -n). */
+/** Gull Britannia: (groundeye) what a kit's face is made of: plain paint, a church's rubble, or a platform's paving. */
+export const KIT_FACE = { plain: 0, rubble: 1, paving: 2 } as const;
+
+/** Gull Britannia: (groundeye) the kit's named surfaces, drawn in its colours by place (ground67/grain.ts). Drawing only. */
+function kitFaces(mat: THREE.MeshStandardMaterial): void {
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aFace;\nvarying float vFaceK;\nvarying vec3 vKitP;\nvarying vec3 vKitN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFaceK = aFace;\nvKitP = transformed;\nvKitN = objectNormal;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        /* glsl */ `#include <common>
+        varying float vFaceK;
+        varying vec3 vKitP;
+        varying vec3 vKitN;
+        float kHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float kNoise(vec2 p) {
+          vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(mix(kHash(i), kHash(i + vec2(1.0, 0.0)), u.x), mix(kHash(i + vec2(0.0, 1.0)), kHash(i + vec2(1.0, 1.0)), u.x), u.y);
+        }
+        ${stonesGlsl('kHash')}
+        ${rubbleGlsl('kHash', 'kNoise')}`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        /* glsl */ `#include <color_fragment>
+        {
+          vec3 kn = normalize(vKitN);
+          vec2 kt = length(kn.xz) > 0.2 ? normalize(vec2(-kn.z, kn.x)) : vec2(1.0, 0.0);
+          vec2 kp = vec2(dot(vKitP.xz, kt), vKitP.y);
+          vec2 kfw = max(fwidth(kp), vec2(1e-4));
+          float kmpp = length(fwidth(vKitP.xz));
+          float kNear = 1.0 - smoothstep(16.0, 26.0, length(vViewPosition));
+          if (vFaceK > 0.5 && vFaceK < 1.5) {
+            float kh;
+            if (abs(kn.y) < 0.7) diffuseColor.rgb = rubbleWall(kp, kfw, diffuseColor.rgb, kh);
+          } else if (vFaceK > 1.5 && kn.y > 0.7) {
+            // Paving: grit, stains and drips, and a paler line where people walk up and down it.
+            float kb = kNoise(vKitP.xz * 0.5);
+            diffuseColor.rgb *= 0.88 + 0.24 * kb;
+            if (kNear > 0.0) {
+              diffuseColor.rgb *= gGrain(vKitP.xz * 90.0, 0.12, kNear * (1.0 - smoothstep(0.35, 0.9, kmpp * 90.0)));
+              float kf = kNear * (1.0 - smoothstep(0.05, 0.2, kmpp));
+              diffuseColor.rgb *= 1.0 + (0.2 * (kNoise(vKitP.xz * 5.1) - 0.5) + 0.12 * (kNoise(vKitP.xz * 17.0) - 0.5)) * kf;
+              diffuseColor.rgb *= 1.0 - 0.3 * smoothstep(0.78, 0.84, kNoise(vKitP.xz * 1.3 + 8.0)) * kf;
+            }
+          }
+        }`,
+      );
+  };
+  // Every kit with named surfaces is one program.
+  mat.customProgramCacheKey = () => 'kit-faces';
+}
+
 export class Kit {
   readonly pos: number[] = [];
   readonly nor: number[] = [];
   readonly col: number[] = [];
+  /** Gull Britannia: (groundeye) a vertex's surface (KIT_FACE), for the mesh's shader. */
+  readonly face: number[] = [];
+  /** Gull Britannia: (groundeye) the surface of what is added from now on (KIT_FACE): plain unless a builder says. */
+  surface = 0;
 
   private rgb(hex: number): [number, number, number] {
     const c = new THREE.Color().setHex(hex, THREE.SRGBColorSpace);
@@ -1064,6 +1128,7 @@ export class Kit {
       this.pos.push(p.getX(i), p.getY(i), p.getZ(i));
       this.nor.push(nn.getX(i), nn.getY(i), nn.getZ(i));
       this.col.push(...c);
+      this.face.push(this.surface);
     }
   }
 
@@ -1083,7 +1148,13 @@ export class Kit {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
     g.computeBoundingSphere();
-    const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, envMapIntensity: 0.4 }));
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, envMapIntensity: 0.4 });
+    // Gull Britannia: (groundeye) rubble and paving, where a builder has named them; every other kit's program is plain.
+    if (this.face.some((f) => f > 0)) {
+      g.setAttribute('aFace', new THREE.Float32BufferAttribute(this.face, 1));
+      kitFaces(mat);
+    }
+    const mesh = new THREE.Mesh(g, mat);
     mesh.name = name;
     mesh.castShadow = mesh.receiveShadow = true;
     return mesh;
@@ -1539,7 +1610,10 @@ function clockCupola(kit: Kit, x: Extract<Extra, { kind: 'tower' }>): void {
 function pinnacledTower(kit: Kit, x: Extract<Extra, { kind: 'tower' }>, pinnacles = true, keep = false): void {
   const h = x.toM - x.fromM;
   const D = x.dressing;
+  // Gull Britannia: (groundeye) St Saviour's tower is the rubble of its walls.
+  if (x.belfry === 'round') kit.surface = KIT_FACE.rubble;
   kit.box(x.at[0], x.fromM, x.at[1], x.w, h, x.d, x.bearingDeg, x.walls);
+  kit.surface = KIT_FACE.plain;
   // A plinth, and the string courses between the stages.
   kit.box(x.at[0], x.fromM, x.at[1], x.w + 0.3, 1.2, x.d + 0.3, x.bearingDeg, D);
   for (const f of [0.36, 0.66]) kit.box(x.at[0], x.fromM + h * f, x.at[1], x.w + 0.24, 0.3, x.d + 0.24, x.bearingDeg, D);

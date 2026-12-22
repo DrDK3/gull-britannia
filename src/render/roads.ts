@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { ROAD_WIDTH, TOWNS, type RoadsData } from './population';
 import { inBayardsFort } from './bayards'; // Gull Britannia: (the lead) the footpath through the fort's yard
+import { openGroundGlsl, stonesGlsl } from './ground67/grain'; // Gull Britannia: (groundeye)
+import { GROUND_UNIFORMS } from './ground67/uniforms';
 import { inKingswear } from './layout67/plan'; // Gull Britannia: (roads) Kingswear's steps are agent contour's
 
 /**
@@ -133,8 +135,27 @@ function mostlyInGrid(l: readonly (readonly [number, number])[], inGrid: (e: num
 }
 
 const PLAIN: readonly { e0: number; n0: number; e1: number; n1: number }[] = [{ e0: -300, n0: 895, e1: -215, n1: 985 }];
+/**
+ * Gull Britannia: (groundeye; X-8, Y-10, D167) open ground of 1967 that today's map crosses with lanes, islands and
+ * footways: the New Ground by the George & Dragon. The sheets of about 1904 and 1960 (docs/1967/groundeye.md) have it
+ * open, with Mayor's Avenue along it and narrow strips beside the avenue. A road lying wholly inside a box keeps its
+ * course, its level and its kerbs' heights (they are in the baked grids, and people and traffic go by them), and is
+ * painted as what lay there: its kerbs and pavements as a worn grass verge, and an unnamed lane as the rolled gravel
+ * it crosses. Mayor's Avenue's carriageways stay tar (D97). Drawing only.
+ */
+export const OPEN_GROUND: readonly { e0: number; n0: number; e1: number; n1: number }[] = [
+  { e0: -412, n0: 472, e1: -284, n1: 592 },
+  // The inn's hard and the lanes round it: no kerbs there (PLAIN), but its unnamed lanes were not tarred streets.
+  { e0: -300, n0: 895, e1: -215, n1: 985 },
+];
+/** Gull Britannia: (groundeye) how a road is painted: 0 as a street, 1 its edges as a verge, 2 its carriageway too. */
+export function openPaint(name: string, c: string, line: readonly (readonly [number, number])[]): 0 | 1 | 2 {
+  if (!OPEN_GROUND.some((b) => line.every(([e, n]) => e >= b.e0 && e <= b.e1 && n >= b.n0 && n <= b.n1))) return 0;
+  // The A379's own sweep round the inn has no name in the data and is a main road: tar.
+  return name === '' && c !== 'p' ? 2 : 1;
+}
 /** Surface kinds (aKind.x). */
-const KIND = { carriageway: 0, kerb: 1, pavement: 2, bank: 3, path: 4, wall: 5, zebra: 6, apron: 7 } as const;
+const KIND = { carriageway: 0, kerb: 1, pavement: 2, bank: 3, path: 4, wall: 5, zebra: 6, apron: 7, open: 8 } as const;
 
 /**
  * Gull Britannia: a parking apron beside a road: tar at the carriageway's level from its edge to this far from the
@@ -180,6 +201,8 @@ interface Profile {
   pr: Float32Array;
   carved: boolean;
   flags: number;
+  /** Gull Britannia: (groundeye) how it is painted (`openPaint`). */
+  open?: 0 | 1 | 2;
   /**
    * Gull Britannia: (ways) 1 at a sample beyond the towns' grid, where the strip is draped on the ground as drawn (the 8 m
    * terrain's triangles: `farGround`) with the ground's own cross-fall, in place of a level section with a face down one
@@ -502,6 +525,7 @@ export class RoadNetwork {
       const setts = !path && isSetts(name, r.c);
       if (p.pave > 0) p.flags |= MARK.kerbed;
       if (town) p.flags |= MARK.town;
+      p.open = openPaint(name, r.c, r.l); // Gull Britannia: (groundeye)
       if (setts) p.flags |= MARK.setts;
       // Gull Britannia (roads): centre lines on the through roads and the main roads out of town only; no edge lines.
       else if (!path && (r.c === 'p' || r.c === 's' || r.c === 't') && (town ? THROUGH_STREETS.has(name) : r.c !== 't')) p.flags |= MARK.centre;
@@ -1775,7 +1799,14 @@ export class RoadNetwork {
           // Gull Britannia: (roads) the half-width of the carriageway on the vertex's own side.
           road.push(p.s[k]!, off, off > 0 ? p.wl[k]! : off < 0 ? p.wr[k]! : p.w);
           // Gull Britannia (streets): a pavement carries its width in place of the marking factor (the shader's kerb top).
-          const kk = K(k);
+          // Gull Britannia: (groundeye) open ground: the verge and the gravel in place of kerb, flags and tar (openPaint).
+          const k0k = K(k);
+          const turfed = !!p.open && (k0k === KIND.kerb || k0k === KIND.pavement || k0k === KIND.wall || k0k === KIND.path);
+          if (turfed || (p.open === 2 && k0k === KIND.carriageway)) {
+            kind.push(KIND.open, turfed && k0k !== KIND.path ? 0.54 : 0.14, p.flags);
+            continue;
+          }
+          const kk = k0k;
           kind.push(kk, kk === KIND.pavement ? (off > 0 ? p.pl[k]! : p.pr[k]!) : p.mark[k]!, p.flags);
         }
         if (prev >= 0) {
@@ -2139,6 +2170,9 @@ export class RoadNetwork {
     // Little of the sky's reflection (as the terrain): a matt surface; otherwise dark asphalt reads pale blue.
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, envMapIntensity: 0.25, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
     mat.onBeforeCompile = (shader) => {
+      // Gull Britannia: (groundeye) the courses' field holds how far a house wall is (ground67/mask.ts).
+      shader.uniforms.uCourse = GROUND_UNIFORMS.uCourse;
+      shader.uniforms.uGroundBox = GROUND_UNIFORMS.uGroundBox;
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nattribute vec3 aRoad;\nattribute vec3 aKind;\nvarying vec3 vRoad;\nvarying vec3 vKind;\nvarying vec3 vRoadWorld;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoad = aRoad;\nvKind = aKind;\nvRoadWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -2156,6 +2190,10 @@ export class RoadNetwork {
             f = f * f * (3.0 - 2.0 * f);
             return mix(mix(rHash(i), rHash(i + vec2(1.0, 0.0)), f.x), mix(rHash(i + vec2(0.0, 1.0)), rHash(i + vec2(1.0, 1.0)), f.x), f.y);
           }
+          ${stonesGlsl('rHash')}
+          ${openGroundGlsl('rNoise')}
+          uniform sampler2D uCourse;
+          uniform vec4 uGroundBox;
           bool hasFlag(float flags, float bit) { return mod(floor(flags / bit), 2.0) > 0.5; }
           // Gull Britannia (roads): granite setts, as the ground's painted setts (paint.ts settsC times the terrain's colour).
           #define SETT_C vec3(0.122, 0.117, 0.11)
@@ -2179,7 +2217,13 @@ export class RoadNetwork {
             float v = vRoad.y;
             float w = vRoad.z;
             vec2 xz = vRoadWorld.xz;
-            if (kind < 0.5 || kind > 5.5) {
+            // Gull Britannia: (groundeye) open ground (KIND.open): the terrain's own gravel and grass, laid to the same
+            // place, so that a lane across it has no edge.
+            if (kind > 7.5) {
+              float openH;
+              float openD = length(vViewPosition);
+              diffuseColor.rgb = openGround(vec2(xz.x, -xz.y), 1.0 - smoothstep(16.0, 26.0, openD), length(fwidth(xz)), vKind.y, openH);
+            } else if (kind < 0.5 || kind > 5.5) {
               // Rounded: interpolated, a constant 13 can arrive as 12.99999 and flip the bits pixel by pixel.
               float flags = floor(vKind.z + 0.5);
               float fine = 1.0 - smoothstep(0.02, 0.06, length(fwidth(xz)));
@@ -2222,10 +2266,17 @@ export class RoadNetwork {
                 vec3 chipC = vec3(1.0);
                 // The fine work only within reach (a branch: from the air none of it is paid for).
                 if (rNear > 0.0) {
-                  float chipN = rNoise(xz * 37.0);
-                  grain = ((chipN - 0.5) * (1.0 - smoothstep(0.01, 0.03, mppR)) + (rNoise(xz * 13.0 + 3.1) - 0.5) * (1.0 - smoothstep(0.03, 0.08, mppR)) + (rNoise(xz * 4.7 + 1.3) - 0.5) * (1.0 - smoothstep(0.08, 0.22, mppR))) * rNear;
-                  chip = smoothstep(0.8, 0.9, chipN) * (1.0 - smoothstep(0.01, 0.03, mppR)) * rNear;
-                  chipC = mix(vec3(1.5), vec3(1.45, 1.15, 0.9), step(0.5, rHash(floor(xz * 37.0))));
+                  // Gull Britannia: (groundeye) a bed of chippings, each its own grey, one in some rust-brown (ground67/grain.ts),
+                  // where a noise cut at its peaks left a few pale dashes on a smear.
+                  float stoneT;
+                  float stoneK = rNear * (1.0 - smoothstep(0.35, 0.9, mppR * 60.0));
+                  if (stoneK > 0.0) {
+                    float stoneD = gStones(xz * 60.0, stoneT);
+                    chip = stoneK * stoneD * step(0.86, stoneT);
+                    grain = stoneK * 1.35 * (0.55 * (stoneD - 0.62) + (stoneT - 0.5) * stoneD);
+                  }
+                  grain += ((rNoise(xz * 13.0 + 3.1) - 0.5) * (1.0 - smoothstep(0.03, 0.08, mppR)) + 0.7 * (rNoise(xz * 4.7 + 1.3) - 0.5) * (1.0 - smoothstep(0.08, 0.22, mppR))) * rNear;
+                  chipC = vec3(1.22, 1.0, 0.82);
                 }
                 if (rMid > 0.0) {
                 vec3 tar0 = diffuseColor.rgb;
@@ -2261,6 +2312,8 @@ export class RoadNetwork {
                   diffuseColor.rgb *= 1.0 - 0.4 * crack * fine * rNear;
                 }
                 // Polished wheel tracks, and water standing in the channel's low spots: darker, and glossy (rPolish).
+                // Gull Britannia: (groundeye; W-15) the pool is damp, dark and dull: at a roughness of 0.2 it was a slab of blue
+                // sky in the channel on a dry day.
                 float pool = smoothstep(0.8, 0.86, rNoise(xz * 0.4 + 5.0)) * smoothstep(w - 1.0, w - 0.3, abs(v));
                 diffuseColor.rgb *= 1.0 - 0.3 * pool;
                 // Gull Britannia (ground7, X-15): not one even sheet. The road was surfaced half a width at a time and in
@@ -2273,7 +2326,7 @@ export class RoadNetwork {
                   diffuseColor.rgb *= 1.0 - 0.35 * aaLine(runS, 23.5, 0.03) * rNear;
                   diffuseColor.rgb *= 1.0 - 0.3 * aaLine(v, 0.32 + 0.04 * (rNoise(vec2(s * 0.3, 2.0)) - 0.5), 0.035) * (0.6 + 0.4 * rNoise(vec2(s * 0.8, 5.0)));
                 }
-                rPolish = (0.15 * track + 0.65 * pool) * rMid;
+                rPolish = (0.15 * track + 0.3 * pool) * rMid;
                 diffuseColor.rgb = mix(tar0, diffuseColor.rgb, rMid);
                 pin *= step(0.5, rMid);
                 }
@@ -2382,6 +2435,24 @@ export class RoadNetwork {
               // A crack across an odd flag.
               float fcr = abs(rNoise(vec2(s * 2.0, off * 3.0) + floor(g) * 3.0) - 0.5);
               diffuseColor.rgb *= 1.0 - 0.35 * step(0.92, rHash(floor(g) + 13.0)) * (1.0 - smoothstep(0.0, 0.012 + fwidth(fcr), fcr)) * fineP * rNearP;
+              // Gull Britannia: (groundeye) near to, a flag's own sand and grit, a stain or two and its worn arrises; paler down
+              // the walked line, grimed toward the channel and along the house's foot, where weed stands in the joint.
+              if (rNearP > 0.0) {
+                float pm = length(fwidth(xz));
+                float pf1 = rNearP * (1.0 - smoothstep(0.05, 0.2, pm));
+                diffuseColor.rgb *= gGrain(xz * 90.0, 0.12, rNearP * (1.0 - smoothstep(0.35, 0.9, pm * 90.0)));
+                diffuseColor.rgb *= 1.0 + (0.2 * (rNoise(xz * 5.1 + floor(g) * 0.7) - 0.5) + 0.12 * (rNoise(xz * 17.0) - 0.5)) * pf1;
+                diffuseColor.rgb *= 1.0 - 0.14 * max(aaLine(abs(fract(g.x + 0.5) - 0.5), 0.0, 0.035), aaLine(abs(fract(g.y + 0.5) - 0.5), 0.0, 0.05)) * pf1;
+              }
+              float walked = off / pw;
+              diffuseColor.rgb *= 1.0 + 0.07 * smoothstep(0.3, 0.5, walked) * smoothstep(0.85, 0.65, walked);
+              vec2 cuv = (vec2(xz.x, -xz.y) - uGroundBox.xy) / max(uGroundBox.zw, vec2(1.0));
+              if (uGroundBox.z > 0.0 && cuv.x > 0.0 && cuv.y > 0.0 && cuv.x < 1.0 && cuv.y < 1.0) {
+                float wallD = texture2D(uCourse, cuv).b * (255.0 / 32.0) - 4.0;
+                diffuseColor.rgb *= 1.0 - 0.16 * smoothstep(0.7, 0.1, wallD);
+                float footW = smoothstep(0.34, 0.02, wallD + 0.16 * (rNoise(xz * 4.3 + 2.0) - 0.5)) * smoothstep(0.42, 0.6, rNoise(xz * 0.7 + 23.0)) * rNearP;
+                diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.043, 0.057, 0.022) * (0.7 + 0.6 * rNoise(xz * 9.0)), footW * 0.75);
+              }
               // The kerb's top: granite, a little darker at its arris, a joint where the flags begin.
               float kt = 1.0 - smoothstep(KERB_TOP - fwidth(off), KERB_TOP, off);
               float ks = s / ${KERB_STONE_M.toFixed(2)} + 0.3 * rHash(vec2(floor(s / ${KERB_STONE_M.toFixed(2)}), 5.0));
@@ -2424,7 +2495,7 @@ export class RoadNetwork {
           '#include <roughnessmap_fragment>',
           `#include <roughnessmap_fragment>
           // Gull Britannia (streets): polished tar and standing water catch the lamps at night.
-          roughnessFactor = mix(roughnessFactor, 0.2, rPolish);`,
+          roughnessFactor = mix(roughnessFactor, 0.6, rPolish);`,
         );
     };
     const group = new THREE.Group();

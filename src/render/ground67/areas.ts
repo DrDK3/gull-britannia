@@ -107,9 +107,49 @@ export const GROUND_AREAS: readonly GroundArea[] = [
       [-340, 566],
       [-398, 548],
     ],
-    surface: 'tar',
-    was: 'the New Ground: open tarred ground used as the car park (the c. 1960 OS sheet labels it New Ground)',
-    confidence: 'medium',
+    // Gull Britannia: (groundeye; X-8, D167) rolled gravel gone to grass at its edges, not a tarred car park: the sheets of
+    // about 1904 and 1960 have it open ground with nothing drawn on it; what it was laid with is assumed.
+    surface: 'loose',
+    was: 'the New Ground: open ground, unfenced and with nothing on it on the sheets of about 1904 and 1960; rolled gravel (A)',
+    confidence: 'low',
+  },
+  {
+    // Gull Britannia: (groundeye; Y-10, D167) between the inn's river end, the road and the shore: open and unfenced on
+    // both sheets, the foreshore coming right up to it, with the floating bridge's slip at its side.
+    id: 'floating-bridge-hard',
+    ring: [
+      [-272, 927.5],
+      [-256, 921],
+      [-250.5, 914],
+      [-243, 914],
+      [-240, 932],
+      [-226, 946],
+      [-214, 972],
+      [-228, 990],
+      [-246, 992],
+      [-262, 986],
+      [-262, 962],
+      [-258, 943],
+    ],
+    surface: 'loose',
+    was: "the Floating Bridge Inn's hard: open ground from the inn to the foreshore; rolled gravel (A)",
+    confidence: 'low',
+  },
+  {
+    // Gull Britannia: (groundeye; W-15) the south end of the yard, up to the road and the ferry's hard: the rule for ground
+    // near a house tarred it, with a hole of bare mud colour in the middle.
+    id: 'sandquay-yard-south',
+    ring: [
+      [-274, 992],
+      [-240, 992],
+      [-226, 1004],
+      [-226, 1040],
+      [-262, 1040],
+      [-274, 1014],
+    ],
+    surface: 'loose',
+    was: "Philip & Son's old yard, its south end: gravel and grit, as the rest of the hard (A)",
+    confidence: 'low',
   },
   {
     id: 'boat-float-quays',

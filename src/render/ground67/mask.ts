@@ -415,6 +415,10 @@ export function pictureGreen(px: Uint8ClampedArray | Uint8Array, d: { nx: number
 export const COURSE_REACH = 14;
 /** Gull Britannia (the lead): how far beyond `COURSE_REACH` a railway line lays the ground along itself (m). */
 export const RAIL_REACH = 10;
+/** Gull Britannia (groundeye): the field's A where no edge was in reach (the shader reads it as 0). */
+export const NO_EDGE = 1;
+/** Gull Britannia (groundeye): the courses where there is nothing to lay them along: with the waterfront (radians). */
+export const openCourse = (e: number): number => (e > -120 ? -0.62 : 0);
 /** The course field is smoothed over this many cells either side (a bend over a few metres, not a seam). */
 export const COURSE_BLUR = 2;
 
@@ -428,8 +432,12 @@ export const COURSE_BLUR = 2;
  * return, a street and the house fronts square to it, are then one value: the field is smoothed and interpolated
  * only between frames that really differ, and the two ways of one frame meet in a clean seam, as paving does at a
  * corner. Stored as the doubled angle, the smoothing between a front and its own return swept through every angle
- * between them, and Foss Street's flags fanned to a point at each jog of its walls. B is 255 where an edge was found
- * (the shader keeps the old waterfront rule elsewhere). Rows south to north, as the mask. Pure and deterministic.
+ * between them, and Foss Street's flags fanned to a point at each jog of its walls. Rows south to north, as the mask.
+ * Pure and deterministic.
+ *
+ * Gull Britannia (groundeye): where no edge was found the field holds the old waterfront rule's own direction
+ * (`openCourse`), and A is 1 (`NO_EDGE`) to say so. B, which said it, is the signed distance to the nearest house wall
+ * (m, negative inside; 128 + 32 a metre, as the mask's), for the grime and the weed at a wall's foot.
  */
 export function buildCourseField(inp: Pick<GroundInput, 'grid' | 'buildings' | 'quays' | 'roads' | 'towns' | 'rails'>): Uint8Array {
   const g = inp.grid;
@@ -478,6 +486,12 @@ export function buildCourseField(inp: Pick<GroundInput, 'grid' | 'buildings' | '
   // as nearer than a wall or a road does: the ghosts of lifted sidings lay crosswise in patches, each along whatever
   // wall or lane was nearest.
   for (const r of inp.rails ?? []) for (let i = 1; i < r.length; i++) seg(r[i - 1]!, r[i]!, 0.35, RAIL_REACH);
+  const wall = new Float32Array(N).fill(RANGE_M);
+  for (const r of inp.buildings) {
+    if (r.length < 3) continue;
+    const b = bounds(r);
+    if (near(b)) stamp(wall, g, b, RANGE_M, (e, n) => ringSdf(r, e, n));
+  }
   // Smooth (a separable box over the angle times four), then store.
   const blur = (src: Float32Array, horiz: boolean) => {
     const out = new Float32Array(N);
@@ -504,10 +518,16 @@ export function buildCourseField(inp: Pick<GroundInput, 'grid' | 'buildings' | '
     const s = l > 1e-4 ? S[k]! / l : 0;
     out[k * 4] = Math.round(128 + 127 * c);
     out[k * 4 + 1] = Math.round(128 + 127 * s);
-    out[k * 4 + 2] = seen[k] ? 255 : 0;
+    out[k * 4 + 2] = encode(wall[k]!);
     // The quarter turn: whether this cell's own edge runs along the smoothed frame or across it.
     const d = Math.abs(raw[k]! - Math.atan2(s, c) / 4) % Math.PI;
     out[k * 4 + 3] = seen[k] && Math.min(d, Math.PI - d) > Math.PI / 4 ? 255 : 0;
+    if (!seen[k]) {
+      const th = openCourse(g.e0 + ((k % g.nx) + 0.5) * g.cell);
+      out[k * 4] = Math.round(128 + 127 * Math.cos(4 * th));
+      out[k * 4 + 1] = Math.round(128 + 127 * Math.sin(4 * th));
+      out[k * 4 + 3] = NO_EDGE;
+    }
   }
   return out;
 }
@@ -518,7 +538,7 @@ export function courseAt(field: Uint8Array, g: MaskGrid, e: number, n: number): 
   const j = Math.floor((n - g.n0) / g.cell);
   if (i < 0 || j < 0 || i >= g.nx || j >= g.ny) return undefined;
   const k = (j * g.nx + i) * 4;
-  if (!field[k + 2]) return undefined;
+  if (field[k + 3] === NO_EDGE) return undefined;
   const a = Math.atan2((field[k + 1]! - 128) / 127, (field[k]! - 128) / 127) / 4 + (field[k + 3]! > 127 ? Math.PI / 2 : 0);
   return a < 0 ? a + Math.PI : a;
 }
