@@ -17,7 +17,7 @@ import type { Mover } from './movers';
 import { FLAP_HEARING, Guard, GuardState, gullNoise, type GuardHost, type GuardStateId, type NoiseKind } from './guard';
 import { Item, ItemState, type ItemKind } from './items';
 import type { AllyGull, Marcher } from './parade';
-import type { Print } from './photographs';
+import type { Moment, Print } from './photographs';
 import { Rng } from './rng';
 import { GarrisonPlay } from './garrisonPlay';
 import { TownsfolkPlay } from './townsfolkPlay';
@@ -603,6 +603,20 @@ export abstract class Mission implements GullHost, GuardHost {
     }
     return done > 0;
   }
+  /**
+   * handoff: (farewell, W-4) A moment of the story that the file keeps a photograph of, as it will be when it comes: the
+   * photographer plans it at the Ready gate, where a print costs no play, from what is said here (photographs.ts).
+   */
+  moment(): Moment | undefined {
+    return undefined;
+  }
+  /** Whether that moment has come in play (its print is due on the screen), and whether the end sheet keeps it. */
+  momentDue(): boolean {
+    return false;
+  }
+  momentKept(): boolean {
+    return false;
+  }
   /** A fixed view for where the gull stands now, if the file has one there (see CloseView). */
   closeView(): CloseView | undefined {
     return undefined;
@@ -965,18 +979,39 @@ export abstract class Mission implements GullHost, GuardHost {
     return this.turns.length > 0;
   }
 
+  /** handoff: (farewell) A turn said has the player's eye until then (s): a file whose turn has lines to follow moves it on. */
+  protected turnRead = -1;
+
+  /**
+   * (farewell, D172) Whether a turn has the player's eye: one is being read, or waits with the gull down to read it. A
+   * print does not come up beside it. (A turn the gull is flying too hard to hear holds nothing up.)
+   */
+  turnReading(): boolean {
+    return !this.completed && (this.elapsed < this.turnRead || (this.turns.length > 0 && (this.turns[0]!.ready?.() ?? true) && this.stillToRead()));
+  }
+
+  /** The gull is on its feet or perched: a turn may be said to it. */
+  private stillToRead(): boolean {
+    const g = this.gull;
+    return (g.mode === Mode.Ground || g.isPerched()) && g.mode !== Mode.Water;
+  }
+
+  /** Say the turn at the head of the queue now. */
+  private playTurn(): void {
+    this.turns.shift()!.play();
+    this.turnRead = Math.max(this.turnRead, this.radioFree);
+  }
+
   private releaseTurn(): void {
     if (this.completed) {
       this.flushTurns();
       return;
     }
-    const g = this.gull;
-    const still = (g.mode === Mode.Ground || g.isPerched()) && g.mode !== Mode.Water;
-    if (!still || this.held.length > 0) return;
+    if (!this.stillToRead() || this.held.length > 0) return;
     const next = this.turns[0]!;
     if (next.ready && !next.ready()) return;
     if (this.radioQuiet()) {
-      this.turns.shift()!.play();
+      this.playTurn();
       return;
     }
     // (lastfiles, D46) Only colour between the gull and its turn: the colour goes, and the turn is said now. Nothing
@@ -985,7 +1020,7 @@ export abstract class Mission implements GullHost, GuardHost {
     if (this.teachLines.length === 0) {
       this.events.push({ type: 'colourOff' });
       this.radioFree = this.elapsed;
-      this.turns.shift()!.play();
+      this.playTurn();
     }
   }
 

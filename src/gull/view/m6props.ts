@@ -590,6 +590,13 @@ function buildLaunch(g: THREE.Group, p: Prop): void {
     span(m, C.paint, Wh.x1 + 0.3, L - 1.4, side * B * 0.92 - 0.07, side * B * 0.92, deck + F.rail - 0.05, deck + F.rail);
     lifebelt(m, A(-3.5, side * (S.c + 0.06), deck + 0.75), side * (Math.PI / 2), 0.28);
   }
+  // (farewell) A rail round her counter, aft of the saloon: where an old lady stands on the last ferry. Drawing only.
+  const aftB = sec(1).bw - 0.1;
+  for (const y of [0.5, 0.95]) {
+    span(m, C.paint, -L + 0.08, -L + 0.13, -aftB, aftB, deck + y - 0.025, deck + y + 0.025);
+    for (const side of [-1, 1]) span(m, C.paint, -L + 0.08, S.x0, side * aftB - 0.025, side * aftB + 0.025, deck + y - 0.025, deck + y + 0.025);
+  }
+  for (const c of [-aftB, -aftB / 3, aftB / 3, aftB]) span(m, C.paint, -L + 0.08, -L + 0.13, c - 0.025, c + 0.025, deck, deck + 0.95);
   // Her lights: white masthead, red to port and green to starboard on the wheelhouse, a white stern light; halos.
   span(m, C.wood, Wh.x0 + 0.4, Wh.x0 + 0.5, -0.05, 0.05, Wh.top, Wh.top + 1.6);
   const lamp = (at: P3, col: readonly [number, number, number], halo: number) => {
