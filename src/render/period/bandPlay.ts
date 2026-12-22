@@ -113,10 +113,11 @@ export function bandPose(id: Bandsman['id'], m: BandMoment): BandPose {
       return pose(reach(1.0 - 0.055 * a * stroke, 0.34), reach(1.18 + 0.012 * a * Math.sin(Math.PI * b), 0.29), { roll: (second ? -0.06 : 0.06) * e * Math.sin(Math.PI * b + 0.4), lean: 0.06 + 0.03 * e * beat, dip: 0.028 * e * beat, toe: second ? 0 : 0.22 * e * (1 - onBeat(b, 2)), fan: 0, tip: 0 });
     }
     case 'contrabass': {
-      // It stands on its spike before him: the left hand at the foot of its neck, the right out to the strings and
-      // snatched back on every beat; a nod of the knees every other one.
+      // It stands on its spike before him (./crowdProps.ts): the left hand on its neck above the body, the right
+      // down on the strings at the body's upper edge and snatched back on every beat; a nod of the knees every
+      // other one.
       const pluck = onBeat(b, 6);
-      return pose(reach(0.97 + 0.06 * e * pluck, 0.38 - 0.05 * e * pluck), reach(1.0, 0.49), { roll: 0.03 * e * sway, lean: 0.04 + 0.02 * e * onBeat(b / 2), dip: 0.022 * e * onBeat(b / 2), toe: 0, fan: 0, tip: 0 });
+      return pose(reach(1.0 + 0.06 * e * pluck, 0.4 - 0.05 * e * pluck), reach(1.16, 0.47), { roll: 0.03 * e * sway, lean: 0.04 + 0.02 * e * onBeat(b / 2), dip: 0.022 * e * onBeat(b / 2), toe: 0, fan: 0, tip: 0 });
     }
     default: {
       // The tambourine: up and shaken between the beats, down on them; the left hand to the thigh off the beat.

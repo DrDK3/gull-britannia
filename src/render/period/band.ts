@@ -70,6 +70,14 @@ export function bandsmanAt(m: Bandsman): { e: number; n: number; facing: number 
   return { e, n, facing: f + m.turn };
 }
 
+/**
+ * The contrabass balalaika in its player's frame (x to his right, y up from his feet, he faces -z; stature 1): the
+ * three-cornered body's radius and depth, the neck's length, its lean to his left about the body's middle at `at`.
+ * It is drawn from these (./crowdProps.ts) and his hands are set to them (./bandPlay.ts): his right hand comes
+ * down on the body's upper edge and his left is on the neck (tests/gull/bandPlay.test.ts).
+ */
+export const CONTRABASS = { r: 0.56, deep: 0.26, neck: 0.6, lean: (40 * Math.PI) / 180, at: [0.2, 0.68, -0.44] } as const;
+
 /** The group numbers of the band in the street's list of standing people (5,000,000 and on). */
 export const BAND_GROUP = 5_000_000;
 /** The band's things (PropId), for whoever must know a bandsman by what he holds. */

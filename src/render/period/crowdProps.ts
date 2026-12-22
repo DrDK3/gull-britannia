@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { CONTRABASS } from './band';
 import type { CrowdProp, PropId } from './crowd';
 import { mergeParts, type Part } from './geom';
 
@@ -123,8 +124,8 @@ function parts(id: PropId, k: number, low: boolean): Part[] {
     case 'balalaika':
       return balalaika(0.24, 0.09, 0.42, (58 * Math.PI) / 180, V(0.1, 1.0, -0.27), false);
     case 'contrabass':
-      // The big one stands on a spike at its lower corner, before the player and a little to his right.
-      return balalaika(0.56, 0.26, 0.6, (40 * Math.PI) / 180, V(0.05, 0.62, -0.44), true);
+      // The big one stands on a spike at its lower corner, before the player and to his right (./band.ts).
+      return balalaika(CONTRABASS.r, CONTRABASS.deep, CONTRABASS.neck, CONTRABASS.lean, V(...CONTRABASS.at), true);
     case 'bayan': {
       // The button accordion, on the chest: red bellows between two black ends, the buttons pale on each.
       const y = 1.12;

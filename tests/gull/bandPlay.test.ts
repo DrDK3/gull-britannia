@@ -18,7 +18,7 @@ import { FOLK_DB, FOLK_KNEE, kneeCurve } from '../../src/gull/app/sound/music/pl
 import { FOLK, TRACKS, folkMoment, folkPlace } from '../../src/gull/app/sound/score';
 import { G, GAIT_FLOATS, LEG } from '../../src/render/gait';
 import { BANDSTAND } from '../../src/render/landmarks67/bandstand';
-import { BAND, BANDSMEN, bandsmanAt, type Bandsman } from '../../src/render/period/band';
+import { BAND, BANDSMEN, CONTRABASS, bandsmanAt, type Bandsman } from '../../src/render/period/band';
 import { ACT_ARMS, BAND_STILL, FAN, bandGait, bandPose, handAt, reach, withBody, type BandMoment } from '../../src/render/period/bandPlay';
 import { BandProps, instrumentAt } from '../../src/render/period/bandProps';
 import { PERSON } from '../../src/render/people';
@@ -97,6 +97,7 @@ describe('the band is seen to play', () => {
 
   it('keeps every hand on its instrument through the whole performance', () => {
     let bellows = 0;
+    let plucked = Infinity;
     for (const { m } of all) {
       // The bayan: the right hand on its right end, the left hand with the left end as the bellows fan out.
       const by = bandPose('bayan', m);
@@ -121,8 +122,32 @@ describe('the band is seen to play', () => {
       // The contrabass stands on its spike: nothing of it moves.
       const cb = bandPose('contrabass', m);
       expect(instrumentAt(man('contrabass'), cb, [0.3, 0.2, -0.5])).toEqual([0.3, 0.2, -0.5]);
+      // His hands are at it. The right comes down on the body's upper edge (the side between the neck's corner
+      // and the corner to his right), inside the body's depth, and goes no lower than the edge; the left is on
+      // the neck, above the body, at the neck's own depth.
+      const C = CONTRABASS;
+      const side = C.lean + Math.PI / 2 - Math.PI / 3;
+      const edgeY = (x: number) => C.at[1] + (C.r / 2 - Math.cos(side) * (x - C.at[0])) / Math.sin(side);
+      const r = withBody(handAt(1, cb.armR, cb.elbR), cb);
+      const overEdge = r[1] - edgeY(r[0]);
+      expect(overEdge).toBeGreaterThan(-0.05);
+      expect(overEdge).toBeLessThan(0.1);
+      expect(r[2]).toBeLessThan(C.at[2] + C.deep / 2);
+      expect(r[2]).toBeGreaterThan(C.at[2] - C.deep / 2);
+      const l = withBody(handAt(-1, cb.armL, cb.elbL), cb);
+      const up = C.lean + Math.PI / 2;
+      const along = (l[0] - C.at[0]) * Math.cos(up) + (l[1] - C.at[1]) * Math.sin(up);
+      const off = Math.abs(-(l[0] - C.at[0]) * Math.sin(up) + (l[1] - C.at[1]) * Math.cos(up));
+      expect(along).toBeGreaterThan(C.r * 0.88);
+      expect(along).toBeLessThan(C.r * 0.88 + C.neck);
+      expect(off).toBeLessThan(0.04);
+      expect(Math.abs(l[2] - (C.at[2] - C.deep * 0.2))).toBeLessThan(0.05);
+      plucked = Math.min(plucked, overEdge);
     }
     console.log(`the bayan's left end and the left hand: ${bellows.toFixed(3)} m apart at most`);
+    // Off the beat the contrabass's right hand is down on the edge itself.
+    console.log(`the contrabass's right hand over the body's edge: ${plucked.toFixed(3)} m at its lowest`);
+    expect(Math.abs(plucked)).toBeLessThan(0.04);
     expect(bellows).toBeLessThan(0.07);
   });
 
