@@ -45,6 +45,9 @@ const CALM_S = 2;
 /** Seconds ahead a bar is asked for (a tension figure less, so that a new rung is heard within about a bar). */
 const AHEAD_S = 2.6;
 const AHEAD_TROUBLE_S = 1.2;
+/** (the lead) A bar that comes back late plays from where the clock is in it, eased in over this (s), if at least this much of it is left (s). */
+const LATE_EASE_S = 0.03;
+const LATE_LEAST_S = 0.4;
 /** The recipe names the score answers with a sting of its own. */
 const STING_FOR: Record<string, StingName> = { objective: 'objective', deliver: 'deliver', medal: 'medal', sting_complete: 'complete', sting_lost: 'lost' };
 
@@ -432,19 +435,28 @@ export class MusicPlayer {
         this.longestBarMs = Math.max(this.longestBarMs, res.ms);
         const h = this.host;
         if (!h || s.stopped) return;
+        // (the lead) A bar that comes back after its bar line (the page was busy: a file loading, a slow machine) is
+        // played from where the clock now is in it, eased in over LATE_EASE_S, so a hitch costs the bar's first
+        // notes and not the bar; only one that would have nothing left to play is dropped.
+        let from = 0;
         if (at < h.ctx.currentTime + 0.005) {
           this.late++;
-          return;
+          from = h.ctx.currentTime + 0.02 - at;
+          const left = res.left.length / h.ctx.sampleRate - from;
+          if (left < LATE_LEAST_S) return;
+          const i0 = Math.floor(from * h.ctx.sampleRate);
+          const n = Math.floor(LATE_EASE_S * h.ctx.sampleRate);
+          for (const c of [res.left, res.right]) for (let i = 0; i < n && i0 + i < c.length; i++) c[i0 + i] = c[i0 + i]! * (i / n);
         }
         const t0 = performance.now();
         const buf = toBuffer(h.ctx, res.left, res.right);
         this.longestSliceMs = Math.max(this.longestSliceMs, performance.now() - t0, r.longestSliceMs);
-        this.startBuffer(buf, s.out, at, s);
+        this.startBuffer(buf, s.out, at + from, s, from);
       });
     }
   }
 
-  private startBuffer(buf: AudioBuffer, out: AudioNode, at: number, s?: Stream): void {
+  private startBuffer(buf: AudioBuffer, out: AudioNode, at: number, s?: Stream, from = 0): void {
     const h = this.host!;
     const src = h.ctx.createBufferSource();
     src.buffer = buf;
@@ -464,7 +476,7 @@ export class MusicPlayer {
         this.releaseLater(s.out, this.now);
       }
     };
-    src.start(at);
+    src.start(at, from);
   }
 
   private gainNode(g: number): GainNode {

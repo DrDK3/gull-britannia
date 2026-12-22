@@ -263,6 +263,50 @@ function chalkPuff(sr: number, r: Rng): Buf {
 }
 
 /** A hand-cranked siren: a rotor chopping air through ports; it winds up, holds (wavering with the crank) and runs down. */
+/** (the lead, O-79) The battery standing to: two low barks of a motor horn, where the siren is one long wind. */
+function standTo(sr: number, r: Rng): Buf {
+  const dur = 1.3;
+  const n = Math.ceil(dur * sr);
+  const low = between(r, 205, 235);
+  const gap = between(r, 0.58, 0.66);
+  const out = new Float32Array(n);
+  const noise = white(n, r);
+  let ph = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    // Each bark in its own time: the motor comes up to speed in a tenth of a second and is let go.
+    const k = t < gap ? t : t - gap;
+    const on = ease(k, 0, 0.04) * (1 - ease(k, 0.36, 0.5));
+    const f = low * (0.72 + 0.28 * ease(k, 0, 0.12)) * (t < gap ? 1 : 0.97);
+    ph += (2 * Math.PI * f) / sr;
+    const pulse = Math.tanh(5 * Math.sin(ph));
+    out[i] = (pulse * 0.75 + noise[i]! * 0.18 * (0.5 + 0.5 * pulse)) * on;
+  }
+  filter(out, sr, 'lp', 2600, 0.8);
+  return out;
+}
+
+/** (the lead, O-79) A launcher coming round: a pump's whine under load and oil through a valve, with no clank. */
+function traverse(sr: number, r: Rng): Buf {
+  const dur = 1.5;
+  const n = Math.ceil(dur * sr);
+  const f0 = between(r, 380, 440);
+  const flutter = between(r, 7, 11);
+  const out = new Float32Array(n);
+  const oil = white(n, r);
+  filter(oil, sr, 'hp', 2400, 0.7);
+  let ph = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    const on = ease(t, 0, 0.12) * (1 - ease(t, 1.2, 1.5));
+    const f = f0 * (0.8 + 0.2 * ease(t, 0, 0.3)) * (1 + 0.006 * Math.sin(2 * Math.PI * flutter * t));
+    ph += (2 * Math.PI * f) / sr;
+    out[i] = (0.5 * Math.sin(ph) + 0.22 * Math.sin(2 * ph) + 0.1 * Math.sin(3 * ph) + oil[i]! * 0.14) * on;
+  }
+  filter(out, sr, 'lp', 4200, 0.7);
+  return out;
+}
+
 function siren(sr: number, r: Rng): Buf {
   const dur = 3.4;
   const n = Math.ceil(dur * sr);
@@ -708,6 +752,8 @@ export const MACHINE_FX: Record<string, FxDef> = {
   tank_gun: { len: 2.8, takes: 3, sr: 22050, loud: -10, spread: { rate: 0.04, gain: 1 }, make: (sr, r) => report(sr, r, 2.8, 1, [0.7, 1.5]) },
   chalk_puff: { len: 0.8, takes: 4, loud: -16, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => chalkPuff(sr, r) },
   sam_siren: { len: 3.4, takes: 3, sr: 22050, loud: -16, spread: { rate: 0.02, gain: 1 }, make: (sr, r) => siren(sr, r) },
+  sam_klaxon: { len: 1.3, takes: 3, sr: 22050, loud: -16, spread: { rate: 0.02, gain: 1 }, make: (sr, r) => standTo(sr, r) },
+  sam_traverse: { len: 1.5, takes: 3, sr: 22050, loud: -22, spread: { rate: 0.04, gain: 1 }, make: (sr, r) => traverse(sr, r) },
   sam_launch: { len: 3.4, takes: 3, sr: 22050, loud: -10, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => samLaunch(sr, r) },
   sam_pass: { sr: 32000, len: 0.9, takes: 3, loud: -14, spread: { rate: 0.05, gain: 1 }, make: (sr, r) => samPass(sr, r) },
   steamer_astern: { len: 2.4, takes: 3, sr: 22050, loud: -16, spread: { rate: 0.01, gain: 1 }, make: (sr, r) => steamWhistle(sr, r, [[0, 0.5], [0.75, 0.5], [1.5, 0.5]], 2.4) },

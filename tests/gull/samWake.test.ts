@@ -489,14 +489,11 @@ describe('a battery wakes and sleeps: on the real town', () => {
     }
     expect(r.wake).toBe('awake');
     expect(cue).toBe(false);
-    const klaxon = x.sounds.filter((s) => s.name === 'sam_siren');
-    expect(klaxon).toHaveLength(2);
-    const barks = () => x.sounds.filter((s) => s.name === 'sam_siren' && (s.gain ?? 0) < -5).length;
-    for (const s of klaxon) {
-      expect(s.gain!).toBeLessThan(-5);
-      expect(s.rate!).toBeGreaterThan(1.5);
-    }
-    expect(x.sounds.some((s) => s.name === 'tank_turret')).toBe(true);
+    // (the lead) The klaxon is a sound of its own (two barks in one), and so is the traverse: not the siren, not the tank.
+    const barks = () => x.sounds.filter((s) => s.name === 'sam_klaxon').length;
+    expect(barks()).toBe(1);
+    expect(x.sounds.some((s) => s.name === 'sam_siren')).toBe(false);
+    expect(x.sounds.some((s) => s.name === 'sam_traverse')).toBe(true);
     expect(x.m.alert.log).toHaveLength(0);
     expect(x.d.stats.windows).toBe(0);
     // Mother's notice, as colour, into the quiet radio: once a file.
@@ -508,7 +505,7 @@ describe('a battery wakes and sleeps: on the real town', () => {
     expect(r.wake).toBe('asleep');
     x.run(KLAXON_GAP_S + 2, v3(900, 1500, 60));
     x.run(4, at);
-    expect(barks()).toBe(4);
+    expect(barks()).toBe(2);
     expect(x.said.filter((s) => s === line('sam.follow'))).toHaveLength(1);
   }, 180_000);
 

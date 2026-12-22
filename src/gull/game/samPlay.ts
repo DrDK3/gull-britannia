@@ -73,10 +73,8 @@ const FREE_LIFT_DEG = 6;
 const FREE_BINS_STEP = 4;
 /** The table is worked out, a launcher a step, once the gull comes within this of the site's waking range (m). */
 const FREE_MARGIN_M = 200;
-/** The klaxon: a lower level and a quicker rate of the siren (dB, rate), twice, this far apart (s). */
-const KLAXON_DB = -9;
-const KLAXON_RATE = 2.2;
-const KLAXON_AGAIN_S = 0.55;
+/** The klaxon's level (dB). (the lead) It is a sound of its own now, two barks in one ('sam_klaxon': fx/defs/machines.ts), not the siren run fast. */
+const KLAXON_DB = -4;
 /** The traverse's whine while a site's launchers move, at most once in this long (s), heard within this (m). */
 const WHINE_EVERY_S = 1.6;
 const WHINE_HEARD_M = 450;
@@ -323,7 +321,7 @@ export class SamPlay {
       // (launchers) The traverse's whine while the site's launchers come round, within earshot.
       if (r.moving && m.running && !m.inLessons() && m.elapsed - (this.whined.get(r.site.id) ?? -Infinity) >= WHINE_EVERY_S && Math.hypot(g.pos.e - r.eye.e, g.pos.n - r.eye.n) < WHINE_HEARD_M) {
         this.whined.set(r.site.id, m.elapsed);
-        m.sfx('tank_turret', { e: r.eye.e, n: r.eye.n, h: r.eye.h - 2 }, -4, 1.15);
+        m.sfx('sam_traverse', { e: r.eye.e, n: r.eye.n, h: r.eye.h - 2 }, -4);
       }
     }
     for (const r of d.runs) {
@@ -442,10 +440,7 @@ export class SamPlay {
         this.stats.woke++;
         if (ev.klaxon && !m.inLessons()) {
           this.stats.klaxons++;
-          m.sfx('sam_siren', ev.at, KLAXON_DB, KLAXON_RATE);
-          m.after(KLAXON_AGAIN_S, () => {
-            if (m.running) m.sfx('sam_siren', ev.at, KLAXON_DB, KLAXON_RATE);
-          });
+          m.sfx('sam_klaxon', ev.at, KLAXON_DB);
           // Mother once a file, as colour into a quiet radio, and not when this pass is a practice (its siren says it).
           if (!ev.byWake && m.elapsed > 0) m.sayLineOnce('sam_follow', 'sam.follow');
         }
