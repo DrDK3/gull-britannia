@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { ALERT_TOP } from '../../src/gull/game/alert';
-import { BATTERY_SITES, batteryList, launcherMissiles, pieceSolids, practiceLauncher, railAxis } from '../../src/gull/game/battery';
+import { BATTERY_SITES, batteryList, launcherMissiles, pieceSolids, railAxis, siteLaunchers } from '../../src/gull/game/battery';
 import { FreeFlight } from '../../src/gull/game/free';
 import { Mode, NO_CONTROLS } from '../../src/gull/game/gull';
 import { JET_POLICY, Jets } from '../../src/gull/game/jets';
@@ -332,21 +332,25 @@ describe('the batteries’ practice rounds: a practice by the driver', () => {
 });
 
 describe('the batteries’ practice rounds: what is solid', () => {
-  it('the bake’s list has every missile but the practice launcher’s, and those are the driver’s movers', () => {
+  it('the bake’s list has no launcher’s missiles: every one is the driver’s mover, a mover a rail', () => {
     for (const site of BATTERY_SITES) {
-      const p = practiceLauncher(site);
-      const base = 10;
-      expect(pieceSolids(p, base).boxes.filter((b) => b.what === 'missile')).toHaveLength(0);
-      expect(pieceSolids({ ...p, practice: false }, base).boxes.filter((b) => b.what === 'missile').length).toBeGreaterThan(0);
-      expect(launcherMissiles(p, base)).toHaveLength(p.spec.rails);
+      for (const p of siteLaunchers(site)) {
+        const base = 10;
+        expect(pieceSolids(p, base).boxes.filter((b) => b.what === 'missile'), p.id).toHaveLength(0);
+        expect(launcherMissiles(p, base)).toHaveLength(p.spec.rails);
+      }
     }
+    expect(batteryList(ground).things.length).toBeLessThan(365);
     const d = new SamPractice(ground);
-    expect(d.movers).toHaveLength(BATTERY_SITES.reduce((n, s) => n + practiceLauncher(s).spec.rails, 0));
+    expect(d.movers).toHaveLength(BATTERY_SITES.reduce((n, s) => n + siteLaunchers(s).reduce((k, p) => k + p.spec.rails, 0), 0));
+    expect(new Set(d.movers.map((m) => m.id)).size).toBe(d.movers.length);
     for (const m of d.movers) {
       expect(m.active).toBe(true);
       expect(m.tag).toBe('roof');
       expect(m.group).toBe('battery');
     }
+    // The practice launcher's rails keep their names.
+    for (const r of d.runs) expect(r.rails[0]!.id).toBe(`sam:${r.site.id}:rail-1`);
   });
 
   it('a rail’s solid lies along the missile where the launcher is laid, at rest and brought round', () => {
@@ -670,6 +674,8 @@ describe('the batteries’ practice rounds: in play on the real town', () => {
     jets.nextAt = jets.clock;
     x.until(() => !!jets.flight, 5, low);
     x.until(() => !!x.m.jets.cue(), 20, low);
+    // (The mission tells the driver at the head of each step: the next step's.)
+    x.step(low);
     expect(x.m.sam.allowed()).toBe(false);
     expect(x.d.allowed).toBe(false);
   }, 120_000);

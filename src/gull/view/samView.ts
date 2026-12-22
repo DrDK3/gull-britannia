@@ -6,12 +6,17 @@
  * and draws the round in flight with its flame and the smoke it leaves, the smoke at the launcher, and where it
  * bursts a cloud of chalk, or a column of spray on the water.
  *
- * One instanced mesh of puffs for everything; a round and a flame a site. Nothing here is in the fixed scenery's
- * solids or in the bake. Under reduced motion there is no flame and nothing flickers: the smoke and the chalk stand
- * where they came and thin.
+ * (launchers) It lays every launcher of each site where the game has it (instanced a site), the guidance radar's
+ * aerial, and lights the control cabin's lamp while the site is awake: a red glow that turns slowly (it swells and
+ * fades over LAMP_TURN_S; under reduced motion it is steady).
+ *
+ * One instanced mesh of puffs for everything; a round and a flame a site; one set of glows for the lamps. Nothing here
+ * is in the fixed scenery's solids or in the bake. Under reduced motion there is no flame and nothing flickers: the
+ * smoke and the chalk stand where they came and thin.
  */
 import * as THREE from 'three';
 import type { PracticeDrawn } from '../../render/battery';
+import { glowPoints } from './jetsView';
 import type { SamBurst } from '../game/samPlay';
 import type { SamPractice, SamRun } from '../game/samPractice';
 import type { V3 } from '../game/world';
@@ -36,6 +41,11 @@ const LAUNCH = new THREE.Color(0xa9a59a);
 const CHALK = new THREE.Color(0xf4f1e6);
 const SPRAY = new THREE.Color(0xdfe9ee);
 const FORWARD = new THREE.Vector3(0, 0, -1);
+/** The lamp: one turn of its shutter (s), and how dim it goes between (0 to 1). Slow: nothing strobes. */
+const LAMP_TURN_S = 2.4;
+const LAMP_LOW = 0.55;
+/** How far out of its glass towards the eye a lamp's glow is drawn (m): more than the glass's radius. */
+const LAMP_OUT_M = 0.3;
 
 /** A number from 0 to 1 for a puff, the same every frame (k: which puff; j: which of its numbers). */
 function part(k: number, j: number): number {
@@ -51,7 +61,6 @@ interface Site {
   trail: { at: V3; t: number }[];
   /** The last puff left, while the round flies. */
   last: { at: V3; t: number } | undefined;
-  laid: { traverse: number; elevation: number } | undefined;
 }
 
 export class SamView {
@@ -65,6 +74,10 @@ export class SamView {
   private readonly b = new THREE.Vector3();
   private readonly s = new THREE.Vector3();
   private readonly c = new THREE.Color();
+  /** (launchers) The lamps' glows, a point a site (put far below the world when its site sleeps). */
+  private readonly lamps: THREE.Points;
+  /** Each site's lamp in the scene while lit. */
+  private readonly lampAt: (THREE.Vector3 | undefined)[] = [];
 
   /** `drawn`: each site's practice launcher as the battery drew it (DartScene.practiceLaunchers). */
   constructor(sam: SamPractice, drawn: readonly PracticeDrawn[]) {
@@ -81,6 +94,27 @@ export class SamView {
     // Its point aft: the cone's axis along +z (the round flies along −z), its mouth at the tail.
     flameGeo.rotateX(Math.PI / 2);
     flameGeo.translate(0, 0, 1.6);
+    const lg = new THREE.BufferGeometry();
+    lg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(sam.runs.length * 3), 3));
+    this.lamps = glowPoints(lg, { sizeM: 2.4, minPx: 3, maxPx: 30, colour: 0xff3424, alpha: 1 });
+    this.lamps.name = 'sam-lamps';
+    // A point is tested for depth at its middle, which is inside the lamp's glass: each is drawn a little out of the
+    // glass towards the eye that draws it (the view's, or the water's mirror's).
+    const glow = this.lamps.onBeforeRender;
+    const toward = new THREE.Vector3();
+    this.lamps.onBeforeRender = (renderer, scene, camera, geometry, material, group) => {
+      const lp = this.lamps.geometry.getAttribute('position') as THREE.BufferAttribute;
+      this.lampAt.forEach((at, k) => {
+        if (!at) return lp.setXYZ(k, 0, -1e5, 0);
+        toward.copy(camera.position).sub(at).setLength(LAMP_OUT_M).add(at);
+        lp.setXYZ(k, toward.x, toward.y, toward.z);
+      });
+      lp.needsUpdate = true;
+      glow.call(this.lamps, renderer, scene, camera, geometry, material, group);
+    };
+    this.lamps.frustumCulled = false;
+    this.lamps.visible = false;
+    this.group.add(this.lamps);
     this.sites = sam.runs.map((run) => {
       const d = drawn.find((x) => x.site === run.site.id);
       const flame = new THREE.Mesh(flameGeo, new THREE.MeshBasicMaterial({ color: 0xffb648, transparent: true, opacity: 0.92, depthWrite: false, side: THREE.DoubleSide }));
@@ -88,7 +122,7 @@ export class SamView {
       flame.visible = false;
       this.group.add(flame);
       if (d) this.group.add(d.round);
-      return { run, drawn: d, flame, trail: [], last: undefined, laid: undefined };
+      return { run, drawn: d, flame, trail: [], last: undefined };
     });
   }
 
@@ -131,21 +165,29 @@ export class SamView {
     const we = Math.sin(blow) * drift;
     const wn = Math.cos(blow) * drift;
     let i = 0;
+    let anyLit = false;
     this.sites.forEach((site, k) => {
       const r = site.run;
       const d = site.drawn;
-      // The launcher where it is laid, between the last step and this.
-      const dT = Math.atan2(Math.sin(r.traverse - r.prevTraverse), Math.cos(r.traverse - r.prevTraverse));
-      const traverse = r.prevTraverse + dT * alpha;
-      const elevation = r.prevElevation + (r.elevation - r.prevElevation) * alpha;
+      // Every launcher where it is laid, between the last step and this; the practice round on its rail or not.
       if (d) {
-        if (!site.laid || site.laid.traverse !== traverse || site.laid.elevation !== elevation) {
-          d.lay(traverse, elevation);
-          site.laid = { traverse, elevation };
+        for (const l of r.lays) {
+          const dT = Math.atan2(Math.sin(l.traverse - l.prevTraverse), Math.cos(l.traverse - l.prevTraverse));
+          d.lay(l.index, l.prevTraverse + dT * alpha, l.prevElevation + (l.elevation - l.prevElevation) * alpha);
         }
-        d.rails[0]!.visible = r.onRail;
+        d.showRail(d.practice, 0, r.onRail);
         d.far.visible = r.onRail;
+        d.commit();
+        const a = r.aerial;
+        const dB = Math.atan2(Math.sin(a.bearing - a.prevBearing), Math.cos(a.bearing - a.prevBearing));
+        d.aim(a.prevBearing + dB * alpha, a.prevNod + (a.nod - a.prevNod) * alpha);
       }
+      // The lamp: lit while the site is awake, or at practice with a target.
+      const lit = !!d?.lamp && (r.wake === 'awake' || r.state === 'tracking' || r.state === 'away');
+      if (lit && d?.lamp) {
+        this.lampAt[k] = toScene(d.lamp.x, -d.lamp.z, d.lamp.y, this.lampAt[k] ?? new THREE.Vector3());
+        anyLit = true;
+      } else this.lampAt[k] = undefined;
       // The round in flight: its nose where the game has it, its flame behind, and the smoke it leaves.
       const R = r.round;
       site.flame.visible = false;
@@ -234,6 +276,11 @@ export class SamView {
         }
       }
     });
+    this.lamps.visible = anyLit;
+    if (anyLit) {
+      const u = (this.lamps.material as THREE.ShaderMaterial).uniforms;
+      u.uAlpha!.value = still ? 0.9 : LAMP_LOW + (1 - LAMP_LOW) * (0.5 + 0.5 * Math.cos((clock * 2 * Math.PI) / LAMP_TURN_S));
+    }
     this.puffs.count = i;
     this.puffs.visible = i > 0;
     if (i > 0) {
@@ -245,6 +292,8 @@ export class SamView {
   dispose(): void {
     this.puffs.geometry.dispose();
     (this.puffs.material as THREE.Material).dispose();
+    this.lamps.geometry.dispose();
+    (this.lamps.material as THREE.Material).dispose();
     for (const s of this.sites) {
       s.flame.geometry.dispose();
       (s.flame.material as THREE.Material).dispose();

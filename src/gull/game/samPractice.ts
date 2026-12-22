@@ -24,10 +24,22 @@
  *   launcher is laid), not the bake's (battery.ts pieceSolids leaves them out): the round that has gone leaves no
  *   solid on its rail. A round in the air is not solid; what it does to a gull is the mission's (SamPlay).
  *
+ * - **A battery wakes as a gull goes by** (agent launchers; the owner, 22 December 2026: "I want SAM modules to come
+ *   to life as the gull passes - with random test firing"). A site is *asleep*, *waking*, *awake* or *resting*
+ *   (`SamRun.wake`). Its radar holding a flying gull inside WAKE_M for WAKE_NOTICE_S wakes it: the guidance radar's
+ *   aerial turns to the gull and nods to follow it, the lamp on the control cabin comes on, a klaxon (the mission's), and
+ *   every launcher of the site (`SamRun.lays`) comes round and lifts after the gull, each from its own start and a beat
+ *   behind it (`SamLay.delay`, `lag`), at the practice launcher's rates, inside its stops and never along a way its rails
+ *   would meet anything drawn (`SamLay.free`, worked out by the mission on the real town). Out of sight they hold, and
+ *   after SLEEP_AFTER_S they go back to rest one by one. A launcher waits while a gull stands in its revetment
+ *   (`SamLay.waits`); a gull on one is carried round with it, as on any mover. A proper waking draws, from the file's
+ *   seed, whether this pass is a practice (WAKE_FIRE): it is then begun at once and runs as a scheduled one.
+ *
  * The driver has no world to look through: each step the mission tells every site where its radar holds the gull
- * (`target`), whether the rail's line is clear (`clear`) and whether a gull is at the launcher (`fouled`).
+ * (`target`, for a practice; `seen`, for a waking), whether the rail's line is clear (`clear`), whether a gull is at the
+ * practice launcher (`fouled`) and which launchers must wait (`SamLay.waits`).
  */
-import { BATTERY_SITES, pieceBase, practiceLauncher, railAxis, railShape, sitePieces, type BatterySite, type Piece } from './battery';
+import { BATTERY_SITES, pieceBase, railAxis, railShape, siteLaunchers, sitePieces, type BatterySite, type LauncherSpec, type Piece } from './battery';
 import { Mover, type MoverContext, type MoverDriver } from './movers';
 import { Rng } from './rng';
 import { shapeFromData } from './scenery';
@@ -121,6 +133,81 @@ export const RELOAD_S = 150;
 /** The round bursts at its echo within this (m). */
 export const ECHO_BURST_M = 5;
 
+// ------------------------------------------------------------------ (launchers) a battery wakes as a gull goes by
+
+/** A site wakes for a gull its radar holds within this (m, on the plan): the park's is passed by anyone on the river. */
+export const WAKE_M: Readonly<Record<SamSiteId, number>> = { s125: 330, s75: 420 };
+/** Held this long (s) and it wakes; lost this long (s) once awake and it goes back to rest. */
+export const WAKE_NOTICE_S = 0.5;
+export const SLEEP_AFTER_S = 5;
+/** A waking sounds the klaxon, and may be a practice, only after the site has slept this long (s). */
+export const KLAXON_GAP_S = 30;
+/** Each launcher starts within this of the waking (s) and lays where the gull was this long ago (s). */
+export const WAKE_DELAY_S: readonly [number, number] = [0.15, 1.4];
+export const WAKE_LAG_S: readonly [number, number] = [0.3, 0.9];
+/** Going back to rest: one launcher after another, about this far apart (s). */
+export const STOW_EVERY_S: readonly [number, number] = [0.6, 1.3];
+/** The guidance radar's aerial: its traverse and its nod (rad/s), and its nod's stops (rad). */
+export const AERIAL_RPS = 1.1;
+export const NOD_RPS = 0.7;
+export const NOD: readonly [number, number] = [-0.05, 1.2];
+/**
+ * The files in which a battery wakes (D155). Every file but File 5 (nobody is at the radar before breakfast) and File 6
+ * (after dark). A file in SAM_POLICY may also fire as it wakes; the rest only follow, which is harmless.
+ */
+export const WAKE_FILES: ReadonlySet<string> = new Set(['free', 'm1', 'm2', 'm3', 'm4', 'm7', 'm8']);
+/**
+ * The chance that a waking is a practice, by file (D154): in free flight about one in two, in Files 1, 3 and 4 one in
+ * four (and it counts against the file's `most`, so the files' balance is what it was). A file not named never fires
+ * as it wakes.
+ */
+export const WAKE_FIRE: Readonly<Record<string, number>> = { free: 0.5, m1: 0.25, m3: 0.25, m4: 0.25 };
+/** Never a practice by waking within this long of the site's last practice (s), nor before its rail is reloaded. */
+export const WAKE_GAP_S = 75;
+/** A practice by waking looks for its gull this long (s) and never fires at an echo. */
+export const WAKE_WINDOW_S = 10;
+/** How much of the gull's way the driver keeps (s), for the launchers' lag. */
+const TRAIL_S = 1.5;
+
+export type SamWake = 'asleep' | 'waking' | 'awake' | 'resting';
+
+/**
+ * Where a launcher may be laid without its rails meeting anything drawn: for each of `bins` bearings (every 360/bins
+ * degrees from north) and each lift of `lifts` (rad, rising), whether its missiles' lines are clear (1) or not (0),
+ * `ok[t * lifts.length + e]`. Worked out by the mission on its world (SamPlay.freeTable); none: everywhere is free.
+ */
+export interface FreeTable {
+  bins: number;
+  lifts: readonly number[];
+  ok: Uint8Array;
+}
+
+/** One launcher of a site and how it is laid. */
+export interface SamLay {
+  /** Its place in the site's ring (`BatterySite.at`), and the piece. */
+  readonly index: number;
+  readonly piece: Extract<Piece, { kind: 'launcher' }>;
+  readonly base: number;
+  readonly rest: { traverse: number; elevation: number };
+  /** Its lift's stops (rad: LauncherSpec.lift). */
+  readonly stops: readonly [number, number];
+  /** Its missiles as solids, one a rail. */
+  readonly rails: Mover[];
+  traverse: number;
+  elevation: number;
+  prevTraverse: number;
+  prevElevation: number;
+  /** This waking's start (s after it), lag (s behind the gull) and turn to go back to rest (s after the resting began). */
+  delay: number;
+  lag: number;
+  stowAfter: number;
+  /** Which way it is going round (+1 clockwise, −1, 0 not); it keeps to it while that way is free. */
+  way: number;
+  /** A gull stands in its revetment, not on it: it does not move (the mission says, each step). */
+  waits: boolean;
+  free: FreeTable | undefined;
+}
+
 export type SamState = 'rest' | 'watch' | 'tracking' | 'away' | 'smoke' | 'stow' | 'empty';
 export type SamStandDown = 'lost' | 'near' | 'high' | 'blocked' | 'restless' | 'fouled';
 
@@ -144,9 +231,10 @@ export interface SamEvent {
    * 'window': a practice opens. 'track': the radar has its target and the launcher comes round (the warning).
    * 'fire': the round leaves its rail (`at` its nose, `dir` its way). 'burst': it bursts (`on` what). 'standDown': it
    * gave up without a round (`why`). 'lapse': the practice closed with nothing seen. 'reload': a new round is on the
-   * rail.
+   * rail. (launchers) 'wake': the site has woken for a gull (`klaxon`: a proper waking, after a sleep; `byWake`: and
+   * this pass is a practice). 'stand': it has lost the gull and its launchers go back to rest. 'sleep': all at rest.
    */
-  what: 'window' | 'track' | 'fire' | 'burst' | 'standDown' | 'lapse' | 'reload';
+  what: 'window' | 'track' | 'fire' | 'burst' | 'standDown' | 'lapse' | 'reload' | 'wake' | 'stand' | 'sleep';
   site: SamSiteId;
   at: V3;
   mover: string;
@@ -155,6 +243,8 @@ export interface SamEvent {
   dir?: V3;
   on?: 'solid' | 'water' | 'sky' | 'gull';
   why?: SamStandDown;
+  klaxon?: boolean;
+  byWake?: boolean;
 }
 
 /** One site at practice. */
@@ -200,6 +290,25 @@ export interface SamRun {
   /** The movers' clock when its last round left the rail, and where and on what it burst (for the drawing). */
   firedAt: number;
   firedFrom: V3 | undefined;
+  /** (launchers) Every launcher of the site, in its ring's order; `lays[site.practice]` is the practice launcher's. */
+  readonly lays: SamLay[];
+  /** How the site is (asleep, waking, awake, resting), seconds in it, the gull held while waking and lost while awake. */
+  wake: SamWake;
+  wakeT: number;
+  heldT: number;
+  goneT: number;
+  /** From the mission, each step: where the radar holds the gull for a waking (within WAKE_M), or undefined. */
+  seen: V3 | undefined;
+  /** The gull's way lately as the radar held it (movers' clock), for the launchers' lag. */
+  trail: { t: number; p: V3 }[];
+  /** When it last went to sleep and last opened a practice (movers' clock); this practice was opened by a waking. */
+  sleptAt: number;
+  openedAt: number;
+  byWake: boolean;
+  /** The guidance radar's aerial: its bearing (rad, compass) and nod (rad, up), now and a step ago, and at rest. */
+  aerial: { bearing: number; nod: number; prevBearing: number; prevNod: number; rest: number };
+  /** Some launcher of the site moved in this step. */
+  moving: boolean;
 }
 
 const unit = (e: number, n: number, h: number): V3 => {
@@ -207,20 +316,49 @@ const unit = (e: number, n: number, h: number): V3 => {
   return { e: e / l, n: n / l, h: h / l };
 };
 
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+const stopsOf = (L: LauncherSpec): [number, number] => [rad(L.lift[0]), rad(L.lift[1])];
+
+/** Whether a launcher may stand laid at (traverse, elevation) by its table: the four nodes about the pose all clear. */
+export function freeAt(f: FreeTable | undefined, traverse: number, elevation: number): boolean {
+  if (!f) return true;
+  const step = (2 * Math.PI) / f.bins;
+  const u = (((traverse % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / step;
+  const t0 = Math.floor(u) % f.bins;
+  const t1 = (t0 + (u - Math.floor(u) > 1e-9 ? 1 : 0)) % f.bins;
+  const L = f.lifts;
+  let e0 = 0;
+  while (e0 < L.length - 1 && L[e0 + 1]! <= elevation + 1e-9) e0++;
+  const e1 = elevation > L[e0]! + 1e-9 && e0 < L.length - 1 ? e0 + 1 : e0;
+  const k = L.length;
+  return !!(f.ok[t0 * k + e0] && f.ok[t0 * k + e1] && f.ok[t1 * k + e0] && f.ok[t1 * k + e1]);
+}
+
 export class SamPractice implements MoverDriver {
   readonly name = 'sam';
   readonly movers: Mover[];
   readonly runs: SamRun[];
   /** The mission's say-so: a practice may open, and an open one may find its target. */
   allowed = false;
+  /** (launchers) The mission's say-so for a waking: a file of WAKE_FILES, in play. */
+  following = false;
+  /**
+   * (launchers) The launchers' ways are checked: a launcher with no table of free lays yet (SamLay.free) does not move
+   * to follow. The mission sets it; a driver by itself (the tests) leaves it, and every way is free.
+   */
+  checked = false;
   /** The file's policy (undefined: no practice firing). */
   policy: SamPolicy | undefined;
+  /** (launchers) The chance a waking is a practice in this file (0: never). */
+  wakeFire = 0;
   /** The schedule's own clock (s): runs only while `allowed` and no practice is open. The next is due at `nextAt`. */
   clock = 0;
   nextAt = Infinity;
-  /** Practices opened this file, and what came of them. */
-  readonly stats = { windows: 0, tracked: 0, echoes: 0, fired: 0, stoodDown: 0, lapsed: 0, reloads: 0 };
+  /** Practices opened this file, and what came of them; (launchers) wakings, and practices opened by them. */
+  readonly stats = { windows: 0, tracked: 0, echoes: 0, fired: 0, stoodDown: 0, lapsed: 0, reloads: 0, woke: 0, klaxons: 0, byWake: 0 };
   private rng = new Rng(1);
+  /** (launchers) The wakings' own stream (each launcher's start and lag, whether a pass is a practice), apart from the schedule's. */
+  private wakeRng = new Rng(2);
   /** What was said outside a step (a burst the mission found), to be passed on in the next. */
   private readonly pending: SamEvent[] = [];
   private placed = false;
@@ -228,29 +366,56 @@ export class SamPractice implements MoverDriver {
   /** `ground`: the ground as drawn (m ODN), which every piece of a battery stands on (battery.ts pieceBase). */
   constructor(ground: (e: number, n: number) => number) {
     this.runs = BATTERY_SITES.map((site): SamRun => {
-      const launcher = practiceLauncher(site);
-      const base = pieceBase(launcher, ground);
-      const cabin = sitePieces(site).find((p) => p.id === `${site.id}-antenna`)!;
+      const lays = siteLaunchers(site).map((piece, index): SamLay => {
+        const base = pieceBase(piece, ground);
+        const rest = { traverse: rad(piece.bearing), elevation: rad(piece.spec.elevation) };
+        const shape = shapeFromData(railShape(piece.spec));
+        const rails: Mover[] = [];
+        // The practice launcher's rails keep the names they had (O-74); every other launcher's are named by its place.
+        const name = (i: number) => (index === site.practice ? `sam:${site.id}:rail-${i + 1}` : `sam:${site.id}:launcher-${index + 1}:rail-${i + 1}`);
+        // A missile has air under it (tag 'roof': seen from underneath as its underside, as the bake's are).
+        for (let i = 0; i < piece.spec.rails; i++) rails.push(new Mover({ id: name(i), kind: 'missile', shape, tag: 'roof', sight: false, group: 'battery', tilt: true }));
+        return { index, piece, base, rest, stops: stopsOf(piece.spec), rails, traverse: rest.traverse, elevation: rest.elevation, prevTraverse: rest.traverse, prevElevation: rest.elevation, delay: 0, lag: 0.5, stowAfter: 0, way: 0, waits: false, free: undefined };
+      });
+      const p = lays[site.practice]!;
+      const cabin = sitePieces(site).find((q) => q.id === `${site.id}-antenna`)!;
       const eye = { e: cabin.at[0], n: cabin.at[1], h: pieceBase(cabin, ground) + site.eyeH };
-      const rest = { traverse: rad(launcher.bearing), elevation: rad(launcher.spec.elevation) };
-      const shape = shapeFromData(railShape(launcher.spec));
-      const rails: Mover[] = [];
-      // A missile has air under it (tag 'roof': seen from underneath as its underside, as the bake's are).
-      for (let i = 0; i < launcher.spec.rails; i++) rails.push(new Mover({ id: `sam:${site.id}:rail-${i + 1}`, kind: 'missile', shape, tag: 'roof', sight: false, group: 'battery', tilt: true }));
+      const aim = rad((cabin as { bearing: number }).bearing);
       return {
         site,
         fig: SAM_FIGURES[site.id],
-        launcher,
-        base,
+        launcher: p.piece,
+        base: p.base,
         eye,
-        rest,
-        rails,
+        rest: p.rest,
+        rails: p.rails,
         state: 'rest',
         t: 0,
-        traverse: rest.traverse,
-        elevation: rest.elevation,
-        prevTraverse: rest.traverse,
-        prevElevation: rest.elevation,
+        // The practice launcher's lay is its own lay among the site's (`lays`).
+        get traverse() {
+          return p.traverse;
+        },
+        set traverse(v: number) {
+          p.traverse = v;
+        },
+        get elevation() {
+          return p.elevation;
+        },
+        set elevation(v: number) {
+          p.elevation = v;
+        },
+        get prevTraverse() {
+          return p.prevTraverse;
+        },
+        set prevTraverse(v: number) {
+          p.prevTraverse = v;
+        },
+        get prevElevation() {
+          return p.prevElevation;
+        },
+        set prevElevation(v: number) {
+          p.prevElevation = v;
+        },
         target: undefined,
         clear: true,
         fouled: false,
@@ -268,24 +433,42 @@ export class SamPractice implements MoverDriver {
         round: undefined,
         firedAt: -Infinity,
         firedFrom: undefined,
+        lays,
+        wake: 'asleep',
+        wakeT: 0,
+        heldT: 0,
+        goneT: 0,
+        seen: undefined,
+        trail: [],
+        sleptAt: -Infinity,
+        openedAt: -Infinity,
+        byWake: false,
+        aerial: { bearing: aim, nod: 0, prevBearing: aim, prevNod: 0, rest: aim },
+        moving: false,
       };
     });
-    this.movers = this.runs.flatMap((r) => r.rails);
+    this.movers = this.runs.flatMap((r) => r.lays.flatMap((l) => l.rails));
     for (const r of this.runs) this.placeRails(r, true);
   }
 
   /** A new file: its policy (by id) and its seed decide every practice. Every launcher at rest, every rail full. */
   reset(fileId: string, seed: number): void {
     this.policy = SAM_POLICY[fileId];
+    this.wakeFire = WAKE_FIRE[fileId] ?? 0;
     this.rng = new Rng(((seed >>> 0) ^ 0x5a3d17c9) >>> 0 || 1);
+    this.wakeRng = new Rng(((seed >>> 0) ^ 0x2c1b3a95) >>> 0 || 1);
     this.clock = 0;
     this.pending.length = 0;
     for (const k of Object.keys(this.stats) as (keyof typeof this.stats)[]) this.stats[k] = 0;
     for (const r of this.runs) {
       r.state = 'rest';
       r.t = 0;
-      r.traverse = r.prevTraverse = r.rest.traverse;
-      r.elevation = r.prevElevation = r.rest.elevation;
+      for (const l of r.lays) {
+        l.traverse = l.prevTraverse = l.rest.traverse;
+        l.elevation = l.prevElevation = l.rest.elevation;
+        l.way = 0;
+        l.waits = false;
+      }
       r.target = undefined;
       r.clear = true;
       r.fouled = false;
@@ -295,6 +478,15 @@ export class SamPractice implements MoverDriver {
       r.round = undefined;
       r.firedAt = -Infinity;
       r.firedFrom = undefined;
+      r.wake = 'asleep';
+      r.wakeT = r.heldT = r.goneT = 0;
+      r.seen = undefined;
+      r.trail.length = 0;
+      r.sleptAt = r.openedAt = -Infinity;
+      r.byWake = false;
+      r.aerial.bearing = r.aerial.prevBearing = r.aerial.rest;
+      r.aerial.nod = r.aerial.prevNod = 0;
+      r.moving = false;
       this.placeRails(r, true);
     }
     this.nextAt = this.policy ? this.rng.range(this.policy.first[0], this.policy.first[1]) : Infinity;
@@ -319,8 +511,8 @@ export class SamPractice implements MoverDriver {
     return r.state === 'tracking' ? Math.max(0, (r.engaging === 'echo' ? ECHO_TRACK_S : TRACK_S) - r.trackT) : 0;
   }
 
-  /** Open a practice at a site now (the schedule does; a test may). Nothing happens at a site that is not at rest. */
-  begin(id: SamSiteId, ctx: Pick<MoverContext, 'emit'>): SamRun | undefined {
+  /** Open a practice at a site now (the schedule does; a waking may; a test may). Nothing happens at a site not at rest. */
+  begin(id: SamSiteId, ctx: Pick<MoverContext, 'emit'> & { t?: number }, byWake = false): SamRun | undefined {
     const r = this.run(id);
     if (r.state !== 'rest' || !r.onRail) return undefined;
     r.state = 'watch';
@@ -329,9 +521,12 @@ export class SamPractice implements MoverDriver {
     r.blockT = 0;
     r.engaging = undefined;
     r.echo = undefined;
-    r.echoAt = this.rng.range(ECHO_AFTER_S[0], ECHO_AFTER_S[1]);
+    r.byWake = byWake;
+    if (ctx.t !== undefined) r.openedAt = ctx.t;
+    r.echoAt = byWake ? Infinity : this.rng.range(ECHO_AFTER_S[0], ECHO_AFTER_S[1]);
     this.stats.windows++;
-    ctx.emit(this.says(r, 'window'));
+    if (byWake) this.stats.byWake++;
+    ctx.emit(this.says(r, 'window', { byWake }));
     return r;
   }
 
@@ -361,14 +556,171 @@ export class SamPractice implements MoverDriver {
       }
     }
     for (const r of this.runs) {
-      r.prevTraverse = r.traverse;
-      r.prevElevation = r.elevation;
+      for (const l of r.lays) {
+        l.prevTraverse = l.traverse;
+        l.prevElevation = l.elevation;
+      }
+      r.aerial.prevBearing = r.aerial.bearing;
+      r.aerial.prevNod = r.aerial.nod;
       r.t += dt;
+      this.stepWake(r, dt, ctx);
       this.stepRun(r, dt, ctx);
+      this.stepLays(r, dt);
+      this.stepAerial(r, dt);
       this.placeRails(r, !this.placed);
     }
     this.placed = true;
   }
+
+  // ------------------------------------------------------------------ (launchers) waking and sleeping
+
+  /** The gull as the launcher `lag` seconds behind it sees it: where the radar held it then (or the oldest it kept). */
+  private aimFor(r: SamRun, lag: number, now: number): V3 | undefined {
+    let at: V3 | undefined;
+    for (const x of r.trail) {
+      if (x.t <= now - lag || !at) at = x.p;
+      else break;
+    }
+    return at;
+  }
+
+  private stepWake(r: SamRun, dt: number, ctx: MoverContext): void {
+    r.wakeT += dt;
+    const seen = this.following ? r.seen : undefined;
+    if (seen) {
+      r.trail.push({ t: ctx.t, p: { ...seen } });
+      while (r.trail.length > 1 && r.trail[0]!.t < ctx.t - TRAIL_S) r.trail.shift();
+    }
+    switch (r.wake) {
+      case 'asleep':
+        if (seen) {
+          r.wake = 'waking';
+          r.wakeT = 0;
+          r.heldT = 0;
+        }
+        return;
+      case 'waking':
+        if (!seen) {
+          r.wake = 'asleep';
+          r.wakeT = 0;
+          return;
+        }
+        r.heldT += dt;
+        if (r.heldT >= WAKE_NOTICE_S) this.wakeUp(r, ctx, ctx.t - r.sleptAt >= KLAXON_GAP_S);
+        return;
+      case 'awake':
+        r.goneT = seen ? 0 : r.goneT + dt;
+        if (!this.following || r.goneT >= SLEEP_AFTER_S) {
+          r.wake = 'resting';
+          r.wakeT = 0;
+          ctx.emit(this.says(r, 'stand'));
+        }
+        return;
+      case 'resting':
+        if (seen) {
+          // Back in its sight before it slept: awake again at once, with no klaxon and no draw.
+          r.heldT += dt;
+          if (r.heldT >= WAKE_NOTICE_S) this.wakeUp(r, ctx, false);
+          return;
+        }
+        r.heldT = 0;
+        if (r.lays.every((l) => l.traverse === l.rest.traverse && l.elevation === l.rest.elevation) && r.aerial.bearing === r.aerial.rest && r.aerial.nod === 0) {
+          r.wake = 'asleep';
+          r.wakeT = 0;
+          r.sleptAt = ctx.t;
+          r.trail.length = 0;
+          ctx.emit(this.says(r, 'sleep'));
+        }
+        return;
+    }
+  }
+
+  /** Awake: every launcher its own start, lag and turn to go back; a proper waking may be a practice. */
+  private wakeUp(r: SamRun, ctx: MoverContext, klaxon: boolean): void {
+    r.wake = 'awake';
+    r.wakeT = 0;
+    r.goneT = 0;
+    r.heldT = 0;
+    const order = r.lays.map((l) => l.index);
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(this.wakeRng.next() * (i + 1));
+      [order[i], order[j]] = [order[j]!, order[i]!];
+    }
+    let stow = 0;
+    for (const k of order) {
+      const l = r.lays[k]!;
+      l.delay = this.wakeRng.range(WAKE_DELAY_S[0], WAKE_DELAY_S[1]);
+      l.lag = this.wakeRng.range(WAKE_LAG_S[0], WAKE_LAG_S[1]);
+      l.stowAfter = stow;
+      stow += this.wakeRng.range(STOW_EVERY_S[0], STOW_EVERY_S[1]);
+    }
+    this.stats.woke++;
+    let byWake = false;
+    if (klaxon) {
+      this.stats.klaxons++;
+      const pol = this.policy;
+      const may = this.allowed && this.wakeFire > 0 && !!pol && pol.sites.includes(r.site.id) && this.stats.windows < pol.most && !this.open && r.state === 'rest' && r.onRail && !r.fouled && ctx.t - r.openedAt >= WAKE_GAP_S;
+      if (may && this.wakeRng.next() < this.wakeFire) byWake = true;
+    }
+    ctx.emit(this.says(r, 'wake', { klaxon, byWake }));
+    if (byWake) this.begin(r.site.id, ctx, true);
+  }
+
+  /** The launchers by a step: each that the practice does not hold follows the gull, holds, or goes back to rest. */
+  private stepLays(r: SamRun, dt: number): void {
+    r.moving = false;
+    const now = r.trail.length ? r.trail[r.trail.length - 1]!.t : 0;
+    for (const l of r.lays) {
+      const practice = l.index === r.site.practice;
+      // The practice holds its launcher while it tracks, while its round is away and in the smoke after.
+      if (practice && (r.state === 'tracking' || r.state === 'away' || r.state === 'smoke' || r.state === 'stow')) {
+        if (l.traverse !== l.prevTraverse || l.elevation !== l.prevElevation) r.moving = true;
+        continue;
+      }
+      let to: { traverse: number; elevation: number } | undefined;
+      if (r.wake === 'awake') {
+        if (r.wakeT >= l.delay) {
+          const at = this.aimFor(r, l.lag, now);
+          if (at) to = this.layFor(r, at, l);
+        }
+      } else if (r.wake === 'resting') {
+        if (r.wakeT >= l.stowAfter) to = l.rest;
+      } else if (r.wake === 'asleep') to = l.rest;
+      if (!to || (this.checked && !l.free && to !== l.rest)) continue;
+      if (this.slewLay(l, to, dt) && to === l.rest) {
+        // Home: exactly at rest, so the solids are where the bake had them.
+        l.traverse = l.rest.traverse;
+        l.elevation = l.rest.elevation;
+      }
+      if (l.traverse !== l.prevTraverse || l.elevation !== l.prevElevation) r.moving = true;
+    }
+  }
+
+  /** The guidance radar's aerial: on the practice's target, or the gull while awake; held while it is lost; home at rest. */
+  private stepAerial(r: SamRun, dt: number): void {
+    const a = r.aerial;
+    const last = r.trail[r.trail.length - 1]?.p;
+    const at = r.target ?? (r.wake === 'awake' || r.wake === 'waking' ? (r.seen ? last : undefined) : undefined);
+    let tb: number;
+    let tn: number;
+    if (at) {
+      tb = Math.atan2(at.e - r.eye.e, at.n - r.eye.n);
+      tn = Math.max(NOD[0], Math.min(NOD[1], Math.atan2(at.h - r.eye.h, Math.hypot(at.e - r.eye.e, at.n - r.eye.n))));
+    } else if (r.wake === 'resting' || r.wake === 'asleep') {
+      tb = a.rest;
+      tn = 0;
+    } else return;
+    const dB = wrap(tb - a.bearing);
+    const dN = tn - a.nod;
+    a.bearing += Math.sign(dB) * Math.min(Math.abs(dB), AERIAL_RPS * dt);
+    a.nod += Math.sign(dN) * Math.min(Math.abs(dN), NOD_RPS * dt);
+    if (Math.abs(dB) <= AERIAL_RPS * dt && Math.abs(dN) <= NOD_RPS * dt) {
+      a.bearing = tb;
+      a.nod = tn;
+    }
+  }
+
+  // ------------------------------------------------------------------ a practice
 
   private stepRun(r: SamRun, dt: number, ctx: MoverContext): void {
     switch (r.state) {
@@ -409,7 +761,8 @@ export class SamPractice implements MoverDriver {
             return this.track(r, 'echo', ctx);
           }
         }
-        if (r.t >= WINDOW_S) {
+        // (launchers) A practice by waking looks for its gull a short while, and never fires at an echo.
+        if (r.t >= (r.byWake ? WAKE_WINDOW_S : WINDOW_S)) {
           r.state = 'rest';
           r.t = 0;
           this.stats.lapsed++;
@@ -454,9 +807,12 @@ export class SamPractice implements MoverDriver {
         }
         return;
       case 'stow':
-        if (this.slew(r, r.rest, dt)) {
-          r.traverse = r.rest.traverse;
-          r.elevation = r.rest.elevation;
+        // (launchers) Awake, the site's launchers are following the gull: this one goes back to following it.
+        if (r.wake === 'awake' || this.slew(r, r.rest, dt)) {
+          if (r.wake !== 'awake') {
+            r.traverse = r.rest.traverse;
+            r.elevation = r.rest.elevation;
+          }
           r.state = r.onRail ? 'rest' : 'empty';
           r.t = 0;
         }
@@ -471,7 +827,7 @@ export class SamPractice implements MoverDriver {
     r.trackT = r.laid = r.lostT = r.nearT = r.outT = r.blockT = 0;
     if (at === 'gull') this.stats.tracked++;
     else this.stats.echoes++;
-    ctx.emit(this.says(r, 'track', { echo: at === 'echo' }));
+    ctx.emit(this.says(r, 'track', { echo: at === 'echo', byWake: r.byWake }));
   }
 
   private standDown(r: SamRun, why: SamStandDown, ctx: MoverContext): void {
@@ -493,51 +849,118 @@ export class SamPractice implements MoverDriver {
     return { e: r.eye.e + Math.sin(b) * d, n: r.eye.n + Math.cos(b) * d, h: r.eye.h + up };
   }
 
-  /** The middle of the launcher's trunnions (m ODN), from which it is laid. */
-  trunnion(r: SamRun): V3 {
-    const L = r.launcher.spec;
-    const b = r.traverse;
-    return { e: r.launcher.at[0] - Math.sin(b) * L.pivotBack, n: r.launcher.at[1] - Math.cos(b) * L.pivotBack, h: r.base + L.pivotH };
+  /** The practice launcher's lay among its site's. */
+  practiceLay(r: SamRun): SamLay {
+    return r.lays[r.site.practice]!;
   }
 
-  /** How the launcher must be laid for `at`: a bearing and a lift (rad), and whether `at` is over what it can lift to. */
-  layFor(r: SamRun, at: V3): { traverse: number; elevation: number; out?: 'high' } {
-    const p = this.trunnion(r);
+  /** The middle of a launcher's trunnions (m ODN), from which it is laid (the practice launcher's unless given). */
+  trunnion(r: SamRun, l: SamLay = this.practiceLay(r)): V3 {
+    const L = l.piece.spec;
+    const b = l.traverse;
+    return { e: l.piece.at[0] - Math.sin(b) * L.pivotBack, n: l.piece.at[1] - Math.cos(b) * L.pivotBack, h: l.base + L.pivotH };
+  }
+
+  /** How a launcher must be laid for `at`: a bearing and a lift (rad), and whether `at` is over what it can lift to. */
+  layFor(r: SamRun, at: V3, l: SamLay = this.practiceLay(r)): { traverse: number; elevation: number; out?: 'high' } {
+    const p = this.trunnion(r, l);
     const de = at.e - p.e;
     const dn = at.n - p.n;
     const raw = Math.atan2(at.h - p.h, Math.hypot(de, dn)) + LOFT;
-    const elevation = Math.max(ELEVATION[0], Math.min(ELEVATION[1], raw));
-    return { traverse: Math.atan2(de, dn), elevation, out: raw > ELEVATION[1] + 0.05 ? 'high' : undefined };
+    const elevation = Math.max(l.stops[0], Math.min(l.stops[1], raw));
+    return { traverse: Math.atan2(de, dn), elevation, out: raw > l.stops[1] + 0.05 ? 'high' : undefined };
   }
 
-  /** Turn and lift the launcher towards `to` by a step: whether it is there. */
+  /** Turn and lift the practice launcher towards `to` by a step: whether it is there. */
   private slew(r: SamRun, to: { traverse: number; elevation: number }, dt: number): boolean {
-    const dT = Math.atan2(Math.sin(to.traverse - r.traverse), Math.cos(to.traverse - r.traverse));
-    const dE = to.elevation - r.elevation;
-    r.traverse += Math.sign(dT) * Math.min(Math.abs(dT), TRAVERSE_RPS * dt);
-    r.elevation += Math.sign(dE) * Math.min(Math.abs(dE), ELEVATE_RPS * dt);
-    return Math.abs(dT) <= ALIGN_RAD && Math.abs(dE) <= ALIGN_RAD;
+    return this.slewLay(this.practiceLay(r), to, dt);
   }
 
-  /** A rail's missile as the launcher is laid (or as given): its tail, its nose and its way (unit). */
-  rail(r: SamRun, rail = 0, traverse = r.traverse, elevation = r.elevation): { tail: V3; nose: V3; over: V3; dir: V3 } {
-    const a = railAxis(r.launcher.at, r.base, r.launcher.spec, (traverse * 180) / Math.PI, elevation, rail);
+  /**
+   * Whether a launcher can go from where it is laid by `dT` of traverse and `dE` of lift (rad), the two together at
+   * their rates as it does, without passing through a pose its table has fouled.
+   */
+  private wayFree(l: SamLay, dT: number, dE: number): boolean {
+    if (!l.free) return true;
+    const T = Math.abs(dT) / TRAVERSE_RPS;
+    const E = Math.abs(dE) / ELEVATE_RPS;
+    const most = Math.max(T, E);
+    const n = Math.max(1, Math.ceil(Math.abs(dT) / rad(2.5)), Math.ceil(Math.abs(dE) / rad(2.5)));
+    for (let k = 1; k <= n; k++) {
+      const s = (most * k) / n;
+      const t = l.traverse + Math.sign(dT) * Math.min(Math.abs(dT), TRAVERSE_RPS * s);
+      const e = l.elevation + Math.sign(dE) * Math.min(Math.abs(dE), ELEVATE_RPS * s);
+      if (!freeAt(l.free, t, e)) return false;
+    }
+    return true;
+  }
+
+  /**
+   * Turn and lift a launcher towards `to` by a step, at its rates and inside its stops, by a way its rails meet nothing
+   * drawn: the short way round, or the long way, or (both fouled) lifting only, or not at all. A launcher with a gull
+   * standing in its revetment does not move. Whether it is there.
+   */
+  private slewLay(l: SamLay, to: { traverse: number; elevation: number }, dt: number): boolean {
+    const goal = Math.max(l.stops[0], Math.min(l.stops[1], to.elevation));
+    const short = wrap(to.traverse - l.traverse);
+    const dE = goal - l.elevation;
+    const there = Math.abs(short) <= ALIGN_RAD && Math.abs(dE) <= ALIGN_RAD;
+    if (l.waits) return there;
+    let dT = short;
+    if (l.free && dE > 0 && !this.wayFree(l, short, dE) && !this.wayFree(l, short - Math.sign(short || 1) * 2 * Math.PI, dE)) {
+      // Lifted no higher than its table lets it at the bearing it wants: the highest free lift between.
+      const lifts = l.free.lifts;
+      for (let i = lifts.length - 1; i >= 0; i--) {
+        const x = lifts[i]!;
+        if (x >= goal || x <= l.elevation) continue;
+        if (freeAt(l.free, to.traverse, x)) return this.slewLay(l, { traverse: to.traverse, elevation: x }, dt) && false;
+      }
+    }
+    if (l.free) {
+      const long = short - Math.sign(short || 1) * 2 * Math.PI;
+      // Keep to the way it is going while that is free (no dithering when the gull crosses the far side).
+      const tries = l.way && Math.sign(long) === l.way ? [long, short] : [short, long];
+      const ok = tries.find((x) => this.wayFree(l, x, dE));
+      if (ok !== undefined) dT = ok;
+      else if (this.wayFree(l, 0, dE)) dT = 0;
+      else {
+        // Neither way with the lift as it goes: round at the lift it has, if that is free, and lift after.
+        const level = tries.find((x) => this.wayFree(l, x, 0));
+        if (level === undefined) return there;
+        dT = level;
+        l.way = Math.sign(dT);
+        l.traverse = wrap(l.traverse + Math.sign(dT) * Math.min(Math.abs(dT), TRAVERSE_RPS * dt));
+        return false;
+      }
+    }
+    l.way = Math.abs(dT) > ALIGN_RAD ? Math.sign(dT) : 0;
+    l.traverse = wrap(l.traverse + Math.sign(dT) * Math.min(Math.abs(dT), TRAVERSE_RPS * dt));
+    l.elevation += Math.sign(dE) * Math.min(Math.abs(dE), ELEVATE_RPS * dt);
+    return Math.abs(wrap(to.traverse - l.traverse)) <= ALIGN_RAD && Math.abs(goal - l.elevation) <= ALIGN_RAD;
+  }
+
+  /** A rail's missile as a launcher is laid (or as given): its tail, its nose and its way (unit). */
+  rail(r: SamRun, rail = 0, traverse?: number, elevation?: number, l: SamLay = this.practiceLay(r)): { tail: V3; nose: V3; over: V3; dir: V3 } {
+    const a = railAxis(l.piece.at, l.base, l.piece.spec, ((traverse ?? l.traverse) * 180) / Math.PI, elevation ?? l.elevation, rail);
     return { tail: a.tail, nose: a.nose, over: a.over, dir: unit(a.nose.e - a.tail.e, a.nose.n - a.tail.n, a.nose.h - a.tail.h) };
   }
 
-  /** Put the rails' solids where the launcher is laid; the practice round's only while it is on its rail. */
+  /** Put every launcher's rails' solids where it is laid; the practice round's only while it is on its rail. */
   private placeRails(r: SamRun, jump: boolean): void {
-    const moved = jump || r.traverse !== r.prevTraverse || r.elevation !== r.prevElevation;
-    r.rails.forEach((m, i) => {
-      const on = i > 0 || r.onRail;
-      const flip = on !== m.active;
-      m.active = on;
-      if (!moved && !flip) return;
-      // (A mover put back or taken away is placed again, so that the registry files it: movers.ts index.)
-      const a = this.rail(r, i).over;
-      if (jump || !moved) m.teleport(a.e, a.n, a.h, r.traverse, r.elevation);
-      else m.place(a.e, a.n, a.h, r.traverse, r.elevation);
-    });
+    for (const l of r.lays) {
+      const moved = jump || l.traverse !== l.prevTraverse || l.elevation !== l.prevElevation;
+      const practice = l.index === r.site.practice;
+      l.rails.forEach((m, i) => {
+        const on = !practice || i > 0 || r.onRail;
+        const flip = on !== m.active;
+        m.active = on;
+        if (!moved && !flip) return;
+        // (A mover put back or taken away is placed again, so that the registry files it: movers.ts index.)
+        const a = this.rail(r, i, undefined, undefined, l).over;
+        if (jump || !moved) m.teleport(a.e, a.n, a.h, l.traverse, l.elevation);
+        else m.place(a.e, a.n, a.h, l.traverse, l.elevation);
+      });
+    }
   }
 
   private fire(r: SamRun, ctx: MoverContext): void {
@@ -549,7 +972,7 @@ export class SamPractice implements MoverDriver {
     r.firedAt = ctx.t;
     r.firedFrom = { ...a.tail };
     this.stats.fired++;
-    ctx.emit(this.says(r, 'fire', { at: { ...a.nose }, dir: { ...a.dir }, echo: r.engaging === 'echo' }));
+    ctx.emit(this.says(r, 'fire', { at: { ...a.nose }, dir: { ...a.dir }, echo: r.engaging === 'echo', byWake: r.byWake }));
   }
 
   /** The round's flight by a step: its boost straight off the rail, then steered at its target as fast as it can turn. */
