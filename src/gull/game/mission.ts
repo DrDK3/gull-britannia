@@ -63,6 +63,9 @@ export interface GateView {
  * the gull and what she is there for both in it. For a place where the chase camera has no room behind her (File 8's
  * table: a wall at her tail and a table before her; review 8, Y-4). The view eases to it and back to the chase.
  */
+/** (the lead, O-78) Seconds since the gull's last call for the next to be the long call whole (it lasts 3.2 s). */
+export const LONG_CALL_GAP_S = 5;
+
 export interface CloseView {
   eye: { e: number; n: number; h: number };
   at: { e: number; n: number; h: number };
@@ -480,6 +483,8 @@ export abstract class Mission implements GullHost, GuardHost {
   private itemSeq = 0;
   private callHeat = 0;
   private callCooldown = 0;
+  /** (the lead, O-78) When the gull last called (mission seconds): the long call is heard whole after LONG_CALL_GAP_S of quiet. */
+  private calledAt = -1e9;
   private thievingTimer = 0;
   private topHandled = false;
 
@@ -2247,7 +2252,11 @@ export abstract class Mission implements GullHost, GuardHost {
     this.callCooldown = 1.2;
     this.stats.calls++;
     this.callHeat = 1;
-    this.sfx('squawk', undefined, -2, 0.95 + ((this.stats.calls * 7) % 15) / 100);
+    // (the lead, O-78) Called into a quiet spell it is the long call whole (head down, then up, kyow after kyow:
+    // agent foley's model); called again while that still rings, the three kyows alone.
+    const whole = this.elapsed - this.calledAt >= LONG_CALL_GAP_S;
+    this.calledAt = this.elapsed;
+    this.sfx(whole ? 'long_call' : 'squawk', undefined, -2, 0.95 + ((this.stats.calls * 7) % 15) / 100);
     this.flock.answerCall(this.gull.pos, 40);
     if (this.emitNoise(this.gull.pos, 25, 'call') > 0) this.raiseAlert('call', HEAT.call);
   }

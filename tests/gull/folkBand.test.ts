@@ -8,7 +8,9 @@
  */
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { FOLK, TRACKS, barNotes, beatSecondsAt, folkPlace } from '../../src/gull/app/sound/score';
+import { barSoundings } from '../../src/gull/app/sound/music/arrange';
+import { CUES } from '../../src/gull/app/sound/music/cues';
+import { FOLK, TRACKS, beatSecondsAt, folkPlace } from '../../src/gull/app/sound/score';
 import { FOLK_BAND, folkBandIn } from '../../src/gull/game/folkBand';
 import { FreeFlight } from '../../src/gull/game/free';
 import { NO_CONTROLS } from '../../src/gull/game/gull';
@@ -201,8 +203,14 @@ describe('the garrison’s folk ensemble on the bandstand', () => {
 });
 
 describe('the folk tune', () => {
+  // (the lead, O-78) The tune is now a cue of the written score (agent maestro: music/cues.ts), asked for a bar at a time.
   const t = TRACKS.folk!;
+  const cue = CUES.folk!;
   const last = FOLK.rounds.length * FOLK.tune;
+  const bar = (b: number) => barSoundings(cue, b);
+  /** D, the tune's home (a pitch class). */
+  const D = 2;
+  const pc = (midi: number) => (((midi - D) % 12) + 12) % 12;
 
   it('is eight bars four times round, faster each time, then a last chord and three bars of breath', () => {
     expect(t.bars).toBe(last + 4);
@@ -211,51 +219,58 @@ describe('the folk tune', () => {
       expect(beatSecondsAt('folk', r * FOLK.tune)).toBeLessThan(beatSecondsAt('folk', r * FOLK.tune - 1));
     }
     for (let b = 0; b < last; b++) expect(beatSecondsAt('folk', b)).toBeCloseTo(60 / FOLK.rounds[Math.floor(b / FOLK.tune)]!, 9);
-    // The last chord and the rests are at the first tempo again; and a file's bed keeps one tempo.
+    // The last chord and the rests are at the first tempo again; and a file's tune keeps one tempo.
     for (let b = last; b < t.bars; b++) expect(beatSecondsAt('folk', b)).toBeCloseTo(60 / FOLK.rounds[0]!, 9);
-    expect(beatSecondsAt('m1', 0)).toBe(beatSecondsAt('m1', 9));
-    expect(barNotes('folk', last).length).toBeGreaterThan(10);
-    for (let b = last + 1; b < t.bars; b++) expect(barNotes('folk', b)).toEqual([]);
+    expect(beatSecondsAt('m1', 0)).toBe(beatSecondsAt('m1', 5));
+    expect(bar(last).length).toBeGreaterThan(10);
+    for (let b = last + 1; b < t.bars; b++) expect(bar(b)).toEqual([]);
     let secs = 0;
     for (let b = 0; b < t.bars; b++) secs += 4 * beatSecondsAt('folk', b);
     console.log(`a performance lasts ${secs.toFixed(1)} s`);
     expect(secs).toBeGreaterThan(60);
     expect(secs).toBeLessThan(100);
-    // The place in the performance by the clock: the first beat at the start, the right beat a round later, and round again.
-    expect(folkPlace(0)).toEqual({ beat: 0, wait: 0 });
+    expect(t.seconds).toBeCloseTo(secs, 6);
+    // The place in the performance by the clock: the first bar at the start, the right bar a round later, and round again.
+    expect(folkPlace(0)).toEqual({ bar: 0, wait: 0 });
     const round1 = 8 * 4 * (60 / FOLK.rounds[0]!);
-    expect(folkPlace(round1 - 0.001).beat).toBe(32);
+    expect(folkPlace(round1 - 0.001).bar).toBe(8);
     expect(folkPlace(round1 - 0.001).wait).toBeCloseTo(0.001, 6);
-    expect(folkPlace(secs + 0.25).beat).toBe(1);
-    expect(folkPlace(secs - 0.01)).toEqual({ beat: 0, wait: expect.closeTo(0.01, 6) });
+    expect(folkPlace(secs + 0.25).bar).toBe(1);
+    expect(folkPlace(secs - 0.01)).toEqual({ bar: 0, wait: expect.closeTo(0.01, 6) });
   });
 
   it('is the game’s own tune in D harmonic minor, on the band’s instruments, and comes home', () => {
     const scale = [0, 2, 3, 5, 7, 8, 11];
     const insts = new Set<string>();
     for (let b = 0; b <= last; b++) {
-      for (const n of barNotes('folk', b)) {
+      for (const n of bar(b)) {
         insts.add(n.inst);
-        if (n.midi) expect(scale, `bar ${b} ${n.inst} ${n.midi}`).toContain((((n.midi - t.root) % 12) + 12) % 12);
+        if (n.inst !== 'tamb') expect(scale, `bar ${b} ${n.inst} ${n.midi}`).toContain(pc(n.midi));
       }
     }
-    expect([...insts].sort()).toEqual(['bala', 'bass', 'jingle', 'reed']);
-    // The tune itself (the first time round: one balalaika, above the strummed chords).
-    const tune = (b: number) => barNotes('folk', b).filter((n) => n.inst === 'bala' && n.dur !== 0.4).sort((x, y) => x.beat - y.beat);
+    expect([...insts].sort()).toEqual(['bala', 'balabass', 'bayan', 'tamb']);
+    // The tune itself (the first time round: one balalaika, to the left of the strummed chords).
+    const lead = cue.parts.find((p) => p.role === 'lead')!;
+    const tune = (b: number) => bar(b).filter((n) => n.inst === 'bala' && n.pan === lead.pan).sort((x, y) => x.t - y.t);
     const pitches = (b: number) => tune(b).map((n) => n.midi);
-    expect(pitches(7).at(-1)).toBe(t.root + 24);
-    expect(pitches(3).at(-1)).toBe(t.root + 19);
+    expect(pc(pitches(7).at(-1)!)).toBe(0);
+    expect(pc(pitches(3).at(-1)!)).toBe(7);
     for (let b = 0; b < FOLK.tune; b++) {
-      expect(new Set(pitches(b)).size, `bar ${b}`).toBeGreaterThanOrEqual(3);
+      // Every bar moves but the last, which is the home note held (a tremolo, as it is on the instrument).
+      if (b < FOLK.tune - 1) expect(new Set(pitches(b)).size, `bar ${b}`).toBeGreaterThanOrEqual(3);
+      else expect(new Set(pitches(b).map(pc)), `bar ${b}`).toEqual(new Set([0]));
       const p = pitches(b);
       for (let i = 1; i < p.length; i++) expect(Math.abs(p[i]! - p[i - 1]!), `bar ${b}`).toBeLessThanOrEqual(7);
     }
     // The second time round a second balalaika is a third under it; the tambourine is busier from the third.
-    expect(barNotes('folk', 8).filter((n) => n.inst === 'bala').length).toBeGreaterThan(barNotes('folk', 0).filter((n) => n.inst === 'bala').length);
-    const jingles = (b: number) => barNotes('folk', b).filter((n) => n.inst === 'jingle').length;
+    const balas = (b: number) => bar(b).filter((n) => n.inst === 'bala').length;
+    expect(balas(8)).toBeGreaterThan(balas(0));
+    const jingles = (b: number) => bar(b).filter((n) => n.inst === 'tamb').length;
     expect(jingles(16)).toBeGreaterThan(jingles(8));
     expect(jingles(24)).toBeGreaterThan(jingles(16));
-    // The same every time.
-    expect(barNotes('folk', 5)).toEqual(barNotes('folk', 5 + t.bars));
+    // The same every time it is asked, and the same notes every time round.
+    expect(bar(5)).toEqual(bar(5));
+    const written = (b: number) => bar(b).map((n) => `${n.inst} ${n.midi}`);
+    expect(written(5)).toEqual(written(5 + t.bars));
   });
 });

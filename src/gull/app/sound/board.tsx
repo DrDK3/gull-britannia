@@ -115,7 +115,8 @@ function Board({ audio }: { audio: GameAudio }) {
           the town is not loaded at all.
         </p>
         <p className="sb-stats" aria-live="off">
-          Sounding: {stats.voices} one-shots, {stats.beds} beds; {stats.nodes} audio nodes in use (most at once: {stats.peakNodes}).
+          Sounding: {stats.voices} one-shots, {stats.beds} beds; {stats.nodes} audio nodes in use (most at once: {stats.peakNodes}). Baked: {stats.baked} ({(stats.bytes / 1e6).toFixed(1)} MB),{' '}
+          {stats.waiting} waiting; longest bake {stats.longestBakeMs.toFixed(0)} ms, longest on the main thread {stats.longestMainMs.toFixed(1)} ms. Hall: {stats.room}.
         </p>
         <p className="sb-stats" aria-live="off" data-music-now>
           Music: {stats.music.playing.length ? stats.music.playing.join('; ') : 'silent'}. Held {(stats.music.bytes / 1048576).toFixed(1)} MB (most{' '}
@@ -126,7 +127,7 @@ function Board({ audio }: { audio: GameAudio }) {
 
       <section aria-labelledby="sb-ladder">
         <h2 id="sb-ladder">The alert ladder, in order</h2>
-        <p>Up is brass, rising and louder at each rung; down is two or three soft falling notes. The top of the ladder falls.</p>
+        <p>Up is a handbell, two bells and a rattle, the alarm bell and a drum, then the alarm bell and the klaxon. Down is wood blocks, falling, and at calm a shuffle of paper.</p>
         <button type="button" onClick={playLadder}>
           Play the ladder: up to the top, then down to calm
         </button>
@@ -144,6 +145,22 @@ function Board({ audio }: { audio: GameAudio }) {
           Wind {Math.round(wind)} knots{' '}
           <input type="range" min={0} max={40} step={1} value={wind} aria-valuetext={`${Math.round(wind)} knots`} onChange={(e) => setWind(+e.target.value)} />
         </label>
+      </section>
+
+      <section aria-labelledby="sb-hall">
+        <h2 id="sb-hall">The hall</h2>
+        <p>Where the sounds are heard: one-shots and beds go into it, more of them the further off they are.</p>
+        <div className="sb-grid">
+          {(['open', 'street', 'hull', 'stone'] as const).map((r) => (
+            <button key={r} type="button" aria-pressed={stats.room === r} data-room={r} onClick={() => {
+                audio.unlock();
+                audio.setRoom(r);
+                setStats(audio.stats());
+              }}>
+              {{ open: 'The open harbour', street: 'A street', hull: 'Below decks', stone: 'A stone casemate' }[r]}
+            </button>
+          ))}
+        </div>
       </section>
 
       <section aria-labelledby="sb-music">
@@ -222,7 +239,7 @@ function Board({ audio }: { audio: GameAudio }) {
 
       <section aria-labelledby="sb-measure">
         <h2 id="sb-measure">Levels</h2>
-        <p>Renders every sound offline and measures it: peak and RMS in dBFS, and how long it sounds. A peak above −1 dBFS fails.</p>
+        <p>Measures every sound: each effect's takes as baked, each bed as the engine plays it, the music, and the worst case through the master chain. Peak and RMS in dBFS, loudness in LUFS, and how long it sounds. A peak above −1 dBFS fails.</p>
         <button type="button" onClick={() => void measure()} disabled={busy}>
           {busy ? 'Measuring…' : 'Measure every sound'}
         </button>
@@ -233,6 +250,7 @@ function Board({ audio }: { audio: GameAudio }) {
                 <th scope="col">Sound</th>
                 <th scope="col">Peak</th>
                 <th scope="col">RMS</th>
+                <th scope="col">LUFS</th>
                 <th scope="col">Sounds for</th>
                 <th scope="col">Verdict</th>
               </tr>
@@ -243,6 +261,7 @@ function Board({ audio }: { audio: GameAudio }) {
                   <td>{r.name}</td>
                   <td>{r.peakDb.toFixed(1)}</td>
                   <td>{r.rmsDb.toFixed(1)}</td>
+                  <td>{r.lufs === undefined ? '' : r.lufs.toFixed(1)}</td>
                   <td>{r.dur.toFixed(2)} s</td>
                   <td>{r.fail ?? 'ok'}</td>
                 </tr>

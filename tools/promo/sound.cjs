@@ -3,8 +3,9 @@
 //   node node_modules/.bin/vite --port 4395 --strictPort      (the dev server: it serves the sound's modules as they are)
 //   node tools/promo/sound.cjs http://127.0.0.1:4395/ <cues.json> <out.wav>
 //
-// Nothing is recorded and nothing is brought in: every note is the game's score (music/, by its own mix) and every effect a recipe the
-// game plays (recipes.ts), through the game's own master chain. The cue sheet says when:
+// Nothing is recorded and nothing is brought in: every note is the game's score (music/, by its own mix) and every
+// effect and bed is the game's own, made as code (sound/fx/) and played by the game's effects engine (fx/engine.ts),
+// through the game's own master chain. The cue sheet says when:
 //   { seconds, music: [{ track, at, bars, fromBar?, tension?, gain?, fadeIn?, fadeOut? }],
 //     beds:  [{ name, from, to, gain, tone?, fade?, pan? }],
 //     shots: [{ name, at, gain?, rate?, pan? }] }
@@ -26,6 +27,8 @@ const RATE = 48000;
 async function render(cue) {
   const { Synth, masterChain, seeded } = await import('/src/gull/app/sound/synth.ts');
   const { RECIPES, LOOPS } = await import('/src/gull/app/sound/recipes.ts');
+  const { Engine } = await import('/src/gull/app/sound/fx/engine.ts');
+  const { FxStore } = await import('/src/gull/app/sound/fx/store.ts');
   const { cueByName } = await import('/src/gull/app/sound/music/catalogue.ts');
   const { NoteCache, renderCue } = await import('/src/gull/app/sound/music/mix.ts');
   const { SCORE_TRIM_DB } = await import('/src/gull/app/sound/music/player.ts');
@@ -34,6 +37,8 @@ async function render(cue) {
   const ctx = new OfflineAudioContext(2, Math.ceil(cue.seconds * R), R);
   const synth = new Synth(ctx, seeded(1967));
   const master = masterChain(ctx);
+  // The effects as the game plays them at full effects volume, into the same master chain.
+  const engine = new Engine(ctx, new FxStore(ctx, 'sync'), master, synth, 1967);
   const missing = [];
   const panned = (pan) => {
     if (!pan) return master;
@@ -67,37 +72,16 @@ async function render(cue) {
     src.connect(bus);
     src.start(m.at);
   }
-  const rand = seeded(67);
   for (const b of cue.beds || []) {
-    const r = LOOPS[b.name];
-    if (!r) {
-      missing.push(b.name);
-      continue;
-    }
-    const h = synth.loop(b.name, panned(b.pan), b.from);
-    const fade = b.fade ?? 0.6;
-    h.level.gain.setValueAtTime(0, b.from);
-    h.level.gain.linearRampToValueAtTime(b.gain, b.from + fade);
-    h.setTone(b.tone ?? 0.5, b.from);
-    for (const k of b.keys || []) {
-      // [time, gain, tone?]: the bed swells and falls as its source comes and goes
-      h.level.gain.linearRampToValueAtTime(k[1], k[0]);
-      if (k[2] !== undefined) h.setTone(k[2], k[0]);
-    }
-    for (const e of r.events ?? []) {
-      const rec = RECIPES[e.name];
-      if (!rec) continue;
-      for (let t = b.from + e.every[0] * rand(); t < b.to - rec.len; t += e.every[0] + rand() * (e.every[1] - e.every[0])) synth.play(rec, h.input, t, 1, Math.pow(10, e.gainDb / 20));
-    }
-    h.stop(b.to - 0.4);
+    if (!LOOPS[b.name] || !engine.scheduleBed(b.name, b.from, b.to, b.gain, b.tone ?? 0.5, b.keys || [], b.pan || 0, b.fade ?? 0.6)) missing.push(b.name);
   }
   for (const s of cue.shots || []) {
-    const rec = RECIPES[s.name];
-    if (!rec) {
+    if (!RECIPES[s.name]) {
       missing.push(s.name);
       continue;
     }
-    synth.play(rec, panned(s.pan), s.at, s.rate ?? 1, s.gain ?? 1);
+    // A shot's gain is linear (as the old sheet had it); its pan is the engine's own.
+    engine.play(s.name, undefined, 20 * Math.log10(s.gain ?? 1), s.rate ?? 1, s.pan ? { node: panned(s.pan), pan: 0, level: s.gain ?? 1 } : undefined, s.at);
   }
   const buf = await ctx.startRendering();
   const L = buf.getChannelData(0);
@@ -126,7 +110,7 @@ async function render(cue) {
   let bin = '';
   const CH = 0x8000;
   for (let i = 0; i < bytes.length; i += CH) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
-  return { b64: btoa(bin), peakDb: 20 * Math.log10(peak || 1e-9), rmsDb: 10 * Math.log10(sum / (2 * L.length) || 1e-12), perSecond, missing, nodes: synth.peakAlive };
+  return { b64: btoa(bin), peakDb: 20 * Math.log10(peak || 1e-9), rmsDb: 10 * Math.log10(sum / (2 * L.length) || 1e-12), perSecond, missing, nodes: synth.peakAlive + engine.peakAlive };
 }
 
 (async () => {

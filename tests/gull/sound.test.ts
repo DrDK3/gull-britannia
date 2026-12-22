@@ -3,7 +3,9 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LADDER, LOOPS, RECIPES, distanceGain, recipeEnd } from '../../src/gull/app/sound/recipes';
 import { END_TRACKS, REST, TRACKS, TRACK_NAMES, barSounds, isFileTrack } from '../../src/gull/app/sound/score';
-import { SCAPE_BEDS, SoundWatch, WATCH_CUES, airCutoff, bedsFor, surfaceUnder, type SceneState, type SoundSubject } from '../../src/gull/game/soundscape';
+import { PLACES, SCAPE_BEDS, SoundWatch, WATCH_CUES, airCutoff, bedsFor, placeOf, surfaceUnder, type SceneState, type SoundSubject } from '../../src/gull/game/soundscape';
+import { FX } from '../../src/gull/app/sound/fx/index';
+import { BED_DEFS, TEXTURES } from '../../src/gull/app/sound/fx/beds';
 import { v3 } from '../../src/gull/game/world';
 
 const ROOT = join(__dirname, '../../src/gull');
@@ -56,6 +58,18 @@ describe('the sound inventory', () => {
     expect([...loops.keys()].filter((n) => !LOOPS[n])).toEqual([]);
     for (const [name, l] of Object.entries(LOOPS)) for (const e of l.events ?? []) expect(RECIPES[e.name], `${name} → ${e.name}`).toBeDefined();
     for (const [name, r] of Object.entries(RECIPES)) for (const l of r.layers) if (l.src === 'ref') expect(RECIPES[l.name], `${name} → ${l.name}`).toBeDefined();
+  });
+
+  it('(foley) makes every effect as code or, for the music\'s stings and the band, as layers; every bed as code', () => {
+    const neither = Object.keys(RECIPES).filter((n) => !FX[n] && !RECIPES[n]!.layers.length);
+    expect(neither).toEqual([]);
+    expect(Object.keys(FX).filter((n) => !RECIPES[n])).toEqual([]);
+    expect(Object.keys(LOOPS).filter((n) => !BED_DEFS[n])).toEqual([]);
+    for (const [name, b] of Object.entries(BED_DEFS)) {
+      expect(LOOPS[name], name).toBeDefined();
+      for (const l of b.layers) expect(TEXTURES[l.tex], `${name} → ${l.tex}`).toBeDefined();
+      for (const e of b.events ?? []) expect(FX[e.name], `${name} → ${e.name}`).toBeDefined();
+    }
   });
 
   it('has music for every track the game asks for ("mission" and "chase" are the file’s own bed)', () => {
@@ -197,6 +211,10 @@ describe('the soundscape', () => {
 
 // ------------------------------------------------------------------ watching the game
 
+function bedsScene(): SceneState {
+  return { file: 'free', airborne: true, airSpeed: 10, diving: false, height: 20, windKn: 8, waterNear: 0.5, indoors: 'no', mist: 0, dark: 0, alert: 0, walkers: 0, over: false, sources: [] };
+}
+
 /** A mission-shaped stand-in: a quay at 3 m ODN west of e = 0, water (0.5 m) east, a 12 m roof at e < −50. */
 function subject(over: Partial<SoundSubject> = {}): SoundSubject & { gull: SoundSubject['gull']; alert: { level: number; toppedOut: boolean } } {
   const ground = (e: number) => (e < -50 ? 12 : e < 0 ? 3 : -4);
@@ -313,6 +331,46 @@ describe('the sound watch', () => {
     expect(s.mist).toBeCloseTo(0.8);
     expect(s.walkers).toBe(1);
     expect(s.indoors).toBe('no');
+  });
+
+  it('(foley) hears the gull take off, tumble, and come down on what is under it', () => {
+    const w = new SoundWatch();
+    const m = subject();
+    m.gull.mode = 0;
+    w.step(m, 0.1);
+    m.gull.mode = 1;
+    expect(w.step(m, 0.1).cues.map((c) => c.name)).toContain('takeoff');
+    m.gull.mode = 3;
+    expect(w.step(m, 0.1).cues.map((c) => c.name)).toContain('tumble');
+    m.gull.mode = 1;
+    w.step(m, 0.1);
+    m.gull.mode = 0;
+    expect(w.step(m, 0.1).cues.map((c) => c.name)).toContain('step_quay');
+  });
+
+  it('(foley) hears the road near the gull, the moorings about it, and the places with a life of their own', () => {
+    const w = new SoundWatch();
+    const car = { kind: 'car', solid: true, pose: { e: -20, n: 0, h: 3 }, vel: v3(8, 0, 0), id: 'road:1:a' };
+    const boat = { kind: 'boat', solid: true, pose: { e: 30, n: 0, h: 0.5 }, vel: v3(), id: 'moor:1' };
+    const far = { kind: 'car', solid: true, pose: { e: -500, n: 0, h: 3 }, vel: v3(8, 0, 0), id: 'road:2:b' };
+    const m = subject({ world: { ...subject().world, movers: { all: [car, boat, far], driver: () => undefined } } });
+    const { scene } = w.step(m, 0.1);
+    const beds = bedsFor(scene);
+    expect(beds.filter((b) => b.name === 'src_road').map((b) => b.key)).toEqual(['road:road:1:a']);
+    expect(beds.some((b) => b.name === 'bed_halyards')).toBe(true);
+    const post = PLACES.find((p) => p.kind === 'post')!;
+    const m2 = subject();
+    m2.gull.pos = v3(post.pos.e + 10, post.pos.n, 5);
+    expect(bedsFor(new SoundWatch().step(m2, 0.1).scene).some((b) => b.name === 'bed_post')).toBe(true);
+  });
+
+  it('(foley) names the place for the hall: steel, stone, a street, the open', () => {
+    const base = bedsScene();
+    expect(placeOf({ ...base, indoors: 'steel' })).toBe('hull');
+    expect(placeOf({ ...base, indoors: 'room' })).toBe('stone');
+    expect(placeOf({ ...base, height: 6, waterNear: 0 })).toBe('street');
+    expect(placeOf({ ...base, height: 40, waterNear: 0 })).toBe('open');
+    expect(placeOf({ ...base, height: 6, waterNear: 0.8 })).toBe('open');
   });
 
   it('is deterministic: the same game gives the same sound', () => {
