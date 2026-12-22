@@ -1822,6 +1822,12 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
+/* (beats, Y-18) The last words' plate: the job is done and the file is closing. */
+.gb-debrief {
+  padding: 0.35em 0.9em;
+  text-align: center;
+}
+
 /* A mission's cue (File 2's column at the stand): bold while it is the moment (its words come in capitals, so that
    the unit after the number stays a small s). */
 .gb-cue {

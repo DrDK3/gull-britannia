@@ -38,6 +38,7 @@ const HEAVY = {
   'tests/gull/peopleTown.test.ts': 79,
   'tests/gull/trains.test.ts': 68,
   'tests/gull/strangerFinishes2.test.ts': 63,
+  'tests/gull/standeasy.test.ts': 130, // (beats) estimated from a local run of 84 s
   'tests/gull/monuments.test.ts': 50,
   'tests/gull/tankEntrance.test.ts': 50,
   'tests/gull/lastwords.test.ts': 45,

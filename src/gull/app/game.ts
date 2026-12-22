@@ -226,6 +226,11 @@ export interface HudState {
    * name and distance (m), when the pin is on. Undefined outside free flight.
    */
   survey?: { fixed: number; total: number; next?: string; distance?: number };
+  /**
+   * (beats, Y-18) The file's last words are being said and nothing more is asked (Mission.standingEasy): the plate says
+   * so (STAND_EASY), until the sheet comes.
+   */
+  debrief?: boolean;
 }
 
 /** Within this of its target (m) the objective's marker is not drawn: the prompt and the people take over. */
@@ -2633,6 +2638,7 @@ export class GullGame {
         wind,
         place: { id: where.id, name: where.name, town: where.town },
         survey: this.surveyHud(m),
+        debrief: m.standingEasy() || undefined, // (beats, Y-18) the last words' plate
         // (look4, V-13) While a routine's plate is up (a tagged man's post, then tea), the orders keep to the one to
         // act on: the whole bill only when the player asks for it ({orders}).
         bill: this.billShown(m, overlays),
