@@ -1,0 +1,2 @@
+/*! Gull Britannia. Copyright (c) 2026 David Griffiths <david@k3cubed.com>. MIT licence: LICENSE.txt. Other people's work in it: THIRD-PARTY-NOTICES.txt */
+var e=Object.defineProperty,t=(e,t)=>()=>(t||(e((t={exports:{}}).exports,t,t.exports),e=null),t.exports),n=(t,n)=>{let r={};for(var i in t)e(r,i,{get:t[i],enumerable:!0});return n||e(r,Symbol.toStringTag,{value:`Module`}),r};export{n,t};
