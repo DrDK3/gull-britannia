@@ -77,10 +77,6 @@ describe('(habitat) the real town, by ear', () => {
   });
 
   it('leads with what belongs to each place', () => {
-    for (const { s, scene, list } of at) {
-      const f = (k: keyof SceneState) => Number(scene[k] ?? 0).toFixed(2);
-      console.log(`${s.where}: ${list.slice(0, 5).map((x) => `${x.name} ${x.db.toFixed(0)}`).join(', ')}  [shore ${f('shore')} sea ${f('sea')} trees ${f('trees')} built ${f('built')} people ${f('people')} field ${f('field')} mud ${f('mud')} bare ${f('bare')} surf ${f('surf')} quay ${f('quay')} clear ${f('clear')}]`);
-    }
     for (const { s, list } of at) expect(s.leads, `${s.where}: ${list.slice(0, 4).map((x) => `${x.name} ${x.db.toFixed(0)}`).join(', ')}`).toContain(list[0]!.name);
   });
 
