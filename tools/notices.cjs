@@ -1,0 +1,75 @@
+// Other people's work in the published game, and the licences it comes under, as one text file that goes out
+// beside the page (public/THIRD-PARTY-NOTICES.txt; the credits link to it).
+//
+//   node tools/notices.cjs          writes the file
+//   node tools/notices.cjs --check  exits 1 if the file is not what this would write
+//
+// Why: the libraries' and the fonts' licences ask that their copyright line and their licence go with every copy,
+// and the built scripts carry neither (the build takes comments out). The game's own licence is public/LICENSE.txt.
+// tests/gull/ownership.test.ts fails when a library's version or licence has changed and this has not been run.
+const fs = require('fs');
+const path = require('path');
+
+const root = path.join(__dirname, '..');
+const OUT = path.join(root, 'public', 'THIRD-PARTY-NOTICES.txt');
+const RULE = '='.repeat(78);
+
+/** What is built into the scripts (package.json's dependencies, and what React brings with it). */
+const LIBRARIES = ['three', 'react', 'react-dom', 'scheduler'];
+/** The fonts that go out with the game, each with its licence kept beside it. */
+const FONTS = [
+  { name: 'Cedarville Cursive (Mother’s handwriting)', file: 'src/gull/ui/fonts/OFL-Cedarville-Cursive.txt' },
+  { name: 'Courier Prime (the typewriter)', file: 'src/gull/ui/fonts/OFL-Courier-Prime.txt' },
+];
+
+const text = (file) => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n').trim();
+
+function licenceOf(lib) {
+  const dir = path.join(root, 'node_modules', lib);
+  const name = fs.readdirSync(dir).find((f) => /^licen[cs]e(\.md|\.txt)?$/i.test(f));
+  if (!name) throw new Error(`no licence file in node_modules/${lib}`);
+  const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
+  return { title: `${pkg.name} ${pkg.version} (${pkg.license})`, body: text(path.join(dir, name)) };
+}
+
+function build() {
+  const owner = text(path.join(root, 'LICENSE')).split('\n')[2];
+  const parts = [
+    [
+      'GULL BRITANNIA: OTHER PEOPLE’S WORK IN THIS COPY, AND ITS LICENCES',
+      '',
+      `The game itself: ${owner}, under the MIT licence (LICENSE.txt, beside this file).`,
+      'What follows is not the owner’s and is not covered by that licence. Each keeps its own.',
+      '',
+      'The River Dart’s data (the files in geo/) is described in geo/LICENSE.md:',
+      '  Map data © OpenStreetMap contributors, Open Database Licence 1.0, via Overture Maps Foundation;',
+      '  Microsoft ML Building Footprints, ODbL.',
+      '  Terrain © Environment Agency copyright and/or database right 2015. All rights reserved.',
+      '  Open Government Licence v3.0, via Tilezen terrain tiles.',
+      '  Contains modified Copernicus Sentinel data 2025.',
+    ].join('\n'),
+  ];
+  for (const lib of LIBRARIES) {
+    const l = licenceOf(lib);
+    parts.push(`${RULE}\n${l.title}\n${RULE}\n\n${l.body}`);
+  }
+  for (const f of FONTS) parts.push(`${RULE}\n${f.name}\n${RULE}\n\n${text(path.join(root, f.file))}`);
+  return parts.join('\n\n\n') + '\n';
+}
+
+module.exports = { build, OUT };
+
+if (require.main === module) {
+  const want = build();
+  if (process.argv.includes('--check')) {
+    const have = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';
+    if (have !== want) {
+      console.error('public/THIRD-PARTY-NOTICES.txt is out of date: run node tools/notices.cjs');
+      process.exit(1);
+    }
+    console.log('public/THIRD-PARTY-NOTICES.txt is up to date.');
+  } else {
+    fs.writeFileSync(OUT, want);
+    console.log(`Written ${path.relative(root, OUT)} (${want.length} characters).`);
+  }
+}

@@ -3,6 +3,13 @@
   "private": true,
   "version": "3.0.0",
   "description": "Gull Britannia: a seagull stealth game in Dartmouth, 1967, on the SailSim River Dart engine",
+  "author": "David Griffiths <david@k3cubed.com>",
+  "license": "MIT",
+  "homepage": "https://drdk3.github.io/gull-britannia/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DrDK3/gull-britannia.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",

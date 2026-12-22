@@ -164,7 +164,7 @@ The first version (Godot 4) is kept as the branch `godot-v1-archive`.
 
 An original parody. The characters, the occupation and the operations are invented. Gulls, people, props, sounds and music are made in code. Mother's handwriting is Cedarville Cursive by Kimberly Geswein, SIL Open Font License 1.1 (`src/gull/ui/fonts/`). Built by one person directing AI coding agents.
 
-The code is released under the MIT licence (`LICENSE`). The River Dart data in `public/geo/` keeps the licences of its sources (`public/geo/LICENSE.md`):
+Designed and owned by David Griffiths (<david@k3cubed.com>). © 2026 David Griffiths. The game is open source under the MIT licence (`LICENSE`): anyone may copy, change and share it, provided the copyright line and the licence go with every copy or substantial part, and it comes with no warranty. The same licence goes out with the published game (`public/LICENSE.txt`, which a test holds to `LICENSE`), with other people's licences beside it (`public/THIRD-PARTY-NOTICES.txt`, written by `node tools/notices.cjs`), and the credits name the owner (`src/gull/app/ownership.ts`). The River Dart data in `public/geo/` keeps the licences of its sources (`public/geo/LICENSE.md`):
 
 - Map data © OpenStreetMap contributors, ODbL 1.0, via Overture Maps Foundation; Microsoft ML Building Footprints, ODbL.
 - Terrain © Environment Agency copyright and/or database right 2015. All rights reserved. Open Government Licence v3, via Tilezen terrain tiles.

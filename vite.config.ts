@@ -1,5 +1,17 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import { readFileSync } from 'node:fs';
+
+// (O-81) The owner's copyright line, from the licence file, is written at the head of each built script, and the
+// libraries' own at the head of theirs: the licences ask that the line go with every copy, and the build takes
+// comments out. A comment that begins with an exclamation mark is kept by the minifier.
+const OWNER_LINE = readFileSync(new URL('./LICENSE', import.meta.url), 'utf8').split('\n')[2]!.trim();
+const NOTICE: Record<string, string> = {
+  three: 'three.js. Copyright (c) three.js authors. MIT licence: THIRD-PARTY-NOTICES.txt',
+  react: 'React. Copyright (c) Meta Platforms, Inc. and affiliates. MIT licence: THIRD-PARTY-NOTICES.txt',
+};
+const banner = (chunk: { name: string }): string =>
+  `/*! ${NOTICE[chunk.name] ?? `Gull Britannia. ${OWNER_LINE}. MIT licence: LICENSE.txt. Other people's work in it: THIRD-PARTY-NOTICES.txt`} */`;
 
 export default defineConfig({
   plugins: [react()],
@@ -15,6 +27,7 @@ export default defineConfig({
     chunkSizeWarningLimit: 800,
     rolldownOptions: {
       output: {
+        banner,
         codeSplitting: {
           groups: [
             { name: 'three', test: /node_modules[\\/]three[\\/]/ },

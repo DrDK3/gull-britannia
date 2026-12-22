@@ -1,11 +1,15 @@
 import { analyticsOn } from '../app/analytics';
+import { OWNER } from '../app/ownership';
+
+const BASE = import.meta.env.BASE_URL;
 
 /** Credits and licences: from the title menu, and over the river at the end of the campaign (EndOfFile). */
 export function Credits() {
   return (
     <div className="gb-credits-full">
       <h2 className="gb-h">Credits and licences</h2>
-      <p>Gull Britannia is an original parody. The characters, the occupation and the operations are invented. The gulls, people, props, sounds and music are made in code. The game's code is released under the MIT licence.</p>
+      <Ownership />
+      <p>Gull Britannia is an original parody. The characters, the occupation and the operations are invented. The gulls, people, props, sounds and music are made in code.</p>
       <p>
         The scenery is the River Dart from{' '}
         <a href="https://drdk3.github.io/SailSim/" target="_blank" rel="noreferrer">
@@ -29,6 +33,41 @@ export function Credits() {
       <p className="gb-fine">Built with three.js, React and Vite. Sources, and what was changed for 1967, are in SOURCES.md in the repository.</p>
       <Privacy />
     </div>
+  );
+}
+
+/**
+ * (O-81) Whose the game is, and what anyone may do with it. The owner: "protect me as the designer and owner of the
+ * game with an open-source license". The name, the address and the licence are app/ownership.ts's; the licence and
+ * other people's notices go out with the game as text files beside the page.
+ */
+export function Ownership() {
+  return (
+    <section className="gb-owner" aria-labelledby="gb-owner-h" data-owner={OWNER.name}>
+      <h3 className="gb-h" id="gb-owner-h">
+        Designer and owner
+      </h3>
+      <p>
+        Gull Britannia was designed by {OWNER.name}, who owns it. © {OWNER.year} {OWNER.name}, <a href={`mailto:${OWNER.email}`}>{OWNER.email}</a>.
+      </p>
+      <p>
+        It is free and open source, under the {OWNER.licence} licence. Anyone may play it, copy it, change it and share it, provided the copyright line above and the licence go with every copy and with any substantial part of one. It comes as it is, with no warranty of any kind.
+      </p>
+      <p className="gb-fine">
+        <a href={`${BASE}${OWNER.licenceFile}`} target="_blank" rel="noreferrer">
+          The licence in full
+        </a>
+        .{' '}
+        <a href={OWNER.source} target="_blank" rel="noreferrer">
+          The source code
+        </a>
+        .{' '}
+        <a href={`${BASE}${OWNER.noticesFile}`} target="_blank" rel="noreferrer">
+          Other people’s work in the game, and their licences
+        </a>
+        .
+      </p>
+    </section>
   );
 }
 
