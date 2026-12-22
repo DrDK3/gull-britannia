@@ -263,7 +263,7 @@ function habitats(s: SceneState, clear: number, crowd: number, ground: number, o
     if (gain > 0.03) out.push({ name, gain, tone });
   };
   // Gardens and lanes: roofs without the crowd. The swifts are over every roof, crowd or none.
-  add('bed_gardens', roofs * (1 - crowd) * (1 - 0.6 * trees) * (1 - 0.7 * (s.quay ?? 0)) * over * day);
+  add('bed_gardens', roofs * (1 - crowd) * (1 - 0.6 * trees) * (1 - 0.75 * Math.max(s.quay ?? 0, s.shore ?? 0)) * over * day);
   add('bed_roofs', roofs * over * day);
   // A wood by day, and by night.
   add('bed_wood', trees * over * day);

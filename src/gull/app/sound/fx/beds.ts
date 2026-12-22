@@ -316,7 +316,7 @@ export const BED_DEFS: Record<string, BedDef> = {
   },
   // Open water under a low gull: the wavelets' wash, and a lap now and then in a breeze.
   bed_river: {
-    layers: [{ tex: 'wash', db: -31, dbTone: -20, filter: { type: 'bandpass', f: 450, fTone: 1100, q: 0.5 } }],
+    layers: [{ tex: 'wash', db: -35, dbTone: -24, filter: { type: 'bandpass', f: 450, fTone: 1100, q: 0.5 } }],
     events: [{ name: 'lap', every: [3, 10], gainDb: -18, rate: [0.9, 1.4], pan: 0.9, far: [10, 60], toneMin: 0.25 }],
   },
   bed_town: {
@@ -493,17 +493,17 @@ export const BED_DEFS: Record<string, BedDef> = {
   bed_quay: {
     layers: [],
     events: [
-      { name: 'fender_rub', every: [3, 9], gainDb: -3, rate: [0.85, 1.2], pan: 0.8, far: [4, 25], spell: { on: [10, 30], off: [15, 45] }, greet: 0.5 },
-      { name: 'dinghy_knock', every: [2, 8], gainDb: -3, rate: [0.85, 1.15], pan: 0.8, far: [4, 35], spell: { on: [12, 40], off: [12, 40] }, greet: 0.6 },
-      { name: 'rope_creak', every: [4, 13], gainDb: -5, rate: [0.8, 1.2], pan: 0.8, far: [4, 25], spell: { on: [12, 35], off: [12, 45] } },
-      { name: 'boards', every: [6, 18], gainDb: -3, rate: [0.94, 1.06], pan: 0.9, far: [10, 50], spell: { on: [8, 25], off: [30, 90] } },
+      { name: 'fender_rub', every: [3, 9], gainDb: -3, rate: [0.85, 1.2], pan: 0.8, far: [4, 25], spell: { on: [10, 25], off: [40, 110] }, greet: 0.3 },
+      { name: 'dinghy_knock', every: [3, 9], gainDb: -3, rate: [0.85, 1.15], pan: 0.8, far: [4, 35], spell: { on: [12, 30], off: [30, 90] }, greet: 0.4 },
+      { name: 'rope_creak', every: [4, 13], gainDb: -5, rate: [0.8, 1.2], pan: 0.8, far: [4, 25], spell: { on: [12, 30], off: [35, 100] } },
+      { name: 'boards', every: [6, 18], gainDb: -3, rate: [0.94, 1.06], pan: 0.9, far: [10, 50], spell: { on: [8, 25], off: [50, 140] } },
     ],
   },
   bed_reach: {
     layers: [],
     events: [
-      { name: 'launch_far', every: [5.5, 6.5], gainDb: -4, rate: [0.94, 1.06], pan: 0.9, far: [150, 600], spell: { on: [25, 60], off: [50, 150] }, one: true, greet: 0.4 },
-      { name: 'tern', every: [2.5, 8], gainDb: -2, rate: [0.95, 1.05], pan: 0.9, far: [30, 200], spell: { on: [10, 28], off: [30, 110] }, greet: 0.5 },
+      { name: 'launch_far', every: [5.5, 6.5], gainDb: -7, rate: [0.94, 1.06], pan: 0.9, far: [150, 600], spell: { on: [20, 45], off: [90, 240] }, one: true, greet: 0.2 },
+      { name: 'tern', every: [3.5, 9], gainDb: -3, rate: [0.95, 1.05], pan: 0.9, far: [30, 200], spell: { on: [8, 20], off: [60, 180] }, greet: 0.3 },
     ],
   },
   bed_surf: {

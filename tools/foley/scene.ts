@@ -45,7 +45,7 @@ const STILL: SceneState = { file: 'free', airborne: false, airSpeed: 0, diving: 
 export const SCENES: Record<string, Scene> = {
   quay: {
     note: 'The Boat Float on a calm morning: the gull on the rail, boats about, a car along the Embankment, the town behind.',
-    state: { file: 'free', airborne: false, airSpeed: 0, diving: false, height: 4, windKn: 6, waterNear: 0.4, shore: 0.8, people: 7, built: 0.4, trees: 0, clear: 0, indoors: 'no', mist: 0, dark: 0, alert: 0, walkers: 0, over: false, sources: [src('moorings', 'moorings', 18, 6, 1, 0, { boats: 7 }), src('road', 'car', -14, 4, 3, 9)] },
+    state: { file: 'free', airborne: false, airSpeed: 0, diving: false, height: 4, windKn: 6, waterNear: 0.4, shore: 0.8, quay: 0.9, people: 7, built: 0.4, trees: 0, clear: 0, indoors: 'no', mist: 0, dark: 0, alert: 0, walkers: 0, over: false, sources: [src('moorings', 'moorings', 18, 6, 1, 0, { boats: 7 }), src('road', 'car', -14, 4, 3, 9)] },
     shots: (r, secs) => {
       const out: Shot[] = [];
       for (let t = 2; t < secs; t += 4 + r() * 6) out.push({ t, name: 'step_quay', gainDb: -10 }, { t: t + 0.25, name: 'step_quay', gainDb: -10, rate: 1.05 });
