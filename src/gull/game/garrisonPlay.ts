@@ -25,6 +25,12 @@
  *   barrel is not. Only in the files the jets fly in (GUN_POLICY), never in a file's lessons, not for GUN_QUIET_S
  *   after them, and not while an aircraft's warning is on the plate. Where the street is too narrow for the gun to
  *   come round (`sweepClear`), he whistles instead.
+ * - **File 1's ranging shot** (agent pushback, D163): the one hazard of the first file, and it cannot cost the player
+ *   anything. With the dispatch in the beak and the gull on its way home up the Embankment, the tank comes out of Duke
+ *   Street's foot ahead of it, halts and lays its gun, with the whole warning; the round goes wide by rule (`ranging`:
+ *   the first round of File 1, whoever it is fired at): a shove and a remark, never a tumble, never the beak emptied,
+ *   no rung. After it the gun is as live as in free flight. (Left to its own timetable the tank is near a stranger only
+ *   during the lessons, and laid on nobody in sixty starts.)
  */
 import { ALERT_TOP, AlertLevel, HEAT } from './alert';
 import { Mode } from './gull';
@@ -33,6 +39,17 @@ import { isAlive, type GarrisonEvent } from './movers';
 import { COMMON_REMARKS, fill } from './story';
 import { BARREL_M, ELEVATE_RPS, TRAVERSE_RPS, type TankPatrol } from './tankPatrol';
 import { v3, type ScenerySolid, type V3 } from './world';
+
+/**
+ * (pushback, D163) File 1's ranging shot. The tank begins a round again `lead` m short of its turn, when the gull is
+ * `unseenM` or more from both places and sees neither; it stands `waitAt` m short of the turn, behind the houses, until
+ * the gull is within `rollM` of the street's foot, then comes out to `mouthAt` m short of it, where its commander looks
+ * down the Embankment; it lays on the gull from `layM`, once the player is looking its way, and `wideM` to the river's
+ * side of it. Nobody comes by: it goes on its way after `patience` s.
+ */
+export const RANGING = { lead: 50, waitAt: 20, mouthAt: 6, unseenM: 150, farM: 300, rollM: 260, layM: 130, wideM: 4, patience: 90, remarkS: 6 } as const;
+/** The file whose first round goes wide by rule. */
+const RANGING_FILE = 'm1';
 
 /** The tank's number, painted on its turret (src/render/period/vehicles.ts). */
 export const TANK_NUMBER = '217';
@@ -113,7 +130,86 @@ export class GarrisonPlay {
   /** (seventh, X-10) The introduction was said for the first lay, and the lay waits until it is read (mission s). */
   private introUntil = 0;
 
+  /** (pushback, D163) File 1's ranging shot: how far the beat has got, and since when (mission s). */
+  beat: 'none' | 'asked' | 'waiting' | 'out' | 'laying' | 'done' = 'none';
+  private beatAt = 0;
+  private lookAgainAt = 0;
+  private beatOver = false;
+
   constructor(private readonly m: Mission) {}
+
+  /** (pushback) The next round is wide by rule: File 1's first. */
+  get ranging(): boolean {
+    return this.m.id === RANGING_FILE && this.stats.shots === 0;
+  }
+
+  /** (pushback) The gun is being laid, or File 1's tank has come out to lay it: no aircraft's pass begins meanwhile. */
+  busy(): boolean {
+    return this.driver?.gun.state === 'laying' || this.beat === 'waiting' || this.beat === 'out' || this.beat === 'laying';
+  }
+
+  /** (pushback, D163) The file would have its ranging shot now (File 1, as the dispatch is taken). Once a file. */
+  callForRange(): void {
+    if (this.beat !== 'none' || !this.ranging || !this.driver) return;
+    this.beat = 'asked';
+    this.beatAt = this.m.elapsed;
+  }
+
+  /** (pushback) The file wants it no more (the dispatch is delivered): the tank goes on its way. */
+  dropRange(): void {
+    this.beatOver = true;
+    if (this.beat === 'none' || this.beat === 'done' || this.beat === 'laying') return;
+    this.beat = 'done';
+    if (this.driver) this.driver.holdAt = undefined;
+  }
+
+  /** (pushback, D163) The beat's own step: what the tank is told, and whether the gun may be called on for it now. */
+  private stepRange(d: TankPatrol): boolean {
+    const m = this.m;
+    const g = m.gull;
+    const foot = d.shortOfTurn(RANGING.mouthAt);
+    const away = (p: V3) => Math.hypot(p.e - g.pos.e, p.n - g.pos.n);
+    if (!foot || m.elapsed - this.beatAt > RANGING.patience) {
+      this.dropRange();
+      return false;
+    }
+    if (this.beat === 'asked') {
+      if (m.elapsed < this.lookAgainAt) return false;
+      this.lookAgainAt = m.elapsed + 0.5;
+      const from = d.shortOfTurn(RANGING.lead)!.at;
+      const unseen = (p: V3) => away(p) > RANGING.farM || (away(p) > RANGING.unseenM && !m.world.lineOfSight(g.eye(), { e: p.e, n: p.n, h: p.h + 2.6 }));
+      if (!unseen(from) || (d.tank.active && !unseen(d.tank.pose)) || !d.roundAgain(RANGING.lead)) return false;
+      d.holdAt = d.shortOfTurn(RANGING.waitAt)!.s;
+      this.beat = 'waiting';
+      this.beatAt = m.elapsed;
+      return false;
+    }
+    if (this.beat === 'waiting') {
+      if (away(foot.at) > RANGING.rollM) return false;
+      d.holdAt = foot.s;
+      this.beat = 'out';
+      this.beatAt = m.elapsed;
+      // A tank the player has not been told of (its first round missed: 3 of 20 starts) is introduced as it comes out:
+      // told only when the gun was called for, the lay was lost in the reading.
+      if (!m.hasSaid('garrison_seen')) this.introUntil = m.elapsed + m.sayLineNow('garrison_seen', 'common.garrison_tank');
+      return false;
+    }
+    const p = d.tank.pose;
+    const off = Math.atan2(p.e - g.pos.e, p.n - g.pos.n) - g.yaw;
+    return d.held === 'orders' && away(p) <= RANGING.layM && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < VIEW_HALF;
+  }
+
+  /** Where the gun is laid: where the gull was AIM_LAG_S ago, or, for a ranging shot, RANGING.wideM to the river's side of it. */
+  private aim(d: TankPatrol): V3 {
+    const at = this.trail[0]!.p;
+    if (!this.ranging) return at;
+    const p = d.tank.pose;
+    const de = at.e - p.e;
+    const dn = at.n - p.n;
+    const l = Math.hypot(de, dn) || 1;
+    const side = dn < 0 ? -1 : 1;
+    return v3(at.e + (side * dn * RANGING.wideM) / l, at.n - (side * de * RANGING.wideM) / l, at.h + 1);
+  }
 
   /**
    * The tank may set out now: in play, and not in a file's lessons. (The lead) Where the first round is brought forward
@@ -146,10 +242,10 @@ export class GarrisonPlay {
   // ------------------------------------------------------------------ the gun
 
   /** May the commander call on his gun now? In a file that has gunnery, in play, after its lessons and a quiet spell. */
-  gunAllowed(): boolean {
+  gunAllowed(beat = false): boolean {
     const m = this.m;
     if (!m.running || m.completed || m.finished || !GUN_POLICY[m.id] || m.inLessons()) return false;
-    if (this.lessonsOverAt === undefined || m.elapsed - this.lessonsOverAt < (GUN_QUIET_S[m.id] ?? 60)) return false;
+    if (!beat && (this.lessonsOverAt === undefined || m.elapsed - this.lessonsOverAt < (GUN_QUIET_S[m.id] ?? 60))) return false;
     // One thing at a time on the watch plate: an aircraft's warning comes first.
     // (O-74) Nor while a battery's radar has the gull: one warning at a time.
     return !m.jets.cue() && !m.helis.cue() && !m.sam.cue();
@@ -164,12 +260,12 @@ export class GarrisonPlay {
   }
 
   /** Whether he has the gull in his sight: in range, up off the street, not aboard, and nothing in the way. */
-  private commanderSees(d: TankPatrol): boolean {
+  private commanderSees(d: TankPatrol, within = GUN_SEES_M): boolean {
     const g = this.m.gull;
     if (g.mode === Mode.Tumble || d.ridden) return false;
     const ring = d.ringAt();
     const far = Math.hypot(g.pos.e - ring.e, g.pos.n - ring.n);
-    if (far > GUN_SEES_M || far < GUN_NEAR_M) return false;
+    if (far > within || far < GUN_NEAR_M) return false;
     if (g.pos.h < ring.h + GUN_OVER_M) return false;
     return this.m.world.lineOfSight(this.commanderEye(d), { e: g.pos.e, n: g.pos.n, h: g.pos.h + 0.15 });
   }
@@ -215,7 +311,18 @@ export class GarrisonPlay {
     this.trail.push({ t: m.elapsed, p: { ...g.pos } });
     while (this.trail.length > 1 && this.trail[1]!.t <= m.elapsed - AIM_LAG_S) this.trail.shift();
     while (this.shots.length && m.elapsed - this.shots[0]!.t > SHOT_SHOWN_S) this.shots.shift();
-    if (!d.tank.active || d.tank.hidden || !this.gunAllowed()) {
+    // (pushback, D163) File 1's ranging shot has the gun until it is fired, stood down or let go.
+    const beat = this.beat !== 'none' && this.beat !== 'done' && m.running;
+    if (beat && this.beat === 'laying' && d.gun.state !== 'laying') {
+      this.beat = 'done';
+      d.holdAt = undefined;
+    } else if (beat && this.beat !== 'laying' && !this.stepRange(d)) {
+      this.sees = false;
+      this.sawT = 0;
+      this.sightIn = 0;
+      return;
+    }
+    if (!d.tank.active || d.tank.hidden || !this.gunAllowed(beat)) {
       this.sees = false;
       this.sawT = 0;
       this.sightIn = 0;
@@ -229,8 +336,8 @@ export class GarrisonPlay {
     }
     if (--this.sightIn <= 0) {
       this.sightIn = SIGHT_EVERY;
-      this.sees = this.commanderSees(d);
-      this.clear = this.sees && this.sweepClear(d, this.trail[0]!.p);
+      this.sees = this.commanderSees(d, beat && this.beat !== 'done' ? RANGING.layM + 10 : GUN_SEES_M);
+      this.clear = this.sees && this.sweepClear(d, this.aim(d));
     }
     this.sawT = this.sees ? this.sawT + dt : 0;
     if (!this.sees || (!engaged && this.sawT < GUN_NOTICE_S)) return;
@@ -250,7 +357,8 @@ export class GarrisonPlay {
       }
       return;
     }
-    d.target = this.trail[0]!.p;
+    d.target = this.aim(d);
+    if (beat && this.beat === 'out') this.beat = 'laying';
   }
 
   /**
@@ -267,6 +375,7 @@ export class GarrisonPlay {
   private shot(d: TankPatrol, from: V3, dir: V3): void {
     const m = this.m;
     const g = m.gull;
+    const wide = this.ranging;
     const end = v3(from.e + dir.e * SHOT_REACH_M, from.n + dir.n * SHOT_REACH_M, from.h + dir.h * SHOT_REACH_M);
     const hit = m.world.raycast(from, end, 0, this.through(d));
     const to = hit ? hit.point : end;
@@ -281,7 +390,8 @@ export class GarrisonPlay {
     const off = v3(g.pos.e - (from.e + dir.e * along), g.pos.n - (from.n + dir.n * along), g.pos.h - (from.h + dir.h * along));
     const miss = Math.hypot(off.e, off.n, off.h);
     if (g.mode === Mode.Tumble || d.ridden) return;
-    if (miss <= CHALKED_M) {
+    // (pushback, D163) A ranging shot is wide by rule, wherever the gull has got to.
+    if (miss <= CHALKED_M && !wide) {
       this.stats.chalked++;
       const inAir = g.mode === Mode.Air;
       m.knockGull(from, dir, CHALK_KNOCK, false);
@@ -307,7 +417,9 @@ export class GarrisonPlay {
       this.stats.wide++;
       m.toast(`Tank ${TANK_NUMBER}: one round, practice, at a gull. Missed. ${FORM_SHOT}`, 'info');
     }
-    m.sayLineOnce('garrison_missed', 'common.garrison_missed');
+    // (pushback) After a ranging shot the file is nearly done, and its own last lines come first: soon, or not at all.
+    const at = m.elapsed;
+    m.sayLineOnce('garrison_missed', 'common.garrison_missed', 0, undefined, wide ? () => this.beatOver || m.elapsed > at + RANGING.remarkS : undefined);
   }
 
   /** The review's remark on the gunnery: one at most. */

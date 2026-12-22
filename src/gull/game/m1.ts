@@ -654,6 +654,8 @@ export class Mission1 extends Mission {
       this.completeObjective('dispatch');
       this.setObjective('deliver', 'active');
       this.sayLine('m1.got_dispatch');
+      // (pushback, D163) On the way home the garrison's tank has its ranging shot: once, wide, and it costs nothing.
+      this.garrison.callForRange();
     }
     if (it === this.pasty) this.sayLineOnce('pasty', 'm1.pasty');
     if (it === this.sugar && !this.sugarSent) {
@@ -722,6 +724,7 @@ export class Mission1 extends Mission {
     if (it === this.dispatch) {
       this.delivered = true;
       this.completeObjective('deliver');
+      this.garrison.dropRange();
       // Mother waits for the friend (tickFriend): his mackerel first, then, if it is still wanted, lunch.
     }
   }
