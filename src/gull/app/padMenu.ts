@@ -90,9 +90,9 @@ export interface Placed {
 
 /**
  * Where each control is, for moving between controls: where it is on screen if it can be seen; if it is scrolled out
- * of sight in a part of the card that scrolls, a thin strip at that part's near edge. The strips past one edge are a
- * pixel apart in the order the controls really lie in, the nearest to the edge first, so that moving that way meets
- * the nearest next (and the focus scrolls it into view). Squeezed by their distance alone they were a tie in
+ * of sight in a part of the card that scrolls, a thin strip at that part's near edge. The strips past one edge are two
+ * pixels apart in the order the controls really lie in, the nearest to the edge first, so that moving that way meets
+ * the nearest next (and the focus scrolls it into view); controls level with one another share a strip. Squeezed by their distance alone they were a tie in
  * `nearest`, which goes to the earlier in the tab order: going up, that is the farther one, and with the sound's
  * switch at the head of the title's card, up from Free flight passed over File 1 on a short screen.
  */
@@ -107,19 +107,23 @@ export function seenRects(items: readonly Placed[]): Rect[] {
     if (x.rect.top >= v.bottom - 1) lists.below.push({ i, far: x.rect.top - v.bottom });
     else if (x.rect.bottom <= v.top + 1) lists.above.push({ i, far: v.top - x.rect.bottom });
   });
+  // Controls level with one another (a row of buttons) share a strip, so that among them it is still the sideways
+  // gap and the tab order that choose, as for a row in view.
+  const ranks = (list: { i: number; far: number }[], place: (k: number) => [number, number]) => {
+    list.sort((a, b) => a.far - b.far || a.i - b.i);
+    let k = -1;
+    let last = -Infinity;
+    for (const x of list) {
+      if (x.far - last > 0.5) k++;
+      last = x.far;
+      const r = out[x.i]!;
+      const [top, bottom] = place(k);
+      out[x.i] = { left: r.left, right: r.right, top, bottom };
+    }
+  };
   for (const { v, above, below } of past.values()) {
-    above
-      .sort((a, b) => a.far - b.far || b.i - a.i)
-      .forEach((x, k) => {
-        const r = out[x.i]!;
-        out[x.i] = { left: r.left, right: r.right, top: v.top - 1 - k, bottom: v.top - 0.5 - k };
-      });
-    below
-      .sort((a, b) => a.far - b.far || a.i - b.i)
-      .forEach((x, k) => {
-        const r = out[x.i]!;
-        out[x.i] = { left: r.left, right: r.right, top: v.bottom + 0.5 + k, bottom: v.bottom + 1 + k };
-      });
+    ranks(above, (k) => [v.top - 1 - 2 * k, v.top - 0.5 - 2 * k]);
+    ranks(below, (k) => [v.bottom + 0.5 + 2 * k, v.bottom + 1 + 2 * k]);
   }
   return out;
 }
