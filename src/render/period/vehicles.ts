@@ -965,8 +965,9 @@ const BLIND: Record<string, readonly (readonly [number, number, number, number])
  */
 function destination(k: Kit, y: number, zNose: number, w = 1.1, place = 'DARTMOUTH'): void {
   k.box('black', w, 0.26, 0.05, 0, y, zNose);
-  if (k.far) return;
-  k.as('measure', () => k.box('cream', w * 0.8, 0.07, 0.02, 0, y, zNose - 0.03));
+  // The word is on the plain model too (some 80 triangles, on three or four buses in the town): the plain one is what the
+  // default preset shows from 14 m (fleet.ts PLAIN_NEAR), which is where the word is read.
+  if (!k.far) k.as('measure', () => k.box('cream', w * 0.8, 0.07, 0.02, 0, y, zNose - 0.03));
   k.as('draw', () => {
     const H = 0.17;
     const T = 0.024;

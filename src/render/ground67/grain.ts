@@ -8,24 +8,31 @@
  */
 
 /**
- * `gStones(p, tone)`: one stone in each unit cell of p, a little off its middle, 1 on the stone and 0 between; `tone` is
- * the stone's own number (0 … 1). One hash a call: cheaper than the noise it stands in for, and a bed of stones close
- * together where a noise cut at its peaks gave a few pale dashes on a smear.
+ * `gStones(p, tone)`: the stone nearest p in a bed of stones about one a unit: 1 at its middle, falling to 0 at the gaps
+ * between; `tone` is the stone's own number (0 … 1). The four nearest cells are looked at, a hash each: what a noise costs,
+ * and a bed of uneven stones where a noise cut at its peaks gave a few pale dashes on a smear.
  */
 export const stonesGlsl = (hash: string): string => /* glsl */ `
 float gStones(vec2 p, out float tone) {
-  vec2 c = floor(p);
-  float a = ${hash}(c);
-  tone = fract(a * 57.31);
-  vec2 o = (vec2(a, fract(a * 13.73)) - 0.5) * 0.34;
-  return 1.0 - smoothstep(0.3, 0.5, length(fract(p) - 0.5 - o));
+  vec2 b = floor(p - 0.5);
+  float best = 9.0;
+  tone = 0.5;
+  for (int i = 0; i < 4; i++) {
+    vec2 c = b + vec2(float(i - (i / 2) * 2), float(i / 2));
+    float a = ${hash}(c);
+    float size = 0.75 + 0.5 * fract(a * 91.7);
+    vec2 d = p - c - 0.5 - 0.78 * (vec2(a, fract(a * 13.73)) - 0.5);
+    float r = dot(d, d) * size;
+    if (r < best) { best = r; tone = fract(a * 57.31); }
+  }
+  return 1.0 - smoothstep(0.02, 0.42, best);
 }
-// The stones as a factor on a surface's colour, of mean 1: amp is how far their tones range, k their fade (0 … 1).
+// The stones as a factor on a surface's colour, of mean about 1: amp is how far their tones range, k their fade (0 … 1).
 float gGrain(vec2 p, float amp, float k) {
   if (k <= 0.0) return 1.0;
   float t;
   float d = gStones(p, t);
-  return 1.0 + k * amp * (d * (0.55 + 1.3 * t) - 0.6);
+  return 1.0 + k * amp * (0.55 * (d - 0.62) + 1.0 * (t - 0.5) * d);
 }
 `;
 
@@ -50,7 +57,7 @@ vec3 openGround(vec2 gp, float near, float mpp, float grass, out float h) {
   if (near > 0.0) {
     float k1 = near * (1.0 - smoothstep(0.35, 0.9, mpp * 46.0));
     float k2 = near * (1.0 - smoothstep(0.35, 0.9, mpp * 17.0));
-    float g = gGrain(gp * 46.0, 0.6, k1) * gGrain(gp * 17.0 + n2, 0.28, k2);
+    float g = gGrain(gp * 46.0, 0.62, k1) * gGrain(gp * 15.0 + n2, 0.34, k2);
     c *= g;
     h = (g - 1.0) * 0.25;
     ragged = (${noise}(gp * 11.0) - 0.5) * near;
@@ -89,8 +96,8 @@ vec3 rubbleWall(vec2 p, vec2 fw, vec3 base, out float h) {
   float t = ${hash}(id.xy + id.z * 17.0 + 5.0);
   float u = ${hash}(id.xy + id.z * 11.0 + 23.0);
   vec3 stone = base * (0.7 + 0.5 * t);
-  stone = mix(stone, base * vec3(0.72, 0.79, 0.9), step(0.7, u) * 0.75);
-  stone = mix(stone, base * vec3(1.22, 1.06, 0.82), step(u, 0.16) * 0.8);
+  stone = mix(stone, base * vec3(0.78, 0.82, 0.88), step(0.7, u) * 0.7);
+  stone = mix(stone, base * vec3(1.14, 1.04, 0.88), step(u, 0.16) * 0.75);
   // The face of each stone: hammer-dressed, uneven.
   stone *= 0.92 + 0.16 * ${noise}(p * 23.0 + t * 9.0);
   float jw = 0.012;

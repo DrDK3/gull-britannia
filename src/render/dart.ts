@@ -1318,8 +1318,9 @@ export class DartScene {
           // style draws a shop's floor, so only a shop by rule takes it).
           if (listed?.front.timber && shopFront && winFlag > 0 && shopWall) wallStyle = WIN.timberDark + (winFlag % 1);
         } else if (!windows && !look) {
-          finish = spec?.masonry ? FINISH.masonry : FINISH.rubble; // Gull Britannia: (groundeye) St Saviour's stone
+          finish = FINISH.rubble;
         }
+        if (spec?.masonry) finish = FINISH.masonry; // Gull Britannia: (groundeye) St Saviour's stone
         if (spec?.stone || church || chapel) flags |= FLAG.noBoard; // Gull Britannia: (churches) no eaves board on a stone church
         // Gull Britannia: (the lead, O-11) nor across a listed front that stands under its own gable (Holset House, No. 13
         // the Quay): the board was a dark band across the gable's foot.

@@ -1803,7 +1803,7 @@ export class RoadNetwork {
           const k0k = K(k);
           const turfed = !!p.open && (k0k === KIND.kerb || k0k === KIND.pavement || k0k === KIND.wall || k0k === KIND.path);
           if (turfed || (p.open === 2 && k0k === KIND.carriageway)) {
-            kind.push(KIND.open, turfed && k0k !== KIND.path ? 0.85 : 0.12, p.flags);
+            kind.push(KIND.open, turfed && k0k !== KIND.path ? 0.54 : 0.14, p.flags);
             continue;
           }
           const kk = k0k;
@@ -2269,11 +2269,11 @@ export class RoadNetwork {
                   // Gull Britannia: (groundeye) a bed of chippings, each its own grey, one in some rust-brown (ground67/grain.ts),
                   // where a noise cut at its peaks left a few pale dashes on a smear.
                   float stoneT;
-                  float stoneK = rNear * (1.0 - smoothstep(0.35, 0.9, mppR * 50.0));
+                  float stoneK = rNear * (1.0 - smoothstep(0.35, 0.9, mppR * 60.0));
                   if (stoneK > 0.0) {
-                    float stoneD = gStones(xz * 50.0, stoneT);
+                    float stoneD = gStones(xz * 60.0, stoneT);
                     chip = stoneK * stoneD * step(0.86, stoneT);
-                    grain = stoneK * 2.4 * (stoneD * (0.55 + 1.3 * stoneT) - 0.6);
+                    grain = stoneK * 1.35 * (0.55 * (stoneD - 0.62) + (stoneT - 0.5) * stoneD);
                   }
                   grain += ((rNoise(xz * 13.0 + 3.1) - 0.5) * (1.0 - smoothstep(0.03, 0.08, mppR)) + 0.7 * (rNoise(xz * 4.7 + 1.3) - 0.5) * (1.0 - smoothstep(0.08, 0.22, mppR))) * rNear;
                   chipC = vec3(1.22, 1.0, 0.82);
@@ -2440,7 +2440,7 @@ export class RoadNetwork {
               if (rNearP > 0.0) {
                 float pm = length(fwidth(xz));
                 float pf1 = rNearP * (1.0 - smoothstep(0.05, 0.2, pm));
-                diffuseColor.rgb *= gGrain(xz * 74.0, 0.3, rNearP * (1.0 - smoothstep(0.35, 0.9, pm * 74.0)));
+                diffuseColor.rgb *= gGrain(xz * 90.0, 0.12, rNearP * (1.0 - smoothstep(0.35, 0.9, pm * 90.0)));
                 diffuseColor.rgb *= 1.0 + (0.2 * (rNoise(xz * 5.1 + floor(g) * 0.7) - 0.5) + 0.12 * (rNoise(xz * 17.0) - 0.5)) * pf1;
                 diffuseColor.rgb *= 1.0 - 0.14 * max(aaLine(abs(fract(g.x + 0.5) - 0.5), 0.0, 0.035), aaLine(abs(fract(g.y + 0.5) - 0.5), 0.0, 0.05)) * pf1;
               }

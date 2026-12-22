@@ -157,7 +157,7 @@ if (uGroundBox.z > 0.0) {
           // Fine tier. Gull Britannia: (groundeye) the chippings as a bed of stones, each its own grey (./grain.ts), worn
           // into the tar in places so that the black shows between; they were a few pale dashes on a smear.
           float rub = tNoise(gp * 5.3 + 1.1);
-          float chips = gGrain(gp * 52.0, 0.75 + 0.35 * rub, near * (1.0 - smoothstep(0.35, 0.9, mpp * 52.0)));
+          float chips = gGrain(gp * 60.0, 0.42 + 0.3 * rub, near * (1.0 - smoothstep(0.35, 0.9, mpp * 60.0)));
           float grit = (chips - 1.0) + (tNoise(gp * 17.0 + 3.7) - 0.5) * 0.35 * fine;
           tarC *= (1.0 + grit) * (1.0 + 0.16 * (rub - 0.5) * fine);
           // Cracks in the old tar, wandering mostly along the courses, and the seam round a patch.
@@ -236,7 +236,7 @@ if (uGroundBox.z > 0.0) {
           vec3 flagsC = flagC * (0.9 + 0.14 * mix(0.5, fh, near)) * (1.0 - 0.45 * fj);
           flagsC = mix(flagsC, vec3(0.4, 0.385, 0.36), step(0.975, fh) * near);
           // Gull Britannia: (groundeye) a flag's face: its own sand and grit, a stain or two, and the arris worn at each joint.
-          flagsC *= gGrain(gp * 74.0, 0.3, near * (1.0 - smoothstep(0.35, 0.9, mpp * 74.0)));
+          flagsC *= gGrain(gp * 90.0, 0.12, near * (1.0 - smoothstep(0.35, 0.9, mpp * 90.0)));
           flagsC *= 1.0 + (0.2 * (tNoise(gp * 5.1 + fid * 0.7) - 0.5) + 0.12 * (tNoise(gp * 17.0) - 0.5)) * fine;
           flagsC *= 1.0 - 0.14 * max(gJoint(fx, 0.035, qfw.x / 0.9), gJoint(q.y / 0.6, 0.05, qfw.y / 0.6)) * fine;
           float fcr = abs(tNoise(q * vec2(2.2, 3.1) + fid) - 0.5);
@@ -270,7 +270,7 @@ if (uGroundBox.z > 0.0) {
         // shader lays on the lanes across it. 0.254 is the terrain's own colour, which multiplies all of this.
         if (cind < 0.5) {
           float openH;
-          looseC = openGround(gp, near, mpp, 0.16, openH) / 0.254;
+          looseC = openGround(gp, near, mpp, mix(0.62, 0.14, smoothstep(0.0, -1.8, gs.a)), openH) / 0.254;
           looseC = mix(looseC, looseC * 0.75, puddle);
           gBumpH += gc.a * openH;
         } else if (near > 0.0) {

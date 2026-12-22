@@ -1070,7 +1070,7 @@ function kitFaces(mat: THREE.MeshStandardMaterial): void {
             float kb = kNoise(vKitP.xz * 0.5);
             diffuseColor.rgb *= 0.88 + 0.24 * kb;
             if (kNear > 0.0) {
-              diffuseColor.rgb *= gGrain(vKitP.xz * 74.0, 0.3, kNear * (1.0 - smoothstep(0.35, 0.9, kmpp * 74.0)));
+              diffuseColor.rgb *= gGrain(vKitP.xz * 90.0, 0.12, kNear * (1.0 - smoothstep(0.35, 0.9, kmpp * 90.0)));
               float kf = kNear * (1.0 - smoothstep(0.05, 0.2, kmpp));
               diffuseColor.rgb *= 1.0 + (0.2 * (kNoise(vKitP.xz * 5.1) - 0.5) + 0.12 * (kNoise(vKitP.xz * 17.0) - 0.5)) * kf;
               diffuseColor.rgb *= 1.0 - 0.3 * smoothstep(0.78, 0.84, kNoise(vKitP.xz * 1.3 + 8.0)) * kf;
