@@ -44,6 +44,8 @@ const FORWARD = new THREE.Vector3(0, 0, -1);
 /** The lamp: one turn of its shutter (s), and how dim it goes between (0 to 1). Slow: nothing strobes. */
 const LAMP_TURN_S = 2.4;
 const LAMP_LOW = 0.35;
+/** How far out of its glass towards the eye a lamp's glow is drawn (m): more than the glass's radius. */
+const LAMP_OUT_M = 0.3;
 
 /** A number from 0 to 1 for a puff, the same every frame (k: which puff; j: which of its numbers). */
 function part(k: number, j: number): number {
@@ -74,6 +76,8 @@ export class SamView {
   private readonly c = new THREE.Color();
   /** (launchers) The lamps' glows, a point a site (put far below the world when its site sleeps). */
   private readonly lamps: THREE.Points;
+  /** Each site's lamp in the scene while lit. */
+  private readonly lampAt: (THREE.Vector3 | undefined)[] = [];
 
   /** `drawn`: each site's practice launcher as the battery drew it (DartScene.practiceLaunchers). */
   constructor(sam: SamPractice, drawn: readonly PracticeDrawn[]) {
@@ -94,6 +98,20 @@ export class SamView {
     lg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(sam.runs.length * 3), 3));
     this.lamps = glowPoints(lg, { sizeM: 1.4, minPx: 3, maxPx: 18, colour: 0xff3424, alpha: 1 });
     this.lamps.name = 'sam-lamps';
+    // A point is tested for depth at its middle, which is inside the lamp's glass: each is drawn a little out of the
+    // glass towards the eye that draws it (the view's, or the water's mirror's).
+    const glow = this.lamps.onBeforeRender;
+    const toward = new THREE.Vector3();
+    this.lamps.onBeforeRender = (renderer, scene, camera, geometry, material, group) => {
+      const lp = this.lamps.geometry.getAttribute('position') as THREE.BufferAttribute;
+      this.lampAt.forEach((at, k) => {
+        if (!at) return lp.setXYZ(k, 0, -1e5, 0);
+        toward.copy(camera.position).sub(at).setLength(LAMP_OUT_M).add(at);
+        lp.setXYZ(k, toward.x, toward.y, toward.z);
+      });
+      lp.needsUpdate = true;
+      glow.call(this.lamps, renderer, scene, camera, geometry, material, group);
+    };
     this.lamps.frustumCulled = false;
     this.lamps.visible = false;
     this.group.add(this.lamps);
@@ -166,12 +184,10 @@ export class SamView {
       }
       // The lamp: lit while the site is awake, or at practice with a target.
       const lit = !!d?.lamp && (r.wake === 'awake' || r.state === 'tracking' || r.state === 'away');
-      const lp = this.lamps.geometry.getAttribute('position') as THREE.BufferAttribute;
       if (lit && d?.lamp) {
-        toScene(d.lamp.x, -d.lamp.z, d.lamp.y, this.v);
-        lp.setXYZ(k, this.v.x, this.v.y, this.v.z);
+        this.lampAt[k] = toScene(d.lamp.x, -d.lamp.z, d.lamp.y, this.lampAt[k] ?? new THREE.Vector3());
         anyLit = true;
-      } else lp.setXYZ(k, 0, -1e5, 0);
+      } else this.lampAt[k] = undefined;
       // The round in flight: its nose where the game has it, its flame behind, and the smoke it leaves.
       const R = r.round;
       site.flame.visible = false;
@@ -262,7 +278,6 @@ export class SamView {
     });
     this.lamps.visible = anyLit;
     if (anyLit) {
-      this.lamps.geometry.getAttribute('position').needsUpdate = true;
       const u = (this.lamps.material as THREE.ShaderMaterial).uniforms;
       u.uAlpha!.value = still ? 0.9 : LAMP_LOW + (1 - LAMP_LOW) * (0.5 + 0.5 * Math.cos((clock * 2 * Math.PI) / LAMP_TURN_S));
     }

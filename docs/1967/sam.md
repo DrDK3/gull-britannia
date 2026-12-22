@@ -139,6 +139,40 @@ is the game's (`SAM_FIGURES`, `samPractice.ts`).
 Open, for the owner: D118 (how often, and in which files) and D119 (whether a marked gull should cost more than a
 tumble and a rung): `reports/backlog.md`.
 
+## The battery stands to (agent launchers, O-79)
+
+The owner, 22 December 2026: "I want SAM modules to come to life as the gull passes - with random test firing". The
+driver is `src/gull/game/samPractice.ts` (the sites' waking, every launcher's lay), the mission's part
+`src/gull/game/samPlay.ts` (the radar's eye, each launcher's free lays), the drawing `src/render/battery/index.ts` and
+`src/gull/view/samView.ts`; the test is `tests/gull/samWake.test.ts`. Nothing new was read for this section: all of it
+is assumed (A), in the game's scale and for its comedy.
+
+| | What the game does | Confidence |
+| --- | --- | --- |
+| A site at readiness follows what its radar holds | A site wakes for a flying gull its radar holds for half a second within 330 m (the park) or 420 m (the hill), with the practice's rules of sight: flying, three degrees over its horizon, nothing in the way | A |
+| The guidance radar | Its aerials turn and nod to the gull (1.1 rad/s round, 0.7 up); the turntable stands | A (a real SNR turned its whole cabin's aerial post; the game turns the aerials only) |
+| The search radars | The hill's P-12 and the park's P-15 turn always, by the clock (still under reduced motion) | A |
+| Every launcher follows | Each comes round to the gull at the practice launcher's rates, from its own start (0.15 to 1.4 s after the waking) and a beat behind it (0.3 to 0.9 s), inside its stops (the hill's SM-63, 8 to 48°: past 48° its long missile's tail met the outriggers and the turf; the park's 8 to 58°) | A |
+| Stand-down | Five seconds after the gull is lost the launchers go home one by one, a second or so apart, and the aerial with them | A |
+| The klaxon | Twice, quick and lower than the practice's siren, when a site wakes after half a minute or more asleep | A |
+| The lamp | A red lamp on the control cabin's roof while the site is awake; it swells and fades over 2.4 s, steady under reduced motion | A |
+| A practice by waking | A waking is a practice, by a seeded draw, about one in two in free flight and one in four in Files 1, 3 and 4 (within their two), never within 75 s of the site's last, never with the rail empty | A |
+| A crew that stands by | A launcher whose revetment a gull stands in does not move until it has gone | A |
+
+**Where each launcher may go.** No launcher swings where its missiles or its beam would meet anything drawn: the
+mission works out, on the world, where each may be laid (72 bearings by 6° of lift) as the gull nears the site, and a
+launcher that would pass through a fouled lay goes the other way round, lifts first, or stays. On the real town every
+launcher's pose at rest is free and most of its sky is open; the hill's 48° row is fouled behind most of them (its
+tails in the turf).
+
+**How high a nose goes.** At full lift on any bearing the highest missile's nose is 8.6 m over datum in the park
+(5.6 m over its launcher's ground) and 169.4 m on the hill (8.1 m over its ground of 161.2 m). The jets' line is 44 m
+over datum at the harbour, and its nearest point of `RIVER_PATH` is 289 m from the park and 1,138 m from the hill; the helicopters' stations are open water
+more than 250 m from either site, at 84 m.
+
+Open, for the owner: D154 (how often a waking is a practice, and the gap), D155 (which files wake and fire), D156
+(only the practice launcher fires): `reports/backlog.md`.
+
 ## Paint
 
 Garrison green (`GARRISON_GREEN`) on every vehicle, cabin and launcher, as the garrison's motors are: no number and no

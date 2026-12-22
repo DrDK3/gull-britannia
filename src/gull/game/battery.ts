@@ -21,8 +21,9 @@
  *
  * One set of figures for each thing, from which both its solid parts (the bake's `battery` list, through
  * src/gull/view/heightCapture.ts sceneryLists) and its drawing (src/render/battery/) are made, so that what is drawn is
- * what the gull meets: the plant's way (./plant.ts). Solid: a launcher's base, outriggers and turntable, a missile on
- * its rail as a chain of boxes along it (a gull can land on one), a revetment as two courses of boxes, every cabin,
+ * what the gull meets: the plant's way (./plant.ts). Solid: a launcher's base, outriggers and turntable (a missile on
+ * its rail is a chain of boxes along it, a gull can land on one, but every one is the practice driver's mover, laid
+ * with its launcher, and none is in the bake's list: ./samPractice.ts, agent launchers), a revetment as two courses of boxes, every cabin,
  * van, trailer and generator, a transloader's chassis and its missile, the radar's mast (a post). Drawing only: the
  * launch beams and their rams, fins, aerials and their elements, the radar's troughs and dishes, cables, the track, the
  * wire and its posts.
