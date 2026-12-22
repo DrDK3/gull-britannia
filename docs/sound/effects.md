@@ -26,32 +26,96 @@ real thing measures, and every family is rendered to files a person can play: `t
 ## Takes and the bake (`fx/bake.ts`)
 
 Each effect is an `FxDef`: how long it may be, its rate (24 kHz by default, 32 kHz for the bright ones, 16 kHz for the
-dull and far), how many takes (3 to 10), its loudness (the loudest 400 ms, LUFS), and a spread (each play's rate,
+dull and far), how many takes (3 to 16, the most for what is heard most), its loudness (the loudest 400 ms, LUFS), and a spread (each play's rate,
 level and brightness vary). A take is made from a seed of its name and number, trimmed, its trailing silence cut, its
 edges ramped (1.5 ms in, 6 ms out), and levelled to its loudness under a sample peak of −3 dBFS. No two takes of a
-sound correlate above 0.9 (`tests/gull/foley.test.ts`), and a play never repeats the take before it.
+sound correlate above 0.9 (`tests/gull/foley.test.ts`), and a play is never one of the last few (half of the takes: `TakeBag`, `fx/strew.ts`).
 
 ## The families
 
 | Family | Made as | Checked against the world |
 | --- | --- | --- |
-| The gull's calls | kyow notes (a head-down note, then three or four kyows rising to a break and falling), the long call, mew, alarm (harsh, with subharmonics), begging, a flock in stereo, a far gull dulled | energy 1 to 4 kHz over 60 per cent of every take; a kyow 0.2 to 0.34 s |
+| The gull's calls | kyow notes (a head-down note, then three or four kyows rising to a break and falling), the long call, mew, alarm (harsh, with subharmonics), begging, a flock in stereo, a far gull that is one of seven things a gull says (the air dulls it, not the model) | energy 1 to 4 kHz over 60 per cent of every take; a kyow 0.2 to 0.34 s |
 | Wings and feet | a wingbeat as a push of air (low thump and a band of noise that sweeps with the stroke); take-off as a hop, scrabble and hard beats; feet as a pad and a claw on each surface's modes | slate's centroid over 2 kHz, planks' under 1 kHz |
 | Water | splash: a slap, a low thump first, a cavity's bubble, spray 20 to 35 ms later, a slosh and seventy bubbles; plop, paddle, skim, laps at a quay and a hull, drip, mud's pops | broadband, the first 30 ms lower in centroid than the rest |
 | People | wordless voices through a man's or a woman's formants (D152); "Oi" a shout; talk too far for words; pea whistles with the pea's warble; boots, a kick, a throw; a dog; tea, a samovar, a kettle; the wireless as a band and a voice through a small speaker | a man's shout f0 140 to 260 Hz, energy 400 Hz to 3 kHz over 60 per cent |
 | Machines | car horn (a buzzing diaphragm), jets approaching, passing and away, their wash and a strike; the tank's turret and gun (crack, blast, echoes off the hills); a hand siren; a missile's launch and pass; steam whistles; the diesel's two-tone horn; doors slammed along a train, rail joints, brakes; bells (a cast bell's partials, a handbell's); halyards, creaks, a yard's mallet, saw and plate; S-197's crate, winch, hatch, pump; chains, a ramp, the searchlight's arc | each by its own physics; see the table below |
-| Cues | delivered: a rubber stamp; an order done: a pencil's tick and a desk bell; tagged: a camera's shutter; award: medals and a handbell; the ladder up: handbell, two bells and a rattle, the alarm bell and a drum, the alarm bell and a klaxon; down: wood blocks falling, and at calm a shuffle of paper | none is in a key (struck wood, inharmonic bells, paper) so none fights the music |
+| Cues | delivered: a rubber stamp; an order done: a pencil's tick and two taps of its end; tagged: a camera's shutter; award: medals and a handbell; the ladder up: wood blocks rising, a drum under the klaxon, the klaxon twice; down: wood blocks falling, and at calm a shuffle of paper | none is in a key, so none fights the music; none that play repeats rings a bell (the lead, O-80: an order is done seven times in File 1's first 99 s), and `tests/gull/foley.test.ts` measures the ring after the strike |
 
-## Beds (`fx/beds.ts`)
+## Beds (`fx/beds.ts`, `fx/strew.ts`)
 
-A bed is layers of texture, each a seamless loop (crossfaded end into start) baked once at a low rate, played from a
-random point, through a filter and a level that follow its tone (and an engine's rate that follows its speed), and
-one-shots scattered through it from the effects' takes, sometimes in bursts (boots in step, a dog barking twice, gulls
-answering). A bed's layers have lengths with no common factor (9.7 s and 13.3 s for the water), every texture carries
-its own slow wander, and the one-shots fall at random: no 10 s of a scene correlates with the next 10 s above 0.25.
+A bed is layers of texture, each a seamless loop (crossfaded end into start), played from a random point through a
+filter and a level that follow its tone, and one-shots scattered through it from the effects' takes. Nothing that an
+ear could know again is baked into a loop: the `murmur` had snatches of talk in it, the same ones every 11 s, and they
+are gone (`tests/gull/sound.test.ts` holds its level even). The rules of scattering are in one place, for the engine,
+the offline schedule and the renderer:
 
-New beds: `src_road` (a car or bus near the gull), `bed_halyards`, `bed_stream`, `bed_yard`, `bed_station`,
-`bed_post`, and `bed_trees` (made, not yet asked for).
+- A thing that calls does so in **spells** (`spell`) with silences between. `greet` is how likely a spell is on as the
+  gull arrives, so that a place is known for what it is.
+- Through a spell it keeps its **bearing on the compass**: it goes round the gull's head as the gull turns. Where a
+  spell is one creature's (`one`) it keeps its distance and its pitch too. The next spell is another, somewhere else.
+- It is **far** (`far`): as likely 40 to 80 m off as 150 to 300, quieter by (near/d)^0.6 and duller by the air (`airAt`).
+- No bell and no ringing metal in any bed but the boom's own buoy (the test goes by name).
+
+### The kinds of place (`soundscape.ts` `habitats`)
+
+| Bed | Where (the sense that asks for it) | What is in it |
+| --- | --- | --- |
+| `bed_gardens` | roofs without a crowd (`built`, `people`) | sparrows, a blackbird, a wood pigeon, a far dog, a gate |
+| `bed_roofs` | over any roofs by day | swifts |
+| `bed_towers` | the church towers, the castles, the College (`PLACES`, placed) | jackdaws |
+| `bed_wood` (over `bed_trees`, the leaves) | crowns covering the ground (`trees`) | chiffchaff, great tit, wren, wood pigeon; rooks far; a buzzard, a pigeon's clatter, seldom |
+| `bed_night` | woods, gardens and fields after dark | a tawny owl, seldom |
+| `bed_fields` | open land 16 to 45 m and more over the river, neither roofs nor trees (`field`) | grass; a skylark up for a minute or two; sheep; a cow; a tractor, seldom |
+| `bed_creek` | tidal flats about (`mud`), louder as they are bare (`bare`) | curlew, oystercatchers, redshank, a heron seldom, the mud ticking |
+| `bed_quay` | a made edge at a quay's height (`quay` with `shore`) | a fender rubbing, a line taking up, a dinghy knocking, feet on boards |
+| `bed_reach` | open river | a launch's engine a long way off, a tern |
+| `bed_surf` | rock or beach south of the castles (`surf`), heard to 200 m | waves 8 to 12 s apart and a second set round the point; kittiwakes |
+| `bed_swell` | the Range (`sea`) | the swell's breath |
+| `bed_dawn` | File 5 | two blackbirds, a wren, a pigeon, 100 to 500 m off |
+
+### The models
+
+Everything here is **from memory** of the creature and of its sonogram; nothing was read off a recording. The notes are
+made by `fx/song.ts` (a phase run along a pitch contour with a trill, a little second and third harmonic, and breath in
+the note's own band); the harsh ones are voices through a throat (`fx/voice.ts`). A take is a phrase, and takes differ
+in what is sung.
+
+| Sound | The model |
+| --- | --- |
+| `sparrow` | one to three birds; four calls ("chirrup" in two humps, "cheep", "chissick" with its tick, a dipping note), 2.5 to 6 kHz, 0.05 to 0.18 s, each bird keeping mostly to one |
+| `blackbird` | three to seven fluted notes sliding over a scale of seven between 1.55 and 2.8 kHz, then most times a quiet scribble at 4 to 7 kHz |
+| `wood_pigeon` | five notes near 500 Hz, the second and third long, a slow flutter and the breath of a bottle |
+| `swifts` | two to six birds, each scream trilled 105 to 150 a second round 4.7 to 6 kHz, dropping by a tenth in pitch as they cross from one side to the other |
+| `jackdaw`, `rook` | a voice at 1.1 falling to 0.7 kHz, a tenth of a second; one at 0.5 kHz, rough, a third of a second |
+| `chiffchaff` | two notes in no order, three a second, each a steep fall to about 5.2 or 4.2 kHz |
+| `great_tit` | a high thin note and a lower full one, four to eight times; each take its own pair, one in four with three notes |
+| `wren` | run, trill (17 to 24 a second), run, most times another trill: up to 4.6 s |
+| `buzzard` | one note up to 2.7 kHz and falling for a second |
+| `owl` | a hoot at 0.8 kHz, 2 to 3 s, a swallowed note and a long shaken one; one take in three the hen's "kewick" |
+| `skylark` | six seconds of short figures, each two to eight times over, 8 to 14 notes a second, 2.3 to 6 kHz; takes overlap while the bird is up |
+| `curlew` | "cour-lee", 1.15 to 2.3 kHz, or the bubbling song quickening into a trill |
+| `oystercatcher`, `redshank` | "kleep" at 2.9 kHz, one bird's or a party's piping that quickens and slackens; "teu-hu-hu" falling from 3.2 kHz |
+| `heron`, `kittiwake`, `tern` | a harsh bark at 0.35 kHz; two quick notes and a long nasal one; a dragged "kee-yaarr" or "kik-kik" |
+| `sheep`, `cow` | a voice shaken 6.5 to 9 times a second, ewes near 200 Hz and lambs near 380; a voice at 0.1 kHz whose mouth opens |
+| `wave` | seven seconds: brown noise whose band opens as the face steepens, a weight under 160 Hz and white water that loses its top first, spray, a thinning hiss and bubbles as it drains; one in three breaks twice |
+| `swell_breath` | one low breath, 140 to 400 Hz, 4 to 6 s |
+| `fender_rub`, `dinghy_knock`, `boards`, `gate_far` | stick and slip 26 to 48 times a second through 0.3 to 0.6 kHz; planks' modes at 145, 262, 455 and 910 Hz, nothing that rings |
+| `launch_far`, `tractor_far` | separate firings (11 to 19 and 24 to 34 a second) through a pipe, cut at 1 to 1.4 kHz, brought and taken by the air |
+| `wind_gust` | in stereo, reaching one ear a third of a second or so before the other, opening as it comes |
+
+### What was wrong with the most-heard sounds
+
+| Sound | Before | Now |
+| --- | --- | --- |
+| `lap`, `lap_hull` | 22 kHz; 4 kHz octave 32 dB under the loudest and 8 kHz 40 under: a knock, not water; 8 takes | 32 kHz; the broken lip's hiss and falling drops; one in four doubled; 14 and 10 takes |
+| `gull_far` | 16 kHz, cut at 3.2 kHz in the bake and again by the air; 6 takes of three calls | 32 kHz, dulled by the air alone; 14 takes of seven calls |
+| the wind | both ears swelling at once (`moving`); nothing over 3 kHz | gusts 0.6 s later in the right ear, `wind_gust` one-shots from either side, `wind_top` over 3 kHz, `wind_hi` at 32 kHz |
+| `voice_far` | 22 kHz, cut at 2.2 kHz and again by the air; 10 takes of one length | 32 kHz, 14 takes of 0.7 to 2 s |
+| `squawk` | 5 takes of one phrase | 10 takes of five phrases, 32 kHz |
+| `flap` | 6 takes within 13 per cent of each other in length | 16 takes, the stroke's length, depth, band and upstroke all free; heard about 330 times a minute on the wing |
+| `takeoff` | 4 alike, heard 8 times a minute | 10, feet together or running, three beats or four |
+| `leaves`, `wash`, `crackle` | 11 to 22 kHz | 32 kHz |
 
 ## The hall (`fx/hall.ts`)
 
@@ -70,18 +134,56 @@ compressor (2:1 from −20 dB), then the effects volume, the master volume and t
 Measured (`tools/foley/audition.sh`, the scene renderer mixing as the engine does, at the default volumes, before the
 glue and limiter):
 
-| Scene, one minute | Integrated | Short-term max | True peak | 10 s against the next |
-| --- | ---: | ---: | ---: | ---: |
-| The Boat Float on a calm morning | −22.0 LUFS | −17.7 | −2.8 dBTP | 0.10 |
-| High over the river in a breeze | −23.1 LUFS | −20.7 | −2.9 dBTP | 0.01 |
-| Below decks in S-197 | −22.6 LUFS | −18.0 | −0.5 dBTP (the hatch; the limiter takes it) | 0.25 |
+| Scene | LUFS | dBTP | Beds: dB RMS at the bus (scattered sounds in the minute) | Octaves from 63 Hz (dB) | Soonest a take came again |
+| --- | ---: | ---: | --- | --- | --- |
+| journey (180 s) | −29.3 | −8.4 | see below | −2/-0/-0/0/-3/-4/-5/-11 | flap, 8.0 s |
+| quay | −25.7 | −3.9 | road:car -30 (0), bed_town -38 (55), bed_water -38 (43), bed_wind -43 (3), bed_gardens -43 (22), bed_gulls -46 (6), halyards -53 (20), stream -53 (0), bed_reach -58 (9) | −9/0/-6/-12/-10/-13/-12/-25 | boot, 2.6 s |
+| moorings | −32.7 | −12.6 | bed_wind -39 (3), bed_reach -41 (11), bed_river -45 (8), bed_gulls -46 (12), halyards -46 (22), bed_air -52 (0) | −4/-1/0/-0/-1/-3/-7/-15 | lap, 8.0 s |
+| river | −30.5 | −8.2 | bed_wind -38 (3), bed_gulls -43 (8), bed_air -48 (0), bed_reach -48 (3) | −6/-3/-2/-1/0/-2/-3/-13 | flap, 6.9 s |
+| street | −29.8 | −13.6 | bed_town -34 (63), road:car -39 (0), bed_gardens -42 (15), bed_wind -43 (3), bed_gulls -52 (13) | −3/0/-1/-5/-10/-13/-13/-24 | boot, 3.4 s |
+| gardens | −35.1 | −5.6 | bed_gardens -42 (12), bed_wind -42 (3), bed_gulls -50 (14), bed_roofs -53 (3), bed_wood -56 (15) | −6/-3/-2/0/-6/-8/-7/-14 | gull_far, 33.0 s |
+| tower | −30.9 | −7.1 | bed_town -36 (44), bed_wind -41 (3), tower:saviours -41 (6), bed_gardens -46 (18), bed_gulls -48 (13), bed_roofs -48 (2) | −2/0/-1/-3/-6/-8/-9/-13 | boot, 4.5 s |
+| wood | −31.1 | −16.8 | bed_wind -40 (4), bed_wood -40 (19), bed_trees -41 (0), bed_air -52 (0), bed_gulls -56 (9) | −7/-5/-3/0/-7/-8/-2/-5 | chiffchaff, 55.6 s |
+| field | −31.4 | −14.5 | bed_fields -37 (15), bed_wind -39 (4), bed_air -54 (0), bed_gulls -61 (10) | −3/0/-2/-2/-3/-2/-1/-6 | tractor_far, 27.5 s |
+| creek | −33.8 | −8.5 | bed_creek -40 (44), bed_wind -44 (0), bed_water -51 (43), bed_gulls -52 (16), bed_wood -52 (17), bed_trees -62 (0) | −5/-3/-2/-4/-3/0/-0/-8 | mud_pop, 7.8 s |
+| cliff | −30.1 | −4.9 | bed_surf -34 (15), bed_wind -39 (4), bed_gulls -45 (9), tower:castle -45 (15), bed_water -50 (43), bed_swell -52 (7), bed_river -59 (10) | −0/0/-0/-1/-3/-7/-10/-18 | lap, 8.1 s |
+| range | −31.8 | −15.1 | bed_swell -34 (8), bed_wind -39 (3), bed_gulls -43 (13), bed_river -44 (8) | 0/-0/-1/-2/-4/-6/-10/-19 | swell_breath, 39.7 s |
+| dawn | −32.7 | −15.6 | bed_fog -35 (2), bed_dawn -42 (13), bed_wind -44 (0), bed_gulls -46 (10), bed_air -54 (0), bed_river -56 (0) | −1/-4/-3/-8/-6/0/-9/-22 | blackbird, 47.0 s |
+| night | −31.8 | −18.8 | bed_wind -38 (4), bed_trees -40 (0), bed_night -54 (1), bed_gulls -59 (13) | −4/-1/0/-1/-4/-5/-4/-3 | gull_far, 24.9 s |
+| below | −22.7 | −2.6 | sub:s197 -28 (0), bed_hull -29 (39), bed_boots_steel -38 (104), bed_water -55 (47), bed_wind -59 (2) | 0/-3/-10/-14/-10/-12/-19/-45 | boot_steel, 2.1 s |
 
-In the browser (`tools/measure-sound.cjs`): 163 sounds measured, none failed; loudest peaks one-shots −3.0, beds −4.1,
-the worst-case mix −3.2 dBFS through the master chain.
+A take that comes again is never the same sound: its pitch, level, brightness, distance and side are drawn afresh each
+time. A bed's textures come round every 4 to 13 s, and hold nothing but noise.
 
-What is left against the targets: the scenes are weighted low (the 4 and 8 kHz octaves 10 to 30 dB under the 125 Hz
-one, where pink would have them level); the brief asked for something in every octave, which there is, but a brighter
-wind and water would be nearer pink.
+The journey, by tens of seconds (the four loudest beds, dB RMS at the bus):
+
+```
+    0 s  the Embankment’s rail              -25.1 LUFS  bed_town -27, bed_water -35, bed_wind -39, post:station -42
+   10 s  off over the moorings              -26.4 LUFS  bed_town -29, bed_wind -39, bed_water -42, bed_river -47
+   20 s  low over the moorings              -35.7 LUFS  bed_wind -40, bed_air -50, bed_river -51, halyards -53
+   30 s  mid-river, climbing                -27.5 LUFS  bed_town -34, station -37, bed_wind -41, bed_reach -47
+   40 s  Kingswear’s roofs                  -31.6 LUFS  bed_wind -40, bed_wood -42, bed_gardens -43, bed_fields -43
+   50 s  the wood above Kingswear           -28.7 LUFS  bed_wood -36, bed_wind -39, bed_trees -41, bed_air -50
+   60 s  back over the river, high          -30.7 LUFS  bed_wind -39, bed_wood -41, bed_trees -45, bed_gardens -47
+   70 s  the gardens on the hill            -30.2 LUFS  bed_gardens -37, bed_wind -40, bed_roofs -48, bed_gulls -49
+   80 s  the gardens on the hill            -30.5 LUFS  bed_gardens -38, bed_wind -40, bed_trees -50, bed_air -50
+   90 s  the hill’s fields                  -30.9 LUFS  bed_wind -39, bed_fields -40, bed_wood -48, bed_trees -50
+  100 s  the hill’s fields                  -29.2 LUFS  bed_fields -35, bed_wind -39, bed_air -50, bed_gulls -54
+  110 s  down to the creek                  -31.2 LUFS  bed_wind -39, bed_fields -41, bed_wood -48, bed_gardens -49
+  120 s  Old Mill Creek at low water        -29.3 LUFS  bed_creek -36, bed_wind -40, bed_water -45, bed_gulls -46
+  130 s  Old Mill Creek at low water        -33.3 LUFS  bed_wind -40, bed_creek -44, bed_water -48, bed_trees -50
+  140 s  down river                         -29.8 LUFS  bed_town -39, bed_wind -39, bed_wood -43, bed_trees -43
+  150 s  the castle’s rocks                 -27.0 LUFS  bed_surf -32, bed_wind -39, bed_wood -40, bed_trees -41
+  160 s  out into the Range                 -31.8 LUFS  bed_swell -37, bed_wind -40, bed_river -47, bed_surf -49
+  170 s  the Range                          -32.0 LUFS  bed_swell -35, bed_wind -41, bed_river -45, bed_air -50
+```
+
+In the browser (`tools/measure-sound.cjs`): 208 sounds measured, none failed; loudest peaks one-shots −3.0, beds −4.6,
+the worst-case mix −3.3 dBFS through the master chain. A bed whose creature calls seldom (the owl) is listened to for up
+to four minutes before it is called silent.
+
+What is left against the targets: every place has something in every octave to 8 kHz, but the streets, the quay and the
+open water are still weighted low there (18 to 25 dB under their loudest octave; woods, fields and the creek 5 to 8).
 
 ## Every effect, measured
 
@@ -89,122 +191,154 @@ From `npx tsx tools/foley/measure.ts --md` (Node, this machine):
 
 | Sound | Takes | Loudest 400 ms (LUFS) | True peak (dBTP) | Crest (dB) | Centroid (Hz) | Octaves 63/125/250/500/1000/2000/4000/8000 (dB) | Length (s) | Takes alike (max) | Bake (ms a take) |
 | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: |
-| squawk | 5 | -16.0..-16.0 | -5.3 | 13.1 | 2131 | -60/-55/-46/-18/0/-2/-1/-16 | 1.09 | 0.12 | 38.7 |
-| long_call | 4 | -16.0..-16.0 | -6.0 | 14.1 | 1966 | -60/-55/-45/-10/0/-4/-3/-17 | 2.48 | 0.08 | 14.1 |
-| gull_mew | 4 | -18.0..-18.0 | -9.1 | 10.7 | 1503 | -60/-59/-50/-38/-1/0/-12/-28 | 0.55 | 0.27 | 3.4 |
-| gull_alarm | 4 | -18.2..-17.0 | -3.0 | 15.6 | 1399 | -55/-45/-23/-3/0/-4/-9/-20 | 0.82 | 0.20 | 9.7 |
-| gull_beg | 3 | -22.0..-22.0 | -15.9 | 9.2 | 2955 | -60/-60/-58/-49/-39/-3/0/-29 | 1.01 | 0.16 | 3.1 |
-| flock | 4 | -16.0..-16.0 | -3.9 | 15.7 | 1663 | -59/-52/-38/-17/0/-2/-7/-23 | 1.69 | 0.06 | 21.8 |
-| gull_far | 6 | -24.0..-24.0 | -15.8 | 9.9 | 1562 | -60/-60/-57/-31/-1/-2/-10/-35 | 1.31 | 0.22 | 5.7 |
-| flap | 6 | -24.0..-24.0 | -3.6 | 17.8 | 1109 | -10/-6/-3/0/-1/-4/-7/-12 | 0.28 | 0.21 | 5.8 |
-| takeoff | 4 | -25.1..-22.9 | -2.9 | 24.7 | 1338 | -13/-9/-6/-3/-3/0/-8/-16 | 0.85 | 0.30 | 7.0 |
-| land | 4 | -22.0..-22.0 | -3.9 | 17.0 | 831 | -1/-2/-5/-4/-2/-3/-7/-13 | 0.42 | 0.31 | 0.6 |
-| bonk | 4 | -25.5..-22.4 | -3.0 | 16.3 | 149 | -25/0/-40/-35/-23/-35/-33/-43 | 0.21 | 0.87 | 8.4 |
-| tumble | 3 | -18.3..-18.0 | -3.0 | 16.6 | 1273 | -15/-9/-7/-2/0/-4/-8/-15 | 1.14 | 0.05 | 7.6 |
+| squawk | 10 | -16.0..-16.0 | -5.7 | 13.3 | 2186 | -59/-56/-48/-20/0/-3/-1/-14 | 1.10 | 0.13 | 14.3 |
+| long_call | 5 | -16.0..-16.0 | -5.9 | 14.2 | 2053 | -60/-55/-46/-11/0/-3/-2/-15 | 2.65 | 0.05 | 17.4 |
+| gull_mew | 8 | -18.0..-18.0 | -9.2 | 10.3 | 1485 | -60/-60/-50/-39/0/-1/-11/-26 | 0.60 | 0.35 | 3.6 |
+| gull_alarm | 4 | -17.5..-17.0 | -2.9 | 15.2 | 1419 | -56/-46/-23/-3/0/-4/-9/-19 | 0.80 | 0.16 | 7.1 |
+| gull_beg | 3 | -22.0..-22.0 | -15.7 | 9.2 | 2922 | -60/-60/-59/-49/-40/-3/0/-28 | 0.99 | 0.16 | 3.8 |
+| flock | 4 | -16.0..-16.0 | -3.9 | 15.7 | 1663 | -59/-52/-38/-17/0/-2/-7/-23 | 1.69 | 0.06 | 14.5 |
+| gull_far | 14 | -24.0..-24.0 | -10.0 | 11.4 | 1963 | -60/-60/-54/-30/-6/-3/-6/-21 | 1.23 | 0.17 | 7.8 |
+| flap | 16 | -24.0..-24.0 | -3.3 | 17.6 | 1150 | -11/-5/-3/0/-1/-4/-7/-11 | 0.28 | 0.24 | 1.4 |
+| takeoff | 10 | -26.2..-21.6 | -2.9 | 24.8 | 1198 | -11/-6/-4/-2/-2/-2/-7/-14 | 0.92 | 0.34 | 5.2 |
+| land | 8 | -22.0..-22.0 | -3.7 | 16.7 | 848 | -1/-3/-5/-4/-2/-3/-7/-13 | 0.41 | 0.35 | 0.6 |
+| bonk | 4 | -25.5..-22.4 | -3.0 | 16.3 | 149 | -25/0/-40/-35/-23/-35/-33/-43 | 0.21 | 0.87 | 3.2 |
+| tumble | 3 | -18.0..-18.0 | -3.5 | 16.2 | 1310 | -16/-12/-8/-3/0/-4/-8/-15 | 1.05 | 0.05 | 7.0 |
 | feathers | 3 | -20.0..-20.0 | -2.8 | 17.4 | 1855 | -46/-39/-30/-22/0/-4/-7/-13 | 0.80 | 0.24 | 3.8 |
 | grab | 4 | -26.9..-23.4 | -2.3 | 21.3 | 3790 | -52/-46/-38/-29/-20/-13/0/-11 | 0.14 | 0.54 | 0.3 |
-| gulp | 3 | -29.5..-22.6 | -2.7 | 21.0 | 1244 | -27/-1/-4/-6/-15/-17/-2/-25 | 0.44 | 0.53 | 13.4 |
-| poop | 4 | -26.0..-26.0 | -4.8 | 16.3 | 1925 | -40/-32/-23/-5/0/-1/-5/-10 | 0.13 | 0.30 | 1.6 |
+| gulp | 3 | -29.5..-22.6 | -2.7 | 21.0 | 1244 | -27/-1/-4/-6/-15/-17/-2/-25 | 0.44 | 0.53 | 6.6 |
+| poop | 4 | -26.0..-26.0 | -4.8 | 16.3 | 1925 | -40/-32/-23/-5/0/-1/-5/-10 | 0.13 | 0.30 | 0.5 |
 | splat | 5 | -28.5..-25.2 | -2.9 | 16.6 | 728 | -2/-1/-3/-8/-10/-5/-7/-10 | 0.10 | 0.55 | 0.4 |
-| step_roof | 6 | -30.0..-30.0 | -7.7 | 16.6 | 2475 | -55/-54/-52/-46/-25/0/-8/-32 | 0.07 | 0.72 | 1.4 |
-| step_quay | 6 | -31.0..-31.0 | -4.4 | 16.5 | 1508 | -29/-29/-28/-23/-4/-2/-12/-25 | 0.03 | 0.75 | 1.5 |
-| step_wood | 6 | -30.0..-30.0 | -6.1 | 16.3 | 300 | -40/-6/-2/-4/-13/-59/-60/-60 | 0.16 | 0.82 | 2.4 |
-| step_steel | 6 | -30.0..-30.0 | -16.5 | 13.3 | 1461 | -60/-60/-58/-10/-2/-3/-14/-55 | 0.40 | 0.31 | 1.8 |
+| step_roof | 10 | -30.0..-30.0 | -5.0 | 17.3 | 2481 | -55/-54/-52/-47/-30/0/-8/-30 | 0.07 | 0.81 | 1.4 |
+| step_quay | 10 | -31.0..-31.0 | -4.4 | 16.4 | 1516 | -29/-30/-30/-21/-4/-3/-12/-25 | 0.03 | 0.75 | 1.4 |
+| step_wood | 10 | -30.0..-30.0 | -6.1 | 16.1 | 296 | -36/-6/-2/-5/-13/-59/-60/-60 | 0.16 | 0.82 | 1.3 |
+| step_steel | 10 | -30.0..-30.0 | -16.5 | 13.2 | 1475 | -60/-60/-56/-8/-3/-2/-14/-56 | 0.40 | 0.52 | 1.8 |
 | step_mud | 6 | -30.0..-30.0 | -11.8 | 13.7 | 563 | -38/-29/-13/0/-8/-22/-35/-42 | 0.24 | 0.48 | 0.3 |
-| splash | 4 | -22.0..-17.7 | -3.0 | 19.5 | 2189 | -6/-4/-1/-2/-8/-12/-9/-6 | 0.97 | 0.27 | 5.1 |
-| plop | 5 | -23.7..-22.6 | -3.0 | 19.3 | 1812 | -51/-47/-39/-28/-5/-1/-15/-48 | 0.28 | 0.81 | 0.3 |
-| paddle | 6 | -28.0..-28.0 | -9.0 | 15.9 | 945 | -10/-6/-5/-1/0/-5/-10/-16 | 0.23 | 0.20 | 0.5 |
+| splash | 4 | -22.0..-17.7 | -3.0 | 19.5 | 2189 | -6/-4/-1/-2/-8/-12/-9/-6 | 0.97 | 0.27 | 5.2 |
+| plop | 5 | -23.7..-22.6 | -3.0 | 19.3 | 1812 | -51/-47/-39/-28/-5/-1/-15/-48 | 0.28 | 0.81 | 0.4 |
+| paddle | 6 | -28.0..-28.0 | -9.0 | 15.9 | 945 | -10/-6/-5/-1/0/-5/-10/-16 | 0.23 | 0.20 | 0.6 |
 | skim | 4 | -22.0..-22.0 | -8.4 | 15.9 | 4748 | -30/-23/-14/-4/0/-2/-3/-2 | 0.50 | 0.07 | 1.6 |
-| lap | 8 | -26.0..-26.0 | -7.8 | 19.4 | 256 | -14/-7/0/-12/-18/-25/-32/-40 | 1.04 | 0.66 | 3.3 |
-| lap_hull | 6 | -26.0..-26.0 | -6.5 | 19.4 | 148 | -12/0/-10/-19/-24/-31/-39/-46 | 1.02 | 0.24 | 3.3 |
-| drip | 5 | -26.0..-26.0 | -3.5 | 14.7 | 2530 | -57/-57/-52/-45/-26/-1/-12/-42 | 0.04 | 0.58 | 0.1 |
-| mud_pop | 6 | -28.0..-28.0 | -9.4 | 12.8 | 1269 | -51/-44/-31/-11/-3/-6/-18/-43 | 0.14 | 0.42 | 0.2 |
-| oi | 5 | -16.0..-16.0 | -4.2 | 10.7 | 732 | -54/-35/-13/0/-5/-13/-18/-31 | 0.35 | 0.47 | 4.3 |
-| shoo | 5 | -17.0..-17.0 | -5.0 | 13.2 | 2206 | -47/-14/0/-4/-15/-5/-2/-6 | 0.48 | 0.15 | 16.6 |
-| huh | 5 | -20.0..-20.0 | -5.9 | 11.9 | 742 | -45/-26/-7/0/-2/-12/-16/-25 | 0.31 | 0.75 | 5.3 |
-| gasp | 5 | -21.0..-21.0 | -4.4 | 12.3 | 1217 | -38/-29/-19/-2/-2/-5/-9/-18 | 0.21 | 0.24 | 4.0 |
-| whoop | 4 | -18.0..-18.0 | -6.8 | 10.7 | 578 | -60/-54/-35/0/-12/-27/-28/-44 | 0.45 | 0.70 | 14.1 |
-| tell | 4 | -22.0..-22.0 | -5.3 | 15.5 | 1673 | -13/-13/-9/0/-5/-2/-3/-11 | 0.28 | 0.15 | 7.7 |
-| voice_far | 10 | -26.0..-26.0 | -6.9 | 16.2 | 791 | -47/-21/-5/-1/-12/-12/-12/-25 | 0.97 | 0.15 | 8.8 |
-| shout_far | 5 | -22.0..-22.0 | -10.3 | 11.0 | 809 | -60/-31/-12/-3/0/-17/-25/-43 | 0.60 | 0.37 | 4.9 |
-| wireless | 4 | -28.0..-28.0 | -8.9 | 24.1 | 1527 | -44/-25/-13/0/-7/-1/-5/-23 | 3.00 | 0.08 | 21.9 |
-| whistle | 5 | -18.0..-18.0 | -14.4 | 6.2 | 2770 | -60/-60/-60/-58/-48/0/-9/-30 | 0.68 | 0.19 | 4.5 |
-| whistle_far | 4 | -24.0..-24.0 | -18.8 | 7.6 | 2513 | -60/-60/-60/-55/-45/0/-21/-48 | 0.48 | 0.15 | 2.4 |
-| guard_whistle | 3 | -18.0..-18.0 | -14.5 | 6.4 | 2947 | -60/-60/-60/-58/-48/-4/0/-19 | 1.07 | 0.12 | 5.9 |
-| boot | 8 | -29.5..-26.1 | -2.9 | 19.8 | 1419 | -19/-16/-12/-11/-3/-2/-10/-30 | 0.09 | 0.63 | 3.2 |
-| boot_steel | 6 | -24.0..-24.0 | -11.3 | 12.7 | 1261 | -52/-51/-43/-8/-2/-4/-26/-56 | 0.42 | 0.55 | 1.2 |
-| stomp | 4 | -28.4..-27.0 | -2.9 | 19.8 | 1432 | -25/-19/-15/-10/-3/-3/-12/-31 | 0.10 | 0.60 | 3.1 |
-| kick | 4 | -22.0..-22.0 | -4.0 | 15.4 | 1255 | -25/-16/-6/0/-1/-4/-8/-12 | 0.21 | 0.20 | 0.9 |
-| throw | 4 | -23.7..-21.0 | -2.9 | 19.7 | 1575 | -31/-20/-13/-4/0/-3/-7/-12 | 0.37 | 0.17 | 6.6 |
-| bark | 4 | -19.2..-17.4 | -2.7 | 14.3 | 1469 | -56/-46/-30/-5/0/-4/-8/-20 | 0.26 | 0.39 | 2.0 |
-| dog_far | 4 | -26.0..-26.0 | -11.0 | 12.1 | 683 | -53/-42/-21/0/-4/-9/-26/-41 | 0.57 | 0.20 | 4.2 |
-| tea | 4 | -22.0..-22.0 | -7.7 | 18.6 | 2166 | -39/-36/-32/-15/-6/-1/-11/-27 | 0.90 | 0.28 | 8.1 |
-| samovar | 3 | -28.0..-28.0 | -16.2 | 19.4 | 2087 | -9/-10/-14/-17/-24/-7/-10/-38 | 2.20 | 0.03 | 8.8 |
-| kettle | 3 | -30.0..-30.0 | -26.6 | 7.5 | 1902 | -60/-56/-47/-38/-27/0/-25/-33 | 2.60 | 0.04 | 14.2 |
-| car_horn | 4 | -16.0..-16.0 | -6.2 | 9.8 | 1584 | -52/-55/-50/-19/0/-7/-11/-18 | 0.51 | 0.48 | 15.1 |
-| jet_approach | 3 | -25.4..-24.0 | -2.4 | 23.9 | 999 | -1/-5/0/-1/-1/-3/-4/-6 | 3.40 | 0.07 | 29.4 |
-| jet_pass | 3 | -24.4..-22.5 | -2.5 | 26.3 | 945 | 0/-1/-1/-1/-1/-1/-4/-7 | 3.47 | 0.07 | 44.7 |
-| jet_away | 3 | -27.7..-25.9 | -2.4 | 27.0 | 824 | -1/-1/0/0/-1/-3/-5/-8 | 3.40 | 0.06 | 9.9 |
-| jet_wash | 3 | -16.9..-15.6 | -2.6 | 18.2 | 2084 | -9/-4/-1/0/-5/-8/-5/-2 | 1.20 | 0.06 | 5.2 |
-| heli_wash | 3 | -17.3..-15.9 | -2.0 | 19.1 | 2528 | -8/-3/0/-2/-9/-8/-4/-1 | 1.20 | 0.11 | 8.6 |
-| jet_strike | 3 | -19.6..-16.7 | -2.9 | 20.1 | 695 | -4/-3/-3/-2/-6/-2/-20/-36 | 1.90 | 0.28 | 4.3 |
-| tank_turret | 3 | -20.0..-20.0 | -7.1 | 17.4 | 786 | -12/-6/-8/-4/0/-7/-19/-46 | 1.50 | 0.12 | 12.7 |
-| tank_gun | 3 | -22.0..-21.3 | -2.3 | 21.6 | 75 | 0/-4/-8/-13/-20/-28/-36/-42 | 2.79 | 0.28 | 5.5 |
-| chalk_puff | 4 | -22.9..-20.7 | -2.8 | 19.9 | 1390 | 0/-2/-9/-15/-9/-2/-2/-7 | 0.80 | 0.44 | 2.2 |
-| sam_siren | 3 | -16.0..-16.0 | -11.8 | 4.2 | 663 | -39/-36/-7/0/-14/-12/-21/-38 | 3.39 | 0.16 | 18.3 |
-| sam_launch | 3 | -21.3..-20.6 | -3.0 | 21.9 | 321 | 0/-2/-5/-7/-8/-10/-13/-15 | 3.32 | 0.21 | 21.5 |
+| lap | 14 | -26.0..-26.0 | -7.5 | 19.3 | 295 | -14/-8/0/-12/-18/-24/-26/-27 | 1.07 | 0.46 | 3.8 |
+| lap_hull | 10 | -26.0..-26.0 | -7.8 | 19.5 | 175 | -15/-1/-11/-19/-25/-30/-31/-31 | 1.05 | 0.69 | 3.2 |
+| drip | 8 | -26.0..-26.0 | -3.4 | 14.8 | 2625 | -57/-56/-52/-45/-26/-1/-12/-40 | 0.04 | 0.88 | 0.1 |
+| mud_pop | 10 | -28.0..-28.0 | -9.4 | 13.1 | 1498 | -52/-46/-35/-16/-3/-4/-16/-41 | 0.14 | 0.77 | 0.2 |
+| oi | 5 | -16.0..-16.0 | -4.2 | 10.7 | 732 | -54/-35/-13/0/-5/-13/-18/-31 | 0.35 | 0.47 | 4.1 |
+| shoo | 5 | -17.0..-17.0 | -5.0 | 13.2 | 2206 | -47/-14/0/-4/-15/-5/-2/-6 | 0.48 | 0.15 | 7.1 |
+| huh | 5 | -20.0..-20.0 | -5.9 | 11.9 | 742 | -45/-26/-7/0/-2/-12/-16/-25 | 0.31 | 0.75 | 2.2 |
+| gasp | 5 | -21.0..-21.0 | -4.4 | 12.3 | 1217 | -38/-29/-19/-2/-2/-5/-9/-18 | 0.21 | 0.24 | 1.7 |
+| whoop | 4 | -18.0..-18.0 | -6.8 | 10.7 | 578 | -60/-54/-35/0/-12/-27/-28/-44 | 0.45 | 0.70 | 4.2 |
+| tell | 4 | -22.0..-22.0 | -5.3 | 15.5 | 1673 | -13/-13/-9/0/-5/-2/-3/-11 | 0.28 | 0.15 | 2.8 |
+| voice_far | 14 | -26.0..-26.0 | -7.4 | 17.0 | 1005 | -51/-21/-6/0/-12/-11/-9/-19 | 0.90 | 0.36 | 7.5 |
+| shout_far | 5 | -22.0..-22.0 | -10.3 | 11.0 | 809 | -60/-31/-12/-3/0/-17/-25/-43 | 0.60 | 0.37 | 3.6 |
+| wireless | 4 | -28.0..-28.0 | -8.9 | 24.1 | 1527 | -44/-25/-13/0/-7/-1/-5/-23 | 3.00 | 0.08 | 13.2 |
+| whistle | 5 | -18.0..-18.0 | -14.4 | 6.2 | 2770 | -60/-60/-60/-58/-48/0/-9/-30 | 0.68 | 0.19 | 3.9 |
+| whistle_far | 4 | -24.0..-24.0 | -18.8 | 7.6 | 2513 | -60/-60/-60/-55/-45/0/-21/-48 | 0.48 | 0.15 | 2.1 |
+| guard_whistle | 3 | -18.0..-18.0 | -14.5 | 6.4 | 2947 | -60/-60/-60/-58/-48/-4/0/-19 | 1.07 | 0.12 | 4.5 |
+| boot | 12 | -29.5..-26.1 | -2.9 | 19.8 | 1381 | -21/-17/-12/-10/-2/-1/-10/-30 | 0.09 | 0.72 | 2.5 |
+| boot_steel | 6 | -24.0..-24.0 | -11.3 | 12.7 | 1261 | -52/-51/-43/-8/-2/-4/-26/-56 | 0.42 | 0.55 | 1.0 |
+| stomp | 4 | -28.4..-27.0 | -2.9 | 19.8 | 1432 | -25/-19/-15/-10/-3/-3/-12/-31 | 0.10 | 0.60 | 2.5 |
+| kick | 4 | -22.0..-22.0 | -4.0 | 15.4 | 1255 | -25/-16/-6/0/-1/-4/-8/-12 | 0.21 | 0.20 | 0.5 |
+| throw | 4 | -23.7..-21.0 | -2.9 | 19.7 | 1575 | -31/-20/-13/-4/0/-3/-7/-12 | 0.37 | 0.17 | 3.2 |
+| bark | 4 | -19.2..-17.4 | -2.7 | 14.3 | 1469 | -56/-46/-30/-5/0/-4/-8/-20 | 0.26 | 0.39 | 1.0 |
+| dog_far | 8 | -26.0..-26.0 | -10.8 | 11.8 | 681 | -53/-42/-21/0/-4/-9/-26/-41 | 0.52 | 0.31 | 2.5 |
+| tea | 4 | -22.0..-22.0 | -7.7 | 18.6 | 2166 | -39/-36/-32/-15/-6/-1/-11/-27 | 0.90 | 0.28 | 3.9 |
+| samovar | 3 | -28.0..-28.0 | -16.2 | 19.4 | 2087 | -9/-10/-14/-17/-24/-7/-10/-38 | 2.20 | 0.03 | 6.2 |
+| kettle | 3 | -30.0..-30.0 | -26.6 | 7.5 | 1902 | -60/-56/-47/-38/-27/0/-25/-33 | 2.60 | 0.04 | 6.5 |
+| car_horn | 4 | -16.0..-16.0 | -6.2 | 9.8 | 1584 | -52/-55/-50/-19/0/-7/-11/-18 | 0.51 | 0.48 | 4.5 |
+| jet_approach | 3 | -25.4..-24.0 | -2.4 | 23.9 | 999 | -1/-5/0/-1/-1/-3/-4/-6 | 3.40 | 0.07 | 15.4 |
+| jet_pass | 3 | -24.4..-22.5 | -2.5 | 26.3 | 945 | 0/-1/-1/-1/-1/-1/-4/-7 | 3.47 | 0.07 | 29.2 |
+| jet_away | 3 | -27.7..-25.9 | -2.4 | 27.0 | 824 | -1/-1/0/0/-1/-3/-5/-8 | 3.40 | 0.06 | 7.0 |
+| jet_wash | 3 | -16.9..-15.6 | -2.6 | 18.2 | 2084 | -9/-4/-1/0/-5/-8/-5/-2 | 1.20 | 0.06 | 4.3 |
+| heli_wash | 3 | -17.3..-15.9 | -2.0 | 19.1 | 2528 | -8/-3/0/-2/-9/-8/-4/-1 | 1.20 | 0.11 | 3.2 |
+| jet_strike | 3 | -19.6..-16.7 | -2.9 | 20.1 | 695 | -4/-3/-3/-2/-6/-2/-20/-36 | 1.90 | 0.28 | 3.8 |
+| tank_turret | 3 | -20.0..-20.0 | -7.1 | 17.4 | 786 | -12/-6/-8/-4/0/-7/-19/-46 | 1.50 | 0.12 | 10.6 |
+| tank_gun | 3 | -22.0..-21.3 | -2.3 | 21.6 | 75 | 0/-4/-8/-13/-20/-28/-36/-42 | 2.79 | 0.28 | 3.6 |
+| chalk_puff | 4 | -22.9..-20.7 | -2.8 | 19.9 | 1390 | 0/-2/-9/-15/-9/-2/-2/-7 | 0.80 | 0.44 | 1.2 |
+| sam_siren | 3 | -16.0..-16.0 | -11.8 | 4.2 | 663 | -39/-36/-7/0/-14/-12/-21/-38 | 3.39 | 0.16 | 10.0 |
+| sam_klaxon | 3 | -16.0..-16.0 | -12.2 | 4.2 | 270 | -42/-13/0/-10/-17/-21/-33/-47 | 1.13 | 0.07 | 4.2 |
+| sam_traverse | 3 | -22.0..-22.0 | -15.6 | 6.5 | 517 | -60/-60/-17/0/-6/-26/-22/-32 | 1.48 | 0.00 | 5.0 |
+| sam_launch | 3 | -21.3..-20.6 | -3.0 | 21.9 | 321 | 0/-2/-5/-7/-8/-10/-13/-15 | 3.32 | 0.21 | 18.9 |
 | sam_pass | 3 | -18.3..-17.2 | -2.3 | 20.4 | 2847 | -37/-30/-22/-15/-5/0/-2/-9 | 0.89 | 0.07 | 3.0 |
-| steamer_astern | 3 | -16.0..-16.0 | -3.5 | 13.8 | 729 | -46/-37/-4/0/-5/-9/-17/-26 | 2.00 | 0.08 | 9.2 |
-| steamer_whistle | 3 | -16.0..-16.0 | -4.4 | 11.7 | 760 | -47/-37/-4/0/-5/-9/-17/-26 | 2.49 | 0.01 | 11.8 |
-| train_horn | 3 | -15.0..-15.0 | -7.5 | 8.5 | 1100 | -58/-54/-49/-9/0/-7/-14/-23 | 1.17 | 0.01 | 6.1 |
-| fog_signal | 3 | -22.0..-22.0 | -10.6 | 11.5 | 326 | -31/-10/0/-6/-14/-29/-43/-60 | 2.39 | 0.23 | 13.1 |
-| ferry_signal | 3 | -16.0..-16.0 | -6.7 | 11.0 | 674 | -48/-44/-5/0/-3/-11/-18/-30 | 3.19 | 0.20 | 27.8 |
-| doors_slam | 4 | -21.5..-18.3 | -2.9 | 18.3 | 264 | -13/0/-2/-8/-15/-24/-28/-39 | 0.89 | 0.37 | 12.5 |
-| rail_joints | 5 | -23.1..-21.6 | -3.0 | 19.0 | 452 | -17/-15/0/-15/-7/-12/-32/-33 | 0.77 | 0.34 | 1.9 |
-| train_brakes | 3 | -20.0..-20.0 | -11.5 | 14.5 | 4475 | -60/-60/-56/-42/-27/-2/-4/-3 | 1.75 | 0.02 | 6.2 |
-| station_bell | 3 | -18.0..-18.0 | -6.5 | 14.7 | 1277 | -43/-40/-37/-32/0/-7/-12/-30 | 2.00 | 0.13 | 5.4 |
-| trolley | 3 | -26.0..-26.0 | -6.3 | 20.6 | 505 | -8/-3/0/-4/-9/-7/-11/-25 | 2.46 | 0.05 | 8.3 |
-| halyard | 10 | -24.0..-24.0 | -5.0 | 16.2 | 1719 | -56/-56/-42/-33/-8/-4/-19/-55 | 0.28 | 0.29 | 1.6 |
-| creak | 6 | -24.0..-24.0 | -10.3 | 13.6 | 282 | -17/0/-2/-5/-12/-27/-38/-44 | 0.56 | 0.35 | 1.3 |
-| rope_creak | 5 | -26.0..-26.0 | -9.4 | 15.6 | 1068 | -29/-21/-19/-11/0/-5/-14/-32 | 0.36 | 0.15 | 0.3 |
-| tap | 5 | -24.0..-24.0 | -3.5 | 15.5 | 466 | -59/-54/0/-21/-7/-22/-60/-60 | 0.20 | 0.30 | 1.2 |
+| steamer_astern | 3 | -16.0..-16.0 | -3.5 | 13.8 | 729 | -46/-37/-4/0/-5/-9/-17/-26 | 2.00 | 0.08 | 8.5 |
+| steamer_whistle | 3 | -16.0..-16.0 | -4.4 | 11.7 | 760 | -47/-37/-4/0/-5/-9/-17/-26 | 2.49 | 0.01 | 11.9 |
+| train_horn | 3 | -15.0..-15.0 | -7.5 | 8.5 | 1100 | -58/-54/-49/-9/0/-7/-14/-23 | 1.17 | 0.01 | 5.5 |
+| fog_signal | 3 | -22.0..-22.0 | -10.6 | 11.5 | 326 | -31/-10/0/-6/-14/-29/-43/-60 | 2.39 | 0.23 | 13.0 |
+| ferry_signal | 3 | -16.0..-16.0 | -6.7 | 11.0 | 674 | -48/-44/-5/0/-3/-11/-18/-30 | 3.19 | 0.20 | 18.7 |
+| doors_slam | 4 | -21.5..-18.3 | -2.9 | 18.3 | 264 | -13/0/-2/-8/-15/-24/-28/-39 | 0.89 | 0.37 | 5.2 |
+| rail_joints | 5 | -23.1..-21.6 | -3.0 | 19.0 | 452 | -17/-15/0/-15/-7/-12/-32/-33 | 0.77 | 0.34 | 1.8 |
+| train_brakes | 3 | -20.0..-20.0 | -11.5 | 14.5 | 4475 | -60/-60/-56/-42/-27/-2/-4/-3 | 1.75 | 0.02 | 5.5 |
+| station_bell | 3 | -18.0..-18.0 | -6.5 | 14.7 | 1277 | -43/-40/-37/-32/0/-7/-12/-30 | 2.00 | 0.13 | 5.5 |
+| trolley | 3 | -26.0..-26.0 | -6.3 | 20.6 | 505 | -8/-3/0/-4/-9/-7/-11/-25 | 2.46 | 0.05 | 6.4 |
+| halyard | 10 | -24.0..-24.0 | -5.0 | 16.7 | 780 | -60/-60/-39/-5/-7/-12/-59/-60 | 0.30 | 0.68 | 1.7 |
+| creak | 6 | -24.0..-24.0 | -10.3 | 13.6 | 282 | -17/0/-2/-5/-12/-27/-38/-44 | 0.56 | 0.35 | 1.4 |
+| rope_creak | 8 | -26.0..-26.0 | -9.4 | 15.1 | 1060 | -29/-21/-19/-11/0/-5/-14/-32 | 0.36 | 0.22 | 0.3 |
+| tap | 8 | -24.0..-24.0 | -3.5 | 15.6 | 475 | -59/-52/0/-20/-12/-19/-60/-60 | 0.20 | 0.49 | 1.5 |
 | yard_hammer | 4 | -24.0..-24.0 | -5.4 | 19.6 | 534 | -28/-22/0/-7/-4/-18/-37/-39 | 1.00 | 0.27 | 1.7 |
-| yard_saw | 3 | -28.0..-28.0 | -13.6 | 17.7 | 2623 | -46/-39/-31/-22/-10/0/-4/-13 | 2.00 | 0.04 | 8.3 |
+| yard_saw | 3 | -28.0..-28.0 | -13.6 | 17.7 | 2623 | -46/-39/-31/-22/-10/0/-4/-13 | 2.00 | 0.04 | 4.1 |
 | clank | 4 | -22.0..-22.0 | -8.8 | 16.1 | 722 | -32/-21/-16/0/-3/-8/-27/-60 | 1.20 | 0.04 | 2.3 |
 | door_far | 5 | -28.0..-28.0 | -7.7 | 16.9 | 250 | -18/-3/-6/-12/-24/-33/-45/-60 | 0.26 | 0.76 | 1.2 |
-| cart_far | 3 | -30.0..-30.0 | -9.8 | 19.4 | 330 | -6/-2/0/-4/-9/-12/-19/-31 | 2.46 | 0.06 | 3.1 |
-| car_far | 4 | -28.0..-28.0 | -16.0 | 14.9 | 118 | -5/0/-10/-18/-29/-37/-48/-60 | 2.97 | 0.11 | 5.6 |
-| crate_land | 4 | -23.2..-16.9 | -2.9 | 18.4 | 1111 | -17/-9/-17/-6/-5/-5/-16/-60 | 0.55 | 0.35 | 4.9 |
+| cart_far | 6 | -30.0..-30.0 | -9.8 | 19.4 | 341 | -6/-2/0/-4/-9/-11/-19/-31 | 2.46 | 0.07 | 2.4 |
+| car_far | 6 | -28.0..-28.0 | -16.0 | 14.9 | 117 | -6/0/-11/-19/-29/-38/-48/-60 | 2.97 | 0.11 | 4.2 |
+| crate_land | 4 | -23.2..-16.9 | -2.9 | 18.4 | 1111 | -17/-9/-17/-6/-5/-5/-16/-60 | 0.55 | 0.35 | 4.3 |
 | winch | 4 | -20.0..-20.0 | -5.7 | 17.1 | 2385 | -36/-33/-30/-26/-9/0/-3/-30 | 0.75 | 0.16 | 1.5 |
-| hatch | 3 | -14.3..-14.1 | -3.0 | 14.4 | 385 | -24/-1/-13/-2/-8/-12/-57/-59 | 1.47 | 0.07 | 5.5 |
-| pump | 4 | -24.0..-24.0 | -5.1 | 14.1 | 61 | 0/-6/-12/-15/-23/-33/-42/-54 | 0.78 | 0.29 | 1.1 |
+| hatch | 3 | -14.3..-14.1 | -3.0 | 14.4 | 385 | -24/-1/-13/-2/-8/-12/-57/-59 | 1.47 | 0.07 | 5.7 |
+| pump | 4 | -24.0..-24.0 | -5.1 | 14.1 | 61 | 0/-6/-12/-15/-23/-33/-42/-54 | 0.78 | 0.29 | 1.0 |
 | chain | 4 | -20.0..-20.0 | -3.8 | 17.6 | 2036 | -35/-32/-29/-25/-8/0/-7/-33 | 0.69 | 0.07 | 1.9 |
 | ramp | 3 | -18.2..-16.8 | -2.9 | 16.6 | 754 | -10/-6/-4/-3/-4/-2/-18/-51 | 0.80 | 0.15 | 2.6 |
-| light_on | 3 | -21.6..-20.0 | -2.7 | 19.8 | 2310 | -55/-52/-49/-45/-10/0/-9/-17 | 0.39 | 0.23 | 3.4 |
-| spotted | 3 | -21.9..-21.2 | -2.8 | 22.1 | 2786 | -51/-48/-45/-39/-5/-1/-6/-11 | 0.59 | 0.33 | 3.5 |
+| light_on | 3 | -21.6..-20.0 | -2.7 | 19.8 | 2310 | -55/-52/-49/-45/-10/0/-9/-17 | 0.39 | 0.23 | 2.1 |
+| spotted | 3 | -21.9..-21.2 | -2.8 | 22.1 | 2786 | -51/-48/-45/-39/-5/-1/-6/-11 | 0.59 | 0.33 | 2.9 |
 | light_lost | 3 | -21.1..-20.6 | -2.8 | 18.4 | 1733 | -14/-14/-17/-22/-7/0/-10/-48 | 0.29 | 0.68 | 0.4 |
-| bell_buoy | 4 | -20.0..-20.0 | -8.1 | 13.8 | 646 | -58/-57/-1/-1/-4/-15/-56/-59 | 1.60 | 0.06 | 10.7 |
-| boom_chain | 4 | -19.1..-18.0 | -2.8 | 18.8 | 2012 | -33/-30/-27/-22/-6/0/-7/-28 | 1.33 | 0.03 | 3.8 |
-| gust | 4 | -24.0..-24.0 | -11.9 | 14.8 | 757 | -9/-5/-2/0/-2/-5/-10/-24 | 2.00 | 0.05 | 4.9 |
-| gale_rise | 3 | -20.0..-20.0 | -7.7 | 13.7 | 688 | -16/-11/-6/0/0/-13/-24/-40 | 3.17 | 0.05 | 3.5 |
-| track_squeal | 4 | -24.0..-24.0 | -12.3 | 12.3 | 2388 | -60/-56/-46/-34/-7/-1/-6/-22 | 0.43 | 0.10 | 2.3 |
-| morse_tin | 3 | -18.7..-18.0 | -2.9 | 17.7 | 1724 | -47/-43/-38/-31/-13/0/-12/-41 | 1.12 | 0.05 | 5.4 |
-| deliver | 4 | -23.8..-21.2 | -3.0 | 16.6 | 238 | -16/-2/-1/-8/-17/-35/-41/-43 | 0.27 | 0.81 | 0.8 |
-| objective | 3 | -17.0..-17.0 | -6.0 | 15.3 | 4139 | -46/-43/-40/-36/-29/-1/-7/-9 | 0.95 | 0.15 | 2.0 |
+| bell_buoy | 4 | -20.0..-20.0 | -8.1 | 13.8 | 646 | -58/-57/-1/-1/-4/-15/-56/-59 | 1.60 | 0.06 | 6.7 |
+| boom_chain | 4 | -19.1..-18.0 | -2.8 | 18.8 | 2012 | -33/-30/-27/-22/-6/0/-7/-28 | 1.33 | 0.03 | 2.0 |
+| gust | 4 | -24.0..-24.0 | -11.9 | 14.8 | 757 | -9/-5/-2/0/-2/-5/-10/-24 | 2.00 | 0.05 | 4.0 |
+| gale_rise | 3 | -20.0..-20.0 | -7.7 | 13.7 | 688 | -16/-11/-6/0/0/-13/-24/-40 | 3.17 | 0.05 | 3.0 |
+| track_squeal | 4 | -24.0..-24.0 | -12.3 | 12.3 | 2388 | -60/-56/-46/-34/-7/-1/-6/-22 | 0.43 | 0.10 | 1.9 |
+| morse_tin | 3 | -18.7..-18.0 | -2.9 | 17.7 | 1724 | -47/-43/-38/-31/-13/0/-12/-41 | 1.12 | 0.05 | 5.5 |
+| deliver | 4 | -23.8..-21.2 | -3.0 | 16.6 | 238 | -16/-2/-1/-8/-17/-35/-41/-43 | 0.27 | 0.81 | 0.9 |
+| objective | 5 | -23.9..-21.1 | -3.0 | 19.1 | 522 | -20/-17/-3/-2/-6/-14/-26/-30 | 0.45 | 0.55 | 1.6 |
 | tag | 4 | -25.2..-21.0 | -2.7 | 19.2 | 3215 | -34/-32/-28/-25/-17/-3/-1/-24 | 0.16 | 0.49 | 0.8 |
-| medal | 3 | -17.0..-17.0 | -5.7 | 15.1 | 2844 | -56/-54/-50/-46/-38/-1/-6/-11 | 1.40 | 0.25 | 9.0 |
-| alert | 3 | -14.0..-14.0 | -7.4 | 6.3 | 1241 | -48/-45/-30/-14/0/-7/-13/-18 | 0.55 | 0.16 | 3.8 |
-| lost | 3 | -22.4..-21.2 | -3.0 | 18.0 | 724 | -29/-25/-18/0/-8/-12/-18/-23 | 0.35 | 0.50 | 3.8 |
-| rung_up_1 | 3 | -21.8..-18.3 | -2.8 | 20.2 | 1719 | -60/-60/-58/-4/-6/-4/-10/-19 | 0.75 | 0.61 | 2.3 |
-| rung_up_2 | 3 | -15.0..-15.0 | -4.9 | 14.5 | 2360 | -52/-48/-44/-38/-29/0/-7/-13 | 0.95 | 0.13 | 3.1 |
-| rung_up_3 | 3 | -19.3..-16.7 | -2.9 | 16.8 | 1347 | -10/-13/-23/-32/0/-27/-7/-21 | 1.15 | 0.27 | 11.7 |
-| rung_top | 3 | -13.0..-13.0 | -2.9 | 13.6 | 1347 | -46/-42/-32/-15/0/-9/-11/-19 | 1.60 | 0.13 | 22.0 |
-| rung_down_2 | 3 | -20.0..-19.0 | -3.0 | 16.7 | 599 | -29/-27/-22/0/-24/-15/-40/-40 | 0.49 | 0.42 | 1.9 |
-| rung_down_1 | 3 | -19.7..-19.0 | -3.0 | 16.3 | 473 | -30/-27/-18/0/-19/-26/-43/-39 | 0.55 | 0.57 | 3.1 |
+| medal | 3 | -17.0..-17.0 | -5.7 | 15.1 | 2844 | -56/-54/-50/-46/-38/-1/-6/-11 | 1.40 | 0.25 | 11.3 |
+| alert | 3 | -14.0..-14.0 | -7.4 | 6.3 | 1241 | -48/-45/-30/-14/0/-7/-13/-18 | 0.55 | 0.16 | 3.1 |
+| lost | 3 | -22.4..-21.2 | -3.0 | 18.0 | 724 | -29/-25/-18/0/-8/-12/-18/-23 | 0.35 | 0.50 | 1.9 |
+| rung_up_1 | 3 | -22.5..-18.9 | -2.9 | 17.5 | 912 | -43/-40/-34/-15/0/-17/-30/-41 | 0.45 | 0.70 | 2.8 |
+| rung_up_2 | 3 | -19.7..-19.0 | -2.9 | 19.0 | 1347 | -32/-30/-25/-8/-1/-8/-8/-27 | 0.66 | 0.49 | 4.5 |
+| rung_up_3 | 3 | -14.0..-14.0 | -5.0 | 9.3 | 1086 | -11/-14/-24/-13/0/-7/-12/-18 | 0.57 | 0.07 | 2.8 |
+| rung_top | 3 | -13.0..-13.0 | -5.1 | 8.7 | 1212 | -19/-24/-28/-14/0/-7/-12/-18 | 1.45 | 0.36 | 6.4 |
+| rung_down_2 | 3 | -20.0..-19.0 | -3.0 | 16.7 | 599 | -29/-27/-22/0/-24/-15/-40/-40 | 0.49 | 0.42 | 2.1 |
+| rung_down_1 | 3 | -19.7..-19.0 | -3.0 | 16.3 | 473 | -30/-27/-18/0/-19/-26/-43/-39 | 0.55 | 0.57 | 3.2 |
 | rung_down_0 | 3 | -21.1..-19.0 | -3.0 | 18.3 | 486 | -26/-23/-8/0/-13/-26/-41/-41 | 0.85 | 0.34 | 4.6 |
 | band_resume | 3 | -21.1..-20.0 | -3.0 | 18.4 | 1669 | -43/-36/-28/-17/-4/-2/-8/-36 | 0.40 | 0.35 | 1.2 |
+| sparrow | 10 | -26.0..-26.0 | -13.8 | 14.2 | 4465 | -60/-60/-60/-57/-48/-30/0/-11 | 1.59 | 0.12 | 4.3 |
+| blackbird | 12 | -26.0..-26.0 | -21.5 | 7.4 | 2077 | -60/-60/-60/-60/-47/0/-21/-28 | 1.70 | 0.13 | 7.1 |
+| wood_pigeon | 8 | -27.0..-27.0 | -19.4 | 10.1 | 518 | -60/-55/-43/0/-18/-27/-49/-60 | 2.02 | 0.43 | 4.1 |
+| swifts | 6 | -27.0..-27.0 | -18.5 | 15.5 | 5973 | -60/-60/-60/-56/-46/-36/-4/-1 | 2.77 | 0.06 | 41.8 |
+| jackdaw | 10 | -25.0..-25.0 | -7.6 | 14.8 | 1970 | -58/-51/-40/-26/-1/-1/-4/-16 | 0.70 | 0.75 | 1.9 |
+| rook | 8 | -26.0..-26.0 | -11.8 | 15.0 | 1379 | -53/-43/-24/-6/0/-3/-10/-21 | 0.92 | 0.28 | 3.8 |
+| chiffchaff | 8 | -28.0..-28.0 | -20.8 | 11.6 | 4972 | -60/-60/-60/-60/-56/-45/0/-7 | 2.31 | 0.11 | 4.1 |
+| great_tit | 8 | -27.0..-27.0 | -23.1 | 7.3 | 3925 | -60/-60/-60/-60/-56/-43/0/-25 | 2.05 | 0.16 | 6.7 |
+| wren | 8 | -27.0..-27.0 | -22.0 | 9.1 | 5200 | -60/-60/-60/-60/-54/-44/0/-5 | 2.77 | 0.05 | 8.5 |
+| buzzard | 6 | -28.0..-28.0 | -24.3 | 8.5 | 2582 | -60/-60/-56/-46/-35/0/-12/-25 | 1.13 | 0.14 | 4.1 |
+| owl | 6 | -27.0..-27.0 | -16.8 | 11.8 | 1102 | -60/-58/-51/-37/0/-17/-35/-50 | 3.53 | 0.36 | 5.7 |
+| skylark | 8 | -29.0..-29.0 | -23.2 | 11.6 | 3918 | -60/-60/-60/-60/-52/-6/0/-11 | 6.08 | 0.02 | 17.6 |
+| curlew | 8 | -26.0..-26.0 | -20.7 | 8.1 | 1777 | -60/-60/-60/-53/-5/0/-18/-32 | 2.10 | 0.07 | 4.2 |
+| oystercatcher | 9 | -26.0..-26.0 | -16.6 | 12.1 | 3058 | -60/-60/-60/-59/-49/-5/-1/-13 | 1.73 | 0.28 | 7.6 |
+| redshank | 8 | -26.0..-26.0 | -20.6 | 8.4 | 3007 | -60/-60/-60/-60/-51/-5/0/-22 | 0.66 | 0.62 | 1.4 |
+| heron | 4 | -26.0..-26.0 | -11.8 | 15.1 | 1358 | -48/-31/-17/-6/0/-4/-8/-19 | 0.59 | 0.29 | 3.1 |
+| kittiwake | 8 | -26.0..-26.0 | -16.2 | 13.2 | 1730 | -60/-60/-52/-41/0/-8/-8/-20 | 1.29 | 0.36 | 6.3 |
+| tern | 8 | -26.0..-26.0 | -14.9 | 11.6 | 3799 | -60/-60/-55/-48/-35/-17/-2/-11 | 0.52 | 0.24 | 2.3 |
+| sheep | 10 | -27.0..-27.0 | -13.4 | 14.2 | 988 | -56/-42/-23/-6/0/-8/-15/-37 | 0.75 | 0.21 | 3.2 |
+| cow | 5 | -28.0..-28.0 | -16.5 | 11.6 | 461 | -38/-6/-4/0/-9/-21/-33/-60 | 2.07 | 0.09 | 8.8 |
+| clatter | 5 | -28.0..-28.0 | -6.3 | 23.5 | 2267 | -37/-31/-23/-13/-4/0/-4/-12 | 0.93 | 0.14 | 1.4 |
+| wave | 7 | -22.0..-22.0 | -6.9 | 21.9 | 370 | 0/-1/-1/-1/-5/-11/-15/-19 | 6.53 | 0.12 | 36.4 |
+| swell_breath | 6 | -26.0..-26.0 | -12.6 | 15.3 | 267 | -3/-1/0/-2/-8/-17/-32/-60 | 5.32 | 0.06 | 4.3 |
+| dinghy_knock | 8 | -26.0..-26.0 | -4.9 | 18.4 | 206 | -14/-2/-3/-18/-24/-44/-46/-50 | 0.42 | 0.58 | 2.8 |
+| fender_rub | 8 | -27.0..-27.0 | -8.1 | 17.5 | 715 | -23/-18/-12/-1/-3/-14/-21/-27 | 0.76 | 0.18 | 3.2 |
+| boards | 8 | -28.0..-28.0 | -6.4 | 22.0 | 245 | -6/-2/-1/-6/-16/-25/-36/-42 | 2.05 | 0.42 | 6.9 |
+| gate_far | 5 | -28.0..-28.0 | -7.3 | 19.5 | 292 | -10/-7/-1/-3/-21/-21/-38/-42 | 0.57 | 0.66 | 2.4 |
+| launch_far | 5 | -28.0..-28.0 | -10.0 | 21.0 | 153 | -13/0/-9/-17/-34/-48/-53/-60 | 7.78 | 0.10 | 5.6 |
+| tractor_far | 5 | -28.0..-28.0 | -10.8 | 17.3 | 114 | -7/0/-15/-22/-38/-53/-59/-60 | 8.74 | 0.07 | 4.4 |
+| wind_gust | 6 | -24.0..-24.0 | -12.0 | 15.7 | 498 | -10/-5/-1/0/-4/-12/-19/-24 | 3.41 | 0.07 | 42.0 |
 
-Longest bake of one take: 44.7 ms (Node, this machine).
+Longest bake of one take: 42.0 ms (Node, this machine).
 
 ## How to add
 
