@@ -67,12 +67,12 @@ function waitFor(url, ms) {
     if (md) {
       console.log('| Kind | Sound | Peak dBFS | RMS dBFS | LUFS | Sounds for (s) | Stated (s) | Verdict |');
       console.log('| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |');
-    } else console.log(`${'kind'.padEnd(9)} ${'sound'.padEnd(34)} ${'peak'.padStart(6)} ${'rms'.padStart(6)} ${'lufs'.padStart(6)} ${'dur'.padStart(6)} ${'len'.padStart(5)}  verdict`);
+    } else console.log(`${'kind'.padEnd(9)} ${'sound'.padEnd(58)} ${'peak'.padStart(6)} ${'rms'.padStart(6)} ${'lufs'.padStart(6)} ${'dur'.padStart(6)} ${'len'.padStart(5)}  verdict`);
     for (const r of rows) {
       const len = r.len === undefined ? '' : r.len.toFixed(2);
       const lufs = r.lufs === undefined || r.lufs === null ? '' : r.lufs.toFixed(1);
       if (md) console.log(`| ${r.kind} | ${r.name} | ${f(r.peakDb)} | ${f(r.rmsDb)} | ${lufs} | ${r.dur.toFixed(2)} | ${len} | ${r.fail ?? 'ok'} |`);
-      else console.log(`${r.kind.padEnd(9)} ${r.name.slice(0, 34).padEnd(34)} ${f(r.peakDb).padStart(6)} ${f(r.rmsDb).padStart(6)} ${lufs.padStart(6)} ${r.dur.toFixed(2).padStart(6)} ${len.padStart(5)}  ${r.fail ?? 'ok'}`);
+      else console.log(`${r.kind.padEnd(9)} ${r.name.slice(0, 58).padEnd(58)} ${f(r.peakDb).padStart(6)} ${f(r.rmsDb).padStart(6)} ${lufs.padStart(6)} ${r.dur.toFixed(2).padStart(6)} ${len.padStart(5)}  ${r.fail ?? 'ok'}`);
     }
     const failed = rows.filter((r) => r.fail);
     const peakOf = (k) => Math.max(...rows.filter((r) => r.kind === k).map((r) => r.peakDb));

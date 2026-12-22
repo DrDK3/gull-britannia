@@ -24,10 +24,23 @@ import { makeRenderer, type BarJob, type Renderer } from './renderer';
 import { END_TRACKS, REST, TRACKS, folkPlace, isFileTrack } from '../score';
 
 /**
- * (the lead, O-43) The folk ensemble on the bandstand: its level beside it (of the music's volume), how fast the
- * file's own music gives way as it nears, how near it must be for its caption, and the caption.
+ * (the lead, O-43) The folk ensemble on the bandstand: its level beside it, how fast the file's own music gives way
+ * as it nears, how near it must be for its caption, and the caption.
+ *
+ * (the lead, O-82; owner, 22 Dec 2026: "The music from the bandstand is not loud enough when you are next to it")
+ * It was set as the score is, as music under the scene: the score's trim and three-quarters, which beside the stand
+ * at the default volumes came out at about -45 LUFS, 10 to 20 dB under the park's own ambience. But a band twenty
+ * paces off is the loudest thing in the park. `FOLK_DB` is its level beside the stand against the cue's own samples
+ * with the music's volume at full: at the default volumes about -23 LUFS at the output, some 22 dB up, over the
+ * ambience and under a jet. It still follows the music's volume and falls with the square of nearness.
+ *
+ * The cue is plucked strings, and its peaks stand 20 dB over its level: that much louder they would be at the master
+ * limiter on every note. `FOLK_KNEE` is a soft knee on the band's own stream, before its gain: samples under it
+ * (0.14 of full scale) pass untouched, and what is over is folded in under twice the knee (`kneeCurve`). The peaks
+ * come down 6 dB and the loudness by a fifth of one; at the default volumes nothing of the band reaches the limiter.
  */
-const FOLK_LEVEL = 0.75;
+export const FOLK_DB = 13;
+export const FOLK_KNEE = 0.14;
 const FOLK_DUCK = 1.8;
 const FOLK_CAPTION_NEAR = 0.3;
 export const FOLK_CAPTION = 'A balalaika band, getting faster';
@@ -48,6 +61,20 @@ const AHEAD_TROUBLE_S = 1.2;
 /** (the lead) A bar that comes back late plays from where the clock is in it, eased in over this (s), if at least this much of it is left (s). */
 const LATE_EASE_S = 0.03;
 const LATE_LEAST_S = 0.4;
+/**
+ * (the lead, O-82) A soft knee as a wave shaper's curve over -1 to 1: itself up to `knee`, and above it bent over so
+ * that nothing comes out over twice the knee. Odd, and its slope is 1 at the knee, so there is no corner to hear.
+ */
+export function kneeCurve(knee: number, n = 4097): Float32Array<ArrayBuffer> {
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = (2 * i) / (n - 1) - 1;
+    const a = Math.abs(x);
+    out[i] = Math.sign(x) * (a <= knee ? a : knee + knee * Math.tanh((a - knee) / knee));
+  }
+  return out;
+}
+
 /** The recipe names the score answers with a sting of its own. */
 const STING_FOR: Record<string, StingName> = { objective: 'objective', deliver: 'deliver', medal: 'medal', sting_complete: 'complete', sting_lost: 'lost' };
 
@@ -81,6 +108,8 @@ interface Stream {
   key: string;
   cue: Cue;
   out: GainNode;
+  /** Where its buffers go in, if not straight to `out` (the folk ensemble's knee). */
+  in?: AudioNode;
   /** The next bar to ask for, and when it begins (context time). */
   bar: number;
   at: number;
@@ -451,7 +480,7 @@ export class MusicPlayer {
         const t0 = performance.now();
         const buf = toBuffer(h.ctx, res.left, res.right);
         this.longestSliceMs = Math.max(this.longestSliceMs, performance.now() - t0, r.longestSliceMs);
-        this.startBuffer(buf, s.out, at + from, s, from);
+        this.startBuffer(buf, s.in ?? s.out, at + from, s, from);
       });
     }
   }
@@ -514,6 +543,8 @@ export class MusicPlayer {
       }
     }
     this.releaseLater(s.out, now + fade + 0.1);
+    const head = s.in;
+    if (head) setTimeout(() => head.disconnect(), (fade + 0.1) * 1000 + 250);
   }
 
   private stopAll(fade: number): void {
@@ -584,9 +615,16 @@ export class MusicPlayer {
       this.folk = this.stream('folk', now + 0.4 + at.wait, { loop: true });
       if (!this.folk) return;
       this.folk.bar = at.bar;
+      this.folk.out.gain.value = 0;
+      // (the lead, O-82) Its plucks' peaks are folded in before its gain, so that the band can be as loud as a band.
+      const knee = this.host!.ctx.createWaveShaper();
+      knee.curve = kneeCurve(FOLK_KNEE);
+      knee.oversample = '2x';
+      knee.connect(this.folk.out);
+      this.folk.in = knee;
     }
     // The folk stream feeds the music's bus (MUSIC_BUS_SHARE of the music's volume), so it is set against that share.
-    this.folk.out.gain.setTargetAtTime((Math.pow(10, SCORE_TRIM_DB / 20) * (FOLK_LEVEL * this.folkNear * this.folkNear)) / MUSIC_BUS_SHARE, now, 0.15);
+    this.folk.out.gain.setTargetAtTime((Math.pow(10, FOLK_DB / 20) * this.folkNear * this.folkNear) / MUSIC_BUS_SHARE, now, 0.15);
     this.feed(this.folk);
   }
 

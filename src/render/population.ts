@@ -22,6 +22,8 @@ import { MARKET_FOLK_GROUP, marketAt, marketFolk } from '../gull/game/market'; /
 import { CHECKPOINT_GROUP, CHECKPOINTS, checkpointSpots } from '../gull/game/checkpoints'; // Gull Britannia: (the lead, O-59)
 import { ARMED_SEED, PATROL, PATROL_BEATS } from './period/patrols'; // Gull Britannia: (the lead, O-39)
 import { BAND, BAND_GROUP, BAND_LOOK, BANDSMEN, bandsmanAt } from './period/band'; // Gull Britannia: (the lead, O-43)
+import { BAND_STILL, bandGait, bandPose, type BandMoment } from './period/bandPlay'; // Gull Britannia: (the lead, O-82)
+import { BandProps } from './period/bandProps'; // Gull Britannia: (the lead, O-82)
 import { COLLEGE_GUARD, COLLEGE_GUARD_GROUP } from './period/collegeGuard'; // Gull Britannia: (ramparts, O-72)
 import { inEstate } from './green/grounds'; // Gull Britannia: (ramparts, O-72)
 import { kingswearPlatform } from './landmarks67/kingswear'; // Gull Britannia: (the lead) the goods shed's place
@@ -297,6 +299,8 @@ export interface PersonDrawn {
  */
 const GAIT_STATE = 5;
 const STRIDE_EASE_S = 0.2;
+/** Gull Britannia: (the lead, O-82) the band's instruments are moved with their players within this of the camera (m). */
+const BAND_PROPS_M = 160;
 const RUN_EASE_S = 0.15;
 const STRIDES_PER_S = 1.3;
 const RUN_STRIDES_PER_S = 2.2;
@@ -424,6 +428,11 @@ export class StreetLife {
   /** The crowd's things: a group of its own, since the town's tiler may cut the merged mesh in it into tiles. */
   private readonly propsGroup = new THREE.Group();
   private propsMaterial?: THREE.Material;
+  // Gull Britannia: (the lead, O-82) the band plays: where the tune is, the five's places among those standing
+  // (BANDSMEN's order; -1 with no bandstand), and their instruments, which move with them.
+  private bandMoment: BandMoment = BAND_STILL;
+  private bandStill: number[] = [];
+  private bandProps?: BandProps;
   private cleared: readonly ClearArea[] = [];
   /**
    * Gull Britannia: (the lead, O-59) whoever of the permit checks' plan (../gull/game/checkpoints.ts) the street
@@ -1081,6 +1090,7 @@ export class StreetLife {
         const seed = x.opt === 1 ? 0.12 + 0.05 * k : 0.45 + 0.04 * k;
         this.still.push({ e: at.e, n: at.n, y: BAND.floor, floating: false, facing: at.facing, person: { look: BAND_LOOK, scale: x.scale, ...dressAs(BAND_LOOK, k, [0, k * 2 + 1, k + 2]), phase: 0, rate: 0, act: x.act, seed }, group: g, home: 0, cleared: false });
         this.crowdProps.push({ id: x.prop, e: at.e, n: at.n, y: BAND.floor, yaw: at.facing, scale: x.scale, group: g });
+        this.bandStill.push(this.still.length - 1);
       });
     }
     // The benches: the quays' own and the crowd's at the Embankments' rail.
@@ -1298,9 +1308,17 @@ export class StreetLife {
       this.fixed.add(this.propsGroup);
     }
     const clearedGroups = new Set(this.still.filter((s) => s.cleared || (s.occasion !== undefined && s.occasion !== this.occasion)).map((s) => s.group));
-    const geo = crowdPropsGeometry(this.crowdProps.filter((p) => !clearedGroups.has(p.group)), this.o.detail === 'low');
-    if (!geo) return;
+    // Gull Britannia: (the lead, O-82) the band's instruments move with their players, so they are a mesh of their own.
+    const ofBand = (g: number) => g >= BAND_GROUP && g < BAND_GROUP + BANDSMEN.length;
+    const geo = crowdPropsGeometry(this.crowdProps.filter((p) => !clearedGroups.has(p.group) && !ofBand(p.group)), this.o.detail === 'low');
     this.propsMaterial ??= dissolveBesideCamera(paintMaterial({ roughness: 0.75 })); // Gull Britannia (the lead): gone with their holders beside the camera
+    this.bandProps = undefined;
+    const seats = this.bandStill.map((i, k) => ({ x: this.still[i]!, man: BANDSMEN[k]! })).filter((s) => !clearedGroups.has(s.x.group));
+    if (seats.length) {
+      this.bandProps = new BandProps(seats.map((s) => ({ man: s.man, e: s.x.e, n: s.x.n, y: s.x.y, facing: s.x.facing, scale: s.x.person.scale })), this.propsMaterial, this.o.detail === 'low');
+      this.propsGroup.add(this.bandProps.mesh);
+    }
+    if (!geo) return;
     const mesh = new THREE.Mesh(geo, this.propsMaterial);
     mesh.name = 'crowd-things';
     mesh.receiveShadow = true;
@@ -1496,6 +1514,14 @@ export class StreetLife {
     this.walkers.forEach((w, k) => (this.gaitState[k * GAIT_STATE + 2] = w.phase));
   }
 
+  /**
+   * Gull Britannia: (the lead, O-82) where the band's tune is, from the clock it is played on
+   * (src/gull/app/sound/score.ts folkMoment): the five on the bandstand play by it. Unset, they hold their instruments.
+   */
+  setBandMoment(m: BandMoment): void {
+    this.bandMoment = m;
+  }
+
   /** 0 at night … 1 by day: fewer cars and people after dark. */
   setDaylight(day: number): void {
     this.daylight = day;
@@ -1577,6 +1603,10 @@ export class StreetLife {
     this.gaitFrame++;
     const dtGait = this.gaitTime === undefined ? 0 : Math.max(0, time - this.gaitTime);
     this.gaitTime = time;
+    // Gull Britannia: (the lead, O-82) the band plays by the tune's own beat, and holds still under reduced motion;
+    // its instruments are worked only where they can be seen to move.
+    const moment = flagMotionReduced() ? BAND_STILL : this.bandMoment;
+    if (this.bandProps && this.bandProps.centre.distanceToSquared(cam) < BAND_PROPS_M * BAND_PROPS_M) this.bandProps.pose(moment);
     if (peopled) {
       const nw = this.walkers.length;
       const total = nw + this.still.length;
@@ -1595,6 +1625,9 @@ export class StreetLife {
         this.stepGait(k, p.e, p.n, who.scale, look.act === ACT.run, k < nw && look.act === ACT.walk ? this.walkers[k]!.v : 0, dtGait);
         look.gait = this.gaitBuf;
         look.gaitAt = k * GAIT_FLOATS;
+        // (the lead, O-82) A bandsman at his instrument plays it.
+        const man = k >= nw ? this.bandStill.indexOf(k - nw) : -1;
+        if (man >= 0 && look.act === BANDSMEN[man]!.act) bandGait(bandPose(BANDSMEN[man]!.id, moment), look.act, this.gaitBuf, look.gaitAt);
         this.people.push(look, p.e, p.h, -p.n, p.facing, d2);
       }
       this.people.end();
@@ -1622,12 +1655,20 @@ export class StreetLife {
       this.people.push(wl, at.e, w.y, -at.n, Math.atan2(at.de, at.dn), d2);
     });
     const home = 1 - day;
-    for (const x of this.still) {
-      if (x.cleared || x.home < home || (x.occasion !== undefined && x.occasion !== this.occasion)) continue;
+    const nw = this.walkers.length;
+    this.still.forEach((x, i) => {
+      if (x.cleared || x.home < home || (x.occasion !== undefined && x.occasion !== this.occasion)) return;
       const d2 = (x.e - cam.x) ** 2 + (-x.n - cam.z) ** 2;
+      // (the lead, O-82) A bandsman plays, on the street's own poses too.
+      const man = this.bandStill.indexOf(i);
+      if (man >= 0) {
+        x.person.gait = this.gaitBuf;
+        x.person.gaitAt = (nw + i) * GAIT_FLOATS;
+        bandGait(bandPose(BANDSMEN[man]!.id, moment), x.person.act, this.gaitBuf, x.person.gaitAt);
+      }
       // People on a floating pontoon ride with the tide: their deck is above the water, the group's frame is ODN.
       this.people.push(x.person, x.e, x.floating ? x.y + this.waterLevel : x.y, -x.n, x.facing, d2);
-    }
+    });
     this.people.end();
     peopleTime.value = time;
     // Gull Britannia (agent townsfolk): under "reduce motion" the people standing and sitting hold still.

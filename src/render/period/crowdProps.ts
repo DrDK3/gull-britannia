@@ -188,6 +188,14 @@ function balalaika(r: number, deep: number, neck: number, lean: number, at: THRE
   return out;
 }
 
+/**
+ * Gull Britannia: (the lead, O-82) one thing by itself in its holder's frame, at stature 1: for what moves with its
+ * holder (./bandProps.ts: the band's instruments), which cannot be in the one merged mesh.
+ */
+export function propGeometry(id: PropId, low: boolean): THREE.BufferGeometry {
+  return mergeParts(parts(id, 0, low));
+}
+
 /** All the crowd's things in one geometry (frame: x east, y m ODN, z = -north), or undefined if there are none. */
 export function crowdPropsGeometry(props: readonly CrowdProp[], low: boolean): THREE.BufferGeometry | undefined {
   if (!props.length) return undefined;

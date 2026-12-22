@@ -205,6 +205,17 @@ export class GameAudio {
     this.player.setMusicSource(near);
   }
 
+  /**
+   * Gull Britannia: (the lead, O-82) the clock the music is played on (s), for what is drawn in time with it (the
+   * band on the bandstand), or undefined while no sound runs: whoever asks then keeps time by a clock of their own.
+   */
+  musicClock(): number | undefined {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running') return undefined;
+    // What is heard now was scheduled this long ago.
+    return ctx.currentTime - (ctx.outputLatency || 0);
+  }
+
   /** The garrison's folk ensemble on the bandstand: how near the listener is (0 to 1). */
   setFolkBand(near: number): void {
     this.player.onCaption = this.onCaption;

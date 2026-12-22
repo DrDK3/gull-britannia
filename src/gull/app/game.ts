@@ -21,6 +21,7 @@ import { DartScene } from '../../render/dart';
 import { missionGround } from '../../render/period/crowd'; // handoff: (townsfolk)
 import { BAND } from '../../render/period/band'; // (the lead, O-43)
 import { folkBandIn } from '../game/folkBand'; // (the lead, O-43)
+import { folkMoment } from './sound/score'; // (the lead, O-82) the band is seen to play by its tune's beat
 import { ACT } from '../../render/people'; // (people)
 import type { PersonDrawn } from '../../render/population'; // (people)
 import { DynamicResolution } from '../../render/dynamicResolution';
@@ -2172,6 +2173,9 @@ export class GullGame {
     // BAND.full m, gone at BAND.earshot.
     const folk = playing && m && folkBandIn(m.id) ? 1 - Math.min(1, Math.max(0, (Math.hypot(BAND.at[0] - cam.x, BAND.at[1] + cam.z) - BAND.full) / (BAND.earshot - BAND.full))) : 0;
     this.audio.setFolkBand(folk);
+    // (the lead, O-82) The five on the bandstand play by the tune's own beat: the clock the music is on, or with no
+    // sound running the frame's (the tune is then only seen). Out of play they keep the pose they had.
+    if (playing && m && folkBandIn(m.id)) this.dart?.streetLife?.setBandMoment(folkMoment(this.audio.musicClock() ?? t));
     const wind = env?.wind(t, pose?.n ?? 260, pose?.e ?? -300);
     const dart = this.dart;
     let windFromDir = wind ? Math.atan2(-wind.e, -wind.n) : (235 * Math.PI) / 180;

@@ -83,3 +83,40 @@ export function folkPlace(seconds: number): { bar: number; wait: number } {
   }
   return { bar: 0, wait: total - x };
 }
+
+/**
+ * Gull Britannia: (the lead, O-82) where the folk ensemble is in its performance at `seconds` of the clock it plays
+ * on (as `folkPlace`), for the five who are seen to play it (src/render/period/bandPlay.ts): beats into the
+ * performance, how many times round the tune they have been (0 as it starts, 1.5 half way through the second time;
+ * the number of rounds from the last chord until they are at rest, then 0 again for the next performance), and
+ * whether they are playing (1) or at rest after the last chord (0), eased: they stop over two beats after the chord
+ * and come to their instruments in the last beat of the rest.
+ */
+export function folkMoment(seconds: number): { beat: number; round: number; playing: number } {
+  const c = CUES.folk!;
+  let total = 0;
+  for (let b = 0; b < c.bars; b++) total += barSeconds(c, b);
+  const x = ((seconds % total) + total) % total;
+  let start = 0;
+  let beat = 0;
+  let bar = 0;
+  for (; bar < c.bars; bar++) {
+    const len = barSeconds(c, bar);
+    if (x < start + len || bar === c.bars - 1) {
+      beat = (bar + Math.min(1, (x - start) / len)) * c.beatsPerBar;
+      break;
+    }
+    start += len;
+  }
+  const rounds = FOLK.rounds.length;
+  const smooth = (t: number) => {
+    const u = Math.min(1, Math.max(0, t));
+    return u * u * (3 - 2 * u);
+  };
+  // The last chord is the first beat of the bar after the tune's last time round.
+  const chord = rounds * FOLK.tune * c.beatsPerBar + 1;
+  const all = c.bars * c.beatsPerBar;
+  const playing = beat < chord ? 1 : Math.max(1 - smooth((beat - chord) / 2), smooth(beat - (all - 1)));
+  const tune = rounds * FOLK.tune * c.beatsPerBar;
+  return { beat, round: beat < tune ? beat / (FOLK.tune * c.beatsPerBar) : beat < chord + 2 ? rounds : 0, playing };
+}

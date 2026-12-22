@@ -9,7 +9,7 @@ import { LOOPS, RECIPES } from './recipes';
 import { TRACKS } from './score';
 import { cueByName } from './music/catalogue';
 import { NoteCache, renderCue } from './music/mix';
-import { SCORE_TRIM_DB } from './music/player';
+import { FOLK_DB, FOLK_KNEE, kneeCurve, SCORE_TRIM_DB } from './music/player';
 import { Synth, masterChain, seeded } from './synth';
 import { bakeAll } from './fx/bake';
 import { Engine } from './fx/engine';
@@ -18,7 +18,7 @@ import { integrated } from './fx/loudness';
 import { FxStore } from './fx/store';
 
 export interface Measured {
-  kind: 'one-shot' | 'bed' | 'music' | 'mix';
+  kind: 'one-shot' | 'bed' | 'music' | 'mix' | 'heard';
   name: string;
   peakDb: number;
   rmsDb: number;
@@ -34,6 +34,7 @@ const RATE = 44100;
 /** The default volumes (settings.ts). */
 const DEFAULT_MASTER = 0.8;
 const DEFAULT_EFFECTS = 0.9;
+const DEFAULT_MUSIC = 0.6;
 const db = (x: number) => (x > 0 ? 20 * Math.log10(x) : -200);
 
 function stats(chans: Float32Array[], sr: number): { peak: number; rms: number; last: number } {
@@ -176,6 +177,47 @@ async function mix(): Promise<{ row: Measured; nodes: number }> {
   return { row: rowOf('mix', 'worst case (File 6, gale, full tension, 8 at once)', chansOf(await ctx.startRendering()), RATE), nodes };
 }
 
+/**
+ * (the lead, O-82; owner, 22 Dec 2026: "Jet noise needs to be louder. The music from the bandstand is not loud enough
+ * when you are next to it.") Things as a player hears them: an effect called at `gainDb` through the engine (its bus,
+ * its trim and its compressor) and the master chain at the default volumes. A take's own level says little of this:
+ * the pass was 11 dB quieter in its take than it was asked to be, and nothing here showed it.
+ */
+async function heardShot(name: string, gainDb: number, label: string): Promise<Measured> {
+  const secs = RECIPES[name]!.len + 1;
+  const { ctx, engine } = offline(secs);
+  engine.play(name, undefined, gainDb, 1, undefined, 0.1);
+  for (let t = 0; t < secs; t += 0.1) engine.tick(t);
+  return rowOf('heard', label, chansOf(await ctx.startRendering()), RATE);
+}
+
+/**
+ * (the lead, O-82) The folk ensemble as it is heard beside the bandstand: its third time round, through its knee and
+ * at its level (music/player.ts scheduleFolk), the music's bus and the master chain, at the default volumes or with
+ * every volume at full.
+ */
+async function heardBand(full: boolean): Promise<Measured> {
+  const cue = cueByName('folk')!;
+  const st = renderCue(cue, new NoteCache(RATE), { from: 16, count: 8 });
+  const ctx = new OfflineAudioContext(2, st.left.length + RATE, RATE);
+  const buf = ctx.createBuffer(2, st.left.length, RATE);
+  buf.copyToChannel(Float32Array.from(st.left), 0);
+  buf.copyToChannel(Float32Array.from(st.right), 1);
+  const knee = ctx.createWaveShaper();
+  knee.curve = kneeCurve(FOLK_KNEE);
+  knee.oversample = '2x';
+  const level = ctx.createGain();
+  // The stream's own gain, the music's bus and the master's volume (audio.ts applyVolumes).
+  level.gain.value = Math.pow(10, FOLK_DB / 20) * (full ? 1 : DEFAULT_MUSIC * DEFAULT_MASTER);
+  knee.connect(level);
+  level.connect(masterChain(ctx));
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  src.connect(knee);
+  src.start(0.05);
+  return rowOf('heard', `the band beside the bandstand (${full ? 'every volume at full' : 'default volumes'})`, chansOf(await ctx.startRendering()), RATE);
+}
+
 /** Measure everything. */
 export async function measureAll(): Promise<{ rows: Measured[]; mixNodes: number }> {
   const rows: Measured[] = [];
@@ -185,5 +227,12 @@ export async function measureAll(): Promise<{ rows: Measured[]; mixNodes: number
   for (const n of ['m4', 'm6']) rows.push(await music(n, 3));
   const m = await mix();
   rows.push(m.row);
+  // (the lead, O-82) As heard: the jets at their call sites' gains (game/jetsPlay.ts), a helicopter for scale, the band.
+  rows.push(await heardShot('jet_approach', -3, 'the jets coming, the last warning (default volumes)'));
+  rows.push(await heardShot('jet_pass', 0, 'the jets passing (default volumes)'));
+  rows.push(await heardShot('jet_away', -6, 'the jets going away (default volumes)'));
+  rows.push(await heardShot('heli_wash', 0, 'a helicopter’s wash, for scale (default volumes)'));
+  rows.push(await heardBand(false));
+  rows.push(await heardBand(true));
   return { rows, mixNodes: m.nodes };
 }
