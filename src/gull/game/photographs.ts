@@ -194,14 +194,13 @@ export const REVEAL_PRINTS: Record<string, Place> = {
 
 /**
  * The words of a file's moment: the caption in play, and on the end sheet for a complete run (`kept`) and for one lost
- * otherwise (`lost`); the line under it in play.
+ * otherwise (`lost`); a line under it in play, unless the radio says it that same second (File 6's skipper does).
  */
-export const MOMENT_PRINTS: Record<string, { caption: string; kept: string; lost: string; line: [CastId, string] }> = {
+export const MOMENT_PRINTS: Record<string, { caption: string; kept: string; lost: string; line?: [CastId, string] }> = {
   m6: {
     caption: 'The last ferry, 22.45. Mrs Yeo aboard. One suitcase.',
     kept: 'The last ferry, 22.45. Mrs Yeo aboard. Single ticket.',
     lost: 'The last ferry, 22.45. Mrs Yeo aboard. That part went to plan.',
-    line: ['skipper', 'Good evening, Dorothy. Sit down. It’s lumpy off the Castle.'],
   },
 };
 
@@ -334,7 +333,7 @@ export class Photographer {
     });
     const mo = m.moment();
     const words = MOMENT_PRINTS[m.id];
-    this.moment = mo && words ? { id: `${m.id}:reveal`, file: m.id, kind: 'reveal', caption: words.caption, line: { speaker: tagOf(words.line[0]), text: words.line[1] }, shot: findShot(m.world, mo.at, mo.from, mo.frame, mo.dist, mo.up, false), stage: mo.stage } : undefined;
+    this.moment = mo && words ? { id: `${m.id}:reveal`, file: m.id, kind: 'reveal', caption: words.caption, line: words.line && { speaker: tagOf(words.line[0]), text: words.line[1] }, shot: findShot(m.world, mo.at, mo.from, mo.frame, mo.dist, mo.up, false), stage: mo.stage } : undefined;
   }
 
   attach(): this {

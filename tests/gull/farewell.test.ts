@@ -173,7 +173,7 @@ describe('Mother is seen to go', () => {
         expect(c, c).not.toMatch(/!/);
         expect(c, c).toMatch(/\.$/);
       }
-      expect(w.line[1].length).toBeLessThan(140);
+      if (w.line) expect(w.line[1].length).toBeLessThan(140);
     }
   });
 });

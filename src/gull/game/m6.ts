@@ -179,8 +179,8 @@ const O = (id: string) => objectiveText('m6', id);
 
 /** Who says a beat's lines aloud in the scene: the cast's id to the game's. */
 const SPEAKER_IDS: Partial<Record<CastId, string>> = { voronova: 'voronova', skipper: 'skipper', borovsky: 'borovsky', kulik: 'kulik', dunayev: 'corporal', grushkov: 'grushkov', marshal: 'general', sorokin: 'sorokin', chaikin: 'chaikin', golubev: 'golubev', pinhay: 'pinhay', clerk: 'clerk', utkin: 'courier' };
-/** (farewell) Where Mother stands on the last ferry: on the counter, aft of the saloon, turned a little to port. */
-const STERN = { x: -7.72, c: -0.55, turn: -0.35 };
+/** (farewell) Where Mother stands on the last ferry: on the counter, aft of the saloon, on the town's side, clear of the stern light. */
+const STERN = { x: -7.7, c: 0.72, turn: -0.5 };
 /** How far off her berth the ferry is in the 22.45 print (m): her stern just clear of the pontoon. */
 const MOMENT_OFF_M = 26;
 /** How long the broadcast's last lines take to read, from the first of them (s). */
@@ -1449,12 +1449,13 @@ export class Mission6 extends Mission {
     const at = on(STERN.x, STERN.c);
     const deckhand = on((FERRY.wheelhouse.x0 + FERRY.wheelhouse.x1) / 2, 0.2);
     return {
-      at: v3(at.e, at.n, at.h + 1.0),
-      // From off her port quarter (the river's side), so that she is seen against the saloon and the shore.
-      from: p.yaw + PI - 0.75,
-      frame: 5,
-      dist: 13,
-      up: 2.2,
+      at: v3(at.e, at.n, at.h + 0.95),
+      // From off her starboard quarter (the town's side: how it sees her go), so that she stands dark against the white
+      // saloon with Kingswear's lights beyond.
+      from: p.yaw + PI - 0.6,
+      frame: 3.7,
+      dist: 11,
+      up: 1.7,
       stage: [
         { who: { prop: 'launch' }, pos: v3(p.e, p.n, wl), yaw: p.yaw },
         { who: { person: 'mother' }, pos: at, yaw: p.yaw + PI + STERN.turn },

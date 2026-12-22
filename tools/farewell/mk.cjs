@@ -21,3 +21,6 @@ const ferry = [
   { eval: "(() => { const p = window.__gull.game.state.prints.find((q) => q.id === 'm6:reveal'); const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#555'; d.innerHTML = '<img style=\"height:100%\" src=\"' + p.url + '\">'; document.body.appendChild(d); return p.caption; })()", wait: 1000, shot: 'print' },
 ];
 fs.writeFileSync(path.join(__dirname, 'ferry.json'), JSON.stringify(ferry, null, 1));
+// The same print in play under reduced motion.
+const reduced = [...ferry.slice(0, 2), { eval: "window.__gull.game.updateSettings({ reducedMotion: true }); document.querySelector('.gb-root').className" }, ...ferry.slice(2, 7)];
+fs.writeFileSync(path.join(__dirname, 'reduced.json'), JSON.stringify(reduced, null, 1));
