@@ -1,4 +1,5 @@
 import type { GameState, GullGame } from '../app/game';
+import { STAND_EASY } from '../game/coach';
 import { fmtTime } from '../game/mission';
 import { CAST, castFor } from '../game/story';
 import { windSide } from '../game/weather';
@@ -275,6 +276,13 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
                   </span>
                 </div>
               )}
+            </div>
+          )}
+          {/* (beats, Y-18) The last words: the job is done and the file is closing by itself. One line on a solid plate,
+              read once (its words never change while it is up), gone when the sheet comes. */}
+          {flying && h.debrief && (
+            <div className="gb-plate gb-debrief gb-good" data-hud="debrief" role="status">
+              <Sign id="tick" /> {STAND_EASY}
             </div>
           )}
           {/* (medals, O-64) An award, one at a time, when nothing that matters more is on the screen (game.ts stepMedals). */}

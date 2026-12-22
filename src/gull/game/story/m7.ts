@@ -198,6 +198,11 @@ export const M7_STORY: FileStory = {
       lines: [say('pelmen', 'That is for the tea!', 'flavour'), say('kasha', 'Forty litres! Two hours to boil!', 'flavour')],
     },
     {
+      id: 'm7.bakUp',
+      when: 'Baklanov, fed, has finished the chips and comes up off the punt after the galley’s gulls (CHASE.bakAfter after they are off the mast).',
+      lines: [say('baklanov', 'CHIPS FINISHED. COMING UP.', 'flavour')],
+    },
+    {
       id: 'm7.seenOff',
       when: 'Baklanov, fed, meets the galley’s gulls on her port side and sees them off.',
       lines: [say('baklanov', 'OFF. THEY ARE COOKS. I AM SIGNALS.'), say('kasha', 'Signals. Very well. We are going to lunch.', 'flavour')],

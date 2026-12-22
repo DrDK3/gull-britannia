@@ -77,6 +77,21 @@ describe('moving the focus on a card with the pad', () => {
     expect(moveFocus(1, up, 'up')).toBe(0);
     expect(moveFocus(0, up, 'up')).toBe(5);
     expect(moveFocus(0, up, 'down')).toBe(1);
+    // A row of two scrolled out of sight above a wide button (an end sheet's share row): up is the first of the row,
+    // as it would be in view, and the second is to its right.
+    const sheet = { key: 'sheet', rect: box(0, 0, 400, 200) };
+    const endAt = (scrolled: number) =>
+      seenRects(
+        [box(10, -120, 185, 40), box(205, -120, 185, 40), box(10, -60, 380, 40), box(10, 20, 380, 40)].map((r) => ({
+          rect: { ...r, top: r.top + scrolled, bottom: r.bottom + scrolled },
+          within: sheet,
+        })),
+      ); // 0 Copy result, 1 Save card, 2 Open the medal case, 3 Proceed
+    expect(moveFocus(3, endAt(0), 'up')).toBe(2);
+    // The focus scrolls what it lands on into view: the medal case's button now in view, the row still out above.
+    expect(endAt(70)[0]!.top).toBe(endAt(70)[1]!.top);
+    expect(moveFocus(2, endAt(70), 'up')).toBe(0);
+    expect(moveFocus(0, endAt(130), 'right')).toBe(1);
     // A control in no part that scrolls keeps its place.
     expect(seenRects([{ rect: box(0, -500, 10, 10) }])[0]).toEqual(box(0, -500, 10, 10));
   });

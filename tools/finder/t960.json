@@ -1,0 +1,20 @@
+[
+ {
+  "eval": "(() => { const g = window.__gull.game; g.publish({ saved: { ...g.state.saved, done: [], found: [] } }); return 1; })()",
+  "wait": 4000,
+  "shot": "t960_fresh"
+ },
+ {
+  "eval": "(() => { const g = window.__gull.game; g.publish({ saved: { ...g.state.saved, done: [], found: ['m8'] } }); return 1; })()",
+  "wait": 4000,
+  "shot": "t960_found"
+ },
+ {
+  "eval": "(() => { const g = window.__gull.game; g.publish({ saved: { ...g.state.saved, done: ['m1','m2','m3','m4','m5','m6','m7'], found: ['m8'] } }); return 1; })()",
+  "wait": 4000,
+  "shot": "t960_complete"
+ },
+ {
+  "eval": "(() => { const c = document.querySelector('.gb-card.gb-menu'); return [c.scrollHeight, c.clientHeight]; })()"
+ }
+]

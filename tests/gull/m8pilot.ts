@@ -111,7 +111,8 @@ export function playArchive(seed = 1967): ArchiveRun {
   if (m.gunUses !== 1) return fail(`the gun not moved: ${m.prompt()}`);
   p.note('the gun out of true');
   // Let him by, then his table.
-  if (!p.wait(30, () => m.atGun())) return fail('he never reached the gun');
+  // (finder, Y-6) The first time, he goes back for his pen: the table is his only when he is at the gun with it.
+  if (!p.wait(60, () => m.atGun() && m.penFoundAt >= 0)) return fail('he never reached the gun with his pen');
   if (!p.walkWay([BESIDE, IN1, OUT1, OUT2, IN2, M8.fileSpot])) return fail('not to his table');
   for (let k = 0; k < 3 / DT && m.beak !== m.dossier; k++) {
     if (k % 30 === 0) m.interact();
