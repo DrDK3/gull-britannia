@@ -84,6 +84,7 @@ export class GameAudio {
       // Bake ahead: the halls, then what is heard first.
       this.store.warm('hall', ['open', 'street']);
       this.store.warm('fx', WARM_FX);
+      this.store.hold('fx', WARM_FX);
       for (const b of WARM_BEDS) this.store.warm('tex', texturesOf(b));
       this.store.warm('hall', ['hull', 'stone']);
       this.applyVolumes();

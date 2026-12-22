@@ -5,7 +5,9 @@ import { LADDER, LOOPS, RECIPES, distanceGain, recipeEnd } from '../../src/gull/
 import { END_TRACKS, REST, TRACKS, TRACK_NAMES, barSounds, isFileTrack } from '../../src/gull/app/sound/score';
 import { PLACES, SCAPE_BEDS, SoundWatch, WATCH_CUES, airCutoff, bedsFor, placeOf, surfaceUnder, type SceneState, type SoundSubject } from '../../src/gull/game/soundscape';
 import { FX } from '../../src/gull/app/sound/fx/index';
-import { BED_DEFS, TEXTURES } from '../../src/gull/app/sound/fx/beds';
+import { BED_DEFS, TEXTURES, bakeTexture } from '../../src/gull/app/sound/fx/beds';
+import { TakeBag, spellFrom, strew } from '../../src/gull/app/sound/fx/strew';
+import { rng } from '../../src/gull/app/sound/fx/rng';
 import { v3 } from '../../src/gull/game/world';
 
 const ROOT = join(__dirname, '../../src/gull');
@@ -35,6 +37,9 @@ function askedFor(): { oneShots: Map<string, string>; loops: Map<string, string>
   }
   return { oneShots, loops, music };
 }
+
+/** (habitat) Far sounds that last: a wren's song, an owl's hoots, a lark's while up, a wave from its rise to its drain, an engine going by. Heard only through beds. */
+const LONG = new Set(['wren', 'owl', 'skylark', 'wave', 'swell_breath', 'launch_far', 'tractor_far', 'wind_gust']);
 
 describe('the sound inventory', () => {
   it('finds the names the game asks for', () => {
@@ -82,7 +87,8 @@ describe('the sound inventory', () => {
   it('keeps every one-shot inside its stated length, and its layers at a sensible level', () => {
     for (const [name, r] of Object.entries(RECIPES)) {
       expect(recipeEnd(r), name).toBeLessThanOrEqual(r.len + 1e-9);
-      expect(r.len, name).toBeLessThanOrEqual(3.5);
+      // (habitat) A sound that is a whole phrase or a whole wave takes as long as it takes; none is over nine seconds.
+      expect(r.len, name).toBeLessThanOrEqual(LONG.has(name) ? 9 : 3.5);
       // The peaks of the layers sounding at once, at most: a bound on the level before the limiter.
       let most = 0;
       for (let t = 0; t <= r.len; t += 0.002) {
@@ -194,6 +200,98 @@ describe('the soundscape', () => {
       }
     }
     for (const e of BED_DEFS['src_buoy']!.events ?? []) expect((e.every[0] + e.every[1]) / 2, 'the boom’s bell').toBeGreaterThan(12);
+  });
+
+  it('(habitat) gives each kind of place its own bed, silent in the others', () => {
+    const calm = { file: 'free', waterNear: 0, shore: 0, people: 0, built: 0, trees: 0, clear: 5, height: 40 };
+    const all: Record<string, string> = { bed_gardens: 'built', bed_wood: 'trees', bed_fields: 'field', bed_creek: 'mud', bed_surf: 'surf' };
+    for (const [bed, sense] of Object.entries(all)) {
+      for (const other of Object.values(all)) {
+        const g = gainOf(bedsFor(scene({ ...calm, height: 10, [other]: 1, ...(other === 'mud' ? { bare: 1 } : {}) })), bed);
+        if (other === sense) expect(g, `${bed} where there is ${other}`).toBeGreaterThan(0.6);
+        else expect(g, `${bed} where there is ${other}`).toBeLessThan(0.05);
+      }
+    }
+    // Birds sleep; the owl does not.
+    const wood = (dark: number) => bedsFor(scene({ ...calm, trees: 1, dark }));
+    expect(gainOf(wood(1), 'bed_wood')).toBe(0);
+    expect(gainOf(wood(1), 'bed_night')).toBeGreaterThan(0.6);
+    expect(gainOf(wood(0), 'bed_night')).toBe(0);
+    // File 5's dawn chorus is File 5's.
+    expect(gainOf(bedsFor(scene({ file: 'm5', mist: 0.7 })), 'bed_dawn')).toBeGreaterThan(0.5);
+    expect(gainOf(bedsFor(scene({ mist: 0.7 })), 'bed_dawn')).toBe(0);
+    // None of it below decks or once it is over.
+    for (const over of [{ indoors: 'steel' as const }, { over: true }]) for (const b of Object.keys(all)) expect(gainOf(bedsFor(scene({ ...calm, trees: 1, built: 1, ...over })), b), b).toBeLessThan(0.15);
+  });
+
+  it('(habitat) murmurs by the ratio of the crowd: none for two, more in a street than a lane, most on the Embankment', () => {
+    const town = (people: number) => gainOf(bedsFor(scene({ waterNear: 0, height: 4, clear: 0, people })), 'bed_town');
+    expect(town(1)).toBe(0);
+    expect(town(6)).toBeLessThan(town(14) * 0.75);
+    expect(town(14)).toBeLessThan(town(80) * 0.75);
+  });
+
+  it('(habitat) scatters everything in spells and from a distance, rings nothing, and has takes enough', () => {
+    // Beds with a source of their own are as far off as it is; a hull and a search are close by.
+    const near = new Set(['bed_hull', 'bed_search', 'bed_fog', 'bed_boots', 'bed_boots_steel', 'bed_rigging', 'bed_towers', 'bed_yard', 'bed_station', 'bed_post']);
+    for (const [name, b] of Object.entries(BED_DEFS)) {
+      if (name.startsWith('src_')) continue;
+      for (const e of b.events ?? []) {
+        const what = `${name} → ${e.name}`;
+        expect(/bell|buoy|chime|clank|glock/.test(e.name), `${what}: no bell in a bed`).toBe(false);
+        if (near.has(name)) continue;
+        const mean = (e.every[0] + e.every[1]) / 2;
+        if (!(name === 'bed_mud' && e.name === 'drip')) expect(e.far, `${what}: from how far`).toBeDefined();
+        // Quicker than one in five seconds, it has its silences, but for water and mud, which do go on.
+        if (mean < 5 && !/^(lap|lap_hull|mud_pop|drip)$/.test(e.name)) expect(e.spell, `${what}: every ${mean} s for ever`).toBeDefined();
+        expect(FX[e.name]!.takes ?? 1, `${what}: takes`).toBeGreaterThanOrEqual(mean < 6 ? 8 : 4);
+      }
+    }
+  });
+
+  it('(habitat) a creature that calls stays where it is through its spell as the gull turns, and the next is elsewhere', () => {
+    const e = BED_DEFS['bed_gardens']!.events!.find((x) => x.name === 'blackbird')!;
+    const r = rng(7);
+    let sp = spellFrom(e, 0, r, true);
+    const where = new Set<number>();
+    for (let i = 0; i < 12; i++) {
+      sp = spellFrom(e, sp.until, r, false, sp.on);
+      if (!sp.on) continue;
+      where.add(Math.round(sp.bearing * 10));
+      const heard = Array.from({ length: 6 }, () => strew(e, sp, 0, r)[0]!);
+      const turned = strew(e, sp, Math.PI, r)[0]!;
+      const pans = heard.map((x) => x.pan);
+      expect(Math.max(...pans) - Math.min(...pans)).toBeLessThan(0.25);
+      expect(turned.pan).toBeCloseTo(-pans[0]!, 0);
+      const rates = heard.map((x) => x.rate);
+      expect(Math.max(...rates) / Math.min(...rates)).toBeLessThan(1.025);
+      const levels = heard.map((x) => x.gainDb);
+      expect(Math.max(...levels) - Math.min(...levels)).toBeLessThan(1.2);
+    }
+    expect(where.size).toBeGreaterThan(3);
+  });
+
+  it('(habitat) plays every other take before any comes round again soon', () => {
+    const bag = new TakeBag();
+    const r = rng(3);
+    const seen: number[] = [];
+    for (let i = 0; i < 400; i++) seen.push(bag.next('x', 8, r));
+    for (let i = 4; i < seen.length; i++) expect(seen.slice(i - 4, i)).not.toContain(seen[i]);
+    expect(new Set(seen).size).toBe(8);
+    expect(bag.next('one', 1, r)).toBe(0);
+  });
+
+  it('(habitat) bakes nothing into the town’s murmur that an ear could know again', () => {
+    // Its level over any half second keeps within 5.5 dB of the whole: no word, step or door in it.
+    const t = bakeTexture('murmur');
+    const w = Math.round(0.1 * t.sr);
+    for (const c of t.chans) {
+      const rms = (a: number, b: number) => Math.sqrt(c.subarray(a, b).reduce((s, x) => s + x * x, 0) / (b - a));
+      const whole = rms(0, c.length);
+      let most = 0;
+      for (let i = 0; i + 5 * w < c.length; i += w) most = Math.max(most, rms(i, i + 5 * w));
+      expect(20 * Math.log10(most / whole)).toBeLessThan(5.5);
+    }
   });
 
   it('follows the wind speed, and the airspeed and the dive', () => {

@@ -1,22 +1,36 @@
 #!/usr/bin/env bash
-# Everything a person needs to listen through the effects: a reel for each family (each sound three times, three
-# takes, with a play's spread), and three one-minute scenes mixed as the game mixes them. WAV and MP3 beside each.
+# Everything a person needs to listen through the effects, named in the order to listen in. WAV and MP3 beside each.
 #
 #   tools/foley/audition.sh <outdir>
 #
-# Reels: reel-gull, reel-people, reel-mission, reel-alert, reel-world, reel-file3 … reel-file6.
-# Scenes: scene-quay (the Boat Float on a calm morning), scene-river (high over the river in a breeze),
-#         scene-below (below decks in S-197). Each prints its loudness (LUFS) and true peak.
+# 01-journey          three minutes on the wing through every kind of place, on the real town (journey.ts)
+# 02 to 15 scene-…    a minute standing still in each (scene.ts), then below decks
+# 20-birds            each bird, beast and wave by itself, three takes of each
+# 21 on, reel-…       a reel for each family of effects
+# measured.md has every effect's figures, and listen.txt each scene's beds, levels, octaves and loudness.
 set -euo pipefail
 out="${1:?usage: tools/foley/audition.sh <outdir>}"
 here="$(cd "$(dirname "$0")/../.." && pwd)"
 mkdir -p "$out"
 tsx="$here/node_modules/.bin/tsx"
-for g in gull people mission alert world file3 file4 file5 file6; do
-  "$tsx" "$here/tools/foley/render.ts" "$out" group "$g"
-done
-for s in quay river below; do
-  "$tsx" "$here/tools/foley/render.ts" "$out" scene "$s" 60
-done
+render() { "$tsx" "$here/tools/foley/render.ts" "$out" "$@"; }
+as() { for x in wav mp3; do if [ -f "$out/$1.$x" ]; then mv "$out/$1.$x" "$out/$2.$x"; fi; done; }
+{
+  render journey
+  as journey 01-journey
+  i=2
+  for s in quay moorings river street gardens tower wood field creek cliff range dawn night below; do
+    render scene "$s" 60
+    as "scene-$s" "$(printf %02d "$i")-scene-$s"
+    i=$((i + 1))
+  done
+  render reel 20-birds sparrow blackbird wood_pigeon swifts jackdaw rook chiffchaff great_tit wren buzzard owl skylark curlew oystercatcher redshank heron kittiwake tern gull_far sheep cow clatter wave swell_breath
+  i=21
+  for g in gull people mission alert world file3 file4 file5 file6; do
+    render group "$g"
+    as "reel-$g" "$i-reel-$g"
+    i=$((i + 1))
+  done
+} | tee "$out/listen.txt"
 "$tsx" "$here/tools/foley/measure.ts" --md > "$out/measured.md"
-echo "Written to $out (measured.md has every effect's figures)."
+echo "Written to $out."

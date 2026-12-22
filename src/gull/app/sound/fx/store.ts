@@ -5,8 +5,8 @@
  */
 import { runJob, type Done, type Job, type JobKind } from './jobs';
 
-/** The most the store holds (bytes of sample data); past it the least lately used go. */
-export const CAP_BYTES = 36e6;
+/** The most the store holds (bytes of sample data); past it the least lately used go. (habitat) It was 36 MB, before there were birds. */
+export const CAP_BYTES = 64e6;
 
 export type StoreMode = 'worker' | 'idle' | 'sync';
 
@@ -19,6 +19,8 @@ export class FxStore {
   private inFlight?: Job;
   private worker?: Worker;
   private clock = 0;
+  /** (habitat) Never let go: what must answer at once (the cues, the gull's own), however many birds have sung since. */
+  private readonly held = new Set<string>();
   private timer?: ReturnType<typeof setTimeout>;
   /** Bytes held, the longest bake of one job (ms, wherever it ran), the longest the main thread spent on one (ms). */
   bytes = 0;
@@ -98,6 +100,11 @@ export class FxStore {
     for (const n of names) this.want(kind, n);
   }
 
+  /** (habitat) Keep these for good once they are baked. */
+  hold(kind: JobKind, names: readonly string[]): void {
+    for (const n of names) this.held.add(this.key(kind, n));
+  }
+
   /** Waiting to be baked. */
   get waiting(): number {
     return this.queue.length + (this.inFlight ? 1 : 0);
@@ -150,7 +157,7 @@ export class FxStore {
     while (this.bytes > CAP_BYTES) {
       let oldest: string | undefined;
       let t = Infinity;
-      for (const [k, u] of this.used) if (k !== keep && !k.startsWith('hall:') && u < t) [oldest, t] = [k, u];
+      for (const [k, u] of this.used) if (k !== keep && !this.held.has(k) && !k.startsWith('hall:') && u < t) [oldest, t] = [k, u];
       if (!oldest) return;
       this.bytes -= this.sizes.get(oldest) ?? 0;
       this.bufs.delete(oldest);

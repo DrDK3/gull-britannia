@@ -10,7 +10,6 @@ import { brown, filter, mixInto, pink, rmsOf, scale, shape, soften, white, wande
 import { bubbles, grains, knock, type Material } from './physical';
 import { between, near, rng, seedOf, type Rng } from './rng';
 import { lap } from './defs/water';
-import { talk } from './defs/people';
 import { engine } from './defs/machines';
 
 /** A loop's texture: made a little long, then its end crossfaded into its start. */
@@ -53,6 +52,14 @@ export interface BedEvent {
    * Without this a bed is busy at one rate for ever, which is what made the harbour tiring to listen to.
    */
   spell?: { on: [number, number]; off: [number, number] };
+  /** (habitat) A spell is one creature's (or one man's): the same distance and pitch through it, not only the same side. */
+  one?: boolean;
+  /** (habitat) The members of a burst are in different places (gulls answering one another). */
+  apart?: boolean;
+  /** (habitat) How likely a spell is on as the bed begins (0 to 1), so that a place is known as the gull comes to it. */
+  greet?: number;
+  /** (habitat) Only up to this tone. */
+  toneMax?: number;
   /** Each sounds from somewhere between these distances (m): quieter and duller the further off (farGain, mix.ts airAt). */
   far?: [number, number];
 }
@@ -75,6 +82,8 @@ export interface BedDef {
 /** Texture level: every texture is baked to this RMS (dBFS). */
 export const TEXTURE_RMS_DB = -8;
 const XFADE = 0.25;
+/** (habitat) How long a gust takes from one ear's side to the other's (s): thirty metres of air going by at a breeze's speed. */
+const LAG_S = 0.6;
 
 /** Two pink noises that differ (a stereo field). */
 function pair(n: number, r: Rng, make: (n: number, r: Rng) => Buf): [Buf, Buf] {
@@ -117,35 +126,38 @@ function sloshing(sr: number, r: Rng, n: number): [Buf, Buf] {
   return out;
 }
 
-/** The town: a murmur of streets and talk too far off to be words. */
+/**
+ * The town: a murmur of streets too far off to be anything. (habitat) It had snatches of talk in it, the same ten or
+ * so every eleven seconds: they are gone (a voice is a scattered `voice_far`), and what is left is the band that
+ * voices, tyres and doors make together, swelling a little at two rates, with nothing in it to know again.
+ */
 function murmur(sr: number, r: Rng, n: number): [Buf, Buf] {
   const out = pair(n, r, brown);
   for (const c of out) {
     filter(c, sr, 'bp', 240, 0.6);
-    drift(c, sr, 0.2, 0.5, r);
-    scale(c, 0.6);
-  }
-  const secs = n / sr;
-  for (let t = 0; t < secs; t += between(r, 0.4, 1.6)) {
-    const v = talk(sr, r, between(r, 0.8, 2));
-    soften(v, sr, 1100);
-    const p = r();
-    const g = between(r, 0.05, 0.2);
-    mixInto(out[0], v, t * sr, g * Math.sqrt(1 - p));
-    mixInto(out[1], v, t * sr, g * Math.sqrt(p));
+    drift(c, sr, 0.2, 0.6, r);
+    const speech = pink(n, r);
+    filter(speech, sr, 'bp', 620, 0.8);
+    drift(speech, sr, 1.1, 0.75, r);
+    mixInto(c, speech, 0, 0.06);
   }
   return out;
 }
 
-/** Air moving: noise with a slow wander (wind), its depth `lo`. */
+/**
+ * Air moving: noise with a slow wander (wind), its depth `lo`. (habitat) The gusts travel: the wander reaches the right
+ * ear `LAG_S` after the left, where both ears had it at once and the wind only swelled in place.
+ */
 function moving(sr: number, r: Rng, n: number, colour: 'brown' | 'pink' | 'white', hz: number, lo: number): [Buf, Buf] {
   const make = colour === 'brown' ? brown : colour === 'pink' ? pink : white;
   const out = pair(n, r, make);
-  const w = wander(n, sr, hz, r);
-  for (const c of out) {
+  const lag = Math.round(LAG_S * sr);
+  const w = wander(n + lag, sr, hz, r);
+  out.forEach((c, side) => {
     const own = wander(n, sr, hz * 2.3, r);
-    for (let i = 0; i < n; i++) c[i] = c[i]! * (lo + (1 - lo) * (0.7 * w[i]! + 0.3 * own[i]!));
-  }
+    const from = side ? 0 : lag;
+    for (let i = 0; i < n; i++) c[i] = c[i]! * (lo + (1 - lo) * (0.7 * w[i + from]! + 0.3 * own[i]!));
+  });
   return out;
 }
 
@@ -235,6 +247,16 @@ function leaves(sr: number, r: Rng, n: number): [Buf, Buf] {
   return out;
 }
 
+/** (habitat) Long grass in the wind: a dry hiss in short waves, softer and lower than leaves, with stems brushing. */
+function grass(sr: number, r: Rng, n: number): [Buf, Buf] {
+  const out = moving(sr, r, n, 'pink', 0.55, 0.15);
+  for (const c of out) {
+    filter(c, sr, 'bp', 3400, 0.45);
+    grains(c, sr, r, 0, n / sr - 0.02, Math.round((n / sr) * 22), 2500, 9000, 0.05, 0.006);
+  }
+  return out;
+}
+
 /** The stream past a buoy: gurgles and a chuckle of bubbles. */
 function stream(sr: number, r: Rng, n: number): Buf {
   const out = brown(n, r);
@@ -252,11 +274,14 @@ export const TEXTURES: Record<string, Texture> = {
   lapping_hull: { len: 7.9, sr: 11025, make: (s, r, n) => lapping(s, r, n, 0.8)[0] },
   murmur: { len: 11.3, sr: 11025, stereo: true, make: (s, r, n) => murmur(s, r, n) },
   wind_lo: air(12.7, 8000, 'brown', 0.12, 0.25),
-  wind_hi: air(8.9, 16000, 'white', 0.3, 0.1),
+  wind_hi: air(8.9, 32000, 'white', 0.3, 0.1),
+  // (habitat) The wind's air: what a gust has above 3 kHz.
+  wind_top: air(7.7, 32000, 'pink', 0.45, 0.05),
+  grass: { len: 8.3, sr: 32000, stereo: true, make: (s, r, n) => grass(s, r, n) },
   air: { len: 4.3, sr: 22050, make: (s, r, n) => drift(white(n, r), s, 2, 0.75, r) },
   wires: { len: 10.1, sr: 16000, make: (s, r, n) => wires(s, r, n) },
   hum: { len: 6.1, sr: 8000, make: (s, r, n) => hum(s, r, n) },
-  crackle: { len: 7.9, sr: 22050, stereo: true, make: (s, r, n) => crackle(s, r, n) },
+  crackle: { len: 7.9, sr: 32000, stereo: true, make: (s, r, n) => crackle(s, r, n) },
   hush: air(10.7, 8000, 'brown', 0.08, 0.5),
   howl: air(11.9, 11025, 'brown', 0.09, 0.15),
   howl_hi: air(7.3, 16000, 'white', 0.2, 0.05),
@@ -266,7 +291,7 @@ export const TEXTURES: Record<string, Texture> = {
   paddle_engine: eng(3.7, 8000, 9, 80, 2, 0.1),
   dmu: eng(3.1, 11025, 42, 140, 6, 0.12),
   launch: eng(2.3, 11025, 55, 180, 4, 0.15),
-  wash: air(6.7, 11025, 'brown', 0.4, 0.4),
+  wash: air(6.7, 32000, 'brown', 0.4, 0.4),
   motor: { len: 3.7, sr: 16000, make: (s, r, n) => { const e = engine(s, r, n / s, () => 180, 700, 2, 0.05); const h = white(n, r); filter(h, s, 'hp', 4500); return mixInto(e, h, 0, 0.15); } },
   tank: eng(3.3, 11025, 32, 70, 12, 0.25),
   tracks: { len: 2.6, sr: 16000, make: (s, r, n) => tracks(s, r, n) },
@@ -274,7 +299,7 @@ export const TEXTURES: Record<string, Texture> = {
   drum: eng(2.1, 11025, 60, 120, 2, 0.2),
   car: eng(2.7, 11025, 35, 110, 4, 0.15),
   tyres: air(5.3, 11025, 'pink', 0.6, 0.6),
-  leaves: { len: 9.3, sr: 16000, stereo: true, make: (s, r, n) => leaves(s, r, n) },
+  leaves: { len: 9.3, sr: 32000, stereo: true, make: (s, r, n) => leaves(s, r, n) },
   stream: { len: 6.9, sr: 16000, make: (s, r, n) => stream(s, r, n) },
 };
 
@@ -291,15 +316,18 @@ export const BED_DEFS: Record<string, BedDef> = {
   },
   // Open water under a low gull: the wavelets' wash, and a lap now and then in a breeze.
   bed_river: {
-    layers: [{ tex: 'wash', db: -31, dbTone: -20, filter: { type: 'bandpass', f: 450, fTone: 1100, q: 0.5 } }],
+    layers: [{ tex: 'wash', db: -35, dbTone: -24, filter: { type: 'bandpass', f: 450, fTone: 1100, q: 0.5 } }],
     events: [{ name: 'lap', every: [3, 10], gainDb: -18, rate: [0.9, 1.4], pan: 0.9, far: [10, 60], toneMin: 0.25 }],
   },
   bed_town: {
     layers: [{ tex: 'murmur', db: -22, dbTone: -18 }],
     events: [
-      { name: 'boot', every: [1.5, 5], gainDb: -10, rate: [0.9, 1.1], burst: [2, 6], gap: [0.45, 0.6], pan: 0.6, far: [5, 30], spell: { on: [8, 25], off: [6, 30] } },
+      { name: 'boot', every: [1.5, 5], gainDb: -10, rate: [0.9, 1.1], burst: [2, 6], gap: [0.45, 0.6], pan: 0.8, far: [5, 40], spell: { on: [6, 18], off: [8, 35] }, one: true },
       { name: 'door_far', every: [9, 28], gainDb: 0, pan: 0.8, far: [10, 60] },
       { name: 'voice_far', every: [3, 10], gainDb: 0, pan: 0.8, far: [8, 50], spell: { on: [10, 35], off: [8, 30] } },
+      // (habitat) A second set of feet and of talkers where it is crowded, and not in a lane.
+      { name: 'boot', every: [2, 6], gainDb: -12, rate: [0.92, 1.12], burst: [3, 7], gap: [0.42, 0.56], pan: 0.9, far: [6, 40], spell: { on: [8, 25], off: [6, 25] }, one: true, toneMin: 0.7 },
+      { name: 'voice_far', every: [2.5, 8], gainDb: -1, pan: 0.9, far: [10, 60], spell: { on: [12, 35], off: [6, 25] }, toneMin: 0.7 },
       { name: 'dog_far', every: [25, 70], gainDb: 0, burst: [1, 3], gap: [0.35, 0.6], pan: 0.9, far: [30, 150] },
       { name: 'cart_far', every: [30, 80], gainDb: 0, pan: 0.7, far: [20, 80] },
       { name: 'car_far', every: [14, 40], gainDb: 0, pan: 0.7, far: [20, 100] },
@@ -309,7 +337,10 @@ export const BED_DEFS: Record<string, BedDef> = {
     layers: [
       { tex: 'wind_lo', db: -20, dbTone: -8, filter: { type: 'bandpass', f: 300, fTone: 800, q: 0.6 } },
       { tex: 'wind_hi', db: -34, dbTone: -18, filter: { type: 'bandpass', f: 1400, fTone: 2600, q: 1.2 } },
+      { tex: 'wind_top', db: -46, dbTone: -28, filter: { type: 'highpass', f: 3500, fTone: 2800, q: 0.6 } },
     ],
+    // (habitat) Gusts that go by, from either side.
+    events: [{ name: 'wind_gust', every: [9, 32], gainDb: -9, rate: [0.8, 1.2], pan: 0.4, far: [10, 60], toneMin: 0.12 }],
   },
   bed_air: { layers: [{ tex: 'air', db: -32, dbTone: -10, filter: { type: 'bandpass', f: 350, fTone: 1750, q: 0.6 } }] },
   bed_rigging: {
@@ -323,9 +354,9 @@ export const BED_DEFS: Record<string, BedDef> = {
     layers: [],
     events: [
       // (the lead, O-80) One gull calls a while from somewhere and stops; a few answer now and then; and there is quiet between.
-      { name: 'gull_far', every: [2.5, 8], gainDb: -2, rate: [0.85, 1.2], pan: 0.9, far: [40, 300], spell: { on: [8, 28], off: [14, 60] } },
-      { name: 'gull_far', every: [20, 60], gainDb: -3, rate: [0.9, 1.15], burst: [2, 4], gap: [0.3, 0.9], pan: 0.9, far: [60, 250] },
-      { name: 'gull_mew', every: [8, 25], gainDb: -14, rate: [0.9, 1.1], pan: 0.9, far: [15, 80], spell: { on: [10, 30], off: [30, 90] } },
+      { name: 'gull_far', every: [2.5, 8], gainDb: -2, rate: [0.85, 1.2], pan: 0.9, far: [40, 300], spell: { on: [8, 28], off: [14, 60] }, one: true },
+      { name: 'gull_far', every: [20, 60], gainDb: -3, rate: [0.9, 1.15], burst: [2, 4], gap: [0.3, 0.9], apart: true, pan: 0.9, far: [60, 250] },
+      { name: 'gull_mew', every: [8, 25], gainDb: -14, rate: [0.9, 1.1], pan: 0.9, far: [15, 80], spell: { on: [10, 30], off: [30, 90] }, one: true },
     ],
   },
   bed_hull: {
@@ -401,13 +432,108 @@ export const BED_DEFS: Record<string, BedDef> = {
     ],
   },
   bed_trees: { layers: [{ tex: 'leaves', db: -36, dbTone: -22 }] },
+  // ---------------------------------------------------------------- (habitat) the kinds of place (soundscape.ts habitats)
+  bed_gardens: {
+    layers: [],
+    events: [
+      { name: 'sparrow', every: [2.5, 7], gainDb: 0, rate: [0.92, 1.08], pan: 0.9, far: [15, 90], spell: { on: [12, 35], off: [10, 45] }, greet: 0.75 },
+      { name: 'blackbird', every: [5, 9.5], gainDb: 3, rate: [0.95, 1.05], pan: 0.9, far: [25, 160], spell: { on: [30, 80], off: [20, 75] }, one: true, greet: 0.7 },
+      { name: 'wood_pigeon', every: [2.9, 3.6], gainDb: 2, rate: [0.95, 1.06], pan: 0.9, far: [40, 250], spell: { on: [9, 17], off: [25, 90] }, one: true },
+      { name: 'dog_far', every: [2, 6], gainDb: 1, rate: [0.9, 1.1], burst: [1, 3], gap: [0.4, 0.7], pan: 0.9, far: [70, 300], spell: { on: [5, 15], off: [50, 160] }, one: true },
+      { name: 'gate_far', every: [35, 110], gainDb: 3, rate: [0.9, 1.1], pan: 0.9, far: [20, 90] },
+    ],
+  },
+  bed_roofs: {
+    layers: [],
+    events: [{ name: 'swifts', every: [5, 15], gainDb: 2, rate: [0.94, 1.06], pan: 0.6, far: [25, 160], spell: { on: [15, 40], off: [25, 90] }, greet: 0.5 }],
+  },
+  bed_towers: {
+    layers: [],
+    events: [
+      { name: 'jackdaw', every: [2.5, 8], gainDb: 1, rate: [0.93, 1.07], pan: 0.7, spell: { on: [10, 35], off: [10, 45] }, greet: 0.8 },
+      { name: 'jackdaw', every: [6, 20], gainDb: -4, rate: [0.9, 1.1], burst: [2, 4], gap: [0.3, 0.9], apart: true, pan: 0.9, spell: { on: [10, 25], off: [40, 120] } },
+    ],
+  },
+  bed_wood: {
+    layers: [],
+    events: [
+      { name: 'chiffchaff', every: [5.5, 9], gainDb: 2, rate: [0.96, 1.04], pan: 0.9, far: [30, 160], spell: { on: [30, 70], off: [15, 60] }, one: true, greet: 0.95 },
+      { name: 'great_tit', every: [5, 9], gainDb: -1, rate: [0.94, 1.06], pan: 0.9, far: [25, 140], spell: { on: [20, 50], off: [30, 100] }, one: true, greet: 0.6 },
+      { name: 'wren', every: [8, 14], gainDb: 0, rate: [0.96, 1.04], pan: 0.9, far: [15, 80], spell: { on: [25, 60], off: [35, 110] }, one: true, greet: 0.5 },
+      { name: 'wood_pigeon', every: [2.9, 3.6], gainDb: 0, rate: [0.95, 1.06], pan: 0.9, far: [40, 220], spell: { on: [9, 18], off: [18, 60] }, one: true, greet: 0.5 },
+      { name: 'rook', every: [5, 16], gainDb: 2, rate: [0.92, 1.08], pan: 0.9, far: [150, 500], spell: { on: [12, 35], off: [30, 100] } },
+      { name: 'buzzard', every: [5, 12], gainDb: 2, rate: [0.95, 1.05], pan: 0.9, far: [120, 400], spell: { on: [12, 30], off: [90, 260] }, one: true },
+      { name: 'clatter', every: [80, 220], gainDb: -2, rate: [0.95, 1.05], pan: 0.9, far: [15, 60] },
+    ],
+  },
+  bed_night: {
+    layers: [],
+    events: [{ name: 'owl', every: [10, 20], gainDb: 6, rate: [0.96, 1.05], pan: 0.9, far: [60, 350], spell: { on: [30, 70], off: [50, 160] }, one: true, greet: 0.5 }],
+  },
+  bed_fields: {
+    layers: [{ tex: 'grass', db: -38, dbTone: -25 }],
+    events: [
+      { name: 'skylark', every: [5.5, 5.9], gainDb: 1, rate: [0.97, 1.03], pan: 0.7, far: [60, 220], spell: { on: [50, 150], off: [30, 100] }, one: true, greet: 0.8 },
+      { name: 'sheep', every: [2.5, 10], gainDb: 2, rate: [0.9, 1.12], pan: 0.9, far: [80, 400], spell: { on: [15, 50], off: [20, 75] }, greet: 0.6 },
+      { name: 'cow', every: [8, 26], gainDb: 1, rate: [0.9, 1.1], pan: 0.9, far: [200, 600], spell: { on: [15, 45], off: [60, 180] } },
+      { name: 'tractor_far', every: [6.5, 7.5], gainDb: -6, rate: [0.97, 1.03], pan: 0.9, far: [200, 700], spell: { on: [30, 70], off: [110, 300] }, one: true },
+    ],
+  },
+  bed_creek: {
+    // Tone is how much of the mud the tide has left.
+    layers: [{ tex: 'crackle', db: -50, dbTone: -33 }],
+    events: [
+      { name: 'curlew', every: [5, 12], gainDb: 3, rate: [0.95, 1.05], pan: 0.9, far: [60, 400], spell: { on: [15, 40], off: [20, 80] }, one: true, greet: 0.75 },
+      { name: 'oystercatcher', every: [3.5, 9], gainDb: 1, rate: [0.95, 1.05], pan: 0.9, far: [40, 280], spell: { on: [10, 25], off: [25, 90] }, greet: 0.5 },
+      { name: 'redshank', every: [4, 11], gainDb: 1, rate: [0.95, 1.05], pan: 0.9, far: [30, 180], spell: { on: [8, 20], off: [40, 120] }, one: true, toneMin: 0.15 },
+      { name: 'heron', every: [60, 200], gainDb: 0, rate: [0.92, 1.08], pan: 0.9, far: [40, 200] },
+      { name: 'mud_pop', every: [0.7, 3], gainDb: -9, rate: [0.7, 1.5], pan: 0.9, far: [2, 20], toneMin: 0.25 },
+    ],
+  },
+  bed_quay: {
+    layers: [],
+    events: [
+      { name: 'fender_rub', every: [3, 9], gainDb: -3, rate: [0.85, 1.2], pan: 0.8, far: [4, 25], spell: { on: [10, 25], off: [40, 110] }, greet: 0.3 },
+      { name: 'dinghy_knock', every: [3, 9], gainDb: -3, rate: [0.85, 1.15], pan: 0.8, far: [4, 35], spell: { on: [12, 30], off: [30, 90] }, greet: 0.4 },
+      { name: 'rope_creak', every: [4, 13], gainDb: -5, rate: [0.8, 1.2], pan: 0.8, far: [4, 25], spell: { on: [12, 30], off: [35, 100] } },
+      { name: 'boards', every: [6, 18], gainDb: -3, rate: [0.94, 1.06], pan: 0.9, far: [10, 50], spell: { on: [8, 25], off: [50, 140] } },
+    ],
+  },
+  bed_reach: {
+    layers: [],
+    events: [
+      { name: 'launch_far', every: [5.5, 6.5], gainDb: -7, rate: [0.94, 1.06], pan: 0.9, far: [150, 600], spell: { on: [20, 45], off: [90, 240] }, one: true, greet: 0.2 },
+      { name: 'tern', every: [3.5, 9], gainDb: -3, rate: [0.95, 1.05], pan: 0.9, far: [30, 200], spell: { on: [8, 20], off: [60, 180] }, greet: 0.3 },
+    ],
+  },
+  bed_surf: {
+    // Each wave its own, 8 to 12 s apart, and a second set round the point; the foam between them is the layer.
+    layers: [{ tex: 'wash', db: -36, dbTone: -27, filter: { type: 'bandpass', f: 1300, fTone: 1700, q: 0.4 } }],
+    events: [
+      { name: 'wave', every: [8, 12], gainDb: 3, rate: [0.88, 1.1], pan: 0.35, far: [30, 90] },
+      { name: 'wave', every: [9, 15], gainDb: -5, rate: [0.8, 1], pan: 0.9, far: [100, 300] },
+      { name: 'kittiwake', every: [3, 9], gainDb: 0, rate: [0.93, 1.08], pan: 0.9, far: [40, 220], spell: { on: [12, 35], off: [15, 50] }, greet: 0.7 },
+    ],
+  },
+  bed_swell: {
+    layers: [{ tex: 'hush', db: -31, dbTone: -25, filter: { type: 'lowpass', f: 190 } }],
+    events: [{ name: 'swell_breath', every: [6, 10], gainDb: -1, rate: [0.8, 1.15], pan: 0.6, far: [10, 60] }],
+  },
+  bed_dawn: {
+    layers: [],
+    events: [
+      { name: 'blackbird', every: [6, 11], gainDb: 2, rate: [0.95, 1.05], pan: 0.9, far: [130, 400], spell: { on: [35, 90], off: [10, 40] }, one: true, greet: 0.9 },
+      { name: 'blackbird', every: [7, 13], gainDb: 0, rate: [0.93, 1.03], pan: 0.9, far: [200, 500], spell: { on: [30, 70], off: [20, 60] }, one: true, greet: 0.6 },
+      { name: 'wren', every: [9, 16], gainDb: 1, rate: [0.96, 1.04], pan: 0.9, far: [100, 300], spell: { on: [30, 70], off: [25, 80] }, one: true },
+      { name: 'wood_pigeon', every: [2.9, 3.6], gainDb: 1, rate: [0.95, 1.06], pan: 0.9, far: [120, 400], spell: { on: [9, 18], off: [25, 70] }, one: true },
+    ],
+  },
   bed_stream: { layers: [{ tex: 'stream', db: -24 }] },
   bed_yard: {
     layers: [],
     events: [
       { name: 'yard_hammer', every: [4, 12], gainDb: -2, pan: 0.6, spell: { on: [10, 30], off: [15, 45] } },
       { name: 'yard_saw', every: [12, 30], gainDb: -4, pan: 0.6 },
-      { name: 'clank', every: [10, 30], gainDb: -4, pan: 0.6 },
       { name: 'voice_far', every: [6, 16], gainDb: -4, pan: 0.6 },
     ],
   },
