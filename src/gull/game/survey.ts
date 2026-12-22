@@ -69,7 +69,7 @@ export const STATIONS: readonly Station[] = [
   // The north end.
   S('north-embankment', 'The North Embankment', 'north', -253.5, 600, ['The North Embankment, built across Coombe Mud between 1928 and 1932. The park behind it was the mud.']),
   S('higher-ferry', 'The Higher Ferry slip', 'north', -272, 955.75, ['The Higher Ferry: a floating bridge on cables, driven by paddle wheels. Eighteen cars, nominally.']),
-  S('sandquay', 'Sandquay', 'north', -307.5, 1150, ['Sandquay. A shipyard for a century, a marina since 1965. The hotel has nineteen bedrooms.', 'The tankers alongside bring the College its fuel. Note them. Do not follow them.']),
+  S('sandquay', 'Sandquay', 'north', -307.5, 1150, ['Sandquay. A shipyard for a century, and still at work. The hotel has nineteen bedrooms.', 'The tankers alongside bring the College its fuel. Note them. Do not follow them.']),
   S('college', 'The College cupola', 'north', -640, 1001, ['Britannia Royal Naval College, 1899 to 1905. Brick, Portland stone, and a cupola with a clock. The highest station on the list.'], { skill: true }),
   // Kingswear.
   S('kingswear-station', 'Kingswear Station', 'kingswear', 45.25, 86.5, ['Kingswear Station, 1864: a timber train shed and a manned signal box. Green diesels from Paignton. The line ends here.']),

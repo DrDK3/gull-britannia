@@ -35,7 +35,9 @@ const LENS = 0xdfe5e6;
 
 /** Fixed colours (sRGB hex) for every role but the body, which takes the instance's paint. */
 export const ROLE_COLOUR: Record<Exclude<Role, 'body'>, number> = {
-  glass: 0x1d242b,
+  // (the lead) A shade lighter and bluer than it was (0x1d242b): the lofted glasshouses show more glass from above, and
+  // on the higher preset, in another car's shadow, near-black glass read as holes in the roofs (review 8, Y-16).
+  glass: 0x2b3944,
   tyre: 0x161616,
   trim: 0x2b2d30,
   light: 0xefede4,

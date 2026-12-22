@@ -53,7 +53,7 @@ export const M8_STORY: FileStory = {
   toasts: {
     plate: 'Van for Plymouth',
     van: 'The van will leave without it',
-    gun: 'The exhibit: two degrees out of true',
+    gun: 'The exhibit: six degrees out of true',
     busy: 'He is at the gun, with the book',
     back: 'He has finished his entry',
     caught: 'He has it back. He thanked you',
@@ -174,7 +174,7 @@ export const M8_STORY: FileStory = {
         'If the van asks, I was reading.',
       ],
       extra: {
-        gun: ['Two degrees! Two degrees out of true!', 'The exhibit! Who has moved the exhibit?', 'Again? It has not moved since 1904!'],
+        gun: ['Six degrees! Six degrees out of true!', 'The exhibit! Who has moved the exhibit?', 'Again? It has not moved since 1904!'],
         entry: ['Entered. Initialled. Blotted.', 'Movement, one. Cause: unknown. Possibly the tide.', 'Square again. As built. As the Ministry left it.'],
         visitor: ['A visitor. Sit, sit. Nobody comes.', 'You may stay. Do not touch the files.', 'Shall I read to you? This one is about a gull.'],
         theft: ['File number one, gulls? I had it a moment ago.', 'The file. The file has gone. The file was here.'],
@@ -290,7 +290,7 @@ export const M8_STORY: FileStory = {
     id: 'm8.intercept',
     heading: 'KOMMANDATURA ARCHIVE, OLD BATTERY. Day book. Jr Sgt Pichugin.',
     body: [
-      '15.21 Exhibit (gun, 64-pdr, 1861) found two degrees out of true. Squared. Entered, Form 64/1861.',
+      '15.21 Exhibit (gun, 64-pdr, 1861) found six degrees out of true. Squared. Entered, Form 64/1861.',
       '15.22 Visitor, one, gull. Did not sign the book.',
       '15.24 File No. 1, Gulls (HERRING, ONE) not on table. Table searched. Under the table searched.',
       '15.28 Van. Out-tray: nil. Driver signed for nil.',

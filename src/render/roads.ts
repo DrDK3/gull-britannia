@@ -1731,6 +1731,9 @@ export class RoadNetwork {
     // shade paler. The town's flags laid from the doorway to the way out read as a concrete walk across the yard.
     const PATH_WORN = lin(0x676359);
     const BANK = lin(0x5d5a47);
+    // (the lead) A benched lane's battered bank is a fill grown over: turf, the colour of the fields about it. Drawn as the
+    // pavement's coursed stone it lay beside the country's lanes as a pale stone slope 8 m wide.
+    const TURF = lin(0x2b4518);
     const WALL = lin(0x8a8276);
     const S = ROAD_STYLE;
     const TILE = 600;
@@ -1744,10 +1747,12 @@ export class RoadNetwork {
      */
     // Gull Britannia: (roads) a and b may vary along the road (a function of the sample): the carriageway's and the
     // pavements' edges follow the house fronts (fitToBuildings).
-    const strip = (p: Profile, k0: number, k1: number, a0: number | ((k: number) => number), b0: number | ((k: number) => number), ya: (k: number) => number, yb: (k: number) => number, colour: number[], kd: number, outward?: number, use?: (k: number) => boolean, step?: (k: number) => boolean) => {
+    const strip = (p: Profile, k0: number, k1: number, a0: number | ((k: number) => number), b0: number | ((k: number) => number), ya: (k: number) => number, yb: (k: number) => number, colour: number[] | ((k: number) => number[]), kd: number | ((k: number) => number), outward?: number, use?: (k: number) => boolean, step?: (k: number) => boolean) => {
       const { pos, col, road, kind, idx } = buf;
       const A = typeof a0 === 'number' ? () => a0 : a0;
       const B = typeof b0 === 'number' ? () => b0 : b0;
+      const C = typeof colour === 'function' ? colour : () => colour;
+      const K = typeof kd === 'function' ? kd : () => kd;
       let prev = -1;
       for (let k = k0; k <= k1; k++) {
         const ok = !use || use(k);
@@ -1766,11 +1771,12 @@ export class RoadNetwork {
           // Gull Britannia: (ways) a draped strip follows the drawn ground across.
           const y = y0 + this.cross(p, k, off);
           pos.push(p.e[k]! + le * off, y, -(p.n[k]! + ln * off));
-          col.push(...colour);
+          col.push(...C(k));
           // Gull Britannia: (roads) the half-width of the carriageway on the vertex's own side.
           road.push(p.s[k]!, off, off > 0 ? p.wl[k]! : off < 0 ? p.wr[k]! : p.w);
           // Gull Britannia (streets): a pavement carries its width in place of the marking factor (the shader's kerb top).
-          kind.push(kd, kd === KIND.pavement ? (off > 0 ? p.pl[k]! : p.pr[k]!) : p.mark[k]!, p.flags);
+          const kk = K(k);
+          kind.push(kk, kk === KIND.pavement ? (off > 0 ? p.pl[k]! : p.pr[k]!) : p.mark[k]!, p.flags);
         }
         if (prev >= 0) {
           // Wind so the face looks up (or outward for the vertical faces).
@@ -1810,7 +1816,9 @@ export class RoadNetwork {
         const g = Math.min(ground(p.e[k]! - p.dn[k]! * o2, p.n[k]! + p.de[k]! * o2), top(k) + this.cross(p, k, o));
         return g - DRAPE_SINK - this.cross(p, k, o2);
       };
-      strip(p, k0, k1, out, off, bottom, top, colour, kd, side, use, step);
+      const d = p.drape;
+      if (d) strip(p, k0, k1, out, off, bottom, top, (k) => (d[k] ? TURF : colour), (k) => (d[k] ? KIND.bank : kd), side, use, step);
+      else strip(p, k0, k1, out, off, bottom, top, colour, kd, side, use, step);
     };
     /**
      * Gull Britannia: a face across the road at sample k, from lateral offset a to b and from y0 up to y1, looking

@@ -345,7 +345,7 @@ export const CAST: Record<CastId, CastMember> = {
     flaw: 'Reads every file aloud, and drops everything for the exhibit.',
     arc: 'File 8 only. Is visited by a gull, reads to it, and loses the good part.',
     voice: 'Gentle, pedantic, glad of company. Thanks everybody for everything.',
-    samples: ['A visitor. Sit, sit. Nobody comes.', 'Two degrees out of true.', 'That one is not for lending. Thank you.'],
+    samples: ['A visitor. Sit, sit. Nobody comes.', 'Six degrees out of true.', 'That one is not for lending. Thank you.'],
     files: ['m8'],
   },
 

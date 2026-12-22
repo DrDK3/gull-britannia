@@ -40,7 +40,8 @@ export function ControlsList({ game }: { game: GullGame }) {
           <h3 className="gb-h">{g.title}</h3>
           <dl>
             {g.ids.map((id) => {
-              const labels = TABLE[id]!.kind === 'axis' ? ['Mouse', 'Arrow keys'] : game.input.bindingLabels(id, 'keys');
+              // (the lead) Each label once: both Shift keys are bound to one action and both read "Shift" (review 8, Y-15).
+              const labels = TABLE[id]!.kind === 'axis' ? ['Mouse', 'Arrow keys'] : [...new Set(game.input.bindingLabels(id, 'keys'))];
               return (
                 <div key={id} className="gb-control-row">
                   <dt>
