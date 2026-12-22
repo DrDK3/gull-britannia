@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { FERRY_RAMPS, type VesselKind, type VesselState } from '../sim/env/traffic';
-import { DeckLoad, type DeckLayout } from './deckLoad';
+import { DECK_SHADOW_M, DeckLoad, type DeckLayout } from './deckLoad';
 import { makeLabel } from './labels';
 import { bakedPerson } from './crew';
 import { Kit, VMAT, cabin, fenderLine, hull, lifebuoy, mast, navLights, outboard, place, rail, type Hull } from './vessels';
@@ -1282,6 +1282,9 @@ export class TrafficView {
             return ground(s.e + de, s.n + dn) - waterLevel - bob;
           }
           : undefined);
+        // Gull Britannia: (review 8, Y-11) her cars cast shadows only for a camera near her.
+        const eye = camera.matrixWorld.elements;
+        e.load.castShadows(Math.hypot(eye[12]! - s.e, eye[14]! + s.n) < DECK_SHADOW_M);
       }
       if (wind) {
         // The true wind where she is, less her own way: the apparent wind on her deck.

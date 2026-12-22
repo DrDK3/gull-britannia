@@ -101,6 +101,8 @@ interface Car {
   z: number;
   type: number;
   index: number;
+  /** Gull Britannia: her paint, which goes with her to whichever place in the instanced mesh she is drawn from. */
+  colour: THREE.Color;
 }
 interface Person {
   set: 0 | 1;
@@ -112,6 +114,12 @@ interface Person {
 }
 
 
+/**
+ * Gull Britannia: (review 8, Y-11) a deck's cars cast shadows only for a camera within this of the vessel (m). The
+ * Higher Ferry's were in the lower preset's shadow map from the Lower Ferry, 900 m off.
+ */
+export const DECK_SHADOW_M = 160;
+
 export class DeckLoad {
   readonly group = new THREE.Group();
   private readonly cars: Car[] = [];
@@ -121,7 +129,8 @@ export class DeckLoad {
   private readonly m = new THREE.Matrix4();
   private readonly v = new THREE.Vector3();
   private readonly one = new THREE.Vector3(1, 1, 1);
-  private readonly zero = new THREE.Vector3(0, 0, 0);
+  /** Gull Britannia: which car is drawn from each place of each type's instanced mesh (see `update`). */
+  private readonly placed: (Car | undefined)[][] = [];
   private readonly up = new THREE.Vector3(0, 1, 0);
 
   constructor(private readonly layout: DeckLayout, seed: number, fill = 0.85) {
@@ -134,7 +143,8 @@ export class DeckLoad {
         ln.z.forEach((z, si) => {
           if (hash(seed, set * 31 + li, si) > fill) return;
           const type = hash(seed + 7, set, li * 17 + si) < 0.7 ? 0 : 1;
-          this.cars.push({ set, lane: li, x: ln.x, z, type, index: counts[type]!++ });
+          const colour = new THREE.Color(CAR_COLOURS[Math.floor(hash(seed, set * 97 + li, Math.round(z * 10)) * CAR_COLOURS.length)]!);
+          this.cars.push({ set, lane: li, x: ln.x, z, type, index: counts[type]!++, colour });
         });
       });
       const n = 2 + Math.floor(hash(seed + 3, set, 5) * 5);
@@ -157,7 +167,8 @@ export class DeckLoad {
       }
       this.carMeshes.push({ body, rest });
     });
-    for (const c of this.cars) this.carMeshes[c.type]!.body.setColorAt(c.index, new THREE.Color(CAR_COLOURS[Math.floor(hash(seed, c.set * 97 + c.lane, Math.round(c.z * 10)) * CAR_COLOURS.length)]!));
+    for (const c of this.cars) this.carMeshes[c.type]!.body.setColorAt(c.index, c.colour);
+    TYPES.forEach(() => this.placed.push([]));
     PERSON_SEEDS.forEach((_, k) => {
       const im = new THREE.InstancedMesh(g.people[k]!, VMAT.paint, Math.max(1, pcounts[k]!));
       im.name = `deck-people-${k}`;
@@ -185,8 +196,12 @@ export class DeckLoad {
     const half = L.deckL / 2;
     const lanes = L.lanes.length;
     const dist = L.deckL + AWAY;
-    const idq = new THREE.Quaternion();
-    const hide = (im: THREE.InstancedMesh, i: number) => im.setMatrixAt(i, this.m.compose(this.v.set(0, -50, 0), idq, this.zero));
+    // Gull Britannia: (review 8, Y-11) only what is shown is drawn. The cars and people shown are packed to the front of
+    // their instanced meshes and `count` is how many: hidden, they were instances of no size, drawn all the same (half
+    // of every deck's cars, the set ashore, in the view and in the shadow map, wherever the ferry was).
+    const slots = this.carMeshes.map(() => 0);
+    const pslots = this.personMeshes.map(() => 0);
+    const repainted = this.carMeshes.map(() => false);
     const set = deck?.set ?? 0;
     const since = berthed ? (deck?.since ?? Infinity) : Infinity;
     const left = berthed ? (deck?.left ?? Infinity) : Infinity;
@@ -248,14 +263,17 @@ export class DeckLoad {
         q = onSlope(fromShore, w, false);
         show = t > 0 && w - half < AWAY;
       }
-      if (!show) {
-        hide(mesh.body, c.index);
-        hide(mesh.rest, c.index);
-        continue;
-      }
+      if (!show) continue;
+      const k = slots[c.type]!++;
       this.m.compose(this.v.set(x, y, z), q, this.one);
-      mesh.body.setMatrixAt(c.index, this.m);
-      mesh.rest.setMatrixAt(c.index, this.m);
+      mesh.body.setMatrixAt(k, this.m);
+      mesh.rest.setMatrixAt(k, this.m);
+      const placed = this.placed[c.type]!;
+      if (placed[k] !== c) {
+        placed[k] = c;
+        mesh.body.setColorAt(k, c.colour);
+        repainted[c.type] = true;
+      }
     }
     for (const p of this.people) {
       const mesh = this.personMeshes[p.kind]!;
@@ -287,18 +305,29 @@ export class DeckLoad {
         y = w > half ? yAt(w) : L.deckY + p.y;
         show = t > 0;
       }
-      if (!show) {
-        hide(mesh, p.index);
-        continue;
-      }
+      if (!show) continue;
       this.m.compose(this.v.set(x, y, z), q, this.one);
-      mesh.setMatrixAt(p.index, this.m);
+      mesh.setMatrixAt(pslots[p.kind]!++, this.m);
     }
-    for (const mm of this.carMeshes) {
+    this.carMeshes.forEach((mm, t) => {
+      mm.body.count = slots[t]!;
+      mm.rest.count = slots[t]!;
       mm.body.instanceMatrix.needsUpdate = true;
       mm.rest.instanceMatrix.needsUpdate = true;
+      if (repainted[t] && mm.body.instanceColor) mm.body.instanceColor.needsUpdate = true;
+    });
+    this.personMeshes.forEach((im, k) => {
+      im.count = pslots[k]!;
+      im.instanceMatrix.needsUpdate = true;
+    });
+  }
+
+  /** Gull Britannia: (review 8, Y-11) whether the cars cast shadows: for a camera near the deck (DECK_SHADOW_M). */
+  castShadows(on: boolean): void {
+    for (const mm of this.carMeshes) {
+      mm.body.castShadow = on;
+      mm.rest.castShadow = on;
     }
-    for (const im of this.personMeshes) im.instanceMatrix.needsUpdate = true;
   }
 
   /**
