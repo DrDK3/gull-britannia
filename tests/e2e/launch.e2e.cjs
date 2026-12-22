@@ -166,6 +166,25 @@ const everything = [];
     await clickNow(page, 'Credits, licences and privacy');
     const privacy = await waitFor(page, () => document.querySelector('[data-privacy]')?.getAttribute('data-privacy'), null, 10000);
     check('l3. no feedback link is shown, and the privacy note says nothing is counted', feedback === 0 && privacy === 'none', `feedback links ${feedback}, privacy ${privacy}`);
+    // (the lead, O-81) The credits say whose the game is, and the licence that goes out beside the page is in that name.
+    const owner = await page.evaluate(async () => {
+      const s = document.querySelector('[data-owner]');
+      const links = [...(s?.querySelectorAll('a') ?? [])].map((a) => a.getAttribute('href') ?? '');
+      const got = async (re) => {
+        const href = links.find((h) => re.test(h));
+        if (!href) return { status: 0, text: '' };
+        const r = await fetch(href);
+        return { status: r.status, text: await r.text() };
+      };
+      const licence = await got(/LICENSE\.txt$/);
+      const notices = await got(/THIRD-PARTY-NOTICES\.txt$/);
+      return { name: s?.getAttribute('data-owner'), said: s?.textContent ?? '', links, line: licence.text.split('\n')[2], notices: notices.status, three: /three\.js authors/.test(notices.text) };
+    });
+    check(
+      'l3. the credits name the designer and owner with the address, and the licence beside the page is in that name',
+      owner.name === 'David Griffiths' && /designed by David Griffiths, who owns it/.test(owner.said) && /MIT licence/.test(owner.said) && owner.links.includes('mailto:david@k3cubed.com') && owner.line === 'Copyright (c) 2026 David Griffiths <david@k3cubed.com>' && owner.notices === 200 && owner.three,
+      JSON.stringify(owner).slice(0, 400),
+    );
     await scanner(page, check, 'l3.')('credits and privacy');
     await page.context().close();
   }

@@ -54,7 +54,8 @@ describe('who owns the game, and its licence', () => {
   it('writes the line at the head of the built scripts', () => {
     const config = read('vite.config.ts');
     expect(config).toContain("readFileSync(new URL('./LICENSE', import.meta.url), 'utf8')");
-    expect(config).toMatch(/output: \{\s+banner,/);
+    // After the minifier, or it is taken out with the other comments; on the workers' scripts too.
+    expect(config.match(/postBanner: banner/g)?.length).toBe(2);
   });
 
   it('sends other people’s licences out too, as they stand in this checkout', () => {

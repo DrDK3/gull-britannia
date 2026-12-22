@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 
 // (O-81) The owner's copyright line, from the licence file, is written at the head of each built script, and the
 // libraries' own at the head of theirs: the licences ask that the line go with every copy, and the build takes
-// comments out. A comment that begins with an exclamation mark is kept by the minifier.
+// comments out: so it is written after the minifier has been (`postBanner`; a plain `banner` is taken out with the
+// rest), on the page's scripts and on the workers'.
 const OWNER_LINE = readFileSync(new URL('./LICENSE', import.meta.url), 'utf8').split('\n')[2]!.trim();
 const NOTICE: Record<string, string> = {
   three: 'three.js. Copyright (c) three.js authors. MIT licence: THIRD-PARTY-NOTICES.txt',
@@ -18,6 +19,8 @@ export default defineConfig({
   base: './',
   // When the build was made (UTC), shown with the commit id in Help and Settings.
   define: { __BUILD_TIME__: JSON.stringify(new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC') },
+  // The workers' scripts (the sound's bakers) are bundles of their own: the same line at their head.
+  worker: { rolldownOptions: { output: { postBanner: banner } } },
   build: {
     target: 'es2022',
     // Maps are built for debugging (CI keeps them as an artifact) but not referenced from the shipped code.
@@ -27,7 +30,7 @@ export default defineConfig({
     chunkSizeWarningLimit: 800,
     rolldownOptions: {
       output: {
-        banner,
+        postBanner: banner,
         codeSplitting: {
           groups: [
             { name: 'three', test: /node_modules[\\/]three[\\/]/ },
