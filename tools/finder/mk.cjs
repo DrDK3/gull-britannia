@@ -10,7 +10,6 @@ const cams = `Object.assign(window.S, {
   gr(e, n) { return S.g.mission.world.groundAt(e, n); },
 }); 1`;
 const W = 9000;
-const at = (u, i) => `S.g.mission.at([${u}, ${i}])`;
 const stand = (u, i, tu, ti) => `(() => { const m = S.g.mission; const P = window.__passageAt; const a = P(${u}, ${i}); const b = P(${tu}, ${ti}); const r = S.stand(a[0], a[1], b[0], b[1]); S.g.setCamera('chase'); S.run(30); return [r, S.hud().prompt, S.hud().objective]; })()`;
 // passageAt, for free flight (no M8 in it): the battery's frame from passages.ts.
 const pa = `window.__passageAt = (u, i) => { const o = [545.3, -696.8], e = [557.5, -687.3]; const L = Math.hypot(e[0] - o[0], e[1] - o[1]); const ue = (e[0] - o[0]) / L, un = (e[1] - o[1]) / L; return [o[0] + ue * u - un * i, o[1] + un * u + ue * i]; }; 1`;

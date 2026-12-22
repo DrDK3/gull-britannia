@@ -19,17 +19,20 @@ describe('the stranger in free flight', () => {
       const f = m as FreeFlight;
       const s = new Stranger(m);
       let at = -1;
+      let pin: string | undefined;
       s.each = () => {
-        if (at < 0 && f.passagesFound) at = m.elapsed;
+        if (at >= 0) return;
+        if (f.passagesFound) at = m.elapsed;
+        else pin = f.nextStation()?.id;
       };
       m.start();
       while (m.running && m.elapsed < CAP_S && at < 0) s.play(Math.min(CAP_S, m.elapsed + 5));
       if (at >= 0) {
         found++;
-        // Found as the survey's own station, not by straying: the battery's station is fixed with it.
-        expect(f.survey.order).toContain('old-battery');
+        // Found by following the survey: its pin was on the battery's station as the gull went in.
+        expect(pin).toBe('old-battery');
       }
-      out.push(`${seed}: ${at < 0 ? 'not found' : at.toFixed(0) + ' s'}, ${f.survey.count} stations`);
+      out.push(`${seed}: ${at < 0 ? 'not found' : at.toFixed(0) + ' s'}, ${f.survey.count} stations, pin ${pin}`);
     }
     console.log(out.join('\n'));
     expect(found).toBeGreaterThanOrEqual(Math.ceil(SEEDS.length * 0.75));
