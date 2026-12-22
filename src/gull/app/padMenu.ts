@@ -82,6 +82,48 @@ export function moveFocus(at: number, rects: readonly Rect[], dir: Dir): number 
   return at;
 }
 
+/** A control's place on the page and, if it lies in a part of the card that scrolls, that part (its place and a key). */
+export interface Placed {
+  rect: Rect;
+  within?: { key: unknown; rect: Rect };
+}
+
+/**
+ * Where each control is, for moving between controls: where it is on screen if it can be seen; if it is scrolled out
+ * of sight in a part of the card that scrolls, a thin strip at that part's near edge. The strips past one edge are a
+ * pixel apart in the order the controls really lie in, the nearest to the edge first, so that moving that way meets
+ * the nearest next (and the focus scrolls it into view). Squeezed by their distance alone they were a tie in
+ * `nearest`, which goes to the earlier in the tab order: going up, that is the farther one, and with the sound's
+ * switch at the head of the title's card, up from Free flight passed over File 1 on a short screen.
+ */
+export function seenRects(items: readonly Placed[]): Rect[] {
+  const out = items.map((x) => x.rect);
+  const past = new Map<unknown, { v: Rect; above: { i: number; far: number }[]; below: { i: number; far: number }[] }>();
+  items.forEach((x, i) => {
+    if (!x.within) return;
+    const v = x.within.rect;
+    const lists = past.get(x.within.key) ?? { v, above: [], below: [] };
+    past.set(x.within.key, lists);
+    if (x.rect.top >= v.bottom - 1) lists.below.push({ i, far: x.rect.top - v.bottom });
+    else if (x.rect.bottom <= v.top + 1) lists.above.push({ i, far: v.top - x.rect.bottom });
+  });
+  for (const { v, above, below } of past.values()) {
+    above
+      .sort((a, b) => a.far - b.far || b.i - a.i)
+      .forEach((x, k) => {
+        const r = out[x.i]!;
+        out[x.i] = { left: r.left, right: r.right, top: v.top - 1 - k, bottom: v.top - 0.5 - k };
+      });
+    below
+      .sort((a, b) => a.far - b.far || a.i - b.i)
+      .forEach((x, k) => {
+        const r = out[x.i]!;
+        out[x.i] = { left: r.left, right: r.right, top: v.bottom + 0.5 + k, bottom: v.bottom + 1 + k };
+      });
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------------- held directions
 
 /** A held direction moves once at once, again after this long, then at the steady rate. */

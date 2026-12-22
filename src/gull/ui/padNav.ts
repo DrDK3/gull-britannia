@@ -12,7 +12,7 @@
  */
 import type { GullGame, PadMenuDriver } from '../app/game';
 import type { PadLike } from '../app/input';
-import { RepeatTimer, acceptAction, backAction, cycleIndex, moveFocus, padDirection, readMenuSticks, scrollStep, sideways, stepRange, type ControlKind, type Dir, type Rect } from '../app/padMenu';
+import { RepeatTimer, acceptAction, backAction, cycleIndex, moveFocus, padDirection, readMenuSticks, scrollStep, seenRects, sideways, stepRange, type ControlKind, type Dir, type Rect } from '../app/padMenu';
 import { dialogCloser } from './dialog';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
@@ -78,26 +78,14 @@ function scrollerOf(el: HTMLElement, top: HTMLElement): HTMLElement | undefined 
   return undefined;
 }
 
-/**
- * Where a control is, for moving between controls: where it is on screen if it can be seen; if it is scrolled out of
- * sight in a part of the card that scrolls, a thin strip at that part's near edge, still in their order (the one
- * nearest the edge nearest it), so that moving that way meets it next and scrolls it into view.
- */
-function seen(el: HTMLElement, top: HTMLElement): Rect {
-  const r = rect(area(el));
-  const s = scrollerOf(el, top);
-  if (!s) return r;
-  const v = rect(s);
-  const SQUEEZE = 0.001;
-  if (r.top >= v.bottom - 1) {
-    const y = v.bottom + 0.5 + (r.top - v.bottom) * SQUEEZE;
-    return { left: r.left, right: r.right, top: y, bottom: y + 0.5 };
-  }
-  if (r.bottom <= v.top + 1) {
-    const y = v.top - 0.5 - (v.top - r.bottom) * SQUEEZE;
-    return { left: r.left, right: r.right, top: y - 0.5, bottom: y };
-  }
-  return r;
+/** Where each control is, for moving between controls (padMenu.ts seenRects: one scrolled out of sight is a strip at the edge). */
+function seenAll(items: HTMLElement[], top: HTMLElement): Rect[] {
+  return seenRects(
+    items.map((el) => {
+      const s = scrollerOf(el, top);
+      return { rect: rect(area(el)), within: s ? { key: s, rect: rect(s) } : undefined };
+    }),
+  );
 }
 
 /**
@@ -218,7 +206,7 @@ export class PadMenus implements PadMenuDriver {
         return;
       }
     }
-    const j = moveFocus(at, items.map((x) => seen(x, top)), dir);
+    const j = moveFocus(at, seenAll(items, top), dir);
     if (j >= 0 && items[j] !== el) this.focus(items[j]!);
   }
 

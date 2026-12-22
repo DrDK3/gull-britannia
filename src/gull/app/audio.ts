@@ -14,7 +14,7 @@
 import type { V3 } from '../game/world';
 import type { Bed } from '../game/soundscape';
 import { LOOPS, RECIPES, distanceGain, type Recipe } from './sound/recipes';
-import { TRACKS, barNotes, beatSeconds, beatSecondsAt, folkPlace, noteRecipe, type Note } from './sound/score';
+import { TRACKS, barNotes, barSounds, beatSeconds, beatSecondsAt, folkPlace, noteRecipe, type Note } from './sound/score';
 import { Synth, masterChain, type LoopHandle } from './sound/synth';
 
 const dB = (g: number) => Math.pow(10, g / 20);
@@ -72,6 +72,8 @@ export class GameAudio {
   private beat = 0;
   private nextBeat = 0;
   private barCache?: { key: string; notes: Note[] };
+  /** (O-78) The bar up to which a file's bed plays on after the alert ladder was last up: the pass it was in (score.ts REST). */
+  private playOn = 0;
   private timer?: ReturnType<typeof setInterval>;
   private pausedNow = false;
   private captioned = new Map<string, number>();
@@ -306,6 +308,7 @@ export class GameAudio {
     if (resolved === this.track) return;
     this.track = resolved;
     this.beat = 0;
+    this.playOn = 0;
     this.barCache = undefined;
     if (this.ctx) this.nextBeat = this.ctx.currentTime + 0.1;
   }
@@ -450,8 +453,13 @@ export class GameAudio {
     const silent = this.vol.music <= 0 || this.vol.master <= 0;
     const file = !['title', 'results', 'results_lost', 'epilogue'].includes(this.track);
     const tension = file ? Math.max(this.tension, this.chase ? 2 : 0) : 0;
+    const passBars = TRACKS[this.track]?.bars ?? 8;
     while (this.nextBeat < now + 0.2) {
-      if (!silent) {
+      // (O-78) Music is punctuation: a file's bed rests between passes unless the ladder is up or a band stands in the
+      // scene, and the title's tune rests after two (score.ts barSounds). A pass begun in trouble is played out.
+      const barNow = Math.floor(this.beat / 4);
+      if (file && tension >= 1) this.playOn = (Math.floor(barNow / passBars) + 1) * passBars;
+      if (!silent && (barNow < this.playOn || barSounds(this.track, barNow, tension, file && this.bandNear !== undefined))) {
         const bar = Math.floor(this.beat / 4);
         const key = `${this.track}:${bar}:${tension}`;
         if (this.barCache?.key !== key) this.barCache = { key, notes: barNotes(this.track, bar, tension) };

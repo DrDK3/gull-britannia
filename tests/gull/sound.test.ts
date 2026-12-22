@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LADDER, LOOPS, RECIPES, distanceGain, recipeEnd } from '../../src/gull/app/sound/recipes';
-import { TRACKS, TRACK_NAMES, barNotes, beatSeconds, noteRecipe } from '../../src/gull/app/sound/score';
+import { REST, TRACKS, TRACK_NAMES, barNotes, barSounds, beatSeconds, noteRecipe } from '../../src/gull/app/sound/score';
 import { SCAPE_BEDS, SoundWatch, WATCH_CUES, airCutoff, bedsFor, surfaceUnder, type SceneState, type SoundSubject } from '../../src/gull/game/soundscape';
 import { v3 } from '../../src/gull/game/world';
 
@@ -337,6 +337,50 @@ describe('the sound watch', () => {
 // ------------------------------------------------------------------ the music
 
 describe('the music', () => {
+  it('(O-78) is punctuation: a file’s bed plays once and rests, the title twice; trouble and a band play on', () => {
+    for (const name of TRACK_NAMES) {
+      const t = TRACKS[name]!;
+      const barS = (4 * 60) / t.tempo;
+      const sounding = (tension: number, band: boolean) => {
+        const out: boolean[] = [];
+        for (let bar = 0; bar < 2000; bar++) out.push(barSounds(name, bar, tension, band));
+        return out;
+      };
+      const calm = sounding(0, false);
+      const file = !['title', 'results', 'results_lost', 'epilogue', 'folk'].includes(name);
+      if (!file && name !== 'title') {
+        // The end sheets, the epilogue and the bandstand's own tune play through.
+        expect(calm.every(Boolean), name).toBe(true);
+        continue;
+      }
+      // It opens with the tune, whole.
+      const passes = name === 'title' ? REST.titlePasses : 1;
+      expect(calm.slice(0, t.bars * passes).every(Boolean), name).toBe(true);
+      // Then every rest is at least the stated seconds, a whole number of passes, and the tune comes back at its top.
+      let rest = 0;
+      for (let bar = t.bars * passes; bar < calm.length; bar++) {
+        if (!calm[bar]) {
+          rest++;
+          continue;
+        }
+        if (rest) {
+          expect(rest * barS, `${name} rest before bar ${bar}`).toBeGreaterThanOrEqual(name === 'title' ? REST.title : REST.file);
+          expect(rest % t.bars, name).toBe(0);
+          expect(bar % t.bars, name).toBe(0);
+        }
+        rest = 0;
+      }
+      // In calm play it sounds for under a third of the time (the title under 55 per cent).
+      const share = calm.filter(Boolean).length / calm.length;
+      expect(share, name).toBeLessThan(name === 'title' ? 0.55 : 0.34);
+      // With the ladder up, or a band standing in the scene, a file plays on.
+      if (file) {
+        expect(sounding(1, false).every(Boolean), name).toBe(true);
+        expect(sounding(0, true).every(Boolean), name).toBe(true);
+      }
+    }
+  });
+
   it('loops: bar n and bar n + its length are the same notes', () => {
     for (const name of TRACK_NAMES) {
       const t = TRACKS[name]!;

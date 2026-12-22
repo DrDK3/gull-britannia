@@ -101,6 +101,30 @@ function rng(seed: number): () => number {
   };
 }
 
+/**
+ * (the owner, 22 December: "The soundtrack is irritating and may put people off playing the game.") Music is
+ * punctuation, not wallpaper. A file's bed plays once through as the file opens and then rests for at least
+ * `REST.file` seconds before it comes round again; the title's tune plays `REST.titlePasses` times and rests for
+ * `REST.title`. Two things play on: a file while the alert ladder is up (trouble has a tune: audio.ts lets the pass
+ * it is in finish), and a band that stands in the scene (File 2's). The end sheets and the epilogue are short and
+ * play through. A rest is a whole number of passes, so the tune always comes back in at its first bar.
+ */
+export const REST = { file: 100, title: 70, titlePasses: 2 } as const;
+
+/** Whether bar `bar` of a track sounds, by the rule above (`band`: the file's music has a place in the scene). */
+export function barSounds(track: string, bar: number, tension: number, band: boolean): boolean {
+  const t = TRACKS[track];
+  if (!t || t.folk) return true;
+  const title = track === 'title';
+  if (!title && ['results', 'results_lost', 'epilogue'].includes(track)) return true;
+  if (!title && (tension >= 1 || band)) return true;
+  const passS = (t.bars * 4 * 60) / t.tempo;
+  const play = t.bars * (title ? REST.titlePasses : 1);
+  const rest = Math.ceil((title ? REST.title : REST.file) / passS) * t.bars;
+  const b = ((bar % (play + rest)) + play + rest) % (play + rest);
+  return b < play;
+}
+
 /** Seconds per beat. */
 export function beatSeconds(track: string): number {
   return 60 / (TRACKS[track]?.tempo ?? 100);

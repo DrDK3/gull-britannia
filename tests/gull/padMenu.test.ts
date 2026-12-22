@@ -12,6 +12,7 @@ import {
   backAction,
   cycleIndex,
   moveFocus,
+  seenRects,
   nearest,
   padDirection,
   readMenuSticks,
@@ -53,6 +54,31 @@ describe('moving the focus on a card with the pad', () => {
     expect(moveFocus(0, rects, 'right')).toBe(4);
     // From the right of the row, right finds the button above and to the right (index 4 is that way).
     expect(moveFocus(3, rects, 'right')).toBe(4);
+  });
+
+  it('meets the nearest control scrolled out of sight first, up and down (the title on a short screen)', () => {
+    // A card that scrolls, 300 px of it in view. Scrolled out above: the sound's switch at the head (first in the
+    // tab order) and File 1 under it. In view: Free flight. Scrolled out below: two forms in a row, then Credits.
+    const card = { key: 'card', rect: box(0, 0, 400, 300) };
+    const items = [
+      { rect: box(300, -260, 90, 28), within: card }, // 0 the switch
+      { rect: box(10, -220, 380, 200), within: card }, // 1 File 1
+      { rect: box(10, 10, 380, 120), within: card }, // 2 Free flight
+      { rect: box(10, 310, 185, 60), within: card }, // 3 Form 7G
+      { rect: box(205, 310, 185, 60), within: card }, // 4 Form 27G
+      { rect: box(10, 380, 380, 40), within: card }, // 5 Credits
+    ];
+    const rects = seenRects(items);
+    expect(rects[2]).toEqual(items[2]!.rect);
+    expect(moveFocus(2, rects, 'up')).toBe(1);
+    expect(moveFocus(2, rects, 'down')).toBe(3);
+    // With File 1 in view and only the switch above it, up from File 1 is the switch, and up again wraps to the last.
+    const up = seenRects(items.map((x) => ({ ...x, rect: { ...x.rect, top: x.rect.top + 230, bottom: x.rect.bottom + 230 } })));
+    expect(moveFocus(1, up, 'up')).toBe(0);
+    expect(moveFocus(0, up, 'up')).toBe(5);
+    expect(moveFocus(0, up, 'down')).toBe(1);
+    // A control in no part that scrolls keeps its place.
+    expect(seenRects([{ rect: box(0, -500, 10, 10) }])[0]).toEqual(box(0, -500, 10, 10));
   });
 
   it('in a grid (the remapping table), down keeps to the same column', () => {
