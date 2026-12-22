@@ -304,14 +304,23 @@ export function wingbeat(sr: number, r: Rng, hard = 0): Buf {
   return out;
 }
 
-/** Take-off: a scrabble of feet, then three hard beats. */
+/**
+ * Take-off: a scrabble of feet, then hard beats. (habitat) It is heard eight times a minute (counted: 39 in five minutes
+ * of free flight) and there were four alike: now the feet push off together or run one, two, three, and the beats are
+ * three or four, evenly spaced or hurried at first.
+ */
 function takeoff(sr: number, r: Rng): Buf {
   const out = buf(sr, 1.2);
-  for (let i = 0; i < 2; i++) mixInto(out, padStep(sr, r, MATERIAL['stone']!, 0.7), (between(r, 0, 0.02) + i * 0.06) * sr, 0.6);
-  let t = 0.06;
-  for (let i = 0; i < 3; i++) {
-    mixInto(out, wingbeat(sr, r, 1 - i * 0.25), t * sr, 1 - i * 0.15);
-    t += between(r, 0.24, 0.28);
+  const feet = 1 + Math.floor(r() * 3);
+  const run = between(r, 0.035, 0.09);
+  for (let i = 0; i < feet; i++) mixInto(out, padStep(sr, r, MATERIAL['stone']!, between(r, 0.45, 0.8)), (between(r, 0, 0.02) + i * run) * sr, between(r, 0.35, 0.65));
+  let t = between(r, 0.03, 0.1);
+  const beats = r() < 0.4 ? 4 : 3;
+  const quick = between(r, 0.19, 0.27);
+  const strong = Math.floor(r() * 2);
+  for (let i = 0; i < beats && t < 0.95; i++) {
+    mixInto(out, wingbeat(sr, r, Math.max(0.2, 1 - Math.abs(i - strong) * 0.3)), t * sr, 1 - Math.abs(i - strong) * 0.18);
+    t += quick + 0.02 * i + between(r, -0.015, 0.02);
   }
   return out;
 }
@@ -447,7 +456,7 @@ function splat(sr: number, r: Rng): Buf {
 
 const step = (m: string, len: number, force: number, loud: number): FxDef => ({
   len,
-  takes: 6,
+  takes: 10,
   loud,
   spread: { rate: 0.06, gain: 2, bright: 0.3 },
   make: (sr, r) => padStep(sr, r, MATERIAL[m]!, force),
@@ -462,8 +471,8 @@ export const GULL_FX: Record<string, FxDef> = {
   flock: { len: 2.0, takes: 4, stereo: true, loud: -16, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => flock(sr, r, 4 + Math.floor(r() * 3), 2.0) },
   gull_far: { sr: 32000, len: 3.2, takes: 14, loud: -24, spread: { rate: 0.06, gain: 2, bright: 0.3 }, make: (sr, r, k) => farCall(sr, r, k) },
   flap: { sr: 32000, len: 0.4, takes: 12, loud: -24, spread: { rate: 0.08, gain: 1.5, bright: 0.3 }, make: (sr, r) => wingbeat(sr, r, 0) },
-  takeoff: { sr: 32000, len: 1.2, takes: 4, loud: -20, spread: { rate: 0.05, gain: 1 }, make: (sr, r) => takeoff(sr, r) },
-  land: { len: 0.55, takes: 4, loud: -22, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => land(sr, r) },
+  takeoff: { sr: 32000, len: 1.2, takes: 10, loud: -20, spread: { rate: 0.05, gain: 1 }, make: (sr, r) => takeoff(sr, r) },
+  land: { len: 0.55, takes: 8, loud: -22, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => land(sr, r) },
   bonk: { sr: 32000, len: 0.5, takes: 4, loud: -18, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => bonk(sr, r) },
   tumble: { sr: 32000, len: 1.5, takes: 3, loud: -18, spread: { rate: 0.04, gain: 1 }, make: (sr, r) => tumble(sr, r) },
   feathers: { sr: 32000, len: 0.95, takes: 3, loud: -20, spread: { rate: 0.05, gain: 1.5 }, make: (sr, r) => feathers(sr, r) },

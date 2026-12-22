@@ -543,7 +543,7 @@ export const BIRD_FX: Record<string, FxDef> = {
   redshank: song(1.8, 8, -26, redshank, 24000, 0.03),
   heron: song(1.4, 4, -26, heron, 24000, 0.05),
   kittiwake: song(2.4, 8, -26, kittiwake, 24000, 0.04),
-  tern: song(1.3, 6, -26, tern, 32000, 0.04),
+  tern: song(1.3, 8, -26, tern, 32000, 0.04),
   sheep: song(1.5, 10, -27, sheep, 16000, 0.05),
   cow: song(2.4, 5, -28, cow, 11025, 0.05),
   clatter: song(1.5, 5, -28, clatter, 24000, 0.05),

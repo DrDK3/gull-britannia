@@ -155,6 +155,6 @@ export const WATER_FX: Record<string, FxDef> = {
   skim: { sr: 32000, len: 0.55, takes: 4, loud: -22, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => skim(sr, r) },
   lap: { len: 1.3, takes: 14, sr: 32000, loud: -26, spread: { rate: 0.1, gain: 3, bright: 0.3 }, make: (sr, r) => lap(sr, r) },
   lap_hull: { len: 1.3, takes: 10, sr: 32000, loud: -26, spread: { rate: 0.1, gain: 3, bright: 0.3 }, make: (sr, r) => lapHull(sr, r) },
-  drip: { sr: 32000, len: 0.3, takes: 5, loud: -26, spread: { rate: 0.12, gain: 2 }, make: (sr, r) => drip(sr, r) },
-  mud_pop: { len: 0.15, takes: 6, loud: -28, spread: { rate: 0.2, gain: 3 }, make: (sr, r) => mudPop(sr, r) },
+  drip: { sr: 32000, len: 0.3, takes: 8, loud: -26, spread: { rate: 0.12, gain: 2 }, make: (sr, r) => drip(sr, r) },
+  mud_pop: { len: 0.15, takes: 10, loud: -28, spread: { rate: 0.2, gain: 3 }, make: (sr, r) => mudPop(sr, r) },
 };

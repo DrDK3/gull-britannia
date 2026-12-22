@@ -54,7 +54,7 @@ function about(): Thing[] {
 export function listenAt(level: number, file = 'free', windKn = 9): SoundSubject {
   const w = soundWorld(level);
   const base = Object.create(w) as World;
-  Object.defineProperty(base, 'movers', { value: { all: about(), driver: () => undefined } });
+  Object.defineProperty(base, 'movers', { value: { all: about(), driver: () => undefined, near: () => undefined } });
   Object.defineProperty(base, 'windSpec', { value: { ...w.windSpec, speed: windKn * 0.5144 } });
   return {
     id: file,

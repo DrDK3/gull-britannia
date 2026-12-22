@@ -129,13 +129,13 @@ export function bedsFor(s: SceneState): Bed[] {
   const lap = shore * (1 - 0.8 * (s.mud ?? 0) * (s.bare ?? 0)) * (1 - 0.8 * (s.surf ?? 0)) * (1 - smooth(s.height, LAP_HEARD_M[0], LAP_HEARD_M[1])) * outside * end;
   if (lap > 0.02) out.push({ name: 'bed_water', gain: 0.9 * lap * (1 + 0.4 * gale), tone: clamp01(s.windKn / 20) });
   // Open water under a low gull: the wavelets' wash, up with the wind, and almost nothing in a calm.
-  const wash = clamp01(s.waterNear * 1.2 - 0.2) * (1 - 0.6 * shore) * (1 - smooth(s.height, 6, 45)) * (0.12 + 0.88 * clamp01(s.windKn / 22)) * outside * end;
+  const wash = clamp01(s.waterNear * 1.2 - 0.2) * (1 - 0.6 * shore) * (1 - smooth(s.height, 6, 45)) * (0.12 + 0.88 * clamp01(s.windKn / 22)) * (1 - 0.7 * (s.mud ?? 0)) * outside * end;
   if (wash > 0.02) out.push({ name: 'bed_river', gain: wash, tone: clamp01(s.windKn / 22) });
   // The town is its people: the murmur is heard where they are (quieter at night and in mist), not wherever there is
   // land. A scene with no count of them keeps the old rule.
   const crowd = s.people === undefined ? 1 - s.waterNear : crowdOf(s.people);
-  const town = crowd * ground * (1 - 0.5 * s.dark) * (1 - 0.4 * s.mist) * (s.file === 'm3' ? 0.6 : 1) * (s.clear === undefined ? 1 : 1 - 0.6 * smooth(clear, 5, 30));
-  if (town > 0.05) out.push({ name: 'bed_town', gain: 0.9 * town, tone: crowd });
+  const town = 0.76 * Math.pow(crowd, 0.6) * ground * (1 - 0.5 * s.dark) * (1 - 0.4 * s.mist) * (s.file === 'm3' ? 0.6 : 1) * (s.clear === undefined ? 1 : 1 - 0.6 * smooth(clear, 5, 30));
+  if (town > 0.04) out.push({ name: 'bed_town', gain: town, tone: crowd });
   // Leaves, where there are trees: up with the wind.
   const leaves = (s.trees ?? 0) * (0.3 + 0.7 * clamp01(s.windKn / 16)) * nearGround(clear * 1.6) * outside * end;
   if (leaves > 0.03) out.push({ name: 'bed_trees', gain: leaves, tone: clamp01(s.windKn / 20) });
@@ -279,7 +279,7 @@ function habitats(s: SceneState, clear: number, crowd: number, ground: number, o
   add('bed_reach', reach * open * (1 - 0.5 * smooth(s.height, 60, 180)) * (0.4 + 0.6 * day) * (1 - 0.5 * clamp01(s.mist)));
   // The sea: each wave on the rocks, heard from the clifftop too, and the swell's long breath out in the Range.
   add('bed_surf', (s.surf ?? 0) * open * (1 - 0.75 * smooth(s.height, 20, 140)), clamp01(s.windKn / 25));
-  add('bed_swell', (s.sea ?? 0) * clamp01(s.waterNear * 1.3 - 0.3) * open * (1 - 0.75 * smooth(s.height, 15, 120)), clamp01(s.windKn / 25));
+  add('bed_swell', (s.sea ?? 0) * clamp01(s.waterNear * 1.3 - 0.3) * open * (1 - 0.75 * smooth(s.height, 15, 120)) * (1 - 0.6 * (s.surf ?? 0)), clamp01(s.windKn / 25));
   // File 5's dawn: a thin chorus from the banks, through the mist.
   if (s.file === 'm5') add('bed_dawn', 0.8 * open * (1 - smooth(s.dark, 0.5, 0.9)));
   return out;
@@ -511,8 +511,9 @@ export class SoundWatch {
     for (const mv of w.movers?.all ?? []) if (mv.kind === 'person' && Math.abs(mv.pose.e - g.pos.e) < PEOPLE_M && Math.hypot(mv.pose.e - g.pos.e, mv.pose.n - g.pos.n) < PEOPLE_M) people++;
     // A tree's crown is a "roof" to the grid (a third of its spread is solid, so 0.15 of its area): what is left when
     // they are taken off is the town's.
-    const built = clamp01((roofs / 16 - 0.17 * (about?.cover ?? 4 * trees)) / ROOFS_FULL);
     const sea = smooth(-g.pos.n, SEA_FROM_N[0], SEA_FROM_N[1]);
+    // Out at sea what stands over the water is a ship.
+    const built = (1 - sea) * clamp01((roofs / 16 - 0.17 * (about?.cover ?? 4 * trees)) / ROOFS_FULL);
     // Open upland: dry ground about, high over the river, with neither roofs nor a wood on it.
     const dry = r10.dry + r28.dry + r70.dry;
     const up = dry ? (r10.up + r28.up + r70.up) / dry : 0;
@@ -520,7 +521,8 @@ export class SoundWatch {
     // A creek's or a bank's flats, whether the tide is over them or not; and how much it has left.
     const flat = r10.flat + r28.flat + r70.flat;
     const mud = smooth(flat / 24, 0.2, 0.65);
-    const bare = flat ? (r10.bare + r28.bare + r70.bare) / flat : 0;
+    // (Half of it bare is a creek at low water: the channel in the middle keeps its water.)
+    const bare = flat ? clamp01((2 * (r10.bare + r28.bare + r70.bare)) / flat) : 0;
     // The sea on its edge, the nearer the louder: a wave on rock is heard two hundred metres off.
     const surf = sea * Math.max(edgeOf(r10.wet / 8), edgeOf(r28.wet / 8), 0.85 * edgeOf(r70.wet / 8), 0.6 * edgeOf(r140.wet / 8));
     const quay = r10.dry + r28.dry ? (r10.quay + r28.quay) / (r10.dry + r28.dry) : 0;

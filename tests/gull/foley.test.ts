@@ -181,3 +181,39 @@ describe('people and cues', () => {
     for (const name of ['medal', 'bell_buoy']) expect(ring(name), name).toBeGreaterThan(0.5);
   });
 });
+
+describe('(habitat) the birds, the beasts and the sea', () => {
+  /** Where each one's voice lies (Hz, the spectrum's centre of gravity), from memory of the birds (docs/sound/effects.md). */
+  const VOICE: Record<string, [number, number]> = {
+    sparrow: [3000, 5500], blackbird: [1600, 3200], wood_pigeon: [420, 700], swifts: [4500, 7000], jackdaw: [1200, 2800], rook: [800, 1900],
+    chiffchaff: [3800, 5800], great_tit: [3000, 5200], wren: [4200, 6300], buzzard: [1800, 3400], owl: [650, 1700], skylark: [3000, 5000],
+    curlew: [1100, 2500], oystercatcher: [2300, 3800], redshank: [2300, 3400], heron: [700, 2200], kittiwake: [1000, 2800], sheep: [450, 1900], cow: [150, 900],
+  };
+  it('each speaks in its own part of the spectrum', () => {
+    for (const [name, [lo, hi]] of Object.entries(VOICE)) {
+      for (const [k, t] of bakeAll(name, FX[name]!).entries()) {
+        const c = centroid(t.chans[0]!, t.sr);
+        expect(c, `${name}, take ${k + 1}`).toBeGreaterThan(lo);
+        expect(c, `${name}, take ${k + 1}`).toBeLessThan(hi);
+      }
+    }
+  });
+
+  it('a wave gathers, breaks and drains: loudest a quarter to a half of the way in, and brighter as it drains than as it gathers', () => {
+    for (const t of bakeAll('wave', FX['wave']!)) {
+      const c = t.chans[0]!;
+      const w = Math.round(0.4 * t.sr);
+      let at = 0;
+      let most = 0;
+      for (let i = 0; i + w < c.length; i += w / 4) {
+        let s = 0;
+        for (let j = Math.floor(i); j < i + w; j++) s += c[j]! * c[j]!;
+        if (s > most) [most, at] = [s, i];
+      }
+      const peak = at / t.sr;
+      expect(peak).toBeGreaterThan(1.1);
+      expect(peak).toBeLessThan(3.4);
+      expect(centroid(c.subarray(Math.round((peak + 2) * t.sr)), t.sr)).toBeGreaterThan(centroid(c.subarray(0, Math.round(1.1 * t.sr)), t.sr));
+    }
+  });
+});

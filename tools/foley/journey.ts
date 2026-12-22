@@ -34,12 +34,12 @@ export const WAYPOINTS: readonly Waypoint[] = [
   { t: 86, place: 'up to the hill’s fields', e: -620, n: 280, up: 6 },
   { t: 94, place: 'the hill’s fields', e: -1300, n: -100, up: 8 },
   { t: 110, place: 'down to the creek', e: -1300, n: -240, up: 8 },
-  { t: 120, place: 'Old Mill Creek at low water', e: -900, n: 1425, up: 3 },
-  { t: 136, place: 'down river', e: -760, n: 1425, up: 2 },
-  { t: 146, place: 'the castle’s rocks', e: 600, n: -735, up: 6 },
-  { t: 160, place: 'out into the Range', e: 620, n: -745, up: 4 },
-  { t: 166, place: 'the Range', e: 900, n: -1000, up: 3 },
-  { t: 180, place: 'the Range', e: 930, n: -1050, up: 1 },
+  { t: 120, place: 'Old Mill Creek at low water', e: -1060, n: 1375, up: 3 },
+  { t: 136, place: 'down river', e: -1000, n: 1385, up: 2 },
+  { t: 146, place: 'the castle’s rocks', e: 520, n: -760, up: 6 },
+  { t: 160, place: 'out into the Range', e: 540, n: -770, up: 4 },
+  { t: 166, place: 'the Range', e: 1050, n: -1250, up: 3 },
+  { t: 180, place: 'the Range', e: 1080, n: -1290, up: 1 },
 ];
 
 export function journey(): { secs: number; moment: (t: number) => Moment; shots: (r: Rng, secs: number) => { t: number; name: string; gainDb?: number; rate?: number }[] } {

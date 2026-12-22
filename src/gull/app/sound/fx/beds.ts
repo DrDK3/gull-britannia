@@ -457,8 +457,8 @@ export const BED_DEFS: Record<string, BedDef> = {
   bed_wood: {
     layers: [],
     events: [
-      { name: 'chiffchaff', every: [5.5, 9], gainDb: 0, rate: [0.96, 1.04], pan: 0.9, far: [30, 160], spell: { on: [30, 70], off: [15, 60] }, one: true, greet: 0.8 },
-      { name: 'great_tit', every: [5, 9], gainDb: -1, rate: [0.94, 1.06], pan: 0.9, far: [25, 140], spell: { on: [20, 50], off: [30, 100] }, one: true },
+      { name: 'chiffchaff', every: [5.5, 9], gainDb: 2, rate: [0.96, 1.04], pan: 0.9, far: [30, 160], spell: { on: [30, 70], off: [15, 60] }, one: true, greet: 0.95 },
+      { name: 'great_tit', every: [5, 9], gainDb: -1, rate: [0.94, 1.06], pan: 0.9, far: [25, 140], spell: { on: [20, 50], off: [30, 100] }, one: true, greet: 0.6 },
       { name: 'wren', every: [8, 14], gainDb: 0, rate: [0.96, 1.04], pan: 0.9, far: [15, 80], spell: { on: [25, 60], off: [35, 110] }, one: true, greet: 0.5 },
       { name: 'wood_pigeon', every: [2.9, 3.6], gainDb: 0, rate: [0.95, 1.06], pan: 0.9, far: [40, 220], spell: { on: [9, 18], off: [18, 60] }, one: true, greet: 0.5 },
       { name: 'rook', every: [5, 16], gainDb: 2, rate: [0.92, 1.08], pan: 0.9, far: [150, 500], spell: { on: [12, 35], off: [30, 100] } },
@@ -502,7 +502,7 @@ export const BED_DEFS: Record<string, BedDef> = {
   bed_reach: {
     layers: [],
     events: [
-      { name: 'launch_far', every: [5.5, 6.5], gainDb: 1, rate: [0.94, 1.06], pan: 0.9, far: [150, 600], spell: { on: [25, 60], off: [50, 150] }, one: true, greet: 0.4 },
+      { name: 'launch_far', every: [5.5, 6.5], gainDb: -2, rate: [0.94, 1.06], pan: 0.9, far: [150, 600], spell: { on: [25, 60], off: [50, 150] }, one: true, greet: 0.4 },
       { name: 'tern', every: [2.5, 8], gainDb: -2, rate: [0.95, 1.05], pan: 0.9, far: [30, 200], spell: { on: [10, 28], off: [30, 110] }, greet: 0.5 },
     ],
   },
@@ -534,7 +534,6 @@ export const BED_DEFS: Record<string, BedDef> = {
     events: [
       { name: 'yard_hammer', every: [4, 12], gainDb: -2, pan: 0.6, spell: { on: [10, 30], off: [15, 45] } },
       { name: 'yard_saw', every: [12, 30], gainDb: -4, pan: 0.6 },
-      { name: 'clank', every: [10, 30], gainDb: -4, pan: 0.6 },
       { name: 'voice_far', every: [6, 16], gainDb: -4, pan: 0.6 },
     ],
   },
