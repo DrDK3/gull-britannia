@@ -188,6 +188,8 @@ to four minutes before it is called silent.
 What is left against the targets: every place has something in every octave to 8 kHz, but the streets, the quay, the cliff
 and the Range are still weighted low there (18 to 25 dB under their loudest octave; woods, fields and the creek 5 to 8).
 
+**The jets are pressed forward (O-82).** The owner found them too quiet, and they were: the pass was asked for -10 LUFS at its loudest and its takes came out at -23, because a take is levelled to its loudness and then capped at its peak, and the jets' rumble under 110 Hz, which the loudness measure hardly counts and a small speaker does not play, was most of the peak. `forward` (`fx/defs/machines.ts`) takes the rumble off and folds the crackle in against a ceiling (twice the loudest tenth of a second's level; 1.6 times for the pass), which is also nearer what a low pass does to an ear. The takes now measure -15 (coming), -11 (the pass) and -17 (going away); over the quay at the default volumes a pass is -15.7 LUFS over its four seconds where it was -25.4, against the quay's own -27.
+
 ## Every effect, measured
 
 From `npx tsx tools/foley/measure.ts --md` (Node, this machine):
@@ -247,9 +249,9 @@ From `npx tsx tools/foley/measure.ts --md` (Node, this machine):
 | samovar | 3 | -28.0..-28.0 | -16.2 | 19.4 | 2087 | -9/-10/-14/-17/-24/-7/-10/-38 | 2.20 | 0.03 | 9.3 |
 | kettle | 3 | -30.0..-30.0 | -26.6 | 7.5 | 1902 | -60/-56/-47/-38/-27/0/-25/-33 | 2.60 | 0.04 | 9.2 |
 | car_horn | 4 | -16.0..-16.0 | -6.2 | 9.8 | 1584 | -52/-55/-50/-19/0/-7/-11/-18 | 0.51 | 0.48 | 7.2 |
-| jet_approach | 3 | -25.4..-24.0 | -2.4 | 23.9 | 999 | -1/-5/0/-1/-1/-3/-4/-6 | 3.40 | 0.07 | 24.0 |
-| jet_pass | 3 | -24.4..-22.5 | -2.5 | 26.3 | 945 | 0/-1/-1/-1/-1/-1/-4/-7 | 3.47 | 0.07 | 40.8 |
-| jet_away | 3 | -27.7..-25.9 | -2.4 | 27.0 | 824 | -1/-1/0/0/-1/-3/-5/-8 | 3.40 | 0.06 | 10.0 |
+| jet_approach | 3 | -15.1..-15.0 | -1.8 | 14.4 | 816 | -9/-6/0/-2/-4/-7/-8/-15 | 3.40 | 0.06 | 26.9 |
+| jet_pass | 3 | -11.9..-10.7 | -1.4 | 14.2 | 1114 | -7/-1/0/0/0/0/-4/-11 | 3.49 | 0.05 | 32.0 |
+| jet_away | 3 | -17.0..-17.0 | -2.9 | 15.8 | 519 | -8/-1/0/-1/-5/-8/-15/-18 | 3.45 | 0.06 | 9.9 |
 | jet_wash | 3 | -16.9..-15.6 | -2.6 | 18.2 | 2084 | -9/-4/-1/0/-5/-8/-5/-2 | 1.20 | 0.06 | 5.7 |
 | heli_wash | 3 | -17.3..-15.9 | -2.0 | 19.1 | 2528 | -8/-3/0/-2/-9/-8/-4/-1 | 1.20 | 0.11 | 4.8 |
 | jet_strike | 3 | -19.6..-16.7 | -2.9 | 20.1 | 695 | -4/-3/-3/-2/-6/-2/-20/-36 | 1.90 | 0.28 | 6.1 |

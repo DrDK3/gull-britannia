@@ -101,7 +101,7 @@ export function bandPose(id: Bandsman['id'], m: BandMoment): BandPose {
     case 'bayan': {
       // Out over two beats and in over two; the left hand goes with the end of the bellows, the right works its keys.
       const fan = FAN.closed + (FAN.open - FAN.closed) * e * (0.5 - 0.5 * Math.cos((TAU * b) / 4));
-      return pose(reach(1.12 + 0.02 * e * Math.sin(TAU * b), 0.27), reach(1.12, 0.27 + FAN.span * Math.sin(fan)), { roll: 0.03 * e * sway, lean: 0.05 + 0.02 * e * beat, dip: 0.012 * e * beat, toe: 0.24 * e * (1 - onBeat(b, 2)), fan, tip: 0 });
+      return pose(reach(1.12 + 0.02 * e * Math.sin(TAU * b), 0.27), reach(1.12, 0.27 + FAN.span * Math.sin(fan)), { roll: 0.06 * e * sway, lean: 0.05 + 0.035 * e * beat, dip: 0.025 * e * beat, toe: 0.24 * e * (1 - onBeat(b, 2)), fan, tip: 0 });
     }
     case 'balalaika-1':
     case 'balalaika-2': {
@@ -110,19 +110,19 @@ export function bandPose(id: Bandsman['id'], m: BandMoment): BandPose {
       // and coming in over its last bar (../../gull/app/sound/music/cues.ts folkParts: it plays from the second).
       const a = e * (second ? 0.35 + 0.65 * smooth((m.round - 0.875) / 0.125) : 1);
       const stroke = Math.cos(TAU * b * (second ? 1 : 2));
-      return pose(reach(1.0 - 0.055 * a * stroke, 0.34), reach(1.18 + 0.012 * a * Math.sin(Math.PI * b), 0.29), { roll: (second ? -0.035 : 0.035) * e * Math.sin(Math.PI * b + 0.4), lean: 0.06 + 0.015 * e * beat, dip: 0.014 * e * beat, toe: second ? 0 : 0.22 * e * (1 - onBeat(b, 2)), fan: 0, tip: 0 });
+      return pose(reach(1.0 - 0.055 * a * stroke, 0.34), reach(1.18 + 0.012 * a * Math.sin(Math.PI * b), 0.29), { roll: (second ? -0.06 : 0.06) * e * Math.sin(Math.PI * b + 0.4), lean: 0.06 + 0.03 * e * beat, dip: 0.028 * e * beat, toe: second ? 0 : 0.22 * e * (1 - onBeat(b, 2)), fan: 0, tip: 0 });
     }
     case 'contrabass': {
       // It stands on its spike before him: the left hand at the foot of its neck, the right out to the strings and
       // snatched back on every beat; a nod of the knees every other one.
       const pluck = onBeat(b, 6);
-      return pose(reach(0.97 + 0.06 * e * pluck, 0.38 - 0.05 * e * pluck), reach(1.0, 0.49), { roll: 0.012 * e * sway, lean: 0.04, dip: 0.01 * e * onBeat(b / 2), toe: 0, fan: 0, tip: 0 });
+      return pose(reach(0.97 + 0.06 * e * pluck, 0.38 - 0.05 * e * pluck), reach(1.0, 0.49), { roll: 0.03 * e * sway, lean: 0.04 + 0.02 * e * onBeat(b / 2), dip: 0.022 * e * onBeat(b / 2), toe: 0, fan: 0, tip: 0 });
     }
     default: {
       // The tambourine: up and shaken between the beats, down on them; the left hand to the thigh off the beat.
       const strike = onBeat(b, 4);
       const up = 0.5 + 0.5 * e;
-      return pose(reach(1.02 + 0.2 * up * (1 - strike * e), 0.4), reach(0.86 + 0.06 * e * onBeat(b + 0.5), 0.1), { roll: 0.04 * e * sway, lean: 0.03 + 0.02 * e * beat, dip: 0.02 * e * beat, toe: 0, fan: 0, tip: 0.3 * e * Math.sin(TAU * b * 2) * (1 - strike) });
+      return pose(reach(1.02 + 0.2 * up * (1 - strike * e), 0.4), reach(0.86 + 0.06 * e * onBeat(b + 0.5), 0.1), { roll: 0.075 * e * sway, lean: 0.03 + 0.03 * e * beat, dip: 0.04 * e * beat, toe: 0, fan: 0, tip: 0.3 * e * Math.sin(TAU * b * 2) * (1 - strike) });
     }
   }
 }

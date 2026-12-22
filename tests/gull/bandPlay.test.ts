@@ -10,6 +10,7 @@
 import { describe, expect, it } from 'vitest';
 import { bakeAll } from '../../src/gull/app/sound/fx/bake';
 import { FX } from '../../src/gull/app/sound/fx/index';
+import { BAND_DUCK_DB, bandDuck } from '../../src/gull/app/sound/fx/mix';
 import { bandShare, integrated, momentaryMax, samplePeak, truePeak } from '../../src/gull/app/sound/fx/loudness';
 import { CUES } from '../../src/gull/app/sound/music/cues';
 import { NoteCache, renderCue } from '../../src/gull/app/sound/music/mix';
@@ -193,7 +194,7 @@ describe('the band is seen to play', () => {
         expect(g(G.armR) + ACT_ARMS[x.act]!.r).toBeCloseTo(p.armR, 6);
         expect(g(G.armL) + ACT_ARMS[x.act]!.l).toBeCloseTo(p.armL, 6);
         expect(g(G.rise)).toBeLessThanOrEqual(0);
-        expect(g(G.rise)).toBeGreaterThan(-0.03);
+        expect(g(G.rise)).toBeGreaterThan(-0.05);
       }
     }
   });
@@ -277,6 +278,18 @@ describe('the band beside the bandstand is as loud as a band', () => {
       expect(c[n - 1 - i]!).toBeCloseTo(-c[i]!, 6);
       if (i) expect(c[i]!).toBeGreaterThanOrEqual(c[i - 1]!);
     }
+  });
+
+  it('has the world and the people step back behind it, by how present it is and no further', () => {
+    expect(bandDuck(0)).toBe(1);
+    expect(20 * Math.log10(bandDuck(1))).toBeCloseTo(BAND_DUCK_DB, 6);
+    // Never more than asked, never a gain; less present, less stepped back.
+    expect(bandDuck(7)).toBeCloseTo(bandDuck(1), 9);
+    expect(bandDuck(-1)).toBe(1);
+    for (let k = 1; k <= 20; k++) expect(bandDuck(k / 20)).toBeLessThan(bandDuck((k - 1) / 20));
+    // A gentle step: the harbour is behind the band, not gone.
+    expect(BAND_DUCK_DB).toBeLessThanOrEqual(-3);
+    expect(BAND_DUCK_DB).toBeGreaterThanOrEqual(-6);
   });
 
   it('is 20 dB and more over what it was, over the park and under the limiter at the default volumes', () => {

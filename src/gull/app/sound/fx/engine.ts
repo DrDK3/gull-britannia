@@ -17,7 +17,7 @@ import type { LoopHandle, Synth } from '../synth';
 import { BED_DEFS, texturesOf, type BedDef, type BedEvent, type BedLayer } from './beds';
 import type { Room } from './hall';
 import { FX } from './index';
-import { BUS_DB, DUCK_DB, DUCK_S, FX_TRIM_DB, airAt, busOf, doppler, fallOff, panAt, sendAt, type Bus } from './mix';
+import { BUS_DB, DUCK_DB, DUCK_S, FX_TRIM_DB, airAt, bandDuck, busOf, doppler, fallOff, panAt, sendAt, type Bus } from './mix';
 import { rng, type Rng } from './rng';
 import type { FxStore } from './store';
 import { TakeBag, firstGap, gapOf, heardAt, spellFrom, strew, type Spell } from './strew';
@@ -90,6 +90,8 @@ interface Pending {
 export class Engine {
   readonly buses = {} as Record<Bus, GainNode>;
   private readonly duck: GainNode;
+  /** (the lead, O-82) The world and the people behind a band that is playing (mix.ts bandDuck). */
+  private readonly behindBand: GainNode;
   readonly air: BiquadFilterNode;
   readonly input: GainNode;
   private readonly glue: DynamicsCompressorNode;
@@ -134,8 +136,10 @@ export class Engine {
     this.air.frequency.value = 16000;
     this.air.Q.value = 0.5;
     this.air.connect(this.input);
+    this.behindBand = ctx.createGain();
+    this.behindBand.connect(this.air);
     this.duck = ctx.createGain();
-    this.duck.connect(this.air);
+    this.duck.connect(this.behindBand);
     for (const b of ['gull', 'near', 'world', 'people', 'mission'] as Bus[]) {
       const g = ctx.createGain();
       g.gain.value = dB(BUS_DB[b]);
@@ -307,6 +311,11 @@ export class Engine {
     if (bus === this.buses.mission && !into) this.duckFor(t);
     this.onPlayed?.(name);
     return true;
+  }
+
+  /** How present a band in the scene is (0 to 1): the world and the people step back behind it, slowly. */
+  setBandPresent(present: number): void {
+    this.behindBand.gain.setTargetAtTime(bandDuck(present), this.ctx.currentTime, 0.5);
   }
 
   private duckFor(t: number): void {

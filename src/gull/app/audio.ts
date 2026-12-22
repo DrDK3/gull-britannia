@@ -220,6 +220,7 @@ export class GameAudio {
   setFolkBand(near: number): void {
     this.player.onCaption = this.onCaption;
     this.player.setFolkBand(near);
+    this.engine?.setBandPresent(this.player.folkPresent());
   }
 
   /** The end of an operation: the beds stop, and the music has its sting and then the review's music. */

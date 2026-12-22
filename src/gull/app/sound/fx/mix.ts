@@ -23,6 +23,17 @@ export const FX_TRIM_DB = 12;
 export const DUCK_DB = -4;
 export const DUCK_S = 0.6;
 
+/**
+ * (the lead, O-82) Beside a band that is playing, the world and the people step back this far (dB): a band a few
+ * paces off is what an ear attends to, and the harbour behind it is not gone but behind it. `bandDuck` is the gain
+ * for how present the band is (0 out of earshot or silent, 1 beside the stand with the music at its default).
+ */
+export const BAND_DUCK_DB = -5;
+export const bandDuck = (present: number): number => {
+  const p = Math.max(0, Math.min(1, present));
+  return 1 - (1 - Math.pow(10, BAND_DUCK_DB / 20)) * p;
+};
+
 /** Beds that are the room the gull is in, not the world outside it. */
 const NEAR_BEDS = new Set(['bed_hull', 'bed_boots_steel']);
 

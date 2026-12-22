@@ -40,6 +40,8 @@ import { END_TRACKS, REST, TRACKS, folkPlace, isFileTrack } from '../score';
  * come down 6 dB and the loudness by a fifth of one; at the default volumes nothing of the band reaches the limiter.
  */
 export const FOLK_DB = 13;
+/** The music's volume as the settings ship it (../../settings.ts): the band's presence is counted against it. */
+const DEFAULT_MUSIC_VOL = 0.6;
 export const FOLK_KNEE = 0.14;
 const FOLK_DUCK = 1.8;
 const FOLK_CAPTION_NEAR = 0.3;
@@ -267,6 +269,15 @@ export class MusicPlayer {
         this.onCaption(FOLK_CAPTION);
       }
     }
+  }
+
+  /**
+   * (the lead, O-82) How present the folk band is in what is heard, 0 to 1: its nearness squared (its level's law)
+   * while its stream sounds, by the music's volume against its default (a band turned down is not stepped back for).
+   */
+  folkPresent(): number {
+    if (!this.folk || this.pausedNow || this.silent) return 0;
+    return this.folkNear * this.folkNear * Math.min(1, this.vol.music / DEFAULT_MUSIC_VOL);
   }
 
   /** The band stops for two bars from the next bar line, all but the bass drum (the 'band_falter' sound, m2.ts). */
