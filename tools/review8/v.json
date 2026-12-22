@@ -1,0 +1,22 @@
+[
+ {
+  "eval": "localStorage.setItem('gull-britannia.progress', JSON.stringify({ done: [], best: {}, found: ['m8'] })); location.reload(); 1",
+  "wait": 60000
+ },
+ {
+  "eval": "new Promise((r) => { const i = setInterval(() => { if (window.__gull && window.__gull.game && document.querySelector('button')) { clearInterval(i); r(1); } }, 500); })",
+  "wait": 5000,
+  "shot": "v01_title_found_960"
+ },
+ {
+  "press": "Tab"
+ },
+ {
+  "press": "Tab",
+  "wait": 800,
+  "shot": "v02_first_tab_960"
+ },
+ {
+  "eval": "document.activeElement && document.activeElement.textContent.trim().slice(0, 60)"
+ }
+]
