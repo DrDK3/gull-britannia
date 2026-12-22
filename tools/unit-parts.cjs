@@ -40,6 +40,8 @@ const HEAVY = {
   'tests/gull/strangerFinishes2.test.ts': 63,
   'tests/gull/standeasy.test.ts': 130, // (beats) estimated from a local run of 84 s
   'tests/gull/monuments.test.ts': 50,
+  'tests/gull/ranging1.test.ts': 120, // (pushback) 109 s here on a busy machine
+  'tests/gull/hails.test.ts': 90, // (pushback) 80 s here on a busy machine
   'tests/gull/tankEntrance.test.ts': 50,
   'tests/gull/lastwords.test.ts': 45,
   'tests/gull/narrator.test.ts': 44,

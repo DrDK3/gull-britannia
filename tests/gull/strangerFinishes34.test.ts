@@ -14,6 +14,8 @@ describe('the stranger who has the item delivers it (V-1)', () => {
     const got = runs.filter((r) => r.got > 0);
     expect(got.length, JSON.stringify(runs)).toBeGreaterThanOrEqual(2);
     for (const r of got) expect(r.delivered, `seed ${r.seed}: the tin at ${r.got.toFixed(0)} s, never home`).toBeGreaterThan(r.got);
+    // (pushback, W-6) The town answers it on the way: none of a stranger's files goes by unremarked.
+    for (const r of runs) expect(Object.values(r.answers).reduce((a, b) => a + b, 0), `seed ${r.seed}: ${JSON.stringify(r.answers)}`).toBeGreaterThanOrEqual(3);
   }, 900_000);
 
   // (middles) Until agent middles, the stranger took the wheel on 13 of the twenty starts, every time standing on the

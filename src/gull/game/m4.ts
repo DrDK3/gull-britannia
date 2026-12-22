@@ -143,6 +143,8 @@ export type WayKey =
   | 'wayAlong'
   | 'letterAlong'
   | 'letterWait'
+  | 'letterChoice'
+  | 'letterAsked'
   | 'letterGo'
   | 'letterBack'
   | 'letterOn'
@@ -714,7 +716,7 @@ export class Mission4 extends Mission {
     // (walkout) On the pipe with the wheel, short of the mess table with Ilyin at it: Mother on his letter, once.
     this.tickLetter(dt);
     const lk = this.running ? this.letterKey() : undefined;
-    if (lk === 'letterWait' || lk === 'letterGo' || (lk === 'letterAlong' && FRAME.local(g.pos).a > LETTER_WAIT_A - 6)) this.beatOnce('m4.letter');
+    if (lk === 'letterWait' || lk === 'letterChoice' || lk === 'letterGo' || (lk === 'letterAlong' && FRAME.local(g.pos).a > LETTER_WAIT_A - 6)) this.beatOnce('m4.letter');
     if (inside) {
       for (const s of [SPOT.stencilSmoking, SPOT.stencilEscape]) if (dist2d(g.pos, FRAME.at(s.a, s.c)) < 3) this.beatOnce('m4.nelson');
       const cushion = this.inside(SPOT.cushion, FLOOR + 0.6);
@@ -908,13 +910,43 @@ export class Mission4 extends Mission {
    */
   letterKey(): WayKey | undefined {
     const g = this.gull;
-    if (this.beak !== this.wheel || g.mode !== Mode.Ground || !this.onPipes() || !this.watch.ilyinAtTable()) return undefined;
+    if (this.beak !== this.wheel || g.mode !== Mode.Ground || !this.onPipes()) return undefined;
     const a = FRAME.local(g.pos).a;
     if (a >= LETTER_AT.a + LETTER_SEES) return undefined;
+    // (pushback, Y-7) Gone aft to ask the captain: over his table while there is time to be past it before he is back.
+    const asking = this.watch.askLeft();
+    if (asking > 0 && (a >= LETTER_WAIT_A + 0.6 || asking >= LETTER_GO + Math.max(0, LETTER_WAIT_A - a) / 2)) return 'letterAsked';
+    if (asking > 0) return a < LETTER_WAIT_A - 0.4 ? 'letterAlong' : 'letterWait';
+    if (!this.watch.ilyinAtTable()) return undefined;
     if (a < LETTER_WAIT_A - 0.4) return 'letterAlong';
-    if (a < LETTER_WAIT_A + 0.6) return this.letterClear(LETTER_GO) ? 'letterGo' : 'letterWait';
+    if (a < LETTER_WAIT_A + 0.6) return this.letterClear(LETTER_GO) ? 'letterGo' : this.canAsk() ? 'letterChoice' : 'letterWait';
     if (this.letterClear(0.01)) return 'letterGo';
     return this.elapsed - this.letterLookedAt < 12 ? 'letterOn' : 'letterBack';
+  }
+
+  /**
+   * (pushback, Y-7) The other way past the letter is the gull's now: on the pipe with the wheel, short of where he looks
+   * up, with Ilyin and the captain both at their work, and the boat not roused (a gull overhead is looked at then).
+   */
+  canAsk(): boolean {
+    const g = this.gull;
+    if (this.beak !== this.wheel || g.mode !== Mode.Ground || !this.onPipes() || this.alert.level >= 2) return false;
+    return FRAME.local(g.pos).a < LETTER_AT.a - LETTER_SEES && this.watch.willAsk();
+  }
+
+  /**
+   * (pushback, Y-7) The decision on the walk out. Waiting for the seal costs up to half a minute of the stores and
+   * nothing else; the long call sends Ilyin aft to ask whether there is a bird, and the table is clear at once, but it
+   * is a question asked aloud: one rung of the ladder (another crate down early) and no Ghost. Once a file.
+   */
+  override longCall(): void {
+    const before = this.stats.calls;
+    const asks = this.canAsk();
+    super.longCall();
+    if (this.stats.calls === before || !asks || !this.watch.askTheCaptain()) return;
+    this.stats.questions++;
+    this.raiseAlert('question', HEAT.question);
+    this.beatOnce('m4.ask');
   }
 
   /**
@@ -927,7 +959,7 @@ export class Mission4 extends Mission {
 
   /** (walkout) Mother's line on Ilyin's letter has nothing left to say. */
   private letterMoot(): boolean {
-    if (this.beak !== this.wheel || this.letterLooks > 0) return true;
+    if (this.beak !== this.wheel || this.letterLooks > 0 || this.watch.askBackAt >= 0) return true;
     return this.onPipes() && FRAME.local(this.gull.pos).a >= LETTER_AT.a + LETTER_SEES;
   }
 
@@ -977,10 +1009,12 @@ export class Mission4 extends Mission {
         return this.perches.find((p) => p.id === 'pipes:office')!.pos;
       case 'letterAlong':
       case 'letterWait':
+      case 'letterChoice':
       case 'letterBack':
         return this.inside({ a: LETTER_WAIT_A, c: PIPE_MID_C }, PIPES.top);
       case 'letterGo':
       case 'letterOn':
+      case 'letterAsked':
       case 'outAlong':
       case 'outWait':
       case 'outSeen':

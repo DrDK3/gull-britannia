@@ -90,7 +90,8 @@ export class JetsPlay {
     // (seventh) Nor once the file's own thing is done: its last words are on the radio (File 4's relay of the Marshal's
     // scene was cut off by a warning that began after the wheel was home, once the jets were seeded by the start).
     // (O-74) Nor while a battery is tracking or its practice round is in the air (samPlay.ts).
-    return m.running && !m.completed && !m.finished && !m.inLessons() && !m.primaryDone() && !!JET_POLICY[m.id] && !m.helis.about() && !m.sam.busy();
+    // (pushback) Nor while the tank is laying its gun, or is out to (garrisonPlay.ts): one warning at a time.
+    return m.running && !m.completed && !m.finished && !m.inLessons() && !m.primaryDone() && !!JET_POLICY[m.id] && !m.helis.about() && !m.sam.busy() && !m.garrison.busy();
   }
 
   /** Three gulls wheeling over the water near Scrumpy, unless three are already about within 250 m. */

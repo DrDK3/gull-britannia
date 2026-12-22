@@ -361,7 +361,9 @@ export class TankPatrol implements MoverDriver {
   /** When the next round begins (s). */
   nextAt = 0;
   /** What it is waiting for now: a stop, someone in its way, its own gun, or nothing. */
-  held: 'stop' | 'gull' | 'car' | 'person' | 'gun' | undefined;
+  held: 'stop' | 'gull' | 'car' | 'person' | 'gun' | 'orders' | undefined;
+  /** (pushback, D163) A file's own beat has it stand at this place along the round (m) until this is cleared. */
+  holdAt: number | undefined;
   /** Who it is waiting for (a mover's id), if anyone. */
   heldBy: string | undefined;
   /** What the gull has done to it this file: rides noticed, and whether Mother has seen it yet. */
@@ -650,6 +652,7 @@ export class TankPatrol implements MoverDriver {
     this.tank.active = false;
     this.gunMover.active = false;
     this.target = undefined;
+    this.holdAt = undefined;
     this.stowAtOnce();
     this.gun.coolUntil = 0;
     this.stats.lays = 0;
@@ -695,6 +698,39 @@ export class TankPatrol implements MoverDriver {
     this.gun.rounds = ROUNDS_A_ROUND;
     this.gunMover.active = true;
     this.placeGun(true);
+  }
+
+  /** (pushback, D163) Where it would be with this far to go to where it turns for home (m), on the full round only. */
+  shortOfTurn(lead: number): { s: number; at: V3 } | undefined {
+    if (!this.enabled || this.roundName !== 'full') return undefined;
+    const s = Math.max(0, this.turnAt * STEP - lead);
+    const p = this.poseAt(s);
+    return { s, at: { e: p.e, n: p.n, h: p.h } };
+  }
+
+  /**
+   * (pushback, D163) Round again: a new round begun `lead` m short of the turn, wherever it was (a file's own beat; the
+   * caller sees to it that nobody is looking at either place). Not while anything stands or drives where it would be,
+   * or within `room` m before and behind: false, and nothing has changed.
+   */
+  roundAgain(lead: number, room = 6): boolean {
+    const to = this.shortOfTurn(lead);
+    if (!to) return false;
+    const p = this.poseAt(to.s);
+    const fe = Math.sin(p.heading);
+    const fn = Math.cos(p.heading);
+    for (const list of this.o.others ?? []) {
+      for (const m of list) {
+        if (!m.active || m.hidden || m === this.tank) continue;
+        const de = m.pose.e - p.e;
+        const dn = m.pose.n - p.n;
+        const half = m.kind === 'person' ? 0.3 : ((m.data as { halfLen?: number }).halfLen ?? m.radius);
+        if (Math.abs(de * fe + dn * fn) < HULL_HALF + room + half && Math.abs(de * fn - dn * fe) < HALF_WID + (m.kind === 'person' ? 0.6 : 1.1)) return false;
+      }
+    }
+    this.startAt = to.s;
+    this.setOut();
+    return true;
   }
 
   /** The tracks' phase now (0, 1, 2), for the drawing. */
@@ -794,10 +830,12 @@ export class TankPatrol implements MoverDriver {
     const toStop = stopS - this.s;
     if (toStop < Infinity) may = Math.min(may, Math.sqrt(2 * BRAKE * Math.max(0, toStop)));
     if (way.gap < Infinity) may = Math.min(may, Math.sqrt(2 * BRAKE * Math.max(0, way.gap)));
+    const toHold = this.holdAt === undefined ? Infinity : Math.max(0, this.holdAt - this.s);
+    if (toHold < Infinity) may = Math.min(may, Math.sqrt(2 * BRAKE * toHold));
     // The gun: it halts to lay and fire, and until the turret is nearly home again.
     const gunHalts = this.stepGun(dt, ctx);
     if (gunHalts) may = 0;
-    this.held = way.gap <= 0.05 ? way.why : toStop <= 0.05 ? 'stop' : gunHalts && this.v < 0.05 ? 'gun' : undefined;
+    this.held = way.gap <= 0.05 ? way.why : toStop <= 0.05 ? 'stop' : gunHalts && this.v < 0.05 ? 'gun' : toHold <= 0.05 ? 'orders' : undefined;
     // At a stop: wait there, then on when the way is clear.
     if (toStop <= 0.05) {
       this.v = 0;
@@ -810,7 +848,7 @@ export class TankPatrol implements MoverDriver {
       this.v = may < this.v ? Math.max(may, this.v - 3 * BRAKE * dt) : Math.min(may, this.v + ACCEL * dt);
       if (way.gap <= 0.05) this.v = 0;
     }
-    if (this.held && this.held !== 'stop' && this.held !== 'gun') this.stats.waitedS += dt;
+    if (this.held && this.held !== 'stop' && this.held !== 'gun' && this.held !== 'orders') this.stats.waitedS += dt;
     this.gullInTheWay(dt, ctx, way.why === 'gull' && this.v < 0.2);
     // Nose to nose with a car in a junction, or a walker caught at a corner, neither able to go on: after a while it
     // backs off a few metres, slowly, to let them by, if nothing is behind it. The garrison is learning to drive.
@@ -820,7 +858,7 @@ export class TankPatrol implements MoverDriver {
       this.heldWait = 0;
       this.stats.backed++;
     }
-    let ds = this.v * dt;
+    let ds = Math.min(this.v * dt, toHold);
     if (this.backOff > 0) {
       const back = Math.min(this.backOff, BACK_MPS * dt, this.s);
       this.backOff = back > 1e-9 ? this.backOff - back : 0;

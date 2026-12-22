@@ -9,9 +9,9 @@ import { Coach } from '../../src/gull/game/coach';
 import { GuardState } from '../../src/gull/game/guard';
 import { Mode, NO_CONTROLS, RADIUS, type GullControls } from '../../src/gull/game/gull';
 import type { Item } from '../../src/gull/game/items';
-import { LETTER_GO, LETTER_WAIT_A, M4_WATER, Mission4 } from '../../src/gull/game/m4';
+import { LETTER_GO, LETTER_SEES, LETTER_WAIT_A, M4_WATER, Mission4 } from '../../src/gull/game/m4';
 import { FITTINGS, FRAME } from '../../src/gull/game/m4boat';
-import { LETTER, LETTER_AT } from '../../src/gull/game/m4watch';
+import { ASK, LETTER, LETTER_AT } from '../../src/gull/game/m4watch';
 import { v3 } from '../../src/gull/game/world';
 import { realTown } from './realtown';
 import { REVIEW_SEEDS, Stranger, layFile } from './stranger';
@@ -115,7 +115,7 @@ describe("File 4's walk out (D109)", () => {
     onPipe(m, LETTER_WAIT_A);
     run(m, 0.5);
     expect(m.gull.mode).toBe(Mode.Ground);
-    expect(m.letterKey()).toBe('letterWait');
+    expect(m.letterKey()).toBe('letterChoice');
     expect(new Coach(m).prompt()?.text).toMatch(/^Ilyin is writing home/);
     untilStep(m, 2, LETTER_GO + 0.5);
     expect(m.letterKey()).toBe('letterGo');
@@ -126,12 +126,72 @@ describe("File 4's walk out (D109)", () => {
     expect(m.letterKey()).toBe('letterAlong');
   });
 
-  it('the literal stranger waits for the seal and walks out under it on all twenty starts, never looked at', () => {
+  // (pushback, Y-7) The decision on the walk out: wait for the seal, or call and send him to ask the captain.
+  it('called on the pipe short of him, he goes aft to ask the captain, looks at nobody, and comes back: one question', () => {
+    const m = file4();
+    const before = withWheel(m);
+    untilStep(m, 0, 20);
+    onPipe(m, LETTER_WAIT_A);
+    run(m, 0.5);
+    const quiet = m.stats.questions;
+    const level = m.alert.level;
+    m.press('call');
+    run(m, 0.2);
+    const il = m.watch.ilyin;
+    expect(il.distractionKind()).toBe('ask');
+    expect(m.stats.questions).toBe(quiet + 1);
+    expect(m.alert.incidents).toBe(before + 1);
+    expect(m.alert.level).toBeGreaterThan(level);
+    expect(m.letterKey()).toBe('letterAsked');
+    expect(new Coach(m).prompt()?.text).toMatch(/^He has gone to ask the captain/);
+    // Back over his table with the wheel all the while: nobody looks up, and "go" stops while there is still time.
+    const said: string[] = [];
+    let away = 0;
+    let goLeft = Infinity;
+    for (let i = 0; i < 60 * 60 && il.distractionKind() === 'ask'; i++) {
+      run(m, 1 / 60);
+      away += DT;
+      if (m.letterKey() === 'letterAsked') goLeft = m.watch.askLeft();
+      const t = il.speech?.text;
+      if (t && said[said.length - 1] !== t) said.push(t);
+      const c = m.watch.chaikin.speech?.text;
+      if (c && !said.includes(c)) said.push(c);
+    }
+    expect(away).toBeGreaterThan(18);
+    expect(away).toBeLessThan(32);
+    expect(goLeft).toBeGreaterThanOrEqual(LETTER_GO - 0.1);
+    expect(said.join(' | ')).toMatch(/I will ask.*Is there a bird.*There is no bird. There cannot be.*I have asked/);
+    expect(m.letterLooks).toBe(0);
+    expect(m.alert.incidents).toBe(before + 1);
+    run(m, 1);
+    expect(m.watch.ilyinAtTable()).toBe(true);
+    // He asks once: called again, the plan is the seal.
+    expect(m.letterKey() === 'letterWait' || m.letterKey() === 'letterGo').toBe(true);
+    m.press('call');
+    run(m, 0.5);
+    expect(il.distractionKind()).toBe('');
+    expect(ASK.at.a).toBeLessThan(LETTER_WAIT_A);
+    expect(LETTER_WAIT_A).toBeLessThan(LETTER_AT.a - LETTER_SEES);
+  });
+
+  it('a call without the wheel, or from off the pipes, sends nobody anywhere', () => {
+    const m = file4();
+    untilStep(m, 0, 10);
+    onPipe(m, LETTER_WAIT_A);
+    run(m, 0.5);
+    m.press('call');
+    run(m, 0.5);
+    expect(m.watch.ilyin.distractionKind()).toBe('');
+    expect(m.watch.willAsk()).toBe(true);
+  });
+
+  it('the literal stranger gets out past him on all twenty starts, never looked at: ten wait for the seal, ten call him away', () => {
     const rows: string[] = [];
-    for (const seed of REVIEW_SEEDS) {
+    for (const [i, seed] of REVIEW_SEEDS.entries()) {
       const { m } = layFile('m4', { seed });
       const m4 = m as Mission4;
       const s = new Stranger(m);
+      s.patient = i % 2 === 0;
       let got = -1;
       let home = -1;
       let waited = 0;
@@ -141,7 +201,8 @@ describe("File 4's walk out (D109)", () => {
         if (got < 0 && m.beak === m4.wheel) got = m.elapsed;
         if (home < 0 && m.objectiveState('deliver') === 'done') home = m.elapsed;
         const k = m4.letterKey();
-        if (k === 'letterWait') waited += DT;
+        if (k === 'letterWait' || k === 'letterChoice') waited += DT;
+        if (k === 'letterAsked') expect(m4.watch.ilyin.distractionKind(), `seed ${seed}: "go" with him at his table`).toBe('ask');
         if (k === 'letterGo') expect(m4.letterClear(0.01), `seed ${seed} at ${m.elapsed.toFixed(1)} s: "go" while he would look up`).toBe(true);
         const none = !(s.coach.prompt()?.text ?? '');
         stretch = none && got >= 0 && home < 0 ? stretch + DT : 0;
@@ -150,11 +211,12 @@ describe("File 4's walk out (D109)", () => {
       m.start();
       while (m.running && m.elapsed < 400) s.play(Math.min(400, m.elapsed + 5));
       const r = s.radio();
-      rows.push(`${seed}: ${m.outcome} wheel ${got.toFixed(1)} home ${home.toFixed(1)} waited ${waited.toFixed(1)} inc ${m.alert.incidents}`);
+      rows.push(`${seed}: ${m.outcome} wheel ${got.toFixed(1)} home ${home.toFixed(1)} ${s.patient ? 'waits' : 'calls'} waited ${waited.toFixed(1)} inc ${m.alert.incidents}`);
       expect(m.outcome, rows.join('\n')).toBe('complete');
       expect(home, `seed ${seed}`).toBeGreaterThan(got);
       expect(m4.letterLooks, `seed ${seed}: Ilyin looked up`).toBe(0);
-      expect(m.alert.incidents, `seed ${seed}`).toBe(0);
+      expect(m.alert.incidents, `seed ${seed}`).toBe(s.patient ? 0 : 1);
+      expect(m4.watch.askBackAt >= 0, `seed ${seed}: he went to ask`).toBe(!s.patient);
       expect(r.worstWait, `seed ${seed}: the radio's reading waiting`).toBeLessThanOrEqual(12);
       expect(blank, `seed ${seed}: no prompt with the wheel in the beak`).toBeLessThan(30);
     }

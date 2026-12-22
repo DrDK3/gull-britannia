@@ -62,6 +62,11 @@ export const TAKES_WAIT = 4.4;
  */
 export const LETTER = { writes: 24, reads: 6, seals: 10 } as const;
 export const LETTER_AT = { a: 8.4, c: -0.3 } as const;
+/**
+ * (pushback, Y-7) A gull called on the pipes: Ilyin puts his pen down and goes aft to ask the captain whether there is a
+ * bird. How long he takes to get up, how long he and the captain are about it (s), and where he stands to ask.
+ */
+export const ASK = { rises: 1.2, asks: 6, at: { a: -7.2, c: 0.3 } } as const;
 /** (walkout) He is at his table if within this of his place (m, in plan). */
 const AT_TABLE_M = 1.2;
 /** Borovsky's round: takes the crate at the plank, hands it down, watches the hatch. */
@@ -293,6 +298,43 @@ export class M4Watch implements StealthDirector {
     const g = this.ilyin;
     if (g.state !== GuardState.Routine || g.routineStep !== 2 || !g.atStep) return 0;
     return g.stepTimeLeft;
+  }
+
+  /** (pushback, Y-7) When Ilyin, gone aft to ask, is back at his table (mission time, s); -1 if he has not gone. He goes once. */
+  askBackAt = -1;
+
+  /** (pushback) Seconds until Ilyin is back at his table from asking the captain: 0 if he is not away on it. */
+  askLeft(): number {
+    return this.ilyin.distractionKind() === 'ask' ? Math.max(0, this.askBackAt - this.m.elapsed) : 0;
+  }
+
+  /** (pushback) Ilyin would go and ask: he has not yet, he is calm at his table, and the captain is at his work to be asked. */
+  willAsk(): boolean {
+    const calm = (g: Guard) => g.state === GuardState.Routine && !g.noticing;
+    return this.askBackAt < 0 && this.ilyinAtTable() && calm(this.ilyin) && this.chaikin.state === GuardState.Routine;
+  }
+
+  /**
+   * (pushback, Y-7) The long call, given on the pipes with the wheel in the beak: Ilyin has heard a gull in a submarine.
+   * He goes aft to ask the captain, who says what he always says, and comes back to his letter. His mind is on the
+   * question all the way there and back: he looks at nobody.
+   */
+  askTheCaptain(): boolean {
+    if (!this.willAsk()) return false;
+    const g = this.ilyin;
+    const lines = pool('m4', 'ilyin').extra!['ask']!;
+    const to = at(ASK.at);
+    const home = at(LETTER_AT);
+    this.askBackAt = this.m.elapsed + ASK.rises + ASK.asks + (2 * Math.hypot(to.e - g.pos.e, to.n - g.pos.n)) / g.walkSpeed;
+    g.distractions['ask'] = [
+      { yaw: AFT, anim: 'idle', wait: ASK.rises, busy: true, rapt: true, say: lines[0] },
+      { e: to.e, n: to.n, busy: true, rapt: true },
+      { yaw: AFT, anim: 'salute', wait: ASK.asks / 2, busy: true, rapt: true, say: lines[1], then: () => this.chaikin.say(pool('m4', 'chaikin').extra!['notThere']![0]!, 3) },
+      { yaw: AFT, anim: 'idle', wait: ASK.asks / 2, busy: true, rapt: true },
+      { e: home.e, n: home.n, busy: true, rapt: true, say: lines[2] },
+    ];
+    g.startDistraction('ask');
+    return true;
   }
 
   /** (middles) When Golubev, gone aft with his log, will turn back for his set (mission time, s); -1 if he has not. */

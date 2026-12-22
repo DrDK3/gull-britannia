@@ -70,6 +70,9 @@ export const M4_STORY: FileStory = {
     // (walkout, D109) Over the mess table, where Ilyin writes home: wait short of him, go while he seals it.
     letterAlong: 'Back along the pipe run, short of the crew space: hold {forward} to walk. Don’t flap.',
     letterWait: 'Ilyin is writing home under the pipe. He looks up at anything. Wait until he seals it.',
+    // (pushback, Y-7) The decision there: wait for the seal, or call, and he goes aft to ask the captain.
+    letterChoice: 'Ilyin is writing home, and looks up at anything. Wait until he seals it, or {call}: he will go and ask the captain.',
+    letterAsked: 'He has gone to ask the captain. Walk along the pipe over his table with {forward}.',
     letterGo: 'He is sealing his letter, his eyes on the flap. Walk along the pipe over him with {forward}.',
     letterBack: 'He will look up. Walk back along the pipe, short of the crew space, with {forward}.',
     letterOn: 'He has seen you. On along the pipe to the hatch: hold {forward} to walk.',
@@ -141,12 +144,17 @@ export const M4_STORY: FileStory = {
     {
       id: 'm4.letter',
       when: 'On the pipe run with the wheel, short of the crew space, with Ilyin at the mess table under it (walkout, D109).',
-      lines: [say('mother', 'The man at the mess table is writing home. He looks up at anything, except while he seals it. Wait for that.')],
+      lines: [say('mother', 'The man at the mess table is writing home. Wait until he seals it. Or be heard, and he will ask the captain. That is a question asked.')],
     },
     {
       id: 'm4.letter_seen',
       when: 'Ilyin has looked up from his letter at the gull with the wheel (walkout).',
       lines: [say('mother', 'He has seen you. He won’t put it in the letter. Nobody would believe it. Keep walking.')],
+    },
+    {
+      id: 'm4.ask',
+      when: 'The long call on the pipes with the wheel: Ilyin has gone aft to ask the captain whether there is a bird (pushback, Y-7).',
+      lines: [say('mother', 'He has gone to ask the captain if there is a bird. There won’t be. The stores will hurry all the same. Walk on.')],
     },
     { id: 'm4.log', when: 'The bearing log is spoiled.', lines: [say('mother', 'The bearings are now illegible. I couldn’t have put it better myself. I couldn’t have put it at all.')] },
     { id: 'm4.samovar', when: 'The samovar knocked over.', lines: [say('mother', 'Tea, on the deck plates. Everyone has gone aft to look at it. Tea does that to people.', 'urgent')] },
@@ -253,6 +261,8 @@ export const M4_STORY: FileStory = {
         // The tell as he finishes reading it back; what he says when he looks up at the gull overhead.
         letter: ['There. Now the envelope.'],
         looks: ['A gull. On the pipes. With a wheel. No. She will think I drink.', 'Again. With the wheel. I am not writing this down.'],
+        // (pushback, Y-7) A gull called on the pipes: he goes to ask, he asks, he comes back with the answer.
+        ask: ['That was a gull. In a submarine. I will ask.', 'Captain. Permission to ask. Is there a bird?', 'There is no bird. I have asked.'],
       },
     },
     {
