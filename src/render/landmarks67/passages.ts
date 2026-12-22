@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Kit, battlements } from '../landmarks';
 import { Front, ccw, prismOf } from './front';
 import { batteryEmplacement, loop } from './castle';
-import { EMBRASURES, PASSAGES, PASSAGE_DOORS, PASSAGE_ROOMS, STAIR, passageAt, passageBoxes, passageUI, type PassageBox } from '../../gull/game/passages';
+import { ARCHIVE_PILE, EMBRASURES, PASSAGES, PASSAGE_DOORS, PASSAGE_ROOMS, STAIR, passageAt, passageBoxes, passageUI, type PassageBox } from '../../gull/game/passages';
 
 /**
  * Gull Britannia (passages): the Old Battery of 1861 at Dartmouth Castle drawn hollow, after its plan
@@ -35,6 +35,15 @@ export const BATTERY_COLOURS = {
   timber: 0x6b4a31,
   crate: 0x9a7a52,
   lamp: 0xffe2a0,
+  /** (finder, Y-9) The vaults' brick, two courses' reds; the light off an embrasure on the flags; paper and paint. */
+  brick: 0x8e5440,
+  brick2: 0x7a4535,
+  sunlit: 0xd8ccb0,
+  shade: 0x5f594f,
+  paper: 0xe8e0c8,
+  red: 0x9a2a22,
+  green: 0x3f5a3f,
+  brass: 0xa8843c,
 };
 const C = BATTERY_COLOURS;
 
@@ -190,16 +199,31 @@ function vault(kit: Kit, F: Front, u0: number, u1: number, i0: number, i1: numbe
     return [Math.sin(a) * R, crown - R + Math.cos(a) * R, -Math.sin(a), -Math.cos(a)];
   };
   // In the frame: x along u, y up, z outward (-i). Wound to face down (towards the room), its normals to its centre.
+  // (finder, Y-9) In brick: the soffit's courses in two reds, a course a strip, in bands along the vault's length.
+  const BANDS = 3;
+  const pos2: number[] = [];
+  const nor2: number[] = [];
   for (let k = 0; k < N; k++) {
     const [xa, ya, na, ma] = at(k);
     const [xb, yb, nb, mb] = at(k + 1);
-    pos.push(xa, ya, -i0, xa, ya, -i1, xb, yb, -i1, xa, ya, -i0, xb, yb, -i1, xb, yb, -i0);
-    nor.push(na, ma, 0, na, ma, 0, nb, mb, 0, na, ma, 0, nb, mb, 0, nb, mb, 0);
+    for (let b = 0; b < BANDS; b++) {
+      const za = -(i0 + ((i1 - i0) * b) / BANDS);
+      const zb = -(i0 + ((i1 - i0) * (b + 1)) / BANDS);
+      const P = (k + b) % 2 ? pos2 : pos;
+      const Nn = (k + b) % 2 ? nor2 : nor;
+      P.push(xa, ya, za, xa, ya, zb, xb, yb, zb, xa, ya, za, xb, yb, zb, xb, yb, za);
+      Nn.push(na, ma, 0, na, ma, 0, nb, mb, 0, na, ma, 0, nb, mb, 0, nb, mb, 0);
+    }
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  kit.add(g, F.m((u0 + u1) / 2, 0, 0), C.whitewash, true);
+  for (const [p, n, hex] of [
+    [pos, nor, C.brick],
+    [pos2, nor2, C.brick2],
+  ] as const) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
+    kit.add(g, F.m((u0 + u1) / 2, 0, 0), hex, true);
+  }
 }
 
 /** The 64-pounder's figures (m), in its own frame: x across, y up from the floor, z towards the muzzle. */
@@ -312,8 +336,24 @@ function buildInside(): { lod: THREE.LOD; triangles: number } {
   const F = face();
   const g = 0.012;
   // Flagstones on every room's and doorway's floor, and the stair's landing.
-  for (const r of [...PASSAGE_ROOMS, ...PASSAGE_DOORS, { u0: STAIR.u0, u1: STAIR.u1, i0: STAIR.i1, i1: STAIR.landing }]) {
-    putBox(kit, F, { what: 'flags', u0: r.u0, u1: r.u1, i0: r.i0, i1: r.i1, h0: S.floor, h1: S.floor + g }, C.flags);
+  // (finder, Y-9) The light through the embrasures fades down each casemate to its back wall; the doorways and the
+  // passage behind are in the lamps' light only, darker; the stair's landing has the sky.
+  const mix = (a: number, b: number, f: number) => {
+    const ch = (x: number, s2: number) => (x >> s2) & 255;
+    const m2 = (s2: number) => Math.round(ch(a, s2) + (ch(b, s2) - ch(a, s2)) * f);
+    return (m2(16) << 16) | (m2(8) << 8) | m2(0);
+  };
+  for (const r of [...PASSAGE_ROOMS, ...PASSAGE_DOORS, { id: 'landing', u0: STAIR.u0, u1: STAIR.u1, i0: STAIR.i1, i1: STAIR.landing }]) {
+    if (r.id.startsWith('casemate')) {
+      const STRIPS = 4;
+      for (let k = 0; k < STRIPS; k++) {
+        const i0 = r.i0 + ((r.i1 - r.i0) * k) / STRIPS;
+        putBox(kit, F, { what: 'flags', u0: r.u0, u1: r.u1, i0, i1: i0 + (r.i1 - r.i0) / STRIPS, h0: S.floor, h1: S.floor + g }, mix(C.flags, C.shade, k / (STRIPS - 1)));
+      }
+      // The patch of daylight on the flags before the embrasure.
+      const x = EMBRASURES.find((e) => e.u0 > r.u0 && e.u1 < r.u1)!;
+      putBox(kit, F, { what: 'sun', u0: x.u0 + 0.2, u1: x.u1 - 0.2, i0: r.i0, i1: r.i0 + 1.1, h0: S.floor + g, h1: S.floor + 2 * g }, C.sunlit);
+    } else putBox(kit, F, { what: 'flags', u0: r.u0, u1: r.u1, i0: r.i0, i1: r.i1, h0: S.floor, h1: S.floor + g }, r.id === 'landing' ? C.flags : mix(C.flags, C.shade, 0.75));
   }
   // The front wall's back in each casemate, beside its embrasure: whitewash over a dark dado.
   for (const r of PASSAGE_ROOMS.filter((x) => x.id.startsWith('casemate'))) {
@@ -355,6 +395,7 @@ function buildInside(): { lod: THREE.LOD; triangles: number } {
       }
     }
   }
+  dressRooms(kit, F);
   const mesh = kit.mesh('passages-inside');
   mesh.castShadow = false;
   mesh.receiveShadow = true;
@@ -381,4 +422,106 @@ function buildInside(): { lod: THREE.LOD; triangles: number } {
   lod.addLevel(near, 0);
   lod.addLevel(new THREE.Object3D(), INSIDE_M);
   return { lod, triangles: Math.round((kit.pos.length + gun.pos.length) / 9) };
+}
+
+/**
+ * (finder, Y-9) What the garrison keeps in the battery, drawn near only and drawing only (the inside's mesh: no shadow,
+ * nothing solid): the archivist's in-tray with the file's pile, his typewriter and stamp, a calendar three months behind,
+ * the archive's rack carried up to the vault and another in the north-east casemate, the magazine's door standing
+ * open and the tea in it and nothing else (a samovar on a crate: his line says so), a second rack of shells,
+ * and a board in two languages over the archive's doorway and the magazine's (lettering as lines of paint). Each is
+ * kept off where the file's gull walks (M8's places and the doorways' mouths), where its people stand (the archivist's
+ * desk and his errand by u 6.45 and the doorways) and where the landing assist brings a gull in (each casemate's perch,
+ * in line with its gunport).
+ */
+function dressRooms(kit: Kit, F: Front): void {
+  const f = S.floor;
+  /** A box between u0..u1, i0..i1, h0..h1 (m over the floor). */
+  const B = (u0: number, u1: number, i0: number, i1: number, h0: number, h1: number, hex: number) => putBox(kit, F, { what: 'dress', u0, u1, i0, i1, h0: f + h0, h1: f + h1 }, hex);
+  const FILES = [0xa89a7a, 0x77807c, 0xb8ad8e, 0x8a6f4e];
+  /** A row of box files standing on a shelf along i, their spines facing −u, from i0 to i1, at h. */
+  const row = (u0: number, u1: number, i0: number, i1: number, h: number, seed: number) => {
+    for (let i = i0, k = seed; i < i1 - 0.12; i += 0.135, k++) {
+      const tall = 0.28 + ((k * 7) % 3) * 0.02;
+      B(u0, u1, i, i + 0.12, h, h + tall, FILES[k % 4]!);
+      // A label on the spine.
+      if (k % 3 === 0) B(u0 - 0.005, u0, i + 0.025, i + 0.075, h + 0.12, h + 0.17, C.paper);
+    }
+  };
+
+  // ---- the archivist's table: the in-tray (the file's pile), the typewriter, a stamp and its pad.
+  const pile = ARCHIVE_PILE;
+  const tt = 0.75;
+  for (let k = 0; k < 3; k++) {
+    const du = ((k * 5) % 3) * 0.015 - 0.015;
+    B(pile.u - pile.w / 2 + du, pile.u + pile.w / 2 + du, pile.i - pile.d / 2, pile.i + pile.d / 2, tt + k * 0.11, tt + k * 0.11 + 0.105, FILES[k]!);
+  }
+  const tw = { u: 5.66, i: 2.62 };
+  B(tw.u - 0.14, tw.u + 0.14, tw.i - 0.12, tw.i + 0.12, tt, tt + 0.07, 0x2a2e2b);
+  B(tw.u - 0.13, tw.u + 0.13, tw.i - 0.1, tw.i + 0.02, tt + 0.07, tt + 0.1, 0x1e201f);
+  kit.add(new THREE.CylinderGeometry(0.028, 0.028, 0.34, 8).rotateZ(Math.PI / 2), F.m(tw.u, f + tt + 0.12, -(tw.i - 0.1)), 0x1a1a1a);
+  B(tw.u - 0.1, tw.u + 0.1, tw.i - 0.13, tw.i - 0.12, tt + 0.1, tt + 0.3, C.paper);
+  B(5.0, 5.08, 2.5, 2.58, tt, tt + 0.07, 0x3a2a1e);
+  B(4.92, 5.04, 2.88, 3.0, tt, tt + 0.015, 0x3a3060);
+
+  // ---- a calendar on the casemate's back wall, beside the doorway: March, and nobody has turned it.
+  const cal = { u: 6.75, i: 4.4 - 0.012 };
+  B(cal.u - 0.16, cal.u + 0.16, cal.i - 0.006, cal.i, 1.35, 1.75, C.paper);
+  B(cal.u - 0.16, cal.u + 0.16, cal.i - 0.01, cal.i - 0.006, 1.64, 1.75, C.red);
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) B(cal.u - 0.13 + c * 0.07, cal.u - 0.1 + c * 0.07, cal.i - 0.01, cal.i - 0.006, 1.4 + r * 0.055, 1.42 + r * 0.055, 0x3a3a3a);
+
+  // ---- the archive's rack, carried up from its solid two metres to the vault: uprights, a shelf, a row more.
+  for (const i of [1.5, 4.15]) B(7.45, 8.0, i, i + 0.05, 2.0, 2.55, C.timber);
+  B(7.45, 8.0, 1.5, 4.2, 2.0, 2.03, C.timber);
+  row(7.5, 7.97, 1.58, 4.12, 2.04, 3);
+  // A second rack in the north-east casemate, against its north-east wall, clear of the gunport's way in (u 10.4).
+  for (const i of [1.35, 3.25]) B(11.7, 12.0, i, i + 0.05, 0, 2.4, C.timber);
+  for (const h of [0.02, 0.8, 1.6]) {
+    B(11.7, 12.0, 1.35, 3.3, h, h + 0.03, C.timber);
+    row(11.72, 11.98, 1.42, 3.22, h + 0.03, Math.round(h * 10));
+  }
+
+  // ---- the magazine's door, a ledged leaf with iron straps, standing open against its wall; its frame on the passage.
+  const md = { u0: -2.8, u1: -1.6, h: S.doorHead - f };
+  for (const u of [md.u0 - 0.06, md.u1]) B(u, u + 0.06, 6.54, 6.63, 0, md.h, C.timber);
+  B(md.u0 - 0.06, md.u1 + 0.06, 6.54, 6.63, md.h, md.h + 0.08, C.timber);
+  B(md.u1 - 0.06, md.u1, 4.85, 6.0, 0.02, md.h - 0.06, 0x5c4a32);
+  for (const h of [0.3, 1.0, 1.7]) B(md.u1 - 0.075, md.u1 - 0.06, 5.0, 5.98, h, h + 0.05, C.iron);
+
+  // ---- the tea: a samovar on a crate in the magazine's east corner (Pichugin: "The tea is in the magazine.").
+  const sv = { u: -0.85, i: 3.45 };
+  B(sv.u - 0.25, sv.u + 0.25, sv.i - 0.22, sv.i + 0.22, 0, 0.45, C.crate);
+  const at = (h: number) => F.m(sv.u, f + h, -sv.i);
+  kit.add(new THREE.CylinderGeometry(0.1, 0.12, 0.05, 12), at(0.45), C.brass, true);
+  kit.add(new THREE.CylinderGeometry(0.13, 0.11, 0.3, 14), at(0.5 + 0.15), C.brass, true);
+  kit.add(new THREE.CylinderGeometry(0.05, 0.06, 0.06, 10), at(0.83), C.brass, true);
+  kit.add(new THREE.SphereGeometry(0.07, 8, 4), at(0.92), 0xece6d8, true);
+  kit.add(new THREE.CylinderGeometry(0.012, 0.012, 0.08, 6).rotateX(Math.PI / 2), F.m(sv.u, f + 0.58, -(sv.i - 0.15)), C.brass);
+  for (const sd of [-1, 1]) B(sv.u + sd * 0.14 - 0.015, sv.u + sd * 0.14 + 0.015, sv.i - 0.02, sv.i + 0.02, 0.68, 0.72, 0x1e1e1e);
+
+  // ---- a second rack of shells in the north-east casemate, by its south-west wall.
+  B(8.85, 9.15, 1.4, 2.7, 0, 0.08, C.timber);
+  for (let k = 0; k < 4; k++) {
+    const p = (h: number) => F.m(9.0, f + h, -(1.6 + k * 0.3));
+    kit.add(new THREE.CylinderGeometry(0.08, 0.08, 0.26, 8, 1, true), p(0.21), C.iron, true);
+    kit.add(new THREE.ConeGeometry(0.08, 0.14, 8, 1, true), p(0.41), C.iron, true);
+    kit.add(new THREE.CylinderGeometry(0.083, 0.083, 0.03, 8, 1, true), p(0.11), 0x8f6a2f, true);
+  }
+
+  // ---- boards in two languages over the archive's doorway and the magazine's, on the passage's side: a line in red
+  // (Russian) over a line in black (English), as lines of paint.
+  const board = (u: number, words: readonly number[][]) => {
+    const w = 1.0;
+    const h0 = S.doorHead - f + 0.1;
+    B(u - w / 2, u + w / 2, 6.6, 6.63, h0, h0 + 0.26, C.paper);
+    words.forEach((line, r) => {
+      let x = u - (line.reduce((a, b) => a + b + 0.04, -0.04) / 2);
+      for (const len of line) {
+        B(x, x + len, 6.595, 6.6, h0 + 0.15 - r * 0.1, h0 + 0.21 - r * 0.1, r === 0 ? C.red : 0x222222);
+        x += len + 0.04;
+      }
+    });
+  };
+  board(5.6, [[0.5], [0.62]]);
+  board(-2.2, [[0.56], [0.66]]);
 }

@@ -135,6 +135,21 @@ export class Spotter {
     this.holdLeft = points[0]!.hold;
   }
 
+  /**
+   * (beats, Y-6) Begin the sweep at stop `index`, `held` seconds into its hold, the glass on it: a file's start from its
+   * own stream, so that no two starts see the same round.
+   */
+  startAt(index: number, held: number): void {
+    const k = ((index % this.points.length) + this.points.length) % this.points.length;
+    const p = this.points[k]!;
+    const a = this.aimOf(p.at);
+    this.index = k;
+    this.yaw = a.yaw;
+    this.pitch = a.pitch;
+    this.phase = 'hold';
+    this.holdLeft = Math.max(0.2, p.hold - held);
+  }
+
   /** Compass yaw and pitch from the eye to a point. */
   aimOf(p: V3): { yaw: number; pitch: number } {
     const de = p.e - this.eye.e;

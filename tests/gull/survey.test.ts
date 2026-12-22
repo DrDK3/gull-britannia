@@ -204,6 +204,9 @@ describe('every station in the real town', () => {
     // The chase camera stands about 4.2 m behind the gull and a little above (view/gullScene.ts chaseDist). A gull on a
     // station must be in plain sight of it, from the camera's own clear air, for most of the ways it may face.
     for (const s of STATIONS) {
+      // (finder) Indoors (the Old Battery's casemates) the chase camera is kept inside the room's walls (passageRooms):
+      // passages.test.ts holds the lens out of every wall there.
+      if (s.indoor) continue;
       const at = m.survey.at(s);
       const gull = v3(at.e, at.n, at.h + 0.35);
       let clear = 0;

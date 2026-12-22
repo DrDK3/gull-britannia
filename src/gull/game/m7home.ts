@@ -10,7 +10,7 @@
  * reach is cuffed: a shove, and a second within CHASE.tumbleWithin a tumble; never an incident (no rung), never the
  * file, never the beak's loss (nothing in it is wanted after the hit).
  *
- * Seaman (Gull) Baklanov, fed (the walk-in done), comes up off the punt as they come off the mast, along her port side
+ * Seaman (Gull) Baklanov, fed (the walk-in done), finishes his chips (CHASE.bakAfter), then comes up off the punt, along her port side
  * outside the lighters to the ladder, and sees them off (within CHASE.seeOff of either): they are cooks, he is
  * signals. Left tapping (a lead who knew the way and never brought the chips), he stays on the punt until the chase is
  * over; the lead outflies them alone (they turn back at her range, GUNS.range, or go to lunch after CHASE.max), and he
@@ -52,6 +52,11 @@ export const CHASE = {
   /** Baklanov sees them off within this of either (m), at this pace. */
   seeOff: 9,
   bakSpeed: 18,
+  /**
+   * (beats, Y-8) He finishes his chips first: this long after they come off the mast (s) he comes up off the punt. When
+   * he went at once he saw them off 3 to 4 s after their first line, and the floor was never needed.
+   */
+  bakAfter: 6,
   /** They give up after this long (s): lunch. */
   max: 45,
 } as const;

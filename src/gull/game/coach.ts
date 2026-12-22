@@ -145,6 +145,13 @@ function flatDistanceToPerch(m: Mission, id: string): number {
  * with the lesson up, and is under the roof, is told to climb over it first; for `LAND_CLIMB_S` of each flight, and
  * then to look and land again (under the canopy there is no climbing over anything, and the look still finds the roof).
  */
+/**
+ * (beats, Y-18) The last words' plate: every order the file gives is done and it is closing by itself, so the screen
+ * says so (Mission.standingEasy; the HUD's debrief plate). Before, a stranger stood 16 to 34 s through the last words
+ * with no prompt, not knowing whether something was still wanted.
+ */
+export const STAND_EASY = 'The job is done. Stand easy while the file is closed.';
+
 export const LAND_CLIMB = 'The roof is above you. Hold {flap} to climb over it.';
 export const LAND_CLIMB_S = 6;
 const climbFirst = (m: Mission, s: CoachSense) => {
@@ -558,7 +565,7 @@ export class Coach {
   prompt(): CoachPrompt | undefined {
     const m = this.mission;
     if (!m.running || this.jetsOn()) return undefined;
-    const l = this.current;
+    const l = m.standingEasy() ? undefined : this.current;
     if (l) {
       if (l.air && this.grounded > 0.8) return this.make('relaunch', m.gull.mode === Mode.Water ? 'Hold {flap} to take off from the water.' : RELAUNCH, 'lesson', false);
       const nudged = this.sense.shown > (l.patience ?? 20);
@@ -572,6 +579,8 @@ export class Coach {
     if (grab?.covered) return this.make('action', `{interact} Tug the ${grab.name.toLowerCase()}. The first pull only knocks the weight off, and not quietly.`, 'action', false);
     const own = tokenise(m.prompt());
     if (own) return this.make('action', own, 'action', false);
+    // (beats, Y-18) Standing easy, nothing is taught: the debrief plate says the job is done.
+    if (m.standingEasy()) return undefined;
     if (this.reminder) return this.make(this.reminder.id, this.reminder.text, 'reminder', false);
     return undefined;
   }

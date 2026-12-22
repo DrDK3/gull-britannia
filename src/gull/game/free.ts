@@ -6,7 +6,8 @@
  */
 import { BATTERY_LINES } from './battery';
 import { MARKET_LINE, inMarketYard, marketPerches } from './market';
-import { PASSAGES_LINE, inPassages, passagePerches } from './passages';
+import { gunportGull } from './gunportGull';
+import { EMBRASURES, PASSAGES, PASSAGES_YAW, PASSAGE_MOUTHS, inPassages, passageAt, passagePerches, passageUI } from './passages';
 import { CRUISER } from './cruiser';
 import { FLOTILLA, FLOTILLA_LINE, FLOTILLA_SAID_M } from './flotilla';
 import { windOf } from './flight/wind';
@@ -65,6 +66,20 @@ export const FLOTILLA_PLACE: (typeof PLACE_LINES)[number] = { id: 'flotilla', at
 export const FOUND_FILE = 'm8';
 export const FOUND_OFFER_S = 20;
 export const FOUND_PROMPT = 'File 8 found: {signal} to open it now. Or fly on: it keeps in the cabinet.';
+/** (finder, Y-1) Within this of a gunport of the Old Battery (m), not yet in, Mother says so: once a flight. */
+export const GUNPORT_SAID_M = 40;
+export const GUNPORT_LINE = 'Those gunports in the Old Battery have no glass in them, Scrumpy. Somebody is in there with a lamp.';
+/** (finder, Y-1) The gunport's gull is listed among the town's gulls within this of the battery (m). */
+export const GUNPORT_GULL_SEEN_M = 450;
+const GUNPORT_AT = passageAt(7.7, 0);
+/** (finder, Y-17) A station's own line is not said if the find was said this recently (s): it would say it twice. */
+const FIND_FRESH_S = 30;
+/**
+ * (finder, D142) The way in to an indoor station, as the marker leads it: first to a point off the middle gunport, out
+ * over the rocks (`i` metres seaward of the face, `up` over the sill), then, from inside the cone before the gunport
+ * (`cone`: in from the face, along it, and over the sill), in at the gunport to the casemate's floor.
+ */
+export const GUNPORT_WAY = { i: -14, up: 2, cone: { i: -6, u: 5, up: 8 } } as const;
 
 export class FreeFlight extends Mission {
   /** The weather chosen (undefined: File 1's day, as the older tests fly it). */
@@ -88,6 +103,10 @@ export class FreeFlight extends Mission {
   private offerUntil = -1;
   /** (O-21) Which of PLACE_LINES she has said. */
   private readonly placesSaid = new Set<string>();
+  /** (finder) The gull of the town that lives in the Old Battery (gunportGull.ts). */
+  private readonly gunportBird = gunportGull(0);
+  /** (finder) When the find was said (s), or -1. */
+  private foundAt = -1;
   /** (the lead, O-38) The paddle steamer as a mover, where the world has her, and the station's perch on her roof. */
   private duke?: SteamerRun;
   private dukePerch?: Perch;
@@ -114,7 +133,12 @@ export class FreeFlight extends Mission {
     this.addPerch('station', v3(-277, 372, this.world.cellTop(-277, 372)), 'Station roof');
     this.addPerch('fort', this.world.highestNear(-282.4, -14.7, 0.7), 'Fort parapet');
     // (passages, O-67) The Old Battery's casemates, where the bake has hollowed them: the landing assist brings a gull in.
-    if (this.world.rooms.some((r) => r.id.startsWith('passages:'))) for (const p of passagePerches()) this.addPerch(p.id, v3(p.e, p.n, p.h), p.name);
+    if (this.world.rooms.some((r) => r.id.startsWith('passages:'))) {
+      for (const p of passagePerches()) this.addPerch(p.id, v3(p.e, p.n, p.h), p.name);
+      // (finder, Y-1) The archivist at the middle gunport, looking out, reading: a figure in the slot, seen from the sea.
+      const [e, n] = passageAt(5.45, PASSAGES.front + 0.45);
+      this.npcs.push({ id: 'archivist', style: 'soldier', pos: v3(e, n, PASSAGES.floor), yaw: PASSAGES_YAW + Math.PI / 2, anim: 'read', headYaw: 0, headPitch: 0, phase: 0.2, moving: false });
+    }
     // (market, O-65) The Pannier Market's perches, from its plan.
     for (const p of marketPerches((e, n) => this.world.groundAt(e, n))) this.addPerch(p.id, v3(p.e, p.n, p.h), p.name);
     this.buildSteamer();
@@ -132,7 +156,8 @@ export class FreeFlight extends Mission {
         .sceneryNear(s.e, s.n, 0)
         .filter((x) => x.tag === 'roof' && insideSolid2d(x, s.e, s.n))
         .reduce((m, x) => Math.max(m, x.h1), -Infinity);
-      const at = roof > foot + 1 ? v3(s.e, s.n, roof) : this.world.standOn(s.e, s.n, foot);
+      // (finder) A station indoors is its room's floor (the vault over it is a roof the bake does not hold).
+      const at = s.indoor ? v3(s.e, s.n, PASSAGES.floor) : roof > foot + 1 ? v3(s.e, s.n, roof) : this.world.standOn(s.e, s.n, foot);
       this.spots.set(s.id, at);
       if (!this.perches.some((p) => Math.hypot(p.pos.e - at.e, p.pos.n - at.n) < 1.6 && Math.abs(p.pos.h - at.h) < 1)) this.addPerch(`survey:${s.id}`, at, s.name);
     }
@@ -191,6 +216,12 @@ export class FreeFlight extends Mission {
       const per = this.perches.find((q) => q.id === `${s.afloat!.prop}:survey`);
       if (per) return per.pos;
     }
+    // (finder) The Old Battery's station is whichever casemate's floor the gull is nearest: in at any gunport will do.
+    if (s.indoor) {
+      const g = this.gull.pos;
+      const k = passagePerches().reduce((b, q) => (Math.hypot(q.e - g.e, q.n - g.n) < Math.hypot(b.e - g.e, b.n - g.n) ? q : b));
+      return v3(k.e, k.n, PASSAGES.floor);
+    }
     return p ?? { e: s.e, n: s.n, h: this.world.cellTop(s.e, s.n) };
   }
 
@@ -232,15 +263,52 @@ export class FreeFlight extends Mission {
     return true;
   }
 
-  /** The nearest station not yet fixed, from the gull. */
+  /** The station the pin shows: the last one's `next`, or the nearest not yet fixed, from the gull (Survey.nextFrom). */
   nextStation(): Station | undefined {
-    return this.survey.nearestOpen(this.gull.pos);
+    return this.survey.nextFrom(this.gull.pos);
   }
 
   override currentTarget(): V3 | undefined {
     if (!this.pin) return undefined;
     const s = this.nextStation();
-    return s ? { ...this.spotOf(s) } : undefined;
+    if (!s) return undefined;
+    if (s.indoor && this.gunportWay() === 'off') return this.offGunport();
+    return { ...this.spotOf(s) };
+  }
+
+  /** (finder) The point off the middle gunport the marker leads to first, for the indoor station. */
+  private offGunport(): V3 {
+    const x = EMBRASURES[1]!;
+    const [e, n] = passageAt((x.u0 + x.u1) / 2, GUNPORT_WAY.i);
+    return v3(e, n, PASSAGES.sill + GUNPORT_WAY.up);
+  }
+
+  /**
+   * (finder) Where the gull is on the way in to the indoor station: 'in' (inside the battery), 'cone' (before the middle
+   * gunport, low enough to come in at it), or 'off' (anywhere else: the marker is off the gunport first).
+   */
+  private gunportWay(): 'in' | 'cone' | 'off' {
+    const g = this.gull.pos;
+    if (inPassages(g.e, g.n, g.h, 0.3)) return 'in';
+    return this.inCone ? 'cone' : 'off';
+  }
+
+  /** (finder) Whether the gull is in the cone before the middle gunport (kept with the mission's step: `watchCone`). */
+  private inCone = false;
+
+  /**
+   * Into the cone: before the middle gunport, low enough to come in at it. Once in, the way stays "in at the gunport"
+   * while the gull is in the air before the face: a landing glide that swings out of the cone is not told to fly out.
+   */
+  private watchCone(): void {
+    const gull = this.gull;
+    const g = gull.pos;
+    const x = EMBRASURES[1]!;
+    const [u, i] = passageUI(g.e, g.n);
+    const c = GUNPORT_WAY.cone;
+    const uc = (x.u0 + x.u1) / 2;
+    if (i < c.i && i > GUNPORT_WAY.i - 12 && Math.abs(u - uc) < c.u && g.h < PASSAGES.sill + c.up && g.h > PASSAGES.sill - 1) this.inCone = true;
+    else if (this.inCone && (!gull.isAirborne() || i > 1 || i < GUNPORT_WAY.i - 16 || Math.abs(u - uc) > 12 || g.h > PASSAGES.sill + c.up + 6)) this.inCone = false;
   }
 
   /**
@@ -255,6 +323,13 @@ export class FreeFlight extends Mission {
     const t = this.currentTarget();
     const g = this.gull;
     if (!t || g.mode === Mode.Tumble) return '';
+    // (finder, D142) The station inside the Old Battery: off the gunport first, then in at it.
+    if (this.nextStation()?.indoor) {
+      const way = this.gunportWay();
+      if (way === 'off') return g.isAirborne() ? 'Fly out to the marker, off the Old Battery’s gunports.' : 'The next station is inside the Old Battery. {flap} to take off, and go in at a gunport from the sea.';
+      if (way === 'cone' && g.isAirborne()) return 'In at the gunport: hold {land} at the marker.';
+      return '';
+    }
     const flat = Math.hypot(t.e - g.pos.e, t.n - g.pos.n);
     if (flat > PIN_ABOVE.within || t.h - g.pos.h < PIN_ABOVE.over) return '';
     return g.isAirborne() ? 'Fly up over the roof first: hold {flap}. The pin is above you.' : 'The pin is on the roof above you. Hold {flap} to take off and climb over it.';
@@ -280,6 +355,11 @@ export class FreeFlight extends Mission {
   protected override tick(dt: number): void {
     const g = this.gull;
     const mother = tagOf('mother');
+    this.watchCone();
+    // (finder, Y-1) The gunport's gull, among the town's gulls while the gull is within sight of the battery: first in
+    // the list, which the view draws the first sixteen of.
+    if (this.world.rooms.length && Math.hypot(g.pos.e - GUNPORT_AT[0], g.pos.n - GUNPORT_AT[1]) < GUNPORT_GULL_SEEN_M) this.ambient = [gunportGull(this.elapsed, this.gunportBird), ...this.flock.gulls];
+    else if (this.ambient !== this.flock.gulls) this.ambient = this.flock.gulls;
     if (!this.cruiserSaid && Math.hypot(g.pos.e - CRUISER.e, g.pos.n - CRUISER.n) < CRUISER_SAID_M) {
       this.cruiserSaid = true;
       this.say(mother, CRUISER_LINE, 6, 'normal');
@@ -300,11 +380,17 @@ export class FreeFlight extends Mission {
     if (!this.passagesFound && this.world.rooms.length && inPassages(g.pos.e, g.pos.n, g.pos.h)) {
       this.passagesFound = true;
       this.placesSaid.add('passages');
-      this.say(mother, PASSAGES_LINE, 6, 'normal');
-      // (archive) And the file in there.
+      this.placesSaid.add('gunports');
+      // (archive) And the file in there. (finder, Y-17) One line, said first: what the place is, and what is in it.
       this.foundToSave = FOUND_FILE;
       this.offerUntil = this.elapsed + FOUND_OFFER_S;
+      this.foundAt = this.elapsed;
       this.sayLine('m8.found', 0);
+    }
+    // (finder, Y-1) Near a gunport of the Old Battery, not yet in: once a flight.
+    if (!this.placesSaid.has('gunports') && this.world.rooms.length && PASSAGE_MOUTHS.some((x) => x.id !== 'stair' && Math.hypot(g.pos.e - x.e, g.pos.n - x.n) < GUNPORT_SAID_M)) {
+      this.placesSaid.add('gunports');
+      this.say(mother, GUNPORT_LINE, 6, 'normal', () => this.passagesFound);
     }
     // (market, O-65) The Pannier Market on market day, the first time the gull stands in its yard.
     if (!this.placesSaid.has('market') && g.mode === Mode.Ground && inMarketYard(g.pos.e, g.pos.n)) {
@@ -319,7 +405,9 @@ export class FreeFlight extends Mission {
         // stations on (the Boat Float's was heard at the fifth station), nor long after (STATION_STALE_S).
         const n = this.survey.count;
         const at = this.elapsed;
-        for (const line of ev.station.lines) this.say(mother, line, 6, 'normal', () => this.survey.count > n || this.elapsed > at + STATION_STALE_S);
+        // (finder, Y-17) Inside the Old Battery just found, the find has said it: the station's own line is not said too.
+        const fresh = ev.station.indoor && this.foundAt >= 0 && at - this.foundAt < FIND_FRESH_S;
+        if (!fresh) for (const line of ev.station.lines) this.say(mother, line, 6, 'normal', () => this.survey.count > n || this.elapsed > at + STATION_STALE_S);
       } else {
         const t = ev.threshold;
         // The last one has the end of a file's brass; the others, the chime of a delivery.

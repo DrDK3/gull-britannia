@@ -28,7 +28,8 @@ import { Guard, GuardState } from './guard';
 import type { Perch } from './gull';
 import { Mode } from './gull';
 import { ItemState, type Item } from './items';
-import { M3Watch } from './m3watch';
+import { COUNT_TIME, M3Watch, RECOUNT_TIME } from './m3watch';
+import { Rng } from './rng';
 import { DELIVERY_REACH, Mission, type DropPoint, type GradeBand, type MissionConditions, type Npc, type Prop } from './mission';
 import { NetMan, netAt, type NetZone } from './nets';
 import { APPROACHES, type Approach } from './scoring';
@@ -513,6 +514,16 @@ export class Mission3 extends Mission {
 
     // Everybody else, the list and its clock (m3watch.ts).
     this.watch = new M3Watch(this);
+    // (beats, Y-6) Every start was the same to a tenth of a second. The tower's round begins part way into its sweep,
+    // and Osipov counts a little longer or shorter, from a stream of the file's own seed (the mission's stream is left
+    // as it was, so the worms, the Wing and the guards are where they were).
+    const opening = new Rng((Math.imul(this.missionSeed, 0x9e3779b1) ^ 0x3c3c3c) >>> 0);
+    // Within what the round can bear: the tower's windows keep step with the search party's and the glint's lid, so the
+    // glass begins somewhere in its first stop (0 to 3.6 s in), not anywhere in its round: begun at the stop before, a
+    // pilot's lid on the station roof was never seen, and one under the wall met the party.
+    this.spotter.startAt(0, opening.next() * this.spotter.points[0]!.hold * 0.9);
+    this.watch.countTime = COUNT_TIME + opening.range(-1, 2);
+    this.watch.recountTime = RECOUNT_TIME + opening.range(-1, 1);
     this.director = this.watch;
 
     // Objectives.

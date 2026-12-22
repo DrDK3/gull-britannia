@@ -9,7 +9,7 @@
 // File 1 is built once; the operation is ended for the test (its own flying is the missions suite's business).
 //
 //   node tests/e2e/a11yends.e2e.cjs <url>
-const { launch, openGame, tally, waitGate, waitScreen, clickNow, drawn, scanner, sheet, sheetIs } = require('./lib.cjs');
+const { launch, openGame, tally, waitGate, waitScreen, waitFor, clickNow, drawn, scanner, sheet, sheetIs } = require('./lib.cjs');
 
 const url = process.argv[2] || 'http://127.0.0.1:4173/';
 const { check, finish } = tally();
@@ -58,6 +58,19 @@ const { check, finish } = tally();
     g.frozen = true;
     const m = g.mission;
     m.skipTutorial();
+    // (beats, Y-18) Every order done: the last words' plate is up, on its own, before the sheet.
+    for (const o of m.objectives) if (!o.optional) m.completeObjective(o.id);
+    for (let i = 0; i < 30; i++) g.step(1 / 60);
+  });
+  const debrief = await waitFor(page, () => {
+    const el = document.querySelector('[data-hud="debrief"]');
+    return !!el && el.getAttribute('role') === 'status' && /Stand easy/.test(el.textContent ?? '') && getComputedStyle(el).visibility === 'visible';
+  }, null, 15000);
+  check('won: with every order done, the last words’ plate says to stand easy, as a status', debrief);
+  await scan('the last words’ plate');
+  await page.evaluate(() => {
+    const g = window.__gull.game;
+    const m = g.mission;
     m.delivered = true;
     m.lunchDone = true;
     for (let i = 0; i < 600 && g.state.screen !== 'results'; i++) g.step(1 / 60);
