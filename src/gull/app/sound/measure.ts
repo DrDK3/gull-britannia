@@ -93,8 +93,23 @@ function offline(secs: number): { ctx: OfflineAudioContext; engine: Engine; out:
   return { ctx, engine, out };
 }
 
-/** A bed at full level and a middling tone for six seconds, its scattered one-shots placed as they come, through the master chain. */
-async function bed(name: string, secs = 6): Promise<Measured> {
+/**
+ * A bed at full level and a middling tone, its scattered one-shots placed as they come, through the master chain: for
+ * six seconds, or (habitat) for as long as it takes to hear it. A bed of one creature that calls in spells (an owl)
+ * may well be between them for six seconds; one that is silent for the longest of `HEAR_S` is broken, and fails.
+ */
+const HEAR_S = [6, 45, 240];
+
+async function bed(name: string): Promise<Measured> {
+  let row: Measured | undefined;
+  for (const secs of HEAR_S) {
+    row = await bedFor(name, secs);
+    if (row.fail !== 'silent') break;
+  }
+  return row!;
+}
+
+async function bedFor(name: string, secs: number): Promise<Measured> {
   const { ctx, engine } = offline(secs);
   engine.setBeds([{ name, key: name, gain: 1, tone: 0.5 }]);
   for (let t = 0; t < secs - 1; t += 0.1) engine.tick(t);
