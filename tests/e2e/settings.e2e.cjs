@@ -34,6 +34,18 @@ const TABS = ['controls', 'camera', 'display', 'sound', 'access', 'assists'];
   const tap = (sel) => page.evaluate((s) => document.querySelector(s).click(), sel);
   await drawn(page, 2);
 
+  // ---------------------------------------------------------------- the sound's switch (review 8, Y-12)
+  const sw = () => page.evaluate(() => ({ text: document.querySelector('[data-mute]')?.innerText, muted: window.__gull.game.state.settings.muted, saved: /"muted":true/.test(localStorage.getItem('gull-britannia.settings.v2') ?? ''), onIt: !!document.activeElement?.hasAttribute('data-mute') }));
+  const says = (t) => waitFor(page, (want) => document.querySelector('[data-mute]')?.innerText === want, t, 10000);
+  const sw0 = await sw();
+  await tap('[data-mute]');
+  await says('Sound: off');
+  const sw1 = await sw();
+  await tap('[data-mute]');
+  await says('Sound: on');
+  const sw2 = await sw();
+  check('mute: the title’s switch turns all sound off and on, says which and is saved; the card does not open on it', sw0.text === 'Sound: on' && !sw0.muted && !sw0.onIt && sw1.text === 'Sound: off' && sw1.muted && sw1.saved && sw2.text === 'Sound: on' && !sw2.muted && !sw2.saved, JSON.stringify([sw0, sw1, sw2]));
+
   // ---------------------------------------------------------------- the weather choice
   await clickNow(page, 'Free flight');
   await shown('.gb-weather');
