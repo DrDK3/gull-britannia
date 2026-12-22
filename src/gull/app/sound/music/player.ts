@@ -48,6 +48,24 @@ const AHEAD_TROUBLE_S = 1.2;
 /** The recipe names the score answers with a sting of its own. */
 const STING_FOR: Record<string, StingName> = { objective: 'objective', deliver: 'deliver', medal: 'medal', sting_complete: 'complete', sting_lost: 'lost' };
 
+/**
+ * The stings kept rendered for the file's key, because they come in play and must be on the beat. A file done or lost
+ * is rendered when it is asked for: the end sheet's sting can wait a quarter of a second, and memory is saved.
+ */
+const READY_STINGS: readonly StingName[] = STING_NAMES.filter((n) => n !== 'complete' && n !== 'lost');
+/** Below this a bar's ringing tail is not kept (about −90 dB). */
+const TAIL_FLOOR = 3e-5;
+
+/** A bar's two channels as an AudioBuffer, its silent tail cut off. */
+function toBuffer(ctx: BaseAudioContext, left: Float32Array, right: Float32Array): AudioBuffer {
+  let n = left.length;
+  while (n > 1 && Math.abs(left[n - 1]!) < TAIL_FLOOR && Math.abs(right[n - 1]!) < TAIL_FLOOR) n--;
+  const buf = ctx.createBuffer(2, n, ctx.sampleRate);
+  buf.copyToChannel(left.subarray(0, n) as Float32Array<ArrayBuffer>, 0);
+  buf.copyToChannel(right.subarray(0, n) as Float32Array<ArrayBuffer>, 1);
+  return buf;
+}
+
 /** What the engine gives the player at unlock. */
 export interface MusicHost {
   ctx: BaseAudioContext;
@@ -419,9 +437,7 @@ export class MusicPlayer {
           return;
         }
         const t0 = performance.now();
-        const buf = h.ctx.createBuffer(2, res.left.length, h.ctx.sampleRate);
-        buf.copyToChannel(res.left as Float32Array<ArrayBuffer>, 0);
-        buf.copyToChannel(res.right as Float32Array<ArrayBuffer>, 1);
+        const buf = toBuffer(h.ctx, res.left, res.right);
         this.longestSliceMs = Math.max(this.longestSliceMs, performance.now() - t0, r.longestSliceMs);
         this.startBuffer(buf, s.out, at, s);
       });
@@ -523,7 +539,7 @@ export class MusicPlayer {
     if (!r || !h || key === this.stingKey) return;
     this.stingKey = key;
     this.stings.clear();
-    for (const name of STING_NAMES) {
+    for (const name of READY_STINGS) {
       const cueName = `sting:${name}:${key}`;
       const cue = cueByName(cueName)!;
       const bufs: AudioBuffer[] = [];
@@ -531,10 +547,7 @@ export class MusicPlayer {
       for (let bar = 0; bar < cue.bars; bar++) {
         void r.render({ name: cueName, bar, rung: 0 }).then((res) => {
           if (this.stingKey !== key) return;
-          const buf = h.ctx.createBuffer(2, res.left.length, h.ctx.sampleRate);
-          buf.copyToChannel(res.left as Float32Array<ArrayBuffer>, 0);
-          buf.copyToChannel(res.right as Float32Array<ArrayBuffer>, 1);
-          bufs[bar] = buf;
+          bufs[bar] = toBuffer(h.ctx, res.left, res.right);
           if (--left === 0) this.stings.set(cueName, bufs);
         });
       }
