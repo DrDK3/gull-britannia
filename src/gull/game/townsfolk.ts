@@ -145,12 +145,13 @@ export const COOL_S = 6;
 export const ANSWER_GAP_S = 4;
 /**
  * (pushback, W-6) An answer from further off, to a gull too high for anyone to reach: who may give one, and how often.
- * Not in a file's first `firstS`, one at a time with every other answer (ANSWER_GAP_S), and no sooner than `gapS` after the last of any kind; once
+ * Not in a file's first `firstS`, one at a time with every other answer, and no sooner than `gapS` after the last of
+ * any kind (somebody beside the gull waits for none of these: the one further off leaves it to them); once
  * `fresh` have been given in a file the town has got used to it, and they come `usedS` apart. The one who answers is
  * where the player can see it: within `ahead` of the way it looks (rad; `aheadPerched` on its feet), from `near` to
  * `far` m off (`farPerched`), no more than `up` m under it, nothing in the way; the same person not twice in `againS`.
  */
-export const HAIL = { firstS: 4, gapS: 6, fresh: 8, usedS: 20, near: 8, far: 28, farPerched: 20, up: 17, ahead: 0.6, aheadPerched: 0.95, againS: 60, duckUp: 9, duckWide: 5 } as const;
+export const HAIL = { firstS: 4, gapS: 9, fresh: 8, usedS: 20, near: 8, far: 28, farPerched: 20, up: 17, ahead: 0.6, aheadPerched: 0.95, againS: 60, duckUp: 9, duckWide: 5 } as const;
 /** What each nature comes to from down there: the shover shouts, the feeder holds a crust up, the child waves. */
 const HAIL_AS: Readonly<Record<Answer, Answer | undefined>> = { flee: 'duck', kick: 'shout', throw: 'shout', feed: 'offer', shoo: 'wave', duck: 'duck', guard: 'guard', chase: 'wave', ignore: undefined, point: 'point', salute: 'salute', dog: 'point', swat: undefined, splatted: undefined, wave: 'wave', shout: 'shout', offer: 'offer' };
 /** A look round for someone to answer it is taken once in this many steps. */
@@ -675,7 +676,8 @@ export class Townsfolk implements MoverDriver {
     const a = this.answering;
     if (a && (a.away || a.phase === 'after' || a.phase === 'calm')) {
       this.answering = undefined;
-      this.nextAnswerAt = this.t + ANSWER_GAP_S;
+      // (pushback) An answer from further off holds nobody beside the gull up.
+      if (!a.far) this.nextAnswerAt = this.t + ANSWER_GAP_S;
       this.nextHailAt = this.t + (this.hailed >= HAIL.fresh ? HAIL.usedS : HAIL.gapS);
     }
     if (g && !this.answering && this.t >= this.nextHailAt && this.t >= this.nextAnswerAt && this.ticks % HAIL_EVERY === 0) this.hail(g);
@@ -1274,13 +1276,15 @@ export class Townsfolk implements MoverDriver {
       }
       // (U-7) Someone else is answering the gull, or has just done: they look at it, and wait their turn. A walker
       // carries on, and a sitter stays in the seat (nobody gets up only to wait).
-      if (!onHead && (this.answering || this.t < this.nextAnswerAt)) {
+      if (!onHead && ((this.answering && !this.answering.far) || this.t < this.nextAnswerAt)) {
         if (f.home && !f.up && flat > 0.05) {
           f.pose = 'look';
           f.facing = turnTo(f.facing, Math.atan2(de, dn), dt * 4);
         }
         return;
       }
+      // (pushback) Whoever was answering it from further off leaves it to them: one at a time.
+      if (this.answering?.far) this.next(this.answering, 'after');
       this.meet(f, onFoot, flat, up, onHead);
       return;
     }

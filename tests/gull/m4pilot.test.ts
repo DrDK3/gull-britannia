@@ -6,7 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import { NO_CONTROLS } from '../../src/gull/game/gull';
 import { ItemState } from '../../src/gull/game/items';
-import { downTheTower, fresh, homeWithTheWheel, inWithTheStores, loudRoute, noisyWalk, outWithTheStores, review, takeTheWheel, theSamovar, type Flight } from './m4pilot';
+import { downTheTower, fresh, homeWithTheWheel, inWithTheStores, loudRoute, noisyWalk, outByThePipe, outWithTheStores, review, takeTheWheel, theSamovar, type Flight } from './m4pilot';
+import { REVIEW_SEEDS } from './stranger';
 
 const line = (f: Flight, start: string) => f.p.results?.lines.find((l) => l[0].startsWith(start))?.[1];
 const story = (f: Flight) => f.p.log.join('\n');
@@ -71,6 +72,21 @@ describe('File 4, flown by a pilot with the player’s inputs only, on the real 
     expect(f.m.stats.questions, story(f)).toBeGreaterThan(0);
     expect(f.p.results!.approach?.id).toBe('shadow');
   });
+
+  // (pushback, Y-7) The decision on the walk out, both ways, on all twenty of the review's starts.
+  // (What a call saves is Ilyin's clock at the time: half a minute for the stranger, who comes as he starts a page;
+  // nothing for this pilot, who comes as he finishes one and then has Borovsky's back to wait for either way.)
+  it('out along the pipe run: waits for the seal, a Ghost; or calls, and he goes to ask the captain, a Shadow', () => {
+    REVIEW_SEEDS.forEach((seed, i) => {
+      const calls = i % 2 === 1;
+      const f = fresh(seed);
+      if (inWithTheStores(f) && takeTheWheel(f, true) && outByThePipe(f, calls) && homeWithTheWheel(f)) review(f);
+      expectUnseen(f);
+      expect(f.m.letterLooks, story(f)).toBe(0);
+      expect(f.m.stats.questions, story(f)).toBe(calls ? 1 : 0);
+      expect(f.p.results!.approach?.id, story(f)).toBe(calls ? 'shadow' : 'ghost');
+    });
+  }, 300_000);
 
   it('an unseen run outscores a loud one (seen leaving the hatch, flown off the casing)', () => {
     const loud = fly(loudRoute);

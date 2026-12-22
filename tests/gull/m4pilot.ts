@@ -7,7 +7,7 @@
  * gone to report), where people are, and the prompt. Everything is flown on the real, baked town at Sandquay.
  */
 import { Mode, type GullControls, type Perch } from '../../src/gull/game/gull';
-import { M4_WATER, Mission4 } from '../../src/gull/game/m4';
+import { LETTER_WAIT_A, M4_WATER, Mission4, OUT_WAIT_A, PIPE_END_A } from '../../src/gull/game/m4';
 import { FITTINGS, FLOOR, FRAME, PIPES, SPOT } from '../../src/gull/game/m4boat';
 import type { Results } from '../../src/gull/game/mission';
 import { v3, type V3 } from '../../src/gull/game/world';
@@ -234,9 +234,9 @@ export function inWithTheStores(f: Flight): boolean {
 /**
  * From the pipe run over the wireless office (agent middles): Golubev does not leave his set tonight and would hear the
  * wheel come off, so first a drop on his log from the pipe over his desk; while he takes it aft to the captain, along
- * the pipe to the machine, the wheel, and down to the plates on tiptoe (a soft landing).
+ * the pipe to the machine, the wheel, and down to the plates on tiptoe (a soft landing), or (`stay`) no further.
  */
-export function takeTheWheel(f: Flight): boolean {
+export function takeTheWheel(f: Flight, stay = false): boolean {
   const { m, p } = f;
   const g = m.watch.golubev;
   // At his set Golubev is under the pipe run, out of the gull's sight: along the pipe to over his desk.
@@ -267,6 +267,7 @@ export function takeTheWheel(f: Flight): boolean {
   }
   if (m.beak !== m.wheel) return fail(p, `the wheel: prompt "${m.prompt()}"`);
   p.note('the wheel');
+  if (stay) return true;
   // Down into the passage: off the pipe's edge to starboard, wings still and {land} held, for a soft landing.
   p.stepOff(FRAME.heading(0, 1));
   p.note(`down: h ${(p.g.pos.h - 0.3 - FLOOR).toFixed(2)}`);
@@ -312,6 +313,30 @@ export function outWithTheStores(f: Flight, patient = true, slip = true): boolea
   // Off the port side, out of his sight below the casing's edge, and into the river.
   if (!p.stepOff(FRAME.heading(0.2, -1), 8, M4_WATER)) return fail(p, 'off the casing');
   p.note(`in the river? mode ${p.g.mode}`);
+  return true;
+}
+
+/**
+ * (pushback, Y-7) Out along the pipe run, the way the screen gives: short of the crew space, the decision (`calls`: the
+ * long call, and Ilyin goes aft to ask the captain; else the wait for the seal), over his table, the wait under the
+ * casing for Borovsky's back, up the ramp and over her port side.
+ */
+export function outByThePipe(f: Flight, calls: boolean): boolean {
+  const { m, p } = f;
+  if (!p.alongPipes(LETTER_WAIT_A, 20)) return fail(p, 'along to the wardroom');
+  if (calls) {
+    if (!p.wait(60, () => m.letterKey() === 'letterChoice')) return fail(p, `the choice: "${m.prompt()}"`);
+    m.press('call');
+    if (!p.wait(2, () => m.letterKey() === 'letterAsked')) return fail(p, `the call: "${m.prompt()}"`);
+  } else if (!p.wait(60, () => m.letterKey() === 'letterGo')) return fail(p, `the seal: "${m.prompt()}"`);
+  p.note(calls ? 'he has gone to ask' : 'he seals it');
+  if (!p.alongPipes(OUT_WAIT_A, 20)) return fail(p, 'over his table');
+  // (On "go" with a second or two over: this pilot turns to face the side before it steps off.)
+  if (!p.wait(60, () => m.wayKey() === 'outGo' && m.backLeft() > 4.8)) return fail(p, `his back: "${m.prompt()}"`);
+  if (!p.alongPipes(PIPE_END_A - 0.2, 6)) return fail(p, 'to the pipe’s end');
+  if (!p.walkTo(20.4, 0, 8, false, 0.3)) return fail(p, 'up the ramp');
+  p.note(`on the casing, h ${p.g.pos.h.toFixed(2)}`);
+  if (!p.stepOff(FRAME.heading(0.2, -1), 8, M4_WATER)) return fail(p, 'off the casing');
   return true;
 }
 
