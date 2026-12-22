@@ -9,6 +9,7 @@ import { GameAudio } from '../audio';
 import { measureAll, type Measured } from './measure';
 import { LADDER, LOOPS, RECIPES, type Group } from './recipes';
 import { TRACKS } from './score';
+import { STING_NAMES, type StingName } from './music/cues';
 import './board.css';
 
 const GROUPS: [Group, string][] = [
@@ -34,11 +35,16 @@ const TRACK_LABEL: Record<string, string> = {
   m6: 'File 6, the gale',
   m7: 'File 7, the Range',
   m8: 'File 8, the archive',
+  folk: 'The bandstand: balalaikas',
   free: 'Free flight',
   results: 'The review',
   results_lost: 'The review, compromised',
   epilogue: 'Epilogue',
 };
+
+/** The score's stings, and the recipe the game asks for that each answers. */
+const STING_RECIPE: Record<StingName, string> = { objective: 'objective', deliver: 'deliver', medal: 'medal', complete: 'sting_complete', lost: 'sting_lost' };
+const STING_LABEL: Record<StingName, string> = { objective: 'an order done', deliver: 'a delivery', medal: 'an award', complete: 'a file done', lost: 'a file lost' };
 
 const WEATHER = ['bed_wind', 'bed_gale', 'bed_rigging'];
 
@@ -111,6 +117,11 @@ function Board({ audio }: { audio: GameAudio }) {
         <p className="sb-stats" aria-live="off">
           Sounding: {stats.voices} one-shots, {stats.beds} beds; {stats.nodes} audio nodes in use (most at once: {stats.peakNodes}).
         </p>
+        <p className="sb-stats" aria-live="off" data-music-now>
+          Music: {stats.music.playing.length ? stats.music.playing.join('; ') : 'silent'}. Held {(stats.music.bytes / 1048576).toFixed(1)} MB (most{' '}
+          {(stats.music.peakBytes / 1048576).toFixed(1)} MB); longest bar {stats.music.longestBarMs.toFixed(0)} ms in the worker, longest slice here{' '}
+          {stats.music.longestSliceMs.toFixed(1)} ms; {stats.music.late} bars late.
+        </p>
       </header>
 
       <section aria-labelledby="sb-ladder">
@@ -159,6 +170,26 @@ function Board({ audio }: { audio: GameAudio }) {
             }}
           />
         </label>
+        <p>
+          A file’s music plays its tune once and then keeps quiet; with the tension up its trouble comes in on the next bar line, and when it falls to calm
+          the trouble resolves. The stings are in the key of the file chosen (the title’s when none is).
+        </p>
+        <div className="sb-grid">
+          {STING_NAMES.map((n) => (
+            <button
+              key={n}
+              type="button"
+              data-sting={n}
+              onClick={() => {
+                audio.unlock();
+                audio.setFile(track && TRACKS[track] ? track : '');
+                audio.play(STING_RECIPE[n]);
+              }}
+            >
+              Sting: {STING_LABEL[n]}
+            </button>
+          ))}
+        </div>
       </section>
 
       <section aria-labelledby="sb-beds">

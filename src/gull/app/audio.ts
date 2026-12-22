@@ -14,8 +14,9 @@
 import type { V3 } from '../game/world';
 import type { Bed } from '../game/soundscape';
 import { LOOPS, RECIPES, distanceGain, type Recipe } from './sound/recipes';
-import { TRACKS, barNotes, barSounds, beatSeconds, beatSecondsAt, folkPlace, noteRecipe, type Note } from './sound/score';
 import { Synth, masterChain, type LoopHandle } from './sound/synth';
+import { MusicPlayer, MUSIC_BUS_SHARE, type MusicStats } from './sound/music/player';
+export { FOLK_CAPTION } from './sound/music/player';
 
 const dB = (g: number) => Math.pow(10, g / 20);
 
@@ -23,14 +24,6 @@ const dB = (g: number) => Math.pow(10, g / 20);
 export const VOICE_CAP = 24;
 /** Beds at once, at most (the loudest win). */
 export const BED_CAP = 12;
-/**
- * (the lead, O-43) The folk ensemble on the bandstand: its level beside it (of the music's volume), how fast the
- * file's own bed gives way as it nears, how near it must be for its caption, and the caption.
- */
-const FOLK_LEVEL = 0.75;
-const FOLK_DUCK = 1.8;
-const FOLK_CAPTION_NEAR = 0.3;
-export const FOLK_CAPTION = 'A balalaika band, getting faster';
 /** A caption for the same sound is not repeated within this many seconds. */
 const CAPTION_GAP = 8;
 
@@ -47,9 +40,6 @@ interface ActiveBed {
   pan: number;
 }
 
-/** The band's instruments in the bed (score.ts): the brass and the drums, not the Radiophonic workshop next door. */
-const BAND_INSTS = new Set<Note['inst']>(['tuba', 'cornet', 'horn', 'brush', 'snare', 'drum']);
-
 export class GameAudio {
   private ctx?: AudioContext;
   private synth?: Synth;
@@ -64,31 +54,11 @@ export class GameAudio {
   /** Beds a mission asked for itself (the 'loop' event), on top of the soundscape's. */
   private manual = new Map<string, { gain: number; tone?: number }>();
   private scene: Bed[] = [];
-  private track = '';
-  /** The operation now ('m1' …), for the music's bed. */
-  private file = '';
-  private tension = 0;
-  private chase = false;
-  private beat = 0;
-  private nextBeat = 0;
-  private barCache?: { key: string; notes: Note[] };
-  /** (O-78) The bar up to which a file's bed plays on after the alert ladder was last up: the pass it was in (score.ts REST). */
-  private playOn = 0;
+  /** The music (agent maestro: sound/music/player.ts): the engine gives it the context, the bus and the clock. */
+  private readonly player = new MusicPlayer();
   private timer?: ReturnType<typeof setInterval>;
   private pausedNow = false;
   private captioned = new Map<string, number>();
-  /** File 2's band (setMusicSource): how near it is, and the beats [from, to) of a falter. */
-  private bandNear: number | undefined;
-  private falter: [number, number] = [-1, -1];
-  /**
-   * (the lead, O-43) The garrison's folk ensemble on the bandstand (setFolkBand): how near it is (0: out of earshot or
-   * not playing), its own bus, and its own beat: it keeps its own time, faster each time round (score.ts FOLK).
-   */
-  private folkNear = 0;
-  private folkBus?: GainNode;
-  private folkBeat = 0;
-  private folkNext = 0;
-  private folkCache?: { bar: number; notes: Note[] };
   /** The listener (the camera), for distance, and which way it faces (compass yaw, rad), for left and right. */
   listener: V3 = { e: 0, n: 0, h: 0 };
   listenerYaw = 0;
@@ -118,14 +88,9 @@ export class GameAudio {
       this.worldBus.connect(this.air);
       this.musicBus = ctx.createGain();
       this.musicBus.connect(this.master);
-      this.folkBus = ctx.createGain();
-      this.folkBus.gain.value = 0;
-      this.folkBus.connect(this.master);
       this.applyVolumes();
+      this.player.attach({ ctx, bus: this.musicBus });
       this.timer = setInterval(() => this.schedule(), 40);
-      const t = this.track;
-      this.track = '';
-      if (t) this.music(t);
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
   }
@@ -141,10 +106,11 @@ export class GameAudio {
   }
 
   private applyVolumes(): void {
+    this.player.setLevels(this.vol.master, this.vol.music);
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     this.master!.gain.setTargetAtTime(this.vol.master, t, 0.05);
-    this.musicBus!.gain.setTargetAtTime(this.vol.music * (this.pausedNow ? 0.2 : 0.5), t, 0.05);
+    this.musicBus!.gain.setTargetAtTime(this.vol.music * (this.pausedNow ? 0.2 : MUSIC_BUS_SHARE), t, 0.05);
     this.fxBus!.gain.setTargetAtTime(this.pausedNow ? 0 : this.vol.effects, t, 0.05);
   }
 
@@ -162,7 +128,10 @@ export class GameAudio {
     const ctx = this.ctx;
     const r = RECIPES[name];
     if (!ctx || !r || ctx.state !== 'running' || this.pausedNow) return;
-    if (name === 'band_falter') this.bandFalter();
+    if (name === 'band_falter') this.player.bandFalter();
+    // (agent maestro) The score answers an order done, a delivery, an award with a sting of its own, in key and on
+    // the beat, through the music's bus; with the music off the recipe below is heard instead.
+    if (!at && this.player.sting(name, gainDb)) return;
     let g = dB(gainDb);
     let pan = 0;
     if (at) {
@@ -296,125 +265,48 @@ export class GameAudio {
   /** Earlier versions took the rush of air from here; the soundscape drives it now. Kept so callers still work. */
   setWind(_speed: number): void {}
 
-  // ------------------------------------------------------------------ music
+  // ------------------------------------------------------------------ music (sound/music/player.ts)
 
-  /**
-   * The music: 'title', 'results', 'epilogue', or 'mission' (the bed of the file now; `setFile`) and 'chase' (the
-   * same bed with the tension up). Changing between 'mission' and 'chase' does not restart the bed.
-   */
+  /** The music: 'title', 'results', 'epilogue', or 'mission' and 'chase' (the file's own bed). */
   music(name: string): void {
-    this.chase = name === 'chase';
-    const resolved = name === 'mission' || name === 'chase' ? (TRACKS[this.file] ? this.file : 'free') : name;
-    if (resolved === this.track) return;
-    this.track = resolved;
-    this.beat = 0;
-    this.playOn = 0;
-    this.barCache = undefined;
-    if (this.ctx) this.nextBeat = this.ctx.currentTime + 0.1;
+    this.player.music(name);
   }
 
-  /** The operation now (its music bed), and the alert ladder's rung (the tension layers). */
+  /** The operation now (its music bed). */
   setFile(file: string): void {
-    if (file === this.file) return;
-    this.file = file;
-    if (this.track && TRACKS[file] && !['title', 'results', 'results_lost', 'epilogue'].includes(this.track)) this.music(this.chase ? 'chase' : 'mission');
+    this.player.setFile(file);
   }
 
+  /** The alert ladder's rung (the music's tension). */
   setTension(rung: number): void {
-    this.tension = rung;
+    this.player.setTension(rung);
   }
 
-  /**
-   * Gull Britannia (agent parade2): the file's music has a place in the scene (File 2's band, Mission.musicSource).
-   * `near` is how close the listener is to it, 0 (far: the brass at less than half) to 1 (beside it); undefined, the
-   * music is everywhere as before. With a band, a bass drum keeps the beat on one and three.
-   */
+  /** File 2's band: how near the listener is to it (0 to 1), or undefined for music everywhere. */
   setMusicSource(near: number | undefined): void {
-    this.bandNear = near === undefined ? undefined : Math.max(0, Math.min(1, near));
+    this.player.setMusicSource(near);
   }
 
-  /**
-   * Gull Britannia: (the lead, O-43) the garrison's folk ensemble on the bandstand in Royal Avenue Gardens, heard by
-   * how near the listener is: 0 (out of earshot, or no band in this file) to 1 (at the bandstand). It is music in the
-   * scene, so it follows the music's volume and is silent in the pause menu; near it, the file's own bed gives way.
-   */
+  /** The garrison's folk ensemble on the bandstand: how near the listener is (0 to 1). */
   setFolkBand(near: number): void {
-    const was = this.folkNear;
-    this.folkNear = Math.max(0, Math.min(1, near));
-    if (was < FOLK_CAPTION_NEAR && this.folkNear >= FOLK_CAPTION_NEAR && this.onCaption) {
-      const now = this.ctx?.currentTime ?? 0;
-      if (now - (this.captioned.get('folk') ?? -1e9) >= CAPTION_GAP) {
-        this.captioned.set('folk', now);
-        this.onCaption(FOLK_CAPTION);
-      }
-    }
+    this.player.onCaption = this.onCaption;
+    this.player.setFolkBand(near);
   }
 
-  /** The folk ensemble's notes for the next fifth of a second, at its level for how near it is. */
-  private scheduleFolk(now: number): void {
-    if (!this.folkBus) return;
-    const heard = this.folkNear > 0 && !this.pausedNow && this.vol.music > 0 && this.vol.master > 0;
-    this.folkBus.gain.setTargetAtTime(heard ? this.vol.music * FOLK_LEVEL * this.folkNear * this.folkNear : 0, now, 0.15);
-    if (!heard) {
-      this.folkNext = 0;
-      return;
-    }
-    // Coming into earshot (or after the tab was hidden): where the performance has got to by the clock.
-    if (this.folkNext < now - 0.25) {
-      const at = folkPlace(now + 0.05);
-      this.folkBeat = at.beat;
-      this.folkNext = now + 0.05 + at.wait;
-    }
-    const bars = TRACKS.folk!.bars;
-    while (this.folkNext < now + 0.2) {
-      const bar = Math.floor(this.folkBeat / 4) % bars;
-      const spb = beatSecondsAt('folk', bar);
-      if (this.folkCache?.bar !== bar) this.folkCache = { bar, notes: barNotes('folk', bar) };
-      const b = this.folkBeat % 4;
-      for (const n of this.folkCache.notes) if (n.beat >= b && n.beat < b + 1) this.synth!.play(noteRecipe(n, spb), this.folkBus, this.folkNext + (n.beat - b) * spb);
-      this.folkNext += spb;
-      this.folkBeat++;
-    }
-  }
-
-  /** The band stops for two bars from the next bar line, all but the bass drum (the 'band_falter' sound, m2.ts). */
-  private bandFalter(): void {
-    const from = Math.ceil(this.beat / 4) * 4;
-    this.falter = [from, from + 8];
-  }
-
-  /** A note of the bed as the band plays it now: louder near the band, silent in a falter but for the drum. */
-  private asBand(n: Note, beat: number): Note | undefined {
-    if (this.bandNear === undefined || !BAND_INSTS.has(n.inst)) return n;
-    if (beat >= this.falter[0] && beat < this.falter[1] && n.inst !== 'drum') return undefined;
-    return { ...n, vel: n.vel * (0.42 + 0.58 * this.bandNear) };
-  }
-
-  /**
-   * The end of an operation: a sting, then the review's music. After the last file, a silence first (the river,
-   * the ferry gone), then the epilogue.
-   */
+  /** The end of an operation: the beds stop, and the music has its sting and then the review's music. */
   finish(outcome: 'complete' | 'compromised', missionId: string): void {
-    const last = missionId === 'm6' && outcome === 'complete';
-    this.track = '';
     this.stopAll();
-    const ctx = this.ctx;
-    if (ctx && this.synth && this.vol.music > 0) {
-      const sting = RECIPES[outcome === 'complete' ? 'sting_complete' : 'sting_lost']!;
-      this.synth.play(sting, this.musicBus!, ctx.currentTime + (last ? 2.5 : 0.05), 1, 1.6);
-    }
-    const next = last ? 'epilogue' : outcome === 'complete' ? 'results' : 'results_lost';
-    this.music(next);
-    if (ctx) this.nextBeat = ctx.currentTime + (last ? 6 : 3);
+    this.player.finish(outcome, missionId);
   }
 
   /** In the pause menu: effects and beds fall silent; the music carries on quietly. */
   setPaused(paused: boolean): void {
     this.pausedNow = paused;
+    this.player.setPaused(paused);
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     this.fxBus!.gain.setTargetAtTime(paused ? 0 : this.vol.effects, t, 0.08);
-    this.musicBus!.gain.setTargetAtTime(this.vol.music * (paused ? 0.2 : 0.5), t, 0.2);
+    this.musicBus!.gain.setTargetAtTime(this.vol.music * (paused ? 0.2 : MUSIC_BUS_SHARE), t, 0.2);
   }
 
   private schedule(): void {
@@ -445,47 +337,15 @@ export class GameAudio {
         }
       }
     }
-    this.scheduleFolk(now);
-    if (!this.track) return;
-    // After the tab was hidden (timers throttled) the schedule is far behind: start again from now, not with a burst.
-    if (this.nextBeat < now - 0.25) this.nextBeat = now + 0.05;
-    const spb = beatSeconds(this.track);
-    const silent = this.vol.music <= 0 || this.vol.master <= 0;
-    const file = !['title', 'results', 'results_lost', 'epilogue'].includes(this.track);
-    const tension = file ? Math.max(this.tension, this.chase ? 2 : 0) : 0;
-    const passBars = TRACKS[this.track]?.bars ?? 8;
-    while (this.nextBeat < now + 0.2) {
-      // (O-78) Music is punctuation: a file's bed rests between passes unless the ladder is up or a band stands in the
-      // scene, and the title's tune rests after two (score.ts barSounds). A pass begun in trouble is played out.
-      const barNow = Math.floor(this.beat / 4);
-      if (file && tension >= 1) this.playOn = (Math.floor(barNow / passBars) + 1) * passBars;
-      if (!silent && (barNow < this.playOn || barSounds(this.track, barNow, tension, file && this.bandNear !== undefined))) {
-        const bar = Math.floor(this.beat / 4);
-        const key = `${this.track}:${bar}:${tension}`;
-        if (this.barCache?.key !== key) this.barCache = { key, notes: barNotes(this.track, bar, tension) };
-        const b = this.beat % 4;
-        // A band in the scene keeps time on a bass drum (and it is the drum that carries on when the band stops).
-        const notes = file && this.bandNear !== undefined && b % 2 === 0 ? [...this.barCache.notes, { beat: b, inst: 'drum' as const, midi: 0, dur: 0.5, vel: 0.3 }] : this.barCache.notes;
-        for (const n0 of notes) {
-          if (n0.beat < b || n0.beat >= b + 1) continue;
-          const n = file ? this.asBand(n0, this.beat) : n0;
-          // (the lead, O-43) Near the bandstand the file's own bed gives way to the band there.
-          // The band's own loudness goes by the square of its nearness; the file's bed gives way sooner (gone by
-          // 0.55 of the way in), so that two tunes in two keys are never heard at one strength.
-          const duck = file ? Math.max(0, 1 - FOLK_DUCK * this.folkNear) : 1;
-          if (n && duck > 0.05) this.synth!.play(noteRecipe(duck < 1 ? { ...n, vel: n.vel * duck } : n, spb), this.musicBus!, this.nextBeat + (n.beat - b) * spb);
-        }
-      }
-      this.nextBeat += spb;
-      this.beat++;
-    }
+    this.player.schedule(now);
   }
 
   /** Counts for tests and the sound board: one-shots sounding, beds playing, nodes alive and the most at once. */
-  stats(): { voices: number; beds: number; nodes: number; peakNodes: number; bedNames: string[]; track: string } {
+  stats(): { voices: number; beds: number; nodes: number; peakNodes: number; bedNames: string[]; track: string; music: MusicStats } {
     const now = this.ctx?.currentTime ?? 0;
     const bedNames = [...this.beds].map(([k, a]) => `${k} ${a.level.toFixed(3)}`);
-    return { voices: this.voices.filter((v) => v.end > now).length, beds: this.beds.size, nodes: this.synth?.alive ?? 0, peakNodes: this.synth?.peakAlive ?? 0, bedNames, track: this.track };
+    const music = this.player.stats();
+    return { voices: this.voices.filter((v) => v.end > now).length, beds: this.beds.size, nodes: (this.synth?.alive ?? 0) + music.nodes, peakNodes: this.synth?.peakAlive ?? 0, bedNames, track: this.player.trackNow, music };
   }
 
   stopAll(): void {
@@ -498,6 +358,7 @@ export class GameAudio {
 
   dispose(): void {
     if (this.timer) clearInterval(this.timer);
+    this.player.dispose();
     void this.ctx?.close();
   }
 }
