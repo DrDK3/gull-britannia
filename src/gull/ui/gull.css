@@ -585,6 +585,31 @@ body,
   }
 }
 
+/*
+ * (finder, Y-3) Two columns on a taller screen (601 to 800 lines: 1280×720): the folder wider still, so that each open
+ * file keeps its second line on two lines at most; a locked file is its title only (its hook stays for a screen
+ * reader), and the licence lines are smaller. Every file and every button is then in view with the campaign complete
+ * and a file found (tests/e2e/fold.e2e.cjs).
+ */
+@media (min-height: 601px) and (max-height: 800px) and (min-width: 900px) {
+  .gb-title .gb-card.gb-menu:has(.gb-menu-cols) {
+    width: clamp(300px, 72vw, 940px);
+  }
+
+  .gb-menu-files > button.gb-locked > .gb-fine {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .gb-menu-cols > .gb-credits {
+    font-size: 0.8rem;
+  }
+}
+
 /* Up to 760 lines (1280×720 and less): the lesser buttons by name only, the two forms side by side; what each is stays for a screen
    reader (S-1: Free flight, the forms and Credits ran off the foot). */
 @media (max-height: 760px) {

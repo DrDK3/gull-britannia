@@ -81,7 +81,9 @@ export const SORTIE_AT = [120, 300, 600] as const;
 /** The Plumb Line: a drop that hit something after falling this far (m). */
 export const PLUMB_M = 40;
 /** The survey's classes: the thresholds of Form 27G (a third, two thirds, all). */
-export const SURVEY_AT = thresholds(STATIONS.length).map((t) => t.at);
+// (finder, D142) Counted over the stations out of doors: the Old Battery's, inside, is the way into File 8 and moves no
+// class of an old save.
+export const SURVEY_AT = thresholds(STATIONS.filter((s) => !s.indoor).length).map((t) => t.at);
 /** The College cupola's survey station (survey.ts 'college'): a landing on it, from any file. */
 export const CUPOLA = STATIONS.find((s) => s.id === 'college')!;
 /** Within this in plan of the station's point, and no more than this under its top (m). */
