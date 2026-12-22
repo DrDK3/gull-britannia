@@ -469,11 +469,11 @@ body,
 }
 
 /*
- * A short, wide screen (960×540): the folder is wider, in two columns (the files; the rest), so that every file and
- * every button is in view; the title's camera turns further to keep the town and the gull beside it (game.ts
- * titleCamera, SHORT_WIDE).
+ * A short, wide screen (960×540, and up to 800 lines: 1280×720; finder, Y-3): the folder is wider, in two columns (the
+ * files; the rest), so that every file and every button is in view; the title's camera turns further to keep the town
+ * and the gull beside it (game.ts titleCamera, SHORT_WIDE, which asks the same question: TITLE_TWO_COLUMNS).
  */
-@media (max-height: 600px) and (min-width: 900px) {
+@media (max-height: 800px) and (min-width: 900px) {
   .gb-title .gb-card.gb-menu:has(.gb-menu-cols) {
     width: clamp(300px, 68vw, 720px);
   }
@@ -601,6 +601,31 @@ body,
 
   .gb-menu-cols:has(> .gb-menu-found) > .gb-credits {
     grid-row: 4;
+  }
+}
+
+/*
+ * (finder, Y-3) Two columns on a taller screen (601 to 800 lines: 1280×720): the folder wider still, so that each open
+ * file keeps its second line on two lines at most; a locked file is its title only (its hook stays for a screen
+ * reader), and the licence lines are smaller. Every file and every button is then in view with the campaign complete
+ * and a file found (tests/e2e/fold.e2e.cjs).
+ */
+@media (min-height: 601px) and (max-height: 800px) and (min-width: 900px) {
+  .gb-title .gb-card.gb-menu:has(.gb-menu-cols) {
+    width: clamp(300px, 72vw, 940px);
+  }
+
+  .gb-menu-files > button.gb-locked > .gb-fine {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .gb-menu-cols > .gb-credits {
+    font-size: 0.8rem;
   }
 }
 

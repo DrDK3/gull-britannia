@@ -23,6 +23,7 @@ const HEAVY = {
   'tests/gull/unseen1.test.ts': 172,
   'tests/gull/carsAndPeople.test.ts': 162,
   'tests/gull/strangerFinishes8.test.ts': 160, // estimated from a local run, not yet a CI figure
+  'tests/gull/strangerFinds8.test.ts': 300, // (finder) estimated: five ten-minute flights at about a minute each here
   'tests/gull/strangerFinishes34.test.ts': 159,
   'tests/gull/keptcolour.test.ts': 157,
   'tests/gull/openings.test.ts': 175, // 151 before File 8's opening joined it

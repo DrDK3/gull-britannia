@@ -99,6 +99,8 @@ const DT = STEP;
 const TITLE_SHIFT = 0.38;
 /** The same on a short, wide screen, where the folder is two columns and three-fifths of the width (gull.css). */
 const TITLE_SHIFT_SHORT_WIDE = 0.6;
+/** (finder, Y-3) The title is two columns on a screen this wide or wider and this tall or shorter (px): gull.css says the same. */
+const TITLE_TWO_COLUMNS = { maxHeight: 800, minWidth: 900 } as const;
 /** How long the full bill stays up on the quiet HUD when called (s), and how long the wind mark outstays a reason. */
 const BILL_S = 8;
 /**
@@ -852,7 +854,8 @@ export class GullGame {
     fe /= flat;
     fn /= flat;
     // On a short, wide screen the folder is wider (two columns, gull.css): the view turns further, the gull with it.
-    const shortWide = typeof window !== 'undefined' && window.innerHeight <= 600 && window.innerWidth >= 900;
+    // handoff: (finder, Y-3) The same test as the CSS's two-column title (gull.css): up to 800 lines, not 600.
+    const shortWide = typeof window !== 'undefined' && window.innerHeight <= TITLE_TWO_COLUMNS.maxHeight && window.innerWidth >= TITLE_TWO_COLUMNS.minWidth;
     const shift = (shortWide ? TITLE_SHIFT_SHORT_WIDE : TITLE_SHIFT) * this.titleShift * flat * halfW;
     v.freeCamera(eye, [aim.e - fn * shift, aim.n + fe * shift, aim.h]);
     // The gull: 4.5 m out along the view, to the right of the middle and a little below it, flying as the camera moves

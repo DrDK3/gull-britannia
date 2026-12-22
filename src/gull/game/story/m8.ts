@@ -1,5 +1,5 @@
 /**
- * File 8: Casemate Closed. The Old Battery at Dartmouth Castle, Wednesday 14 June 1967, 15.20. A file that is found,
+ * File 8: Casemate Closed. The Old Battery at Dartmouth Castle, Wednesday 14 June 1967, 15.24. A file that is found,
  * not issued: it opens the first time the gull goes in at one of the battery's embrasures in free flight
  * (src/gull/game/free.ts, src/gull/game/passages.ts).
  *
@@ -17,13 +17,13 @@ export const M8_STORY: FileStory = {
   number: 8,
   title: 'Casemate Closed',
   district: 'The Old Battery',
-  blurb: 'Found, not issued. The garrison’s archive is in the castle’s casemates, and so is a file with your name on it.',
+  blurb: 'Found in the field. The garrison’s archive is in the castle’s casemates, and so is a file with your name on it.',
   date: '1967-06-14',
-  hour: '15.20',
+  hour: '15.24',
 
   briefing: {
     file: 'SECTION G / FILE 8',
-    dateline: 'DARTMOUTH CASTLE · WEDNESDAY 14 JUNE 1967 · 15.20 HRS · THE OLD BATTERY',
+    dateline: 'DARTMOUTH CASTLE · WEDNESDAY 14 JUNE 1967 · 15.24 HRS · THE OLD BATTERY',
     brief:
       'The garrison keeps its archive in the Old Battery. Junior Sergeant Pichugin keeps the archive, and has not been relieved since March.\n\nHe is reading a file aloud at his table. It is ours: on you. At 15.28 the van takes it to Plymouth.\n\nHe minds the Ministry’s gun of 1861 as well. Whatever happens to the gun, he goes to see.',
     orders: ['Look at the archivist, next door.', 'Put the gun out of true. He will go to it.', 'Take the file off his table.', 'Out by the stair to Mr Tozer’s pot, before 15.28.'],
@@ -64,8 +64,8 @@ export const M8_STORY: FileStory = {
   radio: [
     {
       id: 'm8.found',
-      when: 'Free flight: the first time the gull goes in at one of the battery’s ways in. The file is found, and kept.',
-      lines: [say('mother', 'There is a file in there with your name on it. I have put it in the cabinet. Open it now, or fly on. It keeps.')],
+      when: 'Free flight: the first time the gull goes in at one of the battery’s ways in. What the place is, and the file found and kept, in one line (Y-17).',
+      lines: [say('mother', 'The Old Battery: the garrison’s archive. There is a file in it with your name on. It is in the cabinet. Open it now, or fly on.')],
     },
     {
       id: 'm8.start',
@@ -92,6 +92,12 @@ export const M8_STORY: FileStory = {
       when: 'The file is in the beak for the first time.',
       lines: [say('mother', 'Got it. Out by the stair to the roof, then to Mr Tozer’s pot. Before he has blotted his entry.')],
     },
+    {
+      id: 'm8.pen',
+      when: 'The first time at the gun, a few seconds in (seeded): he has not got his pen, and goes back to his table for it (Y-6).',
+      lines: [aloud('pichugin', 'My pen. Who has moved my pen?'), say('mother', 'He has gone back for his pen. Stay by the gun and let him by. He will not enter a thing without it.')],
+    },
+    { id: 'm8.penfound', when: 'He has his pen, at his table, and goes back to the gun.', lines: [aloud('pichugin', 'There. Under File Number One. Of course.')] },
     { id: 'm8.back', when: 'He starts back from the gun with the file still on his table.', lines: [say('mother', 'He has finished his entry. The gun again, Scrumpy. He will not mind. He never minds.')] },
     {
       id: 'm8.caught',
@@ -274,7 +280,7 @@ export const M8_STORY: FileStory = {
 
   debrief: {
     standard:
-      'File No. 1 (Gulls), the Kommandatura’s file on the operative, was removed from the Old Battery at about 15.25 and is in the Dolphin’s back room. It gives the operative’s weight wrongly by a pound and describes two different gulls, both polite. The van left at 15.28 with an empty tray, for which the driver signed. The exhibit is square. Junior Sergeant Pichugin has entered everything.',
+      'File No. 1 (Gulls), the Kommandatura’s file on the operative, was removed from the Old Battery at about 15.26 and is in the Dolphin’s back room. It gives the operative’s weight wrongly by a pound and describes two different gulls, both polite. The van left at 15.28 with an empty tray, for which the driver signed. The exhibit is square. Junior Sergeant Pichugin has entered everything.',
     compromised:
       'At 15.28 the van left the castle for Plymouth with File No. 1 (Gulls) in its tray. The archivist signed it out, with regret, and read the last page aloud to the driver. Plymouth will now know the operative’s weight, wrongly. Section G’s own file on the archivist has been opened. It says he is lonely.',
     alt: [
@@ -290,16 +296,16 @@ export const M8_STORY: FileStory = {
     id: 'm8.intercept',
     heading: 'KOMMANDATURA ARCHIVE, OLD BATTERY. Day book. Jr Sgt Pichugin.',
     body: [
-      '15.21 Exhibit (gun, 64-pdr, 1861) found six degrees out of true. Squared. Entered, Form 64/1861.',
-      '15.22 Visitor, one, gull. Did not sign the book.',
-      '15.24 File No. 1, Gulls (HERRING, ONE) not on table. Table searched. Under the table searched.',
+      '15.24 Exhibit (gun, 64-pdr, 1861) found six degrees out of true. Pen not to hand. Pen found. Squared. Entered, Form 64/1861.',
+      '15.25 Visitor, one, gull. Did not sign the book.',
+      '15.26 File No. 1, Gulls (HERRING, ONE) not on table. Table searched. Under the table searched.',
       '15.28 Van. Out-tray: nil. Driver signed for nil.',
     ],
     footnote: 'Minute by the Adjutant: Who is this “visitor”? Minute below, in the day book’s hand: A gull. Very polite.',
     alt: [
       {
         when: 'The van took the file.',
-        body: ['15.21 Exhibit found out of true. Squared. Entered.', '15.22 Visitor, one, gull. Stayed some time.', '15.28 Van. Out-tray: File No. 1 (Gulls). Signed for, with regret.'],
+        body: ['15.24 Exhibit found out of true. Squared. Entered.', '15.25 Visitor, one, gull. Stayed some time.', '15.28 Van. Out-tray: File No. 1 (Gulls). Signed for, with regret.'],
         footnote: 'Minute by the Adjutant: Relief for Jr Sgt Pichugin to be considered. Considered.',
       },
     ],
@@ -317,7 +323,7 @@ export const M8_STORY: FileStory = {
     { id: 'm8.first', kind: 'citation', title: 'First Time of Asking', text: 'Moved the gun once and took the file once.', when: 'The file taken on the first window, and never taken back.' },
     { id: 'm8.unthanked', kind: 'citation', title: 'Unthanked', text: 'Was never thanked by the archivist. Section G does not thank either. It is a pleasant change for him.', when: 'The file never taken back.' },
     { id: 'm8.visitor', kind: 'citation', title: 'Visiting Hours', text: 'Called on a lonely man at his table and was read to. Then took the book.', when: 'Seen by the archivist with nothing in the beak, and the file in the pot.' },
-    { id: 'm8.early', kind: 'citation', title: 'Before The Van', text: 'The file was in the pot with half the afternoon in hand.', when: 'The file in the pot with four minutes or more before the van.' },
+    { id: 'm8.early', kind: 'citation', title: 'Before The Van', text: 'The file was in the pot with the van not yet on the castle road.', when: 'The file in the pot with two minutes or more before the van.' },
     { id: 'm8.thanked', kind: 'reprimand', title: 'Thanked', text: 'Gave the garrison’s file back to the garrison twice, on being asked nicely.', when: 'The file taken back twice or more.' },
     { id: 'm8.paper', kind: 'reprimand', title: 'Standing Order 2', text: 'Attempted to eat a file about himself. The Committee regards this as a conflict of interest.', when: 'Tried to eat the file.' },
   ],

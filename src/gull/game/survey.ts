@@ -13,6 +13,7 @@
  *
  * Deterministic and DOM-free: the survey is stepped with the mission and decides the same for the same flight.
  */
+import { EMBRASURES, PASSAGES, passageAt } from './passages';
 
 /** The districts of the logbook, in its order: the list teaches the map a district at a time. */
 export const DISTRICTS = [
@@ -41,7 +42,19 @@ export interface Station {
   skill?: boolean;
   /** Mother's line, and a second if she has one: each under 140 characters, true to the research. */
   lines: readonly [string] | readonly [string, string];
+  /**
+   * (finder, D142) The station the pin shows once this one is fixed, while that one is open, before the nearest: the
+   * survey's one walk along the shore, from Bayard's Cove Fort down the harbour to the castle and in at the Old Battery.
+   */
+  next?: string;
+  /** (finder) Inside a room of the world (the Old Battery's middle casemate): the spot is its floor, reached by a gunport. */
+  indoor?: boolean;
 }
+
+/** (finder) The Old Battery's station: on the middle casemate's floor, in line with its gunport (passages.ts passagePerches). */
+const BATTERY_SPOT = passageAt((EMBRASURES[1]!.u0 + EMBRASURES[1]!.u1) / 2, PASSAGES.front + 0.8);
+
+const r2 = (v: number) => Math.round(v * 100) / 100;
 
 const S = (id: string, name: string, district: DistrictId, e: number, n: number, lines: Station['lines'], extra: Partial<Station> = {}): Station => ({ id, name, district, e, n, lines, ...extra });
 
@@ -54,7 +67,7 @@ export const STATIONS: readonly Station[] = [
   S('station', 'Dartmouth Station', 'waterfront', -277, 372, ['Dartmouth Station. Booking office, canopy, a balustrade with iron stars. It has never had a train.', 'You buy your ticket here and take the boat to the train. The railway calls this a station.']),
   S('lower-ferry', 'The Lower Ferry slip', 'waterfront', -298.75, 105, ['The Lower Ferry. Floats pushed across by the borough’s two new tugs, about six cars at a time. The borough has run it since 1946.']),
   S('custom-house', 'The Old Custom House', 'waterfront', -320.6, 59, ['The Old Custom House, Bayard’s Cove. Built 1737 to 1739; the date is painted under the door hood. Customs still use it.', 'Next door is the Custom House proper. Two custom houses side by side. The Crown likes to be sure.']),
-  S('bayards-fort', 'Bayard’s Cove Fort', 'waterfront', -282.4, -14.7, ['Bayard’s Cove Fort. Limestone, eleven gunports and some of a parapet. It has not had guns for some time. Neither have we.']),
+  S('bayards-fort', 'Bayard’s Cove Fort', 'waterfront', -282.4, -14.7, ['Bayard’s Cove Fort. Limestone, eleven gunports and some of a parapet. It has not had guns for some time. Neither have we.'], { next: 'dartmouth-castle' }),
   // The old town.
   S('boat-float', 'The Boat Float', 'old-town', -290, 389, ['The Boat Float, enclosed about 1889 when the Embankment was joined up. The road crosses its mouth on two iron girders.']),
   S('royal-castle', 'The Royal Castle Hotel', 'old-town', -375, 390.5, ['The Royal Castle Hotel. Two merchants’ houses of 1639 behind a front of 1840. The battlements came with the front.']),
@@ -83,7 +96,11 @@ export const STATIONS: readonly Station[] = [
   // Gull Britannia (ends): on the gun tower's leads inside its parapet, now that the tower is drawn
   // (src/render/landmarks67/castle.ts CASTLE.square), clear of the flagstaff on the stair turret to the south; it stood
   // on the Old Battery of 1861 at (542, -688), which File 6 keeps as its own perch.
-  S('dartmouth-castle', 'Dartmouth Castle', 'river', 531, -635, ['Dartmouth Castle, at the harbour mouth, with St Petrox beside it. Every ship in or out passes under it. So do we.']),
+  // (finder, D142) The fort's station sends the pin here next, down the harbour (`next`), and this one sends it into the
+  // Old Battery below, whose three gunports a gull can fly in at.
+  S('dartmouth-castle', 'Dartmouth Castle', 'river', 531, -635, ['Dartmouth Castle, at the harbour mouth, with St Petrox beside it. Every ship in or out passes under it. So do we.', 'The Old Battery under it has three gunports and no glass in them. A gull would fit.'], { next: 'old-battery' }),
+  // (finder, D142) Inside the battery of 1861: in at the middle gunport from the sea. Going in finds File 8 (free.ts).
+  S('old-battery', 'The Old Battery', 'river', r2(BATTERY_SPOT[0]), r2(BATTERY_SPOT[1]), ['The Old Battery of 1861. Three casemates for 64-pounders, and no guns but one. The garrison files paper where the powder was.'], { indoor: true }),
 ];
 
 /** How near the station's spot the gull must stand (m in plan; m above or below). */
@@ -279,6 +296,17 @@ export class Survey {
       }
     }
     return best;
+  }
+
+  /**
+   * (finder, D142) The station the pin shows: the one the station fixed last names as `next`, while it is open, and
+   * otherwise the nearest open (`nearestOpen`).
+   */
+  nextFrom(p: Point): Station | undefined {
+    const last = this.stations.find((s) => s.id === this.order[this.order.length - 1]);
+    const then = last?.next ? this.stations.find((s) => s.id === last.next) : undefined;
+    if (then && !this.done.has(then.id)) return then;
+    return this.nearestOpen(p);
   }
 
   /** How far a station is from `p` (m). */

@@ -29,17 +29,17 @@ import { Guard, GuardState, type DistractionStep, type GuardStateId, type Routin
 import { ItemState, type Item } from './items';
 import { Mission, type DropPoint, type GradeBand, type MissionConditions } from './mission';
 import { M6 } from './m6route';
-import { PASSAGES, PASSAGES_YAW, PASSAGE_ROOMS, STAIR, inPassages, passageAt, passagePerches, passageUI } from './passages';
+import { ARCHIVE_PILE, PASSAGES, PASSAGES_YAW, PASSAGE_ROOMS, STAIR, inPassages, passageAt, passagePerches, passageUI } from './passages';
 import { M8_STORY, barks, beat, guardLines, objectiveText, perch, pool, remark, toast } from './story';
 import { v3, type V3, type World } from './world';
 
 /**
- * Wednesday 14 June 1967, 15.20 British Summer Time (14.20 UTC), between Files 5 and 6, an hour and a half into the
+ * Wednesday 14 June 1967, 15.24 British Summer Time (14.24 UTC; finder, Y-6: four minutes to the van, not eight), between Files 5 and 6, an hour and a half into the
  * ebb: the skipper is free again and after bass off the castle steps. A light air from the west, fair. The tide is
  * plausible for the day, not taken from a tide table of 1967 (SOURCES.md).
  */
 export const M8_CONDITIONS: MissionConditions = {
-  startTime: '1967-06-14T14:20:00Z',
+  startTime: '1967-06-14T14:24:00Z',
   windKn: 6,
   windFromDeg: 260,
   hwTime: '1967-06-14T13:00:00Z',
@@ -51,18 +51,31 @@ export const M8_CONDITIONS: MissionConditions = {
 /** The water at the start (m ODN), from M8_CONDITIONS' tide (tested). */
 export const M8_WATER = 1.51;
 
-/** The van for Plymouth: the file is lost if it is still in the battery at this many seconds (15.28). */
-export const VAN_S = 480;
+/** The van for Plymouth: the file is lost if it is still in the battery at this many seconds (15.28). (finder, Y-6:
+ * the file starts at 15.24, so that the van is felt: a stranger is done in about two minutes, not one of eight.) */
+export const VAN_S = 240;
 /** He sees the gull with the file within this, whichever way he faces (m). */
 export const NEAR_M = 2.2;
-/** At the gun: squaring it, then the entry in his book (s). */
-export const SCRUB_S = 26;
+/** At the gun: squaring it (the shortest; each errand adds up to SCRUB_MORE_S from the mission's stream), then the
+ * entry in his book (s). */
+export const SCRUB_S = 20;
+export const SCRUB_MORE_S = 12;
+/**
+ * (finder, Y-6) The first time at the gun he finds he has not got his pen, between PEN_AT[0] and PEN_AT[1] seconds into
+ * his squaring (the mission's stream), and goes back to his table for it: the beat the player must watch and wait out.
+ */
+export const PEN_AT = [2, 5] as const;
+/** (finder, Y-6) His round at the table: reading for READ_S (from, to) and tea for TEA_S, each drawn from the stream. */
+export const READ_S = [12, 26] as const;
+export const TEA_S = [5, 10] as const;
 export const ENTRY_S = 6;
 /** A loose file in the battery is filed again after this long in his sight (s). */
 const REFILE_S = 2;
 /** The gun goes out of true in this long (a shove), and he heaves it square again in this long of his squaring (s). */
 export const SHOVE_S = 0.6;
 export const HEAVE_S = 9;
+/** A step's worth of slack on the shove's time, so that it reaches all the way out (s). */
+const DT_SLACK = 0.05;
 
 const P = PASSAGES;
 const PI = Math.PI;
@@ -161,6 +174,8 @@ export class Mission8 extends Mission {
    */
   gunTurn = 0;
   private gunOut = false;
+  /** The shove puts the gun out until then (s). */
+  private shoveUntil = -1;
   caught = 0;
   missed = 0;
   /** The file is in the pot (and when); the van has gone; the file was lost to it. */
@@ -179,6 +194,10 @@ export class Mission8 extends Mission {
   private wasAway = false;
   private thiefSaid = 0;
   private outSaid = false;
+  /** (finder, Y-6) The pen: still to be missed (the first errand), gone back for now, and found (when, s). */
+  penDue = true;
+  penTrip = false;
+  penFoundAt = -1;
 
   constructor(world: World, seed = 1967) {
     super(world, seed);
@@ -207,7 +226,8 @@ export class Mission8 extends Mission {
     for (const p of passagePerches()) this.addPerch(p.id, v3(p.e, p.n, p.h), p.name);
 
     // The file, on his table.
-    const f = this.at(M8.file, 0.77);
+    // (finder, Y-4) On top of his in-tray, where the camera sees it.
+    const f = m8At([ARCHIVE_PILE.u, ARCHIVE_PILE.i], ARCHIVE_PILE.top + 0.02);
     this.dossier = this.addItem('dossier', f, ALONG, 'the archive’s');
     this.dossier.untidied = true;
 
@@ -224,9 +244,13 @@ export class Mission8 extends Mission {
     const L = guardLines(pool('m8', 'pichugin'));
     a.lines = { ...a.lines, ...L, pooped: barks('m8', 'pichugin', 'pooped'), call: [] };
     const B = (k: string, n = 0) => barks('m8', 'pichugin', k)[n]!;
+    // (finder, Y-6) His round's start and length are the mission's own: two readings and two teas of drawn lengths.
+    const r = this.rng;
     a.routine = [
-      { e: desk.e, n: desk.n, yaw: INLAND, wait: 22, anim: 'read', label: 'reading aloud', watch: true },
-      { e: desk.e, n: desk.n, yaw: INLAND, wait: 8, anim: 'sip', label: 'tea', watch: true },
+      { e: desk.e, n: desk.n, yaw: INLAND, wait: r.range(READ_S[0], READ_S[1]), anim: 'read', label: 'reading aloud', watch: true },
+      { e: desk.e, n: desk.n, yaw: INLAND, wait: r.range(TEA_S[0], TEA_S[1]), anim: 'sip', label: 'tea', watch: true },
+      { e: desk.e, n: desk.n, yaw: INLAND, wait: r.range(READ_S[0], READ_S[1]), anim: 'read', label: 'reading aloud', watch: true },
+      { e: desk.e, n: desk.n, yaw: INLAND, wait: r.range(TEA_S[0], TEA_S[1]), anim: 'sip', label: 'tea', watch: true },
     ] satisfies RoutineStep[];
     a.routineText = 'archivist · reads at his table';
     a.distractions = { gun: this.gunErrand(B) };
@@ -294,13 +318,27 @@ export class Mission8 extends Mission {
       [2.4, MOUTH_IN],
       [1.05, 3.95],
     ];
-    return [
-      { anim: 'outrage', wait: 1.4, busy: true, rapt: true, say: B('gun', this.gunUses % 3) },
-      ...out.map((p) => via(p, true)),
-      { e: g.e, n: g.n, yaw: ALONG, anim: 'scrub', wait: SCRUB_S, busy: true, rapt: true },
+    const scrub = SCRUB_S + this.rng.range(0, SCRUB_MORE_S);
+    const steps: DistractionStep[] = [{ anim: 'outrage', wait: 1.4, busy: true, rapt: true, say: B('gun', this.gunUses % 3) }, ...out.map((p) => via(p, true))];
+    // (finder, Y-6) The first errand: a few seconds at the gun, then back to his table for his pen, and out again. On his
+    // way back for it he is not busy: he sees a gull with the file.
+    const pen = this.penDue;
+    const first = pen ? this.rng.range(PEN_AT[0], PEN_AT[1]) : 0;
+    if (pen) {
+      const d = this.at(M8.desk);
+      steps.push(
+        { e: g.e, n: g.n, yaw: ALONG, anim: 'scrub', wait: first, busy: true, rapt: true, then: () => this.penGone() },
+        ...[...out].reverse().map((p) => via(p, false)),
+        { e: d.e, n: d.n, yaw: INLAND, anim: 'read', wait: 1.6, then: () => this.penFound() },
+        ...out.map((p) => via(p, false)),
+      );
+    }
+    steps.push(
+      { e: g.e, n: g.n, yaw: ALONG, anim: 'scrub', wait: scrub - first, busy: true, rapt: true },
       { anim: 'read', yaw: ALONG, wait: ENTRY_S, busy: true, rapt: true, say: B('entry', this.gunUses % 3) },
       ...[...out].reverse().map((p) => via(p, false)),
-    ];
+    );
+    return steps;
   }
 
   // ------------------------------------------------------------------ where things are
@@ -309,6 +347,24 @@ export class Mission8 extends Mission {
   away(): boolean {
     const a = this.archivist;
     return a.distractionKind() === 'gun' && a.isBusy();
+  }
+
+  /** (finder, Y-6) At the gun the first time, he has not got his pen: back to his table for it. */
+  private penGone(): void {
+    this.penDue = false;
+    this.penTrip = true;
+    this.beat('m8.pen', () => this.penFoundAt >= 0 && this.atGun());
+  }
+
+  /** (finder, Y-6) He has his pen, at his table, and goes back to the gun. */
+  private penFound(): void {
+    this.penFoundAt = this.elapsed;
+    this.beat('m8.penfound');
+  }
+
+  /** On his way back to his table for his pen, or back from it to the gun (he sees, and the table is his). */
+  onPenTrip(): boolean {
+    return this.penTrip && this.archivist.distractionKind() === 'gun' && this.archivist.state === GuardState.Distracted && !this.away();
   }
 
   /** He is at the gun, squaring it or entering it. */
@@ -503,16 +559,20 @@ export class Mission8 extends Mission {
     }
 
     // The gun: out of true at a shove, and square again under his hands.
-    if (this.gunOut && this.atGun() && a.anim === 'scrub') {
+    // (finder) Out only in the shove's own time: while he is away for his pen it stands where his hands left it.
+    if (this.gunOut && t < this.shoveUntil) this.gunTurn = Math.min(1, this.gunTurn + dt / SHOVE_S);
+    else if (this.gunOut && this.atGun() && a.anim === 'scrub') {
       this.gunTurn = Math.max(0, this.gunTurn - dt / HEAVE_S);
       if (this.gunTurn === 0) this.gunOut = false;
-    } else if (this.gunOut) this.gunTurn = Math.min(1, this.gunTurn + dt / SHOVE_S);
+    } else if (this.gunOut && this.gunTurn > 0 && t < this.shoveUntil + 0.2) this.gunTurn = Math.min(1, this.gunTurn + dt / SHOVE_S);
 
     // At the gun: the first time, Mother says go.
     const away = this.away();
-    if (this.atGun() && this.dossier.state === ItemState.Placed) this.once('m8.go', () => this.beat('m8.go', () => this.dossier.state !== ItemState.Placed));
+    if (this.penTrip && away && this.penFoundAt >= 0) this.penTrip = false;
+    if (this.atGun() && !this.penTrip && !this.penDue && this.dossier.state === ItemState.Placed) this.once('m8.go', () => this.beat('m8.go', () => this.dossier.state !== ItemState.Placed));
     // Back from the gun: the file still on his table (a window missed), or gone (he says so).
-    if (this.wasAway && !away) {
+    // (finder) Not when he has only gone back for his pen.
+    if (this.wasAway && !away && !this.penTrip) {
       if (this.dossier.state === ItemState.Placed) {
         this.missed++;
         if (this.missed === 1) this.beat('m8.back', () => this.dossier.state !== ItemState.Placed);
@@ -658,6 +718,7 @@ export class Mission8 extends Mission {
   private putGunOut(): void {
     this.gunUses++;
     this.gunOut = true;
+    this.shoveUntil = this.elapsed + SHOVE_S + DT_SLACK;
     const a = this.archivist;
     a.distractions['gun'] = this.gunErrand((k, n = 0) => barks('m8', 'pichugin', k)[n]!);
     a.startDistraction('gun');
@@ -676,7 +737,8 @@ export class Mission8 extends Mission {
    * (2.7 m from the gun to his table) he is next door, not near.
    */
   override conspicuousnessFor(g: Guard, d: number): Conspicuousness {
-    if (g === this.archivist && this.walledOff(g)) return super.conspicuousnessFor(g, Infinity);
+    // (finder, Y-4) Away at the gun with his back turned (busy), he is not "near" either: the plate says where he is.
+    if (g === this.archivist && (this.walledOff(g) || this.away())) return super.conspicuousnessFor(g, Infinity);
     return super.conspicuousnessFor(g, d);
   }
 
@@ -718,13 +780,15 @@ export class Mission8 extends Mission {
     }
     const grab = this.findGrabbable();
     if (grab === d) {
-      if (this.away()) return 'Take the file: {interact}.';
+      if (this.away() && !this.penDue && !this.penTrip) return 'Take the file: {interact}.';
       return 'Not under his nose. Back to the gun: hold {forward}.';
     }
     if (d.state === ItemState.Loose) return 'The file is on the floor. Walk to it: hold {forward}.';
     // The window is open: go.
+    if (this.onPenTrip()) return this.penFoundAt >= 0 ? 'Wait. Let him by again.' : 'Wait. He has gone back for his pen.';
     if (this.away()) {
-      if (!this.atGun()) return 'Wait. Let him by.';
+      // (finder, Y-6) The first time he reaches the gun he has not got his pen: not yet.
+      if (!this.atGun() || this.penDue || this.penTrip) return 'Wait. Let him by.';
       return 'Go. The file is on his table: hold {forward}.';
     }
     // He is on his way back.
@@ -785,7 +849,7 @@ export class Mission8 extends Mission {
     add('first', this.delivered && this.gunUses === 1 && this.caught === 0);
     add('unthanked', this.delivered && this.caught === 0);
     add('visitor', this.delivered && this.visited);
-    add('early', this.delivered && this.deliveredAt <= VAN_S - 240);
+    add('early', this.delivered && this.deliveredAt <= VAN_S - 120);
     add('thanked', this.caught >= 2);
     add('paper', this.ateTried);
     return out;
