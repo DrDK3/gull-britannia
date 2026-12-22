@@ -53,7 +53,9 @@ export const VERGES: readonly { name: string; ring: readonly [number, number][] 
   {
     name: "Coronation Park's corner by the Floating Bridge Inn",
     ring: [
-      [-291, 923], [-274, 923], [-266, 919], [-259.5, 914], [-255.5, 908], [-253, 898], [-262, 892], [-300, 893],
+      [-291, 923], [-274, 923], [-266, 919], [-259.5, 914], [-255.5, 908], [-253, 898],
+      // Down the park's edge to its mown lawn, so that the field is one grass and not two.
+      [-257, 878], [-257, 863], [-318, 865], [-322, 878], [-319, 888], [-307, 895], [-300, 902],
     ],
   },
 ];

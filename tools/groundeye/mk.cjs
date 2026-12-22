@@ -84,7 +84,7 @@ const VIEWS = {
 };
 // The sixth review's own three pictures, by its own cameras.
 const REVIEW = {
-  c_people_embankment_5m: "S.near('people', -290, 330, 5, 1.6)",
+  c_people_embankment_5m: "(() => { const L = (S.g.mission.world.movers.driver('people').movers || []).filter((x) => x.active !== false); let best, bd = 1e9; for (const x of L) { const k = Math.hypot(x.pose.e + 290, x.pose.n - 330); if (k < bd) { bd = k; best = x; } } const p = best.pose, b = Math.atan2(-290 - p.e, 330 - p.n); return S.cam2([p.e + Math.sin(b) * 5, p.n + Math.cos(b) * 5, p.h + 1.6], [p.e, p.n, p.h + 1]); })()",
   u05_sandquay_yard_eye: 'S.stand(-245, 1004, -262, 1012)',
   k04_along_platform: 'S.at(110, 150, 6, 40, 80)',
 };
