@@ -92,6 +92,7 @@ export class Engine {
   private readonly duck: GainNode;
   /** (the lead, O-82) The world and the people behind a band that is playing (mix.ts bandDuck). */
   private readonly behindBand: GainNode;
+  private behind = 1;
   readonly air: BiquadFilterNode;
   readonly input: GainNode;
   private readonly glue: DynamicsCompressorNode;
@@ -315,7 +316,11 @@ export class Engine {
 
   /** How present a band in the scene is (0 to 1): the world and the people step back behind it, slowly. */
   setBandPresent(present: number): void {
-    this.behindBand.gain.setTargetAtTime(bandDuck(present), this.ctx.currentTime, 0.5);
+    // Asked every frame, and in most files the answer never changes: nothing is scheduled then.
+    const g = bandDuck(present);
+    if (Math.abs(g - this.behind) < 0.002) return;
+    this.behind = g;
+    this.behindBand.gain.setTargetAtTime(g, this.ctx.currentTime, 0.5);
   }
 
   private duckFor(t: number): void {
