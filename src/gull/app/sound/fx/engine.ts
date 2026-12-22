@@ -359,11 +359,10 @@ export class Engine {
     }
   }
 
-  private startBed(name: string, placed: boolean): PlayingBed | undefined {
+  private startBed(name: string, placed: boolean, t = this.ctx.currentTime): PlayingBed | undefined {
     const ctx = this.ctx;
     const r = LOOPS[name]!;
     const def = BED_DEFS[name];
-    const t = ctx.currentTime;
     const texs = def ? texturesOf(name).map((x) => [x, this.store.get('tex', x)?.[0]] as const) : [];
     const ready = def && texs.every(([, b]) => !!b);
     const level = ctx.createGain();
@@ -462,6 +461,10 @@ export class Engine {
       return;
     }
     if (Math.abs(tone - a.tone) < 0.01 && Math.abs(rate - a.rate) < 0.004) return;
+    this.applyTone(a, tone, rate, t, !!w.at);
+  }
+
+  private applyTone(a: PlayingBed, tone: number, rate: number, t: number, placed: boolean): void {
     a.tone = tone;
     a.rate = rate;
     for (const l of a.layers) {
@@ -469,8 +472,39 @@ export class Engine {
       if (L.dbTone !== undefined) l.g.gain.setTargetAtTime(dB(L.db + (L.dbTone - L.db) * tone), t, 0.25);
       if (l.f && L.filter?.fTone !== undefined) l.f.frequency.setTargetAtTime(L.filter.f + (L.filter.fTone - L.filter.f) * tone, t, 0.25);
       const base = L.rateTone ? 1 + (L.rateTone - 1) * tone : 1;
-      if (L.rateTone || w.at) l.src.playbackRate.setTargetAtTime(base * rate, t, 0.2);
+      if (L.rateTone || placed) l.src.playbackRate.setTargetAtTime(base * rate, t, 0.2);
     }
+  }
+
+  /**
+   * For an offline render (tools/promo/sound.cjs): a bed from `from` to `to` (s), rising to `gain`, at a tone, with
+   * keys [time, gain, tone?] it moves through, its one-shots scheduled ahead.
+   */
+  scheduleBed(name: string, from: number, to: number, gain: number, tone = 0.5, keys: [number, number, number?][] = [], pan = 0, fade = 0.6): boolean {
+    const a = this.startBed(name, pan !== 0, from);
+    if (!a) return false;
+    if (a.pan) a.pan.pan.value = pan;
+    a.level.gain.setValueAtTime(0, from);
+    a.level.gain.linearRampToValueAtTime(gain, from + fade);
+    a.gain = gain;
+    this.applyTone(a, tone, 1, from, false);
+    a.old?.setTone(tone, from);
+    for (const [t, g, k] of keys) {
+      a.level.gain.linearRampToValueAtTime(g, t);
+      if (k !== undefined) this.applyTone(a, k, 1, t, false);
+    }
+    for (const e of a.def?.events ?? []) {
+      for (let t = from + e.every[0] * this.r(); t < to - 0.5; t += e.every[0] + this.r() * (e.every[1] - e.every[0])) {
+        const n = e.burst ? e.burst[0] + Math.floor(this.r() * (e.burst[1] - e.burst[0] + 1)) : 1;
+        let tt = t;
+        for (let j = 0; j < n; j++) {
+          this.play(e.name, undefined, e.gainDb, e.rate ? e.rate[0] + this.r() * (e.rate[1] - e.rate[0]) : 1, { node: a.level, pan: a.pan ? 0 : (this.r() * 2 - 1) * (e.pan ?? 0), level: gain }, tt);
+          if (e.gap) tt += e.gap[0] + this.r() * (e.gap[1] - e.gap[0]);
+        }
+      }
+    }
+    this.stopBed(a, to - 0.4);
+    return true;
   }
 
   private stopBed(a: PlayingBed, t: number): void {
