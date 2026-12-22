@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Kit } from '../landmarks';
-import { insideRing } from '../landmarks';
+import { KIT_FACE, insideRing } from '../landmarks';
 import { pathPoint, type RailPath, type RailwayFeatures } from '../../sim/env/railway';
 import { CANOPY, SHED } from '../railway';
 import { Front, ccw } from './front';
@@ -213,7 +213,9 @@ export function buildPlatformDetail(
     }
     const w0 = Math.max(a[0], b[0]);
     const w1 = Math.min(a[1], b[1]);
+    thin.surface = KIT_FACE.paving; // Gull Britannia: (groundeye) its grit and stains (landmarks.ts kitFaces)
     flat(thin, [point(s, w0), point(s, w1), point(s + P.course, w1), point(s + P.course, w0)], top + 0.01, k % 2 ? C.paving : C.pavingB);
+    thin.surface = KIT_FACE.plain;
     flat(thin, [point(s, w0), point(s, w1), point(s + 0.02, w1), point(s + 0.02, w0)], top + 0.013, C.pavingJoint);
     reached = s + P.course;
     if (!run) run = { s, w0, w1 };

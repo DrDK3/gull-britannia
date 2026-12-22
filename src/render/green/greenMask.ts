@@ -44,6 +44,20 @@ export const LAWNS: readonly { name: string; ring: readonly [number, number][] }
   ...COLLEGE_LAWNS,
 ];
 
+/**
+ * Gull Britannia: (groundeye; Y-10, D167) grass that is painted and nothing else: no tree, bed or plan reads it (they read
+ * `LAWNS`). The corner of Coronation Park that ran down to the turn of the road before the Floating Bridge Inn on the
+ * sheet of about 1960, where today's lanes leave a sheet of tar (docs/1967/groundeye.md).
+ */
+export const VERGES: readonly { name: string; ring: readonly [number, number][] }[] = [
+  {
+    name: "Coronation Park's corner by the Floating Bridge Inn",
+    ring: [
+      [-291, 923], [-274, 923], [-266, 919], [-259.5, 914], [-255.5, 908], [-253, 898], [-262, 892], [-300, 893],
+    ],
+  },
+];
+
 /** Is (e, n) inside the ring (even-odd rule)? */
 export function inRing(ring: readonly (readonly [number, number])[], e: number, n: number): boolean {
   let inside = false;
@@ -110,7 +124,8 @@ export function buildGreenMask(input: MaskInput, box: MaskBox = GREEN_BOX): Uint
     }
   }
   // Lawns: only cells whose box overlaps a lawn's box are tested.
-  const lawnBoxes = LAWNS.map((l) => {
+  const mown = [...LAWNS, ...VERGES]; // Gull Britannia: (groundeye)
+  const lawnBoxes = mown.map((l) => {
     const es = l.ring.map((p) => p[0]);
     const ns = l.ring.map((p) => p[1]);
     return [Math.min(...es), Math.max(...es), Math.min(...ns), Math.max(...ns)] as const;
@@ -157,9 +172,9 @@ export function buildGreenMask(input: MaskInput, box: MaskBox = GREEN_BOX): Uint
       const e = e0 + (i + 0.5) * cell;
       const k = j * nx + i;
       let lawn = 0;
-      for (let l = 0; l < LAWNS.length; l++) {
+      for (let l = 0; l < mown.length; l++) {
         const bx = lawnBoxes[l]!;
-        if (e >= bx[0] && e <= bx[1] && n >= bx[2] && n <= bx[3] && inRing(LAWNS[l]!.ring, e, n)) lawn = 255;
+        if (e >= bx[0] && e <= bx[1] && n >= bx[2] && n <= bx[3] && inRing(mown[l]!.ring, e, n)) lawn = 255;
       }
       const plot = !lawn && town[k] && !footprint[k] && plotAt(e, n) ? 255 : 0;
       out[k * 4] = lawn;
