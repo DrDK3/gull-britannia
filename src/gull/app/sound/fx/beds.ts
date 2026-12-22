@@ -267,7 +267,7 @@ export const BED_DEFS: Record<string, BedDef> = {
   bed_wind: {
     layers: [
       { tex: 'wind_lo', db: -20, dbTone: -8, filter: { type: 'bandpass', f: 300, fTone: 800, q: 0.6 } },
-      { tex: 'wind_hi', db: -40, dbTone: -22, filter: { type: 'bandpass', f: 1400, fTone: 2600, q: 1.2 } },
+      { tex: 'wind_hi', db: -34, dbTone: -18, filter: { type: 'bandpass', f: 1400, fTone: 2600, q: 1.2 } },
     ],
   },
   bed_air: { layers: [{ tex: 'air', db: -32, dbTone: -10, filter: { type: 'bandpass', f: 350, fTone: 1750, q: 0.6 } }] },
@@ -316,8 +316,8 @@ export const BED_DEFS: Record<string, BedDef> = {
   bed_fog: { layers: [{ tex: 'hush', db: -24, filter: { type: 'lowpass', f: 220 } }], events: [{ name: 'fog_signal', every: [20, 32], gainDb: -4 }] },
   bed_gale: {
     layers: [
-      { tex: 'howl', db: -24, dbTone: -12, filter: { type: 'bandpass', f: 380, fTone: 700, q: 2.5 } },
-      { tex: 'howl_hi', db: -40, dbTone: -28, filter: { type: 'bandpass', f: 900, fTone: 1500, q: 6 } },
+      { tex: 'howl', db: -12, dbTone: 0, filter: { type: 'bandpass', f: 380, fTone: 700, q: 2.5 } },
+      { tex: 'howl_hi', db: -30, dbTone: -18, filter: { type: 'bandpass', f: 900, fTone: 1500, q: 6 } },
     ],
   },
   src_sub: { layers: [{ tex: 'gen', db: -18, rateTone: 1.4, filter: { type: 'lowpass', f: 400, fTone: 900 } }, { tex: 'gen_b', db: -24, rateTone: 1.4 }] },
