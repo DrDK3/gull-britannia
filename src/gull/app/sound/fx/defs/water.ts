@@ -111,6 +111,18 @@ export function lap(sr: number, r: Rng, hollow = between(r, 170, 340), clop = 1)
   mixInto(out, c, rise * sr, 0.5 * clop);
   bubbles(out, sr, r, rise, rise + 0.3, 5 + Math.floor(r() * 10), 450, 2200, 0.06, 2);
   bubbles(out, sr, r, rise + 0.25, 1.15, 3 + Math.floor(r() * 6), 1500, 3500, 0.025, 1);
+  // (habitat) The wet of it, which was missing: nothing of a lap lay above 3 kHz, so it was a knock and not water. The
+  // broken lip hisses as it runs along the stones, and drops fall back. One lap in four has a second behind it.
+  const wet = white(Math.ceil(0.7 * sr), r);
+  filter(wet, sr, 'bp', (t) => 5200 - 2600 * Math.min(1, t / 0.5), 0.6);
+  shape(wet, sr, between(r, 0.02, 0.09), between(r, 0.08, 0.2));
+  mixInto(out, wet, rise * sr, between(r, 0.02, 0.07) * clop);
+  grains(out, sr, r, rise + 0.05, 1.1, 6 + Math.floor(r() * 16), 2500, 9000, 0.03, 0.003);
+  if (r() < 0.25) {
+    const at = rise + between(r, 0.3, 0.5);
+    mixInto(out, slap(sr, r, between(r, 4, 8), between(r, 1400, 2600)), at * sr, 0.15 * clop);
+    bubbles(out, sr, r, at, at + 0.25, 4 + Math.floor(r() * 6), 500, 2400, 0.05, 2);
+  }
   return out;
 }
 
@@ -141,8 +153,8 @@ export const WATER_FX: Record<string, FxDef> = {
   plop: { sr: 32000, len: 0.45, takes: 5, loud: -22, spread: { rate: 0.1, gain: 2, bright: 0.2 }, make: (sr, r) => plop(sr, r) },
   paddle: { len: 0.3, takes: 6, loud: -28, spread: { rate: 0.08, gain: 2, bright: 0.2 }, make: (sr, r) => paddle(sr, r) },
   skim: { sr: 32000, len: 0.55, takes: 4, loud: -22, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => skim(sr, r) },
-  lap: { len: 1.3, takes: 8, sr: 22050, loud: -26, spread: { rate: 0.1, gain: 3, bright: 0.3 }, make: (sr, r) => lap(sr, r) },
-  lap_hull: { len: 1.3, takes: 6, sr: 22050, loud: -26, spread: { rate: 0.1, gain: 3, bright: 0.3 }, make: (sr, r) => lapHull(sr, r) },
+  lap: { len: 1.3, takes: 14, sr: 32000, loud: -26, spread: { rate: 0.1, gain: 3, bright: 0.3 }, make: (sr, r) => lap(sr, r) },
+  lap_hull: { len: 1.3, takes: 10, sr: 32000, loud: -26, spread: { rate: 0.1, gain: 3, bright: 0.3 }, make: (sr, r) => lapHull(sr, r) },
   drip: { sr: 32000, len: 0.3, takes: 5, loud: -26, spread: { rate: 0.12, gain: 2 }, make: (sr, r) => drip(sr, r) },
   mud_pop: { len: 0.15, takes: 6, loud: -28, spread: { rate: 0.2, gain: 3 }, make: (sr, r) => mudPop(sr, r) },
 };

@@ -5,18 +5,21 @@
  *   npx tsx tools/foley/render.ts <outdir> reel <title> <name> […]   one file: each sound three times (three takes),
  *                                                                     with the spread a play has, a second apart
  *   npx tsx tools/foley/render.ts <outdir> group <group>             a reel of one family (recipes.ts groups)
- *   npx tsx tools/foley/render.ts <outdir> scene <quay|river|moorings|street|wood|below> [seconds]
+ *   npx tsx tools/foley/render.ts <outdir> scene <name|all> [seconds]         (names: scene.ts SCENES)
  *                                                                     a scene: the beds and their scattered sounds
  *                                                                     mixed as the engine mixes them (scene.ts)
+ *   npx tsx tools/foley/render.ts <outdir> journey                    two minutes and a half on the wing through every
+ *                                                                     kind of place, on the real town (journey.ts)
  *
  * Everything here is the game's own code (src/gull/app/sound/fx/), run in Node.
  */
 import { bakeAll, type Baked } from '../../src/gull/app/sound/fx/bake';
 import { FX } from '../../src/gull/app/sound/fx/index';
-import { integrated, truePeak } from '../../src/gull/app/sound/fx/loudness';
+import { integrated, octaveBands, truePeak } from '../../src/gull/app/sound/fx/loudness';
 import { rng } from '../../src/gull/app/sound/fx/rng';
 import { RECIPES } from '../../src/gull/app/sound/recipes';
-import { renderScene, SCENES, type Stem } from './scene';
+import { STRETCH_S, renderMoments, renderScene, SCENES, type Rendered } from './scene';
+import { journey, WAYPOINTS } from './journey';
 import { mp3Beside, resample, writeWav } from './wav';
 
 const OUT_SR = 48000;
@@ -95,17 +98,38 @@ if (mode === 'sound') {
   reel(`reel-${g}`, Object.keys(FX).filter((n) => (RECIPES[n]?.group ?? 'world') === g));
 } else if (mode === 'scene') {
   const name = rest[0]!;
-  if (!SCENES[name]) {
+  if (name !== 'all' && !SCENES[name]) {
     console.error(`scenes: ${Object.keys(SCENES).join(', ')}`);
     process.exit(2);
   }
   const secs = +(rest[1] ?? 60);
-  const stems: Stem[] = [];
-  const { L, R } = renderScene(name, secs, OUT_SR, stems);
-  save(`${outdir}/scene-${name}.wav`, L, R);
-  // Which bed is how loud, and how busy (the lead, O-80): the loudest first.
-  for (const st of stems.sort((a, b) => b.rmsDb - a.rmsDb)) console.log(`  ${st.bed.padEnd(16)} ${st.rmsDb.toFixed(1).padStart(6)} dB  ${String(st.events).padStart(3)} sounds in ${secs} s`);
+  for (const nm of name === 'all' ? Object.keys(SCENES) : [name]) {
+    const x = renderScene(nm, secs, OUT_SR);
+    save(`${outdir}/scene-${nm}.wav`, x.L, x.R);
+    // Which bed is how loud, and how busy (the lead, O-80): the loudest first.
+    for (const st of x.stems.sort((a, b) => b.rmsDb - a.rmsDb)) console.log(`  ${st.bed.padEnd(16)} ${st.rmsDb.toFixed(1).padStart(6)} dB  ${String(st.events).padStart(3)} sounds in ${secs} s`);
+    figures(x);
+  }
+} else if (mode === 'journey') {
+  const j = journey();
+  const x = renderMoments(j.moment, j.shots, j.secs, OUT_SR, 0x7017);
+  save(`${outdir}/journey.wav`, x.L, x.R);
+  figures(x);
+  // The three loudest beds of each stretch, and where the gull is.
+  for (let i = 0; i * STRETCH_S < j.secs; i++) {
+    const at = WAYPOINTS.filter((w) => w.t <= (i + 0.5) * STRETCH_S).pop()!;
+    const top = x.stems.filter((s) => s.by[i]! > -70).sort((a, b) => b.by[i]! - a.by[i]!).slice(0, 4);
+    const lufs = integrated([x.L.subarray(i * STRETCH_S * OUT_SR, (i + 1) * STRETCH_S * OUT_SR), x.R.subarray(i * STRETCH_S * OUT_SR, (i + 1) * STRETCH_S * OUT_SR)], OUT_SR);
+    console.log(`  ${String(i * STRETCH_S).padStart(3)} s  ${at.place.padEnd(34)} ${lufs.toFixed(1)} LUFS  ${top.map((s) => `${s.bed} ${s.by[i]!.toFixed(0)}`).join(', ')}`);
+  }
 } else {
   console.error(`unknown mode ${mode}`);
   process.exit(2);
+}
+
+/** A render's spectrum by octave (dB under the loudest) and how soon a take came round again. */
+function figures(x: Rendered): void {
+  const oct = octaveBands(x.L, OUT_SR);
+  const top = Math.max(...oct);
+  console.log(`  octaves from 63 Hz: ${oct.map((v) => (v - top).toFixed(0)).join(' / ')} dB;  soonest a take came again: ${x.again.name ? `${x.again.name}, ${x.again.s.toFixed(1)} s` : 'none'}`);
 }

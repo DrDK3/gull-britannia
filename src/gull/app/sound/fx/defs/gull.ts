@@ -81,17 +81,41 @@ function kyowRun(out: Buf, sr: number, r: Rng, at: number, count: number, pitch:
   return t;
 }
 
-/** The player's call: a head-down note, then three or four kyows coming up. */
-function squawk(sr: number, r: Rng): Buf {
+/**
+ * The player's call. (habitat) Eight that differ in what is said, not only in pitch: a head-down note and three or
+ * four kyows; a run with no low note; one long kyow and two short; a call that climbs; two, a breath, and two more.
+ */
+function squawk(sr: number, r: Rng, take: number): Buf {
   const out = buf(sr, 1.6);
-  const pitch = near(r, 1, 0.03);
-  let t = 0;
-  if (r() < 0.75) {
+  const pitch = near(r, 1, 0.05);
+  const low = (at: number, g = 0.55) => {
     const d = between(r, 0.16, 0.22);
-    mixInto(out, headDown(sr, r, d, pitch), 0, 0.55);
-    t = d + 0.05;
+    mixInto(out, headDown(sr, r, d, pitch), at * sr, g);
+    return at + d + 0.05;
+  };
+  switch (take % 5) {
+    case 0:
+      kyowRun(out, sr, r, low(0), 3 + (r() < 0.45 ? 1 : 0), pitch);
+      break;
+    case 1:
+      kyowRun(out, sr, r, 0, 4, pitch * 1.04);
+      break;
+    case 2: {
+      const d = between(r, 0.34, 0.42);
+      mixInto(out, kyow(sr, r, d, pitch, between(r, 0.3, 0.6), 1.1), 0, 1);
+      kyowRun(out, sr, r, d + 0.09, 2 + (r() < 0.4 ? 1 : 0), pitch * 0.97, 0.85);
+      break;
+    }
+    case 3: {
+      let t = low(0, 0.5);
+      for (let i = 0; i < 3; i++) t = kyowRun(out, sr, r, t, 1, pitch * (0.92 + 0.07 * i), 0.7 + 0.15 * i);
+      break;
+    }
+    default: {
+      const t = kyowRun(out, sr, r, 0, 2, pitch);
+      kyowRun(out, sr, r, t + between(r, 0.12, 0.2), 2, pitch * between(r, 0.94, 1.05), 0.9);
+    }
   }
-  kyowRun(out, sr, r, t, 3 + (r() < 0.45 ? 1 : 0), pitch);
   return out;
 }
 
@@ -221,12 +245,42 @@ function kyowRunAlone(sr: number, r: Rng, count: number, pitch: number): Buf {
   return out;
 }
 
-/** A call heard across the harbour: the air has taken the top off it. */
-function farCall(sr: number, r: Rng): Buf {
-  const kind = r();
-  const c = kind < 0.55 ? kyowRunAlone(sr, r, 3 + Math.floor(r() * 3), near(r, 1, 0.08)) : kind < 0.85 ? mew(sr, r) : longCall(sr, r);
-  soften(c, sr, 3200);
-  return filter(c, sr, 'hp', 500, 0.6);
+/**
+ * A call heard across the harbour. (habitat) It was the same three kyows cut off at 3.2 kHz here and again by the air
+ * for its distance (mix.ts airAt), so every gull was dull and alike. Now the air does the dulling, and there is a bird
+ * for each thing a gull says: the long call, a run, one kyow or two, a mew, a mew twice over, a young one's whistle,
+ * the alarm.
+ */
+function farCall(sr: number, r: Rng, take: number): Buf {
+  const pitch = near(r, 1, 0.09);
+  let c: Buf;
+  switch (take % 7) {
+    case 0:
+      c = longCall(sr, r, pitch);
+      break;
+    case 1:
+      c = kyowRunAlone(sr, r, 3 + Math.floor(r() * 3), pitch);
+      break;
+    case 2:
+      c = kyow(sr, r, between(r, 0.26, 0.4), pitch, between(r, 0, 0.4));
+      break;
+    case 3:
+      c = mew(sr, r, pitch);
+      break;
+    case 4:
+      c = beg(sr, r);
+      break;
+    case 5: {
+      c = buf(sr, 2.2);
+      mixInto(c, mew(sr, r, pitch), 0, 1);
+      mixInto(c, mew(sr, r, pitch * between(r, 0.92, 1)), between(r, 0.85, 1.2) * sr, 0.8);
+      break;
+    }
+    default:
+      c = alarm(sr, r, pitch);
+  }
+  soften(c, sr, 9000);
+  return filter(c, sr, 'hp', 450, 0.6);
 }
 
 // ------------------------------------------------------------------ wings and body
@@ -234,17 +288,17 @@ function farCall(sr: number, r: Rng): Buf {
 /** One wingbeat: the downstroke's push of air, a softer, higher upstroke, the feathers settling. `hard` for a take-off. */
 export function wingbeat(sr: number, r: Rng, hard = 0): Buf {
   const out = buf(sr, 0.4);
-  const down = between(r, 0.13, 0.17) * (1 - 0.15 * hard);
-  mixInto(out, whoosh(sr, down, between(r, 260, 320), between(r, 520, 700), 0.7, down * 0.35, 0.35 + 0.2 * hard, r), 0, 1 + 0.5 * hard);
+  const down = between(r, 0.115, 0.185) * (1 - 0.15 * hard);
+  mixInto(out, whoosh(sr, down, between(r, 230, 350), between(r, 460, 780), between(r, 0.55, 0.85), down * between(r, 0.27, 0.45), 0.35 + 0.2 * hard, r), 0, 1 + 0.5 * hard);
   // The low push under it: the air the wing moves.
   const low = brown(Math.ceil(down * sr), r);
   soften(low, sr, 240);
   filter(low, sr, 'hp', 90, 0.7);
   shape(low, sr, down * 0.3, down * 0.25);
-  mixInto(out, low, 0, 0.5 + 0.4 * hard);
+  mixInto(out, low, 0, between(r, 0.35, 0.65) + 0.4 * hard);
   const upAt = down + between(r, 0.02, 0.05);
   const up = between(r, 0.08, 0.11);
-  mixInto(out, whoosh(sr, up, between(r, 900, 1100), between(r, 1300, 1700), 1.1, up * 0.4, 0.55, r), upAt * sr, 0.28 + 0.15 * hard);
+  mixInto(out, whoosh(sr, up, between(r, 900, 1100), between(r, 1300, 1700), 1.1, up * 0.4, 0.55, r), upAt * sr, between(r, 0.14, 0.36) + 0.15 * hard);
   // The primaries' tips flicking at the bottom of the stroke.
   grains(out, sr, r, down * 0.7, down + 0.03, Math.round(3 + 8 * hard), 2500, 6500, 0.05 + 0.05 * hard, 0.004);
   return out;
@@ -400,14 +454,14 @@ const step = (m: string, len: number, force: number, loud: number): FxDef => ({
 });
 
 export const GULL_FX: Record<string, FxDef> = {
-  squawk: { len: 1.6, takes: 5, loud: -16, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => squawk(sr, r) },
-  long_call: { len: 3.2, takes: 4, loud: -16, spread: { rate: 0.04, gain: 1 }, make: (sr, r) => longCall(sr, r) },
-  gull_mew: { len: 0.8, takes: 4, loud: -18, spread: { rate: 0.05, gain: 1.5 }, make: (sr, r) => mew(sr, r) },
-  gull_alarm: { len: 1.2, takes: 4, loud: -17, spread: { rate: 0.04, gain: 1.5 }, make: (sr, r) => alarm(sr, r) },
-  gull_beg: { len: 1.3, takes: 3, loud: -22, spread: { rate: 0.04, gain: 1.5 }, make: (sr, r) => beg(sr, r) },
+  squawk: { sr: 32000, len: 1.6, takes: 10, loud: -16, spread: { rate: 0.03, gain: 1 }, make: (sr, r, k) => squawk(sr, r, k) },
+  long_call: { sr: 32000, len: 3.2, takes: 5, loud: -16, spread: { rate: 0.04, gain: 1 }, make: (sr, r) => longCall(sr, r) },
+  gull_mew: { sr: 32000, len: 0.8, takes: 8, loud: -18, spread: { rate: 0.05, gain: 1.5 }, make: (sr, r) => mew(sr, r) },
+  gull_alarm: { sr: 32000, len: 1.2, takes: 4, loud: -17, spread: { rate: 0.04, gain: 1.5 }, make: (sr, r) => alarm(sr, r) },
+  gull_beg: { sr: 32000, len: 1.3, takes: 3, loud: -22, spread: { rate: 0.04, gain: 1.5 }, make: (sr, r) => beg(sr, r) },
   flock: { len: 2.0, takes: 4, stereo: true, loud: -16, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => flock(sr, r, 4 + Math.floor(r() * 3), 2.0) },
-  gull_far: { sr: 16000, len: 3.2, takes: 6, loud: -24, spread: { rate: 0.06, gain: 2, bright: 0.3 }, make: (sr, r) => farCall(sr, r) },
-  flap: { sr: 32000, len: 0.4, takes: 6, loud: -24, spread: { rate: 0.08, gain: 1.5, bright: 0.3 }, make: (sr, r) => wingbeat(sr, r, 0) },
+  gull_far: { sr: 32000, len: 3.2, takes: 14, loud: -24, spread: { rate: 0.06, gain: 2, bright: 0.3 }, make: (sr, r, k) => farCall(sr, r, k) },
+  flap: { sr: 32000, len: 0.4, takes: 12, loud: -24, spread: { rate: 0.08, gain: 1.5, bright: 0.3 }, make: (sr, r) => wingbeat(sr, r, 0) },
   takeoff: { sr: 32000, len: 1.2, takes: 4, loud: -20, spread: { rate: 0.05, gain: 1 }, make: (sr, r) => takeoff(sr, r) },
   land: { len: 0.55, takes: 4, loud: -22, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => land(sr, r) },
   bonk: { sr: 32000, len: 0.5, takes: 4, loud: -18, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => bonk(sr, r) },

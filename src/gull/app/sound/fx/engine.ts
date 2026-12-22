@@ -14,12 +14,13 @@
 import type { V3 } from '../../../game/world';
 import { LOOPS, RECIPES } from '../recipes';
 import type { LoopHandle, Synth } from '../synth';
-import { BED_DEFS, farAt, farGain, texturesOf, type BedDef, type BedEvent, type BedLayer } from './beds';
+import { BED_DEFS, texturesOf, type BedDef, type BedEvent, type BedLayer } from './beds';
 import type { Room } from './hall';
 import { FX } from './index';
 import { BUS_DB, DUCK_DB, DUCK_S, FX_TRIM_DB, airAt, busOf, doppler, fallOff, panAt, sendAt, type Bus } from './mix';
 import { rng, type Rng } from './rng';
 import type { FxStore } from './store';
+import { TakeBag, firstGap, gapOf, heardAt, spellFrom, strew, type Spell } from './strew';
 
 /** One-shots sounding at once, at most. */
 export const VOICE_CAP = 24;
@@ -63,8 +64,8 @@ interface PlayingBed {
   nodes: AudioNode[];
   /** When each scattered one-shot is next due. */
   next: number[];
-  /** (the lead, O-80) Each scattered sound's spell: calling or quiet, until when, and from which side. */
-  spell: { on: boolean; until: number; pan: number }[];
+  /** (the lead, O-80) Each scattered sound's spell: calling or quiet, until when, and from where (strew.ts). */
+  spell: Spell[];
   gain: number;
   panNow: number;
   lpNow: number;
@@ -101,7 +102,7 @@ export class Engine {
   private voices: Voice[] = [];
   private beds = new Map<string, PlayingBed>();
   private pending: Pending[] = [];
-  private lastTake = new Map<string, number>();
+  private readonly bag = new TakeBag();
   private readonly r: Rng;
   /** Nodes made for voices and beds and not yet taken apart, and the most at once. */
   alive = 0;
@@ -260,11 +261,8 @@ export class Engine {
       this.onPlayed?.(name);
       return true;
     }
-    // A take, never the same one twice running.
-    let k = Math.floor(this.r() * takes.length);
-    if (takes.length > 1 && k === this.lastTake.get(name)) k = (k + 1) % takes.length;
-    this.lastTake.set(name, k);
-    const buf = takes[k]!;
+    // A take, never one of the last few.
+    const buf = takes[this.bag.next(name, takes.length, this.r)]!;
     const src = ctx.createBufferSource();
     src.buffer = buf;
     src.playbackRate.value = rate;
@@ -432,9 +430,9 @@ export class Engine {
         src.start(t, this.r() * b.duration);
         bed.layers.push({ L, src, g, f });
       }
-      bed.next = (def.events ?? []).map((e) => t + e.every[0] * this.r() + this.r() * (e.every[1] - e.every[0]) * 0.5);
+      bed.next = (def.events ?? []).map((e) => t + firstGap(e, this.r));
       // A spell begins part of the way through, on or off by how long each lasts.
-      bed.spell = (def.events ?? []).map((e) => this.spellFrom(e, t, true));
+      bed.spell = (def.events ?? []).map((e) => spellFrom(e, t, this.r, true));
     }
     // Every effect the bed scatters, baked ahead.
     for (const e of def?.events ?? []) this.store.want('fx', e.name);
@@ -442,29 +440,9 @@ export class Engine {
     return bed;
   }
 
-  /** The next spell of a scattered sound: on or off, how long, and from which side. */
-  private spellFrom(e: BedEvent, t: number, first: boolean, was?: boolean): { on: boolean; until: number; pan: number } {
-    const pan = (this.r() * 2 - 1) * (e.pan ?? 0);
-    if (!e.spell) return { on: true, until: Infinity, pan };
-    const mid = (x: [number, number]) => (x[0] + x[1]) / 2;
-    const on = first ? this.r() < mid(e.spell.on) / (mid(e.spell.on) + mid(e.spell.off)) : !was;
-    const [lo, hi] = on ? e.spell.on : e.spell.off;
-    return { on, until: t + (lo + this.r() * (hi - lo)) * (first ? this.r() : 1), pan };
-  }
-
-  /** One of a bed's scattered sounds (or a burst of them), at `at` on the clock. */
-  private scatter(a: PlayingBed, e: BedEvent, sp: { pan: number }, at: number, level: number): void {
-    const n = e.burst ? e.burst[0] + Math.floor(this.r() * (e.burst[1] - e.burst[0] + 1)) : 1;
-    // In a spell the calls come from one side, a little about it; otherwise from anywhere.
-    const pan = e.spell ? Math.max(-1, Math.min(1, sp.pan + (this.r() * 2 - 1) * 0.12)) : (this.r() * 2 - 1) * (e.pan ?? 0);
-    const d = e.far ? farAt(e.far, this.r()) : 0;
-    const farDb = e.far ? 20 * Math.log10(farGain(d, e.far[0])) : 0;
-    let t = at;
-    for (let j = 0; j < n; j++) {
-      const rate = e.rate ? e.rate[0] + this.r() * (e.rate[1] - e.rate[0]) : 1;
-      this.play(e.name, undefined, e.gainDb + farDb, rate, { node: a.level, pan: a.pan ? 0 : pan, level, lp: e.far ? airAt(d) : undefined }, t);
-      if (e.gap) t += e.gap[0] + this.r() * (e.gap[1] - e.gap[0]);
-    }
+  /** One of a bed's scattered sounds (or a burst of them), at `at` on the clock, by the rules of strew.ts. */
+  private scatter(a: PlayingBed, e: BedEvent, sp: Spell, at: number, level: number): void {
+    for (const s of strew(e, sp, this.listenerYaw, this.r)) this.play(s.name, undefined, s.gainDb, s.rate, { node: a.level, pan: a.pan ? 0 : s.pan, level, lp: s.lp }, at + s.dt);
   }
 
   private steerBed(a: PlayingBed, w: BedWant & { g: number; pan: number; d: number }, t: number): void {
@@ -528,10 +506,10 @@ export class Engine {
       if (k !== undefined) this.applyTone(a, k, 1, t, false);
     }
     for (const e of a.def?.events ?? []) {
-      let sp = this.spellFrom(e, from, true);
-      for (let t = from + e.every[0] * this.r(); t < to - 0.5; t += e.every[0] + this.r() * (e.every[1] - e.every[0])) {
-        while (t >= sp.until) sp = this.spellFrom(e, sp.until, false, sp.on);
-        if (sp.on && (e.toneMin === undefined || tone >= e.toneMin)) this.scatter(a, e, sp, t, gain);
+      let sp = spellFrom(e, from, this.r, true);
+      for (let t = from + firstGap(e, this.r); t < to - 0.5; t += gapOf(e, this.r)) {
+        while (t >= sp.until) sp = spellFrom(e, sp.until, this.r, false, sp.on);
+        if (sp.on && heardAt(e, tone)) this.scatter(a, e, sp, t, gain);
       }
     }
     this.stopBed(a, to - 0.4);
@@ -571,14 +549,14 @@ export class Engine {
         // The spell turns: calling, then quiet, then calling from somewhere else.
         let sp = a.spell[i]!;
         if (now >= sp.until) {
-          sp = a.spell[i] = this.spellFrom(e, now, false, sp.on);
-          if (sp.on) a.next[i] = now + this.r() * e.every[0];
+          sp = a.spell[i] = spellFrom(e, now, this.r, false, sp.on);
+          if (sp.on) a.next[i] = now + firstGap(e, this.r);
         }
         const due = a.next[i]!;
         if (due > now + 0.1) continue;
         const at = Math.max(due, now + 0.01);
-        a.next[i] = at + e.every[0] + this.r() * (e.every[1] - e.every[0]);
-        if (!sp.on || a.gain < 0.02 || (e.toneMin !== undefined && a.tone < e.toneMin)) continue;
+        a.next[i] = at + gapOf(e, this.r);
+        if (!sp.on || a.gain < 0.02 || !heardAt(e, a.tone)) continue;
         this.scatter(a, e, sp, at, a.gain);
       }
     }

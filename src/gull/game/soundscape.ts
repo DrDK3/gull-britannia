@@ -65,6 +65,17 @@ export interface SceneState {
   built?: number;
   people?: number;
   clear?: number;
+  /**
+   * (habitat) What else a place is, each 0 to 1, read by SoundWatch from the world: `field`, open upland (land well
+   * over the river with neither roofs nor trees); `mud`, how much of the ground about is a creek's or a bank's flat
+   * between the tides, covered or not, and `bare` how much of it the tide has left; `surf`, how near the sea's edge is
+   * (rock or beach south of the castles); `quay`, how much of the edge about is a quay and not a bank.
+   */
+  field?: number;
+  mud?: number;
+  bare?: number;
+  surf?: number;
+  quay?: number;
   /** Inside a hull (steel) or a room (an office). */
   indoors: 'no' | 'steel' | 'room';
   /** Mist (0 clear to 1 thick); dark (0 day to 1 night). */
@@ -114,19 +125,22 @@ export function bedsFor(s: SceneState): Bed[] {
   // (the lead, O-80) Lapping is the sound of an edge (a wall, a hull, a beach) heard from beside it: none in
   // mid-river, none from a roof's height. The owner: "the water sounds are too forward".
   const shore = s.shore ?? edgeOf(s.waterNear);
-  const lap = shore * (1 - smooth(s.height, LAP_HEARD_M[0], LAP_HEARD_M[1])) * outside * end;
+  // (habitat) A wall or a hull laps; bare mud does not, and the sea on rock is another thing (bed_surf).
+  const lap = shore * (1 - 0.8 * (s.mud ?? 0) * (s.bare ?? 0)) * (1 - 0.8 * (s.surf ?? 0)) * (1 - smooth(s.height, LAP_HEARD_M[0], LAP_HEARD_M[1])) * outside * end;
   if (lap > 0.02) out.push({ name: 'bed_water', gain: 0.9 * lap * (1 + 0.4 * gale), tone: clamp01(s.windKn / 20) });
   // Open water under a low gull: the wavelets' wash, up with the wind, and almost nothing in a calm.
   const wash = clamp01(s.waterNear * 1.2 - 0.2) * (1 - 0.6 * shore) * (1 - smooth(s.height, 6, 45)) * (0.12 + 0.88 * clamp01(s.windKn / 22)) * outside * end;
   if (wash > 0.02) out.push({ name: 'bed_river', gain: wash, tone: clamp01(s.windKn / 22) });
   // The town is its people: the murmur is heard where they are (quieter at night and in mist), not wherever there is
   // land. A scene with no count of them keeps the old rule.
-  const crowd = s.people === undefined ? 1 - s.waterNear : clamp01(s.people / CROWD_FULL);
-  const town = crowd * ground * (1 - 0.5 * s.dark) * (1 - 0.4 * s.mist) * (s.file === 'm3' ? 0.6 : 1);
-  if (town > 0.05) out.push({ name: 'bed_town', gain: 0.8 * town, tone: crowd });
+  const crowd = s.people === undefined ? 1 - s.waterNear : crowdOf(s.people);
+  const town = crowd * ground * (1 - 0.5 * s.dark) * (1 - 0.4 * s.mist) * (s.file === 'm3' ? 0.6 : 1) * (s.clear === undefined ? 1 : 1 - 0.6 * smooth(clear, 5, 30));
+  if (town > 0.05) out.push({ name: 'bed_town', gain: 0.9 * town, tone: crowd });
   // Leaves, where there are trees: up with the wind.
   const leaves = (s.trees ?? 0) * (0.3 + 0.7 * clamp01(s.windKn / 16)) * nearGround(clear * 1.6) * outside * end;
   if (leaves > 0.03) out.push({ name: 'bed_trees', gain: leaves, tone: clamp01(s.windKn / 20) });
+  // (habitat) What lives there: each kind of place has its own birds and its own work, by day and in clear weather.
+  out.push(...habitats(s, clear, crowd, ground, outside * end));
   // The weather's wind, everywhere outside: louder and brighter with the wind speed.
   out.push({ name: 'bed_wind', gain: (0.35 + 0.65 * wind) * outside * end, tone: wind });
   // The rush of the gull's own speed through the air (it is the gull's: indoors too, while flying).
@@ -139,7 +153,7 @@ export function bedsFor(s: SceneState): Bed[] {
   }
   // Other gulls: fewer at night, fewer inland (they are the harbour's), and none once it is over.
   const harbour = clamp01(0.4 + 0.6 * Math.max(clamp01(s.waterNear * 2), shore));
-  if (!s.over) out.push({ name: 'bed_gulls', gain: (1 - 0.7 * s.dark) * outside * (1 - 0.5 * smooth(s.height, 40, 150)) * harbour });
+  if (!s.over) out.push({ name: 'bed_gulls', gain: (1 - 0.7 * s.dark) * outside * (1 - 0.5 * smooth(s.height, 40, 150)) * harbour * (1 - 0.5 * (s.mud ?? 0)) });
   // Below decks.
   if (s.indoors === 'steel') out.push({ name: 'bed_hull', gain: 0.9 * end });
   // File 3: the mud at low water and the search through the boats.
@@ -207,6 +221,10 @@ export function bedsFor(s: SceneState): Bed[] {
         break;
       }
       // (foley) Fixed places with a life of their own: the yard at Sandquay, Kingswear station, the garrison's posts.
+      // (habitat) Jackdaws about a tower.
+      case 'tower':
+        if (!s.over) out.push({ name: 'bed_towers', key: `tower:${src.id}`, gain: 0.9 * dayOf(s) * outside, at });
+        break;
       case 'yard':
         if (s.dark < 0.5) out.push({ name: 'bed_yard', key: 'yard', gain: 0.9 * outside * end, at });
         break;
@@ -221,10 +239,65 @@ export function bedsFor(s: SceneState): Bed[] {
   return out.filter((b) => b.gain > 0.01);
 }
 
+/** How much of the day's birds is singing: none after dark, less in a mist. */
+function dayOf(s: SceneState): number {
+  return (1 - smooth(s.dark, 0.25, 0.7)) * (1 - 0.5 * clamp01(s.mist));
+}
+
+/**
+ * (habitat, O-80) The places by what lives and works in them. The owner: "the sounds don't change enough across various
+ * parts of land and water". Each bed is one kind of place and is silent in the others; two that overlap (a hedge
+ * between a garden and a field) share the ground between them by the senses' own shares.
+ */
+function habitats(s: SceneState, clear: number, crowd: number, ground: number, open: number): Bed[] {
+  if (s.over) return [];
+  const out: Bed[] = [];
+  const day = dayOf(s);
+  const wind = clamp01(s.windKn / 20);
+  const built = s.built ?? 0;
+  const trees = s.trees ?? 0;
+  const roofs = smooth(built, 0.15, 0.6);
+  // Birds call upward and carry: heard whole from thirty metres over them, and a third of it from a hundred and fifty.
+  const over = open * (1 - 0.7 * smooth(clear, 30, 150));
+  const add = (name: string, gain: number, tone?: number) => {
+    if (gain > 0.03) out.push({ name, gain, tone });
+  };
+  // Gardens and lanes: roofs without the crowd. The swifts are over every roof, crowd or none.
+  add('bed_gardens', roofs * (1 - crowd) * (1 - 0.6 * trees) * (1 - 0.7 * (s.quay ?? 0)) * over * day);
+  add('bed_roofs', roofs * over * day);
+  // A wood by day, and by night.
+  add('bed_wood', trees * over * day);
+  add('bed_night', smooth(s.dark, 0.4, 0.8) * Math.max(trees, 0.35 * roofs * (1 - crowd), 0.4 * (s.field ?? 0)) * over);
+  // The fields: grass in the wind, a lark, beasts.
+  add('bed_fields', (s.field ?? 0) * over * (0.35 + 0.65 * day), wind);
+  // A creek and its mud (tone: how much of it is bare). File 3 has a mud of its own, among people.
+  add('bed_creek', (s.mud ?? 0) * (1 - (s.sea ?? 0)) * (1 - 0.7 * (s.quay ?? 0)) * (0.55 + 0.45 * (s.bare ?? 0)) * open * (1 - 0.7 * smooth(s.height, 25, 130)) * (s.file === 'm3' ? 0.4 : 1) * (0.4 + 0.6 * day), clamp01(s.bare ?? 0));
+  // The quays: rope and timber, close by.
+  add('bed_quay', (s.shore ?? 0) * (s.quay ?? 0) * open * (1 - smooth(s.height, 8, 40)), wind);
+  // The river's reach: what goes about on it, a long way off.
+  const reach = clamp01(s.waterNear * 1.4 - 0.4) * (1 - (s.sea ?? 0)) * (1 - 0.8 * (s.mud ?? 0));
+  add('bed_reach', reach * open * (1 - 0.5 * smooth(s.height, 60, 180)) * (0.4 + 0.6 * day) * (1 - 0.5 * clamp01(s.mist)));
+  // The sea: each wave on the rocks, heard from the clifftop too, and the swell's long breath out in the Range.
+  add('bed_surf', (s.surf ?? 0) * open * (1 - 0.75 * smooth(s.height, 20, 140)), clamp01(s.windKn / 25));
+  add('bed_swell', (s.sea ?? 0) * clamp01(s.waterNear * 1.3 - 0.3) * open * (1 - 0.75 * smooth(s.height, 15, 120)), clamp01(s.windKn / 25));
+  // File 5's dawn: a thin chorus from the banks, through the mist.
+  if (s.file === 'm5') add('bed_dawn', 0.8 * open * (1 - smooth(s.dark, 0.5, 0.9)));
+  return out;
+}
+
 /** Lapping is heard from this height over the water (m) down: whole at the first, gone by the second. */
 export const LAP_HEARD_M: readonly [number, number] = [2.5, 16];
 /** The street's people within PEOPLE_M that make the town's murmur whole. */
-export const CROWD_FULL = 12;
+export const CROWD_FULL = 45;
+
+/**
+ * (habitat) How much of a crowd so many people within 55 m make, by the ratio and not the count, as an ear has it:
+ * two or three make none, half a dozen in a lane 0.3, a street's fourteen 0.55, the Embankment's 75 to 92 (read in the
+ * game) 1. Twelve were a full crowd before, so a lane and the Embankment murmured alike.
+ */
+export function crowdOf(people: number): number {
+  return clamp01((Math.log(1 + people / 3) / Math.log(1 + CROWD_FULL / 3) - 0.17) / 0.83);
+}
 export const PEOPLE_M = 55;
 
 /** How much of an edge a share of water is: none where all is water or all is land, whole where they are half and half. */
@@ -233,7 +306,14 @@ export function edgeOf(waterNear: number): number {
 }
 
 /** How wooded the ground about a place is (0 to 1): the app answers from the woods' own plan (sound/driver.ts). */
-export type LandSense = (e: number, n: number) => { trees: number };
+export type LandSense = (
+  e: number,
+  n: number,
+) => {
+  trees: number;
+  /** (habitat) The crowns' area as a share of the ground's: a garden's trees 0.3, a wood's 1 to 5. Their cells are roofs to the grid. */
+  cover?: number;
+};
 
 /** How muffled the world is (the cut-off of the air between the gull and everything else, Hz). */
 export function airCutoff(s: SceneState): number {
@@ -256,12 +336,18 @@ export function placeOf(s: SceneState): Place {
 }
 
 /** (foley) Places that sound of themselves, where they are (e, n, h): Sandquay's yard, Kingswear station, the garrison's posts. */
-export const PLACES: readonly { kind: 'yard' | 'station' | 'post'; id: string; pos: V3; reach: number }[] = [
+export const PLACES: readonly { kind: 'yard' | 'station' | 'post' | 'tower'; id: string; pos: V3; reach: number }[] = [
   { kind: 'yard', id: 'sandquay', pos: { e: -330, n: 1150, h: 4 }, reach: 220 },
   { kind: 'station', id: 'kingswear', pos: { e: 60, n: 80, h: 5 }, reach: 200 },
   { kind: 'post', id: 'station', pos: { e: -280, n: 404, h: 4.5 }, reach: 90 },
   { kind: 'post', id: 'sandquay', pos: { e: -336, n: 1182, h: 5 }, reach: 90 },
   { kind: 'post', id: 'kingswear', pos: { e: 57, n: 42, h: 5 }, reach: 90 },
+  // (habitat) Where jackdaws live: the church towers, the castle, the College's clock.
+  { kind: 'tower', id: 'saviours', pos: { e: -397, n: 346, h: 24 }, reach: 150 },
+  { kind: 'tower', id: 'thomas', pos: { e: 65, n: 53, h: 25 }, reach: 140 },
+  { kind: 'tower', id: 'castle', pos: { e: 535, n: -670, h: 16 }, reach: 160 },
+  { kind: 'tower', id: 'kingswear-castle', pos: { e: 960, n: -661, h: 14 }, reach: 140 },
+  { kind: 'tower', id: 'college', pos: { e: -639, n: 1002, h: 85 }, reach: 170 },
 ];
 
 // ------------------------------------------------------------------ watching the game
@@ -277,6 +363,8 @@ export interface SoundSubject {
     isWater(e: number, n: number): boolean;
     groundAt(e: number, n: number): number;
     surfaceAt(e: number, n: number): { h: number; water: boolean };
+    /** (habitat) Whether the tide reaches a place (World.tideReaches): a flat it reaches is mud. */
+    tideReaches?(e: number, n: number): boolean;
     platformUnder?(p: V3, r: number): { id: string } | undefined;
     readonly windSpec?: { speed: number } | undefined;
     /** What moves of itself (World.movers): handoff: (trains) the trains are heard where they are; (garrison) the tank. */
@@ -294,7 +382,21 @@ export interface SoundSubject {
 /** The place is read this often (s) and eased by this share each time; the sea begins south of the castles (n, m). */
 const SENSE_EVERY = 0.5;
 const SENSE_EASE = 0.35;
-const SEA_FROM_N: readonly [number, number] = [620, 900];
+// (habitat) The swell comes in between the castles: from 560 m south it is felt, and by 760 it is the sea.
+const SEA_FROM_N: readonly [number, number] = [560, 760];
+/** (habitat) Ground between these (m ODN) that the tide reaches is a flat: mud when it is bare. */
+const FLAT_ODN: readonly [number, number] = [-2.6, 2.3];
+/** (habitat) Upland begins and is whole at these heights over the water (m): the parks by the river are not fields. */
+const UPLAND_M: readonly [number, number] = [16, 45];
+/** (habitat) A quay's top lies between these (m ODN). */
+const QUAY_ODN: readonly [number, number] = [2.4, 5.5];
+/** (habitat) The share of sixteen points that find a roof in a street of houses: gardens and streets lie between. */
+const ROOFS_FULL = 0.4;
+/** (habitat) The surroundings' share of water is eased over about this long (s), so no bed flutters at an edge. */
+const WATER_EASE_S = 0.8;
+
+const SENSES = ['shore', 'sea', 'trees', 'built', 'people', 'field', 'mud', 'bare', 'surf', 'quay'] as const;
+type Senses = Record<(typeof SENSES)[number], number>;
 
 /** The kinds of prop that make a noise of their own. */
 const SOUNDING = new Set(['submarine', 'floating_bridge', 'dmu', 'launch', 'searchlight', 'boom', 'stores', 'winch']);
@@ -339,7 +441,8 @@ export class SoundWatch {
   private first = true;
   private mode = -1;
   /** (the lead, O-80) What the place is, read every SENSE_EVERY s and eased, so a bed never jumps at a boundary. */
-  private sense = { shore: 0, sea: 0, trees: 0, built: 0, people: 0 };
+  private sense: Senses = { shore: 0, sea: 0, trees: 0, built: 0, people: 0, field: 0, mud: 0, bare: 0, surf: 0, quay: 0 };
+  private water = -1;
   private senseAcc = Infinity;
 
   /** Forget everything (a new operation). */
@@ -356,22 +459,42 @@ export class SoundWatch {
     this.first = true;
     this.mode = -1;
     this.senseAcc = Infinity;
+    this.water = -1;
   }
 
-  /** What the place is: the water's edge, the sea, roofs, trees and people about the gull. */
-  private senses(m: SoundSubject, land?: LandSense): { shore: number; sea: number; trees: number; built: number; people: number } {
+  /** What the place is: the water's edge, the sea, roofs, trees and people about the gull; (habitat) fields, mud, surf and quays. */
+  private senses(m: SoundSubject, land?: LandSense): Senses {
     const g = m.gull;
     const w = m.world;
-    const ring = (R: number): number => {
-      let k = 0;
+    const level = w.waterLevel;
+    /** Eight points at R m: how many are water, how many a tidal flat (and bare), and the dry ones' ground. */
+    const ring = (R: number) => {
+      const out = { wet: 0, flat: 0, bare: 0, quay: 0, dry: 0, up: 0 };
       for (let i = 0; i < 8; i++) {
         const a = (i * Math.PI) / 4 + R;
-        if (w.isWater(g.pos.e + Math.sin(a) * R, g.pos.n + Math.cos(a) * R)) k++;
+        const e = g.pos.e + Math.sin(a) * R;
+        const n = g.pos.n + Math.cos(a) * R;
+        const wet = w.isWater(e, n);
+        const h = w.groundAt(e, n);
+        if (h > FLAT_ODN[0] && h < FLAT_ODN[1] && (wet || (w.tideReaches?.(e, n) ?? false))) {
+          out.flat++;
+          if (!wet) out.bare++;
+        }
+        if (wet) out.wet++;
+        else {
+          out.dry++;
+          out.up += h - level;
+          if (h > QUAY_ODN[0] && h < QUAY_ODN[1]) out.quay++;
+        }
       }
-      return k / 8;
+      return out;
     };
+    const r10 = ring(10);
+    const r28 = ring(28);
+    const r70 = ring(70);
+    const r140 = ring(140);
     // The edge: water and land both within a few metres, or within thirty.
-    const shore = Math.max(edgeOf(ring(10)), 0.6 * edgeOf(ring(28)));
+    const shore = Math.max(edgeOf(r10.wet / 8), 0.6 * edgeOf(r28.wet / 8));
     // Roofs: what stands more than a storey over its own ground, at sixteen points about the gull.
     let roofs = 0;
     for (const R of [16, 38]) {
@@ -382,11 +505,26 @@ export class SoundWatch {
         if (!w.isWater(e, n) && w.surfaceAt(e, n).h - w.groundAt(e, n) > 2.5) roofs++;
       }
     }
-    const trees = clamp01(land?.(g.pos.e, g.pos.n).trees ?? 0);
+    const about = land?.(g.pos.e, g.pos.n);
+    const trees = clamp01(about?.trees ?? 0);
     let people = 0;
     for (const mv of w.movers?.all ?? []) if (mv.kind === 'person' && Math.abs(mv.pose.e - g.pos.e) < PEOPLE_M && Math.hypot(mv.pose.e - g.pos.e, mv.pose.n - g.pos.n) < PEOPLE_M) people++;
-    // A wood's crowns are "roofs" to the grid: what is left when the trees are taken off is the town's.
-    return { shore, sea: smooth(-g.pos.n, SEA_FROM_N[0], SEA_FROM_N[1]), trees, built: clamp01(roofs / 16 - 0.8 * trees), people };
+    // A tree's crown is a "roof" to the grid (a third of its spread is solid, so 0.15 of its area): what is left when
+    // they are taken off is the town's.
+    const built = clamp01((roofs / 16 - 0.17 * (about?.cover ?? 4 * trees)) / ROOFS_FULL);
+    const sea = smooth(-g.pos.n, SEA_FROM_N[0], SEA_FROM_N[1]);
+    // Open upland: dry ground about, high over the river, with neither roofs nor a wood on it.
+    const dry = r10.dry + r28.dry + r70.dry;
+    const up = dry ? (r10.up + r28.up + r70.up) / dry : 0;
+    const field = (dry / 24) * smooth(up, UPLAND_M[0], UPLAND_M[1]) * (1 - smooth(built, 0.1, 0.5)) * (1 - trees);
+    // A creek's or a bank's flats, whether the tide is over them or not; and how much it has left.
+    const flat = r10.flat + r28.flat + r70.flat;
+    const mud = smooth(flat / 24, 0.2, 0.65);
+    const bare = flat ? (r10.bare + r28.bare + r70.bare) / flat : 0;
+    // The sea on its edge, the nearer the louder: a wave on rock is heard two hundred metres off.
+    const surf = sea * Math.max(edgeOf(r10.wet / 8), edgeOf(r28.wet / 8), 0.85 * edgeOf(r70.wet / 8), 0.6 * edgeOf(r140.wet / 8));
+    const quay = r10.dry + r28.dry ? (r10.quay + r28.quay) / (r10.dry + r28.dry) : 0;
+    return { shore, sea, trees, built, people, field, mud, bare, surf, quay };
   }
 
   step(m: SoundSubject, dt: number, land?: LandSense): { scene: SceneState; cues: Cue[] } {
@@ -531,13 +669,14 @@ export class SoundWatch {
     }
     if (w.isWater(g.pos.e, g.pos.n)) water += 2;
     const room = w.rooms.find((r) => inRoom(r, g.pos.e, g.pos.n, g.pos.h, 0.3));
+    this.water = this.water < 0 ? water / 10 : this.water + (water / 10 - this.water) * (1 - Math.exp(-dt / WATER_EASE_S));
     const vis = m.visibility();
     // (the lead, O-80) What the place is.
     this.senseAcc += dt;
     if (this.senseAcc >= SENSE_EVERY) {
       const now = this.senses(m, land);
       const k = this.senseAcc === Infinity ? 1 : SENSE_EASE;
-      for (const key of ['shore', 'sea', 'trees', 'built', 'people'] as const) this.sense[key] += (now[key] - this.sense[key]) * k;
+      for (const key of SENSES) this.sense[key] += (now[key] - this.sense[key]) * k;
       this.senseAcc = 0;
     }
     const scene: SceneState = {
@@ -548,12 +687,17 @@ export class SoundWatch {
       height: g.pos.h - w.waterLevel,
       // The wind where the gull is, but the weather is heard in a lee too (the gale over the roofs).
       windKn: Math.max(Math.hypot(g.wind.e, g.wind.n), 0.7 * ws) / KNOT,
-      waterNear: water / 10,
+      waterNear: this.water,
       shore: this.sense.shore,
       sea: this.sense.sea,
       trees: this.sense.trees,
       built: this.sense.built,
       people: this.sense.people,
+      field: this.sense.field,
+      mud: this.sense.mud,
+      bare: this.sense.bare,
+      surf: this.sense.surf,
+      quay: this.sense.quay,
       clear: Math.max(0, g.pos.h - Math.max(w.waterLevel, w.surfaceAt(g.pos.e, g.pos.n).h)),
       indoors: room ? (m.id === 'm4' ? 'steel' : 'room') : 'no',
       mist: vis === undefined ? 0 : clamp01(1 - vis / 1000),
@@ -626,4 +770,4 @@ export const WATCH_CUES = [
 ];
 
 /** Every bed name bedsFor can ask for. */
-export const SCAPE_BEDS = ['bed_water', 'bed_town', 'bed_wind', 'bed_air', 'bed_rigging', 'bed_gale', 'bed_gulls', 'bed_hull', 'bed_mud', 'bed_search', 'bed_fog', 'bed_boots', 'bed_boots_steel', 'src_sub', 'src_paddles', 'src_diesel', 'src_launch', 'src_motor', 'src_buoy', 'src_boom', 'src_tank', 'src_heli', 'src_road', 'bed_halyards', 'bed_stream', 'bed_yard', 'bed_station', 'bed_post', 'bed_river', 'bed_trees'];
+export const SCAPE_BEDS = ['bed_water', 'bed_town', 'bed_wind', 'bed_air', 'bed_rigging', 'bed_gale', 'bed_gulls', 'bed_hull', 'bed_mud', 'bed_search', 'bed_fog', 'bed_boots', 'bed_boots_steel', 'src_sub', 'src_paddles', 'src_diesel', 'src_launch', 'src_motor', 'src_buoy', 'src_boom', 'src_tank', 'src_heli', 'src_road', 'bed_halyards', 'bed_stream', 'bed_yard', 'bed_station', 'bed_post', 'bed_river', 'bed_trees', 'bed_gardens', 'bed_roofs', 'bed_towers', 'bed_wood', 'bed_night', 'bed_fields', 'bed_creek', 'bed_quay', 'bed_reach', 'bed_surf', 'bed_swell', 'bed_dawn'];

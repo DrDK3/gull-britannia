@@ -5,8 +5,8 @@
  */
 import { runJob, type Done, type Job, type JobKind } from './jobs';
 
-/** The most the store holds (bytes of sample data); past it the least lately used go. */
-export const CAP_BYTES = 36e6;
+/** The most the store holds (bytes of sample data); past it the least lately used go. (habitat) It was 36 MB, before there were birds. */
+export const CAP_BYTES = 64e6;
 
 export type StoreMode = 'worker' | 'idle' | 'sync';
 

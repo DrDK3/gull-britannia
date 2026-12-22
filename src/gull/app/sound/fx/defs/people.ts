@@ -153,8 +153,9 @@ export function talk(sr: number, r: Rng, len = 1.6, s: Speaker = anyone(r)): Buf
 
 /** Talk heard across a street or a harbour: duller and thinner. */
 function farTalk(sr: number, r: Rng): Buf {
-  const t = talk(sr, r, between(r, 1.0, 1.6));
-  soften(t, sr, 2200);
+  // (habitat) The air dulls it for its distance (mix.ts airAt): it was cut at 2.2 kHz here as well, twice over.
+  const t = talk(sr, r, between(r, 0.7, 2.0));
+  soften(t, sr, 6500);
   return filter(t, sr, 'hp', 250, 0.7);
 }
 
@@ -389,19 +390,19 @@ export const PEOPLE_FX: Record<string, FxDef> = {
   gasp: { len: 0.35, takes: 5, loud: -21, spread: { rate: 0.05, gain: 1.5 }, make: (sr, r) => gasp(sr, r) },
   whoop: { len: 0.55, takes: 4, loud: -18, spread: { rate: 0.05, gain: 1.5 }, make: (sr, r) => whoop(sr, r) },
   tell: { len: 0.45, takes: 4, loud: -22, spread: { rate: 0.05, gain: 1.5 }, make: (sr, r) => tell(sr, r) },
-  voice_far: { len: 1.6, takes: 10, sr: 22050, loud: -26, spread: { rate: 0.04, gain: 3 }, make: (sr, r) => farTalk(sr, r) },
+  voice_far: { len: 2.0, takes: 14, sr: 32000, loud: -26, spread: { rate: 0.04, gain: 3 }, make: (sr, r) => farTalk(sr, r) },
   shout_far: { len: 1.0, takes: 5, sr: 22050, loud: -22, spread: { rate: 0.05, gain: 2 }, make: (sr, r) => shoutFar(sr, r) },
   wireless: { len: 3.0, takes: 4, sr: 16000, loud: -28, spread: { rate: 0.02, gain: 2 }, make: (sr, r) => wireless(sr, r) },
   whistle: { sr: 32000, len: 0.9, takes: 5, loud: -18, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => whistle(sr, r) },
   whistle_far: { sr: 32000, len: 0.6, takes: 4, loud: -24, spread: { rate: 0.03, gain: 2 }, make: (sr, r) => whistleFar(sr, r) },
   guard_whistle: { sr: 32000, len: 1.15, takes: 3, loud: -18, spread: { rate: 0.02, gain: 1 }, make: (sr, r) => guardWhistle(sr, r) },
-  boot: { sr: 32000, len: 0.3, takes: 8, loud: -24, spread: { rate: 0.06, gain: 2, bright: 0.2 }, make: (sr, r) => boot(sr, r) },
+  boot: { sr: 32000, len: 0.3, takes: 12, loud: -24, spread: { rate: 0.06, gain: 2, bright: 0.2 }, make: (sr, r) => boot(sr, r) },
   boot_steel: { len: 0.45, takes: 6, loud: -24, spread: { rate: 0.06, gain: 2 }, make: (sr, r) => bootSteel(sr, r) },
   stomp: { sr: 32000, len: 0.3, takes: 4, loud: -20, spread: { rate: 0.05, gain: 1.5 }, make: (sr, r) => stomp(sr, r) },
   kick: { sr: 32000, len: 0.35, takes: 4, loud: -22, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => kick(sr, r) },
   throw: { sr: 32000, len: 0.5, takes: 4, loud: -21, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => thrown(sr, r) },
   bark: { len: 0.45, takes: 4, loud: -17, spread: { rate: 0.04, gain: 1.5 }, make: (sr, r) => bark(sr, r) },
-  dog_far: { len: 1.4, takes: 4, sr: 22050, loud: -26, spread: { rate: 0.05, gain: 2 }, make: (sr, r) => dogFar(sr, r) },
+  dog_far: { len: 1.4, takes: 8, sr: 22050, loud: -26, spread: { rate: 0.05, gain: 2 }, make: (sr, r) => dogFar(sr, r) },
   tea: { len: 1.0, takes: 4, loud: -22, spread: { rate: 0.03, gain: 1.5 }, make: (sr, r) => tea(sr, r) },
   samovar: { len: 2.2, takes: 3, sr: 22050, loud: -28, spread: { rate: 0.03, gain: 2 }, make: (sr, r) => samovar(sr, r) },
   kettle: { len: 2.6, takes: 3, sr: 22050, loud: -30, spread: { rate: 0.03, gain: 2 }, make: (sr, r) => kettle(sr, r) },

@@ -9,19 +9,31 @@ import type { GameAudio } from '../audio';
 
 const EVERY = 0.1;
 
-/** A wood's crowns within this of a place (m, a square's half side), and how many of them make a wood. */
+/** The crowns within this of a place are looked at (m, a square's half side). */
 const WOOD_M = 45;
-const WOOD_FULL = 110;
+/** (habitat) The crowns' area as a share of the ground's: gardens and hedges are under the first, a wood is whole at the second. */
+const WOOD_COVER: readonly [number, number] = [0.6, 1.5];
+
+/** How much of a wood a place is (0 to 1), by the share of its ground that crowns cover. */
+export function woodedness(cover: number): number {
+  const k = Math.max(0, Math.min(1, (cover - WOOD_COVER[0]) / (WOOD_COVER[1] - WOOD_COVER[0])));
+  return k * k * (3 - 2 * k);
+}
 
 /**
  * (the lead, O-80) How wooded a place is, from the woods' own plan (`Woodland.treesIn`): asked again only when the
- * gull has moved fifteen metres, since the plan is asked a box at a time.
+ * gull has moved fifteen metres, since the plan is asked a box at a time. (habitat) By how much of the ground the
+ * crowns cover, not by how many trees there are: a street of gardens has as many as a wood of oaks, and a quarter of
+ * their spread, and it sounded of leaves.
  */
-export function landFromTrees(treesIn: (e0: number, n0: number, e1: number, n1: number) => readonly unknown[]): LandSense {
-  let at: { e: number; n: number; trees: number } | undefined;
+export function landFromTrees(treesIn: (e0: number, n0: number, e1: number, n1: number) => readonly { crown: number }[]): LandSense {
+  let at: { e: number; n: number; trees: number; cover: number } | undefined;
   return (e, n) => {
-    if (!at || Math.hypot(e - at.e, n - at.n) > 15) at = { e, n, trees: Math.min(1, treesIn(e - WOOD_M, n - WOOD_M, e + WOOD_M, n + WOOD_M).length / WOOD_FULL) };
-    return { trees: at.trees };
+    if (!at || Math.hypot(e - at.e, n - at.n) > 15) {
+      const cover = treesIn(e - WOOD_M, n - WOOD_M, e + WOOD_M, n + WOOD_M).reduce((s, t) => s + Math.PI * t.crown * t.crown, 0) / (4 * WOOD_M * WOOD_M);
+      at = { e, n, cover, trees: woodedness(cover) };
+    }
+    return at;
   };
 }
 
