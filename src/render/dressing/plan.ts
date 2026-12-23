@@ -319,7 +319,7 @@ const TOWN_BOXES = [
  * `shopFront` rules, without the street test: a wall piece keeps off every face of such a building).
  */
 export function mayHaveShopfront(f: Footprint, idx: number): boolean {
-  if (notAShop(f.n) || f.c === 'garage' || landmarkFor(f.r)) return false;
+  if (notAShop(f.n, idx) || f.c === 'garage' || landmarkFor(f.r)) return false;
   const ce = f.r.reduce((a, p) => a + p[0], 0) / f.r.length;
   const cn = f.r.reduce((a, p) => a + p[1], 0) / f.r.length;
   const town = TOWN_BOXES.some((t) => ce >= t.eMin && ce <= t.eMax && cn >= t.nMin && cn <= t.nMax);
