@@ -9,8 +9,8 @@ tin, File 5's net, File 6's running clock, the 25 s tail), and in `reports/backl
 Z-10 to Z-13 and the decisions D174 to D177 and D192 to D198.
 
 - Branch: `agent/sitting5`. Preview port: 4343. Scratch: the path the lead gives you.
-- Your ground: Files 5 and 6 (`src/gull/game/m5.ts`, `m5watch.ts`, `m6.ts`, `m6route.ts`, `m6watch.ts` if there is
-  one, their `story/` files, `story/second.ts`, their pilots, strangers and tests), and as little as you can of what
+- Your ground: Files 5 and 6 (`src/gull/game/m5.ts`, `m5dog.ts`, `m5ferry.ts`, `m5watch.ts`, `m6.ts`, `m6light.ts`,
+  `m6route.ts`, their `story/` files, `story/second.ts`, their pilots, strangers and tests), and as little as you can of what
   the first round built to offer and keep a second sitting (`operations.ts`, `progress.ts`, the cabinet's row, the
   end sheet: they are made for any file, so a new file should be a line, not a mechanism). No scenery, no ground, no
   bake and no sound are yours: the agents `hollows` (the ground under the roads) and `airnavy` (helicopters and the
