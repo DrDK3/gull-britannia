@@ -2575,7 +2575,8 @@ export class RoadNetwork {
             let g = Math.min(end(k), top(k));
             // Half way along a step the face's foot is the mean of its two samples': each is as low as the ground there.
             if (!p.drape?.[k]) for (const m of [k - 1, k]) if (m >= 0 && m + 1 < N && step(m)) g = Math.min(g, mid(m));
-            return g;
+            // Deeper into the ground the higher it stands: a slope is not straight between the readings.
+            return p.drape?.[k] ? g : g - 0.25 * Math.max(0, top(k) - g);
           };
           return { step, foot, end, top };
         };
