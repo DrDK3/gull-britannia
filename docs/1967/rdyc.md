@@ -35,7 +35,7 @@ All of the terrace is solid, so this is a bake (the cells of the terrace only).
 | Thing | 1967 (source) | Game | Verdict |
 | --- | --- | --- | --- |
 | "The Cottage" (building 3531, the landmark `rdyc-north`) | A large house on the quay north of the club, lettered in 1904, standing about 1960 (V) | Drawn on its outline as a house in grey render under slate | **Right** as a house; its look is assumed |
-| The slips | Four in 1904 (V); about 1960 lines across the foreshore at the same two places (E: the sheet is coarse) | The quay was one wall; a ramp is drawn at the south end of the club's wall | **Built** (agent `waterside`; below) |
+| The slips | Four lettered in 1904 (V). **The owner, 23 December 2026 (O): there is no slipway north of the club; the slipway is on its south side** | The quay north of the club is one whole wall; where the sheet letters the southern slip there is a paved hard at the terrace's level | **Open** (O-83). The two northern ones were cut through the quay from the sheet by agent `waterside` and taken out by the lead before they were published; the southern one is still to build |
 | Kittery Court | The list entry (docs/1967/kingswear-fifth.md) | Drawn as its ranges | **Right** |
 | The boat house on the shore (its words are at about (95, −100); the building is at (115.5, −95.5)) | Lettered in 1904 with a slip (V); the building and the slip both on the sheet of about 1960 (V) | A house by rule | **Built** (agent `waterside`; below) |
 | The Square's post office | "P.O." in 1904 at about (20, 38) (V) | Houses by rule (Kingswear has no shops by rule) | **Open**: which house in 1967 is not known |
@@ -47,12 +47,14 @@ All of the terrace is solid, so this is a bake (the cells of the terrace only).
 
 ## The shore (agent `waterside`)
 
+**Corrected, 23 December 2026.** The owner, on seeing pictures of this before it was published: "There is no slipway to the left of RDYC. The slipway is to the right." Left is north, as the club is seen from the river. So the two rows below for the club's north-west corner and for The Cottage record what the sheet of 1904 draws and nothing more: neither is in the game, and the quay there is one wall. What the sheet shows of 1904 may well be right for 1904. The club's slipway, at the south end of its hard, is the one to build (O-83).
+
 Measured on the 25-inch sheet of about 1904 at its largest zoom (18), in the game's frame, by eye to about half a metre:
 
 | Thing | On the sheet (V) | Drawn (`src/render/shoreSlips.ts`) |
 | --- | --- | --- |
-| "Slip" at the club's north-west corner | A band 1.8 to 2 m wide from the wall at (−19.8, 1.6) to the low water line at (−28, −0.5), 8.4 m, a little south of west; inside the wall it goes on as a double line 0.8 to 1 m apart along the club's north side for 9.5 m | 1.8 m wide on that bearing, in line with the house (080 / 260 degrees); its head 9.8 m inside the wall at the quay's level, its foot 12.7 m outside. Its middle is 1.5 m north of the sheet's, to clear the club's wall as the model has it |
-| "Slip" "between the two houses" | It is before The Cottage: a band 1.8 m wide due west from (−23, 20.1) to (−30.4, 20.1); inside the wall a strip 1.1 m wide from n 25.8 to 15.2, open in the middle | 1.8 m wide due west at n 20; two flights of fourteen steps along the wall's back, 4.7 m each way, down to a landing at the slip's head (**A**: the sheet draws the strip, not what it is) |
+| "Slip" at the club's north-west corner | A band 1.8 to 2 m wide from the wall at (−19.8, 1.6) to the low water line at (−28, −0.5), 8.4 m, a little south of west; inside the wall it goes on as a double line 0.8 to 1 m apart along the club's north side for 9.5 m | **Not drawn: taken out (the owner, 23 December).** As it was cut: 1.8 m wide on that bearing, in line with the house (080 / 260 degrees); its head 9.8 m inside the wall at the quay's level, its foot 12.7 m outside. Its middle is 1.5 m north of the sheet's, to clear the club's wall as the model has it |
+| "Slip" "between the two houses" | It is before The Cottage: a band 1.8 m wide due west from (−23, 20.1) to (−30.4, 20.1); inside the wall a strip 1.1 m wide from n 25.8 to 15.2, open in the middle | **Not drawn: taken out (the owner, 23 December).** As it was cut: 1.8 m wide due west at n 20; two flights of fourteen steps along the wall's back, 4.7 m each way, down to a landing at the slip's head (**A**: the sheet draws the strip, not what it is) |
 | The boat house | A building at e 112.5 to 119, n −90 to −102.5; a slip 2.7 m wide, two solid lines, from its south gable to n −120.6, 17 m, bearing 183 to 185 degrees | The data's outline, 5.6 by 8.4 m, its number kept (3487); a slip 2.8 m wide bearing 183 degrees to n −123 |
 
 The other two lettered slips are the Lower Ferry's (drawn already) and the one at the south end of the club's hard.

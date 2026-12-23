@@ -5,6 +5,13 @@ Branch `agent/waterside`, from `lead/small22` at b76280f. Decisions D178 to D181
 `docs/screenshots/waterside/` (`_before`, `_after`, and `_high` for the higher preset). **It wants a bake**
 (the baked files are not committed). Part 3 (Warfleet's creek head and boat house) was not begun.
 
+**The lead, 23 December, after the merge.** The owner saw the pictures of the two cuts through the quay north of the
+Yacht Club and said: "There is no slipway to the left of RDYC. The slipway is to the right." Both cuts (the slip at the
+club's north-west corner and the steps and slip before The Cottage) were taken out before anything was published, with
+their pictures; what follows about them is the record of what was built, not of what is in the game. The boat house,
+its slip, the kiosks and Dartmouth's foreshore stand as built. The club's slipway on its south side is agent
+`kingswear7`'s (O-83).
+
 ## Measured first
 
 | What | Figure |
