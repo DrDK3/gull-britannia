@@ -1,6 +1,6 @@
 #!/bin/bash
 # The ninth fresh-eyes review's views: tools/review9/run.sh <url> <piece>…  (pieces from tools/review9/mk.cjs, in $RAW)
-# One browser at a time: it waits until no Chromium (by process name) has been seen six times running, 3 s apart, and
+# One browser at a time: it waits until no Chromium (by process name) has been seen four times running, 3 s apart, and
 # gives way if another appears in the first 30 s. PNGs land in $RAW (never committed); each becomes a 960×540 JPEG at
 # quality 85 in docs/screenshots/review-9. Pieces run on Balanced (GFX=balanced); a name that starts with p on Smooth
 # (GFX=performance); one that starts with w at 1280×720 with the preset the game chooses for itself.
@@ -13,7 +13,7 @@ mkdir -p "$out" "$raw"
 mine() { case "$(readlink /proc/$1/cwd 2>/dev/null)" in "$PWD"*|/tmp/claude-0/s/115872963749/scratchpad/agents/critic9*) return 0 ;; esac; return 1; }
 quiet() {
   local q=0
-  until [ "$q" -ge 6 ]; do
+  until [ "$q" -ge 4 ]; do
     if [ "$(pgrep -x 'chrome|headless_shell' | wc -l)" -eq 0 ]; then q=$((q + 1)); else q=0; fi
     sleep 3
   done

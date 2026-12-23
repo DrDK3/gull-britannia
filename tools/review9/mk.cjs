@@ -39,7 +39,7 @@ const cams = `Object.assign(window.S, {
   see(e, n, r, dh, te, tn, tdh, clearTo) {
     const w = S.g.mission.world;
     const th = S.gr(te, tn) + tdh;
-    let best, bd = 1e9;
+    let best, bd = 1e9, far, fl = 0;
     for (let de = -r; de <= r; de += 1) for (let dn = -r; dn <= r; dn += 1) {
       const x = e + de, y = n + dn, d = Math.hypot(de, dn);
       if (d > r || d >= bd) continue;
@@ -49,10 +49,12 @@ const cams = `Object.assign(window.S, {
       let ok = true;
       for (let s = 0.7; s < L - (clearTo ?? 4) && ok; s += 0.5) {
         const k = s / L;
-        if (w.footAt(x + (te - x) * k, y + (tn - y) * k) > h0 + (th - h0) * k - 0.15) ok = false;
+        if (w.footAt(x + (te - x) * k, y + (tn - y) * k) > h0 + (th - h0) * k - 0.05) ok = false;
+        else if (ok && s / L > fl) { fl = s / L; far = [x, y]; }
       }
       if (ok) { bd = d; best = [x, y]; }
     }
+    if (!best) best = far; // no whole line is clear: the eye that sees furthest towards it
     if (!best) return 'no clear eye';
     return S.cg(best[0], best[1], dh, te, tn, tdh) + ' from ' + best.join();
   },

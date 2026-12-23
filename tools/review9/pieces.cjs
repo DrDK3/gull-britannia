@@ -214,4 +214,152 @@ const wayIn = (n) => [
 P.w = wayIn('w');
 P.v = wayIn('v');
 
+// d (Balanced) and pd (Smooth): two patches met in File 1 as played (a06_m1_030s: black ground in the Embankment's
+// parking; a06_m1_050s: white setts at Bayard's Cove), looked at from fixed eyes in File 1.
+const patches = (pfx) => [
+  { eval: helper },
+  { eval: cams },
+  { eval: "S.open('m1'); S.run(600); 1", wait: 4000 },
+  ca(`${pfx}d1_embankment_bays`, [-280, 262, 10], [-286, 215, 4]),
+  see(`${pfx}d1b_embankment_bays_18`, -286, 262, 4, 1.8, -288, 235, 0.3, 1),
+  ca(`${pfx}d2_bayards_cove`, [-303, 68, 9], [-318, 56, 5]),
+  see(`${pfx}d2b_bayards_cove_18`, -311, 56, 3, 1.8, -314, 38, 0.05, 1),
+  ca(`${pfx}d3_embankment_bays_north`, [-270, 560, 14], [-262, 640, 3]),
+  { eval: "(() => { const r = S.g.view.renderer || S.g.view.r; return { ctx: !!r, high: S.g.dart && S.g.dart.detail }; })()" },
+];
+P.d = patches('');
+P.pd = patches('p_');
+
+// q<n>. A file from its Ready gate to its last sheet, played by the literal stranger (the first start's seed), with
+// pictures on the way; `at` are seconds of play.
+const file = (id, at) => {
+  const steps = [{ eval: helper }, { eval: players }, { eval: `S.instrument(); S.sit('${id}', 1)` }, { eval: 'S.hand()' }];
+  let t = 0;
+  for (const s of at) {
+    steps.push({ eval: `S.hplay(${s - t})`, wait: W, shot: `q${id.slice(1)}_${String(s).padStart(3, '0')}s` });
+    t = s;
+  }
+  return [...steps, { eval: 'S.hplay(900)' }, { eval: over, wait: 6000, shot: `q${id.slice(1)}_debrief` }, { eval: text(2500) }, { eval: logAll }, { eval: '(S.g.state.prints || []).map((p) => [p.id, p.caption])' }];
+};
+P.q2 = file('m2', [10, 40, 80]);
+P.q4 = file('m4', [10, 40, 70, 90, 110, 130, 150]);
+P.q5 = file('m5', [10, 60, 150, 250, 350, 450, 520]);
+P.q6 = file('m6', [15, 60, 130, 200, 300, 400, 500, 606, 612, 640]);
+P.q7 = file('m7', [10, 40, 70, 90, 105, 120]);
+P.q8 = file('m8', [5, 15, 25, 35, 45, 55, 70]);
+P.q3 = file('m3', [10, 25, 40, 55, 68]);
+// b (Balanced) and pb (Smooth): the park's battery asleep and awake, from the road and in the player's own view; the
+// gull held 180 m east and 45 m up (as tools/launchers/mk.cjs does), then the player's view with the plates on.
+const hold = "S.hold = (e, n, up, s) => { const m = S.g.mission; const h = m.world.footAt(e, n) + up; for (let i = 0; i < s * 60; i++) { const g = m.gull; if (g.mode !== 1) g.setMode(1); g.launched = true; g.pos.e = e; g.pos.n = n; g.pos.h = h; g.vel = { e: 0, n: 0, h: 0 }; S.run(1); } return S.brief ? S.hud() : 1; }; 1";
+const battery = (pfx) => [
+  { eval: helper },
+  { eval: cams },
+  { eval: hold },
+  { eval: "S.instrument(); S.open('free', 'breeze'); S.run(60 * 30); 1", wait: 3000 },
+  { eval: 'S.g.mission.sam.following = () => false; S.hold(-112, 812, 45, 3); 1' },
+  ca(`${pfx}b1_asleep_air`, [-362, 757, 34], [-292, 812, 6]),
+  { eval: 'S.cg(-338, 812, 1.8, -292, 812, 3)', wait: W, shot: `${pfx}b2_asleep_road` },
+  { eval: "delete S.g.mission.sam.following; S.log.length = 0; S.hold(-112, 812, 45, 5); S.hud()" },
+  { eval: "(() => { const g = S.g; const gu = g.mission.gull; gu.yaw = -Math.PI / 2; gu.pitch = -0.12; g.setCamera('chase'); S.hold(-150, 812, 35, 3); return S.hud(); })()", wait: W, shot: `${pfx}b3_awake_player` },
+  { eval: 'S.hold(-112, 812, 45, 8); S.log' },
+  ca(`${pfx}b4_awake_air`, [-362, 757, 34], [-292, 812, 6]),
+  { eval: 'S.cg(-338, 812, 1.8, -292, 812, 3)', wait: W, shot: `${pfx}b5_awake_road` },
+];
+P.b = battery('');
+P.pb = battery('p_');
+// o. The eighth review's retakes under their old names, and the band.
+P.o = [
+  { eval: helper },
+  { eval: cams },
+  { eval: "S.open('m1'); S.run(120); S.g.setCamera('chase'); S.run(2); 1", wait: W, shot: 'o76_scrumpy_chase' },
+  { eval: '(() => { const p = S.g.mission.gull.pos; const y = S.g.mission.gull.yaw; return S.cam2([p.e + Math.sin(y + 0.9) * 1.6, p.n + Math.cos(y + 0.9) * 1.6, p.h + 0.7], [p.e, p.n, p.h + 0.25]); })()', wait: W, shot: 'o76_scrumpy_close' },
+  { eval: "S.open('m3'); S.run(120); 1" },
+  ca('x17_pontoon_m3_low', [-215, 330, 12], [-255, 385, 2]),
+  { eval: "S.open('free', 'breeze'); S.run(3600); 1", wait: 3000 },
+  { eval: "(() => { const c = S.g.dart.bandstand || null; return c; })()" },
+  ca('o82_bandstand_1', [-300, 445, 6.5], [-305.8, 451.8, 5]),
+  { eval: 'S.run(40); 1', wait: 4000, shot: 'o82_bandstand_2' },
+  see('o51_embankment_cars', -262, 600, 8, 1.8, -258, 640, 1, 2),
+];
+
+// h2. What h and g missed ("no clear eye"): the low eyes set down as they are, the streets from the eye that sees furthest.
+const low = (shot, e, n, up, te, tn, tup) => v(shot, `S.cg(${e}, ${n}, ${up}, ${te}, ${tn}, ${tup})`);
+P.h2 = [
+  ...free,
+  low('n2_the_quay_03', -335, 349, 0.3, -322, 351, 0.1),
+  low('n3_bayards_quay_18', -311, 56, 1.8, -311, 38, 0.05),
+  low('n4_boat_float_quay_03', -352, 394, 0.3, -340, 394, 0.05),
+  low('n5_kingswear_platform_03', 80, 108, 0.3, 95, 118, 0.1),
+  low('n6_sandquay_hard_03', -245, 1004, 0.3, -262, 1012, 0.2),
+  see('o66_george_dragon', -405, 520, 5, 1.8, -393.5, 536.8, 4),
+  see('g1_butterwalk_road', -404, 412, 10, 1.8, -389, 422, 4),
+  see('g2_bayards_cove_road', -309, 72, 5, 1.8, -324, 60, 4),
+  see('g3_saviours_lane_road', -372, 352, 12, 1.8, -396, 346, 8, 6),
+  see('g4_dartmouth_arms_road', -314, 84, 8, 1.8, -333, 89, 3),
+  see('g4_royal_castle_road', -350, 396, 8, 1.8, -375, 391, 6),
+  ca('y9_memorial_engine', [-350, 485, 12], [-375, 462, 3]),
+  see('y9_memorial_engine_18', -352, 480, 6, 1.8, -368, 466, 1, 2),
+];
+
+// y. Free flight on to the Old Battery and after it: what a stranger sees once the station inside is fixed (the memoranda
+// of the survey are carried on with their own button).
+const onward = (t) => `(async () => { for (let i = 0; i < 12 && S.g.mission.elapsed < ${t} - 0.1; i++) { S.hplay(${t} - S.g.mission.elapsed); const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes('Carry on')); if (b) { b.click(); await new Promise((r) => setTimeout(r, 800)); if (S.g.state.gate !== 'flying') S.g.begin('keys'); S.g.frozen = true; } } return S.brief(); })()`;
+P.y = [
+  { eval: helper },
+  { eval: players },
+  { eval: "S.instrument(); S.sit('free', 1, 'breeze')" },
+  { eval: 'S.hand()' },
+  { eval: onward(300) },
+  ...[316, 319, 322, 330, 360, 420].map((t) => ({ eval: onward(t), wait: W, shot: `y1_battery_${t}s` })),
+  { eval: 'S.log.slice(-14)' },
+];
+
+// u. The sound's gains as the settings move, in play, paused and on the end sheet (nothing can be heard here: gains and
+// the beds' list only).
+const gains = "(async () => { await new Promise((r) => setTimeout(r, 1200)); const a = S.g.audio; const f = (x) => x && +x.gain.value.toFixed(3); return { ctx: a.ctx && a.ctx.state, master: f(a.master), music: f(a.musicBus), effects: f(a.fxBus), beds: (a.scene || []).map((b) => b.name || b.id).slice(0, 12), screen: S.g.state.screen, gate: S.g.state.gate }; })()";
+const setTo = (o) => ({ eval: `S.g.updateSettings(${JSON.stringify(o)}); 1` });
+P.u = [
+  { eval: helper },
+  { press: 'Tab' },
+  { eval: gains },
+  { eval: "S.g.startOperation('m1'); S.g.begin('keys'); S.g.audio.unlock(); 1", wait: 8000 },
+  { eval: gains },
+  setTo({ master: 0.4 }), { eval: gains },
+  setTo({ music: 0 }), { eval: gains },
+  setTo({ effects: 0.3 }), { eval: gains },
+  setTo({ muted: true }), { eval: gains },
+  setTo({ muted: false, master: 0.8, music: 0.6, effects: 0.9 }), { eval: gains },
+  { press: 'Escape', wait: 3000 },
+  { eval: gains },
+  { eval: "S.g.begin('keys'); 1", wait: 3000 },
+  { eval: gains },
+  { eval: "S.g.mission.complete ? S.g.mission.complete() : 0; S.g.mission.finish && S.g.mission.finish(); 1", wait: 9000 },
+  { eval: gains },
+  { eval: "S.g.toTitle(); 1", wait: 3000 },
+  { eval: gains },
+  { eval: "S.g.showBriefing('m2'); 1", wait: 3000 },
+  { eval: gains },
+];
+
+// h3. The Dartmouth Arms from the cove, the castle's leads near to, and the hill's shade.
+P.h3 = [
+  ...free,
+  see('g4_dartmouth_arms_cove', -318, 94, 6, 1.8, -331, 90, 4),
+  ca('z_castle_leads', [545, -628, 34], [527, -650, 22]),
+  ca('z_newcomen_shards', [-352, 474, 7], [-362, 462, 3]),
+];
+
+// x. Inside the Old Battery in free flight: put in at the gunport (posed), then the literal stranger left to it.
+P.x = [
+  { eval: helper },
+  { eval: players },
+  { eval: "S.instrument(); S.sit('free', 1, 'breeze')" },
+  { eval: "(() => { const m = S.g.mission; const p = m.perches.find((q) => q.id === 'passages:casemate-2'); const r = S.stand(p.pos.e, p.pos.n, p.pos.e + 5, p.pos.n - 5); S.run(240); return [r, m.passagesFound, S.hud()]; })()", wait: W, shot: 'x1_battery_found' },
+  { eval: 'S.hand()' },
+  { eval: 'S.hplay(10)', wait: W, shot: 'x1_battery_010s' },
+  { eval: 'S.hplay(50)', wait: W, shot: 'x1_battery_060s' },
+  { eval: 'S.hplay(60)', wait: W, shot: 'x1_battery_120s' },
+  { eval: 'S.log.slice(-12)' },
+];
+
 module.exports = P;

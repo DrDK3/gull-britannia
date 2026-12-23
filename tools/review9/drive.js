@@ -3,6 +3,7 @@
 // events, Gull.look and the game's own step, `S.hplay(secs)` plays it on for that long, and `S.record(which)` flies a
 // second-sitting pilot ('one' or 'three') to its end in one go, writing down every control of every step, and
 // `S.replay(untilT)` flies the same controls again from the same start, so that pictures can be taken on the way.
+/* global HANDS */
 (() => {
   const S = window.S;
   const g = S.g;
