@@ -27,6 +27,8 @@ const views = [
   ['sea_house', [-22, -52, 8], [14, -38, 4]],
   ['kittery', [-8, -92, 14], [36, -48, 7]],
   ['kittery_door', [14, -46, 5.5], [22, -40, 3.6]],
+  // The quay north of the club, from over the river.
+  ['north', [-44, 34, 14], [-12, 22, 2]],
   // The rest: Fore Street and the Square, the almshouses, the church, the contour roads.
   ['square', [5, 48, 12], [40, 28, 6]],
   ['church', [90, 20, 34], [55, -5, 18]],
@@ -38,6 +40,7 @@ const views = [
   ['contour', [150, -20, 70], [180, 10, 52]],
   ['almshouses', [36, -6, 27], [60, 2, 20]],
   ['dormers', [4, 6, 21], [48, 17, 12]],
+  ['battery', [880, -632, 14], [909, -604, 4]],
   ['mill', [1180, -575, 22], [1216, -534, 9]],
   ['hill', [-60, -40, 70], [120, -10, 32]],
 ];

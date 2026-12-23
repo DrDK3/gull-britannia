@@ -14,6 +14,7 @@ import { WARFLEET_LANDMARKS } from './landmarks67/warfleet'; // Gull Britannia: 
 import { PETROX_EAVES, PETROX_FLOOR } from './layout67/petroxYard'; // Gull Britannia: (castleway)
 import { guildhallGables } from './landmarks67/guildhall'; // Gull Britannia: (landmarks3)
 import { churchDetails, multiGable, multiGableWindows, stairTurret, towerButtresses, towerFlag, towerWest, weathervane, type ChurchOpts } from './landmarks67/churches';
+import { Front } from './landmarks67/front'; // Gull Britannia: (kingswear7)
 
 /**
  * Landmarks drawn as themselves rather than as plain blocks. Each is matched to its OSM footprint by a point
@@ -257,6 +258,33 @@ export const LANDMARKS: LandmarkSpec[] = [
       { kind: 'kit', build: (kit) => petroxDetails(kit, ring, base, top) },
     ],
     source: 'St Petrox church (Grade I, list entry 1297086): rebuilt and enlarged 1641 (date plaque, only the "41" legible); local limestone and slatestone rubble, mostly roughcast, stone bare on the tower and the west end; nave and chancel with full-length aisles, a west tower of two stages with low offset buttresses and a stair tower on the south up to an embattled parapet; arch-headed mullioned and transomed three-light windows with Tudor-arched lights and no hoods, a four-light window at the east end of the north aisle, intersecting tracery in the chancel\'s east window; the main door Tudor-arched in the west end of the north aisle; slate roof. Twin gables E; sizes E.',
+  },
+  // Gull Britannia: (kingswear7, O-83) it was a house with sash windows, by the rule.
+  {
+    id: 'kingswear-torpedo-battery',
+    at: [909, -604],
+    walls: 0x837d71,
+    roof: 0x7d7360,
+    win: WIN.none,
+    shape: 'g',
+    extras: (base, _top, ring) => [
+      {
+        kind: 'kit',
+        build: (kit) => {
+          // Dark ways in, drawing only: a wide one to the sea under a stepped head, two unequal ones to the land.
+          const face = (deg: number) => new Front(...facingDir(ring, deg));
+          const dark = 0x15171a;
+          const floor = base + 3.2;
+          const sea = face(233);
+          sea.box(kit.thin, sea.length / 2, floor, 0.02, 3.6, 2.0, 0.05, dark);
+          sea.box(kit.thin, sea.length / 2, floor + 2.0, 0.02, 2.2, 0.5, 0.05, dark);
+          const land = face(53);
+          land.box(kit.thin, land.length * 0.32, floor + 0.4, 0.02, 1.4, 2.1, 0.05, dark);
+          land.box(kit.thin, land.length * 0.68, floor + 0.4, 0.02, 2.4, 2.3, 0.05, dark);
+        },
+      },
+    ],
+    source: 'Kingswear Torpedo Battery, built in 1940 (Historic England list entry 1391688): a low shed made to pass for a rubble boat house under thatch, in concrete; one opening to the sea under a stepped lintel, two to the land. Colours, sizes and the level of its floor E.',
   },
   {
     id: 'kingswear-castle',
