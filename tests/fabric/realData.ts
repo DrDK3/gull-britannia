@@ -14,7 +14,9 @@ import { RoadNetwork } from '../../src/render/roads';
 import { railBedMask } from '../../src/render/layout67/railBed';
 import { farGround } from '../../src/render/farGround';
 import type { RoadsData } from '../../src/render/population';
-import { rdycForeshore, rdycPlatformAt } from '../../src/render/rdyc';
+import { rdycForeshore, rdycPlatformAt, rdycTerraceAt } from '../../src/render/rdyc';
+import { layForeshore } from '../../src/render/layout67/foreshore';
+import { cutShoreSlips, onBoathouseHard } from '../../src/render/shoreSlips';
 import { drawnGround, snapToWalls } from '../../src/render/fabric/groundFit';
 import { fixedDeckAt } from '../../src/render/dart';
 import { notABuilding, overThePavement } from '../../src/render/landmarks';
@@ -110,7 +112,11 @@ export function realTownData(): RealTown {
   // handoff: (kingswear3) as src/render/dart.ts: Kingswear's platform 2 road on its formation, after the roads.
   if (features.railway) layKingswearFormation({ ...t, values: carved }, features.railway.lines);
   // As src/render/dart.ts: the Boat Float cut to its four walls, after the roads.
+  // As src/render/dart.ts: the Embankment's foreshore and the station's berth.
+  layForeshore(t, carved);
   layBoatFloat(t, carved, floatBed);
+  // As src/render/dart.ts: the ground under Kingswear's three small slips, last of all.
+  cutShoreSlips(t, carved, (e, n) => rdycTerraceAt(e, n) !== undefined || onBoathouseHard(e, n));
   const groundAt = (e: number, n: number) => rdycPlatformAt(e, n) ?? sample(carved, e, n) ?? geo.bedElevation(n, e);
   // As src/render/dart.ts: the Embankments' parking aprons, laid before anything is stood on the street.
   layEmbankmentAprons(net, roads.roads, groundAt, features.buildings);

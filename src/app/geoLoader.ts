@@ -3,7 +3,9 @@ import { withClubMarks, type FeatureMark } from '../sim/course/clubMarks';
 import { DartGeo, type DartManifest } from '../sim/geo/dart';
 import { GRID_PACKING, decodeGridPlanes, isGzip } from '../sim/geo/pack';
 import type { RoadsData } from '../render/population';
-import { rdycForeshore, rdycPlatformAt } from '../render/rdyc';
+import { rdycForeshore, rdycPlatformAt, rdycTerraceAt } from '../render/rdyc';
+import { layForeshore } from '../render/layout67/foreshore'; // Gull Britannia: (waterside)
+import { cutShoreSlips, onBoathouseHard } from '../render/shoreSlips'; // Gull Britannia: (waterside)
 import { EMBANKMENT_FRONT, KINGSWEAR_WHARF_WALL } from '../render/ground67/areas'; // Gull Britannia (agent ground; the lead)
 import { fillBehindQuays, quayWalls, type QuayWall, type TownGrid } from '../sim/env/quays';
 import { BOATFLOAT_RULE_OFF_M, boatfloatDepth, boatfloatQuays, layBoatFloat, levelBoatFloat } from '../render/boatfloatPlan'; // Gull Britannia: the Boat Float's plan of 1967
@@ -247,6 +249,8 @@ export function townWithoutWater(town: TownGrid, geo: { bedElevation(n: number, 
 export function physicsGround(town: TownGrid, quays: readonly QuayWall[]): TownGrid['spec'] & { values: Float32Array } {
   const t = town.spec;
   const values = quays.length ? fillBehindQuays(town, quays) : Float32Array.from(town.values);
+  // Gull Britannia: (waterside, O-41) the ground under Kingswear's three small slips (src/render/shoreSlips.ts).
+  if (quays.length) cutShoreSlips(t, values, (e, n) => rdycTerraceAt(e, n) !== undefined || onBoathouseHard(e, n));
   for (let j = 0; j < t.ny; j++) {
     for (let i = 0; i < t.nx; i++) {
       const e = t.e0 + (i + 0.5) * t.cell;
@@ -257,7 +261,12 @@ export function physicsGround(town: TownGrid, quays: readonly QuayWall[]): TownG
   }
   // Gull Britannia: the Boat Float's quays level and the basin cut to its four walls, as the picture draws it
   // (src/render/boatfloatPlan.ts).
-  if (quays.length) layBoatFloat(t, values, levelBoatFloat(t, values));
+  // (waterside, X-17) and the Embankment's foreshore, in the order the picture lays them (src/render/layout67/foreshore.ts).
+  if (quays.length) {
+    const floatBed = levelBoatFloat(t, values);
+    layForeshore(t, values);
+    layBoatFloat(t, values, floatBed);
+  }
   return { ...t, values };
 }
 
@@ -271,7 +280,7 @@ export function townQuays(town: TownGrid, f: DartFeatures): QuayWall[] {
     .filter((r) => /lower ferry|higher ferry|floating bridge/i.test(r.name) && r.route.length >= 2)
     .flatMap((r) => [r.route[0]!, r.route[r.route.length - 1]!]);
   const rocks = (f.landmarks ?? []).filter((l) => /castle$|st petrox/i.test(l.name) && !/hotel/i.test(l.name)).map((l) => [l.e, l.n] as const);
-  const club = (e: number, n: number) => [[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6]].some(([de, dn]) => rdycPlatformAt(e + de!, n + dn!) !== undefined);
+  const club = (e: number, n: number) => [[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6]].some(([de, dn]) => rdycTerraceAt(e + de!, n + dn!) !== undefined);
   // Gull Britannia: the Embankment's own front counts as a town's front, houses near or not (ground67/areas.ts).
   const front = EMBANKMENT_FRONT.slice(1).map((p, k) => [[EMBANKMENT_FRONT[k]![0], EMBANKMENT_FRONT[k]![1]], [p[0], p[1]]] as [number, number][]);
   // Gull Britannia: (the lead; owner, 14 Dec 2026) the Boat Float's four walls are its plan's (src/render/boatfloatPlan.ts),

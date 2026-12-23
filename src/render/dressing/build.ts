@@ -5,7 +5,7 @@ import { Kit } from '../landmarks';
 import { flagDroop, flagYaw } from '../vane';
 import { bicycle } from '../period/cycles';
 import { Kit as CycleKit, ROLE_COLOUR } from '../period/geom';
-import type { RoadLine } from '../period/street';
+import { LISTED, type RoadLine } from '../period/street';
 import { paintAtlas, type Slot } from './atlas';
 import { COLUMN_CORNICE_R, COLUMN_R, KIOSK_D, KIOSK_EAVE, KIOSK_ROOF, KIOSK_W, planDressing, type Piece } from './plan';
 import { FACES, faceById, type Face } from './texts';
@@ -270,6 +270,23 @@ class Builder {
   faceAt(id: string, c: [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3], twoSided = false): void {
     this.quads.push({ face: id, c });
     if (twoSided) this.quads.push({ face: id, c: [c[1].clone(), c[0].clone(), c[3].clone(), c[2].clone()] });
+  }
+
+  /**
+   * Gull Britannia: (waterside, O-41) a telephone kiosk's lettering (the kiosk is the street's: src/render/period/
+   * furniture.ts `k6`): TELEPHONE on its four heads and, on Kingswear's by the Square, the garrison's card behind the
+   * glazing bars of the side to the Square (D178). Drawing only.
+   */
+  kioskGlass(k: { e: number; n: number; yaw: number }, h: number): void {
+    for (let side = 0; side < 4; side++) {
+      const m = this.frame({ kind: 'poster', e: k.e, n: k.n, yaw: k.yaw + (side * Math.PI) / 2, h });
+      const head = faceById('kiosk-head');
+      this.face(m, head.id, 0.54, 0.09, 0, 2.14, -0.484);
+      if (side === 0 && Math.hypot(k.e - KINGSWEAR_KIOSK[0], k.n - KINGSWEAR_KIOSK[1]) < 1) {
+        const card = faceById('kiosk-card');
+        this.face(m, card.id, card.w, card.h, 0, 1.524, -0.409);
+      }
+    }
   }
 
   // ------------------------------------------------------------------------------------------------ the pieces
@@ -1074,6 +1091,9 @@ function facesMesh(quads: readonly Quad[], slots: Map<string, Slot> | undefined,
   return mesh;
 }
 
+/** Gull Britannia: (waterside) the kiosk by the Square at Kingswear (LISTED, src/render/period/street.ts). */
+export const KINGSWEAR_KIOSK: readonly [number, number] = [13.8, 38.8];
+
 export function buildDressing(input: DressingInput): Dressing {
   const stand = (e: number, n: number) => Math.max(input.ground(e, n), input.surfaceAt?.(e, n) ?? -Infinity);
   const plan = planDressing({ buildings: input.buildings, roads: input.roads, stand, apron: input.apron });
@@ -1082,6 +1102,8 @@ export function buildDressing(input: DressingInput): Dressing {
   const pieces = plan.pieces.filter((p) => !(low && (p.fine || p.kind === 'bottles')));
   for (const p of pieces) b.piece(p);
   for (const c of input.cloths ?? []) b.cloths.push({ kind: 'free', pivot: new THREE.Vector3(c.e, c.top, -c.n), w: c.w, h: c.h, phase: c.e * 0.37 + c.n * 0.11, e: c.e, n: c.n });
+
+  for (const k of LISTED) if (k.id === 'k6') b.kioskGlass(k, stand(k.e, k.n));
 
   const used = new Set<string>(b.quads.map((q) => q.face.split('#')[0]!));
   if (b.cloths.length) used.add('flag');

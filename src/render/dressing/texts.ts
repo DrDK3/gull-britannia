@@ -173,6 +173,8 @@ export const RUSSIAN: Readonly<Record<string, string>> = {
   'В БУДУЩЕМ ГОДУ': 'Next year',
   'НАРОДНЫЙ МОРСКОЙ ПРАЗДНИК': 'People’s maritime festival',
   // Gull Britannia: (flotilla) the board at a patrol vessel's gangway (src/render/afloat/patrol1967.ts): standard words.
+  // Gull Britannia: (waterside, D178) the card in the glass of Kingswear's telephone kiosk: ordinary words.
+  'ГОВОРИТЕ МЕДЛЕННО': 'Speak slowly',
   'ТРАП': 'Gangway (a ship’s ladder or brow)',
   'ПОСТОРОННИМ ВХОД ВОСПРЕЩЁН': 'No entry to unauthorised persons (the standard notice)',
 };
@@ -1439,8 +1441,33 @@ export const ROOF: Face = {
   ],
 };
 
+/**
+ * Gull Britannia: (agent waterside, O-41, D178) the head of a telephone kiosk of 1967, on all four sides of each of the
+ * six the list has here; and the one thing the garrison has done to Kingswear's: a small card in the glass.
+ */
+export const KIOSK_FACES: readonly Face[] = [
+  { id: 'kiosk-head', voice: 'borough', style: 'poster', bg: '#f1ead2', fg: '#17181a', w: 0.6, h: 0.1, ppm: 260, pad: { top: 0.08, bottom: 0.08, left: 0.05, right: 0.05 }, lines: [{ text: 'TELEPHONE', size: 1, font: 'sans' }] },
+  {
+    id: 'kiosk-card',
+    voice: 'garrison',
+    style: 'poster',
+    bg: '#f3ecd8',
+    fg: '#1b1c1f',
+    // Within one pane of the glazing.
+    w: 0.44,
+    h: 0.19,
+    ppm: 640,
+    pad: { top: 0.06, bottom: 0.06, left: 0.04, right: 0.04 },
+    lines: [
+      { text: 'ГОВОРИТЕ МЕДЛЕННО', size: 1.05, font: 'condensed', fg: RED },
+      { text: 'SPEAK SLOWLY', size: 1.05, font: 'condensed' },
+      { text: 'It is being written down.', size: 0.85, font: 'sans' },
+    ],
+  },
+];
+
 /** Every face, once. */
-export const FACES: readonly Face[] = [...ORDERS, ...BANNERS, FLAG, ...CHECKPOINT, ...POSTERS, ...GULL_NOTICES, ...RECORD_BILLS, ...FESTIVAL, ...PREMIER_POSTERS, ...KIOSK, ...BRITISH, ...TRADE, ...FILMS, ROOF];
+export const FACES: readonly Face[] = [...KIOSK_FACES, ...ORDERS, ...BANNERS, FLAG, ...CHECKPOINT, ...POSTERS, ...GULL_NOTICES, ...RECORD_BILLS, ...FESTIVAL, ...PREMIER_POSTERS, ...KIOSK, ...BRITISH, ...TRADE, ...FILMS, ROOF];
 
 export const faceById = (id: string): Face => {
   const f = FACES.find((x) => x.id === id);
