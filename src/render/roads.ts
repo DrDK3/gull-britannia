@@ -441,6 +441,14 @@ export function joinNearEnds(roads: RoadsData['roads']): RoadsData['roads'] {
 
 /** Height priority by class (m): main roads over side streets over service roads and car parks. */
 const CLASS_LIFT: Record<string, number> = { p: 0.035, s: 0.03, t: 0.025, u: 0.02, r: 0.015, l: 0.012, v: 0.008, w: 0.004, f: 0 };
+/**
+ * Gull Britannia: (the lead; O-73) roads' ends within JOINT_M of each other are one joint, and each end is eased to the
+ * joint's level over its last JOINT_EASE_M (half of a shorter piece). At a joint the most important roads' ends set
+ * the level (JOINT_RANK): a side road comes to the main road, not the main road to it.
+ */
+export const JOINT_M = 1;
+export const JOINT_EASE_M = 12;
+const JOINT_RANK: Record<string, number> = { p: 6, s: 5, t: 4, u: 3, r: 2, l: 2, v: 1 };
 
 export class RoadNetwork {
   readonly profiles: Profile[] = [];
@@ -634,6 +642,9 @@ export class RoadNetwork {
         this.index.set(ck, list);
       }
     }
+    // Gull Britannia: (the lead; O-73) the ends of roads that meet end to end, at one level, before the bridge and the
+    // footways read them.
+    this.meetRoadEnds();
     // Gull Britannia: (warfleet) Castle Road over Warfleet Creek Road on its bridge, before anything reads a road's level.
     this.holdBridge(ground);
     this.layFootways();
@@ -737,6 +748,97 @@ export class RoadNetwork {
 
   /** Gull Britannia: (warfleet) the bridge of 1863, where this town has its two roads (`holdBridge`). */
   bridge?: BridgeRoad;
+
+  /**
+   * Gull Britannia: (the lead; O-73; the owner, 16 Dec 2026: "many seem to have breaks in the road") the ends of roads
+   * that meet end to end, at one level. A road's long profile is smoothed along its own line, and at an end the
+   * smoothing has only the one side to read: where the data cuts one road into two pieces on a hill, the upper piece
+   * ended above the ground there and the lower below it, and the tar broke in a step across the carriageway (0.85 m in
+   * Warfleet Road at Ravensbury Drive's end; 48 joints over 0.3 m in the two towns, 8 of them over 0.8 m). A joint's
+   * level is the mean of the ends of its most important roads (each less its own class's lift, which it keeps), and
+   * every end is eased to it as a footpath's end is to the road it joins. Carved roads only: a draped end lies on the
+   * drawn ground, where two ends read the same point. The joint at the head of Warfleet's bridge is the bridge's own
+   * (`holdBridge`). The roads' lines are not touched.
+   */
+  private meetRoadEnds(): void {
+    interface End {
+      p: Profile;
+      k: number;
+      group: number;
+    }
+    const ends: End[] = [];
+    const cells = new Map<string, number[]>();
+    const key = (i: number, j: number) => `${i},${j}`;
+    for (const p of this.profiles) {
+      if (!p.carved || JOINT_RANK[p.c] === undefined) continue;
+      const N = p.h.length;
+      for (const k of N > 1 ? [0, N - 1] : []) {
+        if (p.drape?.[k]) continue;
+        if (Math.hypot(p.e[k]! - WARFLEET_BRIDGE.head[0], p.n[k]! - WARFLEET_BRIDGE.head[1]) < 3) continue;
+        const id = ends.length;
+        ends.push({ p, k, group: id });
+        const ck = key(Math.floor(p.e[k]! / JOINT_M), Math.floor(p.n[k]! / JOINT_M));
+        const list = cells.get(ck);
+        if (list) list.push(id);
+        else cells.set(ck, [id]);
+      }
+    }
+    // Ends within JOINT_M of each other, and of each other's neighbours, are one joint.
+    const root = (i: number): number => {
+      while (ends[i]!.group !== i) {
+        ends[i]!.group = ends[ends[i]!.group]!.group;
+        i = ends[i]!.group;
+      }
+      return i;
+    };
+    ends.forEach((a, i) => {
+      const ci = Math.floor(a.p.e[a.k]! / JOINT_M);
+      const cj = Math.floor(a.p.n[a.k]! / JOINT_M);
+      for (let di = -1; di <= 1; di++) {
+        for (let dj = -1; dj <= 1; dj++) {
+          for (const j of cells.get(key(ci + di, cj + dj)) ?? []) {
+            if (j <= i) continue;
+            const b = ends[j]!;
+            if (Math.hypot(a.p.e[a.k]! - b.p.e[b.k]!, a.p.n[a.k]! - b.p.n[b.k]!) > JOINT_M) continue;
+            const ra = root(i);
+            const rb = root(j);
+            if (ra !== rb) ends[Math.max(ra, rb)]!.group = Math.min(ra, rb);
+          }
+        }
+      }
+    });
+    const joints = new Map<number, End[]>();
+    ends.forEach((a, i) => {
+      const r = root(i);
+      const list = joints.get(r);
+      if (list) list.push(a);
+      else joints.set(r, [a]);
+    });
+    const bare = (a: End) => a.p.h[a.k]! - (CLASS_LIFT[a.p.c] ?? 0);
+    // Every joint's level first, from the profiles as smoothed: a piece with a joint at each end is eased to both.
+    const moves: { a: End; d: number }[] = [];
+    for (const list of joints.values()) {
+      if (new Set(list.map((a) => a.p)).size < 2) continue;
+      const top = Math.max(...list.map((a) => JOINT_RANK[a.p.c]!));
+      const main = list.filter((a) => JOINT_RANK[a.p.c] === top);
+      const level = main.reduce((sum, a) => sum + bare(a), 0) / main.length;
+      for (const a of list) {
+        const d = level - bare(a);
+        if (Math.abs(d) >= 0.02) moves.push({ a, d });
+      }
+    }
+    for (const { a, d } of moves) {
+      const p = a.p;
+      const N = p.h.length;
+      const reach = Math.min(JOINT_EASE_M, p.s[N - 1]! * 0.5);
+      for (let k = 0; k < N; k++) {
+        if (p.drape?.[k]) continue;
+        const x = Math.abs(p.s[k]! - p.s[a.k]!) / reach;
+        if (x >= 1) continue;
+        p.h[k] = p.h[k]! + d * (0.5 + 0.5 * Math.cos(Math.PI * x));
+      }
+    }
+  }
 
   /**
    * Gull Britannia: (warfleet; D99, D182) Castle Road's level held over Warfleet Creek Road: from Warfleet Road's end at
