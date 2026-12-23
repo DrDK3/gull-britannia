@@ -1,0 +1,154 @@
+// Scratch probe of the ninth fresh-eyes review (critic9). Never committed as a test: kept as tools/review9/probe9.ts.txt.
+// FILES="m1 m3b free" WHO="stranger|pilot|both" SEEDS=0-19 OUT=file.jsonl npx vitest run tests/gull/_probe9.test.ts
+import { appendFileSync } from 'node:fs';
+import { it } from 'vitest';
+import { Mode } from '../../src/gull/game/gull';
+import { Helicopters } from '../../src/gull/game/helicopters';
+import { SamPractice } from '../../src/gull/game/samPractice';
+import type { Mission } from '../../src/gull/game/mission';
+import type { Mission4 } from '../../src/gull/game/m4';
+import { M4_WATER } from '../../src/gull/game/m4boat';
+import type { FreeFlight } from '../../src/gull/game/free';
+import { realTownData } from '../fabric/realData';
+import { CovePilot, teaRoute, unseenRoute } from './m1pilot';
+import { theNoise } from './m1second';
+import { fresh as fresh2, wholeFile as whole2 } from './m2real';
+import { theGlint, underTheWall } from './m3pilot';
+import { theLid } from './m3second';
+import { fresh as fresh4, homeWithTheWheel, inWithTheStores, outByThePipe, outWithTheStores, review as review4, takeTheWheel } from './m4pilot';
+import { borovskysGate, fresh as fresh5, review as review5 } from './m5pilot';
+import { fresh as fresh6, intoHisHand, review as review6, theDoze, theMoonSide, theRing } from './m6pilot';
+import { climbAndDrop, fresh as fresh7, readSignal, runFromPunt, toTheEnd, walkIn } from './m7pilot';
+import { playArchive } from './m8pilot';
+import { realTown } from './realtown';
+import { REVIEW_SEEDS, Stranger, layFile } from './stranger';
+
+const OUT = process.env.OUT ?? '/tmp/claude-0/s/115872963749/scratchpad/agents/critic9/probe.jsonl';
+const FILES = (process.env.FILES ?? 'm1').split(' ');
+const WHO = process.env.WHO ?? 'both';
+const [a0, a1] = (process.env.SEEDS ?? '0-19').split('-').map(Number);
+const SEEDS = REVIEW_SEEDS.slice(a0, (a1 ?? a0!) + 1);
+const CAP: Record<string, number> = { m1: 640, m2: 600, m3: 640, m4: 640, m5: 760, m6: 800, m7: 620, m8: 500, free: +(process.env.FREE_S ?? 600) };
+const r1 = (x: number) => Math.round(x * 10) / 10;
+
+/** Watches a mission from outside, a look after every step. */
+function watch(m: Mission) {
+  const w: any = { obj: {}, tumbles: 0, tumbleAt: [], emptied: 0, peak: 0, spotted: 0, answers: [] };
+  let mode = m.gull.mode;
+  let beak: any = m.beak;
+  let prevStats = '';
+  const haz: any[] = [];
+  const statsOf = () => ({ jets: (m as any).jets?.stats, helis: (m as any).helis?.stats, sam: (m as any).sam?.stats, tank: (m as any).garrison?.stats });
+  const given: Record<string, number> = {};
+  const look = () => {
+    for (const o of m.objectives) if (w.obj[o.id] === undefined && (o.state === 'done' || o.state === 'failed')) w.obj[o.id] = [o.state, r1(m.elapsed)];
+    if (m.gull.mode === Mode.Tumble && mode !== Mode.Tumble) { w.tumbles++; w.tumbleAt.push(r1(m.elapsed)); if (beak && !m.beak) w.emptied++; }
+    mode = m.gull.mode;
+    beak = m.beak;
+    w.peak = Math.max(w.peak, m.alert.peak);
+    const s = JSON.stringify(statsOf());
+    if (s !== prevStats) {
+      const now: any = JSON.parse(s);
+      const was: any = prevStats ? JSON.parse(prevStats) : {};
+      for (const k in now) for (const j in now[k] ?? {}) if (now[k][j] !== (was[k]?.[j] ?? 0)) haz.push([r1(m.elapsed), `${k}.${j}`, now[k][j], [m.gull.pos.e, m.gull.pos.n, m.gull.pos.h].map((x) => Math.round(x)).join()]);
+      prevStats = s;
+    }
+    const g = (m as any).people?.folk?.given ?? (m.world.movers.driver('people') as any)?.given;
+    if (g) for (const k in g) if ((given[k] ?? 0) !== g[k]) { given[k] = g[k]; w.answers.push([r1(m.elapsed), k]); }
+  };
+  const step = m.step.bind(m);
+  (m as any).step = (...a: any[]) => { (step as any)(...a); look(); };
+  w.end = () => ({ outcome: m.outcome, done: !!(m.completed || m.finished), t: r1(m.elapsed), running: m.running, spotted: m.stats.spotted, incidents: m.alert.incidents, stats: statsOf(), haz, given });
+  return w;
+}
+
+function put(o: any): void {
+  appendFileSync(OUT, JSON.stringify(o) + '\n');
+}
+
+function stranger(file: string, seed: number, k: number, patient = true): void {
+  const second = file.endsWith('b');
+  const id = file.replace(/b$/, '');
+  const { m } = layFile(id, { seed, sitting: second ? 2 : 1 });
+  // The controller's own (game.ts layMovers): a first sortie.
+  let j = 0x1967;
+  for (const ch of id) j = (j * 31 + ch.charCodeAt(0)) >>> 0;
+  const helis = new Helicopters();
+  m.world.movers.add(helis);
+  helis.reset(id, (j * 7 + (k + 1) * 0x85ebca6b) >>> 0);
+  const sam = new SamPractice(realTownData().groundAt);
+  m.world.movers.add(sam);
+  sam.reset(id, (j * 11 + (k + 1) * 0x27d4eb2f + m.missionSeed) >>> 0);
+  const w = watch(m);
+  const s = new Stranger(m);
+  s.patient = patient;
+  let bare = 0, bareAt = 0, bareMost = 0, wait = 0, waitMost = 0, waitAt = 0, waitText = '', block = 0, blockMost = 0, blockAt = 0, same = 0, sameMost = 0, sameAt = 0, sameText = '', last = '', bareBefore = 0;
+  let plate = 0;
+  const plates: Record<string, number> = {};
+  let batt = -1, near = 1e9;
+  let doneAt = -1;
+  const prompts: [number, string][] = [];
+  s.each = () => {
+    const p = s.coach.prompt()?.text ?? '';
+    if (p !== last) { prompts.push([r1(m.elapsed), p]); last = p; same = 0; } else same += 1 / 60;
+    if (p && same > sameMost) { sameMost = same; sameAt = m.elapsed; sameText = p; }
+    const over = m.objectives.length > 0 && m.objectives.every((o) => o.optional || o.state === 'done');
+    if (over && doneAt < 0) doneAt = m.elapsed;
+    bare = p ? 0 : bare + 1 / 60;
+    if (bare > bareMost) { bareMost = bare; bareAt = m.elapsed; }
+    if (!over && bare > bareBefore) bareBefore = bare;
+    wait = /\bWait\b/.test(p) ? wait + 1 / 60 : 0;
+    if (wait > waitMost) { waitMost = wait; waitAt = m.elapsed; waitText = p; }
+    const cue = [['jets', (m as any).jets?.cue], ['helis', (m as any).helis?.cue], ['sam', (m as any).sam?.cue], ['tank', (m as any).garrison?.cue]].filter((x) => { const c = typeof x[1] === 'function' ? x[1].call((m as any)[x[0] === 'tank' ? 'garrison' : x[0] as string]) : x[1]; return !!c; });
+    for (const c of cue) plates[c[0] as string] = (plates[c[0] as string] ?? 0) + 1 / 60;
+    if (cue.length) plate += 1 / 60;
+    block = cue.length || m.gull.mode === Mode.Tumble ? block + 1 / 60 : 0;
+    if (block > blockMost) { blockMost = block; blockAt = m.elapsed; }
+    if (id === 'free' && batt < 0 && (m as FreeFlight).passagesFound) batt = m.elapsed;
+    if (id === 'm4') { const x = (m as any).letterKey?.(); if (x) w.letter = [...new Set([...(w.letter ?? []), x])]; if ((m as any).letterAsked || x === 'letterAsked') w.asked = true; }
+    if (id === 'm7' && !w.chase && (m as any).chase === 'on') w.chase = r1(m.elapsed);
+    if (id === 'm7' && w.chase && !w.seenOff && (m as any).seenOff) w.seenOff = r1(m.elapsed);
+    near = Math.min(near, 1e9);
+  };
+  m.start();
+  while (m.running && !m.finished && m.elapsed < CAP[id]!) s.play(Math.min(CAP[id]!, m.elapsed + 5));
+  const e = w.end();
+  put({ file, who: patient ? 'stranger' : 'impatient', seed, ...e, ...w, end: undefined, doneAt: r1(doneAt), batt: r1(batt), stations: (m as any).survey?.count, bare: [r1(bareMost), r1(bareAt)], bareBefore: r1(bareBefore), wait: [r1(waitMost), r1(waitAt), waitText], same: [r1(sameMost), r1(sameAt), sameText], block: [r1(blockMost), r1(blockAt)], plate: r1(plate), plates, lastPrompts: prompts.slice(-4), prompts: k < 2 || !e.done ? prompts : prompts.length, said: k < 3 || !e.done ? s.said.filter((x) => x.type !== 'sfx').map((x) => [r1(x.t), x.type, x.who, x.text]) : undefined, tally: (m as any).tally, nMsgs: s.said.filter((x) => x.type === 'radio').length, gull: [m.gull.pos.e, m.gull.pos.n, m.gull.pos.h].map(r1), worstWait: r1(s.worstWait) });
+}
+
+function pilot(file: string, seed: number): void {
+  let m: Mission | undefined;
+  let p: any;
+  let way = '';
+  let ok: unknown;
+  let w: any;
+  const see = (x: Mission) => { w = watch(x); };
+  void CovePilot; void teaRoute; void theGlint;
+  if (file === 'm1') { const f = unseenRoute(realTown(), seed); m = f.m; p = f.p; way = 'gutter'; ok = true; }
+  else if (file === 'm1b') { const f = theNoise(realTown(), seed, see); m = f.m; p = f.p; ok = true; way = 'noise'; }
+  else if (file === 'm2') { const f = fresh2(seed); see(f.m); ok = whole2(f); m = f.m; p = f.p; way = 'strike'; }
+  else if (file === 'm3') { const f = underTheWall(seed); m = f.m; p = f.p; ok = true; way = 'wall'; }
+  else if (file === 'm3b') { const f = theLid(seed, see); m = f.m; p = f.p; ok = true; way = 'lid'; }
+  else if (file === 'm4') { const f = fresh4(seed); see(f.m); ok = inWithTheStores(f) && takeTheWheel(f) && outWithTheStores(f) && homeWithTheWheel(f) && review4(f); m = f.m; p = f.p; way = 'stores'; }
+  else if (file === 'm4w' || file === 'm4c') { const f = fresh4(seed); see(f.m); ok = inWithTheStores(f) && takeTheWheel(f, true) && outByThePipe(f, file === 'm4c') && homeWithTheWheel(f) && review4(f); m = f.m; p = f.p; way = file === 'm4c' ? 'letter: calls' : 'letter: waits'; }
+  else if (file === 'm5') { const f = fresh5(seed); see(f.m); ok = borovskysGate(f) && review5(f); m = f.m; p = f.p; way = 'gate'; }
+  else if (file === 'm6') { const f = fresh6(seed); see(f.m); ok = theDoze(f) && intoHisHand(f) && theMoonSide(f) && theRing(f) && review6(f); m = f.m; p = f.p; way = 'doze'; }
+  else if (file === 'm7') { const f = fresh7(seed, true); see(f.m); ok = walkIn(f) && readSignal(f) && runFromPunt(f) && climbAndDrop(f) && f.p.hold(3, {}, () => f.m.hit) && toTheEnd(f); m = f.m; p = f.p; way = 'walk in'; }
+  else if (file === 'm8') { const f = playArchive(seed); m = f.m; p = f.p; ok = f.ok; way = f.why; }
+  if (!m) return;
+  const r = p.results;
+  put({ file, who: 'pilot', seed, way, ok, outcome: r?.outcome ?? m.outcome, done: !!(m.completed || m.finished), t: r1(m.elapsed), grade: r?.grade, total: r?.total, approach: r?.approach?.title, spotted: m.stats.spotted, tumbles: m.stats.tumbles, incidents: m.alert.incidents, peak: m.alert.peak, obj: w?.obj ?? m.objectives.map((o) => `${o.id}:${o.state}`), log: r && ok && r.outcome === 'complete' ? undefined : p.log?.slice(-8) });
+}
+
+void ({} as Mission4); void M4_WATER;
+it('probe', () => {
+  for (const f of FILES)
+    SEEDS.forEach((seed, i) => {
+      for (const who of WHO === 'both' ? ['pilot', 'stranger'] : [WHO]) {
+        try {
+          if (who === 'pilot') { if (f !== 'free') pilot(f, seed); }
+          else stranger(f, seed, a0! + i, who !== 'impatient');
+        } catch (e) { put({ file: f, who, seed, error: String((e as Error).stack).slice(0, 600) }); }
+      }
+    });
+}, 36_000_000);
