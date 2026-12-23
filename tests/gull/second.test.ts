@@ -354,6 +354,19 @@ describe('File 5, sat again', () => {
     for (const id of SECOND.m5!.silent) for (const l of STORY.m5.radio.find((b) => b.id === id)!.lines) expect(text).not.toContain(l.text);
   }, 120_000);
 
+  it('has Mother say good morning before she remarks on the staff car', () => {
+    const m = five(2);
+    new Narrator(m).attach();
+    m.start();
+    const heard: string[] = [];
+    for (let i = 0; i < 110 * 60; i++) {
+      m.step(DT, NO_CONTROLS, false);
+      for (const e of m.takeEvents()) if (e.type === 'radio') heard.push(e.text);
+    }
+    expect(heard[0]).toBe(SECOND.m5!.radio[0]!.lines[0]!.text);
+    expect(heard.findIndex((t) => /cushion/.test(t))).toBeGreaterThan(1);
+  });
+
   it('has its own sheet: the record of the second holding, won or lost', () => {
     const won = twoLunches(1000);
     expect(JSON.stringify(fileRecord(won.m, new Chronicle(won.m).facts, won.p.results!)!.intercept)).toContain('SECOND HOLDING');

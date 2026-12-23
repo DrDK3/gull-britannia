@@ -282,6 +282,8 @@ export class FileBeats {
   }
 
   private fileFive(t: number): void {
+    // (sitting5) With no lessons to hold it back, the car would be mentioned before Mother has said good morning.
+    if (this.m.sitting === 2 && t < 25) return;
     const marshal = this.m.npcs.find((x) => x.id === 'general');
     if ((marshal && this.dist(marshal.pos) < 50) || t >= 90) this.play('m5.staff_car');
   }
