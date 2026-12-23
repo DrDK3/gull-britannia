@@ -163,7 +163,8 @@ describe('the facades audit, on the real town', () => {
     console.log('doors on a ramp:', built.rampDoors.length, JSON.stringify(built.rampDoors.map((r) => [r.num, Math.round(r.e), Math.round(r.n), +r.steps.toFixed(2)])));
     expect(built.rampDoors.length).toBeGreaterThanOrEqual(60);
     for (const r of built.rampDoors) expect(r.steps).toBeLessThanOrEqual(1.5);
-    // The house by Warfleet's arch, which lost its door when the lane beside it became a ramp.
+    // The house by the Warfleet arch lost its door when the lane beside it became a ramp; the ground as it is cut now
+    // gives it a level bay again (it needs no steps).
     const job = built.jobs.find((j) => j.num === 3526)!;
     const onRing = (p: [number, number]) => job.ring.some((a, i) => {
       const b = job.ring[(i + 1) % job.ring.length]!;

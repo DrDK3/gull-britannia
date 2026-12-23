@@ -288,6 +288,7 @@ const STRIP_UNDER_M = 0.02;
 const STRIP_DIG_M = 0.4;
 /** Gull Britannia: (hollows) a point under a road's own strip or this far beyond it (m), and under no lower road's, is that road's: it is lowered by STRIP_HELD_M at most, any other by STRIP_FREE_M. */
 const STRIP_HOLD_M = 2;
+const STRIP_OWN_M = 0.2; // Gull Britannia: (hollows) and to the very road whose own ground it is, at a hollow in that road
 const STRIP_HELD_M = 0.1;
 const STRIP_FREE_M = 1.5;
 /** Gull Britannia: (roads) a road's corridor yields to another road's own strip: this far (m) is added to its distance. */
@@ -2019,14 +2020,14 @@ export class RoadNetwork {
    * points 4 m apart, and a road's strip lies closer than that to what is beside it: a triangle with one corner on the
    * next road's level, or either side of a hollow in the road, passes over the tar between its corners though every
    * corner is where `carve` meant it. Here every carved strip is read as it is drawn (every STRIP_READ_M along, seven
-   * readings across) against those triangles, and where the turf is over the highest strip there, the triangle's corners
+   * readings across, and at the grid's own points under it) against those triangles, and where the turf is over the highest strip there, the triangle's corners
    * are lowered, never raised, by the least that clears it: each in proportion to its weight at the reading and to how
    * far it stands over the tar, so a corner already at the lower road's level is hardly dug. A corner that is another
-   * road's own ground gives only STRIP_HELD_M: cleared whole, the turf went from the lower roads and 350 m of the
+   * road's own ground gives only STRIP_HELD_M (and the road's own, beyond a hollow in it, STRIP_OWN_M): cleared whole, the turf went from the lower roads and 350 m of the
    * upper ones stood over nothing (Kingswear's contour roads), so where two roads lie a storey apart in one cell some turf
    * is left on the lower one's edge. What a strip hides (a lower road under a higher one's tar) asks for nothing. An
-   * upper road's edge left over the lowered ground has its face (`mesh`). Called where `clearTar` is and after it, in src/render/dart.ts and in the tests' real town. Returns how many
-   * points it lowered.
+   * upper road's edge left over the lowered ground has its face (`mesh`). Called where `clearTar` is and after it, in
+   * src/render/dart.ts and in the tests' real town. Returns how many points it lowered.
    */
   clearStrips(values: Float32Array, railBed?: Uint8Array): number {
     const t = this.town;
@@ -2035,6 +2036,7 @@ export class RoadNetwork {
     const at: number[] = [];
     const wt: number[] = [];
     const top: number[] = [];
+    const of: number[] = [];
     const corners = (e: number, n: number): [number, number, number, number, number, number] | undefined => {
       const x = (e - t.e0) / t.cell - 0.5;
       const y = (n - t.n0) / t.cell - 0.5;
@@ -2077,20 +2079,43 @@ export class RoadNetwork {
             at.push(c[0], c[1], c[2]);
             wt.push(c[3], c[4], c[5]);
             top.push(Math.max(own, over - STRIP_UNDER_M));
+            of.push(pi);
+          }
+        }
+        // And at the grid's own points under this step: where the turf comes to a peak, which the readings may pass by.
+        const [ea, na, eb, nb] = [p.e[k]!, p.n[k]!, p.e[k + 1]!, p.n[k + 1]!];
+        const len2 = (eb - ea) ** 2 + (nb - na) ** 2;
+        const [wl, wr] = [Math.min(p.wl[k]!, p.wl[k + 1]!), Math.min(p.wr[k]!, p.wr[k + 1]!)];
+        const reach = Math.max(wl, wr);
+        for (let j = Math.ceil((Math.min(na, nb) - reach - t.n0) / t.cell - 0.5); t.n0 + (j + 0.5) * t.cell <= Math.max(na, nb) + reach; j++) {
+          for (let i = Math.ceil((Math.min(ea, eb) - reach - t.e0) / t.cell - 0.5); t.e0 + (i + 0.5) * t.cell <= Math.max(ea, eb) + reach; i++) {
+            if (i < 0 || j < 0 || i >= t.nx || j >= t.ny || len2 < 1e-6) continue;
+            const e = t.e0 + (i + 0.5) * t.cell;
+            const n = t.n0 + (j + 0.5) * t.cell;
+            const f = ((e - ea) * (eb - ea) + (n - na) * (nb - na)) / len2;
+            const off = ((eb - ea) * (n - na) - (nb - na) * (e - ea)) / Math.sqrt(len2);
+            if (f < 0 || f > 1 || off > wl || off < -wr) continue;
+            const own = p.h[k]! + (p.h[k + 1]! - p.h[k]!) * f - STRIP_UNDER_M;
+            const v = j * t.nx + i;
+            if (values[v]! <= own) continue;
+            at.push(v, v, v);
+            wt.push(1, 0, 0);
+            top.push(Math.max(own, this.highestStrip(e, n) - STRIP_UNDER_M));
+            of.push(pi);
           }
         }
       }
     }
     const was = Float32Array.from(values);
-    const floor = new Float32Array(values.length).fill(Number.NaN);
-    /** The least a point may be lowered to: hardly at all under a road that has it for its own, or that road is left in the air. */
-    const least = (v: number): number => {
-      if (Number.isNaN(floor[v]!)) {
+    const holder = new Int32Array(values.length).fill(-3);
+    /** The least a point may be lowered to for road `pi`: hardly at all under another that has it for its own, or that road is left in the air. */
+    const least = (v: number, pi: number): number => {
+      if (holder[v] === -3) {
         const e = t.e0 + ((v % t.nx) + 0.5) * t.cell;
         const n = t.n0 + (Math.floor(v / t.nx) + 0.5) * t.cell;
-        floor[v] = was[v]! - (this.heldAt(e, n, was[v]!) ? STRIP_HELD_M : STRIP_FREE_M);
+        holder[v] = this.heldBy(e, n, was[v]!);
       }
-      return floor[v]!;
+      return was[v]! - (holder[v] === -1 ? STRIP_FREE_M : holder[v] === pi ? STRIP_OWN_M : STRIP_HELD_M);
     };
     for (let sweep = 0; sweep < 40; sweep++) {
       let worst = 0;
@@ -2103,12 +2128,12 @@ export class RoadNetwork {
         const g = [0, 0, 0];
         for (let c = 0; c < 3; c++) {
           const v = at[3 * r + c]!;
-          if (railBed?.[v] || values[v]! <= least(v)) continue;
+          if (railBed?.[v] || values[v]! <= least(v, of[r]!)) continue;
           g[c] = wt[3 * r + c]! * Math.max(0, values[v]! - top[r]! + STRIP_DIG_M);
           sum += g[c]! * wt[3 * r + c]!;
         }
         if (sum < 1e-6) continue;
-        for (let c = 0; c < 3; c++) if (g[c]! > 0) values[at[3 * r + c]!] = Math.max(least(at[3 * r + c]!), values[at[3 * r + c]!]! - (g[c]! * over) / sum);
+        for (let c = 0; c < 3; c++) if (g[c]! > 0) values[at[3 * r + c]!] = Math.max(least(at[3 * r + c]!, of[r]!), values[at[3 * r + c]!]! - (g[c]! * over) / sum);
       }
       if (worst <= 0.002) break;
     }
@@ -2117,12 +2142,12 @@ export class RoadNetwork {
     return lowered;
   }
 
-  /** Gull Britannia: (hollows; `clearStrips`) whether a ground point at (e, n), as high as `h`, is under a road's own strip (STRIP_HOLD_M) and no lower road's. */
-  private heldAt(e: number, n: number, h: number): boolean {
+  /** Gull Britannia: (hollows; `clearStrips`) the road whose own strip (STRIP_HOLD_M) lies over a ground point at (e, n), as high as `h`: -1 for none, or where a lower road's does too; -2 for more than one. */
+  private heldBy(e: number, n: number, h: number): number {
     const C = RoadNetwork.CELL;
     const ci = Math.floor(e / C);
     const cj = Math.floor(n / C);
-    let held = false;
+    let held = -1;
     for (let di = -1; di <= 1; di++) {
       for (let dj = -1; dj <= 1; dj++) {
         const list = this.index.get((ci + di) * 100003 + cj + dj);
@@ -2137,8 +2162,8 @@ export class RoadNetwork {
           if (Math.abs(along) > p.ds * 0.5 + 0.05) continue;
           if (Math.abs(-ve * p.dn[k]! + vn * p.de[k]!) > p.w + p.pave + STRIP_HOLD_M) continue;
           const l = RoadNetwork.levelAlong(p, k, along) - ROAD_STYLE.under;
-          if (l < h - 0.15) return false;
-          held = true;
+          if (l < h - 0.15) return -1;
+          held = held === -1 || held === list[q]! ? list[q]! : -2;
         }
       }
     }

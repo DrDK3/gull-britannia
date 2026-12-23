@@ -69,27 +69,27 @@ export const BEFORE: Readonly<Record<string, number>> = {
  * the triangles' corners for all of them; a side road's end comes to the level of the road whose middle it meets; a face
  * is drawn on every step its edge stands over the ground, not only between two samples that do, and a pavement has its
  * end; a path up a bank has the ground under its strip. Before and after:
- * buried road 962 to 377, buried edge of road 1261 to 648, high 3826 to 727 (over 1 m 351 to 117), step 116 to 72,
- * gap 479 to 444, and **thick 5404 to 6968 (over 1 m 3127 to 3910)**. Thick rose, and this is the trade: about 480 m of it
+ * buried road 962 to 345, buried edge of road 1261 to 609, high 3826 to 734 (over 1 m 351 to 117), step 116 to 72,
+ * gap 479 to 445, and **thick 5404 to 7006 (over 1 m 3127 to 3905)**. Thick rose, and this is the trade: about 480 m of it
  * is edge that was in the air and now has its wall, and the rest is an upper road's edge, whose wall is seen
- * down to the lower road where a wedge of turf lay over that road's tar. In the air and thick together: 9230 to 7695.
+ * down to the lower road where a wedge of turf lay over that road's tar. In the air and thick together: 9230 to 7740.
  * 'gap m, path' rose by 3 m: two slivers read as a high edge before (as for `meetRoadEnds`, above).
  */
 export const NOW: Readonly<Record<string, number>> = {
-  'buried edge m': 1638,
+  'buried edge m': 1599,
   'buried edge m, path': 990,
-  'buried edge m, road': 653,
-  'buried edge over 1 m, m': 422,
-  'buried m': 636,
+  'buried edge m, road': 614,
+  'buried edge over 1 m, m': 403,
+  'buried m': 604,
   'buried m, path': 259,
-  'buried m, road': 382,
-  'buried over 1 m, m': 122,
-  'gap m': 449,
+  'buried m, road': 350,
+  'buried over 1 m, m': 117,
+  'gap m': 450,
   'gap m, path': 104,
-  'gap m, road': 350,
-  'high m': 732,
-  'high m, path': 149,
-  'high m, road': 588,
+  'gap m, road': 351,
+  'high m': 739,
+  'high m, path': 148,
+  'high m, road': 596,
   'high over 1 m, m': 122,
   'hole m': 113,
   'hole m, path': 92,
@@ -97,10 +97,10 @@ export const NOW: Readonly<Record<string, number>> = {
   'step m': 77,
   'step m, path': 25,
   'step m, road': 51,
-  'thick m': 6973,
-  'thick m, path': 3042,
-  'thick m, road': 3936,
-  'thick over 1 m, m': 3915,
+  'thick m': 7011,
+  'thick m, path': 3034,
+  'thick m, road': 3982,
+  'thick over 1 m, m': 3910,
 };
 
 describe('the roads and paths of the whole play area, as drawn (the ways audit)', () => {
