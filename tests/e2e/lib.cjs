@@ -20,15 +20,24 @@ async function launch() {
  */
 function watchShaders(page, errors) {
   let seen = false;
+  let refused = false;
   page.on('console', (m) => {
-    if (seen) return;
     const t = m.text();
-    if (/Shader Error|program not valid|VALIDATE_STATUS false/i.test(t)) {
+    if (!seen && /Shader Error|program not valid|VALIDATE_STATUS false/i.test(t)) {
       seen = true;
       errors.push(`a shader did not compile: ${t.slice(0, 200)}`);
     }
+    // A draw the graphics library refuses is not drawn, and the page only warns (E-30: the water's first mirror, 255
+    // times, for weeks). The first such warning counts as a page error too.
+    if (!refused && REFUSED_DRAW.test(t)) {
+      refused = true;
+      errors.push(`the graphics library refused a draw: ${t.slice(0, 200)}`);
+    }
   });
 }
+
+/** What a browser says when the graphics library refuses a call (and when it has said it too often to go on). */
+const REFUSED_DRAW = /GL_INVALID_|WebGL: INVALID_|too many errors, no more errors will be reported/;
 
 /** Open the game and wait for its title screen. */
 async function openGame(browser, url, viewport = { width: 800, height: 450 }, query = '') {
@@ -225,4 +234,4 @@ const sheetIs = (page, kind) =>
     15000,
   );
 
-module.exports = { launch, openGame, watchShaders, tally, waitGate, waitScreen, waitFor, click, clickNow, drawn, still, reload, scanner, sheet, sheetIs };
+module.exports = { launch, openGame, watchShaders, REFUSED_DRAW, tally, waitGate, waitScreen, waitFor, click, clickNow, drawn, still, reload, scanner, sheet, sheetIs };

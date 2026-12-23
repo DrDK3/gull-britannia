@@ -62,6 +62,8 @@
     const rt = renderer.getRenderTarget();
     const v = view();
     if (rt && rt === v.reflection?.target) return 'reflection';
+    // The mirror's cleaned copy for the water (E-29): one triangle.
+    if (rt && rt === v.reflection?.picture) return 'mirrorCopy';
     if (!rt) return 'main';
     if (camera === v.camera) return 'main'; // a post-processing pipeline's scene target
     return 'other:' + (rt.texture?.name || 'target');

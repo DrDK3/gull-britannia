@@ -65,6 +65,7 @@ import { Mission, type DropPoint, type GradeBand, type MissionConditions, type M
 import { AllyGull, AllyState } from './parade';
 import { APPROACHES, type Approach } from './scoring';
 import { M6_STORY, beat, guardLines, objectiveText, perch, pool, remark, tagOf, toast as planText, type CastId } from './story';
+import type { Moment, Staged } from './photographs';
 import { dist, dist2d, v3, type Platform, type Solid, type V3, type World } from './world';
 import type { Lesson } from './coach';
 import { STATION_DECK_OVER_WATER, STATION_PIER } from './stationPier';
@@ -178,6 +179,12 @@ const O = (id: string) => objectiveText('m6', id);
 
 /** Who says a beat's lines aloud in the scene: the cast's id to the game's. */
 const SPEAKER_IDS: Partial<Record<CastId, string>> = { voronova: 'voronova', skipper: 'skipper', borovsky: 'borovsky', kulik: 'kulik', dunayev: 'corporal', grushkov: 'grushkov', marshal: 'general', sorokin: 'sorokin', chaikin: 'chaikin', golubev: 'golubev', pinhay: 'pinhay', clerk: 'clerk', utkin: 'courier' };
+/** (farewell) Where Mother stands on the last ferry: on the counter, aft of the saloon, on the town's side, clear of the stern light. */
+const STERN = { x: -7.7, c: 0.72, turn: -0.5 };
+/** How far off her berth the ferry is in the 22.45 print (m): her stern just clear of the pontoon. */
+const MOMENT_OFF_M = 26;
+/** How long the broadcast's last lines take to read, from the first of them (s). */
+const BROADCAST_READ = 10;
 /** Lines heard over Mother's open set, wherever the gull is: the ferry's, the boat's, the train's. */
 const OVERHEARD = new Set(['m6.chain', 'm6.ferry', 'm6.marshal', 'm6.golubev']);
 
@@ -1427,6 +1434,44 @@ export class Mission6 extends Mission {
     return STATION_PIER.jettyDeck + ((e - shore) / (far - shore)) * (deck - STATION_PIER.jettyDeck);
   }
 
+  /**
+   * (farewell, W-4, D171) The file's moment: the last ferry just clear of the pontoon, and at her stern, looking back at
+   * the town, an old lady with a suitcase. As it will be at 22.45 (`tickQueue`, `boardBorovsky` stand them so).
+   */
+  override moment(): Moment {
+    const wl = this.world.waterLevel;
+    const p = FERRY_TRACK.at(FERRY_BERTH_D + MOMENT_OFF_M);
+    const fr = new Frame(p.e, p.n, p.yaw);
+    const on = (x: number, c: number): V3 => {
+      const q = fr.at(x, c);
+      return v3(q.e, q.n, wl + FERRY.deck);
+    };
+    const at = on(STERN.x, STERN.c);
+    const deckhand = on((FERRY.wheelhouse.x0 + FERRY.wheelhouse.x1) / 2, 0.2);
+    return {
+      at: v3(at.e, at.n, at.h + 0.95),
+      // From off her starboard quarter (the town's side: how it sees her go), so that she stands dark against the white
+      // saloon with Kingswear's lights beyond.
+      from: p.yaw + PI - 0.6,
+      frame: 3.7,
+      dist: 11,
+      up: 1.7,
+      stage: [
+        { who: { prop: 'launch' }, pos: v3(p.e, p.n, wl), yaw: p.yaw },
+        { who: { person: 'mother' }, pos: at, yaw: p.yaw + PI + STERN.turn },
+        { who: { person: 'skipper' }, pos: deckhand, yaw: p.yaw },
+        { who: { person: 'borovsky' }, pos: on(-3.6, -0.9), yaw: p.yaw + PI / 2, anim: 'sit' },
+        ...this.passengers.map((n, i): Staged => ({ who: { person: n.id }, pos: on(-6.2 + i * 1.2, i % 2 ? 0.9 : -0.9), yaw: p.yaw, anim: 'sit' })),
+      ],
+    };
+  }
+  override momentDue(): boolean {
+    return this.momentKept() && !this.completed;
+  }
+  override momentKept(): boolean {
+    return this.ferryGone && this.givenAt >= 0;
+  }
+
   /** Borovsky steps aboard the ferry. */
   private boardBorovsky(): void {
     const b = this.borovsky;
@@ -1434,7 +1479,7 @@ export class Mission6 extends Mission {
     b.pos = p;
     b.bodyYaw = FERRY_TRACK.at(this.fs).yaw + PI / 2;
     b.groundOverride = () => this.world.waterLevel + FERRY.deck;
-    b.setRoutine([{ e: p.e, n: p.n, yaw: b.bodyYaw, wait: 9999, anim: 'sip', label: 'aboard the last ferry, going home' }]);
+    b.setRoutine([{ e: p.e, n: p.n, yaw: b.bodyYaw, wait: 9999, anim: 'sit', label: 'aboard the last ferry, going home' }]);
     b.jumpToStep(0);
     this.ferryRiders.push(b);
     this.boatRidersRemove(b);
@@ -1624,6 +1669,7 @@ export class Mission6 extends Mission {
           this.beatOnce('m6.resign');
           return;
         }
+        this.turnRead = this.elapsed + 13 + BROADCAST_READ; // (farewell) the 22.45 print waits for the whole of it
         this.after(7, () => this.beatOnce('m6.golubev'));
         this.after(13, () => this.beatOnce('m6.resign'));
       });
@@ -1766,9 +1812,12 @@ export class Mission6 extends Mission {
       const k = Math.floor((t - (T_FERRY - BOARDING)) / 5);
       while (this.boarded < Math.min(k + 1, this.passengers.length + 1)) {
         const who = this.boarded < this.passengers.length ? this.passengers[this.boarded]! : this.mother;
-        const spot = this.boarded < this.passengers.length ? this.onFerry(-6.2 + this.boarded * 1.2, this.boarded % 2 ? 0.9 : -0.9, FERRY.deck) : this.onFerry(-1.2, 0.8, FERRY.deck);
+        const spot = this.boarded < this.passengers.length ? this.onFerry(-6.2 + this.boarded * 1.2, this.boarded % 2 ? 0.9 : -0.9, FERRY.deck) : this.onFerry(STERN.x, STERN.c, FERRY.deck);
         who.pos = spot;
-        who.yaw = FERRY_TRACK.at(this.fs).yaw;
+        // (farewell) The passengers sit in the saloon (standing, their heads were through its roof); the old lady stays
+        // out at the stern, looking back at the town.
+        who.yaw = FERRY_TRACK.at(this.fs).yaw + (who === this.mother ? PI + STERN.turn : 0);
+        if (who !== this.mother) who.anim = 'sit';
         this.ferryRiders.push(who);
         if (who === this.mother) this.say(tagOf('kulik'), 'Madam. Ticket. …Go on.', 3);
         this.boarded++;

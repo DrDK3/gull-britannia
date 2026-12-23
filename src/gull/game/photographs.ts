@@ -13,6 +13,12 @@
  *   file, with a caption for each ending; and where the debrief reveals something that can be photographed, a second
  *   print of that ('reveal').
  *
+ * - **The moment.** A file may keep one photograph of something that happens at its hour, wherever the gull is then
+ *   (`Mission.moment`: File 6's last ferry, with Mother at the stern). It is a posed picture: the print says who
+ *   stands where in it (`Staged`), the view puts them there for that one frame, and nothing in play is touched. So it
+ *   can be taken at the Ready gate, an evening before it happens, and be on the screen on the minute on any machine.
+ *   It is the debrief's print ('reveal') as well.
+ *
  * Everything here is deterministic and DOM-free: the shots are found by a fixed search on the height grid and the
  * world's sight lines, from the mission's state. Nothing a player must know is only in a print: the caption is the
  * print's text alternative, and each line is said elsewhere too.
@@ -44,6 +50,33 @@ export interface Print {
   /** One line of the subject's own, in play: who says it (their radio label) and what. */
   line?: { speaker: string; text: string };
   shot: PrintShot;
+  /** Who and what is stood where for this frame only (a file's moment). */
+  stage?: readonly Staged[];
+}
+
+/** One of the mission's people (a guard or one of its other people, by id) or props, put somewhere for a photograph. */
+export interface Staged {
+  who: { person: string } | { prop: string };
+  /** Feet, or the prop's own origin (h in metres above datum). */
+  pos: V3;
+  /** Compass heading (rad). */
+  yaw: number;
+  /** How a person stands (`Npc.anim`); 'idle' if not given. */
+  anim?: string;
+  /** Where the head is turned, right of the heading (rad). */
+  headYaw?: number;
+}
+
+/** What a file says of its moment (`Mission.moment`): the picture. Its words are `MOMENT_PRINTS`. */
+export interface Moment {
+  /** What the print is of, as staged. */
+  at: V3;
+  /** The bearing from it to the camera to try first (compass, rad), and the framing, as a `Place` has them. */
+  from: number;
+  frame: number;
+  dist: number;
+  up: number;
+  stage: readonly Staged[];
 }
 
 /** Whom or what a print is of. */
@@ -159,6 +192,18 @@ export const REVEAL_PRINTS: Record<string, Place> = {
   m5: { who: { at: (m) => v3(...COURT_ROOM, Math.max(MARKET_PLAN.court.eaves - 1.2, m.world.cellTop(...COURT_ROOM) + 0.5)) }, caption: 'The Pannier Market. The room above it. Tuesdays.', frame: 22, dist: 45, up: 14 },
 };
 
+/**
+ * The words of a file's moment: the caption in play, and on the end sheet for a complete run (`kept`) and for one lost
+ * otherwise (`lost`); a line under it in play, unless the radio says it that same second (File 6's skipper does).
+ */
+export const MOMENT_PRINTS: Record<string, { caption: string; kept: string; lost: string; line?: [CastId, string] }> = {
+  m6: {
+    caption: 'The last ferry, 22.45. Mrs Yeo aboard. One suitcase.',
+    kept: 'The last ferry, 22.45. Mrs Yeo aboard. Single ticket.',
+    lost: 'The last ferry, 22.45. Mrs Yeo aboard. That part went to plan.',
+  },
+};
+
 /** Which way `who` faces (compass, rad), where that is known: a portrait is taken from the front. */
 export function facingOf(m: Mission, who: Who): number | undefined {
   if ('guard' in who) return m.guards.find((x) => x.id === who.guard)?.facingYaw();
@@ -261,6 +306,8 @@ const bearing = (a: { e: number; n: number }, b: { e: number; n: number }) => Ma
 export class Photographer {
   /** The cast's prints, planned where everyone stands at the gate. */
   readonly cast: Print[];
+  /** The file's moment, planned at the gate too, if it has one. */
+  readonly moment: Print | undefined;
   /** The cast's prints already queued, by id. */
   readonly shown = new Set<string>();
   private readonly sitters: Sitter[];
@@ -284,6 +331,9 @@ export class Photographer {
         shot: findShot(m.world, at, front ?? bearing(at, start), s.frame ?? PORTRAIT.frame, (PORTRAIT.dist * (s.frame ?? PORTRAIT.frame)) / PORTRAIT.frame, (PORTRAIT.up * (s.frame ?? PORTRAIT.frame)) / PORTRAIT.frame, false),
       };
     });
+    const mo = m.moment();
+    const words = MOMENT_PRINTS[m.id];
+    this.moment = mo && words ? { id: `${m.id}:reveal`, file: m.id, kind: 'reveal', caption: words.caption, line: words.line && { speaker: tagOf(words.line[0]), text: words.line[1] }, shot: findShot(m.world, mo.at, mo.from, mo.frame, mo.dist, mo.up, false), stage: mo.stage } : undefined;
   }
 
   attach(): this {
@@ -296,6 +346,16 @@ export class Photographer {
     const m = this.m;
     if (!m.running || m.elapsed < this.nextLook) return;
     this.nextLook = m.elapsed + LOOK_S;
+    // The file's moment, at its hour: whoever else was photographed just now, but never beside a turn of the story that
+    // the player is reading or is down to read (D172): the turn first, then the print.
+    const mo = this.moment;
+    if (mo && !this.shown.has(mo.id) && m.momentDue()) {
+      if (m.turnReading()) return;
+      this.shown.add(mo.id);
+      this.lastShown = m.elapsed;
+      m.events.push({ type: 'print', print: mo });
+      return;
+    }
     if (m.inLessons() || m.elapsed - this.lastShown < GAP_S) return;
     const g = m.gull.pos;
     const eye = v3(g.e, g.n, g.h + 0.2);
@@ -327,6 +387,8 @@ export class Photographer {
       const from = pl.from !== undefined ? (pl.from * Math.PI) / 180 : Math.hypot(g.e - at.e, g.n - at.n) > 3 && Math.hypot(g.e - at.e, g.n - at.n) < 200 ? bearing(at, g) : (135 * Math.PI) / 180;
       out.push({ id: `${m.id}:${kind}`, file: m.id, kind, caption: outcome === 'compromised' ? (pl.lost ?? pl.caption) : pl.caption, shot: findShot(m.world, at, from, pl.frame, pl.dist, pl.up, kind === 'end') });
     }
+    const words = MOMENT_PRINTS[m.id];
+    if (this.moment && words && m.momentKept()) out.push({ ...this.moment, caption: outcome === 'compromised' ? words.lost : words.kept, line: undefined });
     return out;
   }
 }

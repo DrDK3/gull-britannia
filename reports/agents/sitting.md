@@ -117,7 +117,8 @@ brief says that the first sitting does not move.
 
 On CI at d962eb1, everything passed (run 51233146587): type check, lint, build; the unit tests, 2,042 in 239 files; and
 all seventeen browser suites, among them `fold` 42 of 42, `layout` 40, `padmenus` 104, `a11y` 15 and `campaign` 109.
-After it only this report, the test weights and the backlog changed, but for the merge noted at the end of this section.
+After it only this report, the test weights and the backlog changed, and then `main` was merged in (6378083, with
+`farewell`): that merge was run on CI as well, and its result is in the hand-back message.
 
 - New tests: `second.test.ts` (13: both files' rules, the record old and new, the tin put back late),
   `secondStarts1.test.ts` and `secondStarts3.test.ts` (2 each: every fourth of the twenty starts, pilot and stranger);

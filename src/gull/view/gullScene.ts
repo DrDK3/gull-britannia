@@ -434,7 +434,7 @@ export class GullScene {
     this.reflection.quality = g.water === 'high' ? g.reflections : 'off';
     // Casters seen only in the water's mirror keep their shadows while it is drawn (src/render/shadowCull.ts).
     this.sun.mirrored = this.reflection.quality !== 'off';
-    this.water.setReflection(this.reflection.quality === 'off' ? null : this.reflection.target.texture, this.reflection.matrix);
+    this.water.setReflection(this.reflection.quality === 'off' ? null : this.reflection.picture.texture, this.reflection.matrix);
     this.applyWeather();
   }
 
@@ -692,7 +692,7 @@ export class GullScene {
     this.updateWaterMarks(env); // Gull Britannia (agent water)
     this.updateGullOnWater(g, env); // Gull Britannia (agent water2)
     this.game.position.y = 0;
-    const drawn = this.water.reflectionWanted && this.reflection.render(this.renderer, this.scene, this.camera, this.mirrorHidden(), (this.scene.fog as THREE.FogExp2 | null)?.color ?? FOG);
+    const drawn = this.water.reflectionWanted && this.reflection.render(this.renderer, this.scene, this.camera, this.mirrorHidden(), (this.scene.fog as THREE.FogExp2 | null)?.color ?? FOG, this.sun.shadowsDrawn);
     this.water.reflectionDrawn(drawn);
     VIEWPORT.uViewportH.value = this.renderer.getDrawingBufferSize(this.bufferSize).y;
     if (this.graphics.ambientOcclusion) {
@@ -864,7 +864,7 @@ export class GullScene {
     SUN_THROUGH.uSunDirView.value.copy(this.sunDir).transformDirection(cam.matrixWorldInverse);
     this.water.update(this.water.time, cam);
     const fogColour = (this.scene.fog as THREE.FogExp2 | null)?.color ?? FOG;
-    const drawn = this.water.reflectionWanted && this.reflection.render(r, this.scene, cam, this.mirrorHidden(), fogColour);
+    const drawn = this.water.reflectionWanted && this.reflection.render(r, this.scene, cam, this.mirrorHidden(), fogColour, this.sun.shadowsDrawn);
     this.water.reflectionDrawn(drawn);
     const pr = r.getPixelRatio();
     const full = r.getSize(new THREE.Vector2());

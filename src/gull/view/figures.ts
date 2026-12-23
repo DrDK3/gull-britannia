@@ -1833,6 +1833,16 @@ export class Figure {
     this.shown = true;
   }
 
+  /** (farewell) Posed for one photograph: as `pose`, without touching what the figure remembers (Cast.restore after). */
+  poseStill(pos: THREE.Vector3, yaw: number, p: FigurePose): void {
+    const c = this.cast;
+    poseFigure(c.rig, newFigureState(this.state.seed), p, this.look, 0);
+    const k = this.look.height / REF;
+    c.root.compose(pos, c.q.setFromAxisAngle(UP, -yaw), c.s.set(k, k, k));
+    c.rig.solve(c.root);
+    c.rig.write(c.batch.matrices, this.slot.bone);
+  }
+
   hide(): void {
     if (!this.shown) return;
     this.cast.batch.hide(this.slot);
@@ -1861,6 +1871,15 @@ export class Cast {
     // A person's shadow is under a texel of the far shadow map (src/render/shadowCull.ts).
     castWholeOnlyInto(this.mesh, 0b011);
     looks.forEach((look, i) => this.figures.push(new Figure(this, this.batch.slots[i]!, look, 0.17 + i * 0.618)));
+  }
+
+  /** (farewell) Every pose as it is now; the function puts them back (after a photograph posed by `poseStill`). */
+  keep(): () => void {
+    const was = this.batch.matrices.slice();
+    return () => {
+      this.batch.matrices.set(was);
+      this.commit();
+    };
   }
 
   /** After posing: send the poses to the GPU. */

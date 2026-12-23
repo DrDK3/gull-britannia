@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { GuardState, type Guard } from '../game/guard';
 import { ItemState, type Item, type ItemKind } from '../game/items';
 import type { Mission, MissionEvent, Npc, Prop } from '../game/mission';
+import type { Staged } from '../game/photographs';
 import type { V3 } from '../game/world';
 import { disposeObject, shared, sharedAll } from '../../render/dispose';
 import { Cast, capTop, lookFor, type Figure, type FigureLook, type FigurePose } from './figures';
@@ -1056,6 +1057,42 @@ export class MissionView {
     const out: THREE.Object3D[] = [...this.cones.values(), ...this.perchRings];
     if (this.wingBox) out.push(this.wingBox.group);
     return out;
+  }
+
+  /**
+   * (farewell, W-4) Put people and props where a posed photograph wants them (photographs.ts `Staged`), for the one frame
+   * it is taken in: drawing only, the mission is not told. Call the function it returns once the frame is drawn.
+   */
+  stage(list: readonly Staged[]): () => void {
+    const back: (() => void)[] = [this.cast.keep()];
+    const at = new THREE.Vector3();
+    for (const s of list) {
+      const who = s.who;
+      if ('prop' in who) {
+        for (const [p, o] of this.props) {
+          if (p.id !== who.prop) continue;
+          const was = { pos: o.position.clone(), yaw: o.rotation.y, visible: o.visible };
+          back.push(() => {
+            o.position.copy(was.pos);
+            o.rotation.y = was.yaw;
+            o.visible = was.visible;
+          });
+          this.toScene(s.pos.e, s.pos.n, s.pos.h, o.position);
+          o.rotation.y = -s.yaw;
+          o.visible = true;
+        }
+        continue;
+      }
+      for (const [p, f] of this.figures) {
+        if (p.id !== who.person) continue;
+        this.toScene(s.pos.e, s.pos.n, s.pos.h, at);
+        f.poseStill(at, s.yaw, { anim: s.anim ?? 'idle', phase: 0, moving: false, running: false, time: 0, headYaw: s.headYaw ?? 0, headPitch: 0, mug: false, capOff: false });
+      }
+    }
+    this.cast.commit();
+    return () => {
+      for (const f of back) f();
+    };
   }
 
   revealForWarmUp(): () => void {

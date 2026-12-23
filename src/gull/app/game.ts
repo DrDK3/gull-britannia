@@ -1150,7 +1150,7 @@ export class GullGame {
     if (this.photographer?.m !== m) this.photographer = new Photographer(m).attach();
     this.developing?.pend.drop();
     this.developing = undefined;
-    this.toTake = this.photographer.cast.filter((p) => !this.st.prints.some((q) => q.id === p.id && q.url));
+    this.toTake = (this.photographer.moment ? [this.photographer.moment, ...this.photographer.cast] : this.photographer.cast).filter((p) => !this.st.prints.some((q) => q.id === p.id && q.url));
     this.showQueue = [];
     this.printLeft = 0;
     this.printNow = false;
@@ -1261,6 +1261,12 @@ export class GullGame {
     const quick = this.fpsAcc.fps >= END_PRINT_MIN_FPS;
     const began = performance.now();
     for (const p of ends) {
+      // (farewell) The file's moment is posed, the same whenever it is taken: the one taken at the gate is the one kept.
+      const had = p.stage && this.st.prints.find((q) => q.id === p.id && q.url);
+      if (had) {
+        done.push({ ...had, caption: p.caption, line: p.line });
+        continue;
+      }
       const url = quick && performance.now() - began < END_PRINT_BUDGET_MS ? this.takeNow(p) : undefined;
       if (url) done.push({ id: p.id, file: p.file, kind: p.kind, caption: p.caption, line: p.line, url });
       else this.toTake.push(p);
@@ -1282,7 +1288,7 @@ export class GullGame {
     const t0 = performance.now();
     const hide: THREE.Object3D[] = [this.dropRing, ...(this.missionView?.printHidden() ?? [])];
     if (!p.shot.gull) hide.push(this.model.root);
-    const pend = v.takePrint(p.shot, hide);
+    const pend = this.shoot(v, p, hide);
     if (!pend) return undefined;
     const pixels = pend.now();
     if (!pixels) return undefined;
@@ -1989,7 +1995,9 @@ export class GullGame {
         this.onFinished(e.results);
         break;
       case 'print':
-        this.showQueue.push(e.print);
+        // The file's moment is shown before any portrait still waiting: it has an hour, and they have not.
+        if (e.print.stage) this.showQueue.unshift(e.print);
+        else this.showQueue.push(e.print);
         break;
       case 'colourOff':
         // handoff: (lastfiles, D46) a story's turn is to be said: the colour goes first.
@@ -2243,12 +2251,22 @@ export class GullGame {
     this.printNow = false;
     const hide: THREE.Object3D[] = [this.dropRing, ...(this.missionView?.printHidden() ?? [])];
     if (!p.shot.gull) hide.push(this.model.root);
-    const pend = v.takePrint(p.shot, hide);
+    const pend = this.shoot(v, p, hide);
     if (!pend) {
       this.publishPrint(p, undefined);
       return;
     }
     this.developing = { p, pend, during, t0: performance.now(), frames: 0 };
+  }
+
+  /** Take it, with everyone stood where a posed print wants them for that one draw (MissionView.stage). */
+  private shoot(v: GullScene, p: Print, hide: readonly THREE.Object3D[]): PrintPending | undefined {
+    const back = p.stage && this.missionView?.stage(p.stage);
+    try {
+      return v.takePrint(p.shot, hide);
+    } finally {
+      back?.();
+    }
   }
 
   /** A print on its way back from the card: develop it once it is there (a frame or a few later; nothing waits for it). */
@@ -2292,7 +2310,10 @@ export class GullGame {
     // Not over an alert (any rung of the ladder), a banner or stamp, or anyone noticing the gull: a print that is up
     // when one of them comes gives way to it.
     const h = this.st.hud;
-    const busy = footBusy || !!this.st.msg.stamp || h.noticers.length > 0 || h.alert.level > 0;
+    // (farewell) An alert is a rung above the one the file stands on: File 6 stands on "searching" all night, and no
+    // print had ever come up in it. Nor at the climax, when the HUD puts prints away (the 4 s ran out unseen).
+    const standing = this.mission?.alert.standingLevel ?? 0;
+    const busy = footBusy || !!this.st.msg.stamp || h.noticers.length > 0 || h.alert.level > standing || (!!h.climax && !this.settings.fullHud);
     if (this.st.print) {
       this.printLeft -= dt;
       if (this.printLeft <= 0 || busy) this.publish({ print: undefined });
@@ -2311,7 +2332,7 @@ export class GullGame {
     }
     this.showQueue.shift();
     this.printLeft = PRINT_S;
-    this.publish({ print: taken });
+    this.publish({ print: { ...taken, caption: next.caption, line: next.line } });
   }
 
   /** (medals) Enter awards on the case and keep it; each new one or raised goes into the queue to be shown in play. */
