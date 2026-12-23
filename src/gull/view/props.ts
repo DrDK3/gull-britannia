@@ -806,8 +806,11 @@ function buildFieldKitchen(m: Mesher): void {
 }
 
 /** Borovsky's barrel: bellied staves and four iron hoops. */
+/** A barrel's staves go this far into the ground (m): on a sloping lane its downhill rim was 7 cm in the air. */
+export const BARREL_FOOT_M = 0.12;
+
 function buildBarrel(m: Mesher): void {
-  const prof: [number, number][] = [];
+  const prof: [number, number][] = [[0.26, -BARREL_FOOT_M]];
   for (let i = 0; i <= 8; i++) {
     const y = (i / 8) * 0.9;
     prof.push([0.26 + 0.04 * Math.sin((i / 8) * Math.PI), y]);
