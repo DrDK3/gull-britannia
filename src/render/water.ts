@@ -793,6 +793,10 @@ export interface SeaSample {
   steepness: number;
 }
 
+/** Gull Britannia: the far sea's ring (m from the eye): from inside the near mesh's rim (1,800 m) to past the far plane. */
+export const FAR_SEA_FROM_M = 1700;
+export const FAR_SEA_TO_M = 28000;
+
 /** Concentric rings, dense near the centre (0.4 m) and sparse at the edge: the camera sits at the centre. */
 function polarGrid(rings: number, segments: number, r0: number, r1: number): THREE.BufferGeometry {
   const pos: number[] = [0, 0, 0];
@@ -929,7 +933,10 @@ export class Water {
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = WATER_ORDER;
     this.mesh.name = 'water';
-    const far = new THREE.PlaneGeometry(40000, 40000, 1, 1);
+    // Gull Britannia: (review 9, Z-5) the far sea is a ring that begins inside the near mesh's rim, not a 40 km sheet of
+    // two triangles whose shared edge ran under the eye: looking exactly along that edge, a software renderer drew the
+    // sheet over the whole river in one flat colour, boats and all. No edge of the ring is on an axis or a diagonal.
+    const far = new THREE.RingGeometry(FAR_SEA_FROM_M, FAR_SEA_TO_M, 60, 3, Math.PI / 60);
     far.rotateX(-Math.PI / 2);
     this.farMesh = new THREE.Mesh(far, this.material);
     // Beyond the near mesh (1.8 km), below the deepest trough so it never shows through the near sea.
