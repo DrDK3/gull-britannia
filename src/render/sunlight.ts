@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CSM } from 'three/addons/csm/CSM.js';
+import * as csmShader from 'three/addons/csm/CSMShader.js';
 import { shadowCullFrame } from './shadowCull';
 
 /**
@@ -44,6 +45,42 @@ export function shadowQuality(renderer: THREE.WebGLRenderer, preferred?: ShadowQ
 }
 
 const MAX_FAR = 1100;
+
+/** Gull Britannia (agent shine): the line three.js's chunk and the cascades' copy of it share, just before the lights. */
+const BEFORE_LIGHTS = 'IncidentLight directLight;';
+
+/**
+ * Gull Britannia (agent shine): what lets a surface shine, taken from three.js's own `lights_fragment_begin`. three.js
+ * 0.186 works out there `material.dfg` (how much light a surface of this roughness mirrors at this angle) and
+ * `material.multiScatteringCompensation`, and multiplies every mirror of the sky and every glint of the sun by them. The
+ * CSM addon puts its own older copy of the chunk in its place, without those lines: left at nothing, they took the shine
+ * off all the glass, chrome, varnish and wet stone of the town on Balanced and Ultra, while Smooth, which has no cascades,
+ * had it. The lines are read from three.js and not written out here, so a new three.js brings its own; if they cannot be
+ * found it says so at once (tests/gull/cascadeShine.test.ts), and does not leave the town dull.
+ */
+export function shineLines(chunk: string): string {
+  const end = chunk.indexOf(BEFORE_LIGHTS);
+  const start = chunk.lastIndexOf('#ifdef STANDARD', end);
+  const lines = start < 0 ? '' : chunk.slice(start, end);
+  const opened = lines.match(/^\s*#if/gm)?.length ?? 0;
+  const closed = lines.match(/^\s*#endif/gm)?.length ?? 0;
+  if (!lines.includes('material.dfg =') || !lines.includes('material.multiScatteringCompensation =') || opened !== closed) {
+    throw new Error('sunlight.ts: three.js lights_fragment_begin chunk changed');
+  }
+  return lines;
+}
+
+/** Gull Britannia (agent shine): the cascades' chunk with those lines in it, once (as it is, if it has its own). */
+export function withShine(cascades: string, lines: string): string {
+  if (cascades.includes('material.dfg =')) return cascades;
+  if (cascades.split(BEFORE_LIGHTS).length !== 2) throw new Error('sunlight.ts: the CSM addon’s lights_fragment_begin chunk changed');
+  return cascades.replace(BEFORE_LIGHTS, () => `${lines}${BEFORE_LIGHTS}`);
+}
+
+// (Before any CSM is made: making one puts CSMShader's chunk in ShaderChunk, where three.js's own is read from.)
+// (@types/three declares CSMShader as a type only; it is the object the addon takes its chunks from.)
+const { CSMShader } = csmShader as unknown as { CSMShader: { lights_fragment_begin: string } };
+CSMShader.lights_fragment_begin = withShine(CSMShader.lights_fragment_begin, shineLines(THREE.ShaderChunk.lights_fragment_begin));
 
 type Hook = THREE.Material['onBeforeCompile'];
 
