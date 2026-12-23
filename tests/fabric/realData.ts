@@ -104,7 +104,7 @@ export function realTownData(): RealTown {
   const carved = net.carve(filled, reached, railBed);
   // As src/render/dart.ts: a shelf cut for every house on a hillside, after the roads (src/render/layout67/hillCut.ts).
   const uncut = Float32Array.from(carved);
-  const asLeft = { surfaceAt: (e: number, n: number) => net.surfaceAt(e, n), groundAt: (e: number, n: number) => rdycPlatformAt(e, n) ?? sample(uncut, e, n) ?? geo.bedElevation(n, e) };
+  const asLeft = { surfaceAt: (e: number, n: number) => net.surfaceAt(e, n, false, 'ground'), groundAt: (e: number, n: number) => rdycPlatformAt(e, n) ?? sample(uncut, e, n) ?? geo.bedElevation(n, e) };
   cutBehindHouses(t, carved, housesToCut(features.buildings, asLeft), roadPoints(reached));
   // As src/render/dart.ts: no earth on the tar where two roads on different levels share a cell, after the shelves.
   net.clearTar(carved, railBed);

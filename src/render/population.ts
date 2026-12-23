@@ -97,6 +97,16 @@ const pickOf = (rng: { next(): number }, list: readonly number[]) => list[Math.f
 const pickLook = (rng: { next(): number }) => Number(pick(rng, LOOK_SHARE.map((w, i) => ({ id: String(i), weight: w }))));
 const paintFor = (rng: { next(): number }, id: VehicleId) => pickOf(rng, VEHICLE[id].paints);
 
+/**
+ * Gull Britannia: (warfleet) which of two roads, one over the other, someone or something is on: the one whose level is
+ * nearest `h`, or failing that the one that runs along (de, dn). As src/render/roads.ts `RoadLevel`.
+ */
+export interface RoadUnder {
+  h?: number;
+  de?: number;
+  dn?: number;
+}
+
 interface Seg {
   c: string;
   pts: [number, number][];
@@ -215,7 +225,8 @@ export interface StreetLifeOptions {
   roads: RoadsData;
   groundAt: (e: number, n: number) => number;
   /** The road surface at (e, n) (carriageway or pavement top), where there is a road: cars and walkers stand on it. */
-  surfaceAt?: (e: number, n: number) => number | undefined;
+  // Gull Britannia: (warfleet) `level`: which road, where one crosses over another (RoadNetwork.surfaceAt).
+  surfaceAt?: (e: number, n: number, level?: RoadUnder) => number | undefined;
   /**
    * Gull Britannia: the top of a parking apron at (e, n), where there is one (src/render/roads.ts): what stands there
    * stands on it. Kept apart from `surfaceAt`, from which the people's plan decides who may stand where: an apron
@@ -454,7 +465,9 @@ export class StreetLife {
   /** (people) A person as the game poses them, written afresh for each one drawn. */
   private readonly posed: DrawnPerson = { look: 0, scale: 1, r: 1, g: 1, b: 1, tone: [0, 0, 0], phase: 0, rate: 0, act: 0, seed: 0 };
   private readonly eu = new THREE.Euler();
-  private readonly roadUnder = (e: number, n: number): number => this.heightAt(e, n);
+  /** Gull Britannia: (warfleet) the way the vehicle being stood is going, for `roadUnder`: which road, on a bridge or under it. */
+  private readonly going = { de: 0, dn: 0 };
+  private readonly roadUnder = (e: number, n: number): number => this.heightAt(e, n, this.going);
   /** (figures2) What arrangeCrowd did to the crowd: people turned, moved, and singles paired. */
   arranged = { turned: 0, moved: 0, paired: 0, behindQuays: 0, offTracks: 0 };
   private counts0: { activities: Record<string, number>; furniture: number; buses: number; scenes: Record<string, number> } = { activities: {}, furniture: 0, buses: 0, scenes: {} };
@@ -1442,8 +1455,8 @@ export class StreetLife {
   }
 
   /** Gull Britannia: (movers) the road's surface at (e, n) as the street stands its vehicles on it (m ODN). */
-  roadAt(e: number, n: number): number {
-    return this.heightAt(e, n);
+  roadAt(e: number, n: number, going?: RoadUnder): number {
+    return this.heightAt(e, n, going);
   }
 
   /**
@@ -1482,8 +1495,8 @@ export class StreetLife {
   walkPlace(w: { seg: number; dir: 1 | -1; s: number; v: number; side: number }, dt: number): { e: number; n: number; de: number; dn: number } {
     return this.walkAt(w as Mover, dt);
   }
-  feetOfWalker(e: number, n: number): number {
-    return this.walkerFeet(e, n);
+  feetOfWalker(e: number, n: number, level?: RoadUnder): number {
+    return this.walkerFeet(e, n, level);
   }
 
   /**
@@ -1582,6 +1595,8 @@ export class StreetLife {
       }
       // Gull Britannia: the traffic takes the street's pitch too (the road under its two axles; it does not roll).
       const yaw = Math.atan2(at.de, at.dn);
+      this.going.de = at.de;
+      this.going.dn = at.dn;
       const rest = restOn(this.roadUnder, at.e, at.n, yaw, c.halfBase ?? 1.2);
       this.q.setFromEuler(this.eu.set(rest.pitch, -yaw, 0, 'YXZ'));
       this.m.compose(this.v.set(at.e, rest.h + 0.02, -at.n), this.q, this.sv.set(1, 1, 1));
@@ -1678,7 +1693,7 @@ export class StreetLife {
       }
       // Their height follows the ground at a walker's pace, up a step or down one, not in one frame (a kerb, a
       // path's edge); down is quicker.
-      const yTo = this.walkerFeet(at.e, at.n);
+      const yTo = this.walkerFeet(at.e, at.n, { h: w.y, de: at.de, dn: at.dn });
       const dy = yTo - (w.y ?? yTo);
       w.y = dt > 0 && Math.abs(dy) < 1.5 ? yTo - dy + Math.max(-2 * CLIMB_MPS * dt, Math.min(CLIMB_MPS * dt, dy)) : yTo;
       const wl = this.walkerLook[i]!;
@@ -1830,10 +1845,10 @@ export class StreetLife {
    * than half a hand and less than a storey (the road network has a surface there that the picture has not): then that.
    * Not on a deck.
    */
-  private walkerFeet(e: number, n: number): number {
+  private walkerFeet(e: number, n: number, level?: RoadUnder): number {
     const lane = this.o.pathLaneAt?.(e, n, 0.01);
     // On a footpath, the top of its strip or of a road drawn over it (the network's profile reads the nearest sample).
-    const y = lane && Math.hypot(lane.e - e, lane.n - n) < 0.01 ? lane.h : this.feet(e, n);
+    const y = lane && Math.hypot(lane.e - e, lane.n - n) < 0.01 ? lane.h : this.feet(e, n, level);
     const under = this.drawnFoot?.(e, n);
     // (look3, review 4 U-14) half a hand, as the people standing are held: at a hand, walkers hung 0.15 to 0.25 m up.
     if (under === undefined || this.onDeck(e, n)) return y;
@@ -1864,8 +1879,8 @@ export class StreetLife {
   }
 
   /** Where someone on foot stands at (e, n): a road's surface or an apron where there is one, else the ground as drawn. */
-  private feet(e: number, n: number): number {
-    const surface = this.o.surfaceAt?.(e, n);
+  private feet(e: number, n: number, level?: RoadUnder): number {
+    const surface = this.o.surfaceAt?.(e, n, level);
     const apron = this.o.apronAt?.(e, n);
     if (apron !== undefined) return surface === undefined ? apron : Math.max(surface, apron);
     return surface ?? this.o.feetAt?.(e, n) ?? this.o.groundAt(e, n);
@@ -1914,8 +1929,8 @@ export class StreetLife {
     return this.plan.furniture.map((f) => ({ id: f.id, e: f.e, n: f.n, yaw: f.yaw, foot: this.heightAt(f.e, f.n) }));
   }
 
-  private heightAt(e: number, n: number): number {
-    const surface = this.o.surfaceAt?.(e, n);
+  private heightAt(e: number, n: number, level?: RoadUnder): number {
+    const surface = this.o.surfaceAt?.(e, n, level);
     const apron = this.o.apronAt?.(e, n);
     if (apron !== undefined) return surface === undefined ? apron : Math.max(surface, apron);
     return surface ?? this.o.groundAt(e, n);
