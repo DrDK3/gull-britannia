@@ -44,7 +44,6 @@ export function takeFromUnderTheMug({ p, m }: Flight, seconds = 14): boolean {
 export function theNoise(world: World, seed = 7, onBegin?: (m: Mission1) => void): Flight {
   const f = beginAgain(world, seed, onBegin);
   const { p, m } = f;
-  const g = p.g;
   p.takeOff();
   // Lunch, from the sill, eaten going away from the shouting.
   const pasty = m.pasty.pos;

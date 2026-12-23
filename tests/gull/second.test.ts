@@ -238,6 +238,21 @@ describe('File 3, sat again', () => {
     expect(gone / 60).toBeGreaterThan(8);
   });
 
+  it('is lost, and ends, when the tin is put back in the pot with the party already at the boat', () => {
+    const { m, step } = lay(2);
+    m.tin.state = ItemState.Held; // out of the pot as they come
+    const home = { ...m.tin.pos };
+    // (Straight to boat nine: six boats at 70 s each are not what is tried here.)
+    (m.watch as unknown as { moveTo(k: number): void }).moveTo(9);
+    step(40, () => m.watch.pieceStarted);
+    expect(m.watch.pieceStarted).toBe(true);
+    expect(m.outcome).not.toBe('compromised');
+    m.tin.state = ItemState.Placed;
+    m.tin.pos = home;
+    step(12);
+    expect([m.outcome, m.finished]).toEqual(['compromised', true]);
+  });
+
   it('goes to a pilot that knows it, unseen, and its sheets are the second sitting’s', () => {
     const f = theLid(7, (m) => void new Narrator(m).attach());
     const r = f.p.results!;

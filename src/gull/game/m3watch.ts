@@ -753,6 +753,9 @@ export class M3Watch implements StealthDirector {
       if (there || m.elapsed - this.armedAt > 22) this.startPiece();
       return;
     }
+    // (sitting) Snatched as they came, dropped, and put back in the pot by a soldier with the party at the boat: they have
+    // it, and nobody is left to lift the lid. (The first sitting can come to this too, and then never ends: reported.)
+    if (m.sitting === 2 && !this.tinTaken && !m.delivered && m.outcome !== 'compromised' && m.tin.state === ItemState.Placed) this.takeTin(6);
     const t0 = this.pieceT;
     this.pieceT += dt;
     const at = (s: number) => t0 < s && this.pieceT >= s;
@@ -843,14 +846,18 @@ export class M3Watch implements StealthDirector {
     this.pieceT = 0;
     m.beat('m3.taken', 0, 0);
     // The tin, if it is still in the pot, goes up to the College under the Adjutant's arm.
-    if (m.tin.state === ItemState.Placed) {
-      this.tinTaken = true;
-      m.tin.locked = true;
-      m.tin.take();
-      this.voronova.say(pool('m3', 'voronova').alarmed[2]!, 3);
-      m.after(3, () => m.beat('m3.compromised'));
-      m.compromise(PIECE_TIME + 2);
-    }
+    if (m.tin.state === ItemState.Placed) this.takeTin(PIECE_TIME + 2);
+  }
+
+  /** The Adjutant has the tin: the file is lost, and its sheet follows in `after` seconds. */
+  private takeTin(after: number): void {
+    const m = this.m;
+    this.tinTaken = true;
+    m.tin.locked = true;
+    m.tin.take();
+    this.voronova.say(pool('m3', 'voronova').alarmed[2]!, 3);
+    m.after(3, () => m.beat('m3.compromised'));
+    m.compromise(after);
   }
 
   // ------------------------------------------------------------------ the review, when it went wrong
