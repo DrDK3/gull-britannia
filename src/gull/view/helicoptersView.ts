@@ -1,16 +1,17 @@
 /**
  * Round "helicopters": the Air Regiment's helicopter drawn where the game has it (src/gull/game/helicopters.ts),
  * between the last two steps as everything that moves is. One mesh for the body (its type and number in one geometry,
- * heliModels.ts, built when a visit begins), one for each rotor (turned here, by the mission's clock, so a held game
- * holds them), a faint disc where the blades sweep (which is what the eye sees of a rotor at any distance), the
- * navigation lights at dusk, a ring of spray on the water under a machine standing low enough to raise one, and the
- * smoke of one that met a gull. Nothing is drawn while none is about; nothing here is in the fixed scenery, and the
+ * heliModels.ts, built when a visit begins), one for its glass, one for each rotor (turned here, by the mission's clock,
+ * so a held game holds them); beyond HELI_FAR_M a plain machine in their place (a THREE.LOD). Where the blades sweep, a
+ * faint disc with each blade's blur trailing behind it (which is what the eye sees of a rotor), the navigation lights,
+ * the beacon and the landing lamp at dusk, spray driven out over the water under a machine standing low enough to raise
+ * it, and the smoke of one that met a gull. Nothing is drawn while none is about; nothing here is in the fixed scenery, and the
  * bake never sees it (`helicopters` in heightCapture's SKIP).
  */
 import * as THREE from 'three';
 import type { Helicopters } from '../game/helicopters';
 import type { MoverPose } from '../game/movers';
-import { HELI_PARTS, heliGeometry, rotorGeometry, tailRotorGeometry } from './heliModels';
+import { HELI_FAR_M, HELI_PARTS, coneAt, heliFar, heliModel, rotorFar, rotorGeometry, tailRotorGeometry } from './heliModels';
 import { glowPoints } from './jetsView';
 
 type ToScene = (e: number, n: number, h: number, out?: THREE.Vector3) => THREE.Vector3;
@@ -24,14 +25,75 @@ const SPRAY_R = 1.6;
 const SPRAY_V = 9;
 /** The ring's inner edge, as a share of its outer. */
 const SPRAY_INNER = 0.4;
+/** The spray's sheet: rings from the inner edge to the outer, and points round each. */
+const SPRAY_RINGS = 16;
+const SPRAY_ROUND = 72;
+/** How dark the disc is between the blades and right behind one, and how far (rad) a blade's blur trails. */
+const DISC_ALPHA = 0.07;
+const BLUR_ALPHA = 0.2;
+const BLUR_RAD = 0.5;
+
+/**
+ * The surface the blades sweep, coned as they are, with an opacity a point: the same all over (`blades` 0: reduced
+ * motion), or darkest behind each blade and thinning round to the next, so that a turning blade is a blur and not a
+ * plank. Geometry of radius `r`; it turns with its rotor.
+ */
+function discGeometry(r: number, cone: number, blades: number, turn: 1 | -1): THREE.BufferGeometry {
+  const [N, M] = [96, 6];
+  const pos: number[] = [];
+  const col: number[] = [];
+  const idx: number[] = [];
+  for (let i = 0; i <= M; i++) {
+    const q = r * (0.08 + (0.92 * i) / M);
+    for (let k = 0; k <= N; k++) {
+      const a = (k / N) * Math.PI * 2;
+      pos.push(Math.cos(a) * q, coneAt(q, r, cone), Math.sin(a) * q);
+      let blur = 0;
+      if (blades) {
+        // How far behind the last blade to pass this point is (its angle grows the way it turns).
+        const gap = (Math.PI * 2) / blades;
+        const behind = (((-turn * a) % gap) + gap) % gap;
+        blur = BLUR_ALPHA * Math.max(0, 1 - behind / BLUR_RAD) ** 2;
+      }
+      col.push(1, 1, 1, (DISC_ALPHA + blur) * (i === M ? 0.6 : 1));
+    }
+  }
+  for (let i = 0; i < M; i++) for (let k = 0; k < N; k++) {
+    const p = i * (N + 1) + k;
+    idx.push(p, p + 1, p + N + 1, p + 1, p + N + 2, p + N + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  g.setIndex(idx);
+  return g;
+}
+
+/** The machine's paint: matt, but where a vertex says it shines (aGloss: glass, a bright ram, a lamp). */
+function machinePaint(o: THREE.MeshStandardMaterialParameters): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, side: THREE.DoubleSide, ...o });
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aGloss;\nvarying float vGloss;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGloss = aGloss;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGloss;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix( roughnessFactor, 0.12, vGloss );');
+  };
+  m.customProgramCacheKey = () => 'helicopter';
+  return m;
+}
 
 export class HelicoptersView {
   readonly group = new THREE.Group();
-  private readonly material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, flatShading: true, side: THREE.DoubleSide });
+  private readonly material = machinePaint({});
+  /** The machine: as itself near to, plain beyond HELI_FAR_M. Both stand at the machine's pose. */
+  private readonly machine = new THREE.LOD();
   private readonly body: THREE.Mesh;
+  private readonly glass: THREE.Mesh;
   private readonly mains: THREE.Mesh[];
   private readonly tail: THREE.Mesh;
-  private readonly disc: THREE.Mesh;
+  private readonly farBody: THREE.Mesh;
+  private readonly farMains: THREE.Mesh[];
+  private readonly discs: THREE.Mesh[];
+  /** The discs' two surfaces, by rotor: with the blades' blur, and plain (reduced motion). */
+  private discShapes: { blur: THREE.BufferGeometry; plain: THREE.BufferGeometry }[] = [];
   private readonly lights: THREE.Points;
   private readonly spray: THREE.Mesh;
   private readonly smoke: THREE.InstancedMesh;
@@ -52,36 +114,46 @@ export class HelicoptersView {
 
   constructor(private readonly helis: Helicopters) {
     this.group.name = 'helicopters';
-    const part = (material: THREE.Material, shadow: boolean) => {
+    const part = (material: THREE.Material, shadow: boolean, into: THREE.Object3D = this.group) => {
       const mesh = new THREE.Mesh(new THREE.BufferGeometry(), material);
       mesh.name = 'helicopters';
       mesh.castShadow = shadow;
       mesh.matrixAutoUpdate = false;
-      mesh.visible = false;
       mesh.frustumCulled = false;
-      this.group.add(mesh);
+      into.add(mesh);
       return mesh;
     };
-    this.body = part(this.material, true);
-    this.mains = [part(this.material, false), part(this.material, false)];
-    this.tail = part(this.material, false);
-    // What the eye sees of a turning rotor: a thin dark disc.
-    this.disc = part(new THREE.MeshBasicMaterial({ color: 0x1c1f1a, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }), false);
-    this.disc.geometry = new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2);
-    // The spray: a ring that fades to nothing at both its edges (a ring with hard edges read as a mark painted on the water).
-    this.spray = part(new THREE.MeshBasicMaterial({ color: 0xf4f7f6, vertexColors: true, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide }), false);
-    const ring = new THREE.RingGeometry(SPRAY_INNER, 1, 48, 4).rotateX(-Math.PI / 2);
-    const rp = ring.getAttribute('position');
-    const fade = new Float32Array(rp.count * 4);
-    for (let i = 0; i < rp.count; i++) {
-      const u = (Math.hypot(rp.getX(i), rp.getZ(i)) - SPRAY_INNER) / (1 - SPRAY_INNER);
-      fade.set([1, 1, 1, Math.sin(Math.PI * Math.max(0, Math.min(1, u)))], i * 4);
+    const [near, far] = [new THREE.Group(), new THREE.Group()];
+    for (const g of [this.machine, near, far]) {
+      g.name = 'helicopters';
+      g.matrixAutoUpdate = false;
     }
-    ring.setAttribute('color', new THREE.Float32BufferAttribute(fade, 4));
+    this.machine.addLevel(near, 0);
+    this.machine.addLevel(far, HELI_FAR_M, 0.05);
+    this.machine.visible = false;
+    this.group.add(this.machine);
+    this.body = part(this.material, true, near);
+    this.mains = [part(this.material, false, near), part(this.material, false, near)];
+    this.tail = part(this.material, false, near);
+    // The glass is looked through at the two behind it, so it is a draw of its own.
+    this.glass = part(machinePaint({ transparent: true, opacity: 0.5, depthWrite: false }), false, near);
+    this.farBody = part(this.material, true, far);
+    this.farMains = [part(this.material, false, far), part(this.material, false, far)];
+    // What the eye sees of a turning rotor: a thin dark disc, and the blades' blur in it.
+    const blur = new THREE.MeshBasicMaterial({ color: 0x1c1f1a, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    this.discs = [part(blur, false), part(blur, false)];
+    // The spray: a sheet that fades to nothing at both its edges (a ring with hard edges read as a mark painted on the
+    // water), its opacity laid point by point as the gusts run out across it (blowSpray).
+    this.spray = part(new THREE.MeshBasicMaterial({ color: 0xf4f7f6, vertexColors: true, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide }), false);
+    const ring = new THREE.RingGeometry(SPRAY_INNER, 1, SPRAY_ROUND, SPRAY_RINGS).rotateX(-Math.PI / 2);
+    ring.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(ring.getAttribute('position').count * 4).fill(1), 4));
     this.spray.geometry = ring;
+    this.spray.visible = false;
+    for (const d of this.discs) d.visible = false;
     const lg = new THREE.BufferGeometry();
-    lg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(3 * 3), 3));
-    lg.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array([1, 0.12, 0.1, 0.15, 1, 0.3, 1, 1, 0.95]), 3));
+    lg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(5 * 3), 3));
+    // Red to port, green to starboard, white at the tail, the red beacon, the landing lamp.
+    lg.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array([1, 0.12, 0.1, 0.15, 1, 0.3, 1, 1, 0.95, 1, 0.1, 0.06, 1, 0.96, 0.84]), 3));
     this.lights = glowPoints(lg, { sizeM: 0, minPx: 3.5, maxPx: 3.5, colour: 0xffffff, alpha: 1, colours: true });
     this.lights.name = 'helicopters';
     this.lights.frustumCulled = false;
@@ -94,6 +166,20 @@ export class HelicoptersView {
     this.group.add(this.smoke);
     for (let i = 0; i < SMOKE_N; i++) this.smokeAt.push({ p: new THREE.Vector3(), t: -1 });
     this.group.visible = false;
+  }
+
+  /** The gusts running out over the water from under the rotor, `t` s into the visit's clock: long streaks, broken up. */
+  private blowSpray(t: number): void {
+    const c = this.spray.geometry.getAttribute('color') as THREE.BufferAttribute;
+    const n = SPRAY_ROUND + 1;
+    for (let i = 0; i < c.count; i++) {
+      const u = Math.floor(i / n) / SPRAY_RINGS;
+      const a = ((i % n) / SPRAY_ROUND) * Math.PI * 2;
+      const streaks = 0.55 + 0.25 * Math.sin(a * 17 + 1.3 * Math.sin(a * 5 + t * 0.7)) + 0.2 * Math.sin(a * 31 - t * 0.9);
+      const ripple = 0.7 + 0.3 * Math.sin(u * 26 - t * 9 + 1.5 * Math.sin(a * 3));
+      c.setW(i, Math.sin(Math.PI * u) ** 0.8 * streaks * ripple);
+    }
+    c.needsUpdate = true;
   }
 
   /**
@@ -112,23 +198,30 @@ export class HelicoptersView {
     const f = this.helis.flight;
     const mover = this.helis.mover;
     const about = !!f && mover.active;
-    this.body.visible = about;
-    this.tail.visible = false;
-    this.disc.visible = about;
+    this.machine.visible = about;
     this.spray.visible = false;
     this.lights.visible = false;
-    for (const r of this.mains) r.visible = false;
+    for (const d of this.discs) d.visible = false;
     if (about) {
       const t = f.type;
       const parts = HELI_PARTS[t.id];
       const key = `${t.id}:${f.number}`;
       if (this.key !== key) {
         this.key = key;
-        this.body.geometry.dispose();
-        this.body.geometry = heliGeometry(t.id, f.number);
-        for (const r of this.mains) r.geometry.dispose();
-        this.tail.geometry.dispose();
-        parts.mains.forEach((_, i) => (this.mains[i]!.geometry = rotorGeometry(t.rotor / 2, t.blades, parts.chord)));
+        for (const m of [this.body, this.glass, this.tail, this.farBody, ...this.mains, ...this.farMains]) m.geometry.dispose();
+        for (const d of this.discShapes) for (const g of [d.blur, d.plain]) g.dispose();
+        const made = heliModel(t.id, f.number);
+        this.body.geometry = made.body;
+        this.glass.geometry = made.glass;
+        this.farBody.geometry = heliFar(t.id);
+        const R = t.rotor / 2;
+        parts.mains.forEach((hub, i) => {
+          this.mains[i]!.geometry = rotorGeometry(R, t.blades, parts.chord, parts.cone, hub.turn);
+          this.farMains[i]!.geometry = rotorFar(R, t.blades, parts.chord, parts.cone);
+        });
+        this.discShapes = parts.mains.map((hub) => ({ blur: discGeometry(R, parts.cone, t.blades, hub.turn), plain: discGeometry(R, parts.cone, 0, hub.turn) }));
+        this.mains.forEach((m, i) => (m.visible = this.farMains[i]!.visible = i < parts.mains.length));
+        this.tail.visible = !!parts.tail;
         if (parts.tail) this.tail.geometry = tailRotorGeometry(parts.tail.r, parts.tail.blades, parts.tail.chord);
       }
       mover.drawn(alpha, this.pose);
@@ -137,29 +230,34 @@ export class HelicoptersView {
       this.eul.set(p.pitch, -p.heading, p.roll, 'YXZ');
       this.q.setFromEuler(this.eul);
       this.base.compose(this.v, this.q, this.one);
-      this.body.matrix.copy(this.base);
-      this.body.matrixWorldNeedsUpdate = true;
+      this.machine.matrix.copy(this.base);
+      this.machine.matrixWorldNeedsUpdate = true;
       // The rotors: turned by the mission's clock; under reduced motion they stand, and the disc alone says they turn.
       const angle = still ? 0.4 : (now * t.revs * Math.PI * 2) % (Math.PI * 2);
       parts.mains.forEach((hub, i) => {
-        const mesh = this.mains[i]!;
-        mesh.matrix.copy(this.base).multiply(this.m4.makeTranslation(0, hub.y, hub.z)).multiply(this.spin.makeRotationY(-hub.turn * angle + i * 0.5));
-        mesh.matrixWorldNeedsUpdate = true;
-        mesh.visible = true;
+        this.m4.makeTranslation(0, hub.y, hub.z).multiply(this.spin.makeRotationY(-hub.turn * angle + i * 0.5));
+        for (const mesh of [this.mains[i]!, this.farMains[i]!]) {
+          mesh.matrix.copy(this.m4);
+          mesh.matrixWorldNeedsUpdate = true;
+        }
+        const disc = this.discs[i]!;
+        disc.geometry = still ? this.discShapes[i]!.plain : this.discShapes[i]!.blur;
+        disc.matrix.multiplyMatrices(this.base, this.m4);
+        disc.matrixWorldNeedsUpdate = true;
+        disc.visible = true;
       });
       if (parts.tail) {
         const tr = parts.tail;
-        this.tail.matrix.copy(this.base).multiply(this.m4.makeTranslation(tr.x, tr.y, tr.z)).multiply(this.spin.makeRotationX(angle * 4.3));
+        this.tail.matrix.makeTranslation(tr.x, tr.y, tr.z).multiply(this.spin.makeRotationX(angle * 4.3));
         this.tail.matrixWorldNeedsUpdate = true;
-        this.tail.visible = true;
       }
-      const R = t.rotor / 2;
-      this.disc.matrix.copy(this.base).multiply(this.m4.makeTranslation(0, t.rotorUp, parts.mains[0]!.z)).multiply(this.spin.makeScale(R, 1, R));
-      this.disc.matrixWorldNeedsUpdate = true;
-      // Navigation lights from dusk: red to port, green to starboard, white at the tail.
+      // From dusk: red to port, green to starboard, white at the tail, the landing lamp, and the beacon, which turns (it
+      // stays lit under reduced motion: nothing flashes).
       if (dark > 0.25) {
         const lp = this.lights.geometry.getAttribute('position') as THREE.BufferAttribute;
-        [parts.lights.red, parts.lights.green, parts.lights.white].forEach((at, i) => {
+        const lit = still || (now * 0.8) % 1 < 0.55;
+        const { red, green, white, beacon, landing } = parts.lights;
+        [red, green, white, lit ? beacon : white, landing].forEach((at, i) => {
           this.s.copy(at).applyMatrix4(this.base);
           lp.setXYZ(i, this.s.x, this.s.y, this.s.z);
         });
@@ -171,7 +269,8 @@ export class HelicoptersView {
       if (water && col && f.v < SPRAY_V && col.top - col.depth <= water.level + 0.5 && water.over(p.e, p.n)) {
         toScene(p.e, p.n, water.level + 0.22, this.v);
         const pulse = still ? 1 : 1 + 0.07 * Math.sin(now * 5.1);
-        const r = R * SPRAY_R * pulse;
+        const r = (t.rotor / 2) * SPRAY_R * pulse;
+        this.blowSpray(still ? 0 : now);
         this.spray.matrix.compose(this.v, this.q.identity(), this.s.set(r, 1, r));
         this.spray.matrixWorldNeedsUpdate = true;
         (this.spray.material as THREE.MeshBasicMaterial).opacity = 0.42 * (1 - f.v / SPRAY_V) * Math.min(1, t.blow + 0.2);

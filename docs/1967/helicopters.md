@@ -57,6 +57,14 @@ Read for facts and figures; no text or picture copied.
   and heard; no source read.
 - **Cross-sections, glazing, undercarriage, the exact place of windows, stars and numbers.** Drawn from the general
   look of each type at about a tenth of a metre; nothing is to a works drawing.
+- **What each looks like near to (agent `airnavy`, 23 December 2026, O-85).** The articles on the Mi-4 and the Ka-15
+  were read again for what each thing is: the Mi-4's radial engine in the nose with the cockpit over it, the drive
+  going up between the two pilots, the doors aft; the Ka-15's two seats side by side, the coaxial rotors on one mast,
+  the twin fins. The Mi-6's article could not be read again (the site refused, too many requests, and was not asked
+  twice), so its glazed nose, its two exhausts, its stub wings and its fuel tanks are from this file and from memory.
+  From memory for all three: the frames of the glazing, doors, hatches and panel lines, the rotor heads and the droop
+  of a blade, the oleo legs, aerials, the pitot, the lamps, and where soot lies. The belly's star is the game's own
+  choice, because that is the side a gull sees.
 - **Colours.** Dark green and naval grey are typical; the exact shades are the game's.
 - **What they are doing here.** Invented. Each station has Mother's guess at the paperwork behind it.
 

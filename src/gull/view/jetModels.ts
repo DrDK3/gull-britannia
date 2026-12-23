@@ -145,9 +145,9 @@ function stars(b: Builder, wing: { x: number; z: number; y: number; r: number; d
   }
 }
 
-/** Seven segments of a stencilled digit, in a cell 0.6 wide by 1 high (u right, v up). */
-const SEGS: Record<string, string> = { '0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc', '5': 'afgcd', '6': 'afgedc', '7': 'abc', '8': 'abcdefg', '9': 'abfgcd' };
-const SEG_AT: Record<string, [number, number, number, number]> = {
+/** Seven segments of a stencilled digit, in a cell 0.6 wide by 1 high (u right, v up). (airnavy) Exported: the helicopters' numbers are painted from the same stencil (heliModels.ts). */
+export const SEGS: Record<string, string> = { '0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc', '5': 'afgcd', '6': 'afgedc', '7': 'abc', '8': 'abcdefg', '9': 'abfgcd' };
+export const SEG_AT: Record<string, [number, number, number, number]> = {
   a: [0, 1, 0.6, 1],
   b: [0.6, 1, 0.6, 0.5],
   c: [0.6, 0.5, 0.6, 0],
