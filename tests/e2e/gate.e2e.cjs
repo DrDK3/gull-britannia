@@ -82,7 +82,9 @@ const click = (page, text) => page.click(`button:has-text("${text}")`, { timeout
 
   // ---------------------------------------------------------------- with the mouse
   await click(page, 'Click to fly');
-  const mouse = await waitGate(page, 'flying', 6000);
+  // Fifteen seconds, not six: on a slow machine the capture came after the wait had given up, and the game, which
+  // had then started as it should, failed the check below for a browser that gives no capture (CI, 23 December).
+  const mouse = await waitGate(page, 'flying', 15000);
   const tm = await state(page);
   if (mouse) {
     check('Click to fly captures the mouse and starts the mission', tm.locked && tm.running);

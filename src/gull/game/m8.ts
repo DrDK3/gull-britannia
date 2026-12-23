@@ -115,6 +115,15 @@ export const M8 = {
  */
 export const TABLE_VIEW = { eye: [6.9, 4.0] as const, eyeUp: 1.6, at: [5.3, 3.05] as const, atUp: 0.7, off: 1.6 } as const;
 
+/**
+ * (ninth, Z-7) The view beside the 64-pounder while she waits for him: 37 s of the file were spent looking at the back
+ * of the gun's carriage, with neither the gull nor the man to let by on the screen. The camera stands in the gunport
+ * behind the muzzle's shoulder and looks inland: the gull in the near right, the doorway he comes and goes by beyond the
+ * breech. Held while the screen says to wait and she is at her place beside the gun (`off` metres of it); "Go", a step
+ * away or a hop gives the chase camera back.
+ */
+export const GUN_VIEW = { eye: [3.3, 0.75] as const, eyeUp: 1.55, at: [3.0, 3.6] as const, atUp: 0.75, off: 2, ahead: 2.2 } as const;
+
 /** The doorways' middles along the face (door-1, door-2, door-3), and their mouths each side (i). */
 const DOOR_U = [2.4, 5.6, 10.4] as const;
 const MOUTH_IN = 4.1;
@@ -393,8 +402,32 @@ export class Mission8 extends Mission {
   private tableView = false;
 
   override closeView(): CloseView | undefined {
+    if (this.gunView) return { eye: this.at(GUN_VIEW.eye, GUN_VIEW.eyeUp), at: this.at(GUN_VIEW.at, GUN_VIEW.atUp) };
     if (!this.tableView) return undefined;
     return { eye: this.at(TABLE_VIEW.eye, TABLE_VIEW.eyeUp), at: this.at(TABLE_VIEW.at, TABLE_VIEW.atUp) };
+  }
+
+  /** (ninth, Z-7) The view beside the gun is held (GUN_VIEW; kept in tick). */
+  private gunView = false;
+
+  /** The screen says to wait for him: he is on his way to the gun or from it, or has gone for his pen. */
+  waitingForHim(): boolean {
+    if (this.dossier.state !== ItemState.Placed) return false;
+    if (this.away()) return !this.atGun() || this.penDue || this.penTrip;
+    return this.archivist.state !== GuardState.Routine;
+  }
+
+  private keepGunView(pl: M8Place): void {
+    const g = this.gull;
+    if (pl !== 'casemate-1' || g.isAirborne() || !this.waitingForHim()) {
+      this.gunView = false;
+      return;
+    }
+    const [u, i] = passageUI(g.pos.e, g.pos.n);
+    // (A first-time player shoves the gun from the doorway itself, 1.9 m from the spot: the view is theirs too.)
+    const off = Math.hypot(u - M8.gunSpot[0], i - M8.gunSpot[1]);
+    if (i < GUN_VIEW.ahead || off > GUN_VIEW.off + 0.3) this.gunView = false;
+    else if (this.atGunSpot() && off < GUN_VIEW.off) this.gunView = true;
   }
 
   private keepTableView(pl: M8Place): void {
@@ -578,6 +611,7 @@ export class Mission8 extends Mission {
     const t = this.elapsed;
     const pl = this.place();
     this.keepTableView(pl);
+    this.keepGunView(pl);
 
     // The scout's prompt: Mother names him the first time he is in plain view.
     if (this.objectiveState('scout') === 'active' && this.seesHim() && t > 3) this.once('m8.scout', () => this.beat('m8.scout', () => this.objectiveState('scout') !== 'active'));

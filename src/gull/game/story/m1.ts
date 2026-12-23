@@ -46,6 +46,9 @@ export const M1_STORY: FileStory = {
 
   // (U-5) The coach's prompt after the sentry is tagged, while the dispatch is the next order (Mission1.prompt).
   toasts: {
+    // (ninth, Z-17) The way south, while nothing nearer is on offer.
+    toCove: 'Hold {flap} to take off. Bayard’s Cove is south along the river, at the marker.',
+    toCoveAir: 'South along the river to Bayard’s Cove, at the marker. {land} on a roof with a view of the sentry.',
     planWait: 'He is watching the table. Wait for his back.',
     // (the lead) No eye on the table, but one on the gull (it stared at him, or hung about): "watching the table" was false.
     planSeen: 'He is watching you, not the table. Wait until he looks away.',

@@ -10,7 +10,7 @@ import type { DartFeatures } from '../../src/app/geoLoader';
 import { STATIONS } from '../../src/gull/game/survey';
 import { M3 } from '../../src/gull/game/m3';
 import { M6 } from '../../src/gull/game/m6route';
-import { Kit, LANDMARKS, PETROX_TOWER, PETROX_TOWER_TOP, WIN, buildExtra, landmarkFor } from '../../src/render/landmarks';
+import { KIT_FACE, Kit, LANDMARKS, PETROX_TOWER, PETROX_TOWER_TOP, WIN, buildExtra, landmarkFor } from '../../src/render/landmarks';
 import { PETROX_EAVES } from '../../src/render/layout67/petroxYard';
 import { churchPosts } from '../../src/render/landmarks67/churchPosts';
 import { archRise, makeChurchGround, roofModel, setChurchGround } from '../../src/render/landmarks67/churches';
@@ -88,6 +88,38 @@ describe('the churches and chapels', () => {
     expect(Math.hypot(staff.e - station.e, staff.n - station.n)).toBeGreaterThan(3);
     // The headstones and paths are drawing only: everything in the churchyards is in the fine kit.
     expect(kit.fine.pos.length).toBeGreaterThan(10000);
+  });
+
+  it('are walled in the stone of their list entries: rubble where the entry says rubble, and nowhere else (D169)', () => {
+    // [the builder's walls in rubble, the kit's own walling (buttresses, a tower, a turret) in rubble]
+    const STONE: Record<string, [boolean, boolean]> = {
+      'st-saviours': [true, true], // local stone rubble
+      'st-clements-townstal': [true, true], // local stone rubble; the tower with it
+      'st-john-baptist': [true, true], // limestone rubble; its buttresses
+      'st-barnabas': [true, true], // limestone rubble; its two turrets' shafts
+      'flavel-chapel': [true, true], // snecked limestone (squared rubble)
+      'st-thomas-kingswear': [true, true], // limestone rubble; the tower slate rubble
+      'st-petrox': [false, true], // roughcast, "stone bare on the tower"
+      'foss-street-chapel': [false, false], // rendered (assumed)
+      'kingswear-chapel': [true, false], // "grey slatestone rubble", as its own entry here has it (assumed); no buttress
+    };
+    setChurchGround(makeChurchGround(f.buildings.map((b) => b.r), () => 20, () => false));
+    for (const [id] of CHURCHES) {
+      const b = f.buildings.find((x) => landmarkFor(x.r)?.id === id)!;
+      const spec = landmarkFor(b.r)!;
+      const kit = new Kit();
+      kit.fine = new Kit();
+      const h = spec.heights;
+      for (const x of spec.extras?.(h?.base ?? b.b, h?.top ?? b.t, ccw(b.r)) ?? []) buildExtra(kit, x);
+      const [walls, own] = STONE[id]!;
+      expect(spec.masonry === true, `${id}: the walls`).toBe(walls);
+      expect(kit.face.some((k) => k === KIT_FACE.rubble), `${id}: its own walling`).toBe(own);
+      // A builder hands the kit back plain: the next landmark's paint is not drawn as stone.
+      expect(kit.surface, id).toBe(KIT_FACE.plain);
+      // Dressings stay dressed: most of what a church adds to its walls is plain stone and lead.
+      if (own) expect(kit.face.filter((k) => k === KIT_FACE.plain).length, id).toBeGreaterThan(kit.face.length * 0.3);
+    }
+    setChurchGround(undefined);
   });
 
   it('keep the churchyards off buildings and roads', () => {

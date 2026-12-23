@@ -124,6 +124,12 @@ export class Stranger {
   worstAt = 0;
   private st = { ground: 0, scout: 0, scoutAt: undefined as { e: number; n: number; h: number } | undefined, scouted: false, pressed: 0, landing: 0, landAt: undefined as { e: number; n: number } | undefined, landEmpty: false, stuck: 0, react: 0, crab: 0 };
   private onAir?: number;
+  /** (ninth) When the last order that is not optional was done (the mission's time, s), or -1: the tail begins there. */
+  easyAt = -1;
+  /** (ninth) From the last order done to the sheet (s), or -1 while the file is not over, or was lost. */
+  get tail(): number {
+    return this.easyAt >= 0 && this.m.finished && this.m.outcome === 'complete' ? this.m.elapsed - this.easyAt : -1;
+  }
   /** Called after each step (tests watch the gull). */
   each?: () => void;
   /** How fast it turns its view (rad/s): a mouse's by default; `TRACKPAD_TURN` for the slowest hand the game allows. */
@@ -168,6 +174,7 @@ export class Stranger {
     this.readSheet();
     m.step(DT, { ...NO_CONTROLS, ...c }, poop);
     this.coach.step(DT);
+    if (this.easyAt < 0 && m.standingEasy()) this.easyAt = m.elapsed;
     const batch = m.takeEvents();
     if (batch.length) {
       this.bus.now = m.elapsed;
@@ -417,6 +424,9 @@ export class Stranger {
 
 export { readingTime };
 
+/** (ninth, the owner's figure) From a file's last order done to its sheet, in either sitting: this at most (s). */
+export const TAIL_S = 25;
+
 /** What became of one whole file played by the stranger (agent finish: the fifth review's method, as a kept test). */
 export interface WholeRun {
   seed: number;
@@ -427,6 +437,8 @@ export interface WholeRun {
   /** When the order that wants it delivered was done (s), or -1. */
   delivered: number;
   t: number;
+  /** (ninth) From the last order done to the sheet (s; `Stranger.tail`). */
+  tail: number;
   /** (pushback, W-6) Answers the street gave it, by kind (`Townsfolk.given`). */
   answers: Readonly<Record<string, number>>;
 }
@@ -452,7 +464,7 @@ export function wholeFile(id: string, seed: number, o: { cap: number; giveUp?: n
     if (o.untilDelivered && delivered >= 0) break;
   }
   const outcome = m.finished || m.completed ? m.outcome : 'running';
-  return { seed, outcome, got, delivered, t: m.elapsed, answers: { ...folk.given } as Record<string, number> };
+  return { seed, outcome, got, delivered, t: m.elapsed, tail: s.tail, answers: { ...folk.given } as Record<string, number> };
 }
 
 /** The review's twenty starts (reports/agents/critic5.md, "The numbers"). */

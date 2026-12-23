@@ -165,10 +165,20 @@ export function glowPoints(
 /** Feathers a puff throws. */
 const FEATHERS = 16;
 
+/** The aircraft's paint: natural metal, flat shaded, both faces (see JetsView.material). */
+export function jetMaterial(): THREE.MeshStandardMaterial {
+  // (look3, review 4 U-10) A tone darker than their paint, so that they read against a pale sky from across the harbour.
+  return new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x9a9a9a, roughness: 0.5, metalness: 0.3, flatShading: true, side: THREE.DoubleSide });
+}
+
 export class JetsView {
   readonly group = new THREE.Group();
-  // (look3, review 4 U-10) A tone darker than their paint, so that they read against a pale sky from across the harbour.
-  private readonly material = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x9a9a9a, roughness: 0.5, metalness: 0.3, flatShading: true });
+  // Gull Britannia: (the lead, 23 December 2026) both faces are drawn. A body of revolution here is wound with its faces
+  // to its axis (Builder.lathe: right for an intake's throat, inside out for a fuselage), so with one face drawn the near
+  // wall of every fuselage, canopy and tank was left out and the far wall's inside was seen through it, lit upside down;
+  // a number painted on the near wall would have been read from behind, through the aircraft. Flat shading takes its
+  // normal from the picture, so a face seen from either side is lit as it lies. tests/gull/jetsSkin.test.ts.
+  private readonly material = jetMaterial();
   private readonly slots: { mesh: THREE.Mesh; key: string }[] = [];
   private readonly lights: THREE.Points;
   private readonly smoke: THREE.InstancedMesh;

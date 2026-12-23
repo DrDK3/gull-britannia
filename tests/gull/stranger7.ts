@@ -6,7 +6,7 @@
 import { expect } from 'vitest';
 import { RADIO_BACKLOG_S } from '../../src/gull/app/messages';
 import { TEA_S, type Mission7 } from '../../src/gull/game/m7';
-import { Stranger, layFile } from './stranger';
+import { Stranger, TAIL_S, layFile } from './stranger';
 
 export interface Run7 {
   seed: number;
@@ -45,6 +45,7 @@ export function strangerFile7(seed: number): Run7 {
   expect(m7.read, `${why}: the signal read`).toBe(true);
   expect(run.outcome, why).toBe('complete');
   expect(m7.hit, why).toBe(true);
+  if (m.finished) expect(s.tail, `${why}: the tail`).toBeLessThanOrEqual(TAIL_S);
   // (homeward, D94) And home to the Dorothy May, past her galley's gulls, with the screen saying how all the way.
   expect(run.homeAt, `${why}: home`).toBeGreaterThan(0);
   expect(m7.objectiveState('home'), why).toBe('done');

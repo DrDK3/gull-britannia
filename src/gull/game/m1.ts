@@ -17,7 +17,7 @@
 import { HEAT } from './alert';
 import { windOf } from './flight/wind';
 import { FLAP_HEARING, Guard, GuardState } from './guard';
-import { RADIUS as GULL_RADIUS, type Perch } from './gull';
+import { Mode, RADIUS as GULL_RADIUS, type Perch } from './gull';
 import { ItemState, type Item } from './items';
 import { M1Watch } from './m1watch';
 import { Mission, type DropPoint, type MissionConditions, type Npc, type PoopTarget, type Prop } from './mission';
@@ -170,6 +170,9 @@ export const M1_SECOND = {
 
 const P = (id: string) => perch('m1', id);
 const B = (key: string) => bark('m1', 'borovsky', key);
+
+/** (ninth) Nearer than this to the courier's table the gull is in the cove (m). */
+const COVE_NEAR_M = 30;
 
 export class Mission1 extends Mission {
   sentry!: Guard;
@@ -632,6 +635,15 @@ export class Mission1 extends Mission {
    * instead of the perch's description: wait for his back, and go when it is turned (every eye on the table looking
    * elsewhere: his round, his tea, the pump; and the corporal's, once posted).
    */
+  /** (ninth, Z-17) From the station's roof to the cove, fed: it was 25 s of flying with nothing on the screen. */
+  override wayPrompt(): string {
+    if (this.sitting === 2 || !this.running || this.beak) return '';
+    if (this.objectiveState('lunch') !== 'done' || this.objectiveState('scout') !== 'active' || this.objectiveState('dispatch') !== 'active') return '';
+    const g = this.gull;
+    if (g.mode === Mode.Tumble || g.mode === Mode.Water || Math.hypot(g.pos.e - M1.table.e, g.pos.n - M1.table.n) < COVE_NEAR_M) return '';
+    return M1_STORY.toasts![this.gull.isAirborne() ? 'toCoveAir' : 'toCove']!;
+  }
+
   override prompt(): string {
     const base = super.prompt();
     if (this.sitting === 2) return this.secondPlan(base);

@@ -9,7 +9,7 @@ import type { Mission, MissionEvent } from '../../src/gull/game/mission';
 import { M3_WATER } from '../../src/gull/game/m3';
 import { M4_WATER } from '../../src/gull/game/m4';
 import { M5_WATER } from '../../src/gull/game/m5';
-import { M6_WATER } from '../../src/gull/game/m6';
+import { M6_WATER, type Mission6 } from '../../src/gull/game/m6';
 import { M7_WATER } from '../../src/gull/game/m7';
 import { M8_WATER } from '../../src/gull/game/m8';
 import { createMission } from '../../src/gull/game/operations';
@@ -100,6 +100,41 @@ describe('the file’s photographs: who, from where', () => {
     // Deep in a narrow street, from a long way off: the search runs out and looks down from overhead.
     const s = findShot(w, v3(-392, 409, w.cellTop(-392, 409) + 1), 0, 4, 400, 0, false);
     expect(s.eye.h).toBeGreaterThan(s.at.h);
+  });
+});
+
+describe('the file’s photographs: taken late', () => {
+  it('File 6: Captain Chaikin is photographed on his bridge wherever she is by then, not where she lay (ninth, Z-19)', () => {
+    const m = fresh('m6') as Mission6;
+    const ph = new Photographer(m);
+    m.start();
+    const at0 = m.chaikin.pos;
+    const gate = ph.cast.find((p) => p.id === 'm6:chaikin')!;
+    for (const t of [30, 200, 400, 560, 640]) {
+      // The hour by hand: the boats go by the clock alone.
+      m.elapsed = t;
+      m.step(1 / 60, NO_CONTROLS);
+      m.takeEvents();
+      const p = ph.asNow(gate);
+      const c = m.chaikin.pos;
+      expect(Math.hypot(p.shot.at.e - c.e, p.shot.at.n - c.n), `${t} s: at him`).toBeLessThan(0.1);
+      expect(Math.hypot(p.shot.eye.e - c.e, p.shot.eye.n - c.n), `${t} s: from near him`).toBeLessThan(20);
+      sound(m.world, p);
+      expect(p.caption).toBe(gate.caption);
+    }
+    expect(Math.hypot(m.chaikin.pos.e - at0.e, m.chaikin.pos.n - at0.n), 'she has gone down the river').toBeGreaterThan(500);
+  });
+
+  it('each file’s cast can be taken again as they stand twenty seconds in', () => {
+    for (const id of FILES) {
+      const m = fresh(id);
+      const ph = new Photographer(m);
+      m.start();
+      for (let i = 0; i < 20 * 60; i++) m.step(1 / 60, NO_CONTROLS);
+      for (const p of ph.cast) expect(ph.asNow(p).shot.eye.h, p.id).toBeGreaterThan(m.world.waterLevel);
+      const end = ph.endPrints('complete')[0]!;
+      expect(ph.asNow(end)).toBe(end);
+    }
   });
 });
 

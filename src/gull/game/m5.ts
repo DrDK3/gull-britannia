@@ -24,17 +24,18 @@
 import { HEAT } from './alert';
 import { JUST_A_GULL, type Conspicuousness } from './conspicuous';
 import { windOf } from './flight/wind';
-import { Guard, GuardState, type GuardStateId } from './guard';
+import { Guard, GuardState, type GuardStateId, type NoiseKind } from './guard';
 import { Mode, RADIUS, STANDARD_PROFILE, type Perch } from './gull';
 import { ItemState, type Item } from './items';
+import { CoatPlan, LONG_WAY, NET_OVER, lunchNoted } from './m5coat';
 import { NOSE } from './m5dog';
-import { AHEAD, BERTH_D, BERTH_K, CIRCLE, HALF_BEAM, HALF_LEN, MID, PADDLE_PORT, PADDLE_STBD, PARTS, RAMP_END, RAMP_HALF, ROUTE, SECOND_DWELL, TOWER, T_ARRIVE, ferryLocal, midThird, onCarDeck, onFerry } from './m5ferry';
-import { HALT, HALT_YAW, M5Watch, T_TRAIN, clockAt } from './m5watch';
+import { AHEAD, BERTH_D, BERTH_K, CIRCLE, HALF_BEAM, HALF_LEN, MID, PADDLE_PORT, PADDLE_STBD, PARTS, RAMP_END, RAMP_HALF, ROUTE, SECOND_DWELL, TOWER, T_ARRIVE, T_DEPART, ferryLocal, midThird, onCarDeck, onFerry } from './m5ferry';
+import { HALT, HALT_YAW, M5Watch, NET_FOLD, T_TRAIN, clockAt } from './m5watch';
 import { Mist } from './mist';
-import { Mission, type DropPoint, type GradeBand, type MissionConditions, type MissionEvent, type Prop } from './mission';
+import { DELIVERY_REACH, Mission, type DropPoint, type GradeBand, type MissionConditions, type MissionEvent, type Objective, type Prop } from './mission';
 import { AllyGull } from './parade';
 import { APPROACHES, type Approach } from './scoring';
-import { M5_STORY, beat, objectiveText, perch, type CastId } from './story';
+import { M5_STORY, perch, secondOf, sittingBeat, sittingObjective, type CastId, type Sitting } from './story';
 import { STEAMER_BERTH, STEAMER_PADDLE, steamerSolids } from './steamer';
 import { dist, dist2d, insideSolid2d, v3, type Platform, type Solid, type V3, type World } from './world';
 import type { Lesson } from './coach';
@@ -93,7 +94,6 @@ export const M5 = {
 };
 
 const P = (id: string) => perch('m5', id);
-const O = (id: string) => objectiveText('m5', id);
 
 /** Who says a beat's lines aloud in the scene: the cast's id to the game's. */
 const SPEAKER_IDS: Partial<Record<CastId, string>> = { voronova: 'voronova', skipper: 'skipper', krull: 'krull', borovsky: 'borovsky', kulik: 'kulik', pascoe: 'baker', marshal: 'general', dunayev: 'corporal', osipov: 'osipov', grushkov: 'grushkov' };
@@ -113,6 +113,8 @@ export class Mission5 extends Mission {
   wheel!: Item;
   film!: Item;
   pasty!: Item;
+  /** (sitting5, D218) The second sitting's coat, lunches and plan (m5coat.ts); the first has none. */
+  coat: CoatPlan | undefined;
   crust!: Item;
   circle!: DropPoint;
   pot!: DropPoint;
@@ -169,7 +171,7 @@ export class Mission5 extends Mission {
   private splats: { x: number; c: number; up: number }[] = [];
 
   /** File 5's lessons (coach.ts): each new thing, one sentence, when it first matters. */
-  readonly lessons: Lesson[] = [
+  lessons: Lesson[] = [
     {
       id: 'heavy5',
       optional: true,
@@ -188,9 +190,9 @@ export class Mission5 extends Mission {
       id: 'circle',
       optional: true,
       when: (m) => m.beak === (m as Mission5).wheel && (m as Mission5).nearFerry(25),
-      text: (m) => ((m as Mission5).midRiver() ? ((m as Mission5).atCircle() ? 'Mid-river: set the wheel in the chalk circle with {interact}.' : 'Mid-river: {land} in the chalk circle by the port paddle box.') : 'Wait on her until mid-river; the protocol says so.'),
+      text: (m) => ((m as Mission5).midRiver() ? ((m as Mission5).atCircle() ? 'Mid-river: set the wheel in the chalk circle with {interact}.' : 'Mid-river: {land} in the chalk circle by the port paddle box.') : (m as Mission5).crossingPrompt()),
       // (W-12) Until mid-river it is a wait and nothing else: the radio may talk over it.
-      idle: (m) => !(m as Mission5).midRiver(),
+      idle: (m) => !(m as Mission5).midRiver() && !(m as Mission5).netInCall(),
       done: (m) => (m as Mission5).exchangeAt >= 0,
     },
     {
@@ -212,8 +214,12 @@ export class Mission5 extends Mission {
     },
   ];
 
-  constructor(world: World, seed = 1967) {
+  /** (sitting5) No lesson of any kind in a second sitting (coach.ts `Teaches`). */
+  noKite?: boolean;
+
+  constructor(world: World, seed = 1967, sitting: Sitting = 1) {
     super(world, seed);
+    this.sitting = sitting;
     // Seven knots from south-south-east, light gusts: it swings round through the morning (WIND_SWINGS).
     world.setWind(windOf(M5_CONDITIONS, seed, M5_GUST));
   }
@@ -262,19 +268,34 @@ export class Mission5 extends Mission {
     this.watch = new M5Watch(this);
     this.director = this.watch;
     this.film = this.addItem('film', this.watch.dog.collar(), 0, 'the dog’s collar');
-    this.dogProp = this.addProp({ id: 'oberst', kind: 'dachshund', pos: { ...this.watch.dog.pos }, yaw: this.watch.dog.yaw, data: { moving: true, doing: 'heel', phase: 0, bark: 0, t: 0 } });
+    this.dogProp = this.addProp({ id: 'oberst', kind: 'dachshund', pos: { ...this.watch.dog.pos }, yaw: this.watch.dog.yaw, data: { moving: true, doing: 'heel', phase: 0, bark: 0, t: 0, ...(this.sitting === 2 ? { buttons: 2 } : {}) } });
     this.film.untidied = true;
     this.film.watched = true;
     this.film.locked = true;
     this.addGulls();
+    const again = this.sitting === 2;
+    const O = (id: string) => sittingObjective('m5', id, this.sitting);
+    if (again) {
+      // (sitting5, D218) The skipper's pasty on the Dorothy May's wheelhouse, and the next off Mrs Pascoe's tray. No
+      // lessons, every order open from the first second, and the marker follows the plan (currentTarget).
+      const wh = this.perchOf('dorothy:wheelhouse').pos;
+      const theirs = this.addItem('pasty', v3(wh.e + 0.35, wh.n - 0.25, wh.h), 0.4, 'the skipper');
+      const tray = this.addItem('pasty', { ...this.pasty.home.pos }, 0.4, 'Mrs Pascoe’s sill');
+      tray.state = ItemState.Taken;
+      this.coat = new CoatPlan(this, theirs, tray);
+      this.lessons = [];
+      this.noKite = true;
+      this.lessonsSkipped = true;
+    }
 
     // Objectives, in the story's order.
+    if (again) this.addObjective('coat', O('coat'), () => this.coat!.mark());
     this.addObjective('wheel', O('wheel'), () => (this.wheel.state === ItemState.Placed ? this.wheel.pos : undefined));
     this.addObjective('circle', O('circle'), () => this.circle.pos);
     this.addObjective('released', O('released'), () => this.watch.skipper.pos, false, 'hidden');
     this.addObjective('film', O('film'), () => (this.film.state === ItemState.Placed ? this.film.pos : undefined), false, 'hidden');
     this.addObjective('deliver', O('deliver'), this.pot.pos, false, 'hidden');
-    this.addObjective('pasty', O('pasty'), () => (this.pasty.state === ItemState.Placed && !this.pastyTaken ? this.pasty.pos : undefined), true, 'active');
+    if (!again) this.addObjective('pasty', O('pasty'), () => (this.pasty.state === ItemState.Placed && !this.pastyTaken ? this.pasty.pos : undefined), true, 'active');
     this.addObjective('service', O('service'), undefined, true, 'active');
   }
 
@@ -293,7 +314,8 @@ export class Mission5 extends Mission {
     // Perches aboard: the tower's roof (the Padre's pulpit), the port paddle box by the circle, the starboard one.
     const at = (x: number, c: number, up: number) => v3(onFerry(BERTH_D, x, c).e, onFerry(BERTH_D, x, c).n, deck + up);
     this.addPerch('tower', at(TOWER.x1 - 0.5, (TOWER.c0 + TOWER.c1) / 2, TOWER.top), P('tower').name, P('tower').hint);
-    this.addPerch('paddlebox', at(0, (PADDLE_PORT.c0 + PADDLE_PORT.c1) / 2, PADDLE_PORT.top), P('paddlebox').name, P('paddlebox').hint);
+    // (sitting5) In the second sitting Kulik has the port box: nobody else lands there.
+    if (this.sitting !== 2) this.addPerch('paddlebox', at(0, (PADDLE_PORT.c0 + PADDLE_PORT.c1) / 2, PADDLE_PORT.top), P('paddlebox').name, P('paddlebox').hint);
     this.addPerch('paddlebox:stbd', at(0, (PADDLE_STBD.c0 + PADDLE_STBD.c1) / 2, PADDLE_STBD.top), 'Starboard paddle box', 'Across the deck from the circle. The dog’s side, mostly.');
     this.circle = this.addDrop('circle', at(CIRCLE.x, CIRCLE.c, 0.05), 'the chalk circle', ['wheel'], 'nest', CIRCLE.r);
     this.netProp = this.addProp({ id: 'net', kind: 'kulik_net', pos: at(CIRCLE.x, CIRCLE.c, 0), yaw: AHEAD, visible: false });
@@ -474,7 +496,9 @@ export class Mission5 extends Mission {
 
   /** Play a beat of the script: radio lines on the radio, `aloud` lines over the speaker's head, a few seconds apart. */
   beat(id: string): void {
-    const b = beat(id);
+    // (sitting) A second sitting says its own for this moment, or nothing.
+    const b = sittingBeat(id, this.sitting);
+    if (!b) return;
     let delay = 0;
     for (const l of b.lines) {
       if (l.aloud) {
@@ -531,7 +555,8 @@ export class Mission5 extends Mission {
     if (this.watch.party.includes(g) || g === this.watch.krull) {
       if (this.beak === this.film) return 1.4;
       if (this.atCollar()) return 1.0;
-      return 0;
+      // (sitting5) The party has been told about lunch.
+      return this.coat && !this.coat.open ? lunchNoted(this, d, g === this.watch.krull) : 0;
     }
     return super.noteworthiness(g, d);
   }
@@ -541,6 +566,7 @@ export class Mission5 extends Mission {
     if (this.watch.party.includes(g) || g === this.watch.krull) {
       if (this.beak === this.film) return { value: 1, reason: 'carrying the post' };
       if (this.atCollar()) return { value: 0.8, reason: 'at the dog’s collar' };
+      if (this.coat && !this.coat.open && lunchNoted(this, d, false) > 0) return { value: 0.6, reason: 'carrying lunch' };
       return { value: 0, reason: 'the courier: expected' };
     }
     return super.conspicuousnessFor(g, d);
@@ -577,6 +603,7 @@ export class Mission5 extends Mission {
   dogBark(at: V3): void {
     const dog = this.watch.dog;
     this.sfx('bark', dog.pos, -2, 1);
+    if (this.coat && !this.coat.barkHeeded()) return;
     for (const g of [...this.watch.party, this.watch.krull]) if (dist(g.pos, dog.pos) < 16) g.hearNoise(at, 'call');
   }
 
@@ -632,6 +659,7 @@ export class Mission5 extends Mission {
     if (this.aboard()) this.rode += dt;
     this.carry();
     this.tickDog(dt);
+    this.coat?.tick(dt);
     this.tickExchange(dt);
     // The ferry's picture: her paddles turn while she moves; her ramps down at a berth.
     const moving = Math.hypot(this.ferry.vel.e, this.ferry.vel.n);
@@ -695,6 +723,8 @@ export class Mission5 extends Mission {
     const dog = w.dog;
     const k = w.krull;
     const aboard = w.dogAboard();
+    // (sitting5) Held at the gate with lunch in front of her: Borovsky lets her go to it.
+    if (this.coat && w.gateHold && dog.doing === 'held' && this.coat.lunchAtHand()) w.letHerEat();
     const ev = dog.update(dt, {
       handler: k.pos,
       handlerYaw: k.bodyYaw,
@@ -719,10 +749,10 @@ export class Mission5 extends Mission {
     if (ev.smelt) this.beatOnce('m5.smelt');
     if (ev.eating && k.state !== GuardState.Alert && w.onLead) {
       // He will not come: Krull pleads with him, eyes on the dog and nothing else.
-      if (ev.eating === this.pasty) this.pastyEaten = true;
+      if (ev.eating === this.pasty || this.coat?.isLunch(ev.eating)) this.pastyEaten = true;
       k.distractions['oberst'] = [{ yaw: Math.atan2(dog.pos.e - k.pos.e, dog.pos.n - k.pos.n), anim: 'point', wait: 11.5, busy: true, say: M5_STORY.barks.find((b) => b.who === 'krull')!.alarmed[2] }];
       k.startDistraction('oberst');
-    } else if (ev.eating === this.pasty) this.pastyEaten = true;
+    } else if (ev.eating && (ev.eating === this.pasty || this.coat?.isLunch(ev.eating))) this.pastyEaten = true;
     // Carrying food near him, not near enough to lure him: the narrator has a word.
     const d = this.dogDistance();
     this.dogFood = !!this.beak?.isFood && d < 15 && d > NOSE.beak;
@@ -730,14 +760,14 @@ export class Mission5 extends Mission {
     this.dogProp.pos = { ...dog.pos };
     this.dogProp.yaw = dog.yaw;
     // handoff: (figures2) where his master stands, for the lead to reach his hand (drawing only).
-    this.dogProp.data = { moving: true, doing: dog.doing, phase: dog.phase, bark: dog.barkT, t: this.elapsed, walking: dog.moving, master: [k.pos.e, k.pos.n, k.pos.h, k.bodyYaw] };
+    this.dogProp.data = { moving: true, doing: dog.doing, phase: dog.phase, bark: dog.barkT, t: this.elapsed, walking: dog.moving, master: [k.pos.e, k.pos.n, k.pos.h, k.bodyYaw], ...(this.coat ? { buttons: this.coat.buttons } : {}) };
     // The canister rides on the collar until it is taken.
     if (this.film.state === ItemState.Placed) {
       this.film.pos = dog.collar();
       this.film.home.pos.e = this.film.pos.e;
       this.film.home.pos.n = this.film.pos.n;
       this.film.home.pos.h = this.film.pos.h;
-      this.film.locked = !dog.reachable() || dog.doing === 'gone';
+      this.film.locked = (this.coat ? !this.coat.reachable() : !dog.reachable()) || dog.doing === 'gone';
     }
   }
 
@@ -804,7 +834,7 @@ export class Mission5 extends Mission {
     if (!inside) {
       this.leftCircleAt = this.elapsed;
       this.release();
-    } else if (this.elapsed - this.exchangeAt >= CIRCLE_TIME) this.net();
+    } else if (this.elapsed - this.exchangeAt >= (this.coat ? NET_OVER : CIRCLE_TIME + (w.netSlow ? NET_FOLD.slow : 0))) this.net();
   }
 
   /** (V-7) Mid-river is past on the way out: the protocol puts the exchange to the return, and she turns round as soon as Krull is off. */
@@ -821,7 +851,7 @@ export class Mission5 extends Mission {
     const w = this.watch;
     w.skipperFree = true;
     this.completeObjective('released');
-    this.setObjective('film', 'active');
+    if (!this.coat || this.coat.open) this.setObjective('film', 'active');
     this.beatOnce('m5.released');
     const v = w.voronova;
     if (v.state !== GuardState.Alert) {
@@ -845,6 +875,34 @@ export class Mission5 extends Mission {
     this.lost('net');
   }
 
+  /** (ninth, Z-10) Kulik's net is folded, he has not lost count yet, and the gull is on its feet near enough to see to it. */
+  netInCall(): boolean {
+    const g = this.gull;
+    const k = this.watch.kulik.pos;
+    return this.watch.netFolded() && !g.isAirborne() && Math.hypot(k.e - g.pos.e, k.n - g.pos.n) < NET_FOLD.hears - 2;
+  }
+
+  /**
+   * (ninth, Z-10) The wait for mid-river with the wheel, in its parts (it was one prompt for 139 s): until she sails, while
+   * Kulik folds his net, the call that makes him lose count, and what is left.
+   */
+  crossingPrompt(): string {
+    const w = this.watch;
+    if (this.coat) return secondOf('m5')!.toasts![this.second ? 'waitWheelBack' : 'waitWheel']!;
+    if (this.second) return 'Wait on her until mid-river, on the way back; the protocol says so.';
+    if (this.elapsed < T_DEPART) return 'Wait aboard with the wheel. She sails at 06.40.';
+    if (this.netInCall()) return '{call} while the net is folded: Kulik will lose count, and begin again.';
+    if (w.netSlow) return 'Wait on her until mid-river. Kulik is folding his net again.';
+    if (w.netFolded()) return 'Wait on her until mid-river; the protocol says so.';
+    return 'Wait. Watch Kulik, on the tower’s ladder: he has a net to fold.';
+  }
+
+  /** (ninth, Z-10) The paddles are loud: a call that makes Kulik lose count turns no other head, and is no incident. */
+  override emitNoise(at: V3, radius: number, kind: NoiseKind, source?: Guard): number {
+    if (kind === 'call' && !source && this.watch.heardCall(at)) return super.emitNoise(at, 0, kind, source);
+    return super.emitNoise(at, radius, kind, source);
+  }
+
   // ------------------------------------------------------------------ interaction
 
   /** Mrs Wimbush's wheel is within reach. */
@@ -866,21 +924,57 @@ export class Mission5 extends Mission {
   override prompt(): string {
     if (!this.running) return '';
     if (this.beak === this.wheel && !this.exchanged && this.nearFerry(25)) {
-      if (!this.midRiver()) return 'Hold on to the wheel until mid-river.';
+      if (!this.midRiver()) return this.crossingPrompt();
       // (lastfiles, V-7) Out of reach of it, the way to it: {interact} there set nothing down.
       return this.atCircle() ? '{interact} Set the wheel in the chalk circle, then out of it' : '{land} in the chalk circle by the port paddle box';
     }
     if (this.exchanged && this.leftCircleAt < 0 && this.netFrom < 0) return '{flap} Out of the circle, smartly';
     if (this.collarInReach()) return '{interact} Take the film from the collar';
-    if (!this.beak && this.nearWimbush()) return '{interact} Take the wheel from Mrs Wimbush';
+    // (sitting5) In the second sitting lunch comes first: the wheel is offered when the plan has come to it.
+    if (!this.beak && this.nearWimbush() && (!this.coat || this.coat.stage() === 'wheel')) return '{interact} Take the wheel from Mrs Wimbush';
     if (this.beak === this.film && this.dropInRange(this.film)) return '{interact} Into the pot';
+    if (this.coat && this.film.state === ItemState.Placed && !this.lostTo) return this.secondPrompt(this.coat);
+    if (this.coat && this.beak === this.film && this.gull.isAirborne() && dist2d(this.gull.pos, this.pot.pos) > LONG_WAY) return secondOf('m5')!.toasts!['homeFar']!;
     return super.prompt();
+  }
+
+  /** (sitting5) What is within the beak's reach, if it is what is wanted; else the plan (m5coat.ts). */
+  private secondPrompt(c: CoatPlan): string {
+    const s = c.stage();
+    if (s === 'lunch' && c.isLunch(this.findGrabbable())) return super.prompt();
+    return c.prompt() ?? super.prompt();
+  }
+
+  /** (sitting5) Until the film is in the beak the marker and the order lit are the plan's. */
+  override currentTarget(): V3 | undefined {
+    return this.coat && this.film.state === ItemState.Placed ? this.coat.mark() : super.currentTarget();
+  }
+
+  override currentOrder(): Objective | undefined {
+    const id = this.coat && this.film.state === ItemState.Placed && !this.completed ? this.coat.order() : undefined;
+    const o = id && this.objectives.find((x) => x.id === id && x.state === 'active');
+    return o || super.currentOrder();
+  }
+
+  /** (sitting5) With lunch in the beak, {land} at the marker comes down behind Krull. */
+  override findPerch(from: V3, look: V3, maxDist: number, maxAngleDeg: number): Perch | undefined {
+    if (this.coat && maxDist >= DELIVERY_REACH) {
+      const angleTo = (q: V3) => {
+        const d = Math.max(dist(q, from), 1e-6);
+        return (Math.acos(Math.max(-1, Math.min(1, ((q.e - from.e) * look.e + (q.n - from.n) * look.n + (q.h - from.h) * look.h) / d))) * 180) / PI;
+      };
+      const p = this.coat.landing(from, angleTo, maxDist, maxAngleDeg);
+      if (p) return p;
+    }
+    return super.findPerch(from, look, maxDist, maxAngleDeg);
   }
 
   protected override onItemGrabbed(it: Item): void {
     if (it === this.wheel && this.objectiveState('wheel') !== 'done') {
       this.completeObjective('wheel');
       this.beatOnce('m5.wheel');
+    } else if (this.coat && it === this.coat.skippers) {
+      this.beatOnce('m5.second.skipper_pasty');
     } else if (it === this.pasty) {
       this.pastyTaken = true;
       this.beatOnce('m5.pasty');
@@ -999,12 +1093,19 @@ export class Mission5 extends Mission {
     if (this.exchanged) lines.push(['The exchange made: the skipper freed', 200]);
     if (this.leftCircleAt >= 0 && this.leftCircleAt - this.exchangeAt <= SMARTLY) lines.push(['Paragraph six: out of the circle smartly', 100]);
     if (this.serviceOk) lines.push(['The Padre allowed to finish', 75]);
-    if (this.pastyTaken) lines.push(['A pasty from Mrs Pascoe', 50]);
+    if (this.coat) lines.push(['Comrade Coco’s lunches', (2 - this.coat.buttons) * 50]);
+    else if (this.pastyTaken) lines.push(['A pasty from Mrs Pascoe', 50]);
     return lines;
   }
 
   protected override remarks(): string[] {
     const r: string[] = [];
+    if (this.coat) {
+      const own = (when: string) => secondOf('m5')!.committee.find((c) => c.when === when)!.text;
+      if (this.coat.lifts === 0) r.push(own('Krull never picked her up.'));
+      if (this.leftCircleAt >= 0 && this.leftCircleAt - this.exchangeAt <= SMARTLY) r.push(own('Out of the circle smartly.'));
+      return r;
+    }
     for (const c of M5_STORY.committee) {
       if (c.when === 'Always.') r.push(c.text);
       else if (c.when === 'The pasty was given.' && this.pastyTaken) r.push(c.text);
@@ -1014,6 +1115,7 @@ export class Mission5 extends Mission {
   }
 
   override debriefText(): string {
+    if (this.sitting === 2) return secondOf('m5')!.debrief.standard;
     return M5_STORY.debrief.standard;
   }
 

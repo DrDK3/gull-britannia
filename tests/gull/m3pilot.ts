@@ -208,7 +208,8 @@ export class FloatPilot extends Pilot {
     this.cruiseTo(v3(nest.e + 10, nest.n - 6, nest.h + 6), 6, 60, nest.h + 8);
     // (walkout, D108) The tin shines: with his glass on it, or due on the way, down behind the bank's roof, where he
     // cannot see it, and wait there for the plan's "go".
-    if (m.glassOnTin() || !m.homeClear()) {
+    // (ninth, Z-11) The second sitting's, once dull, does not: straight in.
+    if (!m.dulled && (m.glassOnTin() || !m.homeClear())) {
       const hid = this.settleOn(m.hidePerch, 20);
       const go = this.wait(120, () => m.homeKey() === 'homeGo');
       this.note(`behind the bank: ${hid}; go: ${go}; glints ${m.glints}; glass ${this.glass()}`);

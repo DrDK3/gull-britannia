@@ -67,6 +67,8 @@ export interface FitOut {
   strake?: number;
   /** Seams on the topsides: planking (carvel, a faint line) or `clinker` (the lands, stronger), or plating (steel). */
   seams?: 'carvel' | 'clinker' | 'plating' | 'none';
+  /** handoff: (airnavy) points along each line (12): a long hull with a full bow wants more, or they cut in through her side. */
+  points?: number;
   /** A weed line at her waterline: she lies on a mooring and does not move. */
   weed?: boolean;
   /** The deck's height at a place along (Hull.deck), and its half-breadth (Hull.deckHalf). */
@@ -86,16 +88,17 @@ const BRONZE = 0x9a7a45;
 export function fitOut(kit: Kit, h: Hull, o: FitOut): void {
   kit.drawing(() => {
     const L = o.L;
+    const n = o.points;
     for (const side of [-1, 1]) {
       // The rubbing strake: a band standing a little proud along the sheer (a tube was 800 triangles a boat).
-      band(kit, h.along(0.93, side, 0.035, 0.02, 0.985, 12), h.along(0.985, side, 0.035, 0.02, 0.985, 12), side, o.strake ?? shade(o.topsides, 0.55));
+      band(kit, h.along(0.93, side, 0.035, 0.02, 0.985, n ?? 12), h.along(0.985, side, 0.035, 0.02, 0.985, n ?? 12), side, o.strake ?? shade(o.topsides, 0.55));
       // The seams of her planking or plating, as faint lines on the topsides.
       const seams = o.seams ?? 'carvel';
       if (seams !== 'none') {
         const us = seams === 'clinker' ? [0.62, 0.72, 0.82, 0.9] : seams === 'plating' ? [0.7, 0.86] : [0.66, 0.78, 0.89];
         const w = seams === 'clinker' ? 0.012 : 0.006;
         const c = shade(o.topsides, seams === 'clinker' ? 0.62 : 0.8);
-        for (const u of us) band(kit, h.along(u, side, 0.004, 0.03, 0.97, 10), h.along(u + w, side, 0.004, 0.03, 0.97, 10), side, c);
+        for (const u of us) band(kit, h.along(u, side, 0.004, 0.03, 0.97, n ?? 10), h.along(u + w, side, 0.004, 0.03, 0.97, n ?? 10), side, c);
       }
       // A weed line where the water laps her: green-brown, a hand deep.
       if (o.weed) {

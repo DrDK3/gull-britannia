@@ -9,7 +9,7 @@ import { BENEATH_NOTICE, conspicuousness, type GullFacts } from '../../src/gull/
 import { CALM_GAZE_DEG, GuardState, VIGILANCE_GAZE_DEG, WARY_GAZE_DEG } from '../../src/gull/game/guard';
 import { Mode, NO_CONTROLS, type GullControls } from '../../src/gull/game/gull';
 import { dropStep } from '../../src/gull/game/flight/drop';
-import { ItemState } from '../../src/gull/game/items';
+import { Item, ItemState, type ItemKind } from '../../src/gull/game/items';
 import { M1, Mission1 } from '../../src/gull/game/m1';
 import { M2, Mission2 } from '../../src/gull/game/m2';
 import type { Mission, Results } from '../../src/gull/game/mission';
@@ -382,6 +382,11 @@ describe('Ambient gulls, and "just a gull" as a system', () => {
     expect(hoverAmong.value).toBeGreaterThan(BENEATH_NOTICE);
     const papers = conspicuousness({ ...base, papers: true, company: 5 });
     expect(papers).toEqual({ value: 1, reason: 'carrying papers' });
+    // (the lead) A file's thing that is not paper is called what it is: File 3's tin was "carrying papers".
+    expect(conspicuousness({ ...base, papers: true, carrying: 'a tin', company: 5 })).toEqual({ value: 1, reason: 'carrying a tin' });
+    const said = (k: ItemKind) => new Item('x', k, { e: 0, n: 0, h: 0 }).carried;
+    for (const k of ['dispatch', 'document', 'annex', 'warrant', 'dossier', 'carbon'] as const) expect(said(k), k).toBe('papers');
+    expect([said('tin'), said('wheel'), said('film'), said('chips')]).toEqual(['a tin', 'a cipher wheel', 'a canister', 'chips in newspaper']);
     expect(hoverAlone.value).toBeLessThan(papers.value);
   });
 

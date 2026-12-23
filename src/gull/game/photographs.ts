@@ -328,12 +328,31 @@ export class Photographer {
         kind: 'cast' as const,
         caption: s.caption,
         line: s.line ? { speaker: tagOf(s.line[0]), text: s.line[1] } : undefined,
-        shot: findShot(m.world, at, front ?? bearing(at, start), s.frame ?? PORTRAIT.frame, (PORTRAIT.dist * (s.frame ?? PORTRAIT.frame)) / PORTRAIT.frame, (PORTRAIT.up * (s.frame ?? PORTRAIT.frame)) / PORTRAIT.frame, false),
+        shot: this.portrait(s, at, front ?? bearing(at, start)),
       };
     });
     const mo = m.moment();
     const words = MOMENT_PRINTS[m.id];
     this.moment = mo && words ? { id: `${m.id}:reveal`, file: m.id, kind: 'reveal', caption: words.caption, line: words.line && { speaker: tagOf(words.line[0]), text: words.line[1] }, shot: findShot(m.world, mo.at, mo.from, mo.frame, mo.dist, mo.up, false), stage: mo.stage } : undefined;
+  }
+
+  private portrait(s: Sitter, at: V3, from: number): PrintShot {
+    const frame = s.frame ?? PORTRAIT.frame;
+    const k = frame / PORTRAIT.frame;
+    return findShot(this.m.world, at, from, frame, PORTRAIT.dist * k, PORTRAIT.up * k, false);
+  }
+
+  /**
+   * (ninth, Z-19) A print the Ready gate had no time for is taken in play, and its shot was still the gate's: Captain
+   * Chaikin's was of the berth his boat had left ten minutes before, grey water. This is the print with the camera set
+   * for where its subject is now (the cast's; a moment is posed, and an end print is planned at the end).
+   */
+  asNow(p: Print): Print {
+    const i = this.cast.findIndex((c) => c.id === p.id);
+    const s = this.sitters[i];
+    const at = s && whereIs(this.m, s.who);
+    if (!s || !at) return p;
+    return { ...p, shot: this.portrait(s, at, facingOf(this.m, s.who) ?? bearing(at, this.m.gull.pos)) };
   }
 
   attach(): this {

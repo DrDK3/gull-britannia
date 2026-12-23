@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { Mission8 } from '../../src/gull/game/m8';
-import { REVIEW_SEEDS, Stranger, layFile } from './stranger';
+import { REVIEW_SEEDS, Stranger, TAIL_S, layFile } from './stranger';
 
 function play(seed: number): string | undefined {
   const { m } = layFile('m8', { seed });
@@ -22,6 +22,7 @@ function play(seed: number): string | undefined {
   while (m.running && !m.finished && m.elapsed < 500) s.play(Math.min(500, m.elapsed + 5));
   if (!m8.delivered || m.outcome !== 'complete' || !(m.completed || m.finished)) return `seed ${seed}: delivered ${m8.delivered}, ${m.outcome}, at ${m.elapsed.toFixed(0)} s: ${m.prompt()}`;
   if (worst > 30) return `seed ${seed}: ${worst.toFixed(1)} s without a prompt`;
+  if (!(s.tail > 0 && s.tail <= TAIL_S)) return `seed ${seed}: a tail of ${s.tail.toFixed(1)} s`;
   return undefined;
 }
 

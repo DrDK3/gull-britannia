@@ -1051,7 +1051,21 @@ function buildCase(m: Mesher): void {
   m.add(new THREE.TorusGeometry(0.12, 0.012, 4, 12, Math.PI), 0x3a2416, M4(0, 0.36, 0));
 }
 
-/** A step let into the Embankment wall: dressed granite blocks, weed below, a mooring ring above. */
+/** Colour, size and place of each patch of wrack on the ledge's top (m, in the ledge's own frame). */
+const LEDGE_WRACK: ReadonlyArray<readonly [number, number, number, number, number]> = [
+  // Two ragged heaps, each of small overlapping pieces, so that neither reads as a mat.
+  [0x3d4428, 0.55, 0.3, -0.55, 0.5],
+  [0x35401f, 0.34, 0.42, -0.3, 0.62],
+  [0x4a4a2a, 0.3, 0.2, -0.82, 0.68],
+  [0x2f3a1c, 0.22, 0.26, -0.5, 0.3],
+  [0x44452b, 0.6, 0.26, 0.4, -0.42],
+  [0x35401f, 0.3, 0.44, 0.62, -0.3],
+  [0x3d4428, 0.26, 0.2, 0.16, -0.58],
+  [0x4a4a2a, 0.2, 0.18, 0.84, -0.56],
+  [0x2f3a1c, 0.24, 0.16, 0.78, 0.7],
+];
+
+/** A step let into the Embankment wall: dressed granite blocks, weed below and wrack on top, a mooring ring above. */
 function buildLedge(m: Mesher, h: number): void {
   // Weed up to about a metre below its top (the tide's mark), granite above, in courses.
   const weed = Math.max(0, h - 1.2);
@@ -1059,6 +1073,8 @@ function buildLedge(m: Mesher, h: number): void {
   m.box(0x8a8478, 2.3, h - weed, 2.2, 0, weed + (h - weed) / 2, 0);
   for (let y = 0.45; y < h; y += 0.45) m.box(y < weed ? 0x3a4229 : 0x6f6a60, 2.32, 0.02, 2.22, 0, y, 0);
   m.box(0x9a948a, 2.34, 0.08, 2.24, 0, h - 0.04, 0);
+  // (the lead) Wrack left on the top by the springs: what the second sitting's tin is rubbed on ("on the weed").
+  LEDGE_WRACK.forEach(([c, w, d, x, z], i) => m.box(c, w, 0.02 + (i % 3) * 0.008, d, x, h + (0.02 + (i % 3) * 0.008) / 2, z));
   m.add(new THREE.TorusGeometry(0.12, 0.022, 4, 10), PAL.iron, M4(-1.1, h + 0.55, 0, 0, Math.PI / 2, 0));
 }
 

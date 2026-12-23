@@ -629,6 +629,14 @@ export abstract class Mission implements GullHost, GuardHost {
   closeView(): CloseView | undefined {
     return undefined;
   }
+  /**
+   * (ninth, Z-23) How far to the right of her line of sight the resting chase camera stands (m; left below 0): 0, but
+   * where something thin stands right behind her perch and would be drawn through her (File 7's wheelhouse, and the mast
+   * before it).
+   */
+  restAside(): number {
+    return 0;
+  }
   debriefText(): string {
     return '';
   }
@@ -2141,6 +2149,7 @@ export abstract class Mission implements GullHost, GuardHost {
     }
     return {
       papers: !!it?.isMission,
+      carrying: it?.isMission ? it.carried : undefined,
       inCordon,
       hovering,
       zoneLabel,
@@ -2597,6 +2606,11 @@ export abstract class Mission implements GullHost, GuardHost {
     const n = this.nearestItem(PROMPT_RANGE);
     if (n) return `${n.name} nearby — get closer and press [E]`;
     if (this.gull.isPerched() && this.gull.perch?.hint) return `${this.gull.perch.name} — ${this.gull.perch.hint}`;
+    return '';
+  }
+
+  /** (ninth, Z-17) The way on, for a stretch with nothing in reach: said only when no lesson, action or reminder is. */
+  wayPrompt(): string {
     return '';
   }
 

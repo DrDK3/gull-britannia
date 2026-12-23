@@ -35,7 +35,7 @@ export const WIN = { none: 0, sash: 1, tall: 2, slit: 3, brickAndStone: 4, glaze
 
 export type Extra =
   /** A square tower on plan (w by d m, faces along `bearingDeg`), from `fromM` to `toM` (m ODN), with a top. */
-  | { kind: 'tower'; at: [number, number]; w: number; d: number; bearingDeg: number; fromM: number; toM: number; top: 'battlements' | 'clock-cupola' | 'pinnacles' | 'embattled' | 'keep'; walls: number; dressing: number; /** Gull Britannia (churches): round-headed belfry lights under one hood mould. */ belfry?: 'round' }
+  | { kind: 'tower'; at: [number, number]; w: number; d: number; bearingDeg: number; fromM: number; toM: number; top: 'battlements' | 'clock-cupola' | 'pinnacles' | 'embattled' | 'keep'; walls: number; dressing: number; /** Gull Britannia (churches): round-headed belfry lights under one hood mould. */ belfry?: 'round'; /** Gull Britannia: (the lead, D169) its shaft in the churches' rubble (KIT_FACE.rubble), as its list entry has it. */ masonry?: boolean }
   /** A many-sided turret (radius m), from `fromM` to `toM` (m ODN), embattled. */
   | { kind: 'turret'; at: [number, number]; radius: number; sides: number; fromM: number; toM: number; walls: number }
   /** A flagstaff with a yard, foot at `fromM` (m ODN). */
@@ -254,7 +254,7 @@ export const LANDMARKS: LandmarkSpec[] = [
     // Gull Britannia (churches): the tower's top is 23.3 m as before (the data's top); the stair turret, the low offset
     // buttresses, the west window, the windows of the listing and the twin gables (BLB 1297086, docs/1967/churches.md).
     extras: (base, top, ring) => [
-      { kind: 'tower', at: PETROX_TOWER.at, w: PETROX_TOWER.w, d: PETROX_TOWER.w, bearingDeg: PETROX_TOWER.bearingDeg, fromM: base, toM: PETROX_TOWER_TOP, top: 'embattled', walls: RUBBLE, dressing: 0x8b857a },
+      { kind: 'tower', at: PETROX_TOWER.at, w: PETROX_TOWER.w, d: PETROX_TOWER.w, bearingDeg: PETROX_TOWER.bearingDeg, fromM: base, toM: PETROX_TOWER_TOP, top: 'embattled', walls: RUBBLE, dressing: 0x8b857a, masonry: true }, // Gull Britannia: (the lead, D169) "stone bare on the tower": the body stays roughcast
       { kind: 'kit', build: (kit) => petroxDetails(kit, ring, base, top) },
     ],
     source: 'St Petrox church (Grade I, list entry 1297086): rebuilt and enlarged 1641 (date plaque, only the "41" legible); local limestone and slatestone rubble, mostly roughcast, stone bare on the tower and the west end; nave and chancel with full-length aisles, a west tower of two stages with low offset buttresses and a stair tower on the south up to an embattled parapet; arch-headed mullioned and transomed three-light windows with Tudor-arched lights and no hoods, a four-light window at the east end of the north aisle, intersecting tracery in the chancel\'s east window; the main door Tudor-arched in the west end of the north aisle; slate roof. Twin gables E; sizes E.',
@@ -500,6 +500,7 @@ export const LANDMARKS: LandmarkSpec[] = [
     // 10 m high (docs/1967/kingswear.md §3).
     id: 'st-thomas-kingswear',
     stone: true, // Gull Britannia: (churches)
+    masonry: true, // Gull Britannia: (the lead, D169) "local limestone rubble with freestone dressings"; the tower slate rubble
     at: [72, 42],
     walls: 0x8c867a,
     roof: SLATE,
@@ -511,7 +512,7 @@ export const LANDMARKS: LandmarkSpec[] = [
     extras: (base, _top, ring) => [
       // The short medieval tower of slate rubble at the west end (where the 25-inch sheet of about 1904 hatches it:
       // the north-west of the footprint), embattled (E: 13.5 m, 4.8 m square).
-      { kind: 'tower', at: [65.6, 53.6], w: 4.8, d: 4.8, bearingDeg: 108, fromM: base, toM: base + 13.5, top: 'embattled', walls: 0x5f5c57, dressing: 0x8b857a },
+      { kind: 'tower', at: [65.6, 53.6], w: 4.8, d: 4.8, bearingDeg: 108, fromM: base, toM: base + 13.5, top: 'embattled', walls: 0x5f5c57, dressing: 0x8b857a, masonry: true },
       // Gull Britannia (churches): Decorated windows of 1847 in freestone (pointed, two lights, hood moulds) where the
       // round-arched ones were; buttresses, copings, crosses, the churchyard; a vane on the tower (docs/1967/churches.md).
       { kind: 'kit', build: (kit) => churchDetails(kit, ring, base, _top, { ...THOMAS, eaves: 17.3 }) },
@@ -774,6 +775,7 @@ const SAVIOURS: ChurchOpts = {
 
 /** St Thomas of Canterbury, Kingswear: the church of 1847 in the Decorated style (BLB 1108544). Sizes E. */
 const THOMAS: ChurchOpts = {
+  masonry: true, // Gull Britannia: (the lead, D169)
   stone: 0xb5ad98,
   walls: 0x8c867a,
   roof: SLATE,
@@ -1657,7 +1659,7 @@ function pinnacledTower(kit: Kit, x: Extract<Extra, { kind: 'tower' }>, pinnacle
   const h = x.toM - x.fromM;
   const D = x.dressing;
   // Gull Britannia: (groundeye) St Saviour's tower is the rubble of its walls.
-  if (x.belfry === 'round') kit.surface = KIT_FACE.rubble;
+  if (x.belfry === 'round' || x.masonry) kit.surface = KIT_FACE.rubble; // (the lead, D169) and any tower whose entry says bare rubble
   kit.box(x.at[0], x.fromM, x.at[1], x.w, h, x.d, x.bearingDeg, x.walls);
   kit.surface = KIT_FACE.plain;
   // A plinth, and the string courses between the stages.

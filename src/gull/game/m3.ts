@@ -128,6 +128,8 @@ export const HIDE = { e: -315, n: 346.5 };
 export const BANK_WATCH_S = 12;
 /** (walkout) A glint lost this near the nest is lost "behind the bank" (m). */
 const BANK_NEAR = 15;
+/** (ninth) The tin home, the file's last words (Mission3.tickLastWords), in seconds after it: the sheet at `cap` at most. */
+export const LAST_WORDS_3 = { cap: 23, flying: 15.5, read: 8 } as const;
 /** (walkout) The screen's way home with the tin (Mission3.homeKey). */
 export type HomeKey = 'homeOff' | 'homeLow' | 'homeSeen' | 'homeWait' | 'homeGo' | 'homeGoAir' | 'homeRefused';
 
@@ -196,6 +198,13 @@ export const M3 = {
 export const M3_SECOND = {
   /** Where the lid is to be let go: the station's roof on its near side, in the tower's sight and range. */
   roof: { e: -281.5, n: 370.5 },
+  /**
+   * (ninth, Z-11) The sitting's middle: the tin has been polished, for the shelf at the College, and the nest does not
+   * take it so. It goes under the Embankment wall first, onto the ledge, where `rub` s on the weed take the shine off;
+   * dull, it no longer draws the glass, and the way home is the gull's to choose. `near` is "on the ledge" (m).
+   */
+  rub: 9,
+  near: 2.2,
 } as const;
 
 /**
@@ -267,6 +276,8 @@ export class Mission3 extends Mission {
   protected override keptOpen(): boolean {
     return !this.delivered;
   }
+  /** When it was brought home (s). */
+  deliveredAt = -1;
   /** The tin was home before the party reached boat eight. */
   homeEarly = false;
   /** Diversions used: the list in the river, the glint, the Wing. */
@@ -558,6 +569,7 @@ export class Mission3 extends Mission {
       this.addObjective('osipov', O('osipov'), mark);
       this.addObjective('boat', O('boat'), mark);
       this.addObjective('tin', O('tin'), mark, false, 'hidden');
+      this.addObjective('dull', O('dull'), () => this.ledgePerch().pos, false, 'hidden');
       this.lessons = [];
       this.noKite = true;
       this.lessonsSkipped = true;
@@ -733,7 +745,22 @@ export class Mission3 extends Mission {
       else this.setObjectiveTarget('lunch', undefined);
     }
     for (const n of this.npcs) n.phase += dt;
-    if (this.delivered && !this.completed && W.pieceDone()) this.completeMission(3);
+    if (this.sitting === 2) this.tickDull(dt);
+    if (this.delivered && !this.completed) this.tickLastWords();
+  }
+
+  /**
+   * (ninth, Z-2's tail) The tin is home: the file ends when the skipper has been named and Mother's turn about the list
+   * is read, LAST_WORDS_3.cap s after the tin at most. A gull still in the air by LAST_WORDS_3.flying is steering for
+   * nothing: the turn is said then, and the sheet waits while it is read.
+   */
+  private tickLastWords(): void {
+    const since = this.elapsed - this.deliveredAt;
+    if (since > LAST_WORDS_3.cap) this.completeMission(1.5);
+    else if (!this.watch.named) return;
+    else if (this.turnWaiting()) {
+      if (since > LAST_WORDS_3.flying) this.completeMission(LAST_WORDS_3.read);
+    } else if (this.radioHeld === 0 && this.teachFree() <= this.elapsed + 0.3) this.completeMission(1.5);
   }
 
   /** The tower's glass: the rule, what it does to the level, and how it looks to the HUD. */
@@ -910,6 +937,14 @@ export class Mission3 extends Mission {
       this.pullPeg();
       return;
     }
+    // (ninth, Z-11) On the ledge with the tin still bright: the shine comes off on the weed.
+    if (this.needsDull() && this.beak === this.tin && this.onLedge()) {
+      if (this.rubFrom < 0) {
+        this.rubFrom = this.elapsed;
+        this.sfx('clatter', this.gull.pos, -10, 0.8);
+      }
+      return;
+    }
     // (walkout) Not under the glass: he would have the nest.
     if (this.running && this.beak === this.tin && this.glassOnTin() && this.dropInRange(this.tin) === this.home) {
       this.refusals++;
@@ -917,6 +952,76 @@ export class Mission3 extends Mission {
       return;
     }
     super.interact();
+  }
+
+  // ------------------------------------------------------------------ (ninth, Z-11) the second sitting's middle
+
+  /** The shine is off the tin; when the rubbing began (s), or -1. */
+  dulled = false;
+  private rubFrom = -1;
+
+  /** The second sitting's tin is still as they polished it. */
+  needsDull(): boolean {
+    return this.sitting === 2 && !this.dulled && !this.delivered;
+  }
+
+  private ledgePerch(): Perch {
+    return this.perches.find((p) => p.id === 'wall')!;
+  }
+
+  onLedge(): boolean {
+    const g = this.gull;
+    const p = this.ledgePerch().pos;
+    return !g.isAirborne() && dist2d(g.pos, p) < M3_SECOND.near && Math.abs(g.pos.h - p.h) < 1.2;
+  }
+
+  /** The nest does not take it bright: the glass would be on the nest by the next sweep. */
+  override dropInRange(it: Item, slack = 1): DropPoint | undefined {
+    const d = super.dropInRange(it, slack);
+    return d === this.home && it === this.tin && this.needsDull() ? undefined : d;
+  }
+
+  /** Lower than the nest: {land} from here would bring the gull to the foot of the bank's wall. */
+  private underNest(): boolean {
+    const dh = this.gull.pos.h - this.home.pos.h;
+    if (dh > 1) this.overNest = true;
+    else if (dh < -1.5) this.overNest = false;
+    return !this.overNest;
+  }
+
+  /** It has been up at the nest's level since it was last well below it. */
+  private overNest = false;
+
+  private tickDull(dt: number): void {
+    if (this.rubFrom < 0 || this.dulled) return;
+    // It gets its breath back, as under File 7's lee: the way on is twelve metres up, and a gull out of breath came
+    // to the bank below its roof.
+    this.gull.breath = Math.min(1, this.gull.breath + dt / (M3_SECOND.rub - 1));
+    if (this.beak !== this.tin || !this.onLedge()) {
+      this.rubFrom = -1;
+      return;
+    }
+    if (this.elapsed - this.rubFrom < M3_SECOND.rub) return;
+    this.dulled = true;
+    this.completeObjective('dull');
+    this.setObjective('home', 'active');
+    this.beatOnce('m3.second.dull');
+  }
+
+  private dullPrompt(): string {
+    if (!this.running || this.beak !== this.tin || !(this.dulled || this.needsDull())) return '';
+    const g = this.gull;
+    if (g.mode === Mode.Tumble || g.mode === Mode.Water) return '';
+    const t = secondOf('m3')!.toasts!;
+    if (this.dulled) {
+      // The way home, over whatever there is to eat on the bank, and up before it is down: the ledge is under the quay and the nest
+      // is over the roofs. At the nest, the delivery's own lines.
+      if (this.dropInRange(this.tin) === this.home) return '';
+      if (!g.isAirborne()) return dist2d(g.pos, this.home.pos) < DELIVERY_REACH && !this.underNest() ? '' : t.dullHome!;
+      return this.underNest() ? t.dullUp! : t.dullHomeAir!;
+    }
+    if (this.onLedge()) return this.rubFrom >= 0 ? t.dullWait! : t.dullRub!;
+    return g.isAirborne() ? t.dullAir! : t.dullOff!;
   }
 
   private pullPeg(): void {
@@ -942,6 +1047,8 @@ export class Mission3 extends Mission {
     // (middles) Beside her with Osipov's eyes on the pot, the one thing to do.
     if (this.osipovPrompt()) return toast('m3', 'osipovWatch');
     // (walkout) Home with the tin: the way past the glass, one thing at a time.
+    const dull = this.dullPrompt();
+    if (dull) return dull;
     const hk = this.homeKey();
     if (hk) return toast('m3', hk);
     if (this.running && !it && this.tin.state === ItemState.Placed && this.tin.locked && this.nearDorothy(3)) return 'The lid is down. The skipper lifts it for a gull on his wheelhouse.';
@@ -1053,7 +1160,7 @@ export class Mission3 extends Mission {
   /** (walkout) Where the tin is to the glass: in a flying beak, the gull's place; otherwise nowhere. */
   carriedShiny(): V3 | undefined {
     const g = this.gull;
-    if (!this.running || this.beak !== this.tin || !g.isAirborne()) return undefined;
+    if (!this.running || this.beak !== this.tin || !g.isAirborne() || this.dulled) return undefined;
     return v3(g.pos.e, g.pos.n, g.pos.h);
   }
 
@@ -1064,6 +1171,7 @@ export class Mission3 extends Mission {
   /** (walkout) Sorokin's glass is on the tin now: following it, or with the gull that has it standing in his glass. */
   glassOnTin(): boolean {
     const sp = this.spotter;
+    if (this.dulled) return false;
     if (sp.holding?.why === 'glint') return true;
     const g = this.gull.pos;
     return this.beak === this.tin && sp.sees(v3(g.e, g.n, g.h));
@@ -1119,7 +1227,7 @@ export class Mission3 extends Mission {
    */
   homeKey(): HomeKey | undefined {
     const g = this.gull;
-    if (!this.running || this.beak !== this.tin || this.delivered) return undefined;
+    if (!this.running || this.beak !== this.tin || this.delivered || this.dulled || this.needsDull()) return undefined;
     if (g.mode === Mode.Tumble || g.mode === Mode.Water) return undefined;
     const followed = this.glassOnTin();
     const air = g.isAirborne();
@@ -1144,6 +1252,8 @@ export class Mission3 extends Mission {
 
   /** (walkout) The home order's marker: the nest on "go", behind the bank's roof otherwise. */
   homeTarget(): V3 {
+    // (ninth, Z-11) From the ledge under the wall, over the nest until the gull is up at its level.
+    if (this.dulled) return this.gull.isAirborne() && this.underNest() ? v3(this.home.pos.e, this.home.pos.n, this.home.pos.h + 3) : this.home.pos;
     const k = this.homeKey();
     if (k === 'homeGo' || k === 'homeGoAir' || k === undefined) return this.home.pos;
     return this.hidePerch.pos;
@@ -1200,7 +1310,10 @@ export class Mission3 extends Mission {
       if (this.objectiveState('osipov') === 'active') this.completeObjective('osipov');
       if (this.objectiveState('boat') === 'active') this.completeObjective('boat');
       this.completeObjective('tin');
-      this.setObjective('home', 'active');
+      if (this.needsDull()) {
+        this.setObjective('dull', 'active');
+        this.beatOnce('m3.second.polished');
+      } else this.setObjective('home', 'active');
       this.beatOnce('m3.got_tin');
       this.skipper.anim = 'stir';
       this.skipper.speech = { text: pool('m3', 'skipper').alarmed[2]!, t: 3 };
@@ -1216,6 +1329,7 @@ export class Mission3 extends Mission {
   protected override onItemDelivered(it: Item): void {
     if (it !== this.tin) return;
     this.delivered = true;
+    this.deliveredAt = this.elapsed;
     this.homeEarly = this.watch.boat < 8;
     this.completeObjective('home');
     // (V-5) The list in Mother's handwriting is the plot: said when the gull is down and the radio quiet.

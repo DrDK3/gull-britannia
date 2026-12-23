@@ -13,6 +13,12 @@ const fs = require('fs');
 const path = require('path');
 
 const HEAVY = {
+  // (ninth) Estimated from local runs, not yet CI figures.
+  'tests/gull/tails.test.ts': 240,
+  'tests/gull/runon6.test.ts': 180,
+  'tests/gull/crossing5.test.ts': 90,
+  'tests/gull/optional.test.ts': 60,
+  'tests/gull/surveyPark.test.ts': 60,
   'tests/gull/tankPatrol.test.ts': 944,
   'tests/gull/wayout4.test.ts': 716,
   'tests/gull/firststarts2.test.ts': 475,
@@ -40,6 +46,7 @@ const HEAVY = {
   'tests/gull/strangerFinishes2.test.ts': 63,
   'tests/gull/secondStarts1.test.ts': 240, // (sitting) from the unit job of 23 December
   'tests/gull/secondStarts3.test.ts': 110, // (sitting) the same
+  'tests/gull/secondStarts5.test.ts': 300, // (sitting5) estimated from a local run
   'tests/gull/second.test.ts': 40, // (sitting) the same
   'tests/gull/standeasy.test.ts': 130, // (beats) estimated from a local run of 84 s
   'tests/gull/monuments.test.ts': 50,

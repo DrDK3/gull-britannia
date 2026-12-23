@@ -168,11 +168,11 @@ export class NightPilot extends Pilot {
   }
 
     /** Land on a spot in a gale as landInto does on a perch: down the wind beyond it, low, then up into the wind onto it. */
-  landAt(spot: V3, seconds = 120, beyond = 22): boolean {
+  landAt(spot: V3, seconds = 120, beyond = 22, again = 1): boolean {
     const w = this.m.world.windSpec;
     const to = w ? ((w.fromDeg + 180) * Math.PI) / 180 : 0;
     // Low, where the gale is weaker (a gull high in it cannot make ground back up it).
-    const down = v3(spot.e + Math.sin(to) * beyond, spot.n + Math.cos(to) * beyond, this.m.world.waterLevel + 6);
+    const down = v3(spot.e + Math.sin(to) * beyond, spot.n + Math.cos(to) * beyond, again ? this.m.world.waterLevel + 6 : spot.h + 5);
     const t0 = this.m.elapsed;
     const g = this.g;
     for (;;) {
@@ -183,7 +183,9 @@ export class NightPilot extends Pilot {
       const low = g.pos.h < down.h + 4;
       if (this.chase(() => down, 0, low ? 8 + Math.max(0, closing - TURN_CARRY_FROM) : 0.01, 1 / 60, Infinity) && low) break;
     }
-    if (!this.hugTo(v3(spot.e, spot.n, spot.h + 1.5), 4, Math.max(10, seconds - (this.m.elapsed - t0)))) return false;
+    // (The second time to a point up the wind of it, so that the gale sets the gull down on the roof and not short of it.)
+    const up = again ? 0 : 5;
+    if (!this.hugTo(v3(spot.e - Math.sin(to) * up, spot.n - Math.cos(to) * up, spot.h + 1.5 + up / 2), 4, Math.max(10, seconds - (this.m.elapsed - t0)))) return false;
     // Then down onto it with the landing assist and the view on it, as settleOn does. (Down on the roof is enough: a
     // pitched one is not walked up to the very spot.)
     for (let i = 0; i < 15 * 60; i++) {
@@ -193,7 +195,13 @@ export class NightPilot extends Pilot {
       else if (g.mode === Mode.Snap) this.step();
       else this.step({ flap: i % 30 < 10 });
     }
-    return false;
+    // (sitting5) Under the eaves instead of on the roof (a gust on seeds 56433, 72271 and 88109: down beside the wall,
+    // looking up at the spot through it). As a player would: up, away over the river, and round to it once more, higher.
+    if (!again) return false;
+    this.note('under the eaves: round again');
+    if (g.mode !== Mode.Air && !this.takeOff()) return false;
+    this.chase(() => v3(spot.e + 45, spot.n, spot.h + 8), 0, 10, 20, Infinity);
+    return this.landAt(spot, seconds, beyond, again - 1);
   }
 
   /** Come down onto a spot: the landing assist with the view on it, then walk the rest. */
@@ -496,7 +504,7 @@ export function toTheCastle(f: Flight): boolean {
 }
 
 /** The glass: wait on the town jetty's lamp until she passes; behind and over her bridge; a drop on the lamp. */
-export function theGlass(f: Flight): boolean {
+export function theGlass(f: Flight, astern = 7): boolean {
   const { m, p } = f;
   if (!toWimbush(f)) return false;
   // Up the river to meet her: wait on the Harbour Office roof until she is near, then astern of her and over the lamp.
@@ -510,7 +518,10 @@ export function theGlass(f: Flight): boolean {
     // second came too late for the key; 7 m flies on main's bake and on the roads' alike.
     // handoff: (castleway) 6 m again: with castleway's bake (St Petrox's yard, the paths' ends) 7 m chased her past the
     // Harbour Office and into the light's sweep, and the boom stayed down; 6 m flies on main's bake and on castleway's.
-    return v3(l.e - Math.sin(m.boatYaw) * 6, l.n - Math.cos(m.boatYaw) * 6, l.h);
+    // (the lead, 23 December) 7 m once more, and the distance is the route's to give: with the road joints' bake and
+    // the file's shorter ending together, at 6 m (and at 5.5) Sorokin had the gull at the first drop and the key came
+    // first; 5 m and every half metre from 6.5 to 8 fly it clean. 7 is the middle of what flies.
+    return v3(l.e - Math.sin(m.boatYaw) * astern, l.n - Math.cos(m.boatYaw) * astern, l.h);
   };
   if (!p.chase(behind, 7, 8, 60, 16)) return fail(p, 'never astern of her');
   if (!p.dropOn(() => m.lampPos(), 6, 40, 13, true)) return fail(p, 'never hit the glass');
@@ -570,6 +581,28 @@ export function theRing(f: Flight): boolean {
   if (m.ringAt < 0) return fail(p, `no ring: ${m.prompt()}`);
   p.note('the ring in the pot');
   return true;
+}
+
+/** (ninth, Z-13) Mr Widger's chip, in the file's last seconds: from the Dorothy May to his slip, down beside it, and take it. */
+export function theChip(f: Flight): boolean {
+  const { m, p } = f;
+  if (p.g.mode !== Mode.Air && !p.takeOff()) return fail(p, 'no take-off');
+  const at = m.chipAt();
+  p.look(Math.atan2(at.e - p.g.pos.e, at.n - p.g.pos.n), 0.1);
+  for (let i = 0; i < 20 * 60 && !m.chipTaken && !m.completed; i++) {
+    const g = p.g;
+    const flat = Math.hypot(at.e - g.pos.e, at.n - g.pos.n);
+    if (/Snatch .*chip/i.test(m.prompt())) {
+      m.interact();
+      p.step();
+      continue;
+    }
+    const pitch = Math.atan2(at.h + (flat > 14 ? 5 : 0.4) - g.pos.h, Math.max(flat, 1));
+    p.look(Math.atan2(at.e - g.pos.e, at.n - g.pos.n), Math.max(-0.7, Math.min(0.4, pitch)));
+    if (g.mode === Mode.Ground) p.step({ forward: flat > 0.3 });
+    else p.step({ forward: flat > 14, land: flat < 14, flap: flat > 14 && g.pos.h < at.h + 3 });
+  }
+  return m.chipTaken || fail(p, `no chip: ${m.prompt()} at ${p.g.pos.e.toFixed(0)}, ${p.g.pos.n.toFixed(0)}, ${p.g.pos.h.toFixed(1)}; chip ${at.e.toFixed(0)}, ${at.n.toFixed(0)}, ${at.h.toFixed(1)}; ${(m.elapsed - m.ringAt).toFixed(1)} s after the ring`);
 }
 
 /** Wait for the review. */

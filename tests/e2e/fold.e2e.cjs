@@ -52,9 +52,33 @@ const { check, finish } = tally();
       check(`${w}×${hgt}, the title with ${what}: every file and button in view`, seen.out.length === 0, JSON.stringify(seen));
     }
   }
+  // (ninth, Z-18) At 960×540 with File 1 closed in both sittings and graded: the grade stands clear of the title, and the
+  // rows clear of one another by the focus ring's width.
   await page.evaluate(() => {
     const g = window.__gull.game;
-    g.publish({ saved: { ...g.state.saved, done: [], found: [] } });
+    const b = { grade: 'A+', total: 1234 };
+    g.publish({ saved: { ...g.state.saved, done: ['m1'], found: [], best: { m1: b }, second: { m1: b } } });
+  });
+  await waitFor(page, () => !!document.querySelector('.gb-again'), null, 20000);
+  await drawn(page, 1);
+  const rows = await page.evaluate(() => {
+    const btn = [...document.querySelectorAll('.gb-menu-files > button')];
+    const rects = (el) => {
+      const r = document.createRange();
+      r.selectNodeContents(el);
+      return [...r.getClientRects()].filter((x) => x.width > 2);
+    };
+    const best = btn[0].querySelector('.gb-best');
+    const grade = best ? rects(best).filter((x) => x.height > 4) : [];
+    const title = rects(btn[0].querySelector('b'));
+    let near = 99;
+    for (const a of grade) for (const t of title) if (a.top < t.bottom && a.bottom > t.top) near = Math.min(near, a.left - t.right);
+    return { shown: grade.length, near: Math.round(near), gap: Math.round(btn[1].getBoundingClientRect().top - btn[0].getBoundingClientRect().bottom) };
+  });
+  check('960×540: a closed file’s grade stands clear of its title, and the next row clear of it', rows.shown > 0 && rows.near >= 5 && rows.gap >= 5, JSON.stringify(rows));
+  await page.evaluate(() => {
+    const g = window.__gull.game;
+    g.publish({ saved: { ...g.state.saved, done: [], found: [], best: {}, second: {} } });
   });
 
   // The briefing and each kind of end sheet, lost and won, at 1280×720 and 960×540: the last line is in view, or the
@@ -76,6 +100,7 @@ const { check, finish } = tally();
     await waitGate(page, 'ready');
     await page.evaluate(() => window.__gull.game.begin('keys'));
     await waitGate(page, 'flying');
+    await printCheck(at);
     for (const how of ['lost', 'won']) {
       await page.evaluate((h) => {
         const g = window.__gull.game;
@@ -114,6 +139,55 @@ const { check, finish } = tally();
       }
     }
     await page.evaluate(() => window.__gull.game.toTitle());
+  }
+
+  /**
+   * (ninth, Z-12) A person's print, with the longest words any print has, never lies over the prompt or the radio: the
+   * status plate at its fullest, a prompt of two rows and the longest radio line at the foot, all plates up. What shows of
+   * it shows whole; on 540 lines the words are up too over a prompt alone.
+   */
+  async function printCheck(at) {
+    for (const radio of [false, true]) {
+      await page.evaluate((r) => {
+        const g = window.__gull.game;
+        g.frozen = true;
+        const m = g.mission;
+        m.skipTutorial();
+        for (let i = 0; i < 30; i++) g.step(1 / 60);
+        g.messages.clear();
+        g.messages.hold = true;
+        g.coach.prompt = () => ({ text: 'The warrant goes into Borovsky’s hand, on the ferry pontoon. Hold {land} at the marker.', kind: 'plan' });
+        g.messages.setPrompt(g.coach.prompt());
+        if (r) m.say('Mother', 'Private Borovsky. Creature of habit: post, tea, river, fort, and round again. Note when his back is turned. Note also: he loves his tea. Do.');
+        g.step(1 / 60);
+        g.printHold = true;
+        g.publish({ hud: { ...g.state.hud, beak: 'Warrant', conspicuous: { level: 'very conspicuous', reason: 'carrying papers' } }, print: { id: 'm1:test', file: 'm1', kind: 'cast', caption: 'Subject: YEO, Third Officer, WRNS (retd). Known as Mother.', line: { speaker: 'Mother', text: 'The Committee has no preference, provided the result is the same. Neither, this evening, have I.' } } });
+      }, radio);
+      await waitFor(page, () => !!document.querySelector('.gb-print-play') && !!document.querySelector('[data-hud="prompt"]'), null, 30000);
+      if (radio) await waitFor(page, () => !!document.querySelector('[data-hud="radio"]'), null, 30000);
+      await waitFor(page, () => document.querySelector('.gb-print-play').getAnimations().every((a) => a.playState === 'finished'), null, 60000);
+      const r = await page.evaluate(() => {
+        const box = (s) => document.querySelector(s)?.getBoundingClientRect();
+        const play = box('.gb-print-play');
+        const foot = Math.min(...['[data-hud="prompt"]', '[data-hud="radio"]'].map((s) => box(s)?.top ?? innerHeight));
+        const words = box('[data-hud="print-line"]');
+        const shown = !!words && words.height > 0 && words.left < play.right - 4;
+        const print = box('.gb-print-play .gb-print');
+        const lap = (b) => !!b && b.bottom > foot && b.right > (box('[data-hud="prompt"]')?.left ?? 0);
+        return { foot: Math.round(foot), play: Math.round(play.bottom), print: Math.round(print.bottom), words: shown ? Math.round(words.bottom) : 'away', whole: !shown || words.bottom <= play.bottom + 1, over: (getComputedStyle(document.querySelector('.gb-print-play')).overflow === 'clip' ? play.bottom > foot : lap(print) || (shown && lap(words))) };
+      });
+      const name = `${at}, a print over ${radio ? 'a prompt and a radio line' : 'a prompt'}`;
+      check(`${name}: clear of both, and its words whole or away`, !r.over && r.whole, JSON.stringify(r));
+      if (!radio) check(`${name}: its words are up`, r.words !== 'away' && r.print <= r.play + 1, JSON.stringify(r));
+    }
+    await page.evaluate(() => {
+      const g = window.__gull.game;
+      g.printHold = false;
+      delete g.coach.prompt;
+      g.messages.hold = false;
+      g.messages.clear();
+      g.publish({ print: undefined });
+    });
   }
 
   /** The sheet up now: its last line in view or the "More below" plate; and at the end of a scroll, the last line. */

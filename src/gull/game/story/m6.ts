@@ -40,7 +40,7 @@ export const M6_STORY: FileStory = {
     { id: 'chain', text: 'Be at Dartmouth Castle when the boat meets the chain' },
     { id: 'ring', text: 'Leave the ring in the lobster pot on the Dorothy May' },
     { id: 'chip', text: 'Optional: accept a chip from Mr Widger', optional: true },
-    { id: 'blessing', text: 'Optional: receive the Padre’s blessing on the ferry rail', optional: true },
+    { id: 'blessing', text: 'Optional: receive the Padre’s blessing, on the ferry’s rail, with Borovsky aboard', optional: true },
     { id: 'fasting', text: 'Optional: eat nothing. Lunch is not served after dark', optional: true },
   ],
 
@@ -83,6 +83,8 @@ export const M6_STORY: FileStory = {
     walkPin: 'Hold {forward} to walk to her window, then {interact}.',
     toOffice: 'Mrs Wimbush has the key, on the Harbour Office roof. Hold {land} at the marker.',
     waitKey: 'Wait here. Mrs Wimbush flies with the key at half past ten, on Mother’s broadcast.',
+    // (ninth, Z-10) The clock on the plate is running on while she sits (RUN_ON).
+    waitRunsOn: 'Wait here. The evening runs on. {flap} off, and it goes at its own pace again.',
     waitChain: 'Wait here. S-197 is coming down the river to the chain.',
   },
 
@@ -130,6 +132,11 @@ export const M6_STORY: FileStory = {
       id: 'm6.wimbush',
       when: 'The key collected from the Harbour Office.',
       lines: [say('wimbush', 'I have it, dear. It’s heavier than it looks, and it looks heavy. Keep that light off me.'), say('mother', 'Mrs Wimbush asks that her contribution be recorded. Recorded.')],
+    },
+    {
+      id: 'm6.run_on',
+      when: 'Settled beside Mrs Wimbush before the broadcast: the evening runs on (ninth, Z-10).',
+      lines: [say('wimbush', 'Nothing till half past ten, dear. Shut your eyes. It goes quicker.', 'flavour')],
     },
     { id: 'm6.lit', when: 'Mrs Wimbush in the searchlight.', lines: [say('mother', 'She’s in the light. Get it off her.', 'urgent')] },
     { id: 'm6.gristle', when: 'The Wing over S-197’s bridge without being signalled.', lines: [say('gristle', 'Lead. …No. Nothing. Carry on.'), say('mother', 'You didn’t signal them. They came. I shan’t mention it either.')] },

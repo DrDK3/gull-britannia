@@ -875,9 +875,13 @@ function faceToward(faces: readonly Wall[], deg: number): Wall {
  * embattled parapet to crocketed finials, a semi-octagonal stair turret on the south side, single and double lancets
  * to the belfry, a red sandstone west doorway under a four-light Perpendicular window of granite). Its height E.
  */
-export function westTower(kit: Kit, o: { at: P; w: number; brg: number; base: number; top: number; walls: number; stone: number; west: number; flag?: boolean; what: string }): void {
+export function westTower(kit: Kit, o: { at: P; w: number; brg: number; base: number; top: number; walls: number; stone: number; west: number; flag?: boolean; what: string; masonry?: boolean }): void {
   const H = o.top - o.base;
+  // Gull Britannia: (the lead, D169) the shaft, the buttresses and the stair turret in the walls' rubble; the dressings plain.
+  const rubble = o.masonry ? KIT_FACE.rubble : KIT_FACE.plain;
+  kit.surface = rubble;
   kit.box(o.at[0], o.base, o.at[1], o.w, H, o.w, o.brg, o.walls);
+  kit.surface = KIT_FACE.plain;
   kit.box(o.at[0], o.base - 0.4, o.at[1], o.w + 0.3, 1.4, o.w + 0.3, o.brg, o.stone);
   kit.box(o.at[0], o.base + H * 0.48, o.at[1], o.w + 0.22, 0.3, o.w + 0.22, o.brg, o.stone);
   kit.box(o.at[0], o.top - 0.5, o.at[1], o.w + 0.3, 0.5, o.w + 0.3, o.brg, o.stone);
@@ -892,7 +896,9 @@ export function westTower(kit: Kit, o: { at: P; w: number; brg: number; base: nu
     const un = dn / L;
     const brg = (Math.atan2(ux, un) * 180) / Math.PI;
     const stages: [number, number, number][] = [[o.base - 0.3, o.base + H * 0.4, 1.3], [o.base + H * 0.4, o.base + H * 0.78, 0.95], [o.base + H * 0.78, o.top + 1.2, 0.6]];
+    kit.surface = rubble;
     for (const [y0, y1, depth] of stages) kit.box(corner[0] + ux * (depth / 2 - 0.1), y0, corner[1] + un * (depth / 2 - 0.1), 0.75, y1 - y0, depth, brg, o.walls);
+    kit.surface = KIT_FACE.plain;
     for (const [, y1, depth] of stages.slice(0, 2)) kit.box(corner[0] + ux * (depth / 2 - 0.1), y1 - 0.15, corner[1] + un * (depth / 2 - 0.1), 0.85, 0.15, depth + 0.08, brg, o.stone);
     // The finial: a crocketed spirelet (drawing only, and a post).
     const fe = corner[0] + ux * 0.2;
@@ -906,7 +912,9 @@ export function westTower(kit: Kit, o: { at: P; w: number; brg: number; base: nu
   // The stair turret: half an octagon out of the south face, up past the parapet.
   const south = faceToward(faces, 180);
   const sc = pointOn(south, south.len / 2, 0.35);
+  kit.surface = rubble; // the kit gives each of its eight faces its own normal, so the stones lie along a face
   kit.add(new THREE.CylinderGeometry(1.15, 1.2, H + 0.9, 8).rotateY(Math.PI / 8), new THREE.Matrix4().makeTranslation(sc[0], o.base + (H + 0.9) / 2, -sc[1]), o.walls);
+  kit.surface = KIT_FACE.plain;
   kit.add(new THREE.CylinderGeometry(1.28, 1.28, 0.3, 8).rotateY(Math.PI / 8), new THREE.Matrix4().makeTranslation(sc[0], o.top + 0.9, -sc[1]), o.stone);
   // Belfry: a double lancet with louvres on each face; a single lancet to the ringing floor.
   for (const f of faces) {
@@ -1080,8 +1088,10 @@ export function multiGable(kit: Kit, ring: readonly P[], eaves: number, count: n
  * rubble with dressed quoins, an open arcaded stage (dark arches between stone piers), a cornice and a stone spire.
  * Solid: a gull may stand on the cornice round the spire's foot. Sizes E.
  */
-export function arcadedTurret(kit: Kit, at: P, w: number, brg: number, base: number, shaftTop: number, arcadeTop: number, spireTop: number, walls: number, stone: number): void {
+export function arcadedTurret(kit: Kit, at: P, w: number, brg: number, base: number, shaftTop: number, arcadeTop: number, spireTop: number, walls: number, stone: number, masonry = false): void {
+  if (masonry) kit.surface = KIT_FACE.rubble; // Gull Britannia: (the lead, D169) the shaft in the walls' rubble
   kit.box(at[0], base, at[1], w, shaftTop - base, w, brg, walls);
+  kit.surface = KIT_FACE.plain;
   kit.box(at[0], shaftTop - 0.3, at[1], w + 0.2, 0.3, w + 0.2, brg, stone);
   // The arcade: piers at the corners and mid-faces, a dark core behind, arches over.
   kit.box(at[0], shaftTop, at[1], w * 0.55, arcadeTop - shaftTop, w * 0.55, brg, 0x26282a);

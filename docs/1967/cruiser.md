@@ -75,6 +75,14 @@ the same constants. So what is drawn is what the gull meets: decks to stand on, 
 fly round, masts to clip. Rails, yards, aerials, rigging, ladders and the lesser barrels are drawing only. Beyond
 900 m she is drawn plain (2,300 triangles for 17,600).
 
+**Near to (agent `airnavy`, 23 December 2026, O-86).** Within 165 m of her middle her fine gear is drawn as well
+(`src/render/afloat/cruiserGear.ts`, 48,000 triangles in the same draw, drawing only): plating lines, rims to the
+scuttles, anchors, marks, the turrets' hatches, sights, rungs and pleated blast bags, the light guns' shields and
+sights, windows and doors to the bridge, rails round her platforms, the radars as lattices (they were solid plates),
+the funnels' cages, the boats' lashings, floats, signal halyards, an awning furled at the break. The article on the
+class could not be read again that day (too many requests; not asked twice): all of this is from memory of warships
+of her time (**A**) and none of it from a plan.
+
 ## Sources
 
 Read for facts and figures; no text, plan or picture copied.

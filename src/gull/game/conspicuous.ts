@@ -14,6 +14,8 @@
 export interface GullFacts {
   /** Mission papers in the beak. */
   papers: boolean;
+  /** What they are, when they are not paper (Item.carried): the reason says "carrying a tin", not "carrying papers". */
+  carrying?: string;
   /** Inside a restricted zone (the cordon round the table, the lectern's deck). */
   inCordon: boolean;
   /** In the air, slow, low over a restricted zone. */
@@ -108,7 +110,7 @@ export function conspicuousness(f: GullFacts): Conspicuousness {
   if (f.guardDist !== undefined && f.guardDist < NOSE_DIST) take(CONSPICUOUS.underNose, `under the nose of ${who}`);
   // A gull sitting quietly in the cordon, at a distance, is half as interesting as one flapping about in it.
   if (f.inCordon) take(CONSPICUOUS.cordon * (f.settled && (f.guardDist ?? Infinity) > NOSE_DIST ? 0.5 : 1), 'inside the cordon');
-  if (f.papers) take(CONSPICUOUS.papers, 'carrying papers');
+  if (f.papers) take(CONSPICUOUS.papers, `carrying ${f.carrying ?? 'papers'}`);
   return { value: Math.min(value, 1), reason };
 }
 

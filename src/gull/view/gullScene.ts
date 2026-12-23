@@ -7,7 +7,7 @@
  * surface at y = 0, so a height h is drawn at y = h − waterLevel.
  */
 import { cameraBank } from './cameraLean';
-import { CHASE_DIST, ChaseRig, GROUND_IN, GROUND_OUT, chaseBoom, groundAim, gateCamera, type GateViewSpec } from './chaseCam';
+import { ASIDE_AIM, CHASE_DIST, ChaseRig, GROUND_IN, GROUND_OUT, asideEye, chaseBoom, groundAim, gateCamera, type GateViewSpec } from './chaseCam';
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -149,6 +149,8 @@ export interface GullPose {
    * A view held for a moment on foot (Mission.closeView): the camera stands at `eye` and looks at `at` (world frame),
    * eased to and from the chase (a cut under reduced motion).
    */
+  /** (ninth, Z-23) The resting camera stands this far to the right of her line of sight (m; Mission.restAside). */
+  aside?: number;
   close?: { eye: { e: number; n: number; h: number }; at: { e: number; n: number; h: number } };
   /**
    * Counts the times the gull has turned to face what a perch is for (Gull.faced). When it changes, the view sweeps
@@ -1105,7 +1107,11 @@ export class GullScene {
         snap,
         probe: g.room || !groundAt ? undefined : { top: groundAt, solid: solidAt },
       });
-      const eye = this.toScene(r.eye.e, r.eye.n, r.eye.h);
+      // (ninth, Z-23) To one side of a mast behind her perch (chaseCam.ts asideEye).
+      const aside = g.room ? 0 : (g.aside ?? 0);
+      const way = { e: look.x, n: -look.z, h: 0 };
+      const out = asideEye(r.eye, way, aside, this.groundK);
+      const eye = this.toScene(out.e, out.n, out.h);
       // Low behind a swimming gull, looking up: never under the water's skin (the grid's top there is the river bed).
       if (!g.room && eye.y < 0.25) eye.y = 0.25;
       let beside = false;
@@ -1116,7 +1122,8 @@ export class GullScene {
       }
       this.camera.position.copy(eye);
       const ga = groundAim(r.aimAhead, this.groundK, this.rig.rise);
-      const aim = this.toScene(target.e, target.n, target.h - ga.drop).addScaledVector(look, ga.ahead);
+      const to = asideEye(target, way, aside * ASIDE_AIM, this.groundK);
+      const aim = this.toScene(to.e, to.n, target.h - ga.drop).addScaledVector(look, ga.ahead);
       // handoff: (wayin) Beside her in a room (standOffInRoom), the view turns most of the way to her, so both are in it.
       if (beside) aim.lerp(body, 0.7);
       this.camera.up.set(0, 1, 0).applyAxisAngle(look.clone().setY(0).normalize(), reduced ? 0 : this.bank * 0.5);

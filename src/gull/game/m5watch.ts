@@ -19,13 +19,13 @@
  */
 import { AlertLevel, type AlertLevelId } from './alert';
 import { Dog } from './m5dog';
-import { AHEAD, ASTERN, BERTH_D, BERTH_K, CIRCLE, HALF_BEAM, HALF_LEN, KULIK, LEFT, RAMP_END, RAMP_HALF, RIGHT, ROUTE, TOWER, T_ARRIVE, T_DEPART, T_MID0, T_RETURN, ferryLocal, onCarDeck, onFerry, sAt } from './m5ferry';
+import { AHEAD, ASTERN, BERTH_D, BERTH_K, CIRCLE, HALF_BEAM, HALF_LEN, KULIK, LEFT, PADDLE_PORT, RAMP_END, RAMP_HALF, RIGHT, ROUTE, TOWER, T_ARRIVE, T_DEPART, T_MID0, T_RETURN, ferryLocal, onCarDeck, onFerry, sAt } from './m5ferry';
 import { Guard, GuardState, type RoutineStep } from './guard';
 import { ItemState } from './items';
 import type { Mission5 } from './m5';
 import type { Npc, Prop, StealthDirector } from './mission';
 import { AllyGull, AllyState } from './parade';
-import { M5_STORY, guardLines, pool, remark } from './story';
+import { M5_STORY, guardLines, pool, remark, secondOf } from './story';
 import { dist, dist2d, v3, type V3 } from './world';
 
 /** The fiction's clock: 06.40 at her departure, 2.4 minutes for each minute of the operation. */
@@ -35,6 +35,15 @@ export const T_TRAIN = T_DEPART + (25 * 60) / CLOCK_RATE;
 export const T_TRAIN_IN = T_TRAIN - 60 / CLOCK_RATE;
 /** The Padre's service, from mid-river: the congregation arrives, the dog barks and is picked up, Amen (s). */
 export const SERVICE = { gather: 18, bark: 27, lift: 18, amen: 72 } as const;
+/**
+ * (ninth, Z-10) Kulik's net, on the way out: the player waited 139 s under one prompt from the slip to mid-river. Now
+ * there is something to watch and one thing to do that the exchange then uses. He folds the net on his ladder and has it
+ * done `ready` s before mid-river; a long call within `hears` metres then makes him lose count, and he begins again: at
+ * the circle his net comes `slow` s later. Not called, it comes when it always did.
+ */
+export const NET_FOLD = { ready: 72, hears: 22, slow: 2 } as const;
+/** (sitting5, D218) Kulik in the second sitting: on the port paddle box, at its inboard edge over the chalk circle. */
+export const KULIK_OVER = { x: 0.6, c: PADDLE_PORT.c1 - 0.45, up: PADDLE_PORT.top, label: 'on the port paddle box, the net over the circle' } as const;
 /** How long Krull is at the gate with his papers (s), and how long the dog is let off for his coat (s). */
 export const GATE_TIME = 22;
 export const COAT_TIME = 15;
@@ -142,6 +151,8 @@ export class M5Watch implements StealthDirector {
   crustThrown = false;
   /** Lockdown. */
   lockdown = false;
+  /** (ninth, Z-10) A long call has made Kulik lose count of his folds. */
+  netSlow = false;
   /** When she leaves Kingswear for home (s): sooner if the exchange was put to the return crossing (V-7). */
   returnAt = T_RETURN;
   /** (V-7) When Krull's papers are done at the gate (s). */
@@ -210,8 +221,10 @@ export class M5Watch implements StealthDirector {
       step(-13, -2.6, LEFT, 12, 'looks upriver, with his tea', { anim: 'sip' }),
     ], guardLines(pool('m5', 'osipov')), { viewRange: 16 });
     // Pte Kulik on the tower's ladder with his net, watching the circle.
-    this.kulik = aboard('kulik', 'Pte. Kulik', 'the net', [step(KULIK.x, KULIK.c, face(KULIK.x, KULIK.c, cx, cc), 600, 'on the tower ladder, the net ready', { anim: 'idle' })], guardLines(pool('m5', 'dunayev')), { viewRange: 12, fovDeg: 90 });
-    this.kulik.groundOverride = () => this.deck + KULIK.up;
+    // (sitting5) The second sitting has him on the port paddle box, right over it.
+    const ku = m.sitting === 2 ? KULIK_OVER : { ...KULIK, label: 'on the tower ladder, the net ready' };
+    this.kulik = aboard('kulik', 'Pte. Kulik', 'the net', [step(ku.x, ku.c, face(ku.x, ku.c, cx, cc), 600, ku.label, { anim: 'idle' })], guardLines(pool('m5', 'dunayev')), { viewRange: 12, fovDeg: 90 });
+    this.kulik.groundOverride = () => this.deck + ku.up;
     // Kapitänleutnant Krull, with Comrade Coco at heel, forward, towards Kingswear and his train.
     this.krull = aboard('krull', 'Kptlt Krull', 'the German liaison', [
       step(12, 1.8, AHEAD, 20, 'reads the 07.05’s timetable', { anim: 'read', say: pool('m5', 'krull').calm[1] }),
@@ -322,9 +335,38 @@ export class M5Watch implements StealthDirector {
     return Math.abs(l.x) <= HALF_LEN + 0.2 && Math.abs(l.c) <= HALF_BEAM + 0.2 && Math.abs(this.dog.pos.h - this.deck) < 0.4;
   }
 
+  /** (ninth, Z-10) Kulik has the net folded, on the way out, and nobody has made him lose count yet. */
+  netFolded(): boolean {
+    const t = this.m.elapsed;
+    return this.m.sitting !== 2 && !this.netSlow && t >= T_MID0 - NET_FOLD.ready && t < T_MID0;
+  }
+
+  /** (ninth, Z-10) A long call by the tower with the net just folded: he loses count and begins again. Whether he did. */
+  heardCall(at: V3): boolean {
+    const k = this.kulik;
+    if (!this.netFolded() || k.state !== GuardState.Routine || Math.hypot(k.pos.e - at.e, k.pos.n - at.n) > NET_FOLD.hears) return false;
+    this.netSlow = true;
+    this.m.beatOnce('m5.refold');
+    return true;
+  }
+
+  /** Folding (head down over it), or holding it folded and looking at the circle: what he does on the ladder. */
+  private tickNet(t: number): void {
+    const st = this.kulik.routine[0];
+    if (this.m.sitting === 2 || !st || t >= T_MID0 || this.kulik.state !== GuardState.Routine) return;
+    const folding = this.netSlow || t < T_MID0 - NET_FOLD.ready;
+    const anim = folding ? 'scrub' : 'idle';
+    if (st.anim !== anim) {
+      st.anim = anim;
+      if (this.kulik.atStep) this.kulik.anim = anim;
+      if (!folding && this.m.nearFerry(40)) this.m.beatOnce('m5.folded');
+    }
+  }
+
   tick(dt: number): void {
     const m = this.m;
     const t = m.elapsed;
+    this.tickNet(t);
     this.tickKrull();
     this.tickService(t, dt);
     this.tickTrain(t, dt);
@@ -417,6 +459,14 @@ export class M5Watch implements StealthDirector {
       }
     }
     if (this.krullPhase === 'gate' && k.state !== GuardState.Distracted && this.papersDone && this.gateUntil < 0) this.krullPhase = 'halt';
+  }
+
+  /** (sitting5) Lunch lies in front of the dog Borovsky is holding: he lets go of her collar. */
+  letHerEat(): void {
+    this.dog.release();
+    this.gateHold = false;
+    this.gateUntil = -1;
+    this.m.beatOnce('m5.second.borovsky_lets');
   }
 
   // ------------------------------------------------------------------ the Padre's service
@@ -599,10 +649,12 @@ export class M5Watch implements StealthDirector {
   // ------------------------------------------------------------------ the review, when it went wrong
 
   compromisedDebrief(): string {
+    if (this.m.sitting === 2) return secondOf('m5')!.debrief.compromised;
     return M5_STORY.debrief.compromised;
   }
 
   compromisedRemarks(): string[] {
+    if (this.m.sitting === 2) return [];
     return [remark('m5', 'Always.')];
   }
 }
