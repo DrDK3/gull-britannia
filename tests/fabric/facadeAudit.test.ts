@@ -135,7 +135,12 @@ describe('the facades audit, on the real town', () => {
     // (The lead) 231 with a raised house on a street keeping its ground floor at its pavement: raised whole, 152
     // houses stood over their streets with no door. Such a house is the taller by its lift, so its storeys are divided
     // afresh and 30 more pairs (of 2,154) differ from a neighbour's; on the towns' street fronts 22 of 25, as before.
-    expect(all.counts.row).toBeLessThanOrEqual(231);
+    // (The lead, O-73: `RoadNetwork.meetRoadEnds`) 241 with the pieces of a road meeting at one level: a house by a
+    // mended joint reads a street up to 0.6 m higher or lower. Of the eleven more, six were within a hand of the
+    // limit already (0.27 to 0.30 m, now 0.33 to 0.40: Mount Boone Hill, Crowther's Hill), two on Townstal Hill had no
+    // storey line under their eaves to compare until the street lifted them, and three are one house in Kingswear at
+    // (240, 180), whose floors moved 0.7 m to its other neighbour's.
+    expect(all.counts.row).toBeLessThanOrEqual(241);
   });
 
   // Holes left: 3 edges in the towns (4 m² in all), 30 over the map (78 m²): mostly terrace houses where one house's

@@ -56,34 +56,40 @@ export const BEFORE: Readonly<Record<string, number>> = {
  *   battered bank ends or a lane meets the grid's edge, and less buried and buried edge.
  * Setting DRAPE_LEAN_OK to Infinity in src/render/roads.ts lays every lane on its ground as before (high about 4056,
  * step 229).
+ *
+ * (The lead, O-73: `RoadNetwork.meetRoadEnds`, src/render/roads.ts) The pieces of one road now meet at one level, and
+ * the counts that fell are held where they fell to: step 245 to 116 (road 210 to 81), high 4120 to 3826 (over 1 m 424
+ * to 351), buried 1324 to 1245, buried edge 2394 to 2302, thick 5544 to 5404. Gap rose by 10 m (469 to 479, all of it
+ * road): a sliver of ground between two strips is a gap only where the strips are within half a metre of one level,
+ * and at a joint that stepped by more the same sliver was read as a high edge.
  */
 export const NOW: Readonly<Record<string, number>> = {
-  'buried edge m': 2415,
+  'buried edge m': 2310,
   'buried edge m, path': 1046,
-  'buried edge m, road': 1369,
+  'buried edge m, road': 1270,
   'buried edge over 1 m, m': 650,
-  'buried m': 1344,
+  'buried m': 1255,
   'buried m, path': 290,
-  'buried m, road': 1055,
-  'buried over 1 m, m': 347,
-  'gap m': 470,
+  'buried m, road': 970,
+  'buried over 1 m, m': 325,
+  'gap m': 480,
   'gap m, path': 96,
-  'gap m, road': 374,
-  'high m': 4150,
+  'gap m, road': 384,
+  'high m': 3840,
   'high m, path': 1240,
-  'high m, road': 2910,
-  'high over 1 m, m': 460,
+  'high m, road': 2635,
+  'high over 1 m, m': 360,
   'hole m': 150,
   'hole m, path': 129,
   'hole m, road': 21,
-  'step m': 245,
+  'step m': 120,
   'step m, path': 35,
-  'step m, road': 210,
-  'thick m': 5604,
+  'step m, road': 85,
+  'thick m': 5420,
   // handoff: (kingswear7, O-83) 2,649 and 3,227 before the Yacht Club's slip was cut: for 3 m the map's footway across the
   // club's yard overhangs the yard wall by a hand, over the slip, near its foot.
   'thick m, path': 2652,
-  'thick m, road': 2955,
+  'thick m, road': 2800,
   'thick over 1 m, m': 3229,
 };
 

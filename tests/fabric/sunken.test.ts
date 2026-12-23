@@ -35,12 +35,15 @@ export const START: Readonly<Record<string, number>> = {
  * Where agent platforms left them: no count may rise above these. (The lead) A door more: a raised house on a street
  * keeps its ground floor at its pavement (src/render/dart.ts), and at (-1206, 240), beyond the grid, the turf before
  * such a door stands 0.14 m over it.
+ *
+ * (The lead, O-73: `RoadNetwork.meetRoadEnds`) With the pieces of a road meeting at one level: one house fewer, two
+ * fewer with the turf over what is drawn, and one more that shows under 1.8 m (it was among the two).
  */
 export const NOW: Readonly<Record<string, number>> = {
-  houses: 144,
+  houses: 143,
   'a door under the ground': 5,
-  'the turf over what is drawn clear of it': 54,
-  'under 1.8 m showing': 90,
+  'the turf over what is drawn clear of it': 52,
+  'under 1.8 m showing': 91,
   'the turf 1 m or more over it': 2
 };
 
