@@ -4,6 +4,7 @@ import { DartGeo, type DartManifest } from '../sim/geo/dart';
 import { GRID_PACKING, decodeGridPlanes, isGzip } from '../sim/geo/pack';
 import type { RoadsData } from '../render/population';
 import { rdycForeshore, rdycPlatformAt, rdycTerraceAt } from '../render/rdyc';
+import { layForeshore } from '../render/layout67/foreshore'; // Gull Britannia: (waterside)
 import { cutShoreSlips, onBoathouseHard } from '../render/shoreSlips'; // Gull Britannia: (waterside)
 import { EMBANKMENT_FRONT, KINGSWEAR_WHARF_WALL } from '../render/ground67/areas'; // Gull Britannia (agent ground; the lead)
 import { fillBehindQuays, quayWalls, type QuayWall, type TownGrid } from '../sim/env/quays';
@@ -260,7 +261,12 @@ export function physicsGround(town: TownGrid, quays: readonly QuayWall[]): TownG
   }
   // Gull Britannia: the Boat Float's quays level and the basin cut to its four walls, as the picture draws it
   // (src/render/boatfloatPlan.ts).
-  if (quays.length) layBoatFloat(t, values, levelBoatFloat(t, values));
+  // (waterside, X-17) and the Embankment's foreshore, in the order the picture lays them (src/render/layout67/foreshore.ts).
+  if (quays.length) {
+    const floatBed = levelBoatFloat(t, values);
+    layForeshore(t, values);
+    layBoatFloat(t, values, floatBed);
+  }
   return { ...t, values };
 }
 

@@ -5,6 +5,7 @@ import { buildOldBattery } from './landmarks67/passages'; // Gull Britannia: (pa
 import { OLD_BATTERY_ID } from '../gull/game/passages'; // Gull Britannia: (passages)
 import { cutBehindHouses, roadPoints, withoutShelves } from './layout67/hillCut';
 import { HILL_LIFT, groupLifts, offTheGrid } from './layout67/hillLift'; // Gull Britannia: (platforms, D134)
+import { layForeshore } from './layout67/foreshore'; // Gull Britannia: (waterside)
 import { layPetroxYard, withoutPetroxYard } from './layout67/petroxYard'; // Gull Britannia: (castleway) St Petrox's yard
 import { housesToCut } from './layout67/hillCutSkips';
 import { buildLayout67 } from './layout67'; // handoff: (layout)
@@ -325,6 +326,7 @@ export class DartScene {
     // and the basin cut to its four walls after them (src/render/boatfloatPlan.ts). Only where the plan's walls are
     // among the quays (a test's stand-in town has no Boat Float).
     let floatBed: Float32Array | undefined;
+    let roadsReach: Uint8Array | undefined; // Gull Britannia: (waterside)
     if (input.town && hasBoatFloat(input.quays)) {
       const values = Float32Array.from(input.town.values);
       floatBed = levelBoatFloat(input.town.spec, values);
@@ -346,6 +348,7 @@ export class DartScene {
         // Gull Britannia: (ways) no footpath's bench in the railway's bed (src/render/layout67/railBed.ts).
         const railBed = base.features?.railway ? railBedMask(t.spec, base.features.railway.lines) : undefined;
         const carved = this.roadNet.carve(t.values, reached, railBed);
+        roadsReach = reached;
         // Gull Britannia: (the lead; owner, 14 Dec 2026) a shelf cut for every house on a hillside, after the roads:
         // src/render/layout67/hillCut.ts. (A copy: `carve` gives back its input where there is no town grid.)
         const values = Float32Array.from(carved);
@@ -372,6 +375,8 @@ export class DartScene {
     // Gull Britannia: (the lead) the Boat Float cut to its four walls, after the roads: their corridors stood in it.
     if (input.town && floatBed) {
       const values = Float32Array.from(input.town.values);
+      // Gull Britannia: (waterside, X-17) the mud under the Embankment's wall and the berth at the station's pontoon.
+      layForeshore(input.town.spec, values, roadsReach);
       layBoatFloat(input.town.spec, values, floatBed);
       // Gull Britannia: (waterside, O-41) the ground under Kingswear's three small slips, last of all (./shoreSlips.ts).
       cutShoreSlips(input.town.spec, values, (e, n) => rdycTerraceAt(e, n) !== undefined || onBoathouseHard(e, n));
