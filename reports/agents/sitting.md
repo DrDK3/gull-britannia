@@ -41,12 +41,11 @@ faults of the pilot's route and did not look further.
 | 1, pilot who knows it | **20** | 245 to 254 s (twice the first), A Shadow | 0 | 1 to 2 | |
 | 1, stranger | **17** | 169 to 205 s | about once | 3, typically | 5 to 19 s |
 | 3, pilot who knows it | **20** | 148 to 168 s (1.7 times), A+ Ghost on about five, A Shadow on the rest | 0 | 0 to 1 | |
-| 3, stranger | **17** | 95 to 102 s | 3 to 11 times | 2 to 3 | 1 to 7 s |
+| 3, stranger | **17** | 95 to 102 s | 3 to 11 times | 2 to 3 (every start) | 1 to 7 s |
 
-The strangers that did not finish: File 1, three lost to the courier (seeds 80190, 135623, 103947). File 3, two lost
-(32676, 88109) and one (143542) that never ended when it was counted: a fault, since mended, and now a loss (section 4).
-The count of twenty was not taken again after that mend, which can only touch a run where the tin goes back to the pot
-with the party already at the boat.
+The strangers that did not finish: File 1, three lost to the courier (seeds 80190, 135623, 103947); File 3, three lost
+(32676, 88109, 143542). Seed 143542 had never ended when it was first counted: a fault, since mended (section 4). The
+stranger's twenty of File 3 were flown again after the mend, and it is a loss at 143.6 s; the rest are as they were.
 
 The stranger's File 3 is 95 to 102 s, a third longer than its first and not half: the brief's "half as long again" is
 asked of the competent pilot, and is met there.
@@ -116,7 +115,28 @@ brief says that the first sitting does not move.
 
 ## 5. What was run
 
-(being filled in as the last checks come back)
+On CI at d962eb1, everything passed (run 51233146587): type check, lint, build; the unit tests, 2,042 in 239 files; and
+all seventeen browser suites, among them `fold` 42 of 42, `layout` 40, `padmenus` 104, `a11y` 15 and `campaign` 109.
+After it only this report, the test weights and the backlog changed, but for the merge noted at the end of this section.
+
+- New tests: `second.test.ts` (13: both files' rules, the record old and new, the tin put back late),
+  `secondStarts1.test.ts` and `secondStarts3.test.ts` (2 each: every fourth of the twenty starts, pilot and stranger);
+  second-sitting cases in `story.test.ts` and `text.test.ts`. On CI: 240 s, 107 s and 40 s (`tools/unit-parts.cjs`).
+- `padmenus` now reaches a second sitting with the D-pad, opens its briefing and comes back; `a11y` scans a cabinet with
+  second sittings and measures the button's words at 1080 lines.
+- **One existing test was changed**: `m7walkin.test.ts` keeps a list of every file's own things, and the carbon was added
+  to it. No expectation about a first sitting moved.
+- **What the first full run on CI found, now mended:** that list; the cabinet at 960 by 540 with six files done was 10 px
+  too tall; the grade on the button was 14 px and not 16; and the button's spoken label did not contain its words. With
+  a best on every file as well, the cabinet at 960 by 540 now shows the grades and leaves the points to a screen reader.
+- **Locally the whole unit run did not pass**: 11 of 2,042 failed on a machine shared with browsers, one of them the list
+  above and the other ten on their time limits. All ten pass on CI.
+- Pictures looked at: the cabinet at 1920 by 1080, 1280 by 720 and
+  960 by 540; both second briefings; both at play; the sheets of Files 1 and 3 (the review of each on both presets).
+  At 960 by 540 File 1's title ends close against its grade: legible, not handsome. The sheets were reached by a script
+  that sets the file won, so the ten-second times on them are the script's.
+- **Not checked:** nobody has played either sitting by hand, in a browser, from end to end: finishing them is measured by
+  the pilot and the stranger in the game's logic. Nobody here can hear sound; none was added.
 
 ## 6. Every new line
 

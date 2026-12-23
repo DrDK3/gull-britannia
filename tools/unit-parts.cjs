@@ -38,9 +38,9 @@ const HEAVY = {
   'tests/gull/peopleTown.test.ts': 79,
   'tests/gull/trains.test.ts': 68,
   'tests/gull/strangerFinishes2.test.ts': 63,
-  'tests/gull/secondStarts1.test.ts': 330, // (sitting) estimated from local runs on a busy machine
-  'tests/gull/secondStarts3.test.ts': 240, // (sitting) the same
-  'tests/gull/second.test.ts': 50, // (sitting) the same
+  'tests/gull/secondStarts1.test.ts': 240, // (sitting) from the unit job of 23 December
+  'tests/gull/secondStarts3.test.ts': 110, // (sitting) the same
+  'tests/gull/second.test.ts': 40, // (sitting) the same
   'tests/gull/standeasy.test.ts': 130, // (beats) estimated from a local run of 84 s
   'tests/gull/monuments.test.ts': 50,
   'tests/gull/ranging1.test.ts': 120, // (pushback) 109 s here on a busy machine
