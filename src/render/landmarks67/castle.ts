@@ -32,7 +32,8 @@ export const CASTLE_STONE = {
   square: 0x76716a,
   red: 0x82604f,
   coping: 0x9c968a,
-  lead: 0x6f7b77,
+  // (review 9, Z-15) Old lead is a dull, slightly warm grey; the blue-green it was read as two pools from the air.
+  lead: 0x5f5d59,
   dark: 0x141618,
   rock: 0x5a554c,
   weed: 0x3e4330,
