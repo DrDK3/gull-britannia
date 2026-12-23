@@ -39,7 +39,9 @@ describe('the river’s models of June 1967', () => {
     add('No. 7', FERRIES_1967.model('floating-bridge', 42, 12, 0)!, 60_000);
     add('Gilbert', FERRIES_1967.model('passenger-ferry', 17.6, 4.1, 0)!, 30_000);
     add('river boat', FERRIES_1967.model('river-cruiser', 30.5, 6.4, 0)!, 45_000);
-    add('lying', new Lying1967().group, 150_000);
+    // (airnavy) 109,671 before the garrison's vessels and the cruiser took their fine gear, 197,945 with all of it
+    // counted at once; each vessel's is drawn only near to her (nearDetail.ts), and no eye is near to all of them.
+    add('lying', new Lying1967().group, 200_000);
     VARIANTS_1967.forEach((v, i) => add(`moored ${i} (${v.kind})`, v.make(), 8_000));
     console.log(report);
   });

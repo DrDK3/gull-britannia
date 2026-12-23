@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { Kit, place } from '../vessels';
 import { ensign, lettering } from '../traffic';
 import { shared } from '../dispose';
+import { cruiserGear } from './cruiserGear';
+import { nearOnly } from './nearDetail';
 import {
   AFTER, BOATS, BREAKWATER, BREAK_Z, BRIDGE, CAPSTANS, CRANES, CRUISER, DECKHOUSE, DECK_EDGE, FOCSLE_Y, FUNNEL, FUNNELS, GALLEY_VENT, HALF_LENGTH, MAINMAST, MOUNT100, MOUNT37, MOUNTS_100,
   MOUNTS_37, PLATFORMS, PLATFORM_THICK, QUARTER_Y, SHELTER_Y, SIDE_DIRECTOR, SIDE_DIRECTORS, STAFFS, TIER2_Y, TURRET, TURRETS, cruiserParts, deckAt, deckHalfAt, type Turret,
@@ -267,7 +269,8 @@ function directorInto(kit: Kit, z: number, r: number, y0: number, y1: number, ar
 
 /** A lattice radar aerial: a thin frame, tilted back a little, on a short post. */
 function aerial(kit: Kit, y: number, z: number, width: number, height: number): void {
-  kit.add(new THREE.BoxGeometry(width, height, 0.12), PAINT, C.greyDark, place(0, y + height / 2 + 0.4, z, 0, 0.18));
+  // (airnavy) Its frame, open: it was a solid plate. The lattice in it is drawn near to (cruiserGear.ts).
+  for (const f of [0, 0.34, 0.67, 1]) rod(kit, V(-width / 2, y + 0.4 + f * height, z - 0.24 + f * 0.3), V(width / 2, y + 0.4 + f * height, z - 0.24 + f * 0.3), 0.05, C.greyDark, 4);
   for (const f of [-0.5, -0.25, 0, 0.25, 0.5]) rod(kit, V(f * width, y + 0.4, z - 0.24), V(f * width, y + 0.4 + height, z + 0.06), 0.04, C.black, 4);
   rod(kit, V(0, y, z), V(0, y + 0.5, z), 0.1, C.greyDark);
 }
@@ -302,6 +305,8 @@ function star(r: number): THREE.BufferGeometry {
 
 /** Beyond this far from the eye (m) she is drawn plain (`farModel`): from the town she is 1.5 km and more away. */
 export const CRUISER_FAR_M = 900;
+/** (airnavy) Within this of her middle her fine gear is drawn too (cruiserGear.ts): she is 105 m from it to either end. */
+export const CRUISER_GEAR_M = 165;
 
 /**
  * Her far model: the hull lofted through the deck edge's own stations and every solid part of her plan as a plain box
@@ -329,6 +334,8 @@ export function cruiser1967(): THREE.Group {
   const g = new THREE.Group();
   const near = new THREE.Group();
   const kit = new Kit();
+  // (airnavy) What her gear is painted with (cruiserGear.ts): her own grey, so that it goes in her one mesh.
+  kit.paint = PAINT;
   hullInto(kit);
   const D = FOCSLE_Y;
 
@@ -544,8 +551,10 @@ export function cruiser1967(): THREE.Group {
     }
   }
 
-  const body = kit.build('cruiser');
-  near.add(body);
+  // (airnavy) Her fine gear, drawing only, near to only.
+  kit.flat = true;
+  kit.drawing(() => cruiserGear(kit, shell));
+  near.add(nearOnly(kit.build('cruiser'), CRUISER_GEAR_M));
 
   // ---- her number on her bows, her name on her quarters (no canvas, in tests: nothing drawn)
   for (const s of [-1, 1]) {
