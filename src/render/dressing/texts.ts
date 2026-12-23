@@ -1453,13 +1453,15 @@ export const KIOSK_FACES: readonly Face[] = [
     style: 'poster',
     bg: '#f3ecd8',
     fg: '#1b1c1f',
-    w: 0.46,
-    h: 0.3,
-    ppm: 400,
+    // Within one pane of the glazing.
+    w: 0.44,
+    h: 0.19,
+    ppm: 640,
+    pad: { top: 0.06, bottom: 0.06, left: 0.04, right: 0.04 },
     lines: [
       { text: 'ГОВОРИТЕ МЕДЛЕННО', size: 1.05, font: 'condensed', fg: RED },
       { text: 'SPEAK SLOWLY', size: 1.05, font: 'condensed' },
-      { text: 'It is being written down.', size: 0.85, font: 'serif', bold: false },
+      { text: 'It is being written down.', size: 0.85, font: 'sans' },
     ],
   },
 ];

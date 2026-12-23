@@ -14,7 +14,7 @@
  *  - the line of the mud's edge wanders a metre or so in and out (`waver`: E), or it runs as a ruled line beside a
  *    ruled wall;
  *  - off the Boat Float's bridge the survey's own outfall is kept where it is deeper.
- * It eases into the survey as given at both ends, clear of the Lower Ferry's slip.
+ * It eases into the survey as given at both ends, clear of the Lower Ferry's slip and of the garrison's torpedo boat.
  */
 
 /** The wall's face, south to north (local e, n): a stretch of the quay walls' own line (`townQuays`). */
@@ -37,8 +37,12 @@ export const EMBANKMENT_FACE: readonly (readonly [number, number])[] = [
   [-261.5, 449.8],
 ];
 
-/** Where the rule begins and ends (local n), and how far it takes to come in from each end (m). */
-export const FORESHORE = { from: 124, to: 446, ease: 14 };
+/**
+ * Where the rule begins and ends (local n), and how far it takes to come in from each end (m). It stops short of the
+ * garrison's torpedo boat and her two crabbers (n 426 on), who take the mud there at levels their plan has
+ * (`FLOTILLA_BEDS`, src/gull/game/flotilla.ts).
+ */
+export const FORESHORE = { from: 124, to: 418, ease: 14 };
 /** Off the Boat Float's bridge (local n): the outfall's channel, kept where the survey has it deeper. */
 const OUTFALL: readonly [number, number] = [388, 412];
 

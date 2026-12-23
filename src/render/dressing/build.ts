@@ -284,7 +284,7 @@ class Builder {
       this.face(m, head.id, 0.54, 0.09, 0, 2.14, -0.484);
       if (side === 0 && Math.hypot(k.e - KINGSWEAR_KIOSK[0], k.n - KINGSWEAR_KIOSK[1]) < 1) {
         const card = faceById('kiosk-card');
-        this.face(m, card.id, card.w, card.h, 0, 1.47, -0.409);
+        this.face(m, card.id, card.w, card.h, 0, 1.524, -0.409);
       }
     }
   }

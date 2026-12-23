@@ -18,7 +18,8 @@ lie): an air survey sees the top of what floats.
 
 ## What is drawn
 
-`src/render/layout67/foreshore.ts`, along the wall from n 124 to 446, easing in over 14 m at each end:
+`src/render/layout67/foreshore.ts`, along the wall from n 124 to 418 (short of the garrison's torpedo boat and her crabbers, who
+take the mud north of it), easing in over 14 m at each end:
 
 - the mud falls from 1.3 m below datum at the wall's foot by 10 cm a metre to about 2.4 m below at 10 m out (E). The
   survey's own bank there was steeper (a metre and more in 4 m) and shows as one step of the 4 m grid;

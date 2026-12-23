@@ -34,6 +34,7 @@ const VIEWS = {
   k_boat: ['m3', 104, -128, 2.2, 116, -96, 5],
   k_boat_air: ['m3', 88, -132, 22, 116, -98, 4],
   k_kiosk: ['free', 17.6, 34.6, 4.3, 13.8, 38.8, 3.9],
+  k_card: ['free', 13.6, 37.0, 4.45, 13.8, 38.6, 4.5],
   k_kiosk_air: ['free', 26, 26, 12, 13, 40, 3],
   // Dartmouth: the Embankment's rail, the pontoon's roof, the length of the wall.
   d_rail: ['m3', -270.4, 336, 4.4, -252, 356, -1.5],
