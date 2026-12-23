@@ -179,11 +179,25 @@ export function jetMaterial(o: THREE.MeshStandardMaterialParameters = {}): THREE
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vGloss;')
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor = vGloss < 0.5 ? mix( roughnessFactor, ${METAL_ROUGH.toFixed(2)}, vGloss * 2.0 ) : mix( ${METAL_ROUGH.toFixed(2)}, 0.1, vGloss * 2.0 - 1.0 );`)
-      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\nmetalnessFactor = ${METAL_SHARE.toFixed(2)} * ( 1.0 - abs( vGloss * 2.0 - 1.0 ) );`);
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\nmetalnessFactor = ${METAL_SHARE.toFixed(2)} * ( 1.0 - abs( vGloss * 2.0 - 1.0 ) );`)
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n${CASCADE_SHINE_GLSL}`);
   };
   m.customProgramCacheKey = () => 'jet';
   return m;
 }
+/**
+ * What a surface needs to shine at all under the cascaded shadows (`scenery: 'high'`: balanced and up). three.js 0.186
+ * works these two out in `lights_fragment_begin`, and the copy of that chunk its CSM addon puts in its place
+ * (examples/jsm/csm/CSMShader.js) has not got the lines: left at nothing, they take every mirror of the sky and every
+ * glint of the sun off a standard material, and bare aluminium was a dull blue-grey there and metal on performance. Only
+ * the jets' own skin is put right here: the rest of the game has the same want (reports/agents/jets2.md).
+ */
+const CASCADE_SHINE_GLSL = /* glsl */ `
+#ifdef USE_CSM
+	material.dfg = texture2D( dfgLUT, vec2( material.roughness, saturate( dot( normal, normalize( vViewPosition ) ) ) ) ).rg;
+	material.multiScatteringCompensation = 1.0 + material.specularColorBlended * ( 1.0 / ( material.dfg.x + material.dfg.y ) - 1.0 );
+#endif`;
+
 /** Bare aluminium's roughness, and how much of a metal it is drawn as (weathered and oxidised: not a mirror). */
 export const METAL_ROUGH = 0.38;
 export const METAL_SHARE = 0.55;

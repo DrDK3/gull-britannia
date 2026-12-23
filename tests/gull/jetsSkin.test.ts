@@ -6,6 +6,7 @@
  * owner saw: "the star beneath it appears to be floating"). Painted, a marking is the skin's own triangles.
  */
 import * as THREE from 'three';
+import { CSMShader } from 'three/examples/jsm/csm/CSMShader.js';
 import { describe, expect, it } from 'vitest';
 import { JET_TYPES, Jets, type JetTypeId } from '../../src/gull/game/jets';
 import { AIRCRAFT, GLOSS_METAL, JET_FAR_M, jetFar, jetModel, jetPoints } from '../../src/gull/view/jetModels';
@@ -96,6 +97,13 @@ describe('the jets’ skin', () => {
     const m = jetMaterial();
     expect(m.side).toBe(THREE.FrontSide);
     expect(m.flatShading).toBe(false);
+    // Under the cascaded shadows (balanced and up) the skin works out for itself what three.js's CSM chunk leaves out, or
+    // nothing of it shines. If this fails after a new three.js, see whether CSMShader.js now has `material.dfg`.
+    const sh = { vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader, uniforms: {} };
+    m.onBeforeCompile(sh as THREE.WebGLProgramParametersWithUniforms, undefined as unknown as THREE.WebGLRenderer);
+    expect(sh.fragmentShader).toContain('#ifdef USE_CSM\n\tmaterial.dfg = ');
+    expect(CSMShader.lights_fragment_begin).not.toContain('material.dfg');
+    expect(THREE.ShaderChunk.lights_physical_pars_fragment).toContain('vec3 multiScatteringCompensation;');
     // CLAUDE.md: what shines is under 0.55, what is matt 0.85 or more (src/gull/view/finish.ts).
     expect(METAL_ROUGH).toBeLessThan(0.55);
     expect(m.roughness).toBeGreaterThanOrEqual(0.85);

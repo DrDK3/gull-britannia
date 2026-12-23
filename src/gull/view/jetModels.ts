@@ -630,12 +630,15 @@ export function jetModel(type: JetTypeId, num: string, marked = true): { body: T
 /** The same aircraft beyond JET_FAR_M: the same outline from the same figures, with its stars and without its lines. */
 export function jetFar(type: JetTypeId): THREE.BufferGeometry {
   const g = plain(type);
-  // The metal a tone darker than near to: at 600 m an aircraft is ten pixels of pale sky's reflection against that sky.
+  // Its metal is a tone darker than near to: at 600 m an aircraft is ten pixels against a pale sky. (A duller metal as
+  // well was tried and read worse at 300 and 600 m, on both presets.)
   const [c, k] = [g.getAttribute('color'), g.getAttribute('aGloss')];
-  for (let i = 0; i < c.count; i++) if (k.getX(i) === GLOSS_METAL && !same(c, i, MARK_RED)) c.setXYZ(i, c.getX(i) * FAR_TONE, c.getY(i) * FAR_TONE, c.getZ(i) * FAR_TONE);
+  for (let i = 0; i < c.count; i++) {
+    if (k.getX(i) !== GLOSS_METAL || Math.abs(c.getX(i) - MARK_RED[0]) + Math.abs(c.getY(i) - MARK_RED[1]) < 0.01) continue;
+    c.setXYZ(i, c.getX(i) * FAR_TONE, c.getY(i) * FAR_TONE, c.getZ(i) * FAR_TONE);
+  }
   return g;
 }
-const same = (c: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, i: number, k: readonly number[]) => Math.abs(c.getX(i) - k[0]!) + Math.abs(c.getY(i) - k[1]!) < 0.01;
 const FAR_TONE = 0.72;
 
 function plain(type: JetTypeId): THREE.BufferGeometry {
