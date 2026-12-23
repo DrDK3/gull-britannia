@@ -631,7 +631,7 @@ export function jetModel(type: JetTypeId, num: string, marked = true): { body: T
 export function jetFar(type: JetTypeId): THREE.BufferGeometry {
   const g = plain(type);
   // Its metal is a tone darker than near to: at 600 m an aircraft is ten pixels against a pale sky. (A duller metal as
-  // well was tried and read worse at 300 and 600 m, on both presets.)
+  // well was tried: no better that could be measured.)
   const [c, k] = [g.getAttribute('color'), g.getAttribute('aGloss')];
   for (let i = 0; i < c.count; i++) {
     if (k.getX(i) !== GLOSS_METAL || Math.abs(c.getX(i) - MARK_RED[0]) + Math.abs(c.getY(i) - MARK_RED[1]) < 0.01) continue;
