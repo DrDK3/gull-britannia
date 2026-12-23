@@ -1,18 +1,21 @@
 /**
  * The second sittings (D174): the record they are kept in, which is not the first's; File 1 sat again: what is laid
  * differently, what is said, what is said no more, and the courier who has a carbon; and File 3 sat again: nobody counts
- * gulls, and a lid on a roof sends Osipov to look. The twenty starts are in secondStarts1 and secondStarts3.
+ * gulls, and a lid on a roof sends Osipov to look; and File 5 sat again: a coat, its buttons, and what parts them. The
+ * twenty starts are in secondStarts1, 3 and 5.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadProgress, saveProgress, withRun } from '../../src/gull/app/progress';
 import { fileRecord } from '../../src/gull/game/awards';
+import { Chronicle } from '../../src/gull/game/chronicle';
 import { GuardState } from '../../src/gull/game/guard';
 import { ItemState } from '../../src/gull/game/items';
 import { M1, Mission1 } from '../../src/gull/game/m1';
 import { M3_SECOND, Mission3 } from '../../src/gull/game/m3';
 import { SECOND_BOAT } from '../../src/gull/game/m3watch';
+import { M5_WATER, Mission5 } from '../../src/gull/game/m5';
 import { MedalWatch, emptyCase } from '../../src/gull/game/medals';
-import type { MissionEvent } from '../../src/gull/game/mission';
+import type { MissionEvent, Results } from '../../src/gull/game/mission';
 import { Narrator } from '../../src/gull/game/narrator';
 import { createMission, hasSecondSitting } from '../../src/gull/game/operations';
 import { SECOND, STORY, sittingBeat } from '../../src/gull/game/story';
@@ -20,7 +23,9 @@ import { theNoise } from './m1second';
 import { theLid } from './m3second';
 import { m1World } from './m1world';
 import { layFile } from './stranger';
+import { beginAgain5, twoLunches } from './m5second';
 import { DT } from './pilot';
+import { realTown } from './realtown';
 import { NO_CONTROLS } from '../../src/gull/game/gull';
 
 const KEY = 'gull-britannia.progress';
@@ -262,5 +267,104 @@ describe('File 3, sat again', () => {
     expect(rec.sitting).toBe(2);
     expect(rec.intercept.heading).toBe(SECOND.m3!.intercept.heading);
     expect(rec.debrief).toBe(SECOND.m3!.debrief.standard);
+  }, 120_000);
+});
+
+describe('File 5, sat again', () => {
+  /** The gull out of the way on the inn's roof, and the file run on. */
+  const five = (sitting: 1 | 2, seed = 7) => new Mission5(realTown(M5_WATER), seed, sitting).init();
+  const run = (m: Mission5, s: number, until?: () => boolean) => {
+    for (let i = 0; i < s * 60 && !m.finished && !until?.(); i++) m.step(DT, NO_CONTROLS, false);
+    return until?.() ?? true;
+  };
+  /** A pasty set down by the dog, as if the gull had been and gone. */
+  const lunch = (m: Mission5, it: typeof m.pasty) => {
+    it.locked = false;
+    it.pos = { ...m.watch.dog.pos, h: m.watch.dog.pos.h + 0.2 };
+    it.drop();
+  };
+
+  it('is the same file with what the garrison learned, and nobody meets it by accident', () => {
+    expect(hasSecondSitting('m5')).toBe(true);
+    const a = five(1);
+    const b = five(2);
+    expect([a.coat, a.lessonsSkipped, b.lessonsSkipped]).toEqual([undefined, false, true]);
+    expect(b.lessons).toEqual([]);
+    expect(b.coat!.buttons).toBe(2);
+    expect(b.objectives.filter((o) => o.state === 'active').map((o) => o.id)[0]).toBe('coat');
+    // Its draws are the first sitting's.
+    expect(b.pasty.pos).toEqual(a.pasty.pos);
+    expect(b.wheel.pos).toEqual(a.wheel.pos);
+    // The net is over the circle: Kulik stands nearer to it than he did, and higher than the deck.
+    a.start();
+    b.start();
+    run(a, 1);
+    run(b, 1);
+    const off = (m: Mission5) => Math.hypot(m.watch.kulik.pos.e - m.circle.pos.e, m.watch.kulik.pos.n - m.circle.pos.n);
+    expect(off(b)).toBeLessThan(off(a));
+    expect(b.watch.kulik.pos.h).toBeGreaterThan(b.watch.deck + 2);
+  });
+
+  it('parts one button a pasty, none for a crust, and gives up the film only when both are gone and the wheel is in', () => {
+    const m = five(2);
+    m.start();
+    run(m, 6);
+    const c = m.coat!;
+    lunch(m, c.skippers);
+    expect(run(m, 40, () => c.buttons === 1)).toBe(true);
+    expect(c.reachable()).toBe(false);
+    run(m, 15);
+    expect(c.buttons).toBe(1);
+    lunch(m, m.pasty);
+    expect(run(m, 40, () => c.buttons === 0)).toBe(true);
+    // Open, and still not to be had: nobody has exchanged anything.
+    expect(m.exchanged).toBe(false);
+    expect(c.reachable()).toBe(false);
+    expect(m.film.isGrabbable()).toBe(false);
+    expect(c.stage()).toBe('wheel');
+  });
+
+  it('sends the gull to lunch before the wheel, and Mrs Pascoe puts out another when hers is gone', () => {
+    const m = five(2);
+    m.start();
+    run(m, 1);
+    expect(m.prompt()).toBe(SECOND.m5!.toasts!['skipperPasty']);
+    m.pasty.take();
+    m.pasty.consume();
+    m.coat!.skippers.take();
+    m.coat!.skippers.consume();
+    expect(run(m, 40, () => !!m.coat!.next())).toBe(true);
+    expect(Math.hypot(m.coat!.next()!.pos.e - -312.8, m.coat!.next()!.pos.n - 40.2)).toBeLessThan(2);
+  });
+
+  it('says its own words from start to sheet, and none of the first sitting’s that are no longer so', () => {
+    const said: string[] = [];
+    const f = twoLunches(7, (m) => {
+      new Narrator(m).attach();
+      const say = m.say.bind(m);
+      m.say = (...a: Parameters<typeof say>) => {
+        said.push(JSON.stringify(a));
+        return say(...a);
+      };
+    });
+    expect(f.p.results?.outcome, f.p.log.join('\n')).toBe('complete');
+    expect(f.p.results!.debrief).toBe(SECOND.m5!.debrief.standard);
+    const text = said.join('\n');
+    expect(text).toContain('Nobody signed for the last one');
+    for (const id of SECOND.m5!.silent) for (const l of STORY.m5.radio.find((b) => b.id === id)!.lines) expect(text).not.toContain(l.text);
+  }, 120_000);
+
+  it('has its own sheet: the record of the second holding, won or lost', () => {
+    const won = twoLunches(1000);
+    expect(JSON.stringify(fileRecord(won.m, new Chronicle(won.m).facts, won.p.results!)!.intercept)).toContain('SECOND HOLDING');
+    const { m } = beginAgain5(7);
+    m.compromise(1);
+    let lost: Results | undefined;
+    for (let i = 0; i < 60 * 60 && !lost; i++) {
+      m.step(DT, NO_CONTROLS, false);
+      for (const e of m.takeEvents()) if (e.type === 'finished') lost = e.results;
+    }
+    expect(lost!.outcome).toBe('compromised');
+    expect(JSON.stringify(fileRecord(m, new Chronicle(m).facts, lost!)!.intercept)).toContain('Post delivered');
   }, 120_000);
 });

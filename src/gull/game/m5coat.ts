@@ -292,7 +292,7 @@ export class CoatPlan {
         const up = m.watch.dog.doing === 'carried';
         const p = this.feedAt();
         if (!air && g.mode === Mode.Ground && Math.min(dist2d(g.pos, m.watch.dog.pos), dist2d(g.pos, p)) < LUNCH_NEAR - 1 && Math.abs(g.pos.h - RADIUS - p.h) < REACH) return w(up ? 'feedLifted' : 'feedHere');
-        if (air && dist2d(g.pos, p) > LONG_WAY) return w('feedFar');
+        if (air && dist2d(g.pos, p) > LONG_WAY) return w(m.watch.krullAboard ? 'feedFar' : 'feedFarAshore');
         return w(air ? (up ? 'feedLiftedAir' : 'feedAir') : 'feed');
       }
       case 'laid':

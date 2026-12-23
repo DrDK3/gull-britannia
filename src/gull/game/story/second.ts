@@ -292,8 +292,8 @@ const M3_SECOND: SecondSitting = {
 const M5_SECOND: SecondSitting = {
   blurb: 'The first crossing again. The dog has a coat, the coat has two buttons, and Mrs Pascoe is baking.',
   brief:
-    'The exchange is to be held again. Nobody signed for the first one. Kapitänleutnant Krull has read the report and has had a coat cut for his dog. It buttons over the canister. It has two buttons, and it was cut for her in April.\n\nOne good lunch will part a button. She will want two. The party has been told to look out for lunch, and Private Kulik’s net is now directly over the circle.',
-  orders: ['Give Comrade Coco lunch, twice.', 'Set the wheel in the chalk circle, mid-river, and leave at once.', 'Take the film while the coat is open.', 'Bring it to the Dorothy May’s pot.'],
+    'The exchange is to be held again. Nobody signed for the first. Kapitänleutnant Krull has had a coat cut for his dog. It has two buttons, and the canister is under it.\n\nOne good lunch parts one button. The party has been told to look out for lunch, and Private Kulik’s net is now directly over the circle.',
+  orders: ['Give Comrade Coco lunch, twice.', 'Set the wheel in the chalk circle and leave at once.', 'Take the film while the coat is open.', 'Bring it to the Dorothy May’s pot.'],
   dossier:
     'Operative SCRUMPY,\n\n' +
     'An exchange was made on the Higher Ferry, a wheel for a fisherman, and neither party signed for what it received. The Adjutant has found the space on the form. It is therefore all to be done again, properly. Mr Tozer has gone back aboard. He says he had nothing on. Mrs Wimbush has the wheel.\n\n' +
@@ -315,7 +315,8 @@ const M5_SECOND: SecondSitting = {
     // A long way off: where in the harbour it is, before how to come down at it.
     skipperPastyFar: 'Fly down the river to the marker. There is a pasty for the skipper on the Dorothy May.',
     sillPastyFar: 'Fly down the river, past the Embankment, to Bayard’s Cove. Mrs Pascoe has a tray in.',
-    feedFar: 'Fly back up the river with it. Krull goes ashore at Kingswear, and the dog with him.',
+    feedFar: 'Fly back up the river with it. Krull and the dog are on the ferry.',
+    feedFarAshore: 'Fly back up the river with it. Krull and the dog are ashore on the Kingswear side.',
     homeFar: 'Fly down the river to the Dorothy May. Low is best: the mist lies on the water.',
     loosePasty: '{flap} off, and {land} at the marker: the pasty is lying there.',
     loosePastyAir: 'Hold {land} at the marker: the pasty is lying there.',
