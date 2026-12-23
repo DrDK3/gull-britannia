@@ -106,6 +106,12 @@ export const AWAY_S: readonly [number, number] = [240, 420];
  */
 export const EARLY_LEAD_M = 50;
 export const EARLY_S: readonly [number, number] = [0.5, 1.5];
+/**
+ * (the lead) How long a round's start waits for its place to be clear of whatever moves (s): it comes onto the road
+ * from nowhere, and a car waiting at the junction there, or someone crossing, was under its hull as it came (the car
+ * sat in it for eighteen seconds). After this long it sets out all the same, so no round is ever lost to it.
+ */
+export const START_WAIT_S = 40;
 /** A gull riding it is noticed after this long (s); the report follows (s). */
 export const NOTICE_RIDE_S = 2.5;
 /** How far a standing gull's feet reach from its middle (m): the gull's own radius (gull.ts). */
@@ -388,6 +394,8 @@ export class TankPatrol implements MoverDriver {
   private gullWait = 0;
   /** How long a car or a walker has held it, and how far it still has to back off to let them by (m). */
   private heldWait = 0;
+  /** (the lead) How long this round's start has waited for its place to be clear (s; START_WAIT_S). */
+  private startWait = 0;
   private backOff = 0;
   private whistles = 0;
   /** A gull is on it now (hull, turret or gun). */
@@ -660,6 +668,7 @@ export class TankPatrol implements MoverDriver {
     this.stats.stoodDown = 0;
     this.nextAt = this.rng.range(FIRST_S[0], FIRST_S[1]);
     this.startAt = 0;
+    this.startWait = 0;
     this.allowed = true;
     this.early = early && this.roundName === 'full';
     if (this.early) {
@@ -683,6 +692,7 @@ export class TankPatrol implements MoverDriver {
     if (!this.enabled) return;
     const from = this.startAt;
     this.startAt = 0;
+    this.startWait = 0;
     this.s = from;
     this.v = 0;
     this.backOff = 0;
@@ -792,6 +802,34 @@ export class TankPatrol implements MoverDriver {
   }
 
   /** Whether its body at `s` along the round (hull, the gun not counted: it is over head height) is within r of (e, n). */
+  /**
+   * (the lead) Whether nothing that moves is where its hull would be at the start of the round to come: nobody on foot
+   * within half a metre of it, and no part of a vehicle's length (taken at five places along it, whichever way it
+   * faces: one waiting at the junction lies across) within 0.4 m.
+   */
+  private startClear(): boolean {
+    const s = this.startAt;
+    for (const list of this.o.others ?? []) {
+      for (const m of list) {
+        if (!m.active || m.hidden || m === this.tank || m === this.gunMover) continue;
+        const p = m.pose;
+        if (m.kind === 'person') {
+          if (this.bodyHolds(s, p.e, p.n, 0.5)) return false;
+          continue;
+        }
+        const d = m.data as { halfLen?: number; halfWid?: number };
+        const half = d.halfLen ?? m.radius;
+        const r = (d.halfWid ?? Math.min(half, 1)) + 0.4;
+        const fe = Math.sin(p.heading);
+        const fn = Math.cos(p.heading);
+        for (const a of [-1, -0.5, 0, 0.5, 1]) {
+          if (this.bodyHolds(s, p.e + fe * half * a, p.n + fn * half * a, r)) return false;
+        }
+      }
+    }
+    return true;
+  }
+
   private bodyHolds(s: number, e: number, n: number, r: number): boolean {
     const { i, f } = this.sampleAt(s);
     const a = this.path[i]!;
@@ -815,7 +853,10 @@ export class TankPatrol implements MoverDriver {
     this.t += dt;
     const t = this.tank;
     if (!t.active) {
-      if (this.enabled && this.allowed && this.t >= this.nextAt) this.setOut();
+      if (this.enabled && this.allowed && this.t >= this.nextAt) {
+        if (this.startWait >= START_WAIT_S || this.startClear()) this.setOut();
+        else this.startWait += dt;
+      }
       return;
     }
     // What is in its way along the next stretch, and the stop ahead.

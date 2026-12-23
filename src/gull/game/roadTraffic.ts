@@ -798,6 +798,31 @@ export class RoadTraffic implements MoverDriver {
    * handoff: (cars and people) For someone on foot at (e, n), `r` m round, feet at `h`: 2 where a vehicle's body is,
    * 1 where one is coming (its way), 0 elsewhere. The people keep out of both (townsfolk.ts).
    */
+  /**
+   * (the lead) How far a body of radius `r` at (e, n) is inside the nearest vehicle's own sides and ends (m; nought or
+   * less: clear of every body, and from -BODY_AIR_M to nought in the air kept about one, where `wayAt` is 2 already),
+   * for feet at `h`. A vehicle turning at a corner can bring its nose's air onto someone standing by; from then
+   * every step of theirs was allowed, and one walked on through its front corner. In that air they may move as
+   * they like, but not on into the body (Townsfolk.intoBody).
+   */
+  bodyDeep(e: number, n: number, r: number, h?: number): number {
+    let deep = -Infinity;
+    for (const m of this.movers) {
+      if (!m.active) continue;
+      const d = this.d(m);
+      const sp = m.pose;
+      const far = d.halfLen + r + 2;
+      const de = e - sp.e;
+      const dn = n - sp.n;
+      if (Math.abs(de) > far || Math.abs(dn) > far) continue;
+      if (h !== undefined && Math.abs(h - sp.h) > PERSON_LEVEL_M * (1 + Math.hypot(de, dn) / PERSON_LEVEL_RUN)) continue;
+      const s = Math.sin(sp.heading);
+      const c = Math.cos(sp.heading);
+      deep = Math.max(deep, Math.min(d.halfLen + r - Math.abs(de * s + dn * c), d.halfWid + r - Math.abs(de * c - dn * s)));
+    }
+    return deep;
+  }
+
   wayAt(e: number, n: number, r: number, h?: number): number {
     let out = 0;
     for (const m of this.movers) {
