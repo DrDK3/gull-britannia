@@ -68,7 +68,7 @@ places, the steps' width and pitch, every colour. The list entry gives no measur
 
 - **CI on `7d573b2`**, which has all of this branch's final source, on the grids as committed: type check, lint, build, all
   five parts of the unit tests and all 17 browser suites passed.
-- **On the trial bake, here:** the 29 files nearest to the grids and File 6's (328 tests), the files' pilots, the people
+- **On the trial bake, here:** 24 files that read the grids, File 6's among them (328 tests), the files' pilots, the people
   and the trains (118), `tankPatrol` (11), `tests/fabric` (72) and `wayout4` passed.
 - **Not confirmed on the bake: `firststarts1` and `firststarts2`.** Both ran past their 600 s limit twice here (615 and
   614 s, then 695 and 759 s, on a machine shared with other agents), so they gave no result. They passed on CI without the
@@ -76,6 +76,8 @@ places, the steps' width and pitch, every colour. The list entry gives no measur
 - **`npm test` as one run on the bake was not finished:** after 50 minutes it had done 4 of some 240 files, and it was
   stopped. Its six failures were all runs past a time limit: `tankPatrol`'s three and `wayout4`'s one passed when run
   again, and the other two are the ones above.
+- **After merging `origin/main` at the end:** type check, lint and build clean; the bridge's, the Yacht Club's shore's, `feet`,
+  `m6pilot` and `tests/fabric` passed (110 tests), on `main`'s grids.
 - `tests/gull/warfleetBridge.test.ts` is 13 tests: the levels, the air under the arch, a gull flown in from the creek under
   it and landed on the parapet by the pilot, a walker over, one under and one up the steps, and the footway.
 
