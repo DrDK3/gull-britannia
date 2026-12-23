@@ -102,7 +102,7 @@ The bird's power is modelled as two figures per kilogram, both mechanical (what 
   17.5 m/s. So the sustained figure is what lets it cruise all day, climb about 1 m/s at cruise and reach about
   17 m/s flat out: the three things the sources do support (rows 8, 9, 14).
 - **Burst, 40 W/kg**, for as long as its breath lasts (about 12 s of the hardest work), then back to sustained. The
-  breath comes back while it glides or cruises easily (all of it in about 15 s).
+  breath comes back while it glides or cruises easily, and while it stands or floats (all of it in about 15 s).
 - **A gale allowance (a game rule, not the bird's).** Flapping hard into a headwind of 8 m/s or more, the burst does
   not run out: all of it from 12 m/s. A real herring gull sits a gale out; File 6's gale (22 rising to 34 knots) asks the
   player to work up the valley against it, and at sustained power alone the bird stood still at the College and the

@@ -74,6 +74,36 @@ describe('the bird, row by row', () => {
       expect(l.g.breath).toBeGreaterThan(0.95);
     }));
 
+  it('row 15: on its feet, and afloat, a spent bird has its breath back in about 15 s, and then leaves as a rested one', () =>
+    withFlight('natural', () => {
+      const climb = (rest: number, sea: boolean): { breath: number; up: number; mode: Mode } => {
+        const l = lab(sea ? gridWorld(120, () => -3, 0) : gridWorld(120, () => 0));
+        l.g.spawn(v3(0, 0, sea ? 0.2 : 0.3), 0);
+        hold(l, 0.5);
+        const mode = l.g.mode;
+        l.g.breath = 0;
+        hold(l, rest);
+        const breath = l.g.breath;
+        const h0 = l.g.pos.h;
+        hold(l, 4, { flap: true });
+        return { breath, up: l.g.pos.h - h0, mode };
+      };
+      const spent = climb(0, false);
+      const rested = climb(15, false);
+      expect(spent.mode).toBe(Mode.Ground);
+      expect(spent.breath).toBe(0);
+      expect(rested.breath).toBeGreaterThan(0.95);
+      // Half a rest is half a breath.
+      const half = climb(7.5, false).breath;
+      expect(half).toBeGreaterThan(0.4);
+      expect(half).toBeLessThan(0.6);
+      // And it shows in the first four seconds off the ground.
+      expect(rested.up).toBeGreaterThan(spent.up + 2);
+      const afloat = climb(15, true);
+      expect(afloat.mode).toBe(Mode.Water);
+      expect(afloat.breath).toBeGreaterThan(0.95);
+    }));
+
   it('rows 8 and 9: the hands-off cruise is 12 m/s (± 0.5); flat out it keeps up about 17 m/s (16 to 17.6)', () => {
     withFlight('steady', () => {
       const c = cruise(0);

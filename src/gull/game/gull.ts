@@ -4,8 +4,8 @@
  * Flight model: a point mass with a herring gull's numbers (docs/flight/herring-gull.md: about 1 kg, 48 N/m² of wing
  * loading, a stall at 6.6 m/s, a glide of 11 to 1 at 10 m/s, a slowest sink of 0.8 m/s), flying in the moving air of
  * world.wind. Its wingbeat is power, not a push: 20 W/kg it can keep up all day (a cruise, a climb of about 1 m/s, 17
- * m/s flat out), and twice that in a burst while its breath lasts (`breath`: about 7 s of the hardest work, back in
- * about 12 s of easy flying). Out of breath is never a fall: the beat slows to what it can keep up.
+ * m/s flat out), and twice that in a burst while its breath lasts (`breath`: about 12 s of the hardest work, back in
+ * about 15 s of easy flying, standing or afloat). Out of breath is never a fall: the beat slows to what it can keep up.
  * - The gull flies where you look: it banks to turn towards the view's heading (a bank that builds and unwinds; the
  *   bank keys turn the view, so they give the same coordinated turn) and uses its lift to bring its path to the
  *   view's pitch. Lift is limited by speed, so a slow gull turns wide and cannot climb, and a hard turn costs speed.
@@ -486,7 +486,7 @@ export class Gull {
   kiting = false;
   /**
    * Its breath (0 to 1): what is left for a burst of hard beats (powerBurst). Spent by the player's wingbeat, the
-   * take-off and the beats of a braking descent; it comes back while the bird glides or cruises. Never a fail: empty,
+   * take-off and the beats of a braking descent; it comes back while the bird glides, cruises, stands or floats. Never a fail: empty,
    * the bird flies on its sustained power.
    */
   breath = 1;
@@ -756,6 +756,9 @@ export class Gull {
 
   private groundStep(dt: number, c: GullControls, world: World, host: GullHost): void {
     const onWater = this.mode === Mode.Water;
+    // On its feet or afloat it gets its breath back, as in easy flying (D198): a gull that landed spent took off
+    // spent however long it had stood, and climbed at a metre a second.
+    this.breathe(dt, 0);
     const ix = (c.right ? 1 : 0) - (c.left ? 1 : 0);
     const iz = (c.forward ? 1 : 0) - (c.back ? 1 : 0);
     const f = this.flatDir();
