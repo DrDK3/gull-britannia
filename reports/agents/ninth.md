@@ -106,9 +106,9 @@ the pilot failing to land on the shelter, before either order comes up); File 7'
 
 **File 3's second sitting, the pilot that knows it**: 20 of 20, in 146 to 157 s.
 
-**CI** run 51374999533, on the merged head b348372: every job passed (type check, lint, build, the unit tests in five
+**CI** run 51387537538, on the merged head a3257de (and 51374999533 on b348372): every job passed (type check, lint, build, the unit tests in five
 parts, every browser suite). An earlier run (51347632384) failed two: File 7's tail of 29 s, which was mine and is
-mended, and `gate`, where the browser did not give the mouse capture ("no capture given"); it has passed twice since
+mended, and `gate`, where the browser did not give the mouse capture ("no capture given"); it has passed on each run since
 with nothing changed for it. The `fold` suite also passed here, 49 of 49.
 
 ## 4. Pictures
