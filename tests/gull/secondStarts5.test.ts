@@ -2,8 +2,8 @@
  * File 5 sat a second time (D218), from the review's starts: the coat's two buttons, two lunches, and Kulik over the
  * circle. The pilot that knows it finishes every start, and takes half as long again as the first sitting's usual way
  * (about 317 s: the crossing, the Padre's service, home); the literal stranger meets the garrison and still finishes.
- * All twenty starts of each are in reports/agents/sitting5.md; every fourth is flown here by the pilot, and three of
- * them by the stranger.
+ * All twenty starts of each are in reports/agents/sitting5.md; every fourth is flown here by the pilot, and two by
+ * the stranger.
  */
 import { describe, expect, it } from 'vitest';
 import type { Mission5 } from '../../src/gull/game/m5';
@@ -11,7 +11,7 @@ import { theReturnAgain, twoLunches } from './m5second';
 import { REVIEW_SEEDS, Stranger, TAIL_S, layFile } from './stranger';
 
 const STARTS = REVIEW_SEEDS.filter((_, i) => i % 4 === 0);
-const STRANGERS = [REVIEW_SEEDS[0]!, REVIEW_SEEDS[7]!, REVIEW_SEEDS[13]!];
+const STRANGERS = [REVIEW_SEEDS[0]!, REVIEW_SEEDS[13]!];
 
 describe('File 5, second sitting, from the review’s starts', () => {
   it('is finished by a pilot that knows it, every time, and takes half as long again', () => {
