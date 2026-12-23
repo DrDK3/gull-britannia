@@ -24,12 +24,12 @@
 import { HEAT } from './alert';
 import { JUST_A_GULL, type Conspicuousness } from './conspicuous';
 import { windOf } from './flight/wind';
-import { Guard, GuardState, type GuardStateId } from './guard';
+import { Guard, GuardState, type GuardStateId, type NoiseKind } from './guard';
 import { Mode, RADIUS, STANDARD_PROFILE, type Perch } from './gull';
 import { ItemState, type Item } from './items';
 import { NOSE } from './m5dog';
-import { AHEAD, BERTH_D, BERTH_K, CIRCLE, HALF_BEAM, HALF_LEN, MID, PADDLE_PORT, PADDLE_STBD, PARTS, RAMP_END, RAMP_HALF, ROUTE, SECOND_DWELL, TOWER, T_ARRIVE, ferryLocal, midThird, onCarDeck, onFerry } from './m5ferry';
-import { HALT, HALT_YAW, M5Watch, T_TRAIN, clockAt } from './m5watch';
+import { AHEAD, BERTH_D, BERTH_K, CIRCLE, HALF_BEAM, HALF_LEN, MID, PADDLE_PORT, PADDLE_STBD, PARTS, RAMP_END, RAMP_HALF, ROUTE, SECOND_DWELL, TOWER, T_ARRIVE, T_DEPART, ferryLocal, midThird, onCarDeck, onFerry } from './m5ferry';
+import { HALT, HALT_YAW, M5Watch, NET_FOLD, T_TRAIN, clockAt } from './m5watch';
 import { Mist } from './mist';
 import { Mission, type DropPoint, type GradeBand, type MissionConditions, type MissionEvent, type Prop } from './mission';
 import { AllyGull } from './parade';
@@ -188,9 +188,9 @@ export class Mission5 extends Mission {
       id: 'circle',
       optional: true,
       when: (m) => m.beak === (m as Mission5).wheel && (m as Mission5).nearFerry(25),
-      text: (m) => ((m as Mission5).midRiver() ? ((m as Mission5).atCircle() ? 'Mid-river: set the wheel in the chalk circle with {interact}.' : 'Mid-river: {land} in the chalk circle by the port paddle box.') : 'Wait on her until mid-river; the protocol says so.'),
+      text: (m) => ((m as Mission5).midRiver() ? ((m as Mission5).atCircle() ? 'Mid-river: set the wheel in the chalk circle with {interact}.' : 'Mid-river: {land} in the chalk circle by the port paddle box.') : (m as Mission5).crossingPrompt()),
       // (W-12) Until mid-river it is a wait and nothing else: the radio may talk over it.
-      idle: (m) => !(m as Mission5).midRiver(),
+      idle: (m) => !(m as Mission5).midRiver() && !(m as Mission5).netInCall(),
       done: (m) => (m as Mission5).exchangeAt >= 0,
     },
     {
@@ -804,7 +804,7 @@ export class Mission5 extends Mission {
     if (!inside) {
       this.leftCircleAt = this.elapsed;
       this.release();
-    } else if (this.elapsed - this.exchangeAt >= CIRCLE_TIME) this.net();
+    } else if (this.elapsed - this.exchangeAt >= CIRCLE_TIME + (w.netSlow ? NET_FOLD.slow : 0)) this.net();
   }
 
   /** (V-7) Mid-river is past on the way out: the protocol puts the exchange to the return, and she turns round as soon as Krull is off. */
@@ -845,6 +845,33 @@ export class Mission5 extends Mission {
     this.lost('net');
   }
 
+  /** (ninth, Z-10) Kulik's net is folded, he has not lost count yet, and the gull is on its feet near enough to see to it. */
+  netInCall(): boolean {
+    const g = this.gull;
+    const k = this.watch.kulik.pos;
+    return this.watch.netFolded() && !g.isAirborne() && Math.hypot(k.e - g.pos.e, k.n - g.pos.n) < NET_FOLD.hears - 2;
+  }
+
+  /**
+   * (ninth, Z-10) The wait for mid-river with the wheel, in its parts (it was one prompt for 139 s): until she sails, while
+   * Kulik folds his net, the call that makes him lose count, and what is left.
+   */
+  crossingPrompt(): string {
+    const w = this.watch;
+    if (this.second) return 'Wait on her until mid-river, on the way back; the protocol says so.';
+    if (this.elapsed < T_DEPART) return 'Wait aboard with the wheel. She sails at 06.40.';
+    if (this.netInCall()) return '{call} while the net is folded: Kulik will lose count, and begin again.';
+    if (w.netSlow) return 'Wait on her until mid-river. Kulik is folding his net again.';
+    if (w.netFolded()) return 'Wait on her until mid-river; the protocol says so.';
+    return 'Wait. Watch Kulik, on the tower’s ladder: he has a net to fold.';
+  }
+
+  /** (ninth, Z-10) The paddles are loud: a call that makes Kulik lose count turns no other head, and is no incident. */
+  override emitNoise(at: V3, radius: number, kind: NoiseKind, source?: Guard): number {
+    if (kind === 'call' && !source && this.watch.heardCall(at)) return super.emitNoise(at, 0, kind, source);
+    return super.emitNoise(at, radius, kind, source);
+  }
+
   // ------------------------------------------------------------------ interaction
 
   /** Mrs Wimbush's wheel is within reach. */
@@ -866,7 +893,7 @@ export class Mission5 extends Mission {
   override prompt(): string {
     if (!this.running) return '';
     if (this.beak === this.wheel && !this.exchanged && this.nearFerry(25)) {
-      if (!this.midRiver()) return 'Hold on to the wheel until mid-river.';
+      if (!this.midRiver()) return this.crossingPrompt();
       // (lastfiles, V-7) Out of reach of it, the way to it: {interact} there set nothing down.
       return this.atCircle() ? '{interact} Set the wheel in the chalk circle, then out of it' : '{land} in the chalk circle by the port paddle box';
     }

@@ -572,6 +572,28 @@ export function theRing(f: Flight): boolean {
   return true;
 }
 
+/** (ninth, Z-13) Mr Widger's chip, in the file's last seconds: from the Dorothy May to his slip, down beside it, and take it. */
+export function theChip(f: Flight): boolean {
+  const { m, p } = f;
+  if (p.g.mode !== Mode.Air && !p.takeOff()) return fail(p, 'no take-off');
+  const at = m.chipAt();
+  p.look(Math.atan2(at.e - p.g.pos.e, at.n - p.g.pos.n), 0.1);
+  for (let i = 0; i < 20 * 60 && !m.chipTaken && !m.completed; i++) {
+    const g = p.g;
+    const flat = Math.hypot(at.e - g.pos.e, at.n - g.pos.n);
+    if (/Snatch .*chip/i.test(m.prompt())) {
+      m.interact();
+      p.step();
+      continue;
+    }
+    const pitch = Math.atan2(at.h + (flat > 14 ? 5 : 0.4) - g.pos.h, Math.max(flat, 1));
+    p.look(Math.atan2(at.e - g.pos.e, at.n - g.pos.n), Math.max(-0.7, Math.min(0.4, pitch)));
+    if (g.mode === Mode.Ground) p.step({ forward: flat > 0.3 });
+    else p.step({ forward: flat > 14, land: flat < 14, flap: flat > 14 && g.pos.h < at.h + 3 });
+  }
+  return m.chipTaken || fail(p, `no chip: ${m.prompt()} at ${p.g.pos.e.toFixed(0)}, ${p.g.pos.n.toFixed(0)}, ${p.g.pos.h.toFixed(1)}; chip ${at.e.toFixed(0)}, ${at.n.toFixed(0)}, ${at.h.toFixed(1)}; ${(m.elapsed - m.ringAt).toFixed(1)} s after the ring`);
+}
+
 /** Wait for the review. */
 export function review(f: Flight, seconds = 80): boolean {
   const { p } = f;

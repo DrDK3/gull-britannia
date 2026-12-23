@@ -4,7 +4,7 @@
  * of them are kept here, inside the suite's time.
  */
 import { describe, expect, it } from 'vitest';
-import { REVIEW_SEEDS, wholeFile } from './stranger';
+import { REVIEW_SEEDS, TAIL_S, wholeFile } from './stranger';
 
 /** The courier is back from lunch at 13.30: about 613 s of the file's clock. */
 const CAP = 620;
@@ -17,5 +17,6 @@ describe('the stranger finishes File 1 (V-2)', () => {
     for (const r of runs) expect(r.got, `seed ${r.seed} never took the dispatch`).toBeGreaterThan(0);
     // Time in hand before the courier: a minute and more on every finish.
     for (const r of won) expect(r.t).toBeLessThan(CAP - 60);
+    for (const r of won) expect(r.tail, `seed ${r.seed}: the tail`).toBeLessThanOrEqual(TAIL_S);
   }, 900_000);
 });

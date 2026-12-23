@@ -62,7 +62,8 @@ describe('the story’s turns wait to be read (V-5)', () => {
     const m = file3();
     const said: string[] = [];
     tinHomeInFlight(m);
-    for (let s = 0; s < 20; s++) {
+    // (ninth) As long as a player might be steering: by LAST_WORDS_3.flying the file is ending, and it is said then.
+    for (let s = 0; s < 14; s++) {
       keepFlying(m);
       step(m, 1, said);
     }

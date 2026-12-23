@@ -143,6 +143,7 @@ const M3_SECOND: SecondSitting = {
   objectives: [
     { id: 'osipov', text: 'Get Pte Osipov’s eyes off the Dorothy May’s pot: something shiny on a roof will do it' },
     { id: 'boat', text: 'Land on the Dorothy May while he is away' },
+    { id: 'dull', text: 'Take the shine off the tin, under the Embankment wall' },
   ],
   toasts: {
     // Nothing done yet: the marker is the lid.
@@ -160,6 +161,14 @@ const M3_SECOND: SecondSitting = {
     awayGoAir: 'Nobody has the pot in his eye. {land} on the Dorothy May’s wheelhouse.',
     lidSoon: 'Wait here. The skipper is lifting the lid.',
     lidUp: 'The lid is up: get beak-close to the pot and {interact}.',
+    // (ninth, Z-11) The tin has been polished: under the wall with it before the nest.
+    dullOff: 'The tin has been polished, and shows for miles. {flap} off, and {land} at the marker, under the Embankment wall.',
+    dullAir: 'The tin has been polished, and shows for miles. Hold {land} at the marker, under the Embankment wall.',
+    dullRub: '{interact} Rub the tin on the weed',
+    dullWait: 'Wait here. The shine is coming off on the weed.',
+    dullHome: 'The tin is dull, and the glass goes over it. {flap} off, and up over the roofs to the nest.',
+    dullUp: 'Fly up over the roofs, to the marker. The nest is behind the parapet of the bank.',
+    dullHomeAir: 'The tin is dull, and the glass goes over it. Hold {land} at the marker: the nest.',
     seenHere: 'Osipov has the pot in his eye, so the lid stays down. {flap} off, before the glass comes round.',
   },
   radio: [
@@ -200,19 +209,29 @@ const M3_SECOND: SecondSitting = {
     },
     { id: 'm3.second.boat', when: 'Landed on the Dorothy May.', lines: [aloud('skipper', 'Afternoon. Same again?'), say('mother', 'He put it back himself. He says that’s where it lives.')] },
     {
+      id: 'm3.second.polished',
+      when: 'The tin is in the beak: it has been polished (ninth, Z-11).',
+      lines: [say('mother', 'They polished it, Scrumpy. For the shelf. Not to the nest like that: under the wall with it, and find some weed.')],
+    },
+    {
+      id: 'm3.second.dull',
+      when: 'The shine is off the tin, on the ledge under the wall (ninth, Z-11).',
+      lines: [say('mother', 'That is more like ours. The Sergeant’s glass will go straight over it. Home.')],
+    },
+    {
       id: 'm3.second.taken',
       when: 'The search party reaches boat nine (always), as m3.taken.',
       lines: [
         aloud('dunayev', 'Boat nine. Crab pots, four. Persons, one, the same.'),
         aloud('skipper', 'I’ve the flask ready. Mind that soft bit. You’re in it.'),
-        say('mother', 'Mr Tozer has gone up with them again. He was asked if he would like to stay aboard. He said he’d said.'),
+        say('mother', 'Mr Tozer is going up with them again. Asked if he would stay aboard, he said he’d said.'),
         say('mother', 'He won’t leave her, and they won’t leave him. Bring the tin home.'),
       ],
     },
     {
       id: 'm3.second.home',
       when: 'The tin is at the nest.',
-      lines: [say('mother', 'Received. Again.'), say('mother', 'They’ve typed the list out afresh, on their own machine. They have kept my spelling. I find I mind that more.')],
+      lines: [say('mother', 'Received. Again.'), say('mother', 'They’ve typed the list afresh, on their own machine. They kept my spelling. I find I mind that more.')],
     },
     {
       id: 'm3.second.compromised',
@@ -220,7 +239,8 @@ const M3_SECOND: SecondSitting = {
       lines: [say('mother', 'They have the tin. They had the receipt made out already. Come home, Scrumpy.', 'urgent'), say('mother', 'There are two ebbs a day. We shall ask for another.')],
     },
   ],
-  silent: ['m3.tagged'],
+  // (ninth, Z-11) "Home, the nest" and "behind the bank's roof" are the first sitting's way home, not this one's.
+  silent: ['m3.tagged', 'm3.got_tin', 'm3.glinted'],
   barks: {
     osipov: { count: ['I heard. I am not to count them. It is in writing.', 'Gulls. A number of them. I have not said which.'] },
     skipper: { watched: ['He’s not counting today, my handsome. Find him something else.'] },

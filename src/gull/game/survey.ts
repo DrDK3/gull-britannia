@@ -78,9 +78,12 @@ export const STATIONS: readonly Station[] = [
   // (src/render/landmarks.ts GUILDHALL_STACK); it stood on the old flat-topped block at (-655, 305).
   S('guildhall', 'The Guildhall', 'old-town', -630.4, 318.5, ['The Guildhall, Victoria Road, 1849. The borough council meets here. It has been meeting about the occupation since it began.']),
   S('bandstand', 'The bandstand', 'old-town', -306, 451.5, ['Royal Avenue Gardens and the bandstand: cast iron, eight columns, a lead roof. It is older than everybody now in charge.']),
-  S('newcomen', 'The Memorial Engine', 'old-town', -361.75, 470.5, ['The Memorial Engine, put up in 1963 for a tercentenary. A steam engine that may not be started. The garrison has asked.']),
+  // (ninth, Z-8) It sends the pin up the Embankment past the park's battery, which wakes for a gull it can see: on the
+  // nearest-first route no stranger was ever within its 330 m. From there the pin goes to St Saviour's tower, so that
+  // the gull climbs in the radar's view (lower than three degrees over its horizon it is a rooftop).
+  S('newcomen', 'The Memorial Engine', 'old-town', -361.75, 470.5, ['The Memorial Engine, put up in 1963 for a tercentenary. A steam engine that may not be started. The garrison has asked.'], { next: 'north-embankment' }),
   // The north end.
-  S('north-embankment', 'The North Embankment', 'north', -253.5, 600, ['The North Embankment, built across Coombe Mud between 1928 and 1932. The park behind it was the mud.']),
+  S('north-embankment', 'The North Embankment', 'north', -253.5, 600, ['The North Embankment, built over Coombe Mud by 1932. The park behind it was the mud. It is now a battery, and looks up at gulls.'], { next: 'st-saviours' }),
   S('higher-ferry', 'The Higher Ferry slip', 'north', -272, 955.75, ['The Higher Ferry: a floating bridge on cables, driven by paddle wheels. Eighteen cars, nominally.']),
   S('sandquay', 'Sandquay', 'north', -307.5, 1150, ['Sandquay. A shipyard for a century, and still at work. The hotel has nineteen bedrooms.', 'The tankers alongside bring the College its fuel. Note them. Do not follow them.']),
   S('college', 'The College cupola', 'north', -640, 1001, ['Britannia Royal Naval College, 1899 to 1905. Brick, Portland stone, and a cupola with a clock. The highest station on the list.'], { skill: true }),

@@ -80,6 +80,20 @@ export function chaseBoom(chaseDist: number, ground: number, scout: boolean, wid
 }
 
 /**
+ * (ninth, Z-23) The resting camera stood to one side (Mission.restAside): `p` moved `aside` metres to the right of the way
+ * she looks (left below 0), as much of it as she is down (`ground`). The lens goes the whole way and the point it aims at
+ * ASIDE_AIM of it, so she stands off the middle of the picture, what she looks at stays in it, and what stood on the line
+ * behind her (a mast) is beside the lens and out of it.
+ */
+export function asideEye(p: P3, look: P3, aside: number, ground: number): P3 {
+  const l = Math.hypot(look.e, look.n);
+  if (!aside || l < 1e-6) return p;
+  const k = aside * Math.min(1, Math.max(0, ground));
+  return { e: p.e + (look.n / l) * k, n: p.n - (look.e / l) * k, h: p.h };
+}
+export const ASIDE_AIM = 0.35;
+
+/**
  * Where the chase camera aims, from the rig's `aimAhead` and how far she is down: `ahead` of the target along the
  * look (m) and `drop` below it (m). On the ground it aims nearer her and lower, at her feet's height, so that she sits
  * a little below the middle of the picture and not at its foot, where the radio is. Where the boom has swung up over

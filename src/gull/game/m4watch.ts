@@ -49,6 +49,13 @@ export const PIECE_TIME = 17;
  */
 export const MARSHAL = { shortWalk: 8, relayAt: 5.4, leaveAt: 11, hears: 55 } as const;
 /**
+ * (ninth, Z-2's tail) The same scene once the wheel is home and the gull is on a roof the length of the town away: he is
+ * at the plank already, the Colonel's "in due course" is said at 7.8 of the piece, and Mother's two lines follow one
+ * another without the wait for him, so that the sheet is up within 25 s of the wheel (it was 33). A man already on his
+ * way from the finger is brought on too, if the gull is `unseen` metres off and cannot see it done.
+ */
+export const MARSHAL_HOME = { shortWalk: 1, pace: 1.5, relayAt: 2.9, leaveAt: 8.2, unseen: 150 } as const;
+/**
  * (wayin) Borovsky at the plank's end, taking a crate, his back to the hatch (s); the watch at the hatch after it is
  * shorter by as much, so that his round keeps its length. It was 2.4 s at the plank and 9.2 s watching: with the walk
  * back, a back of about five seconds, in which a newcomer who went when told could not get the wheel up the ramp and
@@ -123,6 +130,8 @@ export class M4Watch implements StealthDirector {
   private storesSolid!: BoxSolid;
   private arrived = -1;
   private marshalPath: V3[] = [];
+  /** (ninth) The wheel was home before he was aboard: his scene is the short one. */
+  private brisk = false;
   private grushkovPath: V3[] = [];
   private ratingRound: RoutineStep[][] = [];
 
@@ -556,8 +565,9 @@ export class M4Watch implements StealthDirector {
 
   /** He sets off down the pontoon (from the marina's finger), with the Colonel a pace behind. */
   private setOff(short = false): void {
-    if (this.marshalSet) return;
+    if (this.marshalSet && !(short && this.unseenOnTheWay())) return;
     this.marshalSet = true;
+    this.brisk = short;
     const W = this.m.world;
     const stand = (e: number, n: number) => v3(e, n, Math.max(W.supportUnder(v3(e, n, DECK + 0.5), 0.05, 0.01).h, W.waterLevel));
     const pts = [
@@ -570,19 +580,25 @@ export class M4Watch implements StealthDirector {
     ];
     let behind = { e: -247.6, n: 1190.6 };
     if (short) {
-      // The wheel is home already: he is on the jetty, a few paces short of the plank, the Colonel two behind him.
+      // The wheel is home already: he is on the jetty, a pace short of the plank, the Colonel two behind him.
       const a = pts[2]!;
       const b = pts[3]!;
       const d = Math.max(Math.hypot(a.e - b.e, a.n - b.n), 0.01);
       const back = (m: number) => ({ e: b.e + ((a.e - b.e) * Math.min(m, d)) / d, n: b.n + ((a.n - b.n) * Math.min(m, d)) / d });
-      pts.splice(0, 3, back(MARSHAL.shortWalk));
-      behind = back(MARSHAL.shortWalk + 2);
+      pts.splice(0, 3, back(MARSHAL_HOME.shortWalk));
+      behind = back(MARSHAL_HOME.shortWalk + 2);
     }
     this.marshalPath = pts.map((p) => stand(p.e, p.n));
     this.grushkovPath = pts.map((p, i) => (i === pts.length - 1 ? stand(at({ a: SPOT.hatchSide.a - 2.9, c: 1.2 }).e, at({ a: SPOT.hatchSide.a - 2.9, c: 1.2 }).n) : stand(p.e, p.n)));
     this.marshal.pos = { ...this.marshalPath[0]! };
     this.grushkov.pos = stand(behind.e, behind.n);
     this.grushkov.speech = { text: pool('m4', 'grushkov').calm[0]!, t: 4 };
+  }
+
+  /** (ninth) He is on his way down the pontoon, not yet aboard, and the gull is too far off to see him brought on. */
+  private unseenOnTheWay(): boolean {
+    const g = this.m.gull.pos;
+    return !this.marshalArrived && Math.hypot(g.e - this.marshal.pos.e, g.n - this.marshal.pos.n) > MARSHAL_HOME.unseen;
   }
 
   /** The wheel is home: the Marshal comes now (they were going to). */
@@ -592,7 +608,7 @@ export class M4Watch implements StealthDirector {
 
   /** The Colonel has said "in due course" (for Mother's remark). */
   get leaveGiven(): boolean {
-    return this.pieceStarted && this.pieceT >= MARSHAL.leaveAt;
+    return this.pieceStarted && this.pieceT >= (this.brisk ? MARSHAL_HOME.leaveAt : MARSHAL.leaveAt);
   }
 
   /** The gull is where the scene at the hatch can be read over their heads: near, and not inside the hull. */
@@ -627,8 +643,9 @@ export class M4Watch implements StealthDirector {
   private tickMarshal(dt: number): void {
     const m = this.m;
     if (!this.marshalSet) return;
-    const there = this.walk(this.marshal, this.marshalPath, dt, 1.3);
-    this.walk(this.grushkov, this.grushkovPath, dt, 1.3);
+    const pace = this.brisk ? MARSHAL_HOME.pace : 1.3;
+    const there = this.walk(this.marshal, this.marshalPath, dt, pace);
+    this.walk(this.grushkov, this.grushkovPath, dt, pace);
     if (there && !this.marshalArrived) this.arrive();
     if (!this.pieceStarted) return;
     const t0 = this.pieceT;
@@ -637,8 +654,9 @@ export class M4Watch implements StealthDirector {
     const b = this.borovsky;
     this.marshal.yaw = Math.atan2(b.pos.e - this.marshal.pos.e, b.pos.n - this.marshal.pos.n);
     this.grushkov.yaw = this.marshal.yaw;
-    if (passed(MARSHAL.relayAt) && !this.gullHears()) m.beat('m4.relay');
-    if (passed(MARSHAL.leaveAt) && m.delivered) m.beat('m4.leave');
+    const told = this.brisk ? MARSHAL_HOME : MARSHAL;
+    if (passed(told.relayAt) && !this.gullHears()) m.beat('m4.relay');
+    if (passed(told.leaveAt) && m.delivered) m.beat('m4.leave');
     if (passed(9)) this.grushkov.anim = 'outrage';
     if (passed(12)) this.grushkov.anim = 'salute';
     // Thirty men in vests on the casing as he arrives (the lever, pulled after 21.25): he salutes them.
@@ -664,7 +682,7 @@ export class M4Watch implements StealthDirector {
   }
 
   pieceDone(): boolean {
-    return this.pieceStarted && this.pieceT >= PIECE_TIME;
+    return this.pieceStarted && (this.pieceT >= PIECE_TIME || (this.m.delivered && this.leaveGiven));
   }
 
   /** The wheel is still on its machine (for the view). */

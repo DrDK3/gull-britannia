@@ -9,7 +9,8 @@
 import { describe, expect, it } from 'vitest';
 import { ItemState } from '../../src/gull/game/items';
 import { M8, M8_WATER, Mission8, TABLE_VIEW, m8Place } from '../../src/gull/game/m8';
-import { ARCHIVE_PILE, PASSAGES, PASSAGE_ROOMS, passageBoxes, passageUI } from '../../src/gull/game/passages';
+import { REVIEW_SEEDS, Stranger, layFile } from './stranger';
+import { ARCHIVE_PILE, PASSAGES, PASSAGE_ROOMS, passageAt, passageBoxes, passageUI } from '../../src/gull/game/passages';
 import { ArchivePilot } from './m8pilot';
 import { DT } from './pilot';
 import { realTown } from './realtown';
@@ -148,4 +149,96 @@ describe('File 8: the view at his table (Y-4)', () => {
     if (m.gull.isAirborne()) expect(m.closeView()).toBeUndefined();
     for (let k = 0; k < 4 / DT && m.gull.isAirborne(); k++) p.step();
   });
+});
+
+describe('File 8: the view beside the gun while she waits (ninth, Z-7)', () => {
+  it('is held while the screen says to wait, with the gull, the doorway and the man in it, and goes at "Go"', () => {
+    const { m, p } = fresh();
+    expect(m.closeView()).toBeUndefined();
+    // Past the scout, back beside the gun, and the gun put out of true.
+    expect(p.walkWay([IN1, OUT1, M8.scoutSpot])).toBe(true);
+    p.wait(20, () => m.objectiveState('scout') === 'done' || m.atDesk());
+    expect(p.walkWay([OUT1, IN1, [3.75, 3.95], M8.gunSpot])).toBe(true);
+    p.wait(90, () => m.atDesk());
+    expect(m.atGunSpot()).toBe(true);
+    expect(m.closeView(), 'not before the gun is out').toBeUndefined();
+    m.interact();
+    p.step();
+    expect(m.prompt()).toMatch(/^Wait\./);
+    const v = m.closeView()!;
+    expect(v).toBeDefined();
+
+    // The lens: in the clear air of the gunport, nothing within 0.3 m of it, and 2 m clear before it.
+    const eye = ui(v.eye);
+    const { baked, plan } = passageBoxes();
+    const boxes = [...baked, ...plan];
+    const inBox = (q: { u: number; i: number; h: number }, pad: number) => boxes.find((b) => q.u > b.u0 - pad && q.u < b.u1 + pad && q.i > b.i0 - pad && q.i < b.i1 + pad && q.h > b.h0 - pad && q.h < b.h1 + pad);
+    expect(inBox(eye, 0.3)?.what).toBeUndefined();
+    const clear = (to: P3, upTo: number) => {
+      const L = Math.hypot(to.e - v.eye.e, to.n - v.eye.n, to.h - v.eye.h);
+      for (let s = 0; s < upTo; s += 0.05) {
+        const k = s / L;
+        const b = inBox(ui({ e: v.eye.e + (to.e - v.eye.e) * k, n: v.eye.n + (to.n - v.eye.n) * k, h: v.eye.h + (to.h - v.eye.h) * k }), 0);
+        if (b) return `${b.what} at ${s.toFixed(2)} m`;
+      }
+      return 'clear';
+    };
+    expect(clear(v.at, 2)).toBe('clear');
+
+    // The gull, the doorway and a man's head and chest in it are inside a 16:9 frame at 50 degrees, with a margin.
+    const [de, dn] = passageAt(2.4, 4.4);
+    const gull = { e: m.gull.pos.e, n: m.gull.pos.n, h: m.gull.pos.h + 0.15 };
+    const door = (h: number) => ({ e: de, n: dn, h: PASSAGES.floor + h });
+    for (const [q, name] of [
+      [gull, 'the gull'],
+      [door(1.1), 'a man’s chest in the doorway'],
+      [door(1.65), 'his head'],
+    ] as const) {
+      const s = seenAt(v.eye, v.at, q);
+      expect(Math.abs(s.up), name).toBeLessThan(21);
+      expect(Math.abs(s.across), name).toBeLessThan(34);
+      expect(clear(q, Math.hypot(q.e - v.eye.e, q.n - v.eye.n, q.h - v.eye.h) - 0.3), name).toBe('clear');
+    }
+
+    // Held through every "Wait", the pen's trip too, and given back at "Go": no wait is spent on the back of the gun.
+    let held = 0;
+    let waits = 0;
+    let man = 0;
+    for (let k = 0; k < 60 / DT && !/^Go/.test(m.prompt()); k++) {
+      p.step();
+      if (!/^Wait/.test(m.prompt())) continue;
+      waits++;
+      if (!m.closeView()) continue;
+      held++;
+      const a = m.archivist.pos;
+      const s = seenAt(v.eye, v.at, { e: a.e, n: a.n, h: a.h + 1.4 });
+      if (m8Place(a.e, a.n, a.h + 0.5) === 'casemate-1' && Math.abs(s.across) < 40 && Math.abs(s.up) < 25) man++;
+    }
+    expect(waits * DT).toBeGreaterThan(8);
+    expect(held).toBe(waits);
+    expect(man * DT, 'the man himself is on the screen as he comes in').toBeGreaterThan(1);
+    expect(m.prompt()).toMatch(/^Go/);
+    expect(m.closeView()).toBeUndefined();
+  }, 120_000);
+
+  it('the literal stranger, who shoves the gun from the doorway, has the view through every wait, and is in it', () => {
+    const { m } = layFile('m8', { seed: REVIEW_SEEDS[0]! });
+    const s = new Stranger(m);
+    let waits = 0;
+    let held = 0;
+    let out = 0;
+    s.each = () => {
+      if (!/^Wait/.test(s.coach.prompt()?.text ?? '')) return;
+      waits++;
+      const v = m.closeView();
+      if (!v) return;
+      held++;
+      const q = seenAt(v.eye, v.at, { e: m.gull.pos.e, n: m.gull.pos.n, h: m.gull.pos.h + 0.15 });
+      if (Math.abs(q.across) > 34 || Math.abs(q.up) > 21) out++;
+    };
+    s.play(60);
+    expect(waits / 60).toBeGreaterThan(20);
+    expect(held / waits).toBeGreaterThan(0.98);
+    expect(out).toBe(0);
+  }, 300_000);
 });

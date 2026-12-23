@@ -5,7 +5,7 @@
  */
 import { M3_SECOND, M3_WATER, Mission3 } from '../../src/gull/game/m3';
 import { v3 } from '../../src/gull/game/world';
-import { FloatPilot, RIVER_NORTH, outByTheRiver, type Flight } from './m3pilot';
+import { FloatPilot, RIVER_NORTH, RIVER_SOUTH, type Flight } from './m3pilot';
 import { realTown } from './realtown';
 
 export function beginAgain(seed = 7, onBegin?: (m: Mission3) => void): Flight {
@@ -42,7 +42,15 @@ export function theLid(seed = 7, onBegin?: (m: Mission3) => void): Flight {
   p.note(`go: ${ok}; glass ${p.glass()}; boat ${m.watch.boat}`);
   p.note(`on the wheelhouse: ${p.dashToBoat()}; glass ${p.glass()}`);
   p.note(`tin: ${p.takeTin()}; read ${m.readByTower}`);
-  outByTheRiver(f);
+  // (ninth, Z-11) It has been polished: over the north of the Boat Float to the river, under the wall, and the weed.
+  p.climbOut(Math.atan2(1, 1.4), 6.5, 6);
+  p.route([v3(-300, 414, 7), v3(-276, 416, 6.5), v3(-256, 402, 5)], 6, 40);
+  p.note(`the ledge with the tin: ${p.settleOn(wall, 30)}; glints ${m.glints}`);
+  m.press('interact');
+  p.note(`dull: ${p.wait(20, () => m.dulled)}`);
+  p.takeOff();
+  p.route(RIVER_SOUTH, 6, 40);
+  p.home();
   p.awaitReview();
   return f;
 }

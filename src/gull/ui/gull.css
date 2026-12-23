@@ -2781,6 +2781,10 @@ body.gb-hud-paper .gb-ruled {
 /*
  * A short screen (960×540 and less): the print beside its caption rather than over it, so the print and its line stay
  * clear of the radio at the foot. Shorter still (640×360), the line is left to the screen reader.
+ * (ninth, Z-12) At 960×540 the status plate at its fullest, the wind and the print with four rows of words came to more
+ * than the row above the prompt holds, and the words lay over the prompt's first ones. While a print is up the wind gives
+ * way on such a screen; and the print never leaves its row: what does not fit whole goes (the words first, by wrapping
+ * past the clipped edge), never half a plate. The live region and the file have the words all the same.
  */
 @media (max-height: 500px) {
   .gb-print-line {
@@ -2789,8 +2793,32 @@ body.gb-hud-paper .gb-ruled {
 }
 
 @media (max-height: 620px) {
-  .gb-print-play {
-    width: min(21em, 46vw);
+  .gb-printing [data-hud='wind'] {
+    display: none;
+  }
+
+  .gb-print-play:not(.gb-print) {
+    display: flex;
+    flex-flow: column wrap;
+    align-content: flex-start;
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow: clip;
+    /* Room for the clip and the tilt inside the clipped edge. */
+    margin: 0 0 0 -0.4em;
+    padding: 0.8em 0.4em 0.3em;
+    box-sizing: border-box;
+    width: min(21.8em, 47vw);
+  }
+
+  .gb-print-play:not(.gb-print) > * {
+    box-sizing: border-box;
+    width: 100%;
+    margin-top: 0;
+  }
+
+  .gb-print-play > .gb-print-line {
+    margin-top: 0.45em;
   }
 
   .gb-print-play .gb-print {
@@ -3049,6 +3077,17 @@ body.gb-hud-paper .gb-ruled {
     line-height: 1.2;
   }
 
+  /* (ninth, Z-18) A narrower grade ("A+", the word read out) clear of a title of two lines, and room round the file to
+     play next for its focus ring, which lay over the row above. */
+  .gb-menu-files:has(> .gb-again) .gb-best {
+    margin-left: 0.7em;
+  }
+
+  .gb-menu-files:has(> .gb-again) > button[data-next]:nth-of-type(n) {
+    margin: 3px 0 6px;
+  }
+
+  .gb-menu-files:has(> .gb-again) .gb-best-word,
   .gb-menu-files:has(> .gb-again) .gb-best-points {
     position: absolute;
     width: 1px;

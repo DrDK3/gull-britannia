@@ -13,7 +13,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Mission2 } from '../../src/gull/game/m2';
 import { Mode } from '../../src/gull/game/gull';
-import { REVIEW_SEEDS, Stranger, layFile } from './stranger';
+import { REVIEW_SEEDS, Stranger, TAIL_S, layFile } from './stranger';
 
 describe('the stranger finishes File 2 by a strike (W-3)', () => {
   it('signals the Wing, flies the run, drops on "now", takes the Order in the confusion and delivers it', () => {
@@ -49,6 +49,8 @@ describe('the stranger finishes File 2 by a strike (W-3)', () => {
       expect(at.deliver, told).toBeGreaterThan(at.document!);
       expect(m.completed || m.finished, told).toBe(true);
       expect(m.outcome, told).toBe('complete');
+      expect(s.tail, `${told}: the tail`).toBeLessThanOrEqual(TAIL_S);
+      expect(s.tail, told).toBeGreaterThan(0);
       expect(outside, `${told}: a drop with the column outside the white lines`).toBe(0);
       expect(amongTheMen, `${told}: on its feet at the column`).toBe(0);
       expect(at.strikeRungs, `${told}: a rung before the strike`).toBe(0);

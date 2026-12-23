@@ -112,7 +112,7 @@ const PIPE_MID_C = (PIPES.c0 + PIPES.c1) / 2;
 /** (wayin) Over the desk: this close along the pipe to the log, a drop lands on it (m). */
 export const OVER_DESK = 0.25;
 /** The sheet waits for the file's last lines to be read, this long after the wheel is home at most (seconds). */
-export const LAST_WORDS_S = 20;
+export const LAST_WORDS_S = 23;
 /** (wayin) Out in the river with the wheel, past her bow: this far forward a flight to Mrs Wimbush keeps out of every
  * man's ears on deck (a, m: 18 m off Borovsky's hatch on the line to her roof). (walkout) 47, not 40: the gull with the
  * wheel turns wide on the wing, and from 40 its turn for the roof came back over her bow within 12 m of the hatch, where
@@ -724,7 +724,7 @@ export class Mission4 extends Mission {
     }
     for (const n of this.npcs) n.phase += dt;
     if (this.objectiveState('supper') === 'active') this.setObjectiveTarget('supper', undefined);
-    if (this.delivered && !this.completed && this.watch.pieceDone() && this.lastWordsRead()) this.completeMission(3);
+    if (this.delivered && !this.completed && this.watch.leaveGiven && this.lastWordsRead()) this.completeMission(1.5);
   }
 
   /** The wheel weighs the gull down: slow and low on the wing, short hops, a slower walk; loud when it flaps. */

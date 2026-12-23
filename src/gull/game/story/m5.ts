@@ -117,6 +117,16 @@ export const M5_STORY: FileStory = {
       lines: [aloud('skipper', 'Morning. Tell her the tide’s on the make.'), say('mother', 'Noted.'), say('mother', 'Now the dog.')],
     },
     {
+      id: 'm5.folded',
+      when: 'On the way out Kulik has his net folded (ninth, Z-10).',
+      lines: [aloud('kulik', 'Eight. Nine. Folded. …Nobody speak to me.')],
+    },
+    {
+      id: 'm5.refold',
+      when: 'A long call by the tower while the net is folded: Kulik loses count (ninth, Z-10).',
+      lines: [aloud('kulik', 'Eight… no. One. Two. …Who was that?'), say('mother', 'It takes him nine folds. That’s two seconds more for you in the circle. Don’t spend them.')],
+    },
+    {
       id: 'm5.second',
       when: 'Mid-river passes on the way out without the wheel: the exchange is put to the return crossing (lastfiles, V-7).',
       lines: [

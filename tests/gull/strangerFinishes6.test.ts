@@ -8,7 +8,7 @@
  * suite's time.
  */
 import { describe, expect, it } from 'vitest';
-import { REVIEW_SEEDS, wholeFile } from './stranger';
+import { REVIEW_SEEDS, TAIL_S, wholeFile } from './stranger';
 
 describe('the stranger finishes File 6 (W-1)', () => {
   it('up the wind low to the College, the warrant on a clear doze, and into Borovsky’s hand before the last ferry', () => {
@@ -22,6 +22,9 @@ describe('the stranger finishes File 6 (W-1)', () => {
     const r = wholeFile('m6', REVIEW_SEEDS[0]!, { cap: 720, deliver: 'ring' });
     expect(r.delivered, `seed ${r.seed}: ${JSON.stringify(r)}`).toBeGreaterThan(0);
     expect(r.outcome, `seed ${r.seed}`).toBe('complete');
+    // (ninth) The ferry, the train, the Marshal and Mr Widger inside the owner's 25 s of the ring.
+    expect(r.tail, `seed ${r.seed}: the tail`).toBeGreaterThan(0);
+    expect(r.tail, `seed ${r.seed}: the tail`).toBeLessThanOrEqual(TAIL_S);
     // (pushback, W-6) It met none in File 6 before; the town answers it on the way: none of a stranger's files goes by unremarked.
     expect(Object.values(r.answers).reduce((a, b) => a + b, 0), `seed ${r.seed}: ${JSON.stringify(r.answers)}`).toBeGreaterThanOrEqual(3);
   }, 900_000);
