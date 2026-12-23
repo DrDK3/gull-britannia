@@ -28,8 +28,8 @@ export const JET_FAR_M = 180;
 export const GLOSS_METAL = 0.5;
 
 // Colours are linear, as the helicopters' are.
-const METAL: RGB = [0.2, 0.208, 0.215];
-const HOT: RGB = [0.115, 0.108, 0.1];
+const METAL: RGB = [0.172, 0.178, 0.185];
+const HOT: RGB = [0.1, 0.093, 0.086];
 const LINE: RGB = [0.05, 0.052, 0.055];
 const DARK: RGB = [0.012, 0.012, 0.013];
 const THROAT: RGB = [0.018, 0.018, 0.019];
@@ -151,7 +151,7 @@ interface Build {
 /** The paint reaches only what stands this far out of the aircraft's middle (m): never its other side. */
 const FRONT = -0.02;
 const MATT = 0;
-const PAINT = 0.15;
+const PAINT = 0.08;
 
 /** A steady number from 0 to 1 for a panel by its place. */
 function hash(i: number, j: number): number {

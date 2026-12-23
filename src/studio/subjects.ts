@@ -678,6 +678,9 @@ export const SHEETS: Record<string, string> = {
   'props-2': 'prop:stand|x|three;prop:stand|x|side;prop:lectern|x|three;prop:refreshments|x|three;prop:pile|x|three;prop:lobster_pot|x|three;prop:lobster_pot|open|three;prop:bollard|x|three;prop:case|x|three;prop:ledge|x|three',
   lamplight: 'prop:lamp|x|three;prop:lamp|lit|three|dusk;prop:lamp|lit|ten|dusk',
   effects: 'fx:splash|x|three|water;fx:rings|x|top|water;fx:wake|x|three|water;fx:dust|x|three;fx:feathers|x|three;fx:burst|x|back;fx:steam|x|side|white;fx:smoke|x|side;fx:trail|x|side;fx:streaks|x|chase|gale',
+  // The Air Regiment's jets, and the plain ones drawn beyond JET_FAR_M (cols=4).
+  jets: 'jet:mig21|x|three;jet:mig21|x|side;jet:mig21|x|below;jet:mig21|x|rear;jet:su7|x|three;jet:su7|x|side;jet:su7|x|below;jet:su7|x|rear;jet:mig17|x|three;jet:mig17|x|side;jet:mig17|x|below;jet:mig17|x|rear',
+  'jets-far': 'jet:mig21|far|three;jet:mig21|far|side;jet:mig21|far|below;jet:mig21|far|rear;jet:su7|far|three;jet:su7|far|side;jet:su7|far|below;jet:su7|far|rear;jet:mig17|far|three;jet:mig17|far|side;jet:mig17|far|below;jet:mig17|far|rear',
   boats: 'boat:dorothy|mud|three|mud;boat:dorothy|mud|rear|mud;boat:dorothy|mud|side|mud;boat:wendy|mud|three|mud;boat:lady|mud|front|mud;boat:dorothy|float|close|water',
   'gull-flap': 'gull|flap@0.05;gull|flap@0.15;gull|flap@0.25;gull|flap@0.35;gull|flap@0.45;gull|flap@0.55;gull|flap@0.65;gull|flap@0.75;gull|flap@0.85;gull|flap@0.95',
 };
