@@ -46,6 +46,12 @@ So, for everything you do here:
   looked like, build your best reading, put a picture of it in your report under "For the owner", and ask one plain
   question beside it. The lead shows the owner.
 
+The lead's pictures of the place as it is now, at File 3's low water on the lower preset, are in
+`docs/screenshots/kingswear7/` (`before_k_front`, `before_k_south`, `before_k_area`): the club in red brick on a whole
+quay, and behind it and to its right plain grey and white houses with no wall between them and the street. Take your
+"after" pictures from the same eyes ([e, n, h] to [e, n, h]): front (−75, −12, 16) to (8, −12, 6); south
+(−48, −52, 14) to (6, −22, 3); area (−70, −70, 60) to (22, −22, 4).
+
 ## What to build, in this order
 
 ### 1. The club's slipway, on its south side
