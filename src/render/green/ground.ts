@@ -33,8 +33,49 @@ export function setGreenMask(bytes: Uint8Array, nx: number, ny: number, box: THR
   GREEN_UNIFORMS.uGreenBox.value.copy(box);
 }
 
+/**
+ * Gull Britannia (shade; Z-16): the ground in shade is not black. Taking the terms away one at a time under the castle and
+ * from the sea (tools/shade/mk.cjs, `terms`) named two together: the sun's shadow, rightly, and an albedo of three or four
+ * parts in a hundred (the picture's dark pixels, a wood's floor, the paint of a steep bank), which in the sky's light alone
+ * falls below what the eye can read. A wood's floor is leaf litter, moss and ivy, not soot: where no sun falls, ground
+ * darker than litter is lit as litter. It is added to the sky's light only and goes as the sun comes, so no sunlit ground
+ * changes; paving, mown lawn and the foreshore keep their own shade.
+ */
+export const LITTER = {
+  /** Leaf litter's albedo (linear), a dark brown-green. */
+  albedo: [0.085, 0.082, 0.042] as const,
+  /** Ground of at least this albedo's lightness is left alone; the darker it is, the more of the litter shows. */
+  from: 0.075,
+  /** The sun's share on the ground (its light over the albedo's, linear) at which the litter begins to go, and is gone. */
+  sun: [0.03, 0.2] as const,
+} as const;
+
+/** How much litter shows (0 … 1) on ground of albedo lightness `lum` under `sun` (direct light over albedo): for tests. */
+export function litterShare(lum: number, sun: number): number {
+  const t = Math.min(1, Math.max(0, (sun - LITTER.sun[0]) / (LITTER.sun[1] - LITTER.sun[0])));
+  return Math.max(0, 1 - lum / LITTER.from) * (1 - t * t * (3 - 2 * t));
+}
+
+const LITTER_GLSL = /* glsl */ `
+  #include <lights_fragment_end>
+  {
+    // Gull Britannia (shade): leaf litter where no sun falls (LITTER, above).
+    const vec3 LW3 = vec3(0.2126, 0.7152, 0.0722);
+    float litL = dot(diffuseColor.rgb, LW3);
+    float litSun = dot(reflectedLight.directDiffuse, LW3) / max(litL, 1e-4);
+    float litD = max(dot(diffuse, LW3), 1e-3);
+    float litK = max(0.0, 1.0 - litL / (litD * ${LITTER.from.toFixed(4)})) * (1.0 - smoothstep(${LITTER.sun[0].toFixed(3)}, ${LITTER.sun[1].toFixed(3)}, litSun)) * litOn;
+    if (litK > 0.0) {
+      float litN = 0.8 + 0.4 * tn;
+      reflectedLight.indirectDiffuse += litK * litN * irradiance * RECIPROCAL_PI * diffuse * vec3(${LITTER.albedo.map((x) => x.toFixed(4)).join(', ')});
+    }
+  }
+`;
+
 const PAINT = /* glsl */ `
   #include <color_fragment>
+  // Gull Britannia (shade): where the litter may show (LITTER_GLSL): not on lawn, paving or the foreshore.
+  float litOn = 0.0;
   {
     vec2 gp = vec2(vGround.x, -vGround.z);
     // Outside the mask's box nothing is lawn, plot or town, and nothing is a terraced garden either: alpha is 255
@@ -171,6 +212,7 @@ const PAINT = /* glsl */ `
       vec3 under = mix(vec3(0.052, 0.078, 0.028), vec3(0.088, 0.122, 0.04), blot) * (0.85 + 0.3 * tn);
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * under, woodFloor * 0.6);
     }
+    litOn = (1.0 - lawn) * (1.0 - gPaved) * (1.0 - max(mud, fsWet)) * smoothstep(2.6, 3.6, vGround.y);
   }
 `;
 
@@ -181,5 +223,6 @@ export function greenGround(shader: { uniforms: Record<string, THREE.IUniform>; 
   shader.uniforms.uCricket = GREEN_UNIFORMS.uCricket;
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', `#include <common>\nuniform sampler2D uGreen;\nuniform vec4 uGreenBox;\nuniform vec4 uCricket[${CRICKET.length}];`)
-    .replace('#include <color_fragment>', PAINT);
+    .replace('#include <color_fragment>', PAINT)
+    .replace('#include <lights_fragment_end>', LITTER_GLSL);
 }

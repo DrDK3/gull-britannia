@@ -211,3 +211,60 @@ export function customHouseDetails(kit: Kit, base: number, top: number, ring: [n
   F.box(kit, cu, top + 0.9, cv, 1.1, 0.1, 0.7, 0x3a3633);
   for (const du of [-0.25, 0.25]) F.box(kit, cu + du, top + 0.9, cv, 0.22, 0.42, 0.22, 0xa45a3c);
 }
+
+/**
+ * The Newcomen Memorial Engine's house (shade; Z-20, D201): a small electricity substation that was given the engine in
+ * 1963. The sources say that and no more (docs/1967/landmarks.md §12), so every opening here is an estimate: from the
+ * substation, a pair of ledged doors and a louvre over them in the end to Mayor's Avenue and three small metal windows
+ * high on the back; for the engine, a tall glazed opening in the long wall to the gardens, with its cylinder, its timber
+ * beam and the beam's arch head behind the bars, and a tall window in the far end. Drawing only: nothing stands out more
+ * than a hand, and the walls and the roof are the block's own.
+ */
+export function newcomenDetails(kit: Kit, base: number, eaves: number, ring: [number, number][]): void {
+  const thin = kit.thin;
+  const STONE = 0xb9b1a0;
+  const IRON = 0x2b2d2e;
+  const STEEL = 0xdfe0da;
+  const DOOR = 0x2f4a3a;
+  const front = new Front(...facingDir(ring, 147, 20));
+  const back = new Front(...facingDir(ring, 327, 20));
+  const door = new Front(...facingDir(ring, 229, 20));
+  const end = new Front(...facingDir(ring, 46, 20));
+  // A rendered plinth round the foot.
+  for (const F of [front, back, door, end]) F.box(thin, F.length / 2, base - 0.3, 0.02, F.length + 0.08, 0.65, 0.05, 0x6d675d);
+  /** A metal-framed window: a stone surround, dark glass, `across` by `down` panes. */
+  const metal = (F: Front, u: number, sill: number, w: number, h: number, across: number, down: number) => {
+    F.box(thin, u, sill, 0.01, w, h, 0.02, GLASS);
+    for (const s of [-1, 1]) F.box(thin, u + s * (w / 2 + 0.07), sill, 0.04, 0.14, h, 0.08, STONE);
+    F.box(thin, u, sill + h, 0.045, w + 0.4, 0.24, 0.09, STONE);
+    F.box(thin, u, sill - 0.14, 0.07, w + 0.4, 0.14, 0.14, STONE);
+    for (let i = 0; i <= across; i++) F.box(thin, u - w / 2 + 0.02 + ((w - 0.04) * i) / across, sill, 0.05, 0.04, h, 0.03, STEEL);
+    for (let j = 0; j <= down; j++) F.box(thin, u, sill + ((h - 0.04) * j) / down, 0.05, w, 0.04, 0.03, STEEL);
+  };
+  // To the gardens: the engine, behind glass. The plaque is over it (index.ts).
+  const mid = front.length / 2;
+  const sill = base + 0.6;
+  metal(front, mid, sill, 3.0, 2.7, 5, 4);
+  front.box(thin, mid - 0.75, sill, 0.025, 0.72, 1.35, 0.02, 0x4a4d4d);
+  for (const y of [0, 1.27]) front.box(thin, mid - 0.75, sill + y, 0.028, 0.86, 0.08, 0.02, 0x5b5e5d);
+  front.box(thin, mid - 0.75, sill + 1.35, 0.025, 0.06, 0.62, 0.02, IRON);
+  front.box(thin, mid, sill + 2.0, 0.025, 2.5, 0.3, 0.02, 0x7a5c3a, new THREE.Euler(0, 0, 0.07));
+  for (const s of [-1, 1]) front.box(thin, mid + s * 1.2, sill + 1.78 + s * 0.09, 0.028, 0.2, 0.74, 0.02, 0x6b4f31);
+  front.box(thin, mid + 1.2, sill, 0.025, 0.05, 1.85, 0.02, IRON);
+  front.box(thin, mid + 0.1, sill, 0.022, 0.24, 2.0, 0.02, 0x54402b);
+  // To Mayor's Avenue: the substation's doors, a step, and a louvre in the gable.
+  const du = door.length / 2;
+  door.box(thin, du, base, 0.02, 1.9, 2.35, 0.05, STONE);
+  for (const s of [-1, 1]) {
+    door.box(thin, du + s * 0.4, base + 0.04, 0.05, 0.77, 2.12, 0.04, DOOR);
+    for (const y of [0.3, 1.1, 1.85]) door.box(thin, du + s * 0.4, base + y, 0.075, 0.7, 0.12, 0.03, 0x28402f);
+  }
+  door.box(thin, du + 0.09, base + 1.05, 0.09, 0.03, 0.2, 0.05, 0x9a8a55);
+  door.box(thin, du, eaves - 0.55, 0.02, 0.8, 0.75, 0.05, STONE);
+  for (let j = 0; j < 5; j++) door.box(thin, du, eaves - 0.48 + j * 0.12, 0.06, 0.64, 0.05, 0.05, 0x5c605c);
+  // The back's three small high windows, and the far end's tall one.
+  for (const f of [0.2, 0.5, 0.8]) metal(back, back.length * f, base + 2.55, 0.9, 0.75, 3, 2);
+  metal(end, end.length / 2, base + 1.0, 1.1, 2.3, 2, 4);
+  // An iron downpipe at the corner by the doors.
+  back.box(thin, 0.2, base, 0.08, 0.09, eaves - base - 0.1, 0.09, IRON);
+}
