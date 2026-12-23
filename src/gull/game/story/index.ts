@@ -13,17 +13,18 @@ import { M6_STORY } from './m6';
 import { M7_STORY } from './m7';
 import { M8_STORY } from './m8';
 import { REACTIVE } from './reactive';
-import type { BarkPool, CastId, FileId, FileStory, RadioBeat, RadioLine } from './types';
+import { SECOND } from './second';
+import type { BarkPool, CastId, FileId, FileStory, RadioBeat, RadioLine, SecondSitting, Sitting } from './types';
 
 export * from './types';
-export { CAST, CAST_IDS, COMMON_RADIO, COMMON_REMARKS, GENERIC_BARKS, PERSONNEL_FILE, QUIET_VOICES, REACTIVE, STANDING_ORDERS, castFor };
+export { CAST, CAST_IDS, COMMON_RADIO, COMMON_REMARKS, GENERIC_BARKS, PERSONNEL_FILE, QUIET_VOICES, REACTIVE, SECOND, STANDING_ORDERS, castFor };
 export { M1_STORY, M2_STORY, M3_STORY, M4_STORY, M5_STORY, M6_STORY, M7_STORY, M8_STORY };
 
 export const STORY: Record<FileId, FileStory> = { m1: M1_STORY, m2: M2_STORY, m3: M3_STORY, m4: M4_STORY, m5: M5_STORY, m6: M6_STORY, m7: M7_STORY, m8: M8_STORY };
 
 /** Every beat of the campaign by id, the base mission's included. */
 const BEATS = new Map<string, RadioBeat>();
-for (const b of [...Object.values(STORY).flatMap((f) => f.radio), ...COMMON_RADIO]) BEATS.set(b.id, b);
+for (const b of [...Object.values(STORY).flatMap((f) => f.radio), ...Object.values(SECOND).flatMap((f) => f.radio), ...COMMON_RADIO]) BEATS.set(b.id, b);
 
 export function beat(id: string): RadioBeat {
   const b = BEATS.get(id);
@@ -33,6 +34,37 @@ export function beat(id: string): RadioBeat {
 
 export function hasBeat(id: string): boolean {
   return BEATS.has(id);
+}
+
+/** (sitting, D174) The second sitting's words for a file, if it has one. */
+export function secondOf(file: string): SecondSitting | undefined {
+  return (SECOND as Record<string, SecondSitting | undefined>)[file];
+}
+
+/**
+ * (sitting, D174) The beat said for `id` in this sitting: in a second sitting its own (`m1.second.x` for `m1.x`), or
+ * none (undefined) where the second sitting is silent; otherwise the beat itself.
+ */
+export function sittingBeat(id: string, sitting: Sitting): RadioBeat | undefined {
+  if (sitting === 1) return beat(id);
+  const dot = id.indexOf('.');
+  const file = id.slice(0, dot);
+  const s = secondOf(file);
+  if (!s) return beat(id);
+  if (s.silent.includes(id)) return undefined;
+  return BEATS.get(`${file}.second.${id.slice(dot + 1)}`) ?? beat(id);
+}
+
+/** (sitting) A named occasion's first line in a second sitting. */
+export function secondBark(file: FileId, who: CastId, key: string): string {
+  const l = secondOf(file)?.barks[who]?.[key]?.[0];
+  if (!l) throw new Error(`story: no second-sitting bark '${key}' for '${who}' in ${file}`);
+  return l;
+}
+
+/** (sitting) An objective as the sitting words it. */
+export function sittingObjective(file: FileId, id: string, sitting: Sitting): string {
+  return (sitting === 2 ? secondOf(file)?.objectives.find((x) => x.id === id)?.text : undefined) ?? objectiveText(file, id);
 }
 
 /** The text of the `n`th line of a beat. */

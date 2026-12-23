@@ -9,6 +9,7 @@ import { M6_CONDITIONS, Mission6 } from './m6';
 import { M7_CONDITIONS, Mission7 } from './m7';
 import { M8_CONDITIONS, Mission8 } from './m8';
 import type { Mission, MissionConditions } from './mission';
+import { secondOf, type Sitting } from './story';
 import { WEATHERS, weatherConditions, type WeatherId } from './weather';
 import type { World } from './world';
 
@@ -27,9 +28,15 @@ export function conditionsFor(id: string, weather?: WeatherId): MissionCondition
   return id === 'm2' ? M2_CONDITIONS : M1_CONDITIONS;
 }
 
-/** Build an operation in `world` (whose water level is already that of its day). */
-export function createMission(id: string, world: World, seed?: number, weather?: WeatherId): Mission {
-  if (id === 'm1') return new Mission1(world, seed).init();
+/** (sitting, D174) Whether a file has a second sitting: offered once the first is closed. */
+export const hasSecondSitting = (id: string): boolean => secondOf(id) !== undefined;
+
+/**
+ * Build an operation in `world` (whose water level is already that of its day). `sitting` 2 is the file sat again
+ * (story/second.ts); a file with no second sitting is laid as it always is.
+ */
+export function createMission(id: string, world: World, seed?: number, weather?: WeatherId, sitting: Sitting = 1): Mission {
+  if (id === 'm1') return new Mission1(world, seed, sitting).init();
   if (id === 'm2') return new Mission2(world, seed).init();
   if (id === 'm3') return new Mission3(world, seed).init();
   if (id === 'm4') return new Mission4(world, seed).init();

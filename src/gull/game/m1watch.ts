@@ -25,7 +25,7 @@ import { Guard, GuardState, type RoutineStep } from './guard';
 import { ItemState, type Item } from './items';
 import type { M1 } from './m1';
 import type { Mission, Npc, Prop, StealthDirector } from './mission';
-import { M1_STORY, bark, guardLines, pool, remark } from './story';
+import { M1_STORY, bark, guardLines, pool, remark, secondBark, secondOf } from './story';
 import { v3, type V3 } from './world';
 
 const PI = Math.PI;
@@ -36,16 +36,20 @@ const WEST = -PI / 2;
 export const COURIER_BACK = 600;
 /** How long before that Mother gives her warning (s). */
 export const COURIER_WARNING = 120;
+/** (sitting) How far the courier's cry over his carbon carries (m): to the river wall and the bakery corner. */
+export const CARBON_CRY_M = 45;
 const COURIER_WALK = 1.6;
 const COURIER_RUN = 3.3;
 
-export type CourierPhase = 'lunch' | 'returning' | 'at_table' | 'leaving';
+export type CourierPhase = 'lunch' | 'returning' | 'at_table' | 'to_carbon' | 'leaving' | 'done';
 
 /** What the mission must hold for this script (Mission 1 does). */
 export interface M1Stage extends Mission {
   sentry: Guard;
   dispatch: Item;
   pasty: Item;
+  /** (sitting) The courier's carbon, in the second sitting. */
+  carbon?: Item;
 }
 
 export class M1Watch implements StealthDirector {
@@ -133,6 +137,17 @@ export class M1Watch implements StealthDirector {
     c.routineText = c.routineLabels().join(' · ');
     c.lines = { ...c.lines, ...guardLines(pool('m1', 'dunayev')) };
     this.corporal = m.addGuard(c);
+    // (sitting) The second sitting: on duty at the foot of the lane from the start, and the mug on the dispatch, which
+    // is put back whenever it has been knocked off and nobody has taken what was under it.
+    if (m.sitting === 2) {
+      c.offDuty = false;
+      c.guardedItem = m.dispatch;
+      c.routine = this.watchRoutine();
+      c.routineText = c.routineLabels().join(' · ');
+      this.posted = true;
+      this.coverOrdered = true;
+      this.covered = true;
+    }
 
     // The courier, at his lunch beside the kitchen.
     const seat = { e: k.e + 0.4, n: k.n + 2.4 };
@@ -331,7 +346,7 @@ export class M1Watch implements StealthDirector {
           this.warned = true;
           c.speech = { text: bark('m1', 'utkin', 'bill'), t: 3.5 };
           // Only worth saying while there is still a dispatch to lose.
-          if (d.state === ItemState.Placed) m.sayLine('m1.courier_bill');
+          if (d.state === ItemState.Placed || m.carbon?.state === ItemState.Placed) m.sayLine('m1.courier_bill');
         }
         if (left <= this.walkTime()) {
           if (d.state === ItemState.Placed) m.sayLine('m1.courier_walking');
@@ -372,6 +387,14 @@ export class M1Watch implements StealthDirector {
           c.speech = { text: bark('m1', 'utkin', 'collected'), t: 3.5 };
           m.sayLine('m1.compromised');
           m.compromise(4.5);
+        } else if (m.carbon?.state === ItemState.Placed) {
+          // (sitting) Nothing on the table: he has a carbon, and goes back up the lane for it.
+          this.courierPhase = 'to_carbon';
+          const b = m.carbon.home.pos;
+          this.path = [this.at.laneFoot, { e: b.e + 0.9, n: b.n - 0.2 }];
+          c.speech = { text: secondBark('m1', 'utkin', 'again'), t: 4 };
+          m.sayLine('m1.second.courier_back');
+          if (!m.stats.theftDiscovered) m.onTheftDiscovered(m.sentry);
         } else if (d.state !== ItemState.CarriedByGuard && !m.stats.theftDiscovered) {
           // Gone, and nobody has told him. He tells everybody.
           c.speech = { text: bark('m1', 'utkin', 'missing'), t: 4 };
@@ -382,6 +405,24 @@ export class M1Watch implements StealthDirector {
         }
         break;
       }
+      // (sitting) Back up the lane for his carbon: there, it goes in his satchel, and one copy is all he needs.
+      case 'to_carbon': {
+        const to = this.path[0];
+        if (to) {
+          this.walk(to, this.courierRecalled ? COURIER_RUN : COURIER_WALK, dt);
+          break;
+        }
+        if (m.carbon?.state === ItemState.Placed) {
+          m.carbon.take();
+          c.speech = { text: bark('m1', 'utkin', 'collected'), t: 3.5 };
+          m.sayLine('m1.compromised');
+          m.compromise(4.5);
+        }
+        this.courierPhase = 'done';
+        break;
+      }
+      case 'done':
+        break;
       case 'leaving': {
         this.leaveTimer += dt;
         d.pos = v3(c.pos.e + Math.sin(c.yaw) * 0.2, c.pos.n + Math.cos(c.yaw) * 0.2, c.pos.h + 1.0);
@@ -404,10 +445,47 @@ export class M1Watch implements StealthDirector {
     }
   }
 
+  /** (sitting) One step along his path at `speed`. */
+  private walk(to: { e: number; n: number }, speed: number, dt: number): void {
+    const c = this.courier;
+    const de = to.e - c.pos.e;
+    const dn = to.n - c.pos.n;
+    const dist = Math.hypot(de, dn);
+    if (dist < 0.15) {
+      this.path.shift();
+      return;
+    }
+    const s = Math.min(dist, speed * dt);
+    c.pos.e += (de / dist) * s;
+    c.pos.n += (dn / dist) * s;
+    c.pos.h = this.g(c.pos);
+    c.yaw = Math.atan2(de, dn);
+    c.moving = true;
+  }
+
+  /** (sitting) When a noise last fetched them: Mrs Pascoe's shout (counted by the mission) or the courier's. */
+  private cryAt = -Infinity;
+  private shoutsHeard = 0;
+
+  lastCry(shouts: number): number {
+    if (shouts > this.shoutsHeard) this.cryAt = this.m.elapsed;
+    this.shoutsHeard = shouts;
+    return this.cryAt;
+  }
+
+  /** (sitting) His carbon has gone from beside him: he says so, and every soldier on the cove comes to see. */
+  carbonCry(): void {
+    const c = this.courier;
+    c.speech = { text: secondBark('m1', 'utkin', 'carbon'), t: 4 };
+    this.m.sfx('huh', c.pos, 2, 0.9);
+    this.m.emitNoise(v3(c.pos.e, c.pos.n, c.pos.h + 1.6), CARBON_CRY_M, 'shout');
+    this.cryAt = this.m.elapsed;
+  }
+
   // ------------------------------------------------------------------ the review, when it went wrong
 
   compromisedDebrief(): string {
-    const d = M1_STORY.debrief;
+    const d = this.m.sitting === 2 ? secondOf('m1')!.debrief : M1_STORY.debrief;
     return this.courierRecalled ? d.alt![0]!.text : d.compromised;
   }
 

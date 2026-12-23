@@ -230,6 +230,36 @@ export interface FileStory {
   signs?: string;
 }
 
+/** Which sitting of a file this is: the first, or the second (D174), with what the garrison learned from the first. */
+export type Sitting = 1 | 2;
+
+/**
+ * (sitting, D174) A file sat a second time: the words that differ. The mission is the first sitting's with a few
+ * things of the garrison's changed; whatever is not here is said as in the first sitting. A beat whose id is
+ * `m1.second.x` is said in place of `m1.x` (`sittingBeat`, index.ts), and those in `silent` are not said at all: a
+ * lesson the player has had, or a line that is no longer true.
+ */
+export interface SecondSitting {
+  /** One line for the list of operations. */
+  blurb: string;
+  /** The card shown before play: what the garrison has changed, in a short paragraph; then what is wanted. */
+  brief: string;
+  orders: string[];
+  dossier: string;
+  /** Objectives of the second sitting's own, or worded for it. */
+  objectives: ObjectiveText[];
+  toasts?: Record<string, string>;
+  radio: RadioBeat[];
+  silent: readonly string[];
+  /** Lines said aloud on occasions of its own, by who says them. */
+  barks: Partial<Record<CastId, Record<string, string[]>>>;
+  debrief: Debrief;
+  intercept: Intercept;
+  committee: CommitteeRemark[];
+  /** The line under a Compromised review's grade. */
+  lost: string;
+}
+
 /** Something the player did that nobody asked for, and that somebody noticed. */
 export interface ReactiveMoment {
   id: string;

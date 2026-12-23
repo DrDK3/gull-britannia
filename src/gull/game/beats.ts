@@ -185,6 +185,8 @@ export class FileBeats {
   private fileOne(h: Happening[], t: number): void {
     const m = this.m;
     const g = m.gull;
+    // (sitting) All of this is the first Saturday's: who is who, and a new boy graded from a chimney.
+    if (m.sitting === 2) return;
     if (g.isAirborne() && this.dist(HOTEL) < 40) this.play('m1.wing_watch');
     const sentry = m.guards.find((x) => x.id === 'borovsky');
     const paper = m.items.find((x) => x.kind === 'dispatch');
