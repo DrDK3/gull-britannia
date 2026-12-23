@@ -26,9 +26,14 @@
  * The Floating Bridge's bar by the slip stands with its floor 0.4 to 1 m under the ground about it in the data, so the
  * wall's rule draws no window and no door on it at all: it has a door under its name and a sash in every other bay
  * until its heights are put right at a bake (reports/backlog.md, O-69).
+ * Kingswear's Steam Packet is a house of a row drawn level up a rising street: where it stands the pavement is over
+ * a metre above the row's ground floor, so the wall's rule draws it no door and no ground-floor window. It has a door
+ * up from the pavement in the pier between its two windows (`door: 'pier'`) and a bar window either side of it, each
+ * stopped under the sills of the wall's own windows above (`SASH_UNDER_M`).
  */
 import * as THREE from 'three';
 import { baysFor } from '../fabric/bays';
+import { SILL_F } from '../fabric/streetFit';
 import { insideRing, type Kit } from '../landmarks';
 import { Front, ccw } from './front';
 import type { Placed, SignSpec } from './signs';
@@ -45,10 +50,11 @@ export interface InnSign {
   /** What is chalked on the blackboard by the wall: two or three short lines. */
   chalk: readonly string[];
   /**
-   * Joinery drawn on the front where the wall's own rule draws none: a door in the bay at the sign's end or in the
-   * middle bay, in this paint, and a sash in every other bay (`sashes`). The bays are the wall's own (fabric/bays.ts).
+   * Joinery drawn on the front where the wall's own rule draws none: a door in the bay at the sign's end, in the
+   * middle bay, or in the pier between the two middle bays (where the next floor's windows come down past a door's
+   * head), in this paint, and a sash in every other bay (`sashes`). The bays are the wall's own (fabric/bays.ts).
    */
-  joinery?: { door: 'end' | 'middle'; paint: number; sashes?: boolean };
+  joinery?: { door: 'end' | 'middle' | 'pier'; paint: number; sashes?: boolean };
 }
 
 /** The name painted out on the Dolphin's old board. */
@@ -86,7 +92,7 @@ export const INN_SIGNS: readonly InnSign[] = [
   // pub guide's and a travel guide's all fall in the terrace on the hill side of Fore Street that faces the station,
   // 60 m up from the Square (docs/1967/kingswear.md §3): the house of that row between the two points (E: which
   // house of the row to within one; the row is cut by rule, not by its real party walls).
-  { ...STEAM_PACKET, picture: 'packet', chalk: ['TRAIN TEAS', 'BEDS'] },
+  { ...STEAM_PACKET, picture: 'packet', chalk: ['TRAIN TEAS', 'BEDS'], joinery: { door: 'pier', paint: 0x1c2b3f, sashes: true } },
   { text: 'SHIP INN', at: [76.1, 56.2], face: 315, picture: 'ship', chalk: ['CRAB', 'CIDER', 'QUIZ FRIDAY'] },
 ];
 
@@ -105,6 +111,17 @@ const BRASS = 0xb9953f;
 /** A drawn door's leaf (m) and a drawn sash (its sill over the ground, its height at the most and the least). */
 export const JOINERY_DOOR = { w: 0.9, h: 1.98, step: 0.1 } as const;
 export const JOINERY_SASH = { w: 1.05, sill: 0.85, h: 1.25, least: 0.8 } as const;
+/** A drawn sash's head stops this far (m) under the sills of the wall's own windows over it. */
+export const SASH_UNDER_M = 0.4;
+
+/**
+ * The sills (m ODN) of the lowest row of the wall's own windows that stands whole over ground at `g`: the wall draws
+ * no window whose sill the ground has reached (src/render/fabric/facade.ts), so a drawn sash goes under this row.
+ */
+export function rowOver(lines: { datum: number; storey: number }, g: number): number {
+  const k = Math.ceil((g + 0.3 - lines.datum) / lines.storey - SILL_F);
+  return lines.datum + (k + SILL_F) * lines.storey;
+}
 
 /**
  * The board hangs square to the wall: its picture is `wide` across (out from the wall) and `high`, its middle `out`
@@ -428,7 +445,7 @@ export function buildInnSigns<B extends InnSite>(
   boardFeet: (text: string) => number | undefined,
   eavesOf?: (b: B) => number | undefined,
   /** The inn's own house where its outline is drawn as a row of houses: its front (./inns.ts houseFront) and eaves. */
-  houseOf?: (b: B, inn: InnSign) => { front: [[number, number], [number, number]]; eaves: number } | undefined,
+  houseOf?: (b: B, inn: InnSign) => { front: [[number, number], [number, number]]; eaves: number; lines?: { datum: number; storey: number } } | undefined,
 ): InnSignPlaced[] {
   const done: InnSignPlaced[] = [];
   for (const inn of INN_SIGNS) {
@@ -469,8 +486,8 @@ export function buildInnSigns<B extends InnSite>(
     let sashes = 0;
     let doorU: number | undefined;
     if (inn.joinery && bays) {
-      const bay = inn.joinery.door === 'middle' ? Math.floor(bays / 2) : u < L / 2 ? 0 : bays - 1;
-      const ud = (bay + 0.5) * bw;
+      const bay = inn.joinery.door === 'end' ? (u < L / 2 ? 0 : bays - 1) : Math.floor(bays / 2);
+      const ud = inn.joinery.door === 'pier' && bays > 1 ? Math.round(bays / 2) * bw : (bay + 0.5) * bw;
       doorU = ud;
       const gD = Math.max(...[-0.45, 0, 0.45].map((d) => ground(...F.en(ud + d, 0.3))));
       door(kit, F, ud, gD, inn.joinery.paint);
@@ -478,10 +495,13 @@ export function buildInnSigns<B extends InnSite>(
       doorAt = { e: Math.round(de * 10) / 10, n: Math.round(dn * 10) / 10, g: Math.round(gD * 100) / 100 };
       if (inn.joinery.sashes) {
         for (let k = 0; k < bays; k++) {
-          if (k === bay) continue;
+          if (k === bay && ud === (bay + 0.5) * bw) continue;
           const us = (k + 0.5) * bw;
-          const sill = Math.max(...[-0.5, 0.5].map((d) => ground(...F.en(us + d, 0.3)))) + JOINERY_SASH.sill;
-          const h = Math.min(JOINERY_SASH.h, (by ?? Infinity) - 0.2 - sill);
+          const gs = Math.max(...[-0.5, 0.5].map((d) => ground(...F.en(us + d, 0.3))));
+          const sill = gs + JOINERY_SASH.sill;
+          // Under the name board, and under the wall's own windows where a floor of them stands over this one.
+          const under = own?.lines ? rowOver(own.lines, gs) - SASH_UNDER_M : Infinity;
+          const h = Math.min(JOINERY_SASH.h, (by ?? Infinity) - 0.2 - sill, under - sill);
           if (h < JOINERY_SASH.least) continue;
           sashOn(kit, F, us, sill, h);
           sashes++;

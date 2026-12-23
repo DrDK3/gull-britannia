@@ -7,12 +7,13 @@
  */
 import { describe, expect, it } from 'vitest';
 import { WALL_ANCHORS } from '../../src/render/dressing/plan';
-import { fitBuilding, type P2 } from '../../src/render/fabric/streetFit';
+import { SILL_F, fitBuilding, type P2 } from '../../src/render/fabric/streetFit';
 import { planTerrace } from '../../src/render/fabric/terrace';
 import { landmarkFor } from '../../src/render/landmarks';
 import { INNS, buildLandmarks67 } from '../../src/render/landmarks67';
 import { Front } from '../../src/render/landmarks67/front';
-import { FRONT_BULGE_M, INN_SIGNS, STEAM_PACKET, houseFront, type TerraceHouse } from '../../src/render/landmarks67/inns';
+import { baysFor } from '../../src/render/fabric/bays';
+import { FRONT_BULGE_M, INN_SIGNS, JOINERY_DOOR, JOINERY_SASH, SASH_UNDER_M, STEAM_PACKET, houseFront, rowOver, type TerraceHouse } from '../../src/render/landmarks67/inns';
 import { inside } from '../../src/render/layout67/plan';
 import { realTownData } from '../fabric/realData';
 
@@ -96,6 +97,25 @@ describe('the Steam Packet Inn, Kingswear', () => {
     for (const s of [...lm.stats.boards, ...(lm.stats.innSigns ?? [])]) {
       if (s.text === STEAM_PACKET.text) expect(Math.hypot(s.e - OLD[0], s.n - OLD[1])).toBeGreaterThan(40);
     }
+    // A door up from the pavement in the pier between the house's two windows (the wall's rule gives it none: the
+    // row is drawn level and the street has risen over its ground floor), its head under the name board.
+    expect(hung.door).toBeDefined();
+    const [du, dv] = F.uv(hung.door!.e, hung.door!.n);
+    expect(Math.abs(dv)).toBeLessThan(0.05);
+    const bays = baysFor(F.length);
+    expect(bays.n).toBe(2);
+    expect(du).toBeCloseTo(F.length / 2, 1);
+    // Clear of the windows either side: a window is 1.2 m wide at most, in the middle of its bay.
+    expect(JOINERY_DOOR.w / 2 + 0.11).toBeLessThan(bays.w / 2 - 0.6);
+    // The pavement is over the ground floor's sills here, which is why the wall draws that floor nothing.
+    expect(hung.door!.g).toBeGreaterThan(house.lines.datum + SILL_F * house.lines.storey);
+    // A bar window either side of the door, each whole under the sills of the first floor's windows.
+    expect(hung.sashes).toBe(2);
+    const over = rowOver(house.lines, hung.door!.g);
+    expect(over).toBeCloseTo(house.lines.datum + (1 + SILL_F) * house.lines.storey, 6);
+    expect(hung.door!.g + JOINERY_SASH.sill + JOINERY_SASH.least).toBeLessThan(over - SASH_UNDER_M);
+    const board = lm.stats.boards.find((x) => x.text === STEAM_PACKET.text)!;
+    expect(hung.door!.g + JOINERY_DOOR.step + JOINERY_DOOR.h + 0.11).toBeLessThan(board.h);
     // The Ship Inn is where it was.
     expect(lm.stats.modelled).toEqual(expect.arrayContaining(['ship inn', 'steam packet inn']));
   });

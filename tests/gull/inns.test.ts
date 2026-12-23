@@ -131,13 +131,13 @@ describe('the inns of 1967', () => {
       expect(p.door, s.text).toBeDefined();
       expect(edgeDistance(b.r, [p.door!.e, p.door!.n]), s.text).toBeLessThan(0.08);
       expect(p.door!.g, s.text).toBeCloseTo(about(...s.at), 2);
-      const board = (lm.stats.innBoards ?? []).find((x) => x.text === s.text)!;
+      const board = ((lm.stats.innBoards ?? []).find((x) => x.text === s.text) ?? lm.stats.boards.find((x) => x.text === s.text))!;
       expect(p.door!.g + JOINERY_DOOR.step + JOINERY_DOOR.h + 0.11, s.text).toBeLessThan(board.h);
       // The sign is not hung in the doorway: its foot is over the door's head.
       expect(p.h, s.text).toBeGreaterThan(p.door!.g + JOINERY_DOOR.step + JOINERY_DOOR.h);
       if (s.joinery.sashes) expect(p.sashes, s.text).toBeGreaterThanOrEqual(3);
     }
-    expect(INN_SIGNS.filter((s) => s.joinery).map((s) => s.text)).toEqual(['FLOATING BRIDGE INN', 'THE DOLPHIN']);
+    expect(INN_SIGNS.filter((s) => s.joinery).map((s) => s.text)).toEqual(['FLOATING BRIDGE INN', 'THE DOLPHIN', 'STEAM PACKET INN']);
     // The bar by the slip is painted as the inn it belongs to, and its line moves no height (so no bake).
     const bar = LISTED_HOUSES.find((h) => h.k === 3174)!;
     expect(bar).toBeDefined();

@@ -286,7 +286,7 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
   // painted-out board and the landlord's notice (./inns.ts). Drawing only.
   const innSigns = buildInnSigns(kit, input.buildings, signs, input.ground, (text) => (innBoards.find((x) => x.text === text) ?? boards.find((x) => x.text === text))?.h, (b) => input.storeys?.(b)?.eaves, (b, inn) => {
     const own = innHouse(b, inn.at[0], inn.at[1], inn.face);
-    return own && { front: own.front, eaves: own.h.lines.eaves };
+    return own && { front: own.front, eaves: own.h.lines.eaves, lines: own.h.lines };
   });
 
   // ---- Lettering on buildings drawn elsewhere.
