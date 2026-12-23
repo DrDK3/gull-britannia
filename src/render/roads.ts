@@ -271,6 +271,19 @@ export const TAR_PLACES: readonly { at: readonly [number, number]; r: number; na
   { at: [140, 130], r: 30, name: "Kingswear's Fore Street above the station" },
   { at: [225, 186], r: 30, name: 'the Brixham Road junction' },
 ];
+/**
+ * Gull Britannia: (hollows; `clearStrips`) a road's strip is read against the ground's triangles this often along (m), at
+ * this many places each side of its line, and the turf is kept this far under it (m).
+ */
+const STRIP_READ_M = 0.75;
+const STRIP_ACROSS = 3;
+const STRIP_UNDER_M = 0.02;
+/** Gull Britannia: (hollows) a corner of the ground may be dug to about this far (m) under the tar it is cleared from. */
+const STRIP_DIG_M = 0.4;
+/** Gull Britannia: (hollows) a point under a road's own strip or this far beyond it (m), and under no lower road's, is that road's: it is lowered by STRIP_HELD_M at most, any other by STRIP_FREE_M. */
+const STRIP_HOLD_M = 2;
+const STRIP_HELD_M = 0.1;
+const STRIP_FREE_M = 1.5;
 /** Gull Britannia: (roads) a road's corridor yields to another road's own strip: this far (m) is added to its distance. */
 const CORRIDOR_TIER = 1000;
 /** Gull Britannia: (roads) the narrowest pavement drawn (m): an old street's footway between the kerb and the house fronts. */
@@ -450,6 +463,8 @@ const CLASS_LIFT: Record<string, number> = { p: 0.035, s: 0.03, t: 0.025, u: 0.0
 export const JOINT_M = 1;
 export const JOINT_EASE_M = 12;
 export const JOINT_EASE_PER_M = 30;
+/** Gull Britannia: (hollows) an end carried on to a road by `joinNearEnds` is eased to it by no more than this (m). */
+const JOINT_CARRIED_M = 0.6;
 const JOINT_RANK: Record<string, number> = { p: 6, s: 5, t: 4, u: 3, r: 2, l: 2, v: 1 };
 
 export class RoadNetwork {
@@ -471,10 +486,19 @@ export class RoadNetwork {
    */
   private readonly far: (e: number, n: number) => number;
 
+  /** Gull Britannia: (hollows) whether `joinNearEnds` carried this end of a road (sample k, the first or the last) on from the data's. */
+  private readonly carriedEnd: (p: Profile, k: number) => boolean;
+
   constructor(data: RoadsData, ground: (e: number, n: number) => number, private readonly town?: GroundGrid, far?: (e: number, n: number) => number) {
     const S = ROAD_STYLE;
     this.far = far ?? ground;
+    const asData = data.roads;
     data = { ...data, roads: joinNearEnds(data.roads) };
+    // Gull Britannia: (hollows) which ends the drawing carried on to a road the data stops short of.
+    this.carriedEnd = (p, k) => {
+      const q = asData[p.src]!.l[k === 0 ? 0 : asData[p.src]!.l.length - 1]!;
+      return Math.hypot(p.e[k]! - q[0], p.n[k]! - q[1]) > 0.01;
+    };
     this.lines = data.roads;
     // Junctions of the roads (not the footpaths): where three or more road ends or through-vertices meet. Each
     // keeps the widest reach (half carriageway and a pavement) of the roads that meet there.
@@ -817,29 +841,100 @@ export class RoadNetwork {
       else joints.set(r, [a]);
     });
     const bare = (a: End) => a.p.h[a.k]! - (CLASS_LIFT[a.p.c] ?? 0);
-    // Every joint's level first, from the profiles as smoothed: a piece with a joint at each end is eased to both.
-    const moves: { a: End; d: number }[] = [];
-    for (const list of joints.values()) {
-      if (new Set(list.map((a) => a.p)).size < 2) continue;
-      const top = Math.max(...list.map((a) => JOINT_RANK[a.p.c]!));
-      const main = list.filter((a) => JOINT_RANK[a.p.c] === top);
-      const level = main.reduce((sum, a) => sum + bare(a), 0) / main.length;
-      for (const a of list) {
-        const d = level - bare(a);
-        if (Math.abs(d) >= 0.02) moves.push({ a, d });
+    // Gull Britannia: (hollows) a joint's ends may lie on the middle of another road's piece, which then sets its level.
+    const jointed = new Set<string>();
+    const groups = [...joints.values()].map((list) => ({ list, through: this.throughRoad(list[0]!.p.e[list[0]!.k]!, list[0]!.p.n[list[0]!.k]!, list.map((a) => a.p)) }));
+    for (const g of groups) {
+      // An end carried on to a road by the drawing alone, and well off its level, stops at the foot of the road's wall:
+      // Sandquay's yard has four such lanes, 0.9 to 2.6 m under Sandquay Road, and no ramp up to it.
+      const a = g.list[0]!;
+      if (g.through && this.carriedEnd(a.p, a.k) && Math.abs(g.through.at(a.p.e[a.k]!, a.p.n[a.k]!)! - bare(a)) > JOINT_CARRIED_M) g.through = undefined;
+      if (g.through || g.list.length > 1) for (const x of g.list) jointed.add(`${this.profiles.indexOf(x.p)}:${x.k}`);
+    }
+    // Every joint's level first, from the profiles as they are: a piece with a joint at each end is eased to both. An end
+    // eased moves the middle another road ends on, so the joints on a road's middle are gone round again until they lie.
+    for (let pass = 0; pass < 6; pass++) {
+      const moves: { a: End; d: number }[] = [];
+      for (const { list, through } of groups) {
+        let level: number;
+        if (through) level = through.at(list[0]!.p.e[list[0]!.k]!, list[0]!.p.n[list[0]!.k]!)!;
+        else {
+          if (new Set(list.map((a) => a.p)).size < 2) continue;
+          const top = Math.max(...list.map((a) => JOINT_RANK[a.p.c]!));
+          const main = list.filter((a) => JOINT_RANK[a.p.c] === top);
+          level = main.reduce((sum, a) => sum + bare(a), 0) / main.length;
+        }
+        for (const a of list) {
+          const d = level - bare(a);
+          if (Math.abs(d) >= 0.02) moves.push({ a, d });
+        }
+      }
+      if (!moves.length) break;
+      for (const { a, d } of moves) {
+        const p = a.p;
+        const N = p.h.length;
+        const reach = Math.min(Math.max(JOINT_EASE_M, Math.abs(d) * JOINT_EASE_PER_M), p.s[N - 1]! * (jointed.has(`${this.profiles.indexOf(p)}:${a.k === 0 ? N - 1 : 0}`) ? 0.5 : 1));
+        for (let k = 0; k < N; k++) {
+          if (p.drape?.[k]) continue;
+          const x = Math.abs(p.s[k]! - p.s[a.k]!) / reach;
+          if (x >= 1) continue;
+          p.h[k] = p.h[k]! + d * (0.5 + 0.5 * Math.cos(Math.PI * x));
+        }
       }
     }
-    for (const { a, d } of moves) {
-      const p = a.p;
-      const N = p.h.length;
-      const reach = Math.min(Math.max(JOINT_EASE_M, Math.abs(d) * JOINT_EASE_PER_M), p.s[N - 1]! * 0.5);
-      for (let k = 0; k < N; k++) {
-        if (p.drape?.[k]) continue;
-        const x = Math.abs(p.s[k]! - p.s[a.k]!) / reach;
-        if (x >= 1) continue;
-        p.h[k] = p.h[k]! + d * (0.5 + 0.5 * Math.cos(Math.PI * x));
+  }
+
+  /**
+   * Gull Britannia: (hollows; O-73) the road whose middle (not within JOINT_M of either of its ends) a joint at (e, n)
+   * lies on, inside its carriageway: the most important, then the nearest. `at` is its level at a point on its
+   * strip less its class's lift, undefined off it. Undefined where the joint is on no road's middle, or on a draped or
+   * raised one's.
+   */
+  private throughRoad(e: number, n: number, not: readonly Profile[]): { p: Profile; at: (e: number, n: number) => number | undefined } | undefined {
+    let best: Profile | undefined;
+    let bd = Infinity;
+    const C = RoadNetwork.CELL;
+    const ci = Math.floor(e / C);
+    const cj = Math.floor(n / C);
+    for (let di = -1; di <= 1; di++) {
+      for (let dj = -1; dj <= 1; dj++) {
+        const list = this.index.get((ci + di) * 100003 + cj + dj);
+        if (!list) continue;
+        for (let q = 0; q < list.length; q += 2) {
+          const p = this.profiles[list[q]!]!;
+          if (!p.carved || JOINT_RANK[p.c] === undefined || not.includes(p)) continue;
+          const k = list[q + 1]!;
+          if (p.drape?.[k]) continue;
+          const ve = e - p.e[k]!;
+          const vn = n - p.n[k]!;
+          const along = ve * p.de[k]! + vn * p.dn[k]!;
+          const lat = Math.abs(-ve * p.dn[k]! + vn * p.de[k]!);
+          if (Math.abs(along) > p.ds * 0.6 || lat > p.w) continue;
+          const s = p.s[k]! + along;
+          if (s < JOINT_M || s > p.s[p.s.length - 1]! - JOINT_M) continue;
+          const d = Math.hypot(along, lat) - 100 * JOINT_RANK[p.c]!;
+          if (d >= bd) continue;
+          bd = d;
+          best = p;
+        }
       }
     }
+    return best && { p: best, at: (pe, pn) => RoadNetwork.stripLevel(best, pe, pn) };
+  }
+
+  /** Gull Britannia: (hollows) the level of road `p`'s carriageway at (e, n) less its class's lift, undefined off it. */
+  private static stripLevel(p: Profile, e: number, n: number): number | undefined {
+    let bk = -1;
+    let bd = Infinity;
+    for (let k = 0; k < p.h.length; k++) {
+      const d = Math.hypot(e - p.e[k]!, n - p.n[k]!);
+      if (d < bd) [bd, bk] = [d, k];
+    }
+    const ve = e - p.e[bk]!;
+    const vn = n - p.n[bk]!;
+    const along = ve * p.de[bk]! + vn * p.dn[bk]!;
+    if (Math.abs(along) > p.ds || Math.abs(-ve * p.dn[bk]! + vn * p.de[bk]!) > p.w) return undefined;
+    return RoadNetwork.levelAlong(p, bk, along) - (CLASS_LIFT[p.c] ?? 0);
   }
 
   /**
@@ -1910,6 +2005,167 @@ export class RoadNetwork {
   }
 
   /**
+   * Gull Britannia: (hollows; O-73) no turf over the tar. The town's ground is drawn as the straight triangles between
+   * points 4 m apart, and a road's strip lies closer than that to what is beside it: a triangle with one corner on the
+   * next road's level, or either side of a hollow in the road, passes over the tar between its corners though every
+   * corner is where `carve` meant it. Here every carved strip is read as it is drawn (every STRIP_READ_M along, seven
+   * readings across) against those triangles, and where the turf is over the highest strip there, the triangle's corners
+   * are lowered, never raised, by the least that clears it: each in proportion to its weight at the reading and to how
+   * far it stands over the tar, so a corner already at the lower road's level is hardly dug. A corner that is another
+   * road's own ground gives only STRIP_HELD_M: cleared whole, the turf went from the lower roads and 350 m of the
+   * upper ones stood over nothing (Kingswear's contour roads), so where two roads lie a storey apart in one cell some turf
+   * is left on the lower one's edge. What a strip hides (a lower road under a higher one's tar) asks for nothing. An
+   * upper road's edge left over the lowered ground has its face (`mesh`). Called where `clearTar` is and after it, in src/render/dart.ts and in the tests' real town. Returns how many
+   * points it lowered.
+   */
+  clearStrips(values: Float32Array, railBed?: Uint8Array): number {
+    const t = this.town;
+    if (!t) return 0;
+    /** Readings where the turf is over the strip: three corners, their weights, and the level to be under. */
+    const at: number[] = [];
+    const wt: number[] = [];
+    const top: number[] = [];
+    const corners = (e: number, n: number): [number, number, number, number, number, number] | undefined => {
+      const x = (e - t.e0) / t.cell - 0.5;
+      const y = (n - t.n0) / t.cell - 0.5;
+      const i = Math.floor(x);
+      const j = Math.floor(y);
+      if (i < 0 || j < 0 || i > t.nx - 2 || j > t.ny - 2) return undefined;
+      const fx = x - i;
+      const fy = y - j;
+      const v = j * t.nx + i;
+      // The two triangles of a cell, as the ground's mesh has them (src/render/fabric/groundFit.ts, `drawnGround`).
+      return fx + fy <= 1 ? [v, v + 1, v + t.nx, 1 - fx - fy, fx, fy] : [v + 1, v + t.nx + 1, v + t.nx, 1 - fy, fx + fy - 1, 1 - fx];
+    };
+    for (const [pi, p] of this.profiles.entries()) {
+      if (!p.carved || p.c === 'f' || p.c === 'w') continue;
+      const N = p.h.length;
+      for (let k = 0; k + 1 < N; k++) {
+        if (p.drape?.[k] && p.drape[k + 1]) continue;
+        if (p.raised?.[k] || p.raised?.[k + 1]) continue;
+        const m = Math.max(1, Math.ceil((p.s[k + 1]! - p.s[k]!) / STRIP_READ_M));
+        for (let q = 0; q < m; q++) {
+          const f = (q + 0.5) / m;
+          const e0 = p.e[k]! + (p.e[k + 1]! - p.e[k]!) * f;
+          const n0 = p.n[k]! + (p.n[k + 1]! - p.n[k]!) * f;
+          const le = -(p.dn[k]! * (1 - f) + p.dn[k + 1]! * f);
+          const ln = p.de[k]! * (1 - f) + p.de[k + 1]! * f;
+          const h = p.h[k]! + (p.h[k + 1]! - p.h[k]!) * f;
+          const kq = f < 0.5 ? k : k + 1;
+          for (let x = -STRIP_ACROSS; x <= STRIP_ACROSS; x++) {
+            const side = x > 0 ? 1 : -1;
+            const ws = side > 0 ? p.wl[kq]! : p.wr[kq]!;
+            const paved = Math.abs(x) === STRIP_ACROSS && this.pavementDrawn(pi, side, kq);
+            const off = Math.abs(x) === STRIP_ACROSS ? (paved ? ws + (side > 0 ? p.pl[kq]! : p.pr[kq]!) : ws) + 0.1 : (ws * Math.abs(x)) / (STRIP_ACROSS - 1);
+            const e = e0 + le * off * side;
+            const n = n0 + ln * off * side;
+            const c = corners(e, n);
+            if (!c) continue;
+            const own = h + (paved ? ROAD_STYLE.kerb : 0) - STRIP_UNDER_M;
+            if (values[c[0]]! * c[3] + values[c[1]]! * c[4] + values[c[2]]! * c[5] <= own) continue;
+            const over = this.highestStrip(e, n);
+            at.push(c[0], c[1], c[2]);
+            wt.push(c[3], c[4], c[5]);
+            top.push(Math.max(own, over - STRIP_UNDER_M));
+          }
+        }
+      }
+    }
+    const was = Float32Array.from(values);
+    const floor = new Float32Array(values.length).fill(Number.NaN);
+    /** The least a point may be lowered to: hardly at all under a road that has it for its own, or that road is left in the air. */
+    const least = (v: number): number => {
+      if (Number.isNaN(floor[v]!)) {
+        const e = t.e0 + ((v % t.nx) + 0.5) * t.cell;
+        const n = t.n0 + (Math.floor(v / t.nx) + 0.5) * t.cell;
+        floor[v] = was[v]! - (this.heldAt(e, n, was[v]!) ? STRIP_HELD_M : STRIP_FREE_M);
+      }
+      return floor[v]!;
+    };
+    for (let sweep = 0; sweep < 40; sweep++) {
+      let worst = 0;
+      for (let r = 0; r < top.length; r++) {
+        let over = -top[r]!;
+        for (let c = 0; c < 3; c++) over += values[at[3 * r + c]!]! * wt[3 * r + c]!;
+        if (over <= 0.002) continue;
+        worst = Math.max(worst, over);
+        let sum = 0;
+        const g = [0, 0, 0];
+        for (let c = 0; c < 3; c++) {
+          const v = at[3 * r + c]!;
+          if (railBed?.[v] || values[v]! <= least(v)) continue;
+          g[c] = wt[3 * r + c]! * Math.max(0, values[v]! - top[r]! + STRIP_DIG_M);
+          sum += g[c]! * wt[3 * r + c]!;
+        }
+        if (sum < 1e-6) continue;
+        for (let c = 0; c < 3; c++) if (g[c]! > 0) values[at[3 * r + c]!] = Math.max(least(at[3 * r + c]!), values[at[3 * r + c]!]! - (g[c]! * over) / sum);
+      }
+      if (worst <= 0.002) break;
+    }
+    let lowered = 0;
+    for (let v = 0; v < values.length; v++) if (values[v]! < was[v]! - 1e-4) lowered++;
+    return lowered;
+  }
+
+  /** Gull Britannia: (hollows; `clearStrips`) whether a ground point at (e, n), as high as `h`, is under a road's own strip (STRIP_HOLD_M) and no lower road's. */
+  private heldAt(e: number, n: number, h: number): boolean {
+    const C = RoadNetwork.CELL;
+    const ci = Math.floor(e / C);
+    const cj = Math.floor(n / C);
+    let held = false;
+    for (let di = -1; di <= 1; di++) {
+      for (let dj = -1; dj <= 1; dj++) {
+        const list = this.index.get((ci + di) * 100003 + cj + dj);
+        if (!list) continue;
+        for (let q = 0; q < list.length; q += 2) {
+          const p = this.profiles[list[q]!]!;
+          if (p.c === 'f' || p.c === 'w' || p.raised) continue;
+          const k = list[q + 1]!;
+          const ve = e - p.e[k]!;
+          const vn = n - p.n[k]!;
+          const along = ve * p.de[k]! + vn * p.dn[k]!;
+          if (Math.abs(along) > p.ds * 0.5 + 0.05) continue;
+          if (Math.abs(-ve * p.dn[k]! + vn * p.de[k]!) > p.w + p.pave + STRIP_HOLD_M) continue;
+          const l = RoadNetwork.levelAlong(p, k, along) - ROAD_STYLE.under;
+          if (l < h - 0.15) return false;
+          held = true;
+        }
+      }
+    }
+    return held;
+  }
+
+  /** Gull Britannia: (hollows) the highest road's top (carriageway or drawn pavement) over (e, n) (m ODN), -Infinity off them all. */
+  private highestStrip(e: number, n: number): number {
+    const C = RoadNetwork.CELL;
+    const ci = Math.floor(e / C);
+    const cj = Math.floor(n / C);
+    let best = -Infinity;
+    for (let di = -1; di <= 1; di++) {
+      for (let dj = -1; dj <= 1; dj++) {
+        const list = this.index.get((ci + di) * 100003 + cj + dj);
+        if (!list) continue;
+        for (let q = 0; q < list.length; q += 2) {
+          const p = this.profiles[list[q]!]!;
+          if (p.c === 'f' || p.c === 'w') continue;
+          const k = list[q + 1]!;
+          const ve = e - p.e[k]!;
+          const vn = n - p.n[k]!;
+          const along = ve * p.de[k]! + vn * p.dn[k]!;
+          if (Math.abs(along) > p.ds * 0.5 + 0.05 || (k === 0 && along < 0) || (k === p.h.length - 1 && along > 0)) continue;
+          const side = -ve * p.dn[k]! + vn * p.de[k]!;
+          const ws = side >= 0 ? p.wl[k]! : p.wr[k]!;
+          const lat = Math.abs(side);
+          const paved = lat > ws && this.pavementDrawn(list[q]!, side >= 0 ? 1 : -1, k);
+          if (lat > ws && !(paved && lat <= ws + (side >= 0 ? p.pl[k]! : p.pr[k]!))) continue;
+          best = Math.max(best, RoadNetwork.levelAlong(p, k, along) + (paved ? ROAD_STYLE.kerb : 0));
+        }
+      }
+    }
+    return best;
+  }
+
+  /**
    * Cut and fill the town ground (a copy of `values`) to the roads that lie in it: every grid point within the
    * road's width, its pavements and `corridor` m beyond is set just below the road surface there (the nearest road
    * wins where corridors overlap). Returns the new values.
@@ -2269,6 +2525,20 @@ export class RoadNetwork {
         const key = `${Math.floor(p.e[km]! / TILE)},${Math.floor(p.n[km]! / TILE)}`;
         buf = tiles.get(key) ?? { pos: [], col: [], road: [], kind: [], idx: [] };
         tiles.set(key, buf);
+        /**
+         * Gull Britannia: (hollows) the whole steps (k to k + 1) on which a face is drawn down the edge at `off`: where the
+         * edge stands over the ground at either end of the step (`stands`) or half way along it, and `may`. Drawn only
+         * between two samples that both stood over it, a face stopped up to 3 m short of where its edge met the ground,
+         * and an edge that stood over it at one sample had none.
+         */
+        const faced = (stands: (k: number) => boolean, off: (k: number) => number, may: (k: number) => boolean) => (k: number): boolean => {
+          if (k + 1 >= N || !may(k)) return false;
+          if (stands(k) || stands(k + 1)) return true;
+          if (p.drape?.[k] || p.drape?.[k + 1]) return false;
+          const o = (off(k) + off(k + 1)) / 2;
+          const at = (a: Float64Array) => (a[k]! + a[k + 1]!) / 2;
+          return at(p.h) - ground(at(p.e) - at(p.dn) * o * 1.03, at(p.n) + at(p.de) * o * 1.03) > FACE_DROP_M;
+        };
         if (path) {
           // Gull Britannia (roads): not where it crosses a carriageway. Today's map draws a footway across the road at
           // every crossing point; laid as a pale strip over the tar it read as a modern painted crossing.
@@ -2327,7 +2597,7 @@ export class RoadNetwork {
             const foot = (k: number) => ground(p.e[k]! - p.dn[k]! * edge * 1.15, p.n[k]! + p.de[k]! * edge * 1.15);
             // Gull Britannia: (ways) the face's foot is the ground's, whatever the strip's cross-fall (`cross`, added in strip()).
             const c = (k: number) => this.cross(p, k, edge);
-            strip(p, k0, k1, edge, edge, (k) => Math.min(foot(k), p.h[k]! + c(k)) - 0.3 - c(k), h, town ? WALL : BANK, town ? KIND.wall : KIND.bank, side, (k) => !crossing(k) && p.h[k]! + c(k) - foot(k) > FACE_DROP_M);
+            strip(p, k0, k1, edge, edge, (k) => Math.min(foot(k), p.h[k]! + c(k)) - 0.3 - c(k), h, town ? WALL : BANK, town ? KIND.wall : KIND.bank, side, undefined, faced((k) => !crossing(k) && p.h[k]! + c(k) - foot(k) > FACE_DROP_M, () => edge, (k) => piece(k)));
           }
           continue;
         }
@@ -2405,7 +2675,7 @@ export class RoadNetwork {
             // Gull Britannia: (platforms) on a draped road also the sample either side of a gap in the pavement: the pavement
             // and its bank stop a whole step short of where this bank starts, and a benched lane stood over the gap on nothing.
             const open = (k: number) => !kerbed(k) || (!!p.drape?.[k] && ((k > 0 && !kerbed(k - 1)) || (k + 1 < N && !kerbed(k + 1))));
-            face(p, k0, k1, edge, h, (k) => Math.min(foot(k), p.h[k]! + c(k)) - 0.3 - c(k), town ? WALL : BANK, town ? KIND.wall : KIND.bank, side, (k) => !p.raised?.[k] && (p.pave <= 0 || open(k)) && p.h[k]! + c(k) - foot(k) > (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DROP_M), plain);
+            face(p, k0, k1, edge, h, (k) => Math.min(foot(k), p.h[k]! + c(k)) - 0.3 - c(k), town ? WALL : BANK, town ? KIND.wall : KIND.bank, side, undefined, faced((k) => !p.raised?.[k] && (p.pave <= 0 || open(k)) && p.h[k]! + c(k) - foot(k) > (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DROP_M), edge, (k) => plain(k) && !(p.raised?.[k] && p.raised[k + 1]) && !(p.pave > 0 && kerbed(k) && kerbed(k + 1))));
           }
           // Gull Britannia: (roads) at low detail a pavement's back is still drawn where it stands well over the ground.
           if (p.pave > 0 && low) {

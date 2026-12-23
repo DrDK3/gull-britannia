@@ -364,6 +364,8 @@ export class DartScene {
         // Gull Britannia: (the lead; owner, 16 Dec 2026) no earth on the tar where two roads on different levels share a
         // cell: after the shelves, so the street's ground is as the roads left it (RoadNetwork.clearTar).
         this.roadNet.clearTar(values, railBed);
+        // Gull Britannia: (hollows) and no turf over the tar between the grid's points (RoadNetwork.clearStrips).
+        this.roadNet.clearStrips(values, railBed);
         shelves = { uncut: carved, cut: values };
         input = { ...base, town: { ...t, values } };
       }
