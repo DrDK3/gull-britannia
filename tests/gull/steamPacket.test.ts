@@ -45,7 +45,8 @@ describe('the Steam Packet Inn, Kingswear', () => {
   const houses = housesOf(row)!;
   const house = houses.find((h) => inside(h.ring as P2[], STEAM_PACKET.at[0], STEAM_PACKET.at[1]))!;
   const front = houseFront(house, STEAM_PACKET.face)!;
-  const lm = buildLandmarks67({ buildings: f.buildings, ferries: f.ferries, ground: t.groundAt, train: false, houses: (b) => (b === row ? houses : undefined) });
+  const street = (e: number, n: number) => t.net.surfaceAt(e, n);
+  const lm = buildLandmarks67({ buildings: f.buildings, ferries: f.ferries, ground: t.groundAt, street, train: false, houses: (b) => (b === row ? houses : undefined) });
 
   it('is a house of the row on Fore Street that faces the station, not the corner house at the foot of the street', () => {
     expect(row).toBeDefined();
@@ -109,6 +110,10 @@ describe('the Steam Packet Inn, Kingswear', () => {
     expect(JOINERY_DOOR.w / 2 + 0.11).toBeLessThan(bays.w / 2 - 0.6);
     // The pavement is over the ground floor's sills here, which is why the wall draws that floor nothing.
     expect(hung.door!.g).toBeGreaterThan(house.lines.datum + SILL_F * house.lines.storey);
+    // The door stands on the pavement as drawn, which is over the ground it lies on.
+    const paving = Math.max(...[-0.45, 0, 0.45].map((d) => street(...F.en(du + d, 0.3)) ?? -Infinity));
+    expect(paving).toBeGreaterThan(t.groundAt(...F.en(du, 0.3)) + 0.1);
+    expect(hung.door!.g).toBeCloseTo(paving, 2);
     // A bar window either side of the door, each whole under the sills of the first floor's windows.
     expect(hung.sashes).toBe(2);
     const over = rowOver(house.lines, hung.door!.g);
