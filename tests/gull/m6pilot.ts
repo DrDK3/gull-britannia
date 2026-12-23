@@ -496,7 +496,7 @@ export function toTheCastle(f: Flight): boolean {
 }
 
 /** The glass: wait on the town jetty's lamp until she passes; behind and over her bridge; a drop on the lamp. */
-export function theGlass(f: Flight): boolean {
+export function theGlass(f: Flight, astern = 7): boolean {
   const { m, p } = f;
   if (!toWimbush(f)) return false;
   // Up the river to meet her: wait on the Harbour Office roof until she is near, then astern of her and over the lamp.
@@ -510,7 +510,10 @@ export function theGlass(f: Flight): boolean {
     // second came too late for the key; 7 m flies on main's bake and on the roads' alike.
     // handoff: (castleway) 6 m again: with castleway's bake (St Petrox's yard, the paths' ends) 7 m chased her past the
     // Harbour Office and into the light's sweep, and the boom stayed down; 6 m flies on main's bake and on castleway's.
-    return v3(l.e - Math.sin(m.boatYaw) * 6, l.n - Math.cos(m.boatYaw) * 6, l.h);
+    // (the lead, 23 December) 7 m once more, and the distance is the route's to give: with the road joints' bake and
+    // the file's shorter ending together, at 6 m (and at 5.5) Sorokin had the gull at the first drop and the key came
+    // first; 5 m and every half metre from 6.5 to 8 fly it clean. 7 is the middle of what flies.
+    return v3(l.e - Math.sin(m.boatYaw) * astern, l.n - Math.cos(m.boatYaw) * astern, l.h);
   };
   if (!p.chase(behind, 7, 8, 60, 16)) return fail(p, 'never astern of her');
   if (!p.dropOn(() => m.lampPos(), 6, 40, 13, true)) return fail(p, 'never hit the glass');
