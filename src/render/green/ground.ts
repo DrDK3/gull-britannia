@@ -53,11 +53,12 @@ export const LITTER = {
   /** The most a shadow is given back, as a share of the sunlight it is without. */
   shadeOfSun: 0.75,
   /**
-   * D199, for the lead: `true` gives the litter to the sunlit floor of a wood as well, uncapped. That is what cures the
-   * black (24, 28, 22 becomes 49, 53, 35 of 255 on the bank under the battery's wood, against 28, 32, 24 with `false`),
-   * and it moves the colour of the darkest ground in the sun, which the brief ruled out.
+   * D199: `true` gives the litter to the sunlit floor of a wood as well, uncapped. That is what cures the black
+   * (24, 28, 22 becomes 49, 53, 35 of 255 on the bank under the battery's wood, against 28, 32, 24 with `false`),
+   * and it moves the colour of the darkest ground in the sun, which the brief ruled out. On by the lead's eye
+   * (23 Dec 2026, the agent's recommendation): with `false` the castle's woods still stood on black ground.
    */
-  inSun: false as boolean,
+  inSun: true as boolean,
 } as const;
 
 /** How much litter shows (0 … 1) on ground of lightness `lum` (on the picture's scale): the shader's rule, for tests. */
