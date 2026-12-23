@@ -9,6 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { ALERT_TOP, AlertLevel } from '../../src/gull/game/alert';
 import { MAST_CEILING_ODN } from '../../src/gull/game/fleet67';
@@ -22,7 +23,8 @@ import { JET_POLICY, Jets } from '../../src/gull/game/jets';
 import type { MoverContext, MoverEvent } from '../../src/gull/game/movers';
 import { hasBeat } from '../../src/gull/game/story';
 import { v3, type V3, type World } from '../../src/gull/game/world';
-import { HELI_PARTS, heliGeometry, rotorGeometry } from '../../src/gull/view/heliModels';
+import { HELI_PARTS, HELI_YELLOW, heliGeometry, heliSkin, rotorGeometry } from '../../src/gull/view/heliModels';
+import { MARK_RED, MARK_WHITE } from '../../src/gull/view/skin';
 import { decodeGridPlanes } from '../../src/sim/geo/pack';
 import { DT, Pilot } from './pilot';
 import { realTown } from './realtown';
@@ -139,6 +141,63 @@ describe('the Air Regiment’s helicopters: the machines of June 1967', () => {
       expect(!!HELI_PARTS[id].tail).toBe(t.rotors === 1);
       const tr = HELI_PARTS[id].tail;
       if (tr) expect(tr.z - tr.r > R || tr.y + tr.r < t.rotorUp - t.slab).toBe(true);
+    }
+  });
+
+  // The owner, 23 December 2026: "the star beneath it appears to be floating". It was a flat star under a round belly.
+  it('wear their stars and numbers on their skin: no marking stands off it, and none is inside it', () => {
+    for (const id of TYPES) {
+      const g = heliGeometry(id, '27');
+      const pos = g.getAttribute('position');
+      const col = g.getAttribute('color');
+      const is = (i: number, c: readonly number[]) => Math.abs(col.getX(i) - c[0]!) + Math.abs(col.getY(i) - c[1]!) + Math.abs(col.getZ(i) - c[2]!) < 1e-3;
+      const marks: number[] = [];
+      const area = { red: { belly: 0, port: 0, starboard: 0 }, white: 0, yellow: { port: 0, starboard: 0 } };
+      const [a, b, c, n] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+      for (let i = 0; i < pos.count; i += 3) {
+        const [red, white, yellow] = [is(i, MARK_RED), is(i, MARK_WHITE), is(i, HELI_YELLOW)];
+        if (!red && !white && !yellow) continue;
+        marks.push(i, i + 1, i + 2);
+        a.fromBufferAttribute(pos, i);
+        b.fromBufferAttribute(pos, i + 1).sub(a);
+        c.fromBufferAttribute(pos, i + 2).sub(a);
+        n.crossVectors(b, c);
+        const m = n.length() / 2;
+        const mid = a.x + (b.x + c.x) / 3;
+        if (white) area.white += m;
+        else if (yellow) area.yellow[mid > 0 ? 'starboard' : 'port'] += m;
+        else if (Math.abs(n.y) > Math.abs(n.x)) area.red.belly += m;
+        else area.red[mid > 0 ? 'starboard' : 'port'] += m;
+      }
+      // The skin as it was before anything was painted on it: how far each corner of a marking is from it, either way.
+      const bare = heliSkin(id).getAttribute('position');
+      const tris: { t: THREE.Triangle; box: THREE.Box3 }[] = [];
+      for (let i = 0; i < bare.count; i += 3) {
+        const t = new THREE.Triangle().setFromAttributeAndIndices(bare, i, i + 1, i + 2);
+        tris.push({ t, box: new THREE.Box3().setFromPoints([t.a, t.b, t.c]).expandByScalar(0.05) });
+      }
+      const [p, q] = [new THREE.Vector3(), new THREE.Vector3()];
+      let worst = 0;
+      let where = '';
+      for (const i of marks) {
+        p.fromBufferAttribute(pos, i);
+        let off = Infinity;
+        for (const s of tris) if (s.box.containsPoint(p)) off = Math.min(off, s.t.closestPointToPoint(p, q).distanceTo(p));
+        if (off > worst) {
+          worst = off;
+          where = `${id}: a marking's corner at (${p.x.toFixed(2)}, ${p.y.toFixed(2)}, ${p.z.toFixed(2)}) is ${off.toFixed(3)} m off the skin`;
+        }
+      }
+      expect(marks.length, id).toBeGreaterThan(100);
+      // The rule is 2 cm off and none inside; paint is the skin, so it is the same surface to a millimetre.
+      expect(worst, where).toBeLessThan(0.001);
+      // A star on each side, one under the belly of the two big ones, white about them, a number on each side.
+      expect(area.red.port).toBeGreaterThan(0.02);
+      expect(area.red.starboard).toBeCloseTo(area.red.port, 3);
+      if (id !== 'ka15') expect(area.red.belly).toBeGreaterThan(0.25);
+      expect(area.white).toBeGreaterThan(0.02);
+      expect(area.yellow.port).toBeGreaterThan(0.01);
+      expect(area.yellow.starboard).toBeGreaterThan(0.01);
     }
   });
 });

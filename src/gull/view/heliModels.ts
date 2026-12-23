@@ -9,7 +9,8 @@
  */
 import * as THREE from 'three';
 import { HELI_TYPES, type HeliTypeId } from '../game/helicopters';
-import { Builder, noseNumber, type RGB } from './jetModels';
+import { Builder, type RGB } from './jetModels';
+import { bellyFrame, numberPatches, paint, sideFrame, starPatches } from './skin';
 
 // Colours are linear, as the jets' are: a dark olive green is about a twentieth of white, not a fifth (drawn at a
 // fifth, the first machine was the green of a mint).
@@ -24,6 +25,8 @@ const DARK: RGB = [0.016, 0.016, 0.019];
 const BLADE: RGB = [0.035, 0.037, 0.035];
 const TIP: RGB = [0.7, 0.5, 0.08];
 const YELLOW: RGB = [0.8, 0.55, 0.05];
+/** The numbers' paint, for the tests. */
+export const HELI_YELLOW = YELLOW;
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 /** A box between two corners. */
@@ -86,22 +89,44 @@ function port(b: Builder, x: number, y: number, z: number, r: number, rgb: RGB =
   for (const side of [1, -1]) b.decal(pts, (u, v) => V(side * x, y + v, z + u), rgb);
 }
 
-/** A red star outlined in white on each side of the body at (±x, y, z), and one under the belly at (0, yb, zb). */
-function stars(b: Builder, x: number, y: number, z: number, r: number, belly?: { y: number; z: number; r: number }): void {
-  for (const side of [1, -1]) {
-    const at = (k: number) => (u: number, v: number) => V(side * (x + 0.012 + 0.006 * k), y + v, z + side * u);
-    b.star(r, at(0), at);
-  }
-  if (belly) {
-    const at = (k: number) => (u: number, v: number) => V(u, belly.y - 0.012 - 0.006 * k, belly.z - v);
-    b.star(belly.r, at(0), at);
-  }
+/** A part of a machine that carries markings: built and painted by itself, then added to the rest. */
+function skin(b: Builder, build: (s: Builder) => void): void {
+  const s = new Builder();
+  build(s);
+  b.pos.push(...s.pos);
+  b.col.push(...s.col);
+}
+
+/** Whether stars and numbers are painted: off only for heliSkin. */
+let marked = true;
+/** Paint reaches only what stands this far out of the machine's middle (m): never its other side. */
+const FRONT = -0.02;
+
+/** (airnavy) A red star outlined in white painted on each side of a skin at (y, z), its middle at z = `z`. */
+function sideStars(s: Builder, y: number, z: number, r: number): void {
+  if (!marked) return;
+  for (const side of [1, -1]) paint(s, sideFrame(side, y, z), starPatches(r), FRONT);
+}
+
+/** (airnavy) And one under the belly, painted from a plane at height y (over the belly's lowest line, under its widest). */
+function bellyStar(s: Builder, z: number, y: number, r: number): void {
+  if (marked) paint(s, bellyFrame(z, y), starPatches(r), FRONT);
+}
+
+/** (airnavy) And the machine's number in yellow. */
+function sideNumbers(s: Builder, num: string, y: number, z: number, h: number): void {
+  if (!marked) return;
+  for (const side of [1, -1]) paint(s, sideFrame(side, y, z), numberPatches(num, h, YELLOW), FRONT);
 }
 
 /** The transport: an engine in the nose under a high cockpit, a deep cabin, a long boom, four wheels. */
 function mi4(b: Builder, num: string): void {
   // The cabin: deeper than wide, its nose blunt (the engine's cowl), tapering aft into the boom.
-  b.lathe([[-4.0, 0.0, -0.55], [-3.85, 0.55, -0.55], [-3.2, 0.92, -0.5], [-1.8, 1.0, -0.4], [2.4, 1.0, -0.4], [4.0, 0.85, -0.25], [5.4, 0.48, 0.2]], 12, GREEN, 1.22);
+  skin(b, (s) => {
+    s.lathe([[-4.0, 0.0, -0.55], [-3.85, 0.55, -0.55], [-3.2, 0.92, -0.5], [-1.8, 1.0, -0.4], [2.4, 1.0, -0.4], [4.0, 0.85, -0.25], [5.4, 0.48, 0.2]], 12, GREEN, 1.22);
+    bellyStar(s, 0.2, -0.4, 0.55);
+    sideNumbers(s, num, -0.2, 2.0, 0.5);
+  });
   // The cowl's cooling intake, and the exhaust low on the port side.
   b.lathe([[-4.02, 0.0, -0.55], [-4.01, 0.34, -0.55]], 10, DARK, 1.22);
   box(b, -1.1, -0.95, -1.05, -0.85, -2.9, -1.9, DARK);
@@ -111,7 +136,10 @@ function mi4(b: Builder, num: string): void {
   b.lathe([[-0.9, 0.0, 0.85], [-0.4, 0.52, 1.0], [1.2, 0.58, 1.02], [2.4, 0.3, 0.9], [3.0, 0.0, 0.75]], 10, GREEN_DARK, 0.85);
   post(b, 0, 0, 1.3, 2.3, 0.14, DARK);
   // The boom, rising a little to the tail; the fin that carries the tail rotor; the tailplane.
-  b.lathe([[5.2, 0.5, 0.18], [8.5, 0.34, 0.45], [11.7, 0.2, 0.72], [12.2, 0.0, 0.75]], 10, GREEN);
+  skin(b, (s) => {
+    s.lathe([[5.2, 0.5, 0.18], [8.5, 0.34, 0.45], [11.7, 0.2, 0.72], [12.2, 0.0, 0.75]], 10, GREEN);
+    sideStars(s, 0.38, 7.6, 0.22);
+  });
   b.fin([[0.55, 10.9], [2.35, 12.15], [2.35, 12.8], [0.6, 12.4]], 0, 0.16, GREEN);
   b.panel([[0.15, 10.3], [1.25, 10.5], [1.25, 11.0], [0.15, 11.1]], 0.68, 0.07, GREEN);
   // Round windows down the cabin, and the door's frame on the port side.
@@ -125,14 +153,17 @@ function mi4(b: Builder, num: string): void {
     strut(b, V(side * 1.82, -1.6, 0.8), V(side * 0.95, -0.5, 0.6), 0.09, GREEN_DARK);
     strut(b, V(side * 1.82, -1.6, 0.8), V(side * 0.8, -1.4, 1.3), 0.07, GREEN_DARK);
   }
-  stars(b, 0.39, 0.38, 7.6, 0.22, { y: -1.62, z: 0.2, r: 0.55 });
-  noseNumber(b, num, 2.0, 1.0, 0.5, YELLOW, -0.2);
 }
 
 /** The heavy: a carriage of a cabin with a glazed nose, two turbines on its roof, wings, a boom and a tall fin. */
 function mi6(b: Builder, num: string): void {
   // The body: the navigator's glazed nose, the long round cabin, tapering up into the boom.
-  b.lathe([[-11.0, 0.0, -1.95], [-10.75, 0.75, -1.9], [-9.7, 1.38, -1.7], [-7.6, 1.6, -1.6], [3.0, 1.6, -1.6], [6.6, 1.3, -1.15], [10.2, 0.85, -0.35], [14.5, 0.6, 0.25], [20.0, 0.38, 0.85], [20.8, 0.0, 0.9]], 14, (z) => (z < -9.8 ? GLASS : GREEN), 1.06);
+  skin(b, (s) => {
+    s.lathe([[-11.0, 0.0, -1.95], [-10.75, 0.75, -1.9], [-9.7, 1.38, -1.7], [-7.6, 1.6, -1.6], [3.0, 1.6, -1.6], [6.6, 1.3, -1.15], [10.2, 0.85, -0.35], [14.5, 0.6, 0.25], [20.0, 0.38, 0.85], [20.8, 0.0, 0.9]], 14, (z) => (z < -9.8 ? GLASS : GREEN), 1.06);
+    sideStars(s, -0.17, 11.5, 0.42);
+    bellyStar(s, 0.5, -1.6, 0.95);
+    sideNumbers(s, num, -1.5, -6.7, 0.8);
+  });
   // The flight deck's glazing over the nose.
   b.lathe([[-9.9, 0.0, -0.75], [-9.5, 0.85, -0.6], [-8.0, 1.15, -0.42], [-7.0, 0.9, -0.3], [-6.6, 0.0, -0.25]], 12, GLASS, 0.6);
   // The two turbines side by side on the roof, their intakes dark; the gearbox's fairing behind them; the mast.
@@ -158,14 +189,16 @@ function mi6(b: Builder, num: string): void {
     strut(b, V(side * 3.6, -3.6, 1.6), V(side * 1.35, -2.9, 0.2), 0.14, GREEN_DARK);
   }
   strut(b, V(0, -4.04, -8.6), V(0, -3.2, -8.5), 0.16, GREEN_DARK);
-  stars(b, 0.78, -0.17, 11.5, 0.42, { y: -3.32, z: 0.5, r: 0.95 });
-  noseNumber(b, num, -6.7, 1.6, 0.8, YELLOW, -1.5);
 }
 
 /** The Navy's small one: a glazed cabin for two, the engine behind them, a short boom with twin fins, four wheels. */
 function ka15(b: Builder, num: string): void {
   // The cabin, glazed forward; the engine's bay behind it; the short boom.
-  b.lathe([[-2.2, 0.0, -0.42], [-2.05, 0.4, -0.42], [-1.4, 0.68, -0.4], [-0.55, 0.72, -0.38], [0.7, 0.68, -0.35], [1.5, 0.45, -0.2], [2.1, 0.2, 0.0], [3.75, 0.11, 0.14], [3.95, 0.0, 0.15]], 12, (z) => (z < -0.55 ? GLASS_DEEP : NAVY), 1.08);
+  skin(b, (s) => {
+    s.lathe([[-2.2, 0.0, -0.42], [-2.05, 0.4, -0.42], [-1.4, 0.68, -0.4], [-0.55, 0.72, -0.38], [0.7, 0.68, -0.35], [1.5, 0.45, -0.2], [2.1, 0.2, 0.0], [3.75, 0.11, 0.14], [3.95, 0.0, 0.15]], 12, (z) => (z < -0.55 ? GLASS_DEEP : NAVY), 1.08);
+    sideStars(s, -0.55, 0.0, 0.17);
+    sideNumbers(s, num, 0.08, 2.9, 0.24);
+  });
   // The cabin's frame: a roof and a keel through the glazing, and the doors' posts.
   box(b, -0.06, 0.06, 0.28, 0.4, -2.0, -0.5, NAVY);
   box(b, -0.74, 0.74, -1.18, -1.05, -1.9, -0.5, NAVY);
@@ -185,8 +218,6 @@ function ka15(b: Builder, num: string): void {
     strut(b, V(side * 0.78, -1.3, 0.35), V(side * 0.55, -0.75, 0.3), 0.06, NAVY_DARK);
   }
   strut(b, V(0, -0.1, 3.0), V(0, -0.55, 3.5), 0.04, NAVY_DARK);
-  stars(b, 0.72, -0.55, 0.0, 0.17);
-  noseNumber(b, num, 2.9, 0.14, 0.24, YELLOW, 0.08);
 }
 
 /** The machine of a type with its number, as one geometry with colours. */
@@ -196,6 +227,16 @@ export function heliGeometry(type: HeliTypeId, num: string): THREE.BufferGeometr
   else if (type === 'mi6') mi6(b, num);
   else ka15(b, num);
   return b.geometry();
+}
+
+/** (airnavy) The same machine before a star or a number is painted on it: what the tests lay the markings against. */
+export function heliSkin(type: HeliTypeId): THREE.BufferGeometry {
+  marked = false;
+  try {
+    return heliGeometry(type, '');
+  } finally {
+    marked = true;
+  }
 }
 
 /** Where a type's rotors turn (model frame), and how big: for the view, which turns them. */

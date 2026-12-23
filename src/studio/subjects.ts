@@ -25,7 +25,12 @@ import { buildM6Prop, syncM6Prop } from '../gull/view/m6props';
 import { PLANK as M4PLANK } from '../gull/game/m4boat';
 import type { Prop } from '../gull/game/mission';
 import { bridge1967, float1967, gilbert1967, rds1967, tug1967 } from '../render/afloat/ferries1967';
-import { coaster1967, paddler1967, tanker1967 } from '../render/afloat/lying1967';
+import { coaster1967, paddler1967, picket1967, tanker1967 } from '../render/afloat/lying1967';
+import { HELI_TYPES, Helicopters, type HeliTypeId } from '../gull/game/helicopters';
+import { HelicoptersView } from '../gull/view/helicoptersView';
+import { cruiser1967 } from '../render/afloat/cruiser1967';
+import { flotillaModel } from '../render/afloat/patrol1967';
+import { FLOTILLA } from '../gull/game/flotilla';
 
 export interface Subject {
   object: THREE.Object3D;
@@ -547,7 +552,7 @@ function setSubject(kind: string, pose: string): Subject {
 
 /**
  * One of the river's vessels of 1967 (agent vessels): river:<tug|float|gilbert|cardiff|greenway|bridge|paddler|coaster|
- * tanker>, drawn on the studio's ground as on the water (their y = 0 is the waterline; the ground stands in for it).
+ * tanker|p122|p183|picket|cruiser>, drawn on the studio's ground as on the water (their y = 0 is the waterline; the ground stands in for it).
  */
 function riverSubject(arg: string): Subject {
   const make: Record<string, () => THREE.Group> = {
@@ -560,6 +565,10 @@ function riverSubject(arg: string): Subject {
     paddler: () => paddler1967(34.7, 8.5, false, 'KINGSWEAR CASTLE'),
     coaster: () => coaster1967(49, 8),
     tanker: () => tanker1967(40, 7.5),
+    p122: () => flotillaModel(FLOTILLA.find((v) => v.kind === 'patrol-122')!, FLOTILLA.find((v) => v.kind === 'patrol-122')!.land),
+    p183: () => flotillaModel(FLOTILLA.find((v) => v.kind === 'patrol-183')!, FLOTILLA.find((v) => v.kind === 'patrol-183')!.land),
+    picket: () => picket1967(11, 3.2),
+    cruiser: () => cruiser1967(),
   };
   const object = new THREE.Group();
   const made = (make[arg] ?? make['tug']!)();
@@ -572,6 +581,28 @@ function riverSubject(arg: string): Subject {
   const centre = box.getCenter(new THREE.Vector3());
   const radius = Math.max(0.5, box.getSize(new THREE.Vector3()).length() / 2);
   return { object, centre, radius };
+}
+
+// ------------------------------------------------------------------ the Air Regiment's helicopters
+
+/** How high over the studio's ground a helicopter stands (m), so that it can be looked at from below. */
+const HELI_UP = 30;
+/** heli:<mi4|mi6|ka15> (agent airnavy): the machine as the game's own view draws it in the hover; pose `still` for reduced motion. */
+function heliSubject(arg: string, pose: string, t: number): Subject {
+  const type = (arg in HELI_TYPES ? arg : 'mi4') as HeliTypeId;
+  const helis = new Helicopters();
+  helis.reset('free', 5);
+  const f = helis.begin({ t: 0, emit: () => undefined }, { type, station: 'embankment', down: true, dwell: 60 });
+  f.v = 0;
+  helis.mover.active = true;
+  const at = { e: 0, n: 0, h: HELI_UP, heading: 0, pitch: 0, roll: 0 };
+  Object.assign(helis.mover.pose, at);
+  Object.assign(helis.mover.prev, at);
+  const view = new HelicoptersView(helis);
+  let clock = Number.isFinite(t) ? t : 0.05;
+  const lay = () => view.sync(1, (e, n, h, out) => (out ?? new THREE.Vector3()).set(e, h, -n), pose === 'dusk' ? 1 : 0, clock, pose === 'still');
+  lay();
+  return { object: view.group, centre: new THREE.Vector3(0, HELI_UP, 0), radius: HELI_TYPES[type].rotor / 2, advance: (dt) => ((clock += dt), lay()) };
 }
 
 // ------------------------------------------------------------------ registry
@@ -589,6 +620,7 @@ export const SUBJECTS: Record<string, Maker> = {
   fx: (_pose, t, arg) => fxSubject(arg, t),
   set: (pose, _t, arg) => setSubject(arg, pose),
   river: (_pose, _t, arg) => riverSubject(arg),
+  heli: (pose, t, arg) => heliSubject(arg, pose, t),
 };
 
 export function makeSubject(show: string, pose: string, t: number): Subject {
