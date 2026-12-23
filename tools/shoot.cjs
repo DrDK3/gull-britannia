@@ -14,6 +14,10 @@
 // By default it waits for the game's title screen first; add NOWAIT=1 for pages that are not the game (a studio page).
 // Size: W and H (default 1280×720). QUERY is appended to the URL ("?debug", "?quality=high").
 // TITLE_MS is how long to wait for the title screen (default 360000).
+// GFX stores a graphics preset before the page loads (balanced | ultra | performance). Without it the game chooses
+// for itself, and on a software renderer it chooses Smooth (performance): a player with a graphics card gets Balanced,
+// with the water's mirror and the higher scenery, so take a picture meant to show what they see with GFX=balanced.
+// "?quality=high" alone is the higher scenery and its shadows, not the water's mirror.
 //
 // Under software rendering one frame of the full town takes about a second at 1280×720, so a shot can take a minute
 // or two. Use W=640 H=360 while iterating. To pose a scene, step the game from "eval" with game.frozen = true
@@ -41,6 +45,26 @@ fs.mkdirSync(out, { recursive: true });
     browser = await chromium.launch({ args: [...args, '--headless=new'], executablePath: exe });
   }
   const page = await browser.newPage({ viewport: { width: +(process.env.W || 1280), height: +(process.env.H || 720) }, deviceScaleFactor: 1 });
+  // The three presets as src/render/graphics.ts has them (as tools/promo/capture.cjs keeps them).
+  const PRESETS = {
+    performance: { resolutionScale: 0.75, maxPixelRatio: 1, scenery: 'low', shadows: 'standard', water: 'low', reflections: 'off', ambientOcclusion: false },
+    balanced: { resolutionScale: 1, maxPixelRatio: 1.5, scenery: 'high', shadows: 'standard', water: 'high', reflections: 'low', ambientOcclusion: false },
+    ultra: { resolutionScale: 1, maxPixelRatio: 2, scenery: 'high', shadows: 'fine', water: 'high', reflections: 'high', ambientOcclusion: true },
+  };
+  if (process.env.GFX) {
+    const gfx = PRESETS[process.env.GFX];
+    if (!gfx) {
+      console.error('GFX must be one of: ' + Object.keys(PRESETS).join(', '));
+      process.exit(2);
+    }
+    await page.addInitScript((g) => {
+      try {
+        localStorage.setItem('gull-britannia.graphics.v1', JSON.stringify({ preset: 'custom', hullFoam: true, spray: true, atmosphere: true, cameraMotion: 0.5, ...g }));
+      } catch {
+        /* storage refused: the game chooses for itself */
+      }
+    }, gfx);
+  }
   const t0 = Date.now();
   const log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1) + 's', ...a);
   page.on('console', (m) => {
