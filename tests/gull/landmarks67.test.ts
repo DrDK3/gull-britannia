@@ -30,7 +30,9 @@ describe('the 1967 landmarks', () => {
     // (about 2,800 more, after their flat faces were made two triangles each); the frame's budget moved by under 1 per cent.
     // Gull Britannia: (the lead, O-69) 45,470 before the nine inns' hanging signs, lamps and blackboards and the two
     // fronts with drawn joinery (about 2,150 in all, src/render/landmarks67/inns.ts); the budget suite passed with them.
-    expect(lm.stats.triangles).toBeLessThan(48500);
+    // handoff: (kingswear7, O-83) about 48,250 before Kingswear's old garden walls, its two gateways and 850 m of walls along
+    // its hill roads (6,440, src/render/landmarks67/kingswearWalls.ts).
+    expect(lm.stats.triangles).toBeLessThan(55000);
     let meshes = 0;
     lm.group.traverse((o) => {
       if ((o as { isMesh?: boolean }).isMesh) meshes += 1;

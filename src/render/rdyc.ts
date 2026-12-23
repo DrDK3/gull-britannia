@@ -1,7 +1,8 @@
+import { SEA_HOUSE_YARD, seaHouseYardAt } from './kingswearShore'; // Gull Britannia: (kingswear7, O-83)
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { KIND_LEAF, TreeKind } from './green/treeKinds'; // Gull Britannia (agent green3): the pines drawn as the woods' are
-import { shoreSlipAt } from './shoreSlips'; // Gull Britannia (agent waterside): the boat house's slip
+import { onSlip, shoreSlip, shoreSlipAt, slipFall } from './shoreSlips'; // Gull Britannia (agent waterside): the shore's slips
 import { coniferShape, treeDepthMaterial, treeMaterial, type TreeUniforms } from './green/treeShapes';
 
 /**
@@ -58,49 +59,90 @@ export const SEA_WALL: [number, number][] = [
   [-20.81, 1.8],
   [-19.47, -6.59],
   [-17.38, -10.81],
+  // Gull Britannia: (kingswear7, O-83) the yard's south-west corner, square, as both sheets and the photograph of 1928
+  // have it (it was rounded off to the south-east): from here the wall turns up the north side of the club's slip.
+  [-13.82, -18.85],
+];
+/** Gull Britannia: (kingswear7) the club's yard wall along its slip: from the sea wall's corner to the slip's head. */
+export const YARD_WALL: [number, number][] = [
+  [-13.82, -18.85],
+  [10.42, -14.98],
+];
+/**
+ * South of the slip the wall runs on under the yard of the house there, lower (E): from the slip's south side.
+ * Gull Britannia: (kingswear7, O-83) on the line both sheets give it (it stood 7 to 10 m out in the river).
+ */
+export const SEA_WALL_SOUTH: [number, number][] = [
+  [0.04, -23.53],
+  [5.0, -32.5],
+  [8.7, -38.8],
+  [14.4, -50.6],
+  [15.0, -53.0],
+];
+export const SEA_WALL_SOUTH_TOP = 2.6;
+/** Gull Britannia: (kingswear7) the south side of the slip: that yard's wall, from the sea wall up to the street's end. */
+export const SLIP_SOUTH_WALL: [number, number][] = [
+  [0.04, -23.53],
+  [11.49, -21.7],
+];
+/**
+ * Gull Britannia: (kingswear7) the paving south of the slip and at its head, a hand under the street and the ground
+ * beyond, which it runs in under (its far edge is under the house).
+ */
+const SOUTH_YARD_TOP = 2.57;
+/** And the ground between the sea-wall house's yard and the end of Priory Street, where the tender stands (e, n, level). */
+const TROLLEY_YARD: [number, number, number][] = [[13.45, -21.4, 2.67], [13.6, -20.2, 2.6], [15.2, -20.1, 2.67], [17.0, -20.4, 2.76], [17.0, -28.2, 2.9], [12.4, -28.2, 2.74], [12.2, -24.9, 2.68]];
+export const SOUTH_YARD: [number, number][] = [
+  [0.04, -23.53],
+  [11.49, -21.7],
+  [10.42, -14.98],
+  [15.0, -14.4],
+  [15.2, -20.9],
+  [17.0, -21.2],
+  [17.0, -27.0],
+  [9.0, -28.0],
+  [18.5, -50.0],
+  [19.5, -53.5],
+  [15.0, -53.0],
+  [14.4, -50.6],
+  [8.7, -38.8],
+  [5.0, -32.5],
+];
+
+/**
+ * Gull Britannia: (kingswear7) the wall's old line past the club. The town's walkers keep to it still: their routes, which
+ * every walker of the town is dealt from, must not change with the wall (tests/gull/peopleTown.test.ts).
+ */
+const WALKERS_LINE: [number, number][] = [
   [-13.63, -15.28],
   [-8.06, -18.44],
-  [-1.74, -19.96],
-];
-/** South of the club the wall runs on in front of the white houses, lower and with no terrace behind it (E). */
-export const SEA_WALL_SOUTH: [number, number][] = [
   [-1.74, -19.96],
   [1.5, -24.0],
   [3.4, -31.0],
   [4.0, -44.0],
   [4.4, -55.0],
 ];
-export const SEA_WALL_SOUTH_TOP = 2.6;
 
 /** The whole frontage wall, north to south: the club's stretch, then on south in front of the white houses. */
-const FRONTAGE: [number, number][] = [...SEA_WALL, ...SEA_WALL_SOUTH.slice(1)];
+const FRONTAGE: [number, number][] = [...SEA_WALL, ...SEA_WALL_SOUTH]; // Gull Britannia: across the slip's foot
+const WALKERS_FRONTAGE: [number, number][] = [...SEA_WALL.slice(0, -1), ...WALKERS_LINE];
 
 /** The frontage wall's face (local e, n, north to south, the land on its left): solid to the boats, as the quays are. */
 export const RDYC_FRONTAGE: readonly [number, number][] = FRONTAGE;
-
-/**
- * How far (m) a point lies on the river side of the club's frontage wall: positive in the water, negative behind
- * the wall; undefined where the nearest point of the wall is one of its two ends (beyond the wall, either way).
- * The river is on the right of the wall walked from north to south.
- */
-export function seawardOfRdycWall(e: number, n: number): number | undefined {
-  const w = rdycWallSide(e, n);
-  return w && w.beyond === 0 ? w.seaward : undefined;
-}
 
 /**
  * The point against the frontage wall: how far it lies on the river side of the wall's line (m, negative behind
  * it; past the wall's ends, of the line carried on straight), and how far past an end of the wall it is (0 beside
  * the wall). Undefined far from the club.
  */
-function rdycWallSide(e: number, n: number): { seaward: number; beyond: number } | undefined {
+function rdycWallSide(e: number, n: number, LINE: readonly [number, number][] = FRONTAGE): { seaward: number; beyond: number } | undefined {
   if (e < -70 || e > 30 || n < -90 || n > 70) return undefined;
   let best = Infinity;
   let out: { seaward: number; beyond: number } | undefined;
-  const last = FRONTAGE.length - 2;
+  const last = LINE.length - 2;
   for (let i = 0; i <= last; i++) {
-    const [ae, an] = FRONTAGE[i]!;
-    const [be, bn] = FRONTAGE[i + 1]!;
+    const [ae, an] = LINE[i]!;
+    const [be, bn] = LINE[i + 1]!;
     const de = be - ae;
     const dn = bn - an;
     const len = Math.hypot(de, dn);
@@ -129,6 +171,9 @@ export const RDYC_FORESHORE_ODN = -3.0;
 
 export function rdycForeshore(e: number, n: number, h: number): number {
   const w = rdycWallSide(e, n);
+  // Gull Britannia: (kingswear7) nor does the ground just behind the terrace's wall stand up: the terrace is paved over it,
+  // and the slope from it to the bed came through the wall as dark cones of earth.
+  if (w && w.beyond === 0 && w.seaward < 0.3 && w.seaward > -3.4 && h > RDYC_FORESHORE_ODN && inside(RDYC_PLATFORM, e, n)) return RDYC_FORESHORE_ODN;
   if (!w || w.seaward < 0.3 || w.seaward > 30 || h <= RDYC_FORESHORE_ODN) return h;
   // Beside the wall, all the way down; past its ends, less and less over 12 m, so the bed meets the shore beyond
   // in a slope rather than a step.
@@ -144,8 +189,8 @@ export function rdycForeshore(e: number, n: number, h: number): number {
 export function rdycKeepOut(footprint: readonly (readonly [number, number])[], margin = 0.7): (e: number, n: number) => boolean {
   return (e, n) => {
     if (e < -70 || e > 30 || n < -90 || n > 70) return false;
-    const s = seawardOfRdycWall(e, n);
-    if (s !== undefined && s > -0.4) return true;
+    const w = rdycWallSide(e, n, WALKERS_FRONTAGE);
+    if (w && w.beyond === 0 && w.seaward > -0.4) return true;
     if (inside(footprint as [number, number][], e, n)) return true;
     for (let i = 0; i < footprint.length; i++) {
       const [ae, an] = footprint[i]!;
@@ -159,10 +204,20 @@ export function rdycKeepOut(footprint: readonly (readonly [number, number])[], m
   };
 }
 
+/**
+ * Gull Britannia: (kingswear7) the club's yard reaches further west and east than its ground did (its corner is square
+ * now): the footpath through it is walked as far as it was, or every walker of the town is dealt another route.
+ */
+export function rdycYardKeepOut(e: number, n: number): boolean {
+  if (e < -20 || e > 15 || n < -25 || n > -5) return false;
+  const [x, y] = rdycFromEN(e, n);
+  return y > -13 && y < -9.5 && (x < -9.2 || (x > 1.6 && x < 11.9));
+}
+
 /** The terrace (and the ground behind the wall to the north) at the club's floor level: the wall, then inland round the buildings. */
 export const RDYC_PLATFORM: [number, number][] = [
   ...SEA_WALL,
-  [-1.0, -15.0],
+  [-0.64, -16.75], // Gull Britannia: (kingswear7) along the slip's north side
   [2.0, -14.2],
   [3.0, -2.0],
   [2.0, 10.0],
@@ -200,7 +255,7 @@ const PLAT_BOX = (() => {
  * sheet of 1904 were taken out before they were published (O-83).
  */
 export function rdycPlatformAt(e: number, n: number): number | undefined {
-  return shoreSlipAt(e, n) ?? rdycTerraceAt(e, n);
+  return shoreSlipAt(e, n) ?? rdycTerraceAt(e, n) ?? seaHouseYardAt(e, n); // (kingswear7) and the yard over the slip
 }
 
 /** Gull Britannia: (agent waterside) the terrace alone. */
@@ -963,19 +1018,48 @@ export function buildRdycClub(era1967 = false): RdycClub {
       b.quad('coping', new THREE.Vector3(a[0], -1, -a[1]), new THREE.Vector3(c[0], -1, -c[1]), new THREE.Vector3(c[0], terraceY, -c[1]), new THREE.Vector3(a[0], terraceY, -a[1]), out);
     }
   }
+  // Gull Britannia: (kingswear7) and down from the hard to Priory Street, over the grass that lay between: the way a boat is
+  // wheeled to the slip.
+  if (era1967) {
+    const v = (e: number, n: number, h: number) => new THREE.Vector3(e, h, -n);
+    b.quad('paving', v(9.04, -15.2, terraceY + 0.01), v(13.2, -14.55, 2.62), v(13.2, -13.2, 2.68), v(8.8, -13.2, terraceY + 0.01), UP);
+    b.quad('paving', v(8.8, -13.2, terraceY + 0.01), v(13.2, -13.2, 2.68), v(12.5, -3.0, 2.97), v(6.0, -3.0, terraceY + 0.01), UP);
+    b.quad('stone', v(9.04, -15.2, 1), v(13.2, -14.55, 1), v(13.2, -14.55, 2.62), v(9.04, -15.2, terraceY), new THREE.Vector3(0.15, 0, 1));
+  }
   // The sea wall: rubble stone from below the bed to a granite coping, the club's stretch and on south.
-  const seaWall = (pts: [number, number][], topM: number, foot = -4.5) => {
+  const seaWall = (pts: [number, number][], topM: number, foot = -4.5, set = 0) => {
     for (let i = 0; i < pts.length - 1; i++) {
       const a = pts[i]!;
       const c = pts[i + 1]!;
       // Seaward (west) is the right of north-to-south travel: (dn, -de) in (e, n).
       const out = new THREE.Vector3(c[1] - a[1], 0, c[0] - a[0]);
       b.quad('stone', new THREE.Vector3(a[0], foot, -a[1]), new THREE.Vector3(c[0], foot, -c[1]), new THREE.Vector3(c[0], topM, -c[1]), new THREE.Vector3(a[0], topM, -a[1]), out);
-      b.beamEN('coping', a, c, 0.55, topM - 0.05, topM + 0.18);
+      // Gull Britannia: (kingswear7) `set` m in from the face, where the coping must not stand over the slip.
+      const L = Math.hypot(c[0] - a[0], c[1] - a[1]);
+      const [ie, inn] = [(-(c[1] - a[1]) / L) * set, ((c[0] - a[0]) / L) * set];
+      b.beamEN('coping', [a[0] + ie, a[1] + inn], [c[0] + ie, c[1] + inn], 0.55, topM - 0.05, topM + 0.18);
     }
   };
   seaWall(SEA_WALL, terraceY);
-  seaWall(SEA_WALL_SOUTH, SEA_WALL_SOUTH_TOP);
+  // Gull Britannia: (kingswear7) in 1967 the wall south of the slip is one of the town's (./kingswearShore.ts).
+  if (!era1967) seaWall(SEA_WALL_SOUTH, SEA_WALL_SOUTH_TOP);
+  // Gull Britannia: (kingswear7, O-83) the slip's two sides, the paving at its head and south of it, and its own
+  // stonework beyond the garden's corner, where its south side stands clear of the shore (./shoreSlips.ts `club`).
+  seaWall(YARD_WALL, terraceY, -4.5, 0.28);
+  seaWall([SLIP_SOUTH_WALL[1]!, SLIP_SOUTH_WALL[0]!], SEA_WALL_SOUTH_TOP, -4.5, 0.28);
+  if (era1967) b.poly('paving', SEA_HOUSE_YARD.ring.map(([e, n]) => new THREE.Vector3(e, SEA_HOUSE_YARD.top + 0.01, -n)), UP);
+  if (era1967) b.poly('paving', TROLLEY_YARD.map(([e, n, h]) => new THREE.Vector3(e, h, -n)), UP);
+  b.poly('paving', SOUTH_YARD.map(([e, n]) => new THREE.Vector3(e, SOUTH_YARD_TOP, -n)), UP);
+  {
+    const slip = shoreSlip('club');
+    const end = slip.fall[slip.fall.length - 1]![0];
+    for (let s = 11; s < end; s += 1) {
+      const t = Math.min(end, s + 1);
+      const [p, q] = [onSlip(slip, s, slip.half), onSlip(slip, t, slip.half)];
+      const [hp, hq] = [slipFall(slip, s), slipFall(slip, t)];
+      b.quad('stone', new THREE.Vector3(p[0], -5, -p[1]), new THREE.Vector3(q[0], -5, -q[1]), new THREE.Vector3(q[0], hq, -q[1]), new THREE.Vector3(p[0], hp, -p[1]), new THREE.Vector3(-slip.un, 0, -slip.ue));
+    }
+  }
   // White rail along the club's stretch of wall (posts and two rails), open where the gangway lands.
   {
     const gw = RDYC_GANGWAY;
@@ -989,9 +1073,10 @@ export function buildRdycClub(era1967 = false): RdycClub {
       const pn = gw.shore[1] + un * t;
       return t > -0.2 && t < 0.3 && Math.hypot(e - pe, n - pn) < 1.0;
     };
-    for (let i = 2; i < SEA_WALL.length - 1; i++) {
-      const a = SEA_WALL[i]!;
-      const c = SEA_WALL[i + 1]!;
+    const railed = [...SEA_WALL, YARD_WALL[1]!]; // Gull Britannia: (kingswear7) and along the slip
+    for (let i = 2; i < railed.length - 1; i++) {
+      const a = railed[i]!;
+      const c = railed[i + 1]!;
       const L = Math.hypot(c[0] - a[0], c[1] - a[1]);
       const steps = Math.max(1, Math.round(L / 1.8));
       // Inset 0.25 m from the face, onto the coping.
@@ -1113,12 +1198,15 @@ export function clinkerHull(L: number, B: number, D: number): THREE.BufferGeomet
 export const CLUB_1967 = {
   southGable: { x0: 1.2, x1: 7.8 },
   /** The hard where today's south wing stands (e, n), beside the terrace: drawn at the terrace's level in 1967. */
-  hard: [[-1.0, -15.0], [-0.6, -15.4], [7.6, -13.5], [6.0, -3.0], [3.0, -2.0], [2.0, -14.2]] as readonly (readonly [number, number])[],
+  hard: [[-0.64, -16.75], [9.04, -15.2], [8.8, -13.2], [6.0, -3.0], [3.0, -2.0], [2.0, -14.2]] as readonly (readonly [number, number])[],
 } as const;
 
 /** Where the starting gun stands on the terrace, and the dinghies (frame x, y; `a` the way the stem points, rad from +x). */
 export const RDYC_1967 = {
   gun: [-15.4, 1.3] as [number, number],
+  // Gull Britannia: (kingswear7) a tender on her launching trolley, at the slip's head in the yard south of it (e, n of
+  // her transom; `to` the way her stem points, e and n).
+  trolley: { at: [14.9, -25.9] as [number, number], to: [0.04, 0.9992] as [number, number] },
   dinghies: [
     { x: -8.2, y: -9.3, a: 0.06, up: true },
     { x: -8.0, y: -7.3, a: -0.04, up: true },
@@ -1180,6 +1268,21 @@ function terrace1967(b: Builder): void {
         for (const across of [-0.7, 0.7]) b.add('timber', new THREE.BoxGeometry(0.08, 0.66, 0.08), new THREE.Matrix4().compose(at(along, across, 0.33), yaw, one));
       }
     }
+  }
+  // Gull Britannia: (kingswear7) the tender on her trolley: two spoked wheels a third of the way up her keel, a pole ahead.
+  {
+    const { at, to } = RDYC_1967.trolley;
+    const a = Math.atan2(to[1], to[0]);
+    const yaw = new THREE.Quaternion().setFromAxisAngle(UP, a);
+    const floor = SOUTH_YARD_TOP + 0.21;
+    const pt = (along: number, across: number, h: number) => new THREE.Vector3(at[0] + to[0] * along - to[1] * across, floor + h, -(at[1] + to[1] * along + to[0] * across));
+    const one = new THREE.Vector3(1, 1, 1);
+    const lift = 0.42;
+    b.add('varnish', clinkerHull(3.3, 1.35, 0.46), new THREE.Matrix4().compose(pt(0, 0, lift), yaw, one));
+    for (const [along, wide] of [[0.25, 0.9], [1.3, 1.2], [2.2, 0.95]] as const) b.add('varnish', new THREE.BoxGeometry(0.2, 0.03, wide), new THREE.Matrix4().compose(pt(along, 0, lift + 0.32), yaw, one));
+    b.add('timber', new THREE.BoxGeometry(3.6, 0.09, 0.1), new THREE.Matrix4().compose(pt(2.1, 0, lift - 0.06), yaw, one));
+    b.add('timber', new THREE.BoxGeometry(0.12, 0.12, 1.5), new THREE.Matrix4().compose(pt(1.2, 0, lift - 0.12), yaw, one));
+    for (const side of [-0.8, 0.8]) b.add('timber', new THREE.CylinderGeometry(0.3, 0.3, 0.06, 12).rotateX(Math.PI / 2), new THREE.Matrix4().compose(pt(1.2, side, 0.3), yaw, one));
   }
   // The starting gun: a small brass signal cannon on an oak carriage, on a stone block, laid over the rail to the river.
   const [gx, gy] = RDYC_1967.gun;

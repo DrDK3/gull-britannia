@@ -5,6 +5,7 @@ import { GRID_PACKING, decodeGridPlanes, isGzip } from '../sim/geo/pack';
 import type { RoadsData } from '../render/population';
 import { rdycForeshore, rdycPlatformAt, rdycTerraceAt } from '../render/rdyc';
 import { layForeshore } from '../render/layout67/foreshore'; // Gull Britannia: (waterside)
+import { KITTERY_SEA_WALL } from '../render/kingswearShore'; // Gull Britannia: (kingswear7)
 import { cutShoreSlips, onBoathouseHard } from '../render/shoreSlips'; // Gull Britannia: (waterside)
 import { EMBANKMENT_FRONT, KINGSWEAR_WHARF_WALL } from '../render/ground67/areas'; // Gull Britannia (agent ground; the lead)
 import { fillBehindQuays, quayWalls, type QuayWall, type TownGrid } from '../sim/env/quays';
@@ -288,5 +289,5 @@ export function townQuays(town: TownGrid, f: DartFeatures): QuayWall[] {
   const float = (e: number, n: number) => boatfloatDepth(e, n) > -BOATFLOAT_RULE_OFF_M;
   const walls = quayWalls(town, [...f.buildings.map((b) => b.r), ...front], (e, n) => float(e, n) || club(e, n) || slips.some(([se, sn]) => Math.hypot(e - se, n - sn) < 18) || rocks.some(([le, ln]) => Math.hypot(e - le, n - ln) < 70));
   // Gull Britannia: Kingswear's railway wharf had a wall in 1967 (src/render/ground67/areas.ts; agent ground).
-  return [...walls, { line: KINGSWEAR_WHARF_WALL.line.map((p) => [p[0], p[1]] as [number, number]), top: KINGSWEAR_WHARF_WALL.top }, ...boatfloatQuays()];
+  return [...walls, { line: KINGSWEAR_WHARF_WALL.line.map((p) => [p[0], p[1]] as [number, number]), top: KINGSWEAR_WHARF_WALL.top }, KITTERY_SEA_WALL, ...boatfloatQuays()]; // (kingswear7) and Kittery Court's garden wall
 }
