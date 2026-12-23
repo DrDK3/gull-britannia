@@ -52,6 +52,12 @@ export const LITTER = {
   to: 0.1,
   /** The most a shadow is given back, as a share of the sunlight it is without. */
   shadeOfSun: 0.75,
+  /**
+   * D199, for the lead: `true` gives the litter to the sunlit floor of a wood as well, uncapped. That is what cures the
+   * black (24, 28, 22 becomes 49, 53, 35 of 255 on the bank under the battery's wood, against 28, 32, 24 with `false`),
+   * and it moves the colour of the darkest ground in the sun, which the brief ruled out.
+   */
+  inSun: false as boolean,
 } as const;
 
 /** How much litter shows (0 … 1) on ground of lightness `lum` (on the picture's scale): the shader's rule, for tests. */
@@ -79,8 +85,8 @@ const LITTER_GLSL = /* glsl */ `
     float litSun = dot(diffuseColor.rgb * directionalLights[0].color, LW3) * RECIPROCAL_PI * max(dot(normal, directionalLights[0].direction), 0.0);
     float litHas = clamp(dot(reflectedLight.directDiffuse, LW3) / max(litSun, 1e-6), 0.0, 1.0);
     vec3 litC = litK * (0.8 + 0.4 * tn) * (irradiance + iblIrradiance) * RECIPROCAL_PI * vec3(${LITTER.albedo.map((x) => x.toFixed(4)).join(', ')});
-    litC *= min(1.0, ${LITTER.shadeOfSun.toFixed(2)} * litSun / max(dot(litC, LW3), 1e-6));
-    reflectedLight.indirectDiffuse += litC * (1.0 - litHas);
+    ${LITTER.inSun ? '' : `litC *= min(1.0, ${LITTER.shadeOfSun.toFixed(2)} * litSun / max(dot(litC, LW3), 1e-6)) * (1.0 - litHas);`}
+    reflectedLight.indirectDiffuse += litC;
   }
   #endif
 `;
