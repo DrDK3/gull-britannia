@@ -284,4 +284,194 @@ const M3_SECOND: SecondSitting = {
   lost: 'The operation was lost. The operative was not. Nothing is filed, and there is another ebb.',
 };
 
-export const SECOND: Partial<Record<FileId, SecondSitting>> = { m1: M1_SECOND, m3: M3_SECOND };
+/**
+ * (sitting5, D218) File 5 sat again. The form of the first exchange was not signed, so it is all to be done again; and
+ * each side has learned one thing. Krull has had a coat cut for the dog, buttoned over the canister: it undoes itself, a
+ * button at a time, as she eats. Kulik's net has been moved over the circle. And everybody aboard has been told about lunch.
+ */
+const M5_SECOND: SecondSitting = {
+  blurb: 'The first crossing again. The dog has a coat, the coat has two buttons, and Mrs Pascoe is baking.',
+  brief:
+    'The exchange is to be held again. Nobody signed for the first one. Kapitänleutnant Krull has read the report and has had a coat cut for his dog. It buttons over the canister. It has two buttons, and it was cut for her in April.\n\nOne good lunch will part a button. She will want two. The party has been told to look out for lunch, and Private Kulik’s net is now directly over the circle.',
+  orders: ['Give Comrade Coco lunch, twice.', 'Set the wheel in the chalk circle, mid-river, and leave at once.', 'Take the film while the coat is open.', 'Bring it to the Dorothy May’s pot.'],
+  dossier:
+    'Operative SCRUMPY,\n\n' +
+    'An exchange was made on the Higher Ferry, a wheel for a fisherman, and neither party signed for what it received. The Adjutant has found the space on the form. It is therefore all to be done again, properly. Mr Tozer has gone back aboard. He says he had nothing on. Mrs Wimbush has the wheel.\n\n' +
+    'Three things have been learned from the first crossing. One: Kapitänleutnant Krull has put a coat on Comrade Coco. It is grey, it buttons at the chest, and the canister is under it. Two: the net has come down off the tower’s ladder, and Private Kulik now stands on the port paddle box, over the circle. He has stopped counting. He has two seconds and a half. Three: a gull carrying lunch is to be reported, and Kapitänleutnant Krull will pick the dog up if he sees one coming.\n\n' +
+    'The coat was cut for her in April. She has crossed on this ferry a good deal since, and people are kind. I am advised by Mrs Pascoe, who has let out a waistband in her time, that one pasty will part one button. There are two buttons.\n\n' +
+    'There is a pasty on the Dorothy May’s wheelhouse, put up for the skipper’s homecoming. There is another on Mrs Pascoe’s sill, and when that goes there will be another. A crust will not do it. Set lunch down behind Krull’s back, and stand off.\n\n' +
+    'At Borovsky’s gate Krull looks for his papers with both hands. I mention it.',
+  objectives: [
+    { id: 'coat', text: 'Undo Comrade Coco’s coat: two buttons, one pasty each' },
+    { id: 'circle', text: 'Set the wheel in the chalk circle on the ferry, mid-river' },
+    { id: 'film', text: 'Take the film from the open coat before the 07.05' },
+  ],
+  toasts: {
+    // What to do next, on the feet and in the air: lunch, the wheel, the dog, the film.
+    skipperPasty: '{flap} off, and {land} at the marker: the skipper’s pasty, on the Dorothy May’s wheelhouse.',
+    skipperPastyAir: 'Lunch first. Hold {land} at the marker: the skipper’s pasty, on the Dorothy May’s wheelhouse.',
+    sillPasty: '{flap} off, and {land} at the marker: a pasty, on Mrs Pascoe’s sill in Bayard’s Cove.',
+    sillPastyAir: 'She wants another lunch. Hold {land} at the marker: a pasty, on Mrs Pascoe’s sill.',
+    // A long way off: where in the harbour it is, before how to come down at it.
+    skipperPastyFar: 'Fly down the river to the marker. There is a pasty for the skipper on the Dorothy May.',
+    sillPastyFar: 'Fly down the river, past the Embankment, to Bayard’s Cove. Mrs Pascoe has a tray in.',
+    feedFar: 'Fly back up the river with it. Krull goes ashore at Kingswear, and the dog with him.',
+    homeFar: 'Fly down the river to the Dorothy May. Low is best: the mist lies on the water.',
+    loosePasty: '{flap} off, and {land} at the marker: the pasty is lying there.',
+    loosePastyAir: 'Hold {land} at the marker: the pasty is lying there.',
+    wheelNext: 'The wheel is next. {flap} off, and {land} at the marker: Mrs Wimbush’s roof.',
+    wheelNextAir: 'The wheel is next. Hold {land} at the marker: Mrs Wimbush’s roof.',
+    wheelHere: 'Hold {forward} to walk to the wheel, then {interact}.',
+    feed: 'Lunch for Comrade Coco. {flap} off, and {land} at the marker, behind Krull’s back.',
+    feedAir: 'Lunch for Comrade Coco. Hold {land} at the marker, behind Krull’s back.',
+    feedHere: '{interact} Set lunch down for Comrade Coco',
+    feedLifted: '{interact} Set lunch down. Krull has her in his arms, and she is not light.',
+    feedLiftedAir: 'Krull has seen lunch, and has her in his arms. Hold {land} at the marker, and set it down.',
+    smelt: 'Wait. She has smelt it.',
+    eating: 'Wait. She is eating, and a button is going.',
+    open: 'The coat is open. {flap} off, and {land} beside her.',
+    openAir: 'The coat is open. Hold {land} beside her, then take the film.',
+    openHere: 'The coat is open. Hold {forward} to walk to her, then {interact}.',
+    waitWheel: 'Wait aboard with the wheel until mid-river. Kulik is over the circle, with his net.',
+    waitWheelBack: 'Wait aboard with the wheel until mid-river, on the way back.',
+    crust: 'A crust is not lunch. The button holds.',
+    button: 'One button gone. One to go.',
+    buttons: 'Both buttons gone. The canister is out.',
+  },
+  radio: [
+    {
+      id: 'm5.second.start',
+      when: 'The player takes control on the Floating Bridge roof: no lessons, every order open.',
+      lines: [
+        say('mother', 'Morning, Scrumpy. The same exchange. Nobody signed for the last one, so it does not count.'),
+        say('mother', 'She has a coat on. Two buttons, and a pasty will part one. The skipper’s is on the Dorothy May. He’ll understand.'),
+      ],
+    },
+    {
+      id: 'm5.second.skipper_pasty',
+      when: 'The skipper’s pasty is in the beak.',
+      lines: [say('mother', 'Set it down behind Krull, not in front of him. If he sees lunch coming he picks her up.')],
+    },
+    {
+      id: 'm5.second.wheel',
+      when: 'The wheel collected.',
+      lines: [aside('wimbush', 'Back again, dear. I’d only just got it comfortable.'), say('mother', 'Kulik is on the paddle box, right over the circle. Set it down and go. Don’t admire it.')],
+    },
+    {
+      id: 'm5.second.dog',
+      when: 'First sight of Comrade Coco.',
+      lines: [say('mother', 'There. Grey, two buttons, cut for her in April. She has been fed by the public since.')],
+    },
+    { id: 'm5.second.tagged_dog', when: 'Comrade Coco tagged.', lines: [say('mother', 'The canister is under the coat. She barks in German, so nobody has been told that it pinches.')] },
+    { id: 'm5.second.smelt', when: 'Comrade Coco smells food in the beak for the first time.', lines: [say('mother', 'She has smelt it. Set it down before Krull wonders what she is pulling at.')] },
+    {
+      id: 'm5.second.lifted',
+      when: 'Krull sees lunch coming and picks the dog up, the first time.',
+      lines: [say('mother', 'He has picked her up. He can’t hold her long. Set lunch down where she’ll land.', 'urgent')],
+    },
+    {
+      id: 'm5.second.button',
+      when: 'The first button goes.',
+      lines: [aloud('krull', 'Coco! The button! It was cut for you!'), say('mother', 'That’s one. She’ll want another lunch for the other. Mrs Pascoe has a tray in.')],
+    },
+    {
+      id: 'm5.second.buttons',
+      when: 'The second button goes.',
+      lines: [say('mother', 'That’s the coat. The canister’s out. He is looking for the button, not at you.', 'urgent')],
+    },
+    {
+      id: 'm5.second.pasty',
+      when: 'A pasty taken from Mrs Pascoe’s sill.',
+      lines: [aloud('pascoe', 'For the little dog, is it? Take the big one.'), say('mother', 'She has been told it is for a dog. She approves. She would like it known that she approves of nothing else.')],
+    },
+    { id: 'm5.second.padre', when: 'The ferry mid-river.', lines: [say('padre', 'Dearly beloved. We are gathered here again.'), say('gristle', 'You did this one, Padre.', 'flavour'), say('padre', 'And did it take, Gristle?', 'flavour')] },
+    { id: 'm5.second.staff_car', when: 'As m5.staff_car.', lines: [aside('mother', 'The staff car has been pushed aboard again. The Marshal has brought a cushion.')] },
+    { id: 'm5.second.marshal', when: 'First pass over the Dartmouth slip.', lines: [aloud('marshal', 'Again, Lieutenant? Very well. But then tea.')] },
+    {
+      id: 'm5.second.circle',
+      when: 'The wheel set down in the circle.',
+      lines: [aloud('voronova', 'Wheel: received. Sign here. …Kulik!'), say('mother', 'Out of the circle.', 'urgent')],
+    },
+    {
+      id: 'm5.second.released',
+      when: 'The skipper steps out of the circle.',
+      lines: [
+        aloud('skipper', 'That’s me signed for. Is that my pasty she’s had?'),
+        say('mother', 'He is signed for. Krull goes ashore at Kingswear, and turns out his pockets for Borovsky. Have lunch there by then.'),
+      ],
+    },
+    {
+      id: 'm5.second.second',
+      when: 'Mid-river passes on the way out without the wheel: the exchange is put to the return crossing.',
+      lines: [
+        aloud('voronova', 'Paragraph nine. The return crossing. I have used paragraph nine before.'),
+        say('mother', 'It goes to the return, then. Give the dog her lunch meanwhile. She turns round once Krull is off.'),
+      ],
+    },
+    { id: 'm5.second.netted', when: 'Kulik’s net comes down on the gull.', lines: [aloud('kulik', 'I have it! Lieutenant, I did not count this time!'), say('mother', 'He was directly over you, Scrumpy. It was in the briefing.', 'urgent')] },
+    { id: 'm5.second.borovsky', when: 'Near Borovsky at the Kingswear gate.', lines: [aloud('borovsky', 'You. Here, a crust. For the dog you want something bigger.')] },
+    { id: 'm5.second.borovsky_lets', when: 'Borovsky, holding the dog at the gate, lets her go to lunch.', lines: [aloud('borovsky', 'Go on. Eat. I also was told to keep my coat buttoned.')] },
+    { id: 'm5.second.got_film', when: 'The film in the beak.', lines: [say('mother', 'That’s the post. The Dorothy May’s pot, please. He is on his knees, looking for a button.')] },
+    { id: 'm5.second.krull', when: 'Krull finds the canister empty.', lines: [aloud('krull', 'A button. A button. …And the post.')] },
+    { id: 'm5.second.krull_told', when: 'As m5.krull_told.', lines: [say('mother', 'Krull has found both buttons, and nothing else. He has asked Borovsky for a needle.')] },
+    {
+      id: 'm5.second.delivered',
+      when: 'The film in the pot.',
+      lines: [
+        say('mother', 'Received.'),
+        say('mother', 'The Committee’s minutes again. May’s. Item 1: somebody has been reading April’s.'),
+        say('mother', 'They’ve resolved to find out who. Mr Widger took the minute, and filed a carbon.'),
+      ],
+    },
+    {
+      id: 'm5.second.compromised',
+      when: 'As m5.compromised.',
+      lines: [say('mother', 'That’s that. The Marshal has signed for the skipper himself, to save time.'), say('mother', 'Come home, Scrumpy. The dog has done well out of it.')],
+    },
+  ],
+  // Kulik no longer folds or counts; Borovsky's hold has its own line; the wait for the gate is not a wait here.
+  silent: ['m5.folded', 'm5.refold', 'm5.borovsky_hold', 'm5.wait'],
+  barks: {
+    krull: { lunch: ['Nein. She has had lunch. Up, Coco.', 'I see it! It has pastry! Up!'], button: ['Coco! Nobody move. It rolled.'] },
+  },
+  debrief: {
+    standard:
+      'DEBRIEF. Mr Tozer is home and has been signed for, in two places. Comrade Coco’s coat is with the garrison’s tailor, who has asked for her present measurements and has been refused them. The film was ours again: the Committee’s minutes for May, Item 1, Security. The Committee has learned that somebody is reading its minutes, and has recorded this in its minutes. Mrs Pascoe has sent the skipper another pasty.',
+    compromised:
+      'DEBRIEF. Mr Tozer is home; the Marshal signed for him, so as to be back for tea. The post left for Rostock on the 07.05, under a coat. What was on it we may only guess. The Committee, asked for its May minutes, has replied that the question itself will be minuted. The dog is understood to have enjoyed the crossing.',
+  },
+  intercept: {
+    id: 'm5.second.intercept',
+    heading: 'KOMMANDATURA · OFFICE OF THE ADJUTANT · RECORD OF AN EXCHANGE, SECOND HOLDING · 13.6.67',
+    body: [
+      '06.31 Staff car embarked, by hand, the Marshal in it, with cushion.',
+      '06.40 Ferry departed. Present: as before. Dog, in coat (buttons, two).',
+      'Mid-river: wheel received. Signed for. Prisoner released. Signed for.',
+      'Paragraph six not carried out. Pte Kulik was looking straight at it.',
+      'Kingswear: diplomatic post found to be absent. Coat present. Buttons, nil.',
+      'I asked for lunch to be reported. It was reported. Nobody had been told what to do then. Lt I. P. Voronova',
+    ],
+    footnote: 'Attached, a claim on Rostock from Kptlt Krull: buttons, two; thread; and a larger coat.',
+    alt: [
+      {
+        when: 'The file was lost.',
+        body: [
+          '06.31 Staff car embarked, by hand, the Marshal in it, with cushion.',
+          '06.40 Ferry departed. Present: as before. Dog, in coat.',
+          'Prisoner released, on the Marshal’s signature.',
+          '07.05 Diplomatic post despatched to Rostock.',
+          'The coat was a sound measure. I record that it was not mine. Lt I. P. Voronova',
+        ],
+        footnote: 'Attached, a note to Rostock from Kptlt Krull: Post delivered. The dog has been let out a little.',
+      },
+    ],
+  },
+  committee: [
+    { when: 'Always.', text: 'The Committee notes a claim for two pasties, consumed by an enemy dog. It asks whether the dog might be billed.' },
+    { when: 'Krull never picked her up.', text: 'The liaison officer did not once see lunch coming. The Committee finds this a lesson for everyone who has lunch.' },
+    { when: 'Out of the circle smartly.', text: 'The operative left the circle before Private Kulik could look down. He has been given a chair.' },
+  ],
+  lost: 'The operation was lost. The operative was not. Nothing is filed, and the ferry crosses again in twenty minutes.',
+};
+
+export const SECOND: Partial<Record<FileId, SecondSitting>> = { m1: M1_SECOND, m3: M3_SECOND, m5: M5_SECOND };
