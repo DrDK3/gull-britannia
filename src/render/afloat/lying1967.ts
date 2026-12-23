@@ -7,10 +7,11 @@ import { buildM5Prop } from '../../gull/view/m5props';
 import { FIXED_AFLOAT_1967, type LyingKind } from '../../gull/view/river1967';
 import { K67, nameOnHull, rds1967 } from './ferries1967';
 import { cruiser1967 } from './cruiser1967';
-import { flotillaModel } from './patrol1967';
+import { flotillaModel, pennant } from './patrol1967';
 import { FLOTILLA } from '../../gull/game/flotilla';
 import { fitOut } from './fitOut';
-import { anchor, bitts, coil, fairlead, ladder, stays } from './deckGear';
+import { anchor, bitts, coil, deckLight, fairlead, horn, ladder, sidelightScreen, stays, windowFrames } from './deckGear';
+import { chain, door, draughtMarks, drum, halyard, lifeFloat, ventilator, weep } from './warGear';
 import { nearOnly } from './nearDetail';
 
 /**
@@ -312,28 +313,99 @@ export function boom1967(length: number): THREE.Group {
 export function picket1967(length: number, beam: number): THREE.Group {
   const g = new THREE.Group();
   const kit = new Kit();
+  // (airnavy) Her glass drawn in the paint, as the patrol vessels' is: one draw fewer.
+  kit.flat = true;
   // Gull Britannia: (craft) her grey is flat paint (VMAT.matt), not the sky's mirror.
   kit.paint = VMAT.matt;
   const grey = 0x7d8488;
   const h = hull(kit, {
     length, beam, freeboard: 0.9, draft: 1.1, sheerBow: 0.5, sheerStern: 0.15, stemRake: 0.6, entry: 0.4, transom: 0.8, transomRake: -0.2, sternRise: 0.1,
     flare: 0.08, bulwark: 0.25, colours: { bottom: 0x7a2420, boot: 0x2b2b2b, topsides: grey, deck: 0x6b6a64, bulwarkInside: grey },
-    bootTop: 0.15, stations: 18, sections: 10,
+    bootTop: 0.15, stations: 30, sections: 10,
   });
   const L = length;
   const wz = L * 0.08;
   const wy = h.deck(wz);
   cabin(kit, { z: wz, y: wy, length: L * 0.28, width: beam - 0.9, height: 1.7, rFront: 0.12, rBack: 0.12, colour: 0x9aa1a4, windows: [0.5, 0.85], front: [0.45, 0.9], roof: { overhang: 0.15, thickness: 0.08, colour: 0x5d6366 } });
   // The searchlight on the wheelhouse roof, and a short mast with a lamp.
-  kit.add(new THREE.CylinderGeometry(0.2, 0.2, 0.25, 8), VMAT.paint, 0x3d4640, place(0, wy + 1.9, wz - L * 0.08));
-  kit.add(new THREE.CylinderGeometry(0.22, 0.22, 0.38, 12).rotateX(Math.PI / 2), VMAT.paint, 0x3d4640, place(0, wy + 2.2, wz - L * 0.1));
+  kit.add(new THREE.CylinderGeometry(0.2, 0.2, 0.25, 12), VMAT.paint, 0x3d4640, place(0, wy + 1.9, wz - L * 0.08));
+  kit.add(new THREE.CylinderGeometry(0.22, 0.22, 0.38, 16).rotateX(Math.PI / 2), VMAT.paint, 0x3d4640, place(0, wy + 2.2, wz - L * 0.1));
   kit.rod(V(0, wy + 1.8, wz + L * 0.06), V(0, wy + 4.0, wz + L * 0.06), 0.04, VMAT.paint, 0xeeece4, 5);
   // A dodger forward and a number on her bow.
   kit.box(beam - 1.0, 0.5, 0.06, VMAT.paint, 0x5a5e4a, 0, h.deck(-L * 0.2) + 0.25, -L * 0.2);
-  lifebuoy(kit, beam / 2 - 0.25, wy + 0.9, wz + L * 0.1, 1);
+  const house = (beam - 0.9) / 2;
+  // (airnavy) Against the wheelhouse's side: it hung a hand's breadth off it.
+  lifebuoy(kit, house + 0.06, wy + 0.5, wz + L * 0.07, 1);
   for (const z of [-L * 0.15, L * 0.2]) for (const s of [-1, 1]) kit.add(new THREE.CylinderGeometry(0.12, 0.12, 0.5, 8), VMAT.paint, 0x2b2b2b, place(s * (beam / 2 + 0.1), h.sheer(z) - 0.4, z));
   ensign(g, kit, 0, h.sheer(L / 2 - 0.3), L / 2 - 0.4);
-  g.add(kit.build('picket'));
+  // (airnavy) What a gull on her wheelhouse sees of a launch that works: her windows framed, her door, lamps, horn and
+  // aerial, the engine's casing aft with its ventilators and exhaust, bollards, an anchor in its chocks, ropes, her
+  // number, her marks. Drawing only, and near to.
+  kit.drawing(() => {
+    const RIM = 0x565e63;
+    const DARK = 0x33373a;
+    const roof = wy + 1.78;
+    const [z0, z1] = [wz - L * 0.14, wz + L * 0.14];
+    fitOut(kit, h, { L, topsides: grey, strake: 0x2e2f2e, seams: 'carvel', cleats: false, weed: true, points: 26, hatch: { z: -L * 0.33, w: 0.6, l: 0.6, colour: 0x7d8488 } });
+    draughtMarks(kit, h, [-L / 2 + 1.0, L / 2 - 0.35], 0.05, 0.75);
+    for (const s of [-1, 1]) {
+      windowFrames(kit, s * house, s, wy + 0.85, wy + 1.44, z0 + 0.12, z1 - 0.12, 0.7, 0x9aa1a4, 0.012);
+      sidelightScreen(kit, s * (house + 0.05), wy + 1.56, z0 + 0.5, s);
+      kit.rod(V(s * (house - 0.05), roof + 0.1, z0 + 0.3), V(s * (house - 0.05), roof + 0.1, z1 - 0.3), 0.018, VMAT.paint, RIM, 5);
+      for (const z of [z0 + 0.3, (z0 + z1) / 2, z1 - 0.3]) kit.rod(V(s * (house - 0.05), roof, z), V(s * (house - 0.05), roof + 0.1, z), 0.016, VMAT.paint, RIM, 4);
+      for (const z of [-L * 0.4, L * 0.42]) bitts(kit, s * Math.max(0.22, h.deckHalf(z) - 0.28), h.deck(z) - 0.02, z, 0x1a1b1c, { r: 0.055, h: 0.24, gap: 0.22 });
+      fairlead(kit, s * Math.max(0.12, h.half(-L * 0.44) - 0.05), h.sheer(-L * 0.44), -L * 0.44, RIM, 0, 0.26);
+      // The bulwark's capping, scuppers and their streaks, the fenders' lanyards.
+      const cap = h.sheerLine(s, 0.02, 0.02, 0.99);
+      for (let i = 0; i + 2 < cap.length; i += 2) kit.rod(V(cap[i]!.x, cap[i]!.y + 0.015, cap[i]!.z), V(cap[i + 2]!.x, cap[i + 2]!.y + 0.015, cap[i + 2]!.z), 0.035, VMAT.paint, 0x5d6366, 5);
+      for (const z of [-L * 0.24, L * 0.02, L * 0.3]) weep(kit, h, s, h.sheer(z) - 0.3, z, 0.35, 0x6a5a4c, 0.04);
+      for (const z of [-L * 0.15, L * 0.2]) kit.rod(V(s * (beam / 2 + 0.1), h.sheer(z) - 0.15, z), V(s * (h.half(z) - 0.05), h.sheer(z) + 0.02, z), 0.014, VMAT.paint, 0xb59a68, 4);
+    }
+    // The front's posts and its wiper, the visor; the door at the back.
+    for (const x of [-0.9, -0.32, 0.32, 0.9]) kit.box(0.06, 0.78, 0.04, VMAT.paint, 0x9aa1a4, x, wy + 1.14, z0 - 0.012);
+    kit.rod(V(0.05, wy + 1.5, z0 - 0.03), V(-0.14, wy + 0.95, z0 - 0.03), 0.01, VMAT.paint, DARK, 4);
+    kit.box(house * 2, 0.03, 0.2, VMAT.paint, 0x5d6366, 0, wy + 1.62, z0 - 0.1);
+    door(kit, 0.35, wy - 0.14, z1, 0, 0x9aa1a4, 1.42);
+    // The searchlight's glass, yoke and wheel; the horn; the mast's lamp, yard, aerial and stays; a float on the roof.
+    const [ly, lz] = [wy + 2.2, wz - L * 0.1];
+    drum(kit, 0.2, 0.2, 0.02, 16, 0xcfd6d2, 0, ly, lz - 0.2, V(0, 0, -1));
+    kit.add(new THREE.TorusGeometry(0.215, 0.02, 4, 16), VMAT.paint, DARK, place(0, ly, lz - 0.19));
+    for (const s of [-1, 1]) kit.rod(V(s * 0.25, wy + 2.0, lz + 0.05), V(s * 0.25, ly + 0.03, lz), 0.02, VMAT.paint, DARK, 5);
+    kit.rod(V(-0.26, wy + 2.0, lz + 0.05), V(0.26, wy + 2.0, lz + 0.05), 0.025, VMAT.paint, DARK, 5);
+    for (const dz of [0.06, 0.12, 0.18]) kit.add(new THREE.TorusGeometry(0.222, 0.008, 3, 14), VMAT.paint, DARK, place(0, ly, lz + dz));
+    horn(kit, 0.55, roof + 0.18, z0 + 0.35);
+    const mz = wz + L * 0.06;
+    kit.rod(V(-0.5, wy + 3.5, mz), V(0.5, wy + 3.5, mz), 0.022, VMAT.paint, 0xeeece4, 5);
+    deckLight(kit, 0, wy + 3.25, mz - 0.1);
+    kit.add(new THREE.SphereGeometry(0.06, 8, 6), VMAT.paint, 0xf1ead2, place(0, wy + 4.03, mz));
+    stays(kit, V(0, wy + 3.8, mz), [V(-house + 0.1, roof, z1 - 0.1), V(house - 0.1, roof, z1 - 0.1), V(0, roof, z0 + 0.7)]);
+    for (const s of [-1, 1]) halyard(kit, V(s * 0.46, wy + 3.48, mz), V(s * 0.8, roof + 0.05, z1 - 0.2));
+    kit.rod(V(-0.85, roof, z0 + 0.6), V(-0.85, roof + 2.1, z0 + 0.75), 0.009, VMAT.paint, 0xd8d8d0, 4);
+    lifeFloat(kit, 0.25, roof + 0.12, wz + L * 0.105, 0.85, 0.7);
+    // The engine's casing aft: lids, two cowls turned from the wind, a skylight; the exhaust at the waterline aft.
+    const ez = L * 0.31;
+    const ey = h.deck(ez) - 0.03;
+    kit.box(1.1, 0.42, 1.5, VMAT.paint, 0x8a9296, 0, ey + 0.21, ez);
+    for (const dz of [-0.38, 0.38]) kit.box(1.16, 0.05, 0.7, VMAT.paint, grey, 0, ey + 0.45, ez + dz);
+    for (const s of [-1, 1]) ventilator(kit, s * 0.78, ey, ez - 0.55, 0.5, 0.085, 0x8a9296, Math.PI + s * 0.5);
+    drum(kit, 0.07, 0.07, 0.08, 10, 0x14110f, 0.7, 0.3, L / 2 - 0.02, V(0, 0, 1));
+    // The dodger's hoop and lacing; the anchor in its chocks, its cable; coils; a boat hook; a bucket.
+    const dz = -L * 0.2;
+    const dy = h.deck(dz);
+    kit.rod(V(-beam / 2 + 0.5, dy + 0.52, dz), V(beam / 2 - 0.5, dy + 0.52, dz), 0.025, VMAT.paint, RIM, 6);
+    for (const x of [-beam / 2 + 0.5, 0, beam / 2 - 0.5]) kit.rod(V(x, dy - 0.04, dz + 0.06), V(x, dy + 0.52, dz), 0.022, VMAT.paint, RIM, 5);
+    const ay = h.deck(-L * 0.36) + 0.03;
+    kit.box(0.06, 0.06, 0.8, VMAT.paint, 0x1a1b1c, 0.42, ay, -L * 0.35);
+    kit.box(0.44, 0.05, 0.06, VMAT.paint, 0x1a1b1c, 0.42, ay, -L * 0.35 + 0.36);
+    for (const e of [-1, 1]) kit.box(0.1, 0.04, 0.26, VMAT.paint, 0x1a1b1c, 0.42 + e * 0.19, ay + 0.02, -L * 0.35 + 0.22);
+    chain(kit, V(0.42, ay, -L * 0.35 - 0.42), V(0.08, h.deck(-L * 0.44) + 0.02, -L * 0.44), 0.03);
+    coil(kit, -0.45, h.deck(-L * 0.35) - 0.01, -L * 0.35, 0.2);
+    coil(kit, -0.5, h.deck(L * 0.44) - 0.02, L * 0.44, 0.2);
+    kit.rod(V(-house - 0.08, wy + 0.32, z0 + 0.1), V(-house - 0.08, wy + 0.32, z1 + 0.6), 0.02, VMAT.paint, 0xb59a68, 5);
+    drum(kit, 0.1, 0.14, 0.24, 10, 0x8a1e18, 0.95, h.deck(L * 0.2) + 0.09, L * 0.2);
+  });
+  pennant(g, h, '07', -L * 0.3, { width: 0.8, height: 0.42, drop: 0.42, colour: '#eceae2', font: '700 220px Arial, Helvetica, sans-serif' });
+  g.add(nearOnly(kit.build('picket'), 60));
   return g;
 }
 
