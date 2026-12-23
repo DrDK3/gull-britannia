@@ -344,6 +344,9 @@ export class M3Watch implements StealthDirector {
     if (o.state !== GuardState.Routine && o.state !== GuardState.Return) return false;
     // (sitting) He is not to count them. He hears it, says so, and keeps his eyes where they are.
     if (m.sitting === 2) {
+      // (The glance every man gives a call goes to the pot instead: two seconds with his eye off it were enough for a gull
+      // that called from the wheelhouse.)
+      o.glance(m.potAt);
       if (m.elapsed - this.countedAt < 8) return false;
       o.say(secondBark('m3', 'osipov', 'count', this.countedAt > 0 ? 1 : 0), 3);
       this.countedAt = m.elapsed;
