@@ -68,9 +68,9 @@ export interface Laid {
  * (the review's twenty starts); the tank keeps the game's own seed unless `tankSeed` is given, and the jets the
  * controller's first sortie unless `jetsSeed` is.
  */
-export function layFile(id: string, o: { seed?: number; weather?: 'calm' | 'breeze' | 'gale'; tankSeed?: number; jetsSeed?: number } = {}): Laid {
+export function layFile(id: string, o: { seed?: number; weather?: 'calm' | 'breeze' | 'gale'; tankSeed?: number; jetsSeed?: number; sitting?: 1 | 2 } = {}): Laid {
   const w = realTown(FILE_WATER[id] ?? WATER);
-  const m = createMission(id, w, o.seed, o.weather);
+  const m = createMission(id, w, o.seed, o.weather, o.sitting);
   const ground = missionGround(id, m);
   addRoadTraffic(w, ground);
   const folk = addTownsfolk(w, 'high', ground, m.occasion() ? id : undefined);

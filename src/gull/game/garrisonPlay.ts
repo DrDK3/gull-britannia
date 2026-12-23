@@ -138,9 +138,9 @@ export class GarrisonPlay {
 
   constructor(private readonly m: Mission) {}
 
-  /** (pushback) The next round is wide by rule: File 1's first. */
+  /** (pushback) The next round is wide by rule: File 1's first (not in its second sitting: the tank has its range). */
   get ranging(): boolean {
-    return this.m.id === RANGING_FILE && this.stats.shots === 0;
+    return this.m.id === RANGING_FILE && this.m.sitting !== 2 && this.stats.shots === 0;
   }
 
   /** (pushback) The gun is being laid, or File 1's tank has come out to lay it: no aircraft's pass begins meanwhile. */
@@ -150,7 +150,8 @@ export class GarrisonPlay {
 
   /** (pushback, D163) The file would have its ranging shot now (File 1, as the dispatch is taken). Once a file. */
   callForRange(): void {
-    if (this.beat !== 'none' || !this.ranging || !this.driver) return;
+    // handoff: (sitting, D174) A second sitting has the beat as well, with a round that is laid and not wide.
+    if (this.beat !== 'none' || this.m.id !== RANGING_FILE || this.stats.shots !== 0 || !this.driver) return;
     this.beat = 'asked';
     this.beatAt = this.m.elapsed;
   }

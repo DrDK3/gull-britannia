@@ -9,7 +9,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { BRIEFINGS, briefingWords } from '../../src/gull/app/briefings';
+import { BRIEFINGS, SECOND_BRIEFINGS, briefingWords } from '../../src/gull/app/briefings';
 import { isAction } from '../../src/gull/game/actions';
 import { tokenise } from '../../src/gull/game/coach';
 import { allRadio } from '../../src/gull/game/story';
@@ -166,7 +166,7 @@ describe('player-facing text', () => {
   });
 
   it('a briefing shows about 80 words, with the full dossier behind it', () => {
-    for (const [id, b] of Object.entries(BRIEFINGS)) {
+    for (const [id, b] of [...Object.entries(BRIEFINGS), ...Object.entries(SECOND_BRIEFINGS).map(([id, b]) => [`${id} again`, b] as const)]) {
       const words = briefingWords(b);
       expect(words, `${id}: ${words} words up front`).toBeGreaterThanOrEqual(60);
       expect(words, `${id}: ${words} words up front`).toBeLessThanOrEqual(95);

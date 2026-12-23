@@ -286,7 +286,7 @@ function toTheRiver({ p }: Flight): void {
 }
 
 /** Back out of the Boat Float to the east, over the quay north of the steps, and down the river to the nest. */
-function outByTheRiver(f: Flight): boolean {
+export function outByTheRiver(f: Flight): boolean {
   const { p } = f;
   // North-east, away from the Adjutant at the top of the steps, then out over the quay to the river.
   p.climbOut(Math.atan2(1, 1.4), 6.5, 6);

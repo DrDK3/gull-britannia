@@ -42,8 +42,8 @@ import type { Shape } from './scenery';
 import type { V3 } from './world';
 
 /** What a person does when the gull comes close. */
-export type Answer = 'flee' | 'kick' | 'throw' | 'feed' | 'shoo' | 'duck' | 'guard' | 'chase' | 'ignore' | 'point' | 'salute' | 'dog' | 'swat' | 'splatted' | 'wave' | 'shout' | 'offer';
-export const ANSWERS: readonly Answer[] = ['flee', 'kick', 'throw', 'feed', 'shoo', 'duck', 'guard', 'chase', 'ignore', 'point', 'salute', 'dog', 'swat', 'splatted', 'wave', 'shout', 'offer'];
+export type Answer = 'flee' | 'kick' | 'throw' | 'feed' | 'shoo' | 'duck' | 'guard' | 'chase' | 'ignore' | 'point' | 'salute' | 'dog' | 'swat' | 'splatted' | 'wave' | 'shout' | 'offer' | 'note';
+export const ANSWERS: readonly Answer[] = ['flee', 'kick', 'throw', 'feed', 'shoo', 'duck', 'guard', 'chase', 'ignore', 'point', 'salute', 'dog', 'swat', 'splatted', 'wave', 'shout', 'offer', 'note'];
 
 /**
  * How a person is drawn now: walking, standing (a walker stopped), their own act (as planned: sitting, leaning,
@@ -153,17 +153,19 @@ export const ANSWER_GAP_S = 4;
  */
 export const HAIL = { firstS: 4, gapS: 9, fresh: 8, usedS: 20, near: 8, far: 28, farPerched: 20, up: 17, ahead: 0.6, aheadPerched: 0.95, againS: 60, duckUp: 9, duckWide: 5 } as const;
 /** What each nature comes to from down there: the shover shouts, the feeder holds a crust up, the child waves. */
-const HAIL_AS: Readonly<Record<Answer, Answer | undefined>> = { flee: 'duck', kick: 'shout', throw: 'shout', feed: 'offer', shoo: 'wave', duck: 'duck', guard: 'guard', chase: 'wave', ignore: undefined, point: 'point', salute: 'salute', dog: 'point', swat: undefined, splatted: undefined, wave: 'wave', shout: 'shout', offer: 'offer' };
+const HAIL_AS: Readonly<Record<Answer, Answer | undefined>> = { flee: 'duck', kick: 'shout', throw: 'shout', feed: 'offer', shoo: 'wave', duck: 'duck', guard: 'guard', chase: 'wave', ignore: undefined, point: 'point', salute: 'salute', dog: 'point', swat: undefined, splatted: undefined, wave: 'wave', shout: 'shout', offer: 'offer', note: undefined };
 /** A look round for someone to answer it is taken once in this many steps. */
 const HAIL_EVERY = 6;
+/** (the lead, O-79) One called by their own post (Townsfolk.call) finds the gull in this long (s): the least and the most. */
+export const CALL_NOTICE_S = [0.5, 1.6] as const;
 
 /** The chance a person gives their own nature at a meeting (else their second answer). */
 export const ODDS_NATURE = 0.7;
 /** How long the head turns to the gull before anything else (s): from NOTICE_S to twice it. */
 export const NOTICE_S = 0.35;
 /** Each answer's wind-up, from the end of noticing to the act (s), and how long the act and the recovery last (s). */
-export const WINDUP: Readonly<Record<Answer, number>> = { flee: 0.15, kick: 0.55, throw: 0.7, feed: 1.0, shoo: 0.4, duck: 0.15, guard: 0.2, chase: 0.25, ignore: 0, point: 0.3, salute: 0.3, dog: 0.35, swat: 0.1, splatted: 0.3, wave: 0.25, shout: 0.25, offer: 0.3 };
-export const ACT_S: Readonly<Record<Answer, number>> = { flee: 3, kick: 0.6, throw: 0.7, feed: 0.8, shoo: 1.4, duck: 1.6, guard: 2.2, chase: 3, ignore: 0, point: 2, salute: 1.6, dog: 1.6, swat: 0.6, splatted: 1.8, wave: 2, shout: 1.6, offer: 2.2 };
+export const WINDUP: Readonly<Record<Answer, number>> = { flee: 0.15, kick: 0.55, throw: 0.7, feed: 1.0, shoo: 0.4, duck: 0.15, guard: 0.2, chase: 0.25, ignore: 0, point: 0.3, salute: 0.3, dog: 0.35, swat: 0.1, splatted: 0.3, wave: 0.25, shout: 0.25, offer: 0.3, note: 0.3 };
+export const ACT_S: Readonly<Record<Answer, number>> = { flee: 3, kick: 0.6, throw: 0.7, feed: 0.8, shoo: 1.4, duck: 1.6, guard: 2.2, chase: 3, ignore: 0, point: 2, salute: 1.6, dog: 1.6, swat: 0.6, splatted: 1.8, wave: 2, shout: 1.6, offer: 2.2, note: 2.5 };
 /** A kick reaches a gull on its feet this far off (m, from the kicker's middle); a shoo, a dog and a child's rush these. */
 export const KICK_REACH = 1.15;
 export const SHOO_REACH = 2.6;
@@ -415,6 +417,8 @@ export interface Folk {
   far?: boolean;
   /** The gull's droppings have just come down on them (splatAt): they answer that next. */
   splatted?: boolean;
+  /** (the lead, O-79) Called by their own post (call): the answer's act is kept up until this (the people's clock, s). */
+  hold?: number;
   /**
    * (cars and people) When a vehicle was last near them, and when a driver last stopped for them or its body was held
    * off them (the driver's steps); for one who stands: where they have stepped back to out of a vehicle's way, and
@@ -495,6 +499,8 @@ export class Townsfolk implements MoverDriver {
   /** (pushback) When the next answer from further off may begin (s), how many there have been in this file, and the last. */
   private nextHailAt = 0;
   hailed = 0;
+  /** (the lead, O-79) Answers given at a post's call (call), this file. */
+  called = 0;
   private lastHail: Answer | undefined;
 
   constructor(private readonly o: TownsfolkInput) {
@@ -553,6 +559,7 @@ export class Townsfolk implements MoverDriver {
     this.nextAnswerAt = 0;
     this.nextHailAt = HAIL.firstS;
     this.hailed = 0;
+    this.called = 0;
     this.lastHail = undefined;
     for (const k of Object.keys(this.given)) delete this.given[k];
     const inside = (e: number, n: number, margin = 0) => closed.some((a) => (e - a.e) ** 2 + (n - a.n) ** 2 < (a.r + margin) ** 2);
@@ -656,6 +663,32 @@ export class Townsfolk implements MoverDriver {
     if (!f) return;
     f.inWay = this.ticks;
     if (hard) f.heldOff = this.ticks;
+  }
+
+  /**
+   * (the lead, O-79) A post of the garrison calls its own people to the gull, however far off it is: the battery's
+   * crew when the klaxon goes (SamPlay). Whoever of the group is about, standing and calm answers as told from where
+   * they stand, facing the gull, and keeps it up for `holdS` after the notice ('point': the arm stays out while the
+   * launchers come round; 'note': looks up, then writes it down, facing it). It is a thing seen, as an answer from
+   * further off is (`far`): no deed, no voice, nothing for a soldier to hear, and nobody beside the gull waits for it
+   * (it is not the town's one answer at a time). True if anyone answered.
+   */
+  call(group: number, answer: 'point' | 'salute' | 'note', holdS = 0): boolean {
+    let any = false;
+    for (const f of this.folk) {
+      if (f.group !== group || !f.home || f.away || f.occasion || f.phase !== 'calm' || !f.mover.active) continue;
+      f.hailedAt = this.t;
+      // Each in his own time (CALL_NOTICE_S): a klaxon turns no two heads at once.
+      f.noticeFor = CALL_NOTICE_S[0] + (CALL_NOTICE_S[1] - CALL_NOTICE_S[0]) * hash01(this.seed, f.key, 13000);
+      f.answer = answer;
+      f.done = true;
+      f.far = true;
+      f.hold = this.t + f.noticeFor + WINDUP[answer] + Math.max(0, holdS);
+      this.called++;
+      this.next(f, 'notice');
+      any = true;
+    }
+    return any;
   }
 
   /** The person a mover is, if it is one of the town's. */
@@ -1316,7 +1349,8 @@ export class Townsfolk implements MoverDriver {
         f.pose = poseOf(a, f);
         f.progress = 0.5 + 0.5 * Math.min(1, f.t / Math.max(d, 1e-3));
         this.deed(f, ctx, false);
-        if (f.t >= d) this.next(f, 'after');
+        // (the lead, O-79) One called by their own post keeps it up for as long as the post said.
+        if (f.t >= d && !(f.hold !== undefined && this.t < f.hold)) this.next(f, 'after');
         return;
       }
       case 'after':
@@ -1423,6 +1457,7 @@ export class Townsfolk implements MoverDriver {
     f.phase = 'calm';
     f.t = 0;
     f.answer = undefined;
+    f.hold = undefined;
     f.progress = 0;
     f.pose = f.walk ? 'walk' : 'own';
     if (f.home) f.facing = f.home.facing;
@@ -1526,6 +1561,7 @@ export class Townsfolk implements MoverDriver {
         case 'point':
         case 'salute':
         case 'guard':
+        case 'note':
           answered();
           return;
         default:

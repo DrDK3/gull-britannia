@@ -10,7 +10,7 @@
  * Paragraphs are separated by a blank line. Name actions as `{action}` (actions.ts), never keys.
  */
 
-import { M1_STORY, M2_STORY, M3_STORY, M4_STORY, M5_STORY, M6_STORY, type FileStory, M7_STORY, M8_STORY } from '../game/story';
+import { M1_STORY, M2_STORY, M3_STORY, M4_STORY, M5_STORY, M6_STORY, type FileStory, M7_STORY, M8_STORY, SECOND, STORY, type FileId } from '../game/story';
 
 export interface Briefing {
   file: string;
@@ -40,6 +40,14 @@ export const BRIEFINGS: Record<string, Briefing> = {
   m7: fromStory(M7_STORY),
   m8: fromStory(M8_STORY),
 };
+
+/** (sitting, D174) The second sittings' briefings, by file: the file's own card, with what changed in its first paragraph. */
+export const SECOND_BRIEFINGS: Record<string, Briefing> = Object.fromEntries(
+  Object.entries(SECOND).map(([id, s]) => {
+    const f = fromStory(STORY[id as FileId]);
+    return [id, { file: `${f.file} · SECOND SITTING`, dateline: f.dateline, short: s!.brief, orders: s!.orders, full: s!.dossier, signed: f.signed }];
+  }),
+);
 
 /** The words a player sees before choosing to read on: the short text and the orders. */
 export function briefingWords(b: Briefing): number {

@@ -17,6 +17,7 @@ import {
   PERSONNEL_FILE,
   QUIET_VOICES,
   REACTIVE,
+  SECOND,
   STANDING_ORDERS,
   STORY,
   TIERS,
@@ -90,6 +91,19 @@ function everyText(): Text[] {
     add(`${f}.pot`, s.pot);
     add(`${f}.garrisonNote`, s.garrisonNote);
     add(`${f}.sectionOrders`, s.sectionOrders);
+  }
+  // (sitting, D174) The second sittings' words, held to every rule above.
+  for (const [f, s] of Object.entries(SECOND)) {
+    const at = `${f}.second`;
+    for (const k of ['blurb', 'brief', 'dossier', 'lost'] as const) add(`${at}.${k}`, s[k], 'mother');
+    s.orders.forEach((o, i) => add(`${at}.orders[${i}]`, o, 'mother'));
+    s.objectives.forEach((o) => add(`${at}.objective.${o.id}`, o.text, 'mother'));
+    for (const [k, t] of Object.entries(s.toasts ?? {})) add(`${at}.toast.${k}`, t, 'mother');
+    for (const bt of s.radio) bt.lines.forEach((l, i) => add(`${bt.id}[${i}]`, l.text, l.speaker));
+    for (const [who, keys] of Object.entries(s.barks)) for (const [k, v] of Object.entries(keys!)) v.forEach((x, i) => add(`${at}.${who}.${k}[${i}]`, x, who as CastId));
+    [s.debrief.standard, s.debrief.compromised, ...(s.debrief.alt ?? []).map((a) => a.text)].forEach((x, i) => add(`${at}.debrief[${i}]`, x, 'mother'));
+    [s.intercept.heading, ...s.intercept.body, s.intercept.footnote ?? '', ...(s.intercept.alt ?? []).flatMap((a) => [...a.body, a.footnote ?? ''])].forEach((x, i) => add(`${at}.intercept[${i}]`, x));
+    s.committee.forEach((c, i) => add(`${at}.committee[${i}]`, c.text, 'committee'));
   }
   for (const b of COMMON_RADIO) b.lines.forEach((l, i) => add(`${b.id}[${i}]`, l.text, l.speaker));
   for (const [k, r] of Object.entries(COMMON_REMARKS)) add(`common.remark.${k}`, r.text, 'committee');
@@ -165,6 +179,21 @@ describe('the story', () => {
     const loud = everyText().filter((t) => t.voice && QUIET_VOICES.includes(t.voice) && t.text.includes('!'));
     expect(loud.map((t) => `${t.at}: ${t.text}`)).toEqual([]);
     expect(QUIET_VOICES).toEqual(expect.arrayContaining(['mother', 'committee']));
+  });
+
+  it('gives every second sitting a briefing of the same size, and a change to say for each line it takes away', () => {
+    for (const [f, s] of Object.entries(SECOND)) {
+      expect(words(s.brief), f).toBeLessThanOrEqual(80);
+      expect(words([s.brief, ...s.orders].join(' ')), f).toBeLessThanOrEqual(95);
+      expect(words([s.brief, ...s.orders].join(' ')), f).toBeGreaterThanOrEqual(60);
+      expect(s.orders.length, f).toBeGreaterThanOrEqual(3);
+      for (const o of s.orders) expect(words(o), `${f}: ${o}`).toBeLessThanOrEqual(12);
+      expect(words(s.dossier), f).toBeGreaterThan(words(s.brief) * 2);
+      for (const id of s.silent) expect(STORY[f as keyof typeof STORY].radio.some((b) => b.id === id), id).toBe(true);
+      // The review's remarks are chosen by their `when`: one is for every run.
+      expect(s.committee.some((c) => c.when === 'Always.'), f).toBe(true);
+    }
+    expect(Object.keys(SECOND)).toContain('m1');
   });
 
   it('uses no Cyrillic in what is spoken or written: that belongs on signs', () => {

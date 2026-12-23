@@ -21,7 +21,7 @@ import { GuardState } from './guard';
 import { ItemState } from './items';
 import type { Mission } from './mission';
 import { AllyState, MarchState } from './parade';
-import { beat, castFor, line, type FileId } from './story';
+import { beat, castFor, line, sittingBeat, type FileId } from './story';
 import { v3 } from './world';
 
 /**
@@ -99,12 +99,14 @@ export class FileBeats {
     if (this.played.includes(id)) return;
     this.played.push(id);
     const t = this.m.elapsed + delay;
-    (lines ?? beat(id).lines.map((_, i) => i)).forEach((n, k) => this.queue.push({ t: t + k * gap, id, n }));
+    // (sitting) In a second sitting its own lines for it, or none.
+    (lines ?? (sittingBeat(id, this.m.sitting)?.lines ?? []).map((_, i) => i)).forEach((n, k) => this.queue.push({ t: t + k * gap, id, n }));
   }
 
   /** One line of a beat: on the radio, or over the speaker's head. */
   private sayOne(id: string, n: number): void {
-    const l = beat(id).lines[n]!;
+    const l = sittingBeat(id, this.m.sitting)?.lines[n];
+    if (!l) return;
     if (l.aloud) this.aloud(l.speaker, l.text);
     else this.m.sayLine(id, n);
   }
@@ -185,6 +187,8 @@ export class FileBeats {
   private fileOne(h: Happening[], t: number): void {
     const m = this.m;
     const g = m.gull;
+    // (sitting) All of this is the first Saturday's: who is who, and a new boy graded from a chimney.
+    if (m.sitting === 2) return;
     if (g.isAirborne() && this.dist(HOTEL) < 40) this.play('m1.wing_watch');
     const sentry = m.guards.find((x) => x.id === 'borovsky');
     const paper = m.items.find((x) => x.kind === 'dispatch');
