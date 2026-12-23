@@ -754,8 +754,9 @@ export class M3Watch implements StealthDirector {
       return;
     }
     // (sitting) Snatched as they came, dropped, and put back in the pot by a soldier with the party at the boat: they have
-    // it, and nobody is left to lift the lid. (The first sitting can come to this too, and then never ends: reported.)
-    if (m.sitting === 2 && !this.tinTaken && !m.delivered && m.outcome !== 'compromised' && m.tin.state === ItemState.Placed) this.takeTin(6);
+    // it, and nobody is left to lift the lid. (the lead) In either sitting: the first came to this too, and then never
+    // ended (tests/gull/m3putback.test.ts).
+    if (!this.tinTaken && !m.delivered && m.outcome !== 'compromised' && m.tin.state === ItemState.Placed) this.takeTin(6);
     const t0 = this.pieceT;
     this.pieceT += dt;
     const at = (s: number) => t0 < s && this.pieceT >= s;
