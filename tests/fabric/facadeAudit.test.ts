@@ -13,6 +13,7 @@ import { listedHouse } from '../../src/render/fabric/listed';
 import { RIVER_WALL_ODN, TIDE_ODN, atRiver } from '../../src/render/fabric/streetFit';
 import { M4_WATER } from '../../src/gull/game/m4boat';
 import { M5_WATER } from '../../src/gull/game/m5';
+import { rampDoorBayOn } from '../../src/render/fabric/bays';
 import { realTownData } from './realData';
 import { drawnGroundOf } from './wayAudit';
 
@@ -156,6 +157,27 @@ describe('the facades audit, on the real town', () => {
   // (counted from their wall pieces: OUTFITTER and WOOL SHOP in Fairfax Place, ANTIQUES in Lower Street among them).
   // (market, O-65) 150 since the Pannier Market's south range is the market's own: its outer walls are blind (list entry
   // 1297094), and its two shops by rule (Home & Hardware, Greek Delight: today's names) went with them.
+  // (hollows) A house whose street is a ramp too steep for a level doorstep has its door where the street comes nearest
+  // its floor, with steps up to it (src/render/fabric/bays.ts rampDoorBayOn): 67 houses, of which 65 had no door at all.
+  it('gives a house on a ramp a door with steps up to it', () => {
+    console.log('doors on a ramp:', built.rampDoors.length, JSON.stringify(built.rampDoors.map((r) => [r.num, Math.round(r.e), Math.round(r.n), +r.steps.toFixed(2)])));
+    expect(built.rampDoors.length).toBeGreaterThanOrEqual(60);
+    for (const r of built.rampDoors) expect(r.steps).toBeLessThanOrEqual(1.5);
+    // The house by the Warfleet arch lost its door when the lane beside it became a ramp; the ground as it is cut now
+    // gives it a level bay again (it needs no steps).
+    const job = built.jobs.find((j) => j.num === 3526)!;
+    const onRing = (p: [number, number]) => job.ring.some((a, i) => {
+      const b = job.ring[(i + 1) % job.ring.length]!;
+      const L2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2;
+      const f = Math.max(0, Math.min(1, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / L2));
+      return Math.hypot(a[0] + (b[0] - a[0]) * f - p[0], a[1] + (b[1] - a[1]) * f - p[1]) < 0.03;
+    });
+    expect(built.pieces.some((p) => p.doors > 0 && onRing(p.p0) && onRing(p.p1))).toBe(true);
+    // A front whose street climbs past its floor: the bay just under it; one all under its street: none.
+    expect(rampDoorBayOn([[0, 10], [1, 13]], 0, 12, 12, 11.2, 18)).toEqual({ k: 1, steps: expect.closeTo(0.19, 2) as number });
+    expect(rampDoorBayOn([[0, 13], [1, 16]], 0, 12, 12, 11.2, 18)).toBeUndefined();
+  });
+
   it('gives every shop a door', () => {
     expect(shops.shops).toBeGreaterThanOrEqual(150);
     expect(shops.doorless).toBe(0);

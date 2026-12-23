@@ -14,6 +14,7 @@ interface P {
   c: string;
   name: string;
   carved: boolean;
+  w: number;
   e: Float64Array;
   n: Float64Array;
   h: Float64Array;
@@ -45,6 +46,35 @@ describe('roads that meet end to end, on the real town', () => {
     console.log(`joints: ${pairs} pairs of ends, ${apart.length} more than 5 cm apart${apart.length ? `: ${apart.join('; ')}` : ''}`);
     expect(pairs).toBeGreaterThan(300);
     expect(apart).toEqual([]);
+  });
+
+  it('meet the middle of another road at its level, to 6 cm (hollows)', () => {
+    // An end on another road's carriageway, more than a metre from that road's own ends: 93, of which 66 were more than
+    // 5 cm off its level and 20 more than 0.3 m. Four lanes of Sandquay's yard are left: the map stops them short of
+    // Sandquay Road, at the foot of its wall 0.9 to 2.6 m below it, and only the drawing carries them on (joinNearEnds).
+    let met = 0;
+    const off: string[] = [];
+    for (const x of ends) {
+      for (const [i, q] of profiles.entries()) {
+        if (i === x.i) continue;
+        let b = { d: Infinity, s: 0, h: 0, k: 0 };
+        for (let k = 0; k + 1 < q.h.length; k++) {
+          const de = q.e[k + 1]! - q.e[k]!;
+          const dn = q.n[k + 1]! - q.n[k]!;
+          const f = Math.max(0, Math.min(1, ((x.e - q.e[k]!) * de + (x.n - q.n[k]!) * dn) / (de * de + dn * dn || 1)));
+          const d = Math.hypot(q.e[k]! + de * f - x.e, q.n[k]! + dn * f - x.n);
+          if (d < b.d) b = { d, s: q.s[k]! + (q.s[k + 1]! - q.s[k]!) * f, h: q.h[k]! + (q.h[k + 1]! - q.h[k]!) * f, k };
+        }
+        if (b.d > q.w || b.s < JOINT_M || b.s > q.s[q.s.length - 1]! - JOINT_M || q.drape?.[b.k]) continue;
+        met++;
+        const d = x.h - b.h + LIFT[q.c]!;
+        if (Math.abs(d) > 0.06) off.push(`${d.toFixed(2)} m at (${x.e.toFixed(0)}, ${x.n.toFixed(0)}): ${x.p.name || x.p.c} on ${q.name || q.c}`);
+      }
+    }
+    console.log(`ends on another road's middle: ${met}, ${off.length} off its level: ${off.join('; ')}`);
+    expect(met).toBeGreaterThan(80);
+    expect(off.filter((o) => !o.endsWith('v on Sandquay Road'))).toEqual([]);
+    expect(off.length).toBeLessThanOrEqual(4);
   });
 
   it('Warfleet Road has no step at Ravensbury Drive’s end', () => {

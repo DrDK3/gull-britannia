@@ -65,6 +65,8 @@ export interface Built {
   shops: NonNullable<DartScene['shopsBuilt']>;
   /** The numbers of the buildings drawn on a river wall (src/render/fabric/streetFit.ts, "at the tide"). */
   tidal: number[];
+  /** (hollows) The houses with a door on a ramp, and the steps up to it (m). */
+  rampDoors: DartScene['rampDoors'];
   /** Everything the pass added to the scene (the walls' tiles, `landmark-details`, `landmark-fine`, the roofscape). */
   fixed: THREE.Group;
 }
@@ -99,6 +101,7 @@ export function buildTown(Scene: { prototype: object } = DartScene): Built {
     fixed: THREE.Group;
     shopsBuilt?: DartScene['shopsBuilt'];
     tidalBuilt?: number[];
+    rampDoors?: DartScene['rampDoors'];
   };
   scene.buildBuildings(t.features);
   const pieces: Piece[] = [];
@@ -187,7 +190,7 @@ export function buildTown(Scene: { prototype: object } = DartScene): Built {
     if (terrace) for (const h of terrace.houses) jobs.push({ ring: ccw(h.ring), num: h.k, town: inTown(ce, cn) });
     else jobs.push({ ring: ccw(b.r), num, town: inTown(ce, cn) && !landmarkFor(b.r) });
   });
-  return { pieces, roofs, jobs, rings, shops: scene.shopsBuilt ?? [], tidal: scene.tidalBuilt ?? [], fixed: scene.fixed };
+  return { pieces, roofs, jobs, rings, shops: scene.shopsBuilt ?? [], tidal: scene.tidalBuilt ?? [], rampDoors: scene.rampDoors ?? [], fixed: scene.fixed };
 }
 
 // ------------------------------------------------------------------------------------------------ the audit

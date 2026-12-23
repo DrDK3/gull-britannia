@@ -62,35 +62,45 @@ export const BEFORE: Readonly<Record<string, number>> = {
  * to 351), buried 1324 to 1245, buried edge 2394 to 2302, thick 5544 to 5404. Gap rose by 10 m (469 to 479, all of it
  * road): a sliver of ground between two strips is a gap only where the strips are within half a metre of one level,
  * and at a joint that stepped by more the same sliver was read as a high edge.
+ *
+ * (hollows) Of the 2,223 m of road buried or with a buried edge, 102 m lay at a hollow the grid cannot follow (the castle
+ * lane's patch), 1,448 m where two roads at different levels share a cell, 184 m on the lanes draped beyond the
+ * grid, and the rest at a snapped point, a bend or another rule. `RoadNetwork.clearStrips` (src/render/roads.ts) lowers
+ * the triangles' corners for all of them; a side road's end comes to the level of the road whose middle it meets; a face
+ * is drawn on every step its edge stands over the ground, not only between two samples that do, and a pavement has its
+ * end; a path up a bank has the ground under its strip. Before and after:
+ * buried road 962 to 345, buried edge of road 1261 to 609, high 3826 to 734 (over 1 m 351 to 117), step 116 to 72,
+ * gap 479 to 445, and **thick 5404 to 7006 (over 1 m 3127 to 3905)**. Thick rose, and this is the trade: about 480 m of it
+ * is edge that was in the air and now has its wall, and the rest is an upper road's edge, whose wall is seen
+ * down to the lower road where a wedge of turf lay over that road's tar. In the air and thick together: 9230 to 7740.
+ * 'gap m, path' rose by 3 m: two slivers read as a high edge before (as for `meetRoadEnds`, above).
  */
 export const NOW: Readonly<Record<string, number>> = {
-  'buried edge m': 2310,
-  'buried edge m, path': 1046,
-  'buried edge m, road': 1270,
-  'buried edge over 1 m, m': 650,
-  'buried m': 1255,
-  'buried m, path': 290,
-  'buried m, road': 970,
-  'buried over 1 m, m': 325,
-  'gap m': 480,
-  'gap m, path': 96,
-  'gap m, road': 384,
-  'high m': 3840,
-  'high m, path': 1240,
-  'high m, road': 2635,
-  'high over 1 m, m': 360,
-  'hole m': 150,
-  'hole m, path': 129,
-  'hole m, road': 21,
-  'step m': 120,
-  'step m, path': 35,
-  'step m, road': 85,
-  'thick m': 5420,
-  // handoff: (kingswear7, O-83) 2,649 and 3,227 before the Yacht Club's slip was cut: for 3 m the map's footway across the
-  // club's yard overhangs the yard wall by a hand, over the slip, near its foot.
-  'thick m, path': 2652,
-  'thick m, road': 2800,
-  'thick over 1 m, m': 3229,
+  'buried edge m': 1599,
+  'buried edge m, path': 990,
+  'buried edge m, road': 614,
+  'buried edge over 1 m, m': 403,
+  'buried m': 604,
+  'buried m, path': 259,
+  'buried m, road': 350,
+  'buried over 1 m, m': 117,
+  'gap m': 450,
+  'gap m, path': 104,
+  'gap m, road': 351,
+  'high m': 739,
+  'high m, path': 148,
+  'high m, road': 596,
+  'high over 1 m, m': 122,
+  'hole m': 113,
+  'hole m, path': 92,
+  'hole m, road': 23,
+  'step m': 77,
+  'step m, path': 25,
+  'step m, road': 51,
+  'thick m': 7011,
+  'thick m, path': 3034,
+  'thick m, road': 3982,
+  'thick over 1 m, m': 3910,
 };
 
 describe('the roads and paths of the whole play area, as drawn (the ways audit)', () => {
@@ -115,6 +125,20 @@ describe('the roads and paths of the whole play area, as drawn (the ways audit)'
     // creek's lanes before.
     expect(c['thick over 1 m, m']!).toBeLessThan(BEFORE['thick over 1 m, m']! / 3);
     expect(c['high over 1 m, m']!).toBeLessThan(BEFORE['high over 1 m, m']! / 4);
+  });
+  it('has no turf over the tar at the hollow in the castle lane, and half the buried road of the last round (hollows)', () => {
+    const at = (e: number, n: number, r: number, kinds: string[]) => a.readings.filter((f) => kinds.includes(f.kind) && Math.hypot(f.e - e, f.n - n) < r);
+    // By the telephone box above St Petrox: 0.12 m of turf over 2 m of the lane.
+    expect(at(492.6, -668.7, 6, ['buried', 'buried edge'])).toEqual([]);
+    expect(c['buried m, road']!).toBeLessThanOrEqual(962 / 2);
+  });
+  it('lays the steep paths of the first rounds on their banks (hollows)', () => {
+    const over = (e: number, n: number, r: number, what: string) => Math.max(0, ...a.readings.filter((f) => f.what === what && (f.kind === 'high' || f.kind === 'thick') && Math.hypot(f.e - e, f.n - n) < r).map((f) => f.by));
+    // The hairpin on the hill floated 1.36 m; the path up from Above Town leaned 3.25 m over the road's shelf.
+    expect(over(-348, -351, 6, 'path')).toBeLessThan(0.9);
+    expect(over(-286, -301, 12, 'path')).toBeLessThan(1.7);
+    // Swannaton Road over Warfleet Road stands on a wall (3.3 m); 3 m of it had none under it.
+    expect(a.readings.filter((f) => f.kind === 'high' && f.what === 'carriageway' && Math.hypot(f.e + 160, f.n + 404) < 8).length).toBeLessThanOrEqual(1);
   });
   it('keeps the earth off the tar at the two named places (D135)', () => {
     const at = (e: number, n: number, kind: string) => a.faults.filter((f) => f.kind === kind && Math.hypot(f.e - e, f.n - n) < 30).reduce((m, f) => m + f.along, 0);
