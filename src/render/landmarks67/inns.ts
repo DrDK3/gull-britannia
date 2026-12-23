@@ -55,6 +55,9 @@ export interface InnSign {
 export const DOLPHIN_OLD_NAME = 'ROYAL UNION INN';
 export const DOLPHIN = { at: [-473, 444] as [number, number], face: 250, text: 'THE DOLPHIN' } as const;
 
+/** Kingswear's Steam Packet Inn: a point inside its house of the Fore Street row, and the bearing its front faces. */
+export const STEAM_PACKET = { at: [95.6, 91.0] as [number, number], face: 325, text: 'STEAM PACKET INN' } as const;
+
 /** The landlord's notice beside the Dolphin's door. */
 export const DOLPHIN_NOTICE: SignSpec = {
   lines: [
@@ -78,7 +81,12 @@ export const INN_SIGNS: readonly InnSign[] = [
   { text: 'COMMERCIAL HOTEL', at: [-505, 362], face: 340, picture: 'hotel', chalk: ['LUNCHEONS', 'BEDS', 'TRAVELLERS WELCOME'] },
   { text: 'DARTMOUTH ARMS', at: [-333, 89], face: 60, picture: 'ship-shield', chalk: ['CRAB', 'MACKEREL', 'CIDER'] },
   { text: 'SHIP IN DOCK', at: [-303, 709], face: 0, picture: 'dock', chalk: ['YARD DINNERS', '12 TO 2'] },
-  { text: 'STEAM PACKET INN', at: [41.0, 50.5], face: 315, picture: 'packet', chalk: ['TRAIN TEAS', 'BEDS'] },
+  // Gull Britannia: (the lead; owner, 23 Dec 2026, O-84) "the steampacket in Kingswear is in the wrong place". It hung
+  // on the corner house at the foot of Fore Street, from the address alone. The open map's own point for the inn, a
+  // pub guide's and a travel guide's all fall in the terrace on the hill side of Fore Street that faces the station,
+  // 60 m up from the Square (docs/1967/kingswear.md §3): the house of that row between the two points (E: which
+  // house of the row to within one; the row is cut by rule, not by its real party walls).
+  { ...STEAM_PACKET, picture: 'packet', chalk: ['TRAIN TEAS', 'BEDS'] },
   { text: 'SHIP INN', at: [76.1, 56.2], face: 315, picture: 'ship', chalk: ['CRAB', 'CIDER', 'QUIZ FRIDAY'] },
 ];
 
@@ -107,6 +115,54 @@ export const JOINERY_SASH = { w: 1.05, sill: 0.85, h: 1.25, least: 0.8 } as cons
 export const SIGN = { wide: 0.95, high: 0.86, out: 0.62, drop: 0.2, clear: 2.3, arm: 1.35, low: 1.95 } as const;
 /** The name board's height (./kingswearYard.ts BOARD.h). */
 const BOARD_H = 0.62;
+
+/**
+ * A house of a terrace as the town's builder draws it (src/render/fabric/terrace.ts House): its outline
+ * counter-clockwise, which of its edges are cuts between two houses, its base and its own storey lines.
+ */
+export interface TerraceHouse {
+  ring: readonly (readonly [number, number])[];
+  cut: readonly boolean[];
+  base: number;
+  lines: { datum: number; storey: number; eaves: number };
+}
+
+/** A row's wall may turn by a hand along one house's front: vertices this far (m) off the front's line are on it. */
+export const FRONT_BULGE_M = 0.15;
+
+/**
+ * The street front of one house of a row, as two points in the outline's order (so that a Front built on them faces
+ * out): the longest run of its own walls (not cuts) that face within 60° of `faceDeg` and lie in one line to within
+ * FRONT_BULGE_M, set out to the outermost vertex of the run, so that nothing hung on it is behind the wall. An inn
+ * that is one house of a terrace hangs its board, sign and lamp on this, not across its neighbours.
+ */
+export function houseFront(h: TerraceHouse, faceDeg: number): [[number, number], [number, number]] | undefined {
+  const n = h.ring.length;
+  const faces = (i: number) => {
+    if (h.cut[i]) return false;
+    const F = new Front(h.ring[i]!, h.ring[(i + 1) % n]!);
+    const az = (Math.atan2(F.oe, F.on) * 180) / Math.PI;
+    return Math.abs(((az - faceDeg + 540) % 360) - 180) < 60;
+  };
+  let best: { a: number; len: number; out: number; F: Front } | undefined;
+  for (let i = 0; i < n; i++) {
+    if (!faces(i)) continue;
+    for (let k = 1; k <= n - 1 && faces((i + k - 1) % n); k++) {
+      const F = new Front(h.ring[i]!, h.ring[(i + k) % n]!);
+      let out = 0;
+      let ok = true;
+      for (let j = 1; j < k; j++) {
+        const v = F.uv(...(h.ring[(i + j) % n]! as [number, number]))[1];
+        if (Math.abs(v) > FRONT_BULGE_M) ok = false;
+        out = Math.max(out, v);
+      }
+      if (!ok) break;
+      if (F.length >= 3 && (!best || F.length > best.len)) best = { a: i, len: F.length, out, F };
+    }
+  }
+  if (!best) return undefined;
+  return [best.F.en(0, best.out), best.F.en(best.len, best.out)];
+}
 
 /** The front the name board is on: the longest wall within 60° of the bearing that is not against a neighbour. */
 export function innFront(ring: readonly (readonly [number, number])[], faceDeg: number, hidden?: (e: number, n: number) => boolean): Front | undefined {
@@ -371,13 +427,16 @@ export function buildInnSigns<B extends InnSite>(
   ground: (e: number, n: number) => number,
   boardFeet: (text: string) => number | undefined,
   eavesOf?: (b: B) => number | undefined,
+  /** The inn's own house where its outline is drawn as a row of houses: its front (./inns.ts houseFront) and eaves. */
+  houseOf?: (b: B, inn: InnSign) => { front: [[number, number], [number, number]]; eaves: number } | undefined,
 ): InnSignPlaced[] {
   const done: InnSignPlaced[] = [];
   for (const inn of INN_SIGNS) {
     const site = buildings.find((b) => insideRing(b.r, inn.at[0], inn.at[1]));
     if (!site) continue;
     const hidden = (e: number, n: number) => buildings.some((x) => x !== site && insideRing(x.r, e, n));
-    const F = innFront(ccw(site.r), inn.face, hidden);
+    const own = houseOf?.(site, inn);
+    const F = own ? new Front(own.front[0], own.front[1]) : innFront(ccw(site.r), inn.face, hidden);
     if (!F) continue;
     const L = F.length;
     // The end of the front the sign hangs at: the one whose board, 1.1 m out over the street, is over no neighbour.
@@ -388,7 +447,7 @@ export function buildInnSigns<B extends InnSite>(
     const u = ends.find((x) => !hidden(...F.en(x, SIGN.out + SIGN.wide / 2))) ?? ends[0]!;
     const other = u === ends[0] ? ends[1]! : ends[0]!;
     const gFoot = ground(...F.en(u, 0.8));
-    const eaves = eavesOf?.(site);
+    const eaves = own?.eaves ?? eavesOf?.(site);
     let y = Math.max(gFoot + SIGN.clear, (boardFeet(inn.text) ?? site.b + 2.95) - SIGN.drop);
     let arm = y + SIGN.arm;
     if (eaves !== undefined && arm > eaves - 0.12) {

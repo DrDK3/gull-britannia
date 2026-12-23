@@ -16,7 +16,7 @@ import { buildLychgate, buildMemorial, buildMilepost, buildPetroxShaft, buildSav
 import { buildKingswearWalls } from './kingswearWalls'; // Gull Britannia: (kingswear7, O-83)
 import { LAMP_GLASS, innBoard, type StoreyLines } from './kingswearYard';
 import { buildCherub, buildInnBoards, buildSevenStars } from './oldtown'; // Gull Britannia: (oldtown)
-import { buildInnSigns, type InnSignPlaced } from './inns'; // Gull Britannia: (the lead, O-69)
+import { STEAM_PACKET, buildInnSigns, houseFront, type InnSignPlaced, type TerraceHouse } from './inns'; // Gull Britannia: (the lead, O-69, O-84)
 import { CHERUB, INN_BOARDS, OLDTOWN_MODELLED, SEVEN_STARS } from './oldtownPlan'; // Gull Britannia: (oldtown)
 import { STYLE, buildSigns, type Placed, type SignSpec } from './signs';
 import { STATION_DIMS } from '../station'; // Gull Britannia: (the lead, O-23)
@@ -48,6 +48,13 @@ export interface Landmarks67Input {
    * 3 m above the building's base.
    */
   storeys?: (b: Landmarks67Input['buildings'][number]) => StoreyLines | undefined;
+  /**
+   * Gull Britannia: (the lead, O-84) the houses an outline is drawn as where the terrace rule cuts it
+   * (src/render/fabric/terrace.ts), each with its own storey lines: an inn that is one house of a row hangs its
+   * boards on that house. Absent in the studio and in tests that do not plan the terraces: the inn then hangs on
+   * the outline's longest wall.
+   */
+  houses?: (b: Landmarks67Input['buildings'][number]) => readonly TerraceHouse[] | undefined;
   /** The unit at Kingswear's platform (true in the game; the studio may leave it out). */
   train?: boolean;
   /** Gull Britannia (kingswear3): the streets' surface (m ODN) where there is a street, for the wall under Fore Street. */
@@ -67,7 +74,9 @@ export const INNS: readonly [number, number, number, string][] = [
   // Gull Britannia: (the lead) its north-west end, on the lane down to the Square: the only wall of the four that is
   // open. It was given 0 and the board went on the north-east wall, which is a party wall inside the next house.
   [76.1, 56.2, 315, 'SHIP INN'],
-  [41.0, 50.5, 315, 'STEAM PACKET INN'],
+  // Gull Britannia: (the lead; owner, 23 Dec 2026, O-84) in the row on Fore Street that faces the station, not the
+  // corner house at the foot of the street (./inns.ts STEAM_PACKET).
+  [STEAM_PACKET.at[0], STEAM_PACKET.at[1], STEAM_PACKET.face, STEAM_PACKET.text],
 ];
 
 /** A board on two posts standing on the ground at (e, n), its face looking along `faceDeg`. */
@@ -253,13 +262,21 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
     if (lights) group.add(lights.group);
   }
   // Gull Britannia (kingswear): Kingswear's two inns by their names on plain boards (no brewery's mark): the Ship Inn on
-  // Higher Street by the church and the Steam Packet Inn at the foot of Fore Street (A: which footprints, from today's
-  // addresses; both traded under these names long before 1967, docs/1967/kingswear.md §3).
+  // Higher Street by the church and the Steam Packet Inn in the row on Fore Street over the station (the Ship's
+  // footprint from today's address, A; the Steam Packet's from three map positions, E; both traded under these
+  // names long before 1967, docs/1967/kingswear.md §3).
+  const innHouse = (b: Landmarks67Input['buildings'][number], e: number, n: number, face: number) => {
+    const h = input.houses?.(b)?.find((x) => insideOrNear(x.ring, e, n, 0));
+    const front = h && houseFront(h, face);
+    return h && front ? { h, front } : undefined;
+  };
   for (const [e, n, face, text] of INNS) {
     const b = input.buildings.find((x) => insideOrNear(x.r, e, n, 0));
     if (!b) continue;
     const hidden = (pe: number, pn: number) => input.buildings.some((x) => x !== b && insideOrNear(x.r, pe, pn, 0));
-    const at = innBoard(kit, signs, ccw(b.r), b.b, face, text, { lines: input.storeys?.(b), ground: input.ground, hidden });
+    // (One house of a row: the board on that house's own front, between its own rows of windows.)
+    const house = innHouse(b, e, n, face);
+    const at = innBoard(kit, signs, house?.front ?? ccw(b.r), house?.h.base ?? b.b, face, text, { lines: house?.h.lines ?? input.storeys?.(b), ground: input.ground, hidden });
     if (at) {
       modelled.push(text.toLowerCase());
       boards.push({ text, e: Math.round(at.e * 10) / 10, n: Math.round(at.n * 10) / 10, h: Math.round(at.y * 10) / 10 });
@@ -267,7 +284,10 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
   }
   // Gull Britannia: (the lead, O-69) every inn's painted sign on its bracket, a lamp and a blackboard; the Dolphin's
   // painted-out board and the landlord's notice (./inns.ts). Drawing only.
-  const innSigns = buildInnSigns(kit, input.buildings, signs, input.ground, (text) => (innBoards.find((x) => x.text === text) ?? boards.find((x) => x.text === text))?.h, (b) => input.storeys?.(b)?.eaves);
+  const innSigns = buildInnSigns(kit, input.buildings, signs, input.ground, (text) => (innBoards.find((x) => x.text === text) ?? boards.find((x) => x.text === text))?.h, (b) => input.storeys?.(b)?.eaves, (b, inn) => {
+    const own = innHouse(b, inn.at[0], inn.at[1], inn.face);
+    return own && { front: own.front, eaves: own.h.lines.eaves };
+  });
 
   // ---- Lettering on buildings drawn elsewhere.
   // The former Dartmouth station (src/render/station.ts's frame): BRITISH RAILWAYS on the river side's frieze, and

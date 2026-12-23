@@ -1,6 +1,7 @@
 import { buildBayardsCoveFort, fortLightAt, layFortYard } from './bayards';
 // handoff: (landmarks) the 1967 landmarks and their lettering (docs/1967/landmarks.md).
 import { MODELLED_67, buildLandmarks67 } from './landmarks67';
+import type { TerraceHouse } from './landmarks67/inns'; // Gull Britannia: (the lead, O-84)
 import { buildOldBattery } from './landmarks67/passages'; // Gull Britannia: (passages)
 import { OLD_BATTERY_ID } from '../gull/game/passages'; // Gull Britannia: (passages)
 import { cutBehindHouses, roadPoints, withoutShelves } from './layout67/hillCut';
@@ -1019,6 +1020,9 @@ export class DartScene {
     // Gull Britannia: (the lead) where each whole building's window rows are, for what is hung on its wall afterwards
     // (an inn's name board, src/render/landmarks67/): storeys of `storey` metres counted from `datum`, under `eaves`.
     const storeyLines = new Map<number, { datum: number; storey: number; eaves: number }>();
+    // Gull Britannia: (the lead, O-84) and the houses a terrace is drawn as, each with its own lines: an inn that is one
+    // house of a row hangs its boards on that house's front (src/render/landmarks67/inns.ts houseFront).
+    const houseLines = new Map<number, TerraceHouse[]>();
     this.shopsBuilt = [];
     this.tidalBuilt = [];
     const given = [...BUILDINGS_1967, ...SANDQUAY_BUILDINGS];
@@ -1232,6 +1236,11 @@ export class DartScene {
         rows.add(rowEdges, datum, aligned.storey);
       }
       if (!house) storeyLines.set(idx, { datum, storey: STOREY_M / storeyScale, eaves });
+      else if (ccw) {
+        const hs = houseLines.get(idx) ?? [];
+        hs.push({ ring: pts as [number, number][], cut: house.cut, base: b.b, lines: { datum, storey: STOREY_M / storeyScale, eaves } });
+        houseLines.set(idx, hs);
+      }
       if (listed?.extras) {
         // Its bays and dormers (solid), its balcony and bargeboards (drawing only), at the levels just found. The kit
         // darkens a colour as a wall's paint is darkened; a roof's is not, so the roof's is lifted to match.
@@ -1610,6 +1619,7 @@ export class DartScene {
           ferries: f.ferries,
           ground: (e, n) => this.groundAt(e, n),
           storeys: (b) => storeyLines.get(f.buildings.indexOf(b as (typeof f.buildings)[number])),
+          houses: (b) => houseLines.get(f.buildings.indexOf(b as (typeof f.buildings)[number])),
           // Gull Britannia: (trains) the unit no longer stands at the platform for ever: the game's trains come and go
           // (src/gull/game/trains.ts, drawn by src/gull/view/trainsView.ts).
           train: false,
