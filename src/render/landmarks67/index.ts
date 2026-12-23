@@ -324,12 +324,12 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
     const F = new Front(a, b);
     signs.push({ spec: { lines: [{ text: '1739', size: 1, font: 'serif' }], fg: '#1d1f22', w: 0.8, h: 0.26 }, m: F.m(F.length / 2, och.b + 0.1 + 2.73, 0.11) });
   }
-  // The Newcomen engine house: its plaque on the side to the gardens.
+  // The Newcomen engine house: its plaque on the side to the gardens, over the glass (newcomenDetails).
   const nw = byId.get('newcomen-engine');
   if (nw) {
-    const [a, b] = facingDir(ccw(nw.r), 200, 70);
+    const [a, b] = facingDir(ccw(nw.r), 147, 20);
     const F = new Front(a, b);
-    signs.push({ spec: { lines: [{ text: 'NEWCOMEN MEMORIAL ENGINE', size: 1, font: 'serif' }, { text: 'ERECTED HERE 1963', size: 0.8, font: 'serif', bold: false }], fg: '#e8dcb0', bg: '#30332f', edge: true, w: 2.2, h: 0.6 }, m: F.m(F.length / 2, nw.b + 2.6, 0.04) });
+    signs.push({ spec: { lines: [{ text: 'NEWCOMEN MEMORIAL ENGINE', size: 1, font: 'serif' }, { text: 'ERECTED HERE 1963', size: 0.8, font: 'serif', bold: false }], fg: '#e8dcb0', bg: '#30332f', edge: true, w: 2.2, h: 0.6 }, m: F.m(F.length / 2, nw.b + 3.85, 0.04) });
   }
   // The ferries' boards at the heads of the slips, and the borough's name (Dartmouth was a borough until 1974; the
   // Lower Ferry was the council's from 1946; the Higher Ferry Philip & Son's). Wording and tolls are assumptions (A).

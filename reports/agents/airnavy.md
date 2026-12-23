@@ -1,6 +1,6 @@
 # Agent `airnavy`: the helicopters and the garrison's vessels at a higher fidelity (O-85, O-86)
 
-Branch `agent/airnavy`, from `main` at 90ed173, merged with 6b132fd (O-84). Brief:
+Branch `agent/airnavy`, from `main` at 90ed173, merged with 6b132fd (O-84) and e89212a (O-73). Brief:
 `reports/agents/briefs/airnavy.md`. All five items are built. **A bake is wanted: `collision.json` only, no cell.**
 
 ## What changed
@@ -70,10 +70,12 @@ None of these views is close to a vessel or has a helicopter in it: beside one, 
 above, and one draw more for a helicopter's glass. The `budget` browser suite: 35 of 35. File 6's opening on Balanced
 was already at 13.72 to 13.88 M of its 13.9 M: whoever adds to that view next finds its triangles first.
 
-Load to the title (`tools/measure-load.cjs`, median of 3 on this shared machine, which was busy): 29.3 s before, 25.4 s
+The two runs were taken before e89212a was merged. Load to the title (`tools/measure-load.cjs`, median of 3 on this shared machine, which was busy): 29.3 s before, 25.4 s
 after; the runs of the two overlap (25.1 to 30.7 s), so no change can be read from it.
 
 ## The trial bake (not committed)
+
+Taken before e89212a, which has a bake of its own, was merged: the lead's bake on the merged tree is the one that counts.
 
 `bake:diff`: no cell changed in any of the nine grids; `collision.json`: "the scenery's vessels changed since HEAD:
 shapes (3 of 27)". The three, measured from the drawings:
@@ -93,10 +95,10 @@ machine loaded; I did not keep the message; run again alone it passed). The file
 
 ## How it was verified
 
-- `npm run typecheck` and `npm run lint` after the merge: exit 0.
-- 16 files round the change after the merge (`afloatModels`, `flotilla`, `garrisonPosts`, `solids`, `afloat`, `vessels`,
+- `npm run typecheck` and `npm run lint` after the last merge: exit 0.
+- 16 files round the change after 6b132fd was merged (`afloatModels`, `flotilla`, `garrisonPosts`, `solids`, `afloat`, `vessels`,
   `moverShapes`, `helicopters`, `ensigns`, `flagsWind`, `townsfolk`, `finish`, `jets`, `cruiser`, `kingswear3`,
-  `steamPacket`): 180 of 180.
+  `steamPacket`): 180 of 180; again after e89212a without `steamPacket`: 176 of 176.
 - S-197, the brief's five files: 58 of 58 before; with `m6pilot`, `m7pilot` and `cruiser` beside them, 86 of 86 after.
   S-197's last touches (marks, anchors, footholds) were drawing made while that run was going.
 - `tests/gull/helicopters.test.ts` casts from every marking's vertices to the skin it is on.

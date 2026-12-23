@@ -74,7 +74,7 @@ import { buildRdycClub, buildRdycPines, buildRdycPontoonGear, rdycForeshore, rdy
 import { SHORE_SLIPS, cutShoreSlips, onBoathouseHard, onSlip, slipFall, wallsOpened } from './shoreSlips'; // Gull Britannia: (waterside)
 import { buildRoyalDart, passengerPierAsDrawn, type RoyalDart } from './royalDart';
 import { MASK_MARGIN_M } from './water';
-import { RIVER_WALL_ODN, TIDAL_MIN_M, faceGround, faceProfile, fitBuilding, hash01, onRiverWall, perched, wallInTide, type Surfaces } from './fabric/streetFit';
+import { RIVER_WALL_ODN, TIDAL_MIN_M, faceGround, faceProfile, fitBuilding, hash01, keepStoreys, onRiverWall, perched, wallInTide, type Surfaces } from './fabric/streetFit';
 import { baysFor, doorBaysOn, runsOf, shopDoorBayOn } from './fabric/bays'; // Gull Britannia: (facades) windows on whole bays of each straight front
 import { Rows } from './fabric/rows'; // Gull Britannia: (facades) storey lines along a row
 import { Shops, shopCode } from './fabric/shops'; // Gull Britannia: (shopfronts) no two neighbours alike
@@ -1234,6 +1234,13 @@ export class DartScene {
         datum = aligned.datum;
         storeyScale = STOREY_M / aligned.storey;
         rows.add(rowEdges, datum, aligned.storey);
+      }
+      // Gull Britannia: (the lead, O-73) a house keeps the floors the data counts for it when its street has moved a
+      // hand (streetFit.ts keepStoreys): storeys lower by 3 per cent at most. Not a listed house's, whose bays and
+      // dormers are solid at its storeys, nor a landmark's.
+      if (b.f && !look && !listed) {
+        const kept = keepStoreys(eaves - datum, STOREY_M / storeyScale, b.f);
+        if (kept !== undefined) storeyScale = STOREY_M / kept;
       }
       if (!house) storeyLines.set(idx, { datum, storey: STOREY_M / storeyScale, eaves });
       else if (ccw) {

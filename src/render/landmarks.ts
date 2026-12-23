@@ -1,7 +1,7 @@
 import { rubbleGlsl, stonesGlsl } from './ground67/grain'; // Gull Britannia: (groundeye)
 import * as THREE from 'three';
 // Gull Britannia: details of the 1967 landmarks that keep the building shader (docs/1967/landmarks.md).
-import { customHouseDetails, oldCustomHouseDetails, royalCastleDetails } from './landmarks67/details';
+import { customHouseDetails, newcomenDetails, oldCustomHouseDetails, royalCastleDetails } from './landmarks67/details';
 import { SANDQUAY_BUILDINGS } from './sandquay67/plan'; // Gull Britannia: (sandquay)
 import { OLDTOWN_LANDMARKS } from './landmarks67/oldtownPlan'; // Gull Britannia: (oldtown)
 import { KINGSWEAR_LANDMARKS } from './landmarks67/kingswearPlan'; // Gull Britannia: (kingswear2)
@@ -714,9 +714,14 @@ export const LANDMARKS: LandmarkSpec[] = [
     at: [-360.9, 471.0],
     walls: 0x8a8378,
     roof: SLATE,
-    win: WIN.tall,
+    // Gull Britannia: (shade, Z-20) its openings are geometry on the walls that had them (newcomenDetails): it faces no
+    // street, so the painted ones never showed.
+    win: WIN.none,
     shape: 'g',
-    source: "The Newcomen memorial engine's house, Royal Avenue Gardens (the engine re-erected there in 1963; Parks and Gardens UK, Wikipedia, via search). Its look is an assumption: grey rubble under slate, tall windows (docs/1967/landmarks.md §12).",
+    stone: true, // no deep painted board at the eaves
+    masonry: true,
+    extras: (base, _top, ring) => [{ kind: 'kit', build: (kit) => newcomenDetails(kit, base, base + 4.4, ring) }], // the data's eaves
+    source: "The Newcomen memorial engine's house, Royal Avenue Gardens: a former electricity substation, given the engine in 1963 (Wikipedia, citing the town's museum). Its look is an assumption: grey rubble under slate, a glazed front to the gardens, doors to the avenue (docs/1967/landmarks.md §12).",
   },
   // Gull Britannia: (oldtown) Dartmouth's old town as itself (src/render/landmarks67/oldtownPlan.ts, docs/1967/oldtown.md).
   ...OLDTOWN_LANDMARKS,
