@@ -35,14 +35,40 @@ All of the terrace is solid, so this is a bake (the cells of the terrace only).
 | Thing | 1967 (source) | Game | Verdict |
 | --- | --- | --- | --- |
 | "The Cottage" (building 3531, the landmark `rdyc-north`) | A large house on the quay north of the club, lettered in 1904, standing about 1960 (V) | Drawn on its outline as a house in grey render under slate | **Right** as a house; its look is assumed |
-| The slips | Four in 1904 (V); about 1960 unknown | The quay is one wall; a ramp is drawn at the south end of the club's wall | **Open**: the slips at the club's north-west corner and between the two houses are not drawn |
+| The slips | Four in 1904 (V); about 1960 lines across the foreshore at the same two places (E: the sheet is coarse) | The quay was one wall; a ramp is drawn at the south end of the club's wall | **Built** (agent `waterside`; below) |
 | Kittery Court | The list entry (docs/1967/kingswear-fifth.md) | Drawn as its ranges | **Right** |
-| The boat house on the shore at about (95, −100) | Lettered in 1904 with a slip (V); about 1960 a building stands there (E) | A house by rule | **Open** (small) |
+| The boat house on the shore (its words are at about (95, −100); the building is at (115.5, −95.5)) | Lettered in 1904 with a slip (V); the building and the slip both on the sheet of about 1960 (V) | A house by rule | **Built** (agent `waterside`; below) |
 | The Square's post office | "P.O." in 1904 at about (20, 38) (V) | Houses by rule (Kingswear has no shops by rule) | **Open**: which house in 1967 is not known |
-| The telephone kiosk by the Square (list entry 1108508, a K6) | A K6 is of 1935 and later: standing in 1967 (E) | Not looked for in this round | **Open** |
+| The telephone kiosk by the Square (list entry 1108508, a K6) | A K6 is of 1935 and later: standing in 1967 (E) | One of the street's six, at (13.8, 38.8), with a blank bar for its word | **Built** (agent `waterside`; below) |
 
 ## Left for the owner or another round
 
-- The slips: a ramp through the quay wall is a change to the ground there (the terrace's platform and the foreshore
-  are made in the builder and in the tests' real town) and a bake.
 - What the terrace really held in 1967. A photograph of the club in the 1960s would settle it.
+
+## The shore (agent `waterside`)
+
+Measured on the 25-inch sheet of about 1904 at its largest zoom (18), in the game's frame, by eye to about half a metre:
+
+| Thing | On the sheet (V) | Drawn (`src/render/shoreSlips.ts`) |
+| --- | --- | --- |
+| "Slip" at the club's north-west corner | A band 1.8 to 2 m wide from the wall at (−19.8, 1.6) to the low water line at (−28, −0.5), 8.4 m, a little south of west; inside the wall it goes on as a double line 0.8 to 1 m apart along the club's north side for 9.5 m | 1.8 m wide on that bearing, in line with the house (080 / 260 degrees); its head 9.8 m inside the wall at the quay's level, its foot 12.7 m outside. Its middle is 1.5 m north of the sheet's, to clear the club's wall as the model has it |
+| "Slip" "between the two houses" | It is before The Cottage: a band 1.8 m wide due west from (−23, 20.1) to (−30.4, 20.1); inside the wall a strip 1.1 m wide from n 25.8 to 15.2, open in the middle | 1.8 m wide due west at n 20; two flights of fourteen steps along the wall's back, 4.7 m each way, down to a landing at the slip's head (**A**: the sheet draws the strip, not what it is) |
+| The boat house | A building at e 112.5 to 119, n −90 to −102.5; a slip 2.7 m wide, two solid lines, from its south gable to n −120.6, 17 m, bearing 183 to 185 degrees | The data's outline, 5.6 by 8.4 m, its number kept (3487); a slip 2.8 m wide bearing 183 degrees to n −123 |
+
+The other two lettered slips are the Lower Ferry's (drawn already) and the one at the south end of the club's hard.
+**The sheet's quay wall stands about 3.5 m further out before The Cottage than the game's** (e −22.5, not −18.9): the
+game's comes from today's survey and was not moved, so the slips start that much further in.
+
+Estimates (E): every height. The two at the club fall 1 in 4 from the quay (3.3 m above datum) to 1.6 m below it, about
+low water springs, then 1 in 2 to the bed, which is drawn 3 m below datum off the club and was not so deep. Steps of
+18 cm by 29 cm. The low rubble wall between the club's ground and The Cottage's, and a white rail on the club's side.
+
+**The boat house** (all E but the outline and the slip): one storey, eaves 3.5 m over its floor at the quay's level;
+rubble; a slate roof of 42 degrees with its gable to the water under tarred weatherboard; doors 3.2 by 2.9 m; a loft
+hatch under a lifting beam; a small light each side; no chimney. The survey has a quay wall across its front, so the
+slip goes down through a cut in it and the ground before the doors is a paved hard.
+
+**The kiosk** was drawn already (from the entry's grid reference) as the K6 it is: red, domed, eight rows of three
+panes. It has gained its word, TELEPHONE, on the four heads (all six kiosks), and the garrison's card in the glass to
+the Square (D178). It is a **box** in the collision grid, not a post: it is 0.9 m square, and a post is for an upright
+thinner than a half-metre cell. No crown is drawn, and no maker's name.
