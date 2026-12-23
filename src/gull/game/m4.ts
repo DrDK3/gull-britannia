@@ -42,7 +42,7 @@ import { LETTER_AT, M4Watch } from './m4watch';
 import { Mission, type DropPoint, type GradeBand, type MissionConditions, type PoopTarget, type Prop } from './mission';
 import { AllyGull } from './parade';
 import { APPROACHES, type Approach } from './scoring';
-import { M4_STORY, fill, perch, pool, secondBark, secondOf, sittingBeat, sittingObjective, toast, type CastId, type Sitting } from './story';
+import { M4_STORY, beat, fill, objectiveText, perch, pool, toast, type CastId } from './story';
 import { dist, dist2d, v3, type Room, type V3, type World } from './world';
 import { KITE_LESSON, type Lesson } from './coach';
 
@@ -133,23 +133,6 @@ export const LETTER_LOOK_S = 0.3;
 export const LETTER_WAIT_A = 3.2;
 export const LETTER_GO = 5.6;
 
-/**
- * (sitting, D174) The second sitting: what the crew made of the first. The captain reported a drip, so Golubev wipes his
- * log and stays at his set, the samovar is screwed down, the lever marked ALARM is connected to nothing, Ilyin may not ask, six crates are down already, and Kptlt
- * Krull looks up at the pipe run, the easy way, for the drip. What answers it is further along the same pipe: the
- * captain's chart, spoiled, has him send for the man who reported the pipes (a question asked: it hurries the stores).
- * Golubev locks his machine before he goes, but not his log: dripped on while he is away it is past wiping, and back at
- * his set he takes it aft in both hands, with the machine unlocked.
- *
- * `chart`: over the captain's chart, along the boat (m), and how near it a drop lands on it. `wheel`: where the gull
- * waits on the pipe for Golubev to be sent for, the wheel in reach. `sees`: Krull, at the wardroom's door, has the pipe
- * this far to either side of him (m), and a gull there `looks` seconds has been found. `before`, `beforeWheel`: where it
- * waits for him to be done, on the way in and with the wheel; `go`, `goWheel`: gone when he has this long yet (s).
- */
-export const M4_SECOND = { chart: -13, chartNear: 0.4, wheel: -5.15, sees: 2.6, looks: 0.4, before: 3.2, go: 4, goWheel: 5 } as const;
-/** (sitting) What the screen says of the second sitting's way, by its names in story/second.ts. */
-type AgainKey = 'pipeChart' | 'dripWait' | 'dripGo' | 'chartDrop' | 'chartBack' | 'chartWait' | 'logGo' | 'logDrop' | 'logBack' | 'logWait' | 'wheelGo';
-
 /** (wayin) The screen's way in and out, as File 1's plan: wait or go at the hatch, and the pipe run between. */
 export type WayKey =
   | 'inWait'
@@ -200,6 +183,7 @@ export const M4 = {
 
 /** File 4's words (story/m4.ts) by name. */
 const P = (id: string) => perch('m4', id);
+const O = (id: string) => objectiveText('m4', id);
 
 /** Who says a beat's lines aloud in the scene: the cast's id to the game's. */
 const SPEAKER_IDS: Partial<Record<CastId, string>> = { borovsky: 'borovsky', chaikin: 'chaikin', golubev: 'golubev', marshal: 'marshal', grushkov: 'grushkov', crew: 'rating1', krull: 'krull' };
@@ -279,7 +263,7 @@ export class Mission4 extends Mission {
   private heavyOn = false;
 
   /** File 4's lessons (coach.ts): each new verb or rule, one sentence, when it first matters. */
-  lessons: Lesson[] = [
+  readonly lessons: Lesson[] = [
     // (Kiting is coach.ts's own lesson, KITE_LESSON: offered here because the wind allows it.)
     {
       id: 'hatch',
@@ -321,19 +305,8 @@ export class Mission4 extends Mission {
     { ...KITE_LESSON, when: (m) => KITE_LESSON.when!(m) && !(m as Mission4).wayKey() },
   ];
 
-  /** (sitting) No lesson of any kind in a second sitting (coach.ts `Teaches`). */
-  noKite?: boolean;
-  /** (sitting) The second sitting's chart: spoiled just now (until the captain has had it wiped); ever; the drip found. */
-  chartSpoiled = false;
-  chartEver = false;
-  private chartTarget?: PoopTarget;
-  dripFound = 0;
-  private dripT = 0;
-  private dripAt = -100;
-
-  constructor(world: World, seed = 1967, sitting: Sitting = 1) {
+  constructor(world: World, seed = 1967) {
     super(world, seed);
-    this.sitting = sitting;
     // A westerly, 17 knots, with marked gusts: lift on the hill below the College and a lee under it.
     world.setWind(windOf(M4_CONDITIONS, seed, M4_GUST));
   }
@@ -357,8 +330,6 @@ export class Mission4 extends Mission {
     this.title = M4_STORY.title;
     this.parTime = 420;
     const W = this.world;
-    const again = this.sitting === 2;
-    const O = (id: string) => sittingObjective('m4', id, this.sitting);
 
     // Mrs Wimbush on the hotel's roof, and the gull beside her: the drop.
     const roofTop = W.highestNear(M4.roof.e, M4.roof.n, 1.2);
@@ -386,9 +357,7 @@ export class Mission4 extends Mission {
     this.potato = this.addItem('potato', this.inside(SPOT.potato, SPOT.potato.h), 0.6, 'tube three');
     this.crust = this.addItem('crust', this.inside(SPOT.crust, SPOT.crust.h), 1.1, 'the galley');
     const log = this.inside(SPOT.log, SPOT.log.h);
-    const chart = this.inside({ a: M4_SECOND.chart, c: -1.27 }, FLOOR + 0.92);
     this.logTarget = this.addTarget({ kind: 'thing', radius: 0.4, pos: () => log, active: () => !this.logSpoiled, owner: { id: 'log' } });
-    if (again) this.chartTarget = this.addTarget({ kind: 'thing', radius: 0.45, pos: () => chart, active: () => !this.chartSpoiled, owner: { id: 'chart' } });
 
     // Old Nelson on the bridge's rail, reading the stencils.
     const nr = this.inside(SPOT.bridgeRail, BRIDGE + 1.05 + 0.25);
@@ -406,23 +375,17 @@ export class Mission4 extends Mission {
     // (wayin) First her bow, to watch the hatch from outside Borovsky's eye; then the hatch.
     const bow = this.perches.find((p) => p.id === 'bow')!.pos;
     this.addObjective('aboard', O('aboard'), () => (this.watchedHatch ? hatch : bow));
-    if (!again) this.addObjective('scout', O('scout'), () => this.watch.golubev.headPosition(), true, 'hidden');
-    if (again) this.addObjective('chart', O('chart'), chart, false, 'hidden');
+    this.addObjective('scout', O('scout'), () => this.watch.golubev.headPosition(), true, 'hidden');
     // (middles) Out of the boat again with the wheel still on its machine, the marker is on the way in, the hatch: on
     // the wheel itself it stood over the casing, and a stranger landed on the deck above it for two minutes.
     // (wayin) Aboard, the way to it first: the pipe run beside the ramp, then along it to the office (wayMarker).
-    this.addObjective('wheel', O('wheel'), () => (this.wheel.state !== ItemState.Placed ? undefined : this.aboard() ? (this.againMarker() ?? this.wayMarker() ?? this.teaMarker() ?? this.wheel.pos) : hatch), false, 'hidden');
+    this.addObjective('wheel', O('wheel'), () => (this.wheel.state !== ItemState.Placed ? undefined : this.aboard() ? (this.wayMarker() ?? this.teaMarker() ?? this.wheel.pos) : hatch), false, 'hidden');
     // (wayin) With the wheel, the way out first (back along the pipes, up the ramp, into the river, round her bow).
     const roof = this.roof.pos;
-    this.addObjective('deliver', O('deliver'), () => (this.beak === this.wheel ? (this.againMarker() ?? this.wayMarker() ?? roof) : roof), false, 'hidden');
-    this.addObjective('log', O('log'), log, !again, 'hidden');
+    this.addObjective('deliver', O('deliver'), () => (this.beak === this.wheel ? (this.wayMarker() ?? roof) : roof), false, 'hidden');
+    this.addObjective('log', O('log'), log, true, 'hidden');
     this.addObjective('supper', O('supper'), undefined, true, 'active');
     this.addObjective('unseen', O('unseen'), undefined, true, 'active');
-    if (again) {
-      this.lessons = [];
-      this.noKite = true;
-      this.lessonsSkipped = true;
-    }
   }
 
   /** A point inside or on the boat, from her frame. */
@@ -518,9 +481,7 @@ export class Mission4 extends Mission {
 
   /** Play a beat of the script: radio lines on the radio, `aloud` lines over the speaker's head, a few seconds apart. */
   beat(id: string, from = 0, only?: number): void {
-    // (sitting) A second sitting says its own for this moment, or nothing.
-    const b = sittingBeat(id, this.sitting);
-    if (!b) return;
+    const b = beat(id);
     let delay = 0;
     b.lines.forEach((l, i) => {
       if (i < from || (only !== undefined && i !== only)) return;
@@ -721,7 +682,7 @@ export class Mission4 extends Mission {
       this.completeObjective('aboard');
       this.setObjective('scout', 'active');
       this.setObjective('wheel', 'active');
-      this.setObjective(this.sitting === 2 ? 'chart' : 'log', 'active');
+      this.setObjective('log', 'active');
       this.beatOnce('m4.aboard');
     }
     // What the gull's feet and wings sound like in steel.
@@ -751,10 +712,9 @@ export class Mission4 extends Mission {
     if (this.elapsed > 3) this.beatOnce('m4.wimbush');
     if (this.nearBoat(30) && !inside) this.beatOnce('m4.borovsky');
     // (middles) Over the office with Golubev at his set, the wheel and his log still where they were: Mother on his ears.
-    if (inside && this.compartment() === 'wireless' && this.overhead() && this.watch.golubevListening() && !this.logSpoiled && !this.chartSpoiled && this.wheel.state === ItemState.Placed) this.beatOnce('m4.ears');
+    if (inside && this.compartment() === 'wireless' && this.overhead() && this.watch.golubevListening() && !this.logSpoiled && this.wheel.state === ItemState.Placed) this.beatOnce('m4.ears');
     // (walkout) On the pipe with the wheel, short of the mess table with Ilyin at it: Mother on his letter, once.
     this.tickLetter(dt);
-    if (this.sitting === 2) this.tickDrip(dt);
     const lk = this.running ? this.letterKey() : undefined;
     if (lk === 'letterWait' || lk === 'letterChoice' || lk === 'letterGo' || (lk === 'letterAlong' && FRAME.local(g.pos).a > LETTER_WAIT_A - 6)) this.beatOnce('m4.letter');
     if (inside) {
@@ -791,11 +751,11 @@ export class Mission4 extends Mission {
 
   /** Within reach of the samovar (in the galley) or the lever marked ALARM (in the control room). */
   nearSamovar(): boolean {
-    return !this.samovarKnocked && this.sitting !== 2 && this.compartment() === 'galley' && dist(this.gull.pos, this.inside(SPOT.samovar, SPOT.samovar.h + 0.3)) < 1.3;
+    return !this.samovarKnocked && this.compartment() === 'galley' && dist(this.gull.pos, this.inside(SPOT.samovar, SPOT.samovar.h + 0.3)) < 1.3;
   }
 
   nearLever(): boolean {
-    return !this.alarmPulled && this.sitting !== 2 && this.compartment() === 'control' && dist(this.gull.pos, this.inside(SPOT.lever, SPOT.lever.h)) < 1.5;
+    return !this.alarmPulled && this.compartment() === 'control' && dist(this.gull.pos, this.inside(SPOT.lever, SPOT.lever.h)) < 1.5;
   }
 
   override interact(): void {
@@ -814,9 +774,6 @@ export class Mission4 extends Mission {
     if (this.running && !this.beak && this.nearSamovar()) return '{interact} Knock over the samovar';
     if (this.running && !this.beak && this.nearLever()) return '{interact} Pull the lever marked ALARM';
     // (wayin) The way in and out, one thing at a time: wait or go at the hatch, the pipe run, and the river.
-    // (sitting) Its own way first: past Krull, the captain's chart, back to the wheel.
-    const again = this.againKey();
-    if (again) return secondOf('m4')!.toasts![again]!;
     const way = this.running ? this.wayKey() : undefined;
     if (way) return toast('m4', way);
     const base = super.prompt();
@@ -830,100 +787,6 @@ export class Mission4 extends Mission {
     const wheelNear = !!base?.startsWith(`${this.wheel.name} nearby — `);
     if (base && !wheelNear && !(p?.hint && base === `${p.name} — ${p.hint}`)) return base;
     return toast('m4', this.planKey());
-  }
-
-  // ------------------------------------------------------------------ (sitting) the second sitting's way
-
-  /** (sitting) Krull will not be looking along the pipe for `s` seconds yet. */
-  dripClear(s: number): boolean {
-    return this.watch.dripIn() >= s;
-  }
-
-  /**
-   * (sitting) The second sitting's line on the pipe run, when it has one: short of Krull, wait or go by his round; on to
-   * the captain's chart, the drop, back to the wheel, and wait there until Golubev is sent for. With the wheel, Krull
-   * once more, and then the first sitting's way out.
-   */
-  againKey(): AgainKey | undefined {
-    const g = this.gull;
-    const w = this.wheel;
-    if (this.sitting !== 2 || !this.running || this.watch.hatchShut || this.inBucket || g.mode !== Mode.Ground || !this.onPipes()) return undefined;
-    const S = M4_SECOND;
-    const a = FRAME.local(g.pos).a;
-    const krull = SPOT.wardroomDoor.a;
-    const carrying = this.beak === w;
-    if (!carrying && (this.beak || w.state !== ItemState.Placed)) return undefined;
-    // Past him, whichever way it is going: forward with the wheel, aft without.
-    const near = carrying ? a < krull + S.sees : a > krull - S.sees;
-    const at = carrying ? S.wheel : S.before;
-    if (near && Math.abs(a - krull) < S.sees && !this.watch.chartCalled && !this.logSpoiled) return 'dripGo';
-    if (carrying && near && Math.abs(a - krull) < S.sees) return 'dripGo';
-    if (near && Math.abs(a - at) < 0.6) return this.dripClear(carrying ? S.goWheel : S.go) ? 'dripGo' : 'dripWait';
-    if (carrying) return undefined;
-    if (a > at) return 'pipeChart';
-    // His machine locked and his log not: over his desk while Krull is at his valves, the drop, and back to the wheel.
-    if (this.watch.chartCalled && !this.logSpoiled) {
-      if (Math.abs(a - SPOT.log.a) <= OVER_DESK) return 'logDrop';
-      if (a < krull - S.sees) return this.dripClear(S.go) ? 'logGo' : 'dripWait';
-      return 'logGo';
-    }
-    if (this.logSpoiled && this.watch.logDue()) return Math.abs(a - S.wheel) < 0.5 ? 'logWait' : 'logBack';
-    if (this.officeClear()) return this.findGrabbable() === w ? undefined : 'wheelGo';
-    if (!this.chartSpoiled) return Math.abs(a - S.chart) < S.chartNear ? 'chartDrop' : 'pipeChart';
-    return Math.abs(a - S.wheel) < 0.5 ? 'chartWait' : 'chartBack';
-  }
-
-  /** (sitting) Where the marker stands for that line. */
-  private againMarker(): V3 | undefined {
-    const pipe = (a: number) => this.inside({ a, c: PIPE_MID_C }, PIPES.top);
-    const S = M4_SECOND;
-    const a = FRAME.local(this.gull.pos).a;
-    switch (this.againKey()) {
-      case 'dripWait':
-        return pipe(this.beak || a < SPOT.wardroomDoor.a ? S.wheel : S.before);
-      case 'logGo':
-        return this.perches.find((p) => p.id === 'pipes:office')!.pos;
-      case 'logDrop':
-        return this.logTarget.pos();
-      case 'dripGo':
-        return this.beak ? pipe(S.before) : pipe(S.chart);
-      case 'pipeChart':
-        return pipe(a > S.before ? S.before : S.chart);
-      case 'chartDrop':
-        return this.inside({ a: S.chart, c: -1.27 }, FLOOR + 0.92);
-      case 'chartBack':
-      case 'chartWait':
-      case 'logBack':
-      case 'logWait':
-      case 'wheelGo':
-        return pipe(S.wheel);
-      default:
-        return undefined;
-    }
-  }
-
-  /** (sitting) Krull, looking along the pipe run for the drip, finds it: a question (one rung), his line, Mother's once. */
-  private tickDrip(dt: number): void {
-    const k = this.watch.krull;
-    const over = this.running && this.onPipes() && this.watch.dripWatched() && Math.abs(FRAME.local(this.gull.pos).a - SPOT.wardroomDoor.a) < M4_SECOND.sees;
-    this.dripT = over ? this.dripT + dt : 0;
-    if (this.dripT < M4_SECOND.looks || this.elapsed - this.dripAt < 12) return;
-    this.dripAt = this.elapsed;
-    k.lastSeen = { ...this.gull.pos };
-    k.suspicion = Math.max(k.suspicion, SUSPICIOUS_AT + 10);
-    const line = secondBark('m4', 'krull', 'drip', Math.min(this.dripFound++, 1));
-    this.after(0.25, () => k.say(line, 3.6));
-    this.beatOnce('m4.second.drip');
-  }
-
-  /** (sitting) The Committee on a second sitting. (Its 'Always.' is awards.ts's to put first when it is won.) */
-  secondRemarks(): string[] {
-    const own = (when: string) => secondOf('m4')!.committee.find((c) => c.when === when)!.text;
-    const r = this.inBucket ? [own('Always.')] : [];
-    if (this.chartEver) r.push(own('The chart was spoiled.'));
-    if (this.dripFound > 0) r.push(own('Krull found the drip.'));
-    if (this.inBucket) r.push(M4_STORY.committee.find((c) => c.when === 'Compromised.')!.text);
-    return r;
   }
 
   // ------------------------------------------------------------------ (wayin) the way in and out
@@ -1307,7 +1170,6 @@ export class Mission4 extends Mission {
   }
 
   protected override onTargetHit(t: PoopTarget): void {
-    if (this.sitting === 2) return this.secondHit(t);
     if (t !== this.logTarget || this.logSpoiled) return;
     this.logSpoiled = true;
     this.boat.data = { ...this.boat.data, log: true };
@@ -1316,32 +1178,6 @@ export class Mission4 extends Mission {
     // (middles) He regards it, decides the pipes are dripping, and takes it aft: the window.
     this.watch.takeLogAft();
   }
-
-  /** (sitting) Golubev wipes his log and stays; the captain's chart is a question asked, when he comes to it. */
-  private secondHit(t: PoopTarget): void {
-    if (t === this.logTarget) {
-      // While he is away explaining the pipes there is nobody to wipe it.
-      if (this.watch.chartCalled && this.golubevAway() && !this.logSpoiled) {
-        this.logSpoiled = true;
-        this.boat.data = { ...this.boat.data, log: true };
-        this.completeObjective('log');
-        this.beat('m4.log');
-        return;
-      }
-      if (this.watch.golubevListening()) this.watch.golubev.say(secondBark('m4', 'golubev', 'wipes', this.wiped++ % 2), 3);
-      return;
-    }
-    if (t !== this.chartTarget || this.chartSpoiled) return;
-    this.chartSpoiled = true;
-    if (this.chartEver) return;
-    this.chartEver = true;
-    this.completeObjective('chart');
-    this.setObjective('log', 'active');
-    this.stats.questions++;
-    this.raiseAlert('question', HEAT.question);
-    this.beat('m4.second.chart');
-  }
-  private wiped = 0;
 
   /**
    * (middles) A gull on its feet on the pipe run leans out over its port edge to drop (towards the desks and tables
@@ -1362,10 +1198,8 @@ export class Mission4 extends Mission {
   onPipes(): boolean {
     const g = this.gull;
     const l = FRAME.local(g.pos);
-    // (sitting) A second sitting turns round on it, and a gull turning as it walks goes out onto its lip.
-    const lip = this.sitting === 2 ? 0.27 : 0.05;
     // (wayin) To the hull's side: a gull walking along it is held there by the wall, its middle past the pipe's edge.
-    return l.a > PIPES.a0 && l.a < PIPES.a1 && l.c > -INSIDE + RADIUS - 0.05 && l.c < PIPES.c1 + lip && Math.abs(g.pos.h - RADIUS - PIPES.top) < 0.15;
+    return l.a > PIPES.a0 && l.a < PIPES.a1 && l.c > -INSIDE + RADIUS - 0.05 && l.c < PIPES.c1 + 0.05 && Math.abs(g.pos.h - RADIUS - PIPES.top) < 0.15;
   }
 
   protected override onFoodSecured(it: Item): void {
@@ -1503,7 +1337,6 @@ export class Mission4 extends Mission {
   }
 
   protected override remarks(): string[] {
-    if (this.sitting === 2) return this.secondRemarks();
     const r: string[] = [];
     for (const c of M4_STORY.committee) {
       if (c.when === 'Always.') r.push(c.text);
@@ -1513,7 +1346,6 @@ export class Mission4 extends Mission {
   }
 
   override debriefText(): string {
-    if (this.sitting === 2) return secondOf('m4')!.debrief.standard;
     return M4_STORY.debrief.standard;
   }
 

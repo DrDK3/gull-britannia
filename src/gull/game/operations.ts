@@ -39,7 +39,7 @@ export function createMission(id: string, world: World, seed?: number, weather?:
   if (id === 'm1') return new Mission1(world, seed, sitting).init();
   if (id === 'm2') return new Mission2(world, seed).init();
   if (id === 'm3') return new Mission3(world, seed, sitting).init();
-  if (id === 'm4') return new Mission4(world, seed, sitting).init();
+  if (id === 'm4') return new Mission4(world, seed).init();
   if (id === 'm5') return new Mission5(world, seed).init();
   if (id === 'm6') return new Mission6(world, seed).init();
   if (id === 'm7') return new Mission7(world, seed).init();
