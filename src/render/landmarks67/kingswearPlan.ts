@@ -25,6 +25,7 @@ export const KINGSWEAR_LANDMARKS: LandmarkSpec[] = [
     // lights and a round window in the gable, pointed windows down the sides (A: no photograph of it reached).
     id: 'kingswear-chapel',
     stone: true,
+    masonry: true, // Gull Britannia: (the lead, D169) the rubble this entry describes, stone by stone
     at: [289, 198.4],
     walls: 0x77726a,
     roof: SLATE,

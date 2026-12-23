@@ -32,6 +32,7 @@ function westEnd(ring: readonly P[], inset: number): P {
 export const CLEMENT_TOWER = { w: 5.6, height: 21 } as const;
 
 const CLEMENT: ChurchOpts = {
+  masonry: true, // Gull Britannia: (the lead, D169) "local stone rubble" (its list entry)
   eaves: 110.2,
   stone: 0xa39a87,
   walls: 0x6f6a62,
@@ -48,6 +49,7 @@ const CLEMENT: ChurchOpts = {
 };
 
 const JOHN: ChurchOpts = {
+  masonry: true, // Gull Britannia: (the lead, D169) "local limestone rubble"
   stone: 0xc9bea2,
   walls: 0x8c867c,
   roof: SLATE,
@@ -59,6 +61,7 @@ const JOHN: ChurchOpts = {
 };
 
 const BARNABAS: ChurchOpts = {
+  masonry: true, // Gull Britannia: (the lead, D169) "limestone rubble"
   stone: 0xc8bea6,
   walls: 0x8f897d,
   roof: SLATE,
@@ -71,6 +74,7 @@ const BARNABAS: ChurchOpts = {
 };
 
 const FLAVEL: ChurchOpts = {
+  masonry: true, // Gull Britannia: (the lead, D169) "snecked limestone": squared rubble, drawn as the others' (E)
   stone: 0xd2c49f,
   walls: 0x9d9584,
   roof: SLATE,
@@ -96,6 +100,7 @@ export const CHURCH_LANDMARKS: LandmarkSpec[] = [
   {
     id: 'st-clements-townstal',
     stone: true,
+    masonry: true, // Gull Britannia: (the lead, D169)
     at: [-1227.5, 480.8],
     walls: CLEMENT.walls,
     roof: SLATE,
@@ -109,7 +114,7 @@ export const CHURCH_LANDMARKS: LandmarkSpec[] = [
       const brg = axisDeg(ring);
       return [
         { kind: 'kit', build: (kit) => churchDetails(kit, ring, base, top, { ...CLEMENT, skip: [{ at, r: 4.3 }] }) },
-        { kind: 'kit', build: (kit) => westTower(kit, { at, w: CLEMENT_TOWER.w, brg, base, top: base + CLEMENT_TOWER.height, walls: CLEMENT.walls, stone: CLEMENT.stone, west: (brg + 180) % 360, flag: true, what: "St Clement's tower" }) },
+        { kind: 'kit', build: (kit) => westTower(kit, { at, w: CLEMENT_TOWER.w, brg, base, top: base + CLEMENT_TOWER.height, walls: CLEMENT.walls, stone: CLEMENT.stone, west: (brg + 180) % 360, flag: true, masonry: true, what: "St Clement's tower" }) },
       ];
     },
     source:
@@ -118,6 +123,7 @@ export const CHURCH_LANDMARKS: LandmarkSpec[] = [
   {
     id: 'st-john-baptist',
     stone: true,
+    masonry: true, // Gull Britannia: (the lead, D169)
     at: [-369.3, 113.0],
     walls: JOHN.walls,
     roof: SLATE,
@@ -130,6 +136,7 @@ export const CHURCH_LANDMARKS: LandmarkSpec[] = [
   {
     id: 'st-barnabas',
     stone: true,
+    masonry: true, // Gull Britannia: (the lead, D169)
     at: [-362.3, 45.4],
     walls: BARNABAS.walls,
     roof: SLATE,
@@ -139,7 +146,7 @@ export const CHURCH_LANDMARKS: LandmarkSpec[] = [
       const brg = axisDeg(ring);
       return [
         { kind: 'kit', build: (kit) => churchDetails(kit, ring, base, top, BARNABAS) },
-        ...([[-357.47, 40.79], [-363.09, 51.63]] as P[]).map((at): Extra => ({ kind: 'kit', build: (kit) => arcadedTurret(kit, at, 2.6, brg, base, base + 8.2, base + 10.8, top, BARNABAS.walls, BARNABAS.stone) })),
+        ...([[-357.47, 40.79], [-363.09, 51.63]] as P[]).map((at): Extra => ({ kind: 'kit', build: (kit) => arcadedTurret(kit, at, 2.6, brg, base, base + 8.2, base + 10.8, top, BARNABAS.walls, BARNABAS.stone, true) })),
       ];
     },
     source:
@@ -148,6 +155,7 @@ export const CHURCH_LANDMARKS: LandmarkSpec[] = [
   {
     id: 'flavel-chapel',
     stone: true,
+    masonry: true, // Gull Britannia: (the lead, D169)
     at: [-382.9, 453.9],
     walls: FLAVEL.walls,
     roof: SLATE,
