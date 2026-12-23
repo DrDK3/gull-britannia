@@ -17,38 +17,97 @@ const hash = (a: number, b: number) => {
   return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
 };
 
-const C = {
-  weed: new THREE.Color().setHex(0x2a281d, THREE.SRGBColorSpace),
-  wet: new THREE.Color().setHex(0x37332e, THREE.SRGBColorSpace),
-  black: new THREE.Color().setHex(0x252420, THREE.SRGBColorSpace),
-  rock: new THREE.Color().setHex(0x5b554d, THREE.SRGBColorSpace),
-  pale: new THREE.Color().setHex(0x736c62, THREE.SRGBColorSpace),
-  lichen: new THREE.Color().setHex(0x7f7342, THREE.SRGBColorSpace),
-  rust: new THREE.Color().setHex(0x664b35, THREE.SRGBColorSpace),
-  green: new THREE.Color().setHex(0x48552f, THREE.SRGBColorSpace),
+/**
+ * Gull Britannia (shade; Z-16): the rock's colour is worked out a point at a time in the material (ROCK_GLSL), not a facet
+ * at a time. A facet is 3 to 8 m across and each took one colour, from waves shorter than itself, so ochre, rust, green
+ * and grey lay side by side as a chequer. A facet now hands over only how light it is (a few per cent either way) and how
+ * level (where grass can hold), and one family of grey-brown slate runs across them all: beds, a slow drift of tone, faint
+ * lichen and stains, a band of black lichen over high water, and weed and wet below it, as the quay walls have.
+ */
+export const ROCK = {
+  weed: 0x2a281d,
+  wet: 0x37332e,
+  black: 0x252420,
+  rock: 0x5b554d,
+  pale: 0x6c665c,
+  lichen: 0x6e6648,
+  rust: 0x5f5144,
+  green: 0x46502f,
+} as const;
+
+const rgb = (hex: number): string => {
+  const c = new THREE.Color().setHex(hex, THREE.SRGBColorSpace);
+  return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
 };
+
+/** GLSL: the rock at `rp` (east, m ODN, south) of a facet of lightness vColor.r and level share vColor.g. */
+const ROCK_GLSL = /* glsl */ `
+{
+  vec3 rp = vRock;
+  float px = max(length(fwidth(rp)), 1e-3);
+  // Along the shore and up the face, whichever way the face looks.
+  vec2 rq = vec2(rp.x * 0.8 - rp.z * 0.6 + rp.y * 0.15, rp.y);
+  float drift = rkNoise(rp.xz * 0.045 + 7.0) * 0.6 + rkNoise(rq * vec2(0.16, 0.3) + 3.0) * 0.4;
+  // The slate's beds: long, dipping, lighter and darker; the fine ones fade before they are a pixel.
+  float dip = rp.y + rp.x * 0.1 - rp.z * 0.07 + 0.6 * rkNoise(rp.xz * 0.2);
+  float beds = rkNoise(vec2(rq.x * 0.12, dip * 1.7));
+  float fineK = 1.0 - smoothstep(0.08, 0.3, px);
+  float fineB = mix(0.5, rkNoise(vec2(rq.x * 0.5, dip * 7.0)), fineK);
+  vec3 rock = mix(${rgb(ROCK.rock)}, ${rgb(ROCK.pale)}, smoothstep(0.3, 0.75, drift * 0.55 + beds * 0.45));
+  rock *= 0.76 + 0.26 * beds + 0.24 * fineB;
+  // Lichen and iron stains, in patches smaller than a facet and never far from the rock's own colour.
+  float pat = rkNoise(rq * 0.55 + 21.0) * 0.65 + rkNoise(rq * 1.9 + 5.0) * 0.35;
+  rock = mix(rock, ${rgb(ROCK.lichen)}, 0.45 * smoothstep(0.55, 0.78, pat) * smoothstep(4.0, 7.0, rp.y));
+  rock = mix(rock, ${rgb(ROCK.rust)}, 0.45 * smoothstep(0.42, 0.2, pat));
+  // Grass and heath on the ledges, ragged.
+  rock = mix(rock, ${rgb(ROCK.green)} * (0.8 + 0.4 * fineB), vColor.g * smoothstep(0.25, 0.6, pat + 0.2 * vColor.g));
+  // High water: black lichen above it, wet stone and weed below, their edges wandering.
+  float hw = rp.y + 0.9 * (rkNoise(rq * vec2(0.35, 0.8) + 11.0) - 0.5);
+  rock = mix(rock, ${rgb(ROCK.black)} * (0.85 + 0.4 * fineB), 0.9 * (1.0 - smoothstep(3.0, 4.0, hw)));
+  vec3 low = mix(${rgb(ROCK.wet)}, ${rgb(ROCK.weed)}, smoothstep(2.0, 0.4, hw) * 0.6 + 0.35 * pat);
+  rock = mix(rock, low, 1.0 - smoothstep(1.9, 2.6, hw));
+  diffuseColor.rgb *= rock * vColor.r;
+}
+`;
+
+const ROCK_HEAD = /* glsl */ `
+varying vec3 vRock;
+float rkHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float rkNoise(vec2 p) {
+  vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(rkHash(i), rkHash(i + vec2(1.0, 0.0)), u.x), mix(rkHash(i + vec2(0.0, 1.0)), rkHash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+`;
+
+/** The rock's material: flat-shaded facets, one skin of slate across them. */
+export function coastRockMaterial(): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0, flatShading: true });
+  m.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vRock;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRock = transformed;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\n${ROCK_HEAD}`)
+      .replace('#include <color_fragment>', ROCK_GLSL);
+  };
+  m.customProgramCacheKey = () => 'coast-rock';
+  return m;
+}
 
 /** Smooth noise along the shore (by distance) for the buttresses and gullies: sums of sines. */
 function along(s: number, k: number): number {
   return 0.5 * Math.sin(s * 0.21 + k * 1.7) + 0.3 * Math.sin(s * 0.53 + k * 2.9) + 0.2 * Math.sin(s * 1.31 + k * 0.6);
 }
 
-/** Rock colour for a face whose middle is at (x, y, z) with upward share `up`, `seed` for its variation. */
-function rockColour(out: THREE.Color, x: number, y: number, z: number, up: number, top: number): THREE.Color {
-  const v = 0.5 + 0.5 * Math.sin(x * 0.31 + z * 0.23) * Math.cos(y * 0.9 + x * 0.05);
-  if (y < 0.3) return out.copy(C.weed).lerp(C.wet, 0.3 * v);
-  if (y < 2.3) return out.copy(C.wet).lerp(C.weed, 0.25 + 0.35 * v);
-  if (y < 3.3) return out.copy(C.black).lerp(C.wet, 0.4 * v);
-  // Slate beds: bands across the face, lighter and darker.
-  const band = 0.5 + 0.5 * Math.sin(y * 1.9 + x * 0.04 - z * 0.03);
-  out.copy(C.rock).lerp(C.pale, Math.max(0, band - 0.55) * 1.6).lerp(C.wet, Math.max(0, 0.35 - band) * 0.8);
-  const w = Math.sin(x * 0.77 + y * 0.4) * Math.cos(z * 0.69 - y * 0.3);
-  if (w > 0.45) out.lerp(C.lichen, (w - 0.45) * 0.7);
-  if (w < -0.65) out.lerp(C.rust, (-0.65 - w) * 1.0);
-  // Grass and heath on the ledges and the top.
-  if (up > 0.62 && y > top - 2.5) out.lerp(C.green, 0.7);
-  else if (up > 0.75) out.lerp(C.green, 0.45);
-  return out;
+/**
+ * What a facet hands the material (in its vertex colour): r its lightness, within 7 per cent of its neighbours'; g how
+ * much of a ledge it is, for the grass. `up` is its upward share, `top` the cliff's top (m ODN).
+ */
+export function rockFacet(out: THREE.Color, x: number, y: number, z: number, up: number, top: number): THREE.Color {
+  const light = 1 + 0.07 * Math.sin(x * 0.31 + z * 0.23) * Math.cos(y * 0.9 + x * 0.05);
+  const edge = (a: number, b: number, v: number) => Math.min(1, Math.max(0, (v - a) / (b - a)));
+  const ledge = y < 3.3 ? 0 : Math.max(edge(0.55, 0.75, up) * edge(top - 4, top - 1.5, y) * 0.8, edge(0.65, 0.9, up) * 0.55);
+  return out.setRGB(light, ledge, 0, THREE.LinearSRGBColorSpace);
 }
 
 export interface CoastRockOptions {
@@ -122,7 +181,7 @@ function boulderTriangles(b: Boulder, pos: number[], col: number[]): void {
     const c = vs[k + 2]!;
     const nrm = new THREE.Vector3().subVectors(bb, a).cross(new THREE.Vector3().subVectors(c, a)).normalize();
     const m = a.clone().add(bb).add(c).multiplyScalar(1 / 3);
-    rockColour(tmp, m.x, m.y, m.z, Math.max(0, nrm.y), Infinity);
+    rockFacet(tmp, m.x, m.y, m.z, Math.max(0, nrm.y), Infinity);
     for (const v of [a, bb, c]) {
       pos.push(v.x, v.y, v.z);
       col.push(tmp.r, tmp.g, tmp.b);
@@ -171,7 +230,7 @@ export function buildCoastRocks(rocks: CoastRocks, o: CoastRockOptions): THREE.G
         for (const v of tri) out.push(v.x, v.y, v.z);
         return flip;
       };
-      // The face: rock, coloured per quad.
+      // The face: rock, its lightness and its ledges per quad.
       const f0 = profs[i]!.face.map((p) => world(s0, p));
       const f1 = profs[i + 1]!.face.map((p) => world(s1, p));
       for (let k = 0; k + 1 < f0.length; k++) {
@@ -185,7 +244,7 @@ export function buildCoastRocks(rocks: CoastRocks, o: CoastRockOptions): THREE.G
         const up = Math.abs(want.normalize().y);
         quad(a, b, c, d, t.pos, seaward.clone().add(new THREE.Vector3(0, 0.0001, 0)));
         const m = a.clone().add(b).add(c).add(d).multiplyScalar(0.25);
-        rockColour(tmp, m.x, m.y, m.z, up, ROCK_FOOT_ODN + Math.max(s0.face, s1.face));
+        rockFacet(tmp, m.x, m.y, m.z, up, ROCK_FOOT_ODN + Math.max(s0.face, s1.face));
         for (let q = 0; q < 6; q++) t.col.push(tmp.r, tmp.g, tmp.b);
       }
       // The top, back to the hillside: the ground's picture where there is one.
@@ -199,7 +258,7 @@ export function buildCoastRocks(rocks: CoastRocks, o: CoastRockOptions): THREE.G
           for (let q = before; q < target.length; q += 3) t.topUv.push(...o.uvAt(target[q]!, -target[q + 2]!));
         } else {
           const m = t0[k]!.clone().add(t1[k + 1]!).multiplyScalar(0.5);
-          rockColour(tmp, m.x, m.y, m.z, 1, Infinity);
+          rockFacet(tmp, m.x, m.y, m.z, 1, Infinity);
           for (let q = 0; q < 6; q++) t.col.push(tmp.r, tmp.g, tmp.b);
         }
       }
@@ -209,7 +268,7 @@ export function buildCoastRocks(rocks: CoastRocks, o: CoastRockOptions): THREE.G
     const t = tile(b.e, b.n);
     boulderTriangles(b, t.pos, t.col);
   }
-  const rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0, flatShading: true });
+  const rockMat = coastRockMaterial();
   for (const [k, t] of tiles) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(t.pos, 3));

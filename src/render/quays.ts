@@ -169,7 +169,7 @@ export function quayMesh(walls: readonly QuayWall[]): THREE.Mesh {
             float kX = 1.0 - smoothstep(0.35, 0.7, fwidth(x));
             float k2 = kX * kY;
             float t = qHash(vec2(stone, row));
-            vec3 tint = mix(vec3(1.0), vec3(1.07, 1.0, 0.9), step(0.6, qHash(vec2(row, stone + 9.0))) * k2);
+            vec3 tint = mix(vec3(1.0), vec3(1.05, 1.0, 0.93), step(0.6, qHash(vec2(row, stone + 9.0))) * k2);
             float topJ = 0.76 + 0.16 * qHash(vec2(row, stone + 4.0));
             float botJ = 0.07 * qHash(vec2(row, stone + 7.0));
             float jyw = max(fwidth(y), 1e-4);
@@ -177,10 +177,12 @@ export function quayMesh(walls: readonly QuayWall[]): THREE.Mesh {
             float jEnd = smoothstep(0.93 - jxw, 0.95 + jxw, fx) + 1.0 - smoothstep(0.0, 0.02 + jxw, fx);
             float jBed = smoothstep(topJ - jyw, topJ + jyw, y) + 1.0 - smoothstep(botJ, botJ + jyw, y);
             float joint = mix(0.22, max(min(jEnd, 1.0) * kX, min(jBed, 1.0)), kY);
-            float tone = mix(0.99, 0.84 + 0.3 * t, k2);
+            // Gull Britannia: (shade) the stones nearer one another and the mortar less black: from a swimming gull's 3 m the
+            // pattern was louder than the wall. The mean is as it was.
+            float tone = mix(0.99, 0.89 + 0.2 * t, k2);
             vec2 sp = q * 12.0;
             float spK = (1.0 - smoothstep(0.25, 0.55, fwidth(sp.x))) * (1.0 - smoothstep(0.25, 0.55, fwidth(sp.y)));
-            diffuseColor.rgb *= tint * tone * (1.0 - 0.6 * joint) * (0.96 + 0.08 * mix(0.5, qHash(floor(sp)), spK)) / 0.92;
+            diffuseColor.rgb *= tint * tone * (1.0 - 0.4 * joint) * (0.96 + 0.08 * mix(0.5, qHash(floor(sp)), spK)) / 0.967;
             float ld = q.x - (floor((q.x - 20.0) / 48.0 + 0.5) * 48.0 + 20.0);
             float streak = (1.0 - smoothstep(0.15, 0.5, abs(ld))) * (0.6 + 0.4 * sin(q.x * 23.0 + q.y * 0.7));
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.08, 0.04), streak * 0.25);

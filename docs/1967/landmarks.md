@@ -215,6 +215,12 @@ it should look lived in. Left as it is.
   tall narrow house of local grey rubble under slate with a big glazed opening on the gardens' side, so the beam
   and cylinder show; a small plaque board. A beam engine house's proportions (tall, narrow, gabled) are the
   convention, and the data's heights agree.
+- **As drawn (agent shade, December 2026).** The sources still conflict on what the house was (Wikipedia: a former
+  electricity substation; a search's summary of the Dartmouth History Research Group: built for the engine) and none
+  that could be read describes its walls or openings. So every opening is an estimate **(A)**: a glazed opening 3.0 by
+  2.7 m on the gardens' side with the cylinder and beam behind it, green double doors under a louvre to Mayor's Avenue,
+  three small high windows at the back and one tall one at the far end. Photographs of 1986 and 2011 are known to
+  exist (Wikipedia's file pages) and were not looked at; one would settle it.
 - *Confidence: high for the date; low for the look.*
 
 ## 13. The bandstand, Royal Avenue Gardens

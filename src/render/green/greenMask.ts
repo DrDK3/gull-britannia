@@ -51,6 +51,15 @@ export const LAWNS: readonly { name: string; ring: readonly [number, number][] }
  */
 export const VERGES: readonly { name: string; ring: readonly [number, number][] }[] = [
   {
+    // Gull Britannia: (shade; Z-20, D202) the Gardens' west corner by the engine house. The lawn's outline stops 2 to 5 m
+    // short of the New Ground and of Mayor's Avenue; in the gap lay the brown of today's picture (the tourist office's
+    // ground), and three slivers of the low town's tar where the rule for ground near a road just reached between the two.
+    name: "The Gardens' corner by the engine house",
+    ring: [
+      [-356, 451], [-361, 453.5], [-377, 470.5], [-373.5, 474.4], [-362, 482.3], [-350, 480], [-350, 455],
+    ],
+  },
+  {
     name: "Coronation Park's corner by the Floating Bridge Inn",
     ring: [
       [-291, 923], [-274, 923], [-266, 919], [-259.5, 914], [-255.5, 908], [-253, 898],

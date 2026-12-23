@@ -53,6 +53,15 @@ describe('the open grounds of 1967', () => {
     expect(VERGES.some((v) => inRing(v.ring, -275, 906))).toBe(true);
     expect(LAWNS.some((l) => VERGES.some((v) => v.name === l.name))).toBe(false);
   });
+  it('leave no sliver of tar between the Gardens\' lawn and the New Ground (shade, Z-20)', () => {
+    for (let n = 456; n < 481; n++) {
+      for (let e = -376; e < -350; e++) {
+        const s = surfaceAt(mask, GROUND_GRID, e, n);
+        expect(s === undefined || s === 'loose', `${e},${n}: ${s}`).toBe(true);
+      }
+    }
+    expect(VERGES.some((v) => inRing(v.ring, -369, 474))).toBe(true);
+  });
   it("paint the lanes across them as the ground and keep the named streets' tar (D97)", () => {
     const kinds = new Map<string, number>();
     for (const r of t.roads.roads) if (r.c !== 'x') kinds.set(`${r.n ?? ''}|${r.c}|${r.l[0]![0]}`, openPaint(r.n ?? '', r.c, r.l));
