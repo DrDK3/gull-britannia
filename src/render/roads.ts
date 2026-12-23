@@ -216,6 +216,8 @@ interface Profile {
    * mesh of its own that the bake leaves out, and another road may pass under it. 2 where its uphill side is made ground.
    */
   raised?: Uint8Array;
+  /** Gull Britannia: (warfleet) a road's footway (FOOTWAYS): how far beyond its edge the ground is cut to it, by sample (m). */
+  clear?: Float32Array;
 }
 
 /**
@@ -333,6 +335,8 @@ const FOOTWAYS: readonly {
 }[] = [{ from: [-34.4, -473.1], road: 'Warfleet Road', pinch: [{ at: [-128.7, -425.8], by: 0.2 }, { at: [-140.6, -417.0], by: 0.35 }] }];
 /** Gull Britannia: (warfleet) how far a footway's strip stands over the road's edge (m; E). */
 const FOOTWAY_KERB = 0.08;
+/** Gull Britannia: (warfleet) and how far beyond a footway's edge the bank behind it is cut back to it (m). */
+const FOOTWAY_CLEAR = 2.6;
 
 /** Gull Britannia: (roads) the longest gap between a road's or a path's end and the line it stops short of that is closed (m). */
 export const JOIN_GAP_M = 8;
@@ -697,6 +701,9 @@ export class RoadNetwork {
         if (p.c !== 'f' || Math.min(...[0, p.h.length - 1].map((k) => Math.hypot(p.e[k]! - f.from[0], p.n[k]! - f.from[1]))) > 2) continue;
         const roads = this.profiles.filter((q) => q.name === f.road);
         const N = p.h.length;
+        // The bank behind it is cut back less than a path's bench, or it takes the garden from under two houses above it
+        // (3563 and 3574); at a pinch, where the road leaves it least, the whole bench.
+        p.clear = new Float32Array(N).map((_, k) => (f.pinch.some((x) => Math.hypot(x.at[0] - p.e[k]!, x.at[1] - p.n[k]!) < 10) ? PATH_CLEAR : FOOTWAY_CLEAR));
         for (let k = 0; k < N; k++) {
           let d = Infinity;
           let r: Profile | undefined;
@@ -1892,8 +1899,8 @@ export class RoadNetwork {
     const pathBest = new Float32Array(values.length).fill(Infinity);
     for (const p of this.profiles) {
       if (!p.carved || p.c !== 'f') continue;
-      const R = p.w + PATH_CLEAR;
       for (let k = 0; k < p.h.length; k++) {
+        const R = p.w + (p.clear?.[k] ?? PATH_CLEAR);
         const e = p.e[k]!;
         const n = p.n[k]!;
         const i0 = Math.max(0, Math.floor((e - R - t.e0) / t.cell - 0.5));
