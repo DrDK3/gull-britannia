@@ -168,11 +168,11 @@ export class NightPilot extends Pilot {
   }
 
     /** Land on a spot in a gale as landInto does on a perch: down the wind beyond it, low, then up into the wind onto it. */
-  landAt(spot: V3, seconds = 120, beyond = 22): boolean {
+  landAt(spot: V3, seconds = 120, beyond = 22, again = 1): boolean {
     const w = this.m.world.windSpec;
     const to = w ? ((w.fromDeg + 180) * Math.PI) / 180 : 0;
     // Low, where the gale is weaker (a gull high in it cannot make ground back up it).
-    const down = v3(spot.e + Math.sin(to) * beyond, spot.n + Math.cos(to) * beyond, this.m.world.waterLevel + 6);
+    const down = v3(spot.e + Math.sin(to) * beyond, spot.n + Math.cos(to) * beyond, again ? this.m.world.waterLevel + 6 : spot.h + 5);
     const t0 = this.m.elapsed;
     const g = this.g;
     for (;;) {
@@ -183,7 +183,9 @@ export class NightPilot extends Pilot {
       const low = g.pos.h < down.h + 4;
       if (this.chase(() => down, 0, low ? 8 + Math.max(0, closing - TURN_CARRY_FROM) : 0.01, 1 / 60, Infinity) && low) break;
     }
-    if (!this.hugTo(v3(spot.e, spot.n, spot.h + 1.5), 4, Math.max(10, seconds - (this.m.elapsed - t0)))) return false;
+    // (The second time to a point up the wind of it, so that the gale sets the gull down on the roof and not short of it.)
+    const up = again ? 0 : 5;
+    if (!this.hugTo(v3(spot.e - Math.sin(to) * up, spot.n - Math.cos(to) * up, spot.h + 1.5 + up / 2), 4, Math.max(10, seconds - (this.m.elapsed - t0)))) return false;
     // Then down onto it with the landing assist and the view on it, as settleOn does. (Down on the roof is enough: a
     // pitched one is not walked up to the very spot.)
     for (let i = 0; i < 15 * 60; i++) {
@@ -193,7 +195,13 @@ export class NightPilot extends Pilot {
       else if (g.mode === Mode.Snap) this.step();
       else this.step({ flap: i % 30 < 10 });
     }
-    return false;
+    // (sitting5) Under the eaves instead of on the roof (a gust on seeds 56433, 72271 and 88109: down beside the wall,
+    // looking up at the spot through it). As a player would: up, away over the river, and round to it once more, higher.
+    if (!again) return false;
+    this.note('under the eaves: round again');
+    if (g.mode !== Mode.Air && !this.takeOff()) return false;
+    this.chase(() => v3(spot.e + 45, spot.n, spot.h + 8), 0, 10, 20, Infinity);
+    return this.landAt(spot, seconds, beyond, again - 1);
   }
 
   /** Come down onto a spot: the landing assist with the view on it, then walk the rest. */
