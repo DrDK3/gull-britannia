@@ -9,7 +9,7 @@
  * plane's normal, as paint through a stencil held against it.
  */
 import * as THREE from 'three';
-import { SEGS, SEG_AT, type RGB } from './jetModels';
+import type { RGB } from './jetModels';
 
 /** Triangles as three arrays: what jetModels' Builder has, and (if it has them) a normal and a gloss a vertex. */
 export interface Skin {
@@ -268,6 +268,18 @@ export function starPatches(r: number): Patch[] {
     return [{ pts: [at(1), at(3), at(5), at(7), at(9)], rgb }, ...[0, 2, 4, 6, 8].map((i) => ({ pts: [at(i + 9), at(i), at(i + 1)], rgb }))];
   });
 }
+
+/** Seven segments of a stencilled digit, in a cell 0.6 wide by 1 high (u right, v up). */
+const SEGS: Record<string, string> = { '0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc', '5': 'afgcd', '6': 'afgedc', '7': 'abc', '8': 'abcdefg', '9': 'abfgcd' };
+const SEG_AT: Record<string, [number, number, number, number]> = {
+  a: [0, 1, 0.6, 1],
+  b: [0.6, 1, 0.6, 0.5],
+  c: [0.6, 0.5, 0.6, 0],
+  d: [0, 0, 0.6, 0],
+  e: [0, 0.5, 0, 0],
+  f: [0, 1, 0, 0.5],
+  g: [0, 0.5, 0.6, 0.5],
+};
 
 /** A number stencilled `h` m high, its middle at the frame's: a stroke for every segment of each digit. */
 export function numberPatches(num: string, h: number, rgb: RGB): Patch[] {
