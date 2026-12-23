@@ -152,7 +152,8 @@ describe('the Yacht Club’s terrace in 1967', () => {
     expect(brass.max.y).toBeLessThan(3.3 + 1.2);
     // Nothing of 1967's stands higher than a man but the house: the dinghies and tables are under 1.5 m.
     for (const key of ['varnish', 'timber']) expect(boxOf(part(then.group, key))!.max.y, key).toBeLessThan(3.3 + 1.5);
-    expect(boxOf(part(then.group, 'timber'))!.min.y).toBeGreaterThan(3.3 - 0.01);
+    // (kingswear7) The lowest of it is the tender's trolley, on the yard south of the slip (2.6 m).
+    expect(boxOf(part(then.group, 'timber'))!.min.y).toBeGreaterThan(2.6 - 0.01);
   });
 
   it('draws a clinker dinghy as a hull: a transom, a stem, a keel on the ground and a sheer', () => {

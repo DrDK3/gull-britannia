@@ -12,7 +12,7 @@ import { MODELLED_67 } from '../../src/render/landmarks67';
 import { BOATHOUSE, buildBoathouse } from '../../src/render/landmarks67/boathouse';
 import { LISTED } from '../../src/render/period/street';
 import { FACES, faceById } from '../../src/render/dressing/texts';
-import { RDYC_1967, SEA_WALL, buildRdycClub, rdycPlatformAt, rdycTerraceAt, rdycToEN } from '../../src/render/rdyc';
+import { RDYC_1967, SEA_WALL, buildRdycClub, rdycFromEN, rdycPlatformAt, rdycTerraceAt, rdycToEN } from '../../src/render/rdyc';
 import { SHORE_SLIPS, onBoathouseHard, onSlip, shoreSlip, shoreSlipAt, slipFall, wallsOpened } from '../../src/render/shoreSlips';
 import { KINGSWEAR_KIOSK } from '../../src/render/dressing/build';
 import { drawnGround, snapToWalls } from '../../src/render/fabric/groundFit';
@@ -56,7 +56,9 @@ describe("Kingswear's small slips", () => {
     for (const p of SHORE_SLIPS) {
       const end = p.fall[p.fall.length - 1]![0];
       let last = top(...onSlip(p, -0.3));
-      expect(last, p.id).toBeGreaterThan(3.2);
+      // From the quay before the boat house; from the end of Priory Street beside the club.
+      expect(last, p.id).toBeGreaterThan(p.id === 'club' ? 2.55 : 3.2);
+      expect(slipFall(p, end), `${p.id}: into the water at the lowest tide`).toBeLessThan(p.id === 'club' ? -2.42 : -1.8);
       for (let s = 0.02; s < end - 0.01; s += 0.25) {
         for (const v of [-p.half + 0.1, 0, p.half - 0.1]) {
           const h = t.groundAt(...onSlip(p, s, v));
@@ -83,9 +85,38 @@ describe("Kingswear's small slips", () => {
     expect(Math.hypot(fe - 113, fn + 120.6)).toBeLessThan(1.5);
   });
 
+  it('has the Yacht Club\u2019s on its south side, wall to wall from the end of Priory Street (the owner, 23 December)', () => {
+    const c = shoreSlip('club');
+    for (let s = 0.3; s < 26; s += 0.5) for (const v of [-c.half, 0, c.half]) expect(rdycFromEN(...onSlip(c, s, v))[1], 'south of the club').toBeLessThan(-12.4);
+    // Between the club's yard and the next garden, a wall each side, up from the slip.
+    for (let s = 1; s < 11; s += 0.5) {
+      const h = slipFall(c, s);
+      for (const [v, up] of [[-c.half, 3.3], [c.half, 2.6]] as const) {
+        const [e, n] = onSlip(c, s, 0);
+        const [de, dn] = [-c.un * Math.sign(v), c.ue * Math.sign(v)];
+        for (const y of [h + 0.2, up - 0.1]) {
+          if (y < h) continue;
+          ray.set(new THREE.Vector3(e, y, -n), new THREE.Vector3(de, 0, -dn));
+          const hit = ray.intersectObject(scene, true)[0];
+          expect(hit?.distance, `side ${v} at ${s} m, ${y.toFixed(1)}`).toBeGreaterThan(c.half - 0.05);
+          expect(hit!.distance, `side ${v} at ${s} m, ${y.toFixed(1)}`).toBeLessThan(c.half + 0.35);
+        }
+      }
+    }
+    // Nobody stands on it, no route crosses it.
+    for (const d of ['high', 'low'] as const) {
+      const st = street(d);
+      for (const [e, n] of st.standingNow()) expect(shoreSlipAt(e, n), `${d}: someone at (${e.toFixed(1)}, ${n.toFixed(1)})`).toBeUndefined();
+      for (let k = 0; k < 1700; k++) {
+        const len = st.routeLength(k);
+        for (let x = 0; len > 0 && x <= len; x += 0.4) expect(shoreSlipAt(st.routeAt(k, x).e, st.routeAt(k, x).n), `${d}: route ${k}`).toBeUndefined();
+      }
+    }
+  });
+
   it('are none of them before the Yacht Club or the house north of it: that quay is one whole wall', () => {
     // The owner, 23 December: no slipway on that side of the club (two were cut there from the sheet of 1904).
-    for (let e = -45; e <= 10; e += 0.5) for (let n = -30; n <= 40; n += 0.5) expect(shoreSlipAt(e, n), `(${e}, ${n})`).toBeUndefined();
+    for (let e = -45; e <= 10; e += 0.5) for (let n = -14; n <= 40; n += 0.5) expect(shoreSlipAt(e, n), `(${e}, ${n})`).toBeUndefined();
     // The wall's face stands from the mud to the coping all the way along, seen from the river.
     for (let k = 1; k < 5; k++) {
       const [a, c] = [SEA_WALL[k]!, SEA_WALL[k + 1]!];
@@ -112,6 +143,14 @@ describe("Kingswear's small slips", () => {
       for (let n = -6; n < 33; n += 0.5) {
         if (rdycTerraceAt(e, n) === undefined || shoreSlipAt(e, n) !== undefined) continue;
         expect(top(e, n, 30), `the terrace at (${e}, ${n})`).toBeGreaterThan(3.25);
+      }
+    }
+    // (kingswear7) and beside the club's own slip, to the south: the yard's flags, and the street's end at its head.
+    for (let e = 0.5; e < 13; e += 0.5) {
+      for (let n = -25; n < -14.5; n += 0.5) {
+        const [x, y] = rdycFromEN(e, n);
+        if (y > -19.4 && x < 11.9) continue;
+        expect(Math.max(earth(e, n)!, top(e, n, 30)), `the yard at (${e}, ${n})`).toBeGreaterThan(n < e * 0.16 - 23.6 - e * 1.9 ? -5 : 2.5);
       }
     }
     for (let e = 108; e < 120; e += 0.5) {

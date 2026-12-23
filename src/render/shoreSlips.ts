@@ -10,12 +10,16 @@
  * The lead, 23 December (O-83): the sheet of 1904 also letters "Slip" at the Yacht Club's north-west corner and before
  * the house north of it, and both were cut through the quay here (a slip and two flights of steps). The owner knows the
  * place: there is no slipway on that side of the club, the slipway is on its south side. Both cuts were taken out before
- * they were published, and the club's own slip, to the south, is still to be built (it belongs in this plan: a new
- * entry of `SHORE_SLIPS`, which the ground, the drawing and the bake already read).
+ * they were published.
+ *
+ * (kingswear7, O-83) The club's own slip, to the south: both sheets (about 1904 and about 1960) draw a notch of open
+ * shore 7 m wide between the club's yard and the garden of the house south of it, running up to the end of Priory
+ * Street, and the air photograph of 1928 (EPW024180) has the tide in it. The slip is that notch, wall to wall, from the
+ * street's end down to under the lowest tide (docs/1967/kingswear-seventh.md). Its fall, 1 in 5, is an estimate (E).
  */
 
 export interface SlipPlan {
-  id: 'boathouse';
+  id: 'boathouse' | 'club';
   /** The head's middle (local e, n), the way down (unit), and half the width (m). */
   e: number;
   n: number;
@@ -47,6 +51,22 @@ export const SHORE_SLIPS: readonly SlipPlan[] = [
       [23, -1.9],
     ],
     wall: 6.0,
+  },
+  {
+    // Gull Britannia: (kingswear7, O-83) the Yacht Club's, on its south side: square to the club (src/render/rdyc.ts
+    // RDYC_FRAME), between its yard's south wall (frame y -12.5) and the next garden's (y -19.3).
+    id: 'club',
+    e: 10.96,
+    n: -18.34,
+    ue: -0.9875,
+    un: -0.1576,
+    half: 3.4,
+    fall: [
+      [0, 2.6],
+      [25.5, -2.5],
+      [26.6, -3.05],
+    ],
+    wall: 24.55,
   },
 ];
 
@@ -109,6 +129,19 @@ export function cutShoreSlips(grid: Grid, values: Float32Array, paved: (e: numbe
       if (i < 0 || j < 0 || i >= grid.nx || j >= grid.ny) continue;
       const pe = grid.e0 + (i + 0.5) * grid.cell;
       const pn = grid.n0 + (j + 0.5) * grid.cell;
+      if (beside.id === 'club') {
+        // Gull Britannia: (kingswear7) the club's is wider than the grid's cell: the points in it go well down, and those
+        // within CLUB_EDGE_M of its sides, which the yards' paving covers (src/render/rdyc.ts), so that no triangle
+        // between a low point and a high one stands over its edge. At its head the street's level is kept.
+        const s = (pe - beside.e) * beside.ue + (pn - beside.n) * beside.un;
+        const v = Math.abs(-(pe - beside.e) * beside.un + (pn - beside.n) * beside.ue);
+        if (s < -1 || (v > beside.half + CLUB_EDGE_M && !paved(pe, pn))) continue;
+        const k = j * grid.nx + i;
+        const to = Math.min(values[k]!, s < 0.3 ? 2.35 : s > 19 ? slipFall(beside, s) - 0.6 : CLUB_CUT_ODN);
+        if (values[k]! > to) values[k] = to;
+        low.add(k);
+        continue;
+      }
       if (!paved(pe, pn)) continue;
       // The boat house's hard is 8 m wide: only the point in the cut itself, or the ground beyond the paving dips.
       if (Math.abs(-(pe - beside.e) * beside.un + (pn - beside.n) * beside.ue) > beside.half + 0.5) continue;
@@ -126,6 +159,9 @@ export function cutShoreSlips(grid: Grid, values: Float32Array, paved: (e: numbe
 
 /** The grid's points under a cut are at this level or lower (m ODN): under every slip's top inside its wall. */
 const CUT_ODN = -1.5;
+/** Gull Britannia: (kingswear7) the same under the Yacht Club's slip, and how far beside it (m). */
+const CLUB_CUT_ODN = -6;
+const CLUB_EDGE_M = 1.6;
 
 /** Is (e, n) on the boat house's hard? */
 export function onBoathouseHard(e: number, n: number): boolean {

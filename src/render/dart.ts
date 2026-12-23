@@ -69,7 +69,7 @@ import { fillBehindQuays, type QuayWall } from '../sim/env/quays';
 import { RoadNetwork } from './roads';
 import { layKingswearFormation } from './layout67/kingswearFormation'; // Gull Britannia (kingswear3)
 import { railBedMask } from './layout67/railBed'; // Gull Britannia (ways)
-import { buildRdycClub, buildRdycPines, buildRdycPontoonGear, rdycForeshore, rdycKeepOut, rdycPlatformAt, rdycTerraceAt, type RdycClub } from './rdyc';
+import { buildRdycClub, buildRdycPines, buildRdycPontoonGear, rdycForeshore, rdycKeepOut, rdycPlatformAt, rdycTerraceAt, rdycYardKeepOut, type RdycClub } from './rdyc';
 import { SHORE_SLIPS, cutShoreSlips, onBoathouseHard, onSlip, slipFall, wallsOpened } from './shoreSlips'; // Gull Britannia: (waterside)
 import { buildRoyalDart, passengerPierAsDrawn, type RoyalDart } from './royalDart';
 import { MASK_MARGIN_M } from './water';
@@ -2489,7 +2489,7 @@ export function walkKeepOut(o: {
   tidal?: (e: number, n: number) => boolean;
 }): (e: number, n: number) => boolean {
   // Gull Britannia: (battery) nor inside a missile battery's wire (src/gull/game/battery.ts).
-  return (e, n) => o.club(e, n) || insideBatteryWire(e, n) || (o.deckAt(e, n) === undefined && (o.tidal?.(e, n) ?? true) && o.standAt(e, n) < WALK_DRY_ODN);
+  return (e, n) => o.club(e, n) || rdycYardKeepOut(e, n) || insideBatteryWire(e, n) || (o.deckAt(e, n) === undefined && (o.tidal?.(e, n) ?? true) && o.standAt(e, n) < WALK_DRY_ODN);
 }
 
 /**
