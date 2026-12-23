@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { Mission5 } from '../../src/gull/game/m5';
-import { twoLunches } from './m5second';
+import { theReturnAgain, twoLunches } from './m5second';
 import { REVIEW_SEEDS, Stranger, TAIL_S, layFile } from './stranger';
 
 const STARTS = REVIEW_SEEDS.filter((_, i) => i % 4 === 0);
@@ -24,6 +24,15 @@ describe('File 5, second sitting, from the review’s starts', () => {
       expect(f.m.elapsed, String(seed)).toBeLessThan(620);
     }
   }, 600_000);
+
+  // An open coat was once out of reach for good at the halt: the dog at heel a rounding error short of her place.
+  it('is finished by the return crossing too, Mother’s advice taken as she gives it', () => {
+    for (const seed of STARTS.slice(0, 3)) {
+      const { m, p } = theReturnAgain(seed);
+      expect(p.results?.outcome, `${seed}: ${p.log.join('\n')}`).toBe('complete');
+      expect(m.second, String(seed)).toBe(true);
+    }
+  }, 300_000);
 
   it('alarms the literal stranger, who still finishes, never stands long under one prompt, and reads the sheet in time', () => {
     let done = 0;

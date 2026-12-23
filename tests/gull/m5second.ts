@@ -69,8 +69,38 @@ export function twoLunches(seed = 7, onBegin?: (m: Mission5) => void): Flight {
   p.wait(200, () => w.gateHold || w.krullPhase === 'halt', () => w.dog.pos);
   p.note(`Krull at ${w.krullPhase}`);
   if (!p.takeOff() || !serveLunch(f)) return f;
+  return theFilm(f);
+}
+
+/** The film out of the open coat, home with it, and the review. */
+function theFilm(f: Flight): Flight {
+  const { m, p } = f;
+  const w = m.watch;
   if (!p.walkTo(() => w.dog.collar(), 1.0, 8) || !p.wait(6, () => /film/.test(m.prompt()), () => w.dog.collar()) || !p.press(/film/)) return fail(p, `no film: ${m.prompt()}`), f;
   p.note(`the film, ${m.filmHow}, Krull ${w.krullPhase}`);
   if (home(f)) review(f);
   return f;
+}
+
+/**
+ * Mid-river missed on the way out, the wheel never lifted, and Mother's advice taken as she gives it: the dog's other
+ * lunch meanwhile, the wheel on the return crossing, and the film from the halt before the 07.05.
+ */
+export function theReturnAgain(seed = 7): Flight {
+  const f = beginAgain5(seed);
+  const { m, p } = f;
+  const w = m.watch;
+  if (!fetchLunch(f, 'dorothy:wheelhouse') || !p.takeOff() || !serveLunch(f, true)) return f;
+  if (!p.settleOn(perch(m, 'steamer:box'), 90)) return fail(p, 'not on the steamer'), f;
+  if (!p.wait(300, () => m.second)) return fail(p, 'the exchange was not put to the return'), f;
+  p.note('put to the return');
+  if (!fetchLunch(f, 'sill') || !p.takeOff() || !serveLunch(f)) return f;
+  p.note(`coat open, Krull ${w.krullPhase}: ${m.prompt()}`);
+  if (!p.takeOff() || (!p.settleOn(perch(m, 'inn'), 90) && p.g.mode !== Mode.Ground)) return fail(p, 'not back on the inn roof'), f;
+  if (!p.walkTo(() => m.wheel.pos, 0.6, 5) || !p.wait(3, () => /Take the wheel/.test(m.prompt())) || !p.press(/Take the wheel/)) return fail(p, `no wheel: ${m.prompt()}`), f;
+  p.note('the wheel');
+  if (!boardTheFerry(f) || !theExchange(f)) return f;
+  p.note('exchanged on the return');
+  if (!p.takeOff() || !p.settleAt(() => m.film.pos, 60)) return fail(p, 'not down by the dog'), f;
+  return theFilm(f);
 }

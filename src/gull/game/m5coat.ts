@@ -83,7 +83,7 @@ export class CoatPlan {
   /** The canister is in reach: the coat open, the exchange made, and she stands still. */
   reachable(): boolean {
     const dog = this.m.watch.dog;
-    return this.open && this.m.exchanged && (dog.reachable() || (dog.doing === 'heel' && !dog.moving));
+    return this.open && this.m.exchanged && (dog.reachable() || (dog.doing === 'heel' && this.stillFor > 0.15));
   }
 
   // ------------------------------------------------------------------ each step
@@ -92,6 +92,12 @@ export class CoatPlan {
     const m = this.m;
     const dog = m.watch.dog;
     const t = m.elapsed;
+    // Does she stand still? By the ground she covers, on the deck or ashore: `moving` is also said of a dog at heel who
+    // is a rounding error short of her place, and an open coat was then out of reach for good.
+    const v = m.watch.krullAboard ? m.ferry.vel : { e: 0, n: 0 };
+    const went = Math.hypot(dog.pos.e - this.dogWas.e - v.e * dt, dog.pos.n - this.dogWas.n - v.n * dt);
+    this.stillFor = went < 0.15 * dt ? this.stillFor + dt : 0;
+    this.dogWas = { e: dog.pos.e, n: dog.pos.n };
     // A button, a little after she starts; a crust parts nothing.
     const eating = dog.doing === 'eat' ? dog.food : undefined;
     if (!eating) this.counted = undefined;
@@ -181,6 +187,8 @@ export class CoatPlan {
     return !fresh;
   }
   private lastBark = -100;
+  private dogWas = { e: 0, n: 0 };
+  private stillFor = 0;
 
   /** Lunch lies on her own level near the dog Borovsky is holding: he lets her go to it. */
   lunchAtHand(): boolean {
