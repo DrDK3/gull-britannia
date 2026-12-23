@@ -29,6 +29,8 @@ export interface ShareResult {
   note: string;
   signs: string;
   url: string;
+  /** (sitting) Absent for the first sitting. */
+  sitting?: 2;
 }
 
 /** The whole campaign so far, as Form 7G's card shows it. */
@@ -65,11 +67,12 @@ export function shareResult(r: Results, rec: FileRecord | undefined, url: string
     note: lost ? COMPROMISED_NOTE : (file?.mothersNote ?? ''),
     signs: lost ? 'M.' : (file?.signs ?? 'M.'),
     url,
+    ...(r.sitting ? { sitting: r.sitting } : {}),
   };
 }
 
 /** "File 3: Low Tide" (free flight and anything outside the campaign: its own title). */
-export const fileName = (s: { number: number; title: string }): string => (s.number ? `File ${s.number}: ${s.title}` : s.title);
+export const fileName = (s: { number: number; title: string; sitting?: 2 }): string => (s.number ? `File ${s.number}: ${s.title}${s.sitting ? ', second sitting' : ''}` : s.title);
 
 /**
  * The line for the clipboard:

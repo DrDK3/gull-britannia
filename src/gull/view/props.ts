@@ -844,6 +844,14 @@ function buildMug(m: Mesher): void {
   m.add(new THREE.CircleGeometry(0.012, 6).rotateX(-Math.PI / 2), 0x2b2b2b, M4(-0.03, 0.0985, 0.02));
 }
 
+/** (sitting) The mug as recommended: a saucer on top of it, upside down, with a green line round it. */
+function buildSauceredMug(m: Mesher): void {
+  buildMug(m);
+  m.add(lathe([[0.03, 0.142], [0.034, 0.14], [0.088, 0.123], [0.086, 0.12], [0.03, 0.136], [0, 0.136]], 16), PAL.enamel);
+  m.add(new THREE.CylinderGeometry(0.031, 0.031, 0.004, 14), PAL.enamel, M4(0, 0.14, 0));
+  m.add(new THREE.TorusGeometry(0.084, 0.004, 4, 16).rotateX(Math.PI / 2), PAL.enamelRim, M4(0, 0.123, 0));
+}
+
 /**
  * The reviewing stand: a deck on trestles skirted in pleated red, steps at the north end, a canopy on four posts
  * with a striped valance and strings of bunting, the garrison's badge, and two banners facing the road (west).
@@ -1184,6 +1192,8 @@ export function buildArtProp(p: { id?: string; kind: string; data?: Record<strin
     case 'ammo_stack':
       return propGroup(shop, `ammo_stack:${num('h', 1.8)}`, (m) => buildAmmoStack(m, num('h', 1.8)));
     case 'mug':
+      // (sitting) With a saucer on it, in File 1's second sitting.
+      if (p.data?.['saucer']) return propGroup(shop, 'mug-saucer-prop', () => {}, { mug: { at: [0, 0, 0], make: buildSauceredMug } });
       return propGroup(shop, 'mug-prop', () => {}, { mug: { at: [0, 0, 0], make: buildMug } });
     case 'stand':
       return one((m) => buildStand(m, shop, num('w', 4), num('l', 12), num('deck', 1.6), p.data?.['topBanner'] !== false));

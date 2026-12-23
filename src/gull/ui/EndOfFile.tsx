@@ -15,7 +15,8 @@ import { campaignResult, cardFileName, fileName, shareResult, shareText } from '
 import type { GameState, GullGame } from '../app/game';
 import type { File7G, FileRecord } from '../game/awards';
 import { fmtTime } from '../game/mission';
-import { FILE_IDS, PERSONNEL_FILE, STORY, type PersonnelEntry } from '../game/story';
+import { hasSecondSitting } from '../game/operations';
+import { FILE_IDS, PERSONNEL_FILE, STORY, secondOf, type PersonnelEntry } from '../game/story';
 import { STATIONS, rankFor } from '../game/survey';
 import { Credits } from './Credits';
 import { useDialog } from './dialog';
@@ -59,6 +60,8 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
   if (!r) return null;
   const step = steps[Math.min(at, steps.length - 1)]!;
   const lost = r.outcome === 'compromised';
+  // (sitting, D174) The sheets of a second sitting say so, and lead back to the cabinet, not on to a file long closed.
+  const again = r.sitting === 2;
   const next = () => setAt(at + 1);
   const review = () => setAt(steps.length - 1);
   const retry = (
@@ -113,7 +116,7 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
         onClose={review}
         body={
           <>
-            <div className="gb-stamp">Intercepted · carbon copy</div>
+            <div className="gb-stamp">Intercepted · carbon copy{again && ' · Second sitting'}</div>
             {endPrint && <PrintFigure print={endPrint} size="sheet" tilt={1.4} />}
             <p className="gb-carbon-head">{i.heading}</p>
             <div className="gb-carbon-body">
@@ -138,7 +141,10 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
         onClose={review}
         body={
           <>
-            <div className="gb-stamp">{lost ? 'Debrief · compromised' : 'Debrief'}</div>
+            <div className="gb-stamp">
+              {lost ? 'Debrief · compromised' : 'Debrief'}
+              {again && ' · Second sitting'}
+            </div>
             <h2>{rec.title}</h2>
             {revealPrint && <PrintFigure print={revealPrint} size="sheet" tilt={-1.8} />}
             <p className="gb-debrief">{rec.debrief.replace(/^DEBRIEF\.\s*/, '')}</p>
@@ -179,20 +185,23 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
 
   const idx = OPERATIONS.findIndex((o) => o.id === r.missionId);
   // A compromised operation is not done: it opens no further file, and the first thing offered is another go.
-  const nextOp = !lost && idx >= 0 ? OPERATIONS.slice(idx + 1).find((o) => o.playable && !o.postscript && !o.found) : undefined;
+  const nextOp = !lost && !again && idx >= 0 ? OPERATIONS.slice(idx + 1).find((o) => o.playable && !o.postscript && !o.found) : undefined;
   // After the campaign's last file, its postscript: offered second, since the campaign has ended and says so first.
-  const postscript = !lost && idx >= 0 && !nextOp && !OPERATIONS[idx]!.postscript ? OPERATIONS.slice(idx + 1).find((o) => o.playable && o.postscript) : undefined;
+  const postscript = !lost && !again && idx >= 0 && !nextOp && !OPERATIONS[idx]!.postscript ? OPERATIONS.slice(idx + 1).find((o) => o.playable && o.postscript) : undefined;
   const remarks = [...(rec?.remarks.first ?? []), ...r.remarks, ...(rec?.remarks.last ?? [])];
   const share = shareResult(r, rec, SITE_URL);
   return (
     <Sheet
       key="review"
-      label={`${lost ? 'Compromised' : 'Performance review'}: ${r.title}`}
+      label={`${lost ? 'Compromised' : 'Performance review'}${again ? ', second sitting' : ''}: ${r.title}`}
       className="gb-dossier gb-results"
       onClose={() => game.toTitle()}
       body={
         <>
-          <div className="gb-stamp">{lost ? 'Compromised' : 'Performance review'}</div>
+          <div className="gb-stamp">
+            {lost ? 'Compromised' : 'Performance review'}
+            {again && ' · Second sitting'}
+          </div>
           <h2>{r.title}</h2>
           <div className="gb-grade">
             <span className="gb-grade-letter">{r.grade}</span>
@@ -205,10 +214,15 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
             </span>
           </div>
           {/* handoff: qa. Each file's own line (story/mN.ts `lost`): File 1's dispatch and table were shown for every file. */}
-          {lost && <p className="gb-approach">{STORY[r.missionId as keyof typeof STORY]?.lost ?? 'The operation was lost. The operative was not. Nothing is filed.'}</p>}
+          {lost && <p className="gb-approach">{(again ? secondOf(r.missionId)?.lost : STORY[r.missionId as keyof typeof STORY]?.lost) ?? 'The operation was lost. The operative was not. Nothing is filed.'}</p>}
           {!lost && r.approach && (
             <p className="gb-approach" data-approach={r.approach.id}>
               <b>Approach: {r.approach.title}.</b> {r.approach.citation}.
+            </p>
+          )}
+          {!lost && !again && hasSecondSitting(r.missionId) && (
+            <p className="gb-approach" data-again-open>
+              The garrison has read the report on this file. It can be sat again: “Second sitting”, beside it in the cabinet.
             </p>
           )}
           {/* The score first, then the way out: at 960×540 the table is not under the foot. */}

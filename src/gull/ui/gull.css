@@ -2987,3 +2987,74 @@ body.gb-hud-paper .gb-ruled {
 .gb-reduced .gb-medal-toast {
   animation: none;
 }
+
+/*
+ * (sitting, D174) A closed file's second sitting: a narrower button beside the file's own, on its row, so that the
+ * cabinet is no taller for it. Only a cabinet that has one is laid out in rows.
+ */
+.gb-menu-files:has(> .gb-again) {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 6px;
+}
+
+.gb-menu-files:has(> .gb-again) > * {
+  flex: 0 0 100%;
+}
+
+.gb-menu-files:has(> .gb-again) > button {
+  margin-top: 0;
+}
+
+.gb-menu-files > button:has(+ .gb-again) {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+}
+
+.gb-menu-files > .gb-again {
+  display: flex;
+  flex: 0 0 9.5rem;
+}
+
+.gb-menu-files > .gb-again > button {
+  flex: 1;
+  margin: 0 0 6px;
+  padding: 4px 10px;
+  text-align: left;
+}
+
+@media (max-height: 800px) and (min-width: 900px) {
+  .gb-menu-files > .gb-again {
+    flex-basis: 7.25rem;
+  }
+
+  .gb-menu-files > .gb-again > button {
+    margin: 0 0 3px;
+    padding: 2px 8px;
+    min-height: 0;
+  }
+}
+
+.gb-again .gb-best {
+  font-size: 1rem;
+}
+
+/* A short screen: two lines a row and no more, so that every file is still in view (the points are read out, not seen). */
+@media (max-height: 600px) {
+  .gb-menu-files > .gb-again > button,
+  .gb-menu-files:has(> .gb-again) > button:nth-of-type(n) {
+    padding-top: 2px;
+    padding-bottom: 2px;
+    line-height: 1.2;
+  }
+
+  .gb-menu-files:has(> .gb-again) .gb-best-points {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

@@ -22,6 +22,22 @@ const { check, finish } = tally();
   // The title's first frames are being drawn: let them pass, so that nothing below waits on them.
   await drawn(page, 2);
   await scan('title');
+  // (sitting, D174) And with files closed: each has its second sitting beside it, one of them with a grade.
+  const second = (on) =>
+    page.evaluate((on) => {
+      const g = window.__gull.game;
+      const mark = { total: 1240, grade: 'A' };
+      g.publish({ saved: { ...g.state.saved, done: on ? ['m1', 'm3'] : [], best: on ? { m1: mark, m3: mark } : {}, second: on ? { m1: mark } : undefined } });
+    }, on);
+  await second(true);
+  await shown('[data-again=m3]');
+  await scan('title, with second sittings');
+  // On a 1080-line screen the button's words are 16 px or more.
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const size = await page.evaluate(() => Math.min(...[...document.querySelectorAll('[data-again=m1], [data-again=m1] .gb-best')].map((el) => parseFloat(getComputedStyle(el).fontSize))));
+  await page.setViewportSize({ width: 1280, height: 720 });
+  check('h. the second sitting’s button is 16 px or more at 1080 lines', size >= 16, `${size.toFixed(1)} px`);
+  await second(false);
   await clickNow(page, 'Settings');
   await shown('.gb-settings');
   await scan('settings');

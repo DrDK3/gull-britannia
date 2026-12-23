@@ -1,0 +1,266 @@
+/**
+ * The second sittings (D174): the record they are kept in, which is not the first's; File 1 sat again: what is laid
+ * differently, what is said, what is said no more, and the courier who has a carbon; and File 3 sat again: nobody counts
+ * gulls, and a lid on a roof sends Osipov to look. The twenty starts are in secondStarts1 and secondStarts3.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { loadProgress, saveProgress, withRun } from '../../src/gull/app/progress';
+import { fileRecord } from '../../src/gull/game/awards';
+import { GuardState } from '../../src/gull/game/guard';
+import { ItemState } from '../../src/gull/game/items';
+import { M1, Mission1 } from '../../src/gull/game/m1';
+import { M3_SECOND, Mission3 } from '../../src/gull/game/m3';
+import { SECOND_BOAT } from '../../src/gull/game/m3watch';
+import { MedalWatch, emptyCase } from '../../src/gull/game/medals';
+import type { MissionEvent } from '../../src/gull/game/mission';
+import { Narrator } from '../../src/gull/game/narrator';
+import { createMission, hasSecondSitting } from '../../src/gull/game/operations';
+import { SECOND, STORY, sittingBeat } from '../../src/gull/game/story';
+import { theNoise } from './m1second';
+import { theLid } from './m3second';
+import { m1World } from './m1world';
+import { layFile } from './stranger';
+import { DT } from './pilot';
+import { NO_CONTROLS } from '../../src/gull/game/gull';
+
+const KEY = 'gull-britannia.progress';
+
+describe('the record', () => {
+  const store = new Map<string, string>();
+  beforeEach(() => {
+    store.clear();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('loads a save from before the second sittings as it did, and writes it back the same', () => {
+    const old = { done: ['m1', 'm2'], best: { m1: { total: 900, grade: 'A' } }, found: ['m8'] };
+    store.set(KEY, JSON.stringify(old));
+    const p = loadProgress();
+    expect(p).toEqual(old);
+    saveProgress(p);
+    expect(JSON.parse(store.get(KEY)!)).toEqual(old);
+  });
+
+  it('keeps each sitting’s best apart, and closes and opens nothing by the second', () => {
+    const first = withRun({ done: [], best: {} }, 'm1', { total: 900, grade: 'A' });
+    expect(first).toEqual({ done: ['m1'], best: { m1: { total: 900, grade: 'A' } } });
+    const again = withRun(first, 'm1', { total: 1300, grade: 'B' }, 2);
+    expect(again.done).toEqual(['m1']);
+    expect(again.best).toEqual(first.best);
+    expect(again.second).toEqual({ m1: { total: 1300, grade: 'B' } });
+    expect(withRun(again, 'm1', { total: 700, grade: 'C' }, 2)).toEqual(again);
+    expect(withRun(again, 'm1', { total: 1400, grade: 'A' }, 2).second).toEqual({ m1: { total: 1400, grade: 'A' } });
+    expect(withRun(again, 'm1', { total: 1000, grade: 'A+' }).second).toEqual(again.second);
+    saveProgress(again);
+    expect(loadProgress()).toEqual(again);
+  });
+
+  it('leaves out of a second list what it cannot read', () => {
+    for (const second of ['x', 7, null, [], { m1: 4 }, { m1: { total: 'many', grade: 'A' } }]) {
+      store.set(KEY, JSON.stringify({ done: ['m1'], best: {}, second }));
+      expect(loadProgress()).toEqual({ done: ['m1'], best: {} });
+    }
+  });
+});
+
+/** A mission of a sitting, narrated, with what was said in it. */
+function laid(sitting: 1 | 2, seed = 7) {
+  const m = createMission('m1', m1World(), seed, undefined, sitting) as Mission1;
+  const n = new Narrator(m).attach();
+  const events: MissionEvent[] = [];
+  m.start();
+  const step = (seconds: number, until?: () => boolean) => {
+    for (let i = 0; i < seconds * 60 && !m.finished && !until?.(); i++) {
+      m.step(DT, NO_CONTROLS, false);
+      events.push(...m.takeEvents());
+    }
+  };
+  const said = () => events.filter((e) => e.type === 'radio').map((e) => (e as { text: string }).text);
+  return { m, n, events, step, said };
+}
+
+describe('File 1, sat again', () => {
+  it('is the same file with what the garrison learned, and nobody meets it by accident', () => {
+    expect(hasSecondSitting('m1')).toBe(true);
+    const a = laid(1).m;
+    const b = laid(2).m;
+    expect([a.id, a.sitting, b.id, b.sitting]).toEqual(['m1', 1, 'm1', 2]);
+    // The first: bare tea, bare dispatch, the corporal at his tea, chips on the bench, lessons, a round fired wide.
+    expect([a.dispatch.covered, a.watch.corporal.offDuty, a.carbon, a.garrison.ranging, a.lessonsSkipped]).toEqual([false, true, undefined, true, false]);
+    expect(a.npcs.some((x) => x.id === 'clerk')).toBe(true);
+    // The second: none of that.
+    expect([b.dispatch.covered, b.watch.corporal.offDuty, b.garrison.ranging, b.lessonsSkipped]).toEqual([true, false, false, true]);
+    expect(b.carbon?.state).toBe(ItemState.Placed);
+    expect(b.npcs.some((x) => x.id === 'clerk')).toBe(false);
+    expect(b.objectives.filter((o) => o.state === 'active').map((o) => o.id)).toEqual(['scout', 'lunch', 'carbon', 'dispatch']);
+    // Its draws are the first sitting's: the guards come out of the same dice.
+    expect(b.dispatch.pos).toEqual(a.dispatch.pos);
+    expect(b.pasty.pos).toEqual(a.pasty.pos);
+  });
+
+  it('says its own words, and none of the first sitting’s that are no longer so', () => {
+    const { step, said } = laid(2);
+    step(60);
+    const own = new Set(SECOND.m1!.radio.flatMap((b) => b.lines.map((l) => l.text)));
+    expect(said()[0]).toBe(SECOND.m1!.radio[0]!.lines[0]!.text);
+    const silent = new Set(SECOND.m1!.silent.flatMap((id) => STORY.m1.radio.find((b) => b.id === id)!.lines.map((l) => l.text)));
+    expect(said().filter((t) => silent.has(t))).toEqual([]);
+    expect(said().some((t) => own.has(t))).toBe(true);
+    // Every one of its beats stands for one of the file's, or is asked for by name in the mission.
+    for (const id of SECOND.m1!.silent) expect(sittingBeat(id, 2)).toBeUndefined();
+    expect(sittingBeat('m1.start', 1)).toBe(STORY.m1.radio.find((b) => b.id === 'm1.start'));
+  });
+
+  it('sends both soldiers to whoever has been robbed, once each, and the table is then nobody’s', () => {
+    const { m, step } = laid(2);
+    const c = m.carbon!;
+    m.gull.pos = { e: c.pos.e, n: c.pos.n, h: c.pos.h + 0.8 };
+    m.gull.launched = true;
+    step(0.1);
+    m.interact();
+    expect(m.beak).toBe(c);
+    step(1.5);
+    m.gull.pos = { e: c.pos.e - 30, n: c.pos.n + 40, h: 60 };
+    const men = [m.sentry, m.watch.corporal];
+    expect(men.map((g) => g.state)).toEqual([GuardState.Distracted, GuardState.Distracted]);
+    expect(m.nobodyNear()).toBe(true);
+    const t0 = m.elapsed;
+    step(60, () => !m.nobodyNear());
+    // Long enough to put a carbon down and see to a mug; not long enough to go home and come back.
+    expect(m.elapsed - t0).toBeGreaterThan(15);
+    expect(m.elapsed - t0).toBeLessThan(45);
+    expect(men.every((g) => Math.hypot(g.pos.e - M1.table.e, g.pos.n - M1.table.n) > 5)).toBe(true);
+  });
+
+  it('is lost to the courier with either paper left to collect: he goes back up the lane for his carbon', () => {
+    const { m, step, said, events } = laid(2);
+    // The dispatch gone from the table by other means: what is left is the carbon.
+    m.dispatch.take();
+    step(700, () => m.watch.courierPhase === 'to_carbon');
+    expect(m.watch.courierPhase).toBe('to_carbon');
+    expect(m.elapsed).toBeGreaterThan(590);
+    step(120);
+    expect(m.outcome).toBe('compromised');
+    expect(said().some((t) => /gone back for the carbon/.test(t))).toBe(true);
+    const r = events.find((e) => e.type === 'finished');
+    expect(r?.type === 'finished' && r.results.sitting).toBe(2);
+    expect(r?.type === 'finished' && r.results.debrief).toBe(SECOND.m1!.debrief.compromised);
+  });
+});
+
+describe('File 1 sat again, flown', () => {
+  it('goes to a pilot that knows it, unseen, and its sheets are the second sitting’s', () => {
+    let watch: MedalWatch | undefined;
+    const f = theNoise(m1World(), 7, (m) => {
+      new Narrator(m).attach();
+      watch = new MedalWatch(m, { filesDone: ['m1'], held: emptyCase() }).attach();
+    });
+    const r = f.p.results!;
+    expect(r?.outcome, f.p.log.join('\n')).toBe('complete');
+    expect([r.sitting, r.stats.spotted]).toEqual([2, 0]);
+    const rec = fileRecord(f.m, { distractions: {}, firstGrab: {}, paperBites: [] } as never, r)!;
+    expect(rec.sitting).toBe(2);
+    expect(rec.intercept.heading).toBe(SECOND.m1!.intercept.heading);
+    expect(rec.debrief).toBe(SECOND.m1!.debrief.standard);
+    // (D175) It earns the file's own medal, by the same rule, and none of its own.
+    watch!.finish(r);
+    expect(watch!.take().map((a) => a.id)).toContain('file.m1');
+  });
+});
+
+describe('File 3, sat again', () => {
+  const lay = (sitting: 1 | 2) => {
+    const m = layFile('m3', { seed: 7, sitting }).m as Mission3;
+    m.start();
+    const step = (seconds: number, until?: () => boolean) => {
+      for (let i = 0; i < seconds * 60 && !m.finished && !until?.(); i++) m.step(DT, NO_CONTROLS, false);
+    };
+    return { m, step };
+  };
+
+  it('is the same file with what the Adjutant learned', () => {
+    const a = lay(1).m;
+    const b = lay(2).m;
+    expect([a.sitting, a.watch.boat, a.lessonsSkipped, a.lessons.length > 0]).toEqual([1, 1, false, true]);
+    expect([b.sitting, b.watch.boat, b.lessonsSkipped, b.lessons.length]).toEqual([2, SECOND_BOAT, true, 0]);
+    expect(a.sardineLid.watched).toBe(false);
+    expect(b.photographer.guardedItem).toBe(b.sardineLid);
+    // Out of the tower's reach where it lies, or it would do its work with nobody's help.
+    expect(b.spotter.inRange(b.sardineLid.pos)).toBe(false);
+    expect(b.objectives.filter((o) => o.state === 'active').map((o) => o.id)).toEqual(['osipov', 'boat', 'wing', 'lunch']);
+    expect(b.nestPerch.pos).toEqual(a.nestPerch.pos);
+  });
+
+  it('has Osipov hear the call and keep his eyes on the pot', () => {
+    for (const sitting of [1, 2] as const) {
+      const { m, step } = lay(sitting);
+      const w = m.wheelhouseTop;
+      m.gull.spawn({ e: w.e, n: w.n, h: w.h + 0.35 }, 0);
+      step(1);
+      expect(m.potWatched()).toBe(true);
+      m.press('call');
+      let away = 0;
+      for (let i = 0; i < 5 * 60; i++) {
+        m.step(DT, NO_CONTROLS, false);
+        if (!m.potWatched()) away++;
+      }
+      // Not for a moment, or a gull on the wheelhouse has the lid up and the tin out.
+      if (sitting === 2) expect(away).toBe(0);
+      else expect(away / 60).toBeGreaterThan(3);
+      expect(m.watch.counts).toBe(sitting === 2 ? 0 : 1);
+    }
+  });
+
+  it('sends him to look at a lid on the station’s roof, and never says go while an eye is on the pot', () => {
+    const { m, step } = lay(2);
+    const go = SECOND.m3!.toasts!.awayGo;
+    const r = M3_SECOND.roof;
+    expect(m.secondStage()).toBe('fetch');
+    // The lid set down on the roof by other means, the gull waiting on the ledge.
+    const wall = m.perches.find((p) => p.id === 'wall')!;
+    m.gull.spawn({ e: wall.pos.e, n: wall.pos.n, h: wall.pos.h + 0.35 }, 0);
+    m.sardineLid.pos = { e: r.e, n: r.n, h: m.world.footAt(r.e, r.n) + 0.01 };
+    m.sardineLid.state = ItemState.Loose;
+    step(0.1);
+    expect(m.secondStage()).toBe('out');
+    step(90, () => m.secondStage() === 'go');
+    expect(m.secondStage()).toBe('go');
+    let gone = 0;
+    for (let i = 0; i < 60 * 60; i++) {
+      m.step(DT, NO_CONTROLS, false);
+      if (m.prompt() !== go) continue;
+      gone++;
+      expect(m.potWatched()).toBe(false);
+      expect(m.glassAway()).toBe(true);
+    }
+    // Long enough to fly there and lift a lid.
+    expect(gone / 60).toBeGreaterThan(8);
+  });
+
+  it('is lost, and ends, when the tin is put back in the pot with the party already at the boat', () => {
+    const { m, step } = lay(2);
+    m.tin.state = ItemState.Held; // out of the pot as they come
+    const home = { ...m.tin.pos };
+    // (Straight to boat nine: six boats at 70 s each are not what is tried here.)
+    (m.watch as unknown as { moveTo(k: number): void }).moveTo(9);
+    step(40, () => m.watch.pieceStarted);
+    expect(m.watch.pieceStarted).toBe(true);
+    expect(m.outcome).not.toBe('compromised');
+    m.tin.state = ItemState.Placed;
+    m.tin.pos = home;
+    step(12);
+    expect([m.outcome, m.finished]).toEqual(['compromised', true]);
+  });
+
+  it('goes to a pilot that knows it, unseen, and its sheets are the second sitting’s', () => {
+    const f = theLid(7, (m) => void new Narrator(m).attach());
+    const r = f.p.results!;
+    expect(r?.outcome, f.p.log.join('\n')).toBe('complete');
+    expect([r.sitting, r.stats.spotted, f.m.readByTower]).toEqual([2, 0, false]);
+    const rec = fileRecord(f.m, { distractions: {}, firstGrab: {}, paperBites: [], said: {} } as never, r)!;
+    expect(rec.sitting).toBe(2);
+    expect(rec.intercept.heading).toBe(SECOND.m3!.intercept.heading);
+    expect(rec.debrief).toBe(SECOND.m3!.debrief.standard);
+  }, 120_000);
+});

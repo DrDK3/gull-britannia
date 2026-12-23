@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { track } from '../app/analytics';
 import { BRIEFINGS, OPERATIONS } from '../app/briefings';
+import { hasSecondSitting } from '../game/operations';
 import type { GameState, GullGame, PauseTab } from '../app/game';
 import type { ActionId } from '../game/actions';
 import { fmtTime } from '../game/mission';
@@ -173,6 +174,7 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
   /** One file's row on the title: its button, and before the first locked one the reason, said once. */
   const fileRow = (o: (typeof OPERATIONS)[number], i: number) => {
     const best = st.saved.best[o.id];
+    const again = st.saved.second?.[o.id];
     // The file to play next: on a short screen only its line is said in full (gull.css; the rest keep theirs
     // for a screen reader), so that every file and every button is in view at 960×540.
     const next = i === nextAt;
@@ -194,10 +196,20 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
           <span className="gb-fine"> — {o.blurb}</span>
           {best && (
             <span className="gb-best">
-              Best: {best.grade} ({best.total})
+              Best: {best.grade}
+              <span className="gb-best-points"> ({best.total})</span>
             </span>
           )}
         </button>
+        {/* (sitting, D174) A file that has been closed can be sat again: beside it, with a best of its own. */}
+        {done.includes(o.id) && hasSecondSitting(o.id) && (
+          <div className="gb-again">
+            <button data-again={o.id} aria-label={`File ${OPERATIONS.indexOf(o) + 1}, second sitting${again ? ` ${again.grade}: your best, ${again.total}` : ''}`} onClick={() => game.showBriefing(o.id, 2)}>
+              Second sitting{again && ' '}
+              {again && <span className="gb-best">{again.grade}</span>}
+            </button>
+          </div>
+        )}
       </Fragment>
     );
   };
@@ -380,7 +392,7 @@ function BriefingCard({ game, st }: { game: GullGame; st: GameState }) {
         )}
       </SheetBody>
       <div className="gb-actions gb-sheet-foot">
-        <button className="gb-primary" data-autofocus onClick={() => game.startOperation(st.operation!)}>
+        <button className="gb-primary" data-autofocus onClick={() => game.startOperation(st.operation!, undefined, st.again)}>
           Begin operation
         </button>
         <button onClick={() => game.toTitle()}>Back</button>
@@ -405,7 +417,10 @@ function ReadyGate({ game, st }: { game: GullGame; st: GameState }) {
         {/* The file's stamp, as the dossier has it, beside its title. */}
         <div className="gb-ready-head">
           {file && <div className="gb-stamp">{file}</div>}
-          <div className="gb-ready-title">{st.operationTitle}</div>
+          <div className="gb-ready-title">
+            {st.operationTitle}
+            {st.again && ' · Second sitting'}
+          </div>
         </div>
         {/* Where and when, as the dossier heads it: the town is named over the town itself. */}
         {st.dateline && <div className="gb-ready-dateline">{st.dateline}</div>}

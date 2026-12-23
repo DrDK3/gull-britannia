@@ -323,6 +323,14 @@ const RIGHT = 15;
   check('p6. B on the review goes to the title', await waitScreen(page, 'title', 30000));
   await ok('p6. title after the file');
   check('p6. the next file is open and the D-pad reaches it', !!(await focusTo(/File 2/, DOWN, 3)));
+  // (sitting, D174) The file just closed can be sat again: its button is beside it, and A opens the second briefing.
+  check('p6. the D-pad reaches File 1’s second sitting', !!(await focusTo(/File 1\b/, UP, 3)) && !!(await focusTo(/^File 1, second sitting/, RIGHT, 2)), (await focus()).name);
+  await ok('p6. the second sitting’s button');
+  await tap(A);
+  check('p6. A opens the second sitting’s briefing', (await waitScreen(page, 'briefing', 30000)) && (await state(() => /second sitting/i.test(document.querySelector('.gb-stamp')?.textContent ?? ''))));
+  await ok('p6. the second briefing');
+  await tap(B);
+  check('p6. B goes back to the cabinet', await waitScreen(page, 'title', 30000));
 
   // ------------------------------------------------------------------ p7. remapping with the pad
   // Controls and Settings share a row (review 1210, S-1): down to Controls, then right.

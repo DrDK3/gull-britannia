@@ -596,6 +596,12 @@ function buildItem(kind: ItemKind): THREE.Object3D {
       add(g, new THREE.BoxGeometry(0.11, 0.026, 0.075), MAT.tinGold, 0, 0.013, 0, false);
       add(g, new THREE.BoxGeometry(0.112, 0.008, 0.03), MAT.red, 0, 0.024, 0, false);
       break;
+    case 'carbon':
+      // (sitting) A flimsy: the blue-grey under-copy of a typed sheet, a red serial at its head.
+      add(g, new THREE.BoxGeometry(0.21, 0.006, 0.297), M(0x9fb0c4), 0, 0.003, 0, false);
+      for (let i = 0; i < 6; i++) add(g, new THREE.BoxGeometry(0.15, 0.007, 0.008), M(0x3b4a66), 0, 0.004, -0.08 + i * 0.033, false);
+      add(g, new THREE.BoxGeometry(0.06, 0.007, 0.014), MAT.red, 0.05, 0.004, -0.12, false);
+      break;
     case 'annex':
       // A typed sheet: Annex A.
       add(g, new THREE.BoxGeometry(0.21, 0.004, 0.297), MAT.paper, 0, 0.002, 0, false);

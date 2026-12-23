@@ -30,7 +30,7 @@ import { FOLK_BAND, folkBandIn } from './folkBand'; // (the lead, O-43)
 import type { TankPatrol } from './tankPatrol'; // (U-6)
 import { SamPlay } from './samPlay'; // (O-74) the batteries' practice firings
 import { CLEAN_ESCAPE_POINTS, ORDNANCE_CAP, STEALTH_POINTS, approachOf, hitsOnTarget, ordnanceScore, type Approach } from './scoring';
-import { COMMON_REMARKS as REMARK, beat, fill, hasBeat, tagOf, type Priority, type RadioLine } from './story';
+import { COMMON_REMARKS as REMARK, beat, fill, hasBeat, sittingBeat, tagOf, type Priority, type RadioLine, type Sitting } from './story';
 import { World, add, closestOnSegment, dist, dist2d, insideSolid2d, scale, v3, type Room, type ScenerySolid, type Solid, type V3 } from './world';
 
 export type Tone = 'good' | 'food' | 'warn' | 'bad' | 'info';
@@ -205,6 +205,8 @@ export interface Results {
   debrief: string;
   /** 'compromised': the operation was lost (never the operative). The review says so and offers another go. */
   outcome: 'complete' | 'compromised';
+  /** (sitting, D174) A second sitting of the file (absent for the first). */
+  sitting?: 2;
   /** How the job was done, when it was done: Ghost, Saboteur, Shadow or Hooligan. */
   approach?: Approach;
   /** The highest the alert ladder went: 'calm', 'suspicious', 'searching' or 'alarmed'. */
@@ -490,6 +492,12 @@ export abstract class Mission implements GullHost, GuardHost {
 
   /** (seventh) The seed the file was laid with (the jets' passes take it too: Jets.seedFor). */
   readonly missionSeed: number;
+  /**
+   * (sitting, D174) Which sitting of the file this is. The second is the same file with what the garrison learned from
+   * the first (story/second.ts); a mission that has one takes it in its constructor and lays it out in `setup`. Every
+   * branch on it reads `=== 2`: the first sitting never meets one.
+   */
+  sitting: Sitting = 1;
 
   constructor(
     readonly world: World,
@@ -1050,7 +1058,9 @@ export abstract class Mission implements GullHost, GuardHost {
 
   /** The `n`th line of a story beat (story/), as written: its speaker's radio label and its priority; `%holes%` from `vars`. */
   sayLine(id: string, n = 0, vars?: Record<string, string | number>, moot?: () => boolean): void {
-    const lines = beat(id).lines;
+    // (sitting) A second sitting says its own line for this moment, or nothing.
+    const lines = sittingBeat(id, this.sitting)?.lines;
+    if (!lines) return;
     const l = lines[n];
     if (!l) throw new Error(`story: beat '${id}' has no line ${n}`);
     this.sayStory(lines, n, vars ? fill(l.text, vars) : l.text, moot);
@@ -1070,7 +1080,9 @@ export abstract class Mission implements GullHost, GuardHost {
   sayLineNow(key: string, id: string, n = 0): number {
     if (this.said.has(key)) return 0;
     this.said.add(key);
-    const l = beat(id).lines[n];
+    const b = sittingBeat(id, this.sitting);
+    if (!b) return 0;
+    const l = b.lines[n];
     if (!l) throw new Error(`story: beat '${id}' has no line ${n}`);
     this.say(tagOf(l.speaker), l.text, 5, 'urgent');
     return readSecs(l.text);
@@ -2673,6 +2685,7 @@ export abstract class Mission implements GullHost, GuardHost {
     }
     return {
       missionId: this.id,
+      ...(this.sitting === 2 ? { sitting: 2 as const } : {}),
       title: this.title,
       lines,
       total,

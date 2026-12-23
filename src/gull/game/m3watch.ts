@@ -36,7 +36,7 @@ import type { Mission3 } from './m3';
 import { ANNEX_A, DOROTHY, M3, standOn } from './m3';
 import type { StealthDirector } from './mission';
 import type { Rng } from './rng';
-import { M3_STORY, barks, guardLines, pool, remark } from './story';
+import { M3_STORY, barks, guardLines, pool, remark, secondBark, secondOf } from './story';
 import { add, scale, sub, v3, type V3 } from './world';
 
 const PI = Math.PI;
@@ -56,6 +56,8 @@ export const RECOUNT_TIME = 6;
 /** He hears a call this near (m; the long call carries 25 m to any soldier), and counts once in this long (s). */
 export const COUNT_HEARS = 25;
 export const COUNT_AGAIN = 25;
+/** (sitting, D174) The boat a second sitting's search begins at: the first three were done before lunch. */
+export const SECOND_BOAT = 4;
 /** Where he stands by the Dorothy May: aft of amidships and out on her port side, on the mud (along, across, m). */
 export const OSIPOV_AT = { along: -3, across: -2.6 };
 /** The places the party's three take at a boat (searchRound): the fourth place, her port side, was Osipov's. */
@@ -179,6 +181,7 @@ export class M3Watch implements StealthDirector {
   private setup(): void {
     const m = this.m;
     const W = m.world;
+    if (m.sitting === 2) this.boat = SECOND_BOAT;
     // Annex A, and two carbons that are at the College until they are sent for.
     const bo = M3.bollard;
     const top = this.g(bo) + 0.61;
@@ -339,6 +342,17 @@ export class M3Watch implements StealthDirector {
     if (this.pieceArmed || o.offDuty) return false;
     if (Math.hypot(o.pos.e - at.e, o.pos.n - at.n, o.pos.h - at.h) > COUNT_HEARS) return false;
     if (o.state !== GuardState.Routine && o.state !== GuardState.Return) return false;
+    // (sitting) He is not to count them. He hears it, says so, and keeps his eyes where they are.
+    if (m.sitting === 2) {
+      // (The glance every man gives a call goes to the pot instead: two seconds with his eye off it were enough for a gull
+      // that called from the wheelhouse.)
+      o.glance(m.potAt);
+      if (m.elapsed - this.countedAt < 8) return false;
+      o.say(secondBark('m3', 'osipov', 'count', this.countedAt > 0 ? 1 : 0), 3);
+      this.countedAt = m.elapsed;
+      m.beatOnce('m3.second.no_count');
+      return false;
+    }
     const lines = pool('m3', 'osipov').extra!;
     if (m.elapsed - this.countedAt < COUNT_AGAIN) {
       o.say(lines['counted']![0]!, 2.4);
@@ -739,6 +753,9 @@ export class M3Watch implements StealthDirector {
       if (there || m.elapsed - this.armedAt > 22) this.startPiece();
       return;
     }
+    // (sitting) Snatched as they came, dropped, and put back in the pot by a soldier with the party at the boat: they have
+    // it, and nobody is left to lift the lid. (The first sitting can come to this too, and then never ends: reported.)
+    if (m.sitting === 2 && !this.tinTaken && !m.delivered && m.outcome !== 'compromised' && m.tin.state === ItemState.Placed) this.takeTin(6);
     const t0 = this.pieceT;
     this.pieceT += dt;
     const at = (s: number) => t0 < s && this.pieceT >= s;
@@ -829,19 +846,24 @@ export class M3Watch implements StealthDirector {
     this.pieceT = 0;
     m.beat('m3.taken', 0, 0);
     // The tin, if it is still in the pot, goes up to the College under the Adjutant's arm.
-    if (m.tin.state === ItemState.Placed) {
-      this.tinTaken = true;
-      m.tin.locked = true;
-      m.tin.take();
-      this.voronova.say(pool('m3', 'voronova').alarmed[2]!, 3);
-      m.after(3, () => m.beat('m3.compromised'));
-      m.compromise(PIECE_TIME + 2);
-    }
+    if (m.tin.state === ItemState.Placed) this.takeTin(PIECE_TIME + 2);
+  }
+
+  /** The Adjutant has the tin: the file is lost, and its sheet follows in `after` seconds. */
+  private takeTin(after: number): void {
+    const m = this.m;
+    this.tinTaken = true;
+    m.tin.locked = true;
+    m.tin.take();
+    this.voronova.say(pool('m3', 'voronova').alarmed[2]!, 3);
+    m.after(3, () => m.beat('m3.compromised'));
+    m.compromise(after);
   }
 
   // ------------------------------------------------------------------ the review, when it went wrong
 
   compromisedDebrief(): string {
+    if (this.m.sitting === 2) return secondOf('m3')!.debrief.compromised;
     return M3_STORY.debrief.compromised;
   }
 

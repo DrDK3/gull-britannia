@@ -38,6 +38,7 @@ import { Mode, NO_CONTROLS, type GullControls } from '../game/gull';
 import { M1_CONDITIONS } from '../game/m1';
 import type { Mission, MissionConditions, MissionEvent, ObjectiveState, Results } from '../game/mission';
 import { conditionsFor, createMission } from '../game/operations';
+import type { Sitting } from '../game/story';
 import { PlaceWatch } from '../game/places';
 import { AllyState } from '../game/parade';
 import { KNOT } from '../game/flight/wind';
@@ -75,7 +76,7 @@ import { semaphoreArms } from '../../render/landmarks67/kingswearYard'; // hando
 import { MissionView } from '../view/missionView';
 import { GameAudio } from './audio';
 import { SoundDriver, landFromTrees } from './sound/driver'; // handoff: (sound) the soundscape's beds and cues.
-import { BRIEFINGS, FREE_DATELINE, OPERATIONS, type Briefing } from './briefings';
+import { BRIEFINGS, FREE_DATELINE, OPERATIONS, SECOND_BRIEFINGS, type Briefing } from './briefings';
 import { InputMap, PAD_LOOK_RATE, loadBindings, padChanges, readPad, saveBindings, trackpadSteer, type Device, type InputProfile, type PadLike } from './input';
 import { intersects, placeBox, type Box } from './labels';
 import { arrived, type ArrivingPlate } from './arrival';
@@ -85,7 +86,7 @@ import { Photographer, type Print } from '../game/photographs';
 import { develop } from './darkroom';
 import { enterOnFile, fileRecord, type File7G, type FileRecord } from '../game/awards';
 import { loadNarratorMemory, loadPersonnel, saveNarratorMemory, savePersonnel } from './storyStore';
-import { loadMedals, loadProgress, loadSurvey, saveMedals, saveProgress, saveSurvey, withFound, type Progress } from './progress';
+import { loadMedals, loadProgress, loadSurvey, saveMedals, saveProgress, saveSurvey, withFound, withRun, type Progress } from './progress';
 import { MedalWatch, enterAwards, type Award, type MedalCase, type RunAward } from '../game/medals';
 import { FreeFlight } from '../game/free';
 import { Mission7 } from '../game/m7'; // (the lead, O-40) the signal from a gull
@@ -330,6 +331,8 @@ export interface GameState {
   fps: number;
   operation?: string;
   operationTitle?: string;
+  /** (sitting, D174) Which sitting of the operation is briefed or in play (absent: the first). */
+  again?: 2;
   /** Where and when the operation is set, as its dossier heads it: shown again at the Ready gate, over the town itself. */
   dateline?: string;
   briefing?: Briefing;
@@ -896,18 +899,18 @@ export class GullGame {
     this.titleGull = { e: p.x, n: -p.z, h: p.y + this.waterLevel(), yaw: Math.atan2(Math.cos(a), -Math.sin(a)) };
   }
 
-  showBriefing(id: string): void {
+  showBriefing(id: string, sitting: Sitting = 1): void {
     const op = OPERATIONS.find((o) => o.id === id);
     if (!op?.playable) return;
     this.audio.unlock();
-    this.publish({ screen: 'briefing', operation: id, operationTitle: op.title, briefing: BRIEFINGS[id], results: undefined, record: undefined });
+    this.publish({ screen: 'briefing', operation: id, operationTitle: op.title, briefing: sitting === 2 ? SECOND_BRIEFINGS[id] : BRIEFINGS[id], again: sitting === 2 ? 2 : undefined, results: undefined, record: undefined });
     // Build the operation and compile what it draws while the dossier is being read, so it starts without a stall.
-    this.buildMission(id);
+    this.buildMission(id, undefined, sitting);
     void this.warmMission();
   }
 
   /** Build an operation's world: its day, its mission and what the mission draws. It is not started. */
-  private buildMission(id: string, weather?: WeatherId): void {
+  private buildMission(id: string, weather?: WeatherId, sitting: Sitting = 1): void {
     const world = this.world;
     const view = this.view;
     if (!world || !view) return;
@@ -916,7 +919,7 @@ export class GullGame {
     const w = id === 'free' ? weather : undefined;
     this.applyConditions(conditionsFor(id, w));
     // (movers) The moored boats lie to the stream as it runs (src/gull/game/moorings.ts): layMovers settles them.
-    const m = createMission(id, world, undefined, w);
+    const m = createMission(id, world, undefined, w, sitting);
     this.layMovers(id, m); // (movers)
     // The flight style is part of the gull's state from the start, as the profile is: the same inputs, the same flight.
     m.gull.flight = this.settings.flight;
@@ -1122,12 +1125,12 @@ export class GullGame {
    * Enter an operation (or free flight, 'free', in a weather) at the Ready gate: the scene is shown, nothing runs yet.
    * Free flight without a weather keeps the one chosen last.
    */
-  startOperation(id: string, weather?: WeatherId): void {
+  startOperation(id: string, weather?: WeatherId, sitting: Sitting = 1): void {
     if (!this.world || !this.view) return;
     this.audio.unlock();
     const w = id === 'free' ? (weather ?? this.st.weather) : undefined;
     if (id === 'free' && w !== this.st.weather) this.publish({ weather: w });
-    if (this.builtFor !== id || this.builtWeather !== w || this.started || !this.mission) this.buildMission(id, w);
+    if (this.builtFor !== id || this.builtWeather !== w || this.started || this.mission?.sitting !== sitting) this.buildMission(id, w, sitting);
     const m = this.mission;
     if (!m) return;
     // handoff: (townsfolk) the town's crowd keeps off the operation's ground: its fixed places, people, rounds and props.
@@ -1169,7 +1172,7 @@ export class GullGame {
     this.clock.reset();
     this.setCamera(this.st.camera === 'scenic' || this.st.camera === 'orbit' ? 'chase' : this.st.camera);
     this.audio.setPaused(false);
-    this.publish({ screen: 'playing', gate: 'ready', paused: false, captureRefused: 0, operation: id, operationTitle: m.title, dateline: BRIEFINGS[id]?.dateline ?? FREE_DATELINE, results: undefined, msg: this.messages.view, overlays: [], surveyMemo: undefined, decode: undefined, print: undefined, medal: undefined, runMedals: undefined });
+    this.publish({ screen: 'playing', gate: 'ready', paused: false, captureRefused: 0, operation: id, again: sitting === 2 ? 2 : undefined, operationTitle: m.title, dateline: BRIEFINGS[id]?.dateline ?? FREE_DATELINE, results: undefined, msg: this.messages.view, overlays: [], surveyMemo: undefined, decode: undefined, print: undefined, medal: undefined, runMedals: undefined });
     this.publishHud(m);
   }
 
@@ -1214,8 +1217,9 @@ export class GullGame {
   /** Start the operation again, and take control at once (the click on Restart or Try again allows it). */
   restart(): void {
     const id = this.st.operation ?? 'free';
-    this.buildMission(id, id === 'free' ? this.st.weather : undefined);
-    this.startOperation(id);
+    const sitting = this.st.again ?? 1;
+    this.buildMission(id, id === 'free' ? this.st.weather : undefined, sitting);
+    this.startOperation(id, undefined, sitting);
     this.begin();
   }
 
@@ -1236,14 +1240,9 @@ export class GullGame {
     }
     const runMedals = mw?.runAwards();
     this.medalQueue = [];
-    const saved: Progress = { ...this.st.saved, done: [...this.st.saved.done], best: { ...this.st.saved.best } };
     // A compromised operation is not done: it is not filed, cannot be the best run, and opens nothing.
-    if (r.outcome !== 'compromised') {
-      if (!saved.done.includes(r.missionId)) saved.done.push(r.missionId);
-      const best = saved.best[r.missionId];
-      if (!best || r.total > best.total) saved.best[r.missionId] = { total: r.total, grade: r.grade };
-      saveProgress(saved);
-    }
+    const saved = r.outcome === 'compromised' ? this.st.saved : withRun(this.st.saved, r.missionId, r, r.sitting);
+    if (r.outcome !== 'compromised') saveProgress(saved);
     this.wantCapture = false;
     if (document.pointerLockElement) document.exitPointerLock();
     this.audio.finish(r.outcome, r.missionId); // handoff: (sound) a sting, then the review's music (the epilogue after File 6).

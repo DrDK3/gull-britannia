@@ -17,7 +17,7 @@ import type { Mission5 } from './m5';
 import type { Mission6 } from './m6';
 import type { Mission7 } from './m7';
 import type { Mission8 } from './m8';
-import { FILE_IDS, STORY, line, type FileId, type PersonnelEntry } from './story';
+import { FILE_IDS, STORY, line, secondOf, type FileId, type PersonnelEntry } from './story';
 
 /** Decides one citation or reprimand. `null`: cannot be decided yet (the reason is in NOT_DECIDED). */
 export type AwardRule = ((m: Mission, f: RunFacts) => boolean) | null;
@@ -72,7 +72,7 @@ export const RULES: Partial<Record<FileId, FileRules>> = {
       'm1.seen': (m) => m.stats.spotted >= 3,
       'm1.paper': (_m, f) => f.paperBites.includes('dispatch'),
       'm1.hobby': (m) => (guard(m, 'borovsky')?.hitsTaken ?? 0) >= 3,
-      'm1.passed_out': (m) => m.stats.tumbles === 0,
+      'm1.passed_out': (m) => m.stats.tumbles === 0 && m.sitting !== 2, // basic training is passed out of once
     },
     intercept: (m, f, r) => {
       if (r.outcome === 'compromised') return 2;
@@ -209,6 +209,8 @@ export interface FileRecord {
   awarded: PersonnelEntry[];
   /** Entries this run could not be judged on (not yet built). */
   undecided: string[];
+  /** (sitting) Absent for the first sitting. */
+  sitting?: 2;
 }
 
 /** The story's account of a finished run: what the end-of-file screens show, and what goes on Form 7G. */
@@ -218,8 +220,10 @@ export function fileRecord(m: Mission, facts: RunFacts, r: Results): FileRecord 
   const story = STORY[file];
   const rules = RULES[file];
   const lost = r.outcome === 'compromised';
-  const alt = rules?.intercept?.(m, facts, r);
-  const i = story.intercept;
+  // (sitting) A second sitting has its own report: alternative 0 is the run lost (story/second.ts).
+  const second = m.sitting === 2 ? secondOf(file) : undefined;
+  const alt = second ? (lost ? 0 : undefined) : rules?.intercept?.(m, facts, r);
+  const i = second?.intercept ?? story.intercept;
   const chosen = alt !== undefined ? i.alt?.[alt] : undefined;
   const body = chosen ? chosen.body : i.body;
   // The minute in another hand answers the report above it: an alternative body may bring its own (F-8).
@@ -241,7 +245,8 @@ export function fileRecord(m: Mission, facts: RunFacts, r: Results): FileRecord 
     outcome: r.outcome,
     intercept: { heading: i.heading, body, footnote },
     debrief: r.debrief,
-    remarks: rules?.remarks?.(m, facts, r) ?? { first: [], last: [] },
+    remarks: second ? { first: lost ? [] : second.committee.filter((c) => c.when === 'Always.').map((c) => c.text), last: [] } : (rules?.remarks?.(m, facts, r) ?? { first: [], last: [] }),
+    ...(second ? { sitting: 2 as const } : {}),
     awarded,
     undecided,
   };

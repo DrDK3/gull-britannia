@@ -14,6 +14,7 @@
  * Positions are SailSim's local metres (e east, n north of the RDYC); heights are m ODN, read from the world where
  * they stand on the town (roofs, quay) so they match the picture.
  */
+import { HEAT } from './alert';
 import { windOf } from './flight/wind';
 import { FLAP_HEARING, Guard, GuardState } from './guard';
 import { RADIUS as GULL_RADIUS, type Perch } from './gull';
@@ -21,7 +22,8 @@ import { ItemState, type Item } from './items';
 import { M1Watch } from './m1watch';
 import { Mission, type DropPoint, type MissionConditions, type Npc, type PoopTarget, type Prop } from './mission';
 import { APPROACHES, type Approach } from './scoring';
-import { M1_STORY, bark, guardLines, objectiveText, perch, pool, remark } from './story';
+import type { Lesson } from './coach';
+import { M1_STORY, bark, guardLines, perch, pool, remark, secondBark, secondOf, sittingObjective, type Sitting } from './story';
 import { v3, type V3, type World } from './world';
 
 const PI = Math.PI;
@@ -147,8 +149,26 @@ export const GO = { earshot: FLAP_HEARING + 1, left: 3 } as const;
  */
 export const RIVER_HEARS = 0.5;
 
+/**
+ * (sitting, D174) The second sitting: what the garrison learned from Borovsky's report, and nothing else. A saucer on
+ * his tea (the drop that sent him up the lane sends him nowhere); a mug on the dispatch from the start (the first pull
+ * clatters: mission.ts `grab`); Corporal Dunayev at the foot of the lane from the start; a carbon beside the courier,
+ * wanted too; the clerk's chips gone, so that lunch is the pasty; and the tank's first round no longer wide
+ * (garrisonPlay.ts `ranging`). What answers it is one rule: they all come to a noise. Mrs Pascoe's shout, and the
+ * courier's, empty the table; his sugar and his tunic take Borovsky off it alone.
+ */
+export const M1_SECOND = {
+  /** The barrel at the courier's elbow, with his carbon on it. */
+  carbon: { e: -332.1, n: 80.3 },
+  /** A man this near the table hears the mug come off the dispatch (m; a metre beyond the clatter: mission.ts `grab`). */
+  clatter: 15,
+  /** The plan is on the screen with the gull this near the table (m): the fort's wall, where one waits out a search, is 80. */
+  planM: 100,
+  /** Seen, and this near the table (m): the prompt and the marker say to go, and to stay away until they have done looking. */
+  fleeM: 130,
+} as const;
+
 const P = (id: string) => perch('m1', id);
-const O = (id: string) => objectiveText('m1', id);
 const B = (key: string) => bark('m1', 'borovsky', key);
 
 export class Mission1 extends Mission {
@@ -163,6 +183,7 @@ export class Mission1 extends Mission {
   private lessonsOver = false;
   gutterPerch!: Perch;
   lampPerch!: Perch;
+  private fortPerch!: Perch;
   clerk!: Npc;
   cook!: Npc;
   mug!: Prop;
@@ -185,9 +206,17 @@ export class Mission1 extends Mission {
   friendFrom: number | undefined;
   /** The mackerel is on the pot (mission seconds), and the beat is over. */
   mackerelAt: number | undefined;
+  /** (sitting) The courier's carbon: in the second sitting only. */
+  carbon?: Item;
+  /** (sitting) The second sitting has no lessons: the player has had them (coach.ts `Teaches`). */
+  lessons?: Lesson[];
+  noKite?: boolean;
+  /** (sitting) The last noise said to have emptied the table (m1.second.clear), by when it was made. */
+  private noiseAt = -Infinity;
 
-  constructor(world: World, seed = 1967) {
+  constructor(world: World, seed = 1967, sitting: Sitting = 1) {
     super(world, seed);
+    this.sitting = sitting;
     // handoff: flight. The day's wind blows over the town (flight/wind.ts).
     world.setWind(windOf(M1_CONDITIONS, seed));
   }
@@ -217,6 +246,8 @@ export class Mission1 extends Mission {
   }
 
   protected setup(): void {
+    const again = this.sitting === 2;
+    const O = (id: string) => sittingObjective('m1', id, this.sitting);
     this.id = 'm1';
     this.alarmedBeat = 'm1.alarmed';
     this.title = M1_STORY.title;
@@ -240,7 +271,7 @@ export class Mission1 extends Mission {
     this.addPerch('church', v3(M1.churchRoof.e, M1.churchRoof.n, this.top(M1.churchRoof)), P('church').name, P('church').hint);
     this.gutterPerch = this.addPerch('gutter', v3(M1.customGutter.e, M1.customGutter.n, this.top(M1.customGutter)), P('gutter').name, P('gutter').hint);
     this.addPerch('chimney', this.world.highestNear(M1.customChimney.e, M1.customChimney.n, 1), P('chimney').name, P('chimney').hint);
-    this.addPerch('fort', this.world.highestNear(M1.fortParapet.e, M1.fortParapet.n, 0.7), P('fort').name, P('fort').hint);
+    this.fortPerch = this.addPerch('fort', this.world.highestNear(M1.fortParapet.e, M1.fortParapet.n, 0.7), P('fort').name, P('fort').hint);
 
     // The quay lamp: a cast-iron post with a lantern, on the quay's edge.
     const lampBase = this.g(M1.coveLamp);
@@ -289,16 +320,22 @@ export class Mission1 extends Mission {
 
     // Drop points.
     this.stash = this.addDrop('stash', v3(nest.e, nest.n, nest.h + 0.05), 'the nest stash', ['food'], 'nest', 1.8);
-    this.pot = this.addDrop('dorothy:pot', v3(potAt.e, potAt.n, potAt.h + 0.3), 'the lobster pot on the Dorothy May', ['dispatch'], 'lobster_pot', 2.6);
+    this.pot = this.addDrop('dorothy:pot', v3(potAt.e, potAt.n, potAt.h + 0.3), 'the lobster pot on the Dorothy May', again ? ['dispatch', 'carbon'] : ['dispatch'], 'lobster_pot', 2.6);
 
     // Lunch: the clerk's chips on the Embankment bench; a pasty cooling on the bakery's windowsill in the cove.
     const bench = M1.bench;
     const bh = this.g(bench);
     this.addProp({ id: 'bench', kind: 'bench', pos: v3(bench.e, bench.n, bh), yaw: EAST, solids: [{ solid: this.box(bench.e, bench.n, 0, 0.3, 0.9, bh, bh + 0.48), dh0: 0, dh1: 0.48 }] });
     this.clerk = { id: 'clerk', style: 'civilian', pos: v3(bench.e - 0.05, bench.n + 0.35, bh), yaw: EAST, anim: 'sit', headYaw: 0, headPitch: 0, phase: 0, moving: false };
-    this.npcs.push(this.clerk);
-    this.addProp({ id: 'chip-paper', kind: 'newspaper', pos: v3(bench.e, bench.n - 0.45, bh + 0.49), yaw: 0.2 });
-    for (let i = 0; i < 4; i++) this.chips.push(this.addItem('chip', v3(bench.e - 0.05 + (i % 2) * 0.12, bench.n - 0.5 + Math.floor(i / 2) * 0.14, bh + 0.51), this.rng.next() * 2 * PI, 'the clerk’s chips'));
+    // (sitting) He lunches indoors in the second sitting, and his chips with him; the draws are made all the same.
+    if (!again) {
+      this.npcs.push(this.clerk);
+      this.addProp({ id: 'chip-paper', kind: 'newspaper', pos: v3(bench.e, bench.n - 0.45, bh + 0.49), yaw: 0.2 });
+    }
+    for (let i = 0; i < 4; i++) {
+      const turned = this.rng.next() * 2 * PI;
+      if (!again) this.chips.push(this.addItem('chip', v3(bench.e - 0.05 + (i % 2) * 0.12, bench.n - 0.5 + Math.floor(i / 2) * 0.14, bh + 0.51), turned, 'the clerk’s chips'));
+    }
     const sill = M1.sill;
     const sh = this.g(sill) + 1.02;
     this.addProp({ id: 'sill', kind: 'sill', pos: v3(sill.e, sill.n, sh), yaw: EAST, solids: [{ solid: this.box(sill.e, sill.n, 0, 0.25, 0.55, sh - 0.08, sh), dh0: -0.08, dh1: 0 }] });
@@ -379,6 +416,8 @@ export class Mission1 extends Mission {
         { anim: 'sip', yaw: WEST, wait: 2.5, busy: true, say: B('sugarless') },
       ],
     };
+    // (sitting) A drop on the saucer: he looks up at where it came from, and stays where he is.
+    if (again) s.distractions['lid'] = [{ anim: 'look_up', wait: 2.6, say: secondBark('m1', 'borovsky', 'lid') }];
     s.lines = { ...s.lines, ...guardLines(pool('m1', 'borovsky')) };
     this.sentry = this.addGuard(s);
     s.guardedItem = this.dispatch;
@@ -390,17 +429,43 @@ export class Mission1 extends Mission {
     const br = M1.barrel;
     const bh2 = this.g(br);
     this.addProp({ id: 'barrel', kind: 'barrel', pos: v3(br.e, br.n, bh2), yaw: 0, solids: [{ solid: this.cyl(br.e, br.n, 0.32, bh2, bh2 + 0.9), dh0: 0, dh1: 0.9 }] });
-    this.mug = this.addProp({ id: 'mug', kind: 'mug', pos: v3(br.e, br.n, bh2 + 0.9), yaw: 0, data: { spilled: false } });
-    this.mugTarget = this.addTarget({ kind: 'tea', radius: 0.6, pos: () => this.mug.pos, guard: s, active: () => this.mug.visible !== false && !this.teaSpilled });
+    this.mug = this.addProp({ id: 'mug', kind: 'mug', pos: v3(br.e, br.n, bh2 + 0.9), yaw: 0, data: { spilled: false, saucer: again } });
+    this.mugTarget = this.addTarget({ kind: again ? 'thing' : 'tea', radius: 0.6, pos: () => this.mug.pos, guard: s, active: () => this.mug.visible !== false && !this.teaSpilled, ...(again ? { owner: { id: 'saucer' } } : {}) });
 
-    // Objectives.
-    this.addObjective('takeoff', O('takeoff'));
-    this.addObjective('perch', O('perch'), this.stationPerch.pos, false, 'hidden');
-    this.addObjective('scout', O('scout'), undefined, true, 'hidden');
-    this.addObjective('lunch', O('lunch'), undefined, false, 'hidden');
-    this.addObjective('dispatch', O('dispatch'), () => this.dispatch.pos, false, 'hidden');
+    // Objectives. (sitting) The second sitting has no lessons, and every order is open from the first second.
+    const first = again ? 'active' : 'hidden';
+    if (!again) {
+      this.addObjective('takeoff', O('takeoff'));
+      this.addObjective('perch', O('perch'), this.stationPerch.pos, false, 'hidden');
+    }
+    this.addObjective('scout', O('scout'), undefined, true, first);
+    this.addObjective('lunch', O('lunch'), undefined, false, first);
+    // (sitting) The carbon before the dispatch: it is the one that can be had without a clatter.
+    if (again) this.setupSecond(O('carbon'));
+    this.addObjective('dispatch', O('dispatch'), again ? () => this.dispatchMark() : () => this.dispatch.pos, false, first);
     this.addObjective('deliver', O('deliver'), this.pot.pos, false, 'hidden');
     this.addObjective('mackerel', O('mackerel'), () => this.mackerel.pos, true, 'hidden');
+  }
+
+  /** (sitting) The second sitting's own things: the courier's carbon on a barrel beside him, and no lessons. */
+  private setupSecond(order: string): void {
+    const at = M1_SECOND.carbon;
+    const h = this.g(at);
+    this.addProp({ id: 'carbon-barrel', kind: 'barrel', pos: v3(at.e, at.n, h), yaw: 0.8, solids: [{ solid: this.cyl(at.e, at.n, 0.32, h, h + 0.9), dh0: 0, dh1: 0.9 }] });
+    const carbon = this.addItem('carbon', v3(at.e, at.n, h + 0.91), 0.5, 'the courier’s barrel');
+    carbon.watched = true;
+    this.carbon = carbon;
+    this.dispatch.covered = true;
+    this.addObjective('carbon', order, () => carbon.pos);
+    this.lessons = [];
+    this.noKite = true;
+    this.lessonsSkipped = true;
+    this.lessonsOver = true;
+  }
+
+  /** (sitting) The papers this sitting wants in the pot. */
+  private papers(): Item[] {
+    return this.carbon ? [this.dispatch, this.carbon] : [this.dispatch];
   }
 
   /** A point in the Dorothy May's frame (x to starboard, y up from the waterline, z aft), in the world, as she floats now. */
@@ -414,6 +479,10 @@ export class Mission1 extends Mission {
   protected override onStart(): void {
     this.music('mission');
     this.sayLine('m1.start');
+    if (this.sitting === 2) {
+      this.sayLine('m1.start', 1);
+      this.watch.startClock();
+    }
   }
 
   protected override tick(dt: number): void {
@@ -480,6 +549,7 @@ export class Mission1 extends Mission {
     for (const n of this.npcs) if (n.id === 'lapin' || n.id === 'filin') n.phase += dt; // handoff: (squad)
     this.tickFriend();
     this.tickSugar();
+    if (this.sitting === 2) this.tickSecond();
     if (this.delivered && this.lunchDone && !this.completed && this.friendHasBeen()) {
       this.sayLine('m1.complete');
       this.completeMission(2.5);
@@ -522,6 +592,8 @@ export class Mission1 extends Mission {
       d.pos = v3(hand.e, hand.n, hand.h - 0.04);
     }
     if (t >= FRIEND.back[1] && d.state === ItemState.Delivered) d.take();
+    // (sitting) Two papers, one hand: the carbon goes under his arm with the dispatch.
+    if (t >= FRIEND.took && this.carbon?.state === ItemState.Delivered) this.carbon.take();
     const fish = this.mackerel;
     if (pose.holds === 'mackerel') fish.pos = v3(hand.e, hand.n, hand.h - 0.05);
     if (t >= FRIEND.laidAt && this.mackerelAt === undefined) {
@@ -562,6 +634,7 @@ export class Mission1 extends Mission {
    */
   override prompt(): string {
     const base = super.prompt();
+    if (this.sitting === 2) return this.secondPlan(base);
     if (!this.running || this.objectiveState('scout') !== 'done' || this.objectiveState('dispatch') !== 'active' || this.beak) return base;
     const p = this.gull.isPerched() ? this.gull.perch : undefined;
     if (base && !(p?.hint && base === `${p.name} — ${p.hint}`)) return base;
@@ -574,6 +647,76 @@ export class Mission1 extends Mission {
     return t[this.tableWatched() ? 'planWait' : 'planSeen']!;
   }
 
+  /**
+   * (sitting) The plan of the second sitting, near the table with the dispatch on it. Two backs to turn, and a mug
+   * that clatters: "nobody is in earshot" when both are gone beyond it, and otherwise the honest other thing, that it
+   * can be taken now and will be heard.
+   */
+  private secondPlan(base: string): string {
+    const t = secondOf('m1')!.toasts!;
+    if (this.fleeing() && !/Snatch|Eat|Eating/.test(base)) {
+      const sure = [this.sentry, this.watch.corporal].some((x) => x.state === GuardState.Alert);
+      if (this.gull.isPerched() && !sure) return t.planSearch!;
+      return t[`plan${sure ? 'Flee' : 'Lost'}${this.gull.isAirborne() ? 'Air' : ''}`]!;
+    }
+    if (!this.running || this.beak || this.objectiveState('dispatch') !== 'active' || this.dispatch.state !== ItemState.Placed) return base;
+    const p = this.gull.isPerched() ? this.gull.perch : undefined;
+    if (base && !(p?.hint && base === `${p.name} — ${p.hint}`)) return base;
+    const g = this.gull.pos;
+    const far = Math.hypot(g.e - M1.table.e, g.n - M1.table.n);
+    if (far > M1_SECOND.planM) return base;
+    // On the way to something else (the pasty, the carbon), the marker has the floor.
+    if (this.gull.isAirborne() && this.currentOrder()?.id !== 'dispatch' && !this.nobodyNear()) return base;
+    const air = this.gull.isAirborne();
+    if (!this.backTurned()) return p ? t[this.tableWatched() ? 'planWait' : 'planSeen']! : t[air ? 'planUpAir' : 'planUp']!;
+    if (this.nobodyNear()) return t[air ? 'planGoAir' : 'planGo']!;
+    const now = this.goNow();
+    return now === 'go' ? t[air ? 'planLoudAir' : 'planLoud']! : now === 'late' ? t.planLate! : t.planSoon!;
+  }
+
+  /** (sitting) A soldier is after the gull, or searching for it, close by, and there is nothing in its beak to run home with. */
+  private fleeing(): boolean {
+    if (this.sitting !== 2 || !this.running || this.completed || this.beak) return false;
+    const g = this.gull.pos;
+    return this.searching() && Math.hypot(M1.table.e - g.e, M1.table.n - g.n) < M1_SECOND.fleeM;
+  }
+
+  /** (sitting) One of them is after the gull, or looking for it: nobody is on his round. */
+  private searching(): boolean {
+    return [this.sentry, this.watch.corporal].some((x) => x.state === GuardState.Alert || x.state === GuardState.Search);
+  }
+
+  override onGuardAlert(g: Guard): void {
+    super.onGuardAlert(g);
+    if (g === this.watch.baker) this.watch.fetch('baker'); // (sitting) in the second sitting only
+  }
+
+  /** (sitting) Seen close by, the marker is the fort's wall, out of his way, whatever is still to be taken. */
+  override currentTarget(): V3 | undefined {
+    if (this.sitting !== 2) return super.currentTarget();
+    if (this.fleeing() && !this.gull.isPerched()) return this.fortPerch.pos;
+    // The table left alone is the order of the moment, whatever is above it in the bill.
+    if (!this.beak && this.dispatch.state === ItemState.Placed && this.objectiveState('dispatch') === 'active' && this.nobodyNear()) return this.dispatch.pos;
+    return super.currentTarget();
+  }
+
+  /**
+   * (sitting) Where the dispatch's marker stands: on the dispatch; or, near the table with an eye on it or on the gull,
+   * and the gull not up on a perch, on the gutter above it, which is where to wait.
+   */
+  private dispatchMark(): V3 {
+    const d = this.dispatch;
+    const g = this.gull;
+    const far = Math.hypot(g.pos.e - M1.table.e, g.pos.n - M1.table.n);
+    if (d.state !== ItemState.Placed || g.isPerched() || far > M1_SECOND.planM || this.backTurned()) return d.pos;
+    return this.gutterPerch.pos;
+  }
+
+  /** (sitting) No soldier who could hear the mug come off the dispatch is within earshot of it (or he is busy). */
+  nobodyNear(): boolean {
+    return this.backTurned() && [this.sentry, this.watch.corporal].every((g) => g.offDuty || g.isBusy() || Math.hypot(g.pos.e - M1.table.e, g.pos.n - M1.table.n) > M1_SECOND.clatter);
+  }
+
   /** Whether an eye is on the dispatch's table now: the sentry's or, once posted, the corporal's (on duty and not busy). */
   tableWatched(): boolean {
     const on = (g: Guard | undefined) => !!g && !g.offDuty && !g.isBusy() && g.watchingNow;
@@ -582,7 +725,7 @@ export class Mission1 extends Mission {
 
   /** (finish) "He means to weigh the dispatch down with his mug": only while there is a dispatch on the table to weigh. */
   protected override alarmedLineApplies(i: number): boolean {
-    return i !== 1 || this.dispatch.state === ItemState.Placed;
+    return i !== 1 || (this.dispatch.state === ItemState.Placed && !this.dispatch.covered);
   }
 
   /**
@@ -592,6 +735,8 @@ export class Mission1 extends Mission {
   override snatchPlace(from: V3): { mark: V3; place: Perch | undefined } | undefined {
     const d = this.dispatch;
     const wanted = this.objectiveState('dispatch') === 'active' || this.strayItem() === d;
+    // (sitting) With the marker on the gutter, {land} goes to the gutter.
+    if (this.sitting === 2 && (this.fleeing() || this.dispatchMark() !== d.pos)) return undefined;
     if (this.beak || !wanted || d.state !== ItemState.Placed || Math.hypot(d.pos.e - M1.table.e, d.pos.n - M1.table.n) > 1) return super.snatchPlace(from);
     const tb = M1.table;
     const at = { e: tb.e, n: tb.n - 0.3 };
@@ -639,6 +784,9 @@ export class Mission1 extends Mission {
     if (g === this.sentry) {
       this.completeObjective('scout');
       this.sayLine('m1.tagged');
+    } else if (this.sitting === 2 && g === this.watch.corporal) {
+      this.completeObjective('scout');
+      this.sayLine('m1.second.tagged_corporal');
     }
   }
 
@@ -656,6 +804,13 @@ export class Mission1 extends Mission {
       this.sayLine('m1.got_dispatch');
       // (pushback, D163) On the way home the garrison's tank has its ranging shot: once, wide, and it costs nothing.
       this.garrison.callForRange();
+    }
+    if (it === this.carbon && this.objectiveState('carbon') === 'active') {
+      this.completeObjective('carbon');
+      if (this.objectiveState('deliver') === 'hidden') this.setObjective('deliver', 'active');
+      this.sayLine('m1.second.got_carbon');
+      this.garrison.callForRange();
+      this.watch.carbonCry();
     }
     if (it === this.pasty) this.sayLineOnce('pasty', 'm1.pasty');
     if (it === this.sugar && !this.sugarSent) {
@@ -705,6 +860,22 @@ export class Mission1 extends Mission {
     this.sayLine('m1.sugar');
   }
 
+  /** (sitting) When both papers were in the pot (mission seconds). */
+  private papersInAt = Infinity;
+
+  /** (sitting) The second sitting's own moments: the rule said as the cove comes up, and a table left alone. */
+  private tickSecond(): void {
+    const g = this.gull.pos;
+    if (Math.hypot(g.e - M1.table.e, g.n - M1.table.n) < OWN_WAY_M) this.sayLineOnce('noise', 'm1.second.noise', 0, undefined, () => this.dispatch.state !== ItemState.Placed);
+    if (this.dispatch.state !== ItemState.Placed) return;
+    // A noise has fetched them both: said once for each noise, and only while it is true.
+    const at = this.watch.cryAt;
+    if (at > this.noiseAt && this.elapsed - at < 25 && this.nobodyNear()) {
+      this.noiseAt = at;
+      this.sayLine('m1.second.clear', this.beak?.isMission ? 1 : 0);
+    }
+  }
+
   /** Seen is a Hooligan; a diversion (his tea, his tunic, his sugar), a Saboteur; and so on (scoring.ts). */
   override approach(): Approach {
     const st = this.stats;
@@ -721,7 +892,16 @@ export class Mission1 extends Mission {
   }
 
   protected override onItemDelivered(it: Item): void {
-    if (it === this.dispatch) {
+    if (this.carbon && (it === this.dispatch || it === this.carbon)) {
+      // (sitting) Two papers: the order is done with the second.
+      const left = this.papers().find((x) => x.state !== ItemState.Delivered);
+      if (left) {
+        this.sayLine('m1.second.one_in', left === this.carbon ? 0 : 1);
+        return;
+      }
+      this.papersInAt = this.elapsed;
+    }
+    if (it === this.dispatch || it === this.carbon) {
       this.delivered = true;
       this.completeObjective('deliver');
       this.garrison.dropRange();
@@ -730,7 +910,12 @@ export class Mission1 extends Mission {
   }
 
   protected override onTargetHit(t: PoopTarget): void {
-    if (t === this.mugTarget) {
+    if (t === this.mugTarget && this.sitting === 2) {
+      // (sitting) On the saucer: an incident, as the tea was, and it moves nobody.
+      this.sayLineOnce('saucer', 'm1.second.lid');
+      this.raiseAlert('tea', HEAT.tea);
+      if (this.sentry.state === GuardState.Routine) this.sentry.startDistraction('lid');
+    } else if (t === this.mugTarget) {
       this.teaSpilled = true;
       this.mug.data = { spilled: true };
     }
@@ -779,6 +964,10 @@ export class Mission1 extends Mission {
   }
 
   protected override resultLines(): [string, number][] {
+    if (this.carbon) {
+      const at = (x: Item) => (x.state === ItemState.Delivered || this.delivered ? 250 : 0);
+      return [['The dispatch brought to the Dorothy May', at(this.dispatch)], ['The carbon brought to the Dorothy May', at(this.carbon)]];
+    }
     return [['The dispatch brought to the Dorothy May', this.delivered ? 500 : 0]];
   }
 
@@ -787,11 +976,18 @@ export class Mission1 extends Mission {
     if (this.stats.guardHits > 0) r.push(remark('m1', 'Any hit on Borovsky.'));
     if (this.stats.theftDiscovered) r.push(remark('m1', 'The theft was discovered at the scene.'));
     else r.push(remark('m1', 'The theft was not discovered at the scene.'));
-    if (this.stats.itemsSetDown > 0) r.push(remark('m1', 'The dispatch was set down in the field.'));
+    // (sitting) In a second sitting setting one paper down to fetch the other is the plan, and is not remarked on.
+    if (this.stats.itemsSetDown > 0 && this.sitting === 1) r.push(remark('m1', 'The dispatch was set down in the field.'));
+    if (this.sitting === 2) {
+      const own = (when: string) => secondOf('m1')!.committee.find((c) => c.when === when)!.text;
+      if (this.hasSaid('saucer')) r.push(own('A drop on the saucer.'));
+      if (this.papersInAt < this.watch.billAt) r.push(own('Both papers in the pot before the courier asked for his bill.'));
+    }
     return r;
   }
 
   override debriefText(): string {
+    if (this.sitting === 2) return secondOf('m1')!.debrief.standard;
     return M1_STORY.debrief.standard;
   }
 }
