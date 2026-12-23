@@ -812,22 +812,30 @@ export class TankPatrol implements MoverDriver {
     for (const list of this.o.others ?? []) {
       for (const m of list) {
         if (!m.active || m.hidden || m === this.tank || m === this.gunMover) continue;
-        const p = m.pose;
-        if (m.kind === 'person') {
-          if (this.bodyHolds(s, p.e, p.n, 0.5)) return false;
-          continue;
-        }
-        const d = m.data as { halfLen?: number; halfWid?: number };
-        const half = d.halfLen ?? m.radius;
-        const r = (d.halfWid ?? Math.min(half, 1)) + 0.4;
-        const fe = Math.sin(p.heading);
-        const fn = Math.cos(p.heading);
-        for (const a of [-1, -0.5, 0, 0.5, 1]) {
-          if (this.bodyHolds(s, p.e + fe * half * a, p.n + fn * half * a, r)) return false;
-        }
+        if (this.hullMeets(s, m, 0.5)) return false;
       }
     }
     return true;
+  }
+
+  /**
+   * Whether another's body is in the hull as it would lie at `s`: someone on foot within `foot` m of it, a vehicle
+   * along its whole length with 0.4 m of air at its sides and ends (read by its middle alone, a bus's nose was four
+   * metres nearer than the bus).
+   */
+  private hullMeets(s: number, m: Mover, foot: number): boolean {
+    const p = m.pose;
+    if (m.kind === 'person') return this.bodyHolds(s, p.e, p.n, foot);
+    const d = m.data as { halfLen?: number; halfWid?: number };
+    const half = d.halfLen ?? m.radius;
+    const r = (d.halfWid ?? Math.min(half, 1)) + 0.4;
+    const fe = Math.sin(p.heading);
+    const fn = Math.cos(p.heading);
+    const k = Math.max(2, Math.ceil(half));
+    for (let i = -k; i <= k; i++) {
+      if (this.bodyHolds(s, p.e + (fe * half * i) / k, p.n + (fn * half * i) / k, r)) return true;
+    }
+    return false;
   }
 
   private bodyHolds(s: number, e: number, n: number, r: number): boolean {
@@ -900,6 +908,9 @@ export class TankPatrol implements MoverDriver {
       this.stats.backed++;
     }
     let ds = Math.min(this.v * dt, toHold);
+    // (the lead) It looks behind it all the while it backs, not once before: a Mini pulled up behind it as it backed,
+    // and it backed half a metre into her bonnet.
+    if (this.backOff > 0 && !this.clearBehind(0)) this.backOff = 0;
     if (this.backOff > 0) {
       const back = Math.min(this.backOff, BACK_MPS * dt, this.s);
       this.backOff = back > 1e-9 ? this.backOff - back : 0;
@@ -1156,8 +1167,7 @@ export class TankPatrol implements MoverDriver {
         const q = o.pose;
         if (Math.abs(q.e - p.e) > 20 || Math.abs(q.n - p.n) > 20) continue;
         if ((q.e - p.e) * Math.sin(p.heading) + (q.n - p.n) * Math.cos(p.heading) > 0) continue;
-        const r = o.kind === 'person' ? 0.3 : Math.max(0.6, ((o.data as { halfWid?: number }).halfWid ?? 0.9) + 0.4);
-        for (let x = 0.5; x <= m + 1; x += 0.5) if (this.bodyHolds(this.s - x, q.e, q.n, r)) return false;
+        for (let x = 0.5; x <= m + 1; x += 0.5) if (this.hullMeets(this.s - x, o, 0.3)) return false;
       }
     }
     return true;
