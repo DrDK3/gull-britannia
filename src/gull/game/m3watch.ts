@@ -50,6 +50,27 @@ export const CARBON_TIME = 90;
 export const MOB_TIME = 20;
 /** How long the set piece at boat nine lasts (s). */
 export const PIECE_TIME = 26;
+/**
+ * (ninth, Z-2's tail) The set piece at boat nine, second by second: he sinks, the skipper climbs down to him, he is out,
+ * the skipper's own line, his name (or that he has gone), the gulls go up, and he walks off with them. With the tin at
+ * the nest already it is the file's last words, and the player stands easy through it: played shorter, and the party
+ * comes at a run, so that the sheet is up within 25 s of the tin (it was 40, and 55 in the second sitting).
+ */
+interface PieceTimes {
+  sinks: number;
+  stuck: number;
+  down0: number;
+  down1: number;
+  out: number;
+  line: number;
+  name: number;
+  gulls: number;
+  walks: number;
+}
+export const PIECE: PieceTimes = { sinks: 1.2, stuck: 9.5, down0: 4, down1: 7, out: 10.5, line: 11, name: 12.5, gulls: 13, walks: 14 };
+export const PIECE_HOME: PieceTimes = { sinks: 0.5, stuck: 5.5, down0: 1.5, down1: 4, out: 6, line: 6.2, name: 2, gulls: 7.5, walks: 8.5 };
+/** The party for a tin already home: called this long after it, at this pace, and boat nine begins this long after the call at most (s, m/s). */
+export const TIN_HOME = { call: 0.6, pace: 3, wait: 7 } as const;
 /** (middles) Osipov counting the gulls after a long call: the count, then the count again (s). */
 export const COUNT_TIME = 8;
 export const RECOUNT_TIME = 6;
@@ -154,6 +175,8 @@ export class M3Watch implements StealthDirector {
   /** The tin went up to the College in the set piece. */
   tinTaken = false;
   private hurry = false;
+  /** (ninth) The tin was home before the party reached her: the set piece's short form. */
+  private times: PieceTimes = PIECE;
   private arrived = -1;
   /** Her round, as given to her (the same array, so that it can be told from any other routine). */
   private round: RoutineStep[] = [];
@@ -723,7 +746,7 @@ export class M3Watch implements StealthDirector {
     this.party.forEach((s, role) => {
       if (s.state === GuardState.Distracted && s.distractionKind() === 'carbon') return;
       s.setRoutine(this.searchRound(DOROTHY, PARTY_ROLES[role]!));
-      if (this.hurry) s.walkSpeed = 2.4;
+      if (this.hurry) s.walkSpeed = m.delivered ? TIN_HOME.pace : 2.4;
     });
     if (m.tin.state === ItemState.Placed) this.voronova.say(pool('m3', 'voronova').suspicious[1]!, 3);
   }
@@ -732,7 +755,7 @@ export class M3Watch implements StealthDirector {
   onTinHome(): void {
     if (this.pieceArmed) return;
     this.hurry = true;
-    this.m.after(4, () => {
+    this.m.after(TIN_HOME.call, () => {
       if (this.pieceArmed) return;
       this.voronova.say(`Boat ${DOROTHY}, the Dorothy May. Proceed.`, 3);
       this.moveTo(DOROTHY);
@@ -740,7 +763,7 @@ export class M3Watch implements StealthDirector {
   }
 
   pieceDone(): boolean {
-    return this.pieceStarted && this.pieceT >= PIECE_TIME;
+    return this.pieceStarted && (this.pieceT >= PIECE_TIME || (this.m.delivered && this.named));
   }
 
   private tickPiece(dt: number): void {
@@ -750,7 +773,7 @@ export class M3Watch implements StealthDirector {
     const spot = this.searchRound(DOROTHY, 0)[0]!;
     if (!this.pieceStarted) {
       const there = Math.hypot(c.pos.e - spot.e, c.pos.n - spot.n) < 1.2;
-      if (there || m.elapsed - this.armedAt > 22) this.startPiece();
+      if (there || m.elapsed - this.armedAt > (m.delivered ? TIN_HOME.wait : 22)) this.startPiece();
       return;
     }
     // (sitting) Snatched as they came, dropped, and put back in the pot by a soldier with the party at the boat: they have
@@ -760,18 +783,19 @@ export class M3Watch implements StealthDirector {
     const t0 = this.pieceT;
     this.pieceT += dt;
     const at = (s: number) => t0 < s && this.pieceT >= s;
+    const T = this.times;
     const sk = m.skipper;
     const dm = ANNEX_A[DOROTHY - 1]!;
     // He sinks.
-    if (at(1.2)) {
+    if (at(T.sinks)) {
       this.stuck = 0.5;
-      c.distractions['stuck'] = [{ anim: 'flail', wait: 9.5, busy: true, say: pool('m3', 'dunayev').alarmed[4] }];
+      c.distractions['stuck'] = [{ anim: 'flail', wait: T.stuck, busy: true, say: pool('m3', 'dunayev').alarmed[4] }];
       c.startDistraction('stuck');
       this.party[1]!.say(pool('m3', 'kulik').alarmed[0]!, 2.6);
     }
     // The skipper climbs down to him.
-    if (this.pieceT >= 4 && this.pieceT < 7) {
-      const k = (this.pieceT - 4) / 3;
+    if (this.pieceT >= T.down0 && this.pieceT < T.down1) {
+      const k = (this.pieceT - T.down0) / (T.down1 - T.down0);
       const from = v3(dm.e - Math.sin(dm.yaw) * 1.2, dm.n - Math.cos(dm.yaw) * 1.2, m.deckH);
       const to = v3(c.pos.e + 0.7, c.pos.n + 0.5, this.g(c.pos));
       sk.pos = v3(from.e + (to.e - from.e) * k, from.n + (to.n - from.n) * k, from.h + (to.h - from.h) * k);
@@ -780,28 +804,28 @@ export class M3Watch implements StealthDirector {
       sk.anim = 'idle';
     }
     // And pulls him out.
-    if (at(7)) {
+    if (at(T.down1)) {
       sk.moving = false;
       sk.anim = 'point';
       sk.yaw = Math.atan2(c.pos.e - sk.pos.e, c.pos.n - sk.pos.n);
     }
-    if (at(10.5)) this.stuck = 0;
+    if (at(T.out)) this.stuck = 0;
     // Where he stands, in the mud or out of it.
-    if (this.pieceT < 11) c.pos.h = this.partyGround(c, c.pos.e, c.pos.n);
-    if (at(11)) m.beat('m3.taken', 1, 1);
-    if (at(12.5)) {
+    if (this.pieceT < T.line) c.pos.h = this.partyGround(c, c.pos.e, c.pos.n);
+    if (at(T.line)) m.beat('m3.taken', 1, 1);
+    if (at(T.name)) {
       if (m.outcome === 'compromised') return;
       if (m.delivered || this.tinTaken || m.tin.state === ItemState.Held) m.beat('m3.taken', 2, 2);
       else m.beat('m3.taken', 2);
       this.named = true;
     }
     // Every gull in the Boat Float goes up at once.
-    if (at(13)) {
+    if (at(T.gulls)) {
       m.flock.scatter(v3(dm.e, dm.n, this.g(dm)), 34, 9);
       m.sfx('flock', undefined, -2);
     }
     // And he walks off across the mud with them, with his flask.
-    if (at(14)) {
+    if (at(T.walks)) {
       this.walkPath = [
         { e: -293.8, n: 381.4 },
         { e: -289.6, n: 379.6 },
@@ -818,7 +842,7 @@ export class M3Watch implements StealthDirector {
         s.startDistraction('escort');
       });
     }
-    if (this.walkPath.length && this.pieceT >= 14) {
+    if (this.walkPath.length && this.pieceT >= T.walks) {
       const to = this.walkPath[0]!;
       const de = to.e - sk.pos.e;
       const dn = to.n - sk.pos.n;
@@ -832,7 +856,7 @@ export class M3Watch implements StealthDirector {
         sk.anim = 'idle';
         sk.phase += dt * 4;
       }
-    } else if (this.pieceT >= 14) sk.moving = false;
+    } else if (this.pieceT >= T.walks) sk.moving = false;
     if (at(PIECE_TIME)) {
       // The Adjutant notes the time, and the search goes on without them.
       const v = this.voronova;
@@ -845,6 +869,7 @@ export class M3Watch implements StealthDirector {
     const m = this.m;
     this.pieceStarted = true;
     this.pieceT = 0;
+    if (m.delivered) this.times = PIECE_HOME;
     m.beat('m3.taken', 0, 0);
     // The tin, if it is still in the pot, goes up to the College under the Adjutant's arm.
     if (m.tin.state === ItemState.Placed) this.takeTin(PIECE_TIME + 2);

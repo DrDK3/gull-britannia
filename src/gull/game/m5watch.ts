@@ -35,6 +35,13 @@ export const T_TRAIN = T_DEPART + (25 * 60) / CLOCK_RATE;
 export const T_TRAIN_IN = T_TRAIN - 60 / CLOCK_RATE;
 /** The Padre's service, from mid-river: the congregation arrives, the dog barks and is picked up, Amen (s). */
 export const SERVICE = { gather: 18, bark: 27, lift: 18, amen: 72 } as const;
+/**
+ * (ninth, Z-10) Kulik's net, on the way out: the player waited 139 s under one prompt from the slip to mid-river. Now
+ * there is something to watch and one thing to do that the exchange then uses. He folds the net on his ladder and has it
+ * done `ready` s before mid-river; a long call within `hears` metres then makes him lose count, and he begins again: at
+ * the circle his net comes `slow` s later. Not called, it comes when it always did.
+ */
+export const NET_FOLD = { ready: 72, hears: 22, slow: 2 } as const;
 /** How long Krull is at the gate with his papers (s), and how long the dog is let off for his coat (s). */
 export const GATE_TIME = 22;
 export const COAT_TIME = 15;
@@ -142,6 +149,8 @@ export class M5Watch implements StealthDirector {
   crustThrown = false;
   /** Lockdown. */
   lockdown = false;
+  /** (ninth, Z-10) A long call has made Kulik lose count of his folds. */
+  netSlow = false;
   /** When she leaves Kingswear for home (s): sooner if the exchange was put to the return crossing (V-7). */
   returnAt = T_RETURN;
   /** (V-7) When Krull's papers are done at the gate (s). */
@@ -322,9 +331,38 @@ export class M5Watch implements StealthDirector {
     return Math.abs(l.x) <= HALF_LEN + 0.2 && Math.abs(l.c) <= HALF_BEAM + 0.2 && Math.abs(this.dog.pos.h - this.deck) < 0.4;
   }
 
+  /** (ninth, Z-10) Kulik has the net folded, on the way out, and nobody has made him lose count yet. */
+  netFolded(): boolean {
+    const t = this.m.elapsed;
+    return !this.netSlow && t >= T_MID0 - NET_FOLD.ready && t < T_MID0;
+  }
+
+  /** (ninth, Z-10) A long call by the tower with the net just folded: he loses count and begins again. Whether he did. */
+  heardCall(at: V3): boolean {
+    const k = this.kulik;
+    if (!this.netFolded() || k.state !== GuardState.Routine || Math.hypot(k.pos.e - at.e, k.pos.n - at.n) > NET_FOLD.hears) return false;
+    this.netSlow = true;
+    this.m.beatOnce('m5.refold');
+    return true;
+  }
+
+  /** Folding (head down over it), or holding it folded and looking at the circle: what he does on the ladder. */
+  private tickNet(t: number): void {
+    const st = this.kulik.routine[0];
+    if (!st || t >= T_MID0 || this.kulik.state !== GuardState.Routine) return;
+    const folding = this.netSlow || t < T_MID0 - NET_FOLD.ready;
+    const anim = folding ? 'scrub' : 'idle';
+    if (st.anim !== anim) {
+      st.anim = anim;
+      if (this.kulik.atStep) this.kulik.anim = anim;
+      if (!folding && this.m.nearFerry(40)) this.m.beatOnce('m5.folded');
+    }
+  }
+
   tick(dt: number): void {
     const m = this.m;
     const t = m.elapsed;
+    this.tickNet(t);
     this.tickKrull();
     this.tickService(t, dt);
     this.tickTrain(t, dt);

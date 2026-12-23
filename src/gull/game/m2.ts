@@ -930,7 +930,7 @@ export class Mission2 extends Mission {
     const late = this.elapsed - this.deliveredAt > LAP.cap;
     if (!late && (this.radioHeld > 0 || this.teachFree() > this.elapsed + LAP.lead)) return;
     if (!late && this.lapLines < lines) this.sayLine('m2.home', this.lapLines++);
-    else this.completeMission(3);
+    else this.completeMission(1.5); // (ninth) 3 s before: from the Order aboard to the sheet, 23 s
   }
 
   updateParade(dt: number): void {

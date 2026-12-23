@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { theNoise } from './m1second';
 import { realTown } from './realtown';
-import { REVIEW_SEEDS, Stranger, layFile } from './stranger';
+import { REVIEW_SEEDS, Stranger, TAIL_S, layFile } from './stranger';
 
 const STARTS = REVIEW_SEEDS.filter((_, i) => i % 4 === 0);
 
@@ -27,7 +27,9 @@ describe('File 1, second sitting, from the review’s starts', () => {
     let climbed = 0;
     for (const seed of STARTS) {
       const { m } = layFile('m1', { seed, sitting: 2 });
-      new Stranger(m).play(640);
+      const s = new Stranger(m);
+      s.play(640);
+      if (s.easyAt >= 0) expect(s.tail, `seed ${seed}: the tail`).toBeLessThanOrEqual(TAIL_S);
       if (m.outcome === 'complete' && (m.finished || m.completed)) done++;
       if (m.alert.peak >= 1) climbed++;
     }

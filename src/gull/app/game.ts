@@ -2055,6 +2055,8 @@ export class GullGame {
       gate: this.mission!.gateView && ((!this.started && this.st.gate === 'ready') || this.releaseGate(g)) ? this.mission!.gateView : undefined,
       // (review 8, Y-4) A view held where the chase has no room behind her (File 8's table), unless she is scouting.
       close: g.scouting ? undefined : this.mission!.closeView(),
+      // (ninth, Z-23) The resting camera to one side, clear of what stands behind her perch (File 7's mast).
+      aside: g.scouting ? 0 : this.mission!.restAside(),
       // The times it has turned to what a perch is for: the view follows (gullScene.ts).
       faced: g.faced,
       // handoff: m4. The room the gull is in (a submarine's compartment): the chase camera stays inside it.
@@ -2247,7 +2249,9 @@ export class GullGame {
     const during = st.screen === 'results' ? 'end' : st.screen === 'playing' && st.gate === 'ready' && !this.started ? 'gate' : this.printNow ? 'play' : '';
     if (during === 'gate' && this.gateFrames < GATE_FRAMES) return;
     if (!during) return;
-    const p = this.toTake.shift()!;
+    const due = this.toTake.shift()!;
+    // (ninth, Z-19) Not taken at the gate: its subject may have moved since (Captain Chaikin had put to sea).
+    const p = during !== 'gate' && this.photographer && this.photographer.m === this.mission ? this.photographer.asNow(due) : due;
     this.printNow = false;
     const hide: THREE.Object3D[] = [this.dropRing, ...(this.missionView?.printHidden() ?? [])];
     if (!p.shot.gull) hide.push(this.model.root);

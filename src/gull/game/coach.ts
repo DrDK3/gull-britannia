@@ -593,7 +593,9 @@ export class Coach {
     // (beats, Y-18) Standing easy, nothing is taught: the debrief plate says the job is done. Nor under a hazard's warning.
     if (quiet) return undefined;
     if (this.reminder) return this.make(this.reminder.id, this.reminder.text, 'reminder', false);
-    return undefined;
+    // (ninth, Z-17) With nothing nearer to say: the way to the next order, where a file has a long one.
+    const way = m.wayPrompt();
+    return way ? this.make('way', way, 'reminder', false) : undefined;
   }
 
   private make(id: string, text: string, kind: CoachPrompt['kind'], nudged: boolean, idle = false): CoachPrompt {

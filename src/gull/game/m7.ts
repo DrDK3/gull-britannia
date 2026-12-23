@@ -239,6 +239,13 @@ export const VENT_PROMPT: Readonly<Record<VentKey, string>> = {
 /** Where the gull is to her guns. */
 export type Sight = 'far' | 'sitting' | 'ahead' | 'under' | 'seen';
 
+/**
+ * (ninth, Z-23) The resting camera on the Dorothy May's wheelhouse (Mission7.restAside): `out` metres to one side of her
+ * line, `side` when she looks dead aft (1 her right, -1 her left); whole while the mast is within `whole` of behind her,
+ * gone at `gone` (rad).
+ */
+export const REST_ASIDE = { out: 1.75, side: 1, whole: 0.5, gone: 1.1 } as const;
+
 export class Mission7 extends Mission {
   /** One has gone down the ventilator. */
   hit = false;
@@ -332,6 +339,29 @@ export class Mission7 extends Mission {
   /** The ventilator's mouth. */
   ventTop(): V3 {
     return this.at(GALLEY_VENT.x, GALLEY_VENT.z, GALLEY_VENT.top);
+  }
+
+  /** (ninth, Z-23) The side the resting camera has gone to, kept while the mast is behind her (restAside). */
+  private asideTo = 0;
+
+  /**
+   * (ninth, Z-23) On the wheelhouse roof, looking out aft to the cruiser, the resting camera stood 2 m behind her on the
+   * Dorothy May's middle line: in the mast and the derrick for the pots, which were drawn through her and across the
+   * picture. While the mast is behind her the camera stands REST_ASIDE.out to one side of it, less as she turns away.
+   */
+  override restAside(): number {
+    const g = this.gull;
+    const near = !g.isAirborne() && g.pos.h > this.house.h - 0.2 && Math.hypot(g.pos.e - this.house.e, g.pos.n - this.house.n) < 1.6;
+    const back = g.yaw + Math.PI - M7.dorothy.yaw;
+    const off = Math.atan2(Math.sin(back), Math.cos(back));
+    const k = near ? Math.max(0, Math.min(1, (REST_ASIDE.gone - Math.abs(off)) / (REST_ASIDE.gone - REST_ASIDE.whole))) : 0;
+    if (k === 0) {
+      this.asideTo = 0;
+      return 0;
+    }
+    // To the side the camera already leans to, and there until she has turned right away.
+    if (this.asideTo === 0) this.asideTo = off < -0.1 ? 1 : off > 0.1 ? -1 : REST_ASIDE.side;
+    return this.asideTo * REST_ASIDE.out * k;
   }
 
   /** The mark off her bows where the way in begins, 4 m over the water; and her stem, on the port bow. */

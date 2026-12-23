@@ -17,7 +17,7 @@ import { COLOUR_QUIET_S, MessageBus } from '../../src/gull/app/messages';
 import { NO_CONTROLS } from '../../src/gull/game/gull';
 import { M3_WATER, Mission3 } from '../../src/gull/game/m3';
 import { LAST_WORDS_S } from '../../src/gull/game/m4';
-import { MARSHAL, PIECE_TIME } from '../../src/gull/game/m4watch';
+import { MARSHAL_HOME } from '../../src/gull/game/m4watch';
 import { KEPT } from '../../src/gull/game/mission';
 import { Narrator } from '../../src/gull/game/narrator';
 import { allRadio, beat } from '../../src/gull/game/story';
@@ -198,7 +198,7 @@ describe('File 5: the crossing is not silent (W-12)', () => {
 });
 
 describe('File 4 ends on the Marshal’s scene, told (W-13)', () => {
-  it('the sheet is up within 40 s of the wheel, with the scene relayed and the leave remarked on, read to the end', () => {
+  it('the sheet is up within 25 s of the wheel, with the scene relayed and the leave remarked on, read to the end', () => {
     for (const seed of [REVIEW_SEEDS[0]!, REVIEW_SEEDS[7]!]) {
       const { m, s, done } = play('m4', seed, 900);
       expect(m.outcome, `seed ${seed}`).toBe('complete');
@@ -209,17 +209,16 @@ describe('File 4 ends on the Marshal’s scene, told (W-13)', () => {
       expect(received, `seed ${seed}`).toBeGreaterThanOrEqual(home);
       expect(relay, `seed ${seed}`).toBeGreaterThan(received);
       expect(leave, `seed ${seed}`).toBeGreaterThan(relay);
-      // It was 54 s, 37 of them with nothing said.
-      expect(m.elapsed - home, `seed ${seed}`).toBeLessThan(40);
+      // It was 54 s, 37 of them with nothing said; then 33 (ninth, the owner's 25).
+      expect(m.elapsed - home, `seed ${seed}`).toBeLessThan(25);
       expect(longestSilence(s, home, m.elapsed), `seed ${seed}`).toBeLessThan(10);
       expect(leave + readingTime(text('m4.leave', 0)), `seed ${seed}`).toBeLessThan(m.elapsed + 0.6);
       // He came on from the jetty: on the casing well inside the walk he had from the marina's finger (37 s).
       const w = (m as unknown as { watch: { pieceT: number; marshalArrived: boolean } }).watch;
       expect(w.marshalArrived).toBe(true);
-      expect(m.elapsed - home - w.pieceT, `seed ${seed}`).toBeLessThan(20);
-      expect(w.pieceT).toBeGreaterThanOrEqual(PIECE_TIME);
-      expect(MARSHAL.leaveAt).toBeLessThan(PIECE_TIME - readingTime(text('m4.leave', 0)) + 1);
-      expect(LAST_WORDS_S).toBeGreaterThanOrEqual(15);
+      expect(m.elapsed - home - w.pieceT, `seed ${seed}`).toBeLessThan(9);
+      expect(w.pieceT).toBeGreaterThanOrEqual(MARSHAL_HOME.leaveAt);
+      expect(LAST_WORDS_S + 1.5).toBeLessThanOrEqual(25);
     }
     // Two whole files flown: 43 to 50 s on CI, too near the usual 60 on a slow machine.
   }, 120_000);

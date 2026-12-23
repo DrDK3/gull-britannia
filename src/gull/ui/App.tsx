@@ -196,7 +196,8 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
           <span className="gb-fine"> — {o.blurb}</span>
           {best && (
             <span className="gb-best">
-              Best: {best.grade}
+              <span className="gb-best-word">Best: </span>
+              {best.grade}
               <span className="gb-best-points"> ({best.total})</span>
             </span>
           )}

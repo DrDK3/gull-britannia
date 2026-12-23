@@ -103,6 +103,13 @@ export const M6_SKY_RATE = 1.6;
  * Mission6.darkness, unchanged).
  */
 export const M6_SUN_RATE = 6.5;
+/**
+ * (ninth, Z-10) The wait beside Mrs Wimbush for half past ten was 61 to 160 s under one prompt, by the start. Settled
+ * there with nothing to do, `after` s and a quiet radio later, the evening runs on at `rate` times its pace (the plate's
+ * clock, the sun, the wind and the hour, all of which are the mission's clock) until `stop` s before the broadcast.
+ * Up and away from her it runs as it did, so nobody loses a minute they would have used.
+ */
+export const RUN_ON = { after: 5, rate: 5, stop: 8 } as const;
 /** The wind through the file: when it changes, to what, over how long (s), and what is said. */
 export const WIND_STEPS = [
   // (W-1) From 150 s, not 40: the one leg up the wind is the first, to the College, and a first-time player learns
@@ -138,12 +145,15 @@ export const QUEUE_HEAD = { e: -268.6, n: STATION_PIER.lineN + 0.5 };
 /** Within this of Borovsky (m, in plan), and within this of his facing (rad), the warrant goes into his hand. */
 export const HAND = { reach: 2.2, facing: 0.8 };
 /**
- * (lastfiles, V-3) After the ring the file ends AFTER_RING s later (Mr Widger's chip comes 9 s after it), or AFTER_TRAIN s
- * after the last train has gone (the Marshal's line) if that is no more than TRAIN_WAIT s after the ring.
+ * (lastfiles, V-3) After the ring the file ends AFTER_RING s later. (ninth, Z-2's tail) It waited up to 50 s for the last
+ * train; now the train does not wait for its minute once the ring is in the pot: it goes TRAIN_AFTER_RING s after it, or
+ * TRAIN_AFTER_FERRY s after the ferry if the ring was left before she went, so that the Marshal's line, the Adjutant's
+ * and Mr Widger's chip (CHIP_AFTER) are all inside 25 s.
  */
-export const AFTER_RING = 28;
-export const AFTER_TRAIN = 6;
-export const TRAIN_WAIT = 50;
+export const AFTER_RING = 22.5;
+export const CHIP_AFTER = 2.5;
+export const TRAIN_AFTER_RING = 13;
+export const TRAIN_AFTER_FERRY = 8;
 /** Near enough to the castle when the boat meets the boom (m). */
 export const AT_CASTLE = 170;
 
@@ -332,6 +342,8 @@ export class Mission6 extends Mission {
   private grushkovGone = false;
   private voronovaGone = false;
   private finishAt = -1;
+  /** When the last train goes (s): 22.48, or a little after the ring. */
+  private trainAt = T_TRAIN;
   private splats: { x: number; c: number; up: number }[] = [];
   private clockFlip = 0;
   private overBridge = 0;
@@ -1125,7 +1137,7 @@ export class Mission6 extends Mission {
     // once the key is there.
     if (this.objectiveState('key') === 'active' && this.wimbushState === 'waiting' && !this.beak) {
       if (!g.isAirborne()) {
-        if (dist2d(g.pos, this.wimbush.pos) < 12) return planText('m6', 'waitKey');
+        if (dist2d(g.pos, this.wimbush.pos) < 12) return planText('m6', this.clockRunsOn ? 'waitRunsOn' : 'waitKey');
       } else if (!this.upwindShown()) return planText('m6', 'toOffice');
     }
     if (this.objectiveState('chain') === 'active' && this.keyAt >= 0 && this.chainAt < 0 && !g.isAirborne() && dist2d(g.pos, M6.castle) < 40) return planText('m6', 'waitChain');
@@ -1496,8 +1508,8 @@ export class Mission6 extends Mission {
     this.sfx('deliver', this.pot.pos, -2);
     this.beatOnce('m6.ring');
     this.events.push({ type: 'banner', text: 'RING RETURNED', tone: 'good', dur: 2.5 } as MissionEvent);
-    // Mr Widger, a little later: a chip, offered.
-    this.after(9, () => {
+    // Mr Widger, a moment later: a chip, offered.
+    this.after(CHIP_AFTER, () => {
       const c = this.chip;
       c.state = ItemState.Placed;
       c.pos = this.chipSpot();
@@ -1505,10 +1517,15 @@ export class Mission6 extends Mission {
       this.setObjective('chip', 'active');
       this.beatOnce('m6.widger');
     });
-    // (lastfiles, V-3) The ring is left beside the castle now, at about the chain: the file stays open for the last
-    // train (the Marshal's line) when that is not long to wait, and ends then.
-    const train = T_TRAIN + AFTER_TRAIN;
-    this.finishAt = Math.max(this.elapsed + AFTER_RING, train - this.elapsed <= TRAIN_WAIT ? train : 0);
+    // (lastfiles, V-3) The ring is left beside the castle, at about the chain; the last ferry and the last train (the
+    // Marshal's line) go inside the file's last words.
+    this.finishAt = this.elapsed + AFTER_RING;
+    this.trainAt = Math.min(T_TRAIN, Math.max(this.elapsed + TRAIN_AFTER_RING, T_FERRY + TRAIN_AFTER_FERRY));
+  }
+
+  /** Tests: where the chip is offered. */
+  chipAt(): V3 {
+    return this.chipSpot();
   }
 
   /** Where Mr Widger offers his chip: on the slip at his feet, on the water's side. */
@@ -1573,6 +1590,22 @@ export class Mission6 extends Mission {
     return super.emitNoise(at, radius, kind, source);
   }
 
+  /** (ninth, Z-10) How long she has been settled beside Mrs Wimbush with nothing to do (s), and whether the clock runs on. */
+  private settledFor = 0;
+  clockRunsOn = false;
+
+  /** The mission's clock itself goes forward: nothing on the river or the rails moves before the broadcast. */
+  private runOn(dt: number): void {
+    const g = this.gull;
+    const idle = this.objectiveState('key') === 'active' && this.wimbushState === 'waiting' && !this.beak && !g.isAirborne() && dist2d(g.pos, this.wimbush.pos) < 12;
+    this.settledFor = idle ? this.settledFor + dt : 0;
+    const left = T_BROADCAST - RUN_ON.stop - this.elapsed;
+    this.clockRunsOn = idle && left > 0 && this.settledFor > RUN_ON.after && (this.clockRunsOn || this.radioQuiet());
+    if (!this.clockRunsOn) return;
+    this.beatOnce('m6.run_on');
+    this.elapsed += Math.min(left, dt * (RUN_ON.rate - 1));
+  }
+
   // ------------------------------------------------------------------ each step
 
   protected override movePlatforms(dt: number): void {
@@ -1635,6 +1668,7 @@ export class Mission6 extends Mission {
   }
 
   protected override tick(dt: number): void {
+    this.runOn(dt);
     const t = this.elapsed;
     const g = this.gull;
     this.windSteps();
@@ -2105,15 +2139,15 @@ export class Mission6 extends Mission {
     this.skipper.yaw = FERRY_TRACK.at(this.fs).yaw;
   }
 
-  /** The last train: in at the platform, away at 22.48 with the Marshal. */
+  /** The last train: in at the platform, away at 22.48, or once the ring is left (TRAIN_AFTER_RING), with the Marshal. */
   private tickTrain(dt: number): void {
     const t = this.elapsed;
-    if (!this.trainGone && t >= T_TRAIN) {
+    if (!this.trainGone && t >= this.trainAt) {
       this.trainGone = true;
       this.beatOnce('m6.marshal');
     }
     if (this.trainGone) {
-      const since = t - T_TRAIN;
+      const since = t - this.trainAt;
       this.trainD = TRAIN_STOP + 0.5 * 0.5 * since * since;
     }
     void dt;
