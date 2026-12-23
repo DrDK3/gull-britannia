@@ -160,11 +160,16 @@ export class SunLight {
   set(dir: THREE.Vector3, intensity: number, colour: THREE.Color): void {
     this.direction.copy(dir).normalize();
     if (this.csm) this.csm.lightDirection.copy(this.direction).negate();
-    for (const l of this.lights) {
-      l.intensity = intensity;
+    const casts = intensity > 0.3;
+    this.lights.forEach((l, i) => {
+      // Gull Britannia (agent shine): the cascades are one sun in three shadow maps, and their chunk gives each depth its
+      // own cascade's light only while they cast. With no shadow it adds up every light there is, so the last of a setting
+      // sun lit Balanced and Ultra three times over (and leapt up as it sank past 0.3), glints and all: then the first
+      // light is the sun and the others are out.
+      l.intensity = casts || i === 0 ? intensity : 0;
       l.color.copy(colour);
-      l.castShadow = intensity > 0.3;
-    }
+      l.castShadow = casts;
+    });
   }
 
   /** Each frame, before drawing: move the shadows with the view (and the boat). */

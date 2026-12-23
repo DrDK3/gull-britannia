@@ -55,4 +55,23 @@ describe('the shine under the cascades', () => {
     expect(() => shineLines('IncidentLight directLight;')).toThrow(/chunk changed/);
     expect(() => withShine('void main() {}', 'x')).toThrow(/chunk changed/);
   });
+
+  it('is one sun when it casts no shadow, not one for each cascade', () => {
+    for (const quality of ['high', 'low'] as const) {
+      const scene = new THREE.Scene();
+      const sun = new SunLight(scene, new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 4000), quality);
+      const lights = scene.children.filter((o): o is THREE.DirectionalLight => (o as THREE.DirectionalLight).isDirectionalLight);
+      expect(lights.length).toBe(quality === 'high' ? 3 : 1);
+      const set = (x: number) => {
+        sun.set(new THREE.Vector3(0.6, 0.2, 0), x, new THREE.Color(0xffffff));
+        return { all: lights.reduce((a, l) => a + l.intensity, 0), casting: lights.filter((l) => l.castShadow).length };
+      };
+      // Casting, the chunk takes each depth's own cascade: every light is the whole sun.
+      expect(set(2.2)).toEqual({ all: 2.2 * lights.length, casting: lights.length });
+      // Not casting, it adds them up: together they are the sun.
+      expect(set(0.3)).toEqual({ all: 0.3, casting: 0 });
+      expect(set(0)).toEqual({ all: 0, casting: 0 });
+      expect(set(2.2).casting).toBe(lights.length);
+    }
+  });
 });
