@@ -849,6 +849,26 @@ export class RoadTraffic implements MoverDriver {
     return hit;
   }
 
+  /**
+   * (the lead) Whether a body put at (e, n, yaw) would be in the tank's hull (TankPatrol.keepOut: 2) where its body
+   * at `now` is not: by its nose's and its tail's width, its middle and its four corners. One the tank's hull is over
+   * already is not held: it goes on, out of it.
+   */
+  private onTank(d: Drive, e: number, n: number, yaw: number, now: MoverPose): boolean {
+    const ko = this.keepOut!;
+    const r = d.halfWid - 0.1;
+    const y = d.halfLen - d.halfWid;
+    const cy = d.halfLen - 0.3;
+    const cx = d.halfWid - 0.3;
+    const at = (pe: number, pn: number, h: number): boolean => {
+      const s = Math.sin(h);
+      const c = Math.cos(h);
+      const hit = (a: number, x: number, rr: number) => ko(pe + s * a + c * x, pn + c * a - s * x, rr) === 2;
+      return hit(y, 0, r) || hit(0, 0, r) || hit(-y, 0, r) || hit(cy, cx, 0.3) || hit(cy, -cx, 0.3) || hit(-cy, cx, 0.3) || hit(-cy, -cx, 0.3);
+    };
+    return !at(now.e, now.n, now.heading) && at(e, n, yaw);
+  }
+
   /** How far ahead of its front (m) a vehicle can go before its way meets another's body (Infinity: it does not, within CROSS_LOOK_M). */
   private across(d: Drive, o: Mover, od: Drive): number {
     const q = od.at;
@@ -957,7 +977,9 @@ export class RoadTraffic implements MoverDriver {
       // back if it may not be taken.
       const near = this.near;
       const kept = this.kept;
-      if (near.length) {
+      // (the lead) ... and with the tank's hull within its length: the same.
+      const tankBy = this.keepOut !== undefined && this.keepOut(m.pose.e, m.pose.n, d.halfLen + 1.5) === 2;
+      if (near.length || tankBy) {
         kept.seg = d.seg;
         kept.dir = d.dir;
         kept.s = d.s;
@@ -990,7 +1012,11 @@ export class RoadTraffic implements MoverDriver {
       const yaw = Math.atan2(Math.sin(yawTo), Math.cos(yawTo));
       // (cars and people) Never onto a person: the step that would bring its body onto one (driven on, swung round,
       // or brought across to its lane) is not taken. It stands as it was; they are told, and get out of its way.
-      if (near.length && this.onPerson(d, p.e + offE, p.n + offN, yaw, m.pose, near)) {
+      const ontoPerson = near.length > 0 && this.onPerson(d, p.e + offE, p.n + offN, yaw, m.pose, near);
+      // (the lead) Nor into the tank's hull: its lane may be clear of it while its body, still coming round to that
+      // lane, is not (a bus turning about behind the tank swung its nose through the tank's tail).
+      const ontoTank = !ontoPerson && tankBy && this.onTank(d, p.e + offE, p.n + offN, yaw, m.pose);
+      if (ontoPerson || ontoTank) {
         d.seg = kept.seg;
         d.dir = kept.dir;
         d.s = kept.s;
@@ -1002,9 +1028,9 @@ export class RoadTraffic implements MoverDriver {
         this.rng.state = kept.rng;
         this.setAt(d);
         d.v = 0;
-        d.held = 'person';
+        d.held = ontoTank ? 'car' : 'person';
         d.off = true;
-        this.heldOff++;
+        if (ontoPerson) this.heldOff++;
         continue;
       }
       if (d.sm) {

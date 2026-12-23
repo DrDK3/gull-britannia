@@ -1066,8 +1066,12 @@ export class TankPatrol implements MoverDriver {
       // A gull already under its hull's edge: not waited for (Mission.freeFromMovers puts it up into the air).
       if (what === 'gull' && this.bodyHolds(this.s, e, n, r * 0.5)) return;
       // Nor anything behind its middle: going on takes it away from that (one waiting at its tail is not in its way).
-      if ((e - p.e) * Math.sin(p.heading) + (n - p.n) * Math.cos(p.heading) < 0) return;
-      for (let x = 0; x <= look && x < gap; x += 0.5) {
+      // (the lead) Except someone on foot beside its tail and not yet under its hull's edge, whom its tail will swing
+      // over as it turns: one who had stepped aside for it and come back along its side was swept by its tail as it
+      // turned in to a stop in the town. It waits; they walk on, out of its way.
+      const behind = (e - p.e) * Math.sin(p.heading) + (n - p.n) * Math.cos(p.heading) < 0;
+      if (behind && (what !== 'person' || this.bodyHolds(this.s, e, n, r))) return;
+      for (let x = behind ? 0.5 : 0; x <= look && x < gap; x += 0.5) {
         if (this.bodyHolds(this.s + x, e, n, r)) {
           gap = x - 0.6;
           why = what;
