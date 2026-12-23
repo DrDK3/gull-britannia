@@ -161,6 +161,31 @@ export const SHADE_GLSL = /* glsl */ `
 #endif
 `;
 
+/** three.js's line for a flat-shaded face's normal (`normal_fragment_begin`), which the rule below takes the place of. */
+export const FLAT_NORMAL_THREE = 'vec3 normal = normalize( cross( fdx, fdy ) );';
+/**
+ * GLSL: a flat-shaded face's normal. It is the cross of its position's two slopes across the screen, and a face seen
+ * edge on, or one smaller than a pixel, has slopes along one line: the cross is nothing, three.js's `normalize` of
+ * nothing is not a number, and nor is any light on the face. E-29: the coast's rocks on the far shore gave one such
+ * pixel to the water's mirror in 8 frames of 129, and it went through the mirror's smaller copies as a black block
+ * on the far water. Such a face is given the normal that looks at the eye.
+ */
+export const FLAT_NORMAL_GLSL = /* glsl */ `
+	// Gull Britannia (finish.ts): a face seen edge on has no normal by its slopes: it looks at the eye.
+	vec3 flatN = cross( fdx, fdy );
+	float flatL = dot( flatN, flatN );
+	vec3 normal = flatL > 0.0 ? flatN * inversesqrt( flatL ) : vec3( 0.0, 0.0, 1.0 );
+`;
+
+/** The shader's rule for a flat face's normal from its two slopes (view space), for tests. */
+export function flatNormal(fdx: readonly [number, number, number], fdy: readonly [number, number, number]): [number, number, number] {
+  const n = [fdx[1] * fdy[2] - fdx[2] * fdy[1], fdx[2] * fdy[0] - fdx[0] * fdy[2], fdx[0] * fdy[1] - fdx[1] * fdy[0]] as const;
+  const l = n[0] * n[0] + n[1] * n[1] + n[2] * n[2];
+  if (!(l > 0)) return [0, 0, 1];
+  const k = 1 / Math.sqrt(l);
+  return [n[0] * k, n[1] * k, n[2] * k];
+}
+
 let installed = false;
 
 /** Patch three.js's shader chunks (once, before anything is compiled). */
@@ -180,6 +205,9 @@ export function installFinish(): void {
   const spec = '#if defined( RE_IndirectSpecular )';
   if (!end.includes(spec)) throw new Error('finish.ts: three.js lights_fragment_end chunk changed');
   C.lights_fragment_end = `${end.replace(spec, `${SHADE_GLSL}\n${spec}`)}\n${MATT_GLSL}`;
+  const flat = C.normal_fragment_begin!;
+  if (!flat.includes(FLAT_NORMAL_THREE)) throw new Error('finish.ts: three.js normal_fragment_begin chunk changed');
+  C.normal_fragment_begin = flat.replace(FLAT_NORMAL_THREE, FLAT_NORMAL_GLSL.trim());
 }
 
 /** The renderer's tone mapping for the period-colour setting: the graded curve, or the curve alone. */

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { MATT, SHADE, acesFit, shadeIrradiance, displayMapGlsl, installFinish, skyMirror, toneCurve, toneMappingFor } from '../../src/gull/view/finish';
+import { FLAT_NORMAL_THREE, MATT, SHADE, acesFit, flatNormal, shadeIrradiance, displayMapGlsl, installFinish, skyMirror, toneCurve, toneMappingFor } from '../../src/gull/view/finish';
 import { DEFAULT_SETTINGS, cleanSettings } from '../../src/gull/app/settings';
 
 /** sRGB encoding of a display-linear value, as 0 … 255. */
@@ -69,6 +69,28 @@ describe('the finish (light)', () => {
     expect(lum(out)).toBeCloseTo(lum(sky), 6);
     expect(out[2] - out[0]).toBeCloseTo((sky[2] - sky[0]) * SHADE.skyTint, 6);
     expect(out[2]).toBeGreaterThan(out[0]);
+  });
+
+  it('a flat face seen edge on has a normal all the same (E-29)', () => {
+    installFinish();
+    installFinish();
+    const begin = (THREE.ShaderChunk as unknown as Record<string, string>).normal_fragment_begin!;
+    // three.js's own line is gone, and the rule is there once.
+    expect(begin).not.toContain(FLAT_NORMAL_THREE);
+    expect(begin.match(/vec3 normal = flatL > 0\.0 \? flatN \* inversesqrt\( flatL \) : vec3\( 0\.0, 0\.0, 1\.0 \);/g)).toHaveLength(1);
+    // The smooth normal is as three.js has it.
+    expect(begin).toContain('vec3 normal = normalize( vNormal );');
+    // A face in the open: the cross of its slopes, of length one.
+    const up = flatNormal([1, 0, 0], [0, 0, -1]);
+    expect(up[1]).toBe(1);
+    expect(Math.abs(up[0]) + Math.abs(up[2])).toBe(0);
+    const n = flatNormal([0.3, 0.01, -0.2], [0.02, 0.4, 0.1]);
+    expect(Math.hypot(...n)).toBeCloseTo(1, 9);
+    // Edge on (both slopes along one line), nothing at all, and not a number: it looks at the eye.
+    expect(flatNormal([1, 2, 3], [2, 4, 6])).toEqual([0, 0, 1]);
+    expect(flatNormal([0, 0, 0], [0, 0, 0])).toEqual([0, 0, 1]);
+    expect(flatNormal([Number.NaN, 0, 0], [0, 1, 0])).toEqual([0, 0, 1]);
+    for (const v of flatNormal([1e-12, 0, 0], [0, 1e-12, 0])) expect(Number.isFinite(v)).toBe(true);
   });
 
   it('the period colour is a setting, on unless turned off', () => {
