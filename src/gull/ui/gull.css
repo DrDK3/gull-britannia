@@ -3035,3 +3035,26 @@ body.gb-hud-paper .gb-ruled {
     min-height: 0;
   }
 }
+
+.gb-again .gb-best {
+  font-size: 1rem;
+}
+
+/* A short screen: two lines a row and no more, so that every file is still in view (the points are read out, not seen). */
+@media (max-height: 600px) {
+  .gb-menu-files > .gb-again > button,
+  .gb-menu-files:has(> .gb-again) > button:nth-of-type(n) {
+    padding-top: 2px;
+    padding-bottom: 2px;
+    line-height: 1.2;
+  }
+
+  .gb-menu-files:has(> .gb-again) .gb-best-points {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

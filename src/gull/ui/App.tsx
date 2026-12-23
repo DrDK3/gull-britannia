@@ -196,15 +196,16 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
           <span className="gb-fine"> — {o.blurb}</span>
           {best && (
             <span className="gb-best">
-              Best: {best.grade} ({best.total})
+              Best: {best.grade}
+              <span className="gb-best-points"> ({best.total})</span>
             </span>
           )}
         </button>
         {/* (sitting, D174) A file that has been closed can be sat again: beside it, with a best of its own. */}
         {done.includes(o.id) && hasSecondSitting(o.id) && (
           <div className="gb-again">
-            <button data-again={o.id} aria-label={`File ${OPERATIONS.indexOf(o) + 1}, second sitting${again ? `. Best: ${again.grade} (${again.total})` : ''}`} onClick={() => game.showBriefing(o.id, 2)}>
-              Second sitting
+            <button data-again={o.id} aria-label={`File ${OPERATIONS.indexOf(o) + 1}, second sitting${again ? ` ${again.grade}: your best, ${again.total}` : ''}`} onClick={() => game.showBriefing(o.id, 2)}>
+              Second sitting{again && ' '}
               {again && <span className="gb-best">{again.grade}</span>}
             </button>
           </div>
