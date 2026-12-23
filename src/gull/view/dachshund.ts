@@ -24,7 +24,7 @@ import { tube, type Ring } from './shapes';
 export const DOG_SCALE = 1.5;
 
 /** Her colours. Black and tan, not red: a red dog is the deck's and the road's own grey in luminance. */
-export const DOG_COLOURS = { black: 0x1b1512, tan: 0xb5722f, pad: 0x8a5424, pink: 0xc9666e, collar: 0xc0281c, coat: 0x8a9484, coatEdge: 0x4d5649 } as const;
+export const DOG_COLOURS = { black: 0x241b17, tan: 0xb5722f, pad: 0x8a5424, pink: 0xc9666e, collar: 0xc0281c, coat: 0x8a9484, coatEdge: 0x4d5649 } as const;
 const C = DOG_COLOURS;
 
 /** The materials she is drawn in. `fur` takes the skins' vertex colours; `wet` is her eyes and her nose. */
@@ -702,6 +702,26 @@ function sweep(st: readonly (readonly [number, number, number, number, number])[
   return g;
 }
 
+/** Stations between the ones given, on a smooth curve through them (Catmull-Rom), `per` to a span: ten stations round a ring drew her as a ten-sided nut. */
+function between(st: readonly (readonly number[])[], per: number): number[][] {
+  const at = (i: number) => st[Math.max(0, Math.min(st.length - 1, i))]!;
+  const out: number[][] = [];
+  for (let i = 0; i < st.length - 1; i++)
+    for (let k = 0; k < per; k++) {
+      const t = k / per;
+      out.push(
+        at(i).map((p1, j) => {
+          const p0 = at(i - 1)[j]!;
+          const p2 = at(i + 1)[j]!;
+          const p3 = at(i + 2)[j]!;
+          return 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t);
+        }),
+      );
+    }
+  out.push([...at(st.length - 1)]);
+  return out;
+}
+
 /** Turn a closed skin's triangles to face out, by the sign of its volume. */
 function outwards(g: THREE.BufferGeometry): void {
   const p = g.getAttribute('position');
@@ -732,14 +752,50 @@ const curl = (deg: number, r = CURL): [number, number] => [r * Math.cos((deg * M
  */
 export function sleepingDachshund(): THREE.BufferGeometry {
   const s = new Skin();
-  const st = (deg: number, half: number, up: number, down: number, r = CURL): [number, number, number, number, number] => [...curl(deg, r), half, up, down];
-  // The trunk, rump to neck, round the ring.
+  // Round the ring: [degrees, half-width, above the centre, below it, the ring's radius there], smoothed.
+  const round = (st: readonly (readonly [number, number, number, number, number])[], per: number, seg: number) =>
+    sweep(
+      between(st, per).map(([deg, half, up, down, r]) => [...curl(deg!, r), Math.max(0.002, half!), Math.max(0.002, up!), Math.max(0.002, down!)] as const),
+      seg,
+    );
+  // The trunk, rump to neck: the haunch, the tucked loin, the deep chest, the neck.
   s.add(
-    sweep([st(-10, 0.012, 0.012, 0.012), st(2, 0.05, 0.048, 0.034), st(28, 0.07, 0.06, 0.04), st(68, 0.066, 0.057, 0.04), st(108, 0.075, 0.066, 0.044), st(148, 0.078, 0.07, 0.045), st(184, 0.068, 0.064, 0.04), st(214, 0.05, 0.05, 0.036), st(236, 0.042, 0.042, 0.03), st(246, 0.02, 0.02, 0.02)], 16),
+    round(
+      [
+        [-12, 0.01, 0.01, 0.012, 0.112],
+        [0, 0.046, 0.046, 0.034, 0.11],
+        [26, 0.066, 0.062, 0.04, CURL],
+        [66, 0.058, 0.054, 0.038, CURL],
+        [106, 0.064, 0.06, 0.042, CURL],
+        [146, 0.07, 0.068, 0.045, CURL],
+        [182, 0.064, 0.064, 0.04, CURL],
+        [212, 0.05, 0.05, 0.036, CURL],
+        [234, 0.042, 0.042, 0.03, CURL],
+        [246, 0.02, 0.02, 0.02, CURL],
+      ],
+      3,
+      16,
+    ),
     C.black,
   );
+  // Her thigh, folded against the haunch on the outside of the ring.
+  const [tx, tz] = curl(24, 0.142);
+  s.add(ball(0.05, tx, 0.036, tz, 0.9, 0.62, 1.25, 10), C.black);
   // The tail, on round the ring to meet her nose.
-  s.add(sweep([st(-4, 0.02, 0.018, 0.016, 0.118), st(-22, 0.017, 0.015, 0.014, 0.128), st(-42, 0.013, 0.012, 0.011, 0.132), st(-60, 0.009, 0.008, 0.008, 0.13), st(-74, 0.003, 0.003, 0.004, 0.125)], 8), C.black);
+  s.add(
+    round(
+      [
+        [-4, 0.02, 0.018, 0.016, 0.12],
+        [-22, 0.017, 0.015, 0.014, 0.13],
+        [-42, 0.013, 0.012, 0.011, 0.134],
+        [-60, 0.009, 0.008, 0.008, 0.132],
+        [-76, 0.003, 0.003, 0.004, 0.126],
+      ],
+      3,
+      8,
+    ),
+    C.black,
+  );
   // Her collar, across the neck.
   const [cx, cz] = curl(222);
   s.add(new THREE.TorusGeometry(1, 0.12, 6, 20).scale(0.047, 0.041, 0.09).rotateY((-222 * Math.PI) / 180).translate(cx, 0.0468, cz), C.collar);
@@ -750,7 +806,7 @@ export function sleepingDachshund(): THREE.BufferGeometry {
   const lie = new Skin().add(tube('z', SKULL, { seg: 16, smooth: 1 }), C.black, C.tan, headMark);
   lie.add(tube('z', JAW, { seg: 10, smooth: 1 }), C.tan, C.tan, undefined, new THREE.Matrix4().setPosition(JOINT.jaw));
   lie.add(ball(0.0125, NOSE_TIP.x, NOSE_TIP.y + 0.001, NOSE_TIP.z + 0.011, 1.15, 0.95, 0.9, 8), 0x0c0a0a);
-  for (const sx of [-1, 1]) lie.add(tube('y', ear(sx), { seg: 10, smooth: 1 }), C.black, C.black, undefined, new THREE.Matrix4().makeRotationZ(sx * 1.05).setPosition(sx * JOINT.ear.x, JOINT.ear.y - 0.012, JOINT.ear.z));
+  for (const sx of [-1, 1]) lie.add(tube('y', ear(sx), { seg: 10, smooth: 1 }), C.black, C.black, undefined, new THREE.Matrix4().makeRotationZ(sx * 0.7).multiply(new THREE.Matrix4().makeRotationX(0.5)).setPosition(sx * JOINT.ear.x, JOINT.ear.y - 0.012, JOINT.ear.z));
   s.take(lie, head);
   // Her forepaws under her chin, and a hind foot beside them.
   for (const [deg, r, turn] of [
