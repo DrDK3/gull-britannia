@@ -21,6 +21,7 @@ import { BOAT_FLOAT_MUD, MudFlat } from '../gull/view/mud';
 import { Effects, LampGlows } from '../gull/view/effects';
 import { M4_PROPS, buildM4Prop, syncM4Prop } from '../gull/view/m4props';
 import { M5_PROPS, buildM5Prop, syncM5Prop } from '../gull/view/m5props';
+import { furMaterial, sleepingDachshund } from '../gull/view/dachshund';
 import { buildM6Prop, syncM6Prop } from '../gull/view/m6props';
 import { PLANK as M4PLANK } from '../gull/game/m4boat';
 import type { Prop } from '../gull/game/mission';
@@ -515,6 +516,12 @@ function setSubject(kind: string, pose: string): Subject {
   if (kind === 'boom') Object.assign(data, { len: 60, up: pose === 'up' ? 1 : 0.6 });
   if (kind === 'searchlight') Object.assign(data, { on: true, yaw: 0, pitch: -0.12, lo: -0.16, hi: -0.08, len: 140, half: 0.035 });
   if (kind === 'jetty_rail') data['len'] = 10;
+  // Comrade Coco: heel (default), walk, pull, food, eat, loose, bark, held, carried; coat, coat1 and coat0 for the second sitting's coat as it is buttoned.
+  if (kind === 'dachshund') {
+    const doing = ['pull', 'food', 'eat', 'loose', 'held', 'carried'].includes(pose) ? pose : 'heel';
+    Object.assign(data, { doing, phase: 0.9, walking: pose === 'walk' || pose === 'loose' || pose === 'pull', bark: pose === 'bark' ? 1 : 0, t: 0.4, film: pose !== 'nofilm' });
+    if (pose.startsWith('coat')) data['buttons'] = pose === 'coat' ? 2 : pose === 'coat1' ? 1 : 0;
+  }
   const p = { id: kind, kind, pos: { e: 0, n: 0, h: 0 }, yaw: 0, data } as unknown as Prop;
   const object = new THREE.Group();
   const made = M4_PROPS.has(kind) ? buildM4Prop(p) : M5_PROPS.has(kind) ? buildM5Prop(p) : buildM6Prop(p);
@@ -621,6 +628,12 @@ export const SUBJECTS: Record<string, Maker> = {
   set: (pose, _t, arg) => setSubject(arg, pose),
   river: (_pose, _t, arg) => riverSubject(arg),
   heli: (pose, t, arg) => heliSubject(arg, pose, t),
+  // Comrade Coco asleep (File 4's cushion).
+  coco: () => {
+    const object = new THREE.Mesh(sleepingDachshund(), furMaterial());
+    object.castShadow = true;
+    return { object, centre: new THREE.Vector3(0, 0.05, 0), radius: 0.3 };
+  },
 };
 
 export function makeSubject(show: string, pose: string, t: number): Subject {

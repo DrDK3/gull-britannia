@@ -25,6 +25,8 @@ export const TROT = 1.5;
 export const PULL = 1.25;
 export const EAT_TIME = 12;
 export const BARK_EVERY = 2.6;
+/** Her walk's phase to the metre (rad): the drawing works her stride from it (view/dachshund.ts). */
+export const PHASE_PER_M = 9;
 /** The highest step he manages (m), and how far above the deck a gull is out of his reach (m). */
 export const DOG_STEP = 0.5;
 export const REACH = 0.7;
@@ -269,7 +271,7 @@ export class Dog {
     if (h === undefined || Math.abs(h - this.pos.h) > DOG_STEP) return;
     this.pos = v3(e, n, h);
     this.moving = true;
-    this.phase += dt * speed * 9;
+    this.phase += dt * speed * PHASE_PER_M;
   }
 }
 
