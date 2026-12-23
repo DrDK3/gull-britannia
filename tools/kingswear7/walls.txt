@@ -1,0 +1,47 @@
+How the hill roads' garden walls were laid (src/render/layout67/kingswearStreetWalls.ts): a Vitest file kept as text. To run it
+again, copy it to tests/gull/zz_walls.test.ts, run it with WOUT=<file.json>, and delete it. One point was then taken out by hand.
+
+import { it } from 'vitest';
+import { writeFileSync } from 'node:fs';
+import { realTownData } from '../fabric/realData';
+import { street } from './moverPlans';
+type P=[number,number];
+const GUIDES: [string,P[]][] = [
+ ['Beacon Road',[[57,-12],[60,-28],[66,-40],[78,-55],[81,-59],[112,-72],[147,-95],[170,-105],[185,-113]]],
+ ['the road above it',[[66,4],[67,-11],[71,-15],[78,-19],[104,-19],[128,-25],[190,-31],[217,-38],[240,-42]]],
+ ['the contour road\'s foot',[[232,-34],[198,-21],[188,-16],[180,-8],[174,2],[171,14],[172,26],[177,36],[188,47],[223,66],[249,75]]],
+];
+it('w', () => { const t = realTownData(); const rs:P[]=[]; const st:P[]=[];
+ for (const d of ['high','low'] as const){const s=street(d);
+ for(let k=0;k<4000;k++){const len=s.routeLength(k);if(!(len>0))continue;for(let x=0;x<=len;x+=0.4){const p=s.routeAt(k,x);if(p.e>40&&p.e<270&&p.n>-130&&p.n<90)rs.push([p.e,p.n]);}}
+ for(const [e,n] of s.standingNow()) if(e>40&&e<270&&n>-130&&n<90) st.push([e!,n!]);}
+ const bl=t.features.buildings.filter(b=>{const [e,n]=b.r[0]!;return e>20&&e<300&&n>-150&&n<110;});
+ const dist=(r:readonly (readonly [number,number])[],e:number,n:number)=>{let c=false,best=1e9;for(let i=0,j=r.length-1;i<r.length;j=i++){const [ei,ni]=r[i]!,[ej,nj]=r[j]!;if(ni>n!==nj>n&&e<((ej-ei)*(n-ni))/(nj-ni)+ei)c=!c;const l=(ej-ei)**2+(nj-ni)**2||1;const f=Math.max(0,Math.min(1,((e-ei)*(ej-ei)+(n-ni)*(nj-ni))/l));best=Math.min(best,Math.hypot(e-ei-(ej-ei)*f,n-ni-(nj-ni)*f));}return c?0:best;};
+ const on=(e:number,n:number)=>t.net.surfaceAt(e,n);
+ const out:any[]=[]; let total=0; const why:Record<string,number>={};
+ for(const [name,g] of GUIDES) for(const side of [1,-1]){
+  type S={p:[number,number,number]|undefined}; const ss:S[]=[];
+  for(let i=1;i<g.length;i++){const [a,b]=[g[i-1]!,g[i]!];const l=Math.hypot(b[0]-a[0],b[1]-a[1]);const ue=(b[0]-a[0])/l,un=(b[1]-a[1])/l;
+   for(let x=0;x<l;x+=0.8){const ce=a[0]+ue*x,cn=a[1]+un*x;const oe=un*side,no=-ue*side;let edge=-1,lvl:number|undefined;let run=0;let seen=false;
+    for(let d=0;d<8;d+=0.1){const h=on(ce+oe*d,cn+no*d);if(h!==undefined){seen=true;lvl=h;run=0;edge=-1;}else if(seen){if(edge<0)edge=d;run+=0.1;if(run>0.7)break;}}
+    let w='';if(!seen||edge<0)w='noedge';
+    const e=ce+oe*(edge+0.4),n=cn+no*(edge+0.4);
+    if(!w){for(let q=0;q<8;q++)if(on(e+Math.cos(q*.785)*.27,n+Math.sin(q*.785)*.27)!==undefined)w='road';
+     if(bl.some(b=>dist(b.r,e,n)<0.7))w='building';
+     if(rs.some(r=>Math.hypot(r[0]-e,r[1]-n)<0.8))w='route';
+     if(st.some(r=>Math.hypot(r[0]-e,r[1]-n)<1.0))w='stand';}
+    if(w)why[w]=(why[w]??0)+1;
+    const gr=t.groundAt(e,n);
+    ss.push({p:w?undefined:[e,n,Math.max(lvl!,Math.min(gr,lvl!+1.3))]});}}
+  // a jump breaks the line
+  for(let i=1;i<ss.length;i++){const a=ss[i-1]!.p,b=ss[i]!.p;if(a&&b&&Math.hypot(a[0]-b[0],a[1]-b[1])>2.2)ss[i-1]!.p=undefined;}
+  // gates: before each house within 14 m
+  for(const b of bl){const c=b.r.reduce((s,p)=>[s[0]+p[0]/b.r.length,s[1]+p[1]/b.r.length] as P,[0,0] as P);let bi=-1,bd=16;ss.forEach((s,i)=>{if(s.p&&dist(b.r,s.p[0],s.p[1])<12){const d=Math.hypot(s.p[0]-c[0],s.p[1]-c[1]);if(d<bd){bd=d;bi=i;}}});if(bi>=0&&ss[bi]){ss[bi]!.p=undefined;}}
+  let cur:[number,number,number][]=[];const runs:[number,number,number][][]=[];
+  for(const s of [...ss,{p:undefined}]){if(s.p)cur.push(s.p);else{if(cur.length>=4)runs.push(cur);cur=[];}}
+  const rdp=(p:[number,number,number][]):[number,number,number][]=>{if(p.length<3)return p;const a=p[0]!,b=p[p.length-1]!;const l=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])||1;let m=0,mi=0;for(let i=1;i<p.length-1;i++){const f=((p[i]![0]-a[0])*(b[0]-a[0])+(p[i]![1]-a[1])*(b[1]-a[1])+(p[i]![2]-a[2])*(b[2]-a[2]))/(l*l);const d=Math.hypot(p[i]![0]-a[0]-(b[0]-a[0])*f,p[i]![1]-a[1]-(b[1]-a[1])*f,p[i]![2]-a[2]-(b[2]-a[2])*f);if(d>m){m=d;mi=i;}}return m>0.13?[...rdp(p.slice(0,mi+1)).slice(0,-1),...rdp(p.slice(mi))]:[a,b];};
+  for(const r of runs){const q=rdp(r);const len=r.slice(1).reduce((s,p,i)=>s+Math.hypot(p[0]-r[i]![0],p[1]-r[i]![1]),0);total+=len;out.push({name,side,len:+len.toFixed(1),line:q.map(p=>p.map(v=>+v.toFixed(2)))});}
+ }
+ writeFileSync(process.env.WOUT!,JSON.stringify(out));
+ console.log('TOTAL',total.toFixed(0),'runs',out.length,'pts',out.reduce((s,o)=>s+o.line.length,0),JSON.stringify(why)); for(const o of out)console.log('R',o.name,o.side,o.len,o.line.length,o.line[0].join(),'->',o.line.at(-1).join());
+},200000);

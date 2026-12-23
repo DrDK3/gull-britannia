@@ -277,6 +277,51 @@ function shutters(ring: Ring, deg: Face, h: ListedLevels, hex: number): Extra {
   };
 }
 
+/**
+ * Gull Britannia: (kingswear7) flat arches of brick over every window of the wall facing `deg`, on its own bays; with
+ * `jambs`, brick down both sides too. Drawing only.
+ */
+function brickHeads(ring: Ring, deg: Face, h: ListedLevels, hex: number, jambs = false): Extra {
+  const [a, b] = wallOf(ring, deg);
+  return {
+    kind: 'kit',
+    build: (kit: Kit) => {
+      const F = new Front(a, b);
+      const { n, w } = baysFor(F.length);
+      const floors = Math.max(1, Math.round((h.eaves - h.datum) / h.storey));
+      const half = BAY * 0.2 + 0.04;
+      for (let st = 0; st < floors; st++) {
+        const y0 = h.datum + h.storey * (st + 0.17);
+        const y1 = h.datum + h.storey * (st + (st === floors - 1 && st > 0 ? 0.72 : 0.85));
+        for (let k = 0; k < n; k++) {
+          const u = (k + 0.5) * w;
+          F.box(kit.thin, u, y1, 0.02, half * 2 + 0.3, 0.26, 0.05, hex);
+          if (jambs) for (const s of [-1, 1]) F.box(kit.thin, u + s * (half + 0.07), y0, 0.02, 0.16, y1 - y0, 0.05, hex);
+        }
+      }
+    },
+  };
+}
+
+/** Gull Britannia: (kingswear7) plain recessed archways on the ground floor of the wall facing `deg`, glazed, under flat brick arches. Drawing only. */
+function archways(ring: Ring, deg: Face, h: ListedLevels, at: readonly number[], hex: number): Extra {
+  const [a, b] = wallOf(ring, deg);
+  return {
+    kind: 'kit',
+    build: (kit: Kit) => {
+      const F = new Front(a, b);
+      const { n, w } = baysFor(F.length);
+      for (const f of at) {
+        const u = (Math.min(n - 1, Math.floor(f * n)) + 0.5) * w;
+        F.box(kit.thin, u, h.datum, 0.03, 1.7, 2.25, 0.05, 0x2a2f33);
+        for (const x of [-0.85, -0.28, 0.28, 0.85]) F.box(kit.thin, u + x, h.datum, 0.06, 0.07, 2.25, 0.05, JOINERY);
+        for (const y of [0.7, 1.4]) F.box(kit.thin, u, h.datum + y, 0.06, 1.7, 0.05, 0.05, JOINERY);
+        F.box(kit.thin, u, h.datum + 2.25, 0.05, 2.1, 0.3, 0.09, hex);
+      }
+    },
+  };
+}
+
 /** Gull Britannia: (kingswear7) paired brackets under the eaves of the wall facing `deg`, a pair to each pier. Drawing only. */
 function eavesBrackets(ring: Ring, deg: Face, h: ListedLevels): Extra {
   const [a, b] = wallOf(ring, deg);
@@ -860,7 +905,8 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     eaves: 24.6,
     top: 26.2,
     roof: { s: 'h' },
-    note: 'Five almshouses and a schoolroom of 1840 on the island between the two roads above the church: slate rubble, three storeys to the lower road, slate-hung at its south end, a hipped roof. One building: the terrace rule does not cut it.',
+    extras: (h, ring) => [brickHeads(ring, 270, h, 0x9a5a45), brickHeads(ring, 90, h, 0x9a5a45), archways(ring, 270, h, [0.25, 0.5, 0.75], 0x9a5a45), brickStack([60.7, -6.2], 90, h.top - 1.4, h.top + 1.3, 1.2), brickStack([60.7, 10.4], 90, h.top - 1.4, h.top + 1.3, 1.2), brickStack([62.4, 2.0], 0, h.eaves - 0.2, h.top + 1.1, 1.0)],
+    note: '(kingswear7) Red brick flat arches to every opening, three plain recessed archways to the lower road (which wall and which floor are estimated) and brick stacks at the ends and the middle of the back, as the entry says. Five almshouses and a schoolroom of 1840 on the island between the two roads above the church: slate rubble, three storeys to the lower road, slate-hung at its south end, a hipped roof. One building: the terrace rule does not cut it.',
   },
   {
     k: 3820,
@@ -874,7 +920,7 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     datum: 13.2,
     eaves: 19.0,
     top: 22.2,
-    extras: (h, ring) => [gablesOver(ring, 326, h, 6, 1.5, RUBBLE), porches(ring, 326, h, [0.085, 0.335, 0.665, 0.915], h.datum, 1.2, RUBBLE)],
+    extras: (h, ring) => [gablesOver(ring, 326, h, 6, 1.5, RUBBLE), porches(ring, 326, h, [0.085, 0.335, 0.665, 0.915], h.datum, 1.2, RUBBLE), brickHeads(ring, 326, h, 0xe6e2d8, true)],
     note: 'Six coastguard cottages of 1866 above Waterhead Creek: stone rubble with dressed quoins, slate-hung ends, a steep slate roof with a gable over each first-floor window and four gabled porches. The data stands them 2.4 m above the bank before them; they are let down to a few steps above it.',
   },
   {
@@ -912,6 +958,29 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     datum: 2.6,
     extras: (h, _ring, i) => (i === 0 ? [brickStack([12.9, -29.8], 164, h.datum - 0.6, h.top + 1.0, 0.9), brickStack([14.75, -35.2], 164, h.datum - 0.6, h.top + 1.0, 0.9)] : [brickStack([16.35, -48.1], 162, h.top - 1.4, h.top + 1.1, 0.8)]),
     note: 'Two whitewashed ranges end to end on the sea wall between the slip and Kittery Court: gabled, two storeys to the north with its stacks on the landward side, lower to the south (the sheets of about 1904 and 1960; the photograph of 1928).',
+  },
+  // (kingswear7) The tall house over the Square, from the same photograph.
+  {
+    k: 3509,
+    at: [48, 17],
+    name: 'The tall house over the Square, Kingswear',
+    entry: '-',
+    front: { finish: FINISH.paint, wall: WHITE, flags: FLAG.plinth | FLAG.sixPane },
+    side: { finish: FINISH.paint },
+    also: [{ faces: 262 }],
+    extras: (h, ring) => [0.2, 0.5, 0.8].map((f) => dormer(ring, 262, f - 0.075, f + 0.075, h, WHITE, h.roof)),
+    note: 'White, under a steep dark roof with three dormers to the river, in the air photograph of 1928 (a mansard there; drawn as the steep hip the data has). It was bare rubble by the rule.',
+  },
+  // (kingswear7) The Mill at Mill Bay Cove, which the data calls the Folly.
+  {
+    k: 3961,
+    at: [1216, -534],
+    name: 'The Mill at Mill Bay Cove, Kingswear',
+    entry: '1308899',
+    front: { finish: FINISH.rubble, wall: RUBBLE, flags: FLAG.noBoard },
+    side: { finish: FINISH.rubble },
+    extras: (h, ring) => [battlements(ring, h, 0x7d776c), { kind: 'turret', at: [1212.2, -530.4], radius: 1.5, sides: 12, fromM: h.datum - 3, toM: h.eaves + 2.2, walls: 0x7d776c }],
+    note: 'An old limekiln made into a mill and boat house as a sham castle: slate rubble, battlements and a round turret. Its two round towers are drawn on the outline the data has, a square one.',
   },
   // (kingswear7) The Square's long white range, from the same photograph.
   {

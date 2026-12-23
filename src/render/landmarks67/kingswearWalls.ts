@@ -8,9 +8,10 @@
 import * as THREE from 'three';
 import { KIT_FACE, type Kit } from '../landmarks';
 import { GARDEN_BRICK, GARDEN_WALLS, GARDEN_WALL_HALF, KITTERY_DOORWAY, PRIORY_GATEWAY, type GardenWall } from '../kingswearShore';
+import { STREET_WALL, STREET_WALLS } from '../layout67/kingswearStreetWalls';
 import { Front } from './front';
 
-const C = { foot: 0x7b4c3b, coping: 0x8c8378, rubble: 0x9a9284, sandstone: 0xb08a72, stone: 0xb9b2a3 } as const;
+const C = { foot: 0x7b4c3b, coping: 0x8c8378, rubble: 0x9a9284, slate: 0x857f74, sandstone: 0xb08a72, stone: 0xb9b2a3 } as const;
 /** A wall is built in lengths of about this, each level, stepping where the ground rises. */
 const LENGTH = 2.6;
 const COPING = 0.1;
@@ -130,8 +131,38 @@ function kitteryDoorway(kit: Kit, ground: Ground): void {
   F.box(kit.thin, u, spring + r - 0.02, 0, 0.18, 0.34, 0.5, C.stone);
 }
 
+/** A box from u0 to u1 of a front whose top and foot slope with it. */
+function sloped(kit: Kit, F: Front, foot: readonly [number, number], top: readonly [number, number], thick: number, hex: number, over = 0): void {
+  const g = new THREE.BoxGeometry(F.length + over * 2, 1, thick);
+  const p = g.getAttribute('position');
+  for (let i = 0; i < p.count; i++) {
+    const end = p.getX(i) > 0 ? 1 : 0;
+    p.setY(i, p.getY(i) > 0 ? top[end] : foot[end]);
+  }
+  kit.add(g, F.m(F.length / 2, 0, 0), hex);
+}
+
+/** The hill roads' garden walls: rubble under a rough coping, following the road's fall. */
+function streetWalls(kit: Kit, ground: Ground): void {
+  const plain = kit.surface;
+  for (const { line } of STREET_WALLS) {
+    for (let i = 1; i < line.length; i++) {
+      const [a, b] = [line[i - 1]!, line[i]!];
+      const F = new Front([a[0], a[1]], [b[0], b[1]]);
+      // Down to the lowest ground beside it: on the lower side of a road it holds the road up.
+      const low = (p: readonly [number, number, number]) => Math.max(p[2] - 4, Math.min(p[2], ground(p[0], p[1]), ground(p[0] + F.oe, p[1] + F.on), ground(p[0] - F.oe, p[1] - F.on))) - 0.4;
+      const at = (p: readonly [number, number, number]) => p[2] + STREET_WALL.height;
+      kit.surface = KIT_FACE.rubble;
+      sloped(kit, F, [low(a), low(b)], [at(a), at(b)], STREET_WALL.thick, C.slate, 0.02);
+      kit.surface = plain;
+      sloped(kit, F, [at(a), at(b)], [at(a) + 0.12, at(b) + 0.12], STREET_WALL.thick + 0.08, C.coping, 0.02);
+    }
+  }
+}
+
 export function buildKingswearWalls(kit: Kit, ground: Ground): void {
   for (const w of GARDEN_WALLS) wall(kit, w, ground);
+  streetWalls(kit, ground);
   prioryGateway(kit, ground);
   kitteryDoorway(kit, ground);
 }

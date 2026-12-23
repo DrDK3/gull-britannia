@@ -66,7 +66,7 @@ export interface GardenWall {
 }
 
 export const GARDEN_WALLS: readonly GardenWall[] = [
-  { what: "the Priory's garden, along Priory Street and round to the gateway", line: [[20.0, -12.2], [19.95, -3.0], [19.35, 3.0], [18.6, 11.9], [24.2, 13.9]], height: 2.4, face: 'brick' },
+  { what: "the Priory's garden, along Priory Street and round to the gateway", line: [[20.7, -12.3], [20.5, -8.0], [20.2, -3.0], [19.45, 3.0], [18.6, 11.9], [24.2, 13.9]], height: 2.4, face: 'brick' },
   { what: "the Priory's garden, from the gateway up to the wing", line: [[27.6, 15.05], [29.4, 15.6], [31.2, 7.0], [33.0, -5.2]], height: 2.4, face: 'brick' },
   { what: "the Priory's ground, south of the house", line: [[24.6, -20.6], [26.6, -30.5], [27.6, -36.0]], height: 2.2, face: 'brick' },
   { what: "the sea-wall house's yard, along the slip", line: [[0.35, -23.75], [11.2, -21.95], [13.4, -21.6]], height: 2.2, face: 'brick', foot: 2.6 },

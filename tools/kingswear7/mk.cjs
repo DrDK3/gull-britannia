@@ -31,6 +31,14 @@ const views = [
   ['square', [5, 48, 12], [40, 28, 6]],
   ['church', [90, 20, 34], [55, -5, 18]],
   ['shore', [40, -150, 26], [90, -80, 12]],
+  // Beacon Road, the road above it and the contour road; the almshouses; the house with the dormers over the Square.
+  ['beacon', [95, -110, 34], [110, -40, 12]],
+  ['beacon_street', [70, -46, 19], [112, -72, 16]],
+  ['upper', [110, -22, 34], [170, -30, 39]],
+  ['contour', [150, -20, 70], [180, 10, 52]],
+  ['almshouses', [36, -6, 27], [60, 2, 20]],
+  ['dormers', [4, 6, 21], [48, 17, 12]],
+  ['mill', [1180, -575, 22], [1216, -534, 9]],
   ['hill', [-60, -40, 70], [120, -10, 32]],
 ];
 const pick = only ? views.filter(([n]) => only.split(',').includes(n)) : views;

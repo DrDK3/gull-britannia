@@ -1007,7 +1007,7 @@ export const KINGSWEAR_OLD_HOUSES: readonly { at: Pt; k: number; what: string; p
     k: 3516,
     what: 'The Priory: the main range behind the Yacht Club, hipped, and the wing at its north-east corner, higher up the bank',
     parts: [
-      { a: [20.0, -16.85], b: [33.8, -14.15], w: 8.6, eaves: 5.8, roof: 'h', pitch: 40, floors: 2 },
+      { a: [20.8, -16.7], b: [33.8, -14.15], w: 8.6, eaves: 5.8, roof: 'h', pitch: 40, floors: 2 },
       { a: [36.4, -15.6], b: [34.9, -6.2], w: 5.4, base: 2.2, eaves: 4.6, roof: 'h', pitch: 40, floors: 2 },
     ],
   },
