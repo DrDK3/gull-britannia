@@ -104,11 +104,12 @@ Lists: posts 5 of 214, cars 3 of 309 (heights and tilts; none moved in plan), ar
   branch (a1c8cf0): here all five pass; there the 20 s one fails (a car at (-267, 721)). So one round in six brushes
   something on either ground: the fault is older than this work, and the bake re-deals which second shows it. I have not
   touched the play or the test. **The lead will meet it after the bake.**
+- After merging `origin/main` (6d3c685): type check, lint and build exit 0; `tests/fabric`, contour, monuments, solids and File 5's
+  pilot, 125 passed. The bake, the other flights, the pictures and the budget are from before that merge.
 - Budget (`tools/budget.cjs`), calls unchanged, triangles before and after, all under the suite's caps: roofs view 8.55 to 8.56 M on Balanced and
   3.53 to 3.54 M on Smooth; File 6's opening 13.34 to 13.36 M and 3.78 to 3.79 M. The geometry takes 2 to 3 MB more. Load time was
   not measured, nor was any browser suite run here.
-- Pictures, before on the left: `docs/screenshots/hollows/`, seven places on both presets (`high`, `smooth`), all looked at but for some of
-  the Smooth ones. The hairpin's are taken with the woods hidden, as nothing of it is seen through them.
+- Pictures, before on the left: `docs/screenshots/hollows/`, seven places on both presets (`high`, `smooth`), all looked at. The hairpin's are taken with the woods hidden, as nothing of it is seen through them.
 
 ## Pins moved
 
