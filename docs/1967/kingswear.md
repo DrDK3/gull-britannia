@@ -33,6 +33,18 @@ sources are silent or disagree), **(E)** estimated (a size or colour judged, not
 - **Inns.** Pub-history directories (pubwiki, via search) list the Ship Inn and the Steam Packet Inn among Kingswear's
   houses, the Ship on Higher Street by the church (licensees from 1830), the Steam Packet at 3 Fore Street. The Food
   Standards Agency's geocode for the Ship Inn is 50.34864 N, 3.57241 W, which is (70, 70) here (a postcode's point).
+- **Where the Steam Packet is (23 December 2026; the owner: "the steampacket in Kingswear is in the wrong place").**
+  The board first hung on the corner house at the foot of Fore Street, (41, 50.5), from the address "3 Fore Street"
+  alone. Three positions found by search, read for what each is and nothing copied: a pub guide's 50.348834 N,
+  3.572116 W and a travel guide's 50.34883 N, 3.57213 W, both (90.7, 91.7) here; the open map's own point for the
+  inn, 50.34886 N, 3.57198 W, which is (100.4, 94.6). Two others are a postcode's point and lie further up the hill
+  ((159, 131) and (155, 119)). The same pages describe it as "above Kingswear railway station", 50 metres from the
+  station, with a terrace looking over the station and the river. The two close points fall 10 m apart in the long
+  terrace on the hill side of Fore Street that faces the station, about 60 m up from the Square; the 25-inch sheet
+  of about 1904 and the six-inch of about 1960 both show that row standing (neither has "Inn" or "P.H." lettered
+  where it can be read). The inn is drawn as the one house of that row between the two points. **E**: which house
+  to within one, since the row is cut into houses by rule and not by its real party walls; that it was the inn in
+  1967 rests on the directories' long run of licensees at 3 Fore Street.
 
 ## 1. The track plan
 
@@ -99,7 +111,7 @@ changed only the buildings named here.
 | --- | --- | --- |
 | St Thomas of Canterbury | Drawn as itself (a landmark entry): nave and chancel of 1847 in limestone rubble under slate (ridge 21.3 m, eaves 17.3 m), and the short medieval tower of slate rubble at the west end, embattled, 13.5 m, where the 1904 sheet hatches it; arched windows along the nave. Was: a flat-topped block 10 m high. | V materials and tower (list entry 1108544 via the verified research); tower's place V (1904 sheet); heights, parapet, windows E |
 | Ship Inn, Higher Street | A plain painted board, SHIP INN, on the footprint at (76, 56) beside the church, facing Higher Street | V the inn and its street; the footprint A |
-| Steam Packet Inn, Fore Street | A plain painted board, STEAM PACKET INN, on the footprint at (41, 50.5) at the foot of Fore Street | V the inn and its street; the footprint A |
+| Steam Packet Inn, Fore Street | A plain painted board, STEAM PACKET INN, with its hanging sign and lamp, on one house of the row on the hill side of Fore Street facing the station, at about (95, 93) (`STEAM_PACKET`, `src/render/landmarks67/inns.ts`) | V the inn and its street; the house E (three map positions, above) |
 | Royal Dart Hotel, the yacht club, the Lower Ferry slip | Unchanged (earlier rounds) | V |
 | The chapel, the school, the smithy | On the pre-1928 sheet: a chapel at about (290, 200), a school at about (350, 240) and a smithy at about (200, 175). Not drawn as themselves (time); their footprints are today's houses' | A |
 | Later buildings | The marina's buildings, Marina View Apartments and the Hoodown depot were already taken out (layout and earlier rounds). No other post-1967 building was found at Kingswear's centre | V/A |

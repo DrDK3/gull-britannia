@@ -113,8 +113,8 @@ describe('Kingswear in 1967', () => {
   });
 
   it('puts a name board in the blank band between two rows of windows', () => {
-    // The Steam Packet's first board lay across its windows: it hung 3 m above the building's lowest corner, and the
-    // house's storeys are counted from its street.
+    // The board on the corner house at the foot of Fore Street (once taken for the Steam Packet) lay across its
+    // windows: it hung 3 m above the building's lowest corner, and the house's storeys are counted from its street.
     for (const datum of [5.2, 7.1, 13.7]) {
       for (const storey of [2.4, 2.8, 3.1]) {
         for (const ground of [datum - 5.3, datum - 2.5, datum - 0.4, datum + 0.3]) {
@@ -135,7 +135,7 @@ describe('Kingswear in 1967', () => {
     const y = boardFoot({ datum: 5, storey: 2.8, eaves: 11 }, 5);
     expect(y).toBeGreaterThan(5 + HEAD_F * 2.8);
     expect(y! + 0.62).toBeLessThan(5 + (1 + SILL_F) * 2.8);
-    // The Steam Packet as the town draws it: storeys from Fore Street behind it (9.4 m), the pavement in front at 5.6 m.
+    // That corner house as the town draws it: storeys from Fore Street behind it (9.4 m), the pavement in front at 5.6 m.
     // The board goes between the two rows of windows on that front, the upper of which is the datum's own.
     const sp = boardFoot({ datum: 9.4, storey: 2.8, eaves: 12.3 }, 5.58);
     expect(sp).toBeGreaterThan(9.4 - 2.8 + HEAD_F * 2.8);

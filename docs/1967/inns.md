@@ -15,7 +15,7 @@ The research's list of licensed houses is `research_notes/Dartmouth and the Dart
 | Commercial Hotel, Victoria Road | (−505, 362) | Today's Windjammer (audit, medium confidence) | Board; a lettered sign, HOTEL; lamp; blackboard |
 | Dartmouth Arms, Bayard's Cove | (−333, 89) | No dated source | Board; a ship on a shield; lamp; blackboard |
 | Ship in Dock, Ridge Hill | (−303, 709) | One promotional source ("since 1656") | Board; a hull shored in a dry dock; lamp; blackboard |
-| Steam Packet Inn, Kingswear | (41, 50) | `docs/1967/kingswear.md` §3 | Board; a paddle packet; lamp; blackboard |
+| Steam Packet Inn, Kingswear | (95, 93): one house of the Fore Street row facing the station (moved from the corner house at (41, 50) on the owner's word, 23 December, O-84) | `docs/1967/kingswear.md` §3 | Board; a paddle packet; lamp; blackboard |
 | Ship Inn, Kingswear | (76, 56) | The same; which outline is the inn is still unsettled (D57) | Board; a ship of three masts; lamp; blackboard |
 | Seven Stars, Smith Street | landmark | The oldest house in the town | Its own model and sign (`oldtown.ts`) |
 | George & Dragon, Mayor's Avenue | (−393, 537) | A public house since 1823 | Its own sign and the garrison's notice (`george.ts`, O-66) |

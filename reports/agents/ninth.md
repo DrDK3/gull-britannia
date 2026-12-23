@@ -1,6 +1,6 @@
 # Agent `ninth`: the ninth review's rows in the game's logic
 
-Brief: `reports/agents/briefs/ninth.md`. Branch `agent/ninth`, from `lead/small22` 6ab871c, `origin/main` 7835bc8
+Brief: `reports/agents/briefs/ninth.md`. Branch `agent/ninth`, from `lead/small22` 6ab871c, `origin/main` 6b132fd
 merged in. No scenery, no ground, no bake, no dependency.
 
 | Item | State |

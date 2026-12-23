@@ -634,7 +634,7 @@ export const GARRISON_MOTORS: readonly MotorAsk[] = [
   { id: 'gaz66', at: 'here', e: -351.5, n: 1192, yawDeg: 120, why: 'Sandquay’s post: on the yard’s hard, inside the gate and clear of the road' },
   // On the level patch before the church's west door, nose to the lane: at (54, 54), heading 210, as first planned, its
   // port side stood 0.6 m into the churchyard's bank.
-  { id: 'gaz69', at: 'here', e: 55.25, n: 55, yawDeg: 270, why: 'Kingswear’s post: on the level behind the Steam Packet, up from the sandbags' },
+  { id: 'gaz69', at: 'here', e: 55.25, n: 55, yawDeg: 270, why: 'Kingswear’s post: on the level behind the corner house at the foot of Fore Street, up from the sandbags' },
   // Gull Britannia: (battery, O-54) the missile battery on the hill (src/gull/game/battery.ts S75_SITE, 22 m east and
   // 26 m west of its middle): the lorry that draws the transloaders, by the track beside the generators, and a box
   // body by the control cabins. Each on the open field inside the wire, clear of every piece of the battery.

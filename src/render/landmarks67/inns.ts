@@ -26,9 +26,14 @@
  * The Floating Bridge's bar by the slip stands with its floor 0.4 to 1 m under the ground about it in the data, so the
  * wall's rule draws no window and no door on it at all: it has a door under its name and a sash in every other bay
  * until its heights are put right at a bake (reports/backlog.md, O-69).
+ * Kingswear's Steam Packet is a house of a row drawn level up a rising street: where it stands the pavement is over
+ * a metre above the row's ground floor, so the wall's rule draws it no door and no ground-floor window. It has a door
+ * up from the pavement in the pier between its two windows (`door: 'pier'`) and a bar window either side of it, each
+ * stopped under the sills of the wall's own windows above (`SASH_UNDER_M`).
  */
 import * as THREE from 'three';
 import { baysFor } from '../fabric/bays';
+import { SILL_F } from '../fabric/streetFit';
 import { insideRing, type Kit } from '../landmarks';
 import { Front, ccw } from './front';
 import type { Placed, SignSpec } from './signs';
@@ -45,15 +50,19 @@ export interface InnSign {
   /** What is chalked on the blackboard by the wall: two or three short lines. */
   chalk: readonly string[];
   /**
-   * Joinery drawn on the front where the wall's own rule draws none: a door in the bay at the sign's end or in the
-   * middle bay, in this paint, and a sash in every other bay (`sashes`). The bays are the wall's own (fabric/bays.ts).
+   * Joinery drawn on the front where the wall's own rule draws none: a door in the bay at the sign's end, in the
+   * middle bay, or in the pier between the two middle bays (where the next floor's windows come down past a door's
+   * head), in this paint, and a sash in every other bay (`sashes`). The bays are the wall's own (fabric/bays.ts).
    */
-  joinery?: { door: 'end' | 'middle'; paint: number; sashes?: boolean };
+  joinery?: { door: 'end' | 'middle' | 'pier'; paint: number; sashes?: boolean };
 }
 
 /** The name painted out on the Dolphin's old board. */
 export const DOLPHIN_OLD_NAME = 'ROYAL UNION INN';
 export const DOLPHIN = { at: [-473, 444] as [number, number], face: 250, text: 'THE DOLPHIN' } as const;
+
+/** Kingswear's Steam Packet Inn: a point inside its house of the Fore Street row, and the bearing its front faces. */
+export const STEAM_PACKET = { at: [95.6, 91.0] as [number, number], face: 325, text: 'STEAM PACKET INN' } as const;
 
 /** The landlord's notice beside the Dolphin's door. */
 export const DOLPHIN_NOTICE: SignSpec = {
@@ -78,7 +87,12 @@ export const INN_SIGNS: readonly InnSign[] = [
   { text: 'COMMERCIAL HOTEL', at: [-505, 362], face: 340, picture: 'hotel', chalk: ['LUNCHEONS', 'BEDS', 'TRAVELLERS WELCOME'] },
   { text: 'DARTMOUTH ARMS', at: [-333, 89], face: 60, picture: 'ship-shield', chalk: ['CRAB', 'MACKEREL', 'CIDER'] },
   { text: 'SHIP IN DOCK', at: [-303, 709], face: 0, picture: 'dock', chalk: ['YARD DINNERS', '12 TO 2'] },
-  { text: 'STEAM PACKET INN', at: [41.0, 50.5], face: 315, picture: 'packet', chalk: ['TRAIN TEAS', 'BEDS'] },
+  // Gull Britannia: (the lead; owner, 23 Dec 2026, O-84) "the steampacket in Kingswear is in the wrong place". It hung
+  // on the corner house at the foot of Fore Street, from the address alone. The open map's own point for the inn, a
+  // pub guide's and a travel guide's all fall in the terrace on the hill side of Fore Street that faces the station,
+  // 60 m up from the Square (docs/1967/kingswear.md §3): the house of that row between the two points (E: which
+  // house of the row to within one; the row is cut by rule, not by its real party walls).
+  { ...STEAM_PACKET, picture: 'packet', chalk: ['TRAIN TEAS', 'BEDS'], joinery: { door: 'pier', paint: 0x1c2b3f, sashes: true } },
   { text: 'SHIP INN', at: [76.1, 56.2], face: 315, picture: 'ship', chalk: ['CRAB', 'CIDER', 'QUIZ FRIDAY'] },
 ];
 
@@ -97,6 +111,17 @@ const BRASS = 0xb9953f;
 /** A drawn door's leaf (m) and a drawn sash (its sill over the ground, its height at the most and the least). */
 export const JOINERY_DOOR = { w: 0.9, h: 1.98, step: 0.1 } as const;
 export const JOINERY_SASH = { w: 1.05, sill: 0.85, h: 1.25, least: 0.8 } as const;
+/** A drawn sash's head stops this far (m) under the sills of the wall's own windows over it. */
+export const SASH_UNDER_M = 0.25;
+
+/**
+ * The sills (m ODN) of the lowest row of the wall's own windows that stands whole over ground at `g`: the wall draws
+ * no window whose sill the ground has reached (src/render/fabric/facade.ts), so a drawn sash goes under this row.
+ */
+export function rowOver(lines: { datum: number; storey: number }, g: number): number {
+  const k = Math.ceil((g + 0.3 - lines.datum) / lines.storey - SILL_F);
+  return lines.datum + (k + SILL_F) * lines.storey;
+}
 
 /**
  * The board hangs square to the wall: its picture is `wide` across (out from the wall) and `high`, its middle `out`
@@ -107,6 +132,54 @@ export const JOINERY_SASH = { w: 1.05, sill: 0.85, h: 1.25, least: 0.8 } as cons
 export const SIGN = { wide: 0.95, high: 0.86, out: 0.62, drop: 0.2, clear: 2.3, arm: 1.35, low: 1.95 } as const;
 /** The name board's height (./kingswearYard.ts BOARD.h). */
 const BOARD_H = 0.62;
+
+/**
+ * A house of a terrace as the town's builder draws it (src/render/fabric/terrace.ts House): its outline
+ * counter-clockwise, which of its edges are cuts between two houses, its base and its own storey lines.
+ */
+export interface TerraceHouse {
+  ring: readonly (readonly [number, number])[];
+  cut: readonly boolean[];
+  base: number;
+  lines: { datum: number; storey: number; eaves: number };
+}
+
+/** A row's wall may turn by a hand along one house's front: vertices this far (m) off the front's line are on it. */
+export const FRONT_BULGE_M = 0.15;
+
+/**
+ * The street front of one house of a row, as two points in the outline's order (so that a Front built on them faces
+ * out): the longest run of its own walls (not cuts) that face within 60° of `faceDeg` and lie in one line to within
+ * FRONT_BULGE_M, set out to the outermost vertex of the run, so that nothing hung on it is behind the wall. An inn
+ * that is one house of a terrace hangs its board, sign and lamp on this, not across its neighbours.
+ */
+export function houseFront(h: TerraceHouse, faceDeg: number): [[number, number], [number, number]] | undefined {
+  const n = h.ring.length;
+  const faces = (i: number) => {
+    if (h.cut[i]) return false;
+    const F = new Front(h.ring[i]!, h.ring[(i + 1) % n]!);
+    const az = (Math.atan2(F.oe, F.on) * 180) / Math.PI;
+    return Math.abs(((az - faceDeg + 540) % 360) - 180) < 60;
+  };
+  let best: { a: number; len: number; out: number; F: Front } | undefined;
+  for (let i = 0; i < n; i++) {
+    if (!faces(i)) continue;
+    for (let k = 1; k <= n - 1 && faces((i + k - 1) % n); k++) {
+      const F = new Front(h.ring[i]!, h.ring[(i + k) % n]!);
+      let out = 0;
+      let ok = true;
+      for (let j = 1; j < k; j++) {
+        const v = F.uv(...(h.ring[(i + j) % n]! as [number, number]))[1];
+        if (Math.abs(v) > FRONT_BULGE_M) ok = false;
+        out = Math.max(out, v);
+      }
+      if (!ok) break;
+      if (F.length >= 3 && (!best || F.length > best.len)) best = { a: i, len: F.length, out, F };
+    }
+  }
+  if (!best) return undefined;
+  return [best.F.en(0, best.out), best.F.en(best.len, best.out)];
+}
 
 /** The front the name board is on: the longest wall within 60° of the bearing that is not against a neighbour. */
 export function innFront(ring: readonly (readonly [number, number])[], faceDeg: number, hidden?: (e: number, n: number) => boolean): Front | undefined {
@@ -342,6 +415,18 @@ function sashOn(kit: Kit, F: Front, u: number, sill: number, h: number): void {
   F.box(kit.thin, u, sill - 0.13, 0.06, w + 0.3, 0.07, 0.12, STEP);
 }
 
+/**
+ * An inn's own house of a row: its street front (houseFront), its eaves, its storey lines, and what is drawn under
+ * foot before it (the pavement, which is a hand to a foot over the ground it lies on: a door stood on the ground
+ * alone was sunk in the paving).
+ */
+export interface InnHouse {
+  front: [[number, number], [number, number]];
+  eaves: number;
+  lines?: { datum: number; storey: number };
+  ground?: (e: number, n: number) => number;
+}
+
 export interface InnSite {
   r: readonly (readonly [number, number])[];
   b: number;
@@ -371,14 +456,18 @@ export function buildInnSigns<B extends InnSite>(
   ground: (e: number, n: number) => number,
   boardFeet: (text: string) => number | undefined,
   eavesOf?: (b: B) => number | undefined,
+  /** The inn's own house where its outline is drawn as a row of houses: its front (./inns.ts houseFront) and eaves. */
+  houseOf?: (b: B, inn: InnSign) => InnHouse | undefined,
 ): InnSignPlaced[] {
   const done: InnSignPlaced[] = [];
   for (const inn of INN_SIGNS) {
     const site = buildings.find((b) => insideRing(b.r, inn.at[0], inn.at[1]));
     if (!site) continue;
     const hidden = (e: number, n: number) => buildings.some((x) => x !== site && insideRing(x.r, e, n));
-    const F = innFront(ccw(site.r), inn.face, hidden);
+    const own = houseOf?.(site, inn);
+    const F = own ? new Front(own.front[0], own.front[1]) : innFront(ccw(site.r), inn.face, hidden);
     if (!F) continue;
+    const foot = own?.ground ?? ground;
     const L = F.length;
     // The end of the front the sign hangs at: the one whose board, 1.1 m out over the street, is over no neighbour.
     // It hangs clear of the name board's end: 1.2 m in from the corner on a long front, a foot in on a short one
@@ -387,8 +476,8 @@ export function buildInnSigns<B extends InnSite>(
     const ends = [inFrom, L - inFrom];
     const u = ends.find((x) => !hidden(...F.en(x, SIGN.out + SIGN.wide / 2))) ?? ends[0]!;
     const other = u === ends[0] ? ends[1]! : ends[0]!;
-    const gFoot = ground(...F.en(u, 0.8));
-    const eaves = eavesOf?.(site);
+    const gFoot = foot(...F.en(u, 0.8));
+    const eaves = own?.eaves ?? eavesOf?.(site);
     let y = Math.max(gFoot + SIGN.clear, (boardFeet(inn.text) ?? site.b + 2.95) - SIGN.drop);
     let arm = y + SIGN.arm;
     if (eaves !== undefined && arm > eaves - 0.12) {
@@ -398,7 +487,7 @@ export function buildInnSigns<B extends InnSite>(
     }
     hang(kit, F, u, y, arm, inn.picture, signs);
     // The lamp at the front's other end, under the eaves.
-    const gLamp = ground(...F.en(other, 0.6));
+    const gLamp = foot(...F.en(other, 0.6));
     const lantern = Math.min(Math.max(gLamp + 2.7, y + 0.6), (eaves ?? Infinity) - 0.5);
     if (!hidden(...F.en(other, 0.7))) lamp(kit, F, other, lantern);
     // Drawn joinery: the door in its bay, a sash in every other bay under the name board, the blackboard by the door.
@@ -410,19 +499,22 @@ export function buildInnSigns<B extends InnSite>(
     let sashes = 0;
     let doorU: number | undefined;
     if (inn.joinery && bays) {
-      const bay = inn.joinery.door === 'middle' ? Math.floor(bays / 2) : u < L / 2 ? 0 : bays - 1;
-      const ud = (bay + 0.5) * bw;
+      const bay = inn.joinery.door === 'end' ? (u < L / 2 ? 0 : bays - 1) : Math.floor(bays / 2);
+      const ud = inn.joinery.door === 'pier' && bays > 1 ? Math.round(bays / 2) * bw : (bay + 0.5) * bw;
       doorU = ud;
-      const gD = Math.max(...[-0.45, 0, 0.45].map((d) => ground(...F.en(ud + d, 0.3))));
+      const gD = Math.max(...[-0.45, 0, 0.45].map((d) => foot(...F.en(ud + d, 0.3))));
       door(kit, F, ud, gD, inn.joinery.paint);
       const [de, dn] = F.en(ud, 0);
       doorAt = { e: Math.round(de * 10) / 10, n: Math.round(dn * 10) / 10, g: Math.round(gD * 100) / 100 };
       if (inn.joinery.sashes) {
         for (let k = 0; k < bays; k++) {
-          if (k === bay) continue;
+          if (k === bay && ud === (bay + 0.5) * bw) continue;
           const us = (k + 0.5) * bw;
-          const sill = Math.max(...[-0.5, 0.5].map((d) => ground(...F.en(us + d, 0.3)))) + JOINERY_SASH.sill;
-          const h = Math.min(JOINERY_SASH.h, (by ?? Infinity) - 0.2 - sill);
+          const gs = Math.max(...[-0.5, 0.5].map((d) => foot(...F.en(us + d, 0.3))));
+          const sill = gs + JOINERY_SASH.sill;
+          // Under the name board, and under the wall's own windows where a floor of them stands over this one.
+          const under = own?.lines ? rowOver(own.lines, gs) - SASH_UNDER_M : Infinity;
+          const h = Math.min(JOINERY_SASH.h, (by ?? Infinity) - 0.2 - sill, under - sill);
           if (h < JOINERY_SASH.least) continue;
           sashOn(kit, F, us, sill, h);
           sashes++;
@@ -430,7 +522,7 @@ export function buildInnSigns<B extends InnSite>(
       }
     }
     const boardU = doorU === undefined ? u + inward * 0.9 : inn.joinery?.door === 'end' ? doorU + inward * 1.95 : doorU - inward * 1.05;
-    blackboard(kit, F, boardU, ground(...F.en(boardU, 0.3)), inn.chalk, signs);
+    blackboard(kit, F, boardU, foot(...F.en(boardU, 0.3)), inn.chalk, signs);
     if (inn.text === DOLPHIN.text) {
       // The old board, painted out, behind the new one: it was longer, and its first and last letters still show
       // through the paint at each end (the new board's own box hides the rest).
@@ -441,7 +533,7 @@ export function buildInnSigns<B extends InnSite>(
       }
       // The landlord's notice beside the door, at eye height.
       const un = doorU !== undefined ? doorU + inward * 1.01 : u < L / 2 ? Math.max(1.0, L - 2.4) : Math.min(L - 1.0, 2.4);
-      const gN = ground(...F.en(un, 0.5));
+      const gN = foot(...F.en(un, 0.5));
       F.box(kit.thin, un, gN + 1.33, 0.01, DOLPHIN_NOTICE.w + 0.04, DOLPHIN_NOTICE.h + 0.04, 0.02, 0x3a3a34);
       signs.push({ spec: { ...DOLPHIN_NOTICE }, m: F.m(un, gN + 1.35 + DOLPHIN_NOTICE.h / 2, 0.025) });
     }
