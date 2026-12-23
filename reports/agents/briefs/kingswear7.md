@@ -86,6 +86,17 @@ house and its walls have entries of their own. Read Kingswear's whole parish lis
 once (it serves automated readers; historicengland.org.uk refuses them: do not retry it) and keep the index of it in
 your research: number, grade, name, the game's building, and whether it is drawn to its entry.
 
+What the lead has read so far (check it): the index (`docs/1967/listed-index.md`) puts the gateway's point at
+(23, 23) in the game's frame, 3 m from building 3515 (23.7 by 14.2 m), so the Priory is that outline or the next one
+south of it. The entry, in substance: a round-arched gateway of about the sixteenth century in sandstone, chamfered,
+with a ball finial over it, in a short length of stone rubble wall at the entrance to the Priory's garden.
+
+**Stone or brick.** The list's words for both houses' listed lengths of wall are stone rubble (with a brick arch at
+Kittery Court); the owner's word for both walls is brick. Both can be true: the listed lengths are the oldest pieces
+of longer boundaries. Build each listed piece as its entry has it, and the rest of each boundary in old brick as the
+owner has it, and put a picture of each wall under "For the owner" with one question: brick all the way, or stone
+with brick about the gateways?
+
 Then draw the house after its record (walling, roof, storeys, chimneys: one line of `listed.ts` if the builder's
 rule can carry it, a landmark of its own if it cannot), and **the wall round it**: old red brick, as the owner has
 it, along Priory Street and round its ground on the lines the sheets draw, with its gateway where the entry puts it.
@@ -103,7 +114,9 @@ carriage's gangway is).
 
 South of the club the game has `rdyc-south` on the sea wall at (15, −39) ("white-rendered houses … behind its
 pontoon", from photographs of 2026) and, 18 m further east, Kittery Court (building 3510, list entry 1308826, drawn
-as its two ranges). Work out from the sheets which of these stood in 1967, and which is "the house to the right …
+as its two ranges; the entry includes "wall and gateway adjoining north west": in substance a length of stone rubble
+garden wall with an eighteenth-century round-arched doorway in brick, with a keystone and moulded stone imposts).
+Work out from the sheets which of these stood in 1967, and which is "the house to the right …
 an old house with an old brick wall": the first old house south of the slip. Kittery Court's entry is in the fifth
 pass's research; check the game against every clause of it again, and against its boundary to the street and to the
 river. If `rdyc-south`'s outline is not on the sheet of about 1960, it does not stand in 1967: take it out by its
