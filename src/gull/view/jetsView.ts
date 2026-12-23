@@ -190,7 +190,7 @@ export const METAL_SHARE = 0.55;
 /** The glow in a jet pipe after dark: how far in it lies (m), and its colour at its brightest. It is steady.
  * Like the navigation lights it waits on the mission's `darkness`, which no file with jets has yet (File 6 alone, a gale). */
 const GLOW_IN = 1.15;
-const GLOW_COLOUR = new THREE.Color(0.5, 0.13, 0.03);
+const GLOW_COLOUR = new THREE.Color(0.1, 0.022, 0.006);
 
 /** One aircraft's place in the view: as itself near to, plain beyond JET_FAR_M. */
 interface Slot {
