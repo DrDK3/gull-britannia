@@ -796,6 +796,23 @@ export interface SeaSample {
 /** Gull Britannia: the far sea's ring (m from the eye): from inside the near mesh's rim (1,800 m) to past the far plane. */
 export const FAR_SEA_FROM_M = 1700;
 export const FAR_SEA_TO_M = 28000;
+/** Gull Britannia: the near mesh's rim (m from the eye). */
+export const NEAR_SEA_RIM_M = 1800;
+/** Gull Britannia: the near mesh's pieces round the eye. */
+export const NEAR_SEA_SEGMENTS = 200;
+/** Gull Britannia: how many straight pieces the far sea's ring has round the eye. */
+export const FAR_SEA_SEGMENTS = 60;
+
+/**
+ * Gull Britannia: (review 9, Z-5) the far sea, flat and facing up, centred on the eye: a ring that begins inside the
+ * near mesh's rim. No edge of it passes under the eye, and none lies on an axis or a diagonal (the quarter-segment
+ * turn: with sixty pieces a half turn put an edge on every diagonal, which tests/gull/farSea.test.ts found).
+ */
+export function farSeaGeometry(): THREE.BufferGeometry {
+  const far = new THREE.RingGeometry(FAR_SEA_FROM_M, FAR_SEA_TO_M, FAR_SEA_SEGMENTS, 3, Math.PI / (2 * FAR_SEA_SEGMENTS));
+  far.rotateX(-Math.PI / 2);
+  return far;
+}
 
 /** Concentric rings, dense near the centre (0.4 m) and sparse at the edge: the camera sits at the centre. */
 function polarGrid(rings: number, segments: number, r0: number, r1: number): THREE.BufferGeometry {
@@ -929,15 +946,14 @@ export class Water {
       stencilZFail: THREE.KeepStencilOp,
       stencilZPass: THREE.KeepStencilOp,
     });
-    this.mesh = new THREE.Mesh(polarGrid(170, 200, 0.4, 1800), this.material);
+    this.mesh = new THREE.Mesh(polarGrid(170, NEAR_SEA_SEGMENTS, 0.4, NEAR_SEA_RIM_M), this.material);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = WATER_ORDER;
     this.mesh.name = 'water';
     // Gull Britannia: (review 9, Z-5) the far sea is a ring that begins inside the near mesh's rim, not a 40 km sheet of
     // two triangles whose shared edge ran under the eye: looking exactly along that edge, a software renderer drew the
     // sheet over the whole river in one flat colour, boats and all. No edge of the ring is on an axis or a diagonal.
-    const far = new THREE.RingGeometry(FAR_SEA_FROM_M, FAR_SEA_TO_M, 60, 3, Math.PI / 60);
-    far.rotateX(-Math.PI / 2);
+    const far = farSeaGeometry();
     this.farMesh = new THREE.Mesh(far, this.material);
     // Beyond the near mesh (1.8 km), below the deepest trough so it never shows through the near sea.
     this.farMesh.position.y = -4;
