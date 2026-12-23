@@ -222,7 +222,8 @@ export function fileRecord(m: Mission, facts: RunFacts, r: Results): FileRecord 
   const lost = r.outcome === 'compromised';
   // (sitting) A second sitting has its own report: alternative 0 is the run lost (story/second.ts).
   const second = m.sitting === 2 ? secondOf(file) : undefined;
-  const alt = second ? (lost ? 0 : undefined) : rules?.intercept?.(m, facts, r);
+  // (File 4's alternative 1: home without touching the captain's chart.)
+  const alt = second ? (lost ? 0 : file === 'm4' && !(m as Mission4).chartEver ? 1 : undefined) : rules?.intercept?.(m, facts, r);
   const i = second?.intercept ?? story.intercept;
   const chosen = alt !== undefined ? i.alt?.[alt] : undefined;
   const body = chosen ? chosen.body : i.body;

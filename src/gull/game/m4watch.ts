@@ -25,7 +25,7 @@ import { ItemState } from './items';
 import type { Mission4 } from './m4';
 import { CHAIN, DECK, FLOOR, FRAME, PLANK, SPOT, STORES, JETTY } from './m4boat';
 import type { Npc, Prop, StealthDirector } from './mission';
-import { GENERIC_BARKS, M4_STORY, guardLines, pool, remark } from './story';
+import { GENERIC_BARKS, M4_STORY, guardLines, pool, remark, secondBark, secondOf } from './story';
 import { v3, type BoxSolid, type V3 } from './world';
 
 /** Crates to go down, and about how long each takes (s). */
@@ -67,6 +67,15 @@ export const LETTER_AT = { a: 8.4, c: -0.3 } as const;
  * bird. How long he takes to get up, how long he and the captain are about it (s), and where he stands to ask.
  */
 export const ASK = { rises: 1.2, asks: 6, at: { a: -7.2, c: 0.3 } } as const;
+/**
+ * (sitting, D174) The second sitting: six of the crates went down before tea; Kptlt Krull reads his valves, looks along
+ * the pipe run for the drip, and reads his gauge (s); Ilyin's letter is shorter; and the captain is longer at his chart,
+ * where he finds what the pipe has done to it this long after he gets there.
+ */
+export const SECOND_CRATES = 18;
+export const DRIP = { reads: 11, looks: 9, gauge: 8 } as const;
+export const LETTER_SHORT = { writes: 13, reads: 5, seals: 9 } as const;
+export const CHART = { periscope: 14, reads: 12, finds: 1.2 } as const;
 /** (walkout) He is at his table if within this of his place (m, in plan). */
 const AT_TABLE_M = 1.2;
 /** Borovsky's round: takes the crate at the plank, hands it down, watches the hatch. */
@@ -134,6 +143,8 @@ export class M4Watch implements StealthDirector {
 
   private setup(): void {
     const m = this.m;
+    const again = m.sitting === 2;
+    if (again) this.crates = SECOND_CRATES;
     // Pte Borovsky, the casing watch: the plank's end, the hatch, the hatch again with his mug.
     const b = new Guard('borovsky', 'Pte. Borovsky', m, m.rng);
     b.label = 'the casing watch';
@@ -201,8 +212,8 @@ export class M4Watch implements StealthDirector {
       return g;
     };
     this.chaikin = crew('chaikin', 'Capt. Chaikin', 'the captain', [
-      { ...at(SPOT.captain), yaw: BOW, wait: 16, anim: 'look_around', label: 'at the periscope, his eyes to it' },
-      { ...at(SPOT.chartTable), yaw: PORT, wait: 9, anim: 'read', label: 'at the chart table' },
+      { ...at(SPOT.captain), yaw: BOW, wait: again ? CHART.periscope : 16, anim: 'look_around', label: 'at the periscope, his eyes to it' },
+      { ...at(SPOT.chartTable), yaw: PORT, wait: again ? CHART.reads : 9, anim: 'read', label: 'at the chart table' },
     ], guardLines(pool('m4', 'chaikin')));
     this.chaikin.style = 'officer';
     // (middles) He does not leave his set tonight: Mother's set is due on the air for his third bearing, and the Marshal
@@ -211,7 +222,12 @@ export class M4Watch implements StealthDirector {
       { ...at(SPOT.set), yaw: PORT, wait: 34, anim: 'read', label: 'listens at his set, eyes shut' },
       { ...at(SPOT.set), yaw: PORT, wait: 6, anim: 'read', label: 'writes a bearing in his log', say: pool('m4', 'golubev').calm[1] },
     ], guardLines(pool('m4', 'golubev')));
-    this.krull = crew('krull', 'Kptlt Krull', 'the German liaison', [
+    this.krull = crew('krull', 'Kptlt Krull', 'the German liaison', again ? [
+      // (sitting) The report says the pipes drip. He looks for it from the wardroom's door, up and along the pipe run.
+      { ...at(SPOT.valves), yaw: STBD, wait: DRIP.reads, anim: 'read', label: 'reads a valve’s label', tell: { before: 1.5, say: secondBark('m4', 'krull', 'tell') } },
+      { ...at(SPOT.wardroomDoor), yaw: PORT, wait: DRIP.looks, anim: 'look_up', label: 'looks along the pipes for the drip' },
+      { ...at(SPOT.gauge), yaw: STBD, wait: DRIP.gauge, anim: 'read', label: 'reads a gauge for the captain' },
+    ] : [
       { ...at(SPOT.valves), yaw: STBD, wait: 18, anim: 'read', label: 'reads a valve’s label' },
       { ...at(SPOT.wardroomDoor), yaw: AFT, wait: 4, anim: 'point', label: 'tells the passage what it says', say: pool('m4', 'krull').calm[1] },
       { ...at(SPOT.gauge), yaw: STBD, wait: 8, anim: 'read', label: 'reads a gauge for the captain' },
@@ -231,10 +247,11 @@ export class M4Watch implements StealthDirector {
     }
     // (walkout, D109) His letter: the tell is said as he finishes reading it back, and sealing it he licks the flap.
     const letter = pool('m4', 'ilyin').extra!['letter']!;
+    const L = again ? LETTER_SHORT : LETTER;
     this.ilyin = crew('mess', 'Matros Ilyin', 'the crew space', [
-      { ...at(LETTER_AT), yaw: PORT, wait: LETTER.writes, anim: 'read', label: 'writes home at the mess table' },
-      { ...at(LETTER_AT), yaw: PORT, wait: LETTER.reads, anim: 'stretch', label: 'reads it back to himself', tell: { before: 1.5, say: letter[0] } },
-      { ...at(LETTER_AT), yaw: PORT, wait: LETTER.seals, anim: 'sip', label: 'seals his letter, his eyes on the flap' },
+      { ...at(LETTER_AT), yaw: PORT, wait: L.writes, anim: 'read', label: 'writes home at the mess table' },
+      { ...at(LETTER_AT), yaw: PORT, wait: L.reads, anim: 'stretch', label: 'reads it back to himself', tell: { before: 1.5, say: letter[0] } },
+      { ...at(LETTER_AT), yaw: PORT, wait: L.seals, anim: 'sip', label: 'seals his letter, his eyes on the flap' },
     ], guardLines(pool('m4', 'ilyin')));
     crew('helm', 'Starshina Sokol', 'the control room', [
       { ...at(SPOT.helm), yaw: STBD, wait: 14, anim: 'idle', label: 'at the planes' },
@@ -257,7 +274,7 @@ export class M4Watch implements StealthDirector {
     this.stores = m.addProp({ id: 'stores', kind: 'stores', pos: v3(st.e, st.n, DECK), yaw: FRAME.yaw, data: { n: this.crates }, solids: [{ solid: this.storesSolid, dh0: 0, dh1: 0 }] });
     this.carried = m.addProp({ id: 'crate', kind: 'crate', pos: v3(pe.e, pe.n, DECK + 1), yaw: FRAME.yaw, visible: false });
     this.syncStores();
-    m.deadline = { label: m.clockLabel(this.crates), clock: '21.26', at: 480 };
+    m.deadline = { label: m.clockLabel(this.crates), clock: '21.26', at: again ? SECOND_CRATES * CYCLE : 480 };
   }
 
   /** The stack's height for the crates left (m): layers of six, half a metre each. */
@@ -310,6 +327,7 @@ export class M4Watch implements StealthDirector {
 
   /** (pushback) Ilyin would go and ask: he has not yet, he is calm at his table, and the captain is at his work to be asked. */
   willAsk(): boolean {
+    if (this.m.sitting === 2) return false; // (sitting) He has been told not to.
     const calm = (g: Guard) => g.state === GuardState.Routine && !g.noticing;
     return this.askBackAt < 0 && this.ilyinAtTable() && calm(this.ilyin) && this.chaikin.state === GuardState.Routine;
   }
@@ -354,7 +372,10 @@ export class M4Watch implements StealthDirector {
     const m = this.m;
     const g = this.golubev;
     if (!this.golubevListening()) return false;
-    const lines = pool('m4', 'golubev').extra!['log']!;
+    // (sitting) Sent for by the captain, he goes the same way, for a report he has already made.
+    const sent = m.sitting === 2 && !m.logSpoiled;
+    const lines = sent ? [secondBark('m4', 'golubev', 'sent'), secondBark('m4', 'golubev', 'sent', 1)] : pool('m4', 'golubev').extra!['log']!;
+    const answer = sent ? secondBark('m4', 'chaikin', 'pipes') : pool('m4', 'chaikin').calm[5]!;
     const door = at(SPOT.officeDoor);
     const elbow = at({ a: -11.0, c: -0.4 });
     const pace = g.walkSpeed * LOG_PACE;
@@ -371,7 +392,7 @@ export class M4Watch implements StealthDirector {
         wait: LOG_AT_CAPTAIN,
         busy: true,
         say: lines[1],
-        then: () => this.chaikin.say(pool('m4', 'chaikin').calm[5]!, 3),
+        then: () => this.chaikin.say(answer, 3),
       },
       { e: door.e, n: door.n },
       { e: set.e, n: set.n, yaw: PORT },
@@ -380,12 +401,77 @@ export class M4Watch implements StealthDirector {
     return true;
   }
 
+  // ------------------------------------------------------------------ (sitting) the drip, and the captain's chart
+
+  /** (sitting) Krull is at the wardroom's door with his eyes on the pipe run, looking for the drip. */
+  dripWatched(): boolean {
+    const k = this.krull;
+    return k.state === GuardState.Routine && k.routineStep === 1 && k.atStep;
+  }
+
+  /** (sitting) Seconds until Krull is at the wardroom's door looking up: 0 if he is, or is on his way there; 99 if it is a while. */
+  dripIn(): number {
+    const k = this.krull;
+    if (this.onDeck.has(k) || k.isBusy()) return 99;
+    if (k.state !== GuardState.Routine) return 0;
+    if (k.routineStep === 1) return 0;
+    return k.routineStep === 0 && k.atStep ? k.stepTimeLeft + 1.5 : 99;
+  }
+
+  /** (sitting) Golubev has yet to find his log past wiping: he is still away over the chart, or just back from it. */
+  logDue(): boolean {
+    return this.chartCalled || this.logBack > 0;
+  }
+
+  /** (sitting) How long the captain has been at his chart with the pipe's work on it (s); whether Golubev was sent for. */
+  private chartT = 0;
+  chartCalled = false;
+  /** (sitting) Back at his set with his log past wiping: this long until he takes it aft (s). */
+  private logBack = 0;
+
+  /**
+   * (sitting) The captain, at his table, finds his chart, and sends for the man who reported the pipes. Golubev goes
+   * from his set only; if he is not at it, the captain waits until he is. He locks his machine before he goes, and leaves
+   * his log. Once he is back the chart has been wiped, and the pipes may drip on it again.
+   */
+  private tickChart(dt: number): void {
+    const m = this.m;
+    if (m.sitting !== 2) return;
+    if (this.chartCalled) {
+      // Back at his set. He unlocks his machine; and if his log has been dripped on meanwhile, past wiping, he takes it
+      // aft in both hands, and the machine stays as it is.
+      if (!this.golubevListening()) return;
+      this.chartCalled = false;
+      m.chartSpoiled = false;
+      m.wheel.locked = false;
+      if (m.logSpoiled) this.logBack = 1;
+      return;
+    }
+    if (this.logBack > 0) {
+      this.logBack -= dt;
+      if (this.logBack <= 0 && !this.takeLogAft()) this.logBack = 0.5;
+      return;
+    }
+    if (!m.chartSpoiled) return;
+    const c = this.chaikin;
+    const there = c.state === GuardState.Routine && c.routineStep === 1 && c.atStep;
+    this.chartT = there ? this.chartT + dt : 0;
+    if (this.chartT < CHART.finds || !this.golubevListening()) return;
+    c.say(secondBark('m4', 'chaikin', 'chart'), 3);
+    this.chartCalled = this.takeLogAft();
+    if (!this.chartCalled) return;
+    // A cipher machine left alone is locked: it is in the order. He has the key with him.
+    m.wheel.locked = m.wheel.state === ItemState.Placed;
+    m.beatOnce('m4.second.called');
+  }
+
   // ------------------------------------------------------------------ each step
 
   tick(dt: number): void {
     this.tickStores();
     this.tickCarried();
     this.tickMarshal(dt);
+    this.tickChart(dt);
     if (this.teaLeft > 0) this.teaLeft -= dt;
     if (this.alarmLeft > 0) this.alarmLeft -= dt;
     this.updateDeadline();
@@ -675,10 +761,12 @@ export class M4Watch implements StealthDirector {
   // ------------------------------------------------------------------ the review, when it went wrong
 
   compromisedDebrief(): string {
+    if (this.m.sitting === 2) return secondOf('m4')!.debrief.compromised;
     return M4_STORY.debrief.compromised;
   }
 
   compromisedRemarks(): string[] {
+    if (this.m.sitting === 2) return this.m.secondRemarks();
     const r: string[] = [remark('m4', 'Always.')];
     if (this.m.inBucket) r.push(remark('m4', 'Compromised.'));
     return r;
