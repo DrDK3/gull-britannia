@@ -20,7 +20,6 @@ P.s1 = [
   ...sheet('02_named_doing', NAMED.map((n) => `person:${n}|${DOES[n] ?? 'idle'}|three`), 8),
   ...sheet('03_ranks', RANKS.map((n) => `person:${n}|idle|three`), 8),
   ...sheet('04_folk_close', [0, 1, 2, 3, 4].flatMap((k) => [`folk:${k}|idle@0.2|front`, `folk:${k}|idle@0.5|side`, `folk:${k}|idle@0.8|rear`]).concat(['folk:4|armed@0.2|rear', 'folk:2|child|three', 'folk:0|walk@0.15|side']), 6),
-  ...sheet('05_folk_faces', [0, 1, 2, 3, 4].flatMap((k) => [`folk:${k}|idle@0.2|at:0.45,1.62,-1.1,0,1.55,0,30`, `folk:${k}|idle@0.8|at:-0.6,1.62,-0.9,0,1.55,0,30`]), 5),
   ...sheet('06_folk_near_far', [0, 1, 2, 3, 4].flatMap((k) => [`folk:${k}|near|three`, `folk:${k}|far|three`]), 5),
   ...sheet('07_folk_doing', ['folk:0/cup|hold|three', 'folk:2/rod|fish|three', 'folk:1/basket|hold|three', 'folk:4/glasses|watch|three', 'folk:3/clipboard|hold|three', 'folk:2|kick@0.2|side', 'folk:1|wave|three', 'folk:0|offer|three', 'folk:1|sit|three', 'folk:0|lounge|side', 'folk:4/bayan|hold|three', 'folk:4/contrabass|hold|three'], 6),
   ...sheet('08_items', each('item', ITEMS, 'three'), 7),
@@ -60,5 +59,12 @@ P.s3 = [
   ...sheet('34_battery', ['battery:0||three', 'battery:0|launcher|three', 'battery:0|launcher|rear', 'battery:1||three', 'battery:1|launcher|three', 'battery:1|launcher|rear'], 3),
   ...sheet('35_furniture', each('furn', FURN, 'three'), 6),
   ...sheet('36_things', each('thing', 'rod bucket ball dog cup cone case basket crabline glasses balalaika bayan contrabass tambourine permit clipboard'.split(' '), 'three'), 6),
+];
+// Nearer: heads and chests from 5 m with a long lens (nearer than that the street's people dissolve before the lens),
+// and what the sheets above left in doubt.
+P.s4 = [
+  ...sheet('05_folk_faces', [0, 1, 2, 3, 4].flatMap((k) => [`folk:${k}|idle@0.2|at:2,1.75,-4.6,0,1.5,0,7`, `folk:${k}|idle@0.8|at:-4.6,1.7,-2,0,1.5,0,7`]), 5),
+  ...sheet('37_bows_and_cars', ['boat:lady|mud|at:-1,2.4,-14,0,1.2,-4,24|mud', 'boat:dorothy|mud|at:-1,2.4,-14,0,1.2,-4,24|mud', 'set:staff_car||at:3.2,1.7,-4.2,0,0.7,0,40', 'set:staff_car||front', 'car:single||at:4,2.4,-7.5,0,1.8,-3,40', 'car:zil6||at:3.5,2.4,-7,0,1.6,-2,40', 'moored:dinghy-varnish||at:4,2.4,6,0,0.6,0,50|water', 'river:paddler||at:9,4,-4,2,1.7,-1.7,30|water', 'set:launch||at:5,3.4,8,0,1.4,2,40|water'], 3),
+  ...sheet('38_hands_and_heads', ['person:borovsky|idle|at:0.9,1.7,-1.6,0,1.35,0,30', 'person:voronova|read|at:0.7,1.6,-1.4,0,1.25,0,34', 'person:krull|idle|at:0.7,1.75,1.4,0,1.4,0,30', 'person:cook|stir|at:-1,1.6,-1.5,0,1.2,0,34', 'person:skipper|idle|at:0.8,1.6,-1.2,0.1,1.1,0,34', 'person:corporal|idle|at:-0.8,1.7,-1.4,0,1.35,0,30'], 3),
 ];
 module.exports = P;

@@ -27,9 +27,12 @@ quiet() {
     sleep 3
   done
 }
+turn=0
 for p in "$@"; do
-  for _ in 1 2 3 4 5 6 7 8; do
-    quiet
+  for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+    # Up to four pieces a turn, one straight after another, while no other browser is up; then the queue again.
+    [ "$turn" -ge 1 ] && sleep 2
+    if [ "$turn" -ge 1 ] && [ "$turn" -lt 4 ] && [ -z "$(pgrep -x 'chrome|headless_shell')" ]; then :; else quiet; turn=0; fi
     case $p in s*) serve dev ;; *) serve preview ;; esac
     echo "== $p $(date +%T)"
     gfx=balanced; w=960; h=540; now=
@@ -43,9 +46,9 @@ for p in "$@"; do
       [ -n "$clash" ] && break
     done
     if [ -n "$clash" ]; then
-      echo "another browser ($clash): giving way"; pkill -P $pid; kill $pid 2>/dev/null; wait $pid 2>/dev/null; sleep $((20 + RANDOM % 26)); continue
+      echo "another browser ($clash): giving way"; pkill -P $pid; kill $pid 2>/dev/null; wait $pid 2>/dev/null; turn=0; sleep $((5 + RANDOM % 26)); continue
     fi
-    wait $pid; echo "exit $?"
+    wait $pid; echo "exit $?"; turn=$((turn + 1))
     break
   done
   for f in "$raw"/*.png; do
