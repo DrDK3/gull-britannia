@@ -2,6 +2,38 @@
 
 Bugs and gaps found while working on something else, with steps to reproduce. Each is outside the package in which it was found. Sizes: S is under a day, M is a few days, L is a week or more.
 
+## The ninth fresh-eyes review, 23 December 2026
+
+`reports/reviews/fresh-eyes-2026-12-23-ninth.md` (agent critic9; pictures in `docs/screenshots/review-9/`, tools in
+`tools/review9/`). Z-n is its rank, by how much each matters to a stranger finding, finishing and enjoying the game. Its
+verdicts on the owner's rows O-78 to O-82 are in the review's section 8 and on Y-1 to Y-19 in section 9; none is changed
+here. Played on `lead/small22` at 98114b9.
+
+| # | What | Size | State |
+| --- | --- | --- | --- |
+| Z-1 | **A soldier takes the carbon off a roof nine metres up**, just after Mother says a roof is a safe place for it (File 1, second sitting, the Custom House gutter (−320, 59, h 12.7)). How known: Logic, 20 of 20 pilots; browser (`z1`, `z2`). To do: A guard leaves alone what lies more than 1.5 m above the ground he stands on (`Guard.checkItems`, `doRecover`), and a test that sets the carbon on the gutter | S | Open |
+| Z-2 | **"The job is done. Stand easy" beside "!! ALERT: ALARMED"**, for 54 s (File 3, second sitting, from the tin's delivery; also over "SEARCHING" in File 6). How known: Browser (`s3_08_060s` to `_090s`, `q6_640s`); logic, 19 of 20 at rung 3. To do: When the last order is done the garrison stands down too (the ladder falls, nobody throws); and bring the sheet within 25 s | S | Open |
+| Z-3 | **Fly on from the Old Battery, as offered, and nothing says how to get out**: the pin is behind the brick, and there is no prompt (Free flight, the casemate (547, −690, h 18)). How known: Logic: with the offer declined, the 3 starts run stood there for 275 to 280 s, to the end. To do: After the offer lapses: "Out by the gunport: {flap}, and out to sea", until outside | S | Open |
+| Z-4 | **A hard black strip under the nose-in cars** (South and North Embankment bays, about (−286, 215); both presets). How known: Browser (`a06_m1_030s`, `d1`, `d3`, `p_d1`); cause read, not tried: the tar's crown term goes below zero past the road's edge. To do: Clamp `crown` to 1 (`src/render/roads.ts:2285`) | S | Open |
+| Z-5 | **At some eyes the whole river is drawn as one flat colour** ((−40, 200, 5) to (30, 130, 6), Balanced). How known: Browser, every time; gone with `water-far` hidden. That it is E-29's black patch is inferred. To do: A ring with a hole for the far sheet (the near mesh covers 1.8 km), not two triangles meeting under the eye | S | Open |
+| Z-6 | **A calm tagged guard's sight cone bleaches the ground white in sun** (File 1, the table). How known: Browser (`a06_m1_050s`). To do: Blend it, do not add it (`coneMesh`), or a third of the strength by day | S | Open |
+| Z-7 | **File 8's waits are spent looking at the back of a gun**: neither the gull nor the man to let by is on the screen (File 8, by the 64-pounder, 37 s of an 89 s file). How known: Browser (`q8_025s`, `q8_035s`, `q8_045s`). To do: Give the hiding place its own camera, with the doorway in it | S | Open |
+| Z-8 | **The batteries that wake are never met by a stranger** (Free flight; the park and the hill). How known: Logic, 0 in 20 starts. To do: A survey station by the park early in the route, or a line from Mother that sends one past | S | Open |
+| Z-9 | **The lessons talk over a battery's warning** ("Wind enough to kite" at 2 s to go) (The coach; free flight). How known: Browser (`b3_awake_player`), code. To do: Silence the coach for any hazard's plate, as for the jets | S | Open |
+| Z-10 | **Two long stands under one unchanging prompt**: File 5's 139 s, File 6's 61 to 160 s (File 5 to mid-river; File 6 before half past ten). How known: Logic, every start. To do: File 5: board later, or one thing to do on the way over. File 6: let the clock run on when she is in place | M | Open |
+| Z-11 | **File 3's second sitting is over in 43 s, and always in uproar** (File 3, second sitting). How known: Logic, twenty starts; browser. To do: One more place for the tin to go, or for the gull to wait, before home | M | Open |
+| Z-12 | **A print's quotation covers the first words of the prompt** at 960×540 (Any file with a tagged man's print; File 6 at 200 and 300 s). How known: Browser (`q6_200s`, `q6_300s`). To do: End the print's plate above the prompt's band | S | Open |
+| Z-13 | **Some optional orders look out of reach**: File 7's "come back clean" and File 6's chip and blessing failed on every start (Files 6 and 7). How known: Logic, 0 of 20 each; the stranger does not try for them. To do: Check each can be done by a person who tries | S | Open |
+| Z-14 | **Warnings with no caption**: a cap thrown, the alert, the searchlight on and lost, a helicopter coming (`fx/captions`). How known: Read. To do: Six captions, and a test that every warning has one | S | Open |
+| Z-15 | **The castle's lead roofs look like swimming pools** (Dartmouth Castle). How known: Browser (`z_castle_leads`). To do: A greyer, rougher lead | S | Open |
+| Z-16 | **Wooded ground in shade is nearly black**, and the castle's cliff is a chequer (Hillsides; under the castle). How known: Browser (`h8_00`, `g3_petrox_perch`). To do: Lift the shade; blend the cliff's facets | M | Open |
+| Z-17 | **25 to 28 s with no prompt in the first file** (File 1, about 24 to 52 s). How known: Logic, 20 of 20. To do: One line towards the cove | S | Open |
+| Z-18 | **The cabinet's rows crowd at 960×540** once there are grades (The title). How known: Browser (`s1_04`, `s1_11`). To do: Two pixels, and a narrower grade | S | Open |
+| Z-19 | **Captain Chaikin's print is a grey blur of water** (File 6). How known: Browser (`q6_640s`). To do: Wait for the conning tower | S | Open |
+| Z-20 | **Loose slivers of paving** in the grass by the Memorial Engine (Royal Avenue Gardens, (−361, 471)). How known: Browser (`y9`, `z_newcomen_shards`). To do: Take them out of the mask | S | Open |
+| Z-21 | **The same boot is heard again within 3 s** (The quay, the streets). How known: Measured. To do: More takes, or no take twice running | S | Open |
+| Z-22 | **A flying lesson after the job is done** (File 2, about 80 s). How known: Browser, once (`q2_080s`). To do: No teaching lines once standing easy | S | Open |
+
 ## The eighth fresh-eyes review, 17 December 2026
 
 `reports/reviews/fresh-eyes-2026-12-17-eighth.md` (agent critic8; pictures in `docs/screenshots/review-8/`, step files

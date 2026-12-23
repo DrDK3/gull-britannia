@@ -246,6 +246,8 @@ P.q4 = file('m4', [10, 40, 70, 90, 110, 130, 150]);
 P.q5 = file('m5', [10, 60, 150, 250, 350, 450, 520]);
 P.q6 = file('m6', [15, 60, 130, 200, 300, 400, 500, 606, 612, 640]);
 P.q7 = file('m7', [10, 40, 70, 90, 105, 120]);
+// The cipher sheet comes up at 25 s and stops the clock: put it away, as anyone may, and play on.
+P.q7.splice(5, 0, { eval: 'S.hplay(20)' }, { eval: "(() => { const g = S.g; for (let k = 0; k < 40 && !g.mission.decoder.view().crib; k++) g.decode({ turn: 1 }); g.decode({ set: true }); for (let i = 0; i < 60 && !g.mission.decoder.solved; i++) { const v = g.mission.decoder.view(); const o = v.word ? v.word.options.findIndex((x) => !x.tried) : -1; if (o >= 0) g.decode({ choose: o }); } return g.mission.decoder.solved; })()", wait: 3000, shot: 'q7_sheet_read' }, { eval: "(() => { S.g.closeDecode(); return S.g.state.gate; })()" });
 P.q8 = file('m8', [5, 15, 25, 35, 45, 55, 70]);
 P.q3 = file('m3', [10, 25, 40, 55, 68]);
 // b (Balanced) and pb (Smooth): the park's battery asleep and awake, from the road and in the player's own view; the
@@ -360,6 +362,54 @@ P.x = [
   { eval: 'S.hplay(50)', wait: W, shot: 'x1_battery_060s' },
   { eval: 'S.hplay(60)', wait: W, shot: 'x1_battery_120s' },
   { eval: 'S.log.slice(-12)' },
+];
+
+// z. File 1's second sitting: the soldier who comes for the carbon left on the Custom House gutter (at 127 to 128 s).
+P.z = [
+  { eval: helper },
+  { eval: players },
+  { eval: cams },
+  { eval: "S.instrument(); S.sit('m1', 2)" },
+  { eval: "(() => { S.rec = S.record('one'); return S.rec.t; })()" },
+  { eval: "S.g.toTitle(); S.sit('m1', 2)", wait: 4000 },
+  { eval: "(() => { const m = () => S.g.mission; const up = () => m().guards.find((g) => !g.civilian && (g.pos.h > 9 || g.carrying)); const tr = []; for (let t = 100; t < 200 && !up(); t += 0.1) { S.replay(t); for (const g of m().guards) if (g.state === 7) tr.push([+t.toFixed(1), g.name, +g.pos.e.toFixed(1), +g.pos.n.toFixed(1), +g.pos.h.toFixed(1)]); } const u = up(); S.up = u; return [m().elapsed, u && u.name, u && u.pos, m().items.map((i) => [i.name, i.state, i.pos]), tr.slice(-12)]; })()" },
+  { eval: "(() => { const p = S.up.pos; return S.ca([p.e + 11, p.n + 12, p.h + 2], [p.e, p.n, p.h]); })()", wait: W, shot: 'z1_gutter_soldier' },
+  { eval: 'S.replay(S.g.mission.elapsed + 2.5)' },
+  { eval: "(() => { const p = S.up.pos; return [p, S.ca([p.e + 11, p.n + 12, p.h + 2], [p.e, p.n, p.h])]; })()", wait: W, shot: 'z2_gutter_soldier' },
+];
+
+// mm. The cream field on Balanced at Kingswear's moorings: what is it? The same eye twice, ten metres off, and the movers by it.
+const byEye = "S.g.mission.world.movers.all.map((m) => [m.id, m.kind, +(m.e ?? m.pose?.e ?? m.platform.pos?.e), +(m.n ?? m.pose?.n ?? m.platform.pos?.n)]).filter((m) => Math.hypot(m[2] + 40, m[3] - 200) < 45)";
+P.mm = [
+  ...free,
+  ca('m4_kingswear_moored_again', [-40, 200, 5], [30, 130, 6]),
+  { eval: byEye },
+  ca('m4b_kingswear_moored_8m', [-40, 200, 8], [30, 130, 6]),
+  ca('m4c_kingswear_moored_aside', [-52, 215, 5], [30, 130, 6]),
+];
+
+const whatIsBy = "(() => { const w = S.g.mission.world; const out = []; const seen = new Set(); for (const s of w.sceneryNear(-40, 200, 14)) { const m = s.mover; const k = m ? m.id + ' ' + m.kind : s.tag; if (!seen.has(k)) { seen.add(k); out.push([k, JSON.stringify(s, (a, b) => (a === 'mover' ? undefined : typeof b === 'number' ? +b.toFixed(1) : b)).slice(0, 160)]); } } return out; })()";
+P.mn = [
+  ...free,
+  { eval: whatIsBy },
+  { eval: "(() => { const g = S.g; const c = []; g.view.scene.traverse((o) => { if (!o.isMesh || !o.visible) return; const p = o.getWorldPosition(new o.position.constructor()); if (Math.hypot(p.x + 40, p.z + 200) < 14) c.push([o.name || o.parent?.name || o.type, +p.x.toFixed(1), +p.y.toFixed(1), +p.z.toFixed(1)]); }); return c.slice(0, 40); })()" },
+  ca('m5_what_is_there', [-62, 222, 12], [-40, 200, 4]),
+];
+P.pmn = [...free, { eval: whatIsBy }, ca('p_m5_what_is_there', [-62, 222, 12], [-40, 200, 4])];
+
+// mo. Which thing drawn makes the cream field: hide one at a time and read the picture's middle, low down.
+P.mo = [
+  ...free,
+  ca('m4_kingswear_moored', [-40, 200, 5], [30, 130, 6]),
+  { eval: `(() => { const v = S.g.view, r = v.renderer, sc = v.scene, cam = v.camera; const cv = r.domElement;
+    const c2 = document.createElement('canvas'); c2.width = 96; c2.height = 54; const x2 = c2.getContext('2d', { willReadFrequently: true });
+    const at = (x, y) => [...x2.getImageData(x, y, 1, 1).data].slice(0, 3).join();
+    const look = () => { r.setRenderTarget(null); r.render(sc, cam); x2.drawImage(cv, 0, 0, 96, 54); return [at(30, 30), at(80, 40), at(48, 50)].join(' | '); };
+    S.look = look; const base = look(); const out = [['cam', cam.position.toArray(), v.waterLevel, cam.near], ['base', base]];
+    if (!base.includes('243,231,207') && !base.includes('24')) return out;
+    const go = (o, depth, path) => { for (const c of o.children) { if (!c.visible) continue; c.visible = false; const l = look(); c.visible = true; if (l !== base) { out.push([path + '/' + (c.name || c.type), l]); if (depth < 5 && c.children.length) go(c, depth + 1, path + '/' + (c.name || c.type)); } } };
+    go(sc, 0, ''); return out; })()` },
+  ...[[-40, 200, 4], [-40, 200, 6], [-38, 200, 5], [-44, 200, 5], [-40, 204, 5]].map((p) => ({ eval: `(() => { S.ca([${p}], [30, 130, 6]); return [S.g.view.camera.position.toArray(), S.look()]; })()` })),
 ];
 
 module.exports = P;
