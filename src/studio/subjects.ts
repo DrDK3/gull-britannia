@@ -624,7 +624,8 @@ function jetSubject(arg: string, pose: string): Subject {
   Object.assign(a.mover.pose, at);
   Object.assign(a.mover.prev, at);
   const view = new JetsView(jets);
-  view.sync(1, (e, n, h, out) => (out ?? new THREE.Vector3()).set(e, h, -n), pose === 'dusk' ? 1 : 0, 0);
+  // Twice: it is built a piece a frame.
+  for (let i = 0; i < 2; i++) view.sync(1, (e, n, h, out) => (out ?? new THREE.Vector3()).set(e, h, -n), pose === 'dusk' ? 1 : 0, 0);
   if (pose === 'far') view.group.traverse((o) => {
     // The plain one near to: its level begins at nothing.
     if ((o as THREE.LOD).isLOD) (o as THREE.LOD).levels.forEach((l) => (l.distance = l.distance >= JET_FAR_M ? 0 : -1));

@@ -235,9 +235,12 @@ describe('the jets’ markings', () => {
 describe('what the jets cost', () => {
   it('an aircraft is 7,000 triangles in two draws near to, and a plain one in one draw beyond JET_FAR_M', () => {
     for (const id of IDS) {
-      const { body, glass } = jetModel(id, '07');
-      expect(count(body) + count(glass), id).toBeLessThan(7000);
-      expect(count(glass), id).toBeGreaterThan(80);
+      // (The numbers with the most strokes in them.)
+      for (const num of ['07', '86', '68', '48']) {
+        const { body, glass } = jetModel(id, num);
+        expect(count(body) + count(glass), `${id} ${num}`).toBeLessThan(7000);
+        expect(count(glass), id).toBeGreaterThan(80);
+      }
       expect(count(jetFar(id)), `${id} far`).toBeLessThan(1400);
     }
     const lods: THREE.LOD[] = [];
@@ -255,6 +258,41 @@ describe('what the jets cost', () => {
       expect(draws).toEqual([2, 1]);
       // Left out of the bake, every part of it.
       lod.traverse((o) => expect(o.name).toBe('jets'));
+    }
+  });
+
+  it('is built a piece a frame, and each is whole by the time it is near', () => {
+    const jets = new Jets();
+    const view = new JetsView(jets);
+    jets.reset('free', 3);
+    let f = jets.begin({ t: 0, emit: () => undefined });
+    for (let i = 0; i < 40 && f.aircraft.length < 3; i++) {
+      jets.flight = undefined;
+      f = jets.begin({ t: 0, emit: () => undefined });
+    }
+    expect(f.aircraft.length).toBe(3);
+    for (const a of f.aircraft) a.mover.active = true;
+    const lods: THREE.LOD[] = [];
+    view.group.traverse((o) => {
+      if ((o as THREE.LOD).isLOD) lods.push(o as THREE.LOD);
+    });
+    const parts = () => lods.map((l) => {
+      const [body, glass] = l.levels[0]!.object.children as THREE.Mesh[];
+      const far = l.levels[1]!.object as THREE.Mesh;
+      const n = (m: THREE.Mesh) => (m.visible && m.geometry.getAttribute('position') ? count(m.geometry) : 0);
+      return [n(body!), n(glass!), n(far)];
+    });
+    let last = 0;
+    for (let frame = 1; frame <= 6; frame++) {
+      view.sync(1, (e, n, h, out) => (out ?? new THREE.Vector3()).set(e, h, -n), 0, 1 / 60);
+      const done = parts().flatMap(([b, , p]) => [b!, p!]).filter((n) => n > 0).length;
+      expect(done, `frame ${frame}`).toBe(last + 1);
+      last = done;
+    }
+    for (const [b, g, p] of parts()) {
+      expect(b).toBeGreaterThan(5000);
+      expect(g).toBeGreaterThan(80);
+      expect(p).toBeGreaterThan(900);
     }
   });
 });

@@ -544,7 +544,6 @@ function su7(b: Build): void {
       ...seam([at(0.8, 2.45), at(1.9, 2.5), at(1.9, 3.25)], 0.022),
       ...seam([at(2.75, 4.0), at(2.75, 3.35), at(4.3, 4.85), at(4.3, 5.45)], 0.022),
       ...seam([at(1.9, -0.1), at(1.9, 2.5)]),
-      ...seam([at(4.46, 4.2), at(4.46, 5.6)]),
     ],
   });
   fence(b, 2.35, 0.0, 0.8, 0.2);
@@ -595,7 +594,6 @@ function mig17(b: Build): void {
     lines: (at) => [
       ...seam([at(0.8, 0.75), at(2.35, 1.1), at(2.35, 1.8)], 0.022),
       ...seam([at(2.6, 1.95), at(2.6, 1.35), at(4.35, 2.55), at(4.35, 2.95)], 0.022),
-      ...seam([at(0.8, -0.5), at(4.4, 2.2)]),
       ...seam([at(4.42, 1.75), at(4.42, 3.0)]),
     ],
   });
@@ -631,6 +629,16 @@ export function jetModel(type: JetTypeId, num: string, marked = true): { body: T
 
 /** The same aircraft beyond JET_FAR_M: the same outline from the same figures, with its stars and without its lines. */
 export function jetFar(type: JetTypeId): THREE.BufferGeometry {
+  const g = plain(type);
+  // The metal a tone darker than near to: at 600 m an aircraft is ten pixels of pale sky's reflection against that sky.
+  const [c, k] = [g.getAttribute('color'), g.getAttribute('aGloss')];
+  for (let i = 0; i < c.count; i++) if (k.getX(i) === GLOSS_METAL && !same(c, i, MARK_RED)) c.setXYZ(i, c.getX(i) * FAR_TONE, c.getY(i) * FAR_TONE, c.getZ(i) * FAR_TONE);
+  return g;
+}
+const same = (c: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, i: number, k: readonly number[]) => Math.abs(c.getX(i) - k[0]!) + Math.abs(c.getY(i) - k[1]!) < 0.01;
+const FAR_TONE = 0.72;
+
+function plain(type: JetTypeId): THREE.BufferGeometry {
   const a = AIRCRAFT[type];
   const far: Build = { a, body: new Airframe(), glass: new Airframe(), num: '', marked: true };
   const { body } = far;

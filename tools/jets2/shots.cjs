@@ -2,7 +2,9 @@
 //   node tools/jets2/shots.cjs <url> <outdir> <performance|balanced> [views, by a pattern] [types, by a pattern]
 // One aircraft is held still over the harbour (free flight, the game frozen) and looked at from round it: `near` views in
 // metres off its own middle (ahead, to starboard, up), `far` ones with the sky or the hill behind. One browser: wait
-// for the machine's to be free first (CLAUDE.md).
+// for the machine's to be free first (CLAUDE.md). FILE=m4 is the evening's sky.
+// DARK=0.8 tells the drawing it is dark, for the navigation lights and the glow in the pipe: no file that has jets does (only
+// File 6 has a `darkness`), so those pictures are of what is drawn, not of what a player sees today.
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
@@ -47,10 +49,11 @@ const FAR = {
   await page.goto(url);
   await page.waitForFunction(() => ['title', 'error'].includes(window.__gull?.game.state.screen), null, { timeout: 600000, polling: 250 });
   await page.evaluate(helper);
-  await page.evaluate(`S.open('free', ${JSON.stringify(process.env.WEATHER || 'breeze')}); S.run(60); 1`);
+  await page.evaluate(`S.open(${JSON.stringify(process.env.FILE || 'free')}, ${JSON.stringify(process.env.WEATHER || 'breeze')}); S.run(60); 1`);
   await page.addStyleTag({ content: 'body, body * { visibility: hidden !important } body canvas.held { visibility: visible !important }' });
-  await page.evaluate(() => {
+  await page.evaluate((dark) => {
     const g = window.__gull.game;
+    if (dark) g.mission.darkness = () => dark;
     g.view.renderer.domElement.classList.add('held');
     const d = g.mission.world.movers.driver('jets');
     d.nextAt = Infinity;
@@ -85,7 +88,7 @@ const FAR = {
         g.view.freeCamera([160 + v.eye[1], 520 + v.eye[0], v.eye[2]], [160, 520, v.h]);
       },
     };
-  });
+  }, +(process.env.DARK || 0));
   const L = { mig21: 7.05, su7: 8.4, mig17: 5.63 };
   const shot = async (name) => {
     // Two frames drawn since the eye moved: the picture is the held one.

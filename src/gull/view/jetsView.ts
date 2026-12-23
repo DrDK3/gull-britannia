@@ -187,7 +187,8 @@ export function jetMaterial(o: THREE.MeshStandardMaterialParameters = {}): THREE
 /** Bare aluminium's roughness, and how much of a metal it is drawn as (weathered and oxidised: not a mirror). */
 export const METAL_ROUGH = 0.38;
 export const METAL_SHARE = 0.55;
-/** The glow in a jet pipe after dark: how far in it lies (m), and its colour at its brightest. It is steady. */
+/** The glow in a jet pipe after dark: how far in it lies (m), and its colour at its brightest. It is steady.
+ * Like the navigation lights it waits on the mission's `darkness`, which no file with jets has yet (File 6 alone, a gale). */
 const GLOW_IN = 1.15;
 const GLOW_COLOUR = new THREE.Color(0.5, 0.13, 0.03);
 
@@ -198,6 +199,8 @@ interface Slot {
   glass: THREE.Mesh;
   far: THREE.Mesh;
   key: string;
+  /** What is still to be built of it: 2 both, 1 the near one. */
+  todo: number;
   points: JetPoints;
 }
 
@@ -251,7 +254,7 @@ export class JetsView {
     for (let i = 0; i < jets.movers.length; i++) {
       const lod = new THREE.LOD();
       const near = new THREE.Group();
-      const slot: Slot = { lod, body: part(skin, true), glass: part(glass, false), far: part(skin, true), key: '', points: jetPoints('mig21') };
+      const slot: Slot = { lod, body: part(skin, true), glass: part(glass, false), far: part(skin, true), key: '', todo: 0, points: jetPoints('mig21') };
       near.add(slot.body, slot.glass);
       for (const g of [lod, near]) {
         g.name = 'jets';
@@ -360,6 +363,7 @@ export class JetsView {
     const pa = this.lamps.geometry.getAttribute('aim') as THREE.BufferAttribute;
     let pi = 0;
     let gi = 0;
+    let built = false;
     this.slots.forEach((slot, i) => {
       const a = air[i];
       const at = slot.lod;
@@ -372,14 +376,27 @@ export class JetsView {
       any = true;
       const key = `${a.type.id}:${a.number}`;
       if (slot.key !== key) {
-        for (const m of [slot.body, slot.glass, slot.far]) m.geometry.dispose();
-        const made = jetModel(a.type.id, a.number);
-        slot.body.geometry = made.body;
-        slot.glass.geometry = made.glass;
-        slot.far.geometry = jetFar(a.type.id);
-        slot.points = jetPoints(a.type.id);
         slot.key = key;
+        slot.points = jetPoints(a.type.id);
+        slot.todo = 2;
       }
+      // A flight is built a piece a frame, each aircraft's plain one first (all that is seen of it for some seconds):
+      // three aircraft in one frame were a hitch of a tenth of a second.
+      if (slot.todo && !built) {
+        built = true;
+        if (slot.todo === 2) {
+          slot.far.geometry.dispose();
+          slot.far.geometry = jetFar(a.type.id);
+        } else {
+          slot.body.geometry.dispose();
+          slot.glass.geometry.dispose();
+          const made = jetModel(a.type.id, a.number);
+          slot.body.geometry = made.body;
+          slot.glass.geometry = made.glass;
+        }
+        slot.todo--;
+      }
+      slot.body.visible = slot.glass.visible = slot.todo < 1;
       a.mover.drawn(alpha, this.pose);
       at.matrix.copy(this.matrixOf(this.pose, toScene));
       at.matrixWorldNeedsUpdate = true;
