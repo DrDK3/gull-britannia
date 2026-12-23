@@ -57,7 +57,16 @@ Project 183 (`p183`): length, beam, draught, the guns and the tubes **E**; their
 position, the tripod with the radar's dome (her navigation radar is named on the page; its look is A), the stovepipe
 and the depth charges at the stern **A**. Her forward twin mount is under its canvas.
 
-Numbers: the small craft carried numbers, not names (A). Theirs are invented: 41 on the torpedo boat, 138 on the submarine chaser. No real ship's.
+**Near to (agent `airnavy`, 23 December 2026, O-86).** Read again for what each fitting is: the articles on the
+Kronshtadt class, the P 6, the 52-K gun (the 85 mm), the 61-K (the 37 mm) and the RBU-1200 rocket launcher. From them:
+which guns stood where, single or twin, in a shield or open; five barrels to a launcher (**E**). From memory of small
+warships of the 1940s and 1950s (**A**): the forecastle running whole to the stem, the flat-faced shield, scuttles and
+not a band of glass in the lower bridge, the pilot house's round clear-view panes, the wind deflector over the open
+bridge, signal lamps, hawse pipes and anchors, the capstan, the charges' racks, floats, lockers, ventilators, the
+aerials' wires, draught marks. The page for the 2M-3 twin 25 mm was not there to be read: that mount is from memory. The
+picket boat is a type of nobody's: a requisitioned harbour launch, all **A**.
+
+Numbers: the small craft carried numbers, not names (A). Theirs are invented: 41 on the torpedo boat, 138 on the submarine chaser, 14 on the picket boat (the garrison's launch is 07). No real ship's.
 
 The ensign is the occupation's naval ensign (`src/render/occupationEnsigns.ts`), flown from a staff aft in the wind
 where she lies (a pivot named `ensign`, as the cruiser's), larger than a small boat's.
