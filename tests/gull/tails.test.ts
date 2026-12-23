@@ -2,7 +2,7 @@
  * (ninth, the owner's figure: 25 s at most) From a file's last order done to its sheet the player stands easy and reads:
  * File 3 took 40 s of it and its second sitting 55, File 4 took 33 and File 6 30. Held here for the files whose other
  * tests stop at the delivery (3, 4 and 5); the rest hold it where they already fly the file to its end (`TAIL_S` in
- * strangerFinishes1, 2, 6 and 8, stranger7.ts and both secondStarts). TAILS=all flies every file and both second sittings
+ * strangerFinishes1, 2, 6 and 8, stranger7.ts and both secondStarts). TAILS=all flies every file and every second sitting
  * on all twenty of the review's starts (about an hour here; reports/agents/ninth.md has its table).
  */
 import { describe, expect, it } from 'vitest';
@@ -12,7 +12,7 @@ import { REVIEW_SEEDS, Stranger, TAIL_S, layFile } from './stranger';
 
 const ALL = process.env.TAILS === 'all';
 const STARTS: [file: string, sitting: 1 | 2, starts: readonly number[]][] = ALL
-  ? [...['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8'].map((f) => [f, 1, REVIEW_SEEDS] as [string, 1, readonly number[]]), ['m1', 2, REVIEW_SEEDS], ['m3', 2, REVIEW_SEEDS]]
+  ? [...['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8'].map((f) => [f, 1, REVIEW_SEEDS] as [string, 1, readonly number[]]), ['m1', 2, REVIEW_SEEDS], ['m3', 2, REVIEW_SEEDS], ['m5', 2, REVIEW_SEEDS]]
   : [
       ['m3', 1, [0, 7, 13, 19].map((k) => REVIEW_SEEDS[k]!)],
       ['m4', 1, [0, 11].map((k) => REVIEW_SEEDS[k]!)],
