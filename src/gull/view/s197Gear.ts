@@ -10,12 +10,11 @@
 import * as THREE from 'three';
 import { BRIDGE, DECK, M4_WATER, SHAFT, TOWER } from '../game/m4boat';
 import type { Mesher } from './props';
-import { quad, type Atlas } from './art4';
+import { quad } from './art4';
 
 type P3 = readonly [number, number, number];
 /** What the hull's own file knows of her shape (m4props.ts). */
 export interface S197Shape {
-  bow: number;
   stern: number;
   section(a: number): [number, number][];
   deckHalf(a: number): number;
@@ -23,7 +22,6 @@ export interface S197Shape {
   outline(d: number): [number, number][];
   /** The fin's after housing: its ends, half breadth, and height over the bridge. */
   fair: { a0: number; a1: number; half: number; top: number };
-  skin: Atlas;
 }
 /** Where the skin paints a run of holes: heights, length and gap (m), first and last (m from the skin's edge), group. */
 export interface HoleRow {
@@ -35,6 +33,9 @@ export interface HoleRow {
   to: number;
   group: number;
 }
+
+/** Where the footholds go up the fin's side, forward of its after end (m): clear of her number. */
+export const RUNGS_AT = 0.62;
 
 const Y = (h: number) => h - M4_WATER;
 const DARK = 0x0d0f0f;
@@ -68,13 +69,13 @@ function shellAt(S: S197Shape, a: number, y: number, side: number): { p: THREE.V
 }
 
 /** A flat patch on her side between two stations and two heights, `off` proud of it. */
-function onSide(m: Mesher, S: S197Shape, colour: number, side: number, a0: number, a1: number, y0: number, y1: number, off: number, region?: string, uv?: readonly [number, number, number, number]): void {
+function onSide(m: Mesher, S: S197Shape, colour: number, side: number, a0: number, a1: number, y0: number, y1: number, off: number): void {
   const at = (a: number, y: number): P3 => {
     const { p, n } = shellAt(S, a, y, side);
     return [p.x + n.x * off, p.y + n.y * off, p.z + n.z * off];
   };
   const n = shellAt(S, (a0 + a1) / 2, (y0 + y1) / 2, side).n;
-  quad(m, colour, at(a0, y0), at(a1, y0), at(a1, y1), at(a0, y1), [n.x, n.y, n.z], region ? S.skin : undefined, region, uv);
+  quad(m, colour, at(a0, y0), at(a1, y0), at(a1, y1), at(a0, y1), [n.x, n.y, n.z]);
 }
 
 /** Her holes, sharp: each over the one the skin has painted there. */
@@ -83,7 +84,7 @@ function holes(m: Mesher, S: S197Shape, rows: readonly HoleRow[]): void {
     for (const side of [1, -1]) {
       let x = r.from;
       for (let k = 0; x < r.to; k++) {
-        const [a0, a1] = side > 0 ? [S.stern + x, S.stern + x + r.len] : [S.bow - x - r.len, S.bow - x];
+        const [a0, a1] = [S.stern + x, S.stern + x + r.len];
         const e = Math.min(0.03, r.len * 0.12);
         const h = (r.y1 - r.y0) * 0.22;
         // A slot with its ends taken in, and the worn edge that catches the light along its foot.
@@ -166,16 +167,29 @@ function casing(m: Mesher, S: S197Shape): void {
     }
 }
 
+/** The strokes of the figures she carries: [x0, x1, y0, y1] in a cell one wide and one high. */
+const [LO, UP, L0, R0] = [[0, 1, 0, 0.14], [0, 1, 0.86, 1], [0, 0.24, 0, 0.5], [0.76, 1, 0, 0.5]] as const;
+const [MID, L1, R1] = [[0, 1, 0.43, 0.57], [0, 0.24, 0.5, 1], [0.76, 1, 0.5, 1]] as const;
+const STROKES: Record<string, readonly (readonly [number, number, number, number])[]> = {
+  '0': [LO, UP, L0, R0, L1, R1],
+  '2': [LO, UP, MID, L0, R1],
+  '4': [MID, L1, R0, R1],
+  '5': [LO, UP, MID, L1, R0],
+  '6': [LO, UP, MID, L0, L1, R0],
+  '8': [LO, UP, MID, L0, R0, L1, R1],
+};
+
 /** Her side: draught marks, the anchor in its recess, exhausts, eyes for the slings, the guard over a screw. */
 function sides(m: Mesher, S: S197Shape): void {
   for (const side of [1, -1]) {
-    // Each mark one crisp cell of the skin, read upright from its own side.
+    // Decimetres, cut in white strokes: 46 just clear of the water, 52 the highest; read upright from either side.
     for (const a of [31.2, -30.2])
-      for (let k = 0; k < 4; k++) {
-        const y = 0.02 + k * 0.24;
-        const [u0, u1] = side > 0 ? [0, 1] : [1, 0];
-        onSide(m, S, 0xffffff, side, a - 0.16, a + 0.16, y, y + 0.15, 0.014, 'draught', [u0, k / 4, u1, (k + 1) / 4]);
-      }
+      ['46', '48', '50', '52'].forEach((t, k) => {
+        const y = 0.04 + k * 0.24;
+        [...t].forEach((d, i) => {
+          for (const [x0, x1, y0, y1] of STROKES[d]!) onSide(m, S, WHITE, side, a + side * (i * 0.13 - 0.11 + x0 * 0.09), a + side * (i * 0.13 - 0.11 + x1 * 0.09), y + y0 * 0.16, y + y1 * 0.16, 0.014);
+        });
+      });
     // The anchor: hawse, shank, crown and flukes, bright where the cable rubs.
     const { p, n } = shellAt(S, 29.2, 0.95, side);
     const F = new THREE.Matrix4().lookAt(n, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)).setPosition(p.addScaledVector(n, 0.03));
@@ -253,15 +267,13 @@ function fin(m: Mesher, S: S197Shape): void {
     m.box(0x1d2121, 0.2, 0.26, 0.03, x + s * 0.1, Y(BRIDGE) + 0.42, -(TOWER.a1 - 1.95) + 0.12);
     m.add(new THREE.CylinderGeometry(0.06, 0.06, 0.15, 10).translate(x + s * 0.09, Y(BRIDGE) + 0.42, -(TOWER.a1 - 1.95) + 0.02), s > 0 ? 0x1c8a4c : 0xb3241c);
     for (const h of [-0.09, 0.09]) m.add(new THREE.CylinderGeometry(0.07, 0.07, 0.02, 10).translate(x + s * 0.09, Y(BRIDGE) + 0.42 + h, -(TOWER.a1 - 1.95) + 0.02), BRASS);
-    // A handrail by the footholds, and one along the foot of the fin.
+    // A handrail each side of the footholds.
     const rx = s * (TOWER.half + 0.09);
     for (const d of [-0.28, 0.28]) {
-      const z = -(TOWER.a0 + 2.4) + d;
+      const z = -(TOWER.a0 + RUNGS_AT) + d;
       m.rod(PALE, 0.016, [rx, Y(DECK) + 0.55, z], [rx, Y(BRIDGE) - 0.05, z], 5);
       for (const h of [0.55, 1.5, 2.5]) m.rod(PALE, 0.012, [rx, Y(DECK) + h, z], [s * TOWER.half, Y(DECK) + h, z], 4);
     }
-    m.rod(PALE, 0.016, [rx, Y(DECK) + 1.0, 13.4], [rx, Y(DECK) + 1.0, 12.2], 5);
-    m.rod(PALE, 0.016, [rx, Y(DECK) + 1.0, 9.2], [rx, Y(DECK) + 1.0, 7.8], 5);
     // Louvres in the after housing, where the diesels breathe.
     for (let k = 0; k < 6; k++) m.box(k % 2 ? 0x59625f : 0x1a1d1d, 0.03, 0.05, 0.62, s * (S.fair.half + 0.008), Y(BRIDGE) + 0.62 + k * 0.055, 12.45);
     // A lifebuoy on the rail aft.

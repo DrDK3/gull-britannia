@@ -29,7 +29,7 @@ import { Cast, LOOKS, type FigureLook } from './figures';
 import { flip } from './shapes';
 import { shared, sharedAll } from '../../render/dispose';
 import { markSolid, nearOnly } from '../../render/afloat/nearDetail';
-import { s197Gear, s197Lines, type HoleRow, type S197Shape } from './s197Gear';
+import { RUNGS_AT, s197Gear, s197Lines, type HoleRow, type S197Shape } from './s197Gear';
 
 type P3 = readonly [number, number, number];
 const W = M4_WATER;
@@ -265,7 +265,7 @@ function skin(): Atlas {
       c.fillRect(x, rowOf(vOf(0.07 + 0.09 * thick * hash(x + 3))), 2, 4 + 16 * thick * hash(x + 4));
     }
     // (airnavy) Soot up her quarter from the diesels' exhausts.
-    for (const u of [(-23.4 - STERN) / (BOW - STERN), (BOW + 23.4) / (BOW - STERN)]) {
+    for (const u of [(-23.4 - STERN) / (BOW - STERN)]) {
       const g = c.createRadialGradient(u * w, rowOf(vOf(0.85)), 4, u * w, rowOf(vOf(0.95)), 46);
       g.addColorStop(0, 'rgba(12,12,12,0.7)');
       g.addColorStop(1, 'rgba(12,12,12,0)');
@@ -306,7 +306,7 @@ function skin(): Atlas {
     }
     // Gull Britannia (agent figures2): the anchor's recess in the bow, both sides: a dark hollow, the hawse pipe at its
     // head and the stock-less anchor housed in it, with rust run down from the pipe.
-    for (const u of [(29.2 - STERN) / (BOW - STERN), (BOW - 29.2) / (BOW - STERN)]) {
+    for (const u of [(29.2 - STERN) / (BOW - STERN)]) {
       const x = u * w;
       const top = rowOf(vOf(1.25));
       const bot = rowOf(vOf(0.45));
@@ -435,18 +435,6 @@ function skin(): Atlas {
   // (figures2) Her own crew's stencils now: "hatch" and "keep off".
   a.region('stencil1', 270, 830, 512, 60, stencil('ЛЮК'));
   a.region('stencil2', 270, 900, 512, 60, stencil('НЕ ХОДИТЬ'));
-  // (airnavy) The draught marks (decimetres), four to a column from the lowest up, on her own paint: s197Gear.ts sets them.
-  a.region('draught', 800, 830, 88, 176, (c, w, h) => {
-    c.fillStyle = '#4b5352';
-    c.fillRect(0, 0, w, h);
-    c.fillStyle = '#1c1f20';
-    c.fillRect(0, (h * 3) / 4, w, h / 4);
-    c.font = 'bold 42px Arial, sans-serif';
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.fillStyle = '#f2efe4';
-    for (let k = 0; k < 4; k++) c.fillText(String(46 + k * 2), w / 2, h - (k + 0.5) * (h / 4) + 2);
-  });
   whiteTexel(a);
   SKIN = a;
   return a;
@@ -694,7 +682,8 @@ function hullSides(m: Mesher, sk: Atlas): void {
     const idx: number[] = [];
     const n = SECTION.length;
     as.forEach((a, i) => {
-      const u = side > 0 ? (a - STERN) / (BOW - STERN) : (BOW - a) / (BOW - STERN);
+      // (airnavy) The same for both sides: port's ran the other way, and each side had an anchor painted aft as well.
+      const u = (a - STERN) / (BOW - STERN);
       for (let j = 0; j < n; j++) {
         const [c, y] = secs[i]![j]!;
         pos.push(side * c, y, -a);
@@ -715,7 +704,7 @@ function hullSides(m: Mesher, sk: Atlas): void {
       const a = as[end]!;
       const s = secs[end]!;
       pos.push(0, (s[0]![1] + s[n - 1]![1]) / 2, -a);
-      uv.push(...sk.uv('side', side > 0 ? (a - STERN) / (BOW - STERN) : (BOW - a) / (BOW - STERN), 0.5));
+      uv.push(...sk.uv('side', (a - STERN) / (BOW - STERN), 0.5));
       for (let j = 0; j + 1 < n; j++) {
         const p = end * n + j;
         const fwd = end > 0;
@@ -724,7 +713,7 @@ function hullSides(m: Mesher, sk: Atlas): void {
       }
       // (airnavy) And up to the casing's own middle line: without it her stern had a notch cut in it.
       pos.push(0, s[n - 1]![1], -a);
-      uv.push(...sk.uv('side', side > 0 ? (a - STERN) / (BOW - STERN) : (BOW - a) / (BOW - STERN), 1));
+      uv.push(...sk.uv('side', (a - STERN) / (BOW - STERN), 1));
       if ((side > 0) !== end > 0) idx.push(base, end * n + n - 1, base + 1);
       else idx.push(base, base + 1, end * n + n - 1);
     }
@@ -958,7 +947,7 @@ function conningTower(m: Mesher, sk: Atlas): void {
   for (const side of [-1, 1])
     for (let k = 0; k < 6; k++) {
       const h = DECK + 0.35 + k * 0.38;
-      m.box(C.greyDark, 0.06, 0.04, 0.32, side * (TOWER.half + 0.05), Y(h), -(TOWER.a0 + 2.4));
+      m.box(C.greyDark, 0.06, 0.04, 0.32, side * (TOWER.half + 0.05), Y(h), -(TOWER.a0 + RUNGS_AT));
     }
   // The bridge lamp's bracket (the lamp itself glows: it is in the lamplit mesh).
   m.rod(C.greyDark, 0.02, P(TOWER.a1 - 0.3, 0.9, BRIDGE + 1.05), P(TOWER.a1 - 0.3, 0.9, BRIDGE + 1.17), 5);
@@ -1102,7 +1091,7 @@ function buildOutside(moored: boolean): { geometry: THREE.BufferGeometry; solid:
     m.box(C.greyDark, c1 - c0, 0.25, a1 - a0, (c0 + c1) / 2, DECK_Y + 0.125, -(a0 + a1) / 2);
   // (airnavy) Her fine gear last: drawn within GEAR_M of her, in the same draw.
   const solid = m.vertices;
-  const shape: S197Shape = { bow: BOW, stern: STERN, section: sectionAt, deckHalf, deckY, outline: towerOutline, fair: FAIR, skin: sk };
+  const shape: S197Shape = { stern: STERN, section: sectionAt, deckHalf, deckY, outline: towerOutline, fair: FAIR };
   s197Gear(m, shape, HOLES);
   if (moored) s197Lines(m, shape, mooringLines(), MOORING.map(([a]) => ({ a, c: deckHalf(a) - 0.35 })));
   return { geometry: m.build(), solid };
