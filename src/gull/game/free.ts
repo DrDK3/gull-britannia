@@ -66,6 +66,8 @@ export const FLOTILLA_PLACE: (typeof PLACE_LINES)[number] = { id: 'flotilla', at
 export const FOUND_FILE = 'm8';
 export const FOUND_OFFER_S = 20;
 export const FOUND_PROMPT = 'File 8 found: {signal} to open it now. Or fly on: it keeps in the cabinet.';
+/** (review 9, Z-3) Said in the prompt to a gull left inside the Old Battery with nothing to do there. */
+export const WAY_OUT_PROMPT = 'Nothing more in here. {flap} to take off, and out at a gunport to the sea.';
 /** (finder, Y-1) Within this of a gunport of the Old Battery (m), not yet in, Mother says so: once a flight. */
 export const GUNPORT_SAID_M = 40;
 export const GUNPORT_LINE = 'Those gunports in the Old Battery have no glass in them, Scrumpy. Somebody is in there with a lamp.';
@@ -322,6 +324,9 @@ export class FreeFlight extends Mission {
     if (own || !this.running) return own;
     const t = this.currentTarget();
     const g = this.gull;
+    // (review 9, Z-3) In the Old Battery with nothing left to do there (its station surveyed, the file's offer left to
+    // lapse): the way out. Before, the next pin was behind the brick and nothing was said: a stranger stood 275 s.
+    if (g.mode !== Mode.Tumble && !this.nextStation()?.indoor && inPassages(g.pos.e, g.pos.n, g.pos.h, 0.3)) return WAY_OUT_PROMPT;
     if (!t || g.mode === Mode.Tumble) return '';
     // (finder, D142) The station inside the Old Battery: off the gunport first, then in at it.
     if (this.nextStation()?.indoor) {

@@ -561,11 +561,22 @@ export class Coach {
     return g.isAirborne() || g.mode === Mode.Tumble || g.pos.h - m.world.waterLevel >= SAFE_LOW;
   }
 
+  /**
+   * (review 9, Z-9) Another hazard's warning is on the watch plate: a battery tracking, a helicopter close, the tank's
+   * gun being laid. Nothing is taught over it ("Wind enough to kite" stood under "Battery tracking you · 2 s"); the
+   * mission's own prompt stays, since the gull may have a job in hand.
+   */
+  hazardOn(): boolean {
+    const m = this.mission;
+    return !!(m.sam.cue() || m.helis.cue() || m.garrison.cue());
+  }
+
   /** What to show in the prompt slot now. */
   prompt(): CoachPrompt | undefined {
     const m = this.mission;
     if (!m.running || this.jetsOn()) return undefined;
-    const l = m.standingEasy() ? undefined : this.current;
+    const quiet = m.standingEasy() || this.hazardOn();
+    const l = quiet ? undefined : this.current;
     if (l) {
       if (l.air && this.grounded > 0.8) return this.make('relaunch', m.gull.mode === Mode.Water ? 'Hold {flap} to take off from the water.' : RELAUNCH, 'lesson', false);
       const nudged = this.sense.shown > (l.patience ?? 20);
@@ -579,8 +590,8 @@ export class Coach {
     if (grab?.covered) return this.make('action', `{interact} Tug the ${grab.name.toLowerCase()}. The first pull only knocks the weight off, and not quietly.`, 'action', false);
     const own = tokenise(m.prompt());
     if (own) return this.make('action', own, 'action', false);
-    // (beats, Y-18) Standing easy, nothing is taught: the debrief plate says the job is done.
-    if (m.standingEasy()) return undefined;
+    // (beats, Y-18) Standing easy, nothing is taught: the debrief plate says the job is done. Nor under a hazard's warning.
+    if (quiet) return undefined;
     if (this.reminder) return this.make(this.reminder.id, this.reminder.text, 'reminder', false);
     return undefined;
   }

@@ -2216,7 +2216,13 @@ export abstract class Mission implements GullHost, GuardHost {
     this.conspicuousness = worst.value;
     this.conspicuousReason = worst.reason;
     const prev = this.alert.level;
-    const now = this.alert.update(dt, stirred);
+    // (review 9, Z-2) "The job is done. Stand easy" stood beside "ALERT: ALARMED" for 54 s, with caps being thrown.
+    const easy = this.standingEasy();
+    if (easy !== this.alert.stood) {
+      this.alert.standDown(easy);
+      for (const g of this.guards) if (!g.civilian) g.standDown(easy);
+    }
+    const now = this.alert.update(dt, stirred && !easy);
     if (now !== prev) this.alertChanged(prev, now);
   }
 
