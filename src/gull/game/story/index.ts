@@ -56,8 +56,8 @@ export function sittingBeat(id: string, sitting: Sitting): RadioBeat | undefined
 }
 
 /** (sitting) A named occasion's first line in a second sitting. */
-export function secondBark(file: FileId, who: CastId, key: string): string {
-  const l = secondOf(file)?.barks[who]?.[key]?.[0];
+export function secondBark(file: FileId, who: CastId, key: string, n = 0): string {
+  const l = secondOf(file)?.barks[who]?.[key]?.[n];
   if (!l) throw new Error(`story: no second-sitting bark '${key}' for '${who}' in ${file}`);
   return l;
 }

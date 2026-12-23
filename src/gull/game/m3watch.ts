@@ -36,7 +36,7 @@ import type { Mission3 } from './m3';
 import { ANNEX_A, DOROTHY, M3, standOn } from './m3';
 import type { StealthDirector } from './mission';
 import type { Rng } from './rng';
-import { M3_STORY, barks, guardLines, pool, remark } from './story';
+import { M3_STORY, barks, guardLines, pool, remark, secondBark, secondOf } from './story';
 import { add, scale, sub, v3, type V3 } from './world';
 
 const PI = Math.PI;
@@ -56,6 +56,8 @@ export const RECOUNT_TIME = 6;
 /** He hears a call this near (m; the long call carries 25 m to any soldier), and counts once in this long (s). */
 export const COUNT_HEARS = 25;
 export const COUNT_AGAIN = 25;
+/** (sitting, D174) The boat a second sitting's search begins at: the first three were done before lunch. */
+export const SECOND_BOAT = 4;
 /** Where he stands by the Dorothy May: aft of amidships and out on her port side, on the mud (along, across, m). */
 export const OSIPOV_AT = { along: -3, across: -2.6 };
 /** The places the party's three take at a boat (searchRound): the fourth place, her port side, was Osipov's. */
@@ -179,6 +181,7 @@ export class M3Watch implements StealthDirector {
   private setup(): void {
     const m = this.m;
     const W = m.world;
+    if (m.sitting === 2) this.boat = SECOND_BOAT;
     // Annex A, and two carbons that are at the College until they are sent for.
     const bo = M3.bollard;
     const top = this.g(bo) + 0.61;
@@ -339,6 +342,14 @@ export class M3Watch implements StealthDirector {
     if (this.pieceArmed || o.offDuty) return false;
     if (Math.hypot(o.pos.e - at.e, o.pos.n - at.n, o.pos.h - at.h) > COUNT_HEARS) return false;
     if (o.state !== GuardState.Routine && o.state !== GuardState.Return) return false;
+    // (sitting) He is not to count them. He hears it, says so, and keeps his eyes where they are.
+    if (m.sitting === 2) {
+      if (m.elapsed - this.countedAt < 8) return false;
+      o.say(secondBark('m3', 'osipov', 'count', this.countedAt > 0 ? 1 : 0), 3);
+      this.countedAt = m.elapsed;
+      m.beatOnce('m3.second.no_count');
+      return false;
+    }
     const lines = pool('m3', 'osipov').extra!;
     if (m.elapsed - this.countedAt < COUNT_AGAIN) {
       o.say(lines['counted']![0]!, 2.4);
@@ -842,6 +853,7 @@ export class M3Watch implements StealthDirector {
   // ------------------------------------------------------------------ the review, when it went wrong
 
   compromisedDebrief(): string {
+    if (this.m.sitting === 2) return secondOf('m3')!.debrief.compromised;
     return M3_STORY.debrief.compromised;
   }
 

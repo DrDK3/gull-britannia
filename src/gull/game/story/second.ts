@@ -3,7 +3,7 @@
  * the report of the first. Only the words that differ are here; the rest is the file's own (m1.ts). What changes in
  * play is in the mission (`Mission.sitting`). Same rules as every line in this folder.
  */
-import { say, type FileId, type SecondSitting } from './types';
+import { aloud, aside, say, type FileId, type SecondSitting } from './types';
 
 const M1_SECOND: SecondSitting = {
   blurb: 'Saturday again. A saucer on the tea, a mug on the dispatch, and a carbon.',
@@ -127,4 +127,141 @@ const M1_SECOND: SecondSitting = {
   lost: 'The operation was lost. The operative was not. Nothing is filed, and Saturday can be held again.',
 };
 
-export const SECOND: Partial<Record<FileId, SecondSitting>> = { m1: M1_SECOND };
+/** File 3 sat again: the ebb held a second time, with nobody counting gulls and the shiny things collected in. */
+const M3_SECOND: SecondSitting = {
+  blurb: 'The ebb again. Nobody counts gulls, and the list has a start.',
+  brief:
+    'Operation OTLIV is to be held again, with the tide’s co-operation. The Adjutant has read the report. Private Osipov is forbidden to count gulls. The first three boats were searched before lunch. Private Borovsky must now write down whatever he catches. The sardine-tin lid has been issued to the photographer, to light the Colonel.\n\nThe tin is back in the pot. Osipov still looks at anything that shines.',
+  orders: ['Get Pte Osipov’s eyes off the pot.', 'Take the tin from the Dorothy May.', 'Bring it home to the nest before boat nine.'],
+  dossier:
+    'Operative SCRUMPY,\n\n' +
+    'The ebb is to be held again. The report of the first found that thirty-one premises were searched, that nothing was found, and that a gull went home with something. Lt Voronova has underlined the gull.\n\n' +
+    'Her measures are four. Private Osipov, who stands by the Dorothy May with his eyes on her pot, is not to count gulls, whatever they call him. The first three boats on the list were done before lunch, so the party begins at boat four. Private Borovsky, who let a gull out of his net, is to enter every gull he nets in a book. And loose articles liable to shine have been collected from the Embankment.\n\n' +
+    'There was one such article: the lid of a sardine tin. The photographer has it on the bollard by the station’s jetty, where it puts a little light under the Colonel’s chin. He looks up from it only to wind on.\n\n' +
+    'Sergeant Sorokin is on the tower. What he sees shining on a roof, he sends Osipov to look at, as before. Nobody has thought to forbid it. The list, and the net on the hotel roof, would each move Osipov too.\n\n' +
+    'The skipper has put the tin back where it was. He says it is where it lives.',
+  objectives: [
+    { id: 'osipov', text: 'Get Pte Osipov’s eyes off the Dorothy May’s pot: something shiny on a roof will do it' },
+    { id: 'boat', text: 'Land on the Dorothy May while he is away' },
+  ],
+  toasts: {
+    // Nothing done yet: the marker is the lid.
+    shineFetch: 'Osipov has the pot in his eye, and no longer counts gulls. The lid at the marker shines: fetch it.',
+    shineCarry: 'He is sent to anything that shines. Fly the lid to the station’s roof, at the marker.',
+    shineDrop: '{interact} Let the lid go, on the station’s roof',
+    // The lid lies where the glass will come on it: the marker is the ledge under the Embankment wall.
+    shineAway: 'The lid is out. {flap} off, and {land} at the marker, under the wall: he will be sent to look at it.',
+    shineAwayAir: 'The lid is out. Hold {land} at the marker, under the wall: he will be sent to look at it.',
+    shineWait: 'Wait here. The glass will find the lid, and Osipov is sent to look at it.',
+    // Osipov is away; the glass is on the Boat Float.
+    awayWait: 'Osipov is away, but the glass is on the Boat Float. Wait for it to move on.',
+    awayAir: 'Osipov is away, but the glass is on the Boat Float. Keep flying: he cannot read a leg in flight.',
+    awayGo: 'Nobody has the pot in his eye. {flap} off, and {land} on the Dorothy May’s wheelhouse.',
+    awayGoAir: 'Nobody has the pot in his eye. {land} on the Dorothy May’s wheelhouse.',
+    lidSoon: 'Wait here. The skipper is lifting the lid.',
+    lidUp: 'The lid is up: get beak-close to the pot and {interact}.',
+    seenHere: 'Osipov has the pot in his eye, so the lid stays down. {flap} off, before the glass comes round.',
+  },
+  radio: [
+    {
+      id: 'm3.second.start',
+      when: 'The player takes control on the nest: no lessons, every order open.',
+      lines: [
+        say('mother', 'Afternoon, Scrumpy. The same ebb, the same tin. They began before lunch, so they are at boat four.'),
+        say('mother', 'Osipov is by the Dorothy May, and may not count gulls. He may still be sent to look at something shiny. Find him something.'),
+      ],
+    },
+    { id: 'm3.second.sorokin', when: 'Sixteen seconds in.', lines: [say('mother', 'Sergeant Sorokin is back on the tower, reading legs. Yours still has eleven pounds four shillings on it.')] },
+    { id: 'm3.second.osipov', when: 'Beside the Dorothy May a while with Osipov’s eyes on her pot.', lines: [say('mother', 'He won’t count for you, Scrumpy. It’s in writing. Something that shines, on a roof, and he’ll be sent.')] },
+    { id: 'm3.second.no_count', when: 'The long call given in Osipov’s hearing, the first time.', lines: [say('mother', 'He heard you. He isn’t allowed to. It’ll have to be something that shines.')] },
+    { id: 'm3.second.got_lid', when: 'The lid is in the beak.', lines: [say('mother', 'That is the Colonel’s chin gone dark. Up on the station’s roof with it, where the tower can see.')] },
+    {
+      id: 'm3.second.glint',
+      when: 'The lid holds Sorokin’s glass, and Osipov is sent.',
+      lines: [say('mother', 'He has it in his glass, and Osipov is sent for. Half a minute, Scrumpy, and nobody at that pot.', 'urgent')],
+    },
+    {
+      id: 'm3.second.boots',
+      when: 'As m3.boots: near the Colonel, or two and a half minutes in.',
+      lines: [
+        aloud('filin', 'Comrade Colonel. The mud at boat seven is where it was.'),
+        aloud('grushkov', 'Ankle boots! To change them would look like doubt! And smile, Starshina!'),
+        aside('mother', 'They have changed the list, the sentry and the lighting. They have not changed the boots.'),
+      ],
+    },
+    {
+      id: 'm3.second.borovsky_net',
+      when: 'Borovsky nets the gull (once): held for three seconds, entered in the book, and let go.',
+      lines: [
+        aloud('borovsky', '…You. I have to write it down this time.'),
+        aloud('borovsky', 'Gull. One. Escaped. I am sorry. It asks for the time as well.'),
+        say('mother', 'He let you go, and he has entered it. That is one boat fewer on their list. He did apologise.'),
+      ],
+    },
+    { id: 'm3.second.boat', when: 'Landed on the Dorothy May.', lines: [aloud('skipper', 'Afternoon. Same again?'), say('mother', 'He put it back himself. He says that’s where it lives.')] },
+    {
+      id: 'm3.second.taken',
+      when: 'The search party reaches boat nine (always), as m3.taken.',
+      lines: [
+        aloud('dunayev', 'Boat nine. Crab pots, four. Persons, one, the same.'),
+        aloud('skipper', 'I’ve the flask ready. Mind that soft bit. You’re in it.'),
+        say('mother', 'Mr Tozer has gone up with them again. He was asked if he would like to stay aboard. He said he’d said.'),
+        say('mother', 'He won’t leave her, and they won’t leave him. Bring the tin home.'),
+      ],
+    },
+    {
+      id: 'm3.second.home',
+      when: 'The tin is at the nest.',
+      lines: [say('mother', 'Received. Again.'), say('mother', 'They’ve typed the list out afresh, on their own machine. They have kept my spelling. I find I mind that more.')],
+    },
+    {
+      id: 'm3.second.compromised',
+      when: 'The party reaches boat nine with the tin still aboard, or Lockdown.',
+      lines: [say('mother', 'They have the tin. They had the receipt made out already. Come home, Scrumpy.', 'urgent'), say('mother', 'There are two ebbs a day. We shall ask for another.')],
+    },
+  ],
+  silent: ['m3.tagged'],
+  barks: {
+    osipov: { count: ['I heard. I am not to count them. It is in writing.', 'Gulls. A number of them. I have not said which.'] },
+    skipper: { watched: ['He’s not counting today, my handsome. Find him something else.'] },
+  },
+  debrief: {
+    standard:
+      'DEBRIEF. The tin has come home for the second time, and will have to stop going back. The garrison now believes that a man forbidden to count gulls can still be sent to look at a sardine tin, and has begun to list what may be looked at. The list was thirty-one premises long when we last saw it. The photograph of the Colonel came out dark below the nose. He has asked for it to be described as resolute.',
+    compromised:
+      'DEBRIEF. The tin went up to the College, where a shelf had been cleared for it. The Adjutant has read every dispatch in it and has underlined the gull. Mr Tozer walked up with them and was given his own chair. Section G has no complaint about the tide, which did its part. Another has been requested.',
+  },
+  intercept: {
+    id: 'm3.second.intercept',
+    heading: 'KOMMANDATURA DARTMOUTH · OPERATION OTLIV · RETURN, SECOND SITTING',
+    body: [
+      'Premises searched: 31. Begun before lunch, as directed.',
+      'Subversive material recovered: nil.',
+      'Gulls counted: nil, as directed. Gulls present: not nil.',
+      'Losses: 1 lid, sardine tin, on charge to the photographer.',
+      'Pte Osipov left his post to look at something shining, as directed. By the time he was back, nothing was.',
+      'Assessment: a complete success, and better lit than it looks. Col. A. I. Grushkov.',
+    ],
+    footnote: 'Minute by Lt Voronova: Every man did as he was directed. I should like to know who is directing them.',
+    alt: [
+      {
+        when: 'The tin was taken.',
+        body: [
+          'Premises searched: 9, which was enough.',
+          'Subversive material recovered: 1 tin (dispatches, 1965 to date). Receipt attached. Receipt was typed on Friday.',
+          'Persons detained: 1 (fisherman, elderly, brought own flask, was given own chair).',
+          'Assessment: a complete success. Col. A. I. Grushkov.',
+        ],
+        footnote: 'Minute by Lt Voronova: It smells of bait. I have read it twice.',
+      },
+    ],
+  },
+  committee: [
+    { when: 'Always.', text: 'The Committee notes that the tin has been recovered from the enemy’s attention twice, and asks whether it might be kept somewhere else.' },
+    { when: 'The lid was used.', text: 'One sardine-tin lid was found on the station’s roof. The Committee regards it as returned to the open.' },
+    { when: 'Borovsky netted the gull.', text: 'An entry has been made in a book concerning the operative. The entry is brief, and regrets itself.' },
+  ],
+  lost: 'The operation was lost. The operative was not. Nothing is filed, and there is another ebb.',
+};
+
+export const SECOND: Partial<Record<FileId, SecondSitting>> = { m1: M1_SECOND, m3: M3_SECOND };
