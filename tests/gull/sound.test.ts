@@ -6,7 +6,7 @@ import { END_TRACKS, REST, TRACKS, TRACK_NAMES, barSounds, isFileTrack } from '.
 import { PLACES, SCAPE_BEDS, SoundWatch, WATCH_CUES, airCutoff, bedsFor, placeOf, surfaceUnder, type SceneState, type SoundSubject } from '../../src/gull/game/soundscape';
 import { FX } from '../../src/gull/app/sound/fx/index';
 import { BED_DEFS, TEXTURES, bakeTexture } from '../../src/gull/app/sound/fx/beds';
-import { TakeBag, spellFrom, strew } from '../../src/gull/app/sound/fx/strew';
+import { TakeBag, spellFrom, strew, takesKept } from '../../src/gull/app/sound/fx/strew';
 import { rng } from '../../src/gull/app/sound/fx/rng';
 import { v3 } from '../../src/gull/game/world';
 
@@ -284,6 +284,30 @@ describe('the soundscape', () => {
     for (let i = 4; i < seen.length; i++) expect(seen.slice(i - 4, i)).not.toContain(seen[i]);
     expect(new Set(seen).size).toBe(8);
     expect(bag.next('one', 1, r)).toBe(0);
+  });
+
+  it('walks a man’s eight steps on eight different boots (the ninth review, Z-21)', () => {
+    // The beds walk a man two to eight steps at 0.42 s and more: with twelve takes and six kept out, the seventh step
+    // could be the first again, under three seconds on. Eight are kept out now, and four are left to choose from.
+    const takes = FX.boot!.takes!;
+    expect(takes).toBeGreaterThanOrEqual(12);
+    const kept = takesKept(takes);
+    expect(kept).toBeGreaterThanOrEqual(8);
+    expect(takes - kept).toBeGreaterThanOrEqual(4);
+    const longest = Math.max(...Object.values(BED_DEFS).flatMap((b) => b.events ?? []).filter((e) => e.name === 'boot').map((e) => e.burst?.[1] ?? 1));
+    expect(longest).toBeLessThanOrEqual(kept);
+    const bag = new TakeBag();
+    const r = rng(9);
+    const seen: number[] = [];
+    for (let i = 0; i < 600; i++) seen.push(bag.next('boot', takes, r));
+    for (let i = kept; i < seen.length; i++) expect(seen.slice(i - kept, i)).not.toContain(seen[i]);
+    expect(new Set(seen).size).toBe(takes);
+    // The order is no round: each take is followed by several others in turn.
+    const after = new Map<number, Set<number>>();
+    for (let i = 1; i < seen.length; i++) after.set(seen[i - 1]!, (after.get(seen[i - 1]!) ?? new Set()).add(seen[i]!));
+    for (const [, next] of after) expect(next.size).toBeGreaterThanOrEqual(3);
+    // Small sets keep the old rule: half.
+    expect([1, 3, 4, 6, 8].map(takesKept)).toEqual([0, 1, 2, 3, 4]);
   });
 
   it('(habitat) bakes nothing into the town’s murmur that an ear could know again', () => {

@@ -90,8 +90,17 @@ export function heardAt(e: BedEvent, tone: number): boolean {
 }
 
 /**
- * Which take to play next: never one of the last few (half of them), so with eight takes an ear waits for five
- * others before it hears one again, and then at another rate and level.
+ * How many of the last takes are kept out of the next choice: half of them, and of ten takes or more two-thirds,
+ * leaving four to choose from (the ninth review, Z-21: a man's eight steps on the quay brought the same boot of twelve
+ * round again in under three seconds; now he walks his eight on eight different ones).
+ */
+export function takesKept(count: number): number {
+  return Math.max(Math.floor(count / 2), Math.min(count - 4, Math.floor((2 * count) / 3)));
+}
+
+/**
+ * Which take to play next: never one of the last few (`takesKept`), so with eight takes an ear waits for five others
+ * before it hears one again, with twelve for nine, and then at another rate and level.
  */
 export class TakeBag {
   private readonly last = new Map<string, number[]>();
@@ -102,7 +111,7 @@ export class TakeBag {
     for (let k = 0; k < count; k++) if (!past.includes(k)) free.push(k);
     const k = free.length ? free[Math.floor(r() * free.length) % free.length]! : 0;
     past.push(k);
-    while (past.length > Math.floor(count / 2)) past.shift();
+    while (past.length > takesKept(count)) past.shift();
     this.last.set(name, past);
     return k;
   }
