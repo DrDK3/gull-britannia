@@ -19,7 +19,8 @@ import { DISCS, FOOTBRIDGE, SIGNAL_BOX, SIGNALS } from '../layout67/kingswearTra
  *   1961 diagram was not read): the home bracket on the running line, the starters at the platform's end, ground discs
  *   at the points. Thin: drawing only (`kit.thin`); every post is listed in `POSTS` for the collision's plan of posts.
  * - On the platform: lamps, seats and barrows (E), a water crane at the platform's end (E).
- * - Plain boards on the two inns by their names (Ship Inn, Steam Packet Inn: A, their places from today's addresses).
+ * - Plain boards on the two inns by their names (Ship Inn: A, its place from today's address; Steam Packet Inn: E, in
+ *   the Fore Street row facing the station, ./inns.ts STEAM_PACKET).
  */
 
 const C = {
@@ -628,10 +629,10 @@ const BOARD = { h: 0.62, clear: 2.2 } as const;
  * Gull Britannia: (the lead) where a name board goes up a wall whose window rows are `lines`: the foot (m ODN) of a
  * board `BOARD.h` high in the lowest blank band between two rows of windows (from one row's heads to the next row's
  * sills, src/render/fabric/facade.ts) that clears the highest ground along the wall by a door's height and lies under
- * the eaves. Undefined when the wall has no such band. A board at a fixed height lay across the Steam Packet's windows.
- * Rows run below the datum as well as above it: a house on a slope counts its storeys from the street at its front
- * and has floors under that on its downhill walls (the Steam Packet's datum is Fore Street behind it, 4 m above the
- * pavement its board looks over).
+ * the eaves. Undefined when the wall has no such band. A board at a fixed height lay across the windows of the corner
+ * house at the foot of Fore Street. Rows run below the datum as well as above it: a house on a slope counts its
+ * storeys from the street at its front and has floors under that on its downhill walls (that corner house's datum
+ * is Fore Street behind it, 4 m above the pavement on its other side).
  */
 export function boardFoot(lines: StoreyLines, groundMax: number): number | undefined {
   for (let k = -4; k < 8; k++) {

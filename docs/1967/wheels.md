@@ -300,7 +300,7 @@ the same on both presets): a `zil6` parked along the South Embankment's quay acr
 does not fit one, and a garrison lorry is left where it is left), a `gaz69` nose to the river two bays down from the
 Harbour Master's boards, a `gaz69` in the bay beside Dartmouth station's post, a `gaz66` across the North
 Embankment's bays by the mackerel trips, a line of five at the Kommandatura on the parade ground's range side (noses
-to the river), and one at each of the other guarded places (a GAZ-66 kind on Sandquay's hard inside the gate, a field car on the level behind the Steam Packet at Kingswear). The British car
+to the river), and one at each of the other guarded places (a GAZ-66 kind on Sandquay's hard inside the gate, a field car on the level behind the corner house at the foot of Fore Street at Kingswear). The British car
 whose place one takes gives way (`vehiclesFitted.forGarrison`); no other car moves. They do not drive: the 58 moving
 vehicles are seeded picks and the same 58 must drive on both presets (§9); whether any should is the owner's to say.
 

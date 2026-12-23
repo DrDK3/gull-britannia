@@ -18,7 +18,7 @@ const PLACES = {
   vic_pave: 'S.look(-546, 437, 2.2, -566, 424)',
   vic_sill: 'S.look(-538, 448, 10, -566, 424)',
   vic_cruise: 'S.look(-515, 478, 40, -562, 426)',
-  // Kingswear's square, looking to the garrison's post behind the Steam Packet.
+  // Kingswear's square, looking to the garrison's post behind the corner house at the foot of Fore Street.
   kw_pave: 'S.look(30, 45, 2.2, 54, 54)',
   kw_sill: 'S.look(24, 38, 10, 52, 52)',
   kw_cruise: 'S.look(-8, 62, 40, 44, 50)',
