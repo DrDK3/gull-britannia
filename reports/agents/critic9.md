@@ -1,12 +1,12 @@
 # Agent critic9: the ninth fresh-eyes review (23 December 2026)
 
-Branch `agent/critic9`, from `lead/small22` (98114b9). **No game code was changed.** The review is `reports/reviews/fresh-eyes-2026-12-23-ninth.md`; its 22 findings are Z-1 to Z-22 at the top of `reports/backlog.md`.
+Branch `agent/critic9`, from `lead/small22` (98114b9). **No game code was changed.** The review is `reports/reviews/fresh-eyes-2026-12-23-ninth.md`; its 23 findings are Z-1 to Z-23 at the top of `reports/backlog.md`.
 
 ## What I did
 
 - Played the eight files, both second sittings and ten minutes of free flight on the review's twenty starts, as the literal stranger with every hazard laid, and the files with each file's own pilot, in the game's logic on the real town.
 - Played each file once, and the two second sittings twice each, in the built game in a browser with the same stranger or pilot at the controls, on Balanced.
-- Took @@N@@ pictures (`docs/screenshots/review-9/`, 960×540, JPEG 85, Balanced; `p_` is Smooth; `w` and `v` the way in on the preset the game chooses). The brief says `review-9` and the launch message `review9`: I kept the brief's name, which matches the earlier reviews'.
+- Took 236 pictures (`docs/screenshots/review-9/`, 960×540, JPEG 85, Balanced; `p_` is Smooth; `w` and `v` the way in on the preset the game chooses). The brief says `review-9` and the launch message `review9`: I kept the brief's name, which matches the earlier reviews'.
 - Measured the sound, the captions, the volumes, the budget and the load. Read the 523 strings added since the eighth review.
 
 ## Tools left behind (`tools/review9/`)
@@ -15,7 +15,10 @@ Branch `agent/critic9`, from `lead/small22` (98114b9). **No game code was change
 
 ## Checks
 
-@@CHECKS@@
+- `npm run build`: passed (before the play). `npm run typecheck`: exit 0. `npm run lint`: exit 0.
+- `npm test`, once, whole, on a machine another agent's tests and my browsers were sharing: 2,059 passed, **13 failed, every one a time-out** (at 60 to 600 s), in ten files. The ten files run again alone, one at a time: 54 of 54 passed (`firststarts1`, `firststarts2`, `keptcolour`, `lookouts`, `monuments`, `patrols`, `peopleTown`, `strangerFinishes34`, `tankPatrol`, `trains`).
+- `tools/budget.cjs` on both presets, `tools/measure-load.cjs` three runs, `tools/measure-sound.cjs`: figures in the review, sections 7 and 12.
+- `origin/main` had nothing this branch lacked.
 
 ## What I could not check
 

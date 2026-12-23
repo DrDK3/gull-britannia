@@ -33,6 +33,7 @@ here. Played on `lead/small22` at 98114b9.
 | Z-20 | **Loose slivers of paving** in the grass by the Memorial Engine (Royal Avenue Gardens, (−361, 471)). How known: Browser (`y9`, `z_newcomen_shards`). To do: Take them out of the mask | S | Open |
 | Z-21 | **The same boot is heard again within 3 s** (The quay, the streets). How known: Measured. To do: More takes, or no take twice running | S | Open |
 | Z-22 | **A flying lesson after the job is done** (File 2, about 80 s). How known: Browser, once (`q2_080s`). To do: No teaching lines once standing easy | S | Open |
+| Z-23 | **File 7 opens on a mast drawn through Scrumpy and a sail cut into brown spikes** (File 7, the wheelhouse roof, the resting camera). How known: Browser (`r_m7_opening_4s`); found last, by weight it belongs beside Z-7. To do: Rest that camera to one side of the mizzen, clear of the sail | S | Open |
 
 ## The eighth fresh-eyes review, 17 December 2026
 

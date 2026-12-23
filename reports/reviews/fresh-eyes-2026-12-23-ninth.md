@@ -98,7 +98,7 @@ Totals over the twenty starts of the stranger; in brackets, how many starts met 
 
 - **Water.** Good from the quay, from the air and at the moorings; the mirror has the quay in it and no hard edge (`m1`, `m1b`, `m2`, `m3`). On Smooth the same views are softer and lose nothing that matters.
 - **The river as one flat cream field (Z-5).** At one exact eye, (−40, 200) at 5 m looking to (30, 130), everything below the horizon was a single colour, boats and all (`m4_kingswear_moored`; every time I went back to it; two metres to a side it was gone). Hiding one mesh cures it: `water-far`, a 40 km sheet of two triangles centred on the camera (`src/render/water.ts`). The eye was looking exactly along the seam between the two. This is a draw that goes wrong at particular eyes, and very likely the cause of E-29, "a piece of the far water goes black for a single frame" (the link is inferred). Seen on a software renderer; a real card may not do it.
-- **Patches for a single frame.** @@GLITCH@@
+- **Patches for a single frame.** None found. The first four seconds of each file and three places in free flight, filmed on Balanced at 640×360 (660 frames, every second one of 30 a second), were searched for patches black or pale in one frame only (`tools/promo/glitch.py`, `tools/review9/flash.py`). The one hit, at File 7's first frame, was the camera moving. Smooth was not filmed.
 - **Ground from 0.3 m and 1.8 m.** Setts at Bayard's Cove and Sandquay, flags on the Embankment and platform 1: all hold up (`n1_embankment_18`, `n2` to `n6`). The faults: the black strip in the nose-in bays, on both presets (`d1`, `p_d1`, `d3`; Z-4), and pale slivers of paving loose in the grass by the Memorial Engine (`y9_memorial_engine`, `z_newcomen_shards`; Z-20).
 - **The far shore** reads well each way (`n7`, `n8`, `n9`).
 - **The castle's leads look like two swimming pools** (`g3_petrox_perch`, `z_castle_leads`; Z-15). It is the first thing one sees from St Petrox.
@@ -124,7 +124,7 @@ Totals over the twenty starts of the stranger; in brackets, how many starts met 
 - **The controls do what they say** (seen in the page's own gain nodes). Master at half: 0.8 to 0.4. Music off: 0. Effects at a third: 0.9 to 0.3. Mute: master 0; unmuted, the levels come back. There are three sliders and a mute.
 - **Nothing plays over a sheet.** Paused: effects at 0. End sheet, title and briefing: no bed running, music at 0.3.
 - **Captions.** 149 sounds, 103 with no caption. Most need none. These do, and have none: `throw` (a cap on its way to you), `huh`, `alert`, `light_on`, `light_lost`, and the helicopter's approach (only its wash is captioned). The one caption test checks the spelling of those that exist, not that a warning has one (Z-14).
-- `tools/measure-sound.cjs`: @@MSOUND@@
+- `tools/measure-sound.cjs`: 214 sounds, beds and pieces measured, none failed. Loudest peaks: one-shots −3.0, beds −4.6, music −19.6, the worst mix it can make −3.3 dBFS, so nothing clips. As heard at the default volumes a jet's pass is −16.2 LUFS and the band beside its stand −21.1.
 
 ## 8. The owner's rows O-78 to O-82
 
@@ -134,7 +134,7 @@ Totals over the twenty starts of the stranger; in brackets, how many starts met 
 | **O-79** batteries that come to life | **Partly** | Flown past, plainly true: klaxon, lamp, launchers round and following, siren, plate, Mother, a chalk burst that marked the gull (`b3`, `b4`). A player who has read nothing would understand it from the plate and Mother's line; from the look alone, hardly: asleep and awake differ by a red dot on a cabin and which way the missiles face (`b2` against `b5`). And nobody following the survey met it (section 5) |
 | **O-80** variety across land and water | **Partly** | The figures in section 7 support it; the owner's ear has approved the first step only |
 | **O-81** the credits | **Plainly true** | At both sizes the first thing under Credits is "Designer and owner", the name, the address and the licence, with working links to the licence, the source and the notices (`w02_credits`, `v02_credits`). The wording agrees with `LICENSE`. It says anyone may "play it, copy it, change it and share it"; the licence also lets them sell it (D161) |
-| **O-82** jets, band | **Plainly true** as to the band moving (two stills 0.7 s apart differ at the arms and instruments: `o82_bandstand_1`, `_2`) and the levels, which the owner has passed. I did not measure the levels again |
+| **O-82** jets, band | **Plainly true** | The band moves: two stills 0.7 s apart differ at the arms and instruments (`o82_bandstand_1`, `o82_bandstand_2`). A jet's pass is −16.2 LUFS and the band −21.1, against about −26 for the quay |
 
 ## 9. The eighth review's findings, retaken
 
@@ -176,7 +176,16 @@ Totals over the twenty starts of the stranger; in brackets, how many starts met 
 
 ## 12. How it runs
 
-@@RUNS@@
+`tools/budget.cjs`, draw calls and triangles a frame, against the caps of the `budget` suite:
+
+| View | Smooth | Cap | Balanced | Cap |
+| --- | --- | --- | --- | --- |
+| `s05_town_roofs_oblique` | 400, 3.52 M | 435, 3.65 M | 906, 8.51 M | 1,000, 8.80 M |
+| `s08_lower_ferry` | 664, 4.07 M | 730, 4.15 M | 1,288, 8.45 M | 1,370, 8.75 M |
+| `m1_opening` | 563, 3.99 M | 595, 4.20 M | 1,554, 11.23 M | 1,750, 11.65 M |
+| `m6_opening` | 470, 3.91 M | 520, 4.05 M | 1,820, 13.68 M | 1,990, 13.90 M |
+
+Every view is lighter than at the eighth review, on both presets, so no view grew; I did not compare the groups one by one. The nearest to its cap is `m6_opening` on Balanced, at 98.4 per cent of its triangles, then `s08` on Smooth at 98. Load to the title: 26.4, 29.8 and 32.1 s, median **29.8 s** [25.8], on a machine that others were using; I would not call it slower on that evidence.
 
 I cannot judge the frame clock.
 
@@ -208,6 +217,7 @@ By how much each matters to a stranger finding, finishing and enjoying the game.
 | Z-20 | **Loose slivers of paving** in the grass by the Memorial Engine | Royal Avenue Gardens, (−361, 471) | Browser (`y9`, `z_newcomen_shards`) | S | Take them out of the mask |
 | Z-21 | **The same boot is heard again within 3 s** | The quay, the streets | Measured | S | More takes, or no take twice running |
 | Z-22 | **A flying lesson after the job is done** | File 2, about 80 s | Browser, once (`q2_080s`) | S | No teaching lines once standing easy |
+| Z-23 | **File 7 opens on a mast drawn through Scrumpy and a sail cut into brown spikes** (found last; by weight it belongs beside Z-7) | File 7, the wheelhouse roof, the resting camera, from the second or so it settles | Browser (`r_m7_opening_4s`) | S | Rest that camera to one side of the mizzen, clear of the sail |
 
 ### My five, to do first
 
