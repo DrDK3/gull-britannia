@@ -11,7 +11,7 @@ const helper = fs.readFileSync(path.join(__dirname, '..', 'review4', 'helper.js'
 const look3 = fs.readFileSync(path.join(__dirname, '..', 'look3', 'helper.js'), 'utf8');
 const W = 9000;
 const mark = "{ total: 1240, grade: 'A' }";
-const cabinet = `(() => { const g = window.__gull.game; g.publish({ saved: { ...g.state.saved, done: ['m1', 'm2', 'm3'], best: { m1: ${mark}, m2: ${mark}, m3: ${mark} }, second: { m1: { total: 980, grade: 'B' } } } }); return [...document.querySelectorAll('[data-again]')].map((b) => b.textContent); })()`;
+const cabinet = `(() => { const g = window.__gull.game; g.publish({ saved: { ...g.state.saved, done: ['m1', 'm2', 'm3', 'm4', 'm5'], best: { m1: ${mark}, m2: ${mark}, m3: ${mark}, m4: ${mark}, m5: ${mark} }, second: { m1: { total: 980, grade: 'B' } } } }); return [...document.querySelectorAll('[data-again]')].map((b) => b.textContent); })()`;
 const begin = (id) => `(() => { const g = window.__gull.game; g.messages.hold = false; g.startOperation('${id}', undefined, 2); g.begin('keys'); g.frozen = true; S.st = null; S.run(60 * 4); if (S.sky) S.sky(); const m = g.mission; return { sitting: m.sitting, lessons: m.lessons.length, orders: m.objectives.map((o) => o.id + ':' + o.state).join(' ') }; })()`;
 // A free eye `up` m over the drawn foot at (e, n), looking at a point `tup` m over the foot at (te, tn).
 const eye = (e, n, up, te, tn, tup) => `(() => { const w = S.g.mission.world; S.cam([${e}, ${n}, w.footAt(${e}, ${n}) + ${up}], [${te}, ${tn}, w.footAt(${te}, ${tn}) + ${tup}]); return 1; })()`;
@@ -40,5 +40,19 @@ steps.push({ eval: things(['sardineLid', 'tin', 'photographer']) });
 steps.push({ eval: eye(-272.6, 357.6, 1.6, -269.9, 355.0, 0.7), wait: W, shot: 'sit_m3_lid' });
 // Osipov on the mud at the Dorothy May's quarter, from the Embankment's side.
 steps.push({ eval: "(() => { const m = S.g.mission; const o = m.watch.osipov.pos; const w = m.world; S.cam([o.e - 7, o.n + 5, o.h + 3.2], [o.e, o.n, o.h + 1.2]); return [o.e.toFixed(1), o.n.toFixed(1), o.h.toFixed(1), 'boat ' + m.watch.boat].join(' '); })()", wait: W, shot: 'sit_m3_osipov' });
+// File 5 (sitting5, D218): the coat as it is buttoned, gaping and open, close to; and Kulik on the paddle box over the
+// chalk circle, his net in hand. ONLY=m5 leaves the other two files out.
+const m5 = [];
+m5.push({ eval: "window.__gull.game.toTitle(); window.__gull.game.showBriefing('m5', 2); 1", wait: 4000, shot: 'sit_m5_briefing' });
+m5.push({ eval: begin('m5'), wait: W, shot: 'sit_m5_start' });
+m5.push({ eval: things(['wheel', 'film', 'circle']) });
+const coat = (n) => `(() => { const m = S.g.mission; const d = m.watch.dog; m.coat.buttons = ${n}; m.gull.spawn({ e: d.pos.e + 60, n: d.pos.n - 60, h: 30 }, 0); S.run(20); m.coat.buttons = ${n}; const y = d.yaw; const f = [Math.sin(y), Math.cos(y)]; const r = [Math.cos(y), -Math.sin(y)]; S.cam([d.pos.e + f[0] * 1.35 + r[0] * 0.75, d.pos.n + f[1] * 1.35 + r[1] * 0.75, d.pos.h + 0.62], [d.pos.e, d.pos.n, d.pos.h + 0.32]); return [d.doing, d.pos.e.toFixed(1), d.pos.n.toFixed(1), 'buttons ' + m.dogProp.data.buttons].join(' '); })()`;
+m5.push({ eval: coat(2), wait: W, shot: 'sit_m5_coat2' });
+m5.push({ eval: coat(1), wait: W, shot: 'sit_m5_coat1' });
+m5.push({ eval: coat(0), wait: W, shot: 'sit_m5_coat0' });
+m5.push({ eval: "(() => { const m = S.g.mission; const w = m.watch; const a = w.at(-7.5, 6.5); S.cam([a.e, a.n, w.deck + 3.4], [m.circle.pos.e, m.circle.pos.n, w.deck + 1.5]); return 'kulik ' + [w.kulik.pos.e, w.kulik.pos.n, w.kulik.pos.h].map((x) => x.toFixed(1)).join(','); })()", wait: W, shot: 'sit_m5_kulik' });
+m5.push({ eval: won, wait: 6000, shot: 'sit_m5_review' });
+if (process.env.ONLY === 'm5') steps.length = 3;
+steps.push(...m5);
 fs.writeFileSync(path.join(__dirname, 'pictures.json'), JSON.stringify(steps));
 console.log(`${steps.length} steps`);

@@ -250,6 +250,9 @@ function makeMats() {
     dog: M(0xb8783a, 0.7),
     dogDark: M(0x1c1613, 0.55),
     collar: M(0xc0281c, 0.45),
+    // (sitting5) Her coat in File 5's second sitting: field grey, with a darker edge.
+    coat: new THREE.MeshStandardMaterial({ color: 0x8a9484, roughness: 0.9, side: THREE.DoubleSide }),
+    coatEdge: M(0x4d5649, 0.9),
     brass: new THREE.MeshStandardMaterial({ color: 0xd9a93c, roughness: 0.3, metalness: 0.6 }),
     lead: M(0x8e2219, 0.6),
     black: M(0x141516, 0.4),
@@ -613,7 +616,7 @@ const HEEL_HAND = new THREE.Vector3(-0.36, 0.82, -0.25);
 /** Pulling for food, his master is behind him at the lead's length (m5dog.ts LEAD, 2.2 m). */
 const PULL_HAND = new THREE.Vector3(-0.15, 0.85, 1.85);
 
-function buildDog(g: THREE.Group): void {
+function buildDog(g: THREE.Group, coat = false): void {
   const T = MAT();
   const d = new THREE.Group();
   d.name = 'dog';
@@ -658,6 +661,7 @@ function buildDog(g: THREE.Group): void {
   collar.rotation.x = Math.PI / 2 - 0.85;
   const can = part(new THREE.CylinderGeometry(0.018, 0.018, 0.06, 10).rotateZ(Math.PI / 2), T.brass, d);
   can.position.set(0, 0.215, -0.29);
+  if (coat) buildCoat(d, part);
   // The tail: long and tapering, carried up, black with a tan underside.
   const tail = new THREE.Group();
   tail.name = 'tail';
@@ -684,6 +688,28 @@ function buildDog(g: THREE.Group): void {
   lead.visible = false;
 }
 
+/**
+ * (sitting5, D218) The coat Krull has had cut for her, a size too small: field grey over the back and the flanks, a
+ * half-belt, and a front in two halves that meets over the canister on two brass buttons. `syncDog` opens it as they go.
+ */
+function buildCoat(d: THREE.Group, part: (geo: THREE.BufferGeometry, mat: THREE.Material, parent: THREE.Object3D, name?: string) => THREE.Mesh): void {
+  const T = MAT();
+  part(new THREE.CapsuleGeometry(0.114, 0.2, 6, 16).rotateX(Math.PI / 2).scale(1, 1, 1).translate(0, 0.208, -0.03), T.coat, d, 'coat');
+  part(new THREE.TorusGeometry(0.112, 0.009, 6, 20).translate(0, 0.208, 0.075), T.coatEdge, d);
+  part(new THREE.BoxGeometry(0.075, 0.012, 0.03).translate(0, 0.322, 0.01), T.coatEdge, d);
+  for (const s of [-1, 1]) {
+    const half = new THREE.Group();
+    half.name = s < 0 ? 'coatL' : 'coatR';
+    half.position.set(0, 0.2, -0.13);
+    d.add(half);
+    part(new THREE.SphereGeometry(0.125, 12, 14, s < 0 ? -Math.PI / 2 : Math.PI / 2, Math.PI).scale(0.95, 0.9, 1.05).translate(0, 0, -0.075), T.coat, half);
+  }
+  for (const [i, y] of [0.17, 0.235].entries()) {
+    const b = part(new THREE.CylinderGeometry(0.017, 0.017, 0.012, 12).rotateX(Math.PI / 2), T.brass, d, `button${i}`);
+    b.position.set(0, y, -0.338 + (i ? 0.004 : 0.004));
+  }
+}
+
 function syncDog(o: THREE.Object3D, p: Prop, dt: number): void {
   const d = p.data ?? {};
   const doing = d['doing'] as string;
@@ -697,6 +723,19 @@ function syncDog(o: THREE.Object3D, p: Prop, dt: number): void {
   // Up in Krull's arms he lies along them; else he stands.
   dog.rotation.z = doing === 'carried' ? 0.1 : 0;
   dog.position.y = doing === 'carried' ? -0.15 : 0;
+  // (sitting5) The coat as it is buttoned: closed, gaping, open with the canister out.
+  const buttons = d['buttons'] as number | undefined;
+  if (buttons !== undefined) {
+    const gape = buttons >= 2 ? 0 : buttons === 1 ? 0.3 : 1.15;
+    for (const [n, s] of [['coatL', 1], ['coatR', -1]] as const) {
+      const half = dog.getObjectByName(n);
+      if (half) half.rotation.y += (gape * s - half.rotation.y) * Math.min(1, dt * 12);
+    }
+    for (const i of [0, 1]) {
+      const b = dog.getObjectByName(`button${i}`);
+      if (b) b.visible = buttons > 1 - i;
+    }
+  }
   const swing = moving ? Math.sin(phase) * 0.6 : 0;
   for (const [n, k] of [
     ['legFL', 1],
@@ -1214,7 +1253,7 @@ function buildM5PropWhole(p: Prop): THREE.Group {
       buildNet(g);
       break;
     case 'dachshund':
-      buildDog(g);
+      buildDog(g, p.data?.['buttons'] !== undefined);
       break;
     case 'paddle_steamer':
       buildSteamer(g, p);

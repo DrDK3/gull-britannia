@@ -21,7 +21,7 @@ import { GuardState } from './guard';
 import { ItemState } from './items';
 import type { Mission } from './mission';
 import { AllyState, MarchState } from './parade';
-import { beat, castFor, line, sittingBeat, type FileId } from './story';
+import { castFor, line, sittingBeat, type FileId } from './story';
 import { v3 } from './world';
 
 /**
@@ -86,12 +86,9 @@ export class FileBeats {
   play(id: string, lines?: number[]): void {
     if (this.played.includes(id)) return;
     this.played.push(id);
-    const b = beat(id);
-    for (const n of lines ?? b.lines.map((_, i) => i)) {
-      const l = b.lines[n]!;
-      if (l.aloud) this.aloud(l.speaker, l.text);
-      else this.m.sayLine(id, n);
-    }
+    // (sitting5) As `sequence`: a second sitting has its own lines for it, which may be fewer, or none. Reading the
+    // first's here stopped the game at File 5's staff car (the mission has no line 1 for it there).
+    for (const n of lines ?? (sittingBeat(id, this.m.sitting)?.lines ?? []).map((_, i) => i)) this.sayOne(id, n);
   }
 
   /** A beat's lines one at a time, `gap` seconds apart (all of them, or those listed), `delay` from now, once a run. */
@@ -285,6 +282,8 @@ export class FileBeats {
   }
 
   private fileFive(t: number): void {
+    // (sitting5) With no lessons to hold it back, the car would be mentioned before Mother has said good morning.
+    if (this.m.sitting === 2 && t < 25) return;
     const marshal = this.m.npcs.find((x) => x.id === 'general');
     if ((marshal && this.dist(marshal.pos) < 50) || t >= 90) this.play('m5.staff_car');
   }
