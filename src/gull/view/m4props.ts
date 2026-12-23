@@ -27,6 +27,7 @@ import { Atlas, bake, cellGrid, handwheel, hash, lampLitMaterial, letter, meshOf
 import { RIG_LAMP } from './rig';
 import { Cast, LOOKS, type FigureLook } from './figures';
 import { flip } from './shapes';
+import { sleepingDachshund } from './dachshund';
 import { shared, sharedAll } from '../../render/dispose';
 import { markSolid, nearOnly } from '../../render/afloat/nearDetail';
 import { RUNGS_AT, s197Gear, s197Lines, type HoleRow, type S197Shape } from './s197Gear';
@@ -67,8 +68,6 @@ const C = {
   steel: 0x9ea3a6,
   potato: 0x9a7a4a,
   onion: 0xc9a46a,
-  dog: 0x6a3a1e,
-  dogDark: 0x3a2010,
   bulb: 0xffffff,
 };
 
@@ -1143,6 +1142,9 @@ function plate(m: Mesher, ia: Atlas, region: string, at: P3, w: number, h: numbe
   m.add(g, C.white, undefined, { uv: 'own' });
 }
 
+/** Comrade Coco asleep on the wardroom's cushion: how large she is drawn (File 5 draws her half as large again; the cushion is 0.55 m wide) and how she is turned. */
+const COCO_ASLEEP = { scale: 1.3, turn: 0.6 } as const;
+
 function buildInside(m: Mesher, ia: Atlas): void {
   const w = INSIDE;
   const fy = Y(FLOOR);
@@ -1433,14 +1435,8 @@ function buildInside(m: Mesher, ia: Atlas): void {
   for (let q = 0; q < 5; q++) m.box(0x3d5a3f, 0.05, 1.5, 0.12, -0.45 + (q % 2) * 0.05, fy + 1.0 + 0.6, -(3.4 + q * 0.12));
   m.rod(C.brass, 0.012, [-0.45, cy - 0.12, -3.2], [-0.45, cy - 0.12, -4.0], 4);
   gauge(m, ia, [0.9, fy + 1.9, -3.97], 0.12, 'z+');
-  // Comrade Coco asleep on the cushion.
-  const dx = SPOT.cushion.c;
-  const dz = -SPOT.cushion.a;
-  const dy = Y(bn.top) + 0.21;
-  m.add(new THREE.CapsuleGeometry(0.1, 0.42, 4, 8).rotateX(Math.PI / 2).translate(dx, dy, dz), C.dog);
-  m.add(new THREE.SphereGeometry(0.09, 10, 8).scale(1, 0.85, 1.4).translate(dx + 0.02, dy + 0.01, dz - 0.32), C.dog);
-  for (const s of [-1, 1]) m.box(C.dogDark, 0.03, 0.12, 0.08, dx + s * 0.08, dy - 0.02, dz - 0.3);
-  m.rod(C.dog, 0.02, [dx + 0.05, dy, dz + 0.26], [dx + 0.16, dy - 0.06, dz + 0.4], 5);
+  // Comrade Coco asleep on the cushion: curled nose to tail, in her own skins and markings (dachshund.ts).
+  m.add(sleepingDachshund(), null, new THREE.Matrix4().compose(new THREE.Vector3(SPOT.cushion.c, Y(bn.top) + 0.12, -SPOT.cushion.a), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), COCO_ASLEEP.turn), new THREE.Vector3().setScalar(COCO_ASLEEP.scale)));
 
   // ---- the wireless office: the set (receivers stacked, dials and knobs), the desk, the cipher table and machine.
   const dk = FITTINGS.find((f) => f.id === 'desk')!;

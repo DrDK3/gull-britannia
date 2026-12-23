@@ -20,6 +20,7 @@ import { CIRCLE, FREEBOARD, HALF_BEAM, HALF_LEN, PADDLE_PORT, PADDLE_STBD, PARTS
 import { STEAMER_FUNNEL, STEAMER_MAST, STEAMER_PADDLE } from '../game/m5';
 import type { Prop } from '../game/mission';
 import { Mesher } from './props';
+import { DOG_COLOURS, buildDachshund, furMaterial, leadClip, poseDachshund, wetMaterial } from './dachshund';
 import { Atlas, cellGrid, hash, letter, lattice, lifebelt, meshOf, paintedMaterial, quad, sagging, steps, whiteTexel } from './art4';
 import { shared, sharedAll } from '../../render/dispose';
 import { flagSwing } from '../../render/flagMotion';
@@ -246,13 +247,12 @@ function makeMats() {
     lights: new THREE.MeshBasicMaterial({ vertexColors: true, fog: true }),
     chalk: new THREE.MeshBasicMaterial({ color: 0xf4f3ee }),
     poop: M(0xf4f3ea, 0.35),
-    // Gull Britannia (agent figures2): Comrade Coco is black and tan (buildDog), his collar and lead red, the canister brass.
-    dog: M(0xb8783a, 0.7),
-    dogDark: M(0x1c1613, 0.55),
-    collar: M(0xc0281c, 0.45),
+    // Comrade Coco (dachshund.ts): her skins carry their own colours; her eyes and nose are wet; the canister is brass.
+    fur: furMaterial(),
+    wet: wetMaterial(),
     // (sitting5) Her coat in File 5's second sitting: field grey, with a darker edge.
-    coat: new THREE.MeshStandardMaterial({ color: 0x8a9484, roughness: 0.9, side: THREE.DoubleSide }),
-    coatEdge: M(0x4d5649, 0.9),
+    coat: new THREE.MeshStandardMaterial({ color: DOG_COLOURS.coat, roughness: 0.9, side: THREE.DoubleSide }),
+    coatEdge: M(DOG_COLOURS.coatEdge, 0.9),
     brass: new THREE.MeshStandardMaterial({ color: 0xd9a93c, roughness: 0.3, metalness: 0.6 }),
     lead: M(0x8e2219, 0.6),
     black: M(0x141516, 0.4),
@@ -605,168 +605,52 @@ const CHAIN_GEO = shared(
 // ------------------------------------------------------------------ Comrade Coco
 
 /**
- * Gull Britannia (agent figures2): Comrade Coco drawn half as large again as life (fresh-eyes review S-3: "a few brown pixels
- * at a man's feet"), so that he reads from 20 m: a gull's-eye comedy, and the file is named after him. Black and tan,
- * not red: a red-brown dog is the grey of the deck and the road in luminance and vanishes; black over tan stands off
- * both. The game's dog (src/gull/game/m5dog.ts) is unchanged: his place, collar and reach are where they were.
+ * Comrade Coco is drawn in dachshund.ts (the owner, 23 December: "improve the graphic fidelity of the Daschund"): a
+ * lofted, jointed, black-and-tan dachshund, half as large again as life so that she reads from 20 m (the fifth review,
+ * S-3: "a few brown pixels at a man's feet"; the file is named after her). The game's dog (src/gull/game/m5dog.ts) is
+ * unchanged: her place, collar and reach are where they were. Here are only her lead and what the game says of her.
  */
-const DOG_SCALE = 1.5;
-/** Where his master's right hand is, in the dog's frame (−z ahead), when he is at heel (m5dog.ts: the dog 0.55 m to his master's right and 0.25 m behind). */
+/** Where her master's right hand is, in the dog's frame (−z ahead), when she is at heel (m5dog.ts: the dog 0.55 m to her master's right and 0.25 m behind). */
 const HEEL_HAND = new THREE.Vector3(-0.36, 0.82, -0.25);
-/** Pulling for food, his master is behind him at the lead's length (m5dog.ts LEAD, 2.2 m). */
+/** Pulling for food, her master is behind her at the lead's length (m5dog.ts LEAD, 2.2 m). */
 const PULL_HAND = new THREE.Vector3(-0.15, 0.85, 1.85);
 
 function buildDog(g: THREE.Group, coat = false): void {
   const T = MAT();
-  const d = new THREE.Group();
-  d.name = 'dog';
-  d.scale.setScalar(DOG_SCALE);
-  g.add(d);
-  const part = (geo: THREE.BufferGeometry, mat: THREE.Material, parent: THREE.Object3D, name?: string) => {
-    const m = new THREE.Mesh(geo, mat);
-    m.castShadow = true;
-    if (name) m.name = name;
-    parent.add(m);
-    return m;
-  };
-  // A long low body: black on the back and the flanks, tan under the chest and the belly.
-  part(new THREE.CapsuleGeometry(0.095, 0.34, 6, 14).rotateX(Math.PI / 2).translate(0, 0.215, 0.01), T.dogDark, d);
-  part(new THREE.CapsuleGeometry(0.075, 0.3, 4, 12).rotateX(Math.PI / 2).scale(0.92, 1, 1).translate(0, 0.165, -0.01), T.dog, d);
-  // The deep chest (the keel) forward, between the front legs, tan.
-  part(new THREE.SphereGeometry(0.085, 12, 8).scale(0.95, 1, 1.1).translate(0, 0.17, -0.17), T.dog, d);
-  // The neck, up and forward to the head.
-  part(new THREE.CylinderGeometry(0.055, 0.075, 0.14, 12).rotateX(-0.85).translate(0, 0.28, -0.24), T.dogDark, d);
-  const head = new THREE.Group();
-  head.name = 'head';
-  head.position.set(0, 0.33, -0.3);
-  d.add(head);
-  // The skull, the long tan muzzle, a black nose; tan spots over the eyes; the eyes.
-  part(new THREE.SphereGeometry(0.07, 14, 10).scale(1, 0.92, 1.15), T.dogDark, head);
-  part(new THREE.CylinderGeometry(0.026, 0.05, 0.15, 12).rotateX(Math.PI / 2).translate(0, -0.022, -0.11), T.dog, head);
-  part(new THREE.SphereGeometry(0.024, 10, 8).scale(1, 0.85, 1).translate(0, -0.012, -0.19), T.black, head);
-  for (const s of [-1, 1]) {
-    part(new THREE.SphereGeometry(0.014, 8, 6).translate(s * 0.036, 0.02, -0.062), T.black, head);
-    part(new THREE.SphereGeometry(0.011, 6, 5).translate(s * 0.03, 0.045, -0.05), T.dog, head);
-    // The long ears, hung from the top of the head so they swing.
-    const ear = new THREE.Group();
-    ear.name = s < 0 ? 'earL' : 'earR';
-    ear.position.set(s * 0.06, 0.03, 0.005);
-    ear.rotation.z = s * 0.18;
-    head.add(ear);
-    part(new THREE.SphereGeometry(0.06, 10, 8).scale(0.25, 1.25, 0.75).translate(s * 0.008, -0.07, 0), T.dogDark, ear);
-  }
-  // The red collar, and the brass canister on it (the week's post to Rostock).
-  const collar = part(new THREE.TorusGeometry(0.068, 0.017, 8, 18), T.collar, d);
-  collar.position.set(0, 0.285, -0.255);
-  collar.rotation.x = Math.PI / 2 - 0.85;
-  const can = part(new THREE.CylinderGeometry(0.018, 0.018, 0.06, 10).rotateZ(Math.PI / 2), T.brass, d);
-  can.position.set(0, 0.215, -0.29);
-  if (coat) buildCoat(d, part);
-  // The tail: long and tapering, carried up, black with a tan underside.
-  const tail = new THREE.Group();
-  tail.name = 'tail';
-  tail.position.set(0, 0.25, 0.25);
-  d.add(tail);
-  part(new THREE.ConeGeometry(0.03, 0.24, 8).rotateX(Math.PI / 2 - 0.55).translate(0, 0.06, 0.1), T.dogDark, tail);
-  // Short tan legs with their paws; the front ones a little turned out, as a dachshund's are.
-  for (const [x, z, n] of [
-    [-0.055, -0.17, 'legFL'],
-    [0.055, -0.17, 'legFR'],
-    [-0.055, 0.17, 'legBL'],
-    [0.055, 0.17, 'legBR'],
-  ] as const) {
-    const leg = new THREE.Group();
-    leg.name = n;
-    leg.position.set(x, 0.14, z);
-    d.add(leg);
-    part(new THREE.CylinderGeometry(0.026, 0.021, 0.13, 8).translate(0, -0.065, 0), T.dog, leg);
-    part(new THREE.SphereGeometry(0.03, 8, 6).scale(1, 0.6, 1.4).translate(Math.sign(x) * (z < 0 ? 0.01 : 0), -0.128, -0.015), T.dog, leg);
-  }
-  // The lead, from his collar to his master's hand: drawn while he is on it (syncDog).
-  const lead = part(new THREE.CylinderGeometry(0.008, 0.008, 1, 5).translate(0, 0.5, 0), T.lead, g, 'lead');
-  lead.castShadow = false;
+  g.add(buildDachshund(T, coat));
+  // The lead, from her collar to her master's hand: drawn while she is on it (syncDog).
+  const lead = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1, 5).translate(0, 0.5, 0), T.lead);
+  lead.name = 'lead';
   lead.visible = false;
-}
-
-/**
- * (sitting5, D218) The coat Krull has had cut for her, a size too small: field grey over the back and the flanks, a
- * half-belt, and a front in two halves that meets over the canister on two brass buttons. `syncDog` opens it as they go.
- */
-function buildCoat(d: THREE.Group, part: (geo: THREE.BufferGeometry, mat: THREE.Material, parent: THREE.Object3D, name?: string) => THREE.Mesh): void {
-  const T = MAT();
-  part(new THREE.CapsuleGeometry(0.114, 0.2, 6, 16).rotateX(Math.PI / 2).scale(1, 1, 1).translate(0, 0.208, -0.03), T.coat, d, 'coat');
-  part(new THREE.TorusGeometry(0.112, 0.009, 6, 20).translate(0, 0.208, 0.075), T.coatEdge, d);
-  part(new THREE.BoxGeometry(0.075, 0.012, 0.03).translate(0, 0.322, 0.01), T.coatEdge, d);
-  for (const s of [-1, 1]) {
-    const half = new THREE.Group();
-    half.name = s < 0 ? 'coatL' : 'coatR';
-    half.position.set(0, 0.2, -0.13);
-    d.add(half);
-    part(new THREE.SphereGeometry(0.125, 12, 14, s < 0 ? -Math.PI / 2 : Math.PI / 2, Math.PI).scale(0.95, 0.9, 1.05).translate(0, 0, -0.075), T.coat, half);
-  }
-  for (const [i, y] of [0.17, 0.235].entries()) {
-    const b = part(new THREE.CylinderGeometry(0.017, 0.017, 0.012, 12).rotateX(Math.PI / 2), T.brass, d, `button${i}`);
-    b.position.set(0, y, -0.338 + (i ? 0.004 : 0.004));
-  }
+  g.add(lead);
 }
 
 function syncDog(o: THREE.Object3D, p: Prop, dt: number): void {
   const d = p.data ?? {};
   const doing = d['doing'] as string;
-  const phase = (d['phase'] as number) ?? 0;
-  const moving = !!d['walking'];
-  const bark = ((d['bark'] as number) ?? 0) > 0;
-  const t = (d['t'] as number) ?? 0;
   o.visible = doing !== 'gone' && p.visible !== false;
   const dog = o.getObjectByName('dog');
   if (!dog) return;
-  // Up in Krull's arms he lies along them; else he stands.
-  dog.rotation.z = doing === 'carried' ? 0.1 : 0;
-  dog.position.y = doing === 'carried' ? -0.15 : 0;
-  // (sitting5) The coat as it is buttoned: closed, gaping, open with the canister out.
-  const buttons = d['buttons'] as number | undefined;
-  if (buttons !== undefined) {
-    const gape = buttons >= 2 ? 0 : buttons === 1 ? 0.3 : 1.15;
-    for (const [n, s] of [['coatL', 1], ['coatR', -1]] as const) {
-      const half = dog.getObjectByName(n);
-      if (half) half.rotation.y += (gape * s - half.rotation.y) * Math.min(1, dt * 12);
-    }
-    for (const i of [0, 1]) {
-      const b = dog.getObjectByName(`button${i}`);
-      if (b) b.visible = buttons > 1 - i;
-    }
-  }
-  const swing = moving ? Math.sin(phase) * 0.6 : 0;
-  for (const [n, k] of [
-    ['legFL', 1],
-    ['legBR', 1],
-    ['legFR', -1],
-    ['legBL', -1],
-  ] as const) {
-    const leg = dog.getObjectByName(n);
-    if (leg) leg.rotation.x = doing === 'carried' ? 0.9 : swing * k;
-  }
-  const head = dog.getObjectByName('head');
-  if (head) {
-    const down = doing === 'eat' || (doing === 'loose' && moving) ? 0.6 : 0;
-    const up = bark ? -0.35 + Math.sin(t * 30) * 0.1 : 0;
-    head.rotation.x += (down + up - head.rotation.x) * Math.min(1, dt * 10);
-    head.position.y = 0.33 + (doing === 'eat' ? Math.sin(t * 12) * 0.01 : 0);
-  }
-  // (figures2) The tail wags all the time he is on his feet, wider when there is food: it is what the eye finds first.
-  const tail = dog.getObjectByName('tail');
-  if (tail) tail.rotation.y = doing === 'carried' ? 0.1 : Math.sin(t * (doing === 'eat' || doing === 'held' || doing === 'food' ? 14 : 8)) * (doing === 'eat' || doing === 'food' ? 0.75 : 0.5);
-  for (const n of ['earL', 'earR']) {
-    const ear = dog.getObjectByName(n);
-    if (ear) ear.rotation.x = moving ? Math.sin(phase * 2) * 0.3 : bark ? -0.4 : 0;
-  }
-  // The lead, from his collar to his master's hand: at heel, at his master's right; pulling, his master a lead's length
-  // behind him. Off the lead, held or carried, none.
+  poseDachshund(
+    dog,
+    {
+      doing,
+      phase: (d['phase'] as number) ?? 0,
+      walking: !!d['walking'],
+      barking: ((d['bark'] as number) ?? 0) > 0,
+      t: (d['t'] as number) ?? 0,
+      buttons: d['buttons'] as number | undefined,
+      film: d['film'] as boolean | undefined,
+    },
+    dt,
+  );
+  // The lead, from her collar to her master's hand: at heel, at her master's right; pulling, her master a lead's length
+  // behind her. Off the lead, held or carried, none.
   const lead = o.getObjectByName('lead');
   if (lead) {
     let hand = doing === 'heel' ? HEEL_HAND : doing === 'pull' || doing === 'food' ? PULL_HAND : undefined;
-    // Where his master's right hand really is, when the mission says where his master stands (e, n, h, heading):
-    // into the dog's frame (x to his right, y up, −z ahead).
+    // Where her master's right hand really is, when the mission says where her master stands (e, n, h, heading):
+    // into the dog's frame (x to her right, y up, −z ahead).
     const k = d['master'] as [number, number, number, number] | undefined;
     if (hand && k) {
       const he = k[0] + Math.cos(k[3]) * 0.3 + Math.sin(k[3]) * 0.1;
@@ -778,7 +662,8 @@ function syncDog(o: THREE.Object3D, p: Prop, dt: number): void {
     }
     lead.visible = !!hand;
     if (hand) {
-      LEAD_A.set(0, 0.285 * DOG_SCALE, -0.255 * DOG_SCALE);
+      // Clipped at the nape of her collar, wherever her neck now carries it.
+      leadClip(dog, LEAD_A);
       LEAD_B.copy(hand).sub(LEAD_A);
       lead.position.copy(LEAD_A);
       const len = LEAD_B.length();
