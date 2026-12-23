@@ -1,3 +1,4 @@
+import { SEA_HOUSE_YARD, seaHouseYardAt } from './kingswearShore'; // Gull Britannia: (kingswear7, O-83)
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { KIND_LEAF, TreeKind } from './green/treeKinds'; // Gull Britannia (agent green3): the pines drawn as the woods' are
@@ -84,15 +85,21 @@ export const SLIP_SOUTH_WALL: [number, number][] = [
   [0.04, -23.53],
   [11.49, -21.7],
 ];
-/** Gull Britannia: (kingswear7) the paving south of the slip and at its head (its far edge is under the house). */
+/**
+ * Gull Britannia: (kingswear7) the paving south of the slip and at its head, a hand under the street and the ground
+ * beyond, which it runs in under (its far edge is under the house).
+ */
+const SOUTH_YARD_TOP = 2.57;
+/** And the ground between the sea-wall house's yard and the end of Priory Street, where the tender stands (e, n, level). */
+const TROLLEY_YARD: [number, number, number][] = [[13.45, -21.4, 2.67], [13.6, -20.2, 2.6], [15.2, -20.1, 2.67], [17.0, -20.4, 2.76], [17.0, -28.2, 2.9], [12.4, -28.2, 2.74], [12.2, -24.9, 2.68]];
 export const SOUTH_YARD: [number, number][] = [
   [0.04, -23.53],
   [11.49, -21.7],
   [10.42, -14.98],
-  [13.4, -14.6],
-  [13.6, -20.4],
-  [15.2, -20.8],
-  [15.6, -26.5],
+  [15.0, -14.4],
+  [15.2, -20.9],
+  [17.0, -21.2],
+  [17.0, -27.0],
   [9.0, -28.0],
   [18.5, -50.0],
   [19.5, -53.5],
@@ -164,6 +171,9 @@ export const RDYC_FORESHORE_ODN = -3.0;
 
 export function rdycForeshore(e: number, n: number, h: number): number {
   const w = rdycWallSide(e, n);
+  // Gull Britannia: (kingswear7) nor does the ground just behind the terrace's wall stand up: the terrace is paved over it,
+  // and the slope from it to the bed came through the wall as dark cones of earth.
+  if (w && w.beyond === 0 && w.seaward < 0.3 && w.seaward > -3.4 && h > RDYC_FORESHORE_ODN && inside(RDYC_PLATFORM, e, n)) return RDYC_FORESHORE_ODN;
   if (!w || w.seaward < 0.3 || w.seaward > 30 || h <= RDYC_FORESHORE_ODN) return h;
   // Beside the wall, all the way down; past its ends, less and less over 12 m, so the bed meets the shore beyond
   // in a slope rather than a step.
@@ -245,7 +255,7 @@ const PLAT_BOX = (() => {
  * sheet of 1904 were taken out before they were published (O-83).
  */
 export function rdycPlatformAt(e: number, n: number): number | undefined {
-  return shoreSlipAt(e, n) ?? rdycTerraceAt(e, n);
+  return shoreSlipAt(e, n) ?? rdycTerraceAt(e, n) ?? seaHouseYardAt(e, n); // (kingswear7) and the yard over the slip
 }
 
 /** Gull Britannia: (agent waterside) the terrace alone. */
@@ -1008,6 +1018,14 @@ export function buildRdycClub(era1967 = false): RdycClub {
       b.quad('coping', new THREE.Vector3(a[0], -1, -a[1]), new THREE.Vector3(c[0], -1, -c[1]), new THREE.Vector3(c[0], terraceY, -c[1]), new THREE.Vector3(a[0], terraceY, -a[1]), out);
     }
   }
+  // Gull Britannia: (kingswear7) and down from the hard to Priory Street, over the grass that lay between: the way a boat is
+  // wheeled to the slip.
+  if (era1967) {
+    const v = (e: number, n: number, h: number) => new THREE.Vector3(e, h, -n);
+    b.quad('paving', v(9.04, -15.2, terraceY + 0.01), v(13.2, -14.55, 2.62), v(13.2, -13.2, 2.68), v(8.8, -13.2, terraceY + 0.01), UP);
+    b.quad('paving', v(8.8, -13.2, terraceY + 0.01), v(13.2, -13.2, 2.68), v(12.5, -3.0, 2.97), v(6.0, -3.0, terraceY + 0.01), UP);
+    b.quad('stone', v(9.04, -15.2, 1), v(13.2, -14.55, 1), v(13.2, -14.55, 2.62), v(9.04, -15.2, terraceY), new THREE.Vector3(0.15, 0, 1));
+  }
   // The sea wall: rubble stone from below the bed to a granite coping, the club's stretch and on south.
   const seaWall = (pts: [number, number][], topM: number, foot = -4.5, set = 0) => {
     for (let i = 0; i < pts.length - 1; i++) {
@@ -1023,12 +1041,15 @@ export function buildRdycClub(era1967 = false): RdycClub {
     }
   };
   seaWall(SEA_WALL, terraceY);
-  seaWall(SEA_WALL_SOUTH, SEA_WALL_SOUTH_TOP);
+  // Gull Britannia: (kingswear7) in 1967 the wall south of the slip is one of the town's (./kingswearShore.ts).
+  if (!era1967) seaWall(SEA_WALL_SOUTH, SEA_WALL_SOUTH_TOP);
   // Gull Britannia: (kingswear7, O-83) the slip's two sides, the paving at its head and south of it, and its own
   // stonework beyond the garden's corner, where its south side stands clear of the shore (./shoreSlips.ts `club`).
   seaWall(YARD_WALL, terraceY, -4.5, 0.28);
   seaWall([SLIP_SOUTH_WALL[1]!, SLIP_SOUTH_WALL[0]!], SEA_WALL_SOUTH_TOP, -4.5, 0.28);
-  b.poly('paving', SOUTH_YARD.map(([e, n]) => new THREE.Vector3(e, SEA_WALL_SOUTH_TOP + 0.02, -n)), UP);
+  if (era1967) b.poly('paving', SEA_HOUSE_YARD.ring.map(([e, n]) => new THREE.Vector3(e, SEA_HOUSE_YARD.top + 0.01, -n)), UP);
+  if (era1967) b.poly('paving', TROLLEY_YARD.map(([e, n, h]) => new THREE.Vector3(e, h, -n)), UP);
+  b.poly('paving', SOUTH_YARD.map(([e, n]) => new THREE.Vector3(e, SOUTH_YARD_TOP, -n)), UP);
   {
     const slip = shoreSlip('club');
     const end = slip.fall[slip.fall.length - 1]![0];
@@ -1185,7 +1206,7 @@ export const RDYC_1967 = {
   gun: [-15.4, 1.3] as [number, number],
   // Gull Britannia: (kingswear7) a tender on her launching trolley, at the slip's head in the yard south of it (e, n of
   // her transom; `to` the way her stem points, e and n).
-  trolley: { at: [14.7, -24.3] as [number, number], to: [-0.72, 0.694] as [number, number] },
+  trolley: { at: [14.9, -25.9] as [number, number], to: [0.04, 0.9992] as [number, number] },
   dinghies: [
     { x: -8.2, y: -9.3, a: 0.06, up: true },
     { x: -8.0, y: -7.3, a: -0.04, up: true },
@@ -1253,7 +1274,7 @@ function terrace1967(b: Builder): void {
     const { at, to } = RDYC_1967.trolley;
     const a = Math.atan2(to[1], to[0]);
     const yaw = new THREE.Quaternion().setFromAxisAngle(UP, a);
-    const floor = SEA_WALL_SOUTH_TOP + 0.02;
+    const floor = SOUTH_YARD_TOP + 0.21;
     const pt = (along: number, across: number, h: number) => new THREE.Vector3(at[0] + to[0] * along - to[1] * across, floor + h, -(at[1] + to[1] * along + to[0] * across));
     const one = new THREE.Vector3(1, 1, 1);
     const lift = 0.42;

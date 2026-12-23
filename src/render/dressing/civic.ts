@@ -23,7 +23,14 @@ const KINDS = /\bguildhall\b|\bclub\b|\binn\b|\barms\b|\bhotel\b|\bcottages?\b|\
 /** Names that contain one of the words above but are shops all the same. */
 const STILL_A_SHOP = /\bshop\b|\btea room\b/i;
 
-export function notAShop(name: string | null | undefined): boolean {
+/**
+ * Gull Britannia: (kingswear7, O-83) private houses the low streets' rule would make a shop of by their number: the
+ * Priory at Kingswear, once it was no longer drawn as a landmark.
+ */
+const PRIVATE_HOUSES = new Set([3516]);
+
+export function notAShop(name: string | null | undefined, k?: number): boolean {
+  if (k !== undefined && PRIVATE_HOUSES.has(k)) return true;
   if (!name) return false;
   const n = name.trim().toLowerCase();
   if (PUBLIC_HOUSES.includes(n)) return true;

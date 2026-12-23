@@ -1,0 +1,137 @@
+/**
+ * Gull Britannia: (kingswear7, O-83) the old walls round the Priory's garden, the house on the sea wall and Kittery
+ * Court's garden, as the plan has them (../kingswearShore.ts GARDEN_WALLS). Solid: a wall, its piers, its coping, the
+ * Priory's sandstone gateway (1324862: a chamfered round arch under a ball finial in a short length of rubble) and
+ * Kittery Court's brick doorway (1308826: a round arch with a keystone, stone imposts and bases). The openings are real
+ * and nothing hangs in them. Mouldings and the finial are drawing only (the fine kit).
+ */
+import * as THREE from 'three';
+import { KIT_FACE, type Kit } from '../landmarks';
+import { GARDEN_BRICK, GARDEN_WALLS, GARDEN_WALL_HALF, KITTERY_DOORWAY, PRIORY_GATEWAY, type GardenWall } from '../kingswearShore';
+import { Front } from './front';
+
+const C = { foot: 0x7b4c3b, coping: 0x8c8378, rubble: 0x9a9284, sandstone: 0xb08a72, stone: 0xb9b2a3 } as const;
+/** A wall is built in lengths of about this, each level, stepping where the ground rises. */
+const LENGTH = 2.6;
+const COPING = 0.1;
+
+type Ground = (e: number, n: number) => number;
+
+function wall(kit: Kit, w: GardenWall, ground: Ground): void {
+  const T = GARDEN_WALL_HALF * 2;
+  const hex = w.face === 'brick' ? GARDEN_BRICK : C.rubble;
+  const face = w.face === 'brick' ? KIT_FACE.brick : KIT_FACE.rubble;
+  const at = (e: number, n: number) => (w.foot === undefined ? ground(e, n) : w.foot);
+  const low = (e: number, n: number) => (w.foot === undefined ? ground(e, n) : !w.deep ? w.foot : Math.max(w.foot - 2.4, Math.min(w.foot, ground(e, n))));
+  const plain = kit.surface;
+  for (let i = 1; i < w.line.length; i++) {
+    const F = new Front(w.line[i - 1]!, w.line[i]!);
+    const n = Math.max(1, Math.round(F.length / LENGTH));
+    const l = F.length / n;
+    for (let k = 0; k < n; k++) {
+      const ends = [F.en(k * l, 0), F.en((k + 0.5) * l, 0), F.en((k + 1) * l, 0)];
+      const g = Math.max(...ends.map((p) => at(...p)));
+      const y0 = Math.min(...ends.map((p) => low(...p))) - 0.35;
+      // Tops step by whole courses.
+      const top = Math.round((g + w.height) / 0.15) * 0.15;
+      const u = (k + 0.5) * l;
+      kit.surface = face;
+      F.box(kit, u, y0, 0, l, top - y0, T, hex);
+      F.box(kit, u, y0, 0, l, g + 0.32 - y0, T + 0.1, w.face === 'brick' ? C.foot : hex);
+      kit.surface = plain;
+      F.box(kit, u, top, 0, l, COPING, T + 0.12, C.coping);
+    }
+    // A pier at the turn and at each end.
+    for (const u of i === 1 ? [0, F.length] : [F.length]) {
+      const p = F.en(u, 0);
+      const y0 = low(...p) - 0.35;
+      const top = Math.round((at(...p) + w.height) / 0.15) * 0.15 + 0.16;
+      kit.surface = face;
+      F.box(kit, u, y0, 0, 0.48, top - y0, 0.48, hex);
+      kit.surface = plain;
+      F.box(kit, u, top, 0, 0.58, 0.12, 0.58, C.coping);
+    }
+  }
+  kit.surface = plain;
+}
+
+/** A length of wall `L` m long with a round-headed way through its middle, `w` wide, springing at `spring`, up to `h`. */
+function arched(L: number, w: number, y0: number, spring: number, h: number, r = w / 2, depth = 0.4): THREE.BufferGeometry {
+  const s = new THREE.Shape();
+  s.moveTo(-L / 2, y0);
+  s.lineTo(-r, y0);
+  s.lineTo(-r, spring);
+  s.absarc(0, spring, r, Math.PI, 0, true);
+  s.lineTo(r, y0);
+  s.lineTo(L / 2, y0);
+  s.lineTo(L / 2, h);
+  s.lineTo(-L / 2, h);
+  s.closePath();
+  return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 14 }).translate(0, 0, -depth / 2);
+}
+
+/** The dressings of an arch: jambs and voussoirs `band` m wide round the way, as one ring down to the ground. */
+function surround(w: number, y0: number, spring: number, band: number, depth: number): THREE.BufferGeometry {
+  const r = w / 2;
+  const s = new THREE.Shape();
+  s.moveTo(-r - band, y0);
+  s.lineTo(-r, y0);
+  s.lineTo(-r, spring);
+  s.absarc(0, spring, r, Math.PI, 0, true);
+  s.lineTo(r, y0);
+  s.lineTo(r + band, y0);
+  s.lineTo(r + band, spring);
+  s.absarc(0, spring, r + band, 0, Math.PI, false);
+  s.closePath();
+  return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 14 }).translate(0, 0, -depth / 2);
+}
+
+function prioryGateway(kit: Kit, ground: Ground): void {
+  const G = PRIORY_GATEWAY;
+  const F = new Front(G.a, G.b);
+  const u = F.length / 2;
+  const g = ground(...F.en(u, 0));
+  const y0 = Math.min(ground(...G.a), ground(...G.b)) - 0.35;
+  const spring = g + 1.65;
+  const top = g + 2.85;
+  const plain = kit.surface;
+  kit.surface = KIT_FACE.rubble;
+  kit.add(arched(F.length, G.opening, y0, spring, top, G.opening / 2 + 0.1, 0.46), F.m(u, 0, 0), C.rubble);
+  kit.surface = plain;
+  F.box(kit, u, top, 0, F.length, 0.12, 0.58, C.coping);
+  // Two orders of sandstone, the inner set back: the chamfer.
+  kit.add(surround(G.opening, y0, spring, 0.12, 0.34), F.m(u, 0, 0), C.sandstone);
+  kit.add(surround(G.opening + 0.18, y0, spring, 0.17, 0.54), F.m(u, 0, 0), C.sandstone);
+  F.box(kit, u, y0, 0, G.opening + 0.3, g + 0.04 - y0, 0.7, C.stone);
+  F.box(kit.thin, u, top + 0.12, 0, 0.34, 0.16, 0.34, C.sandstone);
+  kit.thin.add(new THREE.CylinderGeometry(0.07, 0.11, 0.12, 10), F.m(u, top + 0.34, 0), C.sandstone);
+  kit.thin.add(new THREE.SphereGeometry(0.2, 14, 10), F.m(u, top + 0.56, 0), C.sandstone, true);
+}
+
+function kitteryDoorway(kit: Kit, ground: Ground): void {
+  const G = KITTERY_DOORWAY;
+  const F = new Front(G.a, G.b);
+  const u = F.length / 2;
+  const g = ground(...F.en(u, 0));
+  const y0 = Math.min(ground(...G.a), ground(...G.b)) - 0.35;
+  const spring = g + 1.85;
+  const top = g + 2.75;
+  const plain = kit.surface;
+  kit.surface = KIT_FACE.brick;
+  kit.add(arched(F.length, G.opening, y0, spring, top), F.m(u, 0, 0), GARDEN_BRICK);
+  kit.surface = plain;
+  F.box(kit, u, top, 0, F.length + 0.1, 0.12, 0.52, C.coping);
+  F.box(kit, u, y0, 0, G.opening + 0.2, g + 0.04 - y0, 0.6, C.stone);
+  const r = G.opening / 2;
+  for (const s of [-1, 1]) {
+    F.box(kit.thin, u + s * (r + 0.1), spring - 0.12, 0, 0.22, 0.12, 0.48, C.stone);
+    F.box(kit.thin, u + s * (r + 0.1), g, 0, 0.22, 0.3, 0.48, C.stone);
+  }
+  F.box(kit.thin, u, spring + r - 0.02, 0, 0.18, 0.34, 0.5, C.stone);
+}
+
+export function buildKingswearWalls(kit: Kit, ground: Ground): void {
+  for (const w of GARDEN_WALLS) wall(kit, w, ground);
+  prioryGateway(kit, ground);
+  kitteryDoorway(kit, ground);
+}

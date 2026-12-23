@@ -39,8 +39,9 @@ describe('the Yacht Club’s terrace in 1967', () => {
     console.log(`canvas: today ${tris(part(now.group, 'canvas'))} triangles to ${marquee.max.y.toFixed(1)} m; 1967 ${tris(part(then.group, 'canvas'))} to ${rolls.max.y.toFixed(1)} m`);
     expect(marquee.max.y).toBeGreaterThan(6.5);
     expect(rolls.max.y).toBeLessThan(4.5);
-    // The sea wall and the porch's name board are the same either way (the house is the next test's).
-    for (const key of ['stone', 'name']) expect(tris(part(then.group, key)), key).toBe(tris(part(now.group, key)));
+    // The porch's name board is the same either way (the house is the next test's; the wall south of the slip is one of
+    // the town's in 1967, src/render/kingswearShore.ts).
+    for (const key of ['name']) expect(tris(part(then.group, key)), key).toBe(tris(part(now.group, key)));
     expect(then.flagstaff).toEqual(now.flagstaff);
     // And today's has none of 1967's things.
     for (const key of ['varnish', 'brass', 'timber']) {

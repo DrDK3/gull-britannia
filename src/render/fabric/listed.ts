@@ -1,6 +1,8 @@
 import * as THREE from 'three';
-import { facingDir, type Extra, type Kit } from '../landmarks';
+import { KIT_FACE, facingDir, type Extra, type Kit } from '../landmarks';
 import { Front } from '../landmarks67/front';
+import { BAY, baysFor } from './bays'; // Gull Britannia: (kingswear7)
+import { GARDEN_BRICK } from '../kingswearShore';
 import { FINISH, FLAG, SLATE_WALL, STONE, TILE_ROOF, paintOf, slateRoof, type FacadeChoice } from './facade';
 
 /**
@@ -221,6 +223,89 @@ function bay(ring: Ring, deg: Face, f: number, width: number, h: ListedLevels, f
           const panes = Math.max(1, Math.round(gw / 0.4));
           for (let k = 1; k < panes; k++) on(K, -gw / 2 + (gw * k) / panes, sill, 0.03, gh, 0.1, 0.015, JOINERY);
         }
+      }
+    },
+  };
+}
+
+/** Louvred shutters' green (Kittery Court; the colour is an estimate). */
+const SHUTTER = 0x4d5f4c;
+
+/** Gull Britannia: (kingswear7) a stack of old brick `long` m by 0.6 m at (e, n), its long side on `bearing`, with its pots. Solid. */
+function brickStack(at: readonly [number, number], bearing: number, y0: number, y1: number, long: number): Extra {
+  return {
+    kind: 'kit',
+    build: (kit: Kit) => {
+      const plain = kit.surface;
+      kit.surface = KIT_FACE.brick;
+      kit.box(at[0], y0, at[1], 0.6, y1 - y0, long, bearing, GARDEN_BRICK);
+      kit.surface = plain;
+      kit.box(at[0], y1, at[1], 0.74, 0.12, long + 0.14, bearing, 0x8a5342);
+      const t = (bearing * Math.PI) / 180;
+      const n = Math.max(1, Math.round(long / 0.55) - 1);
+      for (let k = 0; k < n; k++) {
+        const d = (k - (n - 1) / 2) * 0.5;
+        kit.thin.add(new THREE.CylinderGeometry(0.11, 0.14, 0.42, 8), new THREE.Matrix4().makeTranslation(at[0] + Math.sin(t) * d, y1 + 0.33, -(at[1] + Math.cos(t) * d)), 0xa8654a);
+      }
+    },
+  };
+}
+
+/**
+ * Gull Britannia: (kingswear7) louvred shutters folded back each side of every window of the wall facing `deg`: on the
+ * wall's own bays (./bays.ts), from sill to head as the shader draws a sash (src/render/fabric/facade.ts). Drawing only.
+ */
+function shutters(ring: Ring, deg: Face, h: ListedLevels, hex: number): Extra {
+  const [a, b] = wallOf(ring, deg);
+  return {
+    kind: 'kit',
+    build: (kit: Kit) => {
+      const F = new Front(a, b);
+      const { n, w } = baysFor(F.length);
+      const floors = Math.max(1, Math.round((h.eaves - h.datum) / h.storey));
+      for (let st = 1; st < floors; st++) {
+        const y0 = h.datum + h.storey * (st + 0.17);
+        const y1 = h.datum + h.storey * (st + (st === floors - 1 ? 0.72 : 0.85));
+        for (let k = 0; k < n; k++) for (const side of [-1, 1]) {
+          const u = (k + 0.5) * w + side * (BAY * 0.2 + 0.3);
+          F.box(kit.thin, u, y0, 0.03, 0.46, y1 - y0, 0.05, hex);
+          const slats = Math.floor((y1 - y0 - 0.16) / 0.11);
+          for (let q = 0; q < slats; q++) F.box(kit.thin, u, y0 + 0.1 + q * 0.11, 0.06, 0.34, 0.03, 0.03, 0x3c4b3b);
+        }
+      }
+    },
+  };
+}
+
+/** Gull Britannia: (kingswear7) paired brackets under the eaves of the wall facing `deg`, a pair to each pier. Drawing only. */
+function eavesBrackets(ring: Ring, deg: Face, h: ListedLevels): Extra {
+  const [a, b] = wallOf(ring, deg);
+  return {
+    kind: 'kit',
+    build: (kit: Kit) => {
+      const F = new Front(a, b);
+      const { n, w } = baysFor(F.length);
+      for (let k = 0; k <= n; k++) for (const d of [-0.16, 0.16]) F.box(kit.thin, Math.max(0.12, Math.min(F.length - 0.12, k * w + d + (k === 0 ? 0.2 : k === n ? -0.2 : 0))), h.eaves - 0.42, 0.14, 0.1, 0.36, 0.28, JOINERY);
+    },
+  };
+}
+
+/** Gull Britannia: (kingswear7) a half-round porch on four columns before the door, `f` along the wall facing `deg`. Its roof is solid. */
+function columnPorch(ring: Ring, deg: Face, f: number, h: ListedLevels): Extra {
+  const [a, b] = wallOf(ring, deg);
+  return {
+    kind: 'kit',
+    build: (kit: Kit) => {
+      const F = new Front(a, b);
+      const u = F.length * f;
+      const y = h.datum + 2.55;
+      const half = (r: number, y0: number, tall: number, hex: number, k: Kit) => k.add(new THREE.CylinderGeometry(r, r, tall, 16, 1, false, -Math.PI / 2, Math.PI), F.m(u, y0 + tall / 2, 0), hex);
+      half(1.45, y, 0.26, JOINERY, kit);
+      half(1.35, y + 0.26, 0.06, LEAD, kit);
+      half(1.5, h.datum - 0.4, 0.45, 0x9a958a, kit);
+      for (const q of [0.12, 0.38, 0.62, 0.88]) {
+        const t = Math.PI * q;
+        kit.thin.add(new THREE.CylinderGeometry(0.1, 0.12, 2.5, 10), F.m(u - Math.cos(t) * 1.25, h.datum + 1.3, Math.sin(t) * 1.25), JOINERY);
       }
     },
   };
@@ -800,7 +885,45 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     front: { finish: FINISH.stucco, wall: CREAM },
     side: { finish: FINISH.paint },
     parts: true,
-    note: 'A stuccoed house on the edge of the river, three storeys, with an older and lower wing to the north: drawn as its ranges (KINGSWEAR_HOUSES); this line gives the stucco.',
+    extras: (h, ring, i) => (i === 0 ? [shutters(ring, 242, h, SHUTTER), eavesBrackets(ring, 242, h), eavesBrackets(ring, 152, h), columnPorch(ring, 242, 0.375, h), bay(ring, 152, 0.27, 2.6, h, 0, 2), bay(ring, 152, 0.73, 2.6, h, 0, 2)] : []),
+    note: 'A stuccoed house on the edge of the river, three storeys, with an older and lower wing to the north: drawn as its ranges (KINGSWEAR_HOUSES); this line gives the stucco and (kingswear7) what the entry says is on it: louvred shutters to the windows, paired brackets under the eaves, a porch on columns before the garden door and two bay windows of two storeys at the south end.',
+  },
+  // Gull Britannia: (kingswear7, O-83; the owner, 23 December) the two old houses beside the Yacht Club's slip.
+  {
+    k: 3516,
+    at: [27, -16],
+    name: 'The Priory, Kingswear',
+    entry: '-',
+    front: { finish: FINISH.roughcast, wall: 0xe2dccd, flags: FLAG.plinth | FLAG.sixPane },
+    side: { finish: FINISH.roughcast },
+    parts: true,
+    extras: (h, _ring, i) => (i === 0 ? [brickStack([23.4, -16.2], 79, h.top - 1.6, h.top + 1.3, 1.5), brickStack([30.6, -14.8], 79, h.top - 1.6, h.top + 1.3, 1.5), brickStack([27.6, -18.9], 79, h.eaves - 0.2, h.top + 0.7, 1.1)] : [brickStack([35.0, -7.2], 171, h.eaves - 0.2, h.top + 1.1, 1.0)]),
+    note: "The house behind the Yacht Club, in its walled garden (the garden's gateway is entry 1324862; the house has none). A pale hipped house with several stacks in the air photograph of 1928; its roughcast, sashes and red brick stacks are estimates.",
+  },
+  {
+    k: 3518,
+    at: [15, -39],
+    name: 'The old house on the sea wall, Kingswear',
+    entry: '-',
+    front: { finish: FINISH.paint, wall: WHITE, flags: FLAG.plinth | FLAG.darkJoinery },
+    side: { finish: FINISH.paint },
+    also: [{ faces: 253 }],
+    parts: true,
+    datum: 2.6,
+    extras: (h, _ring, i) => (i === 0 ? [brickStack([12.9, -29.8], 164, h.datum - 0.6, h.top + 1.0, 0.9), brickStack([14.75, -35.2], 164, h.datum - 0.6, h.top + 1.0, 0.9)] : [brickStack([16.35, -48.1], 162, h.top - 1.4, h.top + 1.1, 0.8)]),
+    note: 'Two whitewashed ranges end to end on the sea wall between the slip and Kittery Court: gabled, two storeys to the north with its stacks on the landward side, lower to the south (the sheets of about 1904 and 1960; the photograph of 1928).',
+  },
+  // (kingswear7) The Square's long white range, from the same photograph.
+  {
+    k: 3515,
+    at: [28, 30],
+    name: 'The long range on the Square, Kingswear',
+    entry: '-',
+    front: { finish: FINISH.paint, wall: WHITE, flags: FLAG.plinth },
+    side: { finish: FINISH.paint },
+    roof: { s: 'h' },
+    extras: (h) => [16.5, 24.2, 32.2].map((e, i) => brickStack([e, [28.6, 30.3, 32.2][i]!], 78, h.top - 1.6, h.top + 1.1, 1.2)),
+    note: 'A white range of two storeys under one hipped roof with three stacks along its ridge (the photograph of 1928).',
   },
   // ---- The Quay's west side, from Duke Street south (Nos 13 to 5; the Royal Castle Hotel between is a landmark). The
   // road's line is the Boat Float's side of the Quay, so these fronts are named by the way they face. The data has most

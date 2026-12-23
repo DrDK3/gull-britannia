@@ -1,4 +1,5 @@
 import { LAWNS, VERGES } from '../green/greenMask';
+import { KITTERY_LAWN } from '../kingswearShore'; // Gull Britannia: (kingswear7)
 import { AUTO_BOXES, GROUND_AREAS, GROUND_GRID } from './areas';
 import { buildCourseField, buildGroundMask, pictureGreen, type Pt, type Ring } from './mask';
 
@@ -41,7 +42,7 @@ export function groundMaskFromData(d: GroundData): Uint8Array {
     buildings: d.buildings,
     quays: d.quays,
     roads: d.roads,
-    lawns: [...LAWNS, ...VERGES].map((l) => l.ring), // Gull Britannia: (groundeye) and the painted verges
+    lawns: [...LAWNS, ...VERGES, KITTERY_LAWN].map((l) => l.ring), // Gull Britannia: (groundeye) and the painted verges
     // Without the town grid, everything counts as below the tide: only the wet hand-drawn areas are painted.
     ground: d.town ? townSampler(d.town) : () => -10,
     green: d.drape ? pictureGreen(d.drape.pixels, d.drape.spec) : () => 0,

@@ -62,7 +62,7 @@ export const SHORE_SLIPS: readonly SlipPlan[] = [
     un: -0.1576,
     half: 3.4,
     fall: [
-      [0, 2.6],
+      [0, 2.57],
       [25.5, -2.5],
       [26.6, -3.05],
     ],

@@ -993,14 +993,45 @@ export function housePartRing(p: HousePart): Pt[] {
 }
 
 /**
+ * Gull Britannia: (kingswear7, O-83; the owner, 23 December: "the houses behind and to the right of RDYC as you look at
+ * it are incorrect ... the house behind RDYC is the priory") the two old houses beside the Yacht Club's slip, each drawn
+ * as the ranges both sheets (about 1904 and about 1960) hatch and not as the outline today's data gives it, which has
+ * the Priory without its north-east wing and one block 28 m long on the sea wall. Nothing is renumbered; the heights
+ * change, so the bake follows. Forms: V from the sheets and the air photograph of 1928 (EPW024180: the Priory's hipped
+ * roof with several stacks; on the sea wall a gabled house of two storeys and a lower one behind it, end to end);
+ * heights and pitches E (docs/1967/kingswear-seventh.md).
+ */
+export const KINGSWEAR_OLD_HOUSES: readonly { at: Pt; k: number; what: string; parts: readonly HousePart[] }[] = [
+  {
+    at: [27, -16],
+    k: 3516,
+    what: 'The Priory: the main range behind the Yacht Club, hipped, and the wing at its north-east corner, higher up the bank',
+    parts: [
+      { a: [20.0, -16.85], b: [33.8, -14.15], w: 8.6, eaves: 5.8, roof: 'h', pitch: 40, floors: 2 },
+      { a: [36.4, -15.6], b: [34.9, -6.2], w: 5.4, base: 2.2, eaves: 4.6, roof: 'h', pitch: 40, floors: 2 },
+    ],
+  },
+  {
+    at: [15, -39],
+    k: 3518,
+    what: 'the old house on the sea wall south of the slip: a gabled range of two storeys to the north and a lower one to the south',
+    parts: [
+      { a: [9.5, -25.9], b: [12.75, -37.2], w: 4.9, base: 2.1, eaves: 5.2, roof: 'g', pitch: 44, floors: 2 },
+      { a: [12.75, -37.2], b: [16.8, -49.4], w: 4.5, base: 2.1, eaves: 3.7, roof: 'g', pitch: 40 },
+    ],
+  },
+];
+
+/**
  * The parts a flat-topped Kingswear house is drawn as (KINGSWEAR_HOUSES), and a listed block of Dartmouth's
  * (TOWN_BLOCKS), each as a building of its own outline, base, eaves, ridge and roof; undefined for any other building.
  */
 export function kingswearParts(b: { r: readonly Pt[]; b: number; s?: string }): { r: Pt[]; b: number; s: 'h' | 'g'; d: number; e: number; t: number; f?: number }[] | undefined {
-  if (b.s !== 'f') return undefined;
+  const old = b.s === 'g' ? KINGSWEAR_OLD_HOUSES.find((x) => inside(b.r, x.at[0], x.at[1])) : undefined; // (kingswear7)
+  if (b.s !== 'f' && !old) return undefined;
   // handoff: (sandquay-o49) and two flat-topped outlines on the bank west of Sandquay Road (src/render/sandquay67/plan.ts
   // SANDQUAY_BLOCKS), drawn as the pitched ranges the sheet of about 1960 has there.
-  const fix = KINGSWEAR_HOUSES.find((x) => inside(b.r, x.at[0], x.at[1])) ?? TOWN_BLOCKS.find((x) => inside(b.r, x.at[0], x.at[1])) ?? SANDQUAY_BLOCKS.find((x) => inside(b.r, x.at[0], x.at[1])) ?? (inside(b.r, COLLEGE.at[0], COLLEGE.at[1]) ? COLLEGE : undefined);
+  const fix = old ?? KINGSWEAR_HOUSES.find((x) => inside(b.r, x.at[0], x.at[1])) ?? TOWN_BLOCKS.find((x) => inside(b.r, x.at[0], x.at[1])) ?? SANDQUAY_BLOCKS.find((x) => inside(b.r, x.at[0], x.at[1])) ?? (inside(b.r, COLLEGE.at[0], COLLEGE.at[1]) ? COLLEGE : undefined);
   if (!fix) return undefined;
   return fix.parts.map((p) => {
     const base = b.b + (p.base ?? 0);

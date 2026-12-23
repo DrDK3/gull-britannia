@@ -21,6 +21,8 @@ export interface QuayWall {
   line: [number, number][];
   /** Top of the wall (m ODN): the quay's level behind it. */
   top: number;
+  /** Gull Britannia: (kingswear7) a garden's sea wall, no quay: no bollards, rings or ladders on it. */
+  plain?: true;
 }
 
 /** The contour the walls stand on: about mid-way between mean tide and high water (m ODN, E). */
