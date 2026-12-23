@@ -75,7 +75,7 @@ import { SHORE_SLIPS, cutShoreSlips, onBoathouseHard, onSlip, slipFall, wallsOpe
 import { buildRoyalDart, passengerPierAsDrawn, type RoyalDart } from './royalDart';
 import { MASK_MARGIN_M } from './water';
 import { RIVER_WALL_ODN, TIDAL_MIN_M, faceGround, faceProfile, fitBuilding, hash01, keepStoreys, onRiverWall, perched, wallInTide, type Surfaces } from './fabric/streetFit';
-import { baysFor, doorBaysOn, runsOf, shopDoorBayOn } from './fabric/bays'; // Gull Britannia: (facades) windows on whole bays of each straight front
+import { baysFor, doorBaysOn, rampDoorBayOn, runsOf, shopDoorBayOn } from './fabric/bays'; // Gull Britannia: (facades) windows on whole bays of each straight front
 import { Rows } from './fabric/rows'; // Gull Britannia: (facades) storey lines along a row
 import { Shops, shopCode } from './fabric/shops'; // Gull Britannia: (shopfronts) no two neighbours alike
 import { FINISH, FLAG, STONE, facadeFor, facadeMaterial, inShopStreets, paintOf, terraceFacadeFor } from './fabric/facade';
@@ -274,6 +274,8 @@ export class DartScene {
   shopsBuilt?: { num: number; trade: number; look: number; edges: [[number, number], [number, number]][]; door?: { edge: number; k: number } }[];
   /** Gull Britannia: (the lead, O-16) the numbers of the buildings drawn on a river wall (streetFit.ts, "at the tide"), for the tests. */
   tidalBuilt: number[] = [];
+  /** Gull Britannia: (hollows) the houses given a door on a ramp: their number, their middle and the steps up to the door (m). For the tests. */
+  rampDoors: { num: number; e: number; n: number; steps: number }[] = [];
   /** Gull Britannia: (passages) the Old Battery's inside, drawn only near (src/render/landmarks67/passages.ts). */
   batteryInside?: THREE.Object3D;
   /** The Kingswear light (src/render/kingswearLight.ts), and the daylight (0 night … 1 day) its light follows. */
@@ -1027,6 +1029,7 @@ export class DartScene {
     const houseLines = new Map<number, TerraceHouse[]>();
     this.shopsBuilt = [];
     this.tidalBuilt = [];
+    this.rampDoors = [];
     const given = [...BUILDINGS_1967, ...SANDQUAY_BUILDINGS];
     // Gull Britannia: (churches) where the churchyards' ground is, and what is free of buildings and roads, for the
     // headstones and paths that src/render/landmarks67/churches.ts lays round a church.
@@ -1300,6 +1303,26 @@ export class DartScene {
         }
         this.shopsBuilt!.push({ num, trade: shopOf.trade, look: shopOf.look, edges: shopEdges.map((x) => [x.a, x.b] as [[number, number], [number, number]]), door: shopDoor });
       }
+      // Gull Britannia: (hollows) a house whose street is a ramp, with no bay level enough for a door on any of its street
+      // walls, has it where the street comes nearest its floor, with steps up to it (src/render/fabric/bays.ts).
+      let rampDoor: { edge: number; k: number } | undefined;
+      if (!shopOf && !look && !tidal && fit.main >= 0) {
+        let steps = Infinity;
+        for (let i = 0; i < pts.length; i++) {
+          if (!fit.faces[i]?.street || party(i)) continue;
+          const a = pts[i]!;
+          const q = pts[(i + 1) % pts.length]!;
+          const len = Math.hypot(q[0] - a[0], q[1] - a[1]);
+          const prof = faceProfile(believed, a, q);
+          if (doorBaysOn(prof, runs.start[i]!, len, runs.len[i]!, datum, eaves).some((k) => k < 23)) {
+            rampDoor = undefined;
+            break;
+          }
+          const at = rampDoorBayOn(prof, runs.start[i]!, len, runs.len[i]!, datum, eaves);
+          if (at && at.k < 23 && at.steps < steps) [rampDoor, steps] = [{ edge: i, k: at.k }, at.steps];
+        }
+        if (rampDoor) this.rampDoors.push({ num, e: ce0, n: cn0, steps });
+      }
       // Dressings (quoins, string courses, a rusticated ground floor) on the street fronts, or on every wall of a
       // building without one.
       const dressings = FLAG.quoins | FLAG.strings | FLAG.rustic;
@@ -1381,6 +1404,11 @@ export class DartScene {
           const odds = street ? 0.45 : 0.14;
           let chosen = ok.filter((k) => hash01(num * 131 + edge, k) < odds);
           if (!chosen.length && edge === fit.main && ok.length) chosen = [ok[Math.floor(hash01(num, edge) * ok.length)]!];
+          // Gull Britannia: (hollows) the door on a ramp, on the piece of the wall its middle stands on.
+          if (rampDoor && edge === rampDoor.edge) {
+            const uc = (rampDoor.k + 0.5) * baysFor(runLen).w - runStart;
+            if (uc + 0.62 > 0 && uc - 0.62 < len) chosen = [rampDoor.k];
+          }
           // Gull Britannia: (shopfronts) a shop's street front has the shop's one door, in the bay chosen above.
           if (shopOf && shopWall) {
             chosen = [];

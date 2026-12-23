@@ -136,6 +136,32 @@ export function doorBaysOn(profile: readonly (readonly [number, number])[], from
   return out;
 }
 
+/** Gull Britannia: (hollows) the most steps up to a door on a ramp (m; about nine of them). */
+export const RAMP_STEPS_M = 1.5;
+
+/**
+ * Gull Britannia: (hollows) the bay for a house's door where its street is a ramp and no bay is level enough for
+ * doorBaysOn: of the run's bays whose middle lies on this piece of wall, the one where the street comes nearest the
+ * ground floor's level from below, neither jamb more than a hand (0.05 m) under the street and the foot of its steps no
+ * more than RAMP_STEPS_M under the threshold. That is where a mason puts it: where the ground crosses the floor, or
+ * else, on a street that is all below it, where the fewest steps are wanted. The door and its steps are the
+ * shader's (facade.ts). Undefined where there is none (the whole wall is under its street).
+ */
+export function rampDoorBayOn(profile: readonly (readonly [number, number])[], from: number, len: number, runLen: number, datum: number, eaves: number): { k: number; steps: number } | undefined {
+  const { n, w } = baysFor(runLen);
+  if (eaves - datum < 2.4 || len < 1.2 || !n) return undefined;
+  let best: { k: number; steps: number } | undefined;
+  for (let k = 0; k < n; k++) {
+    const uc = (k + 0.5) * w - from;
+    if (uc - 0.5 < 0 || uc + 0.5 > len) continue;
+    const gs = [-0.45, 0, 0.45].map((d) => profileAt(profile, (uc + d) / len));
+    const steps = datum - Math.min(...gs);
+    if (Math.max(...gs) > datum + 0.05 || steps > RAMP_STEPS_M) continue;
+    if (!best || steps < best.steps) best = { k, steps };
+  }
+  return best;
+}
+
 /**
  * A shop's door where the ground offers no bay a front door would have (doorBaysOn): of the run's bays whose middle
  * lies on this piece, the one whose ground is nearest the ground floor's level, its middles first (shopfronts.ts: every
