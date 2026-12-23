@@ -81,17 +81,27 @@ function k6(k: Kit): void {
     const a = (face * Math.PI) / 2;
     const m = new THREE.Matrix4().makeRotationY(a);
     const bars: THREE.BufferGeometry[] = [];
-    if (!k.far) {
-      for (let i = 1; i < 3; i++) bars.push(new THREE.BoxGeometry(0.025, 1.68, 0.02).translate(-0.36 + i * 0.24, 1.18, -s / 2 + 0.035));
-      for (let j = 0; j < 8; j++) bars.push(new THREE.BoxGeometry(0.72, 0.025, 0.02).translate(0, 0.36 + j * 0.23, -s / 2 + 0.035));
-    }
+    // Gull Britannia: (waterside, O-41) eight rows of three, on both presets, as flat strips a hair off the glass. The
+    // side's middle pane is the wide one (the K6's narrow margin lights).
+    const strip = (w: number, h: number, x: number, y: number) => bars.push(new THREE.PlaneGeometry(w, h).rotateY(Math.PI).translate(x, y, -s / 2 + 0.035));
+    for (const x of [-0.24, 0.24]) strip(0.028, 1.78, x, 1.17);
+    for (let j = 1; j < 8; j++) strip(0.72, 0.028, 0, 0.3 + (j * 1.78) / 8);
     // The fascia under the pediment: TELEPHONE in white on a dark panel; the boss (a plain crown panel) above it.
     bars.push(new THREE.BoxGeometry(0.62, 0.11, 0.02).translate(0, 2.14, -s / 2 - 0.004));
     for (const g of bars) k.add('body', g.applyMatrix4(m).translate(0, 0, k.z(k.L / 2)), red);
     // Gull Britannia: (waterside) the opal head: its word is the dressing's (`kioskGlass`, src/render/dressing/build.ts).
     k.add('white', new THREE.BoxGeometry(0.54, 0.09, 0.02).translate(0, 2.14, -s / 2 - 0.012).applyMatrix4(m).translate(0, 0, k.z(k.L / 2)));
     // The segmental pediment over each face, and the plain boss in it.
-    k.add('body', new THREE.CylinderGeometry(0.46, 0.46, 0.06, k.far ? 6 : 12, 1, false, -Math.PI / 2 + 0.55, Math.PI - 1.1).rotateX(Math.PI / 2).translate(0, 1.98, -s / 2 + 0.02).applyMatrix4(m).translate(0, 0, k.z(k.L / 2)), red);
+    // Gull Britannia: (waterside) an arc over the head: it was drawn upside down, a red lozenge across the glass.
+    const arc = new THREE.Shape();
+    const N = k.far ? 6 : 12;
+    for (let i = 0; i <= N; i++) {
+      const x = -0.44 + (0.88 * i) / N;
+      const y = 2.2 + 0.17 * (1 - (x / 0.44) ** 2);
+      if (i) arc.lineTo(x, y);
+      else arc.moveTo(x, y);
+    }
+    k.add('body', new THREE.ExtrudeGeometry(arc, { depth: 0.06, bevelEnabled: false }).translate(0, 0, -s / 2 - 0.005).applyMatrix4(m).translate(0, 0, k.z(k.L / 2)), red);
     if (!k.far) k.add('body', new THREE.SphereGeometry(0.06, 6, 4).scale(1, 1, 0.4).translate(0, 2.34, -s / 2 - 0.0).applyMatrix4(m).translate(0, 0, k.z(k.L / 2)), red);
   }
   k.box('body', s + 0.02, 0.14, s + 0.02, 0, 2.15, k.L / 2, red);

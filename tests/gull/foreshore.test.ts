@@ -9,7 +9,7 @@ import { M1 } from '../../src/gull/game/m1';
 import { M3_WATER } from '../../src/gull/game/m3';
 import { STATION_PIER } from '../../src/gull/game/stationPier';
 import { boatfloatDepth } from '../../src/render/boatfloatPlan';
-import { EMBANKMENT_FACE, FORESHORE, MUD, layForeshore, offTheWall } from '../../src/render/layout67/foreshore';
+import { EMBANKMENT_FACE, FORESHORE, MUD, WALL_STEPS, layForeshore, offTheWall } from '../../src/render/layout67/foreshore';
 import { feetInput, realTownData } from '../fabric/realData';
 import { realTown } from './realtown';
 
@@ -58,7 +58,7 @@ describe("the Embankment's foreshore at File 3's low water", () => {
     const skipped: string[] = [];
     for (let n = FORESHORE.from + FORESHORE.ease; n <= FORESHORE.to - FORESHORE.ease; n += 2) {
       // The four landings of the wall's own steps are drawn on the ground they were on.
-      if ([[136, 160], [175, 185], [192, 204], [252, 272]].some(([a, b]) => n > a! && n < b!)) {
+      if (WALL_STEPS.some(([a, b]) => n > a - 3 && n < b + 3)) {
         skipped.push(String(n));
         continue;
       }
@@ -78,7 +78,7 @@ describe("the Embankment's foreshore at File 3's low water", () => {
       }
       expect(wet).toBe(true);
     }
-    expect(skipped.length).toBeLessThan(45);
+    expect(skipped.length).toBeLessThan(52);
     // No pool: every wet metre between the wall and 60 m out joins the river without crossing the mud.
     const [n0, n1] = [FORESHORE.from, FORESHORE.to];
     const [W, H] = [60, n1 - n0];

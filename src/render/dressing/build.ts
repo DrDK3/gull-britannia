@@ -281,7 +281,7 @@ class Builder {
     for (let side = 0; side < 4; side++) {
       const m = this.frame({ kind: 'poster', e: k.e, n: k.n, yaw: k.yaw + (side * Math.PI) / 2, h });
       const head = faceById('kiosk-head');
-      this.face(m, head.id, 0.54, 0.09, 0, 2.14, -0.478);
+      this.face(m, head.id, 0.54, 0.09, 0, 2.14, -0.484);
       if (side === 0 && Math.hypot(k.e - KINGSWEAR_KIOSK[0], k.n - KINGSWEAR_KIOSK[1]) < 1) {
         const card = faceById('kiosk-card');
         this.face(m, card.id, card.w, card.h, 0, 1.47, -0.409);

@@ -22,8 +22,8 @@ const page = `Object.assign(window.S, {
 const VIEWS = {
   // Kingswear: the club's rail, low over the water, from the air, and the Square.
   k_rail: ['m3', -17.2, 7.4, 4.6, -27, 2.5, 0],
-  k_down: ['m3', -12, 9.5, 6.2, -22, 2, -0.5],
-  k_cott: ['m3', -12.5, 21.5, 6.5, -22, 19.5, 0],
+  k_down: ['m3', -9.5, 5.6, 5.4, -24, 3.3, 0.2],
+  k_cott: ['m3', -15.6, 21, 6.4, -20.5, 19.3, 1],
   k_face: ['m3', -38, 12, 5, -17, 11.5, 1.5],
   k_hard: ['m3', 120.5, -106, 6.5, 113.5, -101, 4],
   k_water: ['m3', -46, 12, 1.2, -18, 11, 2.2],

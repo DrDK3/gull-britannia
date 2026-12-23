@@ -112,8 +112,8 @@ export function realTownData(): RealTown {
   // handoff: (kingswear3) as src/render/dart.ts: Kingswear's platform 2 road on its formation, after the roads.
   if (features.railway) layKingswearFormation({ ...t, values: carved }, features.railway.lines);
   // As src/render/dart.ts: the Boat Float cut to its four walls, after the roads.
-  // As src/render/dart.ts: the Embankment's foreshore and the station's berth, but for what a road or its steps reach.
-  layForeshore(t, carved, reached);
+  // As src/render/dart.ts: the Embankment's foreshore and the station's berth.
+  layForeshore(t, carved);
   layBoatFloat(t, carved, floatBed);
   // As src/render/dart.ts: the ground under Kingswear's three small slips, last of all.
   cutShoreSlips(t, carved, (e, n) => rdycTerraceAt(e, n) !== undefined || onBoathouseHard(e, n));

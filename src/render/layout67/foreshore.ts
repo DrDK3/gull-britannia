@@ -89,16 +89,26 @@ export function offTheWall(e: number, n: number): number | undefined {
 /** The mud's edge, in and out along the wall (m). */
 const waver = (n: number): number => 0.8 * Math.sin(n / 5.9) + 0.5 * Math.sin(n / 3.7 + 1.3) + 0.4 * Math.sin(n / 14.3 + 0.4);
 
+/**
+ * The four flights of steps down the wall's face (local n, a few metres past each end): the mud at their feet is left as
+ * it was, or their landings stand higher over it than they were built.
+ */
+export const WALL_STEPS: readonly (readonly [number, number])[] = [
+  [133, 160],
+  [173, 187],
+  [192, 207],
+  [252, 273],
+];
+
 type Grid = { e0: number; n0: number; cell: number; nx: number; ny: number };
 
 /**
  * Lays the foreshore and the berth into the towns' ground (in place). Called with the Boat Float's basin, after
  * the roads, by the renderer (src/render/dart.ts), the physics' ground (src/app/geoLoader.ts, which has no roads) and the
- * tests' real town (tests/fabric/realData.ts). Touches nothing behind the wall's face, nor anything under 0.3 m out from
- * it (a point drawn on the wall), nor a point a road or a flight of the wall's steps reached (`RoadNetwork.carve`): the
- * four landings on the wall's face stand on the ground they were drawn on.
+ * tests' real town (tests/fabric/realData.ts). Touches nothing behind the wall's face, nor
+ * anything under 0.3 m out from it (a point drawn on the wall), nor the mud at the foot of the wall's steps.
  */
-export function layForeshore(grid: Grid, values: Float32Array, reached?: Uint8Array): void {
+export function layForeshore(grid: Grid, values: Float32Array): void {
   const { from, to, ease } = FORESHORE;
   const j0 = Math.max(0, Math.ceil((from - grid.n0) / grid.cell - 0.5));
   const j1 = Math.min(grid.ny - 1, Math.floor((to - grid.n0) / grid.cell - 0.5));
@@ -106,14 +116,14 @@ export function layForeshore(grid: Grid, values: Float32Array, reached?: Uint8Ar
     const n = grid.n0 + (j + 0.5) * grid.cell;
     const x = Math.min(1, (n - from) / ease, (to - n) / ease);
     const w = x * x * (3 - 2 * x);
+    const steps = WALL_STEPS.some(([a, b]) => n > a && n < b);
     const i0 = Math.max(0, Math.floor((-280 - grid.e0) / grid.cell));
     const i1 = Math.min(grid.nx - 1, Math.ceil((-196 - grid.e0) / grid.cell));
     for (let i = i0; i <= i1; i++) {
       const e = grid.e0 + (i + 0.5) * grid.cell;
       const d = offTheWall(e, n);
-      if (d === undefined || d < 0.3 || d > REACH) continue;
+      if (d === undefined || d < 0.3 || d > REACH || (steps && d < MUD.out + 1.5)) continue;
       const k = j * grid.nx + i;
-      if (reached?.[k]) continue;
       const h = values[k]!;
       const rule = foreshoreAt(d + waver(n) * Math.min(1, d / 4));
       const inOutfall = n > OUTFALL[0] && n < OUTFALL[1];

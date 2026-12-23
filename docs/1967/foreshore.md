@@ -25,6 +25,6 @@ lie): an air survey sees the top of what floats.
 - its edge wanders by about a metre and a half (E);
 - the berth beyond is 5.2 to 6 m below datum (E) and meets the survey's bed 45 to 60 m out; nothing stands above that;
 - the outfall off the Boat Float's bridge (n 388 to 412) keeps the survey's depth;
-- the ground under the four flights of steps on the wall's face is left as the roads' plan made it.
+- the mud at the feet of the four flights of steps on the wall's face is left as the survey has it.
 
 What is not known: the real depth at the pontoon in 1967. The harbour's own charts were not read for it.

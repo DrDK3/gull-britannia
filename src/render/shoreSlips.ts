@@ -212,6 +212,9 @@ export function cutShoreSlips(grid: Grid, values: Float32Array, paved: (e: numbe
     const side = i === 0 ? 1 : -1;
     for (let s = 0; s <= COTTAGE_REACH; s += 0.5) for (const v of [0, S.in1]) touch(S.at[0] + ue * s + side * un * v, S.at[1] + un * s - side * ue * v, COTTAGE_LANDING_ODN);
   }
+  // And the points behind the club's wall between its two slips: left high, one stood through the wall's foot as a heap
+  // of mud between them.
+  for (let n = 2; n <= 26; n += grid.cell) for (let e = -19; e <= -15; e += grid.cell) touch(e, n, 0);
   return low.size;
 }
 
