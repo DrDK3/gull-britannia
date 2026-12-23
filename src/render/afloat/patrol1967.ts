@@ -452,7 +452,7 @@ export function p183(v: FlotillaVessel, land: number): THREE.Group {
   navalFittings(kit, h, L, dk, h.deckHalf, [-9, 1.0, 11.4], 'carvel', [2.6, 0.7]);
   const body = nearOnly(kit.build('patrol-183'), GEAR_M.p183);
   near.add(body);
-  pennant(near, h, v.pennant ?? '', -L * 0.34, { width: 1.6, height: 0.8, drop: 0.55, colour: '#eceae2', font: '700 220px Arial, Helvetica, sans-serif' });
+  pennant(near, h, v.pennant ?? '', -L * 0.34, { width: 2, height: 1, drop: 0.75, colour: '#eceae2', font: '700 460px Arial, Helvetica, sans-serif' });
   const far = farShape(L, P183.beam, 1.3, [[-2.2, 4.2, 1.3, 3.8, 2.8, GREY], [0.6, 0.4, 1.3, P183.mastTop, 0.3, GREY], [5.5, 7.8, 1.3, 2.4, 4.6, GREY_DARK]]);
   g.add(lod(near, far, 'patrol-183-lod'));
   g.name = 'patrol-183';
@@ -742,7 +742,7 @@ export function p122(v: FlotillaVessel, land: number): THREE.Group {
   navalFittings(kit, h, L, (z) => (z < fz1 ? fo.y(z) + 0.02 : dk(z) - 0.03), (z) => (z < fz1 ? fo.half(z) : h.deckHalf(z)), [-21.4, 9, 24], 'plating', [3.4, 1.2]);
   const body = nearOnly(kit.build('patrol-122'), GEAR_M.p122);
   near.add(body);
-  pennant(near, h, v.pennant ?? '', -L * 0.36, { width: 3.2, height: 1.3, drop: 1.1, colour: '#eceae2', font: '700 220px Arial, Helvetica, sans-serif' });
+  pennant(near, h, v.pennant ?? '', -L * 0.36, { width: 3.2, height: 1.3, drop: 1.1, colour: '#eceae2', font: '700 380px Arial, Helvetica, sans-serif' });
   const far = farShape(L, P122.beam, 1.75, [
     [-14, 34, 1.75, 2.8, 5.2, GREY], [-6, 6.5, 2.8, 7.1, 4.4, GREY], [-1.5, 0.5, 2.8, P122.mastTop, 0.4, GREY], [3.8, 2.4, 2.8, 7.4, 1.7, GREY], [14.5, 7, 1.75, 3.9, 3.8, GREY],
   ]);

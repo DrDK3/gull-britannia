@@ -404,7 +404,7 @@ export function picket1967(length: number, beam: number): THREE.Group {
     kit.rod(V(-house - 0.08, wy + 0.32, z0 + 0.1), V(-house - 0.08, wy + 0.32, z1 + 0.6), 0.02, VMAT.paint, 0xb59a68, 5);
     drum(kit, 0.1, 0.14, 0.24, 10, 0x8a1e18, 0.95, h.deck(L * 0.2) + 0.09, L * 0.2);
   });
-  pennant(g, h, '14', -L * 0.3, { width: 0.8, height: 0.42, drop: 0.42, colour: '#eceae2', font: '700 220px Arial, Helvetica, sans-serif' });
+  pennant(g, h, '14', -L * 0.3, { width: 1.2, height: 0.6, drop: 0.52, colour: '#eceae2', font: '700 460px Arial, Helvetica, sans-serif' });
   g.add(nearOnly(kit.build('picket'), 60));
   return g;
 }
