@@ -59,9 +59,10 @@ describe('roads that meet end to end, on the real town', () => {
     }
   });
 
-  it('no piece is made steeper than one in five by its joints', () => {
+  it('no piece is made steeper than its hill by its joints', () => {
     // An end is eased over JOINT_EASE_M, or half of a shorter piece: the short connecting pieces are where a joint could tip one up.
     const steep: string[] = [];
+    let worst = 0;
     for (const p of profiles) {
       const N = p.h.length;
       if (p.s[N - 1]! < 6) continue;
@@ -74,16 +75,20 @@ describe('roads that meet end to end, on the real town', () => {
         const run = Math.abs(p.s[q]! - p.s[k]!);
         if (run < 3) continue;
         const slope = Math.abs(p.h[q]! - p.h[k]!) / run;
+        if (slope > worst) worst = slope;
         if (slope > 0.2) steep.push(`${slope.toFixed(2)} over ${run.toFixed(0)} m at (${p.e[k]!.toFixed(0)}, ${p.n[k]!.toFixed(0)}): ${p.name || p.c}`);
       }
     }
-    console.log(`steep ends: ${steep.length}${steep.length ? `: ${steep.join('; ')}` : ''}`);
+    console.log(`steep ends: ${steep.length}, the steepest ${worst.toFixed(2)}${steep.length ? `: ${steep.join('; ')}` : ''}`);
     expect(steep.length).toBeLessThanOrEqual(STEEP_ENDS);
+    expect(worst).toBeLessThan(0.34);
   });
 });
 
 /**
- * Ends steeper than one in five over their eased length: 13 before the joints were made (the hills' own lanes), 23 with
- * every end eased over JOINT_EASE_M. Work in progress: a longer reach for a larger move should bring this back down.
+ * Ends steeper than one in five over their last 12 m: 13 before the joints were made and 23 with them. They are the
+ * hills' own (Vicarage Hill, Mount Boone Hill, Crowther's Hill, Jawbones Hill, Above Town): a piece's end was flattened
+ * by its one-sided smoothing and the hill's rise was left to the step at the joint, so a joint made whole gives the
+ * rise back to the road. None is steeper than one in three.
  */
 const STEEP_ENDS = 23;

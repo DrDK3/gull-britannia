@@ -443,11 +443,13 @@ export function joinNearEnds(roads: RoadsData['roads']): RoadsData['roads'] {
 const CLASS_LIFT: Record<string, number> = { p: 0.035, s: 0.03, t: 0.025, u: 0.02, r: 0.015, l: 0.012, v: 0.008, w: 0.004, f: 0 };
 /**
  * Gull Britannia: (the lead; O-73) roads' ends within JOINT_M of each other are one joint, and each end is eased to the
- * joint's level over its last JOINT_EASE_M (half of a shorter piece). At a joint the most important roads' ends set
- * the level (JOINT_RANK): a side road comes to the main road, not the main road to it.
+ * joint's level over its last JOINT_EASE_M, or JOINT_EASE_PER_M for each metre it is moved where that is longer (half
+ * of a shorter piece). At a joint the most important roads' ends set the level (JOINT_RANK): a side road comes to the
+ * main road, not the main road to it.
  */
 export const JOINT_M = 1;
 export const JOINT_EASE_M = 12;
+export const JOINT_EASE_PER_M = 30;
 const JOINT_RANK: Record<string, number> = { p: 6, s: 5, t: 4, u: 3, r: 2, l: 2, v: 1 };
 
 export class RoadNetwork {
@@ -830,7 +832,7 @@ export class RoadNetwork {
     for (const { a, d } of moves) {
       const p = a.p;
       const N = p.h.length;
-      const reach = Math.min(JOINT_EASE_M, p.s[N - 1]! * 0.5);
+      const reach = Math.min(Math.max(JOINT_EASE_M, Math.abs(d) * JOINT_EASE_PER_M), p.s[N - 1]! * 0.5);
       for (let k = 0; k < N; k++) {
         if (p.drape?.[k]) continue;
         const x = Math.abs(p.s[k]! - p.s[a.k]!) / reach;
