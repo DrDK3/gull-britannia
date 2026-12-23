@@ -106,9 +106,9 @@ export class Airframe implements Skin {
 
   /**
    * A body lofted through its stations: `seg` points round each section, `sub` sections between two stations (one number, or one a gap), its ends
-   * closed (a dome's cap, flat). The curves through the stations never overshoot them.
+   * closed (a dome's cap, flat) unless `open` (a jet's intake and pipe, which are lined). The curves through the stations never overshoot them.
    */
-  loft(st: readonly Station[], seg: number, sub: number | ((i: number) => number), rgb: RGB | ((p: V3) => RGB)): void {
+  loft(st: readonly Station[], seg: number, sub: number | ((i: number) => number), rgb: RGB | ((p: V3) => RGB), open = false): void {
     const z = st.map((s) => s.z);
     const cols = {
       w: st.map((s) => s.w),
@@ -138,6 +138,7 @@ export class Airframe implements Skin {
       }
     }
     this.sheet(rows, true, rgb, (i) => mids[i]!);
+    if (open) return;
     for (const [row, mid, dir] of [[rows[0]!, mids[0]!, -1], [rows[rows.length - 1]!, mids[mids.length - 1]!, 1]] as const) {
       const n = V(0, 0, dir);
       const paint = typeof rgb === 'function' ? rgb(mid) : rgb;

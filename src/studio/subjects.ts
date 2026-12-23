@@ -28,6 +28,9 @@ import { bridge1967, float1967, gilbert1967, rds1967, tug1967 } from '../render/
 import { coaster1967, paddler1967, picket1967, tanker1967 } from '../render/afloat/lying1967';
 import { HELI_TYPES, Helicopters, type HeliTypeId } from '../gull/game/helicopters';
 import { HelicoptersView } from '../gull/view/helicoptersView';
+import { JET_TYPES, Jets, type JetTypeId } from '../gull/game/jets';
+import { JetsView } from '../gull/view/jetsView';
+import { JET_FAR_M } from '../gull/view/jetModels';
 import { cruiser1967 } from '../render/afloat/cruiser1967';
 import { flotillaModel } from '../render/afloat/patrol1967';
 import { FLOTILLA } from '../gull/game/flotilla';
@@ -605,6 +608,30 @@ function heliSubject(arg: string, pose: string, t: number): Subject {
   return { object: view.group, centre: new THREE.Vector3(0, HELI_UP, 0), radius: HELI_TYPES[type].rotor / 2, advance: (dt) => ((clock += dt), lay()) };
 }
 
+// ------------------------------------------------------------------ the Air Regiment's jets
+
+/** jet:<mig21|su7|mig17> (agent jets2): the aircraft as the game's own view draws it; pose `far` for the plain one, `dusk` for its lights. */
+function jetSubject(arg: string, pose: string): Subject {
+  const type = (arg in JET_TYPES ? arg : 'mig21') as JetTypeId;
+  const jets = new Jets();
+  jets.reset('free', 5);
+  const f = jets.begin({ t: 0, emit: () => undefined });
+  f.aircraft.length = 1;
+  const a = f.aircraft[0]!;
+  Object.assign(a, { type: JET_TYPES[type], number: '27', gone: false });
+  jets.movers.forEach((m, i) => (m.active = i === 0));
+  const at = { e: 0, n: 0, h: HELI_UP, heading: 0, pitch: 0, roll: 0 };
+  Object.assign(a.mover.pose, at);
+  Object.assign(a.mover.prev, at);
+  const view = new JetsView(jets);
+  view.sync(1, (e, n, h, out) => (out ?? new THREE.Vector3()).set(e, h, -n), pose === 'dusk' ? 1 : 0, 0);
+  if (pose === 'far') view.group.traverse((o) => {
+    // The plain one near to: its level begins at nothing.
+    if ((o as THREE.LOD).isLOD) (o as THREE.LOD).levels.forEach((l) => (l.distance = l.distance >= JET_FAR_M ? 0 : -1));
+  });
+  return { object: view.group, centre: new THREE.Vector3(0, HELI_UP, 0), radius: JET_TYPES[type].length / 2 };
+}
+
 // ------------------------------------------------------------------ registry
 
 type Maker = (pose: string, t: number, arg: string) => Subject;
@@ -621,6 +648,7 @@ export const SUBJECTS: Record<string, Maker> = {
   set: (pose, _t, arg) => setSubject(arg, pose),
   river: (_pose, _t, arg) => riverSubject(arg),
   heli: (pose, t, arg) => heliSubject(arg, pose, t),
+  jet: (pose, _t, arg) => jetSubject(arg, pose),
 };
 
 export function makeSubject(show: string, pose: string, t: number): Subject {
