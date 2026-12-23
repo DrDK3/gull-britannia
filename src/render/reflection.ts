@@ -18,8 +18,54 @@ export type ReflectionQuality = 'off' | 'low' | 'high';
 /** Share of the drawing buffer's width and height the reflection is drawn at. */
 export const REFLECTION_SCALE: Record<Exclude<ReflectionQuality, 'off'>, number> = { low: 1 / 3, high: 0.5 };
 
+/**
+ * Gull Britannia (E-29): the most light a texel of the picture the water reads may hold (linear, before the tone
+ * curve, where white paint in the sun is about 1). The water blurs the mirror through the picture's smaller copies,
+ * each texel the mean of four below it, so one texel the scene drew too bright is spread over a block: the sun's
+ * glint off a wet or polished surface seen at a glance (a pool on the mud, a hull's wet band, chrome) is tens of
+ * thousands, more than a half float holds, which is written as infinity; the mean of anything and infinity is
+ * infinity, and the tone curve of infinity is not a number, which a screen shows as black. For one frame in a hundred
+ * or so a block of the far river went black. So the scene is drawn into `target` and copied into `picture` with
+ * every texel held to this ceiling and to a number (`mirrorTexel`); the copies are made from the picture.
+ * At 8 a lone glint adds an eighth of white to a block of 64 texels and nothing that shows to one of 1,024, and
+ * anything over about 4 is white on the screen already.
+ */
+export const MIRROR_MAX = 8;
+
+/** The copy's rule for one channel of one texel (the shader's, for tests): a number from 0 to MIRROR_MAX. */
+export function mirrorTexel(x: number): number {
+  if (!(x >= 0)) return 0;
+  return Math.min(x, MIRROR_MAX);
+}
+
+/** The copy: a triangle over the whole picture. */
+export const MIRROR_COPY_VERTEX = /* glsl */ `
+void main() {
+	gl_Position = vec4( position.xy, 0.0, 1.0 );
+}
+`;
+
+export const MIRROR_COPY_FRAGMENT = /* glsl */ `
+uniform sampler2D tScene;
+uniform vec2 uTexel;
+float texelLight( float x ) {
+	// Not a number, or less than none: none. (Both tests: a compiler may take one of them for always false.)
+	if ( isnan( x ) || ! ( x >= 0.0 ) ) return 0.0;
+	return min( x, ${MIRROR_MAX.toFixed(1)} );
+}
+void main() {
+	vec3 c = texture2D( tScene, gl_FragCoord.xy * uTexel ).rgb;
+	gl_FragColor = vec4( texelLight( c.r ), texelLight( c.g ), texelLight( c.b ), 1.0 );
+}
+`;
+
 export class PlanarReflection {
+  /** What the mirrored scene is drawn into. Gull Britannia (E-29): the water reads `picture`, not this. */
   readonly target: THREE.WebGLRenderTarget;
+  /** Gull Britannia (E-29): the picture the water's shader reads: `target` with no texel past MIRROR_MAX, and its smaller copies. */
+  readonly picture: THREE.WebGLRenderTarget;
+  private readonly copy: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  private readonly copyCam = new THREE.Camera();
   /** World position on the water → the reflection picture's projective texture coordinates. */
   readonly matrix = new THREE.Matrix4();
   quality: ReflectionQuality = 'off';
@@ -39,11 +85,28 @@ export class PlanarReflection {
 
   constructor() {
     this.target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: true, stencilBuffer: false });
-    this.target.texture.name = 'water-reflection';
+    this.target.texture.name = 'water-reflection-scene';
+    this.target.texture.generateMipmaps = false;
+    this.target.texture.minFilter = THREE.NearestFilter;
+    this.target.texture.magFilter = THREE.NearestFilter;
+    this.picture = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, stencilBuffer: false });
+    this.picture.texture.name = 'water-reflection';
     // Gull Britannia (agent water): mipmapped, so the water can blur the reflection by its roughness (water.ts).
-    this.target.texture.generateMipmaps = true;
-    this.target.texture.minFilter = THREE.LinearMipmapLinearFilter;
-    this.target.texture.magFilter = THREE.LinearFilter;
+    this.picture.texture.generateMipmaps = true;
+    this.picture.texture.minFilter = THREE.LinearMipmapLinearFilter;
+    this.picture.texture.magFilter = THREE.LinearFilter;
+    const tri = new THREE.BufferGeometry();
+    tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+    const material = new THREE.ShaderMaterial({
+      uniforms: { tScene: { value: this.target.texture }, uTexel: { value: new THREE.Vector2(1, 1) } },
+      vertexShader: MIRROR_COPY_VERTEX,
+      fragmentShader: MIRROR_COPY_FRAGMENT,
+      depthTest: false,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    this.copy = new THREE.Mesh(tri, material);
+    this.copy.frustumCulled = false;
   }
 
   /**
@@ -60,7 +123,10 @@ export class PlanarReflection {
     renderer.getDrawingBufferSize(this.size);
     const w = Math.max(64, Math.round(this.size.x * scale));
     const h = Math.max(64, Math.round(this.size.y * scale));
-    if (this.target.width !== w || this.target.height !== h) this.target.setSize(w, h);
+    if (this.target.width !== w || this.target.height !== h) {
+      this.target.setSize(w, h);
+      this.picture.setSize(w, h);
+    }
 
     // The camera's position and where it looks, reflected in the plane y = 0.
     const cam = this.cam;
@@ -104,6 +170,12 @@ export class PlanarReflection {
     renderer.setClearColor(clearColour, 1);
     renderer.clear(true, true, false);
     renderer.render(scene, cam);
+    // Gull Britannia (E-29): the picture the water reads, every texel a number no greater than MIRROR_MAX; the
+    // renderer makes its smaller copies when this draw ends.
+    renderer.shadowMap.autoUpdate = false;
+    this.copy.material.uniforms.uTexel!.value.set(1 / w, 1 / h);
+    renderer.setRenderTarget(this.picture);
+    renderer.render(this.copy, this.copyCam);
     renderer.setRenderTarget(target);
     renderer.setClearColor(oldClear, oldAlpha);
     renderer.shadowMap.autoUpdate = shadows;
@@ -114,5 +186,8 @@ export class PlanarReflection {
 
   dispose(): void {
     this.target.dispose();
+    this.picture.dispose();
+    this.copy.geometry.dispose();
+    this.copy.material.dispose();
   }
 }
