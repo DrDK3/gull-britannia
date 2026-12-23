@@ -49,12 +49,27 @@ const CAPS = {
 /** The view itself draws at least this much (a town with no houses is cheap and wrong). */
 const FLOOR = { calls: 150, tris: 1e6 };
 
+/** The Balanced preset's options (src/render/graphics.ts), stored before the load. */
+const BALANCED = { resolutionScale: 1, maxPixelRatio: 1.5, scenery: 'high', shadows: 'standard', water: 'high', reflections: 'low', ambientOcclusion: false };
+
 /**
  * The game at its title screen (asked from here, with lib's waitFor). Drawn small, so the URL carries `play`: a window
  * under 560 px is otherwise shown the landing page, and the game is never started.
  */
-async function openAt(browser, query) {
+async function openAt(browser, query, stored) {
   const context = await browser.newContext({ viewport: { width: 480, height: 270 } });
+  // The preset's options in storage before the page loads, as a player who was given that preset has them: a software
+  // renderer is given Smooth, which draws no mirror in the water, and options applied after the load miss the first
+  // frames (E-30: the first mirror was refused by the graphics library on Balanced, and nothing here loaded on it).
+  if (stored) {
+    await context.addInitScript((json) => {
+      try {
+        localStorage.setItem('gull-britannia.graphics.v1', json);
+      } catch {
+        // No storage: the options are applied after the load, as before.
+      }
+    }, JSON.stringify(stored));
+  }
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -108,7 +123,11 @@ const benchesDrawn = (page) =>
 (async () => {
   const browser = await launch();
   for (const [preset, views] of Object.entries(CAPS)) {
-    const { page, errors } = await openAt(browser, preset === 'balanced' ? '?play&quality=high' : '?play');
+    const { page, errors } = await openAt(browser, preset === 'balanced' ? '?play&quality=high' : '?play', preset === 'balanced' ? BALANCED : null);
+    if (preset === 'balanced') {
+      const loaded = await page.evaluate(() => window.__gull.game.view.graphics);
+      check('balanced: the game loaded with the mirror in the water on', loaded.water === 'high' && loaded.reflections === 'low', `${loaded.preset}: water ${loaded.water}, reflections ${loaded.reflections}`);
+    }
     // A bench's seat is 0.45 m over its feet and its back 0.85 m; bare ground under one reads 0.1 m or less.
     const benches = await benchesDrawn(page);
     const bare = benches.filter((b) => b.rise < 0.3);
@@ -126,7 +145,7 @@ const benchesDrawn = (page) =>
       check(`${preset} ${name}: the view draws the town`, main.calls >= FLOOR.calls && main.tris >= FLOOR.tris, `${main.calls} calls, ${fmt(main.tris)}`);
       if (preset === 'balanced') check(`${preset} ${name}: three shadow cascades drawn`, ['shadow0', 'shadow1', 'shadow2'].every((p) => r.passes[p]?.calls > 0), Object.keys(r.passes).join(' '));
     }
-    check(`${preset}: no page or shader errors`, errors.length === 0, errors.join(' | ').slice(0, 300));
+    check(`${preset}: no page or shader errors, and no draw refused`, errors.length === 0, errors.join(' | ').slice(0, 300));
     await page.context().close();
   }
   await browser.close();
