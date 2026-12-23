@@ -952,7 +952,7 @@ export class SceneView {
 
   /** The scene mirrored in calm water (reflection.ts), when the settings and the wind allow it. */
   private drawReflection(): void {
-    const drawn = this.water.reflectionWanted && this.reflection.render(this.renderer, this.scene, this.camera, this.reflectionHidden(), (this.scene.fog as THREE.FogExp2 | null)?.color ?? FOG);
+    const drawn = this.water.reflectionWanted && this.reflection.render(this.renderer, this.scene, this.camera, this.reflectionHidden(), (this.scene.fog as THREE.FogExp2 | null)?.color ?? FOG, this.sun.shadowsDrawn); // Gull Britannia (E-30)
     this.water.reflectionDrawn(drawn);
   }
 

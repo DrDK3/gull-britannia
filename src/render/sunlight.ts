@@ -105,6 +105,20 @@ export class SunLight {
     return this.csm ? this.csm.lights : [this.single!];
   }
 
+  /**
+   * Gull Britannia (E-30): whether every shadow map a material will sample has been drawn at least once. The water's
+   * mirror is drawn before the view and leaves the shadow maps as they are (reflection.ts). On the first frame, and on
+   * the frame the sun first casts, there is no map yet, and three.js 0.186 gives a sampler in an array of shadow maps
+   * its empty depth texture with no compare mode set (setValueT1Array, WebGLUniforms.js; the single sampler's path
+   * does set it): the browser then refuses every draw of that mirror, "Mismatch between texture format and sampler
+   * type", 255 warnings and the limit on the Balanced and Ultra presets. The mirror asks this and draws the shadow
+   * maps itself for that one frame.
+   */
+  get shadowsDrawn(): boolean {
+    for (const l of this.lights) if (l.castShadow && !l.shadow.map) return false;
+    return true;
+  }
+
   /** Direction towards the sun (unit), its intensity and colour; shadows only when it is bright enough. */
   set(dir: THREE.Vector3, intensity: number, colour: THREE.Color): void {
     this.direction.copy(dir).normalize();

@@ -48,9 +48,10 @@ export class PlanarReflection {
 
   /**
    * Draw the mirrored scene. `hide` are drawn only in the main view (the water itself, foam, spray, rain). Returns
-   * false when nothing was drawn (off, or the camera at or below the water).
+   * false when nothing was drawn (off, or the camera at or below the water). `shadowsDrawn` false: the shadow maps
+   * have never been drawn, and this pass draws them (Gull Britannia, E-30).
    */
-  render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, hide: readonly THREE.Object3D[], clearColour: THREE.Color): boolean {
+  render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, hide: readonly THREE.Object3D[], clearColour: THREE.Color, shadowsDrawn = true): boolean {
     this.drawn = false;
     if (this.quality === 'off') return false;
     const cameraPos = this.v.setFromMatrixPosition(camera.matrixWorld);
@@ -96,7 +97,8 @@ export class PlanarReflection {
     const shadows = renderer.shadowMap.autoUpdate;
     const oldClear = renderer.getClearColor(this.clear.clone());
     const oldAlpha = renderer.getClearAlpha();
-    renderer.shadowMap.autoUpdate = false;
+    // Gull Britannia (E-30): with no shadow map drawn yet (SunLight.shadowsDrawn) this pass draws them, once.
+    renderer.shadowMap.autoUpdate = shadowsDrawn ? false : shadows;
     renderer.setRenderTarget(this.target);
     // Anything the oblique frustum loses far off reads as haze, not black.
     renderer.setClearColor(clearColour, 1);
