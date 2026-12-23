@@ -107,6 +107,11 @@ describe('the sound inventory', () => {
     }
   });
 
+  it('captions every sound that warns of something coming at the gull (the ninth review, Z-14)', () => {
+    const warns = ['throw', 'huh', 'alert', 'whistle', 'spotted', 'light_on', 'light_lost', 'jet_pass', 'heli_wash', 'src_heli', 'gust', 'rung_up_1', 'rung_up_2', 'rung_up_3'];
+    for (const name of warns) expect((RECIPES[name] ?? LOOPS[name])?.caption, name).toBeTruthy();
+  });
+
   it('gives every captioned sound a short caption without key letters or exclamation marks', () => {
     for (const r of Object.values(RECIPES)) if (r.caption) expect(r.caption).toMatch(/^[A-Z][a-z ,:-]+$/);
   });

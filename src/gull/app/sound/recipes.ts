@@ -167,7 +167,7 @@ export const RECIPES: Record<string, Recipe> = {
   step_mud: { group: 'gull', note: 'A gull’s foot in the mud: a small suck.', len: 0.25, layers: [hiss(0.01, 0.1, 0.14, lp(600, 2, 250)), tone('sine', [[0, 180], [0.1, 320]], 0.02, 0.08, 0.08)] },
 
   // ---- people
-  huh: { group: 'people', note: 'A man taking notice: "Huh?"', len: 0.45, layers: [tone('sawtooth', [[0, 150], [0.3, 230]], 0.02, 0.28, 0.45, { filter: bp(900, 3) })] },
+  huh: { group: 'people', note: 'A man taking notice: "Huh?"', len: 0.45, caption: 'A man takes notice', layers: [tone('sawtooth', [[0, 150], [0.3, 230]], 0.02, 0.28, 0.45, { filter: bp(900, 3) })] },
   whistle: { group: 'people', note: 'A sentry’s pea whistle.', len: 0.9, ref: 30, caption: 'Whistle', layers: [tone('sine', 2600, 0.01, 0.6, 0.22, { vib: { hz: 26, depth: 180 } })] },
   // File 2's band (agent parade2): at the break the cornets split on a sour note and stop, and the bass drum goes on alone
   // for two bars (the music's own drum, audio.ts bandFalter); then the bandmaster's two taps on his stand and the band
@@ -175,7 +175,7 @@ export const RECIPES: Record<string, Recipe> = {
   band_falter: { group: 'mission', note: 'The band at the break: a cornet cracks on a sour note and gives up.', len: 1.0, ref: 40, caption: 'The band stops, a drum plays on', layers: [...brass([74, 75], 0, 0.02, 0.18, 0.35, 0.07, 2400), tone('sawtooth', [[0, midi(73)], [0.55, midi(66)]], 0.01, 0.5, 0.05, { at: 0.3, filter: lp(1800, 1) })] },
   band_resume: { group: 'mission', note: 'The bandmaster’s baton on his stand, twice: from letter B.', len: 0.5, ref: 30, caption: 'The band starts again', layers: [0, 0.27].flatMap((at) => [tone('triangle', 1900, 0.001, 0.05, 0.08, { at }), hiss(0.001, 0.03, 0.1, bp(3000, 2), { at })]) },
   whistle_far: { group: 'file3', note: 'A searcher’s whistle, across the mud.', len: 0.6, ref: 60, layers: [tone('sine', 2450, 0.02, 0.22, 0.09, { vib: { hz: 24, depth: 150 } }), tone('sine', 2450, 0.02, 0.18, 0.08, { at: 0.28, vib: { hz: 24, depth: 150 } })] },
-  throw: { group: 'people', note: 'Something thrown.', len: 0.5, layers: [hiss(0.05, 0.3, 0.45, bp(400, 2, 1800))] },
+  throw: { group: 'people', note: 'Something thrown.', len: 0.5, caption: 'Something thrown', layers: [hiss(0.05, 0.3, 0.45, bp(400, 2, 1800))] },
   tea: { group: 'people', note: 'A cup and saucer, and tea.', len: 1, layers: [tone('sine', 2100, 0.002, 0.15, 0.22), hiss(0.01, 0.25, 0.26, bp(1600), { at: 0.03 })] },
   // Round "people": the town answering a gull (src/gull/game/townsfolk.ts).
   // handoff: (people) the townspeople's answers to the gull (src/gull/game/townsfolk.ts).
@@ -196,10 +196,10 @@ export const RECIPES: Record<string, Recipe> = {
   medal: { group: 'mission', note: '(medals) An award: a small bell twice over a quiet brass chord, for the Committee’s grudging pleasure.', len: 1.4, layers: [...bell(midi(79), 0, 0.9, 0.06), ...bell(midi(84), 0.16, 1.2, 0.06), ...brass([60, 64, 67], 0.16, 0.03, 0.35, 0.6, 0.035, 1400)] },
   tag: { group: 'mission', note: 'Someone tagged.', len: 0.25, layers: [1200, 1600].map((f, i) => tone('sine', f, 0.003, 0.07, 0.25, { at: i * 0.09 })) },
   gust: { group: 'world', note: 'A gust on its way: a rush that swells over a second and a half, rising.', len: 2, caption: 'Gust coming', layers: [hiss(1.1, 0.7, 0.32, bp(300, 0.8, 1100), { color: 'brown' }), hiss(1.2, 0.6, 0.1, hp(2000))] },
-  alert: { group: 'alert', note: 'Spotted: a stab of muted brass (also the submarine’s klaxon, three times).', len: 0.55, layers: brass([58, 61, 65, 70], 0, 0.01, 0, 0.5, 0.11, 1800) },
+  alert: { group: 'alert', note: 'Spotted: a stab of muted brass (also the submarine’s klaxon, three times).', len: 0.55, caption: 'Alarm sounds', layers: brass([58, 61, 65, 70], 0, 0.01, 0, 0.5, 0.11, 1800) },
   lost: { group: 'alert', note: 'Line of sight broken.', len: 0.55, layers: [tone('triangle', [[0, 620], [0.45, 300]], 0.01, 0.45, 0.32)] },
   spotted: { group: 'file6', note: 'The searchlight finds you: a relay’s snap and a bright electric zing.', len: 0.6, caption: 'Searchlight on you', layers: [hiss(0.001, 0.03, 0.45, hp(1500)), tone('square', [[0, 90], [0.05, 60]], 0.002, 0.05, 0.22, { filter: lp(600) }), tone('sawtooth', [[0, 1800], [0.5, 2400]], 0.01, 0.5, 0.06, { at: 0.02, filter: bp(2200, 4) })] },
-  light_lost: { group: 'file6', note: 'The searchlight lets you go: the relay drops out.', len: 0.3, layers: [hiss(0.001, 0.025, 0.3, hp(1200)), tone('square', [[0, 70], [0.15, 45]], 0.002, 0.15, 0.12, { filter: lp(400) })] },
+  light_lost: { group: 'file6', note: 'The searchlight lets you go: the relay drops out.', len: 0.3, caption: 'Searchlight loses you', layers: [hiss(0.001, 0.025, 0.3, hp(1200)), tone('square', [[0, 70], [0.15, 45]], 0.002, 0.15, 0.12, { filter: lp(400) })] },
 
   // ---- the alert ladder: each rung its own cue. Up is bells and then the alarm; down is wood blocks, falling.
   rung_up_1: { group: 'alert', note: 'Ladder up to Suspicious: two muted brass notes, a fourth up.', len: 0.75, caption: 'Alert up: suspicious', layers: [...brass([62], 0, 0.02, 0.12, 0.2, 0.12), ...brass([67], 0.22, 0.02, 0.2, 0.3, 0.12)] },
@@ -265,7 +265,7 @@ export const RECIPES: Record<string, Recipe> = {
   fog_signal: { group: 'file5', note: 'A fog signal, a long way off: a low, two-second moan.', len: 3, ref: 400, caption: 'Fog signal, distant', layers: [tone('sawtooth', midi(43), 0.5, 0.9, 0.09, { hold: 1.3, detune: 6, filter: lp(380, 1.2) }), tone('sine', midi(43), 0.5, 0.9, 0.1, { hold: 1.3 })] },
 
   // ---- File 6: the gale, the light, the boom, the last ferry
-  light_on: { group: 'file6', note: 'The searchlight’s arc striking.', len: 0.4, ref: 60, layers: [hiss(0.001, 0.04, 0.3, hp(1200)), hiss(0.02, 0.3, 0.06, bp(120, 2))] },
+  light_on: { group: 'file6', note: 'The searchlight’s arc striking.', len: 0.4, ref: 60, caption: 'Searchlight on', layers: [hiss(0.001, 0.04, 0.3, hp(1200)), hiss(0.02, 0.3, 0.06, bp(120, 2))] },
   ferry_signal: { group: 'file6', note: 'The last ferry’s departure: a bell, then one long blast.', len: 3.4, ref: 200, caption: 'The ferry sounds her horn', layers: [...bell(1050, 0, 0.6, 0.07), ...bell(1050, 0.35, 0.6, 0.07), tone('sawtooth', midi(57), 0.08, 0.3, 0.08, { at: 0.9, hold: 1.9, detune: 8, filter: lp(1400) }), tone('sine', midi(45), 0.08, 0.3, 0.09, { at: 0.9, hold: 1.9 })] },
   bell_buoy: { group: 'file6', note: 'The bell on the boom, rung by the swell.', len: 1.6, ref: 90, layers: bell(620, 0, 1.5, 0.11) },
   boom_chain: { group: 'file6', note: 'The boom coming up: chain over the drum.', len: 1.4, ref: 120, caption: 'Boom chain rattles', layers: [0, 0.09, 0.2, 0.28, 0.4, 0.51, 0.6, 0.72, 0.83, 0.95].flatMap((at, i) => [hiss(0.001, 0.05, 0.12, bp(1800 + (i % 3) * 400, 2), { at }), tone('triangle', 700 + (i % 4) * 60, 0.001, 0.15, 0.03, { at })]) },

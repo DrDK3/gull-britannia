@@ -962,12 +962,15 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
   // (kingswear7) The tall house over the Square, from the same photograph.
   {
     k: 3509,
-    at: [48, 17],
+    at: [45, 12],
     name: 'The tall house over the Square, Kingswear',
     entry: '-',
     front: { finish: FINISH.paint, wall: WHITE, flags: FLAG.plinth | FLAG.sixPane },
     side: { finish: FINISH.paint },
     also: [{ faces: 262 }],
+    // (The height the hill's rule had raised it to: a listed house is not raised, src/render/layout67/hillLift.ts.)
+    eaves: 14.65,
+    top: 18.15,
     extras: (h, ring) => [0.2, 0.5, 0.8].map((f) => dormer(ring, 262, f - 0.075, f + 0.075, h, WHITE, h.roof)),
     note: 'White, under a steep dark roof with three dormers to the river, in the air photograph of 1928 (a mansard there; drawn as the steep hip the data has). It was bare rubble by the rule.',
   },

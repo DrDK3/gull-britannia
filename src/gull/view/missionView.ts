@@ -674,12 +674,14 @@ function coneMesh(range: number, fovDeg: number): THREE.Mesh {
     const a0 = -half + (2 * half * i) / segs;
     const a1 = -half + (2 * half * (i + 1)) / segs;
     pos.push(0, 0, 0, Math.sin(a0) * range, 0, -Math.cos(a0) * range, Math.sin(a1) * range, 0, -Math.cos(a1) * range);
-    col.push(0.5, 0.5, 0.5, 0.04, 0.04, 0.04, 0.04, 0.04, 0.04);
+    col.push(1, 1, 1, 0.5, 1, 1, 1, 0.04, 1, 1, 1, 0.04);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+  // (review 9, Z-6) Laid over the ground, not added to it: its strength is each corner's alpha. Added, a calm man's
+  // white cone took sunlit setts to flat white, which read as a hole in the quay.
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
   m.renderOrder = 4;
   return m;
 }

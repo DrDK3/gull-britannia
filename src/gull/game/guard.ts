@@ -123,6 +123,10 @@ export interface GuardHost {
   sightLimit?(a: V3, b: V3): number;
 }
 
+/** (review 9, Z-1) How far over his feet a man picks a thing up from (a table, a wall's top), and the rise he allows a metre of walk. */
+export const REACH_UP_M = 1.5;
+export const REACH_RISE = 0.3;
+
 const LINES: Record<string, string[]> = {
   suspicious: ['Hm?', 'That gull…', 'What are you looking at, bird?', 'Shoo. Shoo!'],
   alert: ['STOY! Halt, bird!', 'You! Seagull! Stop!', 'Thief! Feathered thief!', 'Comrades! A gull!'],
@@ -161,6 +165,11 @@ export class Guard {
   civilian = false;
   /** Off duty: he is there, but he is not looking for anything (the corporal with his tea, until he is called). */
   offDuty = false;
+  /**
+   * (review 9, Z-2) The file's job is done and it is closing: he lets the gull be, as a man off duty does, and takes
+   * nothing more from it (Mission.standDown). Kept apart from `offDuty`, which some files set every step.
+   */
+  stoodDown = false;
   /** The mission's alert level as he feels it (0 calm … 3 alarmed): he looks higher, and checks the sky. */
   vigilance = 0;
   /** Deliberate hits he has taken. */
@@ -243,6 +252,32 @@ export class Guard {
 
   /** Where he stands, if not on the ground (a reviewing stand's deck). */
   groundOverride?: (e: number, n: number) => number;
+
+  /** Not looking for anything: off duty, or stood down at the file's end. */
+  private get atEase(): boolean {
+    return this.offDuty || this.stoodDown;
+  }
+
+  /** (review 9, Z-2) Stand down, or stand to again: stood down, a roused man goes back to his post and forgets the gull. */
+  standDown(on: boolean): void {
+    if (this.stoodDown === on) return;
+    this.stoodDown = on;
+    if (!on) return;
+    this.suspicion = 0;
+    this.alarmTimer = 0;
+    const s = this.state;
+    if (s === GuardState.Suspicious || s === GuardState.Investigate || s === GuardState.Alert || s === GuardState.Search) this.enter(GuardState.Return);
+  }
+
+  /**
+   * (review 9, Z-1) Whether he can pick a thing up from where it lies: no more than `REACH_UP_M` over his own feet, and a
+   * little more for every metre he has yet to walk, as a street may rise. Without it he took a carbon off the Custom
+   * House gutter, nine metres over his head, seventeen seconds after Mother called a roof a safe place for it.
+   */
+  canReach(p: V3): boolean {
+    const d = Math.hypot(p.e - this.pos.e, p.n - this.pos.n);
+    return p.h - this.pos.h <= REACH_UP_M + REACH_RISE * d;
+  }
 
   ground(e: number, n: number): number {
     return this.groundOverride ? this.groundOverride(e, n) : this.host.world.groundAt(e, n);
@@ -327,7 +362,7 @@ export class Guard {
    * (townsfolkPlay.ts, FUSS_S). False if he is in no state to hear it.
    */
   glance(at: V3): boolean {
-    if (this.civilian || this.offDuty || this.state === GuardState.Alert || this.isBusy()) return false;
+    if (this.civilian || this.atEase || this.state === GuardState.Alert || this.isBusy()) return false;
     if (this.state === GuardState.Routine || this.state === GuardState.Return) {
       this.glanceAt = { ...at };
       this.glanceTimer = 2.4;
@@ -336,7 +371,7 @@ export class Guard {
   }
 
   hearNoise(at: V3, kind: NoiseKind): boolean {
-    if (this.civilian || this.offDuty || this.state === GuardState.Alert || this.isBusy()) return false;
+    if (this.civilian || this.atEase || this.state === GuardState.Alert || this.isBusy()) return false;
     const calm = this.state === GuardState.Routine || this.state === GuardState.Return;
     if (kind === 'call') {
       if (!calm) return false;
@@ -441,7 +476,7 @@ export class Guard {
   hearingRadius(g: Gull = this.host.gull): number {
     const noise = gullNoise(g);
     const beside = g.speed() > 0.6 || noise > 0 ? this.hearing : 0;
-    if (this.isBusy() || this.offDuty) return beside;
+    if (this.isBusy() || this.atEase) return beside;
     return Math.max(beside, FLAP_HEARING * noise * this.stepHears());
   }
 
@@ -523,7 +558,7 @@ export class Guard {
 
   /** Would he see a thing at `p` now: in range, inside the cone and under the ceiling of his gaze, with a clear line? */
   watches(p: V3): boolean {
-    if (this.offDuty || this.isBusy()) return false;
+    if (this.atEase || this.isBusy()) return false;
     const eye = this.headPosition();
     return this.inCone(eye, p) && this.host.lineOfSight(eye, p);
   }
@@ -667,7 +702,7 @@ export class Guard {
     const eye = this.headPosition();
     const gp = g.eye();
     const d = dist(eye, gp);
-    const busy = this.isBusy() || this.offDuty;
+    const busy = this.isBusy() || this.atEase;
     const noise = gullNoise(g);
     let senses = false;
     if (d < this.hearing && (g.speed() > 0.6 || noise > 0)) senses = true;
@@ -935,7 +970,7 @@ export class Guard {
       return;
     }
     if (this.recoverPhase === 0) {
-      if (it.state !== ItemState.Loose) {
+      if (it.state !== ItemState.Loose || !this.canReach(it.pos)) {
         this.recoverItem = undefined;
         this.enter(GuardState.Return);
         return;
@@ -993,7 +1028,7 @@ export class Guard {
 
   private checkItems(): void {
     const s = this.state;
-    if (this.civilian || this.offDuty) return;
+    if (this.civilian || this.atEase) return;
     if (s === GuardState.Alert || s === GuardState.Recover || s === GuardState.Distracted) return;
     const eye = this.headPosition();
     const half = this.fovDeg * 0.5;
@@ -1005,7 +1040,7 @@ export class Guard {
     // Loose papers get tidied away.
     for (const it of this.host.items) {
       if (!it.isMission || it.state !== ItemState.Loose || it.onWater || it.untidied) continue;
-      if (dist(eye, it.pos) > 16 || !inView(it.pos)) continue;
+      if (dist(eye, it.pos) > 16 || !inView(it.pos) || !this.canReach(it.pos)) continue;
       if (!this.host.lineOfSight(eye, v3(it.pos.e, it.pos.n, it.pos.h + 0.2))) continue;
       this.recoverItem = it;
       this.recoverPhase = 0;

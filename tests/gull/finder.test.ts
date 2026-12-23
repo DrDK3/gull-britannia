@@ -7,7 +7,7 @@
  * one line, said first (Y-17).
  */
 import { describe, expect, it } from 'vitest';
-import { FreeFlight, GUNPORT_LINE, GUNPORT_SAID_M, GUNPORT_WAY } from '../../src/gull/game/free';
+import { FOUND_OFFER_S, FOUND_PROMPT, FreeFlight, GUNPORT_LINE, GUNPORT_SAID_M, GUNPORT_WAY, WAY_OUT_PROMPT } from '../../src/gull/game/free';
 import { gunportGull, GUNPORT_GULL_ROUND } from '../../src/gull/game/gunportGull';
 import { Mode, NO_CONTROLS } from '../../src/gull/game/gull';
 import { MEDALS } from '../../src/gull/game/medals';
@@ -117,6 +117,31 @@ describe('free flight, at the battery', () => {
     expect(line('m8.found')).toMatch(/^The Old Battery/);
     expect(after.filter((r) => r === GUNPORT_LINE).length).toBe(0);
     expect(x.id).toBe('embrasure-2');
+  });
+
+  it('says the way out once the offer has lapsed: nobody is left in the casemate with no prompt (the ninth review, Z-3)', () => {
+    const m = new FreeFlight(world, 'calm').init();
+    m.start();
+    m.takeEvents();
+    const g = m.gull;
+    const [ie, inn] = passageAt(6.4, 2.6);
+    g.spawn(v3(ie, inn, PASSAGES.floor + 0.35), 0);
+    g.setMode(Mode.Ground);
+    m.step(DT, NO_CONTROLS);
+    expect(m.passagesFound).toBe(true);
+    expect(m.prompt()).toBe(FOUND_PROMPT);
+    for (let k = 0; k < (FOUND_OFFER_S + 1) / DT; k++) m.step(DT, NO_CONTROLS);
+    expect(m.offering).toBe(false);
+    // The next station is not in here (a new survey's first is the fort's): the prompt is the way out, by name of action.
+    expect(m.nextStation()?.indoor ?? false).toBe(false);
+    expect(m.prompt()).toBe(WAY_OUT_PROMPT);
+    expect(WAY_OUT_PROMPT).toMatch(/\{flap\}.*gunport/);
+    // Out over the sea it is not said.
+    const [e, n] = passageAt((EMBRASURES[1]!.u0 + EMBRASURES[1]!.u1) / 2, -12);
+    g.spawn(v3(e, n, PASSAGES.sill + 3), 0);
+    g.setMode(Mode.Air);
+    m.step(DT, NO_CONTROLS);
+    expect(m.prompt()).not.toBe(WAY_OUT_PROMPT);
   });
 
   it('has the archivist at the middle gunport, and the gunport’s gull goes in and out of the north-east one by the opening', () => {
