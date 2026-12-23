@@ -80,9 +80,11 @@ export const NOW: Readonly<Record<string, number>> = {
   'step m, path': 35,
   'step m, road': 210,
   'thick m': 5604,
-  'thick m, path': 2649,
+  // handoff: (kingswear7, O-83) 2,649 and 3,227 before the Yacht Club's slip was cut: for 3 m the map's footway across the
+  // club's yard overhangs the yard wall by a hand, over the slip, near its foot.
+  'thick m, path': 2652,
   'thick m, road': 2955,
-  'thick over 1 m, m': 3227,
+  'thick over 1 m, m': 3229,
 };
 
 describe('the roads and paths of the whole play area, as drawn (the ways audit)', () => {

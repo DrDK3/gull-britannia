@@ -14,6 +14,7 @@ import { WARFLEET_LANDMARKS } from './landmarks67/warfleet'; // Gull Britannia: 
 import { PETROX_EAVES, PETROX_FLOOR } from './layout67/petroxYard'; // Gull Britannia: (castleway)
 import { guildhallGables } from './landmarks67/guildhall'; // Gull Britannia: (landmarks3)
 import { churchDetails, multiGable, multiGableWindows, stairTurret, towerButtresses, towerFlag, towerWest, weathervane, type ChurchOpts } from './landmarks67/churches';
+import { Front } from './landmarks67/front'; // Gull Britannia: (kingswear7)
 
 /**
  * Landmarks drawn as themselves rather than as plain blocks. Each is matched to its OSM footprint by a point
@@ -258,6 +259,33 @@ export const LANDMARKS: LandmarkSpec[] = [
     ],
     source: 'St Petrox church (Grade I, list entry 1297086): rebuilt and enlarged 1641 (date plaque, only the "41" legible); local limestone and slatestone rubble, mostly roughcast, stone bare on the tower and the west end; nave and chancel with full-length aisles, a west tower of two stages with low offset buttresses and a stair tower on the south up to an embattled parapet; arch-headed mullioned and transomed three-light windows with Tudor-arched lights and no hoods, a four-light window at the east end of the north aisle, intersecting tracery in the chancel\'s east window; the main door Tudor-arched in the west end of the north aisle; slate roof. Twin gables E; sizes E.',
   },
+  // Gull Britannia: (kingswear7, O-83) it was a house with sash windows, by the rule.
+  {
+    id: 'kingswear-torpedo-battery',
+    at: [909, -604],
+    walls: 0x837d71,
+    roof: 0x7d7360,
+    win: WIN.none,
+    shape: 'g',
+    extras: (base, _top, ring) => [
+      {
+        kind: 'kit',
+        build: (kit) => {
+          // Dark ways in, drawing only: a wide one to the sea under a stepped head, two unequal ones to the land.
+          const face = (deg: number) => new Front(...facingDir(ring, deg));
+          const dark = 0x15171a;
+          const floor = base + 3.2;
+          const sea = face(233);
+          sea.box(kit.thin, sea.length / 2, floor, 0.02, 3.6, 2.0, 0.05, dark);
+          sea.box(kit.thin, sea.length / 2, floor + 2.0, 0.02, 2.2, 0.5, 0.05, dark);
+          const land = face(53);
+          land.box(kit.thin, land.length * 0.32, floor + 0.4, 0.02, 1.4, 2.1, 0.05, dark);
+          land.box(kit.thin, land.length * 0.68, floor + 0.4, 0.02, 2.4, 2.3, 0.05, dark);
+        },
+      },
+    ],
+    source: 'Kingswear Torpedo Battery, built in 1940 (Historic England list entry 1391688): a low shed made to pass for a rubble boat house under thatch, in concrete; one opening to the sea under a stepped lintel, two to the land. Colours, sizes and the level of its floor E.',
+  },
   {
     id: 'kingswear-castle',
     at: [965, -668],
@@ -302,26 +330,9 @@ export const LANDMARKS: LandmarkSpec[] = [
     heights: { base: 3.0, eaves: 8.0, top: 11.0 },
     source: "The houses immediately north of the club on Priory Street: light render under slate, behind a hedge and the sea wall (the owner's photographs, October 2026). Heights, roof form and colours E.",
   },
-  {
-    id: 'rdyc-south',
-    at: [15, -39],
-    walls: 0xf1f0ea,
-    roof: SLATE,
-    win: WIN.sash,
-    shape: 'g',
-    // On the sea wall, two storeys and an attic (the data's base of 0.5 m ODN is the foreshore beside it).
-    heights: { base: 2.6, eaves: 8.2, top: 12.0 },
-    source: "The white-rendered houses with slate roofs south of the club, behind its pontoon (the owner's photographs, October 2026). Heights and colours E.",
-  },
-  {
-    id: 'rdyc-south-east',
-    at: [27, -16],
-    walls: 0xeeece4,
-    roof: SLATE,
-    win: WIN.sash,
-    shape: 'g',
-    source: "A white-rendered house behind the club's south wing (the owner's photographs, October 2026). Colours E.",
-  },
+  // Gull Britannia: (kingswear7, O-83) the two houses south and south-east of the club ('rdyc-south', 'rdyc-south-east')
+  // were blocks after today's photographs: they are the Priory and the house on the sea wall now, by the sheets
+  // (src/render/layout67/plan.ts KINGSWEAR_OLD_HOUSES, src/render/fabric/listed.ts).
   {
     id: 'royal-dart-hotel',
     at: [12, 54],
@@ -1034,7 +1045,7 @@ export function prism(front: [number, number, number][], back: [number, number, 
 
 /** Accumulates coloured, flat-shaded geometry in Three.js space (x = e, y = up, z = -n). */
 /** Gull Britannia: (groundeye) what a kit's face is made of: plain paint, a church's rubble, or a platform's paving. */
-export const KIT_FACE = { plain: 0, rubble: 1, paving: 2 } as const;
+export const KIT_FACE = { plain: 0, rubble: 1, paving: 2, /** Gull Britannia: (kingswear7) a garden wall's old brick. */ brick: 3 } as const;
 
 /** Gull Britannia: (groundeye) the kit's named surfaces, drawn in its colours by place (ground67/grain.ts). Drawing only. */
 function kitFaces(mat: THREE.MeshStandardMaterial): void {
@@ -1070,6 +1081,36 @@ function kitFaces(mat: THREE.MeshStandardMaterial): void {
           if (vFaceK > 0.5 && vFaceK < 1.5) {
             float kh;
             if (abs(kn.y) < 0.7) diffuseColor.rgb = rubbleWall(kp, kfw, diffuseColor.rgb, kh);
+          } else if (vFaceK > 2.5) {
+            // Gull Britannia: (kingswear7) old garden brick in Flemish bond, a stretcher and a header to 0.3375 m and
+            // courses of 0.075 m: each brick its own fire, from orange to plum, a few burnt dark, in lime joints; soot,
+            // damp and lichen over it in patches. Joints and bricks fade to their means by the pixel's footprint.
+            if (abs(kn.y) < 0.7) {
+              float bw = 0.3375;
+              float ry = kp.y / 0.075;
+              float row = floor(ry);
+              float bx = kp.x / bw + 0.5 * mod(row, 2.0) + 0.02 * (kHash(vec2(row, 1.0)) - 0.5);
+              float cell = floor(bx);
+              float fx = fract(bx);
+              float hd = step(0.6667, fx);
+              vec2 id = vec2(cell * 2.0 + hd, row);
+              float kX = 1.0 - smoothstep(0.25, 0.6, kfw.x / 0.1125);
+              float kY = 1.0 - smoothstep(0.35, 0.8, kfw.y / 0.075);
+              float t = mix(0.5, kHash(id), kX * kY);
+              float burnt = step(0.9, kHash(id + 17.0)) * kX * kY;
+              vec3 old = diffuseColor.rgb * mix(vec3(0.74, 0.66, 0.66), vec3(1.24, 1.32, 1.3), t);
+              old = mix(old, diffuseColor.rgb * vec3(0.5, 0.52, 0.62), burnt);
+              float dx = min(min(fx, abs(fx - 0.6667)), 1.0 - fx) * bw;
+              float dy = min(fract(ry), 1.0 - fract(ry)) * 0.075;
+              float jx = 1.0 - smoothstep(0.004, 0.006 + kfw.x, dx);
+              float jy = 1.0 - smoothstep(0.004, 0.006 + kfw.y, dy);
+              float joint = max(mix(0.045, jx, kX), mix(0.13, jy, kY));
+              old = mix(old, vec3(0.36, 0.33, 0.27), joint * 0.6);
+              float stain = kNoise(kp * vec2(0.55, 0.9) + 3.0);
+              old *= 0.8 + 0.34 * stain;
+              old = mix(old, vec3(0.2, 0.21, 0.13), 0.3 * smoothstep(0.62, 0.86, kNoise(kp * vec2(1.4, 2.2) + 11.0)));
+              diffuseColor.rgb = old;
+            }
           } else if (vFaceK > 1.5 && kn.y > 0.7) {
             // Paving: grit, stains and drips, and a paler line where people walk up and down it.
             float kb = kNoise(vKitP.xz * 0.5);

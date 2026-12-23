@@ -69,7 +69,7 @@ import { fillBehindQuays, type QuayWall } from '../sim/env/quays';
 import { RoadNetwork } from './roads';
 import { layKingswearFormation } from './layout67/kingswearFormation'; // Gull Britannia (kingswear3)
 import { railBedMask } from './layout67/railBed'; // Gull Britannia (ways)
-import { buildRdycClub, buildRdycPines, buildRdycPontoonGear, rdycForeshore, rdycKeepOut, rdycPlatformAt, rdycTerraceAt, type RdycClub } from './rdyc';
+import { buildRdycClub, buildRdycPines, buildRdycPontoonGear, rdycForeshore, rdycKeepOut, rdycPlatformAt, rdycTerraceAt, rdycYardKeepOut, type RdycClub } from './rdyc';
 import { SHORE_SLIPS, cutShoreSlips, onBoathouseHard, onSlip, slipFall, wallsOpened } from './shoreSlips'; // Gull Britannia: (waterside)
 import { buildRoyalDart, passengerPierAsDrawn, type RoyalDart } from './royalDart';
 import { MASK_MARGIN_M } from './water';
@@ -1208,7 +1208,7 @@ export class DartScene {
       // Gull Britannia: (the lead, O-16) a house with a wall in the tide stands on a river wall (streetFit.ts, "at the
       // tide"): its walls believe the river wall's top at the river, and without a street to take its ground floor
       // from, that is its ground floor. Drawing only. Landmarks are drawn by their own entries.
-      const tidal = this.input.era === '1967' && !look && wallInTide(pts, surfaces, party) >= TIDAL_MIN_M;
+      const tidal = this.input.era === '1967' && !look && listed?.datum === undefined && /* (kingswear7) a listed house's own level is its ground's */ wallInTide(pts, surfaces, party) >= TIDAL_MIN_M;
       const believed = tidal ? tideSurfaces : sillSurfaces; // Gull Britannia: (platforms) clear of the ground as drawn
       if (tidal && fit.main < 0 && listed?.datum === undefined && hSpec?.datum === undefined && house?.datum === undefined) datum = Math.max(datum, RIVER_WALL_ODN);
       if (tidal) this.tidalBuilt.push(num);
@@ -1245,7 +1245,7 @@ export class DartScene {
       // houses in as well and nine came out as shops (a greengrocer 23 m long, two booksellers) on the residential
       // streets above the Yacht Club; Kingswear's few shops of 1967 stood in the Square, and no source at hand says
       // which houses they were, so its fronts stay houses until one does (the Square's own fronts are landmarks).
-      const shopFront = !look && fit.main >= 0 && b.c !== 'garage' && (shop || (inShopStreets(ce0, cn0) && b.b < 7 && hash01(num, 41) < 0.5)) && !notAShop(b.n); // Gull Britannia: nor by street
+      const shopFront = !look && fit.main >= 0 && b.c !== 'garage' && (shop || (inShopStreets(ce0, cn0) && b.b < 7 && hash01(num, 41) < 0.5)) && !notAShop(b.n, num); // Gull Britannia: nor by street
       // Gull Britannia: (shopfronts) a landmark drawn with a shop floor of its own (the Butterwalk's) has goods in its
       // windows too, under its own fascia (no lettering); the Royal Castle's navy front is the hotel's bar (veiled).
       const lookShop = !!look && fit.main >= 0 && (style === WIN.shopfront || style === WIN.timberDark || style === WIN.timberLight);
@@ -2503,7 +2503,7 @@ export function walkKeepOut(o: {
   tidal?: (e: number, n: number) => boolean;
 }): (e: number, n: number) => boolean {
   // Gull Britannia: (battery) nor inside a missile battery's wire (src/gull/game/battery.ts).
-  return (e, n) => o.club(e, n) || insideBatteryWire(e, n) || (o.deckAt(e, n) === undefined && (o.tidal?.(e, n) ?? true) && o.standAt(e, n) < WALK_DRY_ODN);
+  return (e, n) => o.club(e, n) || rdycYardKeepOut(e, n) || insideBatteryWire(e, n) || (o.deckAt(e, n) === undefined && (o.tidal?.(e, n) ?? true) && o.standAt(e, n) < WALK_DRY_ODN);
 }
 
 /**

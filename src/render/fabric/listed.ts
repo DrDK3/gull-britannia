@@ -1,6 +1,8 @@
 import * as THREE from 'three';
-import { facingDir, type Extra, type Kit } from '../landmarks';
+import { KIT_FACE, facingDir, type Extra, type Kit } from '../landmarks';
 import { Front } from '../landmarks67/front';
+import { BAY, baysFor } from './bays'; // Gull Britannia: (kingswear7)
+import { GARDEN_BRICK } from '../kingswearShore';
 import { FINISH, FLAG, SLATE_WALL, STONE, TILE_ROOF, paintOf, slateRoof, type FacadeChoice } from './facade';
 
 /**
@@ -221,6 +223,134 @@ function bay(ring: Ring, deg: Face, f: number, width: number, h: ListedLevels, f
           const panes = Math.max(1, Math.round(gw / 0.4));
           for (let k = 1; k < panes; k++) on(K, -gw / 2 + (gw * k) / panes, sill, 0.03, gh, 0.1, 0.015, JOINERY);
         }
+      }
+    },
+  };
+}
+
+/** Louvred shutters' green (Kittery Court; the colour is an estimate). */
+const SHUTTER = 0x4d5f4c;
+
+/** Gull Britannia: (kingswear7) a stack of old brick `long` m by 0.6 m at (e, n), its long side on `bearing`, with its pots. Solid. */
+function brickStack(at: readonly [number, number], bearing: number, y0: number, y1: number, long: number): Extra {
+  return {
+    kind: 'kit',
+    build: (kit: Kit) => {
+      const plain = kit.surface;
+      kit.surface = KIT_FACE.brick;
+      kit.box(at[0], y0, at[1], 0.6, y1 - y0, long, bearing, GARDEN_BRICK);
+      kit.surface = plain;
+      kit.box(at[0], y1, at[1], 0.74, 0.12, long + 0.14, bearing, 0x8a5342);
+      const t = (bearing * Math.PI) / 180;
+      const n = Math.max(1, Math.round(long / 0.55) - 1);
+      for (let k = 0; k < n; k++) {
+        const d = (k - (n - 1) / 2) * 0.5;
+        kit.thin.add(new THREE.CylinderGeometry(0.11, 0.14, 0.42, 8), new THREE.Matrix4().makeTranslation(at[0] + Math.sin(t) * d, y1 + 0.33, -(at[1] + Math.cos(t) * d)), 0xa8654a);
+      }
+    },
+  };
+}
+
+/**
+ * Gull Britannia: (kingswear7) louvred shutters folded back each side of every window of the wall facing `deg`: on the
+ * wall's own bays (./bays.ts), from sill to head as the shader draws a sash (src/render/fabric/facade.ts). Drawing only.
+ */
+function shutters(ring: Ring, deg: Face, h: ListedLevels, hex: number): Extra {
+  const [a, b] = wallOf(ring, deg);
+  return {
+    kind: 'kit',
+    build: (kit: Kit) => {
+      const F = new Front(a, b);
+      const { n, w } = baysFor(F.length);
+      const floors = Math.max(1, Math.round((h.eaves - h.datum) / h.storey));
+      for (let st = 1; st < floors; st++) {
+        const y0 = h.datum + h.storey * (st + 0.17);
+        const y1 = h.datum + h.storey * (st + (st === floors - 1 ? 0.72 : 0.85));
+        for (let k = 0; k < n; k++) for (const side of [-1, 1]) {
+          const u = (k + 0.5) * w + side * (BAY * 0.2 + 0.3);
+          F.box(kit.thin, u, y0, 0.03, 0.46, y1 - y0, 0.05, hex);
+          const slats = Math.floor((y1 - y0 - 0.16) / 0.11);
+          for (let q = 0; q < slats; q++) F.box(kit.thin, u, y0 + 0.1 + q * 0.11, 0.06, 0.34, 0.03, 0.03, 0x3c4b3b);
+        }
+      }
+    },
+  };
+}
+
+/**
+ * Gull Britannia: (kingswear7) flat arches of brick over every window of the wall facing `deg`, on its own bays; with
+ * `jambs`, brick down both sides too. Drawing only.
+ */
+function brickHeads(ring: Ring, deg: Face, h: ListedLevels, hex: number, jambs = false): Extra {
+  const [a, b] = wallOf(ring, deg);
+  return {
+    kind: 'kit',
+    build: (kit: Kit) => {
+      const F = new Front(a, b);
+      const { n, w } = baysFor(F.length);
+      const floors = Math.max(1, Math.round((h.eaves - h.datum) / h.storey));
+      const half = BAY * 0.2 + 0.04;
+      for (let st = 0; st < floors; st++) {
+        const y0 = h.datum + h.storey * (st + 0.17);
+        const y1 = h.datum + h.storey * (st + (st === floors - 1 && st > 0 ? 0.72 : 0.85));
+        for (let k = 0; k < n; k++) {
+          const u = (k + 0.5) * w;
+          F.box(kit.thin, u, y1, 0.02, half * 2 + 0.3, 0.26, 0.05, hex);
+          if (jambs) for (const s of [-1, 1]) F.box(kit.thin, u + s * (half + 0.07), y0, 0.02, 0.16, y1 - y0, 0.05, hex);
+        }
+      }
+    },
+  };
+}
+
+/** Gull Britannia: (kingswear7) plain recessed archways on the ground floor of the wall facing `deg`, glazed, under flat brick arches. Drawing only. */
+function archways(ring: Ring, deg: Face, h: ListedLevels, at: readonly number[], hex: number): Extra {
+  const [a, b] = wallOf(ring, deg);
+  return {
+    kind: 'kit',
+    build: (kit: Kit) => {
+      const F = new Front(a, b);
+      const { n, w } = baysFor(F.length);
+      for (const f of at) {
+        const u = (Math.min(n - 1, Math.floor(f * n)) + 0.5) * w;
+        F.box(kit.thin, u, h.datum, 0.03, 1.7, 2.25, 0.05, 0x2a2f33);
+        for (const x of [-0.85, -0.28, 0.28, 0.85]) F.box(kit.thin, u + x, h.datum, 0.06, 0.07, 2.25, 0.05, JOINERY);
+        for (const y of [0.7, 1.4]) F.box(kit.thin, u, h.datum + y, 0.06, 1.7, 0.05, 0.05, JOINERY);
+        F.box(kit.thin, u, h.datum + 2.25, 0.05, 2.1, 0.3, 0.09, hex);
+      }
+    },
+  };
+}
+
+/** Gull Britannia: (kingswear7) paired brackets under the eaves of the wall facing `deg`, a pair to each pier. Drawing only. */
+function eavesBrackets(ring: Ring, deg: Face, h: ListedLevels): Extra {
+  const [a, b] = wallOf(ring, deg);
+  return {
+    kind: 'kit',
+    build: (kit: Kit) => {
+      const F = new Front(a, b);
+      const { n, w } = baysFor(F.length);
+      for (let k = 0; k <= n; k++) for (const d of [-0.16, 0.16]) F.box(kit.thin, Math.max(0.12, Math.min(F.length - 0.12, k * w + d + (k === 0 ? 0.2 : k === n ? -0.2 : 0))), h.eaves - 0.42, 0.14, 0.1, 0.36, 0.28, JOINERY);
+    },
+  };
+}
+
+/** Gull Britannia: (kingswear7) a half-round porch on four columns before the door, `f` along the wall facing `deg`. Its roof is solid. */
+function columnPorch(ring: Ring, deg: Face, f: number, h: ListedLevels): Extra {
+  const [a, b] = wallOf(ring, deg);
+  return {
+    kind: 'kit',
+    build: (kit: Kit) => {
+      const F = new Front(a, b);
+      const u = F.length * f;
+      const y = h.datum + 2.55;
+      const half = (r: number, y0: number, tall: number, hex: number, k: Kit) => k.add(new THREE.CylinderGeometry(r, r, tall, 16, 1, false, -Math.PI / 2, Math.PI), F.m(u, y0 + tall / 2, 0), hex);
+      half(1.45, y, 0.26, JOINERY, kit);
+      half(1.35, y + 0.26, 0.06, LEAD, kit);
+      half(1.5, h.datum - 0.4, 0.45, 0x9a958a, kit);
+      for (const q of [0.12, 0.38, 0.62, 0.88]) {
+        const t = Math.PI * q;
+        kit.thin.add(new THREE.CylinderGeometry(0.1, 0.12, 2.5, 10), F.m(u - Math.cos(t) * 1.25, h.datum + 1.3, Math.sin(t) * 1.25), JOINERY);
       }
     },
   };
@@ -775,7 +905,8 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     eaves: 24.6,
     top: 26.2,
     roof: { s: 'h' },
-    note: 'Five almshouses and a schoolroom of 1840 on the island between the two roads above the church: slate rubble, three storeys to the lower road, slate-hung at its south end, a hipped roof. One building: the terrace rule does not cut it.',
+    extras: (h, ring) => [brickHeads(ring, 270, h, 0x9a5a45), brickHeads(ring, 90, h, 0x9a5a45), archways(ring, 270, h, [0.25, 0.5, 0.75], 0x9a5a45), brickStack([60.7, -6.2], 90, h.top - 1.4, h.top + 1.3, 1.2), brickStack([60.7, 10.4], 90, h.top - 1.4, h.top + 1.3, 1.2), brickStack([62.4, 2.0], 0, h.eaves - 0.2, h.top + 1.1, 1.0)],
+    note: '(kingswear7) Red brick flat arches to every opening, three plain recessed archways to the lower road (which wall and which floor are estimated) and brick stacks at the ends and the middle of the back, as the entry says. Five almshouses and a schoolroom of 1840 on the island between the two roads above the church: slate rubble, three storeys to the lower road, slate-hung at its south end, a hipped roof. One building: the terrace rule does not cut it.',
   },
   {
     k: 3820,
@@ -789,7 +920,7 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     datum: 13.2,
     eaves: 19.0,
     top: 22.2,
-    extras: (h, ring) => [gablesOver(ring, 326, h, 6, 1.5, RUBBLE), porches(ring, 326, h, [0.085, 0.335, 0.665, 0.915], h.datum, 1.2, RUBBLE)],
+    extras: (h, ring) => [gablesOver(ring, 326, h, 6, 1.5, RUBBLE), porches(ring, 326, h, [0.085, 0.335, 0.665, 0.915], h.datum, 1.2, RUBBLE), brickHeads(ring, 326, h, 0xe6e2d8, true)],
     note: 'Six coastguard cottages of 1866 above Waterhead Creek: stone rubble with dressed quoins, slate-hung ends, a steep slate roof with a gable over each first-floor window and four gabled porches. The data stands them 2.4 m above the bank before them; they are let down to a few steps above it.',
   },
   {
@@ -800,7 +931,71 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     front: { finish: FINISH.stucco, wall: CREAM },
     side: { finish: FINISH.paint },
     parts: true,
-    note: 'A stuccoed house on the edge of the river, three storeys, with an older and lower wing to the north: drawn as its ranges (KINGSWEAR_HOUSES); this line gives the stucco.',
+    extras: (h, ring, i) => (i === 0 ? [shutters(ring, 242, h, SHUTTER), eavesBrackets(ring, 242, h), eavesBrackets(ring, 152, h), columnPorch(ring, 242, 0.375, h), bay(ring, 152, 0.27, 2.6, h, 0, 2), bay(ring, 152, 0.73, 2.6, h, 0, 2)] : []),
+    note: 'A stuccoed house on the edge of the river, three storeys, with an older and lower wing to the north: drawn as its ranges (KINGSWEAR_HOUSES); this line gives the stucco and (kingswear7) what the entry says is on it: louvred shutters to the windows, paired brackets under the eaves, a porch on columns before the garden door and two bay windows of two storeys at the south end.',
+  },
+  // Gull Britannia: (kingswear7, O-83; the owner, 23 December) the two old houses beside the Yacht Club's slip.
+  {
+    k: 3516,
+    at: [27, -16],
+    name: 'The Priory, Kingswear',
+    entry: '-',
+    front: { finish: FINISH.roughcast, wall: 0xe2dccd, flags: FLAG.plinth | FLAG.sixPane },
+    side: { finish: FINISH.roughcast },
+    parts: true,
+    extras: (h, _ring, i) => (i === 0 ? [brickStack([23.4, -16.2], 79, h.top - 1.6, h.top + 1.3, 1.5), brickStack([30.6, -14.8], 79, h.top - 1.6, h.top + 1.3, 1.5), brickStack([27.6, -18.9], 79, h.eaves - 0.2, h.top + 0.7, 1.1)] : [brickStack([35.0, -7.2], 171, h.eaves - 0.2, h.top + 1.1, 1.0)]),
+    note: "The house behind the Yacht Club, in its walled garden (the garden's gateway is entry 1324862; the house has none). A pale hipped house with several stacks in the air photograph of 1928; its roughcast, sashes and red brick stacks are estimates.",
+  },
+  {
+    k: 3518,
+    at: [15, -39],
+    name: 'The old house on the sea wall, Kingswear',
+    entry: '-',
+    front: { finish: FINISH.paint, wall: WHITE, flags: FLAG.plinth | FLAG.darkJoinery },
+    side: { finish: FINISH.paint },
+    also: [{ faces: 253 }],
+    parts: true,
+    datum: 2.6,
+    extras: (h, _ring, i) => (i === 0 ? [brickStack([12.9, -29.8], 164, h.datum - 0.6, h.top + 1.0, 0.9), brickStack([14.75, -35.2], 164, h.datum - 0.6, h.top + 1.0, 0.9)] : [brickStack([16.35, -48.1], 162, h.top - 1.4, h.top + 1.1, 0.8)]),
+    note: 'Two whitewashed ranges end to end on the sea wall between the slip and Kittery Court: gabled, two storeys to the north with its stacks on the landward side, lower to the south (the sheets of about 1904 and 1960; the photograph of 1928).',
+  },
+  // (kingswear7) The tall house over the Square, from the same photograph.
+  {
+    k: 3509,
+    at: [45, 12],
+    name: 'The tall house over the Square, Kingswear',
+    entry: '-',
+    front: { finish: FINISH.paint, wall: WHITE, flags: FLAG.plinth | FLAG.sixPane },
+    side: { finish: FINISH.paint },
+    also: [{ faces: 262 }],
+    // (The height the hill's rule had raised it to: a listed house is not raised, src/render/layout67/hillLift.ts.)
+    eaves: 14.65,
+    top: 18.15,
+    extras: (h, ring) => [0.2, 0.5, 0.8].map((f) => dormer(ring, 262, f - 0.075, f + 0.075, h, WHITE, h.roof)),
+    note: 'White, under a steep dark roof with three dormers to the river, in the air photograph of 1928 (a mansard there; drawn as the steep hip the data has). It was bare rubble by the rule.',
+  },
+  // (kingswear7) The Mill at Mill Bay Cove, which the data calls the Folly.
+  {
+    k: 3961,
+    at: [1216, -534],
+    name: 'The Mill at Mill Bay Cove, Kingswear',
+    entry: '1308899',
+    front: { finish: FINISH.rubble, wall: RUBBLE, flags: FLAG.noBoard },
+    side: { finish: FINISH.rubble },
+    extras: (h, ring) => [battlements(ring, h, 0x7d776c), { kind: 'turret', at: [1212.2, -530.4], radius: 1.5, sides: 12, fromM: h.datum - 3, toM: h.eaves + 2.2, walls: 0x7d776c }],
+    note: 'An old limekiln made into a mill and boat house as a sham castle: slate rubble, battlements and a round turret. Its two round towers are drawn on the outline the data has, a square one.',
+  },
+  // (kingswear7) The Square's long white range, from the same photograph.
+  {
+    k: 3515,
+    at: [28, 30],
+    name: 'The long range on the Square, Kingswear',
+    entry: '-',
+    front: { finish: FINISH.paint, wall: WHITE, flags: FLAG.plinth },
+    side: { finish: FINISH.paint },
+    roof: { s: 'h' },
+    extras: (h) => [16.5, 24.2, 32.2].map((e, i) => brickStack([e, [28.6, 30.3, 32.2][i]!], 78, h.top - 1.6, h.top + 1.1, 1.2)),
+    note: 'A white range of two storeys under one hipped roof with three stacks along its ridge (the photograph of 1928).',
   },
   // ---- The Quay's west side, from Duke Street south (Nos 13 to 5; the Royal Castle Hotel between is a landmark). The
   // road's line is the Boat Float's side of the Quay, so these fronts are named by the way they face. The data has most

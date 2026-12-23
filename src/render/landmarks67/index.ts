@@ -13,6 +13,7 @@ import { BOATHOUSE, buildBoathouse } from './boathouse'; // Gull Britannia: (wat
 import { WARFLEET_KILN, WARFLEET_MODELLED, buildWarfleetKiln } from './warfleet'; // Gull Britannia: (landmarks4)
 import { GEORGE, buildGeorge } from './george'; // Gull Britannia: (market) the George & Dragon
 import { buildLychgate, buildMemorial, buildMilepost, buildPetroxShaft, buildSavioursShaft, buildTrough } from './monuments'; // Gull Britannia: (the lead, O-11)
+import { buildKingswearWalls } from './kingswearWalls'; // Gull Britannia: (kingswear7, O-83)
 import { LAMP_GLASS, innBoard, type StoreyLines } from './kingswearYard';
 import { buildCherub, buildInnBoards, buildSevenStars } from './oldtown'; // Gull Britannia: (oldtown)
 import { buildInnSigns, type InnSignPlaced } from './inns'; // Gull Britannia: (the lead, O-69)
@@ -179,6 +180,7 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
   }
   if (byId.has('royal-dart-hotel')) {
     buildLychgate(kit, input.ground);
+    buildKingswearWalls(kit, input.ground); // Gull Britannia: (kingswear7, O-83)
     buildMilepost(kit, input.ground);
     modelled.push('lychgate', 'milepost');
   }
