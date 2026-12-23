@@ -158,6 +158,14 @@ export function auditWays(t: RealTown, detail: 'high' | 'low' = 'high', meshGrou
     const a = along(p2, e, n);
     return !a.end && Math.abs(a.d) >= WALL.face - 0.8 && Math.abs(a.d) <= WALL.face + WALL.back + WALL.fill + 1;
   };
+  // (warfleet) The bridge at Warfleet and its walls (src/render/layout67/warfleetBridge.ts) are drawn as a landmark up to
+  // the tar's edges and the steps' landing: an edge of the road there has a parapet beside it, not a drop.
+  const bridge = t.net.bridge;
+  const onBridge = (e: number, n: number) => {
+    if (!bridge) return false;
+    for (let k = bridge.k0; k <= bridge.k1; k++) if (Math.hypot(bridge.p.e[k]! - e, bridge.p.n[k]! - n) < 3.2) return true;
+    return false;
+  };
   const tops = new TriIndex();
   const faces = new TriIndex();
   const topList: { tri: Tri; i: number[]; mesh: number }[] = [];
@@ -275,6 +283,7 @@ export function auditWays(t: RealTown, detail: 'high' | 'low' = 'high', meshGrou
         const n = an + (bn - an) * f;
         if (!inPlay(e, n) || onFormationWall(e, n)) continue;
         const h = ah + (bh - ah) * f;
+        if (h - drawn(e, n) > 0.4 && onBridge(e, n)) continue;
         if (house(e + oe * 0.25, n + on * 0.25)) continue;
         // The ground just past the edge (0.1 m: further out, a slope across the road reads as a rise or a fall).
         const ge = drawn(e + oe * 0.1, n + on * 0.1);

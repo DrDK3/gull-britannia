@@ -320,6 +320,20 @@ const gauss = (x: number, s: number) => Math.exp(-(x * x) / (2 * s * s));
 /** Gull Britannia: whether the step of profile `p` between samples k and k2 has a parking apron on the side of `side`. */
 const apronOn = (p: Profile, k: number, k2: number, side: number): boolean => k !== k2 && p.apron[k] !== 0 && p.apron[k] === p.apron[k2] && p.apron[k]! > 0 === side > 0;
 
+/**
+ * Gull Britannia: (warfleet; O-73, D184) footpaths of the map that are a road's own footway, by one end of the path and
+ * the road's name. Warfleet Road's uphill side from Weeke Hill's foot to Above Town: the 25-inch sheet of about 1904
+ * has a narrow strip between the road and the house plots there, with no wall or steps to say that it was raised.
+ */
+const FOOTWAYS: readonly {
+  from: readonly [number, number];
+  road: string;
+  /** Where a house's corner comes to within 4 m of the road's line: the strip there is let that far on to the tar (m). */
+  pinch: readonly { at: readonly [number, number]; by: number }[];
+}[] = [{ from: [-34.4, -473.1], road: 'Warfleet Road', pinch: [{ at: [-128.7, -425.8], by: 0.2 }, { at: [-140.6, -417.0], by: 0.35 }] }];
+/** Gull Britannia: (warfleet) how far a footway's strip stands over the road's edge (m; E). */
+const FOOTWAY_KERB = 0.08;
+
 /** Gull Britannia: (roads) the longest gap between a road's or a path's end and the line it stops short of that is closed (m). */
 export const JOIN_GAP_M = 8;
 
@@ -618,6 +632,7 @@ export class RoadNetwork {
     }
     // Gull Britannia: (warfleet) Castle Road over Warfleet Creek Road on its bridge, before anything reads a road's level.
     this.holdBridge(ground);
+    this.layFootways();
     // Gull Britannia: (roads) each footpath's end at the level of the road it joins, eased over its last 12 m: a path read
     // its level off the ground as it was before the road was cut, and met the road 0.6 m over its tar (Warfleet's).
     for (const p of this.profiles) {
@@ -667,6 +682,50 @@ export class RoadNetwork {
     }
     // Gull Britannia: (roads) the flights of steps, once every road and path has its level: each meets what it joins.
     for (const [src, r] of data.roads.entries()) if (r.c === 'x' && r.l.length >= 2) this.addFlight(src, r.l, ground, inGrid);
+  }
+
+  /**
+   * Gull Britannia: (warfleet; O-73, D184) a footpath of the map that is a road's footway (FOOTWAYS): laid along the
+   * road's edge at its level, a kerb up. It read its level off the hillside before the road was cut into it, and the
+   * road's own ground is the road's (`carve`), so its strip stood 1 to 3 m in the air for its whole length. Its line in
+   * the map runs up to a metre inside the tar in places and a metre off it in others: the strip is set to the road's edge. The map's line,
+   * from which the walkers are dealt, is not touched: they keep to the strip as drawn (`pathLane`).
+   */
+  private layFootways(): void {
+    for (const f of FOOTWAYS) {
+      for (const p of this.profiles) {
+        if (p.c !== 'f' || Math.min(...[0, p.h.length - 1].map((k) => Math.hypot(p.e[k]! - f.from[0], p.n[k]! - f.from[1]))) > 2) continue;
+        const roads = this.profiles.filter((q) => q.name === f.road);
+        const N = p.h.length;
+        for (let k = 0; k < N; k++) {
+          let d = Infinity;
+          let r: Profile | undefined;
+          let i = 0;
+          for (const q of roads)
+            for (let j = 0; j < q.h.length; j++) {
+              const x = Math.hypot(q.e[j]! - p.e[k]!, q.n[j]! - p.n[k]!);
+              if (x < d) [d, r, i] = [x, q, j];
+            }
+          if (!r || d > r.w + 3) continue;
+          const ve = p.e[k]! - r.e[i]!;
+          const vn = p.n[k]! - r.n[i]!;
+          const along = ve * r.de[i]! + vn * r.dn[i]!;
+          const lat = -ve * r.dn[i]! + vn * r.de[i]!;
+          p.h[k] = RoadNetwork.levelAlong(r, i, along) + FOOTWAY_KERB;
+          // Along the tar's edge, but at its two ends, where it comes to the road, and where another road leaves it no room.
+          const end = Math.min(1, Math.max(0, Math.min(p.s[k]!, p.s[N - 1]! - p.s[k]!) - 3) / 9);
+          let room = Infinity;
+          for (const q of this.profiles) if (q.c !== 'f' && q.c !== 'w' && q.name !== f.road) for (let j = 0; j < q.h.length; j++) room = Math.min(room, Math.hypot(q.e[j]! - p.e[k]!, q.n[j]! - p.n[k]!) - q.w - p.w);
+          const off = Math.min(1, Math.max(0, (room - 1) / 3)) * (r.w + p.w + 0.04 - (f.pinch.find((x) => Math.hypot(x.at[0] - p.e[k]!, x.at[1] - p.n[k]!) < 1)?.by ?? 0) - Math.abs(lat)) * end * (lat < 0 ? -1 : 1);
+          p.e[k] = p.e[k]! - r.dn[i]! * off;
+          p.n[k] = p.n[k]! + r.de[i]! * off;
+          const ck = this.cellKey(p.e[k]!, p.n[k]!);
+          const list = this.index.get(ck) ?? [];
+          const pi = this.profiles.indexOf(p);
+          if (!list.some((v, q) => q % 2 === 0 && v === pi && list[q + 1] === k)) this.index.set(ck, [...list, pi, k]);
+        }
+      }
+    }
   }
 
   /** Gull Britannia: (warfleet) the bridge of 1863, where this town has its two roads (`holdBridge`). */
@@ -967,7 +1026,7 @@ export class RoadNetwork {
    * it meets there (a road, a pavement, a path) and the difference eased along the flight, then risers placed where the
    * smoothed line has climbed or fallen most of a rise since the last tread, none nearer the last than `going`.
    */
-  private addFlight(src: number, line: readonly (readonly [number, number])[], ground: (e: number, n: number) => number, inGrid: (e: number, n: number) => boolean): void {
+  private addFlight(src: number, line: readonly (readonly [number, number])[], ground: (e: number, n: number) => number, inGrid: (e: number, n: number) => boolean, trimmed = false): void {
     const mid = line[line.length >> 1]!;
     if (contourGround(mid[0], mid[1])) return;
     // The map has some flights twice over (Castle Steps is a way and again a line beside it): the first is drawn.
@@ -995,16 +1054,22 @@ export class RoadNetwork {
     // of one at the Lower Ferry).
     let s0 = 0;
     let s1 = len;
-    while (s0 < len && this.roadSurfaceAt(...at(s0)) !== undefined) s0 += 0.25;
-    while (s1 > s0 && this.roadSurfaceAt(...at(s1)) !== undefined) s1 -= 0.25;
-    // Gull Britannia: (warfleet) up to the wall itself where the road is on one (the bridge at Warfleet).
-    if (this.onRaised(...at(s1 + 0.6))) while (s1 + 0.02 < len && this.roadSurfaceAt(...at(s1 + 0.02)) === undefined) s1 += 0.02;
-    if (s0 > 0 || s1 < len) {
+    if (!trimmed) while (s0 < len && this.roadSurfaceAt(...at(s0)) !== undefined) s0 += 0.25;
+    if (!trimmed) while (s1 > s0 && this.roadSurfaceAt(...at(s1)) !== undefined) s1 -= 0.25;
+    // Gull Britannia: (warfleet) from the lower road's edge to the wall itself, where the road is on one (the bridge).
+    const wall = !trimmed && this.onRaised(...at(s1 + 0.6));
+    if (wall) {
+      while (s1 + 0.02 < len && this.roadSurfaceAt(...at(s1 + 0.02)) === undefined) s1 += 0.02;
+      while (s0 > 0.02 && this.surfaceAt(...at(s0 - 0.02), true, 'ground') === undefined) s0 -= 0.02;
+      // (Its lowest tread lies askew of the road: a corner of it is let in under the tar.)
+      s0 = Math.max(0, s0 - 0.35);
+    }
+    if (!trimmed && (s0 > 0 || s1 < len)) {
       if (s1 - s0 < 1) return;
       const cut: [number, number][] = [[...at(s0)]];
       for (let i = 1; i < line.length - 1; i++) if (cum[i]! > s0 && cum[i]! < s1) cut.push([line[i]![0], line[i]![1]]);
       cut.push([...at(s1)]);
-      this.addFlight(src, cut, ground, inGrid);
+      this.addFlight(src, cut, ground, inGrid, wall);
       return;
     }
     const steps = Math.max(1, Math.ceil(len / STEPS.sample));
@@ -1077,7 +1142,7 @@ export class RoadNetwork {
     const stair = last1 ? { rise: STEPS.bridgeRise, going: STEPS.bridgeGoing } : { rise: STEPS.rise, going: STEPS.going };
     if (last1) {
       const top = this.surfaceAt(p.e[N - 1]! + p.de[N - 1]! * 0.5, p.n[N - 1]! + p.dn[N - 1]! * 0.5, true)!;
-      const foot = this.surfaceAt(p.e[0]! - p.de[0]! * 0.6, p.n[0]! - p.dn[0]! * 0.6, true, 'ground') ?? p.h[0]!;
+      const foot = (this.surfaceAt(p.e[0]! - p.de[0]! * 0.6, p.n[0]! - p.dn[0]! * 0.6, true, 'ground') ?? p.h[0]!) - 0.01;
       // The landing is the turn at its head, where it has one.
       const turn = line.findIndex((q, i) => i > 0 && i < line.length - 1 && Math.abs(Math.sin(Math.atan2(line[i + 1]![0] - q[0], line[i + 1]![1] - q[1]) - Math.atan2(q[0] - line[i - 1]![0], q[1] - line[i - 1]![1]))) > 0.7);
       const run = turn > 0 ? cum[turn]! - p.w : len - STEPS.bridgeLanding;

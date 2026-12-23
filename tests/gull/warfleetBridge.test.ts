@@ -135,6 +135,8 @@ describe('the bridge of 1863 at Warfleet: who goes over and who goes under', () 
   const segs = (s as unknown as { segs: { c: string; pts: [number, number][]; len: number }[] }).segs;
   const seg = (p: { src?: number; e: ArrayLike<number>; n: ArrayLike<number> }) => segs.findIndex((g) => Math.hypot(g.pts[0]![0] - p.e[0]!, g.pts[0]![1] - p.n[0]!) < 1.5 && Math.hypot(g.pts[g.pts.length - 1]![0] - p.e[p.e.length - 1]!, g.pts[g.pts.length - 1]![1] - p.n[p.n.length - 1]!) < 1.5);
   const drawn = drawnFootInput(t);
+  // As the game does once the collision is loaded.
+  s.setDrawnFoot(drawn);
 
   it('takes a walker over on the deck and one under on the lower road, feet on what is drawn', () => {
     for (const [p, at, name] of [[b.p as typeof lane, b.s, 'over'], [lane, mid, 'under']] as const) {
@@ -276,5 +278,44 @@ describe('the bridge of 1863 at Warfleet: what is solid', () => {
     expect(Math.abs(near.d - (F.half + F.parapet / 2)), here()).toBeLessThan(0.45);
     expect(Math.abs(g.pos.h - 0.3 - near.h - F.parapetH), here()).toBeLessThan(0.15);
     expect(tumbles, here()).toBe(0);
+  });
+});
+
+describe('the footway of Warfleet Road (O-73)', () => {
+  // Its strip stood 1 to 3 m over the road and the ground for 100 m: the map's footpath read its level off the hillside
+  // before the road was cut into it. It is the road's footway now, a kerb up along its uphill edge.
+  const path = t.net.profiles.find((p) => p.c === 'f' && Math.hypot(p.e[0]! + 34.4, p.n[0]! + 473.1) < 0.5)!;
+
+  it('lies along the road’s edge at its level, on the ground, from Weeke Hill’s foot to the hairpin', () => {
+    const L = path.s[path.s.length - 1]!;
+    for (let s = 12; s < L - 30; s += 1) {
+      const q = stationAt(path, s);
+      // Where the map cuts Warfleet Road in two, at Ravensbury Drive's end, its two pieces meet 0.85 m apart: the road's own
+      // fault, older than this (reports/agents/warfleet.md).
+      if (Math.hypot(q.e + 107.2, q.n + 436.6) < 8) continue;
+      const top = t.net.pathTop(q.e, q.n)!;
+      const where = `${s.toFixed(0)} m along, (${q.e.toFixed(1)}, ${q.n.toFixed(1)})`;
+      expect(top - ground(q.e, q.n), where).toBeLessThan(0.45);
+      expect(top - ground(q.e, q.n), where).toBeGreaterThan(-0.02);
+      // The road's tar beside it, to its right, a hand down at the most and never over it.
+      const road = t.net.surfaceAt(...beside(q, -(path.w + 0.5)), true);
+      if (road === undefined) continue;
+      expect(top - road, where).toBeLessThan(0.35);
+      expect(top - road, where).toBeGreaterThan(-0.35);
+    }
+  });
+
+  it('is clear of every house', () => {
+    for (let s = 2; s < path.s[path.s.length - 1]! - 2; s += 1) {
+      const q = stationAt(path, s);
+      // The middle of it, and a walker's place to the house side (its edge is tucked under two houses' corners).
+      const [e, n] = beside(q, 0.3);
+      for (const h of t.features.buildings) {
+        let inside = false;
+        const r = h.r as [number, number][];
+        for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i]![1] > n !== r[j]![1] > n && e < ((r[j]![0] - r[i]![0]) * (n - r[i]![1])) / (r[j]![1] - r[i]![1]) + r[i]![0]) inside = !inside;
+        expect(inside, `(${e.toFixed(1)}, ${n.toFixed(1)}) in a house`).toBe(false);
+      }
+    }
   });
 });
