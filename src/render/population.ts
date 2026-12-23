@@ -24,6 +24,7 @@ import { ARMED_SEED, PATROL, PATROL_BEATS } from './period/patrols'; // Gull Bri
 import { BAND, BAND_GROUP, BAND_LOOK, BANDSMEN, bandsmanAt } from './period/band'; // Gull Britannia: (the lead, O-43)
 import { BAND_STILL, bandGait, bandPose, type BandMoment } from './period/bandPlay'; // Gull Britannia: (the lead, O-82)
 import { BandProps } from './period/bandProps'; // Gull Britannia: (the lead, O-82)
+import { HELD, HeldProps } from './period/heldProps'; // Gull Britannia: (the lead, O-79's last part)
 import { COLLEGE_GUARD, COLLEGE_GUARD_GROUP } from './period/collegeGuard'; // Gull Britannia: (ramparts, O-72)
 import { inEstate } from './green/grounds'; // Gull Britannia: (ramparts, O-72)
 import { kingswearPlatform } from './landmarks67/kingswear'; // Gull Britannia: (the lead) the goods shed's place
@@ -433,6 +434,9 @@ export class StreetLife {
   private bandMoment: BandMoment = BAND_STILL;
   private bandStill: number[] = [];
   private bandProps?: BandProps;
+  /** Gull Britannia: (the lead) what is carried in the hand (./period/heldProps.ts), and for each of those standing, which thing is theirs (or −1). */
+  private heldProps?: HeldProps;
+  private heldOf = new Int32Array(0);
   private cleared: readonly ClearArea[] = [];
   /**
    * Gull Britannia: (the lead, O-59) whoever of the permit checks' plan (../gull/game/checkpoints.ts) the street
@@ -1310,8 +1314,29 @@ export class StreetLife {
     const clearedGroups = new Set(this.still.filter((s) => s.cleared || (s.occasion !== undefined && s.occasion !== this.occasion)).map((s) => s.group));
     // Gull Britannia: (the lead, O-82) the band's instruments move with their players, so they are a mesh of their own.
     const ofBand = (g: number) => g >= BAND_GROUP && g < BAND_GROUP + BANDSMEN.length;
-    const geo = crowdPropsGeometry(this.crowdProps.filter((p) => !clearedGroups.has(p.group) && !ofBand(p.group)), this.o.detail === 'low');
     this.propsMaterial ??= dissolveBesideCamera(paintMaterial({ roughness: 0.75 })); // Gull Britannia (the lead): gone with their holders beside the camera
+    // Gull Britannia: (the lead, O-79's last part) what is carried in the hand goes with its holder, in a mesh of its
+    // own: the first such thing of each of those standing (whoever stands where it is, of its group).
+    const at = (g: number, e: number, n: number) => `${g}:${e.toFixed(2)},${n.toFixed(2)}`;
+    const holder = new Map<string, number>();
+    this.still.forEach((x, i) => holder.set(at(x.group, x.e, x.n), i));
+    this.heldOf = new Int32Array(this.still.length).fill(-1);
+    this.heldProps = undefined;
+    const inHand: CrowdProp[] = [];
+    const taken = new Set<CrowdProp>();
+    for (const p of this.crowdProps) {
+      if (!HELD.has(p.id) || clearedGroups.has(p.group) || ofBand(p.group)) continue;
+      const i = holder.get(at(p.group, p.e, p.n));
+      if (i === undefined || this.heldOf[i]! >= 0) continue;
+      this.heldOf[i] = inHand.length;
+      inHand.push(p);
+      taken.add(p);
+    }
+    if (inHand.length) {
+      this.heldProps = new HeldProps(inHand, this.propsMaterial, this.o.detail === 'low');
+      this.propsGroup.add(this.heldProps.mesh);
+    }
+    const geo = crowdPropsGeometry(this.crowdProps.filter((p) => !clearedGroups.has(p.group) && !ofBand(p.group) && !taken.has(p)), this.o.detail === 'low');
     this.bandProps = undefined;
     const seats = this.bandStill.map((i, k) => ({ x: this.still[i]!, man: BANDSMEN[k]! })).filter((s) => !clearedGroups.has(s.x.group));
     if (seats.length) {
@@ -1610,15 +1635,22 @@ export class StreetLife {
     if (peopled) {
       const nw = this.walkers.length;
       const total = nw + this.still.length;
+      const held = this.heldProps;
       for (let k = 0; k < total; k++) {
         const p = peopled(k);
-        if (!p) continue;
+        // (the lead) What they carry goes with them, and is not drawn where they are not.
+        const mine = held && k >= nw ? this.heldOf[k - nw]! : -1;
+        if (!p) {
+          if (mine >= 0) held!.hide(mine);
+          continue;
+        }
         const d2 = (p.e - cam.x) ** 2 + (-p.n - cam.z) ** 2;
         if (d2 > 450 * 450) continue;
         const who = k < nw ? this.walkerLook[k]! : this.still[k - nw]!.person;
         const look = this.posed;
         Object.assign(look, who);
         look.act = p.act ?? who.act;
+        if (mine >= 0) held!.place(mine, p.e, p.h, -p.n, p.facing, look.act === who.act);
         look.phase = p.phase ?? who.phase;
         look.rate = 0;
         // (the lead) Whoever is moving walks or runs by how far they have come, whatever the game has them doing.
@@ -1630,6 +1662,7 @@ export class StreetLife {
         if (man >= 0 && look.act === BANDSMEN[man]!.act) bandGait(bandPose(BANDSMEN[man]!.id, moment), look.act, this.gaitBuf, look.gaitAt);
         this.people.push(look, p.e, p.h, -p.n, p.facing, d2);
       }
+      held?.flush();
       this.people.end();
       peopleTime.value = time;
       peopleIdle.value = flagMotionReduced() ? 0 : 1;

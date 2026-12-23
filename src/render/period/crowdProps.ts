@@ -197,6 +197,15 @@ export function propGeometry(id: PropId, low: boolean): THREE.BufferGeometry {
   return mergeParts(parts(id, 0, low));
 }
 
+/**
+ * Gull Britannia: (the lead, O-79's last part) one held thing in its holder's frame at stature 1, the `i`th of its
+ * list, with the same pick among its colours as the merged mesh makes: for ./heldProps.ts, where it goes with its
+ * holder.
+ */
+export function heldGeometry(p: Pick<CrowdProp, 'id' | 'e' | 'n'>, i: number, low: boolean): THREE.BufferGeometry {
+  return mergeParts(parts(p.id, Math.abs(Math.floor(p.e * 7.3 + p.n * 3.1)) + i, low));
+}
+
 /** All the crowd's things in one geometry (frame: x east, y m ODN, z = -north), or undefined if there are none. */
 export function crowdPropsGeometry(props: readonly CrowdProp[], low: boolean): THREE.BufferGeometry | undefined {
   if (!props.length) return undefined;

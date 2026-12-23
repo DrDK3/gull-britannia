@@ -36,7 +36,7 @@ import { Mode } from './gull';
 import type { Mission } from './mission';
 import { isAlive, type MoverSolid } from './movers';
 import { SAM_POLICY, SAM_QUIET_S, WAKE_FILES, WAKE_M, type FreeTable, type SamEvent, type SamLay, type SamPractice, type SamRun, type SamSiteId } from './samPractice';
-import { railAxis } from './battery';
+import { BATTERY_CREW, BATTERY_CREW_GROUP, railAxis } from './battery';
 import { COMMON_REMARKS, fill } from './story';
 import { v3, type ScenerySolid, type V3 } from './world';
 
@@ -75,6 +75,9 @@ const FREE_BINS_STEP = 4;
 const FREE_MARGIN_M = 200;
 /** The klaxon's level (dB). (the lead) It is a sound of its own now, two barks in one ('sam_klaxon': fx/defs/machines.ts), not the siren run fast. */
 const KLAXON_DB = -4;
+/** (the lead, O-79) At the klaxon a man with field glasses keeps his arm out this long (s, and up to 2 s more by who he is); the duty officer writes this long. */
+export const CREW_POINT_S = 6;
+export const CREW_NOTE_S = 4;
 /** The traverse's whine while a site's launchers move, at most once in this long (s), heard within this (m). */
 const WHINE_EVERY_S = 1.6;
 const WHINE_HEARD_M = 450;
@@ -100,7 +103,7 @@ interface Sight {
 }
 
 export class SamPlay {
-  readonly stats = { windows: 0, tracked: 0, echoes: 0, fired: 0, atGull: 0, marked: 0, near: 0, wide: 0, stoodDown: 0, hid: 0, unguided: 0, woke: 0, klaxons: 0, byWake: 0 };
+  readonly stats = { windows: 0, tracked: 0, echoes: 0, fired: 0, atGull: 0, marked: 0, near: 0, wide: 0, stoodDown: 0, hid: 0, unguided: 0, woke: 0, klaxons: 0, byWake: 0, crew: 0 };
   /** (launchers) When each site last whined (mission s). */
   private readonly whined = new Map<SamSiteId, number>();
   /** The bursts lately (BURST_SHOWN_S), for the drawing. */
@@ -113,6 +116,20 @@ export class SamPlay {
   /** The driver, if the world has one (the tests' stand-in towns may not). */
   get driver(): SamPractice | undefined {
     return this.m.world.movers.driver<SamPractice>('sam');
+  }
+
+  /**
+   * (the lead, O-79) The klaxon is for the crew too: the men with field glasses point the gull out and keep the arm
+   * out while the launchers come round, and the duty officer looks up from his clipboard, then writes it down. A
+   * thing seen and no more (Townsfolk.call): no voice, no incident, and Mother says nothing of it.
+   */
+  private callCrew(site: SamSiteId): void {
+    const people = this.m.people.driver;
+    if (!people) return;
+    BATTERY_CREW.forEach((c, k) => {
+      if (c.site !== site) return;
+      if (people.call(BATTERY_CREW_GROUP + k, c.prop === 'glasses' ? 'point' : 'note', c.prop === 'glasses' ? CREW_POINT_S + (k % 3) : CREW_NOTE_S)) this.stats.crew++;
+    });
   }
 
   private of(r: SamRun): Sight {
@@ -438,6 +455,7 @@ export class SamPlay {
       case 'wake':
         // (launchers) The site has woken for the gull. A proper waking barks twice from the site, never over a lesson.
         this.stats.woke++;
+        if (ev.klaxon) this.callCrew(ev.site);
         if (ev.klaxon && !m.inLessons()) {
           this.stats.klaxons++;
           m.sfx('sam_klaxon', ev.at, KLAXON_DB);
