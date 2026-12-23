@@ -165,7 +165,7 @@ export function buildTown(Scene: { prototype: object } = DartScene): Built {
   const f = t.features;
   const cover = buildingCover(f.buildings);
   // As src/render/dart.ts: the terrace rule reads the ground as the roads left it, before the houses' shelves.
-  const streetSurfaces: Surfaces = { surfaceAt: (e, n) => t.net.surfaceAt(e, n), groundAt: t.streetGroundAt };
+  const streetSurfaces: Surfaces = { surfaceAt: (e, n) => t.net.surfaceAt(e, n, false, 'ground'), groundAt: t.streetGroundAt };
   const given = [...BUILDINGS_1967, ...SANDQUAY_BUILDINGS];
   const jobs: Built['jobs'] = [];
   const rings: Built['rings'] = [];

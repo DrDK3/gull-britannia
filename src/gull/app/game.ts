@@ -1004,7 +1004,7 @@ export class GullGame {
       this.view.game.add(this.trainsView.group);
     }
     if (!world || !street || !traffic) return;
-    const road = new RoadTraffic({ plan: traffic, shapes: moverShapes.vehicles, roadAt: (e, n) => street.roadAt(e, n) });
+    const road = new RoadTraffic({ plan: traffic, shapes: moverShapes.vehicles, roadAt: (e, n, going) => street.roadAt(e, n, going) });
     if (trains) road.barriers.push({ ...trains.crossingAt, r: 6, shut: () => trains.roadShut }); // handoff: (trains)
     world.movers.add(road);
     const at = { e: 0, n: 0, h: 0, heading: 0, pitch: 0, roll: 0 };
@@ -1020,7 +1020,7 @@ export class GullGame {
       routeLength: (seg) => street.routeLength(seg),
       routeAt: (seg, s) => street.routeAt(seg, s),
       walkAt: (w, dt) => street.walkPlace(w, dt),
-      feet: (e, n) => street.feetOfWalker(e, n),
+      feet: (e, n, level) => street.feetOfWalker(e, n, level),
     });
     world.movers.add(folk);
     const was = { e: 0, n: 0, h: 0, heading: 0, pitch: 0, roll: 0 };

@@ -63,7 +63,7 @@ export function moverShapeInputs(): { vehicles: VehicleId[]; vessels: VesselStat
 /** The road traffic, driven by the game, on a world (with the file's own ground closed, as the game closes it). */
 export function addRoadTraffic(w: World, closed: readonly { e: number; n: number; r: number }[] = []): RoadTraffic {
   const s = street('high');
-  const road = new RoadTraffic({ plan: s.trafficPlan(), shapes: shapes.vehicles, roadAt: (e, n) => s.roadAt(e, n) });
+  const road = new RoadTraffic({ plan: s.trafficPlan(), shapes: shapes.vehicles, roadAt: (e, n, going) => s.roadAt(e, n, going) });
   if (closed.length) road.reset(closed);
   w.movers.add(road);
   // (cars and people) As the game: drivers and people know of each other, whichever is added first.
@@ -126,7 +126,7 @@ export function addTownsfolk(w: World, detail: 'high' | 'low' = 'high', closed: 
     routeLength: (seg) => s.routeLength(seg),
     routeAt: (seg, x) => s.routeAt(seg, x),
     walkAt: (wk, dt) => s.walkPlace(wk, dt),
-    feet: (e, n) => s.feetOfWalker(e, n),
+    feet: (e, n, level) => s.feetOfWalker(e, n, level),
   });
   if (closed.length || occasion) folk.reset(closed, occasion, w.waterLevel);
   w.movers.add(folk);

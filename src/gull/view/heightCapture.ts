@@ -37,6 +37,7 @@ import { mooredPoses } from './river1967';
 import { shapeOf, trimEnds, type ShapeOpts } from './solidShapes';
 import { shapeToData, type SceneryList, type SceneryThing, type ShapeData } from '../game/scenery';
 import { CRUISER, cruiserShape } from '../game/cruiser';
+import { RAISED_ROAD } from '../../render/roads'; // (warfleet)
 import { passagesList } from '../game/passages'; // handoff: (passages)
 
 export interface CaptureArea {
@@ -57,7 +58,7 @@ export interface CaptureArea {
 // hold heights only, so what is solid of them is listed with the air under it (sceneryLists 'station', gatherPosts).
 // Parked cars are left out too: how many are drawn depends on the scenery detail, and the baked world must suit all.
 // handoff: (jets) the Air Regiment's aircraft fly; never solid.
-const SKIP = new Set(['cars', 'parked-cars', 'walkers', 'people-on-quays', 'people-on-pontoons', 'woodland', 'dressing', 'crowd-things', 'landmark-fine', 'layout67-fine', 'trains', 'jets', 'helicopters', 'train-shed', 'steamer-run', 'plant', 'battery', 'market', 'passages-inside', 'passages-gun']); // handoff: (passages) the Old Battery's inside detail is drawing only (and the gun in it, a mesh of its own that File 8 turns); its over-air parts are solid by their plan (sceneryLists 'passages') // (market) the Pannier Market's open parts are solid by their plan (sceneryLists 'market') // (battery) the missile batteries are solid by their plan (sceneryLists 'battery') // (noss) a yard's plant is solid by its plan (sceneryLists 'plant') // (grounds) the goods yard's drums, boxes and crates are drawing only // handoff: (landmarks2) finials and vanes are drawing only // handoff: (dressing) the set-dressing is drawing only // handoff: (trains) the trains move (src/gull/view/trainsView.ts)
+const SKIP = new Set(['cars', 'parked-cars', 'walkers', 'people-on-quays', 'people-on-pontoons', 'woodland', 'dressing', 'crowd-things', 'landmark-fine', 'layout67-fine', 'trains', 'jets', 'helicopters', 'train-shed', 'steamer-run', 'plant', 'battery', 'market', 'passages-inside', 'passages-gun', 'warfleet-bridge', RAISED_ROAD]); // (warfleet) the bridge at Warfleet and the road over it are solid by their plan (sceneryLists 'bridges') // handoff: (passages) the Old Battery's inside detail is drawing only (and the gun in it, a mesh of its own that File 8 turns); its over-air parts are solid by their plan (sceneryLists 'passages') // (market) the Pannier Market's open parts are solid by their plan (sceneryLists 'market') // (battery) the missile batteries are solid by their plan (sceneryLists 'battery') // (noss) a yard's plant is solid by its plan (sceneryLists 'plant') // (grounds) the goods yard's drums, boxes and crates are drawing only // handoff: (landmarks2) finials and vanes are drawing only // handoff: (dressing) the set-dressing is drawing only // handoff: (trains) the trains move (src/gull/view/trainsView.ts)
 
 /**
  * Whether an object of the fixed scenery is left out of the solid town, by its name. The townspeople
@@ -480,7 +481,7 @@ const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
  * vessels lying still and the moored ships. Plain data, rounded to the centimetre.
  */
 export function gatherScenery(dart: DartScene, ebbAt: (n: number, e: number) => { n: number; e: number } | undefined): SceneryList[] {
-  return sceneryLists({ parked: dart.streetLife?.parkedRest ?? [], ground: (e, n) => dart.groundAt(e, n), ...dart.afloat, ebbAt, furniture: dart.streetLife?.furnitureStanding() ?? [], station: [...SHED_SOLIDS.boxes, ...FOOTBRIDGE_SOLIDS.boxes] }); // handoff: (station67) and Kingswear's footbridge, with the air under it
+  return sceneryLists({ parked: dart.streetLife?.parkedRest ?? [], ground: (e, n) => dart.groundAt(e, n), ...dart.afloat, ebbAt, furniture: dart.streetLife?.furnitureStanding() ?? [], station: [...SHED_SOLIDS.boxes, ...FOOTBRIDGE_SOLIDS.boxes], bridges: dart.bridgeSolids }); // handoff: (station67) and Kingswear's footbridge, with the air under it
 }
 
 /** What the scenery's solids are read from: the scene's plans (gatherScenery), or the same plans built by a test. */
@@ -499,6 +500,27 @@ export interface SceneryInput {
   furniture: readonly { id: FurnitureId; e: number; n: number; yaw: number; foot: number }[];
   /** (the lead, O-45) Kingswear's train shed and canopy as level boxes (src/render/railway.ts trainShedSolids). */
   station?: readonly ShedBox[];
+  /** (warfleet) The bridge at Warfleet as level boxes (src/render/layout67/warfleetBridge.ts). */
+  bridges?: readonly ShedBox[];
+}
+
+/** Level boxes with the air under them (tag 'roof': seen from below as their undersides), a shape for each size of box. */
+export function roofList(kind: string, boxes: readonly ShedBox[]): SceneryList {
+  const shapes: ShapeData[] = [];
+  const known = new Map<string, number>();
+  const things: SceneryThing[] = [];
+  for (const b of boxes) {
+    const dims = [r2(b.hx), r2(b.hz), r2(b.h1 - b.h0)] as const;
+    const key = dims.join(':');
+    let k = known.get(key);
+    if (k === undefined) {
+      k = shapes.length;
+      known.set(key, k);
+      shapes.push({ b: [[-dims[0], dims[0], -dims[1], dims[1], 0, dims[2]]], p: [] });
+    }
+    things.push({ shape: k, at: [r2(b.e), r2(b.n), r4(b.heading), r2(b.h0)] });
+  }
+  return { kind, tag: 'roof', sight: true, afloat: false, shapes, things };
 }
 
 /** The lists of gatherScenery, from its input. */
@@ -602,21 +624,7 @@ export function sceneryLists(input: SceneryInput): SceneryList[] {
 
   // (the lead, O-45) Kingswear's train shed and canopy: roofs, boarded walls and gables, each a level box with the air
   // under it, where the height grids could only hold a block to the ground. A shape for each size of box.
-  const roofShapes: ShapeData[] = [];
-  const roofShape = new Map<string, number>();
-  const roofs: SceneryThing[] = [];
-  for (const b of input.station ?? []) {
-    const dims = [r2(b.hx), r2(b.hz), r2(b.h1 - b.h0)] as const;
-    const key = dims.join(':');
-    let k = roofShape.get(key);
-    if (k === undefined) {
-      k = roofShapes.length;
-      roofShape.set(key, k);
-      roofShapes.push({ b: [[-dims[0], dims[0], -dims[1], dims[1], 0, dims[2]]], p: [] });
-    }
-    roofs.push({ shape: k, at: [r2(b.e), r2(b.n), r4(b.heading), r2(b.h0)] });
-  }
-  out.push({ kind: 'station', tag: 'roof', sight: true, afloat: false, shapes: roofShapes, things: roofs });
+  out.push(roofList('station', input.station ?? []));
   // (noss) the yard's plant at Noss: cranes, the derrick and the sheerlegs, as level boxes with the air under them and
   // posts, from the plan that draws them (src/gull/game/plant.ts, src/render/sandquay67/plan.ts NOSS_PLANT).
   out.push(plantList(NOSS_PLANT));
@@ -624,6 +632,8 @@ export function sceneryLists(input: SceneryInput): SceneryList[] {
   // boxes and posts, from the plan that draws them (src/gull/game/battery.ts), each on the ground under it as drawn.
   out.push(batteryList(input.ground));
   out.push(marketList(input.ground)); // handoff: (market)
+  // (warfleet) the bridge of 1863 at Warfleet: the deck with the air under its arch, the parapets, the buttresses.
+  out.push(roofList('bridges', input.bridges ?? []));
   out.push(passagesList()); // handoff: (passages) the Old Battery's vaults and lintels, over air (src/gull/game/passages.ts)
   return out;
 }

@@ -43,8 +43,8 @@ export interface RoadTrafficInput {
   plan: RoadPlan;
   /** Each kind's shape (src/gull/game/moverShapes.json `vehicles`). */
   shapes: Readonly<Record<string, ShapeData>>;
-  /** The road's surface at (e, n) (m ODN), as the street stands its vehicles on it. */
-  roadAt: (e: number, n: number) => number;
+  /** The road's surface at (e, n) (m ODN), as the street stands its vehicles on it; `going`: along it, where one road crosses over another. */
+  roadAt: (e: number, n: number, going?: { de: number; dn: number }) => number;
   seed?: number;
 }
 
@@ -365,7 +365,7 @@ export class RoadTraffic implements MoverDriver {
     const d = this.d(m);
     const q = this.lane(d, d.halfLen + x);
     const seg = this.segs[d.seg]!;
-    return { e: q.e, n: q.n, h: this.o.roadAt(q.e, q.n), left: d.dir > 0 ? seg.len - d.s : d.s };
+    return { e: q.e, n: q.n, h: this.o.roadAt(q.e, q.n, q), left: d.dir > 0 ? seg.len - d.s : d.s };
   }
 
   /** The road to take at the end of this one: one joined to it, at random; −1 (turn round) at a dead end. */
@@ -432,7 +432,7 @@ export class RoadTraffic implements MoverDriver {
       let h = a[j]!;
       if (Number.isNaN(h)) {
         const q = this.lanePoint(seg, dir, Math.min(j * HEIGHT_STEP_M, seg.len));
-        a[j] = h = this.o.roadAt(q.e, q.n);
+        a[j] = h = this.o.roadAt(q.e, q.n, q);
       }
       return h;
     };

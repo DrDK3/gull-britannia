@@ -11,6 +11,7 @@ import { StreetLife } from '../../src/render/population';
 import { platformLevel, trainShedSolids } from '../../src/render/railway';
 import { kingswearPlatform } from '../../src/render/landmarks67/kingswear';
 import { footbridgePlan } from '../../src/render/landmarks67/kingswearYard';
+import { warfleetBridgePlan, type PlanBox } from '../../src/render/layout67/warfleetBridge';
 import { moorings1967 } from '../../src/gull/view/era1967';
 import { sceneryLists } from '../../src/gull/view/heightCapture';
 import { berthOccupancy } from '../../src/sim/env/marinas';
@@ -25,7 +26,7 @@ export function streetOf(detail: 'high' | 'low'): StreetLife {
   return new StreetLife({
     roads: t.roads,
     groundAt: t.groundAt,
-    surfaceAt: (e, n) => deckAt(e, n) ?? t.net.surfaceAt(e, n),
+    surfaceAt: (e, n, level) => deckAt(e, n) ?? t.net.surfaceAt(e, n, false, level),
     standing: standingSpots(f),
     queues: ferryQueues(f),
     detail,
@@ -38,6 +39,12 @@ export function streetOf(detail: 'high' | 'low'): StreetLife {
     ...feetInput(t),
     keepOut: walkKeepOut({ club: () => false, standAt: (e, n) => t.net.surfaceAt(e, n) ?? t.groundAt(e, n), deckAt }),
   });
+}
+
+/** (warfleet) What is solid of the bridge at Warfleet, over the ground as drawn (as src/render/dart.ts gives it). */
+export function bridgeBoxes(): PlanBox[] {
+  const t = realTownData();
+  return t.net.bridge ? warfleetBridgePlan(t.net.bridge, feetInput(t).feetAt, (e, n) => t.net.stepsTop(e, n)).boxes : [];
 }
 
 const cache = new Map<string, SceneryList[]>();
@@ -60,7 +67,7 @@ export function planScenery(detail: 'high' | 'low' = 'high'): SceneryList[] {
   const station = kp?.platform ? trainShedSolids(kp.main, kp.prof, kp.platform, platformLevel(kp.main, kp.prof, kp.platform)).boxes : [];
   // handoff: (station67) and the footbridge's deck, girders, landing and stair, with the air under them.
   if (f.railway) station.push(...footbridgePlan(t.groundAt).boxes);
-  const lists = sceneryLists({ parked: street.parkedRest, ground: t.groundAt, moorings, berths, boatfloat: [], lying: [], ships: [], ebbAt: (n, e) => geo.streamPattern(n, e).tidal, furniture: street.furnitureStanding(), station });
+  const lists = sceneryLists({ parked: street.parkedRest, ground: t.groundAt, moorings, berths, boatfloat: [], lying: [], ships: [], ebbAt: (n, e) => geo.streamPattern(n, e).tidal, furniture: street.furnitureStanding(), station, bridges: bridgeBoxes() });
   cache.set(detail, lists);
   return lists;
 }
