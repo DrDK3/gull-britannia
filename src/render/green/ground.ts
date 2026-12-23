@@ -40,9 +40,9 @@ export function setGreenMask(bytes: Uint8Array, nx: number, ny: number, box: THR
  * picture has the sun in it already), which is right for a field in the sun; a wood's floor is the picture's darkest
  * pixels, three or four parts in a hundred, and a quarter of that under the sky alone is a tenth of the boughs over it.
  *
- * So where the sun does not fall, ground as dark as that gives back the sky's light as leaf litter does. Ground in the
- * sun keeps its colour, and a shadow is never lifted past SHADE_OF_SUN of what the sun would add there: uncapped, every
- * tree's shadow was lighter than the sunlit floor beside it. Lifting the sunlit floor too is decision D199.
+ * So ground as dark as that gives back the sky's light as leaf litter does, in the sun and out of it (`inSun`,
+ * decision D199). As first built it was given to shade alone and never past `shadeOfSun` of what the sun would add
+ * there (uncapped, every tree's shadow was lighter than the sunlit floor beside it); that left the sunlit floor black.
  */
 export const LITTER = {
   /** Leaf litter's light under the sky (linear), a dark brown-green. */
@@ -67,8 +67,12 @@ export function litterShare(lum: number): number {
   return 1 - t * t * (3 - 2 * t);
 }
 
-/** The light the litter adds: `litter` under the sky, `sun` the sunlight the ground would have, `lit` the part it has. */
-export function litterLight(litter: number, sun: number, lit: number): number {
+/**
+ * The light the litter adds: `litter` under the sky, `sun` the sunlight the ground would have, `lit` the part it has.
+ * With `inSun` (as drawn: LITTER.inSun) all of it wherever the ground is; without, in shade alone and capped.
+ */
+export function litterLight(litter: number, sun: number, lit: number, inSun: boolean = LITTER.inSun): number {
+  if (inSun) return litter;
   return Math.min(litter, LITTER.shadeOfSun * sun) * (1 - Math.min(1, Math.max(0, lit)));
 }
 

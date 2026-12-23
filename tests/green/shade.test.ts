@@ -18,12 +18,20 @@ describe('wooded ground in shade (Z-16)', () => {
     // The lawns' two greens (greenGround) and the field's: 0.128 and up.
     for (const lum of [LITTER.to, 0.128, 0.2, 0.5]) expect(litterShare(lum)).toBe(0);
   });
-  it('leaves ground in the sun alone, and no shadow brighter than the sunlit ground beside it', () => {
+  it('lifts the floor in the sun as in the shade (D199), so no shadow is brighter than the sunlit ground beside it', () => {
+    expect(LITTER.inSun).toBe(true);
     for (const sun of [0, 0.01, 0.05, 0.3]) {
-      expect(litterLight(0.05, sun, 1)).toBe(0);
-      expect(litterLight(0.05, sun, 0)).toBeLessThanOrEqual(sun);
+      // The same litter with the sun on it and without: what the sun adds is on top.
+      expect(litterLight(0.05, sun, 1)).toBe(0.05);
+      expect(litterLight(0.05, sun, 0)).toBe(0.05);
     }
-    expect(litterLight(0.02, 0.1, 0)).toBe(0.02);
+  });
+  it('as first built, in shade alone: ground in the sun left as it was, and a shadow capped under the sun it is without', () => {
+    for (const sun of [0, 0.01, 0.05, 0.3]) {
+      expect(litterLight(0.05, sun, 1, false)).toBe(0);
+      expect(litterLight(0.05, sun, 0, false)).toBeLessThanOrEqual(sun);
+    }
+    expect(litterLight(0.02, 0.1, 0, false)).toBe(0.02);
   });
   it('is a dark brown-green, darker than the boughs over it', () => {
     const [r, g, b] = LITTER.albedo;
