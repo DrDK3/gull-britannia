@@ -82,13 +82,16 @@ No list changed. 27,143 cells.
 
 ## What was run
 
-On the merged tree (`origin/main` at ab22c6e) with the trial bake in place:
+On the merged tree (`origin/main` as of 23 December, with the second sittings of Files 1 and 3) and the trial bake in place:
 
 - `npm run typecheck`, `npm run lint`, `npm run build`: clean.
-- `npm test`: 2,043 of 2,054 passed on a machine at a load of 8 to 10. The 11 that failed all ran out of time; none failed
-  by its own numbers. Their nine files, run again one after another: 44 of 44.
-- `npm run e2e -- --only budget`: 33 of 33 before, 33 of 33 after, 35 of 35 with main merged. No cap touched.
-- No other browser suite was run here: CI runs them.
+- `npm test`: 2,076 of 2,089 passed on a machine at a load of 8 to 10. The 13 that failed all ran out of time; none failed
+  by its own numbers. Their ten files, run again one after another: 54 of 54. The second sittings' flights passed in the full run.
+- The committed tree (old grids) on CI at 76ef623: every job passed, the unit tests and all the browser suites. CI has not run
+  the baked grids.
+- `npm run e2e -- --only budget`: 33 of 33 before, 33 of 33 after, 35 of 35 with main's mirror fix (ab22c6e) merged and the
+  trial bake in. No cap touched. It was not run here on the last merge; CI's was, on the old grids.
+- The pictures are of the tree with ab22c6e merged and the trial bake in.
 - Load to the title, median of three: 29.5 s before, 31.2 s after. The two runs' spreads overlap (29.3 to 32.8 s and 29.5 to
   33.1 s), so no difference is shown; measured before main was merged.
 
