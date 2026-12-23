@@ -2469,7 +2469,7 @@ export abstract class Mission implements GullHost, GuardHost {
       it.drop(v3(0, 0, 2));
       this.lostFromBeak.add(it);
       this.toast(`Crashed. Dropped: ${it.name}`, 'bad');
-    } else if (this.stats.tumbles === 1 && this.tumbleTip()) this.sayLine('common.tumble');
+    } else if (this.stats.tumbles === 1 && this.tumbleTip() && !this.standingEasy()) this.sayLine('common.tumble'); // (review 9, Z-22) no lesson after the job
   }
 
   /**
