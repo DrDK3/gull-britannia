@@ -42,6 +42,7 @@ const WAYS = [
   ['castle_path', 861, 0, 0.5], ['swannaton_road', 'Swannaton Road', 'u', 0.2],
   ['kw_lower_contour', 'Lower Contour Road', 's', 0.6], ['kw_church_hill', 'Church Hill', 'r', 0.6], ['kw_beacon_road', 'Beacon Road', 'r', 0.5],
 ];
+const HILL = new Set(['above_town', 'crowthers_hill', 'ridge_hill', 'kw_lower_contour', 'kw_church_hill', 'kw_beacon_road', 'castle_path']);
 const len = (l) => l.slice(1).reduce((a, p, i) => a + Math.hypot(p[0] - l[i][0], p[1] - l[i][1]), 0);
 const at = (l, s) => {
   for (let i = 1; i < l.length; i++) {
@@ -58,7 +59,8 @@ const way = ([id, name, c, f]) => {
   return [
     v(`r_${id}_foot`, `S.road(${j(a)}, ${j(b)})`),
     v(`r_${id}_air`, `S.roadAir(${j(back)}, ${j(b)})`),
-    v(`r_${id}_side`, `S.roadSide(${j(a)}, ${j(b)})`),
+    // From the lower side too, where a wall holds the way up.
+    ...(HILL.has(id) ? [v(`r_${id}_side`, `S.roadSide(${j(a)}, ${j(b)})`)] : []),
   ];
 };
 const roadCams = `Object.assign(window.S, {
@@ -129,5 +131,33 @@ P.h = [
 ];
 P.x = P9.x;
 P.q2 = P9.q2; P.q3 = P9.q3; P.q4 = P9.q4; P.q5 = P9.q5; P.q6 = P9.q6; P.q7 = P9.q7; P.q8 = P9.q8; P.b = P9.b; P.y = P9.y; P.o = P9.o; P.v = P9.v; P.w = P9.w;
+// m. The worst of the contact sheets where a player meets them: beside a prop (its id), a person of the street (what
+// they hold), a moored boat (its type), and the thing in Scrumpy's beak from the player's own camera.
+const beside = `Object.assign(window.S, {
+  by(p, yaw, ahead, side, up, look = 0.6) { const f = [Math.sin(yaw), Math.cos(yaw)], r = [Math.cos(yaw), -Math.sin(yaw)]; return S.cam2([p.e + f[0] * ahead + r[0] * side, p.n + f[1] * ahead + r[1] * side, p.h + up], [p.e, p.n, p.h + look]); },
+  prop(id, ahead, side, up, look) { const p = S.g.mission.props.find((q) => q.id === id || q.kind === id); return p ? [S.by(p.pos, p.yaw || 0, ahead, side, up, look), p.id, p.pos] : 'none ' + S.g.mission.props.map((q) => q.id).join(' ').slice(0, 900); },
+  folk(what, back = 2.4) { const d = S.g.mission.world.movers.driver('people'); const c = d.folk.filter((f) => f.prop === what && f.home && !f.home.floating); const f = c[0]; if (!f) return 'none'; const q = f.home; const y = q.facing; return [S.cam2([q.e + Math.sin(y + 0.5) * back, q.n + Math.cos(y + 0.5) * back, q.h + 1.5], [q.e, q.n, q.h + 0.7]), c.length, q]; },
+  moored(type, ahead, side, up) { const d = S.g.mission.world.movers.driver('moorings'); const m = d.movers.find((x) => JSON.stringify([x.id, x.kind, x.data]).includes(type)); return m ? [S.cam2([m.pose.e + ahead, m.pose.n + side, m.pose.h + up], [m.pose.e, m.pose.n, m.pose.h + 0.8]), m.id, m.pose] : JSON.stringify(d.movers.slice(0, 2).map((x) => [x.id, x.kind, x.data])); },
+}); 'ok'`;
+const open = (id) => [{ eval: `S.open('${id}'); S.run(120); 1`, wait: 3000 }];
+P.m = [
+  { eval: helper }, { eval: cams }, { eval: beside },
+  ...open('m1'),
+  v('m01_dorothy_bow_file1', "S.prop('dorothy', 11, 2, 2.6, 1)"),
+  v('m02_table_file1', "S.cg(-315.4, 60.4, 1.4, -317.8, 58.2, 0.8)"),
+  ...open('m3'),
+  v('m03_dorothy_bow_file3', "S.prop('dorothy', 11, -2, 2.6, 1)"),
+  ...open('m5'),
+  v('m04_staff_car_file5', "S.prop('staff-car', 4.5, 3, 2.2, 0.7)"),
+  ...open('m7'),
+  v('m05_whaler_file7', "S.prop('whaler', 7, 4, 3, 0.6)"),
+  v('m06_lighter_file7', "S.prop('lighter', 16, 9, 5, 1)"),
+  { eval: "S.open('free', 'breeze'); S.run(7200); 1", wait: 4000 },
+  v('m07_street_dog', "S.folk('dog')"),
+  v('m08_basket', "S.folk('basket')"),
+  v('m09_band', "S.folk('contrabass', 5)"),
+  v('m10_moored_dinghy', "S.moored('dinghy', 5, 4, 3.4)"),
+  v('m11_garrison_launch', "S.moored('garrison-launch', 8, 6, 4)"),
+];
 module.exports = P;
 void [press, ready, text, pick, players];
