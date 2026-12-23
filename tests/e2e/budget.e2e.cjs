@@ -16,7 +16,7 @@
 //
 //   node tests/e2e/budget.e2e.cjs <url>
 const { launch, tally, waitFor, watchShaders } = require('./lib.cjs');
-const { prepare, measure, totals } = require('../../tools/budget/views.cjs');
+const { prepare, measure, totals, place } = require('../../tools/budget/views.cjs');
 
 const url = process.argv[2] || 'http://127.0.0.1:4173/';
 const { check, finish } = tally();
@@ -120,6 +120,78 @@ const benchesDrawn = (page) =>
     return out;
   });
 
+/**
+ * E-29: the water blurs its mirror through the picture's smaller copies, and one texel too bright for a half float
+ * (the sun's glint off something wet) made a block of the far river black for a frame. Here a thing far too bright is
+ * hung before the mirror and the mirror drawn by hand: the scene's own picture must hold it (or this proves nothing),
+ * and the picture the water reads must hold no texel past its ceiling (MIRROR_MAX, src/render/reflection.ts) and
+ * none that is not a number.
+ */
+const MIRROR_MAX = 8;
+const mirrorHolds = (page) =>
+  page.evaluate(() => {
+    const v = window.__gull.game.view;
+    const R = v.reflection;
+    if (!R || !R.picture || R.quality === 'off') return { ok: false, why: 'no mirror on this preset' };
+    const fog = v.scene.fog?.color;
+    if (!fog) return { ok: false, why: 'no haze colour' };
+    // A plain mesh of the scene's own to borrow a shape and a material's class from.
+    let src = null;
+    v.scene.traverse((o) => {
+      if (src || o.type !== 'Mesh' || !o.material || Array.isArray(o.material) || !o.material.isMeshStandardMaterial) return;
+      const g = o.geometry;
+      if (!g?.attributes?.position || g.attributes.position.count > 20000) return;
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      if (g.boundingSphere.radius > 0.2 && g.boundingSphere.radius < 60) src = o;
+    });
+    if (!src) return { ok: false, why: 'no mesh to borrow' };
+    const half = (h) => {
+      const e = (h >> 10) & 31;
+      const m = h & 1023;
+      if (e === 31) return m ? NaN : Infinity;
+      return (e === 0 ? (m / 1024) * 2 ** -14 : (1 + m / 1024) * 2 ** (e - 15)) * (h & 0x8000 ? -1 : 1);
+    };
+    const read = (rt) => {
+      const w = rt.width;
+      const h = rt.height;
+      const buf = new Uint16Array(w * h * 4);
+      v.renderer.readRenderTargetPixels(rt, 0, 0, w, h, buf);
+      let bad = 0;
+      let max = 0;
+      for (let i = 0; i < w * h * 4; i++) {
+        if (i % 4 === 3) continue;
+        const x = half(buf[i]);
+        if (!Number.isFinite(x)) bad++;
+        else if (x > max) max = x;
+      }
+      return { w, h, bad, max: +max.toFixed(2) };
+    };
+    const draw = () => R.render(v.renderer, v.scene, v.camera, v.mirrorHidden(), fog, true);
+    // Once without it, for the mirror camera's place and what a clean scene holds.
+    if (!draw()) return { ok: false, why: 'the mirror was not drawn (the camera at the water?)' };
+    const before = read(R.target);
+    const o = R.cam.position.clone();
+    const d = R.cam.getWorldDirection(o.clone());
+    if (!(d.y > 0.05)) return { ok: false, why: 'the camera does not look down at the water' };
+    const at = o.clone().addScaledVector(d, (14 - o.y) / d.y);
+    const bs = src.geometry.boundingSphere;
+    const lamp = new src.constructor(src.geometry, new src.material.constructor({ color: 0x000000, emissive: 0xffffff, emissiveIntensity: 1e9 }));
+    const k = 8 / bs.radius;
+    lamp.scale.setScalar(k);
+    lamp.position.copy(at).addScaledVector(bs.center, -k);
+    lamp.frustumCulled = false;
+    v.scene.add(lamp);
+    const drawn = draw();
+    const scene = read(R.target);
+    const picture = read(R.picture);
+    v.scene.remove(lamp);
+    lamp.material.dispose();
+    // And once more without it: the picture the next frame's water reads is the scene's again.
+    draw();
+    const after = read(R.picture);
+    return { ok: drawn, before, scene, picture, after, lampAt: at.toArray().map((x) => Math.round(x)) };
+  });
+
 (async () => {
   const browser = await launch();
   for (const [preset, views] of Object.entries(CAPS)) {
@@ -144,6 +216,14 @@ const benchesDrawn = (page) =>
       const main = r.passes.main ?? { calls: 0, tris: 0 };
       check(`${preset} ${name}: the view draws the town`, main.calls >= FLOOR.calls && main.tris >= FLOOR.tris, `${main.calls} calls, ${fmt(main.tris)}`);
       if (preset === 'balanced') check(`${preset} ${name}: three shadow cascades drawn`, ['shadow0', 'shadow1', 'shadow2'].every((p) => r.passes[p]?.calls > 0), Object.keys(r.passes).join(' '));
+    }
+    if (preset === 'balanced') {
+      // From over the river, looking down at the water.
+      await place(page, { free: true, cam: [[-150, 300, 40], [-60, 300, 0]] });
+      const m = await mirrorHolds(page);
+      const said = JSON.stringify(m).slice(0, 260);
+      check('balanced: a thing too bright for a half float is in the mirror’s scene', m.ok && m.before.bad === 0 && (m.scene.bad > 0 || m.scene.max > 1000), said);
+      check(`balanced: the picture the water reads holds no texel past ${MIRROR_MAX}, and none that is not a number`, m.ok && m.picture.bad === 0 && m.picture.max <= MIRROR_MAX + 0.01 && m.picture.max > 1 && m.after.bad === 0, said);
     }
     check(`${preset}: no page or shader errors, and no draw refused`, errors.length === 0, errors.join(' | ').slice(0, 300));
     await page.context().close();

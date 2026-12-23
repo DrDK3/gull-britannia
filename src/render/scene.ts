@@ -742,7 +742,7 @@ export class SceneView {
     this.resolutionDirty = true;
     this.water.setDetail(g.water);
     this.reflection.quality = g.water === 'high' ? g.reflections : 'off';
-    this.water.setReflection(this.reflection.quality === 'off' ? null : this.reflection.target.texture, this.reflection.matrix);
+    this.water.setReflection(this.reflection.quality === 'off' ? null : this.reflection.picture.texture, this.reflection.matrix); // Gull Britannia (E-29): the picture, not the scene's own target
     this.spray.enabled = g.spray;
     this.fleet.foamOn = g.hullFoam;
     this.applyWeather();
