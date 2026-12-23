@@ -164,8 +164,8 @@ export const M1_SECOND = {
   clatter: 15,
   /** The plan is on the screen with the gull this near the table (m): the fort's wall, where one waits out a search, is 80. */
   planM: 100,
-  /** Seen, and this near the man who is sure of it (m): the prompt and the marker say to go, not to land. */
-  fleeM: 45,
+  /** Seen, and this near the table (m): the prompt and the marker say to go, and to stay away until they have done looking. */
+  fleeM: 130,
 } as const;
 
 const P = (id: string) => perch('m1', id);
@@ -440,8 +440,9 @@ export class Mission1 extends Mission {
     }
     this.addObjective('scout', O('scout'), undefined, true, first);
     this.addObjective('lunch', O('lunch'), undefined, false, first);
-    this.addObjective('dispatch', O('dispatch'), again ? () => this.dispatchMark() : () => this.dispatch.pos, false, first);
+    // (sitting) The carbon before the dispatch: it is the one that can be had without a clatter.
     if (again) this.setupSecond(O('carbon'));
+    this.addObjective('dispatch', O('dispatch'), again ? () => this.dispatchMark() : () => this.dispatch.pos, false, first);
     this.addObjective('deliver', O('deliver'), this.pot.pos, false, 'hidden');
     this.addObjective('mackerel', O('mackerel'), () => this.mackerel.pos, true, 'hidden');
   }
@@ -653,7 +654,11 @@ export class Mission1 extends Mission {
    */
   private secondPlan(base: string): string {
     const t = secondOf('m1')!.toasts!;
-    if (this.fleeing() && !/Snatch|Eat|Eating/.test(base)) return t[this.gull.isAirborne() ? 'planFleeAir' : 'planFlee']!;
+    if (this.fleeing() && !/Snatch|Eat|Eating/.test(base)) {
+      const sure = [this.sentry, this.watch.corporal].some((x) => x.state === GuardState.Alert);
+      if (this.gull.isPerched() && !sure) return t.planSearch!;
+      return t[`plan${sure ? 'Flee' : 'Lost'}${this.gull.isAirborne() ? 'Air' : ''}`]!;
+    }
     if (!this.running || this.beak || this.objectiveState('dispatch') !== 'active' || this.dispatch.state !== ItemState.Placed) return base;
     const p = this.gull.isPerched() ? this.gull.perch : undefined;
     if (base && !(p?.hint && base === `${p.name} — ${p.hint}`)) return base;
@@ -661,20 +666,19 @@ export class Mission1 extends Mission {
     const far = Math.hypot(g.e - M1.table.e, g.n - M1.table.n);
     if (far > M1_SECOND.planM) return base;
     // On the way to something else (the pasty, the carbon), the marker has the floor.
-    if (this.gull.isAirborne() && this.currentOrder()?.id !== 'dispatch') return base;
+    if (this.gull.isAirborne() && this.currentOrder()?.id !== 'dispatch' && !this.nobodyNear()) return base;
     const air = this.gull.isAirborne();
-    if (p && this.searching()) return t.planSearch!;
     if (!this.backTurned()) return p ? t[this.tableWatched() ? 'planWait' : 'planSeen']! : t[air ? 'planUpAir' : 'planUp']!;
     if (this.nobodyNear()) return t[air ? 'planGoAir' : 'planGo']!;
     const now = this.goNow();
     return now === 'go' ? t[air ? 'planLoudAir' : 'planLoud']! : now === 'late' ? t.planLate! : t.planSoon!;
   }
 
-  /** (sitting) A soldier has the gull in his eye and is sure of it, close by, and there is nothing in its beak to run home with. */
+  /** (sitting) A soldier is after the gull, or searching for it, close by, and there is nothing in its beak to run home with. */
   private fleeing(): boolean {
     if (this.sitting !== 2 || !this.running || this.completed || this.beak) return false;
     const g = this.gull.pos;
-    return [this.sentry, this.watch.corporal].some((x) => x.state === GuardState.Alert && Math.hypot(x.pos.e - g.e, x.pos.n - g.n) < M1_SECOND.fleeM);
+    return this.searching() && Math.hypot(M1.table.e - g.e, M1.table.n - g.n) < M1_SECOND.fleeM;
   }
 
   /** (sitting) One of them is after the gull, or looking for it: nobody is on his round. */
@@ -682,9 +686,18 @@ export class Mission1 extends Mission {
     return [this.sentry, this.watch.corporal].some((x) => x.state === GuardState.Alert || x.state === GuardState.Search);
   }
 
+  override onGuardAlert(g: Guard): void {
+    super.onGuardAlert(g);
+    if (g === this.watch.baker) this.watch.fetch('baker'); // (sitting) in the second sitting only
+  }
+
   /** (sitting) Seen close by, the marker is the fort's wall, out of his way, whatever is still to be taken. */
   override currentTarget(): V3 | undefined {
-    return this.fleeing() ? this.fortPerch.pos : super.currentTarget();
+    if (this.sitting !== 2) return super.currentTarget();
+    if (this.fleeing() && !this.gull.isPerched()) return this.fortPerch.pos;
+    // The table left alone is the order of the moment, whatever is above it in the bill.
+    if (!this.beak && this.dispatch.state === ItemState.Placed && this.objectiveState('dispatch') === 'active' && this.nobodyNear()) return this.dispatch.pos;
+    return super.currentTarget();
   }
 
   /**
@@ -854,12 +867,12 @@ export class Mission1 extends Mission {
   private tickSecond(): void {
     const g = this.gull.pos;
     if (Math.hypot(g.e - M1.table.e, g.n - M1.table.n) < OWN_WAY_M) this.sayLineOnce('noise', 'm1.second.noise', 0, undefined, () => this.dispatch.state !== ItemState.Placed);
-    if (this.dispatch.state !== ItemState.Placed || this.beak?.isMission) return;
+    if (this.dispatch.state !== ItemState.Placed) return;
     // A noise has fetched them both: said once for each noise, and only while it is true.
-    const at = this.watch.lastCry(this.stats.shouts);
-    if (at > this.noiseAt && this.elapsed - at < 14 && this.nobodyNear()) {
+    const at = this.watch.cryAt;
+    if (at > this.noiseAt && this.elapsed - at < 25 && this.nobodyNear()) {
       this.noiseAt = at;
-      this.sayLine('m1.second.clear');
+      this.sayLine('m1.second.clear', this.beak?.isMission ? 1 : 0);
     }
   }
 

@@ -38,6 +38,9 @@ export const COURIER_BACK = 600;
 export const COURIER_WARNING = 120;
 /** (sitting) How far the courier's cry over his carbon carries (m): to the river wall and the bakery corner. */
 export const CARBON_CRY_M = 45;
+/** (sitting) How long two soldiers take over a statement (s), and how fast they come to take it (m/s). */
+const STATEMENT_S = 20;
+const STATEMENT_TROT = 2.4;
 const COURIER_WALK = 1.6;
 const COURIER_RUN = 3.3;
 
@@ -463,14 +466,37 @@ export class M1Watch implements StealthDirector {
     c.moving = true;
   }
 
-  /** (sitting) When a noise last fetched them: Mrs Pascoe's shout (counted by the mission) or the courier's. */
-  private cryAt = -Infinity;
-  private shoutsHeard = 0;
+  /** (sitting) When they were last fetched (mission seconds). */
+  cryAt = -Infinity;
 
-  lastCry(shouts: number): number {
-    if (shouts > this.shoutsHeard) this.cryAt = this.m.elapsed;
-    this.shoutsHeard = shouts;
-    return this.cryAt;
+  /** (sitting) Who has already had both soldiers to his door about a theft: each has them once. */
+  private readonly fetched = new Set<'baker' | 'courier'>();
+
+  /**
+   * (sitting) Somebody has been robbed, and says so. Recommendation three has every soldier on the cove go and take
+   * the particulars, both at once, since neither may sign alone: there at a trot, his eyes on whoever is shouting, and
+   * then with his back to everything else for STATEMENT_S. Once each for Mrs Pascoe and the courier; after that a shout is only a shout.
+   */
+  fetch(who: 'baker' | 'courier'): void {
+    if (this.m.sitting !== 2 || this.fetched.has(who)) return;
+    this.fetched.add(who);
+    const at = who === 'baker' ? this.baker.pos : this.courier.pos;
+    const men = [
+      { g: this.m.sentry, key: 'borovsky', de: 1.5, dn: -0.9 },
+      { g: this.corporal, key: 'dunayev', de: 1.7, dn: 0.7 },
+    ] as const;
+    for (const { g, key, de, dn } of men) {
+      if (g.offDuty || g.state === GuardState.Alert || g.isBusy()) continue;
+      const to = { e: at.e + de, n: at.n + dn };
+      g.distractions[`statement:${who}`] = [
+        { anim: 'look_up', wait: 0.7, ...(key === 'borovsky' ? { say: bark('m1', key, 'noise') } : {}) },
+        // Up the lane by its foot, not through the Custom House.
+        ...(who === 'courier' && g.pos.n < this.at.laneFoot.n ? [{ ...this.at.laneFoot, speed: STATEMENT_TROT, busy: true, rapt: true }] : []),
+        { ...to, speed: STATEMENT_TROT, yaw: Math.atan2(-de, -dn), anim: 'idle', wait: STATEMENT_S, busy: true, rapt: true, say: secondBark('m1', key, who) },
+      ];
+      g.startDistraction(`statement:${who}`);
+    }
+    this.cryAt = this.m.elapsed;
   }
 
   /** (sitting) His carbon has gone from beside him: he says so, and every soldier on the cove comes to see. */
@@ -479,7 +505,7 @@ export class M1Watch implements StealthDirector {
     c.speech = { text: secondBark('m1', 'utkin', 'carbon'), t: 4 };
     this.m.sfx('huh', c.pos, 2, 0.9);
     this.m.emitNoise(v3(c.pos.e, c.pos.n, c.pos.h + 1.6), CARBON_CRY_M, 'shout');
-    this.cryAt = this.m.elapsed;
+    this.fetch('courier');
   }
 
   // ------------------------------------------------------------------ the review, when it went wrong

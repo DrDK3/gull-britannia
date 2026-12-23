@@ -34,6 +34,9 @@ const M1_SECOND: SecondSitting = {
     // Seen, with a man on the way: the marker is the fort's wall.
     planFlee: 'They have seen you. {flap} off, and away over the roofs to the marker.',
     planFleeAir: 'Fly. They have seen you. Over the roofs, to the marker, and stay out of reach.',
+    // Out of his sight, with nobody back on his round yet: the same marker.
+    planLost: 'They are searching. {flap} off, and {land} at the marker: the fort’s wall. Wait there.',
+    planLostAir: 'They are searching. Hold {land} at the marker, the fort’s wall, and wait there.',
     planSearch: 'They are searching. Wait here until they go back to their rounds.',
     planSoon: 'Both backs are turned. Wait until they are further off.',
     planLate: 'One of them is about to look back. Wait for the next round.',
@@ -64,7 +67,7 @@ const M1_SECOND: SecondSitting = {
     { id: 'm1.second.lid', when: 'A drop lands on the saucer over Borovsky’s tea.', lines: [say('mother', 'On the saucer. The tea is unharmed, and so is his round. It will have to be the tunic, or something louder.')] },
     { id: 'm1.second.tunic', when: 'Borovsky leaves for the pump after a hit on his tunic.', lines: [say('mother', 'Direct hit. He’s gone to the pump to scrub. That is one of them. The corporal is still counting.', 'urgent')] },
     { id: 'm1.second.sugar', when: 'The sugar gone from the field kitchen: at his next sip Borovsky goes up the lane to complain.', lines: [say('mother', 'No sugar, and he has gone to say so. That is one of them. The corporal does not take sugar.', 'urgent')] },
-    { id: 'm1.second.clear', when: 'Somebody shouts, and both soldiers go: nobody within earshot of the table, the dispatch still on it.', lines: [say('mother', 'They have both gone to see. Nobody is in earshot of that table. Mug first, then the dispatch.', 'urgent')] },
+    { id: 'm1.second.clear', when: 'Somebody shouts, and both soldiers go: nobody within earshot of the table, the dispatch still on it.', lines: [say('mother', 'They have both gone to see. Nobody is in earshot of that table. Mug first, then the dispatch.', 'urgent'), say('mother', 'Both up the lane, and nobody at the table. A carbon can be put down on a roof for a minute, Scrumpy. Section G has no rule.', 'urgent')] },
     { id: 'm1.second.pasty', when: 'The pasty is in the beak.', lines: [say('mother', 'The pasty. They will all be there directly, which is to say not at the table. Eat it on the way.')] },
     { id: 'm1.second.lunch_done', when: 'Lunch secured, a paper still to deliver.', lines: [say('mother', 'Morale restored. Now, the papers.')] },
     { id: 'm1.second.got_dispatch', when: 'The dispatch is in the beak.', lines: [say('mother', 'That is the dispatch. The pot, on the Dorothy May. Mind the tank. It is no longer firing wide.')] },
@@ -80,7 +83,8 @@ const M1_SECOND: SecondSitting = {
   // The lessons, and what is no longer so.
   silent: ['m1.takeoff', 'm1.perch_hint', 'm1.own_way', 'm1.perched', 'm1.scout_now', 'm1.corporal'],
   barks: {
-    borovsky: { lid: ['It has a SAUCER now. I recommended the saucer.'] },
+    borovsky: { baker: ['One pasty. Was it a GULL, madam?'], courier: ['You SIGNED for it?'], lid: ['It has a SAUCER now. I recommended the saucer.'] },
+    dunayev: { baker: ['Describe the pasty.'], courier: ['Statement. In duplicate. Yes. I KNOW.'] },
     utkin: { carbon: ['My carbon! I signed for the CARBON!'], again: ['The table is bare! My CARBON!'] },
   },
   debrief: {

@@ -8,6 +8,32 @@ export interface Progress {
   best: Record<string, { total: number; grade: string }>;
   /** (archive, D121) Files found, not issued (File 8, in the Old Battery): the cabinet lists one from the find on. */
   found?: string[];
+  /**
+   * (sitting, D174) The second sittings closed: the best of each, by file, kept apart from `best`, which is the first
+   * sitting's. Absent until there is one, so a save from before loads, and is written back, exactly as it was.
+   */
+  second?: Record<string, { total: number; grade: string }>;
+}
+
+/** A closed run entered on progress (a new object): the file done and its best, on the list of its own sitting. */
+export function withRun(p: Progress, id: string, run: { total: number; grade: string }, sitting: 1 | 2 = 1): Progress {
+  const mark = { total: run.total, grade: run.grade };
+  if (sitting === 2) {
+    const was = p.second?.[id];
+    return was && was.total >= run.total ? p : { ...p, second: { ...p.second, [id]: mark } };
+  }
+  const was = p.best[id];
+  return { ...p, done: p.done.includes(id) ? p.done : [...p.done, id], best: was && was.total >= run.total ? p.best : { ...p.best, [id]: mark } };
+}
+
+/** The second sittings as saved: what cannot be read is left out, and none is `undefined`. */
+function readSecond(raw: unknown): Progress['second'] {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const ok = Object.entries(raw as Record<string, unknown>).filter((e): e is [string, { total: number; grade: string }] => {
+    const v = e[1] as { total?: unknown; grade?: unknown } | null;
+    return !!v && typeof v === 'object' && typeof v.total === 'number' && Number.isFinite(v.total) && typeof v.grade === 'string';
+  });
+  return ok.length ? Object.fromEntries(ok.map(([id, v]) => [id, { total: v.total, grade: v.grade }])) : undefined;
 }
 
 /** Add a found file to progress (a new object; the same one if it was there already). */
@@ -23,7 +49,8 @@ export function loadProgress(): Progress {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Progress> | null;
     const strings = (x: unknown) => (Array.isArray(x) ? x.filter((y): y is string => typeof y === 'string') : []);
     const found = strings(raw?.found);
-    return { done: strings(raw?.done), best: raw?.best && typeof raw.best === 'object' ? raw.best : {}, ...(found.length ? { found } : {}) };
+    const second = readSecond(raw?.second);
+    return { done: strings(raw?.done), best: raw?.best && typeof raw.best === 'object' ? raw.best : {}, ...(found.length ? { found } : {}), ...(second ? { second } : {}) };
   } catch {
     return { done: [], best: {} };
   }
