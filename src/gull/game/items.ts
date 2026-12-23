@@ -12,9 +12,10 @@ export type ItemStateId = (typeof ItemState)[keyof typeof ItemState];
 
 /**
  * `mission`: papers and the like (carried, delivered, never eaten). `shiny`: catches a spotter's eye (spotter.ts).
- * A kind with neither `food` nor `mission` is a thing: it can be carried and dropped, not eaten.
+ * A kind with neither `food` nor `mission` is a thing: it can be carried and dropped, not eaten. `carried`: what the
+ * status plate calls a file's thing in the beak when it is not paper ("carrying a tin"; without it, "carrying papers").
  */
-export const ITEM_KINDS: Record<ItemKind, { name: string; food?: number; bonus?: number; bonusName?: string; mission?: boolean; shiny?: boolean; heavy?: boolean; plural?: boolean; heldScale: number }> = {
+export const ITEM_KINDS: Record<ItemKind, { name: string; food?: number; bonus?: number; bonusName?: string; mission?: boolean; shiny?: boolean; heavy?: boolean; plural?: boolean; carried?: string; heldScale: number }> = {
   chip: { name: 'Chip', food: 15, bonus: 25, bonusName: 'Chip bonus', heldScale: 1.3 },
   pasty: { name: 'Pasty', food: 30, bonus: 60, bonusName: 'Pasty bonus', heldScale: 0.75 },
   crust: { name: 'Bread crust', food: 6, heldScale: 1 },
@@ -25,14 +26,14 @@ export const ITEM_KINDS: Record<ItemKind, { name: string; food?: number; bonus?:
   worm: { name: 'Lugworm', food: 8, heldScale: 1 },
   crab: { name: 'Shore crab', food: 14, bonus: 20, bonusName: 'Crab bonus', heldScale: 0.8 },
   sandwich: { name: 'Photographer’s sandwich', food: 25, bonus: 45, bonusName: 'Sandwich bonus', heldScale: 0.7 },
-  tin: { name: 'Tobacco tin', mission: true, heldScale: 0.6 },
+  tin: { name: 'Tobacco tin', mission: true, carried: 'a tin', heldScale: 0.6 },
   annex: { name: 'Annex A', mission: true, heldScale: 0.5 },
   lid: { name: 'Sardine-tin lid', shiny: true, heldScale: 0.7 },
   // File 4: a brass wheel from S-197's cipher machine (heavy: walked, or hopped, or flown slowly), and a potato.
-  wheel: { name: 'Cipher wheel', mission: true, heavy: true, heldScale: 0.75 },
+  wheel: { name: 'Cipher wheel', mission: true, heavy: true, carried: 'a cipher wheel', heldScale: 0.75 },
   potato: { name: 'Potato', food: 10, bonus: 15, bonusName: 'Soviet Navy potato', heldScale: 0.8 },
   // File 5: the week's post to Rostock, on microfilm, in a brass canister on a dachshund's collar.
-  film: { name: 'Microfilm canister', mission: true, shiny: true, heldScale: 0.9 },
+  film: { name: 'Microfilm canister', mission: true, shiny: true, carried: 'a canister', heldScale: 0.9 },
   // File 6: Private Borovsky's leave warrant, signed by the Marshal, from the Colonel's in-tray.
   // (W-1: named 'Leave warrant', its prompts read as orders: "Leave warrant nearby", "Set down leave warrant".)
   warrant: { name: 'Warrant', mission: true, heldScale: 0.5 },
@@ -44,7 +45,7 @@ export const ITEM_KINDS: Record<ItemKind, { name: string; food?: number; bonus?:
   biscuit: { name: 'Tea biscuit', food: 8, heldScale: 0.9 },
   // File 7: Mr Tozer's chips, in a page of the tide table, for a gull of the Baltic Fleet (the file's own: carried and
   // given, never eaten by the one who carries them).
-  chips: { name: 'Chips in newspaper', mission: true, plural: true, heldScale: 0.8 },
+  chips: { name: 'Chips in newspaper', mission: true, plural: true, carried: 'chips in newspaper', heldScale: 0.8 },
   // File 8: the garrison's file on the operative, in a buff folder tied with string, from the archivist's table.
   dossier: { name: 'File', mission: true, heldScale: 0.5 },
   // (sitting, D174) File 1's second sitting: the courier's own copy of his dispatch.
@@ -55,6 +56,8 @@ export class Item {
   readonly kind: ItemKind;
   readonly name: string;
   readonly isMission: boolean;
+  /** What the status plate calls it in the beak (ITEM_KINDS.carried): "papers" unless the kind says. */
+  readonly carried: string;
   readonly isFood: boolean;
   /** Catches the light: a spotter's glass goes to it (spotter.ts). */
   readonly shiny: boolean;
@@ -98,6 +101,7 @@ export class Item {
     this.kind = kind;
     this.name = k.name;
     this.isMission = !!k.mission;
+    this.carried = k.carried ?? 'papers';
     this.isFood = !k.mission && k.food !== undefined;
     this.shiny = !!k.shiny;
     this.heavy = !!k.heavy;

@@ -2149,6 +2149,7 @@ export abstract class Mission implements GullHost, GuardHost {
     }
     return {
       papers: !!it?.isMission,
+      carrying: it?.isMission ? it.carried : undefined,
       inCordon,
       hovering,
       zoneLabel,
