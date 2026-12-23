@@ -254,6 +254,12 @@ export const PATH_CLEAR = 3.6;
 export const PATH_UNDER = 0.06;
 /** Gull Britannia: (roads) a road's or a path's edge standing this far (m) over the ground beside it has a face drawn down. */
 const FACE_DROP_M = 0.12;
+/**
+ * Gull Britannia: (hollows) earth does not stand upright: a face over this (m) down the edge of a road or path on the
+ * towns' grid is a rubble retaining wall, wherever the road began. In the country's colours the wall under Swannaton
+ * Road's hairpin, 3.3 m high over Warfleet Road, was a flat sheet of brown.
+ */
+const EARTH_FACE_M = 0.9;
 // Gull Britannia: (the lead) `clearTar` leaves a point that is over a road's level by less than this (m): two roads that
 // meet on one level differ by a centimetre or two from sample to sample, and that is not earth on the tar.
 const CLEAR_TAR_M = 0.03;
@@ -286,6 +292,10 @@ const STRIP_HELD_M = 0.1;
 const STRIP_FREE_M = 1.5;
 /** Gull Britannia: (roads) a road's corridor yields to another road's own strip: this far (m) is added to its distance. */
 const CORRIDOR_TIER = 1000;
+/** Gull Britannia: (hollows) a footpath has the ground under its own strip this far (m) beyond a road's. */
+const PATH_OFF_ROAD_M = 1.5;
+/** Gull Britannia: (hollows) ... and there its own ground is this far (m) beyond its edge, so that a point is never a whole cell from it. */
+const PATH_OWN_M = 2.2;
 /** Gull Britannia: (roads) the narrowest pavement drawn (m): an old street's footway between the kerb and the house fronts. */
 export const MIN_PAVEMENT_M = 0.8;
 /** Gull Britannia: (roads) a carriageway is narrowed to the house fronts no further than this either side of its line (m). */
@@ -2179,6 +2189,8 @@ export class RoadNetwork {
     if (!t) return values;
     const out = new Float32Array(values);
     const best = new Float32Array(values.length).fill(Infinity);
+    // Gull Britannia: (hollows) how far each point is beyond the nearest road's strip (m; 0 under it).
+    const clearOf = new Float32Array(values.length).fill(Infinity);
     const S = ROAD_STYLE;
     for (const p of this.profiles) {
       if (!p.carved || p.c === 'f') continue;
@@ -2209,6 +2221,7 @@ export class RoadNetwork {
             // the lower road's level beside it).
             const d = Math.hypot(along, lat) + (kw || lat <= p.w + p.pave + OWN_M ? 0 : CORRIDOR_TIER);
             const v = j * t.nx + i;
+            clearOf[v] = Math.min(clearOf[v]!, Math.max(0, lat - p.w - p.pave));
             // Gull Britannia: (warfleet) on its walls the road leaves the ground alone (the lower road's under the arch is
             // the lower road's), but for a bank over its tar, which is cut; where the wedge between it and Weeke Hill is
             // shallow, that side is made ground.
@@ -2285,8 +2298,10 @@ export class RoadNetwork {
             // the ground is only lowered under the path; beyond every road's, the path's bench.
             // Gull Britannia: (ways; the owner, 16 Dec 2026: "Please check every path") Kingswear's paths too lie on a bench:
             // lowering the ground under them only, they stood on faces up to a metre over their slopes for 2 km.
-            const own = lat <= p.w + 1;
-            if (best[v]! < CORRIDOR_TIER || (!own && best[v]! < Infinity)) {
+            const own = lat <= p.w + (clearOf[v]! > PATH_OFF_ROAD_M ? PATH_OWN_M : 1);
+            // Gull Britannia: (hollows) and beyond the road's strip by PATH_OFF_ROAD_M, the path's: up a bank from the road's
+            // edge its strip leaned over the 3 m shelf of the road's own ground as a slab 3.2 m in the air (Above Town).
+            if ((best[v]! < CORRIDOR_TIER && !(own && clearOf[v]! > PATH_OFF_ROAD_M)) || (!own && best[v]! < Infinity)) {
               out[v] = Math.min(out[v]!, p.h[k]! - PATH_UNDER);
               continue;
             }
@@ -2459,7 +2474,7 @@ export class RoadNetwork {
      * `top(k)` (on the line's level, before `cross`), where `use` holds. Where the strip is draped it is a battered bank
      * out to the drawn ground (DRAPE_BATTER); elsewhere an upright face to `foot(k)` as before.
      */
-    const face = (p: Profile, k0: number, k1: number, off: (k: number) => number, top: (k: number) => number, foot: (k: number) => number, colour: number[], kd: number, side: number, use?: (k: number) => boolean, step?: (k: number) => boolean) => {
+    const face = (p: Profile, k0: number, k1: number, off: (k: number) => number, top: (k: number) => number, foot: (k: number) => number, colour: number[] | ((k: number) => number[]), kd: number | ((k: number) => number), side: number, use?: (k: number) => boolean, step?: (k: number) => boolean) => {
       const outs = new Map<number, number>();
       const out = (k: number) => {
         const o = off(k);
@@ -2485,7 +2500,7 @@ export class RoadNetwork {
         return g - DRAPE_SINK - this.cross(p, k, o2);
       };
       const d = p.drape;
-      if (d) strip(p, k0, k1, out, off, bottom, top, (k) => (d[k] ? TURF : colour), (k) => (d[k] ? KIND.bank : kd), side, use, step);
+      if (d) strip(p, k0, k1, out, off, bottom, top, (k) => (d[k] ? TURF : typeof colour === 'function' ? colour(k) : colour), (k) => (d[k] ? KIND.bank : typeof kd === 'function' ? kd(k) : kd), side, use, step);
       else strip(p, k0, k1, out, off, bottom, top, colour, kd, side, use, step);
     };
     /**
@@ -2526,18 +2541,43 @@ export class RoadNetwork {
         buf = tiles.get(key) ?? { pos: [], col: [], road: [], kind: [], idx: [] };
         tiles.set(key, buf);
         /**
-         * Gull Britannia: (hollows) the whole steps (k to k + 1) on which a face is drawn down the edge at `off`: where the
-         * edge stands over the ground at either end of the step (`stands`) or half way along it, and `may`. Drawn only
-         * between two samples that both stood over it, a face stopped up to 3 m short of where its edge met the ground,
-         * and an edge that stood over it at one sample had none.
+         * Gull Britannia: (hollows) a face down a strip's edge at lateral offset `off` (+ left): the whole steps (k to
+         * k + 1) it is drawn on, where the edge stands over the ground by `min` m or more at either end of the step or half
+         * way along it, and `may`; and its foot, under the lowest ground of the half steps either side of a sample. Drawn
+         * only between two samples that both stood over the ground, a face stopped up to 3 m short of where its edge met it,
+         * an edge that stood over it at one sample had none, and one read at the samples alone hung over a dip between them.
          */
-        const faced = (stands: (k: number) => boolean, off: (k: number) => number, may: (k: number) => boolean) => (k: number): boolean => {
-          if (k + 1 >= N || !may(k)) return false;
-          if (stands(k) || stands(k + 1)) return true;
-          if (p.drape?.[k] || p.drape?.[k + 1]) return false;
-          const o = (off(k) + off(k + 1)) / 2;
-          const at = (a: Float64Array) => (a[k]! + a[k + 1]!) / 2;
-          return at(p.h) - ground(at(p.e) - at(p.dn) * o * 1.03, at(p.n) + at(p.de) * o * 1.03) > FACE_DROP_M;
+        const faced = (off: (k: number) => number, at: (k: number) => number, min: (k: number) => number, may: (k: number) => boolean) => {
+          const mids = new Map<number, number>();
+          /** The ground beside the edge half way from k to k + 1, and there the edge's own height over it. */
+          const mid = (k: number): number => {
+            let g = mids.get(k);
+            if (g === undefined) {
+              const o = ((off(k) + off(k + 1)) / 2) * 1.05;
+              g = ground((p.e[k]! + p.e[k + 1]!) / 2 - ((p.dn[k]! + p.dn[k + 1]!) / 2) * o, (p.n[k]! + p.n[k + 1]!) / 2 + ((p.de[k]! + p.de[k + 1]!) / 2) * o);
+              mids.set(k, g);
+            }
+            return g;
+          };
+          const ends = new Map<number, number>();
+          const end = (k: number): number => {
+            let g = ends.get(k);
+            if (g === undefined) ends.set(k, (g = at(k)));
+            return g;
+          };
+          const top = (k: number) => p.h[k]! + this.cross(p, k, off(k));
+          const step = (k: number): boolean => {
+            if (k + 1 >= N || !may(k)) return false;
+            if (top(k) - end(k) > min(k) || top(k + 1) - end(k + 1) > min(k + 1)) return true;
+            return !p.drape?.[k] && !p.drape?.[k + 1] && (top(k) + top(k + 1)) / 2 - mid(k) > min(k);
+          };
+          const foot = (k: number): number => {
+            let g = Math.min(end(k), top(k));
+            // Half way along a step the face's foot is the mean of its two samples': each is as low as the ground there.
+            if (!p.drape?.[k]) for (const m of [k - 1, k]) if (m >= 0 && m + 1 < N && step(m)) g = Math.min(g, mid(m));
+            return g;
+          };
+          return { step, foot, end, top };
         };
         if (path) {
           // Gull Britannia (roads): not where it crosses a carriageway. Today's map draws a footway across the road at
@@ -2594,10 +2634,11 @@ export class RoadNetwork {
           // 4 m ground can follow, floated with nothing under its edge (by up to 3 m in the castle's woods).
           for (const side of [-1, 1]) {
             const edge = side * p.w;
-            const foot = (k: number) => ground(p.e[k]! - p.dn[k]! * edge * 1.15, p.n[k]! + p.de[k]! * edge * 1.15);
-            // Gull Britannia: (ways) the face's foot is the ground's, whatever the strip's cross-fall (`cross`, added in strip()).
             const c = (k: number) => this.cross(p, k, edge);
-            strip(p, k0, k1, edge, edge, (k) => Math.min(foot(k), p.h[k]! + c(k)) - 0.3 - c(k), h, town ? WALL : BANK, town ? KIND.wall : KIND.bank, side, undefined, faced((k) => !crossing(k) && p.h[k]! + c(k) - foot(k) > FACE_DROP_M, () => edge, (k) => piece(k)));
+            // Gull Britannia: (ways) the face's foot is the ground's, whatever the strip's cross-fall (`cross`, added in strip()).
+            const f = faced(() => edge, (k) => ground(p.e[k]! - p.dn[k]! * edge * 1.15, p.n[k]! + p.de[k]! * edge * 1.15), () => FACE_DROP_M, piece);
+            const stone = (k: number) => town || f.top(k) - f.end(k) > EARTH_FACE_M;
+            strip(p, k0, k1, edge, edge, (k) => f.foot(k) - 0.3 - c(k), h, (k) => (stone(k) ? WALL : BANK), (k) => (stone(k) ? KIND.wall : KIND.bank), side, undefined, f.step);
           }
           continue;
         }
@@ -2637,6 +2678,15 @@ export class RoadNetwork {
             strip(p, k0, k1, edge, edge, h, up, KERB, KIND.kerb, -side, kerbed, plain);
             strip(p, k0, k1, edge, back, up, up, PAVING, KIND.pavement, undefined, kerbed, plain);
             if (!low) face(p, k0, k1, back, up, (k) => Math.min(ground(p.e[k]! - p.dn[k]! * back(k), p.n[k]! + p.de[k]! * back(k)), p.h[k]! + this.cross(p, k, back(k))) - 0.4 - this.cross(p, k, back(k)), p.carved ? WALL : BANK, KIND.wall, side, kerbed, plain);
+            // Gull Britannia: (hollows) and its two ends, at a junction's mouth or a gap: the kerb was open there, a hand of
+            // flags in the air with the ground seen under it.
+            const walked = (k: number) => k >= 0 && k + 1 < N && kerbed(k) && kerbed(k + 1) && plain(k);
+            for (let k = k0; k <= (k1 === N - 1 ? k1 : k1 - 1); k++) {
+              if (p.open || walked(k - 1) === walked(k) || aproned(k - 1) || aproned(k)) continue;
+              const m = (edge(k) + back(k)) / 2;
+              const g = Math.min(...[edge(k), m, back(k)].map((o) => ground(p.e[k]! - p.dn[k]! * o, p.n[k]! + p.de[k]! * o)), h(k)) - 0.2;
+              cap(p, k, edge(k), back(k), g, up(k), KERB, KIND.kerb, walked(k) ? -1 : 1);
+            }
           }
           if (p.apron.some((a) => a !== 0 && a > 0 === side > 0)) {
             // Gull Britannia: the apron, tar at the carriageway's level out past the cars' noses, and a wall down from
@@ -2675,7 +2725,9 @@ export class RoadNetwork {
             // Gull Britannia: (platforms) on a draped road also the sample either side of a gap in the pavement: the pavement
             // and its bank stop a whole step short of where this bank starts, and a benched lane stood over the gap on nothing.
             const open = (k: number) => !kerbed(k) || (!!p.drape?.[k] && ((k > 0 && !kerbed(k - 1)) || (k + 1 < N && !kerbed(k + 1))));
-            face(p, k0, k1, edge, h, (k) => Math.min(foot(k), p.h[k]! + c(k)) - 0.3 - c(k), town ? WALL : BANK, town ? KIND.wall : KIND.bank, side, undefined, faced((k) => !p.raised?.[k] && (p.pave <= 0 || open(k)) && p.h[k]! + c(k) - foot(k) > (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DROP_M), edge, (k) => plain(k) && !(p.raised?.[k] && p.raised[k + 1]) && !(p.pave > 0 && kerbed(k) && kerbed(k + 1))));
+const f = faced(edge, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DROP_M), (k) => plain(k) && !(p.raised?.[k] && p.raised[k + 1]) && (p.pave <= 0 || open(k) || open(k + 1)));
+            const stone = (k: number) => town || f.top(k) - f.end(k) > EARTH_FACE_M;
+            face(p, k0, k1, edge, h, (k) => f.foot(k) - 0.3 - c(k), (k) => (stone(k) ? WALL : BANK), (k) => (stone(k) ? KIND.wall : KIND.bank), side, undefined, f.step);
           }
           // Gull Britannia: (roads) at low detail a pavement's back is still drawn where it stands well over the ground.
           if (p.pave > 0 && low) {
