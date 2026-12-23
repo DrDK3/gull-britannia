@@ -88,8 +88,8 @@ function k6(k: Kit): void {
     // The fascia under the pediment: TELEPHONE in white on a dark panel; the boss (a plain crown panel) above it.
     bars.push(new THREE.BoxGeometry(0.62, 0.11, 0.02).translate(0, 2.14, -s / 2 - 0.004));
     for (const g of bars) k.add('body', g.applyMatrix4(m).translate(0, 0, k.z(k.L / 2)), red);
-    k.add('black', new THREE.BoxGeometry(0.5, 0.08, 0.02).translate(0, 2.14, -s / 2 - 0.012).applyMatrix4(m).translate(0, 0, k.z(k.L / 2)));
-    if (!k.far) k.add('white', new THREE.BoxGeometry(0.4, 0.035, 0.02).translate(0, 2.14, -s / 2 - 0.016).applyMatrix4(m).translate(0, 0, k.z(k.L / 2)));
+    // Gull Britannia: (waterside) the opal head: its word is the dressing's (`kioskGlass`, src/render/dressing/build.ts).
+    k.add('white', new THREE.BoxGeometry(0.54, 0.09, 0.02).translate(0, 2.14, -s / 2 - 0.012).applyMatrix4(m).translate(0, 0, k.z(k.L / 2)));
     // The segmental pediment over each face, and the plain boss in it.
     k.add('body', new THREE.CylinderGeometry(0.46, 0.46, 0.06, k.far ? 6 : 12, 1, false, -Math.PI / 2 + 0.55, Math.PI - 1.1).rotateX(Math.PI / 2).translate(0, 1.98, -s / 2 + 0.02).applyMatrix4(m).translate(0, 0, k.z(k.L / 2)), red);
     if (!k.far) k.add('body', new THREE.SphereGeometry(0.06, 6, 4).scale(1, 1, 0.4).translate(0, 2.34, -s / 2 - 0.0).applyMatrix4(m).translate(0, 0, k.z(k.L / 2)), red);

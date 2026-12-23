@@ -1,4 +1,5 @@
 import type { LandmarkSpec } from '../landmarks';
+import { BOATHOUSE_LANDMARK } from './boathouse'; // Gull Britannia: (waterside, O-41)
 import { churchDetails } from './churches'; // Gull Britannia: (churches)
 
 /**
@@ -12,6 +13,7 @@ const W = { none: 0, tall: 2 } as const;
 const SLATE = 0x4a4743;
 
 export const KINGSWEAR_LANDMARKS: LandmarkSpec[] = [
+  BOATHOUSE_LANDMARK,
   {
     // The 25-inch sheet of about 1904 letters "Methodist Chapel (Wesleyan)" against this footprint, which stands between
     // Lower Contour Road and Wood Lane at their foot with its gable end to the junction (the building beside the

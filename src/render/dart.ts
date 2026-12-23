@@ -68,7 +68,8 @@ import { fillBehindQuays, type QuayWall } from '../sim/env/quays';
 import { RoadNetwork } from './roads';
 import { layKingswearFormation } from './layout67/kingswearFormation'; // Gull Britannia (kingswear3)
 import { railBedMask } from './layout67/railBed'; // Gull Britannia (ways)
-import { buildRdycClub, buildRdycPines, buildRdycPontoonGear, rdycForeshore, rdycKeepOut, rdycPlatformAt, type RdycClub } from './rdyc';
+import { buildRdycClub, buildRdycPines, buildRdycPontoonGear, rdycForeshore, rdycKeepOut, rdycPlatformAt, rdycTerraceAt, type RdycClub } from './rdyc';
+import { SHORE_SLIPS, cutShoreSlips, onBoathouseHard, onSlip, slipFall, wallsOpened } from './shoreSlips'; // Gull Britannia: (waterside)
 import { buildRoyalDart, passengerPierAsDrawn, type RoyalDart } from './royalDart';
 import { MASK_MARGIN_M } from './water';
 import { RIVER_WALL_ODN, TIDAL_MIN_M, faceGround, faceProfile, fitBuilding, hash01, onRiverWall, perched, wallInTide, type Surfaces } from './fabric/streetFit';
@@ -372,6 +373,8 @@ export class DartScene {
     if (input.town && floatBed) {
       const values = Float32Array.from(input.town.values);
       layBoatFloat(input.town.spec, values, floatBed);
+      // Gull Britannia: (waterside, O-41) the ground under Kingswear's three small slips, last of all (./shoreSlips.ts).
+      cutShoreSlips(input.town.spec, values, (e, n) => rdycTerraceAt(e, n) !== undefined || onBoathouseHard(e, n));
       input = { ...input, town: { ...input.town, values } };
     }
     this.input = input;
@@ -401,7 +404,7 @@ export class DartScene {
     }
     this.buildTerrain();
     if (input.quays?.length) {
-      this.fixed.add(quayMesh(input.quays));
+      this.fixed.add(quayMesh(wallsOpened(input.quays))); // Gull Britannia: (waterside) open where the boat house's slip goes through
       // The Boatfloat's railings, ladders, slip, steps, bridge and small boats (src/render/boatfloat.ts). Its four
       // walls are the plan's, among the town's quay walls (src/app/geoLoader.ts `townQuays`); a town without them (a
       // test's stand-in) has no Boat Float.
@@ -1836,6 +1839,21 @@ export class DartScene {
           }
         }
       }
+    }
+    // Gull Britannia: (waterside, O-41) Kingswear's three small slips of 1904, in the same stone (./shoreSlips.ts).
+    for (const p of SHORE_SLIPS) {
+      const base = pos.length / 3;
+      p.fall.forEach(([s], k) => {
+        for (const side of [-1, 1]) {
+          const [e, n] = onSlip(p, s, p.half * side);
+          pos.push(e, slipFall(p, s), -n);
+          slip.push(s, p.half * side, p.half);
+        }
+        if (k > 0) {
+          const i0 = base + (k - 1) * 2;
+          idx.push(i0, i0 + 2, i0 + 1, i0 + 1, i0 + 2, i0 + 3);
+        }
+      });
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
