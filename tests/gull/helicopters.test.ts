@@ -23,7 +23,7 @@ import { JET_POLICY, Jets } from '../../src/gull/game/jets';
 import type { MoverContext, MoverEvent } from '../../src/gull/game/movers';
 import { hasBeat } from '../../src/gull/game/story';
 import { v3, type V3, type World } from '../../src/gull/game/world';
-import { HELI_PARTS, HELI_YELLOW, heliGeometry, heliSkin, rotorGeometry } from '../../src/gull/view/heliModels';
+import { HELI_PARTS, HELI_YELLOW, heliFar, heliGeometry, heliModel, heliSkin, rotorFar, rotorGeometry, tailRotorGeometry } from '../../src/gull/view/heliModels';
 import { MARK_RED, MARK_WHITE } from '../../src/gull/view/skin';
 import { decodeGridPlanes } from '../../src/sim/geo/pack';
 import { DT, Pilot } from './pilot';
@@ -115,8 +115,8 @@ describe('the Air Regiment’s helicopters: the machines of June 1967', () => {
         z0 = Math.min(z0, z);
         z1 = Math.max(z1, z);
         y0 = Math.min(y0, y);
-        // The body's width, apart from wings, wheels on their legs and the tailplane.
-        if (y > -t.belly + 0.9 && y < 0.3 && Math.abs(z) < t.nose * 0.6) xm = Math.max(xm, Math.abs(x));
+        // The body's width, apart from wings, wheels on their legs (which splay out at the main wheels' station) and the tailplane.
+        if (y > -t.belly + 0.9 && y < 0.3 && Math.abs(z) < t.nose * 0.6 && (z < 0.2 || z > 1.4)) xm = Math.max(xm, Math.abs(x));
         // Whatever is under the blades' sweep, the mast apart.
         if (Math.hypot(x, z) < R && Math.hypot(x, z - HELI_PARTS[id].mains[0]!.z) > 0.4) underBlades = Math.max(underBlades, y);
       }
@@ -127,19 +127,34 @@ describe('the Air Regiment’s helicopters: the machines of June 1967', () => {
       expect(y0, `${id} wheels`).toBeLessThan(-t.belly + 0.12);
       if (id !== 'mi6') expect(xm, `${id} width`).toBeLessThan(t.halfWidth + 0.12);
       expect(underBlades, `${id}: ${underBlades.toFixed(2)} under blades at ${lowestHub.toFixed(2)}`).toBeLessThan(lowestHub - 0.2);
-      expect(pos.count / 3, `${id} triangles`).toBeLessThan(6000);
-      // The rotor is its diameter across and flat.
-      const rp = rotorGeometry(R, t.blades, HELI_PARTS[id].chord).getAttribute('position');
+      // The whole machine near to (body, glass, rotors) within its 14,000 triangles, and the plain one a tenth of it.
+      const { chord, cone, mains, tail: tr } = HELI_PARTS[id];
+      const count = (q: THREE.BufferGeometry) => q.getAttribute('position').count / 3;
+      const glass = heliModel(id, '27').glass;
+      const near = count(g) + count(glass) + mains.length * count(rotorGeometry(R, t.blades, chord, cone)) + (tr ? count(tailRotorGeometry(tr.r, tr.blades, tr.chord)) : 0);
+      expect(count(glass), `${id} glass`).toBeGreaterThan(200);
+      expect(near, `${id} triangles`).toBeLessThan(14_000);
+      expect(count(heliFar(id)) + mains.length * count(rotorFar(R, t.blades, chord, cone)), `${id} far`).toBeLessThan(1000);
+      // The plain one is the same size, so nothing jumps where the two change over.
+      const box = (q: THREE.BufferGeometry) => new THREE.Box3().setFromBufferAttribute(q.getAttribute('position') as THREE.BufferAttribute);
+      const [nb, fb] = [box(g), box(heliFar(id))];
+      expect(Math.abs(nb.min.z - fb.min.z), `${id} far nose`).toBeLessThan(0.3);
+      expect(Math.abs(nb.max.z - fb.max.z), `${id} far tail`).toBeLessThan(0.7);
+      expect(Math.abs(nb.min.y - fb.min.y), `${id} far wheels`).toBeLessThan(0.05);
+      // The rotor is its diameter across, and rides up at its tips no further than what strikes a gull reaches.
+      const rp = rotorGeometry(R, t.blades, chord, cone).getAttribute('position');
       let far = 0;
       for (let i = 0; i < rp.count; i++) {
         far = Math.max(far, Math.hypot(rp.getX(i), rp.getZ(i)));
-        expect(Math.abs(rp.getY(i))).toBeLessThan(0.2);
+        const out = Math.hypot(rp.getX(i), rp.getZ(i));
+        expect(rp.getY(i)).toBeLessThan(t.slab);
+        // Under the hub's plane only the rods that tilt the blades, close in to the mast.
+        if (out > chord * 1.5) expect(rp.getY(i)).toBeGreaterThan(-0.2);
       }
       expect(far).toBeGreaterThan(R - 0.05);
       expect(far).toBeLessThan(R + 0.2);
       // A tail rotor for the two that have one, and it is clear of the main rotor's sweep or below it.
       expect(!!HELI_PARTS[id].tail).toBe(t.rotors === 1);
-      const tr = HELI_PARTS[id].tail;
       if (tr) expect(tr.z - tr.r > R || tr.y + tr.r < t.rotorUp - t.slab).toBe(true);
     }
   });

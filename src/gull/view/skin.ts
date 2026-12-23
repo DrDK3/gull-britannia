@@ -31,7 +31,17 @@ export interface Patch {
   pts: readonly (readonly [number, number])[];
   rgb: RGB;
   gloss?: number;
+  /** How thickly it is laid on (1, the default, covers; less lets the paint under it through: soot, dirt, a shadow); or that by the place in the frame, so that a stain thins to nothing at its edge. */
+  mix?: number | ((u: number, v: number) => number);
+  /**
+   * Laid over the skin this thick (m) instead of cut into it: for a line or a stain, which needs no clean edge in the
+   * skin under it and so costs only its own triangles. Its corners are on the skin, `over` proud of it.
+   */
+  over?: number;
 }
+
+/** How thick a line laid over the skin is (m): under what the eye or the depth buffer can tell from paint near to. */
+export const LAID = 0.004;
 
 /** A vertex on its way through the knife: u, v, then position, colour, normal, gloss. */
 type Vert = number[];
@@ -40,6 +50,7 @@ const P = 2;
 const C = 5;
 const N = 8;
 const G = 11;
+const D = 12;
 
 /** The part of a convex polygon on the left of the line a→b (`keep` 1) or on its right (−1). */
 function half(poly: readonly Vert[], ax: number, ay: number, bx: number, by: number, keep: 1 | -1): Vert[] {
@@ -58,6 +69,23 @@ function half(poly: readonly Vert[], ax: number, ay: number, bx: number, by: num
   return out;
 }
 
+/** The part of a convex polygon in front of the paint's back plane (`keep` 1) or behind it (−1). */
+function beyond(poly: readonly Vert[], keep: 1 | -1): Vert[] {
+  if (poly.every((p) => keep * p[D]! >= 0)) return poly.slice();
+  if (poly.every((p) => keep * p[D]! <= 0)) return [];
+  const out: Vert[] = [];
+  for (let i = 0; i < poly.length; i++) {
+    const p = poly[i]!;
+    const q = poly[(i + 1) % poly.length]!;
+    if (keep * p[D]! >= 0) out.push(p);
+    if (p[D]! * q[D]! < 0) {
+      const t = p[D]! / (p[D]! - q[D]!);
+      out.push(p.map((x, k) => x + (q[k]! - x) * t));
+    }
+  }
+  return out;
+}
+
 function area(poly: readonly Vert[]): number {
   let a = 0;
   for (let i = 0; i < poly.length; i++) {
@@ -66,6 +94,33 @@ function area(poly: readonly Vert[]): number {
     a += p[0]! * q[1]! - q[0]! * p[1]!;
   }
   return a / 2;
+}
+
+/** A piece with a patch's paint on it. */
+function coat(piece: readonly Vert[], c: Patch): Vert[] {
+  return piece.map((p) => {
+    const m = typeof c.mix === 'function' ? c.mix(p[U]!, p[U + 1]!) : (c.mix ?? 1);
+    const q = p.slice();
+    for (let k = 0; k < 3; k++) q[C + k] = p[C + k]! + (c.rgb[k]! - p[C + k]!) * m;
+    q[G] = p[G]! + ((c.gloss ?? 0) - p[G]!) * m;
+    return q;
+  });
+}
+
+/** What of a convex piece lies inside a patch's outline (anticlockwise). */
+function within(piece: Vert[], pts: Patch['pts']): Vert[] {
+  let rest = piece;
+  for (let e = 0; e < pts.length && rest.length > 2; e++) {
+    const [a, b] = [pts[e]!, pts[(e + 1) % pts.length]!];
+    rest = half(rest, a[0], a[1], b[0], b[1], 1);
+  }
+  return rest;
+}
+
+/** A piece lifted `by` metres off the skin, along its normals. */
+function lift(piece: Vert[], by: number): Vert[] {
+  for (const q of piece) for (let k = 0; k < 3; k++) q[P + k] = q[P + k]! + q[N + k]! * by;
+  return piece;
 }
 
 /** Slivers smaller than this (m²) are dropped: a third of a square millimetre. */
@@ -113,12 +168,34 @@ export function paint(s: Skin, f: Frame, patches: readonly Patch[], depth = 1, i
       tri.push([
         x * f.u.x + y * f.u.y + z * f.u.z, x * f.v.x + y * f.v.y + z * f.v.z,
         pos0[i]!, pos0[i + 1]!, pos0[i + 2]!, col0[i]!, col0[i + 1]!, col0[i + 2]!,
-        nor0?.[i] ?? 0, nor0?.[i + 1] ?? 0, nor0?.[i + 2] ?? 0, gloss0?.[i / 3] ?? 0,
+        nor0?.[i] ?? 0, nor0?.[i + 1] ?? 0, nor0?.[i + 2] ?? 0, gloss0?.[i / 3] ?? 0, x * n.x + y * n.y + z * n.z + depth,
       ]);
     }
-    let pieces: Vert[][] = [tri];
-    if (front > -depth && Math.abs(area(tri)) > SLIVER) {
-      for (const c of cuts) {
+    // Which patches could touch it: a triangle none of them reaches stays whole.
+    const [us, vs] = [tri.map((p) => p[U]!), tri.map((p) => p[U + 1]!)];
+    const [u0, u1, v0, v1] = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)];
+    const near = front > -depth && Math.abs(area(tri)) > SLIVER ? cuts.filter((c) => u1 > c.x0 && u0 < c.x1 && v1 > c.y0 && v0 < c.y1) : [];
+    if (!near.length) {
+      put(s, tri);
+      continue;
+    }
+    // Nothing but lines laid over it: the triangle stays whole under them.
+    if (near.every((c) => c.over)) {
+      put(s, tri);
+      const top = beyond(tri, 1);
+      for (const c of near) {
+        const rest = within(top, c.pts);
+        if (rest.length > 2 && Math.abs(area(rest)) > SLIVER) put(s, lift(coat(rest, c), c.over!));
+      }
+      continue;
+    }
+    // What lies behind the plane is the body's other side: cut off at the plane, and left as it is.
+    const behind = beyond(tri, -1);
+    const laid: Vert[][] = [];
+    let pieces: Vert[][] = behind.length > 2 ? [beyond(tri, 1)] : [tri];
+    if (behind.length > 2) put(s, behind);
+    if (pieces[0]!.length > 2) {
+      for (const c of near) {
         const next: Vert[][] = [];
         for (const piece of pieces) {
           let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity];
@@ -145,21 +222,19 @@ export function paint(s: Skin, f: Frame, patches: readonly Patch[], depth = 1, i
             next.push(piece); // missed it after all: left whole
             continue;
           }
+          if (c.over) {
+            next.push(piece);
+            laid.push(lift(coat(rest, c), c.over));
+            continue;
+          }
           next.push(...off);
           if (into) put(into, rest, c);
-          else next.push(rest.map((p) => {
-            const q = p.slice();
-            q[C] = c.rgb[0];
-            q[C + 1] = c.rgb[1];
-            q[C + 2] = c.rgb[2];
-            q[G] = c.gloss ?? 0;
-            return q;
-          }));
+          else next.push(coat(rest, c));
         }
         pieces = next;
       }
     }
-    for (const p of pieces) put(s, p);
+    for (const p of [...pieces, ...laid]) if (p.length > 2) put(s, p);
   }
 }
 
@@ -186,14 +261,12 @@ export function starPatches(r: number): Patch[] {
     const q = (i % 2 === 0 ? 1 : 0.4) * k;
     return [Math.sin(a) * q, Math.cos(a) * q] as const;
   });
-  const [inner, outer] = [ring(r), ring(r * 1.25)];
-  const out: Patch[] = [];
-  for (let i = 0; i < 10; i++) {
-    const j = (i + 1) % 10;
-    out.push({ pts: [[0, 0], inner[i]!, inner[j]!], rgb: RED });
-    out.push({ pts: [inner[i]!, outer[i]!, outer[j]!, inner[j]!], rgb: WHITE });
-  }
-  return out;
+  // The white star first, then the red one over it: each a pentagon and its five points.
+  return [[r * 1.25, WHITE] as const, [r, RED] as const].flatMap(([k, rgb]) => {
+    const p = ring(k);
+    const at = (i: number) => p[i % 10]!;
+    return [{ pts: [at(1), at(3), at(5), at(7), at(9)], rgb }, ...[0, 2, 4, 6, 8].map((i) => ({ pts: [at(i + 9), at(i), at(i + 1)], rgb }))];
+  });
 }
 
 /** A number stencilled `h` m high, its middle at the frame's: a stroke for every segment of each digit. */
