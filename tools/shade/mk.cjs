@@ -12,6 +12,7 @@ const page = `Object.assign(window.S, {
   async cam2(p, t) {
     const g = S.g, v = g.view;
     g.frozen = true;
+    for (const q of [p, t]) if (typeof q[2] === 'string') q[2] = g.mission.world.footAt(q[0], q[1]) + +q[2];
     v.setDynamicScale(1);
     v.freeCamera(p, t);
     const d = v.dart;
@@ -29,7 +30,8 @@ const VIEWS = {
   cliff_near: [566, -722, 9, 530, -712, 9],
   cliff_blackstone: [700, -940, 16, 560, -900, 14],
   kettle_side: [640, -520, 14, 760, -470, 16],
-  wood_floor: [470, -735, 20, 440, -715, 21],
+  // (a height in quotes is over what is drawn there)
+  wood_floor: [505, -668, '9', 470, -662, '0'],
   memorial_engine: [-350, 485, 12, -375, 462, 3],
   newcomen_shards: [-352, 474, 7, -362, 462, 3],
   engine_east: [-344, 470, 6.2, -361, 471, 4.6],
@@ -56,7 +58,7 @@ const steps = [
 ];
 for (const k of names) {
   const v = VIEWS[k];
-  const cam = `S.cam2([${v.slice(0, 3)}], [${v.slice(3)}])`;
+  const cam = `S.cam2(${JSON.stringify(v.slice(0, 3))}, ${JSON.stringify(v.slice(3))})`;
   steps.push({ eval: cam, shot: k });
   if (terms) for (const [t, [on, off]] of Object.entries(TERMS)) steps.push({ eval: on }, { eval: cam, shot: `${k}__${t}` }, { eval: off });
 }

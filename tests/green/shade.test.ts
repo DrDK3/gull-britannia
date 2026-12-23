@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { rockFacet, coastRockMaterial } from '../../src/render/coastRocks';
-import { LITTER, litterShare } from '../../src/render/green/ground';
+import { LITTER, litterLight, litterShare } from '../../src/render/green/ground';
 import { Kit, landmarkFor, type Extra } from '../../src/render/landmarks';
 import { Front, ccw } from '../../src/render/landmarks67/front';
 import { facingDir } from '../../src/render/landmarks';
@@ -10,24 +10,27 @@ import { realTownData } from '../fabric/realData';
 /** Gull Britannia (shade; review 9, Z-16 and Z-20): reports/agents/shade.md. Drawing only. */
 
 describe('wooded ground in shade (Z-16)', () => {
-  it('shows litter where no sun falls, more on the darker ground', () => {
-    expect(litterShare(0.02, 0)).toBeGreaterThan(0.7);
-    expect(litterShare(0.02, 0)).toBeGreaterThan(litterShare(0.05, 0));
+  it('shows litter on ground as dark as a wood\'s floor', () => {
+    for (const lum of [0, 0.02, 0.04]) expect(litterShare(lum)).toBe(1);
+    expect(litterShare(0.07)).toBeLessThan(litterShare(0.05));
   });
-  it('leaves sunlit ground, and ground that is not dark, as they were', () => {
-    // The day's sun is 3.9 / π = 1.24 of the albedo face on: at 81 degrees off it is still 0.2.
-    for (const cos of [0.17, 0.3, 0.6, 1]) expect(litterShare(0.02, (3.9 / Math.PI) * cos)).toBe(0);
-    for (const sun of [0, 0.5]) expect(litterShare(LITTER.from, sun)).toBe(0);
+  it('changes no field, lawn or paving, in the sun or out', () => {
+    // The lawns' two greens (greenGround) and the field's: 0.128 and up.
+    for (const lum of [LITTER.to, 0.128, 0.2, 0.5]) expect(litterShare(lum)).toBe(0);
   });
-  it('never makes shade lighter than the same ground in the sun', () => {
-    const lum = (c: readonly number[]) => 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
-    // The sky's light on level ground by day, over π (hemisphere 0.4 and environment 0.2 of a sky near white).
-    const sky = 0.6 / Math.PI;
-    for (const a of [0.015, 0.03, 0.05]) {
-      const shade = a * sky + litterShare(a, 0) * lum(LITTER.albedo) * 1.2 * sky;
-      const sun = a * sky + a * (3.9 / Math.PI) * 0.6;
-      expect(shade, `albedo ${a}`).toBeLessThan(sun * 1.35);
+  it('leaves ground in the sun alone, and no shadow brighter than the sunlit ground beside it', () => {
+    for (const sun of [0, 0.01, 0.05, 0.3]) {
+      expect(litterLight(0.05, sun, 1)).toBe(0);
+      expect(litterLight(0.05, sun, 0)).toBeLessThanOrEqual(sun);
     }
+    expect(litterLight(0.02, 0.1, 0)).toBe(0.02);
+  });
+  it('is a dark brown-green, darker than the boughs over it', () => {
+    const [r, g, b] = LITTER.albedo;
+    expect(r).toBeGreaterThan(g);
+    expect(g).toBeGreaterThan(b);
+    const oak = new THREE.Color().setHex(0x46562a, THREE.SRGBColorSpace);
+    expect(0.2126 * r + 0.7152 * g + 0.0722 * b).toBeLessThan(0.2126 * oak.r + 0.7152 * oak.g + 0.0722 * oak.b);
   });
 });
 
