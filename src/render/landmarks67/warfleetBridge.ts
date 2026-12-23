@@ -118,6 +118,9 @@ export function buildWarfleetBridge(b: BridgeRoad, plan: BridgePlan, ground: Gro
     const p = stationAt(b.p, b.s + dir * (R - 0.08));
     quad(kit, [at(p, -OUT, spring - 0.2), at(p, OUT, spring - 0.2), at(p, OUT, spring), at(p, -OUT, spring)], [-al[0] * dir, 0, -al[2] * dir], DRESSED);
     quad(kit, [at(p, -OUT, spring - 0.2), at(p, OUT, spring - 0.2), at(q, OUT, spring - 0.2), at(q, -OUT, spring - 0.2)], [0, -1, 0], DRESSED);
+    // (Its top laps 3 cm behind the barrel's foot, so no light shows between them, and its two ends are closed.)
+    quad(kit, [at(p, -OUT, spring), at(p, OUT, spring), at(q, OUT, spring + 0.03), at(q, -OUT, spring + 0.03)], [0, 1, 0], DRESSED);
+    for (const side of [-1, 1]) quad(kit, [at(p, side * OUT, spring - 0.2), at(q, side * OUT, spring - 0.2), at(q, side * OUT, spring), at(p, side * OUT, spring)], outward(q, side), DRESSED);
   }
   // The ring of voussoirs on each face, 5 cm proud, each stone a shade off the next.
   const RING = 0.45;

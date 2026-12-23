@@ -50,4 +50,11 @@ The map has a footpath along the uphill side of Warfleet Road from Weeke Hill's 
 off the hillside before the road was cut into it, so it hung 1 to 3 m over the road it borders, partly over the tar.
 The 1904 sheet draws a narrow strip there between the road and the house plots, with no hatching, wall or steps to say
 it was raised. The six-inch sheet of about 1960 is too small to say. It is laid as a plain footway, 0.08 m over the
-tar, along the road's edge. A raised pavement behind a wall (Devon has many) is possible, and nothing read here shows one.
+tar, along the road's edge.
+
+**One thing read here says otherwise.** Today's map data has a flight of steps 1.5 m long (source line 1040) from the road
+to this path at (-106, -442), by the end of Ravensbury Drive. Steps mean that the path there is above the road today, by
+something under a metre if they are ordinary ones. So a raised pavement behind a low wall (Devon has many) is quite
+possible, for that stretch or for all of it, and in 1904 it would have been drawn as the same two lines. The survey cannot
+settle it: its ground is held here at 4 m, too coarse to tell a wall from the slope. The plain footway was chosen because
+no source gives a height or a length for a wall. With the footway level, that flight is now a single low step.

@@ -19,7 +19,7 @@ const views = {
     ['lane_sw', cam(-34, -635.5, 7.6, -19.5, -620.5, 9)],
     ['lane_ne', cam(-5.5, -611, 4.6, -19.7, -620.7, 8.5)],
     // From the creek, a gull on the wing, and from the hill above.
-    ['creek', cam(22, -588, 9, -19, -620, 8)],
+    ['creek', cam(17, -597, 11, -19.7, -620.7, 9)],
     ['hill', cam(-48, -652, 26, -20, -620, 8)],
     // On the road itself, before the crossing.
     ['deck', cam(-33.6, -597, 16.2, -12, -631, 9.5)],
@@ -27,10 +27,11 @@ const views = {
   path: [
     ['path_air', cam(-70, -425, 40, -100, -443, 22)],
     ['path_road', cam(-62, -458.5, 23.5, -100, -440, 24)],
-    ['path_low', cam(-120, -450, 27, -85, -437, 25)],
+    ['path_low', cam(-101.5, -438.6, 27.5, -72, -463, 22.5)],
   ],
 };
-const steps = [{ eval: helper }, { eval: look }, { eval: "S.open('free', 'breeze'); S.sky(); 1" }];
+const hide = "const st = document.createElement('style'); st.textContent = '.gb-hudroot, .gb-guard, .gb-marker, .gb-distance, .gb-ring, [data-label], [data-hud] { visibility: hidden !important; }'; document.head.appendChild(st); 1";
+const steps = [{ eval: helper }, { eval: look }, { eval: "S.open('free', 'breeze'); S.sky(); 1" }, { eval: hide }];
 for (const [k, list] of Object.entries(views)) {
   if (only && !only.split(',').includes(k)) continue;
   for (const [name, ev] of list) steps.push({ eval: ev, wait: W, shot: `${p}_${name}` });
