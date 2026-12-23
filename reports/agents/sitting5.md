@@ -21,8 +21,8 @@ was **not** on the branch: a gull gets its breath back only in easy flying.
 
 The stranger takes 1.66 times as long as in the first sitting. The pilot takes 1.73 times the Padre's way and 1.46
 times the pasty's, **but only 1.01 times the gate's**, which was always the long quiet way. So "half as long again"
-holds against three of the first sitting's four ways and not against the fourth; against the pasty's it is just
-short. The stranger flew the last code on two starts, in `secondStarts5.test.ts`; the twenty were flown
+holds against two of the first sitting's four ways, is just short against the pasty's, and does not hold against the
+gate's. The stranger flew the last code on two starts, in `secondStarts5.test.ts`; the twenty were flown
 before section 3's second fault was mended, and do not meet it: they take the film while she eats.
 
 | File 6, first sitting | Finished | Time | Highest rung | Longest stand | Way |
@@ -71,7 +71,7 @@ The first sitting has no `coat`, and every branch reads it or `sitting === 2`.
 
 ## 4. What I ran
 
-- `npm run typecheck`: pass. `npm run build`: pass. ESLint: clean on `src/gull/game` and on every test file I changed; the
+- `npm run typecheck`: pass. `npm run build`: pass (before the last three small changes to the game; CI builds the final code). ESLint: clean on `src/gull/game` and on every test file I changed; the
   full `npm run lint`: pass.
 - One file at a time, on the final code, all passing: `secondStarts5` (3 tests, 377 s here), `strangerFinishes5` (1),
   `secondStarts3` (2), `tails` (3), `second` (19), `m5` (31), `m5pilot` (8), `m6pilot` (6). The first three had run past
