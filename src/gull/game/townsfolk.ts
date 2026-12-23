@@ -118,8 +118,11 @@ export interface TownsfolkInput {
   routeAt: (seg: number, s: number) => { e: number; n: number };
   /** Where a walker is on the pavement and the way they face (StreetLife.walkPlace). */
   walkAt: (w: WalkState, dt: number) => { e: number; n: number; de: number; dn: number };
-  /** Where someone on foot stands at (e, n) (m ODN): StreetLife.walkerFeet. */
-  feet: (e: number, n: number) => number;
+  /**
+   * Where someone on foot stands at (e, n) (m ODN): StreetLife.walkerFeet. `level` says which road is meant where one
+   * crosses over another (Castle Road's bridge at Warfleet): the one nearest `h`, or the one that runs along (de, dn).
+   */
+  feet: (e: number, n: number, level?: { h?: number; de?: number; dn?: number }) => number;
   seed?: number;
 }
 
@@ -960,14 +963,14 @@ export class Townsfolk implements MoverDriver {
    * ASIDE_ROOM_M, on the level with where they are (not a roof, a wall's top, a quay's edge or the water) and reached
    * without going under its hull. False where there is none (they squeeze by, as before).
    */
-  private stepAside(w: Walk, p: { e: number; n: number }, ue: number, un: number): boolean {
-    const here = this.o.feet(p.e, p.n);
+  private stepAside(w: Walk, p: { e: number; n: number; h: number }, ue: number, un: number): boolean {
+    const here = this.o.feet(p.e, p.n, p);
     let best: number | undefined;
     for (const hand of [1, -1]) {
       for (let k = 0.5; k <= ASIDE_MAX_M && (best === undefined || k < Math.abs(best)); k += 0.5) {
         const e = p.e - un * k * hand;
         const n = p.n + ue * k * hand;
-        if (Math.abs(this.o.feet(e, n) - here) > ASIDE_LEVEL_M + k / 6 || this.keepOut!(e, n, 0.25) === 2) break;
+        if (Math.abs(this.o.feet(e, n, { h: here }) - here) > ASIDE_LEVEL_M + k / 6 || this.keepOut!(e, n, 0.25) === 2) break;
         if (this.keepOut!(e, n, ASIDE_ROOM_M) === 0) {
           best = k * hand;
           break;
@@ -983,9 +986,9 @@ export class Townsfolk implements MoverDriver {
    * (cars and people) One under the tank's hull's edge whose way on is through the hull: the nearest level place
    * clear of it and of its way, reached without crossing the hull. Undefined where there is none within ASIDE_MAX_M.
    */
-  private offTheHull(p: { e: number; n: number }): { e: number; n: number } | undefined {
+  private offTheHull(p: { e: number; n: number; h: number }): { e: number; n: number } | undefined {
     const ko = this.keepOut!;
-    const here = this.o.feet(p.e, p.n);
+    const here = this.o.feet(p.e, p.n, p);
     let best: { e: number; n: number } | undefined;
     let bestK = Infinity;
     for (let i = 0; i < 12; i++) {
@@ -994,7 +997,7 @@ export class Townsfolk implements MoverDriver {
       for (let k = 0.5; k <= ASIDE_MAX_M && k < bestK; k += 0.5) {
         const e = p.e + ce * k;
         const n = p.n + cn * k;
-        if (ko(e, n, 0.05) === 2 || Math.abs(this.o.feet(e, n) - here) > ASIDE_LEVEL_M + k / 6) break;
+        if (ko(e, n, 0.05) === 2 || Math.abs(this.o.feet(e, n, { h: here }) - here) > ASIDE_LEVEL_M + k / 6) break;
         if (ko(e, n, ASIDE_ROOM_M) !== 0) continue;
         best = { e, n };
         bestK = k;
@@ -1100,7 +1103,7 @@ export class Townsfolk implements MoverDriver {
    */
   private clearPlace(pe: number, pn: number, h: number, air = CAR_AIR_M, tankOnly = false): { e: number; n: number } | undefined {
     const cw = this.carsWay!;
-    const here = this.o.feet(pe, pn);
+    const here = this.o.feet(pe, pn, { h });
     let best: { e: number; n: number } | undefined;
     let bestK = Infinity;
     for (let i = 0; i < 12; i++) {
@@ -1115,7 +1118,7 @@ export class Townsfolk implements MoverDriver {
         if (tankOnly ? c === 2 && cw(e, n, BODY_R, h) === 2 : c !== 0) continue;
         // (Nor in the tank's way: it waits for whoever stands there, and they for the car.)
         if (this.keepOut && this.keepOut(e, n, ASIDE_ROOM_M) !== 0) continue;
-        if (Math.abs(this.o.feet(e, n) - here) > ASIDE_LEVEL_M + k / 6) break;
+        if (Math.abs(this.o.feet(e, n, { h: here }) - here) > ASIDE_LEVEL_M + k / 6) break;
         best = { e, n };
         bestK = k;
         break;
@@ -1185,7 +1188,7 @@ export class Townsfolk implements MoverDriver {
     }
     f.facing = turnTo(f.facing, Math.atan2(de, dn), dt * 6);
     f.pose = 'walk';
-    f.mover.place(e, n, d - step < 0.02 && home ? h.h : this.o.feet(e, n), f.facing);
+    f.mover.place(e, n, d - step < 0.02 && home ? h.h : this.o.feet(e, n, p), f.facing);
   }
 
   /** Put a walker where their route and the pavement say, feet on what is drawn, easing up and down a step. */
@@ -1249,13 +1252,13 @@ export class Townsfolk implements MoverDriver {
     if (as || lag > LAG_FEET_M) {
       // (the lead) Stood aside for the tank, or off their way on the way back to it: their feet read where they
       // stand, and read afresh on their way once they are back.
-      w.feetAt = this.o.feet(pe, pn);
+      w.feetAt = this.o.feet(pe, pn, first ? at : was);
       w.feetSlope = 0;
       w.feetS = undefined;
     } else if (moved) {
-      w.feetAt = this.o.feet(at.e, at.n);
+      w.feetAt = this.o.feet(at.e, at.n, at);
       const go = Math.hypot(at.de, at.dn);
-      w.feetSlope = go > 0.5 ? (this.o.feet(at.e + (at.de / go) * every, at.n + (at.dn / go) * every) - w.feetAt) / every : 0;
+      w.feetSlope = go > 0.5 ? (this.o.feet(at.e + (at.de / go) * every, at.n + (at.dn / go) * every, at) - w.feetAt) / every : 0;
       // A step of more than a storey ahead is not a slope (a wall's top, a quay's edge): hold the feet as read.
       if (Math.abs(w.feetSlope * every) > 1.5) w.feetSlope = 0;
       w.feetS = w.s;
@@ -1614,7 +1617,7 @@ export class Townsfolk implements MoverDriver {
     const n = p.n + (dn / d) * step;
     if (Math.hypot(e - h.e, n - h.n) > CHASE_LEASH_M) return;
     const base = h.floating ? h.h + ctx.waterLevel : h.h;
-    const y = h.floating ? base : this.o.feet(e, n);
+    const y = h.floating ? base : this.o.feet(e, n, p);
     if (Math.abs(y - base) > 0.3) return;
     // (cars and people) Not into a vehicle's body.
     if (this.carsWay && this.carsWay(e, n, BODY_R - 0.02, p.h) === 2 && this.carsWay(p.e, p.n, BODY_R - 0.02, p.h) !== 2) return;
@@ -1653,7 +1656,7 @@ export class Townsfolk implements MoverDriver {
     if (this.carsWay && this.carsWay(e, n, BODY_R - 0.02, p.h) === 2 && this.carsWay(p.e, p.n, BODY_R - 0.02, p.h) !== 2) return;
     f.facing = turnTo(f.facing, Math.atan2(de, dn), dt * 6);
     f.pose = 'walk';
-    f.mover.place(e, n, h.floating ? p.h : d - step < 0.02 ? h.h : this.o.feet(e, n), f.facing);
+    f.mover.place(e, n, h.floating ? p.h : d - step < 0.02 ? h.h : this.o.feet(e, n, p), f.facing);
   }
 
   private atHome(f: Folk): boolean {

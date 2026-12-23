@@ -46,6 +46,8 @@ than it was, 2 m and more under every line from the tower's parapet.
 
 ## 2. The bridge of 1863 at Warfleet: not drawn (D99)
 
+*(Drawn since, by agent `warfleet`: `docs/1967/warfleet-bridge.md`. What follows is as it stood on 16 December.)*
+
 **What the road data has.** Two roads that cross at one level: Castle Road (`u`, 1070) runs from the foot of Weeke
 Hill (−41.4, −586.4) south-east to (0.3, −638.4), and Warfleet Creek Road (`r`, 997, a driven road) starts at
 (−12.1, −615.8) and runs south-west; their lines cross at about (−19.7, −620.7), where both are laid at about 6 m. A

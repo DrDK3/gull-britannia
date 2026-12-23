@@ -90,6 +90,8 @@ import { setShelves, SHELF_HEAD, SHELF_PAINT, SHELF_UNIFORMS } from './ground67/
 import { QUAY_TAR_M } from './ground67/mask';
 import { inRing, LAWNS } from './green/greenMask';
 import { AUTO_BOXES, WHARF_RAILS } from './ground67/areas';
+import { buildWarfleetBridge } from './landmarks67/warfleetBridge'; // Gull Britannia: (warfleet) the bridge of 1863
+import { warfleetBridgePlan, type PlanBox } from './layout67/warfleetBridge';
 import { makeChurchGround, setChurchGround } from './landmarks67/churches'; // Gull Britannia: (churches)
 import { farGround } from './farGround'; // Gull Britannia: (ways)
 import { Kit, NOSS, WIN, battlements, buildExtra, corniceBalustrade, insetRingAdaptive, landmarkFor, longAxisDeg, simplifyRing, type Look, notABuilding, overThePavement } from './landmarks';
@@ -305,6 +307,8 @@ export class DartScene {
   private readonly input: DartSceneInput;
   /** The roads (src/render/roads.ts): their surfaces, and the town ground cut and filled to them. */
   private readonly roadNet?: RoadNetwork;
+  /** Gull Britannia: (warfleet) what is solid of the bridge at Warfleet (src/render/layout67/warfleetBridge.ts), for the bake. */
+  bridgeSolids: readonly PlanBox[] = [];
 
   constructor(input0: DartSceneInput) {
     // The quays first (the ground behind each wall filled level to its top), then the roads: they cut and fill
@@ -353,7 +357,7 @@ export class DartScene {
         if (base.features) {
           const street = { ...base, town: { ...t, values: carved } };
           const roadNet = this.roadNet;
-          const asLeft = { surfaceAt: (e: number, n: number) => roadNet.surfaceAt(e, n), groundAt: (e: number, n: number) => rdycPlatformAt(e, n) ?? townGround(street, e, n) ?? base.geo.bedElevation(n, e) };
+          const asLeft = { surfaceAt: (e: number, n: number) => roadNet.surfaceAt(e, n, false, 'ground'), groundAt: (e: number, n: number) => rdycPlatformAt(e, n) ?? townGround(street, e, n) ?? base.geo.bedElevation(n, e) };
           cutBehindHouses(t.spec, values, housesToCut(base.features.buildings, asLeft, base.era === '1967'), roadPoints(reached));
         }
         // Gull Britannia: (the lead; owner, 16 Dec 2026) no earth on the tar where two roads on different levels share a
@@ -452,6 +456,14 @@ export class DartScene {
       // Gull Britannia: (ways) the faces down a strip's edge reach the ground as it is drawn (snapped to the walls), not
       // the grid's own slope through them: read off the grid, 400 m of edge stood over the drawn ground with no face.
       this.fixed.add(net.mesh((e, n) => this.drawnGroundAt(e, n), input.detail === 'low' ? 'low' : 'high'));
+      // Gull Britannia: (warfleet; D99) the bridge of 1863 under Castle Road, with the walls that carry the road to it. Its
+      // solids are its plan's, with the air under the arch (src/gull/view/heightCapture.ts, the bake's `bridges` list).
+      if (net.bridge && input.era === '1967') {
+        const drawn = (e: number, n: number) => this.drawnGroundAt(e, n);
+        const plan = warfleetBridgePlan(net.bridge, drawn, (e, n) => net.stepsTop(e, n));
+        this.bridgeSolids = plan.boxes;
+        this.fixed.add(buildWarfleetBridge(net.bridge, plan, drawn));
+      }
       this.street = new StreetLife({
         roads: input.roads,
         groundAt: (e, n) => this.groundAt(e, n),
@@ -463,7 +475,8 @@ export class DartScene {
         quays: input.quays,
         deckAt,
         // On a fixed jetty people walk on its deck, not on the bed under it.
-        surfaceAt: (e, n) => deckAt(e, n) ?? net.surfaceAt(e, n),
+        // Gull Britannia: (warfleet) `level` says which road, where one crosses over another.
+        surfaceAt: (e, n, level) => deckAt(e, n) ?? net.surfaceAt(e, n, false, level),
         apronAt: (e, n) => net.apronAt(e, n), // Gull Britannia: the Embankments' parking aprons
         standing: f ? standingSpots(f) : [],
         queues: f ? ferryQueues(f) : [],
@@ -966,7 +979,8 @@ export class DartScene {
     // (src/render/farGround.ts), not the 8 m grid's bilinear sample, which stood a few decimetres off them on a hill: a
     // door chosen on the one stood under the turf of the other. Inside the grid this is the scene's groundAt.
     const farTri = farGround(this.input.geo.elevation);
-    const surfaces: Surfaces = { surfaceAt: (e, n) => roadNet?.surfaceAt(e, n), groundAt: (e, n) => rdycPlatformAt(e, n) ?? townGround(this.input, e, n) ?? farTri(e, n) };
+    // Gull Britannia: (warfleet) a house beside a road on a bridge or its walls stands on the ground below it, not on that road.
+    const surfaces: Surfaces = { surfaceAt: (e, n) => roadNet?.surfaceAt(e, n, false, 'ground'), groundAt: (e, n) => rdycPlatformAt(e, n) ?? townGround(this.input, e, n) ?? farTri(e, n) };
     // Gull Britannia: (platforms) what a wall's windows and doors keep clear of: the higher of that ground and the ground
     // as it is drawn (`drawnGroundAt`: the grid's points drawn up to the walls), which by a wall stood a metre and more
     // over the grid's bilinear sample: windows were drawn under the turf. Its foot still reaches the lower of the two.
