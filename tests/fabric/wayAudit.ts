@@ -30,6 +30,8 @@
  *
  * Read for what each thing is; nothing here changes the town.
  */
+import { insideRing } from '../../src/render/landmarks';
+import { SOUTH_YARD, rdycFromEN } from '../../src/render/rdyc';
 import * as THREE from 'three';
 import { PLAY_BOUNDS } from '../../src/gull/game/playArea';
 import { TOWNS } from '../../src/render/population';
@@ -166,6 +168,13 @@ export function auditWays(t: RealTown, detail: 'high' | 'low' = 'high', meshGrou
     for (let k = bridge.k0; k <= bridge.k1; k++) if (Math.hypot(bridge.p.e[k]! - e, bridge.p.n[k]! - n) < 3.2) return true;
     return false;
   };
+  // handoff: (kingswear7, O-83) the footway across the Yacht Club's yard runs under the yard's own paving, and the end of
+  // Priory Street on the paving at the slip's head (src/render/rdyc.ts, drawn there and not laid in the ground): the
+  // cut for the slip beside them is not what their edges stand on.
+  const onClubYard = (e: number, n: number) => {
+    const [x, y] = rdycFromEN(e, n);
+    return (x > -14 && x < 14 && y > -12.4 && y < -9) || insideRing(SOUTH_YARD, e, n);
+  };
   const tops = new TriIndex();
   const faces = new TriIndex();
   const topList: { tri: Tri; i: number[]; mesh: number }[] = [];
@@ -281,7 +290,7 @@ export function auditWays(t: RealTown, detail: 'high' | 'low' = 'high', meshGrou
         const f = (s + 0.5) / m;
         const e = ae + (be - ae) * f;
         const n = an + (bn - an) * f;
-        if (!inPlay(e, n) || onFormationWall(e, n)) continue;
+        if (!inPlay(e, n) || onFormationWall(e, n) || onClubYard(e, n)) continue;
         const h = ah + (bh - ah) * f;
         if (h - drawn(e, n) > 0.4 && onBridge(e, n)) continue;
         if (house(e + oe * 0.25, n + on * 0.25)) continue;

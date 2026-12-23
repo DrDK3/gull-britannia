@@ -80,6 +80,7 @@ export function quayMesh(walls: readonly QuayWall[]): THREE.Mesh {
       const yT = top + COPING_T;
       quad([ae + oe, top, -(an + on)], [be + oe, top, -(bn + on)], [be + oe, yT, -(bn + on)], [ae + oe, yT, -(an + on)], n3, [[s, 100], [s + len, 100], [s + len, 100.3], [s, 100.3]], [coping, coping, coping, coping]);
       quad([ae + oe, yT, -(an + on)], [be + oe, yT, -(bn + on)], [be + ie, yT, -(bn + inn)], [ae + ie, yT, -(an + inn)], [0, 1, 0], [[s, 100.3], [s + len, 100.3], [s + len, 101.2], [s, 101.2]], [coping, coping, coping, coping]);
+      if (w.plain) { s += len; continue; } // Gull Britannia: (kingswear7) a garden's wall
       // Bollards on the coping every 16 m, rings in the face every 8 m, a ladder every 48 m.
       for (const d of every(s, len, 16, 6)) {
         const e = ae + ue * d - ne * 0.5;
