@@ -367,6 +367,47 @@ export interface Drawn {
 export const SILL_F = 0.17;
 export const HEAD_F = 0.85;
 
+/** The wall's shader works in storeys of this height (src/render/fabric/facade.ts, STOREY_M in src/render/dart.ts). */
+const SHADER_STOREY = 2.8;
+/** A top floor's windows are shorter: their head, as a fraction of the storey (the wall's shader, sash windows). */
+export const TOP_HEAD_F = 0.72;
+/** The head of a row of windows is drawn at least this far under the wall's top (shader units). */
+const HEAD_UNDER = 0.25;
+/** A top floor is one whose ceiling is within this of the wall's top (shader units). */
+const TOP_WITHIN = 0.6;
+
+/**
+ * How many rows of windows a wall holds, by the wall shader's own rule for sash windows: `height` from the datum to
+ * the eaves (m), in storeys of `storey` (m).
+ */
+export function rowsUnder(height: number, storey: number): number {
+  const z = (height / storey) * SHADER_STOREY;
+  let k = 0;
+  for (; k < 12; k++) {
+    const head = k >= 1 && (k + 1) * SHADER_STOREY > z - TOP_WITHIN ? TOP_HEAD_F : HEAD_F;
+    if ((k + head) * SHADER_STOREY > z - HEAD_UNDER) break;
+  }
+  return k;
+}
+
+/** A house keeps the floors the data counts for it by storeys at most this much lower (a fraction). */
+export const KEEP_SQUEEZE = 0.03;
+
+/**
+ * Gull Britannia: (the lead, O-73) a house whose floors the data counts keeps them when its street moves a hand. Its
+ * storeys are counted from its street and must end under its eaves, and both are read off the road: with the pieces
+ * of a road mended to meet at one level (RoadNetwork.meetRoadEnds) the lane by Warfleet's new arch rose half a metre
+ * along one house and its upper windows missed the eaves by 2 cm, and a house in Lower Street lost its top floor by
+ * 20. Where `want` rows no longer fit and storeys lower by KEEP_SQUEEZE or less would hold them, this is that storey
+ * (m); else undefined. Drawing only: the wall's own windows, nothing solid.
+ */
+export function keepStoreys(height: number, storey: number, want: number): number | undefined {
+  if (want < 1 || rowsUnder(height, storey) >= want) return undefined;
+  const z = (want - 1 + (want > 1 ? TOP_HEAD_F : HEAD_F)) * SHADER_STOREY + HEAD_UNDER + 0.01;
+  const s = (height * SHADER_STOREY) / z;
+  return s >= storey * (1 - KEEP_SQUEEZE) && rowsUnder(height, s) >= want ? s : undefined;
+}
+
 /**
  * Along a street face: the lowest sill the renderer draws, less the pavement level there (m), at worst along the
  * wall; and whether a door can stand on the pavement. The renderer draws a row of windows at storey k when its sill
