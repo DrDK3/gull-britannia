@@ -1,8 +1,8 @@
 /**
- * Kingswear's small shore of 1904 (O-41, src/render/shoreSlips.ts): the two slips through the quay wall before the
- * Yacht Club and the house north of it, the boat house on the shore south of them with its own, and the telephone
- * kiosk by the Square, on the real town. What is drawn is looked at from above with rays: a face turned the wrong way
- * is not drawn, and the ray goes through it.
+ * Kingswear's small shore (O-41, src/render/shoreSlips.ts): the boat house on the shore south of the Yacht Club with
+ * its slip, the quay before the club and the house north of it as one whole wall (the owner, 23 December: there is no
+ * slipway on that side, O-83), and the telephone kiosk by the Square, on the real town. What is drawn is looked at with
+ * rays: a face turned the wrong way is not drawn, and the ray goes through it.
  */
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
@@ -12,8 +12,8 @@ import { MODELLED_67 } from '../../src/render/landmarks67';
 import { BOATHOUSE, buildBoathouse } from '../../src/render/landmarks67/boathouse';
 import { LISTED } from '../../src/render/period/street';
 import { FACES, faceById } from '../../src/render/dressing/texts';
-import { RDYC_1967, buildRdycClub, rdycPlatformAt, rdycTerraceAt, rdycToEN } from '../../src/render/rdyc';
-import { SHORE_SLIPS, cottageStepsAt, COTTAGE_REACH, COTTAGE_STEPS, onBoathouseHard, onSlip, shoreSlip, shoreSlipAt, slipFall, wallsOpened } from '../../src/render/shoreSlips';
+import { RDYC_1967, SEA_WALL, buildRdycClub, rdycPlatformAt, rdycTerraceAt, rdycToEN } from '../../src/render/rdyc';
+import { SHORE_SLIPS, onBoathouseHard, onSlip, shoreSlip, shoreSlipAt, slipFall, wallsOpened } from '../../src/render/shoreSlips';
 import { KINGSWEAR_KIOSK } from '../../src/render/dressing/build';
 import { drawnGround, snapToWalls } from '../../src/render/fabric/groundFit';
 import { rdycForeshore } from '../../src/render/rdyc';
@@ -51,12 +51,12 @@ const earth = (() => {
   return drawnGround(s, z, snapToWalls(s, t.town.values, t.features.buildings.filter((b) => b.r.length >= 3).map((b) => b.r), t.quays));
 })();
 
-describe("Kingswear's three small slips", () => {
+describe("Kingswear's small slips", () => {
   it('fall from the quay to the foreshore with no step a walker could not take', () => {
     for (const p of SHORE_SLIPS) {
       const end = p.fall[p.fall.length - 1]![0];
-      let last = p.id === 'cottage' ? slipFall(p, 0) : top(...onSlip(p, -0.3));
-      if (p.id !== 'cottage') expect(last, p.id).toBeGreaterThan(3.2);
+      let last = top(...onSlip(p, -0.3));
+      expect(last, p.id).toBeGreaterThan(3.2);
       for (let s = 0.02; s < end - 0.01; s += 0.25) {
         for (const v of [-p.half + 0.1, 0, p.half - 0.1]) {
           const h = t.groundAt(...onSlip(p, s, v));
@@ -74,39 +74,36 @@ describe("Kingswear's three small slips", () => {
       // Its foot is at the bed as drawn there, not in the air.
       const foot = onSlip(p, end - 0.05);
       expect(slipFall(p, end) - earth(...foot)!, `${p.id}'s foot`).toBeLessThan(0.7);
-      // Under low water springs at the foot (the lowest any file plays at: -2.42).
-      if (p.id !== 'boathouse') expect(slipFall(p, end)).toBeLessThan(-2.42);
     }
   });
 
-  it('are where the sheet of about 1904 has them, to a metre or two', () => {
-    const club = shoreSlip('club');
-    const [e, n] = onSlip(club, club.wall);
-    expect(Math.hypot(e + 20.5, n - 3.9)).toBeLessThan(3);
-    const c = shoreSlip('cottage');
-    expect(c.n).toBeCloseTo(20.1, 0);
-    expect(c.half * 2).toBeCloseTo(1.8, 5);
+  it("is where the sheet of about 1904 has the boat house's, to a metre or two", () => {
     const b = shoreSlip('boathouse');
     const [fe, fn] = onSlip(b, 21);
     expect(Math.hypot(fe - 113, fn + 120.6)).toBeLessThan(1.5);
   });
 
-  it("goes down to the northern one's landing by two flights of steps along the wall", () => {
-    const S = COTTAGE_STEPS;
-    for (const [i, [ue, un]] of S.ways.entries()) {
-      const side = i === 0 ? 1 : -1;
-      const mid = (S.in0 + S.in1) / 2;
-      const at = (s: number): [number, number] => [S.at[0] + ue * s + side * un * mid, S.at[1] + un * s - side * ue * mid];
-      let last = top(...at(COTTAGE_REACH + 0.25));
-      expect(last).toBeGreaterThan(3.2);
-      for (let s = COTTAGE_REACH - 0.03; s > 0; s -= 0.0483) {
-        const h = top(...at(s));
-        expect(h, `flight ${i} at ${s.toFixed(2)}`).toBeCloseTo(cottageStepsAt(...at(s))!, 1);
-        expect(last - h).toBeLessThan(0.25);
-        expect(last - h).toBeGreaterThan(-0.01);
-        last = h;
+  it('are none of them before the Yacht Club or the house north of it: that quay is one whole wall', () => {
+    // The owner, 23 December: no slipway on that side of the club (two were cut there from the sheet of 1904).
+    for (let e = -45; e <= 10; e += 0.5) for (let n = -30; n <= 40; n += 0.5) expect(shoreSlipAt(e, n), `(${e}, ${n})`).toBeUndefined();
+    // The wall's face stands from the mud to the coping all the way along, seen from the river.
+    for (let k = 1; k < 5; k++) {
+      const [a, c] = [SEA_WALL[k]!, SEA_WALL[k + 1]!];
+      const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
+      for (let s = 0.3; s < len - 0.3; s += 0.5) {
+        const [e, n] = [a[0] + ((c[0] - a[0]) * s) / len, a[1] + ((c[1] - a[1]) * s) / len];
+        for (const h of [0.5, 1.8, 3.0]) {
+          ray.set(new THREE.Vector3(e - 6, h, -n), new THREE.Vector3(1, 0, 0));
+          const hit = ray.intersectObject(scene, true)[0];
+          expect(hit, `the wall at (${e.toFixed(1)}, ${n.toFixed(1)}), ${h} m`).toBeDefined();
+          expect(Math.abs(hit!.point.x - e), `the wall at (${e.toFixed(1)}, ${n.toFixed(1)}), ${h} m`).toBeLessThan(0.6);
+        }
+        // A metre inside it the ground and the paving are the terrace's, level.
+        const [ie, inn] = [e - ((c[1] - a[1]) / len) * 1.0, n + ((c[0] - a[0]) / len) * 1.0];
+        expect(rdycPlatformAt(ie, inn), `the terrace at (${ie.toFixed(1)}, ${inn.toFixed(1)})`).toBe(3.3);
+        expect(top(ie, inn, 30), `the paving at (${ie.toFixed(1)}, ${inn.toFixed(1)})`).toBeGreaterThan(3.25);
+        expect(top(ie, inn, 30), `the paving at (${ie.toFixed(1)}, ${inn.toFixed(1)})`).toBeLessThan(4.6);
       }
-      expect(last).toBeCloseTo(slipFall(shoreSlip('cottage'), 0), 2);
     }
   });
 

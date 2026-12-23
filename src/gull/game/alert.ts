@@ -172,7 +172,7 @@ export class AlertLadder {
 
   /** A raise: part of the incident open at `t`, or the start of a new one. Returns the level after it. */
   raise(kind: AlertIncident, add: number, t = 0): AlertLevelId {
-    if (add <= 0) return this.level;
+    if (add <= 0 || this.stood) return this.level;
     if (!this.isOpen(t)) {
       this.incidents++;
       this.incident = { t, n: this.incidents, from: this.level, kinds: [] };
@@ -187,12 +187,24 @@ export class AlertLadder {
     return this.settle();
   }
 
+  /**
+   * (review 9, Z-2) The file's job is done: the ladder falls to the bottom at once and takes nothing more while it is
+   * `stood` down. The peak, the log and the seconds on each rung are kept for the sheet.
+   */
+  stood = false;
+  standDown(on: boolean): AlertLevelId {
+    this.stood = on;
+    if (on) this.heat = 0;
+    return this.settle();
+  }
+
   /** One step. `stirred`: a guard is suspicious, alert or searching now, so nothing cools. Returns the level. */
   update(dt: number, stirred: boolean): AlertLevelId {
     this.seconds[this.level]! += dt;
     if (stirred) this.quiet = 0;
     else this.quiet += dt;
-    if (this.quiet > COOL_AFTER && this.heat > this.floor) this.heat = Math.max(this.heat - COOL_RATE * dt, this.floor);
+    if (this.stood) this.heat = 0;
+    else if (this.quiet > COOL_AFTER && this.heat > this.floor) this.heat = Math.max(this.heat - COOL_RATE * dt, this.floor);
     return this.settle();
   }
 

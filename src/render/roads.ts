@@ -2581,7 +2581,9 @@ export class RoadNetwork {
                 vec3 tar0 = diffuseColor.rgb;
                 float mottle = rNoise(xz * 0.9) * 0.6 + rNoise(xz * 0.3) * 0.4 - 0.5 + 0.5 * (rNoise(xz * 2.4 + 7.0) - 0.5) * (1.0 - smoothstep(0.15, 0.4, mppR));
                 float broad = rNoise(xz * 0.05 + 2.0) - 0.5;
-                float crown = abs(v) / max(w, 0.5);
+                // (review 9, Z-4) Held at the road's edge: on the Embankments' nose-in bays the tar runs on past it, and
+                // the term fell below nothing there (a hard black strip under the parked cars).
+                float crown = min(abs(v) / max(w, 0.5), 1.0);
                 diffuseColor.rgb *= (1.0 + 0.36 * grain + 0.3 * mottle + 0.14 * broad) * (1.06 - 0.18 * crown * crown);
                 diffuseColor.rgb *= mix(vec3(1.0), chipC, chip * 0.6);
                 vec2 pq = vec2(s / 5.5, (v + 9.0) / 1.9);

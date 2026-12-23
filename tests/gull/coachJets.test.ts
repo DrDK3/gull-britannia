@@ -69,4 +69,30 @@ describe('the coach against the jets (V-16)', () => {
     expect(s.coach.jetsOn()).toBe(true);
     expect(s.coach.prompt()).toBeUndefined();
   }, 300_000);
+
+  // (the ninth review, Z-9) "Wind enough to kite" was on the screen with a battery's round two seconds off. Under any
+  // hazard's plate (a battery, a helicopter, the tank's gun) no lesson and no reminder is shown; the mission's own
+  // prompt, which names the thing to do, stays.
+  it('free flight: no lesson or reminder under a battery’s warning, and they come back after it', () => {
+    const { m } = layFile('free', { weather: 'breeze' });
+    const s = new Stranger(m);
+    m.start();
+    let taught: string | undefined;
+    for (let i = 0; i < 40 * 60 && !taught; i++) {
+      s.step();
+      const p = s.coach.prompt();
+      if (p && p.kind !== 'action') taught = p.text;
+    }
+    expect(taught, 'a lesson or a reminder was on the screen').toBeDefined();
+    const sam = m.sam as unknown as { cue: () => { text: string; live: boolean } | undefined };
+    const was = sam.cue;
+    sam.cue = () => ({ text: 'Battery awake', live: true });
+    expect(s.coach.hazardOn()).toBe(true);
+    const under = s.coach.prompt();
+    expect(under === undefined || under.kind === 'action', under?.text).toBe(true);
+    sam.cue = was;
+    expect(s.coach.hazardOn()).toBe(false);
+    const after = s.coach.prompt();
+    expect(after && after.kind !== 'action', 'the coach speaks again').toBe(true);
+  }, 300_000);
 });

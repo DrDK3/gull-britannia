@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { KIND_LEAF, TreeKind } from './green/treeKinds'; // Gull Britannia (agent green3): the pines drawn as the woods' are
-import { CLUB_SLIP, COTTAGE_LANDING_ODN, COTTAGE_REACH, COTTAGE_STEPS, SHORE_SLIPS, onSlip, shoreSlip, shoreSlipAt, slipFall } from './shoreSlips'; // Gull Britannia (agent waterside)
+import { shoreSlipAt } from './shoreSlips'; // Gull Britannia (agent waterside): the boat house's slip
 import { coniferShape, treeDepthMaterial, treeMaterial, type TreeUniforms } from './green/treeShapes';
 
 /**
@@ -146,8 +146,6 @@ export function rdycKeepOut(footprint: readonly (readonly [number, number])[], m
     if (e < -70 || e > 30 || n < -90 || n > 70) return false;
     const s = seawardOfRdycWall(e, n);
     if (s !== undefined && s > -0.4) return true;
-    // Gull Britannia: (agent waterside) nobody walks down a slip or stands in its cut.
-    if (shoreSlipAt(e, n) !== undefined) return true;
     if (inside(footprint as [number, number][], e, n)) return true;
     for (let i = 0; i < footprint.length; i++) {
       const [ae, an] = footprint[i]!;
@@ -196,14 +194,16 @@ const PLAT_BOX = (() => {
 
 /**
  * The terrace's level (m ODN) where (e, n) is on it, else undefined: the picture's ground there.
- * Gull Britannia: (agent waterside, O-41) and the shore's three slips (./shoreSlips.ts), cut through it and out over the
- * foreshore: this is the ground's rule in every place it is made, so a road, a walker or a boat reads the cut as drawn.
+ * Gull Britannia: (agent waterside, O-41) and the shore's slips (./shoreSlips.ts): this is the ground's rule in every
+ * place it is made, so a road, a walker or a boat reads a slip as drawn. The quay before the club and the house north
+ * of it is one whole wall: the owner (23 December) has no slipway on that side, and the two cuts made there from the
+ * sheet of 1904 were taken out before they were published (O-83).
  */
 export function rdycPlatformAt(e: number, n: number): number | undefined {
   return shoreSlipAt(e, n) ?? rdycTerraceAt(e, n);
 }
 
-/** Gull Britannia: (agent waterside) the terrace alone, whole, as if no slip were cut in it. */
+/** Gull Britannia: (agent waterside) the terrace alone. */
 export function rdycTerraceAt(e: number, n: number): number | undefined {
   if (e < PLAT_BOX.e0 || e > PLAT_BOX.e1 || n < PLAT_BOX.n0 || n > PLAT_BOX.n1) return undefined;
   return inside(RDYC_PLATFORM, e, n) ? RDYC_FRAME.floorOdn : undefined;
@@ -941,8 +941,7 @@ export function buildRdycClub(era1967 = false): RdycClub {
 
   // ---- the terrace: paved at floor level from the sea wall to the buildings, a white rail along the wall top.
   const terraceY = G;
-  // Gull Britannia: (agent waterside) the paving stops at the slips' cuts.
-  const plat = pavedTerrace().map(([e, n]) => new THREE.Vector3(e, terraceY + 0.01, -n));
+  const plat = RDYC_PLATFORM.map(([e, n]) => new THREE.Vector3(e, terraceY + 0.01, -n));
   b.poly('paving', plat, UP);
   // Its inland edges, where the ground behind is lower (the north end): a face down to below the ground.
   for (let i = SEA_WALL.length - 1; i < RDYC_PLATFORM.length; i++) {
@@ -965,9 +964,10 @@ export function buildRdycClub(era1967 = false): RdycClub {
     }
   }
   // The sea wall: rubble stone from below the bed to a granite coping, the club's stretch and on south.
-  const seaWall = (pts0: [number, number][], topM: number, foot = -4.5) => {
-    // Gull Britannia: (agent waterside) in pieces, open where a slip goes through.
-    for (const [a, c] of wallPieces(pts0)) {
+  const seaWall = (pts: [number, number][], topM: number, foot = -4.5) => {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i]!;
+      const c = pts[i + 1]!;
       // Seaward (west) is the right of north-to-south travel: (dn, -de) in (e, n).
       const out = new THREE.Vector3(c[1] - a[1], 0, c[0] - a[0]);
       b.quad('stone', new THREE.Vector3(a[0], foot, -a[1]), new THREE.Vector3(c[0], foot, -c[1]), new THREE.Vector3(c[0], topM, -c[1]), new THREE.Vector3(a[0], topM, -a[1]), out);
@@ -976,7 +976,6 @@ export function buildRdycClub(era1967 = false): RdycClub {
   };
   seaWall(SEA_WALL, terraceY);
   seaWall(SEA_WALL_SOUTH, SEA_WALL_SOUTH_TOP);
-  slipStone(b);
   // White rail along the club's stretch of wall (posts and two rails), open where the gangway lands.
   {
     const gw = RDYC_GANGWAY;
@@ -990,7 +989,9 @@ export function buildRdycClub(era1967 = false): RdycClub {
       const pn = gw.shore[1] + un * t;
       return t > -0.2 && t < 0.3 && Math.hypot(e - pe, n - pn) < 1.0;
     };
-    for (const [a, c] of wallPieces(SEA_WALL.slice(2))) {
+    for (let i = 2; i < SEA_WALL.length - 1; i++) {
+      const a = SEA_WALL[i]!;
+      const c = SEA_WALL[i + 1]!;
       const L = Math.hypot(c[0] - a[0], c[1] - a[1]);
       const steps = Math.max(1, Math.round(L / 1.8));
       // Inset 0.25 m from the face, onto the coping.
@@ -1059,135 +1060,6 @@ export function buildRdycClub(era1967 = false): RdycClub {
     flagstaff: { at: [fe, fn], fromM: G, height: fh },
     triangles: b.tris,
   };
-}
-
-/** Gull Britannia: (agent waterside) where the wall a→c crosses the line `v` m to the left of a slip's way down: 0 … 1 along it. */
-function crossing(p: (typeof SHORE_SLIPS)[number], a: readonly [number, number], c: readonly [number, number], v: number): number | undefined {
-  const d = (q: readonly [number, number]) => -(q[0] - p.e) * p.un + (q[1] - p.n) * p.ue - v;
-  const [da, dc] = [d(a), d(c)];
-  if (da === dc) return undefined;
-  const t = da / (da - dc);
-  const s = (a[0] + (c[0] - a[0]) * t - p.e) * p.ue + (a[1] + (c[1] - a[1]) * t - p.n) * p.un;
-  return t >= -1e-9 && t <= 1 + 1e-9 && Math.abs(s - p.wall) < 1.5 ? t : undefined;
-}
-
-/** Gull Britannia: (agent waterside) a wall's line in straight pieces, with the club's two slips' openings left out. */
-export function wallPieces(pts: readonly (readonly [number, number])[]): [[number, number], [number, number]][] {
-  const out: [[number, number], [number, number]][] = [];
-  for (let i = 0; i < pts.length - 1; i++) {
-    const a = pts[i]!;
-    const c = pts[i + 1]!;
-    let from = 0;
-    let to = 1;
-    let gap: [number, number] | undefined;
-    for (const p of SHORE_SLIPS) {
-      if (p.id === 'boathouse') continue;
-      const t = [-p.half, p.half].map((v) => crossing(p, a, c, v));
-      if (t[0] !== undefined && t[1] !== undefined) gap = [Math.min(t[0], t[1]), Math.max(t[0], t[1])];
-      else if (t[0] !== undefined || t[1] !== undefined) {
-        // The opening is at this piece's end: which end is the one inside the slip's width.
-        const x = (t[0] ?? t[1])!;
-        const inA = Math.abs(-(a[0] - p.e) * p.un + (a[1] - p.n) * p.ue) < p.half;
-        if (inA) from = x;
-        else to = x;
-      }
-    }
-    const at = (t: number): [number, number] => [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t];
-    for (const [t0, t1] of gap ? [[from, gap[0]], [gap[1], to]] : [[from, to]]) if (t1! - t0! > 1e-6) out.push([at(t0!), at(t1!)]);
-  }
-  return out;
-}
-
-/** Gull Britannia: (agent waterside) a point `s` m along the wall from the steps' landing (way 0 north, 1 south) and `v` m in from its face. */
-function besideWall(way: 0 | 1, s: number, v: number): [number, number] {
-  const S = COTTAGE_STEPS;
-  const [ue, un] = S.ways[way]!;
-  const k = way === 0 ? 1 : -1;
-  return [S.at[0] + ue * s + k * un * v, S.at[1] + un * s - k * ue * v];
-}
-
-/** Gull Britannia: (agent waterside) the terrace's outline with the slip's head and the steps' well cut out of it. */
-function pavedTerrace(): [number, number][] {
-  const S = COTTAGE_STEPS;
-  const club = shoreSlip('club');
-  const out: [number, number][] = [];
-  for (const [i, p] of RDYC_PLATFORM.entries()) {
-    const next = RDYC_PLATFORM[i + 1];
-    // The wall's corner at the landing is in the well.
-    if (p[0] === S.at[0] && p[1] === S.at[1]) {
-      out.push(besideWall(0, COTTAGE_REACH, 0), besideWall(0, COTTAGE_REACH, S.in1), besideWall(0, 0, S.in1), besideWall(1, COTTAGE_REACH, S.in1), besideWall(1, COTTAGE_REACH, 0));
-    } else out.push(p);
-    if (!next || i >= SEA_WALL.length - 1) continue;
-    const t = [-club.half, club.half].map((v) => crossing(club, p, next, v));
-    if (t[0] === undefined || t[1] === undefined) continue;
-    // North to south: the slip's right-hand side going down (v < 0) is the northern one.
-    const at = (x: number): [number, number] => [p[0] + (next[0] - p[0]) * x, p[1] + (next[1] - p[1]) * x];
-    out.push(at(t[0]), onSlip(club, 0, -club.half), onSlip(club, 0, club.half), at(t[1]));
-  }
-  return out;
-}
-
-/**
- * Gull Britannia: (agent waterside, O-41) the club's two slips' stonework (./shoreSlips.ts has their plan and its
- * source): the cuts' faces, each ramp's sides over the foreshore, the two flights of steps, and what keeps a member
- * out of the cut: a low wall between the two houses' ground, as the sheet draws, and a rail on the club's side. The
- * ramps' tops are drawn with the ferries' slips, in the same pitched stone (src/render/dart.ts `buildSlipways`).
- */
-function slipStone(b: Builder): void {
-  const V = (p: readonly [number, number], h: number) => new THREE.Vector3(p[0], h, -p[1]);
-  const face = (key: Key, p: [number, number], q: [number, number], p0: number, q0: number, p1: number, q1: number, out: readonly [number, number]) => b.quad(key, V(p, p0), V(q, q0), V(q, q1), V(p, p1), new THREE.Vector3(out[0], 0, -out[1]));
-  for (const slip of SHORE_SLIPS) {
-    if (slip.id === 'boathouse') continue;
-    const end = slip.fall[slip.fall.length - 1]![0];
-    const stops = [...new Set([...slip.fall.map((f) => f[0]).filter((s) => s >= 0), slip.wall])].sort((x, y) => x - y);
-    for (const side of [-1, 1]) {
-      const v = side * slip.half;
-      // `left` is the way out from the ramp's left side.
-      const left: [number, number] = [-slip.un * side, slip.ue * side];
-      for (let k = 1; k < stops.length; k++) {
-        const [s0, s1] = [stops[k - 1]!, stops[k]!];
-        const [p, q] = [onSlip(slip, s0, v), onSlip(slip, s1, v)];
-        // Inside the wall: the cut's face from the ramp up to the paving. Outside: the ramp's own side, down to the bed.
-        if (s1 <= slip.wall) face('stone', p, q, slipFall(slip, s0) - 0.1, slipFall(slip, s1) - 0.1, G, G, [-left[0], -left[1]]);
-        else face('stone', p, q, -4.5, -4.5, slipFall(slip, s0) + 0.01, slipFall(slip, s1) + 0.01, left);
-      }
-    }
-    face('stone', onSlip(slip, end, -slip.half), onSlip(slip, end, slip.half), -4.5, -4.5, slipFall(slip, end), slipFall(slip, end), [slip.ue, slip.un]);
-  }
-  // The landing and the two flights before the house north of the club.
-  const S = COTTAGE_STEPS;
-  const L = COTTAGE_LANDING_ODN;
-  const inward: [number, number] = [1, 0];
-  b.poly('coping', [besideWall(0, S.landing, 0), besideWall(0, S.landing, S.in1), besideWall(0, 0, S.in1), besideWall(1, S.landing, S.in1), besideWall(1, S.landing, 0), S.at].map((p) => V(p, L)), UP);
-  for (const way of [0, 1] as const) {
-    const [ue, un] = S.ways[way]!;
-    // The well's two long faces: the wall's back to the river, and the quay's.
-    face('stone', besideWall(way, S.landing, S.in0), besideWall(way, COTTAGE_REACH, S.in0), L, G - 0.2, G, G, inward);
-    face('stone', besideWall(way, 0, S.in1), besideWall(way, S.landing, S.in1), L, L, G, G, [-1, 0]);
-    face('stone', besideWall(way, S.landing, S.in1), besideWall(way, COTTAGE_REACH, S.in1), L, G - 0.2, G, G, [-1, 0]);
-    // The wall's end at the opening.
-    face('stone', besideWall(way, S.landing, 0), besideWall(way, S.landing, S.in0), L - 0.1, L - 0.1, G, G, [-ue, -un]);
-    for (let k = 0; k < S.risers; k++) {
-      const s = S.landing + k * S.going;
-      const h = L + S.rise * k;
-      const [p, q] = [besideWall(way, s, S.in0), besideWall(way, s, S.in1)];
-      face('coping', p, q, h, h, h + S.rise, h + S.rise, [-ue, -un]);
-      if (k < S.risers - 1) b.poly('coping', [V(p, h + S.rise), V(q, h + S.rise), V(besideWall(way, s + S.going, S.in1), h + S.rise), V(besideWall(way, s + S.going, S.in0), h + S.rise)], UP);
-    }
-    // A granite kerb round the well, a hand high.
-    b.beamEN('coping', besideWall(way, 0, S.in1 + 0.12), besideWall(way, COTTAGE_REACH, S.in1 + 0.12), 0.24, G, G + 0.16);
-  }
-  // Between the two houses' ground: a low rubble wall with a coping along the cut, from the quay wall to past its head.
-  const y = CLUB_SLIP.y + CLUB_SLIP.half + 0.17;
-  const wallX = CLUB_SLIP.head - CLUB_SLIP.wall + 0.35;
-  b.beam('stone', wallX, y, CLUB_SLIP.head + 0.6, y, 0.3, 0, 0.85);
-  b.beam('coping', wallX, y, CLUB_SLIP.head + 0.6, y, 0.4, 0.85, 0.95);
-  // On the club's side a white rail, from the quay wall's to the house's corner.
-  const yr = CLUB_SLIP.y - CLUB_SLIP.half - 0.12;
-  const [x0, x1] = [CLUB_SLIP.head - CLUB_SLIP.wall + 0.4, -12.3];
-  b.beam('trim', x0, yr, x1, yr, 0.06, 0.95, 1.03);
-  b.beam('trim', x0, yr, x1, yr, 0.04, 0.5, 0.55);
-  for (let k = 0; k <= 2; k++) b.box('trim', x0 + ((x1 - x0) * k) / 2, yr, 0, 0.07, 0.07, 1.03);
 }
 
 /**
