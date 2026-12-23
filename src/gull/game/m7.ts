@@ -173,7 +173,7 @@ export const GUNS = {
 export type EndGate = 'hit' | 'chaseOn' | 'seen' | 'gaveUp' | 'chase' | 'home' | 'baklanov';
 export const ENDING: { lead: number; sheet: number; cap: number; bakWait: number; lines: readonly { id: string; n: number; at: number; gate: EndGate; away?: boolean }[] } = {
   lead: 0.5,
-  sheet: 3,
+  sheet: 1.5,
   cap: HOME.cap,
   bakWait: 20,
   lines: [
@@ -187,7 +187,8 @@ export const ENDING: { lead: number; sheet: number; cap: number; bakWait: number
     { id: 'm7.cease', n: 0, at: 6, gate: 'chase' },
     { id: 'm7.cease', n: 1, at: 6, gate: 'chase', away: true },
     { id: 'm7.lead', n: 0, at: 10, gate: 'chase' },
-    { id: 'm7.lead', n: 1, at: 10, gate: 'chase' },
+    // (ninth) Colour, and passed over once the lead is home: with it the sheet was 29 s after him on one start in eight.
+    { id: 'm7.lead', n: 1, at: 10, gate: 'chase', away: true },
     { id: 'm7.home', n: 0, at: 0, gate: 'home' },
     { id: 'm7.home', n: 1, at: 0, gate: 'baklanov' },
     { id: 'm7.widger', n: 0, at: 0, gate: 'home' },
