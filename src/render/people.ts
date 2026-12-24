@@ -669,7 +669,8 @@ void personPose(inout vec3 p, inout vec3 n) {
     vec3 lp = vec3(0.0, 0.9, 0.0);
     vec3 q = p - lp;
     q.z *= 0.55;
-    float la = 0.5 * (hipL + hipR) * smoothstep(0.965, 0.87, restY);
+    // (faces) In a deckchair the trunk's own lean back is taken off it, or the skirt stands up off her lap.
+    float la = (0.5 * (hipL + hipR) - lounge * ${LOUNGE.back.toFixed(4)}) * smoothstep(0.965, 0.87, restY);
     p = lp + pRotX(q, la);
     n = pRotX(n, la);
   }
@@ -1021,7 +1022,7 @@ export function peopleMaterial(look = 0, far = false): THREE.MeshStandardMateria
   // Gull Britannia (agent closeup): v7 has the close-to detail (was people-v5); v8 dissolves beside the camera.
   // (faces) v11: the face, the lapels and the buttons drawn where the new shape has them (was v10).
   // (the lead) v10: the joints of the walk come as instance attributes (iGaitA to iGaitD), the part's kind as one.
-  m.customProgramCacheKey = () => `people-v11-${look}${far ? '-far' : ''}`;
+  m.customProgramCacheKey = () => `people-v12-${look}${far ? '-far' : ''}`;
   return m;
 }
 
