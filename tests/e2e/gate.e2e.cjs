@@ -6,6 +6,11 @@
 //
 //   node tests/e2e/gate.e2e.cjs <url>
 const { chromium } = require('playwright');
+const { countScene, sceneSteps } = require('../../tools/count-scene.cjs');
+
+// A tenth over what the lower preset made when these were set (loadtime): 1,569 geometries; 7,026,884 vertices, and
+// 7,524,737 once the held-back models are in (the page may have begun on them); 51 programs in the first picture.
+const TITLE_CAPS = { made: 1726, vertices: 7730000, programs: 56 };
 
 const url = process.argv[2] || 'http://127.0.0.1:4173/';
 const results = [];
@@ -66,6 +71,14 @@ const click = (page, text) => page.click(`button:has-text("${text}")`, { timeout
   const { page, errors, loadMs } = await openGame(browser);
   // The time is printed for the record (compare it between runs on the same machine); it is not a pass mark.
   check('loads to the title screen', (await state(page)).screen === 'title', `${(loadMs / 1000).toFixed(1)} s at 800×450`);
+  // What is made before the title, held by count: a count is the same on every machine, a time is not (P-3). To make
+  // more before the title is to make everyone wait for it: hold it back (src/render/later.ts) before raising a cap.
+  const made = await page.evaluate(countScene);
+  for (const [what, cap] of Object.entries(TITLE_CAPS)) check(`at the title: ${what} under the cap`, made[what] <= cap, `${made[what]} of ${cap}`);
+  // For the record, not a pass mark: the steps of raising the town as multiples of a fixed piece of work in this page.
+  const { steps, unit } = await page.evaluate(sceneSteps);
+  const total = Object.values(steps).reduce((a, b) => a + b, 0);
+  console.log(`the town raised in ${(total / unit).toFixed(0)} units of ${unit.toFixed(1)} ms: ${Object.entries(steps).sort((a, b) => b[1] - a[1]).map(([k, ms]) => `${k} ${(ms / unit).toFixed(1)}`).join(', ')}`);
 
   // ---------------------------------------------------------------- the Ready gate
   await click(page, 'File 1');

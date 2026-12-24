@@ -83,6 +83,8 @@ const FLARE_FROM = 0.7;
 export const LAND_FLARE_M = 1;
 /** With {land} held and no flare in hand, it lets itself down over the ground at least this fast (m/s), rising air or not. */
 export const LAND_SINK = 2;
+/** (play10) {flap} held from before a landing takes the gull off again after this long on its feet or afloat (s). */
+export const HELD_FLAP_S = 1;
 const KITE_SPILL = 5;
 /** How long the long call lasts (s). */
 const CALL_TIME = 1.3;
@@ -711,6 +713,9 @@ export class Gull {
         this.airStep(dt, ctl, world, host);
         break;
       case Mode.Tumble:
+        // (play10, B-23) A key let go in the tumble is let go: `flapHeld` was left as the last beat in the air had it, so
+        // a gull knocked down with {flap} held came to its feet deaf to the next press until that was let go as well.
+        this.flapHeld &&= ctl.flap;
         this.tumbleStep(dt, world, host);
         break;
       case Mode.Snap:
@@ -835,8 +840,10 @@ export class Gull {
         }
       }
     }
-    // Take off on flap, a moment after landing; a flap held from before the landing must be pressed again.
-    if (!c.flap) this.flapBlocked = false;
+    // Take off on flap, a moment after landing; a flap held from before the landing must be pressed again, or kept down.
+    // (play10) A key held since the air does not take off again at once, but held for a second on the ground it means it: a
+    // gull that came down on a roof still climbing stood there with {flap} down and nothing happened, for good.
+    if (!c.flap || this.timeInMode > HELD_FLAP_S) this.flapBlocked = false;
     if (c.flap && !this.flapBlocked && this.timeInMode > 0.2) {
       // handoff: m4. Under a roof (in a room of the world, with the deckhead just overhead) {flap} is a hop (jump).
       if (!onWater && this.roofed(world)) {

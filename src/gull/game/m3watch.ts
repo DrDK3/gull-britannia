@@ -186,6 +186,8 @@ export class M3Watch implements StealthDirector {
   private walkPath: { e: number; n: number }[] = [];
   private stuck = 0;
   private readonly drowned = new Set<Item>();
+  /** The list is falling to the river and she has been kept from calling it a theft on that account alone. */
+  private heldOff = false;
 
   constructor(private readonly m: Mission3) {
     this.setup();
@@ -562,6 +564,18 @@ export class M3Watch implements StealthDirector {
     }
     // The list in the river: she does not call it a theft (if she has not already), and sends for the carbon.
     const L = this.list;
+    // (the lead, 24 Dec 2026) Let go over the river it is the river's from that moment: she once looked round 0.05 s
+    // before the splash and called a theft of a paper already on its way in (the pilot's drop takes 12.3 s of her
+    // 12 s turn, and which side of the splash she looked on was luck). Caught again, or down on a deck, it is hers
+    // to miss as before.
+    const goingIn = L.state === ItemState.Loose && !L.onWater && L.vel.h < 0 && m.world.isWater(L.pos.e, L.pos.n);
+    if (goingIn && !this.voronova.discoveredTheft) {
+      this.voronova.discoveredTheft = true;
+      this.heldOff = true;
+    } else if (this.heldOff && !goingIn) {
+      this.heldOff = false;
+      if (!(L.state === ItemState.Loose && L.onWater)) this.voronova.discoveredTheft = false;
+    }
     if (L.state === ItemState.Loose && L.onWater && !this.drowned.has(L)) {
       this.drowned.add(L);
       this.voronova.discoveredTheft = true;

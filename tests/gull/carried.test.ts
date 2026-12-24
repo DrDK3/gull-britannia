@@ -64,6 +64,7 @@ describe('what is in the bill decides the marker and the order', () => {
     const m = new Mission3(realTown(M3_WATER), 7).init();
     m.start();
     m.skipTutorial();
+    m.counted = true; // (play10) looked through already, under the wall
     take(m, m.tin);
     expect(m.currentOrder()?.id).toBe('home');
     expect(onDrop(m, 'home')).toBe(true);

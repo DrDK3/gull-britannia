@@ -897,7 +897,15 @@ export function insideRing(ring: readonly (readonly [number, number])[], e: numb
 
 /** The landmark whose footprint this is, if any. */
 export function landmarkFor(ring: readonly (readonly [number, number])[]): LandmarkSpec | undefined {
-  return LANDMARKS.find((l) => insideRing(ring, l.at[0], l.at[1]));
+  // (loadtime) The outline's box first: a hundred landmarks, asked of every building several times.
+  let e0 = Infinity, e1 = -Infinity, n0 = Infinity, n1 = -Infinity;
+  for (const [e, n] of ring) {
+    if (e < e0) e0 = e;
+    if (e > e1) e1 = e;
+    if (n < n0) n0 = n;
+    if (n > n1) n1 = n;
+  }
+  return LANDMARKS.find(({ at: [e, n] }) => e >= e0 && e <= e1 && n >= n0 && n <= n1 && insideRing(ring, e, n));
 }
 
 /**

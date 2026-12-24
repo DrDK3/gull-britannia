@@ -66,6 +66,7 @@ function printView(name, r, top) {
   page.on('pageerror', (e) => log('[pageerror]', e.message));
   await page.goto(url + (preset === 'balanced' ? '?play&quality=high' : '?play'));
   await page.waitForFunction(() => ['title', 'error'].includes(window.__gull?.game.state.screen), null, { timeout: +(process.env.TITLE_MS || 900000), polling: 250 });
+  await page.evaluate(() => window.__gull.game.flushBuilds?.()); // what the game makes only after the title (src/render/later.ts)
   log('title');
   await prepare(page, preset);
   if (shots) await page.addStyleTag({ content: 'body *{visibility:hidden!important} .gb-canvas, .gb-canvas *{visibility:visible!important}' });

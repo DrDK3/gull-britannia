@@ -329,7 +329,14 @@ export const PERCH_TOAST_S = 60;
 /** An item's name in a sentence: "the courier’s dispatch", "the Inspection Order" (a title keeps its capitals), "Annex A". */
 export function theName(name: string): string {
   if (/^Annex /.test(name)) return name;
-  return /^[A-Z][a-z]+ [A-Z]/.test(name) ? `the ${name}` : `the ${name.charAt(0).toLowerCase()}${name.slice(1)}`;
+  return isTitle(name) ? `the ${name}` : `the ${name.charAt(0).toLowerCase()}${name.slice(1)}`;
+}
+
+const isTitle = (name: string) => /^[A-Z][a-z]+ [A-Z]/.test(name);
+
+/** (play10) An item's name after a verb: "tobacco tin", and a title as it is written ("Snatch Annex A"). */
+export function bareName(name: string): string {
+  return isTitle(name) ? name : name.toLowerCase();
 }
 
 /** A radio line's reading time at the bus's pace, and the gap after it, and the frames the bus takes to change (s). */
@@ -1808,7 +1815,7 @@ export abstract class Mission implements GullHost, GuardHost {
       // Something has been put on it: the first pull only knocks that off, and it does not fall quietly.
       it.covered = false;
       this.sfx('bonk', it.pos, -2, 1.5);
-      this.toast(`Knocked the weight off the ${it.name.toLowerCase()}. Again, to take it.`, 'warn');
+      this.toast(`Knocked the weight off ${theName(it.name)}. Again, to take it.`, 'warn');
       this.emitNoise(it.pos, 14, 'clatter');
       this.onItemUncovered(it);
       return;
@@ -1857,12 +1864,13 @@ export abstract class Mission implements GullHost, GuardHost {
       return;
     }
     if (it.isMission) {
-      this.sayLineOnce(`eat_paper_${it.kind}`, 'common.eat_paper', 0, { item: it.name.toLowerCase() });
+      this.sayLineOnce(`eat_paper_${it.kind}`, 'common.eat_paper', 0, { item: theName(it.name) });
       return;
     }
     // A thing that is neither papers nor food (a sardine-tin lid): carried, not eaten.
     if (!it.isFood) {
-      this.toast(`The ${it.name.toLowerCase()} is not food.`, 'info');
+      const the = theName(it.name);
+      this.toast(`${the.charAt(0).toUpperCase()}${the.slice(1)} is not food.`, 'info');
       return;
     }
     this.eatingItem = it;
@@ -2609,11 +2617,11 @@ export abstract class Mission implements GullHost, GuardHost {
         if (!g.isAirborne() && g.mode !== Mode.Tumble && !this.world.roomAt(g.pos.e, g.pos.n, g.pos.h + 0.2)) return `Hold {flap} to take off. ${goes}`;
         return `${goes} Hold {land} at the marker.`;
       }
-      if (it.isFood) return `[F] Eat ${it.name.toLowerCase()}   [E] Set down   (or stash it at the nest)`;
-      return `[E] Set down ${it.name.toLowerCase()}`;
+      if (it.isFood) return `[F] Eat ${bareName(it.name)}   [E] Set down   (or stash it at the nest)`;
+      return `[E] Set down ${bareName(it.name)}`;
     }
     const g = this.findGrabbable();
-    if (g) return `[E] Snatch ${g.name.toLowerCase()}`;
+    if (g) return `[E] Snatch ${bareName(g.name)}`;
     const n = this.nearestItem(PROMPT_RANGE);
     if (n) return `${n.name} nearby — get closer and press [E]`;
     if (this.gull.isPerched() && this.gull.perch?.hint) return `${this.gull.perch.name} — ${this.gull.perch.hint}`;

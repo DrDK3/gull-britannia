@@ -41,16 +41,20 @@ export function takeFromUnderTheMug({ p, m }: Flight, seconds = 14): boolean {
   return !!m.beak;
 }
 
-export function theNoise(world: World, seed = 7, onBegin?: (m: Mission1) => void): Flight {
+export function theNoise(world: World, seed = 7, onBegin?: (m: Mission1) => void, lunch = true): Flight {
   const f = beginAgain(world, seed, onBegin);
   const { p, m } = f;
   p.takeOff();
   // Lunch, from the sill, eaten going away from the shouting.
-  const pasty = m.pasty.pos;
-  p.cruiseTo(v3(pasty.e + 6, pasty.n + 20, pasty.h + 7), 8, 90);
-  p.note(`pasty: ${p.pressWhen(/Snatch pasty/, v3(pasty.e, pasty.n, pasty.h + 0.4), 20)}`);
-  p.climbOut(Math.PI * 0.75, pasty.h + 14, 6);
-  m.eat();
+  // (play10) Missed on two starts of twenty (16838, 103947): it goes round once more, as a player would. Without lunch
+  // the file does not end, papers or no papers.
+  const pasty = { ...m.pasty.pos };
+  for (let go = 0; lunch && go < 3 && !m.beak; go++) {
+    p.cruiseTo(v3(pasty.e + 6, pasty.n + 20, pasty.h + 7), 8, 90);
+    p.note(`pasty: ${p.pressWhen(/Snatch pasty/, v3(pasty.e, pasty.n, pasty.h + 0.4), 20)}`);
+    p.climbOut(Math.PI * 0.75, pasty.h + 14, 6);
+  }
+  if (lunch) m.eat();
   p.cruiseTo(v3(-300, -20, 26), 12, 30, 26);
   p.circle(24, 26);
   // The carbon: over the roofs from the south-west, off the barrel, and up.
