@@ -631,7 +631,7 @@ export function rds1967(length: number, beam: number, seed: number, people = tru
   });
   g.add(nearOnly(kit.build(big ? 'river-cruiser' : 'river-boat')));
   // Her name on her bows, black on white (the Steamboat Company's boats were all Castles).
-  if (name) nameOnHull(g, h, name, -L * 0.3, { width: Math.min(5, L * 0.2), height: 0.4, drop: 0.56, colour: '#1a1a1a' }); // (ships) under her black band, which ran through it
+  if (name) nameOnHull(g, h, name, -L * 0.3, { width: Math.min(5, L * 0.2), height: 0.4, drop: 0.63, colour: '#1a1a1a' }); // (ships) under her black band, which ran through it
   // The pennant at the masthead: a flag like her ensign (a pivot named 'ensign', turned by the wind she feels and
   // hung from its hoist: traffic.ts flyEnsign), built flying aft.
   const pen = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.4).translate(0.8, -0.2, 0), pennantMaterial());

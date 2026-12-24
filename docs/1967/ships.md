@@ -6,7 +6,7 @@ carried; not seen on this ship. No new source was looked up. Everything here is 
 
 | Ship | Drawn | Confidence |
 | --- | --- | --- |
-| The coaster on the buoys (49 m) | A riveted black hull with flare forward and a round counter stern; raised forecastle with a windlass, vents and a bulkhead with two doors; two hatches of battened tarpaulin with sawn timber lashed on them; mast, two derricks with topping lifts and winches; an after house with a teak wheelhouse one can see into, boats in davits, funnel | Type and layout **E** (as before); gear **A** |
+| The coaster on the buoys (49 m) | A black plated hull with flare forward and a round counter stern; raised forecastle with a windlass, vents and a bulkhead with two doors; two hatches of battened tarpaulin with sawn timber lashed on them; mast, two derricks with topping lifts and winches; an after house with a teak wheelhouse one can see into, boats in davits, funnel | Type and layout **E** (as before); gear **A** |
 | Her funnel | A red band with a white teapot: invented, nobody's mark (D259) | Invented |
 | The small tanker at Sandquay (40 m) | The same family of hull and house; the trunk deck with a dogged hatch to each tank, valve wheels, two cargo lines and a crossover, a flying bridge on legs, open rails, a painted warning board without lettering; green and white bands on the funnel, invented | **A** |
 | PS Kingswear Castle, laid up | Narrow counter-sterned hull, saloons with framed lights (two boarded over), a bridge from box to box, open slatted paddle boxes with the wheels in them, her name round the box | Her shape **E**; the boards and the tarpaulin **A** |
