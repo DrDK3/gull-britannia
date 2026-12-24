@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { Kit, VMAT, cabin, hull, lifebuoy, navLights, place, type Hull } from '../vessels';
-import { addPerson, bench, deckHalfOver, ensign, wake } from '../traffic';
+import { addPerson, bench, deckHalfOver, ensign } from '../traffic';
 import { K67, nameStrip } from './ferries1967';
 import { bitts, bollard, coil, deckLight, fairlead, grabRail, horn, sidelightScreen, tyreFender } from './deckGear';
 import { shade } from './fitOut';
 import { draughtMarks, drum, faces, halyard, hatch, hawseAnchor, ventilator, wire } from './warGear';
+import { bowWave, waterline } from './bowWave';
 import { nearOnly } from './nearDetail';
 import { core } from './riverboats1967';
 import { decking, funnel, halfAt, longHouse, longPlan, painted, plate, shell, strake, wall, wheelhouseInside, type Opening } from './shipwright';
@@ -182,6 +183,6 @@ export function gilbert1967(length: number, beam: number, seed: number): THREE.G
   });
   g.add(nearOnly(kit.build('passenger-ferry')));
   navLights(g, { length: L, beam, mastY: sy + 4.4, mastZ: wz, sideY: sy + 2.6 });
-  g.add(wake(beam));
+  g.add(bowWave(waterline(h), beam));
   return g;
 }

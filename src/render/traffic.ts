@@ -1,3 +1,4 @@
+import { ownWash, runWash } from './afloat/bowWave'; // Gull Britannia: (ships2)
 import * as THREE from 'three';
 import { FERRY_RAMPS, type VesselKind, type VesselState } from '../sim/env/traffic';
 import { DECK_SHADOW_M, DeckLoad, type DeckLayout } from './deckLoad';
@@ -1058,7 +1059,10 @@ function instance(key: string, make: () => THREE.Group): THREE.Group {
   if (!m) models.set(key, (m = make()));
   const copy = m.clone();
   copy.traverse((o) => {
-    if (o instanceof THREE.Mesh && o.name === 'wake') o.material = (o.material as THREE.Material).clone();
+    if (o instanceof THREE.Mesh && o.name === 'wake') {
+      if (o.userData.wash) ownWash(o); // Gull Britannia: (ships2) a bow wave has its own place on the foam's picture
+      else o.material = (o.material as THREE.Material).clone();
+    }
   });
   return copy;
 }
@@ -1310,7 +1314,10 @@ export class TrafficView {
       if (e.tug) e.tug.updateMatrixWorld();
       e.root.updateMatrixWorld();
       for (const l of e.lights) updateLights(l, camera, lit, this.lightLabels);
-      for (const w of e.wakes) (w.material as THREE.MeshBasicMaterial).opacity = Math.min(0.75, Math.max(0, (s.sog - 0.3) / 3));
+      // Gull Britannia: (ships2) a boat of 1967 has a wave laid on her own waterline (afloat/bowWave.ts).
+      const washDt = this.lastTime === undefined ? 0 : Math.min(0.25, Math.max(0, time - this.lastTime));
+      for (const w of e.wakes) if (w.userData.wash) runWash(w, s.moving ? s.sog : 0, washDt, w.parent === e.tug && s.tug ? Math.cos(s.tug.heading - s.heading) < 0 : s.astern === true || Math.cos(s.heading - hdg) < 0);
+      else (w.material as THREE.MeshBasicMaterial).opacity = Math.min(0.75, Math.max(0, (s.sog - 0.3) / 3));
       if (e.tug && s.tug) {
         e.tug.visible = true;
         e.tug.position.set(s.tug.e, bob, -s.tug.n);

@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { Kit, VMAT, cabin, hull, lifebuoy, navLights, place, rail, type Hull } from '../vessels';
-import { addPerson, deckHalfOver, ensign, wake } from '../traffic';
+import { addPerson, deckHalfOver, ensign } from '../traffic';
 import { bakedPerson } from '../crew';
 import { K67, nameStrip } from './ferries1967';
 import { bitts, coil, deckLight, fairlead, horn, ladder, sidelightScreen } from './deckGear';
 import { shade } from './fitOut';
 import { capstan, draughtMarks, drum, faces, halyard, hatch, hawseAnchor, shellScuttles, ventilator, wire } from './warGear';
+import { bowWave, waterline } from './bowWave';
 import { nearOnly } from './nearDetail';
 import { decking, guardRail, halfAt, longHouse, longPlan, painted, plate, shell, strake, wall, wheelhouseInside, type Opening } from './shipwright';
 
@@ -474,6 +475,6 @@ export function rds1967(length: number, beam: number, seed: number, people = tru
   truck.add(pen);
   g.add(truck);
   navLights(g, { length: L, beam, mastY: mastTop - 0.3, mastZ: wz + 0.3, sideY: wy + 1.0 });
-  g.add(wake(beam));
+  g.add(bowWave(waterline(h), beam));
   return g;
 }

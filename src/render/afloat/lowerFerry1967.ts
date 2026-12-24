@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import { FERRY_RAMPS, type VesselState } from '../../sim/env/traffic';
 import type { DeckLayout } from '../deckLoad';
 import { Kit, VMAT, cabin, hull, lifebuoy, navLights, place, rail, type Hull } from '../vessels';
-import { addPerson, wake } from '../traffic';
+import { addPerson } from '../traffic';
 import { K67, nameStrip } from './ferries1967';
 import { bitts, bollard, coil, deckLight, fairlead, grabRail, horn, ladder, sidelightScreen } from './deckGear';
 import { shade } from './fitOut';
 import { capstan, draughtMarks, drum, faces, hawseAnchor, wire } from './warGear';
+import { blunt, bowWave, waterline } from './bowWave';
 import { nearOnly } from './nearDetail';
 import { core } from './riverboats1967';
 import { decking, halfAt, house, painted, plate, shell, spread, strake, wheelhouseInside } from './shipwright';
@@ -164,7 +165,7 @@ export function tug1967(seed = 0): THREE.Group {
   });
   g.add(nearOnly(kit.build('tug-hull')));
   navLights(g, { length: L, beam: B, mastY: wy + 3.6, mastZ: wz + 0.4, sideY: wy + 1.5, ram: true, role: 'towing-alongside' });
-  g.add(wake(B));
+  g.add(bowWave(waterline(h, 10), B, { heap: 1.4 }));
   return g;
 }
 
@@ -383,6 +384,7 @@ export function float1967(length: number, beam: number): THREE.Group {
   // Culled about the float's middle: the tug is never further than this.
   ropes.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 18);
   g.add(ropes);
+  g.add(bowWave(blunt(beam / 2, length / 2 - 0.9), beam * 0.6, { double: true, heap: 1.6 }));
   navLights(g, { length: deckL, beam, mastY: deckY + 3.4, mastZ: deckL / 2 - 0.4, sideY: deckY + 2.4, role: 'towed-alongside' });
   return g;
 }

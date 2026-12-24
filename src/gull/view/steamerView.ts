@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import type { MoverPose } from '../game/movers';
 import { STEAMER_FUNNEL, STEAMER_SIZE, STEAMER_SPEED, type SteamerRun } from '../game/steamer';
 import { buildM5Prop } from './m5props';
+import { bowWave, foamMaterial, runWash } from '../../render/afloat/bowWave';
 
 type ToScene = (e: number, n: number, h: number, out: THREE.Vector3) => THREE.Vector3;
 
@@ -27,6 +28,11 @@ const SMOKE_R1 = 5.2;
 /** The wash each side: from the paddle box's middle, this wide (m), and this long at her full speed (m). */
 const WASH_HALF = 1.7;
 const WASH_LONG = 24;
+
+/** (ships2) Her waterline as she is drawn (paddlers1967.ts, steamer1967's shell at the water): half-breadth and station, m. */
+const DUKE_WATERLINE: readonly (readonly [number, number])[] = [
+  [0.05, -25.4], [0.49, -24], [1.16, -22], [1.77, -20], [2.53, -17], [3.23, -13], [3.52, -8.5], [3.52, 0], [3.51, 9], [3.3, 14], [2.89, 18], [2.48, 20], [1.67, 22],
+]
 
 interface Puff {
   /** Where it left the funnel (e, n, h) and when (the mission's clock); the wind it left in (m/s). */
@@ -103,7 +109,10 @@ export class SteamerView {
   private readonly wheels: THREE.Object3D | undefined;
   private readonly ship: THREE.Group;
   private readonly wash: THREE.Mesh;
-  private readonly washMat = new THREE.MeshBasicMaterial({ color: 0xf2f6f4, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
+  /** (ships2) The same broken water as the river boats' bow waves, lit by the day: plain white, it was two paper strips. */
+  private readonly washMat = foamMaterial();
+  private readonly bow = bowWave(DUKE_WATERLINE, STEAMER_SIZE.hull);
+  private then = -1e9;
   private readonly smoke: THREE.InstancedMesh;
   private readonly puffs: Puff[] = [];
   private next = 0;
@@ -131,11 +140,14 @@ export class SteamerView {
     });
     this.ship.visible = false;
     this.group.add(this.ship);
+    this.bow.name = 'steamer-run';
+    this.ship.add(this.bow);
     // The wash: a strip each side from the paddle box aft (the model's +z), on the water; turned end for end when she
     // goes astern. Each strip is three quads that thin towards its end (the far ones wider and fainter: one material,
     // so the fading is in the shape: the strip narrows to a point).
     const pos: number[] = [];
     const idx: number[] = [];
+    const [uv, col]: [number[], number[]] = [[], []];
     for (const side of [-1, 1]) {
       const x = side * (STEAMER_SIZE.hull / 2 + 1.75);
       const cuts = [0, 0.18, 0.5, 1];
@@ -144,10 +156,16 @@ export class SteamerView {
       for (let i = 0; i < cuts.length; i++) {
         pos.push(x - half[i]!, 0.07, cuts[i]!, x + half[i]!, 0.07, cuts[i]!);
         if (i > 0) idx.push(base + 2 * i - 2, base + 2 * i - 1, base + 2 * i, base + 2 * i - 1, base + 2 * i + 1, base + 2 * i);
+        for (const e of [-1, 1]) {
+          uv.push(cuts[i]! * 6, (x + e * half[i]!) * 0.3);
+          col.push(1, 1, 1, 1 - 0.75 * cuts[i]!);
+        }
       }
     }
     const wg = new THREE.BufferGeometry();
     wg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    wg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    wg.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
     wg.setIndex(idx);
     wg.computeVertexNormals();
     this.wash = new THREE.Mesh(wg, this.washMat);
@@ -162,6 +180,14 @@ export class SteamerView {
     this.smoke.frustumCulled = false;
     this.group.add(this.smoke);
     for (let i = 0; i < SMOKE_N; i++) this.puffs.push({ e: 0, n: 0, h: 0, t: -1e9, we: 0, wn: 0, a: 0.5, b: 0.5, c: 0.5 });
+  }
+
+  /** (ships2) What the water's shader wants of a vessel making headway (gullScene.ts alsoUnderWay), where she is drawn. */
+  underWay(): { x: number; z: number; hx: number; hz: number; speed: number; length: number; beam: number } | undefined {
+    const run = this.run;
+    if (!this.ship.visible || run.astern || !(run.v > 0.3)) return undefined;
+    const a = -this.ship.rotation.y;
+    return { x: this.ship.position.x, z: this.ship.position.z, hx: Math.sin(a), hz: -Math.cos(a), speed: run.v, length: STEAMER_SIZE.length, beam: STEAMER_SIZE.hull };
   }
 
   /** The top of her funnel in the world, from the pose drawn. */
@@ -206,8 +232,12 @@ export class SteamerView {
     if (this.wash.visible) {
       const shimmer = still ? 1 : 0.9 + 0.1 * Math.sin(run.wheel * 3);
       this.wash.scale.set(1, 1, (run.astern ? -1 : 1) * (3 + WASH_LONG * way));
-      this.washMat.opacity = (0.25 + 0.4 * way) * shimmer;
+      this.washMat.opacity = (0.35 + 0.5 * way) * shimmer;
+      if (this.washMat.map && !still) this.washMat.map.offset.x = (run.astern ? run.wheel : -run.wheel) * 0.22;
     }
+    const dt = now - this.then;
+    this.then = now;
+    runWash(this.bow, run.v, still || !(dt > 0 && dt < 1) ? 0 : dt, run.astern);
     // The smoke.
     const top = this.funnelTop(p, this.top);
     const every = run.underWay ? SMOKE_EVERY : SMOKE_EVERY_LYING;

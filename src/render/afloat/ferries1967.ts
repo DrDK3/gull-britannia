@@ -3,11 +3,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { VesselKind, VesselState } from '../../sim/env/traffic';
 import type { DeckLayout } from '../deckLoad';
 import type { Hull } from '../vessels';
-import { lettering, wake, type VesselModels } from '../traffic';
+import { lettering, type VesselModels } from '../traffic';
 import { buildM5Prop } from '../../gull/view/m5props';
 import { FREEBOARD, HALF_LEN, RAMP_END, RAMP_HALF } from '../../gull/game/m5ferry';
 import { float1967, syncFloat, tug1967 } from './lowerFerry1967';
 import { gilbert1967 } from './gilbert1967';
+import { blunt, bowWave } from './bowWave';
 import { rds1967 } from './riverboats1967'; // Gull Britannia: (ships2) the Steamboat Company's boats have their own file
 
 /**
@@ -126,7 +127,7 @@ export function bridge1967(): THREE.Group {
     if (o instanceof THREE.Mesh && o.geometry instanceof THREE.RingGeometry) o.visible = false;
   });
   g.add(no7);
-  g.add(wake(12));
+  g.add(bowWave(blunt(6, HALF_LEN - 0.95), 7, { double: true, heap: 2 }));
   // Cars in three lanes between the paddle boxes and the tower (her deck is clear of both there), passengers by
   // the kerbs: 18 cars when full, as she carried (Simplon).
   const deckL = 2 * HALF_LEN - 1;

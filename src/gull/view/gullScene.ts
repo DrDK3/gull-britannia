@@ -714,6 +714,8 @@ export class GullScene {
   private waterFrame = 0;
   private readonly skylineAt = new THREE.Vector3(NaN, NaN, NaN);
   private readonly skylineBuf = new Uint8Array(SKYLINE_N * 4 * 2); // Gull Britannia (agent water2): far and near shore rows
+  /** (ships2) A vessel under way that the scenery's traffic does not know of, for the water's wakes (scene coordinates). */
+  alsoUnderWay?: () => { x: number; z: number; hx: number; hz: number; speed: number; length: number; beam: number } | undefined;
   private readonly waterFwd = new THREE.Vector3();
 
   /**
@@ -759,6 +761,12 @@ export class GullScene {
       if (!v.moving || !(v.sog > 0.3) || v.astern) continue;
       const d = Math.hypot(v.e - fe, v.n - fn);
       if (d < 1500) wakes.push({ d, x: v.e, z: -v.n, hx: Math.sin(v.heading), hz: -Math.cos(v.heading), speed: v.sog, length: v.length, beam: v.beam });
+    }
+    // handoff: (ships2) and a vessel the traffic does not know of: PS Duke of Devonshire on her round (steamerView.ts).
+    const also = this.alsoUnderWay?.();
+    if (also) {
+      const d = Math.hypot(also.x - fe, -also.z - fn);
+      if (d < 1500) wakes.push({ d, ...also });
     }
     wakes.sort((a, b) => a.d - b.d);
     this.water.setWakes(wakes);
