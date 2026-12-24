@@ -122,11 +122,12 @@ export function lineLength(line: readonly Pt[]): number {
 
 /**
  * (ground10, B-13) The corner at the foot of Fore Street, between the house at the top of the Square and Church Hill,
- * which goes up beside Fore Street and 3 m over it. The three points of the 4 m grid there took Church Hill's level or
+ * which goes up beside Fore Street and 3 m over it. The four points of the 4 m grid there took Church Hill's level or
  * half of it, so the ground came up through Fore Street's pavement in shards and lay behind it as a black bank of turf.
  * They are brought down to the pavement (m ODN); Church Hill's own wall, which is drawn down to the ground, shows whole.
  */
 export const FORE_STREET_CORNER: readonly { at: Pt; to: number }[] = [
+  { at: [46, 54], to: 6.7 }, // (under the house's own corner: from here up the ground ran down over the pavement)
   { at: [46, 58], to: 6.45 },
   { at: [50, 58], to: 6.9 },
   { at: [50, 62], to: 6.85 },
