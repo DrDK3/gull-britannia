@@ -1,9 +1,10 @@
 /**
  * Gull Britannia (agent enrich2, O-98): the Premier in bronze (docs/1967/additions-street.md D2): two granite steps, a
  * tapered plinth of red granite with his name cut and gilt, and on it the head and shoulders of K. K. Kipyatkov, who is
- * invented (PREMIER, src/render/dressing/texts.ts) and like nobody who has held that office: a round face and two
- * chins, a soft felt hat, spectacles, a small moustache. Four posts and a chain, a wreath, and what the gulls have done
- * about it. Made from the plan's figures (src/gull/game/additions67.ts BU): steps, plinth, shoulders, head and hat are
+ * invented (PREMIER, src/render/dressing/texts.ts) and like nobody who has held that office: the man of the posters
+ * (premierArt, src/render/dressing/atlas.ts), a round face and two chins, clean-shaven, a soft felt hat and round
+ * spectacles. Gull Britannia (the lead): he had a small moustache here and none on any poster; it is gone. Four posts
+ * and a chain, a wreath, and what the gulls have done about it. Made from the plan's figures (src/gull/game/additions67.ts BU): steps, plinth, shoulders, head and hat are
  * solid and the posts are posts; the chain, the wreath and the lettering are drawing only. Frame: he looks towards -z.
  */
 import * as THREE from 'three';
@@ -175,7 +176,6 @@ export function* bust(near: boolean, ground: GroundIn): Generator<unknown, Airfr
         return c.clone().add(V(Math.cos(t) * 0.055, Math.sin(t) * 0.048, (0.08 + s * Math.cos(t) * 0.055) * 0.3 - 0.018));
       }), 0.008, 6, mix(RUBBED, BRONZE, 0.4));
       b.tube([d(s * 0.135, 0.042, -0.202), d(s * 0.212, 0.05, -0.09), d(s * 0.236, 0.06, 0.02)], 0.007, 6, mix(RUBBED, BRONZE, 0.5));
-      b.tube([d(0, -0.07, -0.256), d(s * 0.035, -0.074, -0.252), d(s * 0.07, -0.092, -0.236), d(s * 0.092, -0.108, -0.218)], [0.018, 0.02, 0.013, 0.004], 8, dark);
       // The crease from the nose round the cheek.
       b.tube([d(s * 0.05, -0.035, -0.226), d(s * 0.105, -0.09, -0.212), d(s * 0.112, -0.15, -0.195)], [0.004, 0.009, 0.004], 5, dark);
     }
