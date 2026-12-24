@@ -251,10 +251,16 @@ function suite() {
   step(5);
   m.interact();
   check('m3: takes the tin', m.beak === m.tin, m.prompt());
+  // (play10, B-5) Under the wall with it first: opened, gone through a layer at a time, and shut.
+  m.gull.spawn({ e: ledge.e, n: ledge.n, h: ledge.h + 0.3 }, -Math.PI / 2);
+  for (let k = 0; k < 4; k++) {
+    m.interact();
+    step(380);
+  }
+  check('m3: the tin is gone through under the wall', m.counted && m.objectiveState('home') === 'active', m.prompt());
   m.gull.takeOff(m);
   const nest3 = m.home.pos;
-  // (Out north first, low, away from the Lieutenant on the Embankment: climbing straight out east the bird passed her.)
-  check('m3: flies the tin home over the river', flyTo({ e: -314, n: 425, h: 4 }, 6, 30) && flyTo({ e: -258, n: 400, h: 4 }, 6, 30) && flyTo({ e: -262, n: 310, h: 8 }, 8, 60) && flyTo({ e: nest3.e, n: nest3.n, h: nest3.h + 2.5 }, 3, 90));
+  check('m3: flies the tin home over the river', flyTo({ e: -258, n: 392, h: 4 }, 6, 30) && flyTo({ e: -262, n: 310, h: 8 }, 8, 60) && flyTo({ e: nest3.e, n: nest3.n, h: nest3.h + 2.5 }, 3, 90));
   flyTo({ e: nest3.e, n: nest3.n, h: nest3.h }, 1.5, 20, true);
   m.interact();
   check('m3: delivers it to the nest', m.delivered, m.prompt());

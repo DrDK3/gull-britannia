@@ -291,7 +291,19 @@ export function outByTheRiver(f: Flight): boolean {
   const { p } = f;
   // North-east, away from the Adjutant at the top of the steps, then out over the quay to the river.
   p.climbOut(Math.atan2(1, 1.4), 6.5, 6);
-  p.route([v3(-300, 414, 7), v3(-276, 416, 6.5), ...RIVER_SOUTH], 6, 40);
+  p.route([v3(-300, 414, 7), v3(-276, 416, 6.5)], 6, 40);
+  if (f.m.needsCount()) {
+    // (play10, B-5) Down under the wall on the way, and through the tin: a press, a look, three times, and shut.
+    p.route([RIVER_SOUTH[0]!], 6, 20);
+    const on = p.settleOn(f.m.perches.find((x) => x.id === 'wall')!, 30);
+    for (let k = 0; k < 4; k++) {
+      p.wait(10, () => /^\{interact\}/.test(f.m.prompt()));
+      f.m.interact();
+    }
+    p.note(`under the wall: ${on}; gone through: ${f.m.counted}`);
+    p.takeOff();
+    p.route(RIVER_SOUTH.slice(1), 6, 40);
+  } else p.route(RIVER_SOUTH, 6, 40);
   return p.home();
 }
 

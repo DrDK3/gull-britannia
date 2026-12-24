@@ -130,6 +130,18 @@ export const BANK_WATCH_S = 12;
 const BANK_NEAR = 15;
 /** (ninth) The tin home, the file's last words (Mission3.tickLastWords), in seconds after it: the sheet at `cap` at most. */
 export const LAST_WORDS_3 = { cap: 23, flying: 15.5, read: 8 } as const;
+/**
+ * (play10, B-5) The first sitting's middle. Before the boat the marker is Lt Voronova and her list (`listS` s of asking,
+ * then it is let go), and with the glass on the Boat Float the ledge under the Embankment wall. With the tin in the beak
+ * it is the ledge again: out of the glass the tin is opened and gone through, `layers` presses, each good for `layerS`
+ * seconds of looking, and then it is the way home from there, once Sgt Sorokin, who lost it there, has given the wall up
+ * (`wallWatchS`). Pte Borovsky walks the rail above with his net: with him within `netM` of the ledge the plan is to
+ * wait until he has walked on, and after `netS` s over a gull there he goes along to the station's net (his round and
+ * the glass's keep step on some starts, and one or the other said wait for ever). The ledge is reached from the river (`river`:
+ * the wall hides it from the quay), and with the tin by way of `round`, north of the rail: straight across is over
+ * Lt Voronova's head. The nest does not take a tin nobody has looked in.
+ */
+export const M3_FIRST = { listS: 45, layers: 3, layerS: 7, wallWatchS: 38, netM: 13, netS: 3, round: { e: -281, n: 420, h: 10 }, river: { e: -257, n: 388, h: 5 } } as const;
 /** (walkout) The screen's way home with the tin (Mission3.homeKey). */
 export type HomeKey = 'homeOff' | 'homeLow' | 'homeSeen' | 'homeWait' | 'homeGo' | 'homeGoAir' | 'homeRefused';
 
@@ -306,7 +318,11 @@ export class Mission3 extends Mission {
         return m3.spotter.inRange(m.gull.pos) && m.elapsed > 12 && !(m3.osipovPrompt() && !m3.spotter.sees(m.gull.pos)) && m.beak !== m3.tin;
       },
       text: 'The tower reads the legs of a gull standing in his glass: fly while it is on you.',
-      done: (m, s) => s.shown > 9 || (m as Mission3).spotter.passedOver > 0,
+      done: (m, s) => {
+        const m3 = m as Mission3;
+        // (play10) Beside the pot it is over when the glass has gone by: the call is the prompt again.
+        return s.shown > 9 || m3.spotter.passedOver > 0 || (s.shown > 1.5 && m3.osipovPrompt() && !m3.spotter.sees(m.gull.pos));
+      },
     },
     {
       id: 'tag',
@@ -545,6 +561,8 @@ export class Mission3 extends Mission {
     ];
     b.routineText = b.routineLabels().join(' · ');
     b.lines = { ...b.lines, ...guardLines(pool('m3', 'borovsky')) };
+    // (play10, B-5) What he goes to when a gull has sat under his feet long enough (tickFirst).
+    b.distractions['station'] = [{ e: r, n: 352, yaw: WEST, speed: 1.3, anim: 'look_up', wait: 24, say: pool('m3', 'borovsky').calm[1] }];
     this.borovsky = this.addGuard(b);
     this.netMan = new NetMan(b);
 
@@ -576,8 +594,9 @@ export class Mission3 extends Mission {
     } else {
       this.addObjective('takeoff', O('takeoff'));
       this.addObjective('scout', O('scout'), () => this.watch.voronova.headPosition(), true, 'hidden');
-      this.addObjective('boat', O('boat'), this.wheelhouseTop, false, 'hidden');
+      this.addObjective('boat', O('boat'), () => this.boatMark(), false, 'hidden');
       this.addObjective('tin', O('tin'), () => (this.tin.state === ItemState.Placed ? this.tin.pos : undefined), false, 'hidden');
+      this.addObjective('count', O('count'), () => this.wallMark(), false, 'hidden');
     }
     // (walkout) The marker for home is the nest when the way is clear, and the Embankment wall, out of the glass, when not.
     this.addObjective('home', O('home'), () => this.homeTarget(), false, 'hidden');
@@ -647,6 +666,9 @@ export class Mission3 extends Mission {
       case 'm3.sorokin':
       case 'm3.got_tin':
         return () => this.delivered;
+      // (play10) What is at the bottom of the tin is said over it, or not at all.
+      case 'm3.photograph':
+        return () => this.counted && !this.onLedge();
       // (walkout) Where to fly and what is netted are no use once the tin is in the beak: the way home has its own line.
       case 'm3.wall':
       case 'm3.nets':
@@ -746,6 +768,7 @@ export class Mission3 extends Mission {
     }
     for (const n of this.npcs) n.phase += dt;
     if (this.sitting === 2) this.tickDull(dt);
+    else this.tickFirst(dt);
     if (this.delivered && !this.completed) this.tickLastWords();
   }
 
@@ -945,6 +968,11 @@ export class Mission3 extends Mission {
       }
       return;
     }
+    // (play10, B-5) On the ledge with the tin: it is opened, gone through and shut, a press a layer.
+    if (this.needsCount() && this.beak === this.tin && this.onLedge()) {
+      if (this.lookLeft <= 0) this.nextLayer();
+      return;
+    }
     // (walkout) Not under the glass: he would have the nest.
     if (this.running && this.beak === this.tin && this.glassOnTin() && this.dropInRange(this.tin) === this.home) {
       this.refusals++;
@@ -952,6 +980,120 @@ export class Mission3 extends Mission {
       return;
     }
     super.interact();
+  }
+
+  // ------------------------------------------------------------------ (play10, B-5) the first sitting's middle
+
+  /** The tin has been gone through; the layers looked at so far; and how long the one in hand still takes (s). */
+  counted = false;
+  private layersSeen = 0;
+  private lookLeft = 0;
+  /** How long the list has been the order of the moment with the gull in the air (s). */
+  private listT = 0;
+  /** Off for the Dorothy May on "go": it goes on, whatever the glass does next. */
+  private boatGoing = false;
+
+  /** The first sitting's tin has not been looked in yet. */
+  needsCount(): boolean {
+    return this.sitting !== 2 && !this.counted && !this.delivered;
+  }
+
+  /**
+   * What comes before the boat: Lt Voronova's list, then the ledge while the glass is on the Boat Float, then her
+   * wheelhouse. A gull that is there already, or has something in the beak, is left to get on.
+   */
+  frontStage(): 'list' | 'wall' | 'boat' {
+    if (this.sitting === 2 || this.tin.state !== ItemState.Placed || this.beak || this.watch.pieceArmed || this.onDorothy() || this.lidOpen) return 'boat';
+    const v = this.watch.voronova;
+    if (this.objectiveState('scout') === 'active' && this.listT < M3_FIRST.listS && !v.offDuty && !v.isBusy()) return 'list';
+    if (this.objectiveState('scout') !== 'done' || this.boatGoing || this.glassAway()) return 'boat';
+    return 'wall';
+  }
+
+  private boatMark(): V3 {
+    const s = this.frontStage();
+    return s === 'list' ? this.watch.voronova.headPosition() : s === 'wall' ? this.wallMark() : this.wheelhouseTop;
+  }
+
+  /** The way to the ledge, mark by mark: round the north end of the rail with the tin, out over the river, and in. */
+  private wallWay(): 'round' | 'river' | 'ledge' {
+    const g = this.gull;
+    if (!g.isAirborne()) return this.beak === this.tin && this.inTheFloat() ? 'round' : 'ledge';
+    if (this.beak === this.tin && this.inTheFloat() && dist2d(g.pos, M3_FIRST.round) > 9) return 'round';
+    // Out over the river far enough to turn and look at it; and then it keeps to the ledge until it is over the quay again.
+    if (g.pos.e > M3_FIRST.river.e - 5) this.overRiver = true;
+    else if (g.pos.e < M3.ledge.e - 3) this.overRiver = false;
+    return this.overRiver ? 'ledge' : 'river';
+  }
+
+  private overRiver = false;
+
+  private inTheFloat(): boolean {
+    const p = this.gull.pos;
+    return p.e < M3_FIRST.round.e - 4 && p.n < M3_FIRST.round.n + 6;
+  }
+
+  private wallMark(): V3 {
+    const w = this.wallWay();
+    return w === 'ledge' ? this.ledgePerch().pos : v3(M3_FIRST[w].e, M3_FIRST[w].n, M3_FIRST[w].h);
+  }
+
+  private tickFirst(dt: number): void {
+    const air = this.gull.isAirborne();
+    if (air && this.objectiveState('boat') === 'active' && this.frontStage() === 'list') this.listT += dt;
+    if (!air) this.boatGoing = false;
+    else if (this.objectiveState('scout') === 'done' && this.glassAway()) this.boatGoing = true;
+    if (this.onLedge() && this.netAbove() && this.borovsky.state !== GuardState.Distracted) this.netT += dt;
+    if (this.netT > M3_FIRST.netS && this.borovsky.state !== GuardState.Alert) {
+      this.netT = 0;
+      this.borovsky.startDistraction('station');
+    }
+    if (!this.layersSeen || this.counted) return;
+    // It gets its breath back, as the second sitting's does: the way on is twelve metres up.
+    if (this.onLedge()) this.gull.breath = Math.min(1, this.gull.breath + dt / 10);
+    this.lookLeft = Math.max(0, this.lookLeft - dt);
+  }
+
+  private nextLayer(): void {
+    if (this.layersSeen >= M3_FIRST.layers) {
+      this.counted = true;
+      this.sfx('clatter', this.gull.pos, -8, 1.1);
+      this.completeObjective('count');
+      this.setObjective('home', 'active');
+      return;
+    }
+    this.layersSeen++;
+    this.lookLeft = M3_FIRST.layerS;
+    this.sfx(this.layersSeen === 1 ? 'clatter' : 'grab', this.gull.pos, -10, 0.8);
+    if (this.layersSeen === M3_FIRST.layers) this.beatOnce('m3.photograph');
+  }
+
+  /** The screen's line with the tin in the beak until it has been looked in, and up from the ledge once it has. */
+  private countPrompt(): string {
+    const g = this.gull;
+    if (!this.running || this.sitting === 2 || this.beak !== this.tin || this.delivered) return '';
+    if (g.mode === Mode.Tumble || g.mode === Mode.Water) return '';
+    if (this.counted) return g.isAirborne() && this.homeGoing && this.wellUnderNest() && !this.glassOnTin() ? toast('m3', 'countUp') : '';
+    if (!this.onLedge()) {
+      const way = this.wallWay();
+      if (!g.isAirborne()) return toast('m3', way === 'round' ? 'countOffRound' : 'countOff');
+      return toast('m3', way === 'round' ? 'countRound' : way === 'river' ? 'countOver' : this.glassOnTin() ? 'countSeen' : 'countAir');
+    }
+    if (this.lookLeft > 0) return toast('m3', `countLook${this.layersSeen}`);
+    return toast('m3', this.layersSeen === 0 ? 'countOpen' : this.layersSeen < M3_FIRST.layers ? 'countNext' : 'countShut');
+  }
+
+  /** How long he has stood over the gull on the ledge (s). */
+  private netT = 0;
+
+  /** Borovsky is at the rail over the ledge with a net he would use. */
+  netAbove(): boolean {
+    const b = this.borovsky;
+    return this.sitting !== 2 && !this.netted && !b.offDuty && dist2d(b.pos, this.ledgePerch().pos) < M3_FIRST.netM;
+  }
+
+  private wellUnderNest(): boolean {
+    return this.gull.pos.h < this.home.pos.h - 1;
   }
 
   // ------------------------------------------------------------------ (ninth, Z-11) the second sitting's middle
@@ -978,7 +1120,7 @@ export class Mission3 extends Mission {
   /** The nest does not take it bright: the glass would be on the nest by the next sweep. */
   override dropInRange(it: Item, slack = 1): DropPoint | undefined {
     const d = super.dropInRange(it, slack);
-    return d === this.home && it === this.tin && this.needsDull() ? undefined : d;
+    return d === this.home && it === this.tin && (this.needsDull() || this.needsCount()) ? undefined : d;
   }
 
   /** Lower than the nest: {land} from here would bring the gull to the foot of the bank's wall. */
@@ -1047,16 +1189,23 @@ export class Mission3 extends Mission {
     // (middles) Beside her with Osipov's eyes on the pot, the one thing to do.
     if (this.osipovPrompt()) return toast('m3', 'osipovWatch');
     // (walkout) Home with the tin: the way past the glass, one thing at a time.
-    const dull = this.dullPrompt();
+    const dull = this.dullPrompt() || this.countPrompt();
     if (dull) return dull;
     const hk = this.homeKey();
-    if (hk) return toast('m3', hk);
+    if (hk) return toast('m3', !this.onLedge() ? hk : hk === 'homeWait' ? 'homeWaitWall' : hk === 'homeGo' && this.netAbove() ? 'netWait' : hk);
     if (this.running && !it && this.tin.state === ItemState.Placed && this.tin.locked && this.nearDorothy(3)) return 'The lid is down. The skipper lifts it for a gull on his wheelhouse.';
     const base = super.prompt();
+    if (!base && this.gull.isAirborne() && this.objectiveState('boat') === 'active') {
+      // (play10, B-5) What comes before the boat, in the air.
+      const s = this.frontStage();
+      if (s !== 'boat') return toast('m3', s === 'list' ? 'listAir' : this.wallWay() === 'ledge' ? 'planWaitAir' : 'planWaitOver');
+      if (this.boatGoing && !this.nearDorothy(8)) return toast('m3', 'planBoatAir');
+    }
     if (!this.running || this.objectiveState('scout') !== 'done' || this.tin.state !== ItemState.Placed || it || this.watch.pieceArmed) return base;
     // (U-5) Once Voronova is tagged, the plan, unless something nearer is on offer (a snatch, food in the beak).
     const p = this.gull.isPerched() ? this.gull.perch : undefined;
     if (base && !(p?.hint && base === `${p.name} — ${p.hint}`)) return base;
+    if (this.onLedge() && this.glassAway()) return toast('m3', this.netAbove() ? 'netWait' : 'planBoat');
     return toast('m3', !this.glassAway() ? 'planWait' : this.potWatched() ? 'planCall' : 'planGo');
   }
 
@@ -1227,7 +1376,7 @@ export class Mission3 extends Mission {
    */
   homeKey(): HomeKey | undefined {
     const g = this.gull;
-    if (!this.running || this.beak !== this.tin || this.delivered || this.dulled || this.needsDull()) return undefined;
+    if (!this.running || this.beak !== this.tin || this.delivered || this.dulled || this.needsDull() || this.needsCount()) return undefined;
     if (g.mode === Mode.Tumble || g.mode === Mode.Water) return undefined;
     const followed = this.glassOnTin();
     const air = g.isAirborne();
@@ -1255,7 +1404,7 @@ export class Mission3 extends Mission {
     // (ninth, Z-11) From the ledge under the wall, over the nest until the gull is up at its level.
     if (this.dulled) return this.gull.isAirborne() && this.underNest() ? v3(this.home.pos.e, this.home.pos.n, this.home.pos.h + 3) : this.home.pos;
     const k = this.homeKey();
-    if (k === 'homeGo' || k === 'homeGoAir' || k === undefined) return this.home.pos;
+    if (k === 'homeGo' || k === 'homeGoAir' || k === undefined) return this.homeGoing && this.wellUnderNest() ? v3(this.home.pos.e, this.home.pos.n, this.home.pos.h + 3) : this.home.pos;
     return this.hidePerch.pos;
   }
 
@@ -1272,6 +1421,13 @@ export class Mission3 extends Mission {
   private onGlintLost(): void {
     const so = this.sorokin;
     const lines = pool('m3', 'sorokin').extra!;
+    // (play10, B-5) Lost under the Embankment wall, he keeps his glass on the top of it: the way home waits for that too.
+    const ledge = this.ledgePerch().pos;
+    if (this.beak === this.tin && this.needsCount() && dist2d(this.gull.pos, ledge) < BANK_NEAR) {
+      so.say(lines['wall']![0]!, 3.2);
+      this.spotter.holdOn(v3(ledge.e - 2, ledge.n, this.world.footAt(ledge.e - 3, ledge.n) + 0.6), M3_FIRST.wallWatchS, 'the top of the wall');
+      return;
+    }
     if (this.beak !== this.tin || dist2d(this.gull.pos, this.home.pos) > BANK_NEAR) {
       so.say(lines['lost']![1]!, 2.6);
       return;
@@ -1313,7 +1469,7 @@ export class Mission3 extends Mission {
       if (this.needsDull()) {
         this.setObjective('dull', 'active');
         this.beatOnce('m3.second.polished');
-      } else this.setObjective('home', 'active');
+      } else this.setObjective(this.needsCount() ? 'count' : 'home', 'active');
       this.beatOnce('m3.got_tin');
       this.skipper.anim = 'stir';
       this.skipper.speech = { text: pool('m3', 'skipper').alarmed[2]!, t: 3 };
