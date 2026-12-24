@@ -224,13 +224,13 @@ export function* roadGang(near: boolean, ground: GroundIn): Generator<unknown, A
   }
   yield;
   // The new tar before the roll, and what has been rolled of it.
-  a.shine = near ? 0.3 : 0.18;
+  a.shine = 0.06;
   const strip = near ? 10 : 3;
   const y = (x: number, z: number, d: number) => V(x, ground(x, z) + d, z);
   for (let k = 0; k < strip; k++) {
     const [za, zb] = [-5.3 + (k * 4.6) / strip, -5.3 + ((k + 1) * 4.6) / strip];
     const edge = (z: number, s: number) => s * 1.12 + (near ? 0.05 * Math.sin(z * 7 + s) : 0);
-    for (const [xa, xb] of [[-1, 0], [0, 1]] as const) a.flat([y(xa * -edge(za, -1), za, 0.03), y(xb * edge(za, 1), za, 0.03), y(xb * edge(zb, 1), zb, 0.03), y(xa * -edge(zb, -1), zb, 0.03)], UP, mix(TAR, GREY, 0.08 + 0.05 * speck(k, xa, 2)));
+    for (const [xa, xb] of [[-1, 0], [0, 1]] as const) a.flat([y(xa * -edge(za, -1), za, 0.03), y(xb * edge(za, 1), za, 0.03), y(xb * edge(zb, 1), zb, 0.03), y(xa * -edge(zb, -1), zb, 0.03)], UP, mix(TAR, GREY, 0.05 + 0.03 * speck(k, xa, 2)));
   }
   // The tar boiler: a tank on iron wheels over its fire, a pump, a chimney, and the black down its side.
   const A = TAR_BOILER;

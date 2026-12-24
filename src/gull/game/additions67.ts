@@ -396,7 +396,7 @@ function bustShape(): ShapeData {
  * The railway's three-wheeled tractor and its trailer (docs/1967/additions-street.md C2) in the yard behind Kingswear's goods
  * shed, on the river side: parcels, churns and pigeon baskets, and a platform barrow half unloaded.
  */
-export const LORRY: Place = { e: 16.5, n: 98, heading: rad(57) };
+export const LORRY: Place = { e: 29.5, n: 105, heading: rad(57) };
 export const MH = {
   cab: { half: 0.86, z0: -3.32, z1: -1.72, sill: 0.5, roof: 2.12 },
   wheel: { r: 0.36, w: 0.2 },
@@ -491,10 +491,10 @@ function gangShape(): ShapeData {
 // ------------------------------------------------------------------ 11. the chess tables
 
 /**
- * Two chess tables (docs/1967/additions-street.md D3) under the trees of the Gardens' south-west lawn, of the pattern the
+ * Two chess tables (docs/1967/additions-street.md D3) on the Gardens' north lawn beyond the bust, well away from the war memorial, of the pattern the
  * garrison's own parks at home have: a slab on a leg with the board let into it and a bench each side.
  */
-export const CHESS: Place = { e: -344, n: 460, heading: rad(24) };
+export const CHESS: Place = { e: -287, n: 476, heading: rad(24) };
 export const CHESS_TABLES: readonly { x: number; z: number }[] = [{ x: 0, z: -1.7 }, { x: 0.25, z: 1.7 }];
 export const CT = { half: 0.42, h: 0.74, seat: { off: 0.86, w: 0.3, l: 0.92, h: 0.45 } } as const;
 

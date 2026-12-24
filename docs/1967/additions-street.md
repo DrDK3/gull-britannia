@@ -42,9 +42,9 @@ Already in the game, so not candidates: postman, milk float, coal lorry, deckcha
 | Kvass barrel | (-281, 549), the New Ground by the road | counter, taps, rinser, ladder, crates, stool, board; the letters' red |
 | Punch and Judy | (-347, 483), the Gardens' west lawn | every size; the painted street; Judy and the constable on the trunk |
 | The Premier | (-277, 487), the Gardens' north lawn, facing the river | all of it: he is invented (`PREMIER`, `src/render/dressing/texts.ts`) and like no real leader |
-| Mechanical horse | (16.5, 98), Kingswear's yard, river side of the goods shed | the cab's exact lines, the trailer's length, the number 412, the load |
+| Mechanical horse | (29.5, 105), Kingswear's yard, river side of the goods shed | the cab's exact lines, the trailer's length, the number 412, the load |
 | Road gang | (-358.5, 514.5), the New Ground | the roller's proportions (no maker's drawing was read), its paint, hut, boiler and rail |
-| Chess tables | (-344, 460), the Gardens' south-west lawn | the tables' pattern, the clocks, the tea |
+| Chess tables | (-287, 476), the Gardens' north lawn; not by the war memorial, where it first stood | the tables' pattern, the clocks, the tea |
 
 ## Conflicts and estimates
 

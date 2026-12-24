@@ -4,7 +4,7 @@
  * tables. What is true of every addition is held by additions.test.ts; here is what is true of these where they stand.
  */
 import { describe, expect, it } from 'vitest';
-import { ADDITION_FOLK, ADDITION_GROUP, ADDITION_PLACES, ADDITION_SHAPES, BU, BUST, LORRY, additionFolkAt, additionFoot, additionsList, placeAt, type AdditionId } from '../../src/gull/game/additions67';
+import { ADDITION_FOLK, ADDITION_GROUP, ADDITION_PLACES, ADDITION_SHAPES, BU, BUST, additionFolkAt, additionFoot, additionsList, placeAt, type AdditionId } from '../../src/gull/game/additions67';
 import { listSolids } from '../../src/gull/game/scenery';
 import { BAND } from '../../src/render/period/band';
 import { FILE_GROUND } from '../../src/render/period/crowd';
@@ -12,6 +12,7 @@ import { ADDITION_MODELS } from '../../src/render/additions67';
 import { made } from '../../src/render/additions67/kit67';
 import { wordPatches, wordWidth } from '../../src/render/additions67/lettering';
 import { planAvenueGardens, onBed } from '../../src/render/green/placeGreen';
+import { MEMORIAL } from '../../src/render/landmarks67/monuments';
 import { M1 } from '../../src/gull/game/m1';
 import { realTownData } from '../fabric/realData';
 import { notBaked, realTown } from './realtown';
@@ -87,7 +88,12 @@ describe('the street’s additions', () => {
       const t = Math.max(0, Math.min(1, ((e - a[0]) * dx + (n - a[1]) * dy) / (dx * dx + dy * dy || 1)));
       expect(Math.hypot(e - a[0] - dx * t, n - a[1] - dy * t), `(${e.toFixed(1)}, ${n.toFixed(1)})`).toBeGreaterThan(2.6);
     }
-    expect(Math.hypot(LORRY.e, LORRY.n)).toBeGreaterThan(50);
+    // Its wheels are on the yard: it once stood with one 15 cm in the air.
+    for (const [e, n] of over('lorry', 0.1)) expect(Math.abs(ground(e, n) - additionFoot('lorry', ground)), `(${e.toFixed(1)}, ${n.toFixed(1)}): level`).toBeLessThan(0.05);
+  });
+
+  it('keep their distance from the war memorial', () => {
+    for (const id of MINE) for (const [e, n] of over(id, 0)) expect(Math.hypot(e - MEMORIAL.at[0], n - MEMORIAL.at[1]), id).toBeGreaterThan(20);
   });
 
   it('give a gull the Premier’s hat to stand on', () => {
