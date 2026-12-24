@@ -3,11 +3,11 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { swingReach } from '../../src/gull/game/fleet67';
 import { PASS_H } from '../../src/gull/game/jets';
-import { FORMATION_ODN, N_MAX, along, layKingswearFormation, platform2Road, pointAt, rakeOf, retainingWall, WALL } from '../../src/render/layout67/kingswearFormation';
+import { FORE_STREET_CORNER, FORMATION_ODN, N_MAX, along, layKingswearFormation, platform2Road, pointAt, rakeOf, retainingWall, WALL } from '../../src/render/layout67/kingswearFormation';
 import { KEEP_CLEAR, kingswearTrackPlan } from '../../src/render/layout67/kingswearTrack';
 import { MODERN_ROADS_AT, STATION_TREELESS, WHARF_JETTY, inside, jettyParts, modernByName, treelessAt } from '../../src/render/layout67/plan';
 import { mooringTrot } from '../../src/sim/env/trots';
-import { realTownData } from '../fabric/realData';
+import { feetInput, realTownData } from '../fabric/realData';
 
 const t = realTownData();
 // handoff: (roads) today's roads: the tests' real town now reads the roads of 1967, which no longer have these lanes.
@@ -76,6 +76,25 @@ describe('Kingswear 1967: platform 2 on its formation', () => {
         expect(d, `${p}`).toBeGreaterThan(2.5);
       }
     }
+  });
+});
+
+describe('Kingswear 1967: the corner at the foot of Fore Street (B-13)', () => {
+  it('has no ground coming up through the pavement, nor standing as a bank behind it', () => {
+    const feet = feetInput(t).feetAt;
+    for (const c of FORE_STREET_CORNER) expect(t.groundAt(c.at[0], c.at[1])).toBeLessThanOrEqual(c.to + 0.01);
+    // Along the strip of pavement, and in the corner behind it: within a step of Fore Street's own level.
+    let seen = 0;
+    for (let e = 41; e <= 46; e += 0.5) {
+      for (let n = 58; n <= 62; n += 0.5) {
+        const h = t.net.surfaceAt(e, n, true);
+        if (h === undefined || h > 8) continue;
+        seen++;
+        expect(feet(e, n) - h, `the ground over the street at ${e}, ${n}`).toBeLessThan(0.06);
+      }
+    }
+    expect(seen).toBeGreaterThan(20);
+    for (const [e, n] of [[45.5, 58.5], [47, 58.5], [48.5, 60]] as const) expect(t.groundAt(e, n), `the corner at ${e}, ${n}`).toBeLessThan(7);
   });
 });
 

@@ -229,6 +229,14 @@ export const GROUND_AREAS: readonly GroundArea[] = [
     confidence: 'medium',
   },
   {
+    // (ground10, B-13) Between Fore Street's pavement, the house at the top of the Square and the wall under Church Hill.
+    id: 'fore-street-corner',
+    ring: [[41.8, 56.4], [45.8, 56.2], [51, 56.6], [52, 64.5], [48.6, 63.2], [44, 60.4]],
+    surface: 'flags',
+    was: "the corner at the foot of Fore Street: the pavement's flags carried to the wall under Church Hill",
+    confidence: 'low',
+  },
+  {
     id: 'kingswear-wharf',
     // From the train shed's river side to the goods yard: today's landscaped car park.
     ring: [

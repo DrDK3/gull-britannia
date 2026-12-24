@@ -121,7 +121,20 @@ export function lineLength(line: readonly Pt[]): number {
 }
 
 /**
- * Cut the towns' grid (in place) down to the formation along platform 2's road. Returns how many cells were lowered.
+ * (ground10, B-13) The corner at the foot of Fore Street, between the house at the top of the Square and Church Hill,
+ * which goes up beside Fore Street and 3 m over it. The three points of the 4 m grid there took Church Hill's level or
+ * half of it, so the ground came up through Fore Street's pavement in shards and lay behind it as a black bank of turf.
+ * They are brought down to the pavement (m ODN); Church Hill's own wall, which is drawn down to the ground, shows whole.
+ */
+export const FORE_STREET_CORNER: readonly { at: Pt; to: number }[] = [
+  { at: [46, 58], to: 6.45 },
+  { at: [50, 58], to: 6.9 },
+  { at: [50, 62], to: 6.85 },
+];
+
+/**
+ * Cut the towns' grid (in place) down to the formation along platform 2's road, and the corner at the foot of Fore
+ * Street to its pavement (FORE_STREET_CORNER). Returns how many cells were lowered.
  * Called after the roads are carved, by the renderer (the picture, and so the collision's bake) and the tests' real
  * town.
  */
@@ -149,6 +162,13 @@ export function layKingswearFormation(grid: { e0: number; n0: number; cell: numb
         lowered++;
       }
     }
+  }
+  for (const c of FORE_STREET_CORNER) {
+    const i = Math.floor((c.at[0] - grid.e0) / grid.cell);
+    const j = Math.floor((c.at[1] - grid.n0) / grid.cell);
+    if (i < 0 || j < 0 || i >= grid.nx || j >= grid.ny || grid.values[j * grid.nx + i]! <= Math.fround(c.to)) continue;
+    grid.values[j * grid.nx + i] = c.to;
+    lowered++;
   }
   return lowered;
 }
