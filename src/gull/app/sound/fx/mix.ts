@@ -66,9 +66,10 @@ export function panAt(bearing: number, yaw: number, d: number): number {
   return Math.sin(bearing - yaw) * 0.75 * Math.min(1, d / 6);
 }
 
-const C = 343;
+/** The speed of sound (m/s). */
+export const SOUND_MS = 343;
 
 /** The pitch of a thing whose distance is changing at `vr` m/s (positive going away), as a play-rate factor. */
 export function doppler(vr: number): number {
-  return Math.max(0.8, Math.min(1.25, C / (C + vr)));
+  return Math.max(0.8, Math.min(1.25, SOUND_MS / (SOUND_MS + vr)));
 }

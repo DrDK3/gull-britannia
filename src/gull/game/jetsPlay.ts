@@ -5,8 +5,9 @@
  * THE RULE, as a player can say it: **when the flock goes low, go low** (under the rooftops over the water, or on your
  * feet: perched, standing or afloat, nothing touches you).
  *
- * - **The warning** (WARN_S, 12 s before the lead is over the map's up-river edge, and some 20 s before it is over the
- *   town): the roar from up-river (`jet_approach`, captioned), the circling gulls go down to the water (the flock's
+ * - **The warning** (WARN_S, 12 s before the lead is over the harbour's edge, the Higher Ferry or the castles, and some
+ *   20 s before it is over the town): the sound of the aircraft themselves, from where they are (the engine hears the
+ *   driver's poses: src/gull/app/sound/fx/jets.ts; captioned), the circling gulls go down to the water (the flock's
  *   `goLow`; one may be late), a cue on the HUD's watch plate with the seconds, and Mother once a file. Never in a
  *   file's lessons: the driver is not `allowed` to begin a pass then.
  * - **A strike** (the plane of an aircraft's middle passed a flying gull inside its cross-section): tumbled along the
@@ -27,7 +28,7 @@ import { Mode } from './gull';
 import type { Mission } from './mission';
 import { Rng } from './rng';
 import { COMMON_REMARKS, fill } from './story';
-import { JET_POLICY, NO_JETS_WHY, SAFE_LOW, WARN_S, type JetEvent, type Jets } from './jets';
+import { JETS_MOST, JET_POLICY, NO_JETS_WHY, SAFE_LOW, WARN_S, type JetEvent, type Jets } from './jets';
 import { v3, type V3 } from './world';
 
 /** How hard a strike throws the gull (m/s, along the aircraft's way). */
@@ -39,14 +40,6 @@ export const WASH_DOWN: [number, number] = [2, 6];
 export const WASH_S = 0.9;
 /** How long the flock stays down after the warning (s): the warning and the pass over the harbour. */
 const LOW_S = WARN_S + 26;
-
-/** The approach: a swell of the roar at each of these seconds after the warning, at each gain (dB): it grows. */
-const APPROACH: readonly [number, number][] = [
-  [0, -15],
-  [3, -10],
-  [6, -6],
-  [9, -3],
-];
 
 /** A puff of feathers, for the view: where, when (mission s), and how big (a gull's own, or a straggler's). */
 export interface Puff {
@@ -62,17 +55,13 @@ export class JetsPlay {
   /** Feathers in the air (the view draws them for PUFF_S seconds). */
   readonly puffs: Puff[] = [];
   static readonly PUFF_S = 3.5;
-  /** The current pass: when its warning began (mission s), and whether the lead has gone by the gull yet. */
-  private warnAt = -Infinity;
+  /** The current pass: whether the first of it has gone by the gull yet, and when the last had (mission s). */
   private passed = true;
-  private roared = false;
-  private passEnd = -Infinity;
+  private passEnd = Infinity;
   private straggler: AmbientGull | undefined;
   private scatterIn = 0;
   /** The wash on the gull now: how long it has had it, which way it is pushed, how hard, and which wing it lifts. */
   private buffet: { t: number; away: V3; push: number; down: number; side: number } | undefined;
-  /** How many of the approach's swells have been played this pass. */
-  private approach = APPROACH.length;
   private rng = new Rng(7);
   private seeded = false;
 
@@ -122,32 +111,23 @@ export class JetsPlay {
     switch (ev.what) {
       case 'warn': {
         this.stats.passes++;
-        this.warnAt = m.elapsed;
         this.passed = false;
-        this.roared = false;
         this.passEnd = Infinity;
-        // The roar from up-river, heard wherever the gull is (it fills the valley), growing (step: APPROACH).
-        this.approach = 0;
         // The flock goes low; now and then one of them has not noticed. Where none is wheeling near (free flight has no
         // flock of its own), a few of the harbour's gulls are about over the water near Scrumpy, so the lesson is seen.
         this.harbourGulls();
         const circling = m.flock.circling();
         this.straggler = circling.length && this.rng.next() < 0.5 ? circling[Math.floor(this.rng.next() * circling.length)] : undefined;
         m.flock.goLow(LOW_S, m.world.waterLevel + 4, this.straggler);
-        m.sayLineOnce('jets_warn', 'jets.warn');
+        // (jets5) The rule once a file, and which way to look.
+        m.sayLineOnce('jets_warn', ev.from === 'sea' ? 'jets.warn_sea' : 'jets.warn');
         return;
       }
-      case 'pass': {
-        // The roar as the first aircraft goes by the gull (the recipe carries the flight and the rumble away).
-        if (!this.roared) {
-          this.roared = true;
-          m.sfx('jet_pass', ev.at, 0);
-          m.after(2.6, () => m.sfx('jet_away', undefined, -6));
-        }
+      case 'pass':
         this.passed = true;
-        this.passEnd = m.elapsed + 3;
+        // (jets5) The plate stays up until the last of them is by: a straggler may be four seconds behind the rest.
+        if (this.driver?.flight?.aircraft.every((a) => a.passedGull || a.gone)) this.passEnd = m.elapsed + 3;
         return;
-      }
       case 'strike': {
         if (g.mode !== Mode.Air) {
           this.ruffle();
@@ -193,6 +173,7 @@ export class JetsPlay {
       }
       case 'gone':
         this.passEnd = Math.min(this.passEnd, m.elapsed);
+        if (m.running && !m.completed && this.driver?.flights.at(-1)?.aircraft.length === JETS_MOST) m.sayLineOnce('jets_five', 'jets.five');
         return;
     }
   }
@@ -225,12 +206,6 @@ export class JetsPlay {
       }
     }
     for (let i = this.puffs.length - 1; i >= 0; i--) if (m.elapsed - this.puffs[i]!.t > JetsPlay.PUFF_S) this.puffs.splice(i, 1);
-    // The roar coming down the river, until the aircraft are by.
-    const sw = APPROACH[this.approach];
-    if (sw && !this.roared && m.elapsed - this.warnAt >= sw[0]) {
-      this.approach++;
-      m.sfx('jet_approach', undefined, sw[1]);
-    }
     const d = this.driver;
     if (!d?.flight) return;
     const lead = d.aircraft.find((a) => !a.gone && a.mover.active);
@@ -271,7 +246,7 @@ export class JetsPlay {
     const eta = d?.eta;
     if (!d?.flight || eta === undefined) return undefined;
     if (this.m.elapsed > this.passEnd) return undefined;
-    if (!this.passed && eta > 0) return { text: `Jets up-river: go low · ${Math.ceil(eta)} s`, live: false };
+    if (!this.passed && eta > 0) return { text: `Jets ${d.flight.from === 'sea' ? 'from the sea' : 'up-river'}: go low · ${Math.ceil(eta)} s`, live: false };
     return { text: 'Jets passing: stay low', live: true };
   }
 

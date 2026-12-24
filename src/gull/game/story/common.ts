@@ -42,6 +42,8 @@ export const COMMON_RADIO: RadioBeat[] = [
   { id: 'common.garrison_chalked', when: 'The gull is chalked by the tank’s round, the first time in a file.', lines: [say('mother', 'Chalked by a tank. You are white already, so it does not show. It is in their report all the same.', 'urgent')] },
   // handoff: (jets) the Air Regiment's low passes down the river (src/gull/game/jetsPlay.ts).
   { id: 'jets.warn', when: 'The first warning of a low pass in a file.', lines: [say('mother', 'Aircraft coming down the river, Scrumpy. When the flock goes low, go low. Or sit on something. They do not stop for gulls.', 'urgent')] },
+  { id: 'jets.warn_sea', when: 'The first warning of a low pass in a file, when it comes in from the sea.', lines: [say('mother', 'Aircraft coming in from the sea, Scrumpy. When the flock goes low, go low. Or sit on something. They do not stop for gulls.', 'urgent')] },
+  { id: 'jets.five', when: 'A flight of five has gone by, once a file, into a quiet radio.', lines: [say('mother', 'Five aircraft, for one river. The Air Regiment had fuel left over and the year is half gone. It will be entered as training.', 'flavour')] },
   { id: 'jets.wash', when: 'Thrown about by an aircraft’s wash, the first time in a file.', lines: [say('mother', 'That was the wash. The next one may be the aeroplane. Lower, or on a roof.')] },
   {
     id: 'jets.strike',

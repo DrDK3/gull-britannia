@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { FERRIES_1967, bridge1967 } from '../../src/render/afloat/ferries1967';
 import { Lying1967 } from '../../src/render/afloat/lying1967';
+import { NearMesh } from '../../src/render/afloat/nearDetail';
 import { VARIANTS_1967 } from '../../src/render/afloat/fleet1967';
 import { FREEBOARD } from '../../src/gull/game/m5ferry';
 import type { VesselState } from '../../src/sim/env/traffic';
@@ -25,6 +26,22 @@ function stats(o: THREE.Object3D): { tris: number; meshes: number; bad: number }
   return { tris, meshes, bad };
 }
 
+/** Triangles drawn of `o` for an eye 10 m over `at`: each mesh by its own near distance and draw range. */
+function seenFrom(o: THREE.Object3D, at: THREE.Vector3): number {
+  const cam = new THREE.PerspectiveCamera();
+  cam.position.set(at.x, 10, at.z);
+  cam.updateMatrixWorld(true);
+  let n = 0;
+  o.traverse((c) => {
+    if (!(c instanceof THREE.Mesh) || !c.visible) return;
+    const g = c.geometry as THREE.BufferGeometry;
+    if (c instanceof NearMesh) c.onBeforeRender(null as never, null as never, cam, g);
+    const all = g.index ? g.index.count : g.getAttribute('position').count;
+    n += Math.max(0, Math.min(all - g.drawRange.start, g.drawRange.count)) / 3;
+  });
+  return n;
+}
+
 describe('the river’s models of June 1967', () => {
   it('builds the ferries, the vessels lying still and the moored fleet, without broken vertices and within budget', () => {
     const report: Record<string, { tris: number; meshes: number }> = {};
@@ -39,9 +56,15 @@ describe('the river’s models of June 1967', () => {
     add('No. 7', FERRIES_1967.model('floating-bridge', 42, 12, 0)!, 60_000);
     add('Gilbert', FERRIES_1967.model('passenger-ferry', 17.6, 4.1, 0)!, 30_000);
     add('river boat', FERRIES_1967.model('river-cruiser', 30.5, 6.4, 0)!, 45_000);
-    // (airnavy) 109,671 before the garrison's vessels and the cruiser took their fine gear, 197,945 with all of it
-    // counted at once; each vessel's is drawn only near to her (nearDetail.ts), and no eye is near to all of them.
-    add('lying', new Lying1967().group, 200_000);
+    // (ships) The vessels lying still within the same 200,000, counted as an eye meets them: from beside each vessel in
+    // turn, whole within a mesh's near distance and in her far shape beyond it (nearDetail.ts). Counted all near at once and with the
+    // measured outlines that are never drawn, as this did before December's redrawing, they come to about 290,000.
+    const lying = new Lying1967().group;
+    lying.updateMatrixWorld(true);
+    expect(stats(lying).bad, 'lying').toBe(0);
+    const worst = Math.max(...lying.children.map((v) => seenFrom(lying, v.position)));
+    report.lying = { tris: worst, meshes: stats(lying).meshes };
+    expect(worst, 'lying').toBeLessThan(200_000);
     VARIANTS_1967.forEach((v, i) => add(`moored ${i} (${v.kind})`, v.make(), 8_000));
     console.log(report);
   });

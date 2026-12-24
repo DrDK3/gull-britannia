@@ -106,7 +106,7 @@ Cost: the whole score renders at 1 to 2 per cent of real time in Node. In the br
 
 **For foley's hall**: the Node renders use their own short room at −14 dB wet. The music should go to the hall at about **−14 dB** against its dry level (a small room, not a hall: the band is in the same room as the listener; the bands in the scene can have more, −10 dB, being out of doors).
 
-As heard (`tools/measure-sound.cjs`, the rows of kind `heard`: through the effects' trim and compressor, the master and the limiter at the default volumes; O-82): the jets coming, the last warning, -17.6 LUFS; the jets passing -16.2 (peak -4.4 dBFS); going away -21.1; a helicopter's wash, for scale, -19.5; the band beside the bandstand -21.1 by this meter (peak -9.1 dBFS), and -15.2 with every volume at full (peak -4.2). The worst-case mix peaks at -3.3 dBFS.
+As heard (`tools/measure-sound.cjs`, the rows of kind `heard`: through the effects' trim and compressor, the master and the limiter at the default volumes; O-82): a jet passing the Embankment, the four seconds about its nearest, -14.1 LUFS, three -13.4, five -13.7 (peaks -4.3 to -4.6 dBFS; O-95); a helicopter's wash, for scale, -19.5; the band beside the bandstand -21.1 by this meter (peak -9.1 dBFS), and -15.2 with every volume at full (peak -4.2). The worst-case mix peaks at -3.3 dBFS.
 
 ## Listening
 

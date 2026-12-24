@@ -77,7 +77,7 @@ s = clip({'shot': 'c4_strike', 'seconds': 2 * BT,
                               {'name': 'oi', 'at': SPLAT + 2.3, 'gain': 0.45, 'pan': -0.4, 'rate': 1.12}, {'name': 'gull_far', 'at': SPLAT + 1.6, 'gain': 0.5, 'pan': 0.3}]}})
 line(['THE GARRISON HAS A FORM FOR THIS.'], s + SPLAT + 1.3, 2 * BT - SPLAT - 1.45)
 g = clip({'shot': 'c5_jets', 'seconds': 1 * BT,
-          'sound': {'shots': [{'name': 'jet_approach', 'at': -1.6, 'gain': 0.5}, {'name': 'jet_pass', 'at': 0.5, 'gain': 0.9}]}})
+          'sound': {'beds': [{'name': 'src_jet', 'from': -1.6, 'to': BT + 1.2, 'gain': 0.25, 'tone': 0, 'keys': [[0.9, 0.5, 0.5], [1.4, 1.0, 1], [2.2, 0.6, 0.6], [BT + 0.8, 0.15, 0.1]], 'fade': 0.4}]}})
 line(['THE AIR REGIMENT HAS BEEN INFORMED.'], g + 0.3, 2 * BT - 0.75)
 clip({'shot': 'c6_heli_far', 'seconds': 1 * BT,
       'sound': {'beds': [{'name': 'src_heli', 'from': -0.2, 'to': BT + 0.2, 'gain': 0.5, 'fade': 0.25}]}})

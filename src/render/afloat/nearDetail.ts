@@ -10,6 +10,10 @@ import * as THREE from 'three';
  * detail. The water's mirror (its eye under the water) and the shadow maps draw only the solid part, except that a
  * shadow pass for a camera within `NEAR_SHADOW_M` takes the detail too (rails shading a deck at a gull's distance).
  *
+ * (ships) A ship redrawn inside the outline she had when the grids were baked has that outline first in her mesh, for the
+ * measured shape alone (`userData.skip` vertices, never drawn), and may have parts drawn at every distance that are
+ * not measured: her far shape is then her vertices from `skip` to `userData.farCount` (`Kit.solid`, `Kit.always`).
+ *
  * The range is set on the geometry just before each draw (`onBeforeRender`, `onBeforeShadow`), so copies that share
  * a geometry (traffic.ts `instance`) each draw at their own distance. A subclass, so that `clone()` keeps it.
  */
@@ -28,19 +32,27 @@ export class NearMesh extends THREE.Mesh {
     return Math.hypot(C.x - e[12]!, C.y - e[13]!, C.z - e[14]!);
   }
 
-  private solid(): number {
-    return (this.userData.solidCount as number | undefined) ?? Infinity;
+  /** How many vertices her far shape draws, from the first one drawn. */
+  private far(): number {
+    return ((this.userData.farCount as number | undefined) ?? (this.userData.solidCount as number | undefined) ?? Infinity) - this.skip();
+  }
+
+  /** Vertices that are measured and never drawn, the first in the mesh. */
+  private skip(): number {
+    return (this.userData.skip as number | undefined) ?? 0;
   }
 
   override onBeforeRender(_r: THREE.WebGLRenderer, _s: THREE.Scene, camera: THREE.Camera, geometry: THREE.BufferGeometry): void {
     // The mirror's eye is under the water: the far shape there.
     const mirror = camera.matrixWorld.elements[13]! < 0;
     const near = !mirror && this.distanceTo(camera, geometry) < ((this.userData.nearM as number | undefined) ?? NEAR_DETAIL_M);
-    geometry.drawRange.count = near ? Infinity : this.solid();
+    geometry.drawRange.start = this.skip();
+    geometry.drawRange.count = near ? Infinity : this.far();
   }
 
   override onBeforeShadow(_r: THREE.WebGLRenderer, _o: THREE.Object3D, camera: THREE.Camera, _sc: THREE.Camera, geometry: THREE.BufferGeometry): void {
-    geometry.drawRange.count = this.distanceTo(camera, geometry) < NEAR_SHADOW_M ? Infinity : this.solid();
+    geometry.drawRange.start = this.skip();
+    geometry.drawRange.count = this.distanceTo(camera, geometry) < NEAR_SHADOW_M ? Infinity : this.far();
   }
 }
 

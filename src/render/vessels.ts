@@ -4,6 +4,7 @@ import { CAR_PAINTS } from './period/vehicles'; // Gull Britannia: the paints of
 import { buildLights, colregsLights, type LightRole } from './navLights';
 import { sharedAll } from './dispose';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { paintMaterial } from './period/geom'; // Gull Britannia: (ships) a finish of its own for every part of a ship.
 
 /**
  * A kit for modelling vessels: lofted hulls (round bilge or hard chine, flare, raked stem and transom, sheer,
@@ -53,7 +54,16 @@ export const VMAT = sharedAll({
   // Gull Britannia: (craft) a warship's grey is flat paint: at 0.55 it took the whole sky's mirror (src/gull/view/finish.ts)
   // and the patrol vessels read white at a gull's glancing angle.
   matt: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0.04 }),
+  // Gull Britannia: (ships) a whole ship in one draw: matt paint, and each part's own finish in `aFinish` (SHIP_FINISH),
+  // so that glass, brass and varnish take the light and weathered paint, canvas, rope and timber do not.
+  ship: paintMaterial({ roughness: 0.87, metalness: 0.02 }),
 });
+/** Gull Britannia: (ships) how far each material's roughness and metalness stand from VMAT.ship's, drawn in it. */
+const SHIP_FINISH = new Map<THREE.Material, readonly [number, number]>([
+  [VMAT.gloss, [-0.45, 0]],
+  [VMAT.glass, [-0.72, 0.2]],
+  [VMAT.steel, [-0.42, 0.6]],
+]);
 let glassApplied = false;
 function applyGlass(): void {
   if (glassApplied) return;
@@ -87,6 +97,39 @@ export class Kit {
   paint?: THREE.Material;
   private readonly fineParts = new Set<THREE.BufferGeometry>();
 
+  /**
+   * Gull Britannia: (ships) every part in VMAT.ship, whatever it is given: a ship is one mesh and one draw, with her
+   * glass, brass and varnish told from her paint by each part's own finish (SHIP_FINISH).
+   */
+  ship = false;
+  /**
+   * Gull Britannia: (ships) `solid(fn)`: `fn`'s parts are her measured shape and are never drawn (the outline she had when
+   * the grids were baked), so that she can be redrawn inside it with nothing moved that a gull stands on. `always(fn)`:
+   * `fn`'s parts are drawn at every distance and are not measured. Both only in a `ship` kit, which is one mesh:
+   * its vertices are [measured only][measured and drawn][drawn always][near to only] (nearDetail.ts).
+   */
+  private tier?: 'measured' | 'always';
+  private readonly tiers = new Map<THREE.BufferGeometry, 'measured' | 'always'>();
+
+  solid(fn: () => void): this {
+    return this.as('measured', fn);
+  }
+
+  always(fn: () => void): this {
+    return this.as('always', fn);
+  }
+
+  private as(tier: 'measured' | 'always', fn: () => void): this {
+    const was = this.tier;
+    this.tier = tier;
+    try {
+      fn();
+    } finally {
+      this.tier = was;
+    }
+    return this;
+  }
+
   /** Gull Britannia: (craft) `fn`'s parts drawing only (Kit.fine). */
   drawing(fn: () => void): this {
     const was = this.fine;
@@ -111,8 +154,27 @@ export class Kit {
       }
     }
     if (this.paint && material === VMAT.paint) material = this.paint;
+    // Gull Britannia: (ships) one material for a whole ship: what the part was given is its finish and its own colour.
+    let finish: readonly [number, number] | undefined;
+    if (this.ship) {
+      finish = SHIP_FINISH.get(material) ?? [0, 0];
+      if (material === VMAT.glass || material === VMAT.steel || material === VMAT.rubber) {
+        colour ??= material === VMAT.glass ? FLAT_GLASS : (material as THREE.MeshStandardMaterial).color.getHex(THREE.SRGBColorSpace);
+        if (geo.getAttribute('color')) {
+          geo = geo.clone();
+          geo.deleteAttribute('color');
+        }
+      }
+      material = VMAT.ship;
+    }
     let g = geo.index ? geo.toNonIndexed() : geo;
     if (m) g.applyMatrix4(m);
+    if (finish) {
+      const n = g.getAttribute('position').count;
+      const f = new Float32Array(n * 2);
+      for (let i = 0; i < n; i++) f.set(finish, i * 2);
+      g.setAttribute('aFinish', new THREE.BufferAttribute(f, 2));
+    }
     if (!g.getAttribute('normal')) g.computeVertexNormals();
     // Gull Britannia (the lead): any material that reads vertex colours is painted so, not only this file's three
     // (Kingswear's train shed has its own matt material).
@@ -131,6 +193,7 @@ export class Kit {
     const list = this.parts.get(material) ?? [];
     list.push(g);
     if (this.fine) this.fineParts.add(g);
+    else if (this.tier) this.tiers.set(g, this.tier); // Gull Britannia: (ships)
     this.parts.set(material, list);
     return this;
   }
@@ -166,8 +229,11 @@ export class Kit {
     out.name = name;
     for (const [mat, all] of this.parts) {
       // Gull Britannia: (craft) the solid parts first, the drawing-only ones after them (Kit.fine).
-      const geos = [...all.filter((g) => !this.fineParts.has(g)), ...all.filter((g) => this.fineParts.has(g))];
-      const solidCount = geos.reduce((a, g) => a + (this.fineParts.has(g) ? 0 : g.getAttribute('position').count), 0);
+      // (ships) Before them what is measured and not drawn, and between them what is drawn always and not measured.
+      const rank = (g: THREE.BufferGeometry) => (this.fineParts.has(g) ? 3 : this.tiers.get(g) === 'measured' ? 0 : this.tiers.get(g) === 'always' ? 2 : 1);
+      const geos = [0, 1, 2, 3].flatMap((r) => all.filter((g) => rank(g) === r));
+      const upTo = (r: number) => geos.reduce((a, g) => a + (rank(g) <= r ? g.getAttribute('position').count : 0), 0);
+      const solidCount = upTo(1);
       const names = Object.keys(geos[0]!.attributes).filter((n) => geos.every((g) => g.getAttribute(n)));
       const clean = geos.map((g) => {
         const extra = Object.keys(g.attributes).filter((n) => !names.includes(n));
@@ -181,7 +247,12 @@ export class Kit {
       sanitiseNormals(merged);
       const mesh = new THREE.Mesh(merged, mat);
       if (solidCount < merged.getAttribute('position').count) mesh.userData.solidCount = solidCount;
-      mesh.name = `${name}-${mat === VMAT.glass ? 'glass' : mat === VMAT.paint || mat === VMAT.gloss || mat === VMAT.matt ? 'body' : 'fittings'}`;
+      if (this.tiers.size) {
+        mesh.userData.skip = upTo(0);
+        mesh.userData.farCount = upTo(2);
+        merged.setDrawRange(upTo(0), Infinity);
+      }
+      mesh.name = `${name}-${mat === VMAT.glass ? 'glass' : mat === VMAT.paint || mat === VMAT.gloss || mat === VMAT.matt || mat === VMAT.ship ? 'body' : 'fittings'}`;
       out.add(mesh);
     }
     if (this.parts.has(VMAT.glass)) applyGlass();
