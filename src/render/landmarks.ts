@@ -67,6 +67,8 @@ export interface Look {
   shape?: 'p' | 'g' | 'f' | 'h';
   /** Gull Britannia: (the lead, O-11) for 'g': the ridge's bearing, where the outline's long axis is not the roof's (a nearly square plan). */
   ridgeDeg?: number;
+  /** Gull Britannia: (hall) for 'g' on a four-sided plan a little out of square: both eaves level, the slopes a hair twisted. */
+  levelEaves?: boolean;
   /** For 'p' and 'g': eaves below the data's top (m). */
   roofDrop?: number;
   parapet?: 'battlements' | 'corbelled-battlements' | 'cornice-balustrade';

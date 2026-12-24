@@ -2,6 +2,7 @@ import { buildBayardsCoveFort, fortLightAt, layFortYard } from './bayards';
 // handoff: (landmarks) the 1967 landmarks and their lettering (docs/1967/landmarks.md).
 import { MODELLED_67, buildLandmarks67 } from './landmarks67';
 import type { TerraceHouse } from './landmarks67/inns'; // Gull Britannia: (the lead, O-84)
+import { withKingswearHall } from './landmarks67/kingswearHall'; // Gull Britannia: (hall)
 import { buildOldBattery } from './landmarks67/passages'; // Gull Britannia: (passages)
 import { OLD_BATTERY_ID } from '../gull/game/passages'; // Gull Britannia: (passages)
 import { cutBehindHouses, roadPoints, withoutShelves } from './layout67/hillCut';
@@ -96,7 +97,7 @@ import { buildWarfleetBridge } from './landmarks67/warfleetBridge'; // Gull Brit
 import { warfleetBridgePlan, type PlanBox } from './layout67/warfleetBridge';
 import { makeChurchGround, setChurchGround } from './landmarks67/churches'; // Gull Britannia: (churches)
 import { farGround } from './farGround'; // Gull Britannia: (ways)
-import { Kit, NOSS, WIN, battlements, buildExtra, corniceBalustrade, insetRingAdaptive, landmarkFor, longAxisDeg, simplifyRing, type Look, notABuilding, overThePavement } from './landmarks';
+import { Kit, NOSS, WIN, battlements, buildExtra, corniceBalustrade, insetRingAdaptive, landmarkFor, longAxisDeg, simplifyRing, type LandmarkSpec, type Look, notABuilding, overThePavement } from './landmarks';
 
 /**
  * The River Dart scene, built from public/geo (see docs/GEODATA.md). Vertical frame: the water surface stays
@@ -1056,7 +1057,7 @@ export class DartScene {
     // Gull Britannia: (terraces, E-25) a terrace mapped as one long outline on a hill is drawn as houses that step down
     // with the street (src/render/fabric/terrace.ts), each with its own number, base, eaves and gable, the ridge along
     // the terrace. The list of buildings is not changed: the houses are drawn in their parent's place.
-    type Job = { bData: (typeof f.buildings)[number]; idx: number; num: number; house?: House; terrace?: Terrace; part?: number };
+    type Job = { bData: (typeof f.buildings)[number]; idx: number; num: number; house?: House; terrace?: Terrace; part?: number; hall?: LandmarkSpec };
     const jobs: Job[] = [];
     const split = new Set<number>();
     const rows = new Rows(); // Gull Britannia: (facades) storey lines along a row
@@ -1086,10 +1087,15 @@ export class DartScene {
         parts.forEach((p, part) => jobs.push({ bData: { ...bData, r: p.r as [number, number][], w: undefined, s: p.s, d: p.d, b: p.b, e: p.e, t: p.t, ...(p.f ? { f: p.f } : {}) }, idx, num, part }));
         return;
       }
-      const terrace = this.input.era === '1967' && bData.r.length >= 4 && !cover.inside(idx) ? this.terraceOf(bData, num, streetSurfaces, given) : undefined;
+      const rule = this.input.era === '1967' && bData.r.length >= 4 && !cover.inside(idx) ? this.terraceOf(bData, num, streetSurfaces, given) : undefined;
+      // Gull Britannia: (hall) the west end of Fore Street's row at Kingswear is the parish's hall, in place of the four
+      // houses the rule makes there; the rest of the row is as the rule planned it (src/render/landmarks67/kingswearHall.ts).
+      const hall = rule && withKingswearHall(num, rule, (e, n) => Math.max(surfaces.groundAt(e, n), surfaces.surfaceAt(e, n) ?? -Infinity));
+      const terrace = hall?.terrace ?? rule;
       if (terrace) split.add(idx); // Gull Britannia: (facades) its houses are lower than its outline: it hides no wall
       if (!terrace) jobs.push({ bData, idx, num });
-      else for (const house of terrace.houses) jobs.push({ bData: { ...bData, r: house.ring as [number, number][], w: house.w, s: 'g', d: house.d, b: house.b, e: house.e, t: house.t, f: house.f }, idx, num: house.k, house, terrace });
+      else for (const house of hall ? terrace.houses.slice(0, -1) : terrace.houses) jobs.push({ bData: { ...bData, r: house.ring as [number, number][], w: house.w, s: 'g', d: house.d, b: house.b, e: house.e, t: house.t, f: house.f }, idx, num: house.k, house, terrace });
+      if (hall) for (const x of hall.blocks) jobs.push({ bData: { ...bData, r: x.ring, w: x.w }, idx, num, hall: x.spec });
     });
     // Gull Britannia: (platforms, D134) beyond the towns' grid no shelf is cut: each house is raised to stand a storey
     // over the highest ground along its walls instead, every house of a group that touch by the most any of them needs
@@ -1110,7 +1116,7 @@ export class DartScene {
             (e, n) => faceGround(surfaces, e, n),
           )
         : [];
-    jobs.forEach(({ bData, idx, num, house, terrace, part }) => {
+    jobs.forEach(({ bData, idx, num, house, terrace, part, hall }) => {
       const ring = bData.r;
       if (ring.length < 3) return;
       if (cover.inside(idx)) return;
@@ -1119,7 +1125,7 @@ export class DartScene {
       // walls, slate and windows, and its own roof (not the slopes round a flat top the whole outline was given).
       const whole = part !== undefined ? landmarkFor(buildings[idx]!.r) : undefined;
       const ranged = whole?.id === 'brnc' ? whole : undefined;
-      const spec = landmarkFor(ring) ?? ranged;
+      const spec = hall ?? landmarkFor(ring) ?? ranged; // Gull Britannia: (hall) or the look its job carries
       const hSpec = spec?.heights;
       const b0 = hSpec ? { ...bData, b: hSpec.base, t: hSpec.top, e: hSpec.eaves } : bData;
       // Gull Britannia: (the lead, O-11) a listed house drawn as its entry describes it (src/render/fabric/listed.ts).
@@ -1287,8 +1293,8 @@ export class DartScene {
         const kept = keepStoreys(eaves - datum, STOREY_M / storeyScale, b.f);
         if (kept !== undefined) storeyScale = STOREY_M / kept;
       }
-      if (!house) storeyLines.set(idx, { datum, storey: STOREY_M / storeyScale, eaves });
-      else if (ccw) {
+      if (!house && !hall) storeyLines.set(idx, { datum, storey: STOREY_M / storeyScale, eaves });
+      else if (house && ccw) { // Gull Britannia: (hall) one block of a row gives the row's outline no storey lines
         const hs = houseLines.get(idx) ?? [];
         hs.push({ ring: pts as [number, number][], cut: house.cut, base: b.b, lines: { datum, storey: STOREY_M / storeyScale, eaves } });
         houseLines.set(idx, hs);
@@ -1564,7 +1570,8 @@ export class DartScene {
         const vMid = (Math.min(...vs) + Math.max(...vs)) / 2;
         const half = (Math.max(...vs) - Math.min(...vs)) / 2;
         const rise = b.t - eaves;
-        const h = (q: [number, number]) => eaves + rise * Math.max(0, 1 - Math.abs(vOf(q) - vMid) / half);
+        const slope = (q: [number, number]) => eaves + rise * Math.max(0, 1 - Math.abs(vOf(q) - vMid) / half);
+        const h = look?.levelEaves ? (q: [number, number]) => (Math.abs(vOf(q) - vMid) < 1e-6 ? b.t : eaves) : slope; // Gull Britannia: (hall)
         // The ring with the ridge's two ends inserted on the gable edges.
         const aug: { p: [number, number]; edge: number; ridge: boolean }[] = [];
         for (let i = 0; i < pts.length; i++) {

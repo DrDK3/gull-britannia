@@ -104,7 +104,7 @@ terrace end it replaced is missing, above).
 | The Wesleyan Methodist chapel | 1904 sheet: "Methodist Chapel (Wesleyan)" lettered between 3735 (289, 198) and 3736 (298, 177) on Brixham Road (E) | A generic house front on both | **Wrong** (a chapel drawn as a house); which of the two is **unknown** |
 | The school | 1904: "School" beside 3756 (346, 210), 443 m², flat-topped in today's data; c. 1960: "Sch" by 3759 (358, 240) (E) | A generic flat-topped block | **Wrong** type (a school drawn as a block of houses); which footprint E |
 | The smithy | Pre-1928 sheet: about (200, 175) (first round, E) | Nothing there now (the yard's edge) | **Unknown** for 1967 |
-| The village hall | Not found on either sheet; today "in the heart of the village" (E) | — | **Unknown** |
+| The village hall | Kingswear Hall, Fore Street, of about 1925 (E): the west end of the row 3570, by a venue list's map point, the outline's bend and the fall of the ground (`kingswear-hall.md`) | Four houses of the row until 24 December (O-92); the hall now | **Right** as a hall; which plot E, its look A |
 | The post office and shops of the Square and Fore Street | A post office and a tobacconist about the ferry square after the war (a reminiscence on francisfrith.com, search extract, E); Ashleigh Flat, Fore Street, "formerly with shop premises" (1146653, extract, E) | Houses, by rule (no shops at Kingswear) | **Unknown** which houses; the rule stays |
 | Kittery Court (3587, (44, −50)) | Detached house by the river on Priory Street, with its wall and gateway (1308826, extract, V); "Kittery Court" lettered here in 1904 (V) | A generic house | **Right** as a house |
 | The Royal Dart Yacht Club (3607) | Clubhouse of 1881 (V) | Drawn as itself | **Right** |
