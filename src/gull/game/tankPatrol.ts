@@ -92,6 +92,11 @@ const BACK_MPS = 0.7;
  * first patience again. A bus turning round in the road before it wants more than three metres.
  */
 const HELD_AGAIN_S = 3;
+/**
+ * (the lead) How near its side a vehicle may stand as it backs (m). By 0.4, a queue in the next lane (0.37 to 0.41 m
+ * from its side on the wide streets) was "behind it", and it could not back off for the one turning before it.
+ */
+const BESIDE_BACKING_M = 0.15;
 const HELD_AGAIN = 2;
 /** The path's samples (m). */
 const STEP = 0.25;
@@ -832,12 +837,12 @@ export class TankPatrol implements MoverDriver {
    * along its whole length with 0.4 m of air at its sides and ends (read by its middle alone, a bus's nose was four
    * metres nearer than the bus).
    */
-  private hullMeets(s: number, m: Mover, foot: number): boolean {
+  private hullMeets(s: number, m: Mover, foot: number, beside = 0.4): boolean {
     const p = m.pose;
     if (m.kind === 'person') return this.bodyHolds(s, p.e, p.n, foot);
     const d = m.data as { halfLen?: number; halfWid?: number };
     const half = d.halfLen ?? m.radius;
-    const r = (d.halfWid ?? Math.min(half, 1)) + 0.4;
+    const r = (d.halfWid ?? Math.min(half, 1)) + beside;
     const fe = Math.sin(p.heading);
     const fn = Math.cos(p.heading);
     const k = Math.max(2, Math.ceil(half));
@@ -1197,7 +1202,7 @@ export class TankPatrol implements MoverDriver {
         const q = o.pose;
         if (Math.abs(q.e - p.e) > 20 || Math.abs(q.n - p.n) > 20) continue;
         if ((q.e - p.e) * Math.sin(p.heading) + (q.n - p.n) * Math.cos(p.heading) > 0) continue;
-        for (let x = 0.5; x <= m + 1; x += 0.5) if (this.hullMeets(this.s - x, o, 0.3)) return false;
+        for (let x = 0.5; x <= m + 1; x += 0.5) if (this.hullMeets(this.s - x, o, 0.3, BESIDE_BACKING_M)) return false;
       }
     }
     return true;
