@@ -25,6 +25,7 @@ import { daylight } from '../../sim/env/sun';
 import { FOG, FOG_DENSITY, FOG_DENSITY_DART, FOG_OVERCAST, NIGHT, SKY_GAIN, readHorizon, sunVector, type SceneWeather } from '../../render/scene';
 import { setFlagMotionReduced, type WindAt } from '../../render/flagMotion';
 import type { Room } from '../game/world';
+import { dismiss, likeScreen, stand, WARM_EACH_MS, warmKey, type Drawn } from './warm';
 import { displayMapGlsl, installFinish, toneMappingFor } from './finish';
 
 // The tone curve, the period colour and the wet line live in three.js's shader chunks: patched before anything compiles.
@@ -691,6 +692,11 @@ export class GullScene {
       this.dart.update(this.lastDart);
       this.water.setWaterLevel(env.dart.waterLevel);
     }
+    if (this.placing) {
+      this.setEmptiesAside();
+      return;
+    }
+    for (const m of this.empties.keys()) if (m.count > 0) this.bringBack(m);
     this.updateWaterMarks(env); // Gull Britannia (agent water)
     this.updateGullOnWater(g, env); // Gull Britannia (agent water2)
     this.game.position.y = 0;
@@ -1201,10 +1207,192 @@ export class GullScene {
     return Math.atan2(d.x, -d.z);
   }
 
+  /** (loadtime) True while `place` runs a frame that is made ready and not drawn. */
+  private placing = false;
+
+  /**
+   * (loadtime) Run a frame's `render` as far as the drawing: the camera and the sun where they are to be, the woods
+   * planted, the boats and vessels in their places. So `warmSeen` knows what the first frame draws.
+   */
+  place(frame: () => void): void {
+    this.placing = true;
+    try {
+      frame();
+    } finally {
+      this.placing = false;
+    }
+  }
+
+  /**
+   * What a frame from the camera as it stands draws of `root`: visible, at its level of detail, and its bounds in the
+   * view (the renderer's own test). (loadtime)
+   */
+  private seen(root: THREE.Object3D): THREE.Object3D[] {
+    root.updateMatrixWorld();
+    this.camera.updateMatrixWorld();
+    const frustum = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
+    const out: THREE.Object3D[] = [];
+    const walk = (o: THREE.Object3D) => {
+      if (!o.visible) return;
+      if ((o as THREE.LOD).isLOD && (o as THREE.LOD).autoUpdate) (o as THREE.LOD).update(this.camera);
+      if ((o as THREE.Mesh).material && (o as THREE.InstancedMesh).count !== 0 && (!o.frustumCulled || frustum.intersectsObject(o as THREE.Mesh))) out.push(o);
+      for (const c of o.children) walk(c);
+    };
+    walk(root);
+    return out;
+  }
+
+  /** (loadtime) What has been warmed, by what its program and pipeline depend on (warm.ts). */
+  private readonly warmed = new Set<string>();
+  /** Stand-ins whose programs are asked for and which are not drawn yet, and when the graphics side should be free. */
+  private standing: Drawn[] = [];
+  private warmFree = 0;
+
+  /**
+   * (loadtime) Have the graphics side get ready to draw what the camera sees of `root`, and do not wait for it: every
+   * material there that is new is compiled at once, and drawn once on one triangle (warm.ts). The boot calls this with
+   * each part of the town as it is raised (`DartSceneInput.onPart`), so that programs and pipelines are made while the
+   * page raises the next. Nothing of it is seen: it is drawn in a corner of two pixels, before the first frame.
+   *
+   * A draw has to ask where its program keeps its numbers, and that question waits for everything asked for before
+   * it. So the stand-ins are drawn in lots, each when the last lot's pipelines should be done (`WARM_EACH_MS`).
+   */
+  warm(root: THREE.Object3D): void {
+    if (this.lost) return;
+    this.ask(this.seen(root));
+    if (this.standing.length && performance.now() >= this.warmFree) this.drawStanding();
+  }
+
+  /** Compile, waiting for nothing, what these objects are drawn with, where they are new. */
+  private ask(objects: readonly THREE.Object3D[]): void {
+    const r = this.renderer;
+    const group = new THREE.Group();
+    for (const o of objects) {
+      const k = warmKey(o);
+      if (this.warmed.has(k)) continue;
+      this.warmed.add(k);
+      const s = stand(o);
+      if (s) group.add(s);
+    }
+    if (!group.children.length) return;
+    this.standing.push(...(group.children as Drawn[]));
+    this.sun.prepareNow(group);
+    this.toEachTarget(() => r.compile(group, this.camera, this.scene));
+  }
+
+  /**
+   * The screen's pass is tone mapped and a picture's is not, which is another program: the finishing effects draw the
+   * scene into a picture first, and the water's mirror always. A picture made to be taken for the screen stands in for
+   * it (warm.ts): to draw on the screen itself made the page wait, at its next frame, for all of it to be shown.
+   */
+  private screenLike: THREE.WebGLRenderTarget | undefined;
+  private toEachTarget(draw: () => void): void {
+    const r = this.renderer;
+    const was = r.getRenderTarget();
+    try {
+      if (!this.graphics.ambientOcclusion) {
+        this.screenLike ??= likeScreen(r);
+        r.setRenderTarget(this.screenLike);
+        draw();
+      }
+      if (this.graphics.ambientOcclusion || this.reflection.quality !== 'off') {
+        r.setRenderTarget(this.reflection.target);
+        draw();
+      }
+    } finally {
+      r.setRenderTarget(was);
+    }
+  }
+
+  private drawStanding(): void {
+    const r = this.renderer;
+    const stands = this.standing;
+    this.standing = [];
+    // Where the browser compiles side by side and can say when it is done, `warmSeen` waits for that; a draw would wait here.
+    if (r.extensions.has('KHR_parallel_shader_compile')) return stands.forEach(dismiss);
+    const group = new THREE.Group();
+    group.add(...stands);
+    // Alone in the scene but for its lights: a program is made for the lights, the haze and the sky it is drawn in.
+    const hidden = this.scene.children.filter((c) => c.visible && !(c as THREE.Light).isLight);
+    for (const c of hidden) c.visible = false;
+    this.scene.add(group);
+    this.sun.update(this.camera.position);
+    try {
+      this.toEachTarget(() => r.render(this.scene, this.camera));
+      r.getContext().flush();
+    } finally {
+      this.scene.remove(group);
+      for (const c of hidden) c.visible = true;
+      stands.forEach(dismiss);
+    }
+    this.warmFree = performance.now() + WARM_EACH_MS * stands.length;
+  }
+
+  /**
+   * (loadtime) Before the first frame is drawn: ask for whatever it draws that no part of the town had, and, where the
+   * browser can say when a program is ready, wait for them all (the first draw would wait for each in turn).
+   */
+  async warmSeen(): Promise<void> {
+    if (this.lost) return;
+    this.ask(this.seen(this.scene));
+    this.screenLike?.dispose();
+    this.screenLike = undefined;
+    // The frame itself draws them next.
+    this.standing.splice(0).forEach(dismiss);
+    const r = this.renderer;
+    if (!r.extensions.has('KHR_parallel_shader_compile')) return;
+    const ready = () => (r.info.programs ?? []).every((p) => (p as unknown as { isReady(): boolean }).isReady());
+    while (!ready() && !this.lost) await new Promise((done) => setTimeout(done, 10));
+  }
+
+  /**
+   * (loadtime) Things with nothing in them yet (no jet in the sky, no smoke): three.js makes a program for an instanced
+   * mesh even when its count is none. They are kept out of the renderer's way by their layers until they hold
+   * something, or until `warmLater` has had their programs made under the title.
+   */
+  private readonly empties = new Map<THREE.InstancedMesh, number>();
+
+  private setEmptiesAside(): void {
+    this.scene.traverseVisible((o) => {
+      const m = o as THREE.InstancedMesh;
+      if (!m.isInstancedMesh || m.count > 0 || this.empties.has(m)) return;
+      this.empties.set(m, m.layers.mask);
+      m.layers.mask = 0;
+    });
+  }
+
+  private bringBack(m: THREE.InstancedMesh): void {
+    m.layers.mask = this.empties.get(m) ?? m.layers.mask;
+    this.empties.delete(m);
+  }
+
+  /**
+   * (loadtime) Under the title, once a frame: one of the empty things let back in, its program made as it is; then,
+   * where the browser can do it without waiting, the programs of everything the title did not show.
+   */
+  warmLater(): void {
+    for (const m of this.empties.keys()) return this.bringBack(m);
+    if (this.warmedAll) return;
+    this.warmedAll = true;
+    void this.warmUp().catch(() => undefined);
+  }
+  private warmedAll = false;
+
   /** Compile the scene's shaders without blocking where the browser can. */
   async warmUp(): Promise<void> {
-    const r = this.renderer as THREE.WebGLRenderer & { compileAsync?: (s: THREE.Object3D, c: THREE.Camera) => Promise<unknown> };
-    if (this.renderer.extensions.has('KHR_parallel_shader_compile') && typeof r.compileAsync === 'function') await r.compileAsync(this.scene, this.camera);
+    const r = this.renderer;
+    if (!r.extensions.has('KHR_parallel_shader_compile') || typeof r.compileAsync !== 'function') return;
+    // (loadtime) For where the scene is drawn: with the finishing effects on that is a picture, not the screen, which is
+    // another program (this compiled the wrong ones on Ultra).
+    const was = r.getRenderTarget();
+    let done: Promise<unknown>;
+    try {
+      r.setRenderTarget(this.graphics.ambientOcclusion ? this.reflection.target : null);
+      done = r.compileAsync(this.scene, this.camera);
+    } finally {
+      r.setRenderTarget(was);
+    }
+    await done;
   }
 
   dispose(): void {

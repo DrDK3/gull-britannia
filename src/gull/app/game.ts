@@ -18,6 +18,7 @@
 import * as THREE from 'three';
 import { loadDartData, type DartData } from '../../app/geoLoader';
 import { DartScene } from '../../render/dart';
+import { flushLater, holdBack, pumpLater } from '../../render/later';
 import { missionGround } from '../../render/period/crowd'; // handoff: (townsfolk)
 import { BAND } from '../../render/period/band'; // (the lead, O-43)
 import { folkBandIn } from '../game/folkBand'; // (the lead, O-43)
@@ -302,6 +303,8 @@ const FLAP_RUN_GAP_S = 0.7;
  * and the prints develop under it, as they did before. The rate is the last full second's; none yet reads as slow.
  */
 const END_PRINT_MIN_FPS = 15;
+/** (loadtime) How long a frame under the title may spend making what was held back (ms; one thing at least). */
+const BUILD_MS = 4;
 
 /** And no more than this of the last frame goes on them (ms): what is left is taken over the next frames. */
 const END_PRINT_BUDGET_MS = 150;
@@ -747,7 +750,14 @@ export class GullGame {
     this.applyConditions(M1_CONDITIONS);
     this.publish({ progress: 'Raising the town…', loaded: 0.2, issues });
     await nextFrame();
-    const dart = new DartScene({ manifest: data.manifest, geo: data.geo, features: data.features, drape: data.drape, drapeDrawn: data.drapeDrawn, town: data.town, waterMask: data.waterMask, roads: data.roads, quays: data.quays, detail: this.flags.bake ? 'high' : view.quality, era: '1967' });
+    // (loadtime) The camera where the first picture is taken from, so that the graphics side gets ready for that picture
+    // while the town is raised: first the sky, the river and the gull, then each part of the town as it is made.
+    this.titleCamera(0);
+    view.warm(view.scene);
+    // (loadtime) What the title does not show is made once it is up (src/render/later.ts); a bake wants all of it.
+    holdBack(!this.flags.bake && !this.flags.survey);
+    performance.mark('gb:sky');
+    const dart = new DartScene({ manifest: data.manifest, geo: data.geo, features: data.features, drape: data.drape, drapeDrawn: data.drapeDrawn, town: data.town, waterMask: data.waterMask, roads: data.roads, quays: data.quays, detail: this.flags.bake ? 'high' : view.quality, era: '1967', onPart: (part) => view.warm(part) });
     this.dart = dart;
     // (the lead, O-80) What the ground is, for the soundscape: a wood sounds of leaves.
     const woods = dart.woodland;
@@ -761,6 +771,7 @@ export class GullGame {
     if (!grids) {
       this.publish({ progress: 'Surveying the rooftops…', loaded: 0.6 });
       await nextFrame();
+      this.flushBuilds();
       grids = await captureHeights(view.renderer, dart, CAPTURE_AREAS, (d, n) => this.publish({ progress: `Surveying the rooftops… ${Math.round((100 * d) / n)}%` }));
       posts = gatherPosts(dart);
     }
@@ -791,9 +802,13 @@ export class GullGame {
     this.publish({ progress: 'Painting the town…', loaded: 0.7 });
     await nextFrame();
     this.titleCamera(0);
-    this.renderFrame(0);
-    await view.warmUp().catch(() => undefined);
+    // (loadtime) The first frame made ready, whatever it draws that is new to the graphics side warmed, and then drawn.
+    view.place(() => this.renderFrame(0));
+    performance.mark('gb:placed');
+    await view.warmSeen().catch(() => undefined);
     performance.mark('gb:shaders');
+    this.renderFrame(0);
+    performance.mark('gb:drawn');
     this.lastFrame = performance.now();
     this.raf = requestAnimationFrame(this.frame);
     this.audio.music('title');
@@ -1123,12 +1138,21 @@ export class GullGame {
   }
 
   /**
+   * (loadtime) Everything held back while the town was raised, made now (src/render/later.ts): before a file begins,
+   * before a survey, and for a script that takes a picture (a frozen game does this itself at its next frame).
+   */
+  flushBuilds(): void {
+    flushLater();
+  }
+
+  /**
    * Enter an operation (or free flight, 'free', in a weather) at the Ready gate: the scene is shown, nothing runs yet.
    * Free flight without a weather keeps the one chosen last.
    */
   startOperation(id: string, weather?: WeatherId, sitting: Sitting = 1): void {
     if (!this.world || !this.view) return;
     this.audio.unlock();
+    this.flushBuilds();
     const w = id === 'free' ? (weather ?? this.st.weather) : undefined;
     if (id === 'free' && w !== this.st.weather) this.publish({ weather: w });
     if (this.builtFor !== id || this.builtWeather !== w || this.started || this.mission?.sitting !== sitting) this.buildMission(id, w, sitting);
@@ -1765,6 +1789,8 @@ export class GullGame {
       }
     } else if (!this.frozen && (screen === 'title' || screen === 'briefing' || screen === 'results')) {
       this.titleCamera(dt);
+      // (loadtime) What was held back while the town was raised: a few milliseconds of it a frame, then the graphics side's.
+      if (!pumpLater(BUILD_MS)) this.view?.warmLater();
       // (movers) The town's traffic goes about its business under the title too (a file starts it again from its plan).
       if (this.world?.movers.all.length && dt > 0) {
         this.world.movers.step(dt, { waterLevel: this.world.waterLevel });
@@ -2080,6 +2106,7 @@ export class GullGame {
   }
 
   renderFrame(dt: number): void {
+    if (this.frozen) this.flushBuilds(); // (loadtime) a picture is never taken of a plain stand-in
     const v = this.view;
     const world = this.world;
     if (!v || !world) return;

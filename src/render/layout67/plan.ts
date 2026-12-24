@@ -603,12 +603,26 @@ export const STATION_TREELESS: Ring = [
 
 /** Whether (e, n) lies on 1967 ground with no garden trees: a yard, a field (its hedges are drawn), a tarred plot. */
 export function treelessAt(e: number, n: number): boolean {
-  return AREAS.some((a) => a.ground !== 'grass' && inside(a.ring, e, n)) || inside(STATION_TREELESS, e, n) || nossShedAt(e, n);
+  // (loadtime) Asked some hundred thousand times as the woods are planted: each ring behind its box, and only near one.
+  treeless ??= [...AREAS.filter((a) => a.ground !== 'grass').map((a) => a.ring), STATION_TREELESS].map((ring) => ({ ring, box: boxOf(ring) }));
+  return treeless.some(({ ring, box }) => inBox(box, e, n) && inside(ring, e, n)) || nossShedAt(e, n);
 }
+let treeless: { ring: Ring; box: RingBox }[] | undefined;
+let areaBoxes: RingBox[] | undefined;
+
+/** (loadtime) A ring's box, a centimetre larger all round: outside it `inside` is never true. */
+type RingBox = readonly [e0: number, e1: number, n0: number, n1: number];
+function boxOf(ring: Ring): RingBox {
+  const es = ring.map((p) => p[0]);
+  const ns = ring.map((p) => p[1]);
+  return [Math.min(...es) - 0.01, Math.max(...es) + 0.01, Math.min(...ns) - 0.01, Math.max(...ns) + 0.01];
+}
+const inBox = (b: RingBox, e: number, n: number): boolean => e >= b[0] && e <= b[1] && n >= b[2] && n <= b[3];
 
 /** The area (if any) whose ring holds (e, n) and that clears buildings / roads. */
 export function clearedAt(e: number, n: number, what: 'buildings' | 'roads'): Area | undefined {
-  return AREAS.find((a) => a[what] !== false && inside(a.ring, e, n));
+  const boxes = (areaBoxes ??= AREAS.map((a) => boxOf(a.ring)));
+  return AREAS.find((a, i) => a[what] !== false && inBox(boxes[i]!, e, n) && inside(a.ring, e, n));
 }
 
 // ------------------------------------------------------------------ Kingswear's goods yard

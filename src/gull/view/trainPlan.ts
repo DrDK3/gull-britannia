@@ -18,17 +18,55 @@ function pathOf(pts: readonly (readonly [number, number])[]): RailPath {
   return { pts: pts.map((p) => [p[0], p[1]] as [number, number]), cum, length: cum[cum.length - 1]!, tunnels: [] };
 }
 
+/** (loadtime) A line's points in runs of 16 with each run's box, and the point nearest the last question. */
+const runs = new WeakMap<RailPath, { boxes: Float64Array; last: number }>();
+const RUN = 16;
+
+function runsOf(p: RailPath): { boxes: Float64Array; last: number } {
+  let r = runs.get(p);
+  if (!r) {
+    const boxes = new Float64Array(Math.ceil(p.pts.length / RUN) * 4);
+    for (let k = 0; k * 4 < boxes.length; k++) {
+      const pts = p.pts.slice(k * RUN, (k + 1) * RUN + 1); // the run's segments: its last ends at the next run's first point
+      boxes.set([Math.min(...pts.map((q) => q[0])), Math.max(...pts.map((q) => q[0])), Math.min(...pts.map((q) => q[1])), Math.max(...pts.map((q) => q[1]))], k * 4);
+    }
+    runs.set(p, (r = { boxes, last: 0 }));
+  }
+  return r;
+}
+
 function nearest(p: RailPath, e: number, n: number): { s: number; d: number } {
   let best = { s: 0, d: Infinity };
+  if (!p.pts.length) return best;
+  const r = runsOf(p);
+  // No answer is further than this point of the line: a run whose box is, holds none.
+  const [he, hn] = p.pts[r.last]!;
+  const within = ((e - he) ** 2 + (n - hn) ** 2) * (1 + 1e-9) + 1e-9;
   for (let i = 1; i < p.pts.length; i++) {
+    if ((i - 1) % RUN === 0) {
+      const k = ((i - 1) / RUN) * 4;
+      const x = Math.max(r.boxes[k]! - e, 0, e - r.boxes[k + 1]!);
+      const y = Math.max(r.boxes[k + 2]! - n, 0, n - r.boxes[k + 3]!);
+      if (x * x + y * y > within) {
+        i += RUN - 1;
+        continue;
+      }
+    }
     const [ae, an] = p.pts[i - 1]!;
     const [be, bn] = p.pts[i]!;
     const de = be - ae;
     const dn = bn - an;
     const L2 = de * de + dn * dn;
     const t = L2 > 0 ? Math.max(0, Math.min(1, ((e - ae) * de + (n - an) * dn) / L2)) : 0;
-    const d = Math.hypot(e - ae - de * t, n - an - dn * t);
-    if (d < best.d) best = { s: p.cum[i - 1]! + t * Math.sqrt(L2), d };
+    const x = e - ae - de * t;
+    const y = n - an - dn * t;
+    // (loadtime) Plainly further than the best so far: no square root (the line is asked for every metre of itself).
+    if (x * x + y * y > best.d * best.d * (1 + 1e-9)) continue;
+    const d = Math.hypot(x, y);
+    if (d < best.d) {
+      best = { s: p.cum[i - 1]! + t * Math.sqrt(L2), d };
+      r.last = i;
+    }
   }
   return best;
 }
