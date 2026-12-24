@@ -166,8 +166,8 @@ export function tug1967(seed = 0): THREE.Group {
   });
   addPerson(kit, 0.4, wy, wz + 0.2, 0, 11);
   g.add(nearOnly(kit.build('tug-hull')));
-  // Her name on her bows: Hauley IV (1965) or Hauley V (1966), the two that ran the floats in 1967.
-  nameOnHull(g, h, seed % 2 ? 'HAULEY V' : 'HAULEY IV', -L * 0.325, { width: 1.9, height: 0.28, drop: 0.42 });
+  // Her name on her bows, between the rope fender and the first tyre: Hauley IV (1965) or Hauley V (1966), the two that ran the floats in 1967.
+  nameOnHull(g, h, seed % 2 ? 'HAULEY V' : 'HAULEY IV', -2.86, { width: 1.2, height: 0.22, drop: 0.42 });
   navLights(g, { length: L, beam: B, mastY: wy + 3.6, mastZ: wz + 0.4, sideY: wy + 1.5, ram: true, role: 'towing-alongside' });
   g.add(wake(B));
   return g;
@@ -245,9 +245,9 @@ export function float1967(length: number, beam: number): THREE.Group {
     }
   });
   g.add(nearOnly(kit.build('float')));
-  // Her name along both sides, white on black, on the plating between the deck's edge and the timber strake (which ran through
-  // the middle of its letters until (ships) they were made to fit over it).
-  nameOnHull(g, h, 'DARTMOUTH FERRY FLOAT II', 0, { width: 6.4, height: 0.21, drop: 0.13 });
+  // Her name along both sides, white, on the face of the timber strake between two tyres ((ships) on the plating behind it the
+  // strake ran through the middle of its letters).
+  nameOnHull(g, { sheer: h.sheer, length: h.length, along: (...q: Parameters<Hull['along']>) => h.along(...q).map((p) => p.setX(p.x + q[1] * 0.12)) }, 'DARTMOUTH FERRY FLOAT II', -1.25, { width: 2.35, height: 0.17, drop: 0.35 });
   // Cars two abreast in three rows, foot passengers on the walkways (src/render/deckLoad.ts).
   const layout: DeckLayout = {
     deckY: deckY + 0.02,
@@ -604,18 +604,6 @@ export function rds1967(length: number, beam: number, seed: number, people = tru
   // rail along the saloon's roof each side to the flying bridge's, bitts and fairleads forward and aft, an anchor at
   // each bow (the big boats), the sidelights' screens on the wheelhouse, a horn, the awning's scalloped valance.
   kit.drawing(() => {
-    // (ships) The saloon's lights in varnished frames that follow her side, a sill and a head from end to end
-    // (the bars between them are the cabin's own).
-    for (const s of [-1, 1]) {
-      const half = (z: number) => Math.min((beam - 1.2) / 2, h.deckHalf(z) - SALOON_IN) + 0.02;
-      const [za, zb] = [fz - fl / 2 + 1.0, fz + fl / 2 - 0.35];
-      const n = Math.max(3, Math.round((zb - za) / 0.85));
-      const at = (k: number, y: number) => V(s * half(za + ((zb - za) * k) / n), y, za + ((zb - za) * k) / n);
-      for (let k = 0; k <= n; k++) {
-        if (k === 0 || k === n) kit.rod(at(k, fy + 0.74), at(k, fy + 1.64), 0.035, VMAT.paint, K67.varnish, 4);
-        if (k < n) for (const y of [0.74, 1.64]) kit.rod(at(k, fy + y), at(k + 1, fy + y), 0.03, VMAT.paint, K67.varnish, 4);
-      }
-    }
     // No plating lines on her: drawn proud of the shell they stood through the saloon's side (tests/gull/fittings.test.ts).
     const rw = (beam - 1.4) / 2;
     for (const s of [-1, 1]) {
