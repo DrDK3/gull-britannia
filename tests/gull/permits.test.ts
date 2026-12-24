@@ -17,6 +17,7 @@ import { addTownsfolk, street } from './moverPlans';
 import { realTown } from './realtown';
 import { dressingInput, drawnFootInput, realTownData } from '../fabric/realData';
 import { BATTERY_CREW } from '../../src/gull/game/battery';
+import { ADDITION_FOLK } from '../../src/gull/game/additions67';
 import { COLLEGE_GUARD } from '../../src/render/period/collegeGuard';
 import { marketFolk } from '../../src/gull/game/market';
 
@@ -42,7 +43,7 @@ describe('the permit checks at the garrison’s barriers', () => {
     expect(people.filter((p) => p.prop === 'clipboard').length).toBe(5);
     expect(people.filter((p) => p.prop === 'permit').length).toBe(5);
     // (O-54) Only the missile batteries' crews come after them (src/gull/game/battery.ts).
-    const n = plan.standing.length - BATTERY_CREW.length - marketFolk().length - COLLEGE_GUARD.length; // (market) (ramparts: the College's guard last of all) the market day's people after them
+    const n = plan.standing.length - BATTERY_CREW.length - marketFolk().length - COLLEGE_GUARD.length - ADDITION_FOLK.length; // (enrich: the additions’ people after them all) (market) (ramparts: the College's guard last of all) the market day's people after them
     expect(people.map((p) => p.i)).toEqual(Array.from({ length: CHECKPOINT_PEOPLE }, (_, k) => n - CHECKPOINT_PEOPLE + k));
     const low = parties('low');
     expect(low.s.permitsLeftOut).toEqual([]);

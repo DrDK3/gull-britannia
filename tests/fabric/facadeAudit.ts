@@ -91,6 +91,7 @@ export function buildTown(Scene: { prototype: object } = DartScene): Built {
     groundAt: t.groundAt,
     streetGroundAt: t.streetGroundAt,
     fixed: new THREE.Group(),
+    floating: new THREE.Group(), // (lead, O-98) the scene's own: the additions afloat join it in the buildings pass
     buildingUniforms: { uNight: { value: 0 } },
     ensigns: [],
     burgees: [],
