@@ -2,7 +2,7 @@
 
 The owner: "Please check all signs on boats, vehicles and buildings to ensure they fit correctly." The register and the
 rule are `docs/signs.md`; the test is `tests/gull/signsFit.test.ts`; the pictures are `docs/screenshots/signs/`.
-Drawing only: nothing to bake.
+Drawing only: no bake is needed for it (one cell or two will move at the next: see 7).
 
 ## 1. What was found, in one paragraph
 
@@ -80,6 +80,9 @@ in the pictures. Exceptions with their reasons are in the test (`LEAVE_TOWN`, `K
 
 ## 7. Handoffs and what is still wrong
 
+- **To the lead, at the next bake** (`// handoff:` in `src/render/landmarks67/inns.ts`): the lettering of an inn's leaning
+  blackboard is in the collision grids. The Steam Packet's moved 14 cm out from its wall, so expect a cell or two to
+  change at (94.8, 94.0), by up to a metre. It needs no bake of its own: until then the gull meets the board 14 cm in.
 - **To the ships' agent** (its files, not touched, except the dark brush in `painted`, `shipwright.ts`): the floating
   bridge's toll board HIGHER FERRY / CARS 3/- is squeezed to 0.47 and her name board stretched to 1.26
   (`src/gull/view/m5props.ts`: give `letter()` the plate's `aspect`, as `m4props.ts` does). The name on her paddle boxes is faint at 17 m on
@@ -97,9 +100,28 @@ in the pictures. Exceptions with their reasons are in the test (`LEAVE_TOWN`, `K
 | --- | --- | --- |
 | D270 | The Higher Ferry's board named a real firm. Keep it as history, or not? | THE FERRY COMPANY |
 | D271 | How narrow may a signwriter go? | 0.86, then smaller, then two rows |
-| D272 | Two record bills name THE ROLLING STONES and "THE COMRADE BEATLES". The house rule is no real people. | Left as they were: they were passed before, and this was a check of fit. I recommend invented bands |
+| D272 | Two record bills name THE ROLLING STONES and "THE COMRADE BEATLES", and the kiosk's papers carry real titles (ПРАВДА and others). The house rule is no real people. | Left as they were: they were passed before, and this was a check of fit. I recommend invented bands |
 | D273 | Six bills have English larger than the Russian, because it is a headline and not a translation | Left so |
 
 ## 9. Checks
 
-CHECKS_TEXT
+All exit 0, each alone, the last lines on the tree merged with `lead/b10` e655f16: `npm run typecheck`, `npm run lint`,
+`npm run build`, `npm run e2e -- --only budget` (BUDGET_NOTE); `tests/gull/signsFit` (12 tests, 20 s), `ensigns`,
+`flagsWind`, `landmarks67`, `oldtown`, `inns`, `steamPacket`, `kingswear3`, `4`, `5`, `kingswearHall`, `market`,
+`garrisonPosts`, `listed`, `monuments`, `churches`, `solids`, `setPiecesView`, `trainShed`, `flotilla`, `afloat`,
+`afloatModels`, `vessels`, `fleet67`, `craft`, `looseCraft`, `shapeLevels`, `fittings`, `moverShapes`, `gait`,
+`additions`; `tests/fabric/facadeAudit`, `shops`, `rows`, `terrace`; `tests/dressing/civic`, `plan`, `texts`.
+Some of these ran before the last small edits; the ones those edits touch were run again. Not run: the full `npm test`.
+
+Nothing solid moved: every mesh of the fixed scenery was compared with the starting tree's, corner by corner, and only
+`landmark-fine`, `landmarks67-lettering`, `dressing-things` and `dressing-faces` differ (compared before the last two small
+edits, which are in the same meshes). The bake leaves out all but `landmarks67-lettering`, whose upright faces have no
+plan area; the one leaning face that moved is the handoff in 7; the moored fleet's measured shapes pass
+`moverShapes` and `afloat`.
+
+Pictures (`docs/screenshots/signs/`): `before_after_boards`, `before_after_boats`, `ultra` (before and after); `faces_before`
+and `_after`, `landmarks_before` and `_after`, `placards` (the painted sheets themselves, every board at once);
+`after_town`, `after_rest` (Balanced), `after_smooth` (Smooth; the river boats' names are whole there). In
+`after_town` the platform numbers are taken from the old place, so a pier stands between. To take them again:
+`VIEWS=tools/signs/views.cjs BOARDS=<boards.json> node tools/shine/shots.cjs <url> <dir> <preset> <pattern>` and
+`node tools/signs/atlases.cjs <url> <dir>`.

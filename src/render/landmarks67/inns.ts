@@ -523,7 +523,7 @@ export function buildInnSigns<B extends InnSite>(
       }
     }
     const boardU = doorU === undefined ? u + inward * 0.9 : inn.joinery?.door === 'end' ? doorU + inward * 1.95 : doorU - inward * 1.05;
-    blackboard(kit, F, boardU, foot(...F.en(boardU, 0.3)), inn.chalk, signs, inn.joinery?.door === 'pier' ? 0.34 : 0.2); // (signs) clear of the sill it leans under
+    blackboard(kit, F, boardU, foot(...F.en(boardU, 0.3)), inn.chalk, signs, inn.joinery?.door === 'pier' ? 0.34 : 0.2); // (signs) clear of the sill it leans under; handoff: the leaning lettering is in the grids, so the next bake moves a cell or two at (94.8, 94.0)
     if (inn.text === DOLPHIN.text) {
       // The old board, painted out, behind the new one: it was longer, and its first and last letters still show
       // through the paint at each end (the new board's own box hides the rest; (signs) set apart, or none of it shows).
