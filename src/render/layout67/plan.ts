@@ -985,6 +985,10 @@ export const KINGSWEAR_GARDENS: readonly { ring: Ring; what: string }[] = [
     ring: [[31, 6], [48, 6], [47.5, -12], [36, -16], [32, -8]],
   },
   {
+    what: "the kitchen garden between Kettery Court and the road, with a glasshouse on the sheet of about 1904",
+    ring: [[44, -33], [58, -34.5], [63, -42], [68, -52], [60, -56], [54, -50], [54, -44], [49, -39]],
+  },
+  {
     what: 'the plot between Beacon Road and the road below it, east of the stone house',
     ring: [[61, -17], [72, -20], [97, -21], [95, -34], [105, -47], [101, -65], [83, -58], [68, -40]],
   },

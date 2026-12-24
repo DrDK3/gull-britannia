@@ -231,7 +231,8 @@ export const GROUND_AREAS: readonly GroundArea[] = [
   {
     // (ground10, B-13) Between Fore Street's pavement, the house at the top of the Square and the wall under Church Hill.
     id: 'fore-street-corner',
-    ring: [[41.8, 56.4], [45.8, 56.2], [51, 56.6], [52, 64.5], [48.6, 63.2], [44, 60.4]],
+    // And the strip along the foot of that house, which was black earth.
+    ring: [[33, 46], [36.6, 46], [36.6, 50], [41.8, 55.9], [45.6, 55.2], [47, 53.5], [51, 54], [52, 64.5], [48.6, 63.2], [44, 60.4], [38.5, 54.5], [33.5, 50.5]],
     surface: 'flags',
     was: "the corner at the foot of Fore Street: the pavement's flags carried to the wall under Church Hill",
     confidence: 'low',
