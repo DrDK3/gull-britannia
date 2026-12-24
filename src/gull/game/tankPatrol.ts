@@ -87,6 +87,12 @@ const JUNCTION_S = 1.6;
 const HELD_PATIENCE_S = 10;
 const BACK_M = 3;
 const BACK_MPS = 0.7;
+/**
+ * (the lead) Still held when it has backed (s): it backs again this soon, twice at most (HELD_AGAIN), then at its
+ * first patience again. A bus turning round in the road before it wants more than three metres.
+ */
+const HELD_AGAIN_S = 3;
+const HELD_AGAIN = 2;
 /** The path's samples (m). */
 const STEP = 0.25;
 /** How far along its way it keeps clear of others (m), beyond the room it needs to stop. */
@@ -397,6 +403,8 @@ export class TankPatrol implements MoverDriver {
   /** (the lead) How long this round's start has waited for its place to be clear (s; START_WAIT_S). */
   private startWait = 0;
   private backOff = 0;
+  /** (the lead) How many times it has backed since it last drove on (HELD_AGAIN_S). */
+  private backedHeld = 0;
   private whistles = 0;
   /** A gull is on it now (hull, turret or gun). */
   ridden = false;
@@ -696,6 +704,7 @@ export class TankPatrol implements MoverDriver {
     this.s = from;
     this.v = 0;
     this.backOff = 0;
+    this.backedHeld = 0;
     this.heldWait = 0;
     this.nextStop = 0;
     while (this.nextStop < this.stops.length && this.stops[this.nextStop]! * STEP < from) this.nextStop++;
@@ -838,6 +847,24 @@ export class TankPatrol implements MoverDriver {
     return false;
   }
 
+  /**
+   * (the lead) How deep (m) a place is in its hull where it is now: over 0 inside, by how far it is to the nearest
+   * side or end; under 0 outside, by how far off (the greater of the two ways, as `bodyHolds` grows the hull by `r`).
+   * -Infinity while it is away. For the traffic's "never deeper into it" (RoadTraffic.onTank).
+   */
+  hullDeep(e: number, n: number): number {
+    const t = this.tank;
+    if (!t.active || t.hidden) return -Infinity;
+    const { i, f } = this.sampleAt(this.s);
+    const a = this.path[i]!;
+    const b = this.path[i + 1]!;
+    const de = e - (a.e + (b.e - a.e) * f);
+    const dn = n - (a.n + (b.n - a.n) * f);
+    const fe = Math.sin(a.heading);
+    const fn = Math.cos(a.heading);
+    return Math.min(HULL_HALF - Math.abs(de * fe + dn * fn), HALF_WID - Math.abs(de * fn - dn * fe));
+  }
+
   private bodyHolds(s: number, e: number, n: number, r: number): boolean {
     const { i, f } = this.sampleAt(s);
     const a = this.path[i]!;
@@ -902,9 +929,12 @@ export class TankPatrol implements MoverDriver {
     // Nose to nose with a car in a junction, or a walker caught at a corner, neither able to go on: after a while it
     // backs off a few metres, slowly, to let them by, if nothing is behind it. The garrison is learning to drive.
     this.heldWait = (this.held === 'car' || this.held === 'person') && this.v < 0.05 && this.backOff <= 0 ? this.heldWait + dt : 0;
-    if (this.heldWait > HELD_PATIENCE_S && this.clearBehind(BACK_M)) {
+    if (this.v > 0.05) this.backedHeld = 0;
+    const patience = this.backedHeld >= 1 && this.backedHeld <= HELD_AGAIN ? HELD_AGAIN_S : HELD_PATIENCE_S;
+    if (this.heldWait > patience && this.clearBehind(BACK_M)) {
       this.backOff = BACK_M;
       this.heldWait = 0;
+      this.backedHeld++;
       this.stats.backed++;
     }
     let ds = Math.min(this.v * dt, toHold);

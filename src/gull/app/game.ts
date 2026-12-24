@@ -1045,6 +1045,7 @@ export class GullGame {
     const keepOut = (e: number, n: number, r: number) => tank.keepOut(e, n, r);
     road.keepOut = keepOut;
     road.tankHeading = () => (tank.tank.active ? tank.tank.pose.heading : undefined);
+    road.tankDeep = (e, n) => tank.hullDeep(e, n);
     folk.keepOut = keepOut;
     const tp = { e: 0, n: 0, h: 0, heading: 0, pitch: 0, roll: 0 };
     const tankDrawn = { e: 0, n: 0, h: 0, heading: 0, pitch: 0, phase: 0, traverse: 0, elevation: 0, recoil: 0 };
