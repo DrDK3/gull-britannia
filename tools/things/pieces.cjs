@@ -11,7 +11,7 @@ const v = (shot, ev) => ({ eval: ev, wait: W, shot });
 const hands = `Object.assign(window.S, {
   by(p, yaw, ahead, side, up, look = 0.6) { const f = [Math.sin(yaw), Math.cos(yaw)], r = [Math.cos(yaw), -Math.sin(yaw)]; return S.cam2([p.e + f[0] * ahead + r[0] * side, p.n + f[1] * ahead + r[1] * side, p.h + up], [p.e, p.n, p.h + look]); },
   prop(id, ahead, side, up, look) { const p = S.g.mission.props.find((q) => q.id === id || q.kind === id); return p ? [S.by(p.pos, p.yaw || 0, ahead, side, up, look), p.id, p.pos] : 'none ' + S.g.mission.props.map((q) => q.id).join(' ').slice(0, 900); },
-  // Someone who holds `what`, from `back` metres off at `turn` from the way they face, looking at a point `ahead` of them.
+  // Someone who holds a thing, from so many metres off at an angle to the way they face, looking at a point ahead of them.
   folk(what, back = 2.4, i = 0, turn = 0.5, up = 1.5, ahead = 0, look = 0.7) { const d = S.g.mission.world.movers.driver('people'); const c = d.folk.filter((f) => f.prop === what && f.home && !f.home.floating); const f = c[i]; if (!f) return 'none'; const q = f.home; const y = q.facing; return [S.cam2([q.e + Math.sin(y + turn) * back, q.n + Math.cos(y + turn) * back, q.h + up], [q.e + Math.sin(y) * ahead, q.n + Math.cos(y) * ahead, q.h + look]), c.length, q]; },
   // The item in the gull's beak, looked at from beside its head, on its feet or in the air.
   beak(kind, side = 0.9, ahead = 0.9, up = 0.35) {
@@ -33,7 +33,7 @@ const hands = `Object.assign(window.S, {
   },
 }); 'ok'`;
 const start = [{ eval: helper }, { eval: cams }, { eval: hands }];
-const open = (id) => [{ eval: `S.open('${id}'); S.run(120); 1`, wait: 3000 }];
+const file = (id) => [{ eval: `S.open('${id}'); S.run(120); 1`, wait: 3000 }];
 const free = { eval: "S.open('free', 'breeze'); S.run(7200); 1", wait: 4000 };
 // A place in the Pannier Market's own frame (src/gull/game/market.ts marketAt), looked at from (du, dv) beside it.
 const B = Math.atan2(36.2, 13.0);
@@ -41,14 +41,14 @@ const market = (u, v) => [-504.3 + Math.sin(B) * u - Math.cos(B) * v, 381.5 + Ma
 const stall = (u, v, du, dv, up = 1.7) => `S.cg(${market(u + du, v + dv)}, ${up}, ${market(u, v)}, 1)`;
 
 P.t1 = [
-  ...start, ...open('m1'),
+  ...start, ...file('m1'),
   v('m1_table', 'S.cg(-315.4, 60.4, 1.4, -317.8, 58.2, 0.8)'),
   v('m1_dispatch_beak', "S.beak('dispatch')"),
   v('m1_chip_roof', "S.lay('chip', S.g.mission.gull.pos.e + 0.6, S.g.mission.gull.pos.n)"),
   v('m1_dispatch_roof', "S.lay('dispatch', S.g.mission.gull.pos.e + 0.6, S.g.mission.gull.pos.n)"),
-  ...open('m6'),
+  ...file('m6'),
   v('m6_warrant_beak', "S.beak('warrant')"),
-  ...open('m3'),
+  ...file('m3'),
   v('m3_tin_beak', "S.beak('tin')"),
 ];
 P.t2 = [
@@ -71,12 +71,12 @@ P.t2 = [
   v('free_fingerpost', 'S.cg(139.2, 134.4, 2.4, 141.7, 131.9, 2.1)'),
 ];
 P.t3 = [
-  ...start, ...open('m7'),
+  ...start, ...file('m7'),
   v('m7_whaler', "S.prop('whaler', 7, 4, 3, 0.6)"),
   v('m7_lighter', "S.prop('lighter', 16, 9, 5, 1)"),
   v('m7_lighter_deck', "S.prop('lighter', -6, 5, 4.2, 1.6)"),
   v('m7_stage', "S.prop('paint_stage', 3, 3, 1.6, 0.2)"),
-  ...open('m2'),
+  ...file('m2'),
   v('m2_lectern', "S.prop('lectern', 2.6, 1.2, 1.7, 0.9)"),
 ];
 const ready = "new Promise((r) => { let n = 0; const i = setInterval(() => { if (window.__studio?.ready || ++n > 900) { clearInterval(i); r([...document.querySelectorAll('.label')].map((x) => x.textContent).join(' ; ')); } }, 200); })";
