@@ -24,7 +24,7 @@ describe('one fuss, one incident', () => {
     let cries = 0;
     for (let i = 0; i < SECS * 60; i++) {
       if (i % 120 === 0) {
-        m.people.onEvent({ type: 'voice', at: { e: s.pos.e + 2, n: s.pos.n, h: s.pos.h + 1.6 }, sound: 'shoo', carry: 15, fuss: true, mover: 0 });
+        m.people.onEvent({ type: 'voice', at: { e: s.pos.e + 2, n: s.pos.n, h: s.pos.h + 1.6 }, sound: 'shoo', carry: 15, fuss: true, mover: '0' });
         cries++;
       }
       m.step(DT, NO_CONTROLS);

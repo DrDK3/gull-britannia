@@ -45,8 +45,8 @@ function drawn(m: NearMesh, at: THREE.Vector3, shadow = false): number {
   cam.position.copy(at);
   cam.updateMatrixWorld(true);
   const g = m.geometry;
-  if (shadow) m.onBeforeShadow(undefined as never, m, cam, cam, g, undefined as never, null as never);
-  else m.onBeforeRender(undefined as never, undefined as never, cam, g, m.material as THREE.Material, null as never);
+  if (shadow) m.onBeforeShadow(undefined as never, m, cam, cam, g);
+  else m.onBeforeRender(undefined as never, undefined as never, cam, g);
   // (ships) A redrawn ship's old outline comes first in her mesh and is never drawn.
   expect(g.drawRange.start).toBe((m.userData.skip as number | undefined) ?? 0);
   return Math.min(g.drawRange.count, g.getAttribute('position').count - g.drawRange.start);

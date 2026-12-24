@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { KITCHEN_BENCH, KITCHEN_LOGS, KITCHEN_TABLE, KP } from '../../gull/game/additions67';
 import { Airframe } from '../../gull/view/heliKit';
 import type { RGB } from '../../gull/view/jetModels';
-import { G, V, hex, mix, shift, speck, type GroundIn } from './kit67';
+import { G, V, hex, mix, place, shift, speck, type GroundIn } from './kit67';
 
 const GREEN = hex(0x4c5738);
 const DEEP = hex(0x353d28);
@@ -191,15 +191,4 @@ export function* fieldKitchen(near: boolean, ground: GroundIn): Generator<unknow
   a.box(S.x - S.w / 2, S.x + S.w / 2, gb + S.h - 0.045, gb + S.h, S.z - S.l / 2, S.z + S.l / 2, WOOD);
   for (const z of [S.z - S.l * 0.36, S.z + S.l * 0.36]) a.box(S.x - S.w * 0.42, S.x + S.w * 0.42, gb - 0.05, gb + S.h - 0.045, z - 0.025, z + 0.025, mix(WOOD, SOOT, 0.25));
   return a;
-}
-
-/** `b` moved by `by`, then turned and set by `m`, and added to `a`. */
-function place(a: Airframe, b: Airframe, m: THREE.Matrix4, by: THREE.Vector3): void {
-  const n = new THREE.Matrix3().getNormalMatrix(m);
-  const v = new THREE.Vector3();
-  for (let i = 0; i < b.pos.length; i += 3) {
-    v.fromArray(b.pos, i).add(by).applyMatrix4(m).toArray(b.pos, i);
-    v.fromArray(b.nor, i).applyMatrix3(n).normalize().toArray(b.nor, i);
-  }
-  a.add(b);
 }

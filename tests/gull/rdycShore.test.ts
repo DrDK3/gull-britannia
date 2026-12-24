@@ -199,7 +199,7 @@ describe("the telephone kiosk by the Square", () => {
     expect(off).toBeGreaterThan(3);
     for (const d of ['high', 'low'] as const) {
       const s = street(d);
-      expect(s.tankSweep(K[0], K[1], 1.5), 'the tank').toBe(false);
+      expect(s['tankSweep'](K[0], K[1], 1.5), 'the tank').toBe(false);
       for (const [e, n] of s.standingNow()) expect(Math.hypot(e - K[0], n - K[1]), d).toBeGreaterThan(0.9);
       for (let k = 0; k < 4000; k++) {
         const len = s.routeLength(k);

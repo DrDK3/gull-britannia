@@ -155,7 +155,7 @@ export class Stranger {
    * scraps tried in the order they are shown until one is right. Nothing timed, no help asked.
    */
   private readSheet(): void {
-    const d = (this.m as Partial<Mission7>).takeDecode?.call(this.m);
+    const d = (this.m as unknown as Partial<Mission7>).takeDecode?.call(this.m);
     if (!d) return;
     this.sheets++;
     for (let k = 0; k < WHEEL_N && !d.view().crib; k++) d.turn(1);

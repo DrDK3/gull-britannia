@@ -306,7 +306,7 @@ describe('the garrison’s tank', () => {
       let tankWorst = 0;
       let held = 0;
       for (let i = 0; i < 30 * 60 * 60; i++) {
-        w.movers.step(DT, { t: 0, waterLevel: w.waterLevel, emit: () => {} });
+        w.movers.step(DT, { waterLevel: w.waterLevel });
         held = tank.tank.active && tank.v < 0.05 && tank.held !== 'stop' ? held + DT : 0;
         tankWorst = Math.max(tankWorst, held);
         if (i % 60) continue;

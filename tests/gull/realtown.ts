@@ -161,6 +161,12 @@ export function realScenery(): SceneryList[] {
   return load().scenery;
 }
 
+/** What of a planned list the bake has not got yet (an addition planned since the last bake), to be added by a test. */
+export function notBaked(plan: SceneryList): SceneryList {
+  const have = new Set(load().scenery.find((l) => l.kind === plan.kind)?.things.map((t) => t.group));
+  return { ...plan, things: plan.things.filter((t) => !have.has(t.group)) };
+}
+
 /**
  * A fresh world on the baked town (missions add their own solids to it), at Mission 1's water level, with its posts
  * and the scenery's solids (the moored boats lying to `lie`), as the game builds it.

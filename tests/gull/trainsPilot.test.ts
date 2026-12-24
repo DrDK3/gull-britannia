@@ -149,7 +149,7 @@ describe('trains, flown', () => {
       (tr) => {
         // On its way out, its trailer clear of the station's overall roof (which a gull on the roof would meet).
         if (tr.leg === 'stand' && !tr.through) {
-          for (let i = 0; i < 400 * 60 && !(tr.leg === 'out' && tr.rake!.head > 120); i++) tr.step(1 / 60, { t: i / 60, waterLevel: 0, emit: () => undefined });
+          for (let i = 0; i < 400 * 60 && !((tr.leg as string) === 'out' && tr.rake!.head > 120); i++) tr.step(1 / 60, { t: i / 60, waterLevel: 0, emit: () => undefined });
         }
         const ok = tr.leg === 'out' && !tr.through && tr.rake!.head > 120 && tr.rake!.head < 140;
         if (ok) trailer = tr.rake!.cars[1]!.mover;

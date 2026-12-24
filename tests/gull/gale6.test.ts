@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { Coach } from '../../src/gull/game/coach';
-import { Mode, NO_CONTROLS } from '../../src/gull/game/gull';
+import { Mode, NO_CONTROLS, type ModeId } from '../../src/gull/game/gull';
 import type { Mission6 } from '../../src/gull/game/m6';
 import { M6_WAY } from '../../src/gull/game/m6route';
 import { inPassages, passagePerches } from '../../src/gull/game/passages';
@@ -25,7 +25,7 @@ function file6(): Mission6 {
 }
 
 /** The last order open and the rest behind it, the gull somewhere near the castle with an empty beak. */
-function toTheRing(m: Mission6, at: V3, mode: Mode): void {
+function toTheRing(m: Mission6, at: V3, mode: ModeId): void {
   for (const id of ['warrant', 'given', 'key', 'chain']) m.setObjective(id, 'done');
   m.warrant.take();
   m.setObjective('ring', 'active');

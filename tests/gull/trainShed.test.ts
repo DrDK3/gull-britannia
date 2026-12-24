@@ -26,7 +26,7 @@ import { realScenery, realTown } from './realtown';
 import { Pilot } from './pilot';
 
 const t = realTownData();
-const kp = kingswearPlatform(t.features.railway, t.groundAt)!;
+const kp = kingswearPlatform(t.features.railway!, t.groundAt)!;
 const top = platformLevel(kp.main, kp.prof, kp.platform);
 const rail = (s: number) => kp.prof.at(s);
 /** A point `s` m along the platform road from the buffers and `w` m across towards the platform. */
