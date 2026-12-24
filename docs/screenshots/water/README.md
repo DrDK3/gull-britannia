@@ -43,6 +43,30 @@ game's clock stepped by hand, over the water of the first eye; contrast is the s
 | Breeze, Balanced | 3.34 | 2.75 | 17.5 | 16.2 |
 | Ordinary day, Smooth | 1.49 | 1.15 | 11.9 | 11.2 |
 
+## Ultra was another river
+
+Left: Balanced with the change above. Middle: Ultra with the same change. Right: Ultra now.
+
+![Balanced, Ultra as it was, Ultra now](ultra-balanced-before-after.jpg)
+
+The water's colours are chosen for the display, and it tones its sky and its mirror itself before it mixes them in.
+Drawn straight to the screen (Smooth, Balanced) that is right. Ultra draws the scene into a picture first and tones the
+whole picture afterwards (`src/render/post.ts`): there the curve was laid over the water a second time, and its sky and
+its mirror went in as raw light. On Ultra alone the river was a bright, glossy blue: shimmer 2.45 where Balanced had
+1.31, contrast 27.9 for 12.4. This was so before the change above, and is the likeliest reading of "almost mirror
+like" on a good graphics card.
+
+Now the water has the curve as its own (`toDisplay`, `fromDisplay`, `TONE_GLSL` in `src/render/water.ts`, from the
+constants of `src/gull/view/finish.ts`) and, into a picture that is toned afterwards, writes its colour through the
+curve's inverse, so the finishing pass gives back the colour meant. The screen's path is not touched.
+`tests/gull/waterTone.test.ts` holds the round trip.
+
+| Ordinary day | Shimmer | Contrast | Mean brightness |
+| --- | --- | --- | --- |
+| Balanced | 1.31 | 12.4 | 92 |
+| Ultra as it was | 2.45 | 27.9 | 113 |
+| Ultra now | 1.36 | 13.9 | 90 |
+
 ## Not done, and not known
 
 - Nobody has watched it move: the figures are from pairs of still frames on a software renderer.

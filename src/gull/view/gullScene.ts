@@ -525,6 +525,7 @@ export class GullScene {
     const key = this.sunIntensity * 0.55 + this.hemi.intensity - 0.32 * twilight;
     const adapt = Math.min(2.1, Math.max(1, Math.pow(DAY_KEY / Math.max(key, 0.05), 0.55)));
     this.renderer.toneMappingExposure = 0.9 * adapt;
+    this.water.setExposure(this.renderer.toneMappingExposure); // the water tones its own sky and mirror (src/render/water.ts)
     this.skyGain = SKY_GAIN * Math.pow(adapt, -0.75);
     u['uSkyGain']!.value = this.skyGain;
     // With the sun on the horizon the half of the sky away from it is the sky model's darkest, and held back as above it
