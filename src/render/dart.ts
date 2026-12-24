@@ -83,6 +83,7 @@ import { facesBearing, listedData, listedFacade, listedHouse, listedRowHouse } f
 import { Roofscape } from './fabric/roofscape';
 import { bedBehindQuays, drawnGround, snapToWalls } from './fabric/groundFit'; // Gull Britannia: (surfaces) the ground drawn up to walls
 import { tileLargeMeshes } from './tiles'; // Gull Britannia (agent budget)
+import { loadStep } from './loadMarks'; // Gull Britannia: (loadtime)
 import { castOnlyInto } from './shadowCull'; // Gull Britannia (the lead)
 // Gull Britannia: the towns' open ground of 1967 (src/render/ground67/: quays, squares, forecourts, yards, slips).
 import { slipMaterial } from './ground67/slips'; // Gull Britannia: (groundeye)
@@ -338,6 +339,7 @@ export class DartScene {
       floatBed = levelBoatFloat(input.town.spec, values);
       input = { ...input, town: { ...input.town, values } };
     }
+    loadStep('ground-quays');
     let shelves: { uncut: Float32Array; cut: Float32Array } | undefined;
     if (input.roads) {
       const base = input;
@@ -372,6 +374,7 @@ export class DartScene {
         input = { ...base, town: { ...t, values } };
       }
     }
+    loadStep('ground-roads');
     // handoff: (kingswear3) Gull Britannia: Kingswear's platform 2 road on its formation, cut after the roads (Fore Street's
     // corridor had laid the street's level over it): src/render/layout67/kingswearFormation.ts.
     if (input.town && input.features?.railway) {
@@ -399,6 +402,7 @@ export class DartScene {
     // Gull Britannia: a parking apron under every bay of the Embankments, laid before anything is stood on the street
     // (src/render/roads.ts, `setAprons`).
     if (this.roadNet && input.roads) layEmbankmentAprons(this.roadNet, input.roads.roads, (e, n) => this.groundAt(e, n), input.features?.buildings);
+    loadStep('ground-rest');
     this.fixed.name = 'dart-fixed';
     this.floating.name = 'dart-floating';
     this.features = input.features;
@@ -414,7 +418,9 @@ export class DartScene {
       this.waterMask = { texture, box: new THREE.Vector4(s.e0, s.n0, s.nx * s.cell, s.ny * s.cell) };
       this.maskDistance = readWaterMask(s, wm.image);
     }
+    loadStep('water-mask');
     this.buildTerrain();
+    loadStep('terrain');
     if (input.quays?.length) {
       this.fixed.add(quayMesh(wallsOpened(input.quays))); // Gull Britannia: (waterside) open where the boat house's slip goes through
       // The Boatfloat's railings, ladders, slip, steps, bridge and small boats (src/render/boatfloat.ts). Its four
@@ -426,13 +432,16 @@ export class DartScene {
         this.floating.add(this.boatfloat.floating);
       }
     }
+    loadStep('quays');
     const f = input.features;
     if (f) {
       this.buildBuildings(f);
+      loadStep('buildings');
       this.buildShips(f);
       for (const en of this.ensigns) this.fixed.add(en.group);
       for (const b of this.burgees) this.fixed.add(b.group);
       this.buildPiers(f);
+      loadStep('ships-piers');
       this.berths = dartBerths({ piers: f.piers, marinas: f.marinas ?? [], geo: input.geo });
       const low = input.detail === 'low';
       this.boats = new BerthedFleet(f.moorings.length + this.berths.length, low ? 150 : 420, low ? 1500 : 3000, input.era); // handoff: (afloat) 1967's wooden boats
@@ -444,17 +453,21 @@ export class DartScene {
       this.berths.forEach((b, i) =>
         this.boats!.set(f.moorings.length + i, { n: b.n, e: b.e, heading: b.heading, length: b.length, kind: b.kind, seed: b.id * 7 + 3, visible: b.u < berthOccupancy(b.style, month) }),
       );
+      loadStep('moored-boats');
       this.buildFerries(f);
+      loadStep('ferries');
       if (f.railway) {
         // Gull Britannia: no heritage steam train in 1967 (British Railways ran green diesel units to Kingswear).
         this.railway = new RailwayView(f.railway, (e, n) => this.groundAt(e, n), input.detail, input.era !== '1967');
         this.fixed.add(this.railway.group);
       }
+      loadStep('railway');
       this.buildMarks(f);
       this.buildLabels(f);
       this.buildShipBuoys();
       this.buildMouth();
     }
+    loadStep('marks-mouth');
     if (input.roads && this.roadNet) {
       const net = this.roadNet;
       const deckAt = f ? fixedDeckAt(f) : () => undefined;
@@ -469,6 +482,7 @@ export class DartScene {
         this.bridgeSolids = plan.boxes;
         this.fixed.add(buildWarfleetBridge(net.bridge, plan, drawn));
       }
+      loadStep('roads-mesh');
       this.street = new StreetLife({
         roads: input.roads,
         groundAt: (e, n) => this.groundAt(e, n),
@@ -505,6 +519,7 @@ export class DartScene {
       this.fixed.add(this.street.fixed);
       this.floating.add(this.street.floating);
     }
+    loadStep('street');
     const pixels = this.drapePx ?? (input.drape ? drapePixels(input.drape) : undefined); // Gull Britannia: read once
     if (pixels) {
       const roads = this.roadNet;
@@ -558,9 +573,11 @@ export class DartScene {
       });
       this.fixed.add(this.woodland.group);
     }
+    loadStep('woodland');
     // Gull Britannia (agent budget): the merged whole-town meshes cut into tiles, so that each pass (the view, each
     // shadow cascade, the reflection) draws only the tiles it sees (src/render/tiles.ts). Same triangles.
     this.tiled = tileLargeMeshes(this.fixed);
+    loadStep('tiles');
     // Gull Britannia (the lead, 16 December 2026): what is drawn fine (`landmark-fine`: a landmark's joinery, framing,
     // glazing bars, railings and headstones, nothing more than a hand proud of its wall) casts only into the two nearer
     // shadow maps. The third is read beyond about 340 m at half a metre a texel, where such a shadow is narrower than a
