@@ -67,7 +67,7 @@ export function realTownData(): RealTown {
   const roads = roads1967(JSON.parse(read('roads.json').toString()) as RoadsData);
   const t = manifest.town!;
   const raw = new Int16Array(grid(t));
-  let town = { spec: t, values: Float32Array.from(raw, (v) => v * t.scale) };
+  let town: { spec: typeof t; values: Float32Array } = { spec: t, values: Float32Array.from(raw, (v) => v * t.scale) };
   const quays = townQuays(town, features);
   town = { ...town, values: townWithoutWater(town, geo) };
   const pads = layPads(features, town, geo, quays);

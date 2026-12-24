@@ -438,7 +438,7 @@ describe.skipIf(!baked)('once baked', () => {
   const where = (p: Pilot) => {
     const g = p.g;
     const [u, i] = passageUI(g.pos.e, g.pos.n);
-    return `at (${u.toFixed(2)}, ${i.toFixed(2)}), h ${g.pos.h.toFixed(2)}, ${Mode[g.mode]}`;
+    return `at (${u.toFixed(2)}, ${i.toFixed(2)}), h ${g.pos.h.toFixed(2)}, ${Object.keys(Mode)[g.mode]}`;
   };
 
   it('lands a gull through each embrasure, by the landing assist, and walks her out of it and away', () => {

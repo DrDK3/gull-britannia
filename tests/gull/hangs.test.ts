@@ -10,7 +10,7 @@ import { looseClusters } from './looseParts';
 
 /** What is drawn of a subject, in its own frame. */
 function shown(subject: string): THREE.BufferGeometry[] {
-  const s = makeSubject(subject, 'x');
+  const s = makeSubject(subject, 'x', 0);
   s.object.updateMatrixWorld(true);
   const out: THREE.BufferGeometry[] = [];
   s.object.traverseVisible((o) => {

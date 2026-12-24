@@ -139,9 +139,9 @@ describe('Sandquay in 1967', () => {
   it('meets the marina’s walkway where the Marshal sets out, and keeps the slips short of it', () => {
     const [ge, gn] = sq(GANGWAY.s, GANGWAY.c1);
     expect(Math.hypot(ge - M4.pontoon[0]!.e, gn - M4.pontoon[0]!.n)).toBeLessThan(3);
-    const walkway = today.piers.find((p) => p.line && p.line.length > 6 && p.line.some(([e, n]) => Math.hypot(e + 282.1, n - 1168.5) < 0.5))!;
+    const walkway = today.piers.find((p) => 'line' in p && p.line.length > 6 && p.line.some(([e, n]) => Math.hypot(e + 282.1, n - 1168.5) < 0.5))!;
     expect(walkway).toBeDefined();
-    const line = walkway.line!;
+    const line = 'line' in walkway ? walkway.line : [];
     const near = (e: number, n: number) => Math.min(...line.slice(1).map((b, i) => toSegment(e, n, line[i]!, b)));
     for (const sl of SLIPS) {
       for (const side of [-1, 1]) {

@@ -49,7 +49,7 @@ describe('a paper lost from the beak, File 1 sat again', () => {
     m.watch.corporal.watches = () => true;
     m.watch.corporal.isBusy = () => false;
     expect(m.prompt()).toMatch(/^One of them is looking at the dispatch/);
-    if (!m.gull.isPerched()) expect(m.currentTarget()).toEqual(m.fortPerch.pos);
+    if (!m.gull.isPerched()) expect(m.currentTarget()).toEqual(m['fortPerch'].pos);
   });
 
   it('is picked up again and brought home from start 127704, and no prompt stands a minute', () => {
@@ -85,7 +85,7 @@ describe('{flap} held from before the gull came to its feet', () => {
     m.step(DT, flap, false);
     m.gull.land(false);
     let on = 0;
-    for (let i = 0; i < 120 && m.gull.mode === Mode.Ground; i++, on += DT) m.step(DT, flap, false);
+    for (let i = 0; i < 120 && (m.gull.mode as number) === Mode.Ground; i++, on += DT) m.step(DT, flap, false);
     expect(m.gull.isAirborne()).toBe(true);
     expect(on).toBeGreaterThan(0.8);
     expect(on).toBeLessThan(1.3);

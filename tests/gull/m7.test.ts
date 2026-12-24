@@ -371,7 +371,7 @@ function dropIn(x: Play): void {
   flying(x, mm.at(GALLEY_VENT.x - 26, GALLEY_VENT.z, GALLEY_VENT.top + 2.6), CRUISER.heading + Math.PI / 2);
   let let_go = false;
   for (let i = 0; i < 4 * 60 && !mm.hit; i++) {
-    const on = !let_go && !!mm.dropPrediction()?.onTarget;
+    const on: boolean = !let_go && !!mm.dropPrediction()?.onTarget;
     mm.step(DT, { ...NO_CONTROLS }, on);
     let_go ||= on;
     take(x);

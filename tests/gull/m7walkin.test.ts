@@ -217,7 +217,7 @@ describe('File 7: the walk-in', () => {
     g.launched = true;
     let letGo = false;
     for (let i = 0; i < 4 * 60 && !m.hit; i++) {
-      const on = !letGo && !!m.dropPrediction()?.onTarget;
+      const on: boolean = !letGo && !!m.dropPrediction()?.onTarget;
       m.step(DT, { ...NO_CONTROLS }, on);
       letGo ||= on;
       take(x);

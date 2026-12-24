@@ -155,7 +155,7 @@ export class CovePilot extends Pilot {
   }
 
   /** Circle where it is, holding a height, for a time or until `until`. */
-  circle(seconds: number, height: number, until?: () => boolean): void {
+  circle(seconds = 0, height = 0, until?: () => boolean): void {
     const g = this.g;
     for (let i = 0; i < seconds * 60 && !until?.(); i++) {
       // (The view kept a little ahead of the way it is flying: a steady circle. Spun on by a fixed step each frame, the

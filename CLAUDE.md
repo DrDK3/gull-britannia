@@ -19,7 +19,7 @@ TypeScript 6, three.js 0.186, React 19, Vite 8, Vitest 5, Playwright, ESLint 10.
 
 | Command | What it does |
 | --- | --- |
-| `npm run typecheck` | Browser code, and separately that `src/gull/game/` is DOM-free |
+| `npm run typecheck` | Browser code, separately that `src/gull/game/` is DOM-free, and the tests and the TypeScript tools (`tsconfig.tests.json`: as strict as the game, but an index may be read unchecked), so an export moved or a signature changed in `src` fails here and not in a unit job a quarter of an hour later (`npm run build` checks the first two only: `typecheck:src`) |
 | `npm run lint` | ESLint, including the purity rules for `src/gull/game/` |
 | `npm test` | Vitest: game logic on a stand-in town and on the real one, fifteen to twenty minutes here on a shared machine (173 files); `npx vitest run tests/gull/<file>` for one |
 | `npm run build` | Type check, then the static site into `dist/` |

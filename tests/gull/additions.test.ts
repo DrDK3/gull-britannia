@@ -50,7 +50,7 @@ describe('the additions of 1967', () => {
     const f = data1967(R.data).features!;
     const w = realTown();
     const others: Footprint[] = [...FIXED_AFLOAT_1967, ...ferryTracks(f)];
-    for (const m of moorings1967(f, R.geo)) others.push(...(mooringTrot(m) !== undefined ? [trotSweep(m) ?? mooredPoses(m)[0]!] : swingPoses(m)));
+    for (const m of moorings1967(f, R.geo)) others.push(...(mooringTrot(m) !== undefined ? [trotSweep(m) ?? mooredPoses(m, undefined)[0]!] : swingPoses(m)));
     for (const id of AFLOAT) for (const b of footprints(id)) {
       const wide = { ...b, length: b.length + 3, beam: b.beam + 3 };
       const hit = others.filter((o) => Math.hypot(o.e - b.e, o.n - b.n) < 60 && hullsOverlap(wide, o));
