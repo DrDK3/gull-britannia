@@ -104,9 +104,9 @@ describe('a bow wave', () => {
   });
 
   it('is no part of what is solid', () => {
-    const a = shapeOf(FERRIES_1967.model('river-cruiser', 30.5, 6.4, 0)!, { cell: 0.5 });
+    const a = shapeOf(FERRIES_1967.model('river-cruiser', 30.5, 6.4, 0)!, { cell: 0.5, open: 0.5, slice: 1, floor: 0.1, bottom: -1, tol: 0.08, bin: 0.25 });
     const g = FERRIES_1967.model('river-cruiser', 30.5, 6.4, 0)!;
     wave(g).removeFromParent();
-    expect(shapeOf(g, { cell: 0.5 })).toEqual(a);
+    expect(shapeOf(g, { cell: 0.5, open: 0.5, slice: 1, floor: 0.1, bottom: -1, tol: 0.08, bin: 0.25 })).toEqual(a);
   });
 });
