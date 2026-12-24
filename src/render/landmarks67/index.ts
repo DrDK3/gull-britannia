@@ -8,7 +8,8 @@ import { Front, ccw } from './front';
 import { buildBookingOffice, buildKingswearRailway, kingswearPlatform } from './kingswear';
 import { platformLevel } from '../railway'; // Gull Britannia (station67)
 import { buildDartmouthCastle, type CastleStats } from './castle'; // Gull Britannia: (landmarks3)
-import { MARKET, MARKET_MODELLED, buildMarket } from './market'; // Gull Britannia: (landmarks3)
+import { MARKET, MARKET_MODELLED, buildMarket, drawStalls } from './market';
+import { MARKET_PLAN, marketAt } from '../../gull/game/market'; // Gull Britannia: (things) where the stalls stand // Gull Britannia: (landmarks3)
 import { BOATHOUSE, buildBoathouse } from './boathouse'; // Gull Britannia: (waterside, O-41)
 import { WARFLEET_KILN, WARFLEET_MODELLED, buildWarfleetKiln } from './warfleet'; // Gull Britannia: (landmarks4)
 import { GEORGE, buildGeorge } from './george'; // Gull Britannia: (market) the George & Dragon
@@ -32,6 +33,10 @@ import { STATION_DIMS } from '../station'; // Gull Britannia: (the lead, O-23)
  * Cost: one merged mesh of vertex-coloured geometry, one mesh of lettering (one texture), and the unit's two meshes.
  * Nothing animates. Visual only: the gull meets what the collision bake reads from this picture.
  */
+
+/** Gull Britannia: (things) how far from the Pannier Market's middle its stalls are drawn whole (m: the yard is 27 m across). */
+export const STALLS_FAR_M = 70;
+const MARKET_DAY_NEAR = 'market-day-near';
 
 /** Landmark ids drawn here, so the town's building loop leaves their footprints out (src/render/dart.ts MODELLED). */
 export const MODELLED_67: readonly string[] = ['butterwalk-1', 'butterwalk-2', 'butterwalk-3', 'butterwalk-4', 'bandstand', 'kingswear-booking-office', 'kingswear-shed-roof', 'kingswear-canopy-roof', ...OLDTOWN_MODELLED, 'dartmouth-castle', ...MARKET_MODELLED, ...WARFLEET_MODELLED, BOATHOUSE.id];
@@ -246,9 +251,24 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
   if (byId.has(MARKET.ranges.id)) {
     const open = new Kit();
     open.fine = kit.fine;
-    buildMarket(kit, open, input.ground, signs);
+    const plain = new Kit();
+    buildMarket(kit, open, input.ground, signs, plain);
     modelled.push('pannier-market');
     if (open.pos.length) group.add(open.mesh('market'));
+    // Gull Britannia: (things) the stalls, whole within `STALLS_FAR_M` of the yard's middle and plain beyond. Drawing
+    // only, as they were in `market` (the bake leaves `market-day` out too: src/gull/view/heightCapture.ts).
+    const near = new Kit();
+    drawStalls(near, input.ground, true);
+    const [me, mn] = marketAt(MARKET_PLAN.W / 2, MARKET_PLAN.W / 2);
+    const day = new THREE.LOD();
+    day.name = 'market-day';
+    day.position.set(me, input.ground(me, mn), -mn);
+    for (const [k, name, from] of [[near, MARKET_DAY_NEAR, 0], [plain, 'market-day-far', STALLS_FAR_M]] as const) {
+      const m = k.mesh(name);
+      m.position.copy(day.position).negate();
+      day.addLevel(m, from);
+    }
+    group.add(day);
   }
   const innBoards = buildInnBoards(kit, input.buildings, INN_BOARDS, signs, { storeys: input.storeys, ground: input.ground });
   // Gull Britannia: (market, O-66) the George & Dragon's hanging sign and the garrison's notice by its door.
@@ -427,7 +447,8 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
   const fineMesh = group.children.find((o) => o.name === 'landmark-fine');
   group.traverse((o) => {
     const m = o as THREE.Mesh;
-    if (m.isMesh && m !== mesh && m !== lettering && m !== fineMesh) triangles += (m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3;
+    // (The market's stalls are counted as they are drawn from anywhere but the yard.)
+    if (m.isMesh && m !== mesh && m !== lettering && m !== fineMesh && m.name !== MARKET_DAY_NEAR) triangles += (m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3;
   });
   triangles += kit.fine.pos.length / 9;
   const stats = { signs: signs.length, triangles: Math.round(triangles), modelled, boards: boards.splice(0), innBoards, innSigns, castle };

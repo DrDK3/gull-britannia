@@ -45,6 +45,8 @@ import { ACT, PeopleDraw, dressAs, type DrawnPerson } from '../render/people';
 import { GAIT_FLOATS, gaitInto, strideFor } from '../render/gait';
 import { VEHICLE, bodyPaint, isTwoTone, vehicleGeometry, type VehicleId } from '../render/period/vehicles';
 import { furnitureGeometry, type FurnitureId } from '../render/period/furniture';
+import { stallGeometry } from '../render/landmarks67/stallGoods';
+import { STALLS } from '../gull/game/market';
 import { propGeometry } from '../render/period/crowdProps';
 import type { PropId } from '../render/period/crowd';
 import { paintMaterial } from '../render/period/geom';
@@ -814,6 +816,12 @@ export const SUBJECTS: Record<string, Maker> = {
   furn: (_pose, _t, arg) => furnSubject(arg),
   folk: (pose, t, arg) => folkSubject(arg, pose, t),
   thing: (pose, _t, arg) => thingSubject(arg, pose),
+  // stall:<greens|fruit|eggs|flowers|baskets|inspection>: one of the Pannier Market's, its front to +z.
+  stall: (_pose, _t, arg) => {
+    const object = new THREE.Group();
+    object.add(new THREE.Mesh(stallGeometry(STALLS.find((s) => s.goods === arg) ?? STALLS[0]!), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 })));
+    return framed(object);
+  },
   moored: (pose, _t, arg) => mooredSubject(arg, pose),
   battery: (pose, _t, arg) => batterySubject(arg, pose),
   jet: (pose, _t, arg) => jetSubject(arg, pose),

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Kit, LandmarkSpec } from '../landmarks';
 import { Front } from './front';
 import type { Placed } from './signs';
+import { plainStall, stallGeometry } from './stallGoods';
 import {
   MARKET_BEARING,
   MARKET_FOOT,
@@ -9,10 +10,8 @@ import {
   OPEN_PARTS,
   RANGES,
   SOUTH_GATE,
-  STALL,
   STALLS,
   WEIGHER,
-  awningPoles,
   courtArches,
   courtRoofAt,
   marketAt,
@@ -22,7 +21,6 @@ import {
   rangeRoofAt,
   stackBoxes,
   stackIsOpen,
-  stallHalf,
   stallPoint,
   type MarketBox,
   type RangeRoof,
@@ -73,8 +71,6 @@ const PAINT = 0xe6e0d0;
 const TIMBER = 0x4b3a2b;
 const CEILING = 0x3a3129;
 const LOCKUP = 0x3d4a3f;
-const BAIZE = 0x2c4a32;
-const CLOTH = 0xd9d2bf;
 
 /** Points inside the footprints, and the ids (src/render/landmarks.ts LANDMARKS; ./index.ts MODELLED_67). */
 export const MARKET = {
@@ -378,8 +374,9 @@ export interface MarketBuilt {
 /**
  * Build the market (the studio and a test may leave it out). `kit` is the landmarks' kit (baked: the closed ranges),
  * `open` the market's own (not baked: the open parts, the Court House, the market day); `ground` is the town's ground.
+ * Gull Britannia: (things) `stalls` takes the stalls in their plain form, for the town to draw from further off.
  */
-export function buildMarket(kit: Kit, open: Kit, ground: (e: number, n: number) => number, signs: Placed[]): MarketBuilt {
+export function buildMarket(kit: Kit, open: Kit, ground: (e: number, n: number) => number, signs: Placed[], stalls: Kit = open): MarketBuilt {
   const fine = open;
   const g = (u: number, v: number) => ground(...marketAt(u, v));
   const solids = marketSolids(ground);
@@ -530,7 +527,7 @@ export function buildMarket(kit: Kit, open: Kit, ground: (e: number, n: number) 
   drawCourtHouse(open, fine, g, solids.boxes, signs);
 
   // ---- The market day.
-  for (const s of STALLS) drawStall(open, fine, s, g);
+  drawStalls(stalls, ground, false);
   {
     const W2 = WEIGHER;
     const gw = g(W2.u, W2.v);
@@ -678,79 +675,33 @@ function drawCourtHouse(open: Kit, fine: Kit, g: (u: number, v: number) => numbe
   });
 }
 
-/** A trestle stall: its cloth-covered table, its goods, crates beneath, its awning in stripes on four poles. */
-function drawStall(open: Kit, fine: Kit, s: Stall, g: (u: number, v: number) => number): void {
-  const [hu, hv] = stallHalf(s);
+/** Gull Britannia: (things) the market day's stalls, with everything on them (`near`) or plain. */
+export function drawStalls(kit: Kit, ground: (e: number, n: number) => number, near: boolean): void {
+  for (const s of STALLS) drawStall(kit, s, (u, v) => ground(...marketAt(u, v)), near);
+}
+
+/** Gull Britannia: (things) a trestle stall, its goods and its awning (./stallGoods.ts), set down in the yard: drawing only, its solids are the plan's. */
+function drawStall(open: Kit, s: Stall, g: (u: number, v: number) => number, near: boolean): void {
+  const at = (a: number, f: number): THREE.Vector3 => {
+    const [u, v] = stallPoint(s, a, f);
+    const [e, n] = marketAt(u, v);
+    return new THREE.Vector3(e, 0, -n);
+  };
   const gs = g(s.u, s.v);
-  const inspection = s.goods === 'inspection';
-  // The table top under its cloth, on trestles (the box down to the ground is what is solid: a cloth hangs to it).
-  uvBox(open, s.u - hu, s.u + hu, s.v - hv, s.v + hv, gs + STALL.top - 0.06, gs + STALL.top, inspection ? BAIZE : CLOTH);
-  const [cu, cv] = stallPoint(s, 0, STALL.depth / 2 - 0.01);
-  const [fu, fv] = s.along === 'u' ? [hu, 0.01] : [0.01, hv];
-  uvBox(open, cu - fu, cu + fu, cv - fv, cv + fv, gs + 0.05, gs + STALL.top - 0.06, inspection ? BAIZE : CLOTH);
-  // The goods on it.
-  const rng = (k: number) => {
-    const x = Math.sin((s.u * 12.9898 + s.v * 78.233 + k * 37.719) * 43758.5453);
-    return x - Math.floor(x);
-  };
-  const top = gs + STALL.top;
-  const goodsColour: Record<string, number[]> = {
-    greens: [0x4f7a34, 0x3d6b2b, 0x8a6a3a, 0xb7a05c],
-    flowers: [0xc23b4c, 0xe3c94a, 0xe8e2d8, 0x8b4fa0],
-    eggs: [0xe8dcc0, 0xd7c19a, 0xa07b50],
-    fruit: [0xc8302a, 0x6aa036, 0xe0a83a, 0x7a2a3a],
-    baskets: [0x9c7a46, 0x8a6638, 0xb49058],
-    inspection: [0xd9d2bf, 0x1d1f22],
-  };
-  const cols = goodsColour[s.goods]!;
-  if (inspection) {
-    // Two forms in a tray, a rubber stamp, a ledger.
-    const [lu, lv] = stallPoint(s, -0.5, 0);
-    uvBox(open, lu - 0.2, lu + 0.2, lv - 0.15, lv + 0.15, top, top + 0.05, 0x5b2a24);
-    const [tu, tv] = stallPoint(s, 0.4, 0.1);
-    uvBox(open, tu - 0.16, tu + 0.16, tv - 0.12, tv + 0.12, top, top + 0.02, PAINT);
-    const [su, sv] = stallPoint(s, 0.8, 0.05);
-    uvBox(open, su - 0.03, su + 0.03, sv - 0.03, sv + 0.03, top, top + 0.1, TIMBER);
-  } else {
-    for (let k = 0; k < 3; k++) {
-      const a = -STALL.len / 2 + 0.4 + (k * (STALL.len - 0.8)) / 2;
-      const [bu, bv] = stallPoint(s, a, (rng(k) - 0.5) * 0.3);
-      const hex = cols[k % cols.length]!;
-      if (s.goods === 'flowers') {
-        // A bucket of flowers.
-        uvBox(open, bu - 0.16, bu + 0.16, bv - 0.16, bv + 0.16, top, top + 0.45, hex);
-      } else if (s.goods === 'baskets') {
-        uvBox(open, bu - 0.17, bu + 0.17, bv - 0.14, bv + 0.14, top, top + 0.22 + rng(k + 9) * 0.1, hex);
-      } else if (s.goods === 'eggs') {
-        uvBox(open, bu - 0.16, bu + 0.16, bv - 0.13, bv + 0.13, top, top + 0.1, hex);
-      } else {
-        // A tray heaped up.
-        uvBox(open, bu - 0.2, bu + 0.2, bv - 0.16, bv + 0.16, top, top + 0.14, hex);
-      }
-    }
-    // Crates under the table and a sack beside it.
-    const [bu, bv] = stallPoint(s, -0.6, -0.1);
-    uvBox(fine, bu - 0.25, bu + 0.25, bv - 0.18, bv + 0.18, gs, gs + 0.32, 0x8f6b43);
-  }
-  if (s.awning) {
-    // The awning: a canvas in stripes along its length, a valance at the front, on four poles.
-    const [c0, c1] = s.awning;
-    const n = 4;
-    for (let k = 0; k < n; k++) {
-      const a0 = -STALL.awnLen / 2 + (k * STALL.awnLen) / n;
-      const a1 = a0 + STALL.awnLen / n;
-      const [p0u, p0v] = stallPoint(s, a0, 0.3 - STALL.awnDepth / 2);
-      const [p1u, p1v] = stallPoint(s, a1, 0.3 + STALL.awnDepth / 2);
-      uvBox(open, Math.min(p0u, p1u), Math.max(p0u, p1u), Math.min(p0v, p1v), Math.max(p0v, p1v), gs + STALL.awnH - STALL.awnThick, gs + STALL.awnH, k % 2 ? c1 : c0);
-    }
-    // The valance along the front, in the first stripe's colour.
-    const [q0u, q0v] = stallPoint(s, -STALL.awnLen / 2, 0.3 + STALL.awnDepth / 2 - 0.02);
-    const [q1u, q1v] = stallPoint(s, STALL.awnLen / 2, 0.3 + STALL.awnDepth / 2);
-    uvBox(fine, Math.min(q0u, q1u), Math.max(q0u, q1u), Math.min(q0v, q1v), Math.max(q0v, q1v), gs + STALL.awnH - 0.32, gs + STALL.awnH - STALL.awnThick, c0);
-    for (const [a, f] of awningPoles()) {
-      const [u, v] = stallPoint(s, a, f);
-      uvBox(open, u - STALL.poleR, u + STALL.poleR, v - STALL.poleR, v + STALL.poleR, g(u, v) - 0.05, gs + STALL.awnH - STALL.awnThick, TIMBER);
-    }
+  const o = at(0, 0);
+  // Its front is +z; the table's length is whichever way round makes a frame that is not a mirror's.
+  const z = at(0, 1).sub(o);
+  const x = new THREE.Vector3(0, 1, 0).cross(z);
+  const way = Math.sign(x.dot(at(1, 0).sub(o)));
+  const geo = (near ? stallGeometry : plainStall)(s, (a, f) => g(...stallPoint(s, a * way, f)) - gs);
+  geo.applyMatrix4(new THREE.Matrix4().makeBasis(x, new THREE.Vector3(0, 1, 0), z).setPosition(o.x, gs, o.z));
+  const [p, q, c] = ['position', 'normal', 'color'].map((k) => geo.getAttribute(k)) as [THREE.BufferAttribute, THREE.BufferAttribute, THREE.BufferAttribute];
+  for (let i = 0; i < p.count; i++) {
+    open.pos.push(p.getX(i), p.getY(i), p.getZ(i));
+    open.nor.push(q.getX(i), q.getY(i), q.getZ(i));
+    // (The kit's own shade: src/render/landmarks.ts Kit.rgb.)
+    open.col.push(c.getX(i) * 0.72, c.getY(i) * 0.72, c.getZ(i) * 0.72);
+    open.face.push(0);
   }
 }
 
