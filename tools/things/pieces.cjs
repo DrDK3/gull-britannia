@@ -42,7 +42,7 @@ const stall = (u, v, du, dv, up = 1.7) => `S.cg(${market(u + du, v + dv)}, ${up}
 
 P.t1 = [
   ...start, ...file('m1'),
-  v('m1_table', 'S.cg(-315.4, 60.4, 1.4, -317.8, 58.2, 0.8)'),
+  v('m1_table', 'S.cg(-316.6, 59.3, 1.35, -317.8, 58.2, 0.85)'),
   v('m1_dispatch_beak', "S.beak('dispatch')"),
   v('m1_chip_roof', "S.lay('chip', S.g.mission.gull.pos.e + 0.6, S.g.mission.gull.pos.n)"),
   v('m1_dispatch_roof', "S.lay('dispatch', S.g.mission.gull.pos.e + 0.6, S.g.mission.gull.pos.n)"),
@@ -57,18 +57,16 @@ P.t2 = [
   v('free_dog_far', "S.folk('dog', 3.0, 3, 0.9, 1.0, 0.6, 0.55)"),
   v('free_basket', "S.folk('basket', 2.4, 0, 1.3, 1.5, 0.3, 0.8)"),
   v('free_band', "S.folk('bayan', 3.4, 0, 0.25, 1.6, 0, 1.0)"),
-  v('free_cup', "S.folk('cup', 1.7, 1, 0.7, 1.5, 0.3, 1.0)"),
+  v('free_cup', "S.folk('cup', 2.7, 4, 0.8, 1.5, 0.2, 1.1)"),
   v('free_rod', "S.folk('rod', 2.2, 1, 1.9, 1.7, 0.3, 1.0)"),
-  v('free_cone', "S.folk('cone', 1.7, 0, 0.7, 1.5, 0.3, 1.0)"),
-  v('free_market_greens', stall(11.5, 28.6, 0, -2.6)),
-  v('free_market_fruit', stall(15.0, 12.6, 0.4, -2.6)),
-  v('free_market_air', stall(25, 15, -4.5, 7, 4.5)),
+  v('free_cone', "S.folk('cone', 2.7, 3, 0.8, 1.5, 0.2, 1.1)"),
+  v('free_market_greens', stall(11.5, 28.6, 1.7, -2.3)),
+  v('free_market_fruit', stall(15.0, 12.6, 1.8, -2.3)),
   v('free_kiosks', 'S.cg(-332.2, 418.9, 1.6, -333.7, 423.2, 1.3)'),
   v('free_pillar', 'S.cg(-321, 423, 1.5, -322, 425.6, 0.9)'),
-  v('free_bin', 'S.cg(-276.6, 208.4, 1.4, -279.1, 210.3, 0.7)'),
+  v('free_bin', 'S.cg(-277.7, 209.1, 1.35, -279.1, 210.3, 0.85)'),
   v('free_placard', 'S.cg(-344.2, 284.4, 1.3, -344.5, 282.6, 0.5)'),
   v('free_busstop', 'S.cg(-261, 535, 1.6, -258.7, 537.3, 1.9)'),
-  v('free_fingerpost', 'S.cg(139.2, 134.4, 2.4, 141.7, 131.9, 2.1)'),
 ];
 P.t3 = [
   ...start, ...file('m7'),
@@ -79,6 +77,9 @@ P.t3 = [
   ...file('m2'),
   v('m2_lectern', "S.prop('lectern', 2.6, 1.2, 1.7, 0.9)"),
 ];
+// The lower preset's, and one look at the highest: a few of the same.
+P.t4 = [...start, free, ...['free_dog', 'free_band', 'free_market_fruit', 'free_market_greens', 'free_pillar'].map((n) => P.t2.find((x) => x.shot === n)), ...file('m7'), ...P.t3.filter((x) => /^m7_(whaler|lighter)$/.test(x.shot ?? '')), ...file('m1'), P.t1.find((x) => x.shot === 'm1_dispatch_beak')];
+P.t5 = [...start, ...file('m1'), P.t1.find((x) => x.shot === 'm1_dispatch_beak')];
 const ready = "new Promise((r) => { let n = 0; const i = setInterval(() => { if (window.__studio?.ready || ++n > 900) { clearInterval(i); r([...document.querySelectorAll('.label')].map((x) => x.textContent).join(' ; ')); } }, 200); })";
 const sheet = (name, cells, cols) => [
   { eval: `setTimeout(() => { location.href = '/studio.html?cols=${cols}&sheet=' + encodeURIComponent(${JSON.stringify(cells.join(';'))}); }, 50); 1`, wait: 4000 },

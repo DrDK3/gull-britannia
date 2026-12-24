@@ -44,3 +44,53 @@ looked up). The lighters' cargo is the game's own joke.
 - `crowdPropsGeometry(props, low, held)`: `held` says that the thing's holder is there, so the thing is placed clear of them.
 - Studio: `item:`, `thing:<id>/<k>|held`, `stall:<goods>`, `gull:carry/<kind>`, `set:lighter|0..2`.
 - Pictures: `tools/things/run.sh t1 t2 t3` (needs `RAW`, `OUT`; `DIST` and `GFX` optional).
+
+## What changed in the solid town
+
+Nothing. A trial bake of the finished build (`bake:collision`, then `bake:diff`): 0 cells changed in all nine grids, "No cell
+changed. No list changed." It was put back (`git checkout -- public/geo`).
+
+## The budget (`npm run e2e -- --only budget`, 35 of 35 before and after)
+
+Draw calls / triangles a frame. "After" includes `lead/b10` as merged on 24 December, whose traffic change accounts for the fall
+at File 6's opening; it is not this round's saving.
+
+| View | Performance before → after | Cap | Balanced before → after | Cap |
+| --- | --- | --- | --- | --- |
+| town roofs | 398 / 3.54 M → 399 / 3.54 M | 435 / 3.65 M | 899 / 8.56 M → 901 / 8.62 M | 1000 / 8.80 M |
+| Lower Ferry | 663 / 4.11 M → 663 / 4.12 M | 730 / 4.15 M | 1283 / 8.53 M → 1283 / 8.59 M | 1370 / 8.75 M |
+| File 1's opening | 562 / 4.03 M → 562 / 4.04 M | 595 / 4.20 M | 1550 / 11.33 M → 1550 / 11.44 M | 1750 / 11.65 M |
+| File 6's opening | 467 / 3.94 M → 430 / 3.84 M | 520 / 4.05 M | 1812 / 13.75 M → 1654 / 13.47 M | 1990 / 13.90 M |
+
+The pinch is still the lower preset at the Lower Ferry: about 30,000 triangles of room.
+
+## How it was verified
+
+@@VERIFY@@
+
+## Handoffs (marked `// handoff: (things)`)
+
+- `src/gull/view/heightCapture.ts`: the bake asks for the furniture's `'solid'` form, and leaves out `market-day` by name.
+- `tests/gull/landmarks67.test.ts`: the landmarks' cap on meshes goes from 7 to 9, because the stalls are two meshes of which
+  one is drawn at a time.
+
+Not marked, but touched outside my own files: `src/render/population.ts` (tells the props whose holder is there),
+`src/render/landmarks67/index.ts` (the stalls' LOD), `src/studio/subjects.ts` (new subjects), and the mends of `loose.md` in
+`src/gull/view/props.ts`, `m5props.ts` and `m6props.ts`.
+
+## Left, and still wrong
+
+- On Performance the furniture and the hand things are the plain forms, so the pillar box and the bin look as they did.
+- The nest's own bits of rubbish and the goods painted in shop windows are at the old standard; neither was in the brief.
+- The fingerpost was looked at in my own drawing tool and not in the town: no good eye was found for it.
+- Load time was not measured.
+- The scoped view was not looked at with the new hand things.
+- For `faces`: nobody's arm hangs with a weight in its hand. So a basket sits on the arm that is held out, and a case or a
+  bucket stands beside the right foot. An arm straight down at the side, with a closed hand, would let all three be carried.
+
+## For the owner
+
+- **D234.** Ten of the things in the beak have more triangles than the brief's 600 (up to 984). Keep them? I would.
+- **D235.** The market's stalls are drawn whole within 70 m and plain beyond. All right? I think so.
+- **D236.** The garrison has painted the place names off the old fingerposts and left the miles. Do you want that? I would keep it.
+- **D237.** The lighters carry beer, cabbages and a great deal of tea, in Russian. Is that the cargo? I would keep it.
