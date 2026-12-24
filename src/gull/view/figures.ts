@@ -1913,8 +1913,8 @@ export function poseFigure(pose: P, st: FigureState, f: FigurePose, look: Figure
     }
     case 'phone': {
       // (castlefolk) Listening: the handset at his ear, his weight going from foot to foot, a drum of the fingers.
-      arm(pose, 0, 0.35, 0.62, 0.2);
-      fore(pose, 0, 1.5, 1.75);
+      arm(pose, 0, 0.53, 0.05, 0.34);
+      fore(pose, 0, 2.6, 0.08);
       arm(pose, 1, 0.3, 0.12, 0.7);
       fore(pose, 1, 1.35 + Math.max(0, Math.sin(t * 7)) * 0.06 * (Math.sin(t * 0.8) > 0 ? 1 : 0));
       headYaw += Math.sin(t * 0.55) * 0.35;
@@ -2010,6 +2010,7 @@ export function poseFigure(pose: P, st: FigureState, f: FigurePose, look: Figure
       holdLevel(pose, HAND_CHAIN_L, I.propL, 0.12, Math.PI / 2 - 0.25, 0, 'XYZ');
     }
   }
+  if (look.left === 'handset' && anim === 'phone') holdLevel(pose, HAND_CHAIN_L, I.propL, -0.45, 0, -0.1, 'XYZ');
   if (look.left === 'boxfile' && f.held) {
     // (castlefolk) His file on the left arm, before him: under his eyes as he reads it.
     const eyes = anim === 'read' ? 1 : 0;
