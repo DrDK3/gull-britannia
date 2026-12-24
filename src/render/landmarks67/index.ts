@@ -84,6 +84,13 @@ export const INNS: readonly [number, number, number, string][] = [
   [STEAM_PACKET.at[0], STEAM_PACKET.at[1], STEAM_PACKET.face, STEAM_PACKET.text],
 ];
 
+/**
+ * (ground10, B-16) Where the Higher Ferry's toll board stands at Dartmouth: on the left of a driver who comes down to the
+ * slip, between it and Sandquay Road. It stood on the right, 2 m from the place File 5 gives the Marshal's car
+ * (src/gull/game/m5.ts), and hid the car's bonnet from the ferry.
+ */
+export const HIGHER_TOLL_BOARD: readonly [number, number] = [-247.5, 953];
+
 /** A board on two posts standing on the ground at (e, n), its face looking along `faceDeg`. */
 const boards: { text: string; e: number; n: number; h: number }[] = [];
 
@@ -364,9 +371,14 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
     }
     return true;
   };
-  const board = (head: [number, number, number] | undefined, sideSign: 1 | -1, spec: SignSpec) => {
+  const board = (head: [number, number, number] | undefined, sideSign: 1 | -1, spec: SignSpec, stand?: readonly [number, number]) => {
     if (!head) return;
     const [e0, n0, face] = head;
+    // (ground10) A place of its own, where the first clear spot by the slip is somebody's.
+    if (stand && clear(...stand, 0.8 + spec.w / 2)) {
+      standingBoard(kit, signs, ...stand, face, input.ground(...stand), spec);
+      return;
+    }
     const t = (face * Math.PI) / 180;
     const s = t + Math.PI / 2;
     const g0 = input.ground(e0, n0);
@@ -420,7 +432,7 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
       ],
       w: 2.4,
       h: 1.0,
-    });
+    }, HIGHER_TOLL_BOARD);
   }
   // A harbour notice on the South Embankment, by the passenger ferry's landing (from the quay's edge).
   const pass = ferry('Dartmouth Pedestrian Ferry');
