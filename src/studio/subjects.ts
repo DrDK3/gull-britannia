@@ -722,6 +722,17 @@ export const SHEETS: Record<string, string> = {
   'gestures-1': 'person:soldier|idle;person:soldier|attention;person:soldier|walk@0.12;person:soldier|walk@0.38;person:soldier|run@0.2;person:marcher|march@0.25;person:marcher|march@0.75;person:officer|salute;person:borovsky|sip',
   'gestures-2': 'person:borovsky|stretch;person:borovsky|outrage;person:borovsky|scrub;person:soldier3|shoo;person:corporal|look_up;person:soldier2|look_around;person:voronova|point;person:soldier|throw@0.05;person:soldier|throw@0.35',
   'gestures-3': 'person:voronova|read;person:clerk|sit;person:clerk|sitflail;person:courier|sit;person:cook|stir;person:marcher2|runflail@0.2;person:marcher3|marchhit@0.3;person:grushkov|flail;person:baker|shoo',
+  // The street's people near to (cols=6): every look and option; walking and running; in both seats; each answer to a gull;
+  // what they hold; the faces, from where a gull sees one (cols=5); the plainer forms (cols=5). (faces)
+  'folk-looks': [0, 1, 2, 3, 4].map((k) => `folk:${k}|idle@0.2|front;folk:${k}|idle@0.5|side;folk:${k}|idle@0.8|rear`).join(';') + ';folk:4|armed@0.2|three;folk:4|armed@0.5|rear;folk:2|child|three',
+  'folk-walk': 'folk:0|walk@0.05|side;folk:0|walk@0.3|side;folk:0|walk@0.55|side;folk:0|walk@0.8|side;folk:1|walk@0.05|three;folk:1|walk@0.55|three;folk:4|walk@0.3|three;folk:2|run@0.1|side;folk:2|run@0.35|side;folk:2|run@0.6|side;folk:2|run@0.85|side;folk:3|run@0.1|front',
+  'folk-answers': 'folk:2|kick@0.2|side;folk:2|throw@0.2|three;folk:0|offer|three;folk:1|wave|three;folk:1|duck|three;folk:0|point|three;folk:3|salute|front;folk:0|look|three;folk:1|shield|three;folk:4/glasses|watch|three;folk:0|chat|three;folk:2|lean|three',
+  'folk-seats': 'folk:0|sit|three;folk:0|sit|side;folk:1|sit|three;folk:1|sit|side;folk:2|lounge|three;folk:2|lounge|side;folk:1|lounge|three;folk:1|lounge|side;folk:0/cup|hold|three;folk:1/basket|hold|three;folk:3/clipboard|hold|three;folk:2/rod|fish|three',
+  'folk-faces': [0, 1, 2, 3, 4].map((k) => `folk:${k}|idle@0.2|at:2,1.75,-4.6,0,1.5,0,7;folk:${k}|idle@0.8|at:-4.6,1.7,-2,0,1.5,0,7`).join(';'),
+  'folk-far': [0, 1, 2, 3, 4].map((k) => `folk:${k}|near|three;folk:${k}|far|three`).join(';'),
+  // Everybody in the garrison, the town and the boat, by their faces and whole (cols=8). (faces)
+  'cast-faces': Object.keys(LOOKS).map((id) => `person:${id}||face`).join(';'),
+  cast: Object.keys(LOOKS).map((id) => `person:${id}|idle|three`).join(';'),
   'gull-views': 'gull|glide|three;gull|glide|side;gull|glide|front;gull|glide|top;gull|glide|rear;gull|glide|below;gull|stand|side;gull|stand|three;gull|stand|front;gull|stand|rear;gull|glide|chase;gull|glide|far',
   'gull-air': 'gull|glide;gull|flap@0.25;gull|flap@0.45;gull|flap@0.65;gull|flap@0.8;gull|flap@0.95;gull|bank;gull|brake;gull|dive;gull|tumble',
   'gull-ground': 'gull|stand;gull|walk@0.1;gull|walk@0.35;gull|look;gull|shuffle;gull|preen;gull|stretch;gull|float;gull|eat;gull|call;gull|turn',
