@@ -269,9 +269,10 @@ function hullText(m: Mesher, shop: PropShop, shell: THREE.Object3D[], t: string,
   const idx: number[] = [];
   for (let k = 0; k < segs; k++) {
     const a = k * 2;
-    // Facing outboard (+x on starboard).
-    if (side > 0) idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
-    else idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    // Facing outboard. The strip runs forward on starboard and aft on port, so one order serves both sides. Gull
+    // Britannia: (signs) wound the other way on port, every boat's name and number there faced into her planking and
+    // was never drawn.
+    idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -379,11 +380,11 @@ export function buildBoat(look: BoatLook, shop: PropShop): THREE.Object3D {
   m.box(PAL.bottom, 0.08, 1.0, 0.7, 0, -0.55, L / 2 + 0.1);
   m.box(0x2a2a2a, 0.06, 0.1, 0.9, 0, -0.08, L / 2 + 0.1);
 
-  // Names: on both bows, a little below the sheer and lying on the planking; registration near the stem; name and
+  // Names: on both bows, clear under the rubbing strake (signs: it ran through their feet) and lying on the planking; registration near the stem; name and
   // port across the transom.
   const shell = built.children as THREE.Mesh[];
   for (const side of [-1, 1]) {
-    hullText(m, shop, shell, look.name, 0.3, side, -L / 2 + 2.6, (z) => h.sheer(z) - 0.33);
+    hullText(m, shop, shell, look.name, 0.3, side, -L / 2 + 2.6, (z) => h.sheer(z) - 0.42);
     hullText(m, shop, shell, reg(look), 0.3, side, -L / 2 + 1.15, (z) => h.sheer(z) - 0.42);
   }
   const zT = L / 2;

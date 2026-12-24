@@ -257,6 +257,31 @@ function bary(t: [number, number][], x: number, y: number): [number, number, num
   return [a, b, 1 - a - b];
 }
 
+type Tri = { p: THREE.Vector3[]; t: [number, number][] };
+const corner = (x: Tri, i: number) => `${x.p[i]!.x.toFixed(4)},${x.p[i]!.y.toFixed(4)},${x.p[i]!.z.toFixed(4)}`;
+const byCorner = new WeakMap<Tri[], Map<string, [Tri, number][]>>();
+
+/** The triangles joined to `tr` side by side with the picture running on across the join (400 at most). */
+function joined(tr: Tri, all: Tri[]): Tri[] {
+  let index = byCorner.get(all);
+  if (!index) {
+    byCorner.set(all, (index = new Map()));
+    for (const x of all) for (let i = 0; i < 3; i++) {
+      const l = index.get(corner(x, i));
+      if (l) l.push([x, i]);
+      else index.set(corner(x, i), [[x, i]]);
+    }
+  }
+  const piece = new Set([tr]);
+  for (const x of piece) {
+    if (piece.size > 400) break;
+    const shared = new Map<Tri, number>();
+    for (let i = 0; i < 3; i++) for (const [y, k] of index.get(corner(x, i))!) if (!piece.has(y) && Math.hypot(y.t[k]![0] - x.t[i]![0], y.t[k]![1] - x.t[i]![1]) < 3) shared.set(y, (shared.get(y) ?? 0) + 1);
+    for (const [y, n] of shared) if (n >= 2) piece.add(y);
+  }
+  return [...piece];
+}
+
 function place(mesh: THREE.Mesh, mat: THREE.Material, word: Word, canvas: StandInCanvas, tr: { p: THREE.Vector3[]; t: [number, number][] }, all: { p: THREE.Vector3[]; t: [number, number][] }[]): Sign | undefined {
   // World metres per pixel along x and down y, on the triangle the word's middle is on.
   const o = bary(tr.t, 0, 0)!;
@@ -281,22 +306,7 @@ function place(mesh: THREE.Mesh, mat: THREE.Material, word: Word, canvas: StandI
   const read = right.clone().cross(up).normalize();
   const through = mat.side === THREE.DoubleSide;
   // The field: the box, on the canvas, of the piece of the mesh the word is on (triangles joined by a side).
-  const piece = [tr];
-  const key = (p: THREE.Vector3) => `${p.x.toFixed(4)},${p.y.toFixed(4)},${p.z.toFixed(4)}`;
-  const have = new Set(tr.p.map(key));
-  for (let grew = true; grew; ) {
-    grew = false;
-    for (const x of all) {
-      if (piece.includes(x) || x.p.filter((q) => have.has(key(q))).length < 2) continue;
-      // The same piece only if its picture runs on across the join.
-      const same = x.p.every((q, i) => !tr.p.some((r, j) => key(r) === key(q) && Math.hypot(x.t[i]![0] - tr.t[j]![0], x.t[i]![1] - tr.t[j]![1]) > 3));
-      if (!same) continue;
-      piece.push(x);
-      x.p.forEach((q) => have.add(key(q)));
-      grew = true;
-    }
-    if (piece.length > 400) break;
-  }
+  const piece = joined(tr, all);
   const us = piece.flatMap((x) => x.t.map((q) => q[0]));
   const vs = piece.flatMap((x) => x.t.map((q) => q[1]));
   let [x0, x1, y0, y1] = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)];
@@ -448,4 +458,12 @@ export function about(s: Sign, drawn: Drawn, front = 0.6, back = 0.25): About {
     }
   }
   return { covered, by, proud: [lo, hi], air, points: s.points.length };
+}
+
+/** Show one level of every far-and-near model in `root` (0 is the near one; past the last, the last). */
+export function level(root: THREE.Object3D, k: number): void {
+  root.traverse((o) => {
+    const l = o as THREE.LOD;
+    if (l.isLOD) l.levels.forEach((x, i) => (x.object.visible = i === Math.min(k, l.levels.length - 1)));
+  });
 }

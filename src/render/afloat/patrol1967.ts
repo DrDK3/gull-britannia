@@ -196,7 +196,17 @@ export function pennant(g: THREE.Group, h: Hull, text: string, z: number, o: { w
   const m = lettering(text, o.width, o.height, o.colour, o.font);
   if (!m) return;
   m.geometry.dispose();
-  m.geometry = mergeGeometries([nameStrip(h, z, o.width, o.height, o.drop, -1), nameStrip(h, z, o.width, o.height, o.drop, 1)], false) ?? m.geometry;
+  // Gull Britannia: (signs) in four courses up her flare: as one flat course the middle of the number lay inside the plating.
+  const N = 4;
+  const strips = [-1, 1].flatMap((side) =>
+    Array.from({ length: N }, (_, k) => {
+      const s = nameStrip(h, z, o.width, o.height / N, o.drop - ((k + 0.5) / N - 0.5) * o.height, side);
+      const uv = s.getAttribute('uv');
+      for (let i = 0; i < uv.count; i++) uv.setY(i, (k + uv.getY(i)) / N);
+      return s;
+    }),
+  );
+  m.geometry = mergeGeometries(strips, false) ?? m.geometry;
   m.name = 'pennant';
   g.add(m);
 }
