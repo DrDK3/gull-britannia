@@ -65,6 +65,31 @@ describe('props', () => {
     expect(afloat.getObjectByName('heel')!.rotation.z).toBe(0);
   });
 
+  it('a hull is planked right to the stem, and no triangle is half in a picture (review 10, B-1)', () => {
+    // The planking's strip is the top eighth of the sheet and the plain colour one white spot near its foot. A triangle
+    // with a corner on each is drawn from what lies between them, which is empty and so not drawn: the bow was a slot.
+    const [wu, wv] = PropShop.WHITE;
+    for (const [i, b] of ANNEX_A.entries()) {
+      const p = { kind: b.kind, pos: { h: 0 }, data: { name: b.name, colour: b.colour, aground: false, list: i + 1 } };
+      const g = meshesOf(buildArtProp(p, shop)!)[0]!.geometry;
+      const pos = g.getAttribute('position');
+      const uv = g.getAttribute('uv');
+      const white = (k: number) => uv.getX(k) === wu && uv.getY(k) === wv;
+      let mixed = 0;
+      let stem = 0;
+      for (let k = 0; k + 2 < pos.count; k += 3) {
+        const w = [white(k), white(k + 1), white(k + 2)];
+        if (w.some(Boolean) && !w.every(Boolean)) mixed++;
+        // A planked triangle that reaches the middle line in the foremost metre and a half, above the water.
+        const fore = [k, k + 1, k + 2].every((j) => pos.getZ(j) < -3.4 && pos.getY(j) > 0.2);
+        const atStem = [k, k + 1, k + 2].some((j) => Math.abs(pos.getX(j)) < 0.05);
+        if (fore && atStem && !w[0] && uv.getY(k) > 0.87) stem++;
+      }
+      expect(mixed, b.name).toBe(0);
+      expect(stem, b.name).toBeGreaterThan(8);
+    }
+  });
+
   it('the shop works without a page (no names drawn, a white texel for everything)', () => {
     expect(shop.material.map).toBeNull();
     expect(PropShop.WHITE[0]).toBeGreaterThan(0.9);

@@ -153,6 +153,7 @@ export class Mesher {
     if (colour !== null) COL.setHex(colour, THREE.SRGBColorSpace);
     if (m) NM.getNormalMatrix(m);
     const [wu, wv] = PropShop.WHITE;
+    const uv0 = this.uv.length;
     for (let i = 0; i < p.count; i++) {
       V.set(p.getX(i), p.getY(i), p.getZ(i));
       NV.set(n.getX(i), n.getY(i), n.getZ(i));
@@ -169,6 +170,19 @@ export class Mesher {
         const [u, v] = opts.uv(V.x, V.y, V.z, NV.x, NV.y, NV.z);
         this.uv.push(u, v);
       } else this.uv.push(wu, wv);
+    }
+    // A triangle is in the picture whole or not at all: one with a corner on the white spot and another on a picture
+    // would be drawn from whatever lies between them on the sheet, and where that is empty it is not drawn at all.
+    if (opts.uv && opts.uv !== 'own') {
+      for (let k = uv0; k + 5 < this.uv.length; k += 6) {
+        const white = [0, 2, 4].map((o) => this.uv[k + o] === wu && this.uv[k + o + 1] === wv);
+        if (white.some(Boolean) && !white.every(Boolean)) {
+          for (const o of [0, 2, 4]) {
+            this.uv[k + o] = wu;
+            this.uv[k + o + 1] = wv;
+          }
+        }
+      }
     }
     if (g !== geo) g.dispose();
     geo.dispose();
@@ -346,7 +360,10 @@ export function buildBoat(look: BoatLook, shop: PropShop): THREE.Object3D {
   for (const c of built.children) {
     const mesh = c as THREE.Mesh;
     m.add(mesh.geometry, null, undefined, {
-      uv: (x, y, z, _nx, ny) => (Math.abs(ny) < 0.75 && y < h.sheer(z) + 0.01 && Math.abs(x) > 0.2 ? PropShop.plank(h.sheer(z) - y, z + L / 2) : PropShop.WHITE),
+      // (review 10, B-1) Planked right to the stem. A vertex within 0.2 m of the middle line was once left plain, and
+      // every triangle from the stem to the first station had one corner on the planking strip and two on the white
+      // spot: between them it ran through the sheet's empty part, which is not drawn, and the bow was an open slot.
+      uv: (_x, y, z, _nx, ny) => (Math.abs(ny) < 0.75 && y < h.sheer(z) + 0.01 ? PropShop.plank(h.sheer(z) - y, z + L / 2) : PropShop.WHITE),
     });
   }
   const deck = (z: number) => h.deck(z) - camber * 0.6;

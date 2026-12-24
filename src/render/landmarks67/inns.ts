@@ -93,7 +93,8 @@ export const INN_SIGNS: readonly InnSign[] = [
   // 60 m up from the Square (docs/1967/kingswear.md §3): the house of that row between the two points (E: which
   // house of the row to within one; the row is cut by rule, not by its real party walls).
   { ...STEAM_PACKET, picture: 'packet', chalk: ['TRAIN TEAS', 'BEDS'], joinery: { door: 'pier', paint: 0x1c2b3f, sashes: true } },
-  { text: 'SHIP INN', at: [76.1, 56.2], face: 315, picture: 'ship', chalk: ['CRAB', 'CIDER', 'QUIZ FRIDAY'] },
+  // (review 10, B-17) Euchre, the West Country's card game: a pub quiz is a thing of the 1970s.
+  { text: 'SHIP INN', at: [76.1, 56.2], face: 315, picture: 'ship', chalk: ['CRAB', 'CIDER', 'EUCHRE FRIDAY'] },
 ];
 
 const IRON = 0x1c1c1c;
