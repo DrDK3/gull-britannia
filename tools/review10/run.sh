@@ -25,6 +25,8 @@ quiet() {
   until [ "$q" -ge 6 ]; do
     if [ "$(pgrep -x 'chrome|headless_shell' | wc -l)" -eq 0 ]; then q=$((q + 1)); else q=0; fi
     sleep 3
+    # A few seconds at random at the end, then one look more: two that wait alike would start together and both give way.
+    [ "$q" -eq 6 ] && sleep $((RANDOM % 9)) && [ -n "$(pgrep -x 'chrome|headless_shell')" ] && q=0
   done
 }
 turn=0
