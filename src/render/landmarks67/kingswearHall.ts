@@ -281,7 +281,8 @@ export function withKingswearHall(num: number, t: Terrace, foot: Foot): { terrac
 
 // ------------------------------------------------------------------------------------------------ lettering and bills
 
-const paper = { fg: '#1b1b1b', bg: '#efe9d8', edge: true } as const;
+// (No edge line on a bill: sized by the board's height, it runs through the ends of the lines on a tall narrow one.)
+const paper = { fg: '#1b1b1b', bg: '#efe9d8' } as const;
 
 /** The name over the door: a place's name, painted cream on green (E). */
 export const HALL_NAME: { u: number; y: number; spec: SignSpec } = {
@@ -306,7 +307,7 @@ export const HALL_BILLS: readonly SignSpec[] = [
       { text: 'The Hall has £4 11s 2d', size: 0.72, font: 'serif', bold: false },
       { text: 'and a roof.', size: 0.72, font: 'serif', bold: false },
       { text: 'It cannot keep both.', size: 0.72, font: 'serif', bold: false },
-      { text: 'JUMBLE SALE, SATURDAY, 2.30', size: 0.76, font: 'serif' },
+      { text: 'JUMBLE SALE, SAT. 2.30', size: 0.76, font: 'serif' },
       { text: 'Please do not donate back', size: 0.72, font: 'serif', bold: false },
       { text: 'what you bought in May.', size: 0.72, font: 'serif', bold: false },
     ],
@@ -314,7 +315,6 @@ export const HALL_BILLS: readonly SignSpec[] = [
   {
     fg: '#7d1a12',
     bg: '#efe6cc',
-    edge: true,
     ppm: 300,
     w: 0.66,
     h: 1.0,

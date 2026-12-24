@@ -45,7 +45,7 @@ Up to 1 m beyond the front, the hood. Until the bake a gull meets the old, talle
 KINGSWEAR HALL (over the door). LOWER HALL (over its door). On the board:
 
 1. KINGSWEAR HALL / FROM THE COMMITTEE / The Hall has £4 11s 2d / and a roof. / It cannot keep both. / JUMBLE SALE,
-   SATURDAY, 2.30 / Please do not donate back / what you bought in May.
+   SAT. 2.30 / Please do not donate back / what you bought in May.
 2. ОБЪЯВЛЕНИЕ / NOTICE / LOWER HALL: BILLIARDS / Table 1 is a map table. / Table 2 is for billiards, / on Form 9, in
    triplicate. / The pink ball is under review. / KOMMANDATURA
 3. WHIST DRIVE / TUESDAYS, 7.30 / The whist drive will be held. / It was held in 1940. / First prize, a tin of salmon. /
@@ -53,7 +53,17 @@ KINGSWEAR HALL (over the door). LOWER HALL (over its door). On the board:
 
 ## Verification
 
-@@VERIFY@@
+- `npm run typecheck`, `npm run lint`, `npm run build`: exit 0, also after merging `main` (3dc86d0).
+- `tests/gull/kingswearHall.test.ts` (new): 7 of 7. `facadeAudit` 14, `terrace` 14, `kingswear` 8, `kingswear2` 10,
+  `kingswear3` 12, `kingswear4` 6, `kingswear5` 7, `kingswear7` 7, `listed` 12, `landmarks67` 6, `steamPacket` 4,
+  `sunken` 2, `monuments` 8, `churches` 7, dressing `texts` 11, `text` 6: all pass, each alone. No limit was changed.
+- Triangles: 204 solid and 1,210 drawing only, beside its walls and roofs; four houses fewer.
+- CI on the branch before the merge: all five parts of the unit tests passed, and the `budget` suite 35 of 35 on both
+  presets (Smooth: the Lower Ferry 4.11 M of 4.15 M; Balanced: File 1's opening 11.45 M of 11.65 M). It was not run here.
+- Seen on Balanced: from Fore Street on foot, from over the station's canopy, from the air, from Higher Street's side and
+  the church, and the bills close to. On Smooth: the first three.
+- There is no Smooth picture from **before**: the shared browser was not free for it in seventy minutes, and the build had
+  moved on. From the platform itself the canopy and the wall under Fore Street hide the hall, before and after.
 
 ## What is left
 
