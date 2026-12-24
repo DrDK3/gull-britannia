@@ -61,7 +61,8 @@ function foam(): THREE.Texture | null {
     const [u, v] = [x - i, y - j].map((t) => t * t * (3 - 2 * t)) as [number, number];
     return (rnd(i, j, p) * (1 - u) + rnd(i + 1, j, p) * u) * (1 - v) + (rnd(i, j + 1, p) * (1 - u) + rnd(i + 1, j + 1, p) * u) * v;
   };
-  const px = g.createImageData(N, N);
+  const px = g.createImageData(N, N) as ImageData | undefined; // (the measuring tools' stand-in canvas has none)
+  if (!px) return null;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const [u, v] = [x / N, y / N];
     // Lace: bright where a slow noise crosses its middle, torn by two finer ones.
