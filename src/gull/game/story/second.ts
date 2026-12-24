@@ -311,7 +311,7 @@ const M5_SECOND: SecondSitting = {
     'An exchange was made on the Higher Ferry, a wheel for a fisherman, and neither party signed for what it received. The Adjutant has found the space on the form. It is therefore all to be done again, properly. Mr Tozer has gone back aboard. He says he had nothing on. Mrs Wimbush has the wheel.\n\n' +
     'Three things have been learned from the first crossing. One: Kapitänleutnant Krull has put a coat on Comrade Coco. It is grey, it buttons at the chest, and the canister is under it. Two: the net has come down off the tower’s ladder, and Private Kulik now stands on the port paddle box, over the circle. He has stopped counting. He has two seconds and a half. Three: a gull carrying lunch is to be reported, and Kapitänleutnant Krull will pick the dog up if he sees one coming.\n\n' +
     'The coat was cut for her in April. She has crossed on this ferry a good deal since, and people are kind. I am advised by Mrs Pascoe, who has let out a waistband in her time, that one pasty will part one button. There are two buttons.\n\n' +
-    'There is a pasty on the Dorothy May’s wheelhouse, put up for the skipper’s homecoming. There is another on Mrs Pascoe’s sill, and when that goes there will be another. A crust will not do it. Set lunch down behind Krull’s back, and stand off.\n\n' +
+    'There is one pasty aboard. It is Mr Tozer’s lunch, and it has been put up on the starboard paddle box, where a dachshund cannot reach it. There is another on Mrs Pascoe’s sill, and when that goes there will be another. A crust will not do it. Set lunch down behind Krull’s back, and stand off.\n\n' +
     'At Borovsky’s gate Krull looks for his papers with both hands. I mention it.',
   objectives: [
     { id: 'coat', text: 'Undo Comrade Coco’s coat: two buttons, one pasty each' },
@@ -320,12 +320,12 @@ const M5_SECOND: SecondSitting = {
   ],
   toasts: {
     // What to do next, on the feet and in the air: lunch, the wheel, the dog, the film.
-    skipperPasty: '{flap} off, and {land} at the marker: the skipper’s pasty, on the Dorothy May’s wheelhouse.',
-    skipperPastyAir: 'Lunch first. Hold {land} at the marker: the skipper’s pasty, on the Dorothy May’s wheelhouse.',
+    skipperPasty: '{flap} off, and {land} at the marker: Mr Tozer’s lunch, on the ferry’s starboard paddle box.',
+    skipperPastyAir: 'Lunch first. Hold {land} at the marker: Mr Tozer’s lunch, on the ferry’s starboard paddle box.',
     sillPasty: '{flap} off, and {land} at the marker: a pasty, on Mrs Pascoe’s sill in Bayard’s Cove.',
     sillPastyAir: 'She wants another lunch. Hold {land} at the marker: a pasty, on Mrs Pascoe’s sill.',
     // A long way off: where in the harbour it is, before how to come down at it.
-    skipperPastyFar: 'Fly down the river to the marker. There is a pasty for the skipper on the Dorothy May.',
+    skipperPastyFar: 'Fly to the ferry, at the marker. Mr Tozer’s lunch is on her starboard paddle box.',
     sillPastyFar: 'Fly down the river, past the Embankment, to Bayard’s Cove. Mrs Pascoe has a tray in.',
     feedFar: 'Fly back up the river with it. Krull and the dog are on the ferry.',
     feedFarAshore: 'Fly back up the river with it. Krull and the dog are ashore on the Kingswear side.',
@@ -357,7 +357,7 @@ const M5_SECOND: SecondSitting = {
       when: 'The player takes control on the Floating Bridge roof: no lessons, every order open.',
       lines: [
         say('mother', 'Morning, Scrumpy. The same exchange. Nobody signed for the last one, so it does not count.'),
-        say('mother', 'She has a coat on. Two buttons, and a pasty will part one. The skipper’s is on the Dorothy May. He’ll understand.'),
+        say('mother', 'She has a coat on. Two buttons, and a pasty will part one. Mr Tozer’s is aboard, on the paddle box. He’ll understand.'),
       ],
     },
     {
@@ -398,7 +398,7 @@ const M5_SECOND: SecondSitting = {
       lines: [aloud('pascoe', 'For the little dog, is it? Take the big one.'), say('mother', 'She has been told it is for a dog. She approves. She would like it known that she approves of nothing else.')],
     },
     { id: 'm5.second.padre', when: 'The ferry mid-river.', lines: [say('padre', 'Dearly beloved. We are gathered here again.'), say('gristle', 'You did this one, Padre.', 'flavour'), say('padre', 'And did it take, Gristle?', 'flavour')] },
-    { id: 'm5.second.staff_car', when: 'As m5.staff_car.', lines: [aside('mother', 'The staff car has been pushed aboard again. The Marshal has brought a cushion.')] },
+    { id: 'm5.second.staff_car', when: 'As m5.staff_car.', lines: [aside('mother', 'The staff car has been pushed to the slip again. The Marshal has brought a cushion.')] },
     { id: 'm5.second.marshal', when: 'First pass over the Dartmouth slip.', lines: [aloud('marshal', 'Again, Lieutenant? Very well. But then tea.')] },
     {
       id: 'm5.second.circle',
@@ -411,6 +411,14 @@ const M5_SECOND: SecondSitting = {
       lines: [
         aloud('skipper', 'That’s me signed for. Is that my pasty she’s had?'),
         say('mother', 'He is signed for. Krull goes ashore at Kingswear, and turns out his pockets for Borovsky. Have lunch there by then.'),
+      ],
+    },
+    {
+      id: 'm5.second.freed',
+      when: 'As m5.second.released, with the coat open already.',
+      lines: [
+        aloud('skipper', 'That’s me signed for. Is that my pasty she’s had?'),
+        say('mother', 'He is signed for. The coat is open, and she is still aboard. Fetch the post before Krull goes ashore with it.'),
       ],
     },
     {
@@ -457,7 +465,7 @@ const M5_SECOND: SecondSitting = {
     id: 'm5.second.intercept',
     heading: 'KOMMANDATURA · OFFICE OF THE ADJUTANT · RECORD OF AN EXCHANGE, SECOND HOLDING · 13.6.67',
     body: [
-      '06.31 Staff car embarked, by hand, the Marshal in it, with cushion.',
+      '06.31 Staff car brought to the slip, by hand, the Marshal in it, with cushion.',
       '06.40 Ferry departed. Present: as before. Dog, in coat (buttons, two).',
       'Mid-river: wheel received. Signed for. Prisoner released. Signed for.',
       'Paragraph six not carried out. Pte Kulik was looking straight at it.',
@@ -469,7 +477,7 @@ const M5_SECOND: SecondSitting = {
       {
         when: 'The file was lost.',
         body: [
-          '06.31 Staff car embarked, by hand, the Marshal in it, with cushion.',
+          '06.31 Staff car brought to the slip, by hand, the Marshal in it, with cushion.',
           '06.40 Ferry departed. Present: as before. Dog, in coat.',
           'Prisoner released, on the Marshal’s signature.',
           '07.05 Diplomatic post despatched to Rostock.',

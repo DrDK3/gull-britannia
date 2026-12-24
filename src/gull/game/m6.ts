@@ -63,6 +63,7 @@ import {
 } from './m6route';
 import { Mission, type DropPoint, type GradeBand, type MissionConditions, type MissionEvent, type Npc, type PoopTarget, type Prop, type StealthDirector } from './mission';
 import { AllyGull, AllyState } from './parade';
+import { EMBRASURES, PASSAGES, inPassages, passageAt, passageUI } from './passages';
 import { APPROACHES, type Approach } from './scoring';
 import { M6_STORY, beat, guardLines, objectiveText, perch, pool, remark, tagOf, toast as planText, type CastId } from './story';
 import type { Moment, Staged } from './photographs';
@@ -224,6 +225,10 @@ export type WarrantHow = 'doze' | 'tea' | 'asked' | 'away' | 'other';
 /** Mrs Wimbush and the key: where she is in her journey. */
 export type WimbushState = 'waiting' | 'going' | 'held' | 'hiding' | 'arrived';
 
+/** (play10, B-19) Seconds under the gale's prompt before its second line; and how near the pot the ring's order says how to leave it (m). */
+const GALE_MORE_S = 30;
+const RING_NEAR_M = 25;
+
 /** A person who rides a platform (the ferry's passengers, the boat's crew). */
 type Rider = { pos: V3 };
 
@@ -359,14 +364,16 @@ export class Mission6 extends Mission {
       air: true,
       when: (m) => (m as Mission6).onTheWay(),
       text: planText('m6', 'upwind'),
-      patience: 1e9,
+      // (play10, B-19) Half a minute of it, and the screen says what else there is to try.
+      patience: GALE_MORE_S,
+      nudge: planText('m6', 'upwindMore'),
       done: (m) => (m as Mission6).warrantAt >= 0,
     },
     {
       id: 'low',
       optional: true,
       // (Not above 40 m, where Mother says as much herself: story/reactive.ts, night_high.)
-      when: (m) => m.gull.isAirborne() && m.elapsed < 90 && m.gull.pos.h - m.world.waterLevel < 40,
+      when: (m) => m.gull.isAirborne() && !(m as Mission6).batteryWay() && m.elapsed < 90 && m.gull.pos.h - m.world.waterLevel < 40,
       text: 'After dark, fly low: a gull high over the roofs is looked at.',
       done: (_m, s) => s.shown > 9,
     },
@@ -392,8 +399,10 @@ export class Mission6 extends Mission {
     {
       id: 'ring',
       optional: true,
-      when: (m) => (m as Mission6).objectiveState('ring') === 'active',
-      text: 'Over the Dorothy May’s pot, {interact}: leave the ring.',
+      // (play10, B-19) Said over the pot, not from the far side of the castle; and not to a gull in or under the Old
+      // Battery, where the way out is the thing to say (batteryWay).
+      when: (m) => (m as Mission6).objectiveState('ring') === 'active' && !(m as Mission6).batteryWay(),
+      text: (m) => (dist2d(m.gull.pos, (m as Mission6).pot.pos) > RING_NEAR_M ? planText('m6', 'toPot') : 'Over the Dorothy May’s pot, {interact}: leave the ring.'),
       done: (m) => (m as Mission6).ringAt >= 0,
     },
   ];
@@ -1118,9 +1127,40 @@ export class Mission6 extends Mission {
     super.interact();
   }
 
+  /**
+   * (play10, B-19) The gull is in a casemate of the Old Battery ('in'), or low under its seaward face with the marker
+   * beyond it ('under'). On start 48514 a gull that had watched the chain from the rocks flew at the pot, in at a
+   * gunport, and beat against the brick for three and a half minutes under "Over the Dorothy May's pot".
+   */
+  batteryWay(): 'in' | 'under' | undefined {
+    const g = this.gull;
+    if (g.mode === Mode.Tumble) return undefined;
+    if (inPassages(g.pos.e, g.pos.n, g.pos.h, 0.3)) return 'in';
+    const [u, i] = passageUI(g.pos.e, g.pos.n);
+    if (u < -8 || u > 22 || i > 1 || i < -30 || g.pos.h > PASSAGES.top + 1.5) return undefined;
+    const t = super.currentTarget();
+    return t && passageUI(t.e, t.n)[1] > 20 && dist2d(t, g.pos) > 40 ? 'under' : undefined;
+  }
+
+  override currentTarget(): V3 | undefined {
+    const way = this.batteryWay();
+    if (!way) return super.currentTarget();
+    const u = passageUI(this.gull.pos.e, this.gull.pos.n)[0];
+    // Out at the gunport nearest the gull, some way off the face; or up over the roof.
+    if (way === 'in') {
+      const port = EMBRASURES.reduce((a, b) => (Math.abs((a.u0 + a.u1) / 2 - u) <= Math.abs((b.u0 + b.u1) / 2 - u) ? a : b));
+      const [e, n] = passageAt((port.u0 + port.u1) / 2, -7);
+      return v3(e, n, PASSAGES.sill + 0.6);
+    }
+    const [e, n] = passageAt(Math.max(0, Math.min(12, u)), 4);
+    return v3(e, n, PASSAGES.top + 5);
+  }
+
   override prompt(): string {
     if (!this.running) return '';
     const g = this.gull;
+    const out = this.batteryWay();
+    if (out) return planText('m6', out === 'in' ? (g.isAirborne() ? 'batteryOutAir' : 'batteryOut') : g.isAirborne() ? 'batteryOverAir' : 'batteryOver');
     // (W-1: "wait on the rail" only to a gull on the rail; from the boards beside him, the hop up to it: handKey.)
     if (this.beak === this.warrant && this.givenAt < 0 && this.onQueueRail()) return this.borovskyFacing() ? '{interact} Into Borovsky’s hand' : 'Wait on the rail. When the corporal reads a ticket, Borovsky turns to you';
     if (!this.beak && this.objectiveState('ring') === 'active' && dist2d(g.pos, this.pot.pos) < this.pot.radius && g.pos.h - this.pot.pos.h < 6) return '{interact} Leave the ring in the pot';
@@ -1153,7 +1193,7 @@ export class Mission6 extends Mission {
     if (this.warrantHow === 'asked' && this.warrantAt < 0 && !this.beak && !g.isAirborne() && dist2d(g.pos, this.warrant.pos) < 8) return planText('m6', 'walkPin');
     if (plan) return planText('m6', plan);
     if (!idle) return base;
-    if (this.upwindShown()) return planText('m6', 'upwind');
+    if (this.upwindShown()) return planText('m6', this.upwindKey());
     // Set down on the way and left behind: back to it.
     if (this.warrantAt >= 0 && this.givenAt < 0 && !this.beak && this.warrant.isGrabbable() && g.isAirborne()) return planText('m6', 'backToIt');
     return base;
@@ -1170,9 +1210,9 @@ export class Mission6 extends Mission {
    * (W-1) With the warrant in the beak and not yet in his hand, the one thing to do next, as a key of the file's
    * toasts: up the wind low; down at the marker; from the pontoon's boards, the hop up to the rail.
    */
-  handKey(): 'upwind' | 'toBorovsky' | 'hopRail' {
+  handKey(): 'upwind' | 'upwindMore' | 'toBorovsky' | 'hopRail' {
     const g = this.gull;
-    if (g.isAirborne()) return this.upwindShown() ? 'upwind' : 'toBorovsky';
+    if (g.isAirborne()) return this.upwindShown() ? this.upwindKey() : 'toBorovsky';
     return dist2d(g.pos, this.borovsky.pos) < RAIL_HOP_M ? 'hopRail' : 'toBorovsky';
   }
 
@@ -1194,6 +1234,12 @@ export class Mission6 extends Mission {
     const w = this.warrant;
     if (this.beak !== w && this.givenAt < 0 && w.isGrabbable()) return v3(w.pos.e, w.pos.n, w.pos.h + 0.3);
     return this.inOffice() ? this.pavMark(PLAN_6.out) : v3(b.e, b.n, b.h + 1.9);
+  }
+
+  /** (play10, B-19) How long the 'upwind' line has been on (s), and which of its two it is now. */
+  private galeT = 0;
+  private upwindKey(): 'upwind' | 'upwindMore' {
+    return this.galeT > GALE_MORE_S ? 'upwindMore' : 'upwind';
   }
 
   /** (W-1) The 'upwind' line is on: the marker up the wind now or UPWIND.hold s ago, for a flying gull UPWIND.off from it. */
@@ -1674,6 +1720,7 @@ export class Mission6 extends Mission {
     this.windSteps();
     this.tickWay();
     if (this.upwindNow()) this.upwindAt = this.elapsed;
+    this.galeT = this.upwindShown() ? this.galeT + dt : 0;
     this.tickCollege(dt);
     this.tickQueue();
     this.tickWing(dt);
