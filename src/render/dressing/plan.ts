@@ -475,10 +475,7 @@ const ON_WALLS: readonly WallAsk[] = [
   // order the wall of its east end, and the fares the next wall across the road.
   ['case', 'order-kingswear', 36, 66, 1.55, 148],
   ['poster', 'railway-fares', 31, 62.5, 1.5, 148],
-  // Gull Britannia: (signs) it hung in the air, on an outline that 1967 draws smaller (its old place is still an anchor).
-  ['poster', 'poster-seen', 50, 60, 1.5],
   ['enamel', 'enamel-ices', 44, 56, 2.6],
-  ['poster', 'jumble', 60, 60, 1.5, 150],
 ];
 
 /**
@@ -516,6 +513,9 @@ export const LATER_WALLS: readonly WallAsk[] = [
   ['poster', 'poster-festival', -420, 410, 1.5],
   ['poster', 'poster-festival', -308, 110, 1.5],
   ['poster', 'poster-festival', 36.5, 50.5, 1.5, 330],
+  // Gull Britannia: (signs) two that hung in the air or behind a landmark's own stone; their old places are still anchors.
+  ['poster', 'poster-seen', 50, 60, 1.5],
+  ['poster', 'jumble', 72, 68, 1.5],
 ];
 
 /** Gull Britannia (agent garrison): the guards' posts at the two stations and S-197's berth (ON_GROUND). */
@@ -666,7 +666,7 @@ const LATER_BANNERS: typeof BANNERS = [
 /** Banners strung between two poles: the welcome at the head of Kingswear's slip, facing the ferry (bearing 285°). */
 // handoff: (terraces) the points the wall pieces and banners are hung from, so src/render/fabric/terrace.ts leaves
 // the outlines they dress whole (a terrace cut into houses would move their windows and wall heights).
-export const WALL_ANCHORS: readonly (readonly [number, number])[] = [...ON_WALLS.map((a) => [a[2], a[3]] as const), [46, 47], ...BANNERS.map((b) => [b.e, b.n] as const)];
+export const WALL_ANCHORS: readonly (readonly [number, number])[] = [...ON_WALLS.map((a) => [a[2], a[3]] as const), [46, 47], [60, 60], ...BANNERS.map((b) => [b.e, b.n] as const)];
 
 const GATEWAYS: readonly { face: string; e: number; n: number; facing: number; width: number }[] = [{ face: 'banner-kingswear', e: 7.5, n: 69, facing: 285, width: 8 }];
 

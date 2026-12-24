@@ -467,3 +467,33 @@ export function level(root: THREE.Object3D, k: number): void {
     if (l.isLOD) l.levels.forEach((x, i) => (x.object.visible = i === Math.min(k, l.levels.length - 1)));
   });
 }
+
+/** A board: the words on one field of one mesh, seen from one side, largest letters first. */
+export interface Board {
+  mesh: string;
+  /** The field's middle, its way out, its size (m). */
+  at: THREE.Vector3;
+  out: THREE.Vector3;
+  field: [number, number];
+  signs: Sign[];
+  words: string;
+}
+
+export function boards(signs: readonly Sign[]): Board[] {
+  const out: Board[] = [];
+  const near = new Map<string, Board[]>();
+  for (const s of signs) {
+    const at = s.at.clone().addScaledVector(s.right, (s.margin[1] - s.margin[0]) / 2).addScaledVector(s.up, (s.margin[3] - s.margin[2]) / 2);
+    const key = s.mesh;
+    const list = near.get(key) ?? near.set(key, []).get(key)!;
+    const b = list.find((x) => x.at.distanceTo(at) < 0.03 && x.out.dot(s.out) > 0.9 && Math.abs(x.field[0] - s.field[0]) < 0.02);
+    if (b) b.signs.push(s);
+    else {
+      const n: Board = { mesh: s.mesh, at, out: s.out, field: s.field, signs: [s], words: '' };
+      list.push(n);
+      out.push(n);
+    }
+  }
+  for (const b of out) b.words = b.signs.map((s) => s.text.trim()).join(' / ');
+  return out;
+}

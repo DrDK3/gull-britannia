@@ -1,6 +1,6 @@
 import type { Art, Face, FaceLine } from './texts';
 import { hammerSickle, harbourEnsign } from '../occupationEnsigns';
-import { fitLines } from '../lettering';
+import { fitLines, type BoardRow } from '../lettering';
 
 /**
  * Gull Britannia: the dressing's one texture. Every face (texts.ts) is painted once, at load, into its own slot of a
@@ -145,6 +145,17 @@ export function insets(f: Face): { top: number; bottom: number; left: number; ri
     default:
       return { top: 0.08, bottom: 0.08, left: 0.06, right: 0.06 };
   }
+}
+
+/**
+ * Gull Britannia: (signs) a face's lines as rows of letters to paint: smaller letters before narrow ones, two rows
+ * where one is too long (src/render/lettering.ts).
+ */
+export function faceRows(g: Pick<CanvasRenderingContext2D, 'font' | 'measureText'>, f: Face, lines: ReturnType<typeof layoutLines>): BoardRow[] {
+  return fitLines(g, lines.map((l) => {
+    const italic = l.line.font === 'hand' && f.style !== 'chalk' ? 'italic ' : '';
+    return { text: l.line.text, font: `${italic}${l.line.bold === false ? 400 : 700} ${l.px}px ${FONTS[l.line.font ?? 'sans']}`, maxW: l.x1 - l.x0, lh: l.lh };
+  }));
 }
 
 /** Where each line sits on the face (px in its slot): the lines share the usable height in proportion to their sizes. */
@@ -839,11 +850,7 @@ export function paintFace(g: CanvasRenderingContext2D, f: Face, slot: Slot): voi
     g.fillRect(0, l0.y + l0.lh / 2, w, Math.max(1, h * 0.006));
   }
   g.textBaseline = 'middle';
-  // Gull Britannia: (signs) smaller letters before narrow ones, two rows where one is too long (src/render/lettering.ts).
-  const rows = fitLines(g, lines.map((l) => {
-    const italic = l.line.font === 'hand' && f.style !== 'chalk' ? 'italic ' : '';
-    return { text: l.line.text, font: `${italic}${l.line.bold === false ? 400 : 700} ${l.px}px ${FONTS[l.line.font ?? 'sans']}`, maxW: l.x1 - l.x0, lh: l.lh };
-  }));
+  const rows = faceRows(g, f, lines);
   rows.forEach((r) => {
     if (!r.text) return;
     const l = lines[r.line]!;

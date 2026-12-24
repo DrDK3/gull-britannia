@@ -731,11 +731,9 @@ class Builder {
     this.box(m, 0.18, 0.18, 0.3, 0.2, 1.22, -0.35, C.iron);
     // The plate on the post (both sides).
     this.box(m, 0.72, 0.44, 0.02, -0.0, 0.62, -0.11, 0xf5f2ea);
-    // Gull Britannia: (signs) and a plate on the post's far side too: the near one's back was behind the post.
-    this.kit = this.things;
-    this.box(m, 0.72, 0.44, 0.02, 0, 0.62, 0.1, 0xf5f2ea);
-    this.kit = this.solidKit;
-    this.face(m, 'barrier-hours', 0.7, 0.42, 0, 0.62, -0.122, true, 0.234);
+    // Gull Britannia: (signs) the far one is on the post's far side: hung from the near one, the post stood before it.
+    this.face(m, 'barrier-hours', 0.7, 0.42, 0, 0.62, -0.122, true, 0.218);
+    this.things.add(new THREE.PlaneGeometry(0.72, 0.44).rotateY(Math.PI).translate(0, 0.62, 0.092), m, 0xf5f2ea);
   }
 
   speaker(p: Piece): void {
