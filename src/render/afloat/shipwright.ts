@@ -127,7 +127,8 @@ export function shell(kit: Kit, l: Lines): Hull {
     let x: number;
     if (y < 0) x = w * Math.sqrt(Math.max(0, 1 - (y / (l.deep * 1.25)) ** 2));
     else {
-      const p = 1 + 0.9 * (1 - smooth(0, l.entry, t));
+      // Hollow with flare forward, plumb amidships, and round under the counter aft.
+      const p = t < 0.5 ? 1 + 0.9 * (1 - smooth(0, l.entry, t)) : 1 - 0.6 * smooth(1 - l.run * 1.4, 1 - l.run * 0.4, t);
       x = w + (rail(t) - w) * clamp(y / H) ** p;
     }
     return V(side * x, y, zOf(t, y));
@@ -188,6 +189,22 @@ export function shell(kit: Kit, l: Lines): Hull {
     }
   }
   out.into(kit);
+  // Near to: her plates' laps along each strake, and the butts between them.
+  kit.drawing(() => {
+    const seam = new Painted();
+    const dark = shade(l.side, 0.5);
+    for (const side of [-1, 1]) {
+      const q = (a: THREE.Vector3, b: THREE.Vector3, up: THREE.Vector3) => {
+        const [c, d] = [b.clone().add(up), a.clone().add(up)];
+        for (const v of [a, b, c, d]) v.x += side * 0.007;
+        seam.quad(a, b, c, d, dark);
+        seam.quad(d, c, b, a, dark);
+      };
+      for (let j = 4; j < R - (l.line ? 1 : 0) - 1; j++) for (let i = 1; i + 2 < N; i++) q(point(ts[i]!, rows(ts[i]!)[j]!, side), point(ts[i + 1]!, rows(ts[i + 1]!)[j]!, side), V(0, 0.022, 0));
+      for (let j = 3; j < R - (l.line ? 2 : 1); j++) for (let i = 2; i + 2 < N; i++) if ((i + (j % 2) * 1.5) % 3 < 0.6) q(point(ts[i]!, rows(ts[i]!)[j]!, side), point(ts[i]!, rows(ts[i]!)[j + 1]!, side), V(0, 0, 0.022));
+    }
+    seam.into(kit);
+  });
   const tOf = (z: number) => clamp((z + L / 2) / L);
   const yAt = (t: number, u: number) => -l.deep + u * (l.top(zAt(t)) + l.deep);
   return {
@@ -198,7 +215,7 @@ export function shell(kit: Kit, l: Lines): Hull {
     deckHalf: (z) => rail(tOf(z)) - 0.06,
     along: (u, side, o = 0, from = 0.02, to = 0.98, n = 12) =>
       Array.from({ length: n + 1 }, (_, i) => {
-        const t = from + ((to - from) * i) / n;
+        const t = from + ((to - from) * i) / Math.max(1, n);
         const p = point(t, yAt(t, u), side);
         p.x += side * o;
         return p;
@@ -213,17 +230,31 @@ export function shell(kit: Kit, l: Lines): Hull {
   };
 }
 
-/** The shell's half-breadth at height y and station z (m), and nothing where she is not. */
-export function halfAt(h: Hull, y: number, z: number): number {
+/**
+ * The shell's own point at height y nearest to station z: its half-breadth there and its place along (a raked stem and a
+ * counter draw in under the rail, so low down she may end before z).
+ */
+export function shellAt(h: Hull, y: number, z: number): { x: number; z: number } {
   const L = h.length;
-  const t = clamp((z + L / 2) / L);
-  let [lo, hi] = [0, 1];
-  for (let k = 0; k < 14; k++) {
-    const m = (lo + hi) / 2;
-    if (h.along(m, 1, 0, t, t, 1)[0]!.y < y) lo = m;
-    else hi = m;
+  let t = clamp((z + L / 2) / L);
+  let p = V(0, 0, 0);
+  for (let i = 0; i < 6; i++) {
+    let [lo, hi] = [0, 1];
+    for (let k = 0; k < 13; k++) {
+      const m = (lo + hi) / 2;
+      if (h.along(m, 1, 0, t, t, 0)[0]!.y < y) lo = m;
+      else hi = m;
+    }
+    p = h.along((lo + hi) / 2, 1, 0, t, t, 0)[0]!;
+    if (Math.abs(p.z - z) < 0.01) break;
+    t = clamp(t + (z - p.z) / L);
   }
-  return h.along((lo + hi) / 2, 1, 0, t, t, 1)[0]!.x;
+  return { x: p.x, z: p.z };
+}
+
+/** The shell's half-breadth at height y and station z (m). */
+export function halfAt(h: Hull, y: number, z: number): number {
+  return shellAt(h, y, z).x;
 }
 
 /**
@@ -235,11 +266,12 @@ export function decking(kit: Kit, h: Hull, o: { z0: number; z1: number; y(z: num
   const out = new Painted();
   const camber = o.camber ?? 0.12;
   const zs = Array.from({ length: n + 1 }, (_, i) => o.z0 + ((o.z1 - o.z0) * i) / n);
-  const edge = zs.map((z) => Math.max(0.03, halfAt(h, o.y(z) - camber, z) - 0.05));
+  const at0 = zs.map((z) => shellAt(h, o.y(z) - camber, z));
+  const edge = at0.map((p) => Math.max(0.03, p.x - 0.05));
   const C = 6;
   const at = (i: number, c: number) => {
     const x = -1 + (2 * c) / C;
-    return V(x * edge[i]!, o.y(zs[i]!) - camber * x * x, zs[i]!);
+    return V(x * edge[i]!, o.y(zs[i]!) - camber * x * x, at0[i]!.z);
   };
   for (let i = 0; i < n; i++) for (let c = 0; c < C; c++) {
     const tone = o.planks ? 0.93 + 0.12 * hash(c, 4) + 0.03 * hash(i, c) : 0.92 + 0.15 * hash(Math.floor(i / 2) + 3, c);
@@ -248,9 +280,10 @@ export function decking(kit: Kit, h: Hull, o: { z0: number; z1: number; y(z: num
   if (o.inside !== undefined) {
     const top = o.top ?? ((z: number) => h.sheer(z));
     for (const s of [-1, 1]) for (let i = 0; i < n; i++) {
-      const foot = (k: number) => V(s * edge[k]!, o.y(zs[k]!) - camber, zs[k]!);
-      const head = (k: number) => V(s * Math.max(0.02, halfAt(h, top(zs[k]!) - 0.01, zs[k]!) - 0.09), top(zs[k]!), zs[k]!);
-      const lip = (k: number) => V(s * (halfAt(h, top(zs[k]!) - 0.01, zs[k]!) + 0.05), top(zs[k]!) + 0.02, zs[k]!);
+      const foot = (k: number) => V(s * edge[k]!, o.y(zs[k]!) - camber, at0[k]!.z);
+      const rail = zs.map((z) => shellAt(h, top(z) - 0.01, z));
+      const head = (k: number) => V(s * Math.max(0.02, rail[k]!.x - 0.09), top(zs[k]!), rail[k]!.z);
+      const lip = (k: number) => V(s * (rail[k]!.x + 0.05), top(zs[k]!) + 0.02, rail[k]!.z);
       const [a, b, c, d] = [foot(i), foot(i + 1), head(i + 1), head(i)];
       const col = shade(o.inside, 0.93 + 0.12 * hash(i, 21));
       if (s > 0) out.quad(a, b, c, d, col);
@@ -269,8 +302,11 @@ export function bulwarkGear(kit: Kit, h: Hull, o: { z0: number; z1: number; y(z:
   for (let z = o.z0; z <= o.z1; z += every) for (const s of [-1, 1]) {
     const y = o.y(z) - 0.1;
     const top = h.sheer(z);
-    const x = halfAt(h, top - 0.02, z) - 0.09;
-    faces(kit, [[V(s * x, top, z), V(s * (x - 0.05), top, z), V(s * (x - 0.42), y, z), V(s * (x - 0.02), y, z)]], o.colour, true);
+    const x = halfAt(h, top - 0.02, z) - 0.1;
+    // Her side falls in under a flared rail: the stay's foot is inside the plating there too.
+    const foot = Math.min(x - 0.02, halfAt(h, y, z) - 0.08);
+    if (foot < 0.6) continue;
+    faces(kit, [[V(s * x, top, z), V(s * (x - 0.05), top, z), V(s * (foot - 0.36), y, z), V(s * foot, y, z)]], o.colour, true);
   }
   for (const z of o.ports ?? []) for (const s of [-1, 1]) {
     const y = o.y(z) - 0.06;
@@ -365,14 +401,22 @@ export function wall(kit: Kit, a: readonly [number, number], b: readonly [number
 }
 
 /** Four walls about the middle line, z0 (forward) to z1, hw out each side: the sides alike (openings counted from forward), a front and a back (counted from port). */
-export function house(kit: Kit, o: { z0: number; z1: number; hw: number; y0: number; y1: number; colour: number; side?: readonly Opening[]; front?: readonly Opening[]; back?: readonly Opening[]; inside?: number; frame?: number; lean?: number; deep?: number }): void {
+export function house(kit: Kit, o: { z0: number; z1: number; hw: number; y0: number; y1: number; colour: number; side?: readonly Opening[]; front?: readonly Opening[]; back?: readonly Opening[]; inside?: number; frame?: number; lean?: number; deep?: number; ends?: readonly [number, number] }): void {
+  const [f, b] = o.ends ?? [o.hw, o.hw];
   const w = { inside: o.inside, frame: o.frame, deep: o.deep };
   const l = o.z1 - o.z0;
   const flip = (a: readonly Opening[] = [], len: number) => a.map((q) => ({ ...q, s: len - q.s }));
-  wall(kit, [-o.hw, o.z0], [-o.hw, o.z1], o.y0, o.y1, o.side ?? [], o.colour, w);
-  wall(kit, [o.hw, o.z1], [o.hw, o.z0], o.y0, o.y1, flip(o.side, l), o.colour, w);
-  wall(kit, [o.hw, o.z0], [-o.hw, o.z0], o.y0, o.y1, flip(o.front, o.hw * 2), o.colour, { ...w, lean: o.lean });
-  wall(kit, [-o.hw, o.z1], [o.hw, o.z1], o.y0, o.y1, o.back ?? [], o.colour, w);
+  wall(kit, [-f, o.z0], [-b, o.z1], o.y0, o.y1, o.side ?? [], o.colour, w);
+  wall(kit, [b, o.z1], [f, o.z0], o.y0, o.y1, flip(o.side, l), o.colour, w);
+  // An end drawn in keeps its openings about the middle.
+  const within = (a: readonly Opening[], half: number) => a.map((q) => ({ ...q, s: half + (q.s - o.hw) * (half / o.hw) }));
+  wall(kit, [f, o.z0], [-f, o.z0], o.y0, o.y1, within(flip(o.front, o.hw * 2), f), o.colour, { ...w, lean: o.lean });
+  wall(kit, [-b, o.z1], [b, o.z1], o.y0, o.y1, within(o.back ?? [], b), o.colour, w);
+}
+
+/** How wide a house may be at stations z0 and z1 and still stand inside her side at height y: `hw`, or less where she draws in. */
+export function drawnIn(h: Hull, hw: number, y: number, z0: number, z1: number): [number, number] {
+  return [z0, z1].map((z) => Math.min(hw, halfAt(h, y, z) - 0.1)) as [number, number];
 }
 
 /** Points spread evenly: n openings of a size along a wall of length l, `end` m clear at each end. */
@@ -381,19 +425,22 @@ export function spread(l: number, n: number, w: number, h: number, sill: number,
 }
 
 /** A house's roof or a boat deck: a slab from z0 to z1, hw wide each side, its top at y, with a lip under its edge. */
-export function slab(kit: Kit, z0: number, z1: number, hw: number, y: number, t: number, colour: number, edge = shade(colour, 0.8)): void {
+export function slab(kit: Kit, z0: number, z1: number, hw: number, y: number, t: number, colour: number, edge = shade(colour, 0.8), ends: readonly [number, number] = [hw, hw]): void {
   const out = new Painted();
+  const at = (z: number) => ends[0] + ((ends[1] - ends[0]) * (z - z0)) / (z1 - z0);
+  const [f, k] = ends;
   const n = Math.max(2, Math.round((z1 - z0) / 1.6));
   for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
     const [a, b] = [z0 + ((z1 - z0) * i) / n, z0 + ((z1 - z0) * (i + 1)) / n];
-    const [x0, x1] = s > 0 ? [0, hw] : [-hw, 0];
-    out.quad(V(x0, y, a), V(x0, y, b), V(x1, y, b), V(x1, y, a), shade(colour, 0.94 + 0.12 * hash(i, s + 5)));
+    const col = shade(colour, 0.94 + 0.12 * hash(i, s + 5));
+    if (s > 0) out.quad(V(0, y, a), V(0, y, b), V(at(b), y, b), V(at(a), y, a), col);
+    else out.quad(V(-at(a), y, a), V(-at(b), y, b), V(0, y, b), V(0, y, a), col);
   }
-  out.quad(V(-hw, y - t, z1), V(hw, y - t, z1), V(hw, y, z1), V(-hw, y, z1), edge);
-  out.quad(V(hw, y - t, z0), V(-hw, y - t, z0), V(-hw, y, z0), V(hw, y, z0), edge);
-  out.quad(V(hw, y - t, z1), V(hw, y - t, z0), V(hw, y, z0), V(hw, y, z1), edge);
-  out.quad(V(-hw, y - t, z0), V(-hw, y - t, z1), V(-hw, y, z1), V(-hw, y, z0), edge);
-  out.quad(V(-hw, y - t, z0), V(hw, y - t, z0), V(hw, y - t, z1), V(-hw, y - t, z1), shade(edge, 0.6));
+  out.quad(V(-k, y - t, z1), V(k, y - t, z1), V(k, y, z1), V(-k, y, z1), edge);
+  out.quad(V(f, y - t, z0), V(-f, y - t, z0), V(-f, y, z0), V(f, y, z0), edge);
+  out.quad(V(k, y - t, z1), V(f, y - t, z0), V(f, y, z0), V(k, y, z1), edge);
+  out.quad(V(-f, y - t, z0), V(-k, y - t, z1), V(-k, y, z1), V(-f, y, z0), edge);
+  out.quad(V(-f, y - t, z0), V(f, y - t, z0), V(k, y - t, z1), V(-k, y - t, z1), shade(edge, 0.6));
   out.into(kit);
 }
 
@@ -569,6 +616,8 @@ export function winch(kit: Kit, x: number, y: number, z: number, face: number, c
     for (let k = -4; k <= 3; k++) kit.add(new THREE.TorusGeometry(0.25, 0.014, 3, 10).rotateY(Math.PI / 2), P, 0x5b5044, place(x + k * 0.1, y + 0.62, z));
     for (const d of [0, 0.12]) wire(kit, V(x - 0.3 + d, y + 0.12, z + face * 0.55), V(x - 0.3 + d, y + 0.95, z + face * 0.62), 0.018, 0xa9adae, 4);
     kit.add(new THREE.TorusGeometry(0.17, 0.02, 4, 10), P, 0x8a2a20, place(x + 0.25, y + 0.92, z + face * 0.6));
+    kit.box(0.34, 0.03, 0.02, P, 0x8a2a20, x + 0.25, y + 0.92, z + face * 0.6);
+    wire(kit, V(x + 0.25, y + 0.92, z + face * 0.62), V(x + 0.25, y + 0.62, z), 0.02, IRON, 4);
     wire(kit, V(x - 0.7, y + 0.16, z - face * 0.6), V(x + 0.7, y + 0.16, z - face * 0.6), 0.045, 0x8f8b80, 6);
   });
 }
@@ -775,7 +824,9 @@ export function paddleBox(kit: Kit, side: number, b: PaddleBox): void {
   // The boss: a half-round board, a band and a disc.
   for (const [k, c, o] of [[b.s0 * 0.86, b.boss, 0.05], [b.s0 * 0.5, shade(b.face, 1), 0.08], [b.s0 * 0.36, b.boss, 0.1]] as const) {
     const fan: THREE.Vector3[] = Array.from({ length: 13 }, (_, i) => at(xo + o, (Math.PI * i) / 12, k));
-    faces(kit, [side > 0 ? fan : fan.reverse()], c);
+    const run = fan.slice(0, 12).map((p, i) => [p, fan[i + 1]!, fan[i + 1]!.clone().setX(side * (xo - 0.01)), p.clone().setX(side * (xo - 0.01))]);
+    faces(kit, run, shade(c, 0.75), true);
+    faces(kit, [side > 0 ? fan : [...fan].reverse()], c);
   }
   kit.drawing(() => {
     // Beads round the slots' two ends and up between them, the casing's straps, the step rungs up its after side.

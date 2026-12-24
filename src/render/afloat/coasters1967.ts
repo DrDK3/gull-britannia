@@ -4,9 +4,9 @@ import { ensign } from '../traffic';
 import { K67 } from './ferries1967';
 import { bitts, buoyStand, coil, deckLight, fairlead, ladder } from './deckGear';
 import { capstan, chain, dodger, draughtMarks, drum, faces, halyard, hawseAnchor, onShell, shellScuttles, ventilator, weep, wire } from './warGear';
-import { fitOut, shade } from './fitOut';
+import { shade } from './fitOut';
 import { nearOnly } from './nearDetail';
-import { bulwarkGear, cargoHatch, davitBoat, decking, funnel, guardRail, halfAt, house, shell, shrouds, sideLamp, skylight, slab, spread, timberStack, wall, wheelhouseInside, winch, windlass } from './shipwright';
+import { bulwarkGear, cargoHatch, davitBoat, decking, funnel, guardRail, halfAt, house, shell, shrouds, sideLamp, skylight, slab, spread, timberStack, wall, wheelhouseInside, winch, windlass, drawnIn } from './shipwright';
 
 /**
  * Gull Britannia: (ships) the coaster on the buoys and the small tanker at Sandquay, redrawn as ships (they were a loft
@@ -85,17 +85,20 @@ const h = hull(kit, {
  * it, a wheelhouse of varnished teak with its windows let down (June) and the wheel to be seen in it, a chartroom behind.
  * Heights are over `by`: the boat deck at `boat`, the wheelhouse's roof at `roof`, as in the outline.
  */
-function afterHouse(kit: Kit, o: { z0: number; z1: number; hw: number; by: number; boat: number; wz0: number; wz1: number; whw: number; roof: number; lights: number }): void {
+function afterHouse(kit: Kit, h: Hull, o: { z0: number; z1: number; hw: number; by: number; boat: number; wz0: number; wz1: number; whw: number; roof: number; lights: number }): void {
   const { z0, z1, hw, by, boat, wz0, wz1, whw, roof } = o;
-  const low = 0.45;
+  const low = 0.3;
+  // Aft she draws in, and her house with her (its outline as measured does not).
+  const inn = drawnIn(h, hw, by - low, z0, z1);
+  const wide = inn.map((q) => q + 0.2) as [number, number];
   const l = z1 - z0;
   const wallTop = by + boat - 0.12;
   kit.always(() => {
     // The house: two doors a side in dark reveals, square lights between them; doors and lights to the well deck and the poop.
     const side = [...spread(l, o.lights, 0.5, 0.55, low + 1.15, 'glass', 1.7), { s: 1.0, sill: low + 0.2, w: 0.68, h: 1.75, kind: 'door' as const }, { s: l - 0.95, sill: low + 0.2, w: 0.68, h: 1.75, kind: 'door' as const }];
     const ends = (n: number) => spread(hw * 2, n, 0.5, 0.55, low + 1.15, 'glass', 0.6);
-    house(kit, { z0, z1, hw, y0: by - low, y1: wallTop, colour: WHITE, side, front: ends(5), back: [{ s: hw, sill: low + 0.2, w: 0.72, h: 1.75, kind: 'door' }, { s: 1.1, sill: low + 1.15, w: 0.5, h: 0.55, kind: 'glass' }, { s: hw * 2 - 1.1, sill: low + 1.15, w: 0.5, h: 0.55, kind: 'glass' }], frame: 0xcac5b6 });
-    slab(kit, z0 - 0.2, z1 + 0.2, hw + 0.2, by + boat, 0.12, 0x8d7a5c, WHITE);
+    house(kit, { z0, z1, hw, y0: by - low, y1: wallTop, colour: WHITE, side, front: ends(5), back: [{ s: hw, sill: low + 0.2, w: 0.72, h: 1.75, kind: 'door' }, { s: 1.1, sill: low + 1.15, w: 0.5, h: 0.55, kind: 'glass' }, { s: hw * 2 - 1.1, sill: low + 1.15, w: 0.5, h: 0.55, kind: 'glass' }], frame: 0xcac5b6, ends: inn });
+    slab(kit, z0 - 0.2, z1 + 0.2, hw + 0.2, by + boat, 0.12, 0x8d7a5c, WHITE, wide);
     // The wheelhouse, its windows down, and the chartroom behind it.
     const mid = wz0 + Math.min(2.3, (wz1 - wz0) * 0.56);
     const y0 = by + boat;
@@ -121,15 +124,17 @@ function afterHouse(kit: Kit, o: { z0: number; z1: number; hw: number; by: numbe
   });
   kit.drawing(() => {
     const y = by + boat;
-    const [x, a, b] = [hw + 0.12, z0 - 0.12, z1 + 0.12];
-    guardRail(kit, [V(-x, y, wz1 + 0.4), V(-x, y, b), V(x, y, b), V(x, y, wz1 + 0.4)], 0.95, WHITE, { cap: 0x7d4a22 });
-    guardRail(kit, [V(-x, y, wz1 + 0.4), V(-x, y, a), V(x, y, a), V(x, y, wz1 + 0.4)], 1.0, WHITE, { cap: 0x7d4a22 });
+    const [x, a, b] = [inn[0] + 0.12, z0 - 0.12, z1 + 0.12];
+    const xb = inn[1] + 0.12;
+    const xm = x + ((xb - x) * (wz1 + 0.4 - a)) / (b - a);
+    guardRail(kit, [V(-xm, y, wz1 + 0.4), V(-xb, y, b), V(xb, y, b), V(xm, y, wz1 + 0.4)], 0.95, WHITE, { cap: 0x7d4a22 });
+    guardRail(kit, [V(-xm, y, wz1 + 0.4), V(-x, y, a), V(x, y, a), V(xm, y, wz1 + 0.4)], 1.0, WHITE, { cap: 0x7d4a22 });
     // The bridge's canvas, laced to its rails.
     dodger(kit, V(-x, y + 0.12, a), V(x, y + 0.12, a), 0.82, 0xcfc6ac);
     for (const s of [-1, 1]) dodger(kit, V(s * x, y + 0.12, a), V(s * x, y + 0.12, a + 1.6), 0.82, 0xcfc6ac);
     // Ladders: from the well to the bridge, from the poop to the boat deck; the monkey island's.
     ladder(kit, V(-hw + 0.5, by - 0.2, a - 0.14), V(-hw + 0.5, y, a - 0.14), 0.42, WHITE);
-    ladder(kit, V(hw - 0.6, by + 0.25, b + 0.14), V(hw - 0.6, y, b + 0.14), 0.42, WHITE);
+    ladder(kit, V(inn[1] - 0.45, by + 0.25, b + 0.14), V(inn[1] - 0.45, y, b + 0.14), 0.42, WHITE);
     ladder(kit, V(-0.8, y, wz1 + 0.12), V(-0.8, by + roof, wz1 + 0.12), 0.4, WHITE);
     // On the wheelhouse roof: the standard compass in its canvas, the searchlight, rails.
     const r = by + roof;
@@ -137,7 +142,7 @@ function afterHouse(kit: Kit, o: { z0: number; z1: number; hw: number; by: numbe
     drum(kit, 0.19, 0.15, 1.05, 8, 0xb8ad92, 0, r + 0.52, wz0 + 0.75);
     kit.add(new THREE.SphereGeometry(0.17, 8, 5), VMAT.paint, 0xc9bfa4, place(0, r + 1.08, wz0 + 0.75));
     // Deck lamps under the boat deck's edge, a hose box, buckets for fire on their rail.
-    for (const s of [-1, 1]) for (const z of [z0 + 0.45, z1 - 0.45]) deckLight(kit, s * (hw + 0.1), by + boat - 0.32, z);
+    for (const s of [-1, 1]) for (const z of [z0 + 0.45, z1 - 0.45]) deckLight(kit, s * ((z < (z0 + z1) / 2 ? inn[0] : inn[1]) + 0.02), by + boat - 0.32, z);
     for (let k = 0; k < 4; k++) drum(kit, 0.1, 0.14, 0.24, 8, 0x9c2a22, 0.7 + k * 0.32, y + 0.62, wz1 + 0.2);
     kit.box(1.3, 0.04, 0.2, VMAT.paint, 0x7d4a22, 1.18, y + 0.48, wz1 + 0.2);
   });
@@ -194,7 +199,7 @@ export function coaster1967(length: number, beam: number): THREE.Group {
   const F = was.deck(-L * 0.42) + 1.1;
   const zb = -L * 0.36;
   const deck = (z: number) => was.deck(z);
-  const lift = (z: number) => Math.min(1, Math.max(0, (zb + 1.7 - z) / 1.7));
+  const lift = (z: number) => Math.min(1, Math.max(0, (zb + 2.6 - z) / 2.6));
   const top = (z: number) => {
     const k = lift(z);
     const up = F + 0.62 + 0.5 * Math.max(0, (zb - z) / (L / 2 + zb)) ** 2;
@@ -207,7 +212,7 @@ export function coaster1967(length: number, beam: number): THREE.Group {
   const by = deck(bz);
   let stack!: ReturnType<typeof funnel>;
   kit.always(() => {
-    h = shell(kit, { length, beam, top, deep: 1.6, entry: 0.32, full: 0.36, fine: 0.95, run: 0.27, square: 3.3, rake: 2.1, counter: 1.7, flare: 0.05, bottom: 0x7a2420, boot: [0.4, 0x7a2420], side: K67.black, line: [0xd9d4c6, 0.09], wear: 0.75, stations: 30 });
+    h = shell(kit, { length, beam, top, deep: 1.6, entry: 0.32, full: 0.36, fine: 0.95, run: 0.2, square: 4, rake: 2.1, counter: 1.9, flare: 0.05, bottom: 0x7a2420, boot: [0.4, 0x7a2420], side: K67.black, line: [0xd9d4c6, 0.09], wear: 0.75, stations: 30 });
     decking(kit, h, { z0: -L / 2 + 0.35, z1: zb, y: () => F, camber: 0.06, colour: 0x5d5a54, inside: 0x4a4a46, cap: 0x2e2f30, n: 9 });
     decking(kit, h, { z0: zb, z1: L / 2 - 0.25, y: deck, camber: 0.15, colour: 0x6b5a48, inside: 0x4a4a46, cap: 0x2e2f30, n: 22 });
     // The forecastle's break: a bulkhead with a door each side of the ladder and the lamp store's light.
@@ -226,7 +231,7 @@ export function coaster1967(length: number, beam: number): THREE.Group {
       kit.rod(V(0, my + 1.5, mz), V(0, my + 7.5, mz + d * 5.5), 0.1, VMAT.paint, BUFF, 8);
       winch(kit, 0, my - 0.04, mz + d * 1.15, d);
     }
-    afterHouse(kit, { z0: bz - L * 0.11, z1: bz + L * 0.11, hw: (beam - 1) / 2, by, boat: 2.42, wz0: bz - L * 0.085, wz1: bz + L * 0.005, whw: (beam - 1.8) / 2, roof: 4.52, lights: 6 });
+    afterHouse(kit, h, { z0: bz - L * 0.11, z1: bz + L * 0.11, hw: (beam - 1) / 2, by, boat: 2.42, wz0: bz - L * 0.085, wz1: bz + L * 0.005, whw: (beam - 1.8) / 2, roof: 4.52, lights: 6 });
     stack = funnel(kit, 0, bz + L * 0.06, by + 2.4, by + 5.6, 0.86, 0.76, K67.buff, { top: 0.2, bands: [[0.34, 0.66, 0x7c2f27]], seg: 18 });
     teapot(kit, stack, by + 4.03, 0.78, 0.82);
     for (const s of [-1, 1]) davitBoat(kit, s * 2.72, by + 3.02, bz + L * 0.062, s, 4.0, by + 2.42);
@@ -235,7 +240,6 @@ export function coaster1967(length: number, beam: number): THREE.Group {
   });
   ensign(g, kit, 0, was.sheer(L / 2 - 0.4), L / 2 - 0.5);
   kit.drawing(() => {
-    fitOut(kit, h, { L, topsides: K67.black, strake: 0x3a3836, seams: 'plating', weed: true, cleats: false });
     bulwarkGear(kit, h, { z0: zb + 1.4, z1: L * 0.46, y: deck, every: 1.75, ports: [-13.6, -8.2, -2.8, 2.6, 8, 13.4, 18.8], colour: 0x45453f });
     draughtMarks(kit, h, [-L * 0.44, L * 0.44], 0.5, 1.9);
     loadLine(kit, h, 0.75, 0);
@@ -255,7 +259,7 @@ export function coaster1967(length: number, beam: number): THREE.Group {
     guardRail(kit, [V(-2.9, F, zb - 0.08), V(-0.4, F, zb - 0.08)], 0.9, WHITE);
     guardRail(kit, [V(0.4, F, zb - 0.08), V(2.9, F, zb - 0.08)], 0.9, WHITE);
     // The bow's own: a jackstaff, the bell, a coil and a hatch to the store.
-    kit.rod(V(0, F + 0.6, -L / 2 + 0.35), V(0, F + 2.5, -L / 2 + 0.25), 0.025, VMAT.paint, BUFF, 5);
+    kit.rod(V(0, F - 0.05, -L / 2 + 0.75), V(0, F + 2.6, -L / 2 + 0.3), 0.025, VMAT.paint, BUFF, 5);
     kit.add(new THREE.CylinderGeometry(0.06, 0.15, 0.24, 10), VMAT.gloss, 0xb08d3e, place(0, F + 1.1, -L * 0.42 - 0.62));
     for (const s of [-1, 1]) wire(kit, V(s * 0.24, F, -L * 0.42 - 0.62), V(0, F + 1.28, -L * 0.42 - 0.62), 0.03, IRON, 4);
     kit.box(0.8, 0.35, 0.8, VMAT.paint, 0x55604f, -1.2, F + 0.17, -L * 0.42 + 1.6);
@@ -292,10 +296,11 @@ export function coaster1967(length: number, beam: number): THREE.Group {
     }
     kit.box(0.2, 0.26, 0.2, VMAT.paint, IRON, 0, by + 8.1, bm - 0.16);
     // The ship's washing, and the cook's bucket: she has been on the buoys three days.
-    wire(kit, V(-2.4, by + 3.35, bz + L * 0.02), V(2.2, by + 3.4, bz + L * 0.02), 0.008, 0xcfcabb);
+    for (const x of [-2.4, 2.2]) wire(kit, V(x, by + 2.4, bz + L * 0.02), V(x, by + 3.5, bz + L * 0.02), 0.03, 0x8a6a48, 5);
+    wire(kit, V(-2.4, by + 3.38, bz + L * 0.02), V(2.2, by + 3.38, bz + L * 0.02), 0.008, 0xcfcabb);
     [0xe8e4da, 0x5f7690, 0xe8e4da, 0x9a3a2c].forEach((c, k) => faces(kit, [[V(-1.9 + k * 0.62, by + 3.36, bz + L * 0.02), V(-1.45 + k * 0.62, by + 3.36, bz + L * 0.02), V(-1.47 + k * 0.62, by + 2.84, bz + L * 0.02 + 0.05), V(-1.88 + k * 0.62, by + 2.86, bz + L * 0.02 + 0.05)]], c, true));
     // Under the bow her cable goes down to the buoy.
-    chain(kit, V(0.25, F - 1.2, -L / 2 + 0.75), V(0.3, 0.1, -L / 2 - 0.7), 0.07);
+    chain(kit, V(0.05, F - 1.2, -L / 2 + 1.2), V(0.3, 0.1, -L / 2 - 0.5), 0.07);
   });
   g.add(nearOnly(kit.build('coaster'), 80));
   return g;
@@ -335,7 +340,7 @@ export function tanker1967(length: number, beam: number): THREE.Group {
   let stack!: ReturnType<typeof funnel>;
   const tanks = Array.from({ length: 5 }, (_, k) => t0 + 2 + k * 4.5).filter((z) => z < t1);
   kit.always(() => {
-    h = shell(kit, { length, beam, top, deep: 1.5, entry: 0.32, full: 0.5, fine: 0.95, run: 0.27, square: 3.3, rake: 1.6, counter: 1.4, flare: 0.04, bottom: 0x7a2420, boot: [0.3, 0x7a2420], side: K67.black, wear: 0.8, stations: 28, strakes: 4 });
+    h = shell(kit, { length, beam, top, deep: 1.5, entry: 0.32, full: 0.5, fine: 0.95, run: 0.2, square: 4, rake: 1.6, counter: 1.6, flare: 0.04, bottom: 0x7a2420, boot: [0.3, 0x7a2420], side: K67.black, wear: 0.8, stations: 28, strakes: 4 });
     decking(kit, h, { z0: -L / 2 + 0.3, z1: L / 2 - 0.25, y: deck, camber: 0.15, colour: DECK, inside: 0x4a3a34, cap: 0x2e2f30, n: 26 });
     // The trunk over her tanks, its plates and its coaming's round edge; a hatch to each tank with its lid dogged down.
     const tw = beam * 0.55;
@@ -354,7 +359,7 @@ export function tanker1967(length: number, beam: number): THREE.Group {
       for (const s of [-1, 1]) drum(kit, 0.2, 0.2, 0.09, 10, 0x8a2a20, s * 2.62, d0 + 1.05, z, V(1, 0, 0));
     }
     windlass(kit, deck(-17.2) - 0.03, -17.2, 1.3, 1.1);
-    afterHouse(kit, { z0: bz - L * 0.1, z1: bz + L * 0.1, hw: (beam - 1) / 2, by, boat: 2.3, wz0: bz - L * 0.08, wz1: bz, whw: (beam - 1.8) / 2, roof: 4.3, lights: 4 });
+    afterHouse(kit, h, { z0: bz - L * 0.1, z1: bz + L * 0.1, hw: (beam - 1) / 2, by, boat: 2.3, wz0: bz - L * 0.08, wz1: bz, whw: (beam - 1.8) / 2, roof: 4.3, lights: 4 });
     stack = funnel(kit, 0, bz + L * 0.06, by + 2.3, by + 5.0, 0.71, 0.61, K67.buff, { top: 0.2, bands: [[0.4, 0.5, 0xeeece4], [0.5, 0.6, 0x2f5a48], [0.6, 0.7, 0xeeece4]] });
     for (const s of [-1, 1]) davitBoat(kit, s * 2.5, by + 2.9, bz + L * 0.055, s, 3.4, by + 2.3, { cover: 0x7a7360 });
     kit.rod(V(0, deck(-L * 0.4), -L * 0.4), V(0, deck(-L * 0.4) + 6, -L * 0.4), 0.075, VMAT.paint, WHITE, 8);
@@ -362,7 +367,6 @@ export function tanker1967(length: number, beam: number): THREE.Group {
   });
   ensign(g, kit, 0, was.sheer(L / 2 - 0.4), L / 2 - 0.5);
   kit.drawing(() => {
-    fitOut(kit, h, { L, topsides: K67.black, strake: 0x3a3836, seams: 'plating', weed: true, cleats: false });
     bulwarkGear(kit, h, { z0: -L * 0.45, z1: zf + 1, y: deck, every: 1.1, colour: 0x4a3a34 });
     draughtMarks(kit, h, [-L * 0.44, L * 0.44], 0.4, 1.4);
     loadLine(kit, h, 0.5, 0);
@@ -376,7 +380,8 @@ export function tanker1967(length: number, beam: number): THREE.Group {
       wire(kit, V(0.62, d0 + 1.1, z + 0.52), V(0.62, d0 + 1.42, z + 0.52), 0.025, IRON);
       for (const x of [-1.6, -1.3, 1.3]) {
         wire(kit, V(x, d0 + 0.7, z + 1.1), V(x, d0 + 1.35, z + 1.1), 0.022, 0x8f8b80, 4);
-        kit.add(new THREE.TorusGeometry(0.15, 0.02, 4, 10).rotateX(Math.PI / 2), VMAT.paint, 0x9c2a22, place(x, d0 + 1.36, z + 1.1));
+        kit.add(new THREE.TorusGeometry(0.15, 0.02, 4, 10).rotateX(Math.PI / 2), VMAT.paint, 0x9c2a22, place(x, d0 + 1.35, z + 1.1));
+        for (const [w, l] of [[0.3, 0.03], [0.03, 0.3]] as const) kit.box(w, 0.02, l, VMAT.paint, 0x9c2a22, x, d0 + 1.35, z + 1.1);
         for (const e of [0.95, 1.25]) drum(kit, 0.12, 0.12, 0.05, 8, 0x55595a, x, d0 + 0.8, z + e, V(0, 0, 1));
       }
       wire(kit, V(-0.85, d0 + 0.7, z), V(-0.85, d0 + 1.75, z), 0.045, 0xd9d4c6, 6);

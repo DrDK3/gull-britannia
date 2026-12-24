@@ -51,8 +51,56 @@ const frac = (i: number, k: number) => {
   return x - Math.floor(x);
 };
 
+/** (ships) A puff's picture: a dozen soft lobes in a ring about a denser middle, fading to nothing at its edge. */
+function puffTexture(): THREE.Texture | null {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  for (let k = 0; k < 15; k++) {
+    const a = k * 2.4;
+    const d = k < 3 ? 6 * k : 20 + 16 * frac(k, 5);
+    const [x, y, r] = [64 + Math.cos(a) * d, 64 + Math.sin(a) * d, 15 + 11 * frac(k, 7) + (k < 3 ? 12 : 0)];
+    const f = g.createRadialGradient(x, y, 0, x, y, r);
+    const light = Math.round(232 - (y - 40) * 0.55);
+    f.addColorStop(0, `rgba(${light},${light},${light},0.42)`);
+    f.addColorStop(0.55, `rgba(${light},${light},${light},0.2)`);
+    f.addColorStop(1, `rgba(${light},${light},${light},0)`);
+    g.fillStyle = f;
+    g.fillRect(0, 0, 128, 128);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/**
+ * (ships) The smoke's puffs: each a soft picture turned to the eye, lit as a thing facing the sky (they were faceted
+ * balls, which read as grey stones in the air). The instance's matrix gives the place and the size, as before.
+ */
+function smokeMesh(): THREE.InstancedMesh {
+  const plane = new THREE.PlaneGeometry(2.5, 2.5);
+  const up = plane.getAttribute('normal');
+  for (let i = 0; i < up.count; i++) up.setXYZ(i, 0, 1, 0);
+  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, map: puffTexture(), transparent: true, opacity: 0.8, depthWrite: false });
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace(
+      '#include <project_vertex>',
+      [
+        'vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );',
+        'mvPosition.xy += position.xy * vec2( length( instanceMatrix[0].xyz ), length( instanceMatrix[1].xyz ) );',
+        'gl_Position = projectionMatrix * mvPosition;',
+      ].join('\n'),
+    );
+  };
+  mat.customProgramCacheKey = () => 'steamer-smoke';
+  return new THREE.InstancedMesh(plane, mat, SMOKE_N);
+}
+
 export class SteamerView {
   readonly group = new THREE.Group();
+  /** (ships) Her paddle wheels, turned with her way through the water. */
+  private readonly wheels: THREE.Object3D | undefined;
   private readonly ship: THREE.Group;
   private readonly wash: THREE.Mesh;
   private readonly washMat = new THREE.MeshBasicMaterial({ color: 0xf2f6f4, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
@@ -76,6 +124,7 @@ export class SteamerView {
   constructor(private readonly run: SteamerRun) {
     this.group.name = 'steamer-run';
     this.ship = buildM5Prop({ id: 'duke', kind: 'paddle_steamer', pos: { e: 0, n: 0, h: 0 }, yaw: 0, data: { name: 'DUKE OF DEVONSHIRE' } });
+    this.wheels = this.ship.getObjectByName('paddle-wheels');
     this.ship.traverse((o) => {
       o.name = 'steamer-run';
       if ((o as THREE.Mesh).isMesh) o.castShadow = true;
@@ -106,7 +155,7 @@ export class SteamerView {
     this.wash.visible = false;
     this.wash.renderOrder = 2;
     this.ship.add(this.wash);
-    this.smoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.42, depthWrite: false }), SMOKE_N);
+    this.smoke = smokeMesh();
     this.smoke.name = 'steamer-run';
     this.smoke.setColorAt(0, SMOKE_NEW); // the colours' attribute is there from the first frame
     this.smoke.count = 0;
@@ -149,6 +198,8 @@ export class SteamerView {
     toScene(p.e, p.n, p.h, this.v);
     this.ship.position.copy(this.v);
     this.ship.rotation.set(0, -p.heading, 0);
+    // Going ahead the floats under water go aft, so the wheel's top goes forward (−z).
+    if (this.wheels) this.wheels.rotation.x = -run.wheel;
     // The wash: longer and whiter with her speed, forward of the boxes when she goes astern.
     const way = Math.min(1, run.v / STEAMER_SPEED.ahead);
     this.wash.visible = way > 0.04;

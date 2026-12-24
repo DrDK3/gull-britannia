@@ -4,9 +4,9 @@ import { STEAMER_FUNNEL, STEAMER_MAST, STEAMER_PADDLE } from '../../gull/game/st
 import { K67, nameStrip } from './ferries1967';
 import { bitts, buoyStand, coil, fairlead, ladder } from './deckGear';
 import { capstan, dodger, draughtMarks, drum, faces, halyard, hawseAnchor, onShell, shellScuttles, ventilator, weep, wire } from './warGear';
-import { fitOut, shade } from './fitOut';
+import { shade } from './fitOut';
 import { nearOnly } from './nearDetail';
-import { cargoHatch, davitBoat, decking, funnel, guardRail, halfAt, house, paddleBox, paddleWheels, painted, shell, shrouds, sideLamp, skylight, slab, spread, windlass, type Opening } from './shipwright';
+import { cargoHatch, davitBoat, decking, funnel, guardRail, halfAt, house, paddleBox, paddleWheels, painted, shell, shrouds, sideLamp, skylight, slab, spread, windlass, type Opening, drawnIn } from './shipwright';
 
 /**
  * Gull Britannia: (ships) the river's paddle steamers, redrawn as ships: the Kingswear Castle laid up, the Totnes Castle with
@@ -182,8 +182,8 @@ export function paddler1967(length: number, beamOver: number, sheds: boolean, na
       }
       kit.box(outer - hb / 2, 0.14, 0.2, VMAT.paint, IRON, (s * (outer + hb / 2)) / 2, 0.45, 0);
     }
-    if (sheds) schoolSheds(kit, L, hb, d0);
-    else laidUp(kit, L, hb, outer, d0, deck);
+    if (sheds) schoolSheds(kit, h, L, hb, d0);
+    else laidUp(kit, h, L, hb, outer, d0, deck);
     // Rust from her scuppers, all down her.
     for (const s of [-1, 1]) for (let k = 0; k < 9; k++) {
       const z = -L * 0.42 + k * L * 0.105;
@@ -191,10 +191,9 @@ export function paddler1967(length: number, beamOver: number, sheds: boolean, na
     }
   });
   kit.drawing(() => {
-    fitOut(kit, h, { L, topsides: K67.black, strake: CREAM, seams: 'plating', weed: true, cleats: false });
     draughtMarks(kit, h, [-L * 0.45, L * 0.43], 0.3, 1.1);
     shellScuttles(kit, h, () => 0.72, [-L * 0.3, -L * 0.25, -L * 0.2, L * 0.2, L * 0.25, L * 0.3], 0.12);
-    nameOnShell(kit, h, name, -L * 0.36, 3.4, 0.27, 0.6, 0xe0d9c4);
+    nameOnShell(kit, h, name, -L * 0.392, 3.0, 0.25, 0.55, 0xe0d9c4);
     for (const s of [-1, 1]) {
       nameOnBox(kit, name, s, outer + 0.03, box.hub, BOX_NAME.r0 + 0.06, BOX_NAME.r1 - 0.02, BOX_NAME.span, 0x1a1a1a);
       hawseAnchor(kit, h, s, was.sheer(-L / 2 + 1.9) - 0.95, -L / 2 + 1.9, 0.6);
@@ -234,15 +233,16 @@ function wheels(r: number, x0: number, x1: number, n: number, hub: number): THRE
 }
 
 /** The sailing school's sheds on the Totnes Castle: two storeys of pale boarding with sash windows, felt roofs with rolls, a stovepipe. */
-function schoolSheds(kit: Kit, L: number, hb: number, d0: number): void {
+function schoolSheds(kit: Kit, h: Hull, L: number, hb: number, d0: number): void {
   const PALE = 0xddd6c2;
   const [z0, z1] = [L * 0.08 - L * 0.275, L * 0.08 + L * 0.275];
   const [u0, u1] = [L * 0.12 - L * 0.2, L * 0.12 + L * 0.2];
   const w = (hb - 0.5) / 2;
   const v = (hb - 0.7) / 2;
+  const ends = drawnIn(h, w, d0 - 0.15, z0, z1);
   const door = (s: number): Opening => ({ s, sill: 0.32, w: 0.75, h: 1.9, kind: 'door', colour: 0x3f5a4c });
   const lights = (a: number, b: number, n: number, sill: number) => spread(b - a, n, 0.75, 0.95, sill, 'glass', 0).map((o) => ({ ...o, s: o.s + a }));
-  house(kit, { z0, z1, hw: w, y0: d0 - 0.2, y1: d0 + 2.4, colour: PALE, frame: 0xf0ece0, side: [door(1.1), ...lights(2.1, z1 - z0 - 0.6, 9, 1.25)], front: [...lights(0.6, w * 2 - 0.6, 3, 1.25)], back: [door(w), ...lights(0.4, 1.3, 1, 1.25), ...lights(w * 2 - 1.3, w * 2 - 0.4, 1, 1.25)] });
+  house(kit, { z0, z1, hw: w, y0: d0 - 0.2, y1: d0 + 2.4, colour: PALE, frame: 0xf0ece0, side: [door(1.1), ...lights(2.1, z1 - z0 - 0.6, 9, 1.25)], front: [...lights(0.6, w * 2 - 0.6, 3, 1.25)], back: [door(w), ...lights(0.4, 1.3, 1, 1.25), ...lights(w * 2 - 1.3, w * 2 - 0.4, 1, 1.25)], ends });
   slab(kit, z0 - 0.2, z1 + 0.2, w + 0.2, d0 + 2.5, 0.1, 0x43423d, 0xc7c0ac);
   house(kit, { z0: u0, z1: u1, hw: v, y0: d0 + 2.5, y1: d0 + 4.6, colour: shade(PALE, 0.97), frame: 0xf0ece0, side: lights(0.6, u1 - u0 - 0.6, 7, 0.8), front: [{ s: v, sill: 0.1, w: 0.75, h: 1.85, kind: 'door', colour: 0x3f5a4c }], back: lights(0.7, v * 2 - 0.7, 2, 0.8) });
   slab(kit, u0 - 0.25, u1 + 0.25, v + 0.25, d0 + 4.7, 0.1, 0x43423d, 0xc7c0ac);
@@ -251,8 +251,9 @@ function schoolSheds(kit: Kit, L: number, hb: number, d0: number): void {
   kit.add(new THREE.CylinderGeometry(0.59, 0.61, 0.24, 16), VMAT.paint, 0x4a5640, place(0, d0 + 1.28, -L * 0.17));
   kit.drawing(() => {
     // The boarding: the laps along every wall; the battens on the felt.
-    for (const [hw, a, b, y0, n] of [[w, z0, z1, d0, 12], [v, u0, u1, d0 + 2.55, 10]] as const) {
-      for (let k = 1; k < n; k++) for (const s of [-1, 1]) if (k < 5 || k > n - 3) kit.box(0.018, 0.02, b - a, VMAT.paint, 0xb3ab95, s * (hw + 0.006), y0 + k * 0.195, (a + b) / 2);
+    for (const [f, k1, a, b, y0, n] of [[ends[0], ends[1], z0, z1, d0, 12], [v, v, u0, u1, d0 + 2.55, 10]] as const) {
+      const hw = Math.min(f, k1);
+      for (let k = 1; k < n; k++) for (const s of [-1, 1]) if (k < 5 || k > n - 3) kit.rod(V(s * (f + 0.004), y0 + k * 0.195, a), V(s * (k1 + 0.004), y0 + k * 0.195, b), 0.012, VMAT.paint, 0xb3ab95, 4);
       for (let z = a + 0.6; z < b; z += 1.2) kit.box(hw * 2 + 0.36, 0.025, 0.05, VMAT.paint, 0x33322e, 0, y0 + (n === 12 ? 2.51 : 2.16), z);
     }
     // The stovepipe and its cowl, the galley's coal bunker, a water tank, the ladder up to the dormitory's door.
@@ -269,20 +270,20 @@ function schoolSheds(kit: Kit, L: number, hb: number, d0: number): void {
     });
     // The gangway ladder over her side; washing on a line forward; oars and masts of the school's dinghies on deck.
     const y = d0 + 0.9;
-    for (const e of [-0.22, 0.22]) wire(kit, V(hb / 2, y, -L * 0.3 + e), V(hb / 2 + 1.2, 0.2, -L * 0.3 + 0.8 + e), 0.04, 0x8a7a5c, 5);
+    for (const e of [-0.22, 0.22]) wire(kit, V(hb / 2 - 0.45, y + 0.1, -L * 0.3 - 0.25 + e), V(hb / 2 + 1.2, 0.2, -L * 0.3 + 0.8 + e), 0.04, 0x8a7a5c, 5);
     for (let k = 1; k < 7; k++) {
-      const p = V(hb / 2, y, -L * 0.3).lerp(V(hb / 2 + 1.2, 0.2, -L * 0.3 + 0.8), k / 7);
+      const p = V(hb / 2 - 0.45, y + 0.1, -L * 0.3 - 0.25).lerp(V(hb / 2 + 1.2, 0.2, -L * 0.3 + 0.8), k / 7);
       kit.box(0.2, 0.03, 0.44, VMAT.paint, 0x8a7a5c, p.x, p.y, p.z);
     }
     for (const z of [-L * 0.42, -L * 0.25]) wire(kit, V(-0.8, d0 - 0.05, z), V(-0.8, d0 + 2.1, z), 0.04, 0x8a7a5c, 5);
     wire(kit, V(-0.8, d0 + 1.95, -L * 0.42), V(-0.8, d0 + 1.95, -L * 0.25), 0.01, 0xcfcabb);
     [0xe8e4da, 0x6b7f99, 0xe8e4da, 0xa33a2a, 0x46536b, 0xe8e4da].forEach((c, k) => faces(kit, [[V(-0.8, d0 + 1.95, -L * 0.405 + k * 0.85), V(-0.8, d0 + 1.95, -L * 0.405 + k * 0.85 + 0.55), V(-0.72, d0 + 1.4, -L * 0.405 + k * 0.85 + 0.52), V(-0.74, d0 + 1.38, -L * 0.405 + k * 0.85 + 0.04)]], c, true));
-    for (let k = 0; k < 6; k++) wire(kit, V(1.0 + k * 0.09, d0 + 0.12, -L * 0.42), V(1.15 + k * 0.09, d0 + 0.14, -L * 0.42 + 3.2), 0.03, 0xb08a55, 5);
+    for (let k = 0; k < 6; k++) wire(kit, V(0.35 + k * 0.09, d0 + 0.12, -L * 0.375), V(0.5 + k * 0.09, d0 + 0.14, -L * 0.375 + 3.2), 0.03, 0xb08a55, 5);
   });
 }
 
 /** What the Kingswear Castle has over her deck, laid up in the creek: saloons, the bridge across the boxes, funnel, mast. */
-function laidUp(kit: Kit, L: number, hb: number, outer: number, d0: number, deck: (z: number) => number): void {
+function laidUp(kit: Kit, h: Hull, L: number, hb: number, outer: number, d0: number, deck: (z: number) => number): void {
   const hw = (hb - 0.9) / 2;
   const DARK = 0x302a26;
   for (const [z, l, k] of [[-L * 0.2, L * 0.26, -1], [L * 0.19, L * 0.24, 1]] as const) {
@@ -292,7 +293,8 @@ function laidUp(kit: Kit, L: number, hb: number, outer: number, d0: number, deck
     // Two of the lights are gone and boarded over (her second winter in the creek).
     const side = lights.map((o, i) => (i === (k < 0 ? 4 : 1) ? { ...o, kind: 'door' as const, colour: 0x8f7c5c } : o));
     const end: Opening[] = [{ s: hw, sill: 0.3, w: 0.8, h: 1.65, kind: 'door', colour: 0x6b4022 }];
-    house(kit, { z0: a, z1: b, hw, y0: d0 - 0.2, y1: d0 + 2.0, colour: DARK, frame: 0x8a5a32, side, front: k < 0 ? spread(hw * 2, 4, 0.7, 0.8, 1.0, 'glass', 0.35) : end, back: k < 0 ? end : spread(hw * 2, 4, 0.7, 0.8, 1.0, 'glass', 0.35) });
+    const ends = drawnIn(h, hw, d0 - 0.15, a, b);
+    house(kit, { ends, z0: a, z1: b, hw, y0: d0 - 0.2, y1: d0 + 2.0, colour: DARK, frame: 0x8a5a32, side, front: k < 0 ? spread(hw * 2, 4, 0.7, 0.8, 1.0, 'glass', 0.35) : end, back: k < 0 ? end : spread(hw * 2, 4, 0.7, 0.8, 1.0, 'glass', 0.35) });
     slab(kit, a - 0.2, b + 0.2, hw + 0.2, d0 + 2.1, 0.1, 0xb9b2a2, 0xd9d4c6);
   }
   const by = 0.75 + 1.9 + 0.14;
@@ -305,7 +307,7 @@ function laidUp(kit: Kit, L: number, hb: number, outer: number, d0: number, deck
   drum(kit, 0.1, 0.06, 6.1, 8, 0x9a7448, 0, d0 + 5.15, mz);
   // A tarpaulin over the forward hatch, green with weather.
   const fz = -L * 0.38;
-  kit.box(2.2, 0.3, 2.6, VMAT.canvas, 0x4a5640, 0, deck(fz) + 0.15, fz);
+  kit.box(1.5, 0.3, 2.2, VMAT.canvas, 0x4a5640, 0, deck(fz) + 0.15, fz);
   kit.drawing(() => {
     guardRail(kit, [V(-outer + 0.05, by, 0.75), V(-outer + 0.05, by, -0.55), V(outer - 0.05, by, -0.55), V(outer - 0.05, by, 0.75)], 1.0, CREAM, { every: 1.05, cap: TEAK });
     guardRail(kit, [V(-outer + 0.05, by, 0.76), V(-0.9, by, 0.76)], 1.0, CREAM, { every: 1.05, cap: TEAK });
@@ -322,12 +324,12 @@ function laidUp(kit: Kit, L: number, hb: number, outer: number, d0: number, deck
     for (const s of [-1, 1]) {
       wire(kit, V(s * 0.5, d0 + 6.4, -2.2), V(s * (hb / 2 - 0.15), d0 + 0.75, -4.6), 0.011, IRON);
       wire(kit, V(s * 0.5, d0 + 6.4, -2.2), V(s * (hb / 2 - 0.15), d0 + 0.75, 1.4), 0.011, IRON);
-      ventilator(kit, s * 1.5, d0 - 0.1, -L * 0.36, 1.1, 0.14, CREAM, Math.PI);
+      ventilator(kit, s * 0.95, d0 + 0.05, -L * 0.345, 1.1, 0.14, CREAM, Math.PI);
       ventilator(kit, s * 1.4, d0 + 2.1, L * 0.24, 0.35, 0.12, CREAM);
       sideLamp(kit, s * (outer - 0.1), by + 0.62, -0.1, s);
     }
     // The tarpaulin's lashings, and the seats along her after deck, stacked for the winter.
-    for (const e of [-0.8, 0, 0.8]) wire(kit, V(-1.12, deck(fz) + 0.31, fz + e), V(1.12, deck(fz) + 0.31, fz + e), 0.014, 0xa8905f);
+    for (const e of [-0.8, 0, 0.8]) wire(kit, V(-0.77, deck(fz) + 0.31, fz + e), V(0.77, deck(fz) + 0.31, fz + e), 0.014, 0xa8905f);
     for (const s of [-1, 1]) seat(kit, s * 1.55, deck(L * 0.36), L * 0.33, L * 0.42, -s);
     skylight(kit, 0, d0 + 2.1, L * 0.16, 1.2, 1.6, 0.3, 0xb9b2a2);
   });
@@ -388,7 +390,6 @@ export function steamer1967(outline: THREE.BufferGeometry, name: string): THREE.
     cargoHatch(kit, 0, -8, 3, 4, D - 0.02, 2.0, 0x5a4632, 0x4a5640);
   });
   kit.drawing(() => {
-    fitOut(kit, h, { L, topsides: 0x1c1e20, strake: 0xe9e5d8, seams: 'plating', weed: false, cleats: false });
     draughtMarks(kit, h, [-L * 0.46, L * 0.42], 0.4, 1.3);
     shellScuttles(kit, h, () => 0.85, [-20, -18.4, -16.8, -15.2, -12, -10.4, -8.8, 9, 10.6, 12.2, 13.8, 15.4, 17], 0.15);
     nameOnShell(kit, h, name, -20.3, 5.4, 0.3, 0.72, 0xe9d9a6);
@@ -464,8 +465,8 @@ export function steamer1967(outline: THREE.BufferGeometry, name: string): THREE.
     kit.box(1.5, 0.08, 1.7, VMAT.paint, 0xcfc9b8, 0, D + 1.14, -17);
     kit.box(0.7, 0.95, 0.03, VMAT.paint, 0x3a2416, 0, D + 0.5, -16.24);
     skylight(kit, 0, D, 2.4, 1.9, 1.9, 0.75, TEAK);
-    kit.rod(V(0, top(-25.3) - 0.3, -25.2), V(0, top(-25.3) + 1.9, -25.4), 0.03, VMAT.paint, 0x9a6b3a, 6);
-    kit.rod(V(0, top(25.3) - 0.3, 25.0), V(0, top(25.3) + 1.7, 25.5), 0.03, VMAT.paint, 0x9a6b3a, 6);
+    kit.rod(V(0, D, -24.6), V(0, top(-25.3) + 1.9, -25.3), 0.03, VMAT.paint, 0x9a6b3a, 6);
+    kit.rod(V(0, D - 0.02, 24.7), V(0, top(25.3) + 1.7, 25.5), 0.03, VMAT.paint, 0x9a6b3a, 6);
     // Lifebuoys along the saloon's roof rail.
     for (const s of [-1, 1]) for (const z of [6, 12]) lifebuoy(kit, s * (sx + 0.17), roof + 0.42, z, s);
     for (const s of [-1, 1]) {
