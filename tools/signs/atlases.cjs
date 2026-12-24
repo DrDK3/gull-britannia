@@ -26,7 +26,7 @@ const [url, out, ops = 'free'] = process.argv.slice(2);
       window.__gull.game.view.scene.traverse((o) => {
         for (const m of [o.material].flat()) for (const t of [m?.map, m?.userData?.shader?.uniforms?.uTrade?.value]) {
           const c = t?.image;
-          if (c instanceof HTMLCanvasElement && !seen.has(c)) seen.set(c, o.name || o.parent?.name || 'mesh');
+          if (c instanceof HTMLCanvasElement && !/^(fx|terrain|wake|ensign|bayards|kingswear-light|steamer|sandquay|light-label|pontoon|jetty)/.test(o.name) && !seen.has(c)) seen.set(c, o.name || o.parent?.name || 'mesh');
         }
       });
       return [...seen].map(([c, name]) => {
@@ -44,7 +44,7 @@ const [url, out, ops = 'free'] = process.argv.slice(2);
       const id = `${name.replace(/\W+/g, '_')}_${w}x${h}`;
       let k = id;
       for (let i = 2; done.has(k); i++) k = `${id}_${i}`;
-      if (done.has(id) && op !== ops.split(',')[0] && /dressing|landmarks/.test(id)) continue;
+      if (done.has(id)) continue;
       done.add(k);
       fs.writeFileSync(path.join(out, `${k}.jpg`), Buffer.from(data.split(',')[1], 'base64'));
       console.log(op, k);

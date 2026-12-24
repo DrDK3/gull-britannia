@@ -228,6 +228,17 @@ function lozenge(g: CanvasRenderingContext2D, cx: number, cy: number, r: number)
   g.restore();
 }
 
+/** (signs) The gull in a poster's blank line: whole on the paper, and clear of the words over and under it. */
+export function gullPlace(lines: ReturnType<typeof layoutLines>, w: number): { x: number; y: number; s: number } | undefined {
+  const blank = lines.find((l) => !l.line.text);
+  if (!blank) return undefined;
+  const s = Math.min((w * 0.9) / (GULL_BOX.x1 - GULL_BOX.x0), (blank.lh * 0.94) / (GULL_BOX.y1 - GULL_BOX.y0));
+  return { x: w / 2 - (s * (GULL_BOX.x0 + GULL_BOX.x1)) / 2, y: blank.y - (s * (GULL_BOX.y0 + GULL_BOX.y1)) / 2, s };
+}
+
+/** What gull() fills at a size of 1. */
+export const GULL_BOX = { x0: -0.72, x1: 0.62, y0: -0.48, y1: 0.5 };
+
 /** A herring gull in profile, standing, a ring on its leg (the Kommandatura's description: "the ringed one"). */
 function gull(g: CanvasRenderingContext2D, cx: number, cy: number, s: number, ink: string): void {
   g.save();
@@ -888,8 +899,8 @@ export function paintFace(g: CanvasRenderingContext2D, f: Face, slot: Slot): voi
   }
   if (f.emblem === 'gull') {
     // In the blank line of the poster.
-    const blank = lines.find((l) => !l.line.text);
-    if (blank) gull(g, w / 2, blank.y, Math.min(w * 0.8, blank.lh * 1.25), f.style === 'poster' && (f.bg ?? '').startsWith('#2') ? '#f3ead2' : '#2a2a2a');
+    const at = gullPlace(lines, w);
+    if (at) gull(g, at.x, at.y, at.s, f.style === 'poster' && (f.bg ?? '').startsWith('#2') ? '#f3ead2' : '#2a2a2a');
   }
   g.restore();
 }

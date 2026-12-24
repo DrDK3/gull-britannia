@@ -760,7 +760,7 @@ export const RECORD_BILLS: readonly Face[] = [
     h: 1.02,
     ppm: 270,
     art: [
-      { kind: 'block', x: 0, y: 0, w: 1, h: 0.235, ink: '#1b1b1b' },
+      { kind: 'block', x: 0, y: 0, w: 1, h: 0.28, ink: '#1b1b1b' },
       { kind: 'band', x: 0, y: 0.3, w: 1, h: 0.36, ink: '#e3c9bf' },
     ],
     lines: [
@@ -914,8 +914,10 @@ export const PREMIER_POSTERS: readonly Face[] = [
       { text: 'YEAR PLAN', size: 0.75, font: 'condensed', align: 'left' },
       { text: 'IN FOUR', size: 0.75, font: 'condensed', align: 'left' },
       { text: 'YEARS.', size: 0.75, font: 'condensed', align: 'left' },
-      { text: '', size: 1.4 },
-      { text: 'TEA BREAKS', size: 0.75, font: 'condensed', fg: GOLD, align: 'left' },
+      { text: '', size: 0.65 },
+      // (signs) On three rows: BREAKS ran on to the Premier's sleeve.
+      { text: 'TEA', size: 0.75, font: 'condensed', fg: GOLD, align: 'left' },
+      { text: 'BREAKS', size: 0.75, font: 'condensed', fg: GOLD, align: 'left' },
       { text: 'IN FULL.', size: 0.75, font: 'condensed', fg: GOLD, align: 'left' },
     ],
   },
