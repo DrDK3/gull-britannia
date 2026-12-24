@@ -7,13 +7,15 @@ const [url, out, ops = 'free'] = process.argv.slice(2);
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--headless=new'], executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium' });
-  const page = await browser.newPage({ viewport: { width: 320, height: 180 } });
-  await page.addInitScript(() => localStorage.setItem('gull-britannia.graphics.v1', JSON.stringify({ preset: 'balanced' })));
+  const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
+  await page.addInitScript(() => localStorage.setItem('gull-britannia.graphics.v1', JSON.stringify({ preset: 'balanced', cameraMotion: 0.5 })));
+  page.on('pageerror', (e) => console.log('[pageerror]', e.message));
   await page.goto(url);
   await page.waitForFunction(() => ['title', 'error'].includes(window.__gull?.game.state.screen), null, { timeout: 900000, polling: 250 });
   await page.evaluate(fs.readFileSync(path.join(__dirname, '../review4/helper.js'), 'utf8'));
   await page.evaluate(fs.readFileSync(path.join(__dirname, '../budget/probe.js'), 'utf8'));
   await page.evaluate(() => window.__budget.hold());
+  console.log('open');
   const done = new Set();
   for (const op of ops.split(',')) {
     const got = await page.evaluate((id) => {
