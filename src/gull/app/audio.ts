@@ -20,6 +20,7 @@ import { Engine } from './sound/fx/engine';
 import { FxStore } from './sound/fx/store';
 import { FX } from './sound/fx/index';
 import { BED_DEFS, texturesOf } from './sound/fx/beds';
+import { JET_TEX, type AirborneJet } from './sound/fx/jets';
 import type { Room } from './sound/fx/hall';
 import { FX_TRIM_DB } from './sound/fx/mix';
 export { FOLK_CAPTION } from './sound/music/player';
@@ -87,6 +88,8 @@ export class GameAudio {
       this.store.hold('fx', WARM_FX);
       for (const b of WARM_BEDS) this.store.warm('tex', texturesOf(b));
       this.store.warm('hall', ['hull', 'stone']);
+      // (jets5) Last of all, the aircraft: the first pass of any file is most of a minute off.
+      this.store.warm('tex', Object.values(JET_TEX));
       this.applyVolumes();
       this.player.attach({ ctx, bus: this.musicBus });
       // (the lead, O-78) The score has a short room of its own (music/room.ts); its tail is the hall the effects are
@@ -146,6 +149,15 @@ export class GameAudio {
     if (now - (this.captioned.get(name) ?? -1e9) < CAPTION_GAP) return;
     this.captioned.set(name, now);
     this.onCaption(r.caption);
+  }
+
+  /** (jets5) The aircraft of a low pass, every frame (engine.ts setAircraft), and the caption due with them, if one is. */
+  setAircraft(jets: readonly AirborneJet[], level: number, water: number, caption?: string): void {
+    // None at all is always heard (a file left from the pause menu takes its aircraft with it).
+    if (!this.engine || (jets.length && (!this.running || this.pausedNow))) return;
+    this.sync();
+    this.engine.setAircraft(jets, level, water);
+    if (caption) this.onCaption?.(caption);
   }
 
   // ------------------------------------------------------------------ beds

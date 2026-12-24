@@ -4,12 +4,10 @@
  * by their modes, whistles and horns as air through a pipe. Each made from a seed, so every take differs.
  */
 import type { FxDef } from '../bake';
-import { Delay, Reson, brown, buf, comb, filter, mixInto, normalise, pink, resonate, rmsOf, saturate, shape, soften, white, wander, type Buf, type Mode } from '../dsp';
+import { Delay, Reson, brown, buf, comb, filter, mixInto, normalise, pink, resonate, saturate, shape, soften, white, wander, type Buf, type Mode } from '../dsp';
 import { MATERIAL, grains, knock, type Material } from '../physical';
 import { between, near, type Rng } from '../rng';
 import { arc, ease, voice, type Formant } from '../voice';
-
-const C = 343;
 
 // ------------------------------------------------------------------ parts
 
@@ -145,61 +143,7 @@ function jetNoise(sr: number, r: Rng, dur: number, roar: (k: number) => number, 
   return out;
 }
 
-/**
- * Gull Britannia: (the lead, O-82; owner, 22 Dec 2026: "Jet noise needs to be louder") a jet brought forward. A take
- * is levelled to its target and then held under a peak (../bake.ts), and the jets never reached their targets: the
- * pass was asked for -10 LUFS and came out at -24, quieter than a helicopter's wash, because its peak was set by a
- * few dozen samples of crackle and its level by a rumble under 100 Hz that small speakers do not play and the ear
- * hardly counts. So the rumble under `JET_FLOOR_HZ` is taken off, and the sound is pressed against a ceiling `k`
- * times the level of its own loudest tenth of a second: the crackle is still there, as texture and no longer as
- * spikes. Measured (tests/gull/bandPlay.test.ts, at a -3 dBFS peak): the pass -10.7 to -11.9 LUFS, where it was -22.5
- * to -24.3; the approach -15 where it was -24; going away -17 where it was -26.
- */
-const JET_FLOOR_HZ = 110;
-function forward(b: Buf, sr: number, k = 2): Buf {
-  filter(b, sr, 'hp', JET_FLOOR_HZ, 0.7);
-  const win = Math.max(1, Math.round(sr * 0.1));
-  let top = 0;
-  for (let i = 0; i + win <= b.length; i += win >> 1) top = Math.max(top, rmsOf(b, i, i + win));
-  const ceil = k * top;
-  if (ceil > 0) for (let i = 0; i < b.length; i++) b[i] = ceil * Math.tanh(b[i]! / ceil);
-  return b;
-}
-
-// ------------------------------------------------------------------ the air: jets, rounds, missiles, helicopters
-
-/** The jets far up the river: a rumble and a thin whine, growing. */
-function jetApproach(sr: number, r: Rng): Buf {
-  const dur = 3.4;
-  const b = jetNoise(sr, r, dur, (k) => ease(k, 0, 0.6) * (1 - ease(k, 0.95, 1)), (k) => 0.6 * ease(k, 0.2, 0.8), () => 1.35, (k) => 400 + 500 * k);
-  return forward(flange(b, sr, (k) => 6 - 3 * k, 0.5), sr);
-}
-
-/** The pass: a tearing roar, the comb of its echo off the water sweeping, the whine dropping as they go by. */
-function jetPass(sr: number, r: Rng): Buf {
-  const dur = 3.5;
-  const v = between(r, 100, 120);
-  const mid = between(r, 0.28, 0.36);
-  // Passing at about 25 m: the line of sight's angle through the pass.
-  const cosAt = (k: number) => {
-    const x = (k - mid) * dur * v;
-    return -x / Math.hypot(x, 25);
-  };
-  const dop = (k: number) => 1 / (1 - (v / C) * cosAt(k));
-  const loud = (k: number) => {
-    const x = (k - mid) * dur * v;
-    return Math.min(1, 25 / Math.hypot(x, 25)) ** 0.8 * (1 - ease(k, 0.92, 1));
-  };
-  const b = jetNoise(sr, r, dur, loud, (k) => 0.9 * loud(k), dop, (k) => 600 + 4500 * loud(k) * (k < mid ? 1 : 0.6));
-  // Pressed harder than the others: close to, the roar is at the edge of tearing all the way through.
-  return forward(flange(b, sr, (k) => 0.3 + 4 * Math.abs(k - mid) * 2, 0.75), sr, 1.6);
-}
-
-/** Going away to sea: the rumble fades, duller as it goes. */
-function jetAway(sr: number, r: Rng): Buf {
-  const dur = 3.5;
-  return forward(jetNoise(sr, r, dur, (k) => (1 - ease(k, 0, 1)) * Math.min(1, k * 20), (k) => 0.3 * (1 - k), () => 0.72, (k) => 700 - 500 * k), sr);
-}
+// ------------------------------------------------------------------ the air: a jet's wash, rounds, missiles, helicopters (the jets themselves: ../jets.ts)
 
 /** Caught in the wash: a hard buffet of air, battering. */
 function buffet(sr: number, r: Rng, beat: number, low: number): Buf {
@@ -827,9 +771,6 @@ function morseTin(sr: number, r: Rng): Buf {
 
 export const MACHINE_FX: Record<string, FxDef> = {
   car_horn: { len: 0.7, takes: 4, loud: -16, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => carHorn(sr, r) },
-  jet_approach: { len: 3.4, takes: 3, sr: 22050, loud: -15, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => jetApproach(sr, r) },
-  jet_pass: { len: 3.5, takes: 3, sr: 22050, loud: -10, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => jetPass(sr, r) },
-  jet_away: { len: 3.5, takes: 3, sr: 16000, loud: -17, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => jetAway(sr, r) },
   jet_wash: { len: 1.2, takes: 3, sr: 22050, loud: -14, spread: { rate: 0.05, gain: 1 }, make: (sr, r) => buffet(sr, r, 0, 450) },
   heli_wash: { len: 1.2, takes: 3, sr: 22050, loud: -15, spread: { rate: 0.05, gain: 1 }, make: (sr, r) => buffet(sr, r, 12, 300) },
   jet_strike: { len: 2.2, takes: 3, loud: -14, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => jetStrike(sr, r) },

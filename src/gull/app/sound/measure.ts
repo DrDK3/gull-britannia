@@ -4,6 +4,7 @@
  * through the real master chain. Used by the sound board's "Measure" button and by tools/measure-sound.cjs. A row
  * fails on clipping (peak above −1 dBFS), on silence, or on a one-shot that sounds longer than its stated length.
  */
+import { Jets, type JetFrom } from '../../game/jets';
 import { bedsFor, type SceneState } from '../../game/soundscape';
 import { LOOPS, RECIPES } from './recipes';
 import { TRACKS } from './score';
@@ -192,6 +193,37 @@ async function heardShot(name: string, gainDb: number, label: string): Promise<M
 }
 
 /**
+ * (jets5) A low pass as heard from the Embankment's rail at the default volumes: the game's own flight, each aircraft
+ * by the engine's own rule (fx/jets.ts), laid out over the whole pass. The loudness is of the four seconds about the
+ * first aircraft's nearest, as the pass's own recording was once measured.
+ */
+async function heardPass(shape: string, from: JetFrom, label: string): Promise<Measured> {
+  const secs = 40;
+  const { ctx, engine } = offline(secs);
+  const jets = new Jets();
+  jets.reset('free', 11);
+  const flight = jets.begin({ t: 0, emit: () => undefined }, { shape, from });
+  const me = { e: -262, n: 420, h: 5.5 };
+  engine.listener = me;
+  engine.listenerYaw = Math.PI / 2;
+  let near = Infinity;
+  let at = 0;
+  for (let k = 1; k < secs * 60; k++) {
+    for (const m of jets.movers) Object.assign(m.prev, m.pose);
+    jets.step(1 / 60, { t: k / 60, waterLevel: 2, emit: () => undefined });
+    const list = flight.aircraft.filter((a) => !a.gone && a.mover.active).map((a) => ({ key: a.mover.id, at: a.mover.pose, vel: a.mover.vel, type: a.type.id }));
+    engine.setAircraft(list, 1, 2, k / 60);
+    const lead = list[0];
+    const d = lead ? Math.hypot(lead.at.e - me.e, lead.at.n - me.n) : Infinity;
+    if (d < near) [near, at] = [d, k / 60];
+  }
+  const all = chansOf(await ctx.startRendering());
+  const row = rowOf('heard', label, all.map((c) => c.subarray(Math.round((at - 2) * RATE), Math.round((at + 2) * RATE))), RATE);
+  row.dur = stats(all, RATE).last;
+  return row;
+}
+
+/**
  * (the lead, O-82) The folk ensemble as it is heard beside the bandstand: its third time round, through its knee and
  * at its level (music/player.ts scheduleFolk), the music's bus and the master chain, at the default volumes or with
  * every volume at full.
@@ -227,10 +259,8 @@ export async function measureAll(): Promise<{ rows: Measured[]; mixNodes: number
   for (const n of ['m4', 'm6']) rows.push(await music(n, 3));
   const m = await mix();
   rows.push(m.row);
-  // (the lead, O-82) As heard: the jets at their call sites' gains (game/jetsPlay.ts), a helicopter for scale, the band.
-  rows.push(await heardShot('jet_approach', -3, 'the jets coming, the last warning (default volumes)'));
-  rows.push(await heardShot('jet_pass', 0, 'the jets passing (default volumes)'));
-  rows.push(await heardShot('jet_away', -6, 'the jets going away (default volumes)'));
+  // (the lead, O-82) As heard: whole passes of the jets, a helicopter for scale, the band.
+  for (const [shape, from, what] of [['singleton', 'river', 'one jet'], ['vic', 'river', 'three jets'], ['vic of five', 'river', 'five jets'], ['vic of five', 'sea', 'five jets from the sea']] as const) rows.push(await heardPass(shape, from, `${what} passing the Embankment (default volumes)`));
   rows.push(await heardShot('heli_wash', 0, 'a helicopter’s wash, for scale (default volumes)'));
   rows.push(await heardBand(false));
   rows.push(await heardBand(true));

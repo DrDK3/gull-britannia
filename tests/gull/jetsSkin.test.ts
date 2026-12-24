@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { JET_TYPES, Jets, type JetTypeId } from '../../src/gull/game/jets';
+import { JETS_MOST, JET_TYPES, Jets, type JetTypeId } from '../../src/gull/game/jets';
 import { AIRCRAFT, GLOSS_METAL, JET_FAR_M, jetFar, jetModel, jetPoints } from '../../src/gull/view/jetModels';
 import { JetsView, METAL_ROUGH, jetMaterial } from '../../src/gull/view/jetsView';
 import { MARK_RED, MARK_WHITE } from '../../src/gull/view/skin';
@@ -233,7 +233,7 @@ describe('the jets’ markings', () => {
 });
 
 describe('what the jets cost', () => {
-  it('an aircraft is 7,000 triangles in two draws near to, and a plain one in one draw beyond JET_FAR_M', () => {
+  it('an aircraft is 7,000 triangles in two draws near to, with its shadow, and a plain one in one draw beyond JET_FAR_M', () => {
     for (const id of IDS) {
       // (The numbers with the most strokes in them.)
       for (const num of ['07', '86', '68', '48']) {
@@ -247,7 +247,7 @@ describe('what the jets cost', () => {
     new JetsView(new Jets()).group.traverse((o) => {
       if ((o as THREE.LOD).isLOD) lods.push(o as THREE.LOD);
     });
-    expect(lods.length).toBe(3);
+    expect(lods.length).toBe(JETS_MOST);
     for (const lod of lods) {
       expect(lod.levels.map((l) => l.distance)).toEqual([0, JET_FAR_M]);
       const draws = lod.levels.map((l) => {
@@ -255,7 +255,15 @@ describe('what the jets cost', () => {
         l.object.traverse((o) => (n += (o as THREE.Mesh).isMesh ? 1 : 0));
         return n;
       });
-      expect(draws).toEqual([2, 1]);
+      // (jets5) Near to, its shadow is the plain shape's, by a third mesh that the eye does not see.
+      expect(draws).toEqual([3, 1]);
+      const casts = lod.levels.map((l) => {
+        const out: THREE.Mesh[] = [];
+        l.object.traverse((o) => (o as THREE.Mesh).isMesh && o.castShadow && out.push(o as THREE.Mesh));
+        return out;
+      });
+      expect(casts.map((c) => c.length)).toEqual([1, 1]);
+      expect((casts[0]![0]!.material as THREE.Material).colorWrite).toBe(false);
       // Left out of the bake, every part of it.
       lod.traverse((o) => expect(o.name).toBe('jets'));
     }
@@ -265,12 +273,8 @@ describe('what the jets cost', () => {
     const jets = new Jets();
     const view = new JetsView(jets);
     jets.reset('free', 3);
-    let f = jets.begin({ t: 0, emit: () => undefined });
-    for (let i = 0; i < 40 && f.aircraft.length < 3; i++) {
-      jets.flight = undefined;
-      f = jets.begin({ t: 0, emit: () => undefined });
-    }
-    expect(f.aircraft.length).toBe(3);
+    const f = jets.begin({ t: 0, emit: () => undefined }, { shape: 'vic of five' });
+    expect(f.aircraft.length).toBe(JETS_MOST);
     for (const a of f.aircraft) a.mover.active = true;
     const lods: THREE.LOD[] = [];
     view.group.traverse((o) => {
@@ -283,7 +287,7 @@ describe('what the jets cost', () => {
       return [n(body!), n(glass!), n(far)];
     });
     let last = 0;
-    for (let frame = 1; frame <= 6; frame++) {
+    for (let frame = 1; frame <= 2 * JETS_MOST; frame++) {
       view.sync(1, (e, n, h, out) => (out ?? new THREE.Vector3()).set(e, h, -n), 0, 1 / 60);
       const done = parts().flatMap(([b, , p]) => [b!, p!]).filter((n) => n > 0).length;
       expect(done, `frame ${frame}`).toBe(last + 1);
