@@ -7,7 +7,7 @@ import { bitts, coil, deckLight, fairlead, horn, ladder, sidelightScreen } from 
 import { shade } from './fitOut';
 import { capstan, draughtMarks, drum, faces, halyard, hatch, hawseAnchor, shellScuttles, ventilator, wire } from './warGear';
 import { nearOnly } from './nearDetail';
-import { decking, guardRail, halfAt, painted, shell, wall, wheelhouseInside, type Opening } from './shipwright';
+import { decking, guardRail, halfAt, longHouse, longPlan, painted, plate, shell, strake, wall, wheelhouseInside, type Opening } from './shipwright';
 
 /**
  * Gull Britannia: (ships2) the River Dart Steamboat Company's motor vessels of June 1967, redrawn as ships: MV Dartmouth
@@ -138,52 +138,30 @@ export function rdsShell(kit: Kit, was: Hull, length: number, beam: number): Hul
   });
 }
 
-/** Points along the shell `drop` m under its rail, at the shell's own stations, `out` m off it square to its plan. */
-export function strake(h: Hull, side: number, drop: number, n: number, out: number, deep = 0.8): THREE.Vector3[] {
-  const pts = Array.from({ length: n + 1 }, (_, i) => {
-    const t = i / n - (0.62 * Math.sin((2 * Math.PI * i) / n)) / (2 * Math.PI);
-    const top = h.sheer(-h.length / 2 + t * h.length);
-    return h.along((top - drop + deep) / (top + deep), side, 0, t, t, 0)[0]!;
-  });
-  return pts.map((p, i) => {
-    const [a, b] = [pts[Math.max(0, i - 1)]!, pts[Math.min(n, i + 1)]!];
-    const l = Math.hypot(b.z - a.z, b.x - a.x) || 1;
-    return V(p.x + (side * out * Math.abs(b.z - a.z)) / l, p.y, p.z - (side * out * (b.x - a.x)) / l);
-  });
-}
-
-/** A flat polygon at height y, `t` thick, from its outline seen from above (starboard side forward to aft, then port aft to forward). */
-function plate(kit: Kit, outline: readonly (readonly [number, number])[], y: number, t: number, colour: number, edge: number): void {
-  const at = (q: readonly [number, number], yy: number) => V(q[0], yy, q[1]);
-  const mid = outline.reduce((a, q) => a + q[1], 0) / outline.length;
-  const n = outline.length;
-  const top: THREE.Vector3[][] = [];
-  const rim: THREE.Vector3[][] = [];
-  for (let i = 0; i < n; i++) {
-    const [a, b] = [outline[i]!, outline[(i + 1) % n]!];
-    top.push([at(b, y), at(a, y), V(0, y, mid)]);
-    rim.push([at(a, y - t), at(a, y), at(b, y), at(b, y - t)]);
-  }
-  faces(kit, top, colour, true);
-  faces(kit, rim, edge, true);
-}
-
 /** What stands for a passenger beyond her near distance: a coat and a head in the figure's own colours, and inside the figure near to. */
-const CORES = new Map<number, [number, number]>();
-function core(kit: Kit, x: number, y: number, z: number, seed: number): void {
-  let c = CORES.get(seed);
+const CORES = new Map<string, [number, number]>();
+export function core(kit: Kit, x: number, y: number, z: number, seed: number, yaw = 0, sitting = true): void {
+  let c = CORES.get(`${seed}${sitting}`);
   if (!c) {
-    const g = bakedPerson(seed, true);
+    const g = bakedPerson(seed, sitting);
     const [p, k] = [g.getAttribute('position'), g.getAttribute('color')];
     const mean = (a: number, b: number) => {
       const m = [0, 0, 0, 0];
       for (let i = 0; i < p.count; i++) if (p.getY(i) >= a && p.getY(i) < b) [k.getX(i), k.getY(i), k.getZ(i), 1].forEach((v, j) => (m[j] = m[j]! + v));
       return new THREE.Color(m[0]! / m[3]!, m[1]! / m[3]!, m[2]! / m[3]!).getHex(THREE.SRGBColorSpace);
     };
-    CORES.set(seed, (c = [mean(0.6, 1.0), mean(1.02, 1.4)]));
+    const up = sitting ? 0 : 0.42;
+    CORES.set(`${seed}${sitting}`, (c = [mean(0.6 + up, 1.0 + up), mean(1.02 + up, 1.9)]));
   }
-  kit.box(0.24, 0.42, 0.1, P, c[0], x, y + 0.72, z + 0.09);
-  kit.box(0.11, 0.13, 0.11, P, c[1], x, y + 1.1, z + 0.08);
+  const box = (w: number, h: number, d: number, colour: number, yy: number, zz: number) => kit.add(new THREE.BoxGeometry(w, h, d), P, colour, place(x + Math.sin(yaw) * zz, y + yy, z + Math.cos(yaw) * zz, yaw));
+  if (sitting) {
+    box(0.24, 0.42, 0.1, c[0], 0.72, 0.09);
+    box(0.11, 0.13, 0.11, c[1], 1.1, 0.08);
+  } else {
+    box(0.16, 0.85, 0.08, 0x2c2d33, 0.45, 0);
+    box(0.26, 0.5, 0.1, c[0], 1.14, 0);
+    box(0.11, 0.14, 0.11, c[1], 1.56, 0);
+  }
 }
 
 /** A slatted teak bench across her: `w` wide, its seat at 0.48 m, facing forward, on iron ends; and near to its slats. */
@@ -215,32 +193,18 @@ function saloon(kit: Kit, h: Hull, p: Plan): void {
   const [z0, z1] = [fz - fl / 2, fz + fl / 2];
   const hull = (z: number) => Math.min(was.deckHalf(z), halfAt(h, fy, z) - 0.05);
   const edge = (z: number) => Math.min(beam / 2 - 0.6, hull(z) - SALOON_IN);
-  const cut = 0.4;
-  const n = Math.max(3, Math.round((fl - cut) / 1.12));
-  const zs = Array.from({ length: n + 1 }, (_, i) => z0 + cut + ((z1 - z0 - cut) * i) / n);
-  // The plan, starboard side from the front's corner aft.
-  const front = edge(z0 + cut) * 0.7;
-  const side: [number, number][] = [[front, z0], ...zs.map((z): [number, number] => [edge(z), z])];
-  const [y0, y1] = [fy - 0.25, wy - 0.1];
-  const WHITE = K67.hullWhite;
-  const o = { frame: PANEL, deep: 0.07 };
+  const side = longPlan({ z0, z1, n: Math.max(3, Math.round((fl - 0.4) / 1.12)), cut: 0.4, edge });
   const light = (l: number, w = Math.min(0.78, l - 0.3)): Opening[] => [{ s: l / 2, sill: 1.05, w, h: 0.72, kind: 'glass' }];
-  for (let i = 0; i + 1 < side.length; i++) {
-    const [a, b] = [side[i]!, side[i + 1]!];
-    const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    // The front's cut corner is too narrow for a square light.
-    const open = i ? light(l) : light(l, Math.min(0.42, l - 0.16));
-    wall(kit, [b[0], b[1]], [a[0], a[1]], y0, y1, open, WHITE, o);
-    wall(kit, [-a[0], a[1]], [-b[0], b[1]], y0, y1, open, WHITE, o);
-  }
-  const fw = front * 2;
-  wall(kit, [front, z0], [-front, z0], y0, y1, [0.25, 0.75].map((f) => ({ s: fw * f, sill: 1.05, w: Math.min(0.85, fw * 0.4), h: 0.72, kind: 'glass' as const })), WHITE, o);
+  const fw = side[0]![0] * 2;
   const bw = edge(z1) * 2;
-  wall(kit, [-bw / 2, z1], [bw / 2, z1], y0, y1, [{ s: bw * 0.26, sill: 1.05, w: 0.7, h: 0.72, kind: 'glass' }, { s: bw / 2, sill: 0.3, w: 0.8, h: 1.7, kind: 'door', colour: PANEL }, { s: bw * 0.74, sill: 1.05, w: 0.7, h: 0.72, kind: 'glass' }], WHITE, o);
-  // The roof: laid canvas with a teak edge, over the walls by a hand.
-  const over = side.map(([x, z], i): [number, number] => [x + 0.1, i === 0 ? z - 0.1 : i === side.length - 1 ? z + 0.1 : z]);
-  const ring = [...over, ...over.map(([x, z]): [number, number] => [-x, z]).reverse()];
-  plate(kit, ring, wy, 0.1, 0xc9c4b4, PANEL);
+  // The roof is laid canvas with a teak edge, over the walls by a hand.
+  longHouse(kit, side, fy - 0.25, wy - 0.1, K67.hullWhite, {
+    // The front's cut corner is too narrow for a square light.
+    side: (l, i) => (i ? light(l) : light(l, Math.min(0.42, l - 0.16))),
+    front: [0.25, 0.75].map((f) => ({ s: fw * f, sill: 1.05, w: Math.min(0.85, fw * 0.4), h: 0.72, kind: 'glass' as const })),
+    back: [{ s: bw * 0.26, sill: 1.05, w: 0.7, h: 0.72, kind: 'glass' }, { s: bw / 2, sill: 0.3, w: 0.8, h: 1.7, kind: 'door', colour: PANEL }, { s: bw * 0.74, sill: 1.05, w: 0.7, h: 0.72, kind: 'glass' }],
+    frame: PANEL, roof: wy, roofColour: 0xc9c4b4, edge: PANEL,
+  });
   kit.drawing(() => {
     // The side door's step, a grab rail at the head of the lights, the canvas's laps, the rails of the flying bridge.
     for (const s of [-1, 1]) {
