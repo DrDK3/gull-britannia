@@ -561,12 +561,22 @@ export function rds1967(length: number, beam: number, seed: number, people = tru
     const rw = (beam - 1.4) / 2;
     for (const s of [-1, 1]) {
       rail(kit, [V(s * rw, wy, fz - fl / 2 + 0.7), V(s * rw, wy, fz + fl / 2 - 0.2)], 0.9, { spacing: 1.0, colour: K67.white, material: VMAT.paint, r: 0.03 });
-      for (const z of [-L / 2 + 1.0, L / 2 - 0.9]) fairlead(kit, s * Math.max(0.25, h.deckHalf(z) - 0.08), h.sheer(z), z, 0x9a9a92, 0, 0.3);
+      for (const z of [-L / 2 + 1.0, L / 2 - 0.9]) fairlead(kit, s * Math.max(0.25, h.half(z) - 0.05), h.sheer(z), z, 0x9a9a92, 0, 0.3); // (craft3) on the bulwark's rail: aft it was inside it, in the air
       if (big) anchor(kit, s * h.half(-L / 2 + 1.6), h.sheer(-L / 2 + 1.6) - 0.95, -L / 2 + 1.6, s, 0.55);
       sidelightScreen(kit, s * ((big ? 2.4 : 2.0) / 2 + 0.03), wy + 1.0, wz - 0.2, s);
     }
     for (const z of [-L / 2 + 1.7, L / 2 - 1.1]) bitts(kit, 0, h.deck(z), z, 0x2b2b2b, { yaw: Math.PI / 2, r: big ? 0.1 : 0.08, h: 0.38 });
     horn(kit, 0.45, wy + 1.95, wz - (big ? 0.9 : 0.7));
+    // (craft3) The benches' cast ends, one a foot in from each end of every bench: a leg under the seat from the deck and
+    // an upright behind it up the back (they stood on nothing).
+    for (let z = a0 + 0.6; z < a1 - 0.4; z += 1.3) for (const s of [-1, 1]) {
+      const x = s * (aw - 0.7);
+      const foot = h.deck(z) - 0.06;
+      kit.box(0.06, ay + 0.43 - foot, 0.3, VMAT.paint, 0x2f4438, x, (ay + 0.43 + foot) / 2, z);
+      kit.box(0.06, 0.46, 0.05, VMAT.paint, 0x2f4438, x, ay + 0.62, z + 0.165);
+    }
+    // (craft3) The awning's posts go down to the deck: they ended at the sheer's height, a foot inside the bulwark, in the air.
+    for (const s of [-1, 1]) for (let z = a0; z <= a1 + 0.01; z += (a1 - a0) / 3) kit.rod(V(s * aw, h.deck(z) - 0.12, z), V(s * aw, h.sheer(z) + 0.02, z), 0.03, VMAT.paint, K67.white, 5);
     // The valance: a strip of the awning's canvas along each side and across each end, hanging a hand under its edge.
     const vy = top - 0.1;
     for (const s of [-1, 1]) kit.box(0.02, 0.2, a1 - a0 + 0.3, VMAT.canvas, K67.awning, s * (aw + 0.1), vy, (a0 + a1) / 2);

@@ -2137,7 +2137,7 @@ export class GullGame {
         const wv = ws?.speed ?? 0;
         this.steamerView.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.elapsed, this.settings.reducedMotion, { e: Math.sin(wr) * wv, n: Math.cos(wr) * wv });
       }
-      this.trainsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.darkness() ?? 0, dt); // handoff: (trains)
+      this.trainsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.darkness() ?? 0, dt, v.camera.position); // handoff: (trains) (craft3: the eye, for the insides near to)
       if (playing && (this.settings.dropMarker || dropHelp)) {
         const pred = m.dropPrediction();
         // The plain ring (where a drop would land) only in flight, with something to drop, from 3 m or more: on a perch or
@@ -2167,7 +2167,7 @@ export class GullGame {
       // handoff: (sound) the wind and the rush of air are the soundscape's beds now (sound/driver.ts), not setWind.
       this.audio.listenerYaw = pose.yaw; // handoff: (sound) left and right follow the view.
     }
-    if (!m) this.trainsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), 0, dt); // handoff: (trains) under the title too
+    if (!m) this.trainsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), 0, dt, v.camera.position); // handoff: (trains) under the title too
     // (the lead, O-67) The Old Battery's gun stands as File 8 has it: put out of true by the gull, squared by Pichugin.
     if (this.dart?.batteryInside) traverseGun(this.dart.batteryInside, m instanceof Mission8 ? m.gunTurn : 0);
     this.sound.step(playing ? m : undefined, dt); // handoff: (sound)

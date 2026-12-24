@@ -325,3 +325,22 @@ far model; **E** for the marks, from §3's checklist and each model's Wikipedia 
   own list. **Low** on every hex, as before. Neighbours of the same model within 12 m do not wear the same paint.
 - **Finish by part:** chrome and glass take the light and keep the sky's mirror (roughness under 0.55), tyres,
   canvas and tilts are matt (`ROLE_FINISH`, `src/render/period/geom.ts`).
+
+## 12. The four that were left plain (agent `craft3`, 24 December 2026)
+
+The Land Rover, the milk float, the scooter and the motorcycle combination are drawn near to in
+`src/render/period/utility.ts`; each keeps its plain form beyond the near range and for the measure, so no solid moved.
+No new source was read for them: the shapes follow §3 and §4 above and general knowledge of the types (**A** for every
+dimension that is not in those tables).
+
+- **Land Rover** (4x4, short wheelbase, the canvas tilt): lamps in the grille panel behind a wire grille (they went
+  out to the wings in 1968, so in June 1967 they are still inboard), flat wings with cut-away arches, a two-pane
+  windscreen that folds, the spare on the bonnet, a galvanised bumper and cappings, rope lacing along the tilt. Medium.
+- **Milk float**: twelve bottles to a crate with foil caps in the colours of the milk (silver, gold, red), wooden
+  crates with metal corners two high, a battery box each side under the deck, a bench for one. Medium for the type.
+- **Scooter**: the pressed legshield edged in alloy, runners on the floor, engine cowls bulging each side, a carrier
+  behind the dual seat, ten-inch wheels. Medium.
+- **Combination**: a single-cylinder engine in a cradle frame, telescopic forks, wire wheels, a dual seat; the
+  sidecar's boat-shaped body rides on a tube chassis fixed to the frame at three points, its own mudguard and wheel
+  outboard, a small screen and a red trimmed seat. Medium.
+- No maker's name, badge or model name is drawn on any of them.

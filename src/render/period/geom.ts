@@ -226,6 +226,11 @@ export class Kit {
     this.box(role, w, h, l, x, y, zNose, colour);
   }
 
+  /** Gull Britannia: (craft3) a box each side of `x0` at ±x (a crate's two walls). */
+  pairAt(role: Role, w: number, h: number, l: number, x: number, x0: number, y: number, zNose: number, colour?: number): void {
+    for (const s of [-1, 1]) this.box(role, w, h, l, x0 + s * x, y, zNose, colour);
+  }
+
   /** A cylinder along an axis. */
   cyl(role: Role, r0: number, r1: number, len: number, axis: 'x' | 'y' | 'z', x: number, y: number, zNose: number, seg = 8, colour?: number): void {
     const g = new THREE.CylinderGeometry(r0, r1, len, this.far ? Math.max(4, Math.round(seg / 2)) : seg, 1);
@@ -283,7 +288,8 @@ export class Kit {
     this.as('draw', () => this.wheelForm(zNose, r, x, width, hub, disc));
   }
 
-  private wheelForm(zNose: number, r: number, x: number, width: number, hub: boolean, disc?: number | 'body'): void {
+  /** Gull Britannia: (craft3) the drawn wheel alone: for a form that is drawn only (its plain form measures its own wheels). */
+  wheelForm(zNose: number, r: number, x: number, width: number, hub: boolean, disc?: number | 'body'): void {
     if (this.far) {
       // Gull Britannia (agent closeup): 16 sides near (8 far), so that a wheel at kerb height is round, not a hexagon.
       this.cyl('tyre', r, r, width, 'x', x, r, zNose, 16);
@@ -339,15 +345,15 @@ export class Kit {
    * A black number plate with silver characters, facing forward (front) or back: the characters are a row of small
    * blocks (legible as a plate at any distance the game sees it from; no real mark is spelt).
    */
-  plate(zNose: number, y: number, front: boolean, w = 0.52, h = 0.11, chars = 6): void {
+  plate(zNose: number, y: number, front: boolean, w = 0.52, h = 0.11, chars = 6, x = 0): void {
     const dz = front ? -0.012 : 0.012;
-    this.box('plate', w, h, 0.02, 0, y, zNose);
+    this.box('plate', w, h, 0.02, x, y, zNose);
     if (this.far) return;
     const cw = (w - 0.06) / (chars + 1);
     for (let i = 0; i < chars; i++) {
       // A gap between the letters and the numbers, as on a plate.
       const gap = i >= chars / 2 ? cw : 0;
-      this.box('chrome', cw * 0.62, h * 0.62, 0.012, -w / 2 + 0.03 + cw * (i + 0.5) + gap, y, zNose + dz);
+      this.box('chrome', cw * 0.62, h * 0.62, 0.012, x - w / 2 + 0.03 + cw * (i + 0.5) + gap, y, zNose + dz);
     }
   }
 

@@ -103,6 +103,10 @@ let ensignGeo: THREE.PlaneGeometry | undefined;
  */
 function ensign(group: THREE.Group, kit: Kit, x: number, y: number, z: number, white = false): void {
   kit.rod(V(x, y, z), V(x, y + 1.3, z + 0.25), 0.02, VMAT.paint, C.wood, 6);
+  // Gull Britannia: (craft3) the socket it stands in: a post up from the deck, drawing only.
+  kit.drawing(() => {
+    kit.box(0.09, 1.1, 0.1, VMAT.paint, C.wood, x, y - 0.42, z + 0.012);
+  });
   if (!ensignGeo) {
     ensignGeo = new THREE.PlaneGeometry(0.8, 0.4);
     // Hoist (the canton side, u = 0) at the pivot, the fly along +x.

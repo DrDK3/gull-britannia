@@ -3,7 +3,8 @@ import { Kit, VMAT, cabin, hull, place } from './vessels';
 import { flagDroop, vaneYaw, windexGeometry } from './vane';
 import { flagSwing, trueWindAt, type WindAt } from './flagMotion';
 // Gull Britannia: the moored fleet of June 1967 (src/render/afloat/fleet1967.ts).
-import { VARIANTS_1967, burgeeGeometry, ensignGeometry, type EnsignAt } from './afloat/fleet1967';
+import { VARIANTS_1967, burgeeGeometry, ensignGeometry, type EnsignAt, type MooredDeck } from './afloat/fleet1967';
+import { DECK_NEAR_M } from './afloat/moorDecks'; // Gull Britannia: (craft3) the decks' gear, close to
 import { berthType } from '../gull/game/fleet67'; // Gull Britannia (agent afloat2): the berths' pick, as the bake's
 // Gull Britannia (agent water2): where each hull meets the water (src/render/afloat/skirt.ts).
 import { ContactSkirts } from './afloat/skirt';
@@ -31,7 +32,7 @@ export interface BoatSlot {
 /** Gull Britannia (agent afloat2): a variant as drawn: near model, far-off model, masthead (for the vane), tone. */
 interface Drawn {
   kind: 'yacht' | 'motor';
-  make: () => THREE.Group;
+  make: (drawn?: boolean) => THREE.Group;
   far: () => THREE.BufferGeometry;
   top?: { y: number; z: number };
   tone?: number;
@@ -169,9 +170,9 @@ export class BerthedFleet {
    * culled on her own. Per variant: [batch, geometry] of each near part, and of her far model.
    */
   private readonly batches: THREE.BatchedMesh[] = [];
-  private readonly geos: { near: [number, number][]; far: [number, number] }[] = [];
+  private readonly geos: { near: [number, number][]; far: [number, number]; deck?: [number, number] }[] = [];
   /** Per slot: her variant, her instances (near parts, far model), and how she is drawn now (0 not, 1 near, 2 far). */
-  private readonly inst: ({ v: number; near: [number, number][]; far: [number, number]; state: 0 | 1 | 2 } | undefined)[] = [];
+  private readonly inst: ({ v: number; near: [number, number][]; far: [number, number]; state: 0 | 1 | 2; deck?: [number, number]; decked: boolean } | undefined)[] = [];
   /** The sloops' masthead vanes (near ones only), pointing into the wind. */
   private readonly vanes: THREE.InstancedMesh;
   private readonly lastCam = new THREE.Vector3(Infinity, 0, 0);
@@ -208,20 +209,23 @@ export class BerthedFleet {
     // Gull Britannia: in 1967 the period's wooden boats, a burgee at the masthead instead of a windex.
     this.variants = era === '1967' ? VARIANTS_1967 : VARIANTS.map((v) => ({ ...v, far: () => farModel(v.kind), top: v.kind === 'yacht' ? MAST_TOP : undefined }));
     // Every variant's parts by material, then one batch per material.
-    const byMat = new Map<THREE.Material, { geo: THREE.BufferGeometry; v: number; far: boolean }[]>();
-    const put = (mat: THREE.Material, geo: THREE.BufferGeometry, v: number, far: boolean) => {
+    const byMat = new Map<THREE.Material, { geo: THREE.BufferGeometry; v: number; far: boolean; deck?: boolean }[]>();
+    const put = (mat: THREE.Material, geo: THREE.BufferGeometry, v: number, far: boolean, deck = false) => {
       let list = byMat.get(mat);
       if (!list) byMat.set(mat, (list = []));
-      list.push({ geo, v, far });
+      list.push({ geo, v, far, deck });
     };
     this.variants.forEach((d, v) => {
-      const model = d.make();
+      const model = d.make(true);
       this.ensignAt[v] = model.userData.ensign as EnsignAt | undefined;
       for (const c of model.children) {
         const m = c as THREE.Mesh;
         put(m.material as THREE.Material, m.geometry, v, false);
       }
       put(VMAT.paint, d.far(), v, true);
+      // Gull Britannia: (craft3) her deck's gear, a third instance in the paint's batch: no draw more.
+      const deck = model.userData.deck as MooredDeck | undefined;
+      if (deck) put(VMAT.paint, deck(), v, false, true);
       this.geos.push({ near: [], far: [-1, -1] });
     });
     for (const [mat, list] of byMat) {
@@ -237,7 +241,7 @@ export class BerthedFleet {
       });
       const verts = geos.reduce((t, g) => t + g.getAttribute('position').count, 0);
       // Each boat draws one of her variant's geometries on this material near, or her far model.
-      const batch = new THREE.BatchedMesh(capacity * (list.some((x) => x.far) ? 2 : 1), verts, 0, mat);
+      const batch = new THREE.BatchedMesh(capacity * (1 + (list.some((x) => x.far) ? 1 : 0) + (list.some((x) => x.deck) ? 1 : 0)), verts, 0, mat);
       batch.name = `berthed-${this.batches.length}`;
       batch.frustumCulled = false;
       batch.sortObjects = false;
@@ -249,6 +253,7 @@ export class BerthedFleet {
         const id = batch.addGeometry(g);
         const x = list[k]!;
         if (x.far) this.geos[x.v]!.far = [b, id];
+        else if (x.deck) this.geos[x.v]!.deck = [b, id];
         else this.geos[x.v]!.near.push([b, id]);
       });
       this.batches.push(batch);
@@ -287,7 +292,7 @@ export class BerthedFleet {
   private instancesFor(i: number, v: number): NonNullable<BerthedFleet['inst'][number]> {
     const o = this.inst[i];
     if (o && o.v === v) return o;
-    if (o) for (const [b, id] of [...o.near, o.far]) this.batches[b]!.deleteInstance(id);
+    if (o) for (const [b, id] of [...o.near, o.far, ...(o.deck ? [o.deck] : [])]) this.batches[b]!.deleteInstance(id);
     const g = this.geos[v]!;
     const add = ([b, geo]: [number, number]): [number, number] => {
       const batch = this.batches[b]!;
@@ -295,7 +300,7 @@ export class BerthedFleet {
       batch.setVisibleAt(id, false);
       return [b, id];
     };
-    const n = { v, near: g.near.map(add), far: add(g.far), state: 0 as const };
+    const n = { v, near: g.near.map(add), far: add(g.far), state: 0 as const, deck: g.deck && add(g.deck), decked: false };
     this.inst[i] = n;
     return n;
   }
@@ -375,6 +380,12 @@ export class BerthedFleet {
         this.batches[it.far[0]]!.setVisibleAt(it.far[1], state === 2);
         it.state = state;
       }
+      // Gull Britannia: (craft3) her deck's gear, to a gull that has come down among them.
+      const decked = state === 1 && d2 < DECK_NEAR_M * DECK_NEAR_M;
+      if (it.deck && decked !== it.decked) {
+        this.batches[it.deck[0]]!.setVisibleAt(it.deck[1], decked);
+        it.decked = decked;
+      }
       if (state === 0) continue;
       q.setFromAxisAngle(up, -s.heading);
       pos.set(s.e, 0, -s.n);
@@ -386,6 +397,7 @@ export class BerthedFleet {
       if (d2 < s2) this.skirts.add(ms.compose(pos, q, one), s.length * 0.86, s.length * (s.kind === 'yacht' ? 0.29 : 0.31), d.tone ?? 0.7);
       if (state === 1) {
         for (const [b, id] of it.near) this.batches[b]!.setMatrixAt(id, m);
+        if (it.deck && decked) this.batches[it.deck[0]]!.setMatrixAt(it.deck[1], m);
         if (d.top) {
           top.set(0, d.top.y, d.top.z).applyMatrix4(m);
           this.vanes.setMatrixAt(vaneCount++, mv.compose(top, qv, one));

@@ -90,6 +90,18 @@ export function horn(kit: Kit, x: number, y: number, z: number, colour = 0xd9d5c
   kit.box(0.05, 0.16, 0.05, VMAT.paint, colour, x, y - 0.1, z + 0.12);
 }
 
+/**
+ * (craft3) What a lifebuoy hangs on where there is no rail or wall behind it: a post from the deck (`foot`) up behind
+ * the ring at (x, y, z), a bar across it and two hooks over the ring, `side` ±1 the way it faces.
+ */
+export function buoyStand(kit: Kit, x: number, y: number, z: number, side: number, foot: number, colour = 0xd9d4c6): void {
+  const back = x - side * 0.1;
+  kit.rod(V(back, foot - 0.03, z), V(back, y + 0.42, z), 0.03, VMAT.paint, colour, 6);
+  kit.box(0.04, 0.05, 0.62, VMAT.paint, colour, back, y + 0.24, z);
+  kit.box(0.04, 0.05, 0.62, VMAT.paint, colour, back, y - 0.24, z);
+  for (const d of [-0.2, 0.2]) kit.box(0.16, 0.03, 0.03, VMAT.paint, colour, x - side * 0.03, y + 0.24, z + d);
+}
+
 /** A deck light (a lamp in a cage) on a wall or post at (x, y, z). */
 export function deckLight(kit: Kit, x: number, y: number, z: number, colour = 0x2b2d30): void {
   kit.add(new THREE.CylinderGeometry(0.07, 0.09, 0.14, 6), VMAT.paint, colour, place(x, y, z));
