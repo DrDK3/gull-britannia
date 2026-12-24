@@ -108,6 +108,7 @@ if (process.env.VIEWS) {
     }, op);
     for (const name of names.filter((k) => (V[k].op || 'free') === op)) {
       const v = { ...V[name], thing: V[name].thing?.() };
+      if (v.run) await page.evaluate((n) => window.S.run(n), v.run * 60); // (ships2) this many seconds of the file first
       const where = await page.evaluate((o) => {
         const g = window.__gull.game;
         const w = g.mission.world;

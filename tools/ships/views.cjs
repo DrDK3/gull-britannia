@@ -36,5 +36,8 @@ module.exports = ({ lying }) => {
   either('coaster', L('coaster on'), 80);
   either('kcastle', L('PS Kingswear Castle'), 70);
   either('duke', M('steamer', 'ferry'), 90);
+  // (ships2) The last, since the file is run on for them: the Duke on her round, four minutes in.
+  V.dukeway_bow = { ...M('steamer', 'ferry'), run: 240, eye: [38, 16, 8], at: [12, 0, 1] };
+  V.dukeway_side = { ...M('steamer', 'ferry'), eye: [6, 40, 14], at: [-6, 0, 1] };
   return V;
 };
