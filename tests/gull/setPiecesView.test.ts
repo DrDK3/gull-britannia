@@ -118,6 +118,33 @@ describe('the set pieces of Files 4 to 6', () => {
     expect(o.getObjectByName('splats')!.children.length).toBe(1);
   });
 
+  it('the staff car is the street fleet’s coachwork, inside the solid its mission gives it (review 10, B-10)', () => {
+    const o = buildM5Prop(prop('staff_car'));
+    const ms = meshes(o);
+    expect(ms.map((m) => m.name).sort()).toEqual(['car', 'pennant']);
+    for (const m of ms) expect(finite(m.geometry)).toBe(true);
+    const car = ms.find((m) => m.name === 'car')!;
+    // A street car has 4,000 triangles and more; the wedge it replaces had 608.
+    expect(car.geometry.getAttribute('position').count / 3).toBeGreaterThan(4000);
+    // The mission's box (src/gull/game/m5.ts): 0.9 m either side, 2.3 m fore and aft, 1.5 m high: the roof is its top.
+    const box = new THREE.Box3().setFromObject(car);
+    expect(box.max.y).toBeCloseTo(1.5, 3);
+    expect(box.min.y).toBeGreaterThan(-0.01);
+    expect(Math.max(-box.min.x, box.max.x)).toBeLessThan(0.9);
+    expect(Math.max(-box.min.z, box.max.z)).toBeLessThan(2.3);
+    // Black paint, and bright metal about it: no part is left the fleet's unpainted white.
+    const col = car.geometry.getAttribute('color');
+    let dark = 0;
+    for (let i = 0; i < col.count; i++) if (col.getX(i) + col.getY(i) + col.getZ(i) < 0.12) dark++;
+    expect(dark / col.count).toBeGreaterThan(0.3);
+    // The pennant stands on the wing, not in the air: its staff's foot is in the body.
+    const flag = new THREE.Box3().setFromObject(ms.find((m) => m.name === 'pennant')!);
+    const ray = new THREE.Raycaster(new THREE.Vector3(0.62, 5, -1.7), new THREE.Vector3(0, -1, 0));
+    const wing = ray.intersectObject(car)[0]!.point.y;
+    expect(flag.min.y).toBeLessThan(wing);
+    expect(flag.min.y).toBeGreaterThan(wing - 0.1);
+  });
+
   it('the halt and the 07.05 are drawn whole: a platform, a three-car unit', () => {
     const h = buildM5Prop(prop('halt'));
     const hb = new THREE.Box3().setFromObject(h);

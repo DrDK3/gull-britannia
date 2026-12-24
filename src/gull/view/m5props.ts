@@ -27,6 +27,8 @@ import { flagSwing } from '../../render/flagMotion';
 import { flagDroop, flagYaw, hangFlag } from '../../render/vane';
 import { harbourEnsign } from '../../render/occupationEnsigns';
 import { markSolid, nearOnly } from '../../render/afloat/nearDetail';
+import { mergeParts, paintMaterial } from '../../render/period/geom';
+import { PERIOD_PAINT, vehicleParts } from '../../render/period/vehicles';
 
 export const M5_PROPS = new Set(['floating_bridge', 'kulik_net', 'dachshund', 'paddle_steamer', 'staff_car', 'ferry_gate', 'halt', 'dmu']);
 
@@ -257,6 +259,8 @@ function makeMats() {
     lead: M(0x8e2219, 0.6),
     black: M(0x141516, 0.4),
     iron: M(0x2b2d30, 0.5),
+    // (review 10) The staff car's coachwork, in the street fleet's material (paint, chrome and glass by `aFinish`).
+    coach: paintMaterial(),
     net: new THREE.MeshStandardMaterial({ color: 0x5c5340, roughness: 0.9, wireframe: true }),
   });
 }
@@ -952,37 +956,33 @@ function steamerGear(m: Mesher, half: (t: number) => number, L: number): void {
   }
 }
 
-/** The Marshal's staff car: a long black saloon on whitewall tyres, chrome, a pennant on the wing. */
+/** The top of the solid the mission gives the staff car (src/gull/game/m5.ts): a gull stands on its roof. */
+const CAR_TOP = 1.5;
+
+/**
+ * The Marshal's staff car: a long black saloon, chrome, a pennant on the wing. (review 10, B-10) It was a wedge of 608
+ * triangles with one window a side, parked beside File 5's start among street cars of 4,000 and more: it is now the
+ * street fleet's own coachwork, its stately saloon of the 1950s (generic to its type: no maker's mark) in black, in
+ * the fleet's material (chrome and glass that take the light). Drawn 7 per cent under size, so that its roof is the
+ * top of the mission's solid and nothing of it is outside that box.
+ */
 function buildCar(g: THREE.Group): void {
+  const geo = mergeParts(
+    vehicleParts('rover', false).map((p) => (p.role === 'body' ? { ...p, colour: PERIOD_PAINT.black } : p)),
+    true,
+    true,
+  );
+  const k = CAR_TOP / geo.boundingBox!.max.y;
+  geo.scale(k, k, k);
+  const car = new THREE.Mesh(geo, MAT().coach);
+  car.name = 'car';
+  car.castShadow = car.receiveShadow = true;
+  g.add(car);
+  // The pennant, on a chromed staff on the near-side wing.
   const m = new Mesher();
-  const body = new THREE.Shape();
-  body.moveTo(-2.3, 0.3);
-  body.lineTo(2.3, 0.3);
-  body.lineTo(2.35, 0.75);
-  body.lineTo(1.4, 0.9);
-  body.lineTo(0.9, 1.45);
-  body.lineTo(-0.9, 1.5);
-  body.lineTo(-1.5, 0.95);
-  body.lineTo(-2.3, 0.85);
-  body.closePath();
-  m.add(new THREE.ExtrudeGeometry(body, { depth: 1.7, bevelEnabled: false }).translate(0, 0, -0.85).rotateY(Math.PI / 2), C.black);
-  for (const s of [-1, 1]) m.box(C.glass, 0.02, 0.4, 1.6, s * 0.86, 1.18, 0.05);
-  m.box(C.glass, 1.5, 0.4, 0.02, 0, 1.18, -0.95);
-  for (const [x, z] of [
-    [-0.8, -1.45],
-    [0.8, -1.45],
-    [-0.8, 1.45],
-    [0.8, 1.45],
-  ] as const) {
-    m.add(new THREE.CylinderGeometry(0.34, 0.34, 0.22, 16).rotateZ(Math.PI / 2).translate(x, 0.34, z), C.black);
-    m.add(new THREE.CylinderGeometry(0.2, 0.2, 0.23, 14).rotateZ(Math.PI / 2).translate(x, 0.34, z), C.paint);
-  }
-  m.box(0xb9bbb6, 1.7, 0.12, 0.08, 0, 0.45, -2.33);
-  m.box(0xb9bbb6, 1.7, 0.12, 0.08, 0, 0.45, 2.33);
-  m.box(0x8a8c88, 0.9, 0.3, 0.05, 0, 0.62, -2.35);
-  m.post(0xb9bbb6, 0.01, 0.01, 0.9, 1.4, 0.75, -2.1, 4);
-  m.box(C.red, 0.01, 0.16, 0.26, 0.75, 1.3, -1.98);
-  g.add(meshOf(m.build(), MAT().paint, 'car'));
+  m.post(0xb9bbb6, 0.01, 0.01, 0.8, 1.24, 0.62, -1.7, 4);
+  m.box(C.red, 0.01, 0.16, 0.26, 0.62, 1.15, -1.57);
+  g.add(meshOf(m.build(), MAT().paint, 'pennant'));
 }
 
 /** The Kingswear gate: white posts, a white lattice gate folded back along the road, a red disc on it. */
