@@ -173,11 +173,10 @@ export function limb(x: number, joint: number, rings: readonly LimbRing[], seg: 
   const rows: P3[][] = [];
   const sq = o.sq ?? 2;
   const angles = evenly(seg);
-  const reach = joint - low[0];
   const ring = (y: number, rx: number, rz: number, dx = 0, dz = 0) => angles.map((a): P3 => {
     const [px, pz] = round(a, sq);
-    // `slope`: deeper on the side of the body than outboard, most at the joint and gone a third of the way down.
-    const egg = 1 - (o.slope ?? 0) * sign(x) * px * (1 - ease(0, reach / 3, joint - y));
+    // `slope`: deeper on the side of the body than outboard, most at the joint and gone SHOULDER_M below it.
+    const egg = 1 - (o.slope ?? 0) * sign(x) * px * (1 - ease(0, SHOULDER_M, joint - y));
     return [x + dx + px * rx, y, (o.z ?? 0) + dz + pz * rz * egg];
   });
   // Going up: the end first (closed by half an egg, or turned in as a cuff or a trouser's hem is), then the rings.
@@ -200,6 +199,9 @@ export function limb(x: number, joint: number, rings: readonly LimbRing[], seg: 
   }
   return skinOver(rows);
 }
+
+/** How far below the joint a shoulder's own shape goes (m). */
+const SHOULDER_M = 0.17;
 
 /** A band laid on a surface along a path of (angle, height) on it: a sling, a strap. Closed underneath by its own edges. */
 export function strap(s: Surface, path: readonly (readonly [a: number, y: number])[], width: number, thick = 0.004): THREE.BufferGeometry {
@@ -440,7 +442,7 @@ export function shoe(s: Shoe, seg: number): THREE.BufferGeometry {
     [1, 0.1, 0.24, 0.29],
   ];
   const angles = evenly(seg);
-  const rows = cuts.map(([t, half, low, high]) => {
+  const rows = (seg < 7 ? cuts.filter((_, i) => i !== 7 && i !== 3 && i !== 1) : cuts).map(([t, half, low, high]) => {
     const y0 = low > 0.9 ? s.block : low * s.high * 0.3;
     const y1 = high * s.high;
     return angles.map((a): P3 => {
@@ -499,4 +501,174 @@ export function hand(x: number, wrist: number, z: number, side: number, k = 1, f
   }
   tube([[-0.001, 0.014, -0.02, 0.0115, 0.013], [-0.007, 0.042, -0.046, 0.0105, 0.0125], [-0.011, 0.072, -0.058, 0.0085, 0.0095], [-0.012, 0.082, -0.06, 0, 0]], fingers ? 5 : 4);
   return out;
+}
+
+/** Hairlines (heads up from the chin) round the head from the front to the back. */
+export const SHORT: Hair['line'] = [[0, 0.845], [0.45, 0.86], [0.75, 0.83], [0.98, 0.72], [1.2, 0.6], [1.32, 0.5], [1.45, 0.52], [1.55, 0.685], [1.85, 0.66], [2.1, 0.45], [2.5, 0.3], [PI, 0.25]];
+export const SET: Hair['line'] = [[0, 0.835], [0.4, 0.83], [0.75, 0.74], [1.0, 0.52], [1.2, 0.36], [1.6, 0.31], [2.2, 0.24], [PI, 0.22]];
+export const SCARF: Hair['line'] = [[0, 0.8], [0.5, 0.78], [0.8, 0.66], [1.0, 0.42], [1.15, 0.2], [1.4, 0.1], [1.9, 0.05], [2.5, 0.02], [PI, 0.02]];
+export const HAIR_COLUMNS = bothSides([0, 0.32, 0.6, 0.85, 1.08, 1.32, 1.48, 1.6, 1.9, 2.25, 2.7, PI]);
+export const shortThick = (_a: number, v: number) => 0.026 + 0.008 * ease(0.6, 0.95, v);
+/** A set of 1967: fullest over the crown and the back, turned under at the ends. */
+export const setThick = (a: number, v: number) => 0.06 + 0.075 * ease(0.45, 0.95, v) + 0.035 * ease(1.2, 2.6, abs(a)) * ease(0.2, 0.6, v);
+
+// ------------------------------------------------------------------ hats
+
+/** The street's head: 1.68 m to the crown. The cast's is the same head, a little larger (src/gull/view/figures.ts). */
+export const STREET_HEAD: Head = { chin: 1.466, crown: 1.682, z: 0.002 };
+
+/** Something cut for the street's head, for another: every head is the same shape, larger or wider. */
+export function fitted(g: THREE.BufferGeometry, h: Head): THREE.BufferGeometry {
+  const k = (h.crown - h.chin) / (STREET_HEAD.crown - STREET_HEAD.chin);
+  return g.translate(0, -STREET_HEAD.crown, -STREET_HEAD.z!).scale(k * (h.width ?? 1), k, k).translate(0, h.crown, h.z ?? 0);
+}
+
+/**
+ * What hats are made of, cut for the street's head (`fitted` for another's): sizes are how far outside the head they
+ * stand at the line a hat sits on. `round`: how many sides.
+ */
+export function hatter(fine: boolean, round = fine ? 16 : 8) {
+  const seg = evenly(round);
+  /** The head's own section at that line, `grow` outside it: [_, half, front, back, z]. */
+  const ring = hatRing(STREET_HEAD, 0.86);
+  /** A turned hat: rings of height, growth beyond the head's own line there, a shift in z, and growth fore and aft. */
+  const turned = (rows: readonly (readonly [y: number, grow: number, dz?: number, growZ?: number])[], o: { tilt?: number; closed?: boolean } = {}) => {
+    const rs = rows.map(([y, grow, dz, growZ]) => {
+      const [, half, front, back, z] = ring(grow, dz, growZ);
+      const s = through([[y, half, front, back, z], [y + 1, half, front, back, z]]);
+      return seg.map((a) => s(a, y));
+    });
+    if (o.closed !== false) {
+      const last = rows[rows.length - 1]!;
+      rs.push(seg.map((): P3 => [0, last[0] + 0.004, (last[2] ?? 0) + 0.002]));
+    }
+    const g = skinOver(rs);
+    return o.tilt ? tip(g, o.tilt) : g;
+  };
+  /** Turned about the middle of the head, so that a cap pushed back still sits on it. */
+  const tip = (g: THREE.BufferGeometry, by: number) => g.translate(0, -1.59, -0.004).rotateX(by).translate(0, 1.59, 0.004);
+  /** A peak: a crescent out from the band's front, dipping as it goes, with an upper side and an under one. */
+  const peak = (y: number, reach: number, drop: number, grow: number, spread = 1.05) => {
+    const [, half, front, , z] = ring(grow);
+    const n = fine ? 9 : 4;
+    const rows: P3[][] = [[], [], [], []];
+    for (let i = 0; i <= n; i++) {
+      const a = (i / n - 0.5) * 2 * spread;
+      const e = Math.cos((a / spread) * (PI / 2));
+      const from: P3 = [sin(a) * half, y, z! - cos(a) * front];
+      const to = (dy: number): P3 => [sin(a) * (half + 0.012 * e), y - drop * e + dy, z! - cos(a) * front - reach * e];
+      rows[0]!.push([from[0], from[1] - 0.004, from[2]]);
+      rows[1]!.push(to(-0.004));
+      rows[2]!.push(to(0.001));
+      rows[3]!.push([from[0], from[1] + 0.004, from[2] - 0.001]);
+    }
+    return skinOver(rows, false);
+  };
+  /** A brim: a flat ring round a hat, down a little fore and aft and up at the sides. */
+  const brim = (y: number, out: number, grow: number, curl = 0.012) => {
+    const [, half, front, back, z] = ring(grow);
+    const at = (d: number, dy: number) => seg.map((a): P3 => {
+      const [x, zz] = [sin(a) * (half + d), z! - cos(a) * ((cos(a) > 0 ? front : back) + d * 1.06)];
+      return [x, y + dy + curl * (d / out) * (abs(sin(a)) ** 2 * 1.6 - 0.6), zz];
+    });
+    return skinOver([at(-0.004, -0.004), at(out, -0.003), at(out + 0.001, 0.002), at(-0.004, 0.004)]);
+  };
+  /** The ranks' side cap: a folded boat of cloth open along its crown, the flap turned up round it, and a lozenge on its front. */
+  const sideCap = (): [crown: THREE.BufferGeometry, flap: THREE.BufferGeometry, badge: THREE.BufferGeometry] => {
+    const boat = (y: number, half: number, long: number, rise: number) => seg.map((a): P3 => {
+      const l = cos(a);
+      return [sin(a) * half, y + rise * l * l, 0.004 - l * long];
+    });
+    const [, half, front, back] = ring(0);
+    const long = (front + back) / 2;
+    const crown = skinOver([boat(1.66, half + 0.012, long + 0.013, 0.0), boat(1.7, half + 0.003, long + 0.02, 0.006), boat(1.727, half * 0.5, long + 0.012, 0.012), boat(1.738, 0.009, long - 0.004, 0.01), boat(1.73, 0.002, long - 0.02, 0.01)]);
+    const flap = skinOver([boat(1.642, half + 0.01, long + 0.01, 0), boat(1.644, half + 0.0145, long + 0.016, 0), boat(1.682, half + 0.013, long + 0.023, 0.014), boat(1.683, half + 0.006, long + 0.017, 0.014)]);
+    // On the curve of the flap's front.
+    const on = (x: number, y: number) => 0.004 - (long + 0.0162 + (y - 1.644) * 0.16) * Math.sqrt(max(0, 1 - (x / (half + 0.014)) ** 2));
+    const star = laid(on, (t) => [(t - 0.5) * 0.026, 1.6705 - 0.013 * (1 - abs(t - 0.5) * 2), 1.6705 + 0.013 * (1 - abs(t - 0.5) * 2)], 2, 0.0025);
+    return [crown, flap, star];
+  };
+  return { turned, tip, peak, brim, ring, sideCap };
+}
+
+/** A trilby's crown: pinched either side of the front, and creased from front to back. */
+export function pinch(g: THREE.BufferGeometry): void {
+  const p = g.getAttribute('position');
+  for (let i = 0; i < p.count; i++) {
+    const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
+    const up = ease(1.69, 1.745, y);
+    const side = Math.exp(-(((abs(x) - 0.045) / 0.028) ** 2)) * Math.exp(-(((z + 0.065) / 0.04) ** 2));
+    p.setX(i, x * (1 - 0.32 * side * up));
+    p.setY(i, y - 0.018 * ease(1.742, 1.752, y) * Math.exp(-((x / 0.02) ** 2)) - 0.008 * up * ease(0, 0.1, z));
+  }
+  g.computeVertexNormals();
+}
+
+
+/**
+ * A plain slung rifle of no named pattern, built about the shoulder it hangs behind, muzzle up along +y: each piece,
+ * and whether it is wood. `fine` is the one seen from a few metres.
+ */
+export function rifle(fine: boolean): { geo: THREE.BufferGeometry; wood: boolean }[] {
+  const out: { geo: THREE.BufferGeometry; wood: boolean }[] = [];
+  const put = (geo: THREE.BufferGeometry, wood = false) => out.push({ geo, wood });
+  if (!fine) {
+    put(new THREE.BoxGeometry(0.045, 0.4, 0.06).translate(0, -0.48, 0.02), true);
+    put(new THREE.BoxGeometry(0.03, 0.33, 0.035).translate(0, -0.115, 0), true);
+    put(new THREE.CylinderGeometry(0.011, 0.011, 0.34, 5, 1).translate(0, 0.21, 0));
+    return out;
+  }
+  // Butt, wrist, fore-end: one stock, deeper at the butt. Then the action, the magazine, the guard, the bolt, the barrel, the sight.
+  put(limb(0, 0, [[0.05, 0.015, 0.017], [-0.18, 0.018, 0.02], [-0.3, 0.017, 0.021, 0, 0.004], [-0.37, 0.019, 0.03, 0, 0.012], [-0.68, 0.021, 0.056, 0, 0.034], [-0.685, 0.017, 0.05, 0, 0.034]], 8, { sq: 2.8 }), true);
+  put(new THREE.BoxGeometry(0.026, 0.15, 0.03).translate(0, -0.255, -0.018));
+  put(new THREE.BoxGeometry(0.02, 0.05, 0.05).translate(0, -0.27, 0.036));
+  put(new THREE.TorusGeometry(0.019, 0.003, 4, 8).rotateY(PI / 2).translate(0, -0.335, 0.04));
+  put(limb(0.034, -0.245, [[-0.245, 0.005, 0.005], [-0.246, 0.005, 0.005]], 5, { cap: 1, foot: 1 }));
+  put(new THREE.CylinderGeometry(0.0085, 0.0105, 0.34, 7, 1).translate(0, 0.21, -0.002));
+  put(new THREE.BoxGeometry(0.006, 0.024, 0.02).translate(0, 0.36, -0.012));
+  return out;
+}
+
+/** Where a built surface's front is at (x, y), by its own triangles (what is laid on it then lies on what is drawn): its z, or `none`. */
+export function drape(g: THREE.BufferGeometry, none = 0): (x: number, y: number) => number {
+  const p = g.getAttribute('position');
+  const ix = g.index;
+  const n = ix ? ix.count : p.count;
+  const tri: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const k = ix ? ix.getX(i) : i;
+    tri.push(p.getX(k), p.getY(k), p.getZ(k));
+  }
+  return (x, y) => {
+    let best = Infinity;
+    for (let t = 0; t < tri.length; t += 9) {
+      const [ax, ay, bx, by, cx, cy] = [tri[t]!, tri[t + 1]!, tri[t + 3]!, tri[t + 4]!, tri[t + 6]!, tri[t + 7]!];
+      if ((ax < x && bx < x && cx < x) || (ax > x && bx > x && cx > x) || (ay < y && by < y && cy < y) || (ay > y && by > y && cy > y)) continue;
+      const d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy);
+      if (abs(d) < 1e-12) continue;
+      const u = ((by - cy) * (x - cx) + (cx - bx) * (y - cy)) / d;
+      const v = ((cy - ay) * (x - cx) + (ax - cx) * (y - cy)) / d;
+      if (u < -1e-4 || v < -1e-4 || u + v > 1.0001) continue;
+      best = min(best, u * tri[t + 2]! + v * tri[t + 5]! + (1 - u - v) * tri[t + 8]!);
+    }
+    return best === Infinity ? none : best;
+  };
+}
+
+/** Like `laid`, but with body to it: a brow, a moustache, a collar tab. Its edges go down into the surface all round. */
+export function pad(front: (x: number, y: number) => number, outline: (t: number) => readonly [x: number, low: number, high: number], n: number, over: number, mid = 0): THREE.BufferGeometry {
+  const rows: P3[][] = [[], [], [], []];
+  if (mid) rows.push([]);
+  for (let i = 0; i <= n; i++) {
+    const [x, low, high] = outline(i / n);
+    const end = i === 0 || i === n ? 0 : 1;
+    const e = (high - low) * 0.18;
+    const ys = mid ? [low, low + e, (low + high) / 2, high - e, high] : [low, low + e, high - e, high];
+    ys.forEach((y, r) => {
+      const edge = r === 0 || r === ys.length - 1;
+      const out = !end || edge ? -0.0015 : mid && r === 2 ? over + mid : over;
+      rows[r]!.push([x, y, front(x, y) - out]);
+    });
+  }
+  return skinOver(rows, false);
 }

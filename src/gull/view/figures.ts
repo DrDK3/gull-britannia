@@ -19,7 +19,9 @@
 import * as THREE from 'three';
 import { PAL } from './palette';
 import { RigBatch, RigBuilder, RigDef, RigPose, castMaterial, type BatchSlot, type RigGeometry, type Skin, type SkinOut } from './rig';
-import { ball, box, flip, mirrorX, place, post, slab, tube, type Ring } from './shapes';
+import { ball, box, flip, mirrorX, place, post, tube, type Ring } from './shapes';
+import { paint } from './skin';
+import { FACE, FACE_COLUMNS, FACE_ROWS, HAIR_COLUMNS, SCARF, SET, SHORT, angleOf, bothSides, drape, ear, ease, evenly, fitted, hairOver, hand as handShape, hatter, headAt, headSurface, laid, limb, mirror, outside, pad, pinch, ribbon, rifle, setThick, shoe, shortThick, skinOver, through, wrap, type Hair, type Head, type LimbRing, type P3 } from '../../render/bodyShape';
 import { castWholeOnlyInto } from '../../render/shadowCull';
 
 export type FigBone =
@@ -500,6 +502,80 @@ function hoop(a: number, b: number, r: number, power: number, around = 20, sides
   return g;
 }
 
+/** 1 at 0, falling off over `w`. */
+const bell = (d: number, w: number) => Math.exp(-(d / w) * (d / w));
+
+/** A round thing's outline, for `pad`. */
+const disc = (x: number, y: number, r: number) => (t: number) => [x - r * Math.cos(Math.PI * t), y - r * Math.sin(Math.PI * t) - 0.0005, y + r * Math.sin(Math.PI * t) + 0.0005] as const;
+
+/** A stripe down the outer seam of a leg made of these rings: laid on the cloth, at the heights given. */
+function seam(rings: readonly Ring[], ys: readonly number[], width: number): THREE.BufferGeometry {
+  const at = (y: number): P3 => {
+    let i = 1;
+    while (i < rings.length - 1 && rings[i]![0] > y) i++;
+    const [p, q] = [rings[i - 1]!, rings[i]!];
+    const f = Math.max(0, Math.min(1, (y - p[0]) / (q[0] - p[0] || 1)));
+    const v = (k: 1 | 3 | 4) => (p[k] ?? 0) + ((q[k] ?? 0) - (p[k] ?? 0)) * f;
+    return [v(1) + v(3), y, v(4)];
+  };
+  return ribbon(ys.map((y) => ({ p: at(y), n: [1, 0, 0] as P3 })), width, 0.0025);
+}
+
+/** (faces) A piece of clothing that has markings cut into it (./skin.ts): each piece keeps what it is (rig.ts cloth). */
+class Painted {
+  private readonly skin: { pos: number[]; col: number[]; nor: number[]; gloss: number[] } = { pos: [], col: [], nor: [], gloss: [] };
+  constructor(g: THREE.BufferGeometry, colour: number, tag = 1) {
+    const c = new THREE.Color().setHex(colour, THREE.SRGBColorSpace);
+    const [p, n, ix] = [g.getAttribute('position'), g.getAttribute('normal'), g.index!];
+    for (let k = 0; k < ix.count; k++) {
+      const i = ix.getX(k);
+      this.skin.pos.push(p.getX(i), p.getY(i), p.getZ(i));
+      this.skin.nor.push(n.getX(i), n.getY(i), n.getZ(i));
+      this.skin.col.push(c.r, c.g, c.b);
+      this.skin.gloss.push(tag);
+    }
+  }
+
+  /** Cut outlines in (x, height) into the front (`side` -1) or the back (1); `both` puts one either side of the middle. */
+  cut(side: -1 | 1, patches: readonly { pts: readonly (readonly [number, number])[]; colour: number; both?: boolean; tag?: number }[]): void {
+    const frame = { at: new THREE.Vector3(), u: new THREE.Vector3(side, 0, 0), v: new THREE.Vector3(0, 1, 0) };
+    const c = new THREE.Color();
+    paint(this.skin, frame, patches.flatMap(({ pts, colour, both, tag }) => {
+      c.setHex(colour, THREE.SRGBColorSpace);
+      const p = { rgb: [c.r, c.g, c.b] as [number, number, number], gloss: tag ?? 1 };
+      // (The frame's right is the reader's: x is turned to the figure's own.)
+      const own = (k: number) => ({ ...p, pts: pts.map(([x, y]) => [x * k * side, y] as const) });
+      return both ? [own(1), own(-1)] : [own(1)];
+    }), 0.01);
+  }
+
+  /** What there is of each kind, as geometry with its own colours; `below` paints by height (a welt has its own ring). */
+  pieces(below?: (y: number) => number | undefined): { tag: number; geo: THREE.BufferGeometry }[] {
+    const { pos, col, nor, gloss } = this.skin;
+    const by = new Map<number, { pos: number[]; col: number[]; nor: number[] }>();
+    const c = new THREE.Color();
+    for (let t = 0; t < gloss.length; t += 3) {
+      const tag = Math.round(gloss[t]!);
+      let g = by.get(tag);
+      if (!g) by.set(tag, (g = { pos: [], col: [], nor: [] }));
+      const hex = below?.((pos[t * 3 + 1]! + pos[t * 3 + 4]! + pos[t * 3 + 7]!) / 3);
+      if (hex !== undefined) c.setHex(hex, THREE.SRGBColorSpace);
+      for (let i = t * 3; i < t * 3 + 9; i++) {
+        g.pos.push(pos[i]!);
+        g.nor.push(nor[i]!);
+        g.col.push(hex === undefined ? col[i]! : [c.r, c.g, c.b][i % 3]!);
+      }
+    }
+    return [...by].map(([tag, g]) => {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(g.pos, 3));
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(g.nor, 3));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(g.col, 3));
+      return { tag, geo };
+    });
+  }
+}
+
 const GEOMETRY = new Map<string, RigGeometry<FigBone>>();
 
 /** A person's geometry, built once for each look. */
@@ -512,10 +588,28 @@ export function figureGeometry(look: FigureLook): RigGeometry<FigBone> {
   return g;
 }
 
+/** (faces) The ranks and the band, who are drawn by the dozen (File 2 has fifty): the same figure with fewer sides. */
+const PLAIN = /^(marcher|band_|bandmaster|drummer|bugler|bassdrum)/;
+
+const { sin, cos, abs, min, max, PI } = Math;
+/** A line round the head on a head in a hat, or a woman's, or a recruit's. */
+type Pt = readonly [x: number, y: number];
+
 function buildFigure(L: FigureLook): RigGeometry<FigBone> {
   const b = new RigBuilder(FIG_RIG);
   // Gull Britannia (agent closeup): what each part is, by its colour, for the cloth drawn close to (rig.ts castMaterial).
-  b.tagOf = (c) => (c === null ? 0 : c === L.skin ? 3 : c === L.hair ? 4 : c === L.coatColour || c === L.coatDark ? 1 : c === L.legColour ? 2 : 0);
+  const byColour = (c: number | null) => (c === null ? 0 : c === L.skin ? 3 : c === L.hair ? 4 : c === L.coatColour || c === L.coatDark ? 1 : c === L.legColour ? 2 : 0);
+  b.tagOf = byColour;
+  /** Add a part that brings its own colours, as this kind of thing (rig.ts cloth). */
+  const addAs = (tag: number, geo: THREE.BufferGeometry, skin: FigBone | Skin) => {
+    b.tagOf = () => tag;
+    b.add(geo, null, skin);
+    b.tagOf = byColour;
+  };
+  // (faces) A body is one surface from the neck to its hem, an arm one from the shoulder's cap to the cuff, a head one
+  // with its nose, brow, sockets and lips in it (src/render/bodyShape.ts, shared with the street's people); what is worn
+  // on them is cut into the cloth or laid on it. `fine` is everybody but the ranks.
+  const fine = !PLAIN.test(L.id);
   const G = L.girth;
   const SH = L.shoulders;
   const B = L.belly;
@@ -540,6 +634,7 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
 
   // ---------------------------------------------------------------- legs and feet
   const Gl = 1 + (G - 1) * 0.55;
+  const legSeg = fine ? 9 : 6;
   for (const s of [-1, 1] as const) {
     const left = s < 0;
     const leg = left ? 'legL' : 'legR';
@@ -563,79 +658,65 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
         [0.5, 0.056, 0.061, 0.097, 0.005],
         [0.45, 0.054, 0.058, 0.097, 0.008],
       ];
-      b.add(fit(tube('y', rings, { seg: 8, sq: 2.3 })), L.legColour, legSkin);
-      // An officer's stripe down the outer seam, in blue breeches.
-      if (L.piping !== undefined) b.add(fit(place(box(0.008, 0.36, 0.03), 0.2 * Gl, 0.75, 0, 0, 0, 0.14)), L.piping, leg, { flat: true });
+      b.add(fit(tube('y', rings, { seg: legSeg, sq: 2.3 })), L.legColour, legSkin);
+      // An officer's stripe down the outer seam, in blue breeches: laid along the cloth.
+      if (L.piping !== undefined) b.add(fit(seam(rings, [0.94, 0.84, 0.7, 0.58, 0.5], 0.026)), L.piping, legSkin);
     } else if (L.legs === 'trousers') {
       const rings: Ring[] = [
         [0.995, 0.03, 0.035, 0.085, 0],
-        [0.97, 0.085 * Gl, 0.096 * Gl, 0.088, 0],
-        [0.76, 0.083 * Gl, 0.09 * Gl, 0.095, 0],
+        [0.97, 0.074 * G, 0.09 * Gl, 0.08, 0],
+        [0.84, 0.081 * G, 0.094 * Gl, 0.087, 0],
+        [0.72, 0.079 * Gl, 0.09 * Gl, 0.093, 0],
         [0.5, 0.068, 0.074, 0.097, 0.004],
-        [0.28, 0.063, 0.069, 0.097, 0.008],
-        [0.085, 0.062, 0.07, 0.097, 0.004],
+        ...(L.seaBoots
+          ? ([[0.4, 0.055, 0.06, 0.097, 0.006]] as const)
+          : ([[0.28, 0.063, 0.069, 0.097, 0.008], [0.088, 0.062, 0.07, 0.097, 0.004], [0.088, 0.056, 0.064, 0.097, 0.004], [0.105, 0.05, 0.056, 0.097, 0.004]] as const)),
       ];
-      b.add(fit(tube('y', rings, { seg: 8, sq: 2.4, open: 'end' })), L.legColour, legSkin);
+      b.add(fit(tube('y', rings, { seg: legSeg, sq: 2.4, open: 'end' })), L.legColour, legSkin);
       // An officer's piped seam.
-      if (L.piping !== undefined) {
-        const top = 0.097 + 0.083 * Gl;
-        const bottom = 0.097 + 0.066;
-        b.add(fit(place(box(0.008, 0.6, 0.022), (top + bottom) / 2 + 0.002, 0.56, 0.004, 0, 0, -Math.atan2(top - bottom, 0.6))), L.piping, legSkin, { flat: true });
-      }
+      if (L.piping !== undefined) b.add(fit(seam(rings, [0.94, 0.84, 0.72, 0.5, 0.28, 0.092], 0.02)), L.piping, legSkin);
       if (L.seaBoots) {
         // Rubber sea boots to just under the knee, the tops turned down.
         const shaft: Ring[] = [
-          [0.47, 0.079, 0.086, 0.097, 0.006],
-          [0.43, 0.074, 0.08, 0.097, 0.006],
+          [0.45, 0.07, 0.076, 0.097, 0.006],
+          [0.472, 0.079, 0.086, 0.097, 0.006],
+          [0.43, 0.081, 0.088, 0.097, 0.006],
+          [0.428, 0.074, 0.08, 0.097, 0.006],
           [0.3, 0.071, 0.077, 0.097, 0.01],
           [0.12, 0.066, 0.074, 0.097, 0.008],
           [0.07, 0.062, 0.072, 0.097, 0.006],
         ];
-        b.add(fit(tube('y', shaft, { seg: 8, open: 'end' })), PAL.seaBoot, legSkin, { paint: (_x, y) => (y > 0.43 ? 0x3a3e45 : undefined) });
+        b.add(fit(tube('y', shaft, { seg: legSeg, open: 'both' })), PAL.seaBoot, legSkin, { paint: (_x, y) => (y > 0.4295 ? 0x3a3e45 : undefined) });
       }
     } else {
-      // Under a skirt: the leg itself.
-      const rings: Ring[] = [
-        [0.97, 0.07, 0.076, 0.09, 0],
-        [0.75, 0.066, 0.072, 0.094, 0],
-        [0.5, 0.05, 0.054, 0.097, 0.004],
-        [0.34, 0.052, 0.058, 0.097, 0.016],
-        [0.12, 0.036, 0.04, 0.097, 0.008],
-      ];
-      // (Under a uniform skirt the leg is the skirt's colour above the boot, so that a long stride does not show.)
-      // (In stockings and shoes the leg is the skirt's colour above the hem for the same reason.)
-      const hemAt = L.hemline ?? (L.legs === 'skirt' ? 0.5 : 0.42);
+      // Under a skirt: the leg itself. (Under a uniform skirt it is the skirt's colour above the boot, and in stockings
+      // and shoes above the hem, so that a long stride does not show.)
+      const hemAt = (L.hemline ?? (L.legs === 'skirt' ? 0.5 : 0.42)) + 0.01;
       const stockings = !boots && L.legs === 'skirt' && L.boards !== undefined;
-      b.add(fit(tube('y', rings, { seg: 7, open: 'end' })), boots ? L.legColour : 0xc9a58c, legSkin, stockings ? { paint: (_x, y) => (y > hemAt + 0.01 ? L.legColour : undefined) } : undefined);
+      const upper: Ring[] = [[0.97, 0.052, 0.068, 0.074, 0], [0.75, 0.062, 0.07, 0.09, 0]];
+      const knee: Ring = [0.5, 0.05, 0.054, 0.097, 0.004];
+      const lower: Ring[] = [[0.43, 0.05, 0.055, 0.097, 0.009], [0.34, 0.052, 0.058, 0.097, 0.018], [0.22, 0.043, 0.048, 0.097, 0.013], [0.1, 0.033, 0.037, 0.097, 0.008], [0.055, 0.034, 0.042, 0.097, 0.004]];
+      if (stockings) {
+        // Two pieces that meet at one ring: painted a triangle at a time the change ran round the leg in teeth.
+        const joint: Ring = [hemAt, 0.0502, 0.0545, 0.097, 0.004];
+        b.add(fit(tube('y', [...upper, joint], { seg: legSeg, open: 'both' })), L.legColour, legSkin);
+        b.add(fit(tube('y', [joint, ...(hemAt > 0.5 ? [knee] : []), ...lower], { seg: legSeg, open: 'both' })), 0xc9a58c, legSkin);
+      } else b.add(fit(tube('y', [...upper, knee, ...lower], { seg: legSeg, open: 'end' })), boots ? L.legColour : 0xc9a58c, legSkin);
     }
     if (boots) {
-      // Tall black boots.
+      // Tall black boots, their tops standing off the leg.
       const shaft: Ring[] = [
-        [0.475, 0.061, 0.066, 0.097, 0.008],
-        [0.3, 0.057, 0.063, 0.097, 0.013],
+        [0.45, 0.054, 0.058, 0.097, 0.008],
+        [0.475, 0.0585, 0.0635, 0.097, 0.008],
+        [0.473, 0.063, 0.068, 0.097, 0.008],
+        [0.3, 0.058, 0.065, 0.097, 0.014],
         [0.15, 0.047, 0.053, 0.097, 0.012],
         [0.07, 0.046, 0.056, 0.097, 0.008],
       ];
-      b.add(fit(tube('y', shaft, { seg: 8, open: 'end' })), PAL.boot, legSkin, { paint: (_x, y) => (y > 0.455 ? PAL.bootShine : undefined) });
+      b.add(fit(tube('y', shaft, { seg: legSeg, open: 'both' })), PAL.boot, legSkin, { paint: (_x, y) => (y > 0.455 ? PAL.bootShine : undefined) });
     }
     const heavy = boots || L.seaBoots === true;
-    const sole: Ring[] = heavy
-      ? [
-          [0.09, 0.036, 0.04, 0.097, 0.04, 0.04],
-          [0.04, 0.047, 0.055, 0.097, 0.055, 0.055],
-          [-0.05, 0.051, 0.047, 0.097, 0.047, 0.047],
-          [-0.13, 0.05, 0.035, 0.097, 0.036, 0.036],
-          [-0.185, 0.041, 0.025, 0.097, 0.027, 0.027],
-          [-0.207, 0.02, 0.013, 0.097, 0.016, 0.016],
-        ]
-      : [
-          [0.085, 0.034, 0.036, 0.097, 0.036, 0.036],
-          [0.03, 0.044, 0.046, 0.097, 0.046, 0.046],
-          [-0.06, 0.047, 0.038, 0.097, 0.039, 0.039],
-          [-0.14, 0.044, 0.028, 0.097, 0.029, 0.029],
-          [-0.185, 0.026, 0.016, 0.097, 0.018, 0.018],
-        ];
-    b.add(fit(tube('z', sole, { seg: 8, sq: 2.6 })), boots ? PAL.boot : L.seaBoots ? PAL.seaBoot : (L.shoe ?? PAL.shoe), foot);
+    b.add(fit(shoe({ x: 0.097, heel: heavy ? 0.088 : 0.082, toe: woman ? 0.172 : heavy ? 0.205 : 0.186, half: woman ? 0.039 : heavy ? 0.052 : 0.047, high: heavy ? 0.098 : woman ? 0.066 : 0.084, block: woman && !boots ? 0.03 : 0.02, narrow: woman && !boots }, fine ? 7 : 5)), boots ? PAL.boot : L.seaBoots ? PAL.seaBoot : (L.shoe ?? PAL.shoe), foot);
   }
 
   // ---------------------------------------------------------------- the coat
@@ -653,21 +734,32 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
     if (hem < 0.66) torso.push([(hem + 0.83) / 2, (0.184 + 0.02 * fl) * G, (0.132 + 0.016 * fl) * G + B * 0.012, 0, 0.002]);
   }
   if (hem < 0.9) torso.push([Math.max(hem, 0.83), 0.182 * G, 0.13 * G + B * 0.012, 0, -B * 0.01]);
+  // The shoulders fall from the collar to the top of the sleeve, whose own cap closes the corner (bodyShape.ts limb).
+  const ax = (SH - 1) * 0.19;
   torso.push(
     [0.95, 0.172 * G, 0.125 * G + B * 0.022, 0, -B * 0.018],
     [1.03, (0.152 * G + B * 0.012) * waist, (0.107 * G + B * 0.04) * waist, 0, -B * 0.032],
     [1.1, (0.157 * G + B * 0.01) * waist, (0.111 * G + B * 0.038) * waist, 0, -B * 0.03],
     [1.2, 0.171 * (G * 0.6 + SH * 0.4), 0.117 * G + B * 0.02 + bust, 0, -B * 0.014 - bust],
-    [1.31, 0.187 * SH, 0.122 * (G * 0.5 + 0.5) + bust * 1.5, 0, -0.004 - bust * 1.5],
-    [1.41, 0.2 * SH, 0.108 * (G * 0.4 + 0.6), 0, 0.004],
-    [1.46, 0.165 * SH, 0.088, 0, 0.006],
-    [1.497, 0.066, 0.064, 0, 0.006],
+    [1.31, 0.186 * SH, 0.122 * (G * 0.5 + 0.5) + bust * 1.5, 0, -0.004 - bust * 1.5],
+    [1.4, 0.189 + ax, 0.107 * (G * 0.4 + 0.6), 0, 0.004],
+    [1.445, 0.183 + ax, 0.087, 0, 0.007],
+    [1.474, 0.166 + ax, 0.071, 0, 0.008],
+    [1.488, 0.128 + ax * 0.6, 0.067, 0, 0.009],
+    [1.5, 0.09, 0.063, 0, 0.008],
+    [1.51, 0.056, 0.052, 0, 0.008],
   );
   const coatSkin = L.coat === 'greatcoat' || hem < 0.6 ? skirtSkin(0.5) : long ? skirtSkin(0.3) : skirtSkin(0.16);
-  b.add(tube('y', torso, { seg: 12, sq: 2.6, open: 'start' }), L.coatColour, coatSkin, {
-    // A guernsey's welt at the hem.
-    paint: L.coat === 'jersey' ? (_x, y) => (y < hem + 0.05 ? L.coatDark : undefined) : undefined,
-  });
+  const body = through(torso.map(([y, rx, rz, , cz]) => [y, rx, rz, rz, cz] as const), 2.4);
+  const round = fine ? bothSides([0, 0.2, 0.46, 0.8, 1.15, 1.55, 1.95, 2.35, 2.75, PI]) : bothSides([0, 0.42, 0.95, 1.55, 2.1, 2.65, PI]);
+  // A guernsey's welt at the hem has its own ring, so that the change of colour is a line.
+  const welt = L.coat === 'jersey' ? hem + 0.05 : undefined;
+  const heights = [...torso.map((r) => r[0]).filter((y) => fine || (y !== 1.1 && y !== 1.5)), ...(welt === undefined ? [] : [welt])].sort((p, q) => p - q);
+  const coatGeo = wrap(body, heights, round);
+  /** Where the coat's front is at (x, y), as it is drawn. */
+  const onCoat = drape(coatGeo, -0.1);
+  const cloth = new Painted(coatGeo, L.coatColour);
+  const front = (...patches: { pts: readonly Pt[]; colour: number; both?: boolean; tag?: number }[]) => cloth.cut(-1, patches);
   /** The coat's cross-section at a height: half width, half depth, and where its middle is. */
   const at = (y: number): { rx: number; rz: number; cz: number } => {
     let i = 1;
@@ -677,157 +769,215 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
     const f = Math.max(0, Math.min(1, (y - p[0]) / (q[0] - p[0])));
     return { rx: p[1] + (q[1] - p[1]) * f, rz: p[2] + (q[2] - p[2]) * f, cz: p[4]! + (q[4]! - p[4]!) * f };
   };
-  /** Where the coat's front is at (x, y): it is a rounded box, so it falls away towards the sides. */
-  const frontAt = (x: number, y: number) => {
-    const c = at(y);
-    const k = Math.min(0.999, Math.abs(x) / c.rx);
-    return c.cz - c.rz * Math.pow(1 - Math.pow(k, 2.6), 1 / 2.6);
-  };
-  const frontZ = (y: number) => frontAt(0, y);
-  /** Something small worn on the chest: a box set on the coat's front. */
-  const worn = (colour: number, w: number, h: number, x: number, y: number, bone: FigBone | Skin = torsoSkin, d = 0.012, proud = 0) => {
-    b.add(box(w, h, d, x, y, frontAt(x, y) - proud), colour, bone, { flat: true });
+  const frontZ = (y: number) => onCoat(0, y);
+  /** A button, set on the cloth. */
+  const button = (x: number, y: number, r: number, colour: number, skin: Skin = torsoSkin) => b.add(new THREE.ConeGeometry(r, 0.006, fine ? 8 : 5, 1, true).rotateX(-PI / 2).translate(x, y, onCoat(x, y) - 0.002), colour, skin);
+  /** A strap across the body: over a shoulder (`from`, 1 the right), down to the other hip, and up the back again. */
+  const across = (from: number, low: number, width: number, colour: number, o: { thick?: number; out?: number; hip?: number } = {}) => {
+    const top = 1.484;
+    const hip = o.hip ?? 0.165 * G;
+    const k = (top - low) / (0.115 * SH + hip);
+    const m = low + k * hip;
+    // Closer together over the chest, which is what is seen and what is roundest; as many turns as the coat has corners.
+    const turns = [...round.filter((a) => a >= 0), ...round.filter((a) => a < 0).map((a) => a + 2 * PI), 2 * PI].flatMap((a, i, all) => (i && fine && (a < 1.6 || a > 4.6) ? [(a + all[i - 1]!) / 2, a] : [a]));
+    const lifted = outside(body, o.out ?? 0.002);
+    const path: { p: P3; n: P3 }[] = [];
+    for (const a of turns) {
+      let [lo, hi] = [low - 0.04, 1.5];
+      for (let j = 0; j < 18; j++) {
+        const y = (lo + hi) / 2;
+        if (y - m - k * from * body(a, y)[0] > 0) hi = y;
+        else lo = y;
+      }
+      const y = (lo + hi) / 2;
+      const [p, q] = [lifted(a, y), body(a, y)];
+      const d = [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+      const l = Math.hypot(...d) || 1;
+      path.push({ p, n: [d[0]! / l, d[1]! / l, d[2]! / l] });
+    }
+    b.add(ribbon(path, width, o.thick ?? 0.005), colour, coatSkin);
   };
   /** A band round the body at a height (a belt, a stripe of a vest). */
   const band = (y: number, half: number, colour: number, out = 0.005, skin: Skin = torsoSkin) => {
-    const ring: Ring[] = [y - half, y + half].map((yy) => {
-      const c = at(yy);
-      return [yy, c.rx + out, c.rz + out, 0, c.cz] as const;
-    });
-    b.add(tube('y', ring, { seg: 12, sq: 2.6, open: 'both' }), colour, skin);
+    b.add(wrap(outside(body, out), [y - half, y + half], round), colour, skin);
   };
-  /** A striped vest showing at the neck: white, with blue stripes across it. */
-  const vestAtNeck = (y: number, h: number) => {
-    worn(PAL.whites, 0.07, h, 0, y, torsoSkin, 0.01, 0.001);
-    for (let k = 0; k < 3; k++) worn(PAL.vestBlue, 0.072, 0.011, 0, y - h / 2 + 0.018 + k * 0.03, torsoSkin, 0.01, 0.003);
+  /** A striped vest showing at the neck, between `w` either side at the top and a point at `low`: white, with blue stripes across it. */
+  const vestAtNeck = (w: number, low: number) => {
+    const top = 1.52;
+    const wide = (y: number) => (w * (y - low)) / (top - low);
+    front({ pts: [[-w, top], [w, top], [0, low]], colour: PAL.whites, tag: 0 });
+    for (let y = low + 0.022; y < top; y += 0.028) front({ pts: [[-wide(y), y], [wide(y), y], [wide(y + 0.012), y + 0.012], [-wide(y + 0.012), y + 0.012]], colour: PAL.vestBlue, tag: 0 });
   };
 
   // The neck of the coat: shirt and tie between lapels, a polo neck, or the coat buttoned to the throat.
   const lapelled = L.coat === 'jacket' || L.coat === 'kitel' || L.coat === 'reefer' || L.coat === 'overcoat';
+  /** An open neck: what shows in the V, the tie down it, and the lapels turned back either side. */
+  const openNeck = (low: number, inside: number, lapel: number, wide: number, tie?: number) => {
+    const w = woman ? 0.044 : 0.054;
+    front({ pts: [[-w, 1.53], [w, 1.53], [0, low]], colour: inside, tag: 0 });
+    if (tie !== undefined) front({ pts: [[-0.009, 1.49], [0.009, 1.49], [0.018, low + 0.1], [0, low], [-0.018, low + 0.1]], colour: tie, tag: 0 }, { pts: [[-0.015, 1.53], [0.015, 1.53], [0.01, 1.476], [-0.01, 1.476]], colour: tie, tag: 0 });
+    front({ pts: [[w, 1.53], [w + wide, 1.43], [0.016, low - 0.025], [0, low]], colour: lapel, both: true, tag: 1 });
+    // The collar's step into the lapel.
+    if (fine) front({ pts: [[w + wide, 1.43], [w + wide - 0.02, 1.437], [w + wide - 0.024, 1.431], [w + wide - 0.002, 1.422]], colour: blend(lapel, 0x000000, 0.45), both: true, tag: 1 });
+  };
+  const lapelLow = L.coat === 'kitel' ? 1.29 : L.coat === 'reefer' ? 1.25 : L.coat === 'overcoat' ? 1.3 : 1.2;
+  if (lapelled) openNeck(lapelLow, L.polo ?? L.shirt ?? PAL.shirt, L.coatDark, L.coat === 'overcoat' ? 0.044 : 0.034, L.polo === undefined && (!woman || L.boards !== undefined) ? L.tie : undefined);
+  /** A collar standing round the neck: from `y0` to `y1`, `grow` outside the neck; `gap` radians open at the front. */
+  const stand = (y0: number, y1: number, grow: number, colour: number, o: { gap?: number; low?: number } = {}): THREE.BufferGeometry => {
+    const s = through([[y0, 0.063 + grow + (o.low ?? 0), 0.057 + grow, 0.064 + grow, 0.008], [y1, 0.056 + grow, 0.055 + grow, 0.059 + grow, 0.007]]);
+    const n = fine ? 14 : 8;
+    const angles = o.gap ? Array.from({ length: n }, (_, i) => o.gap! + ((2 * PI - 2 * o.gap!) * i) / (n - 1)) : evenly(n);
+    const g = skinOver([y0, y1].map((y) => angles.map((a) => s(a, y))), !o.gap);
+    b.add(g.clone(), colour, 'neck');
+    return g;
+  };
   if (L.polo !== undefined) {
-    b.add(tube('y', [[1.45, 0.078, 0.074, 0, 0.006], [1.505, 0.064, 0.064, 0, 0.005], [1.548, 0.058, 0.06, 0, 0.004]], { seg: 10, open: 'both' }), L.polo, skinY(b, 'neck', [{ at: 1.485, half: 0.015, below: 'chest' }]));
-    worn(L.polo, 0.07, 0.2, 0, 1.385, torsoSkin, 0.01, 0.001);
-  } else if (lapelled && !woman) {
-    worn(L.shirt ?? PAL.shirt, 0.07, 0.21, 0, 1.385, torsoSkin, 0.01, 0.001);
-    if (L.tie !== undefined) {
-      worn(L.tie, 0.024, 0.19, 0, 1.375, torsoSkin, 0.012, 0.004);
-      b.add(box(0.05, 0.02, 0.014, 0, 1.478, frontZ(1.46) + 0.012), L.tie, 'neck', { flat: true });
-    }
+    stand(1.49, 1.556, 0.0, L.polo);
+    stand(1.52, 1.552, 0.004, L.polo);
   } else if (lapelled) {
-    // A blouse at the neck of a woman's coat (and under a uniform tunic, the tie).
-    worn(L.shirt ?? PAL.shirt, 0.07, 0.12, 0, 1.42, torsoSkin, 0.01, 0.001);
-    if (L.tie !== undefined && L.boards !== undefined) worn(L.tie, 0.022, 0.1, 0, 1.415, torsoSkin, 0.012, 0.004);
-  }
-  if (lapelled) {
-    const wide = L.coat === 'overcoat' ? 0.05 : 0.036;
-    for (const s of [-1, 1]) b.add(place(box(wide, 0.25, 0.014), s * (0.046 + wide / 6), 1.375, frontAt(0.05, 1.375) - 0.004, 0, 0, s * 0.2), L.coatDark, torsoSkin, { flat: true });
+    if (!woman || L.boards !== undefined) stand(1.494, 1.53, 0.001, L.shirt ?? PAL.shirt);
+    stand(1.484, 1.52, 0.008, L.coatDark, { gap: 0.85 });
   }
   if (L.coat === 'kitel') {
     // The open-collar tunic: four buttons below the lapels, breast pockets.
-    for (const y of [1.24, 1.13, 1.02, 0.91]) b.add(ball(0.0095, 0, y, frontZ(y) - 0.002, 1, 1, 0.6, 6), PAL.brass, torsoSkin);
-    for (const s of [-1, 1]) worn(L.coatDark, 0.075, 0.016, s * 0.095 * SH, 1.33);
+    front({ pts: [[0.06 * SH, 1.345], [0.132 * SH, 1.345], [0.13 * SH, 1.322], [0.095 * SH, 1.312], [0.062 * SH, 1.322]], colour: L.coatDark, both: true });
+    for (const y of [1.24, 1.13, 1.02, 0.91]) button(0, y, 0.0095, PAL.brass);
   }
   if (L.coat === 'reefer') {
     // Double-breasted: two rows of gilt buttons.
-    for (const y of [1.22, 1.1, 0.98]) for (const s of [-1, 1]) b.add(ball(0.011, s * 0.062, y, frontAt(0.062, y) - 0.003, 1, 1, 0.6, 6), PAL.brass, torsoSkin);
+    for (const y of [1.22, 1.1, 0.98]) for (const s of [-1, 1]) button(s * 0.062, y, 0.011, PAL.brass);
   }
+  if (L.coat === 'jacket') for (const y of [1.12, 1.01]) button(0.012, y, 0.009, L.coatDark);
   if (L.coat === 'overcoat') {
-    for (const y of [1.2, 1.05, 0.9]) b.add(ball(0.012, 0.02, y, frontAt(0.02, y) - 0.003, 1, 1, 0.6, 6), L.coatDark, coatSkin);
+    for (const y of [1.2, 1.05, 0.9]) button(0.02, y, 0.012, L.coatDark, coatSkin);
     // A raincoat's belt.
     if (L.coatColour === PAL.mac) band(1.035, 0.024, L.coatDark);
   }
   if (L.coat === 'smock') {
     // A canvas smock: the neck band and the big front pocket.
-    b.add(tube('y', [[1.455, 0.076, 0.071, 0, 0.005], [1.5, 0.064, 0.064, 0, 0.005]], { seg: 8, open: 'both' }), L.coatDark, 'neck');
-    worn(L.coatDark, 0.17 * G, 0.12, 0, 1.08, torsoSkin, 0.012, 0.002);
+    stand(1.488, 1.524, 0.006, L.coatDark);
+    const w = 0.085 * G;
+    front({ pts: [[-w, 1.14], [w, 1.14], [w * 1.12, 1.02], [-w * 1.12, 1.02]], colour: L.coatDark });
   }
   if (L.coat === 'jersey') {
     // A guernsey's (or a work jumper's) neck: a ribbed band, the vest under it for a sailor.
-    b.add(tube('y', [[1.455, 0.075, 0.071, 0, 0.005], [1.505, 0.062, 0.062, 0, 0.005]], { seg: 8, open: 'both' }), L.coatDark, 'neck');
-    if (L.stripes) vestAtNeck(1.445, 0.05);
+    if (L.stripes) vestAtNeck(0.036, 1.44);
+    stand(1.488, 1.528, 0.004, L.coatDark, L.stripes ? { gap: 0.6 } : {});
   }
   if (L.coat === 'flanelka') {
     // The sailor's square collar: pale blue, three white stripes at its edge, lying on the back; its points come down to a
-    // V at the front, where the striped vest shows.
-    const by = 1.37;
-    const bz = at(by).cz + at(by).rz * 0.97 + 0.006;
-    b.add(place(box(0.3 * SH, 0.19, 0.012), 0, by, bz, 0.12, 0, 0), PAL.navyCollar, torsoSkin, { flat: true });
-    for (let k = 0; k < 3; k++) b.add(place(box(0.3 * SH - 0.01, 0.0065, 0.014), 0, by - 0.082 + k * 0.012, bz + 0.002 + 0.0012 * k, 0.12, 0, 0), PAL.whites, torsoSkin, { flat: true });
-    for (const s of [-1, 1]) b.add(place(box(0.045, 0.2, 0.012), s * 0.07, 1.38, frontAt(0.07, 1.38) - 0.003, 0, 0, s * 0.42), PAL.navyCollar, torsoSkin, { flat: true });
-    vestAtNeck(1.395, 0.11);
+    // V at the front, where the striped vest shows. All of it is cut into the jumper's own cloth.
+    front({ pts: [[0.05, 1.53], [0.125 * SH, 1.52], [0.105 * SH, 1.4], [0, 1.29], [0, 1.32]], colour: PAL.navyCollar, both: true, tag: 0 });
+    vestAtNeck(0.054, 1.32);
+    const w = 0.142 * SH;
+    const square = (x: number, low: number, colour: number) => ({ pts: [[-x, 1.53], [x, 1.53], [x, low], [-x, low]] as const, colour, tag: 0 });
+    cloth.cut(1, [square(w, 1.27, PAL.navyCollar), ...(fine ? [0, 1, 2] : [1]).flatMap((k) => {
+      const [x, y] = [w - 0.008 - k * 0.012, 1.278 + k * 0.012];
+      return [
+        { pts: [[-x, y], [x, y], [x, y + 0.006], [-x, y + 0.006]] as const, colour: PAL.whites, tag: 0 },
+        { pts: [[x - 0.006, y], [x, y], [x, 1.5], [x - 0.006, 1.5]] as const, colour: PAL.whites, both: true, tag: 0 },
+      ];
+    })]);
   }
   const military = L.boards !== undefined;
   const standCollar = L.coat === 'tunic' || (L.coat === 'greatcoat' && military);
   if (standCollar) {
     // The belt, and its buckle.
     band(1.035, 0.028, PAL.belt);
-    worn(PAL.brass, 0.05, 0.05, 0, 1.035, torsoSkin, 0.014, 0.008);
+    b.add(pad(onCoat, (t) => [(t - 0.5) * 0.052, 1.011, 1.059], 3, 0.0095), PAL.brass, torsoSkin);
   }
-  if (L.coat === 'greatcoat' && military) {
-    // Wide lapels faced in red.
-    for (const s of [-1, 1]) b.add(place(box(0.07, 0.24, 0.014), s * 0.05, 1.37, frontAt(0.05, 1.37) - 0.005, 0, 0, s * 0.3), PAL.facing, torsoSkin, { flat: true });
-  }
+  // Wide lapels faced in red.
+  if (L.coat === 'greatcoat' && military) openNeck(1.27, L.coatDark, PAL.facing, 0.05);
   if (military && (standCollar || L.coat === 'kitel' || L.coat === 'reefer')) {
+    // The boards lie along the shoulder, from beside the collar to the sleeve's head.
+    const crest = (x: number): { p: P3; n: P3 } => {
+      let [lo, hi] = [1.4, 1.513];
+      for (let i = 0; i < 16; i++) {
+        const y = (lo + hi) / 2;
+        if (body(1.55, y)[0] < x) hi = y;
+        else lo = y;
+      }
+      // (Past the trunk's edge it lies on the sleeve's cap.)
+      const y = x > 0.166 + ax ? 1.476 - (x - 0.166 - ax) * 0.3 : max(lo, 1.476);
+      return { p: [x, y + 0.002, 0.007], n: [0.22, 0.975, 0] };
+    };
+    const [x0, x1] = [0.092, 0.198 + ax];
+    const run = (p: number, q: number, n: number, w: number, thick: number) => ribbon(Array.from({ length: n + 1 }, (_, i) => crest(p + ((q - p) * i) / n)), w, thick);
     for (const s of [-1, 1]) {
-      b.add(place(box(0.115, 0.014, 0.058), s * 0.15 * SH, 1.468, 0.006, 0, 0, -s * 0.2), L.boards!, 'chest', { flat: true });
+      const side = (g: THREE.BufferGeometry) => (s < 0 ? mirror(g) : g);
+      b.add(side(run(x0, x1, 3, 0.05, 0.007)), L.boards!, 'chest');
       // A sergeant's or corporal's stripes run across his boards.
-      if (L.chevron) for (const d of [-0.012, 0.012]) b.add(place(box(0.012, 0.016, 0.06), s * (0.15 * SH + 0.02 + d), 1.47 - (0.02 + d) * 0.2, 0.006, 0, 0, -s * 0.2), PAL.gold, 'chest', { flat: true });
+      if (L.chevron) for (const d of [0.6, 0.78]) b.add(side(run(x0 + (x1 - x0) * d, x0 + (x1 - x0) * d + 0.011, 1, 0.052, 0.009)), PAL.gold, 'chest');
     }
   }
   if (standCollar) {
     // A stand collar with coloured tabs, and (the ranks) the white liner along its top that is sewn in fresh every morning.
-    b.add(tube('y', [[1.47, 0.068, 0.066, 0, 0.006], [1.522, 0.058, 0.059, 0, 0.004]], { seg: 10, open: 'both' }), L.coatColour, 'neck', {
-      paint: (x, _y, z) => (z < -0.035 && Math.abs(x) > 0.008 && Math.abs(x) < 0.045 ? (L.boards ?? PAL.tab) : undefined),
-    });
+    const collar = stand(1.49, 1.528, 0.004, L.coatColour);
+    const onCollar = drape(collar, -0.06);
+    for (const s of [-1, 1]) b.add(pad(onCollar, (t) => [s * (0.009 + (s > 0 ? t : 1 - t) * 0.03), 1.499, 1.523], 2, 0.002), L.boards ?? PAL.tab, 'neck');
     if (L.coat === 'tunic') {
-      b.add(tube('y', [[1.516, 0.0605, 0.0615, 0, 0.004], [1.53, 0.0575, 0.0585, 0, 0.004]], { seg: 10, open: 'both' }), PAL.collarLiner, 'neck');
-      for (const s of [-1, 1]) worn(L.coatDark, 0.09, 0.016, s * 0.088 * SH, 1.345);
+      stand(1.52, 1.536, 0.0015, PAL.collarLiner);
+      front({ pts: [[0.045 * SH, 1.362], [0.13 * SH, 1.362], [0.128 * SH, 1.338], [0.088 * SH, 1.326], [0.047 * SH, 1.338]], colour: L.coatDark, both: true });
       // The placket, buttoned (unbuttoned at the throat on a man with his cap pushed back).
-      for (const y of L.capBack ? [1.36, 1.28] : [1.44, 1.36, 1.28]) b.add(ball(0.0085, 0, y, frontZ(y) - 0.002, 1, 1, 0.6, 6), PAL.brass, torsoSkin);
-      if (L.capBack) worn(PAL.collarLiner, 0.04, 0.05, 0, 1.455, torsoSkin, 0.008, 0.002);
+      if (fine) front({ pts: [[-0.014, 1.53], [0.014, 1.53], [0.014, 1.245], [-0.014, 1.245]], colour: blend(L.coatColour, L.coatDark, 0.5) });
+      if (L.capBack) front({ pts: [[-0.03, 1.53], [0.03, 1.53], [0, 1.43]], colour: L.skin, tag: 3 }, { pts: [[0.03, 1.53], [0.052, 1.485], [0, 1.41], [0, 1.43]], colour: L.coatDark, both: true });
+      for (const y of L.capBack ? [1.36, 1.28] : [1.44, 1.36, 1.28]) button(0, y, 0.0085, PAL.brass);
     } else {
       // The greatcoat: two rows of buttons, a deep collar.
-      for (const y of [1.2, 1.08, 0.94, 0.8]) for (const s of [-1, 1]) b.add(ball(0.013, s * 0.062, y, frontZ(y) - 0.003, 1, 1, 0.6, 6), PAL.brass, coatSkin);
-      b.add(tube('y', [[1.44, 0.13 * SH, 0.095, 0, 0.012], [1.5, 0.085, 0.08, 0, 0.014], [1.54, 0.074, 0.074, 0, 0.018]], { seg: 10, open: 'both', sq: 2.4 }), L.coatDark, 'chest', {
-        paint: (_x, _y, z) => (z < -0.02 ? PAL.facing : undefined),
-      });
+      for (const y of [1.2, 1.08, 0.94, 0.8]) for (const s of [-1, 1]) button(s * 0.062, y, 0.013, PAL.brass, coatSkin);
+      stand(1.486, 1.532, 0.014, L.coatDark, { gap: 0.62, low: 0.012 });
     }
   }
-  if (military) {
-    if (L.ribbons) {
-      // Ribbon bars in rows: plain colours, and more of them than is decent.
-      const rows = L.ribbons;
-      const proud = lapelled ? 0.008 : 0.004;
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < 4; c++) worn(PAL.ribbons[(r * 3 + c * 5) % PAL.ribbons.length]!, 0.026, 0.012, -0.05 * SH - c * 0.029, 1.37 - r * 0.016, torsoSkin, 0.01, proud);
-        if (rows > 4 && r < rows - 2) for (let c = 0; c < 3; c++) worn(PAL.ribbons[(r * 7 + c * 3 + 2) % PAL.ribbons.length]!, 0.026, 0.012, 0.055 * SH + c * 0.029, 1.37 - r * 0.016, torsoSkin, 0.01, proud);
+  if (L.ribbons && military) {
+    // Ribbon bars in rows: plain colours, and more of them than is decent. Each row is one strip that lies on the cloth.
+    const rows = L.ribbons;
+    const bars = (x0: number, dir: number, n: number, y: number, pick: (c: number) => number) => {
+      const w = 0.027;
+      for (let c = 0; c < n; c++) {
+        const [p, q] = [x0 + dir * c * (w + 0.0015), x0 + dir * (c * (w + 0.0015) + w)];
+        b.add(laid(onCoat, (t) => [min(p, q) + t * w, y - 0.0062, y + 0.0062], 1, 0.0035), PAL.ribbons[pick(c) % PAL.ribbons.length]!, torsoSkin);
       }
-      if (L.coat === 'greatcoat') b.add(ball(0.03, 0.08, 1.3, frontZ(1.3) - 0.004, 1, 1, 0.35, 8), PAL.gold, torsoSkin);
+    };
+    const top = 1.385;
+    const x0 = lapelled || L.coat === 'greatcoat' ? 0.062 : 0.05;
+    for (let r = 0; r < rows; r++) {
+      const y = top - r * 0.0145;
+      bars(-x0 * SH, -1, 4, y, (c) => r * 3 + c * 5);
+      if (rows > 4 && r < rows - 2) bars(x0 * SH + 0.004, 1, 3, y, (c) => r * 7 + c * 3 + 2);
     }
-    if (L.chain) {
-      // The chain of office: gilt links from shoulder to shoulder, down to a badge on the chest.
-      for (let k = 0; k <= 12; k++) {
-        const a = k / 6 - 1;
-        const y = 1.43 - (1 - a * a) * 0.14;
-        b.add(ball(0.013, a * 0.12 * SH, y, frontZ(y) - 0.006, 1, 1, 1, 6), PAL.gold, torsoSkin);
-      }
-      b.add(ball(0.034, 0, 1.27, frontZ(1.27) - 0.01, 1, 1, 0.4, 8), PAL.gold, torsoSkin);
-    }
-    if (L.crossStrap) {
-      // An officer's cross strap, right shoulder to left hip.
-      b.add(place(box(0.032, 0.5, 0.012), 0.012, 1.25, frontZ(1.25) - 0.004, 0.06, 0, -0.62), PAL.belt, torsoSkin, { flat: true });
-    }
+    if (L.coat === 'greatcoat') b.add(pad(onCoat, disc(0.1, 1.3, 0.028), 8, 0.004, 0.003), PAL.gold, torsoSkin);
   }
+  if (L.chain) {
+    // The chain of office: gilt links from shoulder to shoulder, down to a badge on the chest.
+    const y = (a: number) => 1.47 - (1 - a * a) * 0.17;
+    for (let k = 0; k <= 14; k++) {
+      const a = k / 7 - 1;
+      const x = a * 0.115 * SH;
+      b.add(ball(0.0125, x, y(a), onCoat(x, y(a)) - 0.002, 1, 1, 0.55, 6), PAL.gold, torsoSkin);
+    }
+    b.add(pad(onCoat, disc(0, 1.262, 0.036), 8, 0.006, 0.004), PAL.gold, torsoSkin);
+  }
+  // An officer's cross strap, right shoulder to left hip.
+  if (L.crossStrap) across(1, 1.05, 0.03, PAL.belt);
   if (L.coat === 'whites') {
-    for (const y of [1.36, 1.26, 1.16]) for (const s of [-1, 1]) b.add(ball(0.01, s * 0.05, y, frontZ(y) - 0.002, 1, 1, 0.6, 6), 0xcfccc0, torsoSkin);
-    b.add(tube('y', [[1.455, 0.075, 0.07, 0, 0.004], [1.5, 0.064, 0.064, 0, 0.004]], { seg: 8, open: 'both' }), PAL.facing, 'neck');
+    for (const y of [1.36, 1.26, 1.16]) for (const s of [-1, 1]) button(s * 0.05, y, 0.01, 0xcfccc0);
+    stand(1.49, 1.526, 0.006, PAL.facing);
   }
   if (L.coat === 'blouse') {
     if (L.stripes) {
       // A striped vest: blue bands round a white body.
-      for (let y = 1.02; y < 1.43; y += 0.05) band(y, 0.012, PAL.vestBlue, 0.002);
-    } else b.add(tube('y', [[1.455, 0.08, 0.072, 0, 0.004], [1.495, 0.066, 0.064, 0, 0.004]], { seg: 8, open: 'both' }), L.shirt ?? PAL.shirt, 'neck');
+      for (let y = 1.02; y < 1.43; y += 0.05) band(y, 0.012, PAL.vestBlue, 0.0025);
+    } else {
+      // A blouse, open at the neck, its collar turned down.
+      front({ pts: [[-0.04, 1.53], [0.04, 1.53], [0, 1.425]], colour: L.skin, tag: 3 }, { pts: [[0.04, 1.53], [0.078, 1.49], [0.05, 1.425], [0, 1.4], [0, 1.425]], colour: L.shirt ?? PAL.shirt, both: true, tag: 0 });
+      stand(1.494, 1.522, 0.005, L.shirt ?? PAL.shirt, { gap: 0.7 });
+    }
   }
+  // The coat itself, all that is cut into it done; and its hem turned under, dark inside.
+  for (const { tag, geo } of cloth.pieces(welt === undefined ? undefined : (y) => (y < welt ? L.coatDark : undefined))) addAs(tag, geo, coatSkin);
+  const low = torso[0]![0];
+  if (fine) b.add(wrap(outside(body, (_a, y) => -0.006 - 0.02 * (y > low + 0.01 ? 1 : 0)), [low, low + 0.06], round, true), blend(L.coatDark, 0x000000, 0.45), coatSkin);
+
   const skirt = L.legs === 'skirt' || L.legs === 'longskirt';
   const sLow = L.hemline ?? (L.legs === 'skirt' ? 0.5 : 0.42);
   const sRx = (L.legs === 'skirt' ? 0.19 : 0.22) * G;
@@ -851,283 +1001,298 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
       [1.02, 0.15 * G + B * 0.012, 0.106 * G + B * 0.038, 0, -B * 0.03],
     );
   }
-  if (skirtRings.length) b.add(tube('y', skirtRings, { seg: 12, sq: 2.3, open: 'both' }), L.legColour, skirtSkin(Math.max(0.4, 1 - sLow)));
+  let onSkirt: ((x: number, y: number) => number) | undefined;
+  if (skirtRings.length) {
+    const s = skirtSkin(Math.max(0.4, 1 - sLow));
+    const under = through(skirtRings.map(([y, rx, rz, , cz]) => [y, rx, rz, rz, cz] as const), 2.3);
+    const g = wrap(under, skirtRings.map((r) => r[0]), evenly(18));
+    if (L.apron) onSkirt = drape(g, -0.1);
+    b.add(g, L.legColour, s);
+    b.add(wrap(outside(under, (_a, y) => (y > sLow + 0.01 ? -0.02 : -0.005)), [sLow, sLow + 0.07], evenly(18), true), blend(L.legColour, 0x000000, 0.45), s);
+  }
   if (L.apron) {
     // An apron: a skirt of it, a waistband, a bib, lying on the front of whatever is under it.
     const low = skirtRings.length ? sLow + 0.05 : 0.56;
     const w = 0.15 * G;
-    const under = (x: number, y: number) => {
-      if (y >= 0.98 || !skirtRings.length) return frontAt(x, Math.max(y, hem + 0.001));
-      // The skirt's own front (its rings are in the block above; the tube is straight between them).
-      let i = 1;
-      while (i < skirtRings.length - 1 && skirtRings[i]![0] < y) i++;
-      const p = skirtRings[i - 1]!;
-      const q = skirtRings[i]!;
-      const f = Math.max(0, Math.min(1, (y - p[0]) / (q[0] - p[0])));
-      const rx = p[1] + (q[1] - p[1]) * f;
-      const rz = p[2] + (q[2] - p[2]) * f;
-      const cz = p[4]! + (q[4]! - p[4]!) * f;
-      return cz - rz * Math.pow(1 - Math.pow(Math.min(0.999, Math.abs(x) / rx), 2.3), 1 / 2.3);
+    const under = (x: number, y: number) => min(onCoat(x, max(y, hem + 0.001)), onSkirt ? onSkirt(x, y) : 0);
+    /** Cloth over that front, its edges turned back to it. */
+    const sheet = (ys: number[], half: (y: number) => number, out = 0.012) => {
+      const cols = 10;
+      return skinOver(ys.map((y) => Array.from({ length: cols + 1 }, (_, c): P3 => {
+        const x = (c / cols - 0.5) * 2 * half(y);
+        return [x, y, under(x, y) - (c === 0 || c === cols ? 0.001 : out)];
+      })), false);
     };
-    const sheet = (ys: number[], half: (y: number) => number) => {
-      const pts: number[] = [];
-      const idx: number[] = [];
-      const cols = 9;
-      ys.forEach((y, r) => {
-        for (let c = 0; c < cols; c++) {
-          const x = (c / (cols - 1) - 0.5) * 2 * half(y);
-          pts.push(x, y, under(x, y) - 0.011);
-        }
-        if (r === 0) return;
-        for (let c = 0; c < cols - 1; c++) {
-          const p0 = (r - 1) * cols + c;
-          const p1 = r * cols + c;
-          idx.push(p0, p1, p0 + 1, p0 + 1, p1, p1 + 1);
-        }
-      });
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-      g.setIndex(idx);
-      g.computeVertexNormals();
-      return g;
-    };
-    const ys = [low, 0.64, 0.8, 0.95, 1.035].filter((y, i) => i === 0 || y > low + 0.04);
+    const ys = [low, 0.68, 0.83, 0.95, 1.035].filter((y, i) => i === 0 || y > low + 0.04);
     b.add(sheet(ys, (y) => w * (1.05 + (1.0 - Math.min(1, y)) * 0.3)), PAL.apron, skirtSkin(skirtRings.length ? Math.max(0.4, 1 - sLow) : 0.7));
-    b.add(sheet([1.035, 1.12, 1.22, 1.33], () => w * 0.62), PAL.apron, torsoSkin);
-    b.add(sheet([1.02, 1.05], () => w * 1.12), 0xe2ded2, torsoSkin);
+    b.add(sheet([1.035, 1.1, 1.16, 1.2, 1.255, 1.31, 1.33], () => w * 0.62, 0.0095), PAL.apron, torsoSkin);
+    b.add(wrap(outside(body, 0.0095), [1.022, 1.05], round), 0xe2ded2, torsoSkin);
+    // The bib's tapes, up to the neck.
+    for (const s of [-1, 1]) b.add(ribbon([[0.58 * w, 1.325], [0.5 * w, 1.4], [0.07, 1.47]].map(([x, y]) => ({ p: [s * x!, y!, onCoat(s * x!, y!) - 0.001] as P3, n: [0, 0.2, -1] as P3 })), 0.016, 0.004), 0xe2ded2, torsoSkin);
   }
 
   // ---------------------------------------------------------------- arms and hands
+  const armSeg = fine ? 10 : 6;
   for (const s of [-1, 1] as const) {
     const left = s < 0;
     const arm = left ? 'armL' : 'armR';
     const fore = left ? 'foreL' : 'foreR';
     const handBone = left ? 'handL' : 'handR';
-    const fit = <T extends THREE.BufferGeometry>(g: T): T => (left ? mirrorX(g) : g);
     const armSkin = skinY(b, arm, [{ at: 1.165, half: 0.045, below: fore }]);
-    const ax = (SH - 1) * 0.19;
     const fat = 1 + (G - 1) * 0.5;
-    const rings: Ring[] = [
-      [1.482, 0.03, 0.036, 0.196 + ax, 0.005],
-      [1.445, 0.055 * fat, 0.061 * fat, 0.208 + ax, 0.005],
-      [1.32, 0.051 * fat, 0.056 * fat, 0.214 + ax, 0.006],
-      [1.2, 0.046 * fat, 0.05 * fat, 0.217 + ax, 0.008],
-      [1.14, 0.044 * fat, 0.048 * fat, 0.218 + ax, 0.01],
-      [1.02, 0.042, 0.045, 0.221 + ax, 0.006],
-      [0.93, 0.039, 0.043, 0.222 + ax, 0.002],
-      [0.905, 0.036, 0.04, 0.222 + ax, 0],
+    const X = SHOULDER[0] + ax;
+    /** The sleeve: height, radii, and how far out from the shoulder's joint its line is. */
+    const sleeve: LimbRing[] = [
+      [SHOULDER[1], 0.054, 0.0405 * (0.7 + 0.3 * fat), 0.003, 0],
+      [1.375, 0.053 * fat, 0.056 * fat, 0.009, 0],
+      [1.285, 0.0505 * fat, 0.055 * fat, 0.014, 0.001],
+      [1.2, 0.0465 * fat, 0.051 * fat, 0.017, 0.003],
+      [1.14, 0.045 * fat, 0.0495 * fat, 0.018, 0.005],
+      [1.02, 0.042, 0.046, 0.021, 0.001],
+      [0.925, 0.038, 0.042, 0.022, -0.003],
+      [0.905, 0.037, 0.041, 0.022, -0.004],
     ];
-    b.add(fit(tube('y', rings, { seg: 8, sq: 2.2 })), L.coatColour, armSkin, {
-      paint: (_x, y) => (L.rolledSleeves && y < 1.1 ? L.skin : L.coat === 'greatcoat' && y < 0.99 ? L.coatDark : undefined),
-    });
-    if (L.rolledSleeves) b.add(fit(tube('y', [[1.085, 0.05 * fat, 0.054 * fat, 0.219 + ax, 0.01], [1.125, 0.05 * fat, 0.054 * fat, 0.218 + ax, 0.01]], { seg: 8 })), L.coatDark, fore);
-    // The duty man's armband, on the left arm above the elbow.
-    if (left && L.armband !== undefined) b.add(fit(tube('y', [[1.285, 0.0502 * fat + 0.005, 0.055 * fat + 0.005, 0.2145 + ax, 0.0063], [1.375, 0.0528 * fat + 0.005, 0.058 * fat + 0.005, 0.2115 + ax, 0.0056]], { seg: 8, sq: 2.2, open: 'both' })), L.armband, arm);
-    // A hand: the palm towards the thigh, fingers a little curled, the thumb forward.
-    const hx = 0.222 + ax;
-    const palm: Ring[] = [
-      [0.918, 0.022, 0.03, hx, 0],
-      [0.87, 0.02, 0.046, hx, -0.004],
-      [0.826, 0.018, 0.044, hx + 0.001, -0.006],
-      [0.81, 0.012, 0.036, hx + 0.002, -0.006],
-    ];
-    const skinOrGlove = L.goggles ? 0x5a4630 : L.skin;
-    b.add(fit(tube('y', palm, { seg: 7 })), skinOrGlove, handBone);
-    // Fingers, not a mitten: four, a little curled towards the palm, the middle one longest.
-    for (const [dz, len, r] of [
-      [-0.03, 0.074, 0.0085],
-      [-0.0095, 0.082, 0.0088],
-      [0.011, 0.076, 0.0085],
-      [0.03, 0.058, 0.0075],
-    ] as const) {
-      const z = -0.006 + dz;
-      b.add(fit(tube('y', [[0.832, r, r, hx + 0.001, z], [0.832 - len * 0.55, r * 0.95, r * 0.95, hx + 0.005, z], [0.832 - len, r * 0.75, r * 0.8, hx + 0.012, z]], { seg: 5 })), skinOrGlove, handBone);
+    const put = (rings: readonly LimbRing[], colour: number, skin: FigBone | Skin, o: Parameters<typeof limb>[4] = { slope: 0.42 }) => b.add(limb(s * X, SHOULDER[1], rings.map(([y, rx, rz, dx, dz]) => [y, rx, rz, s * (dx ?? 0), dz] as const), armSeg, { z: SHOULDER[2], sq: 2.15, ...o }), colour, skin);
+    /** The same sleeve let out by `by`, between two heights: a cuff, a roll, a band. */
+    const over = (y0: number, y1: number, by: number): LimbRing[] => {
+      const cut = (y: number): LimbRing => {
+        let i = 1;
+        while (i < sleeve.length - 1 && sleeve[i]![0] > y) i++;
+        const [p, q] = [sleeve[i - 1]!, sleeve[i]!];
+        const f = (y - p[0]) / (q[0] - p[0]);
+        const v = (k: 1 | 2 | 3 | 4) => (p[k] ?? 0) + ((q[k] ?? 0) - (p[k] ?? 0)) * f;
+        return [y, v(1) + by, v(2) + by, v(3), v(4)];
+      };
+      const [t, u] = [cut(y1), cut(y0)];
+      return [[t[0], t[1] - by, t[2] - by, t[3], t[4]], t, ...sleeve.filter((r) => r[0] < y1 - 0.004 && r[0] > y0 + 0.004).map((r) => cut(r[0])), u, [u[0], u[1] - by, u[2] - by, u[3], u[4]]];
+    };
+    const shoulder = { cap: fine ? 4 : 2, slope: 0.42 };
+    if (L.rolledSleeves) {
+      // Rolled to the elbow: the sleeve ends in the roll, and the arm comes out of it down to the hand.
+      put(sleeve.filter((r) => r[0] > 1.13), L.coatColour, armSkin, shoulder);
+      put(over(1.085, 1.142, 0.006), L.coatDark, fore);
+      put([[1.12, 0.039 * fat, 0.043 * fat, 0.019, 0.004], [1.04, 0.037, 0.041, 0.02, 0.001], [0.95, 0.027, 0.032, 0.022, -0.003], [0.9, 0.0225, 0.0285, 0.022, -0.004]], L.skin, fore);
+    } else {
+      put(sleeve, L.coatColour, armSkin, { ...shoulder, turnedIn: true });
+      if (L.coat === 'greatcoat') put(over(0.905, 0.99, 0.004), L.coatDark, fore);
+      // A shirt's cuff shows below a jacket's, and a gauntlet comes up over the sleeve.
+      if (lapelled && !woman && fine) put([[0.915, 0.0305, 0.034, 0.022, -0.004], [0.893, 0.0305, 0.034, 0.022, -0.004]], L.polo ?? L.shirt ?? PAL.shirt, fore, { turnedIn: true });
+      if (L.goggles) put(over(0.9, 1.0, 0.006), 0x5a4630, fore);
     }
-    b.add(fit(tube('y', [[0.892, 0.012, 0.014, hx - 0.004, -0.04], [0.85, 0.011, 0.013, hx - 0.008, -0.058], [0.818, 0.007, 0.009, hx - 0.01, -0.066]], { seg: 5 })), skinOrGlove, handBone);
+    // The duty man's armband, on the left arm above the elbow.
+    if (left && L.armband !== undefined) put(over(1.285, 1.375, 0.0035), L.armband, arm);
+    // A hand: the palm towards the thigh, the fingers a little curled, the thumb forward.
+    const skinOrGlove = L.goggles ? 0x5a4630 : L.skin;
+    for (const g of handShape(s * (X + 0.022), 0.905, SHOULDER[2] - 0.006, s, woman ? 0.98 : 1.1, fine)) b.add(g, skinOrGlove, handBone);
   }
 
   // ---------------------------------------------------------------- neck and head
+  const EA = 1 + ((L.ears ?? 1) - 1) * 0.5;
   const F = L.face ?? 1;
-  const J = L.jaw ?? 1;
-  const NO = L.nose ?? 1;
-  const EA = L.ears ?? 1;
-  const hairDrawn = L.cropped ? blend(L.skin, L.hair, 0.45) : L.hair;
+  const hairDrawn = L.cropped ? blend(L.skin, L.hair, 0.6) : L.hair;
   const beard = blend(L.skin, 0x3a3836, 0.34);
-  b.add(tube('y', [[1.465, 0.052, 0.054, 0, 0.008], [1.52, 0.047, 0.05, 0, 0.005], [1.565, 0.046, 0.05, 0, 0.004]], { seg: 8, open: 'both' }), L.skin, skinY(b, 'head', [{ at: 1.535, half: 0.02, below: 'neck' }, { at: 1.485, half: 0.015, below: 'chest' }]));
-  const skull: Ring[] = [
-    [1.53, 0.03 * F * (1 + (J - 1) * 2.5), 0.034, 0, -0.024],
-    [1.558, 0.064 * F * J, 0.07, 0, -0.012],
-    [1.6, 0.078 * F * (1 + (J - 1) * 0.5), 0.086, 0, -0.006],
-    [1.645, 0.084 * F, 0.094, 0, 0],
-    [1.69, 0.085 * F, 0.097, 0, 0.002],
-    [1.73, 0.079 * F, 0.092, 0, 0.004],
-    [1.762, 0.056 * F, 0.066, 0, 0.006],
-    [1.777, 0.02, 0.025, 0, 0.006],
-  ];
-  b.add(tube('y', skull, { seg: 12, sq: 2.3, smooth: 1 }), L.skin, 'head', {
-    paint: (_x, y, z) => ((y > 1.708 && (z > -0.035 || y > 1.748)) || (z > 0.04 && y > 1.6) ? hairDrawn : L.stubble && y < 1.612 && z < 0.035 ? beard : undefined),
-  });
-  // The face. Everything on it is a size up, and dark on light, so that it carries.
-  const fz = -0.094;
-  b.add(place(box(0.03 * NO, 0.05 * (0.7 + 0.3 * NO), 0.036 * NO), 0, 1.638, fz - 0.012 * NO, -0.3), PAL.skinShade, 'head', { flat: true });
+  const H: Head = { chin: 1.534, crown: 1.776, z: 0.004, width: F * (woman ? 0.96 : 1), nose: (L.nose ?? 1) * (woman ? 0.85 : 1), jaw: (L.jaw ?? 1) * (woman ? 0.94 : 1), jowl: L.jowl, cheeks: L.cheeks };
+  const HK = H.crown - H.chin;
+  const neckSkin = skinY(b, 'head', [{ at: 1.535, half: 0.02, below: 'neck' }, { at: 1.49, half: 0.012, below: 'chest' }]);
+  b.add(wrap(through([[1.47, 0.056, 0.05, 0.056, 0.012], [1.52, 0.05 * (L.jowl ? 1.1 : 1), 0.047, 0.053, 0.014], [1.6, 0.047, 0.045, 0.055, 0.018]]), [1.47, 1.52, 1.545, 1.6], evenly(fine ? 12 : 6)), L.skin, neckSkin);
+  const columns = fine ? FACE_COLUMNS : bothSides([0, angleOf(0.05), angleOf(0.155), angleOf(0.26), 1.3, 1.9, 2.5, PI]);
+  const headGeo = wrap(headSurface(H), (fine ? FACE_ROWS : [0, 0.06, 0.2, 0.31, 0.36, 0.41, 0.5, 0.57, 0.67, 0.88]).map((v) => headAt(H, v)), columns);
+  /** The face's front, as drawn; and a place on it: x in heads from the middle, y in heads up from the chin. */
+  const onFace = drape(headGeo, -0.08);
+  const X = (x: number) => x * HK * H.width!;
+  const Y = (v: number) => headAt(H, v);
+  {
+    // The skin's own tones: a ruddy nose and cheeks, a day's beard along the jaw, a little shade in the sockets.
+    const p = headGeo.getAttribute('position');
+    const col = new Float32Array(p.count * 3);
+    const c = new THREE.Color();
+    const to = new THREE.Color();
+    for (let i = 0; i < p.count; i++) {
+      const [x, y, z] = [abs(p.getX(i)) / (HK * H.width!), (p.getY(i) - H.chin) / HK, p.getZ(i)];
+      c.setHex(L.skin, THREE.SRGBColorSpace);
+      const forward = z < 0 ? 1 : 0;
+      const tone = (hex: number, w: number) => c.lerp(to.setHex(hex, THREE.SRGBColorSpace), w * forward);
+      if (L.stubble) c.lerp(to.setHex(beard, THREE.SRGBColorSpace), (1 - ease(0.36, 0.46, y + 0.1 * bell(x - 0.3, 0.1))) * (z < 0.03 ? 1 : 0) * 0.9);
+      tone(0xc4503c, (L.cheeks ? 0.34 : 0.1) * bell(x - 0.2, 0.1) * bell(y - 0.43, 0.09));
+      tone(0xc4503c, (L.cheeks ? 0.24 : 0.1) * bell(x, 0.06) * bell(y - 0.4, 0.05));
+      tone(PAL.skinShade, 0.5 * bell(x - 0.15, 0.07) * bell(y - 0.6, 0.05));
+      col.set([c.r, c.g, c.b], i * 3);
+    }
+    headGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    addAs(3, headGeo, 'head');
+  }
+  const on = (g: THREE.BufferGeometry, colour: number) => b.add(g, colour, 'head');
+  const browColour = L.hair === PAL.hairGrey ? 0x77756f : L.hair === PAL.hairFair ? 0x7a5f36 : L.hair === PAL.hairGinger ? 0x7c3d1c : PAL.hairDark;
+  const n = fine ? 5 : 2;
   for (const s of [-1, 1]) {
-    const ex = s * 0.036 * F;
-    b.add(ball(0.017, ex, 1.667, fz + 0.006, 1.15, 0.72, 0.5, 6), PAL.eyeWhite, 'head');
-    b.add(ball(0.0095, ex, 1.666, fz - 0.002, 1, 1, 0.6, 6), PAL.pupil, 'head');
-    // Brows: thick, and angled by temperament.
-    b.add(place(box(0.046 * F, 0.013, 0.016), ex, 1.694 + Math.max(0, -L.brows) * 0.006, fz - 0.002, 0, 0, s * L.brows * 0.34), L.hair === PAL.hairGrey ? 0x8d8c86 : L.hair === PAL.hairFair ? 0x7a5f36 : L.hair === PAL.hairGinger ? 0x7c3d1c : PAL.hairDark, 'head', { flat: true });
-    b.add(ball(0.024 * EA, s * (0.087 * F + (EA - 1) * 0.014), 1.652, 0.006, 0.42 * (1 + (EA - 1) * 1.2), 1, 0.72, 6), L.skin, 'head');
-    if (L.cheeks) b.add(ball(0.021, s * 0.05 * F, 1.622, fz + 0.02, 1, 0.8, 0.42, 6), blend(L.skin, 0xc4503c, 0.4), 'head');
+    // An eye: what shows of it between the lids, the iris under the upper one, the lid's dark edge.
+    const ex = FACE.eyeX;
+    const open = 0.0205 - 0.003 * max(0, L.brows);
+    const almond = (t: number) => 4 * t * (1 - t);
+    const along = (t: number, half: number) => s * (ex + (s > 0 ? 1 : -1) * (t - 0.5) * 2 * half);
+    on(laid(onFace, (t) => [X(along(t, 0.056)), Y(FACE.eye - open * 0.75 * almond(t)), Y(FACE.eye + open * almond(t) + 0.0005)], n, fine ? 0.0012 : 0.005), 0xd9d0c4);
+    on(laid(onFace, (t) => [X(along(t, 0.021)), Y(FACE.eye - open * 0.72 * almond(t) ** 0.5), Y(FACE.eye + open * 0.92)], fine ? 3 : 1, fine ? 0.0019 : 0.0065), PAL.pupil);
+    if (fine) on(pad(onFace, (t) => [X(along(t, 0.063)), Y(FACE.eye + open * almond(t) - 0.002), Y(FACE.eye + open * almond(t) + 0.0095)], 4, 0.0024), blend(L.skin, 0x2a1a12, 0.62));
+    // A brow, by temperament: raised and mild, or drawn down to the nose.
+    const tilt = L.brows * 0.034;
+    const lift = max(0, -L.brows) * 0.022;
+    on(pad(onFace, (t) => {
+      const u = s > 0 ? t : 1 - t;
+      const y = FACE.brow + lift + tilt * (u - 0.45) + 0.014 * sin(PI * min(1, u * 1.1)) - 0.012 * u;
+      const thick = (woman ? 0.013 : 0.0215) * (1 - 0.55 * u);
+      return [X(along(t, 0.092)), Y(y - thick / 2), Y(y + thick / 2)];
+    }, fine ? 5 : 2, fine ? 0.0028 : 0.007), browColour);
+    on(ear(H, s, EA, fine), L.skin);
   }
-  // A second chin, between the jaw and the collar.
-  if (L.jowl) b.add(ball(0.046, 0, 1.538, -0.046, 1.3 * F, 0.6, 0.86, 8), L.skin, 'head');
-  b.add(box(0.04, 0.009, 0.01, 0, 1.588, fz + 0.004), PAL.lip, 'head', { flat: true });
-  if (L.moustache === 1) b.add(box(0.058, 0.016, 0.018, 0, 1.607, fz - 0.004), L.hair, 'head', { flat: true });
-  if (L.moustache === 2) {
-    // A grand moustache: it comes round the corners of the mouth.
-    b.add(box(0.075, 0.024, 0.024, 0, 1.607, fz - 0.007), L.hair, 'head', { flat: true });
-    for (const s of [-1, 1]) b.add(place(box(0.04, 0.02, 0.022), s * 0.05, 1.596, fz - 0.002, 0, 0, s * 0.6), L.hair, 'head', { flat: true });
-  }
+  // The mouth: a line with the lower lip under it, up or down at the corners by the same temperament.
+  const sour = 0.016 * L.brows - 0.004;
+  const lips = (t: number) => FACE.mouth - sour * (2 * t - 1) ** 2;
+  if (fine) on(laid(onFace, (t) => [X((t - 0.5) * 0.18), Y(lips(t) - 0.032 * sin(PI * t)), Y(lips(t))], 4, 0.0012), blend(L.skin, 0xa8443a, woman ? 0.6 : 0.34));
+  on(laid(onFace, (t) => [X((t - 0.5) * 0.2), Y(lips(t) - 0.0045), Y(lips(t) + 0.0045)], fine ? 4 : 2, fine ? 0.0016 : 0.004), blend(PAL.lip, 0x2a1210, 0.4));
+  if (fine) for (const s of [-1, 1]) on(laid(onFace, (t) => [X(s * (0.026 + (t - 0.5) * 0.024)), Y(FACE.noseBase - 0.002), Y(FACE.noseBase + 0.008)], 1, 0.001), blend(L.skin, 0x2a1210, 0.6));
+  // A moustache, clipped or grand: a grand one comes round the corners of the mouth.
+  if (L.moustache === 1) on(pad(onFace, (t) => [X((t - 0.5) * 0.24), Y(FACE.mouth + 0.014 + 0.016 * (1 - abs(2 * t - 1)) - 0.012 * abs(2 * t - 1)), Y(FACE.noseBase - 0.008 - 0.024 * abs(2 * t - 1) ** 2)], fine ? 6 : 4, 0.004, 0.002), L.hair);
+  if (L.moustache === 2) on(pad(onFace, (t) => {
+    const u = abs(2 * t - 1);
+    return [X((2 * t - 1) * 0.2), Y(FACE.mouth + 0.004 - 0.075 * u * u), Y(FACE.noseBase - 0.004 - 0.075 * u ** 1.7)];
+  }, fine ? 10 : 6, 0.007, 0.005), L.hair);
   if (L.glasses) {
-    for (const s of [-1, 1]) b.add(place(new THREE.TorusGeometry(0.023, 0.0035, 4, 10), s * 0.036, 1.667, fz - 0.008), PAL.ink, 'head');
-    b.add(box(0.03, 0.005, 0.005, 0, 1.672, fz - 0.008), PAL.ink, 'head');
+    // Spectacles: two rims, the bridge, and the sides back to the ears.
+    const [ex, ey] = [X(FACE.eyeX), Y(FACE.eye)];
+    const z = min(onFace(ex, ey), onFace(X(0.05), ey)) - 0.008;
+    for (const s of [-1, 1]) {
+      on(new THREE.TorusGeometry(0.0225, 0.0026, 4, 12).scale(1.08, 0.92, 1).translate(s * ex, ey, z), PAL.ink);
+      on(ribbon([{ p: [s * (ex + 0.024), ey + 0.004, z], n: [s, 0, -0.4] }, { p: [s * (0.35 * HK * H.width! + 0.004), ey + 0.004, z + 0.05], n: [s, 0, 0] }, { p: [s * (0.355 * HK * H.width! + 0.004), ey, 0.012], n: [s, 0, 0] }], 0.005, 0.003), PAL.ink);
+    }
+    on(box(2 * (ex - 0.024) + 0.002, 0.004, 0.004, 0, ey + 0.004, z), PAL.ink);
   }
-  if (L.bun) b.add(ball(0.046, 0, 1.635, 0.108, 1, 0.9, 0.8, 8), L.hair, 'head');
-  if (woman) b.add(ball(0.09, 0, 1.69, 0.03, 1.02 * F, 0.85, 1, 8), L.hair, 'head');
 
-  // ---------------------------------------------------------------- hats
-  /** Everything worn on the head goes through here: a cap pushed back is turned about the crown of the head. */
+  // ---------------------------------------------------------------- hair, and hats cut for this head
+  const hairAngles = fine ? HAIR_COLUMNS : columns;
+  const hairRows = fine ? [0, 0.13, 0.4, 0.7, 1] : [0, 0.45, 1];
+  const bareHead = L.hat === 'none';
+  const grow = (line: Hair['line'], thick: Hair['thick']) => hairOver(H, { line, thick }, hairAngles, hairRows);
+  if (woman) on(grow(SET, L.bun ? (a, v) => 0.7 * setThick(a, v) : setThick), L.hair);
+  else if (L.cropped) on(grow(SHORT, () => 0.016), hairDrawn);
+  else on(grow(SHORT, bareHead ? (a, v) => 0.03 + 0.055 * ease(0.7, 0.96, v) + 0.014 * cos(a) + 0.012 * sin(a) : shortThick), hairDrawn);
+  if (L.bun) on(ball(0.04, 0, Y(0.36), 0.108, 1.05, 0.9, 0.8, 8), L.hair);
+
+  const { turned, tip, peak, brim, ring, sideCap } = hatter(fine, fine ? 16 : 9);
+  /** Everything worn on the head goes through here: cut for this head, a cap pushed back turned about its middle. */
   const tiltBack = L.capBack ?? 0;
-  const hat = (g: THREE.BufferGeometry, colour: number, opts?: Parameters<typeof b.add>[3]) => {
-    if (tiltBack) {
-      g.translate(0, -1.66, -0.02);
-      g.rotateX(tiltBack);
-      g.translate(0, 1.66 + tiltBack * 0.02, 0.02);
-    }
-    b.add(g, colour, 'hat', opts);
-  };
-  const badge = (x: number, y: number, z: number) => {
-    hat(place(box(0.024, 0.024, 0.008), x, y, z, 0, 0, Math.PI / 4), PAL.brass, { flat: true });
-    hat(place(box(0.009, 0.009, 0.01), x, y, z - 0.002, 0, 0, Math.PI / 4), PAL.badgePip, { flat: true });
-  };
-  /** A flat oval (a brim or a peak), centred on (0, y, cz), radii rx and rz, `t` thick, tipped forward by `tip`. */
-  const brim = (rx: number, rz: number, y: number, cz: number, t: number, tip = 0) => {
-    const pts: [number, number][] = [];
-    for (let i = 0; i < 14; i++) {
-      const a = (i / 14) * Math.PI * 2;
-      pts.push([Math.cos(a) * rx, Math.sin(a) * rz]);
-    }
-    return place(slab(pts, t), 0, y, cz, tip);
+  const hat = (g: THREE.BufferGeometry, colour: number, opts?: Parameters<typeof b.add>[3]) => b.add(fitted(tiltBack ? tip(g, tiltBack * 0.8) : g, H), colour, 'hat', opts);
+  /** The invented badge, a brass lozenge with a teal pip, at the front of a hat `g` outside the head. */
+  const badge = (y: number, g: number) => {
+    const [, , f, , z] = ring(g);
+    for (const [r, out, colour] of [[0.0135, 0.004, PAL.brass], [0.0055, 0.006, PAL.badgePip]] as const) hat(new THREE.CylinderGeometry(r * 0.8, r, 0.004, 4, 1).rotateX(-PI / 2).translate(0, y, z! - f - out + 0.002), colour, { flat: true });
   };
   const goggles = (y: number, z: number) => {
     for (const s of [-1, 1]) {
-      hat(ball(0.026, s * 0.034, y, z, 1, 0.8, 0.5, 8), 0x2c2d31);
-      hat(ball(0.019, s * 0.034, y, z - 0.008, 1, 0.8, 0.4, 8), 0xa9bcc2);
+      hat(ball(0.024, s * 0.031, y, z, 1, 0.8, 0.5, 6), 0x2c2d31);
+      hat(ball(0.018, s * 0.031, y, z - 0.007, 1, 0.8, 0.4, 6), 0xa9bcc2);
     }
   };
   if (L.hat === 'sidecap') {
-    // A side cap: a folded boat of cloth, worn a little to the right and forward.
-    const cap: Ring[] = [
-      [-0.135, 0.012, 0.024, 0, 1.766, 0.024],
-      [-0.095, 0.074 * F, 0.052, 0, 1.775, 0.042],
-      [-0.01, 0.094 * F, 0.062, 0, 1.78, 0.05],
-      [0.075, 0.084 * F, 0.055, 0, 1.776, 0.046],
-      [0.135, 0.014, 0.026, 0, 1.766, 0.026],
-    ];
-    const g = tube('z', cap, { seg: 8, sq: 1.5, smooth: 1 });
-    place(g, 0, -1.74, 0);
-    place(g, 0.008, 1.738, 0.004, -0.06, 0, -0.1);
-    hat(g, L.coatColour, { paint: (_x, y) => (y < 1.75 ? L.coatDark : undefined) });
-    badge(0.012, 1.77, -0.128);
+    // A side cap, worn a little to the right and forward.
+    const [crown, flap] = sideCap();
+    const set = (g: THREE.BufferGeometry) => g.translate(0, -1.66, 0).rotateZ(-0.07).translate(0.003, 1.66, 0);
+    hat(set(crown), L.coatColour);
+    hat(set(flap), L.coatDark);
+    const [, , f] = ring(0);
+    for (const [r, out, colour] of [[0.0125, 0.021, PAL.brass], [0.005, 0.0225, PAL.badgePip]] as const) hat(set(new THREE.CylinderGeometry(r * 0.8, r, 0.004, 4, 1).rotateX(-PI / 2).translate(0, 1.671, -f - out)), colour, { flat: true });
   } else if (L.hat === 'peaked') {
     // A peaked cap: coloured band, a wide crown rising at the front, a black peak.
-    hat(tube('y', [[1.722, 0.09 * F, 0.101, 0, 0.004], [1.768, 0.092 * F, 0.103, 0, 0.004]], { seg: 12, open: 'both' }), L.band ?? PAL.red);
-    const crown = tube('y', [[1.764, 0.094, 0.104, 0, 0.004], [1.8, 0.142, 0.148, 0, 0.002], [1.822, 0.134, 0.14, 0, 0.002], [1.832, 0.06, 0.065, 0, 0.002]], { seg: 12 });
-    place(crown, 0, -1.764, 0);
-    place(crown, 0, 1.764, 0, 0.13);
-    hat(crown, L.crown ?? L.coatColour);
-    const peak: [number, number][] = [];
-    for (let i = 0; i <= 8; i++) {
-      const a = -1.25 + (2.5 * i) / 8;
-      peak.push([Math.sin(a) * 0.092, -Math.cos(a) * 0.1 + 0.004]);
-    }
-    for (let i = 8; i >= 0; i--) {
-      const a = -1.25 + (2.5 * i) / 8;
-      peak.push([Math.sin(a) * 0.118, -Math.cos(a) * 0.168 + 0.012]);
-    }
-    const pk = slab(peak, 0.008);
-    place(pk, 0, 0, 0.1);
-    place(pk, 0, 1.728, -0.1, -0.3);
+    hat(turned([[1.65, 0.0115], [1.706, 0.0122]], { closed: false }), L.band ?? PAL.red);
+    const crown = turned(fine ? [[1.688, 0.0125], [1.708, 0.036, 0, 0.034], [1.72, 0.045, 0, 0.041], [1.729, 0.037, 0, 0.032], [1.736, -0.012, 0, -0.014]] : [[1.688, 0.0125], [1.716, 0.044, 0, 0.04], [1.731, 0.028, 0, 0.024]]);
+    hat(crown.translate(0, -1.69, 0).rotateX(0.13).translate(0, 1.69, 0), L.crown ?? L.coatColour);
     // The Marshal's peak is worked in gold.
     const grand = L.coat === 'greatcoat' && L.ribbons !== undefined;
-    hat(pk, 0x141416, grand ? { paint: (_x, _y, z) => (z < -0.15 ? PAL.gold : undefined) } : undefined);
-    hat(box(0.15 * F, 0.008, 0.008, 0, 1.732, -0.1), PAL.gold, { flat: true });
-    badge(0, 1.752, -0.103);
+    if (grand) hat(peak(1.654, 0.05, 0.026, 0.0135, 1.05), PAL.gold);
+    hat(peak(grand ? 1.6575 : 1.654, grand ? 0.034 : 0.05, grand ? 0.019 : 0.026, 0.0135, 1.05), 0x141416);
+    const [, half, f, , z] = ring(0.0135);
+    hat(ribbon(Array.from({ length: 7 }, (_, i) => (i / 6 - 0.5) * 2).map((a) => ({ p: [sin(a) * half, 1.6575, z! - cos(a) * f] as P3, n: [sin(a), 0, -cos(a)] as P3 })), 0.007, 0.003), PAL.gold);
+    badge(1.674, 0.012);
   } else if (L.hat === 'flat') {
-    hat(ball(0.1, 0, 1.752, -0.004, 1.02 * F, 0.36, 1.16, 10), PAL.flatCap);
-    hat(place(slab([[-0.07, 0], [0.07, 0], [0.058, -0.06], [0, -0.076], [-0.058, -0.06]], 0.01), 0, 1.728, -0.085, -0.18), 0x40382e);
+    hat(turned([[1.64, 0.011], [1.655, 0.017, 0, 0.019], [1.676, 0.019, -0.005, 0.025], [1.695, 0.007, -0.009, 0.014], [1.706, -0.022, -0.009, -0.014]]), PAL.flatCap);
+    hat(peak(1.65, 0.044, 0.016, 0.015, 0.95), 0x40382e);
   } else if (L.hat === 'toque') {
     // A cook's white cap: tall enough to tell him by, not a French chef's.
-    hat(tube('y', [[1.722, 0.088, 0.098, 0, 0.004], [1.8, 0.094, 0.102, 0, 0.004], [1.83, 0.1, 0.106, 0, 0.004], [1.86, 0.09, 0.096, 0, 0.004], [1.875, 0.04, 0.044, 0, 0.004]], { seg: 10 }), PAL.whites);
+    hat(turned([[1.645, 0.011], [1.685, 0.012]], { closed: false }), 0xe6e3d8);
+    hat(turned([[1.684, 0.011], [1.72, 0.018], [1.755, 0.024], [1.772, 0.016], [1.782, -0.03]]), PAL.whites);
   } else if (L.hat === 'scarf') {
-    // A headscarf over the hair, knotted under the chin.
+    // A headscarf over her hair, its ends round the jaw to a knot under the chin.
     const scarf = L.band ?? 0xb4553d;
-    hat(ball(0.101, 0, 1.702, 0.02, 0.98 * F, 0.86, 1.06, 10), scarf, { paint: (_x, y, z) => (z < -0.06 && y < 1.7 ? L.skin : undefined) });
-    for (const s of [-1, 1]) hat(place(box(0.022, 0.1, 0.03), s * 0.07 * F, 1.6, -0.035, 0, 0, s * 0.35), scarf, { flat: true });
-    hat(ball(0.02, 0, 1.548, -0.07, 1.3, 0.8, 0.9, 6), scarf);
+    b.add(hairOver(H, { line: SCARF, thick: (a, v) => 0.066 + setThick(a, v) }, hairAngles, hairRows), scarf, 'head');
+    for (const s of [-1, 1]) {
+      const end = (pts: readonly { p: P3; n: P3 }[], w: number, t: number) => b.add(fitted(ribbon(pts, w, t), H), scarf, 'head');
+      end([{ p: [s * 0.075, 1.512, 0.0], n: [s, 0, -0.2] }, { p: [s * 0.066, 1.488, -0.04], n: [s * 0.8, -0.5, -0.5] }, { p: [s * 0.034, 1.463, -0.07], n: [s * 0.3, -0.6, -0.7] }, { p: [0, 1.455, -0.082], n: [0, -0.4, -0.9] }], 0.034, 0.006);
+      end([{ p: [s * 0.004, 1.456, -0.086], n: [0, 0.1, -1] }, { p: [s * 0.02, 1.43, -0.1], n: [0, 0.2, -1] }, { p: [s * 0.03, 1.4, -0.112], n: [0, 0.2, -1] }], 0.026, 0.004);
+    }
+    b.add(fitted(ball(0.013, 0, 1.456, -0.09, 1.2, 0.9, 0.9, 6), H), scarf, 'head');
   } else if (L.hat === 'helmet') {
     // A despatch rider's black padded helmet: ridges over the dome, ear pieces, the goggles on its brow.
-    hat(tube('y', [[1.69, 0.1 * F, 0.11, 0, 0.008], [1.73, 0.101 * F, 0.112, 0, 0.006], [1.775, 0.086 * F, 0.097, 0, 0.006], [1.808, 0.046, 0.052, 0, 0.006], [1.818, 0.012, 0.014, 0, 0.006]], { seg: 10, open: 'start' }), 0x24211f);
-    for (const x of [-0.032, 0, 0.032]) hat(place(box(0.016, 0.03, 0.2), x * F, 1.795 - Math.abs(x) * 0.4, 0.006, 0, 0, 0), 0x34302c, { flat: true });
-    for (const s of [-1, 1]) hat(box(0.026, 0.08, 0.08, s * 0.095 * F, 1.655, 0.012), 0x24211f, { flat: true });
-    goggles(1.74, -0.11);
-    hat(tube('y', [[1.728, 0.103 * F, 0.114, 0, 0.007], [1.75, 0.103 * F, 0.114, 0, 0.007]], { seg: 10, open: 'both' }), PAL.leather);
+    hat(turned([[1.625, 0.014], [1.66, 0.017], [1.695, 0.008], [1.718, -0.018], [1.728, -0.05]]), 0x24211f);
+    for (const x of [-0.034, 0, 0.034]) {
+      hat(ribbon(Array.from({ length: 5 }, (_, i) => (i / 4 - 0.5) * 2.4).map((a) => ({ p: [x * (0.75 + 0.25 * cos(a)), 1.66 + 0.066 * cos(a) - abs(x) * 0.3, 0.002 + sin(a) * 0.107] as P3, n: [0, cos(a), sin(a)] as P3 })), 0.018, 0.006), 0x34302c);
+    }
+    for (const s of [-1, 1]) hat(limb(s * 0.0855, 1.62, [[1.63, 0.01, 0.03], [1.585, 0.01, 0.029], [1.555, 0.007, 0.018]], 8, { cap: 2, foot: 1, sq: 2.8, z: 0.012 }), 0x24211f);
+    goggles(1.668, -0.113);
+    hat(turned([[1.659, 0.0195], [1.677, 0.0195]], { closed: false }), PAL.leather);
   } else if (L.hat === 'trilby') {
     // A trilby: a pinched crown, a dark band, the brim turned down at the front.
     const felt = 0x55544c;
-    hat(tube('y', [[1.722, 0.09 * F, 0.1, 0, 0.004], [1.748, 0.089 * F, 0.099, 0, 0.004]], { seg: 10, open: 'both' }), 0x24221f);
-    hat(tube('y', [[1.746, 0.089 * F, 0.099, 0, 0.004], [1.805, 0.078 * F, 0.09, 0, 0.006], [1.832, 0.045 * F, 0.06, 0, 0.008]], { seg: 10, open: 'start' }), felt);
-    hat(brim(0.152 * F, 0.168, 1.724, 0.0, 0.008, -0.08), felt);
+    hat(turned([[1.655, 0.0125], [1.68, 0.012]], { closed: false }), 0x24221f);
+    const crown = turned([[1.678, 0.0125], [1.712, 0.009, 0, 0.008], [1.744, 0, 0.002, 0.003], [1.757, -0.013, 0.003, -0.007], [1.75, -0.038, 0.003, -0.02]]);
+    pinch(crown);
+    hat(crown, felt);
+    hat(brim(1.656, 0.052, 0.0125), felt);
   } else if (L.hat === 'felt') {
-    // A woman's small felt hat with a narrow brim.
+    // A woman's small felt hat with a narrow brim, on her set hair.
     const felt = L.band ?? L.coatDark;
-    hat(tube('y', [[1.735, 0.09 * F, 0.098, 0, 0.004], [1.79, 0.082 * F, 0.09, 0, 0.004], [1.812, 0.045, 0.05, 0, 0.004]], { seg: 10, open: 'start' }), felt);
-    hat(brim(0.122 * F, 0.132, 1.738, 0.004, 0.007, -0.05), felt);
+    hat(turned([[1.668, 0.022], [1.69, 0.02], [1.72, 0.01], [1.742, -0.012], [1.75, -0.04]]), felt);
+    hat(turned([[1.67, 0.0232], [1.684, 0.0222]], { closed: false }), blend(felt, 0x000000, 0.4));
+    hat(brim(1.668, 0.026, 0.022, 0.009), felt);
   } else if (L.hat === 'beret') {
     // A servicewoman's beret: a narrow band, a soft round crown pulled down to her right, the badge at the front.
     const cloth = L.crown ?? L.coatDark;
-    hat(tube('y', [[1.722, 0.09 * F, 0.1, 0, 0.004], [1.746, 0.093 * F, 0.103, 0, 0.004]], { seg: 12, open: 'both' }), cloth);
-    hat(tube('y', [[1.742, 0.094 * F, 0.104, 0, 0.004], [1.768, 0.124 * F, 0.126, 0.014, 0.008], [1.79, 0.12 * F, 0.122, 0.022, 0.01], [1.805, 0.074 * F, 0.078, 0.026, 0.012], [1.81, 0.012, 0.012, 0.028, 0.012]], { seg: 12 }), cloth);
-    badge(0, 1.762, -0.11);
+    hat(turned([[1.655, 0.017], [1.676, 0.019]], { closed: false }), blend(cloth, 0x000000, 0.25));
+    const crown = turned([[1.674, 0.018], [1.69, 0.042, 0.002, 0.032], [1.708, 0.042, 0.004, 0.032], [1.721, 0.016, 0.006, 0.01], [1.726, -0.03, 0.006, -0.03]]);
+    hat(crown.translate(0, -1.675, 0).rotateZ(-0.2).translate(0.006, 1.677, 0), cloth);
+    badge(1.667, 0.018);
   } else if (L.hat === 'bescap') {
     // A sailor's round cap: black band, the white summer top, two ribbons down the back.
-    hat(tube('y', [[1.722, 0.091 * F, 0.101, 0, 0.004], [1.758, 0.092 * F, 0.102, 0, 0.004]], { seg: 12, open: 'both' }), 0x121316);
-    hat(tube('y', [[1.756, 0.094, 0.104, 0, 0.004], [1.785, 0.135, 0.14, 0, 0.004], [1.8, 0.13, 0.135, 0, 0.004], [1.808, 0.05, 0.05, 0, 0.004]], { seg: 12 }), PAL.whites);
-    for (const s of [-1, 1]) hat(place(box(0.022, 0.17, 0.005), s * 0.02, 1.645, 0.106, 0.18, 0, s * 0.08), 0x121316, { flat: true });
-    badge(0, 1.74, -0.104);
+    hat(turned([[1.65, 0.0115], [1.684, 0.0125]], { closed: false }), 0x121316);
+    hat(turned([[1.682, 0.0125], [1.7, 0.036], [1.71, 0.042], [1.719, 0.036], [1.724, -0.02]]), PAL.whites);
+    const [, , , back, z] = ring(0.0125);
+    for (const s of [-1, 1]) hat(ribbon([{ p: [s * 0.012, 1.665, z! + back], n: [0, 0, 1] }, { p: [s * 0.018, 1.6, z! + back + 0.006], n: [0, 0, 1] }, { p: [s * 0.026, 1.52, z! + back + 0.002], n: [0, 0, 1] }], 0.02, 0.003), 0x121316);
+    badge(1.667, 0.012);
   } else if (L.hat === 'skipcap') {
     // A fisherman's soft peaked cap.
-    hat(tube('y', [[1.722, 0.092 * F, 0.102, 0, 0.006], [1.77, 0.099 * F, 0.11, 0, 0.012], [1.795, 0.086 * F, 0.096, 0, 0.014], [1.808, 0.03, 0.035, 0, 0.014]], { seg: 10, open: 'start' }), PAL.jersey);
-    hat(place(slab([[-0.075, 0], [0.075, 0], [0.062, -0.058], [0, -0.072], [-0.062, -0.058]], 0.01), 0, 1.728, -0.088, -0.12), 0x141416);
-  }
-  if (L.goggles && L.hat === 'sidecap') {
-    // A despatch rider's goggles, pushed up.
-    goggles(1.742, -0.094);
-    hat(tube('y', [[1.73, 0.092, 0.1, 0, 0.004], [1.752, 0.092, 0.1, 0, 0.004]], { seg: 10, open: 'both' }), PAL.belt);
+    hat(turned([[1.648, 0.0115], [1.672, 0.013]], { closed: false }), blend(PAL.jersey, 0x000000, 0.3));
+    hat(turned([[1.67, 0.013], [1.69, 0.024, 0, 0.022], [1.705, 0.02, 0.002, 0.018], [1.717, -0.008, 0.003, -0.01]]), PAL.jersey);
+    hat(peak(1.653, 0.045, 0.02, 0.013, 0.95), 0x141416);
   }
 
   // ---------------------------------------------------------------- kit
   if (L.rifle) {
-    // A rifle slung muzzle up behind the right shoulder, its sling across the chest.
-    const back = at(1.3).cz + at(1.3).rz + 0.03;
-    const sling = (g: THREE.BufferGeometry) => place(g, 0.15, 1.22, back, 0.05, 0, -0.1);
-    b.add(sling(box(0.05, 0.3, 0.09, 0, -0.33, 0.012)), PAL.rifleWood, 'chest', { flat: true });
-    b.add(sling(box(0.042, 0.5, 0.052, 0, 0.05, 0)), PAL.rifleWood, 'chest', { flat: true });
-    b.add(sling(post(0.013, 0.011, 0.28, 0.6, 0, -0.006, 6)), PAL.rifleSteel, 'chest');
+    // A rifle slung muzzle up behind the right shoulder; its sling comes over the shoulder, down the chest on the cloth and
+    // round under the arm to the butt.
+    const back = at(1.3).cz + at(1.3).rz + 0.028;
+    const slung = (g: THREE.BufferGeometry) => g.rotateZ(-0.05).translate(0.15 * SH, 1.47, back);
+    for (const { geo, wood } of rifle(fine)) b.add(slung(geo), wood ? PAL.rifleWood : PAL.rifleSteel, 'chest');
     // The curved magazine of a rifle of the 1960s, not a wartime one.
-    b.add(sling(place(box(0.028, 0.05, 0.085), 0, 0.04, 0.068, 0.15)), PAL.rifleSteel, 'chest', { flat: true });
-    b.add(sling(place(box(0.028, 0.05, 0.07), 0, 0.08, 0.14, 0.55)), PAL.rifleSteel, 'chest', { flat: true });
-    b.add(place(box(0.03, 0.62, 0.01), 0.05, 1.22, frontZ(1.22) - 0.006, 0.08, 0, 0.42), PAL.belt, torsoSkin, { flat: true });
+    b.add(slung(place(box(0.026, 0.05, 0.085), 0, -0.24, 0.068, 0.15)), PAL.rifleSteel, 'chest', { flat: true });
+    if (fine) b.add(slung(place(box(0.026, 0.05, 0.07), 0, -0.2, 0.135, 0.55)), PAL.rifleSteel, 'chest', { flat: true });
+    const place3 = (a: number, y: number): { p: P3; n: P3 } => {
+      const [p, q] = [outside(body, fine ? 0.0015 : 0.005)(a, y), body(a, y)];
+      const l = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) || 1;
+      return { p, n: [(p[0] - q[0]) / l, (p[1] - q[1]) / l, (p[2] - q[2]) / l] };
+    };
+    const x = 0.135 * SH;
+    const run: { p: P3; n: P3 }[] = [{ p: [0.146 * SH, 1.42, back - 0.004], n: [0, 0.3, 1] }, { p: [x, 1.475, back * 0.62], n: [0, 0.7, 0.7] }, { p: [x, 1.4885, 0.01], n: [0.2, 0.98, 0] }];
+    for (const [a, y] of fine ? [[0.98, 1.468], [0.86, 1.43], [0.84, 1.38], [0.87, 1.3], [0.95, 1.22], [1.1, 1.15], [1.4, 1.09], [1.8, 1.04], [2.2, 1.0]] as const : [[0.95, 1.468], [0.85, 1.4], [0.87, 1.31], [0.95, 1.2], [1.15, 1.12], [1.55, 1.06], [2.1, 1.0]] as const) run.push(place3(a, y));
+    run.push({ p: [0.125 * SH, 0.97, back + 0.01], n: [0, -0.3, 1] });
+    b.add(ribbon(run, 0.032, 0.005), PAL.belt, torsoSkin);
   }
   if (L.roll) {
     // His greatcoat in a roll across the body, over the left shoulder and round the right hip, the ends strapped.
@@ -1136,7 +1301,7 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
     const low: [number, number] = [0.165 * G, 1.0];
     const half = Math.hypot(low[0] - top[0], low[1] - top[1]) / 2;
     const c = at(1.25);
-    const g = hoop(half + r * 0.85, c.rz + r * 0.9, r, 2.7, 26);
+    const g = hoop(half + r * 0.85, c.rz + r * 0.9, r, 2.7, 22);
     g.rotateX(Math.PI / 2);
     g.rotateZ(Math.atan2(low[1] - top[1], low[0] - top[0]));
     const mx = (top[0] + low[0]) / 2;
@@ -1145,25 +1310,35 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
     const ux = (low[0] - top[0]) / (2 * half);
     const uy = (low[1] - top[1]) / (2 * half);
     // Two straps round it, front and back.
-    b.add(g, 0x80745c, torsoSkin, { paint: (x, y) => (Math.abs(Math.abs((x - mx) * ux + (y - my) * uy) - half * 0.5) < 0.026 ? PAL.belt : undefined) });
+    b.add(g, 0x80745c, torsoSkin);
+    for (const along of [-1, 1]) for (const face of [-1, 1]) {
+      const strap = new THREE.CylinderGeometry(r + 0.003, r + 0.003, 0.034, 6, 1, true).rotateZ(Math.atan2(uy, ux) - PI / 2);
+      b.add(strap.translate(mx + along * ux * half * 0.42, my + along * uy * half * 0.42, c.cz + face * (c.rz + r * 0.9) * 0.965), PAL.belt, torsoSkin);
+    }
     b.add(place(box(0.1, 0.03, 0.1), low[0] + 0.005, low[1] + 0.03, c.cz, 0, 0, 0.5), PAL.belt, 'pelvis', { flat: true });
   }
+  /** A flat case at the left hip, its corners rounded, the flap over its top third. */
+  const caseAt = (x: number, y: number, thick: number, tall: number, wide: number, colour: number, flap: number, z: number) => {
+    const set = (g: THREE.BufferGeometry) => g.rotateZ(0.05).translate(x, y, z);
+    const body = (t: number, up: number, down: number, w: number): LimbRing[] => [[up + 0.004, t * 0.6, w * 0.96], [up, t, w], [down, t, w], [down - 0.004, t * 0.6, w * 0.96]];
+    b.add(set(limb(0, 0, body(thick / 2, tall / 2, -tall / 2, wide / 2), 8, { sq: 6, cap: 1, foot: 1 })), colour, 'pelvis');
+    b.add(set(limb(0, 0, body(thick / 2 + 0.002, tall / 2 + 0.002, tall * 0.12, wide / 2 + 0.002), 8, { sq: 6, cap: 1, foot: 1 })), flap, 'pelvis');
+  };
   if (L.mapCase) {
     // An officer's (or a sergeant's) flat leather map case at the left hip, its thin strap over the right shoulder.
-    b.add(place(box(0.03, 0.22, 0.2), -0.205 * G, 0.92, -0.01, 0, 0, 0.05), PAL.leather, 'pelvis', { flat: true });
-    b.add(place(box(0.034, 0.05, 0.204), -0.207 * G, 1.0, -0.01, 0, 0, 0.05), PAL.leatherDark, 'pelvis', { flat: true });
-    b.add(place(box(0.018, 0.56, 0.01), -0.01, 1.24, frontZ(1.24) - 0.007, 0.06, 0, 0.7), PAL.leatherDark, torsoSkin, { flat: true });
+    caseAt(-0.202 * G, 0.92, 0.03, 0.22, 0.2, PAL.leather, PAL.leatherDark, -0.01);
+    across(1, 1.0, 0.016, PAL.leatherDark, { out: L.rifle ? 0.0025 : 0.001 });
   }
   if (L.headphones) {
     // Headphones round his neck: two black cups on the collarbones and the band behind.
-    for (const s of [-1, 1]) b.add(place(post(0.032, 0.032, 0, 0.022, 0, 0, 8), s * 0.065, 1.47, frontZ(1.46) - 0.006, Math.PI / 2 - 0.3, 0, 0), 0x1a1b1e, 'chest');
-    b.add(tube('y', [[1.49, 0.075, 0.075, 0, 0.012], [1.5, 0.075, 0.075, 0, 0.012]], { seg: 8, open: 'both' }), 0x2a2b2e, 'neck');
+    for (const s of [-1, 1]) b.add(place(post(0.032, 0.032, 0, 0.022, 0, 0, 8), s * 0.065, 1.47, onCoat(0.065, 1.46) - 0.012, Math.PI / 2 - 0.3, 0, 0), 0x1a1b1e, 'chest');
+    b.add(tube('y', [[1.5, 0.078, 0.078, 0, 0.012], [1.51, 0.078, 0.078, 0, 0.012]], { seg: 8, open: 'both' }), 0x2a2b2e, 'neck');
   }
   if (L.instrument === 'sidedrum') {
     // A side drum slung at the left thigh, white with red hoops; a stick in each hand.
     const d = place(post(0.17, 0.17, -0.065, 0.065, 0, 0, 12), -0.1, 0.84, -0.2, 0.25, 0, 0.12);
     b.add(d, PAL.red, 'pelvis', { paint: (_x, _y, _z, _nx, ny) => (Math.abs(ny) > 0.7 ? PAL.drumShell : undefined) });
-    b.add(place(box(0.03, 0.62, 0.01), 0.04, 1.2, frontZ(1.2) - 0.006, 0.08, 0, -0.5), PAL.whites, torsoSkin, { flat: true });
+    across(1, 1.02, 0.03, PAL.whites);
     const [gx, gy, gz] = GRIP;
     b.add(post(0.007, 0.006, gy - 0.02, gy + 0.3, gx, gz - 0.02, 5), PAL.woodPale, 'propR');
     b.add(post(0.007, 0.006, gy - 0.02, gy + 0.3, -gx, gz - 0.02, 5), PAL.woodPale, 'propL');
@@ -1197,14 +1372,15 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
   }
   if (L.pipe) {
     // A briar pipe in the corner of his mouth.
-    b.add(place(box(0.008, 0.008, 0.06), 0.025, 1.582, -0.115, 0.2, 0, 0), 0x2a1d14, 'head', { flat: true });
-    b.add(post(0.014, 0.012, 1.57, 1.6, 0.025, -0.148, 6), 0x3e2a1a, 'head');
+    const [px, py] = [X(0.06), Y(FACE.mouth)];
+    const pz = onFace(px, py);
+    b.add(place(post(0.0042, 0.0035, 0, 0.066, 0, 0, 5), px, py, pz + 0.006, -PI / 2 - 0.25, 0, 0), 0x2a1d14, 'head');
+    b.add(post(0.0125, 0.0145, py - 0.03, py + 0.012, px, pz - 0.062, 8), 0x3e2a1a, 'head', { paint: (_x, _y, _z, _nx, ny) => (ny > 0.8 ? 0x14100d : undefined) });
   }
   if (L.satchel) {
     // The despatch case on its strap: where the dispatch goes.
-    b.add(place(box(0.09, 0.2, 0.26), -0.215 * G, 0.94, 0.02, 0, 0, 0.06), 0x6b4a2c, 'pelvis', { flat: true });
-    b.add(place(box(0.095, 0.085, 0.265), -0.217 * G, 1.0, 0.02, 0, 0, 0.06), 0x5a3d24, 'pelvis', { flat: true });
-    b.add(place(box(0.03, 0.56, 0.012), -0.01, 1.24, frontZ(1.24) - 0.005, 0.06, 0, 0.7), 0x5a3d24, torsoSkin, { flat: true });
+    caseAt(-0.212 * G, 0.94, 0.09, 0.2, 0.26, 0x6b4a2c, 0x5a3d24, 0.02);
+    across(1, 1.02, 0.028, 0x5a3d24);
   }
   if (L.right === 'mug') {
     // An enamel mug, white with a blue rim, tea in it.

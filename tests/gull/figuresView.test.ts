@@ -47,7 +47,7 @@ describe('the people as drawn', () => {
       expect(top, look.id).toBeLessThan(2.0);
       expect(low, look.id).toBeGreaterThan(-0.01);
       expect(low, look.id).toBeLessThan(0.02);
-      expect(g.index.length / 3, look.id).toBeLessThan(3200);
+      expect(g.index.length / 3, look.id).toBeLessThan(4500);
     }
   });
 

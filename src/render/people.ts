@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GAIT_FLOATS, LEG } from './gait';
 import { LOUNGE, SIT } from './sitting';
-import { FACE_COLUMNS, FACE_ROWS, bothSides, ear, ease, evenly, frontOf, hairOver, hand, hatRing, headAt, headSurface, laid, limb, outside, ribbon, shoe, skinOver, through, wrap, type Hair, type Head, type P3, type Section, type Surface } from './bodyShape';
+import { FACE_COLUMNS, FACE_ROWS, HAIR_COLUMNS, STREET_HEAD, SCARF, SET, SHORT, bothSides, ear, ease, evenly, frontOf, hairOver, hand, headAt, headSurface, hatter, laid, limb, outside, pinch, ribbon, rifle, setThick, shoe, shortThick, through, wrap, type P3, type Section, type Surface } from './bodyShape';
 // Gull Britannia: (faces) the same knife that cuts a star into a helicopter's belly cuts a shirt front into a trunk.
 import { paint, type Patch } from '../gull/view/skin';
 
@@ -133,17 +133,6 @@ const SKIRT: readonly Section[] = [[0.47, 0.25, 0.194, 0.198], [0.6, 0.23, 0.178
 /** The hips in trousers, between the shirt and the legs. */
 const HIPS: readonly Section[] = [[0.8, 0.12, 0.085, 0.09], [0.835, 0.163, 0.104, 0.116], [0.9, 0.163, 0.105, 0.116], [0.965, 0.151, 0.1, 0.102], [0.993, 0.149, 0.099, 0.098]];
 
-/** The street's head: 1.68 m to the crown. The cast's is the same head, a little larger (src/gull/view/figures.ts). */
-export const STREET_HEAD: Head = { chin: 1.466, crown: 1.682, z: 0.002 };
-/** Hairlines (heads up from the chin) round the head from the front to the back. */
-const SHORT: Hair['line'] = [[0, 0.845], [0.45, 0.86], [0.75, 0.83], [0.98, 0.72], [1.2, 0.6], [1.32, 0.5], [1.45, 0.52], [1.55, 0.685], [1.85, 0.66], [2.1, 0.45], [2.5, 0.3], [PI, 0.25]];
-const SET: Hair['line'] = [[0, 0.835], [0.4, 0.83], [0.75, 0.74], [1.0, 0.52], [1.2, 0.36], [1.6, 0.31], [2.2, 0.24], [PI, 0.22]];
-const SCARF: Hair['line'] = [[0, 0.8], [0.5, 0.78], [0.8, 0.66], [1.0, 0.42], [1.15, 0.2], [1.4, 0.1], [1.9, 0.05], [2.5, 0.02], [PI, 0.02]];
-const HAIR_COLUMNS = bothSides([0, 0.32, 0.6, 0.85, 1.08, 1.32, 1.48, 1.6, 1.9, 2.25, 2.7, PI]);
-const shortThick = (_a: number, v: number) => 0.026 + 0.008 * ease(0.6, 0.95, v);
-/** A set of 1967: fullest over the crown and the back, turned under at the ends. */
-const setThick = (a: number, v: number) => 0.06 + 0.075 * ease(0.45, 0.95, v) + 0.035 * ease(1.2, 2.6, abs(a)) * ease(0.2, 0.6, v);
-
 /**
  * The figure, facing -z, feet at y = 0, with the attribute `aKind` (which part, ROLE and option each vertex is of).
  * `variant` picks the look (variant mod 4: LOOKS) and the skin, hair and trousers; `lookOf` a look outright.
@@ -194,11 +183,11 @@ export function personPartsGeometry(variant = 0, lookOf?: number, fine = false):
     const E = LEG.elbow;
     if (fine) {
       const cuffed = look === 0 || uniform;
-      add(limb(ax, P.shoulderY, [[P.shoulderY, 0.05 * w, 0.05 * w], [1.31, 0.05 * w, 0.053 * w], [1.2, 0.045 * w, 0.05 * w], [E + 0.012, 0.043 * w, 0.047 * w], [E - 0.014, 0.042 * w, 0.046 * w], [1.02, 0.041 * w, 0.045 * w], [0.89, 0.035 * w, 0.038 * w]], 12, { cap: 4, turnedIn: true, slope: 0.3 }), arm, 0xffffff, cloth);
+      add(limb(ax, P.shoulderY, [[P.shoulderY, 0.05 * w, 0.044 * w], [1.31, 0.05 * w, 0.053 * w], [1.2, 0.045 * w, 0.05 * w], [E + 0.012, 0.043 * w, 0.047 * w], [E - 0.014, 0.042 * w, 0.046 * w], [1.02, 0.041 * w, 0.045 * w], [0.89, 0.035 * w, 0.038 * w]], 12, { cap: 4, turnedIn: true, slope: 0.42 }), arm, 0xffffff, cloth);
       if (cuffed) add(limb(ax, 0.9, [[0.9, 0.029, 0.032], [0.876, 0.029, 0.032]], 10, { turnedIn: true }), arm, 0xf2f0ea);
       for (const g of hand(ax, 0.888, 0, s, woman ? 0.86 : 0.95)) add(g, arm, 0, skin);
     } else {
-      add(limb(ax, P.shoulderY, [[P.shoulderY, 0.05 * w, 0.05 * w], [E, 0.043 * w, 0.047 * w], [0.87, 0.035 * w, 0.038 * w]], 6, { cap: 1, slope: 0.3 }), arm, 0xffffff, cloth);
+      add(limb(ax, P.shoulderY, [[P.shoulderY, 0.05 * w, 0.044 * w], [E, 0.043 * w, 0.047 * w], [0.87, 0.035 * w, 0.038 * w]], 6, { cap: 1, slope: 0.42 }), arm, 0xffffff, cloth);
       add(new THREE.SphereGeometry(0.042, 5, 3).scale(0.6, 1.25, 1).translate(ax, 0.82, -0.004), arm, 0, skin);
     }
   }
@@ -338,51 +327,7 @@ type Add = (geo: THREE.BufferGeometry, part: number, colour: number, o?: Partial
 
 /** A hat's sections on the street's head: from (height, how far outside the head at that hat's line, a shift in z). */
 function hats(add: Add, look: number, fine: boolean): void {
-  const H = STREET_HEAD;
-  const seg = evenly(fine ? 16 : 8);
-  const ring = hatRing(H, 0.86);
-  /** A turned hat: rings of height, growth beyond the head's own line there, a shift in z, and growth fore and aft. */
-  const turned = (rows: readonly (readonly [y: number, grow: number, dz?: number, growZ?: number])[], o: { tilt?: number; closed?: boolean } = {}) => {
-    const rs = rows.map(([y, grow, dz, growZ]) => {
-      const [, half, front, back, z] = ring(grow, dz, growZ);
-      const s = through([[y, half, front, back, z], [y + 1, half, front, back, z]]);
-      return seg.map((a) => s(a, y));
-    });
-    if (o.closed !== false) {
-      const last = rows[rows.length - 1]!;
-      rs.push(seg.map((): P3 => [0, last[0] + 0.004, (last[2] ?? 0) + 0.002]));
-    }
-    const g = skinOver(rs);
-    return o.tilt ? tip(g, o.tilt) : g;
-  };
-  /** Turned about the middle of the head, so that a cap pushed back still sits on it. */
-  const tip = (g: THREE.BufferGeometry, by: number) => g.translate(0, -1.59, -0.004).rotateX(by).translate(0, 1.59, 0.004);
-  /** A peak: a crescent out from the band's front, dipping as it goes, with an upper side and an under one. */
-  const peak = (y: number, reach: number, drop: number, grow: number, spread = 1.05) => {
-    const [, half, front, , z] = ring(grow);
-    const n = fine ? 9 : 4;
-    const rows: P3[][] = [[], [], [], []];
-    for (let i = 0; i <= n; i++) {
-      const a = (i / n - 0.5) * 2 * spread;
-      const e = Math.cos((a / spread) * (PI / 2));
-      const from: P3 = [sin(a) * half, y, z! - cos(a) * front];
-      const to = (dy: number): P3 => [sin(a) * (half + 0.012 * e), y - drop * e + dy, z! - cos(a) * front - reach * e];
-      rows[0]!.push([from[0], from[1] - 0.004, from[2]]);
-      rows[1]!.push(to(-0.004));
-      rows[2]!.push(to(0.001));
-      rows[3]!.push([from[0], from[1] + 0.004, from[2] - 0.001]);
-    }
-    return skinOver(rows, false);
-  };
-  /** A brim: a flat ring round a hat, down a little fore and aft and up at the sides. */
-  const brim = (y: number, out: number, grow: number, curl = 0.012) => {
-    const [, half, front, back, z] = ring(grow);
-    const at = (d: number, dy: number) => seg.map((a): P3 => {
-      const [x, zz] = [sin(a) * (half + d), z! - cos(a) * ((cos(a) > 0 ? front : back) + d * 1.06)];
-      return [x, y + dy + curl * (d / out) * (abs(sin(a)) ** 2 * 1.6 - 0.6), zz];
-    });
-    return skinOver([at(-0.004, -0.004), at(out, -0.003), at(out + 0.001, 0.002), at(-0.004, 0.004)]);
-  };
+  const { turned, tip, peak, brim, ring, sideCap } = hatter(fine);
   const HEAD = PART.head;
   if (look === 0) {
     // A trilby: the ribbon, a crown pinched at the front and creased along the top, the brim.
@@ -430,40 +375,13 @@ function hats(add: Add, look: number, fine: boolean): void {
   if (look === GARRISON) {
     // The side cap: a folded boat of cloth, open along its crown, the flap turned up round it, the red star at the front.
     const khaki = 0x6a6744;
-    const cap = (): [THREE.BufferGeometry, THREE.BufferGeometry, THREE.BufferGeometry] => {
-      const boat = (y: number, half: number, long: number, rise: number) => seg.map((a): P3 => {
-        const l = cos(a);
-        return [sin(a) * half, y + rise * l * l, 0.004 - l * long];
-      });
-      const [, half, front, back] = ring(0);
-      const long = (front + back) / 2;
-      const crown = skinOver([boat(1.66, half + 0.012, long + 0.013, 0.0), boat(1.7, half + 0.003, long + 0.02, 0.006), boat(1.727, half * 0.5, long + 0.012, 0.012), boat(1.738, 0.009, long - 0.004, 0.01), boat(1.73, 0.002, long - 0.02, 0.01)]);
-      const flap = skinOver([boat(1.642, half + 0.01, long + 0.01, 0), boat(1.644, half + 0.0145, long + 0.016, 0), boat(1.682, half + 0.013, long + 0.023, 0.014), boat(1.683, half + 0.006, long + 0.017, 0.014)]);
-      // On the curve of the flap's front.
-      const on = (x: number, y: number) => 0.004 - (long + 0.0162 + (y - 1.644) * 0.16) * Math.sqrt(max(0, 1 - (x / (half + 0.014)) ** 2));
-      const star = laid(on, (t) => [(t - 0.5) * 0.026, 1.6705 - 0.013 * (1 - abs(t - 0.5) * 2), 1.6705 + 0.013 * (1 - abs(t - 0.5) * 2)], 2, 0.0025);
-      return [crown, flap, star];
-    };
     for (const [opt, tilt] of [[1, -0.03], [2, 0.34]] as const) {
-      const [crown, flap, star] = cap();
+      const [crown, flap, star] = sideCap();
       for (const [g, colour, shade] of [[crown, khaki, 0.92], [flap, khaki, 1], [star, 0xb02a22, 1]] as const) add(tip(g, tilt).translate(0.004, 0, 0), HEAD, colour, { opt, shade });
     }
     // Option 3: the cap folded flat and tucked under the belt.
     add(limb(0.158, 0.95, [[0.965, 0.007, 0.05], [0.95, 0.011, 0.075], [0.87, 0.013, 0.09]], fine ? 8 : 4, { sq: 3 }), PART.body, khaki, { opt: 3 });
   }
-}
-
-/** A trilby's crown: pinched either side of the front, and creased from front to back. */
-function pinch(g: THREE.BufferGeometry): void {
-  const p = g.getAttribute('position');
-  for (let i = 0; i < p.count; i++) {
-    const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
-    const up = ease(1.69, 1.745, y);
-    const side = Math.exp(-(((abs(x) - 0.045) / 0.028) ** 2)) * Math.exp(-(((z + 0.065) / 0.04) ** 2));
-    p.setX(i, x * (1 - 0.32 * side * up));
-    p.setY(i, y - 0.018 * ease(1.742, 1.752, y) * Math.exp(-((x / 0.02) ** 2)) - 0.008 * up * ease(0, 0.1, z));
-  }
-  g.computeVertexNormals();
 }
 
 /**
@@ -473,24 +391,9 @@ function pinch(g: THREE.BufferGeometry): void {
  */
 function armed(add: Add, trunk: Surface, fine: boolean): void {
   const opt = OPT_ARMED;
-  const wood = 0x6b4526;
-  const steel = 0x222325;
   // The rifle is built about the shoulder (y 1.4) and leans its muzzle a little outboard.
   const slung = (geo: THREE.BufferGeometry) => geo.rotateZ(-0.06).translate(0.15, 1.4, 0.142);
-  if (fine) {
-    // Butt, wrist, fore-end: one stock, deeper at the butt.
-    add(slung(limb(0, 0, [[0.05, 0.015, 0.017], [-0.18, 0.018, 0.02], [-0.3, 0.017, 0.021, 0, 0.004], [-0.37, 0.019, 0.03, 0, 0.012], [-0.68, 0.021, 0.056, 0, 0.034], [-0.685, 0.017, 0.05, 0, 0.034]], 8, { sq: 2.8 })), PART.body, wood, { opt });
-    add(slung(new THREE.BoxGeometry(0.026, 0.15, 0.03).translate(0, -0.255, -0.018)), PART.body, steel, { opt });
-    add(slung(new THREE.BoxGeometry(0.02, 0.05, 0.05).translate(0, -0.27, 0.036)), PART.body, steel, { opt });
-    add(slung(new THREE.TorusGeometry(0.019, 0.003, 4, 8).rotateY(PI / 2).translate(0, -0.335, 0.04)), PART.body, steel, { opt });
-    add(slung(limb(0.034, -0.245, [[-0.245, 0.005, 0.005], [-0.246, 0.005, 0.005]], 5, { cap: 1, foot: 1 })), PART.body, steel, { opt });
-    add(slung(new THREE.CylinderGeometry(0.0085, 0.0105, 0.34, 7, 1).translate(0, 0.21, -0.002)), PART.body, steel, { opt });
-    add(slung(new THREE.BoxGeometry(0.006, 0.024, 0.02).translate(0, 0.36, -0.012)), PART.body, steel, { opt });
-  } else {
-    add(slung(new THREE.BoxGeometry(0.045, 0.4, 0.06).translate(0, -0.48, 0.02)), PART.body, wood, { opt });
-    add(slung(new THREE.BoxGeometry(0.03, 0.33, 0.035).translate(0, -0.115, 0)), PART.body, wood, { opt });
-    add(slung(new THREE.CylinderGeometry(0.011, 0.011, 0.34, 5, 1).translate(0, 0.21, 0)), PART.body, steel, { opt });
-  }
+  for (const { geo, wood } of rifle(fine)) add(slung(geo), PART.body, wood ? 0x6b4526 : 0x222325, { opt });
   // The sling: off the fore-end, over the shoulder close to the neck side of the sleeve, down the chest, under the arm.
   const web = 0x8c7d57;
   const s = outside(trunk, 0.001);
