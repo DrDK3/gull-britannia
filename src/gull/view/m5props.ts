@@ -18,7 +18,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CIRCLE, FREEBOARD, HALF_BEAM, HALF_LEN, PADDLE_PORT, PADDLE_STBD, PARTS, RAMP_END, RAMP_HALF, TOWER } from '../game/m5ferry';
-import { STEAMER_FUNNEL, STEAMER_MAST, STEAMER_PADDLE } from '../game/m5';
 import type { Prop } from '../game/mission';
 import { Mesher } from './props';
 import { DOG_COLOURS, buildDachshund, furMaterial, leadClip, poseDachshund, wetMaterial } from './dachshund';
@@ -30,6 +29,7 @@ import { harbourEnsign } from '../../render/occupationEnsigns';
 import { markSolid, nearOnly } from '../../render/afloat/nearDetail';
 import { floatingBridge1967 } from '../../render/afloat/floatingBridge1967';
 import { steamer1967 } from '../../render/afloat/paddlers1967';
+import { SOLID_SLICE } from '../../render/afloat/shipwright';
 import { mergeParts, paintMaterial } from '../../render/period/geom';
 import { PERIOD_PAINT, vehicleParts } from '../../render/period/vehicles';
 
@@ -243,7 +243,6 @@ function atlas(): Atlas {
       c.fillRect((i * w) / n, 0, w / n - 3, h);
     }
   });
-  a.region('sname', 512, 700, 448, 56, (c, w, h) => letter(c, w, h, 'DUKE OF DEVONSHIRE', '#eeece4', '#1d2224', 'bold 36px Georgia, serif'));
   whiteTexel(a);
   ATLAS = a;
   return a;
@@ -715,144 +714,9 @@ function buildNet(g: THREE.Group): void {
  * hull, the paddle boxes and the bridge within their box, the saloon and its roof where the station is, the funnel.
  */
 function buildSteamer(g: THREE.Group, p: Prop): void {
-  // Gull Britannia: (ships) the ship herself is drawn in src/render/afloat/paddlers1967.ts; what is below is the model as it
-  // was when the grids were baked, which is still what the lying ship's solid shape is measured from (never drawn).
-  const m = steamerOutline();
-  g.add(...steamer1967(m.build(), String(p.data?.['name'] ?? '') || 'DUKE OF DEVONSHIRE', p.data?.['turning'] === true).children);
-}
-
-function steamerOutline(): Mesher {
-  const m = new Mesher();
-  const L = 52;
-  const RAIL = 0xe9e6dc;
-  // Cosens & Co.'s buff, as their Weymouth steamers wore it, with a black top (ends: it read as cream).
-  const FUNNEL = 0xc49a55;
-  // A hull with a fine bow and a rounded stern: sections lofted along her.
-  const N = 26;
-  const half = (t: number) => 3.6 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t * 2 - 1), t > 0.5 ? 2.4 : 3.5)), 0.5);
-  for (let i = 0; i < N; i++) {
-    const t0 = i / N;
-    const t1 = (i + 1) / N;
-    const z0 = L / 2 - t0 * L;
-    const z1 = L / 2 - t1 * L;
-    const w0 = Math.max(0.05, half(t0));
-    const w1 = Math.max(0.05, half(t1));
-    for (const s of [-1, 1]) {
-      quad(m, C.black, [s * w0 * 0.85, -1.5, z0], [s * w1 * 0.85, -1.5, z1], [s * w1, 1.6, z1], [s * w0, 1.6, z0], [s, 0, 0]);
-      m.box(C.paint, 0.06, 0.25, Math.abs(z1 - z0) + 0.05, s * ((w0 + w1) / 2 + 0.02), 1.45, (z0 + z1) / 2);
-      // The rail round her deck: a post at each section and a top rail (none where the paddle boxes and the saloon are).
-      const zm = (z0 + z1) / 2;
-      if (Math.abs(zm) > 7.2 && !(zm > 3.8 && zm < 14.2) && w0 > 0.6) {
-        m.post(RAIL, 0.035, 0.035, 1.6, 2.6, s * (w0 - 0.08), z0, 4);
-        m.rod(RAIL, 0.04, [s * (w0 - 0.08), 2.6, z0], [s * (w1 - 0.08), 2.6, z1], 4);
-      }
-    }
-    quad(m, C.woodPale, [-w0, 1.6, z0], [w0, 1.6, z0], [w1, 1.6, z1], [-w1, 1.6, z1], [0, 1, 0]);
-  }
-  for (const s of [-1, 1]) {
-    // The sponsons: her deck carried out to the paddle boxes, fore and aft of them, with a white edge and a rail.
-    for (const e of [-1, 1]) {
-      const zi = e * 3.3;
-      const zo = e * 7.4;
-      quad(m, C.woodPale, [s * 3.5, 1.62, zi], [s * 7.0, 1.62, zi], [s * 3.5, 1.62, zo], [s * 3.5, 1.62, zo], [0, 1, 0]);
-      quad(m, C.woodPale, [s * 3.5, 1.62, zo], [s * 7.0, 1.62, zi], [s * 3.5, 1.62, zi], [s * 3.5, 1.62, zi], [0, 1, 0]);
-      m.rod(C.paint, 0.12, [s * 7.0, 1.5, zi], [s * 3.5, 1.5, zo], 4);
-      m.rod(RAIL, 0.04, [s * 7.0, 2.6, zi], [s * 3.55, 2.6, zo], 4);
-      for (const f of [0, 0.33, 0.66]) m.post(RAIL, 0.035, 0.035, 1.6, 2.6, s * (7.0 - 3.5 * f), zi + (zo - zi) * f, 4);
-      // Her belting under the sponson, black.
-      m.rod(C.black, 0.18, [s * 6.9, 1.2, zi], [s * 3.6, 0.9, zo], 4);
-    }
-    // The paddle box: white, standing 2.6 m over her deck and well clear of her side, so that it shows over the saloon
-    // and the boats from astern (ends: from there she read as a launch); a dark rim round its curve, a fan of radial
-    // vents and a boss at the hub. Her solids follow it (free.ts and m5.ts: 'paddles').
-    const PR = STEAMER_PADDLE.r;
-    const PY = STEAMER_PADDLE.hub;
-    const shape = new THREE.Shape();
-    shape.absarc(0, PY, PR, 0, Math.PI, false);
-    shape.lineTo(-PR, 0.2);
-    shape.lineTo(PR, 0.2);
-    const geo = new THREE.ExtrudeGeometry(shape, { depth: 3.4, bevelEnabled: false, curveSegments: 22 }).rotateY(Math.PI / 2).translate(s > 0 ? 3.6 : -7.0, 0, 0);
-    m.add(geo, C.paint);
-    const rim = new THREE.Shape();
-    rim.absarc(0, PY, PR + 0.14, 0, Math.PI, false);
-    rim.absarc(0, PY, PR - 0.24, Math.PI, 0, true);
-    m.add(new THREE.ExtrudeGeometry(rim, { depth: 3.6, bevelEnabled: false, curveSegments: 22 }).rotateY(Math.PI / 2).translate(s > 0 ? 3.5 : -7.1, 0, 0), C.black);
-    // The vents: dark slots fanning out from the hub, as on every Cosens box.
-    for (let k = 0; k < 11; k++) {
-      const a = (k / 10) * Math.PI * 0.8 + Math.PI * 0.1;
-      m.rod(C.black, 0.11, [s * 7.06, PY + Math.sin(a) * 1.15, -Math.cos(a) * 1.15], [s * 7.06, PY + Math.sin(a) * (PR - 0.45), -Math.cos(a) * (PR - 0.45)], 4);
-    }
-    const boss = new THREE.CircleGeometry(0.85, 14, 0, Math.PI).rotateY((s * Math.PI) / 2).translate(s * 7.08, PY, 0);
-    m.add(boss, C.greenDark);
-    // The name on a white band at the foot of the box (the atlas's board).
-    const x = s * 7.09;
-    const z0 = s > 0 ? 2.6 : -2.6;
-    quad(m, C.white, [x, 0.25, z0], [x, 0.25, -z0], [x, 0.8, -z0], [x, 0.8, z0], [s, 0, 0], atlas(), 'sname');
-    // A boat in davits each side, aft of the paddle box: a white boat, a varnished gunwale, two davits.
-    const bx = s * 4.25;
-    const boat = new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).scale(0.8, 0.6, 2.6).translate(bx, 3.1, 7.6);
-    m.add(boat, C.paint);
-    m.box(C.wood, 1.5, 0.08, 5.0, bx, 3.12, 7.6);
-    m.box(0x6a6e6c, 1.3, 0.05, 4.4, bx, 3.14, 7.6);
-    for (const dz of [5.6, 9.6]) {
-      m.rod(C.paint, 0.06, [s * 3.45, 1.6, dz], [s * 3.6, 4.0, dz], 5);
-      m.rod(C.paint, 0.06, [s * 3.6, 4.0, dz], [bx, 4.0, dz], 5);
-      m.rod(C.rope, 0.02, [bx, 4.0, dz], [bx, 3.15, dz], 3);
-    }
-  }
-  // The bridge across between the paddle boxes, on their tops, with its rail and a canvas dodger; under it, amidships,
-  // a small deckhouse with windows and a door.
-  const BY = STEAMER_PADDLE.hub + STEAMER_PADDLE.r;
-  m.box(C.woodPale, 14.2, 0.14, 1.5, 0, BY, 0.2);
-  m.box(C.paint, 14.3, 0.1, 0.08, 0, BY - 0.05, 0.95);
-  for (let k = -7; k <= 7; k += 1.4) m.post(RAIL, 0.035, 0.035, BY + 0.07, BY + 1.0, k, -0.5, 4);
-  m.rod(RAIL, 0.045, [-7, BY + 1.0, -0.5], [7, BY + 1.0, -0.5], 4);
-  m.box(0xe4dcc6, 4.4, 0.7, 0.04, 0, BY + 0.45, -0.52);
-  m.box(C.wood, 0.5, 0.95, 0.5, 0, BY + 0.55, 0.3);
-  m.post(C.woodDark, 0.38, 0.38, BY + 0.7, BY + 0.76, 0, 0.0, 10);
-  m.box(C.cream, 3.2, 1.95, 1.4, 0, 2.6, 0.2);
-  for (const s of [-1, 1]) m.box(C.glass, 0.04, 0.55, 0.8, s * 1.62, 2.95, 0.2);
-  m.box(C.glass, 0.9, 0.55, 0.04, 0.8, 2.95, -0.52);
-  m.box(C.woodDark, 0.8, 1.6, 0.04, -0.7, 2.4, 0.92);
-  // The funnel: tall, raked aft and buff with a black top, a band below the top and one at the bridge; the steam pipe
-  // close aft of it. Her solids follow it (STEAMER_FUNNEL).
-  const F = STEAMER_FUNNEL;
-  const fz = (y: number) => -F.base + ((y - F.y0) / (F.y1 - F.y0)) * F.rake;
-  m.rod(FUNNEL, F.r, [0, F.y0, fz(F.y0)], [0, F.y1 - 1.1, fz(F.y1 - 1.1)], 18);
-  m.rod(C.black, F.r + 0.03, [0, F.y1 - 1.1, fz(F.y1 - 1.1)], [0, F.y1, fz(F.y1)], 18);
-  for (const y of [F.y1 - 1.6, BY + 0.9]) m.rod(C.iron, F.r + 0.05, [0, y, fz(y)], [0, y + 0.14, fz(y + 0.14)], 18);
-  m.rod(0xc9b98e, 0.09, [0, F.y0, fz(F.y0) + F.r + 0.15], [0, F.y1 - 0.2, fz(F.y1 - 0.2) + F.r + 0.15], 6);
-  for (const s of [-1, 1]) {
-    m.post(C.paint, 0.22, 0.22, 1.6, 3.2, s * 1.7, -3.4, 8);
-    m.add(new THREE.SphereGeometry(0.4, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).translate(s * 1.7, 3.35, -3.5), C.paint);
-    // (things) Its mouth is in the cowl and faces forward: it was a disc 0.4 m ahead of it, seen from behind only.
-    m.add(new THREE.CircleGeometry(0.34, 8).rotateY(Math.PI).translate(s * 1.7, 3.35, -3.54), C.black);
-  }
-  // The saloon aft: cream, a dark dado, windows in white frames, a white roof with a rail round it (the station
-  // stands on the roof: src/gull/game/free.ts), a lifebelt at its fore end.
-  m.box(C.cream, 5.2, 2.2, 10, 0, 2.7, 9);
-  m.box(C.brown, 5.24, 0.45, 10.04, 0, 1.83, 9);
-  for (const s of [-1, 1])
-    for (let k = 0; k < 7; k++) {
-      m.box(C.paint, 0.04, 0.82, 1.08, s * 2.61, 2.95, 4.8 + k * 1.3);
-      m.box(C.glass, 0.04, 0.64, 0.88, s * 2.63, 2.95, 4.8 + k * 1.3);
-    }
-  m.box(C.glass, 2.6, 0.64, 0.04, 0, 2.95, 13.99);
-  m.box(C.paint, 5.6, 0.15, 10.4, 0, 3.85, 9);
-  for (const s of [-1, 1]) {
-    m.rod(RAIL, 0.04, [s * 2.7, 4.7, 4.0], [s * 2.7, 4.7, 14.0], 4);
-    for (let z = 4; z <= 14.01; z += 2) m.post(RAIL, 0.035, 0.035, 3.92, 4.7, s * 2.7, z, 4);
-  }
-  m.rod(RAIL, 0.04, [-2.7, 4.7, 14.0], [2.7, 4.7, 14.0], 4);
-  lifebelt(m, [1.6, 2.9, 3.98], Math.PI, 0.33);
-  // One tall mast forward, a yard across it, and its stays to the stem and aft to the bridge.
-  m.post(C.wood, STEAMER_MAST.r, 0.07, STEAMER_MAST.y0, STEAMER_MAST.y1, 0, -STEAMER_MAST.at, 6); // solid: steamerSolids (game/m5.ts)
-  m.rod(C.wood, 0.05, [-2.4, 10.8, -14], [2.4, 10.8, -14], 4);
-  m.rod(C.rope, 0.02, [0, 13.2, -14], [0, 2.2, -25.4], 3);
-  for (const s of [-1, 1]) m.rod(C.rope, 0.02, [0, 12.5, -14], [s * 3.2, 1.7, -11], 3);
-  // A tarpaulin over her forward hatch, laid up.
-  m.box(0x4a5640, 3, 0.4, 4, 0, 1.8, -8);
-  return m;
+  // Gull Britannia: (ships, ships2) the ship herself is drawn in src/render/afloat/paddlers1967.ts, and the ship lying still is solid by what is drawn.
+  g.userData.solidSlice = SOLID_SLICE;
+  g.add(...steamer1967(String(p.data?.['name'] ?? '') || 'DUKE OF DEVONSHIRE', p.data?.['turning'] === true).children);
 }
 
 /** The top of the solid the mission gives the staff car (src/gull/game/m5.ts): a gull stands on its roof. */

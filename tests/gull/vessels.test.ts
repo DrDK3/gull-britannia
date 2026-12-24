@@ -5,6 +5,7 @@
  * mirror and in a far shadow pass; the gear adds no mesh and no material; and a mooring line hangs below its chord.
  */
 import * as THREE from 'three';
+import { shapeOf } from '../../src/gull/view/solidShapes';
 import { describe, expect, it } from 'vitest';
 import { FERRIES_1967, bridge1967, float1967, gilbert1967, tug1967 } from '../../src/render/afloat/ferries1967';
 import { rds1967 } from '../../src/render/afloat/riverboats1967';
@@ -103,25 +104,105 @@ describe('vessels: gear close to', () => {
   });
 });
 
-describe('ships: redrawn inside the outline they are measured by', () => {
+describe('ships: solid by what is drawn', () => {
   const SHIPS = MODELS.filter(([id]) => ['steamer', 'paddler', 'coaster', 'tanker', 'cardiff', 'greenway', 'dartmouth', 'berry', 'gilbert', 'tug'].includes(id));
 
   it('each is one mesh for the ship, her wheels in it unless she is under way, so she costs no more draws than she did', () => {
     for (const [id, make] of SHIPS) {
       const meshes = nears(make());
       expect(meshes.length, id).toBe(1);
-      const ship = meshes[0]!;
-      const u = ship.userData as { skip: number; solidCount: number; farCount: number };
-      expect(u.skip, id).toBeGreaterThan(0);
-      expect(u.solidCount, id).toBeGreaterThanOrEqual(u.skip);
-      expect(u.farCount, id).toBeGreaterThan(u.solidCount);
+      const u = meshes[0]!.userData as { skip?: number; solidCount: number; farCount?: number };
+      expect(u.solidCount, id).toBeGreaterThanOrEqual(u.skip ?? 0);
+      expect(u.farCount ?? u.solidCount, id).toBeGreaterThanOrEqual(u.solidCount);
     }
   });
 
-  it('is drawn where she is solid: her deck, hatches and roofs are at the heights a gull stands at', () => {
-    // Rays down on the drawn ship and on the measured outline, over the decks: the two tops agree to a hand.
-    // (ships2) The Lower Ferry's float and No. 7 too, whose cars and people stand on what is solid.
-    for (const [id, make] of [...SHIPS, ...MODELS.filter(([k]) => k === 'float' || k === 'bridge')]) {
+  it('what a gull meets is what it sees: the solid read from her and her drawing agree, place by place', () => {
+    // (ships2, D258) Tops every quarter of a metre, of the shape the bake or the movers read and of the drawing far off (no rails,
+    // stays or wires): each has the other's height, to 0.2 m, within a pace of a quarter of a metre. The Lower Ferry's float and tug and
+    // No. 7 keep the outline they were measured by. tools/ships/truth.ts prints where the rest is.
+    const LEAST: Record<string, number> = { steamer: 0.9, paddler: 0.86, coaster: 0.86, tanker: 0.9, cardiff: 0.87, dartmouth: 0.85, berry: 0.81, greenway: 0.8, gilbert: 0.8 };
+    for (const [id, make] of SHIPS) {
+      const least = LEAST[id];
+      if (!least) continue;
+      const o = make();
+      const wakes: THREE.Object3D[] = [];
+      o.traverse((c) => { if (c.name === 'wake' || c.name === 'lights') wakes.push(c); });
+      for (const w of wakes) w.visible = false;
+      o.updateMatrixWorld(true);
+      const d = shapeOf(o, { cell: 0.2, open: 0.5, slice: 1, floor: 0.1, bottom: -1, tol: 0.08, bin: 0.25 });
+      const ship = nears(o)[0]!;
+      const u = ship.userData as { skip?: number; solidCount: number; farCount?: number };
+      const [from, to] = [u.skip ?? 0, u.farCount ?? u.solidCount];
+      ship.geometry.setDrawRange(from, to - from);
+      const p = ship.geometry.getAttribute('position');
+      const box = new THREE.Box3();
+      const v = new THREE.Vector3();
+      for (let i = from; i < to; i++) box.expandByPoint(v.fromBufferAttribute(p, i));
+      // The drawing's tops, triangle by triangle on to the grid.
+      const [x0, z0, nx, nz] = [box.min.x - 0.5, box.min.z - 0.5, Math.ceil((box.max.x - box.min.x + 1) / 0.25), Math.ceil((box.max.z - box.min.z + 1) / 0.25)];
+      const [A, B] = [new Float64Array(nx * nz), new Float64Array(nx * nz)];
+      const [a, b, c] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+      for (let i = from; i < to; i += 3) {
+        a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2);
+        const den = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
+        if (Math.abs(den) < 1e-9) continue;
+        for (let gz = Math.max(0, Math.ceil((Math.min(a.z, b.z, c.z) - z0) / 0.25)); gz < nz && z0 + gz * 0.25 <= Math.max(a.z, b.z, c.z); gz++) for (let gx = Math.max(0, Math.ceil((Math.min(a.x, b.x, c.x) - x0) / 0.25)); gx < nx && x0 + gx * 0.25 <= Math.max(a.x, b.x, c.x); gx++) {
+          const [x, z] = [x0 + gx * 0.25, z0 + gz * 0.25];
+          const [m, n] = [((b.z - c.z) * (x - c.x) + (c.x - b.x) * (z - c.z)) / den, ((c.z - a.z) * (x - c.x) + (a.x - c.x) * (z - c.z)) / den];
+          if (m < 0 || n < 0 || m + n > 1) continue;
+          const y = m * a.y + n * b.y + (1 - m - n) * c.y;
+          if (y > 0.15) A[gz * nx + gx] = Math.max(A[gz * nx + gx]!, y);
+        }
+      }
+      for (let gz = 0; gz < nz; gz++) for (let gx = 0; gx < nx; gx++) {
+        const [x, z] = [x0 + gx * 0.25, z0 + gz * 0.25];
+        let y = 0;
+        for (const q of d.boxes) if (x >= q.x0 && x <= q.x1 && z >= q.z0 && z <= q.z1) y = Math.max(y, q.y1);
+        for (const q of d.posts) if (Math.hypot(x - q.x, z - q.z) <= q.r) y = Math.max(y, q.y1);
+        if (y > 0.15) B[gz * nx + gx] = y;
+      }
+      const like = (O: Float64Array, gx: number, gz: number, y: number) => {
+        for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+          const [m, n] = [gx + dx, gz + dz];
+          if (m >= 0 && n >= 0 && m < nx && n < nz && Math.abs(O[n * nx + m]! - y) <= 0.2) return true;
+        }
+        return false;
+      };
+      let [all, ok] = [0, 0];
+      for (let gz = 0; gz < nz; gz++) for (let gx = 0; gx < nx; gx++) {
+        const [q, r] = [A[gz * nx + gx]!, B[gz * nx + gx]!];
+        if (!q && !r) continue;
+        all++;
+        if ((!r || like(A, gx, gz, r)) && (!q || like(B, gx, gz, q))) ok++;
+      }
+      expect(all, id).toBeGreaterThan(500);
+      expect(ok / all, id).toBeGreaterThan(least);
+    }
+  });
+
+  it('keeps the heights a gull has always stood at', () => {
+    /** [x, z, height] in the model's frame: her decks, roofs, hatches and box tops as they were first baked. */
+    const STANDS: Record<string, readonly (readonly [number, number, number])[]> = {
+      steamer: [[1.5, 9, 3.92], [5.2, 0, 4.33], [1.4, 20, 1.6], [0.6, -8, 2]],
+      paddler: [[0, -7, 2.61], [0, 6.5, 2.61], [3.4, 0.1, 2.79], [1.5, 13.5, 0.74]],
+      coaster: [[1, -10.8, 2.64], [1, 2, 2.25], [1, 14.2, 5.42], [3.2, -14.5, 1.1]],
+      tanker: [[0, -4, 2.79], [1.7, 0, 1.46], [0, 12, 5.26], [3.2, -2, 0.78]],
+      dartmouth: [[0, -7, 4.43], [1.2, 4, 2.83], [0.3, 11.8, 2.83]],
+      cardiff: [[1, -6, 2.66], [1.2, 5, 2.84], [0, 13, 2.84]],
+      gilbert: [[1, 0, 2.67], [1, 4, 2.67], [-1, -1.2, 2.67]],
+    };
+    for (const [id, make] of SHIPS) for (const [x, z, y] of STANDS[id] ?? []) {
+      const o = make();
+      o.updateMatrixWorld(true);
+      const d = shapeOf(o, { cell: 0.2, open: 0.5, slice: 1, floor: 0.1, bottom: -1, tol: 0.08, bin: 0.25 });
+      const top = Math.max(...d.boxes.filter((q) => x >= q.x0 && x <= q.x1 && z >= q.z0 && z <= q.z1).map((q) => q.y1));
+      expect(Math.abs(top - y), `${id} at ${x}, ${z}: ${top}`).toBeLessThan(0.13);
+    }
+  });
+
+  it('the float, the tug and No. 7 are drawn where they are solid: the deck their cars stand on', () => {
+    for (const [id, make] of MODELS.filter(([k]) => k === 'float' || k === 'bridge' || k === 'tug')) {
       const o = make();
       o.updateMatrixWorld(true);
       const ship = nears(o).sort((a, b) => b.geometry.getAttribute('position').count - a.geometry.getAttribute('position').count)[0]!;
@@ -147,8 +228,8 @@ describe('ships: redrawn inside the outline they are measured by', () => {
         if (Math.abs(is - was) < 0.16) near++;
         else off.push(`${x} ${z.toFixed(1)}: ${was.toFixed(2)} drawn ${is.toFixed(2)}`);
       }
-      expect(all, id).toBeGreaterThan(({ greenway: 35, berry: 35, gilbert: 35, tug: 20 } as Record<string, number>)[id] ?? 90);
-      expect(near / all, `${id}\n${off.join('\n')}`).toBeGreaterThan(id === 'greenway' ? 0.75 : id === 'berry' ? 0.82 : 0.86); // a small boat's rail and bulwarks are more of what is met
+      expect(all, id).toBeGreaterThan(id === 'tug' ? 20 : 90);
+      expect(near / all, `${id}\n${off.join('\n')}`).toBeGreaterThan(0.86);
     }
   });
 });

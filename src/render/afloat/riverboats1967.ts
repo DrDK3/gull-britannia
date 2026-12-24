@@ -1,26 +1,26 @@
 import * as THREE from 'three';
-import { Kit, VMAT, cabin, hull, lifebuoy, navLights, place, rail, type Hull } from '../vessels';
+import { Kit, VMAT, hull, lifebuoy, navLights, place, type Hull } from '../vessels';
 import { addPerson, deckHalfOver, ensign } from '../traffic';
 import { bakedPerson } from '../crew';
-import { K67, nameStrip } from './ferries1967';
+import { K67 } from './ferries1967';
 import { bitts, coil, deckLight, fairlead, horn, ladder, sidelightScreen } from './deckGear';
 import { shade } from './fitOut';
 import { capstan, draughtMarks, drum, faces, halyard, hatch, hawseAnchor, shellScuttles, ventilator, wire } from './warGear';
 import { bowWave, waterline } from './bowWave';
 import { nearOnly } from './nearDetail';
-import { decking, guardRail, halfAt, longHouse, longPlan, painted, plate, shell, strake, wall, wheelhouseInside, type Opening } from './shipwright';
+import { decking, guardRail, halfAt, longHouse, longPlan, painted, plate, shell, strake, wall, wheelhouseInside, type Opening, SOLID_SLICE } from './shipwright';
 
 /**
  * Gull Britannia: (ships2) the River Dart Steamboat Company's motor vessels of June 1967, redrawn as ships: MV Dartmouth
  * Castle (1948) and MV Berry Castle (1949) at the quay, MV Cardiff Castle (1964) under way, and the small boats of the
- * Greenway and Dittisham ferries. As coasters1967.ts and paddlers1967.ts do, each keeps the outline she had when the grids
- * were baked for her measured shape alone (`Kit.solid`: `rdsOutline`), and the boat is drawn to it.
+ * Greenway and Dittisham ferries. As in coasters1967.ts and paddlers1967.ts, each takes her deck and roof heights from the
+ * lines she was first baked with (`rdsHull`, `plan`), and is solid by what is drawn of her.
  *
  * What is known (docs/1967/afloat.md): white hulls and cabin sides, an open deck of benches under an awning on a pipe frame,
  * a teak wheelhouse, no funnel, the R·D·S pennant. From a colour photograph of the Berry Castle of 1949 (as sold and
  * renamed, 1977): a full round stern, slatted teak benches back to back on iron ends, tall white cowls red inside,
  * lifebuoys hung along the rails, buoyant seats in orange boxes, a wheelhouse of teak panels with a white front, fenders on
- * ropes. She has there a saloon with ten square lights under a promenade deck, which these outlines do not (their
+ * ropes. She has there a saloon with ten square lights under a promenade deck, which these lines do not (their
  * deck is the low one): to draw her so moves the deck a gull stands on.
  */
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -37,7 +37,7 @@ const SALOON_IN = 0.04;
 /** Between one bench and the next (m). */
 const BENCH_M = 1.3;
 
-/** The hull she had when the grids were baked, by her length and beam: measured, never drawn. */
+/** The hull she had when the grids were baked, by her length and beam: only its lines are read. */
 export function rdsHull(kit: Kit, length: number, beam: number): Hull {
   const big = length >= 24;
   return hull(kit, {
@@ -93,36 +93,6 @@ const benches = (p: Plan): number[] => {
 /** Who sits where: the third of the seats that are taken, by her seed. */
 const seated = (p: Plan, seed: number): { x: number; z: number; seed: number }[] =>
   benches(p).flatMap((z, k) => [0, 1, 2].filter((i) => (seed + k * 3 + i) % 3 === 0).map((i) => ({ x: -p.aw + 0.9 + i * ((2 * p.aw - 1.8) / 2), z, seed: seed + k * 7 + i })));
-
-/** The boat as she was when the grids were baked: hull, saloon, wheelhouse, benches, those on them, the awning, tyres. */
-function rdsOutline(kit: Kit, length: number, beam: number, seed: number, people: boolean, name: string): Plan {
-  const h = rdsHull(kit, length, beam);
-  const p = plan(h, length, beam);
-  const { L, big, fz, fl, fy, wz, wy, a0, a1, ay, aw, top } = p;
-  cabin(kit, { z: fz, y: fy, length: fl, width: beam - 1.2, height: 1.9, rFront: 0.9, rBack: 0.2, rake: 0.15, colour: K67.hullWhite, windows: [0.4, 0.85], front: [0.38, 0.88], roof: { overhang: 0.1, thickness: 0.1, colour: 0xd8d4c8 }, fit: (z) => h.deckHalf(z) - SALOON_IN });
-  cabin(kit, { z: wz, y: wy, length: big ? 2.4 : 1.9, width: big ? 2.4 : 2.0, height: 1.7, rFront: 0.4, rBack: 0.2, rake: 0.1, colour: K67.varnish, windows: [0.35, 0.9], front: [0.32, 0.92], roof: { overhang: 0.12, thickness: 0.08, colour: K67.white } });
-  rail(kit, [V(-(beam - 1.4) / 2, wy, fz + fl / 2 - 0.2), V((beam - 1.4) / 2, wy, fz + fl / 2 - 0.2)], 0.9, { spacing: 1.0, colour: K67.white, material: P, r: 0.03 });
-  kit.rod(V(0, wy + 1.8, wz + 0.3), V(0, p.mastTop, wz + 0.3), 0.05, P, K67.varnish, 6);
-  for (const s of [-1, 1]) {
-    const vz = fz + fl / 2 + 0.9;
-    kit.rod(V(s * 0.9, h.deck(vz), vz), V(s * 0.9, h.deck(vz) + 2.0, vz), 0.14, P, K67.white, 10);
-    kit.add(new THREE.TorusGeometry(0.22, 0.12, 6, 10, Math.PI), P, K67.white, place(s * 0.9, h.deck(vz) + 2.05, vz - 0.12, 0, 0, 0).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2)));
-  }
-  for (const z of benches(p)) {
-    kit.box(2 * aw - 0.8, 0.06, 0.4, P, K67.varnish, 0, ay + 0.45, z);
-    kit.box(2 * aw - 0.8, 0.4, 0.06, P, K67.varnish, 0, ay + 0.7, z + 0.2);
-  }
-  if (people) for (const q of seated(p, seed)) addPerson(kit, q.x, ay, q.z, 0, q.seed, true);
-  for (const s of [-1, 1]) for (let z = a0; z <= a1 + 0.01; z += (a1 - a0) / 3) kit.rod(V(s * aw, h.sheer(z), z), V(s * aw, top, z), 0.03, P, K67.white, 5);
-  kit.box(2 * aw + 0.2, 0.04, a1 - a0 + 0.3, VMAT.canvas, K67.awning, 0, top + 0.02, (a0 + a1) / 2);
-  for (const s of [-1, 1]) {
-    for (const z of tyres(p)) kit.add(new THREE.TorusGeometry(0.3, 0.11, 6, 12), VMAT.rubber, undefined, place(s * (h.half(z) + 0.12), h.sheer(z) - 0.6, z, Math.PI / 2));
-    lifebuoy(kit, s * (h.deckHalf(fz) - 0.05), fy + 1.0, fz + fl / 2 + 0.2, s);
-  }
-  // Her name, which was a strip of its own (a browser's: the bake measured it).
-  if (name) for (const s of [-1, 1]) kit.add(nameStrip(h, -L * 0.3, Math.min(5, L * 0.2), 0.4, 0.63, s), P, 0);
-  return p;
-}
 
 const tyres = (p: Plan): number[] => {
   const out: number[] = [];
@@ -359,17 +329,16 @@ export function rds1967(length: number, beam: number, seed: number, people = tru
   const g = new THREE.Group();
   const kit = new Kit();
   kit.ship = true;
-  let p!: Plan;
-  kit.solid(() => {
-    p = rdsOutline(kit, length, beam, seed, people, name);
-    // The staff and the flag on it, as every boat's: the staff is in the outline, and drawn below.
-    ensign(g, kit, 0, p.was.sheer(length / 2 - 0.3), length / 2 - 0.4);
-  });
+  // Her lines and her plan, as they were first baked: only read from.
+  const p = plan(rdsHull(new Kit(), length, beam), length, beam);
+  // The flag, its staff and the socket it stands in.
+  ensign(g, kit, 0, p.was.sheer(length / 2 - 0.3), length / 2 - 0.4);
   const { L, big, was, fz, fl, wy, wz, mastTop, ay, aw } = p;
   // The planks, on the outline's own deck; it is cambered to the side.
   const deck = (z: number) => was.deck(z);
   let h!: Hull;
-  kit.always(() => {
+  // (ships2) What is drawn of her is what is solid: no tier, so measured and drawn at every distance.
+  {
     h = rdsShell(kit, was, length, beam);
     decking(kit, h, { z0: -L / 2 + 0.35, z1: L / 2 - 0.3, y: deck, camber: 0.12, colour: 0xb59d78, planks: true, inside: 0xe6e3d8, cap: TEAK, n: big ? 16 : 10 });
     // The black rubbing band, a strake proud of her side, stem to stern.
@@ -386,15 +355,14 @@ export function rds1967(length: number, beam: number, seed: number, people = tru
     awning(kit, h, p);
     for (const z of benches(p)) bench(kit, p, deck, z, 2 * aw - 0.8);
     if (people) for (const q of seated(p, seed)) core(kit, q.x, ay, q.z, q.seed);
-    // The mast on the wheelhouse, the ensign's staff.
+    // The mast on the wheelhouse.
     drum(kit, 0.055, 0.035, mastTop - wy - 1.75, 6, K67.varnish, 0, (mastTop + wy + 1.75) / 2, wz + 0.3);
-    kit.rod(V(0, was.sheer(L / 2 - 0.3) - 0.32, L / 2 - 0.4615), V(0, was.sheer(L / 2 - 0.3) + 1.3, L / 2 - 0.15), 0.022, P, K67.varnish, 5);
     // The two tall cowls abaft the saloon: white, red within.
     const vz = fz + fl / 2 + 0.9;
     for (const s of [-1, 1]) drum(kit, 0.13, 0.13, 2.0, 6, K67.white, s * 0.9, deck(vz) + 0.98, vz);
     // Tyres along her sides: near to, each has a proper tyre round it.
     for (const s of [-1, 1]) for (const z of tyres(p)) kit.add(new THREE.TorusGeometry(0.3, 0.1, 3, 8), VMAT.rubber, undefined, place(s * (halfAt(h, h.sheer(z) - 0.6, z) + 0.12), h.sheer(z) - 0.6, z, Math.PI / 2));
-  });
+  }
   kit.drawing(() => {
     if (people) for (const q of seated(p, seed)) addPerson(kit, q.x, ay, q.z, 0, q.seed, true);
     const vz = fz + fl / 2 + 0.9;
@@ -463,6 +431,7 @@ export function rds1967(length: number, beam: number, seed: number, people = tru
     kit.box(0.16, 0.22, 0.16, P, IRON, 0, mastTop - 0.75, wz + 0.2);
     deckLight(kit, 0, wy - 0.28, fz + fl / 2 + 0.09);
   });
+  g.userData.solidSlice = SOLID_SLICE;
   g.add(nearOnly(kit.build(big ? 'river-cruiser' : 'river-boat'), big ? 80 : 60));
   // The pennant at the masthead: a flag like her ensign (a pivot named 'ensign', turned by the wind she feels and
   // hung from its hoist: traffic.ts flyEnsign), built flying aft.

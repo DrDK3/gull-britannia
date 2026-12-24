@@ -43,11 +43,11 @@ describe('a bow wave', () => {
       g.updateMatrixWorld(true);
       const hull: THREE.Mesh[] = [];
       g.traverse((o) => {
-        if (o instanceof THREE.Mesh && o !== m && typeof o.userData.farCount === 'number' && o.userData.skip > 0) hull.push(o);
+        if (o instanceof THREE.Mesh && o !== m && typeof o.userData.solidCount === 'number') hull.push(o);
       });
       const ship = hull.sort((a, b) => b.geometry.getAttribute('position').count - a.geometry.getAttribute('position').count)[0]!;
-      const u = ship.userData as { skip: number; farCount: number };
-      ship.geometry.setDrawRange(u.skip, u.farCount - u.skip);
+      const u = ship.userData as { skip?: number; solidCount: number; farCount?: number };
+      ship.geometry.setDrawRange(u.skip ?? 0, (u.farCount ?? u.solidCount) - (u.skip ?? 0));
       const mats = ship.material as THREE.Material;
       const was = mats.side;
       mats.side = THREE.DoubleSide;

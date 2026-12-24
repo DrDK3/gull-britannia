@@ -2,7 +2,7 @@
 
 What was drawn on the five ships redrawn in December 2026, where it comes from and how sure it is. **E**: seen in a
 source already gathered in `docs/1967/afloat.md` or `docs/1967/vessels.md`. **A**: inferred, what such a ship of her type and date
-carried; not seen on this ship. No new source was looked up. Everything here is drawing only: each ship is still solid as she was baked.
+carried; not seen on this ship. No new source was looked up. Her decks, roofs and hatches are at the heights she was first baked with; since `ships2` (D258) she is solid by what is drawn of her.
 
 | Ship | Drawn | Confidence |
 | --- | --- | --- |

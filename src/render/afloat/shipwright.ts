@@ -976,3 +976,15 @@ export function nameOnShell(kit: Kit, h: Hull, text: string, z: number, wide: nu
     return V(side * (halfAt(h, y, zz) + 0.02), y, zz);
   });
 }
+
+/**
+ * (ships2) The larger ships are solid by what is drawn of them, read in slices of this length (m) and not of a metre: at a metre a
+ * funnel's height reached up to a metre before it and abaft it (solidShapes.ts reads `userData.solidSlice`).
+ */
+export const SOLID_SLICE = 0.4;
+
+/** Gear drawn near to only that is solid all the same (a skylight, a windlass): its shape goes in twice, once to be met. */
+export function metAndDrawn(kit: Kit, make: () => void): void {
+  kit.solid(make);
+  make();
+}

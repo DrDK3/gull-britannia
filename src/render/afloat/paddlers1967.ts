@@ -6,13 +6,13 @@ import { bitts, buoyStand, coil, fairlead, ladder } from './deckGear';
 import { capstan, dodger, draughtMarks, drum, faces, halyard, hawseAnchor, onShell, shellScuttles, ventilator, weep, wire } from './warGear';
 import { shade } from './fitOut';
 import { nearOnly } from './nearDetail';
-import { cargoHatch, davitBoat, decking, funnel, guardRail, halfAt, house, paddleBox, paddleWheels, painted, shell, shrouds, sideLamp, skylight, slab, spread, windlass, type Opening, drawnIn, nameOnShell } from './shipwright';
+import { cargoHatch, davitBoat, decking, funnel, guardRail, halfAt, house, paddleBox, paddleWheels, painted, shell, shrouds, sideLamp, skylight, slab, spread, windlass, type Opening, drawnIn, metAndDrawn, nameOnShell, SOLID_SLICE } from './shipwright';
 
 /**
  * Gull Britannia: (ships) the river's paddle steamers, redrawn as ships: the Kingswear Castle laid up, the Totnes Castle with
  * her school's sheds, and the Duke of Devonshire (File 5's and free flight's: src/gull/view/m5props.ts builds her from here). As in
- * coasters1967.ts each keeps the outline she had when the grids were baked, for the measured shape alone (`Kit.solid`), and the
- * ship is drawn to it. The wheels stand in their boxes and are seen through the slots and under the casing; the Duke's turn.
+ * coasters1967.ts each takes her deck heights from the lines she was first baked with, and is solid by what is drawn of her.
+ * The wheels stand in their boxes and are seen through the slots and under the casing; the Duke's turn.
  */
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const IRON = 0x2b2d30;
@@ -55,7 +55,7 @@ export function nameArc(r0: number, r1: number, span: number, side: number, segs
   return geo;
 }
 
-/** The Dart paddlers' outline as it was when the grids were baked: measured, never drawn. */
+/** The Dart paddlers as they were first baked: only their lines are read, for the deck heights. */
 function paddlerOutline(kit: Kit, length: number, beamOver: number, sheds: boolean): Hull {
   const L = length;
   const hb = Math.min(5.3, beamOver * 0.62);
@@ -152,13 +152,14 @@ export function paddler1967(length: number, beamOver: number, sheds: boolean, na
   const L = length;
   const hb = Math.min(5.3, beamOver * 0.62);
   const outer = beamOver / 2;
-  let was!: Hull;
-  kit.solid(() => (was = paddlerOutline(kit, length, beamOver, sheds)));
+  // Her lines as they were first baked: only the heights of her deck and her sheer are read from them.
+  const was = paddlerOutline(new Kit(), length, beamOver, sheds);
   const deck = (z: number) => was.deck(z);
   const d0 = deck(0);
   const box = { hub: 0.75, r: 1.9, foot: 0.45, xi: hb / 2 - 0.1, xo: outer, slots: 9, s0: 0.5, s1: 1.2, face: 0xe2ddd0, rim: 0x1d1d1d, roof: 0x8d8778, boss: 0x1f2a26 };
   let h!: Hull;
-  kit.always(() => {
+  // (ships2) What is drawn of her is what is solid: no tier, so measured and drawn at every distance.
+  {
     h = shell(kit, { length, beam: hb, top: was.sheer, deep: 0.9, entry: 0.42, full: 0.62, fine: 1.0, run: 0.3, square: 2.7, rake: 0.55, counter: 2.6, flare: 0.05, bottom: K67.antifouling, boot: [0.15, 0x3a2a22], side: K67.black, line: [0xd9d4c6, 0.12], wear: 1, stations: 24, strakes: 3 });
     decking(kit, h, { z0: -L / 2 + 0.3, z1: L / 2 - 0.25, y: deck, camber: 0.106, colour: 0x7d6e58, planks: true, inside: 0xc9c4b4, cap: 0x6b4a2c, n: 24 });
     for (const s of [-1, 1]) {
@@ -181,7 +182,7 @@ export function paddler1967(length: number, beamOver: number, sheds: boolean, na
       const z = -L * 0.42 + k * L * 0.105;
       if (Math.abs(z) > 4.6) weep(kit, h, s, was.sheer(z) - 0.75, z + 0.2 * s, 0.4 + 0.25 * ((k * 3) % 4), k % 2 ? 0x6a3a22 : 0x87532f, 0.07 + 0.03 * (k % 3));
     }
-  });
+  }
   kit.drawing(() => {
     draughtMarks(kit, h, [-L * 0.45, L * 0.43], 0.3, 1.1);
     shellScuttles(kit, h, () => 0.72, [-L * 0.3, -L * 0.25, -L * 0.2, L * 0.2, L * 0.25, L * 0.3], 0.12);
@@ -208,6 +209,7 @@ export function paddler1967(length: number, beamOver: number, sheds: boolean, na
       buoyStand(kit, s * (hb / 2 - 0.4), d0 + 1.2, -L * 0.05, s, d0);
     }
   });
+  g.userData.solidSlice = SOLID_SLICE;
   g.add(nearOnly(kit.build(sheds ? 'totnes-castle' : 'kingswear-castle'), 70));
   return g;
 }
@@ -322,17 +324,17 @@ function laidUp(kit: Kit, h: Hull, L: number, hb: number, outer: number, d0: num
     // The tarpaulin's lashings, and the seats along her after deck, stacked for the winter.
     for (const e of [-0.8, 0, 0.8]) wire(kit, V(-0.77, deck(fz) + 0.31, fz + e), V(0.77, deck(fz) + 0.31, fz + e), 0.014, 0xa8905f);
     for (const s of [-1, 1]) seat(kit, s * 1.55, deck(L * 0.36), L * 0.33, L * 0.42, -s);
-    skylight(kit, 0, d0 + 2.1, L * 0.16, 1.2, 1.6, 0.3, 0xb9b2a2);
+    metAndDrawn(kit, () => skylight(kit, 0, d0 + 2.1, L * 0.16, 1.2, 1.6, 0.3, 0xb9b2a2));
   });
 }
 
 /**
  * PS Duke of Devonshire (docs/1967/afloat.md: about 50 m, dark hull with a pale upper strake and paddle boxes, a tall buff
  * funnel with a black top, a raised bridge over a deckhouse, one tall mast, boats in davits), to the figures File 5, free flight and her
- * solids are made from (src/gull/game/steamer.ts). `outline` is the model as it was: measured as she lies, never drawn.
+ * solids are made from (src/gull/game/steamer.ts).
  * Her deck is flat at 1.6 m, as her solids are; her sheer is in her bulwarks, which rise to the bow and a little to the stern.
  */
-export function steamer1967(outline: THREE.BufferGeometry, name: string, turning = false): THREE.Group {
+export function steamer1967(name: string, turning = false): THREE.Group {
   const g = new THREE.Group();
   const kit = new Kit();
   kit.ship = true;
@@ -342,7 +344,6 @@ export function steamer1967(outline: THREE.BufferGeometry, name: string, turning
   const F = STEAMER_FUNNEL;
   const M = STEAMER_MAST;
   const by = PB.hub + PB.r;
-  kit.solid(() => kit.add(outline, VMAT.paint));
   const ease = (v: number) => v * v * (3 - 2 * v);
   // Bulwarks forward of the mast and round the stern; between them her side ends at the deck and rails stand on it.
   const top = (z: number) => D + (z < -13 ? 0.85 * ease(Math.min(1, (-13 - z) / 1.6)) + 0.95 * Math.max(0, (-13 - z) / 13) ** 2 : z > 20 ? 0.7 * ease(Math.min(1, (z - 20) / 1.4)) + 0.25 * Math.max(0, (z - 20) / 6) ** 2 : 0);
@@ -351,7 +352,8 @@ export function steamer1967(outline: THREE.BufferGeometry, name: string, turning
   const [s0, s1] = [4, 14];
   const roof = 3.925;
   const lights = spread(s1 - s0, 7, 0.92, 0.78, 1.0, 'glass', 0.45);
-  kit.always(() => {
+  // (ships2) What is drawn of her is what is solid: no tier, so measured and drawn at every distance.
+  {
     // Her wheels are part of her as she lies; under way they are a mesh of their own, to be turned (steamerView.ts).
     if (!turning) paddleWheels(kit, PB.r - 0.5, 3.75, 6.85, 10, PB.hub);
     h = shell(kit, { length: L, beam: 7.2, top, deep: 1.4, entry: 0.34, full: 0.52, fine: 0.95, run: 0.26, square: 2.6, rake: 0.7, counter: 3.4, flare: 0.08, bottom: 0x6e2a22, boot: [0.22, 0x6e2a22], side: 0x1c1e20, line: [0xe9e5d8, 0.3], wear: 0.35, stations: 30, strakes: 3 });
@@ -381,7 +383,7 @@ export function steamer1967(outline: THREE.BufferGeometry, name: string, turning
     for (const s of [-1, 1]) davitBoat(kit, s * 4.35, 2.45, 7.6, s, 4.9, D, { swung: 0.02, hull: 0xeeeae0, cover: 0x7a7a66 });
     drum(kit, M.r + 0.02, 0.07, M.y1 - M.y0, 10, 0x9a6b3a, 0, (M.y0 + M.y1) / 2, -M.at);
     cargoHatch(kit, 0, -8, 3, 4, D - 0.02, 2.0, 0x5a4632, 0x4a5640);
-  });
+  }
   kit.drawing(() => {
     // The saloon roof's canvas, laid in widths across her and painted: its laps, and the battens at its edges.
     for (let z = s0 + 1.1; z < s1; z += 1.1) kit.box(sx * 2 - 0.1, 0.008, 0.035, VMAT.paint, 0xa9a290, 0, roof + 0.004, z);
@@ -452,15 +454,15 @@ export function steamer1967(outline: THREE.BufferGeometry, name: string, turning
     wire(kit, V(0, 12.9, -M.at), V(0, y + 1.0, -0.5), 0.011, IRON);
     kit.box(0.2, 0.28, 0.2, VMAT.paint, IRON, 0, 9.6, -M.at - 0.18);
     for (const s of [-1, 1]) halyard(kit, V(s * 2.2, 10.78, -M.at), V(s * 2.9, D + 1.0, -12.4));
-    windlass(kit, D, -21.4, 1.3, 1.3);
+    metAndDrawn(kit, () => windlass(kit, D, -21.4, 1.3, 1.3));
     capstan(kit, 0, D, 23, 0.24);
     coil(kit, 1.1, D + 0.02, 22.2, 0.34);
     coil(kit, -0.9, D + 0.02, -18.9, 0.34);
     // The companion to the fore cabin, the skylight over the engine, a jackstaff and an ensign staff, bare.
-    kit.box(1.3, 1.1, 1.5, VMAT.paint, 0x7d4a22, 0, D + 0.55, -17);
-    kit.box(1.5, 0.08, 1.7, VMAT.paint, 0xcfc9b8, 0, D + 1.14, -17);
+    metAndDrawn(kit, () => kit.box(1.3, 1.1, 1.5, VMAT.paint, 0x7d4a22, 0, D + 0.55, -17));
+    metAndDrawn(kit, () => kit.box(1.5, 0.08, 1.7, VMAT.paint, 0xcfc9b8, 0, D + 1.14, -17));
     kit.box(0.7, 0.95, 0.03, VMAT.paint, 0x3a2416, 0, D + 0.5, -16.24);
-    skylight(kit, 0, D, 2.4, 1.9, 1.9, 0.75, TEAK);
+    metAndDrawn(kit, () => skylight(kit, 0, D, 2.4, 1.9, 1.9, 0.75, TEAK));
     kit.rod(V(0, D, -24.6), V(0, top(-25.3) + 1.9, -25.3), 0.03, VMAT.paint, 0x9a6b3a, 6);
     kit.rod(V(0, D - 0.02, 24.7), V(0, top(25.3) + 1.7, 25.5), 0.03, VMAT.paint, 0x9a6b3a, 6);
     // Lifebuoys along the saloon's roof rail.

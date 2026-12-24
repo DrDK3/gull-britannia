@@ -8,11 +8,11 @@ import { draughtMarks, drum, faces, halyard, hatch, hawseAnchor, ventilator, wir
 import { bowWave, waterline } from './bowWave';
 import { nearOnly } from './nearDetail';
 import { core } from './riverboats1967';
-import { decking, funnel, halfAt, longHouse, longPlan, painted, plate, shell, strake, wall, wheelhouseInside, type Opening } from './shipwright';
+import { decking, funnel, halfAt, longHouse, longPlan, painted, plate, shell, strake, wall, wheelhouseInside, type Opening, SOLID_SLICE } from './shipwright';
 
 /**
  * Gull Britannia: (ships2) the passenger ferry between Dartmouth's pontoon and Kingswear's: one of British Railways' two
- * Gilberts, redrawn inside the outline she is measured by (`gilbertOutline`, `Kit.solid`), as the river boats are.
+ * Gilberts, redrawn to the lines she was first measured by (`gilbertOutline`) and solid by what is drawn, as the river boats are.
  */
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const P = VMAT.paint;
@@ -34,7 +34,7 @@ interface Plan {
   ax: number;
 }
 
-/** The boat as she was when her shape was measured: never drawn. */
+/** The boat as she was first measured: only her lines and places are read. */
 function gilbertOutline(kit: Kit, length: number, beam: number, seed: number): Plan {
   const h = hull(kit, {
     length, beam, freeboard: 1.1, draft: 1.3, sheerBow: 0.45, sheerStern: 0.15, stemRake: 0.6, entry: 0.4, transom: 0.55, transomRake: -0.4, sternRise: 0.3,
@@ -77,18 +77,17 @@ export function gilbert1967(length: number, beam: number, seed: number): THREE.G
   const kit = new Kit();
   kit.ship = true;
   const L = length;
-  let p!: Plan;
-  kit.solid(() => {
-    p = gilbertOutline(kit, length, beam, seed);
-    ensign(g, kit, 0, p.h.sheer(L / 2 - 0.3), L / 2 - 0.4);
-  });
+  // Her plan as it was first baked: only read from.
+  const p = gilbertOutline(new Kit(), length, beam, seed);
+  ensign(g, kit, 0, p.h.sheer(L / 2 - 0.3), L / 2 - 0.4);
   const { h: was, sy, z0, z1, wz, fz, az, al, ax } = p;
   const deck = (z: number) => was.deck(z);
   const roof = sy + 1.84;
   const sitters = [-1, 1].flatMap((s) => [0, 1].map((i) => ({ x: s * ax - s * 0.05, z: az - al / 2 + ((i + 0.5) * al) / 2, yaw: (s * Math.PI) / 2, seed: seed + 10 + s + i * 3 })));
   const standers = [0, 1, 2].map((i) => ({ x: (i - 1) * 0.7, z: -L * 0.36 + (i % 2) * 0.5, seed: seed + 30 + i }));
   let h!: Hull;
-  kit.always(() => {
+  // (ships2) What is drawn of her is what is solid: no tier, so measured and drawn at every distance.
+  {
     h = shell(kit, {
       length, beam, top: was.sheer, deep: 0.7, entry: 0.4, full: 0.62, fine: 0.72, run: 0.3, square: 2.7, rake: 0.5, counter: 0.9, flare: 0.16,
       bottom: K67.antifouling, boot: [0.12, K67.bootRed], side: K67.black, line: [K67.buff, 0.1], wear: 0.12, stations: 16, strakes: 3, seam: 0.6,
@@ -135,7 +134,6 @@ export function gilbert1967(length: number, beam: number, seed: number): THREE.G
       for (let k = 0; k < 4; k++) wire(kit, f(roof + 0.25 + k * 0.26, Math.PI / 2 - 0.22, 0.06), f(roof + 0.25 + k * 0.26, Math.PI / 2 + 0.22, 0.06), 0.014, IRON, 4);
     });
     drum(kit, 0.04, 0.028, 1.36, 6, K67.varnish, 0, top + 0.68, wz);
-    kit.rod(V(0, was.sheer(L / 2 - 0.3) - 0.32, L / 2 - 0.4615), V(0, was.sheer(L / 2 - 0.3) + 1.3, L / 2 - 0.15), 0.022, P, K67.varnish, 5);
     // The cockpit's benches, teak on white lockers, and who is aboard.
     for (const s of [-1, 1]) {
       kit.box(0.4, 0.42, al - 0.1, P, 0xe6e3d8, s * ax, deck(az) + 0.19, az);
@@ -143,7 +141,7 @@ export function gilbert1967(length: number, beam: number, seed: number): THREE.G
     }
     for (const q of sitters) core(kit, q.x, deck(az), q.z, q.seed, q.yaw);
     for (const q of standers) core(kit, q.x, deck(-L * 0.38), q.z, q.seed, Math.PI, false);
-  });
+  }
   kit.drawing(() => {
     for (const q of sitters) addPerson(kit, q.x, deck(az), q.z, q.yaw, q.seed, true);
     for (const q of standers) addPerson(kit, q.x, deck(-L * 0.38), q.z, Math.PI, q.seed);
@@ -181,6 +179,7 @@ export function gilbert1967(length: number, beam: number, seed: number): THREE.G
       return V(side * (halfAt(h, y, z) + 0.014), y, z);
     });
   });
+  g.userData.solidSlice = SOLID_SLICE;
   g.add(nearOnly(kit.build('passenger-ferry')));
   navLights(g, { length: L, beam, mastY: sy + 4.4, mastZ: wz, sideY: sy + 2.6 });
   g.add(bowWave(waterline(h), beam));

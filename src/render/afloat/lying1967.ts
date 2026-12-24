@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Kit, VMAT, cabin, hull, lifebuoy, place } from '../vessels';
-import { ensign, flyEnsign, wake } from '../traffic';
+import { ensign, flyEnsign } from '../traffic';
 import { flagSwing, trueWindAt, type FlagWind, type WindAt } from '../flagMotion';
 import { flagYaw } from '../vane';
 import { buildM5Prop } from '../../gull/view/m5props';
@@ -204,13 +204,10 @@ function modelOf(kind: LyingKind, length: number, beam: number, seed: number, na
     case 'tanker':
       return tanker1967(length, beam);
     case 'river-boat': {
-      // (ships2) She lies still: no bow wave. The flat plane her wake once was is kept, never drawn, because the bake measured
-      // it with her and the cells of her baked shape are set out from its edge; it can go at the next bake of the vessels.
+      // (ships2) She lies still: no bow wave. (The bake used to measure the plane of her wake with her.)
       const g = rds1967(length, beam, seed, false, name);
       g.getObjectByName('wake')?.removeFromParent();
-      const was = wake(beam);
-      (was.material as THREE.Material).visible = false;
-      return g.add(was);
+      return g;
     }
     case 'boom':
       return boom1967(length);
