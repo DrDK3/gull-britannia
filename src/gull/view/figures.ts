@@ -589,7 +589,7 @@ export function figureGeometry(look: FigureLook): RigGeometry<FigBone> {
 }
 
 /** (faces) The ranks and the band, who are drawn by the dozen (File 2 has fifty): the same figure with fewer sides. */
-const PLAIN = /^(marcher|band_|bandmaster|drummer|bugler|bassdrum)/;
+const PLAIN = /^(marcher|crew\d|band_|bandmaster|drummer|bugler|bassdrum)/;
 
 const { sin, cos, abs, min, max, PI } = Math;
 /** A line round the head on a head in a hat, or a woman's, or a recruit's. */

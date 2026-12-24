@@ -68,10 +68,10 @@ describe('a body near to', () => {
     }
   });
 
-  it('draws the ranks, who march by the dozen, at half the cost of the people with names', () => {
+  it('draws the ranks, who march by the dozen or line a deck, at half the cost of the people with names', () => {
     for (const l of Object.values(LOOKS)) {
       const n = figureGeometry(l).index.length / 3;
-      if (/^(marcher|band_|bandmaster|drummer|bugler|bassdrum)/.test(l.id)) expect(n, l.id).toBeLessThan(2400);
+      if (/^(marcher|crew\d|band_|bandmaster|drummer|bugler|bassdrum)/.test(l.id)) expect(n, l.id).toBeLessThan(2400);
       else expect(n, l.id).toBeGreaterThan(2800);
     }
   });
