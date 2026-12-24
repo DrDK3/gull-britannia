@@ -8,7 +8,7 @@ import { BATTERY_LINES } from './battery';
 import { MARKET_LINE, inMarketYard, marketPerches } from './market';
 import { CastleFolk } from './castleFolk';
 import { gunportGull } from './gunportGull';
-import { EMBRASURES, PASSAGES, PASSAGES_YAW, PASSAGE_MOUTHS, inPassages, passageAt, passagePerches, passageUI } from './passages';
+import { EMBRASURES, PASSAGES, PASSAGE_MOUTHS, inPassages, passageAt, passagePerches, passageUI } from './passages';
 import { CRUISER } from './cruiser';
 import { FLOTILLA, FLOTILLA_LINE, FLOTILLA_SAID_M } from './flotilla';
 import { windOf } from './flight/wind';
