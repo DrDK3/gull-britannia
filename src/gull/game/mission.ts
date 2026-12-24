@@ -168,6 +168,9 @@ export interface Npc {
   headPitch: number;
   phase: number;
   moving: boolean;
+  /** (castlefolk) The mug is in his hand; and what he has with him (a box file, a handset) is in his other. */
+  mug?: boolean;
+  held?: boolean;
   speech?: { text: string; t: number };
 }
 

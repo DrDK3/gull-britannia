@@ -7,8 +7,9 @@
 import { ADDITION_LINES } from './additions67';
 import { BATTERY_LINES } from './battery';
 import { MARKET_LINE, inMarketYard, marketPerches } from './market';
+import { CastleFolk } from './castleFolk';
 import { gunportGull } from './gunportGull';
-import { EMBRASURES, PASSAGES, PASSAGES_YAW, PASSAGE_MOUTHS, inPassages, passageAt, passagePerches, passageUI } from './passages';
+import { EMBRASURES, PASSAGES, PASSAGE_MOUTHS, inPassages, passageAt, passagePerches, passageUI } from './passages';
 import { CRUISER } from './cruiser';
 import { FLOTILLA, FLOTILLA_LINE, FLOTILLA_SAID_M } from './flotilla';
 import { windOf } from './flight/wind';
@@ -108,6 +109,8 @@ export class FreeFlight extends Mission {
   private readonly placesSaid = new Set<string>();
   /** (finder) The gull of the town that lives in the Old Battery (gunportGull.ts). */
   private readonly gunportBird = gunportGull(0);
+  /** (castlefolk, O-96) The people about the castle, where the bake has its passages. */
+  castle?: CastleFolk;
   /** (finder) When the find was said (s), or -1. */
   private foundAt = -1;
   /** (the lead, O-38) The paddle steamer as a mover, where the world has her, and the station's perch on her roof. */
@@ -138,9 +141,11 @@ export class FreeFlight extends Mission {
     // (passages, O-67) The Old Battery's casemates, where the bake has hollowed them: the landing assist brings a gull in.
     if (this.world.rooms.some((r) => r.id.startsWith('passages:'))) {
       for (const p of passagePerches()) this.addPerch(p.id, v3(p.e, p.n, p.h), p.name);
-      // (finder, Y-1) The archivist at the middle gunport, looking out, reading: a figure in the slot, seen from the sea.
-      const [e, n] = passageAt(5.45, PASSAGES.front + 0.45);
-      this.npcs.push({ id: 'archivist', style: 'soldier', pos: v3(e, n, PASSAGES.floor), yaw: PASSAGES_YAW + Math.PI / 2, anim: 'read', headYaw: 0, headPitch: 0, phase: 0.2, moving: false });
+      // (castlefolk, O-96) The castle's people on their rounds, the archivist at the middle gunport first (finder, Y-1: a
+      // figure in the slot, reading, seen from the sea).
+      this.castle = new CastleFolk(this.world, this.missionSeed);
+      this.npcs.push(...this.castle.npcs);
+      for (const p of this.castle.props) this.addProp(p);
     }
     // (market, O-65) The Pannier Market's perches, from its plan.
     for (const p of marketPerches((e, n) => this.world.groundAt(e, n))) this.addPerch(p.id, v3(p.e, p.n, p.h), p.name);
@@ -360,6 +365,7 @@ export class FreeFlight extends Mission {
 
   protected override tick(dt: number): void {
     const g = this.gull;
+    this.castle?.step(dt, g.pos, g.mode === Mode.Ground);
     const mother = tagOf('mother');
     this.watchCone();
     // (finder, Y-1) The gunport's gull, among the town's gulls while the gull is within sight of the battery: first in

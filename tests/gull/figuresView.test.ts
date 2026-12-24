@@ -14,7 +14,7 @@ import { castFor } from '../../src/gull/game/story';
 import { realTown } from './realtown';
 
 /** Every `anim` the game sets: guard.ts (GuardAnim), parade.ts, m1.ts, m1watch.ts, m2.ts. */
-const ANIMS = ['idle', 'sip', 'outrage', 'scrub', 'shoo', 'look_up', 'look_around', 'point', 'throw', 'salute', 'march', 'read', 'attention', 'stretch', 'sit', 'flail', 'stir', 'glass'];
+const ANIMS = ['idle', 'sip', 'outrage', 'scrub', 'shoo', 'look_up', 'look_around', 'point', 'throw', 'salute', 'march', 'read', 'attention', 'stretch', 'sit', 'flail', 'stir', 'glass', 'polish', 'file', 'wind', 'phone', 'pour'];
 const BASE: FigurePose = { anim: 'idle', phase: 0, moving: false, running: false, time: 0, headYaw: 0, headPitch: 0 };
 
 describe('the people as drawn', () => {
@@ -54,11 +54,11 @@ describe('the people as drawn', () => {
   it('poses every gesture the game asks for, standing, walking and running, without a NaN', () => {
     const rig = new RigPose(FIG_RIG);
     const out = new Float32Array(FIG_RIG.count * 16);
-    for (const look of [LOOKS.soldier!, LOOKS.marcher!, LOOKS.voronova!, LOOKS.clerk!, LOOKS.baker!, LOOKS.borovsky!, LOOKS.sorokin!, LOOKS.skipper!, LOOKS.photographer!, LOOKS.borovsky_net!]) {
+    for (const look of [LOOKS.soldier!, LOOKS.marcher!, LOOKS.voronova!, LOOKS.clerk!, LOOKS.baker!, LOOKS.borovsky!, LOOKS.sorokin!, LOOKS.skipper!, LOOKS.photographer!, LOOKS.borovsky_net!, LOOKS.archivist!, LOOKS.castle_signals!]) {
       for (const anim of ANIMS) {
         for (const [moving, running] of [[false, false], [true, false], [true, true]] as const) {
           const st = newFigureState(0.4);
-          const p: FigurePose = { ...BASE, anim, moving, running, mug: anim === 'sip' };
+          const p: FigurePose = { ...BASE, anim, moving, running, mug: anim === 'sip', held: anim === 'read' || anim === 'phone' };
           poseFigure(rig, st, { ...BASE }, look, 0);
           for (let i = 0; i < 40; i++) {
             p.time += 1 / 60;
@@ -188,6 +188,14 @@ describe('the people as drawn', () => {
       for (let j = i + 1; j < men.length; j++) {
         expect(apart(men[i]!, men[j]!), `${men[i]!.id} and ${men[j]!.id}`).toBeGreaterThanOrEqual(2);
         expect(head(men[i]!), `${men[i]!.id} and ${men[j]!.id}`).not.toBe(head(men[j]!));
+      }
+    }
+    // (castlefolk) And the men at the castle in free flight, who are seen together.
+    const castle = ['archivist', 'castle_gunner', 'castle_tea', 'castle_signals', 'castle_sentry', 'castle_lookout', 'castle_patrol0', 'castle_patrol1'].map((id) => LOOKS[id]!);
+    for (let i = 0; i < castle.length; i++) {
+      for (let j = i + 1; j < castle.length; j++) {
+        expect(apart(castle[i]!, castle[j]!), `${castle[i]!.id} and ${castle[j]!.id}`).toBeGreaterThanOrEqual(2);
+        expect(head(castle[i]!), `${castle[i]!.id} and ${castle[j]!.id}`).not.toBe(head(castle[j]!));
       }
     }
     // The marks themselves are drawn: the corporal's armband on his left arm, the sergeant's roll across his body.

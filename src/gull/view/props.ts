@@ -760,6 +760,20 @@ function buildTable(m: Mesher): void {
   m.rod(0x7a2a2a, 0.006, [-0.3, t + 0.05, -0.45], [-0.36, t + 0.15, -0.5], 4);
 }
 
+/** (castlefolk) A field telephone in its case on a bracket against a wall (its back at z 0, the room towards −z). */
+function buildWallPhone(m: Mesher): void {
+  m.box(0x5a4028, 0.34, 0.03, 0.2, 0, -0.015, -0.1);
+  for (const x of [-0.13, 0.13]) m.rod(0x3a3a3a, 0.012, [x, -0.02, -0.17], [x, -0.17, -0.01], 4);
+  m.box(0x4a3a26, 0.24, 0.17, 0.15, 0, 0.085, -0.1);
+  m.box(0x5b6b4c, 0.25, 0.02, 0.16, 0, 0.18, -0.1);
+  // The crank on its right side, the wire up the wall, the card nobody has read.
+  m.rod(0x2a2a2a, 0.009, [0.12, 0.09, -0.1], [0.17, 0.09, -0.1], 5);
+  m.rod(0x2a2a2a, 0.009, [0.17, 0.09, -0.1], [0.17, 0.15, -0.13], 5);
+  m.rod(0x1a1a1a, 0.006, [-0.08, 0.17, -0.02], [-0.1, 1.2, -0.01], 4);
+  m.box(PAL.paper, 0.2, 0.28, 0.008, 0.06, 0.52, -0.006);
+  for (let i = 0; i < 5; i++) m.box(0x3a3a3a, 0.14, 0.008, 0.002, 0.06, 0.61 - i * 0.045, -0.011);
+}
+
 /** A folding wooden chair. */
 function buildChair(m: Mesher): void {
   m.box(0x8a6542, 0.42, 0.035, 0.4, 0, 0.45, 0);
@@ -1167,7 +1181,7 @@ export function lampGlassMaterial(): THREE.MeshStandardMaterial {
 // ------------------------------------------------------------------ what this file draws
 
 /** The prop kinds built here (the rest are missionView.ts's own, or File 4's). */
-export const ART_PROPS = new Set(['crabber', 'trawler', 'nest', 'lamp', 'lobster_pot', 'bench', 'newspaper', 'sill', 'table', 'chair', 'pump', 'field_kitchen', 'barrel', 'ammo_stack', 'mug', 'stand', 'lectern', 'refreshments', 'pile', 'bollard', 'case', 'ledge']);
+export const ART_PROPS = new Set(['crabber', 'trawler', 'nest', 'lamp', 'lobster_pot', 'bench', 'newspaper', 'sill', 'table', 'chair', 'pump', 'field_kitchen', 'barrel', 'ammo_stack', 'mug', 'stand', 'lectern', 'refreshments', 'pile', 'bollard', 'case', 'ledge', 'wall_phone']);
 
 /** Every text the mission's props will want painted, for the shop. */
 export function propTexts(props: readonly { kind: string; data?: Record<string, unknown> }[]): string[] {
@@ -1218,6 +1232,8 @@ export function buildArtProp(p: { id?: string; kind: string; data?: Record<strin
       return propGroup(shop, 'lobster_pot', (m) => buildLobsterPot(m, new Mesher()), { lid: { at: [0, 0.34, -0.16], make: (l) => buildLobsterPot(new Mesher(), l) } });
     case 'bench':
       return one(buildBench);
+    case 'wall_phone':
+      return one(buildWallPhone);
     case 'newspaper':
       return one(buildChipPaper);
     case 'sill':
