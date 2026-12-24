@@ -3,7 +3,7 @@
  * ?play=1 it is advanced every frame.
  *
  *   gull         the player's herring gull (poses: GULL_POSES below)
- *   gull:carry   the same, with the courier's dispatch in its bill
+ *   gull:carry   the same, with the courier's dispatch in its bill (gull:carry/<kind>: any item)
  *   flock        sixteen of the cheaper gulls as one mesh (the Bomber Wing, Mission.ambient)
  *   viewbill     the first-person bill, as the game's camera sees it
  *   person:<who> one person: a look from LOOKS in figures.ts (soldier, borovsky, corporal, voronova, grushkov, general,
@@ -36,9 +36,9 @@ import { cruiser1967 } from '../render/afloat/cruiser1967';
 import { flotillaModel } from '../render/afloat/patrol1967';
 import { FLOTILLA } from '../gull/game/flotilla';
 import { M7_PROPS, buildM7Prop, syncM7Prop } from '../gull/view/m7props';
-import { buildPayoffItem, buildPayoffProp, syncPayoffProp } from '../gull/view/payoffProps';
-import { buildArtItem } from '../gull/view/props';
-import { MissionView } from '../gull/view/missionView';
+import { GRIP_AHEAD, buildItem, holdItem } from '../gull/view/items';
+import { ITEM_KINDS, type ItemKind } from '../gull/game/items';
+import { buildPayoffProp, syncPayoffProp } from '../gull/view/payoffProps';
 import { armGeometry, gateGeometry, leafGeometry, stockGeometry, type LeafLivery } from '../gull/view/trainModels';
 import type { StockKind } from '../gull/game/trains';
 import { ACT, PeopleDraw, dressAs, type DrawnPerson } from '../render/people';
@@ -128,16 +128,19 @@ function gullSubject(poseName: string, t: number, arg = ''): Subject {
   const flying = place === 'air';
   const object = new THREE.Group();
   object.add(model.root);
-  if (arg === 'carry') {
-    // The courier's dispatch at the size it is carried, gripped as the mission view grips it (missionView.ts).
-    const paper = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.012, 0.16), new THREE.MeshStandardMaterial({ color: PAL.manila, roughness: 0.8 }));
-    paper.castShadow = true;
-    paper.scale.setScalar(0.55);
+  if (arg.startsWith('carry')) {
+    // The thing at the size it is carried, gripped as the mission view grips it (missionView.ts).
+    const kind = (arg.split('/')[1] ?? 'dispatch') as ItemKind;
+    const scale = ITEM_KINDS[kind].heldScale;
+    const ahead = (GRIP_AHEAD[kind] ?? 0) * scale;
+    const paper = buildItem(kind, new PropShop([]));
+    holdItem(paper, true);
+    paper.scale.setScalar(scale);
     object.add(paper);
     const bill = new THREE.Vector3();
     const hold = () => {
       model.billPosition(bill);
-      paper.position.set(bill.x, bill.y, bill.z - 0.06 * 0.55);
+      paper.position.set(bill.x, bill.y, bill.z - ahead);
       paper.rotation.y = Math.PI / 2;
     };
     hold();
@@ -646,12 +649,11 @@ function framed(object: THREE.Object3D, least = 0.05, extra: Partial<Subject> = 
   return { object, centre: box.getCenter(new THREE.Vector3()), radius: Math.max(least, box.getSize(new THREE.Vector3()).length() / 2), ...extra };
 }
 
-/** item:<kind>: what a gull picks up or has thrown at it, by the game's own order of builders (missionView.ts). */
-function itemSubject(kind: string): Subject {
+/** item:<kind>: what a gull picks up or has thrown at it (items.ts); pose `held` as it hangs in the bill. */
+function itemSubject(kind: string, pose: string): Subject {
   const shop = new PropShop([]);
-  // missionView.ts keeps its own builder to itself: a thrown thing is made by it, so ask as a throw does.
-  const thrown = (MissionView.prototype as unknown as { thrownModel(this: { thrownModels: Map<string, THREE.Object3D> }, what: string): THREE.Object3D }).thrownModel;
-  const made = buildPayoffItem(kind, shop) ?? buildArtItem(kind, shop) ?? thrown.call({ thrownModels: new Map() }, kind);
+  const made = buildItem(kind as ItemKind, shop);
+  holdItem(made, pose === 'held');
   const object = new THREE.Group();
   object.add(made);
   return framed(object, 0.03);
@@ -804,7 +806,7 @@ export const SUBJECTS: Record<string, Maker> = {
   set: (pose, _t, arg) => setSubject(arg, pose),
   river: (_pose, _t, arg) => riverSubject(arg),
   heli: (pose, t, arg) => heliSubject(arg, pose, t),
-  item: (_pose, _t, arg) => itemSubject(arg),
+  item: (pose, _t, arg) => itemSubject(arg, pose),
   payoff: (_pose, _t, arg) => payoffSubject(arg),
   car: (pose, _t, arg) => carSubject(arg, pose),
   train: (_pose, _t, arg) => trainSubject(arg),
