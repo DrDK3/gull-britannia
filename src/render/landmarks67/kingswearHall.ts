@@ -128,13 +128,16 @@ export const HALL_DOORS = { main: { front: 'entry', u: 3.9, w: 1.7 }, lower: { f
 /** The sill of a door: the pavement (or the ground, if higher) half a metre before it. */
 export const doorSill = (F: Front, u: number, foot: Foot): number => Math.max(foot(...F.en(u, 0.5)), foot(...F.en(u - 0.5, 0.5)), foot(...F.en(u + 0.5, 0.5))) + 0.04;
 
-/** The wall's foot course: rubble from below the ground to `top`, a little proud. */
-function plinth(K: Kit, F: Front, u0: number, u1: number, top: number): void {
-  const was = K.surface;
-  K.surface = KIT_FACE.rubble;
-  F.box(K, (u0 + u1) / 2, HALL.base, 0.02, u1 - u0, top - HALL.base, 0.06, PLINTH);
-  K.surface = was;
-  F.box(K, (u0 + u1) / 2, top, 0.04, u1 - u0, 0.1, 0.1, DRESSING);
+/** The wall's foot course: rubble from below the ground to `top`, a little proud, broken for the door at `u` (`w` wide). */
+function plinth(K: Kit, F: Front, u: number, w: number, top: number): void {
+  const half = w / 2 + 0.15;
+  for (const [u0, u1] of [[0, u - half], [u + half, F.length]] as const) {
+    const was = K.surface;
+    K.surface = KIT_FACE.rubble;
+    F.box(K, (u0 + u1) / 2, HALL.base, 0.02, u1 - u0, top - HALL.base, 0.06, PLINTH);
+    K.surface = was;
+    F.box(K, (u0 + u1) / 2, top, 0.04, u1 - u0, 0.1, 0.1, DRESSING);
+  }
 }
 
 function mainHall(kit: Kit, F: Fronts, foot: Foot): void {
@@ -144,14 +147,14 @@ function mainHall(kit: Kit, F: Fronts, foot: Foot): void {
   const bays = 4;
   const bay = L / bays;
   // Fore Street: piers between four bays; the lower hall's windows and door; the main hall's four tall windows.
-  plinth(K, f, 0, L, 9.75);
-  F.front.box(K, L / 2, HALL.main - 0.3, 0.04, L, 0.22, 0.1, DRESSING);
+  const lower = HALL_DOORS.lower;
+  plinth(K, f, lower.u, lower.w, 9.75);
+  f.box(K, L / 2, HALL.main - 0.3, 0.04, L, 0.22, 0.1, DRESSING);
   for (let i = 0; i <= bays; i++) {
     const u = Math.min(L - 0.24, Math.max(0.24, bay * i));
     f.box(K, u, HALL.base, 0.06, 0.48, HALL.eaves - 0.55 - HALL.base, 0.14, CREAM);
     f.box(K, u, HALL.eaves - 0.55, 0.07, 0.6, 0.16, 0.18, DRESSING);
   }
-  const lower = HALL_DOORS.lower;
   for (let i = 0; i < bays; i++) {
     const u = bay * (i + 0.5);
     pane(K, f, u, 13.75, 1.75, 3.3, 3, 5);
@@ -209,9 +212,9 @@ function entranceBlock(kit: Kit, F: Fronts, foot: Foot): void {
     w.box(K, w.length / 2, HALL.flat + HALL.parapet - 0.02, -0.12, w.length + 0.06, 0.1, 0.42, DRESSING);
     w.box(K, w.length / 2, HALL.flat - 0.3, 0.05, w.length, 0.2, 0.12, DRESSING);
   }
-  plinth(K, f, 0, f.length, 9.95);
   // The way in from Fore Street, under a flat hood on two brackets (solid: a gull can stand on it).
   const m = HALL_DOORS.main;
+  plinth(K, f, m.u, m.w, 9.95);
   const y = doorSill(f, m.u, foot);
   door(kit, f, m.u, y, m.w, 2.15, 2);
   f.box(kit, m.u, y + 2.85, 0.4, 2.7, 0.16, 0.8, LEAD);
@@ -288,7 +291,7 @@ export const HALL_NAME: { u: number; y: number; spec: SignSpec } = {
 export const LOWER_NAME: SignSpec = { lines: [{ text: 'LOWER HALL', size: 1, font: 'serif' }], fg: '#efe6cc', bg: '#2f4a3a', w: 1.9, h: 0.32 };
 
 /** The board by the door (m along the entrance's front, and its size), and its three bills. */
-export const NOTICES = { u: 1.4, w: 2.24, h: 1.14, lift: 0.95 } as const;
+export const NOTICES = { u: 1.4, w: 2.24, h: 1.14, lift: 1.15 } as const;
 export const HALL_BILLS: readonly SignSpec[] = [
   {
     ...paper,
