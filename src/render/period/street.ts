@@ -632,9 +632,11 @@ export const GARRISON_MOTORS: readonly MotorAsk[] = [
     return { id, at: 'here', e, n, yawDeg: 140.7, why: 'the Kommandatura: a line on the parade ground before the terrace, backs to its wall, noses dressed and to the river' };
   }),
   { id: 'gaz66', at: 'here', e: -351.5, n: 1192, yawDeg: 120, why: 'Sandquay’s post: on the yard’s hard, inside the gate and clear of the road' },
-  // On the level patch before the church's west door, nose to the lane: at (54, 54), heading 210, as first planned, its
-  // port side stood 0.6 m into the churchyard's bank.
-  { id: 'gaz69', at: 'here', e: 55.25, n: 55, yawDeg: 270, why: 'Kingswear’s post: on the level behind the corner house at the foot of Fore Street, up from the sandbags' },
+  // Gull Britannia: (the lead, 24 Dec 2026) Kingswear's post has no field car for now. It stood at (55.25, 55) before
+  // the church's west door, in a hollow between the lane and the church's wall; when the corner at the foot of Fore
+  // Street was cut to its pavement (FORE_STREET_CORNER, src/render/layout67/kingswearFormation.ts) the hollow fell a
+  // metre under its nose. No level open ground is nearer than the station's yard (a search of the baked ground: the
+  // Square is road and queue, Fore Street's pavement is the walkers'). It wants a made hardstanding: reports/backlog.md, O-91.
   // Gull Britannia: (battery, O-54) the missile battery on the hill (src/gull/game/battery.ts S75_SITE, 22 m east and
   // 26 m west of its middle): the lorry that draws the transloaders, by the track beside the generators, and a box
   // body by the control cabins. Each on the open field inside the wire, clear of every piece of the battery.

@@ -139,8 +139,9 @@ describe('the motors of 1967', () => {
         standingNow: () => [number, number][];
         furnitureStanding: () => { id: string; e: number; n: number }[];
       };
-      // Eleven, and the two at the missile battery on the hill (O-54).
-      expect(s.garrisonParked.length).toBe(13);
+      // Ten, and the two at the missile battery on the hill (O-54). Kingswear's field car is out until it has a level
+      // place to stand (24 Dec 2026: the corner cut at the foot of Fore Street left its nose a metre in the air).
+      expect(s.garrisonParked.length).toBe(12);
       // The town's cars that gave way: six on 15 Dec 2026 (three under the lorry across the South Embankment's bays).
       expect(s.garrisonDisplaced.length).toBeLessThanOrEqual(8);
       plans.push(JSON.stringify(s.garrisonDisplaced) + JSON.stringify(s.garrisonParked.map((m) => [m.id, m.e.toFixed(2), m.n.toFixed(2), m.yaw.toFixed(3)])));
