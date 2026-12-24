@@ -18,6 +18,11 @@ module.exports = ({ lying }) => {
   ship('cardiff', M('river', 'ferry', 'Totnes'), { pass: [[20, 34, 15], [0, 0, 2]], deck: [[11, 0.8, 5.8], [-3, 0, 2]], off: [[60, 130, 6], [0, 0, 2]], side: [[5, 18, 5], [0, 0, 2]] });
   ship('bridge', M('river', 'ferry', 'Higher'), { pass: [[24, 34, 15], [0, 0, 2]], deck: [[-14, 0.6, 5.5], [8, 0, 1]], off: [[40, 140, 8], [0, 0, 3]], side: [[4, 26, 5], [0, 0, 2.5]] });
   ship('lower', M('river', 'ferry', 'Lower Ferry#0'), { pass: [[20, 34, 15], [0, 0, 1]], deck: [[-10, 0.5, 4.6], [6, 0, 1]], off: [[40, 130, 8], [0, 0, 2]], side: [[8, 18, 6], [0, 0, 1]], tug: [[6, -16, 5], [0, -4, 1]] });
+  // (ships2) The river boats, the passenger ferry and the tug, from the same kinds of eye.
+  ship('bcastle', L('MV Berry'), { pass: [[17, 28, 12], [0, 0, 2]], deck: [[6.6, 0.8, 5.0], [-3, 0, 1]], side: [[4, 13, 4], [0, 0, 1.6]] });
+  ship('greenway', M('river', 'ferry', 'Greenway'), { pass: [[14, 24, 10], [0, 0, 1.5]], side: [[4, 11, 4], [0, 0, 1.5]] });
+  ship('gilbert', M('river', 'ferry', 'Passenger'), { pass: [[14, 24, 10], [0, 0, 1.5]], deck: [[-7, 0.4, 5.2], [4, 0, 2]], side: [[4, 12, 4], [0, 0, 1.5]] });
+  ship('tug', M('river', 'ferry', 'Lower Ferry#0'), { near: [[4, -13, 4], [1, -6, 1]] });
   ship('p122', L('submarine chaser 138'), { pass: [[24, -34, 15], [0, 0, 2]] });
   ship('p183', L('torpedo boat 41'), { pass: [[16, 30, 12], [0, 0, 2]] });
   // Either side of the change to the far shape (coaster 80 m, laid-up paddler 70 m, the Duke 90 m), from one bearing.

@@ -1,11 +1,11 @@
 #!/bin/bash
-# tools/ships/run.sh <serve: preview|dev> <a command that opens a browser...>: serves this worktree on port 4369 (the build
+# tools/ships/run.sh <serve: preview|dev> <a command that opens a browser...>: serves this worktree on port 4369, or PORT (the build
 # in dist/, or the studio's dev server), waits until no other browser is up, runs the command, and gives way and
 # waits again if another browser appears as it starts. For the ships' pictures:
 #   VIEWS=tools/ships/views.cjs tools/ships/run.sh preview node tools/shine/shots.cjs http://127.0.0.1:4369/ <out> balanced 'coaster'
 cd "$(dirname "$0")/../.." || exit 1
 busy() { pgrep -x 'chrome|headless_shell' | wc -l; }
-if [ "$1" = dev ]; then node node_modules/.bin/vite --port 4369 --strictPort > /dev/null 2>&1 & else node node_modules/.bin/vite preview --port 4369 --strictPort > /dev/null 2>&1 & fi
+if [ "$1" = dev ]; then node node_modules/.bin/vite --port "${PORT:-4369}" --strictPort > /dev/null 2>&1 & else node node_modules/.bin/vite preview --port "${PORT:-4369}" --strictPort > /dev/null 2>&1 & fi
 srv=$!
 shift
 trap 'kill $srv 2>/dev/null' EXIT
