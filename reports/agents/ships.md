@@ -57,7 +57,7 @@ The far shapes keep the near ones' hull, houses, funnel, bridge canvas and colou
 
 The old outline of each redrawn ship is still built, first in her mesh, and is what the bake and the game measure; it is never drawn
 (`Kit.solid`). `tools/ships/measure.ts` measures every vessel by the game's own `shapeOf` and compares it with the shapes hashed before any
-edit, which were themselves equal to the baked `collision.json`: **22 vessels, all "same"**. `moverShapes.test.ts` passes and `moverShapes.json` is
+edit, which were themselves equal to the baked `collision.json`: **22 vessels, all "same"**. After the lead's change of measuring rule the same day (`e91988c`: a model with levels is measured at its near level alone) I measured the lead's own models by the new rule and mine against them: again 22 of 22 the same. `moverShapes.test.ts` passes and `moverShapes.json` is
 untouched; nothing under `public/geo/` is. `tests/gull/vessels.test.ts` also drops rays on each redrawn ship: what is
 drawn is within 0.16 m of the solid's height on at least 86 % of her decks and roofs.
 
