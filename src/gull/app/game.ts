@@ -808,7 +808,8 @@ export class GullGame {
     await view.warmSeen().catch(() => undefined);
     performance.mark('gb:shaders');
     this.renderFrame(0);
-    performance.mark('gb:drawn');
+    // (how many programs the first picture took: the gate suite holds it, tests/e2e/gate.e2e.cjs)
+    performance.mark('gb:drawn', { detail: view.renderer.info.programs?.length });
     this.lastFrame = performance.now();
     this.raf = requestAnimationFrame(this.frame);
     this.audio.music('title');
