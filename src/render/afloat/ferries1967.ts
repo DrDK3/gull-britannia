@@ -601,15 +601,15 @@ export function rds1967(length: number, beam: number, seed: number, people = tru
   // rail along the saloon's roof each side to the flying bridge's, bitts and fairleads forward and aft, an anchor at
   // each bow (the big boats), the sidelights' screens on the wheelhouse, a horn, the awning's scalloped valance.
   kit.drawing(() => {
-    // (ships) The saloon's lights in varnished frames that follow her side, a sill and a head and a bar between each pair;
-    // the batten along its roof's edge; the weeps under her scuppers.
+    // (ships) The saloon's lights in varnished frames that follow her side, a sill and a head from end to end
+    // (the bars between them are the cabin's own).
     for (const s of [-1, 1]) {
       const half = (z: number) => Math.min((beam - 1.2) / 2, h.deckHalf(z) - SALOON_IN) + 0.02;
       const [za, zb] = [fz - fl / 2 + 1.0, fz + fl / 2 - 0.35];
       const n = Math.max(3, Math.round((zb - za) / 0.85));
       const at = (k: number, y: number) => V(s * half(za + ((zb - za) * k) / n), y, za + ((zb - za) * k) / n);
       for (let k = 0; k <= n; k++) {
-        kit.rod(at(k, fy + 0.74), at(k, fy + 1.64), 0.035, VMAT.paint, K67.varnish, 4);
+        if (k === 0 || k === n) kit.rod(at(k, fy + 0.74), at(k, fy + 1.64), 0.035, VMAT.paint, K67.varnish, 4);
         if (k < n) for (const y of [0.74, 1.64]) kit.rod(at(k, fy + y), at(k + 1, fy + y), 0.03, VMAT.paint, K67.varnish, 4);
       }
     }
@@ -640,7 +640,7 @@ export function rds1967(length: number, beam: number, seed: number, people = tru
   });
   g.add(nearOnly(kit.build(big ? 'river-cruiser' : 'river-boat')));
   // Her name on her bows, black on white (the Steamboat Company's boats were all Castles).
-  if (name) nameOnHull(g, h, name, -L * 0.3, { width: Math.min(5, L * 0.2), height: 0.45, drop: 0.35, colour: '#1a1a1a' });
+  if (name) nameOnHull(g, h, name, -L * 0.3, { width: Math.min(5, L * 0.2), height: 0.4, drop: 0.56, colour: '#1a1a1a' }); // (ships) under her black band, which ran through it
   // The pennant at the masthead: a flag like her ensign (a pivot named 'ensign', turned by the wind she feels and
   // hung from its hoist: traffic.ts flyEnsign), built flying aft.
   const pen = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.4).translate(0.8, -0.2, 0), pennantMaterial());

@@ -11,13 +11,13 @@ shift
 trap 'kill $srv 2>/dev/null' EXIT
 while :; do
   calm=0
-  while [ "$calm" -lt 5 ]; do [ "$(busy)" -eq 0 ] && calm=$((calm + 1)) || calm=0; sleep 3; done
-  sleep $((RANDOM % 6)); [ "$(busy)" -eq 0 ] || continue
+  while [ "$calm" -lt 4 ]; do [ "$(busy)" -eq 0 ] && calm=$((calm + 1)) || calm=0; sleep 1; done
+  sleep $((RANDOM % 3)); [ "$(busy)" -eq 0 ] || continue
   echo "== start $(date +%T)"
   "$@" & pid=$!
   clash=
-  for _ in 1 2 3 4 5; do
-    sleep 3
+  for _ in 1 2; do
+    sleep 2
     for b in $(pgrep -x 'chrome|headless_shell'); do case "$(readlink "/proc/$b/cwd" 2>/dev/null)" in "$PWD"*) ;; *) [ -d "/proc/$b" ] && clash=$b ;; esac; done
   done
   if [ -n "$clash" ]; then echo "giving way to $clash"; pkill -P $pid; kill $pid; wait $pid 2>/dev/null; sleep $((10 + RANDOM % 20)); continue; fi

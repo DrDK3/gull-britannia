@@ -333,7 +333,7 @@ export function tanker1967(length: number, beam: number): THREE.Group {
     const k = Math.min(1, Math.max(0, (zf + 1.5 - z) / 1.5));
     return was.sheer(z) + 0.5 * k * k * (3 - 2 * k);
   };
-  const DECK = 0x6a3d2c;
+  const DECK = 0x5a382b;
   const t0 = -L * 0.36;
   const t1 = L * 0.18;
   const d0 = deck(0);

@@ -390,6 +390,9 @@ export function steamer1967(outline: THREE.BufferGeometry, name: string): THREE.
     cargoHatch(kit, 0, -8, 3, 4, D - 0.02, 2.0, 0x5a4632, 0x4a5640);
   });
   kit.drawing(() => {
+    // The saloon roof's canvas, laid in widths across her and painted: its laps, and the battens at its edges.
+    for (let z = s0 + 1.1; z < s1; z += 1.1) kit.box(sx * 2 - 0.1, 0.008, 0.035, VMAT.paint, 0xa9a290, 0, roof + 0.004, z);
+    for (const s of [-1, 1]) kit.box(0.05, 0.012, s1 - s0, VMAT.paint, 0x9a927e, s * (sx - 0.1), roof + 0.006, (s0 + s1) / 2);
     draughtMarks(kit, h, [-L * 0.46, L * 0.42], 0.4, 1.3);
     shellScuttles(kit, h, () => 0.85, [-20, -18.4, -16.8, -15.2, -12, -10.4, -8.8, 9, 10.6, 12.2, 13.8, 15.4, 17], 0.15);
     nameOnShell(kit, h, name, -20.3, 5.4, 0.3, 0.72, 0xe9d9a6);
