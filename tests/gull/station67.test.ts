@@ -11,7 +11,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { Kit, insideRing } from '../../src/render/landmarks';
-import { BOOKING_OFFICE, buildBookingOffice, buildKingswearRailway, kingswearPlatform } from '../../src/render/landmarks67/kingswear';
+import { BOOKING_OFFICE } from '../../src/render/landmarks67/bookingOffice';
+import { buildBookingOffice, buildKingswearRailway, kingswearPlatform } from '../../src/render/landmarks67/kingswear';
 import { PLATFORM_FORM, buildPlatformDetail, platformEdges } from '../../src/render/landmarks67/kingswearPlatform';
 import { FOOTBRIDGE, FOOTBRIDGE_FORM, POSTS, SIGNALS, footbridgePlan, type BridgeBox } from '../../src/render/landmarks67/kingswearYard';
 import { kingswearTrackPlan } from '../../src/render/layout67/kingswearTrack';
