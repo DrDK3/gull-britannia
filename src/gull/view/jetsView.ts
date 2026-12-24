@@ -199,6 +199,8 @@ const GLOW_COLOUR = new THREE.Color(0.1, 0.022, 0.006);
 interface Slot {
   lod: THREE.LOD;
   body: THREE.Mesh;
+  /** What casts its shadow near to: the plain shape, drawn into the shadow maps alone. */
+  cast: THREE.Mesh;
   glass: THREE.Mesh;
   far: THREE.Mesh;
   key: string;
@@ -254,11 +256,14 @@ export class JetsView {
       mesh.frustumCulled = false;
       return mesh;
     };
+    // (jets5) Near to, an aircraft's shadow is its plain shape's (five thousand triangles fewer in every shadow map, and five
+    // of them now): a mesh the eye does not see, beside the two it does.
+    const unseen = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
     for (let i = 0; i < jets.movers.length; i++) {
       const lod = new THREE.LOD();
       const near = new THREE.Group();
-      const slot: Slot = { lod, body: part(skin, true), glass: part(glass, false), far: part(skin, true), key: '', todo: 0, points: jetPoints('mig21') };
-      near.add(slot.body, slot.glass);
+      const slot: Slot = { lod, body: part(skin, false), cast: part(unseen, true), glass: part(glass, false), far: part(skin, true), key: '', todo: 0, points: jetPoints('mig21') };
+      near.add(slot.body, slot.glass, slot.cast);
       for (const g of [lod, near]) {
         g.name = 'jets';
         g.matrixAutoUpdate = false;
@@ -389,7 +394,7 @@ export class JetsView {
         built = true;
         if (slot.todo === 2) {
           slot.far.geometry.dispose();
-          slot.far.geometry = jetFar(a.type.id);
+          slot.far.geometry = slot.cast.geometry = jetFar(a.type.id);
         } else {
           slot.body.geometry.dispose();
           slot.glass.geometry.dispose();

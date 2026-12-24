@@ -233,7 +233,7 @@ describe('the jets’ markings', () => {
 });
 
 describe('what the jets cost', () => {
-  it('an aircraft is 7,000 triangles in two draws near to, and a plain one in one draw beyond JET_FAR_M', () => {
+  it('an aircraft is 7,000 triangles in two draws near to (and its shadow's), and a plain one in one draw beyond JET_FAR_M', () => {
     for (const id of IDS) {
       // (The numbers with the most strokes in them.)
       for (const num of ['07', '86', '68', '48']) {
@@ -255,7 +255,15 @@ describe('what the jets cost', () => {
         l.object.traverse((o) => (n += (o as THREE.Mesh).isMesh ? 1 : 0));
         return n;
       });
-      expect(draws).toEqual([2, 1]);
+      // (jets5) Near to, its shadow is the plain shape's, by a third mesh that the eye does not see.
+      expect(draws).toEqual([3, 1]);
+      const casts = lod.levels.map((l) => {
+        const out: THREE.Mesh[] = [];
+        l.object.traverse((o) => (o as THREE.Mesh).isMesh && o.castShadow && out.push(o as THREE.Mesh));
+        return out;
+      });
+      expect(casts.map((c) => c.length)).toEqual([1, 1]);
+      expect((casts[0]![0]!.material as THREE.Material).colorWrite).toBe(false);
       // Left out of the bake, every part of it.
       lod.traverse((o) => expect(o.name).toBe('jets'));
     }
