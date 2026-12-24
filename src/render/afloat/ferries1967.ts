@@ -57,9 +57,7 @@ function shellAt(h: Pick<Hull, 'along'>, t: number, y: number, side: number): TH
 }
 
 /** How far a name stands off the planking it is painted on (m): enough not to flicker, too little to see. */
-const NAME_OFF = 0.02;
-/** Rows of quads up a name's strip. */
-const ROWS = 4;
+const NAME_OFF = 0.012;
 
 /**
  * A vessel's name in letters on both sides of her hull at z (her bow, as is usual), `drop` below the sheer there:
@@ -71,7 +69,10 @@ const ROWS = 4;
  */
 export function nameOnHull(g: THREE.Group, h: Pick<Hull, 'sheer' | 'along' | 'length'>, name: string, z: number, opts: { width: number; height?: number; drop?: number; colour?: string; font?: string }): void {
   const height = opts.height ?? 0.4;
-  const m = lettering(name, opts.width, height, opts.colour ?? '#eeece4', opts.font ?? '700 150px Georgia, serif');
+  // (ships) The letters fit the strip: the canvas is 1,024 wide and as tall as the strip is in proportion, and letters of 150
+  // on one 80 tall lost their heads and feet.
+  const px = Math.min(150, Math.round((1.15 * 1024 * height) / opts.width));
+  const m = lettering(name, opts.width, height, opts.colour ?? '#eeece4', opts.font ?? `700 ${px}px Georgia, serif`);
   if (!m) return;
   m.geometry.dispose();
   // Gull Britannia: (ships) both sides in one mesh: one draw a name, not two.
@@ -89,20 +90,17 @@ export function nameStrip(h: Pick<Hull, 'sheer' | 'along' | 'length'>, z: number
     const zz = z - width / 2 + width * f;
     const t = Math.min(0.995, Math.max(0.005, (zz + h.length / 2) / h.length));
     const mid = h.sheer(zz) - drop;
-    // Gull Britannia: (ships) five points up it, not two: her side is round, and stood through a strip drawn straight across it.
-    for (let r = 0; r <= ROWS; r++) {
-      const v = r / ROWS;
+    for (const v of [0, 1]) {
       const p = shellAt(h, t, mid + (v - 0.5) * height, side);
       pos.push(p.x + side * NAME_OFF, p.y, p.z);
       // Left to right as read: towards the bow (-z) on starboard, aft on port.
       uv.push(side > 0 ? 1 - f : f, v);
     }
-    if (i < segs) for (let r = 0; r < ROWS; r++) {
-      const a = i * (ROWS + 1) + r;
-      const b = a + ROWS + 1;
+    if (i < segs) {
+      const a = i * 2;
       // Facing outboard.
-      if (side > 0) idx.push(a, a + 1, b, a + 1, b + 1, b);
-      else idx.push(a, b, a + 1, a + 1, b, b + 1);
+      if (side > 0) idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      else idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
     }
   }
   const geo = new THREE.BufferGeometry();

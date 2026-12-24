@@ -31,7 +31,7 @@ open slats and the wheels behind them. The coaster's funnel mark is a white teap
 **In part (drawn close to only, under 60 m):** fanned battens and water slots on No. 7's boxes. Varnished window frames were tried on the Steamboat Company's boats and taken out again: they ran across the cabin's own bars.
 
 **Under way:** the Duke's wheels turn with her speed, ahead and astern; her smoke is soft puffs in place of the balls, and stands under reduced motion as
-before; the tug is made fast to the float by a head rope and a stern line, the stern line let go while she swings; the names of the float, the tug and the Steamboat Company's boats clear their strakes, bands and fenders (the float's is much smaller for it, 2.35 m on the timber).
+before; the tug is made fast to the float by a head rope and a stern line, the stern line let go while she swings; the names of the float, the tug and the Steamboat Company's boats clear their strakes, bands and fenders (the float's is much smaller for it, 2.35 m on the timber, and reads only from close to). Every name on a hull was also losing the heads and feet of its letters, which were painted at one size on a canvas cut to the strip's shape: they are now sized to it (`nameOnHull`). That is worth agent `signs`' knowing (O-97).
 
 ### Triangles
 
@@ -106,6 +106,12 @@ These are fixed views, and few of them have a redrawn ship inside her change-ove
 Pictures, same eyes before and after, in `docs/screenshots/ships/`: `before_` and `after_` with `coaster`, `tanker`, `kcastle`, `tcastle`, `duke`, `dcastle`, `cardiff`, `bridge`, `lower` (Balanced), `before_smooth.jpg` and `after_smooth.jpg`, and `after_ultra.jpg`.
 The Kingswear Castle's third eye is inside something green, before and after alike; her others are clear. The "after" water is the lead's new water.
 `changeover.jpg` has the coaster at 77 and 83 m, the Kingswear Castle at 67 and 73 m and the Duke at 87 and 93 m: colours and outline hold; the shrouds, the rails and the Kingswear Castle's bridge screen go.
+
+The suite, the budget runs and the Smooth and Ultra pictures were taken on fffd1ca. After it came only the names' size and drop, and the lead's branch; the Cardiff's, Berry's and Lower Ferry's side views on Balanced are from after the names were mended. In `after_smooth.jpg` the river boats' names still show the old clipping.
+
+### Commands and exit codes
+
+`npm run typecheck` 0, `npm run lint` 0, `npm run build` 0, `tools/ships/measure.ts` 0 (22 same), `npm run e2e -- --only budget` 0. Vitest, each file alone, all 0: vessels, looseCraft, afloatModels, craft, fittings, flagsWind, afloat, solids, flotilla, hangs, finish, steamer, moverShapes, riverTraffic, ferryQueues, m5; and before the last merges m5pilot and camera. The full `npm test` was not run, by the brief. No bake was run.
 
 ## 5. For the next agent
 
