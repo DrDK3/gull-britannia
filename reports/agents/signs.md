@@ -106,7 +106,7 @@ in the pictures. Exceptions with their reasons are in the test (`LEAVE_TOWN`, `K
 ## 9. Checks
 
 All exit 0, each alone, the last lines on the tree merged with `lead/b10` e655f16: `npm run typecheck`, `npm run lint`,
-`npm run build`, `npm run e2e -- --only budget` (BUDGET_NOTE); `tests/gull/signsFit` (12 tests, 20 s), `ensigns`,
+`npm run build`, `npm run e2e -- --only budget` (no cap raised; closest: m1_opening on Balanced and the lower ferry on Smooth); `tests/gull/signsFit` (12 tests, 20 s), `ensigns`,
 `flagsWind`, `landmarks67`, `oldtown`, `inns`, `steamPacket`, `kingswear3`, `4`, `5`, `kingswearHall`, `market`,
 `garrisonPosts`, `listed`, `monuments`, `churches`, `solids`, `setPiecesView`, `trainShed`, `flotilla`, `afloat`,
 `afloatModels`, `vessels`, `fleet67`, `craft`, `looseCraft`, `shapeLevels`, `fittings`, `moverShapes`, `gait`,
