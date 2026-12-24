@@ -263,7 +263,16 @@ function suite() {
   check('m3: the tin is gone through under the wall', m.counted && m.objectiveState('home') === 'active', m.prompt());
   m.gull.takeOff(m);
   const nest3 = m.home.pos;
-  check('m3: flies the tin home over the river', flyTo({ e: -258, n: 392, h: 4 }, 6, 30) && flyTo({ e: -262, n: 310, h: 8 }, 8, 60) && flyTo({ e: nest3.e, n: nest3.n, h: nest3.h + 2.5 }, 3, 90));
+  // (the lead) Home as the file tells a player to go (D108): over the river, down behind the bank's roof where the
+  // glass cannot follow, and across to the nest on the plan's "go". Flown straight in, this step was right only
+  // while the glass happened to be elsewhere, and the tin's thirty seconds under the wall moved it.
+  const overRiver3 = flyTo({ e: -258, n: 392, h: 4 }, 6, 30) && flyTo({ e: -262, n: 310, h: 8 }, 8, 60);
+  const hide3 = m.hidePerch.pos;
+  m.gull.spawn({ e: hide3.e, n: hide3.n, h: hide3.h + 0.3 }, 0);
+  step(40);
+  const go3 = until(300, () => m.homeKey() === 'homeGo');
+  m.gull.takeOff(m);
+  check('m3: flies the tin home over the river', overRiver3 && go3 && flyTo({ e: nest3.e, n: nest3.n, h: nest3.h + 2.5 }, 3, 90), `over the river ${overRiver3}, go ${go3}, ${m.homeKey()}`);
   flyTo({ e: nest3.e, n: nest3.n, h: nest3.h }, 1.5, 20, true);
   m.interact();
   check('m3: delivers it to the nest', m.delivered, m.prompt());
