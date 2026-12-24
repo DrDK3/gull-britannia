@@ -122,6 +122,12 @@ function afterHouse(kit: Kit, h: Hull, o: { z0: number; z1: number; hw: number; 
     wheelhouseInside(kit, wz0, mid, whw, y0, y1);
     for (const s of [-1, 1]) sideLamp(kit, s * (whw + 0.06), y1 - 0.55, wz0 + 0.55, s);
   });
+  // The bridge's canvas, laced to its rails: at every distance, or her front turns from canvas to teak at the change-over.
+  kit.always(() => {
+    const [x, y, a] = [inn[0] + 0.12, by + boat + 0.12, z0 - 0.12];
+    dodger(kit, V(-x, y, a), V(x, y, a), 0.82, 0xcfc6ac);
+    for (const s of [-1, 1]) dodger(kit, V(s * x, y, a), V(s * x, y, a + 1.6), 0.82, 0xcfc6ac);
+  });
   kit.drawing(() => {
     const y = by + boat;
     const [x, a, b] = [inn[0] + 0.12, z0 - 0.12, z1 + 0.12];
@@ -129,9 +135,6 @@ function afterHouse(kit: Kit, h: Hull, o: { z0: number; z1: number; hw: number; 
     const xm = x + ((xb - x) * (wz1 + 0.4 - a)) / (b - a);
     guardRail(kit, [V(-xm, y, wz1 + 0.4), V(-xb, y, b), V(xb, y, b), V(xm, y, wz1 + 0.4)], 0.95, WHITE, { cap: 0x7d4a22 });
     guardRail(kit, [V(-xm, y, wz1 + 0.4), V(-x, y, a), V(x, y, a), V(xm, y, wz1 + 0.4)], 1.0, WHITE, { cap: 0x7d4a22 });
-    // The bridge's canvas, laced to its rails.
-    dodger(kit, V(-x, y + 0.12, a), V(x, y + 0.12, a), 0.82, 0xcfc6ac);
-    for (const s of [-1, 1]) dodger(kit, V(s * x, y + 0.12, a), V(s * x, y + 0.12, a + 1.6), 0.82, 0xcfc6ac);
     // Ladders: from the well to the bridge, from the poop to the boat deck; the monkey island's.
     ladder(kit, V(-hw + 0.5, by - 0.2, a - 0.14), V(-hw + 0.5, y, a - 0.14), 0.42, WHITE);
     ladder(kit, V(inn[1] - 0.45, by + 0.25, b + 0.14), V(inn[1] - 0.45, y, b + 0.14), 0.42, WHITE);
@@ -216,7 +219,7 @@ export function coaster1967(length: number, beam: number): THREE.Group {
     decking(kit, h, { z0: -L / 2 + 0.35, z1: zb, y: () => F, camber: 0.06, colour: 0x5d5a54, inside: 0x4a4a46, cap: 0x2e2f30, n: 9 });
     decking(kit, h, { z0: zb, z1: L / 2 - 0.25, y: deck, camber: 0.15, colour: 0x6b5a48, inside: 0x4a4a46, cap: 0x2e2f30, n: 22 });
     // The forecastle's break: a bulkhead with a door each side of the ladder and the lamp store's light.
-    const fb = halfAt(h, F - 0.3, zb) - 0.06;
+    const fb = halfAt(h, deck(zb) - 0.05, zb) - 0.05;
     wall(kit, [-fb, zb], [fb, zb], deck(zb) - 0.2, F + 0.03, [{ s: fb - 1.5, sill: 0.28, w: 0.62, h: 0.95, kind: 'door', colour: 0x5e5f58 }, { s: fb + 1.5, sill: 0.28, w: 0.62, h: 0.95, kind: 'door', colour: 0x5e5f58 }], 0xd9d4c6, { frame: 0xa8a394 });
     windlass(kit, F, -L * 0.42, 1.7, 1.5);
     // Two hatches with their timber, the mast with its winches between.
