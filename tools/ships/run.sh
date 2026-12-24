@@ -11,7 +11,8 @@ shift
 trap 'kill $srv 2>/dev/null' EXIT
 while :; do
   calm=0
-  while [ "$calm" -lt 4 ]; do [ "$(busy)" -eq 0 ] && calm=$((calm + 1)) || calm=0; sleep 1; done
+  # Seven readings of none, 3 s apart: the rule is 20 s of calm (reports/agents/briefs/dec14.md), or whoever keeps to it never has a turn.
+  while [ "$calm" -lt 7 ]; do [ "$(busy)" -eq 0 ] && calm=$((calm + 1)) || calm=0; sleep 3; done
   sleep $((RANDOM % 3)); [ "$(busy)" -eq 0 ] || continue
   echo "== start $(date +%T)"
   "$@" & pid=$!
