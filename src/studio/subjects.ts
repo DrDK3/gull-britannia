@@ -726,17 +726,18 @@ function folkSubject(arg: string, pose: string, t: number): Subject {
   const object = new THREE.Group();
   for (const m of draw.meshes) if (m.count > 0) object.add(m);
   if (thing) {
-    const held = new THREE.Mesh(propGeometry(thing as PropId, false), paintMaterial());
+    const held = new THREE.Mesh(propGeometry(thing as PropId, false, 0, true), paintMaterial());
     held.scale.setScalar(scale);
     object.add(held);
   }
   return { object, centre: new THREE.Vector3(0, 0.9 * scale, 0), radius: 1.1 * scale, size: [1.4 * scale, 2.05 * scale] };
 }
 
-/** thing:<PropId>: something a person of the street holds or has beside them, by itself. */
-function thingSubject(arg: string): Subject {
+/** thing:<PropId>[/<which>] (pose `far` the lower preset's): something a person of the street holds or has beside them, by itself. */
+function thingSubject(arg: string, pose: string): Subject {
   const object = new THREE.Group();
-  object.add(new THREE.Mesh(propGeometry((arg || 'dog') as PropId, false), paintMaterial()));
+  const [id = 'dog', k = '0'] = arg.split('/');
+  object.add(new THREE.Mesh(propGeometry(id as PropId, pose === 'far', Number(k) || 0, pose === 'held'), paintMaterial()));
   return framed(object, 0.1);
 }
 
@@ -812,7 +813,7 @@ export const SUBJECTS: Record<string, Maker> = {
   train: (_pose, _t, arg) => trainSubject(arg),
   furn: (_pose, _t, arg) => furnSubject(arg),
   folk: (pose, t, arg) => folkSubject(arg, pose, t),
-  thing: (_pose, _t, arg) => thingSubject(arg),
+  thing: (pose, _t, arg) => thingSubject(arg, pose),
   moored: (pose, _t, arg) => mooredSubject(arg, pose),
   battery: (pose, _t, arg) => batterySubject(arg, pose),
   jet: (pose, _t, arg) => jetSubject(arg, pose),
