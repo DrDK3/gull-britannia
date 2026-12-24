@@ -9,6 +9,7 @@
  */
 import * as fs from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import * as THREE from 'three';
 import { Drawn, WIDER, about, boards, level, missing, readSigns, standInPage, type About, type Board, type Sign } from './signAudit';
 
 /** Letters no narrower and no wider than this, as a share of their own shape. */
@@ -192,6 +193,48 @@ describe('the words on the garrison’s boards', () => {
     }
     expect(n).toBeGreaterThan(20);
     expect(smaller).toEqual([]);
+  });
+});
+
+describe('letters that are geometry', () => {
+  it('lie on the sides of the bus, the coach and the vans, and not on their glass', async () => {
+    const { VEHICLES, vehicleParts } = await import('../../src/render/period/vehicles');
+    const found: string[] = [];
+    const wrong: string[] = [];
+    for (const v of VEHICLES) {
+      const parts = vehicleParts(v.id);
+      const box = (g: THREE.BufferGeometry) => new THREE.Box3().setFromBufferAttribute(g.getAttribute('position') as THREE.BufferAttribute);
+      const letters = parts.filter((p) => p.role === 'cream' && Math.abs(box(p.geo).getSize(new THREE.Vector3()).x - 0.006) < 1e-4);
+      if (!letters.length) continue;
+      found.push(v.id);
+      const body = new THREE.Group();
+      for (const p of parts) if (!letters.includes(p)) body.add(Object.assign(new THREE.Mesh(p.geo, new THREE.MeshBasicMaterial()), { name: p.role }));
+      const d = new Drawn().add(body);
+      for (const p of letters) {
+        const b = box(p.geo);
+        const c = b.getCenter(new THREE.Vector3());
+        const side = Math.sign(c.x);
+        const hit = d.look(new THREE.Vector3(side > 0 ? b.max.x : b.min.x, c.y, c.z), new THREE.Vector3(-side, 0, 0), 0.2);
+        if (!hit || hit.t > 0.03 || hit.name === 'glass') wrong.push(`${v.id}: a letter at ${c.z.toFixed(2)} ${hit ? `${(hit.t * 100).toFixed(1)} cm off ${hit.name}` : 'on nothing'}`);
+      }
+    }
+    expect(found.length).toBeGreaterThan(2);
+    expect(wrong).toEqual([]);
+  });
+
+  it('stand inside the box on the buses’ blinds, just off it', async () => {
+    const { VEHICLES, vehicleParts } = await import('../../src/render/period/vehicles');
+    const found: string[] = [];
+    for (const v of VEHICLES) {
+      const parts = vehicleParts(v.id).map((p) => ({ p, b: new THREE.Box3().setFromBufferAttribute(p.geo.getAttribute('position') as THREE.BufferAttribute) }));
+      const strokes = parts.filter(({ p, b }) => p.role === 'cream' && b.max.z - b.min.z < 1e-5 && b.max.y - b.min.y < 0.18);
+      if (strokes.length < 12) continue;
+      found.push(v.id);
+      const word = strokes.reduce((a, { b }) => a.union(b), new THREE.Box3());
+      const box = parts.find(({ p, b }) => p.role === 'black' && b.min.x < word.min.x && b.max.x > word.max.x && b.min.y < word.min.y && b.max.y > word.max.y && b.min.z - word.max.z > 0 && b.min.z - word.max.z < 0.01);
+      expect(box, `${v.id}: ${word.min.x.toFixed(2)} to ${word.max.x.toFixed(2)}`).toBeDefined();
+    }
+    expect(found.length).toBe(2);
   });
 });
 
