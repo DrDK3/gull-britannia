@@ -184,11 +184,13 @@ function tradeAtlas(): THREE.Texture | null {
   g.textBaseline = 'middle';
   // Gull Britannia: (shopfronts) two columns of sixteen words (shops.ts TRADES): word k at column k / 16, row k % 16.
   TRADES.forEach((t, i) => {
+    // Spaced capitals, as a signwriter's. Gull Britannia: (signs) fitted as they are painted, hair spaces and all, or a
+    // long word runs out of its cell into its neighbour's.
+    const word = t.split('').join(String.fromCharCode(8202));
     let size = 46;
     g.font = `bold ${size}px Georgia, 'Times New Roman', serif`;
-    while (g.measureText(t).width > 490 && size > 20) g.font = `bold ${--size}px Georgia, 'Times New Roman', serif`;
-    // Spaced capitals, as a signwriter's.
-    g.fillText(t.split('').join(String.fromCharCode(8202)), 256 + 512 * Math.floor(i / 16), (i % 16) * 64 + 34);
+    while (g.measureText(word).width > 490 && size > 20) g.font = `bold ${--size}px Georgia, 'Times New Roman', serif`;
+    g.fillText(word, 256 + 512 * Math.floor(i / 16), (i % 16) * 64 + 34);
   });
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.NoColorSpace;

@@ -267,6 +267,9 @@ const STROKES: Readonly<Record<string, string>> = {
 
 const LIKE: Readonly<Record<string, string>> = { А: 'A', В: 'B', К: 'K', О: 'O', С: 'C', Т: 'T' };
 
+/** Gull Britannia: (signs) whether every character of `text` has its strokes (one that has none is drawn as a gap). */
+export const hasStrokes = (text: string): boolean => [...text].every((ch) => ch === ' ' || !!(STROKES[ch] ?? STROKES[LIKE[ch] ?? '']));
+
 /**
  * Words in strokes: flat, facing +z, their middle at nothing, `h` high, a stroke `w` of the height wide. For a word a
  * player reads from a few metres on something that has only colours at its corners. Two triangles a stroke.

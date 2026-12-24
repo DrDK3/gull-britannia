@@ -378,19 +378,25 @@ export function placardTexture(): THREE.Texture | undefined {
     g.textAlign = 'center';
     g.fillText('LATEST NEWS', w / 2, y0 + 25);
     g.fillStyle = '#121212';
-    g.font = 'bold 44px Impact, "Arial Narrow", sans-serif';
+    // Gull Britannia: (signs) the type goes down until the longest word stands inside the bill and the lines on it: a
+    // word was painted off both its edges.
     const words = text.split(' ');
-    const lines: string[] = [];
-    let line = '';
-    for (const word of words) {
-      const t = line ? line + ' ' + word : word;
-      if (g.measureText(t).width > w - 24 && line) {
-        lines.push(line);
-        line = word;
-      } else line = t;
+    let lines: string[] = [];
+    let px = 46;
+    let fits = false;
+    while (!fits && px > 16) {
+      px -= 2;
+      g.font = `bold ${px}px Impact, "Arial Narrow", sans-serif`;
+      lines = [];
+      for (const word of words) {
+        const last = lines[lines.length - 1];
+        const t = last === undefined ? word : `${last} ${word}`;
+        if (last !== undefined && g.measureText(t).width <= w - 24) lines[lines.length - 1] = t;
+        else lines.push(word);
+      }
+      fits = lines.every((l) => g.measureText(l).width <= w - 24) && lines.length * px * 1.18 <= h - 54;
     }
-    if (line) lines.push(line);
-    const lh = 52;
+    const lh = px * 1.18;
     const top = y0 + 34 + (h - 34 - lines.length * lh) / 2 + lh * 0.8;
     lines.forEach((l, j) => g.fillText(l, w / 2, top + j * lh));
   });

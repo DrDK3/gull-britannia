@@ -394,7 +394,8 @@ function skin(): Atlas {
       c.font = 'bold 118px Arial, Helvetica, sans-serif';
       c.textAlign = 'center';
       c.textBaseline = 'middle';
-      c.scale(0.8, 0.82);
+      // (signs) True on the plating: the skin's pixels are closer together round the tower than up it.
+      c.scale((0.9 * 0.82 * (w / total)) / (h / TOWER_V), 0.82);
       c.fillStyle = '#f1f0ea';
       c.fillText('С-197', 0, 0);
       c.restore();
@@ -568,7 +569,7 @@ function inner(): Atlas {
     for (let x = 0; x < w; x += 3) c.fillRect(x, 0, 1, h);
     for (let y = 0; y < h; y += 3) c.fillRect(0, y, w, 1);
   });
-  a.region('crate', 0, 420, 256, 160, (c, w, h) => {
+  const planked = (c: CanvasRenderingContext2D, w: number, h: number) => {
     c.fillStyle = '#9a7a52';
     c.fillRect(0, 0, w, h);
     for (let y = 0; y < h; y += h / 4) {
@@ -578,8 +579,15 @@ function inner(): Atlas {
     c.fillStyle = 'rgba(60,40,20,0.45)';
     c.fillRect(0, 0, 10, h);
     c.fillRect(w - 10, 0, 10, h);
-    letter(c, w, h, 'ПРОВИАНТ', null, 'rgba(25,25,25,0.85)', 'bold 34px Arial, sans-serif');
+  };
+  a.region('crate', 0, 420, 256, 160, (c, w, h) => {
+    planked(c, w, h);
+    c.save();
+    c.translate(w * 0.16, 0);
+    letter(c, w * 0.68, h, 'ПРОВИАНТ', null, 'rgba(25,25,25,0.85)', 'bold 34px Arial, sans-serif');
+    c.restore();
   });
+  a.region('crate-end', 768, 420, 256, 160, planked);
   a.region('chart', 256, 420, 256, 160, (c, w, h) => {
     c.fillStyle = '#eee9d6';
     c.fillRect(0, 0, w, h);
@@ -616,11 +624,11 @@ function inner(): Atlas {
       x += bw;
     }
   });
-  a.region('smoking', 0, 600, 512, 56, (c, w, h) => letter(c, w, h, 'RAUCHEN VERBOTEN', '#e3dcc2', '#1d1d1d', 'bold 40px Arial, sans-serif'));
-  a.region('escape', 0, 660, 512, 56, (c, w, h) => letter(c, w, h, 'NOTAUSSTIEG', '#e3dcc2', '#1d1d1d', 'bold 40px Arial, sans-serif'));
-  a.region('heads', 0, 720, 256, 56, (c, w, h) => letter(c, w, h, 'ГАЛЬЮН', '#e3dcc2', '#1d1d1d', 'bold 40px Arial, sans-serif'));
-  a.region('alarm', 256, 720, 256, 56, (c, w, h) => letter(c, w, h, 'ALARM', '#d9bf3c', '#151515', 'bold 42px Arial, sans-serif'));
-  a.region('tubes', 512, 600, 256, 56, (c, w, h) => letter(c, w, h, 'ROHR 1   ROHR 2', '#e3dcc2', '#1d1d1d', 'bold 34px Arial, sans-serif'));
+  a.region('smoking', 0, 600, 512, 56, (c, w, h) => letter(c, w, h, 'RAUCHEN VERBOTEN', '#e3dcc2', '#1d1d1d', 'bold 40px Arial, sans-serif', { aspect: 1.12 / 0.2 }));
+  a.region('escape', 0, 660, 512, 56, (c, w, h) => letter(c, w, h, 'NOTAUSSTIEG', '#e3dcc2', '#1d1d1d', 'bold 40px Arial, sans-serif', { aspect: 1.2 / 0.2 }));
+  a.region('heads', 0, 720, 256, 56, (c, w, h) => letter(c, w, h, 'ГАЛЬЮН', '#e3dcc2', '#1d1d1d', 'bold 40px Arial, sans-serif', { aspect: 0.6 / 0.16 }));
+  a.region('alarm', 256, 720, 256, 56, (c, w, h) => letter(c, w, h, 'ALARM', '#d9bf3c', '#151515', 'bold 42px Arial, sans-serif', { aspect: 0.42 / 0.13 }));
+  a.region('tubes', 512, 600, 256, 56, (c, w, h) => letter(c, w, h, 'ROHR 1   ROHR 2', '#e3dcc2', '#1d1d1d', 'bold 34px Arial, sans-serif', { aspect: 1.4 / 0.2 }));
   a.region('planks', 0, 780, 512, 128, (c, w, h) => {
     // The jetty's deck: planks across it, weathered, a dark gap between each, nails at the joists.
     c.fillStyle = '#231c15';
@@ -1108,9 +1116,22 @@ function bulbs(): Bulb[] {
   return out;
 }
 
-/** A crate: planks, battens and a stencil on two faces (`crate` region). */
+/**
+ * A crate: planks, battens and the stencil on its two long faces (the `crate` region; its ends, top and foot are bare).
+ * (signs) A long face takes as much of the region's middle as has the face's own shape: the word was once on all six,
+ * drawn half as wide as it is on one and half as wide again on the next.
+ */
 function crateBox(m: Mesher, ia: Atlas, w: number, h: number, d: number, at: P3, ry = 0): void {
-  const g = ia.mapInto(new THREE.BoxGeometry(w, h, d), 'crate');
+  const g = new THREE.BoxGeometry(w, h, d);
+  const uv = g.getAttribute('uv');
+  const long = Math.max(w, d) / h / 1.6;
+  const [cu, cv] = [Math.max(0.7, Math.min(1, long)), Math.max(0.3, Math.min(1, 1 / long))];
+  for (let i = 0; i < uv.count; i++) {
+    const face = Math.floor(i / 4); // +x, -x, +y, -y, +z, -z
+    const marked = w >= d ? face >= 4 : face < 2;
+    const [u, v] = marked ? ia.uv('crate', 0.5 + (uv.getX(i) - 0.5) * cu, 0.5 + (uv.getY(i) - 0.5) * cv) : ia.uv('crate-end', uv.getX(i), uv.getY(i));
+    uv.setXY(i, u, v);
+  }
   if (ry) g.rotateY(ry);
   g.translate(at[0], at[1], at[2]);
   m.add(g, C.white, undefined, { uv: 'own', flat: true });
@@ -1507,7 +1528,7 @@ function buildInside(m: Mesher, ia: Atlas): void {
   // The lever marked ALARM (its handle moves: separate), its base and its sign.
   const lv = SPOT.lever;
   m.box(C.red, 0.08, 0.3, 0.2, lv.c - 0.04, Y(lv.h), -lv.a);
-  plate(m, ia, 'alarm', [w - 0.01, Y(lv.h) + 0.32, -lv.a], 0.42, 0.13, 'x-');
+  plate(m, ia, 'alarm', [w - 0.01, Y(lv.h) + 0.222, -lv.a], 0.42, 0.13, 'x-');
 
   // ---- the galley: the counter with its cupboards and pots, the range with its rail and kettle, the flue.
   const co = FITTINGS.find((f) => f.id === 'counter')!;
@@ -1534,7 +1555,7 @@ function buildInside(m: Mesher, ia: Atlas): void {
   m.post(C.stove, 0.08, 0.08, Y(sv.top), cy, 1.45, 18.8, 8);
   gauge(m, ia, [-w + 0.03, fy + 1.7, 15.2], 0.08, 'x+');
   plate(m, ia, 'heads', [w - 0.01, fy + 1.6, 15.2], 0.6, 0.16, 'x-');
-  plate(m, ia, 'smoking', [w - 0.01, fy + 1.55, -SPOT.stencilSmoking.a], 1.2, 0.2, 'x-');
+  plate(m, ia, 'smoking', [w - 0.01, fy + 1.55, -SPOT.stencilSmoking.a + 0.4], 1.12, 0.2, 'x-'); // (signs) between two frames: one stood through it
 
   // ---- the hatch's ramp: planks laid over a stair of crates.
   // Each step is a stack of crates down to the plates, two abreast, so that it is a heap and not a stair in the air.

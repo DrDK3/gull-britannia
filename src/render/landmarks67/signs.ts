@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { fitLines } from '../lettering';
 
 /**
  * The lettering on the 1967 landmarks, all in one texture and one mesh (one draw call): station nameboards, the
@@ -22,6 +23,8 @@ export interface SignSpec {
   h: number;
   /** Gull Britannia: (hall) its own pixels per metre: a bill read at arm's length needs about 300 (default 96). */
   ppm?: number;
+  /** Gull Britannia: (signs) the letters set apart to fill the board. */
+  spread?: boolean;
 }
 
 export interface Placed {
@@ -30,6 +33,11 @@ export interface Placed {
   m: THREE.Matrix4;
   /** Also a face on the back (a board on posts). */
   twoSided?: boolean;
+  /**
+   * Gull Britannia: (signs) how far each face stands off the frame's middle (m; 6 mm if left out): half the board's own
+   * thickness and a hair, or the faces are inside the board (the bus stop's and the platform numbers' were).
+   */
+  half?: number;
 }
 
 const FONTS = {
@@ -92,12 +100,16 @@ function paint(g: CanvasRenderingContext2D, s: SignSpec, slot: Slot): void {
   const usable = slot.h * 0.84;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  for (const l of s.lines) {
+  // Gull Britannia: (signs) smaller letters before narrow ones, two rows where one is too long (src/render/lettering.ts).
+  const boards = s.lines.map((l) => {
     const lh = (usable * l.size) / total;
-    const px = Math.max(6, Math.floor(lh * 0.78));
-    g.font = `${l.bold === false ? 400 : 700} ${px}px ${FONTS[l.font ?? 'sans']}`;
-    g.fillText(l.text, slot.w / 2, cy + lh / 2 + px * 0.04, slot.w * 0.9);
-    cy += lh;
+    return { text: l.text, font: `${l.bold === false ? 400 : 700} ${Math.max(6, Math.floor(lh * 0.78))}px ${FONTS[l.font ?? 'sans']}`, maxW: slot.w * 0.9, lh };
+  });
+  const mid = boards.map((b) => (cy += b.lh) - b.lh / 2);
+  for (const r of fitLines(g, boards)) {
+    g.font = r.font;
+    if (s.spread) g.letterSpacing = `${Math.max(0, (slot.w * 0.9 - g.measureText(r.text).width) / r.text.length)}px`;
+    g.fillText(r.text, slot.w / 2, mid[r.line]! + r.dy + r.px * 0.04, slot.w * 0.9);
   }
   g.restore();
 }
@@ -131,7 +143,7 @@ export function buildSigns(placed: readonly Placed[]): THREE.Mesh {
         [-hw, hh, u0, v1],
       ];
       for (const [x, y, uu, vv] of corners) {
-        v.set(x * side, y, side * 0.006).applyMatrix4(p.m);
+        v.set(x * side, y, side * (p.half ?? 0.006)).applyMatrix4(p.m);
         pos.push(v.x, v.y, v.z);
         nrm.set(0, 0, side).applyMatrix3(nm).normalize();
         nor.push(nrm.x, nrm.y, nrm.z);

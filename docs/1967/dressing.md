@@ -91,7 +91,7 @@ shouts once (HALT!).
 - `premier-peace` (poster, 0.66 × 0.94 m, read in flight): “МИРУ — МИР” / “PEACE TO THE WORLD.” / “AND QUIET AFTER LUNCH.”
 - `premier-gossip` (poster, 0.66 × 0.94 m, read in flight): “НЕ БОЛТАЙ” / “DO NOT GOSSIP.” / “THE GULLS ARE” / “LISTENING.”
 - `premier-vigilant` (poster, 0.66 × 0.94 m, read in flight): “БУДЬ БДИТЕЛЕН” / “BE VIGILANT.” / “LOOK UP.”
-- `premier-plan` (poster, 0.66 × 0.94 m, read in flight): “ПЯТИЛЕТКУ —” / “В ЧЕТЫРЕ ГОДА” / “THE FIVE-” / “YEAR PLAN” / “IN FOUR” / “YEARS.” / “TEA BREAKS” / “IN FULL.”
+- `premier-plan` (poster, 0.66 × 0.94 m, read in flight): “ПЯТИЛЕТКУ —” / “В ЧЕТЫРЕ ГОДА” / “THE FIVE-” / “YEAR PLAN” / “IN FOUR” / “YEARS.” / “TEA” / “BREAKS” / “IN FULL.”
 - `premier-overtake` (poster, 0.66 × 0.94 m, read in flight): “ДОГНАТЬ И ПЕРЕГНАТЬ” / “CATCH UP AND OVERTAKE.” / “Queue in single file.” / “PREMIER K. K. KIPYATKOV”
 - `premier-ready` (poster, 0.66 × 0.94 m, read in flight): “ALWAYS” / “READY.” / “ВСЕГДА ГОТОВ” / “09.00 to 17.00. Closed for lunch.”
 - `premier-banner` (banner, 7 × 10 m, read in flight): “МИРУ — МИР” / “PEACE TO THE WORLD” / “PREMIER K. K. KIPYATKOV”
