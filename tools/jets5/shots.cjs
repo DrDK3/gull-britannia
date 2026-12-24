@@ -29,6 +29,7 @@ const SHOTS = {
   page.on('pageerror', (e) => console.log('[pageerror]', e.message));
   await page.goto(url + (preset === 'balanced' ? '?play&quality=high' : '?play&quality=low'));
   await page.waitForFunction(() => ['title', 'error'].includes(window.__gull?.game.state.screen), null, { timeout: 900000, polling: 250 });
+  await page.evaluate(() => window.__gull.game.flushBuilds?.()); // what the game makes only after the title
   await prepare(page, preset);
   await page.addStyleTag({ content: 'body *{visibility:hidden!important} .gb-canvas, .gb-canvas *{visibility:visible!important}' });
   for (const [name, v] of Object.entries(SHOTS)) {
