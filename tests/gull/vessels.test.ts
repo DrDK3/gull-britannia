@@ -56,10 +56,9 @@ describe('vessels: gear close to', () => {
       const ns = nears(o);
       expect(ns.length, id).toBeGreaterThan(0);
       for (const m of ns) {
-        // (ships) The paddle wheels are drawn at every distance and are no part of the measured shape.
         const solid = (m.userData.farCount ?? m.userData.solidCount) as number;
         expect(solid, id).toBeGreaterThan(0);
-        if (m.parent!.name !== 'paddle-wheels') expect(solid, id).toBeLessThan(m.geometry.getAttribute('position').count);
+        expect(solid, id).toBeLessThan(m.geometry.getAttribute('position').count);
         expect(m.geometry.index, id).toBeNull();
       }
     }
@@ -102,11 +101,11 @@ describe('vessels: gear close to', () => {
 describe('ships: redrawn inside the outline they are measured by', () => {
   const SHIPS = MODELS.filter(([id]) => ['steamer', 'paddler', 'coaster', 'tanker'].includes(id));
 
-  it('each is one mesh for the ship (and one for a paddler’s wheels), so she costs fewer draws than she did', () => {
+  it('each is one mesh for the ship, her wheels in it unless she is under way, so she costs no more draws than she did', () => {
     for (const [id, make] of SHIPS) {
       const meshes = nears(make());
-      expect(meshes.length, id).toBe(id === 'steamer' || id === 'paddler' ? 2 : 1);
-      const ship = meshes.find((m) => m.parent!.name !== 'paddle-wheels')!;
+      expect(meshes.length, id).toBe(1);
+      const ship = meshes[0]!;
       const u = ship.userData as { skip: number; solidCount: number; farCount: number };
       expect(u.skip, id).toBeGreaterThan(0);
       expect(u.solidCount, id).toBeGreaterThanOrEqual(u.skip);
@@ -119,7 +118,7 @@ describe('ships: redrawn inside the outline they are measured by', () => {
     for (const [id, make] of SHIPS) {
       const o = make();
       o.updateMatrixWorld(true);
-      const ship = nears(o).find((m) => m.parent!.name !== 'paddle-wheels')!;
+      const ship = nears(o)[0]!;
       const u = ship.userData as { skip: number; solidCount: number; farCount: number };
       ship.geometry.computeBoundingBox();
       const box = ship.geometry.boundingBox!;

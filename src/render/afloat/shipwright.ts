@@ -837,23 +837,23 @@ export function paddleBox(kit: Kit, side: number, b: PaddleBox): void {
 }
 
 /** A pair of paddle wheels about their axle (the part's own middle), ±x0 to ±x1: the arms, two rims a side and the floats. */
-export function paddleWheels(kit: Kit, r: number, x0: number, x1: number, n: number, colour = 0x7a2a22): void {
+export function paddleWheels(kit: Kit, r: number, x0: number, x1: number, n: number, hub = 0, colour = 0x7a2a22): void {
   for (const s of [-1, 1]) {
     for (const x of [x0 + 0.12, x1 - 0.12]) {
       for (let k = 0; k < n; k++) {
         const a = (k / n) * Math.PI * 2;
         const c = ((k + 1) / n) * Math.PI * 2;
-        const p = (b: number, q: number) => V(s * x, Math.sin(b) * q, Math.cos(b) * q);
+        const p = (b: number, q: number) => V(s * x, hub + Math.sin(b) * q, Math.cos(b) * q);
         kit.rod(p(a, 0.25), p(a, r * 0.95), 0.05, P, colour, 4);
         kit.rod(p(a, r * 0.7), p(c, r * 0.7), 0.045, P, colour, 4);
       }
-      drum(kit, 0.34, 0.34, 0.16, 10, IRON, s * x, 0, 0, V(1, 0, 0));
+      drum(kit, 0.34, 0.34, 0.16, 10, IRON, s * x, hub, 0, V(1, 0, 0));
     }
     for (let k = 0; k < n; k++) {
       const a = (k / n) * Math.PI * 2;
       const g = new THREE.BoxGeometry(x1 - x0, 0.07, r * 0.24);
       g.rotateX(-a + Math.PI / 2 - 0.35);
-      kit.add(g, P, shade(0x8a6a48, 0.85 + 0.2 * hash(k, s + 3)), place(s * (x0 + x1) / 2, Math.sin(a) * r * 0.88, Math.cos(a) * r * 0.88));
+      kit.add(g, P, shade(0x8a6a48, 0.85 + 0.2 * hash(k, s + 3)), place(s * (x0 + x1) / 2, hub + Math.sin(a) * r * 0.88, Math.cos(a) * r * 0.88));
     }
   }
 }

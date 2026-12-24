@@ -287,7 +287,8 @@ export function float1967(length: number, beam: number): THREE.Group {
   ropes.name = 'lashings';
   ropes.userData = { solidCount: 0, deckY, beam, end: deckL / 2 - 1.1 } satisfies Lashings;
   ropes.count = 0;
-  ropes.frustumCulled = false;
+  // Culled about the float's middle: the tug is never further than this.
+  ropes.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 18);
   g.add(ropes);
   navLights(g, { length: deckL, beam, mastY: deckY + 3.4, mastZ: deckL / 2 - 0.4, sideY: deckY + 2.4, role: 'towed-alongside' });
   return g;
@@ -375,6 +376,8 @@ function layLashings(ropes: THREE.InstancedMesh, s: VesselState): void {
     ropes.setMatrixAt(ropes.count++, new THREE.Matrix4().compose(a, Q.setFromUnitVectors(UPV, d.normalize()), V(1, len, 1)));
   }
   ropes.instanceMatrix.needsUpdate = true;
+  // Thin as they are, they cast nothing worth a draw in each shadow map (the traffic's view turns every mesh's shadow on).
+  ropes.castShadow = false;
 }
 
 /** The Lower Ferry's float: her ramps' chains follow the ramps (the traffic's view turns those just after this), her lashings the tug. */

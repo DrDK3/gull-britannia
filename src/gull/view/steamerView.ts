@@ -123,7 +123,7 @@ export class SteamerView {
 
   constructor(private readonly run: SteamerRun) {
     this.group.name = 'steamer-run';
-    this.ship = buildM5Prop({ id: 'duke', kind: 'paddle_steamer', pos: { e: 0, n: 0, h: 0 }, yaw: 0, data: { name: 'DUKE OF DEVONSHIRE' } });
+    this.ship = buildM5Prop({ id: 'duke', kind: 'paddle_steamer', pos: { e: 0, n: 0, h: 0 }, yaw: 0, data: { name: 'DUKE OF DEVONSHIRE', turning: true } });
     this.wheels = this.ship.getObjectByName('paddle-wheels');
     this.ship.traverse((o) => {
       o.name = 'steamer-run';

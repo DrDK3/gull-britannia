@@ -718,7 +718,7 @@ function buildSteamer(g: THREE.Group, p: Prop): void {
   // Gull Britannia: (ships) the ship herself is drawn in src/render/afloat/paddlers1967.ts; what is below is the model as it
   // was when the grids were baked, which is still what the lying ship's solid shape is measured from (never drawn).
   const m = steamerOutline();
-  g.add(...steamer1967(m.build(), String(p.data?.['name'] ?? '') || 'DUKE OF DEVONSHIRE').children);
+  g.add(...steamer1967(m.build(), String(p.data?.['name'] ?? '') || 'DUKE OF DEVONSHIRE', p.data?.['turning'] === true).children);
 }
 
 function steamerOutline(): Mesher {

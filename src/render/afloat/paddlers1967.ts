@@ -182,6 +182,7 @@ export function paddler1967(length: number, beamOver: number, sheds: boolean, na
       }
       kit.box(outer - hb / 2, 0.14, 0.2, VMAT.paint, IRON, (s * (outer + hb / 2)) / 2, 0.45, 0);
     }
+    paddleWheels(kit, 1.62, hb / 2 + 0.12, outer - 0.14, 8, box.hub);
     if (sheds) schoolSheds(kit, h, L, hb, d0);
     else laidUp(kit, h, L, hb, outer, d0, deck);
     // Rust from her scuppers, all down her.
@@ -217,7 +218,6 @@ export function paddler1967(length: number, beamOver: number, sheds: boolean, na
     }
   });
   g.add(nearOnly(kit.build(sheds ? 'totnes-castle' : 'kingswear-castle'), 70));
-  g.add(wheels(1.62, hb / 2 + 0.12, outer - 0.14, 8, box.hub));
   return g;
 }
 
@@ -341,7 +341,7 @@ function laidUp(kit: Kit, h: Hull, L: number, hb: number, outer: number, d0: num
  * solids are made from (src/gull/game/steamer.ts). `outline` is the model as it was: measured as she lies, never drawn.
  * Her deck is flat at 1.6 m, as her solids are; her sheer is in her bulwarks, which rise to the bow and a little to the stern.
  */
-export function steamer1967(outline: THREE.BufferGeometry, name: string): THREE.Group {
+export function steamer1967(outline: THREE.BufferGeometry, name: string, turning = false): THREE.Group {
   const g = new THREE.Group();
   const kit = new Kit();
   kit.ship = true;
@@ -361,6 +361,8 @@ export function steamer1967(outline: THREE.BufferGeometry, name: string): THREE.
   const roof = 3.925;
   const lights = spread(s1 - s0, 7, 0.92, 0.78, 1.0, 'glass', 0.45);
   kit.always(() => {
+    // Her wheels are part of her as she lies; under way they are a mesh of their own, to be turned (steamerView.ts).
+    if (!turning) paddleWheels(kit, PB.r - 0.5, 3.75, 6.85, 10, PB.hub);
     h = shell(kit, { length: L, beam: 7.2, top, deep: 1.4, entry: 0.34, full: 0.52, fine: 0.95, run: 0.26, square: 2.6, rake: 0.7, counter: 3.4, flare: 0.08, bottom: 0x6e2a22, boot: [0.22, 0x6e2a22], side: 0x1c1e20, line: [0xe9e5d8, 0.3], wear: 0.35, stations: 30, strakes: 3 });
     decking(kit, h, { z0: -L / 2 + 0.35, z1: L / 2 - 0.3, y: () => D + 0.02, camber: 0.05, colour: 0x94795a, planks: true, inside: 0xddd8ca, cap: TEAK, n: 30 });
     for (const s of [-1, 1]) {
@@ -478,6 +480,6 @@ export function steamer1967(outline: THREE.BufferGeometry, name: string): THREE.
     }
   });
   g.add(kit.build('steamer'));
-  g.add(wheels(PB.r - 0.5, 3.75, 6.85, 10, PB.hub));
+  if (turning) g.add(wheels(PB.r - 0.5, 3.75, 6.85, 10, PB.hub));
   return g;
 }
