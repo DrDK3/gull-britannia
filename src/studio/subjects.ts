@@ -39,7 +39,7 @@ import { M7_PROPS, buildM7Prop, syncM7Prop } from '../gull/view/m7props';
 import { buildPayoffItem, buildPayoffProp, syncPayoffProp } from '../gull/view/payoffProps';
 import { buildArtItem } from '../gull/view/props';
 import { MissionView } from '../gull/view/missionView';
-import { armGeometry, gateGeometry, leafGeometry, stockGeometry, type LeafLivery } from '../gull/view/trainModels';
+import { armGeometry, gateGeometry, leafGeometry, stockGeometry, stockNearGeometry, type LeafLivery } from '../gull/view/trainModels';
 import type { StockKind } from '../gull/game/trains';
 import { ACT, PeopleDraw, dressAs, type DrawnPerson } from '../render/people';
 import { GAIT_FLOATS, gaitInto, strideFor } from '../render/gait';
@@ -681,9 +681,9 @@ function carSubject(arg: string, pose: string): Subject {
   return framed(object);
 }
 
-/** train:<dmu-motor|dmu-trailer|loco|coach-maroon|coach-bg|van|leaf|gate|arm>. The glass is lit or dark by the game's own material, so here it is plain. */
-function trainSubject(arg: string): Subject {
-  const geo = arg === 'gate' ? gateGeometry(7) : arg === 'arm' ? armGeometry() : arg === 'leaf' ? leafGeometry('green' as LeafLivery) : stockGeometry((arg || 'dmu-motor') as StockKind);
+/** train:<dmu-motor|dmu-trailer|loco|coach-maroon|coach-bg|van|leaf|gate|arm>. The glass is lit or dark by the game's own material, so here it is plain; pose `plain`: as drawn from beyond TRAIN_NEAR_M. */
+function trainSubject(arg: string, pose = ''): Subject {
+  const geo = arg === 'gate' ? gateGeometry(7) : arg === 'arm' ? armGeometry() : arg === 'leaf' ? leafGeometry('green' as LeafLivery) : (pose === 'plain' ? stockGeometry : stockNearGeometry)((arg || 'dmu-motor') as StockKind);
   const mesh = new THREE.InstancedMesh(geo, paintMaterial(), 1);
   mesh.setMatrixAt(0, new THREE.Matrix4());
   mesh.setColorAt(0, new THREE.Color(0x2a3238));
@@ -738,12 +738,18 @@ function thingSubject(arg: string): Subject {
   return framed(object, 0.1);
 }
 
-/** moored:<type>: one of the moored fleet's 21 (fleet1967.ts); pose `far` her far shape. */
+/** moored:<type>: one of the moored fleet's 21 (fleet1967.ts); pose `far` her far shape, `plain` without her deck's gear. */
 function mooredSubject(arg: string, pose: string): Subject {
   const v = VARIANTS_1967.find((x) => x.id === arg) ?? VARIANTS_1967[0]!;
   const object = new THREE.Group();
   if (pose === 'far') object.add(new THREE.Mesh(v.far(), new THREE.MeshStandardMaterial({ vertexColors: true })));
-  else object.add(v.make());
+  else {
+    const model = v.make(true);
+    object.add(model);
+    // (craft3) her deck's gear, as drawn close to; pose `plain` without it.
+    const deck = model.userData.deck as (() => THREE.BufferGeometry) | undefined;
+    if (deck && pose !== 'plain') object.add(new THREE.Mesh(deck(), (model.children[0] as THREE.Mesh).material));
+  }
   return framed(object);
 }
 
@@ -807,7 +813,7 @@ export const SUBJECTS: Record<string, Maker> = {
   item: (_pose, _t, arg) => itemSubject(arg),
   payoff: (_pose, _t, arg) => payoffSubject(arg),
   car: (pose, _t, arg) => carSubject(arg, pose),
-  train: (_pose, _t, arg) => trainSubject(arg),
+  train: (pose, _t, arg) => trainSubject(arg, pose),
   furn: (_pose, _t, arg) => furnSubject(arg),
   folk: (pose, t, arg) => folkSubject(arg, pose, t),
   thing: (_pose, _t, arg) => thingSubject(arg),

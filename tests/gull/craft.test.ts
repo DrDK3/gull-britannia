@@ -167,6 +167,34 @@ describe('craft: vessels', () => {
     }
   });
 
+  it('(craft3) every moored boat’s deck gear stands on her, near to only and in no measured shape', () => {
+    for (const v of VARIANTS_1967) {
+      const drawn = v.make(true);
+      const make = drawn.userData.deck as (() => THREE.BufferGeometry) | undefined;
+      expect(make, v.id).toBeDefined();
+      const deck = make!();
+      const p = deck.getAttribute('position');
+      // Drawn within 45 m, where ten boats lie at the most: four thousand triangles each.
+      expect(p.count / 3, v.id).toBeGreaterThan(1500);
+      expect(p.count / 3, v.id).toBeLessThanOrEqual(4000);
+      // Nothing of it hangs in the air or stands over her side, and nothing of the drawn boat is loose with it aboard.
+      const geos: THREE.BufferGeometry[] = [deck];
+      drawn.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh) geos.push(m.geometry);
+      });
+      expect(looseClusters(geos), v.id).toEqual([]);
+      const box = new THREE.Box3().setFromObject(drawn);
+      deck.computeBoundingBox();
+      expect(box.containsBox(deck.boundingBox!), v.id).toBe(true);
+      expect(deck.boundingBox!.min.y, v.id).toBeGreaterThan(0.3);
+      // It is no part of the model she is measured by.
+      let names = 0;
+      v.make().traverse((o) => { if (o.name.startsWith('moored-deck')) names++; });
+      expect(names, v.id).toBe(0);
+    }
+  });
+
   it('the stem head is at each moored boat’s sheer at the bow', () => {
     // Built 10 m long: the line is made fast STEM_HEADS_67 × 10 m over the water, at the top of her stem.
     expect(STEM_HEADS_67.length).toBe(VARIANTS_1967.length);
