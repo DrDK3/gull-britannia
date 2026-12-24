@@ -41,12 +41,26 @@ function triangles(root: THREE.Object3D): Float32Array {
   const m = new THREE.Matrix4();
   const out: number[] = [];
   const v = new THREE.Vector3();
-  root.traverse((o) => {
-    const mesh = o as THREE.Mesh;
-    if (!mesh.isMesh || !o.visible) return;
+  // A model with levels of detail is measured as it is drawn close to: its first level alone, whichever level the last
+  // camera left showing. (The patrol vessels' plain far shape is one mesh, and it was measured with the near model
+  // whenever the camera stood far off at the bake: a block of nothing astern of the submarine chaser.)
+  const meshes: THREE.Mesh[] = [];
+  const walk = (o: THREE.Object3D, shown: boolean) => {
+    if ((o as THREE.Mesh).isMesh && shown) meshes.push(o as THREE.Mesh);
+    const lod = o as THREE.LOD;
+    const near = lod.isLOD ? lod.levels[0]?.object : undefined;
+    for (const c of o.children) {
+      if (near) {
+        if (c === near) walk(c, true);
+        else if (!lod.levels.some((l) => l.object === c)) walk(c, c.visible);
+      } else walk(c, c.visible);
+    }
+  };
+  walk(root, root.visible);
+  for (const mesh of meshes) {
     const g = mesh.geometry as THREE.BufferGeometry;
     const pos = g.getAttribute('position');
-    if (!pos) return;
+    if (!pos) continue;
     m.multiplyMatrices(inv, mesh.matrixWorld);
     const idx = g.index;
     // handoff: (craft) a vessel kit's drawing-only fittings come after its solid parts (vessels.ts Kit.fine).
@@ -62,7 +76,7 @@ function triangles(root: THREE.Object3D): Float32Array {
         out.push(v.x, v.y, v.z);
       }
     }
-  });
+  }
   return Float32Array.from(out);
 }
 
