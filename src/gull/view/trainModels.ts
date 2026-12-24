@@ -16,6 +16,7 @@ import { Kit, mergeParts, polyShape } from '../../render/period/geom';
 import type { StockKind } from '../game/trains';
 import { STOCK } from '../game/trains';
 import { CAR, CARS, carSeats, type CarKind } from '../game/carriage';
+import { MOQUETTE, fitCab, fitCarriage, screenFrames } from './trainInside';
 
 /** Liveries (sRGB hex, E: as period colour photographs read). */
 export const LIVERY = {
@@ -117,7 +118,7 @@ function band(k: Kit, kind: CarKind, role: 'body' | 'cream', thick: number, h: n
  * shell round the saloon; panelling, a ceiling, lino, the seats, and each window seen from inside as a pane of
  * daylight. The door leaves are not part of it (leafGeometry: they swing).
  */
-function hollowBody(k: Kit, kind: CarKind, colour: number, cabNose: boolean, moquette: number): void {
+function hollowBody(k: Kit, kind: CarKind, colour: number, cabNose: boolean, moquette: number, inside = false): void {
   const p = CARS[kind];
   const L = k.L;
   const outline = bodyOutline(L, cabNose);
@@ -136,9 +137,11 @@ function hollowBody(k: Kit, kind: CarKind, colour: number, cabNose: boolean, moq
     // Near to, a window is an opening: the river from inside, the seats from the platform. (Solid all the same: the
     // game's wall has no window in it, which is the glass.)
     if (!k.far) for (const [z, w] of p.windows) side.holes.push(rect(z - w / 2, z + w / 2, WINDOW.y0, WINDOW.y1));
+    if (inside && cabNose) side.holes.push(rect(MU_CAB.side[0] - MU_CAB.side[1] / 2, MU_CAB.side[0] + MU_CAB.side[1] / 2, MU_CAB.side[2], MU_CAB.side[3]));
     k.profile('body', side, CAR.wall, 0, sx * (W / 2 - CAR.wall / 2), colour);
   }
-  const shell = polyShape(outline);
+  // (craft3) A cab seen into: the shell is cut away from the windscreen back to the saloon's bulkhead.
+  const shell = polyShape(inside && cabNose ? [[0.38, 1.0], [0.366, MU_SCREEN.a[1]], [0.366 + 0.2, MU_SCREEN.a[1] - 0.04], [0.566, MU_CAB.floor], [MU_CAB.back, MU_CAB.floor], [MU_CAB.back, MU_CAB.top], [0.6, MU_CAB.top], [MU_SCREEN.b[0], MU_SCREEN.b[1]], ...outline.slice(2)] : outline);
   shell.holes.push(rect(p.from, p.to, CAR.floor, CAR.ceiling));
   k.profile('body', shell, W - 2 * CAR.wall, 0, 0, colour);
   const inner = W / 2 - CAR.wall;
@@ -175,6 +178,7 @@ function hollowBody(k: Kit, kind: CarKind, colour: number, cabNose: boolean, moq
     }
     for (const [z, w] of p.windows) k.pair('chrome', 0.03, 0.035, w, W / 2 - CAR.wall / 2, WINDOW.bar, z, LIVERY.buffer);
   }
+  if (inside) fitCarriage(k, kind, moquette === LIVERY.moquetteRed ? MOQUETTE.red : MOQUETTE.green, WINDOW);
   // The seats: a pair of cushions under a back, each side of the gangway.
   for (const q of carSeats(kind)) {
     const x = (q.x0 + q.x1) / 2;
@@ -184,14 +188,21 @@ function hollowBody(k: Kit, kind: CarKind, colour: number, cabNose: boolean, moq
   }
 }
 
+/** (craft3) The unit's cab as seen into, and its windscreen's foot and head [from the nose, height]. */
+const MU_CAB = { zn: 0, dir: 1, floor: 1.4, desk: 2.18, top: 3.3, near: 0.57, back: 2.75, roof: 0.62, half: W / 2 - CAR.wall, side: [1.45, 0.8, 2.05, 2.8] } as const;
+const MU_SCREEN = { a: [0.36, 2.3], b: [0.42, 2.92] } as const;
+
 /** A unit's driving motor car: its cab at the nose, a gangwayless inner end, compartment doors down each side. */
-function dmuMotor(k: Kit): void {
+function dmuMotor(k: Kit, inside = false): void {
   const L = k.L;
-  hollowBody(k, 'dmu-motor', LIVERY.muGreen, true, LIVERY.moquetteGreen);
+  hollowBody(k, 'dmu-motor', LIVERY.muGreen, true, LIVERY.moquetteGreen, inside);
   roofAndFrame(k, 0.6, L - 0.4);
   // The cab front: two windscreens, a headcode box between them over a small yellow panel, marker lamps.
   const zf = 0.36;
-  for (const x of [-0.62, 0.62]) k.box('body', 0.95, 0.6, 0.04, x, 2.6, zf);
+  if (inside) {
+    fitCab(k, MU_CAB);
+    screenFrames(k, 0, 1, MU_SCREEN.a, MU_SCREEN.b, [[-1.215, 0.24], [0, 0.29], [1.215, 0.24]], [[-0.62, 0.95], [0.62, 0.95]], LIVERY.muGreen);
+  } else for (const x of [-0.62, 0.62]) k.box('body', 0.95, 0.6, 0.04, x, 2.6, zf);
   k.box('amber', 1.7, 0.75, 0.03, 0, 1.55, zf - 0.01, LIVERY.warningYellow);
   k.box('black', 0.5, 0.28, 0.04, 0, 3.15, zf - 0.01, LIVERY.black);
   if (!k.far) for (const x of [-0.1, 0.1]) k.box('white', 0.12, 0.16, 0.02, x, 3.15, zf - 0.035, LIVERY.white);
@@ -201,7 +212,7 @@ function dmuMotor(k: Kit): void {
   if (!k.far) k.box('cream', 0.5, 0.06, 0.02, -0.62, 3.1, zf - 0.035);
   // The cab's side windows and doors; the saloon's windows and doors to each bay.
   // (O-46: the saloon's doorways and windows are the plan's, drawn with the body; the cab's are here.)
-  windows(k, 0.7, 2.2, 1, 0.8, 2.05, 2.8);
+  if (!inside) windows(k, 0.7, 2.2, 1, 0.8, 2.05, 2.8);
   doors(k, [2.4]);
   // A lining band at the waist (cream), as the period's units had.
   band(k, 'dmu-motor', 'cream', 0.01, 0.04, 0.8, L - 0.4, W / 2 + 0.005, 1.75, LIVERY.lining);
@@ -213,9 +224,9 @@ function dmuMotor(k: Kit): void {
 }
 
 /** The unit's trailer: doors to every bay, a gangwayless end each side. */
-function dmuTrailer(k: Kit): void {
+function dmuTrailer(k: Kit, inside = false): void {
   const L = k.L;
-  hollowBody(k, 'dmu-trailer', LIVERY.muGreen, false, LIVERY.moquetteGreen);
+  hollowBody(k, 'dmu-trailer', LIVERY.muGreen, false, LIVERY.moquetteGreen, inside);
   roofAndFrame(k, 0.6, L - 0.6);
   band(k, 'dmu-trailer', 'cream', 0.01, 0.04, 0.6, L - 0.6, W / 2 + 0.005, 1.75, LIVERY.lining);
   bogies(k, STOCK['dmu-trailer'].half);
@@ -223,18 +234,45 @@ function dmuTrailer(k: Kit): void {
   buffers(k, L - 0.38, -1);
 }
 
+/** (craft3) An engine's cab as seen into (from either nose). */
+const LOCO_CAB = { floor: 1.55, desk: 2.3, top: 3.4, near: 0.32, back: 2.25, roof: 0.78, half: 2.78 / 2 - CAR.wall, side: [1.5, 0.7, 2.475, 3.025] } as const;
+
 /** A diesel-hydraulic of the Western Region's kind (generic): a cab at each end with a four-figure headcode panel, louvres along the side. */
-function loco(k: Kit): void {
+function loco(k: Kit, inside = false): void {
   const L = k.L;
   const z0 = 0.4;
   const z1 = L - 0.4;
   // The body with its noses raked at the cab windows (the profile both ends).
   const outline: [number, number][] = [[z0, 1.1], [z0, 2.2], [z0 + 0.5, 3.15], [z0 + 1.0, 3.75], [z0 + 1.6, 3.9], [z1 - 1.6, 3.9], [z1 - 1.0, 3.75], [z1 - 0.5, 3.15], [z1, 2.2], [z1, 1.1]];
-  k.profile('body', polyShape(outline), 2.78, 0.06, 0, LIVERY.maroon);
+  if (inside) {
+    // (craft3) The cabs seen into: the body as two sides with the cab windows cut in them, and between them the rest
+    // with each cab cut away from its windscreen (on the rake, from 2.42 to 3.05 m up) back to its bulkhead.
+    const notch = (zn: number, dir: 1 | -1): [number, number][] => [[zn + dir * 0.116, 2.42], [zn + dir * 0.3, 2.38], [zn + dir * 0.3, LOCO_CAB.floor], [zn + dir * LOCO_CAB.back, LOCO_CAB.floor], [zn + dir * LOCO_CAB.back, LOCO_CAB.top], [zn + dir * 0.75, LOCO_CAB.top], [zn + dir * 0.447, 3.05]];
+    const shell: [number, number][] = [[z0, 1.1], [z0, 2.2], ...notch(z0, 1), ...outline.slice(2, 8), ...notch(z1, -1).reverse(), [z1, 2.2], [z1, 1.1]];
+    k.profile('body', polyShape(shell), 2.78 - 2 * CAR.wall, 0, 0, LIVERY.maroon);
+    for (const sx of [-1, 1]) {
+      const side = polyShape(outline);
+      for (const [zn, dir] of [[z0, 1], [z1, -1]] as const) {
+        const [c, l, y0, y1] = LOCO_CAB.side;
+        const h = new THREE.Path();
+        const [p, q] = [zn + dir * (c - l / 2), zn + dir * (c + l / 2)];
+        h.moveTo(p, y0);
+        h.lineTo(p, y1);
+        h.lineTo(q, y1);
+        h.lineTo(q, y0);
+        h.closePath();
+        side.holes.push(h);
+      }
+      k.profile('body', side, CAR.wall, 0, sx * (2.78 / 2 - CAR.wall / 2), LIVERY.maroon);
+    }
+  } else k.profile('body', polyShape(outline), 2.78, 0.06, 0, LIVERY.maroon);
   k.box('body', 2.2, 0.06, L - 3.6, 0, 3.91, L / 2, LIVERY.roof);
   for (const [zn, dir] of [[z0, 1], [z1, -1]] as const) {
     // Windscreens on the rake, the headcode panel below them, the small yellow panel under that.
-    for (const x of [-0.6, 0.6]) {
+    if (inside) {
+      fitCab(k, { ...LOCO_CAB, zn, dir });
+      screenFrames(k, zn, dir, [0.116, 2.42], [0.447, 3.05], [[-1.19, 0.24], [0, 0.25], [1.19, 0.24]], [[-0.6, 0.95], [0.6, 0.95]], LIVERY.maroon);
+    } else for (const x of [-0.6, 0.6]) {
       const g = new THREE.BoxGeometry(0.95, 0.62, 0.04).rotateX(dir * 0.65).translate(x, 2.75, k.z(zn + dir * 0.32));
       k.add('body', g);
     }
@@ -244,7 +282,7 @@ function loco(k: Kit): void {
     for (const x of [-0.95, 0.95]) k.cyl('light', 0.08, 0.08, 0.04, 'z', x, 1.35, zn - dir * 0.02, 8);
     buffers(k, zn, dir);
     // The cab's side window and door.
-    k.pair('body', 0.03, 0.55, 0.7, 2.78 / 2 + 0.004, 2.75, zn + dir * 1.5);
+    if (!inside) k.pair('body', 0.03, 0.55, 0.7, 2.78 / 2 + 0.004, 2.75, zn + dir * 1.5);
   }
   // Louvres and grilles down the engine room's sides, and a lining band.
   if (!k.far) for (let i = 0; i < 6; i++) k.pair('black', 0.02, 0.5, 1.4, 2.78 / 2 + 0.006, 2.95, 3.6 + i * 2.0, LIVERY.black);
@@ -254,11 +292,11 @@ function loco(k: Kit): void {
 }
 
 /** A Mark 1 coach: maroon with lining, or blue with a grey window band; slam doors at the ends and down the side. */
-function coach(k: Kit, blueGrey: boolean): void {
+function coach(k: Kit, blueGrey: boolean, inside = false): void {
   const L = k.L;
   const body = blueGrey ? LIVERY.railBlue : LIVERY.maroon;
   const kind: CarKind = blueGrey ? 'coach-bg' : 'coach-maroon';
-  hollowBody(k, kind, body, false, LIVERY.moquetteRed);
+  hollowBody(k, kind, body, false, LIVERY.moquetteRed, inside);
   roofAndFrame(k, 0.6, L - 0.6);
   if (blueGrey) band(k, kind, 'body', 0.01, 1.05, 0.45, L - 0.45, W / 2 + 0.003, 2.37, LIVERY.pearlGrey);
   else {
@@ -294,12 +332,12 @@ function van(k: Kit): void {
   k.cyl('tail', 0.13, 0.13, 0.25, 'z', 0, 1.25, L - 0.2, 10, LIVERY.red);
 }
 
-const BUILD: Record<StockKind, (k: Kit) => void> = {
+const BUILD: Record<StockKind, (k: Kit, inside?: boolean) => void> = {
   'dmu-motor': dmuMotor,
   'dmu-trailer': dmuTrailer,
   loco,
-  'coach-maroon': (k) => coach(k, false),
-  'coach-bg': (k) => coach(k, true),
+  'coach-maroon': (k, inside) => coach(k, false, inside),
+  'coach-bg': (k, inside) => coach(k, true, inside),
   van,
 };
 
@@ -313,6 +351,25 @@ export function stockGeometry(kind: StockKind): THREE.BufferGeometry {
     BUILD[kind](k);
     g = mergeParts(k.parts, true);
     cache.set(kind, g);
+  }
+  return g;
+}
+
+const near = new Map<StockKind, THREE.BufferGeometry>();
+
+/**
+ * (craft3) A kind's model as seen from beside it or from inside (trainInside.ts): the same body with its fittings, its
+ * cabs' windows open on what is in them. Drawing only: moverShapes.json is measured from `stockGeometry`, and the van,
+ * which has neither cab nor saloon, is the same in both.
+ */
+export function stockNearGeometry(kind: StockKind): THREE.BufferGeometry {
+  if (kind === 'van') return stockGeometry(kind);
+  let g = near.get(kind);
+  if (!g) {
+    const k = new Kit(STOCK[kind].len, W);
+    BUILD[kind](k, true);
+    g = mergeParts(k.parts, true);
+    near.set(kind, g);
   }
   return g;
 }
