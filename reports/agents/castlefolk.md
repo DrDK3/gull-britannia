@@ -47,7 +47,25 @@ his first stay each is found). Times with no gull near:
 
 ## 3. Pictures
 
-`docs/screenshots/castlefolk/`. @PICS@
+`docs/screenshots/castlefolk/`. Each is a pair, `_0` and `_1`, one second of the game apart with the camera still, HUD hidden, 960×540: `b_` on Balanced, `p_` on Smooth,
+`before_` the archivist as the owner met him. How far each had gone in that second (from the game's own positions; the same on both presets):
+
+| Pair | What it shows | Moved in the second |
+| --- | --- | --- |
+| `gunner` | The cloth along the breech | Standing: 2,096 pixels of the picture changed on Balanced, 1,722 on Smooth |
+| `files` | A hand going along the shelf | Standing: 2,075 and 5,194 |
+| `archivist_walks` | Across the casemate with the file | 0.77 m |
+| `phone` | The signaller with the handset | Standing: 2,530 and 2,834 |
+| `samovar` | The pot under the tap | Standing: 3,211 on Smooth |
+| `passage` | The orderly coming along the passage | 1.00 m |
+| `sentry` | The battery's roof | 0.91 m |
+| `lookout` | The gun tower | 0.99 m |
+| `patrol` | The pair in St Petrox's yard | 1.05 m |
+| `bench`, `visitors` | Sitting down; walking off | 0.49 m, 0.56 m |
+| `shoo` | The archivist and a gull at his feet | He waves; the feet stay |
+| `sea` | The three gunports from outside | - |
+
+The archivist's 3 to 19 pixels before are the comparison. The pixel counts are of the whole picture, so they take in any change of light on it.
 
 ## 4. What is still a statue
 
@@ -60,7 +78,17 @@ his first stay each is found). Times with no gull near:
 
 ## 5. Checks
 
-@TESTS@
+On the tree with `lead/b10` at 046520d merged, each command to a log and judged by its exit code:
+
+- `npm run typecheck` 0, `npm run lint` 0, `npm run build` 0.
+- `npx vitest run`, each file alone, 0: `castleFolk` 8, `figuresView` 9, `finder` 7, `passages` 18, `m8` 11, `m6end` 4, `monuments` 8,
+  `photographs` 24.
+- On the tree before that merge, 0: `m8pilot` 1, `strangerFinishes8` 2, `archiveFind` 3, `strangerFinds8` 1, `m6` 32, `townsfolk` 10,
+  `peopleTown` 6, `streams` 4, `patrols` 5, `story` 16, `text` 6, `voices` 13, `filesFeet` 10, `bodies` 4, `survey` 44, `medals` 17,
+  `surveyPark` 2, `footing` 12, `cruiser` 15, `samCrew` 7, `market` 8, `moversPilot` 3, `folkBand` 8, `smoothTurns` 4, `weather` 16,
+  `coachair` 6, `jetsFiles` 16.
+- `npm run e2e -- --only budget`: see the end of this list.
+- The full `npm test` was not run, as briefed.
 
 ## New lines of text
 
