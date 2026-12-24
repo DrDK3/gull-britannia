@@ -1,6 +1,6 @@
 # Agent `enrich2`: additions to the street and the working town (O-98, parts C and D)
 
-Branch `agent/enrich2`, from `lead/b10` at `5d55844`, with `e655f16` merged. Research, sources, and what is certain, estimated or remembered: `docs/1967/additions-street.md` (16 candidates; the churns and the pigeons are part of the lorry's load).
+Branch `agent/enrich2`, from `lead/b10` at `5d55844`, with `lead/b10` merged twice, last at `a3bb87b`. Research, sources, and what is certain, estimated or remembered: `docs/1967/additions-street.md` (16 candidates; the churns and the pigeons are part of the lorry's load).
 
 ## What was built
 
@@ -34,16 +34,16 @@ For the guide's note: `ADDITION_FOLK` is now 66 (23 and 43), and the places abov
 | What | Result |
 | --- | --- |
 | `npm run typecheck`, `npm run lint`, `npm run build` | exit 0 each, on the last tree |
-| `additions` (extended), `additionsStreet` (new, 9 tests) | pass |
+| `additions` (extended), `additionsStreet` (new, 9 tests), `signsFit` | pass |
 | `listed`, `kingswearHall`, `tests/fabric/sunken`, `tests/fabric/facadeAudit` | pass |
 | `solids`, `townsfolk`, `peopleTown`, `streams` | pass |
 | `tankPatrol` | pass, 11 (14 minutes) |
 | `trains`, `platformFolk`, `kingswear3`, `kingswear4`, `battery`, `surveyPark`, `kommandatura`, `permits`, `lookouts`, `folkBand`, `motors`, `people`, `tests/green/placeGreen` | pass |
-| browser suite `budget`, both presets, before and after | 35 of 35, twice |
+| browser suite `budget`, both presets, before and after | 35 of 35 each time |
 | browser suite `gate` | pass; vertices before the title 7.45 M of 7.73 M |
 | full `npm test`, the other browser suites, Files flown | not run here |
 
-Each test file was run alone. The lorry was moved once more (3.9 m, off the end of a siding) after `peopleTown`, `townsfolk`, `streams`, `solids`, `kingswear3`, `kingswear4` and the last `budget` run; its own tests, `trains` and `platformFolk` were run again after that.
+Each test file was run alone. After the lorry's last move and the merge of the signs' round (`a3bb87b`): type check, lint, build, both additions tests, `signsFit`, `townsfolk`, `peopleTown`, `streams`, `solids`, `trains`, `platformFolk` and `budget` were run again. `tankPatrol`, the four town-building tests, `gate`, `kingswear3`, `kingswear4` and the rest of the list above were not.
 
 Budget, millions of triangles a frame, before the first of the six and after the last:
 
@@ -51,7 +51,7 @@ Budget, millions of triangles a frame, before the first of the six and after the
 | --- | --- | --- | --- | --- | --- | --- |
 | Town roofs | 3.54 | 3.55 | 3.65 | 8.60 | 8.62 | 8.80 |
 | Lower ferry | 4.11 | 4.12 | 4.15 | 8.57 | 8.60 | 8.75 |
-| File 1's opening | 4.06 | 4.07 | 4.20 | 11.47 | 11.50 | 11.65 |
+| File 1's opening | 4.06 | 4.07 | 4.20 | 11.47 | 11.51 | 11.65 |
 | File 6's opening | 3.91 | 3.92 | 4.05 | 13.57 | 13.60 | 13.90 |
 
 Draw calls went up by 2 to 5 on Smooth and by 13 to 20 on Balanced. No cap was raised.
@@ -74,6 +74,7 @@ Draw calls went up by 2 to 5 on Smooth and by 13 to 20 on Balanced. No cap was r
 ## What is still wrong, and what was not reached
 
 - Not solid until the bake (above).
+- My words are strokes on a model's skin, so `signsFit` does not see them; `additionsStreet` holds eight of them to their boards.
 - Nothing moves. The puppets hold one pose, the roller and the boiler give no smoke or steam, and the brazier does not flicker.
 - Nothing can be stolen or scored: the sausages, the cups and the bust are drawing and stone.
 - The kvass board and the lorry's side lose their words beyond 25 to 28 m, where the far shape takes over.
