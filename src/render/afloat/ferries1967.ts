@@ -57,7 +57,9 @@ function shellAt(h: Pick<Hull, 'along'>, t: number, y: number, side: number): TH
 }
 
 /** How far a name stands off the planking it is painted on (m): enough not to flicker, too little to see. */
-const NAME_OFF = 0.012;
+const NAME_OFF = 0.02;
+/** Rows of quads up a name's strip. */
+const ROWS = 4;
 
 /**
  * A vessel's name in letters on both sides of her hull at z (her bow, as is usual), `drop` below the sheer there:
@@ -87,17 +89,20 @@ export function nameStrip(h: Pick<Hull, 'sheer' | 'along' | 'length'>, z: number
     const zz = z - width / 2 + width * f;
     const t = Math.min(0.995, Math.max(0.005, (zz + h.length / 2) / h.length));
     const mid = h.sheer(zz) - drop;
-    for (const v of [0, 1]) {
+    // Gull Britannia: (ships) five points up it, not two: her side is round, and stood through a strip drawn straight across it.
+    for (let r = 0; r <= ROWS; r++) {
+      const v = r / ROWS;
       const p = shellAt(h, t, mid + (v - 0.5) * height, side);
       pos.push(p.x + side * NAME_OFF, p.y, p.z);
       // Left to right as read: towards the bow (-z) on starboard, aft on port.
       uv.push(side > 0 ? 1 - f : f, v);
     }
-    if (i < segs) {
-      const a = i * 2;
+    if (i < segs) for (let r = 0; r < ROWS; r++) {
+      const a = i * (ROWS + 1) + r;
+      const b = a + ROWS + 1;
       // Facing outboard.
-      if (side > 0) idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-      else idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+      if (side > 0) idx.push(a, a + 1, b, a + 1, b + 1, b);
+      else idx.push(a, b, a + 1, a + 1, b, b + 1);
     }
   }
   const geo = new THREE.BufferGeometry();
