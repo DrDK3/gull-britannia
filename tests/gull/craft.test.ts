@@ -13,6 +13,7 @@ import { VARIANTS_1967 } from '../../src/render/afloat/fleet1967';
 import { FLOTILLA } from '../../src/gull/game/flotilla';
 import { flotillaModel } from '../../src/render/afloat/patrol1967';
 import { STEM_HEAD, STEM_HEADS_67, buoyLineMatrix, lineFast } from '../../src/render/afloat/mooringLines';
+import { looseClusters } from './looseParts';
 
 const tris = (g: THREE.BufferGeometry) => (g.index ? g.index.count : g.getAttribute('position').count) / 3;
 
@@ -55,6 +56,33 @@ describe('craft: vehicles', () => {
       expect(drawn.min.z, v.id).toBeGreaterThan(b.min.z - 0.15);
       expect(drawn.max.z, v.id).toBeLessThan(b.max.z + 0.15);
     }
+  });
+});
+
+describe('craft: nothing of a vehicle hangs in the air (review 10)', () => {
+  // The combination's sidecar is nine loose boxes: it is to be redrawn whole (the review's "short" list), not patched.
+  const NOT_YET: string[] = ['combo'];
+
+  it('as drawn, every piece of every vehicle is within 5 cm of the rest of it or stands on the ground', () => {
+    const hanging: string[] = [];
+    for (const v of VEHICLES) {
+      if (NOT_YET.includes(v.id)) continue;
+      const loose = looseClusters(vehicleParts(v.id, false, false, 'draw').map((q) => q.geo), 0.05);
+      for (const l of loose) hanging.push(`${v.id}: ${l.tris} triangles at (${l.at.join()}), ${l.size.join(' x ')} m`);
+    }
+    // Before: mirrors 5 to 12 cm off the cabs of the garrison's lorries and all three buses, the lorries' cab steps,
+    // exhausts, towing hooks and rear plates, the wireless lorry's ladder, the float's plate, the double-decker's.
+    expect(hanging).toEqual([]);
+  });
+
+  it('the measure knows a piece in the air when it sees one', () => {
+    const body = new THREE.BoxGeometry(1, 1, 2).translate(0, 0.5, 0);
+    const on = new THREE.BoxGeometry(0.1, 0.1, 0.1).translate(0.56, 0.8, 0);
+    const off = new THREE.BoxGeometry(0.1, 0.1, 0.1).translate(0.75, 0.8, 0);
+    expect(looseClusters([body, on])).toEqual([]);
+    const loose = looseClusters([body, off]);
+    expect(loose.length).toBe(1);
+    expect(loose[0]!.at[0]).toBeCloseTo(0.75, 2);
   });
 });
 

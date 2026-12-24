@@ -827,6 +827,12 @@ function lorryForm(k: Kit, coal: boolean): void {
     k.cyl('black', 0.22, 0.22, 0.8, 'z', W / 2 - 0.42, 0.76, cabL + 0.75, 12);
     k.box('trim', 0.4, 0.36, 0.5, -(W / 2 - 0.42), 0.76, cabL + 0.75);
     k.cyl('black', 0.04, 0.04, 1.4, 'z', -0.3, 0.5, cabL + 1.4, 6);
+    // Gull Britannia: (review 10) the pipe comes down from the engine and hangs from the second cross-member (it lay
+    // under the chassis in the air).
+    k.as('draw', () => {
+      k.strut('black', cabL + 0.72, 0.5, cabL + 0.3, 0.8, 0.06, 0.06, -0.3);
+      k.box('black', 0.02, 0.3, 0.03, -0.3, 0.63, cabL + 0.3 + (k.L - cabL - 0.5) / 3);
+    });
   }
   // The bed on its bearers, the headboard, drop sides of planks with their hinges and catches.
   const bedL = k.L - cabL - 0.15;
@@ -937,7 +943,9 @@ function milkFloat(k: Kit): void {
   k.axle(0.55, r, W - 0.16, 0.14, false);
   k.axle(2.65, r, W - 0.16, 0.14, false);
   k.plate(-0.03, 0.62, true, 0.4, 0.1, 5);
-  k.plate(k.L + 0.03, 0.62, false, 0.36, 0.1, 5);
+  // Gull Britannia: (review 10) as drawn the rear plate is on the deck's end (it stood 7 cm behind and above it).
+  k.as('measure', () => k.plate(k.L + 0.03, 0.62, false, 0.36, 0.1, 5));
+  k.as('draw', () => k.plate(k.L - 0.04, 0.52, false, 0.36, 0.1, 5));
 }
 
 /**
@@ -1016,10 +1024,44 @@ function busGear(k: Kit, o: { front: number; rear: number; r: number; screenZ: n
   });
 }
 
+/**
+ * Gull Britannia: (review 10) how far it is from a point of the model (z from the nose) to what is drawn so far, across,
+ * up or towards the tail, or null if nothing is within `max`: for an arm or a hanger that must reach the body, wherever the skin is.
+ * Only the first `upTo` parts are looked at (the body, not the fitting that asks).
+ */
+function reachOf(k: Kit, upTo: number, x: number, y: number, zNose: number, dir: 'x+' | 'x-' | 'y+' | 'z+', max: number): number | null {
+  const probe = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  const d = dir === 'x+' ? [1, 0, 0] : dir === 'x-' ? [-1, 0, 0] : dir === 'y+' ? [0, 1, 0] : [0, 0, 1];
+  const ray = new THREE.Raycaster(new THREE.Vector3(x, y, zNose - k.L / 2), new THREE.Vector3(d[0], d[1], d[2]), 0, max);
+  const hit = ray.intersectObjects(k.parts.slice(0, upTo).filter((q) => q.use !== 'measure').map((q) => new THREE.Mesh(q.geo, probe)))[0];
+  probe.dispose();
+  return hit ? hit.distance : null;
+}
+
 function busLoose(k: Kit, o: { screenZ: number; screenY: number; rain?: number; vents?: { y: number; z0: number; z1: number; n: number } }): void {
   const W = k.W;
+  const body = k.parts.length;
   for (const sx of [-1, 1]) {
     k.strut('black', o.screenZ + 0.05, o.screenY + 0.55, o.screenZ - 0.25, o.screenY + 0.75, 0.025, 0.025, sx * (W / 2 + 0.05));
+    // Gull Britannia: (review 10) the arm's foot is on the body (it stood off it, in the air): in to the side where the
+    // side is beside it; else to the front corner behind it (a raked screen); else up to the canopy over it (a
+    // half-cab's near side, over the bonnet).
+    const x = sx * (W / 2 + 0.05);
+    const y = o.screenY + 0.55;
+    const z = o.screenZ + 0.05;
+    const side = reachOf(k, body, x, y, z, sx > 0 ? 'x-' : 'x+', 0.3);
+    if (side !== null) k.box('black', side + 0.03, 0.025, 0.025, x - (sx * (side + 0.03)) / 2, y, z);
+    else {
+      const xi = sx * (W / 2 - 0.06);
+      k.box('black', 0.135, 0.025, 0.025, (x + xi) / 2, y, z);
+      const back = reachOf(k, body, xi, y, z, 'z+', 0.6);
+      const up = back === null ? reachOf(k, body, xi, y, z + 0.15, 'y+', 1.6) : null;
+      if (back !== null) k.box('black', 0.025, 0.025, back + 0.03, xi, y, z + (back + 0.03) / 2);
+      else if (up !== null) {
+        k.box('black', 0.025, 0.025, 0.175, xi, y, z + 0.075);
+        k.box('black', 0.025, up + 0.03, 0.025, xi, y + (up + 0.03) / 2, z + 0.15);
+      }
+    }
     k.box('black', 0.025, 0.4, 0.025, sx * (W / 2 + 0.06), o.screenY + 0.55, o.screenZ - 0.25);
     k.box('black', 0.13, 0.3, 0.04, sx * (W / 2 + 0.08), o.screenY + 0.5, o.screenZ - 0.27);
     k.box('glass', 0.1, 0.25, 0.01, sx * (W / 2 + 0.08), o.screenY + 0.5, o.screenZ - 0.245);
@@ -1652,6 +1694,8 @@ function zilFront(k: Kit, num: string): void {
   k.strut('body', Z.cab0 + 0.005, 1.76, Z.cab0 + 0.1, 2.26, 0.07, 0.05, 0);
   k.pair('glass', 0.02, 0.44, 0.5, Z.cabW / 2 + 0.002, 2.0, Z.cab0 + 0.55);
   k.pair('black', 0.26, 0.05, 0.42, W / 2 - 0.2, 0.86, Z.cab0 + 0.5);
+  // Gull Britannia: (review 10) each step on two straps from the cab's floor (it hung under the door in the air).
+  if (!k.far) k.as('draw', () => { for (const dz of [-0.17, 0.17]) k.pair('black', 0.03, 0.12, 0.03, W / 2 - 0.3, 0.91, Z.cab0 + 0.5 + dz); });
   for (const sx of [-1, 1]) {
     doorNumber(k, num, sx, Z.cabW / 2 + 0.003, 1.42, Z.cab0 + 0.52, 0.24);
     doorLozenge(k, sx, Z.cabW / 2 + 0.003, 1.42, Z.cab0 + 0.9, 0.09);
@@ -1662,6 +1706,8 @@ function zilFront(k: Kit, num: string): void {
     for (const sx of [-1, 1]) {
       k.strut('black', Z.cab0 + 0.1, 1.9, Z.cab0 - 0.05, 2.05, 0.02, 0.02, sx * (Z.cabW / 2 + 0.12));
       k.box('black', 0.03, 0.18, 0.12, sx * (Z.cabW / 2 + 0.16), 2.08, Z.cab0 - 0.06);
+      // Gull Britannia: (review 10) the arm's foot is on the cab's pillar (the arm stood 12 cm off it, in the air).
+      k.as('draw', () => k.box('black', 0.17, 0.02, 0.02, sx * (Z.cabW / 2 + 0.055), 1.9, Z.cab0 + 0.1));
     }
     k.plate(0.0, 0.78, true, 0.5, 0.11, 6);
     // Gull Britannia: (coachwork) the two towing hooks on the bumper, the convoy's blackout lamp on the left wing (a
@@ -1706,7 +1752,9 @@ function cargoBed(k: Kit, z0: number, floor: number, side: number): void {
         k.pair('body', 0.03, side * 0.9, 0.05, W / 2 - 0.006, floor + side * 0.5, z);
       }
       for (const sx of [-1, 1]) k.strut('black', L - 0.02, floor + side - 0.04, L - 0.06, floor + side + 0.18, 0.015, 0.015, sx * (W / 2 - 0.05));
-      k.box('black', 0.1, 0.12, 0.14, 0, floor - 0.32, L + 0.03);
+      // Gull Britannia: (review 10) the hook is on a bar from the chassis' end, under the number plate (it hung in the
+      // air behind the frame, through the plate's middle).
+      k.box('black', 0.1, 0.12, 0.36, 0, floor - 0.45, L - 0.06);
     });
   }
 }
@@ -1792,8 +1840,19 @@ function zilBox(k: Kit): void {
   k.cyl('body', 0.05, 0.05, 3.2, 'z', 0.7, 3.24, 4.9, 8);
   for (const z of [3.4, 6.4]) k.box('black', 0.12, 0.1, 0.08, 0.7, 3.2, z);
   if (!k.far) {
-    for (let i = 0; i < 5; i++) k.box('black', 0.45, 0.03, 0.04, -0.4, 0.95 + i * 0.12, L + 0.12);
-    k.pair('black', 0.03, 0.62, 0.04, 0.2, 1.17, L + 0.12);
+    // Gull Britannia: (review 10) the ladder as measured stays (the solid's tail); as drawn it has both rails beside its
+    // rungs and two hooks on the door's sill (one rail stood alone, and all of it 8 cm behind the door in the air).
+    k.as('measure', () => {
+      for (let i = 0; i < 5; i++) k.box('black', 0.45, 0.03, 0.04, -0.4, 0.95 + i * 0.12, L + 0.12);
+      k.pair('black', 0.03, 0.62, 0.04, 0.2, 1.17, L + 0.12);
+    });
+    k.as('draw', () => {
+      for (let i = 0; i < 5; i++) k.box('black', 0.42, 0.03, 0.04, -0.4, 0.95 + i * 0.12, L + 0.1);
+      for (const x of [-0.61, -0.19]) {
+        k.box('black', 0.03, 0.72, 0.04, x, 1.22, L + 0.1);
+        k.box('black', 0.03, 0.03, 0.14, x, 1.56, L + 0.05);
+      }
+    });
     for (const sx of [-1, 1]) doorLozenge(k, sx, W / 2 + 0.003, 2.45, 4.7, 0.16);
     k.cyl('black', 0.03, 0.03, 0.25, 'y', -0.8, 3.27, 3.5, 6);
     // Gull Britannia: (coachwork) the back door's three hinges, its handle and lock, the aerial's insulated base, the
@@ -1840,6 +1899,7 @@ function gaz66(k: Kit): void {
     for (const sx of [-1, 1]) {
       k.strut('black', 0.3, 2.0, 0.12, 2.1, 0.02, 0.02, sx * (cabW / 2 + 0.1));
       k.box('black', 0.03, 0.2, 0.12, sx * (cabW / 2 + 0.14), 2.12, 0.1);
+      k.as('draw', () => k.box('black', 0.15, 0.02, 0.02, sx * (cabW / 2 + 0.045), 2.0, 0.3));
     }
     k.plate(-0.13, 0.74, true, 0.5, 0.11, 6);
     k.plate(L + 0.02, 1.1, false, 0.36, 0.11, 5);
@@ -1929,14 +1989,17 @@ const BUILD: Record<VehicleId, (k: Kit) => void> = {
 const TAIL_SEAT_M = 0.4;
 /** How far over a rear lamp a bed or a body may be for the lamp to hang from it (m). */
 const TAIL_HANG_M = 0.7;
+/** A number plate this far from everything behind it is in the air (m): the review's own measure. */
+const PLATE_LOOSE_M = 0.05;
 
 /**
  * Gull Britannia: (review 10, B-6) a rear lamp is on something. The builders put each at the vehicle's overall tail,
  * where a lofted body's skin is 3 to 29 cm further forward (a rounded wing, a tail that tapers in plan) and a lorry
  * has only air under its bed: near to, the lamps hung behind the cars. As drawn, each lamp is seated on the skin ahead
  * of it, with any chrome ring it wears; where nothing is ahead within TAIL_SEAT_M (a lorry's, under its bed) it gets
- * a back plate on a hanger from what is over it. The measured shape keeps every lamp where it was (Part.use), so no
- * solid moves and nothing is baked again.
+ * a back plate on a hanger from what is over it. A number plate more than PLATE_LOOSE_M from what is behind it is
+ * seated the same way, with its characters, or hung on two straps (a lorry's, under its tailboard). The measured shape
+ * keeps every lamp and plate where it was (Part.use), so no measured solid moves.
  */
 function seatTails(k: Kit): void {
   const drawn = (q: Part) => q.use !== 'measure';
@@ -1986,6 +2049,38 @@ function seatTails(k: Kit): void {
       k.box('black', size.x + 0.04, size.y + 0.04, 0.014, c.x, c.y, z0 - 0.005);
       k.box('black', 0.03, over.point.y - c.y + 0.01, 0.014, c.x, (over.point.y + c.y) / 2, z0 - 0.005);
     });
+  }
+  // The number plates. What is behind one may be chrome (a bumper), but not its own characters.
+  const m = k.parts.length;
+  const solid = k.parts.map((q, j) => ({ q, j })).filter(({ q }) => drawn(q) && q.role !== 'tail' && q.role !== 'light' && q.role !== 'plate');
+  for (let i = 0; i < m; i++) {
+    const plate = k.parts[i]!;
+    if (plate.role !== 'plate' || !drawn(plate)) continue;
+    const b = boxOf(plate); b.getCenter(c); b.getSize(size);
+    const front = c.z < 0;
+    const reach = b.clone().expandByScalar(0.03);
+    const marks: number[] = [];
+    for (let j = 0; j < m; j++) { const ch = k.parts[j]!; if (j !== i && ch.role === 'chrome' && drawn(ch) && reach.intersectsBox(boxOf(ch))) marks.push(j); }
+    const behind = solid.filter(({ j }) => !marks.includes(j)).map(({ q }) => new THREE.Mesh(q.geo, probe));
+    ray.set(new THREE.Vector3(c.x, c.y, front ? b.min.z - 3 : b.max.z + 3), new THREE.Vector3(0, 0, front ? 1 : -1));
+    const hit = ray.intersectObjects(behind)[0];
+    const gap = hit ? (front ? hit.point.z - b.max.z : b.min.z - hit.point.z) : Infinity;
+    if (gap <= PLATE_LOOSE_M) continue;
+    if (gap <= TAIL_SEAT_M) {
+      const dz = (front ? 1 : -1) * (gap + 0.005);
+      for (const j of marks) move(j, dz);
+      move(i, dz);
+      continue;
+    }
+    if (front) continue;
+    ray.set(new THREE.Vector3(c.x, b.max.y - 0.005, c.z), new THREE.Vector3(0, 1, 0));
+    const over = ray.intersectObjects(behind)[0];
+    if (!over || over.distance > TAIL_HANG_M) continue;
+    const top = b.max.y;
+    const cx = c.x;
+    const wide = size.x;
+    const z0 = b.min.z + k.L / 2;
+    k.as('draw', () => { for (const sx of [-1, 1]) k.box('black', 0.03, over.point.y - top + 0.03, 0.014, cx + sx * wide * 0.3, (over.point.y + top) / 2, z0 - 0.005); });
   }
   probe.dispose();
 }
