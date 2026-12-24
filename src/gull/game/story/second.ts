@@ -45,6 +45,18 @@ const M1_SECOND: SecondSitting = {
     planLoudAir: 'Both backs are turned, but they will hear the mug. {land} on the table, {interact} twice, and go.',
     planGo: 'Nobody is in earshot. {flap} off, {land} on the table, {interact} twice: the mug, then the dispatch.',
     planGoAir: 'Nobody is in earshot. {land} on the table, {interact} twice: the mug, then the dispatch.',
+    // (play10, B-23) A paper out of the beak and lying somewhere, once nobody is after the gull; and the long ways back.
+    stray: 'The %thing% is lying at the marker. {flap} off, {land} beside it, then {interact}.',
+    strayAir: 'The %thing% is lying at the marker. Hold {land} beside it, then {interact}.',
+    strayEyed: 'One of them is looking at the %thing%. {flap} off, and {land} at the marker: the fort’s wall.',
+    strayEyedAir: 'One of them is looking at the %thing%. Hold {land} at the marker, the fort’s wall, and wait there.',
+    strayEyedWait: 'One of them is looking at the %thing%. Wait until he looks away.',
+    wayDispatch: 'The dispatch is still on its table. {flap} off, and back to the cove, at the marker.',
+    wayDispatchAir: 'The dispatch is still on its table. Back to the cove: fly to the marker.',
+    wayCarbon: 'The carbon is still beside the courier. {flap} off, and {land} at the marker, up the lane.',
+    wayCarbonAir: 'The carbon is still beside the courier. Hold {land} at the marker, up the lane.',
+    wayLunch: 'Both papers are in. Lunch is still an order. {flap} off, and {land} at the marker: Mrs Pascoe’s sill.',
+    wayLunchAir: 'Both papers are in. Lunch is still an order. Hold {land} at the marker: Mrs Pascoe’s sill.',
   },
   radio: [
     {

@@ -396,7 +396,7 @@ export function theList(seed = 7): Flight {
   // Round over the quay north of the steps and out over the basin, to come back at the bollard from the west.
   p.cruiseTo(v3(-281, 401, 7), 3, 10, 7);
   p.cruiseTo(v3(-303, 392, 7.5), 3, 10, 7.5);
-  const got = p.glideSnatch(/Snatch annex a/, () => L.pos, Math.PI / 2);
+  const got = p.glideSnatch(/Snatch Annex A/, () => L.pos, Math.PI / 2);
   p.note(`list: ${got && m.beak === L}; spotted ${m.stats.spotted}; questions ${m.stats.questions}`);
   p.cruiseTo(v3(M3.river.e, M3.river.n, 4), 2, 15, 3);
   p.note(`over the river: ${m.world.isWater(p.g.pos.e, p.g.pos.n)} at ${p.g.pos.e.toFixed(1)},${p.g.pos.n.toFixed(1)},${p.g.pos.h.toFixed(1)}; beak ${m.beak?.kind}; prompt ${m.prompt()}`);
