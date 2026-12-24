@@ -54,7 +54,7 @@ describe('the street’s additions', () => {
       const pts = MINE.flatMap((id) => [...over(id, 0)].map((p) => [id, ...p] as const));
       for (const [id, e, n] of pts) {
         const at = `${id} at (${e.toFixed(1)}, ${n.toFixed(1)})`;
-        expect(s.tankSweep(e, n, 0.6), `${at}: the tank`).toBe(false);
+        expect(s['tankSweep'](e, n, 0.6), `${at}: the tank`).toBe(false);
         expect(g.beds.some((b) => onBed(b, e, n)), `${at}: a flower bed`).toBe(false);
         for (const p of g.palms) expect(Math.hypot(p.e - e, p.n - n), `${at}: a palm`).toBeGreaterThan(0.8);
         for (const [file, areas] of Object.entries(FILE_GROUND)) for (const a of areas) expect(Math.hypot(a.e - e, a.n - n), `${at}: ${file}'s ground`).toBeGreaterThan(a.r);
