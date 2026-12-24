@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CSM } from 'three/addons/csm/CSM.js';
+import * as csmShader from 'three/addons/csm/CSMShader.js';
 import { shadowCullFrame } from './shadowCull';
 
 /**
@@ -44,6 +45,42 @@ export function shadowQuality(renderer: THREE.WebGLRenderer, preferred?: ShadowQ
 }
 
 const MAX_FAR = 1100;
+
+/** Gull Britannia (agent shine): the line three.js's chunk and the cascades' copy of it share, just before the lights. */
+const BEFORE_LIGHTS = 'IncidentLight directLight;';
+
+/**
+ * Gull Britannia (agent shine): what lets a surface shine, taken from three.js's own `lights_fragment_begin`. three.js
+ * 0.186 works out there `material.dfg` (how much light a surface of this roughness mirrors at this angle) and
+ * `material.multiScatteringCompensation`, and multiplies every mirror of the sky and every glint of the sun by them. The
+ * CSM addon puts its own older copy of the chunk in its place, without those lines: left at nothing, they took the shine
+ * off all the glass, chrome, varnish and wet stone of the town on Balanced and Ultra, while Smooth, which has no cascades,
+ * had it. The lines are read from three.js and not written out here, so a new three.js brings its own; if they cannot be
+ * found it says so at once (tests/gull/cascadeShine.test.ts), and does not leave the town dull.
+ */
+export function shineLines(chunk: string): string {
+  const end = chunk.indexOf(BEFORE_LIGHTS);
+  const start = chunk.lastIndexOf('#ifdef STANDARD', end);
+  const lines = start < 0 ? '' : chunk.slice(start, end);
+  const opened = lines.match(/^\s*#if/gm)?.length ?? 0;
+  const closed = lines.match(/^\s*#endif/gm)?.length ?? 0;
+  if (!lines.includes('material.dfg =') || !lines.includes('material.multiScatteringCompensation =') || opened !== closed) {
+    throw new Error('sunlight.ts: three.js lights_fragment_begin chunk changed');
+  }
+  return lines;
+}
+
+/** Gull Britannia (agent shine): the cascades' chunk with those lines in it, once (as it is, if it has its own). */
+export function withShine(cascades: string, lines: string): string {
+  if (cascades.includes('material.dfg =')) return cascades;
+  if (cascades.split(BEFORE_LIGHTS).length !== 2) throw new Error('sunlight.ts: the CSM addon’s lights_fragment_begin chunk changed');
+  return cascades.replace(BEFORE_LIGHTS, () => `${lines}${BEFORE_LIGHTS}`);
+}
+
+// (Before any CSM is made: making one puts CSMShader's chunk in ShaderChunk, where three.js's own is read from.)
+// (@types/three declares CSMShader as a type only; it is the object the addon takes its chunks from.)
+const { CSMShader } = csmShader as unknown as { CSMShader: { lights_fragment_begin: string } };
+CSMShader.lights_fragment_begin = withShine(CSMShader.lights_fragment_begin, shineLines(THREE.ShaderChunk.lights_fragment_begin));
 
 type Hook = THREE.Material['onBeforeCompile'];
 
@@ -123,11 +160,16 @@ export class SunLight {
   set(dir: THREE.Vector3, intensity: number, colour: THREE.Color): void {
     this.direction.copy(dir).normalize();
     if (this.csm) this.csm.lightDirection.copy(this.direction).negate();
-    for (const l of this.lights) {
-      l.intensity = intensity;
+    const casts = intensity > 0.3;
+    this.lights.forEach((l, i) => {
+      // Gull Britannia (agent shine): the cascades are one sun in three shadow maps, and their chunk gives each depth its
+      // own cascade's light only while they cast. With no shadow it adds up every light there is, so the last of a setting
+      // sun lit Balanced and Ultra three times over (and leapt up as it sank past 0.3), glints and all: then the first
+      // light is the sun and the others are out.
+      l.intensity = casts || i === 0 ? intensity : 0;
       l.color.copy(colour);
-      l.castShadow = intensity > 0.3;
-    }
+      l.castShadow = casts;
+    });
   }
 
   /** Each frame, before drawing: move the shadows with the view (and the boat). */
