@@ -110,18 +110,18 @@ const OPT_ARMED = 4;
 // shoulders fall from the neck to the top of the sleeve, whose own egg-shaped cap (bodyShape.ts limb) closes the corner:
 // the trunk's half width there is short of the arm's outside, so nothing stands proud of it in any act.
 const SHOULDERS: readonly Section[] = [
-  [1.375, 0.178, 0.094, 0.094, 0.002],
-  [1.41, 0.177, 0.077, 0.081, 0.004],
-  [1.43, 0.164, 0.066, 0.072, 0.006],
-  [1.447, 0.13, 0.058, 0.065, 0.008],
+  [1.375, 0.188, 0.094, 0.094, 0.002],
+  [1.41, 0.203, 0.077, 0.081, 0.004],
+  [1.43, 0.172, 0.066, 0.072, 0.006],
+  [1.447, 0.132, 0.058, 0.065, 0.008],
   [1.464, 0.092, 0.052, 0.061, 0.009],
   [1.477, 0.066, 0.05, 0.058, 0.01],
 ];
 const WOMANS_SHOULDERS: readonly Section[] = [
-  [1.375, 0.17, 0.092, 0.088, 0.002],
-  [1.41, 0.164, 0.074, 0.077, 0.004],
-  [1.43, 0.154, 0.062, 0.068, 0.006],
-  [1.447, 0.123, 0.055, 0.062, 0.008],
+  [1.375, 0.18, 0.092, 0.088, 0.002],
+  [1.41, 0.193, 0.074, 0.077, 0.004],
+  [1.43, 0.164, 0.062, 0.068, 0.006],
+  [1.447, 0.126, 0.055, 0.062, 0.008],
   [1.464, 0.088, 0.05, 0.057, 0.009],
   [1.477, 0.06, 0.047, 0.054, 0.01],
 ];
@@ -167,7 +167,13 @@ export function personPartsGeometry(variant = 0, lookOf?: number, fine = false):
     // The knee is a ball in both its halves, so a bent one shows no gap; a trouser's hem is turned in over the shoe.
     const [hip, knee, ankle] = woman ? [0.066, 0.05, 0.035] : garrison ? [0.078, 0.058, 0.05] : [0.078, 0.06, 0.053];
     const mid = garrison ? 0.088 : (hip + knee) / 2 + 0.004;
-    add(limb(x, P.hipY, fine ? [[P.hipY, hip, hip * 1.1], [0.74, hip * 0.98, hip * 1.08], [0.6, mid, mid * 1.05], [P.kneeY, knee, knee * 1.04]] : [[P.hipY, hip, hip * 1.1], [P.kneeY, knee, knee * 1.04]], leg, fine ? { cap: 2, foot: 2 } : {}), thigh, woman ? stocking : trousers, { role: woman ? undefined : legRole });
+    if (woman) {
+      // Striding, her thigh comes further forward than any skirt hangs: what comes through is the skirt's own cloth, as
+      // the cloth would lie over it, and her stocking begins at the knee.
+      const at = 0.535;
+      add(limb(x, P.hipY, fine ? [[P.hipY, hip, hip * 1.1], [0.7, hip * 0.98, hip * 1.08], [at, 0.057, 0.06]] : [[P.hipY, hip, hip * 1.1], [at, 0.056, 0.06]], leg, fine ? { cap: 2 } : {}), thigh, 0xffffff, { shirt: true });
+      add(limb(x, P.hipY, fine ? [[at + 0.012, 0.05, 0.053], [P.kneeY, knee, knee * 1.04]] : [[at, 0.054, 0.058], [P.kneeY, knee, knee * 1.04]], leg, fine ? { foot: 2 } : {}), thigh, stocking);
+    } else add(limb(x, P.hipY, fine ? [[P.hipY, hip, hip * 1.1], [0.74, hip * 0.98, hip * 1.08], [0.6, mid, mid * 1.05], [P.kneeY, knee, knee * 1.04]] : [[P.hipY, hip, hip * 1.1], [P.kneeY, knee, knee * 1.04]], leg, fine ? { cap: 2, foot: 2 } : {}), thigh, trousers, { role: legRole });
     const calf = woman ? 0.05 : garrison ? 0.06 : 0.058;
     if (garrison && fine) {
       // Tall black boots, their tops standing off the breeches.
@@ -199,7 +205,7 @@ export function personPartsGeometry(variant = 0, lookOf?: number, fine = false):
   const low = sections[0]![0];
   const heights = fine
     ? [low, ...sections.slice(1, -SHOULDERS.length).map((r) => r[0]), ...SHOULDERS.map((r) => r[0])]
-    : [low, 1.27, 1.375, 1.43, 1.477];
+    : [low, 1.27, 1.41, 1.433, 1.477];
   const skinned = trunkSkin(wrap(trunk, heights, round));
   const chest = frontFrame();
   // What is cut into it, in (x to the right seen from the front, height): each a convex outline.
