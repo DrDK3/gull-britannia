@@ -1,0 +1,698 @@
+import * as THREE from 'three';
+import { VMAT, place, type Hull, type Kit } from '../vessels';
+import { shade } from './fitOut';
+import { drum, faces, wire } from './warGear';
+
+/**
+ * Gull Britannia: (ships) what a ship is made of, for the larger vessels of June 1967 (lying1967.ts, m5props.ts): a
+ * shell lofted from her own lines (flare, a raked stem, a round counter or cruiser stern) with her plates on it, decks
+ * and bulwarks with their stays and freeing ports, walls with real openings, and the gear a ship works with. The owner,
+ * 24 December 2026: "Please improve graphic fidelity of larger ships on the river."
+ *
+ * All of it is for a `ship` kit (vessels.ts): one mesh, one draw. What a gull stands on is the outline she had when
+ * the grids were baked (`Kit.solid`), so everything here is laid to it: a deck, a hatch and a roof at the old height,
+ * a mast and a funnel in the old place.
+ */
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const P = VMAT.paint;
+const GLASS = 0x26343c;
+const DARK = 0x15181a;
+const IRON = 0x2b2d30;
+const BRASS = 0xb08d3e;
+const VARNISH = 0x7d4a22;
+const ROPE = 0xa8905f;
+
+const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const smooth = (a: number, b: number, v: number) => {
+  const t = clamp((v - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+/** A number from 0 to 1 that is always the same for the same place. */
+const hash = (a: number, b = 0) => {
+  const s = Math.sin(a * 127.1 + b * 311.7 + 0.37) * 43758.5453;
+  return s - Math.floor(s);
+};
+/** `a` with `k` of `b` in it. */
+export function mix(a: number, b: number, k: number): number {
+  const c = (n: number, s: number) => (n >> s) & 255;
+  let out = 0;
+  for (const s of [16, 8, 0]) out |= Math.round(c(a, s) + (c(b, s) - c(a, s)) * k) << s;
+  return out;
+}
+
+/** Triangles with a colour each, in one part. */
+class Painted {
+  private readonly pos: number[] = [];
+  private readonly nrm: number[] = [];
+  private readonly col: number[] = [];
+  private static readonly C = new THREE.Color();
+  tri(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, hex: number, n?: readonly [THREE.Vector3, THREE.Vector3, THREE.Vector3]): void {
+    const f = n ? undefined : b.clone().sub(a).cross(c.clone().sub(a)).normalize();
+    const k = Painted.C.setHex(hex, THREE.SRGBColorSpace);
+    [a, b, c].forEach((p, i) => {
+      const m = n ? n[i]! : f!;
+      this.pos.push(p.x, p.y, p.z);
+      this.nrm.push(m.x, m.y, m.z);
+      this.col.push(k.r, k.g, k.b);
+    });
+  }
+  quad(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, hex: number, n?: readonly THREE.Vector3[]): void {
+    this.tri(a, b, c, hex, n && [n[0]!, n[1]!, n[2]!]);
+    this.tri(a, c, d, hex, n && [n[0]!, n[2]!, n[3]!]);
+  }
+  into(kit: Kit, material: THREE.Material = P): void {
+    if (!this.pos.length) return;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nrm, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    kit.add(g, material);
+  }
+}
+
+// ------------------------------------------------------------------ the hull
+
+export interface Lines {
+  length: number;
+  beam: number;
+  /** The shell's upper edge at z: the bulwark's rail, the forecastle's (m over the waterline). */
+  top(z: number): number;
+  /** How deep she is drawn under the waterline (m): only what clear water shows. */
+  deep: number;
+  /** The share of her length over which the bow draws in; how full she is there at the rail and at the waterline (smaller is fuller). */
+  entry: number;
+  full: number;
+  fine: number;
+  /** The share of her length over which the stern draws in, and how square it is in plan (2 an ellipse, more squarer). */
+  run: number;
+  square: number;
+  /** How far the stem's foot is abaft its head, and the stern's foot forward of the rail there (m). */
+  rake: number;
+  counter: number;
+  /** Tumblehome or flare amidships: the rail's half-breadth over the waterline's (m). */
+  flare?: number;
+  /** Paint: under water, the boot-topping up to `boot` m, the topsides, and a line under the rail `line` m deep. */
+  bottom: number;
+  boot: [number, number];
+  side: number;
+  line?: [number, number];
+  /** How worn she is, 0 to 1: plates that differ, rust at the boot-topping. */
+  wear?: number;
+  stations?: number;
+  strakes?: number;
+}
+
+/** Loft a ship's shell and give back her measurements (as vessels.ts hull does, for the gear that goes on it). */
+export function shell(kit: Kit, l: Lines): Hull {
+  const L = l.length;
+  const B = l.beam / 2;
+  const zAt = (t: number) => -L / 2 + t * L;
+  const plan = (t: number, k: number): number => {
+    const f = t < l.entry ? Math.max(0.0, Math.sin((Math.PI / 2) * (t / l.entry))) ** k : 1;
+    const s = clamp((t - (1 - l.run)) / l.run);
+    return Math.max(0.035, f * (1 - s ** l.square) ** (1 / l.square));
+  };
+  const rail = (t: number) => B * plan(t, l.full);
+  const water = (t: number) => (B - (l.flare ?? 0)) * plan(t, l.fine) * (1 - 0.3 * smooth(1 - l.run * 1.3, 1, t));
+  const zOf = (t: number, y: number) => {
+    const f = clamp(y / l.top(zAt(t)), -0.6, 1);
+    let z = zAt(t);
+    if (t < 0.35) z += l.rake * (1 - f) ** 1.25 * (1 - t / 0.35) ** 2;
+    if (t > 0.8) z -= l.counter * (1 - f) ** 1.6 * ((t - 0.8) / 0.2) ** 2;
+    return z;
+  };
+  const point = (t: number, y: number, side: number): THREE.Vector3 => {
+    const H = l.top(zAt(t));
+    const w = water(t);
+    let x: number;
+    if (y < 0) x = w * Math.sqrt(Math.max(0, 1 - (y / (l.deep * 1.25)) ** 2));
+    else {
+      const p = 1 + 0.9 * (1 - smooth(0, l.entry, t));
+      x = w + (rail(t) - w) * clamp(y / H) ** p;
+    }
+    return V(side * x, y, zOf(t, y));
+  };
+  // Stations closer together at the ends, where she curves.
+  const N = l.stations ?? 26;
+  const ts = Array.from({ length: N + 1 }, (_, i) => {
+    const s = i / N;
+    return s + 0.62 * (Math.sin(2 * Math.PI * s) / (2 * Math.PI)) * -1;
+  });
+  const S = l.strakes ?? 5;
+  /** Heights of the rows at a station: under water, the boot-topping, the strakes up to the rail (or to the line). */
+  const rows = (t: number): number[] => {
+    const H = l.top(zAt(t));
+    const up = l.line ? H - l.line[1] : H;
+    const out = [-l.deep, -l.deep * 0.45, 0, l.boot[0]];
+    for (let k = 1; k <= S; k++) out.push(l.boot[0] + ((up - l.boot[0]) * k) / S);
+    if (l.line) out.push(H);
+    return out;
+  };
+  const R = rows(0).length;
+  const wear = l.wear ?? 0.5;
+  const RUST = 0x6b3a22;
+  const paint = (i: number, j: number): number => {
+    if (j < 2) return shade(l.bottom, 0.94 + 0.1 * hash(i, j));
+    if (j === 2) return mix(l.boot[1], 0x3c4a34, 0.12 + 0.25 * hash(i, 9) * wear);
+    if (l.line && j === R - 2) return l.line[0];
+    // A plate is two or three stations long, its butts shifted from strake to strake.
+    const plate = Math.floor((i + (j % 2) * 1.5) / 3);
+    const tone = shade(l.side, 1 + (hash(plate, j) - 0.45) * 0.34 * wear);
+    return mix(tone, RUST, wear * (j === 3 ? 0.1 + 0.16 * hash(i, 3) : 0.07 * hash(plate, j + 7)));
+  };
+  const out = new Painted();
+  for (const side of [-1, 1]) {
+    const grid = ts.map((t) => rows(t).map((y) => point(t, y, side)));
+    const normal = (i: number, j: number) => {
+      const a = grid[Math.max(0, i - 1)]![j]!;
+      const b = grid[Math.min(N, i + 1)]![j]!;
+      const c = grid[i]![Math.max(0, j - 1)]!;
+      const d = grid[i]![Math.min(R - 1, j + 1)]!;
+      const n = d.clone().sub(c).cross(b.clone().sub(a)).multiplyScalar(side);
+      return n.lengthSq() > 1e-10 ? n.normalize() : V(0, 0, i ? 1 : -1);
+    };
+    const ns = grid.map((r, i) => r.map((_, j) => normal(i, j)));
+    for (let i = 0; i < N; i++) for (let j = 0; j + 1 < R; j++) {
+      const q = [[i, j], [i, j + 1], [i + 1, j + 1], [i + 1, j]] as const;
+      const k = side > 0 ? q : ([q[0], q[3], q[2], q[1]] as const);
+      out.quad(grid[k[0][0]]![k[0][1]]!, grid[k[1][0]]![k[1][1]]!, grid[k[2][0]]![k[2][1]]!, grid[k[3][0]]![k[3][1]]!, paint(i, j), k.map(([a, b]) => ns[a]![b]!));
+    }
+  }
+  // The stem bar and the sternpost: the two sides meet a hand apart, closed by a flat.
+  for (const [i, dir] of [[0, -1], [N, 1]] as const) {
+    const ys = rows(ts[i]!);
+    for (let j = 0; j + 1 < R; j++) {
+      const [a, b, c, d] = [point(ts[i]!, ys[j]!, -1), point(ts[i]!, ys[j]!, 1), point(ts[i]!, ys[j + 1]!, 1), point(ts[i]!, ys[j + 1]!, -1)];
+      if (dir > 0) out.quad(a, b, c, d, paint(i, j));
+      else out.quad(b, a, d, c, paint(i, j));
+    }
+  }
+  out.into(kit);
+  const tOf = (z: number) => clamp((z + L / 2) / L);
+  const yAt = (t: number, u: number) => -l.deep + u * (l.top(zAt(t)) + l.deep);
+  return {
+    length: L,
+    sheer: (z) => l.top(z),
+    deck: (z) => l.top(z),
+    half: (z) => rail(tOf(z)),
+    deckHalf: (z) => rail(tOf(z)) - 0.06,
+    along: (u, side, o = 0, from = 0.02, to = 0.98, n = 12) =>
+      Array.from({ length: n + 1 }, (_, i) => {
+        const t = from + ((to - from) * i) / n;
+        const p = point(t, yAt(t, u), side);
+        p.x += side * o;
+        return p;
+      }),
+    sheerLine: (side, inset = 0, from = 0, to = 1) =>
+      Array.from({ length: 25 }, (_, i) => {
+        const t = from + ((to - from) * i) / 24;
+        const p = point(t, l.top(zAt(t)), side);
+        p.x = side * Math.max(0, Math.abs(p.x) - inset);
+        return p;
+      }),
+  };
+}
+
+/** The shell's half-breadth at height y and station z (m), and nothing where she is not. */
+export function halfAt(h: Hull, y: number, z: number): number {
+  const L = h.length;
+  const t = clamp((z + L / 2) / L);
+  let [lo, hi] = [0, 1];
+  for (let k = 0; k < 14; k++) {
+    const m = (lo + hi) / 2;
+    if (h.along(m, 1, 0, t, t, 1)[0]!.y < y) lo = m;
+    else hi = m;
+  }
+  return h.along((lo + hi) / 2, 1, 0, t, t, 1)[0]!.x;
+}
+
+/**
+ * A deck from z0 to z1 at height y(z) on her middle line, `camber` lower at the shell, out to the shell itself, in
+ * planks or plates of its own colours; and the bulwark's inside face from the deck to the rail with a capping on it.
+ */
+export function decking(kit: Kit, h: Hull, o: { z0: number; z1: number; y(z: number): number; camber?: number; colour: number; planks?: boolean; n?: number; inside?: number; cap?: number; top?(z: number): number }): void {
+  const n = o.n ?? 14;
+  const out = new Painted();
+  const camber = o.camber ?? 0.12;
+  const zs = Array.from({ length: n + 1 }, (_, i) => o.z0 + ((o.z1 - o.z0) * i) / n);
+  const edge = zs.map((z) => Math.max(0.03, halfAt(h, o.y(z) - camber, z) - 0.05));
+  const C = 6;
+  const at = (i: number, c: number) => {
+    const x = -1 + (2 * c) / C;
+    return V(x * edge[i]!, o.y(zs[i]!) - camber * x * x, zs[i]!);
+  };
+  for (let i = 0; i < n; i++) for (let c = 0; c < C; c++) {
+    const tone = o.planks ? 0.93 + 0.12 * hash(c, 4) + 0.03 * hash(i, c) : 0.92 + 0.15 * hash(Math.floor(i / 2) + 3, c);
+    out.quad(at(i, c), at(i + 1, c), at(i + 1, c + 1), at(i, c + 1), shade(o.colour, tone));
+  }
+  if (o.inside !== undefined) {
+    const top = o.top ?? ((z: number) => h.sheer(z));
+    for (const s of [-1, 1]) for (let i = 0; i < n; i++) {
+      const foot = (k: number) => V(s * edge[k]!, o.y(zs[k]!) - camber, zs[k]!);
+      const head = (k: number) => V(s * Math.max(0.02, halfAt(h, top(zs[k]!) - 0.01, zs[k]!) - 0.09), top(zs[k]!), zs[k]!);
+      const lip = (k: number) => V(s * (halfAt(h, top(zs[k]!) - 0.01, zs[k]!) + 0.05), top(zs[k]!) + 0.02, zs[k]!);
+      const [a, b, c, d] = [foot(i), foot(i + 1), head(i + 1), head(i)];
+      const col = shade(o.inside, 0.93 + 0.12 * hash(i, 21));
+      if (s > 0) out.quad(a, b, c, d, col);
+      else out.quad(a, d, c, b, col);
+      const cap = o.cap ?? shade(o.inside, 0.7);
+      if (s > 0) out.quad(d, c, lip(i + 1), lip(i), cap);
+      else out.quad(d, lip(i), lip(i + 1), c, cap);
+    }
+  }
+  out.into(kit);
+}
+
+/** The stays inside a bulwark (a bracket every `every` m) and, on the shell outside, the freeing ports with their bars. */
+export function bulwarkGear(kit: Kit, h: Hull, o: { z0: number; z1: number; y(z: number): number; every?: number; ports?: readonly number[]; colour: number }): void {
+  const every = o.every ?? 1.6;
+  for (let z = o.z0; z <= o.z1; z += every) for (const s of [-1, 1]) {
+    const y = o.y(z) - 0.1;
+    const top = h.sheer(z);
+    const x = halfAt(h, top - 0.02, z) - 0.09;
+    faces(kit, [[V(s * x, top, z), V(s * (x - 0.05), top, z), V(s * (x - 0.42), y, z), V(s * (x - 0.02), y, z)]], o.colour, true);
+  }
+  for (const z of o.ports ?? []) for (const s of [-1, 1]) {
+    const y = o.y(z) - 0.06;
+    const c = (yy: number, zz: number, k = 0.015) => V(s * (halfAt(h, yy, zz) + k), yy, zz);
+    faces(kit, [[c(y, z - 0.45), c(y, z + 0.45), c(y + 0.32, z + 0.45), c(y + 0.32, z - 0.45)]], 0x070809, true);
+    for (const d of [-0.15, 0.15]) wire(kit, c(y, z + d, 0.03), c(y + 0.32, z + d, 0.03), 0.015, IRON);
+    wire(kit, c(y + 0.34, z - 0.5, 0.03), c(y + 0.34, z + 0.5, 0.03), 0.02, IRON);
+  }
+}
+
+// ------------------------------------------------------------------ houses
+
+/** An opening in a wall: its middle `s` along it, its sill over the wall's foot, its size, and what is in it. */
+export interface Opening {
+  s: number;
+  sill: number;
+  w: number;
+  h: number;
+  /** `glass` a window a hand deep in its frame; `open` one that is seen through; `door` a shut door; `way` an open doorway. */
+  kind: 'glass' | 'open' | 'door' | 'way';
+  colour?: number;
+}
+
+/**
+ * A wall from a to b (plan points, x and z; its outside to the right hand going from a to b seen from above with the
+ * bow up), y0 to y1, with real openings: the reveals, the glass set back in them, and near to the frames. `inside`
+ * gives it an inner face too, for a wheelhouse one can see into.
+ */
+export function wall(kit: Kit, a: readonly [number, number], b: readonly [number, number], y0: number, y1: number, openings: readonly Opening[], colour: number, o: { deep?: number; inside?: number; frame?: number; lean?: number } = {}): void {
+  const dx = b[0] - a[0];
+  const dz = b[1] - a[1];
+  const l = Math.hypot(dx, dz);
+  const [ux, uz] = [dx / l, dz / l];
+  // Outward: the wall's run turned a quarter to the right (x starboard, z aft: seen from above, the bow up the page).
+  const [nx, nz] = [-uz, ux];
+  const deep = o.deep ?? 0.09;
+  const lean = o.lean ?? 0;
+  const at = (s: number, y: number, back = 0) => {
+    const k = back + lean * ((y - y0) / (y1 - y0));
+    return V(a[0] + ux * s - nx * k, y, a[1] + uz * s - nz * k);
+  };
+  const out = new Painted();
+  const glass: [THREE.Vector3[], number][] = [];
+  const face = (s0: number, s1: number, h0: number, h1: number) => {
+    if (s1 - s0 < 1e-3 || h1 - h0 < 1e-3) return;
+    out.quad(at(s0, h0), at(s1, h0), at(s1, h1), at(s0, h1), colour);
+    if (o.inside !== undefined) out.quad(at(s1, h0, deep), at(s0, h0, deep), at(s0, h1, deep), at(s1, h1, deep), o.inside);
+  };
+  let from = 0;
+  for (const w of [...openings].sort((p, q) => p.s - q.s)) {
+    const [s0, s1] = [w.s - w.w / 2, w.s + w.w / 2];
+    const [h0, h1] = [y0 + w.sill, y0 + w.sill + w.h];
+    face(from, s0, y0, y1);
+    face(s0, s1, y0, h0);
+    face(s0, s1, h1, y1);
+    from = s1;
+    const rim = w.kind === 'door' ? shade(colour, 0.8) : (o.frame ?? shade(colour, 0.86));
+    out.quad(at(s0, h0), at(s0, h0, deep), at(s0, h1, deep), at(s0, h1), rim);
+    out.quad(at(s1, h0, deep), at(s1, h0), at(s1, h1), at(s1, h1, deep), rim);
+    out.quad(at(s1, h0), at(s1, h0, deep), at(s0, h0, deep), at(s0, h0), shade(rim, 1.05));
+    out.quad(at(s0, h1), at(s0, h1, deep), at(s1, h1, deep), at(s1, h1), shade(rim, 0.7));
+    const back = [at(s0, h0, deep), at(s1, h0, deep), at(s1, h1, deep), at(s0, h1, deep)];
+    if (w.kind === 'glass') glass.push([back, w.colour ?? GLASS]);
+    else if (w.kind === 'door') out.quad(back[0]!, back[1]!, back[2]!, back[3]!, w.colour ?? VARNISH);
+  }
+  face(from, l, y0, y1);
+  out.into(kit);
+  for (const [q, c] of glass) faces(kit, [q], c, false, VMAT.glass);
+  // Near to: the frames round the lights, proud of the wall; a door's panels, clips and knob.
+  kit.drawing(() => {
+    const yaw = Math.atan2(-uz, ux);
+    const bar = (s: number, y: number, w: number, h: number, c: number, proud: number, m: THREE.Material = P) => {
+      const p = at(s, y, -proud / 2 + 0.005);
+      kit.add(new THREE.BoxGeometry(w, h, proud), m, c, place(p.x, p.y, p.z, yaw));
+    };
+    for (const w of openings) {
+      const c = o.frame ?? shade(colour, 0.8);
+      const mid = y0 + w.sill + w.h / 2;
+      for (const e of [-1, 1]) bar(w.s + e * (w.w / 2 + 0.03), mid, 0.06, w.h + 0.12, c, 0.05);
+      bar(w.s, mid + w.h / 2 + 0.03, w.w + 0.16, 0.06, c, 0.08);
+      bar(w.s, mid - w.h / 2 - 0.03, w.w + 0.16, 0.05, c, 0.09);
+      if (w.kind !== 'door') continue;
+      const d = w.colour ?? VARNISH;
+      for (const y of [0.27, 0.7]) {
+        const p = at(w.s, y0 + w.sill + w.h * y, deep - 0.012);
+        kit.add(new THREE.BoxGeometry(w.w * 0.62, w.h * (y < 0.5 ? 0.34 : 0.26), 0.03), y < 0.5 ? P : VMAT.glass, y < 0.5 ? shade(d, 0.8) : GLASS, place(p.x, p.y, p.z, yaw));
+      }
+      const k = at(w.s + w.w * 0.38, mid, deep - 0.05);
+      kit.add(new THREE.SphereGeometry(0.035, 6, 4), VMAT.gloss, BRASS, place(k.x, k.y, k.z));
+    }
+  });
+}
+
+/** Four walls about the middle line, z0 (forward) to z1, hw out each side: the sides alike (openings counted from forward), a front and a back (counted from port). */
+export function house(kit: Kit, o: { z0: number; z1: number; hw: number; y0: number; y1: number; colour: number; side?: readonly Opening[]; front?: readonly Opening[]; back?: readonly Opening[]; inside?: number; frame?: number; lean?: number; deep?: number }): void {
+  const w = { inside: o.inside, frame: o.frame, deep: o.deep };
+  const l = o.z1 - o.z0;
+  const flip = (a: readonly Opening[] = [], len: number) => a.map((q) => ({ ...q, s: len - q.s }));
+  wall(kit, [-o.hw, o.z0], [-o.hw, o.z1], o.y0, o.y1, o.side ?? [], o.colour, w);
+  wall(kit, [o.hw, o.z1], [o.hw, o.z0], o.y0, o.y1, flip(o.side, l), o.colour, w);
+  wall(kit, [o.hw, o.z0], [-o.hw, o.z0], o.y0, o.y1, flip(o.front, o.hw * 2), o.colour, { ...w, lean: o.lean });
+  wall(kit, [-o.hw, o.z1], [o.hw, o.z1], o.y0, o.y1, o.back ?? [], o.colour, w);
+}
+
+/** Points spread evenly: n openings of a size along a wall of length l, `end` m clear at each end. */
+export function spread(l: number, n: number, w: number, h: number, sill: number, kind: Opening['kind'] = 'glass', end = 0.45, colour?: number): Opening[] {
+  return Array.from({ length: n }, (_, i) => ({ s: end + w / 2 + ((l - 2 * end - w) * (n > 1 ? i : 0.5)) / Math.max(1, n - 1), sill, w, h, kind, colour }));
+}
+
+/** A house's roof or a boat deck: a slab from z0 to z1, hw wide each side, its top at y, with a lip under its edge. */
+export function slab(kit: Kit, z0: number, z1: number, hw: number, y: number, t: number, colour: number, edge = shade(colour, 0.8)): void {
+  const out = new Painted();
+  const n = Math.max(2, Math.round((z1 - z0) / 1.6));
+  for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
+    const [a, b] = [z0 + ((z1 - z0) * i) / n, z0 + ((z1 - z0) * (i + 1)) / n];
+    const [x0, x1] = s > 0 ? [0, hw] : [-hw, 0];
+    out.quad(V(x0, y, a), V(x0, y, b), V(x1, y, b), V(x1, y, a), shade(colour, 0.94 + 0.12 * hash(i, s + 5)));
+  }
+  out.quad(V(-hw, y - t, z1), V(hw, y - t, z1), V(hw, y, z1), V(-hw, y, z1), edge);
+  out.quad(V(hw, y - t, z0), V(-hw, y - t, z0), V(-hw, y, z0), V(hw, y, z0), edge);
+  out.quad(V(hw, y - t, z1), V(hw, y - t, z0), V(hw, y, z0), V(hw, y, z1), edge);
+  out.quad(V(-hw, y - t, z0), V(-hw, y - t, z1), V(-hw, y, z1), V(-hw, y, z0), edge);
+  out.quad(V(-hw, y - t, z0), V(hw, y - t, z0), V(hw, y - t, z1), V(-hw, y - t, z1), shade(edge, 0.6));
+  out.into(kit);
+}
+
+/** What is in a wheelhouse: the sole, the wheel on its pedestal, the binnacle, the telegraph, a locker and the chart shelf. */
+export function wheelhouseInside(kit: Kit, z0: number, z1: number, hw: number, y: number, head: number): void {
+  kit.box(hw * 2 - 0.2, 0.03, z1 - z0 - 0.2, P, 0x6b4f33, 0, y + 0.03, (z0 + z1) / 2);
+  kit.box(hw * 2 - 0.2, 0.03, z1 - z0 - 0.2, P, 0xcfc8b4, 0, head - 0.03, (z0 + z1) / 2);
+  const wz = z0 + Math.min(1.5, (z1 - z0) * 0.5);
+  kit.box(0.24, 0.95, 0.24, P, VARNISH, 0, y + 0.5, wz - 0.18);
+  kit.add(new THREE.TorusGeometry(0.42, 0.035, 5, 16), VMAT.gloss, 0x8a5426, place(0, y + 1.05, wz));
+  kit.drawing(() => {
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      kit.rod(V(0, y + 1.05, wz), V(Math.cos(a) * 0.56, y + 1.05 + Math.sin(a) * 0.56, wz), 0.018, VMAT.gloss, 0x8a5426, 4);
+    }
+    kit.box(hw * 2 - 0.5, 0.05, 0.3, P, VARNISH, 0, y + 0.95, z0 + 0.24);
+  });
+  // The binnacle ahead of the wheel, the telegraph to starboard: brass.
+  drum(kit, 0.14, 0.12, 0.95, 8, VARNISH, 0, y + 0.5, wz - 0.72);
+  kit.add(new THREE.SphereGeometry(0.17, 8, 5), VMAT.gloss, BRASS, place(0, y + 1.08, wz - 0.72));
+  kit.add(new THREE.CylinderGeometry(0.05, 0.08, 0.95, 8), VMAT.gloss, BRASS, place(0.85, y + 0.5, wz - 0.5));
+  kit.add(new THREE.CylinderGeometry(0.16, 0.16, 0.12, 12).rotateX(Math.PI / 2), VMAT.gloss, BRASS, place(0.85, y + 1.08, wz - 0.5));
+}
+
+/** Guard rails: stanchions, a capping rail and two rods below. For near to. */
+export function guardRail(kit: Kit, pts: readonly THREE.Vector3[], h = 0.95, colour = 0xe6e2d6, o: { every?: number; mid?: number; cap?: number } = {}): void {
+  const every = o.every ?? 1.3;
+  const mid = o.mid ?? 2;
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const [a, b] = [pts[i]!, pts[i + 1]!];
+    const n = Math.max(1, Math.round(a.distanceTo(b) / every));
+    for (let k = i ? 1 : 0; k <= n; k++) {
+      const p = a.clone().lerp(b, k / n);
+      wire(kit, p, V(p.x, p.y + h, p.z), 0.022, colour, 4);
+    }
+    const up = (p: THREE.Vector3, d: number) => V(p.x, p.y + d, p.z);
+    wire(kit, up(a, h), up(b, h), 0.034, o.cap ?? colour, 5);
+    for (let k = 1; k <= mid; k++) wire(kit, up(a, (h * k) / (mid + 1)), up(b, (h * k) / (mid + 1)), 0.014, colour);
+  }
+}
+
+// ------------------------------------------------------------------ gear
+
+/** A funnel from y0 to y1 at (x, z), r0 at its foot and r1 at its head, raked aft by `rake` m, `long` its section's length over its breadth: the casing, its bands, the black top with a rim, the uptake's dark inside. */
+export function funnel(kit: Kit, x: number, z: number, y0: number, y1: number, r0: number, r1: number, colour: number, o: { rake?: number; long?: number; top?: number; bands?: readonly [number, number, number][]; seg?: number } = {}): (y: number, a: number, out?: number) => THREE.Vector3 {
+  const n = o.seg ?? 16;
+  const long = o.long ?? 1;
+  const rake = o.rake ?? 0;
+  const H = y1 - y0;
+  const at = (y: number, a: number, k = 0) => {
+    const f = (y - y0) / H;
+    const r = r0 + (r1 - r0) * f + k;
+    return V(x + Math.cos(a) * r, y, z + rake * f + Math.sin(a) * r * long);
+  };
+  const out = new Painted();
+  const top = o.top ?? 0.22;
+  const cuts: [number, number, number][] = [[0, 1 - top, colour], [1 - top, 1, 0x17181a]];
+  for (const b of o.bands ?? []) {
+    for (let i = cuts.length - 1; i >= 0; i--) {
+      const c = cuts[i]!;
+      if (b[0] >= c[0] && b[1] <= c[1]) cuts.splice(i, 1, [c[0], b[0], c[2]], b, [b[1], c[1], c[2]]);
+    }
+  }
+  const nrm = (a: number) => V(Math.cos(a) * long, 0.03, Math.sin(a)).normalize();
+  for (const [f0, f1, c] of cuts) for (let k = 0; k < n; k++) {
+    const [a, b] = [(k / n) * Math.PI * 2, ((k + 1) / n) * Math.PI * 2];
+    // Soot runs down from the top, and rust up from the foot, on some of the plates.
+    const tone = shade(c, 0.95 + 0.09 * hash(k, Math.round(f0 * 9)));
+    out.quad(at(y0 + H * f0, b), at(y0 + H * f0, a), at(y0 + H * f1, a), at(y0 + H * f1, b), tone, [nrm(b), nrm(a), nrm(a), nrm(b)]);
+  }
+  for (let k = 0; k < n; k++) {
+    const [a, b] = [(k / n) * Math.PI * 2, ((k + 1) / n) * Math.PI * 2];
+    // The rim, and the inside of the casing down to the dark.
+    out.quad(at(y1, b, 0.05), at(y1, a, 0.05), at(y1, a, -0.05), at(y1, b, -0.05), 0x2a2b2d);
+    out.quad(at(y1 - 0.12, b, 0.05), at(y1 - 0.12, a, 0.05), at(y1, a, 0.05), at(y1, b, 0.05), 0x202123);
+    out.quad(at(y1, b, -0.05), at(y1, a, -0.05), at(y1 - 0.5, a, -0.05), at(y1 - 0.5, b, -0.05), 0x0d0d0e);
+    out.tri(at(y1 - 0.5, b, -0.05), at(y1 - 0.5, a, -0.05), V(x, y1 - 0.5, z + rake), 0x050505);
+  }
+  out.into(kit);
+  kit.drawing(() => {
+    // Her hoops, the rungs up her after side, the whistle and its pipe on the fore side, the guys.
+    for (const f of [0.33, 0.62]) {
+      const pts = Array.from({ length: n + 1 }, (_, k) => at(y0 + H * f, (k / n) * Math.PI * 2, 0.012));
+      for (let k = 0; k < n; k++) wire(kit, pts[k]!, pts[k + 1]!, 0.02, shade(colour, 0.75));
+    }
+    for (let y = y0 + 0.4; y < y1 - 0.3; y += 0.36) {
+      const [p, q] = [at(y, Math.PI / 2 - 0.16, 0.09), at(y, Math.PI / 2 + 0.16, 0.09)];
+      wire(kit, p, q, 0.016, IRON);
+      wire(kit, p, at(y, Math.PI / 2 - 0.16), 0.014, IRON);
+      wire(kit, q, at(y, Math.PI / 2 + 0.16), 0.014, IRON);
+    }
+    const w = -Math.PI / 2;
+    wire(kit, at(y0 + 0.2, w, 0.09), at(y0 + H * 0.8, w, 0.09), 0.035, 0x9a6a3a, 6);
+    const wh = at(y0 + H * 0.8, w, 0.09);
+    kit.add(new THREE.CylinderGeometry(0.07, 0.07, 0.24, 8), VMAT.gloss, BRASS, place(wh.x, wh.y + 0.14, wh.z));
+    kit.add(new THREE.SphereGeometry(0.07, 8, 4), VMAT.gloss, BRASS, place(wh.x, wh.y + 0.27, wh.z));
+  });
+  return at;
+}
+
+/** A clinker boat under davits, her keel at y, middle at (x, z): the boat with its canvas cover, chocks, the two davits, falls. `side` outboard. */
+export function davitBoat(kit: Kit, x: number, y: number, z: number, side: number, l: number, deck: number, o: { hull?: number; cover?: number; davit?: number } = {}): void {
+  const b = l * 0.36;
+  const d = l * 0.17;
+  const N = 8;
+  const S = 6;
+  const hullC = o.hull ?? 0xe9e5d9;
+  const wide = (t: number) => (b / 2) * Math.max(0.04, Math.sin(Math.PI * clamp(0.04 + t * 0.92)) ** 0.55);
+  const top = (t: number) => d * (1 + 0.32 * (2 * t - 1) ** 2);
+  const pt = (i: number, k: number) => {
+    const t = i / N;
+    const a = (k / S) * Math.PI;
+    const ends = 0.35 * d * (2 * t - 1) ** 4;
+    return V(x - Math.cos(a) * wide(t), y + top(t) - Math.sin(a) ** 0.65 * (top(t) - ends), z - l / 2 + l * t);
+  };
+  const out = new Painted();
+  for (let i = 0; i < N; i++) {
+    for (let k = 0; k < S; k++) out.quad(pt(i, k), pt(i, k + 1), pt(i + 1, k + 1), pt(i + 1, k), shade(hullC, k === 0 || k === S - 1 ? 1 : 0.9 + 0.04 * (k % 2)));
+    const ridge = (j: number) => V(x, pt(j, 0).y + 0.03 + 0.26 * Math.sin((Math.PI * j) / N), pt(j, 0).z);
+    const cover = shade(o.cover ?? 0x6d7257, 0.94 + 0.12 * hash(i, 2));
+    out.quad(pt(i, 0), pt(i + 1, 0), ridge(i + 1), ridge(i), cover);
+    out.quad(ridge(i), ridge(i + 1), pt(i + 1, S), pt(i, S), cover);
+  }
+  out.into(kit);
+  const davit = o.davit ?? 0xe0dccf;
+  for (const e of [-1, 1]) {
+    const dz = z + e * l * 0.44;
+    const foot = V(x + side * (b / 2 + 0.12), deck, dz);
+    const head = V(x, y + d + 0.95, dz);
+    const bend = [foot, V(foot.x, y + d * 0.9 + 0.35, dz), V(x + side * 0.42, y + d + 0.82, dz), head];
+    for (let k = 0; k < 3; k++) kit.rod(bend[k]!, bend[k + 1]!, 0.055, P, davit, 5);
+    // The chock she sits in.
+    kit.box(0.09, y + 0.12 - deck, 0.1, P, 0x5a4632, x, (deck + y + 0.12) / 2, z + e * l * 0.24);
+    kit.drawing(() => {
+      const hook = V(x, y + top(0.5 + e * 0.44) + 0.05, dz);
+      for (const k of [-0.05, 0.05]) wire(kit, V(head.x, head.y, dz + k), V(hook.x, hook.y, dz + k * 0.6), 0.012, ROPE);
+      for (const p of [head, hook]) kit.box(0.1, 0.16, 0.12, P, 0x5a4632, p.x, p.y, p.z);
+      wire(kit, head, V(foot.x, deck + 0.9, dz), 0.012, ROPE);
+      kit.box(0.08, 0.3, 0.16, P, ROPE, foot.x + side * 0.05, deck + 0.85, dz);
+      kit.box(b * 0.8, 0.1, 0.09, P, 0x5a4632, x, y + 0.1, z + e * l * 0.24);
+      drum(kit, 0.1, 0.1, 0.05, 8, IRON, foot.x, deck + 0.03, dz);
+    });
+  }
+  kit.drawing(() => {
+    // The grab lines looped along her sides, the strakes' lands, the cover's lacing.
+    for (const s of [0, S]) for (let i = 1; i + 1 < N; i++) {
+      const [p, q] = [pt(i, s), pt(i + 1, s)];
+      const m = p.clone().lerp(q, 0.5);
+      const o1 = s ? 0.03 : -0.03;
+      wire(kit, V(p.x + o1, p.y - 0.06, p.z), V(m.x + o1, m.y - 0.2, m.z), 0.011, ROPE);
+      wire(kit, V(m.x + o1, m.y - 0.2, m.z), V(q.x + o1, q.y - 0.06, q.z), 0.011, ROPE);
+    }
+    for (const k of [1, S - 1]) for (let i = 0; i < N; i++) wire(kit, pt(i, k), pt(i + 1, k), 0.012, shade(hullC, 0.75));
+  });
+}
+
+/** A cargo winch on its bed at (x, y, z), its barrel across the ship: bed, barrel, warping ends, gears, and near to its cylinders and levers. */
+export function winch(kit: Kit, x: number, y: number, z: number, face: number, colour = 0x4b5a50): void {
+  kit.box(1.5, 0.12, 1.2, P, IRON, x, y + 0.06, z);
+  for (const s of [-1, 1]) kit.box(0.09, 0.75, 0.9, P, colour, x + s * 0.55, y + 0.48, z);
+  const X = V(1, 0, 0);
+  drum(kit, 0.24, 0.24, 1.0, 10, 0x6e5b40, x, y + 0.62, z, X);
+  for (const s of [-1, 1]) drum(kit, 0.2, 0.26, 0.26, 10, IRON, x + s * 0.76, y + 0.62, z, V(s, 0, 0));
+  drum(kit, 0.42, 0.42, 0.08, 14, shade(colour, 0.8), x + 0.44, y + 0.55, z + face * 0.1, X);
+  kit.drawing(() => {
+    for (const s of [-1, 1]) {
+      drum(kit, 0.14, 0.14, 0.45, 8, colour, x + s * 0.68, y + 0.34, z - face * 0.35, V(0, 0.3, 1));
+      wire(kit, V(x + s * 0.68, y + 0.36, z - face * 0.12), V(x + s * 0.68, y + 0.6, z + face * 0.02), 0.03, 0xa9adae, 5);
+    }
+    // Turns of wire on the barrel, the brake's wheel, the driver's levers, the steam pipe.
+    for (let k = -4; k <= 3; k++) kit.add(new THREE.TorusGeometry(0.25, 0.014, 3, 10).rotateY(Math.PI / 2), P, 0x5b5044, place(x + k * 0.1, y + 0.62, z));
+    for (const d of [0, 0.12]) wire(kit, V(x - 0.3 + d, y + 0.12, z + face * 0.55), V(x - 0.3 + d, y + 0.95, z + face * 0.62), 0.018, 0xa9adae, 4);
+    kit.add(new THREE.TorusGeometry(0.17, 0.02, 4, 10), P, 0x8a2a20, place(x + 0.25, y + 0.92, z + face * 0.6));
+    wire(kit, V(x - 0.7, y + 0.16, z - face * 0.6), V(x + 0.7, y + 0.16, z - face * 0.6), 0.045, 0x8f8b80, 6);
+  });
+}
+
+/** The windlass at (0, y, z): two gypsies and warping ends on one shaft over its bitts, the cables running forward to the hawse pipes. */
+export function windlass(kit: Kit, y: number, z: number, w: number, hawse: number): void {
+  const X = V(1, 0, 0);
+  kit.box(w + 0.3, 0.1, 0.9, P, IRON, 0, y + 0.05, z);
+  for (const s of [-1, 0, 1]) kit.box(0.14, 0.75, 0.55, P, 0x4b5a50, (s * w) / 2.6, y + 0.42, z);
+  drum(kit, 0.09, 0.09, w + 0.5, 8, 0x6a6d6e, 0, y + 0.55, z, X);
+  for (const s of [-1, 1]) {
+    drum(kit, 0.32, 0.32, 0.2, 12, IRON, s * w * 0.22, y + 0.55, z, X);
+    drum(kit, 0.17, 0.24, 0.3, 10, 0x6a6d6e, s * (w / 2 + 0.24), y + 0.55, z, V(s, 0, 0));
+  }
+  kit.drawing(() => {
+    for (const s of [-1, 1]) {
+      for (const d of [-0.11, 0.11]) kit.add(new THREE.TorusGeometry(0.33, 0.035, 4, 12).rotateY(Math.PI / 2), P, 0x3b3f41, place(s * w * 0.22 + d, y + 0.55, z));
+      // The cable: up from the pipe, over the gypsy and down to the locker.
+      const top = V(s * w * 0.22, y + 0.88, z);
+      const pipe = V(s * w * 0.3, y + 0.05, z - hawse);
+      const n = Math.round(top.distanceTo(pipe) / 0.17);
+      const yaw = Math.atan2(pipe.x - top.x, pipe.z - top.z);
+      for (let k = 0; k <= n; k++) {
+        const p = top.clone().lerp(pipe, k / n);
+        kit.add(new THREE.BoxGeometry(k % 2 ? 0.04 : 0.11, k % 2 ? 0.11 : 0.04, 0.2), P, 0x3a3230, place(p.x, p.y, p.z, yaw));
+      }
+      drum(kit, 0.2, 0.17, 0.1, 10, IRON, pipe.x, y + 0.05, pipe.z);
+    }
+    kit.add(new THREE.TorusGeometry(0.2, 0.02, 4, 12), P, 0x8a2a20, place(0, y + 0.9, z + 0.36));
+  });
+}
+
+/** A cargo hatch whose tarpaulin's top is at y1: the coaming with its stays, the tarpaulin over it, and near to the battens, cleats and wedges round it. */
+export function cargoHatch(kit: Kit, x: number, z: number, w: number, l: number, y0: number, y1: number, colour: number, canvas: number): void {
+  const lip = y1 - 0.26;
+  kit.box(w, lip - y0, l, P, colour, x, (y0 + lip) / 2, z);
+  kit.box(w + 0.05, y1 - lip, l + 0.05, P, canvas, x, (lip + y1) / 2, z);
+  kit.drawing(() => {
+    for (const s of [-1, 1]) {
+      kit.box(0.03, 0.09, l + 0.1, P, IRON, x + s * (w / 2 + 0.045), lip + 0.06, z);
+      kit.box(w + 0.1, 0.09, 0.03, P, IRON, x, lip + 0.06, z + s * (l / 2 + 0.045));
+      for (let d = -l / 2 + 0.35; d < l / 2; d += 0.62) {
+        kit.box(0.09, 0.16, 0.05, P, 0x4b4f50, x + s * (w / 2 + 0.07), lip + 0.06, z + d);
+        kit.box(0.05, 0.06, 0.16, P, 0xa98c58, x + s * (w / 2 + 0.08), lip + 0.07, z + d + 0.09);
+      }
+      for (let d = -w / 2 + 0.35; d < w / 2; d += 0.62) kit.box(0.05, 0.16, 0.09, P, 0x4b4f50, x + d, lip + 0.06, z + s * (l / 2 + 0.07));
+      for (let d = -l / 2 + 0.7; d < l / 2; d += 1.35) faces(kit, [[V(x + s * w / 2, y0, z + d), V(x + s * (w / 2 + 0.2), y0, z + d), V(x + s * w / 2, lip - 0.05, z + d)]], shade(colour, 0.85), true);
+    }
+  });
+}
+
+/** A stack of sawn timber on deck, its top at y1: packs of planks of several lengths, laid fore and aft, chained down. */
+export function timberStack(kit: Kit, x: number, z: number, w: number, l: number, y0: number, y1: number, seed = 1): void {
+  const TONES = [0xb99c69, 0xc6ab78, 0xaa8d5b, 0xbfa06a, 0xb28f55];
+  const nx = Math.round(w / 1.3);
+  const nz = 2;
+  const pw = w / nx;
+  const pl = l / nz;
+  for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
+    const e = 0.18 * (hash(i + seed, k) - 0.5);
+    const cx = x - w / 2 + pw * (i + 0.5);
+    const cz = z - l / 2 + pl * (k + 0.5) + e;
+    const c = TONES[Math.floor(hash(i * 3 + seed, k) * TONES.length)]!;
+    kit.box(pw - 0.05, y1 - y0 - 0.03, pl - 0.12, P, c, cx, (y0 + y1) / 2 - 0.015, cz);
+    kit.drawing(() => {
+      // The planks: their edges on the top, and their ends at the stack's ends, no two of a tone.
+      const m = 5;
+      for (let j = 0; j < m; j++) {
+        const px = cx - (pw - 0.05) / 2 + ((pw - 0.05) * (j + 0.5)) / m;
+        const d = 0.22 * (hash(j + i * 7, k + seed) - 0.5);
+        kit.box((pw - 0.05) / m - 0.02, 0.035, pl - 0.16 + d, P, shade(TONES[(i + j + k) % 5]!, 0.92 + 0.16 * hash(j, i)), px, y1 - 0.012, cz + d / 2);
+        const end = k ? 1 : -1;
+        for (let q = 0; q < 4; q++) kit.box((pw - 0.05) / m - 0.02, (y1 - y0) / 4 - 0.025, 0.05, P, shade(0xd0b683, 0.85 + 0.25 * hash(j + q * 5, i + k)), px, y0 + ((y1 - y0) * (q + 0.5)) / 4, cz + end * ((pl - 0.12) / 2 + 0.05 * hash(j, q + i)));
+      }
+      const outer = i === 0 ? -1 : i === nx - 1 ? 1 : 0;
+      if (outer) for (let q = 1; q < 4; q++) kit.box(0.02, 0.018, pl - 0.14, P, 0x6a5433, cx + outer * ((pw - 0.05) / 2 + 0.004), y0 + ((y1 - y0) * q) / 4, cz);
+    });
+  }
+  kit.drawing(() => {
+    for (const f of [-0.36, -0.12, 0.12, 0.36]) {
+      const zz = z + f * l;
+      wire(kit, V(x - w / 2 - 0.02, y1 + 0.015, zz), V(x + w / 2 + 0.02, y1 + 0.015, zz), 0.022, 0x3a3634, 4);
+      for (const s of [-1, 1]) {
+        wire(kit, V(x + s * (w / 2 + 0.02), y1 + 0.01, zz), V(x + s * (w / 2 + 0.4), y0 - 0.75, zz), 0.022, 0x3a3634, 4);
+        kit.box(0.07, 0.24, 0.07, P, 0x7a4a26, x + s * (w / 2 + 0.2), (y0 + y1) / 2 - 0.35, zz);
+      }
+    }
+  });
+}
+
+/** A skylight or an engine casing's top with its lids part open: at (x, y, z), w by l by h. */
+export function skylight(kit: Kit, x: number, y: number, z: number, w: number, l: number, h: number, colour: number): void {
+  kit.box(w, h * 0.55, l, P, colour, x, y + h * 0.275, z);
+  const out = new Painted();
+  const [a, b] = [y + h * 0.55, y + h];
+  for (const s of [-1, 1]) {
+    const q = [V(x + (s * w) / 2, a, z - l / 2), V(x + (s * w) / 2, a, z + l / 2), V(x, b, z + l / 2), V(x, b, z - l / 2)];
+    if (s > 0) out.quad(q[3]!, q[2]!, q[1]!, q[0]!, colour);
+    else out.quad(q[0]!, q[1]!, q[2]!, q[3]!, colour);
+  }
+  out.tri(V(x - w / 2, a, z + l / 2), V(x + w / 2, a, z + l / 2), V(x, b, z + l / 2), colour);
+  out.tri(V(x + w / 2, a, z - l / 2), V(x - w / 2, a, z - l / 2), V(x, b, z - l / 2), colour);
+  out.into(kit);
+  const n = Math.max(2, Math.round(l / 0.6));
+  const tilt = Math.atan2(h * 0.45, w / 2);
+  for (const s of [-1, 1]) for (let k = 0; k < n; k++) kit.add(new THREE.BoxGeometry(w * 0.34, 0.03, (l / n) * 0.68), VMAT.glass, GLASS, place(x + s * w * 0.25, (a + b) / 2 + 0.015, z - l / 2 + (l * (k + 0.5)) / n, 0, 0, -s * tilt));
+}
+
+/** Shrouds with ratlines from a mast at (0, y1, z) to the rail each side: near to. */
+export function shrouds(kit: Kit, y1: number, z: number, x: number, y0: number, spreadZ: readonly number[], colour = IRON, rat = true): void {
+  for (const s of [-1, 1]) {
+    const top = V(s * 0.1, y1, z);
+    const feet = spreadZ.map((d) => V(s * x, y0, z + d));
+    for (const f of feet) wire(kit, top, f, 0.014, colour);
+    if (rat && feet.length > 1) for (let y = y0 + 0.5; y < y0 + (y1 - y0) * 0.8; y += 0.42) {
+      const f = (y - y0) / (y1 - y0);
+      wire(kit, feet[0]!.clone().lerp(top, f), feet[feet.length - 1]!.clone().lerp(top, f), 0.009, colour);
+    }
+    for (const f of feet) kit.box(0.05, 0.3, 0.06, P, DARK, f.x, f.y + 0.15, f.z);
+  }
+}
+
+/** A lamp screen on a house's side: the board, painted red to port or green to starboard, the lamp in it. */
+export function sideLamp(kit: Kit, x: number, y: number, z: number, side: number): void {
+  const c = side > 0 ? 0x1f6b3a : 0x9c2a22;
+  kit.box(0.05, 0.4, 0.9, P, c, x, y, z);
+  kit.box(0.3, 0.4, 0.04, P, shade(c, 0.8), x + side * 0.14, y, z + 0.42);
+  kit.add(new THREE.CylinderGeometry(0.08, 0.09, 0.22, 8), VMAT.gloss, BRASS, place(x + side * 0.13, y - 0.02, z + 0.26));
+}
