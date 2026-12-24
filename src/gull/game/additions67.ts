@@ -300,6 +300,214 @@ function carrierShape(): ShapeData {
   return { b: b.map((q) => q.map(cm)), p: [] };
 }
 
+// ------------------------------------------------------------------ 6. the kvass barrel (agent enrich2: the street)
+
+/*
+ * From here to the people: what the street and the parks gained (agent enrich2, O-98 parts C and D; research, choice and
+ * every estimate in docs/1967/additions-street.md). The same frame: x to the right, y up from the foot, z aft.
+ */
+
+/**
+ * A kvass trailer (docs/1967/additions-street.md D1) on the New Ground beside the North Embankment: the yellow barrel on two
+ * wheels, 0.9 cubic metres, its bar to the south-west and its taps, its seller and its queue towards the road.
+ */
+export const KVASS: Place = { e: -281, n: 549, heading: rad(262) };
+export const KV = { half: 0.64, z0: -0.98, z1: 0.86, y0: 0.76, y1: 1.98, n: 2.5, wheel: { x: 0.7, z: 0.02, r: 0.36, w: 0.2 }, bar: -2.3, hatch: { z: -0.25, r: 0.24, top: 2.16 }, tray: { w: 0.52, z: 1.14, y: 0.98 } } as const;
+export const KVASS_STOOL = { x: 0.98, z: 1.3, r: 0.17, h: 0.46 } as const;
+export const KVASS_CRATES = { x: -1.05, z: 1.05, w: 0.46, l: 0.62, h: 0.66 } as const;
+export const KVASS_BOARD = { x: 1.55, z: 2.1, w: 0.62, h: 1.02 } as const;
+
+function kvassShape(): ShapeData {
+  const [T, W, H, Y, S, C, B] = [KV, KV.wheel, KV.hatch, KV.tray, KVASS_STOOL, KVASS_CRATES, KVASS_BOARD];
+  const b: Box[] = [
+    [-T.half * 0.72, T.half * 0.72, T.z0 + 0.06, T.z1 - 0.06, T.y0, T.y1 - 0.02],
+    [-T.half, T.half, T.z0 + 0.06, T.z1 - 0.06, T.y0 + 0.24, T.y1 - 0.24],
+    [-H.r, H.r, H.z - H.r, H.z + H.r, T.y1 - 0.02, H.top],
+    [-0.06, 0.06, T.bar, T.z0, 0.46, 0.58],
+    [-Y.w, Y.w, T.z1, Y.z, Y.y - 0.16, Y.y],
+    [S.x - S.r, S.x + S.r, S.z - S.r, S.z + S.r, 0, S.h],
+    [C.x - C.w / 2, C.x + C.w / 2, C.z - C.l / 2, C.z + C.l / 2, 0, C.h],
+    [B.x - 0.2, B.x + 0.2, B.z - B.w / 2, B.z + B.w / 2, 0, B.h],
+  ];
+  for (const s of [-1, 1]) b.push([s > 0 ? W.x : -W.x - W.w, s > 0 ? W.x + W.w : -W.x, W.z - W.r * 0.85, W.z + W.r * 0.85, 0, W.r * 2]);
+  return { b: b.map((q) => q.map(cm)), p: [] };
+}
+
+// ------------------------------------------------------------------ 7. Punch and Judy
+
+/**
+ * A Punch and Judy booth (docs/1967/additions-street.md C1) on the west lawn of the Royal Avenue Gardens, playing to the
+ * bandstand's side: the audience is before it (-z), on two forms and on its feet.
+ */
+export const PUNCH: Place = { e: -347, n: 483, heading: rad(112) };
+/** The booth: half its width and depth, the playboard, the opening's top, the pediment's top. */
+export const PJ = { half: 0.56, z0: -0.45, z1: 0.45, board: 1.62, open: 2.28, top: 2.62, crest: 2.86, shelf: 0.2 } as const;
+/** The forms the children sit on: their middles ahead of the booth. */
+export const PUNCH_FORMS: readonly { x: number; z: number }[] = [{ x: -0.95, z: -2.75 }, { x: 0.95, z: -2.75 }, { x: 0, z: -3.75 }];
+export const PUNCH_FORM = { l: 1.6, w: 0.24, h: 0.42 } as const;
+export const PUNCH_TRUNK = { x: 1.25, z: 0.35, w: 0.5, l: 0.84, h: 0.46 } as const;
+
+function punchShape(): ShapeData {
+  const [T, F] = [PUNCH_TRUNK, PUNCH_FORM];
+  const b: Box[] = [
+    [-PJ.half, PJ.half, PJ.z0, PJ.z1, 0, PJ.board],
+    // The opening's two sides and its back, and over them the head: a gull may put its beak in.
+    [-PJ.half, -PJ.half + 0.09, PJ.z0, PJ.z1, PJ.board, PJ.open],
+    [PJ.half - 0.09, PJ.half, PJ.z0, PJ.z1, PJ.board, PJ.open],
+    [-PJ.half, PJ.half, 0.02, PJ.z1, PJ.board, PJ.open],
+    [-PJ.half, PJ.half, PJ.z0, PJ.z1, PJ.open, PJ.top],
+    [T.x - T.w / 2, T.x + T.w / 2, T.z - T.l / 2, T.z + T.l / 2, 0, T.h],
+    ...PUNCH_FORMS.map(({ x, z }): Box => [x - F.l / 2, x + F.l / 2, z - F.w / 2, z + F.w / 2, 0, F.h]),
+  ];
+  return { b: b.map((q) => q.map(cm)), p: [] };
+}
+
+// ------------------------------------------------------------------ 8. the Premier in bronze
+
+/**
+ * The occupation's own Premier (PREMIER, src/render/dressing/texts.ts: invented, like nobody who has held that office) in
+ * bronze on a granite plinth (docs/1967/additions-street.md D2), in the open north lawn of the Royal Avenue Gardens,
+ * facing the river. The crown of his hat is flat enough to stand on.
+ */
+export const BUST: Place = { e: -277, n: 487, heading: rad(104) };
+/** The steps' half-widths and tops, the plinth's half-width at its foot and head and its height, the hat's crown. */
+export const BU = { step: [[1.15, 0.16], [0.86, 0.32]], foot: 0.47, head: 0.4, top: 2.0, cap: 0.49, shoulders: { w: 0.56, d: 0.3, y: 2.42 }, face: { y: 2.86, r: 0.215 }, hat: 3.2, chain: 1.95 } as const;
+
+function bustShape(): ShapeData {
+  const B = BU;
+  const S = B.shoulders;
+  const post = B.chain;
+  return {
+    b: ([
+      [-B.step[0][0], B.step[0][0], -B.step[0][0], B.step[0][0], -0.1, B.step[0][1]],
+      [-B.step[1][0], B.step[1][0], -B.step[1][0], B.step[1][0], 0, B.step[1][1]],
+      [-B.head, B.head, -B.head, B.head, B.step[1][1], B.top],
+      [-S.w, S.w, -S.d * 0.8, S.d * 0.8, B.top, S.y],
+      [-0.17, 0.17, -0.19, 0.19, S.y, 3.02],
+      [-0.17, 0.17, -0.19, 0.19, 3.02, B.hat],
+    ] as Box[]).map((q) => q.map(cm)),
+    p: [[-post, -post], [post, -post], [post, post], [-post, post]].map(([x, z]) => [x!, z!, 0, 0.78, 0.045]),
+  };
+}
+
+// ------------------------------------------------------------------ 9. the railway's mechanical horse
+
+/**
+ * The railway's three-wheeled tractor and its trailer (docs/1967/additions-street.md C2) in the yard behind Kingswear's goods
+ * shed, on the river side: parcels, churns and pigeon baskets, and a platform barrow half unloaded.
+ */
+export const LORRY: Place = { e: 16.5, n: 98, heading: rad(57) };
+export const MH = {
+  cab: { half: 0.86, z0: -3.32, z1: -1.72, sill: 0.5, roof: 2.12 },
+  wheel: { r: 0.36, w: 0.2 },
+  front: -2.86, drive: -1.2, axle: 2.12,
+  bed: { half: 0.95, z0: -1.6, z1: 3.3, y: 1.02, board: 1.34 },
+  load: { x: 0.8, z0: -1.4, z1: 0.75, y: 1.92 },
+} as const;
+export const BARROW = { x: 2.3, z: 2.3, w: 0.8, l: 1.7, h: 0.5 } as const;
+/** The churns on the barrow and the trailer (x, z), 0.72 m high; the pigeon baskets on the ground. */
+export const CHURN = { r: 0.17, h: 0.72 } as const;
+export const BARROW_CHURNS: readonly (readonly [number, number])[] = [[-0.18, -0.5], [0.2, -0.46], [0.02, -0.08]];
+export const BASKETS = { x: 2.35, z: 0.5, w: 0.5, l: 0.84, h: 0.62 } as const;
+
+function lorryShape(): ShapeData {
+  const [C, W, D, L, B, P] = [MH.cab, MH.wheel, MH.bed, MH.load, BARROW, BASKETS];
+  const b: Box[] = [
+    [-C.half + 0.08, C.half - 0.08, C.z0 + 0.12, C.z1, C.sill, 1.3],
+    [-C.half + 0.08, C.half - 0.08, C.z0 + 0.42, C.z1, 1.3, C.roof - 0.04],
+    [-D.half, D.half, D.z0, D.z1, D.y - 0.14, D.y],
+    [-D.half, -D.half + 0.06, D.z0, D.z1, D.y, D.board],
+    [D.half - 0.06, D.half, D.z0, D.z1, D.y, D.board],
+    [-D.half, D.half, D.z0, D.z0 + 0.08, D.y, D.board + 0.34],
+    [-L.x, L.x, L.z0, L.z1, D.y, 1.5],
+    [-L.x * 0.8, L.x * 0.8, L.z0, -0.2, 1.5, L.y],
+    [-0.12, 0.12, MH.front - W.r * 0.85, MH.front + W.r * 0.85, 0, W.r * 2],
+    [B.x - B.w / 2, B.x + B.w / 2, B.z - B.l / 2, B.z + B.l / 2, 0.1, B.h],
+    [P.x - P.w / 2, P.x + P.w / 2, P.z - P.l / 2, P.z + P.l / 2, 0, P.h],
+    ...BARROW_CHURNS.map(([x, z]): Box => [B.x + x - 0.14, B.x + x + 0.14, B.z + z - 0.14, B.z + z + 0.14, B.h, B.h + CHURN.h]),
+  ];
+  for (const s of [-1, 1]) for (const [z, w] of [[MH.drive, 0.2], [MH.axle, 0.2]] as const) {
+    const x1 = D.half - 0.08;
+    b.push([s > 0 ? x1 - w : -x1, s > 0 ? x1 : -x1 + w, z - W.r * 0.85, z + W.r * 0.85, 0, W.r * 2]);
+  }
+  return { b: b.map((q) => q.map(cm)), p: [] };
+}
+
+// ------------------------------------------------------------------ 10. the road gang
+
+/**
+ * A county road gang (docs/1967/additions-street.md C3) on the open gravel of the New Ground between two of its lanes: a
+ * steam roller, still at work for some councils at the decade's end, a tar boiler, the watchman's hut and his brazier,
+ * a heap of chippings and a rail of red lamps. The roller faces up the ground, towards the road.
+ */
+export const ROAD_GANG: Place = { e: -358.5, n: 514.5, heading: rad(57.5) };
+/** The roller: its front roll, its driving wheels, the boiler, the canopy, the chimney. */
+export const RO = {
+  front: { z: -2.02, r: 0.56, w: 1.2 },
+  rear: { z: 1.05, r: 0.8, x: 0.66, w: 0.46 },
+  boiler: { y: 1.5, r: 0.36, z0: -2.35, z1: 0.35 },
+  chimney: { z: -2.05, r: 0.11, h: 2.96 },
+  roof: { half: 1.06, z0: -1.55, z1: 2.42, y: 2.7 },
+  bunker: { half: 0.6, z0: 1.75, z1: 2.5, y: 1.42 },
+  fly: { x: -0.74, y: 1.94, z: -0.1, r: 0.55 },
+} as const;
+export const TAR_BOILER = { x: 0.6, z: -6.1, w: 0.8, l: 1.5, y: 1.22, chimney: 2.2 } as const;
+export const WATCH_HUT = { x: 1.6, z: 6.4, half: 0.62, l: 1.1, h: 1.92 } as const;
+export const BRAZIER = { x: -0.15, z: 6.5, r: 0.24, h: 0.72 } as const;
+export const CHIPPINGS = { x: -2.35, z: -4.7, r: 1.15, h: 0.72 } as const;
+/** The rail of poles on trestles along the lane's side: its ends' z, its x and height. */
+export const GANG_RAIL = { x: 2.55, z0: -5.4, z1: 3.4, h: 0.86 } as const;
+
+function gangShape(): ShapeData {
+  const [F, R, B, C, T, K, A, H, G, S, L] = [RO.front, RO.rear, RO.boiler, RO.chimney, RO.roof, RO.bunker, TAR_BOILER, WATCH_HUT, BRAZIER, CHIPPINGS, GANG_RAIL];
+  const b: Box[] = [
+    [-F.w / 2, F.w / 2, F.z - F.r * 0.9, F.z + F.r * 0.9, 0, F.r * 1.4],
+    [-F.w / 2, F.w / 2, F.z - F.r * 0.5, F.z + F.r * 0.5, F.r * 1.4, F.r * 2],
+    [-B.r * 0.85, B.r * 0.85, B.z0 + 0.06, B.z1, B.y - B.r * 0.8, B.y + B.r * 0.85],
+    [-0.52, 0.52, B.z1, K.z0, 0.5, 1.0],
+    [-K.half, K.half, K.z0, K.z1, 0.55, K.y],
+    [-T.half, T.half, T.z0, T.z1, T.y - 0.02, T.y + 0.07],
+    [A.x - A.w / 2, A.x + A.w / 2, A.z - A.l / 2, A.z + A.l / 2, 0.42, A.y],
+    [H.x - H.half, H.x + H.half, H.z - H.l / 2, H.z - H.l / 2 + 0.07, 0, H.h],
+    [H.x - H.half, H.x + H.half, H.z + H.l / 2 - 0.07, H.z + H.l / 2, 0, H.h],
+    [H.x + H.half - 0.07, H.x + H.half, H.z - H.l / 2, H.z + H.l / 2, 0, H.h],
+    [H.x - H.half - 0.08, H.x + H.half + 0.08, H.z - H.l / 2 - 0.08, H.z + H.l / 2 + 0.08, H.h, H.h + 0.1],
+    [H.x + 0.1, H.x + H.half - 0.07, H.z - H.l / 2 + 0.07, H.z + H.l / 2 - 0.07, 0, 0.45],
+    [G.x - G.r * 0.8, G.x + G.r * 0.8, G.z - G.r * 0.8, G.z + G.r * 0.8, 0, G.h],
+    [S.x - S.r * 0.75, S.x + S.r * 0.75, S.z - S.r * 0.75, S.z + S.r * 0.75, -0.1, S.h * 0.4],
+    [S.x - S.r * 0.36, S.x + S.r * 0.36, S.z - S.r * 0.36, S.z + S.r * 0.36, S.h * 0.4, S.h * 0.82],
+    [L.x - 0.04, L.x + 0.04, L.z0, L.z1, L.h - 0.1, L.h],
+  ];
+  for (const s of [-1, 1]) {
+    const x = (v: number, w: number): [number, number] => (s > 0 ? [v, v + w] : [-v - w, -v]);
+    b.push([...x(R.x, R.w), R.z - R.r * 0.92, R.z + R.r * 0.92, 0, R.r * 1.4], [...x(R.x, R.w), R.z - R.r * 0.6, R.z + R.r * 0.6, R.r * 1.4, R.r * 2]);
+  }
+  return {
+    b: b.map((q) => q.map(cm)),
+    p: [[0, C.z, B.y + B.r, C.h, C.r + 0.03], [A.x + 0.22, A.z - 0.5, A.y, A.chimney, 0.07]].map((q) => q.map(cm)),
+  };
+}
+
+// ------------------------------------------------------------------ 11. the chess tables
+
+/**
+ * Two chess tables (docs/1967/additions-street.md D3) under the trees of the Gardens' south-west lawn, of the pattern the
+ * garrison's own parks at home have: a slab on a leg with the board let into it and a bench each side.
+ */
+export const CHESS: Place = { e: -344, n: 460, heading: rad(24) };
+export const CHESS_TABLES: readonly { x: number; z: number }[] = [{ x: 0, z: -1.7 }, { x: 0.25, z: 1.7 }];
+export const CT = { half: 0.42, h: 0.74, seat: { off: 0.86, w: 0.3, l: 0.92, h: 0.45 } } as const;
+
+function chessShape(): ShapeData {
+  const S = CT.seat;
+  const b: Box[] = [];
+  for (const { x, z } of CHESS_TABLES) {
+    b.push([x - CT.half, x + CT.half, z - CT.half, z + CT.half, CT.h - 0.07, CT.h], [x - 0.13, x + 0.13, z - 0.13, z + 0.13, 0, CT.h - 0.07]);
+    for (const s of [-1, 1]) b.push([x + s * S.off - S.w / 2, x + s * S.off + S.w / 2, z - S.l / 2, z + S.l / 2, 0, S.h]);
+  }
+  return { b: b.map((q) => q.map(cm)), p: [] };
+}
+
 // ------------------------------------------------------------------ people
 
 /** Somebody of the additions, by a fixed plan (src/render/population.ts, the last of the street's standing people). */
@@ -313,14 +521,18 @@ export interface AdditionMan {
   y?: number;
   /** Facing, in degrees from the thing's own bow (clockwise). */
   turn: number;
-  look: 'man' | 'woman' | 'casual' | 'garrison';
-  act: 'idle' | 'chat' | 'sit' | 'fish' | 'hold' | 'watch';
-  prop?: 'cup' | 'clipboard' | 'glasses';
+  look: 'man' | 'woman' | 'casual' | 'uniform' | 'garrison';
+  act: 'idle' | 'chat' | 'lean' | 'sit' | 'fish' | 'hold' | 'watch';
+  prop?: 'cup' | 'clipboard' | 'glasses' | 'cone' | 'basket' | 'case' | 'bucket' | 'dog';
+  /** (enrich2) A child. */
+  child?: true;
+  /** (enrich2) What they wear, where it matters (sRGB hex, in place of one of the look's own): a seller's white coat. */
+  dress?: number;
 }
 
-export type AdditionId = 'flying-boat' | 'net-boat' | 'net-beach' | 'kitchen' | 'houseboat' | 'carrier';
+export type AdditionId = 'flying-boat' | 'net-boat' | 'net-beach' | 'kitchen' | 'houseboat' | 'carrier' | 'kvass' | 'punch' | 'bust' | 'lorry' | 'road-gang' | 'chess';
 
-export const ADDITION_PLACES: Readonly<Record<AdditionId, Place>> = { 'flying-boat': FLYING_BOAT, 'net-boat': NET_BOAT, 'net-beach': NET_BEACH, kitchen: KITCHEN, houseboat: HOUSEBOAT, carrier: BTR };
+export const ADDITION_PLACES: Readonly<Record<AdditionId, Place>> = { 'flying-boat': FLYING_BOAT, 'net-boat': NET_BOAT, 'net-beach': NET_BEACH, kitchen: KITCHEN, houseboat: HOUSEBOAT, carrier: BTR, kvass: KVASS, punch: PUNCH, bust: BUST, lorry: LORRY, 'road-gang': ROAD_GANG, chess: CHESS };
 
 export const ADDITION_FOLK: readonly AdditionMan[] = [
   // One of the crew fishing off the hull abaft the wing; the launch's man at her drums with his list; her helmsman.
@@ -354,6 +566,58 @@ export const ADDITION_FOLK: readonly AdditionMan[] = [
   { of: 'carrier', x: 2.15, z: -1.2, turn: 268, look: 'garrison', act: 'idle' },
   { of: 'carrier', x: -2.6, z: -0.9, turn: 200, look: 'garrison', act: 'chat' },
   { of: 'carrier', x: -2.75, z: 0.35, turn: 12, look: 'casual', act: 'chat' },
+  // (enrich2) The kvass: the seller on her stool in a white coat; the queue, mixed, one of them with a jug's basket for
+  // the whole house; two who have been served and are considering it.
+  { of: 'kvass', x: KVASS_STOOL.x, z: KVASS_STOOL.z, turn: 262, look: 'woman', act: 'sit', dress: 0xf2f1ea },
+  { of: 'kvass', x: -0.05, z: 1.82, turn: 2, look: 'garrison', act: 'hold', prop: 'cup' },
+  { of: 'kvass', x: 0.06, z: 2.75, turn: 356, look: 'man', act: 'idle' },
+  { of: 'kvass', x: -0.12, z: 3.6, turn: 5, look: 'woman', act: 'hold', prop: 'basket' },
+  { of: 'kvass', x: 0.1, z: 4.5, turn: 350, look: 'garrison', act: 'chat' },
+  { of: 'kvass', x: -0.02, z: 5.3, turn: 170, look: 'garrison', act: 'chat' },
+  { of: 'kvass', x: 0.12, z: 6.2, turn: 0, look: 'casual', act: 'idle', child: true },
+  { of: 'kvass', x: -2.3, z: 1.9, turn: 100, look: 'casual', act: 'hold', prop: 'cup' },
+  { of: 'kvass', x: -1.55, z: 2.35, turn: 282, look: 'garrison', act: 'hold', prop: 'cup' },
+  // Punch: six children on the forms, one who will not sit, a mother, a grandfather, the bottler with his tin, a private
+  // of the garrison who has stopped to look and a sergeant come to find out why.
+  { of: 'punch', x: -1.35, z: PUNCH_FORMS[0]!.z, turn: 172, look: 'casual', act: 'sit', child: true },
+  { of: 'punch', x: -0.72, z: PUNCH_FORMS[0]!.z, turn: 178, look: 'woman', act: 'sit', child: true },
+  { of: 'punch', x: 0.7, z: PUNCH_FORMS[1]!.z, turn: 182, look: 'casual', act: 'sit', child: true },
+  { of: 'punch', x: 1.3, z: PUNCH_FORMS[1]!.z, turn: 190, look: 'woman', act: 'sit', child: true },
+  { of: 'punch', x: -0.35, z: PUNCH_FORMS[2]!.z, turn: 178, look: 'woman', act: 'sit', child: true },
+  { of: 'punch', x: 0.35, z: PUNCH_FORMS[2]!.z, turn: 183, look: 'casual', act: 'sit', child: true },
+  { of: 'punch', x: 2.35, z: -1.9, turn: 232, look: 'casual', act: 'hold', child: true, prop: 'cone' },
+  { of: 'punch', x: -2.0, z: -4.3, turn: 160, look: 'woman', act: 'hold', prop: 'basket' },
+  { of: 'punch', x: 1.75, z: -4.6, turn: 200, look: 'man', act: 'idle' },
+  { of: 'punch', x: -1.5, z: -0.55, turn: 30, look: 'man', act: 'hold', prop: 'cup', dress: 0xa8322c },
+  { of: 'punch', x: 0.45, z: -5.2, turn: 182, look: 'garrison', act: 'idle' },
+  { of: 'punch', x: -0.7, z: -5.6, turn: 150, look: 'garrison', act: 'hold', prop: 'clipboard' },
+  // The bust: the private who washes him, with the bucket, and the corporal who enters each gull; a couple being shown.
+  { of: 'bust', x: -0.55, z: -1.55, turn: 160, look: 'garrison', act: 'hold', prop: 'bucket' },
+  { of: 'bust', x: 0.75, z: -2.7, turn: 192, look: 'garrison', act: 'hold', prop: 'clipboard' },
+  { of: 'bust', x: -2.6, z: -3.1, turn: 142, look: 'man', act: 'chat' },
+  { of: 'bust', x: -3.3, z: -2.5, turn: 130, look: 'woman', act: 'idle' },
+  // The mechanical horse: the driver with his sheet, a porter at the barrow, a private guarding the pigeons.
+  { of: 'lorry', x: -1.75, z: -2.5, turn: 60, look: 'uniform', act: 'hold', prop: 'clipboard' },
+  { of: 'lorry', x: 2.3, z: 3.6, turn: 0, look: 'uniform', act: 'lean' },
+  { of: 'lorry', x: 3.35, z: 0.6, turn: 268, look: 'garrison', act: 'idle' },
+  // The road gang: the driver by his roller's step; two in conference; one with a mug; the watchman in his hut, who is on
+  // nights and has come early for the fire; the garrison's observer.
+  { of: 'road-gang', x: 1.95, z: 1.9, turn: 300, look: 'casual', act: 'idle', dress: 0x26304a },
+  { of: 'road-gang', x: -2.3, z: -2.5, turn: 160, look: 'casual', act: 'chat', dress: 0x4a4a48 },
+  { of: 'road-gang', x: -2.55, z: -1.5, turn: 8, look: 'casual', act: 'chat' },
+  { of: 'road-gang', x: -0.75, z: -6.1, turn: 88, look: 'casual', act: 'hold', prop: 'cup' },
+  { of: 'road-gang', x: WATCH_HUT.x + 0.2, z: WATCH_HUT.z, turn: 270, look: 'man', act: 'sit', dress: 0x3a3c40 },
+  { of: 'road-gang', x: -2.9, z: 3.4, turn: 40, look: 'garrison', act: 'hold', prop: 'clipboard' },
+  // The chess: two games and those who know better.
+  { of: 'chess', x: CHESS_TABLES[0]!.x - CT.seat.off, z: CHESS_TABLES[0]!.z, turn: 90, look: 'garrison', act: 'sit' },
+  { of: 'chess', x: CHESS_TABLES[0]!.x + CT.seat.off, z: CHESS_TABLES[0]!.z, turn: 270, look: 'man', act: 'sit' },
+  { of: 'chess', x: CHESS_TABLES[1]!.x - CT.seat.off, z: CHESS_TABLES[1]!.z, turn: 90, look: 'man', act: 'sit' },
+  { of: 'chess', x: CHESS_TABLES[1]!.x + CT.seat.off, z: CHESS_TABLES[1]!.z, turn: 270, look: 'garrison', act: 'sit' },
+  { of: 'chess', x: 0.15, z: -2.75, turn: 180, look: 'garrison', act: 'idle' },
+  { of: 'chess', x: -0.6, z: -2.95, turn: 165, look: 'man', act: 'idle' },
+  { of: 'chess', x: 0.05, z: -0.6, turn: 2, look: 'casual', act: 'hold', prop: 'cup' },
+  { of: 'chess', x: 0.8, z: -0.45, turn: 340, look: 'garrison', act: 'chat' },
+  { of: 'chess', x: 0.3, z: 2.75, turn: 0, look: 'casual', act: 'idle', child: true },
 ];
 export const ADDITION_GROUP = 10_000_000;
 
@@ -371,7 +635,7 @@ export function additionFolkAt(m: AdditionMan, ground: (e: number, n: number) =>
 // ------------------------------------------------------------------ the bake's lists
 
 /** What is solid of each, in its own frame. */
-export const ADDITION_SHAPES: Readonly<Record<AdditionId, () => ShapeData>> = { 'flying-boat': flyingBoatShape, 'net-boat': netBoatShape, 'net-beach': netBeachShape, kitchen: kitchenShape, houseboat: houseboatShape, carrier: carrierShape };
+export const ADDITION_SHAPES: Readonly<Record<AdditionId, () => ShapeData>> = { 'flying-boat': flyingBoatShape, 'net-boat': netBoatShape, 'net-beach': netBeachShape, kitchen: kitchenShape, houseboat: houseboatShape, carrier: carrierShape, kvass: kvassShape, punch: punchShape, bust: bustShape, lorry: lorryShape, 'road-gang': gangShape, chess: chessShape };
 
 /** Which ride with the tide. */
 export const ADDITIONS_AFLOAT: readonly AdditionId[] = ['flying-boat', 'net-boat'];
@@ -408,4 +672,11 @@ export const ADDITION_LINES: readonly { id: string; at: readonly (readonly [numb
   { id: 'kitchen', at: [[KITCHEN.e, KITCHEN.n]], r: 28, line: 'A field kitchen. Buckwheat, for 125. The fifth in the queue is not one of theirs. He has brought his own mug.' },
   { id: 'houseboat', at: [[HOUSEBOAT.e, HOUSEBOAT.n]], r: 70, line: 'One of our motor gun boats, retired. She did forty knots. She now does geraniums.' },
   { id: 'carrier', at: [[BTR.e, BTR.n]], r: 32, line: 'An armoured carrier. Eight wheels, two guns, and it floats. It has been told to wait for the ferry like everybody else.' },
+  // (enrich2)
+  { id: 'kvass', at: [[KVASS.e, KVASS.n]], r: 30, line: 'Kvass. It is made from old bread, they drink it cold, and there is a queue. We have asked for the recipe, to be safe.' },
+  { id: 'punch', at: [[PUNCH.e, PUNCH.n]], r: 26, line: 'Punch and Judy. The garrison has asked for the crocodile’s papers.' },
+  { id: 'bust', at: [[BUST.e, BUST.n]], r: 28, line: 'Premier Kipyatkov, in bronze. He is washed at nine and again at two. We like to think that keeps a man in work.' },
+  { id: 'lorry', at: [[LORRY.e, LORRY.n]], r: 30, line: 'The railway’s three-wheeled lorry. The baskets are racing pigeons. They have the proper form for leaving. You have not.' },
+  { id: 'road-gang', at: [[ROAD_GANG.e, ROAD_GANG.n]], r: 28, line: 'A road gang. One drives, one boils the tar, two are in conference. The garrison has sent a man to learn how it is done.' },
+  { id: 'chess', at: [[CHESS.e, CHESS.n]], r: 20, line: 'Chess. The occupation is two games up. Our man says he is letting them.' },
 ];
