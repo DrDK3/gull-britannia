@@ -37,7 +37,7 @@ P.k = [
 // r. Twelve ways: from 1.8 m over what is drawn, from 25 m up behind, and from the side whose ground is lower.
 const roads = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'geo', 'roads.json'), 'utf8')).roads;
 const WAYS = [
-  ['victoria_road', 'Victoria Road', 't', 0.8], ['higher_street', 'Higher Street', 'u', 0.5], ['clarence_street', 'Clarence Street', 'r', 0.45], ['south_ford_road', 'South Ford Road', 'r', 0.6],
+  ['victoria_road', 'Victoria Road', 't', 0.8], ['higher_street', 'Higher Street', 'u', 0.5] /* the longest is Dittisham's; Dartmouth's is in piece t */, ['clarence_street', 'Clarence Street', 'r', 0.45], ['south_ford_road', 'South Ford Road', 'r', 0.6],
   ['above_town', 'Above Town', 'u', 0.55], ['crowthers_hill', "Crowther's Hill", 'u', 0.5], ['ridge_hill', 'Ridge Hill', 'r', 0.5],
   ['castle_path', 861, 0, 0.5], ['swannaton_road', 'Swannaton Road', 'u', 0.2],
   ['kw_lower_contour', 'Lower Contour Road', 's', 0.6], ['kw_church_hill', 'Church Hill', 'r', 0.6], ['kw_beacon_road', 'Beacon Road', 'r', 0.5],
@@ -143,28 +143,41 @@ const beside = `Object.assign(window.S, {
   folk(what, back = 2.4) { const d = S.g.mission.world.movers.driver('people'); const c = d.folk.filter((f) => f.prop === what && f.home && !f.home.floating); const f = c[0]; if (!f) return 'none'; const q = f.home; const y = q.facing; return [S.cam2([q.e + Math.sin(y + 0.5) * back, q.n + Math.cos(y + 0.5) * back, q.h + 1.5], [q.e, q.n, q.h + 0.7]), c.length, q]; },
   moored(type, ahead, side, up) { const d = S.g.mission.world.movers.driver('moorings'); const m = d.movers.find((x) => JSON.stringify([x.id, x.kind, x.data]).includes(type)); return m ? [S.cam2([m.pose.e + ahead, m.pose.n + side, m.pose.h + up], [m.pose.e, m.pose.n, m.pose.h + 0.8]), m.id, m.pose] : JSON.stringify(d.movers.slice(0, 2).map((x) => [x.id, x.kind, x.data])); },
 }); 'ok'`;
-const open = (id) => [{ eval: `S.open('${id}'); S.run(120); 1`, wait: 3000 }];
+const openFile = (id) => [{ eval: `S.open('${id}'); S.run(120); 1`, wait: 3000 }];
 // Cars in the air over the Higher Ferry's slip when File 5 is opened after File 3 (m04): what they are, and for how long.
 const airCars = `(() => { const out = []; const wl = S.g.mission.world.waterLevel; S.g.view.scene.traverse((o) => { if (!o.isInstancedMesh || !o.count) return; let v = true; for (let q = o; q; q = q.parent) v = v && q.visible; if (!v) return; const im = o.matrix.clone(), p = o.position.clone(); let far = 0, one = ''; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, im); p.setFromMatrixPosition(im).applyMatrix4(o.matrixWorld); if (Math.hypot(p.x + 250, p.z + 945) < 70) { const h = p.y + wl - S.gr(p.x, -p.z); if (h > 2.5 && h < 12) { far++; one = [p.x, -p.z, p.y + wl, h].map((x) => x.toFixed(1)).join(); } } } if (far) out.push(o.name + ' ' + far + ' ' + one); }); return [wl, S.g.mission.elapsed, out]; })()`;
 P.n = [
   { eval: helper }, { eval: cams }, { eval: beside },
-  ...open('m3'), ...open('m5'),
+  ...openFile('m3'), ...openFile('m5'),
   v('m04b_file5_after_file3', "S.ca([-212, 926, 12], [-250, 948, 5])"),
   { eval: airCars },
   { eval: 'S.run(600); 1', wait: 3000 }, { eval: airCars },
   v('m04c_ten_seconds_on', "S.ca([-212, 926, 12], [-250, 948, 5])"),
   v('m04d_staff_car_other_side', "S.prop('staff-car', 4.5, -3, 2.2, 0.7)"),
 ];
+// t. Dartmouth's own Higher Street (r1's longest of that name is Dittisham's), and Kingswear again from its roads.
+const pair = (shot, a, b) => [v(`${shot}`, `S.road([${a}], [${b}])`)];
+P.t = [
+  ...free, { eval: roadCams },
+  ...pair('r_dartmouth_higher_street_foot', [-382, 262], [-376, 228]),
+  v('r_dartmouth_higher_street_air', 'S.roadAir([-383, 275], [-374, 225])'),
+  ...pair('k15_beacon_road_priory', [58, 14], [57, -8]),
+  ...pair('k16_church_hill_priory', [79, -19], [66, 0]),
+  ...pair('k17_fore_street_up', [30, 48], [44, 63]),
+  ...pair('k18_fore_street_to_steam_packet', [72, 82], [95, 97]),
+  ...pair('k19_fore_street_down', [112, 108], [90, 93]),
+  ca('k20_priory_whole', [15, -5, 22], [48, -28, 12]),
+];
 P.m = [
   { eval: helper }, { eval: cams }, { eval: beside },
-  ...open('m1'),
+  ...openFile('m1'),
   v('m01_dorothy_bow_file1', "S.prop('dorothy', 11, 2, 2.6, 1)"),
   v('m02_table_file1', "S.cg(-315.4, 60.4, 1.4, -317.8, 58.2, 0.8)"),
-  ...open('m3'),
+  ...openFile('m3'),
   v('m03_dorothy_bow_file3', "S.prop('dorothy', 11, -2, 2.6, 1)"),
-  ...open('m5'),
+  ...openFile('m5'),
   v('m04_staff_car_file5', "S.prop('staff-car', 4.5, 3, 2.2, 0.7)"),
-  ...open('m7'),
+  ...openFile('m7'),
   v('m05_whaler_file7', "S.prop('whaler', 7, 4, 3, 0.6)"),
   v('m06_lighter_file7', "S.prop('lighter', 16, 9, 5, 1)"),
   { eval: "S.open('free', 'breeze'); S.run(7200); 1", wait: 4000 },
