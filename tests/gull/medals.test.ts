@@ -70,14 +70,15 @@ const CASES: Record<string, { earns: Tally; cls: number; short: Tally[] }> = {
   'g.jet': { earns: tally('m4', { jetStrikes: 1 }), cls: 1, short: [tally('m4', { heliStrikes: 1 })] },
   'g.rotor': { earns: tally('m4', { heliStrikes: 1 }), cls: 1, short: [tally('m4', { jetStrikes: 1 })] },
   'g.sam': { earns: tally('m4', { samLost: 1 }), cls: 1, short: [tally('m4', { jetStrikes: 1 })] },
+  'g.wash': { earns: tally('free', { washes: 1 }), cls: 1, short: [tally('free', { chalked: 1 })] },
   'g.carried': { earns: tally('m5', { carriedOff: true, outcome: 'compromised' }), cls: 1, short: [tally('m5', { rode: ['train'] })] },
   'g.counted': { earns: tally('m3', { counted: 1 }), cls: 1, short: [tally('m3'), tally('m4', { counted: 1 })] },
 };
 
 describe('the medals', () => {
-  it('number between two dozen and thirty, with unique ids and names, and each a case below', () => {
+  it('number between two dozen and thirty-one, with unique ids and names, and each a case below', () => {
     expect(MEDALS.length).toBeGreaterThanOrEqual(24);
-    expect(MEDALS.length).toBeLessThanOrEqual(30);
+    expect(MEDALS.length).toBeLessThanOrEqual(31);
     expect(new Set(MEDALS.map((m) => m.id)).size).toBe(MEDALS.length);
     expect(new Set(MEDALS.map((m) => m.name.toLowerCase())).size).toBe(MEDALS.length);
     expect(Object.keys(CASES).sort()).toEqual(MEDALS.map((m) => m.id).sort());

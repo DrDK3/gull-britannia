@@ -143,10 +143,12 @@ export interface Tally {
   paradeBroken: number;
   /** (passages, O-67) In free flight, went in at a way into the Old Battery (passages.ts `inPassages`). */
   passages: boolean;
+  /** (D284) Droppings of the operative's own on the Premier's bust (additionsPlay.ts `washes`). */
+  washes: number;
 }
 
 export function emptyTally(op: string): Tally {
-  return { op, spotted: 0, questions: 0, watcherHits: 0, filesDone: [], surveyFixed: 0, longestWing: 0, longestFall: 0, rode: [], trainRoofOff: false, focsle: false, cupola: false, batteries: [], fed: 0, kicked: 0, swatted: 0, stolen: 0, chalked: 0, jetStrikes: 0, heliStrikes: 0, samLost: 0, carriedOff: false, counted: 0, paradeBroken: 0, passages: false };
+  return { op, spotted: 0, questions: 0, watcherHits: 0, filesDone: [], surveyFixed: 0, longestWing: 0, longestFall: 0, rode: [], trainRoofOff: false, focsle: false, cupola: false, batteries: [], fed: 0, kicked: 0, swatted: 0, stolen: 0, chalked: 0, jetStrikes: 0, heliStrikes: 0, samLost: 0, carriedOff: false, counted: 0, paradeBroken: 0, passages: false, washes: 0 };
 }
 
 /** How many of `at` (ascending) `n` reaches: the class. */
@@ -216,6 +218,8 @@ export const MEDALS: readonly Medal[] = [
   { id: 'g.jet', name: 'Bird Strike, Acknowledged', issuer: 'garrison', form: 'Form 9', ribbon: [[SKY, 2], [KHAKI, 1], [SKY, 2]], shape: 'form', emblem: 'feather', citation: 'The Air Regiment acknowledges one gull struck at low level, and asks that it not recur.', hint: 'Be high over the river when the Air Regiment passes. It is not recommended.', where: ['m1', 'm3', 'm4', 'free'], rule: (t) => yes(t.jetStrikes > 0) },
   { id: 'g.rotor', name: 'Rotor Return', issuer: 'garrison', form: 'Form 9/2', ribbon: [[KHAKI, 1], [SLATE, 1], [KHAKI, 1], [SLATE, 1], [KHAKI, 1]], shape: 'form', emblem: 'feather', citation: 'The Air Regiment notes a gull among the blades and a helicopter sent home. Both are under repair.', hint: null, where: ['m1', 'm3', 'm4', 'free'], rule: (t) => yes(t.heliStrikes > 0) },
   { id: 'g.sam', name: 'Notice of Target Lost', issuer: 'garrison', form: 'Form 9/5', ribbon: [[OLIVE, 2], [CREAM, 1], [SLATE, 1], [CREAM, 1], [OLIVE, 2]], shape: 'form', emblem: 'missile', citation: 'The missile battery tracked one gull and lost it behind a roof. The roof has been reported.', hint: 'When the missile battery’s siren sounds, be behind a roof before it stops.', where: ['m1', 'm3', 'm4', 'free'], rule: (t) => yes(t.samLost > 0) },
+  // (D284) The Premier's bust in Royal Avenue Gardens (additionsPlay.ts).
+  { id: 'g.wash', name: 'Notice of an Unscheduled Wash', issuer: 'garrison', form: 'Form 1/3', ribbon: [[KHAKI, 2], [RUST, 1], [CREAM, 1], [RUST, 1], [KHAKI, 2]], shape: 'form', emblem: 'hat', citation: 'The Premier is washed at nine and at two. A third wash is entered against one gull, with the hour.', hint: 'The Premier stands in bronze in Royal Avenue Gardens. He is kept very clean.', rule: (t) => yes(t.washes > 0) },
   { id: 'g.carried', name: 'Excess Fare Notice', issuer: 'garrison', form: 'Form 10/15', ribbon: [[MAROON, 2], [KHAKI, 1], [MAROON, 2]], shape: 'form', emblem: 'rails', citation: 'The railway carried one gull away without a ticket and has written to Section G for the fare.', hint: null, rule: (t) => yes(t.carriedOff) },
   { id: 'g.counted', name: 'Census Return', issuer: 'garrison', form: 'Form 3/9', ribbon: [[DRAB, 1], [CREAM, 1], [DRAB, 1], [CREAM, 1], [DRAB, 1]], shape: 'form', emblem: 'gull', citation: 'Pte Osipov counted the gulls aloud, twice, and enters the operative as “several”.', hint: null, where: ['m3'], rule: (t) => yes(t.op === 'm3' && t.counted > 0) },
 ];
@@ -441,6 +445,7 @@ export class MedalWatch {
     t.jetStrikes = m.jets.stats.strikes;
     t.heliStrikes = m.helis.stats.strikes;
     t.samLost = m.sam.stats.hid;
+    t.washes = m.additions.stats.washes;
     t.carriedOff = m.carriedOff;
     if (m.id === 'm3') t.counted = (m as unknown as { watch?: { counts?: number } }).watch?.counts ?? 0;
     if (m.id === 'm2') t.paradeBroken = (m as unknown as { brokenCount?: number }).brokenCount ?? 0;
