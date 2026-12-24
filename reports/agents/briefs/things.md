@@ -77,6 +77,13 @@ every item from the same eyes, on both presets.
    on risings, stretchers, a rudder and a painter to the boom. **Their solids are the mission's**
    (`src/gull/game/m7.ts`): the drawn craft stay inside them and every deck a gull stands on is where the solid
    has it (`tests/gull/m7*.test.ts` in hand; `tests/gull/photographs.test.ts` too).
+6. **What still hangs in the air, by measure.** `reports/agents/briefs/loose.md` is the review's own measure run
+   on this branch (pieces more than 5 cm from the rest of a model): yours in it are File 2's lectern (its emblem
+   stands off its face), File 3's ledge, the Wendy's two fenders, the halt's open treads, the pavilion's two small
+   pieces, the paddle steamer's three and the whaler's thwarts. Look at each before mending (a flag on a halyard is
+   in such a list too) and hold what you mend with `looseClusters` (`tests/gull/looseParts.ts`; the vehicles' test
+   in `tests/gull/craft.test.ts` is the worked example). The paddle steamer is one ship in two files and a lying
+   vessel in the others: a change to what is solid of her is a bake, so mend her as drawn only.
 
 ## What binds you
 
