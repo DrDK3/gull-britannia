@@ -87,7 +87,7 @@ export function tug1967(seed = 0): THREE.Group {
       for (const z of [-1.8, -0.2, 1.4, 3.0]) kit.add(new THREE.TorusGeometry(0.32, 0.11, 3, 8), VMAT.rubber, undefined, place(s * (halfAt(h, 0.55, z) + 0.13), 0.5, z, Math.PI / 2));
     }
     // The bow fender: old hawser, stitched, round her stem.
-    const nose = [...strake(h, -1, 0.34, 20, 0.06).slice(0, 7).reverse(), ...strake(h, 1, 0.34, 20, 0.06).slice(1, 7)];
+    const nose = [...strake(h, -1, 0.34, 20, 0.06).slice(0, 5).reverse(), ...strake(h, 1, 0.34, 20, 0.06).slice(1, 5)];
     kit.tube(nose, 0.17, P, 0x6b5a40);
     // The wheelhouse: buff below, white about the lights, seen into; a dark roof.
     const w = { colour: K67.buffHouse, inside: 0xd9cba2, frame: 0x7a4a26, deep: 0.06 };
@@ -111,7 +111,7 @@ export function tug1967(seed = 0): THREE.Group {
     addPerson(kit, 0.4, wy, wz + 0.2, 0, 11);
     wheelhouseInside(kit, z0, z1, hw, wy - 0.02, wy + 1.87);
     // The bow fender's stitching, and the lanyards it hangs by.
-    const nose = [...strake(h, -1, 0.34, 20, 0.06).slice(0, 7).reverse(), ...strake(h, 1, 0.34, 20, 0.06).slice(1, 7)];
+    const nose = [...strake(h, -1, 0.34, 20, 0.06).slice(0, 5).reverse(), ...strake(h, 1, 0.34, 20, 0.06).slice(1, 5)];
     for (let i = 1; i + 1 < nose.length; i++) {
       const along = nose[i + 1]!.clone().sub(nose[i - 1]!).normalize();
       kit.add(new THREE.TorusGeometry(0.175, 0.02, 4, 10), P, 0x9c8a62, new THREE.Matrix4().compose(nose[i]!, new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), along), V(1, 1, 1)));
@@ -158,7 +158,7 @@ export function tug1967(seed = 0): THREE.Group {
     draughtMarks(kit, h, [-L * 0.43], 0.3, 0.75);
     // Her name on her bows, between the rope fender and the first tyre.
     for (const s of [-1, 1]) painted(kit, seed % 2 ? 'HAULEY V' : 'HAULEY IV', 1.1, 0.17, K67.white, (u, v) => {
-      const z = -2.72 - s * (u - 0.55);
+      const z = -2.9 - s * (u - 0.55);
       const y = h.sheer(z) - 0.52 + v;
       return V(s * (halfAt(h, y, z) + 0.014), y, z);
     });
