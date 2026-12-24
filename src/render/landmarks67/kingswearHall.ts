@@ -1,6 +1,6 @@
 /**
  * Gull Britannia: (hall) Kingswear Hall, Fore Street: the parish's hall of the 1920s, a main hall over a lower hall, at
- * the west end of the row that climbs from the Square to the station (the owner, 23 December 2026: "Kingswear Parish
+ * the west end of the row that climbs from the Square to the station (the owner, 24 December 2026: "Kingswear Parish
  * Hall is missing"). Research, sources and the case for the plot: docs/1967/kingswear-hall.md.
  *
  * Where: the row is one outline in the data (number 3494), which bends at (78.3, 81.6) and (84.7, 75.1); the hall is
