@@ -269,9 +269,21 @@ describe('the flotilla on the real town', () => {
       const near = at(v, 0, k * (v.length / 2 + (v.kind === 'crabber' ? 4 : 8)));
       expect(p.flyTo({ e: far.e, n: far.n, h: deckH + 6 }, 4, 60), `at ${g.pos.e.toFixed(0)}, ${g.pos.n.toFixed(0)}, ${g.pos.h.toFixed(0)}`).toBe(true);
       expect(p.flyTo({ e: near.e, n: near.n, h: deckH + (v.kind === 'crabber' ? 1 : 2) }, 3, 30)).toBe(true);
+      // As a player does it: the view on the roof first, then {land}. (Pressed in the same step, with the view still
+      // coming round, the look took the quay beyond her bow; it found her only while her measured shape had the plain
+      // far model's block in it, a third of a metre over her wheelhouse.)
+      const mark = { e: mid.e, n: mid.n, h: deckH };
+      const onMark = () => {
+        const eye = g.eye();
+        const yaw = Math.atan2(mark.e - eye.e, mark.n - eye.n);
+        const pitch = Math.atan2(mark.h - eye.h, Math.max(Math.hypot(mark.e - eye.e, mark.n - eye.n), 0.1));
+        return Math.abs(Math.atan2(Math.sin(yaw - g.yaw), Math.cos(yaw - g.yaw))) < 0.02 && Math.abs(pitch - g.pitch) < 0.02;
+      };
+      let looked = false;
       for (let i = 0; i < 30 * 60 && g.mode !== Mode.Ground; i++) {
-        p.lookAt({ e: mid.e, n: mid.n, h: deckH }, false);
-        p.step(g.mode === Mode.Air ? { land: true } : {});
+        p.lookAt(mark, false);
+        looked ||= onMark() || i >= 20;
+        p.step(g.mode === Mode.Air && looked ? { land: true } : {});
       }
       expect(g.mode, `at ${g.pos.e.toFixed(1)}, ${g.pos.n.toFixed(1)}, ${g.pos.h.toFixed(1)}`).toBe(Mode.Ground);
       // On her: inside her outline, on her deck, not in the water beside her.
