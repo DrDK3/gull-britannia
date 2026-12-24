@@ -253,9 +253,12 @@ function suite() {
   check('m3: takes the tin', m.beak === m.tin, m.prompt());
   // (play10, B-5) Under the wall with it first: opened, gone through a layer at a time, and shut.
   m.gull.spawn({ e: ledge.e, n: ledge.n, h: ledge.h + 0.3 }, -Math.PI / 2);
-  for (let k = 0; k < 4; k++) {
+  // (the lead) Down on the ledge first, and a press only when the look before it is over (seven seconds a layer:
+  // at 380 frames a press the second fell inside the first look and the tin was never shut).
+  step(40);
+  for (let k = 0; k < 6 && !m.counted; k++) {
     m.interact();
-    step(380);
+    step(440);
   }
   check('m3: the tin is gone through under the wall', m.counted && m.objectiveState('home') === 'active', m.prompt());
   m.gull.takeOff(m);
