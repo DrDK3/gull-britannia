@@ -5,6 +5,8 @@
  * more than a signwriter would. docs/signs.md; `tests/gull/signsFit.test.ts` holds every sign to it.
  */
 
+import type { Material } from 'three';
+
 /** The narrowest a letter is painted, as a share of its own width: below this the letters are made smaller instead. */
 export const NARROWEST = 0.86;
 
@@ -85,4 +87,25 @@ export function fitLines(g: Pick<CanvasRenderingContext2D, 'font' | 'measureText
     else if (over && full <= over.full) px = Math.min(px, over.px);
     return rows.map((text, i) => ({ line, text, font: sized(l.font, px), px, dy: rows.length > 1 ? (i - 0.5) * (l.lh / 2) : 0 }));
   });
+}
+
+/**
+ * Letters laid over a surface by their alpha, the same on every preset. Ultra draws the scene in light and tones it
+ * afterwards (src/render/post.ts), so a pixel half covered by a dark letter on a white ground is half the white's
+ * light, which tones to nearly white, where Balanced blends what is already toned to a true grey: thin dark letters
+ * went pale. Where the drawing is not toned yet a dark letter covers by as much more as makes the two alike.
+ */
+export function trueInk<T extends Material>(mat: T): T {
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <tonemapping_fragment>',
+      `#ifndef TONE_MAPPING
+        float inkDark = 1.0 - smoothstep( 0.08, 0.4, dot( diffuseColor.rgb, vec3( 0.3333 ) ) );
+        gl_FragColor.a = mix( gl_FragColor.a, 1.0 - pow( max( 0.0, 1.0 - gl_FragColor.a ), 2.2 ), inkDark );
+      #endif
+      #include <tonemapping_fragment>`,
+    );
+  };
+  mat.customProgramCacheKey = () => 'true-ink';
+  return mat;
 }

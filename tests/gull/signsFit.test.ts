@@ -65,9 +65,9 @@ function placed(s: Sign, a: About, flat = false): string[] {
 }
 
 const say = (b: Board, s: Sign, why: string[]) => (why.length ? [`${JSON.stringify(s.text)} (${b.mesh} at ${b.at.x.toFixed(1)}, ${(-b.at.z).toFixed(1)}, ${b.at.y.toFixed(1)}): ${why.join('; ')}`] : []);
-const rows: { where: string; mesh: string; words: string; at: number[]; out: number[]; field: number[]; caps: number[]; stretch: number }[] = [];
-const keep = (where: string, bs: readonly Board[]) => {
-  for (const b of bs) rows.push({ where, mesh: b.mesh, words: b.words, at: [b.at.x, -b.at.z, b.at.y], out: [b.out.x, -b.out.z, b.out.y], field: b.field, caps: b.signs.map((s) => s.cap), stretch: Math.min(...b.signs.map((s) => s.stretch)) });
+const rows: { where: string; mesh: string; words: string; at: number[]; out: number[]; field: number[]; caps: number[]; stretch: number; margin: number; proud: number }[] = [];
+const keep = (where: string, bs: readonly Board[], drawn: Drawn) => {
+  for (const b of bs) rows.push({ where, mesh: b.mesh, words: b.words, at: [b.at.x, -b.at.z, b.at.y], out: [b.out.x, -b.out.z, b.out.y], field: b.field, caps: b.signs.map((s) => s.cap), stretch: Math.min(...b.signs.map((s) => s.stretch)), margin: Math.min(...b.signs.flatMap((s) => s.margin)), proud: about(b.signs[0]!, drawn).proud[1] });
 };
 
 let off: () => void;
@@ -87,7 +87,7 @@ describe('the town’s signs', () => {
     const { fixed } = buildTown();
     town = boards(readSigns(fixed));
     drawn = new Drawn().add(fixed);
-    keep('town', town);
+    keep('town', town, drawn);
   }, 240_000);
 
   it('are all there', () => {
@@ -152,7 +152,7 @@ describe('the signs of the boats and the files’ things', () => {
           const why = [...painted(s), ...placed(s, about(s, drawn))].filter((w) => !(skins && /^nothing behind/.test(w)) && !KNOWN.some((k) => k.id.test(id) && k.words.test(s.text) && k.what.test(w)));
           wrong.push(...say(b, s, why).map((x) => `${id}: ${x}`));
         }
-      keep(id, bs);
+      keep(id, bs, drawn);
     }
     return { wrong, n };
   };

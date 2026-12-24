@@ -368,7 +368,7 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
     signs.push({ spec: { lines: [{ text: 'NEWCOMEN MEMORIAL ENGINE', size: 1, font: 'serif' }, { text: 'ERECTED HERE 1963', size: 0.8, font: 'serif', bold: false }], fg: '#e8dcb0', bg: '#30332f', edge: true, w: 2.2, h: 0.6 }, m: F.m(F.length / 2, nw.b + 3.85, 0.04) });
   }
   // The ferries' boards at the heads of the slips, and the borough's name (Dartmouth was a borough until 1974; the
-  // Lower Ferry was the council's from 1946; the Higher Ferry Philip & Son's). Wording and tolls are assumptions (A).
+  // Lower Ferry was the council's from 1946; the Higher Ferry a shipbuilder's, whose name is not used (signs, D270)). Wording and tolls are assumptions (A).
   const ferry = (name: string) => input.ferries?.find((f) => f.name === name);
   // A board stands near a slip's head on open ground: the nearest spot (inland first, then to the side named, then
   // the other) that is above high water and on the slip's level, its ends 0.8 m clear of every building's footprint.
@@ -436,7 +436,7 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
       ...STYLE.notice,
       lines: [
         { text: 'DARTMOUTH FLOATING BRIDGE', size: 1, font: 'serif' },
-        { text: 'PHILIP & SON LTD', size: 0.8, font: 'serif', bold: false },
+        { text: 'THE FERRY COMPANY', size: 0.8, font: 'serif', bold: false },
         { text: 'TOLLS PAYABLE ON BOARD', size: 0.8, bold: false },
       ],
       w: 2.4,

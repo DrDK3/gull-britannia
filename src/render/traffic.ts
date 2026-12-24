@@ -10,7 +10,7 @@ import { harbourEnsign, navalEnsign } from './occupationEnsigns';
 import { flagSwing, trueWindAt, type WindAt } from './flagMotion';
 import { Exhaust } from './railway';
 import { longAxisDeg } from './landmarks';
-import { fitFont } from './lettering'; // Gull Britannia: (signs)
+import { fitFont, trueInk } from './lettering'; // Gull Britannia: (signs)
 
 /**
  * River traffic as 3D vessels (positions and manoeuvres from src/sim/env/traffic.ts), modelled with the vessel
@@ -531,7 +531,7 @@ function lettering(text: string, w: number, h: number, colour: string, font = '7
   g.fillText(text, c.width / 2, c.height / 2, c.width - 20);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.35, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), trueInk(new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.35, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })));
   m.name = 'lettering';
   return m;
 }

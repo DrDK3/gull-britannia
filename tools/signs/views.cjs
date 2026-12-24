@@ -1,5 +1,5 @@
 // Every lettered thing as it is met (agent signs), for tools/shine/shots.cjs with VIEWS=tools/signs/views.cjs and
-// BOARDS=<boards.json written by SIGNS_OUT=<dir> npx vitest run tests/gull/signsFit.test.ts>: b000.. are the town's boards,
+// BOARDS=<boards.json written by SIGNS_OUT=<dir> npx vitest run tests/gull/signsFit.test.ts>: b_<its words> are the town's boards,
 // one of each kind, square on; v_ the vehicles, r_ the river, f_ the files' own things, s_ the shops, k_ the kiosks.
 const fs = require('fs');
 module.exports = ({ lying, nearest }) => {
@@ -11,7 +11,7 @@ module.exports = ({ lying, nearest }) => {
     seen.add(r.words);
     const [e, n, h] = r.at;
     const d = Math.min(24, Math.max(1.1, r.field[0] * 0.62, r.field[1] * 1.15));
-    V[`b${String(seen.size - 1).padStart(3, '0')}`] = { cam: [[e + r.out[0] * d, n + r.out[1] * d, h + d * 0.05], [e, n, h]] };
+    V[`b_${r.words.toLowerCase().replace(/[^a-z0-9а-яё]+/g, '_').slice(0, 24)}`] = { cam: [[e + r.out[0] * d, n + r.out[1] * d, h + d * 0.05], [e, n, h]] };
   });
   const L = (name, eye, at) => ({ thing: () => lying(name), eye, at });
   const M = (drv, kind, id, eye, at) => ({ mover: [drv, kind, id].filter((x) => x !== undefined), eye, at });

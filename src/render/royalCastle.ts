@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { facing } from './landmarks';
-import { fitFont } from './lettering'; // Gull Britannia: (signs)
+import { fitFont, trueInk } from './lettering'; // Gull Britannia: (signs)
 
 /**
  * The Royal Castle Hotel on the Quay, Dartmouth, facing the Boatfloat: its name in gold letters across the white
@@ -55,7 +55,7 @@ export function buildRoyalCastleLettering(ring: readonly (readonly [number, numb
   const w = Math.min(width * 0.7, 11);
   const plane = new THREE.Mesh(
     new THREE.PlaneGeometry(w, (w * 88) / 1024),
-    new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.35, roughness: 0.35, metalness: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
+    trueInk(new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.35, roughness: 0.35, metalness: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })),
   );
   plane.name = 'royal-castle-lettering-plane';
   // Between the window heads of the third storey (2.38 m into it) and the sills of the fourth (0.48 m into it).
