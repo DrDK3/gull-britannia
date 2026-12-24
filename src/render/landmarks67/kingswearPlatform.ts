@@ -281,7 +281,7 @@ export function buildPlatformDetail(
     thin.add(new THREE.BoxGeometry(0.03, 0.55, 0.03).translate(0, 0.27, 0), across.m(0.2, y + 0.45, 0), 0x2a2a2a);
     thin.add(new THREE.BoxGeometry(0.03, 0.55, 0.03).translate(0, 0.27, 0), across.m(0.8, y + 0.45, 0), 0x2a2a2a);
     for (const [u, text] of [[0.25, '1'], [0.75, '2']] as const) {
-      signs.push({ spec: { ...STYLE.br, lines: [{ text, size: 1 }], w: 0.4, h: 0.4 }, m: across.m(u, y + 0.23, 0.025), twoSided: true });
+      signs.push({ spec: { ...STYLE.br, lines: [{ text, size: 1 }], w: 0.4, h: 0.4 }, m: across.m(u, y + 0.23, 0), twoSided: true, half: 0.022 }); // (signs) its back was inside the board
     }
   }
   return { edges, ramp };

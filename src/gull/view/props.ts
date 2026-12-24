@@ -12,6 +12,7 @@ import { Kit, VMAT, hull, type HullSpec } from '../../render/vessels';
 import { PAL } from './palette';
 import { ball, box, post, rod, slab, tube } from './shapes';
 import { shared } from '../../render/dispose';
+import { fitFont } from '../../render/lettering'; // Gull Britannia: (signs)
 
 // ------------------------------------------------------------------ the shop: one material, one small texture
 
@@ -77,7 +78,7 @@ export class PropShop {
           const cy = STRIP + Math.floor(slot / 2) * CELL_H;
           if (cy + CELL_H > WHITE_PX[1] - 8) break;
           slot += wide ? 2 : 1;
-          x.font = `bold ${CELL_H * 0.66}px Georgia, 'Times New Roman', serif`;
+          fitFont(x, t, `bold ${CELL_H * 0.66}px Georgia, 'Times New Roman', serif`, cw - 12); // Gull Britannia: (signs)
           x.textAlign = 'center';
           x.textBaseline = 'middle';
           const w = Math.min(cw - 12, x.measureText(t).width);

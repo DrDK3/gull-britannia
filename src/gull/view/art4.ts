@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { Mesher, PropShop } from './props';
 import { WATER_MASK_ORDER } from '../../render/squibModel';
 import { shared } from '../../render/dispose';
+import { fitFont } from '../../render/lettering'; // Gull Britannia: (signs)
 
 // ------------------------------------------------------------------ the atlas
 
@@ -116,7 +117,8 @@ export function letter(c: CanvasRenderingContext2D, w: number, h: number, text: 
     c.fillStyle = bg;
     c.fillRect(0, 0, w, h);
   }
-  c.font = font;
+  // Gull Britannia: (signs) smaller letters before narrow ones (src/render/lettering.ts).
+  fitFont(c, text, font, w * 0.92);
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   const tw = c.measureText(text).width;

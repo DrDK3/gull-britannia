@@ -10,6 +10,7 @@ import { harbourEnsign, navalEnsign } from './occupationEnsigns';
 import { flagSwing, trueWindAt, type WindAt } from './flagMotion';
 import { Exhaust } from './railway';
 import { longAxisDeg } from './landmarks';
+import { fitFont } from './lettering'; // Gull Britannia: (signs)
 
 /**
  * River traffic as 3D vessels (positions and manoeuvres from src/sim/env/traffic.ts), modelled with the vessel
@@ -526,7 +527,7 @@ function lettering(text: string, w: number, h: number, colour: string, font = '7
   g.fillStyle = colour;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.font = font;
+  fitFont(g, text, font, c.width - 20); // Gull Britannia: (signs) smaller before narrower
   g.fillText(text, c.width / 2, c.height / 2, c.width - 20);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;

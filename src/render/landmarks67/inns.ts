@@ -526,11 +526,11 @@ export function buildInnSigns<B extends InnSite>(
     blackboard(kit, F, boardU, foot(...F.en(boardU, 0.3)), inn.chalk, signs);
     if (inn.text === DOLPHIN.text) {
       // The old board, painted out, behind the new one: it was longer, and its first and last letters still show
-      // through the paint at each end (the new board's own box hides the rest).
+      // through the paint at each end (the new board's own box hides the rest; (signs) set apart, or none of it shows).
       if (by !== undefined) {
         const w = Math.min(L - 0.6, 0.6 + DOLPHIN_OLD_NAME.length * 0.27);
         F.box(kit.thin, L / 2, by, 0.015, w + 0.12, BOARD_H, 0.04, 0x2b2c29);
-        signs.push({ spec: { lines: [{ text: DOLPHIN_OLD_NAME, size: 1, font: 'serif' }], fg: '#4b4d45', bg: '#2b2c29', w, h: BOARD_H - 0.12 }, m: F.m(L / 2, by + BOARD_H / 2, 0.04) });
+        signs.push({ spec: { lines: [{ text: DOLPHIN_OLD_NAME, size: 1, font: 'serif' }], fg: '#4b4d45', bg: '#2b2c29', spread: true, w, h: BOARD_H - 0.12 }, m: F.m(L / 2, by + BOARD_H / 2, 0.04) });
       }
       // The landlord's notice beside the door, at eye height.
       const un = doorU !== undefined ? doorU + inward * 1.01 : u < L / 2 ? Math.max(1.0, L - 2.4) : Math.min(L - 1.0, 2.4);

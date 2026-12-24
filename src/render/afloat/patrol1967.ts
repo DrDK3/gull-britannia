@@ -9,6 +9,7 @@ import { fitOut, shade } from './fitOut';
 import { bitts, coil, deckLight, fairlead, horn, ladder, sidelightScreen, stays, windowFrames } from './deckGear';
 import { nearOnly } from './nearDetail';
 import { barrels, boatGear, capstan, chain, chargeRack, depthCharge, dodger, door, draughtMarks, drum, faces, gunShield, halyard, hatch, hawseAnchor, houseScuttles, latticeAerial, lifeFloat, locker, mountGear, raisedDeck, shellScuttles, shieldGear, shipsBoat, signalLamp, ventilator, weep, wireRail } from './warGear';
+import { fitFont } from '../lettering'; // Gull Britannia: (signs)
 
 /**
  * Gull Britannia: (flotilla) the garrison's patrol vessels and the crabbers alongside them (src/gull/game/flotilla.ts,
@@ -80,7 +81,7 @@ function boardFace(): THREE.Mesh | undefined {
   for (const l of B.lines) {
     const hh = (room * l.size) / total;
     g.fillStyle = 'ru' in l ? '#b3261e' : '#1a1a1a';
-    g.font = `700 ${Math.round(hh * 0.8)}px Arial, Helvetica, sans-serif`;
+    fitFont(g, l.text, `700 ${Math.round(hh * 0.8)}px Arial, Helvetica, sans-serif`, c.width - 50);
     g.fillText(l.text, c.width / 2, y + hh / 2, c.width - 50);
     y += hh;
   }

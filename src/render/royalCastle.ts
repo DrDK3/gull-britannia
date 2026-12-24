@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { facing } from './landmarks';
+import { fitFont } from './lettering'; // Gull Britannia: (signs)
 
 /**
  * The Royal Castle Hotel on the Quay, Dartmouth, facing the Boatfloat: its name in gold letters across the white
@@ -22,7 +23,7 @@ function letteringTexture(): THREE.Texture | undefined {
   g.clearRect(0, 0, c.width, c.height);
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.font = '700 70px Georgia, "Times New Roman", serif';
+  fitFont(g, 'ROYAL  CASTLE  HOTEL', '700 70px Georgia, "Times New Roman", serif', 1000);
   // Gold leaf: a darker edge so the letters read on white.
   g.lineWidth = 5;
   g.strokeStyle = '#6b5418';

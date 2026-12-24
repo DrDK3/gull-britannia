@@ -555,8 +555,9 @@ export function buildMarket(kit: Kit, open: Kit, ground: (e: number, n: number) 
         w: 1.9,
         h: 0.85,
       },
-      m: F.m(u, P.eaves - 1.45, 0.12),
+      m: F.m(u, P.eaves - 1.45, 0.075),
     });
+    F.box(kit.thin, u, P.eaves - 1.45 - 0.45, 0.037, 1.98, 0.9, 0.075, 0x1d1f22); // (signs) it hung 12 cm off the wall
   }
   const tris = open.pos.length / 9;
   return { ranges: true, gate: true, court: true, open: Math.round(tris) };

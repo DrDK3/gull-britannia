@@ -1,5 +1,6 @@
 import type { Art, Face, FaceLine } from './texts';
 import { hammerSickle, harbourEnsign } from '../occupationEnsigns';
+import { fitLines } from '../lettering';
 
 /**
  * Gull Britannia: the dressing's one texture. Every face (texts.ts) is painted once, at load, into its own slot of a
@@ -838,20 +839,25 @@ export function paintFace(g: CanvasRenderingContext2D, f: Face, slot: Slot): voi
     g.fillRect(0, l0.y + l0.lh / 2, w, Math.max(1, h * 0.006));
   }
   g.textBaseline = 'middle';
-  lines.forEach((l, i) => {
-    if (!l.line.text) return;
-    const weight = l.line.bold === false ? 400 : 700;
+  // Gull Britannia: (signs) smaller letters before narrow ones, two rows where one is too long (src/render/lettering.ts).
+  const rows = fitLines(g, lines.map((l) => {
     const italic = l.line.font === 'hand' && f.style !== 'chalk' ? 'italic ' : '';
-    g.font = `${italic}${weight} ${l.px}px ${FONTS[l.line.font ?? 'sans']}`;
-    g.fillStyle = f.style === 'order' && i === 0 ? INK.gold : (l.line.fg ?? fg);
+    return { text: l.line.text, font: `${italic}${l.line.bold === false ? 400 : 700} ${l.px}px ${FONTS[l.line.font ?? 'sans']}`, maxW: l.x1 - l.x0, lh: l.lh };
+  }));
+  rows.forEach((r) => {
+    if (!r.text) return;
+    const l = lines[r.line]!;
+    g.font = r.font;
+    g.fillStyle = f.style === 'order' && r.line === 0 ? INK.gold : (l.line.fg ?? fg);
     const left = l.line.align === 'left';
     g.textAlign = left ? 'left' : 'center';
     const x = left ? l.x0 : (l.x0 + l.x1) / 2;
-    g.fillText(l.line.text, x, l.y + l.px * 0.04, l.x1 - l.x0);
+    const y = l.y + r.dy + r.px * 0.04;
+    g.fillText(r.text, x, y, l.x1 - l.x0);
     if (f.style === 'chalk') {
       // Chalk: a second, fainter pass a hair off, for the grain.
       g.globalAlpha = 0.35;
-      g.fillText(l.line.text, x + l.px * 0.03, l.y + l.px * 0.07, l.x1 - l.x0);
+      g.fillText(r.text, x + r.px * 0.03, y + r.px * 0.03, l.x1 - l.x0);
       g.globalAlpha = 1;
     }
   });

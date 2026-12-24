@@ -4,6 +4,7 @@ import { openingSpans, runsOf } from '../fabric/bays'; // handoff: (facades)
 import { inPlanting, planAvenueGardens } from '../green/placeGreen';
 import { WIN, landmarkFor } from '../landmarks';
 import { KEEP_CLEAR, type RoadLine } from '../period/street';
+import { BOOKING_OFFICE, officeWall, openings as officeOpenings } from '../landmarks67/bookingOffice'; // Gull Britannia (signs)
 import { notAShop } from './civic';
 import { faceById } from './texts';
 import { BATTERY_SITES, gateBoard } from '../../gull/game/battery'; // Gull Britannia (agent battery)
@@ -353,6 +354,12 @@ export function openings(f: Footprint, idx: number, edge: number): [number, numb
   const b = pts[(edge + 1) % pts.length]!;
   const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
   if (mayHaveShopfront(f, idx)) return [[0, len]];
+  // Gull Britannia: (signs) Kingswear's booking office draws its own windows and doors (src/render/landmarks67/
+  // bookingOffice.ts): three bills hung across its casements, which stand 6 cm proud of the boards.
+  if (f.n === 'Kingswear Railway Station') return officeOpenings(officeWall(len, a[0] < b[0]), len).map((o) => {
+    const half = (o.kind === 'w' ? BOOKING_OFFICE.window.w : BOOKING_OFFICE.door.w) / 2 + 0.12;
+    return [o.u - half, o.u + half];
+  });
   const look = landmarkFor(f.r);
   const rx = windowEdge(look ? look.win : WIN.sash);
   if (rx === 0) return [[0, len]];
@@ -439,7 +446,7 @@ const ON_WALLS: readonly WallAsk[] = [
   ['enamel', 'enamel-billeted', -600, 332, 2.6],
   ['enamel', 'enamel-cycles', -612, 340, 2.6],
   ['poster', 'poster-feed', -520, 368, 1.5],
-  ['enamel', 'enamel-tobacco', -500, 368, 2.7],
+  ['enamel', 'enamel-tobacco', -500, 368, 1.9],
   // Duke Street, Foss Street and the Butterwalk's neighbours.
   ['poster', 'poster-feed', -432, 404, 1.5],
   ['enamel', 'enamel-tea', -428, 418, 2.7],
@@ -464,11 +471,14 @@ const ON_WALLS: readonly WallAsk[] = [
   // Lights out, on the Cinema's side wall (Mayor's Avenue).
   ['poster', 'poster-lights', -446, 520, 1.5, 223, undefined, 'The Cinema'],
   // Kingswear: the booking office's road side, the square.
+  // Gull Britannia: (signs) the front's piers are 0.7 m wide, and both hung across its casements: the plan now finds the
+  // order the wall of its east end, and the fares the next wall across the road.
   ['case', 'order-kingswear', 36, 66, 1.55, 148],
   ['poster', 'railway-fares', 31, 62.5, 1.5, 148],
-  ['poster', 'poster-seen', 46, 47, 1.5],
+  // Gull Britannia: (signs) it hung in the air, on an outline that 1967 draws smaller (its old place is still an anchor).
+  ['poster', 'poster-seen', 50, 60, 1.5],
   ['enamel', 'enamel-ices', 44, 56, 2.6],
-  ['poster', 'jumble', 60, 60, 1.5],
+  ['poster', 'jumble', 60, 60, 1.5, 150],
 ];
 
 /**
@@ -489,9 +499,8 @@ export const LATER_WALLS: readonly WallAsk[] = [
   ['case', 'order-gulls', 39.5, 55.5, 1.55, 311],
   ['enamel', 'gulls-only', -306, 106, 2.7],
   ['enamel', 'gulls-only', -470, 400, 2.7],
-  // On the booking office's road side, between two of its windows and under the canopy's valance (placed by eye from
-  // a picture: the station is a landmark, and the plan does not know its windows).
-  ['wallboard', 'gulls-only', 38.91, 67.75, 1.6, 148, undefined, 'Kingswear Railway Station'],
+  // Gull Britannia: (signs) it stood on the booking office's front, across two of its windows: on a pier by the Square.
+  ['enamel', 'gulls-only', 36.5, 50.5, 2.7, 330],
   ['poster', 'gulls-curfew', -452, 445, 1.5],
   ['poster', 'gulls-curfew', -560, 366, 1.5],
   ['poster', 'gulls-curfew', -350, 190, 1.5],
@@ -506,7 +515,7 @@ export const LATER_WALLS: readonly WallAsk[] = [
   ['poster', 'poster-festival', -381, 425, 1.5, 75],
   ['poster', 'poster-festival', -420, 410, 1.5],
   ['poster', 'poster-festival', -308, 110, 1.5],
-  ['poster', 'poster-festival', 30, 58, 1.5],
+  ['poster', 'poster-festival', 36.5, 50.5, 1.5, 330],
 ];
 
 /** Gull Britannia (agent garrison): the guards' posts at the two stations and S-197's berth (ON_GROUND). */
@@ -626,17 +635,19 @@ const MILK: readonly [number, number][] = [
   [-600, 330], [-618, 345], [60, 70], [30, 40], [-480, 380],
 ];
 
+/** Gull Britannia: (signs) how far a named front's own stone stands off its wall (m): a bill goes on that, not behind it. */
+const PROUD: Readonly<Record<string, number>> = { 'The Guildhall': 0.04 };
 /** The banners: on the College's river front, the Guildhall, the South Embankment, Kingswear's hotel wing. */
-const BANNERS: readonly { face: string; e: number; n: number; facing: number; top: number; width: number; v?: number }[] = [
+const BANNERS: readonly { face: string; e: number; n: number; facing: number; top: number; width: number; v?: number; /** (signs) Off the wall (m), where stone stands proud of it; 0.12 if left out. */ out?: number }[] = [
   // The College's front (azimuth 141°) is 150 m long, from (-693, 949) to (-577, 1044); the tower is at its middle.
   // Gull Britannia: (the lead, O-22) the entrance at the front's middle is stone now (64 m to 86 m along it), so the
   // great banner hangs on the south-west wing (14 m to 50 m), under the cornice, with a tea banner either side of
   // the entrance and the Premier on the north-east wing.
-  { face: 'banner-college', e: -668.3, n: 969.4, facing: 141, top: 68.6, width: 36 },
-  { face: 'banner-tea', e: -649.5, n: 984.7, facing: 141, top: 68.6, width: 3.4 },
-  { face: 'banner-tea', e: -620.5, n: 1008.5, facing: 141, top: 68.6, width: 3.4 },
+  { face: 'banner-college', e: -668.3, n: 969.4, facing: 141, top: 68.6, width: 36, out: 0.24 },
+  { face: 'banner-tea', e: -649.5, n: 984.7, facing: 141, top: 68.6, width: 3.4, out: 0.24 },
+  { face: 'banner-tea', e: -620.5, n: 1008.5, facing: 141, top: 68.6, width: 3.4, out: 0.24 },
   // Gull Britannia (agent agitprop): the Premier's large portrait, east of the tower (the bare half of the front).
-  { face: 'premier-banner', e: -612.2, n: 1015.4, facing: 141, top: 68.6, width: 7 },
+  { face: 'premier-banner', e: -612.2, n: 1015.4, facing: 141, top: 68.6, width: 7, out: 0.24 },
   // The Guildhall's front on Victoria Road.
   { face: 'banner-guildhall', e: -646.5, n: 323, facing: 340, top: 7.2, width: 15 },
   // The South Embankment, seen from the river.
@@ -655,7 +666,7 @@ const LATER_BANNERS: typeof BANNERS = [
 /** Banners strung between two poles: the welcome at the head of Kingswear's slip, facing the ferry (bearing 285°). */
 // handoff: (terraces) the points the wall pieces and banners are hung from, so src/render/fabric/terrace.ts leaves
 // the outlines they dress whole (a terrace cut into houses would move their windows and wall heights).
-export const WALL_ANCHORS: readonly (readonly [number, number])[] = [...ON_WALLS.map((a) => [a[2], a[3]] as const), ...BANNERS.map((b) => [b.e, b.n] as const)];
+export const WALL_ANCHORS: readonly (readonly [number, number])[] = [...ON_WALLS.map((a) => [a[2], a[3]] as const), [46, 47], ...BANNERS.map((b) => [b.e, b.n] as const)];
 
 const GATEWAYS: readonly { face: string; e: number; n: number; facing: number; width: number }[] = [{ face: 'banner-kingswear', e: 7.5, n: 69, facing: 285, width: 8 }];
 
@@ -770,7 +781,7 @@ export function planDressing(input: PlanInput, bandstand: readonly [number, numb
       if (u === undefined) continue;
       const foot = onWall(w, u, 0.6);
       const g = input.stand(foot.e, foot.n);
-      const p = onWall(w, u, kind === 'case' ? 0.08 : kind === 'wallflag' ? 0.05 : 0.06);
+      const p = onWall(w, u, kind === 'case' ? 0.08 : kind === 'wallflag' ? 0.05 : 0.06 + (PROUD[w.fp.src.n ?? ''] ?? 0));
       if (!clearOfFiles(p.e, p.n, 1) || town.inBuilding(foot.e, foot.n, 0) || g + lift + 0.8 > w.top - 0.8 || g < w.base - 2 || g < DRY) continue;
       taken.set(key, [...(taken.get(key) ?? []), { lo: u - width / 2 - 0.1, hi: u + width / 2 + 0.1, h0: g + lift - tall / 2, h1: g + lift + tall / 2 }]);
       return { kind, e: p.e, n: p.n, yaw: p.yaw, h: g + lift, face };
@@ -789,7 +800,7 @@ export function planDressing(input: PlanInput, bandstand: readonly [number, numb
       miss(`banner ${b.face}: no wall`, b.e, b.n);
       continue;
     }
-    const p = onWall(w, w.u, 0.12);
+    const p = onWall(w, w.u, b.out ?? 0.12);
     if (b.top > w.top - 0.3) {
       miss(`banner ${b.face}: wall too low`, b.e, b.n);
       continue;

@@ -300,14 +300,15 @@ class Builder {
       this.box(m, f.w + 0.24, 0.05, 0.16, 0, f.h / 2 + 0.1, 0.0, C.green);
       this.face(m, f.id, f.w, f.h, 0, 0, -0.015);
     } else if (p.kind === 'enamel') {
-      this.box(m, f.w, f.h, 0.02, 0, 0, 0.01, 0xe9e6dc);
-      this.face(m, f.id, f.w, f.h, 0, 0, -0.002);
+      // Gull Britannia: (signs) this piece's frame is 6 cm off the wall: the plate, the board and the bill go back to it.
+      this.box(m, f.w, f.h, 0.02, 0, 0, 0.05, 0xe9e6dc);
+      this.face(m, f.id, f.w, f.h, 0, 0, 0.038);
     } else if (p.kind === 'wallboard') {
-      this.box(m, f.w + 0.12, f.h + 0.12, 0.06, 0, 0, 0.0, 0x15171a);
-      this.face(m, f.id, f.w, f.h, 0, 0, -0.032);
+      this.box(m, f.w + 0.12, f.h + 0.12, 0.06, 0, 0, 0.03, 0x15171a);
+      this.face(m, f.id, f.w, f.h, 0, 0, -0.002);
     } else {
       // A bill pasted on the wall.
-      this.face(m, f.id, f.w, f.h, 0, 0, 0);
+      this.face(m, f.id, f.w, f.h, 0, 0, 0.04);
     }
   }
 
@@ -378,7 +379,8 @@ class Builder {
   lowsign(p: Piece): void {
     const f = faceById(p.face!);
     const m = this.frame(p);
-    this.box(m, 0.05, 0.45, 0.05, 0, 0.225, 0.03, C.iron);
+    // Gull Britannia: (signs) the stake stops under the board: it stood before the words on the back.
+    this.box(m, 0.05, 0.3, 0.05, 0, 0.15, 0, C.iron);
     this.box(m, f.w + 0.04, f.h + 0.04, 0.03, 0, 0.3 + f.h / 2, 0.0, 0x1d1f22);
     this.face(m, f.id, f.w, f.h, 0, 0.3 + f.h / 2, -0.017, true, 0.034);
   }
@@ -425,7 +427,12 @@ class Builder {
     // The checkpoint board on its post beside the box.
     this.box(m, 0.07, 2.0, 0.07, W / 2 + 0.75, 1.0, -0.2, C.iron);
     this.box(m, 1.14, 0.84, 0.03, W / 2 + 0.75, 1.75, -0.2, 0xf5f2ea);
-    this.face(m, 'checkpoint', 1.1, 0.8, W / 2 + 0.75, 1.75, -0.22, true, 0.04);
+    // Gull Britannia: (signs) the post is as thick as two boards, so it stood before the words on both sides: a face
+    // board either side of it, 9 cm through in all (drawing only: the solid post and board are as they were).
+    this.kit = this.things;
+    this.box(m, 1.14, 0.84, 0.09, W / 2 + 0.75, 1.75, -0.2, 0xf5f2ea);
+    this.kit = this.solidKit;
+    this.face(m, 'checkpoint', 1.1, 0.8, W / 2 + 0.75, 1.75, -0.247, true, 0.094);
     if (!this.low) {
       // Inside: a shelf with a mug, a stool with the newspaper folded on it. Gull Britannia: drawing only (the box
       // is solid, and what is solid must be the same on both presets: the bicycle's wheels stand out past the roof).
@@ -724,7 +731,11 @@ class Builder {
     this.box(m, 0.18, 0.18, 0.3, 0.2, 1.22, -0.35, C.iron);
     // The plate on the post (both sides).
     this.box(m, 0.72, 0.44, 0.02, -0.0, 0.62, -0.11, 0xf5f2ea);
-    this.face(m, 'barrier-hours', 0.7, 0.42, 0, 0.62, -0.122, true, 0.024);
+    // Gull Britannia: (signs) and a plate on the post's far side too: the near one's back was behind the post.
+    this.kit = this.things;
+    this.box(m, 0.72, 0.44, 0.02, 0, 0.62, 0.1, 0xf5f2ea);
+    this.kit = this.solidKit;
+    this.face(m, 'barrier-hours', 0.7, 0.42, 0, 0.62, -0.122, true, 0.234);
   }
 
   speaker(p: Piece): void {
@@ -743,7 +754,8 @@ class Builder {
   queue(p: Piece): void {
     const m = this.frame(p);
     // The sign at the head; five posts and a rope along the wall towards the notice case.
-    this.box(m, 0.06, 2.0, 0.06, 0, 1.0, 0, C.iron);
+    // Gull Britannia: (signs) the post stops under the board: it stood before the words on both sides.
+    this.box(m, 0.06, 1.44, 0.06, 0, 0.72, 0, C.iron);
     this.box(m, 0.94, 0.64, 0.03, 0, 1.75, 0, 0xf5f2ea);
     this.face(m, 'queue', 0.9, 0.6, 0, 1.75, -0.017, true, 0.034);
     const n = 5;
