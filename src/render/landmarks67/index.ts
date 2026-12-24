@@ -19,6 +19,7 @@ import { LAMP_GLASS, innBoard, type StoreyLines } from './kingswearYard';
 import { buildCherub, buildInnBoards, buildSevenStars } from './oldtown'; // Gull Britannia: (oldtown)
 import { STEAM_PACKET, buildInnSigns, houseFront, type InnSignPlaced, type TerraceHouse } from './inns'; // Gull Britannia: (the lead, O-69, O-84)
 import { CHERUB, INN_BOARDS, OLDTOWN_MODELLED, SEVEN_STARS } from './oldtownPlan'; // Gull Britannia: (oldtown)
+import { HALL_ROW, hallSigns } from './kingswearHall'; // Gull Britannia: (hall)
 import { STYLE, buildSigns, type Placed, type SignSpec } from './signs';
 import { STATION_DIMS } from '../station'; // Gull Britannia: (the lead, O-23)
 
@@ -318,6 +319,8 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
   });
 
   // ---- Lettering on buildings drawn elsewhere.
+  // Gull Britannia: (hall) Kingswear Hall's name, its lower hall's and the bills on its board (drawn by the town's builder).
+  if (input.houses && input.buildings.some((b) => (b as { k?: number }).k === HALL_ROW)) signs.push(...hallSigns((e, n) => Math.max(input.ground(e, n), input.street?.(e, n) ?? -Infinity)));
   // The former Dartmouth station (src/render/station.ts's frame): BRITISH RAILWAYS on the river side's frieze, and
   // DARTMOUTH on the landward canopy's valance.
   const stn = byId.get('dartmouth-station');
