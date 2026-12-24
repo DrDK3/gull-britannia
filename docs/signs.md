@@ -107,7 +107,7 @@ the width of the letters as drawn over their own (1 is true).
 | LOST / One carbon copy. / Of no interest. / Return to Finance Section. / Reward: 6d. | 1 | 0.50 × 0.62 | 10.4 | 3.1 | 21 at 2.5 m | 0.87 | `poster-carbon` |
 | LIGHTS OUT / AT 23.00 / Wireless sets included. / Gulls are presumed / to be asleep. | 1 | 0.60 × 0.84 | 10.3 | 4.4 | 21 at 2.5 m | 0.86 | `poster-lights` |
 | BOROUGH OF DARTMOUTH / DOG / LICENCES / are now due. 7s. 6d. / At the Guildhall, 10 ti … | 1 | 0.56 × 0.78 | 10.1 | 2.7 | 21 at 2.5 m | 0.86 | `dog-licence` |
-| JUMBLE / SALE / Church Hall, Saturday 2.30 / Admission 3d. Teas. | 2 | 0.50 × 0.66 | 10.0 | 3.1 | 20 at 2.5 m | 0.86 | `jumble` |
+| JUMBLE / SALE / Parish Hall, Saturday 2.30 / Admission 3d. Teas. | 2 | 0.50 × 0.66 | 10.0 | 3.2 | 20 at 2.5 m | 0.86 | `jumble` |
 | KINGSWEAR PARISH / FLOWER SHOW / Saturday 22nd July, in the Square / Marrows to be ent … | 2 | 1.30 × 1.00 | 9.6 | 4.8 | 20 at 2.5 m | 0.86 | `parish` |
 | DECK CHAIRS / 6d a session / Tickets from the attendant / BOROUGH OF DARTMOUTH | 2 | 1.00 × 0.70 | 9.6 | 5.1 | 20 at 2.5 m | 0.86 | `deckchairs` |
 | ОЧЕРЕДЬ / QUEUE HERE / FOR TEA COUPONS | 2 | 0.90 × 0.60 | 9.5 | 6.8 | 20 at 2.5 m | 0.94 | `queue` |

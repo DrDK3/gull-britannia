@@ -159,7 +159,7 @@ The three placard headlines also join the newspaper sellers' boards (`HEADLINES`
 ### parish
 
 - `parish` (parish, 1.3 × 1 m): “KINGSWEAR PARISH” / “FLOWER SHOW” / “Saturday 22nd July, in the Square” / “Marrows to be entered by 10 a.m.” / “The garrison’s officer will judge the jam.” / “His decision is final.” / “Whist drive, Tuesdays, 7.30.”
-- `jumble` (poster, 0.5 × 0.66 m): “JUMBLE” / “SALE” / “Church Hall, Saturday 2.30” / “Admission 3d. Teas.”
+- `jumble` (poster, 0.5 × 0.66 m): “JUMBLE” / “SALE” / “Parish Hall, Saturday 2.30” / “Admission 3d. Teas.”
 
 ### railway
 
