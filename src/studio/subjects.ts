@@ -547,7 +547,7 @@ function setSubject(kind: string, pose: string): Subject {
     if (pose.startsWith('coat')) data['buttons'] = pose === 'coat' ? 2 : pose === 'coat1' ? 1 : 0;
   }
   // File 7's: the figures its own file lays them with are near enough these.
-  if (M7_PROPS.has(kind)) Object.assign(data, { len: kind === 'boat_boom' ? 9 : 14, l: 14, w: 5, h: 6, on: true });
+  if (M7_PROPS.has(kind)) Object.assign(data, { len: kind === 'boat_boom' ? 9 : kind === 'paint_stage' ? 4 : 14, l: 14, w: 5, h: 6, on: true, n: Number(pose) || 0 }); // (things: a lighter's pose is which of the three)
   const p = { id: kind, kind, pos: { e: 0, n: 0, h: 0 }, yaw: 0, data } as unknown as Prop;
   const object = new THREE.Group();
   const made = M7_PROPS.has(kind) ? buildM7Prop(p) : M4_PROPS.has(kind) ? buildM4Prop(p) : M5_PROPS.has(kind) ? buildM5Prop(p) : buildM6Prop(p);

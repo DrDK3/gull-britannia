@@ -381,8 +381,9 @@ function buildPavilion(g: THREE.Group): void {
   span(ins, 0x5a2a1e, L.chair.a - 0.34, L.chair.a - 0.22, L.chair.c - 0.32, L.chair.c + 0.32, F + 0.46, F + 1.15);
   for (const s of [-1, 1]) span(ins, 0x5a2a1e, L.chair.a - 0.3, L.chair.a + 0.25, L.chair.c + s * 0.3 - 0.06, L.chair.c + s * 0.3 + 0.06, F + 0.46, F + 0.72);
   const top = L.desk.top - PAV_BASE;
-  ins.post(C.china, 0.14, 0.12, top, top + 0.03, 4.3, 1.2, 16);
-  ins.post(0x8fa4ad, 0.035, 0.03, top, top + 0.12, 4.7, 1.15, 8);
+  // (things) His dinner before him and his glass, on the desk: they stood in the air on the other side of the wall.
+  ins.post(C.china, 0.14, 0.12, top, top + 0.03, 4.15, -1.12, 16);
+  ins.post(0x8fa4ad, 0.035, 0.03, top, top + 0.12, 4.42, -1.25, 8);
   span(ins, C.wood, L.tray.a - 0.2, L.tray.a + 0.2, L.tray.c - 0.17, L.tray.c + 0.17, top, top + 0.04);
   span(ins, C.paper, L.tray.a - 0.15, L.tray.a + 0.15, L.tray.c - 0.1, L.tray.c + 0.1, top + 0.04, top + 0.07);
   span(ins, 0x6a4a1e, a0 + w + 0.03, a0 + w + 0.06, 3.4, 4.6, F + 1.4, F + 2.4);

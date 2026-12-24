@@ -7,6 +7,7 @@
  * Every shape is an ordinary geometry, facing outwards, some with their own `color` attribute (linear).
  */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const C = new THREE.Color();
 
@@ -259,8 +260,12 @@ const STROKES: Readonly<Record<string, string>> = {
   V: '0,6,2,0,4,6', W: '0,6,1,0,2,4,3,0,4,6', X: '0,0,4,6 0,6,4,0', Y: '0,6,2,3,4,6 2,3,2,0', Z: '0,6,4,6,0,0,4,0',
   0: '1,0,0,1,0,5,1,6,3,6,4,5,4,1,3,0,1,0', 1: '1,5,2,6,2,0', 2: '0,5,1,6,3,6,4,5,4,4,0,0,4,0', 3: '0,6,4,6,2,3.4,3.4,3.2,4,2,4,1,3,0,1,0,0,1', 4: '3,0,3,6,0,2,4,2', 5: '4,6,0,6,0,3.4,3,3.4,4,2.4,4,1,3,0,1,0,0,1',
   6: '3.6,6,1.4,5,0,3,0,1,1,0,3,0,4,1,4,2.4,3,3.4,0.4,3.2', 7: '0,6,4,6,1.4,0', 8: '1,3.2,0,4.2,0,5,1,6,3,6,4,5,4,4.2,3,3.2,1,3.2,0,2.2,0,1,1,0,3,0,4,1,4,2.2,3,3.2', 9: '4,3.4,1,2.8,0,3.8,0,5,1,6,3,6,4,5,4,3,2.4,0',
+  // The Russian letters that the English ones have not; А, В, К, О, С and Т are drawn as their likenesses.
+  Г: '0,0,0,6,4,6', И: '0,6,0,0,4,6,4,0', Й: '0,6,0,0,4,6,4,0 1.2,7.4,2.8,7.4', Л: '0,0,1,1,1.4,6,4,6,4,0', П: '0,0,0,6,4,6,4,0', У: '0,6,2,2.8 4,6,1.6,0,0.4,0', Ч: '0,6,0,3.6,1,2.8,4,2.8 4,6,4,0',
   '-': '0.6,3,3.4,3', '.': '1.8,0,2.2,0.3', '/': '0,0,4,6',
 };
+
+const LIKE: Readonly<Record<string, string>> = { А: 'A', В: 'B', К: 'K', О: 'O', С: 'C', Т: 'T' };
 
 /**
  * Words in strokes: flat, facing +z, their middle at nothing, `h` high, a stroke `w` of the height wide. For a word a
@@ -275,7 +280,7 @@ export function lettering(text: string, h: number, w = 0.15, widest = Infinity):
   const T = new Tris();
   const n: P3 = [0, 0, 1];
   [...text].forEach((ch, k) => {
-    for (const run of (STROKES[ch] ?? '').split(' ')) {
+    for (const run of (STROKES[ch] ?? STROKES[LIKE[ch] ?? ''] ?? '').split(' ')) {
       const q = run ? run.split(',').map(Number) : [];
       for (let i = 0; i + 3 < q.length; i += 2) {
         const [x0, y0, x1, y1] = [q[i]!, q[i + 1]!, q[i + 2]!, q[i + 3]!];
@@ -303,4 +308,43 @@ export function layOn(g: THREE.BufferGeometry, x: number, z: number, t: number, 
     p.setXYZ(i, a, h(a, b) + t, b);
   }
   return g;
+}
+
+// ------------------------------------------------------------------ many small things in one mesh
+
+/** Small things gathered into one geometry with a `color` at every corner, so that a stall or a boat is one draw. */
+export class Pile {
+  readonly geos: THREE.BufferGeometry[] = [];
+  /** The one the next things are varied by. */
+  k = 0;
+  add(g: THREE.BufferGeometry, hex: number | ((x: number, y: number, z: number) => number)): this {
+    const c = g.getAttribute('color') ? g : tinted(g, typeof hex === 'number' ? () => hex : hex);
+    const n = c.index ? c.toNonIndexed() : c;
+    for (const a of Object.keys(n.attributes)) if (!['position', 'normal', 'color'].includes(a)) n.deleteAttribute(a);
+    this.geos.push(n);
+    return this;
+  }
+  box(w: number, h: number, d: number, x: number, y: number, z: number, hex: number, turn = 0): this {
+    return this.add(new THREE.BoxGeometry(w, h, d).rotateY(turn).translate(x, y, z), hex);
+  }
+  cyl(r1: number, r0: number, h: number, seg: number, x: number, y: number, z: number, hex: number, open = false): this {
+    return this.add(new THREE.CylinderGeometry(r1, r0, h, seg, 1, open).translate(x, y, z), hex);
+  }
+  /** A small round thing (8 triangles; `fine` a rounder one), its shade its own. */
+  lump(r: number, x: number, y: number, z: number, a: number, b: number, s: P3 = [1, 1, 1], fine = false): this {
+    const q = this.k++;
+    const g: THREE.BufferGeometry = fine ? new THREE.SphereGeometry(r, 7, 5) : new THREE.OctahedronGeometry(r);
+    // Eight faces lit as a ball is: its normals are the way out from its middle.
+    if (!fine) {
+      const p = g.getAttribute('position');
+      const v = new THREE.Vector3();
+      for (let i = 0; i < p.count; i++) g.getAttribute('normal').setXYZ(i, ...v.fromBufferAttribute(p, i).normalize().toArray());
+    }
+    g.scale(...s).rotateY(q * 1.7).translate(x, y, z);
+    return this.add(g, mix(a, b, speck(q, 3)));
+  }
+  /** All of it, merged. */
+  build(): THREE.BufferGeometry {
+    return mergeGeometries(this.geos)!;
+  }
 }

@@ -343,7 +343,8 @@ function furnitureWithoutPosts(dart: DartScene): THREE.BufferGeometry | undefine
   for (const f of dart.streetLife?.furnitureStanding() ?? []) {
     if (FURNITURE_POSTS[f.id]) continue;
     q.setFromAxisAngle(up, -f.yaw);
-    geos.push(furnitureGeometry(f.id, false).clone().applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(f.e, f.foot, -f.n), q, one)));
+    // handoff: (things) as it is measured, not as it is drawn: the drawing's finer pieces change no cell.
+    geos.push(furnitureGeometry(f.id, false, 'solid').clone().applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(f.e, f.foot, -f.n), q, one)));
   }
   return geos.length ? (mergeGeometries(geos) ?? undefined) : new THREE.BufferGeometry();
 }

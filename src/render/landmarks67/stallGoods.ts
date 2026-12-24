@@ -9,9 +9,8 @@
  * STALL.awnH, because a gull stands on both. The frame here: x along the table, y up from the yard, z to the front.
  */
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { STALL, awningPoles, type Stall } from '../../gull/game/market';
-import { lettering, mix, speck, sweep, tinted, tintedFaces, type P3 } from '../period/smallShapes';
+import { Pile, lettering, mix, speck, sweep, tintedFaces, type P3 } from '../period/smallShapes';
 
 /** The most the canvas hangs below where a gull stands on it (m). */
 export const SAG = 0.045;
@@ -19,37 +18,8 @@ const T: number = STALL.top;
 const HL = STALL.len / 2;
 const HD = STALL.depth / 2;
 
-/** What a stall is made of as it is built: geometries with a `color` at every corner. */
-class Heap {
-  readonly geos: THREE.BufferGeometry[] = [];
-  /** The one the next things are varied by. */
-  k = 0;
-  add(g: THREE.BufferGeometry, hex: number | ((x: number, y: number, z: number) => number)): this {
-    const c = g.getAttribute('color') ? g : tinted(g, typeof hex === 'number' ? () => hex : hex);
-    const n = c.index ? c.toNonIndexed() : c;
-    for (const a of Object.keys(n.attributes)) if (!['position', 'normal', 'color'].includes(a)) n.deleteAttribute(a);
-    this.geos.push(n);
-    return this;
-  }
-  box(w: number, h: number, d: number, x: number, y: number, z: number, hex: number, turn = 0): this {
-    return this.add(new THREE.BoxGeometry(w, h, d).rotateY(turn).translate(x, y, z), hex);
-  }
-  cyl(r1: number, r0: number, h: number, seg: number, x: number, y: number, z: number, hex: number, open = false): this {
-    return this.add(new THREE.CylinderGeometry(r1, r0, h, seg, 1, open).translate(x, y, z), hex);
-  }
-  /** A small round thing (8 triangles; `fine` a rounder one), its shade its own. */
-  lump(r: number, x: number, y: number, z: number, a: number, b: number, s: P3 = [1, 1, 1], fine = false): this {
-    const q = this.k++;
-    const g: THREE.BufferGeometry = fine ? new THREE.SphereGeometry(r, 7, 5) : new THREE.OctahedronGeometry(r);
-    // Eight faces lit as a ball is: its normals are the way out from its middle.
-    if (!fine) {
-      const p = g.getAttribute('position');
-      const v = new THREE.Vector3();
-      for (let i = 0; i < p.count; i++) g.getAttribute('normal').setXYZ(i, ...v.fromBufferAttribute(p, i).normalize().toArray());
-    }
-    g.scale(...s).rotateY(q * 1.7).translate(x, y, z);
-    return this.add(g, mix(a, b, speck(q, 3)));
-  }
+/** A stall as it is built. */
+class Heap extends Pile {
   /** An open slatted crate with its heap: `fill` puts what is in it at (x, y, z). */
   crate(x: number, z: number, w: number, d: number, h: number, fill: (x: number, y: number, z: number, i: number) => void, nx: number, nz: number, y0 = T, wood = 0xb08a56): this {
     for (const s of [-1, 1]) for (const j of [0, 1]) {
@@ -383,7 +353,7 @@ h.box(STALL.awnLen / n, 0.03, STALL.awnDepth, x, STALL.awnH - 0.019, z0 + STALL.
       h.box(STALL.poleR * 2, STALL.awnH - 0.03 - y0, STALL.poleR * 2, a, (STALL.awnH - 0.03 + y0) / 2, f, 0x5a452e);
     }
   }
-  return mergeGeometries(h.geos)!;
+  return h.build();
 }
 
 /** The cloth on a stall's board: the garrison's baize, or whatever was in the drawer. */
@@ -408,5 +378,5 @@ export function stallGeometry(s: Stall, foot: (a: number, f: number) => number =
       for (let i = 0; i < 5; i++) h.box(0.16, 0.22, 0.005, x + (speck(i) - 0.5) * 0.015, STALL.awnH - 0.52, 0.3 - STALL.awnDepth / 2 + 0.09 + i * 0.007, i % 2 ? 0xb99566 : 0xc9a878, 0);
     }
   }
-  return mergeGeometries(h.geos)!;
+  return h.build();
 }

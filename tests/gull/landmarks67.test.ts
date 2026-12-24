@@ -38,7 +38,8 @@ describe('the 1967 landmarks', () => {
       if ((o as { isMesh?: boolean }).isMesh) meshes += 1;
     });
     // (market) seven: the Pannier Market's open parts are a mesh of their own (`market`), which the bake leaves out by name.
-    expect(meshes).toBeLessThanOrEqual(7);
+    // handoff: (things) nine, of which eight are ever drawn at once: the market's stalls are whole near and plain far (`market-day`).
+    expect(meshes).toBeLessThanOrEqual(9);
   });
 
   it('stands no ferry board inside a building', () => {
