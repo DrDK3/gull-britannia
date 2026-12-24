@@ -11,6 +11,8 @@ import { heliGeometry } from '../../src/gull/view/heliModels';
 import { leafInnerGeometry } from '../../src/gull/view/trainInside';
 import { stockGeometry, stockNearGeometry } from '../../src/gull/view/trainModels';
 import { rds1967 } from '../../src/render/afloat/ferries1967';
+import type { Prop } from '../../src/gull/game/mission';
+import { buildM5Prop } from '../../src/gull/view/m5props';
 import { coaster1967, paddler1967, picket1967, tanker1967 } from '../../src/render/afloat/lying1967';
 import { flotillaModel } from '../../src/render/afloat/patrol1967';
 import { looseClusters } from './looseParts';
@@ -26,7 +28,13 @@ function drawn(root: THREE.Object3D): THREE.BufferGeometry[] {
       return;
     }
     const m = o as THREE.Mesh;
-    if (m.isMesh) out.push(m.geometry.clone().applyMatrix4(m.matrixWorld));
+    if (m.isMesh) {
+      const g = m.geometry.clone();
+      // (ships) A redrawn ship's old outline comes first in her mesh, measured and never drawn (Kit.solid).
+      const skip = (m.userData.skip as number | undefined) ?? 0;
+      if (skip) for (const [k, a] of Object.entries(g.attributes)) g.setAttribute(k, new THREE.BufferAttribute((a.array as Float32Array).slice(skip * a.itemSize), a.itemSize));
+      out.push(g.applyMatrix4(m.matrixWorld));
+    }
     o.children.forEach(walk);
   };
   walk(root);
@@ -39,6 +47,8 @@ describe('craft3: nothing hangs in the air', () => {
     'Cardiff Castle': () => rds1967(30.5, 6.4, 3),
     'Greenway boat': () => rds1967(14, 5, 2),
     paddler: () => paddler1967(34.7, 8.5, false, 'KINGSWEAR CASTLE'),
+    'Totnes Castle': () => paddler1967(34.7, 8.5, true, 'TOTNES CASTLE'),
+    'Duke of Devonshire': () => buildM5Prop({ id: 'duke', kind: 'paddle_steamer', pos: { e: 0, n: 0, h: 0 }, yaw: 0, data: { name: 'DUKE OF DEVONSHIRE' } } as unknown as Prop),
     coaster: () => coaster1967(49, 8),
     tanker: () => tanker1967(40, 7.5),
     'patrol 183': () => flotillaModel(patrol, patrol.land),

@@ -266,7 +266,8 @@ function trianglesOf(o: THREE.Object3D): number {
     const m = x as THREE.Mesh & { count?: number; isInstancedMesh?: boolean };
     if (!m.isMesh || !m.geometry.getAttribute('position')) return;
     const g = m.geometry;
-    const v = Math.min(g.drawRange.count, g.index ? g.index.count : g.getAttribute('position').count);
+    // (ships) A ship's measured outline comes first and is never drawn (drawRange.start).
+    const v = Math.min(g.drawRange.count, (g.index ? g.index.count : g.getAttribute('position').count) - g.drawRange.start);
     n += (v / 3) * (m.isInstancedMesh ? (m.count ?? 1) : 1);
   });
   return Math.round(n);

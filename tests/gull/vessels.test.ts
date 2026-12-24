@@ -43,7 +43,9 @@ function drawn(m: NearMesh, at: THREE.Vector3, shadow = false): number {
   const g = m.geometry;
   if (shadow) m.onBeforeShadow(undefined as never, m, cam, cam, g, undefined as never, null as never);
   else m.onBeforeRender(undefined as never, undefined as never, cam, g, m.material as THREE.Material, null as never);
-  return Math.min(g.drawRange.count, g.getAttribute('position').count);
+  // (ships) A redrawn ship's old outline comes first in her mesh and is never drawn.
+  expect(g.drawRange.start).toBe((m.userData.skip as number | undefined) ?? 0);
+  return Math.min(g.drawRange.count, g.getAttribute('position').count - g.drawRange.start);
 }
 
 describe('vessels: gear close to', () => {
@@ -54,7 +56,7 @@ describe('vessels: gear close to', () => {
       const ns = nears(o);
       expect(ns.length, id).toBeGreaterThan(0);
       for (const m of ns) {
-        const solid = m.userData.solidCount as number;
+        const solid = (m.userData.farCount ?? m.userData.solidCount) as number;
         expect(solid, id).toBeGreaterThan(0);
         expect(solid, id).toBeLessThan(m.geometry.getAttribute('position').count);
         expect(m.geometry.index, id).toBeNull();
@@ -67,8 +69,9 @@ describe('vessels: gear close to', () => {
       const o = make();
       o.updateMatrixWorld(true);
       for (const m of nears(o)) {
-        const all = m.geometry.getAttribute('position').count;
-        const solid = m.userData.solidCount as number;
+        const skip = (m.userData.skip as number | undefined) ?? 0;
+        const all = m.geometry.getAttribute('position').count - skip;
+        const solid = ((m.userData.farCount ?? m.userData.solidCount) as number) - skip;
         const range = (m.userData.nearM as number | undefined) ?? NEAR_DETAIL_M;
         expect(drawn(m, new THREE.Vector3(0, 8, 12)), id).toBe(all);
         expect(drawn(m, new THREE.Vector3(0, 8, range + 40)), id).toBe(solid);
@@ -92,6 +95,55 @@ describe('vessels: gear close to', () => {
     const all = ma!.geometry.getAttribute('position').count;
     expect(drawn(ma!, at)).toBe(all);
     expect(drawn(mb!, at)).toBe(mb!.userData.solidCount);
+  });
+});
+
+describe('ships: redrawn inside the outline they are measured by', () => {
+  const SHIPS = MODELS.filter(([id]) => ['steamer', 'paddler', 'coaster', 'tanker'].includes(id));
+
+  it('each is one mesh for the ship, her wheels in it unless she is under way, so she costs no more draws than she did', () => {
+    for (const [id, make] of SHIPS) {
+      const meshes = nears(make());
+      expect(meshes.length, id).toBe(1);
+      const ship = meshes[0]!;
+      const u = ship.userData as { skip: number; solidCount: number; farCount: number };
+      expect(u.skip, id).toBeGreaterThan(0);
+      expect(u.solidCount, id).toBeGreaterThanOrEqual(u.skip);
+      expect(u.farCount, id).toBeGreaterThan(u.solidCount);
+    }
+  });
+
+  it('is drawn where she is solid: her deck, hatches and roofs are at the heights a gull stands at', () => {
+    // Rays down on the drawn ship and on the measured outline, over the decks: the two tops agree to a hand.
+    for (const [id, make] of SHIPS) {
+      const o = make();
+      o.updateMatrixWorld(true);
+      const ship = nears(o)[0]!;
+      const u = ship.userData as { skip: number; solidCount: number; farCount: number };
+      ship.geometry.computeBoundingBox();
+      const box = ship.geometry.boundingBox!;
+      const top = (x: number, z: number, from: number, to: number): number => {
+        ship.geometry.setDrawRange(from, to - from);
+        const ray = new THREE.Raycaster(new THREE.Vector3(x, 40, z), new THREE.Vector3(0, -1, 0));
+        const side = (ship.material as THREE.Material).side;
+        const hit = ray.intersectObject(ship, false)[0];
+        void side;
+        return hit ? hit.point.y : -9;
+      };
+      let near = 0;
+      let all = 0;
+      const off: string[] = [];
+      for (let z = box.min.z + 1.5; z < box.max.z - 1; z += 0.83) for (const x of [-2.3, -1.2, 0.55, 1.7, 2.45]) {
+        const was = top(x, z, 0, u.solidCount);
+        if (was < 0.3) continue;
+        const is = top(x, z, u.skip, u.farCount);
+        all++;
+        if (Math.abs(is - was) < 0.16) near++;
+        else off.push(`${x} ${z.toFixed(1)}: ${was.toFixed(2)} drawn ${is.toFixed(2)}`);
+      }
+      expect(all, id).toBeGreaterThan(100);
+      expect(near / all, `${id}\n${off.join('\n')}`).toBeGreaterThan(0.86);
+    }
   });
 });
 
