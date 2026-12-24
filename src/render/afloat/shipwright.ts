@@ -495,7 +495,7 @@ export function funnel(kit: Kit, x: number, z: number, y0: number, y1: number, r
 }
 
 /** A clinker boat under davits, her keel at y, middle at (x, z): the boat with its canvas cover, chocks, the two davits, falls. `side` outboard. */
-export function davitBoat(kit: Kit, x: number, y: number, z: number, side: number, l: number, deck: number, o: { hull?: number; cover?: number; davit?: number } = {}): void {
+export function davitBoat(kit: Kit, x: number, y: number, z: number, side: number, l: number, deck: number, o: { hull?: number; cover?: number; davit?: number; swung?: number } = {}): void {
   const b = l * 0.36;
   const d = l * 0.17;
   const N = 8;
@@ -521,19 +521,21 @@ export function davitBoat(kit: Kit, x: number, y: number, z: number, side: numbe
   const davit = o.davit ?? 0xe0dccf;
   for (const e of [-1, 1]) {
     const dz = z + e * l * 0.44;
-    const foot = V(x + side * (b / 2 + 0.12), deck, dz);
+    // Swung out she hangs clear of the side from davits that stand inboard of her; stowed, they stand outboard.
+    const off = o.swung ? -side : side;
+    const foot = V(x + off * (b / 2 + (o.swung ?? 0.12)), deck, dz);
     const head = V(x, y + d + 0.95, dz);
-    const bend = [foot, V(foot.x, y + d * 0.9 + 0.35, dz), V(x + side * 0.42, y + d + 0.82, dz), head];
+    const bend = [foot, V(foot.x, y + d * 0.9 + 0.35, dz), V(x + off * 0.42, y + d + 0.82, dz), head];
     for (let k = 0; k < 3; k++) kit.rod(bend[k]!, bend[k + 1]!, 0.055, P, davit, 5);
     // The chock she sits in.
-    kit.box(0.09, y + 0.12 - deck, 0.1, P, 0x5a4632, x, (deck + y + 0.12) / 2, z + e * l * 0.24);
+    if (!o.swung) kit.box(0.09, y + 0.12 - deck, 0.1, P, 0x5a4632, x, (deck + y + 0.12) / 2, z + e * l * 0.24);
     kit.drawing(() => {
       const hook = V(x, y + top(0.5 + e * 0.44) + 0.05, dz);
       for (const k of [-0.05, 0.05]) wire(kit, V(head.x, head.y, dz + k), V(hook.x, hook.y, dz + k * 0.6), 0.012, ROPE);
       for (const p of [head, hook]) kit.box(0.1, 0.16, 0.12, P, 0x5a4632, p.x, p.y, p.z);
       wire(kit, head, V(foot.x, deck + 0.9, dz), 0.012, ROPE);
       kit.box(0.08, 0.3, 0.16, P, ROPE, foot.x + side * 0.05, deck + 0.85, dz);
-      kit.box(b * 0.8, 0.1, 0.09, P, 0x5a4632, x, y + 0.1, z + e * l * 0.24);
+      if (!o.swung) kit.box(b * 0.8, 0.1, 0.09, P, 0x5a4632, x, y + 0.1, z + e * l * 0.24);
       drum(kit, 0.1, 0.1, 0.05, 8, IRON, foot.x, deck + 0.03, dz);
     });
   }
@@ -695,4 +697,157 @@ export function sideLamp(kit: Kit, x: number, y: number, z: number, side: number
   kit.box(0.05, 0.4, 0.9, P, c, x, y, z);
   kit.box(0.3, 0.4, 0.04, P, shade(c, 0.8), x + side * 0.14, y, z + 0.42);
   kit.add(new THREE.CylinderGeometry(0.08, 0.09, 0.22, 8), VMAT.gloss, BRASS, place(x + side * 0.13, y - 0.02, z + 0.26));
+}
+
+// ------------------------------------------------------------------ paddles
+
+export interface PaddleBox {
+  /** The axle over the water, the casing's radius, and the height its face comes down to (the wheel is seen under it). */
+  hub: number;
+  r: number;
+  foot: number;
+  /** The casing's inner and outer faces from the middle line. */
+  xi: number;
+  xo: number;
+  /** The slots: how many, from this radius to that; and the arc her name is on, between them and the rim. */
+  slots: number;
+  s0: number;
+  s1: number;
+  face: number;
+  rim: number;
+  roof: number;
+  boss: number;
+}
+
+/**
+ * A paddle box: the curved casing in planks, the face with its slots cut through in a fan (the wheel turns behind them),
+ * the rim, the boss at the hub. `side` +1 starboard. The angle runs from forward over the top to aft.
+ */
+export function paddleBox(kit: Kit, side: number, b: PaddleBox): void {
+  const { hub, r, foot, xo, xi } = b;
+  const out = new Painted();
+  const at = (x: number, a: number, k: number) => V(side * x, hub + Math.sin(a) * k, -Math.cos(a) * k);
+  const q = (p: THREE.Vector3[], c: number, flip = false) => {
+    const f = side > 0 !== flip ? p : [...p].reverse();
+    out.quad(f[0]!, f[1]!, f[2]!, f[3]!, c);
+  };
+  const N = 20;
+  for (let i = 0; i < N; i++) {
+    const [a, c] = [(Math.PI * i) / N, (Math.PI * (i + 1)) / N];
+    // The casing's planks run fore and aft over the wheel; inside it is dark and wet.
+    q([at(xi, a, r), at(xi, c, r), at(xo, c, r), at(xo, a, r)], shade(b.roof, 0.9 + 0.16 * hash(i, 31)));
+    q([at(xi, a, r - 0.06), at(xo, a, r - 0.06), at(xo, c, r - 0.06), at(xi, c, r - 0.06)], 0x17150f);
+    // The rim, proud of the face.
+    q([at(xo + 0.05, a, r - 0.15), at(xo + 0.05, a, r + 0.05), at(xo + 0.05, c, r + 0.05), at(xo + 0.05, c, r - 0.15)], b.rim);
+    q([at(xo + 0.05, a, r + 0.05), at(xo - 0.12, a, r + 0.05), at(xo - 0.12, c, r + 0.05), at(xo + 0.05, c, r + 0.05)], shade(b.rim, 1.15));
+    // The face from the slots out to the rim, and in to the hub.
+    q([at(xo, a, b.s1), at(xo, a, r), at(xo, c, r), at(xo, c, b.s1)], b.face);
+    q([at(xo, a, 0), at(xo, a, b.s0), at(xo, c, b.s0), at(xo, c, 0)], shade(b.face, 0.97));
+  }
+  // The fan: a panel, a slot, a panel; each slot with its two cheeks.
+  const n = b.slots;
+  const step = Math.PI / (n + 0.6);
+  const lead = (Math.PI - step * n) / 2;
+  const open = step * 0.52;
+  let from = 0;
+  const panel = (a0: number, a1: number) => {
+    const k = Math.max(1, Math.round((a1 - a0) / 0.2));
+    for (let i = 0; i < k; i++) {
+      const [a, c] = [a0 + ((a1 - a0) * i) / k, a0 + ((a1 - a0) * (i + 1)) / k];
+      q([at(xo, a, b.s0), at(xo, a, b.s1), at(xo, c, b.s1), at(xo, c, b.s0)], b.face);
+    }
+  };
+  for (let k = 0; k < n; k++) {
+    const mid = lead + step * (k + 0.5);
+    const [a, c] = [mid - open / 2, mid + open / 2];
+    panel(from, a);
+    q([at(xo, a, b.s0), at(xo - 0.09, a, b.s0), at(xo - 0.09, a, b.s1), at(xo, a, b.s1)], shade(b.face, 0.62), true);
+    q([at(xo, c, b.s0), at(xo - 0.09, c, b.s0), at(xo - 0.09, c, b.s1), at(xo, c, b.s1)], shade(b.face, 0.62));
+    from = c;
+  }
+  panel(from, Math.PI);
+  // Below the hub's level: the face carried straight down, the casing's ends.
+  if (hub > foot) {
+    q([V(side * xo, foot, r), V(side * xo, foot, -r), V(side * xo, hub, -r), V(side * xo, hub, r)], b.face);
+    for (const e of [-1, 1]) q([V(side * xi, foot, e * r), V(side * xo, foot, e * r), V(side * xo, hub, e * r), V(side * xi, hub, e * r)], b.roof, e < 0);
+  }
+  out.into(kit);
+  // The boss: a half-round board, a band and a disc.
+  for (const [k, c, o] of [[b.s0 * 0.86, b.boss, 0.05], [b.s0 * 0.5, shade(b.face, 1), 0.08], [b.s0 * 0.36, b.boss, 0.1]] as const) {
+    const fan: THREE.Vector3[] = Array.from({ length: 13 }, (_, i) => at(xo + o, (Math.PI * i) / 12, k));
+    faces(kit, [side > 0 ? fan : fan.reverse()], c);
+  }
+  kit.drawing(() => {
+    // Beads round the slots' two ends and up between them, the casing's straps, the step rungs up its after side.
+    for (const [k, w] of [[b.s0, 0.03], [b.s1, 0.03], [r - 0.18, 0.02]] as const) for (let i = 0; i < 18; i++) wire(kit, at(xo + 0.02, (Math.PI * i) / 18, k), at(xo + 0.02, (Math.PI * (i + 1)) / 18, k), w, shade(b.face, 0.86), 4);
+    for (const x of [xi + 0.1, (xi + xo) / 2]) for (let i = 0; i < 18; i++) wire(kit, at(x, (Math.PI * i) / 18, r + 0.015), at(x, (Math.PI * (i + 1)) / 18, r + 0.015), 0.025, shade(b.roof, 0.7), 4);
+    for (let a = Math.PI * 0.62; a < Math.PI * 0.98; a += 0.32 / r) wire(kit, at((xi + xo) / 2 - 0.22, a, r + 0.08), at((xi + xo) / 2 + 0.22, a, r + 0.08), 0.02, IRON, 4);
+  });
+}
+
+/** A pair of paddle wheels about their axle (the part's own middle), ±x0 to ±x1: the arms, two rims a side and the floats. */
+export function paddleWheels(kit: Kit, r: number, x0: number, x1: number, n: number, colour = 0x7a2a22): void {
+  for (const s of [-1, 1]) {
+    for (const x of [x0 + 0.12, x1 - 0.12]) {
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2;
+        const c = ((k + 1) / n) * Math.PI * 2;
+        const p = (b: number, q: number) => V(s * x, Math.sin(b) * q, Math.cos(b) * q);
+        kit.rod(p(a, 0.25), p(a, r * 0.95), 0.05, P, colour, 4);
+        kit.rod(p(a, r * 0.7), p(c, r * 0.7), 0.045, P, colour, 4);
+      }
+      drum(kit, 0.34, 0.34, 0.16, 10, IRON, s * x, 0, 0, V(1, 0, 0));
+    }
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2;
+      const g = new THREE.BoxGeometry(x1 - x0, 0.07, r * 0.24);
+      g.rotateX(-a + Math.PI / 2 - 0.35);
+      kit.add(g, P, shade(0x8a6a48, 0.85 + 0.2 * hash(k, s + 3)), place(s * (x0 + x1) / 2, Math.sin(a) * r * 0.88, Math.cos(a) * r * 0.88));
+    }
+  }
+}
+
+// ------------------------------------------------------------------ letters
+
+/** Capitals as strokes on a grid 4 wide and 6 high. */
+const GLYPHS: Record<string, readonly (readonly number[])[]> = {
+  A: [[0, 0, 2, 6, 4, 0], [0.8, 2.2, 3.2, 2.2]],
+  C: [[4, 5, 3, 6, 1, 6, 0, 5, 0, 1, 1, 0, 3, 0, 4, 1]],
+  D: [[0, 0, 0, 6, 2.6, 6, 4, 4.6, 4, 1.4, 2.6, 0, 0, 0]],
+  E: [[4, 0, 0, 0, 0, 6, 4, 6], [0, 3.1, 3, 3.1]],
+  F: [[0, 0, 0, 6, 4, 6], [0, 3.1, 3, 3.1]],
+  G: [[4, 5, 3, 6, 1, 6, 0, 5, 0, 1, 1, 0, 3, 0, 4, 1, 4, 2.7, 2.4, 2.7]],
+  H: [[0, 0, 0, 6], [4, 0, 4, 6], [0, 3, 4, 3]],
+  I: [[2, 0, 2, 6]],
+  K: [[0, 0, 0, 6], [4, 6, 0, 2.6], [1.3, 3.7, 4, 0]],
+  L: [[0, 6, 0, 0, 4, 0]],
+  N: [[0, 0, 0, 6, 4, 0, 4, 6]],
+  O: [[1, 0, 0, 1, 0, 5, 1, 6, 3, 6, 4, 5, 4, 1, 3, 0, 1, 0]],
+  R: [[0, 0, 0, 6, 3, 6, 4, 5.1, 4, 4, 3, 3.1, 0, 3.1], [1.9, 3.1, 4, 0]],
+  S: [[4, 5, 3, 6, 1, 6, 0, 5, 0, 4, 1, 3.2, 3, 2.8, 4, 2, 4, 1, 3, 0, 1, 0, 0, 1]],
+  T: [[2, 0, 2, 6], [0, 6, 4, 6]],
+  U: [[0, 6, 0, 1, 1, 0, 3, 0, 4, 1, 4, 6]],
+  V: [[0, 6, 2, 0, 4, 6]],
+  W: [[0, 6, 1, 0, 2, 4, 3, 0, 4, 6]],
+};
+
+/**
+ * A name in painted capitals, `wide` m from its first letter to its last and `tall` high: `at(u, v)` puts a point u along
+ * the line (0 its left end) and v up it on the ship. Cut as paint, so it is sharp at a gull's distance and costs no draw.
+ */
+export function painted(kit: Kit, text: string, wide: number, tall: number, colour: number, at: (u: number, v: number) => THREE.Vector3): void {
+  const cell = wide / (text.length * 5.6 - 1.6);
+  const w = Math.min(cell * 0.95, tall * 0.13);
+  const polys: THREE.Vector3[][] = [];
+  [...text].forEach((ch, i) => {
+    const x = i * 5.6 * cell;
+    for (const line of GLYPHS[ch] ?? []) for (let k = 0; k + 3 < line.length; k += 2) {
+      const [ax, ay, bx, by] = [x + line[k]! * cell, (line[k + 1]! / 6) * tall, x + line[k + 2]! * cell, (line[k + 3]! / 6) * tall];
+      const l = Math.hypot(bx - ax, by - ay) || 1;
+      const [ux, uy] = [(bx - ax) / l, (by - ay) / l];
+      const h = w / 2;
+      polys.push([at(ax - ux * h - uy * h, ay - uy * h + ux * h), at(ax - ux * h + uy * h, ay - uy * h - ux * h), at(bx + ux * h + uy * h, by + uy * h - ux * h), at(bx + ux * h - uy * h, by + uy * h + ux * h)]);
+    }
+  });
+  faces(kit, polys, colour, true);
 }

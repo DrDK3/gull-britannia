@@ -1,21 +1,22 @@
 import * as THREE from 'three';
-import { Kit, VMAT, cabin, hull, lifebuoy, place, rail } from '../vessels';
-import { ensign, flyEnsign, lettering } from '../traffic';
+import { Kit, VMAT, cabin, hull, lifebuoy, place } from '../vessels';
+import { ensign, flyEnsign } from '../traffic';
 import { flagSwing, trueWindAt, type FlagWind, type WindAt } from '../flagMotion';
 import { flagYaw } from '../vane';
 import { buildM5Prop } from '../../gull/view/m5props';
 import { FIXED_AFLOAT_1967, type LyingKind } from '../../gull/view/river1967';
-import { K67, nameOnHull, rds1967 } from './ferries1967';
+import { rds1967 } from './ferries1967';
 import { cruiser1967 } from './cruiser1967';
 import { flotillaModel, pennant } from './patrol1967';
 import { FLOTILLA } from '../../gull/game/flotilla';
 import { fitOut } from './fitOut';
-import { buoyStand, anchor, bitts, coil, deckLight, fairlead, horn, ladder, sidelightScreen, stays, windowFrames } from './deckGear';
+import { bitts, coil, deckLight, fairlead, horn, sidelightScreen, stays, windowFrames } from './deckGear';
 import { chain, door, draughtMarks, drum, halyard, lifeFloat, ventilator, weep } from './warGear';
 import { nearOnly } from './nearDetail';
 // (ships) The coaster and the tanker have a file of their own.
 import { coaster1967, tanker1967 } from './coasters1967';
-export { coaster1967, tanker1967 };
+import { nameArc, paddler1967 } from './paddlers1967';
+export { coaster1967, nameArc, paddler1967, tanker1967 };
 
 /**
  * The vessels lying still on the river in June 1967 (src/gull/view/river1967.ts FIXED_AFLOAT_1967, from
@@ -27,133 +28,6 @@ export { coaster1967, tanker1967 };
  */
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-
-/** A paddler's name on her box: between these radii from the axle (m), over this much of the half-circle (rad). */
-const BOX_NAME = { r0: 1.3, r1: 1.68, span: 2.25 };
-
-/**
- * A name round the rim of a paddle box: a strip between two radii about the origin, in the plane x = 0, facing
- * `side` (+1 starboard), read left to right over the top of the arc by someone abeam (the bow at -z).
- */
-export function nameArc(r0: number, r1: number, span: number, side: number, segs = 18): THREE.BufferGeometry {
-  const pos: number[] = [];
-  const uv: number[] = [];
-  const nrm: number[] = [];
-  const idx: number[] = [];
-  for (let i = 0; i <= segs; i++) {
-    const f = i / segs;
-    // From the reader's left (f = 0) over the top to the right; the reader's right is the bow on starboard.
-    const a = Math.PI / 2 + (0.5 - f) * span;
-    for (const v of [0, 1]) {
-      const r = v ? r1 : r0;
-      pos.push(0, Math.sin(a) * r, -side * Math.cos(a) * r);
-      uv.push(f, v);
-      nrm.push(side, 0, 0);
-    }
-    if (i < segs) {
-      const k = i * 2;
-      idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
-    }
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
-  geo.setIndex(idx);
-  return geo;
-}
-
-/**
- * A Dart paddler of 1923–24 (34.7 m, 5.3 m in the hull, 8.5 m over the boxes): black hull with a white band at the
- * deck edge, white paddle-box faces with black slots, black saloon sides, a buff funnel with a black top. Laid up:
- * no people, no smoke, rust down her sides. `sheds`: the Totnes Castle as the sailing school's accommodation ship, a
- * big pale two-storey timber shed over her midships and after deck, a funnel stump, no bridge.
- */
-export function paddler1967(length: number, beamOver: number, sheds: boolean, name = ''): THREE.Group {
-  const g = new THREE.Group();
-  const kit = new Kit();
-  const hb = Math.min(5.3, beamOver * 0.62);
-  const h = hull(kit, {
-    length, beam: hb, freeboard: 1.2, draft: 1.2, sheerBow: 0.75, sheerStern: 0.35, stemRake: 0.35, entry: 0.42, transom: 0.6, transomRake: 0.3, flare: 0.04, bulwark: 0.8,
-    colours: { bottom: K67.antifouling, boot: 0x3a2a22, topsides: K67.black, deck: 0x6e6252, bulwarkInside: 0xd9d4c6, stripe: 0xd9d4c6 },
-    bootTop: 0.15, stripe: [0.1, 0.0],
-  });
-  const L = length;
-  const deck = h.deck(0);
-  // Rust down her sides from the scuppers.
-  for (const s of [-1, 1]) for (let z = -L * 0.38; z < L * 0.4; z += 2.9) kit.box(0.02, 0.7, 0.18, VMAT.paint, 0x6a3a22, s * (h.half(z) + 0.01), h.sheer(z) - 0.75, z);
-  // The paddle boxes: half-discs outboard either side, white faces with black slots, sponsons fore and aft.
-  const R = 1.9;
-  const axle = 0.75;
-  const outer = beamOver / 2;
-  const boxW = outer - hb / 2 + 0.1;
-  for (const side of [-1, 1]) {
-    const shape = new THREE.Shape();
-    shape.moveTo(-R, 0);
-    shape.absarc(0, 0, R, Math.PI, 0, true);
-    shape.lineTo(-R, 0);
-    const geo = new THREE.ExtrudeGeometry(shape, { depth: boxW, bevelEnabled: false, curveSegments: 14 });
-    geo.rotateY(Math.PI / 2);
-    kit.add(geo, VMAT.paint, 0xd9d4c6, place(side > 0 ? hb / 2 - 0.1 : -outer, axle, 0));
-    const xo = side * (outer + 0.01);
-    // The slots stop short of the rim, which carries her name (BOX_NAME).
-    for (let k = 1; k <= 7; k++) {
-      const a = (k / 8) * Math.PI;
-      kit.rod(V(xo, axle + Math.sin(a) * 0.4, Math.cos(a) * 0.4), V(xo, axle + Math.sin(a) * (BOX_NAME.r0 - 0.14), Math.cos(a) * (BOX_NAME.r0 - 0.14)), 0.07, VMAT.paint, 0x1a1a1a, 4);
-    }
-    for (const z of [-R - 1.2, R + 1.2]) kit.box(boxW, 0.12, 2.4, VMAT.paint, 0x6e6252, side * (hb / 2 + boxW / 2 - 0.1), deck, z);
-  }
-  if (sheds) {
-    // The school's shed: two storeys of pale boarding over midships and aft, small windows, a felt roof.
-    cabin(kit, { z: L * 0.08, y: deck, length: L * 0.55, width: hb - 0.5, height: 2.4, rFront: 0.05, rBack: 0.05, colour: 0xddd6c2, windows: [0.45, 0.75], roof: { overhang: 0.2, thickness: 0.1, colour: 0x3b3a36 } });
-    cabin(kit, { z: L * 0.12, y: deck + 2.5, length: L * 0.4, width: hb - 0.7, height: 2.1, rFront: 0.05, rBack: 0.05, colour: 0xddd6c2, windows: [0.4, 0.75], roof: { overhang: 0.25, thickness: 0.1, colour: 0x3b3a36 } });
-    kit.add(new THREE.CylinderGeometry(0.55, 0.6, 1.4, 14), VMAT.paint, 0xd2ae62, place(0, deck + 0.7, -L * 0.17));
-    // A gangway ladder over her side and washing on a line: lived in.
-    kit.rod(V(hb / 2, deck + 0.9, -L * 0.3), V(hb / 2 + 1.2, 0.2, -L * 0.3 + 0.8), 0.05, VMAT.paint, 0x6e6252, 4);
-    kit.rod(V(-0.8, deck + 1.9, -L * 0.42), V(-0.8, deck + 1.9, -L * 0.25), 0.01, VMAT.paint, 0xdddddd, 3);
-    for (let k = 0; k < 4; k++) kit.box(0.02, 0.5, 0.5, VMAT.canvas, [0xe8e4da, 0x6b7f99, 0xe8e4da, 0xa33a2a][k]!, -0.8, deck + 1.62, -L * 0.4 + k * 0.6);
-  } else {
-    // Black saloons fore and aft, the bridge across the boxes, the tall raked buff funnel with a black top, a mast.
-    for (const [z, l] of [[-L * 0.2, L * 0.26], [L * 0.19, L * 0.24]] as const) cabin(kit, { z, y: deck, length: l, width: hb - 0.9, height: 2.0, rFront: 0.4, rBack: 0.4, colour: 0x2a2624, windows: [0.4, 0.85], roof: { overhang: 0.2, thickness: 0.1, colour: 0xb9b2a2 } });
-    const by = axle + R + 0.08;
-    kit.box(beamOver, 0.12, 1.4, VMAT.paint, 0x6e6252, 0, by, 0.1);
-    rail(kit, [V(-outer, by, -0.6), V(outer, by, -0.6)], 1.0, { spacing: 1.0, colour: 0xd9d4c6 });
-    const rake = (6 * Math.PI) / 180;
-    kit.add(new THREE.CylinderGeometry(0.58, 0.62, 6.4, 16), VMAT.paint, 0xd2ae62, place(0, deck + 3.4, -2.0, 0, -rake));
-    kit.add(new THREE.CylinderGeometry(0.58, 0.58, 0.9, 16), VMAT.paint, 0x1a1a1a, place(0, deck + 6.9, -2.4, 0, -rake));
-    kit.rod(V(0, deck + 2.1, -L * 0.27), V(0, deck + 8.2, -L * 0.27), 0.08, VMAT.paint, 0x8a6a48, 6);
-    // A tarpaulin over the forward hatch, green with weather.
-    kit.box(2.2, 0.3, 2.6, VMAT.canvas, 0x4a5640, 0, h.deck(-L * 0.38) + 0.15, -L * 0.38);
-  }
-  for (const s of [-1, 1]) lifebuoy(kit, s * (hb / 2 - 0.4), deck + 1.2, -L * 0.05, s);
-  // Gull Britannia: (vessels) her gear, drawing only and drawn close to (deckGear.ts, nearDetail.ts): her plating's
-  // seams, bitts and fairleads at the bow and the quarters, an anchor in each hawse, the mooring lines' bights on deck.
-  kit.drawing(() => {
-    fitOut(kit, h, { L, topsides: K67.black, strake: 0xd9d4c6, seams: 'plating', weed: true, cleats: false });
-    for (const z of [-L / 2 + 2.2, L / 2 - 1.8]) {
-      bitts(kit, 0, h.deck(z), z, 0x1a1a1a, { yaw: Math.PI / 2, r: 0.11, h: 0.42 });
-      for (const s of [-1, 1]) fairlead(kit, s * Math.max(0.3, h.deckHalf(z + (z < 0 ? -0.9 : 0.6)) - 0.05), h.sheer(z + (z < 0 ? -0.9 : 0.6)), z + (z < 0 ? -0.9 : 0.6), 0x1a1a1a);
-    }
-    for (const s of [-1, 1]) anchor(kit, s * h.half(-L / 2 + 1.9), h.sheer(-L / 2 + 1.9) - 1.0, -L / 2 + 1.9, s, 0.6);
-    coil(kit, -0.9, h.deck(L / 2 - 2.6), L / 2 - 2.6, 0.32);
-    // (craft3) Stands for the lifebuoys amidships, where there is neither rail nor wall.
-    for (const s of [-1, 1]) buoyStand(kit, s * (hb / 2 - 0.4), deck + 1.2, -L * 0.05, s, deck);
-  });
-  g.add(nearOnly(kit.build(sheds ? 'totnes-castle' : 'kingswear-castle'), 70));
-  // Her name in an arc of letters round each paddle box's rim, over the slots, black on white. (It was drawn
-  // straight across the box and across the slots, where it could not be read.)
-  for (const s of [-1, 1]) {
-    const m = lettering(name, BOX_NAME.span * (BOX_NAME.r0 + BOX_NAME.r1) * 0.5, BOX_NAME.r1 - BOX_NAME.r0, '#1a1a1a', '700 108px Georgia, serif');
-    if (!m) break;
-    m.geometry.dispose();
-    m.geometry = nameArc(BOX_NAME.r0, BOX_NAME.r1, BOX_NAME.span, s);
-    m.position.set(s * (outer + 0.015), axle, 0);
-    g.add(m);
-  }
-  // And on her bows.
-  nameOnHull(g, h, name, -L * 0.36, { width: 3.4, height: 0.36, drop: 0.45 });
-  return g;
-}
 
 /**
  * Gull Britannia: (garrison) the boom off S-197's berth: a harbour boom of the time, not a lane line (review 4, U-9;
