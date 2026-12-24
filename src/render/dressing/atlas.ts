@@ -158,15 +158,45 @@ export function faceRows(g: Pick<CanvasRenderingContext2D, 'font' | 'measureText
   }));
 }
 
+/** (signs) How far in from its edge a face's painted border reaches (px in its slot): letters keep inside it. */
+export function borderOf(f: Face, w: number, h: number): number {
+  const k = Math.max(2, Math.round(Math.min(w, h) * 0.03));
+  switch (f.style) {
+    case 'checkpoint':
+      return Math.max(4, Math.round(h * 0.09));
+    case 'banner':
+      return Math.min(w, h) * 0.07 + Math.max(2, Math.min(w, h) * 0.025) / 2;
+    case 'card':
+      return k * 1.75;
+    case 'borough':
+      return k + Math.max(1.5, h * 0.02) / 2;
+    case 'notice':
+      return k + Math.max(1.5, h * 0.015) / 2;
+    case 'parish':
+      return k + Math.max(1.5, h * 0.012) / 2;
+    case 'enamel':
+      return k * 2 + Math.max(1.5, h * 0.03) / 2;
+    case 'film':
+      return k * 1.5 + Math.max(2, w * 0.012) / 2;
+    case 'chalk':
+      return w * 0.05;
+    default:
+      return 0;
+  }
+}
+
 /** Where each line sits on the face (px in its slot): the lines share the usable height in proportion to their sizes. */
 export function layoutLines(f: Face, slot: { w: number; h: number }): { line: FaceLine; y: number; lh: number; px: number; x0: number; x1: number }[] {
   const ins = insets(f);
   const total = f.lines.reduce((a, l) => a + l.size, 0) || 1;
   const usable = slot.h * (1 - ins.top - ins.bottom);
   let cy = slot.h * ins.top;
+  // (signs) Never on the border: КПП's third line ran on to the red and white at both ends.
+  const border = borderOf(f, slot.w, slot.h);
+  const clear = border ? border + Math.min(slot.w, slot.h) * 0.025 : 0;
   return f.lines.map((line) => {
     const lh = (usable * line.size) / total;
-    const out = { line, y: cy + lh / 2, lh, px: Math.max(6, Math.floor(lh * 0.8)), x0: slot.w * ins.left, x1: slot.w * (1 - ins.right) };
+    const out = { line, y: cy + lh / 2, lh, px: Math.max(6, Math.floor(lh * 0.8)), x0: Math.max(slot.w * ins.left, clear), x1: Math.min(slot.w * (1 - ins.right), slot.w - clear) };
     cy += lh;
     return out;
   });

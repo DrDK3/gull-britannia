@@ -10,7 +10,7 @@
 import * as fs from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { GULL_BOX, gullPlace, layoutLines } from '../../src/render/dressing/atlas';
+import { GULL_BOX, borderOf, gullPlace, layoutLines } from '../../src/render/dressing/atlas';
 import { FACES } from '../../src/render/dressing/texts';
 import { Drawn, WIDER, about, boards, level, missing, readSigns, standInPage, type About, type Board, type Sign } from './signAudit';
 
@@ -199,18 +199,20 @@ describe('the words on the garrison’s boards', () => {
 });
 
 describe('a bill’s picture', () => {
-  it('keeps off the words, and no word lies across the edge of a block of colour', () => {
+  it('keeps off the words, and no word lies across a border or the edge of a block of colour', () => {
     const wrong: string[] = [];
     for (const f of FACES) {
       const slot = { w: f.w * (f.ppm ?? 100), h: f.h * (f.ppm ?? 100) };
       const lines = layoutLines(f, slot);
-      const words = lines.filter((l) => l.line.text).map((l) => ({ text: l.line.text, y0: l.y - l.px * 0.36, y1: l.y + l.px * 0.4 }));
+      const words = lines.filter((l) => l.line.text).map((l) => ({ text: l.line.text, y0: l.y - l.px * 0.36, y1: l.y + l.px * 0.4, x0: l.x0, x1: l.x1 }));
       const at = f.emblem === 'gull' ? gullPlace(lines, slot.w) : undefined;
       if (at) {
         const [x0, x1, y0, y1] = [at.x + at.s * GULL_BOX.x0, at.x + at.s * GULL_BOX.x1, at.y + at.s * GULL_BOX.y0, at.y + at.s * GULL_BOX.y1];
         if (x0 < 0 || x1 > slot.w) wrong.push(`${f.id}: the gull is off the paper`);
         for (const l of words) if (l.y0 < y1 && l.y1 > y0) wrong.push(`${f.id}: the gull is over "${l.text}"`);
       }
+      const b = borderOf(f, slot.w, slot.h);
+      for (const l of words) if (b && (l.y0 < b || l.y1 > slot.h - b || l.x0 < b || l.x1 > slot.w - b)) wrong.push(`${f.id}: "${l.text}" may run on to the border (${[l.y0 - b, slot.h - b - l.y1, l.x0 - b].map((v) => v.toFixed(1)).join(', ')} px)`);
       for (const a of f.art ?? []) if (a.kind === 'block' && a.w >= 1) for (const edge of [a.y, a.y + a.h]) for (const l of words) {
         if (edge > 0 && edge < 1 && l.y0 < edge * slot.h && l.y1 > edge * slot.h) wrong.push(`${f.id}: "${l.text}" is cut by the edge of a block`);
       }

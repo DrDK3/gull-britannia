@@ -1401,7 +1401,7 @@ export const FILMS: readonly Face[] = [
     h: 2.6,
     ppm: 56,
     flight: true,
-    pad: { top: 0.08, bottom: 0.08, left: 0.4, right: 0.04 },
+    pad: { top: 0.08, bottom: 0.08, left: 0.415, right: 0.04 },
     art: [
       { kind: 'sun', x: 0.02, y: 0.06, w: 0.38, h: 0.88, ink: '#e0a24a' },
       { kind: 'inspector', x: 0.07, y: 0.08, w: 0.28, h: 0.86, ink: '#1d1d1d' },

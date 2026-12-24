@@ -1,0 +1,86 @@
+# Signs: do they fit? (agent `signs`, O-97)
+
+The owner: "Please check all signs on boats, vehicles and buildings to ensure they fit correctly." The register and the
+rule are `docs/signs.md`; the test is `tests/gull/signsFit.test.ts`; the pictures are `docs/screenshots/signs/`.
+Drawing only: nothing to bake.
+
+## 1. What was found, in one paragraph
+
+The cause of most of it was one habit. A canvas draws a line that is too long by squeezing it, without a word, and every
+painter of signs relied on that: of the town's 1,146 painted lines 381 were narrower than 0.84 of their own shape, 56
+less than half, and the worst (TRAVELLERS WELCOME on an inn's board) was at 0.24. The rest were things in the way (97
+lines partly covered), boards hung in the air off their wall (31 with nothing within reach behind them) or too far off
+it (26), and one that was never seen at all: the name and number on the port bow of all twelve boats of File 3.
+
+## 2. The rule, in numbers
+
+Letters no narrower than 0.86 as painted (0.84 to 1.13 as drawn), smaller before narrower, on two rows where that is a
+tenth larger; 8 per cent of the capitals' height clear all round; nothing cut; upright, the right way round; at most
+6.2 cm off a carrier that is behind the whole of it; nothing before it within 60 cm; the largest words 7.5 px at
+1280 × 720 from 2.5 m (14 m for boards wider than 6 m); a Russian line no smaller than the English that translates it.
+
+## 3. What was mended
+
+| Kind | Fault | Mended by |
+| --- | --- | --- |
+| Every painted board, bill, banner and inn sign | Squeezed letters (381 of 1,146 lines) | `fitLines`, `fitFont` (`src/render/lettering.ts`) in every painter |
+| File 3's boats, 12 | Port-bow name and number wound inward: never drawn. Starboard name cut through its feet by the rubbing strake | `hullText` one winding; name 9 cm lower |
+| Newsagents' placards | GARRISON TEA RATION: STATEMENT, MARSHAL'S, CONCERNED cut at both edges | The type goes down until its longest word fits |
+| S-197 | ПРОВИАНТ on the crates drawn from 0.48 to 1.58 of its shape on six faces; inside plates 0.65 to 1.30; a dial over ALARM; a frame through RAUCHEN VERBOTEN; tower number 0.69 | Words on the two long faces only; `letter()` takes the plate's shape; plates moved clear |
+| Patrol craft 138 and 41 | The middle of the number inside the flared plating | The number laid in four courses up the flare |
+| Requisitioned yacht's 12 | Bars standing in the air off her bow | Each bar laid on the planking |
+| File 6's launch | Name under a lifebelt | 11 cm lower |
+| Checkpoint boards | The post stood through КПП; the barrier's far board hung on the wrong side | A face-board either side, clear of the post |
+| Low signs, queue signs | The post showed through the letters | The posts stop under the board |
+| Enamel plates, wall boards, bills | Frames 6 cm off the wall | Backs to the wall |
+| College banners | Window surrounds pushed through the cloth | Hung 24 cm out |
+| Kingswear's bills | A notice and two bills across the booking office's windows | Moved to the blank wall (`LATER_WALLS`) |
+| Market's inspection notice, BRITISH RAILWAYS, bus stop, platform 1 and 2 | Hung in the air, up to 12.6 cm off | A backing or a bracket to the wall |
+| Museum board, H.M. CUSTOMS AND EXCISE, 1739, tobacco plate, signal-box boards | Across a pier, an overlight, a sill; 6 cm off | Set in the blank band, or closed up |
+| Dartmouth Yacht Club | 8 cm off the wall | 4 cm |
+| Three posters | A gull standing on the words (FEED GULLS, Report all sightings to), its bill off the paper; ПОЗОР cut by its band; TEA BREAKS across the Premier's sleeve | The gull sized to its own gap (`gullPlace`); the band deeper; three rows |
+| Bills with Russian smaller than the English | Feed, curfew, gulls only, the two cinema bills | Russian on two rows and as large |
+| Ultra (the lead's finding) | see 4 | see 4 |
+
+## 4. Ultra
+
+ULTRA_TEXT
+
+## 5. Words
+
+No author's line was shortened. **One name is changed:** the Higher Ferry's toll board said PHILIP & SON LTD, a real
+firm; it now says THE FERRY COMPANY (D270). Lines broken differently, same words: НЕ КОРМИТЬ / ЧАЕК / DO NOT FEED / THE
+GULLS (was НЕ КОРМИТЬ ЧАЕК / DO NOT / FEED / THE GULLS); КОМЕНДАНТСКИЙ / ЧАС ДЛЯ ЧАЕК (was КОМЕНДАНТСКИЙ ЧАС / ДЛЯ ЧАЕК);
+ЖДЁШЬ ТОЛЬКО / ДВАЖДЫ (one line before; two bills); TEA / BREAKS (one line before).
+
+## 6. What the test holds, and what it cannot
+
+It paints every canvas with a stand-in that writes the words down, finds each word again on the triangles that show it,
+and looks along rays from the reader's side and back to the wall. The town, the twelve File 3 boats, the river's
+vessels, S-197, the floating bridge, the launch, the halt and the stand are read so: 296 boards of 139 kinds in the
+town, 281 lines on the rest. A second pass makes every letter 15 per cent wider, for a machine with other fonts. Bus and van letters and
+the buses' blinds are held as geometry. It cannot read the shops' fascias and goods (made in the wall's shader), figures
+painted into a skin (the tank, the aircraft, the moored boats), the street's placards as they hang, or colour: those are
+in the pictures. Exceptions with their reasons are in the test (`LEAVE_TOWN`, `KNOWN`).
+
+## 7. Handoffs and what is still wrong
+
+- **To the ships' agent** (its files, not touched, except the dark brush in `painted`, `shipwright.ts`): the floating
+  bridge's toll board HIGHER FERRY / CARS 3/- is squeezed to 0.47 and her name board stretched to 1.26
+  (`src/gull/view/m5props.ts`: give `letter()` the plate's `aspect`, as `m4props.ts` does); the cruiser's 412 stands 13 cm and ПРОТОКОЛ 21 cm
+  off her flare (`cruiser1967.ts`: lay each in courses, as `pennant()` in `patrol1967.ts`).
+- NORAGH PHILIP of NOSS (`src/render/traffic.ts`) is a real boat's name, but she is not drawn in 1967.
+- At 2.5 m the smallest lines of the orders are under 5 px. They are small print, and Settings has no part in it.
+
+## 8. For the owner
+
+| No. | Question | Built |
+| --- | --- | --- |
+| D270 | The Higher Ferry's board named a real firm. Keep it as history, or not? | THE FERRY COMPANY |
+| D271 | How narrow may a signwriter go? | 0.86, then smaller, then two rows |
+| D272 | Two record bills name THE ROLLING STONES and "THE COMRADE BEATLES". The house rule is no real people. | Left as they were: they were passed before, and this was a check of fit. I recommend invented bands |
+| D273 | Six bills have English larger than the Russian, because it is a headline and not a translation | Left so |
+
+## 9. Checks
+
+CHECKS_TEXT
