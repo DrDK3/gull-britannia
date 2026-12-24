@@ -87,6 +87,17 @@ const JUNCTION_S = 1.6;
 const HELD_PATIENCE_S = 10;
 const BACK_M = 3;
 const BACK_MPS = 0.7;
+/**
+ * (the lead) Still held when it has backed (s): it backs again this soon, twice at most (HELD_AGAIN), then at its
+ * first patience again. A bus turning round in the road before it wants more than three metres.
+ */
+const HELD_AGAIN_S = 3;
+/**
+ * (the lead) How near its side a vehicle may stand as it backs (m). By 0.4, a queue in the next lane (0.37 to 0.41 m
+ * from its side on the wide streets) was "behind it", and it could not back off for the one turning before it.
+ */
+const BESIDE_BACKING_M = 0.15;
+const HELD_AGAIN = 2;
 /** The path's samples (m). */
 const STEP = 0.25;
 /** How far along its way it keeps clear of others (m), beyond the room it needs to stop. */
@@ -106,6 +117,12 @@ export const AWAY_S: readonly [number, number] = [240, 420];
  */
 export const EARLY_LEAD_M = 50;
 export const EARLY_S: readonly [number, number] = [0.5, 1.5];
+/**
+ * (the lead) How long a round's start waits for its place to be clear of whatever moves (s): it comes onto the road
+ * from nowhere, and a car waiting at the junction there, or someone crossing, was under its hull as it came (the car
+ * sat in it for eighteen seconds). After this long it sets out all the same, so no round is ever lost to it.
+ */
+export const START_WAIT_S = 40;
 /** A gull riding it is noticed after this long (s); the report follows (s). */
 export const NOTICE_RIDE_S = 2.5;
 /** How far a standing gull's feet reach from its middle (m): the gull's own radius (gull.ts). */
@@ -388,7 +405,11 @@ export class TankPatrol implements MoverDriver {
   private gullWait = 0;
   /** How long a car or a walker has held it, and how far it still has to back off to let them by (m). */
   private heldWait = 0;
+  /** (the lead) How long this round's start has waited for its place to be clear (s; START_WAIT_S). */
+  private startWait = 0;
   private backOff = 0;
+  /** (the lead) How many times it has backed since it last drove on (HELD_AGAIN_S). */
+  private backedHeld = 0;
   private whistles = 0;
   /** A gull is on it now (hull, turret or gun). */
   ridden = false;
@@ -660,6 +681,7 @@ export class TankPatrol implements MoverDriver {
     this.stats.stoodDown = 0;
     this.nextAt = this.rng.range(FIRST_S[0], FIRST_S[1]);
     this.startAt = 0;
+    this.startWait = 0;
     this.allowed = true;
     this.early = early && this.roundName === 'full';
     if (this.early) {
@@ -683,9 +705,11 @@ export class TankPatrol implements MoverDriver {
     if (!this.enabled) return;
     const from = this.startAt;
     this.startAt = 0;
+    this.startWait = 0;
     this.s = from;
     this.v = 0;
     this.backOff = 0;
+    this.backedHeld = 0;
     this.heldWait = 0;
     this.nextStop = 0;
     while (this.nextStop < this.stops.length && this.stops[this.nextStop]! * STEP < from) this.nextStop++;
@@ -792,6 +816,60 @@ export class TankPatrol implements MoverDriver {
   }
 
   /** Whether its body at `s` along the round (hull, the gun not counted: it is over head height) is within r of (e, n). */
+  /**
+   * (the lead) Whether nothing that moves is where its hull would be at the start of the round to come: nobody on foot
+   * within half a metre of it, and no part of a vehicle's length (taken at five places along it, whichever way it
+   * faces: one waiting at the junction lies across) within 0.4 m.
+   */
+  private startClear(): boolean {
+    const s = this.startAt;
+    for (const list of this.o.others ?? []) {
+      for (const m of list) {
+        if (!m.active || m.hidden || m === this.tank || m === this.gunMover) continue;
+        if (this.hullMeets(s, m, 0.5)) return false;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * Whether another's body is in the hull as it would lie at `s`: someone on foot within `foot` m of it, a vehicle
+   * along its whole length with 0.4 m of air at its sides and ends (read by its middle alone, a bus's nose was four
+   * metres nearer than the bus).
+   */
+  private hullMeets(s: number, m: Mover, foot: number, beside = 0.4): boolean {
+    const p = m.pose;
+    if (m.kind === 'person') return this.bodyHolds(s, p.e, p.n, foot);
+    const d = m.data as { halfLen?: number; halfWid?: number };
+    const half = d.halfLen ?? m.radius;
+    const r = (d.halfWid ?? Math.min(half, 1)) + beside;
+    const fe = Math.sin(p.heading);
+    const fn = Math.cos(p.heading);
+    const k = Math.max(2, Math.ceil(half));
+    for (let i = -k; i <= k; i++) {
+      if (this.bodyHolds(s, p.e + (fe * half * i) / k, p.n + (fn * half * i) / k, r)) return true;
+    }
+    return false;
+  }
+
+  /**
+   * (the lead) How deep (m) a place is in its hull where it is now: over 0 inside, by how far it is to the nearest
+   * side or end; under 0 outside, by how far off (the greater of the two ways, as `bodyHolds` grows the hull by `r`).
+   * -Infinity while it is away. For the traffic's "never deeper into it" (RoadTraffic.onTank).
+   */
+  hullDeep(e: number, n: number): number {
+    const t = this.tank;
+    if (!t.active || t.hidden) return -Infinity;
+    const { i, f } = this.sampleAt(this.s);
+    const a = this.path[i]!;
+    const b = this.path[i + 1]!;
+    const de = e - (a.e + (b.e - a.e) * f);
+    const dn = n - (a.n + (b.n - a.n) * f);
+    const fe = Math.sin(a.heading);
+    const fn = Math.cos(a.heading);
+    return Math.min(HULL_HALF - Math.abs(de * fe + dn * fn), HALF_WID - Math.abs(de * fn - dn * fe));
+  }
+
   private bodyHolds(s: number, e: number, n: number, r: number): boolean {
     const { i, f } = this.sampleAt(s);
     const a = this.path[i]!;
@@ -815,7 +893,10 @@ export class TankPatrol implements MoverDriver {
     this.t += dt;
     const t = this.tank;
     if (!t.active) {
-      if (this.enabled && this.allowed && this.t >= this.nextAt) this.setOut();
+      if (this.enabled && this.allowed && this.t >= this.nextAt) {
+        if (this.startWait >= START_WAIT_S || this.startClear()) this.setOut();
+        else this.startWait += dt;
+      }
       return;
     }
     // What is in its way along the next stretch, and the stop ahead.
@@ -853,12 +934,18 @@ export class TankPatrol implements MoverDriver {
     // Nose to nose with a car in a junction, or a walker caught at a corner, neither able to go on: after a while it
     // backs off a few metres, slowly, to let them by, if nothing is behind it. The garrison is learning to drive.
     this.heldWait = (this.held === 'car' || this.held === 'person') && this.v < 0.05 && this.backOff <= 0 ? this.heldWait + dt : 0;
-    if (this.heldWait > HELD_PATIENCE_S && this.clearBehind(BACK_M)) {
+    if (this.v > 0.05) this.backedHeld = 0;
+    const patience = this.backedHeld >= 1 && this.backedHeld <= HELD_AGAIN ? HELD_AGAIN_S : HELD_PATIENCE_S;
+    if (this.heldWait > patience && this.clearBehind(BACK_M)) {
       this.backOff = BACK_M;
       this.heldWait = 0;
+      this.backedHeld++;
       this.stats.backed++;
     }
     let ds = Math.min(this.v * dt, toHold);
+    // (the lead) It looks behind it all the while it backs, not once before: a Mini pulled up behind it as it backed,
+    // and it backed half a metre into her bonnet.
+    if (this.backOff > 0 && !this.clearBehind(0)) this.backOff = 0;
     if (this.backOff > 0) {
       const back = Math.min(this.backOff, BACK_MPS * dt, this.s);
       this.backOff = back > 1e-9 ? this.backOff - back : 0;
@@ -1066,8 +1153,12 @@ export class TankPatrol implements MoverDriver {
       // A gull already under its hull's edge: not waited for (Mission.freeFromMovers puts it up into the air).
       if (what === 'gull' && this.bodyHolds(this.s, e, n, r * 0.5)) return;
       // Nor anything behind its middle: going on takes it away from that (one waiting at its tail is not in its way).
-      if ((e - p.e) * Math.sin(p.heading) + (n - p.n) * Math.cos(p.heading) < 0) return;
-      for (let x = 0; x <= look && x < gap; x += 0.5) {
+      // (the lead) Except someone on foot beside its tail and not yet under its hull's edge, whom its tail will swing
+      // over as it turns: one who had stepped aside for it and come back along its side was swept by its tail as it
+      // turned in to a stop in the town. It waits; they walk on, out of its way.
+      const behind = (e - p.e) * Math.sin(p.heading) + (n - p.n) * Math.cos(p.heading) < 0;
+      if (behind && (what !== 'person' || this.bodyHolds(this.s, e, n, r))) return;
+      for (let x = behind ? 0.5 : 0; x <= look && x < gap; x += 0.5) {
         if (this.bodyHolds(this.s + x, e, n, r)) {
           gap = x - 0.6;
           why = what;
@@ -1111,8 +1202,7 @@ export class TankPatrol implements MoverDriver {
         const q = o.pose;
         if (Math.abs(q.e - p.e) > 20 || Math.abs(q.n - p.n) > 20) continue;
         if ((q.e - p.e) * Math.sin(p.heading) + (q.n - p.n) * Math.cos(p.heading) > 0) continue;
-        const r = o.kind === 'person' ? 0.3 : Math.max(0.6, ((o.data as { halfWid?: number }).halfWid ?? 0.9) + 0.4);
-        for (let x = 0.5; x <= m + 1; x += 0.5) if (this.bodyHolds(this.s - x, q.e, q.n, r)) return false;
+        for (let x = 0.5; x <= m + 1; x += 0.5) if (this.hullMeets(this.s - x, o, 0.3, BESIDE_BACKING_M)) return false;
       }
     }
     return true;

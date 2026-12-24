@@ -20,6 +20,8 @@ const HEAVY = {
   'tests/gull/optional.test.ts': 60,
   'tests/gull/surveyPark.test.ts': 60,
   'tests/gull/tankPatrol.test.ts': 944,
+  // (the lead) Two whole rounds; estimated from tankPatrol's five, not yet a CI figure.
+  'tests/gull/tankStarts.test.ts': 380,
   'tests/gull/wayout4.test.ts': 716,
   'tests/gull/firststarts2.test.ts': 475,
   'tests/gull/firststarts1.test.ts': 358,

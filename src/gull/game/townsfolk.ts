@@ -490,6 +490,8 @@ export class Townsfolk implements MoverDriver {
    * where one is coming, 0 elsewhere, `r` m round (e, n) for feet at `h`.
    */
   carsWay?: (e: number, n: number, r: number, h?: number) => number;
+  /** (the lead) How far inside the nearest vehicle's own sides and ends (roadTraffic.ts RoadTraffic.bodyDeep; m). */
+  carsDeep?: (e: number, n: number, r: number, h?: number) => number;
   /** (cars and people) The standing people by square (`within`), the walkers, and the list `within` answers with. */
   private filed = new Map<number, Folk[]>();
   private readonly walkers: Folk[] = [];
@@ -1088,11 +1090,36 @@ export class Townsfolk implements MoverDriver {
     const ne = as.e + (de / d) * go;
     const nn = as.n + (dn / d) * go;
     // (cars and people) Never a step into a vehicle's body.
-    if (w.asideCar && this.carsWay!(be + ne, bn + nn, BODY_R, p.h) === 2 && this.carsWay!(p.e, p.n, BODY_R, p.h) !== 2) return true;
+    if (w.asideCar && this.intoBody(be + ne, bn + nn, p.e, p.n, BODY_R, p.h)) {
+      // (the lead) Their place aside lies beyond the body that has come to them: another, from where they stand, or
+      // none and they stay.
+      if (this.carsWay!(p.e, p.n, BODY_R, p.h) === 2) {
+        const to = this.clearPlace(p.e, p.n, p.h, CAR_HARD_AIR_M);
+        as.toE = to ? to.e - be : as.e;
+        as.toN = to ? to.n - bn : as.n;
+      }
+      return true;
+    }
     if (w.asideCar && this.keepOut && this.keepOut(be + ne, bn + nn, 0.25) === 2 && this.keepOut(p.e, p.n, 0.25) !== 2) return true;
     as.e = ne;
     as.n = nn;
     return true;
+  }
+
+  /**
+   * (the lead) Whether a step from (pe, pn) to (e, n) is one into a vehicle's body: from outside it into the air
+   * kept about it, or, for one already in that air (it turned its nose onto them where they stood), on into its own
+   * sides. Neither is taken. In the air they may move as they like (out past a corner is a hair further in by the
+   * end before it is out by the side), and one inside a body's sides may only come out.
+   */
+  private intoBody(e: number, n: number, pe: number, pn: number, r: number, h: number): boolean {
+    const cw = this.carsWay;
+    if (!cw || cw(e, n, r, h) !== 2) return false;
+    if (cw(pe, pn, r, h) !== 2) return true;
+    const deep = this.carsDeep;
+    if (!deep) return false;
+    const to = deep(e, n, r, h);
+    return to > 0 && to > deep(pe, pn, r, h) + 1e-6;
   }
 
   /**
@@ -1104,6 +1131,10 @@ export class Townsfolk implements MoverDriver {
   private clearPlace(pe: number, pn: number, h: number, air = CAR_AIR_M, tankOnly = false): { e: number; n: number } | undefined {
     const cw = this.carsWay!;
     const here = this.o.feet(pe, pn, { h });
+    // (the lead) Nor by a way that leads into a body's own sides (or further in than where they stand): read every
+    // quarter metre, since a body's corner between two half-metre readings was walked through.
+    const deep = this.carsDeep;
+    const deep0 = deep ? Math.max(0, deep(pe, pn, BODY_R, h)) : 0;
     let best: { e: number; n: number } | undefined;
     let bestK = Infinity;
     for (let i = 0; i < 12; i++) {
@@ -1112,6 +1143,7 @@ export class Townsfolk implements MoverDriver {
       for (let k = 0.5; k <= CAR_ASIDE_MAX_M && k < bestK; k += 0.5) {
         const e = pe + ce * k;
         const n = pn + cn * k;
+        if (deep && (deep(e - ce * 0.25, n - cn * 0.25, BODY_R, h) > deep0 + 1e-6 || deep(e, n, BODY_R, h) > deep0 + 1e-6)) break;
         const c = cw(e, n, BODY_R + air, h);
         if (c === 2 && k > 0.5 && cw(e, n, BODY_R, h) === 2) break;
         // (`tankOnly`: out of the tank's way and of every vehicle's body, whatever vehicle's way it is in.)
@@ -1182,7 +1214,7 @@ export class Townsfolk implements MoverDriver {
     const step = Math.min(d, ASIDE_MPS * dt);
     const e = p.e + (de / d) * step;
     const n = p.n + (dn / d) * step;
-    if ((cw(e, n, BODY_R - 0.02, p.h) === 2 && cw(p.e, p.n, BODY_R - 0.02, p.h) !== 2) || (this.keepOut !== undefined && this.keepOut(e, n, 0.25) === 2 && this.keepOut(p.e, p.n, 0.25) !== 2)) {
+    if (this.intoBody(e, n, p.e, p.n, BODY_R - 0.02, p.h) || (this.keepOut !== undefined && this.keepOut(e, n, 0.25) === 2 && this.keepOut(p.e, p.n, 0.25) !== 2)) {
       f.pose = 'stand';
       return;
     }
@@ -1242,7 +1274,7 @@ export class Townsfolk implements MoverDriver {
     // (cars and people) Never into a vehicle's body: the step that would be (along their way, across their road,
     // aside, or catching up with where their way has them) is not taken.
     const cw = this.carsWay;
-    if (cw && !first && f.carNear !== undefined && this.ticks - f.carNear <= CAR_NEAR_TICKS && (pe !== was.e || pn !== was.n) && cw(pe, pn, BODY_R - 0.02, was.h) === 2 && cw(was.e, was.n, BODY_R - 0.02, was.h) !== 2) {
+    if (cw && !first && f.carNear !== undefined && this.ticks - f.carNear <= CAR_NEAR_TICKS && (pe !== was.e || pn !== was.n) && this.intoBody(pe, pn, was.e, was.n, BODY_R - 0.02, was.h)) {
       pe = was.e;
       pn = was.n;
       lag = Math.max(lag, to);
@@ -1620,7 +1652,7 @@ export class Townsfolk implements MoverDriver {
     const y = h.floating ? base : this.o.feet(e, n, p);
     if (Math.abs(y - base) > 0.3) return;
     // (cars and people) Not into a vehicle's body.
-    if (this.carsWay && this.carsWay(e, n, BODY_R - 0.02, p.h) === 2 && this.carsWay(p.e, p.n, BODY_R - 0.02, p.h) !== 2) return;
+    if (this.intoBody(e, n, p.e, p.n, BODY_R - 0.02, p.h)) return;
     f.mover.place(e, n, y, f.facing);
   }
 
@@ -1653,7 +1685,7 @@ export class Townsfolk implements MoverDriver {
     const e = p.e + (de / d) * step;
     const n = p.n + (dn / d) * step;
     // (cars and people) Not into a vehicle's body: they wait for it to go by.
-    if (this.carsWay && this.carsWay(e, n, BODY_R - 0.02, p.h) === 2 && this.carsWay(p.e, p.n, BODY_R - 0.02, p.h) !== 2) return;
+    if (this.intoBody(e, n, p.e, p.n, BODY_R - 0.02, p.h)) return;
     f.facing = turnTo(f.facing, Math.atan2(de, dn), dt * 6);
     f.pose = 'walk';
     f.mover.place(e, n, h.floating ? p.h : d - step < 0.02 ? h.h : this.o.feet(e, n, p), f.facing);
@@ -1779,4 +1811,5 @@ export function meetOnTheRoad(road: RoadTraffic, folk: Townsfolk): void {
   road.people = (e, n, r) => folk.within(e, n, r);
   road.warn = (m, hard) => folk.warned(m, hard);
   folk.carsWay = (e, n, r, h) => road.wayAt(e, n, r, h);
+  folk.carsDeep = (e, n, r, h) => road.bodyDeep(e, n, r, h);
 }

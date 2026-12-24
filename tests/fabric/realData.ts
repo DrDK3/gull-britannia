@@ -108,6 +108,8 @@ export function realTownData(): RealTown {
   cutBehindHouses(t, carved, housesToCut(features.buildings, asLeft), roadPoints(reached));
   // As src/render/dart.ts: no earth on the tar where two roads on different levels share a cell, after the shelves.
   net.clearTar(carved, railBed);
+  // (hollows) As src/render/dart.ts: and no turf over the tar between the grid's points.
+  net.clearStrips(carved, railBed);
   const cut = Float32Array.from(carved);
   // handoff: (kingswear3) as src/render/dart.ts: Kingswear's platform 2 road on its formation, after the roads.
   if (features.railway) layKingswearFormation({ ...t, values: carved }, features.railway.lines);

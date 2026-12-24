@@ -128,6 +128,8 @@ export interface WayAudit {
   /** Metres of outer edge read, by what the strip is. */
   edgeM: Record<string, number>;
   faults: WayFault[];
+  /** (hollows) Every reading the faults were made of, with the metres it stands for and the profile whose line it is on (hole, buried). */
+  readings: { kind: WayFault['kind']; what: string; e: number; n: number; by: number; len: number; p?: number }[];
 }
 
 const f1 = (x: number) => Math.round(x * 10) / 10;
@@ -251,7 +253,9 @@ export function auditWays(t: RealTown, detail: 'high' | 'low' = 'high', meshGrou
   const edgeM: Record<string, number> = {};
   /** Stretches: consecutive readings of one kind along one edge chain are one fault (keyed by kind and a 1 m cell). */
   const open = new Map<string, WayFault>();
-  const record = (kind: WayFault['kind'], what: string, e: number, n: number, by: number, step: number) => {
+  const readings: WayAudit['readings'] = [];
+  const record = (kind: WayFault['kind'], what: string, e: number, n: number, by: number, step: number, p?: number) => {
+    readings.push({ kind, what, e, n, by, len: step, p });
     // Join to a fault of the same kind and strip within 0.8 m (the last reading along the edge).
     const key = `${kind}|${what}|${Math.round(e)}|${Math.round(n)}`;
     for (const [de, dn] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
@@ -332,7 +336,7 @@ export function auditWays(t: RealTown, detail: 'high' | 'low' = 'high', meshGrou
     }
   }
   // Along every line: holes and buried tops.
-  for (const p of [...t.net.profiles]) {
+  for (const [pi, p] of t.net.profiles.entries()) {
     const what = p.c === 'f' || p.c === 'w' ? 'path' : 'carriageway';
     const N = p.e.length;
     for (let k = 0; k + 1 < N; k++) {
@@ -362,12 +366,12 @@ export function auditWays(t: RealTown, detail: 'high' | 'low' = 'high', meshGrou
           if (over > worst) [worst, at] = [over, [e, n]];
         }
         // A hole: the middle and an edge both open (one edge alone is a narrowed side or a road's corner).
-        if (hole >= 2) record('hole', what, e0, n0, 0, L / m);
-        else if (worst > BURIED_M) record('buried', what, at[0], at[1], worst, L / m);
+        if (hole >= 2) record('hole', what, e0, n0, 0, L / m, pi);
+        else if (worst > BURIED_M) record('buried', what, at[0], at[1], worst, L / m, pi);
       }
     }
   }
-  return { tops: topList.length, faces: nFaces, edgeM, faults };
+  return { tops: topList.length, faces: nFaces, edgeM, faults, readings };
 }
 
 /** The metres of each kind of fault, by side (Dartmouth, Kingswear), by what the strip is, and over a metre. */

@@ -188,6 +188,9 @@ const O = (id: string) => objectiveText('m4', id);
 /** Who says a beat's lines aloud in the scene: the cast's id to the game's. */
 const SPEAKER_IDS: Partial<Record<CastId, string>> = { borovsky: 'borovsky', chaikin: 'chaikin', golubev: 'golubev', marshal: 'marshal', grushkov: 'grushkov', crew: 'rating1', krull: 'krull' };
 
+/** How near dark File 4's evening is for an aircraft's lights (they are lit over 0.25: src/gull/view/jetsView.ts). */
+export const EVENING_LIGHTS = 0.45;
+
 export class Mission4 extends Mission {
   /** The boat, its jetty, the stores and the bucket (props); the boat's rooms. */
   boat!: Prop;
@@ -540,6 +543,11 @@ export class Mission4 extends Mission {
    * (a sphere) went through the casing, and the literal stranger took the wheel off its machine standing on the deck
    * above it, 2.2 m up through the steel, on most of its starts.
    */
+  /** A quarter to nine of a June evening, the sun five degrees up: aircraft fly with their lights on. */
+  override lightsUp(): number {
+    return EVENING_LIGHTS;
+  }
+
   override findGrabbable(): Item | undefined {
     const it = super.findGrabbable();
     return it && this.aboard(it.pos) === this.aboard() ? it : undefined;

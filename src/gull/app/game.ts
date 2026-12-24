@@ -1045,6 +1045,7 @@ export class GullGame {
     const keepOut = (e: number, n: number, r: number) => tank.keepOut(e, n, r);
     road.keepOut = keepOut;
     road.tankHeading = () => (tank.tank.active ? tank.tank.pose.heading : undefined);
+    road.tankDeep = (e, n) => tank.hullDeep(e, n);
     folk.keepOut = keepOut;
     const tp = { e: 0, n: 0, h: 0, heading: 0, pitch: 0, roll: 0 };
     const tankDrawn = { e: 0, n: 0, h: 0, heading: 0, pitch: 0, phase: 0, traverse: 0, elevation: 0, recoil: 0 };
@@ -2125,9 +2126,9 @@ export class GullGame {
       const dropHelp = m.dropHelp();
       if (this.missionView) this.missionView.showWingBox = playing && (this.settings.dropMarker || dropHelp);
       this.missionView?.sync(dt, v.camera, alpha, { pos: this.model.billPosition(), yaw: pose.yaw });
-      this.jetsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.darkness() ?? 0, dt, m.jets.puffs, m.elapsed, this.settings.reducedMotion, m.world.windSpec); // handoff: (jets); (look3) the wind carries the exhaust
+      this.jetsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.lightsUp(), dt, m.jets.puffs, m.elapsed, this.settings.reducedMotion, m.world.windSpec); // handoff: (jets); (look3) the wind carries the exhaust
       this.gunneryView?.sync(m.garrison.shots, m.elapsed, (e, n, h, out) => v.toScene(e, n, h, out), this.settings.reducedMotion, m.world.windSpec); // (the lead, O-30)
-      this.helisView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.darkness() ?? 0, m.elapsed, this.settings.reducedMotion, { level: m.world.waterLevel, over: (e, n) => m.world.surfaceAt(e, n).water }); // (helicopters)
+      this.helisView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.lightsUp(), m.elapsed, this.settings.reducedMotion, { level: m.world.waterLevel, over: (e, n) => m.world.surfaceAt(e, n).water }); // (helicopters)
       this.samView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.sam.bursts, m.elapsed, m.world.movers.t, this.settings.reducedMotion, m.world.windSpec); // (the lead, O-74)
       if (this.steamerView) {
         // (the lead, O-38) The paddle steamer's smoke goes down the wind: the wind's `fromDeg` is where it blows from.

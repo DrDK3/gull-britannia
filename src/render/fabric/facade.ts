@@ -531,7 +531,8 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
             float dl = 0.5 - (shopFloor ? 0.12 : 0.14) * kB;
             float doorBox = aaBox(fu, dl, 1.0 - dl, wu) * aaBox(storeyY, 0.0, doorH, wy);
             door = doorBay * mix(doorBox, 0.2 * step(storeyY, doorH) * step(0.0, storeyY), far);
-            steps = doorBay * aaBox(fu, dl - 0.03, 1.03 - dl, wu) * step(gD - 0.05, storeyY) * step(storeyY, 0.0);
+            // Gull Britannia: (hollows) down to the street under each of them: on a ramp the downhill end stood over it.
+            steps = doorBay * aaBox(fu, dl - 0.03, 1.03 - dl, wu) * step(min(gD, vGround.x) - 0.05, storeyY) * step(storeyY, 0.0);
             // The ground-floor window of a door's bay gives way to the door, its fanlight and its surround.
             doorStorey = doorBay * step(abs(storey), 0.5) * step(-0.3, storeyY);
             float fan = doorStorey * aaBox(fu, dl + 0.01, 0.99 - dl, wu) * aaBox(storeyY, doorH + 0.06, doorH + 0.38, wy);

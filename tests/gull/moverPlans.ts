@@ -150,6 +150,7 @@ export function addTankPatrol(w: World, closed: readonly { e: number; n: number;
   if (road) {
     road.keepOut = keepOut;
     road.tankHeading = () => (tank.tank.active ? tank.tank.pose.heading : undefined);
+    road.tankDeep = (e, n) => tank.hullDeep(e, n);
   }
   const folk = w.movers.driver<Townsfolk>('people');
   if (folk) folk.keepOut = keepOut;
