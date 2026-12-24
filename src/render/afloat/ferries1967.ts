@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FERRY_RAMPS, type VesselKind, type VesselState } from '../../sim/env/traffic';
 import type { DeckLayout } from '../deckLoad';
 import { Kit, VMAT, cabin, hull, lifebuoy, navLights, place, rail, type Hull } from '../vessels';
@@ -68,13 +69,12 @@ const NAME_OFF = 0.012;
  */
 export function nameOnHull(g: THREE.Group, h: Pick<Hull, 'sheer' | 'along' | 'length'>, name: string, z: number, opts: { width: number; height?: number; drop?: number; colour?: string; font?: string }): void {
   const height = opts.height ?? 0.4;
-  for (const s of [-1, 1]) {
-    const m = lettering(name, opts.width, height, opts.colour ?? '#eeece4', opts.font ?? '700 150px Georgia, serif');
-    if (!m) return;
-    m.geometry.dispose();
-    m.geometry = nameStrip(h, z, opts.width, height, opts.drop ?? 0.4, s);
-    g.add(m);
-  }
+  const m = lettering(name, opts.width, height, opts.colour ?? '#eeece4', opts.font ?? '700 150px Georgia, serif');
+  if (!m) return;
+  m.geometry.dispose();
+  // Gull Britannia: (ships) both sides in one mesh: one draw a name, not two.
+  m.geometry = mergeGeometries([-1, 1].map((s) => nameStrip(h, z, opts.width, height, opts.drop ?? 0.4, s)));
+  g.add(m);
 }
 
 /** The strip a name is painted on: `width` along the hull about z, `height` tall, its middle `drop` below the sheer. */
@@ -167,7 +167,7 @@ export function tug1967(seed = 0): THREE.Group {
   addPerson(kit, 0.4, wy, wz + 0.2, 0, 11);
   g.add(nearOnly(kit.build('tug-hull')));
   // Her name on her bows: Hauley IV (1965) or Hauley V (1966), the two that ran the floats in 1967.
-  nameOnHull(g, h, seed % 2 ? 'HAULEY V' : 'HAULEY IV', -L * 0.3, { width: 2.2, height: 0.3, drop: 0.32 });
+  nameOnHull(g, h, seed % 2 ? 'HAULEY V' : 'HAULEY IV', -L * 0.325, { width: 1.9, height: 0.28, drop: 0.42 });
   navLights(g, { length: L, beam: B, mastY: wy + 3.6, mastZ: wz + 0.4, sideY: wy + 1.5, ram: true, role: 'towing-alongside' });
   g.add(wake(B));
   return g;
@@ -245,8 +245,9 @@ export function float1967(length: number, beam: number): THREE.Group {
     }
   });
   g.add(nearOnly(kit.build('float')));
-  // Her name along both sides, white on black, on the plating below the deck's edge (it stood a hand above it).
-  nameOnHull(g, h, 'DARTMOUTH FERRY FLOAT II', 0, { width: Math.min(length * 0.6, 14), height: 0.42, drop: 0.36, font: '700 120px Georgia, serif' });
+  // Her name along both sides, white on black, on the plating between the deck's edge and the timber strake (which ran through
+  // the middle of its letters until (ships) they were made to fit over it).
+  nameOnHull(g, h, 'DARTMOUTH FERRY FLOAT II', 0, { width: 6.4, height: 0.21, drop: 0.13 });
   // Cars two abreast in three rows, foot passengers on the walkways (src/render/deckLoad.ts).
   const layout: DeckLayout = {
     deckY: deckY + 0.02,
@@ -280,6 +281,14 @@ export function float1967(length: number, beam: number): THREE.Group {
     g.add(chains);
     layChains(chains, pivot);
   }
+  // Gull Britannia: (ships) the tug's lashings: her head rope, made fast amidships, and a line from her quarter to the
+  // float's corner bollard, laid each frame to where the tug is (syncFloat). Drawing only: never measured.
+  const ropes = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 5).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: 0x9c8a62, roughness: 0.95 }), 2);
+  ropes.name = 'lashings';
+  ropes.userData = { solidCount: 0, deckY, beam, end: deckL / 2 - 1.1 } satisfies Lashings;
+  ropes.count = 0;
+  ropes.frustumCulled = false;
+  g.add(ropes);
   navLights(g, { length: deckL, beam, mastY: deckY + 3.4, mastZ: deckL / 2 - 0.4, sideY: deckY + 2.4, role: 'towed-alongside' });
   return g;
 }
@@ -335,9 +344,44 @@ function layChains(chains: THREE.Object3D, ramp: THREE.Object3D): void {
   chains.scale.set(1, Math.hypot(dy, dz), 1);
 }
 
-/** The Lower Ferry's float: her ramps' chains follow the ramps (the traffic's view turns those just after this). */
-function syncFloat(body: THREE.Object3D): void {
-  const ud = body.userData as { chains?: [THREE.Object3D, THREE.Object3D][] };
+/** What the lashings' mesh carries: nothing of it is solid, and where the float's bollards are. */
+interface Lashings {
+  solidCount: number;
+  deckY: number;
+  beam: number;
+  end: number;
+}
+
+/** Lay the tug's two lines from her bitts to the float's bollards, wherever the tug is in the float's frame. */
+function layLashings(ropes: THREE.InstancedMesh, s: VesselState): void {
+  const l = ropes.userData as unknown as Lashings;
+  const [c, sn] = [Math.cos(s.heading), Math.sin(s.heading)];
+  ropes.count = 0;
+  if (!s.tug) return;
+  const [de, dn] = [s.tug.e - s.e, s.tug.n - s.n];
+  const at = V(de * c - dn * sn, 0, -(de * sn + dn * c));
+  const turn = -(s.tug.heading - s.heading);
+  const side = Math.sign(at.x) || 1;
+  // Which of the float's ends the tug's stern lies towards, and her quarter next the float.
+  const aft = Math.sign(Math.cos(turn)) || 1;
+  const on = (x: number, y: number, z: number) => V(x, y, z).applyAxisAngle(UPV, turn).add(at);
+  const runs: [THREE.Vector3, THREE.Vector3][] = [[on(0, 1.15, -3.4), V(side * (l.beam / 2 - 0.1), l.deckY + 0.1, aft * 1.2)]];
+  // The stern line only while she lies alongside: it is let go for the swing.
+  if (Math.abs(Math.sin(turn)) < 0.1) runs.push([on(-side * aft * 1.1, 0.95, 4), V(side * (l.beam / 2 - 0.42), l.deckY + 0.32, aft * l.end)]);
+  for (const [a, b] of runs) {
+    const d = b.clone().sub(a);
+    const len = d.length();
+    if (len > 12) continue;
+    ropes.setMatrixAt(ropes.count++, new THREE.Matrix4().compose(a, Q.setFromUnitVectors(UPV, d.normalize()), V(1, len, 1)));
+  }
+  ropes.instanceMatrix.needsUpdate = true;
+}
+
+/** The Lower Ferry's float: her ramps' chains follow the ramps (the traffic's view turns those just after this), her lashings the tug. */
+function syncFloat(body: THREE.Object3D, s: VesselState): void {
+  const ud = body.userData as { chains?: [THREE.Object3D, THREE.Object3D][]; ropes?: THREE.InstancedMesh };
+  ud.ropes ??= body.getObjectByName('lashings') as THREE.InstancedMesh | undefined;
+  if (ud.ropes) layLashings(ud.ropes, s);
   if (!ud.chains) {
     ud.chains = [];
     for (const [c, r] of [['chains-bow', 'ramp-bow'], ['chains-stern', 'ramp-stern']] as const) {
@@ -557,6 +601,18 @@ export function rds1967(length: number, beam: number, seed: number, people = tru
   // rail along the saloon's roof each side to the flying bridge's, bitts and fairleads forward and aft, an anchor at
   // each bow (the big boats), the sidelights' screens on the wheelhouse, a horn, the awning's scalloped valance.
   kit.drawing(() => {
+    // (ships) The saloon's lights in varnished frames that follow her side, a sill and a head and a bar between each pair;
+    // the batten along its roof's edge; the weeps under her scuppers.
+    for (const s of [-1, 1]) {
+      const half = (z: number) => Math.min((beam - 1.2) / 2, h.deckHalf(z) - SALOON_IN) + 0.02;
+      const [za, zb] = [fz - fl / 2 + 1.0, fz + fl / 2 - 0.35];
+      const n = Math.max(3, Math.round((zb - za) / 0.85));
+      const at = (k: number, y: number) => V(s * half(za + ((zb - za) * k) / n), y, za + ((zb - za) * k) / n);
+      for (let k = 0; k <= n; k++) {
+        kit.rod(at(k, fy + 0.74), at(k, fy + 1.64), 0.035, VMAT.paint, K67.varnish, 4);
+        if (k < n) for (const y of [0.74, 1.64]) kit.rod(at(k, fy + y), at(k + 1, fy + y), 0.03, VMAT.paint, K67.varnish, 4);
+      }
+    }
     // No plating lines on her: drawn proud of the shell they stood through the saloon's side (tests/gull/fittings.test.ts).
     const rw = (beam - 1.4) / 2;
     for (const s of [-1, 1]) {
@@ -622,7 +678,7 @@ export const FERRIES_1967: VesselModels = {
   tug: (seed?: number) => tug1967(seed),
   sync(body, s, slipAhead, dt) {
     if (s.kind === 'floating-bridge') syncBridge(body, s, slipAhead, dt);
-    else if (s.kind === 'tug-float') syncFloat(body);
+    else if (s.kind === 'tug-float') syncFloat(body, s);
   },
   ownCables: ['floating-bridge'],
 };

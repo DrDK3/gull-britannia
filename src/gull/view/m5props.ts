@@ -554,6 +554,15 @@ function bridgeGear(m: Mesher): void {
     for (let x = -L + 1.05; x < L; x += 2.1) m.box(C.greenDark, 0.012, y1 - y0, 0.035, s * (B + 0.006), (y0 + y1) / 2, -x);
     m.box(C.greenDark, 0.012, 0.03, 2 * L - 0.2, s * (B + 0.006), (y0 + y1) / 2, 0);
   }
+  // (ships) The paddle boxes' outer faces: the boards' battens fanned round the arch over her name, and the slots the
+  // water leaves by, dark, along the foot.
+  for (const [p, s] of [[PADDLE_PORT, -1], [PADDLE_STBD, 1]] as const) {
+    const [r, ry] = [(p.x1 - p.x0) / 2, p.top - 0.35];
+    const c = s > 0 ? p.c1 + 0.015 : p.c0 - 0.015;
+    const on = (th: number, k: number): P3 => F(Math.cos(th) * r * k, c, 0.35 + Math.sin(th) * ry * k);
+    for (let i = 1; i < 14; i++) m.rod(C.greenDark, 0.022, on((Math.PI * i) / 14, i > 3 && i < 11 ? 0.62 : 0.86), on((Math.PI * i) / 14, 0.97), 4);
+    for (let i = 0; i < 9; i++) m.box(C.black, 0.02, 0.3, 0.2, c, 0.1, -(-2.2 + i * 0.55));
+  }
   // The gallows: knee braces under the beam, and a cross brace between the posts at 4.6 to 5.8 m.
   for (const e of [-1, 1]) {
     const x = e * (L - 0.6);
