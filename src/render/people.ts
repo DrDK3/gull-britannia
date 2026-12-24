@@ -125,9 +125,10 @@ const WOMANS_SHOULDERS: readonly Section[] = [
   [1.464, 0.088, 0.05, 0.057, 0.009],
   [1.477, 0.06, 0.047, 0.054, 0.01],
 ];
-const JACKET: readonly Section[] = [[0.825, 0.178, 0.112, 0.118], [0.9, 0.172, 0.108, 0.116], [1.02, 0.155, 0.102, 0.1], [1.14, 0.163, 0.109, 0.102], [1.25, 0.173, 0.114, 0.108], [1.32, 0.178, 0.109, 0.106], ...SHOULDERS];
+// A coat's and a tunic's skirts stand off the thighs in front, or a stride brings the thigh through the hem.
+const JACKET: readonly Section[] = [[0.825, 0.182, 0.13, 0.122], [0.9, 0.173, 0.115, 0.117], [1.02, 0.155, 0.102, 0.1], [1.14, 0.163, 0.109, 0.102], [1.25, 0.173, 0.114, 0.108], [1.32, 0.178, 0.109, 0.106], ...SHOULDERS];
 const SHIRT: readonly Section[] = [[0.945, 0.15, 0.1, 0.1], [0.985, 0.152, 0.102, 0.1], [1.06, 0.15, 0.1, 0.095], [1.15, 0.158, 0.105, 0.099], [1.25, 0.169, 0.111, 0.106], [1.32, 0.176, 0.107, 0.105], ...SHOULDERS];
-const FIELD_SHIRT: readonly Section[] = [[0.83, 0.172, 0.112, 0.116], [0.9, 0.164, 0.108, 0.112], [0.96, 0.15, 0.101, 0.1], [1.02, 0.156, 0.104, 0.1], [1.14, 0.165, 0.109, 0.102], [1.25, 0.173, 0.113, 0.108], [1.32, 0.178, 0.108, 0.106], ...SHOULDERS];
+const FIELD_SHIRT: readonly Section[] = [[0.83, 0.178, 0.138, 0.126], [0.9, 0.167, 0.12, 0.114], [0.96, 0.15, 0.101, 0.1], [1.02, 0.156, 0.104, 0.1], [1.14, 0.165, 0.109, 0.102], [1.25, 0.173, 0.113, 0.108], [1.32, 0.178, 0.108, 0.106], ...SHOULDERS];
 const BODICE: readonly Section[] = [[0.99, 0.134, 0.092, 0.092], [1.04, 0.132, 0.091, 0.088], [1.12, 0.141, 0.101, 0.09], [1.21, 0.154, 0.121, 0.095], [1.275, 0.161, 0.124, 0.098], [1.33, 0.166, 0.111, 0.096], ...WOMANS_SHOULDERS];
 const SKIRT: readonly Section[] = [[0.47, 0.25, 0.194, 0.198], [0.6, 0.23, 0.178, 0.184], [0.75, 0.204, 0.158, 0.167], [0.87, 0.18, 0.136, 0.15], [0.95, 0.15, 0.108, 0.115], [1.0, 0.135, 0.094, 0.094]];
 /** The hips in trousers, between the shirt and the legs. */
@@ -946,7 +947,10 @@ vec3 personDetail(vec3 base) {
     vec2 e = vec2(abs(p.x) - 0.0335, p.y - 1.588);
     float almond = 1.0 - (e.x / 0.0128) * (e.x / 0.0128);
     float open = smoothstep(-fw, fw, 0.0046 * almond - abs(e.y + 0.0004)) * step(0.0, almond);
-    col = mix(col, vec3(0.66, 0.62, 0.57), 0.75 * faceOn * open);
+    // The hollow under the brow is in shade, so a pale face has its eyes at five metres; the white takes half the skin's tone.
+    vec2 sq = vec2(e.x / 0.018, (e.y - 0.002) / 0.0095);
+    col *= 1.0 - 0.3 * faceOn * exp(-dot(sq, sq));
+    col = mix(col, vec3(0.66, 0.62, 0.57), 0.5 * faceOn * open);
     col = mix(col, vec3(0.10, 0.075, 0.06), faceOn * open * pdDot(e - vec2(0.0, 0.0008), 0.0046, fw));
     float lid = pdLine(e.y - 0.0046 * almond, 0.0013, fw) * step(-0.12, almond);
     col = mix(col, col * 0.42, faceOn * lid);
@@ -1022,7 +1026,7 @@ export function peopleMaterial(look = 0, far = false): THREE.MeshStandardMateria
   // Gull Britannia (agent closeup): v7 has the close-to detail (was people-v5); v8 dissolves beside the camera.
   // (faces) v11: the face, the lapels and the buttons drawn where the new shape has them (was v10).
   // (the lead) v10: the joints of the walk come as instance attributes (iGaitA to iGaitD), the part's kind as one.
-  m.customProgramCacheKey = () => `people-v12-${look}${far ? '-far' : ''}`;
+  m.customProgramCacheKey = () => `people-v13-${look}${far ? '-far' : ''}`;
   return m;
 }
 
