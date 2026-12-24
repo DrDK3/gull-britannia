@@ -974,6 +974,32 @@ export const KINGSWEAR_GARDENS: readonly { ring: Ring; what: string }[] = [
     what: 'the long plots between Beacon Road and the road above the shore, south of the village',
     ring: [[205, -45], [330, -40], [332, -95], [260, -100], [205, -90]],
   },
+  // (ground10, B-12) The hill behind the Yacht Club, which was one brown bank of turf: the plots both sheets (about 1904
+  // and about 1960) draw by their walls' lines (V); that they were beds and rough grass is E.
+  {
+    what: 'the three plots behind the Priory, from the yard up to the houses on Higher Street',
+    ring: [[23, -22], [45, -14], [57, -26], [47, -31], [27, -37]],
+  },
+  {
+    what: 'the plot between Beacon Road and the road below it, east of the stone house',
+    ring: [[61, -17], [72, -20], [97, -21], [95, -34], [105, -47], [101, -65], [83, -58], [68, -40]],
+  },
+  {
+    what: "the strip below that road, down to the old line across Kettery Court's ground",
+    ring: [[50, -46], [60, -44], [72, -60], [106, -73], [103, -86], [90, -79], [75, -72], [61, -57]],
+  },
+];
+
+/**
+ * Gull Britannia: (ground10, B-12) the ways and the boundary on the hill behind the Yacht Club, painted over its gardens
+ * by the ground's shader (src/render/green/ground.ts): nothing stands and nothing is solid. The two ways and the line
+ * are on the sheet of about 1904, the line and the second way on that of about 1960 too (V, to 2 or 3 m); that the line
+ * is a hedge and not a wall is E.
+ */
+export const HILL_LINES: readonly { kind: 'path' | 'hedge'; width: number; line: readonly Pt[]; what: string }[] = [
+  { kind: 'path', width: 1.3, line: [[29, -36.5], [44, -32], [51, -35.4], [61, -34]], what: 'the steps along the north of Kettery Court, from its yard to the road above' },
+  { kind: 'path', width: 1.2, line: [[76, -21], [79, -27], [80, -34], [78, -37.8]], what: "the way from Beacon Road down to the stone house's back door" },
+  { kind: 'hedge', width: 1.4, line: [[61, -57], [75, -72], [90, -79], [103, -85.5]], what: "the boundary across the hill below the road, the garden's lower edge" },
 ];
 
 /** A house part's outline, counter-clockwise (e, n). */
