@@ -32,6 +32,31 @@ export const PERSON = {
 };
 
 /**
+ * Gull Britannia: (the lead) a salute's four angles (rad), which the shader turns the right arm by: the upper arm
+ * raised a little over level (`arm`) and swung out from the shoulder (`out`), the elbow bent (`elbow`) and the forearm
+ * turned in about the upper arm (`turnIn`). Worked so that the fingertips, 0.34 m from the elbow, come to the right
+ * temple at the brow: 0.09 m right of the head's middle, 0.24 m over the shoulder, 0.05 m forward of it.
+ */
+export const SALUTE = { arm: 1.9, out: 0.65, elbow: 2.29, turnIn: 0.44 } as const;
+
+/** Where a saluting person's right fingertips are, in the person's own frame (x right, y up, forward −z), at stature 1. */
+export function saluteFingertips(reach = 0.34): [number, number, number] {
+  const upper = PERSON.shoulderY - LEG.elbow;
+  // The forearm hanging, bent at the elbow, then turned in about the upper arm's own line.
+  const se = Math.sin(SALUTE.elbow), ce = Math.cos(SALUTE.elbow);
+  let x = -reach * se * Math.sin(SALUTE.turnIn);
+  let y = -upper - reach * ce;
+  let z = -reach * se * Math.cos(SALUTE.turnIn);
+  // The whole arm raised about the shoulder's own axis...
+  const ca = Math.cos(SALUTE.arm), sa = Math.sin(SALUTE.arm);
+  [y, z] = [y * ca - z * sa, y * sa + z * ca];
+  // ... and swung out.
+  const co = Math.cos(-SALUTE.out), so = Math.sin(-SALUTE.out);
+  [x, z] = [x * co + z * so, -x * so + z * co];
+  return [PERSON.shoulderX + x, PERSON.shoulderY + y, z];
+}
+
+/**
  * Activities, as the shader knows them. Gull Britannia (agent townsfolk): `lounge` is sitting back in a deckchair,
  * `fish` both hands forward on a rod, `hold` the right hand forward (a cup of tea, an ice cream, a lead).
  */
@@ -702,10 +727,10 @@ void personPose(inout vec3 p, inout vec3 n) {
   float lookUp = act > 15.5 && act < 16.5 ? 1.0 : 0.0;
   float shd = act > 16.5 && act < 17.5 ? smoothstep(0.0, 0.3, pr) : 0.0;
   armL = armL * (1.0 - answering) + wav * (2.5 + 0.45 * sin(ti * 13.0 + seed * 3.0 + 1.6)) + shd * 0.9 + duck * 2.6 + kickA * 0.5 + thr * 0.4;
-  armR = armR * (1.0 - answering) + thr * ta + off * oa + wav * (2.5 + 0.45 * sin(ti * 13.0 + seed * 3.0)) + pnt * 2.1 + sal * 1.9 + shd * 0.9 + duck * 2.6;
+  armR = armR * (1.0 - answering) + thr * ta + off * oa + wav * (2.5 + 0.45 * sin(ti * 13.0 + seed * 3.0)) + pnt * 2.1 + sal * ${SALUTE.arm.toFixed(3)} + shd * 0.9 + duck * 2.6;
   // The elbows in an answer: the hand to the brow (a salute), the forearms across the chest (shielding), over the head.
   elbL = elbL * (1.0 - answering) + shd * 1.6 + duck * 1.0 + wav * 0.25;
-  elbR = elbR * (1.0 - answering) + sal * 2.0 + shd * 1.6 + duck * 1.0 + wav * 0.25;
+  elbR = elbR * (1.0 - answering) + sal * ${SALUTE.elbow.toFixed(3)} + shd * 1.6 + duck * 1.0 + wav * 0.25;
   // Gull Britannia: (the lead, O-47) a lookout: the upper arms forward and the forearms folded back and up, which
   // brings both hands before the eyes (0.2 m over the shoulders, 0.19 m ahead), where the glasses are drawn.
   float watch = act > 17.5 && act < 18.5 ? 1.0 : 0.0;
@@ -721,11 +746,22 @@ void personPose(inout vec3 p, inout vec3 n) {
       float ea = left ? elbL : elbR;
       p = ep + pRotX(p - ep, ea);
       n = pRotX(n, ea);
+      // Gull Britannia: (the lead) a salute: the forearm turned in about the upper arm, so the fingers come to the
+      // brow. Bent in one plane only, the hand stood in the air beside the cap, a hand's breadth clear of the head.
+      if (!left && sal > 0.0) {
+        p = ep + pRotY(p - ep, sal * ${SALUTE.turnIn.toFixed(3)});
+        n = pRotY(n, sal * ${SALUTE.turnIn.toFixed(3)});
+      }
     }
     vec3 sp = vec3(sx, ${PERSON.shoulderY.toFixed(3)}, 0.0);
     float aa = left ? armL : armR;
     p = sp + pRotX(p - sp, aa);
     n = pRotX(n, aa);
+    // ... and the upper arm level and out from the shoulder, the elbow forward of the body's side.
+    if (!left && sal > 0.0) {
+      p = sp + pRotY(p - sp, -sal * ${SALUTE.out.toFixed(3)});
+      n = pRotY(n, -sal * ${SALUTE.out.toFixed(3)});
+    }
   }
   // Head: looking about when still (now and then over a shoulder), down at the water leaning.
   if (part > 6.5) {
