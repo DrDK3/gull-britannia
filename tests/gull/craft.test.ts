@@ -58,6 +58,41 @@ describe('craft: vehicles', () => {
   });
 });
 
+describe('craft: a rear lamp is on something (review 10, B-6)', () => {
+  const probe = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  const boxOf = (geo: THREE.BufferGeometry) => new THREE.Box3().setFromBufferAttribute(geo.getAttribute('position') as THREE.BufferAttribute);
+
+  it('as drawn, no lamp hangs behind the bodywork: each is on the skin ahead of it or on a bracket', () => {
+    const ray = new THREE.Raycaster();
+    let lamps = 0;
+    for (const v of VEHICLES) {
+      const parts = vehicleParts(v.id, false, false, 'draw');
+      const skin = parts.filter((q) => q.role !== 'tail' && q.role !== 'light' && q.role !== 'chrome' && q.role !== 'plate').map((q) => new THREE.Mesh(q.geo, probe));
+      for (const lamp of parts.filter((q) => q.role === 'tail')) {
+        lamps++;
+        const b = boxOf(lamp.geo);
+        const c = b.getCenter(new THREE.Vector3());
+        ray.set(new THREE.Vector3(c.x, c.y, b.max.z + 3), new THREE.Vector3(0, 0, -1));
+        const hit = ray.intersectObjects(skin)[0];
+        // Its forward face is in the skin, or within 4 mm of it (it stood 3 to 29 cm behind on fourteen models).
+        expect(hit, `${v.id}: something ahead of the lamp`).toBeDefined();
+        expect(b.min.z - hit!.point.z, v.id).toBeLessThan(0.02);
+      }
+    }
+    expect(lamps).toBeGreaterThan(30);
+  });
+
+  it('as measured, every lamp is where it was: no solid shape moves', () => {
+    for (const v of VEHICLES) {
+      const L = v.L;
+      for (const lamp of vehicleParts(v.id, false, false, 'measure').filter((q) => q.role === 'tail')) {
+        // The builders put a measured lamp at the vehicle's tail (a hand either way).
+        expect(Math.abs(boxOf(lamp.geo).max.z - L / 2), v.id).toBeLessThan(0.12);
+      }
+    }
+  });
+});
+
 /** A model's meshes with drawing-only parts, and every mesh's solid vertex count. */
 function solidAndFine(o: THREE.Object3D): { fine: number; meshes: number } {
   let fine = 0;

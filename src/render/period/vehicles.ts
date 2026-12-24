@@ -1925,6 +1925,71 @@ const BUILD: Record<VehicleId, (k: Kit) => void> = {
   gaz69,
 };
 
+/** How far ahead of a rear lamp the skin may be for the lamp to be seated on it (m): further, it wants a bracket. */
+const TAIL_SEAT_M = 0.4;
+/** How far over a rear lamp a bed or a body may be for the lamp to hang from it (m). */
+const TAIL_HANG_M = 0.7;
+
+/**
+ * Gull Britannia: (review 10, B-6) a rear lamp is on something. The builders put each at the vehicle's overall tail,
+ * where a lofted body's skin is 3 to 29 cm further forward (a rounded wing, a tail that tapers in plan) and a lorry
+ * has only air under its bed: near to, the lamps hung behind the cars. As drawn, each lamp is seated on the skin ahead
+ * of it, with any chrome ring it wears; where nothing is ahead within TAIL_SEAT_M (a lorry's, under its bed) it gets
+ * a back plate on a hanger from what is over it. The measured shape keeps every lamp where it was (Part.use), so no
+ * solid moves and nothing is baked again.
+ */
+function seatTails(k: Kit): void {
+  const drawn = (q: Part) => q.use !== 'measure';
+  const probe = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  const skin = k.parts.filter((q) => drawn(q) && q.role !== 'tail' && q.role !== 'light' && q.role !== 'chrome' && q.role !== 'plate').map((q) => new THREE.Mesh(q.geo, probe));
+  const ray = new THREE.Raycaster();
+  const boxOf = (q: Part) => new THREE.Box3().setFromBufferAttribute(q.geo.getAttribute('position') as THREE.BufferAttribute);
+  const c = new THREE.Vector3();
+  const size = new THREE.Vector3();
+  /** The part as drawn, moved along z; as measured it stays (a part that was both becomes two). */
+  const move = (i: number, dz: number): void => {
+    const q = k.parts[i]!;
+    const geo = q.geo.clone().translate(0, 0, dz);
+    if (q.use) k.parts[i] = { ...q, geo };
+    else {
+      k.parts[i] = { ...q, use: 'measure' };
+      k.parts.push({ ...q, geo, use: 'draw' });
+    }
+  };
+  const n = k.parts.length;
+  for (let i = 0; i < n; i++) {
+    const lamp = k.parts[i]!;
+    if (lamp.role !== 'tail' || !drawn(lamp)) continue;
+    const b = boxOf(lamp);
+    b.getCenter(c);
+    b.getSize(size);
+    ray.set(new THREE.Vector3(c.x, c.y, b.max.z + 3), new THREE.Vector3(0, 0, -1));
+    const ahead = ray.intersectObjects(skin)[0];
+    const gap = ahead ? b.min.z - ahead.point.z : Infinity;
+    if (gap <= 0.004) continue;
+    if (gap <= TAIL_SEAT_M) {
+      // Sunk a little way in, so that the lamp's whole face is on a skin that curves away under it.
+      const dz = -(gap + Math.min(0.015, size.z * 0.4));
+      const reach = b.clone().expandByScalar(0.03);
+      for (let j = 0; j < n; j++) {
+        const ring = k.parts[j]!;
+        if (j !== i && ring.role === 'chrome' && drawn(ring) && reach.intersectsBox(boxOf(ring))) move(j, dz);
+      }
+      move(i, dz);
+      continue;
+    }
+    ray.set(new THREE.Vector3(c.x, b.max.y - 0.005, c.z), new THREE.Vector3(0, 1, 0));
+    const over = ray.intersectObjects(skin)[0];
+    if (!over || over.distance > TAIL_HANG_M) continue;
+    k.as('draw', () => {
+      const z0 = b.min.z + k.L / 2;
+      k.box('black', size.x + 0.04, size.y + 0.04, 0.014, c.x, c.y, z0 - 0.005);
+      k.box('black', 0.03, over.point.y - c.y + 0.01, 0.014, c.x, (over.point.y + c.y) / 2, z0 - 0.005);
+    });
+  }
+  probe.dispose();
+}
+
 /**
  * The parts of a vehicle, in its frame. `far`: the plain version for distance (no plates' letters, few segments).
  * Gull Britannia: (motors) `two`: a two-tone model in its two tones (its `second` on the roof).
@@ -1934,6 +1999,7 @@ export function vehicleParts(id: VehicleId, far = false, two = false, set: PartS
   const k = new Kit(v.L, v.W, far);
   if (two && v.second !== undefined) k.tone2 = v.second;
   BUILD[id](k);
+  if (!far) seatTails(k);
   // Gull Britannia: (coachwork) road dirt low down on the paint, and a service vehicle's dull, streaked paint and canvas.
   const v2 = VEHICLE[id];
   if (v2.kind === 'military') weather(k.parts, ['body', 'canvas'], { rise: 0.7, depth: 0.42, wear: 0.06 });
