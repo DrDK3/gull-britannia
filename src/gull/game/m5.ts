@@ -934,8 +934,9 @@ export class Mission5 extends Mission {
     }
     if (this.exchanged && this.leftCircleAt < 0 && this.netFrom < 0) return '{flap} Out of the circle, smartly';
     if (this.collarInReach()) return '{interact} Take the film from the collar';
-    // (sitting5) In the second sitting lunch comes first: the wheel is offered when the plan has come to it.
-    if (!this.beak && this.nearWimbush() && (!this.coat || this.coat.stage() === 'wheel')) return '{interact} Take the wheel from Mrs Wimbush';
+    // (sitting5) In the second sitting lunch comes first: the wheel is offered when the plan has come to it,
+    // or (play10) to a gull beside it with the first button gone, whatever the plan is.
+    if (!this.beak && this.nearWimbush() && (!this.coat || this.coat.stage() === 'wheel' || this.coat.buttons < 2)) return '{interact} Take the wheel from Mrs Wimbush';
     if (this.beak === this.film && this.dropInRange(this.film)) return '{interact} Into the pot';
     if (this.coat && this.film.state === ItemState.Placed && !this.lostTo) return this.secondPrompt(this.coat);
     if (this.coat && this.beak === this.film && this.gull.isAirborne() && dist2d(this.gull.pos, this.pot.pos) > LONG_WAY) return secondOf('m5')!.toasts!['homeFar']!;
