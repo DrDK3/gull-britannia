@@ -66,7 +66,17 @@ The pinch is still the lower preset at the Lower Ferry: about 30,000 triangles o
 
 ## How it was verified
 
-@@VERIFY@@
+- **CI on 8d81a00** (all the work, before `faces` was merged): every job passed, that is type check, lint and build, the
+  unit tests in five parts, and every browser suite.
+- **The full `npm test` here did not finish.** Other agents shared the machine, and my own 90-minute limit stopped it. Until
+  then seven tests in six files had failed (`peopleTown`, `trains`, `firststarts1` and `2`, `tankPatrol`, `patrols`), each
+  having run past its time limit; no reason was printed, because the run was stopped. I began them again alone and stopped that
+  too, to merge. All six files passed on CI.
+- **After merging `lead/b10` with `faces`:** type check, lint and build exit 0; the 19 test files nearest this work, 234 tests,
+  exit 0; the budget suite 35 of 35 (the pinches: Lower Ferry on Performance 4.12 M of 4.15 M, File 1's opening on Balanced
+  11.49 M of 11.65 M); eight Balanced views looked at again, with the new people holding the new things. The full suite and the
+  trial bake were not run again on the merge.
+- Pictures: 30 pairs on Balanced and Performance, one on Ultra, in `docs/screenshots/things/`.
 
 ## Handoffs (marked `// handoff: (things)`)
 
