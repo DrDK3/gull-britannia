@@ -143,6 +143,9 @@ const beside = `Object.assign(window.S, {
   folk(what, back = 2.4) { const d = S.g.mission.world.movers.driver('people'); const c = d.folk.filter((f) => f.prop === what && f.home && !f.home.floating); const f = c[0]; if (!f) return 'none'; const q = f.home; const y = q.facing; return [S.cam2([q.e + Math.sin(y + 0.5) * back, q.n + Math.cos(y + 0.5) * back, q.h + 1.5], [q.e, q.n, q.h + 0.7]), c.length, q]; },
   moored(type, ahead, side, up) { const d = S.g.mission.world.movers.driver('moorings'); const m = d.movers.find((x) => JSON.stringify([x.id, x.kind, x.data]).includes(type)); return m ? [S.cam2([m.pose.e + ahead, m.pose.n + side, m.pose.h + up], [m.pose.e, m.pose.n, m.pose.h + 0.8]), m.id, m.pose] : JSON.stringify(d.movers.slice(0, 2).map((x) => [x.id, x.kind, x.data])); },
 }); 'ok'`;
+// u. Boats on their moorings, from a gull's distance: the first of a type off the town (its place in collision.json's list).
+const ship = (shot, i) => v(shot, `(() => { const m = S.g.mission.world.movers.driver('moorings').movers.find((x) => x.id === 'moorings:${i}'); return S.by(m.pose, m.pose.yaw || 0, 6, 5, 4, 0.8); })()`);
+P.u = [...free, { eval: beside }, ship('u_moored_dinghy', 57), ship('u_moored_crabber', 40), ship('u_moored_sloop', 94), ship('u_moored_launch', 42), ship('u_moored_garrison_launch', 47)];
 const openFile = (id) => [{ eval: `S.open('${id}'); S.run(120); 1`, wait: 3000 }];
 // Cars in the air over the Higher Ferry's slip when File 5 is opened after File 3 (m04): what they are, and for how long.
 const airCars = `(() => { const out = []; const wl = S.g.mission.world.waterLevel; S.g.view.scene.traverse((o) => { if (!o.isInstancedMesh || !o.count) return; let v = true; for (let q = o; q; q = q.parent) v = v && q.visible; if (!v) return; const im = o.matrix.clone(), p = o.position.clone(); let far = 0, one = ''; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, im); p.setFromMatrixPosition(im).applyMatrix4(o.matrixWorld); if (Math.hypot(p.x + 250, p.z + 945) < 70) { const h = p.y + wl - S.gr(p.x, -p.z); if (h > 2.5 && h < 12) { far++; one = [p.x, -p.z, p.y + wl, h].map((x) => x.toFixed(1)).join(); } } } if (far) out.push(o.name + ' ' + far + ' ' + one); }); return [wl, S.g.mission.elapsed, out]; })()`;
@@ -184,8 +187,6 @@ P.m = [
   v('m07_street_dog', "S.folk('dog')"),
   v('m08_basket', "S.folk('basket')"),
   v('m09_band', "S.folk('contrabass', 5)"),
-  v('m10_moored_dinghy', "S.moored('dinghy', 5, 4, 3.4)"),
-  v('m11_garrison_launch', "S.moored('garrison-launch', 8, 6, 4)"),
 ];
 module.exports = P;
 void [press, ready, text, pick, players];
