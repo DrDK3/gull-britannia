@@ -56,7 +56,7 @@ his first stay each is found). Times with no gull near:
 | `files` | A hand going along the shelf | Standing: 2,075 and 5,194 |
 | `archivist_walks` | Across the casemate with the file | 0.77 m |
 | `phone` | The signaller with the handset | Standing: 2,530 and 2,834 |
-| `samovar` | The pot under the tap | Standing: 3,211 on Smooth |
+| `samovar` | The pot under the tap | Standing: 1,235 and 3,211 |
 | `passage` | The orderly coming along the passage | 1.00 m |
 | `sentry` | The battery's roof | 0.91 m |
 | `lookout` | The gun tower | 0.99 m |
@@ -87,8 +87,9 @@ On the tree with `lead/b10` at 046520d merged, each command to a log and judged 
   `peopleTown` 6, `streams` 4, `patrols` 5, `story` 16, `text` 6, `voices` 13, `filesFeet` 10, `bodies` 4, `survey` 44, `medals` 17,
   `surveyPark` 2, `footing` 12, `cruiser` 15, `samCrew` 7, `market` 8, `moversPilot` 3, `folkBand` 8, `smoothTurns` 4, `weather` 16,
   `coachair` 6, `jetsFiles` 16.
-- `npm run e2e -- --only budget`: see the end of this list.
-- The full `npm test` was not run, as briefed.
+- `npm run e2e -- --only budget`: 0, 35 of 35. The nearest to a cap is `m6_opening` on Balanced, 13.60 of 13.90 million triangles.
+- The full `npm test` was not run here, as briefed; on GitHub the branch at 49b13b0 passed every job (run 51685413817: the unit tests in
+  five parts and every browser suite).
 
 ## New lines of text
 
