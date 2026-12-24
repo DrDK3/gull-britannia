@@ -29,7 +29,7 @@ const nearest = (kind, e, n, skip = 0) => {
   const t = [...things(kind)].sort((a, b) => Math.hypot(a.at[0] - e, a.at[1] - n) - Math.hypot(b.at[0] - e, b.at[1] - n))[skip];
   return { e: t.at[0], n: t.at[1], heading: t.at[2], h: kind === 'cars' ? t.at[3] : 0 };
 };
-// name: { op, cam | thing | mover | heli, eye, at, sun: elevation forced (degrees) }. In the order they are taken:
+// name: { op, cam | thing | mover | heli, eye, at, prop: a file's own thing, sun: elevation forced (degrees) }. In the order they are taken:
 // one file at a time, free flight first.
 const V = {
   car_near: { thing: () => nearest('cars', -345, 325), eye: [4.2, 2.6, 1.7], at: [0, 0, 0.7] },
@@ -59,11 +59,12 @@ const V = {
   water_sun: { cam: [[-250, 420, 18], [-120, 250, 0]] },
   castle: { cam: [[610, -590, 25], [520, -670, 14]] },
   college: { cam: [[-520, 900, 48], [-640, 1000, 40]] },
+  foreshore: { cam: [[60, 25, 6], [30, 60, 1.5]] },
   kingswear: { cam: [[-60, 60, 30], [60, 20, 16]] },
   gull: { chase: true },
   m3_float: { op: 'm3', cam: [[-352, 374, 9], [-338, 412, 0]] },
-  m3_mud: { op: 'm3', cam: [[-346, 398, 3.4], [-336, 418, 0]] },
-  m4_s197: { op: 'm4', cam: [[-235, 1150, 9], [-262, 1180, 2]] },
+  m3_mud: { op: 'm3', cam: [[-344, 404, 5], [-331, 420, 0]] },
+  m4_s197: { op: 'm4', prop: 'submarine', eye: [26, 20, 9], at: [0, 0, 1.5] },
   m4_yard: { op: 'm4', cam: [[-260, 1130, 16], [-320, 1160, 5]] },
   m6_street: { op: 'm6', sun: -3, ground: true, eye: [-338, 430, 2.2], at: [-340, 300, 2] },
   m6_kingswear: { op: 'm6', sun: -3, cam: [[-40, 140, 22], [40, 60, 5]] },
@@ -113,7 +114,10 @@ for (const [k, v] of Object.entries(BUDGET)) if (/^(s0|s1|m\d_opening)/.test(k))
         g.view.setWeather(o.sun === undefined ? g.sceneWeather() : { ...g.sceneWeather(), sunElevationDeg: o.sun });
         let r = '';
         if (o.thing) r = beside({ ...o.thing, h: o.thing.h || w.waterLevel });
-        else if (o.heli) {
+        else if (o.prop) {
+          const p = g.mission.props.find((x) => x.kind === o.prop);
+          r = beside({ e: p.pos.e, n: p.pos.n, h: p.pos.h, heading: p.yaw });
+        } else if (o.heli) {
           const d = w.movers.driver('helicopters');
           const f = d.begin({ t: 0, emit() {} }, { type: o.heli, station: 'embankment' });
           f.s = f.plan.sHover;
