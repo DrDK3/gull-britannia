@@ -73,6 +73,12 @@ const V = {
 };
 for (const [k, v] of Object.entries(BUDGET)) if (/^(s0|s1|m\d_opening)/.test(k)) V[k] = v.free ? (v.camG ? { ground: true, eye: v.camG.slice(0, 3), at: v.camG.slice(3) } : { cam: v.cam }) : { op: v.op };
 
+// (ships) VIEWS=<a module>: that file's views in place of these (tools/ships/views.cjs), given `lying` for its use.
+if (process.env.VIEWS) {
+  for (const k of Object.keys(V)) delete V[k];
+  Object.assign(V, require(path.resolve(process.env.VIEWS))({ lying, nearest }));
+}
+
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--headless=new'], executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium' });
@@ -125,7 +131,8 @@ for (const [k, v] of Object.entries(BUDGET)) if (/^(s0|s1|m\d_opening)/.test(k))
         } else if (o.mover) {
           const [drv, kind, near] = o.mover;
           let list = w.movers.driver(drv).movers.filter((m) => m.kind === kind && (kind === 'tank' || m.active));
-          if (near) list = list.sort((a, b) => Math.hypot(a.pose.e - near[0], a.pose.n - near[1]) - Math.hypot(b.pose.e - near[0], b.pose.n - near[1]));
+          if (typeof near === 'string') list = list.filter((m) => m.id.includes(near));
+          else if (near) list = list.sort((a, b) => Math.hypot(a.pose.e - near[0], a.pose.n - near[1]) - Math.hypot(b.pose.e - near[0], b.pose.n - near[1]));
           if (!list[0]) return 'NOTHING THERE';
           r = beside(list[0].pose);
         } else if (o.ground) {

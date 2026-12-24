@@ -15,12 +15,16 @@ import { fresh as m4Fresh, homeWithTheWheel, inWithTheStores, outWithTheStores, 
 import { realTown } from './realtown';
 
 /** The moments of play (s, after any lessons) at which the first pass is forced to begin. */
-const AT = [0, 25, 50, 80];
+const AT = [0, 25, 50, 75];
 
 function withJets(world: World, id: string, at: number): Jets {
   const jets = new Jets();
   world.movers.add(jets);
-  jets.reset(id, 1234);
+  jets.reset(id, 1234 + at);
+  // (jets5) As many as the file may ever have at once, and (Files 3 and 4) from the river and from the sea in turn.
+  const p = jets.policy!;
+  const most = p.sizes.findLastIndex((x) => x > 0);
+  jets.policy = { ...p, opening: undefined, sizes: p.sizes.map((_, i) => (i === most ? 1 : 0)), sea: p.sea ? (at / 25) % 2 : 0 };
   jets.nextAt = at;
   return jets;
 }

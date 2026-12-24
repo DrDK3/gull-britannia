@@ -42,7 +42,7 @@ cues and the gull's own: `hold`, `tests/gull/soundStore.test.ts`). Five minutes 
 | Wings and feet | a wingbeat as a push of air (low thump and a band of noise that sweeps with the stroke); take-off as a hop, scrabble and hard beats; feet as a pad and a claw on each surface's modes | slate's centroid over 2 kHz, planks' under 1 kHz |
 | Water | splash: a slap, a low thump first, a cavity's bubble, spray 20 to 35 ms later, a slosh and seventy bubbles; plop, paddle, skim, laps at a quay and a hull, drip, mud's pops | broadband, the first 30 ms lower in centroid than the rest |
 | People | wordless voices through a man's or a woman's formants (D152); "Oi" a shout; talk too far for words; pea whistles with the pea's warble; boots, a kick, a throw; a dog; tea, a samovar, a kettle; the wireless as a band and a voice through a small speaker | a man's shout f0 140 to 260 Hz, energy 400 Hz to 3 kHz over 60 per cent |
-| Machines | car horn (a buzzing diaphragm), jets approaching, passing and away, their wash and a strike; the tank's turret and gun (crack, blast, echoes off the hills); a hand siren; a missile's launch and pass; steam whistles; the diesel's two-tone horn; doors slammed along a train, rail joints, brakes; bells (a cast bell's partials, a handbell's); halyards, creaks, a yard's mallet, saw and plate; S-197's crate, winch, hatch, pump; chains, a ramp, the searchlight's arc | each by its own physics; see the table below |
+| Machines | car horn (a buzzing diaphragm), a jet's wash and a strike (the jets themselves are loops flown past the ear: below); the tank's turret and gun (crack, blast, echoes off the hills); a hand siren; a missile's launch and pass; steam whistles; the diesel's two-tone horn; doors slammed along a train, rail joints, brakes; bells (a cast bell's partials, a handbell's); halyards, creaks, a yard's mallet, saw and plate; S-197's crate, winch, hatch, pump; chains, a ramp, the searchlight's arc | each by its own physics; see the table below |
 | Cues | delivered: a rubber stamp; an order done: a pencil's tick and two taps of its end; tagged: a camera's shutter; award: medals and a handbell; the ladder up: wood blocks rising, a drum under the klaxon, the klaxon twice; down: wood blocks falling, and at calm a shuffle of paper | none is in a key, so none fights the music; none that play repeats rings a bell (the lead, O-80: an order is done seven times in File 1's first 99 s), and `tests/gull/foley.test.ts` measures the ring after the strike |
 
 ## Beds (`fx/beds.ts`, `fx/strew.ts`)
@@ -188,7 +188,14 @@ to four minutes before it is called silent.
 What is left against the targets: every place has something in every octave to 8 kHz, but the streets, the quay, the cliff
 and the Range are still weighted low there (18 to 25 dB under their loudest octave; woods, fields and the creek 5 to 8).
 
-**The jets are pressed forward (O-82).** The owner found them too quiet, and they were: the pass was asked for -10 LUFS at its loudest and its takes came out at -23, because a take is levelled to its loudness and then capped at its peak, and the jets' rumble under 110 Hz, which the loudness measure hardly counts and a small speaker does not play, was most of the peak. `forward` (`fx/defs/machines.ts`) takes the rumble off and folds the crackle in against a ceiling (twice the loudest tenth of a second's level; 1.6 times for the pass), which is also nearer what a low pass does to an ear. The takes now measure -15 (coming), -11 (the pass) and -17 (going away); over the quay at the default volumes a pass is -15.7 LUFS over its four seconds where it was -25.4, against the quay's own -27.
+**The jets are heard from where they are (O-95).** Until December 2026 a pass was three recordings fired by the mission's clock: thirteen seconds of approach at one level and in one place wherever the gull was, then silence for eight seconds on the Embankment and twenty at the castle, then a roar 1.2 s after the aircraft, and three aircraft sounded exactly as one. Now each aircraft plays three loops of its own (`jet_rumble`, `jet_whine`, `jet_roar`, `fx/beds.ts`), and `hearJet` (`fx/jets.ts`, pure) sets them 25 times a second from the game's own poses (`Engine.setAircraft`, called every frame by `sound/driver.ts`, laid ahead by the aircraft's own way for as long as the last frame took):
+
+- The sound left it when it was somewhere else (343 m/s against its 110), so it is heard from there: how loud, which side, which end of it is towards the ear.
+- The rumble falls off slowly with distance (all there is at two kilometres), the whine and the roar fast; the air takes the top (a low-pass of about 600 Hz at two kilometres, open overhead); the whine is loudest ahead of the aircraft and the roar behind it.
+- The pitch falls as it passes, by the same speed; the echo off the water sweeps (a delay of the two paths' difference); each type has its own note, each aircraft its own detune and its own place in the loops.
+- More aircraft are louder by little (`crowdGain`: five are 1.4 dB over one at the same place) and last longer. The peak is where the owner approved it on 22 December (-11.6 to -12.2 LUFS over 400 ms at the default volumes): now -10.1 to -13.1 by place and by how many.
+
+`npx tsx tools/foley/jets.ts <outdir|-> [shapes] [places] [river|sea]` renders and measures a pass at four places; `tests/gull/jetSound.test.ts` holds it.
 
 ## Every effect, measured
 
@@ -249,9 +256,6 @@ From `npx tsx tools/foley/measure.ts --md` (Node, this machine):
 | samovar | 3 | -28.0..-28.0 | -16.2 | 19.4 | 2087 | -9/-10/-14/-17/-24/-7/-10/-38 | 2.20 | 0.03 | 9.3 |
 | kettle | 3 | -30.0..-30.0 | -26.6 | 7.5 | 1902 | -60/-56/-47/-38/-27/0/-25/-33 | 2.60 | 0.04 | 9.2 |
 | car_horn | 4 | -16.0..-16.0 | -6.2 | 9.8 | 1584 | -52/-55/-50/-19/0/-7/-11/-18 | 0.51 | 0.48 | 7.2 |
-| jet_approach | 3 | -15.1..-15.0 | -1.8 | 14.4 | 816 | -9/-6/0/-2/-4/-7/-8/-15 | 3.40 | 0.06 | 26.9 |
-| jet_pass | 3 | -11.9..-10.7 | -1.4 | 14.2 | 1114 | -7/-1/0/0/0/0/-4/-11 | 3.49 | 0.05 | 32.0 |
-| jet_away | 3 | -17.0..-17.0 | -2.9 | 15.8 | 519 | -8/-1/0/-1/-5/-8/-15/-18 | 3.45 | 0.06 | 9.9 |
 | jet_wash | 3 | -16.9..-15.6 | -2.6 | 18.2 | 2084 | -9/-4/-1/0/-5/-8/-5/-2 | 1.20 | 0.06 | 5.7 |
 | heli_wash | 3 | -17.3..-15.9 | -2.0 | 19.1 | 2528 | -8/-3/0/-2/-9/-8/-4/-1 | 1.20 | 0.11 | 4.8 |
 | jet_strike | 3 | -19.6..-16.7 | -2.9 | 20.1 | 695 | -4/-3/-3/-2/-6/-2/-20/-36 | 1.90 | 0.28 | 6.1 |
