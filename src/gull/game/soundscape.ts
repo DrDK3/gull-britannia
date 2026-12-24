@@ -106,6 +106,11 @@ export function galeOf(windKn: number): number {
   return smooth(windKn, 18, 34);
 }
 
+/** (jets5) How much of the world outside is heard where the gull is: little below decks, and little once it is over. */
+export function outsideOf(s: Pick<SceneState, 'indoors' | 'over'>): number {
+  return (s.indoors === 'steel' ? 0.12 : s.indoors === 'room' ? 0.35 : 1) * (s.over ? 0.25 : 1);
+}
+
 /**
  * The beds that should play now, and how loud. Levels are in linear gain on top of each bed's own (recipes.ts),
  * which already sit well under one-shots.

@@ -175,7 +175,7 @@ function addClip(out: Pair, sr: number, c: Clip, at: number, rate: number, g: nu
 }
 
 /** Convolve a signal with an impulse response (one large FFT a channel). */
-function convolve(x: Float64Array, h: Float32Array): Float64Array {
+export function convolve(x: Float64Array, h: Float32Array): Float64Array {
   let n = 1;
   while (n < x.length + h.length) n <<= 1;
   const ar = new Float64Array(n);

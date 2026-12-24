@@ -2,10 +2,15 @@
  * Feeds the soundscape from the game: about ten times a second it watches the mission (soundscape.ts SoundWatch),
  * sets the beds and the air, plays the cues it finds, and tells the music which file it is in and how tense things
  * are. The controller calls `step` once a frame; with no mission (the title, the review) the beds fall away.
+ *
+ * (jets5) The aircraft of a low pass are the exception: they go 110 m in a second, so they are heard every frame, from
+ * the game's own poses (fx/jets.ts).
  */
+import type { Jets } from '../../game/jets';
 import type { Mission } from '../../game/mission';
-import { SoundWatch, airCutoff, bedsFor, placeOf, type LandSense } from '../../game/soundscape';
+import { SoundWatch, airCutoff, bedsFor, outsideOf, placeOf, type LandSense } from '../../game/soundscape';
 import type { GameAudio } from '../audio';
+import { PassCaptions, type AirborneJet } from './fx/jets';
 
 const EVERY = 0.1;
 
@@ -41,6 +46,9 @@ export class SoundDriver {
   private readonly watch = new SoundWatch();
   private acc = 0;
   private mission?: Mission;
+  private readonly passes = new PassCaptions();
+  /** How much of the world outside is heard where the gull is (soundscape.ts outsideOf), as last looked at. */
+  private outside = 1;
   /** What the ground about a place is (the controller sets it once the town is loaded). */
   land?: LandSense;
 
@@ -51,16 +59,33 @@ export class SoundDriver {
       this.mission = m;
       this.watch.reset();
       this.acc = EVERY;
-      if (!m) this.audio.setScene([]);
+      if (!m) {
+        this.audio.setScene([]);
+        this.audio.setAircraft([], 0, 0);
+      }
     }
     if (!m || !this.audio.running) return;
+    this.aircraft(m);
     this.acc += dt;
     if (this.acc < EVERY) return;
     const { scene, cues } = this.watch.step(m, this.acc, this.land);
     this.acc = 0;
+    this.outside = outsideOf(scene);
     this.audio.setFile(m.id);
     this.audio.setTension(scene.alert);
     this.audio.setScene(bedsFor(scene), airCutoff(scene), placeOf(scene));
     for (const c of cues) this.audio.play(c.name, c.at, c.gain ?? 0, c.rate ?? 1);
+  }
+  /** The Air Regiment's aircraft, each from where the game has it now. */
+  private aircraft(m: Mission): void {
+    const d = m.world.movers.driver<Jets>('jets');
+    const f = d?.flight;
+    const list: AirborneJet[] = [];
+    for (const a of d?.aircraft ?? []) {
+      if (a.gone || !a.mover.active) continue;
+      const p = a.mover.pose;
+      list.push({ key: `${f!.n}:${a.mover.id}`, at: { e: p.e, n: p.n, h: p.h }, vel: a.mover.vel, type: a.type.id });
+    }
+    this.audio.setAircraft(list, this.outside, m.world.waterLevel, this.passes.step(f?.n, f?.from ?? 'river', list, this.audio.listener));
   }
 }

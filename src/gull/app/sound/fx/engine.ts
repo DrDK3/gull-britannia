@@ -17,6 +17,7 @@ import type { LoopHandle, Synth } from '../synth';
 import { BED_DEFS, texturesOf, type BedDef, type BedEvent, type BedLayer } from './beds';
 import type { Room } from './hall';
 import { FX } from './index';
+import { JET_LAYERS, JET_TEX, crowdGain, hearJet, type AirborneJet, type JetHeard, type JetLayer } from './jets';
 import { BUS_DB, DUCK_DB, DUCK_S, FX_TRIM_DB, airAt, bandDuck, busOf, doppler, fallOff, panAt, sendAt, type Bus } from './mix';
 import { rng, type Rng } from './rng';
 import type { FxStore } from './store';
@@ -79,6 +80,27 @@ interface PlayingBed {
   old?: LoopHandle;
 }
 
+/** (jets5) An aircraft of a low pass: its three loops, the echo off the water, the air's low-pass, its place and its way to the hall. */
+interface FlyingJet {
+  layer: Record<JetLayer, { src: AudioBufferSourceNode; g: GainNode }>;
+  lag: DelayNode;
+  echo: GainNode;
+  lp: BiquadFilterNode;
+  pan: StereoPannerNode;
+  out: GainNode;
+  send: GainNode;
+  nodes: AudioNode[];
+  /** A little off the note of its type, so that two of a kind beat against each other. */
+  tune: number;
+  /** Its last level (setAircraft's outer gain). */
+  level: number;
+}
+
+/** (jets5) How often an aircraft's path is laid ahead (s), how fast it is followed, and the furthest ahead (a page that draws a frame a second). */
+const JET_STEP_S = 0.04;
+const JET_FOLLOW_S = 0.03;
+const JET_AHEAD_S = 1.2;
+
 interface Pending {
   name: string;
   at?: V3;
@@ -105,6 +127,8 @@ export class Engine {
   private voices: Voice[] = [];
   private beds = new Map<string, PlayingBed>();
   private pending: Pending[] = [];
+  private readonly jets = new Map<string, FlyingJet>();
+  private jetsAt = -Infinity;
   private readonly bag = new TakeBag();
   private readonly r: Rng;
   /** Nodes made for voices and beds and not yet taken apart, and the most at once. */
@@ -530,6 +554,108 @@ export class Engine {
     return true;
   }
 
+  // ------------------------------------------------------------------ the low passes
+
+  /**
+   * (jets5) The aircraft in the air now, each heard from where it is and how it moves (jets.ts). Called every frame; an
+   * aircraft goes 110 m in a second, so what it will be is laid ahead by its own way until the next call is due, and
+   * laid again then. `level` is how much of the world outside is heard where the gull is; `water` the river (m ODN).
+   * `t` is given by an offline render, which lays a whole pass from its beginning.
+   */
+  setAircraft(list: readonly AirborneJet[], level = 1, water = 2, t = this.ctx.currentTime): void {
+    if (!list.length && !this.jets.size) return;
+    const since = t - this.jetsAt;
+    if (list.length && since >= 0 && since < JET_STEP_S * 0.75) return;
+    this.jetsAt = t;
+    const keys = new Set(list.map((j) => j.key));
+    for (const [key, j] of this.jets) {
+      if (keys.has(key)) continue;
+      this.jets.delete(key);
+      j.out.gain.cancelScheduledValues(t);
+      j.out.gain.setTargetAtTime(0, t, 0.5);
+      for (const k of JET_LAYERS) j.layer[k].src.stop(t + 3.5);
+      j.layer.rumble.src.onended = () => {
+        for (const n of j.nodes) n.disconnect();
+        this.count(-j.nodes.length);
+      };
+    }
+    const ahead = Math.min(JET_AHEAD_S, Math.max(JET_STEP_S * 2, (Number.isFinite(since) ? since : 0) * 1.6));
+    const crowd = crowdGain(list.length);
+    for (const a of list) {
+      let j = this.jets.get(a.key);
+      const first = !j;
+      if (!j) {
+        j = this.startJet(t);
+        if (!j) continue;
+        this.jets.set(a.key, j);
+      }
+      if (first || Math.abs(level * crowd - j.level) > 0.004) {
+        // Far off it comes up out of nothing; begun close by (the pause menu shut), it is there.
+        const d = Math.hypot(a.at.e - this.listener.e, a.at.n - this.listener.n);
+        j.out.gain.setTargetAtTime(level * crowd, t, first ? (d > 700 ? 0.8 : 0.12) : 0.3);
+        j.level = level * crowd;
+      }
+      for (let s = 0; s < ahead; s += JET_STEP_S) this.steerJet(j, hearJet(a, this.listener, this.listenerYaw, s + JET_FOLLOW_S, water), t + s, s === 0, first);
+    }
+  }
+
+  private startJet(t: number): FlyingJet | undefined {
+    const ctx = this.ctx;
+    const bufs = JET_LAYERS.map((k) => this.store.get('tex', JET_TEX[k])?.[0]);
+    if (bufs.some((b) => !b)) return undefined;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.Q.value = 0.55;
+    const lag = ctx.createDelay(0.05);
+    const echo = ctx.createGain();
+    const out = ctx.createGain();
+    out.gain.value = 0;
+    const pan = ctx.createStereoPanner();
+    const send = ctx.createGain();
+    const nodes: AudioNode[] = [lp, lag, echo, out, pan, send];
+    const layer = {} as FlyingJet['layer'];
+    JET_LAYERS.forEach((k, i) => {
+      const src = ctx.createBufferSource();
+      src.buffer = bufs[i]!;
+      src.loop = true;
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      src.connect(g).connect(lp);
+      src.start(t, this.r() * bufs[i]!.duration);
+      nodes.push(src, g);
+      layer[k] = { src, g };
+    });
+    lp.connect(out);
+    lp.connect(lag).connect(echo).connect(out);
+    out.connect(pan).connect(this.buses.world);
+    pan.connect(send).connect(this.revIn);
+    this.count(nodes.length);
+    return { layer, lag, echo, lp, pan, out, send, nodes, tune: 1 + (this.r() * 2 - 1) * 0.025, level: 0 };
+  }
+
+  /** Follow what is heard of an aircraft from `t` on: the first point of a laying takes the place of what was laid before. */
+  private steerJet(j: FlyingJet, h: JetHeard, t: number, afresh: boolean, first: boolean): void {
+    const to = (p: AudioParam, v: number) => {
+      if (afresh) p.cancelScheduledValues(t);
+      if (first && afresh) p.setValueAtTime(v, t);
+      else p.setTargetAtTime(v, t, JET_FOLLOW_S);
+    };
+    for (const k of JET_LAYERS) {
+      to(j.layer[k].g.gain, h[k]);
+      to(j.layer[k].src.playbackRate, h.rate * j.tune);
+    }
+    to(j.lp.frequency, h.lp);
+    to(j.pan.pan, h.pan);
+    to(j.lag.delayTime, h.lag);
+    to(j.echo.gain, h.echo);
+    to(j.send.gain, sendAt(this.roomWanted, h.d));
+  }
+
+  /** Aircraft heard now. */
+  get jetCount(): number {
+    return this.jets.size;
+  }
+
   private stopBed(a: PlayingBed, t: number): void {
     a.level.gain.cancelScheduledValues(t);
     a.level.gain.setTargetAtTime(0, t, 0.15);
@@ -594,6 +720,7 @@ export class Engine {
     const t = this.ctx.currentTime;
     for (const a of this.beds.values()) this.stopBed(a, t);
     this.beds.clear();
+    this.setAircraft([]);
     this.pending = [];
   }
 }

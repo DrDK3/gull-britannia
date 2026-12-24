@@ -213,11 +213,6 @@ export const RECIPES: Record<string, Recipe> = {
   // ---- world
   // (movers) A driver stopped for a gull in the road: two short parps of a 1960s horn, a little out of tune with itself.
   car_horn: { group: 'world', note: 'A car’s horn: two short parps, waiting for a gull to move.', len: 0.7, ref: 30, caption: 'Car horn', layers: [0, 0.3].flatMap((at) => [tone('square', 415, 0.01, 0.06, 0.07, { at, hold: 0.14, detune: 12, filter: lp(1600, 1.2) }), tone('sawtooth', 523, 0.01, 0.06, 0.04, { at, hold: 0.14, filter: lp(1800, 1) })]) },
-  // handoff: (jets) the Air Regiment's low passes (src/gull/game/jetsPlay.ts). The approach is played four times as it
-  // grows, louder each time; the pass is the loudest second in the game; the rumble goes away to the sea.
-  jet_approach: { group: 'world', note: 'Jet engines far up the river: a rumble and a thin whine, growing.', len: 3.4, caption: 'Jets coming down the river', layers: [hiss(1.4, 2.0, 0.34, lp(260, 0.8, 520), { color: 'brown' }), tone('sine', [[0, 2300], [3.2, 2600]], 1.6, 1.8, 0.035, { vib: { hz: 5, depth: 12 } })] },
-  jet_pass: { group: 'world', note: 'Jets going over low: a tearing roar that drops in pitch as they pass.', len: 3.5, ref: 300, caption: 'Jets roar overhead', layers: [hiss(0.25, 3.2, 0.46, lp(1400, 0.9, 220), { color: 'brown' }), hiss(0.15, 1.6, 0.2, bp(3200, 1.5, 700)), hiss(0.05, 0.9, 0.12, hp(4000)), tone('sawtooth', [[0, 1900], [1.6, 820]], 0.1, 1.8, 0.05, { filter: lp(2600, 1) })] },
-  jet_away: { group: 'world', note: 'The jets going away down the river to the sea: a rumble that fades.', len: 3.5, caption: 'Jets going away to sea', layers: [hiss(0.3, 3.1, 0.3, lp(320, 0.8, 140), { color: 'brown' })] },
   jet_wash: { group: 'world', note: 'Caught in a jet’s wash: a hard buffet of air.', len: 1.2, ref: 30, caption: 'Jet wash', layers: [hiss(0.04, 1.1, 0.42, bp(500, 0.7, 180), { color: 'brown' }), hiss(0.02, 0.5, 0.18, hp(1800))] },
   // Gull Britannia: (the lead, O-30) the garrison's tank lays its gun and fires a practice round (src/gull/game/garrisonPlay.ts).
   tank_turret: { group: 'world', note: 'A tank’s turret coming round: a clank, and an electric whine that settles.', len: 1.5, ref: 45, caption: 'Tank turret turning', layers: [hiss(0.002, 0.08, 0.2, bp(900, 2)), tone('sawtooth', [[0, 190], [0.35, 330], [1.3, 315]], 0.08, 0.3, 0.05, { hold: 0.9, filter: lp(1400, 1.2) }), tone('sine', [[0, 95], [1.3, 105]], 0.1, 0.3, 0.05, { hold: 0.9 })] },
@@ -506,6 +501,16 @@ export const LOOPS: Record<string, LoopRecipe> = {
       { src: 'noise', filter: { type: 'bandpass', f: 1300, q: 1.4, fTone: 600 }, gain: 0.002, gainTone: 0.03, lfo: { hz: 7.5, depth: 0.8, on: 'gain' } },
     ],
     events: [{ name: 'creak', every: [3, 7], gainDb: -10, rate: [1.6, 2.0] }],
+  },
+  // (jets5) An aircraft of the Air Regiment's low passes (fx/jets.ts says how each is heard as it comes and goes). Its
+  // captions in play are JET_CAPTIONS there: which way they come, over, and away. No old self: the aircraft are two
+  // kilometres off when they are first heard, and are baked by then.
+  src_jet: {
+    group: 'world',
+    note: 'A jet: a rumble that carries, the compressor’s whine, the tearing roar of its exhaust (tone: far off to overhead).',
+    ref: 130,
+    caption: 'Jet engines',
+    layers: [],
   },
   // Gull Britannia: (helicopters) a helicopter on the river (src/gull/game/helicopters.ts): the slap of its blades,
   // twelve to the second, over an engine's drone; heard from across the harbour.

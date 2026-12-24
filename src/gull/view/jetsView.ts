@@ -7,7 +7,7 @@
  * Puff). Nothing is drawn while nothing flies; nothing here is in the fixed scenery, and the bake never sees it.
  */
 import * as THREE from 'three';
-import type { Jets } from '../game/jets';
+import { JETS_MOST, type Jets } from '../game/jets';
 import type { MoverPose } from '../game/movers';
 import { JetsPlay, type Puff } from '../game/jetsPlay';
 import { JET_FAR_M, jetFar, jetModel, jetPoints, type JetPoints } from './jetModels';
@@ -35,7 +35,9 @@ const SMOKE_STEP = 5;
  */
 const TRAIL_STEP = 6;
 const TRAIL_S = 0.9;
-const TRAIL_N = 3 * 60;
+/** (jets5) Lengths kept for each aircraft: twice what is in the air behind it at once (TRAIL_S of 110 m/s). */
+const TRAIL_EACH = 36;
+const TRAIL_N = JETS_MOST * TRAIL_EACH;
 /** The exhaust's darkness at the nozzle (its alpha before it thins), and its colour by day. */
 const TRAIL_ALPHA = 0.66;
 const TRAIL_DAY = new THREE.Color(0x4f4c46);
@@ -227,7 +229,7 @@ export class JetsView {
   private readonly drift = new THREE.Vector2();
   private trailNext = 0;
   /** Where each aircraft's tail was last drawn, for its exhaust. */
-  private readonly wakes = [0, 1, 2].map(() => ({ p: new THREE.Vector3(), ok: false, carry: 0 }));
+  private readonly wakes = Array.from({ length: JETS_MOST }, () => ({ p: new THREE.Vector3(), ok: false, carry: 0 }));
   private readonly aq = new THREE.Quaternion();
   private readonly pose: MoverPose = { e: 0, n: 0, h: 0, heading: 0, pitch: 0, roll: 0 };
   private readonly m4 = new THREE.Matrix4();
@@ -239,7 +241,7 @@ export class JetsView {
   private readonly one = new THREE.Vector3(1, 1, 1);
   private clock = 0;
   /** Where each aircraft's tail was last drawn, for the smoke laid along its way. */
-  private readonly tails = [0, 1, 2].map(() => ({ p: new THREE.Vector3(), ok: false, carry: 0 }));
+  private readonly tails = Array.from({ length: JETS_MOST }, () => ({ p: new THREE.Vector3(), ok: false, carry: 0 }));
 
   constructor(private readonly jets: Jets) {
     this.group.name = 'jets';
@@ -444,7 +446,7 @@ export class JetsView {
         const n = d >= first ? Math.floor((d - first) / TRAIL_STEP) + 1 : 0;
         // Each length lies along the way the tail came (which is the aircraft's own way, and holds for a long frame).
         if (n > 0) this.aq.setFromUnitVectors(Z, this.v.copy(tail).sub(wake.p).normalize());
-        for (let j = Math.max(0, n - TRAIL_N / 3); j < n; j++) {
+        for (let j = Math.max(0, n - TRAIL_EACH); j < n; j++) {
           const u = first + j * TRAIL_STEP;
           const tp = this.trailAt[this.trailNext]!;
           tp.p.copy(wake.p).lerp(tail, d > 0 ? u / d : 1);
