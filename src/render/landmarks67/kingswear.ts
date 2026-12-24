@@ -354,7 +354,7 @@ export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, groun
   const UP = new THREE.Vector3(0, 1, 0);
   // (ground10, B-11) The wall climbs Fore Street in one line: every piece's top, its string course and its parapet's
   // coping rake from its one end's height to its other's, which is the next piece's (./kingswearFormation.ts rakeOf).
-  // Its stones are the kit's own rubble (KIT_FACE.rubble), on the wall's face and on both faces of the parapet: the
+  // Its stones are the kit's own (KIT_FACE.block on the wall, .rubble on both faces of the parapet): the
   // skin of coloured quads it had before stopped at the string course and cost 6,000 triangles. The pieces meet, so
   // only the wall's two ends have an end face.
   const WALL_GREY = 0x7a746b;
@@ -363,7 +363,7 @@ export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, groun
   for (const w of retainingWall(features.lines, ground, street)) {
     const [h0, h1] = w.rake;
     /** A band of the wall from d0 to d1 (m right of the road), its foot and its top each given at the piece's two ends. */
-    const band = (d0: number, d1: number, lo: readonly [number, number], hi: readonly [number, number], hex: number, surface: number, top = true) => {
+    const band = (d0: number, d1: number, lo: readonly [number, number], hi: readonly [number, number], hex: number, surface: number, top = true, backFace = surface) => {
       const [p0, p1] = w.at(d0);
       const [q0, q1] = w.at(d1);
       const river = new THREE.Vector3(p0[0] - q0[0], 0, -(p0[1] - q0[1]));
@@ -371,7 +371,9 @@ export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, groun
       const down = new THREE.Vector3(p0[0] - p1[0], 0, -(p0[1] - p1[1]));
       kit.surface = surface;
       quad([[p0[0], lo[0], p0[1]], [p1[0], lo[1], p1[1]], [p1[0], hi[1], p1[1]], [p0[0], hi[0], p0[1]]], river, hex);
+      kit.surface = backFace;
       quad([[q0[0], lo[0], q0[1]], [q1[0], lo[1], q1[1]], [q1[0], hi[1], q1[1]], [q0[0], hi[0], q0[1]]], back, hex);
+      kit.surface = surface;
       if (w.first) quad([[p0[0], lo[0], p0[1]], [q0[0], lo[0], q0[1]], [q0[0], hi[0], q0[1]], [p0[0], hi[0], p0[1]]], down, hex);
       if (w.last) quad([[p1[0], lo[1], p1[1]], [q1[0], lo[1], q1[1]], [q1[0], hi[1], q1[1]], [p1[0], hi[1], p1[1]]], down.negate(), hex);
       if (top) quad([[p0[0], hi[0], p0[1]], [p1[0], hi[1], p1[1]], [q1[0], hi[1], q1[1]], [q0[0], hi[0], q0[1]]], UP, hex);
@@ -380,7 +382,8 @@ export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, groun
     const rake = (dh: number): [number, number] => [h0 + dh, h1 + dh];
     const level = (h: number): [number, number] => [h, h];
     const foot = level(FORMATION_ODN - 0.5);
-    band(WALL.face, WALL.face + WALL.back, foot, rake(-VERGE), WALL_GREY, KIT_FACE.rubble, false);
+    // (Its back is seen only as a kerb's height along the road's edge.)
+    band(WALL.face, WALL.face + WALL.back, foot, rake(-VERGE), WALL_GREY, KIT_FACE.block, false, KIT_FACE.plain);
     // The verge between the parapet and the pavement, and the fill behind, under the street's edge
     // (./kingswearFormation.ts WALL): only its top is drawn, in tiles 0.55 m across and 1 m along, each following the
     // rake and just under the street at its middle (the street steps at its kerbs).
@@ -407,7 +410,7 @@ export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, groun
     }
     kit.surface = plain;
     // A footing course, proud of the face, and the string course.
-    band(WALL.face - 0.35, WALL.face + 0.1, foot, level(FORMATION_ODN + 1.1), 0x6a645c, KIT_FACE.rubble);
+    band(WALL.face - 0.35, WALL.face + 0.1, foot, level(FORMATION_ODN + 1.1), 0x6a645c, KIT_FACE.block);
     band(WALL.face - 0.12, WALL.face + 0.45, rake(-0.14), rake(0.06), COPING, KIT_FACE.plain);
     // A parapet along the street's edge, 1 m high, coped.
     band(WALL.face + 0.02, WALL.face + 0.38, rake(0), rake(0.95), WALL_GREY, KIT_FACE.rubble, false);
