@@ -20,5 +20,10 @@ module.exports = ({ lying }) => {
   ship('lower', M('river', 'ferry', 'Lower Ferry#0'), { pass: [[20, 34, 15], [0, 0, 1]], deck: [[-10, 0.5, 4.6], [6, 0, 1]], off: [[40, 130, 8], [0, 0, 2]], side: [[8, 18, 6], [0, 0, 1]], tug: [[6, -16, 5], [0, -4, 1]] });
   ship('p122', L('submarine chaser 138'), { pass: [[24, -34, 15], [0, 0, 2]] });
   ship('p183', L('torpedo boat 41'), { pass: [[16, 30, 12], [0, 0, 2]] });
+  // Either side of the change to the far shape (coaster 80 m, laid-up paddler 70 m, the Duke 90 m), from one bearing.
+  const either = (id, how, m) => ship(id, how, Object.fromEntries([['x_near', m - 3], ['x_far', m + 3]].map(([k, d]) => [k, [[d * 0.45, d * 0.88, d * 0.15], [0, 0, 3]]])));
+  either('coaster', L('coaster on'), 80);
+  either('kcastle', L('PS Kingswear Castle'), 70);
+  either('duke', M('steamer', 'ferry'), 90);
   return V;
 };
