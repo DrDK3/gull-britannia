@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { KIND_LEAF, TreeKind } from './green/treeKinds'; // Gull Britannia (agent green3): the pines drawn as the woods' are
 import { onSlip, shoreSlip, shoreSlipAt, slipFall } from './shoreSlips'; // Gull Britannia (agent waterside): the shore's slips
 import { coniferShape, treeDepthMaterial, treeMaterial, type TreeUniforms } from './green/treeShapes';
+import { fitFont } from './lettering'; // Gull Britannia: (signs)
 
 /**
  * The Royal Dart Yacht Club, Kingswear, modelled as itself from photographs of its river front (the owner's,
@@ -402,7 +403,7 @@ export function signTex(id: string, text: string, fg: string, bg: string, w = 25
       g.fillStyle = bg;
       g.fillRect(0, 0, w, h);
       g.fillStyle = fg;
-      g.font = `bold ${Math.round(h * 0.62)}px Georgia, 'Times New Roman', serif`;
+      fitFont(g, text, `bold ${Math.round(h * 0.62)}px Georgia, 'Times New Roman', serif`, w - 12); // Gull Britannia: (signs)
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.fillText(text, w / 2, h / 2 + 2, w - 12);

@@ -3,6 +3,7 @@ import { Kit, VMAT, cabin, hull, place, type Hull } from '../vessels';
 import { FLEET_67, type BoatType } from '../../gull/game/fleet67';
 import { band, fitOut } from './fitOut'; // Gull Britannia: (craft) the hull's fittings, drawing only
 import { crabberDeck, cutterDeck, dayboatDeck, dinghyDeck, greyLaunchDeck, launchDeck, motorSailerDeck, sloopDeck, tenderDeck } from './moorDecks'; // (craft3) her deck, close to
+import { nameStrip } from './ferries1967'; // Gull Britannia: (signs) a bow number lies on the planking as a name does
 
 /**
  * The moored fleet of June 1967 for the berthed boats (src/render/berthed.ts): wooden boats of the period
@@ -209,20 +210,18 @@ export function ensignGeometry(naval: boolean): THREE.BufferGeometry {
 const SEGMENTS: Record<string, string> = { '0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc', '5': 'afgcd', '6': 'afgedc', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg' };
 
 /**
- * A number painted on both bows (as a stencil of bars), `h` m high, its middle at `z` (model frame) and `y` up. On the
+ * A number painted on both bows (as a stencil of bars), `ht` m high, its middle at `z` (model frame) and `drop` below the sheer. On the
  * starboard side it reads towards the bow, on the port side towards the stern, as one reads a hull from either side.
  */
-function bowNumber(kit: Kit, h: Hull, text: string, z: number, y: number, ht: number, colour: number): void {
+function bowNumber(kit: Kit, h: Hull, text: string, z: number, drop: number, ht: number, colour: number): void {
   const w = ht * 0.55;
   const t = ht * 0.15;
   const gap = ht * 0.25;
   const total = text.length * w + (text.length - 1) * gap;
   for (const s of [-1, 1]) {
-    // u along the hull as read: starboard towards -z, port towards +z.
-    const at = (u: number, v: number, du: number, dv: number) => {
-      const zz = z - s * (u - total / 2);
-      kit.box(0.03, dv, du, VMAT.paint, colour, s * (h.half(zz) + 0.012), y + v, zz);
-    };
+    // u along the hull as read: starboard towards -z, port towards +z. Gull Britannia: (signs) each bar lies on the
+    // planking: they were bars of a set height at the sheer's breadth, and stood off the side below it.
+    const at = (u: number, v: number, du: number, dv: number) => kit.add(nameStrip(h, z - s * (u - total / 2), du, dv, drop - v, s, du > dv ? 3 : 1), VMAT.paint, colour);
     [...text].forEach((ch, i) => {
       const u0 = i * (w + gap);
       for (const seg of SEGMENTS[ch] ?? '') {
@@ -312,7 +311,7 @@ function sloop(c: SloopSpec, drawn = false): THREE.Group {
   rig(kit, h.deck(-0.17 * L), mz, c.cover, { stemZ: -L / 2, stemY: h.sheer(-L / 2 + 0.2), sternZ: L / 2, sternY: h.sheer(L / 2 - 0.2), half: h.half(-0.12 * L), top: c.top, spar: c.spar });
   ensignAft(kit, h.sheer(L / 2 - 0.3), L / 2 - 0.5, !!c.requisitioned, c.requisitioned ? 1.5 : 1);
   if (c.requisitioned) {
-    bowNumber(kit, h, c.requisitioned, -0.3 * L, h.sheer(-0.3 * L) - 0.42, 0.5, 0x1c1d1f);
+    bowNumber(kit, h, c.requisitioned, -0.3 * L, 0.42, 0.5, 0x1c1d1f);
     // The crew's washing on a line from the starboard shrouds to the stern: shirts, a towel, long johns.
     const a = V(h.half(mz + 0.3) - 0.1, h.deck(mz) + 1.6, mz + 0.3);
     const b = V(h.half(L * 0.36) - 0.15, h.sheer(L * 0.36) + 1.3, L * 0.36);

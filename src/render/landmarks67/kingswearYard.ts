@@ -331,8 +331,8 @@ export function buildSignalBox(kit: Kit, ground: (e: number, n: number) => numbe
   F.box(kit, 1.2, floor + 2.6, 0.8, 0.2, 2.0, 0.2, 0x2a2a2a);
   // Steps up the south end to a landing on the west side.
   F.box(kit, -0.6, base, -hw + 0.5, 1.2, 2.7, 1.0, 0x6e675d);
-  signs.push({ spec: { ...STYLE.br, lines: [{ text: 'KINGSWEAR', size: 1 }], w: 2.6, h: 0.42 }, m: F.m(half, floor - 0.32, -(hw + 0.06), new THREE.Euler(0, Math.PI, 0)) });
-  signs.push({ spec: { ...STYLE.br, lines: [{ text: 'KINGSWEAR', size: 1 }], w: 2.6, h: 0.42 }, m: F.m(half, floor - 0.32, hw + 0.06) });
+  signs.push({ spec: { ...STYLE.br, lines: [{ text: 'KINGSWEAR', size: 1 }], w: 2.6, h: 0.42 }, m: F.m(half, floor - 0.32, -(hw + 0.02), new THREE.Euler(0, Math.PI, 0)) });
+  signs.push({ spec: { ...STYLE.br, lines: [{ text: 'KINGSWEAR', size: 1 }], w: 2.6, h: 0.42 }, m: F.m(half, floor - 0.32, hw + 0.02) });
 }
 
 /**

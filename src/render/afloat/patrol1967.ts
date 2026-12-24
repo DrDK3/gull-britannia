@@ -9,6 +9,7 @@ import { fitOut, shade } from './fitOut';
 import { bitts, coil, deckLight, fairlead, horn, ladder, sidelightScreen, stays, windowFrames } from './deckGear';
 import { nearOnly } from './nearDetail';
 import { barrels, boatGear, capstan, chain, chargeRack, depthCharge, dodger, door, draughtMarks, drum, faces, gunShield, halyard, hatch, hawseAnchor, houseScuttles, latticeAerial, lifeFloat, locker, mountGear, raisedDeck, shellScuttles, shieldGear, shipsBoat, signalLamp, ventilator, weep, wireRail } from './warGear';
+import { fitFont } from '../lettering'; // Gull Britannia: (signs)
 
 /**
  * Gull Britannia: (flotilla) the garrison's patrol vessels and the crabbers alongside them (src/gull/game/flotilla.ts,
@@ -80,7 +81,7 @@ function boardFace(): THREE.Mesh | undefined {
   for (const l of B.lines) {
     const hh = (room * l.size) / total;
     g.fillStyle = 'ru' in l ? '#b3261e' : '#1a1a1a';
-    g.font = `700 ${Math.round(hh * 0.8)}px Arial, Helvetica, sans-serif`;
+    fitFont(g, l.text, `700 ${Math.round(hh * 0.8)}px Arial, Helvetica, sans-serif`, c.width - 50);
     g.fillText(l.text, c.width / 2, y + hh / 2, c.width - 50);
     y += hh;
   }
@@ -195,7 +196,17 @@ export function pennant(g: THREE.Group, h: Hull, text: string, z: number, o: { w
   const m = lettering(text, o.width, o.height, o.colour, o.font);
   if (!m) return;
   m.geometry.dispose();
-  m.geometry = mergeGeometries([nameStrip(h, z, o.width, o.height, o.drop, -1), nameStrip(h, z, o.width, o.height, o.drop, 1)], false) ?? m.geometry;
+  // Gull Britannia: (signs) in four courses up her flare: as one flat course the middle of the number lay inside the plating.
+  const N = 4;
+  const strips = [-1, 1].flatMap((side) =>
+    Array.from({ length: N }, (_, k) => {
+      const s = nameStrip(h, z, o.width, o.height / N, o.drop - ((k + 0.5) / N - 0.5) * o.height, side);
+      const uv = s.getAttribute('uv');
+      for (let i = 0; i < uv.count; i++) uv.setY(i, (k + uv.getY(i)) / N);
+      return s;
+    }),
+  );
+  m.geometry = mergeGeometries(strips, false) ?? m.geometry;
   m.name = 'pennant';
   g.add(m);
 }

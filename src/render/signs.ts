@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { facingDir } from './landmarks';
+import { fitFont } from './lettering'; // Gull Britannia: (signs)
 
 /**
  * A lettered board on a building's front: a plane just proud of the wall facing `faceDeg` (the compass bearing the
@@ -36,7 +37,7 @@ function signTexture(s: SignSpec, w: number): THREE.Texture | undefined {
   } else g.clearRect(0, 0, c.width, c.height);
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.font = s.font ?? `700 ${Math.round(c.height * 0.62)}px Georgia, "Times New Roman", serif`;
+  fitFont(g, s.text, s.font ?? `700 ${Math.round(c.height * 0.62)}px Georgia, "Times New Roman", serif`, c.width - 40);
   if (s.edge) {
     g.lineWidth = Math.max(2, c.height * 0.05);
     g.strokeStyle = s.edge;
@@ -69,7 +70,7 @@ export function buildFrontSign(name: string, ring: readonly [number, number][], 
     : new THREE.MeshStandardMaterial({ color: spec.bg ?? '#ffffff', roughness: 0.5 });
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, spec.height), mat);
   plane.name = `${name}-plane`;
-  plane.position.set(mid[0] + oe * 0.08, spec.y, -(mid[1] + on * 0.08));
+  plane.position.set(mid[0] + oe * 0.04, spec.y, -(mid[1] + on * 0.04)); // Gull Britannia: (signs) 4 cm, not 8
   plane.rotation.y = Math.atan2(oe, -on);
   group.add(plane);
   return group;
