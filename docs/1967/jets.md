@@ -42,3 +42,27 @@ two-digit tactical number in red on each side of the nose (from a list of the ga
 - **The odd one out** of a three being another type is a game choice for the silhouette, not a documented practice.
 - **No passes in fog or a gale**: aircraft of the period did not fly low in a river mist or a 22-knot gale at dusk; the
   game says so on the review.
+
+## What each is drawn from (round "jets2", 23 December 2026)
+
+Read on 23 December 2026 in the three Wikipedia articles above, for what each thing is:
+
+- **MiG-21**: delta swept 57 degrees with the wings drooping 2 degrees; small fences before the ailerons; an elliptical
+  body at most 1.24 m wide; a cone in the intake; the early machines' canopy hinged at the front; three brakes under the
+  body, two forward and one behind, the last blocked by a tank; the wheels' bays behind them; a tailplane swept
+  57 degrees, a fin of 60 and a small fin under the tail.
+- **Su-7**: wings swept 60 degrees; an all-moving tailplane; a moving cone in the intake; two 30 mm guns; two drop tanks
+  under the body; on the later machines, pipes that run outside the skin either side of the spine.
+- **MiG-17F**: wings swept 45 degrees near the body and 42 beyond; three fences a wing; a fin under the tail; a longer,
+  less tapered tail than the MiG-15's; bigger brakes; one 37 mm and two 23 mm guns, on a tray winched down from the
+  nose; a periscope by which the pilot sees behind him; a tank under each wing.
+
+**From memory, not from a source** (no plan was read or copied): every section and station of the three bodies between
+nose and tail; the wings' roots, thickness and chords; the shape of each canopy and where its frames are; the MiG-21's
+boom under its lip and the Su-7's over it, with its vanes; the tailplanes' balance weights; where panel lines, doors,
+spill doors and louvres lie; the guns' places (the MiG-21's one to starboard, the Su-7's in the wings' roots, the
+MiG-17's heavy one to starboard); the green caps of the fins; the browned metal of the engine's end; the drop tanks'
+sizes. The fighter's fin is lower than it was drawn before (2.65 m over the axis, for 4.1 m on its wheels; it stood 3.3).
+
+The length a type is held to is from its nose to its tail without the boom, which stands 1.5 to 1.7 m ahead of the two
+with a cone. A MiG-21's 14.1 m is so given by the source above; that the Su-7's 16.8 m is without its boom is assumed.

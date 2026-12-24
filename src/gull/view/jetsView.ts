@@ -1,7 +1,8 @@
 /**
  * Round "jets": the Air Regiment's low passes drawn where the game has them (src/gull/game/jets.ts), between the last
- * two steps as everything that moves is. One mesh an aircraft (its type and nose number in one geometry, jetModels.ts,
- * built when a flight begins), the navigation lights at dusk (one set of points), the smoke of an aircraft that met a
+ * two steps as everything that moves is. One mesh for an aircraft's body (its type and nose number in one geometry,
+ * jetModels.ts, built when a flight begins) and one for its glass, a plain aircraft in their place beyond JET_FAR_M (a
+ * THREE.LOD), a dull glow in each jet pipe after dark (one instanced mesh), the navigation lights at dusk (one set of points), the smoke of an aircraft that met a
  * gull (one instanced mesh) and the feathers of a strike or a straggler (one instanced mesh, src/gull/game/jetsPlay.ts
  * Puff). Nothing is drawn while nothing flies; nothing here is in the fixed scenery, and the bake never sees it.
  */
@@ -9,7 +10,7 @@ import * as THREE from 'three';
 import type { Jets } from '../game/jets';
 import type { MoverPose } from '../game/movers';
 import { JetsPlay, type Puff } from '../game/jetsPlay';
-import { jetGeometry, navLights } from './jetModels';
+import { JET_FAR_M, jetFar, jetModel, jetPoints, type JetPoints } from './jetModels';
 
 const Z = new THREE.Vector3(0, 0, 1);
 
@@ -165,21 +166,62 @@ export function glowPoints(
 /** Feathers a puff throws. */
 const FEATHERS = 16;
 
-/** The aircraft's paint: natural metal, flat shaded, both faces (see JetsView.material). */
-export function jetMaterial(): THREE.MeshStandardMaterial {
-  // (look3, review 4 U-10) A tone darker than their paint, so that they read against a pale sky from across the harbour.
-  return new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x9a9a9a, roughness: 0.5, metalness: 0.3, flatShading: true, side: THREE.DoubleSide });
+/**
+ * The aircraft's skin: each vertex says how it shines (aGloss, jetModels.ts): 0 matt (soot, the anti-glare panel), a half
+ * bare aluminium, 1 glass. One face is drawn: the models are wound to face outwards (tests/gull/jetsSkin.test.ts).
+ * (look3, review 4 U-10) The metal is a tone darker than polished aluminium is, so that an aircraft reads against a pale
+ * sky from across the harbour.
+ */
+export function jetMaterial(o: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, ...o });
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aGloss;\nvarying float vGloss;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGloss = aGloss;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vGloss;')
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor = vGloss < 0.5 ? mix( roughnessFactor, ${METAL_ROUGH.toFixed(2)}, vGloss * 2.0 ) : mix( ${METAL_ROUGH.toFixed(2)}, 0.1, vGloss * 2.0 - 1.0 );`)
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\nmetalnessFactor = ${METAL_SHARE.toFixed(2)} * ( 1.0 - abs( vGloss * 2.0 - 1.0 ) );`)
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n${CASCADE_SHINE_GLSL}`);
+  };
+  m.customProgramCacheKey = () => 'jet';
+  return m;
+}
+/**
+ * What a surface needs to shine at all under the cascaded shadows (`scenery: 'high'`: balanced and up). three.js 0.186
+ * works these two out in `lights_fragment_begin`, and the copy of that chunk its CSM addon puts in its place
+ * (examples/jsm/csm/CSMShader.js) has not got the lines: left at nothing, they take every mirror of the sky and every
+ * glint of the sun off a standard material, and bare aluminium was a dull blue-grey there and metal on performance. Only
+ * the jets' own skin is put right here: the rest of the game has the same want (reports/agents/jets2.md).
+ */
+const CASCADE_SHINE_GLSL = /* glsl */ `
+#ifdef USE_CSM
+	material.dfg = texture2D( dfgLUT, vec2( material.roughness, saturate( dot( normal, normalize( vViewPosition ) ) ) ) ).rg;
+	material.multiScatteringCompensation = 1.0 + material.specularColorBlended * ( 1.0 / ( material.dfg.x + material.dfg.y ) - 1.0 );
+#endif`;
+
+/** Bare aluminium's roughness, and how much of a metal it is drawn as (weathered and oxidised: not a mirror). */
+export const METAL_ROUGH = 0.38;
+export const METAL_SHARE = 0.55;
+/** The glow in a jet pipe after dark: how far in it lies (m), and its colour at its brightest. It is steady.
+ * Like the navigation lights it waits on the mission's `darkness`, which no file with jets has yet (File 6 alone, a gale). */
+const GLOW_IN = 1.15;
+const GLOW_COLOUR = new THREE.Color(0.1, 0.022, 0.006);
+
+/** One aircraft's place in the view: as itself near to, plain beyond JET_FAR_M. */
+interface Slot {
+  lod: THREE.LOD;
+  body: THREE.Mesh;
+  glass: THREE.Mesh;
+  far: THREE.Mesh;
+  key: string;
+  /** What is still to be built of it: 2 both, 1 the near one. */
+  todo: number;
+  points: JetPoints;
 }
 
 export class JetsView {
   readonly group = new THREE.Group();
-  // Gull Britannia: (the lead, 23 December 2026) both faces are drawn. A body of revolution here is wound with its faces
-  // to its axis (Builder.lathe: right for an intake's throat, inside out for a fuselage), so with one face drawn the near
-  // wall of every fuselage, canopy and tank was left out and the far wall's inside was seen through it, lit upside down;
-  // a number painted on the near wall would have been read from behind, through the aircraft. Flat shading takes its
-  // normal from the picture, so a face seen from either side is lit as it lies. tests/gull/jetsSkin.test.ts.
-  private readonly material = jetMaterial();
-  private readonly slots: { mesh: THREE.Mesh; key: string }[] = [];
+  private readonly slots: Slot[] = [];
+  private readonly glow: THREE.InstancedMesh;
   private readonly lights: THREE.Points;
   private readonly smoke: THREE.InstancedMesh;
   private readonly smokeAt: { p: THREE.Vector3; t: number }[] = [];
@@ -202,6 +244,7 @@ export class JetsView {
   private readonly aq = new THREE.Quaternion();
   private readonly pose: MoverPose = { e: 0, n: 0, h: 0, heading: 0, pitch: 0, roll: 0 };
   private readonly m4 = new THREE.Matrix4();
+  private readonly spot = new THREE.Matrix4();
   private readonly q = new THREE.Quaternion();
   private readonly eul = new THREE.Euler(0, 0, 0, 'YXZ');
   private readonly v = new THREE.Vector3();
@@ -213,16 +256,36 @@ export class JetsView {
 
   constructor(private readonly jets: Jets) {
     this.group.name = 'jets';
-    for (let i = 0; i < jets.movers.length; i++) {
-      const mesh = new THREE.Mesh(new THREE.BufferGeometry(), this.material);
+    const [skin, glass] = [jetMaterial(), jetMaterial({ transparent: true, opacity: 0.42, depthWrite: false })];
+    const part = (material: THREE.Material, shadow: boolean) => {
+      const mesh = new THREE.Mesh(new THREE.BufferGeometry(), material);
       mesh.name = 'jets';
-      mesh.castShadow = true;
+      mesh.castShadow = shadow;
       mesh.matrixAutoUpdate = false;
-      mesh.visible = false;
       mesh.frustumCulled = false;
-      this.slots.push({ mesh, key: '' });
-      this.group.add(mesh);
+      return mesh;
+    };
+    for (let i = 0; i < jets.movers.length; i++) {
+      const lod = new THREE.LOD();
+      const near = new THREE.Group();
+      const slot: Slot = { lod, body: part(skin, true), glass: part(glass, false), far: part(skin, true), key: '', todo: 0, points: jetPoints('mig21') };
+      near.add(slot.body, slot.glass);
+      for (const g of [lod, near]) {
+        g.name = 'jets';
+        g.matrixAutoUpdate = false;
+      }
+      lod.addLevel(near, 0);
+      lod.addLevel(slot.far, JET_FAR_M, 0.05);
+      lod.visible = false;
+      this.slots.push(slot);
+      this.group.add(lod);
     }
+    // The glow deep in the pipes: a disc an aircraft, facing aft, seen only by looking in.
+    this.glow = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 12), new THREE.MeshBasicMaterial({ color: GLOW_COLOUR }), jets.movers.length);
+    this.glow.name = 'jets';
+    this.glow.count = 0;
+    this.glow.frustumCulled = false;
+    this.group.add(this.glow);
     const lg = new THREE.BufferGeometry();
     lg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(jets.movers.length * 3 * 3), 3));
     const lc = new Float32Array(jets.movers.length * 3 * 3);
@@ -313,11 +376,13 @@ export class JetsView {
     const pp = this.lamps.geometry.getAttribute('position') as THREE.BufferAttribute;
     const pa = this.lamps.geometry.getAttribute('aim') as THREE.BufferAttribute;
     let pi = 0;
+    let gi = 0;
+    let built = false;
     this.slots.forEach((slot, i) => {
       const a = air[i];
-      const mesh = slot.mesh;
+      const at = slot.lod;
       if (!a || a.gone || !a.mover.active) {
-        mesh.visible = false;
+        at.visible = false;
         this.tails[i]!.ok = false;
         this.wakes[i]!.ok = false;
         return;
@@ -325,30 +390,50 @@ export class JetsView {
       any = true;
       const key = `${a.type.id}:${a.number}`;
       if (slot.key !== key) {
-        mesh.geometry.dispose();
-        mesh.geometry = jetGeometry(a.type.id, a.number);
         slot.key = key;
+        slot.points = jetPoints(a.type.id);
+        slot.todo = 2;
       }
+      // A flight is built a piece a frame, each aircraft's plain one first (all that is seen of it for some seconds):
+      // three aircraft in one frame were a hitch of a tenth of a second.
+      if (slot.todo && !built) {
+        built = true;
+        if (slot.todo === 2) {
+          slot.far.geometry.dispose();
+          slot.far.geometry = jetFar(a.type.id);
+        } else {
+          slot.body.geometry.dispose();
+          slot.glass.geometry.dispose();
+          const made = jetModel(a.type.id, a.number);
+          slot.body.geometry = made.body;
+          slot.glass.geometry = made.glass;
+        }
+        slot.todo--;
+      }
+      slot.body.visible = slot.glass.visible = slot.todo < 1;
       a.mover.drawn(alpha, this.pose);
-      mesh.matrix.copy(this.matrixOf(this.pose, toScene));
-      mesh.matrixWorldNeedsUpdate = true;
-      mesh.visible = true;
-      const nl = navLights(a.type.id);
+      at.matrix.copy(this.matrixOf(this.pose, toScene));
+      at.matrixWorldNeedsUpdate = true;
+      at.visible = true;
+      const nl = slot.points;
+      // The jet pipe's mouth: the smoke, the exhaust and the glow begin there.
+      this.m4.copy(at.matrix).multiply(this.spot.makeScale(nl.pipeR * 0.86, nl.pipeR * 0.86, 1).setPosition(0, 0, nl.pipe.z - GLOW_IN));
+      this.glow.setMatrixAt(gi++, this.m4);
       for (const p of [nl.red, nl.green, nl.white]) {
-        this.s.copy(p).applyMatrix4(mesh.matrix);
+        this.s.copy(p).applyMatrix4(at.matrix);
         lp.setXYZ(li++, this.s.x, this.s.y, this.s.z);
       }
       // The landing lamp, under the nose (an aircraft that met a gull has other things on its mind, and puts it out).
       if (!a.smoking) {
         // It looks the way the aircraft goes (the model's nose is at -z), a little down.
-        this.s.set(0, -0.12, -1).normalize().transformDirection(mesh.matrix);
+        this.s.set(0, -0.12, -1).normalize().transformDirection(at.matrix);
         pa.setXYZ(pi, this.s.x, this.s.y, this.s.z);
-        this.s.set(0, -0.85, -a.type.length * 0.42).applyMatrix4(mesh.matrix);
+        this.s.copy(nl.lamp).applyMatrix4(at.matrix);
         pp.setXYZ(pi++, this.s.x, this.s.y, this.s.z);
       }
       // Smoke from the tail of an aircraft that met a gull: a puff every SMOKE_STEP m of its way, laid along the way it
       // came (so a slow frame draws a trail, not a heap, and a held game lays none).
-      const tail = this.s.set(0, 0, a.type.length / 2).applyMatrix4(mesh.matrix);
+      const tail = this.s.copy(nl.pipe).applyMatrix4(at.matrix);
       const last = this.tails[i]!;
       if (a.smoking && last.ok) {
         const d = tail.distanceTo(last.p);
@@ -385,6 +470,8 @@ export class JetsView {
       wake.p.copy(tail);
       wake.ok = true;
     });
+    this.glow.count = dark > 0.25 ? gi : 0;
+    this.glow.instanceMatrix.needsUpdate = this.glow.count > 0;
     lp.needsUpdate = true;
     this.lights.geometry.setDrawRange(0, li);
     this.lights.visible = any && dark > 0.25;
