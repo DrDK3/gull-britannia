@@ -5,7 +5,7 @@ from `lead/b10`. All seven items are built. Drawing only: nothing solid moved, n
 
 ## My own list, from the "before" pictures
 
-From where a player's camera is, on the build I started from (`docs/screenshots/things/before_*`), loudest first:
+From where a player's camera is, on the build I started from (the left half of every picture in `docs/screenshots/things/`; the right half is after), loudest first:
 
 1. In the beak: a dispatch is a coloured slab with three dashes, a warrant a white one, a tin a disc.
 2. File 7's lane: a green block of 22 m with yellow lines, over a hull with no planks; a whaler whose thwarts hang in her.
