@@ -139,7 +139,7 @@ const AROUND: readonly (readonly [number, number])[] = [0, 1, 2, 3, 4, 5, 6, 7].
 /** The footprints and roads with their boxes, for fast look-ups near a point. */
 export class Town {
   readonly fp: Indexed[];
-  readonly segs: { a: readonly [number, number]; b: readonly [number, number]; half: number; name: string }[];
+  readonly segs: { a: readonly [number, number]; b: readonly [number, number]; half: number; name: string; e0: number; e1: number; n0: number; n1: number }[];
   /** Footways and steps (classes f and x), about 1.5 m wide. */
   readonly paths: { a: readonly [number, number]; b: readonly [number, number] }[] = [];
   constructor(readonly input: PlanInput) {
@@ -155,7 +155,11 @@ export class Town {
         if (r.c === 'f' || r.c === 'x') for (let i = 1; i < r.l.length; i++) this.paths.push({ a: r.l[i - 1]!, b: r.l[i]! });
         continue;
       }
-      for (let i = 1; i < r.l.length; i++) this.segs.push({ a: r.l[i - 1]!, b: r.l[i]!, half: w / 2, name: r.n ?? '' });
+      for (let i = 1; i < r.l.length; i++) {
+        const a = r.l[i - 1]!;
+        const b = r.l[i]!;
+        this.segs.push({ a, b, half: w / 2, name: r.n ?? '', e0: Math.min(a[0], b[0]), e1: Math.max(a[0], b[0]), n0: Math.min(a[1], b[1]), n1: Math.max(a[1], b[1]) });
+      }
     }
   }
 
@@ -173,6 +177,9 @@ export class Town {
     const apron = this.input.apron;
     if (apron && (apron(e, n) || (margin > 0 && AROUND.some(([a, b]) => apron(e + a * margin, n + b * margin))))) return true;
     for (const s of this.segs) {
+      // (loadtime) Outside the segment's box by more than its reach: not on it.
+      const r = s.half + margin + 1e-6;
+      if (e < s.e0 - r || e > s.e1 + r || n < s.n0 - r || n > s.n1 + r) continue;
       if (segDistance(s.a, s.b, e, n) < s.half + margin) return true;
     }
     return false;

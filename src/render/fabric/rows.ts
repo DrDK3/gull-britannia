@@ -61,17 +61,25 @@ export function windowRows(ground: number, datum: number, storey: number, eaves:
 }
 
 export class Rows {
-  private readonly grid = new Map<string, Front[]>();
+  private readonly grid = new Map<number, Front[]>();
 
-  private static key(x: number, y: number): string {
-    return `${Math.floor(x / 4)},${Math.floor(y / 4)}`;
+  private static key(x: number, y: number): number {
+    return Rows.cell(Math.floor(x / 4), Math.floor(y / 4));
+  }
+
+  /** A 4 m cell's key: a number, not a string (loadtime: some thousands of fronts, nine cells each). */
+  private static cell(i: number, j: number): number {
+    return i * 1048576 + j;
   }
 
   private near(p: readonly [number, number]): Front[] {
     const out: Front[] = [];
     const x = Math.floor(p[0] / 4);
     const y = Math.floor(p[1] / 4);
-    for (let i = x - 1; i <= x + 1; i++) for (let j = y - 1; j <= y + 1; j++) out.push(...(this.grid.get(`${i},${j}`) ?? []));
+    for (let i = x - 1; i <= x + 1; i++) for (let j = y - 1; j <= y + 1; j++) {
+      const cell = this.grid.get(Rows.cell(i, j));
+      if (cell) for (const f of cell) out.push(f);
+    }
     return out;
   }
 

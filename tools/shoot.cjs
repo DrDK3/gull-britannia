@@ -86,6 +86,8 @@ fs.mkdirSync(out, { recursive: true });
   if (!process.env.NOWAIT) {
     // TITLE_MS: how long to wait for the title screen (six minutes; more when the machine is shared).
     await page.waitForFunction(() => ['title', 'error'].includes(window.__gull?.game.state.screen), null, { timeout: +(process.env.TITLE_MS || 360000), polling: 250 });
+    // What the game makes only after the title (src/render/later.ts): a picture wants it now.
+    await page.evaluate(() => window.__gull.game.flushBuilds?.());
     log('ready:', await page.evaluate(() => window.__gull.game.state.screen));
   }
   let failed = 0;

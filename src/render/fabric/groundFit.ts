@@ -257,12 +257,21 @@ export function drawnGround(
     if (wa < -1e-4 || wb < -1e-4 || wc < -1e-4) return undefined;
     return wa * a[2]! + wb * b[2]! + wc * c[2]!;
   };
+  // (loadtime) A cell with none of its corners drawn up to a wall lies over itself alone: looked at only from there
+  // (a centimetre's grace, more than inTri's). Nine cells in ten, and this is asked for every edge of every road.
+  const moved = new Uint8Array(s.nx * s.ny);
+  for (const k of snap.keys()) moved[k] = 1;
+  const EDGE = 0.01;
   return (e, n) => {
     const ci = Math.floor((e - s.e0) / s.cell - 0.5);
     const cj = Math.floor((n - s.n0) / s.cell - 0.5);
+    const x = (e - s.e0) - 0.5 * s.cell;
+    const y = (n - s.n0) - 0.5 * s.cell;
     let best: number | undefined;
     for (let j = Math.max(0, cj - REACH); j <= Math.min(s.ny - 2, cj + REACH); j++) {
       for (let i = Math.max(0, ci - REACH); i <= Math.min(s.nx - 2, ci + REACH); i++) {
+        const k = j * s.nx + i;
+        if (!(moved[k]! | moved[k + 1]! | moved[k + s.nx]! | moved[k + s.nx + 1]!) && (x < i * s.cell - EDGE || x > (i + 1) * s.cell + EDGE || y < j * s.cell - EDGE || y > (j + 1) * s.cell + EDGE)) continue;
         const a = v(i, j);
         const b = v(i + 1, j);
         const c = v(i, j + 1);
