@@ -375,15 +375,15 @@ function lamp(kit: Kit, F: Front, u: number, y: number): void {
 }
 
 /** A blackboard leaned against the wall on the pavement at `u`, its foot on the ground at `g`. */
-function blackboard(kit: Kit, F: Front, u: number, g: number, chalk: readonly string[], signs: Placed[]): void {
+function blackboard(kit: Kit, F: Front, u: number, g: number, chalk: readonly string[], signs: Placed[], out = 0.2): void {
   const t = kit.thin;
   const lean = -0.16;
   const w = 0.6;
   const h = 0.95;
-  F.box(t, u, g, 0.2, w + 0.06, h + 0.06, 0.03, 0x5b3d22, new THREE.Euler(lean, 0, 0));
+  F.box(t, u, g, out, w + 0.06, h + 0.06, 0.03, 0x5b3d22, new THREE.Euler(lean, 0, 0));
   const spec: SignSpec = { lines: chalk.map((text) => ({ text, size: 1, font: 'painted' as const })), fg: '#e9e6da', bg: '#20241f', w, h: h - 0.08 };
   const c = 0.03 + h / 2;
-  signs.push({ spec, m: F.m(u, g + c * Math.cos(lean), 0.2 + c * Math.sin(lean) + 0.02, new THREE.Euler(lean, 0, 0)) });
+  signs.push({ spec, m: F.m(u, g + c * Math.cos(lean), out + c * Math.sin(lean) + 0.02, new THREE.Euler(lean, 0, 0)) });
 }
 
 /** A flat piece on the wall, `v` proud of it: the middle of its foot at (u, y). */
@@ -523,7 +523,7 @@ export function buildInnSigns<B extends InnSite>(
       }
     }
     const boardU = doorU === undefined ? u + inward * 0.9 : inn.joinery?.door === 'end' ? doorU + inward * 1.95 : doorU - inward * 1.05;
-    blackboard(kit, F, boardU, foot(...F.en(boardU, 0.3)), inn.chalk, signs);
+    blackboard(kit, F, boardU, foot(...F.en(boardU, 0.3)), inn.chalk, signs, inn.joinery?.door === 'pier' ? 0.34 : 0.2); // (signs) clear of the sill it leans under
     if (inn.text === DOLPHIN.text) {
       // The old board, painted out, behind the new one: it was longer, and its first and last letters still show
       // through the paint at each end (the new board's own box hides the rest; (signs) set apart, or none of it shows).

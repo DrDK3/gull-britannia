@@ -9,7 +9,7 @@ correctly." This is the list of them, the one rule they are held to, and where e
 1. **Letters keep their shape.** A line too long for its board is painted smaller, and is narrowed by no more than a
    signwriter would: to 0.86 of its own width (`NARROWEST`). If one row would be less than half the size asked for and
    two rows would be a tenth larger, it goes on two. The test allows 0.84 to 1.13 as drawn, plate and all.
-2. **Clear of the edge.** Nothing is cut off, and the ink stands inside its field by 8 per cent of the capitals'
+2. **Clear of the edge.** Nothing is cut off, no letter lies on a painted border, no picture lies on the words, and the ink stands inside its field by 8 per cent of the capitals'
    height at the least, all round.
 3. **Russian no smaller.** A Russian line is no smaller than the English under it that says the same. Six bills whose
    English is a headline of its own, not a translation, are named in the test (`HEADLINE`).
@@ -67,8 +67,8 @@ the width of the letters as drawn over their own (1 is true).
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | GULLS / KEEP OFF / BY ORDER | 1 | 13.00 × 14.00 | 292.7 | 157.0 | 108 at 14 m | 0.86 | `roof-gulls` |
 | КОМЕНДАТУРА / KOMMANDATURA | 1 | 36.00 × 6.00 | 188.4 | 62.0 | 69 at 14 m | 1.00 | `banner-college` |
-| МИР / ТРУД / ЧАЙ / PEACE · LABOUR · TEA | 2 | 3.40 × 10.00 | 107.0 | 19.9 | 220 at 2.5 m | 0.87 | `banner-tea` |
-| МИРУ — МИР / PEACE TO THE WORLD / PREMIER K. K. KIPYATKOV | 1 | 7.00 × 10.00 | 68.0 | 30.5 | 25 at 14 m | 0.86 | `premier-banner` |
+| МИР / ТРУД / ЧАЙ / PEACE · LABOUR · TEA | 2 | 3.40 × 10.00 | 100.1 | 18.5 | 206 at 2.5 m | 0.86 | `banner-tea` |
+| МИРУ — МИР / PEACE TO THE WORLD / PREMIER K. K. KIPYATKOV | 1 | 7.00 × 10.00 | 66.8 | 30.5 | 25 at 14 m | 0.86 | `premier-banner` |
 | НАРОДНЫЙ МОРСКОЙ ПРАЗДНИК / COMING NEXT YEAR / DARTMOUTH PEOPLE’S MARITIME FESTIVAL | 1 | 16.00 × 2.80 | 45.3 | 27.2 | 17 at 14 m | 0.86 | `banner-festival` |
 | БРАТСКАЯ ПОМОЩЬ / FRATERNAL ASSISTANCE · NOW IN ITS FIFTH YEAR | 1 | 15.00 × 1.80 | 44.3 | 31.3 | 16 at 14 m | 0.96 | `banner-guildhall` |
 | ПОРЯДОК · ПУНКТУАЛЬНОСТЬ · ЧАЙ / ORDER · PUNCTUALITY · TEA | 1 | 13.00 × 1.90 | 38.5 | 33.6 | 14 at 14 m | 0.85 | `banner-embankment` |
@@ -76,16 +76,16 @@ the width of the letters as drawn over their own (1 is true).
 | THE CINEMA | 1 | 4.40 × 0.70 | 30.9 | 30.9 | 64 at 2.5 m | 0.99 | `cinema-name` |
 | ДОБРО ПОЖАЛОВАТЬ / WELCOME TO THE / SOUTH-WESTERN DISTRICT | 2 | 7.20 × 2.40 | 30.7 | 25.3 | 11 at 14 m | 0.86 | `banner-kingswear` |
 | ЖДЁШЬ ТОЛЬКО / ДВАЖДЫ / YOU ONLY / QUEUE TWICE / HE STAMPS. HE FILES. HE WAITS. / IN S … | 1 | 6.40 × 2.60 | 21.0 | 16.1 | 8 at 14 m | 0.86 | `cinema-hoarding` |
-| КПП / CHECKPOINT / HALT! PERMITS, PLEASE. | 14 | 1.10 × 0.80 | 15.7 | 7.3 | 32 at 2.5 m | 0.86 | `checkpoint` |
-| NEXT WEEK / NIGHT / FERRY / The last crossing is at 10.45 / A | 1 | 0.75 × 1.00 | 15.2 | 4.3 | 31 at 2.5 m | 0.89 | `film-ferry` |
+| КПП / CHECKPOINT / HALT! PERMITS, PLEASE. | 14 | 1.10 × 0.80 | 15.7 | 6.9 | 32 at 2.5 m | 0.86 | `checkpoint` |
 | ГАЗЕТЫ · ЖУРНАЛЫ | 6 | 2.30 × 0.32 | 15.1 | 15.1 | 31 at 2.5 m | 0.89 | `kiosk-sign` |
+| NEXT WEEK / NIGHT / FERRY / The last crossing is at 10.45 / A | 1 | 0.75 × 1.00 | 15.1 | 4.3 | 31 at 2.5 m | 0.86 | `film-ferry` |
 | TEA / Ration: 2 oz. a head / a week / Coupons at the Guildhall / Chips are not ratione … | 1 | 0.60 × 0.84 | 13.9 | 4.0 | 29 at 2.5 m | 0.86 | `poster-ration` |
 | ICES / ICES / Cornets 6d / Wafers 4d / Wafers 4d | 2 | 0.50 × 0.70 | 13.1 | 6.5 | 27 at 2.5 m | 0.86 | `enamel-ices` |
 | TO THE FERRY / for Dartmouth | 2 | 1.10 × 0.60 | 12.6 | 10.7 | 26 at 2.5 m | 0.86 | `railway-ferry` |
 | TEA | 1 | 0.90 × 0.32 | 12.1 | 12.1 | 25 at 2.5 m | 1.00 | `poster-ration` |
-| SUPPORTING PROGRAMME / THE THIRD / CARBON / Somebody filed it. / A | 1 | 0.75 × 1.00 | 12.1 | 4.3 | 25 at 2.5 m | 0.86 | `film-carbon` |
 | ICES | 1 | 0.70 × 0.32 | 12.0 | 12.0 | 25 at 2.5 m | 1.00 | `chalk-ices` |
 | NOTICE / SPEED LIMIT IN THE HARBOUR / 6 KNOTS / Persons feeding gulls from the quay /  … | 2 | 1.40 × 1.00 | 11.8 | 4.7 | 24 at 2.5 m | 0.86 | `harbour-speed` |
+| SUPPORTING PROGRAMME / THE THIRD / CARBON / Somebody filed it. / A | 1 | 0.75 × 1.00 | 11.6 | 4.2 | 24 at 2.5 m | 0.86 | `film-carbon` |
 | FRESH / CRAB / Sandwiches 1/6 / Dressed crab 3/- | 2 | 0.56 × 0.78 | 11.6 | 5.0 | 24 at 2.5 m | 0.86 | `chalk-crab` |
 | TEAS / 4d a cup / Toasted teacake 6d / Ration books / please | 4 | 0.56 × 0.78 | 11.4 | 4.2 | 23 at 2.5 m | 0.86 | `chalk-teas` |
 | ОБЪЯВЛЕНИЕ / TRAVEL BEYOND NEWTON ABBOT / 1.  A permit is needed. Apply on Form 17. /  … | 1 | 1.30 × 1.00 | 11.3 | 4.7 | 23 at 2.5 m | 0.86 | `` |
@@ -100,7 +100,7 @@ the width of the letters as drawn over their own (1 is true).
 | ПРИКАЗ № 119 / CURFEW FOR GULLS · ORDER No. 119 / 1.  Gulls will be at roost from 21.0 … | 3 | 1.30 × 1.00 | 11.2 | 4.5 | 23 at 2.5 m | 0.86 | `` |
 | ЗАПРЕТНАЯ ЗОНА / A MISSILE BATTERY / THE AIR DEFENCE TROOP / 1.  Engages bombers. Less … | 4 | 1.30 × 1.00 | 11.1 | 4.3 | 23 at 2.5 m | 0.86 | `` |
 | ST SAVIOUR’S PARISH / NOTICE / The flag on the tower is the garrison’s. / The flagstaf … | 2 | 1.30 × 1.00 | 10.9 | 5.3 | 22 at 2.5 m | 0.86 | `parish-flagstaff` |
-| BARRIER / LOWERED 23.00 TO 06.00 | 10 | 0.70 × 0.42 | 10.8 | 4.4 | 22 at 2.5 m | 0.87 | `barrier-hours` |
+| BARRIER / LOWERED 23.00 TO 06.00 | 10 | 0.70 × 0.42 | 10.8 | 4.3 | 22 at 2.5 m | 0.87 | `barrier-hours` |
 | FISH / & CHIPS / Cod 1/9  Chips 6d / Chips not rationed / Chips not rationed | 2 | 0.56 × 0.78 | 10.7 | 4.3 | 22 at 2.5 m | 0.86 | `chalk-chips` |
 | STAMPS | 1 | 0.80 × 0.28 | 10.6 | 10.6 | 22 at 2.5 m | 0.99 | `enamel-stamps` |
 | НОВАЯ ПЛАСТИНКА / THE COMRADE / BEATLES / “COMRADE PEPPER’S / HAPPY QUEUE / CLUB BAND” … | 3 | 0.76 × 1.02 | 10.5 | 3.1 | 22 at 2.5 m | 0.88 | `poster-beatles` |
@@ -110,10 +110,10 @@ the width of the letters as drawn over their own (1 is true).
 | JUMBLE / SALE / Church Hall, Saturday 2.30 / Admission 3d. Teas. | 2 | 0.50 × 0.66 | 10.0 | 3.1 | 20 at 2.5 m | 0.86 | `jumble` |
 | KINGSWEAR PARISH / FLOWER SHOW / Saturday 22nd July, in the Square / Marrows to be ent … | 2 | 1.30 × 1.00 | 9.6 | 4.8 | 20 at 2.5 m | 0.86 | `parish` |
 | DECK CHAIRS / 6d a session / Tickets from the attendant / BOROUGH OF DARTMOUTH | 2 | 1.00 × 0.70 | 9.6 | 5.1 | 20 at 2.5 m | 0.86 | `deckchairs` |
-| ОЧЕРЕДЬ / QUEUE HERE / FOR TEA COUPONS | 2 | 0.90 × 0.60 | 9.5 | 6.8 | 20 at 2.5 m | 0.97 | `queue` |
+| ОЧЕРЕДЬ / QUEUE HERE / FOR TEA COUPONS | 2 | 0.90 × 0.60 | 9.5 | 6.8 | 20 at 2.5 m | 0.94 | `queue` |
 | CYCLES · REPAIRS | 1 | 1.00 × 0.30 | 9.4 | 9.4 | 19 at 2.5 m | 0.85 | `enamel-cycles` |
 | В БУДУЩЕМ ГОДУ / COMING NEXT YEAR / DARTMOUTH / PEOPLE’S MARITIME / FESTIVAL / Formerl … | 4 | 0.66 × 0.90 | 9.3 | 3.1 | 19 at 2.5 m | 0.86 | `poster-festival` |
-| ТОЛЬКО ДЛЯ / ДАРТМУТСКИХ ЧАЕК / DARTMOUTH / GULLS ONLY | 3 | 1.30 × 0.86 | 9.2 | 9.2 | 19 at 2.5 m | 0.91 | `gulls-only` |
+| ТОЛЬКО ДЛЯ / ДАРТМУТСКИХ ЧАЕК / DARTMOUTH / GULLS ONLY | 3 | 1.30 × 0.86 | 9.2 | 9.2 | 19 at 2.5 m | 0.87 | `gulls-only` |
 | BRITISH RAILWAYS / CHEAP DAY RETURN TICKETS / Paignton 3s. 9d.   Torquay 4s. 3d. / New … | 1 | 1.20 × 0.90 | 9.0 | 5.0 | 19 at 2.5 m | 0.86 | `railway-fares` |
 | ОХРАНЯЕМЫЙ ОБЪЕКТ / A GUARDED PLACE · THE GUARD COMPANY / 1.  Do not loiter. Loitering … | 6 | 1.30 × 1.00 | 8.8 | 4.0 | 18 at 2.5 m | 0.86 | `` |
 | НЕ КОРМИТЬ / ЧАЕК / DO NOT FEED / THE GULLS / BY ORDER | 2 | 0.62 × 0.86 | 8.5 | 5.3 | 18 at 2.5 m | 0.86 | `poster-feed` |
@@ -144,7 +144,7 @@ the width of the letters as drawn over their own (1 is true).
 | ОГОНЁК / ИЮНЬ 1967 / ВЕСТНИК КОМЕНДАТУРЫ / 17 июня 1967 г. / ЧАЙ / КРОКОДИЛ / ИЮНЬ 196 … | 6 | 1.70 × 0.42 | 4.3 | 1.3 | 9 at 2.5 m | 1.00 | `` |
 | NOW SHOWING · ALL WEEK / ЖДЁШЬ ТОЛЬКО / ДВАЖДЫ / YOU ONLY / QUEUE TWICE / He stamps. H … | 1 | 0.75 × 1.00 | 4.2 | 2.3 | 9 at 2.5 m | 1.00 | `film-twice` |
 | 1.  The column is a gift / to the town. / 2.  Bills are pasted by / the Section only.  … | 2 | 0.70 × 0.98 | 4.0 | 4.0 | 8 at 2.5 m | 1.01 | `` |
-| ПЯТИЛЕТКУ — / В ЧЕТЫРЕ ГОДА / THE FIVE- / YEAR PLAN / IN FOUR / YEARS. / TEA BREAKS /  … | 3 | 0.70 × 0.98 | 4.0 | 3.5 | 8 at 2.5 m | 0.86 | `premier-plan` |
+| ПЯТИЛЕТКУ — / В ЧЕТЫРЕ ГОДА / THE FIVE- / YEAR PLAN / IN FOUR / YEARS. / TEA / BREAKS  … | 3 | 0.70 × 0.98 | 4.0 | 3.5 | 8 at 2.5 m | 0.86 | `premier-plan` |
 | TELEPHONE | 24 | 0.54 × 0.09 | 4.0 | 4.0 | 8 at 2.5 m | 0.97 | `kiosk-head` |
 | NEWSPAPERS AND PERIODICALS / English editions Thursdays, if passed. | 3 | 0.80 × 0.32 | 4.0 | 3.6 | 8 at 2.5 m | 0.86 | `kiosk-plate` |
 | FAMILY BAKER | 2 | 0.42 × 0.12 | 3.6 | 3.6 | 8 at 2.5 m | 0.85 | `bike-plate` |
@@ -247,3 +247,20 @@ the width of the letters as drawn over their own (1 is true).
 | prop:stand | INSPECTION OF THE DARTMOUTH GARRISON | 1 | 4.81 × 0.32 | 13.7 | 1.00 | 0.6 |
 | prop:stand | СЛАВА СОВЕТСКОЙ АРМИИ! | 1 | 2.98 × 0.30 | 13.1 | 1.00 | 0.6 |
 | boat (File 3, twelve) | her name, DARTMOUTH, DH and a number | 72 | 1.43 × 0.30 | 13.2 | 1.00 | 1.4 |
+
+### What the test does not read
+
+| Thing | Words | How many | How made, how looked at |
+| --- | --- | --- | --- |
+| Shops' fascias | BAKER, BUTCHER, GROCER, CHEMIST, IRONMONGER, DRAPER, NEWSAGENT, FISH AND CHIPS, TEA ROOMS, ANTIQUES, CHANDLER, OUTFITTER, HAIRDRESSER, TOBACCONIST, WOOL SHOP, CAFE, GREENGROCER, FISHMONGER, BOOKSELLER, CONFECTIONER, POST OFFICE, BOOTMAKER, JEWELLER, RADIO AND TELEVISION, BANK | 150 shops, 25 trades | One sheet of words, in the wall's shader: pictures |
+| Goods, prices and cards behind the glass | by trade (`goods.ts`) | the same shops | One sheet, in the shader: pictures |
+| Buses' and coach's blinds | TOTNES and the rest (`vehicles.ts`) | 2 models | Strokes on the box (the test holds the box) |
+| Buses' and vans' sides | A strip of plain letter shapes, no word to be read | 3 models | Blocks on the panel (the test holds the panel) |
+| Number plates | Blocks | every road vehicle | Seated by measurement when the vehicle is made |
+| Tank | 217 | both sides of the turret | In the skin of the dome: pictures |
+| Jets, helicopters | Two figures each | both sides | In the skin: pictures |
+| Moored fleet | 12 on the requisitioned yacht | 1 type | Bars laid on her planking: pictures |
+| PS Kingswear Castle, Totnes Castle, Duke of Devonshire | Their names, on the bow and round the paddle boxes | 3 ships | Strokes on the plates: pictures, and Ultra |
+| Newsagents' placards | Six headlines under LATEST NEWS | along the streets | A sheet painted by the rule: its picture |
+| Bus stops, milestones, a baker's plate, kiosks' card | BUS STOP, miles, GULLS and so on | along the streets | Strokes; every glyph is held by the test |
+| Papers the gull carries, File 7's craft and crates | ORDER 7, LEAVE, NO 14, 50 КГ, ЧАЙ and so on | the files | Strokes laid on the thing |
