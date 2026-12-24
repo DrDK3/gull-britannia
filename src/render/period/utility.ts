@@ -397,7 +397,7 @@ export function milkFloatForm(k: Kit): void {
     crate(k, sx * 0.31, 0.585, z, n++, i === 0 && sx > 0 ? 5 : 0, high);
     if (high) crate(k, sx * 0.31, 0.835, z, n++, 0, false);
   }
-  crate(k, -0.31, 0.585, 2.98, n++, 8, false);
+  crate(k, -0.31, 0.585, 2.98, n, 8, false);
   // The lamps, side lights, bumper, plate; tail lamps on the deck's end; a hand bell's bracket of a horn.
   k.headlamps(0.02, 0.86, 0.5, 0.075);
   for (const sx of [-1, 1]) {
