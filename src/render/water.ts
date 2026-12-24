@@ -37,13 +37,15 @@ export const N_RING = 10;
  * square slope in no wind and for each metre a second of it, after Cox and Munk's measurements of the sun's glitter
  * (0.003 + 0.0051 U; the calm figure is smaller here, because a sheltered river in no wind is glass); `most`: its
  * limit, so a gale is not chalk. `rough`, `tilt`, `lift`: how much of it goes into the roughness, into the facets'
- * tilt towards the eye and into how high in the sky the reflected ray looks. `mirror`: the most of the planar
- * reflection the surface ever shows. `patch`: how fast the reflected sky becomes its own mean as the surface roughens.
- * `shade`: how much the ripples' faces are lit by the sun. `glint`: the sun's
- * highlight (it was 1.8 on a surface a quarter as rough). `pace` and `slope`: the drawn ripples' speed and steepness
- * against their natural ones: the shortest of them beat at 3.6 Hz, which is the shimmer.
+ * tilt towards the eye and into how high in the sky the reflected ray looks (at 0.25 and 0.2 the whole river took
+ * the dark of its own depth). `mirror`: the most of the planar reflection the surface ever shows, and `gone`: the
+ * ruffle at which none of it is left (a blurred remnant to there keeps the far water light). `patch`: how fast the
+ * reflected sky becomes its own mean as the surface roughens. `shade`: how much the ripples' faces are lit by the
+ * sun. `glint`: the sun's highlight (it was 1.8 on a surface a quarter as rough). `pace` and `slope`: the drawn
+ * ripples' speed and steepness against their natural ones: the shortest of them beat at 3.6 Hz, which is the shimmer.
+ * The figures, and the pictures before and after: docs/screenshots/water/README.md (`tools/water`).
  */
-export const RUFFLE = { still: 0.0006, perMs: 0.0046, most: 0.22, rough: 0.6, tilt: 0.25, lift: 0.2, mirror: 0.75, shade: 1.6, glint: 1.4, pace: 0.65, slope: 0.7, patch: 3 } as const;
+export const RUFFLE = { still: 0.0006, perMs: 0.0046, most: 0.22, rough: 0.6, tilt: 0.1, lift: 0.1, mirror: 0.75, gone: 0.24, shade: 1.6, glint: 1.4, pace: 0.65, slope: 0.7, patch: 3 } as const;
 
 /** A number as GLSL writes a float (`3` is an int there, and `3 * x` does not compile). */
 const glf = (x: number): string => (Number.isInteger(x) ? x.toFixed(1) : String(x));
@@ -543,7 +545,9 @@ void main() {
     // Ripples spread a reflection up and down: from the air the dark of a wooded bank reaches far out over the water
     // below it (slope spreads for the eye, E).
     float soft = 0.006 + 0.1 * rough;
-    float spreadUp = 0.012 + 0.7 * rough + 1.1 * lostSlope;
+    // (the lead, 24 Dec 2026) By the smooth water's roughness, not the ruffle's: the ruffle spread the hills' dark image
+    // over the whole river at a low eye.
+    float spreadUp = 0.012 + 0.7 * roughSmooth + 1.1 * lostSlope;
     // Gull Britannia (lead, review S-9): in a breeze the hill's image has no edge. It thins out towards the eye over
     // about as much again as its own height, so no line is drawn across the river where the image ends (from 20 m
     // up it read as a curved dark wall off Kingswear). In light airs the mirror keeps its crisper edge.
@@ -644,7 +648,7 @@ void main() {
     // Gull Britannia (the lead, 24 Dec 2026): the picture is never the whole of what the surface shows: ruffled water
     // gives the sky's light back instead, so the mirror lives in the slicks and between the cat's-paws.
     float calm = uReflectOn * (1.0 - smoothstep(0.12, 0.5, f.r)) * mix(1.0, 0.7, smoothstep(0.25, 0.6, strength));
-    calm *= ${glf(RUFFLE.mirror)} * (1.0 - smoothstep(0.04, 0.16, micro));
+    calm *= ${glf(RUFFLE.mirror)} * (1.0 - smoothstep(0.04, ${glf(RUFFLE.gone)}, micro));
     // Off the picture's edge (looking down past its bottom) there is nothing to show.
     calm *= smoothstep(0.0, 0.04, ruv.y) * smoothstep(1.0, 0.96, ruv.y);
     skyCol = mix(skyCol, mirror, calm);
@@ -938,8 +942,10 @@ export class Water {
         uRipCount: { value: N_RIP },
         envMap: { value: null },
         // The estuary's green-teal (the owner's photographs from above, and the satellite picture's water).
-        uDeep: { value: new THREE.Color(0x0f3a36) },
-        uShallow: { value: new THREE.Color(0x2b6555) }, // Gull Britannia (agent water, round 2): a little greener
+        // Gull Britannia (the lead, 24 Dec 2026): the river's own colour a step lighter (0x0f3a36 and 0x2b6555 before). With
+        // less of the sky mirrored the body shows, and the old one was the green-black of a deep pool.
+        uDeep: { value: new THREE.Color(0x1c4d49) },
+        uShallow: { value: new THREE.Color(0x3d7767) },
         uShallowBank: { value: new THREE.Color(0x46502f) }, // Gull Britannia (agent water, round 2): olive to khaki over the mud, not turquoise
         uSky: { value: new THREE.Color(0x6a9ccf) },
         uHorizon: { value: new THREE.Color(0xc9dbe6) },

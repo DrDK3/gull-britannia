@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { later } from '../later'; // (loadtime)
 import { paintMaterial } from './geom';
 import { VEHICLE, bodyPaint, isTwoTone, tankPartGeometry, vehicleGeometry, type VehicleId } from './vehicles';
 
@@ -37,39 +38,53 @@ export class Fleet {
     readonly farRange = 1500,
   ) {
     const unique = [...new Set(ids)];
-    let verts = 0;
-    const count = (g: THREE.BufferGeometry) => g.getAttribute('position').count;
+    // Each model by the name it goes under, plain and detailed.
+    type Form = { key: string; range2: number; far: () => THREE.BufferGeometry; near: (() => THREE.BufferGeometry)[] };
+    const forms: Form[] = [];
     for (const id of unique) {
+      const range = small(id) ? Math.min(SMALL_NEAR, nearRange) : plainOnly ? PLAIN_NEAR : nearRange;
+      const range2 = range * range;
       if (id === 'tank') {
         // Gull Britannia: (garrison) the tank's tracks at three phases; (O-30) its hull, turret and gun apart, so that
         // the turret turns and the gun lifts.
-        for (const phase of [0, 1, 2]) verts += count(tankPartGeometry('hull', phase));
-        verts += count(tankPartGeometry('hull', 0, true));
-        for (const part of ['turret', 'gun'] as const) verts += count(tankPartGeometry(part)) + count(tankPartGeometry(part, 0, true));
+        forms.push({ key: id, range2, far: () => tankPartGeometry('hull', 0, true), near: [0, 1, 2].map((phase) => () => tankPartGeometry('hull', phase)) });
+        for (const part of ['turret', 'gun'] as const) forms.push({ key: `tank:${part}`, range2, far: () => tankPartGeometry(part, 0, true), near: [() => tankPartGeometry(part)] });
         continue;
       }
-      verts += count(vehicleGeometry(id, true));
-      verts += count(vehicleGeometry(id, false));
+      forms.push({ key: id, range2, far: () => vehicleGeometry(id, true), near: [() => vehicleGeometry(id, false)] });
       // Gull Britannia: (motors) a two-tone model's second shape (its roof in the second tone).
-      if (VEHICLE[id].second !== undefined) verts += count(vehicleGeometry(id, true, true)) + count(vehicleGeometry(id, false, true));
+      if (VEHICLE[id].second !== undefined) forms.push({ key: `${id}:two`, range2, far: () => vehicleGeometry(id, true, true), near: [() => vehicleGeometry(id, false, true)] });
     }
-    this.mesh = new THREE.BatchedMesh(Math.max(1, capacity), Math.max(3, verts), 0, paintMaterial());
+    const count = (g: THREE.BufferGeometry) => g.getAttribute('position').count;
+    const plain = forms.reduce((a, f) => a + count(f.far()), 0);
+    this.mesh = new THREE.BatchedMesh(Math.max(1, capacity), Math.max(3, plain), 0, paintMaterial());
     this.mesh.sortObjects = false;
-    for (const id of unique) {
-      const range = small(id) ? Math.min(SMALL_NEAR, nearRange) : plainOnly ? PLAIN_NEAR : nearRange;
-      if (id === 'tank') {
-        const phases = [0, 1, 2].map((phase) => this.mesh.addGeometry(tankPartGeometry('hull', phase)));
-        this.geo.set(id, { near: phases[0]!, far: this.mesh.addGeometry(tankPartGeometry('hull', 0, true)), range2: range * range, phases });
-        for (const part of ['turret', 'gun'] as const) {
-          this.geo.set(`tank:${part}`, { near: this.mesh.addGeometry(tankPartGeometry(part)), far: this.mesh.addGeometry(tankPartGeometry(part, 0, true)), range2: range * range });
-        }
-        continue;
-      }
-      const far = this.mesh.addGeometry(vehicleGeometry(id, true));
-      const near = this.mesh.addGeometry(vehicleGeometry(id, false));
-      this.geo.set(id, { near, far, range2: range * range });
-      if (VEHICLE[id].second !== undefined) this.geo.set(`${id}:two`, { near: this.mesh.addGeometry(vehicleGeometry(id, false, true)), far: this.mesh.addGeometry(vehicleGeometry(id, true, true)), range2: range * range });
+    for (const f of forms) {
+      const far = this.mesh.addGeometry(f.far());
+      this.geo.set(f.key, { near: far, far, range2: f.range2 });
     }
+    // (loadtime) The detailed models after the title is up (later.ts): one a step, then all into the batch at once, which
+    // grows for them. Until then a vehicle is drawn plain at any distance.
+    const { mesh, geo, items } = this;
+    later('vehicles, near', function* () {
+      let detailed = 0;
+      for (const f of forms) {
+        for (const near of f.near) {
+          detailed += count(near());
+          yield;
+        }
+      }
+      if (!forms.length) return;
+      mesh.setGeometrySize(plain + detailed, 0);
+      for (const f of forms) {
+        const phases = f.near.map((near) => mesh.addGeometry(near()));
+        const g = geo.get(f.key)!;
+        g.near = phases[0]!;
+        if (phases.length > 1) g.phases = phases;
+      }
+      // Whoever is close already takes the detailed form the next time the distances are read (`lod`).
+      for (const it of items) it.lod = 1;
+    });
   }
 
   /**

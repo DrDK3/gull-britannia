@@ -339,6 +339,8 @@ export const NOSS_SHEDS: readonly NossShed[] = [
 /** Is (e, n) under one of the works' sheds, or within `margin` m of its walls? (No tree is planted there.) */
 export function nossShedAt(e: number, n: number, margin = 2): boolean {
   return NOSS_SHEDS.some((s) => {
+    // (loadtime) Plainly too far for it to be under this shed: no angle worked (every tree asks this of every shed).
+    if (Math.abs(e - s.at[0]) + Math.abs(n - s.at[1]) > s.len + s.wid + 3 * margin) return false;
     const t = (s.bearing * Math.PI) / 180;
     const de = e - s.at[0];
     const dn = n - s.at[1];

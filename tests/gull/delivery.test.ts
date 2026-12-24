@@ -51,6 +51,7 @@ function file3(): Mission3 {
   m.start();
   m.skipTutorial();
   m.lessonsSkipped = true;
+  m.counted = true; // (play10) looked through already, under the wall
   give(m, m.tin);
   return m;
 }

@@ -155,7 +155,7 @@ function world(s: CoastSection, [x, y]: [number, number]): THREE.Vector3 {
 
 /** A jagged boulder: a squashed, dented icosahedron, half bedded in the ground. */
 function boulderTriangles(b: Boulder, pos: number[], col: number[]): void {
-  const g = new THREE.IcosahedronGeometry(b.size / 2, 0).toNonIndexed();
+  const g = new THREE.IcosahedronGeometry(b.size / 2, 0); // Gull Britannia: (loadtime) it has no index: toNonIndexed only warned, 249 ms of it
   const p = g.getAttribute('position');
   const sx = 0.8 + 0.5 * hash(b.seed, 1);
   const sy = 0.5 + 0.35 * hash(b.seed, 2);

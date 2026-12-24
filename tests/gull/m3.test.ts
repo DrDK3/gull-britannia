@@ -533,6 +533,7 @@ describe('File 3: the skipper and the tin', () => {
 
   it('home at the nest before boat nine: the list jumps to her, the set piece plays, and then the review', () => {
     const m = mission();
+    m.counted = true; // (play10) its middle under the wall is middle3.test.ts's
     standAt(m, m.wheelhouseTop, 'dorothy:wheelhouse');
     m.press('call');
     run(m, 1);

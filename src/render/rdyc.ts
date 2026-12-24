@@ -148,7 +148,10 @@ function rdycWallSide(e: number, n: number, LINE: readonly [number, number][] = 
     const len = Math.hypot(de, dn);
     const tRaw = ((e - ae) * de + (n - an) * dn) / (len * len);
     const t = Math.max(0, Math.min(1, tRaw));
-    const d = Math.hypot(e - (ae + de * t), n - (an + dn * t));
+    const x = e - (ae + de * t);
+    const y = n - (an + dn * t);
+    if (x * x + y * y > best * best * (1 + 1e-9)) continue; // Gull Britannia: (loadtime) plainly further: no square root
+    const d = Math.hypot(x, y);
     if (d >= best) continue;
     best = d;
     // Past the wall's first or last end: the side is taken from that end's line carried on.

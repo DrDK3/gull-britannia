@@ -18,7 +18,7 @@ import { Mode, RADIUS, type Perch } from './gull';
 import { ItemState, type Item } from './items';
 import type { Mission5 } from './m5';
 import { BARK_EVERY, EAT_TIME, NOSE, REACH } from './m5dog';
-import { T_MID0 } from './m5ferry';
+import { T_MID0, T_MID1 } from './m5ferry';
 import type { Mission } from './mission';
 import { secondBark, secondOf } from './story';
 import { dist, dist2d, v3, type V3 } from './world';
@@ -42,6 +42,12 @@ export const LONG_WAY = 480;
 /** With the first lunch not yet in the beak by now the wheel comes first, on the way out and on the return (s). */
 export const WHEEL_BY = T_MID0 + 15;
 export const WHEEL_BY_RETURN = 25;
+/**
+ * (play10, B-9) With the first button gone by now (s), Mrs Pascoe's lunch comes before the wheel: down the river and back
+ * is what mid-river is waited for with, and Krull is still aboard to be stood behind. Later than this it is the wheel
+ * first, as it was, and the second lunch at Kingswear.
+ */
+export const LUNCH_BY = T_MID1 - 195;
 
 export type Stage = 'lunch' | 'feed' | 'laid' | 'wheel' | 'circle' | 'film';
 
@@ -63,7 +69,7 @@ export class CoatPlan {
 
   constructor(
     private readonly m: Mission5,
-    /** The skipper's, on the Dorothy May's wheelhouse. */
+    /** The skipper's, aboard the ferry on her starboard paddle box (play10, B-9). */
     readonly skippers: Item,
     tray: Item,
   ) {
@@ -111,6 +117,7 @@ export class CoatPlan {
       this.laid = m.beak;
       this.laidAt = t;
     }
+    if (this.buttons === 1 && !m.exchanged && t < LUNCH_BY) this.fetching = true;
     this.restock(dt);
     this.lift(t);
   }
@@ -210,6 +217,9 @@ export class CoatPlan {
     return !!it && !this.m.beak && it.state === ItemState.Loose && !it.onWater && this.m.elapsed - this.laidAt < LAID_FOR + (dog.doing === 'carried' ? LIFT.hold : 0) && dist2d(it.pos, dog.pos) < NOSE.ground - 2 && Math.abs(it.pos.h - dog.pos.h) < REACH + 0.5;
   }
 
+  /** (play10, B-9) Off for the second lunch before mid-river: once gone for it is gone for, unless it could not be back in time. */
+  private fetching = false;
+
   stage(): Stage {
     const m = this.m;
     const t = m.elapsed;
@@ -219,7 +229,8 @@ export class CoatPlan {
     if (!m.exchanged) {
       if (this.open) return 'wheel';
       if (m.second) return t > m.watch.returnAt + WHEEL_BY_RETURN ? 'wheel' : 'lunch';
-      return this.buttons < 2 || t > WHEEL_BY ? 'wheel' : 'lunch';
+      if (this.buttons < 2) return t < (this.fetching ? T_MID1 - 60 : LUNCH_BY) ? 'lunch' : 'wheel';
+      return t > WHEEL_BY ? 'wheel' : 'lunch';
     }
     return this.open ? 'film' : 'lunch';
   }

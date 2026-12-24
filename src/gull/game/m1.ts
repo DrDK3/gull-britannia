@@ -23,8 +23,8 @@ import { M1Watch } from './m1watch';
 import { Mission, type DropPoint, type MissionConditions, type Npc, type PoopTarget, type Prop } from './mission';
 import { APPROACHES, type Approach } from './scoring';
 import type { Lesson } from './coach';
-import { M1_STORY, bark, guardLines, perch, pool, remark, secondBark, secondOf, sittingObjective, type Sitting } from './story';
-import { v3, type V3, type World } from './world';
+import { M1_STORY, bark, fill, guardLines, perch, pool, remark, secondBark, secondOf, sittingObjective, type Sitting } from './story';
+import { dist2d, v3, type V3, type World } from './world';
 
 const PI = Math.PI;
 /** Compass yaws (north is 0). */
@@ -637,7 +637,8 @@ export class Mission1 extends Mission {
    */
   /** (ninth, Z-17) From the station's roof to the cove, fed: it was 25 s of flying with nothing on the screen. */
   override wayPrompt(): string {
-    if (this.sitting === 2 || !this.running || this.beak) return '';
+    if (this.sitting === 2) return this.secondWay();
+    if (!this.running || this.beak) return '';
     if (this.objectiveState('lunch') !== 'done' || this.objectiveState('scout') !== 'active' || this.objectiveState('dispatch') !== 'active') return '';
     const g = this.gull;
     if (g.mode === Mode.Tumble || g.mode === Mode.Water || Math.hypot(g.pos.e - M1.table.e, g.pos.n - M1.table.n) < COVE_NEAR_M) return '';
@@ -671,19 +672,66 @@ export class Mission1 extends Mission {
       if (this.gull.isPerched() && !sure) return t.planSearch!;
       return t[`plan${sure ? 'Flee' : 'Lost'}${this.gull.isAirborne() ? 'Air' : ''}`]!;
     }
-    if (!this.running || this.beak || this.objectiveState('dispatch') !== 'active' || this.dispatch.state !== ItemState.Placed) return base;
+    if (!this.running || this.beak) return base;
     const p = this.gull.isPerched() ? this.gull.perch : undefined;
     if (base && !(p?.hint && base === `${p.name} — ${p.hint}`)) return base;
+    const loose = this.looseStray();
+    if (loose) {
+      const key = this.strayEyed(loose) ? 'strayEyed' : 'stray';
+      const where = key === 'strayEyed' && p ? 'Wait' : this.gull.isAirborne() ? 'Air' : '';
+      return fill(t[`${key}${where}`]!, { thing: loose === this.dispatch ? 'dispatch' : 'carbon' });
+    }
+    if (!this.tableWanted()) return base;
     const g = this.gull.pos;
     const far = Math.hypot(g.e - M1.table.e, g.n - M1.table.n);
     if (far > M1_SECOND.planM) return base;
     // On the way to something else (the pasty, the carbon), the marker has the floor.
-    if (this.gull.isAirborne() && this.currentOrder()?.id !== 'dispatch' && !this.nobodyNear()) return base;
+    if (this.gull.isAirborne() && this.objectiveState('dispatch') === 'active' && this.currentOrder()?.id !== 'dispatch' && !this.nobodyNear()) return base;
     const air = this.gull.isAirborne();
     if (!this.backTurned()) return p ? t[this.tableWatched() ? 'planWait' : 'planSeen']! : t[air ? 'planUpAir' : 'planUp']!;
     if (this.nobodyNear()) return t[air ? 'planGoAir' : 'planGo']!;
     const now = this.goNow();
     return now === 'go' ? t[air ? 'planLoudAir' : 'planLoud']! : now === 'late' ? t.planLate! : t.planSoon!;
+  }
+
+  /**
+   * (play10, B-23) The dispatch is on its table and still to be taken from it: not yet had, or had, lost from the beak
+   * and tidied back by a soldier. (Back on the table it had no plan: only the marker.)
+   */
+  private tableWanted(): boolean {
+    const d = this.dispatch;
+    return d.state === ItemState.Placed && (this.objectiveState('dispatch') === 'active' || this.strayItem() === d);
+  }
+
+  /**
+   * (play10) A paper put down on a roof while the other went home is the plan; with nothing else left to fetch it is
+   * what the marker is for (it stood on the pot, with nothing in the beak to put in it).
+   */
+  override strayItem(): Item | undefined {
+    const lost = super.strayItem();
+    if (lost || this.sitting !== 2 || this.beak || this.delivered || this.objectiveState('dispatch') !== 'done' || this.objectiveState('carbon') !== 'done') return lost;
+    return this.papers().find((x) => x.state === ItemState.Loose && x.isGrabbable());
+  }
+
+  /** (play10, B-23) A paper knocked out of the beak, or set down, that lies somewhere: once there is no other order on hand. */
+  private looseStray(): Item | undefined {
+    const it = this.strayItem();
+    return it && it.state !== ItemState.Placed && this.objectiveState('dispatch') !== 'active' ? it : undefined;
+  }
+
+  /** (play10) Close by, a soldier on his round has the paper lying there in his eye now, or the gull: not the moment for it. */
+  private strayEyed(it: Item): boolean {
+    return dist2d(it.pos, this.gull.pos) < M1_SECOND.planM && [this.sentry, this.watch.corporal].some((x) => !x.offDuty && !x.isBusy() && (x.noticing || x.watches(v3(it.pos.e, it.pos.n, it.pos.h + 0.1))));
+  }
+
+  /** (play10) The second sitting's long ways with an empty beak: back to the cove for what is left there. */
+  private secondWay(): string {
+    if (!this.running || this.beak || this.completed) return '';
+    const g = this.gull;
+    if (g.mode === Mode.Tumble || g.mode === Mode.Water || Math.hypot(g.pos.e - M1.table.e, g.pos.n - M1.table.n) < COVE_NEAR_M) return '';
+    const id = this.delivered ? (this.lunchDone ? '' : 'lunch') : this.papers().some((x) => x.state === ItemState.Delivered) ? this.currentOrder()?.id : '';
+    const key = id === 'lunch' ? 'wayLunch' : id === 'dispatch' ? 'wayDispatch' : id === 'carbon' ? 'wayCarbon' : '';
+    return key ? secondOf('m1')!.toasts![g.isAirborne() ? `${key}Air` : key]! : '';
   }
 
   /** (sitting) A soldier is after the gull, or searching for it, close by, and there is nothing in its beak to run home with. */
@@ -708,7 +756,11 @@ export class Mission1 extends Mission {
     if (this.sitting !== 2) return super.currentTarget();
     if (this.fleeing() && !this.gull.isPerched()) return this.fortPerch.pos;
     // The table left alone is the order of the moment, whatever is above it in the bill.
-    if (!this.beak && this.dispatch.state === ItemState.Placed && this.objectiveState('dispatch') === 'active' && this.nobodyNear()) return this.dispatch.pos;
+    if (!this.beak && this.tableWanted() && this.nobodyNear()) return this.dispatch.pos;
+    // (play10, B-23) Tidied back onto the table: as it was the first time. Lying in a soldier's eye: the fort's wall meanwhile.
+    if (this.strayItem() === this.dispatch && this.tableWanted()) return this.dispatchMark();
+    const loose = this.gull.isPerched() ? undefined : this.looseStray();
+    if (loose && this.strayEyed(loose)) return this.fortPerch.pos;
     return super.currentTarget();
   }
 
