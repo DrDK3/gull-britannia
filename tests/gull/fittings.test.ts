@@ -192,8 +192,8 @@ describe("a river boat's saloon", () => {
     };
     for (let z = -0.34 * L; z <= -0.16 * L; z += 0.4) {
       expect(wall(z)).toBeLessThan(h.deckHalf(z) + 0.01); // (ships2) the lights' frames stand proud of it by a finger
-      expect(wall(z)).toBeGreaterThan(Math.min(B / 2 - 0.6, h.deckHalf(z) - 0.04) - 0.11); // (ships2) in straight panels between the frames: the chord of the old curve
+      expect(wall(z)).toBeGreaterThan(Math.min(B / 2 - 0.6, h.deckHalf(z) - 0.04) - 0.11); // (ships2) a light's glass is 7 cm in from the wall, and the wall is straight between its corners
     }
-    expect(wall(-0.2 * L)).toBeCloseTo(B / 2 - 0.6, 1);
+    expect(Math.abs(wall(-0.2 * L) - (B / 2 - 0.6))).toBeLessThan(0.08);
   });
 });
