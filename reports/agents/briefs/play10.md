@@ -70,6 +70,18 @@ flown twenty times by the stranger and by the pilot, the figures in your report 
    queue, the chain and the ending (`m6.test.ts`, `m6pilot.test.ts`, `m6end.test.ts`, `turns.test.ts`) stay as
    they are; start 8919 (the key to the light lost at 576 s) is to be explained, not necessarily mended.
 
+5. **The staff car is where the words say it is (B-25, the lead's own finding).** The briefing ("The Colonel's
+   staff car will be aboard, with the Marshal in it"), Mother ("The Colonel's staff car is aboard. It was pushed
+   there"), the soldiers' line, the intercepted record ("06.31 Staff car embarked") and the second sitting's
+   lines all put the car on the ferry; the game stands it, the Marshal and the Colonel on the Dartmouth slip
+   (`ROUTE.at(BERTH_D - 38, 3)`, `src/gull/game/m5.ts`, `m5watch.ts`), where they stay as she leaves, and
+   Mother's line is on the screen while the player looks at the car ashore. Make one true. The lead's default is
+   the cheaper: the words (the car is pushed to the slip, by hand, engine not used; the record's 06.31 says so;
+   the Marshal sends his instruction from there), every line still in the file's voice. Putting the car aboard
+   is the better picture and the larger change (a prop that rides the ferry with its solid, the Marshal and the
+   Colonel carried with her, the tail's `MARSHAL_HOME`): do it only if items 1 to 4 are done and it can be flown
+   twenty times in both sittings.
+
 ## What binds you
 
 - Rule 4: everything that affects play is deterministic and DOM-free in `src/gull/game/`, with tests. No
