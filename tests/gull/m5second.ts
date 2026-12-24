@@ -5,6 +5,7 @@
  */
 import { Mode } from '../../src/gull/game/gull';
 import { M5_WATER, Mission5 } from '../../src/gull/game/m5';
+import { v3 } from '../../src/gull/game/world';
 import { FerryPilot, boardTheFerry, fail, home, perch, review, theExchange, type Flight } from './m5pilot';
 import { realTown } from './realtown';
 
@@ -100,13 +101,21 @@ export function lunchAtTheGate(seed = 7, onBegin?: (m: Mission5) => void): Fligh
   return theFilm(f);
 }
 
+/** Off the deck with it at once, low down the river: nobody aboard is given time to look twice. */
+function homeFromTheDeck(f: Flight): boolean {
+  const { m, p } = f;
+  if (!p.takeOff()) return fail(p, 'no take-off with the film');
+  for (const wp of [v3(-60, 900, m.world.waterLevel + 8), v3(-200, 600, m.world.waterLevel + 10)]) if (!p.chase(() => wp, 0, 12, 120)) return fail(p, `lost on the way home at ${wp.e},${wp.n}`);
+  return p.deliver(150) || fail(p, 'not delivered');
+}
+
 /** The film out of the open coat, home with it, and the review. */
 function theFilm(f: Flight): Flight {
   const { m, p } = f;
   const w = m.watch;
   if (!p.walkTo(() => w.dog.collar(), 1.0, 8) || !p.wait(6, () => /film/.test(m.prompt()), () => w.dog.collar()) || !p.press(/film/)) return fail(p, `no film: ${m.prompt()}`), f;
   p.note(`the film, ${m.filmHow}, Krull ${w.krullPhase}`);
-  if (home(f)) review(f);
+  if (w.krullAboard ? homeFromTheDeck(f) : home(f)) review(f);
   return f;
 }
 
