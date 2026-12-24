@@ -90,7 +90,13 @@ The "after" figures also carry `lead/b10` as merged, the street additions of `en
 
 ## 7. Verified
 
-@@VERIFIED@@
+Every command by its exit code, all 0: `npm run typecheck`, `npm run lint`, `npm run build` (after the last merge of `lead/b10` for the first two), and one at a time with `npx vitest run`:
+vessels, bowWave (new), afloatModels, fittings, looseCraft, craft, moverShapes, solids, afloat, shapeLevels, steamer, m5, additions, riverTraffic, garrisonPosts, flagsWind,
+signsFit, cruiser, trafficView, movers, m5pilot, m6pilot, strangerFinishes5, strangerFinishes6. The full `npm test` was left to CI, as asked.
+
+Pictures, `docs/screenshots/ships2/`, before on the left and after on the right from the same eye: `balanced_*`, `smooth_*`, `ultra_*`. The waves (`*_wave`, `*_dukeway_*`), names and the cruiser's lettering
+have no before. The passenger ferry's before was only caught on Ultra (on the other two the eye found her away). The Greenway boat is not in the game's active traffic, so she was seen only in the
+browserless drawing (`studio_greenway.jpg`).
 
 ## 8. Handoffs
 
@@ -100,7 +106,11 @@ The "after" figures also carry `lead/b10` as merged, the street additions of `en
 
 ## 9. Left, and still wrong
 
-@@LEFT@@
+- Five far shapes are over a tenth of their near ones (section 1).
+- The river boats' and the Kingswear Castle's solids still differ from the drawing at 9 to 14 % of places, nearly all one cell at an edge, a bulwark or a sloping roof.
+- The float, the tug and No. 7 are still solid to their old outlines: their decks carry cars and people by it, and the tug's fits (84 %).
+- Nobody has watched a bow wave move: still frames only. The foam's height at low speed is an estimate.
+- `nameOnHull` (`src/render/afloat/ferries1967.ts`) has no caller left on the ships; it is kept, as asked.
 
 ## For the owner
 
