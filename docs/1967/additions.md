@@ -34,6 +34,16 @@ Research and choice for the owner's request of December 2026 (O-98: "historicall
 
 Five rather than six to eight: each is finished before the next is begun, and A6, A8, A9 and A11 are left written up for another round.
 
+## As built
+
+| Addition | Where (m east, north of the Yacht Club) | What is E in the drawing |
+| --- | --- | --- |
+| Flying boat | at a buoy off Kingswear, (80, 335) | the launch, the buoy, the number 31, the interior of the open hatch |
+| Netsmen | the boat (-566, 1420), the beach (-566, 1388), at the mouth of Old Mill Creek | the boat's lines and paint, the net's length as drawn (about 50 m of the 100 yd), the baskets |
+| Field kitchen | Coronation Park, (-304, 757), 55 m south of the battery | the boilers' arrangement, the trailer's length without its bar, the table, logs and bench |
+| Houseboat | the creek's south bank, (-700, 1332), in a mud berth | everything above the deck but the wheelhouse; which guns stood in the two rings; that one lay here |
+| Armoured carrier | the park's north end, (-290, 890) | the number 431, the stowage, the hatches' exact places |
+
 ## Conflicts and estimates
 
 - **The Be-12's date.** S1 has it in service in the 1960s, S2 has the formal order in November 1968. Aircraft were with the fleets before the order (M); an occupation of the Channel coast would have brought them. The game uses it, and says so here.
