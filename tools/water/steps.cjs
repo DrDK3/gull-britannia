@@ -14,8 +14,8 @@ const fs = require('fs');
 const weather = process.argv[2] || 'breeze';
 const out = process.argv[3];
 if (!out) throw new Error('usage: node tools/water/steps.cjs <calm|breeze|gale|day> <out.json>');
-const open = weather === 'day' ? `S.open('free')` : `S.open('free', '${weather}')`;
-const steps = [...P.t.slice(0, 2), { eval: `${open}; S.run(7200); 1`, wait: 4000 }];
+const opening = weather === 'day' ? `S.open('free')` : `S.open('free', '${weather}')`;
+const steps = [...P.t.slice(0, 2), { eval: `${opening}; S.run(7200); 1`, wait: 4000 }];
 const J = JSON.stringify;
 const VIEWS = [
   // name, the eye [e, n, h], what it looks at, whether two more frames are taken a thirtieth of a second apart

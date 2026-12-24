@@ -60,8 +60,6 @@ const SIGHT_AWAY = 3;
 /** The gull's tumble from a round (m/s), and the shove of one that passes close. */
 const MARK_KNOCK = 9;
 const NEAR_PUSH = 4;
-/** The siren is sounded again this long after the warning (s), if the battery is still at it. */
-const SIREN_AGAIN_S = 3.5;
 /** A burst is kept for the drawing this long (s). */
 export const BURST_SHOWN_S = 7;
 /** Mother says what an echo's round was only to a gull within this of the site (m). */
@@ -473,11 +471,10 @@ export class SamPlay {
           this.stats.tracked++;
           m.sayLineOnce('sam_warn', 'sam.warn');
         }
-        // (The siren winds up and runs down in 3.4 s; a second turn of the handle if the practice is still on.)
+        // (the lead, O-99) One siren for the whole warning: at its note in three seconds, let go at about five, and
+        // still running down as the round goes (`siren`, src/gull/app/sound/fx/defs/machines.ts). It was a 3.4 s
+        // siren cranked twice.
         m.sfx('sam_siren', ev.at, ev.echo ? -2 : 2);
-        m.after(SIREN_AGAIN_S, () => {
-          if (m.running && r.state === 'tracking') m.sfx('sam_siren', ev.at, ev.echo ? -2 : 2);
-        });
         return;
       case 'fire':
         this.stats.fired++;
