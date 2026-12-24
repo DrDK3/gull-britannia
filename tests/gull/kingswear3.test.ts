@@ -3,11 +3,11 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { swingReach } from '../../src/gull/game/fleet67';
 import { PASS_H } from '../../src/gull/game/jets';
-import { FORMATION_ODN, N_MAX, along, layKingswearFormation, platform2Road, pointAt, retainingWall } from '../../src/render/layout67/kingswearFormation';
+import { FORE_STREET_CORNER, FORMATION_ODN, N_MAX, along, layKingswearFormation, platform2Road, pointAt, rakeOf, retainingWall, WALL } from '../../src/render/layout67/kingswearFormation';
 import { KEEP_CLEAR, kingswearTrackPlan } from '../../src/render/layout67/kingswearTrack';
 import { MODERN_ROADS_AT, STATION_TREELESS, WHARF_JETTY, inside, jettyParts, modernByName, treelessAt } from '../../src/render/layout67/plan';
 import { mooringTrot } from '../../src/sim/env/trots';
-import { realTownData } from '../fabric/realData';
+import { feetInput, realTownData } from '../fabric/realData';
 
 const t = realTownData();
 // handoff: (roads) today's roads: the tests' real town now reads the roads of 1967, which no longer have these lanes.
@@ -76,6 +76,68 @@ describe('Kingswear 1967: platform 2 on its formation', () => {
         expect(d, `${p}`).toBeGreaterThan(2.5);
       }
     }
+  });
+});
+
+describe('Kingswear 1967: the corner at the foot of Fore Street (B-13)', () => {
+  it('has no ground coming up through the pavement, nor standing as a bank behind it', () => {
+    const feet = feetInput(t).feetAt;
+    for (const c of FORE_STREET_CORNER) expect(t.groundAt(c.at[0], c.at[1])).toBeLessThanOrEqual(c.to + 0.01);
+    // Along the strip of pavement, and in the corner behind it: within a step of Fore Street's own level.
+    let seen = 0;
+    for (let e = 41; e <= 46; e += 0.5) {
+      for (let n = 58; n <= 62; n += 0.5) {
+        const h = t.net.surfaceAt(e, n, true);
+        if (h === undefined || h > 8) continue;
+        seen++;
+        expect(feet(e, n) - h, `the ground over the street at ${e}, ${n}`).toBeLessThan(0.06);
+      }
+    }
+    expect(seen).toBeGreaterThan(20);
+    for (const [e, n] of [[45.5, 58.5], [47, 58.5], [48.5, 60]] as const) expect(t.groundAt(e, n), `the corner at ${e}, ${n}`).toBeLessThan(7);
+  });
+});
+
+describe('Kingswear 1967: the wall climbs Fore Street in one line (B-11)', () => {
+  const wall = retainingWall(lines, t.groundAt, (e, n) => t.net.surfaceAt(e, n));
+  const was = retainingWall(lines, t.groundAt);
+
+  it('has no step where two pieces meet, and an end face only at its two ends', () => {
+    expect(wall.length).toBeGreaterThan(70);
+    expect(wall.filter((w) => w.first)).toHaveLength(1);
+    expect(wall.filter((w) => w.last)).toHaveLength(1);
+    for (let i = 1; i < wall.length; i++) expect(Math.abs(wall[i]!.rake[0] - wall[i - 1]!.rake[1]), `the joint at ${wall[i]!.s} m`).toBeLessThan(1e-9);
+    // No piece steeper than the street, and none that bends by more than 1 in 12 from the last.
+    const grade = wall.map((w) => (w.rake[1] - w.rake[0]) / 2);
+    expect(Math.max(...grade.map(Math.abs))).toBeLessThan(0.15);
+    for (let i = 1; i < grade.length; i++) expect(Math.abs(grade[i]! - grade[i - 1]!), `the bend at ${wall[i]!.s} m`).toBeLessThan(1 / 12);
+  });
+
+  it('is nowhere under the pavement beside it, and otherwise about as high as it was', () => {
+    // The parapet stands on the raked line: its coping is a metre over it.
+    let raised = 0;
+    for (const w of wall) {
+      for (let d = WALL.face + 0.6; d <= WALL.face + WALL.back; d += 0.4) {
+        const p = w.at(d);
+        const mid = [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2] as const;
+        const h = t.net.surfaceAt(mid[0], mid[1]);
+        if (h === undefined) continue;
+        expect(h - w.top, `the pavement over the wall at ${w.s} m`).toBeLessThan(0.1);
+        break;
+      }
+      const d = w.top - was.find((x) => x.s === w.s)!.top;
+      if (Math.abs(d) > 0.2) raised++;
+      expect(d, `the top at ${w.s} m`).toBeGreaterThan(-0.2);
+    }
+    expect(raised).toBeLessThanOrEqual(3);
+  });
+
+  it('leaves a level run level, and lifts a line to its floor', () => {
+    expect(rakeOf([5, 5, 5, 5], () => undefined)).toEqual([5, 5, 5, 5, 5]);
+    // A stair of 0.3 m comes out as one slope.
+    const stair = rakeOf([5, 5.3, 5.6, 5.9, 6.2, 6.5, 6.8], () => undefined);
+    for (let i = 1; i < stair.length; i++) expect(stair[i]! - stair[i - 1]!).toBeCloseTo(0.3, 6);
+    expect(Math.min(...rakeOf([5, 5, 5, 5], () => 6))).toBeCloseTo(6, 9);
   });
 });
 

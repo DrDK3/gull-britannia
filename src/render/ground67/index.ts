@@ -58,6 +58,10 @@ export function startTownGround(o: TownGroundInput): void {
       .filter((r) => r.c !== 'f' && r.c !== 'w' && r.c !== 'x' && r.l.length >= 2)
       // Gull Britannia (roads): each street at its drawn width (roads.ts STREET_WIDTH).
       .map((r) => ({ l: r.l.map((p) => [p[0], p[1]] as Pt), half: roadWidth(r.c, r.n, r.l[0]![0], r.l[0]![1]) / 2 + (ROAD_STYLE.pavement[r.c] ?? 0) })),
+    // (ground10, B-10) The footpaths and steps, for what a yard is joined to.
+    paths: (o.roads?.roads ?? [])
+      .filter((r) => (r.c === 'f' || r.c === 'w' || r.c === 'x') && r.l.length >= 2)
+      .map((r) => ({ l: r.l.map((p) => [p[0], p[1]] as Pt), half: roadWidth(r.c, r.n, r.l[0]![0], r.l[0]![1]) / 2 })),
     rails: (o.rails ?? []).map((r) => r.map((p) => [p[0], p[1]] as Pt)),
     town: o.town && { spec: o.town.spec, values: Float32Array.from(o.town.values) },
     drape: o.drape && { spec: o.drape.spec, pixels: Uint8ClampedArray.from(o.drape.pixels) },

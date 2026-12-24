@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { GREEN_BOX, buildGreenMask, maskAt } from '../../src/render/green/greenMask';
 import { kingswearTrackPlan } from '../../src/render/layout67/kingswearTrack';
 import { SANDQUAY_BLOCKS } from '../../src/render/sandquay67/plan';
-import { KINGSWEAR_GARDENS, KINGSWEAR_HOUSES, KINGSWEAR_OLD_HOUSES, TOWN_BLOCKS, housePartRing, inKingswear, inside, kingswearParts } from '../../src/render/layout67/plan';
+import { greenGround } from '../../src/render/green/ground';
+import { HILL_LINES, KINGSWEAR_GARDENS, KINGSWEAR_HOUSES, KINGSWEAR_OLD_HOUSES, TOWN_BLOCKS, housePartRing, inKingswear, inside, kingswearParts } from '../../src/render/layout67/plan';
 import { terraceRoof } from '../../src/render/fabric/facade';
 import { ringArea } from '../../src/render/fabric/terrace';
 import { street } from './moverPlans';
@@ -163,5 +164,28 @@ describe('Kingswear 1967: the terraced gardens', () => {
     expect(cells * 16).toBeGreaterThan(4000);
     // Nothing of Dartmouth.
     expect(maskAt(mask, -350, 400, 3)).toBe(255);
+  }, 300_000);
+
+  it('draws the hill behind the Yacht Club as gardens, with two ways and a hedge clear of every house (B-12)', () => {
+    const mask = buildGreenMask({ buildings: t.features.buildings.map((b) => b.r as [number, number][]), onRoad: (e, n) => t.net.surfaceAt(e, n) !== undefined, groundAt: t.groundAt });
+    let cells = 0;
+    for (let e = 20; e < 110; e += 4) for (let n = -88; n < -12; n += 4) if (maskAt(mask, e, n, 3) === 0) cells++;
+    expect(cells * 16, 'square metres of garden there').toBeGreaterThan(1200);
+    expect(HILL_LINES.filter((l) => l.kind === 'path')).toHaveLength(2);
+    expect(HILL_LINES.filter((l) => l.kind === 'hedge')).toHaveLength(1);
+    for (const l of HILL_LINES) {
+      for (let i = 1; i < l.line.length; i++) {
+        const [a, b] = [l.line[i - 1]!, l.line[i]!];
+        for (let u = 0; u <= 1; u += 0.1) {
+          const p: [number, number] = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+          expect(t.features.buildings.filter((x) => inside(x.r as [number, number][], p[0], p[1])).map((x) => x.k), `${l.what} at ${p[0].toFixed(0)}, ${p[1].toFixed(0)}`).toEqual([]);
+          if (l.kind === 'hedge') expect(t.net.surfaceAt(p[0], p[1])).toBeUndefined();
+        }
+      }
+    }
+    // The shader's text has them (a word of GLSL's own as a name, or a whole number where a float is wanted, draws nothing).
+    const shader = { uniforms: {}, fragmentShader: '#include <common>\n#include <color_fragment>' };
+    greenGround(shader);
+    expect(shader.fragmentShader.match(/lineOff\(gp, vec2\(-?\d+\.\d+, -?\d+\.\d+\)/g)).toHaveLength(HILL_LINES.reduce((s, l) => s + l.line.length - 1, 0));
   }, 300_000);
 });

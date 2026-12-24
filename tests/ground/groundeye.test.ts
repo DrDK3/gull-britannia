@@ -35,13 +35,27 @@ describe('the wall distance in the courses\' field', () => {
 
 describe('the open grounds of 1967', () => {
   const t = realTownData();
+  let loose = { patches: 0, cells: 0 };
   const mask = groundMaskFromData({
     buildings: t.features.buildings.map((b) => b.r),
     quays: t.quays.map((q) => ({ line: q.line.map((p) => [p[0], p[1]] as [number, number]), top: q.top })),
     roads: t.roads.roads
       .filter((r) => r.c !== 'f' && r.c !== 'w' && r.c !== 'x' && r.l.length >= 2)
       .map((r) => ({ l: r.l.map((p) => [p[0], p[1]] as [number, number]), half: roadWidth(r.c, r.n, r.l[0]![0], r.l[0]![1]) / 2 + (ROAD_STYLE.pavement[r.c] ?? 0) })),
+    // handoff: (ground10) the footpaths, as the game gives them, and how many patches joined to nothing were grassed.
+    paths: t.roads.roads
+      .filter((r) => (r.c === 'f' || r.c === 'w' || r.c === 'x') && r.l.length >= 2)
+      .map((r) => ({ l: r.l.map((p) => [p[0], p[1]] as [number, number]), half: roadWidth(r.c, r.n, r.l[0]![0], r.l[0]![1]) / 2 })),
     town: { spec: t.town.spec, values: Float32Array.from(t.town.values) },
+  }, (taken) => (loose = taken));
+  it('has no paving in the grass behind houses, joined to nothing (B-10)', () => {
+    // Crowther's Hill, Clarence Street and Church Hill at Kingswear (the tenth review's own eyes).
+    for (const [e, n] of [[-507.5, 238], [-507, 251.5], [-545, 215], [-419, 703], [108, -2]] as const) {
+      expect(surfaceAt(mask, GROUND_GRID, e, n), `${e},${n}`).toBeUndefined();
+    }
+    // A yard with a way to it is kept: the courts off Crowther's Hill and beside Clarence Street.
+    for (const [e, n] of [[-471, 285], [-480, 275], [-366, 692]] as const) expect(surfaceAt(mask, GROUND_GRID, e, n), `${e},${n}`).toBeDefined();
+    expect(loose.patches).toBeGreaterThan(100);
   });
   it("are gravel, not a car park's tar", () => {
     for (const [e, n] of [[-350, 520], [-380, 500], [-310, 545], [-250, 955], [-244, 930], [-250, 1007]] as const) {

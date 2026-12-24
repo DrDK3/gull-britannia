@@ -516,7 +516,8 @@ export const GARRISON_POSTS: readonly GroundAsk[] = [
   ['board', -339, 1190, 'road', 'order-post'],
   ['urn', -341, 1173, 'road'],
   // Kingswear station: the forecourt by the road, south of the booking office.
-  ['sandbags', 42, 52, 'road'],
+  // handoff: (ground10, B-13) was (42, 52), inside the house, from which it found the bank that is now cut away.
+  ['sandbags', 46.6, 57.3, 326],
   ['knife', 49, 49, 'road'],
   ['board', 37, 55, 'road', 'order-post'],
   // Second sitting: what makes each a defended place from the air. A watchtower with the garrison's flag, a flagstaff,

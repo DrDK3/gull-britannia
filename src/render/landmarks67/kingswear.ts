@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { longAxisDeg, type Kit } from '../landmarks';
+import { KIT_FACE, longAxisDeg, type Kit } from '../landmarks';
 import { hipRoofGeometry } from '../station';
 import { TrackProfile, platformLevel, trackGround } from '../railway';
 import { buildPlatformDetail } from './kingswearPlatform'; // Gull Britannia (station67)
@@ -45,6 +45,10 @@ const C = {
   door: 0x4a2a1c,
   panel: 0x3a2116,
 };
+
+/** (ground10) The strip between Fore Street's pavement and its parapet: this far under the wall's line (m), and its colour. */
+const VERGE = 0.12;
+const VERGE_HEX = 0x8a867e;
 
 /** Gull Britannia (kingswear2): the bus stop's pole on Fore Street's north-west kerb, east of the booking office (A). */
 export const BUS_STOP: readonly [number, number] = [50.2, 72.4];
@@ -338,8 +342,6 @@ export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, groun
   // on its formation (src/render/layout67/kingswearFormation.ts): coursed rubble of the local grey stone with a dressed
   // coping and a parapet (E: the wall is in the 1928 photographs; its masonry judged from the station's other walls).
   // Solid.
-  // Laid in courses, each stone its own shade of the one grey, so that the face reads as masonry from the platform and
-  // from the river: a skin over the body's face, two triangles a stone.
   // One flat quad (scene space: e, y, -n), its front towards `toward`.
   const quad = (q: readonly (readonly [number, number, number])[], toward: THREE.Vector3, hex: number) => {
     const v = q.map(([e, y, n]) => new THREE.Vector3(e, y, -n));
@@ -350,53 +352,46 @@ export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, groun
     kit.add(g, new THREE.Matrix4(), hex);
   };
   const UP = new THREE.Vector3(0, 1, 0);
-  // (the lead) A number in 0…1 from three whole numbers, the same every time; and a stone's shade from one: the wall's
-  // grey within a few parts in a hundred, one stone in ten a shade darker or paler.
-  const hash3 = (a: number, b: number, c: number): number => {
-    let h = (Math.imul(a + 1, 374761393) ^ Math.imul(b + 1, 668265263) ^ Math.imul(c + 1, 2147483647)) >>> 0;
-    h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
-    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-  };
-  const WALL_GREY = new THREE.Color(0x6e6861);
-  const stoneShade = (r: number): number => {
-    const odd = r < 0.05 ? 0.86 : r > 0.95 ? 1.12 : 1;
-    const k = (0.95 + 0.1 * ((r * 7919) % 1)) * odd;
-    return new THREE.Color(WALL_GREY.r * k, WALL_GREY.g * k, WALL_GREY.b * (k - 0.01)).getHex();
-  };
-  for (const [i, w] of retainingWall(features.lines, ground).entries()) {
-    // (the lead) The body, the fill and the parapet in the wall's one grey, a shade apart from piece to piece.
-    const shade = stoneShade(0.2 + 0.6 * hash3(i, 0, 99));
-    const band = (d0: number, d1: number, y0: number, y1: number, hex: number) => {
+  // (ground10, B-11) The wall climbs Fore Street in one line: every piece's top, its string course and its parapet's
+  // coping rake from its one end's height to its other's, which is the next piece's (./kingswearFormation.ts rakeOf).
+  // Its stones are the kit's own (KIT_FACE.block on the wall, .rubble on both faces of the parapet): the
+  // skin of coloured quads it had before stopped at the string course and cost 6,000 triangles. The pieces meet, so
+  // only the wall's two ends have an end face.
+  const WALL_GREY = 0x7a746b;
+  const COPING = 0x9a958b;
+  const plain = kit.surface;
+  for (const w of retainingWall(features.lines, ground, street)) {
+    const [h0, h1] = w.rake;
+    /** A band of the wall from d0 to d1 (m right of the road), its foot and its top each given at the piece's two ends. */
+    const band = (d0: number, d1: number, lo: readonly [number, number], hi: readonly [number, number], hex: number, surface: number, top = true, backFace = surface) => {
       const [p0, p1] = w.at(d0);
       const [q0, q1] = w.at(d1);
-      kit.add(prismOf([p0, p1, q1, q0], y0, y1), new THREE.Matrix4(), hex);
+      const river = new THREE.Vector3(p0[0] - q0[0], 0, -(p0[1] - q0[1]));
+      const back = river.clone().negate();
+      const down = new THREE.Vector3(p0[0] - p1[0], 0, -(p0[1] - p1[1]));
+      kit.surface = surface;
+      quad([[p0[0], lo[0], p0[1]], [p1[0], lo[1], p1[1]], [p1[0], hi[1], p1[1]], [p0[0], hi[0], p0[1]]], river, hex);
+      kit.surface = backFace;
+      quad([[q0[0], lo[0], q0[1]], [q1[0], lo[1], q1[1]], [q1[0], hi[1], q1[1]], [q0[0], hi[0], q0[1]]], back, hex);
+      kit.surface = surface;
+      if (w.first) quad([[p0[0], lo[0], p0[1]], [q0[0], lo[0], q0[1]], [q0[0], hi[0], q0[1]], [p0[0], hi[0], p0[1]]], down, hex);
+      if (w.last) quad([[p1[0], lo[1], p1[1]], [q1[0], lo[1], q1[1]], [q1[0], hi[1], q1[1]], [p1[0], hi[1], p1[1]]], down.negate(), hex);
+      if (top) quad([[p0[0], hi[0], p0[1]], [p1[0], hi[1], p1[1]], [q1[0], hi[1], q1[1]], [q0[0], hi[0], q0[1]]], UP, hex);
+      kit.surface = plain;
     };
-    const y0 = FORMATION_ODN + 1.1;
-    const y1 = w.top - 0.12;
-    band(WALL.face, WALL.face + WALL.back, FORMATION_ODN - 0.5, y1, shade);
-    const [s0, s1] = w.at(WALL.face - 0.015);
-    const [i0] = w.at(WALL.face + 1);
-    const out = new THREE.Vector3(s0[0] - i0[0], 0, -(s0[1] - i0[1]));
-    // Gull Britannia (the lead): stones a mason could lift. The first skin's were 0.7 m by 2 m in six plain shades, and
-    // from the platform the wall read as a patchwork of panels. Courses about a foot high, two or three stones to a
-    // piece, the joints broken from course to course, in shades of one stone with the odd darker or paler one.
-    const courses = Math.max(1, Math.round((y1 - y0) / 0.32));
-    for (let c = 0; c < courses; c++) {
-      const ya = y0 + ((y1 - y0) * c) / courses;
-      const yb = y0 + ((y1 - y0) * (c + 1)) / courses;
-      const r0 = hash3(i, c, 0);
-      const cuts = (i + c) % 2 === 0 ? [0, 0.3 + 0.1 * r0, 0.64 + 0.1 * hash3(i, c, 1), 1] : [0, 0.44 + 0.14 * r0, 1];
-      for (let k = 0; k + 1 < cuts.length; k++) {
-        const pa = [s0[0] + (s1[0] - s0[0]) * cuts[k]!, s0[1] + (s1[1] - s0[1]) * cuts[k]!] as const;
-        const pb = [s0[0] + (s1[0] - s0[0]) * cuts[k + 1]!, s0[1] + (s1[1] - s0[1]) * cuts[k + 1]!] as const;
-        quad([[pa[0], ya, pa[1]], [pb[0], ya, pb[1]], [pb[0], yb, pb[1]], [pa[0], yb, pa[1]]], out, stoneShade(hash3(i, c, k + 2)));
-      }
-    }
-    // The fill behind, under the street's edge (./kingswearFormation.ts WALL): only its top is drawn (it is under the
-    // street or the bank), in tiles 0.55 m across and 1 m along, each just under the street at its middle (the street
-    // steps at its kerbs).
+    const rake = (dh: number): [number, number] => [h0 + dh, h1 + dh];
+    const level = (h: number): [number, number] => [h, h];
+    const foot = level(FORMATION_ODN - 0.5);
+    // (Its back is seen only as a kerb's height along the road's edge.)
+    band(WALL.face, WALL.face + WALL.back, foot, rake(-VERGE), WALL_GREY, KIT_FACE.block, false, KIT_FACE.plain);
+    // The verge between the parapet and the pavement, and the fill behind, under the street's edge
+    // (./kingswearFormation.ts WALL): only its top is drawn, in tiles 0.55 m across and 1 m along, each following the
+    // rake and just under the street at its middle (the street steps at its kerbs).
+    kit.surface = KIT_FACE.paving;
+    const [p0, p1] = w.at(WALL.face + 0.2);
     const [f0, f1] = w.at(WALL.face + WALL.back - 0.1);
     const [g0, g1] = w.at(WALL.face + WALL.back + WALL.fill);
+    quad([[p0[0], h0 - VERGE, p0[1]], [p1[0], h1 - VERGE, p1[1]], [f1[0], h1 - VERGE, f1[1]], [f0[0], h0 - VERGE, f0[1]]], UP, VERGE_HEX);
     const lerp = (u: readonly number[], v: readonly number[], t: number): [number, number] => [u[0]! + (v[0]! - u[0]!) * t, u[1]! + (v[1]! - u[1]!) * t];
     const across = Math.round((WALL.fill + 0.1) / 0.55);
     for (let x = 0; x < across; x++) {
@@ -406,17 +401,20 @@ export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, groun
         const b0 = lerp(lerp(f0, g0, (x + 1) / across), lerp(f1, g1, (x + 1) / across), t0);
         const b1 = lerp(lerp(f0, g0, (x + 1) / across), lerp(f1, g1, (x + 1) / across), t1);
         const mid = lerp(lerp(a0, a1, 0.5), lerp(b0, b1, 0.5), 0.5);
+        const line = h0 + ((h1 - h0) * (t0 + t1)) / 2;
         const h = street?.(mid[0], mid[1]);
-        const topH = h === undefined ? w.top - 0.3 : Math.min(w.top - 0.12, h - 0.04);
-        quad([[a0[0], topH, a0[1]], [a1[0], topH, a1[1]], [b1[0], topH, b1[1]], [b0[0], topH, b0[1]]], UP, shade);
+        const sink = h === undefined ? VERGE + 0.04 : Math.max(VERGE, line - h + 0.04);
+        const [ha, hb] = [h0 + (h1 - h0) * t0 - sink, h0 + (h1 - h0) * t1 - sink];
+        quad([[a0[0], ha, a0[1]], [a1[0], hb, a1[1]], [b1[0], hb, b1[1]], [b0[0], ha, b0[1]]], UP, VERGE_HEX);
       }
     }
-    // A footing course, proud of the face, and the coping.
-    band(WALL.face - 0.35, WALL.face + 0.1, FORMATION_ODN - 0.5, y0, 0x5f5953);
-    band(WALL.face - 0.12, WALL.face + 0.45, w.top - 0.14, w.top + 0.06, 0x9a958b);
+    kit.surface = plain;
+    // A footing course, proud of the face, and the string course.
+    band(WALL.face - 0.35, WALL.face + 0.1, foot, level(FORMATION_ODN + 1.1), 0x6a645c, KIT_FACE.block);
+    band(WALL.face - 0.12, WALL.face + 0.45, rake(-0.14), rake(0.06), COPING, KIT_FACE.plain);
     // A parapet along the street's edge, 1 m high, coped.
-    band(WALL.face + 0.02, WALL.face + 0.38, w.top, w.top + 0.95, shade);
-    band(WALL.face - 0.04, WALL.face + 0.44, w.top + 0.95, w.top + 1.07, 0x9a958b);
+    band(WALL.face + 0.02, WALL.face + 0.38, rake(0), rake(0.95), WALL_GREY, KIT_FACE.rubble, false);
+    band(WALL.face - 0.04, WALL.face + 0.44, rake(0.95), rake(1.07), COPING, KIT_FACE.plain);
   }
   // Gull Britannia (kingswear): the signal box where the 25-inch sheet puts it, the footbridge, the signals, the
   // platform's furniture (./kingswearYard.ts).
