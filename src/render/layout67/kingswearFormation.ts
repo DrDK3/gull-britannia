@@ -153,17 +153,66 @@ export function layKingswearFormation(grid: { e0: number; n0: number; cell: numb
   return lowered;
 }
 
+/** A piece of the retaining wall, 2 m of platform 2's road long. */
+export interface WallPiece {
+  /** The face's two ends, and the back's. */
+  a: Pt;
+  b: Pt;
+  ab: Pt;
+  bb: Pt;
+  /** The top at the piece's middle (m ODN), and at its two ends: one line with the pieces before and after it. */
+  top: number;
+  rake: [number, number];
+  /** Metres along platform 2's road, and whether the wall begins or ends with this piece. */
+  s: number;
+  first: boolean;
+  last: boolean;
+  /** The piece's ends `d` m right of the road's line, stood back behind the back siding where it runs under the bank. */
+  at: (d: number) => [Pt, Pt];
+}
+
+/** The wall's top is one raking line: the bank's level taken over this far each way (m), a nearer reading counting more. */
+const RAKE_REACH = 5;
+
 /**
- * The retaining wall behind platform 2's road: pieces 2 m long along the road (`s` m from its start), each with its
- * face's two ends, its back's two ends, its top (m ODN: the bank's own level behind the cut, read where the cut does not
- * reach), and `at(d)`: the piece's ends `d` m right of the road's line, stood back behind the back siding where it
- * runs under the bank. Only where the bank stands over the formation (by 1.2 m and more).
+ * The heights of a run's joints (one more than its pieces) from each piece's own level: smoothed over RAKE_REACH, and
+ * nowhere under the pavement beside the wall (`floor`, undefined where none is drawn).
  */
-export function retainingWall(lines: readonly MapLine[], ground: (e: number, n: number) => number): { a: Pt; b: Pt; ab: Pt; bb: Pt; top: number; s: number; at: (d: number) => [Pt, Pt] }[] {
+export function rakeOf(tops: readonly number[], floor: (joint: number) => number | undefined): number[] {
+  const n = tops.length;
+  const raw = Array.from({ length: n + 1 }, (_, j) => {
+    // At the run's two ends the line goes on at the slope it had.
+    if (j === 0) return tops[0]! * 1.5 - (tops[1] ?? tops[0]!) * 0.5;
+    if (j === n) return tops[n - 1]! * 1.5 - (tops[n - 2] ?? tops[n - 1]!) * 0.5;
+    return (tops[j - 1]! + tops[j]!) / 2;
+  });
+  const need = raw.map((h, j) => Math.max(h, floor(j) ?? -Infinity));
+  const out = need.map((_, j) => {
+    // As many joints each way as both sides have, so that an end is not drawn towards its neighbours.
+    const m = Math.min(Math.floor(RAKE_REACH / 2), j, n - j);
+    let sum = 0;
+    let w = 0;
+    for (let k = -m; k <= m; k++) {
+      const q = m + 1 - Math.abs(k);
+      sum += q * need[j + k]!;
+      w += q;
+    }
+    return sum / w;
+  });
+  return out.map((h, j) => Math.max(h, floor(j) ?? -Infinity));
+}
+
+/**
+ * The retaining wall behind platform 2's road: pieces 2 m long along the road, each with its face, its back and its top
+ * (the bank's own level behind the cut, read where the cut does not reach). Only where the bank stands over the formation
+ * (by 1.2 m and more). (ground10, B-11) The tops of a run are one raking line (`rakeOf`), never under the pavement
+ * beside the wall as drawn (`street`): each piece had its own level top, and the wall climbed Fore Street as a staircase.
+ */
+export function retainingWall(lines: readonly MapLine[], ground: (e: number, n: number) => number, street?: (e: number, n: number) => number | undefined): WallPiece[] {
   const road = platform2Road(lines);
   if (!road) return [];
   const L = lineLength(road);
-  const out: { a: Pt; b: Pt; ab: Pt; bb: Pt; top: number; s: number; at: (d: number) => [Pt, Pt] }[] = [];
+  const out: WallPiece[] = [];
   const shift = shiftAlong(lines, road);
   const bank = (s: number) => {
     let h = -Infinity;
@@ -172,6 +221,15 @@ export function retainingWall(lines: readonly MapLine[], ground: (e: number, n: 
       h = Math.max(h, ground(p.e, p.n));
     }
     return h;
+  };
+  // The pavement's edge at `s`: the first street met going out from the wall's face.
+  const pavement = (s: number): number | undefined => {
+    for (let d = WALL.face + 0.6; street && d <= WALL.face + WALL.back + WALL.fill; d += 0.4) {
+      const p = pointAt(road, s, d + shift(s));
+      const h = street(p.e, p.n);
+      if (h !== undefined) return h;
+    }
+    return undefined;
   };
   for (let s = 0; s + 2 <= Math.min(L, BANK_END); s += 2) {
     const top = Math.max(bank(s), bank(s + 2));
@@ -185,7 +243,19 @@ export function retainingWall(lines: readonly MapLine[], ground: (e: number, n: 
     };
     const [a, b] = at(WALL.face);
     const [ab, bb] = at(WALL.face + WALL.back);
-    out.push({ a, b, ab, bb, top: top + 0.15, s, at });
+    out.push({ a, b, ab, bb, top: top + 0.15, rake: [top + 0.15, top + 0.15], s, first: out[out.length - 1]?.s !== s - 2, last: true, at });
+    if (out.length > 1 && !out[out.length - 1]!.first) out[out.length - 2]!.last = false;
+  }
+  for (let i = 0; i < out.length; ) {
+    let j = i;
+    while (!out[j]!.last) j++;
+    const run = out.slice(i, j + 1);
+    const line = rakeOf(run.map((w) => w.top), (k) => pavement(run[0]!.s + 2 * k));
+    run.forEach((w, k) => {
+      w.rake = [line[k]!, line[k + 1]!];
+      w.top = (line[k]! + line[k + 1]!) / 2;
+    });
+    i = j + 1;
   }
   return out;
 }
