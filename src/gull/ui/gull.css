@@ -3064,6 +3064,41 @@ body.gb-hud-paper .gb-ruled {
   }
 }
 
+/*
+ * (review 10, B-24) At 960×540 a cabinet with second sittings was 38 px taller than its card, and the map credit's
+ * last line was cut in half at the foot. The card comes within 8 px of the top and the foot of the screen (16 px), a
+ * row with no second sitting is as low as it is with seven files (38 px, not 44: 12 px), a second sitting's button
+ * has no padding above and below, so its row is the file's own two lines (9 px), and the head and the foot are a
+ * little tighter (8 px).
+ */
+@media (max-height: 600px) and (min-width: 900px) {
+  .gb-overlay.gb-title {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .gb-title .gb-card.gb-menu {
+    max-height: calc(100vh - 16px);
+  }
+
+  .gb-title .gb-card.gb-menu:has(.gb-again) {
+    padding-bottom: 10px;
+  }
+
+  .gb-title .gb-card.gb-menu:has(.gb-again) .gb-h {
+    margin-top: 6px;
+  }
+
+  .gb-menu-files:has(> .gb-again) > button {
+    min-height: 38px;
+  }
+
+  .gb-menu-files > .gb-again > button {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+}
+
 .gb-again .gb-best {
   font-size: 1rem;
 }

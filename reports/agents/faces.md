@@ -10,7 +10,7 @@ Drawing only: nothing under `src/gull/game/` is touched, nobody stands anywhere 
 | 1. The street near to | The shirt front, tie, lapels, collars and pocket flaps are painted into the trunk's own triangles. A skull with sockets, brow, nose, lips and ears; hair is the skull's surface from a hairline; every hat is cut for that head (all of today's options are kept). The trunk's shoulder runs into the sleeve, whose cap is round about the joint, so no act opens it. Hands with a thumb, shoes with a heel, hems that are turned in. The rifle's sling follows the body. The middle shape is cut from the same sections; the far one (108 triangles) is unchanged |
 | 2. The named cast | The same kit: noses with a bridge, eyes in sockets, brows, a line of a mouth; straps, ribbons and boards lie on the cloth; sleeves meet their cuffs; piping, aprons and hems are clean edges |
 | 3. Lookouts, patrols, crews | Seen on their own ground: St Saviour's tower, Fairfax Place, the hill battery's two men answering as they do at the klaxon. Mended there: a stride brought the thigh through the tunic's hem, and the eyes of a dark face were white dots. **No patrol walks Duke Street** (`PATROL_BEATS`), so the nearest beat was used |
-| 4. Studio sheets | `studio.html?sheet=` `folk-looks`, `folk-walk`, `folk-answers`, `folk-seats`, `folk-faces`, `folk-far`, `cast-faces`, `cast`. The `folk:` subject is agent `critic10`'s, taken over as it was. `cast.html` and `wheels.html` needed no change: they draw the new bodies |
+| 4. Studio sheets | `studio.html?sheet=` `folk-looks`, `folk-walk`, `folk-answers`, `folk-seats`, `folk-faces`, `folk-far`, `cast-faces`, `cast`. The `folk:` subject is agent `critic10`'s, now on `main`. `cast.html` and `wheels.html` needed no change: they draw the new bodies |
 
 Two old faults mended on the way: a woman's bare thigh came through her skirt at every stride (it is now drawn as the
 skirt's cloth to the knee: D231), and in a deckchair her skirt stood up off her lap like a dish.
@@ -63,7 +63,10 @@ any one person is 59, in File 2's crowd on the Embankment; without that crowd, 2
 
 | View | Smooth before | Smooth now | Cap | Balanced before | Balanced now | Cap |
 | --- | --- | --- | --- | --- | --- | --- |
-BUDGETROWS
+| The town over its roofs (s05) | 398 / 3.54 M | 398 / 3.54 M | 435 / 3.65 M | 899 / 8.56 M | 899 / 8.56 M | 1000 / 8.80 M |
+| The Lower Ferry (s08) | 663 / 4.11 M | 663 / 4.12 M | 730 / 4.15 M | 1283 / 8.53 M | 1283 / 8.53 M | 1370 / 8.75 M |
+| File 1's opening | 562 / 4.03 M | 562 / 4.06 M | 595 / 4.20 M | 1550 / 11.33 M | 1550 / 11.39 M | 1750 / 11.65 M |
+| File 6's opening | 467 / 3.94 M | 467 / 4.01 M | 520 / 4.05 M | 1812 / 13.75 M | 1812 / 13.85 M | 1990 / 13.90 M |
 
 Draw calls are the same to the call in all eight. **File 6's opening is now the pinch on both presets.** No cap is raised.
 
