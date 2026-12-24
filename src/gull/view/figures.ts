@@ -1911,6 +1911,18 @@ export function poseFigure(pose: P, st: FigureState, f: FigurePose, look: Figure
       headPitch -= 0.22;
       break;
     }
+    case 'pour': {
+      // (castlefolk) A teapot at the waist, under a tap or over a mug, tipped a little and righted.
+      const tip = 0.5 + 0.5 * Math.sin(t * 1.7);
+      pose.rot('spine', -0.2, 0, 0);
+      arm(pose, 1, 0.5 + tip * 0.14, 0.12, 0.25);
+      fore(pose, 1, 0.72 + tip * 0.12);
+      hand(pose, 1, 0.1 - tip * 0.35);
+      arm(pose, 0, 0.42, 0.1, 0.3);
+      fore(pose, 0, 0.9 + tip * 0.08);
+      headPitch -= 0.34;
+      break;
+    }
     case 'phone': {
       // (castlefolk) Listening: the handset at his ear, his weight going from foot to foot, a drum of the fingers.
       arm(pose, 0, 0.53, 0.05, 0.34);

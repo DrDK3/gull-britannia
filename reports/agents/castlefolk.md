@@ -40,7 +40,7 @@ his first stay each is found). Times with no gull near:
   man does not set out through a gull in his way; one met on the way sends him back where he came from. Nobody is solid,
   so in no case can he hold a gull.
 - No alert, no guard, no HUD plate, no speech. The survey's station, the found file and its line are as they were.
-- **Drawing.** Eight new looks, four gestures (`polish`, `file`, `wind`, `phone`), a box file and a handset in the hand
+- **Drawing.** Eight new looks, five gestures (`polish`, `file`, `wind`, `pour`, `phone`), a box file and a handset in the hand
   (`Npc.held`), a telephone on the passage's wall. The bench is the game's own, solid as File 1's is, added by the mission.
 - The cast's one mesh is no longer sent to the card when nobody of it is within 320 m of the camera, so free flight
   over the town costs a little less than before.

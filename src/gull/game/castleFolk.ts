@@ -157,9 +157,9 @@ export const ROUNDS: readonly Round[] = [
     // The tea: from the samovar in the magazine, along the passage, and back for more.
     id: 'castle_tea', style: 'soldier', pace: 1.0, frame: 'battery', h: PASSAGES.floor, minds: 'shoo',
     stops: [
-      { way: [[4.0, 7.45], [-2.2, 7.4], [-2.2, 4.6], [-1.42, 3.6]], face: UP + 0.25, anim: 'stir', s: 7 },
+      { way: [[4.0, 7.45], [-2.2, 7.4], [-2.2, 4.6], [-1.42, 3.6]], face: UP + 0.25, anim: 'pour', s: 7 },
       { way: [[-2.2, 4.6], [-2.2, 7.4], [4.0, 7.45], [4.05, 7.9]], face: SEA, anim: 'idle', s: 5, right: -0.5 },
-      { way: [[4.6, 7.45], [6.9, 7.4]], face: UP - 0.5, anim: 'stir', s: 6 },
+      { way: [[4.6, 7.45], [6.9, 7.4]], face: UP - 0.5, anim: 'pour', s: 6 },
     ],
   },
   {
