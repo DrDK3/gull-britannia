@@ -396,7 +396,7 @@ function bustShape(): ShapeData {
  * The railway's three-wheeled tractor and its trailer (docs/1967/additions-street.md C2) in the yard behind Kingswear's goods
  * shed, on the river side: parcels, churns and pigeon baskets, and a platform barrow half unloaded.
  */
-export const LORRY: Place = { e: 29.5, n: 105, heading: rad(57) };
+export const LORRY: Place = { e: 27.5, n: 101.5, heading: rad(57) };
 export const MH = {
   cab: { half: 0.86, z0: -3.32, z1: -1.72, sill: 0.5, roof: 2.12 },
   wheel: { r: 0.36, w: 0.2 },
