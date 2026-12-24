@@ -11,7 +11,7 @@ module.exports = ({ lying, nearest }) => {
     seen.add(r.words);
     const [e, n, h] = r.at;
     const d = Math.min(24, Math.max(1.1, r.field[0] * 0.62, r.field[1] * 1.15));
-    V[`b_${r.words.toLowerCase().replace(/[^a-z0-9а-яё]+/g, '_').slice(0, 24)}`] = { cam: [[e + r.out[0] * d, n + r.out[1] * d, h + d * 0.05], [e, n, h]] };
+    V[`b_${r.words.toLowerCase().replace(/[^a-z0-9а-яё]+/g, '_').slice(0, 24)}`] = { cam: [[e + r.out[0] * d, n + r.out[1] * d, h + d * 0.05 + (r.out[2] > 0.5 ? d : 0)], [e, n, h]] };
   });
   const L = (name, eye, at) => ({ thing: () => lying(name), eye, at });
   const M = (drv, kind, id, eye, at) => ({ mover: [drv, kind, id].filter((x) => x !== undefined), eye, at });
@@ -19,7 +19,7 @@ module.exports = ({ lying, nearest }) => {
     v_bus_front: M('road', 'bus', undefined, [8.5, 1.2, 2.6], [3.5, 0, 2.2]),
     v_bus_side: M('road', 'bus', undefined, [0, 7, 2.2], [0, 0, 1.7]),
     v_bus_tail: M('road', 'bus', undefined, [-9, 1.5, 2.2], [-3, 0, 1.4]),
-    v_van: M('road', 'van', undefined, [1.5, 4.6, 1.9], [-0.4, 0, 1]),
+    v_van: M('road', 'car', 'bedford', [1.5, 4.6, 1.9], [-0.4, 0, 1]),
     v_tank: M('garrison', 'tank', undefined, [0.5, 6, 2.6], [0, 0, 1.7]),
     v_tank_port: M('garrison', 'tank', undefined, [0.5, -6, 2.6], [0, 0, 1.7]),
     v_car: { thing: () => nearest('cars', -331, 372), eye: [4.2, 1.4, 1.2], at: [1.5, 0, 0.5] },

@@ -38,13 +38,28 @@ tenth larger; 8 per cent of the capitals' height clear all round; nothing cut; u
 | Market's inspection notice, BRITISH RAILWAYS, bus stop, platform 1 and 2 | Hung in the air, up to 12.6 cm off | A backing or a bracket to the wall |
 | Museum board, H.M. CUSTOMS AND EXCISE, 1739, tobacco plate, signal-box boards | Across a pier, an overlight, a sill; 6 cm off | Set in the blank band, or closed up |
 | Dartmouth Yacht Club | 8 cm off the wall | 4 cm |
-| Three posters | A gull standing on the words (FEED GULLS, Report all sightings to), its bill off the paper; ПОЗОР cut by its band; TEA BREAKS across the Premier's sleeve | The gull sized to its own gap (`gullPlace`); the band deeper; three rows |
+| Four posters | A gull standing on the words (FEED GULLS, Report all sightings to), its bill off the paper; ПОЗОР cut by its band; TEA BREAKS across the Premier's sleeve | The gull sized to its own gap (`gullPlace`); the band deeper; three rows |
 | Bills with Russian smaller than the English | Feed, curfew, gulls only, the two cinema bills | Russian on two rows and as large |
-| Ultra (the lead's finding) | see 4 | see 4 |
+| Red and white boards, the cinema's hoarding | Long lines run on to the stripes and the picture | Letters keep inside the border (`borderOf`) |
+| Kingswear's platform numbers | A pier of the canopy straight before the 1 | Hung half way between two piers |
+| The Steam Packet's blackboard | Its head through the window sill, across TRAIN | Stood 14 cm further out |
+| Dark names on white, on Ultra | Gone to a faint grey | See 4 |
 
 ## 4. Ultra
 
-ULTRA_TEXT
+Pictures: `docs/screenshots/signs/ultra.jpg` (the paddle box on Balanced and Ultra, before and after). The lead's cause
+holds: Ultra tones after its samples are joined, so it is the **edge** of a dark stroke on white that goes pale. It
+therefore touches what has an edge in the picture, and not what is painted, ground and all, on one opaque canvas: the
+castle's notice, the tea ration bill, the lost carbon bill, the museum's board and a shop's fascia were
+as dark on Ultra as on Balanced before any change. Two kinds were touched:
+
+- **Names built of strokes** (the paddle steamers): `painted` (`shipwright.ts`) gives a dark colour a brush half as thick
+  again. Light names keep theirs.
+- **Names laid on by their alpha** (the river boats, the Royal Castle, the Lower Ferry's float): their material is
+  `trueInk` (`lettering.ts`), which on Ultra alone makes a dark letter's half-covered edge cover more. The other presets
+  compile without it.
+
+I left the pipeline's order alone: toning before the samples are joined would change every edge in the picture.
 
 ## 5. Words
 
@@ -67,9 +82,13 @@ in the pictures. Exceptions with their reasons are in the test (`LEAVE_TOWN`, `K
 
 - **To the ships' agent** (its files, not touched, except the dark brush in `painted`, `shipwright.ts`): the floating
   bridge's toll board HIGHER FERRY / CARS 3/- is squeezed to 0.47 and her name board stretched to 1.26
-  (`src/gull/view/m5props.ts`: give `letter()` the plate's `aspect`, as `m4props.ts` does); the cruiser's 412 stands 13 cm and ПРОТОКОЛ 21 cm
+  (`src/gull/view/m5props.ts`: give `letter()` the plate's `aspect`, as `m4props.ts` does). The name on her paddle boxes is faint at 17 m on
+  every preset, and the end bars of the fan run into its F and its 7; the cruiser's 412 stands 13 cm and ПРОТОКОЛ 21 cm
   off her flare (`cruiser1967.ts`: lay each in courses, as `pennant()` in `patrol1967.ts`).
 - NORAGH PHILIP of NOSS (`src/render/traffic.ts`) is a real boat's name, but she is not drawn in 1967.
+- One fish and chip board in an alley off a slope has a bottom corner of its frame in the ground; its words are clear.
+- One greengrocer under a jettied front has its fascia behind the jetty's beam: the name is there and not seen. To show
+  it the fascia would have to drop into the window.
 - At 2.5 m the smallest lines of the orders are under 5 px. They are small print, and Settings has no part in it.
 
 ## 8. For the owner
