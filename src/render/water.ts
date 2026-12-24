@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { WATER_MASK_ORDER } from './squibModel';
+import { TONE } from '../gull/view/finish'; // Gull Britannia: the display's curve (toDisplay, fromDisplay below)
 
 /**
  * The sea surface, driven by the modelled sea state (src/sim/env/seaState.ts): significant height, peak
@@ -49,6 +50,65 @@ export const RUFFLE = { still: 0.0006, perMs: 0.0046, most: 0.22, rough: 0.6, ti
 
 /** A number as GLSL writes a float (`3` is an int there, and `3 * x` does not compile). */
 const glf = (x: number): string => (Number.isInteger(x) ? x.toFixed(1) : String(x));
+
+/**
+ * Gull Britannia (the lead, 24 Dec 2026): the surface's colours are chosen for the display, and it tones its sky and
+ * its mirror itself before it mixes them in. Drawn straight to the screen that is right. Drawn into a picture that is
+ * toned afterwards (Ultra's finishing pass, src/render/post.ts) the curve was laid over the water a second time and its
+ * sky and its mirror went in as raw light: on Ultra alone the river was a bright, glossy blue, half as contrasty again
+ * and twice as restless as on Balanced. So the curve (src/gull/view/finish.ts) is here as the water's own, and into
+ * such a picture the colour is written through its inverse: the finishing pass then gives back the colour meant.
+ * three.js's ACES matrices (tonemapping_pars_fragment), by columns as GLSL writes them.
+ */
+type M3 = readonly [readonly [number, number, number], readonly [number, number, number], readonly [number, number, number]];
+const ACES_IN: M3 = [[0.59719, 0.076, 0.0284], [0.35458, 0.90834, 0.13383], [0.04823, 0.01566, 0.83777]];
+const ACES_OUT: M3 = [[1.60475, -0.10208, -0.00327], [-0.53108, 1.10813, -0.07276], [-0.07367, -0.00605, 1.07602]];
+/** The inverse of a 3 × 3 matrix (by columns in, by columns out: the transpose's inverse is the inverse's transpose). */
+function inverse3(m: M3): M3 {
+  const [[a, b, c], [d, e, f], [g, h, i]] = m;
+  const A = e * i - f * h;
+  const B = f * g - d * i;
+  const C = d * h - e * g;
+  const k = 1 / (a * A + b * B + c * C);
+  return [[A * k, (c * h - b * i) * k, (b * f - c * e) * k], [B * k, (a * i - c * g) * k, (c * d - a * f) * k], [C * k, (b * g - a * h) * k, (a * e - b * d) * k]];
+}
+const ACES_IN_INV = inverse3(ACES_IN);
+const ACES_OUT_INV = inverse3(ACES_OUT);
+/** The curve's top is TONE.A: nothing brighter than this much under it is asked back through the inverse. */
+const TONE_TOP = TONE.A - 0.02;
+const mul3 = (m: M3, v: readonly number[]): [number, number, number] => [0, 1, 2].map((r) => m[0][r]! * v[0]! + m[1][r]! * v[1]! + m[2][r]! * v[2]!) as [number, number, number];
+const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
+
+/** Linear light to the display, as the renderer's curve does it (no grade). The shader's `toDisplay` is this. */
+export function toDisplay(c: readonly number[], exposure: number): [number, number, number] {
+  const v = mul3(ACES_IN, c.map((x) => (x * exposure) / 0.6)).map((x) => Math.max(x, 0));
+  return mul3(ACES_OUT, v.map((x) => (x * (TONE.A * x + TONE.B)) / (x * (x + TONE.D) + TONE.E))).map(clamp01) as [number, number, number];
+}
+
+/** A display colour as the light that the renderer's curve turns into it. The shader's `fromDisplay` is this. */
+export function fromDisplay(y: readonly number[], exposure: number): [number, number, number] {
+  const u = mul3(ACES_OUT_INV, y.map(clamp01)).map((x) => Math.min(TONE_TOP, Math.max(0, x)));
+  const v = u.map((x) => {
+    const b = TONE.B - x * TONE.D;
+    return (-b + Math.sqrt(b * b + 4 * (TONE.A - x) * x * TONE.E)) / (2 * (TONE.A - x));
+  });
+  return mul3(ACES_IN_INV, v).map((x) => (x * 0.6) / exposure) as [number, number, number];
+}
+
+const glm = (m: M3): string => `mat3(${m.map((c) => `vec3(${c.map((x) => x.toFixed(6)).join(', ')})`).join(', ')})`;
+const TONE_GLSL = /* glsl */ `
+vec3 toDisplay(vec3 c) {
+  vec3 v = max(${glm(ACES_IN)} * (c * (uExposure / 0.6)), 0.0);
+  v = v * (${glf(TONE.A)} * v + ${glf(TONE.B)}) / (v * (v + ${glf(TONE.D)}) + ${glf(TONE.E)});
+  return clamp(${glm(ACES_OUT)} * v, 0.0, 1.0);
+}
+vec3 fromDisplay(vec3 y) {
+  vec3 u = clamp(${glm(ACES_OUT_INV)} * clamp(y, 0.0, 1.0), 0.0, ${glf(TONE_TOP)});
+  vec3 b = ${glf(TONE.B)} - u * ${glf(TONE.D)};
+  vec3 v = (-b + sqrt(b * b + 4.0 * (${glf(TONE.A)} - u) * u * ${glf(TONE.E)})) / (2.0 * (${glf(TONE.A)} - u));
+  return ${glm(ACES_IN_INV)} * v * (0.6 / uExposure);
+}
+`;
 
 /** Gull Britannia: compass directions in the skyline the water reflects (setSkyline). */
 export const SKYLINE_N = 64;
@@ -182,6 +242,7 @@ uniform float uSkylineOn;
 uniform vec3 uLandWood;
 uniform vec3 uLandTown;
 uniform float uNight;
+uniform float uExposure;     // Gull Britannia: the renderer's exposure (setExposure), for toDisplay and fromDisplay
 // Round 2: the moon's glitter path (File 6): its direction and strength (0 = none).
 uniform vec3 uMoonDir;
 uniform float uMoon;
@@ -251,6 +312,7 @@ vec2 ripples(vec2 xz, vec2 dx, vec2 dy, float strength, float footK, out float l
   return g;
 }
 
+${TONE_GLSL}
 vec3 skyLight(vec3 r, float rough) {
   // A ray reflected downwards off a steep facet meets another wave and then the sky: fold it up.
   r.y = abs(r.y);
@@ -264,6 +326,8 @@ vec3 skyLight(vec3 r, float rough) {
   env = ACESFilmicToneMapping(env); // Gull Britannia: the grade is applied once, at the end
   #elif defined(TONE_MAPPING)
   env = toneMapping(env);
+  #else
+  env = toDisplay(env); // Gull Britannia: into a picture toned afterwards (TONE_GLSL)
   #endif
   // The sky's own colours (golden at sunset, pale at the horizon) tempered by the water's usual sky tones, so
   // the ripples' tilt does not flash between white and blue; under cloud (drawn by its own dome, not in the
@@ -644,6 +708,8 @@ void main() {
     mirror = ACESFilmicToneMapping(mirror);
     #elif defined(TONE_MAPPING)
     mirror = toneMapping(mirror);
+    #else
+    mirror = toDisplay(mirror); // Gull Britannia: into a picture toned afterwards (TONE_GLSL)
     #endif
     // Gull Britannia (the lead, 24 Dec 2026): the picture is never the whole of what the surface shows: ruffled water
     // gives the sky's light back instead, so the mirror lives in the slicks and between the cat's-paws.
@@ -824,6 +890,9 @@ void main() {
   #if defined(PERIOD_GRADE) && defined(TONE_MAPPING)
   gl_FragColor.rgb = periodGrade(gl_FragColor.rgb); // Gull Britannia: the period colour (src/gull/view/finish.ts)
   #endif
+  #ifndef TONE_MAPPING
+  gl_FragColor.rgb = fromDisplay(gl_FragColor.rgb); // Gull Britannia: the finishing pass tones it, and grades it (TONE_GLSL)
+  #endif
   #include <colorspace_fragment>
 }
 `;
@@ -973,6 +1042,7 @@ export class Water {
         uLandWood: { value: new THREE.Color(0.022, 0.05, 0.024) },
         uLandTown: { value: new THREE.Color(0.17, 0.16, 0.14) },
         uNight: { value: 0 },
+        uExposure: { value: 0.9 },
         uMoonDir: { value: new THREE.Vector3(0, 1, 0) },
         uMoon: { value: 0 },
         uWakeA: { value: Array.from({ length: N_WAKE }, () => new THREE.Vector4()) },
@@ -1205,6 +1275,11 @@ export class Water {
   /** Gull Britannia (agent water): how dark it is for the shore's lit windows in the water (0 day … 1 night). */
   setNight(night: number): void {
     this.material.uniforms.uNight!.value = night;
+  }
+
+  /** Gull Britannia: the renderer's exposure, for a picture that is toned afterwards (toDisplay, fromDisplay). */
+  setExposure(exposure: number): void {
+    this.material.uniforms.uExposure!.value = exposure;
   }
 
   /**
