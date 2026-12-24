@@ -16,6 +16,7 @@
 import * as THREE from 'three';
 import { DartScene, buildingCover } from '../../src/render/dart';
 import { landmarkFor, notABuilding } from '../../src/render/landmarks';
+import { withKingswearHall } from '../../src/render/landmarks67/kingswearHall'; // handoff: (hall)
 import { TOWNS } from '../../src/render/population';
 import { BUILDINGS_1967, kingswearParts } from '../../src/render/layout67/plan'; // handoff: (kingswear5) kingswearParts
 import { SANDQUAY_BUILDINGS } from '../../src/render/sandquay67/plan';
@@ -186,7 +187,15 @@ export function buildTown(Scene: { prototype: object } = DartScene): Built {
       for (const p of parts) jobs.push({ ring: ccw(p.r as [number, number][]), num, town: inTown(ce, cn) && !landmarkFor(b.r) });
       return;
     }
-    const terrace = b.r.length >= 4 ? scene.terraceOf.call(fake, b, num, streetSurfaces, given) : undefined;
+    // handoff: (hall) the west end of Fore Street's row at Kingswear is the parish's hall (src/render/landmarks67/kingswearHall.ts).
+    const rule = b.r.length >= 4 ? scene.terraceOf.call(fake, b, num, streetSurfaces, given) : undefined;
+    const hall = rule && withKingswearHall(num, rule, t.groundAt);
+    if (hall) {
+      for (const h of hall.terrace.houses.slice(0, -1)) jobs.push({ ring: ccw(h.ring), num: h.k, town: inTown(ce, cn) });
+      for (const x of hall.blocks) jobs.push({ ring: ccw(x.ring), num, town: false });
+      return;
+    }
+    const terrace = rule;
     if (terrace) for (const h of terrace.houses) jobs.push({ ring: ccw(h.ring), num: h.k, town: inTown(ce, cn) });
     else jobs.push({ ring: ccw(b.r), num, town: inTown(ce, cn) && !landmarkFor(b.r) });
   });

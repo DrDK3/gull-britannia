@@ -13,7 +13,7 @@ import { FreeFlight } from '../../src/gull/game/free';
 import { Mode } from '../../src/gull/game/gull';
 import type { Item } from '../../src/gull/game/items';
 import { ItemState } from '../../src/gull/game/items';
-import { JET_POLICY, JET_TYPES, Jets, NO_JETS_WHY, PASS_H, PASS_SPEED, ROLL_RATE, RiverTrack, SAFE_LOW, STRIKE_PAD, WARN_S, WASH_Y, WASH_Z, bankFor, type JetEvent } from '../../src/gull/game/jets';
+import { JET_POLICY, JET_SHAPES, JET_TYPES, JETS_MOST, Jets, LATE_M, LIFT_MOST, LINE_HALF, NO_JETS_WHY, PASS_H, PASS_SPEED, ROLL_RATE, RiverTrack, SAFE_LOW, STRIKE_PAD, WARN_S, WASH_Y, WASH_Z, SEA_PATH, STEP_BACK, STEP_DOWN, STEP_UP, bankFor, type JetEvent, type JetFrom } from '../../src/gull/game/jets';
 import type { MoverContext, MoverEvent } from '../../src/gull/game/movers';
 import { v3, type V3, type World } from '../../src/gull/game/world';
 import { decodeGridPlanes } from '../../src/sim/geo/pack';
@@ -22,6 +22,8 @@ import { realTown } from './realtown';
 import { MAST_CEILING_ODN } from '../../src/gull/game/fleet67'; // handoff: (afloat2)
 
 const track = new RiverTrack();
+const seaTrack = new RiverTrack(SEA_PATH, 'sea');
+const WAYS: [JetFrom, RiverTrack][] = [['river', track], ['sea', seaTrack]];
 
 /** A driver on its own, stepped for `seconds` with the mission's say-so, and what it said. */
 function runDriver(file: string, seed: number, seconds: number, allowed = true): { jets: Jets; events: MoverEvent[]; warns: number[] } {
@@ -57,18 +59,17 @@ const terrain = (() => {
   };
 })();
 
-/** Every way a flight can be made up at its extremes: the flight's lateral and lift, and each slot's furthest out. */
-const EXTREMES = (() => {
-  const out: { lateral: number; lift: number }[] = [];
-  for (const lateral of [-28, 0, 28]) for (const lift of [0, 8]) out.push({ lateral, lift });
-  return out;
-})();
-const SLOTS = [
-  { type: JET_TYPES.su7, back: 0, right: 0, up: 0 },
-  { type: JET_TYPES.su7, back: 65, right: 26, up: -3 },
-  { type: JET_TYPES.mig17, back: 90, right: -30, up: -4 },
-  { type: JET_TYPES.mig17, back: 70, right: -22, up: -2 },
-];
+/**
+ * (jets5) Every place an aircraft of any flight can have, at its extremes: how far off the river's middle (LINE_HALF, whatever
+ * the shape), the lowest and the highest it can be, the foremost and the last. The test of the formations below holds
+ * every flight drawn to these.
+ */
+const EXTREMES = [{ lateral: 0, lift: 0 }, { lateral: 0, lift: LIFT_MOST }];
+const LAST = Math.max(...JET_SHAPES.flatMap((x) => x.wings.map((w) => w[0]))) * STEP_BACK[1] + 3 * LATE_M[1];
+const SLOTS = [-LINE_HALF, -40, -20, 0, 20, 40, LINE_HALF].flatMap((right) => [
+  { type: JET_TYPES.su7, back: 0, right, up: -STEP_DOWN[1] },
+  { type: JET_TYPES.mig17, back: LAST, right, up: STEP_UP[1] },
+]);
 
 describe('the Air Regiment’s low passes: the schedule', () => {
   it('the same seed gives the same passes; another seed, others', () => {
@@ -94,21 +95,67 @@ describe('the Air Regiment’s low passes: the schedule', () => {
     expect(new Set(first.map((t) => Math.round(t / 10))).size).toBeGreaterThan(6);
   });
 
-  it('comes singly, in pairs and in threes with one out of place; the wingman always late and low', () => {
-    const sizes = new Set<number>();
-    for (let seed = 1; seed <= 30; seed++) {
-      for (const f of runDriver('free', seed * 7919, 700).jets.flights) {
-        sizes.add(f.aircraft.length);
-        const [lead, wing, odd] = f.aircraft;
-        if (wing) {
-          expect(wing.type).toBe(lead!.type);
-          expect(wing.back).toBeGreaterThan(44);
-          expect(wing.up).toBeLessThan(0);
-        }
-        if (odd) expect(odd.type).not.toBe(lead!.type);
+  /** A hundred sorties' passes of a file. */
+  const flightsOf = (file: string, sorties = 60) => {
+    const jets = new Jets(track, seaTrack);
+    return Array.from({ length: sorties }, (_, i) => {
+      jets.reset(file, (i + 1) * 7919);
+      return Array.from({ length: 4 }, (_, k) => jets.begin({ t: k * 200, emit: () => undefined }));
+    });
+  };
+
+  it('(jets5) comes one to five at a time, in every shape there is, never the shape of the pass before', () => {
+    const sizes = new Map<number, number>();
+    const shapes = new Set<string>();
+    for (const sortie of flightsOf('free', 100)) {
+      sortie.forEach((f, i) => {
+        sizes.set(f.aircraft.length, (sizes.get(f.aircraft.length) ?? 0) + 1);
+        shapes.add(f.shape);
+        // (One aircraft is one aircraft: it has no other shape.)
+        if (i && f.aircraft.length > 1) expect(f.shape).not.toBe(sortie[i - 1]!.shape);
+      });
+    }
+    expect([...sizes.keys()].sort()).toEqual([1, 2, 3, 4, 5]);
+    expect(sizes.get(5)! / 400).toBeGreaterThan(0.1);
+    expect([...shapes].sort()).toEqual(JET_SHAPES.map((x) => x.id).sort());
+    // Two flights of one shape are not two copies: the spacing, the line, the lateness and the hand are drawn again.
+    const five = flightsOf('free', 100).flat().filter((f) => f.shape === 'vic of five');
+    expect(five.length).toBeGreaterThan(5);
+    expect(new Set(five.map((f) => f.aircraft.map((a) => a.back.toFixed(0)).join())).size).toBe(five.length);
+  });
+
+  it('(jets5) keeps every aircraft of every flight inside the lane the track’s test flies, clear of the others, its wingmen late', () => {
+    for (const file of ['m1', 'm3', 'm4', 'free']) {
+      for (const f of flightsOf(file).flat()) {
+        f.aircraft.forEach((a, i) => {
+          expect(Math.abs(f.lateral + a.right), `${f.shape} of ${file}`).toBeLessThanOrEqual(LINE_HALF + 1e-6);
+          expect(a.up).toBeGreaterThanOrEqual(-STEP_DOWN[1]);
+          expect(a.up).toBeLessThanOrEqual(STEP_UP[1]);
+          expect(a.back).toBeLessThanOrEqual(LAST);
+          if (i) expect(a.back).toBeGreaterThan(STEP_BACK[0]);
+          for (const b of f.aircraft.slice(0, i)) expect(Math.hypot(a.back - b.back, a.right - b.right), `${f.shape}: ${a.role} by ${b.role}`).toBeGreaterThan(a.type.span / 2 + b.type.span / 2 + 6);
+        });
       }
     }
-    expect([...sizes].sort()).toEqual([1, 2, 3]);
+  });
+
+  it('(jets5, D263) shows a first-time player one aircraft or two, then three at most, all down the river; Files 3 and 4 four at most', () => {
+    for (const [i, f] of flightsOf('m1').flatMap((x) => x.map((y, i) => [i, y] as const))) {
+      expect(f.aircraft.length).toBeLessThanOrEqual(i ? 3 : 2);
+      expect(f.from).toBe('river');
+    }
+    for (const file of ['m3', 'm4']) expect(Math.max(...flightsOf(file).flat().map((f) => f.aircraft.length))).toBe(4);
+    for (const [file, p] of Object.entries(JET_POLICY)) {
+      expect(p!.sizes.length, file).toBeLessThanOrEqual(JETS_MOST);
+      for (const x of [p!.sizes, p!.opening ?? [1]]) expect(x.reduce((a, b) => a + b, 0), file).toBeCloseTo(1);
+    }
+  });
+
+  it('(jets5, D262) comes in from the sea about one time in three outside File 1', () => {
+    const all = flightsOf('free', 100).flat();
+    const share = all.filter((f) => f.from === 'sea').length / all.length;
+    expect(share).toBeGreaterThan(0.25);
+    expect(share).toBeLessThan(0.42);
   });
 
   it('begins no pass while the mission does not allow it (a file’s lessons, the Ready gate, the review)', () => {
@@ -130,7 +177,7 @@ describe('the Air Regiment’s low passes: the track on the real town', () => {
   // The play area is more than one box (src/gull/game/playArea.ts): the Range, and the cruiser in it, are inside.
   const inside = (e: number, n: number) => w.inPlay(e, n);
 
-  it('keeps every aircraft of every pass 10 m clear of everything the grids and the scenery hold, and 25 m over the hills beyond', () => {
+  it.each(WAYS)('keeps every aircraft of every pass (from the %s) 10 m clear of everything the grids and the scenery hold, and 25 m over the hills beyond', (from, track) => {
     let worstGrid = Infinity;
     let worstScenery = Infinity;
     let worstHills = Infinity;
@@ -169,6 +216,7 @@ describe('the Air Regiment’s low passes: the track on the real town', () => {
         });
       }
     }
+    console.log(`from the ${from}: ${worstGrid.toFixed(1)} m over the ${where}; ${worstScenery.toFixed(1)} m over the scenery's things, ${worstMast.toFixed(1)} m over the mast ceiling, ${worstHills.toFixed(1)} m over the hills`);
     expect(worstGrid, where).toBeGreaterThan(10);
     expect(worstScenery).toBeGreaterThan(10);
     expect(moorings.length).toBeGreaterThan(50);
@@ -178,7 +226,7 @@ describe('the Air Regiment’s low passes: the track on the real town', () => {
     expect(worstHills).toBeGreaterThan(25);
   });
 
-  it('flies low: over the harbour inside the valley, under the hills on either side', () => {
+  it.each(WAYS)('flies low from the %s: over the harbour inside the valley, under the hills on either side', (_from, track) => {
     for (let s = track.entry; s < track.length; s += 20) {
       const p = track.at(s);
       if (p.n > 1300 || p.n < -400) continue;
@@ -194,7 +242,7 @@ describe('the Air Regiment’s low passes: the track on the real town', () => {
     }
   });
 
-  it('banks into the bends as a pilot does, never past 60°, and rolls no faster than 80° a second', () => {
+  it.each(WAYS)('banks into the bends as a pilot does from the %s, never past 60°, and rolls no faster than 80° a second', (_from, track) => {
     let last = track.at(0).bank;
     let most = 0;
     let turned = 0;
@@ -214,7 +262,7 @@ describe('the Air Regiment’s low passes: the track on the real town', () => {
     expect(turned).toBeGreaterThan(100);
   });
 
-  it('warns every place in the map at least 10 s before an aircraft or its wash reaches it, and the town 18 s', () => {
+  it.each(WAYS)('warns every place in the map at least 10 s before an aircraft or its wash reaches it, and the town 18 s (from the %s)', (_from, track) => {
     // The first moment any aircraft's middle is within reach of each point near the track.
     for (let s = track.entry; s < track.length; s += 40) {
       const p = track.at(s);
@@ -236,7 +284,7 @@ describe('the Air Regiment’s low passes: the track on the real town', () => {
     }
   });
 
-  it('is never within reach of a gull low over the water: the whole wash is SAFE_LOW and more over the springs’ high water', () => {
+  it.each(WAYS)('is never within reach of a gull low over the water: the whole wash is SAFE_LOW and more over the springs’ high water (from the %s)', (_from, track) => {
     for (const f of EXTREMES) {
       for (let tau = WARN_S - 2; tau < 40; tau += 0.1) {
         Jets.sweep(track, f, SLOTS, tau, (i, e, n, h, _hd, bank) => {
@@ -263,7 +311,7 @@ interface Play {
 /** Free flight on the real town with the Air Regiment, and nobody else about. */
 function play(seed = 3): Play {
   const w: World = realTown();
-  const jets = new Jets(track);
+  const jets = new Jets(track, seaTrack);
   w.movers.add(jets);
   jets.reset('free', seed);
   const m = new FreeFlight(w, undefined, seed).init();
@@ -277,8 +325,9 @@ function play(seed = 3): Play {
   return { m, p: new Pilot(m), jets, events };
 }
 
-/** The next pass begins at the next step. */
-function passNow(x: Play): void {
+/** The next pass begins at the next step, from the river unless said. */
+function passNow(x: Play, from: JetFrom = 'river'): void {
+  x.jets.policy = { ...x.jets.policy!, sea: from === 'sea' ? 1 : 0 };
   x.jets.nextAt = x.jets.clock;
   x.p.step();
   expect(x.jets.flight).toBeDefined();
@@ -306,7 +355,7 @@ function give(m: FreeFlight, at: V3): Item {
 function leadAt(jets: Jets, tau: number): { e: number; n: number; h: number; heading: number } {
   const f = jets.flight!;
   let out = { e: 0, n: 0, h: 0, heading: 0 };
-  Jets.sweep(track, f, [f.aircraft[0]!], tau, (_i, e, n, h, heading) => (out = { e, n, h, heading }));
+  Jets.sweep(jets.trackOf(f), f, [f.aircraft[0]!], tau, (_i, e, n, h, heading) => (out = { e, n, h, heading }));
   return out;
 }
 
@@ -399,9 +448,10 @@ describe('the Air Regiment’s low passes, in play on the real town', () => {
   });
 
   /** From in the lead's way at the warning, at his height, heading up-river into him: the pilot does as told. */
-  function escape(start: number, how: 'low' | 'aside' | 'none'): Play {
+  function escape(start: number, how: 'low' | 'aside' | 'none', from: JetFrom = 'river'): Play {
     const x = play(6);
-    passNow(x);
+    passNow(x, from);
+    const track = x.jets.trackOf(x.jets.flight!);
     // Where the lead will be when he gets there, at his height: the worst place to be.
     const s0 = track.entry - PASS_SPEED * WARN_S;
     const L = leadAt(x.jets, (start - s0) / PASS_SPEED);
@@ -411,10 +461,22 @@ describe('the Air Regiment’s low passes, in play on the real town', () => {
     const off = L.heading + (how === 'aside' ? -Math.PI / 2 : Math.PI);
     for (let i = 0; i < 60 * 60 && x.jets.flight; i++) {
       const g = x.m.gull;
-      const a = x.jets.flight.aircraft[0]!.mover.pose;
       if (how === 'low') x.p.fly(off, g.pos.h - wl > SAFE_LOW - 6 ? -0.3 : 0);
       else if (how === 'aside') x.p.fly(off, 0);
-      else if (g.mode === Mode.Air) x.p.fly(Math.atan2(a.e - g.pos.e, a.n - g.pos.n), 0);
+      else if (g.mode === Mode.Air) {
+        // (jets5) Up the lead's own line, forty metres ahead at a time: aimed at him from two kilometres off it was led
+        // out of his way by the river's bends, now that a flight's line may be 42 m off the middle.
+        const f = x.jets.flight;
+        let near = start;
+        let best = Infinity;
+        for (let q = start - 420; q <= start + 60; q += 4) {
+          const c = track.at(q);
+          const d = Math.hypot(c.e + f.lateral * Math.cos(c.heading) - g.pos.e, c.n - f.lateral * Math.sin(c.heading) - g.pos.n);
+          if (d < best) [best, near] = [d, q];
+        }
+        const c = track.at(near - 40);
+        x.p.fly(Math.atan2(c.e + f.lateral * Math.cos(c.heading) - g.pos.e, c.n - f.lateral * Math.sin(c.heading) - g.pos.n), 0);
+      }
       x.p.step();
     }
     return x;
@@ -451,6 +513,51 @@ describe('the Air Regiment’s low passes, in play on the real town', () => {
       expect(x.m.jets.stats.washes).toBe(0);
     });
   }
+
+  /** Where the sea's track first comes to `n`. */
+  const seaAt = (n: number) => {
+    let q = seaTrack.entry;
+    while (seaTrack.at(q).n < n) q += 2;
+    return q;
+  };
+  for (const n of [-600, -150, 250, 600, 1000]) {
+    it(`(jets5) from the sea: a gull in the way at the warning at n ${n} goes low, or turns aside, and is not touched; one that does neither is`, () => {
+      for (const how of ['low', 'aside'] as const) {
+        const x = escape(seaAt(n), how, 'sea');
+        expect(x.events.filter((e) => e.what === 'strike' || e.what === 'wash').map((e) => e.what), how).toEqual([]);
+        expect(x.events[0]).toMatchObject({ what: 'warn', from: 'sea', eta: WARN_S });
+      }
+      const y = escape(seaAt(Math.max(n, -450)), 'none', 'sea');
+      expect(y.m.jets.stats.strikes + y.m.jets.stats.washes).toBeGreaterThan(0);
+    });
+  }
+
+  it('(jets5) tells the player which way they come, and keeps the plate up until the last of them is by', () => {
+    for (const from of ['river', 'sea'] as const) {
+      const x = play(6);
+      const said: string[] = [];
+      const line = x.m.sayLineOnce.bind(x.m);
+      x.m.sayLineOnce = (key, id, ...rest) => {
+        if (key.startsWith('jets_')) said.push(id);
+        line(key, id, ...rest);
+      };
+      x.m.gull.spawn(v3(-60, 400, x.m.world.waterLevel), 0, 0);
+      x.m.gull.setMode(Mode.Water);
+      x.jets.policy = { ...x.jets.policy!, opening: [0, 0, 0, 0, 1], sizes: [0, 0, 0, 0, 1] };
+      passNow(x, from);
+      expect(x.jets.flight!.aircraft).toHaveLength(5);
+      expect(said).toEqual([from === 'sea' ? 'jets.warn_sea' : 'jets.warn']);
+      expect(x.m.jets.cue()?.text).toMatch(from === 'sea' ? /^Jets from the sea: go low · \d+ s$/ : /^Jets up-river: go low · \d+ s$/);
+      const last = x.jets.flight!.aircraft;
+      while (x.jets.flight && !last.every((a) => a.passedGull)) {
+        expect(x.m.jets.cue(), `at ${x.jets.clock.toFixed(1)} s`).toBeDefined();
+        x.p.step();
+      }
+      expect(last.every((a) => a.passedGull)).toBe(true);
+      x.p.hold(4);
+      expect(x.m.jets.cue()).toBeUndefined();
+    }
+  });
 
   it('the flock goes low at the warning, all but a straggler, and the straggler is bowled over and comes back', () => {
     const x = play(9);

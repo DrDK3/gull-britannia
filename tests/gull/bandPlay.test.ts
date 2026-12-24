@@ -4,14 +4,11 @@
  * hands on his instrument through the whole performance and moves by the tune's own beat
  * (src/render/period/bandPlay.ts), the instruments go with the hands (bandProps.ts), the feet stay on the floor, and
  * nobody moves under reduced motion or in the breath after the last chord. The band beside the bandstand is as loud
- * as a band (src/gull/app/sound/music/player.ts: FOLK_DB, FOLK_KNEE), and the jets come out as loud as they are asked
- * to be (src/gull/app/sound/fx/defs/machines.ts: `forward`).
+ * as a band (src/gull/app/sound/music/player.ts: FOLK_DB, FOLK_KNEE). The jets, the other half of it: jetSound.test.ts.
  */
 import { describe, expect, it } from 'vitest';
-import { bakeAll } from '../../src/gull/app/sound/fx/bake';
-import { FX } from '../../src/gull/app/sound/fx/index';
 import { BAND_DUCK_DB, bandDuck } from '../../src/gull/app/sound/fx/mix';
-import { bandShare, integrated, momentaryMax, samplePeak, truePeak } from '../../src/gull/app/sound/fx/loudness';
+import { integrated, momentaryMax, samplePeak, truePeak } from '../../src/gull/app/sound/fx/loudness';
 import { CUES } from '../../src/gull/app/sound/music/cues';
 import { NoteCache, renderCue } from '../../src/gull/app/sound/music/mix';
 import { FOLK_DB, FOLK_KNEE, kneeCurve } from '../../src/gull/app/sound/music/player';
@@ -344,26 +341,5 @@ describe('the band beside the bandstand is as loud as a band', () => {
     expect(heard).toBeLessThan(-19);
     // At the default volumes its peaks stay under the master limiter's threshold (-6 dBFS after 5 dB of headroom).
     expect(samplePeak(kneed) + FOLK_DB + 20 * Math.log10(0.6 * 0.8) - 5).toBeLessThan(-6);
-  });
-});
-
-describe('the jets are as loud as they are asked to be', () => {
-  it('reaches its level in every take, with the pass well over a helicopter’s wash', () => {
-    const level = (name: string) => bakeAll(name, FX[name]!).map((t) => momentaryMax(t.chans, t.sr));
-    for (const name of ['jet_approach', 'jet_pass', 'jet_away']) {
-      const got = level(name);
-      console.log(`${name}: asked ${FX[name]!.loud} LUFS, takes ${got.map((x) => x.toFixed(1)).join(', ')}`);
-      for (const x of got) expect(x, name).toBeGreaterThan(FX[name]!.loud! - 3);
-    }
-    // The pass was at -24 (a few dozen samples of crackle set its peak, and a rumble nobody hears its level).
-    expect(Math.min(...level('jet_pass'))).toBeGreaterThan(-12.5);
-    expect(Math.min(...level('jet_pass'))).toBeGreaterThan(Math.max(...level('heli_wash')) + 2.5);
-    expect(Math.min(...level('jet_pass'))).toBeGreaterThan(Math.max(...level('jet_approach')) + 2);
-  });
-
-  it('carries its level where a small speaker plays it, not under 100 Hz', () => {
-    for (const name of ['jet_approach', 'jet_pass', 'jet_away']) {
-      for (const t of bakeAll(name, FX[name]!)) expect(bandShare(t.chans[0]!, t.sr, 0, 100), name).toBeLessThan(0.12);
-    }
   });
 });

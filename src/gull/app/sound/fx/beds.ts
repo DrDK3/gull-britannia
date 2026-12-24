@@ -266,6 +266,62 @@ function stream(sr: number, r: Rng, n: number): Buf {
   return out;
 }
 
+/**
+ * (jets5) A jet's low end: what is left of it two kilometres off. Taken off under 60 Hz, which small speakers do not play
+ * and which would only push the sound that is heard down under the compressor, and never quite steady (the air between).
+ */
+function jetRumble(sr: number, r: Rng, n: number): Buf {
+  const out = brown(n, r);
+  filter(out, sr, 'hp', 115, 0.8);
+  filter(out, sr, 'lp', 600, 0.6);
+  drift(out, sr, 1.7, 0.45, r);
+  return drift(out, sr, 0.35, 0.7, r);
+}
+
+/** (jets5) A compressor: three rows of blades close to one another in pitch, their beats, and the hiss of the intake about them. */
+function jetWhine(sr: number, r: Rng, n: number): Buf {
+  const out = new Float32Array(n);
+  // Whole numbers of cycles in the loop's length less its crossfade, or the notes would jump where it comes round.
+  const secs = (n - Math.round(XFADE * sr)) / sr;
+  for (const [f, a] of [[1510, 1], [1548, 0.45], [2310, 0.5], [3040, 0.22]] as const) {
+    const hz = Math.round(f * secs) / secs;
+    const w = wander(n, sr, 6, r);
+    const ph = r() * 6.28;
+    for (let i = 0; i < n; i++) out[i] = out[i]! + a * (0.8 + 0.2 * w[i]!) * Math.sin((2 * Math.PI * hz * i) / sr + ph);
+  }
+  const h = white(n, r);
+  filter(h, sr, 'bp', 1900, 1.6);
+  return mixInto(out, h, 0, 1.6);
+}
+
+/**
+ * (jets5) The jet itself: noise through the middle of the ear's range, tearing. The tearing is the noise's own level
+ * thrown about some forty times a second with a sharp front to each throw, and sparse one-sided cracks, pressed under a
+ * ceiling so that they are texture and not spikes (O-82: the peaks once held the whole pass 11 dB down).
+ */
+function jetRoar(sr: number, r: Rng, n: number): Buf {
+  const out = pink(n, r);
+  filter(out, sr, 'hp', 130, 0.7);
+  const body = brown(n, r);
+  filter(body, sr, 'bp', 420, 0.6);
+  mixInto(out, body, 0, 0.6);
+  // The hiss at the top of it, which only a near one has (the air takes it first).
+  const hiss = white(n, r);
+  filter(hiss, sr, 'hp', 1800, 0.6);
+  mixInto(out, hiss, 0, 0.28);
+  const w = wander(n, sr, 43, r);
+  for (let i = 0; i < n; i++) out[i] = out[i]! * (0.62 + 0.5 * Math.max(0, w[i]!) ** 2 + 0.2 * w[i]!);
+  for (let i = 0; i < n; i++) {
+    if (r() >= 0.002) continue;
+    const a = 0.5 + r();
+    for (let j = 0; j < 14 && i + j < n; j++) out[i + j] = out[i + j]! + a * Math.exp(-j / 4);
+  }
+  filter(out, sr, 'hp', 110, 0.7);
+  const ceil = 1.7 * rmsOf(out);
+  for (let i = 0; i < n; i++) out[i] = ceil * Math.tanh(out[i]! / ceil);
+  return out;
+}
+
 const eng = (len: number, sr: number, fire: number, pipe: number, cyl: number, rough: number): Texture => ({ len, sr, make: (s, r, n) => engine(s, r, n / s, () => fire * near(r, 1, 0.01), pipe, cyl, rough) });
 const air = (len: number, sr: number, colour: 'brown' | 'pink' | 'white', hz: number, lo: number): Texture => ({ len, sr, stereo: true, make: (s, r, n) => moving(s, r, n, colour, hz, lo) });
 
@@ -296,6 +352,10 @@ export const TEXTURES: Record<string, Texture> = {
   tank: eng(3.3, 11025, 32, 70, 12, 0.25),
   tracks: { len: 2.6, sr: 16000, make: (s, r, n) => tracks(s, r, n) },
   heli: { len: 2.5, sr: 11025, make: (s, r, n) => blades(s, r, n) },
+  // (jets5) A low pass (jets.ts): each aircraft plays all three, from its own place in each.
+  jet_rumble: { len: 9.7, sr: 8000, make: (s, r, n) => jetRumble(s, r, n) },
+  jet_whine: { len: 5.3, sr: 22050, make: (s, r, n) => jetWhine(s, r, n) },
+  jet_roar: { len: 7.9, sr: 22050, make: (s, r, n) => jetRoar(s, r, n) },
   drum: eng(2.1, 11025, 60, 120, 2, 0.2),
   car: eng(2.7, 11025, 35, 110, 4, 0.15),
   tyres: air(5.3, 11025, 'pink', 0.6, 0.6),
@@ -417,6 +477,15 @@ export const BED_DEFS: Record<string, BedDef> = {
     events: [{ name: 'track_squeal', every: [3, 9], gainDb: -6, rate: [0.9, 1.1], toneMin: 0.2 }],
   },
   src_heli: { layers: [{ tex: 'heli', db: -14, rateTone: 1.08 }] },
+  // (jets5) One aircraft standing still, for the sound board and the film (tone: far off to overhead). In play the engine
+  // flies each aircraft by itself (engine.ts setAircraft, by jets.ts hearJet).
+  src_jet: {
+    layers: [
+      { tex: 'jet_rumble', db: -24, dbTone: -17 },
+      { tex: 'jet_whine', db: -60, dbTone: -25 },
+      { tex: 'jet_roar', db: -60, dbTone: -9, filter: { type: 'lowpass', f: 600, fTone: 12000 } },
+    ],
+  },
   src_boom: { layers: [{ tex: 'drum', db: -20 }], events: [{ name: 'boom_chain', every: [1.2, 1.6], gainDb: -6 }] },
   // New beds (foley): the road's traffic near the gull, halyards at the moorings, trees, the stream under a buoy, the
   // yard at Sandquay, the station at Kingswear, the garrison's posts.
