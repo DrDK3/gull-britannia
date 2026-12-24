@@ -36,6 +36,8 @@ function file3(): Mission3 {
 }
 
 function withTin(m: Mission3): void {
+  // (play10, B-5) Looked through already, under the wall: what is tried here is the way home after it.
+  m.counted = true;
   m.tin.locked = false;
   m.tin.hold();
   m.beak = m.tin;

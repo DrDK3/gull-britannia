@@ -76,6 +76,13 @@ export const M6_STORY: FileStory = {
     planAwake: 'He is awake. Walk out by the window with {forward}.',
     planOut: 'Walk out by the window with {forward}, and fly.',
     upwind: 'Fly low to the marker and hold {forward}: the gale is weaker near the ground.',
+    // (play10, B-19) The gale's second line, after half a minute; the Old Battery, from inside it and from under it.
+    upwindMore: 'Fly low, with a row of roofs between you and the wind, and hold {forward}. It blows hardest over the top of them.',
+    batteryOut: 'You are in the Old Battery. {flap} off, and {land} at the marker: out at the gunport.',
+    batteryOutAir: 'You are in the Old Battery. Hold {land} at the marker: out at the gunport, over the sea.',
+    batteryOver: 'The Old Battery is in the way. {flap} off, and up over it, to the marker.',
+    batteryOverAir: 'Fly up over the Old Battery, to the marker: hold {flap}.',
+    toPot: 'Fly to the Dorothy May, at the marker, on her buoy off the castle steps. The ring goes in her pot.',
     toBorovsky: 'The warrant goes into Borovsky’s hand, on the ferry pontoon. Hold {land} at the marker.',
     hopRail: '{flap}, then hold {land} at the marker: onto the rail in front of Borovsky.',
     backToIt: 'The warrant is where you left it. Hold {land} at the marker, then {interact}.',

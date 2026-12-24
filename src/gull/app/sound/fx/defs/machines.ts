@@ -4,7 +4,7 @@
  * by their modes, whistles and horns as air through a pipe. Each made from a seed, so every take differs.
  */
 import type { FxDef } from '../bake';
-import { Delay, Reson, brown, buf, comb, filter, mixInto, pink, rmsOf, saturate, shape, soften, white, wander, type Buf, type Mode } from '../dsp';
+import { Delay, Reson, brown, buf, comb, filter, mixInto, normalise, pink, resonate, rmsOf, saturate, shape, soften, white, wander, type Buf, type Mode } from '../dsp';
 import { MATERIAL, grains, knock, type Material } from '../physical';
 import { between, near, type Rng } from '../rng';
 import { arc, ease, voice, type Formant } from '../voice';
@@ -284,27 +284,59 @@ function chalkPuff(sr: number, r: Rng): Buf {
   return out;
 }
 
-/** A hand-cranked siren: a rotor chopping air through ports; it winds up, holds (wavering with the crank) and runs down. */
-/** (the lead, O-79) The battery standing to: two low barks of a motor horn, where the siren is one long wind. */
+/**
+ * (the lead, O-79; remade for the owner, 24 Dec 2026: "make the SAM alarm more realistic") The battery standing to:
+ * two blasts of a motor klaxon. A small motor spins a toothed wheel against a stud on a steel diaphragm, so each tooth
+ * is a knock and the note is the motor's speed: it leaps up as the button goes down and sags away as it is let go
+ * (the "a-OO-gah"). What is heard is the diaphragm and its short horn ringing to those knocks, which is all rasp: the
+ * horn is too small to give out the note itself. No two teeth strike alike. It was a square wave at 220 Hz before,
+ * with nine tenths of its energy under 500 Hz: a hum.
+ */
+export const KLAXON_S = 1.7;
 function standTo(sr: number, r: Rng): Buf {
-  const dur = 1.3;
-  const n = Math.ceil(dur * sr);
-  const low = between(r, 205, 235);
-  const gap = between(r, 0.58, 0.66);
-  const out = new Float32Array(n);
-  const noise = white(n, r);
+  const n = Math.ceil(KLAXON_S * sr);
+  const top = between(r, 318, 348);
+  const gap = between(r, 0.74, 0.82);
+  const held = between(r, 0.4, 0.46);
+  const exc = new Float32Array(n);
+  const scrape = white(n, r);
+  const full = 1 - 0.6 * Math.exp(-held / 0.045);
   let ph = 0;
+  let tooth = 0;
+  let amp = 1;
   for (let i = 0; i < n; i++) {
     const t = i / sr;
-    // Each bark in its own time: the motor comes up to speed in a tenth of a second and is let go.
+    // Each blast in its own time: up to speed in a tenth of a second, then running down when the button is let go.
     const k = t < gap ? t : t - gap;
-    const on = ease(k, 0, 0.04) * (1 - ease(k, 0.36, 0.5));
-    const f = low * (0.72 + 0.28 * ease(k, 0, 0.12)) * (t < gap ? 1 : 0.97);
-    ph += (2 * Math.PI * f) / sr;
-    const pulse = Math.tanh(5 * Math.sin(ph));
-    out[i] = (pulse * 0.75 + noise[i]! * 0.18 * (0.5 + 0.5 * pulse)) * on;
+    const s = k < held ? 1 - 0.6 * Math.exp(-k / 0.045) : full * Math.exp(-(k - held) / 0.2);
+    const was = Math.floor(ph);
+    ph += (top * s * (t < gap ? 1 : 0.985)) / sr;
+    if (Math.floor(ph) > was) {
+      tooth++;
+      amp = (1 + 0.12 * (r() * 2 - 1)) * (tooth % 2 ? 1 : 0.88);
+    }
+    // The knock: the stud rides up a tooth and drops off it, a tenth of the way round to the next.
+    const x = ph - Math.floor(ph);
+    const hit = x < 0.1 ? Math.sin((Math.PI * x) / 0.1) ** 2 : 0;
+    // Below about a third of its speed the wheel no longer has the diaphragm ringing.
+    const strike = Math.pow(Math.max(0, (s - 0.35) / 0.65), 0.8) * ease(k, 0, 0.015);
+    exc[i] = strike * amp * hit * (1 + 0.35 * scrape[i]!);
   }
-  filter(out, sr, 'lp', 2600, 0.8);
+  // The diaphragm and the horn: what they ring at, and for how long.
+  const out = resonate(exc, sr, [
+    { f: near(r, 900, 0.03), tau: 0.003, amp: 0.6 },
+    { f: near(r, 1780, 0.03), tau: 0.0018, amp: 1 },
+    { f: near(r, 2650, 0.03), tau: 0.0013, amp: 1.5 },
+    { f: near(r, 3600, 0.03), tau: 0.001, amp: 1.2 },
+  ], 0.3);
+  normalise(out, 1);
+  saturate(out, 2.2);
+  filter(out, sr, 'hp', 260, 0.7);
+  filter(out, sr, 'lp', 5600, 0.7);
+  // The emplacement's wall gives it back.
+  const back = out.slice();
+  filter(back, sr, 'lp', 1500, 0.7);
+  mixInto(out, back, between(r, 0.26, 0.34) * sr, 0.16);
   return out;
 }
 
@@ -329,27 +361,54 @@ function traverse(sr: number, r: Rng): Buf {
   return out;
 }
 
+/** The battery's siren, from the switch to the last of its run-down (s). */
+export const SIREN_S = 8.8;
+/**
+ * (the lead, for the owner, 24 Dec 2026: "make the SAM alarm more realistic") The battery's electric siren as the
+ * machine is. A motor spins a drum whose ports chop the air, so its note is the motor's speed: it growls up from
+ * nothing, quickly at first and then ever more slowly, holds its note, and when the switch is let go it runs down on
+ * its bearings for seconds, sinking as it goes. It is far louder fast than slow; its tone is a puff of air with every
+ * harmonic in it, coloured by the horn as each harmonic climbs through the horn's own notes (the "wah" of a siren
+ * winding up); air rushes through the ports; and the hills give it back late, at the note it had then, which is the
+ * howl a siren has out of doors. Before, it was a square wave that reached its note in a second at one level and
+ * was gone in 3.4 s, cranked twice: a toy.
+ */
 function siren(sr: number, r: Rng): Buf {
-  const dur = 3.4;
-  const n = Math.ceil(dur * sr);
-  const top = between(r, 600, 700);
-  const crank = between(r, 1.3, 1.8);
-  const f = (t: number) => {
-    const up = ease(t, 0, 1.0);
-    const down = ease(t, 2.4, 3.3);
-    return 200 + (top - 200) * up * (1 - down) * (1 + 0.025 * Math.sin(2 * Math.PI * crank * t));
-  };
+  const n = Math.ceil(SIREN_S * sr);
+  const top = between(r, 425, 455);
+  const upTau = between(r, 0.8, 1.0);
+  const off = between(r, 4.6, 5.0);
+  const downTau = between(r, 2.0, 2.3);
+  const atOff = 1 - Math.exp(-off / upTau);
+  const wow = wander(n, sr, 1.3, r);
+  const air = white(n, r);
+  filter(air, sr, 'bp', 1700, 0.6);
+  const horn = (f: number) => 0.7 + Math.exp(-(((f - 1250) / 520) ** 2)) + 0.5 * Math.exp(-(((f - 2700) / 800) ** 2));
   const out = new Float32Array(n);
   let ph = 0;
-  const noise = white(n, r);
   for (let i = 0; i < n; i++) {
     const t = i / sr;
-    ph += (2 * Math.PI * f(t)) / sr;
-    // The ports open and shut: a pulse wave, not a sine, with air rushing through.
-    const pulse = Math.tanh(4 * Math.sin(ph));
-    out[i] = (pulse * 0.7 + noise[i]! * 0.25 * (0.5 + 0.5 * pulse)) * ease(t, 0, 0.3) * (1 - ease(t, 3.1, 3.4));
+    // The rotor's speed as a share of its full speed, and the note with it (the mains and the load are never steady).
+    const s = t < off ? 1 - Math.exp(-t / upTau) : atOff * Math.exp(-(t - off) / downTau);
+    const f = top * s * (1 + 0.004 * wow[i]! + 0.0025 * Math.sin(2 * Math.PI * 0.9 * t));
+    ph += (2 * Math.PI * f) / sr;
+    let tone = 0;
+    for (let h = 1; h <= 10; h++) {
+      const fh = f * h;
+      if (fh > 0.45 * sr) break;
+      tone += (horn(fh) / Math.pow(h, 1.8)) * Math.sin(h * ph + 0.7 * h);
+    }
+    const open = 0.5 + 0.5 * Math.cos(ph);
+    out[i] = Math.pow(s, 2.2) * (0.55 * tone + 0.6 * air[i]! * Math.sqrt(s) * (0.3 + 0.7 * open)) * (1 - ease(t, SIREN_S - 0.4, SIREN_S));
   }
-  filter(out, sr, 'lp', 3500, 0.7);
+  // The valley: twice, later and duller each time.
+  const far = out.slice();
+  filter(far, sr, 'lp', 1800, 0.7);
+  mixInto(out, far, between(r, 0.38, 0.5) * sr, 0.3);
+  filter(far, sr, 'lp', 1100, 0.7);
+  mixInto(out, far, between(r, 0.85, 1.1) * sr, 0.17);
+  filter(out, sr, 'hp', 70, 0.7);
+  filter(out, sr, 'lp', 5200, 0.7);
   return out;
 }
 
@@ -777,8 +836,8 @@ export const MACHINE_FX: Record<string, FxDef> = {
   tank_turret: { len: 1.5, takes: 3, loud: -20, spread: { rate: 0.04, gain: 1 }, make: (sr, r) => tankTurret(sr, r) },
   tank_gun: { len: 2.8, takes: 3, sr: 22050, loud: -10, spread: { rate: 0.04, gain: 1 }, make: (sr, r) => report(sr, r, 2.8, 1, [0.7, 1.5]) },
   chalk_puff: { len: 0.8, takes: 4, loud: -16, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => chalkPuff(sr, r) },
-  sam_siren: { len: 3.4, takes: 3, sr: 22050, loud: -16, spread: { rate: 0.02, gain: 1 }, make: (sr, r) => siren(sr, r) },
-  sam_klaxon: { len: 1.3, takes: 3, sr: 22050, loud: -16, spread: { rate: 0.02, gain: 1 }, make: (sr, r) => standTo(sr, r) },
+  sam_siren: { len: SIREN_S, takes: 3, sr: 22050, loud: -16, spread: { rate: 0.02, gain: 1 }, make: (sr, r) => siren(sr, r) },
+  sam_klaxon: { len: KLAXON_S, takes: 3, sr: 22050, loud: -16, spread: { rate: 0.02, gain: 1 }, make: (sr, r) => standTo(sr, r) },
   sam_traverse: { len: 1.5, takes: 3, sr: 22050, loud: -22, spread: { rate: 0.04, gain: 1 }, make: (sr, r) => traverse(sr, r) },
   sam_launch: { len: 3.4, takes: 3, sr: 22050, loud: -10, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => samLaunch(sr, r) },
   sam_pass: { sr: 32000, len: 0.9, takes: 3, loud: -14, spread: { rate: 0.05, gain: 1 }, make: (sr, r) => samPass(sr, r) },

@@ -84,6 +84,7 @@ import { facesBearing, listedData, listedFacade, listedHouse, listedRowHouse } f
 import { Roofscape } from './fabric/roofscape';
 import { bedBehindQuays, drawnGround, snapToWalls } from './fabric/groundFit'; // Gull Britannia: (surfaces) the ground drawn up to walls
 import { tileLargeMeshes } from './tiles'; // Gull Britannia (agent budget)
+import { loadStep } from './loadMarks'; // Gull Britannia: (loadtime)
 import { castOnlyInto } from './shadowCull'; // Gull Britannia (the lead)
 // Gull Britannia: the towns' open ground of 1967 (src/render/ground67/: quays, squares, forecourts, yards, slips).
 import { slipMaterial } from './ground67/slips'; // Gull Britannia: (groundeye)
@@ -138,6 +139,12 @@ export interface DartSceneInput {
   quays?: readonly QuayWall[];
   // Gull Britannia: '1967' leaves out the superyacht and the marina's lettering, and gives the streets period cars.
   era?: '1967';
+  /**
+   * Gull Britannia: (loadtime) told of each thing added to `fixed` or `floating` as the town is raised, so that the
+   * graphics side can get ready for it meanwhile (src/gull/view/warm.ts). It must not keep it: a town-wide mesh is
+   * cut into tiles at the end.
+   */
+  onPart?: (part: THREE.Object3D) => void;
 }
 
 /** Where the water surface may be drawn: a distance texture over a box (e0, n0, width, height in m). */
@@ -339,6 +346,7 @@ export class DartScene {
       floatBed = levelBoatFloat(input.town.spec, values);
       input = { ...input, town: { ...input.town, values } };
     }
+    loadStep('ground-quays');
     let shelves: { uncut: Float32Array; cut: Float32Array } | undefined;
     if (input.roads) {
       const base = input;
@@ -373,6 +381,7 @@ export class DartScene {
         input = { ...base, town: { ...t, values } };
       }
     }
+    loadStep('ground-roads');
     // handoff: (kingswear3) Gull Britannia: Kingswear's platform 2 road on its formation, cut after the roads (Fore Street's
     // corridor had laid the street's level over it): src/render/layout67/kingswearFormation.ts.
     if (input.town && input.features?.railway) {
@@ -400,6 +409,7 @@ export class DartScene {
     // Gull Britannia: a parking apron under every bay of the Embankments, laid before anything is stood on the street
     // (src/render/roads.ts, `setAprons`).
     if (this.roadNet && input.roads) layEmbankmentAprons(this.roadNet, input.roads.roads, (e, n) => this.groundAt(e, n), input.features?.buildings);
+    loadStep('ground-rest');
     this.fixed.name = 'dart-fixed';
     this.floating.name = 'dart-floating';
     this.features = input.features;
@@ -415,7 +425,9 @@ export class DartScene {
       this.waterMask = { texture, box: new THREE.Vector4(s.e0, s.n0, s.nx * s.cell, s.ny * s.cell) };
       this.maskDistance = readWaterMask(s, wm.image);
     }
+    loadStep('water-mask');
     this.buildTerrain();
+    this.step('terrain');
     if (input.quays?.length) {
       this.fixed.add(quayMesh(wallsOpened(input.quays))); // Gull Britannia: (waterside) open where the boat house's slip goes through
       // The Boatfloat's railings, ladders, slip, steps, bridge and small boats (src/render/boatfloat.ts). Its four
@@ -427,13 +439,16 @@ export class DartScene {
         this.floating.add(this.boatfloat.floating);
       }
     }
+    this.step('quays');
     const f = input.features;
     if (f) {
       this.buildBuildings(f);
+      this.step('buildings');
       this.buildShips(f);
       for (const en of this.ensigns) this.fixed.add(en.group);
       for (const b of this.burgees) this.fixed.add(b.group);
       this.buildPiers(f);
+      this.step('ships-piers');
       this.berths = dartBerths({ piers: f.piers, marinas: f.marinas ?? [], geo: input.geo });
       const low = input.detail === 'low';
       this.boats = new BerthedFleet(f.moorings.length + this.berths.length, low ? 150 : 420, low ? 1500 : 3000, input.era); // handoff: (afloat) 1967's wooden boats
@@ -445,17 +460,21 @@ export class DartScene {
       this.berths.forEach((b, i) =>
         this.boats!.set(f.moorings.length + i, { n: b.n, e: b.e, heading: b.heading, length: b.length, kind: b.kind, seed: b.id * 7 + 3, visible: b.u < berthOccupancy(b.style, month) }),
       );
+      this.step('moored-boats');
       this.buildFerries(f);
+      this.step('ferries');
       if (f.railway) {
         // Gull Britannia: no heritage steam train in 1967 (British Railways ran green diesel units to Kingswear).
         this.railway = new RailwayView(f.railway, (e, n) => this.groundAt(e, n), input.detail, input.era !== '1967');
         this.fixed.add(this.railway.group);
       }
+      this.step('railway');
       this.buildMarks(f);
       this.buildLabels(f);
       this.buildShipBuoys();
       this.buildMouth();
     }
+    this.step('marks-mouth');
     if (input.roads && this.roadNet) {
       const net = this.roadNet;
       const deckAt = f ? fixedDeckAt(f) : () => undefined;
@@ -470,6 +489,7 @@ export class DartScene {
         this.bridgeSolids = plan.boxes;
         this.fixed.add(buildWarfleetBridge(net.bridge, plan, drawn));
       }
+      this.step('roads-mesh');
       this.street = new StreetLife({
         roads: input.roads,
         groundAt: (e, n) => this.groundAt(e, n),
@@ -506,6 +526,7 @@ export class DartScene {
       this.fixed.add(this.street.fixed);
       this.floating.add(this.street.floating);
     }
+    this.step('street');
     const pixels = this.drapePx ?? (input.drape ? drapePixels(input.drape) : undefined); // Gull Britannia: read once
     if (pixels) {
       const roads = this.roadNet;
@@ -559,9 +580,12 @@ export class DartScene {
       });
       this.fixed.add(this.woodland.group);
     }
+    this.step('woodland');
     // Gull Britannia (agent budget): the merged whole-town meshes cut into tiles, so that each pass (the view, each
     // shadow cascade, the reflection) draws only the tiles it sees (src/render/tiles.ts). Same triangles.
+    this.told.clear();
     this.tiled = tileLargeMeshes(this.fixed);
+    loadStep('tiles');
     // Gull Britannia (the lead, 16 December 2026): what is drawn fine (`landmark-fine`: a landmark's joinery, framing,
     // glazing bars, railings and headstones, nothing more than a hand proud of its wall) casts only into the two nearer
     // shadow maps. The third is read beyond about 340 m at half a metre a texel, where such a shadow is narrower than a
@@ -572,6 +596,17 @@ export class DartScene {
       if (fine && (o as THREE.Mesh).isMesh && o.castShadow) castOnlyInto(o, 0b011);
     });
   }
+
+  /** Gull Britannia: (loadtime) a step of the raising done: marked, and what it added handed to `onPart`. */
+  private step(name: string): void {
+    const tell = this.input?.onPart;
+    if (tell) {
+      for (const g of [this.fixed, this.floating]) for (const c of g.children) if (!this.told.has(c)) tell(c);
+      for (const g of [this.fixed, this.floating]) for (const c of g.children) this.told.add(c);
+    }
+    loadStep(name);
+  }
+  private readonly told = new Set<THREE.Object3D>();
 
   /** Gull Britannia (agent budget): the meshes cut into tiles (name → tiles), for the budget tool. */
   readonly tiled: Record<string, number>;
@@ -612,10 +647,15 @@ export class DartScene {
     if (this.townDrawn) return this.townDrawn;
     const t = town.spec;
     // The cell's height, with the bed in front of the club's sea wall below the water (src/render/rdyc.ts).
+    // Gull Britannia: (loadtime) kept once worked: the ground is finished when this is first asked for (the snap below
+    // reads the same heights), and the sills and the kerbs ask for each point many times.
+    const kept = new Float64Array(t.nx * t.ny).fill(NaN);
     const z = (i: number, j: number) => {
       const ii = Math.max(0, Math.min(i, t.nx - 1));
       const jj = Math.max(0, Math.min(j, t.ny - 1));
-      return rdycForeshore(t.e0 + (ii + 0.5) * t.cell, t.n0 + (jj + 0.5) * t.cell, town.values[jj * t.nx + ii]!);
+      const k = jj * t.nx + ii;
+      const h = kept[k]!;
+      return h === h ? h : (kept[k] = rdycForeshore(t.e0 + (ii + 0.5) * t.cell, t.n0 + (jj + 0.5) * t.cell, town.values[k]!));
     };
     // Gull Britannia: (surfaces) where a wall stands between two grid points at different heights (a house above a
     // road cut into the hill, a quay wall), the point on the open side is drawn at the wall's foot, so the ground's

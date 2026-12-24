@@ -276,10 +276,13 @@ export class Mission5 extends Mission {
     const again = this.sitting === 2;
     const O = (id: string) => sittingObjective('m5', id, this.sitting);
     if (again) {
-      // (sitting5, D218) The skipper's pasty on the Dorothy May's wheelhouse, and the next off Mrs Pascoe's tray. No
+      // (sitting5, D218) The skipper's pasty, and the next off Mrs Pascoe's tray. (play10, B-9) His is aboard with him,
+      // on the starboard paddle box, out of the dog's reach (it was on the Dorothy May: five flights of the river). No
       // lessons, every order open from the first second, and the marker follows the plan (currentTarget).
-      const wh = this.perchOf('dorothy:wheelhouse').pos;
-      const theirs = this.addItem('pasty', v3(wh.e + 0.35, wh.n - 0.25, wh.h), 0.4, 'the skipper');
+      const box = this.perchOf('paddlebox:stbd').pos;
+      const lie = onFerry(BERTH_D, 0.45, (PADDLE_STBD.c0 + PADDLE_STBD.c1) / 2 + 0.35);
+      const theirs = this.addItem('pasty', v3(lie.e, lie.n, box.h), 0.4, 'the skipper');
+      theirs.untidied = true;
       const tray = this.addItem('pasty', { ...this.pasty.home.pos }, 0.4, 'Mrs Pascoe’s sill');
       tray.state = ItemState.Taken;
       this.coat = new CoatPlan(this, theirs, tray);
@@ -852,7 +855,8 @@ export class Mission5 extends Mission {
     w.skipperFree = true;
     this.completeObjective('released');
     if (!this.coat || this.coat.open) this.setObjective('film', 'active');
-    this.beatOnce('m5.released');
+    // (play10, B-9) With the coat open already there is no lunch to have at Kingswear: the post is on the dog, aboard.
+    this.beatOnce(this.coat?.open ? 'm5.second.freed' : 'm5.released');
     const v = w.voronova;
     if (v.state !== GuardState.Alert) {
       const car = ROUTE.at(BERTH_D - 38, 3);
@@ -930,8 +934,9 @@ export class Mission5 extends Mission {
     }
     if (this.exchanged && this.leftCircleAt < 0 && this.netFrom < 0) return '{flap} Out of the circle, smartly';
     if (this.collarInReach()) return '{interact} Take the film from the collar';
-    // (sitting5) In the second sitting lunch comes first: the wheel is offered when the plan has come to it.
-    if (!this.beak && this.nearWimbush() && (!this.coat || this.coat.stage() === 'wheel')) return '{interact} Take the wheel from Mrs Wimbush';
+    // (sitting5) In the second sitting lunch comes first: the wheel is offered when the plan has come to it,
+    // or (play10) to a gull beside it with the first button gone, whatever the plan is.
+    if (!this.beak && this.nearWimbush() && (!this.coat || this.coat.stage() === 'wheel' || this.coat.buttons < 2)) return '{interact} Take the wheel from Mrs Wimbush';
     if (this.beak === this.film && this.dropInRange(this.film)) return '{interact} Into the pot';
     if (this.coat && this.film.state === ItemState.Placed && !this.lostTo) return this.secondPrompt(this.coat);
     if (this.coat && this.beak === this.film && this.gull.isAirborne() && dist2d(this.gull.pos, this.pot.pos) > LONG_WAY) return secondOf('m5')!.toasts!['homeFar']!;

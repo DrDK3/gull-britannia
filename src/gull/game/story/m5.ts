@@ -27,7 +27,7 @@ export const M5_STORY: FileStory = {
       'On Monday morning there was a typed note in the Dorothy May’s pot, addressed to the Dorothy May, both of her. Nobody but Section G has ever used that pot. The Adjutant is better at her job than her Colonel deserves.\n\n' +
       'She proposes an exchange: Mr Tozer for the wheel you took from S-197, on the Higher Ferry’s first crossing this morning, before the public is allowed aboard, mid-river. Her protocol runs to eleven paragraphs. The wheel is to be placed in a chalk circle beside the port paddle box. The prisoner then steps out of it. Paragraph six provides that the courier, which is to say you, is then to be detained, by a Private Kulik with a net on the ladder of the control tower. Be out of the circle smartly.\n\n' +
       'Kapitänleutnant Krull, of the East German Volksmarine, is crossing to catch the 07.05 from Britannia Halt with his dachshund, Comrade Coco, formerly of the Woofen SS. She barks in German, which means nobody listens to her. She carries the week’s post to Rostock in a canister on her collar, on microfilm. A dog cannot look up. A dog can smell lunch at some distance. Mrs Pascoe bakes from six.\n\n' +
-      'The Colonel’s staff car will be aboard, with the Marshal in it. It has not started since March. It has been pushed.\n\n' +
+      'The Colonel’s staff car will be on the slip, with the Marshal in it. It has not started since March. It has been pushed.\n\n' +
       'The film is to come to the Dorothy May’s pot, which, I find, is ours again.',
     signed: 'MOTHER, for the Committee',
   },
@@ -99,9 +99,9 @@ export const M5_STORY: FileStory = {
     },
     {
       id: 'm5.staff_car',
-      when: 'A first pass within 50 m of the staff car on the ferry, or ninety seconds in.',
+      when: 'A first pass within 50 m of the staff car on the Dartmouth slip, or ninety seconds in.',
       lines: [
-        aside('mother', 'The Colonel’s staff car is aboard. It was pushed there, by No. 4 Section, with the Marshal in it. He has asked to be pushed again.'),
+        aside('mother', 'The Colonel’s staff car is on the slip. It was pushed there, by No. 4 Section, with the Marshal in it. He has asked to be pushed again.'),
         aside('mother', 'Their sergeant-major passed his course on the first morning. It has been extended until Friday. Initiative was not expected.'),
       ],
     },
@@ -208,7 +208,7 @@ export const M5_STORY: FileStory = {
       calm: [
         'Thirty-seven days. Then it is somebody else’s ferry.',
         'The Starshina passed Initiative before lunch. They have extended it, for initiative.',
-        'We pushed the staff car aboard. The Marshal waved. Lapin bowed. Nobody started it.',
+        'We pushed the staff car to the slip. The Marshal waved. Lapin bowed. Nobody started it.',
         'A ferry with paddles. I have guarded worse. A cheese depot.',
         'Stand still and nothing is your fault. Even on a ferry.',
         'The dog is the only one here with sense. She is asleep.',
@@ -225,7 +225,7 @@ export const M5_STORY: FileStory = {
       who: 'kulik',
       role: 'npc',
       calm: [
-        'We pushed the car aboard. Six of us. The Marshal waved.',
+        'We pushed the car to the slip. Six of us. The Marshal waved.',
         'Is pushing it off also us?',
         'The net is for paragraph six. I have read paragraph six. Twice.',
         'No Starshina, no Lapin. Just me and a net. And Osipov.',
@@ -280,11 +280,11 @@ export const M5_STORY: FileStory = {
     id: 'm5.intercept',
     heading: 'KOMMANDATURA · OFFICE OF THE ADJUTANT · RECORD OF AN EXCHANGE · 13.6.67',
     body: [
-      '06.31 Staff car embarked, by No. 4 Section, by hand, the Marshal in it. Engine not used.',
+      '06.31 Staff car brought to the slip, by No. 4 Section, by hand, the Marshal in it. Engine not used.',
       '06.40 Ferry departed. Present: the Adjutant, Cpl. Dunayev, Pte Osipov, Pte Kulik (net), Kptlt Krull (and dog), the prisoner (and flask).',
       '06.43 Courier arrived. A gull. As anticipated.',
       '06.44 Wheel received. Prisoner released.',
-      '06.44 Paragraph six not carried out, on the Marshal’s instruction of 06.30.',
+      '06.44 Paragraph six not carried out, on the Marshal’s instruction of 06.38, from the car.',
       '06.52 Diplomatic post found to be absent from the dog.',
       'I record that I would have carried out paragraph six. I record also that the courier kept to every paragraph that concerned it. Lt I. P. Voronova',
     ],
@@ -292,7 +292,7 @@ export const M5_STORY: FileStory = {
     alt: [
       {
         when: 'The film went on the train.',
-        body: ['06.31 Staff car embarked, by hand. Engine not used.', '06.40 Ferry departed.', '06.44 Wheel received. Prisoner released, on the Marshal’s instruction.', '07.05 Diplomatic post despatched to Rostock, intact.', 'The courier was not detained. I record that I would have. Lt I. P. Voronova'],
+        body: ['06.31 Staff car brought to the slip, by hand. Engine not used.', '06.40 Ferry departed.', '06.44 Wheel received. Prisoner released, on the Marshal’s instruction.', '07.05 Diplomatic post despatched to Rostock, intact.', 'The courier was not detained. I record that I would have. Lt I. P. Voronova'],
         footnote: 'Attached, a note to Rostock from Kptlt Krull: Post delivered. Dog well. The dog wishes it recorded that the gull was rude.',
       },
     ],
@@ -315,7 +315,7 @@ export const M5_STORY: FileStory = {
     { id: 'm5.netted', kind: 'reprimand', title: 'Netted', text: 'Was detained under paragraph six for three seconds. Paragraph six was mentioned in the dossier.', when: 'Netted by Kulik.' },
   ],
 
-  sectionOrders: 'Staff car embarked on the Higher Ferry by hand (Pte Lapin, Pte Kulik and others); engine not used. Starshina Filin: course passed on the first morning; extended to Friday. Pte Kulik: paragraph six not carried out, on instruction. District Return: thirty-first of thirty-one.',
+  sectionOrders: 'Staff car brought to the Higher Ferry slip by hand (Pte Lapin, Pte Kulik and others); engine not used. Starshina Filin: course passed on the first morning; extended to Friday. Pte Kulik: paragraph six not carried out, on instruction. District Return: thirty-first of thirty-one.',
   borovskyFile: 'Posted to the Kingswear ferry gate. Observed feeding a gull a crust. Denies it. The gull also denies it.',
   pot: 'A roll of microfilm, and the tide table for June with the morning tides ringed in pencil.',
   mothersNote: 'Kept his word, which is more than the Committee did. Reuben is home.',

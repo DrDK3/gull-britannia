@@ -346,6 +346,43 @@ describe('File 3: the list and its clock', () => {
     expect(m.watch.listIndex).toBe(1);
     expect(m.watch.list.state === ItemState.Taken || m.watch.list.state === ItemState.Placed).toBe(true);
   });
+
+  it('a list let go over the river is the river’s from that moment: looked for while it falls, it is no theft', () => {
+    const m = mission();
+    const v = m.watch.voronova;
+    const L = m.watch.list;
+    run(m, 60, {}, () => v.routineStep === 2 && v.atStep);
+    // Off the bollard and let go well up over the river: a second and more of falling.
+    L.pos = v3(M3.river.e, M3.river.n, M3_WATER + 9);
+    L.drop();
+    run(m, 0.5);
+    expect(L.onWater).toBe(false);
+    expect(v.discoveredTheft).toBe(true);
+    expect(m.stats.theftDiscovered).toBe(false);
+    run(m, 3);
+    expect(L.onWater).toBe(true);
+    expect(m.watch.listDrowned).toBe(1);
+    expect(m.stats.theftDiscovered).toBe(false);
+  });
+
+  it('a list that comes down on the quay is hers to miss as before', () => {
+    const m = mission();
+    const v = m.watch.voronova;
+    const L = m.watch.list;
+    run(m, 60, {}, () => v.routineStep === 2 && v.atStep);
+    const home = { ...L.pos };
+    // Let go over the river, and caught again before the water: back in the beak, the paper is a theft to find.
+    L.pos = v3(M3.river.e, M3.river.n, M3_WATER + 9);
+    L.drop();
+    run(m, 0.5);
+    expect(v.discoveredTheft).toBe(true);
+    L.pos = v3(home.e, home.n, home.h + 0.5);
+    L.drop();
+    run(m, 2);
+    expect(L.onWater).toBe(false);
+    // She has it down as found only if she has really found it (the banner, the rung): nothing is left held off.
+    expect(v.discoveredTheft).toBe(m.stats.theftDiscovered);
+  });
 });
 
 describe('File 3: nets', () => {
@@ -533,6 +570,7 @@ describe('File 3: the skipper and the tin', () => {
 
   it('home at the nest before boat nine: the list jumps to her, the set piece plays, and then the review', () => {
     const m = mission();
+    m.counted = true; // (play10) its middle under the wall is middle3.test.ts's
     standAt(m, m.wheelhouseTop, 'dorothy:wheelhouse');
     m.press('call');
     run(m, 1);
