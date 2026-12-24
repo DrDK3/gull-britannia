@@ -16,7 +16,7 @@ import { S197_TRACK } from '../../src/gull/game/m6route';
 import { steamerRound, steamerWay } from '../../src/gull/game/steamer';
 import { insideSolid2d } from '../../src/gull/game/world';
 import { listSolids } from '../../src/gull/game/scenery';
-import { realScenery, realTown } from './realtown';
+import { notBaked, realTown } from './realtown';
 import { riverData } from './riverData';
 import { realTownData } from '../fabric/realData';
 import { streetOf } from './sceneryPlans';
@@ -41,7 +41,7 @@ const drawn = (id: AdditionId, near: boolean) => made(ADDITION_MODELS[id].draw, 
 
 function town() {
   const w = realTown();
-  for (const l of [additionsAfloatList(), additionsList(ground)]) if (!realScenery().some((x) => x.kind === l.kind)) w.addScenery(listSolids(l));
+  for (const l of [additionsAfloatList(), additionsList(ground)]) w.addScenery(listSolids(notBaked(l)));
   return w;
 }
 

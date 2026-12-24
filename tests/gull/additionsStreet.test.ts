@@ -14,7 +14,7 @@ import { wordPatches, wordWidth } from '../../src/render/additions67/lettering';
 import { planAvenueGardens, onBed } from '../../src/render/green/placeGreen';
 import { M1 } from '../../src/gull/game/m1';
 import { realTownData } from '../fabric/realData';
-import { realScenery, realTown } from './realtown';
+import { notBaked, realTown } from './realtown';
 import { streetOf } from './sceneryPlans';
 
 const MINE = ['kvass', 'punch', 'bust', 'lorry', 'road-gang', 'chess'] as const satisfies readonly AdditionId[];
@@ -92,7 +92,7 @@ describe('the street’s additions', () => {
 
   it('give a gull the Premier’s hat to stand on', () => {
     const w = realTown();
-    if (!realScenery().some((x) => x.kind === 'additions')) w.addScenery(listSolids(additionsList(ground)));
+    w.addScenery(listSolids(notBaked(additionsList(ground))));
     const top = Math.max(...w.sceneryNear(BUST.e, BUST.n, 0).map((s) => s.h1));
     expect(Math.abs(top - additionFoot('bust', ground) - BU.hat)).toBeLessThan(0.03);
   });
