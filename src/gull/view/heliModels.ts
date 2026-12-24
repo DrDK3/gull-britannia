@@ -354,7 +354,8 @@ function mi4(b: Build): void {
   k.tube([V(-0.3, 0.8, 4.2), V(-0.34, 1.5, 4.5)], 0.01, 4, DARK);
   k.tube([V(0.6, 0.28, -3.1), V(0.66, 0.34, -3.42), V(0.66, 0.34, -3.85)], 0.014, 5, STEEL);
   lamp(k, V(0.42, -1.4, -3.15), V(0.05, -0.75, -0.65), 0.11, LAMP);
-  k.tube([V(-1.0, -1.42, 0.45), V(-1.12, -1.7, 0.45), V(-1.12, -1.7, 1.15), V(-1.0, -1.42, 1.15)], 0.014, 5, STEEL);
+  // (craft3) Its hangers go up into the belly: they stopped short of it, and the step hung by itself.
+  k.tube([V(-0.74, -1.2, 0.45), V(-1.12, -1.7, 0.45), V(-1.12, -1.7, 1.15), V(-0.74, -1.2, 1.15)], 0.014, 5, STEEL);
   lamps(k, 'mi4');
 }
 
@@ -636,8 +637,8 @@ function ka15(b: Build): void {
     k.tube([V(side * 0.72, -1.29, 0.42), V(side * 0.82, -1.29, 0.42)], 0.028, 6, STEEL);
     k.tube([V(side * 0.73, -1.26, 0.42), V(side * 0.5, -1.0, -0.1)], 0.018, 5, NAVY_DARK);
     k.tube([V(side * 0.73, -1.26, 0.42), V(side * 0.45, -0.9, 0.95)], 0.018, 5, NAVY_DARK);
-    // Grab handle and step at each door.
-    k.tube([V(side * 0.7, -1.0, -1.15), V(side * 0.78, -1.12, -1.15), V(side * 0.78, -1.12, -0.85), V(side * 0.7, -1.0, -0.85)], 0.009, 4, STEEL);
+    // Grab handle and step at each door ((craft3) its hangers go into the cabin's side: they stopped short of it).
+    k.tube([V(side * 0.52, -0.86, -1.15), V(side * 0.78, -1.12, -1.15), V(side * 0.78, -1.12, -0.85), V(side * 0.52, -0.86, -0.85)], 0.009, 4, STEEL);
   }
   // The skid under the boom, the pitot, the whip, the wire, the landing lamp in the nose.
   k.tube([V(0, -0.05, 2.8), V(0, -0.45, 3.35), V(0, -0.47, 3.55)], 0.016, 5, NAVY_DARK);
