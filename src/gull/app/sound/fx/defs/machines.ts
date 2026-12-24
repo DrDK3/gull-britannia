@@ -9,8 +9,6 @@ import { MATERIAL, grains, knock, type Material } from '../physical';
 import { between, near, type Rng } from '../rng';
 import { arc, ease, voice, type Formant } from '../voice';
 
-const C = 343;
-
 // ------------------------------------------------------------------ parts
 
 /** A bell's partials (ratios and decays of a cast bell: hum, prime, tierce, quint, nominal and above). */

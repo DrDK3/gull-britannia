@@ -46,9 +46,9 @@ export const JET_LAYERS = Object.keys(JET_TEX) as JetLayer[];
 
 /** Each layer's level beside the aircraft (dB on its texture), how near is "beside" (m), and how fast it falls beyond. */
 export const JET_LEVEL: Record<JetLayer, { db: number; ref: number; fall: number }> = {
-  rumble: { db: -13, ref: 150, fall: 0.85 },
-  whine: { db: -16, ref: 250, fall: 1.6 },
-  roar: { db: -2, ref: 300, fall: 1.7 },
+  rumble: { db: -12, ref: 150, fall: 0.85 },
+  whine: { db: -15, ref: 250, fall: 1.6 },
+  roar: { db: -1, ref: 300, fall: 1.7 },
 };
 
 /**
@@ -117,7 +117,7 @@ export function hearJet(a: AirborneJet, me: V3, yaw: number, ahead = 0, water = 
  * How many go over: five are louder than one, and not five times as loud (the levels the owner approved on 22 December
  * are a flight's, whatever its size). The gain on each of `n`.
  */
-export const crowdGain = (n: number): number => Math.pow(Math.max(1, n), -0.3);
+export const crowdGain = (n: number): number => Math.pow(Math.max(1, n), -0.4);
 
 /** What a deaf player reads of a pass (audio.ts), by where it comes from. */
 export const JET_CAPTIONS = {

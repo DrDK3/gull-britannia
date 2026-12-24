@@ -272,7 +272,7 @@ function stream(sr: number, r: Rng, n: number): Buf {
  */
 function jetRumble(sr: number, r: Rng, n: number): Buf {
   const out = brown(n, r);
-  filter(out, sr, 'hp', 95, 0.8);
+  filter(out, sr, 'hp', 115, 0.8);
   filter(out, sr, 'lp', 600, 0.6);
   drift(out, sr, 1.7, 0.45, r);
   return drift(out, sr, 0.35, 0.7, r);
