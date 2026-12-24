@@ -35,6 +35,11 @@ import { JET_FAR_M } from '../gull/view/jetModels';
 import { cruiser1967 } from '../render/afloat/cruiser1967';
 import { flotillaModel } from '../render/afloat/patrol1967';
 import { FLOTILLA } from '../gull/game/flotilla';
+import { ACT, PeopleDraw, dressAs, type DrawnPerson } from '../render/people';
+import { GAIT_FLOATS, gaitInto, strideFor } from '../render/gait';
+import { propGeometry } from '../render/period/crowdProps';
+import type { PropId } from '../render/period/crowd';
+import { paintMaterial } from '../render/period/geom';
 
 export interface Subject {
   object: THREE.Object3D;
@@ -640,6 +645,40 @@ function jetSubject(arg: string, pose: string): Subject {
   return { object: view.group, centre: new THREE.Vector3(0, HELI_UP, 0), radius: JET_TYPES[type].length / 2 };
 }
 
+// ------------------------------------------------------------------ the street's people (agent critic10's, brought over by faces)
+
+/**
+ * folk:<look 0 to 4>[/<thing>]: a person of the street as drawn close to (people.ts, the close form); pose an ACT by
+ * name, `child`, `armed`, `near` or `far` (the plainer forms); t the seed's fraction (which option), or the walk's phase.
+ */
+function folkSubject(arg: string, pose: string, t: number): Subject {
+  const [lookS = '0', thing] = arg.split('/');
+  const look = Number(lookS) || 0;
+  const form = pose === 'near' ? 40 : pose === 'far' ? 100 : 2;
+  const draw = new PeopleDraw(4, 60, 600, 'studio', 12, 4);
+  const act = pose in ACT ? ACT[pose as keyof typeof ACT] : ACT.idle;
+  const walking = pose === 'walk' || pose === 'run';
+  const scale = pose === 'child' ? 0.68 : 1;
+  const seed = (pose === 'armed' ? 1 : 0) + (walking || !Number.isFinite(t) ? 0.2 : t);
+  const p: DrawnPerson = { look, scale, ...dressAs(look, 0, [look + 1, look, look * 2 + 1]), phase: walking ? 0 : 0.6, rate: 0, act, seed: pose === 'child' ? -0.2 : seed };
+  if (walking) {
+    const gait = new Float32Array(GAIT_FLOATS);
+    gaitInto(gait, 0, (Number.isFinite(t) ? t : 0.2) * Math.PI * 2, strideFor(pose === 'run' ? 3.4 : 1.3, 1, pose === 'run'), pose === 'run' ? 1 : 0);
+    p.gait = gait;
+  }
+  draw.begin();
+  draw.push(p, 0, 0, 0, 0, form * form);
+  draw.end();
+  const object = new THREE.Group();
+  for (const m of draw.meshes) if (m.count > 0) object.add(m);
+  if (thing) {
+    const held = new THREE.Mesh(propGeometry(thing as PropId, false), paintMaterial());
+    held.scale.setScalar(scale);
+    object.add(held);
+  }
+  return { object, centre: new THREE.Vector3(0, 0.9 * scale, 0), radius: 1.1 * scale, size: [1.4 * scale, 2.05 * scale] };
+}
+
 // ------------------------------------------------------------------ registry
 
 type Maker = (pose: string, t: number, arg: string) => Subject;
@@ -657,6 +696,7 @@ export const SUBJECTS: Record<string, Maker> = {
   river: (_pose, _t, arg) => riverSubject(arg),
   heli: (pose, t, arg) => heliSubject(arg, pose, t),
   jet: (pose, _t, arg) => jetSubject(arg, pose),
+  folk: (pose, t, arg) => folkSubject(arg, pose, t),
   // Comrade Coco asleep (File 4's cushion).
   coco: () => {
     const object = new THREE.Mesh(sleepingDachshund(), furMaterial());
