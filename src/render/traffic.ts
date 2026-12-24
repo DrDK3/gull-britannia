@@ -1100,6 +1100,13 @@ export class TrafficView {
   /** The paddle steamer's coal smoke. */
   private readonly smoke = new Exhaust();
   private lastTime?: number;
+  /**
+   * Gull Britannia: (review 10, B-6) which call of `update` this is. A vessel was once marked as drawn with the clock's
+   * value, and a file's clock starts again from nought: two files at the same instant (both at their Ready screens, or
+   * both stepped to 2 s by a script) left the last file's vessels in the picture though the new file hides them, the
+   * Higher Ferry's cars with them, standing at the last file's tide (3.5 m over the slip, File 5 after File 3).
+   */
+  private calls = 0;
   /** The Higher Ferry's two cables, slip to slip (set by the Dart scene): the route ends and the ground. */
   private cableRoutes = new Map<string, { a: [number, number]; b: [number, number] }>();
   private groundAt?: (e: number, n: number) => number;
@@ -1238,7 +1245,7 @@ export class TrafficView {
    * point (flagMotion.ts), for the ensigns: each flies in the apparent wind on her own deck; without `wind` they fly aft.
    */
   update(states: VesselState[], time: number, camera: THREE.Camera, showLabels: boolean, wind?: { fromDir: number; speed: number; at?: WindAt }, waterLevel = 0): void {
-    const stamp = time;
+    const stamp = ++this.calls;
     const lit = this.day < 0.35;
     for (const s of states) {
       let e = this.entries.get(s.id);

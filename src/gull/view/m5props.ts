@@ -965,7 +965,7 @@ function steamerGear(m: Mesher, half: (t: number) => number, L: number): void {
 const CAR_TOP = 1.5;
 
 /**
- * The Marshal's staff car: a long black saloon, chrome, a pennant on the wing. (review 10, B-10) It was a wedge of 608
+ * The Marshal's staff car: a long black saloon, chrome, a pennant on the wing. (review 10, B-16) It was a wedge of 608
  * triangles with one window a side, parked beside File 5's start among street cars of 4,000 and more: it is now the
  * street fleet's own coachwork, its stately saloon of the 1950s (generic to its type: no maker's mark) in black, in
  * the fleet's material (chrome and glass that take the light). Drawn 7 per cent under size, so that its roof is the
