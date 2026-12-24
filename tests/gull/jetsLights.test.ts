@@ -10,6 +10,9 @@ import * as THREE from 'three';
 import { Jets } from '../../src/gull/game/jets';
 import { AIM_GONE, AIM_WHOLE, JetsView } from '../../src/gull/view/jetsView';
 import type { MoverContext } from '../../src/gull/game/movers';
+import { EVENING_LIGHTS } from '../../src/gull/game/m4';
+import { createMission } from '../../src/gull/game/operations';
+import { realTown } from './realtown';
 
 function pointsOf(o: THREE.Object3D): THREE.Points[] {
   const out: THREE.Points[] = [];
@@ -107,4 +110,40 @@ describe('the lights on the Air Regiment’s aircraft', () => {
     const c = nav.geometry.getAttribute('color');
     expect([c.getX(0), c.getY(0), c.getZ(0)]).toEqual([1, expect.closeTo(0.12, 5), expect.closeTo(0.1, 5)]);
   });
+});
+
+// (the lead, D225) The navigation lights and the glow in the pipe waited for a file to say it was dark; the one file
+// after dark has no aircraft, so no player ever saw either. File 4 is a June evening and says so for aircraft alone.
+describe('the hour an aircraft lights up', () => {
+  it('is File 4’s evening, and no file with aircraft by day; File 4 says no darkness of its own', () => {
+    const lit = (dark: number) => {
+      const jets = new Jets();
+      const v = new JetsView(jets);
+      jets.reset('free', 3);
+      jets.allowed = true;
+      jets.nextAt = jets.clock;
+      let t = 0;
+      const ctx = (): MoverContext => ({ t, waterLevel: 2, emit: () => undefined });
+      // Through the warning, and into the pass.
+      for (let i = 0; i < 40 * 60; i++) {
+        t += 1 / 60;
+        for (const m of jets.movers) Object.assign(m.prev, m.pose);
+        jets.step(1 / 60, ctx());
+        if (jets.flight?.aircraft[0]?.mover.active && jets.flight.aircraft[0].mover.pose.n < 1200) break;
+      }
+      expect(jets.flight?.aircraft[0]?.mover.active, 'an aircraft on its pass').toBe(true);
+      v.sync(1, (e, n, h, out) => (out ?? new THREE.Vector3()).set(e, h, -n), dark, 1 / 60);
+      const nav = pointsOf(v.group).find((p) => ((p.material as THREE.ShaderMaterial).uniforms.uSizeM!.value as number) === 0)!;
+      return nav.visible && nav.geometry.drawRange.count > 0;
+    };
+    const town = realTown();
+    const up = (id: string) => createMission(id, town, 3).lightsUp();
+    expect(up('m4')).toBe(EVENING_LIGHTS);
+    expect(createMission('m4', town, 3).darkness(), 'File 4’s lamps and windows are as they were').toBeUndefined();
+    for (const id of ['m1', 'm3', 'free']) expect(up(id), id).toBe(0);
+    const m6 = createMission('m6', town, 3);
+    expect(m6.lightsUp()).toBe(m6.darkness());
+    expect(lit(EVENING_LIGHTS), 'the navigation lights are drawn at File 4’s hour').toBe(true);
+    expect(lit(0), 'and not by day').toBe(false);
+  }, 120_000);
 });

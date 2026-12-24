@@ -1524,6 +1524,17 @@ export abstract class Mission implements GullHost, GuardHost {
   }
 
   /**
+   * (the lead, D225) How near dark it is for an aircraft's own lights (the navigation lights, the glow in a jet
+   * pipe, a helicopter's lamps), 0 to 1: the file's `darkness` where it has one. A file in daylight whose hour is the
+   * evening says so here, and nothing else of the file changes (its windows and lamps keep to the daylight and to
+   * `darkness`): before, the lights waited for a file after dark, the one file after dark has no aircraft, and no
+   * player ever saw them.
+   */
+  lightsUp(): number {
+    return this.darkness() ?? 0;
+  }
+
+  /**
    * handoff: m5. Scenery vessels the mission draws itself (by service name): the scene leaves its own out.
    * handoff: (solids) And the world leaves out their solids (World.hideScenery: a vessel lying still is its own group).
    */

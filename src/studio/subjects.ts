@@ -29,6 +29,9 @@ import { bridge1967, float1967, gilbert1967, rds1967, tug1967 } from '../render/
 import { coaster1967, paddler1967, picket1967, tanker1967 } from '../render/afloat/lying1967';
 import { HELI_TYPES, Helicopters, type HeliTypeId } from '../gull/game/helicopters';
 import { HelicoptersView } from '../gull/view/helicoptersView';
+import { JET_TYPES, Jets, type JetTypeId } from '../gull/game/jets';
+import { JetsView } from '../gull/view/jetsView';
+import { JET_FAR_M } from '../gull/view/jetModels';
 import { cruiser1967 } from '../render/afloat/cruiser1967';
 import { flotillaModel } from '../render/afloat/patrol1967';
 import { FLOTILLA } from '../gull/game/flotilla';
@@ -760,6 +763,31 @@ function batterySubject(arg: string, pose: string): Subject {
   return { object, centre: at, radius: pose === 'launcher' ? 7 : site.wire };
 }
 
+// ------------------------------------------------------------------ the Air Regiment's jets
+
+/** jet:<mig21|su7|mig17> (agent jets2): the aircraft as the game's own view draws it; pose `far` for the plain one, `dusk` for its lights. */
+function jetSubject(arg: string, pose: string): Subject {
+  const type = (arg in JET_TYPES ? arg : 'mig21') as JetTypeId;
+  const jets = new Jets();
+  jets.reset('free', 5);
+  const f = jets.begin({ t: 0, emit: () => undefined });
+  f.aircraft.length = 1;
+  const a = f.aircraft[0]!;
+  Object.assign(a, { type: JET_TYPES[type], number: '27', gone: false });
+  jets.movers.forEach((m, i) => (m.active = i === 0));
+  const at = { e: 0, n: 0, h: HELI_UP, heading: 0, pitch: 0, roll: 0 };
+  Object.assign(a.mover.pose, at);
+  Object.assign(a.mover.prev, at);
+  const view = new JetsView(jets);
+  // Twice: it is built a piece a frame.
+  for (let i = 0; i < 2; i++) view.sync(1, (e, n, h, out) => (out ?? new THREE.Vector3()).set(e, h, -n), pose === 'dusk' ? 1 : 0, 0);
+  if (pose === 'far') view.group.traverse((o) => {
+    // The plain one near to: its level begins at nothing.
+    if ((o as THREE.LOD).isLOD) (o as THREE.LOD).levels.forEach((l) => (l.distance = l.distance >= JET_FAR_M ? 0 : -1));
+  });
+  return { object: view.group, centre: new THREE.Vector3(0, HELI_UP, 0), radius: JET_TYPES[type].length / 2 };
+}
+
 // ------------------------------------------------------------------ registry
 
 type Maker = (pose: string, t: number, arg: string) => Subject;
@@ -785,6 +813,7 @@ export const SUBJECTS: Record<string, Maker> = {
   thing: (_pose, _t, arg) => thingSubject(arg),
   moored: (pose, _t, arg) => mooredSubject(arg, pose),
   battery: (pose, _t, arg) => batterySubject(arg, pose),
+  jet: (pose, _t, arg) => jetSubject(arg, pose),
   // Comrade Coco asleep (File 4's cushion).
   coco: () => {
     const object = new THREE.Mesh(sleepingDachshund(), furMaterial());
@@ -820,6 +849,9 @@ export const SHEETS: Record<string, string> = {
   'props-2': 'prop:stand|x|three;prop:stand|x|side;prop:lectern|x|three;prop:refreshments|x|three;prop:pile|x|three;prop:lobster_pot|x|three;prop:lobster_pot|open|three;prop:bollard|x|three;prop:case|x|three;prop:ledge|x|three',
   lamplight: 'prop:lamp|x|three;prop:lamp|lit|three|dusk;prop:lamp|lit|ten|dusk',
   effects: 'fx:splash|x|three|water;fx:rings|x|top|water;fx:wake|x|three|water;fx:dust|x|three;fx:feathers|x|three;fx:burst|x|back;fx:steam|x|side|white;fx:smoke|x|side;fx:trail|x|side;fx:streaks|x|chase|gale',
+  // The Air Regiment's jets, and the plain ones drawn beyond JET_FAR_M (cols=4).
+  jets: 'jet:mig21|x|three;jet:mig21|x|side;jet:mig21|x|below;jet:mig21|x|rear;jet:su7|x|three;jet:su7|x|side;jet:su7|x|below;jet:su7|x|rear;jet:mig17|x|three;jet:mig17|x|side;jet:mig17|x|below;jet:mig17|x|rear',
+  'jets-far': 'jet:mig21|far|three;jet:mig21|far|side;jet:mig21|far|below;jet:mig21|far|rear;jet:su7|far|three;jet:su7|far|side;jet:su7|far|below;jet:su7|far|rear;jet:mig17|far|three;jet:mig17|far|side;jet:mig17|far|below;jet:mig17|far|rear',
   boats: 'boat:dorothy|mud|three|mud;boat:dorothy|mud|rear|mud;boat:dorothy|mud|side|mud;boat:wendy|mud|three|mud;boat:lady|mud|front|mud;boat:dorothy|float|close|water',
   'gull-flap': 'gull|flap@0.05;gull|flap@0.15;gull|flap@0.25;gull|flap@0.35;gull|flap@0.45;gull|flap@0.55;gull|flap@0.65;gull|flap@0.75;gull|flap@0.85;gull|flap@0.95',
 };

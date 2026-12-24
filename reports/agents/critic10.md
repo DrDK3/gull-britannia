@@ -18,7 +18,8 @@ Branch `agent/critic10`, from `lead/roads3` (0de7a14). **No game code was change
 
 ## Checks
 
-@@CHECKS@@
+- After the merge with `origin/main` (2269216; one conflict, in `src/studio/subjects.ts`, where the jets' subject and mine were both added and both are kept): `npm run typecheck` exit 0, `npm run lint` exit 0, `npx vitest run tests/gull/setPiecesView.test.ts` passed. `npm run build` passed at the base, before the play; the merged studio was type-checked, not opened again.
+- The full `npm test` was not run, by instruction.
 - The budget is read from CI's own suite on the same code (965dce4), not run again here. Load to the title: 27.7 s, the middle of three, on software.
 
 ## What I could not check

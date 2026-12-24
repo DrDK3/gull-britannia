@@ -109,6 +109,12 @@ const RING_MOST = 6;
 const TANK_TURN_S = 8;
 /** handoff: (garrison) how fast a car backs away from the tank to turn round clear of it (m/s). */
 const TANK_BACK_MPS = 1.2;
+/**
+ * (the lead) Held off the tank's hull this long without a step taken (s), a vehicle is let go on through its corner
+ * until it is clear: the tank is waiting for it, and neither would move again. The last resort; counted in
+ * `throughTank`.
+ */
+const TANK_YIELD_S = 30;
 /** The steepest a vehicle is tipped on the road (rad): as src/render/period/street.ts restOn. */
 const PITCH_MAX = 0.28;
 /**
@@ -193,6 +199,11 @@ interface Drive {
   /** handoff: (garrison) Held by the garrison's tank now, and for how long (s). */
   forTank?: boolean;
   tankWait?: number;
+  /** (the lead) Its last step was not taken because it led deeper into the tank's hull (onTank). */
+  byTank?: boolean;
+  /** (the lead) For how long no step of its own could be taken for the hull (s), and let through it (TANK_YIELD_S). */
+  byTankFor?: number;
+  through?: boolean;
   /** handoff: (garrison) backing away from the tank, to turn round clear of it. */
   backing?: boolean;
   /** (smooth) The road it came off and the way it went along it (−1: none yet); the same road after turning round. */
@@ -254,6 +265,11 @@ export class RoadTraffic implements MoverDriver {
   /** handoff: (garrison) Which way the tank is facing, while it is out. */
   tankHeading?: () => number | undefined;
   /**
+   * (the lead) How deep (m) a place is in the tank's hull where it is now (TankPatrol.hullDeep: over 0 inside, under
+   * 0 outside by how far off). With it a body never goes deeper into the hull; without it, only never into it.
+   */
+  tankDeep?: (e: number, n: number) => number;
+  /**
    * handoff: (trains) Places a driver stops short of while they are shut: a level crossing's gates (src/gull/game/
    * trains.ts). A vehicle already within `r` of one when it shuts drives on off it.
    */
@@ -271,6 +287,8 @@ export class RoadTraffic implements MoverDriver {
   private readonly kept = { seg: 0, dir: 1 as 1 | -1, s: 0, next: 0, prev: 0, prevDir: 1 as 1 | -1, cruise: 0, past: 0, rng: 0 };
   /** How many steps were not taken for someone on foot (for the tests). */
   heldOff = 0;
+  /** (the lead) How many times a vehicle was let through the tank's corner as the last resort (TANK_YIELD_S). */
+  throughTank = 0;
 
   constructor(private readonly o: RoadTrafficInput) {
     this.seed = o.seed ?? 1967;
@@ -798,6 +816,31 @@ export class RoadTraffic implements MoverDriver {
    * handoff: (cars and people) For someone on foot at (e, n), `r` m round, feet at `h`: 2 where a vehicle's body is,
    * 1 where one is coming (its way), 0 elsewhere. The people keep out of both (townsfolk.ts).
    */
+  /**
+   * (the lead) How far a body of radius `r` at (e, n) is inside the nearest vehicle's own sides and ends (m; nought or
+   * less: clear of every body, and from -BODY_AIR_M to nought in the air kept about one, where `wayAt` is 2 already),
+   * for feet at `h`. A vehicle turning at a corner can bring its nose's air onto someone standing by; from then
+   * every step of theirs was allowed, and one walked on through its front corner. In that air they may move as
+   * they like, but not on into the body (Townsfolk.intoBody).
+   */
+  bodyDeep(e: number, n: number, r: number, h?: number): number {
+    let deep = -Infinity;
+    for (const m of this.movers) {
+      if (!m.active) continue;
+      const d = this.d(m);
+      const sp = m.pose;
+      const far = d.halfLen + r + 2;
+      const de = e - sp.e;
+      const dn = n - sp.n;
+      if (Math.abs(de) > far || Math.abs(dn) > far) continue;
+      if (h !== undefined && Math.abs(h - sp.h) > PERSON_LEVEL_M * (1 + Math.hypot(de, dn) / PERSON_LEVEL_RUN)) continue;
+      const s = Math.sin(sp.heading);
+      const c = Math.cos(sp.heading);
+      deep = Math.max(deep, Math.min(d.halfLen + r - Math.abs(de * s + dn * c), d.halfWid + r - Math.abs(de * c - dn * s)));
+    }
+    return deep;
+  }
+
   wayAt(e: number, n: number, r: number, h?: number): number {
     let out = 0;
     for (const m of this.movers) {
@@ -852,14 +895,37 @@ export class RoadTraffic implements MoverDriver {
   /**
    * (the lead) Whether a body put at (e, n, yaw) would be in the tank's hull (TankPatrol.keepOut: 2) where its body
    * at `now` is not: by its nose's and its tail's width, its middle and its four corners. One the tank's hull is over
-   * already is not held: it goes on, out of it.
+   * already goes on, out of it, and never deeper into it (`tankDeep`): a Cortina the tank had passed a hand's
+   * breadth from, eased back to its lane through the tank's bow, and a van through its tail, each "in it already" by
+   * these fat corners.
    */
+  /**
+   * (the lead) How far (m) a body put at (e, n, yaw) is into the tank's hull: 0 touching, under 0 clear by that much
+   * (`tankDeep`), by the same three widths and four corners as `onTank`. -Infinity with no tank.
+   */
+  private intoTank(d: Drive, e: number, n: number, yaw: number): number {
+    const deep = this.tankDeep;
+    if (!deep) return -Infinity;
+    const r = d.halfWid - 0.1;
+    const y = d.halfLen - d.halfWid;
+    const cy = d.halfLen - 0.3;
+    const cx = d.halfWid - 0.3;
+    const s = Math.sin(yaw);
+    const c = Math.cos(yaw);
+    const pt = (a: number, x: number, rr: number) => deep(e + s * a + c * x, n + c * a - s * x) + rr;
+    return Math.max(pt(y, 0, r), pt(0, 0, r), pt(-y, 0, r), pt(cy, cx, 0.3), pt(cy, -cx, 0.3), pt(-cy, cx, 0.3), pt(-cy, -cx, 0.3));
+  }
+
   private onTank(d: Drive, e: number, n: number, yaw: number, now: MoverPose): boolean {
     const ko = this.keepOut!;
     const r = d.halfWid - 0.1;
     const y = d.halfLen - d.halfWid;
     const cy = d.halfLen - 0.3;
     const cx = d.halfWid - 0.3;
+    if (this.tankDeep) {
+      const to = this.intoTank(d, e, n, yaw);
+      return to >= 0 && to > Math.max(0, this.intoTank(d, now.e, now.n, now.heading)) + 1e-6;
+    }
     const at = (pe: number, pn: number, h: number): boolean => {
       const s = Math.sin(h);
       const c = Math.cos(h);
@@ -947,7 +1013,8 @@ export class RoadTraffic implements MoverDriver {
       // (as at a dead end), sooner if it is coming at them.
       const th = this.tankHeading?.();
       const facing = th !== undefined && Math.cos(th - d.at.heading) < 0;
-      d.tankWait = d.forTank && gap <= 0.5 && d.v < 0.1 ? (d.tankWait ?? 0) + dt : 0;
+      // (the lead) ... or held off its hull's side by `onTank`: the same wait, and the same way out of it.
+      d.tankWait = ((d.forTank && gap <= 0.5) || d.byTank) && d.v < 0.1 ? (d.tankWait ?? 0) + dt : 0;
       if (d.backing || d.tankWait > (facing ? TANK_TURN_S : 2 * TANK_TURN_S)) {
         d.tankWait = 0;
         d.dir = d.dir === 1 ? -1 : 1;
@@ -1002,6 +1069,8 @@ export class RoadTraffic implements MoverDriver {
         offE += d.sm.e - p.e;
         offN += d.sm.n - p.n;
       }
+      const rawE = offE;
+      const rawN = offN;
       const k = Math.exp(-Math.max(ds, OFFSET_STILL_MPS * dt) / OFFSET_EASE_M);
       offE = Math.abs(offE) < 1e-4 ? 0 : offE * k;
       offN = Math.abs(offN) < 1e-4 ? 0 : offN * k;
@@ -1009,13 +1078,33 @@ export class RoadTraffic implements MoverDriver {
       const turn = Math.atan2(Math.sin(p.heading - yaw0), Math.cos(p.heading - yaw0));
       const most = (TURN_STILL + Math.abs(d.v) / TURN_RADIUS_M) * dt;
       const yawTo = yaw0 + Math.max(-most, Math.min(most, turn));
-      const yaw = Math.atan2(Math.sin(yawTo), Math.cos(yawTo));
+      let yaw = Math.atan2(Math.sin(yawTo), Math.cos(yawTo));
       // (cars and people) Never onto a person: the step that would bring its body onto one (driven on, swung round,
       // or brought across to its lane) is not taken. It stands as it was; they are told, and get out of its way.
       const ontoPerson = near.length > 0 && this.onPerson(d, p.e + offE, p.n + offN, yaw, m.pose, near);
       // (the lead) Nor into the tank's hull: its lane may be clear of it while its body, still coming round to that
       // lane, is not (a bus turning about behind the tank swung its nose through the tank's tail).
-      const ontoTank = !ontoPerson && tankBy && this.onTank(d, p.e + offE, p.n + offN, yaw, m.pose);
+      if (d.through && (!tankBy || this.intoTank(d, m.pose.e, m.pose.n, m.pose.heading) < 0)) d.through = false;
+      let ontoTank = !ontoPerson && tankBy && !d.through && this.onTank(d, p.e + offE, p.n + offN, yaw, m.pose);
+      // (the lead) Held off the hull by its coming round to its lane, or across to it (a standing vehicle turns on
+      // the spot and slides to its lane, and beside the tank's bow that sweep clips the hull's corner): it drives on
+      // along its lane as it stands, and comes round when it is clear. Frozen there instead, its tail in the tank's
+      // way, it held the tank for a quarter of an hour.
+      if (ontoTank) {
+        const yawNow = Math.atan2(Math.sin(yaw0), Math.cos(yaw0));
+        if (!this.onTank(d, p.e + rawE, p.n + rawN, yawNow, m.pose) && !(near.length > 0 && this.onPerson(d, p.e + rawE, p.n + rawN, yawNow, m.pose, near))) {
+          offE = rawE;
+          offN = rawN;
+          yaw = yawNow;
+          ontoTank = false;
+        } else if ((d.byTankFor ?? 0) > TANK_YIELD_S) {
+          // The last resort: the tank waits for it and it for the tank. It goes on, through the corner.
+          d.through = true;
+          d.byTankFor = 0;
+          this.throughTank++;
+          ontoTank = false;
+        }
+      } else if (!ontoPerson) d.byTankFor = 0;
       if (ontoPerson || ontoTank) {
         d.seg = kept.seg;
         d.dir = kept.dir;
@@ -1030,9 +1119,12 @@ export class RoadTraffic implements MoverDriver {
         d.v = 0;
         d.held = ontoTank ? 'car' : 'person';
         d.off = true;
+        d.byTank = ontoTank;
+        if (ontoTank) d.byTankFor = (d.byTankFor ?? 0) + dt;
         if (ontoPerson) this.heldOff++;
         continue;
       }
+      d.byTank = false;
       if (d.sm) {
         d.sm.e = p.e;
         d.sm.n = p.n;
