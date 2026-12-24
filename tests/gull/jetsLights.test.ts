@@ -115,7 +115,7 @@ describe('the lights on the Air Regiment’s aircraft', () => {
 // (the lead, D225) The navigation lights and the glow in the pipe waited for a file to say it was dark; the one file
 // after dark has no aircraft, so no player ever saw either. File 4 is a June evening and says so for aircraft alone.
 describe('the hour an aircraft lights up', () => {
-  it('is File 4’s evening, and no file with aircraft by day; nothing else of File 4 is lit', () => {
+  it('is File 4’s evening, and no file with aircraft by day; File 4 says no darkness of its own', () => {
     const lit = (dark: number) => {
       const jets = new Jets();
       const v = new JetsView(jets);
@@ -139,7 +139,7 @@ describe('the hour an aircraft lights up', () => {
     const town = realTown();
     const up = (id: string) => createMission(id, town, 3).lightsUp();
     expect(up('m4')).toBe(EVENING_LIGHTS);
-    expect(createMission('m4', town, 3).darkness(), 'File 4’s windows and lamps are not lit').toBeUndefined();
+    expect(createMission('m4', town, 3).darkness(), 'File 4’s lamps and windows are as they were').toBeUndefined();
     for (const id of ['m1', 'm3', 'free']) expect(up(id), id).toBe(0);
     const m6 = createMission('m6', town, 3);
     expect(m6.lightsUp()).toBe(m6.darkness());
