@@ -981,6 +981,10 @@ export const KINGSWEAR_GARDENS: readonly { ring: Ring; what: string }[] = [
     ring: [[23, -22], [45, -14], [57, -26], [47, -31], [27, -37]],
   },
   {
+    what: "the plots above them, between the Priory's walled yard and the houses on Higher Street",
+    ring: [[31, 6], [48, 6], [47.5, -12], [36, -16], [32, -8]],
+  },
+  {
     what: 'the plot between Beacon Road and the road below it, east of the stone house',
     ring: [[61, -17], [72, -20], [97, -21], [95, -34], [105, -47], [101, -65], [83, -58], [68, -40]],
   },
