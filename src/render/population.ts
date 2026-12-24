@@ -1210,9 +1210,11 @@ export class StreetLife {
         const { e, n, facing, y, floating } = additionFolkAt(x, (a, b) => o.groundAt(a, b));
         const look = LOOK[x.look];
         const seed = 0.05 + arng.next() * 0.3;
-        const scale = statureScale(arng.next());
+        const scale = x.child ? childScale(arng.next()) : statureScale(arng.next());
         const g = ADDITION_GROUP + ids.indexOf(x.of);
-        this.still.push({ e, n, y, floating, facing, person: { look, scale, ...dressPerson(look, arng), phase: 0, rate: 0, act: DO[x.act], seed }, group: g, home: 0, cleared: false });
+        // (enrich2) A child, as everywhere in the street, is a seed below nought; a coat the plan names is worn.
+        const worn = x.dress === undefined ? {} : (({ r, g: green, b }) => ({ r, g: green, b }))(new THREE.Color(x.dress));
+        this.still.push({ e, n, y, floating, facing, person: { look, scale, ...dressPerson(look, arng), ...worn, phase: 0, rate: 0, act: DO[x.act], seed: x.child ? -(0.71 + seed * 0.8) : seed }, group: g, home: 0, cleared: false });
         if (x.prop) this.crowdProps.push({ id: x.prop, e, n, y, yaw: facing, scale, group: g });
       }
     }

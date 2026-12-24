@@ -78,6 +78,17 @@ export function shift(a: Airframe, b: Airframe, x: number, y: number, z: number)
   a.add(b);
 }
 
+/** `b` moved by `by`, then turned and set by `m`, and added to `a`. */
+export function place(a: Airframe, b: Airframe, m: THREE.Matrix4, by: THREE.Vector3 = V(0, 0, 0)): void {
+  const n = new THREE.Matrix3().getNormalMatrix(m);
+  const v = new THREE.Vector3();
+  for (let i = 0; i < b.pos.length; i += 3) {
+    v.fromArray(b.pos, i).add(by).applyMatrix4(m).toArray(b.pos, i);
+    v.fromArray(b.nor, i).applyMatrix3(n).normalize().toArray(b.nor, i);
+  }
+  a.add(b);
+}
+
 /** A boat's lines: her length and beam, the sheer's height amidships and its rise at bow and stern, her draught. */
 export interface Lines {
   L: number;
@@ -208,4 +219,50 @@ export function hanging(p: THREE.Vector3, q: THREE.Vector3, sag: number, n = 10)
     const t = i / n;
     return p.clone().lerp(q, t).add(V(0, -4 * sag * t * (1 - t), 0));
   });
+}
+
+/** (enrich2) A box of its own size about its middle, turned by `rx`, `ry`, `rz` (radians) and set at `at`. */
+export function turnedBox(a: Airframe, at: THREE.Vector3, size: readonly [number, number, number], rx: number, ry: number, rz: number, rgb: RGB): void {
+  const b = new Airframe();
+  b.shine = a.shine;
+  const [w, h, l] = [size[0] / 2, size[1] / 2, size[2] / 2];
+  b.box(-w, w, -h, h, -l, l, rgb);
+  place(a, b, new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(at));
+}
+
+/** (enrich2) A road wheel on the side `s`, its middle at `at`: a tyre with its shoulders and tread, a pressed disc, nuts, a hub. */
+export function roadWheel(a: Airframe, at: THREE.Vector3, s: number, r: number, w: number, disc: RGB, near: boolean): void {
+  const [rubber, dark, iron] = [hex(0x222220), hex(0x151514), hex(0x4a4843)];
+  const [h, ax, rim] = [w / 2, V(s, 0, 0), r * 0.62];
+  a.shine = G.matt;
+  a.turn(at, ax, near ? [[-h, 0.02], [-h, rim], [-h + 0.02, r * 0.88], [-h + 0.045, r], [h - 0.045, r], [h - 0.02, r * 0.88], [h, rim]] : [[-h, 0.02], [-h, r * 0.9], [-h + 0.03, r], [h - 0.03, r], [h, rim]], near ? 28 : 8, (t) => mix(rubber, dark, Math.abs(t) < h - 0.05 ? 0.5 : 0.1));
+  a.shine = G.paint;
+  a.turn(at, ax, near
+    ? [[h, rim], [h + 0.008, rim - 0.012], [h - 0.012, rim - 0.03], [h - 0.05, rim - 0.05], [h - 0.03, rim * 0.5], [h - 0.002, rim * 0.42], [h + 0.004, rim * 0.24], [h + 0.03, rim * 0.2], [h + 0.036, 0.001]]
+    : [[h, rim], [h - 0.04, rim * 0.5], [h + 0.02, 0.001]], near ? 24 : 8, disc);
+  if (!near) return;
+  a.shine = G.matt;
+  for (let k = 0; k < 30; k++) {
+    const t = (k / 30) * Math.PI * 2;
+    const c = at.clone().add(V(0, Math.cos(t) * (r - 0.003), Math.sin(t) * (r - 0.003)));
+    a.tube([c.clone().add(V(-w * 0.34, 0, 0)), c.clone().add(V(w * 0.34, 0, 0))], 0.009, 3, dark);
+  }
+  a.shine = G.metal;
+  for (let k = 0; k < 6; k++) {
+    const t = (k / 6) * Math.PI * 2;
+    a.turn(at.clone().add(V(s * (h - 0.015), Math.cos(t) * rim * 0.36, Math.sin(t) * rim * 0.36)), ax, [[0, 0.013], [0.024, 0.013], [0.024, 0.001]], 6, iron);
+  }
+}
+
+/** (enrich2) A mudguard: an arc of sheet over a wheel, drawn on both faces, from angle `t0` to `t1` (0 level ahead, a half turn level behind). */
+export function mudguard(a: Airframe, x0: number, x1: number, y: number, z: number, r: number, t0: number, t1: number, cuts: number, rgb: RGB): void {
+  const q = (t: number, x: number, k = 0) => V(x, y + Math.sin(t) * (r + k), z - Math.cos(t) * (r + k));
+  for (let i = 0; i < cuts; i++) {
+    const [a0, a1] = [t0 + ((t1 - t0) * i) / cuts, t0 + ((t1 - t0) * (i + 1)) / cuts];
+    const m = (a0 + a1) / 2;
+    const n = V(0, Math.sin(m), -Math.cos(m));
+    a.flat([q(a0, x0, 0.012), q(a1, x0, 0.012), q(a1, x1, 0.012), q(a0, x1, 0.012)], n, rgb);
+    a.flat([q(a0, x0), q(a1, x0), q(a1, x1), q(a0, x1)], n.clone().negate(), mix(rgb, [0.02, 0.02, 0.02], 0.6));
+    for (const [x, s] of [[x0, -1], [x1, 1]] as const) a.flat([q(a0, x, -0.02), q(a1, x, -0.02), q(a1, x, 0.012), q(a0, x, 0.012)], V(Math.sign(x1 - x0) * s, 0, 0), rgb);
+  }
 }

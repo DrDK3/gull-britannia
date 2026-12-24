@@ -16,7 +16,7 @@ import { S197_TRACK } from '../../src/gull/game/m6route';
 import { steamerRound, steamerWay } from '../../src/gull/game/steamer';
 import { insideSolid2d } from '../../src/gull/game/world';
 import { listSolids } from '../../src/gull/game/scenery';
-import { realScenery, realTown } from './realtown';
+import { notBaked, realTown } from './realtown';
 import { riverData } from './riverData';
 import { realTownData } from '../fabric/realData';
 import { streetOf } from './sceneryPlans';
@@ -41,7 +41,7 @@ const drawn = (id: AdditionId, near: boolean) => made(ADDITION_MODELS[id].draw, 
 
 function town() {
   const w = realTown();
-  for (const l of [additionsAfloatList(), additionsList(ground)]) if (!realScenery().some((x) => x.kind === l.kind)) w.addScenery(listSolids(l));
+  for (const l of [additionsAfloatList(), additionsList(ground)]) w.addScenery(listSolids(notBaked(l)));
   return w;
 }
 
@@ -128,7 +128,7 @@ describe('the additions of 1967', () => {
   });
 
   it('keeps every shape within its triangles', () => {
-    const CAP: Record<AdditionId, [number, number]> = { 'flying-boat': [26_000, 5_000], 'net-boat': [9_000, 1_700], 'net-beach': [4_200, 900], kitchen: [7_500, 2_100], houseboat: [18_000, 2_200], carrier: [14_000, 2_800] };
+    const CAP: Record<AdditionId, [number, number]> = { 'flying-boat': [26_000, 5_000], 'net-boat': [9_000, 1_700], 'net-beach': [4_200, 900], kitchen: [7_500, 2_100], houseboat: [18_000, 2_200], carrier: [14_000, 2_800], kvass: [12_000, 1_200], punch: [7_200, 720], bust: [14_600, 1_200], lorry: [19_600, 1_900], 'road-gang': [20_500, 2_000], chess: [10_200, 750] };
     for (const id of IDS) {
       const g = { near: drawn(id, true), far: drawn(id, false) };
       expect(g.near.triangles, `${id} near`).toBeLessThan(CAP[id][0]);
@@ -147,8 +147,8 @@ describe('the additions of 1967', () => {
       expect(Math.hypot(p.e - at.e, p.n - at.n)).toBeLessThan(0.01);
       expect(Math.abs(p.h - at.y), `${m.of}: ${m.x}, ${m.z}: feet`).toBeLessThan(m.y === undefined ? 0.12 : 0.001);
       if (m.y === undefined) {
-        // On the ground, clear of everything solid.
-        expect(w.sceneryNear(at.e, at.n, 0.15).filter((s) => insideSolid2d(s, at.e, at.n) && s.h1 > at.y + 0.2 && !(m.act === 'sit' && s.h1 < at.y + 0.6)).length, `${m.of}: ${m.x}, ${m.z}`).toBe(0);
+        // On the ground, clear of everything solid (a roof over a head is not in the way of it).
+        expect(w.sceneryNear(at.e, at.n, 0.15).filter((s) => insideSolid2d(s, at.e, at.n) && s.h1 > at.y + 0.2 && s.h0 < at.y + 1.8 && !(m.act === 'sit' && s.h1 < at.y + 0.6)).length, `${m.of}: ${m.x}, ${m.z}`).toBe(0);
         return;
       }
       // On a deck: a solid's top within a hand, and it carries the gull at the same height.
