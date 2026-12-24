@@ -54,7 +54,7 @@ Every figure below is an estimate. No photograph of the building was seen.
 | Entrance block | The narrow west end: a lead flat at 16.1 m behind a parapet of 0.65 m; the hall's gable and its round-headed window show over it |
 | Fore Street | Four bays between piers: tall windows 1.75 × 3.3 m to the main hall, squat ones and a door to the lower hall; the main door under a flat hood in the entrance block |
 | Higher Street | A level door to the main hall, and three windows 1.75 m wide |
-| Finish | Cream roughcast, a rubble foot, pale dressings, dark green joinery |
+| Finish | Cream roughcast, a rubble foot, pale dressings, cream sashes, dark green doors |
 
 The data's heights for the row (eaves 20.85 m on four storeys) are kept for the houses left. They look high beside the
 hall, and may be.

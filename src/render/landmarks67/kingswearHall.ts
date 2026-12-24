@@ -12,7 +12,7 @@
  * Read: the date (stone of 1925), a main hall that seats 200 over a lower hall that was the men's club with its two
  * billiard tables; a storey of fall from Higher Street to Fore Street (the survey's ground); the plan (the outline).
  * Estimates, all of them, with no photograph seen: which plot (three chances in four); the two blocks; the eaves
- * (18.0 m) and ridge; the flat over the entrance; walling (cream roughcast on a rubble plinth), slate, green joinery;
+ * (18.0 m) and ridge; the flat over the entrance; walling (cream roughcast on a rubble plinth), slate, cream sashes and green doors;
  * the number, shape and size of every window and door; the ventilators, the stack, the hood and the lettering.
  *
  * Solid: walls, roofs, parapet, ventilators, stack, doorsteps and the hood. Drawing only: piers, bands, windows, doors,
@@ -55,6 +55,8 @@ const SLATE = 0x4a4743;
 const LEAD = 0x6b6f73;
 const GREEN = 0x2f4a3a;
 const GLASS = 0x1d2731;
+/** The windows' paint: cream, so that the panes read from across the street (the doors are green). */
+const SASH = 0xf0ece0;
 const IRON = 0x23302a;
 const STEP = 0x9a968b;
 const TIMBER = 0xb9b2a0;
@@ -78,16 +80,16 @@ const arc = (K: Kit, F: Front, u: number, y: number, v: number, r: number, hex: 
 /** A many-paned window in a painted frame: `across` by `down` panes, a stone sill; round-headed when asked. */
 function pane(K: Kit, F: Front, u: number, sill: number, w: number, h: number, across: number, down: number, round = false): void {
   flat(K, F, u, sill - 0.05, 0.03, w + 0.24, h + (round ? 0.05 : 0.17), DRESSING);
-  flat(K, F, u, sill, 0.045, w, h, GREEN);
+  flat(K, F, u, sill, 0.045, w, h, SASH);
   flat(K, F, u, sill + 0.07, 0.055, w - 0.14, h - 0.14, GLASS);
   if (round) {
     arc(K, F, u, sill + h, 0.03, w / 2 + 0.12, DRESSING);
-    arc(K, F, u, sill + h, 0.045, w / 2, GREEN);
+    arc(K, F, u, sill + h, 0.045, w / 2, SASH);
     arc(K, F, u, sill + h + 0.05, 0.055, w / 2 - 0.09, GLASS);
-    flat(K, F, u, sill + h, 0.065, 0.05, w / 2 - 0.05, GREEN);
+    flat(K, F, u, sill + h, 0.065, 0.05, w / 2 - 0.05, SASH);
   }
-  for (let i = 1; i < across; i++) flat(K, F, u - w / 2 + (w * i) / across, sill, 0.065, 0.045, h, GREEN);
-  for (let j = 1; j < down; j++) flat(K, F, u, sill + (h * j) / down - 0.02, 0.065, w, j === down - 1 && down > 3 ? 0.09 : 0.04, GREEN);
+  for (let i = 1; i < across; i++) flat(K, F, u - w / 2 + (w * i) / across, sill, 0.065, 0.055, h, SASH);
+  for (let j = 1; j < down; j++) flat(K, F, u, sill + (h * j) / down - 0.02, 0.065, w, j === down - 1 && down > 3 ? 0.09 : 0.04, SASH);
   F.box(K, u, sill - 0.14, 0.06, w + 0.34, 0.1, 0.12, DRESSING);
 }
 
