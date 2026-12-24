@@ -10,7 +10,7 @@ import { cruiser1967 } from './cruiser1967';
 import { flotillaModel, pennant } from './patrol1967';
 import { FLOTILLA } from '../../gull/game/flotilla';
 import { fitOut } from './fitOut';
-import { anchor, bitts, coil, deckLight, fairlead, horn, ladder, sidelightScreen, stays, windowFrames } from './deckGear';
+import { buoyStand, anchor, bitts, coil, deckLight, fairlead, horn, ladder, sidelightScreen, stays, windowFrames } from './deckGear';
 import { chain, door, draughtMarks, drum, halyard, lifeFloat, ventilator, weep } from './warGear';
 import { nearOnly } from './nearDetail';
 
@@ -133,6 +133,8 @@ export function paddler1967(length: number, beamOver: number, sheds: boolean, na
     }
     for (const s of [-1, 1]) anchor(kit, s * h.half(-L / 2 + 1.9), h.sheer(-L / 2 + 1.9) - 1.0, -L / 2 + 1.9, s, 0.6);
     coil(kit, -0.9, h.deck(L / 2 - 2.6), L / 2 - 2.6, 0.32);
+    // (craft3) Stands for the lifebuoys amidships, where there is neither rail nor wall.
+    for (const s of [-1, 1]) buoyStand(kit, s * (hb / 2 - 0.4), deck + 1.2, -L * 0.05, s, deck);
   });
   g.add(nearOnly(kit.build(sheds ? 'totnes-castle' : 'kingswear-castle'), 70));
   // Her name in an arc of letters round each paddle box's rim, over the slots, black on white. (It was drawn
@@ -190,6 +192,8 @@ export function coaster1967(length: number, beam: number): THREE.Group {
   // each hawse.
   kit.drawing(() => {
     fitOut(kit, h, { L, topsides: K67.black, strake: 0x3a3836, seams: 'plating', weed: true, cleats: false });
+    // (craft3) The bridge deck's lifebuoys on stands: they hung a foot off the wheelhouse.
+    for (const s of [-1, 1]) buoyStand(kit, s * (beam / 2 - 0.6), by + 3.2, bz - L * 0.02, s, by + 2.42);
     const top = V(0, h.deck(mz) + 10.6, mz);
     stays(kit, top, [-1, 1].flatMap((s) => [V(s * (beam / 2 - 0.4), h.sheer(mz - 1.5), mz - 1.5), V(s * (beam / 2 - 0.4), h.sheer(mz + 2.5), mz + 2.5)]), 0x2b2d30, 0.018);
     for (const d of [-1, 1]) kit.rod(V(0, h.deck(mz) + 9.8, mz), V(0, h.deck(mz) + 7.5, mz + d * 5.5), 0.014, VMAT.paint, 0x2b2d30, 3);
@@ -402,6 +406,8 @@ export function picket1967(length: number, beam: number): THREE.Group {
     coil(kit, -0.45, h.deck(-L * 0.35) - 0.01, -L * 0.35, 0.2);
     coil(kit, -0.5, h.deck(L * 0.44) - 0.02, L * 0.44, 0.2);
     kit.rod(V(-house - 0.08, wy + 0.32, z0 + 0.1), V(-house - 0.08, wy + 0.32, z1 + 0.6), 0.02, VMAT.paint, 0xb59a68, 5);
+    // (craft3) The boat hook's two crutches on the house's side.
+    for (const f of [0.2, 0.75]) kit.box(0.16, 0.05, 0.05, VMAT.paint, RIM, -house - 0.05, wy + 0.29, z0 + 0.1 + (z1 + 0.5 - z0) * f);
     drum(kit, 0.1, 0.14, 0.24, 10, 0x8a1e18, 0.95, h.deck(L * 0.2) + 0.09, L * 0.2);
   });
   pennant(g, h, '14', -L * 0.3, { width: 1.2, height: 0.6, drop: 0.52, colour: '#eceae2', font: '700 460px Arial, Helvetica, sans-serif' });

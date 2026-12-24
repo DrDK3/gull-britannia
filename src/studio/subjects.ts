@@ -3,7 +3,7 @@
  * ?play=1 it is advanced every frame.
  *
  *   gull         the player's herring gull (poses: GULL_POSES below)
- *   gull:carry   the same, with the courier's dispatch in its bill
+ *   gull:carry   the same, with the courier's dispatch in its bill (gull:carry/<kind>: any item)
  *   flock        sixteen of the cheaper gulls as one mesh (the Bomber Wing, Mission.ambient)
  *   viewbill     the first-person bill, as the game's camera sees it
  *   person:<who> one person: a look from LOOKS in figures.ts (soldier, borovsky, corporal, voronova, grushkov, general,
@@ -36,15 +36,17 @@ import { cruiser1967 } from '../render/afloat/cruiser1967';
 import { flotillaModel } from '../render/afloat/patrol1967';
 import { FLOTILLA } from '../gull/game/flotilla';
 import { M7_PROPS, buildM7Prop, syncM7Prop } from '../gull/view/m7props';
-import { buildPayoffItem, buildPayoffProp, syncPayoffProp } from '../gull/view/payoffProps';
-import { buildArtItem } from '../gull/view/props';
-import { MissionView } from '../gull/view/missionView';
-import { armGeometry, gateGeometry, leafGeometry, stockGeometry, type LeafLivery } from '../gull/view/trainModels';
+import { GRIP_AHEAD, buildItem, holdItem } from '../gull/view/items';
+import { ITEM_KINDS, type ItemKind } from '../gull/game/items';
+import { buildPayoffProp, syncPayoffProp } from '../gull/view/payoffProps';
+import { armGeometry, gateGeometry, leafGeometry, stockGeometry, stockNearGeometry, type LeafLivery } from '../gull/view/trainModels';
 import type { StockKind } from '../gull/game/trains';
 import { ACT, PeopleDraw, dressAs, type DrawnPerson } from '../render/people';
 import { GAIT_FLOATS, gaitInto, strideFor } from '../render/gait';
 import { VEHICLE, bodyPaint, isTwoTone, vehicleGeometry, type VehicleId } from '../render/period/vehicles';
 import { furnitureGeometry, type FurnitureId } from '../render/period/furniture';
+import { stallGeometry } from '../render/landmarks67/stallGoods';
+import { STALLS } from '../gull/game/market';
 import { propGeometry } from '../render/period/crowdProps';
 import type { PropId } from '../render/period/crowd';
 import { paintMaterial } from '../render/period/geom';
@@ -128,16 +130,19 @@ function gullSubject(poseName: string, t: number, arg = ''): Subject {
   const flying = place === 'air';
   const object = new THREE.Group();
   object.add(model.root);
-  if (arg === 'carry') {
-    // The courier's dispatch at the size it is carried, gripped as the mission view grips it (missionView.ts).
-    const paper = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.012, 0.16), new THREE.MeshStandardMaterial({ color: PAL.manila, roughness: 0.8 }));
-    paper.castShadow = true;
-    paper.scale.setScalar(0.55);
+  if (arg.startsWith('carry')) {
+    // The thing at the size it is carried, gripped as the mission view grips it (missionView.ts).
+    const kind = (arg.split('/')[1] ?? 'dispatch') as ItemKind;
+    const scale = ITEM_KINDS[kind].heldScale;
+    const ahead = (GRIP_AHEAD[kind] ?? 0) * scale;
+    const paper = buildItem(kind, new PropShop([]));
+    holdItem(paper, true);
+    paper.scale.setScalar(scale);
     object.add(paper);
     const bill = new THREE.Vector3();
     const hold = () => {
       model.billPosition(bill);
-      paper.position.set(bill.x, bill.y, bill.z - 0.06 * 0.55);
+      paper.position.set(bill.x, bill.y, bill.z - ahead);
       paper.rotation.y = Math.PI / 2;
     };
     hold();
@@ -542,7 +547,7 @@ function setSubject(kind: string, pose: string): Subject {
     if (pose.startsWith('coat')) data['buttons'] = pose === 'coat' ? 2 : pose === 'coat1' ? 1 : 0;
   }
   // File 7's: the figures its own file lays them with are near enough these.
-  if (M7_PROPS.has(kind)) Object.assign(data, { len: kind === 'boat_boom' ? 9 : 14, l: 14, w: 5, h: 6, on: true });
+  if (M7_PROPS.has(kind)) Object.assign(data, { len: kind === 'boat_boom' ? 9 : kind === 'paint_stage' ? 4 : 14, l: 14, w: 5, h: 6, on: true, n: Number(pose) || 0 }); // (things: a lighter's pose is which of the three)
   const p = { id: kind, kind, pos: { e: 0, n: 0, h: 0 }, yaw: 0, data } as unknown as Prop;
   const object = new THREE.Group();
   const made = M7_PROPS.has(kind) ? buildM7Prop(p) : M4_PROPS.has(kind) ? buildM4Prop(p) : M5_PROPS.has(kind) ? buildM5Prop(p) : buildM6Prop(p);
@@ -646,12 +651,11 @@ function framed(object: THREE.Object3D, least = 0.05, extra: Partial<Subject> = 
   return { object, centre: box.getCenter(new THREE.Vector3()), radius: Math.max(least, box.getSize(new THREE.Vector3()).length() / 2), ...extra };
 }
 
-/** item:<kind>: what a gull picks up or has thrown at it, by the game's own order of builders (missionView.ts). */
-function itemSubject(kind: string): Subject {
+/** item:<kind>: what a gull picks up or has thrown at it (items.ts); pose `held` as it hangs in the bill. */
+function itemSubject(kind: string, pose: string): Subject {
   const shop = new PropShop([]);
-  // missionView.ts keeps its own builder to itself: a thrown thing is made by it, so ask as a throw does.
-  const thrown = (MissionView.prototype as unknown as { thrownModel(this: { thrownModels: Map<string, THREE.Object3D> }, what: string): THREE.Object3D }).thrownModel;
-  const made = buildPayoffItem(kind, shop) ?? buildArtItem(kind, shop) ?? thrown.call({ thrownModels: new Map() }, kind);
+  const made = buildItem(kind as ItemKind, shop);
+  holdItem(made, pose === 'held');
   const object = new THREE.Group();
   object.add(made);
   return framed(object, 0.03);
@@ -681,9 +685,9 @@ function carSubject(arg: string, pose: string): Subject {
   return framed(object);
 }
 
-/** train:<dmu-motor|dmu-trailer|loco|coach-maroon|coach-bg|van|leaf|gate|arm>. The glass is lit or dark by the game's own material, so here it is plain. */
-function trainSubject(arg: string): Subject {
-  const geo = arg === 'gate' ? gateGeometry(7) : arg === 'arm' ? armGeometry() : arg === 'leaf' ? leafGeometry('green' as LeafLivery) : stockGeometry((arg || 'dmu-motor') as StockKind);
+/** train:<dmu-motor|dmu-trailer|loco|coach-maroon|coach-bg|van|leaf|gate|arm>. The glass is lit or dark by the game's own material, so here it is plain; pose `plain`: as drawn from beyond TRAIN_NEAR_M. */
+function trainSubject(arg: string, pose = ''): Subject {
+  const geo = arg === 'gate' ? gateGeometry(7) : arg === 'arm' ? armGeometry() : arg === 'leaf' ? leafGeometry('green' as LeafLivery) : (pose === 'plain' ? stockGeometry : stockNearGeometry)((arg || 'dmu-motor') as StockKind);
   const mesh = new THREE.InstancedMesh(geo, paintMaterial(), 1);
   mesh.setMatrixAt(0, new THREE.Matrix4());
   mesh.setColorAt(0, new THREE.Color(0x2a3238));
@@ -724,26 +728,33 @@ function folkSubject(arg: string, pose: string, t: number): Subject {
   const object = new THREE.Group();
   for (const m of draw.meshes) if (m.count > 0) object.add(m);
   if (thing) {
-    const held = new THREE.Mesh(propGeometry(thing as PropId, false), paintMaterial());
+    const held = new THREE.Mesh(propGeometry(thing as PropId, false, 0, true), paintMaterial());
     held.scale.setScalar(scale);
     object.add(held);
   }
   return { object, centre: new THREE.Vector3(0, 0.9 * scale, 0), radius: 1.1 * scale, size: [1.4 * scale, 2.05 * scale] };
 }
 
-/** thing:<PropId>: something a person of the street holds or has beside them, by itself. */
-function thingSubject(arg: string): Subject {
+/** thing:<PropId>[/<which>] (pose `far` the lower preset's): something a person of the street holds or has beside them, by itself. */
+function thingSubject(arg: string, pose: string): Subject {
   const object = new THREE.Group();
-  object.add(new THREE.Mesh(propGeometry((arg || 'dog') as PropId, false), paintMaterial()));
+  const [id = 'dog', k = '0'] = arg.split('/');
+  object.add(new THREE.Mesh(propGeometry(id as PropId, pose === 'far', Number(k) || 0, pose === 'held'), paintMaterial()));
   return framed(object, 0.1);
 }
 
-/** moored:<type>: one of the moored fleet's 21 (fleet1967.ts); pose `far` her far shape. */
+/** moored:<type>: one of the moored fleet's 21 (fleet1967.ts); pose `far` her far shape, `plain` without her deck's gear. */
 function mooredSubject(arg: string, pose: string): Subject {
   const v = VARIANTS_1967.find((x) => x.id === arg) ?? VARIANTS_1967[0]!;
   const object = new THREE.Group();
   if (pose === 'far') object.add(new THREE.Mesh(v.far(), new THREE.MeshStandardMaterial({ vertexColors: true })));
-  else object.add(v.make());
+  else {
+    const model = v.make(true);
+    object.add(model);
+    // (craft3) her deck's gear, as drawn close to; pose `plain` without it.
+    const deck = model.userData.deck as (() => THREE.BufferGeometry) | undefined;
+    if (deck && pose !== 'plain') object.add(new THREE.Mesh(deck(), (model.children[0] as THREE.Mesh).material));
+  }
   return framed(object);
 }
 
@@ -804,13 +815,19 @@ export const SUBJECTS: Record<string, Maker> = {
   set: (pose, _t, arg) => setSubject(arg, pose),
   river: (_pose, _t, arg) => riverSubject(arg),
   heli: (pose, t, arg) => heliSubject(arg, pose, t),
-  item: (_pose, _t, arg) => itemSubject(arg),
+  item: (pose, _t, arg) => itemSubject(arg, pose),
   payoff: (_pose, _t, arg) => payoffSubject(arg),
   car: (pose, _t, arg) => carSubject(arg, pose),
-  train: (_pose, _t, arg) => trainSubject(arg),
+  train: (pose, _t, arg) => trainSubject(arg, pose),
   furn: (_pose, _t, arg) => furnSubject(arg),
   folk: (pose, t, arg) => folkSubject(arg, pose, t),
-  thing: (_pose, _t, arg) => thingSubject(arg),
+  thing: (pose, _t, arg) => thingSubject(arg, pose),
+  // stall:<greens|fruit|eggs|flowers|baskets|inspection>: one of the Pannier Market's, its front to +z.
+  stall: (_pose, _t, arg) => {
+    const object = new THREE.Group();
+    object.add(new THREE.Mesh(stallGeometry(STALLS.find((s) => s.goods === arg) ?? STALLS[0]!), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 })));
+    return framed(object);
+  },
   moored: (pose, _t, arg) => mooredSubject(arg, pose),
   battery: (pose, _t, arg) => batterySubject(arg, pose),
   jet: (pose, _t, arg) => jetSubject(arg, pose),

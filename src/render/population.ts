@@ -1351,7 +1351,7 @@ export class StreetLife {
       this.heldProps = new HeldProps(inHand, this.propsMaterial, this.o.detail === 'low');
       this.propsGroup.add(this.heldProps.mesh);
     }
-    const geo = crowdPropsGeometry(this.crowdProps.filter((p) => !clearedGroups.has(p.group) && !ofBand(p.group) && !taken.has(p)), this.o.detail === 'low');
+    const geo = crowdPropsGeometry(this.crowdProps.filter((p) => !clearedGroups.has(p.group) && !ofBand(p.group) && !taken.has(p)), this.o.detail === 'low', (p) => holder.has(at(p.group, p.e, p.n)));
     this.bandProps = undefined;
     const seats = this.bandStill.map((i, k) => ({ x: this.still[i]!, man: BANDSMEN[k]! })).filter((s) => !clearedGroups.has(s.x.group));
     if (seats.length) {

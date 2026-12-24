@@ -810,7 +810,8 @@ function buildSteamer(g: THREE.Group, p: Prop): void {
   for (const s of [-1, 1]) {
     m.post(C.paint, 0.22, 0.22, 1.6, 3.2, s * 1.7, -3.4, 8);
     m.add(new THREE.SphereGeometry(0.4, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).translate(s * 1.7, 3.35, -3.5), C.paint);
-    m.add(new THREE.CircleGeometry(0.3, 8).translate(s * 1.7, 3.35, -3.88).rotateY(0), C.black);
+    // (things) Its mouth is in the cowl and faces forward: it was a disc 0.4 m ahead of it, seen from behind only.
+    m.add(new THREE.CircleGeometry(0.34, 8).rotateY(Math.PI).translate(s * 1.7, 3.35, -3.54), C.black);
   }
   // The saloon aft: cream, a dark dado, windows in white frames, a white roof with a rail round it (the station
   // stands on the roof: src/gull/game/free.ts), a lifebelt at its fore end.
@@ -941,6 +942,10 @@ function steamerGear(m: Mesher, half: (t: number) => number, L: number): void {
   m.post(0xb08a45, 0.08, 0.1, BY + 0.07, BY + 1.0, 1.1, 0.2, 8);
   m.add(new THREE.CylinderGeometry(0.2, 0.2, 0.12, 12).rotateX(Math.PI / 2).translate(1.1, BY + 1.12, 0.2), 0xb08a45);
   m.add(new THREE.CylinderGeometry(0.06, 0.12, 0.16, 8).translate(-1.4, BY + 1.18, -0.5), 0xc9a24a);
+  // (things) The bell hangs from an iron on the rail.
+  m.rod(C.iron, 0.018, [-1.62, BY + 0.98, -0.5], [-1.62, BY + 1.34, -0.5], 5);
+  m.rod(C.iron, 0.018, [-1.62, BY + 1.33, -0.5], [-1.38, BY + 1.33, -0.5], 5);
+  m.rod(C.iron, 0.015, [-1.4, BY + 1.33, -0.5], [-1.4, BY + 1.25, -0.5], 4);
   // The lifeboats: three thwarts each, and a block at each davit's head for the falls.
   for (const s of [-1, 1]) {
     const bx = s * 4.25;
@@ -1018,6 +1023,8 @@ function buildHalt(g: THREE.Group): void {
   for (let z = -hl + 1.8; z < hl - 0.2; z += 0.18) m.box(C.paint, 0.03, 1.0 + (Math.round(z / 0.18) % 2) * 0.06, 0.07, hw - 0.05, 0.5, z);
   for (const y of [0.35, 0.85]) m.box(C.paint, 0.04, 0.08, 2 * hl - 2, hw - 0.09, y, 0.8);
   for (let k = 0; k < 5; k++) m.box(C.woodDark, 1.1, 0.06, 0.3, hw - 0.7, -0.25 - k * 0.22, -hl - 0.15 - k * 0.3);
+  // (things) The treads stand on two strings from the deck's beam to the ground.
+  for (const s of [-1, 1]) m.rod(C.woodDark, 0.05, [hw - 0.7 + s * 0.46, -0.18, -hl + 0.03], [hw - 0.7 + s * 0.46, -1.19, -hl - 0.15 - 4.05 * 0.3], 4);
   // The shelter: a small timber hut open to the line, a pitched felt roof.
   const sz = 5.6;
   m.box(C.green, 0.08, 2.2, 2.4, hw - 0.1, 1.1, sz);

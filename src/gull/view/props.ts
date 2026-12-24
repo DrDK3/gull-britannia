@@ -476,6 +476,8 @@ export function buildBoat(look: BoatLook, shop: PropShop): THREE.Object3D {
       m.rod(0x2e3033, 0.05, [gx - 0.2, gy + 1.5, gz], [gx + 0.25, gy + 1.5, gz], 6);
       m.box(0x4a3a2a, 0.08, 0.7, 1.4, gx + 0.38, gy + 0.85, gz, 0, 0, -0.08);
       m.box(0x2e3033, 0.1, 0.08, 1.4, gx + 0.38, gy + 0.52, gz, 0, 0, -0.08);
+      // (things) Hung by two chains from the gallows' head: it hung by nothing.
+      for (const dz of [-0.4, 0.4]) m.rod(0x2e3033, 0.018, [gx + 0.24, gy + 1.5, gz], [gx + 0.41, gy + 1.18, gz + dz], 4);
     }
     // The trawl winch forward of the wheelhouse, and the net heaped aft.
     m.add(new THREE.CylinderGeometry(0.24, 0.24, 1.1, 12).rotateZ(Math.PI / 2), 0x2f4b3d, M4(0, deck(-2.95) + 0.35, -2.95));
@@ -983,11 +985,12 @@ export const STAND_TEXTS = ['INSPECTION OF THE DARTMOUTH GARRISON', 'СЛАВА 
 function buildLectern(m: Mesher): void {
   const C = 0x5a3c25;
   m.box(C, 0.7, 0.05, 0.5, 0, 0.025, 0);
-  m.add(lathe([[0.3, 0], [0.24, 0.1], [0.24, 0.95], [0.3, 1.0]], 4).rotateY(Math.PI / 4).scale(1.0, 1, 0.65), C, M4(0, 0.05, 0), { flat: true });
+  m.add(lathe([[0.3, 0], [0.24, 0.1], [0.24, 0.95], [0.3, 1.0]], 4).rotateY(Math.PI / 4).scale(1.65, 1, 1.16), C, M4(0, 0.05, 0), { flat: true });
   m.box(0x6e4a2e, 0.72, 0.05, 0.56, 0, 1.08, 0.02, -0.18, 0, 0);
   m.box(0x4a3020, 0.72, 0.03, 0.04, 0, 1.06, -0.26, -0.18, 0, 0);
-  for (const x of [-0.18, 0.18]) m.box(0x4f3421, 0.2, 0.6, 0.01, x, 0.55, -0.21);
-  badge(m, 0, 0.72, -0.235, 0.24, Math.PI);
+  for (const x of [-0.18, 0.18]) m.box(0x4f3421, 0.2, 0.6, 0.012, x, 0.55, -0.2);
+  // (things) The badge is on the panelled front; it hung in front of a narrower one.
+  badge(m, 0, 0.72, -0.206, 0.24, Math.PI);
   // The microphone on a gooseneck (front left), a glass of water (front right).
   m.rod(0x2b2b2b, 0.008, [-0.28, 1.1, 0.1], [-0.25, 1.32, -0.06], 4);
   m.add(new THREE.CapsuleGeometry(0.025, 0.05, 3, 8).rotateX(0.9), 0x8a8f8f, M4(-0.24, 1.34, -0.09));
@@ -1092,7 +1095,9 @@ function buildLedge(m: Mesher, h: number): void {
   m.box(0x9a948a, 2.34, 0.08, 2.24, 0, h - 0.04, 0);
   // (the lead) Wrack left on the top by the springs: what the second sitting's tin is rubbed on ("on the weed").
   LEDGE_WRACK.forEach(([c, w, d, x, z], i) => m.box(c, w, 0.02 + (i % 3) * 0.008, d, x, h + (0.02 + (i % 3) * 0.008) / 2, z));
-  m.add(new THREE.TorusGeometry(0.12, 0.022, 4, 10), PAL.iron, M4(-1.1, h + 0.55, 0, 0, Math.PI / 2, 0));
+  // (things) The mooring ring hangs on its eye in the face, under the coping: it stood in the air over the top.
+  m.box(PAL.iron, 0.07, 0.07, 0.07, -1.175, h - 0.34, 0);
+  m.add(new THREE.TorusGeometry(0.12, 0.022, 5, 14), PAL.iron, M4(-1.19, h - 0.45, 0, 0, Math.PI / 2, 0));
 }
 
 /** A plain wooden crate (the courier sits on one at his lunch): planked, battened, stencilled. */
@@ -1250,67 +1255,4 @@ export function buildArtProp(p: { id?: string; kind: string; data?: Record<strin
     default:
       return undefined;
   }
-}
-
-// ------------------------------------------------------------------ the things a gull can pick up
-
-/** The items props.ts draws (the rest are missionView.ts's own, or File 4's). */
-export const ART_ITEMS = new Set(['chip', 'pasty', 'bun', 'crust', 'dispatch', 'document']);
-
-/** One item, one mesh, as large as the game's own (missionView.ts GRIP_AHEAD is measured from these). */
-export function buildArtItem(kind: string, shop: PropShop): THREE.Object3D | undefined {
-  if (!ART_ITEMS.has(kind)) return undefined;
-  const m = new Mesher();
-  switch (kind) {
-    case 'chip':
-      // A proper chip: thick, a little bent, golden with brown ends.
-      m.add(tube('x', [[-0.055, 0.011, 0.012], [-0.03, 0.013, 0.013, 0, 0.002], [0.03, 0.013, 0.013, 0, 0.002], [0.055, 0.011, 0.012]], { seg: 4, sq: 4 }), PAL.chip, M4(0, 0.013, 0, 0, 0.3, 0.06));
-      m.box(PAL.chipDark, 0.004, 0.02, 0.02, -0.056, 0.013, 0, 0, 0.3, 0.06);
-      break;
-    case 'pasty': {
-      // A Cornish pasty: a half-moon of pastry, crimped along its top.
-      const body = new THREE.SphereGeometry(0.1, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 0.6);
-      m.add(banded(body, (y) => (y > 0.045 ? 0xc0823d : PAL.pasty)), null);
-      for (let i = 0; i <= 10; i++) {
-        const x = -0.085 + i * 0.017;
-        const y = 0.055 * Math.sqrt(Math.max(0, 1 - (x / 0.1) ** 2)) + 0.004;
-        m.add(new THREE.SphereGeometry(0.012, 5, 3).scale(1, 0.8, 1.4), PAL.crust, M4(x, y, 0, 0, i % 2 ? 0.5 : -0.5, 0));
-      }
-      break;
-    }
-    case 'bun':
-      // A saffron bun: yellow, glazed, with currants.
-      m.add(new THREE.SphereGeometry(0.06, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.62, 1), 0xd99a2b);
-      for (let i = 0; i < 7; i++) {
-        const a = i * 2.4;
-        const r = 0.015 + (i % 3) * 0.013;
-        m.add(new THREE.SphereGeometry(0.006, 4, 3), 0x2a1810, M4(Math.cos(a) * r, 0.034 - r * 0.25, Math.sin(a) * r));
-      }
-      break;
-    case 'crust':
-      m.box(PAL.crust, 0.09, 0.03, 0.06, 0, 0.015, 0, 0, 0.5, 0);
-      m.box(0xe8d4a8, 0.08, 0.004, 0.05, 0, 0.031, 0, 0, 0.5, 0);
-      break;
-    case 'dispatch':
-      // A manila envelope, its flap, a red wax seal, red tape, and the stamp of a department.
-      m.box(PAL.manila, 0.24, 0.012, 0.16, 0, 0.006, 0);
-      m.add(new THREE.CylinderGeometry(0.12, 0.12, 0.003, 3, 1).scale(1, 1, 0.42), 0xc6a76c, M4(0, 0.0135, -0.03, 0, Math.PI, 0));
-      m.add(new THREE.CylinderGeometry(0.022, 0.024, 0.008, 10), PAL.wax, M4(0, 0.016, 0.0));
-      m.box(PAL.red, 0.242, 0.013, 0.02, 0, 0.0065, -0.055);
-      m.box(0x8a2a22, 0.06, 0.002, 0.02, 0.07, 0.0135, 0.05);
-      break;
-    case 'document':
-      // The Inspection Order: a blue-grey board folder with a red lozenge and a white label, tied with tape.
-      m.box(0x5c6b7a, 0.26, 0.022, 0.19, 0, 0.011, 0);
-      m.add(new THREE.CylinderGeometry(0.03, 0.03, 0.004, 4), PAL.red, M4(0, 0.024, 0.02), { flat: true });
-      m.box(PAL.paper, 0.1, 0.002, 0.03, 0, 0.0232, -0.05);
-      m.box(PAL.canvas, 0.012, 0.025, 0.192, 0.08, 0.012, 0);
-      break;
-  }
-  const g = new THREE.Group();
-  g.name = `item:${kind}`;
-  const mesh = meshOf(m, shop, kind);
-  mesh.castShadow = false;
-  g.add(mesh);
-  return g;
 }

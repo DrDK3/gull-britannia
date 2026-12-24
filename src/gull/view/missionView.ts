@@ -16,7 +16,7 @@ import { GullFlock, PLAYER_BILL, type GullAnim } from './gullModel';
 import { AllyState, type Marcher } from '../game/parade';
 import { M2, paradeE, type WingMark } from '../game/m2';
 import { STAND } from '../game/ambient';
-import { Mesher, PropShop, buildArtItem, buildArtProp, buildCrate, lampGlassMaterial, propTexts } from './props';
+import { Mesher, PropShop, buildArtProp, buildCrate, lampGlassMaterial, propTexts } from './props';
 import { MudFlat } from './mud';
 import { Effects, LampGlows } from './effects';
 import { Mode, type Gull, type GullEvents } from '../game/gull';
@@ -28,7 +28,8 @@ import { BASE_POSTS, ParadeDressing } from './paradeDressing'; // handoff: (para
 import { M5_PROPS, buildM5Prop, syncM5Prop } from './m5props';
 import { M6_PROPS, buildM6Prop, syncM6Prop } from './m6props';
 import { M7_PROPS, buildM7Prop, syncM7Prop } from './m7props';
-import { buildPayoffItem, buildPayoffProp, syncPayoffProp } from './payoffProps';
+import { GRIP_AHEAD, buildItem, holdItem, type ThrownKind } from './items';
+import { buildPayoffProp, syncPayoffProp } from './payoffProps';
 
 type ToScene = (e: number, n: number, h: number, out?: THREE.Vector3) => THREE.Vector3;
 
@@ -40,8 +41,6 @@ const MAT = sharedAll({
   enamel: M(0xe9e7df, 0.35),
   tea: M(0x6b3d1c, 0.2),
   paper: M(0xe8e1cc),
-  manila: M(0xcfb27a),
-  wax: M(0x9c1a16, 0.4),
   red: M(0xa3261b),
   slate: M(0x56606a),
   canvas: M(0x8c8a6c),
@@ -50,20 +49,11 @@ const MAT = sharedAll({
   white: M(0xf2f1ea),
   poop: M(0xf4f3ea, 0.35),
   straw: M(0xb79b5c, 0.9),
-  chip: M(0xe9c46a, 0.6),
-  pasty: M(0xc98d43, 0.7),
-  crust: M(0xa8763a, 0.8),
-  fish: M(0x9aa6b0, 0.3, { metalness: 0.3 }),
   glass: M(0xfff2b8, 0.2, { emissive: 0x403010 }),
   hullWhite: M(0xe9e6dc, 0.6),
   bottom: M(0x6b2a22, 0.7),
   // File 3.
   stone: M(0x8a8478, 0.95),
-  tinGold: M(0xb08a3a, 0.35, { metalness: 0.6 }),
-  silver: M(0xdfe3e6, 0.15, { metalness: 0.95 }),
-  worm: M(0x9a5a52, 0.6),
-  crab: M(0x8a4a24, 0.55),
-  bread: M(0xe2c48e, 0.85),
   leather: M(0x5a3a24, 0.7),
 });
 
@@ -246,8 +236,6 @@ function hull(l: number, b: number, f: number, colour: number): THREE.Group {
 const AMBIENT_MAX = 16;
 /** Beyond this (m from the camera) another gull is a speck: not posed, not drawn. */
 const FLOCK_RANGE = 450;
-/** How far ahead of the grip a carried thing's middle is (m at full size), so that the bill holds it by an edge. */
-const GRIP_AHEAD: Partial<Record<ItemKind, number>> = { mackerel: 0.11, sugar: 0.05, dispatch: 0.06, document: 0.075, pasty: 0.04, bun: 0.03, fishhead: 0.03, tin: 0.04, annex: 0.1, lid: 0.05, sandwich: 0.04, wheel: 0.05 };
 /** Scratch for posing the flock: one object, rewritten for each gull. */
 const FLOCK_ANIM: GullAnim = { time: 0, airborne: false, flapPhase: 0, flapping: false, braking: false, diving: false, tumbling: false, walk: 0, walkPhase: 0, floating: false, yawRate: 0, speed: 0 };
 const STEP_HZ = 60;
@@ -553,118 +541,6 @@ function buildProp(p: Prop, roof?: (e: number, n: number) => number): THREE.Obje
   return g;
 }
 
-function buildItem(kind: ItemKind): THREE.Object3D {
-  const g = new THREE.Group();
-  switch (kind) {
-    case 'chip':
-      add(g, new THREE.BoxGeometry(0.11, 0.025, 0.025), MAT.chip, 0, 0.0125, 0, false).rotation.set(0, 0.3, 0.08);
-      break;
-    case 'pasty': {
-      const p = add(g, new THREE.SphereGeometry(0.1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), MAT.pasty, 0, 0, 0, false);
-      p.scale.set(1, 0.55, 0.62);
-      add(g, new THREE.BoxGeometry(0.19, 0.022, 0.02), M(0xa8702e), 0, 0.055, 0, false);
-      break;
-    }
-    case 'crust':
-      add(g, new THREE.BoxGeometry(0.09, 0.03, 0.06), MAT.crust, 0, 0.015, 0, false).rotation.y = 0.5;
-      break;
-    case 'bun':
-      add(g, new THREE.SphereGeometry(0.06, 10, 6), MAT.pasty, 0, 0.03, 0, false).scale.y = 0.65;
-      break;
-    case 'fishhead':
-      add(g, new THREE.ConeGeometry(0.04, 0.11, 6), MAT.fish, 0, 0.03, 0, false).rotation.z = Math.PI / 2;
-      break;
-    case 'dispatch':
-      add(g, new THREE.BoxGeometry(0.24, 0.012, 0.16), MAT.manila, 0, 0.006, 0, false);
-      add(g, new THREE.CylinderGeometry(0.022, 0.022, 0.008, 10), MAT.wax, 0, 0.014, 0, false);
-      add(g, new THREE.BoxGeometry(0.24, 0.013, 0.02), MAT.red, 0, 0.0065, -0.055, false);
-      break;
-    case 'document':
-      add(g, new THREE.BoxGeometry(0.26, 0.022, 0.19), M(0x5c6b7a), 0, 0.011, 0, false);
-      add(g, new THREE.BoxGeometry(0.05, 0.024, 0.05), MAT.red, 0, 0.012, 0, false).rotation.y = Math.PI / 4;
-      add(g, new THREE.BoxGeometry(0.012, 0.025, 0.19), MAT.canvas, 0.08, 0.012, 0, false);
-      break;
-    case 'dossier':
-      // A buff folder, thick with paper, tied with string; a red classification stripe on its cover.
-      add(g, new THREE.BoxGeometry(0.25, 0.034, 0.32), MAT.manila, 0, 0.017, 0, false);
-      add(g, new THREE.BoxGeometry(0.232, 0.03, 0.3), MAT.paper, 0.004, 0.017, 0, false);
-      add(g, new THREE.BoxGeometry(0.252, 0.036, 0.008), MAT.canvas, 0, 0.017, 0.02, false);
-      add(g, new THREE.BoxGeometry(0.03, 0.036, 0.322), MAT.red, -0.09, 0.0175, 0, false);
-      break;
-    case 'tin':
-      // A flat tobacco tin, its lid printed with a band.
-      add(g, new THREE.BoxGeometry(0.11, 0.026, 0.075), MAT.tinGold, 0, 0.013, 0, false);
-      add(g, new THREE.BoxGeometry(0.112, 0.008, 0.03), MAT.red, 0, 0.024, 0, false);
-      break;
-    case 'carbon':
-      // (sitting) A flimsy: the blue-grey under-copy of a typed sheet, a red serial at its head.
-      add(g, new THREE.BoxGeometry(0.21, 0.006, 0.297), M(0x9fb0c4), 0, 0.003, 0, false);
-      for (let i = 0; i < 6; i++) add(g, new THREE.BoxGeometry(0.15, 0.007, 0.008), M(0x3b4a66), 0, 0.004, -0.08 + i * 0.033, false);
-      add(g, new THREE.BoxGeometry(0.06, 0.007, 0.014), MAT.red, 0.05, 0.004, -0.12, false);
-      break;
-    case 'annex':
-      // A typed sheet: Annex A.
-      add(g, new THREE.BoxGeometry(0.21, 0.004, 0.297), MAT.paper, 0, 0.002, 0, false);
-      for (let i = 0; i < 5; i++) add(g, new THREE.BoxGeometry(0.15, 0.005, 0.008), M(0x3a3a40), 0, 0.003, -0.09 + i * 0.035, false);
-      break;
-    case 'lid':
-      add(g, new THREE.CylinderGeometry(0.06, 0.06, 0.006, 16), MAT.silver, 0, 0.003, 0, false).scale.set(1.45, 1, 1);
-      break;
-    case 'worm':
-      add(g, new THREE.TorusGeometry(0.035, 0.007, 4, 10, Math.PI * 1.3), MAT.worm, 0, 0.007, 0, false).rotation.x = Math.PI / 2;
-      break;
-    case 'crab': {
-      const body = add(g, new THREE.SphereGeometry(0.05, 10, 5), MAT.crab, 0, 0.02, 0, false);
-      body.scale.set(1.25, 0.45, 0.95);
-      for (const x of [-1, 1]) for (const z of [-0.025, 0, 0.025]) add(g, new THREE.BoxGeometry(0.05, 0.008, 0.008), MAT.crab, x * 0.07, 0.01, z, false).rotation.z = x * 0.5;
-      break;
-    }
-    case 'wheel': {
-      // A cipher machine's wheel: a brass disc with its letters' teeth, on its spindle.
-      const d = add(g, new THREE.CylinderGeometry(0.065, 0.065, 0.03, 26), MAT.tinGold, 0, 0.065, 0, false);
-      d.rotation.z = Math.PI / 2;
-      for (let i = 0; i < 13; i++) {
-        const a = (i / 13) * Math.PI * 2;
-        add(g, new THREE.BoxGeometry(0.032, 0.012, 0.012), MAT.tinGold, 0, 0.065 + Math.cos(a) * 0.07, Math.sin(a) * 0.07, false).rotation.x = a;
-      }
-      add(g, new THREE.CylinderGeometry(0.008, 0.008, 0.07, 6), MAT.iron, 0, 0.065, 0, false).rotation.z = Math.PI / 2;
-      break;
-    }
-    case 'chips': {
-      // File 7: Mr Tozer's chips in a page of the tide table: an open parcel of newsprint, and the chips.
-      const page = add(g, new THREE.BoxGeometry(0.2, 0.012, 0.16), MAT.paper, 0, 0.006, 0, false);
-      page.rotation.y = 0.2;
-      for (const sx of [-1, 1]) add(g, new THREE.BoxGeometry(0.012, 0.05, 0.15), MAT.paper, sx * 0.085, 0.03, 0, false).rotation.set(0, 0.2, -sx * 0.5);
-      for (let i = 0; i < 4; i++) add(g, new THREE.BoxGeometry(0.15, 0.004, 0.006), M(0x55565c), 0, 0.0125, -0.055 + i * 0.036, false).rotation.y = 0.2;
-      for (let i = 0; i < 7; i++) add(g, new THREE.BoxGeometry(0.1, 0.022, 0.022), MAT.chip, -0.02 + (i % 3) * 0.02, 0.026 + Math.floor(i / 3) * 0.02, -0.04 + (i % 4) * 0.026, false).rotation.set(0, 0.5 + i * 0.9, 0.06);
-      break;
-    }
-    case 'warrant':
-      // File 6: a leave warrant, folded once, the Marshal's red stamp on it.
-      add(g, new THREE.BoxGeometry(0.2, 0.01, 0.14), MAT.paper, 0, 0.005, 0, false);
-      add(g, new THREE.CylinderGeometry(0.025, 0.025, 0.012, 12), MAT.red, 0.05, 0.008, 0.02, false);
-      add(g, new THREE.BoxGeometry(0.14, 0.012, 0.006), M(0x3a3a40), -0.02, 0.008, -0.04, false);
-      break;
-    case 'film':
-      // File 5: the week's post to Rostock, a brass canister on a dachshund's collar.
-      add(g, new THREE.CylinderGeometry(0.022, 0.022, 0.07, 10), MAT.tinGold, 0, 0, 0, false).rotation.z = Math.PI / 2;
-      break;
-    case 'potato':
-      add(g, new THREE.SphereGeometry(0.045, 9, 6), MAT.crust, 0, 0.035, 0, false).scale.set(1.3, 0.8, 1);
-      break;
-    case 'biscuit':
-      // (people) A tea biscuit, from the garrison off duty.
-      add(g, new THREE.CylinderGeometry(0.035, 0.035, 0.008, 12), MAT.bread, 0, 0.004, 0, false);
-      break;
-    case 'sandwich':
-      add(g, new THREE.BoxGeometry(0.1, 0.012, 0.1), MAT.bread, 0, 0.006, 0, false);
-      add(g, new THREE.BoxGeometry(0.098, 0.008, 0.098), M(0xc98a8a, 0.6), 0, 0.016, 0, false);
-      add(g, new THREE.BoxGeometry(0.1, 0.012, 0.1), MAT.bread, 0, 0.026, 0, false);
-      break;
-  }
-  return g;
-}
-
 function coneMesh(range: number, fovDeg: number): THREE.Mesh {
   const segs = 20;
   const half = ((fovDeg / 2) * Math.PI) / 180;
@@ -790,13 +666,7 @@ export class MissionView {
     if (what === 'cap') return this.capGeo.clone();
     let t = this.thrownModels.get(what);
     if (!t) {
-      if (what === 'paper') {
-        t = new THREE.Group();
-        add(t as THREE.Group, new THREE.CylinderGeometry(0.035, 0.035, 0.32, 8), MAT.paper, 0, 0, 0, false).rotation.z = Math.PI / 2;
-      } else if (what === 'sandal') {
-        t = new THREE.Group();
-        add(t as THREE.Group, new THREE.BoxGeometry(0.1, 0.025, 0.26), MAT.leather, 0, 0, 0, false);
-      } else t = buildItem(what as ItemKind);
+      t = buildItem(what as ItemKind | ThrownKind, this.shop);
       this.thrownModels.set(what, t);
     }
     return t.clone();
@@ -839,7 +709,7 @@ export class MissionView {
       this.group.add(o);
     }
     for (const it of mission.items) {
-      const obj = buildPayoffItem(it.kind, this.shop) ?? buildArtItem(it.kind, this.shop) ?? buildItem(it.kind);
+      const obj = buildItem(it.kind, this.shop);
       let glint: THREE.Mesh | undefined;
       // The operation's own things glint; so does the friend's mackerel, which an order points at (m1.ts).
       if (it.isMission || it.kind === 'mackerel') {
@@ -1261,9 +1131,12 @@ export class MissionView {
         obj.rotation.set(0, -it.yaw, 0);
       } else {
         this.at(it, it.state === ItemState.Loose ? alpha : 1, obj.position);
+        // The game leaves a thing that has fallen 2 cm over what it fell on (items.ts `step`): drawn, it lies on it.
+        if (it.state === ItemState.Loose && !it.onWater && it.kind !== 'film' && it.vel.e === 0 && it.vel.n === 0 && it.vel.h === 0) obj.position.y -= 0.016;
         obj.rotation.set(0, -it.yaw, 0);
       }
       obj.scale.setScalar(it.state === ItemState.Held ? it.heldScale : 1);
+      holdItem(obj, it.state === ItemState.Held);
       if (glint) {
         const near = camera.position.distanceTo(obj.position) < 60;
         glint.visible = near && (it.state === ItemState.Placed || it.state === ItemState.Loose);

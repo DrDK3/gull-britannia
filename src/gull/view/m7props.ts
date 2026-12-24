@@ -9,8 +9,8 @@
  * (finish.ts: roughness 0.85 and over takes no mirror of the sky).
  */
 import * as THREE from 'three';
-import { LIGHTER, WHALER } from '../game/m7';
 import type { Prop } from '../game/mission';
+import { lighter, paintStage, whaler } from './m7craft';
 
 export const M7_PROPS = new Set(['lighter', 'boat_boom', 'whaler', 'paint_stage', 'ship_ladder', 'vent_steam', 'paint_punt']);
 
@@ -53,42 +53,6 @@ function rod(g: THREE.Group, m: THREE.Material, a: THREE.Vector3, b: THREE.Vecto
   return c;
 }
 
-/** A dumb lighter: a tarred hull with a red boot-topping, a stack of stores under a lashed tarpaulin, a hut aft. */
-function lighter(p: Prop): THREE.Group {
-  const g = new THREE.Group();
-  const L = Number(p.data?.length ?? 32);
-  const n = Number(p.data?.n ?? 0);
-  const hb = LIGHTER.beam / 2;
-  const hl = L / 2;
-  const tar = mat(C.tar, 0.92);
-  box(g, mat(C.boot), -hb + 0.02, hb - 0.02, -LIGHTER.draught, 0.28, -hl + 0.02, hl - 0.02);
-  box(g, tar, -hb, hb, 0.28, LIGHTER.freeboard - 0.06, -hl, hl);
-  // The deck, a coaming's width inside the rail; and the rubbing strake.
-  box(g, mat(C.deck), -hb + 0.25, hb - 0.25, LIGHTER.freeboard - 0.06, LIGHTER.freeboard, -hl + 0.25, hl - 0.25);
-  box(g, mat(C.spar), -hb - 0.06, hb + 0.06, LIGHTER.freeboard - 0.42, LIGHTER.freeboard - 0.26, -hl - 0.06, hl + 0.06);
-  // The stack: crates showing at the foot, the tarpaulin over them, lashed down across every three metres.
-  const sx = hb - LIGHTER.stackIn;
-  const z0 = -hl + LIGHTER.stackFore;
-  const z1 = hl - LIGHTER.stackAft;
-  box(g, mat(C.crate), -sx + 0.05, sx - 0.05, LIGHTER.freeboard, LIGHTER.freeboard + 0.7, z0 + 0.05, z1 - 0.05);
-  box(g, mat(C.tarp[n % C.tarp.length]!, 0.95), -sx, sx, LIGHTER.freeboard + 0.7, LIGHTER.stack, z0, z1);
-  const rope = mat(C.rope);
-  for (let z = z0 + 1.5; z < z1 - 0.5; z += 3) box(g, rope, -sx - 0.02, sx + 0.02, LIGHTER.freeboard + 0.6, LIGHTER.stack + 0.02, z - 0.03, z + 0.03, false);
-  // The hut aft, with its stove pipe; bollards; rope fenders on the side that lies against the booms' lane.
-  const hz = hl - 3.4;
-  box(g, mat(C.house), -1.5, 1.5, LIGHTER.freeboard, LIGHTER.house - 0.12, hz - 1.4, hz + 1.4);
-  box(g, mat(C.roof), -1.62, 1.62, LIGHTER.house - 0.12, LIGHTER.house, hz - 1.52, hz + 1.52);
-  rod(g, mat(C.iron), new THREE.Vector3(0.9, LIGHTER.house, hz + 0.8), new THREE.Vector3(0.9, LIGHTER.house + 0.9, hz + 0.8), 0.07);
-  const iron = mat(C.iron);
-  for (const z of [-hl + 1.2, hl - 1.2]) for (const x of [-hb + 0.6, hb - 0.6]) rod(g, iron, new THREE.Vector3(x, LIGHTER.freeboard, z), new THREE.Vector3(x, LIGHTER.freeboard + 0.45, z), 0.13);
-  for (let z = -hl + 4; z < hl - 2; z += 6.5) {
-    const f = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.8, 8), rope);
-    f.position.set(hb + 0.2, LIGHTER.freeboard - 0.75, z);
-    g.add(f);
-  }
-  return g;
-}
-
 /** A boat boom: a spar swung out from her side, its topping lift and guys, and a Jacob's ladder to the water. */
 function boom(p: Prop): THREE.Group {
   const g = new THREE.Group();
@@ -106,53 +70,13 @@ function boom(p: Prop): THREE.Group {
   rod(g, rope, out, new THREE.Vector3(len / 2, y + 0.4, 7), 0.02);
   // The Jacob's ladder near its outer end.
   const lx = -len / 2 + 1.5;
-  for (const dz of [-0.22, 0.22]) rod(g, rope, new THREE.Vector3(lx, y - r, dz), new THREE.Vector3(lx, 0.2, dz), 0.02);
+  for (const dz of [-0.22, 0.22]) {
+    // Each side of it is hitched over the spar.
+    rod(g, rope, new THREE.Vector3(lx, y + r, dz * 0.45), new THREE.Vector3(lx, y - r - 0.05, dz), 0.02);
+    rod(g, rope, new THREE.Vector3(lx, y - r - 0.05, dz), new THREE.Vector3(lx, 0.2, dz), 0.02);
+  }
   const rung = mat(C.plank);
   for (let h = 0.6; h < y - 0.3; h += 0.42) box(g, rung, lx - 0.03, lx + 0.03, h, h + 0.03, -0.24, 0.24, false);
-  return g;
-}
-
-/** A whaler riding at the boom: white, double-ended, open, with her thwarts. */
-function whaler(): THREE.Group {
-  const g = new THREE.Group();
-  const hw = (WHALER.x1 - WHALER.x0) / 2;
-  const hull = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mat(C.white, 0.88));
-  hull.scale.set(hw, WHALER.top + 0.25, WHALER.half);
-  hull.position.y = WHALER.top;
-  hull.castShadow = true;
-  g.add(hull);
-  const inside = new THREE.Mesh(new THREE.CircleGeometry(1, 20), mat(C.plank));
-  inside.rotation.x = -Math.PI / 2;
-  inside.scale.set(hw * 0.9, WHALER.half * 0.94, 1);
-  inside.position.y = WHALER.top - 0.3;
-  g.add(inside);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.045, 5, 28), mat(C.grey));
-  rim.rotation.x = Math.PI / 2;
-  rim.scale.set(hw, WHALER.half, 1);
-  rim.position.y = WHALER.top;
-  g.add(rim);
-  const thwart = mat(C.spar);
-  for (const z of [-2.4, -0.8, 0.8, 2.4]) box(g, thwart, -hw * 0.86, hw * 0.86, WHALER.top - 0.16, WHALER.top - 0.11, z - 0.13, z + 0.13, false);
-  // Her painter up to the boom.
-  rod(g, mat(C.rope), new THREE.Vector3(0, WHALER.top, -WHALER.half + 0.2), new THREE.Vector3(0.6, 4.3, 0), 0.02);
-  return g;
-}
-
-/** The painting stage: a plank on two ropes from her deck edge, and the paint. */
-function stage(p: Prop): THREE.Group {
-  const g = new THREE.Group();
-  const len = Number(p.data?.len ?? 4);
-  const y = Number(p.data?.y ?? 2.3);
-  const out = Number(p.data?.out ?? 0.75);
-  box(g, mat(C.plank), -out / 2, out / 2, y - 0.12, y, -len / 2, len / 2);
-  const rope = mat(C.rope);
-  for (const z of [-len / 2 + 0.25, len / 2 - 0.25]) for (const x of [-out / 2 + 0.05, out / 2 - 0.05]) rod(g, rope, new THREE.Vector3(x, y - 0.06, z), new THREE.Vector3(out / 2, 6.3, z), 0.02);
-  const pot = mat(C.pot);
-  for (const z of [-0.5, 0.7]) {
-    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.1, 0.22, 8), pot);
-    c.position.set(-out / 2 + 0.18, y + 0.11, z);
-    g.add(c);
-  }
   return g;
 }
 
@@ -298,7 +222,7 @@ export function buildM7Prop(p: Prop): THREE.Object3D {
     case 'whaler':
       return whaler();
     case 'paint_stage':
-      return stage(p);
+      return paintStage(p);
     case 'ship_ladder':
       return ladder(p);
     case 'paint_punt':
