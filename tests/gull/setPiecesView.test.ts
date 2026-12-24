@@ -118,7 +118,7 @@ describe('the set pieces of Files 4 to 6', () => {
     expect(o.getObjectByName('splats')!.children.length).toBe(1);
   });
 
-  it('the staff car is the street fleet’s coachwork, inside the solid its mission gives it (review 10, B-10)', () => {
+  it('the staff car is the street fleet’s coachwork, inside the solid its mission gives it (review 10, B-16)', () => {
     const o = buildM5Prop(prop('staff_car'));
     const ms = meshes(o);
     expect(ms.map((m) => m.name).sort()).toEqual(['car', 'pennant']);

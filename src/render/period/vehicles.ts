@@ -1993,7 +1993,7 @@ const TAIL_HANG_M = 0.7;
 const PLATE_LOOSE_M = 0.05;
 
 /**
- * Gull Britannia: (review 10, B-6) a rear lamp is on something. The builders put each at the vehicle's overall tail,
+ * Gull Britannia: (review 10, B-7) a rear lamp is on something. The builders put each at the vehicle's overall tail,
  * where a lofted body's skin is 3 to 29 cm further forward (a rounded wing, a tail that tapers in plan) and a lorry
  * has only air under its bed: near to, the lamps hung behind the cars. As drawn, each lamp is seated on the skin ahead
  * of it, with any chrome ring it wears; where nothing is ahead within TAIL_SEAT_M (a lorry's, under its bed) it gets

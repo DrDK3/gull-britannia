@@ -86,7 +86,7 @@ describe('craft: nothing of a vehicle hangs in the air (review 10)', () => {
   });
 });
 
-describe('craft: a rear lamp is on something (review 10, B-6)', () => {
+describe('craft: a rear lamp is on something (review 10, B-7)', () => {
   const probe = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
   const boxOf = (geo: THREE.BufferGeometry) => new THREE.Box3().setFromBufferAttribute(geo.getAttribute('position') as THREE.BufferAttribute);
 
