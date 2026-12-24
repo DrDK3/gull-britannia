@@ -13,13 +13,14 @@ const square = (e: number, n: number, w: number, h: number) =>
     [e, n + h],
   ] as [number, number][];
 
-/** A stand-in harbour: a quay wall along e = 10 (water to the west), a house, a road; level ground at 4 m. */
+/** A stand-in harbour: a quay wall along e = 10 (water to the west), a house, a road and a path from it; level ground at 4 m. */
 function harbour(over: Partial<GroundInput> = {}): GroundInput {
   return {
     grid,
     buildings: [square(60, 40, 10, 10)],
     quays: [{ line: [[10, 0], [10, 120]] }],
     roads: [{ l: [[90, 0], [90, 120]], half: 4 }],
+    paths: [{ l: [[72, 45], [90, 45]], half: 0.6 }], // (ground10) what joins the house's yard to the road
     lawns: [],
     ground: (e) => (e < 10 ? -1 : 4),
     green: () => 0,
@@ -68,6 +69,27 @@ describe('the automatic rules', () => {
   it('leave steep ground alone', () => {
     const steep = buildGroundMask(harbour({ ground: (e) => 4 + e * 0.5, quays: [] }));
     expect(surfaceAt(steep, grid, 71, 45)).toBeUndefined();
+  });
+  it('grass a yard behind a house that no road, path or quay is joined to (B-10)', () => {
+    let taken = { patches: 0, cells: 0 };
+    const loose = (t: typeof taken) => (taken = t);
+    const lost = buildGroundMask(harbour({ ground: () => 30, quays: [], paths: [], loose }));
+    expect(surfaceAt(lost, grid, 72, 45)).toBeUndefined();
+    expect(taken.patches).toBe(1);
+    expect(taken.cells).toBeGreaterThan(20);
+    // No edge is left where it lay: every channel is outside its surface.
+    const k = (22 * grid.nx + 36) * 4;
+    for (let c = 0; c < 4; c++) expect(decode(lost[k + c]!)).toBeGreaterThan(0.4);
+    // A road, a path or a hand-drawn place at its edge keeps it.
+    for (const over of [
+      { roads: [{ l: [[78, 0], [78, 120]] as [number, number][], half: 4 }] },
+      { paths: [{ l: [[72, 60], [72, 49]] as [number, number][], half: 0.6 }] },
+      { areas: [{ id: 'a', surface: 'loose' as const, ring: square(72, 44, 6, 6), was: '', confidence: 'low' as const }] },
+    ]) {
+      const kept = buildGroundMask(harbour({ ground: () => 30, quays: [], paths: [], loose, ...over }));
+      expect(surfaceAt(kept, grid, 58, 45)).toBeDefined();
+      expect(taken.patches).toBe(0);
+    }
   });
   it('cut each edge where the distance crosses zero, between texels (not on the texel grid)', () => {
     // The setts band ends 2.2 m from the wall at e = 10: between the texel centres at e = 11 and 13.

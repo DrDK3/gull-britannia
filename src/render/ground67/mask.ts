@@ -17,7 +17,8 @@
  *    (all but the lawns), with a strip of paving flags along the house fronts there;
  *  - elsewhere in the towns, the yards within 4 m of a house (unless the picture shows a garden there): flags or tar
  *    by plot;
- *  - the hand-drawn places of ./areas.ts over all of that, in order (a later one wins).
+ *  - the hand-drawn places of ./areas.ts over all of that, in order (a later one wins);
+ *  - last, a patch joined to no road, path, quay or hand-drawn place is grass again (grassLoosePatches).
  */
 
 export type Pt = readonly [number, number];
@@ -57,6 +58,8 @@ export interface GroundInput {
   quays: readonly { line: readonly Pt[]; top?: number }[];
   /** Roads (not footpaths): centre line and half the width over the pavements (m). */
   roads: readonly { l: readonly Pt[]; half: number }[];
+  /** (ground10, B-10) Footpaths and steps: centre line and half the width (m), for what a yard is joined to. */
+  paths?: readonly { l: readonly Pt[]; half: number }[];
   /** Mown lawns: never paved. */
   lawns: readonly Ring[];
   /** Ground (m ODN). */
@@ -68,6 +71,8 @@ export interface GroundInput {
   /** Gull Britannia (the lead): the railway's lines, for the courses' field only: a yard's ground lies along its rails. */
   rails?: readonly (readonly Pt[])[];
   areas: readonly GroundArea[];
+  /** (ground10) Told how many loose patches were grassed, and their cells (grassLoosePatches): for tests and reports. */
+  loose?: (taken: { patches: number; cells: number }) => void;
 }
 
 /** Range of the stored distance (m). */
@@ -101,6 +106,10 @@ const Q_REACH = QUAY_TAR_M + 3;
 const R_REACH = LOW_NEAR_ROAD_M + 3;
 /** Yards are flags or tar by plot, on this grid (m). */
 export const PLOT_M = 12;
+
+/** (ground10) A yard is joined to a road or a path whose edge is within this of it (m), and to a quay's face within the second. */
+export const JOINED_M = 1;
+export const JOINED_QUAY_M = 3;
 
 /** Encode a signed distance (m) as a byte. */
 export const encode = (d: number): number => Math.max(0, Math.min(255, Math.round(128 + d * 32)));
@@ -184,6 +193,42 @@ function stamp(field: Float32Array, g: MaskGrid, b: [number, number, number, num
   }
 }
 
+/**
+ * (ground10, B-10) The yards' rule paints whatever ground lies level within 4 m of a house, so behind houses on a
+ * slope it left puddles of flags and tar in the grass, with no way to them. A patch (cells of any surface, joined edge to
+ * edge) none of which is `joined` (at a road, a path or a quay, or of a place drawn by hand) is grass again. In place;
+ * returns the patches taken and their cells.
+ */
+export function grassLoosePatches(mask: Uint8Array, g: MaskGrid, joined: (k: number) => boolean): { patches: number; cells: number } {
+  const N = g.nx * g.ny;
+  const paved = (k: number) => mask[k * 4]! < 128 || mask[k * 4 + 1]! < 128 || mask[k * 4 + 2]! < 128 || mask[k * 4 + 3]! < 128;
+  const seen = new Uint8Array(N);
+  let patches = 0;
+  let cells = 0;
+  for (let k0 = 0; k0 < N; k0++) {
+    if (seen[k0] || !paved(k0)) continue;
+    const patch = [k0];
+    let held = false;
+    seen[k0] = 1;
+    for (let q = 0; q < patch.length; q++) {
+      const k = patch[q]!;
+      held ||= joined(k);
+      const i = k % g.nx;
+      for (const m of [i > 0 ? k - 1 : -1, i < g.nx - 1 ? k + 1 : -1, k - g.nx, k + g.nx]) {
+        if (m < 0 || m >= N || seen[m] || !paved(m)) continue;
+        seen[m] = 1;
+        patch.push(m);
+      }
+    }
+    if (held) continue;
+    patches++;
+    cells += patch.length;
+    // Just outside every surface, so that no edge runs between these cells and the grass about them.
+    for (const k of patch) for (let c = 0; c < 4; c++) mask[k * 4 + c] = Math.max(mask[k * 4 + c]!, encode(0.5));
+  }
+  return { patches, cells };
+}
+
 /** The mask: RGBA bytes, rows south to north (row 0 at n0), cell centres at e0 + (i + 0.5)·cell. */
 export function buildGroundMask(inp: GroundInput): Uint8Array {
   const g = inp.grid;
@@ -216,6 +261,17 @@ export function buildGroundMask(inp: GroundInput): Uint8Array {
       if (inTowns(bb, R_REACH + r.half)) stamp(dR, g, bb, R_REACH + r.half, (e, n) => segDist(e, n, a[0], a[1], b[0], b[1]) - r.half);
     }
   }
+  const dP = new Float32Array(N).fill(JOINED_M * 2);
+  for (const r of inp.paths ?? []) {
+    for (let s = 1; s < r.l.length; s++) {
+      const a = r.l[s - 1]!;
+      const b = r.l[s]!;
+      const bb = bounds([a, b]);
+      if (inTowns(bb, 2 + r.half)) stamp(dP, g, bb, 2 * JOINED_M + r.half, (e, n) => segDist(e, n, a[0], a[1], b[0], b[1]) - r.half);
+    }
+  }
+  /** Cells of a place drawn by hand: never a loose patch. */
+  const hand = new Uint8Array(N);
   // Gull Britannia: (surfaces) behind a quay's face, within a 4 m cell of the town's ground, the ground is drawn at the
   // quay's top right up to the face (src/render/fabric/groundFit.ts), though the grid's heights fall to the bed there:
   // read it at the top, so the setts along the coping are laid to the wall and not left as the picture's colours.
@@ -352,12 +408,15 @@ export function buildGroundMask(inp: GroundInput): Uint8Array {
           if (Number.isNaN(hk)) hk = inp.ground(e, n);
           d = Math.max(d, (AREA_ABOVE_ODN - hk) * 4, qOut[k]!);
         }
+        if (d < 0) hand[k] = 1;
         const c = CHANNEL[a.surface];
         for (let ch = 0; ch < 4; ch++) s[ch] = ch === c ? Math.min(s[ch]!, d) : Math.max(s[ch]!, -d);
       }
       for (let ch = 0; ch < 4; ch++) out[k * 4 + ch] = encode(s[ch]!);
     }
   }
+  const taken = grassLoosePatches(out, g, (k) => hand[k] === 1 || dR[k]! <= JOINED_M || dP[k]! <= JOINED_M || dQ[k]! <= JOINED_QUAY_M);
+  inp.loose?.(taken);
   return out;
 }
 
