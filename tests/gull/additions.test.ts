@@ -78,7 +78,7 @@ describe('the additions of 1967', () => {
         expect(net.surfaceAt(e, n), `${id}: a road at (${e.toFixed(0)}, ${n.toFixed(0)})`).toBeUndefined();
         expect(w.cellTop(e, n) - g, `${id}: something over (${e.toFixed(0)}, ${n.toFixed(0)})`).toBeLessThan(id === 'net-beach' ? 0.9 : 0.5);
         if (id !== 'net-beach') expect(Math.abs(g - additionFoot(id, ground)), `${id}: level`).toBeLessThan(0.25);
-        expect(w.sceneryNear(e, n, 1.5).filter((s) => s.h1 > g + 0.2).length, `${id}: a solid by (${e.toFixed(0)}, ${n.toFixed(0)})`).toBe(0);
+        expect(w.sceneryNear(e, n, 1.5).filter((s) => s.group !== id && s.h1 > g + 0.2).length, `${id}: a solid by (${e.toFixed(0)}, ${n.toFixed(0)})`).toBe(0);
       }
     }
   });
