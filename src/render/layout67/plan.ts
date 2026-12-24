@@ -985,7 +985,7 @@ export const KINGSWEAR_GARDENS: readonly { ring: Ring; what: string }[] = [
     ring: [[31, 6], [48, 6], [47.5, -12], [36, -16], [32, -8]],
   },
   {
-    what: "the kitchen garden between Kettery Court and the road, with a glasshouse on the sheet of about 1904",
+    what: "the kitchen garden between Kittery Court and the road, with a glasshouse on the sheet of about 1904",
     ring: [[44, -33], [58, -34.5], [63, -42], [68, -52], [60, -56], [54, -50], [54, -44], [49, -39]],
   },
   {
@@ -993,7 +993,7 @@ export const KINGSWEAR_GARDENS: readonly { ring: Ring; what: string }[] = [
     ring: [[61, -17], [72, -20], [97, -21], [95, -34], [105, -47], [101, -65], [83, -58], [68, -40]],
   },
   {
-    what: "the strip below that road, down to the old line across Kettery Court's ground",
+    what: "the strip below that road, down to the old line across Kittery Court's ground",
     ring: [[50, -46], [60, -44], [72, -60], [106, -73], [103, -86], [90, -79], [75, -72], [61, -57]],
   },
 ];
@@ -1005,7 +1005,7 @@ export const KINGSWEAR_GARDENS: readonly { ring: Ring; what: string }[] = [
  * is a hedge and not a wall is E.
  */
 export const HILL_LINES: readonly { kind: 'path' | 'hedge'; width: number; line: readonly Pt[]; what: string }[] = [
-  { kind: 'path', width: 1.3, line: [[29, -36.5], [44, -32], [51, -35.4], [61, -34]], what: 'the steps along the north of Kettery Court, from its yard to the road above' },
+  { kind: 'path', width: 1.3, line: [[29, -36.5], [44, -32], [51, -35.4], [61, -34]], what: 'the steps along the north of Kittery Court, from its yard to the road above' },
   { kind: 'path', width: 1.2, line: [[76, -21], [79, -27], [80, -34], [78, -37.8]], what: "the way from Beacon Road down to the stone house's back door" },
   { kind: 'hedge', width: 1.4, line: [[61, -57], [75, -72], [90, -79], [103, -85.5]], what: "the boundary across the hill below the road, the garden's lower edge" },
 ];
