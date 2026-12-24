@@ -82,7 +82,7 @@ describe("File 3's way home (D108)", () => {
     m.spotter.pitch = a.pitch;
     m.spotter.holding = undefined;
     const said = step(m, 30);
-    expect(m.spotter.holding?.why).toBe('glint');
+    expect((m.spotter.holding as { why: string } | undefined)?.why).toBe('glint');
     expect(m.glints).toBe(1);
     expect(m.glassOnTin()).toBe(true);
     expect(['homeSeen', 'homeLow']).toContain(m.homeKey());

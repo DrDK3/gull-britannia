@@ -4,6 +4,7 @@
  * stood on for a moment is fixed, with a stamp, a sound and a word from Mother. The marker shows the nearest station
  * not yet fixed, unless the player has turned it off (`pin`). Nothing fails and nothing is timed.
  */
+import { ADDITION_LINES } from './additions67';
 import { BATTERY_LINES } from './battery';
 import { MARKET_LINE, inMarketYard, marketPerches } from './market';
 import { CastleFolk } from './castleFolk';
@@ -375,7 +376,7 @@ export class FreeFlight extends Mission {
       this.cruiserSaid = true;
       this.say(mother, CRUISER_LINE, 6, 'normal');
     }
-    for (const p of [...PLACE_LINES, FLOTILLA_PLACE, ...INN_LINES]) {
+    for (const p of [...PLACE_LINES, FLOTILLA_PLACE, ...INN_LINES, ...ADDITION_LINES]) {
       if (this.placesSaid.has(p.id) || !p.at.some(([e, n]) => Math.hypot(g.pos.e - e, g.pos.n - n) < p.r)) continue;
       this.placesSaid.add(p.id);
       this.say(mother, p.line, 6, 'normal');

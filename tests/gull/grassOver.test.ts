@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { laterFootprints } from '../../src/gull/view/era1967';
 import { grassOver } from '../../src/render/layout67/ground';
 import { KINGSWEAR_LATER, inside } from '../../src/render/layout67/plan';
-import type { DartFeatures } from '../../src/sim/env/features';
+import type { DartFeatures } from '../../src/app/geoLoader';
 
 const spec = { nx: 40, ny: 40, cell: 10, e0: 0, n0: 0 };
 const at = (e: number, n: number) => ((spec.ny - 1 - Math.floor(n / 10)) * spec.nx + Math.floor(e / 10)) * 4;

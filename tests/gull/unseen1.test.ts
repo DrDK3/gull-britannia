@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { FLAP_HEARING } from '../../src/gull/game/guard';
-import { Mode, NO_CONTROLS, type Controls } from '../../src/gull/game/gull';
+import { Mode, NO_CONTROLS, type GullControls } from '../../src/gull/game/gull';
 import { GO, M1, Mission1, RIVER_HEARS } from '../../src/gull/game/m1';
 import { M1_STORY } from '../../src/gull/game/story/m1';
 import { v3 } from '../../src/gull/game/world';
@@ -70,7 +70,7 @@ describe('File 1: the plan is honest at either hand (W-18)', () => {
     m.skipTutorial();
     const s = m.sentry;
     const g = m.gull;
-    const flap: Controls = { ...NO_CONTROLS, flap: true };
+    const flap: GullControls = { ...NO_CONTROLS, flap: true };
     const fly = (e: number, n: number) => {
       g.spawn(v3(e, n, s.pos.h + 1.6), 0);
       g.setMode(Mode.Air);

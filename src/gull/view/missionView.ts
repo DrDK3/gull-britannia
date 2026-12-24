@@ -30,6 +30,7 @@ import { M6_PROPS, buildM6Prop, syncM6Prop } from './m6props';
 import { M7_PROPS, buildM7Prop, syncM7Prop } from './m7props';
 import { GRIP_AHEAD, buildItem, holdItem, type ThrownKind } from './items';
 import { buildPayoffProp, syncPayoffProp } from './payoffProps';
+import { fitFont } from '../../render/lettering'; // Gull Britannia: (signs)
 
 type ToScene = (e: number, n: number, h: number, out?: THREE.Vector3) => THREE.Vector3;
 
@@ -342,9 +343,9 @@ function buildProp(p: Prop, roof?: (e: number, n: number) => number): THREE.Obje
         x.fillStyle = '#' + colour.toString(16).padStart(6, '0');
         x.fillRect(0, 0, 256, 48);
         x.fillStyle = '#f2efe4';
-        x.font = 'bold 30px Georgia, serif';
+        fitFont(x, name, 'bold 30px Georgia, serif', 230); // (signs)
         x.textAlign = 'center';
-        x.fillText(name, 128, 34);
+        x.fillText(name, 128, 34, 230);
         const tex = new THREE.CanvasTexture(c);
         tex.colorSpace = THREE.SRGBColorSpace;
         const plate = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.42), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7 }));
@@ -496,9 +497,9 @@ function buildProp(p: Prop, roof?: (e: number, n: number) => number): THREE.Obje
         x.fillStyle = bg;
         x.fillRect(0, 0, 1024, 96);
         x.fillStyle = fg;
-        x.font = 'bold 54px Georgia, serif';
+        fitFont(x, text, 'bold 54px Georgia, serif', 950); // (signs) a hand clear of the cloth's ends
         x.textAlign = 'center';
-        x.fillText(text, 512, 66);
+        x.fillText(text, 512, 66, 950);
         const tex = new THREE.CanvasTexture(c);
         tex.colorSpace = THREE.SRGBColorSpace;
         return new THREE.Mesh(new THREE.PlaneGeometry(width, height), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 }));

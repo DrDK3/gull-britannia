@@ -26,16 +26,16 @@ describe('the survey leads to the Old Battery', () => {
     const sv = new Survey(flat);
     const fort = STATIONS.find((s) => s.id === 'bayards-fort')!;
     sv.load({ fixed: ['pontoon', 'bayards-fort'], memos: [] });
-    expect(sv.nextFrom(fort)?.id).toBe('dartmouth-castle');
+    expect(sv.nextFrom(flat(fort))?.id).toBe('dartmouth-castle');
     sv.load({ fixed: ['dartmouth-castle'], memos: [] });
-    expect(sv.nextFrom(fort)?.id).toBe('old-battery');
+    expect(sv.nextFrom(flat(fort))?.id).toBe('old-battery');
     sv.load({ fixed: ['old-battery'], memos: [] });
     // Its own `next` gone, the nearest open.
-    expect(sv.nextFrom(fort)?.id).toBe(sv.nearestOpen(fort)?.id);
+    expect(sv.nextFrom(flat(fort))?.id).toBe(sv.nearestOpen(flat(fort))?.id);
     // A fort fixed after the castle sends the pin nowhere in particular.
     const late = new Survey(flat);
     late.load({ fixed: ['dartmouth-castle', 'old-battery', 'bayards-fort'], memos: [] });
-    expect(late.nextFrom(fort)?.id).toBe(late.nearestOpen(fort)?.id);
+    expect(late.nextFrom(flat(fort))?.id).toBe(late.nearestOpen(flat(fort))?.id);
   });
 
   it('has the battery’s station inside the middle casemate, and the castle’s line names the gunports', () => {

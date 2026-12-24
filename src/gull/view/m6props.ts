@@ -614,14 +614,14 @@ function buildLaunch(g: THREE.Group, p: Prop): void {
   lamp(A(Wh.x0 + 0.5, -Wh.c - 0.06, Wh.top - 0.35), [3, 0.3, 0.25], 1.0);
   lamp(A(Wh.x0 + 0.5, Wh.c + 0.06, Wh.top - 0.35), [0.3, 3, 0.9], 1.0);
   lamp(A(-L + 0.2, 0, sec(0).sheer + 0.3), [3, 3, 2.7], 1.0);
-  // Her name on the saloon's sides.
+  // Her name on the saloon's sides, under the lifebelt (signs: it hung over the middle letters).
   const name = String(p.data?.['name'] ?? '');
   if (name)
     for (const side of [-1, 1]) {
       const x = side * (S.c + 0.02);
       const z0 = side > 0 ? (S.x1 + S.x0) / 2 * -1 + 1.7 : (S.x1 + S.x0) / 2 * -1 - 1.7;
       const z1 = side > 0 ? z0 - 3.4 : z0 + 3.4;
-      quad(m, C.white, [x, deck + 0.28, z0], [x, deck + 0.28, z1], [x, deck + 0.58, z1], [x, deck + 0.58, z0], [side, 0, 0], atlas(), 'name');
+      quad(m, C.white, [x, deck + 0.17, z0], [x, deck + 0.17, z1], [x, deck + 0.47, z1], [x, deck + 0.47, z0], [side, 0, 0], atlas(), 'name');
     }
   g.add(meshOf(m.build(), T.paint, 'launch'));
   g.add(meshOf(windows.build(), T.window, 'windows'));

@@ -1,5 +1,6 @@
 import type { Art, Face, FaceLine } from './texts';
 import { hammerSickle, harbourEnsign } from '../occupationEnsigns';
+import { fitLines, type BoardRow } from '../lettering';
 
 /**
  * Gull Britannia: the dressing's one texture. Every face (texts.ts) is painted once, at load, into its own slot of a
@@ -146,15 +147,56 @@ export function insets(f: Face): { top: number; bottom: number; left: number; ri
   }
 }
 
+/**
+ * Gull Britannia: (signs) a face's lines as rows of letters to paint: smaller letters before narrow ones, two rows
+ * where one is too long (src/render/lettering.ts).
+ */
+export function faceRows(g: Pick<CanvasRenderingContext2D, 'font' | 'measureText'>, f: Face, lines: ReturnType<typeof layoutLines>): BoardRow[] {
+  return fitLines(g, lines.map((l) => {
+    const italic = l.line.font === 'hand' && f.style !== 'chalk' ? 'italic ' : '';
+    return { text: l.line.text, font: `${italic}${l.line.bold === false ? 400 : 700} ${l.px}px ${FONTS[l.line.font ?? 'sans']}`, maxW: l.x1 - l.x0, lh: l.lh };
+  }));
+}
+
+/** (signs) How far in from its edge a face's painted border reaches (px in its slot): letters keep inside it. */
+export function borderOf(f: Face, w: number, h: number): number {
+  const k = Math.max(2, Math.round(Math.min(w, h) * 0.03));
+  switch (f.style) {
+    case 'checkpoint':
+      return Math.max(4, Math.round(h * 0.09));
+    case 'banner':
+      return Math.min(w, h) * 0.07 + Math.max(2, Math.min(w, h) * 0.025) / 2;
+    case 'card':
+      return k * 1.75;
+    case 'borough':
+      return k + Math.max(1.5, h * 0.02) / 2;
+    case 'notice':
+      return k + Math.max(1.5, h * 0.015) / 2;
+    case 'parish':
+      return k + Math.max(1.5, h * 0.012) / 2;
+    case 'enamel':
+      return k * 2 + Math.max(1.5, h * 0.03) / 2;
+    case 'film':
+      return k * 1.5 + Math.max(2, w * 0.012) / 2;
+    case 'chalk':
+      return w * 0.05;
+    default:
+      return 0;
+  }
+}
+
 /** Where each line sits on the face (px in its slot): the lines share the usable height in proportion to their sizes. */
 export function layoutLines(f: Face, slot: { w: number; h: number }): { line: FaceLine; y: number; lh: number; px: number; x0: number; x1: number }[] {
   const ins = insets(f);
   const total = f.lines.reduce((a, l) => a + l.size, 0) || 1;
   const usable = slot.h * (1 - ins.top - ins.bottom);
   let cy = slot.h * ins.top;
+  // (signs) Never on the border: КПП's third line ran on to the red and white at both ends.
+  const border = borderOf(f, slot.w, slot.h);
+  const clear = border ? border + Math.min(slot.w, slot.h) * 0.025 : 0;
   return f.lines.map((line) => {
     const lh = (usable * line.size) / total;
-    const out = { line, y: cy + lh / 2, lh, px: Math.max(6, Math.floor(lh * 0.8)), x0: slot.w * ins.left, x1: slot.w * (1 - ins.right) };
+    const out = { line, y: cy + lh / 2, lh, px: Math.max(6, Math.floor(lh * 0.8)), x0: Math.max(slot.w * ins.left, clear), x1: Math.min(slot.w * (1 - ins.right), slot.w - clear) };
     cy += lh;
     return out;
   });
@@ -215,6 +257,17 @@ function lozenge(g: CanvasRenderingContext2D, cx: number, cy: number, r: number)
   g.fill();
   g.restore();
 }
+
+/** (signs) The gull in a poster's blank line: whole on the paper, and clear of the words over and under it. */
+export function gullPlace(lines: ReturnType<typeof layoutLines>, w: number): { x: number; y: number; s: number } | undefined {
+  const blank = lines.find((l) => !l.line.text);
+  if (!blank) return undefined;
+  const s = Math.min((w * 0.9) / (GULL_BOX.x1 - GULL_BOX.x0), (blank.lh * 0.94) / (GULL_BOX.y1 - GULL_BOX.y0));
+  return { x: w / 2 - (s * (GULL_BOX.x0 + GULL_BOX.x1)) / 2, y: blank.y - (s * (GULL_BOX.y0 + GULL_BOX.y1)) / 2, s };
+}
+
+/** What gull() fills at a size of 1. */
+export const GULL_BOX = { x0: -0.72, x1: 0.62, y0: -0.48, y1: 0.5 };
 
 /** A herring gull in profile, standing, a ring on its leg (the Kommandatura's description: "the ringed one"). */
 function gull(g: CanvasRenderingContext2D, cx: number, cy: number, s: number, ink: string): void {
@@ -838,20 +891,21 @@ export function paintFace(g: CanvasRenderingContext2D, f: Face, slot: Slot): voi
     g.fillRect(0, l0.y + l0.lh / 2, w, Math.max(1, h * 0.006));
   }
   g.textBaseline = 'middle';
-  lines.forEach((l, i) => {
-    if (!l.line.text) return;
-    const weight = l.line.bold === false ? 400 : 700;
-    const italic = l.line.font === 'hand' && f.style !== 'chalk' ? 'italic ' : '';
-    g.font = `${italic}${weight} ${l.px}px ${FONTS[l.line.font ?? 'sans']}`;
-    g.fillStyle = f.style === 'order' && i === 0 ? INK.gold : (l.line.fg ?? fg);
+  const rows = faceRows(g, f, lines);
+  rows.forEach((r) => {
+    if (!r.text) return;
+    const l = lines[r.line]!;
+    g.font = r.font;
+    g.fillStyle = f.style === 'order' && r.line === 0 ? INK.gold : (l.line.fg ?? fg);
     const left = l.line.align === 'left';
     g.textAlign = left ? 'left' : 'center';
     const x = left ? l.x0 : (l.x0 + l.x1) / 2;
-    g.fillText(l.line.text, x, l.y + l.px * 0.04, l.x1 - l.x0);
+    const y = l.y + r.dy + r.px * 0.04;
+    g.fillText(r.text, x, y, l.x1 - l.x0);
     if (f.style === 'chalk') {
       // Chalk: a second, fainter pass a hair off, for the grain.
       g.globalAlpha = 0.35;
-      g.fillText(l.line.text, x + l.px * 0.03, l.y + l.px * 0.07, l.x1 - l.x0);
+      g.fillText(r.text, x + r.px * 0.03, y + r.px * 0.03, l.x1 - l.x0);
       g.globalAlpha = 1;
     }
   });
@@ -875,8 +929,8 @@ export function paintFace(g: CanvasRenderingContext2D, f: Face, slot: Slot): voi
   }
   if (f.emblem === 'gull') {
     // In the blank line of the poster.
-    const blank = lines.find((l) => !l.line.text);
-    if (blank) gull(g, w / 2, blank.y, Math.min(w * 0.8, blank.lh * 1.25), f.style === 'poster' && (f.bg ?? '').startsWith('#2') ? '#f3ead2' : '#2a2a2a');
+    const at = gullPlace(lines, w);
+    if (at) gull(g, at.x, at.y, at.s, f.style === 'poster' && (f.bg ?? '').startsWith('#2') ? '#f3ead2' : '#2a2a2a');
   }
   g.restore();
 }

@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { BUSY } from '../../src/render/period/crowd';
 import type { MoverContext, MoverEvent } from '../../src/gull/game/movers';
+import { ADDITION_FOLK, additionFolkAt } from '../../src/gull/game/additions67';
 import { addTownsfolk, street } from './moverPlans';
 import { realTown } from './realtown';
 import { fixedDeckAt } from '../../src/render/dart';
@@ -78,6 +79,7 @@ describe('the town’s people, driven, on the real town', () => {
       const beyond = drawnFootInput(t);
       const ground = feetInput(t).feetAt;
       const deckAt = fixedDeckAt(t.features);
+      const decked = ADDITION_FOLK.filter((m) => m.y !== undefined).map((m) => additionFolkAt(m, t.groundAt));
       const town = addTownsfolk(w, detail);
       const ctx: MoverContext = { t: 0, waterLevel: w.waterLevel, gull: { pos: { e: -330, n: 300, h: 40 }, onFoot: false, afloat: false, vel: { e: 0, n: 0, h: 0 } }, emit: () => {} };
       const up: string[] = [];
@@ -91,6 +93,8 @@ describe('the town’s people, driven, on the real town', () => {
           if (f.home?.floating || !f.mover.active || f.away) continue;
           const p = f.mover.pose;
           if (deckAt(p.e, p.n) !== undefined) continue;
+          // (enrich, O-98) On an addition's deck or roof (a houseboat, a carrier): tests/gull/additions.test.ts holds their feet.
+          if (decked.some((x) => Math.hypot(x.e - p.e, x.n - p.n) < 0.05)) continue;
           const fine = w.cellSizeAt(p.e, p.n) <= 0.5;
           const under = fine ? w.footAt(p.e, p.n) : beyond(p.e, p.n);
           if (under === undefined) continue;

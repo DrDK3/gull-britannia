@@ -1,0 +1,28 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "noUncheckedIndexedAccess": false,
+    "noImplicitOverride": false,
+    "types": [
+      "vite/client",
+      "node"
+    ]
+  },
+  "include": [
+    "tests/gull",
+    "tests/fabric",
+    "tests/green",
+    "tests/dressing",
+    "tests/ground",
+    "tools/**/*.ts",
+    "src/**/*.d.ts"
+  ],
+  "exclude": [
+    "tools/listed/match.probe.ts"
+  ]
+}
