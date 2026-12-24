@@ -13,7 +13,18 @@ The measure for a model is the one the brief gives: the new helicopters (13,554 
 - **Read**, **inferred**: marked.
 - **What I cannot judge:** the frame clock on a real graphics card, the sound, a controller, a trackpad, a calibrated screen. **Not judged by instruction:** the jets, which agent `jets2` has in hand.
 
-@@FIRST@@
+## 1. First impressions
+
+1. The title is still, plain and quick to use: File 1 dark and ringed, everything else waiting (`a02`). Three presses to flying.
+2. The nest over the pink gable is still the best first screen in the game (`a05`).
+3. At 10 s I am on the station's roof and the whole Embankment is ahead of me. The town is the star.
+4. At 30 s there is now a line that says where to go and what to press there (`a06_m1_030s`). There was none before.
+5. At 50 s, on the lamp at Bayard's Cove, the sentry's plate, his routine and the plan are all on the screen, and the setts are no longer bleached (`a06_m1_050s`).
+6. The dispatch in my beak is a card. It is the thing I came for, a metre away, and it is the plainest thing in the picture.
+7. The tank is announced, sees me and lays its gun while I carry the papers. It is funny, and it is a lot at once.
+8. The Dorothy May, from the air, is lovely. From ahead she has no bow (B-1).
+9. In free flight, at 20 s, I stand on the station jetty among people's knees (`f04_free_020s`): good shoes, good timber, and legs like bolsters.
+10. By 120 s I have four stations, a certificate and a battery's attention. It never drags. What I wanted was to be charmed by a person as I am by the town.
 
 ## 2. The fidelity audit
 
@@ -80,7 +91,7 @@ The measure for a model is the one the brief gives: the new helicopters (13,554 
 | O-84 the Steam Packet | **Plainly true** to the row it was asked for: one house of the terrace over the station, with board, sign, lamp and door, read from the street, the platform and the air (`k10`, `k18`). Which house is D210. | |
 | O-85 helicopters | **Plainly true.** The star is in the skin (`s_00`, `h_*`). | |
 | O-86 Russian ships | **Plainly true** (`s_33`, `c01` to `c03`). | |
-| O-87 the dachshund | **Plainly true** for Coco (`s_19`). Her street cousin is still 144 triangles of boxes (B-6). | |
+| O-87 the dachshund | **Plainly true** for Coco (`s_19`). Her street cousin is still 144 triangles of boxes (B-8). | |
 
 **Any other marking clear of a skin?** The street people's ties and pockets; the lectern's emblem; the lorries' badges; the garrison launch's band. The jets were not looked at.
 
@@ -120,18 +131,52 @@ Twenty starts each. The ninth review's median is in brackets.
 
 ### File 5's second sitting, seen for the first time
 
-@@G5@@
+*How a player learns of it*: as with Files 1 and 3, by a button beside the file in the cabinet once it is done (`s5_01`), and a briefing headed SECOND SITTING that gives the whole idea in three lines: the dog has a coat, two buttons, and lunch parts one (`s5_05`).
+
+*What differs*: the exchange is the same; how one gets the film is not. Two lunches from two ends of the river, Kulik over the circle, Krull who picks her up if he sees pastry, and a clock that sends him ashore. The stranger does it on every start, at 477 s to the first sitting's 288.
+
+*Whether it is felt*: the coat is. "Wait. She is eating, and a button is going." with Coco's back to the camera and Krull pleading (`s5_08_355s`) is the best single moment I met in this review. The writing is the best of the three second sittings.
+
+*What is wrong with it*: **it is five lengths of the same reach of river.** Down for the first pasty, back to the ferry, down for the second, back again, down with the film: from the pictures' clocks some six of its eight minutes are a gull over flat grey water in mist with one line of prompt (`s5_08_170s`, `_220s`, `_300s`, `_370s`, `_420s`; B-9). The first pasty could be aboard.
+
+*Worth replaying?* Once, gladly, for the coat. Not twice, for the river.
 
 ## 6. The ninth review's findings, retaken
 
-@@Z@@
+| Z | Verdict | How |
+| --- | --- | --- |
+| 1 carbon off the roof | **Done** | Logic: 18 of 20 pilots of File 1’s second sitting finish with both papers home; in the two runs I have line by line the carbon was picked up again where it was left |
+| 2 stand easy under an alarm | **Done** | Browser, File 3's second sitting: ALARMED at 60 s, and from 70 s the plate stands alone with no alert (`s3_08_060s` to `_090s`); File 6 the same (`q6_640s`). It is over in 25 s where it was 54 |
+| 3 out of the Old Battery | Not seen | In my run the gull was elsewhere at those times (`y1_*`); `main` has a test for it |
+| 4 black strip under cars | **Done** | `d1`, `d3` |
+| 5 the river one flat colour | **Done** | `m4_kingswear_moored`, the same eye |
+| 6 the bleaching cone | **Done** | `a06_m1_050s` |
+| 7 File 8's waits | **Done** | `q8_015s`, `_025s`, `_035s`: gun, gull, doorway and man |
+| 8 the batteries never met | Taken on trust | `surveyPark.test.ts`; the certificate at 120 s in free flight (`f04_free_120s`) is on that way |
+| 9 lessons over a warning | **Done** | `b3_awake_player`: the plate alone |
+| 10 long stands | **Better** | File 5: 139 s to 72. File 6: as it was (B-19) |
+| 11 File 3's second sitting | **Better** | The weed under the wall is a good stop (`s3_08_060s`). Still in uproar on 19 of 20, and the stranger's sheet is a C |
+| 12 print over prompt | **Done** | `q6_200s`, `_400s` |
+| 13 orders out of reach | Taken on trust | Still 0 of 20 for a stranger who does not try; the pilots that try are the tests' |
+| 14 captions | Taken on trust | `sound.test.ts` |
+| 15 lead like pools | **Done** | `g3_petrox_perch` |
+| 16 black woods, chequered cliff | **Done** | `h8_00`, `g3_petrox_perch`: the largest gain of the round |
+| 17 no prompt in File 1 | **Done** | Logic: 7 s at most, from 28 |
+| 18 crowded cabinet | **Better** | `s3_11`, `s5_11`. With File 5 done the foot of the panel cuts the last line of the map credit in half at 960×540 (B-24) |
+| 19 Chaikin's print | Not seen | He was not photographed in my run |
+| 20 slivers of paving | **Done** there | `y9_memorial_engine`; many more elsewhere (B-10) |
+| 21 the same boot | Not judged | Sound |
+| 22 lesson after the job | **Done**, as far as I saw | The stranger’s file is over at 67 s now, and no lesson followed the job in the browser’s run (`q2_*`) |
+| 23 File 7's opening | Not retaken | `restview.test.ts` |
+
+Nothing is worse.
 
 ## 7. The words
 
 `tools/review10/lines.py` lists every string added since 98114b9: 273, of which I read all.
 
 - No radio line is over 140 characters (the long strings are briefings and debriefs). No key letters. No American spelling. Every exclamation mark is the garrison's. No joke is at Russians as people. No real name or brand that I know beyond those the owner has allowed.
-- **"QUIZ FRIDAY"** on the Ship Inn's blackboard at Kingswear (`src/render/landmarks67/inns.ts:96`): a pub quiz is a thing of the 1970s, as far as I know; not looked up. "EUCHRE FRIDAY" would be Devon's (B-17).
+- **"QUIZ FRIDAY"** on the Ship Inn's blackboard at Kingswear (`src/render/landmarks67/inns.ts:96`): a pub quiz is a thing of the 1970s, as far as I know; not looked up. "EUCHRE FRIDAY" would be Devon’s (B-18).
 - The best new line: "Walk it, dear. Nobody flies a tin."
 
 ## 8. How it runs
@@ -145,8 +190,41 @@ Draw calls and triangles are from CI's `budget` suite on this very code (965dce4
 | File 1 opens | 562 of 595 (573) | 4.03 of 4.20 (4.05) | 1,550 of 1,750 (1,584) | 11.33 of 11.65 (11.30) |
 | File 6 opens | 467 of 520 (481) | 3.94 of 4.05 (3.97) | 1,812 of 1,990 (1,843) | 13.75 of 13.90 (13.69) |
 
-Every view is under its cap, and calls have fallen while the vessels and helicopters gained. **The room left is small: 40,000 triangles at the Lower Ferry on Performance, 150,000 at File 6 on Balanced.** The people's cure (B-2) must be paid for in the near shapes alone, which are few at a time. @@LOAD@@
+Every view is under its cap, and calls have fallen while the vessels and helicopters gained. **The room left is small: 40,000 triangles at the Lower Ferry on Performance, 150,000 at File 6 on Balanced.** The people's cure (B-2) must be paid for in the near shapes alone, which are few at a time. Load to the title, three runs here on a machine other agents were using: 27.7 s in the middle (26.9 to 30.1), on software; it says little of a real computer.
 
-**CI is red on this code**: `tests/gull/carsAndPeople.test.ts` fails at 965dce4, "road:18:landrover on walker 126 at (−350.3, 260.7), t 48 s, 0.19 m for 10" (B-19). Read from the run's log; the lead may know.
+**CI was red on this code**: `tests/gull/carsAndPeople.test.ts` failed at 965dce4, "road:18:landrover on walker 126 at (−350.3, 260.7), t 48 s". The lead mended it while I worked (`main` is green at 977159b), so it is not a finding.
 
-@@RANK@@
+## 9. The findings, ranked
+
+By how much each matters to a stranger finding, finishing and enjoying the game, and for a model by how often and how closely it is met. S is under a day, M a few days, L a week or more.
+
+| # | Finding | Where | How known | What I would do | Size |
+| --- | --- | --- | --- | --- | --- |
+| B-1 | **The Dorothy May has a hole for a bow** | Files 1, 2, 3, 5, 6 and 7, from ahead; the Lady and the Wendy too | Seen in play (`m01_dorothy_bow_file1`, `m03_dorothy_bow_file3`) and on the sheet (`s_37`); cause read: at the stem the planking's map and a white spot on the same sheet are joined through its empty part, which `alphaTest` discards (`src/gull/view/props.ts:349`, `:103`) | Give the stem's points the plank's own map (drop `Math.abs(x) > 0.2`), or a plain stem post over it; a test that a ray and a pixel agree. No bake | S |
+| B-2 | **The street's people are at the old standard: a tie on a card in front of the chest, box caps, helmet hair** | Everywhere; 1,290 of them | Seen (`s_04` to `s_07`, `m07_street_dog`, `c14_ferry_queue`); 2,723 to 3,179 triangles near to | First the shirt front, tie and pockets laid on the torso's curve (`src/render/people.ts:186`), S by itself; then the head, the shoulder and the caps of the near shape only. Same skeleton, so the gait and the solids stand | L |
+| B-3 | **The named cast: block noses, disc eyes, puffed shoulders, a strip of bare arm above the cuff** | Every file, through the scope; Borovsky, Widger, Krull, the skipper first | Seen (`s_01` to `s_03`, `s_38`); 1,780 to 2,980 triangles | One new head, one new shoulder and sleeve, one cap a rank, then the 32 looks laid on them. `figures.ts`; nothing solid moves | L |
+| B-4 | **What the gull carries is the crudest thing on the screen** | All files: a metre from the camera for half of each | Seen (`s_08_items`, `s_09_items_top`); a fish head is a cone of 12 triangles, a tin 24, a sandwich 36, a film 40, a chip 44, a dossier 48; the mackerel at 522 shows how it should be | Draw the fourteen poorest again at 200 to 500 each: one is on the screen at a time | S |
+| B-5 | **File 3 is over in 56 seconds** | File 3, first sitting: tin at 10 s, home at 32 s | Logic, 20 of 20 (71 s at the ninth review; that the shorter tail did it is inferred) | Put the second sitting's stop under the Embankment wall into the first, or let the scout come before the lid opens | M |
+| B-6 | **Cars and people hang in the air over the Higher Ferry's slip as File 5 opens after another file** | File 5, about (−246, 935), up to 3.5 m over the road | Seen (`m04b_file5_after_file3`) and measured in the page: 8 cars and 8 passengers of the hidden ferry, there at 2.5 s, gone by 12.5 s; not there when File 5 followed free flight (`c24_file5_load`). In a stepped page: how long it lasts in play I cannot say | Hide the deck load with its vessel in the first frame (`hiddenVessels`, `src/render/deckLoad.ts`); cause not traced | S |
+| B-7 | **Lamps, badges, mirrors and strakes stand clear of the body** | Rear lamps of the Minor, Traveller, Mini, Rover, both vans, the ZILs; mirrors of the buses; the dinghies' rubbing strakes; the garrison launch's red band | Measured at 5 cm (`tools/review10/loose.ts`); seen on the Rover in Church Hill (`r_kw_church_hill_foot`), and in the river, where the launch's red bands stand off her like planks and the dinghy's strakes hang in the air (`u_moored_garrison_launch`, `u_moored_dinghy`) | Set each on the skin by a cast, as O-85's stars were; keep `loose.ts` as a test with a list of what is allowed | S |
+| B-8 | **The street's dog is boxes on box legs** | Dartmouth's pavements; beside the new Coco | Seen (`s_36_things`); 144 triangles | Coco's builder with a terrier's figures, one skin, no joints | S |
+| B-9 | **File 5's second sitting is five lengths of the same grey reach** | File 5, second sitting: 158 to 345 s, 360 to 455 s and before | Seen (`s5_08_170s` to `s5_08_420s`); 477 s for the stranger to 288 in the first (logic, 20 of 20) | Put the first pasty aboard the ferry (Mr Tozer's flask and his lunch), so that the river is flown three times | S |
+| B-10 | **Pale puddles of paving lie in the grass behind houses, joined to nothing** | Crowther's Hill (−510, 251), Clarence Street, Kingswear's Church Hill, below the Priory | Seen (`r_crowthers_hill_side`, `r_crowthers_hill_air`, `r_clarence_street_air`, `r_kw_church_hill_air`); that it is the ground's mask, as Z-20 was, is inferred | Z-20's rule for every patch that touches no road, path or door: drawing only | M |
+| B-11 | **Fore Street's wall over Kingswear station is a flight of grey blocks** | Kingswear, (72, 82) to (152, 134) | Seen (`k10_steam_packet_perch`, `k18_fore_street_to_steam_packet`, `k19_fore_street_down`) | A sloped coping in one line; it is solid, so a bake | S |
+| B-12 | **The hill behind the Yacht Club is bare turf from the houses to the road** | Kingswear, about (55, −15); O-83's remainder | Seen (`k03_club_priory_air`, `k04_priory_street`, `k20_priory_whole`) | The gardens' paint of `KINGSWEAR_GARDENS`, two paths and a hedge; the sheets of 1904 and 1960 for the lines | M |
+| B-13 | **The pavement breaks into shards at the foot of Fore Street, with a black wedge of earth between** | Kingswear, about (45, 60) | Seen (`k17_fore_street_up`, `k08_fore_street_foot`) | Carry the pavement round the corner; colour the wedge as paving | S |
+| B-14 | **Boats on their moorings are bare from the deck up** | The river; 137 of them, all perches | Seen (`u_moored_*`, `s_27` to `s_29`); 1,071 to 2,380 triangles | Cockpits, coamings, hatches and coiled lines for the near shape, as the patrol boats have (`nearDetail`) | M |
+| B-15 | **File 7 is flown between two boxes** | File 7: the lighter (428 triangles), the whaler (676), the paint stage (172) | Seen (`m05_whaler_file7`, `m06_lighter_file7`, `s_18`) | Sheets with folds, ropes, a hatch, planks; the whaler's thwarts to her sides | M |
+| B-16 | **File 5's staff car is a black wedge** | File 5, the Dartmouth slip, named in the second radio line | Seen (`m04d_staff_car_other_side`, `s_16`); 608 triangles. The company's toll board also stands across its bonnet | The Rover's body from the street, black, with the pennant; move it 2 m or the board | S |
+| B-17 | **Market goods and shopping baskets are single boxes** | The Pannier Market; the shoppers' hands | Seen (`m08_basket`, `s_07`, `s_36`); a basket is 12 triangles | Heaps for the stalls (`goods.ts` has them for the shops); a basket with a rim and a handle | S |
+| B-18 | **"QUIZ FRIDAY" on a public house in 1967** | The Ship Inn's blackboard, Kingswear (76, 56) | Read (`src/render/landmarks67/inns.ts:96`), from general knowledge, not looked up | EUCHRE FRIDAY | S |
+| B-19 | **File 6 stands the player under one prompt for one to two and a half minutes, twice** | File 6: the gale line before 144 s; "leave the ring" at the end | Logic: 58 to 143 s at the start on 13 of 20; the last order stood to the end of the run at 209 s on one start (48514) | A second line after 30 s that says what else to try; and look at 48514, which hangs over the pot and never drops | S |
+| B-20 | **The inside of a carriage is slabs** | Kingswear; the trains one may walk into | Seen (`s_26_train_inside`); 2,256 triangles a car | Seat backs with a roll, racks, lamps, window rails; near only | M |
+| B-21 | **Kiosk, pillar box, bench and bin are plain, their lettering black blocks** | Every street | Seen (`s_35_furniture`); kiosk 726, pillar box 290, bench 108, bin 76 | The kiosk and the pillar box first: glazing bars and a TELEPHONE one can read | S |
+| B-22 | **The Land Rover, milk float, scooter and motorcycle combination are boxes** | The streets | Seen (`s_22`, `s_24`); 632 to 1,560 triangles beside cars of 4,000 to 6,400 | To the cars' standard | M |
+| B-23 | **File 1's second sitting can leave the player standing under "They have seen you" for minutes** | File 1, second sitting, on foot, the dispatch knocked out of the beak | Logic: one start in twenty (127704), 502 s. Two pilots also ran on with everything delivered; not followed up | Let the prompt name the dispatch lying there once nobody is looking | S |
+| B-24 | **The map credit's last line is cut in half on the title at 960×540 once File 5 is done** | The title | Seen (`s5_01_title_before`, `s5_11_cabinet_last`) | Two pixels a row, or let the credit scroll | S |
+
+**The five to do first:** B-1 (one line, six files), the tie of B-2 (one line, everybody), B-4 (what is in the beak), B-7 (lamps in the air) with B-8 (the dog), and B-6 (cars in the air). All S. Then B-3, which is the week the game most needs: its writing is about people.
+
+**The three best things in it now:** the Mi-4 over the river with two men behind its glass; Church Hill at Kingswear, walls, wires and pines, from a person's height; and File 5's second sitting, in which a dachshund is fed out of her coat one button at a time.
