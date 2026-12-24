@@ -1020,11 +1020,11 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
       const cols = 10;
       return skinOver(ys.map((y) => Array.from({ length: cols + 1 }, (_, c): P3 => {
         const x = (c / cols - 0.5) * 2 * half(y);
-        return [x, y, under(x, y) - (c === 0 || c === cols ? 0.001 : out)];
+        return [x, y, under(x, y) - (c === 0 || c === cols ? 0.006 : out)];
       })), false);
     };
     const ys = [low, 0.68, 0.83, 0.95, 1.035].filter((y, i) => i === 0 || y > low + 0.04);
-    b.add(sheet(ys, (y) => w * (1.05 + (1.0 - Math.min(1, y)) * 0.3)), PAL.apron, skirtSkin(skirtRings.length ? Math.max(0.4, 1 - sLow) : 0.7));
+    b.add(sheet(ys, (y) => w * (1.05 + (1.0 - Math.min(1, y)) * 0.12)), PAL.apron, skirtSkin(skirtRings.length ? Math.max(0.4, 1 - sLow) : 0.7));
     b.add(sheet([1.035, 1.1, 1.16, 1.2, 1.255, 1.31, 1.33], () => w * 0.62, 0.0095), PAL.apron, torsoSkin);
     b.add(wrap(outside(body, 0.0095), [1.022, 1.05], round), 0xe2ded2, torsoSkin);
     // The bib's tapes, up to the neck.

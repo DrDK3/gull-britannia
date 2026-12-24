@@ -333,14 +333,14 @@ const lineAt = (line: Hair['line'], a: number): number => {
   const t = clamp((m - p[0]) / (q[0] - p[0]), 0, 1);
   return p[1] + (q[1] - p[1]) * t;
 };
-export function hairOver(h: Head, hair: Hair, angles: readonly number[], rows: readonly number[]): THREE.BufferGeometry {
+export function hairOver(h: Head, hair: Hair, angles: readonly number[], rows: readonly number[], through?: readonly number[]): THREE.BufferGeometry {
   const plain = headSurface(h, false);
   const H = h.crown - h.chin;
   const top = hair.top ?? 1;
-  return skinOver(rows.map((t) => angles.map((a): P3 => {
+  return skinOver(rows.map((t, row) => angles.map((a): P3 => {
     const low = lineAt(hair.line, a);
     // Up the head by the angle from the crown, not by height, or the top of the head has no rows on it.
-    const v = top >= 1 ? low + (1 - low) * sin((t * PI) / 2) : low + (top - low) * t;
+    const v = through ? max(low, through[row]!) : top >= 1 ? low + (1 - low) * sin((t * PI) / 2) : low + (top - low) * t;
     const lift = hair.thick(a, v) * H * ease(-0.08, 0.3, t);
     if (v > 0.985) {
       const p = plain(a, headAt(h, 0.9995));
@@ -571,7 +571,7 @@ export function hatter(fine: boolean, round = fine ? 16 : 8) {
       const [x, zz] = [sin(a) * (half + d), z! - cos(a) * ((cos(a) > 0 ? front : back) + d * 1.06)];
       return [x, y + dy + curl * (d / out) * (abs(sin(a)) ** 2 * 1.6 - 0.6), zz];
     });
-    return skinOver([at(-0.004, -0.004), at(out, -0.003), at(out + 0.001, 0.002), at(-0.004, 0.004)]);
+    return skinOver(fine ? [at(-0.004, -0.004), at(out, -0.003), at(out + 0.001, 0.002), at(-0.004, 0.004)] : [at(-0.004, -0.004), at(out, 0), at(-0.004, 0.004)]);
   };
   /** The ranks' side cap: a folded boat of cloth open along its crown, the flap turned up round it, and a lozenge on its front. */
   const sideCap = (): [crown: THREE.BufferGeometry, flap: THREE.BufferGeometry, badge: THREE.BufferGeometry] => {
@@ -581,7 +581,7 @@ export function hatter(fine: boolean, round = fine ? 16 : 8) {
     });
     const [, half, front, back] = ring(0);
     const long = (front + back) / 2;
-    const crown = skinOver([boat(1.66, half + 0.012, long + 0.013, 0.0), boat(1.7, half + 0.003, long + 0.02, 0.006), boat(1.727, half * 0.5, long + 0.012, 0.012), boat(1.738, 0.009, long - 0.004, 0.01), boat(1.73, 0.002, long - 0.02, 0.01)]);
+    const crown = skinOver([boat(1.66, half + 0.012, long + 0.013, 0.0), boat(1.7, half + 0.003, long + 0.02, 0.006), boat(1.727, half * 0.5, long + 0.012, 0.012), boat(1.738, 0.009, long - 0.004, 0.01), ...(fine ? [boat(1.73, 0.002, long - 0.02, 0.01)] : [])]);
     const flap = skinOver([boat(1.642, half + 0.01, long + 0.01, 0), boat(1.644, half + 0.0145, long + 0.016, 0), boat(1.682, half + 0.013, long + 0.023, 0.014), boat(1.683, half + 0.006, long + 0.017, 0.014)]);
     // On the curve of the flap's front.
     const on = (x: number, y: number) => 0.004 - (long + 0.0162 + (y - 1.644) * 0.16) * Math.sqrt(max(0, 1 - (x / (half + 0.014)) ** 2));

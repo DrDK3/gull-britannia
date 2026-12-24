@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GAIT_FLOATS, LEG } from './gait';
 import { LOUNGE, SIT } from './sitting';
-import { FACE_COLUMNS, FACE_ROWS, HAIR_COLUMNS, STREET_HEAD, SCARF, SET, SHORT, bothSides, ear, ease, evenly, frontOf, hairOver, hand, headAt, headSurface, hatter, laid, limb, outside, pinch, ribbon, rifle, setThick, shoe, shortThick, through, wrap, type P3, type Section, type Surface } from './bodyShape';
+import { FACE_COLUMNS, FACE_ROWS, HAIR_COLUMNS, STREET_HEAD, SCARF, SET, SHORT, bothSides, ear, ease, evenly, frontOf, hairOver, hand, headAt, headSurface, hatter, laid, limb, outside, pinch, ribbon, rifle, setThick, shoe, shortThick, through, wrap, type Hair, type P3, type Section, type Surface } from './bodyShape';
 // Gull Britannia: (faces) the same knife that cuts a star into a helicopter's belly cuts a shirt front into a trunk.
 import { paint, type Patch } from '../gull/view/skin';
 
@@ -297,12 +297,14 @@ export function personPartsGeometry(variant = 0, lookOf?: number, fine = false):
     add(wrap(face, [0, 0.1, 0.33, 0.66, 0.9].map((v) => headAt(H, v)), evenly(8)), PART.head, 0, skin);
   }
   const hairAngles = fine ? HAIR_COLUMNS : evenly(8);
-  const hairRows = fine ? [0, 0.1, 0.3, 0.52, 0.76, 1] : [0, 0.5, 1];
+  const hairRows = fine ? [0, 0.1, 0.3, 0.52, 0.76, 1] : [0, 0.3, 0.6, 1];
+  // The plainer head has few rings, so its hair turns where they are or the skin comes through it.
+  const rings = fine ? undefined : [0, 0.66, 0.9, 1];
   if (woman) {
     const scarf = [0xc9a23a, 0x9a3a3a, 0x6f8fb3, 0xe8e0cc][k % 4]!;
     // Her hair is set for the day, and a headscarf goes over the set (the first option): the scarf is the hair's shape.
-    for (const opt of [2, 3]) add(hairOver(H, { line: SET, thick: setThick }, hairAngles, hairRows), PART.head, 0, { ...hair, opt });
-    add(hairOver(H, { line: SCARF, thick: (a, v) => 0.066 + setThick(a, v) }, hairAngles, hairRows), PART.head, scarf, { opt: 1 });
+    for (const opt of [2, 3]) add(hairOver(H, { line: SET, thick: setThick }, hairAngles, hairRows, rings), PART.head, 0, { ...hair, opt });
+    add(hairOver(H, { line: SCARF, thick: (a, v) => 0.066 + setThick(a, v) }, hairAngles, hairRows, rings), PART.head, scarf, { opt: 1 });
     if (fine) {
       // Its ends come round the jaw to a knot under the chin, and hang from it.
       for (const s of [-1, 1]) {
@@ -313,11 +315,13 @@ export function personPartsGeometry(variant = 0, lookOf?: number, fine = false):
     } else add(new THREE.ConeGeometry(0.03, 0.08, 4).translate(0, 1.45, -0.08), PART.head, scarf, { opt: 1 });
   } else {
     // Short back and sides, under whatever hat there is.
-    add(hairOver(H, { line: SHORT, thick: shortThick }, hairAngles, hairRows), PART.head, 0, hair);
+    add(hairOver(H, { line: SHORT, thick: shortThick }, hairAngles, hairRows, rings), PART.head, 0, hair);
+    // (On the plainer head the last two are a low crown on the hair, no more.)
+    const crown: Hair = { line: [[0, 0.92], [PI, 0.9]], thick: () => 0.06 };
     // A man without a hat (the third option of a jacket) has the top of it brushed up and back.
-    if (look === 0) add(hairOver(H, { line: [[0, 0.85], [0.7, 0.87], [1.2, 0.84], [PI, 0.8]], thick: (a, v) => 0.05 + 0.055 * ease(0.8, 0.97, v) + 0.02 * cos(a) + 0.012 * sin(a) }, fine ? hairAngles : evenly(5), fine ? [0, 0.35, 0.7, 1] : [0, 1]), PART.head, 0, { ...hair, opt: 3 });
+    if (look === 0) add(hairOver(H, !fine ? crown : { line: [[0, 0.85], [0.7, 0.87], [1.2, 0.84], [PI, 0.8]], thick: (a, v) => 0.05 + 0.055 * ease(0.8, 0.97, v) + 0.02 * cos(a) + 0.012 * sin(a) }, fine ? hairAngles : evenly(5), fine ? [0, 0.35, 0.7, 1] : [0, 1]), PART.head, 0, { ...hair, opt: 3 });
     // A lad of the year without one has it combed forward in a fringe.
-    if (look === 2) add(hairOver(H, { line: [[0, 0.76], [0.6, 0.77], [0.9, 0.72], [1.3, 0.66], [1.8, 0.64], [PI, 0.5]], thick: (_a, v) => 0.045 + 0.04 * ease(0.7, 0.97, v) }, fine ? hairAngles : evenly(5), fine ? [0, 0.35, 0.7, 1] : [0, 1]), PART.head, 0, { ...hair, opt: 1 });
+    if (look === 2) add(hairOver(H, !fine ? crown : { line: [[0, 0.76], [0.6, 0.77], [0.9, 0.72], [1.3, 0.66], [1.8, 0.64], [PI, 0.5]], thick: (_a, v) => 0.045 + 0.04 * ease(0.7, 0.97, v) }, fine ? hairAngles : evenly(5), fine ? [0, 0.35, 0.7, 1] : [0, 1]), PART.head, 0, { ...hair, opt: 1 });
     hats(add, look, fine);
   }
   return partsToGeometry(parts, fine);
