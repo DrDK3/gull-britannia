@@ -345,7 +345,8 @@ export function milkFloatForm(k: Kit): void {
   k.box('wood', W - 0.04, 0.022, 2.52, 0, 0.571, 2.07, 0x7d6a4c);
   for (let i = 1; i < 12; i++) k.box('trim', W - 0.05, 0.004, 0.01, 0, 0.583, 0.82 + i * 0.21);
   // The cab: a rounded front with a dash behind it, open at the sides over a step, a bench against the bulkhead.
-  const nose = loftProfile(polyShape([[0.04, 0.47], [0.02, 0.8], [0.05, 1.04], [0.1, 1.13], [0.24, 1.13], [0.24, 0.47]]), { L, width: W, W, shoulder: 0.05, crown: 0.02, tuck: 0.02, endRound: 0.09, step: 0.06, caps: true, under: true });
+  // (The foot is no further aft than the front: a foot tucked under left a hole in the loft, and the plate fell into it.)
+  const nose = loftProfile(polyShape([[0.02, 0.47], [0.02, 0.8], [0.05, 1.04], [0.1, 1.13], [0.24, 1.13], [0.24, 0.47]]), { L, width: W, W, shoulder: 0.05, crown: 0.02, tuck: 0.02, endRound: 0.09, step: 0.06, caps: true, under: true });
   k.add('body', nose.get('body')!);
   k.add('body', nose.get('cap')!);
   k.box('black', W - 0.12, 0.5, 0.02, 0, 0.82, 0.245);
