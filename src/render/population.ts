@@ -1207,13 +1207,12 @@ export class StreetLife {
       const arng = createRng((o.seed ?? 4242) + 1098);
       const ids = [...new Set(ADDITION_FOLK.map((x) => x.of))];
       for (const x of ADDITION_FOLK) {
-        const { e, n, facing } = additionFolkAt(x);
+        const { e, n, facing, y, floating } = additionFolkAt(x, (a, b) => o.groundAt(a, b));
         const look = LOOK[x.look];
         const seed = 0.05 + arng.next() * 0.3;
         const scale = statureScale(arng.next());
-        const y = x.y ?? o.groundAt(e, n);
         const g = ADDITION_GROUP + ids.indexOf(x.of);
-        this.still.push({ e, n, y, floating: x.y !== undefined, facing, person: { look, scale, ...dressPerson(look, arng), phase: 0, rate: 0, act: DO[x.act], seed }, group: g, home: 0, cleared: false });
+        this.still.push({ e, n, y, floating, facing, person: { look, scale, ...dressPerson(look, arng), phase: 0, rate: 0, act: DO[x.act], seed }, group: g, home: 0, cleared: false });
         if (x.prop) this.crowdProps.push({ id: x.prop, e, n, y, yaw: facing, scale, group: g });
       }
     }

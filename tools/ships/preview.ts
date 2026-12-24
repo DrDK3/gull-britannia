@@ -34,7 +34,7 @@ if (what!.startsWith('add:')) {
   make[what!] = () => {
     const g = new THREE.Group();
     if (tier === 'solid') for (const [x0, x1, z0, z1, y0, y1] of ADDITION_SHAPES[id]().b) g.add(new THREE.Mesh(new THREE.BoxGeometry(x1! - x0!, y1! - y0!, z1! - z0!).translate((x0! + x1!) / 2, (y0! + y1!) / 2, (z0! + z1!) / 2), new THREE.MeshStandardMaterial({ color: 0xb08a5a })));
-    else g.add(new THREE.Mesh(made(ADDITION_MODELS[id].draw, tier !== 'far').geometry(), new THREE.MeshStandardMaterial()));
+    else g.add(new THREE.Mesh(made(ADDITION_MODELS[id].draw, tier !== 'far', id === 'net-beach' ? (x) => -0.16 * x : undefined).geometry(), new THREE.MeshStandardMaterial()));
     return g;
   };
 }

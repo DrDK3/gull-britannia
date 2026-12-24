@@ -18,7 +18,7 @@ import { churchPosts } from '../../render/landmarks67/churchPosts'; // handoff: 
 import { ALOFT as KINGSWEAR_ALOFT, FOOTBRIDGE_SOLIDS, POSTS as KINGSWEAR_POSTS } from '../../render/landmarks67/kingswearYard'; // Gull Britannia: (the lead) Kingswear's posts
 import { SHED_SOLIDS, type ShedBox } from '../../render/railway'; // Gull Britannia: (the lead, O-45) the train shed's roofs, walls and posts
 import { plantList } from '../game/plant'; // (noss) the yard's plant
-import { additionsAfloatList } from '../game/additions67'; // (enrich, O-98)
+import { additionsAfloatList, additionsList } from '../game/additions67'; // (enrich, O-98)
 import { batteryList } from '../game/battery'; // (battery) the missile batteries
 import { marketList } from '../game/market'; // handoff: (market) the Pannier Market's arcades and stalls
 import { NOSS_PLANT } from '../../render/sandquay67/plan'; // (noss)
@@ -633,7 +633,8 @@ export function sceneryLists(input: SceneryInput): SceneryList[] {
   // (battery) the garrison's missile batteries: launchers, missiles on their rails, revetments, cabins and vans, as level
   // boxes and posts, from the plan that draws them (src/gull/game/battery.ts), each on the ground under it as drawn.
   out.push(batteryList(input.ground));
-  out.push(additionsAfloatList()); // (enrich, O-98) the additions of 1967 afloat (src/gull/game/additions67.ts)
+  // (enrich, O-98) the additions of 1967 (src/gull/game/additions67.ts), afloat and ashore, from the plan that draws them.
+  out.push(additionsAfloatList(), additionsList(input.ground));
   out.push(marketList(input.ground)); // handoff: (market)
   // (warfleet) the bridge of 1863 at Warfleet: the deck with the air under its arch, the parapets, the buttresses.
   out.push(roofList('bridges', input.bridges ?? []));

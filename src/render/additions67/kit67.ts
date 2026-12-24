@@ -29,12 +29,16 @@ let shared: THREE.MeshStandardMaterial | undefined;
 /** The additions' one material. */
 export const additionsMaterial = (): THREE.MeshStandardMaterial => (shared ??= jetMaterial());
 
+/** The ground as drawn, in a thing's own frame (m above its foot); level where nobody asks. */
+export type GroundIn = (x: number, z: number) => number;
+export const LEVEL: GroundIn = () => 0;
+
 /** A thing's drawing, near or far, made a part a step (src/render/later.ts): the finished skin is what it returns. */
-export type Drawing = (near: boolean) => Generator<unknown, Airframe>;
+export type Drawing = (near: boolean, ground: GroundIn) => Generator<unknown, Airframe>;
 
 /** The whole of a drawing, now. */
-export function made(d: Drawing, near: boolean): Airframe {
-  const steps = d(near);
+export function made(d: Drawing, near: boolean, ground: GroundIn = LEVEL): Airframe {
+  const steps = d(near, ground);
   for (;;) {
     const s = steps.next();
     if (s.done) return s.value;
@@ -45,10 +49,10 @@ export function made(d: Drawing, near: boolean): Airframe {
  * A thing's two shapes as a level of detail: one draw, whichever is drawn. The close shape is made after the title is up
  * (CLAUDE.md, "What the title does not show is made after it"); until it comes the plain one is drawn in its place.
  */
-export function levels(name: string, d: Drawing, farFrom: number, gone = 0): THREE.LOD {
+export function levels(name: string, d: Drawing, farFrom: number, gone = 0, ground: GroundIn = LEVEL): THREE.LOD {
   const lod = new THREE.LOD();
   lod.name = name;
-  const plain = made(d, false).geometry();
+  const plain = made(d, false, ground).geometry();
   const near = new THREE.Mesh(plain, additionsMaterial());
   const far = new THREE.Mesh(plain, additionsMaterial());
   near.name = `${name}-near`;
@@ -58,7 +62,7 @@ export function levels(name: string, d: Drawing, farFrom: number, gone = 0): THR
   lod.addLevel(far, farFrom, 0.05);
   if (gone) lod.addLevel(new THREE.Object3D(), gone, 0.05);
   later(`${name}, near`, function* () {
-    const a = yield* d(true);
+    const a = yield* d(true, ground);
     near.geometry = a.geometry();
   });
   return lod;

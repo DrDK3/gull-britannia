@@ -1731,7 +1731,7 @@ export class DartScene {
       this.fixed.add(this.batteries);
       // Gull Britannia: (enrich, O-98) what else would have been here in June 1967 (src/render/additions67/), solid by its plan
       // (src/gull/game/additions67.ts, the bake's `additions` lists).
-      this.additions = new Additions67({ low: this.input.detail === 'low' });
+      this.additions = new Additions67({ ground: (e, n) => this.groundAt(e, n), low: this.input.detail === 'low' });
       this.fixed.add(this.additions.ashore);
       this.floating.add(this.additions.afloat);
       // Gull Britannia: who is in charge, and what year it is: notices, banners, checkpoints, bills (src/render/dressing/).
