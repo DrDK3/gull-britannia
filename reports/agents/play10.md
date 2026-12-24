@@ -1,6 +1,6 @@
 # Agent `play10`: the tenth review's play
 
-Brief: `reports/agents/briefs/play10.md`. Branch `agent/play10`, from `lead/b10` 9d2a084, `origin/main` 2adffe6 merged
+Brief: `reports/agents/briefs/play10.md`. Branch `agent/play10`, from `lead/b10` 9d2a084, `origin/main` cef964e merged
 in. No scenery, no ground, no bake, no dependency.
 
 | Item | State |
@@ -87,8 +87,11 @@ one file at a time, each exit 0, every one after the last change to the file it 
   `flightstyle` 16, `filesFeet` 10, `photographs` 24, `standeasy` 5, `stealth` 32, `permits` 7, `samWake` 13, `awards` 14,
   `analytics` 8, `campaign` 18, `incident` 6, `sound` 37, `landhold` 10, `herringgull` 11, `coach` 13.
 
+After the last merge of `main` (cef964e): type check, lint and build 0; `secondStarts5`, `m3`, `middle3`, `wayhome3`,
+`gale6`, `m6end`, `second` again, each exit 0. The twenty starts were flown before that merge.
+
 The browser suites and the whole of `npm test` were not run here; `tests/e2e/missions.e2e.cjs` has File 3's new step in
-it and has not been run: CI has it first. Pictures, on Balanced at 960×540: `docs/screenshots/play10/`.
+it and has not been run (another agent's browser was never idle for long enough): CI has it first. Pictures, on Balanced at 960×540: `docs/screenshots/play10/`.
 
 ## 5. Handoffs
 
