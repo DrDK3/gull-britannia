@@ -74,7 +74,15 @@ machines that draw in software are given Smooth, which runs none of it. No draw 
 
 ## How it was verified
 
-@@VERIFY@@
+On the branch with `origin/main` merged in, judged by exit code:
+
+- `npm run typecheck`, `npm run lint`, `npm run build`: exit 0, all three.
+- `npx vitest run` on `cascadeShine`, `finish`, `jetsSkin`, `jetsLights` and `helicopters`: 5 files, 44 tests, exit 0. The whole of
+  `npm test` was not run here; CI ran it.
+- CI run 51497632053 on `d262f24`: success. Its `budget` suite: 35 of 35, no cap raised.
+- The before, after and Smooth pictures are from builds made before the merge. `car_quay`, `moored3` and `m3_mud` were taken again
+  on the merged build: 0.01, 8.4 and 0.14 per cent of pixels more than 24 apart from the earlier "after" (the yacht's is the water,
+  whose ripples differ from run to run).
 - No console error and no shader warning in any picture run on any of the three presets.
 
 ## Interfaces
