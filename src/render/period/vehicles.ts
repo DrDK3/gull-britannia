@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { arcStrip, bicycle, handcart, pram } from './cycles';
 import { Kit, bodyShape, clipAbove, inSet, mergeParts, polyShape, type Part, type PartSet, type Role, type Taper } from './geom';
 import { loftProfile, roadDirt, weather } from './loft';
+// Gull Britannia: (craft3) the four plain vehicles as drawn near; their forms here are measured and drawn far off.
+import { comboForm, landRoverForm, milkFloatForm, scooterForm } from './utility';
 
 /**
  * The vehicles of a Devon street in June 1967 (docs/1967/wheels.md): a dozen cars, vans, lorries, a milk float,
@@ -944,8 +946,8 @@ function milkFloat(k: Kit): void {
   k.axle(2.65, r, W - 0.16, 0.14, false);
   k.plate(-0.03, 0.62, true, 0.4, 0.1, 5);
   // Gull Britannia: (review 10) as drawn the rear plate is on the deck's end (it stood 7 cm behind and above it).
-  k.as('measure', () => k.plate(k.L + 0.03, 0.62, false, 0.36, 0.1, 5));
-  k.as('draw', () => k.plate(k.L - 0.04, 0.52, false, 0.36, 0.1, 5));
+  if (k.far) k.plate(k.L - 0.04, 0.52, false, 0.36, 0.1, 5);
+  else k.plate(k.L + 0.03, 0.62, false, 0.36, 0.1, 5);
 }
 
 /**
@@ -1963,18 +1965,18 @@ const BUILD: Record<VehicleId, (k: Kit) => void> = {
   herald,
   victor: (k) => carFromSpec(k, SPECS.victor!),
   rover,
-  landrover: landRover,
+  landrover: (k) => k.fine(() => landRover(k), () => landRoverForm(k)),
   minorvan: minorVan,
   bedford,
   thames,
   flatbed: (k) => lorry(k, false),
   coal: (k) => lorry(k, true),
-  float: milkFloat,
+  float: (k) => k.fine(() => milkFloat(k), () => milkFloatForm(k)),
   decker,
   single: singleDecker,
   coach,
-  combo,
-  scooter,
+  combo: (k) => k.fine(() => combo(k), () => comboForm(k)),
+  scooter: (k) => k.fine(() => scooter(k), () => scooterForm(k)),
   bicycle: (k) => bicycle(k, 'roadster'),
   pram,
   handcart,
