@@ -939,7 +939,10 @@ const GLYPHS: Record<string, readonly (readonly number[])[]> = {
   V: [[0, 6, 2, 0, 4, 6]],
   W: [[0, 6, 1, 0, 2, 4, 3, 0, 4, 6]],
   Y: [[0, 6, 2, 3, 4, 6], [2, 3, 2, 0]],
+  // (ships2) Russian capitals: А, В, К and Р are drawn as the letters they look like.
+  З: [[0, 5, 1, 6, 3, 6, 4, 5, 4, 4, 3, 3.1, 1.4, 3.1], [3, 3.1, 4, 2.2, 4, 1, 3, 0, 1, 0, 0, 1]],
 };
+for (const [ru, en] of [['А', 'A'], ['В', 'B'], ['К', 'K'], ['Р', 'P']] as const) GLYPHS[ru] = GLYPHS[en]!;
 
 /**
  * A name in painted capitals, `wide` m from its first letter to its last and `tall` high: `at(u, v)` puts a point u along
@@ -963,4 +966,13 @@ export function painted(kit: Kit, text: string, wide: number, tall: number, colo
     }
   });
   faces(kit, polys, colour, true);
+}
+
+/** Her name painted on the shell each side: `wide` m about z, its foot `drop` under the rail, or at the height `foot` gives. */
+export function nameOnShell(kit: Kit, h: Hull, text: string, z: number, wide: number, tall: number, drop: number, colour: number, foot?: number): void {
+  for (const side of [-1, 1]) painted(kit, text, wide, tall, colour, (u, v) => {
+    const zz = z - side * (u - wide / 2);
+    const y = (foot ?? h.sheer(zz) - drop) + v;
+    return V(side * (halfAt(h, y, zz) + 0.02), y, zz);
+  });
 }

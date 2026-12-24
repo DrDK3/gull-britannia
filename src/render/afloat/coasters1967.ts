@@ -6,7 +6,7 @@ import { bitts, buoyStand, coil, deckLight, fairlead, ladder } from './deckGear'
 import { capstan, chain, dodger, draughtMarks, drum, faces, halyard, hawseAnchor, onShell, shellScuttles, ventilator, weep, wire } from './warGear';
 import { shade } from './fitOut';
 import { nearOnly } from './nearDetail';
-import { bulwarkGear, cargoHatch, davitBoat, decking, funnel, guardRail, halfAt, house, shell, shrouds, sideLamp, skylight, slab, spread, timberStack, wall, wheelhouseInside, winch, windlass, drawnIn } from './shipwright';
+import { bulwarkGear, cargoHatch, davitBoat, decking, funnel, guardRail, halfAt, house, shell, shrouds, sideLamp, skylight, slab, spread, timberStack, nameOnShell, wall, wheelhouseInside, winch, windlass, drawnIn } from './shipwright';
 
 /**
  * Gull Britannia: (ships) the coaster on the buoys and the small tanker at Sandquay, redrawn as ships (they were a loft
@@ -244,6 +244,8 @@ export function coaster1967(length: number, beam: number): THREE.Group {
   ensign(g, kit, 0, was.sheer(L / 2 - 0.4), L / 2 - 0.5);
   kit.drawing(() => {
     bulwarkGear(kit, h, { z0: zb + 1.4, z1: L * 0.46, y: deck, every: 1.75, ports: [-13.6, -8.2, -2.8, 2.6, 8, 13.4, 18.8], colour: 0x45453f });
+    // (ships2) Her name: invented, and no ship's we could find (docs/1967/ships.md). She has been on the buoys three days.
+    nameOnShell(kit, h, 'PENDING REPLY', -20.7, 3.4, 0.3, 0, 0xe6e1d2, F - 0.12);
     draughtMarks(kit, h, [-L * 0.44, L * 0.44], 0.5, 1.9);
     loadLine(kit, h, 0.75, 0);
     shellScuttles(kit, h, () => 1.75, [-19.2, -17.4], 0.14);
@@ -366,11 +368,14 @@ export function tanker1967(length: number, beam: number): THREE.Group {
     stack = funnel(kit, 0, bz + L * 0.06, by + 2.3, by + 5.0, 0.71, 0.61, K67.buff, { top: 0.2, bands: [[0.4, 0.5, 0xeeece4], [0.5, 0.6, 0x2f5a48], [0.6, 0.7, 0xeeece4]] });
     for (const s of [-1, 1]) davitBoat(kit, s * 2.5, by + 2.9, bz + L * 0.055, s, 3.4, by + 2.3, { cover: 0x7a7360 });
     kit.rod(V(0, deck(-L * 0.4), -L * 0.4), V(0, deck(-L * 0.4) + 6, -L * 0.4), 0.075, VMAT.paint, WHITE, 8);
-    rust(kit, h, [-16.5, -11, -6, -1, 4, 8.5, 13, 17], 0.42);
+    rust(kit, h, [-14.6, -11, -6, -1, 4, 8.5, 13, 17], 0.42);
   });
   ensign(g, kit, 0, was.sheer(L / 2 - 0.4), L / 2 - 0.5);
   kit.drawing(() => {
     bulwarkGear(kit, h, { z0: -L * 0.45, z1: zf + 1, y: deck, every: 1.1, colour: 0x4a3a34 });
+    // (ships2) She is the garrison's: «Заварка», the strong brew a glass of tea is let down from, and under it what that says.
+    nameOnShell(kit, h, 'ЗАВАРКА', -16.9, 2.1, 0.33, 0, 0xe6e1d2, h.sheer(-L / 2 + 2.2) - 0.56);
+    nameOnShell(kit, h, 'STRONG TEA', -16.45, 1.2, 0.15, 0, 0xe6e1d2, h.sheer(-L / 2 + 2.2) - 0.83);
     draughtMarks(kit, h, [-L * 0.44, L * 0.44], 0.4, 1.4);
     loadLine(kit, h, 0.5, 0);
     // The trunk's own: the coaming's stays, the tank lids' dogs and wheels, valve wheels on their spindles, vent pipes with

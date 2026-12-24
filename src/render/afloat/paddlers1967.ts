@@ -6,7 +6,7 @@ import { bitts, buoyStand, coil, fairlead, ladder } from './deckGear';
 import { capstan, dodger, draughtMarks, drum, faces, halyard, hawseAnchor, onShell, shellScuttles, ventilator, weep, wire } from './warGear';
 import { shade } from './fitOut';
 import { nearOnly } from './nearDetail';
-import { cargoHatch, davitBoat, decking, funnel, guardRail, halfAt, house, paddleBox, paddleWheels, painted, shell, shrouds, sideLamp, skylight, slab, spread, windlass, type Opening, drawnIn } from './shipwright';
+import { cargoHatch, davitBoat, decking, funnel, guardRail, halfAt, house, paddleBox, paddleWheels, painted, shell, shrouds, sideLamp, skylight, slab, spread, windlass, type Opening, drawnIn, nameOnShell } from './shipwright';
 
 /**
  * Gull Britannia: (ships) the river's paddle steamers, redrawn as ships: the Kingswear Castle laid up, the Totnes Castle with
@@ -117,15 +117,6 @@ function paddlerOutline(kit: Kit, length: number, beamOver: number, sheds: boole
     kit.add(nameStrip(h, -L * 0.36, 3.4, 0.36, 0.45, s), VMAT.paint, 0);
   }
   return h;
-}
-
-/** Her name painted on the shell each side: `wide` m about z, `drop` under the rail. */
-function nameOnShell(kit: Kit, h: Hull, text: string, z: number, wide: number, tall: number, drop: number, colour: number): void {
-  for (const side of [-1, 1]) painted(kit, text, wide, tall, colour, (u, v) => {
-    const zz = z - side * (u - wide / 2);
-    const y = h.sheer(zz) - drop + v;
-    return V(side * (halfAt(h, y, zz) + 0.02), y, zz);
-  });
 }
 
 /** Her name round a paddle box, over the slots: read from left to right by someone abeam. */
