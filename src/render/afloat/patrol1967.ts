@@ -180,7 +180,7 @@ function boardAt(g: THREE.Group, kit: Kit, side: number, x: number, y: number, z
   const B = GANGWAY_BOARD;
   kit.box(0.04, B.h + 0.06, B.w + 0.06, VMAT.paint, GREY_DARK, x, y + 0.5 + B.h / 2, z);
   kit.drawing(() => {
-    for (const e of [-0.35, 0.35]) kit.rod(V(x - side * 0.03, y, z + e), V(x - side * 0.03, y + 0.5 + B.h, z + e), 0.022, VMAT.paint, GREY_DARK, 5);
+    for (const e of [-0.35, 0.35]) kit.rod(V(x - side * 0.03, y - 0.2, z + e), V(x - side * 0.03, y + 0.5 + B.h, z + e), 0.022, VMAT.paint, GREY_DARK, 5);
   });
   const face = boardFace();
   if (face) {
@@ -246,6 +246,8 @@ function navalFittings(kit: Kit, h: Hull, L: number, deckAt: (z: number) => numb
     for (const z of zs) {
       for (const s of [-1, 1]) {
         const x = Math.max(0.3, half(z) - 0.5);
+        // (craft3) A seating under them, down through the deck's camber: at the deck's edge they stood clear of it.
+        kit.box(0.34, 0.2, 0.78, VMAT.paint, GREY_DARK, s * x, deckAt(z) - 0.08, z);
         bitts(kit, s * x, deckAt(z), z, BLACK, { r: 0.1, h: 0.36, gap: 0.42 });
         fairlead(kit, s * Math.max(0.12, half(z + 0.9) - 0.1), deckAt(z + 0.9), z + 0.9, GREY_DARK, 0, 0.4);
       }

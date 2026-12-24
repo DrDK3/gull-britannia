@@ -8,7 +8,7 @@
  */
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { VEHICLES, vehicleGeometry, vehicleParts, vehicleShapeGeometry, type VehicleKind } from '../../src/render/period/vehicles';
+import { VEHICLES, vehicleGeometry, vehicleParts, vehicleShapeGeometry, type VehicleId, type VehicleKind } from '../../src/render/period/vehicles';
 import { VARIANTS_1967 } from '../../src/render/afloat/fleet1967';
 import { FLOTILLA } from '../../src/gull/game/flotilla';
 import { flotillaModel } from '../../src/render/afloat/patrol1967';
@@ -19,13 +19,15 @@ const tris = (g: THREE.BufferGeometry) => (g.index ? g.index.count : g.getAttrib
 
 /** Near triangles a vehicle may take, by kind (the street draws up to 58 of them within 45 m at most). */
 const NEAR_CAP: Record<VehicleKind, number> = { car: 7000, van: 6000, lorry: 6000, bus: 5500, small: 4000, military: 5500 };
+/** The tank; and (craft3) the town's one milk float, with its bottles, and its one combination, which is two vehicles. */
+const NEAR_CAP_OF: Partial<Record<VehicleId, number>> = { tank: 6000, float: 6500, combo: 6500 };
 
 describe('craft: vehicles', () => {
   it('each has a near shape under its cap and a plain far shape', () => {
     for (const v of VEHICLES) {
       const near = tris(vehicleGeometry(v.id, false));
       const far = tris(vehicleGeometry(v.id, true));
-      expect(near, v.id).toBeLessThanOrEqual(v.id === 'tank' ? 6000 : NEAR_CAP[v.kind]);
+      expect(near, v.id).toBeLessThanOrEqual(NEAR_CAP_OF[v.id] ?? NEAR_CAP[v.kind]);
       expect(far, v.id).toBeGreaterThan(100);
       expect(far, v.id).toBeLessThan(near * 0.6);
     }
@@ -60,13 +62,9 @@ describe('craft: vehicles', () => {
 });
 
 describe('craft: nothing of a vehicle hangs in the air (review 10)', () => {
-  // The combination's sidecar is nine loose boxes: it is to be redrawn whole (the review's "short" list), not patched.
-  const NOT_YET: string[] = ['combo'];
-
   it('as drawn, every piece of every vehicle is within 5 cm of the rest of it or stands on the ground', () => {
     const hanging: string[] = [];
     for (const v of VEHICLES) {
-      if (NOT_YET.includes(v.id)) continue;
       const loose = looseClusters(vehicleParts(v.id, false, false, 'draw').map((q) => q.geo), 0.05);
       for (const l of loose) hanging.push(`${v.id}: ${l.tris} triangles at (${l.at.join()}), ${l.size.join(' x ')} m`);
     }
@@ -166,6 +164,34 @@ describe('craft: vessels', () => {
         expect(end.distanceTo(to)).toBeLessThan(1e-3);
         expect(start.distanceTo(new THREE.Vector3(be, 0.05, -bn))).toBeLessThan(1e-3);
       }
+    }
+  });
+
+  it('(craft3) every moored boat’s deck gear stands on her, near to only and in no measured shape', () => {
+    for (const v of VARIANTS_1967) {
+      const drawn = v.make(true);
+      const make = drawn.userData.deck as (() => THREE.BufferGeometry) | undefined;
+      expect(make, v.id).toBeDefined();
+      const deck = make!();
+      const p = deck.getAttribute('position');
+      // Drawn within 45 m, where ten boats lie at the most: four thousand triangles each.
+      expect(p.count / 3, v.id).toBeGreaterThan(1500);
+      expect(p.count / 3, v.id).toBeLessThanOrEqual(4000);
+      // Nothing of it hangs in the air or stands over her side, and nothing of the drawn boat is loose with it aboard.
+      const geos: THREE.BufferGeometry[] = [deck];
+      drawn.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh) geos.push(m.geometry);
+      });
+      expect(looseClusters(geos), v.id).toEqual([]);
+      const box = new THREE.Box3().setFromObject(drawn);
+      deck.computeBoundingBox();
+      expect(box.containsBox(deck.boundingBox!), v.id).toBe(true);
+      expect(deck.boundingBox!.min.y, v.id).toBeGreaterThan(0.3);
+      // It is no part of the model she is measured by.
+      let names = 0;
+      v.make().traverse((o) => { if (o.name.startsWith('moored-deck')) names++; });
+      expect(names, v.id).toBe(0);
     }
   });
 
