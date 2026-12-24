@@ -31,6 +31,23 @@ export const N_WAKE = 6;
 export const N_TIDE = 16;
 /** Gull Britannia (agent water2): rings spreading on the water (a gull landing, paddling, taking off, swimming). */
 export const N_RING = 10;
+/**
+ * Gull Britannia (the lead, for the owner, 24 Dec 2026: "too shimmery and almost mirror like"): the wind's ruffle, the
+ * slope of the water that is too fine to draw (the fragment shader says where it goes). `still` and `perMs`: its mean
+ * square slope in no wind and for each metre a second of it, after Cox and Munk's measurements of the sun's glitter
+ * (0.003 + 0.0051 U; the calm figure is smaller here, because a sheltered river in no wind is glass); `most`: its
+ * limit, so a gale is not chalk. `rough`, `tilt`, `lift`: how much of it goes into the roughness, into the facets'
+ * tilt towards the eye and into how high in the sky the reflected ray looks. `mirror`: the most of the planar
+ * reflection the surface ever shows. `patch`: how fast the reflected sky becomes its own mean as the surface roughens.
+ * `shade`: how much the ripples' faces are lit by the sun. `glint`: the sun's
+ * highlight (it was 1.8 on a surface a quarter as rough). `pace` and `slope`: the drawn ripples' speed and steepness
+ * against their natural ones: the shortest of them beat at 3.6 Hz, which is the shimmer.
+ */
+export const RUFFLE = { still: 0.0006, perMs: 0.0046, most: 0.22, rough: 0.6, tilt: 0.25, lift: 0.2, mirror: 0.75, shade: 1.6, glint: 1.4, pace: 0.65, slope: 0.7, patch: 3 } as const;
+
+/** A number as GLSL writes a float (`3` is an int there, and `3 * x` does not compile). */
+const glf = (x: number): string => (Number.isInteger(x) ? x.toFixed(1) : String(x));
+
 /** Gull Britannia: compass directions in the skyline the water reflects (setSkyline). */
 export const SKYLINE_N = 64;
 /** Gull Britannia: the skyline texture's scales: elevation as a tangent up to this, distance (m) as sqrt up to this. */
@@ -235,7 +252,10 @@ vec2 ripples(vec2 xz, vec2 dx, vec2 dy, float strength, float footK, out float l
 vec3 skyLight(vec3 r, float rough) {
   // A ray reflected downwards off a steep facet meets another wave and then the sky: fold it up.
   r.y = abs(r.y);
-  vec3 grad = mix(uHorizon, uSky, clamp(r.y * 2.0, 0.0, 1.0));
+  // Gull Britannia (the lead, 24 Dec 2026): a rough surface gives back a patch of sky and not a point of it: the
+  // rougher, the nearer the patch's mean. Without this each ripple's face flashed between the pale horizon and the blue.
+  float skyT = mix(clamp(r.y * 2.0, 0.0, 1.0), 0.45, clamp(${glf(RUFFLE.patch)} * (rough - 0.035), 0.0, 0.7));
+  vec3 grad = mix(uHorizon, uSky, skyT);
 #ifdef SKY_ENV
   vec3 env = textureCubeUV(envMap, normalize(vec3(r.x, max(r.y, 0.015), r.z)), max(rough, 0.12)).rgb;
   #if defined(PERIOD_GRADE) && defined(TONE_MAPPING)
@@ -481,7 +501,17 @@ void main() {
   n = normalize(n + vec3(-g.x, 0.0, -g.y));
   lostVar += rippleLost;
   // Roughness (GGX alpha) from the slopes the pixel cannot show.
-  float rough = clamp(0.035 + 1.4 * sqrt(lostVar), 0.035, 0.45);
+  float roughSmooth = clamp(0.035 + 1.4 * sqrt(lostVar), 0.035, 0.45);
+  // Gull Britannia (the lead, for the owner, 24 Dec 2026: "too shimmery and almost mirror like"): the wind's ruffle.
+  // The trains drawn above carry a twentieth of the slope a breeze puts on real water (Cox and Munk: the mean square
+  // slope grows by about 0.005 for each metre a second of wind), so the river was a sheet of polished glass with a
+  // few moving dents in it, and every dent flashed the whole sky. The rest of that slope is far too fine to draw and
+  // is taken here as roughness: it blurs what the surface mirrors, keeps a glancing view from being a mirror at all
+  // (below) and spreads the sun's glint into a sheen. In light airs only the cat's-paws are ruffled and the water
+  // between them stays glass; a slick is smooth in any wind; under a bank the fetch is short.
+  float ruffled = mix(smoothstep(0.25, 0.7, gust), 1.0, smoothstep(1.5, 5.0, uWindSpeed));
+  float micro = min(sqrt(${glf(RUFFLE.still)} + ${glf(RUFFLE.perMs)} * uWindSpeed), ${glf(RUFFLE.most)}) * ruffled * (1.0 - 0.75 * slick) * mix(0.85, 1.2, gust) * mix(0.5, 1.0, smoothstep(2.0, 30.0, inWater));
+  float rough = clamp(roughSmooth + ${glf(RUFFLE.rough)} * micro, 0.035, 0.45);
   vec3 viewDir = normalize(cameraPosition - vWorld);
   float facing = max(dot(n, viewDir), 0.0);
   // Slopes too fine for the pixel to show still tilt the facets towards the eye: far out, a rough sea is no mirror
@@ -492,7 +522,9 @@ void main() {
   float lostSlope = sqrt(lostVar);
   // Gull Britannia: on a small sea (the river's chop) the tilt counts for less, so the far river still mirrors the
   // pale sky at a glancing view, with a proper Fresnel rise towards the horizon; Start Bay's sea keeps its own.
-  float facingEff = clamp(facing + mix(0.3, 0.9, smoothstep(0.25, 0.8, f.r)) * lostSlope, 0.0, 1.0);
+  // Gull Britannia (the lead, 24 Dec 2026): and the ruffle's facets, which no pixel shows, tilt towards the eye too: at
+  // a glancing view ruffled water gives back about a third of the sky, not all of it.
+  float facingEff = clamp(facing + mix(0.3, 0.9, smoothstep(0.25, 0.8, f.r)) * lostSlope + ${glf(RUFFLE.tilt)} * micro, 0.0, 1.0);
   float fres = 0.02 + 0.98 * pow(1.0 - facingEff, 5.0);
   vec3 rdir = reflect(-viewDir, n);
   // Gull Britannia (agent water): the far shore in the water. The ray reflected off the ripples (before the tilt
@@ -500,7 +532,7 @@ void main() {
   // the water mirrors the hills, the woods and the town, softened by the roughness and wavering with the ripples,
   // hazed with their distance. At dusk and night the built shore's lit windows draw long, wavering streaks.
   vec3 rr = normalize(rdir);
-  rdir.y += 1.1 * lostSlope;
+  rdir.y += 1.1 * lostSlope + ${glf(RUFFLE.lift)} * micro;
   vec3 skyCol = skyLight(normalize(rdir), rough);
   vec3 shoreLights = vec3(0.0);
   if (uSkylineOn > 0.0) {
@@ -571,7 +603,7 @@ void main() {
       float cid = floor(colU);
       float on = step(0.5, hash(vec2(cid, 3.7))) * (0.4 + 0.6 * hash(vec2(cid, 9.1)));
       float colShape = 1.0 - smoothstep(0.04, 0.16, abs(fract(colU) - 0.5));
-      float spread = min(0.004 + 0.8 * rough + 1.0 * lostSlope, 0.08);
+      float spread = min(0.004 + 0.8 * roughSmooth + 1.0 * lostSlope, 0.08);
       float band = smoothstep(c0 - 0.002, c0 + 0.002, tanEl) * exp(-max(tanEl - c1, 0.0) / spread) * (1.0 - smoothstep(c1 + 2.0 * spread, c1 + 4.0 * spread, tanEl));
       float glints = smoothstep(0.3, 0.75, noise(vec2(cid * 7.3, length(vPlanar - cameraPosition.xz) * 0.9 - uTime * 0.8 * uDrift)));
       // Too fine for the pixel (far off): an even glow of the same light.
@@ -599,13 +631,20 @@ void main() {
     if (uNight > 0.05) {
       float sv = 0.004 + 0.12 * rough + 0.08 * lostSlope;
       mirror = mirror * 0.4 + 0.2 * (textureLod(uReflect, clamp(ruv + vec2(0.0, sv), 0.001, 0.999), lod).rgb + textureLod(uReflect, clamp(ruv - vec2(0.0, sv), 0.001, 0.999), lod).rgb + textureLod(uReflect, clamp(ruv + vec2(0.0, 2.2 * sv), 0.001, 0.999), lod).rgb);
+    } else {
+      // Gull Britannia (the lead, 24 Dec 2026): by day too a picture in the water is drawn out up and down it (two more readings).
+      float sd = 0.003 + 0.09 * rough;
+      mirror = 0.5 * mirror + 0.25 * (textureLod(uReflect, clamp(ruv + vec2(0.0, sd), 0.001, 0.999), lod).rgb + textureLod(uReflect, clamp(ruv - vec2(0.0, sd), 0.001, 0.999), lod).rgb);
     }
     #if defined(PERIOD_GRADE) && defined(TONE_MAPPING)
     mirror = ACESFilmicToneMapping(mirror);
     #elif defined(TONE_MAPPING)
     mirror = toneMapping(mirror);
     #endif
+    // Gull Britannia (the lead, 24 Dec 2026): the picture is never the whole of what the surface shows: ruffled water
+    // gives the sky's light back instead, so the mirror lives in the slicks and between the cat's-paws.
     float calm = uReflectOn * (1.0 - smoothstep(0.12, 0.5, f.r)) * mix(1.0, 0.7, smoothstep(0.25, 0.6, strength));
+    calm *= ${glf(RUFFLE.mirror)} * (1.0 - smoothstep(0.04, 0.16, micro));
     // Off the picture's edge (looking down past its bottom) there is nothing to show.
     calm *= smoothstep(0.0, 0.04, ruv.y) * smoothstep(1.0, 0.96, ruv.y);
     skyCol = mix(skyCol, mirror, calm);
@@ -640,6 +679,10 @@ void main() {
   // Gull Britannia (agent water): the light inside the water comes from the sun and the sky above it: duller under
   // cloud, at dusk and at night than by day (it glowed teal at dusk and night).
   body *= (0.6 + 0.4 * smoothstep(0.05, 0.6, uGlint)) * (1.0 - 0.45 * uNight);
+  // Gull Britannia (the lead, 24 Dec 2026): with less of the sky on it the surface is drawn by its own light as well:
+  // the face of a ripple turned to the sun a little lighter, its back a little darker. Matt, and it does not flash.
+  vec3 sunTo = normalize(uSunDir);
+  body *= clamp(1.0 + ${glf(RUFFLE.shade)} * (dot(n, sunTo) - sunTo.y) * uGlint, 0.8, 1.25);
   // Light through the thin crest of a steep wave, most when looking towards the sun through it.
   float crestLift = smoothstep(0.2, 0.9, h / max(f.r * 0.5, 0.02)) * steep;
   float towardSun = pow(max(dot(-viewDir, normalize(uSunDir)), 0.0), 3.0);
@@ -666,14 +709,14 @@ void main() {
   float Fs = 0.02 + 0.98 * pow(1.0 - max(dot(H, viewDir), 0.0), 5.0);
   float spec = D * Fs * NdotL / (4.0 * max(facing, 0.05));
   // Gull Britannia (agent water): stronger, so a low sun lays a real glitter path down the river (it was a faint sheen).
-  col += uSunColor * (1.0 - exp(-spec * 0.3)) * 1.8 * uGlint;
+  col += uSunColor * (1.0 - exp(-spec * 0.3)) * ${glf(RUFFLE.glint)} * uGlint;
   // Gull Britannia (agent water, round 2): the moon's path, the same highlight off the moon, a little rougher so it
   // breaks into a shimmering column of glints (it was a textured strip laid on the water: m6props.ts).
   if (uMoon > 0.01) {
     vec3 Lm = normalize(uMoonDir);
     vec3 Hm = normalize(Lm + viewDir);
     float NdotHm = max(dot(n, Hm), 0.0);
-    float am = max(rough, 0.06);
+    float am = max(roughSmooth, 0.06); // Gull Britannia (the lead, 24 Dec 2026): the moon's column of glints is File 6's, and keeps its width
     float a2m = am * am;
     float ddm = NdotHm * NdotHm * (a2m - 1.0) + 1.0;
     float specM = a2m / (3.14159 * ddm * ddm) * Fs * max(dot(n, Lm), 0.0) / (4.0 * max(facing, 0.05));
@@ -981,8 +1024,9 @@ export class Water {
       const ca = Math.cos(ang);
       const sa = Math.sin(ang);
       const k = (2 * Math.PI) / lambda;
-      A[i]!.set(w.x * ca - w.y * sa, w.x * sa + w.y * ca, lambda, 0.075 * Math.pow(lambda / 3, 0.2));
-      B[i]!.set(k, Math.sqrt(G * k + 7.4e-5 * k * k * k), i * 1.7, 0);
+      // Gull Britannia (the lead, 24 Dec 2026): a little flatter and slower than nature (RUFFLE): what they lose is in the roughness.
+      A[i]!.set(w.x * ca - w.y * sa, w.x * sa + w.y * ca, lambda, RUFFLE.slope * 0.075 * Math.pow(lambda / 3, 0.2));
+      B[i]!.set(k, RUFFLE.pace * Math.sqrt(G * k + 7.4e-5 * k * k * k), i * 1.7, 0);
     }
     u.uRipCount!.value = count;
   }
