@@ -19,7 +19,7 @@
 import { ACTION_IDS, actionsIn, defaultLabel, type ActionId } from './actions';
 import { Mode } from './gull';
 import { SAFE_LOW } from './jets';
-import type { Mission } from './mission';
+import { theName, type Mission } from './mission';
 import { toast } from './story';
 
 /** What the player has been doing since the lesson on show went up. Times in seconds. */
@@ -587,7 +587,7 @@ export class Coach {
     // The mission's own prompt is about what is in reach right now: it comes before a general reminder.
     // Papers with a weight on them: the first pull only knocks it off (the base mission would offer a plain snatch).
     const grab = m.beak ? undefined : m.findGrabbable();
-    if (grab?.covered) return this.make('action', `{interact} Tug the ${grab.name.toLowerCase()}. The first pull only knocks the weight off, and not quietly.`, 'action', false);
+    if (grab?.covered) return this.make('action', `{interact} Tug ${theName(grab.name)}. The first pull only knocks the weight off, and not quietly.`, 'action', false);
     const own = tokenise(m.prompt());
     if (own) return this.make('action', own, 'action', false);
     // (beats, Y-18) Standing easy, nothing is taught: the debrief plate says the job is done. Nor under a hazard's warning.

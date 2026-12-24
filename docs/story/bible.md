@@ -109,7 +109,7 @@ Section G's own squad gets one new strand. **Gristle was Scrumpy's drill instruc
 | 2 | In the column: Dunayev front left, the Starshina, Lapin. The marching song, a verse every twenty seconds; after a break, the re-form "in your own time", one line at a time, with a salute that runs down the ranks like a wave | Near the column; after any break. The Colonel claims the design; the Committee "recognises the procedure" |
 | 3 | The Starshina at the Colonel's elbow on the pontoon ("Waders, and in pairs"; the Colonel orders ankle boots); Lapin's speech to the search party; Kulik sinks during it | On the pontoon and on the mud. The intercept records the Starshina "charged with anticipating the Colonel" |
 | 4 | The Starshina at Exeter on a course in Initiative; Lapin holds the clipboard, and the chain runs itself, singing verse forty-one | On the quay; the deck log notes "No sergeant visible. Singing." |
-| 5 | The section pushes the staff car aboard the ferry with the Marshal in it | Mother's account; the intercept's "staff car embarked" line |
+| 5 | The section pushes the staff car to the ferry's slip with the Marshal in it | Mother's account; the intercept's "staff car brought to the slip" line |
 | 6 | The Starshina back, at the gate; asked his opinion for the first time; salutes the warrant into Borovsky's hand. Lapin goes inland as the Colonel's orderly. The section rises to thirtieth of thirty-one | On the pontoon; Form 7G's Part II Orders |
 
 Every file's Form 7G ends with an extract of **No. 4 Section's Part II Orders** for the day after (`sectionOrders`): who is on a charge, who is on a course, and the District Return.
