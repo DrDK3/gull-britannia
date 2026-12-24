@@ -23,6 +23,12 @@ module.exports = ({ lying }) => {
   ship('greenway', M('river', 'ferry', 'Greenway'), { pass: [[14, 24, 10], [0, 0, 1.5]], side: [[4, 11, 4], [0, 0, 1.5]] });
   ship('gilbert', M('river', 'ferry', 'Pedestrian'), { pass: [[14, 24, 10], [0, 0, 1.5]], deck: [[-7, 0.4, 5.2], [4, 0, 2]], side: [[4, 12, 4], [0, 0, 1.5]] });
   ship('tug', M('river', 'ferry', 'Lower Ferry#0'), { near: [[4, -13, 4], [1, -6, 1]] });
+  // (ships2) A wave at the bow, close to; the names on the coaster's, the tanker's and the cruiser's bows, and the cruiser's quarter.
+  ship('cardiff', M('river', 'ferry', 'Totnes'), { wave: [[21, 9, 4], [6, 2, 0.5]] });
+  ship('bridge', M('river', 'ferry', 'Higher'), { wave: [[10, 17, 4], [2, 6, 0.5]] });
+  ship('coaster', L('coaster on'), { name: [[25, 10, 5], [19.5, 2, 3]] });
+  ship('tanker', L('coastal tanker'), { name: [[21, -9, 4], [16.5, -1.5, 1.6]] });
+  ship('cruiser', L('cruiser'), { number: [[96, 24, 8], [80, 5, 4]], quarter: [[-96, 20, 6], [-93, 3, 2.5]] });
   ship('p122', L('submarine chaser 138'), { pass: [[24, -34, 15], [0, 0, 2]] });
   ship('p183', L('torpedo boat 41'), { pass: [[16, 30, 12], [0, 0, 2]] });
   // Either side of the change to the far shape (coaster 80 m, laid-up paddler 70 m, the Duke 90 m), from one bearing.
