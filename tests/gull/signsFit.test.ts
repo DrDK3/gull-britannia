@@ -132,8 +132,6 @@ describe('the signs of the boats and the files’ things', () => {
     { id: /submarine/, words: /ЛЮК|НЕ ХОДИТЬ/, what: /not upright/, why: 'stencils on her deck' },
     { id: /submarine/, words: /ПРОВИАНТ/, what: /behind|cm off/, why: 'crates stowed against each other' },
     // handoff: the larger ships' own files (agent ships); docs/signs.md says what to change.
-    { id: /bridge/, words: /HIGHER FERRY|FOOT PASSENGERS/, what: /squeezed/, why: 'the toll board of the floating bridge (m5props.ts)' },
-    { id: /bridge/, words: /FLOATING BRIDGE/, what: /stretched/, why: 'her name board (m5props.ts)' },
     { id: /gilbert|cardiff/, words: /GILBERT|CASTLE/, what: /field's edge/, why: 'whole, with 12 and 14 mm to spare on letters a third of a metre tall (ferries1967.ts)' },
     { id: /cruiser/, words: /412|ПРОТОКОЛ/, what: /cm off|field's edge/, why: 'her number and name on the flare (cruiser1967.ts)' },
   ];

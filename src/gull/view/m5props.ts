@@ -16,6 +16,7 @@
  * same list the game collides with (src/gull/game/m5ferry.ts), heights from her deck.
  */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CIRCLE, FREEBOARD, HALF_BEAM, HALF_LEN, PADDLE_PORT, PADDLE_STBD, PARTS, RAMP_END, RAMP_HALF, TOWER } from '../game/m5ferry';
 import { STEAMER_FUNNEL, STEAMER_MAST, STEAMER_PADDLE } from '../game/m5';
 import type { Prop } from '../game/mission';
@@ -27,6 +28,7 @@ import { flagSwing } from '../../render/flagMotion';
 import { flagDroop, flagYaw, hangFlag } from '../../render/vane';
 import { harbourEnsign } from '../../render/occupationEnsigns';
 import { markSolid, nearOnly } from '../../render/afloat/nearDetail';
+import { floatingBridge1967 } from '../../render/afloat/floatingBridge1967';
 import { steamer1967 } from '../../render/afloat/paddlers1967';
 import { mergeParts, paintMaterial } from '../../render/period/geom';
 import { PERIOD_PAINT, vehicleParts } from '../../render/period/vehicles';
@@ -100,16 +102,23 @@ function atlas(): Atlas {
   });
   // The harbour ensign every vessel wears under the occupation (render/occupationEnsigns.ts), hoist on the left.
   a.region('ensign', 512, 0, 192, 96, (c, w, h) => harbourEnsign(c, 0, 0, w, h));
-  a.region('name', 0, 256, 512, 64, (c, w, h) => letter(c, w, h, 'FLOATING BRIDGE No. 7', '#eeece4', '#2c4c35', 'bold 40px Georgia, serif'));
-  a.region('fare', 0, 320, 512, 96, (c, w, h) => {
+  a.region('name', 0, 256, 512, 64, (c, w, h) => letter(c, w, h, 'FLOATING BRIDGE No. 7', '#23402c', '#f4f2ea', 'bold 44px Georgia, serif', { aspect: 5.2 / 0.5 }));
+  // (ships2) The toll board keeps its plate's shape (1.7 by 0.65 m), so its letters are drawn as they are painted.
+  a.region('fare', 512, 96, 418, 160, (c, w, h) => {
     c.fillStyle = '#2c4c35';
     c.fillRect(0, 0, w, h);
     c.strokeStyle = '#eeece4';
     c.lineWidth = 4;
     c.strokeRect(6, 6, w - 12, h - 12);
-    letter(c, w, h * 0.55, 'HIGHER FERRY', null, '#eeece4', 'bold 34px Georgia, serif');
-    c.translate(0, h * 0.45);
-    letter(c, w, h * 0.5, 'CARS 3/-   FOOT PASSENGERS 3d', null, '#eeece4', 'bold 26px Georgia, serif');
+    const row = (y: number, hh: number, text: string, px: number) => {
+      c.save();
+      c.translate(w * 0.05, y);
+      letter(c, w * 0.9, hh, text, null, '#eeece4', `bold ${px}px Georgia, serif`);
+      c.restore();
+    };
+    row(12, 52, 'HIGHER FERRY', 44);
+    row(66, 36, 'CARS 3/-', 32);
+    row(106, 36, 'FOOT PASSENGERS 3d', 32);
   });
   a.region('ad', 512, 256, 512, 96, (c, w, h) => {
     c.fillStyle = '#e9d9a6';
@@ -283,7 +292,7 @@ function light(m: Mesher, at: P3, r: number, col: readonly [number, number, numb
 const F = (x: number, c: number, up: number): P3 => [c, up, -x];
 const W = -FREEBOARD;
 
-function paddleWheel(): THREE.BufferGeometry {
+function paddleWheel(boards = false): THREE.BufferGeometry {
   const m = new Mesher();
   const r = 1.7;
   const n = 10;
@@ -291,6 +300,7 @@ function paddleWheel(): THREE.BufferGeometry {
     const a = (i / n) * Math.PI * 2;
     // A float (a board across the wheel's width), two spokes to it, a rim between.
     m.add(new THREE.BoxGeometry(1.0, 0.08, 0.45).rotateX(a).translate(0, Math.sin(a) * r, Math.cos(a) * r), C.woodDark);
+    if (boards) continue;
     for (const s of [-0.38, 0.38]) {
       m.add(new THREE.BoxGeometry(0.06, 0.06, r).rotateX(a).translate(s, Math.sin(a) * r * 0.5, Math.cos(a) * r * 0.5), C.iron);
       const b = ((i + 1) / n) * Math.PI * 2;
@@ -421,11 +431,13 @@ function paddleBox(m: Mesher, at: Atlas, p: { x0: number; x1: number; c0: number
   quad(m, C.white, F(along[1]!, ci, 0.6), F(along[0]!, ci, 0.6), F(along[0]!, ci, 1.65), F(along[1]!, ci, 1.65), [-side, 0, 0], at, 'ad');
 }
 
-function buildFerry(g: THREE.Group): void {
-  const T = MAT();
+/**
+ * Gull Britannia: (ships2) No. 7 as she was when her solid shape was measured: never drawn (what is drawn is
+ * src/render/afloat/floatingBridge1967.ts, and the boards and moving parts below). Her lamps, which are, go in `lit`.
+ */
+function ferryOutline(lit: Mesher): Mesher {
   const at = atlas();
   const m = new Mesher();
-  const lit = new Mesher();
   const L = HALF_LEN;
   const B = HALF_BEAM;
   // The pontoon: green sides over a red-oxide bottom, a white sheer strake, raked ends up to the ramps' hinges.
@@ -486,12 +498,40 @@ function buildFerry(g: THREE.Group): void {
       m.post(C.iron, 0.14, 0.12, 0, 0.4, s * (B - 0.7), -e * (L - 1.6), 10);
       light(lit, [s * (RAMP_HALF + 0.45), 6.45, e * -(L - 0.6)], 0.07, [3, 2.8, 2.2]);
     }
-  // Gull Britannia: (vessels) her gear, after her solid parts: drawing only (the measured shape reads the first
-  // `solidCount` vertices) and drawn close to (nearDetail.ts).
-  const solid = m.vertices;
-  bridgeGear(m);
-  const hull = markSolid(meshOf(m.build(), T.paint, 'hull'), solid);
-  g.add(hull);
+  return m;
+}
+
+/** Her lettered boards, painted: the name on each paddle box's outer face, the bill on the inner, the tolls on the tower. */
+function ferryBoards(at: Atlas): { m: Mesher; far: number } {
+  const m = new Mesher();
+  const T = TOWER;
+  quad(m, C.white, F(T.x1 - 0.2, T.c0 - 0.03, 1.12), F(T.x0 + 0.9, T.c0 - 0.03, 1.12), F(T.x0 + 0.9, T.c0 - 0.03, 1.77), F(T.x1 - 0.2, T.c0 - 0.03, 1.77), [-1, 0, 0], at, 'fare');
+  for (const [p, side] of [[PADDLE_PORT, -1], [PADDLE_STBD, 1]] as const) {
+    const [ci, co] = side > 0 ? [p.c0 - 0.02, p.c1 + 0.025] : [p.c1 + 0.02, p.c0 - 0.025];
+    const [a, b] = side > 0 ? [p.x0 + 0.4, p.x1 - 0.4] : [p.x1 - 0.4, p.x0 + 0.4];
+    quad(m, C.white, F(a, co, 0.95), F(b, co, 0.95), F(b, co, 1.45), F(a, co, 1.45), [side, 0, 0], at, 'name');
+    quad(m, C.white, F(b, ci, 0.6), F(a, ci, 0.6), F(a, ci, 1.65), F(b, ci, 1.65), [-side, 0, 0], at, 'ad');
+  }
+  // Near to: a moulding round each board.
+  const far = m.vertices;
+  for (const [p, side] of [[PADDLE_PORT, -1], [PADDLE_STBD, 1]] as const) {
+    const c = side > 0 ? p.c1 + 0.025 : p.c0 - 0.025;
+    for (const y of [0.93, 1.47]) m.box(C.greenDark, 0.03, 0.04, p.x1 - p.x0 - 0.72, c, y, -(p.x0 + p.x1) / 2);
+    for (const x of [p.x0 + 0.38, p.x1 - 0.38]) m.box(C.greenDark, 0.03, 0.58, 0.04, c, 1.2, -x);
+  }
+  return { m, far };
+}
+
+function buildFerry(g: THREE.Group): void {
+  const T = MAT();
+  const at = atlas();
+  const lit = new Mesher();
+  g.add(floatingBridge1967(ferryOutline(lit).build()));
+  // Drawn at every distance and never measured (nearDetail.ts): the outline has the boards as they were.
+  const lettered = ferryBoards(at);
+  const boards = meshOf(lettered.m.build(), T.paint, 'boards', false);
+  boards.userData = { solidCount: 0, farCount: lettered.far };
+  g.add(boards);
   g.add(ferryEnsign(at, T.paint));
   g.add(meshOf(lit.build(), T.lights, 'lights', false));
   // The ramps (they move): steel, with ribs across and side cheeks, hinged at her ends.
@@ -510,11 +550,17 @@ function buildFerry(g: THREE.Group): void {
     rm.box(C.iron, w, 0.1, 0.2, 0, -0.1, -end * (len - 0.1));
     // The chains' eyes at the ramp's end.
     for (const s of [-1, 1]) rm.add(new THREE.TorusGeometry(0.08, 0.02, 4, 8).translate(s * (RAMP_HALF - 0.2), 0.15, -end * (len - 0.3)), C.iron);
-    ramp.add(meshOf(rm.build(), T.paint, 'ramp-body'));
+    // (ships2) Near to, and never measured: her plates' seams, the bars' worn tops, the hinge's knuckles, a rusted lip.
+    const solid = rm.vertices;
+    for (let k = 1; k < 4; k++) rm.box(C.iron, 0.03, 0.012, len - 0.3, -w / 2 + (w * k) / 4, 0.004, -end * len * 0.5);
+    for (let k = 0; k < 8; k++) for (const x of [-2.72, -1.28, -0.32, 1.12, 2.08, 3.52]) rm.box(0x8f938f, 0.4, 0.012, 0.05, x, 0.042, -end * (0.3 + k * 0.55));
+    for (let x = -w / 2 + 0.35; x < w / 2; x += 0.62) rm.box(C.iron, 0.24, 0.2, 0.2, x, -0.08, -end * 0.02);
+    rm.box(0x6b4a35, w - 0.05, 0.02, 0.16, 0, 0.005, -end * (len - 0.1));
+    ramp.add(markSolid(meshOf(rm.build(), T.paint, 'ramp-body'), solid));
     g.add(ramp);
     // Two chains from the gallows beam to the ramp's end: unit rods, set each frame by the ramp's angle.
     for (const s of [-1, 1]) {
-      const ch = meshOf(CHAIN_GEO, T.iron, `chain:${p.id}:${s}`, false);
+      const ch = tiers(meshOf(CHAIN_GEO(), T.iron, `chain:${p.id}:${s}`, false));
       g.add(ch);
     }
   }
@@ -523,7 +569,7 @@ function buildFerry(g: THREE.Group): void {
     [PADDLE_PORT, -1],
     [PADDLE_STBD, 1],
   ] as const) {
-    const wheel = meshOf(WHEEL(), T.paint, 'wheel');
+    const wheel = tiers(meshOf(WHEEL(), T.paint, 'wheel'));
     const [x, y, z] = F((p.x0 + p.x1) / 2, (p.c0 + p.c1) / 2 + side * 0.1, -0.2);
     wheel.position.set(x, y, z);
     g.add(wheel);
@@ -538,83 +584,37 @@ function buildFerry(g: THREE.Group): void {
   sp.name = 'splats';
   g.add(sp);
 }
-/**
- * Gull Britannia: (vessels) No. 7's gear seen close to, all of it drawing only: the butts of her side plating, the
- * gallows' knee braces and a cross brace over the prow (well above a lorry), engine-room ventilators and a hatch on the
- * walkway beside the tower, a grab rail round the tower's roof, bitts by the corner bollards, a horn's lanyard.
- */
-function bridgeGear(m: Mesher): void {
-  const L = HALF_LEN;
-  const B = HALF_BEAM;
-  // The plating's butts on her green band, every 2.1 m, and a seam along it.
-  for (const s of [-1, 1]) {
-    // The green band runs from W - 0.1 to -0.22 (buildFerry's hullBand).
-    const y0 = W - 0.1;
-    const y1 = -0.22;
-    for (let x = -L + 1.05; x < L; x += 2.1) m.box(C.greenDark, 0.012, y1 - y0, 0.035, s * (B + 0.006), (y0 + y1) / 2, -x);
-    m.box(C.greenDark, 0.012, 0.03, 2 * L - 0.2, s * (B + 0.006), (y0 + y1) / 2, 0);
-  }
-  // (ships) The paddle boxes' outer faces: the boards' battens fanned round the arch over her name, and the slots the
-  // water leaves by, dark, along the foot.
-  for (const [p, s] of [[PADDLE_PORT, -1], [PADDLE_STBD, 1]] as const) {
-    const [r, ry] = [(p.x1 - p.x0) / 2, p.top - 0.35];
-    const c = s > 0 ? p.c1 + 0.015 : p.c0 - 0.015;
-    const on = (th: number, k: number): P3 => F(Math.cos(th) * r * k, c, 0.35 + Math.sin(th) * ry * k);
-    for (let i = 1; i < 14; i++) m.rod(C.greenDark, 0.022, on((Math.PI * i) / 14, i > 3 && i < 11 ? 0.62 : 0.86), on((Math.PI * i) / 14, 0.97), 4);
-    for (let i = 0; i < 9; i++) m.box(C.black, 0.02, 0.3, 0.2, c, 0.1, -(-2.2 + i * 0.55));
-  }
-  // The gallows: knee braces under the beam, and a cross brace between the posts at 4.6 to 5.8 m.
-  for (const e of [-1, 1]) {
-    const x = e * (L - 0.6);
-    for (const s of [-1, 1]) m.rod(C.paint, 0.05, F(x, s * (RAMP_HALF + 0.45), 5.3), F(x, s * (RAMP_HALF - 0.5), 6.05), 6);
-    for (const s of [-1, 1]) m.rod(C.paint, 0.04, F(x, s * (RAMP_HALF + 0.45), 4.6), F(x, -s * (RAMP_HALF + 0.45), 5.85), 6);
-    // Bitts by each corner's bollard.
-    for (const s of [-1, 1]) {
-      const c = s * (B - 1.15);
-      const xb = -e * (L - 1.6);
-      for (const d of [-0.18, 0.18]) m.post(C.iron, 0.07, 0.07, 0, 0.36, c, -(xb + d), 8);
-      m.box(C.iron, 0.2, 0.03, 0.56, c, 0.015, -xb);
-    }
-  }
-  // On the walkway beside the tower: two mushroom ventilators and a hatch with its dogs (engine room).
-  const T = TOWER;
-  const c = (T.c0 + T.c1) / 2;
-  for (const [x, r] of [
-    [T.x1 + 0.6, 0.16],
-    [T.x1 + 1.3, 0.16],
-  ] as const) {
-    m.post(C.paint, r, r, 0.06, 0.62, c + 0.2, -x, 8);
-    m.post(C.paint, r * 1.9, r * 0.5, 0.62, 0.8, c + 0.2, -x, 8);
-  }
-  m.box(C.greenDark, 0.9, 0.08, 0.9, c, 0.1, -(T.x1 + 2.6));
-  for (const [dc, dx] of [
-    [-0.42, 0],
-    [0.42, 0],
-    [0, -0.42],
-    [0, 0.42],
-  ] as const)
-    m.box(C.iron, 0.05, 0.06, 0.05, c + dc, 0.17, -(T.x1 + 2.6 + dx));
-  // A grab rail round the tower's roof.
-  const y = 6.25;
-  const pts: P3[] = [F(T.x0 - 0.05, T.c0 - 0.05, y), F(T.x1 + 0.05, T.c0 - 0.05, y), F(T.x1 + 0.05, T.c1 + 0.05, y), F(T.x0 - 0.05, T.c1 + 0.05, y)];
-  for (let i = 0; i < 4; i++) {
-    const a = pts[i]!;
-    const b = pts[(i + 1) % 4]!;
-    m.rod(C.paint, 0.02, [a[0], a[1] + 0.35, a[2]], [b[0], b[1] + 0.35, b[2]], 4);
-    m.rod(C.paint, 0.02, a, [a[0], a[1] + 0.35, a[2]], 4);
-  }
-}
-
 let WHEEL_GEO: THREE.BufferGeometry | undefined;
-const WHEEL = () => (WHEEL_GEO ??= shared(paddleWheel()));
+const WHEEL = () => (WHEEL_GEO ??= tiered(paddleWheel(), paddleWheel(true)));
+/**
+ * (ships2) A small moving part with a far shape: `whole` first, for the measured shape alone, then `far`, drawn at every
+ * distance, then `whole` again, drawn near to (nearDetail.ts); `tiers` marks a mesh of it.
+ */
+const tiered = (whole: THREE.BufferGeometry, far: THREE.BufferGeometry): THREE.BufferGeometry => {
+  const flat = (g: THREE.BufferGeometry) => (g.index ? g.toNonIndexed() : g);
+  const [w, f] = [flat(whole), flat(far)];
+  const n = w.getAttribute('position').count;
+  const g = shared(mergeGeometries([w, f, w], false)!);
+  g.userData = { solidCount: n, skip: n, farCount: n + f.getAttribute('position').count };
+  return g;
+};
+const tiers = (m: THREE.Mesh): THREE.Mesh => {
+  m.userData = { ...m.geometry.userData };
+  return m;
+};
 /** A chain, a unit long along +y from its foot: big links as a beaded rod. */
-const CHAIN_GEO = shared(
-  (() => {
-    const m = new Mesher();
-    for (let i = 0; i < 12; i++) m.add(new THREE.TorusGeometry(0.035, 0.012, 3, 6).scale(1, 1.6, 1).rotateY(i % 2 ? Math.PI / 2 : 0).translate(0, (i + 0.5) / 12, 0), C.iron);
-    return m.build();
-  })(),
-);
+const CHAIN_GEO = () => (CHAIN ??= tiered(chainLinks(), chainRod()));
+let CHAIN: THREE.BufferGeometry | undefined;
+function chainLinks(): THREE.BufferGeometry {
+  const m = new Mesher();
+  for (let i = 0; i < 12; i++) m.add(new THREE.TorusGeometry(0.035, 0.012, 3, 6).scale(1, 1.6, 1).rotateY(i % 2 ? Math.PI / 2 : 0).translate(0, (i + 0.5) / 12, 0), C.iron);
+  return m.build();
+}
+function chainRod(): THREE.BufferGeometry {
+  const m = new Mesher();
+  m.rod(C.iron, 0.016, [0, 0, 0], [0, 1, 0], 3);
+  return m.build();
+}
 
 // ------------------------------------------------------------------ Comrade Coco
 

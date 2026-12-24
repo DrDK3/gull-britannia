@@ -21,7 +21,7 @@ module.exports = ({ lying }) => {
   // (ships2) The river boats, the passenger ferry and the tug, from the same kinds of eye.
   ship('bcastle', L('MV Berry'), { pass: [[17, 28, 12], [0, 0, 2]], deck: [[6.6, 0.8, 5.0], [-3, 0, 1]], side: [[4, 13, 4], [0, 0, 1.6]] });
   ship('greenway', M('river', 'ferry', 'Greenway'), { pass: [[14, 24, 10], [0, 0, 1.5]], side: [[4, 11, 4], [0, 0, 1.5]] });
-  ship('gilbert', M('river', 'ferry', 'Passenger'), { pass: [[14, 24, 10], [0, 0, 1.5]], deck: [[-7, 0.4, 5.2], [4, 0, 2]], side: [[4, 12, 4], [0, 0, 1.5]] });
+  ship('gilbert', M('river', 'ferry', 'Pedestrian'), { pass: [[14, 24, 10], [0, 0, 1.5]], deck: [[-7, 0.4, 5.2], [4, 0, 2]], side: [[4, 12, 4], [0, 0, 1.5]] });
   ship('tug', M('river', 'ferry', 'Lower Ferry#0'), { near: [[4, -13, 4], [1, -6, 1]] });
   ship('p122', L('submarine chaser 138'), { pass: [[24, -34, 15], [0, 0, 2]] });
   ship('p183', L('torpedo boat 41'), { pass: [[16, 30, 12], [0, 0, 2]] });

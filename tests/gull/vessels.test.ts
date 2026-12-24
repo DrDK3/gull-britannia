@@ -96,13 +96,15 @@ describe('vessels: gear close to', () => {
     expect(ma!.geometry).toBe(mb!.geometry);
     const at = new THREE.Vector3(0, 6, 10);
     const all = ma!.geometry.getAttribute('position').count;
-    expect(drawn(ma!, at)).toBe(all);
-    expect(drawn(mb!, at)).toBe(mb!.userData.solidCount);
+    // (ships2) The tug has an outline that is measured and never drawn, first in her mesh.
+    const { skip, farCount } = mb!.userData as { skip: number; farCount: number };
+    expect(drawn(ma!, at)).toBe(all - skip);
+    expect(drawn(mb!, at)).toBe(farCount - skip);
   });
 });
 
 describe('ships: redrawn inside the outline they are measured by', () => {
-  const SHIPS = MODELS.filter(([id]) => ['steamer', 'paddler', 'coaster', 'tanker', 'cardiff', 'greenway', 'dartmouth', 'berry'].includes(id));
+  const SHIPS = MODELS.filter(([id]) => ['steamer', 'paddler', 'coaster', 'tanker', 'cardiff', 'greenway', 'dartmouth', 'berry', 'gilbert', 'tug'].includes(id));
 
   it('each is one mesh for the ship, her wheels in it unless she is under way, so she costs no more draws than she did', () => {
     for (const [id, make] of SHIPS) {
@@ -118,10 +120,11 @@ describe('ships: redrawn inside the outline they are measured by', () => {
 
   it('is drawn where she is solid: her deck, hatches and roofs are at the heights a gull stands at', () => {
     // Rays down on the drawn ship and on the measured outline, over the decks: the two tops agree to a hand.
-    for (const [id, make] of SHIPS) {
+    // (ships2) The Lower Ferry's float and No. 7 too, whose cars and people stand on what is solid.
+    for (const [id, make] of [...SHIPS, ...MODELS.filter(([k]) => k === 'float' || k === 'bridge')]) {
       const o = make();
       o.updateMatrixWorld(true);
-      const ship = nears(o)[0]!;
+      const ship = nears(o).sort((a, b) => b.geometry.getAttribute('position').count - a.geometry.getAttribute('position').count)[0]!;
       const u = ship.userData as { skip: number; solidCount: number; farCount: number };
       ship.geometry.computeBoundingBox();
       const box = ship.geometry.boundingBox!;
@@ -138,13 +141,13 @@ describe('ships: redrawn inside the outline they are measured by', () => {
       const off: string[] = [];
       for (let z = box.min.z + 1.5; z < box.max.z - 1; z += 0.83) for (const x of [-2.3, -1.2, 0.55, 1.7, 2.45]) {
         const was = top(x, z, 0, u.solidCount);
-        if (was < 0.3) continue;
+        if (was < (id === 'bridge' ? -0.5 : 0.3)) continue; // No. 7's own mesh has her deck at 0
         const is = top(x, z, u.skip, u.farCount);
         all++;
         if (Math.abs(is - was) < 0.16) near++;
         else off.push(`${x} ${z.toFixed(1)}: ${was.toFixed(2)} drawn ${is.toFixed(2)}`);
       }
-      expect(all, id).toBeGreaterThan(id === 'greenway' || id === 'berry' ? 35 : 90);
+      expect(all, id).toBeGreaterThan(({ greenway: 35, berry: 35, gilbert: 35, tug: 20 } as Record<string, number>)[id] ?? 90);
       expect(near / all, `${id}\n${off.join('\n')}`).toBeGreaterThan(id === 'greenway' ? 0.75 : id === 'berry' ? 0.82 : 0.86); // a small boat's rail and bulwarks are more of what is met
     }
   });
