@@ -202,7 +202,7 @@ const CASCADE_SHINE_GLSL = /* glsl */ `
 export const METAL_ROUGH = 0.38;
 export const METAL_SHARE = 0.55;
 /** The glow in a jet pipe after dark: how far in it lies (m), and its colour at its brightest. It is steady.
- * Like the navigation lights it waits on the mission's `darkness`, which no file with jets has yet (File 6 alone, a gale). */
+ * Like the navigation lights it waits on the mission's `lightsUp`: File 4's evening (File 6, after dark, has no aircraft). */
 const GLOW_IN = 1.15;
 const GLOW_COLOUR = new THREE.Color(0.1, 0.022, 0.006);
 
