@@ -1,0 +1,207 @@
+/**
+ * Gull Britannia (agent enrich, O-98): what the additions of docs/1967/additions.md are drawn with: the aircraft's kit
+ * (src/gull/view/heliKit.ts Airframe: lofts, tubes, turned parts, painted skins, a gloss a vertex) and, over it, boats
+ * of planks and the fittings several of them share. One material draws them all, and one mesh each of them.
+ */
+import * as THREE from 'three';
+import { Airframe } from '../../gull/view/heliKit';
+import type { RGB } from '../../gull/view/jetModels';
+import { jetMaterial } from '../../gull/view/jetsView';
+import { later } from '../later';
+
+export const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+/** An sRGB colour as the kit takes it (linear). */
+export function hex(c: number): RGB {
+  const k = new THREE.Color(c);
+  return [k.r, k.g, k.b];
+}
+export const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+/** A steady speckle by place, -1 to 1: weathering without a random stream. */
+export function speck(x: number, y: number, z: number): number {
+  const s = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453;
+  return 2 * (s - Math.floor(s)) - 1;
+}
+
+/** Gloss by what a thing is made of (aGloss: under 0.2 matt, 0.5 bare metal, 1 glass). */
+export const G = { matt: 0, paint: 0.12, varnish: 0.26, metal: 0.5, glass: 0.95 } as const;
+
+let shared: THREE.MeshStandardMaterial | undefined;
+/** The additions' one material. */
+export const additionsMaterial = (): THREE.MeshStandardMaterial => (shared ??= jetMaterial());
+
+/** A thing's drawing, near or far, made a part a step (src/render/later.ts): the finished skin is what it returns. */
+export type Drawing = (near: boolean) => Generator<unknown, Airframe>;
+
+/** The whole of a drawing, now. */
+export function made(d: Drawing, near: boolean): Airframe {
+  const steps = d(near);
+  for (;;) {
+    const s = steps.next();
+    if (s.done) return s.value;
+  }
+}
+
+/**
+ * A thing's two shapes as a level of detail: one draw, whichever is drawn. The close shape is made after the title is up
+ * (CLAUDE.md, "What the title does not show is made after it"); until it comes the plain one is drawn in its place.
+ */
+export function levels(name: string, d: Drawing, farFrom: number, gone = 0): THREE.LOD {
+  const lod = new THREE.LOD();
+  lod.name = name;
+  const plain = made(d, false).geometry();
+  const near = new THREE.Mesh(plain, additionsMaterial());
+  const far = new THREE.Mesh(plain, additionsMaterial());
+  near.name = `${name}-near`;
+  far.name = `${name}-far`;
+  for (const m of [near, far]) m.castShadow = m.receiveShadow = true;
+  lod.addLevel(near, 0, 0.05);
+  lod.addLevel(far, farFrom, 0.05);
+  if (gone) lod.addLevel(new THREE.Object3D(), gone, 0.05);
+  later(`${name}, near`, function* () {
+    const a = yield* d(true);
+    near.geometry = a.geometry();
+  });
+  return lod;
+}
+
+/** `b` added to `a`, moved. */
+export function shift(a: Airframe, b: Airframe, x: number, y: number, z: number): void {
+  for (let i = 0; i < b.pos.length; i += 3) {
+    b.pos[i] = b.pos[i]! + x;
+    b.pos[i + 1] = b.pos[i + 1]! + y;
+    b.pos[i + 2] = b.pos[i + 2]! + z;
+  }
+  a.add(b);
+}
+
+/** A boat's lines: her length and beam, the sheer's height amidships and its rise at bow and stern, her draught. */
+export interface Lines {
+  L: number;
+  B: number;
+  sheer: number;
+  bow: number;
+  stern: number;
+  draft: number;
+  /** The transom's width as a share of the beam (0: a stern as sharp as the bow). */
+  transom: number;
+  /** How full she is forward (0.4 full to 0.9 fine) and amidships down below (0.3 flat to 0.8 vee). */
+  fine?: number;
+  bilge?: number;
+  /** The stem's rake (m, the sheer ahead of the forefoot). */
+  rake?: number;
+}
+
+export interface Hull {
+  /** The outside of her at `t` (0 stem to 1 stern) and `s` (0 keel to 1 sheer), starboard; `z` from -L/2 to L/2. */
+  at(t: number, s: number, inside?: number): THREE.Vector3;
+  half(t: number): number;
+  sheer(t: number): number;
+}
+
+export function lines(o: Lines): Hull {
+  const fine = o.fine ?? 0.62;
+  const bilge = o.bilge ?? 0.42;
+  const half = (t: number) => {
+    const mid = 0.55;
+    if (t < mid) return (o.B / 2) * Math.sin((Math.PI / 2) * (t / mid)) ** fine;
+    const k = (t - mid) / (1 - mid);
+    return (o.B / 2) * (1 - (1 - o.transom) * k ** (o.transom > 0 ? 2 : 1.8));
+  };
+  const sheer = (t: number) => o.sheer + (t < 0.55 ? o.bow * (1 - t / 0.55) ** 2 : o.stern * ((t - 0.55) / 0.45) ** 2);
+  const keel = (t: number) => -o.draft + (t < 0.16 ? (o.draft + 0.1) * (1 - t / 0.16) ** 2.2 : 0) + (t > 0.72 ? o.draft * 0.75 * ((t - 0.72) / 0.28) ** 1.6 : 0);
+  return {
+    half,
+    sheer,
+    at(t, s, inside = 0) {
+      // Fuller amidships, a plain vee at the ends.
+      const end = Math.max(0, 1 - t / 0.42) ** 1.2 + (o.transom > 0 ? 0.25 : 1) * Math.max(0, (t - 0.7) / 0.3) ** 1.5;
+      const p = bilge + (1.05 - bilge) * Math.min(1, end);
+      const w = Math.max(0, half(t) - inside);
+      const y = keel(t) + (sheer(t) - keel(t)) * s + inside * (1 - s);
+      const stem = (o.rake ?? 0.35) * Math.max(0, 1 - t / 0.3) * (1 - s);
+      return V(w * s ** p, y, -o.L / 2 + t * o.L + stem);
+    },
+  };
+}
+
+/**
+ * Planks laid on her lines, each lapping the one below (`lap` m; 0: carvel, smooth), both sides. `rgb` by the strake and
+ * the place. `from`: the lowest strake drawn, as a share of the depth.
+ */
+export function planks(a: Airframe, h: Hull, strakes: number, cuts: number, lap: number, rgb: (strake: number, p: THREE.Vector3) => RGB, inside = 0): void {
+  for (const side of [1, -1]) {
+    for (let k = 0; k < strakes; k++) {
+      const [s0, s1] = [k / strakes, (k + 1) / strakes];
+      const rows: THREE.Vector3[][] = [];
+      for (let i = 0; i <= cuts; i++) {
+        const t = i / cuts;
+        const [p, q] = [h.at(t, s0, inside), h.at(t, s1, inside)];
+        // The strake's lower edge stands proud over the one below.
+        const grow = h.half(t) > 0.02 ? lap : 0;
+        const lo = V((p.x + grow) * side, p.y, p.z);
+        const hi = V(q.x * side, q.y, q.z);
+        rows.push(lap ? [V(p.x * side, p.y, p.z), lo, hi] : [lo, hi]);
+      }
+      a.sheet(rows, false, (p) => rgb(k, p), (i) => (inside ? V(rows[i]![0]!.x + side * 9, rows[i]![0]!.y - 4, rows[i]![0]!.z) : V(0, h.sheer(i / cuts), rows[i]![0]!.z)));
+    }
+  }
+}
+
+/** Her transom: a flat board from side to side at the stern. */
+export function transom(a: Airframe, h: Hull, rgb: RGB, inside = 0): void {
+  const pts: THREE.Vector3[] = [];
+  for (let k = 0; k <= 8; k++) pts.push(h.at(1, k / 8, inside));
+  const poly = [...pts.map((p) => V(-p.x, p.y, p.z)).reverse(), ...pts.slice(1)];
+  const top = V(0, h.sheer(1), pts[8]!.z);
+  for (let i = 0; i + 1 < poly.length; i++) a.tri(top, poly[i]!, poly[i + 1]!, V(0, 0, inside ? -1 : 1), V(0, 0, inside ? -1 : 1), V(0, 0, inside ? -1 : 1), rgb);
+}
+
+/** A rail along her sheer on both sides: a gunwale, a rubbing strake (`s` share of the depth). */
+export function rail(a: Airframe, h: Hull, s: number, r: number, cuts: number, rgb: RGB, out = 0, t1 = 1): void {
+  for (const side of [1, -1]) {
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= cuts; i++) {
+      const p = h.at(0.003 + (i / cuts) * (t1 - 0.003), s);
+      pts.push(V((p.x + out) * side, p.y, p.z));
+    }
+    a.tube(pts, r, 6, rgb);
+  }
+}
+
+/** A level floor or deck inside her at height `y` between two places along her. */
+export function floor(a: Airframe, h: Hull, y: number | ((t: number) => number), t0: number, t1: number, cuts: number, inset: number, rgb: (x: number, z: number) => RGB, boards = 6): void {
+  const wide = (t: number, yy: number) => {
+    // Out to where her side is at that height.
+    let [lo, hi] = [0, 1];
+    for (let i = 0; i < 14; i++) {
+      const m = (lo + hi) / 2;
+      if (h.at(t, m).y < yy) lo = m;
+      else hi = m;
+    }
+    return Math.max(0.01, h.at(t, hi).x - inset);
+  };
+  const up = V(0, 1, 0);
+  for (let i = 0; i < cuts; i++) {
+    const [ta, tb] = [t0 + ((t1 - t0) * i) / cuts, t0 + ((t1 - t0) * (i + 1)) / cuts];
+    const [ya, yb] = typeof y === 'number' ? [y, y] : [y(ta), y(tb)];
+    const [wa, wb] = [wide(ta, ya), wide(tb, yb)];
+    const [za, zb] = [h.at(ta, 1).z, h.at(tb, 1).z];
+    for (let b = 0; b < boards; b++) {
+      const [u0, u1] = [-1 + (2 * b) / boards, -1 + (2 * (b + 1)) / boards];
+      a.flat([V(u0 * wa, ya, za), V(u0 * wb, yb, zb), V(u1 * wb, yb, zb), V(u1 * wa, ya, za)], up, rgb(((u0 + u1) / 2) * wa, (za + zb) / 2));
+    }
+  }
+}
+
+/** A steel drum standing (`r`, `h`), its rolling hoops and bungs. */
+export function oilDrum(a: Airframe, x: number, y: number, z: number, rgb: RGB, seg = 14, r = 0.29, h = 0.88): void {
+  a.turn(V(x, y, z), V(0, 1, 0), [[0, r], [0.28 * h, r], [0.3 * h, r + 0.012], [0.33 * h, r], [0.64 * h, r], [0.67 * h, r + 0.012], [0.7 * h, r], [h, r], [h, r - 0.02], [h - 0.02, r - 0.03], [h - 0.02, 0.001]], seg, rgb);
+}
+
+/** A line hanging between two points, sagging `sag` m. */
+export function hanging(p: THREE.Vector3, q: THREE.Vector3, sag: number, n = 10): THREE.Vector3[] {
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const t = i / n;
+    return p.clone().lerp(q, t).add(V(0, -4 * sag * t * (1 - t), 0));
+  });
+}

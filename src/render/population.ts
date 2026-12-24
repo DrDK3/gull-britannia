@@ -27,6 +27,7 @@ import { BAND, BAND_GROUP, BAND_LOOK, BANDSMEN, bandsmanAt } from './period/band
 import { BAND_STILL, bandGait, bandPose, type BandMoment } from './period/bandPlay'; // Gull Britannia: (the lead, O-82)
 import { BandProps } from './period/bandProps'; // Gull Britannia: (the lead, O-82)
 import { HELD, HeldProps } from './period/heldProps'; // Gull Britannia: (the lead, O-79's last part)
+import { ADDITION_FOLK, ADDITION_GROUP, additionFolkAt } from '../gull/game/additions67'; // Gull Britannia: (enrich, O-98)
 import { COLLEGE_GUARD, COLLEGE_GUARD_GROUP } from './period/collegeGuard'; // Gull Britannia: (ramparts, O-72)
 import { inEstate } from './green/grounds'; // Gull Britannia: (ramparts, O-72)
 import { kingswearPlatform } from './landmarks67/kingswear'; // Gull Britannia: (the lead) the goods shed's place
@@ -1198,6 +1199,23 @@ export class StreetLife {
         this.still.push({ e: x.e, n: x.n, y, floating: false, facing, person: { look: x.look, scale, ...dressPerson(x.look, crng), phase: 0, rate: 0, act: x.act, seed }, group: g, home: 0, cleared: false });
         this.crowdProps.push({ id: x.prop, e: x.e, n: x.n, y, yaw: facing, scale, group: g });
       });
+    }
+    // Gull Britannia: (enrich; owner, December 2026, O-98) the people of the additions (../gull/game/additions67.ts): the
+    // flying boat's crew and the rest, a fixed plan on a stream of their own (who they look like), last of all, so that
+    // nobody's index moves and both presets have the same people. Those afloat ride with the tide on their own decks.
+    if (o.railway) {
+      const arng = createRng((o.seed ?? 4242) + 1098);
+      const ids = [...new Set(ADDITION_FOLK.map((x) => x.of))];
+      for (const x of ADDITION_FOLK) {
+        const { e, n, facing } = additionFolkAt(x);
+        const look = LOOK[x.look];
+        const seed = 0.05 + arng.next() * 0.3;
+        const scale = statureScale(arng.next());
+        const y = x.y ?? o.groundAt(e, n);
+        const g = ADDITION_GROUP + ids.indexOf(x.of);
+        this.still.push({ e, n, y, floating: x.y !== undefined, facing, person: { look, scale, ...dressPerson(look, arng), phase: 0, rate: 0, act: DO[x.act], seed }, group: g, home: 0, cleared: false });
+        if (x.prop) this.crowdProps.push({ id: x.prop, e, n, y, yaw: facing, scale, group: g });
+      }
     }
     // Gull Britannia: (the lead) whoever and whatever was stood on the bare ground stands on it as it is drawn: by a
     // wall the grid's slope and the drawn ground differ (src/render/fabric/groundFit.ts drawnGround).

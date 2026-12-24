@@ -25,6 +25,19 @@ const make: Record<string, () => THREE.Object3D> = {
   float: () => F.float1967(25, 10),
   cardiff: () => F.rds1967(30.5, 6.4, 3),
 };
+// (enrich) add:<id>, an addition of 1967 (src/render/additions67/): near, far, or `solid` as the plan's boxes.
+if (what!.startsWith('add:')) {
+  const { ADDITION_MODELS } = await import('../../src/render/additions67/index');
+  const { made } = await import('../../src/render/additions67/kit67');
+  const { ADDITION_SHAPES } = await import('../../src/gull/game/additions67');
+  const id = what!.slice(4) as keyof typeof ADDITION_MODELS;
+  make[what!] = () => {
+    const g = new THREE.Group();
+    if (tier === 'solid') for (const [x0, x1, z0, z1, y0, y1] of ADDITION_SHAPES[id]().b) g.add(new THREE.Mesh(new THREE.BoxGeometry(x1! - x0!, y1! - y0!, z1! - z0!).translate((x0! + x1!) / 2, (y0! + y1!) / 2, (z0! + z1!) / 2), new THREE.MeshStandardMaterial({ color: 0xb08a5a })));
+    else g.add(new THREE.Mesh(made(ADDITION_MODELS[id].draw, tier !== 'far').geometry(), new THREE.MeshStandardMaterial()));
+    return g;
+  };
+}
 const o = make[what!]!();
 o.updateMatrixWorld(true);
 const [W, H] = [1120, 630];

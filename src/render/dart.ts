@@ -56,6 +56,7 @@ import { TrafficView, minehunterModel, navyTrainingBoatModel, shipOnFootprint } 
 // handoff: (afloat) the river's ferries and the vessels lying still in June 1967.
 import { FERRIES_1967 } from './afloat/ferries1967';
 import { Lying1967 } from './afloat/lying1967';
+import { Additions67 } from './additions67'; // Gull Britannia: (enrich, O-98)
 import { Woodland } from './trees';
 import { greenGround } from './green/ground'; // Gull Britannia: what grows on the ground
 import { buildDressing, type Dressing } from './dressing/build'; // Gull Britannia: the set-dressing of 1967
@@ -272,6 +273,7 @@ export class DartScene {
   /** The main-stream ship buoys and the superyacht on them (src/render/mosaique.ts). */
   private shipBuoys?: ShipBuoysView;
   private dressing?: Dressing; // Gull Britannia: the set-dressing of 1967 (its flags fly with the wind)
+  private additions?: Additions67; // Gull Britannia: (enrich, O-98)
   private batteries?: THREE.Group; // Gull Britannia: (battery) the missile batteries (the early-warning radar turns)
 
   /** Gull Britannia: (the lead, O-74) each battery's practice launcher as drawn, for the game to lay (src/gull/view/samView.ts). */
@@ -1727,6 +1729,11 @@ export class DartScene {
       // solid by their plan (src/gull/game/battery.ts, the bake's `battery` list).
       this.batteries = buildBatteries({ ground: (e, n) => this.groundAt(e, n), low: this.input.detail === 'low' }).group;
       this.fixed.add(this.batteries);
+      // Gull Britannia: (enrich, O-98) what else would have been here in June 1967 (src/render/additions67/), solid by its plan
+      // (src/gull/game/additions67.ts, the bake's `additions` lists).
+      this.additions = new Additions67({ low: this.input.detail === 'low' });
+      this.fixed.add(this.additions.ashore);
+      this.floating.add(this.additions.afloat);
       // Gull Britannia: who is in charge, and what year it is: notices, banners, checkpoints, bills (src/render/dressing/).
       this.dressing = buildDressing({ buildings: f.buildings, roads: this.input.roads?.roads ?? [], ground: (e, n) => Math.max(this.groundAt(e, n), this.roadNet?.apronAt(e, n) ?? -Infinity), surfaceAt: (e, n) => this.roadNet?.surfaceAt(e, n), apron: (e, n) => this.roadNet?.apronAt(e, n) !== undefined, low: this.input.detail === 'low', cloths: towerCloths() });
       this.fixed.add(this.dressing.group, this.dressing.solid);
