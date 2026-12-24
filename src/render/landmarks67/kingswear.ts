@@ -7,6 +7,7 @@ import { Railway, pathPoint, type RailPath, type RailwayFeatures } from '../../s
 import { buildM5Prop } from '../../gull/view/m5props';
 import { Front, ccw, prismOf } from './front';
 import { STYLE, type Placed } from './signs';
+import { BOOKING_OFFICE, openings } from './bookingOffice'; // Gull Britannia (signs)
 import { FORMATION_ODN, WALL, retainingWall } from '../layout67/kingswearFormation'; // Gull Britannia (kingswear3)
 import { ALOFT, LAMP_GLASS, buildFootbridge, buildGoodsShed, buildSignalBox, buildSignals, platformBarrow, platformLamp, platformSeat, POSTS, waterCrane } from './kingswearYard';
 
@@ -77,29 +78,6 @@ function inRing(e: number, n: number, ring: readonly (readonly [number, number])
     if (yi > n !== yj > n && e < ((xj - xi) * (n - yi)) / (yj - yi) + xi) inside = !inside;
   }
   return inside;
-}
-
-/**
- * Gull Britannia (station67): the booking office's figures (m), after its list entry (1308783: V for what each thing
- * is; every size E). Its front to the road has eight tall two-light casements and two doors with fanlights, in that
- * order from the buffer end: the booking hall's door, under the canopy, is opposite the door to the platform, and
- * the parcels office's door is the second (A). `front` lists the openings along the road front as shares of its
- * length, 'w' a window and 'd' a door; `platform` the platform side's (the booking hall's door first).
- */
-export const BOOKING_OFFICE = {
-  plinth: 0.6,
-  eaves: 4.0,
-  /** The eaves' projection and the cornice's depth. */
-  over: 0.45,
-  window: { w: 1.0, h: 2.1, sill: 0.95 },
-  door: { w: 1.3, h: 2.3, fan: 0.5 },
-  front: ['w', 'w', 'd', 'w', 'w', 'w', 'w', 'd', 'w', 'w'] as const,
-  platform: ['w', 'w', 'd', 'w', 'w', 'w', 'd', 'w'] as const,
-} as const;
-
-/** The openings of a wall: kind and middle (m along it), spread evenly. */
-export function openings(kinds: readonly ('w' | 'd')[], length: number): { kind: 'w' | 'd'; u: number }[] {
-  return kinds.map((kind, k) => ({ kind, u: (length * (k + 0.5)) / kinds.length }));
 }
 
 /**
@@ -334,7 +312,7 @@ export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, groun
     const F = new Front([e, n], [e + 0.55 * 0.62, n - 0.84 * 0.62]);
     kit.thin.add(new THREE.CylinderGeometry(0.04, 0.04, 2.9, 6).translate(e, y + 1.45, -n), new THREE.Matrix4(), C.post);
     F.box(kit.thin, 0.33, y + 2.3, 0, 0.62, 0.42, 0.02, 0xf2f0e8);
-    signs.push({ spec: { fg: '#1d1f22', bg: '#f2f0e8', edge: true, lines: [{ text: 'BUS STOP', size: 1 }], w: 0.56, h: 0.34 }, m: F.m(0.33, y + 2.51, 0), twoSided: true });
+    signs.push({ spec: { fg: '#1d1f22', bg: '#f2f0e8', edge: true, lines: [{ text: 'BUS STOP', size: 1 }], w: 0.56, h: 0.34 }, m: F.m(0.33, y + 2.51, 0), twoSided: true, half: 0.012 }); // (signs) both faces were inside the flag
     POSTS.push({ what: 'bus stop', e, n, ground: +y.toFixed(2), height: 2.9, radius: 0.05 });
   }
 

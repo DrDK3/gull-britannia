@@ -19,7 +19,7 @@ import { STYLE } from './signs';
  * - The surface: stone paving under the train shed and the canopy, its slabs in courses across; tarmac beyond, where
  *   the 1929 extension is (A).
  * - The ramp at the north end, down to the ground between the two roads (A: the usual end of an extension).
- * - The platform numbers, hung from the canopy's first pier but one: 1 to the shed side, 2 to the other (V that there
+ * - The platform numbers, hung from the canopy past its first pier but one: 1 to the shed side, 2 to the other (V that there
  *   were two numbered faces in 1961: the box's diagram, via kingswear.md).
  *
  * Faces, paving and the numbers are drawing only (`kit.thin`); the coping (0.15 m over the face, where the old white
@@ -266,10 +266,10 @@ export function buildPlatformDetail(
       F.box(thin, F.length / 2, (top + ramp.foot) / 2 - 0.04, -0.15, Math.hypot(F.length, rise), 0.06, 0.3, C.coping, new THREE.Euler(0, 0, p === b ? -ang : ang));
     }
   }
-  // The platform numbers, back to back on a board hung from the canopy at its second pier: 1 towards platform 1's road
+  // The platform numbers, back to back on a board hung from the canopy past its second pier: 1 towards platform 1's road
   // and 2 towards platform 2's.
   {
-    const s = CANOPY.from + 9;
+    const s = CANOPY.from + 12; // (signs) half way between two piers: at the second, the pier stood before the 1
     const q = frame.at(s);
     const w = (1.6 + q.far) / 2;
     const e = q.p.e + q.re * w;
@@ -281,7 +281,7 @@ export function buildPlatformDetail(
     thin.add(new THREE.BoxGeometry(0.03, 0.55, 0.03).translate(0, 0.27, 0), across.m(0.2, y + 0.45, 0), 0x2a2a2a);
     thin.add(new THREE.BoxGeometry(0.03, 0.55, 0.03).translate(0, 0.27, 0), across.m(0.8, y + 0.45, 0), 0x2a2a2a);
     for (const [u, text] of [[0.25, '1'], [0.75, '2']] as const) {
-      signs.push({ spec: { ...STYLE.br, lines: [{ text, size: 1 }], w: 0.4, h: 0.4 }, m: across.m(u, y + 0.23, 0.025), twoSided: true });
+      signs.push({ spec: { ...STYLE.br, lines: [{ text, size: 1 }], w: 0.4, h: 0.4 }, m: across.m(u, y + 0.23, 0), twoSided: true, half: 0.022 }); // (signs) its back was inside the board
     }
   }
   return { edges, ramp };

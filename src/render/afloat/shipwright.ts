@@ -888,7 +888,10 @@ const GLYPHS: Record<string, readonly (readonly number[])[]> = {
  */
 export function painted(kit: Kit, text: string, wide: number, tall: number, colour: number, at: (u: number, v: number) => THREE.Vector3): void {
   const cell = wide / (text.length * 5.6 - 1.6);
-  const w = Math.min(cell * 0.95, tall * 0.13);
+  // Gull Britannia: (signs) a dark letter has a heavier brush than a light one: on Ultra the edge of a thin dark stroke is
+  // joined with the white beside it before the picture is toned, and the paddle box's name went to a faint grey.
+  const dark = ((colour >> 16) & 255) + ((colour >> 8) & 255) + (colour & 255) < 240;
+  const w = Math.min(cell * (dark ? 1.5 : 0.95), tall * (dark ? 0.2 : 0.13));
   const polys: THREE.Vector3[][] = [];
   [...text].forEach((ch, i) => {
     const x = i * 5.6 * cell;

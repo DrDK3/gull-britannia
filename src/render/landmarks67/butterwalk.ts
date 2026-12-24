@@ -199,9 +199,12 @@ export function buildButterwalk(kit: Kit, rings: readonly (readonly [number, num
 
   // The museum's board in the walk at No. 6 (the eastern house, A), hung under the first floor.
   const [m0, m1] = spans[3]!;
+  // Gull Britannia: (signs) between two piers: from the walk its end was behind a capital.
+  const pitch = (F.length - 0.7) / (piers - 1);
+  const mu = 0.35 + (Math.floor(((m0 + m1) / 2 - 0.35) / pitch) + 0.5) * pitch;
   signs.push({
-    spec: { lines: [{ text: 'DARTMOUTH MUSEUM', size: 1, font: 'serif' }], fg: '#efe7cf', bg: '#26352b', edge: true, w: 2.4, h: 0.4 },
-    m: F.m((m0 + m1) / 2, B.walkTop - 0.3, 0.2),
+    spec: { lines: [{ text: 'DARTMOUTH MUSEUM', size: 1, font: 'serif' }], fg: '#efe7cf', bg: '#26352b', edge: true, w: Math.min(2.4, pitch - 0.72), h: 0.4 },
+    m: F.m(mu, B.walkTop - 0.3, 0.2),
     twoSided: true,
   });
 }

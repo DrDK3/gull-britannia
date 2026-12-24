@@ -337,7 +337,8 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
     const top = g + STATION_DIMS.plinth + STATION_DIMS.wall;
     const frame = new THREE.Matrix4().compose(new THREE.Vector3(ce, g, -cn), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -t), new THREE.Vector3(1, 1, 1));
     const place = (x: number, y: number, yaw: number) => frame.clone().multiply(new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y - g, 0));
-    signs.push({ spec: { ...STYLE.br, lines: [{ text: 'BRITISH  RAILWAYS', size: 1 }], w: 5.4, h: 0.4 }, m: place(W / 2 + 0.12, top - 0.36, Math.PI / 2) });
+    signs.push({ spec: { ...STYLE.br, lines: [{ text: 'BRITISH  RAILWAYS', size: 1 }], w: 5.4, h: 0.4 }, m: place(W / 2 + 0.086, top - 0.36, Math.PI / 2) });
+    kit.thin.add(new THREE.BoxGeometry(5.46, 0.46, 0.085), place(W / 2 + 0.043, top - 0.36, Math.PI / 2), 0x4a2a1c); // (signs) a board, not a skin 12 cm off the wall
     signs.push({ spec: { ...STYLE.br, lines: [{ text: 'DARTMOUTH', size: 1 }], w: 4.2, h: 0.36 }, m: place(-(W / 2 + STATION_DIMS.canopy + 0.07), top - 0.24 - STATION_DIMS.canopy * STATION_DIMS.canopySlope - 0.18, -Math.PI / 2) });
   }
   // Bayard's Cove: the Custom House's board, and 1739 painted under the Old Custom House's hood.
@@ -346,13 +347,18 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
     const [a, b] = facingDir(ccw(ch.r), 90);
     const F = new Front(a, b);
     const base = ch.b;
-    signs.push({ spec: { lines: [{ text: 'H.M. CUSTOMS AND EXCISE', size: 1, font: 'serif' }], fg: '#f1eee4', bg: '#1e2a3a', edge: true, w: 3.4, h: 0.42 }, m: F.m(F.length / 2, base + 2.75, 0.1) });
+    // Gull Britannia: (signs) between the door's case and the corner, on a backing (it hung across the door's overlight,
+    // 7 cm off the plaster).
+    const [u0, u1] = [F.length * 0.24 + 0.85, F.length];
+    const w = Math.min(3.4, u1 - u0 - 0.3);
+    F.box(kit.thin, (u0 + u1) / 2, base + 2.55, 0.055, w + 0.04, 0.36, 0.1, 0x1e2a3a);
+    signs.push({ spec: { lines: [{ text: 'H.M. CUSTOMS AND EXCISE', size: 1, font: 'serif' }], fg: '#f1eee4', bg: '#1e2a3a', edge: true, w, h: 0.34 }, m: F.m((u0 + u1) / 2, base + 2.73, 0.105) });
   }
   const och = byId.get('old-custom-house');
   if (och) {
     const [a, b] = facingDir(ccw(och.r), 90);
     const F = new Front(a, b);
-    signs.push({ spec: { lines: [{ text: '1739', size: 1, font: 'serif' }], fg: '#1d1f22', w: 0.8, h: 0.26 }, m: F.m(F.length / 2, och.b + 0.1 + 2.73, 0.11) });
+    signs.push({ spec: { lines: [{ text: '1739', size: 1, font: 'serif' }], fg: '#1d1f22', w: 0.6, h: 0.17, ppm: 300 }, m: F.m(F.length / 2, och.b + 0.1 + 2.64, 0.15) }); // (signs) on the lintel: it was behind it
   }
   // The Newcomen engine house: its plaque on the side to the gardens, over the glass (newcomenDetails).
   const nw = byId.get('newcomen-engine');
@@ -362,7 +368,7 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
     signs.push({ spec: { lines: [{ text: 'NEWCOMEN MEMORIAL ENGINE', size: 1, font: 'serif' }, { text: 'ERECTED HERE 1963', size: 0.8, font: 'serif', bold: false }], fg: '#e8dcb0', bg: '#30332f', edge: true, w: 2.2, h: 0.6 }, m: F.m(F.length / 2, nw.b + 3.85, 0.04) });
   }
   // The ferries' boards at the heads of the slips, and the borough's name (Dartmouth was a borough until 1974; the
-  // Lower Ferry was the council's from 1946; the Higher Ferry Philip & Son's). Wording and tolls are assumptions (A).
+  // Lower Ferry was the council's from 1946; the Higher Ferry a shipbuilder's, whose name is not used (signs, D270)). Wording and tolls are assumptions (A).
   const ferry = (name: string) => input.ferries?.find((f) => f.name === name);
   // A board stands near a slip's head on open ground: the nearest spot (inland first, then to the side named, then
   // the other) that is above high water and on the slip's level, its ends 0.8 m clear of every building's footprint.
@@ -430,7 +436,7 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
       ...STYLE.notice,
       lines: [
         { text: 'DARTMOUTH FLOATING BRIDGE', size: 1, font: 'serif' },
-        { text: 'PHILIP & SON LTD', size: 0.8, font: 'serif', bold: false },
+        { text: 'THE FERRY COMPANY', size: 0.8, font: 'serif', bold: false },
         { text: 'TOLLS PAYABLE ON BOARD', size: 0.8, bold: false },
       ],
       w: 2.4,

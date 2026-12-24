@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { Mesher, PropShop } from './props';
 import { WATER_MASK_ORDER } from '../../render/squibModel';
 import { shared } from '../../render/dispose';
+import { fitFont } from '../../render/lettering'; // Gull Britannia: (signs)
 
 // ------------------------------------------------------------------ the atlas
 
@@ -110,17 +111,22 @@ export function whiteTexel(a: Atlas): void {
   c.fillRect(Math.floor(x) - 10, Math.floor(y) - 10, 20, 20);
 }
 
-/** Text painted on a plate in an atlas region. */
-export function letter(c: CanvasRenderingContext2D, w: number, h: number, text: string, bg: string | null, fg: string, font: string, opts: { stroke?: string; scaleX?: number } = {}): void {
+/**
+ * Text painted on a plate in an atlas region. `aspect` is the drawn plate's width over its height (m): a region is
+ * stretched over its plate, so the letters are drawn that much wider or narrower and stand true on it.
+ */
+export function letter(c: CanvasRenderingContext2D, w: number, h: number, text: string, bg: string | null, fg: string, font: string, opts: { stroke?: string; aspect?: number } = {}): void {
   if (bg) {
     c.fillStyle = bg;
     c.fillRect(0, 0, w, h);
   }
-  c.font = font;
+  // Gull Britannia: (signs) smaller letters before narrow ones (src/render/lettering.ts).
+  const s = opts.aspect ? w / h / opts.aspect : 1;
+  fitFont(c, text, font, (w * 0.92) / s);
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   const tw = c.measureText(text).width;
-  const k = Math.min(opts.scaleX ?? 1, (w * 0.92) / Math.max(1, tw));
+  const k = Math.min(s, (w * 0.92) / Math.max(1, tw));
   c.save();
   c.translate(w / 2, h / 2 + h * 0.04);
   c.scale(k, 1);

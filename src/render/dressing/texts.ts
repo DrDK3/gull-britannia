@@ -126,7 +126,8 @@ export const RUSSIAN: Readonly<Record<string, string>> = {
   'ВОВРЕМЯ · ПРЕДВАРИТЕЛЬНО': 'On time · provisionally',
   // Gull Britannia (agent garrison): the guards' posts' notice.
   'ОХРАНЯЕМЫЙ ОБЪЕКТ': 'Guarded site (literally, a guarded object)',
-  'НЕ КОРМИТЬ ЧАЕК': 'Do not feed the gulls',
+  'НЕ КОРМИТЬ': 'Do not feed (the poster’s first line)',
+  ЧАЕК: 'the gulls (its second)',
   // Gull Britannia (agent battery): the missile batteries' gates. The usual words on a military site's fence.
   'ЗАПРЕТНАЯ ЗОНА': 'Prohibited zone',
   'БРАТСКАЯ ПОМОЩЬ': 'Fraternal assistance',
@@ -159,12 +160,13 @@ export const RUSSIAN: Readonly<Record<string, string>> = {
   // The occupation's own papers (invented): the Kommandatura's bulletin, and Fraternal Assistance (above).
   'ВЕСТНИК КОМЕНДАТУРЫ': 'The Kommandatura’s Bulletin (invented)',
   // The Cinema: the Film Section's picture. "You only wait twice": one word from the 1967 film's Russian title.
-  'ЖДЁШЬ ТОЛЬКО ДВАЖДЫ': 'You only wait twice (the Film Section’s picture: invented)',
+  'ЖДЁШЬ ТОЛЬКО': 'You only wait (the Film Section’s picture, its title on two rows: invented)',
+  ДВАЖДЫ: 'twice',
   // Gull Britannia (the lead; the owner's list of 15 December 2026): the gulls' curfew and travel restriction, the
   // Cultural Section's two bills and next year's festival.
   'ПРИКАЗ № 119': 'Order No. 119',
-  'КОМЕНДАНТСКИЙ ЧАС': 'Curfew (literally, the commandant’s hour)',
-  'ДЛЯ ЧАЕК': 'For gulls (the curfew’s second line)',
+  КОМЕНДАНТСКИЙ: 'Curfew: the commandant’s… (the bill’s first line)',
+  'ЧАС ДЛЯ ЧАЕК': '…hour, for gulls (its second)',
   'ТОЛЬКО ДЛЯ ДАРТМУТСКИХ ЧАЕК': 'For Dartmouth gulls only',
   'ТОЛЬКО ДЛЯ': 'Only for… (the line above, set on two lines)',
   'ДАРТМУТСКИХ ЧАЕК': '…Dartmouth gulls (its second line)',
@@ -547,10 +549,11 @@ export const POSTERS: readonly Face[] = [
     ppm: 300,
     flight: true,
     lines: [
-      { text: 'НЕ КОРМИТЬ ЧАЕК', size: 0.7, font: 'condensed', fg: GOLD },
-      { text: 'DO NOT', size: 1.2, font: 'condensed' },
-      { text: 'FEED', size: 1.2, font: 'condensed' },
-      { text: 'THE GULLS', size: 1.2, font: 'condensed' },
+      // (signs) The Russian on two rows, as large as the English under it.
+      { text: 'НЕ КОРМИТЬ', size: 1.1, font: 'condensed', fg: GOLD },
+      { text: 'ЧАЕК', size: 1.1, font: 'condensed', fg: GOLD },
+      { text: 'DO NOT FEED', size: 1.1, font: 'condensed' },
+      { text: 'THE GULLS', size: 1.1, font: 'condensed' },
       { text: 'BY ORDER', size: 0.7, font: 'condensed', fg: GOLD },
     ],
   },
@@ -687,11 +690,11 @@ export const GULL_NOTICES: readonly Face[] = [
       { kind: 'gull', x: 0.16, y: 0.41, w: 0.68, h: 0.19, ink: NIGHT },
     ],
     lines: [
-      { text: 'КОМЕНДАНТСКИЙ ЧАС', size: 0.62, font: 'condensed', fg: GOLD },
-      { text: 'ДЛЯ ЧАЕК', size: 0.62, font: 'condensed', fg: GOLD },
-      { text: 'CURFEW', size: 1.15, font: 'condensed' },
+      { text: 'КОМЕНДАНТСКИЙ', size: 0.85, font: 'condensed', fg: GOLD },
+      { text: 'ЧАС ДЛЯ ЧАЕК', size: 0.85, font: 'condensed', fg: GOLD },
+      { text: 'CURFEW', size: 0.85, font: 'condensed' },
       { text: '', size: 2.3 },
-      { text: 'FOR GULLS', size: 1.15, font: 'condensed' },
+      { text: 'FOR GULLS', size: 0.85, font: 'condensed' },
       { text: '21.00 TO 06.00', size: 0.8, font: 'condensed', fg: GOLD },
       { text: 'ORDER No. 119', size: 0.56, font: 'condensed' },
     ],
@@ -706,10 +709,11 @@ export const GULL_NOTICES: readonly Face[] = [
     // Four heavy lines and no small print (the permit is in Order No. 119): thin letters on the first plate went
     // pale at the height it hangs at.
     lines: [
-      { text: 'ТОЛЬКО ДЛЯ', size: 0.8, font: 'sans' },
-      { text: 'ДАРТМУТСКИХ ЧАЕК', size: 0.8, font: 'sans' },
-      { text: 'DARTMOUTH', size: 1, font: 'sans', fg: INK_DARK },
-      { text: 'GULLS ONLY', size: 1, font: 'sans', fg: INK_DARK },
+      // (signs) All of one size: the English was the larger, and stood under the Russian.
+      { text: 'ТОЛЬКО ДЛЯ', size: 0.95, font: 'sans' },
+      { text: 'ДАРТМУТСКИХ ЧАЕК', size: 0.95, font: 'sans' },
+      { text: 'DARTMOUTH', size: 0.95, font: 'sans', fg: INK_DARK },
+      { text: 'GULLS ONLY', size: 0.95, font: 'sans', fg: INK_DARK },
     ],
   },
 ];
@@ -756,7 +760,7 @@ export const RECORD_BILLS: readonly Face[] = [
     h: 1.02,
     ppm: 270,
     art: [
-      { kind: 'block', x: 0, y: 0, w: 1, h: 0.235, ink: '#1b1b1b' },
+      { kind: 'block', x: 0, y: 0, w: 1, h: 0.28, ink: '#1b1b1b' },
       { kind: 'band', x: 0, y: 0.3, w: 1, h: 0.36, ink: '#e3c9bf' },
     ],
     lines: [
@@ -886,7 +890,7 @@ export const PREMIER_POSTERS: readonly Face[] = [
       { text: '', size: 5.0 },
       { text: 'БУДЬ БДИТЕЛЕН', size: 1.0, font: 'condensed', fg: RED },
       { text: 'BE VIGILANT.', size: 0.9, font: 'condensed' },
-      { text: 'LOOK UP.', size: 1.2, font: 'condensed', fg: RED },
+      { text: 'LOOK UP.', size: 1.0, font: 'condensed', fg: RED },
     ],
   },
   {
@@ -910,8 +914,10 @@ export const PREMIER_POSTERS: readonly Face[] = [
       { text: 'YEAR PLAN', size: 0.75, font: 'condensed', align: 'left' },
       { text: 'IN FOUR', size: 0.75, font: 'condensed', align: 'left' },
       { text: 'YEARS.', size: 0.75, font: 'condensed', align: 'left' },
-      { text: '', size: 1.4 },
-      { text: 'TEA BREAKS', size: 0.75, font: 'condensed', fg: GOLD, align: 'left' },
+      { text: '', size: 0.65 },
+      // (signs) On three rows: BREAKS ran on to the Premier's sleeve.
+      { text: 'TEA', size: 0.75, font: 'condensed', fg: GOLD, align: 'left' },
+      { text: 'BREAKS', size: 0.75, font: 'condensed', fg: GOLD, align: 'left' },
       { text: 'IN FULL.', size: 0.75, font: 'condensed', fg: GOLD, align: 'left' },
     ],
   },
@@ -1366,9 +1372,11 @@ const SHOWING: Face = {
   ],
   lines: [
     { text: 'NOW SHOWING · ALL WEEK', size: 0.42, font: 'sans' },
-    { text: 'ЖДЁШЬ ТОЛЬКО ДВАЖДЫ', size: 0.48, font: 'condensed', fg: '#a3261b' },
-    { text: 'YOU ONLY', size: 0.8, font: 'condensed' },
-    { text: 'QUEUE TWICE', size: 1.0, font: 'condensed', fg: '#a3261b' },
+    // (signs) The title is in Russian first and as large.
+    { text: 'ЖДЁШЬ ТОЛЬКО', size: 0.57, font: 'condensed', fg: '#a3261b' },
+    { text: 'ДВАЖДЫ', size: 0.57, font: 'condensed', fg: '#a3261b' },
+    { text: 'YOU ONLY', size: 0.57, font: 'condensed' },
+    { text: 'QUEUE TWICE', size: 0.57, font: 'condensed', fg: '#a3261b' },
     { text: '', size: 1.55 },
     { text: 'He stamps. He files. He waits.', size: 0.4, font: 'serif' },
     { text: `with ${INSPECTOR}`, size: 0.34, font: 'serif', bold: false },
@@ -1393,17 +1401,18 @@ export const FILMS: readonly Face[] = [
     h: 2.6,
     ppm: 56,
     flight: true,
-    pad: { top: 0.08, bottom: 0.08, left: 0.4, right: 0.04 },
+    pad: { top: 0.08, bottom: 0.08, left: 0.415, right: 0.04 },
     art: [
       { kind: 'sun', x: 0.02, y: 0.06, w: 0.38, h: 0.88, ink: '#e0a24a' },
       { kind: 'inspector', x: 0.07, y: 0.08, w: 0.28, h: 0.86, ink: '#1d1d1d' },
     ],
     lines: [
-      { text: 'ЖДЁШЬ ТОЛЬКО ДВАЖДЫ', size: 0.6, font: 'condensed', fg: '#a3261b' },
-      { text: 'YOU ONLY', size: 1, font: 'condensed' },
-      { text: 'QUEUE TWICE', size: 1, font: 'condensed', fg: '#a3261b' },
+      { text: 'ЖДЁШЬ ТОЛЬКО', size: 0.66, font: 'condensed', fg: '#a3261b' },
+      { text: 'ДВАЖДЫ', size: 0.66, font: 'condensed', fg: '#a3261b' },
+      { text: 'YOU ONLY', size: 0.66, font: 'condensed' },
+      { text: 'QUEUE TWICE', size: 0.66, font: 'condensed', fg: '#a3261b' },
       { text: 'HE STAMPS. HE FILES. HE WAITS.', size: 0.6, font: 'condensed' },
-      { text: 'IN SEPIACOLOUR · CERTIFICATE A', size: 0.45, font: 'condensed' },
+      { text: 'IN SEPIACOLOUR · CERTIFICATE A', size: 0.5, font: 'condensed' },
     ],
   },
   {
