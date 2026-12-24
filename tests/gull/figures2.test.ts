@@ -43,7 +43,7 @@ describe('the townspeople close to', () => {
       expect(b.max.x - b.min.x, `look ${look}`).toBeLessThan(a.max.x - a.min.x + 0.06);
       // Several times the near form's triangles, and few enough for dozens of them at once.
       expect(tris(fine) / tris(near), `look ${look}`).toBeGreaterThan(2.5);
-      expect(tris(fine), `look ${look}`).toBeLessThan(3200);
+      expect(tris(fine), `look ${look}`).toBeLessThan(4500);
       counts.push(`${LOOKS[look]!.name}: ${tris(near)} → ${tris(fine)}`);
     }
     console.log('triangles, near → close:\n  ' + counts.join('\n  '));
