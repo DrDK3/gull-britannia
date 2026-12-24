@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CRICKET } from './grounds';
+import { HILL_LINES } from '../layout67/plan';
 
 /**
  * What grows on the ground, painted into the terrain's shader after the satellite colours and the vendored
@@ -94,6 +95,42 @@ const LITTER_GLSL = /* glsl */ `
     reflectedLight.indirectDiffuse += litC;
   }
   #endif
+`;
+
+/** GLSL's own number: always with a point. */
+const gl = (x: number): string => x.toFixed(2);
+
+/**
+ * Gull Britannia: (ground10, B-12) HILL_LINES as the shader's arithmetic: no texture is read, and nothing is worked out
+ * for a fragment outside their box (60 by 80 m of Kingswear).
+ */
+const HILL_LINES_GLSL = ((): string => {
+  const pts = HILL_LINES.flatMap((l) => l.line);
+  const es = pts.map((p) => p[0]);
+  const ns = pts.map((p) => p[1]);
+  const near = (kind: 'path' | 'hedge', v: string) =>
+    HILL_LINES.filter((l) => l.kind === kind)
+      .flatMap((l) => l.line.slice(1).map((b, i) => `${v} = min(${v}, lineOff(gp, vec2(${gl(l.line[i]![0])}, ${gl(l.line[i]![1])}), vec2(${gl(b[0])}, ${gl(b[1])})) - ${gl(l.width / 2)});`))
+      .join('\n      ');
+  return /* glsl */ `
+    if (gp.x > ${gl(Math.min(...es) - 2)} && gp.x < ${gl(Math.max(...es) + 2)} && gp.y > ${gl(Math.min(...ns) - 2)} && gp.y < ${gl(Math.max(...ns) + 2)}) {
+      float wayD = 99.0;
+      float hedgeD = 99.0;
+      ${near('path', 'wayD')}
+      ${near('hedge', 'hedgeD')}
+      float lineW = max(length(fwidth(gp)), 0.12);
+      float off = (tNoise(gp * 1.7) - 0.5) * 0.5;
+      // Worn earth and stone, greener at its edges; and a clipped hedge's dark top.
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(0.3, 0.26, 0.19) * (0.85 + 0.3 * tn), (1.0 - gPaved) * (1.0 - smoothstep(-0.1, lineW, wayD + off * 0.4)) * 0.9);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * mix(vec3(0.03, 0.055, 0.02), vec3(0.055, 0.1, 0.03), tNoise(gp * 2.3)), (1.0 - gPaved) * (1.0 - smoothstep(-0.1, lineW, hedgeD + off)));
+    }`;
+})();
+
+const PAINT_FNS = /* glsl */ `
+float lineOff(vec2 p, vec2 a, vec2 b) {
+  vec2 ab = b - a;
+  return length(p - a - ab * clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0));
+}
 `;
 
 const PAINT = /* glsl */ `
@@ -193,6 +230,7 @@ const PAINT = /* glsl */ `
       col = mix(col, edgeCol, riser);
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * col, terr * 0.92);
     }
+${HILL_LINES_GLSL}
     // Fields and hedgebanks: outside the towns, on open, gentle ground above the shore. The picture shows the
     // real hedges as dark lines a pixel wide between the fields: a pixel darker than the four around it is a
     // hedge, drawn as a narrow, lumpy, dark bank; the field's own colour says what is in it.
@@ -250,7 +288,7 @@ export function greenGround(shader: { uniforms: Record<string, THREE.IUniform>; 
   shader.uniforms.uGreenBox = GREEN_UNIFORMS.uGreenBox;
   shader.uniforms.uCricket = GREEN_UNIFORMS.uCricket;
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', `#include <common>\nuniform sampler2D uGreen;\nuniform vec4 uGreenBox;\nuniform vec4 uCricket[${CRICKET.length}];`)
+    .replace('#include <common>', `#include <common>\nuniform sampler2D uGreen;\nuniform vec4 uGreenBox;\nuniform vec4 uCricket[${CRICKET.length}];\n${PAINT_FNS}`)
     .replace('#include <color_fragment>', PAINT)
     .replace('#include <lights_fragment_end>', LITTER_GLSL);
 }

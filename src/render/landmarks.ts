@@ -1047,7 +1047,7 @@ export function prism(front: [number, number, number][], back: [number, number, 
 
 /** Accumulates coloured, flat-shaded geometry in Three.js space (x = e, y = up, z = -n). */
 /** Gull Britannia: (groundeye) what a kit's face is made of: plain paint, a church's rubble, or a platform's paving. */
-export const KIT_FACE = { plain: 0, rubble: 1, paving: 2, /** Gull Britannia: (kingswear7) a garden wall's old brick. */ brick: 3 } as const;
+export const KIT_FACE = { plain: 0, rubble: 1, paving: 2, /** Gull Britannia: (kingswear7) a garden wall's old brick. */ brick: 3, /** Gull Britannia: (ground10) a retaining wall's squared stone: the rubble at 2.2 times its size, which reads twice as far off. */ block: 4 } as const;
 
 /** Gull Britannia: (groundeye) the kit's named surfaces, drawn in its colours by place (ground67/grain.ts). Drawing only. */
 function kitFaces(mat: THREE.MeshStandardMaterial): void {
@@ -1083,6 +1083,9 @@ function kitFaces(mat: THREE.MeshStandardMaterial): void {
           if (vFaceK > 0.5 && vFaceK < 1.5) {
             float kh;
             if (abs(kn.y) < 0.7) diffuseColor.rgb = rubbleWall(kp, kfw, diffuseColor.rgb, kh);
+          } else if (vFaceK > 3.5) {
+            float kh;
+            if (abs(kn.y) < 0.7) diffuseColor.rgb = rubbleWall(kp / 2.2, kfw / 2.2, diffuseColor.rgb, kh);
           } else if (vFaceK > 2.5) {
             // Gull Britannia: (kingswear7) old garden brick in Flemish bond, a stretcher and a header to 0.3375 m and
             // courses of 0.075 m: each brick its own fire, from orange to plum, a few burnt dark, in lime joints; soot,

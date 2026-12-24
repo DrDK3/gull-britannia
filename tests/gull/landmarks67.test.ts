@@ -5,7 +5,10 @@ import type { DartFeatures } from '../../src/app/geoLoader';
 import { features1967 } from '../../src/gull/view/era1967';
 import { landmarkFor } from '../../src/render/landmarks';
 import { CUSTOM_CHIMNEY } from '../../src/render/landmarks67/details';
-import { MODELLED_67, buildLandmarks67 } from '../../src/render/landmarks67';
+import { HIGHER_TOLL_BOARD, MODELLED_67, buildLandmarks67 } from '../../src/render/landmarks67';
+import { FERRY_QUEUES, ferryQueue } from '../../src/render/period/street';
+import { BERTH_D, ROUTE } from '../../src/gull/game/m5ferry';
+import { realTownData } from '../fabric/realData';
 import { packSlots } from '../../src/render/landmarks67/signs';
 
 const f = features1967(JSON.parse(readFileSync(new URL('../../public/geo/features.json', import.meta.url), 'utf8')) as DartFeatures);
@@ -55,6 +58,23 @@ describe('the 1967 landmarks', () => {
     };
     expect(lm.stats.boards.length).toBeGreaterThanOrEqual(3);
     for (const b of lm.stats.boards) expect(f.buildings.some((x) => inside(x.r, b.e, b.n)), b.text).toBe(false);
+  });
+
+  it("stands the Higher Ferry's toll board clear of File 5's staff car, the slip, the queue and every road (B-16)", () => {
+    const lm = buildLandmarks67({ buildings: f.buildings, railway: f.railway, ferries: f.ferries, ground, train: false });
+    const b = lm.stats.boards.find((x) => x.text === 'DARTMOUTH FLOATING BRIDGE')!;
+    expect([b.e, b.n]).toEqual([...HIGHER_TOLL_BOARD]);
+    // The car as File 5 stands it (src/gull/game/m5.ts): 4.6 m long, 1.8 m wide; the board 2.6 m from post to post.
+    const car = ROUTE.at(BERTH_D - 38, 3);
+    expect(Math.hypot(b.e - car.e, b.n - car.n) - 2.5 - 1.3).toBeGreaterThan(3);
+    // From the ferry at her berth the line to any part of the car passes the board by 3 m and more.
+    const eye = ROUTE.at(BERTH_D, 0);
+    const L = Math.hypot(car.e - eye.e, car.n - eye.n);
+    const off = Math.abs((b.e - eye.e) * (car.n - eye.n) - (b.n - eye.n) * (car.e - eye.e)) / L;
+    expect(off - 2.5 - 1.3).toBeGreaterThan(3);
+    for (const q of FERRY_QUEUES) for (const c of ferryQueue(q)) expect(Math.hypot(b.e - c.e, b.n - c.n)).toBeGreaterThan(6);
+    const net = realTownData().net;
+    for (const u of [-1.3, 0, 1.3]) expect(net.surfaceAt(b.e + u * 0.83, b.n - u * 0.56), `${u} m along the board`).toBeUndefined();
   });
 
   it('keeps the Custom House chimney where File 1 perches on it', () => {

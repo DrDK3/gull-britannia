@@ -166,7 +166,8 @@ export function buildGreenMask(input: MaskInput, box: MaskBox = GREEN_BOX): Uint
     }
     return v;
   };
-  // Gull Britannia (kingswear5): Kingswear's terraced gardens, off its roads.
+  // Gull Britannia (kingswear5): Kingswear's terraced gardens, off its roads. (ground10) Up to the houses' own walls:
+  // a house that lies askew kept its whole box bare, and round Kittery Court that was the hill itself.
   const gardenBoxes = KINGSWEAR_GARDENS.map((g) => {
     const es = g.ring.map((p) => p[0]);
     const ns = g.ring.map((p) => p[1]);
@@ -176,7 +177,7 @@ export function buildGreenMask(input: MaskInput, box: MaskBox = GREEN_BOX): Uint
     KINGSWEAR_GARDENS.some((g, l) => {
       const bx = gardenBoxes[l]!;
       return e >= bx[0] && e <= bx[1] && n >= bx[2] && n <= bx[3] && inRing(g.ring, e, n);
-    }) && !input.onRoad?.(e, n);
+    }) && !input.onRoad?.(e, n) && !input.buildings.some((r) => inRing(r, e, n));
   for (let j = 0; j < ny; j++) {
     const n = n0 + (j + 0.5) * cell;
     for (let i = 0; i < nx; i++) {
@@ -191,7 +192,7 @@ export function buildGreenMask(input: MaskInput, box: MaskBox = GREEN_BOX): Uint
       out[k * 4] = lawn;
       out[k * 4 + 1] = plot;
       out[k * 4 + 2] = town[k] ? 255 : 0;
-      out[k * 4 + 3] = !lawn && !footprint[k] && terracedAt(e, n) ? 0 : 255;
+      out[k * 4 + 3] = !lawn && terracedAt(e, n) ? 0 : 255;
     }
   }
   return out;
