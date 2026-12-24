@@ -58,7 +58,7 @@ export interface CaptureArea {
 // hold heights only, so what is solid of them is listed with the air under it (sceneryLists 'station', gatherPosts).
 // Parked cars are left out too: how many are drawn depends on the scenery detail, and the baked world must suit all.
 // handoff: (jets) the Air Regiment's aircraft fly; never solid.
-const SKIP = new Set(['cars', 'parked-cars', 'walkers', 'people-on-quays', 'people-on-pontoons', 'woodland', 'dressing', 'crowd-things', 'landmark-fine', 'layout67-fine', 'trains', 'jets', 'helicopters', 'train-shed', 'steamer-run', 'plant', 'battery', 'market', 'passages-inside', 'passages-gun', 'warfleet-bridge', RAISED_ROAD]); // (warfleet) the bridge at Warfleet and the road over it are solid by their plan (sceneryLists 'bridges') // handoff: (passages) the Old Battery's inside detail is drawing only (and the gun in it, a mesh of its own that File 8 turns); its over-air parts are solid by their plan (sceneryLists 'passages') // (market) the Pannier Market's open parts are solid by their plan (sceneryLists 'market') // (battery) the missile batteries are solid by their plan (sceneryLists 'battery') // (noss) a yard's plant is solid by its plan (sceneryLists 'plant') // (grounds) the goods yard's drums, boxes and crates are drawing only // handoff: (landmarks2) finials and vanes are drawing only // handoff: (dressing) the set-dressing is drawing only // handoff: (trains) the trains move (src/gull/view/trainsView.ts)
+const SKIP = new Set(['cars', 'parked-cars', 'walkers', 'people-on-quays', 'people-on-pontoons', 'woodland', 'dressing', 'crowd-things', 'landmark-fine', 'layout67-fine', 'trains', 'jets', 'helicopters', 'train-shed', 'steamer-run', 'plant', 'battery', 'market', 'market-day', 'passages-inside', 'passages-gun', 'warfleet-bridge', RAISED_ROAD]); // (warfleet) the bridge at Warfleet and the road over it are solid by their plan (sceneryLists 'bridges') // handoff: (passages) the Old Battery's inside detail is drawing only (and the gun in it, a mesh of its own that File 8 turns); its over-air parts are solid by their plan (sceneryLists 'passages') // (market) the Pannier Market's open parts are solid by their plan (sceneryLists 'market'); handoff: (things) so are its stalls, a mesh of their own now ('market-day') // (battery) the missile batteries are solid by their plan (sceneryLists 'battery') // (noss) a yard's plant is solid by its plan (sceneryLists 'plant') // (grounds) the goods yard's drums, boxes and crates are drawing only // handoff: (landmarks2) finials and vanes are drawing only // handoff: (dressing) the set-dressing is drawing only // handoff: (trains) the trains move (src/gull/view/trainsView.ts)
 
 /**
  * Whether an object of the fixed scenery is left out of the solid town, by its name. The townspeople
@@ -343,7 +343,8 @@ function furnitureWithoutPosts(dart: DartScene): THREE.BufferGeometry | undefine
   for (const f of dart.streetLife?.furnitureStanding() ?? []) {
     if (FURNITURE_POSTS[f.id]) continue;
     q.setFromAxisAngle(up, -f.yaw);
-    geos.push(furnitureGeometry(f.id, false).clone().applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(f.e, f.foot, -f.n), q, one)));
+    // handoff: (things) as it is measured, not as it is drawn: the drawing's finer pieces change no cell.
+    geos.push(furnitureGeometry(f.id, false, 'solid').clone().applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(f.e, f.foot, -f.n), q, one)));
   }
   return geos.length ? (mergeGeometries(geos) ?? undefined) : new THREE.BufferGeometry();
 }

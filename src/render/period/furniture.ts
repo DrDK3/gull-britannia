@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { KIOSK_HEADLINES } from '../dressing/texts';
+import { DRAWN, kioskTrim } from './furnitureDrawn';
 import { Kit, mergeParts, type Part } from './geom';
 
 /**
@@ -285,20 +286,29 @@ const BUILD: Record<FurnitureId, (k: Kit) => void> = { k6, pillar, lampbox, lamp
 /** Footprint length (the Kit's L) used for centring: all furniture is built about its middle. */
 const SIZE = 1;
 
-export function furnitureParts(id: FurnitureId, far = false): Part[] {
+/**
+ * Gull Britannia: (things) 'draw' a piece as it is drawn (./furnitureDrawn.ts, for those a player walks up to; the
+ * far form is the plain one), or 'solid' as the bake has always measured it (src/gull/view/heightCapture.ts): the plain
+ * one below. The drawing keeps to the solid one's outline and heights (tests/gull/furnitureDrawn.test.ts).
+ */
+export type FurnitureForm = 'draw' | 'solid';
+
+export function furnitureParts(id: FurnitureId, far = false, form: FurnitureForm = 'draw'): Part[] {
+  const drawn = !far && form === 'draw' ? DRAWN[id] : undefined;
+  if (drawn) return drawn();
   const k = new Kit(SIZE, 1, far);
   BUILD[id](k);
-  return k.parts;
+  return id === 'k6' && !far && form === 'draw' ? [...k.parts, ...kioskTrim()] : k.parts;
 }
 
 const cache = new Map<string, THREE.BufferGeometry>();
 
 /** A piece of furniture merged into one geometry (vertex colours; aPaint 0), cached. */
-export function furnitureGeometry(id: FurnitureId, far = false): THREE.BufferGeometry {
-  const key = `${id}:${far ? 1 : 0}`;
+export function furnitureGeometry(id: FurnitureId, far = false, form: FurnitureForm = 'draw'): THREE.BufferGeometry {
+  const key = `${id}:${far ? 1 : 0}:${form}`;
   let g = cache.get(key);
   if (!g) {
-    g = mergeParts(furnitureParts(id, far));
+    g = mergeParts(furnitureParts(id, far, form), true, form === 'draw' && !far);
     cache.set(key, g);
   }
   return g;
