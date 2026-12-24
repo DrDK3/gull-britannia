@@ -233,7 +233,7 @@ describe('the jets’ markings', () => {
 });
 
 describe('what the jets cost', () => {
-  it('an aircraft is 7,000 triangles in two draws near to (and its shadow's), and a plain one in one draw beyond JET_FAR_M', () => {
+  it('an aircraft is 7,000 triangles in two draws near to, with its shadow, and a plain one in one draw beyond JET_FAR_M', () => {
     for (const id of IDS) {
       // (The numbers with the most strokes in them.)
       for (const num of ['07', '86', '68', '48']) {
