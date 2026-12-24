@@ -161,6 +161,56 @@ export const SHADE_GLSL = /* glsl */ `
 #endif
 `;
 
+/**
+ * There is no sky under the horizon (agent shine). The sky's light map is the sky alone, and three.js's sky below the
+ * horizon is the horizon's own colour, the brightest there is, all the way down: so the side of a hull or a car, which
+ * mirrors the water or the street, mirrored a white sky instead, and as soon as the cascades' presets shone at all
+ * (sunlight.ts, shineLines) every black hull there was slate blue, every red car pink and every varnished hatch mauve.
+ * What a surface mirrors from below the horizon is now the ground's: GROUND_MIRROR.share of the brightness of the sky it
+ * would have had, and none of its colour. The rougher the surface, the wider the turn from one to the other, as its
+ * mirror is the more blurred. Under the cascades only (Balanced, Ultra): Smooth's picture is as it was (D227).
+ */
+export const GROUND_MIRROR = { share: 0.2, edge: 0.06, blur: 0.5 } as const;
+
+/** How much of the sky a mirror looking `up` (the world's up in its direction, -1 to 1) keeps: the shader's rule, for tests. */
+export function skyAbove(up: number, roughness: number): number {
+  const w = GROUND_MIRROR.edge + GROUND_MIRROR.blur * roughness;
+  const t = Math.min(1, Math.max(0, (up + w) / (2 * w)));
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * Paint is not a sheet of sky (agent shine). A mirrored sky here is near two thirds as bright as sunlit white paint, some
+ * three times what it is out of doors, so a satin coat took it as a wash of pale blue: black cars were navy, maroon ones
+ * purple, a varnished hatch mauve. What is neither metal nor clear (no metalness, rougher than `clear`) keeps `share` of
+ * the sky's brightness in its mirror and `tint` of its colour, whole by `satin`. Chrome, bare metal and glass keep it all,
+ * and the sun's own glint is untouched. Under the cascades only, as the rule above (D227).
+ */
+export const PAINT_MIRROR = { clear: 0.2, satin: 0.45, share: 0.5, tint: 0.35 } as const;
+
+/** GLSL: put before three.js's indirect specular in `lights_fragment_end`, after it has read the sky (`radiance`). */
+export const GROUND_MIRROR_GLSL = /* glsl */ `
+#if defined( STANDARD ) && defined( USE_ENVMAP ) && defined( USE_CSM )
+{
+	// Gull Britannia (finish.ts): what is mirrored from under the horizon is the ground, not the sky.
+	float mirrorUp = dot( viewMatrix[ 1 ].xyz, reflect( - geometryViewDir, geometryNormal ) );
+	float mirrorW = ${f(GROUND_MIRROR.edge)} + ${f(GROUND_MIRROR.blur)} * material.roughness;
+	vec3 mirrorGround = vec3( ${f(GROUND_MIRROR.share)} * dot( radiance, vec3( 0.2126, 0.7152, 0.0722 ) ) );
+	radiance = mix( mirrorGround, radiance, smoothstep( - mirrorW, mirrorW, mirrorUp ) );
+	// And paint takes less of the sky, and less of its blue, than chrome and glass do.
+	float mirrorPaint = ( 1.0 - material.metalness ) * smoothstep( ${f(PAINT_MIRROR.clear)}, ${f(PAINT_MIRROR.satin)}, material.roughness );
+	vec3 mirrorSatin = ${f(PAINT_MIRROR.share)} * mix( vec3( dot( radiance, vec3( 0.2126, 0.7152, 0.0722 ) ) ), radiance, ${f(PAINT_MIRROR.tint)} );
+	radiance = mix( radiance, mirrorSatin, mirrorPaint );
+	#ifdef USE_CLEARCOAT
+		float coatUp = dot( viewMatrix[ 1 ].xyz, reflect( - geometryViewDir, geometryClearcoatNormal ) );
+		float coatW = ${f(GROUND_MIRROR.edge)} + ${f(GROUND_MIRROR.blur)} * material.clearcoatRoughness;
+		vec3 coatGround = vec3( ${f(GROUND_MIRROR.share)} * dot( clearcoatRadiance, vec3( 0.2126, 0.7152, 0.0722 ) ) );
+		clearcoatRadiance = mix( coatGround, clearcoatRadiance, smoothstep( - coatW, coatW, coatUp ) );
+	#endif
+}
+#endif
+`;
+
 /** three.js's line for a flat-shaded face's normal (`normal_fragment_begin`), which the rule below takes the place of. */
 export const FLAT_NORMAL_THREE = 'vec3 normal = normalize( cross( fdx, fdy ) );';
 /**
@@ -204,7 +254,7 @@ export function installFinish(): void {
   if (!end.includes('RE_IndirectSpecular(')) throw new Error('finish.ts: three.js lights_fragment_end chunk changed');
   const spec = '#if defined( RE_IndirectSpecular )';
   if (!end.includes(spec)) throw new Error('finish.ts: three.js lights_fragment_end chunk changed');
-  C.lights_fragment_end = `${end.replace(spec, `${SHADE_GLSL}\n${spec}`)}\n${MATT_GLSL}`;
+  C.lights_fragment_end = `${end.replace(spec, `${SHADE_GLSL}\n${GROUND_MIRROR_GLSL}\n${spec}`)}\n${MATT_GLSL}`;
   const flat = C.normal_fragment_begin!;
   if (!flat.includes(FLAT_NORMAL_THREE)) throw new Error('finish.ts: three.js normal_fragment_begin chunk changed');
   C.normal_fragment_begin = flat.replace(FLAT_NORMAL_THREE, FLAT_NORMAL_GLSL.trim());

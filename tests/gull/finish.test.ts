@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { FLAT_NORMAL_THREE, MATT, SHADE, acesFit, flatNormal, shadeIrradiance, displayMapGlsl, installFinish, skyMirror, toneCurve, toneMappingFor } from '../../src/gull/view/finish';
+import { FLAT_NORMAL_THREE, GROUND_MIRROR, MATT, PAINT_MIRROR, SHADE, acesFit, flatNormal, shadeIrradiance, displayMapGlsl, installFinish, skyAbove, skyMirror, toneCurve, toneMappingFor } from '../../src/gull/view/finish';
 import { DEFAULT_SETTINGS, cleanSettings } from '../../src/gull/app/settings';
 
 /** sRGB encoding of a display-linear value, as 0 … 255. */
@@ -69,6 +69,33 @@ describe('the finish (light)', () => {
     expect(lum(out)).toBeCloseTo(lum(sky), 6);
     expect(out[2] - out[0]).toBeCloseTo((sky[2] - sky[0]) * SHADE.skyTint, 6);
     expect(out[2]).toBeGreaterThan(out[0]);
+  });
+
+  it('mirrors the ground, not the sky, from under the horizon, on the cascades’ presets alone', () => {
+    installFinish();
+    const end = (THREE.ShaderChunk as unknown as Record<string, string>).lights_fragment_end!;
+    // Once, before three.js works the mirror out, for standard materials under the cascades (Smooth has none).
+    expect(end.split('is the ground, not the sky').length - 1).toBe(1);
+    expect(end.indexOf('is the ground, not the sky')).toBeLessThan(end.indexOf('RE_IndirectSpecular('));
+    expect(end).toContain('#if defined( STANDARD ) && defined( USE_ENVMAP ) && defined( USE_CSM )');
+    // Straight up it is all sky, straight down none, level half; and never less for looking higher.
+    for (const r of [0.05, 0.3, 0.55, 0.85]) {
+      expect(skyAbove(1, r)).toBe(1);
+      expect(skyAbove(-1, r)).toBe(0);
+      expect(skyAbove(0, r)).toBeCloseTo(0.5, 9);
+      for (let u = -1; u < 1; u += 0.05) expect(skyAbove(u + 0.05, r)).toBeGreaterThanOrEqual(skyAbove(u, r));
+    }
+    // Chrome has a horizon in it; satin paint has a soft one.
+    expect(skyAbove(0.15, 0.1)).toBe(1);
+    expect(skyAbove(0.15, 0.5)).toBeLessThan(0.9);
+    // The ground is darker than the sky over it, and not black.
+    expect(GROUND_MIRROR.share).toBeGreaterThan(0.05);
+    expect(GROUND_MIRROR.share).toBeLessThan(0.5);
+    // Paint takes a share of it; chrome (metal) and glass (clear) all of it. Paint's ramp ends where the finish calls a
+    // surface glossy still, so varnish and enamel are in it and a windscreen (0.12 to 0.2) is not.
+    expect(end).toContain('( 1.0 - material.metalness ) * smoothstep( 0.20000, 0.45000, material.roughness )');
+    expect(PAINT_MIRROR.satin).toBeLessThan(MATT.gloss);
+    expect(PAINT_MIRROR.share).toBeGreaterThan(GROUND_MIRROR.share);
   });
 
   it('a flat face seen edge on has a normal all the same (E-29)', () => {
