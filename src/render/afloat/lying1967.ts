@@ -5,7 +5,7 @@ import { flagSwing, trueWindAt, type FlagWind, type WindAt } from '../flagMotion
 import { flagYaw } from '../vane';
 import { buildM5Prop } from '../../gull/view/m5props';
 import { FIXED_AFLOAT_1967, type LyingKind } from '../../gull/view/river1967';
-import { rds1967 } from './ferries1967';
+import { rds1967 } from './riverboats1967';
 import { cruiser1967 } from './cruiser1967';
 import { flotillaModel, pennant } from './patrol1967';
 import { FLOTILLA } from '../../gull/game/flotilla';

@@ -100,6 +100,8 @@ export interface Lines {
   wear?: number;
   stations?: number;
   strakes?: number;
+  /** (ships2) How dark the plates' laps and butts are against her side: 0.5 unless given (a white hull wants less). */
+  seam?: number;
 }
 
 /** Loft a ship's shell and give back her measurements (as vessels.ts hull does, for the gear that goes on it). */
@@ -192,7 +194,7 @@ export function shell(kit: Kit, l: Lines): Hull {
   // Near to: her plates' laps along each strake, and the butts between them.
   kit.drawing(() => {
     const seam = new Painted();
-    const dark = shade(l.side, 0.5);
+    const dark = shade(l.side, l.seam ?? 0.5);
     for (const side of [-1, 1]) {
       const q = (a: THREE.Vector3, b: THREE.Vector3, up: THREE.Vector3) => {
         const [c, d] = [b.clone().add(up), a.clone().add(up)];
@@ -863,6 +865,7 @@ export function paddleWheels(kit: Kit, r: number, x0: number, x1: number, n: num
 /** Capitals as strokes on a grid 4 wide and 6 high. */
 const GLYPHS: Record<string, readonly (readonly number[])[]> = {
   A: [[0, 0, 2, 6, 4, 0], [0.8, 2.2, 3.2, 2.2]],
+  B: [[0, 0, 0, 6, 2.8, 6, 3.7, 5.2, 3.7, 4, 2.8, 3.2, 0, 3.2], [2.8, 3.2, 4, 2.3, 4, 0.9, 3, 0, 0, 0]],
   C: [[4, 5, 3, 6, 1, 6, 0, 5, 0, 1, 1, 0, 3, 0, 4, 1]],
   D: [[0, 0, 0, 6, 2.6, 6, 4, 4.6, 4, 1.4, 2.6, 0, 0, 0]],
   E: [[4, 0, 0, 0, 0, 6, 4, 6], [0, 3.1, 3, 3.1]],
@@ -872,14 +875,17 @@ const GLYPHS: Record<string, readonly (readonly number[])[]> = {
   I: [[2, 0, 2, 6]],
   K: [[0, 0, 0, 6], [4, 6, 0, 2.6], [1.3, 3.7, 4, 0]],
   L: [[0, 6, 0, 0, 4, 0]],
+  M: [[0, 0, 0, 6, 2, 2, 4, 6, 4, 0]],
   N: [[0, 0, 0, 6, 4, 0, 4, 6]],
   O: [[1, 0, 0, 1, 0, 5, 1, 6, 3, 6, 4, 5, 4, 1, 3, 0, 1, 0]],
+  P: [[0, 0, 0, 6, 3, 6, 4, 5.1, 4, 3.8, 3, 2.9, 0, 2.9]],
   R: [[0, 0, 0, 6, 3, 6, 4, 5.1, 4, 4, 3, 3.1, 0, 3.1], [1.9, 3.1, 4, 0]],
   S: [[4, 5, 3, 6, 1, 6, 0, 5, 0, 4, 1, 3.2, 3, 2.8, 4, 2, 4, 1, 3, 0, 1, 0, 0, 1]],
   T: [[2, 0, 2, 6], [0, 6, 4, 6]],
   U: [[0, 6, 0, 1, 1, 0, 3, 0, 4, 1, 4, 6]],
   V: [[0, 6, 2, 0, 4, 6]],
   W: [[0, 6, 1, 0, 2, 4, 3, 0, 4, 6]],
+  Y: [[0, 6, 2, 3, 4, 6], [2, 3, 2, 0]],
 };
 
 /**
