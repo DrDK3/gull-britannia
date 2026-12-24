@@ -39,7 +39,20 @@ All four items are drawn. Everything is drawing: no measured shape, solid, perch
 
 ## The budget (`tools/budget.cjs`, calls / triangles)
 
-BUDGETTABLE
+Both measured here, the base being `lead/b10`'s source built on the same machine.
+
+| Smooth (`performance`) | Before | After | Cap |
+| --- | --- | --- | --- |
+| File 1 opening | 562 / 4,058,159 | 562 / 4,058,171 | 595 / 4.20 M |
+| File 6 opening | 431 / 3,907,659 | 431 / 3,907,671 | 520 / 4.05 M |
+
+| Balanced | Before | After | Cap |
+| --- | --- | --- | --- |
+| File 1 opening | 1,550 / 11,386,359 | 1,550 / 11,386,431 | 1,750 / 11.65 M |
+| File 6 opening | 1,652 / 13,514,784 | 1,652 / 13,514,796 | 1,990 / 13.90 M |
+
+The four items were measured together, not one at a time as the brief asked. Geometry in memory is 9 MB more on both
+presets (327.8 to 337 MB on Smooth, File 1).
 
 Decks and insides are drawn only within 45 m, at no more than ten boats at once anywhere in the harbour, and none is in
 either opening. A train near the camera costs one draw more (the doors' linings); the decks cost none.
@@ -74,10 +87,21 @@ either opening. A train near the camera costs one draw more (the doors' linings)
 
 ## How verified
 
-CHECKS
+- `npm run typecheck`, `npm run lint`, `npm run build`: exit 0.
+- `npm run e2e -- --only budget`: 35 of 35, exit 0 (before the milk float's nose was closed, which changed no count).
+- Vitest, a file at a time, all exit 0: craft, looseCraft, moverShapes, solids, motors, afloatModels, vessels, fittings,
+  flotilla, afloat, fleet67, flagsWind, helicopters, garrisonPosts, cruiser, ferryQueues, carriage, trains, trainsPilot.
+  The whole of `npm test` was not run, as the brief has it.
+- `npx tsx tools/movers-shapes.ts` leaves `moverShapes.json` unchanged. The seven river vessels' measured shapes and all
+  21 moored types' are the same by hash before and after.
+- Looked at in town on Smooth and Balanced (ten views) and on Ultra (four). That look found the milk float's nose with a
+  hole in it and her front plate fallen inside; both are mended and looked at in the studio, not again in town.
 
 Pictures: `docs/screenshots/craft3/`. The studio sheets have the review's own eyes; their "before" is
-`docs/screenshots/review-10/s_22` to `s_33`. PICS
+`docs/screenshots/review-10/s_22` to `s_33`. The town's, before on the
+left and after on the right from one eye: `town-before-after-balanced.jpg`, `town-before-after-smooth.jpg`; `loose-before.jpg`
+and `loose-after.jpg`. The town's pictures and `vehicles-close-after.jpg` were taken before the milk float's nose was mended:
+`vehicles-final.jpg` has her as she is.
 
 ## What is left
 
