@@ -17,7 +17,7 @@
  *          (a sheet's cell may set its own as a fourth field: show|pose@t|view|bg)
  *   sheet  a named contact sheet (see SHEETS: gull-views, gull-air, gull-ground, gull-flap, gestures-1 to -3), or cells written out as
  *          show|pose@t|view separated by semicolons: sheet=gull|glide|three;gull|flap@0.3|side
- *   cols   columns in a sheet
+ *   cols   columns in a sheet (each cell's label ends with its model's triangles)
  *   light  game for the game's own sky as the environment map (slower to start); otherwise a quick stand-in
  *   play   1 to run the clock (a real browser; screenshots want a still)
  *
@@ -259,19 +259,33 @@ function aim(view: string, s: Subject, aspect: number): void {
   camera.updateProjectionMatrix();
 }
 
+/** The triangles of a subject as built, each instance counted once drawn (no shadow pass, no stage). */
+function trianglesOf(o: THREE.Object3D): number {
+  let n = 0;
+  o.traverseVisible((x) => {
+    const m = x as THREE.Mesh & { count?: number; isInstancedMesh?: boolean };
+    if (!m.isMesh || !m.geometry.getAttribute('position')) return;
+    const g = m.geometry;
+    const v = Math.min(g.drawRange.count, g.index ? g.index.count : g.getAttribute('position').count);
+    n += (v / 3) * (m.isInstancedMesh ? (m.count ?? 1) : 1);
+  });
+  return Math.round(n);
+}
+
 const { cells, cols } = parseCells();
 const rows = Math.ceil(cells.length / cols);
 const subjects: Subject[] = [];
 const labels: HTMLElement[] = [];
 for (const c of cells) {
   const s = makeSubject(c.show, c.pose, c.t);
+  const tris = trianglesOf(s.object);
   s.object.visible = false;
   holder.add(s.object);
   subjects.push(s);
   if (cells.length > 1 || q.get('label')) {
     const el = document.createElement('div');
     el.className = 'label';
-    el.textContent = `${c.show}${c.pose ? ' · ' + c.pose : ''}${Number.isFinite(c.t) ? ' @' + c.t : ''}`;
+    el.textContent = `${c.show}${c.pose ? ' · ' + c.pose : ''}${Number.isFinite(c.t) ? ' @' + c.t : ''} · ${tris}`;
     stage.appendChild(el);
     labels.push(el);
   }
