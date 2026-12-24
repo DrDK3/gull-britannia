@@ -79,10 +79,16 @@ const TABS = ['controls', 'camera', 'display', 'sound', 'access', 'assists'];
   // Assists (the last tab, open now): how the gull flies, Standard issue by default (steadywing).
   const flight = await page.evaluate(() => [...document.querySelectorAll('input[name="gb-flight"]')].map((i) => ({ v: i.value, on: i.checked, label: i.closest('label').textContent })));
   check('assists: the two ways to fly are offered, Standard issue chosen', flight.length === 2 && flight[0].v === 'steady' && flight[0].on && /Standard issue/.test(flight[0].label) && /As nature intended/.test(flight[1].label), JSON.stringify(flight));
-  await page.locator('input[name="gb-flight"][value="natural"]').check();
+  // Clicked in the page, as every other step here is: Playwright's own check() waits on the page
+  // between its click and its look, and on a slow software renderer that wait once ran out its 30 s
+  // with the click already made.
+  const flightIs = (v) => waitFor(page, (want) => window.__gull.game.state.settings.flight === want, v, 20000);
+  await tap('input[name="gb-flight"][value="natural"]');
+  await flightIs('natural');
   const chosen = await page.evaluate(() => window.__gull.game.state.settings.flight);
-  await page.locator('input[name="gb-flight"][value="steady"]').check();
-  check('assists: choosing As nature intended is kept in the settings', chosen === 'natural', chosen);
+  await tap('input[name="gb-flight"][value="steady"]');
+  const back = await flightIs('steady');
+  check('assists: choosing As nature intended is kept in the settings, and Standard issue again after it', chosen === 'natural' && back === true, `${chosen}, back ${back}`);
   // Keyboard: the arrow keys move between tabs.
   await page.evaluate(() => document.querySelector('#gb-stab-assists').focus());
   await page.keyboard.press('ArrowRight');
