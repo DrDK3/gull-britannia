@@ -167,7 +167,7 @@ export function buildGreenMask(input: MaskInput, box: MaskBox = GREEN_BOX): Uint
     return v;
   };
   // Gull Britannia (kingswear5): Kingswear's terraced gardens, off its roads. (ground10) Up to the houses' own walls:
-  // a house that lies askew kept its whole box bare, and round Kettery Court that was the hill itself.
+  // a house that lies askew kept its whole box bare, and round Kittery Court that was the hill itself.
   const gardenBoxes = KINGSWEAR_GARDENS.map((g) => {
     const es = g.ring.map((p) => p[0]);
     const ns = g.ring.map((p) => p[1]);

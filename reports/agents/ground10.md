@@ -41,7 +41,7 @@ read the baked wind, so the full run belongs after the bake.
   alone faded to plain grey by about 70 m.
 - `buildGroundMask` takes `paths`; `groundMaskFromData(d, loose?)` hands back each patch it took.
 - The green mask's gardens now run to the houses' own walls and not to each house's box, in the two older gardens too
-  (`greenMask.ts`): round Kettery Court the box was the hill itself.
+  (`greenMask.ts`): round Kittery Court the box was the hill itself.
 - `HIGHER_TOLL_BOARD`, `FORE_STREET_CORNER`, `HILL_LINES`.
 
 ## Handoffs
