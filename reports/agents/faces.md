@@ -72,7 +72,18 @@ Draw calls are the same to the call in all eight. **File 6's opening is now the 
 
 ## How it was verified
 
-VERIFY
+- After the last merge of `origin/main`: `npm run typecheck`, `npm run lint` and `npm run build`, exit 0 each.
+- The people's own files after that merge (`bodies`, `figures2`, `figuresView`, `lookouts`, `patrols`, `peopleTown`): 35 passed,
+  exit 0. Before it, `gait`, `sitting`, `besidecamera`, `street1967`, `people`, `townsfolk`, `bandPlay` and `platformFolk` passed too.
+  None of the standing or walking tests was edited.
+- **`npm test` did not finish here.** Stopped after about 65 minutes on a machine three agents were testing on. By then three tests of
+  `tankPatrol.test.ts` had failed, taking 485 to 640 s each; the one whose limit I checked is allowed 600. In the same crowd four
+  of the people's tests ran out of their 60 s; run again with a longer limit they pass. The tank's have not been run again.
+- CI passed whole on 651f45a (every unit part and browser suite), which had the new bodies but not the later changes (the
+  shoulder, the skirts, the plainer hair, the eyes, the deck party). The last commit's run is the one to read.
+- `budget` in the browser on the built game, exit 0, before the last merge (which touches no body).
+- New: `tests/gull/bodies.test.ts` (shoulder caps round about the joint, paint in the chest's surface, hats outside the
+  hair, ears clear, the ranks' cost). Edited: the cap on a figure in `figures2` and `figuresView`, 3,200 → 4,500, the brief's.
 
 Pictures: `docs/screenshots/faces/`, 960×540, the same eyes before and after on Smooth and Balanced, one on Ultra, and
 the studio sheets. The review's `c04` and `c12_lookout` eyes show nobody near enough to compare, so they are not kept.
