@@ -119,6 +119,10 @@ P.c = [
   ca('c12_lookout', [-392, 352, 26], [-396, 346, 24]),
   see('c13_coronation_road_cars', -336, 640, 9, 1.8, -322, 660, 1, 4),
   see('c14_ferry_queue', -300, 100, 7, 1.8, -318, 104, 1, 3),
+  // The Higher Ferry's load at Dartmouth's slip (m04: cars in the air), a minute apart, then in File 5 as it opens.
+  ...[0, 60, 60, 60].map((t, i) => ({ eval: `S.run(${t * 60}); S.ca([-212, 926, 12], [-250, 948, 5])`, wait: W, shot: `c2${i}_higher_ferry_load` })),
+  { eval: "S.open('m5'); S.run(120); S.ca([-212, 926, 12], [-250, 948, 5])", wait: W, shot: 'c24_file5_load' },
+  { eval: "S.cam = null; S.g.setCamera('chase'); S.run(2); 1", wait: W, shot: 'c25_file5_opening' },
 ];
 // h. The helicopters from below, as a gull on the river's rail or the water has them (O-86).
 const heli = (type, station, shot, off, dh) => [
@@ -140,6 +144,17 @@ const beside = `Object.assign(window.S, {
   moored(type, ahead, side, up) { const d = S.g.mission.world.movers.driver('moorings'); const m = d.movers.find((x) => JSON.stringify([x.id, x.kind, x.data]).includes(type)); return m ? [S.cam2([m.pose.e + ahead, m.pose.n + side, m.pose.h + up], [m.pose.e, m.pose.n, m.pose.h + 0.8]), m.id, m.pose] : JSON.stringify(d.movers.slice(0, 2).map((x) => [x.id, x.kind, x.data])); },
 }); 'ok'`;
 const open = (id) => [{ eval: `S.open('${id}'); S.run(120); 1`, wait: 3000 }];
+// Cars in the air over the Higher Ferry's slip when File 5 is opened after File 3 (m04): what they are, and for how long.
+const airCars = `(() => { const out = []; const wl = S.g.mission.world.waterLevel; S.g.view.scene.traverse((o) => { if (!o.isInstancedMesh || !o.count) return; let v = true; for (let q = o; q; q = q.parent) v = v && q.visible; if (!v) return; const im = o.matrix.clone(), p = o.position.clone(); let far = 0, one = ''; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, im); p.setFromMatrixPosition(im).applyMatrix4(o.matrixWorld); if (Math.hypot(p.x + 250, p.z + 945) < 70) { const h = p.y + wl - S.gr(p.x, -p.z); if (h > 2.5 && h < 12) { far++; one = [p.x, -p.z, p.y + wl, h].map((x) => x.toFixed(1)).join(); } } } if (far) out.push(o.name + ' ' + far + ' ' + one); }); return [wl, S.g.mission.elapsed, out]; })()`;
+P.n = [
+  { eval: helper }, { eval: cams }, { eval: beside },
+  ...open('m3'), ...open('m5'),
+  v('m04b_file5_after_file3', "S.ca([-212, 926, 12], [-250, 948, 5])"),
+  { eval: airCars },
+  { eval: 'S.run(600); 1', wait: 3000 }, { eval: airCars },
+  v('m04c_ten_seconds_on', "S.ca([-212, 926, 12], [-250, 948, 5])"),
+  v('m04d_staff_car_other_side', "S.prop('staff-car', 4.5, -3, 2.2, 0.7)"),
+];
 P.m = [
   { eval: helper }, { eval: cams }, { eval: beside },
   ...open('m1'),
