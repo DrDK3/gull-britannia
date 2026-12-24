@@ -45,12 +45,12 @@ Display brightness, 0 to 255, in one box of a picture at 960×540 (`tools/shine/
 
 ## The whole town
 
-51 views on Balanced, before and after (`before | after | Smooth` in `docs/screenshots/shine/`; Smooth's third is left out where
-its camera differed). Share of pixels more than 24 of 255 apart: under 1 per cent in 33 of them; the most are File 5's opening
-(12.9: the low sun on wet-black slates, as Smooth has it), the cars near to (2 to 11), a moored yacht (9.9, mostly the water's
+54 views on Balanced, before and after (`before | after | Smooth` in `docs/screenshots/shine/`; Smooth's third is left out where
+its camera differed). Share of pixels more than 24 of 255 apart: under 1 per cent in 38 of them; the most are File 5's opening
+(12.9: the low sun on wet-black slates, as Smooth has it), the cars near to (2 to 11), a moored yacht (9.9, nearly all of it the water's
 own movement between runs) and File 3's mud (4.9).
 
-- **No highlight clips.** No picture has a pixel with all three channels at 250 or more, before or after, and the brightest 1 per
+- **No highlight clips.** Pixels with all three channels at 250 or more are 0.00 per cent of every picture, before and after, and the brightest 1 per
   cent moves by 6 of 255 at most, in File 5's opening. The grade is not touched and D226 is not needed.
 - **Night does not glitter.** In File 6 at dusk, sunset and dark the brightest 1 per cent moves by 1.4 of 255 at most.
 - People, the gull, slate by day, render and stone show no gloss.
