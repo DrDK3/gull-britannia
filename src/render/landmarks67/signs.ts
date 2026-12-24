@@ -20,6 +20,8 @@ export interface SignSpec {
   /** Board size in metres. */
   w: number;
   h: number;
+  /** Gull Britannia: (hall) its own pixels per metre: a bill read at arm's length needs about 300 (default 96). */
+  ppm?: number;
 }
 
 export interface Placed {
@@ -48,14 +50,14 @@ interface Slot {
 }
 
 /** Shelf packing of the boards into one canvas: returns each board's slot and the canvas height. */
-export function packSlots(sizes: { w: number; h: number }[], width = ATLAS_W): { slots: Slot[]; height: number } {
+export function packSlots(sizes: { w: number; h: number; ppm?: number }[], width = ATLAS_W): { slots: Slot[]; height: number } {
   const slots: Slot[] = [];
   let x = 0;
   let y = 0;
   let row = 0;
   for (const s of sizes) {
-    const w = Math.min(width, Math.max(8, Math.ceil(s.w * PPM)));
-    const h = Math.max(8, Math.ceil(s.h * PPM));
+    const w = Math.min(width, Math.max(8, Math.ceil(s.w * (s.ppm ?? PPM))));
+    const h = Math.max(8, Math.ceil(s.h * (s.ppm ?? PPM)));
     if (x + w > width) {
       x = 0;
       y += row + 2;
