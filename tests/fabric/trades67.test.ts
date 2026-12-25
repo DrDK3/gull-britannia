@@ -1,7 +1,7 @@
 /**
  * (trades, O-104) The shops and offices whose trade the record names (src/render/fabric/trades67.ts): each has it, on the wall
  * its line gives, with a door; and nothing else in the town has changed by it. `shopsDealt.json` is every shop as built on
- * 6ec02cf, before the first of them: its number, trade, look, door and the length of its fronts.
+ * 3c22f9e, without the first of them: its number, trade, look, door and the length of its fronts.
  */
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
