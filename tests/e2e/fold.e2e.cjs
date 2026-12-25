@@ -47,6 +47,11 @@ const { check, finish } = tally();
           const r = b.getBoundingClientRect();
           if (r.top < c.top || r.bottom > c.bottom || r.bottom > innerHeight || r.right > innerWidth) out.push(`${b.textContent.trim().slice(0, 20)} ${Math.round(r.top)}-${Math.round(r.bottom)}`);
         }
+        // (sitting2) A file keeps its own row with its second sitting: Files 1, 2 and 3 once went on one line, a letter wide.
+        const col = card.querySelector('.gb-menu-files');
+        for (const b of col ? col.querySelectorAll(':scope > button') : []) {
+          if (b.getBoundingClientRect().width < col.getBoundingClientRect().width / 2) out.push(`${b.textContent.trim().slice(0, 20)} squeezed`);
+        }
         return { out, scrolls: card.scrollHeight > card.clientHeight + 4, sizes: `card ${Math.round(c.height)} of ${card.scrollHeight}` };
       });
       check(`${w}×${hgt}, the title with ${what}: every file and button in view`, seen.out.length === 0, JSON.stringify(seen));
