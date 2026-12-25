@@ -65,7 +65,7 @@ export class TradeFronts {
     if (t.on) this.pieces(t, h, kit.thin);
     if (t.garage) this.garage(t.garage, h, kit.thin);
     if (t.board === 'ices') this.board(h, t.faces?.[0] ?? 80, kit.thin, { text: 'ICES', w: 1.0, h: 0.34, fg: '#a3261b', bg: '#f3f0e6', back: 0xa3261b });
-    if (t.board === 'steamers') this.board(h, t.faces![0]!, kit.thin, { text: 'STEAMER TICKETS', w: 4.4, h: 0.42, fg: '#f3efe2', bg: '#1d2b45', back: 0x16202f });
+    if (t.board === 'steamers') this.board(h, t.faces![0]!, kit.thin, { text: 'STEAMER TICKETS', w: 3.8, h: 0.34, fg: '#f3efe2', bg: '#1d2b45', back: 0x16202f });
     if (t.board === 'stamp-office') this.frieze(h, kit.thin);
   }
 
@@ -163,7 +163,7 @@ export class TradeFronts {
   /** A painted board on a wall, between the shop's cornice and the sills over it. */
   private board(h: TradeHouse, deg: number, K: Kit, o: { text: string; w: number; h: number; fg: string; bg: string; back: number }): void {
     const F = this.wall(h, deg);
-    const y = h.datum + FASCIA.cornice / h.scale + 0.1;
+    const y = h.datum + FASCIA.cornice / h.scale + 0.05;
     F.box(K, F.length / 2, y, 0.03, o.w + 0.08, o.h + 0.08, 0.06, o.back);
     this.signs.push({ spec: { lines: [{ text: o.text, size: 1, font: 'serif' }], fg: o.fg, bg: o.bg, edge: true, w: o.w, h: o.h, ppm: 160 }, m: F.m(F.length / 2, y + (o.h + 0.08) / 2, 0.06) });
   }
