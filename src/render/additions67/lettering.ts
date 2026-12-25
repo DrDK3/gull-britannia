@@ -75,14 +75,14 @@ export function wordPatches(word: string, h: number, rgb: RGB, weight = 0.15): P
         const s2 = k ? 1 : -1;
         return [(p[0] + dx * e * s2 - dy * w) * h, (p[1] + dy * e * s2 + dx * w) * h];
       };
-      out.push({ pts: [q(0, -t / 2), q(1, -t / 2), q(1, t / 2), q(0, t / 2)], rgb, over: LAID });
+      out.push({ pts: [q(0, -t / 2), q(1, -t / 2), q(1, t / 2), q(0, t / 2)], rgb, over: LAID, front: true });
     }
     x += m.w + GAP;
   }
   return out;
 }
 
-/** A word laid on what `a` holds now, seen from the frame's front. */
+/** A word laid on what `a` holds now, seen from the frame's front: on the faces that look at the reader, and on no other (a board's back is plain). */
 export function word(a: Airframe, f: Frame, text: string, h: number, rgb: RGB, weight = 0.15): void {
   const before = a.pos.length;
   paint(a, f, wordPatches(text, h, rgb, weight), 0.005);

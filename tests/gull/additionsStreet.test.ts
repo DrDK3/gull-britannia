@@ -10,7 +10,9 @@ import { BAND } from '../../src/render/period/band';
 import { FILE_GROUND } from '../../src/render/period/crowd';
 import { ADDITION_MODELS } from '../../src/render/additions67';
 import { made } from '../../src/render/additions67/kit67';
-import { wordPatches, wordWidth } from '../../src/render/additions67/lettering';
+import { word, wordPatches, wordWidth } from '../../src/render/additions67/lettering';
+import { Airframe } from '../../src/gull/view/heliKit';
+import { sideFrame } from '../../src/gull/view/skin';
 import { planAvenueGardens, onBed } from '../../src/render/green/placeGreen';
 import { MEMORIAL } from '../../src/render/landmarks67/monuments';
 import { M1 } from '../../src/gull/game/m1';
@@ -118,6 +120,29 @@ describe('the street’s additions', () => {
       for (const p of wordPatches(text, h, [0, 0, 0])) for (const [, v] of p.pts) expect(Math.abs(v), text).toBeLessThan(h * 0.53);
     }
     expect(() => wordPatches('Ж', 1, [0, 0, 0])).toThrow();
+  });
+
+  it('letter the face of a board that looks at the reader, and leave its back plain', () => {
+    // A notice 12 mm thick, 0.5 m out from the middle line, read from the side it stands on (the siren's, the van's
+    // roof boards): laid through both faces, the words read backwards on the back of the board.
+    for (const side of [1, -1]) {
+      const a = new Airframe();
+      const [x0, x1] = side > 0 ? [0.5, 0.512] : [-0.512, -0.5];
+      a.box(x0, x1, 0, 0.4, -0.5, 0.5, [1, 1, 1]);
+      const board = a.pos.length;
+      word(a, sideFrame(side, 0.2, 0), 'NO PERCHING', 0.085, [0, 0, 0]);
+      const outer = side * 0.512;
+      let strokes = 0;
+      // paint() writes the skin again, board first where no patch touches it; a stroke's corners are on the skin or 4 mm proud.
+      for (let i = 0; i < a.pos.length; i += 3) {
+        const x = a.pos[i]!;
+        if (Math.abs(x - outer) < 1e-6 || Math.abs(x - (outer + side * 0.004)) < 1e-6) strokes += Math.abs(x - (outer + side * 0.004)) < 1e-6 ? 1 : 0;
+        // Nothing is proud of the back face.
+        expect(side * x, `side ${side}`).toBeGreaterThan(0.5 - 1e-6);
+      }
+      expect(a.pos.length).toBeGreaterThan(board);
+      expect(strokes).toBeGreaterThan(20);
+    }
   });
 
   it('are not in the way of File 1’s first landing', () => {
