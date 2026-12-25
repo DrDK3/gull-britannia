@@ -6,7 +6,7 @@ Branch `agent/critic11`, from `lead/b10` (5d8c580). **No game code was changed.*
 
 - Opened the built game as eight visitors (telephone and tablet both ways up, a tablet with a case, a small laptop, a desk, a narrow window), took a picture of every screen, and listed text under 16 px, buttons too small for a thumb and what lies off the glass.
 - Weighed it: bytes over the wire to the landing page, the title and File 1's first frame; the JavaScript heap at the title and a minute in.
-- Flew the stranger with only named actions wired, to learn which buttons a telephone's first version needs: 78 flights.
+- Flew the stranger with only named actions wired, to learn which buttons a telephone's first version needs: 87 flights.
 - Walked twenty places at 1.6 m, with a perch at each; three of them on Smooth.
 - Flew the eight files and three second sittings, twenty starts each as stranger and as pilot: 440 flights.
 - Read the 255 player's texts added since the tenth review, the story of every file, and both budgets.
@@ -19,7 +19,7 @@ Branch `agent/critic11`, from `lead/b10` (5d8c580). **No game code was changed.*
 ## Checks
 
 - `npm run build` exit 0 at 5d8c580: every picture is of that build. `npm run typecheck` exit 0 and `npm run lint` exit 0 after the merge of `lead/b10`.
-- The probes (440 and 78 flights) ran to their end; the probe files are deleted. No test, code or grid was changed, so no other test was run.
+- The probes (440 and 87 flights) ran to their end; the probe files are deleted. No test, code or grid was changed, so no other test was run.
 - 163 pictures, 16 MB. The budget is read from CI's `budget` job on 5d8c580 (passed) and from `tools/budget.cjs` here.
 
 ## What I could not check
