@@ -39,7 +39,7 @@ import { additionsMaterial, made as madeAddition } from '../render/additions67/k
 import { flotillaModel } from '../render/afloat/patrol1967';
 import { FLOTILLA } from '../gull/game/flotilla';
 import { M7_PROPS, buildM7Prop, syncM7Prop } from '../gull/view/m7props';
-import { GRIP_AHEAD, buildItem, holdItem } from '../gull/view/items';
+import { GRIP_AHEAD, buildItem, buildOpenTin, holdItem, showOpenTin } from '../gull/view/items';
 import { ITEM_KINDS, type ItemKind } from '../gull/game/items';
 import { buildPayoffProp, syncPayoffProp } from '../gull/view/payoffProps';
 import { armGeometry, gateGeometry, leafGeometry, stockGeometry, stockNearGeometry, type LeafLivery } from '../gull/view/trainModels';
@@ -658,8 +658,11 @@ function framed(object: THREE.Object3D, least = 0.05, extra: Partial<Subject> = 
 /** item:<kind>: what a gull picks up or has thrown at it (items.ts); pose `held` as it hangs in the bill. */
 function itemSubject(kind: string, pose: string): Subject {
   const shop = new PropShop([]);
-  const made = buildItem(kind as ItemKind, shop);
-  holdItem(made, pose === 'held');
+  // (O-100) item:tin-open, pose 1 to 3: File 3's tin open with that many layers out.
+  const open = kind === 'tin-open';
+  const made = open ? buildOpenTin(shop) : buildItem(kind as ItemKind, shop);
+  if (open) showOpenTin(made, Math.max(1, Math.min(3, Number(pose) || 3)));
+  else holdItem(made, pose === 'held');
   const object = new THREE.Group();
   object.add(made);
   return framed(object, 0.03);
