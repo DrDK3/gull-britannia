@@ -32,7 +32,7 @@ Fly File 1 and free flight, held on its side: the left thumb steers (a stick tha
 
 | | Before | After |
 | --- | --- | --- |
-| Landing page's pictures | 223 KB (three) | 244 KB (three) |
+| Landing page's pictures | 223 KB (three) | 245 KB (three) |
 | Film on the page | none | nothing until pressed but its poster (97 KB upright, 88 KB wide); 6.8 MB when played |
 | Link to title, measured in the `touch` suite | 6.4 MB (review 11) | 6.75 MB, landing page included; the page says "about 6.5 MB" |
 | The repository | | 13.8 MB of film (`public/film/`), kept for good in its history |
@@ -41,7 +41,7 @@ Fly File 1 and free flight, held on its side: the left thumb steers (a stick tha
 
 All nine taken again on Balanced from the built game, after the houses were merged (O-103): `public/og.jpg` and the eight in `public/shots/`. Old beside new: `docs/screenshots/thumbs/old_new.jpg`. `05_below_decks` went and `05_kingswear_station` came (D314). To take them again: `node tools/thumbs/press.cjs <url> <outdir>` (moments in `tools/thumbs/poses.cjs`), then `node tools/make-og.cjs <outdir>/og_base.png`. The gull is placed and some cameras stand beside it; File 4's end is called for by the script, for its carbon. Nothing is drawn that the game does not draw. `tools/ogshot.json` is no longer used.
 
-The game on the glass, in `docs/screenshots/thumbs/`: the landing page at 390×844, 844×390, 820×1180 and 1180×820; the turn card, the Ready card and the buttons.
+The game on the glass, in `docs/screenshots/thumbs/`: the landing page at 390×844, 844×390, 820×1180 and 1180×820 (`phone_`, `phoneside_`, `tablet_`, `tabletside_1_landing.jpg`); the turn card (`phone_4_ready.jpg`), the Ready card, the buttons, the trackpad's lesson (`trackpad_5_steer.jpg`) and the slow picture's plate.
 
 ## New words
 
