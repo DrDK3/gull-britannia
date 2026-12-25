@@ -3,6 +3,7 @@
  * from public/geo without a browser: the features, the roads, and the towns' ground with the quays, pads and road
  * cuts the picture draws. For tests of the town's fabric that need the real streets and buildings.
  */
+import { laySavioursApron } from '../../src/render/layout67/savioursApron';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import type { DartFeatures, ManifestFull } from '../../src/app/geoLoader';
@@ -111,6 +112,8 @@ export function realTownData(): RealTown {
   // (hollows) As src/render/dart.ts: and no turf over the tar between the grid's points.
   net.clearStrips(carved, railBed);
   const cut = Float32Array.from(carved);
+  // handoff: (ground11) as src/render/dart.ts: the apron at St Saviour's east end.
+  laySavioursApron(t, carved);
   // handoff: (kingswear3) as src/render/dart.ts: Kingswear's platform 2 road on its formation, after the roads.
   if (features.railway) layKingswearFormation({ ...t, values: carved }, features.railway.lines);
   // As src/render/dart.ts: the Boat Float cut to its four walls, after the roads.

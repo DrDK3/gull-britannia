@@ -11,6 +11,7 @@
  */
 
 import { COLLEGE_LAWNS } from './grounds';
+import { SAVIOURS_GREEN } from '../layout67/savioursApron'; // Gull Britannia: (ground11)
 import { KINGSWEAR_GARDENS } from '../layout67/plan';
 
 export interface MaskBox {
@@ -59,6 +60,8 @@ export const VERGES: readonly { name: string; ring: readonly [number, number][] 
       [-356, 451], [-361, 453.5], [-377, 470.5], [-373.5, 474.4], [-362, 482.3], [-350, 480], [-350, 455],
     ],
   },
+  // Gull Britannia: (ground11, C-11) the grass about St Saviour's: the yards' rule laid slabs on its slopes.
+  { name: "St Saviour's churchyard", ring: SAVIOURS_GREEN },
   {
     name: "Coronation Park's corner by the Floating Bridge Inn",
     ring: [

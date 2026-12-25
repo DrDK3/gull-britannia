@@ -1,3 +1,4 @@
+import { SAVIOURS_FLAGS } from '../layout67/savioursApron'; // Gull Britannia: (ground11)
 import type { GroundArea, Pt } from './mask';
 import { paradeRing } from '../green/grounds';
 import { AREAS as LAYOUT_AREAS } from '../layout67/plan'; // Gull Britannia (streets): the yard's and Sandquay's outlines
@@ -96,6 +97,14 @@ export const WHARF_RAILS: Pt[][] = [
 const layoutRing = (id: string): Pt[] => (LAYOUT_AREAS.find((a) => a.id === id)?.ring ?? []).map((p) => [p[0], p[1]] as Pt);
 
 export const GROUND_AREAS: readonly GroundArea[] = [
+  {
+    // Gull Britannia: (ground11, C-11) one paving before St Saviour's, not the yards' rule cut by its slope.
+    id: 'saviours-apron',
+    ring: SAVIOURS_FLAGS,
+    surface: 'flags',
+    was: "the pavement along St Saviour's south side and the apron at its east end: flags (A)",
+    confidence: 'low',
+  },
   {
     id: 'new-ground',
     // Mayor's Avenue car park, north-west of the Royal Avenue Gardens.
