@@ -132,8 +132,14 @@ function kitteryDoorway(kit: Kit, ground: Ground): void {
 }
 
 /** A box from u0 to u1 of a front whose top and foot slope with it. */
-function sloped(kit: Kit, F: Front, foot: readonly [number, number], top: readonly [number, number], thick: number, hex: number, over = 0): void {
+function sloped(kit: Kit, F: Front, foot: readonly [number, number], top: readonly [number, number], thick: number, hex: number, over = 0, coped = false): void {
   const g = new THREE.BoxGeometry(F.length + over * 2, 1, thick);
+  // (ground11) A wall under its coping has no top or underside to see: four triangles a length (three.js's box is
+  // indexed a face at a time: ±x, ±y, ±z).
+  if (coped) {
+    const ix = [...g.getIndex()!.array];
+    g.setIndex([...ix.slice(0, 12), ...ix.slice(24)]);
+  }
   const p = g.getAttribute('position');
   for (let i = 0; i < p.count; i++) {
     const end = p.getX(i) > 0 ? 1 : 0;
@@ -153,16 +159,37 @@ function streetWalls(kit: Kit, ground: Ground): void {
       const low = (p: readonly [number, number, number]) => Math.max(p[2] - 4, Math.min(p[2], ground(p[0], p[1]), ground(p[0] + F.oe, p[1] + F.on), ground(p[0] - F.oe, p[1] - F.on))) - 0.4;
       const at = (p: readonly [number, number, number]) => p[2] + STREET_WALL.height;
       kit.surface = KIT_FACE.rubble;
-      sloped(kit, F, [low(a), low(b)], [at(a), at(b)], STREET_WALL.thick, C.slate, 0.02);
+      sloped(kit, F, [low(a), low(b)], [at(a), at(b)], STREET_WALL.thick, C.slate, 0.02, true);
       kit.surface = plain;
       sloped(kit, F, [at(a), at(b)], [at(a) + 0.12, at(b) + 0.12], STREET_WALL.thick + 0.08, C.coping, 0.02);
     }
   }
 }
 
+/**
+ * (ground11, C-20) The road's two walls at the foot of Fore Street stop 0.64 m short of one another where the two roads
+ * over them meet, and the bank showed between as a black slot: the piece between, and its coping. Drawing only.
+ */
+export const FORE_STREET_GAP = { a: [49.26, 60.38], b: [49.54, 60.96], foot: 5.55, top: 10.06 } as const;
+function foreStreetGap(kit: Kit): void {
+  const { a, b, foot, top } = FORE_STREET_GAP;
+  const face = (y0: number, y1: number, hex: number, surface: number) => {
+    const g = new THREE.BufferGeometry();
+    const v = [[b[0], y0, -b[1]], [a[0], y0, -a[1]], [a[0], y1, -a[1]], [b[0], y1, -b[1]]] as const;
+    g.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 2, 0, 2, 3].flatMap((k) => [...v[k]!]), 3));
+    const plain = kit.thin.surface;
+    kit.thin.surface = surface;
+    kit.thin.add(g, new THREE.Matrix4(), hex);
+    kit.thin.surface = plain;
+  };
+  face(foot, top - 0.2, 0x7a746b, KIT_FACE.block);
+  face(top - 0.2, top, 0x9a958b, KIT_FACE.plain);
+}
+
 export function buildKingswearWalls(kit: Kit, ground: Ground): void {
   for (const w of GARDEN_WALLS) wall(kit, w, ground);
   streetWalls(kit, ground);
+  foreStreetGap(kit);
   prioryGateway(kit, ground);
   kitteryDoorway(kit, ground);
 }

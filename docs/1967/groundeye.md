@@ -25,11 +25,28 @@ six-inch of about 1960. Nothing is copied from either; positions are read off th
 | About 1960 it is open still, between the avenue and the Gardens' trees, with no lanes, islands or buildings across it | six-inch, c. 1960 | E |
 | Its surface in 1967: rolled gravel | neither sheet says; D97 found nothing either | A |
 
+Added by agent `ground11` (`reports/agents/ground11.md`): the gravel now runs to the North Embankment and to King's Quay, as
+nothing on either sheet divides them (**E** that it is undivided, **A** that it is gravel all the way). Fifteen cars in three
+loose rows are **A**: D25 and the ground's use as a car park are the game's; no photograph of 1967 was found. The wheel
+marks follow the data's own lanes, which are today's (**A** for 1967).
+
 ## St Saviour's walls
 
 Local stone rubble with dressings of Bath and Salcombe stone, the several builds showing in different styles of rubble;
 slate roofs. **E**: the list entry (British Listed Buildings, 1293197). The colours of the stone (blue-grey slate, brown
 and buff) and the size of the courses are **A**.
+
+## The ground before St Saviour's
+
+The list entry (1293197) describes the church and says nothing of its ground: no wall, railing or paving. So the apron at
+its east end, its flags, its kerb and the grass about it are **A**, and no wall and no railing is drawn. Its level is that
+of the flight of steps on today's map (5.96 m).
+
+## The Royal Dart's side to the Square
+
+The list entry (1146644) puts a doorway at the right-hand side of the road front and gives the windows of each floor;
+**E**. It mentions no lettering, step or hood. The door's panels, pilasters, hood and step, that it is on this range, and
+the painted board with the hotel's name are **A** (D322).
 
 ## The ferries' slips
 
