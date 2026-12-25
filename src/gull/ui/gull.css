@@ -3389,6 +3389,9 @@ html:has(.gb-touch) {
   clip-path: inset(50%);
   white-space: nowrap;
   animation: none;
+  /* The stamp is turned a degree and a half and ruled twice: turned, a box of one pixel measures more than one. */
+  transform: none;
+  box-shadow: none;
 }
 
 @media (max-height: 500px) {
