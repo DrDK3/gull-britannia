@@ -11,7 +11,7 @@ import { createRng } from '../sim/math/rng';
 import { Fleet } from './period/fleet';
 import { furnitureGeometry, HEADLINES, placardSheet, placardTexture } from './period/furniture';
 import { mergeParts, paintMaterial } from './period/geom';
-import { clearOfBuildings, clearOfMissions, FERRY_QUEUES, FERRY_SLIPS, ferryQueue, footprintHalf, footprintsMeet, garrisonMotors, PARKED_HALF, parkedMix, planStreet, REST_OFF, restOn, wheelsOf, type Placement, type StreetPlan } from './period/street';
+import { clearOfBuildings, clearOfMissions, FERRY_QUEUES, FERRY_SLIPS, ferryQueue, footprintHalf, footprintsMeet, garrisonMotors, newGroundCars, PARKED_HALF, parkedMix, planStreet, REST_OFF, restOn, wheelsOf, type Placement, type StreetPlan } from './period/street';
 // Gull Britannia (agent townsfolk): the seaside Saturday where a gull flies (src/render/period/crowd.ts).
 import { arrangeCrowd, DO, inAreas, LOOK, keepBehindQuays, keepOffTracks, nearBusy, planCrowd, planOccasion, rowsOf, type ClearArea, type CrowdProp } from './period/crowd';
 import { crowdPropsGeometry } from './period/crowdProps';
@@ -497,6 +497,8 @@ export class StreetLife {
   readonly vehiclesFitted = { moved: 0, dropped: 0, onBends: 0, offGround: 0, forQueues: 0, forTank: 0, forGarrison: 0 };
   /** Gull Britannia: (motors) the garrison's vehicles as parked (GARRISON_MOTORS), for the tests. */
   garrisonParked: readonly (Placement<VehicleId> & { why: string })[] = [];
+  /** Gull Britannia: (ground11) the New Ground's cars as parked (NEW_GROUND_CARS), for the tests. */
+  newGroundParked: readonly (Placement<VehicleId> & { paint: number })[] = [];
   /** Gull Britannia: (motors) the town's parked cars that gave way to them, as planned (for the tests and the report). */
   readonly garrisonDisplaced: { id: VehicleId; e: number; n: number }[] = [];
   /** How each parked vehicle rests (restOn), for the tools and the tests: one with `off` over REST_OFF is not drawn. */
@@ -746,6 +748,10 @@ export class StreetLife {
     // (src/gull/game/scenery.ts), and the solid street must not depend on the preset: on the lower preset a gull met
     // cars it could not see, or flew through ones it could. `home` is kept so that the plan's seeded stream is as before.
     for (const m of motors) fitted.push({ ...m, paint: m.paint!, home: false });
+    // Gull Britannia: (ground11, C-9) and the New Ground's fifteen (NEW_GROUND_CARS), a fixed plan too: no draw is made
+    // for them, nothing of the plan gives way to them, and the crowd is told of them as of any parked car (standAt).
+    this.newGroundParked = newGroundCars();
+    for (const c of this.newGroundParked) fitted.push({ ...c, home: false });
     // Gull Britannia: (motors) no two neighbours at a kerb the same model in the same paint, where the model has more:
     // a paint drawn again beside its twin moves on along the model's list (after every draw: no stream is touched).
     fitted.forEach((p, k) => {
@@ -2234,6 +2240,7 @@ export function placePeople(o: Pick<StreetLifeOptions, 'standing' | 'queues' | '
     const rng = placeRng(base, 2, q.e, q.n);
     const k = 6 + Math.floor(rng.next() * 7);
     const facing = Math.atan2(q.de, q.dn);
+    const first = people.length;
     for (let i = 0, row = 0; i < k; i++) {
       const pair = rng.next() < 0.3;
       for (const side of pair ? [-0.32, 0.32] : [0]) {
@@ -2248,8 +2255,51 @@ export function placePeople(o: Pick<StreetLifeOptions, 'standing' | 'queues' | '
       }
       row++;
     }
+    if (Math.hypot(q.e - LOOSE_QUEUE.e, q.n - LOOSE_QUEUE.n) < LOOSE_QUEUE.r) loosenQueue(people, first, q, placeRng(base, 12, q.e, q.n));
   }
   return { people, benches, activities };
+}
+
+/** Gull Britannia: (ground11, C-18) the queue in Kingswear's Square, whose head is within this of the landing. */
+export const LOOSE_QUEUE = { e: 19, n: 40, r: 8 } as const;
+
+/**
+ * Gull Britannia: (ground11, C-18) sixteen people a stride apart, square behind one another, stood as a rank on parade.
+ * They keep their order and the queue its length; the gaps between them close up and open out, the line wanders a
+ * little, and here and there one has turned to the one behind to talk or looks away. On the queue's own second stream,
+ * so nobody of any other place is touched (tests/gull/streams.test.ts).
+ */
+function loosenQueue(people: Placed[], first: number, q: { de: number; dn: number }, rng: { next(): number }): void {
+  const line = people.slice(first);
+  if (line.length < 3) return;
+  const facing = Math.atan2(q.de, q.dn);
+  const along = line.map((p) => -((p.e - line[0]!.e) * q.de + (p.n - line[0]!.n) * q.dn));
+  const order = line.map((_, i) => i).sort((a, b) => along[a]! - along[b]!);
+  const gaps = order.slice(1).map((i, k) => Math.max(0.12, along[i]! - along[order[k]!]!) * (0.62 + 1.1 * rng.next() ** 1.6));
+  const total = along[order[order.length - 1]!]! - along[order[0]!]!;
+  const scale = total / gaps.reduce((a, b) => a + b, 0);
+  const wander = rng.next() * Math.PI * 2;
+  let at = along[order[0]!]!;
+  let turned = -9;
+  order.forEach((i, k) => {
+    if (k > 0) at += gaps[k - 1]! * scale;
+    const p = line[i]!;
+    // To one side only, off the way the cars take: drivers wait for anyone in it, and one wait re-deals the town's traffic.
+    const side = Math.abs(0.24 * Math.sin(at * 0.9 + wander) + 0.3 * (rng.next() - 0.5));
+    const moved = at - along[i]!;
+    p.e += -q.de * moved - q.dn * side;
+    p.n += -q.dn * moved + q.de * side;
+    const r = rng.next();
+    const how = rng.next();
+    if (r < 0.32 && k - turned > 2 && k + 1 < order.length) {
+      // Half round to the one behind, who is talking back.
+      p.facing = facing + Math.PI * (0.72 + 0.3 * how) * (how < 0.5 ? 1 : -1);
+      p.act = ACT.chat;
+      line[order[k + 1]!]!.act = ACT.chat;
+      turned = k;
+    } else if (r > 0.8) p.facing = facing + (how < 0.5 ? -1 : 1) * (0.7 + 0.7 * how);
+    else p.facing = facing + 0.6 * (how - 0.5);
+  });
 }
 
 /**
