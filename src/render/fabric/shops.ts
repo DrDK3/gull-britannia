@@ -43,12 +43,24 @@ export const TRADE_LIST = [
   { word: 'JEWELLER', w: 1 },
   { word: 'RADIO AND TELEVISION', w: 1 },
   { word: 'BANK', w: 1, veiled: true },
+  // Gull Britannia: (trades, O-104) the record's own trades, given by a line of ./trades67.ts and never dealt. The sheet of
+  // words holds 32 and is full with these.
+  { word: 'LAUNDERETTE', w: 0 },
+  { word: 'NEWSPAPER OFFICE', w: 0 },
+  { word: 'CHINA SHOP', w: 0 },
+  { word: 'VARIETY STORE', w: 0 },
+  { word: 'MOTOR ENGINEERS', w: 0 },
+  { word: 'PRIVATE HOTEL', w: 0, veiled: true },
+  { word: 'TRAVEL AGENT', w: 0 },
 ] as const satisfies readonly { word: string; w: number; tiles?: boolean; veiled?: boolean }[];
 
 export const TRADES: readonly string[] = TRADE_LIST.map((t) => t.word);
 
-/** The trade (1-based) that is never dealt by chance: a town has one post office, and its place is a fact (C-21). */
-export const NOT_BY_CHANCE = TRADE_LIST.findIndex((t) => t.word === 'POST OFFICE') + 1;
+/**
+ * The trades (1-based) that are never dealt by chance: a town has one post office, and its place is a fact (C-21); and
+ * those whose weight is 0, which are somebody's (trades: ./trades67.ts).
+ */
+export const NOT_BY_CHANCE: ReadonlySet<number> = new Set(TRADE_LIST.flatMap((t, i) => (t.w === 0 || t.word === 'POST OFFICE' ? [i + 1] : [])));
 
 /** The look's bits: riser (2 bits), panes (2 bits), a rolled blind, and no lettering (a front drawn as a landmark). */
 export const LOOK = {
@@ -85,6 +97,8 @@ const segDist = (p: readonly [number, number], a: readonly [number, number], b: 
 /**
  * The shops as the town is built: each takes a trade and a look by its number, then steps on from them past any its
  * neighbours (shops already built whose fronts meet its own) have, so no two neighbours are alike.
+ * Gull Britannia: (trades) this is the deal by chance. What a house is known to have been is laid over it afterwards
+ * (./trades67.ts), so that naming one house moves nobody else's trade or front.
  */
 export class Shops {
   private readonly fronts: Front[] = [];
@@ -131,7 +145,7 @@ export class Shops {
     // Gull Britannia: (the lead, review 11, C-21) chance deals no post office: there were two on the Quay, 60 m
     // apart, and neither where the town's was. A shop that draws it steps on as past a neighbour's trade; one named
     // by a listed house's line (`o.trade`) still has it, when somebody says where the post office of 1967 stood.
-    used.add(NOT_BY_CHANCE);
+    for (const t of NOT_BY_CHANCE) used.add(t);
     const sum = TRADE_LIST.reduce((a, t) => a + t.w, 0);
     let pick = hash01(num, 43) * sum;
     let first = 0;

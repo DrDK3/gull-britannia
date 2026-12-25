@@ -118,7 +118,8 @@ describe('what the table must not move', () => {
   it('makes and unmakes no shop, and changes no trade or front', () => {
     // (A raised house’s door is where its floors, agreed with its neighbours’, put it: a bay along on twelve or so.)
     for (const x of town.shops) expect(x.door, `shop ${x.num}`).toBeDefined();
-    const list = town.shops.map((s) => [s.num, s.trade, s.look]);
+    // (trades) What chance dealt: the record's own trades are laid over it (src/render/fabric/trades67.ts, trades67.test.ts).
+    const list = town.shops.map((s) => [s.num, s.dealt?.trade ?? s.trade, s.dealt?.look ?? s.look]);
     expect({ shops: list.length, sha: createHash('sha256').update(JSON.stringify(list)).digest('hex').slice(0, 16) }).toEqual({ shops: 150, sha: 'fd53600bc6f78824' });
   });
   it('renumbers no building', () => {
