@@ -35,11 +35,12 @@ describe('the houses stand as they were baked', () => {
     console.log(JSON.stringify(got));
     // (ground11, C-11) St Saviour's own walls and steps reach 0.16 m further down, to the apron cut at its east end: 80
     // vertices of the walls and 737 of the details, all within that church (reports/agents/ground11.md); a bake.
-    // (fronts, R-1 to R-4) York House, No. 1 the Quay and Nos 2 to 5 South Embankment as their entries have them: nothing else moved.
+    // (fronts, R-1 to R-4) York House, No. 1 the Quay and Nos 2 to 5 South Embankment as their entries have them, and
+    // (R-48) the Guildhall's bay, buttresses, steps and balcony: nothing else moved.
     expect(got).toEqual({
       buildings: { vertices: 313905, sha: '4e894bb8d1f15c32' },
       stacks: { vertices: 1394058, sha: 'dabbfc0098fc9881' },
-      details: { vertices: 332046, sha: '721e4b0215842d5f' },
+      details: { vertices: 330168, sha: '2c665eb604b4f5d5' },
     });
   });
 });

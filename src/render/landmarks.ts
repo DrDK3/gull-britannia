@@ -12,7 +12,7 @@ import { batteryDetails } from './landmarks67/castle'; // Gull Britannia: (landm
 import { MARKET_LANDMARKS } from './landmarks67/market'; // Gull Britannia: (landmarks3)
 import { WARFLEET_LANDMARKS } from './landmarks67/warfleet'; // Gull Britannia: (landmarks4)
 import { PETROX_EAVES, PETROX_FLOOR } from './layout67/petroxYard'; // Gull Britannia: (castleway)
-import { guildhallGables } from './landmarks67/guildhall'; // Gull Britannia: (landmarks3)
+import { guildhallGables, guildhallWalls } from './landmarks67/guildhall'; // Gull Britannia: (landmarks3)
 import { churchDetails, multiGable, multiGableWindows, stairTurret, towerButtresses, towerFlag, towerWest, weathervane, type ChurchOpts } from './landmarks67/churches';
 import { Front } from './landmarks67/front'; // Gull Britannia: (kingswear7)
 import { ROW, YORK_HOUSE } from './landmarks67/embankmentPlan'; // Gull Britannia: (fronts)
@@ -1859,8 +1859,6 @@ export const GUILDHALL_STACK = { along: 15.0, across: 2.6, l: 1.5, up: 1.3, stat
  */
 function guildhallDetails(kit: Kit, ring: readonly [number, number][], base: number, eaves: number, ridge: number): void {
   const BATH = 0xd9ccab;
-  const GLASS = 0x1f262c;
-  const IRON = 0x161616;
   const brg = longAxisDeg(ring);
   const ce = ring.reduce((a, p) => a + p[0], 0) / ring.length;
   const cn = ring.reduce((a, p) => a + p[1], 0) / ring.length;
@@ -1869,65 +1867,8 @@ function guildhallDetails(kit: Kit, ring: readonly [number, number][], base: num
     const [pe, pn] = ring[i]!;
     for (let y = base + 0.4, k = 0; y < eaves - 0.3; y += 0.62, k++) kit.box(pe, y, pn, k % 2 ? 0.9 : 0.6, 0.5, k % 2 ? 0.6 : 0.9, brg, BATH);
   }
-  const faces: { deg: number; front: boolean }[] = [{ deg: 340, front: true }, { deg: 160, front: false }];
-  for (const f of faces) {
-    const [a, b] = facingDir(ring, f.deg, 40);
-    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    const [oe, on] = outward(a, b);
-    const face = Math.atan2(oe, on);
-    const at = (u: number, dz: number) => new THREE.Matrix4().compose(new THREE.Vector3(a[0] + ((b[0] - a[0]) * u) / len + oe * dz, 0, -(a[1] + ((b[1] - a[1]) * u) / len + on * dz)), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI - face, 0)), new THREE.Vector3(1, 1, 1));
-    // A plinth of dressed stone, and a moulded string course at the first floor.
-    kit.add(new THREE.PlaneGeometry(len, 0.7).translate(0, base + 1.05, 0), at(len / 2, 0.05), BATH);
-    const street = base + 0.6;
-    // Five bays: two windows either side of the middle on each floor; on the front, the door in the middle.
-    const bays = 5;
-    for (let k = 0; k < bays; k++) {
-      const u = ((k + 0.5) / bays) * len;
-      const middle = k === 2 && f.front;
-      for (const [sill, h] of [[street + 0.7, 2.4], [7.55, 2.2]] as const) {
-        if (middle && sill < 7) continue;
-        const w = middle ? 1.4 : 2.0;
-        kit.add(new THREE.PlaneGeometry(w + 0.36, h + 0.3).translate(0, sill + h / 2, 0), at(u, 0.04), BATH);
-        kit.add(new THREE.PlaneGeometry(w, h).translate(0, sill + h / 2, 0), at(u, 0.06), GLASS);
-        kit.add(new THREE.PlaneGeometry(0.14, h).translate(0, sill + h / 2, 0), at(u, 0.07), BATH);
-        kit.add(new THREE.PlaneGeometry(w, 0.1).translate(0, sill + h * 0.62, 0), at(u, 0.07), BATH);
-        // The hood mould: a drip over the head, returned down each side.
-        kit.add(new THREE.BoxGeometry(w + 0.7, 0.14, 0.16).translate(0, sill + h + 0.22, 0), at(u, 0.08), BATH);
-        for (const s of [-1, 1]) kit.add(new THREE.BoxGeometry(0.14, 0.4, 0.16).translate(s * (w / 2 + 0.28), sill + h + 0.05, 0), at(u, 0.08), BATH);
-      }
-    }
-    if (!f.front) continue;
-    // The doorway: a large four-centred arch in a stone surround, the doors dark, at the top of a landing.
-    const u = len / 2;
-    const landing = street + 1.0;
-    const dw = 2.4;
-    const dh = 1.85;
-    kit.add(new THREE.PlaneGeometry(dw + 0.9, dh + 0.9).translate(0, landing + (dh + 0.9) / 2, 0), at(u, 0.05), BATH);
-    kit.add(new THREE.CircleGeometry((dw + 0.9) / 2, 12, 0, Math.PI).scale(1, 0.45, 1).translate(0, landing + dh + 0.9, 0), at(u, 0.05), BATH);
-    kit.add(new THREE.PlaneGeometry(dw, dh).translate(0, landing + dh / 2, 0), at(u, 0.08), 0x2b1d14);
-    kit.add(new THREE.CircleGeometry(dw / 2, 12, 0, Math.PI).scale(1, 0.4, 1).translate(0, landing + dh, 0), at(u, 0.08), 0x2b1d14);
-    kit.add(new THREE.PlaneGeometry(0.06, dh).translate(0, landing + dh / 2, 0), at(u, 0.09), 0x120c08);
-    // The landing before it, steps down both sides along the wall, and the railings.
-    const lw = 3.4;
-    const ld = 1.8;
-    kit.add(new THREE.BoxGeometry(lw, landing - base, ld).translate(0, base + (landing - base) / 2, ld / 2), at(u, 0), 0xbdb6a6);
-    for (const s of [-1, 1]) {
-      for (let k = 0; k < 5; k++) {
-        const top = landing - (k + 1) * 0.2;
-        kit.add(new THREE.BoxGeometry(0.4, top - base, 1.3).translate(s * (lw / 2 + 0.2 + k * 0.4), base + (top - base) / 2, 0.65), at(u, 0), 0xbdb6a6);
-      }
-      // The railing down each flight (a top rail and posts), and along the landing's front.
-      const thin = kit.thin;
-      for (let k = 0; k <= 5; k++) {
-        const top = landing - k * 0.2;
-        thin.add(new THREE.BoxGeometry(0.04, 0.95, 0.04).translate(s * (lw / 2 + k * 0.4), top + 0.47, 1.27), at(u, 0), IRON);
-      }
-      const rail = new THREE.BoxGeometry(2.1, 0.06, 0.06).rotateZ(s * Math.atan2(1.0, 2.0)).translate(s * (lw / 2 + 1.0), landing + 0.45, 1.27);
-      thin.add(rail, at(u, 0), IRON);
-    }
-    for (let k = 0; k <= 8; k++) kit.thin.add(new THREE.BoxGeometry(0.035, 0.95, 0.035).translate(-lw / 2 + (k * lw) / 8, landing + 0.47, ld - 0.05), at(u, 0), IRON);
-    kit.thin.add(new THREE.BoxGeometry(lw, 0.07, 0.07).translate(0, landing + 0.95, ld - 0.05), at(u, 0), IRON);
-  }
+  // Gull Britannia: (fronts, R-48) its walls after the list entry: ./landmarks67/guildhall.ts.
+  guildhallWalls(kit, ring, base, eaves, ridge);
   // The ridge's ventilators: louvred lead boxes with a flat leaded top (solid: the survey's station is on the east one),
   // each with a small lead spire and a ball (drawing only).
   const t = (brg * Math.PI) / 180;
