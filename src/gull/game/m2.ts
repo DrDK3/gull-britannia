@@ -8,17 +8,21 @@
  * formation as it passes the stand, and in the chaos take the Order to the Dorothy May in the Boat Float.
  *
  * The player flies as Bomber lead: bigger payload, a little heavier to turn.
+ *
+ * (sitting2) Sat a second time it is another problem on the same ground: m2second.ts has what changed (`this.again`).
  */
 import { windOf } from './flight/wind';
 import { WakeTrack } from './ambient';
+import { AlertLevel } from './alert';
 import { Guard, GuardState, type DistractionStep } from './guard';
 import { Mode, type GullProfile, type Perch } from './gull';
 import { ItemState, type Item } from './items';
-import { Mission, type DropPoint, type MissionConditions, type Npc, type Poop, type PoopTarget, type Prop } from './mission';
+import { HALYARD, TABLE, UmbrellaPlan } from './m2second';
+import { Mission, type DropPoint, type MissionConditions, type Npc, type Objective, type Poop, type PoopTarget, type Prop } from './mission';
 import { APPROACHES, type Approach } from './scoring';
 import { AllyGull, AllyState, CHAOS_LINES, MarchState, Marcher } from './parade';
 import { Rng } from './rng';
-import { M2_STORY, bark, barks, beat, fill, guardLines, objectiveText, perch, pool, remark, toast } from './story';
+import { M2_STORY, bark, barks, beat, fill, guardLines, perch, pool, remark, secondBark, secondOf, sittingObjective, toast, type Sitting } from './story';
 import { dropStep } from './flight/drop';
 import { add, v3, type V3, type World } from './world';
 
@@ -333,11 +337,18 @@ export const RUN = {
   driftEvery: 0.5,
 } as const;
 /** What the screen says of the strike while it is to be made (Mission2.strikeKey). */
-export type StrikeKey = 'round' | 'notYet' | 'along' | 'now';
+export type StrikeKey = 'round' | 'notYet' | 'along' | 'now' | 'brolly' | 'watched';
+
+/**
+ * (sitting2) The second sitting's clock: the launch goes when the tide does. The column starts where it does so that it
+ * passes the stand four times before then (the first under the umbrella drill); she is called away from the lectern for
+ * `away` seconds in two parts after a break (22 in the first sitting: she has seen one before); and the sheet is up
+ * within `lap` seconds of the Order coming aboard, however full the radio.
+ */
+export const SECOND2 = { launch: 255, clock: '18.34', anchorN: 320, away: [7, 4] as const, lap: 21 } as const;
 
 /** File 2's words (story/m2.ts): perches, objectives and the Commandant's lines, by name. */
 const P = (id: string) => perch('m2', id);
-const O = (id: string) => objectiveText('m2', id);
 const G = (key: string) => barks('m2', 'grushkov', key);
 
 export class Mission2 extends Mission {
@@ -417,10 +428,20 @@ export class Mission2 extends Mission {
   private rankTalk = 14;
   private rankSaid = 0;
   private seed = 1967;
+  /** (sitting2) The second sitting's umbrellas, glasses and halyard; undefined in the first. */
+  again: UmbrellaPlan | undefined;
+  /** (sitting2) What lost it, if anything has. */
+  lostTo: 'tide' | 'lockdown' | undefined;
+  /** (sitting2) Times the column has come before the stand, and how many there will have been when the launch goes. */
+  passN = 0;
+  private passOf = { t: -100, n: 0 };
+  /** Hits on open umbrellas this pass. */
+  private brollyHits = 0;
 
-  constructor(world: World, seed = 1967) {
+  constructor(world: World, seed = 1967, sitting: Sitting = 1) {
     super(world, seed);
     this.seed = seed;
+    this.sitting = sitting;
     // handoff: flight. The day's wind blows over the town (flight/wind.ts).
     world.setWind(windOf(M2_CONDITIONS, seed));
   }
@@ -435,7 +456,7 @@ export class Mission2 extends Mission {
       station: this.chestOf('voronova'),
       // Out over the parade's road from the top of the stand.
       canopy: v3(paradeE(306), 306, this.world.groundAt(paradeE(306), 306) + 1),
-      pile: this.chestOf('voronova'),
+      pile: this.again ? v3(TABLE.e, TABLE.n, this.world.groundAt(TABLE.e, TABLE.n) + 0.8) : this.chestOf('voronova'),
       'dorothy:wheelhouse': this.propAt('dorothy:pot', 0.3),
     };
   }
@@ -445,6 +466,9 @@ export class Mission2 extends Mission {
     this.alarmedBeat = 'm2.alarmed';
     this.title = M2_STORY.title;
     this.parTime = 360;
+    const again = this.sitting === 2;
+    const O = (id: string) => sittingObjective('m2', id, this.sitting);
+    if (again) this.anchorN = SECOND2.anchorN;
     // (the lead, D85) The Embankment is closed for the review, and the Totnes boat does not run: since Town Jetty went
     // (it is of 1986) she lies at the Embankment's wall behind the stand at this hour (src/gull/view/river1967.ts
     // TOTNES_LANDING), her saloon between the mooring pile and the lectern.
@@ -486,9 +510,9 @@ export class Mission2 extends Mission {
     this.addProp({ id: 'lectern', kind: 'lectern', pos: v3(M2.lectern.e, M2.lectern.n, deck), yaw: -PI / 2 });
     // (samovar: the samovar is the mission's own prop, which she can carry off.)
     this.addProp({ id: 'refreshments', kind: 'refreshments', pos: v3(M2.refreshments.e, M2.refreshments.n, deck), yaw: 0, data: { samovar: false } });
-    this.samovar = this.addProp({ id: 'samovar', kind: 'samovar', pos: this.samovarHome(deck), yaw: 0, data: { carried: false, fresh: true } });
+    this.samovar = this.addProp({ id: 'samovar', kind: 'samovar', pos: this.samovarHome(deck), yaw: 0, visible: !again, data: { carried: false, fresh: true } });
     // The banner and its guy-rope (drawn by the view from `fall`, 0 hung to 1 down).
-    this.bannerProp = this.addProp({ id: 'banner', kind: 'banner', pos: v3(S.e, S.n, ground), yaw: 0, data: { deck: S.deck, peg: W.groundAt(S.e + BANNER.peg.x, S.n - BANNER.peg.z) - ground, fall: 0 } });
+    this.bannerProp = this.addProp({ id: 'banner', kind: 'banner', pos: v3(S.e, S.n, ground), yaw: 0, data: { deck: S.deck, peg: W.groundAt(S.e + BANNER.peg.x, S.n - BANNER.peg.z) - ground, fall: 0 }, visible: !again });
     this.spawnGull(v3(M2.spawn.e, M2.spawn.n, this.top(M2.spawn) + 0.35), Math.atan2(S.e - M2.spawn.e, S.n - M2.spawn.n), BOMBER_PROFILE);
     // The first sight (the Ready gate): behind and above the gull on the station roof, looking down the Embankment over
     // the band and the crowd to the stand, the column marching below it, all clear of the Ready card
@@ -566,7 +590,7 @@ export class Mission2 extends Mission {
     this.voronova = this.addGuard(v);
     v.guardedItem = this.document;
     v.distractions['tea'] = this.samovarErrand();
-    this.samovarTarget = this.addTarget({ kind: 'tea', radius: SAMOVAR.radius, pos: () => add(this.samovar.pos, v3(0, 0, SAMOVAR.top)), guard: v, active: () => this.samovar.data?.['carried'] !== true && !this.completed });
+    this.samovarTarget = this.addTarget({ kind: 'tea', radius: SAMOVAR.radius, pos: () => add(this.samovar.pos, v3(0, 0, SAMOVAR.top)), guard: v, active: () => !again && this.samovar.data?.['carried'] !== true && !this.completed });
     this.kulik = this.standSentry('kulik', 'Pte. Kulik', M2.kulik, 0, WEST);
     this.kulik.lines = { ...this.kulik.lines, ...guardLines(pool('m2', 'kulik')) };
     this.osipov = this.standSentry('osipov', 'Pte. Osipov', M2.osipov, PI, PI / 2);
@@ -606,16 +630,262 @@ export class Mission2 extends Mission {
       this.allies.push(new AllyGull(names[i]!, v3(at.e, at.n, this.top(at) + 0.25), slots[i]!, this.rng));
     });
 
-    this.addObjective('scout', O('scout'), v3(M2.voronova.e, M2.voronova.n, deck + 1.7));
-    this.addObjective('signal', O('signal'), this.roostPerch.pos, false, 'hidden');
-    this.addObjective('strike', O('strike'), () => this.runMarker(), false, 'hidden');
-    this.addObjective('document', O('document'), () => this.document.pos, false, 'hidden');
-    this.addObjective('deliver', O('deliver'), this.pot.pos, false, 'hidden');
-    this.addObjective('bun', O('bun'), undefined, true);
+    if (again) this.setUpAgain(O);
+    else {
+      this.addObjective('scout', O('scout'), v3(M2.voronova.e, M2.voronova.n, deck + 1.7));
+      this.addObjective('signal', O('signal'), this.roostPerch.pos, false, 'hidden');
+      this.addObjective('strike', O('strike'), () => this.runMarker(), false, 'hidden');
+      this.addObjective('document', O('document'), () => this.document.pos, false, 'hidden');
+      this.addObjective('deliver', O('deliver'), this.pot.pos, false, 'hidden');
+      this.addObjective('bun', O('bun'), undefined, true);
+    }
 
     // The Marshal's greatcoat: last in the list, so that anything over the parade hits the parade first.
     const gen = this.general;
     this.addTarget({ kind: 'officer', radius: 0.55, pos: () => v3(gen.pos.e, gen.pos.n, gen.pos.h + 1.45), owner: gen });
+  }
+
+  // ------------------------------------------------------------------ the second sitting (m2second.ts)
+
+  /** The table and its book, the glasses, the hitches; no lessons, and every plate at once. */
+  private setUpAgain(O: (id: string) => string): void {
+    const W = this.world;
+    const g = W.groundAt(TABLE.e, TABLE.n);
+    this.addProp({ id: 'signing', kind: 'signing_table', pos: v3(TABLE.e, TABLE.n, g), yaw: 0, solids: [{ solid: this.box(TABLE.e, TABLE.n, 0, TABLE.w / 2, TABLE.l / 2, g, g + TABLE.h), dh0: 0, dh1: TABLE.h }] });
+    const glasses = this.addItem('binoculars', v3(TABLE.e, TABLE.n + 0.12, g + TABLE.h + 0.03), 0, 'the table behind the stand');
+    this.document.locked = true;
+    // From the lectern to the south staff's halyard (drawn by the view; `slip` counts the hitches gone).
+    this.addProp({ id: 'halyard', kind: 'halyard', pos: v3(M2.lectern.e, M2.lectern.n, this.deckTop), yaw: 0, data: { slip: 0 } });
+    this.again = new UmbrellaPlan(this, glasses);
+    this.lessonsSkipped = true;
+    this.deadline = this.launch;
+    this.addObjective('scout', O('scout'), () => this[this.again!.holder ?? 'kulik'].headPosition());
+    this.addObjective('glasses', O('glasses'), () => this.again!.mark(), false, 'hidden');
+    this.addObjective('signal', O('signal'), this.roostPerch.pos, false, 'hidden');
+    this.addObjective('strike', O('strike'), () => this.runMarker(), false, 'hidden');
+    this.addObjective('document', O('document'), () => this.document.pos, false, 'hidden');
+    this.addObjective('deliver', O('deliver'), this.pot.pos, false, 'hidden');
+  }
+
+  private readonly launch = { label: 'Launch leaves', clock: SECOND2.clock, at: SECOND2.launch };
+
+  postOf(k: 'kulik' | 'osipov'): { e: number; n: number } {
+    return M2[k];
+  }
+
+  perchById(id: string): Perch {
+    return this.perches.find((p) => p.id === id)!;
+  }
+
+  /** The Wing up behind the leader, or coming round to him: what the man with the glasses is looking for. */
+  wingAloft(): boolean {
+    return this.flockOut && this.gull.isAirborne() && this.allies.some((a) => a.state === AllyState.Follow);
+  }
+
+  /** The book is signed and the glasses are not there: the garrison has met somebody, if it had not already. */
+  glassesMissed(): void {
+    this.sfx('whistle', this.osipov.headPosition(), 0);
+    if (this.alert.level === AlertLevel.Calm) this.raiseAlert('script', 10);
+  }
+
+  private tickAgain(p: UmbrellaPlan, dt: number): void {
+    if (this.completed && this.lostTo) return;
+    const inZone = this.inZone();
+    if (inZone && !this.wasInZone) this.passN++;
+    p.tick(dt);
+    const hal = this.props.find((x) => x.id === 'halyard')!.data!;
+    hal['slip'] = HALYARD.hitches - p.hitches;
+    // The glasses out of reach: the river has them, and they do not float.
+    if (p.gone && this.objectiveState('glasses') === 'active') {
+      if (p.glasses.onWater) p.glasses.consume();
+      this.completeObjective('glasses');
+      this.sayLineOnce('glasses_gone', 'm2.second.glasses_gone');
+      if (this.objectiveState('signal') === 'hidden') this.setObjective('signal', 'active');
+    }
+    const doc = this.document;
+    const v = this.voronova;
+    const there = doc.state === ItemState.Placed || doc.state === ItemState.CarriedByGuard;
+    // She is back, and the Order is still there: the hitches again, and the parade to be broken again.
+    if (doc.state === ItemState.Placed && v.atStep && this.chaosTimer < CHAOS_TIME - 3) {
+      if (p.hitches < HALYARD.hitches) {
+        p.hitches = HALYARD.hitches;
+        p.flagAt = -1;
+        doc.locked = true;
+        v.say(secondBark('m2', 'voronova', 'again'), 3.5);
+      }
+      if (this.objectiveState('document') === 'active') {
+        this.setObjective('document', 'hidden');
+        this.setObjective('strike', 'hidden');
+        this.setObjective('signal', 'active');
+        this.sayLine('m2.second.again', 0, undefined, () => this.objectiveState('signal') !== 'active');
+      }
+    }
+    // The launch goes with the tide, and she sees the Order aboard it herself.
+    this.deadline = there ? this.launch : undefined;
+    // (With the Order gone there is nothing left to take indoors, and no warning of it.)
+    this.alarmedBeat = there ? 'm2.alarmed' : undefined;
+    if (there && this.elapsed >= SECOND2.launch) this.loseIt('tide');
+  }
+
+  private loseIt(why: NonNullable<Mission2['lostTo']>): void {
+    if (this.completed || this.lostTo) return;
+    this.lostTo = why;
+    for (const o of this.objectives) if (o.state === 'active' || o.state === 'hidden') o.state = 'failed';
+    this.sayLine(why === 'tide' ? 'm2.second.compromised' : 'm2.second.indoors');
+    this.compromise(7);
+  }
+
+  protected override onAlertTop(): void {
+    if (this.again && !this.delivered && this.beak !== this.document) this.loseIt('lockdown');
+    super.onAlertTop();
+  }
+
+  /** How many times the column will have come before the stand when the launch goes, if nothing stops it. */
+  passesInAll(): number {
+    if (this.elapsed - this.passOf.t < 1) return this.passOf.n;
+    const c = { anchorN: this.anchorN, dir: this.dir, turnTimer: this.turnTimer };
+    let n = this.passN;
+    let was = this.inZone();
+    const step = 0.25;
+    for (let t = this.elapsed; t < SECOND2.launch; t += step) {
+      const mid = c.anchorN - c.dir * 1.5 * RANK;
+      const now = mid >= M2.zoneSouth && mid <= M2.zoneNorth;
+      if (now && !was) n++;
+      was = now;
+      stepColumn(c, step);
+    }
+    this.passOf = { t: this.elapsed, n };
+    return n;
+  }
+
+  /** The Adjutant has her hand on the hitches: nothing slips under it. */
+  private handOnIt(): boolean {
+    const v = this.voronova;
+    const kind = v.distractionKind();
+    return !((kind === 'chaos' || kind === 'flag') && v.state === GuardState.Distracted);
+  }
+
+  /** Within reach of the hitches, on its feet, with nothing in the bill. */
+  private atHitches(): boolean {
+    const p = this.again;
+    if (!p || !this.running || this.completed || this.beak || p.hitches <= 0 || this.gull.mode !== Mode.Ground) return false;
+    const d = this.document;
+    const g = this.gull.pos;
+    return d.state === ItemState.Placed && Math.hypot(g.e - d.pos.e, g.n - d.pos.n, g.h - d.pos.h) < HALYARD.reach;
+  }
+
+  /**
+   * One hitch. With the second the Order comes away in the bill, and what it was holding up comes down: the garrison's
+   * flag, which nobody on the Embankment may look away from until it has. (No rung for it: they are all saluting.)
+   */
+  private slipKnot(p: UmbrellaPlan): void {
+    if (this.handOnIt()) {
+      this.toast(this.words('held'), 'warn');
+      return;
+    }
+    p.hitches--;
+    this.sfx('grab', this.document.pos, -2, 0.7);
+    if (p.hitches > 0) {
+      this.toast(this.words('hitch'), 'good');
+      return;
+    }
+    p.flagAt = this.elapsed;
+    this.document.locked = false;
+    this.sfx('bonk', v3(M2_MASTS.staffs[0]!.e, M2_MASTS.staffs[0]!.n, this.deckTop + 5), -2, 0.6);
+    this.sayLineOnce('flag', 'm2.second.flag');
+    // Everybody, to the flag.
+    const staff = M2_MASTS.staffs[0]!;
+    const to = (e: number, n: number) => Math.atan2(staff.e - e, staff.n - n);
+    const t = HALYARD.fall + 1;
+    this.pose2(this.grushkov, 'salute', t);
+    this.pose2(this.general, 'salute', t);
+    for (const r of this.ranks) this.pose2(r, 'salute', t);
+    for (const g of [this.voronova, this.kulik, this.osipov]) {
+      if (g.state === GuardState.Alert) continue;
+      g.distractions['flag'] = [{ yaw: to(g.pos.e, g.pos.n), anim: 'salute', wait: t, busy: true, rapt: true, ...(g === this.voronova ? { say: secondBark('m2', 'voronova', 'flag') } : {}) }];
+      // She knows the knots when she sees them.
+      if (g === this.voronova) g.distractions['flag'].push({ yaw: to(g.pos.e, g.pos.n), anim: 'point', wait: 9, busy: true, say: secondBark('m2', 'voronova', 'untied') });
+      g.startDistraction('flag');
+    }
+    super.interact();
+  }
+
+  private words(key: string, vars: Record<string, string | number> = {}): string {
+    return fill(secondOf('m2')!.toasts![key]!, vars);
+  }
+
+  /** What the screen says of the glasses and the hitches (the second sitting), or nothing. */
+  private againPrompt(p: UmbrellaPlan): string | undefined {
+    if (this.completed || !this.running) return undefined;
+    const g = this.gull;
+    const air = g.isAirborne();
+    if (this.atHitches()) return this.handOnIt() ? this.words('hold') : this.words(p.hitches > 1 ? 'slip1' : 'slip2');
+    const it = p.glasses;
+    if (this.beak === it) {
+      if (!air) return this.words('toRiver');
+      const over = this.world.groundAt(g.pos.e, g.pos.n) < this.world.waterLevel && this.world.supportUnder(g.pos, 0.3).h <= this.world.waterLevel + 0.2;
+      return this.words(over ? 'letGo' : 'toRiverAir');
+    }
+    if (this.objectiveState('document') === 'active' && g.isPerched() && g.perch?.id === 'canopy') return this.words('offRoof');
+    if (this.objectiveState('glasses') !== 'active' || this.planStrike()) return undefined;
+    if (it.state === ItemState.Loose) return this.nearGlasses(p) ? undefined : this.words(air ? 'takeAir' : 'take');
+    const pile = this.perchById('pile');
+    if (p.unattended()) return this.nearGlasses(p) ? undefined : this.words(air ? 'takeAir' : 'take');
+    if (air) return this.words('pileAir');
+    if (g.isPerched() && g.perch === pile) {
+      if (!p.holder) return this.words('waitNext');
+      return this.words(p.looker() ? 'waitLooks' : 'waitTable', { who: this[p.holder].name });
+    }
+    return this.words('pile');
+  }
+
+  private nearGlasses(p: UmbrellaPlan): boolean {
+    return this.findGrabbable() === p.glasses;
+  }
+
+  /** The Wing is up and the strike is to be made: that comes before the glasses. */
+  private planStrike(): boolean {
+    return this.flockOut && this.objectiveState('strike') === 'active';
+  }
+
+  override currentOrder(): Objective | undefined {
+    if (this.again && this.planStrike() && !this.beak) return this.objectives.find((o) => o.id === 'strike');
+    return super.currentOrder();
+  }
+
+  override currentTarget(): V3 | undefined {
+    if (this.again && this.planStrike() && !this.beak) return this.runMarker();
+    return super.currentTarget();
+  }
+
+  /** With the Order to be fetched, {land} at it does not come down on the roof over it. */
+  override findPerch(from: V3, look: V3, maxDist: number, maxAngleDeg: number): Perch | undefined {
+    const p = super.findPerch(from, look, maxDist, maxAngleDeg);
+    return this.again && p?.id === 'canopy' && this.objectiveState('document') === 'active' ? undefined : p;
+  }
+
+  /** The Order can be stood beside while it is still made fast. */
+  override snatchPlace(from: V3): ReturnType<Mission['snatchPlace']> {
+    const d = this.document;
+    if (!this.again || !d.locked) return super.snatchPlace(from);
+    d.locked = false;
+    const at = super.snatchPlace(from);
+    d.locked = true;
+    return at;
+  }
+
+  /** The end of the run nobody is looking from, while somebody is looking from the other: +1 north, −1 south. */
+  private blindEnd(): 1 | -1 | undefined {
+    const k = this.again?.looker();
+    return k && ((-this.again!.lookDir(k)) as 1 | -1);
+  }
+
+  /** The Wing is at the end that is being looked at, beyond the man with the glasses. */
+  private atWatchedEnd(): boolean {
+    const end = this.blindEnd();
+    const k = this.again?.looker();
+    if (!end || !k) return false;
+    return (this.gull.pos.n - this[k].pos.n) * -end > -4;
   }
 
   /**
@@ -813,6 +1083,10 @@ export class Mission2 extends Mission {
     if (this.objectiveState('strike') !== 'active' && this.objectiveState('signal') !== 'active') return undefined;
     const live = this.inZone();
     const s = Math.max(1, Math.ceil(this.zoneForecast(!live)));
+    if (this.again) {
+      if (live && this.again.up) return { text: this.words('cueBrolly'), live: false };
+      return { text: this.words(live ? 'cueLive' : 'cueDue', { s, n: live ? this.passN : this.passN + 1, of: this.passesInAll() }), live };
+    }
     return { text: fill(toast('m2', live ? 'cueLive' : 'cueDue'), { s }), live };
   }
 
@@ -842,11 +1116,14 @@ export class Mission2 extends Mission {
     this.music('mission');
     this.sayLine('m2.start');
     this.sayLine('m2.start', 1, undefined, () => this.objectiveState('scout') !== 'active'); // (U-3) moot once she is tagged
+    if (this.again) this.passN = 1; // (it is before the stand already, under the drill)
+    this.wasInZone = this.again ? true : this.wasInZone;
     this.say2(this.grushkov, G('calm')[0]!);
   }
 
   protected override tick(dt: number): void {
     this.updateParade(dt);
+    if (this.again) this.tickAgain(this.again, dt);
     const inZone = this.inZone();
     // The moment: a whistle from the saluting base as the column comes between the white lines, while it matters.
     if (inZone && !this.wasInZone && (this.objectiveState('strike') === 'active' || this.objectiveState('signal') === 'active')) this.sfx('whistle', undefined, -6);
@@ -892,20 +1169,26 @@ export class Mission2 extends Mission {
         this.flockOut = false;
         for (const a of this.allies) a.breakOff(this.anchor());
       } else {
-        if (!this.passJudged) {
+        // (sitting2) On umbrellas: it is said, and it is not a pass that wants teaching.
+        const covered = this.brollyHits > 0 && this.passHits === 0;
+        if (covered) this.sayLine('m2.second.covered');
+        else if (!this.passJudged) {
           if (this.passHits === 0) this.sayLine('m2.miss');
           else this.formationHolds(false);
         }
-        this.passesMissed++;
+        this.brollyHits = 0;
+        if (!covered) this.passesMissed++;
         this.judgedAt = now;
         // (V-9) After the second pass without a strike, how; once.
-        if (this.passesMissed === STRIKE_HELP.how) this.sayLineOnce('how', 'm2.how', 0, undefined, () => this.objectiveState('strike') !== 'active');
+        if (!covered && this.passesMissed === STRIKE_HELP.how) this.sayLineOnce('how', 'm2.how', 0, undefined, () => this.objectiveState('strike') !== 'active');
         for (const a of this.allies) a.comeRound(this.anchor());
       }
     }
     this.tickRun();
-    this.tickBanner();
-    this.tickSamovar();
+    if (!this.again) {
+      this.tickBanner();
+      this.tickSamovar();
+    }
     if (this.objectiveState('bun') === 'active' && this.stats.food.some((f) => f.kind === 'bun')) this.completeObjective('bun');
     // Theft discovered: the Commandant loses what composure he had.
     if (this.voronova.discoveredTheft && !this.theftAnnounced) {
@@ -927,7 +1210,7 @@ export class Mission2 extends Mission {
       return;
     }
     const lines = beat('m2.home').lines.length;
-    const late = this.elapsed - this.deliveredAt > LAP.cap;
+    const late = this.elapsed - this.deliveredAt > (this.again ? SECOND2.lap : LAP.cap);
     if (!late && (this.radioHeld > 0 || this.teachFree() > this.elapsed + LAP.lead)) return;
     if (!late && this.lapLines < lines) this.sayLine('m2.home', this.lapLines++);
     else this.completeMission(1.5); // (ninth) 3 s before: from the Order aboard to the sheet, 23 s
@@ -1010,6 +1293,13 @@ export class Mission2 extends Mission {
       { e: S.e - 0.6, n: S.n + S.l / 2 - 1.2, speed: 1.6, yaw: -0.6, anim: 'point', wait: 13, busy: true, rapt: true, say: bark('m2', 'voronova', 'chaos') },
       { anim: 'point', yaw: -0.9, wait: 9, busy: true, say: bark('m2', 'voronova', 'chaos2') },
     ];
+    if (this.again) {
+      // (sitting2) She has seen this before, and is not gone as long.
+      const [a, b] = SECOND2.away;
+      this.voronova.distractions['chaos'][0]!.wait = a;
+      this.voronova.distractions['chaos'][1]!.wait = b;
+      if (this.objectiveState('glasses') === 'active') this.setObjective('glasses', 'done');
+    }
     this.voronova.startDistraction('chaos');
     for (const g of [this.kulik, this.osipov]) {
       g.distractions['chaos'] = [{ e: c.e + this.rng.range(-3, 3), n: c.n + this.rng.range(-4, 4), speed: 2.3, anim: 'shoo', wait: 20, busy: true, rapt: true, say: bark('m2', g.id === 'kulik' ? 'kulik' : 'osipov', 'chaos') }];
@@ -1061,6 +1351,7 @@ export class Mission2 extends Mission {
       if (this.objectiveState('strike') === 'hidden') this.setObjective('strike', 'active');
       // (W-3) Moot once the strike is made: a player who breaks the formation on the first run is not told how after it.
       const struck = () => this.objectiveState('strike') !== 'active';
+      if (this.brokenCount > 0) return true; // (sitting2) called up again: they know how it goes
       this.sayLine('m2.signalled', 0, undefined, struck);
       this.sayLine('m2.signalled', 1, undefined, struck);
     }
@@ -1166,7 +1457,7 @@ export class Mission2 extends Mission {
 
   /** Within reach of the hitch, with nothing in the bill. */
   nearHitch(): boolean {
-    if (!this.running || this.bannerDown || this.beak) return false;
+    if (!this.running || this.bannerDown || this.beak || this.again) return false;
     const k = this.hitch();
     const g = this.gull.pos;
     return Math.hypot(g.e - k.e, g.n - k.n, g.h - k.h) < BANNER.reach;
@@ -1237,11 +1528,17 @@ export class Mission2 extends Mission {
       this.slipHitch();
       return;
     }
+    if (this.again && this.atHitches()) {
+      this.slipKnot(this.again);
+      return;
+    }
     super.interact();
   }
 
   override prompt(): string {
     if (this.nearHitch()) return '{interact} Slip the clove hitch';
+    const said = this.again && this.againPrompt(this.again);
+    if (said) return said;
     // (W-3) The strike's plan, for whoever flies without the lessons (with them, the coach's `strike` shows the same).
     return this.strikeWords() ?? super.prompt();
   }
@@ -1265,7 +1562,11 @@ export class Mission2 extends Mission {
     const R = RUN;
     const off = Math.abs(g.pos.e - paradeE(g.pos.n));
     let n: number;
-    if (!g.isAirborne() || off > R.near) n = Math.abs(g.pos.n - R.north) <= Math.abs(g.pos.n - R.south) ? R.north : R.south;
+    // (sitting2) At the end that is being looked at: round behind the houses, past the man with the glasses, to the other.
+    const blind = this.again && g.isAirborne() ? this.blindEnd() : undefined;
+    if (blind && this.atWatchedEnd()) return v3(-345, this[this.again!.looker()!].pos.n + blind * 22, this.deckTop + 26);
+    if (blind && off > R.near) n = blind > 0 ? R.north : R.south;
+    else if (!g.isAirborne() || off > R.near) n = Math.abs(g.pos.n - R.north) <= Math.abs(g.pos.n - R.south) ? R.north : R.south;
     else n = Math.max(R.south, Math.min(R.north, g.pos.n + this.runDir * R.ahead));
     // The line to fly is upwind of the crown by the wind's push on a drop, so that over the marker's line the marks
     // fall on the men (0.8 m in the file's breeze from the leader's height: pointed down the crown, the Wing's two
@@ -1312,7 +1613,9 @@ export class Mission2 extends Mission {
 
   private workStrikeKey(): StrikeKey {
     const R = RUN;
+    if (this.again && this.flockOut && this.atWatchedEnd()) return 'watched';
     if (!this.flockOut || this.releaseTime >= 0 || !this.wingFormed()) return 'round';
+    if (this.again && (this.again.open > 0.1 || this.again.noticing)) return 'brolly';
     const live = this.inZone();
     if (!live) return this.chaosTimer <= 0 && this.reformTimer <= 0 && this.zoneForecast(true) < R.due ? 'along' : 'notYet';
     if (this.elapsed < this.nowUntil) return 'now';
@@ -1355,6 +1658,8 @@ export class Mission2 extends Mission {
       return !base || called ? toast('m2', 'strikeUp') : undefined;
     }
     if (key !== 'now' && super.prompt()) return undefined;
+    if (key === 'brolly') return this.words('strikeBrolly');
+    if (key === 'watched') return this.words('strikeWatched', { who: this[this.again!.looker()!].name, end: this.blindEnd()! > 0 ? 'north' : 'south' });
     return toast('m2', key === 'now' ? 'strikeNow' : key === 'along' ? 'strikeAlong' : key === 'round' ? 'strikeRound' : 'strikeNotYet');
   }
 
@@ -1376,7 +1681,7 @@ export class Mission2 extends Mission {
     const flat = Math.hypot(g.pos.e - c.e, g.pos.n - c.n);
     const formed = this.flockOut && this.wingFormed();
     if (!this.overColumn) {
-      if (g.isAirborne() && formed && this.inZone() && flat < R.over && this.elapsed - this.judgedAt > R.afterJudged) {
+      if (g.isAirborne() && formed && !(this.again && this.again.open > 0) && this.inZone() && flat < R.over && this.elapsed - this.judgedAt > R.afterJudged) {
         this.overColumn = true;
         this.overDry = this.releaseTime < 0;
       }
@@ -1485,6 +1790,12 @@ export class Mission2 extends Mission {
       this.onRanksHit(t.owner as Npc);
       return;
     }
+    if (t.kind === 'soldier' && this.again?.up) {
+      // Under an open umbrella it is weather, and it is dressed for.
+      this.brollyHits++;
+      if (this.brollyHits % 4 === 1) (t.owner as Marcher).say(secondBark('m2', 'garrison', 'dry', Math.floor(this.brollyHits / 4) % 3), 2.4);
+      return;
+    }
     if (t.kind === 'soldier') {
       (t.owner as Marcher).onHit();
       this.hitTimes.push(this.elapsed);
@@ -1493,6 +1804,17 @@ export class Mission2 extends Mission {
   }
 
   protected override onTagged(g: Guard): void {
+    if (this.again) {
+      if ((g === this.kulik || g === this.osipov) && this.objectiveState('scout') === 'active') {
+        this.completeObjective('scout');
+        if (this.objectiveState('strike') === 'hidden' && !this.again.gone) this.setObjective('glasses', 'active');
+        else if (this.objectiveState('strike') === 'hidden') this.setObjective('signal', 'active');
+        const over = () => this.objectiveState('glasses') !== 'active';
+        this.sayLine('m2.second.tagged_sentry', 0, undefined, over);
+        this.sayLine('m2.second.tagged_sentry', 1, undefined, over);
+      }
+      return;
+    }
     if (g === this.voronova && this.objectiveState('scout') === 'active') {
       this.completeObjective('scout');
       this.setObjective('signal', 'active');
@@ -1502,6 +1824,7 @@ export class Mission2 extends Mission {
   }
 
   protected override onItemGrabbed(it: Item): void {
+    if (this.again && it === this.again.glasses) this.sayLineOnce('got_glasses', 'm2.second.got_glasses', 0, undefined, () => this.again!.gone);
     if (it === this.document && this.orderTakenDuring === undefined) {
       const busy = this.voronova.distractionKind();
       this.orderTakenDuring = busy === 'banner' ? 'banner' : busy === 'tea' ? 'samovar' : this.chaosTimer > 0 ? 'chaos' : '';
@@ -1533,6 +1856,14 @@ export class Mission2 extends Mission {
 
   protected override resultLines(): [string, number][] {
     const fh = this.stats.flockHits;
+    if (this.again) {
+      return [
+        ['Formation broken before the Marshal', this.brokenCount > 0 ? 400 : 0],
+        ['The Inspection Order brought to the Dorothy May', this.delivered ? 500 : 0],
+        ['One pair of field glasses, put out of use', this.again.gone ? 100 : 0],
+        [`Bomber Wing: ${fh} hits on the parade`, fh * 15],
+      ];
+    }
     return [
       ['Formation broken before the Marshal', this.brokenCount > 0 ? 400 : 0],
       ['The Inspection Order brought to the Dorothy May', this.delivered ? 500 : 0],
@@ -1553,6 +1884,12 @@ export class Mission2 extends Mission {
 
   protected override remarks(): string[] {
     const r: string[] = [];
+    if (this.again) {
+      const own = (when: string) => secondOf('m2')!.committee.find((c) => c.when === when)!.text;
+      if (this.again.gone) r.push(own('The glasses went in the river.'));
+      if (this.brokenCount > 0 && this.again.calls === 0) r.push(own('The umbrellas were never called for.'));
+      return r;
+    }
     if (this.brokenCount > 0) {
       for (const c of M2_STORY.committee) if (c.when === 'The formation was broken.') r.push(c.text);
     }
@@ -1562,6 +1899,7 @@ export class Mission2 extends Mission {
   }
 
   override debriefText(): string {
+    if (this.again) return this.lostTo ? secondOf('m2')!.debrief.compromised! : secondOf('m2')!.debrief.standard;
     return M2_STORY.debrief.standard;
   }
 

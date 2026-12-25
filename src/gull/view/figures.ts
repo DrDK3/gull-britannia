@@ -1520,6 +1520,8 @@ export interface FigurePose {
   /** (castlefolk) So is his box file, or the telephone's handset (the looks that have one; not drawn otherwise). */
   held?: boolean;
   capOff?: boolean;
+  /** (sitting2) An umbrella in his left hand: 0 furled at the slope, 1 up over his head; undefined, none. */
+  brolly?: number;
 }
 
 /** What a person remembers between frames. */
@@ -1966,6 +1968,12 @@ export function poseFigure(pose: P, st: FigureState, f: FigurePose, look: Figure
       hand(pose, 1, 1.3, 1.4);
     }
   }
+  if (f.brolly !== undefined && !look.instrument && !f.running && anim !== 'flail') {
+    // (sitting2) The left hand at his belt with the shaft lying back over the shoulder, or before his chest with it up.
+    arm(pose, 0, mix(0.32, 0.62, f.brolly), 0.1, mix(0.3, 0.55, f.brolly));
+    fore(pose, 0, mix(1.25, 1.62, f.brolly));
+    hand(pose, 0, 0.1);
+  }
   if (look.instrument && !f.running && (anim === 'march' || anim === 'attention' || anim === 'idle' || anim === 'play')) {
     // The band plays as it marches (and holds its instruments at rest when it does not). Standing to play (File 2's
     // band, 'play'), it keeps the march's time: 112 to the minute (sound/score.ts m2), a stroke a beat.
@@ -2079,6 +2087,8 @@ export class Figure {
   private readonly state: FigureState;
   /** Where the right hand is (in the cast's frame), after `pose`: for what he carries. */
   readonly hand = new THREE.Vector3();
+  /** (sitting2) And the left. */
+  readonly handL = new THREE.Vector3();
   /** Where the cap sits and how it is turned (in the cast's frame), after `pose`: for what lands on it. */
   readonly hatMatrix = new THREE.Matrix4();
   private shown = false;
@@ -2101,6 +2111,7 @@ export class Figure {
     c.rig.solve(c.root);
     c.rig.write(c.batch.matrices, this.slot.bone);
     c.rig.point('handR', GRIP[0], GRIP[1], GRIP[2], this.hand);
+    c.rig.point('handL', -GRIP[0], GRIP[1], GRIP[2], this.handL);
     this.hatMatrix.copy(c.rig.world[I.hat]!);
     this.shown = true;
   }

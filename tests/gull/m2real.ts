@@ -83,9 +83,10 @@ export function toTheRoost(f: Flight): boolean {
 /**
  * One pass: wait (on the roost, or circling) until the column's head is about 18 m short of the stand's middle and
  * coming on, signal if the Wing is home, and fly the run down the column's line against the march, letting go on ON
- * TARGET while the column is between the lines. `aim` > 0 puts the run that far wide of the column (a missed pass).
+ * TARGET while the column is between the lines. `aim` > 0 puts the run that far wide of the column (a missed pass);
+ * (sitting2) `behind` brings it in from behind the column, with the march.
  */
-export function aPass(f: Flight, aim = 0): boolean {
+export function aPass(f: Flight, aim = 0, behind = false): boolean {
   const { m, p } = f;
   const g = p.g;
   const mid = (M2.zoneSouth + M2.zoneNorth) / 2;
@@ -117,7 +118,7 @@ export function aPass(f: Flight, aim = 0): boolean {
     if (!m.allies.every((a) => a.state === AllyState.Follow)) return fail(p, 'the Wing did not come');
     p.note('signalled');
   }
-  const flownDir = -m.dir;
+  const flownDir = behind ? m.dir : -m.dir;
   const lineAt = (n: number) => paradeE(n) + aim;
   const startN = Math.max(m.anchorN, m.anchorN - m.dir * 6) * (flownDir > 0 ? 0 : 1) + Math.min(m.anchorN, m.anchorN - m.dir * 6) * (flownDir > 0 ? 1 : 0) - flownDir * 75;
   if (g.mode !== Mode.Air && !p.takeOff()) return fail(p, 'no take-off');

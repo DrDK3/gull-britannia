@@ -143,6 +143,181 @@ const M1_SECOND: SecondSitting = {
 };
 
 /** File 3 sat again: the ebb held a second time, with nobody counting gulls and the shiny things collected in. */
+const M2_SECOND: SecondSitting = {
+  blurb: 'The Inspection again. The column has umbrellas, and somebody has been told to look up.',
+  brief:
+    'The Inspection is to be held again. Nobody could say that it had finished. No. 4 Section has been issued with umbrellas, and a strike on an umbrella is a strike on an umbrella. They go up when a sentry with field glasses sees the Wing.\n\nThere is one pair of glasses, between two sentries. The Order is tied down. The launch leaves at 18.34.',
+  orders: ['Find the sentry with the field glasses, and tag him.', 'Take the glasses from the table behind the stand, or come in where he is not looking.', 'Lead the Wing over the column with no umbrellas up.', 'Slip two hitches, and take the Order before the launch leaves.'],
+  dossier:
+    'Operative SCRUMPY,\n\n' +
+    'The Commandant has reported last time’s parade as weather. It is to be held again, with precautions against weather.\n\n' +
+    'Three things have been learned. One: No. 4 Section has been issued with umbrellas, black, civilian pattern, from the lost property at Kingswear station. The band’s are strapped on. They have been drilled in it, and will drill as you arrive. Two: the umbrellas are called for by a sentry with field glasses. The garrison has one pair. Private Kulik looks north with it and Private Osipov looks south, turn and turn about, and between turns it is signed for at a table behind the stand. For as long as it takes one man to walk away and the other to arrive, the glasses are guarded by a book.\n\n' +
+    'Three: Lieutenant Voronova has made the Order fast to the lectern with two hitches. She used the nearest rope. The nearest rope was the halyard of the garrison’s flag. I do not think anybody has told her.\n\n' +
+    'You may come in from the end nobody is looking at. You may prefer that nobody looks at all. The river is ten yards from the table, and field glasses do not float.\n\n' +
+    'The Marshal’s launch goes with the tide, at 18.34. The column will pass the stand four times before then. If the Order is still on that lectern when he leaves, it leaves with him.',
+  objectives: [
+    { id: 'scout', text: 'Find the sentry with the field glasses: tag him' },
+    { id: 'glasses', text: 'See to it that nobody calls for umbrellas: take the field glasses from the table, and lose them in the river' },
+    { id: 'strike', text: 'Lead the Wing over the column as it passes the stand, with no umbrellas up' },
+    { id: 'document', text: 'Slip the two hitches, and take the Inspection Order' },
+  ],
+  toasts: {
+    cueLive: 'COLUMN AT THE STAND · %s% s · pass %n% of %of%',
+    cueDue: 'Column at the stand in %s% s · pass %n% of %of%',
+    cueBrolly: 'COLUMN AT THE STAND · UMBRELLAS UP',
+    // The glasses: where to wait for them, when to go, and what to do with them.
+    pile: '{flap} off, and {land} at the marker: the mooring pile, behind the stand.',
+    pileAir: 'Hold {land} at the marker: the mooring pile, behind the stand.',
+    waitLooks: 'Wait. %who% has the glasses. When his turn is up he signs them in at that table.',
+    waitTable: 'Wait. %who% has the glasses in his hand, and a book to sign.',
+    waitNext: 'Wait. The next man is coming for the glasses.',
+    take: 'The glasses are lying there. {flap} off, and {land} at the marker.',
+    takeAir: 'The glasses are lying there. Hold {land} at the marker.',
+    toRiver: 'Hold {flap} to take off. The glasses go in the river.',
+    toRiverAir: 'Fly out over the river, to the marker, with the glasses.',
+    letGo: '{interact} Let the glasses go. They do not float.',
+    // The hitches.
+    offRoof: 'The Order is under this roof. {flap} off over the river, and {land} at the marker, below it.',
+    hold: 'Wait. Lt Voronova has her hand on the knots.',
+    held: 'Not under her hand',
+    slip1: '{interact} Slip the first hitch',
+    slip2: '{interact} Slip the second hitch',
+    hitch: 'One hitch gone. One to go',
+    // The strike, where it differs.
+    strikeBrolly: 'Fly on along the road, and hold your drop. The umbrellas are up.',
+    strikeWatched: 'Fly round to the %end% end, by the marker. %who% has the glasses on this one.',
+  },
+  radio: [
+    {
+      id: 'm2.second.start',
+      when: 'The player takes control on the station roof: the column under the umbrella drill.',
+      lines: [
+        say('mother', 'Bomber lead, Mother. Yes. Umbrellas. The Wing can’t break what it can’t hit. Somebody has to call for them, though.'),
+        say('mother', 'He’ll be a sentry, with field glasses. The garrison owns one pair. Find him, and hold {scout} on him.'),
+      ],
+    },
+    {
+      id: 'm2.second.tagged_sentry',
+      when: 'Either sentry tagged.',
+      lines: [
+        say('mother', 'That’s one of the two. They share the glasses. Kulik looks north, Osipov looks south, and there is a book to sign in between.'),
+        say('mother', 'The book is on a table behind the stand. So are the glasses, between turns. The mooring pile has a very good view of it.'),
+      ],
+    },
+    { id: 'm2.second.got_glasses', when: 'The field glasses in the beak.', lines: [say('mother', 'You have the glasses. Out over the river with them, and open your beak.')] },
+    {
+      id: 'm2.second.glasses_gone',
+      when: 'The glasses are in the river, or on a roof.',
+      lines: [say('mother', 'Nobody on that Embankment can tell you from a cloud now. The Wing is on the hotel roof. Signal them from there.')],
+    },
+    {
+      id: 'm2.second.umbrellas',
+      when: 'The umbrellas are called for, the first time.',
+      lines: [say('mother', 'He had you in the glasses. Under umbrellas it doesn’t count. They come down when he loses sight of you. Try the other end.', 'urgent')],
+    },
+    {
+      id: 'm2.second.covered',
+      when: 'A pass of the Wing that landed on open umbrellas.',
+      lines: [say('mother', 'All on umbrellas. Hold your drop until they are furled. The Wing is coming round.')],
+    },
+    {
+      id: 'm2.second.broken',
+      when: 'The formation breaks in front of the stand.',
+      lines: [say('mother', 'Formation broken, and she’s off. Two hitches on the Order, Scrumpy, {interact} for each. She won’t be long.', 'urgent'), say('wimbush', 'Umbrellas, dear. I had one once. It turned.', 'flavour')],
+    },
+    {
+      id: 'm2.second.flag',
+      when: 'The second hitch slipped: the Order comes away, and the garrison’s flag comes down.',
+      lines: [say('mother', 'She tied it to their flag. It’s coming down, and they are all saluting it. Go. The Dorothy May.', 'urgent')],
+    },
+    {
+      id: 'm2.second.again',
+      when: 'Voronova is back at the lectern with the Order still on it.',
+      lines: [say('mother', 'She’s back, and tying it up again. We shall want the parade broken once more. The Wing is on its roof, loaded.')],
+    },
+    { id: 'm2.second.marshal_seen', when: 'As m2.marshal_seen.', lines: [aside('mother', 'The Marshal has come back to see the end of it. He was offered an umbrella. He said he would rather not miss anything.')] },
+    { id: 'm2.second.section', when: 'As m2.section.', lines: [aside('mother', 'No. 4 Section again. The umbrellas are from the lost property at Kingswear. Two of them are Mr Widger’s.')] },
+    { id: 'm2.second.borovsky', when: 'As m2.borovsky.', lines: [aside('mother', 'Private Borovsky has his mop. He was offered an umbrella as well. He said it was a little late for him.')] },
+    { id: 'm2.second.clerk', when: 'As m2.clerk.', lines: [aside('mother', 'Mr Widger is in the crowd. He has seen his umbrella. He is writing down which.')] },
+    {
+      id: 'm2.second.delivered',
+      when: 'The Order aboard.',
+      lines: [say('mother', 'The Order is aboard. They have run their flag up again. It is upside down. Nobody likes to say. Come home, Bomber lead.')],
+    },
+    {
+      id: 'm2.second.home',
+      when: 'As m2.home.',
+      lines: [say('nelson', 'Second fleet action. Same enemy. More hats.'), say('wimbush', 'I aimed for the gaps, dear.'), say('padre', 'It falleth on the just and on the unjust. Chiefly on No. 4 Section.')],
+    },
+    {
+      id: 'm2.second.compromised',
+      when: 'The launch leaves with the Order.',
+      lines: [say('mother', 'The launch has gone, Scrumpy, and the Order with it, under the Marshal’s arm. The tide was punctual. Come home.', 'urgent')],
+    },
+    {
+      id: 'm2.second.indoors',
+      when: 'The top of the ladder with the Order not yet taken: Voronova takes it indoors.',
+      lines: [say('mother', 'She has cut the rope and taken the Order indoors under her arm. Break off, Bomber lead. Mind the flag.', 'urgent')],
+    },
+  ],
+  // What was only true of the first: the lectern as she left it, the banner, the samovar.
+  // (And where the Order goes, which the flag's own line says.)
+  silent: ['m2.got_order', 'm2.tagged_voronova', 'm2.banner_seen', 'm2.banner_down', 'm2.samovar'],
+  barks: {
+    kulik: {
+      umbrellas: ['Gulls! Umbrellas! UMBRELLAS!', 'Umbrellas! It’s them! I think it’s them!'],
+      missing: ['The book is here. The glasses… are signed for. By nobody.'],
+    },
+    osipov: {
+      umbrellas: ['My arc. Regrettably. UMBRELLAS!', 'Umbrellas up! By the drill!'],
+      missing: ['One book. No glasses. I will not be signing that.'],
+    },
+    voronova: {
+      again: ['Who untied this? Two hitches. Again. With a third in spirit.'],
+      flag: ['The flag. …Everybody. The FLAG.'],
+      untied: ['Who tied this to the flag? …I tied this to the flag.'],
+    },
+    garrison: { dry: ['Dry!', 'Dry as a file, comrades!', 'It works! It actually works!'] },
+  },
+  debrief: {
+    standard:
+      'DEBRIEF. The Inspection has now been held twice and finished neither time. The Order was made fast to the garrison’s own flag, which came down to a general salute. The Marshal held his the longest. Twelve umbrellas have been returned to the lost property at Kingswear, where nobody will admit to them. The Adjutant has asked for a second pair of field glasses. She has been sent a form, and will need glasses to read it.',
+    compromised:
+      'DEBRIEF. The launch left at 18.34 with the Marshal, the Order and the tide. It is the first thing in Dartmouth to have left on time since March. The Order was handed up to him with the rope still on it. The umbrellas were reported a complete success, and the garrison is to be issued with galoshes.',
+  },
+  intercept: {
+    id: 'm2.second.intercept',
+    heading: 'KOMMANDATURA · OFFICE OF THE ADJUTANT · THE INSPECTION, SECOND HOLDING · RECORD',
+    body: [
+      '18.30 Umbrella drill, by numbers. Satisfactory. The bass drum stayed dry.',
+      'Field glasses, one pair: signed out, Pte Kulik; signed in; signed out, nobody.',
+      'The column was broken in front of the Marshal. Umbrellas: furled, by the drill. It was not raining.',
+      'The flag of the garrison came down. All ranks saluted, including me. It took six seconds.',
+      'When we had finished saluting there was no Order. I had tied it to the flag. I record that myself, before anyone else does. Lt I. P. Voronova',
+    ],
+    footnote: 'In the Marshal’s hand: Best thing I have seen since 1945. Do it again. No. Do not.',
+    alt: [
+      {
+        when: 'The file was lost.',
+        body: [
+          '18.30 Umbrella drill, by numbers. Satisfactory. The bass drum stayed dry.',
+          'Gulls: present. I have written gulls. I have not written wind.',
+          '18.34 The Marshal’s launch left on the tide.',
+          'The Inspection Order was in my hand throughout, or tied to something I could see.',
+          'The hitches were my own idea. I record that they held. Lt I. P. Voronova',
+        ],
+        footnote: 'In the Colonel’s hand: The umbrellas were MY idea.',
+      },
+    ],
+  },
+  committee: [
+    { when: 'Always.', text: 'The Committee is asked to replace twelve umbrellas. It replies that they were not lost by the Section, but found by it.' },
+    { when: 'The glasses went in the river.', text: 'One pair of field glasses has been lost in tidal waters. The Committee asks for a receipt from the tidal waters.' },
+    { when: 'The umbrellas were never called for.', text: 'The umbrellas were not called for once. The Committee commends an operative who leaves things as he finds them.' },
+  ],
+  lost: 'The operation was lost. The operative was not. Nothing is filed, and there is another tide tomorrow.',
+};
+
 const M3_SECOND: SecondSitting = {
   blurb: 'The ebb again. Nobody counts gulls, and the list has a start.',
   brief:
@@ -498,4 +673,4 @@ const M5_SECOND: SecondSitting = {
   lost: 'The operation was lost. The operative was not. Nothing is filed, and the ferry crosses again in twenty minutes.',
 };
 
-export const SECOND: Partial<Record<FileId, SecondSitting>> = { m1: M1_SECOND, m3: M3_SECOND, m5: M5_SECOND };
+export const SECOND: Partial<Record<FileId, SecondSitting>> = { m1: M1_SECOND, m2: M2_SECOND, m3: M3_SECOND, m5: M5_SECOND };

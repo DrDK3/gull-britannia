@@ -91,7 +91,7 @@ export function Landing({ onTry, onEvent, visitor = 'desk' }: { onTry: () => voi
           You are Operative SCRUMPY, a herring gull of the Resistance. Steal a dispatch from a guard at his tea, break up a parade, rob a submarine and see the garrison off on the last ferry. Nobody suspects a gull. That is the whole plan.
         </p>
         <p>
-          There are six files, a postscript, one more to be found, second sittings of three of them, and the whole harbour to fly over with no orders at all.
+          There are six files, a postscript, one more to be found, second sittings of four of them, and the whole harbour to fly over with no orders at all.
         </p>
         {finger && tryIt}
         <section className="gb-landing-send" aria-labelledby="gb-landing-send-h">
