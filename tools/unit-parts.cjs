@@ -30,11 +30,12 @@ const HEAVY = {
   'tests/gull/strangerFinishes7a.test.ts': 209,
   'tests/gull/unseen1.test.ts': 172,
   'tests/gull/carsAndPeople.test.ts': 162,
-  'tests/gull/strangerFinishes8.test.ts': 160, // estimated from a local run, not yet a CI figure
+  'tests/gull/strangerFinishes8.test.ts': 296, // (sitting2) 25 December
   'tests/gull/strangerFinds8.test.ts': 300, // (finder) estimated: five ten-minute flights at about a minute each here
   'tests/gull/strangerFinishes34.test.ts': 159,
   'tests/gull/keptcolour.test.ts': 157,
-  'tests/gull/openings.test.ts': 175, // 151 before File 8's opening joined it
+  'tests/gull/openings.test.ts': 231, // (sitting2) 25 December
+  'tests/gull/touch.test.ts': 108, // (sitting2) 25 December
   'tests/gull/strangerFinishes1.test.ts': 149,
   'tests/gull/strangerFinishes5.test.ts': 142,
   'tests/gull/tankGun.test.ts': 134,
@@ -47,10 +48,10 @@ const HEAVY = {
   'tests/gull/trains.test.ts': 68,
   'tests/gull/strangerFinishes2.test.ts': 63,
   'tests/gull/secondStarts1.test.ts': 240, // (sitting) from the unit job of 23 December
-  'tests/gull/secondStarts2.test.ts': 190, // (sitting2) estimated from a local run
+  'tests/gull/secondStarts2.test.ts': 465, // (sitting2) from the unit job of 25 December, as are those marked so
   'tests/gull/secondStarts3.test.ts': 110, // (sitting) the same
   'tests/gull/secondStarts5.test.ts': 300, // (sitting5) estimated from a local run
-  'tests/gull/second.test.ts': 40, // (sitting) the same
+  'tests/gull/second.test.ts': 212, // (sitting2) 25 December, with File 2's sitting in it
   'tests/gull/standeasy.test.ts': 130, // (beats) estimated from a local run of 84 s
   'tests/gull/monuments.test.ts': 50,
   'tests/gull/ranging1.test.ts': 120, // (pushback) 109 s here on a busy machine

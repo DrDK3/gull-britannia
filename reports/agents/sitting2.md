@@ -203,7 +203,9 @@ Code: `src/gull/game/m2second.ts` (the plan), `m2.ts`, `story/second.ts`, `src/g
   After the merge with the lead's bake m2pilot, secondStarts2, strangerFinishes2, m2real, second, story, text and tails
   were run again: all pass.
 - The full `npm test` and the browser suites were left to CI. On commit 9bdac17, after the merge
-  with the bake, every job passed, `fold` and its graded cabinet among them. What came after is papers.
+  with the bake, every job passed, `fold` and its graded cabinet among them. The next run, with nothing changed but papers, lost
+  unit part 1 to its 20-minute limit on a slower machine. That was my weight for `secondStarts2` (190 s; CI takes 465)
+  and for `second` (40; 212): both are put right in `tools/unit-parts.cjs`, with three others that CI showed to be out.
 - Pictures, in `docs/screenshots/sitting2/`: 960×540 on Balanced (`_balanced`) and Smooth (`_performance`): the start, the
   umbrellas up, from above and furled, Osipov with the glasses, signing, the table, the view from the pile, the hitches,
   the halyard, the flag upside down; the flag falling and the briefing on Balanced; the carbon on Smooth. The cabinet at
