@@ -26,6 +26,9 @@ const VIEWS = {
   x1_garrison_post: { free: true, cam: [[-258, 424, 14], [-275, 404, 2]] },
   // Agent garrison, second sitting: the boom and the picket boat off S-197's berth, the yard's tower beyond. Not in the caps.
   x2_garrison_sandquay: { free: true, cam: [[-150, 1238, 34], [-212, 1176, 0]] },
+  // Agent ground11: the New Ground with its cars, and the stones before the gull's own feet. Not in the caps.
+  x3_new_ground: { free: true, cam: [[-262, 498, 14], [-330, 525, 3]] },
+  x4_new_ground_near: { free: true, cam: [[-340, 505, 5], [-330, 515, 3]] },
   m1_opening: { op: 'm1' },
   m2_opening: { op: 'm2' },
   // Agent parade2: down File 2's column from over the road's north end, the stand, band, companies and crowd in view.

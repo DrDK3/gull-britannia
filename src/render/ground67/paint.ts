@@ -252,7 +252,9 @@ if (uGroundBox.z > 0.0) {
         }
         flagC = mix(flagC, vec3(0.06, 0.07, 0.04), weed * 0.85);
       }
-      if (gc.a > 0.0 && midN > 0.0) {
+      // Gull Britannia: (ground11, C-9) Dartmouth's open ground is worked out beyond the mid tier too: the lanes across it
+      // (src/render/roads.ts) are, and from the air they lay on it as pale and dark bands.
+      if (gc.a > 0.0 && (midN > 0.0 || cind < 0.5)) {
         // ---- Loose ground: ash and wet patches; at Kingswear pale ash in drifts, black coal dust where the wagons were
         // tipped, and the ghosts of lifted sidings along the courses (the wharf): the old road's bed in paler ballast,
         // the sleepers' places dark across it every 0.75 m, oil black down its middle where engines stood. ----

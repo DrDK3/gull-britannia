@@ -7,6 +7,7 @@
 //   BOTH=1         with OLD, a second picture of each view with that material, <view>_old.jpg
 //   SHIMMER=1      six frames a view, the eye 0.1 m further along each time: the mean change of a pixel (0 to 255) and
 //                  the share of pixels that change by more than 24, for the town as it stands (and with OLD)
+//   AGAIN=1        a second picture a second of play later, <view>_1s.jpg; STILL=1 with the page asking for reduced motion
 //   VIEW='{"name":{...}}'  more eyes, as views.cjs has them
 // One browser: through tools/houses/run.sh.
 const fs = require('fs');
@@ -25,7 +26,7 @@ if (!out) throw new Error('an output directory');
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--headless=new'], executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium' });
-  const page = await browser.newPage({ viewport: { width: +(process.env.W || 960), height: +(process.env.H || 540) }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({ viewport: { width: +(process.env.W || 960), height: +(process.env.H || 540) }, deviceScaleFactor: 1, reducedMotion: process.env.STILL ? 'reduce' : 'no-preference' });
   await page.addInitScript((g) => localStorage.setItem('gull-britannia.graphics.v1', JSON.stringify({ preset: 'custom', cameraMotion: 0.5, ...g })), PRESETS[preset]);
   page.on('console', (m) => {
     if (/toNonIndexed|GPU stall|swiftshader/i.test(m.text())) return;
@@ -52,7 +53,9 @@ if (!out) throw new Error('an output directory');
       H.use(name);
       g.view.sun.prepareNow(g.view.scene);
     };
-    H.use = (name) => { for (const o of H.meshes) o.material = H.mats[name]; };
+    // With OLD's material the small real things (nearThings.ts) are away too: the town as it was.
+    H.near = []; g.view.scene.traverse((o) => { if (o.name === 'near-things' && o.parent?.name !== 'near-things') H.near.push(o); });
+    H.use = (name) => { for (const o of H.meshes) o.material = H.mats[name]; for (const o of H.near) o.visible = name !== 'old'; };
     H.frame = () => {
       const gl = g.view.renderer.getContext();
       const t0 = performance.now();
@@ -85,6 +88,12 @@ if (!out) throw new Error('an output directory');
     await page.evaluate(() => { const g = window.__gull.game; const wd = g.dart?.woodland; if (wd) for (let i = 0; i < 8; i++) wd.update(g.view.camera, 1e9); });
     await frames(1);
     if (!process.env.NOSHOT) await page.screenshot({ path: path.join(out, `${name}.jpg`), type: 'jpeg', quality: 84, timeout: 240000 });
+    if (process.env.AGAIN) {
+      // The same eye a second of play later (washing in the wind); STILL=1 asks the page for reduced motion.
+      await page.evaluate(() => { window.S.run(60); const c = window.H.eye; window.__gull.game.view.freeCamera(c[0], c[1]); });
+      await frames(1);
+      await page.screenshot({ path: path.join(out, `${name}_1s.jpg`), type: 'jpeg', quality: 84, timeout: 240000 });
+    }
     if (process.env.BOTH && process.env.OLD) {
       await page.evaluate(() => window.H.use('old'));
       await frames(1);
@@ -141,6 +150,7 @@ if (!out) throw new Error('an output directory');
       line += ' shimmer ' + s.map((x) => `${x[0]}: mean ${x[1]}, over 24 ${x[2]}%`).join('; ');
       await page.evaluate((n) => window.H.use(n), now);
     }
+    line += ' near ' + await page.evaluate(() => JSON.stringify(window.__gull.game.view.dart.nearThings?.drawn ?? null));
     console.log(line);
   }
   await browser.close();

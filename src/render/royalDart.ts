@@ -156,8 +156,9 @@ function materials(era1967 = false): Record<Key, THREE.MeshStandardMaterial> {
     name: tex(signTex(era1967 ? 'royal-dart-name-67' : 'royal-dart-name', 'ROYAL DART HOTEL', signFg, signBg, 512, 64), 0xffffff, navyOr, { roughness: 0.5 }),
     steel: m(0x2c3036, { roughness: 0.6 }),
     navy: m(navyOr, { roughness: era1967 ? 0.9 : 0.6 }),
-    // Gull Britannia: (the lead, O-41) the Yacht Club's keys of 1967; the hotel uses none of them.
-    varnish: m(0x9a5a2a, { roughness: 0.4 }),
+    // Gull Britannia: (the lead, O-41) the Yacht Club's keys of 1967. (ground11) The hotel's door to the Square is the
+    // first of them, in a dark green gloss (D322).
+    varnish: m(0x233d31, { roughness: 0.45 }),
     timber: m(0x7a5a3a, { roughness: 0.9 }),
     brass: m(0xb89040, { roughness: 0.35, metalness: 0.8 }),
   };
@@ -332,6 +333,35 @@ function bay(b: Builder): void {
   for (let i = 0; i < edge.length - 1; i++) wallLeft(b, 'trim', edge[i]!, edge[i + 1]!, L.canopy - 0.16, L.canopy + 0.02);
 }
 
+/**
+ * Gull Britannia: (ground11, C-18, D322) the hotel's door to the Square, and its name. The list entry (1146644) has a
+ * doorway at the right of the road front, seen from the road; it gives no door, no hood and no lettering, so the
+ * panelled door under a light, its pilasters and flat hood, the step and the painted board between the floors are
+ * guesses. Drawing only: nothing here is more than 0.14 m proud of the wall. Heights in m ODN: the pavement is at 2.98.
+ */
+export const RD_DOOR = { x: 21.4, step: 3.0, w: 1.0, h: 2.05 } as const;
+export const RD_BOARD = { x0: 14.5, x1: 19.7, h0: 5.42, h1: 6.06 } as const;
+function squareFront(b: Builder): void {
+  const { x, step, w, h } = RD_DOOR;
+  const y = REAR.y0;
+  const proud = (key: Key, cx: number, h0: number, wide: number, high: number, d: number, from = 0) => b.box(key, cx, y - from - d / 2, h0, wide, d, high);
+  const foot = step + 0.13;
+  proud('coping', x, step - 0.3, w + 0.7, 0.43, 0.14);
+  // The leaf: six panels, sunk in their stiles; a knob; a light over it.
+  proud('varnish', x, foot, w, h, 0.03);
+  for (const s of [-0.24, 0.24]) for (const [p0, p1] of [[0.16, 0.66], [0.8, 1.42], [1.54, 1.9]] as const) proud('varnish', x + s, foot + p0, 0.32, p1 - p0, 0.012, 0.03);
+  proud('brass', x - 0.41, foot + 0.98, 0.07, 0.07, 0.05, 0.03);
+  proud('glass', x, foot + h + 0.06, w, 0.34, 0.03);
+  proud('trim', x, foot + h, w, 0.06, 0.07);
+  for (const s of [-1, 1]) proud('trim', x + s * (w / 2 + 0.11), foot, 0.22, h + 0.46, 0.08);
+  proud('trim', x, foot + h + 0.4, w + 0.44, 0.2, 0.1);
+  proud('trim', x, foot + h + 0.6, w + 0.62, 0.08, 0.14);
+  // The board, its moulded edge, and the name on it.
+  const B = RD_BOARD;
+  proud('trim', (B.x0 + B.x1) / 2, B.h0 - 0.05, B.x1 - B.x0 + 0.1, B.h1 - B.h0 + 0.1, 0.05);
+  b.sign('name', [B.x0, y - 0.056], [B.x1, y - 0.056], B.h0, B.h1);
+}
+
 /** The rear range up the slope behind the main block (E: its height and windows). */
 function rearRange(b: Builder): void {
   const { x0, x1, y0, y1, eaves } = REAR;
@@ -501,6 +531,7 @@ export function buildRoyalDart(wingRing?: readonly (readonly [number, number])[]
   mainBlock(b);
   bay(b);
   rearRange(b);
+  if (era1967) squareFront(b);
   if (wingRing && wingRing.length >= 3) wing(b, wingRing);
   // The glass is shared by every window of the building; it glows at night.
   const mats = materials(era1967);

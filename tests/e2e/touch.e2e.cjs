@@ -286,8 +286,51 @@ const CHUNK = 0.2;
   s = await fly(240, (x) => x.fixed > before);
   check('a survey station is fixed in free flight', s.fixed > before, `${s.fixed} after ${s.t.toFixed(0)} s`);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/touch.png`, timeout: 300000 });
-  await page.setViewportSize({ width: 667, height: 375 });
-  await page.waitForTimeout(500);
+
+  // The tallest stack over the longest prompt, put up by hand with the picture held (the game is frozen after `fly`):
+  // the ladder, a stamp or the last words and an award, 138 characters of Mother's and a toast, over a prompt of three
+  // or four lines. On 25 December the publish stopped on "toast over prompt" in the flight above, which meets this only
+  // by chance. What would lie on the prompt gives way to it (Hud.tsx, giveWay), and is back when there is room.
+  const crowd = (top, long) =>
+    page.evaluate(
+      async ({ top, long }) => {
+        const g = window.__gull.game;
+        const M = g.messages;
+        M.clear(true);
+        g.mission.radioCleared();
+        M.radio('MOTHER', 'The Embankment is watched from the station roof, so keep to the lee of the lamp and do not, on any account, stop to eat on the way back.', 'urgent');
+        M.toast('A woman in a deckchair throws the crust of a fish paste sandwich at you, and it lands by the lamp', 'warn');
+        if (top === 'stamp') M.alert('SEEN AT THE TABLE', 'bad', 5);
+        M.setPrompt({ id: 'crowd', text: long ? 'Go: {flap} off the gutter, down to the table while his back is turned, {interact} to take the list, then away low over the water to the nest' : 'Hold {land}', kind: 'lesson', nudged: false });
+        M.step(0.05);
+        const hud = { ...g.state.hud, debrief: top === 'award', alert: top === 'stamp' ? { ...g.state.hud.alert, level: 2, name: 'Suspicious', why: 'seen at the table', progress: 0.5 } : g.state.hud.alert };
+        g.publish({ msg: M.view, hud, medal: top === 'award' ? { id: 'file.m1', cls: 1 } : undefined });
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const shown = (k) => {
+          const e = document.querySelector(`.gb-hudroot [data-hud="${k}"]`);
+          return !!e && !e.dataset.gaveWay && e.getBoundingClientRect().height > 2;
+        };
+        return { radio: shown('radio'), prompt: shown('prompt'), toast: shown('toast'), watch: shown('watch'), gone: [...document.querySelectorAll('[data-gave-way]')].map((e) => e.dataset.hud).join(' ') };
+      },
+      { top, long },
+    );
+  for (const [w, h] of [[844, 390], [667, 375]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(500);
+    for (const top of ['stamp', 'award']) {
+      const c = await crowd(top, true);
+      const a = await apart();
+      check(`at ${w}×${h}, a full stack (${top}) over a long prompt: nothing lies on it, and the radio and the prompt are whole`, a.bad.length === 0 && c.radio && c.prompt && (top !== 'stamp' || c.watch), `${a.bad.join(', ') || 'apart'}; gave way: ${c.gone || 'nothing'}`);
+    }
+    const roomy = await crowd('none', false);
+    check(`at ${w}×${h}, with room again the toast is back`, roomy.toast && roomy.radio && !roomy.gone && (await apart()).bad.length === 0, `gave way: ${roomy.gone || 'nothing'}`);
+  }
+  await page.evaluate(() => {
+    const g = window.__gull.game;
+    g.messages.clear(true);
+    g.mission.radioCleared();
+    g.publishHud(g.mission);
+  });
   const small = await still(page, apart);
   check('at 667×375 nothing lies on anything either', small.bad.length === 0, small.bad.join(', ') || small.seen.join(', '));
   await wake();

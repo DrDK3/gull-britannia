@@ -1,3 +1,4 @@
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { GameState, GullGame } from '../app/game';
 import { STAND_EASY } from '../game/coach';
 import { fmtTime } from '../game/mission';
@@ -105,6 +106,34 @@ export function Speaker({ name }: { name: string }) {
 }
 
 /**
+ * On the glass the plates at the top of the middle column and the prompt at the foot share a short screen, and a tall
+ * stack (the ladder, an alert, a line of Mother's and a toast) reached a three-line prompt: the `touch` suite caught the
+ * toast lying on it, once in several runs. The prompt is what to do now, so what would lie on it gives way, in this
+ * order and only as far as is needed: the toast, an award, the last words, the offer of a smoother picture, and last
+ * of all the stamp (on the smallest glass, 667 by 375, the ladder, a stamp and four lines of Mother's do not fit over
+ * a four-line prompt; the ladder still says the alert). The watch and the radio never give way. What gives way is put
+ * away as `.gb-sr` is (gull.css, `data-gave-way`): still there for a screen reader, in the log, and back as soon as
+ * there is room.
+ */
+const GIVES_WAY = ['toast', 'medal', 'debrief', 'smooth', 'stamp'];
+/** Clear glass kept between the stack and the prompt, px. */
+const CLEAR_PX = 4;
+
+/** Put away what would lie on the prompt (or run off the glass). Worked on the page as laid out, before it is painted. */
+function giveWay(root: HTMLElement): void {
+  const plates = [...root.querySelectorAll<HTMLElement>('.gb-col-mid [data-hud]')];
+  for (const p of plates) delete p.dataset.gaveWay;
+  if (!plates.length) return;
+  const prompt = root.querySelector<HTMLElement>('.gb-row-bottom [data-hud="prompt"]');
+  const line = (prompt ? prompt.getBoundingClientRect().top : window.innerHeight) - CLEAR_PX;
+  const foot = () => plates.reduce((b, p) => (p.dataset.gaveWay ? b : Math.max(b, p.getBoundingClientRect().bottom)), 0);
+  for (const kind of GIVES_WAY) {
+    if (foot() <= line) return;
+    for (const p of plates) if (p.dataset.hud === kind) p.dataset.gaveWay = '1';
+  }
+}
+
+/**
  * The HUD in play. Every box has a fixed slot in one grid, so no two can meet (gull.css, "the HUD"):
  *
  *   top left      the gull: beak, payload, how it looks to a guard ("just a gull"), height and speed, and the
@@ -179,6 +208,20 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
       )}
     </div>
   );
+  // On the glass, what would lie on the prompt gives way (giveWay, above): after every drawing of the HUD, and when
+  // the glass is turned or resized.
+  const root = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (touch && root.current) giveWay(root.current);
+  });
+  useEffect(() => {
+    if (!touch) return undefined;
+    const again = () => {
+      if (root.current) giveWay(root.current);
+    };
+    window.addEventListener('resize', again);
+    return () => window.removeEventListener('resize', again);
+  }, [touch]);
   const feed = m.feed.map((t) => (
     <div key={t.id} className={climax ? 'gb-sr' : `gb-plate gb-toast ${TONE_CLASS[t.tone] ?? ''}`} data-hud={climax ? undefined : 'toast'}>
       {/* A gain already written with its plus ("+10 FOOD") is its own sign. */}
@@ -188,7 +231,7 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
     </div>
   ));
   return (
-    <div className={`gb-hudroot${flying && st.print && !climax ? ' gb-printing' : ''}${climax ? ' gb-climax' : ''}`} aria-hidden={!flying}>
+    <div ref={root} className={`gb-hudroot${flying && st.print && !climax ? ' gb-printing' : ''}${climax ? ' gb-climax' : ''}`} aria-hidden={!flying}>
       <div className="gb-hudgrid">
         <div className="gb-col-left">
           {!quiet && climax && statusIn && (

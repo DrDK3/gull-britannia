@@ -13,7 +13,7 @@ import { MARKET_PLAN, marketAt } from '../../gull/game/market'; // Gull Britanni
 import { BOATHOUSE, buildBoathouse } from './boathouse'; // Gull Britannia: (waterside, O-41)
 import { WARFLEET_KILN, WARFLEET_MODELLED, buildWarfleetKiln } from './warfleet'; // Gull Britannia: (landmarks4)
 import { GEORGE, buildGeorge } from './george'; // Gull Britannia: (market) the George & Dragon
-import { buildLychgate, buildMemorial, buildMilepost, buildPetroxShaft, buildSavioursShaft, buildTrough } from './monuments'; // Gull Britannia: (the lead, O-11)
+import { buildLychgate, buildMemorial, buildMilepost, buildPetroxShaft, buildSavioursApron, buildSavioursShaft, buildTrough } from './monuments'; // Gull Britannia: (the lead, O-11)
 import { buildKingswearWalls } from './kingswearWalls'; // Gull Britannia: (kingswear7, O-83)
 import { LAMP_GLASS, innBoard, type StoreyLines } from './kingswearYard';
 import { buildCherub, buildInnBoards, buildSevenStars } from './oldtown'; // Gull Britannia: (oldtown)
@@ -180,6 +180,8 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
   if (byId.has('st-saviours')) {
     buildSavioursShaft(kit, input.ground);
     modelled.push('st-saviours-shaft');
+    buildSavioursApron(kit, input.ground); // Gull Britannia: (ground11, C-11)
+    modelled.push('st-saviours-apron');
   }
   if (byId.has('st-petrox')) {
     buildPetroxShaft(kit, input.ground);
