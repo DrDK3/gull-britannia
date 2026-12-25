@@ -84,7 +84,11 @@ const click = (page, text) => page.click(`button:has-text("${text}")`, { timeout
   await click(page, 'File 1');
   check('File 1 opens the dossier', await waitScreen(page, 'briefing'));
   await click(page, 'Begin operation');
-  check('Begin operation shows the scene at the Ready gate', await waitGate(page, 'ready'));
+  // (the lead, 25 December 2026) A file's first frame after this click took 1.7 s on one CI machine and over 20 s on
+  // the next, on the same commit (a machine whose every step was half as slow again, and then some): the gate was
+  // there for the checks that follow, seconds after this one gave up, and the publish failed on it. What a player waits for is held by
+  // the counts above, not by this wait.
+  check('Begin operation shows the scene at the Ready gate', await waitGate(page, 'ready', 60000));
   const t0 = await state(page);
   check('the day is Saturday 3 June 1967, 13.20 BST', new Date(t0.epoch).toISOString().startsWith('1967-06-03T12:20'), new Date(t0.epoch).toISOString());
   await page.waitForTimeout(1500);
