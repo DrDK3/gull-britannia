@@ -1036,6 +1036,41 @@ body,
   border-top: 2px solid var(--ink);
 }
 
+/*
+ * The last carbon (LastCarbon.tsx; review 11, C-8), on the same paper: a name is longer than a particular's label, so
+ * its column is wider; the grade beside a file's number is not shouted; and the clerk signs at the foot, on the right.
+ * Its button on the title is in the line that says the campaign is complete, and no taller than the line (the title
+ * has no row to spare at 960×540: B-24), with 24 px of height to press.
+ */
+.gb-carbon .gb-form-lines > div {
+  grid-template-columns: 12.5em 1fr;
+}
+
+.gb-carbon .gb-carbon-grade {
+  text-transform: none;
+  font-weight: 700;
+}
+
+.gb-carbon .gb-carbon-foot {
+  margin-top: 16px;
+  text-align: right;
+  font-style: italic;
+}
+
+.gb-card .gb-complete > button.gb-carbon-open {
+  min-height: 24px;
+  padding: 1px 10px;
+  font-size: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .gb-carbon .gb-form-lines > div {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 560px) {
   .gb-form-particulars > div,
   .gb-form-lines > div {

@@ -10,6 +10,8 @@ import { useDialog } from './dialog';
 import { Credits } from './Credits';
 import { EndOfFile, Form7G } from './EndOfFile';
 import { Hud, Speaker } from './Hud';
+import { CARBON_OPEN } from '../game/story/lastCarbon';
+import { LastCarbon } from './LastCarbon';
 import { Logbook, LogbookBody, MemoCard } from './Logbook';
 import { MedalCaseBody, MedalCaseSheet } from './MedalCase';
 import { MEDALS, heldCount } from '../game/medals';
@@ -143,7 +145,7 @@ function ErrorCard({ st }: { st: GameState }) {
 }
 
 function Title({ game, st }: { game: GullGame; st: GameState }) {
-  type View = 'menu' | 'weather' | 'settings' | 'controls' | 'credits' | 'personnel' | 'logbook' | 'medals';
+  type View = 'menu' | 'weather' | 'settings' | 'controls' | 'credits' | 'personnel' | 'logbook' | 'medals' | 'carbon';
   const [view, setViewNow] = useState<View>('menu');
   // (medals, O-64) The page the menu came back from: its button takes the focus again, not File 1's.
   const [back, setBack] = useState<View | null>(null);
@@ -217,6 +219,7 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
   if (view === 'personnel') return <Form7G st={st} onClose={() => setView('menu')} />;
   if (view === 'logbook') return <Logbook st={st} onClose={() => setView('menu')} />;
   if (view === 'medals') return <MedalCaseSheet st={st} onClose={() => setView('menu')} />;
+  if (view === 'carbon') return <LastCarbon st={st} onClose={() => setView('menu')} />;
   return (
     // A new view is a new card, so that the focus moves into it (to its data-autofocus control).
     <Card key={view} label="Gull Britannia" className="gb-menu" overlay="gb-title" adjust={view === 'settings'} onClose={view === 'menu' ? undefined : () => setView('menu')}>
@@ -232,7 +235,11 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
           {/* Beside the files, not above them, on a short wide screen (gull.css): with the postscript listed, the seventh file was under the fold at 960×540. */}
           {done.includes('m6') && (
             <p className="gb-fine gb-complete" data-campaign-complete>
-              The campaign is complete. Section G was dissolved at ten o’clock, by minute. The gull was not consulted, and is still here.
+              The campaign is complete. Section G was dissolved at ten o’clock, by minute. The gull was not consulted, and is still here.{' '}
+              {/* (review 11, C-8) The one sheet that gathers the whole, and says what is left to find. */}
+              <button className="gb-carbon-open" data-last-carbon-open onClick={() => setView('carbon')} data-autofocus={backTo('carbon')}>
+                {CARBON_OPEN}
+              </button>
             </p>
           )}
           <div className="gb-menu-files">
