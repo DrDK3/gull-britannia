@@ -18,8 +18,9 @@ an undated block on the Dartmouth side is `inferred` or `guessed` for that reaso
 
 **How to read a row.** *Where* is metres east and north in the game's frame, `k` the building's number. *Kind*: `drawing`
 (no bake), `solid` (a bake), `words` (a board: `docs/signs.md`). *Sure*: `read` (a source says it), `inferred` (two
-sources, or an outline), `guessed`. *Seen*: `file (n)`  `entry` for these houses; a line may still give storeys, eaves and walling. Shops and numbers are not to
-change. "By rule" is `facadeFor` with the data's heights.
+sources, or an outline), `guessed`. *Seen*: `file (n)` on a file's route,
+`waterfront`, `street`, `far`. A line in `listed.ts` may be given to a house that is not on the list. Shops and numbers are
+not to change. "By rule" is `facadeFor` with the data's heights.
 
 **The biggest thing found.** The houses nobody listed are too low. The data gives most of them 6.9 m from base to top,
 which is a default and not a measurement, and on these slopes that leaves the eaves 3 to 4.5 m over the pavement: one row
