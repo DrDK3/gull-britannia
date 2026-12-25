@@ -18,7 +18,8 @@ import { buildKingswearWalls } from './kingswearWalls'; // Gull Britannia: (king
 import { LAMP_GLASS, innBoard, type StoreyLines } from './kingswearYard';
 import { buildCherub, buildInnBoards, buildSevenStars } from './oldtown'; // Gull Britannia: (oldtown)
 import { STEAM_PACKET, buildInnSigns, houseFront, type InnSignPlaced, type TerraceHouse } from './inns'; // Gull Britannia: (the lead, O-69, O-84)
-import { CHERUB, INN_BOARDS, OLDTOWN_MODELLED, SEVEN_STARS } from './oldtownPlan'; // Gull Britannia: (oldtown)
+import { CHERUB, INN_BOARDS, OLDTOWN_MODELLED, POST_OFFICE, SEVEN_STARS } from './oldtownPlan'; // Gull Britannia: (oldtown)
+import { postOfficeBoard } from './oldHouses'; // Gull Britannia: (the lead, O-104)
 import { HALL_ROW, hallSigns } from './kingswearHall'; // Gull Britannia: (hall)
 import { STYLE, buildSigns, type Placed, type SignSpec } from './signs';
 import { STATION_DIMS } from '../station'; // Gull Britannia: (the lead, O-23)
@@ -227,6 +228,9 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
     buildCherub(kit, cb, input.ground, signs);
     modelled.push(CHERUB.id);
   }
+  // Gull Britannia: (the lead, O-104) the Old Post Office says what it is (./oldHouses.ts; the record's R-24).
+  const po = byId.get('old-post-office');
+  if (po) postOfficeBoard(kit, ccw(po.r), POST_OFFICE, signs);
   // Gull Britannia: (landmarks3) Dartmouth Castle's gun tower (./castle.ts, docs/1967/castle.md), and the Ministry's
   // notice by the path up to it (wording A: the Ministry of Public Building and Works had the castle from 1962).
   let castle: CastleStats | undefined;

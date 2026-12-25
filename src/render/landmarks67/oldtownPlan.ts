@@ -23,7 +23,7 @@ const TUDOR = { datum: 7.0, storey: 2.8, eaves: 15.4, top: 18.2 } as const;
 const SHAMBLES = { datum: 6.6, storey: 2.8, eaves: 15.0, top: 17.4 } as const;
 const AGINCOURT = { datum: 3.4, storey: 2.8, eaves: 11.8, top: 15.0 } as const;
 const MANSION = { datum: 3.0, storey: 3.0, eaves: 12.0, top: 14.4 } as const;
-const POST_OFFICE = { datum: 2.9, storey: 3.0, eaves: 11.9, top: 14.9 } as const;
+export const POST_OFFICE = { datum: 2.9, storey: 3.0, eaves: 11.9, top: 14.9 } as const;
 
 /** The Seven Stars, 8 Smith Street: the data's footprint (counter-clockwise from the south-east corner). */
 export const SEVEN_STARS = {

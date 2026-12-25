@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { facingDir, type Kit } from '../landmarks';
 import { Front } from './front';
+import type { Placed } from './signs';
 
 /**
  * Gull Britannia (the lead, O-11): the fronts of the old houses that keep the town's builder for their walls and roofs
@@ -317,4 +318,33 @@ export function oldPostOfficeFront(kit: Kit, ring: Ring, lv: FrontLevels): void 
   const side = new THREE.Shape([new THREE.Vector2(-SL / 2, 0), new THREE.Vector2(SL / 2, 0), new THREE.Vector2(SL / 2, lv.eaves - f0 + 0.8), new THREE.Vector2(0, lv.top - f0 + 0.8), new THREE.Vector2(-SL / 2, lv.eaves - f0 + 0.8)]);
   K.add(new THREE.ShapeGeometry(side), S.m(SL / 2, f0 - 0.8, 0.03), RENDER);
   for (const f of [0.35, 0.68]) sash(K, S, SL * f, f1 + 0.7, 1.5, 2.0, 2, 2, { head: 'hood' });
+}
+
+/** Gull Britannia: (the lead, O-104) the Old Post Office's board: its words, its field (m) and its foot over the street's level. */
+export const POST_OFFICE_BOARD = { text: 'POST OFFICE', w: 2.6, h: 0.34, foot: 3.07 } as const;
+
+/**
+ * Gull Britannia: (the lead, O-104; docs/1967/buildings-record.md R-24) the house was built as the town's post office
+ * and no source has it closed by June 1967 (inferred, not read: decision D346), so it says what it is: a red board
+ * with cream letters between the heads of the ground floor and the first floor's string, clear of the keystones, and
+ * a posting box let into the wall between the doorway and the first window. No crown, no cypher and no mark of the
+ * real service (CLAUDE.md rule 3). Drawing only, and flat pieces but for the box's body: the landmarks' triangles are
+ * ten under their cap (tests/gull/landmarks67.test.ts).
+ */
+export function postOfficeBoard(kit: Kit, ring: Ring, lv: FrontLevels, signs: Placed[]): void {
+  const [a, b] = facingDir(ring, 90, 40);
+  const F = new Front(a, b);
+  const K = kit.thin;
+  const L = F.length;
+  const f0 = lv.datum;
+  const B = POST_OFFICE_BOARD;
+  const RED = 0xa3271f;
+  flat(K, F, L / 2, f0 + B.foot, 0.085, B.w + 0.12, B.h + 0.08, 0x6f1a15);
+  signs.push({ spec: { lines: [{ text: B.text, size: 1, font: 'serif' }], fg: '#f3e9c6', bg: '#a3271f', edge: true, w: B.w, h: B.h }, m: F.m(L / 2, f0 + B.foot + (B.h + 0.08) / 2, 0.087) });
+  // The posting box: its plate, the mouth under a hood, and the white card of the collections (no letters at this size).
+  const u = L * 0.25;
+  F.box(K, u, f0 + 0.86, 0.06, 0.42, 0.62, 0.05, RED);
+  flat(K, F, u, f0 + 1.285, 0.088, 0.3, 0.05, 0x6f1a15);
+  flat(K, F, u, f0 + 1.24, 0.088, 0.24, 0.035, 0x120d0b);
+  flat(K, F, u, f0 + 0.98, 0.088, 0.2, 0.14, 0xe9e4d4);
 }
