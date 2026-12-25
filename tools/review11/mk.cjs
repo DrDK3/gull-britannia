@@ -64,7 +64,7 @@ P.pw = [...free, ...walk(['butterwalk', 'bayards', 'kwfore'], 'smooth')];
 const steps10 = Object.values(P10).flat();
 const old = (...names) => names.map((n) => steps10.find((s) => s.shot === n) ?? (() => { throw new Error('no such old picture: ' + n); })());
 const handsOf10 = steps10.filter((s) => /^Object\.assign\(window\.S/.test(s.eval || '') && s.eval !== cams).filter((s, i, a) => a.findIndex((q) => q.eval === s.eval) === i);
-const open = (id) => [{ eval: `S.open('${id}'); S.run(120); 1`, wait: 3000 }];
+const openFile = (id) => [{ eval: `S.open('${id}'); S.run(120); 1`, wait: 3000 }];
 // A vehicle of the traffic, from in front and to one side; a thing of the street's furniture by its name; a carriage's inside.
 const near = `Object.assign(window.S, {
   car(kind, ahead = 5, side = 3, up = 1.6) { const m = S.g.mission.world.movers.all.filter((x) => x.active && JSON.stringify([x.id, x.kind]).includes(kind)); const p = m[0]; return p ? [S.by(p.pose, p.pose.yaw || 0, ahead, side, up, 0.8), p.id, m.length] : [...new Set(S.g.mission.world.movers.all.map((x) => x.id.replace(/[0-9]+/g, '#')))].join(' '); },
@@ -84,9 +84,9 @@ P.t2 = [
 ];
 P.t3 = [
   { eval: helper }, { eval: cams }, ...handsOf10,
-  ...open('m1'), ...old('m01_dorothy_bow_file1', 'm02_table_file1'),
-  ...open('m3'), ...open('m5'), ...old('m04b_file5_after_file3', 'm04d_staff_car_other_side'),
-  ...open('m7'), ...old('m05_whaler_file7', 'm06_lighter_file7'),
+  ...openFile('m1'), ...old('m01_dorothy_bow_file1', 'm02_table_file1'),
+  ...openFile('m3'), ...openFile('m5'), ...old('m04b_file5_after_file3', 'm04d_staff_car_other_side'),
+  ...openFile('m7'), ...old('m05_whaler_file7', 'm06_lighter_file7'),
 ];
 // e. The cabinet over a week: with one file closed, with five (the tenth review's B-24), with six, with everything.
 const title = "new Promise((r) => { const i = setInterval(() => { if (window.__gull?.game.state.screen === 'title') { clearInterval(i); setTimeout(() => r('title'), 3000); } }, 200); })";

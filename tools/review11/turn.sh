@@ -9,8 +9,7 @@ for _ in $(seq 1 40); do
   q=0
   until [ "$q" -ge 6 ]; do
     if [ -z "$(pgrep -x 'chrome|headless_shell')" ]; then q=$((q + 1)); else q=0; fi
-    sleep 3
-    [ "$q" -eq 6 ] && sleep $((RANDOM % 7)) && [ -n "$(pgrep -x 'chrome|headless_shell')" ] && q=0
+    [ "$q" -lt 6 ] && sleep 3
   done
   echo "start $(date +%T) $*" | cut -c1-160
   setsid "$@" > "$log" 2>&1 &
