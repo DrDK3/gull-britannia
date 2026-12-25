@@ -257,10 +257,21 @@ const PEOPLE_RANGE = 320;
 /** (O-105) Tossed food's glint goes out when the gull is this near it on the plan (m): found. */
 const TOSSED_FOUND_M = 1.5;
 /**
- * (O-105) The shade under tossed food: a soft dark round on the ground, so that pale food on pale paving has an edge.
- * `r` is its radius at life size (the scatter is 0.2 to 0.42 m across); it grows with the food.
+ * (O-105) The shade under tossed food: a soft dark round on the ground, darkest in the middle and nothing at its rim,
+ * so that pale food on pale paving has an edge and nobody takes it for a manhole. `r` is its radius at life size (the
+ * scatter is 0.2 to 0.42 m across); it grows with the food.
  */
-const TOSSED_SHADE = { r: 0.27, lift: 0.008, opacity: 0.3 } as const;
+const TOSSED_SHADE = { r: 0.36, lift: 0.008, opacity: 0.5 } as const;
+/** The shade's round: black, whole at its middle and clear at its rim (a vertex colour with an alpha). */
+function shadeRound(): THREE.BufferGeometry {
+  const g = new THREE.CircleGeometry(TOSSED_SHADE.r, 20).rotateX(-Math.PI / 2);
+  const n = g.attributes['position']!.count;
+  const c = new Float32Array(n * 4);
+  // The first vertex of a circle is its centre.
+  c[3] = 1;
+  g.setAttribute('color', new THREE.BufferAttribute(c, 4));
+  return g;
+}
 /** Splats that people are wearing at once (three blobs each); the oldest goes when another lands. */
 const WORN_SPLATS = 24;
 /** Scratch for posing people: one object, rewritten for each. */
@@ -1023,14 +1034,14 @@ export class MissionView {
     // The operation's own things glint; so does the friend's mackerel, which an order points at (m1.ts).
     // (O-105) And food a townsperson tossed, smaller and white: it is for the gull, and was not seen.
     if (it.isMission || it.kind === 'mackerel' || it.tossed) {
-      glint = new THREE.Mesh(new THREE.OctahedronGeometry(it.tossed ? 0.06 : 0.07), new THREE.MeshBasicMaterial({ color: it.tossed ? 0xffffff : 0xfff0a0, transparent: true, opacity: it.tossed ? 0.92 : 0.85 }));
+      glint = new THREE.Mesh(new THREE.OctahedronGeometry(it.tossed ? 0.042 : 0.07), new THREE.MeshBasicMaterial({ color: it.tossed ? 0xffffff : 0xfff0a0, transparent: true, opacity: it.tossed ? 0.92 : 0.85 }));
       this.group.add(glint);
     }
     let shade: THREE.Mesh | undefined;
     if (it.tossed) {
       shade = new THREE.Mesh(
-        new THREE.CircleGeometry(TOSSED_SHADE.r, 20).rotateX(-Math.PI / 2),
-        new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: TOSSED_SHADE.opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+        shadeRound(),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: TOSSED_SHADE.opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
       );
       shade.name = 'shade:' + it.kind;
       this.group.add(shade);
