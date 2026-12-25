@@ -4,6 +4,7 @@
 //   SWAP=<js>      a facade material bundled by tools/houses/swap.cjs, put on the built town before the pictures
 //   OLD=<js> TIME=n   time n frames a view of the town as it stands and n with OLD's material, turn about, and print the
 //                  means (ms), each frame waited for by reading a pixel back; NOSHOT=1 to take no pictures
+//   BOTH=1         with OLD, a second picture of each view with that material, <view>_old.jpg
 //   SHIMMER=1      six frames a view, the eye 0.1 m further along each time: the mean change of a pixel (0 to 255) and
 //                  the share of pixels that change by more than 24, for the town as it stands (and with OLD)
 //   VIEW='{"name":{...}}'  more eyes, as views.cjs has them
@@ -84,6 +85,12 @@ if (!out) throw new Error('an output directory');
     await page.evaluate(() => { const g = window.__gull.game; const wd = g.dart?.woodland; if (wd) for (let i = 0; i < 8; i++) wd.update(g.view.camera, 1e9); });
     await frames(1);
     if (!process.env.NOSHOT) await page.screenshot({ path: path.join(out, `${name}.jpg`), type: 'jpeg', quality: 84, timeout: 240000 });
+    if (process.env.BOTH && process.env.OLD) {
+      await page.evaluate(() => window.H.use('old'));
+      await frames(1);
+      await page.screenshot({ path: path.join(out, `${name}_old.jpg`), type: 'jpeg', quality: 84, timeout: 240000 });
+      await page.evaluate((n) => window.H.use(n), now);
+    }
     let line = name.padEnd(20);
     if (process.env.TIME) {
       const t = await page.evaluate(([k, cur, old]) => {

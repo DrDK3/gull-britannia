@@ -2,6 +2,8 @@
 // looking at `b`; air: 25 m over it; cam: a free eye. sun: 'day' (free flight's opening sky), 'eve' (File 4's), 'night'.
 const V = {
   foss: { road: [[-441, 418], [-449, 500]] },
+  wall_near: { cam: [[-441, 418, 8], [-452, 427, 8]] },
+  roof_near: { cam: [[-436, 440, 24], [-452, 455, 14]] },
   foss_air: { air: [[-436, 400], [-450, 490]] },
   victoria: { road: [[-470, 398], [-560, 370]] },
   victoria_air: { air: [[-455, 405], [-560, 368]] },
