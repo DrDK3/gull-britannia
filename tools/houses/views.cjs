@@ -22,6 +22,40 @@ const V = {
   far_300: { cam: [[-120, 200, 300], [-480, 420, 10]] },
   college: { cam: [[-560, 960, 52], [-640, 1000, 42]] },
   custom_houses: { road: [[-335, 118], [-352, 140]] },
+  // The second sitting's (agent houses2): the three fronts, from the pavement where the review stood and square on.
+  castle_walk: { road: [[-352, 392], [-373, 388]] },
+  castle_front: { cam: [[-348.8, 396.6, 5.5], [-362.5, 393.6, 6]] },
+  castle_door: { cam: [[-358, 396.2, 4], [-362.7, 394.7, 3.9]] },
+  butter_walk: { road: [[-360, 418], [-392, 411.5]] },
+  butter_front: { cam: [[-382.6, 410.4, 3.9], [-384.2, 418.4, 4.2]] },
+  butter_near: { cam: [[-386.2, 414.2, 3.7], [-388.8, 419.4, 3.1]] },
+  market_walk: { road: [[-474, 379], [-484, 392]] },
+  market_front: { road: [[-481, 379], [-485, 391]] },
+  // Its small real things: from about 6 m, the same from the chase camera's height on the pavement, and from the air.
+  small_door: { cam: [[-620.5, 277.5, 17.8], [-624.4, 281.7, 17.2]] },
+  small_door2: { cam: [[-613.8, 337.5, 3.3], [-615.5, 332, 3.2]] },
+  small_door_walk: { cam: [[-617.5, 272.5, 18.4], [-626, 282, 17]] },
+  small_door_air: { air: [[-612, 262], [-628, 284]] },
+  small_rail: { cam: [[-632.5, 356.9, 3.3], [-629.5, 361.8, 2.4]] },
+  small_rail_walk: { road: [[-622, 336], [-633, 366]] },
+  small_rail_air: { air: [[-636, 345], [-629.5, 361.8]] },
+  small_yard_air: { air: [[-418, 572], [-426.3, 555]] },
+  small_soil_air: { air: [[-494, 452], [-510.5, 459.2]] },
+  small_yard: { cam: [[-424.1, 560.3, 5.9], [-426.3, 555, 4.4]] },
+  small_soil: { cam: [[-505.1, 457.5, 5.3], [-510.5, 459.2, 6.7]] },
+  small_wash: { cam: [[-424.1, 560.3, 8.6], [-426.3, 555.6, 4]] },
+  small_wash2: { cam: [[-390.8, 306.8, 10.6], [-397.7, 310.4, 9.5]] },
+  // What the first sitting left unseen near to, in a raking sun: a gable's peak light, a landing's windows, a larder's light,
+  // a soil stack, a gable end with its breast and whatever was blocked.
+  left_peak: { cam: [[-438.9, 113.1, 43.4], [-443.8, 117.1, 43]], sun: [28, 97] },
+  left_landing: { cam: [[-463, 135.4, 44], [-469.2, 130.9, 43.8]], sun: [28, 22] },
+  left_larder2: { cam: [[-513.3, 123, 65], [-517.8, 118.5, 64.4]], sun: [28, 13] },
+  left_gable: { cam: [[-503, 87, 70], [-513.5, 92.8, 69.4]], sun: [28, 103] },
+  // Where File 1 plays: the Custom House with the sentry's table, and Nos 5 and 6, from a chase camera's height.
+  cove_table: { road: [[-310.5, 62], [-318, 57.5]] },
+  cove_five: { road: [[-307, 46], [-313, 40]] },
+  shop_glass: { cam: [[-437.5, 421.8, 4.1], [-432.5, 426.2, 3.7]] },
+  market_air: { air: [[-478, 372], [-494, 402]] },
 };
 const EVE = ['foss', 'foss_air', 'victoria', 'victoria_air', 'higher', 'higher_air', 'clarence', 'clarence_air', 'newcomen', 'southtown', 'roofs_low', 'river'];
 for (const k of EVE) V[`${k}_eve`] = { ...V[k], sun: 'eve' };

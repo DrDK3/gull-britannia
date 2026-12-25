@@ -19,6 +19,8 @@ import { TRADE_LIST } from './shops';
 
 export const GOODS_COLS = 4;
 export const GOODS_ROWS = 8;
+/** Gull Britannia: (houses2) the share of a tile, from its foot, that is the display's bed: the shader lays it down as the window's floor. */
+export const GOODS_BED = 0.1;
 /** Tiles after the trades': a second display for the commonest trades, then the veiled glass of a bar. */
 export const GOODS_EXTRA = { grocerThin: 25, bakerAlt: 26, greengrocerAlt: 27, newsAlt: 28, butcherAlt: 29, chemistAlt: 30, veiled: 31 } as const;
 /** For each trade (index = trade − 1), the tile of its second display (or its own). */

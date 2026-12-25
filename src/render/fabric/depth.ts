@@ -27,7 +27,9 @@ export const DEPTH = {
   shopCornice: 0.24,
   shopDoorway: 0.7,
   /** The goods behind a shop's glass, and a curtain behind a sash. */
-  goods: 0.3,
+  goods: 0.4,
+  /** The shop's own back wall, seen between the goods. */
+  shop: 1.6,
   curtain: 0.09,
 } as const;
 

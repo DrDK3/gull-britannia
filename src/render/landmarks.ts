@@ -1057,7 +1057,9 @@ export function prism(front: [number, number, number][], back: [number, number, 
 
 /** Accumulates coloured, flat-shaded geometry in Three.js space (x = e, y = up, z = -n). */
 /** Gull Britannia: (groundeye) what a kit's face is made of: plain paint, a church's rubble, or a platform's paving. */
-export const KIT_FACE = { plain: 0, rubble: 1, paving: 2, /** Gull Britannia: (kingswear7) a garden wall's old brick. */ brick: 3, /** Gull Britannia: (ground10) a retaining wall's squared stone: the rubble at 2.2 times its size, which reads twice as far off. */ block: 4 } as const;
+export const KIT_FACE = { plain: 0, rubble: 1, paving: 2, /** Gull Britannia: (kingswear7) a garden wall's old brick. */ brick: 3, /** Gull Britannia: (ground10) a retaining wall's squared stone: the rubble at 2.2 times its size, which reads twice as far off. */ block: 4, /** Gull Britannia: (houses2) slate, on a roof or hung on a wall, in courses. */ slate: 5 } as const;
+/** Gull Britannia: (houses2) the colours a landmark's kit draws slate in: they take its courses whatever surface the builder has named for its walls. */
+const SLATE_HEX: ReadonlySet<number> = new Set([0x4a4743, 0x41454b, 0x5d6268]);
 
 /** Gull Britannia: (groundeye) the kit's named surfaces, drawn in its colours by place (ground67/grain.ts). Drawing only. */
 function kitFaces(mat: THREE.MeshStandardMaterial): void {
@@ -1093,6 +1095,29 @@ function kitFaces(mat: THREE.MeshStandardMaterial): void {
           if (vFaceK > 0.5 && vFaceK < 1.5) {
             float kh;
             if (abs(kn.y) < 0.7) diffuseColor.rgb = rubbleWall(kp, kfw, diffuseColor.rgb, kh);
+          } else if (vFaceK > 4.5) {
+            // Gull Britannia: (houses2) slates in courses, as the town's roofs have them (fabric/roofs.ts): each course's
+            // tail throws a line of shade on the next, each slate its own tone, rain-streaks down the slope, all fading to
+            // their means by the pixel. A level face (a lead flat, a slab's top) keeps its colour.
+            float sinS = length(kn.xz);
+            if (sinS > 0.2) {
+              vec2 sp = vec2(kp.x, kp.y / sinS);
+              vec2 sf = vec2(kfw.x, kfw.y / sinS);
+              float sr = sp.y / 0.2;
+              float srow = floor(sr);
+              float sx = sp.x / 0.27 + 0.5 * mod(srow, 2.0) + 0.12 * (kHash(vec2(srow, 5.0)) - 0.5);
+              float kX = 1.0 - smoothstep(0.25, 0.6, sf.x / 0.27);
+              float kY = 1.0 - smoothstep(0.3, 0.7, sf.y / 0.2);
+              float t = mix(0.5, kHash(vec2(floor(sx), srow)), kX * kY);
+              float worn = kNoise(sp * vec2(0.45, 0.2) + 5.0);
+              vec3 sl = diffuseColor.rgb * (0.8 + 0.34 * t) * (0.84 + 0.32 * worn);
+              sl = mix(sl, sl * vec3(1.08, 0.97, 1.06), step(0.86, t));
+              float tail = 1.0 - smoothstep(0.0, 0.1 + sf.y / 0.2, fract(sr));
+              float side = 1.0 - smoothstep(0.0, 0.025 + sf.x / 0.27, min(fract(sx), 1.0 - fract(sx)));
+              sl *= 1.0 - 0.42 * mix(0.1, tail, kY);
+              sl *= 1.0 - 0.3 * mix(0.05, side, kX * kY);
+              diffuseColor.rgb = mix(sl, sl * vec3(0.92, 1.02, 0.8), 0.6 * smoothstep(0.6, 0.85, kNoise(sp * 0.8 + 21.0)));
+            }
           } else if (vFaceK > 3.5) {
             float kh;
             if (abs(kn.y) < 0.7) diffuseColor.rgb = rubbleWall(kp / 2.2, kfw / 2.2, diffuseColor.rgb, kh);
@@ -1152,6 +1177,8 @@ export class Kit {
   readonly face: number[] = [];
   /** Gull Britannia: (groundeye) the surface of what is added from now on (KIT_FACE): plain unless a builder says. */
   surface = 0;
+  /** Gull Britannia: (houses2) surfaces by colour, where a builder draws one stone in many places (the Pannier Market). */
+  named?: ReadonlyMap<number, number>;
 
   private rgb(hex: number): [number, number, number] {
     const c = new THREE.Color().setHex(hex, THREE.SRGBColorSpace);
@@ -1185,11 +1212,12 @@ export class Kit {
     const p = g.getAttribute('position');
     const nn = g.getAttribute('normal');
     const c = this.rgb(hex);
+    const face = SLATE_HEX.has(hex) ? KIT_FACE.slate : this.surface || (this.named?.get(hex) ?? KIT_FACE.plain); // Gull Britannia: (houses2)
     for (let i = 0; i < p.count; i++) {
       this.pos.push(p.getX(i), p.getY(i), p.getZ(i));
       this.nor.push(nn.getX(i), nn.getY(i), nn.getZ(i));
       this.col.push(...c);
-      this.face.push(this.surface);
+      this.face.push(face);
     }
   }
 
