@@ -31,6 +31,8 @@ The review's twenty starts each, on the real town.
   the glasses is also 17 s, on the mooring pile, with the two men and the book to look at.
 - The sitting takes the pilot 1.6 times as long as the first, and the stranger 1.8 times. With the glasses left alone it
   is 2.6 times, for a better grade (A+ against B).
+- After the lead's bake of 25 December (the New Ground, St Saviour's apron) the second sitting was flown again on all
+  twenty starts, by the stranger and by the quick pilot: the same results, start for start (19 and 20 of 20).
 - The first sitting's own run, against the march, is answered: the umbrellas are called for and nothing breaks.
 
 ## 2. What was built (D327)
@@ -198,9 +200,10 @@ Code: `src/gull/game/m2second.ts` (the plan), `m2.ts`, `story/second.ts`, `src/g
   planprompt (1), planprompt34 (15), photographs (24), items (63), story (16), text (6), figuresView (9), figures2 (7),
   hangs (9), parade (6), m7walkin (12), medals (17), playbill (5), narrator (13), awards (14), lastCarbon (10), sitting (6),
   turns (7), delivery (6), coach (15), coachvoice (1), coachair (6), solids (24), camera (27): 405 tests in 37 files.
-  After the last merge m2pilot, secondStarts2, strangerFinishes2, second, story and text were run again.
-- The full `npm test` and the browser suites were left to CI. On commit 344d085 all of it passed. The two later changes to
-  the cabinet and to the `fold` suite are in the last commit's run, which the hand-back reports.
+  After the merge with the lead's bake m2pilot, secondStarts2, strangerFinishes2, m2real, second, story, text and tails
+  were run again: all pass.
+- The full `npm test` and the browser suites were left to CI. On commit 9bdac17, after the merge
+  with the bake, every job passed, `fold` and its graded cabinet among them. What came after is papers.
 - Pictures, in `docs/screenshots/sitting2/`: 960×540 on Balanced (`_balanced`) and Smooth (`_performance`): the start, the
   umbrellas up, from above and furled, Osipov with the glasses, signing, the table, the view from the pile, the hitches,
   the halyard, the flag upside down; the flag falling and the briefing on Balanced; the carbon on Smooth. The cabinet at
@@ -216,9 +219,13 @@ Code: `src/gull/game/m2second.ts` (the plan), `m2.ts`, `story/second.ts`, `src/g
 
 ## 7. What is left
 
-- The stranger loses one start of twenty. It would finish with a later launch; I left it, since the file is meant to be
+- The stranger loses one start of twenty. A later launch might save it (not tried); I left it, since the file is meant to be
   losable.
 - The pilot's quick way always costs one rung, from Lt Voronova or Private Kulik as the glasses go.
+- **An older fault, in the first sitting, not mended.** With the narrator on, as in the game, its sheet comes 28 to 41 s
+  after the last order: over the 25 s of D192. `tails.test.ts` and `strangerFinishes2` fly without the narrator and see
+  23 s. The first sitting was not to move, so this is the lead's to take up. The second sitting's 21 to 23 s is with the
+  narrator on.
 - Nobody has played it by hand. Every figure here is a script's.
 
 ## 8. For CLAUDE.md
