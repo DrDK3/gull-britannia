@@ -587,7 +587,8 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
 #ifndef FAB_LOW
               vec2 sp = vO * ${DEPTH.sill.toFixed(3)} * inv * near;
               sillBand = inBox(vec2(fu, fv) + sp, sa, sb, vec2(wu, wv)) * okS;
-              float sweep = aaBox(fu + 0.5 * sp.x, sa.x, sb.x, wu) * aaBox(fv, zb - max(sp.y, 0.0), r.z - min(sp.y, 0.0), wv) * okS;
+              float outS = clamp((sp.y < 0.0 ? fv - zb : r.z - fv) / max(abs(sp.y), 1e-4), 0.0, 1.0);
+              float sweep = aaBox(fu + outS * sp.x, sa.x, sb.x, wu) * aaBox(fv, zb - max(sp.y, 0.0), r.z - min(sp.y, 0.0), wv) * okS;
               sillDark = sp.y < 0.0 ? max(sweep - sillBand, 0.0) : 0.0;
               sillLit = sp.y >= 0.0 ? max(sweep - sillBand, 0.0) : 0.0;
 #else
@@ -657,7 +658,8 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
                 vec2 hs = vec2(0.0);
 #endif
                 float hf = aaBox(hq.x + hs.x, -0.72, 0.72, wx) * aaBox(hq.y + hs.y, hb, hb + 0.09, wy) * near;
-                float hw = aaBox(hq.x + 0.5 * hs.x, -0.72, 0.72, wx) * aaBox(hq.y, hb - max(hs.y, 0.0), hb + 0.09 - min(hs.y, 0.0), wy) * near;
+                float outH = clamp((hs.y < 0.0 ? hq.y - hb : hb + 0.09 - hq.y) / max(abs(hs.y), 1e-4), 0.0, 1.0);
+                float hw = aaBox(hq.x + outH * hs.x, -0.72, 0.72, wx) * aaBox(hq.y, hb - max(hs.y, 0.0), hb + 0.09 - min(hs.y, 0.0), wy) * near;
                 float ht = clamp((hb - hq.y) / max(sO.y, 0.05), 0.0, ${DEPTH.hood.toFixed(3)});
                 facSun *= 1.0 - 0.95 * near * step(hq.y, hb) * aaBox(hq.x + sO.x * ht, -0.72, 0.72, wx + 0.02) * aaBox(hq.y, hb - max(sO.y, 0.0) * ${DEPTH.hood.toFixed(3)}, hb, wy + 0.02);
                 sillBand = max(sillBand, hf);
@@ -989,7 +991,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
           diffuseColor.rgb *= mix(vec3(1.0), vec3(0.82, 0.86, 0.8), dampFoot);
           // Gull Britannia: (houses) algae on what looks north, broken and higher up from the ground.
           float algae = northW * (0.35 + 0.65 * step(0.45, fract(seed * 0.123 + 0.2))) * (1.0 - smoothstep(0.1, 0.5 + 1.7 * dampN, storeyY - vGround.x));
-          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.55, 0.64, 0.4), 0.7 * algae);
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.66, 0.7, 0.55), 0.5 * algae);
 #ifndef FAB_LOW
           // Hairline cracks run up from the corners of some openings.
           if (near > 0.01 && wstyle > 0.5 && !shopFloor && inWin < 0.01 && (fin < 1.5 || fin > 4.5 && fin < 6.5)) {
@@ -1085,7 +1087,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
           diffuseColor.rgb = mix(diffuseColor.rgb, glassCol, glass);
           float standsOut = clamp(sillBand + sillLit, 0.0, 1.0);
           diffuseColor.rgb = mix(diffuseColor.rgb, frameCol * 0.95, standsOut);
-          diffuseColor.rgb = mix(diffuseColor.rgb, frameCol * 0.42, sillDark);
+          diffuseColor.rgb = mix(diffuseColor.rgb, frameCol * 0.72, sillDark);
           facGloss = max(glass * (1.0 - clamp(standsOut + sillDark, 0.0, 1.0)), shopGlass);
           winLit = glass * step(0.6, wh);
           // Gull Britannia: (shopfronts) the shop window and its goods, over everything of the wall's.

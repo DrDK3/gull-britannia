@@ -178,11 +178,11 @@ export const ROOF_GLSL = /* glsl */ `
             rfK = kR * (slurry ? 0.6 : 1.0);
           }
           // ---- weather. Moss and lichen by aspect: thick on a north slope and along the eaves, thin in the sun.
-          float drift = 0.62 * bNoise(vec2(rf.x * 0.45, rf.y * 0.9) + 3.0 + rSeed) + 0.38 * bNoise(vec2(rf.x * 1.7, rf.y * 3.1) + 9.0) ;
+          float drift = 0.3 * bNoise(vec2(rf.x * 0.45, rf.y * 0.7) + 3.0 + rSeed) + 0.36 * bNoise(vec2(rf.x * 1.9, rf.y * 3.1) + 9.0) + 0.34 * mix(0.5, bNoise(vec2(rf.x * 5.3, rf.y * 8.7) + 1.0), keep(rf.y * 8.7) * keep(rf.x * 5.3));
           float mossy = drift + 0.17 * north + 0.12 * (1.0 - smoothstep(0.2, 2.2, toEaves)) - (kind < 0.5 ? 0.09 : 0.0) + 0.1 * (fract(rSeed * 0.417) - 0.5);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.085, 0.092, 0.04), 0.62 * smoothstep(0.62, 0.86, mossy) * pitched);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.08, 0.086, 0.045), 0.5 * smoothstep(0.55, 0.95, mossy) * pitched);
           // Yellow-grey lichen in rosettes on the sunny side.
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.24, 0.215, 0.13), 0.3 * smoothstep(0.66, 0.8, drift - 0.1 * north) * (1.0 - smoothstep(0.62, 0.86, mossy)) * pitched);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.19, 0.13), 0.22 * smoothstep(0.6, 0.85, drift - 0.1 * north) * (1.0 - smoothstep(0.55, 0.95, mossy)) * pitched);
           diffuseColor.rgb *= 1.0 - 0.16 * (1.0 - smoothstep(0.15, 1.1, fromRidge)) * pitched;
 #ifndef FAB_LOW
           // Streaks down the fall, and rust from an iron nail or hook in the odd one.
