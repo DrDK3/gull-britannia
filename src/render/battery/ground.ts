@@ -256,7 +256,7 @@ const spline = (pts: readonly P2[], step: number, closed = false): P2[] => {
 };
 
 /** The track's section across (share of its half width), over the ground (m), and its paint. */
-const LANE: readonly (readonly [number, number, RGB])[] = [[-1.18, -0.05, TURF], [-0.96, 0.05, mix(TURF, TRACK, 0.45)], [-0.72, 0.075, TRACK], [-0.55, 0.045, RUT], [-0.4, 0.075, TRACK], [0, 0.095, mix(TRACK, TURF2, 0.35)], [0.4, 0.075, TRACK], [0.55, 0.045, RUT], [0.72, 0.075, TRACK], [0.96, 0.05, mix(TURF, TRACK, 0.45)], [1.18, -0.05, TURF]];
+const LANE: readonly (readonly [number, number, RGB])[] = [[-1.18, -0.05, TURF], [-0.96, 0.05, mix(TURF, TRACK, 0.45)], [-0.72, 0.075, TRACK], [-0.55, 0.045, RUT], [-0.36, 0.08, TRACK], [0, 0.095, mix(TRACK, TURF2, 0.35)], [0.4, 0.075, TRACK], [0.55, 0.045, RUT], [0.72, 0.075, TRACK], [0.96, 0.05, mix(TURF, TRACK, 0.45)], [1.18, -0.05, TURF]];
 
 function lane(k: Body, line: readonly P2[], w: number, lie: Lie, lift: number, fine: Fine): void {
   const sec = fine === 2 ? LANE : fine === 1 ? LANE.filter((_, i) => i % 2 === 1 || i === 5) : [LANE[1]!, LANE[5]!, LANE[9]!];
@@ -283,7 +283,7 @@ export function track(k: Body, d: Body, s: BatterySite, lie: Lie, fine: Fine): v
   const w = hill ? 3.5 : 2.6;
   const inner = hill ? 30 : 13;
   const at = (b: number, r: number): P2 => out(0, 0, b, r);
-  const step = fine === 2 ? 2 : fine === 1 ? 3.6 : 4;
+  const step = fine === 2 ? 2.4 : fine === 1 ? 3.6 : 4;
   lane(k, spline(Array.from({ length: 24 }, (_, i) => at(i * 15, inner)), step, true), w, lie, 0, fine);
   const mouth = s.ring - s.revetment.inner + 1.5;
   for (const b of s.at) {
@@ -460,20 +460,29 @@ export function wire(k: Body, d: Body, s: BatterySite, lie: Lie, fine: Fine): vo
     const q = V(b[0], lie(b[0], b[1]) + h!, b[1]);
     const m = p.clone().lerp(q, 0.5);
     m.y -= 0.05 + 0.05 * hash(i, h!);
-    if (fine === 2) d.wire([p, m, q], 0.011, WIRE);
-    else for (const f of [-1, 1]) d.flat([p.clone().setY(p.y - 0.02), q.clone().setY(q.y - 0.02), q.clone().setY(q.y + 0.02), p.clone().setY(p.y + 0.02)], V(p.x, 0, p.z).normalize().multiplyScalar(f), WIRE);
+    if (fine === 2) {
+      // A strand is a ribbon of two faces leaning at 45 degrees: as wide from the side as from above.
+      const lean = V(p.x, 0, p.z).normalize().multiplyScalar(0.008).setY(0.009);
+      const face = V(p.x, 0, p.z).normalize().setY(-1).normalize();
+      for (const [a0, b0] of [[p, m], [m, q]] as const) {
+        const quad = [a0.clone().sub(lean), b0.clone().sub(lean), b0.clone().add(lean), a0.clone().add(lean)];
+        d.flat(quad, face, WIRE);
+        d.flat(quad, face.clone().negate(), WIRE);
+      }
+    } else for (const f of [-1, 1]) d.flat([p.clone().setY(p.y - 0.02), q.clone().setY(q.y - 0.02), q.clone().setY(q.y + 0.02), p.clone().setY(p.y + 0.02)], V(p.x, 0, p.z).normalize().multiplyScalar(f), WIRE);
   }
   if (fine === 2) {
     // The coil along its foot, outside: loop after loop, leaning, one ribbon of two faces a stretch.
-    const loops = Math.round((rad(span) * s.wire) / 2.1);
-    const N = 5;
+    const loops = Math.round((rad(span) * s.wire) / 1.45);
+    const N = 6;
     let last: V3 | undefined;
     for (let i = 0; i < loops * N; i++) {
       const t = i / (loops * N);
-      const b = s.gate + gap + 0.4 + (span - 0.8) * t;
       const a = (i / N) * Math.PI * 2;
-      const big = 0.33 + 0.05 * hash(Math.floor(i / N), 2);
-      const [x, z] = out(0, 0, b, s.wire + 0.5 + Math.cos(a) * big);
+      // Each loop leans along the fence, so that from the side it is a loop and not a wave.
+      const b = s.gate + gap + 0.8 + (span - 1.6) * t + (Math.cos(a) * 0.6 * 180) / (Math.PI * s.wire);
+      const big = 0.36 + 0.04 * hash(Math.floor(i / N), 2);
+      const [x, z] = out(0, 0, b, s.wire + 0.42 + Math.cos(a) * big * 0.6);
       const p = V(x, lie(x, z) + big + Math.sin(a) * big - 0.02, z);
       if (last) {
         const u = V(0, 0, 0).subVectors(p, last).cross(V(Math.sin(rad(b)), 0.4, -Math.cos(rad(b)))).normalize();

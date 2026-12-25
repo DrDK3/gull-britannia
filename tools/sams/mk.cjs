@@ -47,5 +47,20 @@ const line = (site, c, brg, el) => D[site].flatMap((d) => [d - 1.5, d + 1.5].map
   return shot(`level_${site}_${d}_${i ? 'beyond' : 'within'}`, `(() => { const h = S.gr(${c[0]}, ${c[1]}); const g = S.cam2([${a[0].toFixed(2)}, ${a[1].toFixed(2)}, h + ${(r * Math.sin(el * rad)).toFixed(2)}], [${c[0]}, ${c[1]}, h + 2]); const c = S.g.view.camera; c.fov = ${d > 300 ? 12 : 34}; c.updateProjectionMatrix(); return g; })()`);
 }));
 files.levels = [...start, ...line('hill', HILL, 235, 14), ...line('park', PARK, 110, 10)];
+// Laid on a gull and a round leaving, as tools/launchers/mk.cjs does it: a gull held still, the battery awake.
+const hold = `S.hold = (e, n, up, s, until) => { const m = S.g.mission; const h = m.world.footAt(e, n) + up; let i = 0; for (; i < s * 60 && !(until && until()); i++) { const g = m.gull; if (g.mode !== 1) g.setMode(1); g.launched = true; g.pos.e = e; g.pos.n = n; g.pos.h = h; g.vel = { e: 0, n: 0, h: 0 }; S.run(1); } const r = S.drv('sam').run(S.site); return { t: i / 60, wake: r.wake, state: r.state, lays: r.lays.map((l) => [Math.round(l.traverse * 57.3), Math.round(l.elevation * 57.3)]) }; }; 1`;
+const laid = (id, c, up, piece, k) => {
+  const g = `${c[0] + 200}, ${c[1] + 40}, ${up}`;
+  const near = (name, d, h) => cg(`laid_${k}_${name}`, piece[0] - d * 0.72, piece[1] - d * 0.7, h, piece[0], piece[1], 3);
+  return [
+    { eval: `(() => { S.site = '${id}'; delete S.g.mission.sam.following; S.drv('sam').wakeFire = 0; return S.hold(${g}, 16); })()` },
+    near('launcher', 9, 3.4), near('all', 60, 16),
+    { eval: `(() => { const d = S.drv('sam'); const sam = S.g.mission.sam; sam.following = () => false; S.hold(${c[0] + 2000}, ${c[1]}, 60, 30); delete sam.following; const r = d.run(S.site); Object.assign(r, { sleptAt: -1e9, openedAt: -1e9, state: 'rest', onRail: true, t: 0 }); d.stats.windows = 0; sam.allowed = () => true; d.wakeFire = 1; return S.hold(${g}, 40, () => r.state === 'away'); })()` },
+    { eval: `S.hold(${g}, 0.2)` }, near('round_leaving', 16, 3.4),
+    { eval: `S.hold(${g}, 0.35)` }, near('round_away', 40, 6),
+    { eval: `(() => { S.drv('sam').wakeFire = 0; delete S.g.mission.sam.allowed; return S.hold(${c[0] + 2000}, ${c[1]}, 60, 30); })()` },
+  ];
+};
+files.laid = [...start, { eval: hold }, ...laid('s125', PARK, 45, at(PARK, 15.6, 15.6), 'park'), ...laid('s75', HILL, 60, at(HILL, 52, 0), 'hill')];
 for (const [k, v] of Object.entries(files)) fs.writeFileSync(path.join(out, `${k}.json`), JSON.stringify(v));
 console.log(Object.entries(files).map(([k, v]) => `${k} ${v.filter((s) => s.shot).length}`).join(', '));
