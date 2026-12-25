@@ -9,6 +9,10 @@ import { hash01 } from './streetFit';
  *   aGround            the ridge's and the eaves' heights (m ODN), 1
  *   aFace              the covering (ROOF), its ends (END, and which end has a stack), the house's seed, 0
  * (aWall.z and .w stay 0: that is how the shader knows a roof.)
+ * An ordinary building's flat roof (sides) has instead:
+ *   aWall.x, aWall.y   its place (m) in the roof's own frame, along its longest wall and across it (`flatFrame`)
+ *   aGround            the frame's length and width (m), 0
+ *   aFace              ROOF.flat, the covering (FLAT), the house's seed, 0
  */
 
 /** Coverings (aFace.x). */
@@ -36,6 +40,41 @@ export function roofKind(num: number, o: { tile: boolean; flat: boolean; shed: b
   if (o.oldTown && !o.shed && hash01(num, 72) < (o.listed ? 0.04 : 0.075)) return ROOF.slurried;
   // A terrace was slated at one time: old or clean by the terrace's number.
   return o.listed || hash01(o.parent ?? num, 73) < (o.oldTown ? 0.62 : 0.4) ? ROOF.old : ROOF.slate;
+}
+
+/** Gull Britannia: (sides) what an ordinary flat roof is laid with (aFace.y). A landmark's is as it was: its own colour. */
+export const FLAT = { felt: 1, lead: 2, asphalt: 3, chippings: 4 } as const;
+
+/** A flat roof's covering by the building's number (E: the shares). A shed or a garage has felt more often than not, and never lead. */
+export function flatKind(num: number, shed: boolean): number {
+  const s = hash01(num, 74);
+  if (shed) return s < 0.62 ? FLAT.felt : s < 0.8 ? FLAT.asphalt : FLAT.chippings;
+  return s < 0.36 ? FLAT.felt : s < 0.56 ? FLAT.lead : s < 0.82 ? FLAT.asphalt : FLAT.chippings;
+}
+
+/** A flat roof's own frame: u along its longest wall, v across it, both from 0. */
+export interface FlatFrame {
+  u: (e: number, n: number) => number;
+  v: (e: number, n: number) => number;
+  long: number;
+  wide: number;
+  kind: number;
+}
+export function flatFrame(ring: readonly (readonly [number, number])[], kind: number, num: number): FlatFrame {
+  let [best, x, y] = [0, 1, 0];
+  ring.forEach((p, i) => {
+    const q = ring[(i + 1) % ring.length]!;
+    const l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (l > best) [best, x, y] = [l, (q[0] - p[0]) / l, (q[1] - p[1]) / l];
+  });
+  // Which side it falls to, and which end its strips start from, by its number.
+  const [a, b] = [hash01(num, 75) < 0.5 ? -1 : 1, hash01(num, 76) < 0.5 ? -1 : 1];
+  const along = (e: number, n: number) => a * (e * x + n * y);
+  const across = (e: number, n: number) => b * (n * x - e * y);
+  const us = ring.map((p) => along(p[0], p[1]));
+  const vs = ring.map((p) => across(p[0], p[1]));
+  const [u0, v0] = [Math.min(...us), Math.min(...vs)];
+  return { u: (e, n) => along(e, n) - u0, v: (e, n) => across(e, n) - v0, long: Math.max(...us) - u0, wide: Math.max(...vs) - v0, kind };
 }
 
 /** The data's classes that are not houses: sheds, stores and workshops. */
@@ -94,7 +133,82 @@ export const ROOF_GLSL = /* glsl */ `
           float wry = max(fwidth(rf.y), 1e-4);
           vec3 roofBase = diffuseColor.rgb;
           float sheet = step(2.5, kind) * step(kind, 4.5);
-          if (pitched < 0.5) {
+          float flatK = pitched < 0.5 && kind > 5.5 && vGround.z < 0.5 ? rFlags : 0.0;
+          if (flatK > 0.5) {
+            // Gull Britannia: (sides) an ordinary flat roof, in its own frame (flatFrame): it falls to the wall at v = 0. Its
+            // strips, rolls or bays; the joints' tar; patches; the edges' upstand and flashing; and the water: a stain along the
+            // gutter's side, and ponds that dry from their rims.
+            vec2 fp = vWall.xy;
+            vec2 fw2 = max(fwidth(fp), vec2(1e-4));
+            float fr1 = fract(rSeed * 0.313);
+            float fr2 = fract(rSeed * 0.717);
+            float edgeD = min(min(fp.x, vGround.x - fp.x), min(fp.y, vGround.y - fp.y));
+            float edgeW = max(fw2.x, fw2.y);
+            float grain = mix(0.5, bNoise(fp * 9.0 + rSeed), keep(fp.x * 9.0) * keep(fp.y * 9.0));
+            float broad = bNoise(fp * 0.55 + rSeed * 1.3);
+            vec3 col;
+            if (flatK < 1.5 || flatK > 3.5) {
+              // Felt in strips 0.9 m wide, each lapped over the next one down and joined at its own place along; every strip has
+              // weathered a little its own way. Chippings: the same under limestone chips, thin where the wind has it.
+              float row = floor(fp.y / 0.9);
+              float along = fp.x / 7.3 + bHash(vec2(row, rSeed));
+              float one = bHash(vec2(floor(along), row) + rSeed);
+              float lap = aaLine(fract(fp.y / 0.9), 0.0, 0.07, fw2.y / 0.9);
+              float end = aaLine(fract(along), 0.0, 0.011, fw2.x / 7.3);
+              vec3 felt = fr1 < 0.3 ? vec3(0.125, 0.128, 0.118) : fr1 < 0.55 ? vec3(0.1, 0.112, 0.094) : fr1 < 0.8 ? vec3(0.085, 0.084, 0.082) : vec3(0.135, 0.118, 0.105);
+              col = felt * (0.8 + 0.34 * one + 0.18 * (grain - 0.5)) * (1.0 - 0.42 * lap) * (1.0 - 0.4 * end);
+              if (flatK > 3.5) {
+                float bare = smoothstep(0.5, 0.75, 0.6 * broad + 0.4 * bNoise(fp * 1.7 + 5.0));
+                vec2 chip = floor(fp / 0.05);
+                float stone = mix(0.5, bHash(chip), keep(fp.x / 0.05) * keep(fp.y / 0.05));
+                vec3 chips = (fr2 < 0.5 ? vec3(0.27, 0.265, 0.245) : vec3(0.225, 0.205, 0.175)) * (0.72 + 0.5 * stone);
+                col = mix(chips, col, 0.85 * bare);
+              }
+            } else if (flatK < 2.5) {
+              // Lead in bays between rolls 0.65 m apart, with a drip every 2.6 m: pale, each sheet dulled its own way.
+              float cy = fp.x / 0.65;
+              float cx = fp.y / 2.6;
+              float one = bHash(vec2(floor(cy), floor(cx)) + rSeed);
+              float roll = aaLine(fract(cy), 0.0, 0.075, fw2.x / 0.65);
+              float rollS = aaLine(fract(cy), 0.075, 0.15, fw2.x / 0.65);
+              float drip = aaLine(fract(cx), 0.0, 0.02, fw2.y / 2.6);
+              col = vec3(0.2, 0.208, 0.218) * (0.82 + 0.3 * one + 0.2 * (broad - 0.5)) * (1.0 + 0.3 * roll) * (1.0 - 0.38 * rollS) * (1.0 - 0.45 * drip);
+              // White bloom run down from the rolls.
+              col = mix(col, vec3(0.31, 0.315, 0.31), 0.35 * smoothstep(0.6, 0.85, bNoise(vec2(fp.x * 2.7, fp.y * 0.35) + rSeed)));
+            } else {
+              // Asphalt laid in bays, gone grey, cracked across here and there and mended with tar.
+              vec2 by = fp / vec2(3.1, 2.6) + 0.5 * vec2(fr1, fr2);
+              vec2 jt = vec2(aaLine(fract(by.x), 0.0, 0.012, fw2.x / 3.1), aaLine(fract(by.y), 0.0, 0.014, fw2.y / 2.6));
+              float one = bHash(floor(by) + rSeed);
+              col = (fr1 < 0.5 ? vec3(0.092, 0.092, 0.094) : vec3(0.118, 0.115, 0.108)) * (0.86 + 0.24 * one + 0.24 * (broad - 0.5) + 0.12 * (grain - 0.5)) * (1.0 - 0.3 * max(jt.x, jt.y));
+              float cr = fp.y - vGround.y * fr2 - 0.7 * (bNoise(vec2(fp.x * 0.7, rSeed)) - 0.5) - 0.12 * bNoise(vec2(fp.x * 5.0, rSeed));
+              col = mix(col, vec3(0.028), 0.75 * aaLine(cr, -0.05, 0.05, fw2.y));
+            }
+            // A patch or two of new felt, squarish, its edge tarred.
+            vec2 pc = fp / vec2(5.2, 4.1) + rSeed * 0.31;
+            float ph = bHash(floor(pc) + rSeed + 17.0);
+            vec2 pf = (fract(pc) - vec2(0.18, 0.2)) * vec2(5.2, 4.1);
+            vec2 ps = vec2(0.9 + 1.6 * fract(ph * 31.0), 0.8 + 1.1 * fract(ph * 57.0));
+            if (ph < 0.22 && flatK != 2.0) {
+              float pin = aaLine(pf.x, 0.0, ps.x, fw2.x) * aaLine(pf.y, 0.0, ps.y, fw2.y);
+              float pout = aaLine(pf.x, -0.07, ps.x + 0.07, fw2.x) * aaLine(pf.y, -0.07, ps.y + 0.07, fw2.y);
+              col = mix(col, vec3(0.03), 0.8 * pout);
+              col = mix(col, ph < 0.11 ? vec3(0.066, 0.068, 0.07) : vec3(0.115, 0.12, 0.105), 0.9 * pin);
+            }
+            // Where the water stands: darker, green in the middle, with a pale rim of silt where it has dried back.
+            float pond = 0.62 * bNoise(fp * 0.33 + rSeed * 0.71) + 0.38 * bNoise(fp * 0.95 + rSeed) + 0.1 * smoothstep(3.0, 0.5, fp.y);
+            float rim = smoothstep(0.55, 0.6, pond) * (1.0 - smoothstep(0.6, 0.67, pond));
+            col *= 1.0 - 0.34 * smoothstep(0.6, 0.72, pond);
+            col = mix(col, vec3(0.075, 0.088, 0.045), 0.4 * smoothstep(0.68, 0.82, pond));
+            col = mix(col, vec3(0.2, 0.19, 0.16), 0.28 * rim);
+            // The gutter's side: damp and dirt drawn down to it, in runs.
+            float run1 = bNoise(vec2(fp.x * 1.4, rSeed));
+            col *= 1.0 - 0.3 * smoothstep(0.35 + 1.5 * run1, 0.0, fp.y);
+            // The upstand round the edge: a tarred fillet, and a lip of lead or felt that catches the light.
+            col = mix(col, vec3(0.045, 0.045, 0.044), 0.6 * aaLine(edgeD, 0.16, 0.26, edgeW));
+            col = mix(col, flatK > 1.5 && flatK < 2.5 ? vec3(0.25, 0.258, 0.265) : fr2 < 0.5 ? vec3(0.22, 0.222, 0.22) : vec3(0.13, 0.13, 0.126), 0.85 * aaLine(edgeD, -1.0, 0.16, edgeW));
+            diffuseColor.rgb = col;
+          } else if (pitched < 0.5) {
             // Flat: felt in strips of 0.9 m, or lead with a roll every 0.7 m, and where the water stands.
             bool lead = fract(rSeed * 0.31) < 0.4;
             float sx = lead ? vBWorld.x / 0.7 : vBWorld.x / 0.9;
@@ -105,6 +219,7 @@ export const ROOF_GLSL = /* glsl */ `
           } else if (sheet > 0.5) {
             // Corrugated sheet: asbestos-cement (0.146 m) or iron (0.076 m), in sheets 1 m wide, lapped every 1.8 m.
             bool iron = kind > 3.5;
+            float fr0 = fract(rSeed * 0.529);
             float pitch = iron ? 0.076 : 0.146;
             float cx = rf.x / pitch;
             float kc = 1.0 - smoothstep(0.25, 0.5, fwidth(cx));
@@ -114,13 +229,35 @@ export const ROOF_GLSL = /* glsl */ `
             float lap = aaLine(fract(ly), 0.0, 0.035, max(wry / 1.8, 1e-4));
             float side = aaLine(fract(lx), 0.0, 0.03, max(wrx / 1.02, 1e-4));
             float one = bHash(vec2(floor(lx), floor(ly)) + rSeed);
-            vec3 sheetCol = iron ? (fract(rSeed * 0.37) < 0.5 ? vec3(0.24, 0.25, 0.26) : vec3(0.15, 0.05, 0.033)) : vec3(0.27, 0.265, 0.245);
+            // Gull Britannia: (sides) no two sheds of one stuff: asbestos pale, weathered or near black with soot; iron bare, in red
+            // oxide, tarred, or in old green paint. A sheet here and there has been renewed, and an asbestos roof has a clear one.
+            float sk1 = fract(rSeed * 0.37);
+            vec3 sheetCol = iron
+              ? (sk1 < 0.35 ? vec3(0.21, 0.22, 0.23) : sk1 < 0.62 ? vec3(0.15, 0.056, 0.036) : sk1 < 0.82 ? vec3(0.05, 0.05, 0.05) : vec3(0.07, 0.105, 0.075))
+              : (sk1 < 0.4 ? vec3(0.25, 0.245, 0.225) : sk1 < 0.75 ? vec3(0.19, 0.187, 0.17) : vec3(0.135, 0.135, 0.127));
+            float kOne = keep(lx) * keep(ly);
+            float renewed = step(fract(one * 9.7), 0.06) * kOne;
+            sheetCol = mix(sheetCol, iron ? vec3(0.27, 0.285, 0.3) : vec3(0.31, 0.305, 0.285), renewed);
+            if (!iron && fr0 > 0.45) sheetCol = mix(sheetCol, vec3(0.33, 0.35, 0.31), 0.85 * step(fract(one * 5.3), 0.035) * kOne * step(1.0, ly) * step(1.0, fromRidge));
             roofBase = sheetCol;
-            diffuseColor.rgb = sheetCol * (0.92 + 0.16 * one) * (1.0 - 0.22 * (1.0 - wave) * kc - 0.11 * (1.0 - kc)) * (1.0 - 0.4 * lap) * (1.0 - 0.2 * side);
+            diffuseColor.rgb = sheetCol * (1.0 + 0.24 * (one - 0.5) * kOne) * (1.0 - 0.22 * (1.0 - wave) * kc - 0.11 * (1.0 - kc)) * (1.0 - 0.4 * lap) * (1.0 - 0.2 * side);
             if (iron) {
               float rust = smoothstep(0.5, 0.78, 0.65 * bNoise(vec2(rf.x * 1.3, rf.y * 0.5) + rSeed) + 0.35 * bNoise(rf.xy * 4.0) + 0.12 * (1.0 - smoothstep(0.0, 0.5, toEaves)));
               diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17, 0.07, 0.03), 0.8 * rust);
             }
+            // Gull Britannia: (sides) its fixings: hook bolts in a line at each purlin, a hand up from the lap, and the rust run down
+            // from them; and dirt held along every lap.
+            float py = fract(ly + 0.04) * 1.8;
+            float bx = rf.x / 0.36;
+            float kBolt = keep(bx);
+            float bolt = aaLine(fract(bx), 0.42, 0.58, max(wrx / 0.36, 1e-4)) * aaLine(py, 0.17, 0.235, wry);
+            float bh = bHash(vec2(floor(bx), floor(ly + 0.04)) + rSeed);
+            float bled = aaLine(fract(bx), 0.44, 0.56, max(wrx / 0.36, 1e-4)) * step(bh, 0.55) * smoothstep(0.17 - 0.16 * bh * 1.8, 0.17, py) * step(py, 0.17);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.055, 0.025), clamp((0.75 * bolt + 0.6 * bled) * kBolt + 0.035 * (1.0 - kBolt), 0.0, 1.0));
+            // (From further than a bolt can be seen the purlin's line of them still can.)
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.06, 0.035), 0.2 * aaLine(py, 0.05, 0.24, wry) * (0.4 + 0.6 * bNoise(vec2(rf.x * 0.8, floor(ly) + rSeed))));
+            float held = smoothstep(0.42, 0.0, fract(ly) * 1.8) * (0.3 + 0.7 * bNoise(vec2(rf.x * 1.9, floor(ly) * 3.1 + rSeed)));
+            diffuseColor.rgb = mix(diffuseColor.rgb, north > 0.1 ? vec3(0.075, 0.088, 0.04) : vec3(0.08, 0.078, 0.066), (0.28 + 0.4 * max(north, 0.0)) * held * keep(ly));
             rfH = wave;
             rfK = (1.0 - smoothstep(0.1, 0.25, fwidth(cx))) * 0.9;
           } else {
@@ -183,7 +320,7 @@ export const ROOF_GLSL = /* glsl */ `
           }
           // ---- weather. Moss and lichen by aspect: thick on a north slope and along the eaves, thin in the sun.
           float drift = 0.3 * bNoise(vec2(rf.x * 0.45, rf.y * 0.7) + 3.0 + rSeed) + 0.36 * bNoise(vec2(rf.x * 1.9, rf.y * 3.1) + 9.0) + 0.34 * mix(0.5, bNoise(vec2(rf.x * 5.3, rf.y * 8.7) + 1.0), keep(rf.y * 8.7) * keep(rf.x * 5.3));
-          float mossy = drift + 0.17 * north + 0.12 * (1.0 - smoothstep(0.2, 2.2, toEaves)) - (kind < 0.5 ? 0.09 : 0.0) + 0.1 * (fract(rSeed * 0.417) - 0.5);
+          float mossy = drift + (0.17 + 0.1 * sheet) * north + 0.12 * (1.0 - smoothstep(0.2, 2.2, toEaves)) - (kind < 0.5 ? 0.09 : 0.0) + 0.1 * (fract(rSeed * 0.417) - 0.5);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.08, 0.086, 0.045), 0.5 * smoothstep(0.55, 0.95, mossy) * pitched);
           // Yellow-grey lichen in rosettes on the sunny side.
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.19, 0.13), 0.22 * smoothstep(0.6, 0.85, drift - 0.1 * north) * (1.0 - smoothstep(0.55, 0.95, mossy)) * pitched);
@@ -198,7 +335,7 @@ export const ROOF_GLSL = /* glsl */ `
           float rs = step(rh, 0.06) * aaLine(fract(rc.x), 0.4, 0.43 + 0.02 * bNoise(rf.xy * 3.0), max(wrx / 2.7, 1e-4)) * smoothstep(0.0, 0.7, fract(rc.y)) * step(fract(rc.y), 0.8);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17, 0.075, 0.035), 0.5 * rs * pitched);
 #endif
-          diffuseColor.rgb *= 0.93 + 0.12 * bNoise(vBWorld.xz * 0.15);
+          if (flatK < 0.5) diffuseColor.rgb *= 0.93 + 0.12 * bNoise(vBWorld.xz * 0.15);
           // ---- the edges (a pitched roof whose builder gave them)
           if (edged && pitched > 0.5) {
             float dE = min(vWall.x, vWall.y);

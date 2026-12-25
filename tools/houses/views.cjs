@@ -86,6 +86,19 @@ const V = {
   f1_perch: { cam: [[-275.5, 376, 12], [-318, 250, 8]] },
   f3_nest: { cam: [[-316, 345, 17], [-396, 346, 14]] },
   s_mayors: { air: [[-330, 575], [-298, 610]] },
+  // The blank side walls and the flat and sheeted roofs (agent sides): docs/screenshots/sides/.
+  w_fairfax: { cam: [[-352, 268, 20], [-320, 297, 12]] },
+  w_fairfax_river: { cam: [[-262, 262, 20], [-320, 300, 10]] },
+  w_duke: { cam: [[-388, 384, 24], [-440, 400, 10]] },
+  w_hill: { cam: [[-478, 478, 32], [-526, 517, 30]] },
+  w_kingswear: { cam: [[60, 5, 32], [105, 60, 18]] },
+  w_newcomen: { cam: [[-318, 40, 26], [-352, 90, 12]] },
+  t_coop: { cam: [[-342, 275, 34], [-320, 300, 13]] },
+  t_flats: { cam: [[-470, 475, 40], [-497, 507, 14]] },
+  t_mayors: { cam: [[-305, 655, 34], [-268, 690, 8]] },
+  t_yard: { cam: [[-340, 1215, 42], [-392, 1268, 8]] },
+  t_garages: { cam: [[-340, 560, 28], [-354, 580, 8]] },
+  t_low: { cam: [[-622, 372, 26], [-590, 392, 8]] },
 };
 const EVE = ['foss', 'foss_air', 'victoria', 'victoria_air', 'higher', 'higher_air', 'clarence', 'clarence_air', 'newcomen', 'southtown', 'roofs_low', 'river'];
 for (const k of EVE) V[`${k}_eve`] = { ...V[k], sun: 'eve' };
