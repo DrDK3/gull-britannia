@@ -12,7 +12,7 @@ itch.io embeds it: a 960×600 frame on another origin, with `allowfullscreen` (b
 | Full screen | Works when the frame allows it (itch.io's "Fullscreen button" option adds `allowfullscreen`). Without it the button does nothing and nothing breaks. |
 | Saving progress, settings and Form 7G | Works, in the browser's storage for that site. Progress on itch.io is separate from progress on GitHub Pages: a player starting there starts at File 1. |
 | Keyboard | Works once the frame has been clicked (the first click on the title screen does it). |
-| Phones | itch.io's own mobile view shows the same landing page. Mark the game as not for mobile. |
+| Phones | itch.io's own mobile view shows the same landing page. Thumbs can fly File 1 and free flight only, so mark the game as not for mobile. |
 
 ## Upload
 
@@ -23,9 +23,11 @@ itch.io embeds it: a 960×600 frame on another origin, with `allowfullscreen` (b
    fullscreen** off (the game has its own Ready card); tick **Mobile friendly** off.
 4. Pricing: **No payments** (the game is free and has no account or purchases).
 5. Classification: Genre *Action* (or *Simulation*); tags `stealth`, `comedy`, `flight`, `birds`, `three-js`,
-   `open-data`, `singleplayer`, `browser`. Input: keyboard, mouse, gamepad. Accessibility: configurable controls,
+   `open-data`, `singleplayer`, `browser`. Input: keyboard, mouse, gamepad,
+   touchscreen (File 1 and free flight). Accessibility: configurable controls,
    subtitles, interactive tutorial, high contrast (the HUD plates).
-6. Cover image 630 × 500: crop `og.jpg` around the gull and the title card. Screenshots: the eight in `press/`
+6. Cover image 630 × 500: cut it from `docs/screenshots/launch/og_base.jpg` (the
+   link preview without its title), the sentry and the gull in it. Screenshots: the eight in `press/`
    (`shots/`), 960 × 540.
 7. Link back to the home page, https://drdk3.github.io/gull-britannia/, and to the source code.
 
@@ -35,7 +37,7 @@ itch.io embeds it: a 960×600 frame on another origin, with `allowfullscreen` (b
 >
 > You are Operative SCRUMPY, a herring gull of the Resistance, over a real and solid Dartmouth. Steal a dispatch from a
 > sentry at his tea, break up a parade, rob a submarine and see the garrison off on the last ferry. Six files, about an
-> hour at par. Afterwards both sides do the paperwork.
+> hour at par, a postscript, and one more to be found. Afterwards both sides do the paperwork.
 >
 > Best with a keyboard and mouse; keyboard alone, a trackpad and a controller work too. Free, no account, no adverts.
 
