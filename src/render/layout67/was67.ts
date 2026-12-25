@@ -72,4 +72,11 @@ export const RECAST_1967: readonly Recast[] = [
       range(HOTEL, -2.6, 5.2, 5.0, 48.8, 'y', { base: 1.8, eaves: 5.3, roof: 'h', pitch: 35, floors: 2 }),
     ],
   },
+  {
+    row: 'R-15',
+    at: [-415.4, 447.8],
+    k: 5330,
+    what: "the Flavel church's hall of the 1950s, on the site of its bombed Sunday school",
+    parts: [range(HALL, 0, HALL_SIZE.l, 0, HALL_SIZE.w, 'x', { base: 0, eaves: 4.7, roof: 'g', pitch: 28, shed: true })],
+  },
 ];

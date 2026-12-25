@@ -3,7 +3,7 @@ import { KIT_FACE, facingDir, type Extra, type Kit } from '../landmarks';
 import { Front } from '../landmarks67/front';
 import { BAY, baysFor } from './bays'; // Gull Britannia: (kingswear7)
 import { GARDEN_BRICK } from '../kingswearShore';
-import { farmPorch } from '../layout67/was67Kit'; // Gull Britannia: (was67)
+import { farmPorch, hallDetails } from '../layout67/was67Kit'; // Gull Britannia: (was67)
 import { FINISH, FLAG, SLATE_WALL, STONE, TILE_ROOF, paintOf, slateRoof, type FacadeChoice } from './facade';
 
 /**
@@ -3536,6 +3536,19 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     parts: true,
     extras: (h, _ring, i) => (i === 0 ? farmPorch(h) : []),
     note: 'A farmhouse on an L plan, two storeys of painted rubble under gabled slate, with a gabled stone porch. The data had one flat slab. Which side its front is on, and where the wing meets the range, are read from today\'s outline.',
+  },
+  {
+    k: 5330,
+    at: [-415.4, 447.8],
+    name: 'The hall beside the Flavel church',
+    entry: '-',
+    front: { finish: FINISH.brick, wall: BRICK },
+    side: { finish: FINISH.roughcast, wall: CREAM },
+    also: [{ faces: 73 }],
+    back: [163, 343, 253],
+    parts: true,
+    extras: (h, _ring, i) => (i === 0 ? hallDetails(h) : []),
+    note: 'A plain hall of the 1950s that the church built where its Sunday school was bombed: brick and render, metal windows. Its place on the plot, its size and its front are guesses.',
   },
   // ---- (was67) end
 ];

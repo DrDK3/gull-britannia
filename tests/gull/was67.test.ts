@@ -36,6 +36,11 @@ describe('buildings that were something else in 1967', () => {
     // (The record gives its place in today's list, 3754; its number is 3665, the gap it left.)
     expect(at(340.8, 134.8)[0]!.k).toBe(3665);
   });
+
+  it("gives the hall by the Flavel church the last number of all, so that Sandquay's keep theirs", () => {
+    expect(B.at(-1)!.k).toBe(5330);
+    expect(new Set(B.map((b) => b.k)).size).toBe(B.length);
+  });
 });
 
 describe('outlines recast as what stood on them (src/render/layout67/was67.ts)', () => {

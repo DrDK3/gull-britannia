@@ -12,7 +12,7 @@
  */
 
 import { NOSS_GROUND, SANDQUAY_AREA, SANDQUAY_BLOCKS, nossShedAt } from '../sandquay67/plan'; // Gull Britannia: (sandquay); (the lead, O-21) Noss
-import { RECAST_1967 } from './was67'; // Gull Britannia: (was67)
+import { HALL, HALL_SIZE, RECAST_1967, at } from './was67'; // Gull Britannia: (was67)
 
 export type Pt = readonly [number, number];
 export type Ring = readonly Pt[];
@@ -482,6 +482,21 @@ export const BUILDINGS_1967: readonly Building67[] = [
     c: null,
     source: 'OS six-inch sheet about 1960 (hatched solid from (200, 150) to (216, 168), continuing the terrace); the 25-inch sheet about 1904 (houses there)',
     confidence: 'medium',
+  },
+  {
+    // Gull Britannia: (was67, R-15) the church hall on the plot of the arts centre of the 2000s, its gable to Flavel
+    // Place opposite the church. Flat here, drawn as one pitched range (./was67.ts RECAST_1967), which has no windows
+    // by rule: its metal ones are hung on it.
+    id: 'flavel-hall',
+    r: [[0, 0], [HALL_SIZE.l, 0], [HALL_SIZE.l, HALL_SIZE.w], [0, HALL_SIZE.w]].map(([x, y]) => at(HALL, x!, y!)),
+    b: 2.4,
+    t: 9.5,
+    s: 'f',
+    n: null,
+    c: 'garage',
+    late: true,
+    source: 'DHRG on the Flavel church: a hall of the 1950s on the site of its bombed Sunday school; where on the plot, and how large, is a guess',
+    confidence: 'low',
   },
 ];
 
