@@ -68,7 +68,9 @@ Code: `src/gull/game/m2second.ts` (the plan), `m2.ts`, `story/second.ts`, `src/g
 ## 3. Faults found on the way
 
 1. **The cabinet broke when Files 1, 2 and 3 all had a second sitting.** Their rows ran together on one line, each title
-   a letter wide. Each file now keeps its own row (`gull.css`), and the `fold` suite fails if one is squeezed.
+   a letter wide. Each file now keeps its own row (`gull.css`), and the `fold` suite fails if one is squeezed. With all four
+   second sittings graded, File 7 ended 44 px under the card's foot at 1280×720: a closed file's hook now goes to the
+   screen reader alone there, and the suite grades its files.
 2. **The table and the two men stood 1.5 m down in the quay** in the browser and not in the tests, whose town has no
    terrain under its grids. They take the drawn quay's height (`quayFoot`).
 3. **The carbon said the glasses were signed out by "nobody"** even when the player had left them alone. It is now true
@@ -189,13 +191,26 @@ Code: `src/gull/game/m2second.ts` (the plan), `m2.ts`, `story/second.ts`, `src/g
 
 ## 5. What was run and seen
 
-@@RUN@@
+- `npm run typecheck`, `npm run lint`, `npm run build`: exit 0, on the last code.
+- Tests, each file alone, every one exit 0 (tests passed): secondStarts2 (5), second (28), m2 (6), m2pilot (5), m2real (3),
+  m2banner (7), m2miss (2), m2occasion (7), m2samovar (5), m2strike (4), strangerFinishes2 (1), tails (3), openings (10),
+  planprompt (1), planprompt34 (15), photographs (24), items (63), story (16), text (6), figuresView (9), figures2 (7),
+  hangs (9), parade (6), m7walkin (12), medals (17), playbill (5), narrator (13), awards (14), lastCarbon (10), sitting (6),
+  turns (7), delivery (6), coach (15), coachvoice (1), coachair (6), solids (24), camera (27): 405 tests in 37 files.
+  After the last merge m2pilot, secondStarts2, strangerFinishes2, second, story and text were run again.
+- The full `npm test` and the browser suites were left to CI. On commit 344d085 all of it passed. The two later changes to
+  the cabinet and to the `fold` suite are in the last commit's run, which the hand-back reports.
+- Pictures, in `docs/screenshots/sitting2/`: 960×540 on Balanced (`_balanced`) and Smooth (`_performance`): the start, the
+  umbrellas up, from above and furled, Osipov with the glasses, signing, the table, the view from the pile, the hitches,
+  the halyard, the flag upside down; the flag falling and the briefing on Balanced; the carbon on Smooth. The cabinet at
+  1280×720 and 960×540, with five files closed and with everything closed and graded. All were looked at, and all were
+  posed by a script: the plates in them belong to a gull still on the station roof.
 
 ## 6. Handoffs
 
 - `src/gull/game/coach.ts`: the `tag` lesson ("Keep {scout} on Lt Voronova") is not given in a second sitting, where a
   sentry is wanted.
-- `src/gull/ui/gull.css`: a file's row in the cabinet (fault 1).
+- `src/gull/ui/gull.css`: a file's row in the cabinet, and the hooks at 1280×720 (fault 1).
 - `tests/gull/m7walkin.test.ts`: the list of things a gull can carry has the glasses.
 
 ## 7. What is left
