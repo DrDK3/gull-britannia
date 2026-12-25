@@ -20,7 +20,10 @@ const CELL = 5;
 export const CLOSE_FADE_M = 4;
 
 interface Square {
-  mesh: THREE.Mesh;
+  /** Made when the camera first comes within reach of it: there are some three hundred, and few are ever seen. */
+  mesh?: THREE.Mesh;
+  /** Its triangles in the kit's lists, until then. */
+  tris?: number[];
   triangles: number;
   x: number;
   y: number;
@@ -37,11 +40,15 @@ export class CloseLevel {
   readonly triangles: number;
   readonly squares: Square[] = [];
   private readonly cap: { reach: number; triangles: number; cast: number };
+  private readonly material = kitMaterial(true);
+  /** The kit's triangles, kept small, for the squares not made yet. */
+  private readonly from: { pos: Float32Array; nor: Int8Array; col: Float32Array; face: Uint8Array };
   private readonly last = new THREE.Vector3(NaN, NaN, NaN);
   /** For the tools' comparisons: nothing of it drawn. */
   away = false;
 
-  constructor(kit: Kit, low: boolean) {
+  constructor(kit: Kit, private readonly low: boolean) {
+    this.from = { pos: Float32Array.from(kit.pos), nor: Int8Array.from(kit.nor, (v) => Math.round(v * 127)), col: Float32Array.from(kit.col), face: Uint8Array.from(kit.face) };
     this.cap = low ? CLOSE.low : CLOSE.high;
     this.group.name = 'fronts-near';
     const n = kit.pos.length / 9;
@@ -53,42 +60,69 @@ export class CloseLevel {
       if (l) l.push(t);
       else cells.set(k, [t]);
     }
-    const material = kitMaterial(true);
+    const box = new THREE.Box3();
+    const p = new THREE.Vector3();
     for (const tris of cells.values()) {
-      const pos = new Float32Array(tris.length * 9);
-      const nor = new Int8Array(tris.length * 9);
-      const col = new Float32Array(tris.length * 9);
-      const face = new Float32Array(tris.length * 3);
-      tris.forEach((t, i) => {
-        for (let k = 0; k < 9; k++) {
-          pos[i * 9 + k] = kit.pos[t * 9 + k]!;
-          nor[i * 9 + k] = Math.round(kit.nor[t * 9 + k]! * 127);
-          col[i * 9 + k] = kit.col[t * 9 + k]!;
-        }
-        for (let k = 0; k < 3; k++) face[i * 3 + k] = kit.face[t * 3 + k]!;
-      });
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      g.setAttribute('normal', new THREE.BufferAttribute(nor, 3, true));
-      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-      g.setAttribute('aFace', new THREE.BufferAttribute(face, 1));
-      g.computeBoundingSphere();
-      const mesh = new THREE.Mesh(g, material);
-      mesh.name = 'fronts-near';
-      mesh.visible = false;
-      mesh.receiveShadow = true;
-      mesh.castShadow = !low;
-      if (!low) castOnlyInto(mesh, 0b001);
-      const s = g.boundingSphere!;
-      this.squares.push({ mesh, triangles: tris.length, x: s.center.x, y: s.center.y, z: s.center.z, r: s.radius, d: 0 });
-      this.group.add(mesh);
+      box.makeEmpty();
+      for (const t of tris) for (let k = 0; k < 9; k += 3) box.expandByPoint(p.set(kit.pos[t * 9 + k]!, kit.pos[t * 9 + k + 1]!, kit.pos[t * 9 + k + 2]!));
+      const s = box.getBoundingSphere(new THREE.Sphere());
+      this.squares.push({ tris, triangles: tris.length, x: s.center.x, y: s.center.y, z: s.center.z, r: s.radius, d: 0 });
     }
+    this.herald();
+  }
+
+  /**
+   * One triangle, never drawn: what compiles every shader before the title finds this level's there, and the sun sets its
+   * material up for the shadows, so that the first square made in flight waits for neither.
+   */
+  private herald(): void {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(9), 3, true));
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(9), 3));
+    g.setAttribute('aFace', new THREE.BufferAttribute(new Float32Array(3), 1));
+    const m = new THREE.Mesh(g, this.material);
+    m.name = 'fronts-near';
+    m.visible = false;
+    m.receiveShadow = true;
+    m.castShadow = !this.low;
+    this.group.add(m);
+  }
+
+  private make(s: Square): THREE.Mesh {
+    const kit = this.from;
+    const tris = s.tris!;
+    const pos = new Float32Array(tris.length * 9);
+    const nor = new Int8Array(tris.length * 9);
+    const col = new Float32Array(tris.length * 9);
+    const face = new Float32Array(tris.length * 3);
+    tris.forEach((t, i) => {
+      for (let k = 0; k < 9; k++) {
+        pos[i * 9 + k] = kit.pos[t * 9 + k]!;
+        nor[i * 9 + k] = kit.nor[t * 9 + k]!;
+        col[i * 9 + k] = kit.col[t * 9 + k]!;
+      }
+      for (let k = 0; k < 3; k++) face[i * 3 + k] = kit.face[t * 3 + k]!;
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(nor, 3, true));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.setAttribute('aFace', new THREE.BufferAttribute(face, 1));
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(s.x, s.y, s.z), s.r);
+    const mesh = new THREE.Mesh(g, this.material);
+    mesh.name = 'fronts-near';
+    mesh.receiveShadow = true;
+    if (!this.low) castOnlyInto(mesh, 0b001);
+    this.group.add(mesh);
+    s.tris = undefined;
+    return (s.mesh = mesh);
   }
 
   /** `eye` in the fixed scenery's frame (metres above datum). */
   update(eye: THREE.Vector3): void {
     if (this.away) {
-      for (const s of this.squares) s.mesh.visible = false;
+      for (const s of this.squares) if (s.mesh) s.mesh.visible = false;
       this.last.set(NaN, NaN, NaN);
       this.drawn = { squares: 0, triangles: 0, reach: 0 };
       return;
@@ -101,7 +135,7 @@ export class CloseLevel {
     this.last.copy(eye);
     const inReach: Square[] = [];
     for (const s of this.squares) {
-      s.mesh.visible = false;
+      if (s.mesh) s.mesh.visible = false;
       s.d = Math.max(0, Math.hypot(s.x - eye.x, s.y - eye.y, s.z - eye.z) - s.r);
       if (s.d < this.cap.reach) inReach.push(s);
     }
@@ -116,8 +150,9 @@ export class CloseLevel {
       }
       triangles += s.triangles;
       squares++;
-      s.mesh.visible = true;
-      s.mesh.castShadow = triangles <= this.cap.cast;
+      const mesh = s.mesh ?? this.make(s);
+      mesh.visible = true;
+      mesh.castShadow = triangles <= this.cap.cast;
     }
     near.w = reach;
     this.drawn = { squares, triangles, reach };

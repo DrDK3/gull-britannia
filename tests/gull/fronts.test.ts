@@ -40,12 +40,15 @@ describe('the near level', () => {
       const level = new CloseLevel(near.kit, low);
       const eye = new THREE.Vector3();
       for (const s of level.squares) expect(s.triangles).toBeLessThan(cap.triangles);
+      // Nothing is made until the camera comes near it: the title screen's load has a cap (the gate suite).
+      expect(level.squares.some((s) => s.mesh)).toBe(false);
+      expect(level.group.children.map((o) => o.visible)).toEqual([false]); // the one triangle its shader is compiled by
       for (const s of level.squares) {
         level.update(eye.set(s.x + 9, s.y + 4, s.z + 9));
         expect(level.drawn.triangles).toBeLessThanOrEqual(cap.triangles);
         expect(level.drawn.squares).toBeGreaterThan(0);
         // (It looks again only when the eye has moved half a metre.)
-        for (const q of level.squares) if (q.mesh.visible) expect(Math.hypot(q.x - eye.x, q.y - eye.y, q.z - eye.z) - q.r).toBeLessThan(cap.reach + 0.5);
+        for (const q of level.squares) if (q.mesh?.visible) expect(Math.hypot(q.x - eye.x, q.y - eye.y, q.z - eye.z) - q.r).toBeLessThan(cap.reach + 0.5);
       }
       level.update(eye.set(700, 60, 900));
       expect(level.drawn.triangles).toBe(0);
