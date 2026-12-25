@@ -136,7 +136,7 @@ bank; `after-night.jpg`, `after-dusk.jpg`, `after-ultra.jpg`.
 ## `// handoff:` left
 
 `src/render/layout67/plan.ts` (`kingswearParts`: York House as two parts); `tests/gull/kingswear5.test.ts` (its count of parts, and
-two); `tests/gull/landmarks67.test.ts` (counts with the near level apart).
+two); `tests/gull/landmarks67.test.ts` (counts with the near level apart); `tests/fabric/streets67.test.ts` (its count of houses, and one).
 
 ## Proposed for `src/render/fabric/listed.ts`
 
