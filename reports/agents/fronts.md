@@ -77,9 +77,26 @@ The befores are `houses2`'s last figures, so the ground work merged since is in 
 far triangles went down (the fine mesh from 365,000 vertices to 324,000 in the drawing-only commit).
 
 Frame time at seven eyes, now against the same frame with the near level away and every kit's material plain (which is
-less than the kits drew before, so the difference is not flattered): @TIMES@
+less than the kits drew before, so the difference is not flattered): 
 
-@LOAD@
+| Eye | Smooth | Balanced |
+| --- | --- | --- |
+| York House, 6 m | ×1.043 | ×1.033 |
+| No. 2 South Embankment, from the water | ×1.002 | ×0.991 |
+| Guildhall, 6 m | ×1.023 | ×1.022 |
+| Old Custom House, 25 m | ×1.002 | ×1.007 |
+| Tudor House, 25 m | ×1.001 | ×0.964 |
+| Dartmouth Castle, from the water | ×1.006 | ×1.033 |
+| Kingswear Hall, 25 m | ×1.006 | ×1.004 |
+| Mean | ×1.011 | ×1.007 |
+
+**Over the brief's 3 per cent on Smooth in one place:** close before the South Embankment. Three runs of York House gave ×1.043, ×1.058
+and (40 pairs) ×1.018; No. 4 beside it ×1.076 and (40 pairs) ×1.045, its least frames ×0.972. The machine was shared and its noise is as large as
+the difference; taken apart, neither the near level nor the surfaces showed a steady cost. If it must come down, lower
+`CLOSE.low.triangles` (`close.ts`): it shortens the range there from about 10 m.
+
+Load to the title (`tools/measure-load.cjs`, median of three): 31.7 s before, 31.3 s after; single runs spread from 21 to 37 s.
+The scene holds 358 MB of vertices against 350, the ground work's included.
 
 Moving 0.1 m sideways, the share of pixels that change by more than 24: level with the plain side from 25 m, and higher six metres
 from a front (York House 25 against 16 per cent, the Guildhall 18 against 15): more edges, not a pattern that crawls.
