@@ -412,7 +412,7 @@ export class DartScene {
     if (shelves && input.town) this.streetInput = { ...input, town: { ...input.town, values: petroxCut ? withoutPetroxYard(withoutShelves(shelves.uncut, shelves.cut, input.town.values), petroxCut) : withoutShelves(shelves.uncut, shelves.cut, input.town.values) } };
     // Gull Britannia (ground7, X-6): the shelves' faces drawn as rubble walls in the terrain's shader (drawing only).
     // (castleway) St Petrox's yard's back is one of them.
-    if (shelves && input.town) setShelves(input.town.spec, petroxCut ? withoutPetroxYard(shelves.uncut, petroxCut) : shelves.uncut, shelves.cut, input.town.values);
+    if (shelves && input.town) setShelves(input.town.spec, petroxCut ? withoutPetroxYard(shelves.uncut, petroxCut) : shelves.uncut, shelves.cut, input.town.values, petroxCut?.points);
     // Gull Britannia: a parking apron under every bay of the Embankments, laid before anything is stood on the street
     // (src/render/roads.ts, `setAprons`).
     if (this.roadNet && input.roads) layEmbankmentAprons(this.roadNet, input.roads.roads, (e, n) => this.groundAt(e, n), input.features?.buildings);
