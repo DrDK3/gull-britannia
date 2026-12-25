@@ -3,7 +3,7 @@ import { KIT_FACE, facingDir, type Extra, type Kit } from '../landmarks';
 import { Front } from '../landmarks67/front';
 import { BAY, baysFor } from './bays'; // Gull Britannia: (kingswear7)
 import { GARDEN_BRICK } from '../kingswearShore';
-import { farmPorch, hallDetails, schoolDetails } from '../layout67/was67Kit'; // Gull Britannia: (was67)
+import { farmPorch, hallDetails, schoolDetails, storeDetails } from '../layout67/was67Kit'; // Gull Britannia: (was67)
 import { FINISH, FLAG, SLATE_WALL, STONE, TILE_ROOF, paintOf, slateRoof, type FacadeChoice } from './facade';
 
 /**
@@ -3560,6 +3560,17 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     parts: true,
     extras: (h, _ring, i) => (i === 0 ? schoolDetails(h) : []),
     note: 'A school until 1974, flats since: drawn as a plain Victorian board school of local stone, two tall storeys, behind a walled yard on the street. Its form is a guess.',
+  },
+  {
+    k: 3092,
+    at: [-322, 587],
+    name: "The removals store, Mayor's Avenue",
+    entry: '-',
+    front: { finish: FINISH.brick, wall: BRICK },
+    side: { finish: FINISH.brick, wall: BRICK },
+    parts: true,
+    extras: (h, _ring, i) => (i === 0 ? storeDetails(h) : []),
+    note: 'The premises of a haulage and removals firm in the 1960s, flats since: a brick store of two storeys along the avenue and its walled yard. Its form is a guess.',
   },
   // ---- (was67) end
 ];

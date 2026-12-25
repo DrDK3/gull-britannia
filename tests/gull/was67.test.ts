@@ -5,8 +5,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import { inside, kingswearParts } from '../../src/render/layout67/plan';
+import { planDressing } from '../../src/render/dressing/plan';
 import { RECAST_1967 } from '../../src/render/layout67/was67';
-import { realTownData } from '../fabric/realData';
+import { dressingInput, realTownData } from '../fabric/realData';
 
 const t = realTownData();
 const B = t.features.buildings;
@@ -64,5 +65,12 @@ describe('outlines recast as what stood on them (src/render/layout67/was67.ts)',
         expect(p.t, `${x.row}, range ${i}`).toBeLessThan(b.t + 4.5);
       }
     }
+  });
+
+  it("keeps the festival's banner on the store's wall, under its eaves and over its doors", () => {
+    const b = planDressing(dressingInput(t)).pieces.find((p) => p.kind === 'banner' && p.face === 'banner-festival')!;
+    const store = kingswearParts(byK(3092)!)![0]!;
+    expect(b.h).toBeLessThan(store.e);
+    expect(b.h - 2.8).toBeGreaterThan(store.b + 2.85 + 0.3);
   });
 });

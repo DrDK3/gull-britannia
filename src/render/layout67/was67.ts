@@ -90,4 +90,11 @@ export const RECAST_1967: readonly Recast[] = [
       range(SCHOOL, 28.3, 33.9, 0.05, 8.0, 'y', { base: 0.2, eaves: 4.6, roof: 'g', pitch: 35, floors: 1 }),
     ],
   },
+  {
+    row: 'R-12',
+    at: [-322, 587],
+    k: 3092,
+    what: "a removals firm's store on Mayor's Avenue, two storeys under one ridge, and its walled yard behind",
+    parts: [range(STORE, 1.2, 22.9, 0, 8.7, 'x', { base: 0.4, eaves: 6.4, roof: 'g', pitch: 25, shed: true })],
+  },
 ];
