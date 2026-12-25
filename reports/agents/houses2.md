@@ -64,7 +64,7 @@ per cent, as the eyes with nothing near show. The landmarks' new surfaces (slate
 | Mean | ×1.031 | ×0.962 | | |
 
 Taken again on Smooth at 20 frames: Foss Street ×1.01, Clarence Street from 25 m ×0.96, 300 m up ×0.98. So the ×1.10 at 300 m,
-where nothing of ours is near, was the machine; with the second readings in their places the Smooth mean is ×0.99. Shimmer is the share of pixels that change by more than 24 when the eye moves 0.1 m.
+where nothing of ours is near, was the machine; with the second readings in their places the Smooth mean is ×1.00. Shimmer is the share of pixels that change by more than 24 when the eye moves 0.1 m.
 
 **Triangles.** The pool: Smooth 4,100 to 8,600, Balanced 12,800 to 29,500 at the eyes looked at (caps 15,000 and 56,000; the brief's
 are 20,000 and 60,000). The three fronts are about 3,300, the Butterwalk's 1,930 of them only within 70 m.
