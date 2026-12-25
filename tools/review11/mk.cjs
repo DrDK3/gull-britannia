@@ -65,10 +65,9 @@ const steps10 = Object.values(P10).flat();
 const old = (...names) => names.map((n) => steps10.find((s) => s.shot === n) ?? (() => { throw new Error('no such old picture: ' + n); })());
 const handsOf10 = steps10.filter((s) => /^Object\.assign\(window\.S/.test(s.eval || '') && s.eval !== cams).filter((s, i, a) => a.findIndex((q) => q.eval === s.eval) === i);
 const openFile = (id) => [{ eval: `S.open('${id}'); S.run(120); 1`, wait: 3000 }];
-// A vehicle of the traffic, from in front and to one side; a thing of the street's furniture by its name; a carriage's inside.
+// A vehicle of the traffic, from in front and to one side.
 const near = `Object.assign(window.S, {
   car(kind, ahead = 5, side = 3, up = 1.6) { const m = S.g.mission.world.movers.all.filter((x) => x.active && JSON.stringify([x.id, x.kind]).includes(kind)); const p = m[0]; return p ? [S.by(p.pose, p.pose.yaw || 0, ahead, side, up, 0.8), p.id, m.length] : [...new Set(S.g.mission.world.movers.all.map((x) => x.id.replace(/[0-9]+/g, '#')))].join(' '); },
-  piece(kind, near2, back = 3.4) { const l = S.g.view.dart.dressingPieces?.() ?? S.g.view.dart.dressingPieces ?? []; const q = [...l].filter((x) => JSON.stringify(x).includes(kind) && x.e !== undefined).sort((a, b) => Math.hypot(a.e - near2[0], a.n - near2[1]) - Math.hypot(b.e - near2[0], b.n - near2[1]))[0]; return q ? [S.see(q.e, q.n, back + 2, 1.6, q.e, q.n, 1.3, 1.2), q] : 'none of ' + l.length; },
 }); 'ok'`;
 P.t1 = [
   ...free, ...handsOf10, { eval: near },
@@ -77,10 +76,8 @@ P.t1 = [
 P.t2 = [
   ...free, ...handsOf10, { eval: near },
   ...old('u_moored_dinghy', 'u_moored_garrison_launch', 'u_moored_sloop'),
-  v('b21_kiosk', "S.piece('kiosk', [-300, 440])"),
   v('b22_land_rover', "S.car('landrover')"),
   v('b22_milk_float', "S.car('float')"),
-  v('b20_carriage_inside', "(() => { const d = S.g.mission.world.movers.driver('trains'); for (let i = 0; i < 2400 && !d.doorsOpen; i++) S.run(60); const c = d.movers.filter((m) => m.active && m.pose.h > 3); return c.length ? [S.by(c[0].pose, c[0].pose.yaw, -3, 0.1, 2.2, 2.0), c.map((m) => m.id).join(' ')] : 'no train'; })()"),
 ];
 P.t3 = [
   { eval: helper }, { eval: cams }, ...handsOf10,

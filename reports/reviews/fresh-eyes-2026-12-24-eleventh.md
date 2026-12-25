@@ -201,7 +201,7 @@ Twenty starts each; median seconds, with the tenth review's beside it.
 
 **Where the others stop:**
 
-- *File 1, second sitting, 111866:* 58 s under "The table is being watched. Wait for both backs, or give them a noise to go to.", then the courier is back, at 251 s. The prompt offers a noise and does not name the action that makes one.
+- *File 1, second sitting, 111866:* 58 s under "The table is being watched. Wait for both backs, or give them a noise to go to.", then the courier is back, at 251 s. The prompt offers a noise and does not say whose: Mother's one line about Mrs Pascoe and her pasty was minutes before.
 - *File 3, second sitting, 32676:* in the water at 93 s under "Gulls float. Hold {flap} to take off from the water.", the tin not yet taken; the file is lost at 115 s.
 - *File 6, 8919:* 158 s under one line about the harbour light, then the pot, then the water. The tenth review found the same start; it is explained and not mended.
 - *File 4's pilot, 48514 and 127704:* seen by everybody at the foot of the ramp at 81 s with the wheel in its beak, as before.
@@ -236,3 +236,45 @@ BVERDICTS
 - **What it left:** the houses are 38 per cent of raising the town, roads' ground 10, woods 9. Its exact short cut in the green mask (about 1.1 s) was proposed and not made.
 - The frame clock on real graphics: cannot be judged here.
 
+## 9. The findings, ranked
+
+By how much each matters to a townsperson reaching the game, finishing it and enjoying it.
+
+| # | Finding | Where | How known | Size | What I would do |
+| --- | --- | --- | --- | --- | --- |
+| **C-1** | **On a telephone or tablet "Try anyway" leads to a game no finger can fly**: "Hold Space to take off", no button, no pause | `Landing.tsx`, `game.ts`; `v_phone_06_click_to_fly`, `v_tablet_*` | Seen, measured | M (S for the words) | Look and three large buttons on the glass, for File 1 and free flight, on its side (2.3). Until then say so on the page |
+| **C-2** | **Every picture anyone sees before the game is of the town of 9 December**: the share picture, the landing page's three, the press page's eight; two still show a withdrawn title | `public/og.jpg`, `public/shots/` | Seen, read (`git log`) | S | Take them again on Balanced; the share picture first: the Cove, the sentry, the gull |
+| **C-3** | **The film is on no page**, and a telephone's visitor is offered nothing to watch | `Landing.tsx`, `public/press/` (O-77) | Read | S | The upright film at the top of the landing page, still until pressed |
+| **C-4** | **The weakest machine gets the heaviest picture and no advice**: every device with any graphics starts on Balanced, and nothing offers Smooth when it runs badly | `src/render/graphics.ts:65` | Read | S to M | Smooth by default for touch; and after ten slow seconds in play, one plate: "Running badly? Smooth picture" |
+| **C-5** | **The Royal Castle Hotel, the town's best-known front, has a shop window and no door** | (−372, 390); `walk_quay_2` | Seen, read (list 1218065) | S | Doorway, two columns, sashes left and right, in `landmark-fine` |
+| **C-6** | The landing page never says what a neighbour would come for, and says six files and 4 MB where there are more of both (6.4 MB) | `Landing.tsx:83`, `index.html`, `public/press/index.html` | Seen, measured | S | One sentence with the Cove, the Boat Float, the Lower Ferry and Kingswear station in it; true figures |
+| **C-7** | **The trackpad's player is not taught to steer.** One line on the start card; the lesson says "Steer with Trackpad"; "tap to act" is wrong: a tap is a drop | `App.tsx:448`, `coach.ts:254`; TRACKPIC | Read, seen | S | "Point where you want to go: the further from the middle, the faster it turns"; "tap drops, two fingers look closer" |
+| **C-8** | Nothing marks the end of the whole: no sheet that gathers it, no word that a file is still to be found | The title after File 6 (section 4) | Seen, read | S to M | One last carbon: what you did, whom it moved, what is left in the drawer |
+| **C-9** | Half an acre of bare brown earth beside the Embankment | (−290, 560); `walk_coronation_3`, `c04_embankment_people` | Seen | S | Rolled gravel, wheel marks, a dozen parked cars, as our own note has it (parked cars are a bake) |
+| **C-10** | The Butterwalk has boards where its shops were | (−385, 415); `walk_butterwalk_1` | Seen, read (list 1197516) | S | The shops' own fronts behind the piers |
+| **C-11** | The ground before St Saviour's is crumpled slabs | (−390, 338); `walk_anzac_1` | Seen | M | One paved apron with its steps; the wall and railing if a source is found |
+| **C-12** | File 2 is 67 s, cannot be lost and has no second sitting | File 2 | Measured, 20 of 20 | M | A second sitting before any ninth file |
+| **C-13** | The Pannier Market is bare brown board outside, with kerbs lying loose in the road at its corner | (−480, 385); `walk_market_2` | Seen, read | S | The rubble pattern the churches have |
+| **C-14** | Paving slabs on a slope steeper than a roof, at the castle | (515, −664); `walk_castle_2` | Seen | S to M | Find which rule paves it; turf or a stone wall |
+| **C-15** | A narrow window on a desk is told it is a telephone, and is not let in when it is made wider; a tablet with a keyboard only is not told its keyboard would do | `device.ts`, `main.tsx`; `v_narrow_01_landing` | Seen, read | S | Ask again on a resize; one sentence |
+| **C-16** | About a gigabyte of JavaScript heap a minute into File 1 on Smooth; what a telephone allows is not known here | All | Measured on this machine | M | Look at it as the load was looked at, before promising phones anything |
+| **C-17** | Kingswear's upper Fore Street: a wall of suitcase-sized blocks, a gap of corrugated iron, an earth strip | (128, 118); `walk_kwfore_2` | Seen | S | The lower wall's stone, a coping, a pavement to its foot |
+| **C-18** | The Royal Dart shows the Square a blank side; the queue before it stands in rank | (15, 36); `walk_kwsquare_1` | Seen | S | A door and the name; vary the queue's spacing and stance |
+| **C-19** | File 1's second sitting can still be lost under one prompt that says "give them a noise" and not how | File 1b, 111866, 58 s | Measured, 1 of 20 | S | Name it: Mrs Pascoe shouts over a pasty (Mother has said so once, minutes before) |
+| **C-20** | A black hole in the kerb at the foot of Kingswear's Fore Street (B-13's remainder) | (52, 62); `k17_fore_street_up` | Seen | S | Close the kerb round the corner |
+| **C-21** | Two POST OFFICES 60 m apart, neither where it was | (−390, 408), (−372, 400); `walk_quay_2` | Seen | S | One at most in the town |
+| **C-22** | The lower ferry on Smooth is 0.7 per cent under its cap | `tests/e2e/budget.e2e.cjs` | Measured (CI) | S | Win some back before the next thing is put there |
+
+### Five to do first
+
+1. **C-2**, the pictures: an hour or two, and everybody who is sent the link gets it.
+2. **C-3 and C-6**, the film and one true sentence on the landing page.
+3. **C-1**, first as words, then as three buttons.
+4. **C-5**, the hotel's door. It is the first thing the town will look for.
+5. **C-4**, Smooth where it is needed.
+
+### The three best things
+
+1. **The town.** Twenty places on foot and I knew where I was in every one.
+2. **The paper.** The carbons, the minutes in the margin and the notices: one voice, deadpan, kind to everybody in it.
+3. **Borovsky.** A private with a mug who lets a gull go, is asked if he is happy, and gets home. The whole story hangs on him and it holds.

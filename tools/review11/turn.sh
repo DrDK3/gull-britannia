@@ -1,15 +1,15 @@
 #!/bin/bash
 # One browser at a time on the machine: tools/review11/turn.sh <log> <command…>
-# Waits until no Chromium (by process name) has been seen six times running, 3 s apart, runs the command, and gives way
+# Waits until no Chromium (by process name) has been seen nine times running, 3 s apart, runs the command, and gives way
 # (stops its own command and waits again) if a browser that is not under this worktree or $S appears in the first 30 s.
 S=${S:?set S to your scratch directory}
 log=${1:?a log file}; shift
 mine() { case "$(readlink "/proc/$1/cwd" 2>/dev/null)" in "$PWD"*|"$S"*) return 0 ;; esac; return 1; }
 for _ in $(seq 1 40); do
   q=0
-  until [ "$q" -ge 6 ]; do
+  until [ "$q" -ge 9 ]; do
     if [ -z "$(pgrep -x 'chrome|headless_shell')" ]; then q=$((q + 1)); else q=0; fi
-    [ "$q" -lt 6 ] && sleep 3
+    [ "$q" -lt 9 ] && sleep 3
   done
   echo "start $(date +%T) $*" | cut -c1-160
   setsid "$@" > "$log" 2>&1 &
