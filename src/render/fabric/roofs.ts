@@ -82,7 +82,8 @@ export const ROOF_GLSL = /* glsl */ `
           vec3 rN = normalize(vBNormal);
           float kind = floor(vFace.x + 0.5);
           float rFlags = floor(vFace.y + 0.5);
-          float rSeed = vFace.z;
+          // (Rounded: a hash of an interpolated value differs pixel to pixel.)
+          float rSeed = floor(vFace.z + 0.5);
           // A flat roof (lead, felt or asphalt) has no courses.
           float pitched = smoothstep(0.995, 0.97, rN.y);
           bool edged = vGround.z > 0.5;
@@ -121,7 +122,7 @@ export const ROOF_GLSL = /* glsl */ `
               diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17, 0.07, 0.03), 0.8 * rust);
             }
             rfH = wave;
-            rfK = kc * 0.9;
+            rfK = (1.0 - smoothstep(0.1, 0.25, fwidth(cx))) * 0.9;
           } else {
             bool tile = kind > 4.5 && kind < 5.5;
             bool slurry = kind > 1.5 && kind < 2.5;
@@ -174,8 +175,11 @@ export const ROOF_GLSL = /* glsl */ `
             }
             diffuseColor.rgb = slateCol * (1.0 + tone) * (1.0 - (slurry ? 0.22 : 0.42) * (tail - 0.12)) * (1.0 - (slurry ? 0.1 : 0.28) * (joint - 0.04)) * 0.985;
             // The relief: each slate lifted at its tail, a little askew of the next.
-            rfH = mix(0.5, fract(rowF), kR) * 0.75 + 0.3 * (one - 0.5) * fract(colF) * kS + 0.2 * joint;
-            rfK = kR * (slurry ? 0.6 : 1.0);
+            // It goes sooner than the colour does: a course a few pixels deep has one bright pixel a slate in a low sun (rows of
+            // orange dots on a dark roof at File 4's evening).
+            float kH = (1.0 - smoothstep(0.07, 0.18, fwR)) * (1.0 - smoothstep(0.1, 0.25, fwC));
+            rfH = fract(rowF) * 0.7 + 0.25 * (one - 0.5) * fract(colF);
+            rfK = kH * (slurry ? 0.6 : 0.9);
           }
           // ---- weather. Moss and lichen by aspect: thick on a north slope and along the eaves, thin in the sun.
           float drift = 0.3 * bNoise(vec2(rf.x * 0.45, rf.y * 0.7) + 3.0 + rSeed) + 0.36 * bNoise(vec2(rf.x * 1.9, rf.y * 3.1) + 9.0) + 0.34 * mix(0.5, bNoise(vec2(rf.x * 5.3, rf.y * 8.7) + 1.0), keep(rf.y * 8.7) * keep(rf.x * 5.3));
