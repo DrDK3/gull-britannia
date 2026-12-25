@@ -1,8 +1,8 @@
 /**
  * The second sittings (D174): the record they are kept in, which is not the first's; File 1 sat again: what is laid
  * differently, what is said, what is said no more, and the courier who has a carbon; and File 3 sat again: nobody counts
- * gulls, and a lid on a roof sends Osipov to look; and File 5 sat again: a coat, its buttons, and what parts them. The
- * twenty starts are in secondStarts1, 3 and 5.
+ * gulls, and a lid on a roof sends Osipov to look; File 2 sat again: umbrellas, one pair of glasses and two hitches; and File 5 sat again: a coat, its buttons, and what parts them. The
+ * twenty starts are in secondStarts1, 2, 3 and 5.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadProgress, saveProgress, withRun } from '../../src/gull/app/progress';
@@ -11,6 +11,8 @@ import { Chronicle } from '../../src/gull/game/chronicle';
 import { GuardState } from '../../src/gull/game/guard';
 import { ItemState } from '../../src/gull/game/items';
 import { M1, Mission1 } from '../../src/gull/game/m1';
+import { M2 } from '../../src/gull/game/m2';
+import { BROLLIES, TABLE } from '../../src/gull/game/m2second';
 import { M3_SECOND, Mission3 } from '../../src/gull/game/m3';
 import { SECOND_BOAT } from '../../src/gull/game/m3watch';
 import { M5_WATER, Mission5 } from '../../src/gull/game/m5';
@@ -21,12 +23,15 @@ import { createMission, hasSecondSitting } from '../../src/gull/game/operations'
 import { SECOND, STORY, sittingBeat } from '../../src/gull/game/story';
 import { theNoise } from './m1second';
 import { theLid } from './m3second';
+import { beginAgain2 } from './m2second';
+import { fresh } from './m2real';
 import { m1World } from './m1world';
 import { layFile } from './stranger';
 import { beginAgain5, twoLunches } from './m5second';
 import { DT } from './pilot';
 import { realTown } from './realtown';
-import { NO_CONTROLS } from '../../src/gull/game/gull';
+import { Mode, NO_CONTROLS } from '../../src/gull/game/gull';
+import { v3 } from '../../src/gull/game/world';
 
 const KEY = 'gull-britannia.progress';
 
@@ -415,4 +420,114 @@ describe('File 5, sat again', () => {
     expect(lost!.outcome).toBe('compromised');
     expect(JSON.stringify(fileRecord(m, new Chronicle(m).facts, lost!)!.intercept)).toContain('Post delivered');
   }, 120_000);
+});
+
+describe('File 2, sat again (sitting2)', () => {
+  it('is the same file with what the garrison learned, and the first sitting has none of it', () => {
+    expect(hasSecondSitting('m2')).toBe(true);
+    const a = fresh(7).m;
+    const b = beginAgain2(7).m;
+    expect([a.sitting, b.sitting, a.again, a.document.locked, a.deadline]).toEqual([1, 2, undefined, false, undefined]);
+    expect(a.props.some((p) => p.kind === 'signing_table' || p.kind === 'halyard')).toBe(false);
+    expect(a.items.some((i) => i.kind === 'binoculars')).toBe(false);
+    expect(a.objectives.map((o) => o.id)).toEqual(['scout', 'signal', 'strike', 'document', 'deliver', 'bun']);
+    expect(b.objectives.map((o) => o.id)).toEqual(['scout', 'glasses', 'signal', 'strike', 'document', 'deliver']);
+    expect([b.document.locked, b.lessonsSkipped, b.again!.holder, b.again!.up]).toEqual([true, true, 'osipov', true]);
+    expect(b.deadline?.at).toBe(255);
+    // The same dice: the men of the column, the Order and the Wing are where they were in the first.
+    expect(b.document.pos).toEqual(a.document.pos);
+    expect(b.allies.map((x) => x.pos)).toEqual(a.allies.map((x) => x.pos));
+  });
+
+  it('drills the umbrellas, furls them, and passes the one pair of glasses from man to man by the table', () => {
+    const { m, p } = beginAgain2(7);
+    const plan = m.again!;
+    const holders: string[] = [];
+    let alone = 0;
+    let openAt = -1;
+    for (let i = 0; i < 200 * 60; i++) {
+      p.step();
+      const h = plan.holder ?? 'table';
+      if (h !== holders[holders.length - 1]) holders.push(h);
+      if (h === 'table') {
+        alone += 1 / 60;
+        // Signed in, they lie on the table's tray.
+        expect(Math.hypot(plan.glasses.pos.e - TABLE.e, plan.glasses.pos.n - TABLE.n)).toBeLessThan(0.3);
+      }
+      if (openAt < 0 && plan.open === 0) openAt = m.elapsed;
+    }
+    expect(openAt).toBeGreaterThan(BROLLIES.drill);
+    expect(openAt).toBeLessThan(BROLLIES.drill + 3);
+    expect(holders).toEqual(['osipov', 'table', 'kulik', 'table', 'osipov', 'table', 'kulik']);
+    // Long enough alone to be taken, each time.
+    expect(alone / 3).toBeGreaterThan(8);
+    expect(plan.calls).toBe(0);
+    expect(m.alert.peak).toBe(0);
+  }, 120_000);
+
+  it('says "go" for the glasses only with nobody by them or looking at them', () => {
+    const { m, p } = beginAgain2(7);
+    const plan = m.again!;
+    let gone = 0;
+    for (let i = 0; i < 200 * 60; i++) {
+      p.step();
+      if (!plan.unattended()) continue;
+      gone++;
+      for (const g of [m.kulik, m.osipov]) {
+        expect(g.watches(plan.glasses.pos)).toBe(false);
+        expect(Math.hypot(g.pos.e - TABLE.e, g.pos.n - TABLE.n)).toBeGreaterThan(2);
+      }
+    }
+    expect(gone / 60).toBeGreaterThan(9);
+  }, 120_000);
+
+  it('ties the Order with two hitches: no beak opens them under her hand, and the second brings the flag down', () => {
+    const { m, p } = beginAgain2(7);
+    const plan = m.again!;
+    const beside = () => {
+      m.gull.spawn(v3(M2.lectern.e + 0.1, M2.lectern.n + 0.1, m.document.pos.h + 0.1), 0, 0);
+      m.gull.setMode(Mode.Ground);
+    };
+    beside();
+    m.interact();
+    expect([plan.hitches, m.beak]).toEqual([2, undefined]);
+    // With her away at the re-forming they slip, one for each press; the Order comes away in the bill.
+    m.objectives.find((o) => o.id === 'strike')!.state = 'active';
+    (m as unknown as { breakFormation(): void }).breakFormation();
+    p.wait(1.5, () => false);
+    beside();
+    m.interact();
+    expect([plan.hitches, m.document.locked, m.beak]).toEqual([1, true, undefined]);
+    m.interact();
+    expect([plan.hitches, m.beak]).toEqual([0, m.document]);
+    p.wait(3, () => false);
+    expect(plan.flag).toBeGreaterThan(0.3);
+    expect(m.lostTo).toBeUndefined();
+  }, 60_000);
+
+  it('has her tie it all up again if she is back first, and wants the parade broken once more', () => {
+    const { m, p } = beginAgain2(7);
+    m.objectives.find((o) => o.id === 'strike')!.state = 'active';
+    (m as unknown as { breakFormation(): void }).breakFormation();
+    m.again!.hitches = 1;
+    expect(m.objectiveState('document')).toBe('active');
+    p.wait(40, () => m.again!.hitches === 2);
+    expect([m.again!.hitches, m.document.locked]).toEqual([2, true]);
+    expect([m.objectiveState('signal'), m.objectiveState('strike'), m.objectiveState('document')]).toEqual(['active', 'hidden', 'hidden']);
+  }, 60_000);
+
+  it('keeps "File 2 says how" in both sittings (D328), and proposes no medal of its own (D329)', () => {
+    const { m } = beginAgain2(7);
+    expect(m.dropHelp()).toBe(false);
+    m.passesMissed = 4;
+    expect(m.dropHelp()).toBe(true);
+  });
+
+  it('says none of the first sitting’s lines that are no longer so', () => {
+    const { p } = beginAgain2(7);
+    p.wait(90, () => false);
+    const silent = new Set(SECOND.m2!.silent.flatMap((id) => STORY.m2.radio.find((b) => b.id === id)!.lines.map((l) => l.text)));
+    expect(p.said[0]!.text).toBe(SECOND.m2!.radio[0]!.lines[0]!.text);
+    expect(p.said.filter((s) => silent.has(s.text))).toEqual([]);
+  }, 60_000);
 });

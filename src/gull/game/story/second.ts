@@ -142,12 +142,12 @@ const M1_SECOND: SecondSitting = {
   lost: 'The operation was lost. The operative was not. Nothing is filed, and Saturday can be held again.',
 };
 
-/** File 3 sat again: the ebb held a second time, with nobody counting gulls and the shiny things collected in. */
+/** (sitting2) File 2 sat again: umbrellas, one pair of field glasses between two sentries, and the Order tied to the flag. */
 const M2_SECOND: SecondSitting = {
   blurb: 'The Inspection again. The column has umbrellas, and somebody has been told to look up.',
   brief:
-    'The Inspection is to be held again. Nobody could say that it had finished. No. 4 Section has been issued with umbrellas, and a strike on an umbrella is a strike on an umbrella. They go up when a sentry with field glasses sees the Wing.\n\nThere is one pair of glasses, between two sentries. The Order is tied down. The launch leaves at 18.34.',
-  orders: ['Find the sentry with the field glasses, and tag him.', 'Take the glasses from the table behind the stand, or come in where he is not looking.', 'Lead the Wing over the column with no umbrellas up.', 'Slip two hitches, and take the Order before the launch leaves.'],
+    'The Inspection is to be held again. No. 4 Section has been issued with umbrellas, and a strike on an umbrella is a strike on an umbrella. They go up when a sentry with field glasses sees the Wing. There is one pair, between two sentries. The Order is tied down. The launch leaves at 18.34.',
+  orders: ['Tag the sentry with the field glasses.', 'Lose the glasses in the river, or come in behind him.', 'Lead the Wing over the column, umbrellas down.', 'Slip two hitches, and take the Order.'],
   dossier:
     'Operative SCRUMPY,\n\n' +
     'The Commandant has reported last time’s parade as weather. It is to be held again, with precautions against weather.\n\n' +
@@ -165,6 +165,7 @@ const M2_SECOND: SecondSitting = {
     cueLive: 'COLUMN AT THE STAND · %s% s · pass %n% of %of%',
     cueDue: 'Column at the stand in %s% s · pass %n% of %of%',
     cueBrolly: 'COLUMN AT THE STAND · UMBRELLAS UP',
+    scout: 'Keep {scout} on %who% until he is tagged. He is the one with the glasses.',
     // The glasses: where to wait for them, when to go, and what to do with them.
     pile: '{flap} off, and {land} at the marker: the mooring pile, behind the stand.',
     pileAir: 'Hold {land} at the marker: the mooring pile, behind the stand.',
@@ -179,6 +180,7 @@ const M2_SECOND: SecondSitting = {
     // The hitches.
     offRoof: 'The Order is under this roof. {flap} off over the river, and {land} at the marker, below it.',
     hold: 'Wait. Lt Voronova has her hand on the knots.',
+    seen: 'Her hand is on the knots and her eye is on you. {flap} off, out of her sight.',
     held: 'Not under her hand',
     slip1: '{interact} Slip the first hitch',
     slip2: '{interact} Slip the second hitch',
@@ -318,6 +320,7 @@ const M2_SECOND: SecondSitting = {
   lost: 'The operation was lost. The operative was not. Nothing is filed, and there is another tide tomorrow.',
 };
 
+/** File 3 sat again: the ebb held a second time, with nobody counting gulls and the shiny things collected in. */
 const M3_SECOND: SecondSitting = {
   blurb: 'The ebb again. Nobody counts gulls, and the list has a start.',
   brief:

@@ -28,7 +28,7 @@ export function binoculars(m: Mesher): void {
   const black = 0x23262a;
   for (const s of [-1, 1]) {
     const z = s * 0.034;
-    const g = tube('x', [[-0.08, 0.0145, 0.0145], [-0.074, 0.0168, 0.0168], [-0.064, 0.0168, 0.0168], [-0.062, 0.0118, 0.0118], [-0.036, 0.0125, 0.0125], [-0.032, 0.0245, 0.0235], [-0.024, 0.0262, 0.0252], [0.006, 0.0262, 0.0252], [0.014, 0.0235, 0.0225], [0.018, 0.018, 0.018], [0.05, 0.0215, 0.0215], [0.054, 0.0248, 0.0248], [0.077, 0.0252, 0.0252], [0.081, 0.0235, 0.0235]], { seg: 14 });
+    const g = tube('x', [[-0.08, 0.0145, 0.0145], [-0.074, 0.0168, 0.0168], [-0.064, 0.0168, 0.0168], [-0.062, 0.0118, 0.0118], [-0.036, 0.0125, 0.0125], [-0.032, 0.0245, 0.0235], [-0.024, 0.0262, 0.0252], [0.006, 0.0262, 0.0252], [0.014, 0.0235, 0.0225], [0.018, 0.018, 0.018], [0.05, 0.0215, 0.0215], [0.054, 0.0248, 0.0248], [0.077, 0.0252, 0.0252], [0.081, 0.0235, 0.0235]], { seg: 10 });
     // Black leathercloth on the bodies, enamel on the tubes, worn to the brass where hands and cases go.
     m.add(tinted(g, (x, yy, zz) => (x < -0.062 ? 0x17181a : Math.abs(x - 0.0655) < 0.013 || Math.abs(x + 0.03) < 0.003 ? mix(black, 0xb08a3e, 0.25 + speck(Math.round(x * 900), Math.round((yy + zz) * 500)) * 0.5) : mix(black, 0x3a3e42, speck(Math.round(x * 400), Math.round(yy * 400 + zz * 90)) * 0.5))), null, M4(0, y, z));
     // The glass: blue in its rim before, dark behind.
@@ -41,7 +41,7 @@ export function binoculars(m: Mesher): void {
   m.add(tube('x', [[-0.034, 0.0095, 0.0095], [-0.031, 0.011, 0.011], [-0.019, 0.011, 0.011], [-0.016, 0.0095, 0.0095]], { seg: 12 }), 0xa98540, M4(0, y + 0.004, 0));
   // The strap, let lie where it fell.
   const strap: P3[] = [[-0.02, 0.03, 0.0595], [-0.03, 0.012, 0.07], [-0.055, 0.004, 0.074], [-0.082, 0.0035, 0.058], [-0.088, 0.0035, 0.02], [-0.085, 0.0035, -0.03], [-0.074, 0.0035, -0.066], [-0.045, 0.004, -0.074], [-0.02, 0.012, -0.07], [-0.014, 0.03, -0.0595]];
-  m.add(sweep(strap, () => 0.0045, 6, { extra: 1, flat: 0.45 }), 0x5b3a20);
+  m.add(sweep(strap, () => 0.0045, 4, { extra: 1, flat: 0.45 }), 0x5b3a20);
 }
 
 // ------------------------------------------------------------------ the table
@@ -198,7 +198,7 @@ function canopy(): THREE.BufferGeometry {
     m.add(tinted(g, (x, y, z) => mix(inner ? 0x1b1c1e : 0x26272a, 0x34392f, speck(Math.round(x * 14), Math.round(z * 14 + y * 9)) * 0.6)), null);
   }
   for (let b = 0; b < RIBS; b++) {
-    const at = (t: number): P3 => onCanopy(b, 0, t, 0.006);
+    const at = (t: number): P3 => onCanopy(b, 0, t, 0.014);
     m.add(sweep([at(0.06), at(0.4), at(0.75), at(1)], () => 0.0035, 4, { extra: 1 }), 0x8b9094);
     const tip = onCanopy(b, 0, 1);
     m.add(new THREE.SphereGeometry(0.008, 6, 4), 0xb9bdc0, M4(...tip));

@@ -456,7 +456,7 @@ export class Mission2 extends Mission {
       station: this.chestOf('voronova'),
       // Out over the parade's road from the top of the stand.
       canopy: v3(paradeE(306), 306, this.world.groundAt(paradeE(306), 306) + 1),
-      pile: this.again ? v3(TABLE.e, TABLE.n, this.world.groundAt(TABLE.e, TABLE.n) + 0.8) : this.chestOf('voronova'),
+      pile: this.again ? v3(TABLE.e, TABLE.n, this.quayFoot(TABLE.e, TABLE.n) + 0.8) : this.chestOf('voronova'),
       'dorothy:wheelhouse': this.propAt('dorothy:pot', 0.3),
     };
   }
@@ -649,8 +649,8 @@ export class Mission2 extends Mission {
 
   /** The table and its book, the glasses, the hitches; no lessons, and every plate at once. */
   private setUpAgain(O: (id: string) => string): void {
-    const W = this.world;
-    const g = W.groundAt(TABLE.e, TABLE.n);
+    const g = this.quayFoot(TABLE.e, TABLE.n);
+    for (const who of [this.kulik, this.osipov]) who.groundOverride = (e, n) => this.quayFoot(e, n);
     this.addProp({ id: 'signing', kind: 'signing_table', pos: v3(TABLE.e, TABLE.n, g), yaw: 0, solids: [{ solid: this.box(TABLE.e, TABLE.n, 0, TABLE.w / 2, TABLE.l / 2, g, g + TABLE.h), dh0: 0, dh1: TABLE.h }] });
     const glasses = this.addItem('binoculars', v3(TABLE.e, TABLE.n + 0.12, g + TABLE.h + 0.03), 0, 'the table behind the stand');
     this.document.locked = true;
@@ -665,6 +665,14 @@ export class Mission2 extends Mission {
     this.addObjective('strike', O('strike'), () => this.runMarker(), false, 'hidden');
     this.addObjective('document', O('document'), () => this.document.pos, false, 'hidden');
     this.addObjective('deliver', O('deliver'), this.pot.pos, false, 'hidden');
+  }
+
+  /**
+   * What is drawn underfoot behind the stand. The quay is laid out over the river's bank there, 1.5 m above the terrain at
+   * its edge, which `groundAt` takes for a roof over somebody's head (in the game: the tests' town has no terrain).
+   */
+  private quayFoot(e: number, n: number): number {
+    return e > -278.4 && e < -274.5 && n > 285 && n < 325 ? this.world.footAt(e, n) : this.world.groundAt(e, n);
   }
 
   private readonly launch = { label: 'Launch leaves', clock: SECOND2.clock, at: SECOND2.launch };
@@ -758,11 +766,12 @@ export class Mission2 extends Mission {
     return n;
   }
 
-  /** The Adjutant has her hand on the hitches: nothing slips under it. */
+  /** The Adjutant is at the lectern with her hand on the hitches: nothing slips under it. */
   private handOnIt(): boolean {
     const v = this.voronova;
     const kind = v.distractionKind();
-    return !((kind === 'chaos' || kind === 'flag') && v.state === GuardState.Distracted);
+    if ((kind === 'chaos' || kind === 'flag') && v.state === GuardState.Distracted) return false;
+    return Math.hypot(v.pos.e - this.document.pos.e, v.pos.n - this.document.pos.n) < HALYARD.hand;
   }
 
   /** Within reach of the hitches, on its feet, with nothing in the bill. */
@@ -819,7 +828,8 @@ export class Mission2 extends Mission {
     if (this.completed || !this.running) return undefined;
     const g = this.gull;
     const air = g.isAirborne();
-    if (this.atHitches()) return this.handOnIt() ? this.words('hold') : this.words(p.hitches > 1 ? 'slip1' : 'slip2');
+    // (Never "wait" under her eye: she does not look away from a gull that stays.)
+    if (this.atHitches()) return this.handOnIt() ? this.words(this.voronova.state === GuardState.Routine ? 'hold' : 'seen') : this.words(p.hitches > 1 ? 'slip1' : 'slip2');
     const it = p.glasses;
     if (this.beak === it) {
       if (!air) return this.words('toRiver');
@@ -827,6 +837,7 @@ export class Mission2 extends Mission {
       return this.words(over ? 'letGo' : 'toRiverAir');
     }
     if (this.objectiveState('document') === 'active' && g.isPerched() && g.perch?.id === 'canopy') return this.words('offRoof');
+    if (this.objectiveState('scout') === 'active' && !this.planStrike()) return p.holder && this.lineOfSight(g.pos, this[p.holder].headPosition()) ? this.words('scout', { who: this[p.holder].name }) : undefined;
     if (this.objectiveState('glasses') !== 'active' || this.planStrike()) return undefined;
     if (it.state === ItemState.Loose) return this.nearGlasses(p) ? undefined : this.words(air ? 'takeAir' : 'take');
     const pile = this.perchById('pile');

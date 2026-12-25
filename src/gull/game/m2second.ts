@@ -66,8 +66,8 @@ export const BROLLIES = {
   open: 1.1,
 } as const;
 
-/** The hitches on the lectern, a gull's reach of them (m), and how long the flag takes to come down (s). */
-export const HALYARD = { hitches: 2, reach: 1.5, fall: 6 } as const;
+/** The hitches on the lectern, a gull's reach of them (m), how long the flag takes to come down (s), and hers of them (m). */
+export const HALYARD = { hitches: 2, reach: 1.5, fall: 6, hand: 2.2 } as const;
 
 /** His round with the glasses: in for them, out with them, his turn, in with them, and back to stand without. */
 const PICKS = 1;
@@ -144,7 +144,7 @@ export class UmbrellaPlan {
   get gone(): boolean {
     const it = this.glasses;
     if (it.state === ItemState.Consumed || it.onWater) return true;
-    return it.state === ItemState.Loose && it.vel.e === 0 && it.vel.n === 0 && it.vel.h === 0 && it.pos.h > this.m.world.groundAt(TABLE.e, TABLE.n) + 2.6;
+    return it.state === ItemState.Loose && it.vel.e === 0 && it.vel.n === 0 && it.vel.h === 0 && it.pos.h > it.home.pos.h + 1.85;
   }
 
   get up(): boolean {

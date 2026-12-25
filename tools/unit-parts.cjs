@@ -47,6 +47,7 @@ const HEAVY = {
   'tests/gull/trains.test.ts': 68,
   'tests/gull/strangerFinishes2.test.ts': 63,
   'tests/gull/secondStarts1.test.ts': 240, // (sitting) from the unit job of 23 December
+  'tests/gull/secondStarts2.test.ts': 190, // (sitting2) estimated from a local run
   'tests/gull/secondStarts3.test.ts': 110, // (sitting) the same
   'tests/gull/secondStarts5.test.ts': 300, // (sitting5) estimated from a local run
   'tests/gull/second.test.ts': 40, // (sitting) the same
