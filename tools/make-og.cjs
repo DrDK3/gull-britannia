@@ -20,13 +20,13 @@ const shot = 'data:image/png;base64,' + fs.readFileSync(path.resolve(src)).toStr
 const html = `<!doctype html><html><head><style>
   body{margin:0;width:1200px;height:630px;overflow:hidden;background:#0d1216}
   .pic{position:absolute;inset:0;background:url(${shot}) center/cover}
-  .shade{position:absolute;inset:0;background:linear-gradient(100deg,rgba(10,16,22,.55) 0%,rgba(10,16,22,0) 55%)}
+  .shade{position:absolute;inset:0;background:linear-gradient(100deg,rgba(10,16,22,.18) 0%,rgba(10,16,22,0) 55%)}
   .card{position:absolute;left:40px;top:34px;width:620px;box-sizing:border-box;background:#efe8d6;color:#1d1c19;padding:20px 28px 20px;
     border:1px solid #c9bea3;box-shadow:0 10px 30px rgba(0,0,0,.35);font-family:'Courier New','Liberation Mono',Courier,monospace;transform:rotate(-1deg)}
   .stamp{display:inline-block;color:#a3261b;border:3px solid #a3261b;padding:3px 10px;font-weight:bold;text-transform:uppercase;letter-spacing:.12em;font-size:18px;transform:rotate(-2deg)}
   h1{font-size:62px;line-height:1;margin:12px 0 10px;letter-spacing:.01em;white-space:nowrap}
   p{margin:0;font-size:22px;line-height:1.3}
-  .free{position:absolute;right:40px;bottom:34px;background:#1d1c19;color:#f7f5ee;font:bold 24px 'Courier New','Liberation Mono',monospace;padding:10px 16px;letter-spacing:.04em}
+  .free{position:absolute;left:40px;bottom:34px;background:#1d1c19;color:#f7f5ee;font:bold 24px 'Courier New','Liberation Mono',monospace;padding:10px 16px;letter-spacing:.04em}
 </style></head><body>
   <div class="pic"></div><div class="shade"></div>
   <div class="card">
