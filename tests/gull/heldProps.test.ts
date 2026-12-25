@@ -23,9 +23,10 @@ function box(g: THREE.BufferGeometry): THREE.Box3 {
 }
 
 describe('things in the hand', () => {
-  it('are the five a hand carries, and nothing that stands on the ground', () => {
-    expect([...HELD].sort()).toEqual(['clipboard', 'cone', 'cup', 'glasses', 'permit']);
-    for (const id of ['bucket', 'case', 'dog', 'rod', 'ball', 'crabline', 'basket'] as const) expect(HELD.has(id)).toBe(false);
+  it('are what a hand carries, and nothing that stands on the ground', () => {
+    // (standing) A basket on the arm and a fisherman's rod too, since people's hands move (src/render/idle.ts).
+    expect([...HELD].sort()).toEqual(['basket', 'clipboard', 'cone', 'cup', 'glasses', 'permit', 'rod']);
+    for (const id of ['bucket', 'case', 'dog', 'ball', 'crabline'] as const) expect(HELD.has(id)).toBe(false);
   });
 
   it('start exactly where the merged mesh had them', () => {
@@ -120,6 +121,33 @@ describe('things in the hand', () => {
     held.place(0, p.e, p.y, -p.n, p.yaw, true);
     const back = held.middle(0);
     for (let k = 0; k < 3; k++) expect(back[k]).toBeCloseTo(before[k]!, 5);
+  });
+
+  // (standing) What the hand does is done to the thing in it (src/render/idle.ts carryInto).
+  it('go with the hand: nothing moved is where it was, a hand up is a thing up by the holder’s stature, and a rod stays laid', () => {
+    const list: HeldPlan[] = [plan[0]!, { id: 'rod', e: 5, n: 5, y: 1, yaw: 1, scale: 1 }];
+    const held = new HeldProps(list, material, false);
+    const p = plan[0]!;
+    const still = Float64Array.from([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]);
+    const was = held.middle(0);
+    held.place(0, p.e, p.y, -p.n, p.yaw, true, still);
+    held.middle(0).forEach((v, k) => expect(v).toBeCloseTo(was[k]!, 5));
+    const up = still.slice();
+    up[10] = 0.2;
+    held.place(0, p.e, p.y, -p.n, p.yaw, true, up);
+    expect(held.middle(0)[1] - was[1]).toBeCloseTo(0.2 * p.scale, 5);
+    const n = held.sets;
+    held.place(0, p.e, p.y, -p.n, p.yaw, true, up.slice());
+    expect(held.sets).toBe(n);
+    held.place(0, p.e, p.y, -p.n, p.yaw, true);
+    held.middle(0).forEach((v, k) => expect(v).toBeCloseTo(was[k]!, 5));
+    // The fisherman turns to a gull: his rod is where it was.
+    const rod = held.middle(1);
+    held.place(1, 5, 1, -5, 2.5, false);
+    expect(held.middle(1)).toEqual(rod);
+    held.place(1, 5, 1, -5, 1, true, up);
+    held.place(1, 5, 1, -5, 2.5, false);
+    held.middle(1).forEach((v, k) => expect(v).toBeCloseTo(rod[k]!, 5));
   });
 
   it('normals turn with the thing', () => {
