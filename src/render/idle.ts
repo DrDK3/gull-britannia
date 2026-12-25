@@ -355,13 +355,19 @@ export function idlePose(w: IdleWho, t: number, calm: boolean, out: Float32Array
     const long = mix(was === 2 || (was === 1 && !crosses) ? 1 : 0, is === 2 || (is === 1 && !crosses) ? 1 : 0, m);
     sway = -0.15 * over;
     out[G.hipR] = 0.3 * over;
-    out[G.kneeR] = 0.25 * over + 0.5 * long;
-    out[G.kneeL] = 0.42 * long;
-    // The heels stay on the ground as the legs go out along it: the thighs come down a little.
-    out[G.hipR]! += -0.12 * long;
-    out[G.hipL] = -0.1 * long;
-    out[G.footR] = -0.12 * long;
-    out[G.footL] = -0.1 * long;
+    if (kind === 'lounge') {
+      // The thighs stay on the front bar (lower, it came through a skirt): the shins go out a little.
+      out[G.kneeR] = 0.22 * long;
+      out[G.kneeL] = 0.16 * long;
+    } else {
+      out[G.kneeR] = 0.25 * over + 0.5 * long;
+      out[G.kneeL] = 0.42 * long;
+      // The heels stay on the ground as the legs go out along it: the thighs come down a little.
+      out[G.hipR]! += -0.12 * long;
+      out[G.hipL] = -0.1 * long;
+      out[G.footR] = -0.12 * long;
+      out[G.footL] = -0.1 * long;
+    }
     if (w.child) {
       // A child's feet do not reach the ground, and swing.
       const s = 0.22 * sin(t * 3.1 + key % 7);
