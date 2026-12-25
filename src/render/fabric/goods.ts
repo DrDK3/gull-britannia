@@ -605,7 +605,7 @@ function launderette(g: G, r: () => number) {
   for (const x of [56, 184, 316]) rect(g, x, 214, 8, 26, '#5b4128');
   poly(g, [380, 200, 460, 200, 448, 240, 392, 240], '#b98f52');
   ell(g, 420, 198, 38, 9, '#e9e6df');
-  card(g, 484, 62, '2/6', { w: 44, h: 28 });
+  card(g, 484, 222, '2/6', { w: 44, h: 28 });
 }
 
 function newspaperOffice(g: G, r: () => number) {
@@ -699,12 +699,12 @@ function varietyStore(g: G, r: () => number) {
 }
 
 function motorEngineers(g: G, r: () => number) {
-  inside(g, r, { back: '#34373a', bed: '#8f8d86' });
+  inside(g, r, { back: '#74787a', bed: '#8f8d86' });
   // Tyres in a stack and hung in a row, oil cans in a pyramid, a battery, a lamp and plugs on a board. No maker's name.
   for (let k = 0; k < 4; k++) {
     const x = 50 + k * 66;
     ell(g, x, 66, 32, 36, '#15161a');
-    ell(g, x, 66, 18, 21, '#34373a');
+    ell(g, x, 66, 18, 21, '#74787a');
     ell(g, x, 66, 27, 31, 'rgba(120,120,125,0.18)');
   }
   for (let i = 0; i < 5; i++) {

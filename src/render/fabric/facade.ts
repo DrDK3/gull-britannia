@@ -867,7 +867,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             // Gull Britannia: (look4, V-19) navy, not royal blue: in the sun the old blue read as a chain store's.
             if (navy) board = vec3(0.04, 0.05, 0.09);
             // handoff: (trades) the variety store's board is red, whatever its number.
-            if (abs(trade - ${(TRADES.indexOf('VARIETY STORE') + 1).toFixed(1)}) < 0.5) board = vec3(0.32, 0.02, 0.018);
+            if (abs(trade - ${(TRADES.indexOf('VARIETY STORE') + 1).toFixed(1)}) < 0.5) board = vec3(0.24, 0.016, 0.014);
             // The joinery: the board's colour, or cream.
             // Gull Britannia: (look4, V-19) the joinery in the board's own dark paint; cream only on a few black boards,
             // and a light board has dark joinery (white bars and risers under a bright board over white render read as
