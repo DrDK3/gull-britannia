@@ -3,7 +3,7 @@ import { KIT_FACE, facingDir, type Extra, type Kit } from '../landmarks';
 import { Front } from '../landmarks67/front';
 import { BAY, baysFor } from './bays'; // Gull Britannia: (kingswear7)
 import { GARDEN_BRICK } from '../kingswearShore';
-import { eastWarehouse, farmPorch, garageDetails, hallDetails, sailLoftBoarding, schoolDetails, storeDetails, westWarehouseBoarding } from '../layout67/was67Kit'; // Gull Britannia: (was67)
+import { eastWarehouse, farmPorch, garageDetails, hallDetails, potteryStores, sailLoftBoarding, schoolDetails, storeDetails, westWarehouseBoarding } from '../layout67/was67Kit'; // Gull Britannia: (was67)
 import { FINISH, FLAG, SLATE_WALL, STONE, TILE_ROOF, paintOf, slateRoof, type FacadeChoice } from './facade';
 
 /**
@@ -3596,6 +3596,17 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     parts: true,
     extras: (h, _ring, i) => (i === 0 ? eastWarehouse(h) : []),
     note: 'The eastern of a merchant\'s two stone warehouses, joined to the listed western one (1253862) and not listed itself: rubble with brick heads under two parallel slate roofs. Its openings are guesses. The data had it one flat box.',
+  },
+  {
+    k: 3539,
+    at: [-41, -694],
+    name: "The pottery's stores, Warfleet",
+    entry: '-',
+    front: { finish: FINISH.rubble, wall: RUBBLE },
+    side: { finish: FINISH.rubble },
+    parts: true,
+    extras: (_h, _ring, i) => (i === 0 ? potteryStores() : []),
+    note: 'Works buildings of the pottery beside the creek, houses since: two long stores of rubble with few openings, stepping up the bank. Their form is a guess.',
   },
   // ---- (was67) end
 ];

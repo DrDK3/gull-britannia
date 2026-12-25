@@ -121,4 +121,14 @@ export const RECAST_1967: readonly Recast[] = [
       range(EAST_WAREHOUSE, -0.5, 21.8, 10.3, 20.2, 'x', { base: 0, eaves: 5.7, roof: 'g', pitch: 28, shed: true }),
     ],
   },
+  {
+    row: 'R-54',
+    at: [-41, -694],
+    k: 3539,
+    what: "the pottery's stores at Warfleet: two ranges end to end, stepping up the bank",
+    parts: [
+      range(STORES, 0.1, 22, 0.1, 10.4, 'x', { base: 0, eaves: 5.8, roof: 'g', pitch: 30, shed: true }),
+      range(STORES, 22, 44, 0.1, 10.4, 'x', { base: 2.0, eaves: 5.8, roof: 'g', pitch: 30, shed: true }),
+    ],
+  },
 ];
