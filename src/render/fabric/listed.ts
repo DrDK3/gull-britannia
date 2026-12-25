@@ -3,6 +3,7 @@ import { KIT_FACE, facingDir, type Extra, type Kit } from '../landmarks';
 import { Front } from '../landmarks67/front';
 import { BAY, baysFor } from './bays'; // Gull Britannia: (kingswear7)
 import { GARDEN_BRICK } from '../kingswearShore';
+import { eastWarehouse, farmPorch, garageDetails, hallDetails, potteryStores, sailLoftBoarding, schoolDetails, storeDetails, westWarehouseBoarding } from '../layout67/was67Kit'; // Gull Britannia: (was67)
 import { FINISH, FLAG, SLATE_WALL, STONE, TILE_ROOF, paintOf, slateRoof, type FacadeChoice } from './facade';
 
 /**
@@ -3157,6 +3158,7 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     eaves: 8.2,
     top: 10.8,
     roof: { s: 'h' },
+    extras: (h, ring) => westWarehouseBoarding(h, ring), // (was67, R-30)
     note: 'A warehouse end on to the street, its upper part rebuilt in the nineteenth century over a vaulted basement far older: rubble with stone piers, a roof hipped front and back. The data had it one low storey.',
   },
   {
@@ -3170,7 +3172,8 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     datum: 3.1,
     eaves: 11.5,
     top: 14.2,
-    note: 'A long warehouse of about 1800 end on to the street: rubble with stone piers the whole height, three storeys. The boarding of its upper floors and its hoists are not drawn. The data had it two storeys.',
+    extras: (h, ring) => sailLoftBoarding(h, ring), // (was67, R-30)
+    note: 'A long warehouse of about 1800 end on to the street: rubble with stone piers the whole height, three storeys. Its upper floors are weatherboarded, with loading doors and hoists (which walls, a guess). The data had it two storeys.',
   },
   {
     k: 2606,
@@ -3522,6 +3525,90 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     note: "The back part of the house whose front is on Higher Street (drawn as a landmark): rendered brick of the late nineteenth century, built when Smith Street was widened. The street falls towards Lower Street, so the cellar opens on it here as a shop, with the house's three floors over it under the one roof that runs back from the front. The data had it a storey and a half high, five metres under the front's eaves. Heights are the front's own; the colour is an estimate.",
   },
   ...thirtiesTerraces(),
+  // ---- (was67) Outlines of today's data that were something else in June 1967, by the rows of
+  // docs/1967/buildings-record.md: drawn as the ranges of src/render/layout67/was67.ts. What hangs on them is in
+  // src/render/layout67/was67Kit.ts; what is read, inferred and guessed of each in docs/1967/was67.md.
+  {
+    k: 1909,
+    at: [-1182, 553],
+    name: 'Townstal Farmhouse',
+    entry: '1218157',
+    front: { finish: FINISH.roughcast, wall: WHITE },
+    side: { finish: FINISH.roughcast, wall: WHITE },
+    parts: true,
+    extras: (h, _ring, i) => (i === 0 ? farmPorch(h) : []),
+    note: 'A farmhouse on an L plan, two storeys of painted rubble under gabled slate, with a gabled stone porch. The data had one flat slab. Which side its front is on, and where the wing meets the range, are read from today\'s outline.',
+  },
+  {
+    k: 5330,
+    at: [-415.4, 447.8],
+    name: 'The hall beside the Flavel church',
+    entry: '-',
+    front: { finish: FINISH.brick, wall: BRICK },
+    side: { finish: FINISH.roughcast, wall: CREAM },
+    also: [{ faces: 73 }],
+    back: [163, 343, 253],
+    parts: true,
+    extras: (h, _ring, i) => (i === 0 ? hallDetails(h) : []),
+    note: 'A plain hall of the 1950s that the church built where its Sunday school was bombed: brick and render, metal windows. Its place on the plot, its size and its front are guesses.',
+  },
+  {
+    k: 2925,
+    at: [-381, 196],
+    name: 'The primary school, Higher Street',
+    entry: '-',
+    front: { finish: FINISH.rubble, wall: RUBBLE },
+    side: { finish: FINISH.rubble },
+    parts: true,
+    extras: (h, _ring, i) => (i === 0 ? schoolDetails(h) : []),
+    note: 'A school until 1974, flats since: drawn as a plain Victorian board school of local stone, two tall storeys, behind a walled yard on the street. Its form is a guess.',
+  },
+  {
+    k: 3092,
+    at: [-322, 587],
+    name: "The removals store, Mayor's Avenue",
+    entry: '-',
+    front: { finish: FINISH.brick, wall: BRICK },
+    side: { finish: FINISH.brick, wall: BRICK },
+    parts: true,
+    extras: (h, _ring, i) => (i === 0 ? storeDetails(h) : []),
+    note: 'The premises of a haulage and removals firm in the 1960s, flats since: a brick store of two storeys along the avenue and its walled yard. Its form is a guess.',
+  },
+  {
+    k: 2872,
+    at: [-422, 535],
+    name: "The motor agent's garage, between Zion Place and Undercliff",
+    entry: '-',
+    front: { finish: FINISH.paint, wall: WHITE },
+    side: { finish: FINISH.brick, wall: BRICK },
+    also: [{ faces: 148 }],
+    parts: true,
+    extras: (h, _ring, i) => (i === 0 ? garageDetails(h) : []),
+    note: 'A motor dealer\'s garage until 1997, flats since: a rendered front with two wide openings under a stepped parapet, the works behind it. Its form is a guess.',
+  },
+  {
+    k: 3000,
+    at: [-352, 577],
+    name: 'The eastern warehouse behind Mayors Avenue',
+    entry: '-',
+    front: { finish: FINISH.rubble, wall: RUBBLE },
+    side: { finish: FINISH.rubble },
+    parts: true,
+    extras: (h, _ring, i) => (i === 0 ? eastWarehouse(h) : []),
+    note: 'The eastern of a merchant\'s two stone warehouses, joined to the listed western one (1253862) and not listed itself: rubble with brick heads under two parallel slate roofs. Its openings are guesses. The data had it one flat box.',
+  },
+  {
+    k: 3539,
+    at: [-41, -694],
+    name: "The pottery's stores, Warfleet",
+    entry: '-',
+    front: { finish: FINISH.rubble, wall: RUBBLE },
+    side: { finish: FINISH.rubble },
+    parts: true,
+    extras: (_h, _ring, i) => (i === 0 ? potteryStores() : []),
+    note: 'Works buildings of the pottery beside the creek, houses since: two long stores of rubble with few openings, stepping up the bank. Their form is a guess.',
+  },
+  // ---- (was67) end
 ];
 
 /**

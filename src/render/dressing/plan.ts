@@ -660,7 +660,8 @@ const BANNERS: readonly { face: string; e: number; n: number; facing: number; to
  */
 const LATER_BANNERS: typeof BANNERS = [
   { face: 'banner-gulls', e: -292.5, n: 271.7, facing: 90, top: 11.45, width: 11 },
-  { face: 'banner-festival', e: -313, n: 573.5, facing: 139, top: 12.4, width: 16 },
+  // handoff: (was67) it hung at 12.4 m, on the third storey of today's flats: the store of 1967 there has its eaves at 9.0.
+  { face: 'banner-festival', e: -313, n: 573.5, facing: 139, top: 8.85, width: 16 },
 ];
 
 /** Banners strung between two poles: the welcome at the head of Kingswear's slip, facing the ferry (bearing 285°). */

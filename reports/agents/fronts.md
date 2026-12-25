@@ -101,6 +101,16 @@ The scene holds 358 MB of vertices against 350, the ground work's included.
 Moving 0.1 m sideways, the share of pixels that change by more than 24: level with the plain side from 25 m, and higher six metres
 from a front (York House 25 against 16 per cent, the Guildhall 18 against 15): more edges, not a pattern that crawls.
 
+Every figure and picture here was taken before the last merge of `lead/b10` (bc7b46d, the `was67` buildings); the tests were run
+again after it. The solid figures in `housesSame` are the two pieces of work added together to the vertex.
+
+## Tests
+
+Type check and lint clean. Alone, on the merged tree, all pass: `was67` 6, `peopleTown` 6, `fronts` 8, `landmarks67` 6, `oldtown` 3,
+`churches` 7, `college` 5, `bayards` 9, `monuments` 8, `listed` 12, `finish` 8, `shadowCull` 10, `signsFit` 12, `trainShed` 11,
+`kingswear4` 6, `kingswear5` 7, `sandquay67` 11, `housesSame` 1, `facadeAudit` 14. Before that merge: `townsfolk` 10, `solids` 24,
+`footing` 12, `photographs` 24. The scripted flights were not flown: they want the bakes.
+
 ## Pictures
 
 `docs/screenshots/fronts/`: `before-*` and `after-*` sheets, one a district, Balanced and Smooth (the afters from the near eye

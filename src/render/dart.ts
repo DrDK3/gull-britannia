@@ -1140,7 +1140,7 @@ export class DartScene {
       const parts = this.input.era === '1967' && !cover.inside(idx) ? kingswearParts(bData) : undefined;
       if (parts) {
         split.add(idx); // Gull Britannia: (the lead, O-11) its ranges stand in part of its outline: it hides no neighbour's wall
-        parts.forEach((p, part) => jobs.push({ bData: { ...bData, r: p.r as [number, number][], w: undefined, s: p.s, d: p.d, b: p.b, e: p.e, t: p.t, ...(p.f ? { f: p.f } : {}) }, idx, num, part }));
+        parts.forEach((p, part) => jobs.push({ bData: { ...bData, r: p.r as [number, number][], w: undefined, s: p.s, d: p.d, b: p.b, e: p.e, t: p.t, ...(p.f ? { f: p.f } : {}), ...(p.c ? { c: p.c } : {}) /* handoff: (was67) a shed's range has no windows by rule */ }, idx, num, part }));
         return;
       }
       const rule = this.input.era === '1967' && bData.r.length >= 4 && !cover.inside(idx) ? this.terraceOf(bData, num, streetSurfaces, given) : undefined;
@@ -1720,7 +1720,7 @@ export class DartScene {
           // Gull Britannia: (houses) the stacks' ends are chosen before the walls and the slopes: a breast goes up under one,
           // and lead goes round it.
           const span = Math.hypot(ridgePts[1]!.p[0] - ridgePts[0]!.p[0], ridgePts[1]!.p[1] - ridgePts[0]!.p[1]);
-          const stackAt = ridgePts.map((x, k) => span > 3 && !landmark && (house ? !!house.stack[x.edge] : party(x.edge) || (!flags.includes('1') && k === num % 2)));
+          const stackAt = ridgePts.map((x, k) => span > 3 && !landmark && !(part !== undefined && b.c === 'garage') /* handoff: (was67) nor a stack */ && (house ? !!house.stack[x.edge] : party(x.edge) || (!flags.includes('1') && k === num % 2)));
           ridgePts.forEach((x, k) => {
             if (stackAt[k]) gableStacks.add(x.edge);
             const [q0, q1] = [pts[x.edge]!, pts[(x.edge + 1) % pts.length]!];

@@ -38,9 +38,9 @@ describe('the houses stand as they were baked', () => {
     // (fronts, R-1 to R-4) York House, No. 1 the Quay and Nos 2 to 5 South Embankment as their entries have them, and
     // (R-48) the Guildhall's bay, buttresses, steps and balcony: nothing else moved.
     expect(got).toEqual({
-      buildings: { vertices: 313905, sha: '4e894bb8d1f15c32' },
-      stacks: { vertices: 1394058, sha: 'dabbfc0098fc9881' },
-      details: { vertices: 330168, sha: '2c665eb604b4f5d5' },
+      buildings: { vertices: 312993, sha: '738a66b329393831' },
+      stacks: { vertices: 1390668, sha: '10cda88347b285d5' },
+      details: { vertices: 331764, sha: '709f2b88005f0127' },
     });
   });
 });

@@ -12,6 +12,7 @@ import { HILL_LINES, KINGSWEAR_GARDENS, KINGSWEAR_HOUSES, KINGSWEAR_OLD_HOUSES, 
 import { terraceRoof } from '../../src/render/fabric/facade';
 import { ringArea } from '../../src/render/fabric/terrace';
 import { street } from './moverPlans';
+import { RECAST_1967 } from '../../src/render/layout67/was67';
 import { realTownData } from '../fabric/realData';
 
 const t = realTownData();
@@ -84,7 +85,7 @@ describe('Kingswear 1967: the seven flat-topped houses (D44)', () => {
     // handoff: (sandquay-o49) and the two outlines on the bank west of Sandquay Road (SANDQUAY_BLOCKS: tests/gull/sandquay67.test.ts).
     // handoff: (fronts, R-1) and York House with No. 1 the Quay (src/render/landmarks67/embankmentPlan.ts).
     // handoff: (kingswear7, O-83) and the two old houses beside the Yacht Club's slip (tests/gull/kingswear7.test.ts).
-    expect(n).toBe(KINGSWEAR_HOUSES.length + KINGSWEAR_OLD_HOUSES.length + TOWN_BLOCKS.length + SANDQUAY_BLOCKS.length + 2);
+    expect(n).toBe(KINGSWEAR_HOUSES.length + KINGSWEAR_OLD_HOUSES.length + TOWN_BLOCKS.length + SANDQUAY_BLOCKS.length + 2 + RECAST_1967.length); // (was67) tests/gull/was67.test.ts
   });
 
   it('gives each part a counter-clockwise rectangle about its line', () => {
