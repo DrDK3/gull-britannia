@@ -293,10 +293,18 @@ const CHUNK = 0.2;
   await wake();
 
   // ---------------------------------------------------------------- pause
-  const p = await centre('[data-touch="pause"]');
-  await put('tap', p.x, p.y);
-  await lift('tap');
-  check('Pause pauses', await waitGate(page, 'paused', 30000));
+  // On a shared runner the first tap after the picture was held and the glass resized has once not taken (the branch
+  // agent/record, 25 December): a second is tried only if the game is still flying ten seconds on, and the log says so.
+  let taps = 0;
+  let paused = false;
+  for (; taps < 2 && !paused; ) {
+    const p = await centre('[data-touch="pause"]');
+    await put('tap', p.x, p.y);
+    await lift('tap');
+    taps++;
+    paused = await waitGate(page, 'paused', taps === 1 ? 10000 : 30000);
+  }
+  check('Pause pauses', paused, taps === 1 ? '' : 'on the second tap');
   await tap('Resume');
   check('and Resume goes on, with the thumbs', (await waitGate(page, 'flying', 30000)) && (await page.evaluate(() => window.__gull.game.state.inputMode === 'touch')));
   await page.setViewportSize({ width: 375, height: 667 });
