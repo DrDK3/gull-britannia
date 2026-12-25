@@ -329,7 +329,8 @@ describe('the street with it', () => {
     const s = stage('high');
     setFlagMotionReduced(true);
     try {
-      s.life.update(500, s.cam);
+      // (somebody further off is worked every fourth frame: four frames after the setting everyone has settled)
+      for (let i = 0; i < 4; i++) s.life.update(500, s.cam);
       const was = s.near.map((k) => [...s.gait(k)].map((x) => x + 0));
       for (const t of [500.5, 503, 540]) {
         s.life.update(t, s.cam);
