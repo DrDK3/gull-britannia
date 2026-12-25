@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ROAD_WIDTH, TOWNS, type RoadsData } from './population';
 import { inBayardsFort } from './bayards'; // Gull Britannia: (the lead) the footpath through the fort's yard
 import { openGroundGlsl, stonesGlsl } from './ground67/grain'; // Gull Britannia: (groundeye)
+import { rubbleGlsl } from './ground67/grain'; // Gull Britannia: (ground11)
 import { GROUND_UNIFORMS } from './ground67/uniforms';
 import { inKingswear } from './layout67/plan'; // Gull Britannia: (roads) Kingswear's steps are agent contour's
 import { WARFLEET_BRIDGE, type BridgeRoad } from './layout67/warfleetBridge'; // Gull Britannia: (warfleet) the bridge of 1863
@@ -146,9 +147,9 @@ const PLAIN: readonly { e0: number; n0: number; e1: number; n1: number }[] = [{ 
  */
 export const OPEN_GROUND: readonly { e0: number; n0: number; e1: number; n1: number }[] = [
   { e0: -412, n0: 472, e1: -284, n1: 592 },
-  // The inn's hard and the lanes round it: no kerbs there (PLAIN), but its unnamed lanes were not tarred streets.
   // Gull Britannia: (ground11, C-9) and the loop of lane between King's Quay and the North Embankment, on the same gravel.
   { e0: -310, n0: 560, e1: -276, n1: 600 },
+  // The inn's hard and the lanes round it: no kerbs there (PLAIN), but its unnamed lanes were not tarred streets.
   { e0: -300, n0: 895, e1: -215, n1: 985 },
 ];
 /** Gull Britannia: (groundeye) how a road is painted: 0 as a street, 1 its edges as a verge, 2 its carriageway too. */
@@ -2487,7 +2488,8 @@ export class RoadNetwork {
             continue;
           }
           const kk = k0k;
-          kind.push(kk, kk === KIND.pavement ? (off > 0 ? p.pl[k]! : p.pr[k]!) : p.mark[k]!, p.flags);
+          // Gull Britannia: (ground11, C-17) a wall carries how far under its head it is (the shader's coping).
+          kind.push(kk, kk === KIND.pavement ? (off > 0 ? p.pl[k]! : p.pr[k]!) : kk === KIND.wall ? Math.max(0, yb(k) - y0) : p.mark[k]!, p.flags);
         }
         if (prev >= 0) {
           // Wind so the face looks up (or outward for the vertical faces).
@@ -2545,7 +2547,7 @@ export class RoadNetwork {
         pos.push(p.e[k]! + le * off, y, -(p.n[k]! + ln * off));
         col.push(...colour);
         road.push(p.s[k]!, off, p.w);
-        kind.push(kd, p.mark[k]!, p.flags);
+        kind.push(kd, kd === KIND.wall ? y1 - y : p.mark[k]!, p.flags);
       }
       if (b > a === dir < 0) idx.push(cur, cur + 1, cur + 2, cur + 2, cur + 1, cur + 3);
       else idx.push(cur, cur + 2, cur + 1, cur + 1, cur + 2, cur + 3);
@@ -2795,7 +2797,7 @@ const f = faced(edge, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_D
           pos.push(e, y, -n);
           col.push(...colour);
           road.push(s, off, p.w);
-          kind.push(kd, 0, p.flags);
+          kind.push(kd, kd === KIND.wall ? Math.max(...v.filter((q) => q[0] === e && q[2] === n).map((q) => q[1])) - y : 0, p.flags);
         }
         const [a, b, c] = v;
         const ux = b![0] - a![0], uy = b![1] - a![1], un = b![2] - a![2];
@@ -2945,6 +2947,7 @@ const f = faced(edge, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_D
             return mix(mix(rHash(i), rHash(i + vec2(1.0, 0.0)), f.x), mix(rHash(i + vec2(0.0, 1.0)), rHash(i + vec2(1.0, 1.0)), f.x), f.y);
           }
           ${stonesGlsl('rHash')}
+          ${rubbleGlsl('rHash', 'rNoise')}
           ${openGroundGlsl('rNoise')}
           uniform sampler2D uCourse;
           uniform vec4 uGroundBox;
@@ -3238,12 +3241,26 @@ const f = faced(edge, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_D
               // Gull Britannia: grit as smooth noise, not 7 cm squares that show as blocks near to (agent ground).
               diffuseColor.rgb *= (0.9 + 0.2 * (rNoise(xz * 17.0) * 0.6 + rNoise(xz * 5.0) * 0.4 - 0.5)) * (1.0 + 0.1 * smoothstep(w, 0.0, abs(v)));
             } else {
-              // A stone retaining wall: courses of rubble.
-              vec2 g = vec2(s / 0.7, vRoadWorld.y / 0.28);
-              float row = floor(g.y);
-              vec2 f = fract(vec2(g.x + 0.5 * mod(row, 2.0), g.y));
-              float joint = max(step(0.92, f.x), step(0.88, f.y));
-              diffuseColor.rgb *= (0.85 + 0.25 * rHash(vec2(floor(g.x + 0.5 * mod(row, 2.0)), row))) * (1.0 - 0.35 * joint);
+              // A stone retaining wall. Gull Britannia: (ground11, C-17) the squared rubble of the wall under Fore Street
+              // (KIT_FACE.block, ./landmarks.ts) in place of one grey block 0.7 by 0.28 m over and over. The courses run
+              // along the wall by its own face: an end, which lies across the road, had one stone's width smeared down it
+              // and read as a sheet of corrugated iron. Along the road the distance along it serves, so that a bend's
+              // facets do not break the courses.
+              vec3 wn = normalize(cross(dFdx(vRoadWorld), dFdy(vRoadWorld)));
+              vec2 wt = length(wn.xz) > 0.05 ? normalize(vec2(-wn.z, wn.x)) : vec2(1.0, 0.0);
+              float across = step(fwidth(s) * 3.0, length(fwidth(xz)));
+              vec2 wp = vec2(mix(s, dot(xz, wt), across), vRoadWorld.y);
+              vec2 wfw = max(vec2(max(fwidth(s), length(fwidth(xz))), fwidth(vRoadWorld.y)), vec2(1e-4));
+              float wh;
+              vec3 wbase = diffuseColor.rgb * 0.8;
+              diffuseColor.rgb = rubbleWall(wp / 2.2, wfw / 2.2, wbase, wh);
+              // The coping along its head (vKind.y: how far under it, m), and damp and moss at the foot of a high one.
+              float cw = fwidth(vKind.y);
+              float cop = 1.0 - smoothstep(0.2 - cw, 0.2 + cw, vKind.y);
+              float cj = aaLine(fract(wp.x / 0.9), 0.5, 0.008);
+              vec3 copC = wbase * vec3(1.45, 1.43, 1.38) * (0.9 + 0.2 * rHash(vec2(floor(wp.x / 0.9 + 0.5), 4.0))) * (1.0 - 0.35 * cj);
+              copC *= 1.0 - 0.45 * smoothstep(0.15, 0.2, vKind.y);
+              diffuseColor.rgb = mix(diffuseColor.rgb, copC, cop);
             }
           }`,
         )

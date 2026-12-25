@@ -249,10 +249,21 @@ export const GROUND_AREAS: readonly GroundArea[] = [
     confidence: 'medium',
   },
   {
+    // Gull Britannia: (ground11, C-17) between the lower road's edge and the wall that holds up the upper one: the yards'
+    // rule had painted it in scraps of tar and flags with bare earth between.
+    id: 'fore-street-wall-foot',
+    ring: [[118.2, 109.6], [122.4, 105.6], [130.5, 112.5], [138.5, 120.5], [136.6, 123], [127, 117]],
+    surface: 'flags',
+    was: 'the foot of the retaining wall in Fore Street, Kingswear: a pavement of flags (A)',
+    confidence: 'low',
+  },
+  {
     // (ground10, B-13) Between Fore Street's pavement, the house at the top of the Square and the wall under Church Hill.
     id: 'fore-street-corner',
     // And the strip along the foot of that house, which was black earth.
-    ring: [[33, 46], [36.6, 46], [36.6, 50], [41.8, 55.9], [45.6, 55.2], [47, 53.5], [51, 54], [52, 64.5], [48.6, 63.2], [44, 60.4], [38.5, 54.5], [33.5, 50.5]],
+    // Gull Britannia: (ground11, C-20) a metre and a half under the road all round, and up to the house's wall: the ring kept
+    // to the pavement's back, and between it and the road the bare ground showed as a black hole behind the crossing's post.
+    ring: [[31.5, 46], [37.4, 46], [37.6, 49.8], [42.3, 54.9], [45.6, 54.3], [47, 53.5], [51, 54], [53, 65.5], [48, 64.6], [42.6, 62], [36.6, 56.6], [31.8, 52]],
     surface: 'flags',
     was: "the corner at the foot of Fore Street: the pavement's flags carried to the wall under Church Hill",
     confidence: 'low',
