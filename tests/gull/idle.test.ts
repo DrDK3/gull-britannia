@@ -1,6 +1,10 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { G, GAIT_FLOATS, LEG } from '../../src/render/gait';
 import { carryInto, doingAt, handOf, IDLE, IDLE_FLOATS, idleExtra, idleInto, idlePose, packTurns, reachTo, SWAY, type IdleKind, type IdleWho } from '../../src/render/idle';
+import { setFlagMotionReduced } from '../../src/render/flagMotion';
+import { ACT as ACTS } from '../../src/render/people';
+import { street } from './moverPlans';
 
 /**
  * Agent standing (owner, December 2026: "I need people to be moving - at the moment they are like statues"): what
@@ -21,8 +25,8 @@ function person(kind: IdleKind, i: number): IdleWho {
 const crowd = KINDS.flatMap((k) => Array.from({ length: 12 }, (_, i) => person(k, i)));
 const pose = () => new Float32Array(IDLE_FLOATS);
 
-/** Where a standing pose has a foot's toe and ankle: ahead of where the figure stands, up, and to the side of its place. */
-function foot(p: Float32Array, hip: number): { toe: [number, number]; ankle: [number, number]; side: number } {
+/** Where a standing pose has a foot's toe and ankle: ahead of where the figure stands, and up. (To the side a sole stays: the shader leans the legs from it.) */
+function foot(p: Float32Array, hip: number): { toe: [number, number]; ankle: [number, number] } {
   const a = p[hip]!;
   const k = a + p[hip + 1]!;
   const f = k + p[hip + 2]!;
@@ -30,7 +34,7 @@ function foot(p: Float32Array, hip: number): { toe: [number, number]; ankle: [nu
   const [kx, ky] = [LEG.link * Math.sin(a), LEG.hip + p[G.rise]! - LEG.link * Math.cos(a)];
   const [ax, ay] = [kx + LEG.link * Math.sin(k), ky - LEG.link * Math.cos(k)];
   // The toe: ahead of the ankle by its length and down by the ankle's height, turned by the foot.
-  return { ankle: [ax, ay], toe: [ax + LEG.toe * Math.cos(f) + LEG.ankle * Math.sin(f), ay + LEG.toe * Math.sin(f) - LEG.ankle * Math.cos(f)], side: p[SWAY]! * Math.max(0, (LEG.footTop - LEG.footTop) / (LEG.hip - LEG.footTop)) };
+  return { ankle: [ax, ay], toe: [ax + LEG.toe * Math.cos(f) + LEG.ankle * Math.sin(f), ay + LEG.toe * Math.sin(f) - LEG.ankle * Math.cos(f)] };
 }
 
 describe('people where they stand', () => {
@@ -235,5 +239,105 @@ describe('a hand and what is in it', () => {
     carryInto(p, 0, 0, 7, c);
     const at = go(0.19, 0.985, -0.46);
     for (const [k, v] of [0.19, 0.985, -0.46].entries()) expect(at[k]).toBeCloseTo(v, 6);
+  });
+});
+
+describe('the street with it', () => {
+  // The real town's street, everyone where the plan stands them, the camera over Royal Avenue Gardens.
+  const stage = (detail: 'high' | 'low') => {
+    const life = street(detail);
+    const plan = life.peoplePlan();
+    const nw = plan.walkers.length;
+    const does = new Map<number, { act?: number; e?: number; phase?: number }>();
+    life.peopleFrom((k) => {
+      const d = does.get(k);
+      if (k < nw) return d ? { e: d.e!, n: 455, h: 3, facing: 0, act: d.act, phase: 0 } : undefined;
+      const x = plan.standing[k - nw]!;
+      return x.occasion ? undefined : { e: x.e, n: x.n, h: x.h, facing: x.facing, act: d?.act, phase: d?.phase };
+    });
+    const cam = new THREE.PerspectiveCamera();
+    cam.position.set(-290, 9, -430);
+    cam.lookAt(-300, 3, -465);
+    cam.updateMatrixWorld();
+    const gait = (k: number) => (life as unknown as { gaitBuf: Float32Array }).gaitBuf.subarray(k * GAIT_FLOATS, (k + 1) * GAIT_FLOATS);
+    // Those near and before the camera, who are not the band.
+    const near = plan.standing.flatMap((x, i) => (!x.occasion && x.h < 4 && x.n > 445 && x.n < 470 && Math.abs(x.e + 298) < 14 ? [nw + i] : []));
+    return { life, plan, nw, does, cam, gait, near };
+  };
+
+  it('has everybody near the camera in a pose, on both presets, the same person at the same thing', () => {
+    const [a, b] = [stage('high'), stage('low')];
+    expect(a.near.length).toBeGreaterThan(15);
+    for (const s of [a, b]) for (let i = 0; i < 20; i++) s.life.update(200 + i * DT, s.cam);
+    let alike = 0;
+    for (const k of a.near) {
+      expect(a.gait(k)[G.amount], `person ${k}`).toBeGreaterThan(0.5);
+      if (a.gait(k)[G.amount] === 1 && b.gait(k)[G.amount] === 1) {
+        // (within the reach of both forms: the same to the few frames' age of a far one's)
+        for (let j = 0; j < GAIT_FLOATS; j++) expect(b.gait(k)[j]!).toBeCloseTo(a.gait(k)[j]!, 5);
+        alike++;
+      }
+    }
+    expect(alike).toBeGreaterThan(5);
+  });
+
+  it('leaves somebody answering the gull as they were: gone in a quarter of a second, back without a jump', () => {
+    const s = stage('high');
+    const k = s.near.find((i) => s.plan.standing[i - s.nw]!.act === ACTS.idle || s.plan.standing[i - s.nw]!.act === ACTS.chat)!;
+    let t = 300;
+    const was = new Float32Array(GAIT_FLOATS);
+    const step = (n: number, limit: number) => {
+      for (let i = 0; i < n; i++) {
+        t += DT;
+        s.life.update(t, s.cam);
+        const now = s.gait(k);
+        for (let j = 0; j < GAIT_FLOATS; j++) expect(Math.abs(now[j]! - was[j]!), `figure ${j} at ${(t - 300).toFixed(2)} s`).toBeLessThan(limit);
+        was.set(now);
+      }
+    };
+    step(1, 9);
+    step(60, 0.25);
+    expect(was[G.amount]).toBe(1);
+    s.does.set(k, { act: ACTS.point, phase: 0.5 });
+    step(20, 0.35);
+    expect([...was].every((x) => Math.abs(x) < 1e-6)).toBe(true);
+    s.does.delete(k);
+    step(60, 0.25);
+    expect(was[G.amount]).toBe(1);
+  });
+
+  it('leaves a walker to the walk, and gives them something to do when they stop', () => {
+    const s = stage('high');
+    const life = s.life as unknown as { idleShown: number; idleW: Float32Array };
+    const d = { act: ACTS.walk as number, e: -305 };
+    s.does.set(0, d);
+    let t = 400;
+    for (let i = 0; i < 120; i++) {
+      d.e += 1.3 * DT;
+      s.life.update((t += DT), s.cam);
+      expect(life.idleW[0]).toBe(0);
+      expect(s.gait(0)[SWAY]).toBe(0);
+    }
+    d.act = ACTS.idle;
+    for (let i = 0; i < 180; i++) s.life.update((t += DT), s.cam);
+    expect(life.idleW[0]).toBe(1);
+    expect(s.gait(0)[SWAY]).not.toBe(0);
+    s.does.delete(0);
+  });
+
+  it('is still, all of it, under reduced motion', () => {
+    const s = stage('high');
+    setFlagMotionReduced(true);
+    try {
+      s.life.update(500, s.cam);
+      const was = s.near.map((k) => [...s.gait(k)].map((x) => x + 0));
+      for (const t of [500.5, 503, 540]) {
+        s.life.update(t, s.cam);
+        s.near.forEach((k, i) => expect([...s.gait(k)].map((x) => x + 0)).toEqual(was[i]));
+      }
+      expect(new Set(was.map((x) => x.map((v) => v.toFixed(2)).join())).size).toBeGreaterThan(was.length * 0.9);
+    } finally {
+      setFlagMotionReduced(false);
+    }
   });
 });
