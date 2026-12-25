@@ -41,6 +41,8 @@ const SLATE = 0x4f4c47;
 const SLATE_LINE = 0x2f2d2a;
 const LEAD = 0x6d716c;
 const GLASS = 0x26313b;
+/** Gull Britannia: (fronts) the canopy's roof lights: no window's colour, or they are lit at dusk as a room is. */
+const ROOF_GLASS = 0x27333c;
 const IRON = 0x1b1c1e;
 const TIN = 0x7f827d;
 const TIN_LINE = 0x5b5e5a;
@@ -317,7 +319,7 @@ export function buildStation(ring: readonly [number, number][], ground: number, 
   const glassD = 1.0;
   const cl = L + 0.5;
   at(new THREE.BoxGeometry(cd - glassD, 0.06, cl), -(W / 2 + glassD + (cd - glassD) / 2), cy - (glassD + (cd - glassD) / 2) * slope, 0, TIN, new THREE.Euler(0, 0, slope));
-  at(new THREE.BoxGeometry(glassD, 0.05, cl), -(W / 2 + glassD / 2), cy - (glassD / 2) * slope, 0, GLASS, new THREE.Euler(0, 0, slope));
+  at(new THREE.BoxGeometry(glassD, 0.05, cl), -(W / 2 + glassD / 2), cy - (glassD / 2) * slope, 0, ROOF_GLASS, new THREE.Euler(0, 0, slope));
   for (let z = -cl / 2 + 0.3; z < cl / 2; z += 0.62) fineAt(new THREE.BoxGeometry(glassD, 0.03, 0.045), -(W / 2 + glassD / 2), cy - (glassD / 2) * slope + 0.035, z, SASH, new THREE.Euler(0, 0, slope));
   if (!kit.dressed) for (let z = -cl / 2 + 0.2; z < cl / 2; z += 0.4) fineAt(new THREE.BoxGeometry(cd - glassD, 0.014, 0.07), -(W / 2 + glassD + (cd - glassD) / 2), cy - (glassD + (cd - glassD) / 2) * slope + 0.036, z, TIN_LINE, new THREE.Euler(0, 0, slope));
   const fy = cy - cd * slope; // the canopy's top at its front edge
