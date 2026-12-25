@@ -49,8 +49,8 @@ The fingerposts, telephone kiosks' TELEPHONE and the parade's corner cloths are 
 | Inns, stations, Custom Houses, ferries' toll boards, the Hall, the market, the castle, the museum | `src/render/landmarks67/*.ts` (`SignSpec`) | `landmarks67/signs.ts` |
 | The two yacht clubs, the Royal Castle, the Royal Dart Hotel | `src/render/signs.ts`, `rdyc.ts`, `royalCastle.ts`, `landmarks67/kingswear.ts` | The same files |
 | Shops | `src/render/fabric/shops.ts` | `src/render/fabric/facade.ts` |
-| Names on hulls | `src/render/afloat/ferries1967.ts` (`nameOnHull`), `paddlers1967.ts`, `coasters1967.ts` | A strip on the shell |
-| Naval numbers, the gangway board | `src/render/afloat/patrol1967.ts`, `cruiser1967.ts`, `fleet1967.ts` | The same |
+| Names on hulls | `src/render/afloat/ferries1967.ts` (`nameOnHull`), `riverboats1967.ts`, `gilbert1967.ts`, `lowerFerry1967.ts` (strokes, no canvas), `paddlers1967.ts`, `coasters1967.ts` | A strip on the shell |
+| Naval numbers, the gangway board | `src/render/afloat/patrol1967.ts`, `cruiser1967.ts`, `fleet1967.ts` | The same; the cruiser's by `onShell`, in four courses up the flare, on the plating's own triangles |
 | File 3's twelve boats, the reviewing stand | `src/gull/view/props.ts`, `missionView.ts` | `hullText` (rays at the planking) |
 | S-197, the launch, the floating bridge, the halt | `src/gull/view/m4props.ts`, `m6props.ts`, `m5props.ts` (`letter`, `art4.ts`) | The same |
 | Vehicles | `src/render/period/vehicles.ts`; File 7's craft `src/gull/view/m7craft.ts` | Parts of the vehicle |

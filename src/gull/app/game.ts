@@ -986,6 +986,8 @@ export class GullGame {
       if (this.view) {
         this.steamerView = new SteamerView(steamer);
         this.view.game.add(this.steamerView.group);
+        const duke = this.steamerView;
+        this.view.alsoUnderWay = () => duke.underWay(); // (ships2) her wake, in the water's shader
       }
     }
     // handoff: (jets) The Air Regiment's low passes down the river (src/gull/game/jets.ts): a mover with no deck.

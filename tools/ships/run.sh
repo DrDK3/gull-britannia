@@ -1,17 +1,18 @@
 #!/bin/bash
-# tools/ships/run.sh <serve: preview|dev> <a command that opens a browser...>: serves this worktree on port 4369 (the build
+# tools/ships/run.sh <serve: preview|dev> <a command that opens a browser...>: serves this worktree on port 4369, or PORT (the build
 # in dist/, or the studio's dev server), waits until no other browser is up, runs the command, and gives way and
 # waits again if another browser appears as it starts. For the ships' pictures:
 #   VIEWS=tools/ships/views.cjs tools/ships/run.sh preview node tools/shine/shots.cjs http://127.0.0.1:4369/ <out> balanced 'coaster'
 cd "$(dirname "$0")/../.." || exit 1
 busy() { pgrep -x 'chrome|headless_shell' | wc -l; }
-if [ "$1" = dev ]; then node node_modules/.bin/vite --port 4369 --strictPort > /dev/null 2>&1 & else node node_modules/.bin/vite preview --port 4369 --strictPort > /dev/null 2>&1 & fi
+if [ "$1" = dev ]; then node node_modules/.bin/vite --port "${PORT:-4369}" --strictPort > /dev/null 2>&1 & else node node_modules/.bin/vite preview --port "${PORT:-4369}" --strictPort > /dev/null 2>&1 & fi
 srv=$!
 shift
 trap 'kill $srv 2>/dev/null' EXIT
 while :; do
   calm=0
-  while [ "$calm" -lt 4 ]; do [ "$(busy)" -eq 0 ] && calm=$((calm + 1)) || calm=0; sleep 1; done
+  # Seven readings of none, 3 s apart: the rule is 20 s of calm (reports/agents/briefs/dec14.md), or whoever keeps to it never has a turn.
+  while [ "$calm" -lt 7 ]; do [ "$(busy)" -eq 0 ] && calm=$((calm + 1)) || calm=0; sleep 3; done
   sleep $((RANDOM % 3)); [ "$(busy)" -eq 0 ] || continue
   echo "== start $(date +%T)"
   "$@" & pid=$!

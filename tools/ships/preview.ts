@@ -3,7 +3,7 @@
  *
  *   npx tsx tools/ships/preview.ts <vessel> <out.ppm> <eye x,y,z> <at x,y,z> [near|far|solid] [fov]
  *
- * vessel: coaster, tanker, paddler, totnes, duke, bridge, tug, float, cardiff. Plain sun and sky on the vertex colours, back faces
+ * vessel: coaster, tanker, paddler, totnes, duke, bridge, tug, float, gilbert, cardiff, dartmouth, berry, greenway. Plain sun and sky on the vertex colours, back faces
  * culled as the game culls them, the water as a flat green plane. The eye is in the model's frame (x starboard, y up,
  * z aft). `far` draws what is drawn beyond her near distance; `solid` the outline she is measured by.
  */
@@ -12,7 +12,7 @@ import * as THREE from 'three';
 
 const { coaster1967, tanker1967, paddler1967 } = await import('../../src/render/afloat/lying1967');
 const { buildM5Prop } = await import('../../src/gull/view/m5props');
-const F = await import('../../src/render/afloat/ferries1967');
+const F = { ...(await import('../../src/render/afloat/ferries1967')), ...(await import('../../src/render/afloat/riverboats1967')) };
 const [what, out, eyeS, atS, tier = 'near', fov = '45'] = process.argv.slice(2);
 const make: Record<string, () => THREE.Object3D> = {
   coaster: () => coaster1967(49, 8),
@@ -24,6 +24,10 @@ const make: Record<string, () => THREE.Object3D> = {
   tug: () => F.tug1967(0),
   float: () => F.float1967(25, 10),
   cardiff: () => F.rds1967(30.5, 6.4, 3),
+  dartmouth: () => F.rds1967(26.5, 6.1, 3, false, 'DARTMOUTH CASTLE'),
+  berry: () => F.rds1967(20, 5, 3, false, 'BERRY CASTLE'),
+  greenway: () => F.rds1967(14, 5, 2),
+  gilbert: () => F.gilbert1967(17.6, 4.1, 0),
 };
 // (enrich) add:<id>, an addition of 1967 (src/render/additions67/): near, far, or `solid` as the plan's boxes.
 if (what!.startsWith('add:')) {
