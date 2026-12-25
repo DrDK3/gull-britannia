@@ -81,6 +81,8 @@ import { baysFor, doorBaysOn, rampDoorBayOn, runsOf, shopDoorBayOn } from './fab
 import { Rows } from './fabric/rows'; // Gull Britannia: (facades) storey lines along a row
 import { Shops, shopCode } from './fabric/shops'; // Gull Britannia: (shopfronts) no two neighbours alike
 import { FINISH, FLAG, STONE, facadeFor, facadeMaterial, inShopStreets, paintOf, terraceFacadeFor } from './fabric/facade';
+import { NO_PLAN, packPlan, planWall } from './fabric/wallPlan'; // Gull Britannia: (houses)
+import { END, SHED_CLASSES, inOldTown, inwardOf, roofEnds, roofKind, turns } from './fabric/roofs'; // Gull Britannia: (houses)
 import { facesBearing, listedData, listedFacade, listedHouse, listedRowHouse } from './fabric/listed'; // Gull Britannia: (the lead) the listed houses as their entries describe them
 import { Roofscape } from './fabric/roofscape';
 import { bedBehindQuays, drawnGround, snapToWalls } from './fabric/groundFit'; // Gull Britannia: (surfaces) the ground drawn up to walls
@@ -1037,7 +1039,7 @@ export class DartScene {
     // Read once a decimetre: a wall's windows read the same few points many times over (about 170,000 calls a town).
     const at = this.townDrawing()?.at;
     const nearKnown = new Map<number, number>();
-    const drawnNear = (e: number, n: number) => {
+    const drawnNear = (e: number, n: number, nearKnown: Map<number, number>) => {
       if (!at) return -Infinity;
       const key = Math.round(e * 10) * 100003 + Math.round(n * 10);
       const known = nearKnown.get(key);
@@ -1052,7 +1054,11 @@ export class DartScene {
       nearKnown.set(key, m);
       return m;
     };
-    const sillSurfaces: Surfaces = { surfaceAt: surfaces.surfaceAt, groundAt: (e, n) => Math.max(surfaces.groundAt(e, n), drawnNear(e, n)) };
+    const sillSurfaces: Surfaces = { surfaceAt: surfaces.surfaceAt, groundAt: (e, n) => Math.max(surfaces.groundAt(e, n), drawnNear(e, n, nearKnown)) };
+    // Gull Britannia: (houses) the same ground for the walls' plans, which keep their own readings: a decimetre keeps the first
+    // one taken in it, so another reader of the walls' own would move their pieces (tests/fabric/housesSame.test.ts).
+    const planKnown = new Map<number, number>();
+    const planSurfaces: Surfaces = { surfaceAt: surfaces.surfaceAt, groundAt: (e, n) => Math.max(surfaces.groundAt(e, n), drawnNear(e, n, planKnown)) };
     const tideSurfaces = onRiverWall(surfaces); // Gull Britannia: (the lead, O-16) the ground a house at the tide believes
     // Gull Britannia: (the lead, O-44) the terrace rule reads the ground as the roads left it, not the houses' shelves.
     const streetSurfaces: Surfaces = { surfaceAt: surfaces.surfaceAt, groundAt: (e, n) => this.streetGroundAt(e, n) };
@@ -1375,6 +1381,19 @@ export class DartScene {
       // building without one.
       const dressings = FLAG.quoins | FLAG.strings | FLAG.rustic;
       const gableEdges = new Set<number>();
+      // Gull Britannia: (houses) the gables with a stack; the plan of each wall's stairs' windows, larder and pipes
+      // (src/render/fabric/wallPlan.ts), one a wall; and the back wall that always has a door where the ground lets it.
+      const gableStacks = new Set<number>();
+      const gableRise = new Map<number, number>();
+      const plans = new Map<number, number>();
+      const alone = (edge: number) => runs.run.filter((r) => r === runs.run[edge]).length === 1;
+      let backEdge = -1;
+      if (choice && winFlag > 0 && fit.main >= 0) {
+        for (let i = 0; i < pts.length; i++) {
+          if (party(i) || fit.faces[i]?.street || !alone(i) || runs.len[i]! < 3) continue;
+          if ((backEdge < 0 || runs.len[i]! > runs.len[backEdge]!) && !cover.beside(idx, pts[i]!, pts[(i + 1) % pts.length]!, 1)) backEdge = i;
+        }
+      }
       const emitWall = (p0: [number, number], p1: [number, number], top0: number, top1: number, windows: boolean, edge = -1) => {
         const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
         if (len < 1e-6) return;
@@ -1466,9 +1485,43 @@ export class DartScene {
               if (uc + 0.62 > 0 && uc - 0.62 < len) chosen = [shopDoor.k];
             }
           }
+          // Gull Britannia: (houses) and one at the back, where the rule above gave it none.
+          if (!chosen.length && edge === backEdge && !gable && ok.length) chosen = [ok[Math.floor(hash01(num, 52) * ok.length)]!];
           for (const k of chosen) if (k < 23) doors += 2 ** k;
         }
         const zTop = Math.max(0.5, eaves - datum) * storeyScale;
+        // Gull Britannia: (houses) what else the wall has (wallPlan.ts): never a shop's, a landmark's or a tidal wall's.
+        let plan = 0;
+        if (choice && windows && edge >= 0 && winFlag > 0 && !tradeHere && !tidal && Math.floor(flag) === WIN.sash) {
+          const known = plans.get(edge);
+          if (known !== undefined) plan = known;
+          else {
+            const q0 = pts[edge]!;
+            const q1 = pts[(edge + 1) % pts.length]!;
+            const own = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]);
+            const whole = alone(edge) ? faceProfile(planSurfaces, q0, q1) : undefined;
+            const under = (u: number) => {
+              const f = Math.min(1, Math.max(0, u / own));
+              const k = Math.max(1, whole!.findIndex((x) => x[0] >= f));
+              const [a, c] = [whole![k - 1]!, whole![k]!];
+              return ((c[0] > a[0] ? a[1] + ((c[1] - a[1]) * (f - a[0])) / (c[0] - a[0]) : c[1]) - datum) * storeyScale;
+            };
+            const bits = doors;
+            plan = -1 - packPlan(whole ? planWall({
+              key: num * 131 + edge,
+              runLen,
+              zTop,
+              street: !!street || !!shown,
+              gable,
+              close: cover.beside(idx, q0, q1, 1),
+              rise: (gableRise.get(edge) ?? 0) * storeyScale,
+              stack: gableStacks.has(edge),
+              ground: under,
+              doors: (k) => Math.floor(bits / 2 ** k) % 2 === 1,
+            }) : { ...NO_PLAN, gable, breast: gableStacks.has(edge) });
+            plans.set(edge, plan);
+          }
+        }
         for (let k = 1; k < profile.length; k++) {
           const [fa, ga] = profile[k - 1]!;
           const [fb, gb] = profile[k]!;
@@ -1495,11 +1548,23 @@ export class DartScene {
             T.col.push(...colour);
             T.wall.push(u, (y - datum) * storeyScale, zTop, flag);
             T.gnd.push(g, slope, doors);
-            T.face.push(finish, flags, runLen, tradeHere); // Gull Britannia: (facades) the run's length
+            T.face.push(finish, flags, runLen, tradeHere || plan); // Gull Britannia: (facades) the run's length
           }
         }
       };
-      const tri = (a: number[], b2: number[], c: number[], colour = roof) => {
+      // Gull Britannia: (houses) what the roof is covered with and what each slope ends in (src/render/fabric/roofs.ts):
+      // attributes for the facade's shader only, no vertex moves.
+      type Slope = { ridge: number; eaves: number; ends: number; a: (e: number, n: number) => number; b: (e: number, n: number) => number };
+      const covering = roofKind(num, {
+        tile: roof[0]! > 1.5 * roof[2]!,
+        flat: false,
+        shed: !look && SHED_CLASSES.has(b.c ?? ''),
+        oldTown: !look && inOldTown(ce0, cn0),
+        listed: landmark || !!listed,
+        parent: terrace ? terrace.houses[0]!.k : num,
+      });
+      const roofSeed = (num * 37) % 97;
+      const tri = (a: number[], b2: number[], c: number[], colour = roof, on?: Slope) => {
         // Flat-shaded triangle, wound to face up (roofs) or out (vertical faces keep their winding).
         v.set(b2[0]! - a[0]!, b2[1]! - a[1]!, b2[2]! - a[2]!);
         w.set(c[0]! - a[0]!, c[1]! - a[1]!, c[2]! - a[2]!);
@@ -1517,16 +1582,17 @@ export class DartScene {
           T.pos.push(q[0]!, q[1]!, q[2]!);
           T.nor.push(nrm.x, nrm.y, nrm.z);
           T.col.push(...colour);
-          T.wall.push(0, 0, 0, 0);
-          T.gnd.push(ridgeY, eavesY, 1);
-          T.face.push(0, 0, 0, 0);
+          // Gull Britannia: (houses) metres in from the slope's two ends, its ridge and eaves, its covering and its ends.
+          T.wall.push(on ? on.a(q[0]!, -q[2]!) : 0, on ? on.b(q[0]!, -q[2]!) : 0, 0, 0);
+          T.gnd.push(on?.ridge ?? ridgeY, on?.eaves ?? eavesY, 1);
+          T.face.push(covering, on?.ends ?? 0, roofSeed, 0);
         }
       };
-      const flatTop = (poly: [number, number][], height: (p: [number, number]) => number) => {
+      const flatTop = (poly: [number, number][], height: (p: [number, number]) => number, on?: Slope) => {
         const contour = poly.map(([e, n]) => new THREE.Vector2(e, n));
         for (const tr of THREE.ShapeUtils.triangulateShape(contour, [])) {
           const [p0, p1, p2] = [poly[tr[0]!]!, poly[tr[1]!]!, poly[tr[2]!]!];
-          tri([p0[0], height(p0), -p0[1]], [p1[0], height(p1), -p1[1]], [p2[0], height(p2), -p2[1]]);
+          tri([p0[0], height(p0), -p0[1]], [p1[0], height(p1), -p1[1]], [p2[0], height(p2), -p2[1]], roof, on);
         }
       };
       /** A chimney stack (render or stone, E), with its cap, flashing, pots and perhaps an aerial. */
@@ -1590,23 +1656,39 @@ export class DartScene {
         const ridgePts = aug.filter((x) => x.ridge);
         if (ridgePts.length === 2) {
           for (const x of ridgePts) gableEdges.add(x.edge);
+          // Gull Britannia: (houses) the stacks' ends are chosen before the walls and the slopes: a breast goes up under one,
+          // and lead goes round it.
+          const span = Math.hypot(ridgePts[1]!.p[0] - ridgePts[0]!.p[0], ridgePts[1]!.p[1] - ridgePts[0]!.p[1]);
+          const stackAt = ridgePts.map((x, k) => span > 3 && !landmark && (house ? !!house.stack[x.edge] : party(x.edge) || (!flags.includes('1') && k === num % 2)));
+          ridgePts.forEach((x, k) => {
+            if (stackAt[k]) gableStacks.add(x.edge);
+            const [q0, q1] = [pts[x.edge]!, pts[(x.edge + 1) % pts.length]!];
+            const l = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]) || 1;
+            // One whole gable, its peak in the middle of it.
+            if (Math.abs(Math.hypot(x.p[0] - q0[0], x.p[1] - q0[1]) / l - 0.5) < 0.06 && h(q0) < eaves + 0.3 && h(q1) < eaves + 0.3) gableRise.set(x.edge, rise);
+          });
           for (let i = 0; i < aug.length; i++) {
             const a = aug[i]!;
             const c = aug[(i + 1) % aug.length]!;
             emitWall(a.p, c.p, h(a.p), h(c.p), !party(a.edge), a.edge);
           }
+          const endOf = (k: number) => {
+            const i = ridgePts[k]!.edge;
+            return typeof house?.next[i] === 'number' || !party(i) ? END.verge : END.abutment;
+          };
+          const inFrom = (k: number) => inwardOf(pts[ridgePts[k]!.edge]!, pts[(ridgePts[k]!.edge + 1) % pts.length]!, ridgePts[1 - k]!.p);
+          const onSlope: Slope | undefined = span > 0.5 && !look?.levelEaves ? { ridge: b.t, eaves, ends: roofEnds(endOf(0), endOf(1), stackAt[0], stackAt[1]), a: inFrom(0), b: inFrom(1) } : undefined;
           for (const side of [-1, 1]) {
             const poly = aug.filter((x) => x.ridge || Math.sign(vOf(x.p) - vMid) === side).map((x) => x.p);
-            if (poly.length >= 3) flatTop(poly, h);
+            if (poly.length >= 3) flatTop(poly, h, onSlope);
           }
           // Chimneys at the ridge ends on party walls (terraces), or on one gable of a detached house (E).
           const along: [number, number] = [Math.sin(d), Math.cos(d)];
           const [r0, r1] = [ridgePts[0]!, ridgePts[1]!];
-          const span = Math.hypot(r1.p[0] - r0.p[0], r1.p[1] - r0.p[1]);
           if (!landmark || look?.shape === 'g') roofscape.ridge(r0.p, r1.p, b.t);
           if (span > 3 && !landmark) {
             // Gull Britannia: (terraces) one stack on each party wall, on the taller house (src/render/fabric/terrace.ts).
-            const ends = [r0, r1].filter((x, k) => (house ? house.stack[x.edge] : party(x.edge) || (!flags.includes('1') && k === num % 2)));
+            const ends = [r0, r1].filter((_, k) => stackAt[k]);
             for (const x of ends) {
               const other = x === r0 ? r1 : r0;
               const inward: [number, number] = [(other.p[0] - x.p[0]) / span, (other.p[1] - x.p[1]) / span];
@@ -1649,8 +1731,16 @@ export class DartScene {
           const c = [p1[0], top, -p1[1]];
           const ra = [r0[0], top + rise, -r0[1]];
           const rc = [r1[0], top + rise, -r1[1]];
-          tri(a, c, rc);
-          tri(a, rc, ra);
+          // Gull Britannia: (houses) a hip where the wall turns a corner; none at a vertex along a straight wall.
+          const on: Slope = {
+            ridge: top + rise,
+            eaves: top,
+            ends: roofEnds(turns(pts[(i + pts.length - 1) % pts.length]!, p0, p1) ? END.hip : END.none, turns(p0, p1, pts[(i + 2) % pts.length]!) ? END.hip : END.none),
+            a: inwardOf(p0, r0, p1),
+            b: inwardOf(p1, r1, p0),
+          };
+          tri(a, c, rc, roof, on);
+          tri(a, rc, ra, roof, on);
         }
         return;
       }
@@ -2676,6 +2766,8 @@ export function namedBerths(): THREE.Object3D[] {
 export function buildingCover(buildings: readonly { r: readonly (readonly [number, number])[]; t: number; b: number; s?: string; e?: number }[]): {
   inside(i: number): boolean;
   wallHidden(i: number, p0: readonly [number, number], p1: readonly [number, number], top: number, split?: ReadonlySet<number>): boolean;
+  /** Gull Britannia: (houses) does another building stand within `m` metres before this wall? */
+  beside(i: number, p0: readonly [number, number], p1: readonly [number, number], m: number): boolean;
 } {
   const CELL = 40;
   const grid = new Map<string, number[]>();
@@ -2722,6 +2814,21 @@ export function buildingCover(buildings: readonly { r: readonly (readonly [numbe
       }
       insideCache.set(i, res);
       return res;
+    },
+    beside(i, p0, p1, m) {
+      const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1;
+      const out = [(p1[1] - p0[1]) / len, -(p1[0] - p0[0]) / len] as const;
+      const steps = Math.max(3, Math.ceil(len / 1.5));
+      for (let k = 0; k <= steps; k++) {
+        // (Its ends drawn 0.1 m in, so that the house next in the row is not before it.)
+        const f = 0.1 / len + (k / steps) * Math.max(0, 1 - 0.2 / len);
+        for (const d of [0.15 * m, 0.55 * m, m]) {
+          const e = p0[0] + (p1[0] - p0[0]) * f + out[0] * d;
+          const n = p0[1] + (p1[1] - p0[1]) * f + out[1] * d;
+          if (near(e, n).some((j) => j !== i && within(j, e, n))) return true;
+        }
+      }
+      return false;
     },
     wallHidden(i, p0, p1, top, split) {
       const de = p1[0] - p0[0];

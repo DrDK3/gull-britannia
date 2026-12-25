@@ -130,6 +130,18 @@ summaries). So the roofs carry big Band I H or X arrays and small Band III Yagis
 no dishes**. The H and X were the usual BBC aerials; ITV needed a separate small Yagi on the same mast (forum
 recollections via search, medium).
 
+### How a roof is laid and finished (agent `houses`, 25 December 2026)
+
+From general knowledge of Devon building, not from a source read for this; every share is an estimate.
+
+| Element | What it is | As drawn | Confidence |
+| --- | --- | --- | --- |
+| Diminishing courses | Old slate was sorted by size: deep courses at the eaves, shallow ones at the ridge | 0.34 m at the eaves to 0.17 at the ridge, on about six old-town roofs in ten and four in ten elsewhere | Medium for the practice, low for the share |
+| Slurried slate | A failing roof washed over with cement, pale and patchy | One old-town roof in thirteen, fewer on listed houses | Medium for the practice, low for the share |
+| Sheet | Corrugated asbestos-cement or iron on garages, sheds and stores | About half of them; never a house | Medium |
+| Verge | Slates' ends pointed in mortar over a free gable | Every free gable | Medium |
+| Moss and lichen | Thickest to the north and at the eaves | By the slope's aspect | High for the rule, low for the amount |
+
 ## Streets
 
 | Element | Size | Shape and colour | Where | Confidence |
