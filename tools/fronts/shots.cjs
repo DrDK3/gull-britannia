@@ -4,6 +4,7 @@
 //   SUN=eve|night|day   the sky (free flight's opening by day)
 //   TIME=n    time n frames an eye as the game stands and n with the near level away and the old surfaces, turn about,
 //             each frame waited for by reading a pixel back; NOSHOT=1 to take no pictures
+//             PART=near|surface: only that one goes away
 //   SKIP=1    leave out what is in <outdir> already; MAX=n stop after n seconds of pictures (exit 3), to give way
 //   SHIMMER=1 six frames an eye, 0.1 m along each time: the share of pixels that change by more than 24
 // An eye is [east, north, over what is drawn there]; with `abs` in its name's place, metres above datum.
@@ -36,7 +37,7 @@ const PRESETS = {
   await page.evaluate(fs.readFileSync(path.join(root, 'budget/probe.js'), 'utf8'));
   await page.evaluate(() => window.__budget.hold());
   await page.addStyleTag({ content: 'body, body * { visibility: hidden !important } body canvas.held { visibility: visible !important }' });
-  await page.evaluate((sun) => {
+  await page.evaluate(([sun, part]) => {
     const g = window.__gull.game;
     g.view.renderer.domElement.classList.add('held');
     window.S.open('free', 'breeze');
@@ -57,7 +58,7 @@ const PRESETS = {
       }
       return plain.get(m);
     };
-    H.use = (old) => { for (const [o, m] of H.kits) o.material = old ? H.plain(m) : m; g.view.sun.prepareNow(g.view.scene); g.view.dart.frontsAway?.(old); };
+    H.use = (old) => { if (part !== 'near') { for (const [o, m] of H.kits) o.material = old ? H.plain(m) : m; g.view.sun.prepareNow(g.view.scene); } if (part !== 'surface') g.view.dart.frontsAway?.(old); };
     H.frame = () => {
       const gl = g.view.renderer.getContext();
       const t0 = performance.now();
@@ -65,7 +66,7 @@ const PRESETS = {
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
       return performance.now() - t0;
     };
-  }, process.env.SUN || 'day');
+  }, [process.env.SUN || 'day', process.env.PART || '']);
   const began = Date.now();
   const sums = {};
   for (const name of Object.keys(V).filter((k) => new RegExp(want).test(k))) for (const kind of kinds.split(',')) {

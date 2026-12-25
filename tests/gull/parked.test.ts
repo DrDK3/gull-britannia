@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { REST_MAX, REST_OFF, restOn, wheelsOf } from '../../src/render/period/street';
+import { notParked, REST_MAX, REST_OFF, REST_TIP, restOn, wheelsOf } from '../../src/render/period/street';
 
 /**
  * A parked car rests on the road under its wheels (the owner, 9 December: "cars seem to have tyres embedded in
@@ -82,6 +82,24 @@ describe('a vehicle at rest on the street', () => {
     // One wheel only over the edge.
     const corner = (e: number, n: number) => (e > 0.3 && n < -0.6 ? 0.2 : 2.6);
     expect(restOn(corner, 0, 0, 0, halfBase, halfTrack).off).toBeGreaterThan(REST_OFF);
+  });
+
+  it('knows a car laid over on its side is not parked, and a street\'s fall along it is', () => {
+    // (the lead, O-109) Two wheels up a bank: every wheel on the ground, and the car 14 degrees over.
+    const bank = (e: number) => 0.25 * e;
+    const over = restOn(bank, 0, 0, 0, halfBase, halfTrack);
+    expect(over.off).toBeLessThan(0.01);
+    expect(Math.abs(over.roll)).toBeGreaterThan(REST_TIP);
+    expect(notParked({ off: over.off, tip: over.roll })).toBe(true);
+    // The same fall along the car is a hill, and Dartmouth parks on those.
+    const hill = (_e: number, n: number) => 0.25 * n;
+    const up = restOn(hill, 0, 0, 0, halfBase, halfTrack);
+    expect(Math.abs(up.pitch)).toBeGreaterThan(REST_TIP);
+    expect(notParked({ off: up.off, tip: up.roll })).toBe(false);
+    // A camber is no tip, a wheel over the quay still is no place, and a bicycle's lean on a wall is not the ground's.
+    expect(notParked({ off: 0, tip: 0.08 })).toBe(false);
+    expect(notParked({ off: REST_OFF + 0.01, tip: 0 })).toBe(true);
+    expect(notParked({ off: 0 })).toBe(false);
   });
 
   it('a two-wheeler takes the pitch of the street and no roll', () => {
