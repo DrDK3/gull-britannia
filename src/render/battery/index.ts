@@ -43,7 +43,7 @@ import {
 import { jetMaterial } from '../../gull/view/jetsView';
 import { later } from '../later';
 import { GARRISON_GREEN } from '../period/vehicles';
-import { EARTH, TURF, bags, bank, camp, track, wire, type Lie } from './ground';
+import { BANK_FAR, EARTH, bags, bank, camp, track, trackFar, wire, type Lie } from './ground';
 import { Body, V, ink, placed, plainWork, weather, type Fine, type V3 } from './kit';
 import { buildLaunchers, launcherBase, stroke, type PracticeDrawn } from './launcher';
 import { NOD_AT, aerials, flatFace, yagis, yoke } from './radars';
@@ -71,7 +71,7 @@ export const FAR_M = 520;
 export const P12_TURN = (2 * Math.PI) / 10;
 
 const GREEN = ink(GARRISON_GREEN);
-const BAG_FAR = ink(0x9f926c);
+const BAG_FAR = ink(0x938763);
 const count3 = (o: THREE.Mesh) => (o.geometry.getAttribute('position')?.count ?? 0) / 3;
 
 let shared: THREE.MeshStandardMaterial | undefined;
@@ -112,13 +112,13 @@ function* standing(s: BatterySite, at: readonly Stood[], lie: Lie, ground: Batte
 }
 
 /** The far level: the plan's boxes and strokes. */
-function farOf(at: readonly Stood[], ground: BatteryInput['ground'], y0: number): Body {
+function farOf(s: BatterySite, at: readonly Stood[], lie: Lie, ground: BatteryInput['ground'], y0: number): Body {
   const k = new Body();
   for (const { p, x, y, z } of at) {
     const o = new Body();
     if (p.kind === 'revetment') {
       const R = p.spec;
-      const rgb = R.stuff === 'earth' ? TURF : BAG_FAR;
+      const rgb = R.stuff === 'earth' ? BANK_FAR : BAG_FAR;
       const at2 = (b: number, r: number, h: number): V3 => V(x + Math.sin((b * Math.PI) / 180) * r, h, z - Math.cos((b * Math.PI) / 180) * r);
       for (const a of revetmentArcs(p)) {
         const f = revetmentFoot(p, a.bearing, a.arc, ground)! + REVET_SINK - y0;
@@ -146,6 +146,7 @@ function farOf(at: readonly Stood[], ground: BatteryInput['ground'], y0: number)
     }
     k.put(o, placed(x, y, z, p.bearing));
   }
+  trackFar(k, s, lie);
   return k;
 }
 
@@ -250,7 +251,7 @@ function buildSite(s: BatterySite, input: BatteryInput): { lod: THREE.LOD; stats
   const built = buildLaunchers(ls.map((o) => o.p), ls.map((o) => V(o.x, o.y, o.z)), mat);
   near.add(built.root);
   mid.add(built.mid);
-  const farMesh = mesh('battery-far', farOf(at, ground, y0), false);
+  const farMesh = mesh('battery-far', farOf(s, at, lie, ground, y0), false);
   far.add(farMesh, built.far);
 
   // The control cabin's lamp (scene): the view lights it.

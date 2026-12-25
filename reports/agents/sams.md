@@ -8,7 +8,8 @@ nothing to bake.** `src/gull/game/battery.ts` is untouched.
 
 ## Each piece, before and after
 
-Pictures: `docs/screenshots/sams/` (`before.jpg` and `after.jpg` are the contact sheets, from the same eyes;
+Pictures: `docs/screenshots/sams/` (`before.jpg` and `after.jpg` are the contact sheets, from the same
+eyes, and `before_smooth.jpg` and `after_smooth.jpg` Smooth's; the `_ultra_` pairs are the whole sites on Ultra;
 `levels.jpg` the frame pairs across each switch; `laid.jpg` the launchers laid and a round leaving).
 
 | Piece | Before | Now |
@@ -46,7 +47,7 @@ and marked A in `docs/1967/sam.md`, "The drawing".**
 | Near (small work, no shadow) | 43,496 | 12,520 | 19,242 | 5,302 | |
 | **Near, all** | **135,120** of 140,000 | **46,486** of 46,667 | **89,560** of 90,000 | **29,668** of 30,000 | 15,700 and 10,100 |
 | Middle | 15,300 (a ninth) | the same | 9,632 (a ninth) | the same | none |
-| Far | 864 | 864 | 416 | 416 | about the same |
+| Far | 988 | the same | 462 | the same | 864 and 416 |
 
 Near is to 165 m from the hill's middle and 125 m from the park's (about 90 m beyond each wire: `NEAR_M`); the middle to
 520 m (`FAR_M`, as it was). The caps in `tests/gull/battery.test.ts` are what is built and a tenth, and the brief's own
@@ -75,6 +76,13 @@ colour of the Higher Ferry's wheel tracks, so the difference is this work. No ca
 the town's views pay nothing; it does not say what a frame at the wire costs, which was not measured. There the near level
 adds up to its own figure above in the view, and what throws a shadow again in each shadow map that holds it.
 
+## What was run
+
+On the final source, each alone, all exit 0: `npm run typecheck`; `npm run lint`; `npm run build`; `npx vitest run
+tests/gull/<file>` for `batteryLook` (5 passed), `battery` (7), `samPractice` (20), `samWake` (13), `samCrew` (7),
+`signsFit` (12), `finish` (8), `jets` (49), `helicopters` (19). The whole of `npm test` and the browser suites are CI's.
+No picture's log has a shader warning.
+
 ## Plan figures, handoffs, rules
 
 - **Plan figures changed: none.** Nothing to bake.
@@ -90,6 +98,8 @@ adds up to its own figure above in the view, and what throws a shadow again in e
 - **At its highest lift a missile's tail meets the launcher's own outriggers (past about 38 degrees) and base (past
   44)**, as before the redrawing: the plan's free-lay table passes over a launcher's own base (D302). The test exempts
   those heights and no other.
+- **The wire and the cabins' detail go at 520 m**, where the far level's boxes begin; the track and the banks' colour now
+  carry across.
 - **The bank has a step half way up it**, because its solid is two boxes (D303).
 - **The net, the sentry's box and the drums can be flown through** (D300, D301).
 - **Sizes are from memory** where the table above says so, the launchers' works and the SNR-125 most of all.

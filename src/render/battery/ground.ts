@@ -16,6 +16,8 @@ import { drum } from './vans';
 export const TURF = ink(0x4c5a30);
 const TURF2 = ink(0x5d6636);
 const DRY = ink(0x7d774c);
+/** A bank from half a mile: its turf, its worn places and its dry crest in one. */
+export const BANK_FAR = mix(mix(TURF, TURF2, 0.4), ink(0x6e5c40), 0.18);
 export const EARTH = ink(0x6e5c40);
 const TRACK = ink(0x8f8572);
 const RUT = ink(0x5d5240);
@@ -179,7 +181,7 @@ export function bags(k: Body, p: Revet, x: number, z: number, ground: (e: number
     const row: V3[] = [];
     const c: RGB[] = [];
     const add = (r: number, h: number, rgb: RGB) => { const [px, pz] = out(x, z, b, r); row.push(V(px, f + h, pz)); c.push(rgb); };
-    const tone = (j: number): RGB => (fine === 2 ? SHADE : fine === 1 ? dim(BAG[(i + j * 2) % 4]!, j % 2 ? 0.8 : 1) : BAG[i % 2]!);
+    const tone = (j: number): RGB => (fine === 2 ? SHADE : fine === 1 ? dim(BAG[(i + j * 2) % 4]!, j % 2 ? 0.8 : 1) : dim(BAG[i % 2]!, 0.88));
     const top = R.height - (fine === 2 ? 0.07 : 0) + sag(b);
     steps.forEach((t, j) => add(face(-1, t) + inset, t === 0 ? -0.25 : top * t, tone(j)));
     steps.slice().reverse().forEach((t, j) => add(face(1, t) - inset, t === 0 ? -0.25 : top * t, tone(j + 1)));
@@ -258,8 +260,11 @@ const spline = (pts: readonly P2[], step: number, closed = false): P2[] => {
 /** The track's section across (share of its half width), over the ground (m), and its paint. */
 const LANE: readonly (readonly [number, number, RGB])[] = [[-1.18, -0.05, TURF], [-0.96, 0.05, mix(TURF, TRACK, 0.45)], [-0.72, 0.075, TRACK], [-0.55, 0.045, RUT], [-0.36, 0.08, TRACK], [0, 0.095, mix(TRACK, TURF2, 0.35)], [0.4, 0.075, TRACK], [0.55, 0.045, RUT], [0.72, 0.075, TRACK], [0.96, 0.05, mix(TURF, TRACK, 0.45)], [1.18, -0.05, TURF]];
 
+/** The middle level's section: the colour the ruts, the crown and the ragged edge come to from there. */
+const FAR_LANE: typeof LANE = [[-0.96, 0.05, mix(TRACK, TURF, 0.45)], [0, 0.095, mix(TRACK, RUT, 0.3)], [0.96, 0.05, mix(TRACK, TURF, 0.45)]];
+
 function lane(k: Body, line: readonly P2[], w: number, lie: Lie, lift: number, fine: Fine): void {
-  const sec = fine === 2 ? LANE : fine === 1 ? LANE.filter((_, i) => i % 2 === 1 || i === 5) : [LANE[1]!, LANE[5]!, LANE[9]!];
+  const sec = fine === 2 ? LANE : fine === 1 ? LANE.filter((_, i) => i % 2 === 1 || i === 5) : FAR_LANE;
   const pts: V3[][] = [];
   const rgb: RGB[][] = [];
   line.forEach(([x, z], i) => {
@@ -272,9 +277,30 @@ function lane(k: Body, line: readonly P2[], w: number, lie: Lie, lift: number, f
       const [px, pz] = [x + nx * o, z + nz * o];
       return V(px, lie(px, pz) + sec[j]![1] + lift, pz);
     }));
-    rgb.push(sec.map(([, , c], j) => dim(fine ? c : TRACK, 0.88 + 0.24 * q(j + 20))));
+    rgb.push(sec.map(([, , c], j) => dim(c, 0.88 + 0.24 * q(j + 20))));
   });
   skin(k, pts, rgb);
+}
+
+/** The track as the far level has it: one flat ribbon, lifted clear of the ground's own triangles. */
+export function trackFar(k: Body, s: BatterySite, lie: Lie): void {
+  const hill = s.id === 's75';
+  const inner = hill ? 30 : 13;
+  const w = hill ? 3.2 : 2.4;
+  const c = mix(mix(TRACK, RUT, 0.25), TURF, 0.2);
+  const ribbon = (line: readonly P2[]) => {
+    const pts = line.map(([x, z], i) => {
+      const [a, b] = [line[Math.max(0, i - 1)]!, line[Math.min(line.length - 1, i + 1)]!];
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      return [-1, 1].map((o) => { const [px, pz] = [x - ((b[1] - a[1]) / l) * (o * w) / 2, z + ((b[0] - a[0]) / l) * (o * w) / 2]; return V(px, lie(px, pz) + 0.25, pz); });
+    });
+    skin(k, pts, pts.map(() => [c, c]));
+  };
+  const straight = (a: P2, b: P2, n: number): P2[] => Array.from({ length: n + 1 }, (_, i): P2 => [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n]);
+  const n = hill ? 20 : 12;
+  ribbon(Array.from({ length: n + 1 }, (_, i) => out(0, 0, (i * 360) / n, inner)));
+  for (const b of s.at) for (const o of hill ? [-14, 14] : [-22, 22]) ribbon(straight(out(0, 0, b + o, inner), out(0, 0, b, s.ring - s.revetment.inner + 1.5), hill ? 3 : 1));
+  ribbon(straight(out(0, 0, s.gate, s.wire + s.way), out(0, 0, s.gate, inner), hill ? 6 : 3));
 }
 
 /** The looped track to every pad, the cables from the middle to each launcher, and the boards where one crosses it. */
@@ -432,7 +458,7 @@ function net(k: Body, d: Body, lie: Lie, fine: Fine): void {
 function post(fine: Fine, stay: boolean): Body {
   const k = new Body();
   if (fine < 2) {
-    k.plateX([[-0.06, -0.15], [0.06, -0.15], [0.06, 1.9], [-0.32, 2.2]], -0.06, 0.06, CONCRETE);
+    k.plateX([[-0.06, -0.15], [0.06, -0.15], [0.06, 1.9], [-0.32, 2.2]], -0.045, 0.045, dim(CONCRETE, 0.8));
     return k;
   }
   k.plateX([[-0.07, -0.2], [0.07, -0.2], [0.055, 1.86], [-0.3, 2.24], [-0.375, 2.17], [-0.055, 1.82]], -0.06, 0.06, CONCRETE);
