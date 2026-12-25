@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { actionsIn, isAction } from '../../src/gull/game/actions';
+import { ACTIONS, actionsIn, isAction } from '../../src/gull/game/actions';
+import { TRACKPAD_LESSON, TRACKPAD_NOTE, TRACKPAD_NUDGE, steerWords } from '../../src/gull/app/steerWords';
 import { Coach, LAND_CLIMB, LESSONS, NO_SENSE, REMINDERS, tokenise } from '../../src/gull/game/coach';
 import { Mode, type FlightStyle, type GullControls } from '../../src/gull/game/gull';
 import { Mission1 } from '../../src/gull/game/m1';
@@ -323,5 +324,25 @@ describe('the coach', () => {
     expect(tokenise('Take off [Space]')).toBe('Take off {flap}');
     expect(tokenise('Section G regulations. S-197 berths at Sandquay.')).toBe('Section G regulations. S-197 berths at Sandquay.');
     expect(tokenise('Hold {scout} on him.')).toBe('Hold {scout} on him.');
+  });
+});
+
+/** (review 11, C-7) The trackpad's player is told what the pointer's place does: it is a tiller, and it goes on turning. */
+describe('the first steering lesson on a trackpad', () => {
+  const lesson = 'The gull flies itself. Steer with {look} to face the yellow marker.';
+  it('says that further is faster, and that it goes on until the pointer comes back; the other ways keep their words', () => {
+    const t = steerWords('steer', lesson, false, 'trackpad');
+    expect(t).toMatch(/further .* faster/);
+    for (const x of [TRACKPAD_LESSON, TRACKPAD_NUDGE]) expect(x.length).toBeLessThanOrEqual(80);
+    expect(t).toMatch(/until you bring it back/);
+    expect(steerWords('steer', lesson, true, 'trackpad')).toMatch(/middle to fly straight/);
+    for (const p of ['mouse', 'keys', 'pad', 'touch'] as const) expect(steerWords('steer', lesson, false, p)).toBe(lesson);
+    expect(steerWords('land', 'Hold {land}.', false, 'trackpad')).toBe('Hold {land}.');
+  });
+  it('and the Ready card says the same, and what a tap does: it drops', () => {
+    expect(TRACKPAD_NOTE).toMatch(/further .* faster .* until you bring it back/);
+    expect(TRACKPAD_NOTE).toMatch(/A tap drops; two fingers look closer/);
+    expect(ACTIONS.poop.keys).toContain('Mouse0');
+    expect(ACTIONS.scout.keys).toContain('Mouse2');
   });
 });

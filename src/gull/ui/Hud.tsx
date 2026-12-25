@@ -152,7 +152,8 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
   const windIn = !h.arriving || h.arriving.wind;
   const clockIn = !h.arriving || h.arriving.clock;
   // The quiet HUD (review 1210, S-2), unless the player asked for the full one.
-  const calm = !st.settings.fullHud;
+  const touch = st.inputMode === 'touch';
+  const calm = !st.settings.fullHud || touch;
   // The whole bill: on the full HUD always; on the quiet one on {orders}, and for a few seconds when the orders change
   // (game.ts BILL_CHANGE_S, on the mission's clock: it followed the note of the change, which lingers on a slow frame
   // clock, and stood at seven lines: review 3, T-2).
@@ -166,6 +167,26 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
   // The ring: whoever is noticing, each in a place of its own.
   const angles = spread(h.noticers.map((n) => n.rel));
   const at = (a: number) => ({ left: `${(Math.sin(a) * 20).toFixed(2)}vh`, top: `${(-Math.cos(a) * 20).toFixed(2)}vh` });
+  // On the glass the foot of the picture is between two thumbs, with room for the prompt alone: Mother and the feed are
+  // said at the top, in the middle column (gull.css, `.gb-touch`).
+  const radio = flying && m.radio && (
+    <div className={`gb-plate gb-radio gb-radio-${channelOf(m.radio.speaker)}`} key={m.radio.id} data-hud="radio" data-channel={channelOf(m.radio.speaker)} role="status">
+      <Speaker name={m.radio.speaker} />: <Keys text={m.radio.text} label={label} />
+      {radioHelp && !touch && (
+        <span className="gb-radio-help">
+          <Keys text="{repeat} again · {log} log" label={label} />
+        </span>
+      )}
+    </div>
+  );
+  const feed = m.feed.map((t) => (
+    <div key={t.id} className={climax ? 'gb-sr' : `gb-plate gb-toast ${TONE_CLASS[t.tone] ?? ''}`} data-hud={climax ? undefined : 'toast'}>
+      {/* A gain already written with its plus ("+10 FOOD") is its own sign. */}
+      {t.text.startsWith('+') ? null : <>{toneSign(t.tone)} </>}
+      <Keys text={t.text} label={label} />
+      {t.count > 1 && ` ×${t.count}`}
+    </div>
+  ));
   return (
     <div className={`gb-hudroot${flying && st.print && !climax ? ' gb-printing' : ''}${climax ? ' gb-climax' : ''}`} aria-hidden={!flying}>
       <div className="gb-hudgrid">
@@ -292,6 +313,25 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
               {toneSign(m.stamp.tone)} {m.stamp.text}
             </div>
           )}
+          {/* (review 11, C-4) The picture has been slow for ten seconds together: one plate, one press, once a visit
+              (app/slowPicture.ts). On the glass it is a button. Its words never change while it is up. */}
+          {flying && st.smoothOffer && (
+            <div className="gb-plate gb-smooth" data-hud="smooth" role="status">
+              Running badly?{' '}
+              {touch ? (
+                <button type="button" onClick={() => game.takeSmooth()}>
+                  Smooth picture
+                </button>
+              ) : (
+                <>
+                  <Keys text="{smooth}" label={label} /> <b>Smooth picture</b>
+                </>
+              )}
+              <span className="gb-smooth-back">Settings, Display puts it back.</span>
+            </div>
+          )}
+          {touch && radio}
+          {touch && feed}
         </div>
         <div className="gb-col-right">
           {st.objectives.length > 0 && showOrders && climax && !h.bill && (
@@ -328,7 +368,7 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
               ))}
               {!bill && also.length > 0 && (
                 <div className="gb-orders-more" aria-hidden="true">
-                  <Keys text={`+${also.length} more · {orders}`} label={label} />
+                  {touch ? `+${also.length} more` : <Keys text={`+${also.length} more · {orders}`} label={label} />}
                 </div>
               )}
             </div>
@@ -354,14 +394,7 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
             </div>
           )}
           {/* The feed: one toast, the newest (messages.ts FEED_MAX); none at the climax (they are in the log). */}
-          {m.feed.map((t) => (
-            <div key={t.id} className={climax ? 'gb-sr' : `gb-plate gb-toast ${TONE_CLASS[t.tone] ?? ''}`} data-hud={climax ? undefined : 'toast'}>
-              {/* A gain already written with its plus ("+10 FOOD") is its own sign. */}
-              {t.text.startsWith('+') ? null : <>{toneSign(t.tone)} </>}
-              <Keys text={t.text} label={label} />
-              {t.count > 1 && ` ×${t.count}`}
-            </div>
-          ))}
+          {!touch && feed}
         </div>
         <div className="gb-row-bottom">
           {flying && m.prompt && promptShown && (
@@ -369,16 +402,7 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
               <Keys text={m.prompt.text} label={label} />
             </div>
           )}
-          {flying && m.radio && (
-            <div className={`gb-plate gb-radio gb-radio-${channelOf(m.radio.speaker)}`} key={m.radio.id} data-hud="radio" data-channel={channelOf(m.radio.speaker)} role="status">
-              <Speaker name={m.radio.speaker} />: <Keys text={m.radio.text} label={label} />
-              {radioHelp && (
-                <span className="gb-radio-help">
-                  <Keys text="{repeat} again · {log} log" label={label} />
-                </span>
-              )}
-            </div>
-          )}
+          {!touch && radio}
         </div>
       </div>
       <div className="gb-sr" role="status" aria-live="polite" data-medal-said>

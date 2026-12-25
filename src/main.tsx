@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { track, trackPageView } from './gull/app/analytics';
 import { watchGame } from './gull/app/analyticsWatch';
 import { GOATCOUNTER_CODE } from './gull/app/config';
-import { frontDoor, readDevice, rememberTried } from './gull/app/device';
+import { frontDoor, readDevice, rememberTried, visitorOf, watchDevice, type DeviceInfo } from './gull/app/device';
 import { GullGame } from './gull/app/game';
 import { App } from './gull/ui/App';
 import { Landing } from './gull/ui/Landing';
@@ -33,18 +33,28 @@ if (new URLSearchParams(location.search).has('soundboard')) {
   trackPageView();
   // A phone, or a window too narrow for the game, is shown the landing page first (device.ts).
   track('mobile-landing');
-  root.render(
-    <StrictMode>
-      <Landing
-        onEvent={(name) => track(name)}
-        onTry={() => {
-          track('try-anyway');
-          rememberTried();
-          startGame();
-        }}
-      />
-    </StrictMode>,
-  );
+  let stop = () => {};
+  const goIn = () => {
+    stop();
+    startGame();
+  };
+  const show = (d: DeviceInfo) =>
+    root.render(
+      <StrictMode>
+        <Landing
+          visitor={visitorOf(d)}
+          onEvent={(name) => track(name)}
+          onTry={() => {
+            track('try-anyway');
+            rememberTried();
+            goIn();
+          }}
+        />
+      </StrictMode>,
+    );
+  // Asked again when the window is resized or turned (review 11, C-15): a narrow window made wider is let in.
+  stop = watchDevice((d) => (frontDoor(d) === 'game' ? goIn() : show(d)));
+  show(readDevice());
 } else {
   trackPageView();
   startGame();

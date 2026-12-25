@@ -3167,3 +3167,284 @@ body.gb-hud-paper .gb-ruled {
     white-space: nowrap;
   }
 }
+
+/* ---------------------------------------------------------------- the smooth picture's plate (review 11, C-4) */
+
+.gb-smooth {
+  padding: 0.4em 0.9em;
+  max-width: 24em;
+  text-align: center;
+  border-left: 4px solid var(--accent);
+  border-right: 4px solid var(--accent);
+}
+
+.gb-smooth-back {
+  display: block;
+  color: var(--hud-soft);
+}
+
+.gb-smooth button {
+  pointer-events: auto;
+  touch-action: manipulation;
+  font: inherit;
+  font-weight: 700;
+  min-height: 44px;
+  padding: 0.3em 0.9em;
+  margin: 0.15em 0;
+  color: var(--ink);
+  background: var(--paper-light);
+  border: 1px solid var(--rule);
+  border-radius: 0;
+}
+
+/* ---------------------------------------------------------------- the glass (review 11, C-1; Thumbs.tsx) */
+
+/* A finger on the picture is the game's: no zoom, no pull to refresh, no selecting, no menu on a long press. */
+html:has(.gb-touch) {
+  overscroll-behavior: none;
+}
+
+.gb-touch {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gb-touch .gb-canvas,
+.gb-thumbs,
+.gb-thumbs * {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.gb-touch .gb-overlay,
+.gb-touch .gb-ready {
+  touch-action: pan-y;
+}
+
+.gb-touch {
+  /* The buttons' sizes: the thumb's own (64 CSS px or more), whatever the type. */
+  --flap: 92px;
+  --land: 76px;
+  --act: 84px;
+  --scout: 64px;
+  --edge: 18px;
+  --between: 10px;
+  /* What the right-hand cluster takes of the width, and the corner's Pause of the height. */
+  --cluster: calc(var(--edge) + var(--flap) + var(--between) + var(--land) + var(--between));
+}
+
+.gb-thumbs {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.gb-look {
+  position: absolute;
+  inset: 0 50% 0 0;
+  pointer-events: auto;
+}
+
+.gb-stick {
+  position: fixed;
+  box-sizing: border-box;
+  border: 3px solid var(--hud-ink);
+  outline: 2px solid var(--plate-solid);
+  border-radius: 50%;
+  background: rgba(20, 22, 26, 0.35);
+}
+
+.gb-stick i {
+  position: absolute;
+  left: calc(50% - 24px);
+  top: calc(50% - 24px);
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--hud-ink);
+  border: 2px solid var(--plate-solid);
+  box-sizing: border-box;
+}
+
+.gb-thumb {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--hud-ink);
+  outline: 2px solid var(--plate-solid);
+  background: var(--plate-solid);
+  color: var(--hud-ink);
+  font: 700 16px/1.1 var(--type);
+}
+
+.gb-thumb.on {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.gb-thumb-does {
+  font-size: 14px;
+  font-weight: 400;
+  text-align: center;
+}
+
+.gb-thumb-flap {
+  right: var(--edge);
+  bottom: var(--edge);
+  width: var(--flap);
+  height: var(--flap);
+  font-size: 20px;
+}
+
+.gb-thumb-land {
+  right: calc(var(--edge) + var(--flap) + var(--between));
+  bottom: var(--edge);
+  width: var(--land);
+  height: var(--land);
+  font-size: 18px;
+}
+
+.gb-thumb-act {
+  right: calc(var(--edge) + 4px);
+  bottom: calc(var(--edge) + var(--flap) + var(--between));
+  width: var(--act);
+  height: var(--act);
+  font-size: 18px;
+}
+
+.gb-thumb.gb-thumb-live {
+  border-width: 4px;
+  border-color: var(--accent);
+}
+
+/* Nothing for it to do: a dashed ring and softer type, still legible on its plate. */
+.gb-thumb-act.gb-thumb-idle {
+  border-style: dashed;
+  border-color: var(--hud-soft);
+  color: var(--hud-soft);
+}
+
+.gb-thumb-scout {
+  right: calc(var(--edge) + var(--flap) + var(--between) + 6px);
+  bottom: calc(var(--edge) + var(--land) + var(--between));
+  width: var(--scout);
+  height: var(--scout);
+}
+
+.gb-thumb-pause {
+  right: var(--edge);
+  top: 12px;
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+}
+
+/*
+ * The plates between the thumbs: the status in the top left, Mother and the feed in the top middle, the order to act on
+ * under Pause, and the prompt alone at the foot, between the left thumb's corner and the buttons.
+ */
+.gb-touch .gb-hudgrid {
+  /* The right-hand column is as wide as the buttons under it, so the middle one never hangs over them. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr) minmax(var(--cluster), 1fr);
+}
+
+.gb-touch .gb-hudroot .gb-col-mid,
+.gb-touch .gb-hudroot .gb-col-mid .gb-stamp-hud {
+  max-width: 100%;
+}
+
+.gb-touch .gb-col-right {
+  margin-top: 72px;
+}
+
+.gb-touch .gb-row-bottom {
+  position: absolute;
+  left: 22%;
+  right: calc(var(--cluster) + 4px);
+  bottom: 0;
+  width: auto;
+}
+
+@media (max-height: 500px) {
+  .gb-touch .gb-col-right {
+    /* Whole plates only, and none of them behind the button over Flap. */
+    max-height: calc(100vh - 72px - 1.4em - var(--edge) - var(--flap) - var(--between) - var(--act) - 6px);
+  }
+
+  .gb-touch .gb-orders-more,
+  .gb-touch .gb-orders .gb-distance {
+    display: none; /* the marker has the distance, and the pause card the rest */
+  }
+
+  /* As much of the order as fits over the buttons, ended with its dots, never half a line. */
+  .gb-touch .gb-orders .gb-order,
+  .gb-touch .gb-orders .gb-order-note {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    overflow: hidden;
+  }
+
+  .gb-touch .gb-survey .gb-order {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .gb-touch .gb-print-play {
+    display: none;
+  }
+
+  /* The Ready card on a telephone: the whole of it in view, its buttons first. */
+  .gb-touch .gb-ready-card {
+    max-width: min(46em, 100%);
+  }
+}
+
+@media (max-height: 386px) {
+  .gb-touch .gb-orders .gb-order,
+  .gb-touch .gb-orders .gb-order-note {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+
+  .gb-touch .gb-survey .gb-order {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+}
+
+/* A telephone's browser with its bars up: smaller buttons, none under 64 px. */
+@media (max-height: 356px) {
+  .gb-touch {
+    --flap: 80px;
+    --land: 70px;
+    --act: 68px;
+    --edge: 10px;
+    --between: 8px;
+  }
+
+  .gb-touch .gb-orders .gb-order,
+  .gb-touch .gb-orders .gb-order-note {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+}
+
+.gb-turn {
+  z-index: 9;
+}
+
+/* Nothing on it scrolls, so nothing fades at its foot. */
+.gb-turn .gb-card::after {
+  content: none;
+}

@@ -150,6 +150,6 @@ The game removes and adds features (above), so the map as shown is a derivative 
 ## The launch kit's pictures (release 3.0)
 
 The link preview (`public/og.jpg`), the screenshots in `public/shots/` and on the press page, and the result cards are
-all made from the game itself (`tools/ogshot.json`, `tools/make-og.cjs`, `src/gull/app/card.ts`). The favicon set in
+all made from the game itself (`tools/thumbs/press.cjs`, `tools/make-og.cjs`, `src/gull/app/card.ts`). The favicon set in
 `public/icons/` is drawn for this game (`favicon.svg`, rasterised by `tools/make-icons.cjs`). No outside art. The cards
 use the bundled Cedarville Cursive and Courier Prime (OFL, above).

@@ -165,3 +165,73 @@
 .gb-landing-foot p {
   margin-bottom: 6px;
 }
+
+/* The film: upright, and never so tall that the page under it is not seen to be there. */
+.gb-landing-film {
+  margin: 4px 0 18px;
+}
+
+.gb-landing-film video {
+  display: block;
+  box-sizing: border-box;
+  height: min(62vh, 480px);
+  min-height: 260px;
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: 9 / 16;
+  margin: 0 auto;
+  background: #1d2830;
+  border: 1px solid var(--paper-edge);
+}
+
+.gb-landing-film video:focus-visible {
+  outline: 4px solid var(--stamp);
+  outline-offset: 2px;
+}
+
+.gb-landing-film figcaption {
+  margin-top: 6px;
+  text-align: center;
+}
+
+.gb-landing-finger .gb-landing-try button {
+  width: 100%;
+  min-height: 56px;
+  font-size: 1.15rem;
+}
+
+/* A telephone on its side, and a tablet: the film stands beside the words instead of over them. */
+@media (min-width: 700px) {
+  .gb-landing-finger .gb-landing-page {
+    max-width: 900px;
+    margin: 16px;
+  }
+
+  .gb-landing-finger .gb-landing-film {
+    float: right;
+    margin: 0 0 14px 22px;
+  }
+
+  /* The picture keeps to what is left beside the film, and does not wait until it is past. */
+  .gb-landing-finger .gb-landing-hero {
+    display: flow-root;
+  }
+
+  .gb-landing-finger .gb-landing-film figcaption {
+    max-width: 270px;
+  }
+
+  .gb-landing-finger .gb-landing-send {
+    clear: both;
+  }
+
+  .gb-landing-finger .gb-landing-pics {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (min-width: 932px) {
+  .gb-landing-finger .gb-landing-page {
+    margin: 16px auto;
+  }
+}

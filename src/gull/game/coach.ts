@@ -64,6 +64,11 @@ export interface Lesson {
    * Under any other lesson's prompt the radio keeps its colour back, and File 5's whole first crossing was silent.
    */
   idle?: (m: Mission) => boolean;
+  /**
+   * The actions it teaches, where the player's hands may lack one (Coach.can: a thumb on the glass has no {forward}):
+   * the lesson is passed over then, as if its `when` did not hold.
+   */
+  needs?: readonly ActionId[];
   /** Taught in the air: on the ground or afloat the coach asks for a take-off first. */
   air?: boolean;
   /**
@@ -85,6 +90,9 @@ export interface Reminder {
   /** Seconds the condition must hold before the hint appears. */
   after: number;
   times: number;
+  /** The actions it names, where the player's hands may lack one (Coach.can); `without` is said to them instead, if there is one. */
+  needs?: readonly ActionId[];
+  without?: string;
 }
 
 /** A mission that brings its own lessons. */
@@ -197,6 +205,7 @@ function windFromView(m: Mission): number {
  */
 export const KITE_LESSON: Lesson = {
   id: 'kite',
+  needs: ['back'],
   optional: true,
   air: true,
   when: (m) => {
@@ -223,6 +232,7 @@ export const KITE_LESSON: Lesson = {
 /** The long call: every gull in earshot answers, and so may anyone else. Taught in free flight. */
 export const CALL_LESSON: Lesson = {
   id: 'call',
+  needs: ['call'],
   optional: true,
   when: (m) => m.elapsed > 20 && m.gull.mode !== Mode.Tumble,
   text: '{call} gives the long call. Every gull in earshot answers.',
@@ -258,6 +268,7 @@ export const LESSONS: Record<string, Lesson[]> = {
     },
     {
       id: 'flap',
+      needs: ['forward'],
       air: true,
       text: 'Hold {forward} to flap towards it, and let go to glide.',
       // Natural flight only: a steady gull flaps for itself. (Optional, so that in steady flight it is passed over; as
@@ -269,6 +280,7 @@ export const LESSONS: Record<string, Lesson[]> = {
     // Steady flight's two extras, each taught once, when it would help: a long way to go, and a roof above the gull.
     {
       id: 'faster',
+      needs: ['forward'],
       optional: true,
       air: true,
       when: (m) => steady(m) && m.inLessons() && m.gull.mode === Mode.Air && flatToTarget(m) > 70,
@@ -351,7 +363,7 @@ export const LESSONS: Record<string, Lesson[]> = {
 export const REMINDERS: Reminder[] = [
   { id: 'afloat', text: 'Gulls float. Hold {flap} to take off from the water.', when: (m) => m.gull.mode === Mode.Water, after: 2.5, times: 2 },
   // handoff: (footing) The first time the gull stands on open ground (not a perch), how to walk: the owner did not know it could.
-  { id: 'onfoot', text: 'On foot. Hold {forward} to walk where you look.', when: (m) => m.gull.mode === Mode.Ground && !m.gull.perch && !m.gull.riding, after: 1.2, times: 1 },
+  { id: 'onfoot', text: 'On foot. Hold {forward} to walk where you look.', when: (m) => m.gull.mode === Mode.Ground && !m.gull.perch && !m.gull.riding, after: 1.2, times: 1, needs: ['forward'], without: 'On foot. Hold {flap} to take off again.' },
   {
     id: 'stall',
     text: 'Sinking: hold {forward} to flap.',
@@ -359,6 +371,7 @@ export const REMINDERS: Reminder[] = [
     when: (m) => m.gull.flight === 'natural' && m.gull.mode === Mode.Air && m.gull.airSpeed < m.gull.profile.stallSpeed && !m.gull.braking && !m.gull.flapping,
     after: 1.5,
     times: 2,
+    needs: ['forward'],
   },
 ];
 
@@ -370,6 +383,11 @@ function lessonsOf(m: Mission): Lesson[] {
 }
 
 export class Coach {
+  /**
+   * (review 11, C-1) What the player's hands have: everything on a keyboard or a pad; on the glass only its buttons
+   * (app/touch.ts GLASS). The controller sets it; a lesson or a hint that `needs` what is not there is not given.
+   */
+  can: (id: ActionId) => boolean = () => true;
   readonly lessons: Lesson[];
   private readonly doneIds = new Set<string>();
   private current: Lesson | undefined;
@@ -511,7 +529,7 @@ export class Coach {
     }
     let next: Lesson | undefined;
     for (const l of this.lessons) {
-      if (this.doneIds.has(l.id)) continue;
+      if (this.doneIds.has(l.id) || !this.within(l)) continue;
       if (l.done(m, l === this.current ? this.sense : ZERO)) {
         this.doneIds.add(l.id);
         continue;
@@ -530,10 +548,16 @@ export class Coach {
     }
   }
 
+  /** Whether the player's hands have all that a lesson or a hint asks of them. */
+  private within(x: { needs?: readonly ActionId[] }): boolean {
+    return !x.needs || x.needs.every(this.can);
+  }
+
   private stepReminders(dt: number): void {
     const m = this.mission;
     let showing: Reminder | undefined;
     for (const r of this.reminders) {
+      if (!r.without && !this.within(r)) continue;
       const count = this.reminderCount.get(r.id) ?? 0;
       if (count >= r.times) continue;
       if (r.when(m)) {
@@ -592,7 +616,7 @@ export class Coach {
     if (own) return this.make('action', own, 'action', false);
     // (beats, Y-18) Standing easy, nothing is taught: the debrief plate says the job is done. Nor under a hazard's warning.
     if (quiet) return undefined;
-    if (this.reminder) return this.make(this.reminder.id, this.reminder.text, 'reminder', false);
+    if (this.reminder) return this.make(this.reminder.id, this.within(this.reminder) ? this.reminder.text : this.reminder.without!, 'reminder', false);
     // (ninth, Z-17) With nothing nearer to say: the way to the next order, where a file has a long one.
     const way = m.wayPrompt();
     return way ? this.make('way', way, 'reminder', false) : undefined;
