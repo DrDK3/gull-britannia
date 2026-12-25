@@ -5,6 +5,7 @@ import { BAY, STOREY, hash01 } from './streetFit';
 import { BAYS_GLSL } from './bays';
 import { GOODS_ALT, GOODS_COLS, GOODS_EXTRA, GOODS_ROWS, goodsAtlas } from './goods';
 import { TRADE_LIST } from './shops';
+import { ROOF_GLSL, ROOF_PARS_GLSL } from './roofs'; // Gull Britannia: (houses)
 
 /**
  * The town's buildings as Dartmouth and Kingswear looked in June 1967 (docs/1967/fabric.md): the finishes (painted
@@ -21,7 +22,8 @@ import { TRADE_LIST } from './shops';
  *   aGround (ground the wall faces rel. datum, its slope along the wall, door bits: bit bay + 1)
  *   aFace   (finish, flags, the run's length m, trade: 0 none, else the fascia's word + 1)
  * The windows are set out on whole bays fitted to each run (bays.ts): no window is cut by a corner.
- * Roofs and other faces carry zeros in all three.
+ * Gull Britannia: (houses) a roof carries its covering and its ends in the same attributes (roofs.ts), with aWall.z and
+ * aWall.w zero; other faces carry zeros.
  */
 
 /** Wall finishes (aFace.x). */
@@ -281,6 +283,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
         float keep(float u) { return 1.0 - smoothstep(0.25, 0.55, fwidth(u)); }
         ${rubbleGlsl('bHash', 'bNoise')}
         ${BUMP_GLSL}
+        ${ROOF_PARS_GLSL}
         ${BAYS_GLSL}
         ${GOODS_GLSL}`,
       )
@@ -294,19 +297,10 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
           float bumpH = 0.0;
           vec3 bumpK = vec3(0.0, 15.0, 140.0);
           if (vWall.w <= 0.0 && vWall.z <= 0.0 && vBNormal.y > 0.25) {
-            // Gull Britannia: (surfaces) each course's tail proud of the next, on the roof's own frame (roofFrame).
-            vec3 rf = roofFrame();
-            float rowF = rf.y / 0.25;
-            // Band-limited like the colour: the sawtooth's edges beat with the pixels (moire) once a course is a few
-            // pixels deep, so the relief fades to flat before that.
-            float colB = rf.x / 0.3 + 0.5 * mod(floor(rowF), 2.0);
-            // Gull Britannia (agent landmarks2): a flat roof (felt, lead, asphalt) has no courses, so no relief: on a flat
-            // roof rowF does not change, so nothing faded the 0.1 m grain along x, and it crawled orange and black in the
-            // sun at range (the review of 10 Dec 2026, S-4: Sandquay's hotel wing, the Higher Ferry's shelter).
-            float kRb = (1.0 - smoothstep(0.12, 0.3, fwidth(rowF))) * smoothstep(0.995, 0.97, normalize(vBNormal).y);
-            float kCb = 1.0 - smoothstep(0.12, 0.3, fwidth(colB));
-            bumpH = mix(0.5, fract(rowF), kRb) * 0.7 + 0.25 * mix(0.1, step(0.9, fract(colB)), kRb * kCb) + 0.15 * bNoise(vec2(rf.x, rf.y) * 9.0) * kRb;
-            bumpK = vec3(1.0, 25.0, 220.0);
+            // Gull Britannia: (houses) as the roof's colour left it (roofs.ts): each course's tail proud of the next, or a
+            // sheet's corrugations, already faded where they near the pixel's size (a flat roof has none: S-4).
+            bumpH = rfH;
+            bumpK = vec3(1.1 * rfK, 25.0, 220.0);
           } else if (vWall.z > 0.0) {
             // Gull Britannia: the retaining wall under a house, and the river wall under one at the tide (below)
             float fin = vWall.y < -2.0 * ${S} || (hasBit(floor(vFace.y + 0.5), ${FLAG.riverWall.toFixed(1)}) && vWall.y < vGround.x) ? 2.0 : floor(vFace.x + 0.5);
@@ -805,44 +799,8 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
           diffuseColor.rgb = mix(diffuseColor.rgb, shopCol, shopGlass);
           winLit = max(winLit, shopLit);
         } else if (vBNormal.y > 0.25) {
-          // Gull Britannia: (surfaces) slate, on the roof's own frame: courses of 0.25 m up the slope, slates 0.3 m
-          // wide, staggered; each slate its own tone and the odd one replaced. Every pattern fades to its own mean as
-          // it nears the pixel's size (no crawl, no change of tone with range). Weathering, low in contrast: lichen
-          // in drifts along the courses, more towards the eaves; damp under the ridge; streaks down the fall.
-          vec3 rf = roofFrame();
-          float rowF = rf.y / 0.25;
-          float row = floor(rowF);
-          float colF = rf.x / 0.3 + 0.5 * mod(row, 2.0);
-          float fwR = max(fwidth(rowF), 1e-4);
-          float fwC = max(fwidth(colF), 1e-4);
-          // A flat roof (lead or felt) has no courses.
-          float pitched = smoothstep(0.995, 0.97, normalize(vBNormal).y);
-          float kR = (1.0 - smoothstep(0.15, 0.35, fwR)) * pitched;
-          float kC = (1.0 - smoothstep(0.15, 0.35, fwC)) * pitched;
-          float kS = kR * kC;
-          // The shadow under each course's tail (a tenth of the course) and the joints between slates (a twentieth).
-          float tail = mix(0.1, 1.0 - aaBox(fract(rowF), 0.0, 0.9, fwR), kR);
-          float joint = mix(0.05, 1.0 - aaBox(fract(colF), 0.025, 0.975, fwC), kS);
-          float slate = bHash(vec2(floor(colF), row));
-          float swap = step(0.985, bHash(vec2(floor(colF), row) + 17.0));
-          float shade = (1.0 - 0.3 * tail) * (1.0 - 0.22 * joint) * (1.0 + (0.09 * (slate - 0.5) - 0.1 * (swap - 0.015)) * kS);
-          diffuseColor.rgb *= shade / 0.958;
-          vec3 slateCol = diffuseColor.rgb;
-          // A replaced slate: bluer and cleaner than its neighbours.
-          diffuseColor.rgb = mix(diffuseColor.rgb, slateCol * vec3(0.86, 0.92, 1.04), swap * kS);
-          // Height below the ridge, along the slope (m); vGround.z marks a roof that carries its ridge and eaves.
-          float fromRidge = vGround.z > 0.5 ? (vGround.x - vBWorld.y) * rf.z : 4.0;
-          float toEaves = vGround.z > 0.5 ? (vBWorld.y - vGround.y) * rf.z : 4.0;
-          float drift = bNoise(vec2(rf.x * 0.35, rf.y * 1.4) + 3.0) * 0.7 + bNoise(vec2(rf.x * 1.1, rf.y * 4.0) + 9.0) * 0.3 * keep(rf.y * 4.0);
-          float lichen = smoothstep(0.6, 0.82, drift + 0.12 * (1.0 - smoothstep(0.5, 3.0, toEaves)));
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.155, 0.1), lichen * 0.32);
-          float damp = (1.0 - smoothstep(0.15, 1.1, fromRidge)) * (0.6 + 0.4 * bNoise(vec2(rf.x * 0.8, 1.0)));
-          diffuseColor.rgb *= 1.0 - 0.18 * damp;
-#ifndef FAB_LOW
-          float streak = smoothstep(0.55, 0.85, bNoise(vec2(rf.x * 1.7, rf.y * 0.15) + 5.0)) * keep(rf.x * 1.7);
-          diffuseColor.rgb *= 1.0 - 0.08 * streak * smoothstep(0.3, 1.5, fromRidge);
-#endif
-          diffuseColor.rgb *= 0.93 + 0.1 * bNoise(vBWorld.xz * 0.15);
+          // Gull Britannia: (houses) roofs.ts.
+          ${ROOF_GLSL}
         }`,
       )
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += litCol * 1.6 * winLit * uNight;');

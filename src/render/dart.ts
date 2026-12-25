@@ -81,6 +81,7 @@ import { baysFor, doorBaysOn, rampDoorBayOn, runsOf, shopDoorBayOn } from './fab
 import { Rows } from './fabric/rows'; // Gull Britannia: (facades) storey lines along a row
 import { Shops, shopCode } from './fabric/shops'; // Gull Britannia: (shopfronts) no two neighbours alike
 import { FINISH, FLAG, STONE, facadeFor, facadeMaterial, inShopStreets, paintOf, terraceFacadeFor } from './fabric/facade';
+import { END, SHED_CLASSES, inOldTown, inwardOf, roofEnds, roofKind, turns } from './fabric/roofs'; // Gull Britannia: (houses)
 import { facesBearing, listedData, listedFacade, listedHouse, listedRowHouse } from './fabric/listed'; // Gull Britannia: (the lead) the listed houses as their entries describe them
 import { Roofscape } from './fabric/roofscape';
 import { bedBehindQuays, drawnGround, snapToWalls } from './fabric/groundFit'; // Gull Britannia: (surfaces) the ground drawn up to walls
@@ -1499,7 +1500,19 @@ export class DartScene {
           }
         }
       };
-      const tri = (a: number[], b2: number[], c: number[], colour = roof) => {
+      // Gull Britannia: (houses) what the roof is covered with and what each slope ends in (src/render/fabric/roofs.ts):
+      // attributes for the facade's shader only, no vertex moves.
+      type Slope = { ridge: number; eaves: number; ends: number; a: (e: number, n: number) => number; b: (e: number, n: number) => number };
+      const covering = roofKind(num, {
+        tile: roof[0]! > 1.5 * roof[2]!,
+        flat: false,
+        shed: !look && SHED_CLASSES.has(b.c ?? ''),
+        oldTown: !look && inOldTown(ce0, cn0),
+        listed: landmark || !!listed,
+        parent: terrace ? terrace.houses[0]!.k : num,
+      });
+      const roofSeed = (num * 37) % 97;
+      const tri = (a: number[], b2: number[], c: number[], colour = roof, on?: Slope) => {
         // Flat-shaded triangle, wound to face up (roofs) or out (vertical faces keep their winding).
         v.set(b2[0]! - a[0]!, b2[1]! - a[1]!, b2[2]! - a[2]!);
         w.set(c[0]! - a[0]!, c[1]! - a[1]!, c[2]! - a[2]!);
@@ -1517,16 +1530,17 @@ export class DartScene {
           T.pos.push(q[0]!, q[1]!, q[2]!);
           T.nor.push(nrm.x, nrm.y, nrm.z);
           T.col.push(...colour);
-          T.wall.push(0, 0, 0, 0);
-          T.gnd.push(ridgeY, eavesY, 1);
-          T.face.push(0, 0, 0, 0);
+          // Gull Britannia: (houses) metres in from the slope's two ends, its ridge and eaves, its covering and its ends.
+          T.wall.push(on ? on.a(q[0]!, -q[2]!) : 0, on ? on.b(q[0]!, -q[2]!) : 0, 0, 0);
+          T.gnd.push(on?.ridge ?? ridgeY, on?.eaves ?? eavesY, 1);
+          T.face.push(covering, on?.ends ?? 0, roofSeed, 0);
         }
       };
-      const flatTop = (poly: [number, number][], height: (p: [number, number]) => number) => {
+      const flatTop = (poly: [number, number][], height: (p: [number, number]) => number, on?: Slope) => {
         const contour = poly.map(([e, n]) => new THREE.Vector2(e, n));
         for (const tr of THREE.ShapeUtils.triangulateShape(contour, [])) {
           const [p0, p1, p2] = [poly[tr[0]!]!, poly[tr[1]!]!, poly[tr[2]!]!];
-          tri([p0[0], height(p0), -p0[1]], [p1[0], height(p1), -p1[1]], [p2[0], height(p2), -p2[1]]);
+          tri([p0[0], height(p0), -p0[1]], [p1[0], height(p1), -p1[1]], [p2[0], height(p2), -p2[1]], roof, on);
         }
       };
       /** A chimney stack (render or stone, E), with its cap, flashing, pots and perhaps an aerial. */
@@ -1595,18 +1609,26 @@ export class DartScene {
             const c = aug[(i + 1) % aug.length]!;
             emitWall(a.p, c.p, h(a.p), h(c.p), !party(a.edge), a.edge);
           }
+          // Gull Britannia: (houses) the stacks' ends are chosen before the slopes, whose lead goes round them.
+          const span = Math.hypot(ridgePts[1]!.p[0] - ridgePts[0]!.p[0], ridgePts[1]!.p[1] - ridgePts[0]!.p[1]);
+          const stackAt = ridgePts.map((x, k) => span > 3 && !landmark && (house ? !!house.stack[x.edge] : party(x.edge) || (!flags.includes('1') && k === num % 2)));
+          const endOf = (k: number) => {
+            const i = ridgePts[k]!.edge;
+            return typeof house?.next[i] === 'number' || !party(i) ? END.verge : END.abutment;
+          };
+          const inFrom = (k: number) => inwardOf(pts[ridgePts[k]!.edge]!, pts[(ridgePts[k]!.edge + 1) % pts.length]!, ridgePts[1 - k]!.p);
+          const onSlope: Slope | undefined = span > 0.5 && !look?.levelEaves ? { ridge: b.t, eaves, ends: roofEnds(endOf(0), endOf(1), stackAt[0], stackAt[1]), a: inFrom(0), b: inFrom(1) } : undefined;
           for (const side of [-1, 1]) {
             const poly = aug.filter((x) => x.ridge || Math.sign(vOf(x.p) - vMid) === side).map((x) => x.p);
-            if (poly.length >= 3) flatTop(poly, h);
+            if (poly.length >= 3) flatTop(poly, h, onSlope);
           }
           // Chimneys at the ridge ends on party walls (terraces), or on one gable of a detached house (E).
           const along: [number, number] = [Math.sin(d), Math.cos(d)];
           const [r0, r1] = [ridgePts[0]!, ridgePts[1]!];
-          const span = Math.hypot(r1.p[0] - r0.p[0], r1.p[1] - r0.p[1]);
           if (!landmark || look?.shape === 'g') roofscape.ridge(r0.p, r1.p, b.t);
           if (span > 3 && !landmark) {
             // Gull Britannia: (terraces) one stack on each party wall, on the taller house (src/render/fabric/terrace.ts).
-            const ends = [r0, r1].filter((x, k) => (house ? house.stack[x.edge] : party(x.edge) || (!flags.includes('1') && k === num % 2)));
+            const ends = [r0, r1].filter((_, k) => stackAt[k]);
             for (const x of ends) {
               const other = x === r0 ? r1 : r0;
               const inward: [number, number] = [(other.p[0] - x.p[0]) / span, (other.p[1] - x.p[1]) / span];
@@ -1649,8 +1671,16 @@ export class DartScene {
           const c = [p1[0], top, -p1[1]];
           const ra = [r0[0], top + rise, -r0[1]];
           const rc = [r1[0], top + rise, -r1[1]];
-          tri(a, c, rc);
-          tri(a, rc, ra);
+          // Gull Britannia: (houses) a hip where the wall turns a corner; none at a vertex along a straight wall.
+          const on: Slope = {
+            ridge: top + rise,
+            eaves: top,
+            ends: roofEnds(turns(pts[(i + pts.length - 1) % pts.length]!, p0, p1) ? END.hip : END.none, turns(p0, p1, pts[(i + 2) % pts.length]!) ? END.hip : END.none),
+            a: inwardOf(p0, r0, p1),
+            b: inwardOf(p1, r1, p0),
+          };
+          tri(a, c, rc, roof, on);
+          tri(a, rc, ra, roof, on);
         }
         return;
       }
