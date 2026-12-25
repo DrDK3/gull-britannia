@@ -121,7 +121,7 @@ export interface FigureLook {
   /** In the right hand (shown when asked, the mug; the others always). */
   right?: 'mug' | 'towel' | 'ladle' | 'flask' | 'net' | 'teapot';
   /** In the left hand. */
-  left?: 'clipboard' | 'newspaper' | 'binoculars' | 'camera' | 'suitcase' | 'basket';
+  left?: 'clipboard' | 'newspaper' | 'binoculars' | 'camera' | 'suitcase' | 'basket' | 'boxfile' | 'handset';
   // ---- 1967 (docs/1967/cast.md)
   /** Where an overcoat, smock or dust coat ends (m above the ground). */
   hem?: number;
@@ -305,7 +305,18 @@ export const LOOKS: Record<string, FigureLook> = {
   // Sgt Sorokin on St Saviour's tower: a clipped moustache, his binoculars, his map case.
   sorokin: { ...SOLDIER, id: 'sorokin', height: 1.78, girth: 0.95, hair: PAL.hairBrown, skin: PAL.skinPale, brows: 0.5, moustache: 1, nose: 1.1, jaw: 1.06, roll: true, chevron: true, mapCase: true, right: undefined, left: 'binoculars' },
   // File 8. Jr Sgt Pichugin, the archivist: thin, pale from the casemates, spectacles, sleeves rolled, his tea at hand.
-  archivist: { ...SOLDIER, id: 'archivist', height: 1.74, girth: 0.86, shoulders: 0.95, hair: PAL.hairBrown, skin: PAL.skinPale, brows: 0.4, moustache: 0, face: 0.96, nose: 1.05, jaw: 0.9, glasses: true, chevron: true, rolledSleeves: true, right: 'mug' },
+  archivist: { ...SOLDIER, id: 'archivist', height: 1.74, girth: 0.86, shoulders: 0.95, hair: PAL.hairBrown, skin: PAL.skinPale, brows: 0.4, moustache: 0, face: 0.96, nose: 1.05, jaw: 0.9, glasses: true, chevron: true, rolledSleeves: true, right: 'mug', left: 'boxfile' },
+  // (castlefolk, O-96) Free flight's people at the castle. The gunner with his rag, the man with the tea, the signaller; the
+  // sentry on the battery and the lookout on the tower; two on patrol; and a couple up from the ferry, in their Sunday things.
+  castle_gunner: { ...SOLDIER, id: 'castle_gunner', height: 1.76, girth: 1.18, shoulders: 1.06, belly: 0.55, hair: PAL.hairDark, skin: PAL.skinRuddy, brows: -0.2, moustache: 1, face: 1.08, jaw: 1.12, rolledSleeves: true, capBack: 0.3, right: 'towel' },
+  castle_tea: { ...SOLDIER, id: 'castle_tea', height: 1.67, girth: 0.9, coat: 'whites', coatColour: 0xe6e2d4, coatDark: 0xcfcab9, hair: PAL.hairFair, skin: PAL.skin, brows: -0.5, moustache: 0, ears: 1.35, nose: 0.9, cropped: true, right: 'teapot' },
+  castle_signals: { ...SOLDIER, id: 'castle_signals', height: 1.82, girth: 0.88, hair: PAL.hairGinger, skin: PAL.skinPale, brows: 0.2, moustache: 0, nose: 1.15, jaw: 0.92, ears: 1.1, headphones: true, armband: PAL.facing, right: undefined, left: 'handset' },
+  castle_sentry: { ...SOLDIER, id: 'castle_sentry', height: 1.79, girth: 1.02, hair: PAL.hairBrown, skin: PAL.skin, brows: 0.4, jaw: 1.1, nose: 1.1, stubble: true, roll: true, rifle: true, right: undefined },
+  castle_lookout: { ...SOLDIER, id: 'castle_lookout', height: 1.72, girth: 1.08, hair: PAL.hairDark, skin: PAL.skin, brows: 0, moustache: 1, mapCase: true, right: undefined, left: 'binoculars' },
+  castle_patrol0: { ...SOLDIER, id: 'castle_patrol0', height: 1.84, girth: 0.94, hair: PAL.hairFair, skin: PAL.skinPale, brows: 0.1, nose: 1.2, jaw: 0.95, armband: PAL.facing, rifle: true, right: undefined },
+  castle_patrol1: { ...SOLDIER, id: 'castle_patrol1', height: 1.68, girth: 1.12, belly: 0.3, hair: PAL.hairDark, skin: PAL.skinRuddy, brows: -0.4, moustache: 1, face: 1.05, capBack: 0.28, rifle: true, right: undefined },
+  castle_visitor0: { ...CIVILIAN, id: 'castle_visitor0', height: 1.76, coatColour: 0x4f5d6b, coatDark: 0x3c4753, legColour: 0x5a5448, hat: 'trilby', hair: PAL.hairGrey, moustache: 1, glasses: true, left: 'camera' },
+  castle_visitor1: { ...TOWNSWOMAN, id: 'castle_visitor1', height: 1.6, hem: 0.52, coatColour: 0x9a4b3c, coatDark: 0x7c3a2e, legColour: 0x3a3330, band: 0xd9c9a0, hair: PAL.hairBrown, left: 'basket' },
   // The Colonel's photographer: a sports jacket over a black polo neck, spectacles, a box camera on its strap.
   photographer: { ...CIVILIAN, id: 'photographer', height: 1.75, girth: 0.9, belly: 0, coatColour: 0x5c5a4a, coatDark: 0x48463a, tie: undefined, polo: 0x1e1f22, hat: 'none', hair: PAL.hairDark, skin: PAL.skinPale, brows: 0.1, moustache: 0, glasses: true, left: 'camera' },
   // Pte Borovsky of the Anti-Gull Section: the same man, with a shrimp net instead of his mug.
@@ -1458,6 +1469,19 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
     b.add(box(0.2, 0.15, 0.3, x - 0.04, gy - 0.2, gz - 0.02), PAL.withy, 'propL', { flat: true });
     b.add(place(new THREE.TorusGeometry(0.12, 0.008, 4, 10, Math.PI), x - 0.04, gy - 0.125, gz - 0.02, 0, Math.PI / 2, 0), PAL.withy, 'propL');
     b.add(ball(0.06, x - 0.04, gy - 0.115, gz + 0.05, 1, 0.6, 1.5, 6), PAL.crust, 'propL');
+  } else if (L.left === 'boxfile') {
+    // (castlefolk) A box file, held flat before him on the left hand: the board, the lid, a label on its end.
+    const [gx, gy, gz] = GRIP;
+    const x = -gx + 0.1;
+    b.add(box(0.27, 0.075, 0.35, x, gy + 0.05, gz - 0.06), 0xa89a7a, 'propL', { flat: true });
+    b.add(box(0.28, 0.012, 0.36, x, gy + 0.094, gz - 0.06), 0x77705a, 'propL', { flat: true });
+    b.add(box(0.21, 0.008, 0.29, x, gy + 0.104, gz - 0.06), PAL.paper, 'propL', { flat: true });
+    for (let i = 0; i < 5; i++) b.add(box(0.16, 0.003, 0.012, x, gy + 0.109, gz - 0.15 + i * 0.045), PAL.ink, 'propL', { flat: true });
+  } else if (L.left === 'handset') {
+    // (castlefolk) A field telephone's handset: the grip, an earpiece and a mouthpiece turned to the face.
+    const [gx, gy, gz] = GRIP;
+    b.add(box(0.03, 0.2, 0.035, -gx, gy, gz - 0.01), 0x1d1d1f, 'propL', { flat: true });
+    for (const sd of [-1, 1]) b.add(place(post(0.028, 0.024, 0, 0.04, 0, 0, 8), -gx + 0.012, gy + sd * 0.09, gz - 0.01, 0, 0, -Math.PI / 2), 0x1d1d1f, 'propL');
   } else if (L.left === 'newspaper') {
     // A newspaper, open: two pages meeting in a shallow fold, held up between the hands.
     const [gx, gy, gz] = GRIP;
@@ -1493,6 +1517,8 @@ export interface FigurePose {
   headPitch: number;
   /** The mug is in his hand (a soldier at his tea). */
   mug?: boolean;
+  /** (castlefolk) So is his box file, or the telephone's handset (the looks that have one; not drawn otherwise). */
+  held?: boolean;
   capOff?: boolean;
 }
 
@@ -1848,6 +1874,66 @@ export function poseFigure(pose: P, st: FigureState, f: FigurePose, look: Figure
       headPitch -= 0.28;
       break;
     }
+    case 'polish': {
+      // (castlefolk) Bent to a gun's breech, the rag going round on it, the other hand on the metal.
+      const round = t * 4.6;
+      pose.rot('spine', -0.26, 0, 0);
+      pose.rot('chest', -0.12, Math.sin(round) * 0.07, 0, 'YXZ');
+      arm(pose, 1, 0.95 + Math.cos(round) * 0.16, 0.04, 0.12 + Math.sin(round) * 0.24);
+      fore(pose, 1, 0.55 - Math.cos(round) * 0.2);
+      hand(pose, 1, -0.3);
+      arm(pose, 0, 0.72, 0.1, 0.15);
+      fore(pose, 0, 0.5);
+      headPitch -= 0.34;
+      break;
+    }
+    case 'file': {
+      // (castlefolk) Along a shelf at his eyes' height, box by box, and one eased out and pushed home again.
+      const go = (t % 5) / 5;
+      const pull = bumpy(Math.max(0, Math.min(1, (go - 0.55) / 0.4)));
+      const along = go < 0.55 ? go / 0.55 : 1 - sstep(0.93, 1, go);
+      arm(pose, 1, 1.62 - pull * 0.25, mix(0.02, 0.3, along), 0);
+      fore(pose, 1, 0.28 + pull * 0.75);
+      hand(pose, 1, 0.1);
+      pose.rot('chest', 0.04, -0.1 - along * 0.14, 0, 'YXZ');
+      headYaw += along * 0.3 - 0.05;
+      headPitch += 0.05;
+      break;
+    }
+    case 'wind': {
+      // (castlefolk) The telephone's crank, wound at the chest, the handset ready.
+      const round = t * 9;
+      arm(pose, 1, 0.62 + Math.cos(round) * 0.12, 0.08, 0.22);
+      fore(pose, 1, 1.05 + Math.sin(round) * 0.22);
+      pose.rot('chest', -0.05, Math.sin(round) * 0.03, 0, 'YXZ');
+      arm(pose, 0, 0.35, 0.12, 0.3);
+      fore(pose, 0, 1.2);
+      headPitch -= 0.22;
+      break;
+    }
+    case 'pour': {
+      // (castlefolk) A teapot at the waist, under a tap or over a mug, tipped a little and righted.
+      const tip = 0.5 + 0.5 * Math.sin(t * 1.7);
+      pose.rot('spine', -0.2, 0, 0);
+      arm(pose, 1, 0.5 + tip * 0.14, 0.12, 0.25);
+      fore(pose, 1, 0.72 + tip * 0.12);
+      hand(pose, 1, 0.1 - tip * 0.35);
+      arm(pose, 0, 0.42, 0.1, 0.3);
+      fore(pose, 0, 0.9 + tip * 0.08);
+      headPitch -= 0.34;
+      break;
+    }
+    case 'phone': {
+      // (castlefolk) Listening: the handset at his ear, his weight going from foot to foot, a drum of the fingers.
+      arm(pose, 0, 0.53, 0.05, 0.34);
+      fore(pose, 0, 2.6, 0.08);
+      arm(pose, 1, 0.3, 0.12, 0.7);
+      fore(pose, 1, 1.35 + Math.max(0, Math.sin(t * 7)) * 0.06 * (Math.sin(t * 0.8) > 0 ? 1 : 0));
+      headYaw += Math.sin(t * 0.55) * 0.35;
+      headPitch += 0.12 + Math.sin(t * 0.9) * 0.08;
+      headRoll = -0.14;
+      break;
+    }
     case 'stretch': {
       // The tell: a long stretch, arms up and out, back arched, up on his toes. Then he will turn.
       const up = sstep(0, 0.45, since);
@@ -1936,6 +2022,15 @@ export function poseFigure(pose: P, st: FigureState, f: FigurePose, look: Figure
       holdLevel(pose, HAND_CHAIN_L, I.propL, 0.12, Math.PI / 2 - 0.25, 0, 'XYZ');
     }
   }
+  if (look.left === 'handset' && anim === 'phone') holdLevel(pose, HAND_CHAIN_L, I.propL, -0.45, 0, -0.1, 'XYZ');
+  if (look.left === 'boxfile' && f.held) {
+    // (castlefolk) His file on the left arm, before him: under his eyes as he reads it.
+    const eyes = anim === 'read' ? 1 : 0;
+    arm(pose, 0, mix(0.3, 0.62, eyes), 0.1, 0.25);
+    fore(pose, 0, mix(1.3, 1.35, eyes));
+    hand(pose, 0, 0);
+    holdLevel(pose, HAND_CHAIN_L, I.propL, mix(0, 0.35, eyes), 0.15, 0, 'XYZ');
+  }
   if (look.left === 'newspaper' && anim === 'sit') holdLevel(pose, HAND_CHAIN_L, I.propL, -0.32, 0, 0, 'XYZ');
   // Field glasses point where he looks; a camera and a net pole stay upright.
   if (look.left === 'binoculars') holdLevel(pose, HAND_CHAIN_L, I.propL, anim === 'glass' ? headPitch : -0.9, 0, 0, 'XYZ');
@@ -1968,6 +2063,7 @@ export function poseFigure(pose: P, st: FigureState, f: FigurePose, look: Figure
     // Upright, however the arm is held; tipped to his lips as he drinks.
     if (st.mug > 0.01) holdLevel(pose, HAND_CHAIN_R, I.propR, anim === 'sip' ? 0.25 + Math.max(0, Math.sin(t * 0.8)) * 0.5 : 0, 0.4, 0);
   }
+  if (look.left === 'boxfile' || look.left === 'handset') pose.scale('propL', f.held ? 1 : 0.0001);
   pose.scale('hat', Math.max(0.0001, st.cap));
 }
 

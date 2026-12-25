@@ -40,6 +40,8 @@ export const COMMON_RADIO: RadioBeat[] = [
   { id: 'common.garrison_gun', when: 'The tank first lays its gun on the gull in a file.', lines: [say('mother', 'The tank has seen you and is laying its gun. Practice rounds, chalk. Get behind a roof, or keep moving across it.', 'urgent')] },
   { id: 'common.garrison_missed', when: 'The tank’s first round at the gull in a file misses.', lines: [say('mother', 'It missed. One practice round, chalk, written off. Do not sit still and make it easy for them.')] },
   { id: 'common.garrison_chalked', when: 'The gull is chalked by the tank’s round, the first time in a file.', lines: [say('mother', 'Chalked by a tank. You are white already, so it does not show. It is in their report all the same.', 'urgent')] },
+  // (D284) The additions of 1967 in play (src/gull/game/additionsPlay.ts). Mother speaks once a file.
+  { id: 'additions.bust_hit', when: 'The operative’s own dropping lands on the Premier’s bust in Royal Avenue Gardens, the first time in a file.', lines: [say('mother', 'The Premier’s hat. That will be a third wash today. The private had nothing else on.')] },
   // handoff: (jets) the Air Regiment's low passes down the river (src/gull/game/jetsPlay.ts).
   { id: 'jets.warn', when: 'The first warning of a low pass in a file.', lines: [say('mother', 'Aircraft coming down the river, Scrumpy. When the flock goes low, go low. Or sit on something. They do not stop for gulls.', 'urgent')] },
   { id: 'jets.warn_sea', when: 'The first warning of a low pass in a file, when it comes in from the sea.', lines: [say('mother', 'Aircraft coming in from the sea, Scrumpy. When the flock goes low, go low. Or sit on something. They do not stop for gulls.', 'urgent')] },

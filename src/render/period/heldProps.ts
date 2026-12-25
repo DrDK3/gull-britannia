@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { CrowdProp, PropId } from './crowd';
 import { heldGeometry } from './crowdProps';
+import type { Carry } from '../idle';
 
 /**
  * Gull Britannia: (the lead, O-79's last part) what is carried in the hand goes with whoever carries it. The crowd's
@@ -14,10 +15,19 @@ import { heldGeometry } from './crowdProps';
  *
  * Each thing is the shape ./crowdProps.ts builds, in its holder's frame (x to his right, y up from his feet, facing
  * −z), at his stature. Field glasses not at the eyes (their holder is pointing or saluting) hang on their strap.
+ *
+ * Gull Britannia: (standing) and what is in the hand goes with the hand, now that people do things with theirs
+ * (../idle.ts): `place` takes the hand's own movement (`Carry`) beside the holder's. A shopping basket on the arm and a
+ * fisherman's rod are of the list since then. The rod is not taken about when its holder turns to a gull: it stays
+ * laid on the rail, where the plan has it.
  */
 
 /** What goes with its holder. */
-export const HELD: ReadonlySet<PropId> = new Set<PropId>(['cup', 'cone', 'permit', 'clipboard', 'glasses']);
+export const HELD: ReadonlySet<PropId> = new Set<PropId>(['cup', 'cone', 'permit', 'clipboard', 'glasses', 'basket', 'rod']);
+/** ... and what stays where the plan put it whenever its holder is about something else. */
+const LAID: ReadonlySet<PropId> = new Set<PropId>(['rod']);
+/** A hand that has moved less than this (m, or rad) since its thing was last set has not moved. */
+const SETTLED = 0.0025;
 
 /** Field glasses let go: down the strap to the chest, and in against it (m, at stature 1). */
 export const GLASSES_HUNG = { down: 0.3, back: 0.07 } as const;
@@ -36,6 +46,9 @@ interface Range {
   z: number;
   facing: number;
   state: 0 | 1 | 2;
+  /** The hand's movement as last set (none: as the plan has it). */
+  carry: Float64Array;
+  carried: boolean;
 }
 
 export class HeldProps {
@@ -44,6 +57,8 @@ export class HeldProps {
   private readonly restNormal: Float32Array;
   private readonly ranges: Range[] = [];
   private dirty = false;
+  private lo = Infinity;
+  private hi = 0;
   /** How many things have been set again since the mesh was made (for the tests: a holder who keeps still costs nothing). */
   sets = 0;
 
@@ -60,7 +75,7 @@ export class HeldProps {
         rest.push(ps.getX(v), ps.getY(v), ps.getZ(v));
         restNormal.push(ns.getX(v), ns.getY(v), ns.getZ(v));
       }
-      this.ranges.push({ id: p.id, from, count: ps.count, scale: p.scale, x: NaN, y: NaN, z: NaN, facing: NaN, state: 0 });
+      this.ranges.push({ id: p.id, from, count: ps.count, scale: p.scale, x: NaN, y: NaN, z: NaN, facing: NaN, state: 0, carry: new Float64Array(12), carried: false });
       from += ps.count;
       geos.push(g);
     });
@@ -85,12 +100,26 @@ export class HeldProps {
     return this.ranges.length;
   }
 
-  /** Thing `i` where its holder is drawn: his feet (the scene's frame: x east, y up, z = −north), his facing, and whether it is in his hand (his own pose) or let go. */
-  place(i: number, x: number, y: number, z: number, facing: number, own: boolean): void {
+  /**
+   * Thing `i` where its holder is drawn: his feet (the scene's frame: x east, y up, z = −north), his facing, and whether
+   * it is in his hand (his own pose) or let go. `carry`: how his hand has moved it (../idle.ts carryInto); none: not at all.
+   */
+  place(i: number, x: number, y: number, z: number, facing: number, own: boolean, carry?: Carry): void {
     const r = this.ranges[i];
     if (!r) return;
+    if (!own && r.state === 0 && !Number.isNaN(r.x) && LAID.has(r.id)) {
+      if (!r.carried) return;
+      [x, y, z, facing, carry] = [r.x, r.y, r.z, r.facing, undefined];
+    }
     const state = own || r.id !== 'glasses' ? 0 : 1;
-    if (r.state === state && r.x === x && r.y === y && r.z === z && r.facing === facing) return;
+    if (r.state === state && r.x === x && r.y === y && r.z === z && r.facing === facing && r.carried === !!carry) {
+      if (!carry) return;
+      let far = 0;
+      for (let k = 0; k < 12; k++) far = Math.max(far, Math.abs(carry[k]! - r.carry[k]!));
+      if (far < SETTLED) return;
+    }
+    r.carried = !!carry;
+    if (carry) r.carry.set(carry);
     r.x = x;
     r.y = y;
     r.z = z;
@@ -102,7 +131,30 @@ export class HeldProps {
     const back = state === 1 ? GLASSES_HUNG.back : 0;
     const out = this.mesh.geometry.getAttribute('position').array as Float32Array;
     const outN = this.mesh.geometry.getAttribute('normal').array as Float32Array;
-    for (let v = r.from; v < r.from + r.count; v++) {
+    if (carry) {
+      // The holder's own turn and stature, and the hand's under it: one set of nine and a move.
+      const k = r.scale;
+      const [a0, a1, a2, a3, a4, a5, a6, a7, a8] = carry as unknown as [number, number, number, number, number, number, number, number, number];
+      const [m0, m1, m2] = [a0 * c + a6 * s, a1 * c + a7 * s, a2 * c + a8 * s];
+      const [m6, m7, m8] = [-a0 * s + a6 * c, -a1 * s + a7 * c, -a2 * s + a8 * c];
+      const ox = x + (carry[9]! * c + carry[11]! * s) * k;
+      const oy = y + carry[10]! * k;
+      const oz = z + (-carry[9]! * s + carry[11]! * c) * k;
+      for (let o = r.from * 3; o < (r.from + r.count) * 3; o += 3) {
+        const px = this.rest[o]! * k;
+        const py = this.rest[o + 1]! * k;
+        const pz = this.rest[o + 2]! * k;
+        out[o] = ox + m0 * px + m1 * py + m2 * pz;
+        out[o + 1] = oy + a3 * px + a4 * py + a5 * pz;
+        out[o + 2] = oz + m6 * px + m7 * py + m8 * pz;
+        const nx = this.restNormal[o]!;
+        const ny = this.restNormal[o + 1]!;
+        const nz = this.restNormal[o + 2]!;
+        outN[o] = m0 * nx + m1 * ny + m2 * nz;
+        outN[o + 1] = a3 * nx + a4 * ny + a5 * nz;
+        outN[o + 2] = m6 * nx + m7 * ny + m8 * nz;
+      }
+    } else for (let v = r.from; v < r.from + r.count; v++) {
       const px = this.rest[v * 3]! * r.scale;
       const py = (this.rest[v * 3 + 1]! - down) * r.scale;
       const pz = (this.rest[v * 3 + 2]! + back) * r.scale;
@@ -115,7 +167,7 @@ export class HeldProps {
       outN[v * 3 + 1] = this.restNormal[v * 3 + 1]!;
       outN[v * 3 + 2] = -nx * s + nz * c;
     }
-    this.dirty = true;
+    this.touch(r);
     this.sets++;
   }
 
@@ -131,16 +183,32 @@ export class HeldProps {
       out[v * 3 + 1] = out[o + 1]!;
       out[v * 3 + 2] = out[o + 2]!;
     }
-    this.dirty = true;
+    this.touch(r);
     this.sets++;
+  }
+
+  private touch(r: Range): void {
+    this.dirty = true;
+    this.lo = Math.min(this.lo, r.from);
+    this.hi = Math.max(this.hi, r.from + r.count);
   }
 
   /** Once a frame, after everyone is placed: hand the card what changed, if anything did. */
   flush(): void {
     if (!this.dirty) return;
     this.dirty = false;
-    this.mesh.geometry.getAttribute('position').needsUpdate = true;
-    this.mesh.geometry.getAttribute('normal').needsUpdate = true;
+    // (standing) From the first corner that moved to the last, and no more.
+    for (const name of ['position', 'normal']) {
+      const a = this.mesh.geometry.getAttribute(name) as THREE.BufferAttribute;
+      let [lo, hi] = [this.lo * 3, this.hi * 3];
+      // (what a frame that was not drawn left waiting goes with it)
+      for (const w of a.updateRanges) [lo, hi] = [Math.min(lo, w.start), Math.max(hi, w.start + w.count)];
+      a.clearUpdateRanges();
+      a.addUpdateRange(lo, hi - lo);
+      a.needsUpdate = true;
+    }
+    this.lo = Infinity;
+    this.hi = 0;
   }
 
   /** The middle of thing `i` as it is set now (the scene's frame), for the tests. */

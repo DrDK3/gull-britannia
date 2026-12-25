@@ -228,7 +228,8 @@ export function shapeOf(model: THREE.Object3D | THREE.BufferGeometry, o: ShapeOp
 
   // The bulk in slices along z; in each, the tops across it in runs of about one height, a box to each run's top.
   type Slab = { x0: number; x1: number; z0: number; z1: number; y1: number };
-  const per = Math.max(1, Math.round(o.slice / c));
+  // (ships2) A model that says how finely it is to be read along its length (the larger ships: SOLID_SLICE, shipwright.ts).
+  const per = Math.max(1, Math.round(((root.userData.solidSlice as number | undefined) ?? o.slice) / c));
   const slabs: Slab[][] = [];
   const top = new Float64Array(nx);
   for (let j0 = 0; j0 < nz; j0 += per) {

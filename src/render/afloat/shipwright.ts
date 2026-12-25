@@ -100,6 +100,8 @@ export interface Lines {
   wear?: number;
   stations?: number;
   strakes?: number;
+  /** (ships2) How dark the plates' laps and butts are against her side: 0.5 unless given (a white hull wants less). */
+  seam?: number;
 }
 
 /** Loft a ship's shell and give back her measurements (as vessels.ts hull does, for the gear that goes on it). */
@@ -192,7 +194,7 @@ export function shell(kit: Kit, l: Lines): Hull {
   // Near to: her plates' laps along each strake, and the butts between them.
   kit.drawing(() => {
     const seam = new Painted();
-    const dark = shade(l.side, 0.5);
+    const dark = shade(l.side, l.seam ?? 0.5);
     for (const side of [-1, 1]) {
       const q = (a: THREE.Vector3, b: THREE.Vector3, up: THREE.Vector3) => {
         const [c, d] = [b.clone().add(up), a.clone().add(up)];
@@ -412,6 +414,59 @@ export function house(kit: Kit, o: { z0: number; z1: number; hw: number; y0: num
   const within = (a: readonly Opening[], half: number) => a.map((q) => ({ ...q, s: half + (q.s - o.hw) * (half / o.hw) }));
   wall(kit, [f, o.z0], [-f, o.z0], o.y0, o.y1, within(flip(o.front, o.hw * 2), f), o.colour, { ...w, lean: o.lean });
   wall(kit, [-b, o.z1], [b, o.z1], o.y0, o.y1, within(o.back ?? [], b), o.colour, w);
+}
+
+/** Points along the shell `drop` m under its rail, at the shell's own stations, `out` m off it square to its plan. */
+export function strake(h: Hull, side: number, drop: number, n: number, out: number, deep = 0.8): THREE.Vector3[] {
+  const pts = Array.from({ length: n + 1 }, (_, i) => {
+    const t = i / n - (0.62 * Math.sin((2 * Math.PI * i) / n)) / (2 * Math.PI);
+    const top = h.sheer(-h.length / 2 + t * h.length);
+    return h.along((top - drop + deep) / (top + deep), side, 0, t, t, 0)[0]!;
+  });
+  return pts.map((p, i) => {
+    const [a, b] = [pts[Math.max(0, i - 1)]!, pts[Math.min(n, i + 1)]!];
+    const l = Math.hypot(b.z - a.z, b.x - a.x) || 1;
+    return V(p.x + (side * out * Math.abs(b.z - a.z)) / l, p.y, p.z - (side * out * (b.x - a.x)) / l);
+  });
+}
+
+/** A flat polygon at height y, `t` thick, from its outline seen from above (starboard side forward to aft, then port aft to forward). */
+export function plate(kit: Kit, outline: readonly (readonly [number, number])[], y: number, t: number, colour: number, edge: number): void {
+  const at = (q: readonly [number, number], yy: number) => V(q[0], yy, q[1]);
+  const mid = outline.reduce((a, q) => a + q[1], 0) / outline.length;
+  const n = outline.length;
+  const top: THREE.Vector3[][] = [];
+  const rim: THREE.Vector3[][] = [];
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [outline[i]!, outline[(i + 1) % n]!];
+    top.push([at(b, y), at(a, y), V(0, y, mid)]);
+    rim.push([at(a, y - t), at(a, y), at(b, y), at(b, y - t)]);
+  }
+  faces(kit, top, colour, true);
+  faces(kit, rim, edge, true);
+}
+
+/** A long house that follows the deck's edge: its plan, starboard side from the front's corner aft (x, z), with the front's corners cut. */
+export function longPlan(o: { z0: number; z1: number; n: number; cut: number; edge(z: number): number }): [number, number][] {
+  const zs = Array.from({ length: o.n + 1 }, (_, i) => o.z0 + o.cut + ((o.z1 - o.z0 - o.cut) * i) / o.n);
+  return [[o.edge(o.z0 + o.cut) * 0.7, o.z0], ...zs.map((z): [number, number] => [o.edge(z), z])];
+}
+
+/** The walls of a long house by its plan (`longPlan`), y0 to y1: `side` is what is in each panel of its length (panel 0 the cut corner), and a roof `over` m past them, its top at `roof`. */
+export function longHouse(kit: Kit, plan: readonly (readonly [number, number])[], y0: number, y1: number, colour: number, o: { side(l: number, i: number): Opening[]; front: readonly Opening[]; back: readonly Opening[]; frame: number; deep?: number; roof: number; over?: number; t?: number; roofColour: number; edge: number }): void {
+  const w = { frame: o.frame, deep: o.deep ?? 0.07 };
+  for (let i = 0; i + 1 < plan.length; i++) {
+    const [a, b] = [plan[i]!, plan[i + 1]!];
+    const open = o.side(Math.hypot(b[0] - a[0], b[1] - a[1]), i);
+    wall(kit, b, a, y0, y1, open, colour, w);
+    wall(kit, [-a[0], a[1]], [-b[0], b[1]], y0, y1, open, colour, w);
+  }
+  const [f, k] = [plan[0]!, plan[plan.length - 1]!];
+  wall(kit, f, [-f[0], f[1]], y0, y1, o.front, colour, w);
+  wall(kit, [-k[0], k[1]], k, y0, y1, o.back, colour, w);
+  const r = o.over ?? 0.1;
+  const over = plan.map(([x, z], i): [number, number] => [x + r, i === 0 ? z - r : i === plan.length - 1 ? z + r : z]);
+  plate(kit, [...over, ...over.map(([x, z]): [number, number] => [-x, z]).reverse()], o.roof, o.t ?? 0.1, o.roofColour, o.edge);
 }
 
 /** How wide a house may be at stations z0 and z1 and still stand inside her side at height y: `hw`, or less where she draws in. */
@@ -863,6 +918,7 @@ export function paddleWheels(kit: Kit, r: number, x0: number, x1: number, n: num
 /** Capitals as strokes on a grid 4 wide and 6 high. */
 const GLYPHS: Record<string, readonly (readonly number[])[]> = {
   A: [[0, 0, 2, 6, 4, 0], [0.8, 2.2, 3.2, 2.2]],
+  B: [[0, 0, 0, 6, 2.8, 6, 3.7, 5.2, 3.7, 4, 2.8, 3.2, 0, 3.2], [2.8, 3.2, 4, 2.3, 4, 0.9, 3, 0, 0, 0]],
   C: [[4, 5, 3, 6, 1, 6, 0, 5, 0, 1, 1, 0, 3, 0, 4, 1]],
   D: [[0, 0, 0, 6, 2.6, 6, 4, 4.6, 4, 1.4, 2.6, 0, 0, 0]],
   E: [[4, 0, 0, 0, 0, 6, 4, 6], [0, 3.1, 3, 3.1]],
@@ -872,15 +928,21 @@ const GLYPHS: Record<string, readonly (readonly number[])[]> = {
   I: [[2, 0, 2, 6]],
   K: [[0, 0, 0, 6], [4, 6, 0, 2.6], [1.3, 3.7, 4, 0]],
   L: [[0, 6, 0, 0, 4, 0]],
+  M: [[0, 0, 0, 6, 2, 2, 4, 6, 4, 0]],
   N: [[0, 0, 0, 6, 4, 0, 4, 6]],
   O: [[1, 0, 0, 1, 0, 5, 1, 6, 3, 6, 4, 5, 4, 1, 3, 0, 1, 0]],
+  P: [[0, 0, 0, 6, 3, 6, 4, 5.1, 4, 3.8, 3, 2.9, 0, 2.9]],
   R: [[0, 0, 0, 6, 3, 6, 4, 5.1, 4, 4, 3, 3.1, 0, 3.1], [1.9, 3.1, 4, 0]],
   S: [[4, 5, 3, 6, 1, 6, 0, 5, 0, 4, 1, 3.2, 3, 2.8, 4, 2, 4, 1, 3, 0, 1, 0, 0, 1]],
   T: [[2, 0, 2, 6], [0, 6, 4, 6]],
   U: [[0, 6, 0, 1, 1, 0, 3, 0, 4, 1, 4, 6]],
   V: [[0, 6, 2, 0, 4, 6]],
   W: [[0, 6, 1, 0, 2, 4, 3, 0, 4, 6]],
+  Y: [[0, 6, 2, 3, 4, 6], [2, 3, 2, 0]],
+  // (ships2) Russian capitals: А, В, К and Р are drawn as the letters they look like.
+  З: [[0, 5, 1, 6, 3, 6, 4, 5, 4, 4, 3, 3.1, 1.4, 3.1], [3, 3.1, 4, 2.2, 4, 1, 3, 0, 1, 0, 0, 1]],
 };
+for (const [ru, en] of [['А', 'A'], ['В', 'B'], ['К', 'K'], ['Р', 'P']] as const) GLYPHS[ru] = GLYPHS[en]!;
 
 /**
  * A name in painted capitals, `wide` m from its first letter to its last and `tall` high: `at(u, v)` puts a point u along
@@ -904,4 +966,25 @@ export function painted(kit: Kit, text: string, wide: number, tall: number, colo
     }
   });
   faces(kit, polys, colour, true);
+}
+
+/** Her name painted on the shell each side: `wide` m about z, its foot `drop` under the rail, or at the height `foot` gives. */
+export function nameOnShell(kit: Kit, h: Hull, text: string, z: number, wide: number, tall: number, drop: number, colour: number, foot?: number): void {
+  for (const side of [-1, 1]) painted(kit, text, wide, tall, colour, (u, v) => {
+    const zz = z - side * (u - wide / 2);
+    const y = (foot ?? h.sheer(zz) - drop) + v;
+    return V(side * (halfAt(h, y, zz) + 0.02), y, zz);
+  });
+}
+
+/**
+ * (ships2) The larger ships are solid by what is drawn of them, read in slices of this length (m) and not of a metre: at a metre a
+ * funnel's height reached up to a metre before it and abaft it (solidShapes.ts reads `userData.solidSlice`).
+ */
+export const SOLID_SLICE = 0.4;
+
+/** Gear drawn near to only that is solid all the same (a skylight, a windlass): its shape goes in twice, once to be met. */
+export function metAndDrawn(kit: Kit, make: () => void): void {
+  kit.solid(make);
+  make();
 }

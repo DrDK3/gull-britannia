@@ -19,6 +19,7 @@ import { Item, ItemState, type ItemKind } from './items';
 import type { AllyGull, Marcher } from './parade';
 import type { Moment, Print } from './photographs';
 import { Rng } from './rng';
+import { AdditionsPlay } from './additionsPlay';
 import { GarrisonPlay } from './garrisonPlay';
 import { TownsfolkPlay } from './townsfolkPlay';
 import { JetsPlay } from './jetsPlay'; // handoff: (jets)
@@ -167,6 +168,9 @@ export interface Npc {
   headPitch: number;
   phase: number;
   moving: boolean;
+  /** (castlefolk) The mug is in his hand; and what he has with him (a box file, a handset) is in his other. */
+  mug?: boolean;
+  held?: boolean;
   speech?: { text: string; t: number };
 }
 
@@ -403,6 +407,8 @@ export abstract class Mission implements GullHost, GuardHost {
   readonly people = new TownsfolkPlay(this);
   /** handoff: (garrison) What the garrison's tank does about the gull (garrisonPlay.ts). */
   readonly garrison = new GarrisonPlay(this);
+  /** (D284) What the additions of 1967 do in play: a dropping on the Premier's bust is entered (additionsPlay.ts). */
+  readonly additions = new AdditionsPlay(this);
   /** handoff: (jets) What the Air Regiment's low passes do to the gull (jetsPlay.ts; their driver is jets.ts). */
   readonly jets = new JetsPlay(this);
   /** (helicopters) What a helicopter's visit does to the gull (helicoptersPlay.ts; its driver is helicopters.ts). */
@@ -2105,6 +2111,7 @@ export abstract class Mission implements GullHost, GuardHost {
     this.onSplat(at);
     if (!water) this.people.splat(at); // (people) a townsperson under it answers
     if (!water) this.garrison.splat(at); // handoff: (garrison) on the garrison's tank, an incident with a form number
+    if (!water) this.additions.splat(at, !p.fromFlock); // (D284) on the Premier's bust, a wash that was not on the timetable
   }
 
   // ------------------------------------------------------------------ perception rules shared by all guards

@@ -1297,7 +1297,7 @@ export const BRITISH: readonly Face[] = [
     lines: [
       { text: 'JUMBLE', size: 1.1, font: 'slab', fg: '#2f5a3a' },
       { text: 'SALE', size: 1.1, font: 'slab', fg: '#2f5a3a' },
-      { text: 'Church Hall, Saturday 2.30', size: 0.5, font: 'serif', bold: false },
+      { text: 'Parish Hall, Saturday 2.30', size: 0.5, font: 'serif', bold: false },
       { text: 'Admission 3d. Teas.', size: 0.5, font: 'serif', bold: false },
     ],
   },

@@ -1148,10 +1148,12 @@ export class MissionView {
     const P = POSE;
     const pos = this.sv;
     const far2 = PEOPLE_RANGE * PEOPLE_RANGE;
+    let anyNear = false;
     for (const [who, f] of this.figures) {
       const isGuard = 'routine' in who;
       this.at(who, alpha, pos);
       const near = camera.position.distanceToSquared(pos) < far2;
+      if (near) anyNear = true;
       if (!near) f.hide();
       if (isGuard) {
         const g = who as Guard;
@@ -1165,6 +1167,7 @@ export class MissionView {
           P.headYaw = g.headYaw;
           P.headPitch = g.headPitch;
           P.mug = g.mugInHand;
+          P.held = false;
           P.capOff = false;
           // File 4's stores chain: a man with a crate holds it in both hands (the game has him point it on).
           const hold = this.stores?.hold.get(g);
@@ -1209,7 +1212,8 @@ export class MissionView {
         P.time = n.phase;
         P.headYaw = n.headYaw;
         P.headPitch = n.headPitch;
-        P.mug = false;
+        P.mug = n.mug ?? false;
+        P.held = n.held ?? false;
         P.capOff = false;
         f.pose(pos, this.yawAt(n, n.yaw, alpha), P, dt);
       }
@@ -1220,6 +1224,7 @@ export class MissionView {
         f.hide();
         continue;
       }
+      anyNear = true;
       P.anim = mm.anim;
       P.phase = mm.phase;
       P.moving = mm.moving;
@@ -1231,6 +1236,8 @@ export class MissionView {
       P.capOff = mm.capOff;
       f.pose(pos, this.yawAt(mm, mm.yaw, alpha), P, dt);
     }
+    // (castlefolk) Nobody of the cast in range: the mesh, which no frustum culls, is not sent at all.
+    this.cast.mesh.visible = anyNear;
     this.cast.commit();
     if (this.stores) this.passCrates();
     if (this.mud) this.tread();

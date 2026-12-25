@@ -5,7 +5,8 @@
  */
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { nameStrip, rds1967, rdsHull } from '../../src/render/afloat/ferries1967';
+import { nameStrip } from '../../src/render/afloat/ferries1967';
+import { rds1967, rdsHull, rdsShell } from '../../src/render/afloat/riverboats1967';
 import { nameArc } from '../../src/render/afloat/lying1967';
 import { flagDroop, flagYaw, hangFlag } from '../../src/render/vane';
 import { Kit, hull } from '../../src/render/vessels';
@@ -156,9 +157,10 @@ describe("a river boat's saloon", () => {
   for (const [what, L, B] of [['Dartmouth Castle', 26.5, 6.1], ['Berry Castle', 20, 5], ['Cardiff Castle', 30.5, 6.4]] as const) {
     it(`the ${what}: no part of the saloon shows through the hull's side beside it`, () => {
       const kit = new Kit();
-      const h = rdsHull(kit, L, B);
+      // (ships2) Her hull as she is drawn: the old one is what she is measured by, and is not seen.
+      const h = rdsShell(kit, rdsHull(new Kit(), L, B), L, B);
       const bare = kit.build('bare');
-      const boat = body(rds1967(L, B, 3, false, what.toUpperCase()));
+      const boat = body(rds1967(L, B, 3, false, ''));
       bare.updateMatrixWorld(true);
       boat.updateMatrixWorld(true);
       let n = 0;
@@ -189,9 +191,9 @@ describe("a river boat's saloon", () => {
       return ray.intersectObject(boat, true)[0]!.point.x;
     };
     for (let z = -0.34 * L; z <= -0.16 * L; z += 0.4) {
-      expect(wall(z)).toBeLessThan(h.deckHalf(z));
-      expect(wall(z)).toBeGreaterThan(Math.min(B / 2 - 0.6, h.deckHalf(z) - 0.04) - 0.06);
+      expect(wall(z)).toBeLessThan(h.deckHalf(z) + 0.01); // (ships2) the lights' frames stand proud of it by a finger
+      expect(wall(z)).toBeGreaterThan(Math.min(B / 2 - 0.6, h.deckHalf(z) - 0.04) - 0.11); // (ships2) a light's glass is 7 cm in from the wall, and the wall is straight between its corners
     }
-    expect(wall(-0.2 * L)).toBeCloseTo(B / 2 - 0.6, 1);
+    expect(Math.abs(wall(-0.2 * L) - (B / 2 - 0.6))).toBeLessThan(0.08);
   });
 });

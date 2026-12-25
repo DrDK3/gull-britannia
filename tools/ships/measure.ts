@@ -17,7 +17,7 @@ const ctx: unknown = new Proxy({}, { get: (_t, k) => (k === 'measureText' ? () =
 const { shapeOf } = await import('../../src/gull/view/solidShapes');
 const { shapeToData } = await import('../../src/gull/game/scenery');
 const { Lying1967 } = await import('../../src/render/afloat/lying1967');
-const F = await import('../../src/render/afloat/ferries1967');
+const F = { ...(await import('../../src/render/afloat/ferries1967')), ...(await import('../../src/render/afloat/riverboats1967')) };
 
 const SHAPE = { cell: 0.2, open: 0.5, slice: 1, floor: 0.1, bottom: -1, tol: 0.08, bin: 0.25 };
 const hide = (o: THREE.Object3D) => (o.traverse((x) => { if (x.name === 'wake' || x.name === 'lights') x.visible = false; }), o);
