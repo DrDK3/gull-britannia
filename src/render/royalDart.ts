@@ -340,7 +340,7 @@ function bay(b: Builder): void {
  * guesses. Drawing only: nothing here is more than 0.14 m proud of the wall. Heights in m ODN: the pavement is at 2.98.
  */
 export const RD_DOOR = { x: 21.4, step: 3.0, w: 1.0, h: 2.05 } as const;
-export const RD_BOARD = { x0: 13.9, x1: 20.3, h0: 5.42, h1: 6.06 } as const;
+export const RD_BOARD = { x0: 14.5, x1: 19.7, h0: 5.42, h1: 6.06 } as const;
 function squareFront(b: Builder): void {
   const { x, step, w, h } = RD_DOOR;
   const y = REAR.y0;
