@@ -11,7 +11,7 @@ import { createRng } from '../sim/math/rng';
 import { Fleet } from './period/fleet';
 import { furnitureGeometry, HEADLINES, placardSheet, placardTexture } from './period/furniture';
 import { mergeParts, paintMaterial } from './period/geom';
-import { clearOfBuildings, clearOfMissions, FERRY_QUEUES, FERRY_SLIPS, ferryQueue, footprintHalf, footprintsMeet, garrisonMotors, newGroundCars, PARKED_HALF, parkedMix, planStreet, REST_OFF, restOn, wheelsOf, type Placement, type StreetPlan } from './period/street';
+import { clearOfBuildings, clearOfMissions, FERRY_QUEUES, FERRY_SLIPS, ferryQueue, footprintHalf, footprintsMeet, garrisonMotors, newGroundCars, notParked, PARKED_HALF, parkedMix, planStreet, restOn, wheelsOf, type Placement, type StreetPlan } from './period/street';
 // Gull Britannia (agent townsfolk): the seaside Saturday where a gull flies (src/render/period/crowd.ts).
 import { arrangeCrowd, DO, inAreas, LOOK, keepBehindQuays, keepOffTracks, nearBusy, planCrowd, planOccasion, rowsOf, type ClearArea, type CrowdProp } from './period/crowd';
 import { crowdPropsGeometry } from './period/crowdProps';
@@ -501,8 +501,11 @@ export class StreetLife {
   newGroundParked: readonly (Placement<VehicleId> & { paint: number })[] = [];
   /** Gull Britannia: (motors) the town's parked cars that gave way to them, as planned (for the tests and the report). */
   readonly garrisonDisplaced: { id: VehicleId; e: number; n: number }[] = [];
-  /** How each parked vehicle rests (restOn), for the tools and the tests: one with `off` over REST_OFF is not drawn. */
-  readonly parkedRest: { id: VehicleId; e: number; n: number; yaw: number; pitch: number; roll: number; off: number; h: number }[] = [];
+  /**
+   * How each parked vehicle rests (restOn), for the tools and the tests: one that is `notParked` (a wheel off the
+   * ground by more than REST_OFF, or `tip`, the roll the ground alone gives it, over REST_TIP) is not drawn.
+   */
+  readonly parkedRest: { id: VehicleId; e: number; n: number; yaw: number; pitch: number; roll: number; tip: number; off: number; h: number }[] = [];
   /** Gull Britannia: (movers) each moving vehicle as planned: its kind, road, way, place and speed. */
   private readonly trafficStart: { id: VehicleId; seg: number; dir: 1 | -1; s: number; v: number; halfBase: number }[] = [];
   /** Gull Britannia: (garrison) the tank's place in the fleet, and where the game has it now (garrisonFrom). */
@@ -779,8 +782,9 @@ export class StreetLife {
       // Not a place to park: a wheel over a quay's edge (a van stood half over the Boat Float). It keeps its place in
       // the plan (the people's plan reads it, and the benches follow that), and is simply not drawn.
       // Gull Britannia: (solids) `h`, the height its middle is drawn at (m ODN), for its solid shape.
-      this.parkedRest.push({ id: p.id, e: p.e, n: p.n, yaw: p.yaw, pitch: rest.pitch, roll: (p.lean ?? 0) + rest.roll, off: rest.off, h: rest.h + 0.02 });
-      if (rest.off > REST_OFF) {
+      this.parkedRest.push({ id: p.id, e: p.e, n: p.n, yaw: p.yaw, pitch: rest.pitch, roll: (p.lean ?? 0) + rest.roll, tip: rest.roll, off: rest.off, h: rest.h + 0.02 });
+      // (the lead, O-109) Nor is it one laid over on its side: two wheels up a bank or a ramp (REST_TIP).
+      if (notParked({ off: rest.off, tip: rest.roll })) {
         this.vehiclesFitted.offGround++;
         continue;
       }

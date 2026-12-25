@@ -1,6 +1,6 @@
 # Storeys: each old street its own walling and its own storeys
 
-Agent `storeys`, branch `agent/storeys`, from `lead/b10` at a506dc4 (merged to 78cee55). For O-104. Brief:
+Agent `storeys`, branch `agent/storeys`, from `lead/b10` at a506dc4 (merged to 78cee55, and at the end to bc7b46d). For O-104. Brief:
 `reports/agents/briefs/storeys.md`; record: `docs/1967/buildings-record.md`. No word for the player, no texture, no cap raised in
 a browser suite. The table before and after, street by street, is `docs/1967/storeys.md`.
 
@@ -78,7 +78,7 @@ which side walls were hung with slate, and the thirteen buildings left low.
 | Commit | Bake |
 | --- | --- |
 | 4e90a89, c39de6f, c2512ee, 007c65c, 54bcf78 | none |
-| **856ba9b** | **every street with a figure under "raised" above, and Duke Street's north side (three flat roofs)**. Nothing at Kingswear, Bayard's Cove, the College or Sandquay. |
+| **856ba9b** and b4292b5 | **every street with a figure under "raised" above, and Duke Street's north side (three flat roofs)**. Nothing at Kingswear, Bayard's Cove, the College or Sandquay. |
 
 `tests/fabric/housesSame.test.ts` has the solid commit's figures: walls, roofs and stacks moved, the landmarks' details did not.
 
@@ -159,7 +159,17 @@ second. I looked at all of them.
   are hung with slate from top to bottom and look like towers of it (`s_foss`, top).
 - **From the files:** File 1's nest looks over 3118's new gable, in the foreground, with the Embankment, the station and the river
   clear. File 1's perch shows the Custom House as before. File 3's nest shows the tower and the hotel as before.
+- The pictures, frame times and load were taken before the last merge, so the seventeen sites of `was67` show in them as they
+  were. Four houses in the table above are gone with those sites (2872, 2925, 3000, 3092: none was raised). The count is still 321.
+- No. 1 Market Street, the Market Inn, has no front door, and had none before.
 - The churchyard's grass and the smoother car park in "after" are the ground agent's, not mine.
+
+## Tests
+
+`typecheck`, `lint` and `build` 0. Each file by itself, after the last merge: the 19 of `tests/fabric/` (124 tests) and `listed`, `signsFit`,
+`townsfolk`, `streams`, `camera`, `sandquay67` (76 tests), all exit 0. On CI, at b4292b5, every suite passed, `budget` and the five
+parts of the unit tests among them (on the grids as they are, before the bake). The run before it failed `gate` in one line, the
+scene at the Ready gate within 20 s, on a runner nearly three times slower than the last; the next run passed it.
 
 ## Left
 

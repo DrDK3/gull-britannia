@@ -31,11 +31,13 @@ const { check, finish } = tally();
     for (const [what, done, found] of [
       ['a fresh profile', [], []],
       ['a file found', [], ['m8']],
-      ['the campaign complete and a file found', ALL, ['m8']],
+      ['the campaign complete, graded, and a file found', ALL, ['m8']],
     ]) {
       await page.evaluate(([d, f]) => {
         const g = window.__gull.game;
-        g.publish({ saved: { ...g.state.saved, done: d, found: f } });
+        // (sitting2) Graded, in both sittings: a grade takes room.
+        const graded = Object.fromEntries(d.map((id) => [id, { grade: 'A+', total: 1234 }]));
+        g.publish({ saved: { ...g.state.saved, done: d, found: f, best: graded, second: graded } });
       }, [done, found]);
       await waitFor(page, (n) => document.querySelectorAll('.gb-menu-found > button').length === n, found.length, 20000);
       await drawn(page, 1);
@@ -47,7 +49,17 @@ const { check, finish } = tally();
           const r = b.getBoundingClientRect();
           if (r.top < c.top || r.bottom > c.bottom || r.bottom > innerHeight || r.right > innerWidth) out.push(`${b.textContent.trim().slice(0, 20)} ${Math.round(r.top)}-${Math.round(r.bottom)}`);
         }
-        return { out, scrolls: card.scrollHeight > card.clientHeight + 4, sizes: `card ${Math.round(c.height)} of ${card.scrollHeight}` };
+        // (sitting2) A file keeps its own row with its second sitting: Files 1, 2 and 3 once went on one line, a letter wide.
+        const col = card.querySelector('.gb-menu-files');
+        for (const b of col ? col.querySelectorAll(':scope > button') : []) {
+          if (b.getBoundingClientRect().width < col.getBoundingClientRect().width / 2) out.push(`${b.textContent.trim().slice(0, 20)} squeezed`);
+        }
+        // Where every row lies, said only when something is out of view.
+        const rows = out.length ? [...card.querySelectorAll('.gb-headrow, .gb-tag, .gb-menu-cols > *, .gb-menu-files > *')].map((b) => {
+          const r = b.getBoundingClientRect();
+          return `${b.className || b.textContent.slice(0, 7)} ${Math.round(r.top)}-${Math.round(r.bottom)} w${Math.round(r.width)}`;
+        }) : undefined;
+        return { out, rows, scrolls: card.scrollHeight > card.clientHeight + 4, sizes: `card ${Math.round(c.height)} of ${card.scrollHeight}` };
       });
       check(`${w}×${hgt}, the title with ${what}: every file and button in view`, seen.out.length === 0, JSON.stringify(seen));
     }

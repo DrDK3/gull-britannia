@@ -115,6 +115,8 @@ const TANK_BACK_MPS = 1.2;
  * `throughTank`.
  */
 const TANK_YIELD_S = 30;
+/** (the lead) Backing over a junction, a vehicle wants this much road clear astern of its tail (m). */
+const ASTERN_M = 1.5;
 /** The steepest a vehicle is tipped on the road (rad): as src/render/period/street.ts restOn. */
 const PITCH_MAX = 0.28;
 /**
@@ -206,6 +208,8 @@ interface Drive {
   through?: boolean;
   /** handoff: (garrison) backing away from the tank, to turn round clear of it. */
   backing?: boolean;
+  /** (the lead) Backing, it has gone back over the junction behind it, onto the road it came off (backOver). */
+  backedOver?: boolean;
   /** (smooth) The road it came off and the way it went along it (−1: none yet); the same road after turning round. */
   prev: number;
   prevDir: 1 | -1;
@@ -287,6 +291,8 @@ export class RoadTraffic implements MoverDriver {
   private readonly kept = { seg: 0, dir: 1 as 1 | -1, s: 0, next: 0, prev: 0, prevDir: 1 as 1 | -1, cruise: 0, past: 0, rng: 0 };
   /** How many steps were not taken for someone on foot (for the tests). */
   heldOff = 0;
+  /** (the lead) How many times a vehicle backed over a junction to get out of the tank's way (backOver). */
+  backedOver = 0;
   /** (the lead) How many times a vehicle was let through the tank's corner as the last resort (TANK_YIELD_S). */
   throughTank = 0;
 
@@ -1027,7 +1033,13 @@ export class RoadTraffic implements MoverDriver {
         });
         if (under) {
           d.dir = d.dir === 1 ? -1 : 1;
-          const room = (d.dir > 0 ? d.s : this.segs[d.seg]!.len - d.s) - d.halfLen;
+          const behind = d.dir > 0 ? d.s : this.segs[d.seg]!.len - d.s;
+          let room = behind - d.halfLen;
+          // (the lead) No road left behind it (it has just come over a junction, and the tank is turning in across
+          // its nose): it backs to the junction and over it, onto the road it came off. Before, it stood there; the
+          // tank backed off, came on again and stood, and neither moved again (a bus at the foot of Duke Street with
+          // a Mini waiting on it, for as long as anyone watched).
+          if (room <= 0.1 || d.backedOver) room = this.backOver(m, d, behind, room);
           d.backing = room > 0.1;
           if (d.backing) {
             d.v = 0;
@@ -1035,6 +1047,7 @@ export class RoadTraffic implements MoverDriver {
           }
         } else {
           d.backing = false;
+          d.backedOver = false;
           d.next = this.choose(d);
           if (d.claim !== undefined && this.claims.get(d.claim) === m.id) this.claims.delete(d.claim);
           d.claim = undefined;
@@ -1188,6 +1201,59 @@ export class RoadTraffic implements MoverDriver {
       at = od.by;
     }
     return false;
+  }
+
+  /**
+   * (the lead) The room (m) a vehicle backing away from the tank has when its own road has run out behind it: to the
+   * junction it came over, and then, over it, along the road it came off (it is put on that road, to come back the
+   * way it was going). None with another vehicle astern of it, or with no such road.
+   */
+  private backOver(m: Mover, d: Drive, behind: number, room: number): number {
+    if (!this.clearAstern(m, d, ASTERN_M)) return 0;
+    // On the road it came off already.
+    if (room > 0.1) return room;
+    const seg = this.segs[d.seg]!;
+    const node = d.dir > 0 ? seg.a : seg.b;
+    const ps = d.prev >= 0 && d.prev !== d.seg ? this.segs[d.prev] : undefined;
+    if (!ps || (d.prevDir > 0 ? ps.b : ps.a) !== node) return 0;
+    // To the junction itself, its middle on it (within what the caller takes for no room at all).
+    if (behind > 0.12) return behind;
+    // And over it.
+    if (d.claim !== undefined && this.claims.get(d.claim) === m.id) this.claims.delete(d.claim);
+    d.claim = undefined;
+    d.next = d.seg;
+    d.seg = d.prev;
+    d.dir = d.prevDir;
+    d.s = d.dir > 0 ? ps.len : 0;
+    d.prev = -1;
+    d.backedOver = true;
+    this.backedOver++;
+    return Math.max(0, ps.len - d.halfLen);
+  }
+
+  /** (the lead) Whether no other vehicle's body is within `reach` m astern of this one's tail, in its width. */
+  private clearAstern(m: Mover, d: Drive, reach: number): boolean {
+    const p = m.pose;
+    const fe = Math.sin(p.heading);
+    const fn = Math.cos(p.heading);
+    for (const o of this.movers) {
+      if (o === m || !o.active) continue;
+      const q = o.pose;
+      const re = q.e - p.e;
+      const rn = q.n - p.n;
+      if (Math.abs(re) > 24 || Math.abs(rn) > 24) continue;
+      const od = this.d(o);
+      const oe = Math.sin(q.heading) * od.halfLen;
+      const on = Math.cos(q.heading) * od.halfLen;
+      // The other's length at five places, whichever way it faces.
+      for (let k = -2; k <= 2; k++) {
+        const xe = re + (oe * k) / 2;
+        const xn = rn + (on * k) / 2;
+        const along = xe * fe + xn * fn;
+        if (along < 0 && -along < d.halfLen + reach + od.halfWid && Math.abs(xe * fn - xn * fe) < d.halfWid + od.halfWid + 0.2) return false;
+      }
+    }
+    return true;
   }
 
   /** On along its road; at its end, on to the next (chosen as it entered this one), or round at a dead end. */

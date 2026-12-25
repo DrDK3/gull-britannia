@@ -30,6 +30,8 @@ import { M6_PROPS, buildM6Prop, syncM6Prop } from './m6props';
 import { M7_PROPS, buildM7Prop, syncM7Prop } from './m7props';
 import { GRIP_AHEAD, SEEN, buildItem, buildOpenTin, holdItem, seenScale, showOpenTin, type ThrownKind } from './items';
 import { buildPayoffProp, syncPayoffProp } from './payoffProps';
+import { Umbrellas, buildM2Prop, syncM2Prop } from './m2props'; // (sitting2)
+import type { UmbrellaPlan } from '../game/m2second';
 import { fitFont } from '../../render/lettering'; // Gull Britannia: (signs)
 
 type ToScene = (e: number, n: number, h: number, out?: THREE.Vector3) => THREE.Vector3;
@@ -707,6 +709,9 @@ export class MissionView {
   private paradeLines?: THREE.Mesh;
   /** handoff: (parade2) File 2's flags, bunting, rope, carpet and chairs (paradeDressing.ts). */
   private paradeDressing?: ParadeDressing;
+  /** (sitting2) File 2 sat again: what the garrison is about, and the section's umbrellas (m2props.ts). */
+  private plan2?: UmbrellaPlan;
+  private brollies?: Umbrellas;
   /** Where each moving thing was before the last game step, to draw between steps. */
   private readonly prev = new WeakMap<object, { e: number; n: number; h: number; yaw: number }>();
 
@@ -726,7 +731,7 @@ export class MissionView {
       this.mudHolder.add(this.mud.mesh);
     }
     for (const p of mission.props) {
-      const o = buildPayoffProp(p, this.shop) ?? (M4_PROPS.has(p.kind) ? undefined : buildArtProp(p, this.shop)) ?? buildProp(p, (e, n) => mission.world.cellTop(e, n));
+      const o = buildPayoffProp(p, this.shop) ?? buildM2Prop(p, this.shop) ?? (M4_PROPS.has(p.kind) ? undefined : buildArtProp(p, this.shop)) ?? buildProp(p, (e, n) => mission.world.cellTop(e, n));
       this.props.set(p, o);
       this.group.add(o);
     }
@@ -844,6 +849,12 @@ export class MissionView {
       this.paradeLines.name = 'parade-lines';
       this.paradeDressing = new ParadeDressing((e, n) => mission.world.groundAt(e, n), this.shop.material);
       this.group.add(this.paradeDressing.group);
+      // (sitting2) The second sitting: the section has umbrellas.
+      this.plan2 = (mission as unknown as { again?: UmbrellaPlan }).again;
+      if (this.plan2) {
+        this.brollies = new Umbrellas(mission.marchers, this.shop, MAT.poop);
+        this.group.add(this.brollies.group);
+      }
     }
     if (typeof (mission as unknown as Partial<WingPredictor>).wingPrediction === 'function') {
       this.wingBox = new WingBoxView(mission as unknown as WingPredictor);
@@ -859,6 +870,7 @@ export class MissionView {
   onEvent(e: MissionEvent): void {
     if (e.type !== 'splat') return;
     const r0 = e.size;
+    if (this.brollies && !e.guard && this.brollies.catches(e.at.e, e.at.n, r0)) return;
     const guard = e.guard ? this.mission.guards.find((g) => g.id === e.guard) : undefined;
     const fig = (guard ? this.figures.get(guard) : undefined) ?? this.hitFigure(e.at);
     if (fig) {
@@ -1134,6 +1146,8 @@ export class MissionView {
         if (lid) lid.rotation.x += ((p.data?.open ? -1.9 : 0) - lid.rotation.x) * Math.min(1, dt * 6);
       } else if (syncPayoffProp(o, p, dt, this.still)) {
         // (payoffProps.ts)
+      } else if (syncM2Prop(o, p)) {
+        // (m2props.ts)
       } else if (M4_PROPS.has(p.kind)) syncM4Prop(o, p, dt);
       else if (M5_PROPS.has(p.kind)) syncM5Prop(o, p, dt, p.kind === 'floating_bridge' ? m.world.wind(p.pos.e, p.pos.n, p.pos.h + 8) : undefined);
       else if (M6_PROPS.has(p.kind)) syncM6Prop(o, p, dt, Math.max(0, Math.min(1, this.lampLight)), camera);
@@ -1186,6 +1200,13 @@ export class MissionView {
         const g = m.guards.find((x) => x.carrying === it);
         const f = g && this.figures.get(g);
         if (f) obj.position.copy(f.hand);
+        // (sitting2) Field glasses to his eyes are in both hands; otherwise they hang from the right.
+        if (f && it.kind === 'binoculars' && g?.anim === 'glass') {
+          obj.position.lerp(f.handL, 0.5);
+          obj.rotation.set(0, Math.PI / 2 - this.yawAt(g, g.bodyYaw, alpha), 0.04, 'YZX');
+          obj.scale.setScalar(1);
+          continue;
+        }
         else this.toScene(it.pos.e, it.pos.n, it.pos.h, obj.position);
         obj.rotation.set(0, -it.yaw, 0);
       } else {
@@ -1290,10 +1311,13 @@ export class MissionView {
         f.pose(pos, this.yawAt(n, n.yaw, alpha), P, dt);
       }
     }
+    let nth = -1;
     for (const [mm, f] of this.marchFigs) {
+      nth++;
       this.at(mm, alpha, pos);
       if (camera.position.distanceToSquared(pos) > far2) {
         f.hide();
+        this.brollies?.hide(nth);
         continue;
       }
       anyNear = true;
@@ -1306,8 +1330,13 @@ export class MissionView {
       P.headPitch = 0;
       P.mug = false;
       P.capOff = mm.capOff;
+      const up = this.brollies && this.plan2 ? this.brollies.openOf(nth, this.plan2.open) : undefined;
+      P.brolly = up;
       f.pose(pos, this.yawAt(mm, mm.yaw, alpha), P, dt);
+      if (up !== undefined) this.brollies!.place(nth, f, pos, this.yawAt(mm, mm.yaw, alpha), up, dt);
     }
+    P.brolly = undefined;
+    this.brollies?.commit();
     // (castlefolk) Nobody of the cast in range: the mesh, which no frustum culls, is not sent at all.
     this.cast.mesh.visible = anyNear;
     this.cast.commit();
@@ -1379,6 +1408,7 @@ export class MissionView {
     if (this.paradeLines) this.paradeLines.position.y = this.splatHolder.position.y;
     if (this.paradeDressing) {
       this.paradeDressing.group.position.y = this.splatHolder.position.y;
+      if (this.plan2) this.paradeDressing.lower(this.plan2.flag, this.plan2.flagOver);
       this.paradeDressing.sync(dt, (e, n, h) => m.world.wind(e, n, h));
     }
     this.wingBox?.sync(alpha, this.showWingBox && m.running, this.toScene);

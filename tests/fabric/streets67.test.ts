@@ -122,7 +122,8 @@ describe('what the table must not move', () => {
     expect({ shops: list.length, sha: createHash('sha256').update(JSON.stringify(list)).digest('hex').slice(0, 16) }).toEqual({ shops: 150, sha: 'fd53600bc6f78824' });
   });
   it('renumbers no building', () => {
+    // (5,971 until the buildings that were something else in 1967 were drawn as what they were: docs/1967/was67.md)
     const list = town.houses.map((h) => [h.num, h.idx, h.house, h.part]);
-    expect({ houses: list.length, sha: createHash('sha256').update(JSON.stringify(list)).digest('hex').slice(0, 16) }).toEqual({ houses: 5971, sha: 'c2cdd8bf51cd89de' });
+    expect({ houses: list.length, sha: createHash('sha256').update(JSON.stringify(list)).digest('hex').slice(0, 16) }).toEqual({ houses: 5962, sha: '84c73f895975948f' });
   });
 });

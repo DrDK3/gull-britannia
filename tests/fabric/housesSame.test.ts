@@ -38,9 +38,9 @@ describe('the houses stand as they were baked', () => {
     // (storeys, O-104) the old streets' ordinary houses have their street's storeys (src/render/fabric/streets67.ts): walls,
     // roofs and stacks go up with them, and Duke Street's three fronts of the 1950s have flat roofs; a bake.
     expect(got).toEqual({
-      buildings: { vertices: 314385, sha: '848b8b747f2b0294' },
-      stacks: { vertices: 1392456, sha: 'a16ecc6597c53441' },
-      details: { vertices: 354090, sha: 'f932120e0d016b56' },
+      buildings: { vertices: 313473, sha: '2183260accc7bc48' },
+      stacks: { vertices: 1389066, sha: '2f28d7527ff40c09' },
+      details: { vertices: 355686, sha: 'e33f569d6b0dec70' },
     });
   });
 });

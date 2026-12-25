@@ -119,6 +119,23 @@ export function restOn(ground: (e: number, n: number) => number, e: number, n: n
  */
 export const REST_OFF = 0.3;
 
+/**
+ * Gull Britannia: (the lead, O-109) the most (rad) the ground may lay a vehicle over on its side where it is parked:
+ * 10 degrees. A street's fall runs along a parked car (its pitch: up to 16 degrees on these hills, and it looks
+ * right); across one it means two wheels up a bank or a ramp. An Anglia by Kingswear Hall lay 14 degrees over both
+ * ways with every wheel within REST_OFF of the ground.
+ */
+export const REST_TIP = 0.175;
+
+/**
+ * Whether a resting place (restOn) is no place to park, so that the vehicle is neither drawn nor solid: a wheel off
+ * the ground (REST_OFF), or laid over on its side (REST_TIP). `tip` is the roll the ground alone gives it (rad): a
+ * bicycle's lean against a wall is not a tip.
+ */
+export function notParked(rest: { off: number; tip?: number }): boolean {
+  return rest.off > REST_OFF || Math.abs(rest.tip ?? 0) > REST_TIP;
+}
+
 /** Where a vehicle's wheels are, near enough, from its length and width (m): half the wheelbase and half the track. */
 export const wheelsOf = (L: number, W: number, twoWheeled = false): { halfBase: number; halfTrack: number } => ({ halfBase: L * 0.3, halfTrack: twoWheeled ? 0 : Math.max(0, W / 2 - 0.19) });
 
