@@ -4,7 +4,8 @@ import { gardenWallRings } from './kingswearShore'; // Gull Britannia: (kingswea
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CAR_TRIM, carParts, type CarType } from './carShape';
 import { ACT, childScale, dissolveBesideCamera, dressAs, dressPerson, GARRISON, optionOf, PeopleDraw, peopleIdle, peopleTime, statureScale, type DrawnPerson } from './people';
-import { GAIT_FLOATS, gaitInto, strideFor } from './gait';
+import { G, GAIT_FLOATS, gaitInto, strideFor } from './gait';
+import { carryInto, IDLE_FLOATS, idleExtra, idleInto, idlePose, type IdleKind, type IdleWho } from './idle';
 import { createRng } from '../sim/math/rng';
 // Gull Britannia: the street of 1967 (src/render/period/).
 import { Fleet } from './period/fleet';
@@ -313,6 +314,14 @@ export interface PersonDrawn {
  * running (a child at a run is the quickest: about two).
  */
 const GAIT_STATE = 5;
+/** Gull Britannia: (standing) those of a group within this of each other (m) talk together. */
+const TALK_M = 2.2;
+/** ... how long the idle pose takes to come in and to go (s), and the cosine off the camera's way beyond which nobody is worked. */
+const IDLE_IN_S = 0.6;
+const IDLE_OUT_S = 0.25;
+const IDLE_SEEN = 0.35;
+/** The chess players of Royal Avenue Gardens (src/gull/game/additions67.ts). */
+const CHESS_GROUP = ADDITION_GROUP + [...new Set(ADDITION_FOLK.map((x) => x.of))].indexOf('chess');
 const STRIDE_EASE_S = 0.2;
 /** Gull Britannia: (the lead, O-82) the band's instruments are moved with their players within this of the camera (m). */
 const BAND_PROPS_M = 160;
@@ -519,6 +528,16 @@ export class StreetLife {
    */
   private gaitBuf = new Float32Array(0);
   private gaitState = new Float64Array(0);
+  // Gull Britannia: (standing) who everyone is to ./idle.ts, how much of their idle pose shows, the pose as last worked
+  // and how many frames ago.
+  private idleWho: IdleWho[] = [];
+  private idleW = new Float32Array(0);
+  private idleBuf = new Float32Array(0);
+  private idleAge = new Uint8Array(0);
+  private idleShown = 0;
+  private readonly idleOne = new Float32Array(IDLE_FLOATS);
+  private readonly carry = new Float64Array(12);
+  private readonly camAhead = new THREE.Vector3();
   private gaitSeen = new Int32Array(0);
   private gaitFrame = 0;
   private gaitTime?: number;
@@ -1535,7 +1554,7 @@ export class StreetLife {
    * and pull up through shorter steps, and someone standing has a stride of nothing. `pace` is what a walker first
    * seen in mid-street is taken to be walking at (0: standing).
    */
-  private stepGait(k: number, e: number, n: number, scale: number, running: boolean, pace: number, dt: number): void {
+  private stepGait(k: number, e: number, n: number, scale: number, running: boolean, pace: number, dt: number, answers = false): void {
     const st = this.gaitState;
     const o = k * GAIT_STATE;
     const fresh = this.gaitSeen[k] === this.gaitFrame - 1;
@@ -1559,8 +1578,13 @@ export class StreetLife {
       if (st[o + 3]! < 0.004) st[o + 3] = 0;
     }
     const g = k * GAIT_FLOATS;
-    if (st[o + 3]! > 0) gaitInto(this.gaitBuf, g, st[o + 2]!, st[o + 3]!, st[o + 4]!);
-    else this.gaitBuf.fill(0, g, g + GAIT_FLOATS);
+    if (st[o + 3]! > 0) {
+      gaitInto(this.gaitBuf, g, st[o + 2]!, st[o + 3]!, st[o + 4]!);
+      // Gull Britannia: (standing) the shader has the idle pose's shift of the weight there now (./idle.ts SWAY).
+      this.gaitBuf[g + G.run] = 0;
+      // ... and an answer's arms are the answer's own (the shader took the walk's off there before).
+      if (answers) for (let i = G.armR; i <= G.elbL; i++) this.gaitBuf[g + i] = 0;
+    } else this.gaitBuf.fill(0, g, g + GAIT_FLOATS);
   }
 
   /** (the lead) Room for everyone's walk, each walker beginning on the foot the plan gave them. */
@@ -1571,6 +1595,107 @@ export class StreetLife {
     this.gaitState = new Float64Array(total * GAIT_STATE);
     this.gaitSeen = new Int32Array(total).fill(-9);
     this.walkers.forEach((w, k) => (this.gaitState[k * GAIT_STATE + 2] = w.phase));
+    this.idleRoom();
+  }
+
+  /**
+   * Gull Britannia: (standing; owner, December 2026: "I need people to be moving - at the moment they are like
+   * statues") who everyone is to ./idle.ts, from the plan: what they are doing, what they hold, whom they talk with.
+   */
+  private idleRoom(): void {
+    const nw = this.walkers.length;
+    const total = nw + this.still.length;
+    const seedOf = (e: number, n: number) => (Math.imul(Math.round(e * 100), 73856093) ^ Math.imul(Math.round(n * 100), 19349663)) >>> 0;
+    const at = (g: number, e: number, n: number) => `${g}:${e.toFixed(2)},${n.toFixed(2)}`;
+    const things = new Map<string, string>();
+    for (const p of this.crowdProps) if (!things.has(at(p.group, p.e, p.n))) things.set(at(p.group, p.e, p.n), p.id);
+    this.idleWho = this.walkerLook.map((w, k) => ({ key: seedOf(k * 7.31, 11 + k), kind: 'stand', act: ACT.idle, look: w.look, child: w.seed < 0, armed: Math.abs(w.seed) >= 1 }) satisfies IdleWho);
+    const groups = new Map<number, number[]>();
+    this.still.forEach((x, i) => {
+      const list = groups.get(x.group);
+      if (list) list.push(i);
+      else groups.set(x.group, [i]);
+    });
+    this.still.forEach((x, i) => {
+      const p = x.person;
+      const prop = things.get(at(x.group, x.e, x.n));
+      const near = groups.get(x.group)!.filter((j) => j === i || Math.hypot(this.still[j]!.e - x.e, this.still[j]!.n - x.n) < TALK_M);
+      const turnTo = (j: number) => {
+        const y = this.still[j]!;
+        const a = x.facing - Math.atan2(y.e - x.e, y.n - x.n);
+        return j === i ? 0 : Math.max(-1.25, Math.min(1.25, Math.atan2(Math.sin(a), Math.cos(a))));
+      };
+      // Someone stands before them, back turned: a queue.
+      const inLine = x.queue || groups.get(x.group)!.map((j) => this.still[j]!).some((y) => y !== x && Math.cos(y.facing - x.facing) > 0.8 && (() => {
+        const [de, dn] = [y.e - x.e, y.n - x.n];
+        const d = Math.hypot(de, dn);
+        return d < 1.6 && (de * Math.sin(x.facing) + dn * Math.cos(x.facing)) / d > 0.85;
+      })());
+      const kind: IdleKind =
+        p.act === ACT.watch ? 'watch' : p.act === ACT.fish ? 'fish' : p.act === ACT.lean ? 'lean' : p.act === ACT.lounge ? 'lounge' : p.act === ACT.hold ? 'hold'
+          : p.act === ACT.sit ? (x.group === CHESS_GROUP ? 'chess' : 'sit')
+            : p.act === ACT.chat ? (near.length > 1 ? 'chat' : 'stand') : inLine ? 'queue' : p.look === GARRISON ? 'guard' : 'stand';
+      const who: IdleWho = { key: seedOf(x.e, x.n), kind, act: p.act, look: p.look, child: p.seed < 0, armed: Math.abs(p.seed) >= 1 };
+      if (prop) who.prop = prop;
+      // Nothing of theirs is moved with the hand but what heldProps.ts has: the rest keep that hand where it is.
+      if (p.act === ACT.hold ? !prop || !HELD.has(prop as CrowdProp['id']) : p.act === ACT.fish ? prop !== 'rod' : prop === 'crabline') who.fast = true;
+      if (kind === 'chat') {
+        // Told by the place of the first of them, so that all of them reckon the same turns.
+        const first = this.still[near[0]!]!;
+        who.group = seedOf(first.e, first.n);
+        who.place = near.indexOf(i);
+        who.toward = near.map(turnTo);
+      }
+      this.idleWho.push(who);
+    });
+    this.idleW = new Float32Array(total);
+    this.idleBuf = new Float32Array(total * IDLE_FLOATS);
+    this.idleAge = new Uint8Array(total).fill(255);
+  }
+
+  /**
+   * Gull Britannia: (standing) what person `k` does where they stand or sit, laid over this frame's walk (`stepGait`).
+   * Only within the near form's reach and before the camera; whole for somebody at their own business, and out in a
+   * quarter of a second as they set off or answer a gull (someone getting up, at once: a crossed leg is not taken along).
+   * True while any of it shows. `idleExtra` has the head and the forearms.
+   */
+  private stepIdle(k: number, act: number, own: number, d2: number, ahead: number, time: number, dt: number, fresh: boolean, calm: boolean): boolean {
+    const reach = this.people.nearRange;
+    const who = this.idleWho[k]!;
+    const mine = act === own && act === who.act;
+    let w = this.idleW[k]!;
+    if (d2 > reach * reach) {
+      this.idleW[k] = mine ? 1 : 0;
+      this.idleAge[k] = 255;
+      return false;
+    }
+    const going = this.gaitBuf[k * GAIT_FLOATS + G.amount]!;
+    const to = mine && going < 0.02 ? 1 : 0;
+    if (!fresh || calm) w = to;
+    else if (w < to) w = Math.min(1, w + dt / IDLE_IN_S);
+    else if (w > to) w = (own === ACT.sit || own === ACT.lounge) && !mine ? 0 : Math.max(0, w - dt / IDLE_OUT_S);
+    this.idleW[k] = w;
+    if (w <= 0) {
+      this.idleAge[k] = 255;
+      return false;
+    }
+    const at = k * IDLE_FLOATS;
+    const d = Math.sqrt(d2);
+    // Nobody who is not before the camera (`ahead`: how far along its way they are, less what its angle allows).
+    if (ahead < 0) return false;
+    // Worked afresh every frame close to, every second one further off, every third and fourth beyond that (a hand
+    // moves about a pixel between). A pose on its way out is left as it is.
+    const age = this.idleAge[k]!;
+    if (age === 255 || (to > 0 && age + 1 >= (d < 9 ? 1 : d < 18 ? 2 : d < 30 ? 3 : 4))) {
+      idlePose(who, time, calm, this.idleOne);
+      this.idleBuf.set(this.idleOne, at);
+      this.idleAge[k] = 0;
+    } else if (age < 250) this.idleAge[k] = age + 1;
+    // It fades in over the last of the reach, where the shader's own small movement takes over.
+    const e = w * w * (3 - 2 * w) * Math.min(1, (reach - d) / (reach * 0.12));
+    this.idleShown = e;
+    idleInto(this.idleBuf, at, e, act, this.gaitBuf, k * GAIT_FLOATS);
+    return true;
   }
 
   /**
@@ -1668,6 +1793,11 @@ export class StreetLife {
     // its instruments are worked only where they can be seen to move.
     const moment = flagMotionReduced() ? BAND_STILL : this.bandMoment;
     if (this.bandProps && this.bandProps.centre.distanceToSquared(cam) < BAND_PROPS_M * BAND_PROPS_M) this.bandProps.pose(moment);
+    // Gull Britannia: (standing) the way the camera looks, and whether everybody holds still.
+    const calm = flagMotionReduced();
+    const ahead = camera.getWorldDirection(this.camAhead);
+    const before = (dx: number, dy: number, dz: number) => dx * ahead.x + dy * ahead.y + dz * ahead.z - IDLE_SEEN * Math.sqrt(dx * dx + dy * dy + dz * dz) + 2;
+    const idleReach2 = this.people.nearRange ** 2;
     if (peopled) {
       const nw = this.walkers.length;
       const total = nw + this.still.length;
@@ -1684,18 +1814,41 @@ export class StreetLife {
         if (d2 > 450 * 450) continue;
         const who = k < nw ? this.walkerLook[k]! : this.still[k - nw]!.person;
         const look = this.posed;
-        Object.assign(look, who);
+        // (standing) Field by field: `Object.assign` over the street's thousand was a tenth of its frame.
+        look.look = who.look;
+        look.scale = who.scale;
+        look.r = who.r;
+        look.g = who.g;
+        look.b = who.b;
+        look.tone = who.tone;
+        look.seed = who.seed;
         look.act = p.act ?? who.act;
-        if (mine >= 0) held!.place(mine, p.e, p.h, -p.n, p.facing, look.act === who.act);
-        look.phase = p.phase ?? who.phase;
+        look.phase = look.act > 8.5 ? (p.phase ?? who.phase) : 0;
         look.rate = 0;
+        look.turns = 0;
+        const fresh = this.gaitSeen[k] === this.gaitFrame - 1;
         // (the lead) Whoever is moving walks or runs by how far they have come, whatever the game has them doing.
-        this.stepGait(k, p.e, p.n, who.scale, look.act === ACT.run, k < nw && look.act === ACT.walk ? this.walkers[k]!.v : 0, dtGait);
+        this.stepGait(k, p.e, p.n, who.scale, look.act === ACT.run, k < nw && look.act === ACT.walk ? this.walkers[k]!.v : 0, dtGait, look.act > 8.5);
         look.gait = this.gaitBuf;
         look.gaitAt = k * GAIT_FLOATS;
         // (the lead, O-82) A bandsman at his instrument plays it.
         const man = k >= nw ? this.bandStill.indexOf(k - nw) : -1;
         if (man >= 0 && look.act === BANDSMEN[man]!.act) bandGait(bandPose(BANDSMEN[man]!.id, moment), look.act, this.gaitBuf, look.gaitAt);
+        // Gull Britannia: (standing) and everyone else who is where they are does something there; what is in their hand
+        // goes with it.
+        let shows = false;
+        if (man < 0) {
+          shows = this.stepIdle(k, look.act, k < nw ? ACT.idle : who.act, d2, d2 > idleReach2 ? -1 : before(p.e - cam.x, p.h - cam.y, -p.n - cam.z), time, dtGait, fresh, calm);
+          if (shows) {
+            look.rate = idleExtra.yaw;
+            if (look.act < 8.5 || look.act > 17.5) look.phase = idleExtra.nod;
+            look.turns = idleExtra.turns;
+          }
+        }
+        if (mine >= 0) {
+          if (shows && look.act !== ACT.watch) carryInto(this.idleBuf, k * IDLE_FLOATS, this.idleShown, who.act, this.carry);
+          held!.place(mine, p.e, p.h, -p.n, p.facing, look.act === who.act, shows && look.act !== ACT.watch ? this.carry : undefined);
+        }
         this.people.push(look, p.e, p.h, -p.n, p.facing, d2);
       }
       held?.flush();
@@ -1735,9 +1888,31 @@ export class StreetLife {
         x.person.gaitAt = (nw + i) * GAIT_FLOATS;
         bandGait(bandPose(BANDSMEN[man]!.id, moment), x.person.act, this.gaitBuf, x.person.gaitAt);
       }
+      // Gull Britannia: (standing) and everyone else does what they do where they are.
+      else {
+        const k = nw + i;
+        const own = x.person;
+        own.gait = this.gaitBuf;
+        own.gaitAt = k * GAIT_FLOATS;
+        this.gaitBuf.fill(0, own.gaitAt, own.gaitAt + GAIT_FLOATS);
+        own.rate = own.phase = own.turns = 0;
+        const y = x.floating ? x.y + this.waterLevel : x.y;
+        const shows = this.stepIdle(k, own.act, own.act, d2, before(x.e - cam.x, y - cam.y, -x.n - cam.z), time, dtGait, false, calm);
+        if (shows) {
+          own.rate = idleExtra.yaw;
+          own.phase = idleExtra.nod;
+          own.turns = idleExtra.turns;
+        }
+        const mine = this.heldOf[i] ?? -1;
+        if (mine >= 0 && this.heldProps) {
+          if (shows && own.act !== ACT.watch) carryInto(this.idleBuf, k * IDLE_FLOATS, this.idleShown, own.act, this.carry);
+          this.heldProps.place(mine, x.e, y, -x.n, x.facing, true, shows && own.act !== ACT.watch ? this.carry : undefined);
+        }
+      }
       // People on a floating pontoon ride with the tide: their deck is above the water, the group's frame is ODN.
       this.people.push(x.person, x.e, x.floating ? x.y + this.waterLevel : x.y, -x.n, x.facing, d2);
     });
+    this.heldProps?.flush();
     this.people.end();
     peopleTime.value = time;
     // Gull Britannia (agent townsfolk): under "reduce motion" the people standing and sitting hold still.
