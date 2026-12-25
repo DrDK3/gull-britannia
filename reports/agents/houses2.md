@@ -48,7 +48,40 @@ and ashlar. **Still there:** a dotted dark hairline where two houses of one row 
 
 ## What it costs
 
-@@COSTS@@
+**Frames.** The wall's material and the small things now, against the starting commit's material with the small things hidden, on one
+build, frame about (software renderer, other agents at work on the machine). Means of 10 frames; a single eye wanders by 5 to 10
+per cent, as the eyes with nothing near show. The landmarks' new surfaces (slate, rubble) are on both sides and so not in it.
+
+| Eye | Smooth | Balanced | Shimmer, Smooth: before, after | Shimmer, Balanced: before, after |
+| --- | --- | --- | --- | --- |
+| Foss Street | ×1.04 | ×0.95 | 13.05, 13.13 % | 13.70, 13.40 % |
+| Foss Street, 25 m up | ×1.02 | ×0.94 | 3.91, 3.91 % | 4.82, 4.84 % |
+| Clarence Street, 25 m up | ×1.04 | ×0.99 | 2.96, 2.96 % | 3.29, 3.35 % |
+| The roofs, 60 m | ×0.99 | ×0.94 | 3.07, 3.07 % | 3.51, 3.50 % |
+| The roofs, 32 m | ×1.02 | ×0.93 | 4.66, 4.65 % | 5.10, 5.12 % |
+| From the river | ×0.99 | ×0.99 | 1.67, 1.66 % | 1.80, 1.79 % |
+| 300 m up | ×1.10 | ×0.99 | 1.22, 1.22 % | 1.25, 1.25 % |
+| Mean | ×1.031 | ×0.962 | | |
+
+Taken again on Smooth at 20 frames: Foss Street ×1.01, Clarence Street from 25 m ×0.96, 300 m up ×0.98. So the ×1.10 at 300 m,
+where nothing of ours is near, was the machine; with the second readings in their places the Smooth mean is ×0.99. Shimmer is the share of pixels that change by more than 24 when the eye moves 0.1 m.
+
+**Triangles.** The pool: Smooth 4,100 to 8,600, Balanced 12,800 to 29,500 at the eyes looked at (caps 15,000 and 56,000; the brief's
+are 20,000 and 60,000). The three fronts are about 3,300, the Butterwalk's 1,930 of them only within 70 m.
+
+**The budget suite**, 35 of 35 before and after, on both presets, no cap raised (calls / million triangles):
+
+| View | Smooth before | after | Balanced before | after |
+| --- | --- | --- | --- | --- |
+| Roofs | 397 / 3.54 | 399 / 3.54 | 889 / 8.56 | 894 / 8.57 |
+| Lower ferry (C-22) | 641 / 4.04 | 641 / 4.04 | 1214 / 8.39 | 1214 / 8.40 |
+| File 1's opening | 552 / 4.03 | 560 / 4.04 | 1524 / 11.38 | 1551 / 11.40 |
+| File 6's opening | 425 / 3.92 | 434 / 3.93 | 1646 / 13.60 | 1660 / 13.62 |
+
+Nothing of this sitting shows at the lower ferry on Smooth, so nothing had to be won back there; it stands 2.7 per cent under its cap.
+
+**Load** (`tools/measure-load.cjs`, three runs, median to the title): 19.5 s before, 16.2 s after. The gain is the machine's, not ours:
+what is made at the title rose from 1,554 to 1,569 objects, 348.8 to 349.7 MB; textures 48 and programs 55, both unchanged.
 
 ## Pictures
 
@@ -73,6 +106,8 @@ railings). No web page was looked up for this sitting.
 ## What still reads as a model, and why
 
 - Doors on Smooth are one flat colour: the panels are not in its shader.
+- Pale specks on net curtains and flaking paint near to (Bayard's Cove, `cove_five`; a green door on Smooth): the first sitting's
+  noise, there before and after, seen late and not mended.
 - The newsagent's covers are pale mauve and green, brighter than print of 1967: that is the goods' atlas, not the depth.
 - The lawns come to the wall's foot with a hard edge at many backs; the ground is not this sitting's.
 - The pavement stops short of some corners, and loose kerbs lie in the road at the Pannier Market's corner, (−480, 385): the
@@ -82,7 +117,11 @@ railings). No web page was looked up for this sitting.
 
 ## Checks
 
-@@CHECKS@@
+Each exit 0, on the merged tree: `npm run typecheck`, `npm run lint`, `npm run build`; each alone, every file of `tests/fabric/`
+(`facadeAudit` 14, `hillCut` 6, `housesSame` unchanged, `nearThings` 13, new) and `tests/gull/` `threeFronts` (3, new), `finish`,
+`signsFit`, `listed`, `shadowCull`, `landmarks67`, `oldtown`, `market`, `churches`, `additions`, `monuments`; the `budget` suite, 35 of 35. The
+audit passes before and after with its limits unchanged; it reads positions, and `housesSame` holds those by hash. No shader
+error or warning in any picture run. No command was refused.
 
 ## For the owner
 
