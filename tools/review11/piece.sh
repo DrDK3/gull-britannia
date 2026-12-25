@@ -6,6 +6,7 @@ for p in "$@"; do
   case $p in
     v:*|D:*) l=${p#?:}; only=; [ "${p%%:*}" = D ] && only=1
        DOOR_ONLY=$only node tools/review11/visitor.cjs "$U" "$raw" ${l//,/ } > "$raw/v_${l//,/_}$only.log" 2>&1 ;;
+    trackpad) node tools/review11/trackpad.cjs "$U" "$raw" > "$raw/trackpad.log" 2>&1 ;;
     load) node tools/measure-load.cjs "$U" 3 > "$raw/load.log" 2>&1 ;;
     budget) node tools/budget.cjs "$U" "$raw/budget_balanced.json" balanced > "$raw/budget_b.log" 2>&1; node tools/budget.cjs "$U" "$raw/budget_smooth.json" performance > "$raw/budget_p.log" 2>&1 ;;
     *) gfx=balanced; case $p in p*) gfx=performance ;; esac
