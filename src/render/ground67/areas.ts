@@ -181,7 +181,10 @@ export const GROUND_AREAS: readonly GroundArea[] = [
       [-307, 443.5],
       [-356, 446.5],
       [-376, 446.5],
-      [-376, 352],
+      // Gull Britannia: (ground11, C-11) round St Saviour's churchyard, not across its corner.
+      [-376, 372.5],
+      [-369.5, 364],
+      [-367.3, 352],
     ],
     surface: 'tar',
     was: 'the Boat Float: tarred quay and roadway right up to the coping on every side, with parked cars and the bus stops',
