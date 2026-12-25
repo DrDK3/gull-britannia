@@ -159,6 +159,7 @@ export class TownsfolkPlay {
     const pos = v3(at.e, at.n, at.h);
     const it = m.addItem(kind, pos, (this.seq * 1.7) % (Math.PI * 2), 'a townsperson');
     it.state = ItemState.Placed;
+    it.tossed = true;
     this.seq++;
     const r = frac(Math.sin(this.seq * 91.7 + at.e * 0.37 + at.n * 0.11) * 43758.5453);
     // The first food a file gives always draws one, if it is left: the lesson is learnt once, then it is a chance.
