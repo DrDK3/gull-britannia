@@ -147,6 +147,8 @@ const PLAIN: readonly { e0: number; n0: number; e1: number; n1: number }[] = [{ 
 export const OPEN_GROUND: readonly { e0: number; n0: number; e1: number; n1: number }[] = [
   { e0: -412, n0: 472, e1: -284, n1: 592 },
   // The inn's hard and the lanes round it: no kerbs there (PLAIN), but its unnamed lanes were not tarred streets.
+  // Gull Britannia: (ground11, C-9) and the loop of lane between King's Quay and the North Embankment, on the same gravel.
+  { e0: -310, n0: 560, e1: -276, n1: 600 },
   { e0: -300, n0: 895, e1: -215, n1: 985 },
 ];
 /** Gull Britannia: (groundeye) how a road is painted: 0 as a street, 1 its edges as a verge, 2 its carriageway too. */
@@ -2480,7 +2482,8 @@ export class RoadNetwork {
           const k0k = K(k);
           const turfed = !!p.open && (k0k === KIND.kerb || k0k === KIND.pavement || k0k === KIND.wall || k0k === KIND.path);
           if (turfed || (p.open === 2 && k0k === KIND.carriageway)) {
-            kind.push(KIND.open, turfed && k0k !== KIND.path ? 0.54 : 0.14, p.flags);
+            // (ground11, C-9) A lane's own kerbs are gravel with a little grass; the avenue's margins are the verge.
+            kind.push(KIND.open, turfed && k0k !== KIND.path ? (p.open === 2 ? 0.2 : 0.54) : 0.14, p.flags);
             continue;
           }
           const kk = k0k;

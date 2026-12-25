@@ -103,7 +103,15 @@ export const GROUND_AREAS: readonly GroundArea[] = [
       [-400, 488],
       [-374, 474],
       [-289, 531],
-      [-292, 560],
+      // Gull Britannia: (ground11, C-9) out to the North Embankment along the Gardens' lawn, and up to King's Quay: the
+      // ring stopped short of the road by 8 to 27 m, and the kvass stood on the bare brown of today's picture.
+      [-286, 528],
+      [-262, 514],
+      [-254, 545],
+      [-252, 600],
+      [-282, 600],
+      [-303, 578],
+      [-318, 566],
       [-340, 566],
       [-398, 548],
     ],

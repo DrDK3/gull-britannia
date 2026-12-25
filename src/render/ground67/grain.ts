@@ -37,13 +37,39 @@ float gGrain(vec2 p, float amp, float k) {
 `;
 
 /**
+ * (ground11, C-9) The lanes across the New Ground, as today's data has them (tests/ground/groundeye.test.ts holds these
+ * to it): the ways the cars wear in it (metres east and north).
+ */
+export const NEW_GROUND_LANES: readonly (readonly (readonly [number, number])[])[] = [
+  [[-289.9, 527.3], [-365.3, 481.5], [-375.7, 490.3], [-385.4, 502.3], [-383.6, 507.7], [-347.8, 527.6], [-301.7, 558.7], [-288.4, 531.3], [-289.9, 527.3]],
+  [[-294.3, 544.2], [-375.7, 490.3]],
+];
+/** Round the lanes' box, how far what the cars wear reaches (m). */
+const WEAR_REACH = 9;
+const gl = (x: number): string => x.toFixed(2);
+const LANES_E = NEW_GROUND_LANES.flat().map((p) => p[0]);
+const LANES_N = NEW_GROUND_LANES.flat().map((p) => p[1]);
+/** The least squared distance to a lane, in the shader's own arithmetic: no texture is read. */
+const LANES_GLSL = NEW_GROUND_LANES.flatMap((l) => l.slice(1).map((b, i) => `d2 = min(d2, gOff2(gp, vec2(${gl(l[i]![0])}, ${gl(l[i]![1])}), vec2(${gl(b[0])}, ${gl(b[1])})));`)).join('\n    ');
+
+/**
  * `openGround(gp, near, mpp, grass, h)`: open ground of rolled gravel, trodden and driven on, as an albedo (linear):
  * grey-buff stone in its own fines, paler where it is worn, a rut, damp hollows darker and dull, and grass come up in
  * it: `grass` is how much (0 a yard in use, 1 a verge). `h` is a height for a bump. The New Ground and the
  * Floating Bridge Inn's hard (docs/1967/groundeye.md: that they were open is the maps'; that they were gravel is an
  * assumption).
+ *
+ * (ground11, C-9) On the New Ground, in the box of its lanes alone, the town's cars have been at it: two wheel tracks
+ * along each lane, rolled pale and bare of loose stone, with the damp lying in them here and there; the bays either side
+ * worn pale where cars stand, tracks curving into some of them and a drip of oil; and grass only beyond. The third
+ * grain, a hand's breadth, carries the gravel out to where its stones are under a pixel. No texture is read.
  */
 export const openGroundGlsl = (noise: string): string => /* glsl */ `
+float gOff2(vec2 p, vec2 a, vec2 b) {
+  vec2 ab = b - a;
+  vec2 v = p - a - ab * clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0);
+  return dot(v, v);
+}
 vec3 openGround(vec2 gp, float near, float mpp, float grass, out float h) {
   float n1 = ${noise}(gp * 0.55);
   float n2 = ${noise}(gp * 2.3 + 4.0);
@@ -54,10 +80,43 @@ vec3 openGround(vec2 gp, float near, float mpp, float grass, out float h) {
   c *= 1.0 - 0.25 * smoothstep(0.6, 0.85, broad);
   h = 0.0;
   float ragged = 0.0;
+  float rolled = 0.0;
+  if (gp.x > ${gl(Math.min(...LANES_E) - WEAR_REACH)} && gp.x < ${gl(Math.max(...LANES_E) + WEAR_REACH)} && gp.y > ${gl(Math.min(...LANES_N) - WEAR_REACH)} && gp.y < ${gl(Math.max(...LANES_N) + WEAR_REACH)}) {
+    float d2 = 1.0e4;
+    ${LANES_GLSL}
+    float wob = (${noise}(gp * 0.31 + 2.0) - 0.5) * 0.7;
+    float off = sqrt(d2) + wob;
+    float soft = 0.14 + mpp;
+    // The tracks along the lane, and their own mean where they are finer than the pixel.
+    float rut = mix(1.0 - smoothstep(0.17, 0.17 + soft, abs(off - 0.76)), 0.42 * (1.0 - smoothstep(1.3, 1.9, off)), smoothstep(0.35, 0.9, mpp));
+    float bay = smoothstep(1.2, 2.0, off) * (1.0 - smoothstep(5.4, 7.4, off + 2.0 * (n1 - 0.5)));
+    // Into a bay: a pair of tracks on a curve from the lane, at some of the places.
+    float turnK = bay * (1.0 - smoothstep(0.12, 0.35, mpp));
+    float turn = 0.0;
+    float oil = 0.0;
+    if (turnK > 0.0) {
+      float along = dot(gp, vec2(0.834, 0.552));
+      float place = (along + 0.13 * (6.5 - off) * (6.5 - off)) / 3.0;
+      float id = floor(place);
+      float used = step(0.42, ${noise}(vec2(id * 3.7, floor(dot(gp, vec2(-0.552, 0.834)) / 7.0) * 5.3)));
+      turn = used * turnK * (1.0 - smoothstep(0.1, 0.1 + soft, abs(abs(fract(place) - 0.5) * 3.0 - 0.66)));
+      vec2 drip = vec2((fract(along / 3.0) - 0.5) * 3.0, off - 3.6 - 0.9 * n1);
+      oil = turnK * smoothstep(0.42, 0.08, length(drip) + 0.3 * (n2 - 0.5));
+    }
+    rolled = clamp(rut + 0.6 * turn, 0.0, 1.0);
+    c *= 1.0 + 0.1 * bay + 0.24 * rolled - 0.07 * (1.0 - rut) * (1.0 - smoothstep(1.2, 2.0, off));
+    // The last rain, dull and dark in the tracks and the turning places.
+    float damp = smoothstep(0.56, 0.68, ${noise}(gp * 0.19 + 27.0) + 0.12 * (n2 - 0.5)) * clamp(rut * 1.4 + 0.35 * bay, 0.0, 1.0);
+    c *= 1.0 - 0.42 * damp;
+    c = mix(c, vec3(0.045, 0.042, 0.038), 0.6 * oil);
+    grass *= smoothstep(6.0, 9.0, off);
+  }
+  float k3 = 1.0 - smoothstep(0.35, 0.9, mpp * 6.5);
+  if (k3 > 0.0) c *= gGrain(gp * 6.5 + n1, 0.3 * (1.0 - 0.6 * rolled), k3);
   if (near > 0.0) {
     float k1 = near * (1.0 - smoothstep(0.35, 0.9, mpp * 46.0));
     float k2 = near * (1.0 - smoothstep(0.35, 0.9, mpp * 17.0));
-    float g = gGrain(gp * 46.0, 0.62, k1) * gGrain(gp * 15.0 + n2, 0.34, k2);
+    float g = gGrain(gp * 46.0, 0.72, k1) * gGrain(gp * 15.0 + n2, 0.5 * (1.0 - 0.75 * rolled), k2);
     c *= g;
     h = (g - 1.0) * 0.25;
     ragged = (${noise}(gp * 11.0) - 0.5) * near;
