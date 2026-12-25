@@ -12,6 +12,7 @@
  */
 
 import { NOSS_GROUND, SANDQUAY_AREA, SANDQUAY_BLOCKS, nossShedAt } from '../sandquay67/plan'; // Gull Britannia: (sandquay); (the lead, O-21) Noss
+import { RECAST_1967 } from './was67'; // Gull Britannia: (was67)
 
 export type Pt = readonly [number, number];
 export type Ring = readonly Pt[];
@@ -375,6 +376,8 @@ export interface Building67 {
   d?: number;
   n: string | null;
   c: string | null;
+  /** (was67) Added after the town's numbers were settled: numbered after Sandquay's, so that none of theirs moves. */
+  late?: true;
   source: string;
   confidence: 'high' | 'medium' | 'low';
 }
@@ -820,6 +823,8 @@ export interface HousePart {
   base?: number;
   /** (the lead, O-22) Its storeys from its ground to its eaves, where they are not the town's 2.8 m. */
   floors?: number;
+  /** (was67) A shed or a store: no windows by rule (what it has is hung on it) and no chimney. */
+  shed?: true;
 }
 
 /**
@@ -1073,19 +1078,19 @@ export const KINGSWEAR_OLD_HOUSES: readonly { at: Pt; k: number; what: string; p
  * The parts a flat-topped Kingswear house is drawn as (KINGSWEAR_HOUSES), and a listed block of Dartmouth's
  * (TOWN_BLOCKS), each as a building of its own outline, base, eaves, ridge and roof; undefined for any other building.
  */
-export function kingswearParts(b: { r: readonly Pt[]; b: number; s?: string }): { r: Pt[]; b: number; s: 'h' | 'g'; d: number; e: number; t: number; f?: number }[] | undefined {
+export function kingswearParts(b: { r: readonly Pt[]; b: number; s?: string }): { r: Pt[]; b: number; s: 'h' | 'g'; d: number; e: number; t: number; f?: number; c?: string }[] | undefined {
   const old = b.s === 'g' ? KINGSWEAR_OLD_HOUSES.find((x) => inside(b.r, x.at[0], x.at[1])) : undefined; // (kingswear7)
   if (b.s !== 'f' && !old) return undefined;
   // handoff: (sandquay-o49) and two flat-topped outlines on the bank west of Sandquay Road (src/render/sandquay67/plan.ts
   // SANDQUAY_BLOCKS), drawn as the pitched ranges the sheet of about 1960 has there.
-  const fix = old ?? KINGSWEAR_HOUSES.find((x) => inside(b.r, x.at[0], x.at[1])) ?? TOWN_BLOCKS.find((x) => inside(b.r, x.at[0], x.at[1])) ?? SANDQUAY_BLOCKS.find((x) => inside(b.r, x.at[0], x.at[1])) ?? (inside(b.r, COLLEGE.at[0], COLLEGE.at[1]) ? COLLEGE : undefined);
+  const fix = old ?? KINGSWEAR_HOUSES.find((x) => inside(b.r, x.at[0], x.at[1])) ?? TOWN_BLOCKS.find((x) => inside(b.r, x.at[0], x.at[1])) ?? /* (was67) */ RECAST_1967.find((x) => inside(b.r, x.at[0], x.at[1])) ?? SANDQUAY_BLOCKS.find((x) => inside(b.r, x.at[0], x.at[1])) ?? (inside(b.r, COLLEGE.at[0], COLLEGE.at[1]) ? COLLEGE : undefined);
   if (!fix) return undefined;
   return fix.parts.map((p) => {
     const base = b.b + (p.base ?? 0);
     const e = base + p.eaves;
     const rise = Math.tan((p.pitch * Math.PI) / 180) * (p.w / 2);
     const d = ((Math.atan2(p.b[0] - p.a[0], p.b[1] - p.a[1]) * 180) / Math.PI + 360) % 360;
-    return { r: housePartRing(p), b: base, s: p.roof, d, e, t: e + rise, ...(p.floors ? { f: p.floors } : {}) };
+    return { r: housePartRing(p), b: base, s: p.roof, d, e, t: e + rise, ...(p.floors ? { f: p.floors } : {}), ...(p.shed ? { c: 'garage' } : {}) };
   });
 }
 

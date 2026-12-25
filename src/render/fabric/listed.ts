@@ -3,6 +3,7 @@ import { KIT_FACE, facingDir, type Extra, type Kit } from '../landmarks';
 import { Front } from '../landmarks67/front';
 import { BAY, baysFor } from './bays'; // Gull Britannia: (kingswear7)
 import { GARDEN_BRICK } from '../kingswearShore';
+import { farmPorch } from '../layout67/was67Kit'; // Gull Britannia: (was67)
 import { FINISH, FLAG, SLATE_WALL, STONE, TILE_ROOF, paintOf, slateRoof, type FacadeChoice } from './facade';
 
 /**
@@ -3522,6 +3523,21 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     note: "The back part of the house whose front is on Higher Street (drawn as a landmark): rendered brick of the late nineteenth century, built when Smith Street was widened. The street falls towards Lower Street, so the cellar opens on it here as a shop, with the house's three floors over it under the one roof that runs back from the front. The data had it a storey and a half high, five metres under the front's eaves. Heights are the front's own; the colour is an estimate.",
   },
   ...thirtiesTerraces(),
+  // ---- (was67) Outlines of today's data that were something else in June 1967, by the rows of
+  // docs/1967/buildings-record.md: drawn as the ranges of src/render/layout67/was67.ts. What hangs on them is in
+  // src/render/layout67/was67Kit.ts; what is read, inferred and guessed of each in docs/1967/was67.md.
+  {
+    k: 1909,
+    at: [-1182, 553],
+    name: 'Townstal Farmhouse',
+    entry: '1218157',
+    front: { finish: FINISH.roughcast, wall: WHITE },
+    side: { finish: FINISH.roughcast, wall: WHITE },
+    parts: true,
+    extras: (h, _ring, i) => (i === 0 ? farmPorch(h) : []),
+    note: 'A farmhouse on an L plan, two storeys of painted rubble under gabled slate, with a gabled stone porch. The data had one flat slab. Which side its front is on, and where the wing meets the range, are read from today\'s outline.',
+  },
+  // ---- (was67) end
 ];
 
 /**
