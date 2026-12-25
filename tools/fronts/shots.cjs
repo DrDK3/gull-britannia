@@ -43,10 +43,21 @@ const PRESETS = {
     window.S.run(90);
     const w0 = g.sceneWeather();
     g.view.setWeather(sun === 'eve' ? { ...w0, sunElevationDeg: 6, sunAzimuthDeg: 300, evening: 1 } : sun === 'night' ? { ...w0, sunElevationDeg: -9, sunAzimuthDeg: 325 } : w0);
-    const H = (window.H = { groups: [] });
-    g.view.scene.traverse((o) => { if (o.name === 'fronts-near') H.groups.push(o); });
-    // `old`: the near level away and the kits' surfaces as they were (uFronts, src/render/landmarks.ts).
-    H.use = (old) => { for (const o of H.groups) o.userData.away = old; g.view.dart.frontsAway?.(old); };
+    const H = (window.H = {});
+    // `old`: the near level away and the kits' surfaces plain.
+    // The surfaces' other side is a plain material on every kit's mesh: a little less than the kits had before, so the
+    // difference is never flattered.
+    H.kits = [];
+    g.view.scene.traverse((o) => { if (o.isMesh && !Array.isArray(o.material) && /^kit-faces/.test(String(o.material.customProgramCacheKey?.() ?? ''))) H.kits.push([o, o.material]); });
+    const plain = new Map();
+    H.plain = (m) => {
+      if (!plain.has(m)) {
+        const p = new m.constructor({ vertexColors: true, roughness: m.roughness, metalness: m.metalness, side: m.side });
+        plain.set(m, p);
+      }
+      return plain.get(m);
+    };
+    H.use = (old) => { for (const [o, m] of H.kits) o.material = old ? H.plain(m) : m; g.view.sun.prepareNow(g.view.scene); g.view.dart.frontsAway?.(old); };
     H.frame = () => {
       const gl = g.view.renderer.getContext();
       const t0 = performance.now();
@@ -125,6 +136,7 @@ const PRESETS = {
     line += ' near ' + await page.evaluate(() => JSON.stringify(window.__gull.game.view.dart.frontsNear?.drawn ?? null));
     if (process.env.TIME || process.env.SHIMMER || process.env.SAY) console.log(line);
   }
+  if (process.env.TIME) console.log('kit meshes', await page.evaluate(() => `${window.H.kits.length}, defines on the plain side: ${JSON.stringify(window.H.plain(window.H.kits[0][1]).defines ?? null)}`));
   if (sums.old) console.log(`mean ×${(sums.now / sums.old).toFixed(3)}`);
   await browser.close();
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -25,7 +25,7 @@ nothing to say.
 | --- | --- | --- | --- | --- | --- | --- |
 | York House | white paint; no slate panels | painted, plain | three equal gables | show timbering | two bays under two gables, slate-hung panels, No. 1 as its own house (R-1, 1197512, 1197585) | 1 |
 | No. 2 South Embankment | plain yellow | sashes by rule | gabled | black balconies | a flat roof, pargetting, bays through a balcony (R-2, 1197574) | 1 |
-| Nos 3 to 5 | one pink front three times | by rule | three equal gables | nothing: copies | No. 4 a room wide, four storeys (R-3, 1297054); the Raleigh of 1888 (R-4, 1197575) | 1 |
+| Nos 3 to 5 | one pink front three times | by rule | three equal gables | nothing: copies | No. 4 a room wide, four storeys (R-4, 1297054); the Raleigh of 1888 (R-3, 1197575) | 1 |
 | Guildhall | plain grey | two lights, black | good | the date gable, vents | three-light windows, buttresses, taller bay, balcony, four-light window, wall westward (R-48, 1218299) | 1 |
 | Cottage hospital (three ranges) | flat red paint | by rule; the bay black | a painted eaves board across each gable | the lead dome | stone bands and coped gables (the photographs) | 1 |
 | St Clement, St John, St Barnabas, Flavel, Foss Street | good (rubble) | tracery over flat black | good | towers, porches | St Barnabas's front wall and gate lamps (R-51) | 2 |
@@ -71,3 +71,33 @@ nothing to say.
 | Noss | flat red | by rule | sheet | the crane | - | 4 |
 
 Not in the table because other hands have them: the Royal Castle Hotel, the Butterwalk, the Pannier Market.
+
+## What was read, and what was guessed
+
+Read: the list entries as `docs/1967/buildings-record.md` and `docs/1967/listed-index.md` quote them. Guessed: every
+size, level and colour below, unless it says otherwise. No name or date on a stone is drawn; some are real people's.
+
+| Building | Read | Guessed |
+| --- | --- | --- |
+| York House, No. 1 the Quay | four windows wide, the outer bays forward under gables; narrow panels, cross-braced under the windows, toothed slates in grey and purple; brick and Bath stone below; No. 1 lower, flat, slated parapet | where one house ends (4 m from the west), the storeys' heights, the balconies' pattern |
+| No. 2 | three storeys, a flat roof, balconies on both upper floors, a shop with its door in the middle | the pargetting's pattern; today's yellow kept on the plaster (D340) |
+| No. 3 | no entry | all of it: today's pink with its own gable |
+| No. 4 | four storeys, one gable, a crested ridge, balconies right across, red brick and stone below | the framing |
+| No. 5, the Raleigh | 1888 to 1889, three storeys and attics, two gabled bays over canted bays, bargeboards with iron finials, a star-shaped stack, a stone doorway at each end | the recess between the bays; pink on the plaster (D340) |
+| The Guildhall | limestone rubble, Bath stone, two buttresses a side, a taller bay to the left, two pairs of windows, a Tudor doorway, a balcony, a four-light window, a wall with a doorway to the west | the windows' places (D335), the taller bay's height, the wall's length |
+| Cottage hospital | nothing: it has no entry | bands, quoins and copings are the photographs' as the older notes describe them |
+| The conduits | each one's kind (hoops, a hatch, a round head, an iron gate, battlements) | each one's place, to 4 m (D331), and size |
+| St Barnabas's wall | low, coped, limestone; piers with gabled caps; two iron lamp standards | its line, and 0.9 m |
+| The Dolphin | green glazed tile, panelled pilasters, triglyphs, a fluted corner column, a band of scalloped slates | their number and proportions |
+| The Market Inn | a very large lantern on a scrolled bracket, right corner, second floor | 0.9 m high |
+| Speedwell's arch | pointed, red sandstone, about 1365, beside No. 6 | that k 3045 has it (D332), the doors in it |
+| St Petrox's doorway | blocked, a Tudor head, the tower's north side | its size |
+| The clinic | that the shed was one | what it looked like (D334) |
+| Both castles, the College, Noss, the tearooms, the torpedo battery | what each is built of | the stones' size and tint |
+
+## What was done, by rank
+
+Every line of the table has its glass and its stuffs. Rank 1 is rebuilt whole. Rank 2 and 3 have, besides, mouldings, bars
+and doors in the near level, but for these, which have the surfaces only: the College, Kingswear Castle, the torpedo battery,
+the castle's towers, Noss, Sandquay's sheds, Kingswear Square's two houses (their brick arches are not built).
+Not done: the Floating Bridge Inn (its line is `listed.ts`'s; proposed in `reports/agents/fronts.md`) and the east kiln (R-53).
