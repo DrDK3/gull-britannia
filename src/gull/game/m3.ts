@@ -142,6 +142,14 @@ export const LAST_WORDS_3 = { cap: 23, flying: 15.5, read: 8 } as const;
  * Lt Voronova's head. The nest does not take a tin nobody has looked in.
  */
 export const M3_FIRST = { listS: 45, layers: 3, layerS: 7, wallWatchS: 38, netM: 13, netS: 3, round: { e: -281, n: 420, h: 10 }, river: { e: -257, n: 388, h: 5 } } as const;
+/**
+ * (O-100) Where the opened tin is put down on the ledge (m from `M3.ledge`, the perch): the stone south of the perch,
+ * or, with the gull standing there (within `TIN_CLEAR_M`), the river corner north of it. Both are clear of the wrack
+ * (`LEDGE_WRACK`, props.ts) and on the open part of the step, which the wall leaves about 0.95 m of.
+ */
+export const TIN_SPOTS: ReadonlyArray<{ e: number; n: number }> = [{ e: 0.02, n: -0.38 }, { e: 0.35, n: 0.25 }];
+export const TIN_CLEAR_M = 0.3;
+
 /** (walkout) The screen's way home with the tin (Mission3.homeKey). */
 export type HomeKey = 'homeOff' | 'homeLow' | 'homeSeen' | 'homeWait' | 'homeGo' | 'homeGoAir' | 'homeRefused';
 
@@ -992,6 +1000,19 @@ export class Mission3 extends Mission {
   private listT = 0;
   /** Off for the Dorothy May on "go": it goes on, whatever the glass does next. */
   private boatGoing = false;
+
+  /**
+   * (O-100) The tin open on the ledge: how many of its layers are out (1 to `M3_FIRST.layers`), and where it has been
+   * put down with them beside it: on the bare stone clear of the wrack, its front to the river. Nothing while it is
+   * shut or in the air. Drawing reads it; the tin is the gull's all the while.
+   */
+  tinOpen(): { layers: number; pos: V3; yaw: number } | undefined {
+    if (!this.needsCount() || this.beak !== this.tin || !this.layersSeen || !this.onLedge()) return undefined;
+    const top = this.ledgePerch().pos.h;
+    const g = this.gull.pos;
+    const at = TIN_SPOTS.find((s) => Math.hypot(g.e - (M3.ledge.e + s.e), g.n - (M3.ledge.n + s.n)) > TIN_CLEAR_M) ?? TIN_SPOTS[0]!;
+    return { layers: this.layersSeen, pos: v3(M3.ledge.e + at.e, M3.ledge.n + at.n, top), yaw: -Math.PI / 2 };
+  }
 
   /** The first sitting's tin has not been looked in yet. */
   needsCount(): boolean {
