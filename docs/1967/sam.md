@@ -2,13 +2,15 @@
 
 The owner, 15 December 2026: "Install historically accurate Russian surface to air missile batteries in strategic
 locations." What the Soviet air defence forces fielded in June 1967, how they laid it out, and what the game draws.
-The plan is `src/gull/game/battery.ts`; the drawing `src/render/battery/index.ts`; the test `tests/gull/battery.test.ts`.
+The plan is `src/gull/game/battery.ts`; the drawing `src/render/battery/` (redrawn piece by piece on 25 December, O-102:
+"The drawing" below); the tests `tests/gull/battery.test.ts` and `tests/gull/batteryLook.test.ts`.
 
 Confidence: **E** is read in a source of about the date or in a reference that cites one; **A** is inferred or from
 memory of published figures and photographs, not checked here. The sources read were the English Wikipedia's articles
 "S-75 Dvina" and "S-125 Neva/Pechora" (read 15 December 2026). Five more articles (the P-12 and P-15 radars, the 2K11,
 the 2K12 and the ZSU-23-4) were asked for once and refused by the site's rate limit; they were not asked for again, and
-what this page says of them is from memory (**A**).
+what this page says of them is from memory (**A**). (On 25 December the P-15's, the P-12's, the S-75's and the S-125's were
+read; what they added is in "The drawing". Nobody has read an article on the SNR-125, the launchers or the vehicles.)
 
 ## What was in service in June 1967
 
@@ -46,7 +48,7 @@ What is drawn, and how sure:
 | The flower track: a ring about the middle and a loop out to each revetment's mouth, the way in from the gate | gravel, 3.5 m wide | E for the pattern; A for the sizes |
 | The fire-control radar's antenna cabin with its aerials on a turntable | cabin 2.7 × 6.2 × 3.3 m; a horizontal trough 4.8 m wide, a vertical 4.4 m tall, the command dish and two narrow-beam dishes | E for the arrangement; A for the sizes |
 | Three control and equipment cabins, two generators | trailers 2.5 × 7 × 3.3 m; generators 2.3 × 5.4 × 2.7 m | A |
-| The P-12 early-warning radar: a van with a mast and an array of Yagi aerials | mast to 9.5 m; an array of 6 × 3 Yagis, 8.4 m wide | E that it is the P-12; A for its look and size |
+| The P-12 early-warning radar: a van with a mast and an array of Yagi aerials | mast to 9.5 m; twelve Yagis, six over six, 8.4 m wide (it was three rows of six until 25 December) | E that it is the P-12, and for the twelve in two sets of six, one above the other (Wikipedia, "P-12 radar"); A for its size and the lattice mast |
 | Two transloaders with a missile each, near the middle; the lorry that draws them and a box body (the motors' `zil6` and `zilbox`, `GARRISON_MOTORS`) | trailers 11 m long, unhitched on their landing legs | E for the transloaders near the middle; A for the rest |
 | The cables from the middle to each launcher, along the ground | drawing | A |
 | A wire round it all, concrete posts, three strands, a gate with a pole barrier, the board | 74 m from the middle | A |
@@ -82,7 +84,7 @@ Embankment's footway on the east are 14 and 13 m from its wire.
 
 The owner, 16 December 2026: "Please enable random testing of SAM missiles against gulls." The driver is
 `src/gull/game/samPractice.ts`, the mission's part `src/gull/game/samPlay.ts`, the drawing
-`src/gull/view/samView.ts` and `buildPracticeLauncher` in `src/render/battery/index.ts`; the test is
+`src/gull/view/samView.ts` and `buildLaunchers` in `src/render/battery/launcher.ts`; the test is
 `tests/gull/samPractice.test.ts`. The English Wikipedia's "S-75 Dvina" was read once more for this section
 (16 December 2026); nothing else was.
 
@@ -173,11 +175,33 @@ more than 250 m from either site, at 84 m.
 Open, for the owner: D154 (how often a waking is a practice, and the gap), D155 (which files wake and fire), D156
 (only the practice launcher fires): `reports/backlog.md`.
 
+## The drawing (agent sams, O-102)
+
+The owner, 25 December 2026: "please improve graphic fidelity of SAM sights". Every piece is drawn again where it
+stood; no figure of the plan changed, so nothing solid did. Read for it, once each: the English Wikipedia's "S-75
+Dvina", "P-15 radar", "P-12 radar" and "S-125 Neva/Pechora" (nothing copied). Everything else is from memory (A).
+
+| Piece | What it has now | Confidence |
+| --- | --- | --- |
+| V-750 | an ogive nose behind a probe, the fuze's dark bands, four strip aerials between the nose fins and the wings, cable ducts, the control fins at the sustainer's very rear, a conical joint, the booster with small control surfaces in its fins' trailing edges and an open nozzle | E for the fins' four sets, the control surfaces in the booster's fins and the strip aerials' place (the article's "Missile"); A for every size, and for the probe |
+| V-600 | moving fins at the nose, wings with ailerons, broad booster fins | A |
+| The SM-63's and the 5P71's works | base with hatches and tread, I-section outriggers on screw jacks, ring, cheeks on a trunnion, traversing gear, oil tank, hand wheel, a beam with lightening holes, its rail, shoes and stop, a ram of a barrel and a bright rod; behind the SM-63 a small blast plate that turns with it | A |
+| SNR-75 | seen from the front: the command dish at the left, the lying trough over the cabin, the narrow-beam dishes above and before it, the standing trough at the right (they were the other way about until 25 December) | E for which is on which side and for the two dishes (the S-75 article); A for ribs, stays and scanner boxes |
+| P-15 | two open-frame elliptical reflectors, one over the other, a horn on a boom to each | E ("P-15 radar": two such aerials, each with its own feed); A for sizes and the bars' number |
+| SNR-125 | a deep dish, two troughs as the strokes of a V, the command aerial over them, a camera | E for the parts; A for the look |
+| Cabins, vans, generators, trailers | two-axle trailers on legs and chocks, doors with steps, ladders, louvres, cable panels, a radiator, drums | A |
+| Markings | an invented number on each booster (3067, 6112) and nothing else; no unit's mark | the game's |
+| Ground | banks worn at the mouth, sandbags in bond, ruts, cables under boards, duckboards, a fire point, a net on poles over two of the hill's cabins, the wire with cranked posts and a coil, a counterweighted pole, a striped sentry's box | A |
+
+The bank has a step half way up it because the solid under it is two boxes, and a gull must stand where it looks to
+stand (0.15 m, held by the test). The net, the wire, the drums, the sentry's box and the fire point are drawing only.
+
 ## Paint
 
 Garrison green (`GARRISON_GREEN`) on every vehicle, cabin and launcher, as the garrison's motors are: no number and no
-emblem, since the brief asks for none beyond what the game already paints. The missiles are a pale grey with dark
-noses and the booster's joint dark (A: photographs of the period show them light). Everything is matt.
+emblem on them (the missiles carry an invented stock number: "The drawing"). The missiles are a pale grey with dark
+noses and the booster's joint dark (A: photographs of the period show them light). Everything is matt but
+glass, a ram's rod and the samovar.
 
 ## Words
 

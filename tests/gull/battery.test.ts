@@ -217,15 +217,21 @@ describe('the missile batteries', () => {
     expect(RUSSIAN['ЗАПРЕТНАЯ ЗОНА']).toBeDefined();
   }, 300_000);
 
-  it('draws each site near and far within its budget, nothing hanging below the ground it stands on', () => {
+  it('draws each site near, in the middle and far within its budget', () => {
+    // (sams; O-102) What is built (25 Dec 2026) and a tenth over it, by level: near on the higher presets, near on the
+    // low one, the middle, the far. The brief's own limits are 140,000 and 90,000 near, a third of that on the low
+    // preset, and a middle of at most a fifth of the near.
+    const caps = { s75: { high: 151_000, low: 51_500, mid: 17_000, far: 1_000 }, s125: { high: 98_500, low: 32_500, mid: 10_700, far: 500 } } as const;
     for (const low of [false, true]) {
       for (const m of batteryMeshes({ ground, low })) {
-        const n = (x: { geometry: { getAttribute(a: string): { count: number } } }) => x.geometry.getAttribute('position').count / 3;
-        const [near, fine, far] = [n(m.near), n(m.fine), n(m.far)];
-        // The hill: about 15,700 triangles near (15 Dec 2026), the park about 10,100; far, a twentieth.
-        expect(near + fine, `${m.site} ${low ? 'low' : 'high'}`).toBeLessThan(m.site === 's75' ? 20_000 : 13_000);
-        expect(far, m.site).toBeLessThan(m.site === 's75' ? 1_500 : 800);
-        for (const mesh of [m.near, m.fine, m.far]) for (const v of mesh.geometry.getAttribute('position').array as Float32Array) expect(Number.isFinite(v)).toBe(true);
+        const cap = caps[m.site.id];
+        const near = m.stats.near + m.stats.fine;
+        const where = `${m.site.id} ${low ? 'low' : 'high'}`;
+        expect(near, where).toBeLessThan(low ? cap.low : cap.high);
+        expect(near, where).toBeLessThanOrEqual((m.site.id === 's75' ? 140_000 : 90_000) / (low ? 3 : 1));
+        expect(m.stats.mid, where).toBeLessThan(cap.mid);
+        expect(m.stats.far, where).toBeLessThan(cap.far);
+        for (const mesh of [m.near, m.fine, m.mid, m.far]) for (const v of mesh.geometry.getAttribute('position').array as Float32Array) expect(Number.isFinite(v)).toBe(true);
       }
     }
   });

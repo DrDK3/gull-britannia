@@ -26,7 +26,10 @@ const M1_SECOND: SecondSitting = {
     { id: 'deliver', text: 'Deliver both papers to the lobster pot on the Dorothy May' },
   ],
   toasts: {
-    planWait: 'The table is being watched. Wait for both backs, or give them a noise to go to.',
+    // (the lead, C-19) The noise is named while one is still to be had (Mission1.waitKey).
+    planWaitPasty: 'The table is being watched. Wait for both backs, or take the pasty off Mrs Pascoe’s sill: they come to her shout.',
+    planWaitCarbon: 'The table is being watched. Wait for both backs, or take the carbon from beside the courier: they come to his shout.',
+    planWait: 'The table is being watched. Wait for both backs.',
     planSeen: 'One of them is watching you, not the table. Wait until he looks away.',
     // Not on a perch: where to wait (the marker goes there: Mission1.dispatchMark).
     planUp: 'They are looking this way. {flap} off, and {land} at the marker: the gutter, above the table.',
