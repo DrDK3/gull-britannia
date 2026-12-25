@@ -2240,6 +2240,7 @@ export function placePeople(o: Pick<StreetLifeOptions, 'standing' | 'queues' | '
     const rng = placeRng(base, 2, q.e, q.n);
     const k = 6 + Math.floor(rng.next() * 7);
     const facing = Math.atan2(q.de, q.dn);
+    const first = people.length;
     for (let i = 0, row = 0; i < k; i++) {
       const pair = rng.next() < 0.3;
       for (const side of pair ? [-0.32, 0.32] : [0]) {
@@ -2254,8 +2255,50 @@ export function placePeople(o: Pick<StreetLifeOptions, 'standing' | 'queues' | '
       }
       row++;
     }
+    if (Math.hypot(q.e - LOOSE_QUEUE.e, q.n - LOOSE_QUEUE.n) < LOOSE_QUEUE.r) loosenQueue(people, first, q, placeRng(base, 12, q.e, q.n));
   }
   return { people, benches, activities };
+}
+
+/** Gull Britannia: (ground11, C-18) the queue in Kingswear's Square, whose head is within this of the landing. */
+export const LOOSE_QUEUE = { e: 19, n: 40, r: 8 } as const;
+
+/**
+ * Gull Britannia: (ground11, C-18) sixteen people a stride apart, square behind one another, stood as a rank on parade.
+ * They keep their order and the queue its length; the gaps between them close up and open out, the line wanders a
+ * little, and here and there one has turned to the one behind to talk or looks away. On the queue's own second stream,
+ * so nobody of any other place is touched (tests/gull/streams.test.ts).
+ */
+function loosenQueue(people: Placed[], first: number, q: { de: number; dn: number }, rng: { next(): number }): void {
+  const line = people.slice(first);
+  if (line.length < 3) return;
+  const facing = Math.atan2(q.de, q.dn);
+  const along = line.map((p) => -((p.e - line[0]!.e) * q.de + (p.n - line[0]!.n) * q.dn));
+  const order = line.map((_, i) => i).sort((a, b) => along[a]! - along[b]!);
+  const gaps = order.slice(1).map((i, k) => Math.max(0.12, along[i]! - along[order[k]!]!) * (0.62 + 1.1 * rng.next() ** 1.6));
+  const total = along[order[order.length - 1]!]! - along[order[0]!]!;
+  const scale = total / gaps.reduce((a, b) => a + b, 0);
+  const wander = rng.next() * Math.PI * 2;
+  let at = along[order[0]!]!;
+  let turned = -9;
+  order.forEach((i, k) => {
+    if (k > 0) at += gaps[k - 1]! * scale;
+    const p = line[i]!;
+    const side = 0.24 * Math.sin(at * 0.9 + wander) + 0.3 * (rng.next() - 0.5);
+    const moved = at - along[i]!;
+    p.e += -q.de * moved - q.dn * side;
+    p.n += -q.dn * moved + q.de * side;
+    const r = rng.next();
+    const how = rng.next();
+    if (r < 0.32 && k - turned > 2 && k + 1 < order.length) {
+      // Half round to the one behind, who is talking back.
+      p.facing = facing + Math.PI * (0.72 + 0.3 * how) * (how < 0.5 ? 1 : -1);
+      p.act = ACT.chat;
+      line[order[k + 1]!]!.act = ACT.chat;
+      turned = k;
+    } else if (r > 0.8) p.facing = facing + (how < 0.5 ? -1 : 1) * (0.7 + 0.7 * how);
+    else p.facing = facing + 0.6 * (how - 0.5);
+  });
 }
 
 /**
