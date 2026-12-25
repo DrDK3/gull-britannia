@@ -540,6 +540,10 @@ body,
     white-space: nowrap;
   }
 
+  .gb-menu-files:has(> .gb-again ~ .gb-again ~ .gb-again ~ .gb-again) .gb-best {
+    margin-left: 0.7em;
+  }
+
   /* "The campaign is complete" under the lesser buttons, where there is room, not above the files, where there is none. */
   .gb-menu-cols > .gb-complete {
     grid-column: 2;
