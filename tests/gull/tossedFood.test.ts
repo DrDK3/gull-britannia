@@ -22,7 +22,7 @@ const showing = (o: THREE.Object3D): THREE.Object3D[] => o.children.filter((c) =
 
 describe('O-105: food a townsperson tosses can be seen', () => {
   it('lies scattered, each thing its real size, and is one thing in the bill', () => {
-    const shop = new PropShop();
+    const shop = new PropShop([]);
     for (const kind of ['chip', 'crust', 'biscuit'] as const) {
       const one = buildItem(kind, shop);
       const tossed = buildItem(kind, shop, true);
@@ -96,6 +96,14 @@ describe('O-105: food a townsperson tosses can be seen', () => {
     expect(glints().length).toBe(1);
     expect(glints()[0]!.visible).toBe(true);
     expect(glints()[0]!.position.y).toBeGreaterThan(obj.position.y + 0.15);
+    // Its glint holds its size to the eye further than the food does, and a soft shade lies under it, as large as it.
+    expect(glints()[0]!.scale.x).toBeCloseTo(seenScale(far, SEEN.glint), 6);
+    expect(glints()[0]!.scale.x).toBeGreaterThanOrEqual(obj.scale.x);
+    const shade = view.group.children.find((o) => o.name === 'shade:chip')!;
+    expect(shade.visible).toBe(true);
+    expect(shade.scale.x).toBe(obj.scale.x);
+    expect(shade.position.y).toBeGreaterThan(obj.position.y);
+    expect(shade.position.y).toBeLessThan(obj.position.y + 0.02);
 
     // The gull stands over it: its own size, and the glint is out.
     m.gull.spawn({ e: at.e, n: at.n - 0.6, h: at.h }, 0, 0);
@@ -109,9 +117,11 @@ describe('O-105: food a townsperson tosses can be seen', () => {
     view.sync(1 / 60, camera, 1, { pos: toScene(at.e, at.n, at.h + 0.3), yaw: 0 });
     expect(showing(obj).map((c) => c.name)).toEqual(['held']);
     expect(obj.scale.x).toBeCloseTo(chip.heldScale, 6);
+    expect(shade.visible).toBe(false);
     chip.state = ItemState.Consumed;
     view.sync(1 / 60, camera);
     expect(obj.visible).toBe(false);
     expect(glints()[0]!.visible).toBe(false);
+    expect(shade.visible).toBe(false);
   });
 });

@@ -673,10 +673,11 @@ const TOSSED: Partial<Record<Kind, (m: Mesher) => void>> = {
  * How much larger than life a tossed thing is drawn `d` metres from the eye: its own size within `SEEN.near`, then
  * growing with the distance, so that to the eye it is no smaller for being further off, up to `SEEN.most` times. A
  * crust tossed from across a pavement is a few pixels at its real size; the gull's own eye would have found it.
+ * Its glint keeps its size to the eye for twice as far (`SEEN.glint`): it is what is seen from the air.
  */
-export const SEEN = { near: 3.5, most: 3 } as const;
-export function seenScale(d: number): number {
-  return Math.min(SEEN.most, Math.max(1, d / SEEN.near));
+export const SEEN = { near: 3.5, most: 4, glint: 7 } as const;
+export function seenScale(d: number, most: number = SEEN.most): number {
+  return Math.min(most, Math.max(1, d / SEEN.near));
 }
 
 const BUILD: Partial<Record<Kind, (m: Mesher, held: boolean) => void>> = { chip: (m) => chip(m), pasty, bun, crust, fishhead, worm, crab, sandwich, potato, biscuit, chips, dispatch, document, dossier, annex, carbon, warrant, paper, sandal, tin, lid, wheel, film, salmon, loaf, sausages, glass, knight, cone };
