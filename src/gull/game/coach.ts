@@ -334,7 +334,8 @@ export const LESSONS: Record<string, Lesson[]> = {
       id: 'tag',
       optional: true,
       // handoff: (payoffs) not while the gull is at the banner's clove hitch, whose own prompt would be hidden by this.
-      when: (m) => m.objectiveState('scout') === 'active' && guardInSight(m, 'voronova', 170) && !(m as { nearHitch?: () => boolean }).nearHitch?.(),
+      // handoff: (sitting2) in the second sitting it is a sentry who is wanted, and the file's own prompt says so.
+      when: (m) => m.sitting !== 2 && m.objectiveState('scout') === 'active' && guardInSight(m, 'voronova', 170) && !(m as { nearHitch?: () => boolean }).nearHitch?.(),
       text: 'Keep {scout} on Lt Voronova until she is tagged.',
       done: (m) => m.objectiveState('scout') === 'done',
     },

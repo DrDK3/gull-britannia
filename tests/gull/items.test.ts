@@ -18,6 +18,8 @@ const BOX: Record<ItemKind, readonly [number, number, number]> = {
   chips: [0.117, 0.098, 0.08], dossier: [0.126, 0.161, 0.035], carbon: [0.105, 0.148, 0.008],
   // (enrich3) What the additions of 1967 have.
   salmon: [0.225, 0.078, 0.068], loaf: [0.14, 0.071, 0.122], sausages: [0.135, 0.1, 0.052], glass: [0.038, 0.038, 0.13], knight: [0.022, 0.019, 0.07], cone: [0.092, 0.034, 0.065],
+  // (sitting2) File 2's second sitting: the garrison's one pair.
+  binoculars: [0.089, 0.078, 0.054],
 };
 const KINDS = Object.keys(ITEM_KINDS) as ItemKind[];
 const shop = new PropShop([]);
