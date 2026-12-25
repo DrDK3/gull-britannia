@@ -51,8 +51,13 @@ Shimmer (the eye moved 0.1 m, share of pixels that change by more than 24): Foss
 Mean brightness of nine views: from 1.7 per cent darker (Foss Street) to 0.7 per cent brighter.
 
 
+**Not measured:** the load time, before or after, and `tools/budget.cjs`'s own table: both waited for the browser until the job ran
+out of time. The `budget` suite passed on CI with no cap raised. The walls' plan reads the ground along each wall once
+more as the town is built, so the load is worth a measurement.
+
 ## Checks
 
+- CI on 1e52240 (merged with `lead/b10` at 1e3683c): success, every browser suite and all unit tests.
 - `npm run typecheck`, ESLint on what was touched, `npm run build`: exit 0.
 - `tests/fabric/`, all 17 files, each alone: passed, before the last shader edit; `facadeAudit`, `housesSame`, `roofs` and
   `wallPlan` again after it.
