@@ -77,6 +77,28 @@ const { check, finish } = tally();
   });
   check('the title screen says the campaign is complete', await shown('[data-campaign-complete]'));
 
+  // (review 11, C-8) The last carbon: the one sheet that gathers the whole, opened from that line. It lists the work,
+  // says a file is still to be found, passes the scan, and closes back to the title with the focus on its button.
+  await clickNow(page, 'The last carbon');
+  check('the last carbon opens from the title', await shown('[data-last-carbon]'));
+  const carbon = await page.evaluate(() => {
+    const el = document.querySelector('[data-last-carbon]');
+    return {
+      files: [...el.querySelectorAll('[data-carbon="work"] [data-file]')].map((d) => d.getAttribute('data-file')),
+      people: el.querySelectorAll('[data-carbon="persons"] dt').length,
+      drawer: [...el.querySelectorAll('[data-carbon="drawer"] li')].map((li) => li.textContent),
+      focus: document.activeElement?.textContent ?? '',
+    };
+  });
+  check('the last carbon lists File 6 among the work done', carbon.files.includes('m6') && carbon.files.length >= 6, carbon.files.join(' '));
+  check('the last carbon names the people the last file leaves', carbon.people >= 6, `${carbon.people}`);
+  check('the last carbon says a file was never issued, and where it is kept', carbon.drawer.some((l) => /never issued/.test(l) && /castle/.test(l)), carbon.drawer.join(' | ').slice(0, 300));
+  check('the last carbon puts the focus on its way out', /Put it back/.test(carbon.focus), carbon.focus);
+  await scan('the last carbon');
+  await clickNow(page, 'Put it back in the drawer');
+  check('closing the last carbon is the title again', await shown('[data-campaign-complete]'));
+  check('and the focus is back on the button that opened it', await waitFor(page, () => /The last carbon/.test(document.activeElement?.textContent ?? ''), null, 15000));
+
   check('no page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
   await browser.close();
   process.exit(finish());
