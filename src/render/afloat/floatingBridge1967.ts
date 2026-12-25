@@ -69,7 +69,7 @@ function deck(kit: Kit): void {
     const z = (k: number) => -L + 0.02 + ((2 * L - 0.04) * k) / n;
     flat(-x1 + (2 * x1 * j) / m, -x1 + (2 * x1 * (j + 1)) / m, z(i), z(i + 1), 0.01, shade(STEEL, 0.9 + 0.2 * tone(i, j)));
   }
-  for (const x of [-2.0, 0.4, 2.8]) for (const d of [-0.72, 0.72]) for (let i = 0; i < 6; i++) flat(x + d - 0.19, x + d + 0.19, -L + 0.3 + i * 6.9, -L + 0.3 + (i + 1) * 6.9, 0.016, shade(0x5b5a55, 0.94 + 0.14 * tone(i, x + d)));
+  for (const x of [-2.0, 0.4, 2.8]) for (const d of [-0.72, 0.72]) for (let i = 0; i < 6; i++) flat(x + d - 0.16, x + d + 0.16, -L + 0.3 + i * 6.9, -L + 0.3 + (i + 1) * 6.9, 0.016, shade(STEEL, 0.8 + 0.1 * tone(i, x + d))); // the lead: wear, a shade under the plate (darker, they read as painted lanes)
   for (const s of [-1, 1]) {
     for (let k = 0; k < 4; k++) for (let i = 0; i < 6; i++) {
       const [a, b] = [B - 1.3 + k * 0.295, B - 1.3 + (k + 1) * 0.295];
