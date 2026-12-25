@@ -37,9 +37,11 @@ describe('the houses stand as they were baked', () => {
     // vertices of the walls and 737 of the details, all within that church (reports/agents/ground11.md); a bake.
     // (fronts, R-1 to R-4) York House, No. 1 the Quay and Nos 2 to 5 South Embankment as their entries have them, and
     // (R-48) the Guildhall's bay, buttresses, steps and balcony: nothing else moved.
+    // (storeys, O-104) the old streets' ordinary houses have their street's storeys (src/render/fabric/streets67.ts): walls,
+    // roofs and stacks go up with them, and Duke Street's three fronts of the 1950s have flat roofs; a bake.
     expect(got).toEqual({
-      buildings: { vertices: 312993, sha: '738a66b329393831' },
-      stacks: { vertices: 1390668, sha: '10cda88347b285d5' },
+      buildings: { vertices: 313485, sha: '0c2011a2430ac17c' },
+      stacks: { vertices: 1389066, sha: '0bb194305aae2e29' },
       details: { vertices: 331764, sha: '709f2b88005f0127' },
     });
   });

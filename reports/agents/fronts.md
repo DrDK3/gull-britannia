@@ -103,11 +103,12 @@ Moving 0.1 m sideways, the share of pixels that change by more than 24: level wi
 from a front (York House 25 against 16 per cent, the Guildhall 18 against 15): more edges, not a pattern that crawls.
 
 The frame times, the caps' table and the pictures (but for the South Embankment's near ones) were taken before the last merge of
-`lead/b10` (bc7b46d, the `was67` buildings) and before two late mends: a near square is now made when the camera comes to it, and the
+`lead/b10` (bc7b46d and 280a60b: `was67` and `storeys`) and before two late mends: a near square is now made when the camera comes to it, and the
 band the range ends in is 0.8 m on Smooth, not 4. The frame was not timed again after them. At the title the lower preset now makes
 1,577 geometries (cap 1,726), 7.67 M vertices (cap 7.73 M: little room is left) and 55 programs (cap 56).
 The near row on the South Embankment also showed No. 3's panes pink, its glass being in the plane of its plaster, and a timber at
-York House through a side light: both mended, and `fronts.test.ts` now looks at every pane of the landmarks for the same. The solid figures in `housesSame` are the two pieces of work added together to the vertex.
+York House through a side light: both mended, and `fronts.test.ts` now looks at every pane of the landmarks for the same. The solid figures in `housesSame` are the three pieces of work added
+together to the vertex.
 
 ## Tests
 

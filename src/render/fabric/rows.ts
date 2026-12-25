@@ -34,6 +34,8 @@ interface Front {
   datum: number;
   storey: number;
   ground: number;
+  /** Gull Britannia: (storeys) the house it is of (`agreeFloors`). */
+  of?: Floors;
 }
 
 export interface RowEdge {
@@ -120,12 +122,30 @@ export class Rows {
     return { datum, storey };
   }
 
+  /** Gull Britannia: (storeys) the houses whose fronts a house's own go straight on from, each with the ground's step to its own. */
+  touching(h: Floors): { of: Floors; step: number; weight: number }[] {
+    const cosT = Math.cos((TURN_DEG * Math.PI) / 180);
+    const out: { of: Floors; step: number; weight: number }[] = [];
+    for (const e of h.edges) {
+      const len = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]);
+      if (len < 1.5) continue;
+      for (const p of [e.a, e.b]) {
+        for (const f of this.near(p)) {
+          if (!f.of || f.of === h || (f.ue * (e.b[0] - e.a[0]) + f.un * (e.b[1] - e.a[1])) / len < cosT) continue;
+          if (Math.hypot(f.b[0] - e.a[0], f.b[1] - e.a[1]) >= TOUCH_M && Math.hypot(f.a[0] - e.b[0], f.a[1] - e.b[1]) >= TOUCH_M) continue;
+          out.push({ of: f.of, step: e.ground - f.ground, weight: f.of.weight * (e.main ? 3 : 1) });
+        }
+      }
+    }
+    return out;
+  }
+
   /** Keep a building's windowed fronts for its neighbours to line up with. */
-  add(edges: readonly RowEdge[], datum: number, storey: number): void {
+  add(edges: readonly RowEdge[], datum: number, storey: number, of?: Floors): void {
     for (const e of edges) {
       const len = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]);
       if (len < 1.5) continue;
-      const f: Front = { a: e.a, b: e.b, ue: (e.b[0] - e.a[0]) / len, un: (e.b[1] - e.a[1]) / len, len, datum, storey, ground: e.ground };
+      const f: Front = { a: e.a, b: e.b, ue: (e.b[0] - e.a[0]) / len, un: (e.b[1] - e.a[1]) / len, len, datum, storey, ground: e.ground, ...(of ? { of } : {}) };
       for (const p of [e.a, e.b]) {
         const k = Rows.key(p[0], p[1]);
         const l = this.grid.get(k);
@@ -134,5 +154,58 @@ export class Rows {
         } else this.grid.set(k, [f]);
       }
     }
+  }
+}
+
+/** Gull Britannia: (storeys) a house as `agreeFloors` takes it. */
+export interface Floors {
+  edges: readonly RowEdge[];
+  /** Its floors: its own to begin with, and then those agreed. */
+  datum: number;
+  storey: number;
+  /** Its storeys, if its height is the builder's to give (src/render/fabric/streets67.ts); else its floors stay as they are. */
+  raised?: number;
+  /** How much it matters to meet its floors. */
+  weight: number;
+}
+
+/** A raised house's ground floor is at most this from its own (m): a step or so either way from its pavement and no more. */
+export const MAX_RAISED_SHIFT = 0.6;
+/** What it costs to let a floor down below the house's own pavement, where a neighbour out of line costs one: the front's door may go with it. */
+const LET_DOWN_COST = 1.5;
+
+/**
+ * Gull Britannia: (storeys) the floors of the houses whose heights are the builder's to give, agreed with their neighbours'
+ * before any house is built, whichever of two has the lower number. Each in turn takes, of its own floors, each
+ * neighbour's and those half way between two of these, the ones that meet the most neighbours'; and so four times round.
+ */
+export function agreeFloors(houses: readonly Floors[]): void {
+  const rows = new Rows();
+  for (const h of houses) rows.add(h.edges, h.datum, h.storey, h);
+  const raised = houses.filter((h) => h.raised).map((h) => ({ h, own: { datum: h.datum, storey: h.storey }, by: rows.touching(h) }));
+  for (let round = 0; round < 4; round++) for (const { h, own, by } of raised) {
+    // (Counted from the neighbour's floor nearest its own ground floor: beside a house let down the hill, an upper one.)
+    const lines = [own, ...by.map((x) => ({ datum: x.of.datum + x.step + Math.round((own.datum - x.of.datum - x.step) / x.of.storey) * x.of.storey, storey: x.of.storey }))];
+    const tries = [...lines];
+    for (let i = 0; i < lines.length; i++) for (let j = 0; j < i; j++) tries.push({ datum: (lines[i]!.datum + lines[j]!.datum) / 2, storey: (lines[i]!.storey + lines[j]!.storey) / 2 });
+    // Each of them again from its own pavement: a door stands on the ground only if the floor is not let down below it.
+    for (const t of [...tries]) if (t.datum < own.datum) tries.push({ datum: own.datum, storey: t.storey });
+    let least = Infinity;
+    let best = own;
+    for (const t of tries) {
+      if (Math.abs(t.datum - own.datum) > MAX_RAISED_SHIFT || Math.abs(t.storey - own.storey) > MAX_STOREY_FIX) continue;
+      let cost = 0.05 * Math.abs(t.datum - own.datum) + 0.05 * Math.abs(t.storey - own.storey) + (t.datum < own.datum - 0.001 ? LET_DOWN_COST : 0);
+      for (const x of by) {
+        let off = 0;
+        for (let k = 1; k < h.raised!; k++) {
+          const y = t.datum + k * t.storey - x.of.datum - x.step;
+          off = Math.max(off, Math.abs(y - Math.round(y / x.of.storey) * x.of.storey));
+        }
+        cost += x.weight * (off > ROW_SLACK ? 1 + off : 0.2 * off);
+      }
+      if (cost < least - 1e-9) [least, best] = [cost, t];
+    }
+    h.datum = best.datum;
+    h.storey = best.storey;
   }
 }
