@@ -1,0 +1,46 @@
+# The ordinary houses, street by street
+
+Dartmouth and Kingswear as the town's builder draws them, against the record of June 1967
+([buildings-record.md](buildings-record.md) §2). "Unlisted" is a house the rule draws: no line in
+`src/render/fabric/listed.ts` and no landmark. "Least" is the storeys the record gives the street's houses at their
+pavement. "On the street" has a wall the builder reads as a street wall: a house behind the row has none, and only its
+walling is the street's. Eaves are over the pavement at the house's main street wall: median, least and most. Rows are
+the whole rows of windows between that pavement and the eaves.
+
+That an unlisted house had its street's storeys and walling is **inferred** from its listed neighbours and the
+conservation area appraisal; no source gives any one of them. Garages and stores are counted here and keep their heights.
+
+## Before (the town as it was at `a506dc4`)
+
+| street | least | unlisted (on the street) | eaves over the street, m | rows 1 / 2 / 3 / 4 | listed there: eaves | rows |
+| --- | --- | --- | --- | --- | --- | --- |
+| Higher Street | 3 | 11 (11) | 3.7 (3.0 to 11.0) | 7 / 1 / 3 / 0 | 8.3 (5.1 to 8.5) | 0 / 1 / 6 / 0 |
+| Market Street and Union Street | 3 | 6 (6) | 3.4 (2.9 to 5.8) | 5 / 1 / 0 / 0 | 7.9 (7.3 to 8.6) | 0 / 0 / 15 / 0 |
+| Foss Street | 3 | 7 (7) | 3.1 (2.9 to 4.3) | 7 / 0 / 0 / 0 | 7.6 (3.6 to 8.0) | 1 / 0 / 16 / 0 |
+| Lower Street and Newcomen Road | 3 | 87 (78) | 3.8 (2.9 to 13.5) | 48 / 13 / 12 / 5 | 7.6 (5.2 to 10.9) | 0 / 5 / 15 / 2 |
+| Fairfax Place | 3 | 6 (6) | 6.5 (2.9 to 10.2) | 2 / 2 / 1 / 1 | 8.5 (8.4 to 8.7) | 0 / 0 / 8 / 0 |
+| Smith Street | 3 | 8 (8) | 3.7 (3.1 to 5.1) | 7 / 1 / 0 / 0 | 8.1 (5.2 to 10.3) | 0 / 1 / 5 / 1 |
+| Church Close | 2 | 12 (11) | 4.2 (2.9 to 5.3) | 8 / 3 / 0 / 0 | 7.4 (2.3 to 11.4) | 1 / 2 / 12 / 2 |
+| Duke Street, the south side | 3 | 6 (6) | 3.0 (2.9 to 3.6) | 6 / 0 / 0 / 0 | 8.6 (8.5 to 8.6) | 0 / 0 / 2 / 0 |
+| Duke Street, the north side | – | 3 (3) | 6.2 (6.2 to 6.2) | 0 / 3 / 0 / 0 | – | – |
+| The South Embankment and the Quay | 3 | 13 (11) | 6.0 (2.9 to 8.5) | 4 / 3 / 4 / 0 | 7.9 (5.2 to 10.9) | 0 / 2 / 4 / 1 |
+| Victoria Road, lower | 3 | 14 (11) | 3.7 (2.9 to 5.6) | 10 / 1 / 0 / 0 | 7.8 (5.7 to 7.9) | 0 / 2 / 8 / 0 |
+| Victoria Road, upper | 2 | 16 (5) | 4.9 (3.0 to 14.0) | 3 / 1 / 0 / 1 | 5.6 (5.4 to 8.4) | 0 / 2 / 1 / 0 |
+| Above Town | 2 | 111 (64) | 3.5 (1.3 to 12.0) | 42 / 16 / 6 / 0 | 8.5 (6.0 to 8.6) | 0 / 1 / 3 / 0 |
+| Southtown, the hill side | 3 | 17 (15) | 8.6 (3.4 to 13.4) | 1 / 6 / 5 / 3 | 8.4 (7.4 to 9.5) | 0 / 0 / 10 / 0 |
+| Southtown, the river side | – | 9 (8) | 3.4 (0.7 to 4.0) | 8 / 0 / 0 / 0 | – | – |
+| Clarence Street, the south side | 3 | 11 (11) | 3.2 (2.9 to 4.8) | 11 / 0 / 0 / 0 | 7.1 (7.1 to 7.1) | 0 / 0 / 1 / 0 |
+| Clarence Street, the north side | 2 | 7 (7) | 5.3 (3.8 to 6.1) | 3 / 4 / 0 / 0 | 7.7 (7.3 to 8.9) | 0 / 0 / 7 / 0 |
+| Clarence Hill | 2 | 35 (33) | 5.5 (3.1 to 9.1) | 13 / 17 / 3 / 0 | 6.4 (5.0 to 9.0) | 1 / 1 / 3 / 0 |
+| Crowther's Hill, Brown's Hill and Undercliff | 2 | 54 (44) | 4.7 (3.0 to 7.7) | 24 / 20 / 0 / 0 | 10.9 (8.7 to 13.2) | 0 / 0 / 1 / 1 |
+| South Ford Road | 2 | 73 (54) | 3.2 (2.9 to 9.9) | 35 / 17 / 2 / 0 | 8.7 (8.7 to 8.7) | 0 / 1 / 0 / 0 |
+| North Ford Road and Ford Valley | 2 | 48 (30) | 3.6 (2.6 to 14.0) | 21 / 7 / 1 / 1 | – | – |
+| Lake Street, the south row | 2 | 37 (37) | 6.5 (5.6 to 10.2) | 2 / 31 / 4 / 0 | – | – |
+| Lake Street, the corner house | – | 1 (1) | 6.2 (6.2 to 6.2) | 0 / 1 / 0 / 0 | – | – |
+| Lake Street, the north side | 2 | 12 (12) | 3.3 (2.9 to 7.3) | 9 / 3 / 0 / 0 | 4.8 (4.6 to 7.7) | 0 / 5 / 2 / 0 |
+| Roseville Street | 2 | 12 (11) | 4.4 (2.9 to 9.5) | 7 / 3 / 1 / 0 | 2.8 (1.6 to 6.8) | 0 / 4 / 0 / 1 |
+| Mayor's Avenue and Flavel Street | 2 | 26 (24) | 3.5 (2.9 to 12.0) | 20 / 3 / 0 / 1 | 6.0 (4.8 to 7.6) | 1 / 1 / 1 / 0 |
+| Kingswear, Fore Street and the Contour Roads | – | 74 (50) | 9.9 (2.9 to 15.3) | 2 / 3 / 23 / 22 | 7.6 (1.0 to 9.4) | 2 / 5 / 3 / 0 |
+
+One-row houses on streets of three storeys: 108 
+Below the least, all streets with one: 323 
