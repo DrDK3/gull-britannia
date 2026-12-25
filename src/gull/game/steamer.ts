@@ -39,13 +39,36 @@ export const STEAMER_SIZE = { length: 52, beam: 14.4, hull: 7.2 } as const;
 /** The survey's station and File 5's perch: on her saloon roof, this far aft of her middle and to port, this high. */
 export const STEAMER_ROOF = { aft: 9, port: 1.5, up: 3.9 } as const;
 
+/**
+ * (the lead, O-93) Her hull's half beam at the deck (m) at stations m forward of her middle, as she is drawn
+ * (src/render/afloat/paddlers1967.ts) and as the bake measured her lying: 3.6 m amidships, fined to the stem and to
+ * the counter. Her solid hull was one box 7.2 m wide from end to end, and a gull stood on air 1.7 m off either bow.
+ */
+export const STEAMER_HULL: readonly (readonly [number, number])[] = [
+  [-26, 1.5], [-25, 2.2], [-24, 2.6], [-23, 2.9], [-22, 3.1], [-20, 3.4], [-19, 3.6],
+  [14, 3.6], [16, 3.35], [18, 3.1], [20, 2.75], [22, 2.35], [24, 1.75], [25, 1.3], [26, 0.9],
+];
+/** Her hull's half beam at the deck, `a` m forward of her middle (STEAMER_HULL, straight between its stations). */
+export function steamerHalfBeam(a: number): number {
+  const H = STEAMER_HULL;
+  if (a <= H[0]![0]) return H[0]![1];
+  for (let i = 1; i < H.length; i++) {
+    const [a1, b1] = H[i]!;
+    if (a > a1) continue;
+    const [a0, b0] = H[i - 1]!;
+    return b0 + ((b1 - b0) * (a - a0)) / (a1 - a0);
+  }
+  return H[H.length - 1]![1];
+}
+
 /** Where she lies: on the Kingswear side just below the Higher Ferry, her bow up the river. */
 export const STEAMER_BERTH = { e: 22, n: 1236, yaw: (18 * Math.PI) / 180 } as const;
 /** As the scenery's lists and a file's `hiddenVessels` know the ship lying still. */
 export const STEAMER_LYING = 'PS Duke of Devonshire';
 
 /**
- * Her solids, from her middle and heading: the hull, the paddle boxes and sponsons (two steps under the arc), the
+ * Her solids, from her middle and heading: the hull (her parallel middle as one box, her ends in slices of a metre
+ * to the drawn beam: steamerHalfBeam), the paddle boxes and sponsons (two steps under the arc), the
  * saloon aft (its roof the station and File 5's perch, 3.9 m over the water), the funnel (two lengths up its rake) and
  * the mast forward.
  * `box(along, across, half across, half along, foot, top, tag)` and `cyl(along, across, r, foot, top, tag)` are the
@@ -58,8 +81,14 @@ export function steamerSolids<T>(box: (a: number, c: number, hx: number, hy: num
   const step = top - 1.6;
   const chord = Math.sqrt(P.r * P.r - (step - P.hub) * (step - P.hub));
   const mid = (F.y0 + F.y1) / 2;
+  const H = STEAMER_HULL;
+  const full = H.filter(([, b]) => b >= 3.6).map(([a]) => a);
+  const [a0, a1] = [Math.min(...full), Math.max(...full)];
+  const ends: T[] = [];
+  for (let a = H[0]![0]; a < H[H.length - 1]![0]; a++) if (a < a0 || a >= a1) ends.push(box(a + 0.5, 0, steamerHalfBeam(a + 0.5), 0.5, -1.5, 1.6, 'hull'));
   return [
-    box(0, 0, 3.6, 26, -1.5, 1.6, 'hull'),
+    box((a0 + a1) / 2, 0, 3.6, (a1 - a0) / 2, -1.5, 1.6, 'hull'),
+    ...ends,
     box(0, 0, 7.2, P.r, 0.2, step, 'paddles'),
     box(0, 0, 7.2, chord, step, top, 'paddles'),
     box(-9, 0, 2.6, 5, 1.6, 3.9, 'saloon'),

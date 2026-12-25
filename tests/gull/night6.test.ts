@@ -11,7 +11,7 @@ import { AlertLadder, AlertLevel } from '../../src/gull/game/alert';
 import { Coach } from '../../src/gull/game/coach';
 import { GuardState } from '../../src/gull/game/guard';
 import { Mode, NO_CONTROLS, RADIUS, flapLimit, type GullControls } from '../../src/gull/game/gull';
-import { HAND, M6_WATER, Mission6, PAV, PAV_FLOOR, PAV_PLAN, PLAN_6, RAIL_HOP_M, WIND_STEPS } from '../../src/gull/game/m6';
+import { HAND, M6_WATER, Mission6, PAV, PAV_FLOOR, PAV_PLAN, PLAN_6, RAIL_HOP_M, UPWIND, WIND_STEPS } from '../../src/gull/game/m6';
 import { M6_WAY, WAY } from '../../src/gull/game/m6route';
 import { createMission } from '../../src/gull/game/operations';
 import { toast } from '../../src/gull/game/story';
@@ -113,11 +113,20 @@ describe('File 6: the way up to the College (W-1)', () => {
       expect(Math.min(...ahead.map((q) => dist2d(t, q))), `past mark ${i}`).toBeLessThan(0.1);
       expect(m.onTheWay(), `mark ${i}`).toBe(dist2d(m.gull.pos, PAV.at(1, 0)) >= WAY.there);
     }
-    // 20 m short of the wing, low: the way is over.
+    // 20 m short of the wing, low: the way is over. (O-100) Up the gale the line is still how to fly, until {land}
+    // will reach (UPWIND.near); with no gale on it, and in any wind inside that reach, the line is to come down.
     const near = pav(22, 4, PAV_FLOOR + 5);
     flyAt(m, near, 0);
     run(m, 0.05);
     expect(m.onTheWay()).toBe(false);
+    expect(m.planKey()).toBe(m.upwindShown() ? undefined : 'planAir');
+    expect(m.prompt()).toBe(m.upwindShown() ? say('upwind') : say('planAir'));
+    const nearer = pav(15, 4, PAV_FLOOR + 5);
+    expect(dist2d(nearer, pav(PLAN_6.sill.a, PLAN_6.sill.c))).toBeLessThan(UPWIND.near);
+    flyAt(m, nearer, 0);
+    run(m, 0.05);
+    expect(m.onTheWay()).toBe(false);
+    expect(m.upwindShown()).toBe(false);
     expect(m.planKey()).toBe('planAir');
     expect(m.prompt()).toBe(say('planAir'));
   });

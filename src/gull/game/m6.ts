@@ -211,9 +211,11 @@ export const PLAN_6 = { doze: 9, orderly: 10, near: 30, at: 1, step: 4.5, sill: 
  * `off` m away (on the plan) and the air where the gull is blows `head` m/s or more from where the marker lies. At the
  * marker's own height a gull's cruise is 12 m/s into 17 and more; close over the roofs and the hill, with {forward}
  * held, it makes five to eight over the ground. The line stays `hold` s after the wind last asked for it: the gusts
- * and lulls are seconds apart, and it flickered.
+ * and lulls are seconds apart, and it flickered. Once on, it stays until the gull is within `near` m, inside the landing
+ * assist's reach: going off at `off`, it gave way to "Hold {land} at the marker" 25 m down the wind of a roof, where
+ * {land} reaches nothing, the gull was blown back out, and the two lines changed places for three minutes (start 8919).
  */
-export const UPWIND = { head: 6, off: 25, hold: 6 } as const;
+export const UPWIND = { head: 6, off: 25, near: 14, hold: 6 } as const;
 /** (W-1) The landing assist's look (its reach is 18 m) puts a gull on the marker's own place within this of the marker (m). */
 export const MARK_LANDS = { assist: 10, within: 60 } as const;
 /** (W-1) Within this of Borovsky on its feet but not on the rail before him (m), a gull is told the hop up to it. */
@@ -1242,12 +1244,21 @@ export class Mission6 extends Mission {
     return this.galeT > GALE_MORE_S ? 'upwindMore' : 'upwind';
   }
 
-  /** (W-1) The 'upwind' line is on: the marker up the wind now or UPWIND.hold s ago, for a flying gull UPWIND.off from it. */
+  /** The 'upwind' line was on at the last step, and how far from the marker it now asks the gull to be (UPWIND.near, off). */
+  private upwindOn = false;
+  private upwindOff(): number {
+    return this.upwindOn ? UPWIND.near : UPWIND.off;
+  }
+
+  /**
+   * (W-1) The 'upwind' line is on: the marker up the wind now or UPWIND.hold s ago, for a flying gull UPWIND.off from
+   * it, or UPWIND.near once the line is on.
+   */
   upwindShown(): boolean {
     const g = this.gull;
     if (g.mode !== Mode.Air) return false;
     const t = this.currentTarget();
-    return !!t && dist2d(g.pos, t) > UPWIND.off && this.elapsed - this.upwindAt < UPWIND.hold;
+    return !!t && dist2d(g.pos, t) > this.upwindOff() && this.elapsed - this.upwindAt < UPWIND.hold;
   }
 
   /**
@@ -1262,7 +1273,7 @@ export class Mission6 extends Mission {
     const de = t.e - g.pos.e;
     const dn = t.n - g.pos.n;
     const flat = Math.hypot(de, dn);
-    return flat > UPWIND.off && -(g.wind.e * de + g.wind.n * dn) / flat >= UPWIND.head;
+    return flat > this.upwindOff() && -(g.wind.e * de + g.wind.n * dn) / flat >= UPWIND.head;
   }
 
   /**
@@ -1720,7 +1731,8 @@ export class Mission6 extends Mission {
     this.windSteps();
     this.tickWay();
     if (this.upwindNow()) this.upwindAt = this.elapsed;
-    this.galeT = this.upwindShown() ? this.galeT + dt : 0;
+    this.upwindOn = this.upwindShown();
+    this.galeT = this.upwindOn ? this.galeT + dt : 0;
     this.tickCollege(dt);
     this.tickQueue();
     this.tickWing(dt);

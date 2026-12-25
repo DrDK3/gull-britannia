@@ -3,15 +3,18 @@
  * says is true: low, in the lee of the roofs, there is less wind and more way made.
  * And a gull that flies at the Dorothy May from the rocks under the castle is told the way over the Old Battery, or out
  * of it (the tenth review's start 48514 hung in a casemate for 209 s under "Over the Dorothy May's pot").
+ * (O-100, the lead) And the gale's line does not give way to "Hold {land} at the marker" where {land} reaches nothing:
+ * on start 8919 the two changed places 25 m down the wind of the Harbour Office roof for nearly three minutes, the gull
+ * was never down beside Mrs Wimbush, and the key was lost.
  */
 import { describe, expect, it } from 'vitest';
 import { Coach } from '../../src/gull/game/coach';
 import { Mode, NO_CONTROLS, type ModeId } from '../../src/gull/game/gull';
 import type { Mission6 } from '../../src/gull/game/m6';
-import { M6_WAY } from '../../src/gull/game/m6route';
+import { M6_WAY, T_BROADCAST } from '../../src/gull/game/m6route';
 import { inPassages, passagePerches } from '../../src/gull/game/passages';
 import { M6_STORY } from '../../src/gull/game/story';
-import { v3, type V3 } from '../../src/gull/game/world';
+import { dist2d, v3, type V3 } from '../../src/gull/game/world';
 import { Stranger, layFile } from './stranger';
 
 const DT = 1 / 60;
@@ -118,4 +121,57 @@ describe('File 6: the gale’s second line', () => {
     expect(sum((r) => r.low.wind), JSON.stringify(rows)).toBeLessThan(sum((r) => r.high.wind) * 0.8);
     expect(sum((r) => r.low.made), JSON.stringify(rows)).toBeGreaterThan(sum((r) => r.high.made));
   });
+});
+
+describe('File 6: the gale’s line stays until {land} will reach (O-100)', () => {
+  it('on at 25 m and more down the wind of the marker, and then on until 14 m', () => {
+    const m = file6();
+    for (const id of ['warrant', 'given']) m.setObjective(id, 'done');
+    m.warrant.take();
+    m.setObjective('key', 'active');
+    let dir = { e: 0.45, n: -0.89 };
+    /** Held in the air `d` m down the wind of the marker, at its own height and a little over, for `secs`. */
+    const hold = (d: number, secs: number): boolean => {
+      for (let i = 0; i < secs * 60; i++) {
+        const t = m.currentTarget()!;
+        m.gull.pos = v3(t.e + dir.e * d, t.n + dir.n * d, t.h + 4);
+        m.gull.mode = Mode.Air;
+        m.step(DT, { ...NO_CONTROLS, forward: true });
+        const w = m.gull.wind;
+        const k = Math.hypot(w.e, w.n);
+        if (k > 3) dir = { e: w.e / k, n: w.n / k };
+      }
+      return m.upwindShown();
+    };
+    const roof = m.currentTarget()!;
+    expect(dist2d(roof, m.wimbush.pos), 'the marker is Mrs Wimbush’s roof').toBeLessThan(12);
+    expect(hold(20, 3), 'never on inside 25 m').toBe(false);
+    expect(hold(30, 3), 'on at 30 m').toBe(true);
+    expect(hold(20, 3), 'and still on at 20 m, where {land} reaches nothing').toBe(true);
+    expect(hold(16, 3), 'and at 16 m').toBe(true);
+    expect(hold(12, 1), 'off inside the landing’s reach').toBe(false);
+    expect(hold(20, 3), 'and not on again at 20 m').toBe(false);
+  });
+
+  it('start 8919: the stranger is down beside Mrs Wimbush in good time, and the two lines do not change places', () => {
+    const { m } = layFile('m6', { seed: 8919 });
+    const m6 = m as Mission6;
+    const s = new Stranger(m);
+    let swaps = 0;
+    let last = '';
+    let downAt = -1;
+    s.each = () => {
+      if (m.objectiveState('given') !== 'done' || m.elapsed >= T_BROADCAST || downAt >= 0) return;
+      const p = s.coach.prompt()?.text ?? '';
+      const k = p === T['upwind'] || p === T['upwindMore'] ? 'gale' : p === T['toOffice'] ? 'land' : '';
+      if (k && last && k !== last) swaps++;
+      if (k) last = k;
+      if (!m.gull.isAirborne() && dist2d(m.gull.pos, m6.wimbush.pos) < 12) downAt = m.elapsed;
+    };
+    s.play(330);
+    expect(m.objectiveState('given'), 'the warrant handed over').toBe('done');
+    expect(downAt, `beside Mrs Wimbush (${swaps} changes)`).toBeGreaterThan(0);
+    expect(downAt).toBeLessThan(320);
+    expect(swaps, 'the gale’s line and the landing’s changed places').toBeLessThanOrEqual(3);
+  }, 600_000);
 });
