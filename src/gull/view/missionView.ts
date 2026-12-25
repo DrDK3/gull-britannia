@@ -28,7 +28,7 @@ import { BASE_POSTS, ParadeDressing } from './paradeDressing'; // handoff: (para
 import { M5_PROPS, buildM5Prop, syncM5Prop } from './m5props';
 import { M6_PROPS, buildM6Prop, syncM6Prop } from './m6props';
 import { M7_PROPS, buildM7Prop, syncM7Prop } from './m7props';
-import { GRIP_AHEAD, buildItem, holdItem, type ThrownKind } from './items';
+import { GRIP_AHEAD, buildItem, buildOpenTin, holdItem, showOpenTin, type ThrownKind } from './items';
 import { buildPayoffProp, syncPayoffProp } from './payoffProps';
 import { fitFont } from '../../render/lettering'; // Gull Britannia: (signs)
 
@@ -682,6 +682,8 @@ export class MissionView {
    */
   showWingBox = true;
   private wingBox?: WingBoxView;
+  /** (O-100) File 3's tin, open on the ledge with what has come out of it. */
+  private openTin?: THREE.Object3D;
   /** File 2's white lines, kerb stones and saluting-base markers (metres above datum, placed by the water level). */
   private paradeLines?: THREE.Mesh;
   /** handoff: (parade2) File 2's flags, bunting, rope, carpet and chairs (paradeDressing.ts). */
@@ -837,6 +839,10 @@ export class MissionView {
     if (typeof (mission as unknown as Partial<WingPredictor>).wingPrediction === 'function') {
       this.wingBox = new WingBoxView(mission as unknown as WingPredictor);
       this.group.add(this.wingBox.group);
+    }
+    if (typeof (mission as unknown as Partial<TinOpener>).tinOpen === 'function') {
+      this.openTin = buildOpenTin(this.shop);
+      this.group.add(this.openTin);
     }
   }
 
@@ -1106,9 +1112,18 @@ export class MissionView {
         if (peg) peg.rotation.z = pulls >= 2 ? 1.4 : pulls === 1 ? 0.35 : 0;
       }
     }
+    // (O-100) File 3's tin, open on the ledge: it and what has come out of it lie there, and the bill is empty the while.
+    const open = this.openTin ? (m as unknown as TinOpener).tinOpen() : undefined;
+    if (this.openTin) {
+      showOpenTin(this.openTin, open?.layers ?? 0);
+      if (open) {
+        this.toScene(open.pos.e, open.pos.n, open.pos.h, this.openTin.position);
+        this.openTin.rotation.set(0, -open.yaw, 0);
+      }
+    }
     for (const [it, { obj, glint }] of this.items) {
-      // Eaten, or gone into the courier's satchel.
-      const shown = it.state !== ItemState.Consumed && it.state !== ItemState.Taken;
+      // Eaten, or gone into the courier's satchel; or open on the ledge.
+      const shown = it.state !== ItemState.Consumed && it.state !== ItemState.Taken && !(open && it.kind === 'tin' && it.state === ItemState.Held);
       obj.visible = shown;
       if (!shown) {
         if (glint) glint.visible = false;
@@ -1688,6 +1703,11 @@ function buildParadeLines(m: Mesher, ground: (e: number, n: number) => number): 
       m.box(k % 2 ? WHITE : RED, 0.36, 0.44, 0.03, xa + (xb - xa) * t, ya + (yb - ya) * t - sag - 0.22, -n);
     }
   }
+}
+
+/** What File 3's mission offers the view (Mission3.tinOpen): the tin open on the ledge, its layers out, and where. */
+interface TinOpener {
+  tinOpen(): { layers: number; pos: V3; yaw: number } | undefined;
 }
 
 /** What File 2's mission offers the view (Mission2.wingPrediction). */

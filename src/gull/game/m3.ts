@@ -36,7 +36,7 @@ import { APPROACHES, type Approach } from './scoring';
 import { windOf } from './flight/wind';
 import { Spotter, type SweepPoint } from './spotter';
 import { M3_STORY, fill, guardLines, perch, pool, secondBark, secondOf, sittingBeat, sittingObjective, toast, type CastId, type Sitting } from './story';
-import { dist, dist2d, v3, type V3, type World } from './world';
+import { dist, dist2d, v3, wrapAngle, type V3, type World } from './world';
 import type { Lesson } from './coach';
 
 const PI = Math.PI;
@@ -142,6 +142,23 @@ export const LAST_WORDS_3 = { cap: 23, flying: 15.5, read: 8 } as const;
  * Lt Voronova's head. The nest does not take a tin nobody has looked in.
  */
 export const M3_FIRST = { listS: 45, layers: 3, layerS: 7, wallWatchS: 38, netM: 13, netS: 3, round: { e: -281, n: 420, h: 10 }, river: { e: -257, n: 388, h: 5 } } as const;
+/**
+ * (O-100) Where the opened tin may be put down on the ledge (m from `M3.ledge`, the perch), in order of choice: all on
+ * the bare stone south of the perch, clear of the wrack (`LEDGE_WRACK`, props.ts) and on the open part of the step,
+ * which the wall leaves about 0.95 m of. The tin and its papers reach 0.25 m along the step each way.
+ */
+export interface TinSpot {
+  e: number;
+  n: number;
+}
+export const TIN_SPOTS: readonly TinSpot[] = [{ e: -0.05, n: -0.46 }, { e: 0.3, n: -0.3 }, { e: -0.05, n: -0.84 }];
+/**
+ * A spot is in the player's view when the gull is not standing within `clear` of it and her own body does not hide it
+ * from the view behind her: within `hidden` rad of straight ahead and nearer than `ahead`. Once put down it is moved
+ * only if she comes to stand within `under` of it.
+ */
+export const TIN_VIEW = { clear: 0.4, hidden: 0.7, ahead: 0.75, under: 0.22 };
+
 /** (walkout) The screen's way home with the tin (Mission3.homeKey). */
 export type HomeKey = 'homeOff' | 'homeLow' | 'homeSeen' | 'homeWait' | 'homeGo' | 'homeGoAir' | 'homeRefused';
 
@@ -993,6 +1010,45 @@ export class Mission3 extends Mission {
   /** Off for the Dorothy May on "go": it goes on, whatever the glass does next. */
   private boatGoing = false;
 
+  /**
+   * (O-100) The tin open on the ledge: how many of its layers are out (1 to `M3_FIRST.layers`), and where it has been
+   * put down with them beside it: on the bare stone clear of the wrack, its front to the river. Nothing while it is
+   * shut or in the air. Drawing reads it; the tin is the gull's all the while.
+   */
+  tinOpen(): { layers: number; pos: V3; yaw: number } | undefined {
+    if (!this.tinIsOpen()) return undefined;
+    const at = this.tinAt ?? this.tinSpot();
+    return { layers: this.layersSeen, pos: v3(M3.ledge.e + at.e, M3.ledge.n + at.n, this.ledgePerch().pos.h), yaw: -Math.PI / 2 };
+  }
+
+  private tinIsOpen(): boolean {
+    return this.needsCount() && this.beak === this.tin && this.layersSeen > 0 && this.onLedge();
+  }
+
+  /** Which of `TIN_SPOTS` the open tin lies at: chosen as it is opened, kept while the gull stays down with it. */
+  private tinAt: TinSpot | undefined;
+
+  /** How far a spot is from the gull, and whether it is in the player's view: not under her, nor hidden close before her. */
+  private tinSpotSeen(s: TinSpot): { d: number; seen: boolean } {
+    const de = M3.ledge.e + s.e - this.gull.pos.e;
+    const dn = M3.ledge.n + s.n - this.gull.pos.n;
+    const d = Math.hypot(de, dn);
+    const ahead = Math.abs(wrapAngle(Math.atan2(de, dn) - this.gull.yaw)) < TIN_VIEW.hidden;
+    return { d, seen: d >= TIN_VIEW.clear && !(ahead && d < TIN_VIEW.ahead) };
+  }
+
+  /** The first spot in the player's view; with none, the one furthest from the gull. */
+  private tinSpot(): TinSpot {
+    const all = TIN_SPOTS.map((s) => ({ s, ...this.tinSpotSeen(s) }));
+    return (all.find((x) => x.seen) ?? all.reduce((a, b) => (b.d > a.d ? b : a))).s;
+  }
+
+  /** The tin's place is chosen as it is opened or as the gull comes down with it again, and again only if she stands on it. */
+  private keepTinSpot(): void {
+    if (!this.tinIsOpen()) this.tinAt = undefined;
+    else if (!this.tinAt || this.tinSpotSeen(this.tinAt).d < TIN_VIEW.under) this.tinAt = this.tinSpot();
+  }
+
   /** The first sitting's tin has not been looked in yet. */
   needsCount(): boolean {
     return this.sitting !== 2 && !this.counted && !this.delivered;
@@ -1048,6 +1104,7 @@ export class Mission3 extends Mission {
       this.netT = 0;
       this.borovsky.startDistraction('station');
     }
+    this.keepTinSpot();
     if (!this.layersSeen || this.counted) return;
     // It gets its breath back, as the second sitting's does: the way on is twelve metres up.
     if (this.onLedge()) this.gull.breath = Math.min(1, this.gull.breath + dt / 10);
@@ -1060,12 +1117,14 @@ export class Mission3 extends Mission {
       this.sfx('clatter', this.gull.pos, -8, 1.1);
       this.completeObjective('count');
       this.setObjective('home', 'active');
+      this.keepTinSpot();
       return;
     }
     this.layersSeen++;
     this.lookLeft = M3_FIRST.layerS;
     this.sfx(this.layersSeen === 1 ? 'clatter' : 'grab', this.gull.pos, -10, 0.8);
     if (this.layersSeen === M3_FIRST.layers) this.beatOnce('m3.photograph');
+    this.keepTinSpot();
   }
 
   /** The screen's line with the tin in the beak until it has been looked in, and up from the ledge once it has. */
