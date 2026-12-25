@@ -49,9 +49,18 @@ const CHUNK = 0.15;
     down.set(id, { x, y });
     await send(had ? 'touchMove' : 'touchStart');
   };
+  // The protocol can only lift every finger at once: the one that stays comes down again where it was (the left thumb by
+  // way of its stick's middle, or its stick would start from there).
+  const LEFT = { x: 150, y: 250 };
   const lift = async (id) => {
     if (!down.delete(id)) return;
-    await send(down.size ? 'touchMove' : 'touchEnd');
+    const stay = [...down];
+    down.clear();
+    await send('touchEnd');
+    for (const [k, p] of stay) {
+      if (k === 'left') await put(k, LEFT.x, LEFT.y);
+      await put(k, p.x, p.y);
+    }
   };
   const centre = (sel) =>
     page.evaluate((s) => {
@@ -144,12 +153,10 @@ const CHUNK = 0.15;
       if (near) out.guard = see({ e: near.pos.e, n: near.pos.n, h: near.pos.h + 1.5 });
       return out;
     }, Math.round(seconds * 60));
-  const LEFT = { x: 150, y: 250 };
-  /** The left thumb slides so that the view comes round by `d` in the next step, or is lifted. */
+  /** The left thumb slides so that the view comes round by `d` in the next step, or goes back to its stick's middle. */
   const look = async (d) => {
     const x = d ? slideFor(d.yaw / (LOOK_RATE * CHUNK)) : 0;
     const y = d ? slideFor(d.pitch / (LOOK_RATE * 0.7 * CHUNK)) : 0;
-    if (!x && !y) return lift('left');
     if (!down.has('left')) await put('left', LEFT.x, LEFT.y);
     await put('left', Math.round(LEFT.x + x), Math.round(LEFT.y - y));
   };
@@ -211,8 +218,8 @@ const CHUNK = 0.15;
       s = await step(CHUNK);
       await each(s);
     }
-    await look(undefined);
     await hold(undefined);
+    await lift('left');
     return s;
   };
 
@@ -242,7 +249,7 @@ const CHUNK = 0.15;
       if (l) lit.add(l);
     },
   );
-  check('File 1 is finished with two thumbs', s.outcome === 'complete', `${s.outcome}, ${s.t.toFixed(0)} s of the file's clock, ${s.tumbles} tumbles; the last prompt "${s.prompt}"`);
+  check('File 1 is finished with two thumbs', !s.running && s.outcome === 'complete', `${s.running ? 'still flying' : s.outcome}, ${s.t.toFixed(0)} s of the file's clock, ${s.tumbles} tumbles; the last prompt "${s.prompt}"`);
   check('the one button that changes was lit for what the prompt named', [...lit].some((x) => /^Beak/.test(x)), [...lit].join(', '));
   check('no plate lay on another or under a button, all the way', meetings.size === 0, [...meetings].join(', ').slice(0, 300));
 
@@ -255,6 +262,7 @@ const CHUNK = 0.15;
       g.lastFrame = performance.now();
       g.raf = requestAnimationFrame(g.frame);
     });
+  if (s.running) throw new Error('File 1 was not finished: nothing after it can be tried');
   await wake();
   check('its last sheet comes', await waitScreen(page, 'results', 60000));
   for (let i = 0; i < 4 && !(await page.evaluate(() => /Free flight, off duty/.test(document.body.innerText))); i++) {

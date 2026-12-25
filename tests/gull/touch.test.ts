@@ -3,7 +3,7 @@
  * its middle and remembers nothing; the one button that changes is what the prompt names; nothing said to a thumb names
  * an action it has not got; and the literal stranger, with those buttons and those words, finishes File 1.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { InputMap, PAD_LOOK_RATE, TOUCH_LABELS, touchCode } from '../../src/gull/app/input';
@@ -153,10 +153,10 @@ describe('the stranger on the glass', () => {
     return { seed, outcome: m.outcome, t: Math.round(m.elapsed), asked: [...asked] };
   }
 
-  // Four of the review's twenty here; all twenty with THUMBS_ALL=1 (20 of 20: reports/agents/thumbs.md).
+  // Four of the review's twenty here; all twenty with THUMBS_ALL=<file for the runs> (20 of 20: reports/agents/thumbs.md).
   it('finishes File 1 with the look and the buttons that are there, and is never asked for another', () => {
     const runs = REVIEW_SEEDS.slice(0, process.env.THUMBS_ALL ? 20 : 4).map(fly);
-    if (process.env.THUMBS_ALL) console.log(JSON.stringify(runs));
+    if (process.env.THUMBS_ALL) writeFileSync(process.env.THUMBS_ALL, JSON.stringify(runs));
     for (const r of runs) {
       expect(r.outcome, JSON.stringify(r)).toBe('complete');
       expect(r.asked, JSON.stringify(r)).toEqual([]);
