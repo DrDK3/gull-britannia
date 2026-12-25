@@ -74,33 +74,37 @@ export const BEFORE: Readonly<Record<string, number>> = {
  * is edge that was in the air and now has its wall, and the rest is an upper road's edge, whose wall is seen
  * down to the lower road where a wedge of turf lay over that road's tar. In the air and thick together: 9230 to 7740.
  * 'gap m, path' rose by 3 m: two slivers read as a high edge before (as for `meetRoadEnds`, above).
+ *
+ * (was67, 25 December) Kingswear's houses of after 1960 went out (R-61, R-62), and the road's edges behind them are read
+ * where a house had hidden them. High fell by 17 m and buried edge by 5; thick rose by 6 (over 1 m by 15), most of it
+ * the edge of the road at (335, -59), which hung in the air at the house's shelf and now has its face to the ground.
  */
 export const NOW: Readonly<Record<string, number>> = {
-  'buried edge m': 1599,
+  'buried edge m': 1594,
   'buried edge m, path': 990,
   'buried edge m, road': 614,
-  'buried edge over 1 m, m': 403,
-  'buried m': 604,
+  'buried edge over 1 m, m': 387,
+  'buried m': 593,
   'buried m, path': 259,
   'buried m, road': 350,
   'buried over 1 m, m': 117,
   'gap m': 450,
   'gap m, path': 104,
   'gap m, road': 351,
-  'high m': 739,
+  'high m': 722,
   'high m, path': 148,
-  'high m, road': 596,
-  'high over 1 m, m': 122,
+  'high m, road': 579,
+  'high over 1 m, m': 121,
   'hole m': 113,
   'hole m, path': 92,
   'hole m, road': 23,
   'step m': 77,
   'step m, path': 25,
   'step m, road': 51,
-  'thick m': 7011,
+  'thick m': 7017,
   'thick m, path': 3034,
-  'thick m, road': 3982,
-  'thick over 1 m, m': 3910,
+  'thick m, road': 3993,
+  'thick over 1 m, m': 3925,
 };
 
 describe('the roads and paths of the whole play area, as drawn (the ways audit)', () => {

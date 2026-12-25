@@ -12,6 +12,7 @@
  */
 
 import { NOSS_GROUND, SANDQUAY_AREA, SANDQUAY_BLOCKS, nossShedAt } from '../sandquay67/plan'; // Gull Britannia: (sandquay); (the lead, O-21) Noss
+import { HALL, HALL_SIZE, RECAST_1967, at } from './was67'; // Gull Britannia: (was67)
 
 export type Pt = readonly [number, number];
 export type Ring = readonly Pt[];
@@ -375,6 +376,8 @@ export interface Building67 {
   d?: number;
   n: string | null;
   c: string | null;
+  /** (was67) Added after the town's numbers were settled: numbered after Sandquay's, so that none of theirs moves. */
+  late?: true;
   source: string;
   confidence: 'high' | 'medium' | 'low';
 }
@@ -480,6 +483,21 @@ export const BUILDINGS_1967: readonly Building67[] = [
     source: 'OS six-inch sheet about 1960 (hatched solid from (200, 150) to (216, 168), continuing the terrace); the 25-inch sheet about 1904 (houses there)',
     confidence: 'medium',
   },
+  {
+    // Gull Britannia: (was67, R-15) the church hall on the plot of the arts centre of the 2000s, its gable to Flavel
+    // Place opposite the church. Flat here, drawn as one pitched range (./was67.ts RECAST_1967), which has no windows
+    // by rule: its metal ones are hung on it.
+    id: 'flavel-hall',
+    r: [[0, 0], [HALL_SIZE.l, 0], [HALL_SIZE.l, HALL_SIZE.w], [0, HALL_SIZE.w]].map(([x, y]) => at(HALL, x!, y!)),
+    b: 2.4,
+    t: 9.5,
+    s: 'f',
+    n: null,
+    c: 'garage',
+    late: true,
+    source: 'DHRG on the Flavel church: a hall of the 1950s on the site of its bombed Sunday school; where on the plot, and how large, is a guess',
+    confidence: 'low',
+  },
 ];
 
 /**
@@ -524,7 +542,6 @@ export const KINGSWEAR_LATER: readonly { at: Pt; was: number }[] = [
   { at: [255.7, 125.1], was: 3854 },
   { at: [274.1, 127.7], was: 3847 },
   { at: [289.1, 133.6], was: 3845 },
-  { at: [340.8, 134.8], was: 3754 },
   { at: [218.0, 139.8], was: 3721 },
   { at: [390.7, 171.1], was: 3769 },
   { at: [342.6, 176.1], was: 3755 },
@@ -550,6 +567,27 @@ export const KINGSWEAR_LATER: readonly { at: Pt; was: number }[] = [
   { at: [666.7, 277.8], was: 3951 },
   { at: [686.5, 310.7], was: 3959 },
   { at: [745.0, 295.5], was: 3973 },
+  // (was67) Blank or garden on the same sheet (docs/1967/buildings-record.md): R-61, by the river and on the way up;
+  { at: [262.0, 28.9], was: 3850 }, // k 3761
+  { at: [260.4, -10.6], was: 3852 }, // k 3763
+  { at: [283.0, 107.1], was: 3846 }, // k 3757
+  { at: [215.8, -105.2], was: 3870 }, // k 3781
+  { at: [226.2, -144.7], was: 3863 }, // k 3774
+  { at: [134.8, -116.4], was: 3556 }, // k 3480
+  // R-62, up the hill;
+  { at: [339.1, -63.0], was: 3829 }, // k 3740
+  { at: [409.4, -46.5], was: 3805 }, // k 3716
+  { at: [367.5, -36.8], was: 3818 }, // k 3729
+  { at: [389.3, 146.6], was: 3768 }, // k 3679
+  { at: [429.1, 125.0], was: 3802 }, // k 3713
+  { at: [424.0, 67.4], was: 3803 }, // k 3714
+  { at: [479.8, 26.4], was: 3797 }, // k 3708
+  { at: [375.0, 217.8], was: 3763 }, // k 3674
+  { at: [464.0, 298.6], was: 3792 }, // k 3703
+  { at: [186.9, -42.8], was: 3880 }, // k 3791
+  // R-63, a garage by the running line. (The other, k 3471 at (155, -33), stays: a private garage of the 1960s the
+  // sheet would not have; out, the street's pavement runs on through the old wall beside it.)
+  { at: [65.5, -23.9], was: 3579 }, // k 3503
 ];
 
 /** Whether a footprint is one of KINGSWEAR_LATER (built after about 1960). */
@@ -564,7 +602,7 @@ export function kingswearLater(ring: Ring): boolean {
     n0 = Math.min(n0, n);
     n1 = Math.max(n1, n);
   }
-  if (e1 < 60 || e0 > 760 || n1 < -130 || n0 > 480) return false; // (contour) out to the contour roads' north-east end
+  if (e1 < 60 || e0 > 760 || n1 < -150 || n0 > 480) return false; // (contour) out to the contour roads' north-east end
   return KINGSWEAR_LATER.some((x) => x.at[0] > e0 && x.at[0] < e1 && x.at[1] > n0 && x.at[1] < n1 && inside(ring, x.at[0], x.at[1]));
 }
 
@@ -821,6 +859,8 @@ export interface HousePart {
   base?: number;
   /** (the lead, O-22) Its storeys from its ground to its eaves, where they are not the town's 2.8 m. */
   floors?: number;
+  /** (was67) A shed or a store: no windows by rule (what it has is hung on it) and no chimney. */
+  shed?: true;
 }
 
 /**
@@ -1074,19 +1114,19 @@ export const KINGSWEAR_OLD_HOUSES: readonly { at: Pt; k: number; what: string; p
  * The parts a flat-topped Kingswear house is drawn as (KINGSWEAR_HOUSES), and a listed block of Dartmouth's
  * (TOWN_BLOCKS), each as a building of its own outline, base, eaves, ridge and roof; undefined for any other building.
  */
-export function kingswearParts(b: { r: readonly Pt[]; b: number; s?: string }): { r: Pt[]; b: number; s: 'h' | 'g'; d: number; e: number; t: number; f?: number }[] | undefined {
+export function kingswearParts(b: { r: readonly Pt[]; b: number; s?: string }): { r: Pt[]; b: number; s: 'h' | 'g'; d: number; e: number; t: number; f?: number; c?: string }[] | undefined {
   const old = b.s === 'g' ? KINGSWEAR_OLD_HOUSES.find((x) => inside(b.r, x.at[0], x.at[1])) : undefined; // (kingswear7)
   if (b.s !== 'f' && !old) return undefined;
   // handoff: (sandquay-o49) and two flat-topped outlines on the bank west of Sandquay Road (src/render/sandquay67/plan.ts
   // SANDQUAY_BLOCKS), drawn as the pitched ranges the sheet of about 1960 has there.
-  const fix = old ?? KINGSWEAR_HOUSES.find((x) => inside(b.r, x.at[0], x.at[1])) ?? TOWN_BLOCKS.find((x) => inside(b.r, x.at[0], x.at[1])) ?? SANDQUAY_BLOCKS.find((x) => inside(b.r, x.at[0], x.at[1])) ?? (inside(b.r, COLLEGE.at[0], COLLEGE.at[1]) ? COLLEGE : undefined);
+  const fix = old ?? KINGSWEAR_HOUSES.find((x) => inside(b.r, x.at[0], x.at[1])) ?? TOWN_BLOCKS.find((x) => inside(b.r, x.at[0], x.at[1])) ?? /* (was67) */ RECAST_1967.find((x) => inside(b.r, x.at[0], x.at[1])) ?? SANDQUAY_BLOCKS.find((x) => inside(b.r, x.at[0], x.at[1])) ?? (inside(b.r, COLLEGE.at[0], COLLEGE.at[1]) ? COLLEGE : undefined);
   if (!fix) return undefined;
   return fix.parts.map((p) => {
     const base = b.b + (p.base ?? 0);
     const e = base + p.eaves;
     const rise = Math.tan((p.pitch * Math.PI) / 180) * (p.w / 2);
     const d = ((Math.atan2(p.b[0] - p.a[0], p.b[1] - p.a[1]) * 180) / Math.PI + 360) % 360;
-    return { r: housePartRing(p), b: base, s: p.roof, d, e, t: e + rise, ...(p.floors ? { f: p.floors } : {}) };
+    return { r: housePartRing(p), b: base, s: p.roof, d, e, t: e + rise, ...(p.floors ? { f: p.floors } : {}), ...(p.shed ? { c: 'garage' } : {}) };
   });
 }
 

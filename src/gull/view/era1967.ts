@@ -182,7 +182,8 @@ export function features1967(f: DartFeatures): DartFeatures {
     // Sandquay's hotel, sheds and engine house of 1967 after them (src/render/sandquay67/plan.ts).
     buildings: [
       ...kept,
-      ...[...BUILDINGS_1967, ...SANDQUAY_BUILDINGS].map(({ r, b, e, t, s, d, n, c }, i) => ({ r: r.map((p) => [p[0], p[1]] as [number, number]), b, e, t, s, d, n, c, k: numbered + i })),
+      // (was67) and what was added after those, last, so that no number of theirs moves.
+      ...[...BUILDINGS_1967.filter((x) => !x.late), ...SANDQUAY_BUILDINGS, ...BUILDINGS_1967.filter((x) => x.late)].map(({ r, b, e, t, s, d, n, c }, i) => ({ r: r.map((p) => [p[0], p[1]] as [number, number]), b, e, t, s, d, n, c, k: numbered + i })),
     ],
     piers,
     marinas: [],
