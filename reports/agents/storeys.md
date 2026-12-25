@@ -118,7 +118,9 @@ low eaves of their own for it (10.1 and 10.7 m ODN).
 | | before | after |
 | --- | --- | --- |
 | Houses of one row on streets of three storeys | 108 | 2 |
-| Pairs of fronts out of line, street rows / the whole town | 23 / 210 | 24 / 254 (of 730) |
+| Pairs of fronts whose floors are out of line: the towns' street fronts | 25 | 24 |
+| the towns, all walls | 124 of 723 | 136 of 730 |
+| the whole map, all walls | 240 of 2,154 | 254 of 2,161 |
 | s05 roofs, Balanced: calls, triangles | 894, 8.57 M | 894, 8.60 M |
 | Embankment street, Balanced | 1026, 7.28 M | 1033, 7.28 M |
 | s05 roofs, Smooth | 399, 3.54 M | 399, 3.56 M |
@@ -134,9 +136,9 @@ the whole rise at s05. The buildings and the roofs are within 1,000 of what they
 work on the machine and vary more than any difference; the new pass over the town (each street's least, then the floors) takes
 about 0.12 s by itself, under the 0.3 s allowed.
 
-**A limit raised.** The audit's count of pairs out of line in the whole town goes from 241 to 254 (`all.row`,
-`tests/fabric/facadeAudit.test.ts`), with the reason beside it: a wall raised by two storeys meets its neighbour over a longer
-length, so pairs are counted that shared only a ground floor. The limit on streets is as it was, 25, and the town is at 24.
+**A limit raised.** The audit's count of pairs out of line over the whole map goes from 241 to 254 (`all.row`,
+`tests/fabric/facadeAudit.test.ts`), with the reason beside it: two houses of one row of windows had no
+floors to compare, and two of three have two. Most are backs over yards. The limit on streets is as it was, 25, and the town is at 24.
 
 ## The pictures
 
