@@ -11,6 +11,7 @@
  * Positions: local metres east (e) and north (n) of the Royal Dart Yacht Club.
  */
 
+import { YORK_HOUSE } from '../landmarks67/embankmentPlan'; // Gull Britannia: (fronts)
 import { NOSS_GROUND, SANDQUAY_AREA, SANDQUAY_BLOCKS, nossShedAt } from '../sandquay67/plan'; // Gull Britannia: (sandquay); (the lead, O-21) Noss
 import { HALL, HALL_SIZE, RECAST_1967, at } from './was67'; // Gull Britannia: (was67)
 
@@ -1115,6 +1116,8 @@ export const KINGSWEAR_OLD_HOUSES: readonly { at: Pt; k: number; what: string; p
  * (TOWN_BLOCKS), each as a building of its own outline, base, eaves, ridge and roof; undefined for any other building.
  */
 export function kingswearParts(b: { r: readonly Pt[]; b: number; s?: string }): { r: Pt[]; b: number; s: 'h' | 'g'; d: number; e: number; t: number; f?: number; c?: string }[] | undefined {
+  // handoff: (fronts, R-1) York House's outline is two houses in the list, each a landmark with heights of its own.
+  if (inside(b.r, YORK_HOUSE.at[0], YORK_HOUSE.at[1])) return YORK_HOUSE.parts.map((r) => ({ r: r.map((p): Pt => [p[0], p[1]]), b: b.b, s: 'g' as const, d: 90, e: b.b + 9, t: b.b + 12 }));
   const old = b.s === 'g' ? KINGSWEAR_OLD_HOUSES.find((x) => inside(b.r, x.at[0], x.at[1])) : undefined; // (kingswear7)
   if (b.s !== 'f' && !old) return undefined;
   // handoff: (sandquay-o49) and two flat-topped outlines on the bank west of Sandquay Road (src/render/sandquay67/plan.ts

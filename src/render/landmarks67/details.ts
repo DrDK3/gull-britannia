@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { facing, facingDir, type Kit } from '../landmarks';
 import { Front } from './front';
+import { closeDoor, closeSash } from './trim'; // Gull Britannia: (fronts)
 
 /**
  * Details added to buildings that keep the town's building shader for their walls and windows (their landmark looks
@@ -68,6 +69,8 @@ function sash(kit: Kit, F: Front, u: number, sill: number, w: number, h: number,
   // The sill, and the head.
   F.box(kit, u, sill - 0.12, 0.07, w + 0.36, 0.12, 0.14, o.sillHex ?? 0xd9d3c3);
   const arch = o.arch ?? surround;
+  // Gull Britannia: (fronts) near: the reveal, the two sashes one behind the other and their bars, and the sill's drip.
+  closeSash(kit.close, F, u, sill, w, h, across, down, { v: 0.02, surround, t: 0.16, frame: WHITE, sillHex: o.sillHex });
   if (o.head === 'flat') {
     F.box(kit, u, sill + h + 0.02, 0.04, w + 0.36, 0.3, 0.08, arch);
     // The gauged voussoirs: a keystone a little proud and taller.
@@ -209,6 +212,7 @@ export function oldCustomHouseDetails(kit: Kit, base: number, top: number, ring:
   const dy = base + 0.1;
   F.box(kit, L / 2, dy, 0.07, 1.9, 2.75, 0.06, 0xf2eee4);
   F.box(kit, L / 2, dy, 0.1, 1.5, 2.5, 0.06, 0x1d1f22);
+  for (const s of [-1, 1]) closeDoor(kit.thin.close, F, L / 2 + s * 0.375, dy, 0.73, 2.5, 0x1d1f22, { v: 0.13, cols: 1, rows: [[0.05, 0.3], [0.35, 0.62], [0.67, 0.95]], hinge: s === -1 ? 1 : -1, ...(s === 1 ? { step: 0.1 } : {}) }); // Gull Britannia: (fronts)
   F.box(kit, L / 2, dy + 2.55, 0.1, 2.3, 0.18, 0.1, 0xf2eee4);
   const hood = new THREE.CylinderGeometry(1, 1, 0.75, 12, 1, false, -Math.PI / 2, Math.PI).rotateZ(Math.PI / 2).scale(1.25, 0.42, 1).translate(0, 0, 0.375);
   kit.add(hood, F.m(L / 2, dy + 2.95, 0.02), 0xf2eee4);
@@ -242,6 +246,9 @@ export function customHouseDetails(kit: Kit, base: number, top: number, ring: [n
   F.box(kit, L * 0.24, base + 0.1, 0.06, 1.7, 2.9, 0.06, 0xf2eee4);
   F.box(kit, L * 0.24, base + 0.1, 0.09, 1.45, 2.3, 0.05, 0x23303d);
   F.box(kit, L * 0.24, base + 2.45, 0.09, 1.45, 0.45, 0.05, GLASS);
+  // Gull Britannia: (fronts) near: its panels and furniture, and the frame round leaves and overlight.
+  for (const s of [-1, 1]) closeDoor(kit.thin.close, F, L * 0.24 + s * 0.3625, base + 0.1, 0.71, 2.3, 0x23303d, { v: 0.115, cols: 1, rows: [[0.05, 0.3], [0.35, 0.62], [0.67, 0.95]], hinge: s === -1 ? 1 : -1 });
+  closeDoor(kit.thin.close, F, L * 0.24, base + 0.1, 1.45, 2.3, 0x23303d, { v: 0.06, rows: [], surround: 0xf2eee4, overlight: 0.5, t: 0.15, step: 0.1 });
   // (look3, review 4 U-18) The rest of the front as the listing gives it, in geometry (its walls carry no painted
   // windows): the plastered ground floor with a plinth and a cornice over it, the 16-pane sash to the right, the narrow
   // windows to the left of the bay (the lower under a low segmental arch), and the bay's glass parted into its two

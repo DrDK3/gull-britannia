@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'; // Gull Britannia (kingswear3)
-import { Kit, facingDir, landmarkFor, longAxisDeg } from '../landmarks';
+import { Kit, PETROX_TOWER, facingDir, landmarkFor, longAxisDeg } from '../landmarks';
 import type { RailwayFeatures } from '../../sim/env/railway';
 import { buildBandstand } from './bandstand';
 import { BUTTERWALK, buildButterwalk } from './butterwalk';
@@ -14,6 +14,7 @@ import { BOATHOUSE, buildBoathouse } from './boathouse'; // Gull Britannia: (wat
 import { WARFLEET_KILN, WARFLEET_MODELLED, buildWarfleetKiln } from './warfleet'; // Gull Britannia: (landmarks4)
 import { GEORGE, buildGeorge } from './george'; // Gull Britannia: (market) the George & Dragon
 import { buildLychgate, buildMemorial, buildMilepost, buildPetroxShaft, buildSavioursApron, buildSavioursShaft, buildTrough } from './monuments'; // Gull Britannia: (the lead, O-11)
+import { buildRecord, petroxDoorway } from './record'; // Gull Britannia: (fronts)
 import { buildKingswearWalls } from './kingswearWalls'; // Gull Britannia: (kingswear7, O-83)
 import { LAMP_GLASS, innBoard, type StoreyLines } from './kingswearYard';
 import { buildCherub, buildInnBoards, buildSevenStars } from './oldtown'; // Gull Britannia: (oldtown)
@@ -62,6 +63,8 @@ export interface Landmarks67Input {
    * the outline's longest wall.
    */
   houses?: (b: Landmarks67Input['buildings'][number]) => readonly TerraceHouse[] | undefined;
+  /** Gull Britannia: (fronts) the near level's kit (./close.ts); absent in the studio and in most tests. */
+  close?: Kit;
   /** The unit at Kingswear's platform (true in the game; the studio may leave it out). */
   train?: boolean;
   /** Gull Britannia (kingswear3): the streets' surface (m ODN) where there is a street, for the wall under Fore Street. */
@@ -146,6 +149,7 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
   // Gull Britannia (kingswear): thin things (signals, lamps, seats) go to a second kit drawn as `landmark-fine`, which
   // the collision bake leaves out by name; their posts are listed for the plan of posts (./kingswearYard.ts POSTS).
   kit.fine = new Kit();
+  kit.dress(input.close); // Gull Britannia: (fronts)
   const signs: Placed[] = [];
   const group = new THREE.Group();
   group.name = 'landmarks67';
@@ -161,7 +165,9 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
   // The Butterwalk, on its four footprints.
   const bw = ['butterwalk-1', 'butterwalk-2', 'butterwalk-3', 'butterwalk-4'].map((id) => byId.get(id));
   if (bw.every(Boolean)) {
+    kit.dressed = kit.fine.dressed = false; // Gull Britannia: (fronts) the Butterwalk names its own (./butterwalk.ts)
     buildButterwalk(kit, bw.map((b) => ccw(b!.r)), signs);
+    kit.dress(input.close);
     modelled.push('butterwalk');
   }
   // The bandstand.
@@ -176,6 +182,8 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
   if (bs) {
     buildMemorial(kit, input.ground);
     modelled.push('war-memorial');
+    // Gull Britannia: (fronts) the building record's small landmarks (R-14, R-17, R-32, R-33, R-39 to R-41, R-51).
+    modelled.push(...buildRecord(kit, input.buildings, input.ground, signs));
   }
   if (byId.has('st-saviours')) {
     buildSavioursShaft(kit, input.ground);
@@ -185,6 +193,7 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
   }
   if (byId.has('st-petrox')) {
     buildPetroxShaft(kit, input.ground);
+    petroxDoorway(kit, PETROX_TOWER, input.ground); // Gull Britannia: (fronts, R-49)
     modelled.push('st-petrox-shaft');
   }
   if (byId.has('pannier-market')) {
@@ -266,7 +275,9 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
     const open = new Kit();
     open.fine = kit.fine;
     const plain = new Kit();
+    kit.dressed = kit.fine.dressed = false; // Gull Britannia: (fronts) and so does the market (./market.ts)
     buildMarket(kit, open, input.ground, signs, plain);
+    kit.dress(input.close);
     modelled.push('pannier-market');
     if (open.pos.length) group.add(open.mesh('market'));
     // Gull Britannia: (things) the stalls, whole within `STALLS_FAR_M` of the yard's middle and plain beyond. Drawing

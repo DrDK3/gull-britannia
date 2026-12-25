@@ -151,7 +151,7 @@ the width of the letters as drawn over their own (1 is true).
 | ПРАВДА / 17 июня 1967 г. / МИРУ — МИР / ИЗВЕСТИЯ / 17 июня 1967 г. / ПОРЯДОК · ПУНКТУА … | 6 | 1.70 × 0.42 | 3.0 | 1.1 | 6 at 2.5 m | 1.00 | `` |
 | ГОВОРИТЕ МЕДЛЕННО / SPEAK SLOWLY / It is being written down. | 1 | 0.44 × 0.19 | 2.8 | 2.4 | 6 at 2.5 m | 0.86 | `kiosk-card` |
 
-### The landmarks: 72 boards of 56 kinds
+### The landmarks: 73 boards of 57 kinds
 
 | Words | Boards | Field (m) | Largest capitals (cm) | Smallest (cm) | Largest, on the screen (px) | Narrowest letters |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -186,6 +186,7 @@ the width of the letters as drawn over their own (1 is true).
 | DARTMOUTH | 1 | 4.20 × 0.36 | 14.7 | 14.7 | 30 at 2.5 m | 1.01 |
 | NOTICE / NO MULES TO BE LEFT ON ANY PUBLIC / HIGHWAY, MARKET PLACE OR SLIP / BY ORDER  … | 1 | 1.60 × 0.90 | 14.2 | 5.8 | 29 at 2.5 m | 0.87 |
 | H.M. CUSTOMS AND EXCISE | 1 | 2.92 × 0.34 | 14.2 | 14.2 | 29 at 2.5 m | 0.88 |
+| CLINIC | 1 | 1.44 × 0.38 | 16.0 | 16.0 | 33 at 2.5 m | 1.01 |
 | POST OFFICE | 1 | 2.60 × 0.34 | 14.2 | 14.2 | 29 at 2.5 m | 1.01 |
 | BRITISH RAILWAYS / KINGSWEAR STATION | 1 | 5.20 × 0.62 | 14.1 | 11.4 | 29 at 2.5 m | 1.01 |
 | LOWER HALL | 1 | 1.90 × 0.32 | 13.5 | 13.5 | 28 at 2.5 m | 1.01 |

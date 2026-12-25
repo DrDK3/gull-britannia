@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { Bits } from './close'; // Gull Britannia: (fronts)
+import { closeDoor, frameOf } from './trim'; // Gull Britannia: (fronts)
 import { KIT_FACE, longAxisDeg, type Kit } from '../landmarks';
 import { hipRoofGeometry } from '../station';
 import { TrackProfile, platformLevel, trackGround } from '../railway';
@@ -117,6 +119,14 @@ export function buildBookingOffice(kit: Kit, ringIn: readonly (readonly [number,
     F.box(thin, u, y0 - 0.1, 0.06, W.w + 0.34, 0.08, 0.12, C.trim);
     F.box(thin, u, y0 - 0.62, 0.03, W.w + 0.1, 0.5, 0.04, C.trim);
     plate(F, u, y0 - 0.56, 0.065, W.w - 0.1, 0.38, C.boards);
+    // Gull Britannia: (fronts) near: the architrave's reveal, the two lights' frames and bars, the apron's panel.
+    new Bits().frame(u - W.w / 2, u + W.w / 2, y0, y0 + W.h, 0.12, 0.02, 0.14).box(u - W.w / 2 - 0.17, u + W.w / 2 + 0.17, y0 - 0.1, y0 - 0.02, 0.02, 0.19, true).frame(u - W.w / 2 + 0.05, u + W.w / 2 - 0.05, y0 - 0.56, y0 - 0.18, 0.05, 0.06, 0.09, true).add(thin.close, frameOf(F), C.trim);
+    const near = new Bits();
+    for (const s of [-1, 1]) {
+      const [a, c] = s < 0 ? [u - W.w / 2, u - 0.02] : [u + 0.02, u + W.w / 2];
+      near.frame(a + 0.05, c - 0.05, y0 + 0.06, y0 + W.h - 0.05, 0.05, 0.06, 0.11, true).bars(a + 0.05, c - 0.05, y0 + 0.06, y0 + W.h - 0.05, 1, 3, 0.03, 0.06, 0.095);
+    }
+    near.add(thin.close, frameOf(F), 0xeee6d2);
   };
   /** A door: two leaves, panelled below and glazed above, under a rectangular fanlight, in the window's architrave. */
   const door = (F: Front, u: number, foot: number, side: 'road' | 'platform') => {
@@ -128,6 +138,8 @@ export function buildBookingOffice(kit: Kit, ringIn: readonly (readonly [number,
       plate(F, u + x, foot + 0.2, 0.085, D.w / 2 - 0.2, 0.75, C.panel);
     }
     F.box(thin, u, foot, 0.08, 0.04, D.h, 0.02, C.trim);
+    for (const s of [-1, 1]) closeDoor(thin.close, F, u + (s * D.w) / 4, foot, D.w / 2 - 0.02, D.h, C.door, { v: 0.085, cols: 1, rows: [[0.07, 0.42]], hinge: s === -1 ? 1 : -1 }); // Gull Britannia: (fronts) near
+    new Bits().frame(u - D.w / 2, u + D.w / 2, foot, foot + D.h + D.fan, 0.12, 0.02, 0.15).add(thin.close, frameOf(F), C.trim);
     F.box(thin, u, foot + D.h, 0.04, D.w, 0.08, 0.05, C.trim);
     plate(F, u, foot + D.h + 0.08, 0.06, D.w - 0.1, D.fan - 0.12, C.glass);
     for (const x of [-D.w / 6, D.w / 6]) plate(F, u + x, foot + D.h + 0.08, 0.075, 0.04, D.fan - 0.12, 0xeee6d2);

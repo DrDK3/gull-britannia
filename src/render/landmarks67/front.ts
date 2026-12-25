@@ -53,7 +53,11 @@ export class Front {
   /** A box w (along) × h × d (out), its base centred at (u, y, v). */
   box(kit: Kit, u: number, y: number, v: number, w: number, h: number, d: number, hex: number, rot?: THREE.Euler): void {
     if (w <= 0 || h <= 0 || d <= 0) return;
-    kit.add(new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0), this.m(u, y, v, rot), hex);
+    const g = new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0);
+    // Gull Britannia: (fronts) a piece fixed to the wall has a back nobody sees: left out of what is drawing only (the
+    // solid pieces are in the grids as they are). It pays for what the fronts have gained.
+    if (kit.onWall && !rot && v - d / 2 < 0.03) g.setIndex([...g.index!.array].slice(0, 30));
+    kit.add(g, this.m(u, y, v, rot), hex);
   }
 
   /** A gable (triangle) prism: base w wide at y, apex `rise` above, from v0 (back) to v1 (front). */
