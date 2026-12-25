@@ -6,8 +6,8 @@
  */
 import type { InputProfile } from './input';
 
-export const TRACKPAD_LESSON = 'Steer with {look}: the further the pointer is from the middle, the faster you turn, until you bring it back.';
-export const TRACKPAD_NUDGE = 'Point towards the yellow marker, then bring the pointer back to the middle to fly straight.';
+export const TRACKPAD_LESSON = 'Point to steer: further from the middle turns faster, until you bring it back.';
+export const TRACKPAD_NUDGE = 'Point at the yellow marker, then come back to the middle to fly straight.';
 /** What a finger and two do there is the bindings' defaults (left button, right button). */
 export const TRACKPAD_NOTE = 'Trackpad: the further the pointer is from the middle, the faster you turn, until you bring it back. A tap drops; two fingers look closer.';
 

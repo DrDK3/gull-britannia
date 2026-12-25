@@ -78,7 +78,7 @@ const REWORDED: readonly [RegExp, string][] = [
   // Lunch in the beak: one button, and it eats.
   [/^(\{eat\} Eat .+?)\s+\{interact\} Set down\s+\(or stash it at the nest\)$/, '$1 (or stash it at the nest)'],
   [/^Steady\. Brake with \{back\} before you touch down, or hold \{land\} and let the wings do the work\.$/, 'Steady. Hold {land} before you touch down and let the wings do the work.'],
-  [/^File 8 found: \{signal\} to open it now\. Or fly on: it keeps in the cabinet\.$/, 'File 8 found. Fly on: it keeps in the cabinet, and it wants a keyboard.'],
+  [/^File 8 found: \{signal\} to open it now\. Or fly on: it keeps in the cabinet\.$/, 'File 8 found. Fly on: it keeps in the cabinet.'],
 ];
 
 /**
