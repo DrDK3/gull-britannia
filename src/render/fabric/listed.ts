@@ -3,7 +3,7 @@ import { KIT_FACE, facingDir, type Extra, type Kit } from '../landmarks';
 import { Front } from '../landmarks67/front';
 import { BAY, baysFor } from './bays'; // Gull Britannia: (kingswear7)
 import { GARDEN_BRICK } from '../kingswearShore';
-import { farmPorch, hallDetails, schoolDetails, storeDetails } from '../layout67/was67Kit'; // Gull Britannia: (was67)
+import { farmPorch, garageDetails, hallDetails, schoolDetails, storeDetails } from '../layout67/was67Kit'; // Gull Britannia: (was67)
 import { FINISH, FLAG, SLATE_WALL, STONE, TILE_ROOF, paintOf, slateRoof, type FacadeChoice } from './facade';
 
 /**
@@ -3571,6 +3571,18 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     parts: true,
     extras: (h, _ring, i) => (i === 0 ? storeDetails(h) : []),
     note: 'The premises of a haulage and removals firm in the 1960s, flats since: a brick store of two storeys along the avenue and its walled yard. Its form is a guess.',
+  },
+  {
+    k: 2872,
+    at: [-422, 535],
+    name: "The motor agent's garage, between Zion Place and Undercliff",
+    entry: '-',
+    front: { finish: FINISH.paint, wall: WHITE },
+    side: { finish: FINISH.brick, wall: BRICK },
+    also: [{ faces: 148 }],
+    parts: true,
+    extras: (h, _ring, i) => (i === 0 ? garageDetails(h) : []),
+    note: 'A motor dealer\'s garage until 1997, flats since: a rendered front with two wide openings under a stepped parapet, the works behind it. Its form is a guess.',
   },
   // ---- (was67) end
 ];

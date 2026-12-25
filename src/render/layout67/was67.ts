@@ -97,4 +97,18 @@ export const RECAST_1967: readonly Recast[] = [
     what: "a removals firm's store on Mayor's Avenue, two storeys under one ridge, and its walled yard behind",
     parts: [range(STORE, 1.2, 22.9, 0, 8.7, 'x', { base: 0.4, eaves: 6.4, roof: 'g', pitch: 25, shed: true })],
   },
+  {
+    row: 'R-11',
+    at: [-422, 535],
+    k: 2872,
+    what: "a motor agent's garage: a show front with two wide openings under a stepped parapet, and the works behind it under a row of small roofs lit from the north",
+    parts: [
+      range(GARAGE, -3.2, 11.5, 0.1, 7.6, 'x', { base: 0, eaves: 4.6, roof: 'g', pitch: 20, shed: true }),
+      range(GARAGE, 4.1, 9.9, 7.6, 12.3, 'x', { base: 0, eaves: 4.2, roof: 'g', pitch: 30, shed: true }),
+      range(GARAGE, 4.1, 9.9, 12.3, 17, 'x', { base: 0, eaves: 4.2, roof: 'g', pitch: 30, shed: true }),
+      range(GARAGE, 2.9, 12, 17, 20.8, 'x', { base: 0.8, eaves: 4.2, roof: 'g', pitch: 34, shed: true }),
+      range(GARAGE, 2.9, 12, 20.8, 24.6, 'x', { base: 0.8, eaves: 4.2, roof: 'g', pitch: 34, shed: true }),
+      range(GARAGE, 2.9, 12, 24.6, 28.4, 'x', { base: 0.8, eaves: 4.2, roof: 'g', pitch: 34, shed: true }),
+    ],
+  },
 ];
