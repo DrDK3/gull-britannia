@@ -60,5 +60,5 @@ P.perf = [
   ...at('gull_high', 'S.ca([-300, 470, 40], [-335, 530, 3])'), ...at('kw_wall', 'S.foot(132, 121, 100, 101)'),
 ];
 P.late = [P.g2[3], P.g2[4], P.g5[2]];
-P.all = Object.entries(P).filter(([k]) => /^g\d$/.test(k)).flatMap(([, x]) => x);
+P.all = [...Object.entries(P).filter(([k]) => /^g\d$/.test(k)).flatMap(([, x]) => x), ...P.perf];
 for (const [k, s] of Object.entries(P)) fs.writeFileSync(path.join(process.env.RAW, `${k}.json`), JSON.stringify([...free, ...s]));

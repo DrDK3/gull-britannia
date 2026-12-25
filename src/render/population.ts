@@ -2284,7 +2284,8 @@ function loosenQueue(people: Placed[], first: number, q: { de: number; dn: numbe
   order.forEach((i, k) => {
     if (k > 0) at += gaps[k - 1]! * scale;
     const p = line[i]!;
-    const side = 0.24 * Math.sin(at * 0.9 + wander) + 0.3 * (rng.next() - 0.5);
+    // To one side only, off the way the cars take: drivers wait for anyone in it, and one wait re-deals the town's traffic.
+    const side = Math.abs(0.24 * Math.sin(at * 0.9 + wander) + 0.3 * (rng.next() - 0.5));
     const moved = at - along[i]!;
     p.e += -q.de * moved - q.dn * side;
     p.n += -q.dn * moved + q.de * side;

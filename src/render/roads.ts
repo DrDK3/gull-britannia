@@ -3246,13 +3246,11 @@ const f = faced(edge, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_D
             } else {
               // A stone retaining wall. Gull Britannia: (ground11, C-17) the squared rubble of the wall under Fore Street
               // (KIT_FACE.block, ./landmarks.ts) in place of one grey block 0.7 by 0.28 m over and over. The courses run
-              // along the wall by its own face: an end, which lies across the road, had one stone's width smeared down it
+              // along the road, and across it on an end, which had one stone's width smeared down it
               // and read as a sheet of corrugated iron. Along the road the distance along it serves, so that a bend's
               // facets do not break the courses.
-              vec3 wn = normalize(cross(dFdx(vRoadWorld), dFdy(vRoadWorld)));
-              vec2 wt = length(wn.xz) > 0.05 ? normalize(vec2(-wn.z, wn.x)) : vec2(1.0, 0.0);
               float across = step(fwidth(s) * 3.0, length(fwidth(xz)));
-              vec2 wp = vec2(mix(s, dot(xz, wt), across), vRoadWorld.y);
+              vec2 wp = vec2(mix(s, v, across), vRoadWorld.y);
               vec2 wfw = max(vec2(max(fwidth(s), length(fwidth(xz))), fwidth(vRoadWorld.y)), vec2(1e-4));
               float wh;
               vec3 wbase = diffuseColor.rgb * 0.8;

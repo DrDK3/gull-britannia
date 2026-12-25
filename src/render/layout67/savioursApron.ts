@@ -50,12 +50,12 @@ export const SAVIOURS_FLAGS: P[] = [
 ];
 /** Grass: below the kerb to the footpath, and the churchyard the path goes round on the north. */
 export const SAVIOURS_GREEN: [number, number][] = [
-  // 0.45 m out from the kerb's face: the mask's edge is soft, and nearer it greened the flags.
-  [-372.8, 337.0],
-  [-372.7, 338.3],
-  [-373.6, 352.2],
-  [-377.1, 352.4],
-  [-383.6, 350.6],
+  // 0.2 m out from the kerb's face: the mask's edge is soft, and nearer it greened the flags.
+  [-373.05, 337.0],
+  [-372.95, 338.3],
+  [-373.85, 351.95],
+  [-377.05, 352.15],
+  [-383.6, 350.3],
   [-411.0, 352.0],
   [-413.0, 358.0],
   [-411.6, 365.0],

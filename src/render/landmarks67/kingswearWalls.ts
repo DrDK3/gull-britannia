@@ -132,8 +132,14 @@ function kitteryDoorway(kit: Kit, ground: Ground): void {
 }
 
 /** A box from u0 to u1 of a front whose top and foot slope with it. */
-function sloped(kit: Kit, F: Front, foot: readonly [number, number], top: readonly [number, number], thick: number, hex: number, over = 0): void {
+function sloped(kit: Kit, F: Front, foot: readonly [number, number], top: readonly [number, number], thick: number, hex: number, over = 0, coped = false): void {
   const g = new THREE.BoxGeometry(F.length + over * 2, 1, thick);
+  // (ground11) A wall under its coping has no top or underside to see: four triangles a length (three.js's box is
+  // indexed a face at a time: ±x, ±y, ±z).
+  if (coped) {
+    const ix = [...g.getIndex()!.array];
+    g.setIndex([...ix.slice(0, 12), ...ix.slice(24)]);
+  }
   const p = g.getAttribute('position');
   for (let i = 0; i < p.count; i++) {
     const end = p.getX(i) > 0 ? 1 : 0;
@@ -153,7 +159,7 @@ function streetWalls(kit: Kit, ground: Ground): void {
       const low = (p: readonly [number, number, number]) => Math.max(p[2] - 4, Math.min(p[2], ground(p[0], p[1]), ground(p[0] + F.oe, p[1] + F.on), ground(p[0] - F.oe, p[1] - F.on))) - 0.4;
       const at = (p: readonly [number, number, number]) => p[2] + STREET_WALL.height;
       kit.surface = KIT_FACE.rubble;
-      sloped(kit, F, [low(a), low(b)], [at(a), at(b)], STREET_WALL.thick, C.slate, 0.02);
+      sloped(kit, F, [low(a), low(b)], [at(a), at(b)], STREET_WALL.thick, C.slate, 0.02, true);
       kit.surface = plain;
       sloped(kit, F, [at(a), at(b)], [at(a) + 0.12, at(b) + 0.12], STREET_WALL.thick + 0.08, C.coping, 0.02);
     }

@@ -156,8 +156,9 @@ function materials(era1967 = false): Record<Key, THREE.MeshStandardMaterial> {
     name: tex(signTex(era1967 ? 'royal-dart-name-67' : 'royal-dart-name', 'ROYAL DART HOTEL', signFg, signBg, 512, 64), 0xffffff, navyOr, { roughness: 0.5 }),
     steel: m(0x2c3036, { roughness: 0.6 }),
     navy: m(navyOr, { roughness: era1967 ? 0.9 : 0.6 }),
-    // Gull Britannia: (the lead, O-41) the Yacht Club's keys of 1967; the hotel uses none of them.
-    varnish: m(0x9a5a2a, { roughness: 0.4 }),
+    // Gull Britannia: (the lead, O-41) the Yacht Club's keys of 1967. (ground11) The hotel's door to the Square is the
+    // first of them, in a dark green gloss (D322).
+    varnish: m(0x233d31, { roughness: 0.45 }),
     timber: m(0x7a5a3a, { roughness: 0.9 }),
     brass: m(0xb89040, { roughness: 0.35, metalness: 0.8 }),
   };
@@ -347,8 +348,8 @@ function squareFront(b: Builder): void {
   const foot = step + 0.13;
   proud('coping', x, step - 0.3, w + 0.7, 0.43, 0.14);
   // The leaf: six panels, sunk in their stiles; a knob; a light over it.
-  proud('navy', x, foot, w, h, 0.03);
-  for (const s of [-0.24, 0.24]) for (const [p0, p1] of [[0.16, 0.66], [0.8, 1.42], [1.54, 1.9]] as const) proud('navy', x + s, foot + p0, 0.32, p1 - p0, 0.012, 0.03);
+  proud('varnish', x, foot, w, h, 0.03);
+  for (const s of [-0.24, 0.24]) for (const [p0, p1] of [[0.16, 0.66], [0.8, 1.42], [1.54, 1.9]] as const) proud('varnish', x + s, foot + p0, 0.32, p1 - p0, 0.012, 0.03);
   proud('brass', x - 0.41, foot + 0.98, 0.07, 0.07, 0.05, 0.03);
   proud('glass', x, foot + h + 0.06, w, 0.34, 0.03);
   proud('trim', x, foot + h, w, 0.06, 0.07);
