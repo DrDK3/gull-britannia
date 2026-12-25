@@ -107,7 +107,7 @@ const PRESETS = {
       }, +process.env.TIME);
       const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
       const med = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
-      line += ` now ${mean(t.now).toFixed(0)} (${med(t.now).toFixed(0)}), old ${mean(t.old).toFixed(0)} (${med(t.old).toFixed(0)}): ×${(mean(t.now) / mean(t.old)).toFixed(3)}, medians ×${(med(t.now) / med(t.old)).toFixed(3)}`;
+      line += ` now ${mean(t.now).toFixed(0)} (${med(t.now).toFixed(0)}), old ${mean(t.old).toFixed(0)} (${med(t.old).toFixed(0)}): ×${(mean(t.now) / mean(t.old)).toFixed(3)}, medians ×${(med(t.now) / med(t.old)).toFixed(3)}, least ×${(Math.min(...t.now) / Math.min(...t.old)).toFixed(3)}`;
       sums.now = (sums.now || 0) + mean(t.now); sums.old = (sums.old || 0) + mean(t.old);
     }
     if (process.env.SHIMMER) {
