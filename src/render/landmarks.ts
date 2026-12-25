@@ -1108,7 +1108,13 @@ function kitFaces(mat: THREE.MeshStandardMaterial, close = false): void {
         /* glsl */ `#include <color_fragment>
         #ifdef KIT_CLOSE
           // Gull Britannia: (fronts) the near level's last metres dissolve (landmarks67/close.ts).
-          if (smoothstep(uCloseEye.w - 4.0, uCloseEye.w, distance(vKitP, uCloseEye.xyz)) > 0.02 + 0.98 * fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))))) discard;
+          // (On Smooth, the preset without cascades, the range can end ten metres off, where a wide band is a patch of dots.)
+          #if defined( USE_CSM )
+            float kBand = 4.0;
+          #else
+            float kBand = 0.8;
+          #endif
+          if (smoothstep(uCloseEye.w - kBand, uCloseEye.w, distance(vKitP, uCloseEye.xyz)) > 0.02 + 0.98 * fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))))) discard;
         #endif
         {
           vec3 kn = normalize(vKitN);

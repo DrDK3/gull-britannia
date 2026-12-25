@@ -231,7 +231,7 @@ export function yorkHouseFront(kit: Kit, ring: Ring, lv: FrontLevels): void {
   brickFloor(K, E, 0, 2.3, f[0]!, f[1]! - 0.86, BRICK, false);
   stoneDoorway(K, E, 1.1, f[0]!, 1);
   flat(K, E, 0.3, f[0]! + 1.2, 0.045, 0.34, 0.42, BATH); // the date's stone, too worn to read
-  flat(K, E, M / 2, f[1]! - 0.86, 0.05, M, 0.86, TIMBER);
+  flat(K, E, M / 2, f[1]! - 0.86, 0.042, M, 0.86, TIMBER); // behind the door's side light, which it crosses
   flat(K, E, (2.3 + M) / 2, f[1]! - 0.8, 0.06, M - 2.6, 0.5, GLASS);
   const lead2 = new Bits();
   for (let i = 0, n = Math.round((M - 2.6) / 0.44); i <= n; i++) lead2.box(2.45 + ((M - 2.6) * i) / n - 0.02, 2.45 + ((M - 2.6) * i) / n + 0.02, f[1]! - 0.8, f[1]! - 0.3, 0.06, 0.1);
@@ -379,7 +379,7 @@ export function threeEmbankmentFront(kit: Kit, ring: Ring, lv: FrontLevels, plas
   const us = [L * 0.2, L * 0.5, L * 0.8];
   for (const i of [1, 2]) {
     const y1 = i === 2 ? lv.eaves : f[2]!;
-    for (const u of us) mullioned(K, E, u, f[i]! + 0.22, 1.3, y1 - f[i]! - 0.7, { n: 2, transom: 0.72, hex: JOINERY, surround: [0.1, JOINERY], sash: true });
+    for (const u of us) mullioned(K, E, u, f[i]! + 0.22, 1.3, y1 - f[i]! - 0.7, { n: 2, transom: 0.72, hex: JOINERY, v: 0.05, surround: [0.1, JOINERY], sash: true });
     for (const u of [0.08, L * 0.35, L * 0.65, L - 0.08]) {
       studs.line([[u, y1], [u, f[i]!]], 0.13, 0.045);
       near?.box(u - 0.07, u + 0.07, f[i]!, y1, 0.03, 0.09);

@@ -60,6 +60,57 @@ describe('the near level', () => {
   });
 });
 
+describe('the glass', () => {
+  it('lies in the plane of nothing else drawn on its wall: two skins in one plane flicker', () => {
+    // (No. 3 South Embankment's was at its plaster's own 0.03 m, and showed as pink panes on both presets.)
+    type Tri = { p: THREE.Vector3[]; n: THREE.Vector3; f: number };
+    const cells = new Map<string, Tri[]>();
+    const glass: { t: Tri; c: THREE.Vector3 }[] = [];
+    near.built.fixed.updateMatrixWorld(true);
+    near.built.fixed.traverse((o) => {
+      const m = o as THREE.Mesh;
+      const face = m.isMesh ? m.geometry.getAttribute('aFace') : undefined;
+      if (!face || !/^landmark-(fine|details)/.test(m.name)) return;
+      const pos = m.geometry.getAttribute('position');
+      const index = m.geometry.index;
+      const count = index ? index.count : pos.count;
+      for (let i = 0; i < count; i += 3) {
+        const at = [0, 1, 2].map((k) => (index ? index.getX(i + k) : i + k));
+        const p = at.map((k) => new THREE.Vector3().fromBufferAttribute(pos, k).applyMatrix4(m.matrixWorld));
+        const n = p[1]!.clone().sub(p[0]!).cross(p[2]!.clone().sub(p[0]!));
+        if (n.length() < 1e-6 || Math.abs(n.y) > 0.3 * n.length()) continue;
+        const t: Tri = { p, n: n.normalize(), f: face.getX(at[0]!) };
+        const lo = p[0]!.clone().min(p[1]!).min(p[2]!);
+        const hi = p[0]!.clone().max(p[1]!).max(p[2]!);
+        for (let x = Math.floor(lo.x / 2); x <= hi.x / 2; x++) for (let z = Math.floor(lo.z / 2); z <= hi.z / 2; z++) {
+          const key = `${x},${z}`;
+          const list = cells.get(key);
+          if (list) list.push(t);
+          else cells.set(key, [t]);
+        }
+        if (t.f === DRESS.glass) glass.push({ t, c: p[0]!.clone().add(p[1]!).add(p[2]!).divideScalar(3) });
+      }
+    });
+    expect(glass.length).toBeGreaterThan(1000);
+    const plane = new THREE.Plane();
+    const on = new THREE.Vector3();
+    const bad = new Set<string>();
+    /** Whether `o` covers the point, and how far it stands before the pane (m). */
+    const over = (o: Tri, t: Tri, c: THREE.Vector3): number | undefined => {
+      plane.setFromNormalAndCoplanarPoint(o.n, o.p[0]!);
+      return THREE.Triangle.containsPoint(plane.projectPoint(c, on), o.p[0]!, o.p[1]!, o.p[2]!) ? on.sub(c).dot(t.n) : undefined;
+    };
+    for (const { t, c } of glass) {
+      const about = cells.get(`${Math.floor(c.x / 2)},${Math.floor(c.z / 2)}`) ?? [];
+      const same = about.filter((o) => o.f !== t.f && o.n.dot(t.n) > 0.999 && Math.abs(over(o, t, c) ?? 1) < 0.004);
+      // (The back of a pane's box, against the wall it hangs on, is seen by nobody.)
+      if (!same.length || about.some((o) => o.n.dot(t.n) < -0.999 && Math.abs((over(o, t, c) ?? 1) - 0.07) < 0.075)) continue;
+      bad.add(`(${c.x.toFixed(1)}, ${(-c.z).toFixed(1)}) at ${c.y.toFixed(1)}: ${same.map((o) => o.f).join(' ')}`);
+    }
+    expect([...bad]).toEqual([]);
+  });
+});
+
 describe('the surfaces', () => {
   it('names each colour once and to a surface the shader knows', () => {
     const known = new Set<number>([1, 5, ...Object.values(DRESS)]);

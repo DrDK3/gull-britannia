@@ -16,8 +16,6 @@ import { castOnlyInto } from '../shadowCull';
 /** How far the near level is drawn (m), at most how many triangles of it, and how many of those (the nearest) cast a shadow, by preset. */
 export const CLOSE = { high: { reach: 62, triangles: 29_000, cast: 8_000 }, low: { reach: 40, triangles: 14_500, cast: 0 } } as const;
 const CELL = 5;
-/** The last metres of the range, over which a piece is dissolved. */
-export const CLOSE_FADE_M = 4;
 
 interface Square {
   /** Made when the camera first comes within reach of it: there are some three hundred, and few are ever seen. */

@@ -29,7 +29,7 @@ Battery, the Guildhall and the torpedo battery, limewash over rubble for St Petr
 **The near level** (`src/render/landmarks67/close.ts`). Mouldings, glazing bars, sills, door panels and knockers, balusters,
 quoins and dentils go to a second kit (`kit.close`), cut into 5 m squares and drawn about the camera, nearest first, to 62 m
 and 29,000 triangles (Balanced, Ultra; the nearest 8,000 cast a shadow) or 40 m and 14,500 (Smooth, no shadow). The last 4 m
-dissolve. A square is made when the camera first comes within reach (all of them at the start broke the `gate` suite's caps on what is made
+dissolve (0.8 m on Smooth). A square is made when the camera first comes within reach (all of them at the start broke the `gate` suite's caps on what is made
 before the title); one triangle that is never drawn has its shader compiled with the rest. Where the triangles run out first the range shrinks: before the South Embankment it is 22 to 36 m, and 9 to 17 m on
 Smooth. It hangs under `near-things`, which
 the bake and the water's mirror leave out; it casts into the nearest shadow map only. A front's far drawing is flat and is what
