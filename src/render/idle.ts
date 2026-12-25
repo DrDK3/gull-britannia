@@ -115,7 +115,7 @@ const REST = {
   wrist: reachTo(0.15, 1.22, -0.28),
   cup: reachTo(0.05, 1.12, -0.29),
   sip: reachTo(0.165, 1.49, -0.19),
-  lick: reachTo(0.165, 1.44, -0.21),
+  lick: reachTo(0.165, 1.43, -0.17),
   read: reachTo(0.08, 1.12, -0.32),
   pencil: reachTo(0.15, 1.14, -0.31),
   show: reachTo(0.0, 1.14, -0.44),
