@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { PJ, PUNCH_FORM, PUNCH_FORMS, PUNCH_TRUNK } from '../../gull/game/additions67';
 import { Airframe } from '../../gull/view/heliKit';
 import type { RGB } from '../../gull/view/jetModels';
-import { G, V, hex, mix, place, speck, turnedBox, type GroundIn } from './kit67';
+import { G, V, hex, mix, piece, place, speck, turnedBox, type GroundIn } from './kit67';
 import { word } from './lettering';
 
 const RED = hex(0xb3241d);
@@ -79,8 +79,11 @@ function punchDoll(): Airframe {
   p.turn(V(0, 0.352, 0.008), V(0, 1, 0.1), [[0, 0.076], [0.004, 0.09], [0.022, 0.09], [0.026, 0.07]], 14, GOLD);
   ball(p, V(0, 0.475, 0.125), 0.02, GOLD, 8);
   // The stick, across him in both hands.
-  p.shine = G.varnish;
-  p.tube([V(-0.15, 0.17, -0.155), V(0.14, 0.24, -0.15), V(0.28, 0.275, -0.145)], 0.013, 7, WOOD);
+  const k = new Airframe();
+  k.shine = G.varnish;
+  k.tube([V(0, 0, 0), V(0.29, 0.07, 0.005), V(0.43, 0.105, 0.01)], 0.013, 7, WOOD);
+  // (enrich3) It is swung from his right hand (alive.ts).
+  piece(p, 'stick', k, new THREE.Matrix4().makeTranslation(-0.15, 0.17, -0.155));
   return p;
 }
 
@@ -113,9 +116,18 @@ function crocodile(near: boolean): Airframe {
   c.shine = G.varnish;
   const n = near ? 10 : 6;
   c.tube([V(0.02, -0.05, 0.02), V(0.01, 0.1, 0.01), V(-0.03, 0.2, 0), V(-0.1, 0.235, 0)], [0.075, 0.07, 0.065, 0.06], n, GREEN);
-  c.tube([V(-0.09, 0.26, 0), V(-0.2, 0.31, 0), V(-0.31, 0.345, 0), V(-0.33, 0.35, 0)], [0.052, 0.04, 0.034, 0.018], n, GREEN);
+  // (enrich3) The upper jaw opens and shuts at its hinge (alive.ts): it, its teeth and the eyes are drawn from there.
+  const j = new Airframe();
+  j.shine = G.varnish;
+  const [hx, hy] = [-0.09, 0.25];
+  const J = (x: number, y: number, z: number) => V(x - hx, y - hy, z);
+  j.tube([J(-0.09, 0.26, 0), J(-0.2, 0.31, 0), J(-0.31, 0.345, 0), J(-0.33, 0.35, 0)], [0.052, 0.04, 0.034, 0.018], n, GREEN);
+  const hinge = new THREE.Matrix4().makeTranslation(hx, hy, 0);
   c.tube([V(-0.09, 0.215, 0), V(-0.2, 0.205, 0), V(-0.31, 0.2, 0), V(-0.33, 0.2, 0)], [0.045, 0.034, 0.028, 0.014], n, mix(GREEN, PALE, 0.35));
-  if (!near) return c;
+  if (!near) {
+    place(c, j, hinge);
+    return c;
+  }
   c.shine = G.matt;
   c.tube([V(-0.1, 0.237, 0), V(-0.2, 0.246, 0), V(-0.27, 0.25, 0)], [0.036, 0.022, 0.008], 8, hex(0x8f2a22));
   c.shine = G.varnish;
@@ -123,14 +135,15 @@ function crocodile(near: boolean): Airframe {
     for (let k = 0; k < 6; k++) {
       const x = -0.15 - k * 0.032;
       const up = 0.262 + (-x - 0.15) * 0.26;
-      c.turn(V(x, up + 0.004, s * 0.026), V(0, -1, 0), [[0, 0.009], [0.03, 0.001]], 5, WHITE);
+      j.turn(J(x, up + 0.004, s * 0.026), V(0, -1, 0), [[0, 0.009], [0.03, 0.001]], 5, WHITE);
       c.turn(V(x, 0.225, s * 0.022), UP, [[0, 0.008], [0.026, 0.001]], 5, WHITE);
     }
-    ball(c, V(-0.105, 0.315, s * 0.034), 0.022, WHITE, 8);
-    ball(c, V(-0.116, 0.32, s * 0.047), 0.011, DARK, 6);
-    ball(c, V(-0.32, 0.362, s * 0.014), 0.009, DARK, 5);
+    ball(j, J(-0.105, 0.315, s * 0.034), 0.022, WHITE, 8);
+    ball(j, J(-0.116, 0.32, s * 0.047), 0.011, DARK, 6);
+    ball(j, J(-0.32, 0.362, s * 0.014), 0.009, DARK, 5);
   }
   for (let k = 0; k < 6; k++) c.turn(V(0.03 - k * 0.018 + 0.045, 0.02 + k * 0.045, 0), V(1, 0.4, 0), [[0, 0.016], [0.045, 0.001]], 4, mix(GREEN, DARK, 0.25));
+  piece(c, 'jaw', j, hinge);
   return c;
 }
 
@@ -227,22 +240,29 @@ export function* punch(near: boolean, ground: GroundIn): Generator<unknown, Airf
   // The company: Mr Punch, the crocodile and what he has got hold of.
   const b = PJ.board;
   if (near) {
-    place(a, punchDoll(), new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, -0.8, 0.06)).setPosition(-0.24, b - 0.02, z0 + 0.16));
+    piece(a, 'punch', punchDoll(), new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, -0.8, 0.06)).setPosition(-0.24, b - 0.02, z0 + 0.16));
   } else {
     a.shine = G.matt;
     a.turn(V(-0.24, b, z0 + 0.14), UP, [[0, 0.09], [0.24, 0.05], [0.25, 0.075], [0.37, 0.075], [0.37, 0.085], [0.5, 0.01]], 6, (y) => (y > 0.25 && y < 0.36 ? FLESH : RED));
   }
   // His nose to the reader's right, towards Punch: the board seen from the front has -x on the right.
-  place(a, crocodile(near), new THREE.Matrix4().makeRotationY(0.25).setPosition(0.33, b, z0 + 0.14));
+  const croc = new THREE.Matrix4().makeRotationY(0.25).setPosition(0.33, b, z0 + 0.14);
+  if (near) piece(a, 'croc', crocodile(near), croc);
+  else place(a, crocodile(near), croc);
   if (near) {
     // Sausages from the jaws over the shelf's edge, five of them and the twist between each.
     const line = [V(0.08, b + 0.24, z0 + 0.06), V(0.05, b + 0.13, z0 - 0.06), V(0.06, b + 0.03, z0 - 0.15), V(0.08, b - 0.09, z0 - PJ.shelf - 0.035), V(0.06, b - 0.21, z0 - PJ.shelf - 0.03), V(0.09, b - 0.33, z0 - PJ.shelf - 0.03)];
-    a.shine = 0.32;
+    // (enrich3) They hang from the jaws, swing a little, and may be gone (alive.ts, additionsPlay.ts).
+    const top = line[0]!.clone();
+    const w = new Airframe();
+    w.shine = 0.32;
+    for (const p of line) p.sub(top);
     for (let i = 0; i + 1 < line.length; i++) {
       const [p, q] = [line[i]!, line[i + 1]!];
       const k = (t: number) => p.clone().lerp(q, t);
-      a.tube([k(0.02), k(0.16), k(0.5), k(0.84), k(0.98)], [0.005, 0.021, 0.024, 0.021, 0.005], 8, mix(SAUSAGE, hex(0xc77a55), 0.15 * (i % 3)));
+      w.tube([k(0.02), k(0.16), k(0.5), k(0.84), k(0.98)], [0.005, 0.021, 0.024, 0.021, 0.005], 8, mix(SAUSAGE, hex(0xc77a55), 0.15 * (i % 3)));
     }
+    piece(a, 'sausages', w, new THREE.Matrix4().makeTranslation(top.x, top.y, top.z));
   }
   // Guys from the head to pegs in the lawn.
   a.shine = G.matt;

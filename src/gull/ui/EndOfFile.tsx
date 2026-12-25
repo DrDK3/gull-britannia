@@ -7,6 +7,7 @@
  *
  * And Form 7G, the operative's personnel file: from the review and from the title menu.
  */
+import { GLASS_FILES } from '../app/touch';
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { track } from '../app/analytics';
 import { OPERATIONS } from '../app/briefings';
@@ -186,6 +187,8 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
   const idx = OPERATIONS.findIndex((o) => o.id === r.missionId);
   // A compromised operation is not done: it opens no further file, and the first thing offered is another go.
   const nextOp = !lost && !again && idx >= 0 ? OPERATIONS.slice(idx + 1).find((o) => o.playable && !o.postscript && !o.found) : undefined;
+  // (review 11, C-1) The next file wants a keyboard, and there is only a thumb: say so, and offer what a thumb can fly.
+  const noKeys = !!nextOp && st.thumbsOnly && !GLASS_FILES.has(nextOp.id);
   // After the campaign's last file, its postscript: offered second, since the campaign has ended and says so first.
   const postscript = !lost && !again && idx >= 0 && !nextOp && !OPERATIONS[idx]!.postscript ? OPERATIONS.slice(idx + 1).find((o) => o.playable && o.postscript) : undefined;
   const remarks = [...(rec?.remarks.first ?? []), ...r.remarks, ...(rec?.remarks.last ?? [])];
@@ -280,7 +283,11 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
           </>
         ) : (
           <>
-            {nextOp ? (
+            {noKeys ? (
+              <button className="gb-primary" data-autofocus onClick={() => game.startOperation('free', 'breeze')}>
+                Free flight, off duty
+              </button>
+            ) : nextOp ? (
               <button className="gb-primary" data-autofocus onClick={() => game.showBriefing(nextOp.id)}>
                 Proceed to File {OPERATIONS.indexOf(nextOp) + 1}: {nextOp.title}
               </button>

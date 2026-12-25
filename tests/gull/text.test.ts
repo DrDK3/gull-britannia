@@ -20,7 +20,7 @@ const GAME = 'src/gull/game';
 /** Files whose strings must be clean as written. */
 function strictFiles(): string[] {
   const files = ['m1.ts', 'm1watch.ts', 'm2.ts', 'm3.ts', 'm3watch.ts', 'm4.ts', 'm4watch.ts', 'm4boat.ts', 'enclosure.ts', 'spotter.ts', 'nets.ts', 'free.ts', 'survey.ts', 'coach.ts', 'parade.ts', 'guard.ts', 'items.ts', 'operations.ts', 'ambient.ts', 'alert.ts', 'conspicuous.ts', 'scoring.ts', 'photographs.ts', 'medals.ts'].map((f) => `${GAME}/${f}`);
-  files.push('src/gull/app/briefings.ts');
+  files.push('src/gull/app/briefings.ts', 'src/gull/app/touch.ts');
   // The story's own files, when they arrive.
   const story = join(ROOT, GAME, 'story');
   if (existsSync(story)) for (const f of readdirSync(story, { recursive: true }) as string[]) if (f.endsWith('.ts')) files.push(`${GAME}/story/${f}`);

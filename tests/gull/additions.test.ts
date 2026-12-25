@@ -128,7 +128,7 @@ describe('the additions of 1967', () => {
   });
 
   it('keeps every shape within its triangles', () => {
-    const CAP: Record<AdditionId, [number, number]> = { 'flying-boat': [26_000, 5_000], 'net-boat': [9_000, 1_700], 'net-beach': [4_200, 900], kitchen: [7_500, 2_100], houseboat: [18_000, 2_200], carrier: [14_000, 2_800], kvass: [12_000, 1_200], punch: [7_200, 720], bust: [14_600, 1_200], lorry: [19_600, 1_900], 'road-gang': [20_500, 2_000], chess: [10_200, 750] };
+    const CAP: Record<AdditionId, [number, number]> = { 'flying-boat': [26_000, 5_000], 'net-boat': [9_000, 1_700], 'net-beach': [4_200, 900], kitchen: [7_500, 2_100], houseboat: [18_000, 2_200], carrier: [14_000, 2_800], kvass: [12_000, 1_200], punch: [7_200, 720], bust: [14_600, 1_200], lorry: [19_600, 1_900], 'road-gang': [20_500, 2_000], chess: [10_200, 750], 'ice-cream': [13_500, 1_350], despatch: [12_000, 1_200], siren: [4_500, 450] };
     for (const id of IDS) {
       const g = { near: drawn(id, true), far: drawn(id, false) };
       expect(g.near.triangles, `${id} near`).toBeLessThan(CAP[id][0]);

@@ -61,9 +61,16 @@ export const DEFAULT_CAMERA_MOTION = 0.5;
 // Gull Britannia: its own key (SailSim shares the drdk3.github.io origin and its localStorage).
 const KEY = 'gull-britannia.graphics.v1';
 
-/** The preset for this renderer: Performance on a software renderer, otherwise Balanced. */
-export function defaultPreset(rendererName: string): GraphicsPreset {
-  return /swiftshader|llvmpipe|software|basic render/i.test(rendererName) ? 'performance' : 'balanced';
+// Gull Britannia: asked by name, for the plate that offers Smooth (src/gull/app/slowPicture.ts is never shown on one).
+export const softwareRenderer = (rendererName: string): boolean => /swiftshader|llvmpipe|software|basic render/i.test(rendererName);
+
+/**
+ * The preset for this renderer: Performance on a software renderer, otherwise Balanced.
+ * Gull Britannia: (review 11, C-4) and Performance where the main pointer is a finger: a telephone or a tablet draws the
+ * same town on a small card with no fan. A choice the player has saved is never overridden (loadGraphics).
+ */
+export function defaultPreset(rendererName: string, finger = false): GraphicsPreset {
+  return finger || softwareRenderer(rendererName) ? 'performance' : 'balanced';
 }
 
 export function presetSettings(p: GraphicsPreset, cameraMotion = DEFAULT_CAMERA_MOTION): GraphicsSettings {
@@ -82,8 +89,8 @@ export function matchPreset(s: Omit<GraphicsSettings, 'preset'>): GraphicsSettin
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 
 /** Settings from storage (anything missing or invalid falls back to the default preset's). */
-export function loadGraphics(rendererName: string): GraphicsSettings {
-  const base = presetSettings(defaultPreset(rendererName));
+export function loadGraphics(rendererName: string, finger = false): GraphicsSettings {
+  const base = presetSettings(defaultPreset(rendererName, finger));
   let raw: unknown;
   try {
     raw = JSON.parse(localStorage.getItem(KEY) ?? 'null');

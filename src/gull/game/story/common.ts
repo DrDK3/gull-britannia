@@ -42,6 +42,13 @@ export const COMMON_RADIO: RadioBeat[] = [
   { id: 'common.garrison_chalked', when: 'The gull is chalked by the tank’s round, the first time in a file.', lines: [say('mother', 'Chalked by a tank. You are white already, so it does not show. It is in their report all the same.', 'urgent')] },
   // (D284) The additions of 1967 in play (src/gull/game/additionsPlay.ts). Mother speaks once a file.
   { id: 'additions.bust_hit', when: 'The operative’s own dropping lands on the Premier’s bust in Royal Avenue Gardens, the first time in a file.', lines: [say('mother', 'The Premier’s hat. That will be a third wash today. The private had nothing else on.')] },
+  // (enrich3, D278) What can be taken from the additions, and what Mother says of each, once a file.
+  { id: 'additions.salmon', when: 'The gull takes a salmon from the netsmen’s basket, the first time in a file.', lines: [say('mother', 'One salmon. They are licensed for the netting of it. You are not licensed for anything. Carry on.')] },
+  { id: 'additions.loaf', when: 'The gull takes a loaf from the field kitchen’s table, the first time in a file.', lines: [say('mother', 'A loaf. The cook will report 125 men and bread for 124. The one going without will be the cook.')] },
+  { id: 'additions.sausages', when: 'The gull takes the sausages from the Punch and Judy, the first time in a file.', lines: [say('mother', 'The crocodile usually takes the sausages. The children will think this is the better version.')] },
+  { id: 'additions.glass', when: 'The gull takes a glass from the kvass barrel, the first time in a file.', lines: [say('mother', 'There is a deposit on the glass, Scrumpy. Three kopecks. We shall not be paying it.')] },
+  { id: 'additions.knight', when: 'The gull takes the white knight off a chess board, the first time in a file.', lines: [say('mother', 'White is a knight down. Our man was losing anyway. They are both looking under the table.')] },
+  { id: 'additions.cone', when: 'The gull takes a cone from the ice-cream van, the first time in a file.', lines: [say('mother', 'An ice-cream cone. It was promised to a child. We expect a complaint, in crayon.')] },
   // handoff: (jets) the Air Regiment's low passes down the river (src/gull/game/jetsPlay.ts).
   { id: 'jets.warn', when: 'The first warning of a low pass in a file.', lines: [say('mother', 'Aircraft coming down the river, Scrumpy. When the flock goes low, go low. Or sit on something. They do not stop for gulls.', 'urgent')] },
   { id: 'jets.warn_sea', when: 'The first warning of a low pass in a file, when it comes in from the sea.', lines: [say('mother', 'Aircraft coming in from the sea, Scrumpy. When the flock goes low, go low. Or sit on something. They do not stop for gulls.', 'urgent')] },

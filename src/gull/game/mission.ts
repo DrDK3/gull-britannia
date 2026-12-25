@@ -1193,6 +1193,7 @@ export abstract class Mission implements GullHost, GuardHost {
     this.garrison.step(); // (U-6) the tank in the player's view, and Mother's line when the radio is quiet
     this.jets.step(dt); // handoff: (jets) the flock answers a pass
     this.helis.step(dt); // (helicopters) the downwash on a gull under the rotor
+    this.additions.step(); // (enrich3, D278) what may be taken from the additions, and whose it was
     this.updateTagging(dt);
     this.updateTension(dt);
     this.updateStealth(dt);

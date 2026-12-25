@@ -1,0 +1,148 @@
+/**
+ * The buttons on the glass, for a finger (review 11, C-1; the rules are app/touch.ts). The left half of the picture is a
+ * stick that appears under the thumb wherever it comes down; on the right are Flap and Land (held), Scout (held), and
+ * one button that is whatever the prompt names; Pause is in the corner. They are up while the thumbs are the way to fly.
+ *
+ * Real buttons, so that a screen reader has their names; each follows its own finger (pointer capture), so a thumb that
+ * slides off its button still holds it. The plates keep off them (gull.css, `.gb-touch`), and the labels pinned to the
+ * world as well (`data-hud`, game.ts measureHud).
+ */
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import type { GameState, GullGame } from '../app/game';
+import { TOUCH_LABELS } from '../app/input';
+import { STICK_R, contextButton, followStick, touchStick } from '../app/touch';
+import type { ActionId } from '../game/actions';
+
+/** What a press by a screen reader (a click with no finger behind it) holds a held button for (ms). */
+const PRESS_MS = 400;
+
+function Thumb({ game, id, className, does, live = true }: { game: GullGame; id: ActionId; className: string; does?: string; live?: boolean }) {
+  // What went down is what comes up, whatever the button has become meanwhile.
+  const held = useRef<ActionId | undefined>(undefined);
+  const [on, setOn] = useState(false);
+  const down = () => {
+    if (!live || held.current) return;
+    held.current = id;
+    setOn(true);
+    game.touchDown(id);
+  };
+  const up = () => {
+    if (!held.current) return;
+    game.touchUp(held.current);
+    held.current = undefined;
+    setOn(false);
+  };
+  // Put away while a thumb is on it (a pause, a turn): let go.
+  useEffect(() => () => void (held.current && game.touchUp(held.current)), [game]);
+  return (
+    <button
+      type="button"
+      className={`gb-thumb ${className} ${on ? 'on' : ''}`}
+      tabIndex={-1}
+      aria-disabled={!live || undefined}
+      data-hud="thumb"
+      data-touch={id}
+      onPointerDown={(e: PointerEvent<HTMLButtonElement>) => {
+        e.preventDefault();
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        down();
+      }}
+      onPointerUp={up}
+      onPointerCancel={up}
+      onLostPointerCapture={up}
+      onContextMenu={(e) => e.preventDefault()}
+      onClick={(e) => {
+        if (e.detail !== 0) return;
+        down();
+        setTimeout(up, PRESS_MS);
+      }}
+    >
+      {TOUCH_LABELS[id]}
+      {does && <span className="gb-thumb-does">{does}</span>}
+    </button>
+  );
+}
+
+/** The left half: nothing to see until a thumb is down, then the stick under it. */
+function Look({ game }: { game: GullGame }) {
+  const finger = useRef<number | undefined>(undefined);
+  const origin = useRef({ x: 0, y: 0 });
+  const [stick, setStick] = useState<{ x: number; y: number; dx: number; dy: number } | undefined>();
+  const move = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerId !== finger.current) return;
+    const at = { x: e.clientX, y: e.clientY };
+    origin.current = followStick(origin.current, at);
+    const dx = at.x - origin.current.x;
+    const dy = at.y - origin.current.y;
+    const s = touchStick(dx, dy);
+    game.touchSteer(s.x, s.y);
+    setStick({ ...origin.current, dx, dy });
+  };
+  const end = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerId !== finger.current) return;
+    finger.current = undefined;
+    game.touchSteer(0, 0);
+    setStick(undefined);
+  };
+  useEffect(() => () => game.touchSteer(0, 0), [game]);
+  return (
+    <div
+      className="gb-look"
+      data-touch="look"
+      aria-hidden="true"
+      onPointerDown={(e) => {
+        if (finger.current !== undefined) return;
+        e.preventDefault();
+        finger.current = e.pointerId;
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        origin.current = { x: e.clientX, y: e.clientY };
+        move(e);
+      }}
+      onPointerMove={move}
+      onPointerUp={end}
+      onPointerCancel={end}
+      onLostPointerCapture={end}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      {stick && (
+        <span className="gb-stick" style={{ left: stick.x - STICK_R, top: stick.y - STICK_R, width: STICK_R * 2, height: STICK_R * 2 }}>
+          <i style={{ transform: `translate(${stick.dx}px, ${stick.dy}px)` }} />
+        </span>
+      )}
+    </div>
+  );
+}
+
+export function Thumbs({ game, st }: { game: GullGame; st: GameState }) {
+  const prompt = st.msg.prompt?.text;
+  const c = contextButton(prompt);
+  return (
+    <div className="gb-thumbs" data-thumbs>
+      <Look game={game} />
+      <Thumb game={game} id="flap" className="gb-thumb-flap" />
+      <Thumb game={game} id="land" className="gb-thumb-land" />
+      <Thumb game={game} id={c.id} className={`gb-thumb-act ${c.live ? 'gb-thumb-live' : 'gb-thumb-idle'}`} does={c.does} live={c.live} />
+      <Thumb game={game} id="scout" className={`gb-thumb-scout ${prompt?.includes('{scout}') ? 'gb-thumb-live' : ''}`} />
+      <Thumb game={game} id="pause" className="gb-thumb-pause" />
+    </div>
+  );
+}
+
+/** Upright, the thumbs' game waits: the picture is a strip a third of the width, and the thumbs have nowhere to go. */
+export function TurnCard({ game }: { game: GullGame }) {
+  return (
+    <div className="gb-overlay gb-turn" data-turn>
+      <div className="gb-card" role="dialog" aria-label="Turn it on its side">
+        <div className="gb-stamp">Section G · Standing order</div>
+        <h2>Turn it on its side</h2>
+        <p role="status">The river is wide and this is not. The operation waits, paused, until the glass is on its side.</p>
+        <p>If the picture does not turn with it, its own rotation is locked.</p>
+        <div className="gb-actions">
+          {/* Full screen holds it on its side by itself where the browser can (game.ts toggleFullscreen). */}
+          {document.fullscreenEnabled && <button onClick={() => void game.toggleFullscreen()}>Full screen</button>}
+          <button onClick={() => game.toTitle()}>Title screen</button>
+        </div>
+      </div>
+    </div>
+  );
+}

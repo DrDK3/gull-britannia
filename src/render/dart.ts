@@ -283,7 +283,7 @@ export class DartScene {
   /** The main-stream ship buoys and the superyacht on them (src/render/mosaique.ts). */
   private shipBuoys?: ShipBuoysView;
   private dressing?: Dressing; // Gull Britannia: the set-dressing of 1967 (its flags fly with the wind)
-  private additions?: Additions67; // Gull Britannia: (enrich, O-98)
+  additions?: Additions67; // Gull Britannia: (enrich, O-98) (enrich3: the game tells it what has been taken and when it is)
   private batteries?: THREE.Group; // Gull Britannia: (battery) the missile batteries (the early-warning radar turns)
 
   /** Gull Britannia: (the lead, O-74) each battery's practice launcher as drawn, for the game to lay (src/gull/view/samView.ts). */

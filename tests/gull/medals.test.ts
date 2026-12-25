@@ -17,7 +17,7 @@ import {
   PLUMB_M,
   RIDE_S,
   SEASON_AT,
-  SORTIE_AT,
+  LOAN_AT, SORTIE_AT,
   SURVEY_AT,
   backfill,
   emptyCase,
@@ -63,6 +63,7 @@ const CASES: Record<string, { earns: Tally; cls: number; short: Tally[] }> = {
   crumb: { earns: tally('m1', { fed: 1 }), cls: 1, short: [tally('m1', { kicked: 1, stolen: 1 })] },
   boot: { earns: tally('m1', { kicked: 1 }), cls: 1, short: [tally('m1', { swatted: 1, fed: 1 })] },
   colleague: { earns: tally('free', { stolen: 1 }), cls: 1, short: [tally('free', { fed: 1 })] },
+  loan: { earns: tally('free', { helped: LOAN_AT[2] }), cls: 3, short: [tally('free', { fed: 1, washes: 1 })] },
   hatstand: { earns: tally('free', { swatted: 1 }), cls: 1, short: [tally('free', { kicked: 1 })] },
   'g.chalked': { earns: tally('free', { chalked: 1 }), cls: 1, short: [tally('free', { jetStrikes: 1 })] },
   'g.parade': { earns: tally('m2', { paradeBroken: 1 }), cls: 1, short: [tally('m2'), tally('m1', { paradeBroken: 1 })] },
@@ -76,9 +77,9 @@ const CASES: Record<string, { earns: Tally; cls: number; short: Tally[] }> = {
 };
 
 describe('the medals', () => {
-  it('number between two dozen and thirty-one, with unique ids and names, and each a case below', () => {
+  it('number between two dozen and thirty-two, with unique ids and names, and each a case below', () => {
     expect(MEDALS.length).toBeGreaterThanOrEqual(24);
-    expect(MEDALS.length).toBeLessThanOrEqual(31);
+    expect(MEDALS.length).toBeLessThanOrEqual(32);
     expect(new Set(MEDALS.map((m) => m.id)).size).toBe(MEDALS.length);
     expect(new Set(MEDALS.map((m) => m.name.toLowerCase())).size).toBe(MEDALS.length);
     expect(Object.keys(CASES).sort()).toEqual(MEDALS.map((m) => m.id).sort());

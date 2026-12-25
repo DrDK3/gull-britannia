@@ -45,6 +45,7 @@ export const ACTIONS = {
   repeat: { kind: 'app', verb: 'hear the last message again', keys: ['KeyV'] },
   orders: { kind: 'app', verb: 'show all the orders', keys: ['KeyO'] }, // handoff: (frontdoor) the quiet HUD calls up the full bill
   mute: { kind: 'app', verb: 'turn the sound off or on', keys: ['KeyM'] }, // (review 8, Y-12) in flight and on the pause sheet
+  smooth: { kind: 'app', verb: 'take the smooth picture, when it is offered', keys: ['KeyN'] }, // (review 11, C-4) app/slowPicture.ts
   accept: { kind: 'menu', verb: 'choose', keys: ['Enter'] },
   cancel: { kind: 'menu', verb: 'go back', keys: ['Escape'] },
 } as const satisfies Record<string, ActionInfo>;

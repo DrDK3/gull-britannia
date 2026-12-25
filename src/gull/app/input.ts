@@ -11,7 +11,8 @@
  *   menu     the cards (choose, go back): Enter and Escape on the keyboard, always; remappable on a gamepad. They may
  *            share a button with a flight action without a clash: menus and flight are never live together
  *
- * Codes are KeyboardEvent.code values, Mouse0…Mouse2, and Pad0…Pad16 for a gamepad in the standard mapping. Bindings
+ * Codes are KeyboardEvent.code values, Mouse0…Mouse2, Pad0…Pad16 for a gamepad in the standard mapping, and
+ * Touch:<action> for a button on the glass (ui/Thumbs.tsx), which is that action and cannot be given another. Bindings
  * can be changed, are checked for clashes, and are saved with a version number. A control can be set to toggle
  * instead of hold (scout and brake are offered in Settings).
  *
@@ -22,13 +23,14 @@ import { ACTIONS, ACTION_IDS, keyLabel, type ActionId, type ActionInfo } from '.
 export const BINDINGS_VERSION = 1;
 export const BINDINGS_KEY = 'gull-britannia.bindings';
 
-/** Whose labels to show: the keyboard and mouse, or the gamepad (whichever was used last). */
-export type Device = 'keys' | 'pad';
+/** Whose labels to show: the keyboard and mouse, the gamepad, or the buttons on the glass (whichever was used last). */
+export type Device = 'keys' | 'pad' | 'touch';
 /**
  * How the player steers: the captured mouse; the arrow keys; the pointer's position on screen (a trackpad, no capture);
- * or a gamepad's stick. The keyboard's other keys work in all four.
+ * a gamepad's stick; or a thumb on the glass, whose stick turns the view as a pad's does. The keyboard's other keys work
+ * in all five.
  */
-export type InputProfile = 'mouse' | 'keys' | 'trackpad' | 'pad';
+export type InputProfile = 'mouse' | 'keys' | 'trackpad' | 'pad' | 'touch';
 
 export interface SavedBindings {
   v: number;
@@ -90,6 +92,15 @@ const PAD_LABELS: Record<string, string> = {
   Pad15: 'D-pad right',
   Pad16: 'Home',
 };
+
+/**
+ * The names of the glass's controls, as they are painted on them (ui/Thumbs.tsx draws these same words). The beak's
+ * button is one name whatever it does: the prompt after it says which ("[Beak] Snatch the chip", "[Beak] Deliver").
+ */
+export const TOUCH_LABELS: Partial<Record<ActionId, string>> = { look: 'Left thumb', flap: 'Flap', land: 'Land', scout: 'Scout', interact: 'Beak', eat: 'Eat', pause: 'Pause', smooth: 'Yes' };
+/** The code of a button on the glass. */
+export const touchCode = (id: ActionId): string => `Touch:${id}`;
+export const isTouch = (code: string) => code.startsWith('Touch:');
 
 /** Keys that cannot be given to an action: the browser's own, and those the game keeps for itself. */
 const RESERVED = /^(Escape|Tab|F5|F11|F12|Meta(Left|Right)|ContextMenu|Arrow(Up|Down|Left|Right)|MouseMove|Arrows|PrintScreen)$/;
@@ -180,6 +191,7 @@ export class InputMap {
 
   /** The actions a code is bound to. */
   actionsOn(code: string): ActionId[] {
+    if (isTouch(code)) return ACTION_IDS.filter((id) => touchCode(id) === code);
     return (this.byCode.get(code) ?? []) as ActionId[];
   }
 
@@ -191,7 +203,7 @@ export class InputMap {
   press(code: string): ActionId[] {
     if (this.down.has(code)) return [];
     this.down.add(code);
-    this.device = isPad(code) ? 'pad' : 'keys';
+    this.device = isPad(code) ? 'pad' : isTouch(code) ? 'touch' : 'keys';
     // The cards' own actions (choose, go back) are not fired by a press in play: the cards read them by name.
     const actions = this.actionsOn(code).filter((id) => TABLE[id]!.kind !== 'menu');
     for (const id of actions) {
@@ -227,7 +239,7 @@ export class InputMap {
     const tapOnly = this.profile === 'trackpad' && TABLE[id]?.kind === 'control';
     for (const code of this.keys[id] ?? []) if (this.down.has(code) && !(tapOnly && isMouse(code))) return true;
     for (const code of this.pad[id] ?? []) if (this.down.has(code)) return true;
-    return false;
+    return this.down.has(`Touch:${id}`);
   }
 
   /** `base` with every control action that is held set to true: the mission's controls for this step. */
@@ -257,6 +269,8 @@ export class InputMap {
    * (keyboard, trackpad) a key is preferred to a mouse button; on a gamepad, its button, or the key if it has none.
    */
   label(id: string, device: Device = this.device): string {
+    const glass = device === 'touch' ? TOUCH_LABELS[id as ActionId] : undefined;
+    if (glass) return glass;
     if (TABLE[id]?.kind === 'axis') {
       if (device === 'pad' || this.profile === 'pad') return 'Left stick';
       return this.profile === 'mouse' ? 'Mouse' : this.profile === 'trackpad' ? 'Trackpad' : 'Arrow keys';
@@ -284,6 +298,7 @@ export class InputMap {
     if (!info || info.kind === 'axis') return { ok: false, reason: 'Steering is set by the way you choose to fly.', sharedWith: [] };
     if (info.kind === 'menu' && device === 'keys') return { ok: false, reason: 'On the keyboard, Enter and Escape always do this.', sharedWith: [] };
     if (info.kind === 'menu' && PAD_DPAD.test(code)) return { ok: false, reason: 'The D-pad moves between choices on the cards.', sharedWith: [] };
+    if (device === 'touch') return { ok: false, reason: 'The buttons on the glass say what they do.', sharedWith: [] };
     if (isPad(code) !== (device === 'pad')) return { ok: false, reason: device === 'pad' ? 'Press a button on the controller.' : 'Press a key or a mouse button.', sharedWith: [] };
     if (!InputMap.bindable(code) && !(FIXED[id] ?? []).includes(code)) return { ok: false, reason: `${this.codeLabel(code)} is kept for the browser or the game.`, sharedWith: [] };
     const list = device === 'pad' ? this.pad[id]! : this.keys[id]!;

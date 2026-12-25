@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { KV, KVASS_BOARD, KVASS_CRATES, KVASS_STOOL } from '../../gull/game/additions67';
 import { Airframe } from '../../gull/view/heliKit';
 import { sideFrame } from '../../gull/view/skin';
-import { G, V, hex, mix, mudguard, place, roadWheel, speck, type GroundIn } from './kit67';
+import { G, V, hex, mix, mudguard, piece, place, roadWheel, speck, type GroundIn } from './kit67';
 import { word } from './lettering';
 
 const YELLOW = hex(0xe2a81c);
@@ -143,7 +143,15 @@ export function* kvass(near: boolean, ground: GroundIn): Generator<unknown, Airf
     a.shine = G.glass;
     a.turn(V(0.34, Y.y + 0.012, S.z1 + 0.13), V(0, 1, 0), [[0, 0.038], [0.13, 0.03], [0.13, 0.001]], 10, GLASS);
     glass(a, -0.2, Y.y, S.z1 + 0.13, true);
-    for (const [k, [x, z]] of ([[-0.42, 0.06], [-0.33, 0.06], [-0.42, 0.15], [-0.33, 0.15], [-0.42, 0.24], [0.16, 0.2], [0.07, 0.21]] as const).entries()) glass(a, x, Y.y, S.z1 + z, k > 4);
+    for (const [k, [x, z]] of ([[-0.42, 0.06], [-0.33, 0.06], [-0.42, 0.15], [-0.33, 0.15], [-0.42, 0.24], [0.16, 0.2], [0.07, 0.21]] as const).entries()) {
+      // (enrich3) The one served and nearest the edge may be gone (additionsPlay.ts; KVASS_TAKEN).
+      if (k !== 5) glass(a, x, Y.y, S.z1 + z, k > 4);
+      else {
+        const g = new Airframe();
+        glass(g, 0, 0, 0, true);
+        piece(a, 'glass', g, new THREE.Matrix4().makeTranslation(x, Y.y, S.z1 + z));
+      }
+    }
     a.shine = G.paint;
     a.turn(V(0.45, Y.y, S.z1 + 0.22), V(0, 1, 0), [[0, 0.042], [0.05, 0.042], [0.05, 0.038], [0.008, 0.036], [0.008, 0.001]], 12, hex(0x2f5a3c));
     a.shine = G.metal;

@@ -36,6 +36,7 @@
  *
  * Only people within THINK_M of the gull think; the rest walk or stand. DOM-free, three.js-free, deterministic.
  */
+import { additionGroup } from './additions67';
 import { Mover, type MoverContext, type MoverDriver } from './movers';
 import type { RoadTraffic } from './roadTraffic';
 import type { Shape } from './scenery';
@@ -244,6 +245,8 @@ const FEET_FAR_M = 0.3;
  * tests/gull/sitting.test.ts holds the two to the chair as drawn.
  */
 export const UP_FROM_M = { lounge: 0.82, sit: 0.55 } as const;
+/** (enrich3) A chess player has the table where the others have room, and gets up behind the bench instead (m). */
+export const UP_BEHIND_M = 0.45;
 
 /** Who answers how: a weighted list of answers for a kind of person, the first the most usual. */
 type Natures = readonly (readonly [Answer, number])[];
@@ -536,6 +539,7 @@ export class Townsfolk implements MoverDriver {
       this.movers.push(mover);
       i++;
     }
+    const chess = additionGroup('chess');
     for (const s of o.standing) {
       const sitting = s.act === ACTS.sit || s.act === ACTS.lounge;
       const tall = 1.68 * s.scale * (sitting ? 0.75 : 1);
@@ -543,8 +547,8 @@ export class Townsfolk implements MoverDriver {
       // An occasion's crowd watches its parade: they answer nobody (File 2 has its own way with them).
       const key = placeKey(s.e, s.n);
       const nat = s.occasion ? { kind: 'occasion', nature: 'ignore' as Answer, second: 'ignore' as Answer } : natureOf(s, key);
-      const upBy = s.act === ACTS.lounge ? UP_FROM_M.lounge : s.act === ACTS.sit ? UP_FROM_M.sit : 0;
-      const up = upBy > 0 ? { e: s.e + Math.sin(s.facing) * upBy, n: s.n + Math.cos(s.facing) * upBy } : undefined;
+      const upBy = s.act === ACTS.lounge ? UP_FROM_M.lounge : s.act === ACTS.sit ? (s.group === chess ? -UP_BEHIND_M : UP_FROM_M.sit) : 0;
+      const up = upBy !== 0 ? { e: s.e + Math.sin(s.facing) * upBy, n: s.n + Math.cos(s.facing) * upBy } : undefined;
       this.folk.push({ i, key, mover, look: s.look, child: s.child, scale: s.scale, act: s.act, prop: s.prop, ...nat, home: { e: s.e, n: s.n, h: s.h, facing: s.facing, floating: s.floating }, up, occasion: s.occasion, group: s.group, away: !!s.occasion, facing: s.facing, pose: 'own', progress: 0, phase: 'calm', t: 0, met: 0, fed: 0, cool: COOL_S, clear: true, done: false, noticeFor: NOTICE_S, hails: 0, hailedAt: -Infinity });
       this.movers.push(mover);
       i++;
@@ -694,6 +698,38 @@ export class Townsfolk implements MoverDriver {
       any = true;
     }
     return any;
+  }
+
+  /**
+   * (enrich3) Something of theirs has just been taken: whoever of `group` is planned within a hand of (e, n) answers it
+   * with `answer`, and keeps it up for `holdS`. In turn like everyone else: while another is answering the gull, or has
+   * just done, this gives false and may be asked again; but one already on the gull's case for some lesser reason (it had
+   * come close) drops that for this, before the deed or as soon as it is done. `aside`: with the one who answers, and
+   * holding nobody up.
+   */
+  minds(group: number, e: number, n: number, answer: Answer, holdS = 0, aside = false): boolean {
+    const f = this.folk.find((x) => x.group === group && x.home && Math.hypot(x.home.e - e, x.home.n - n) < 0.3);
+    if (!f || f.away || f.occasion || !f.mover.active || f.phase === 'act') return false;
+    if (!aside) {
+      const own = this.answering === f || f.phase === 'after';
+      // Somebody else's turn, but only begun: theirs is the better claim. A deed under way is seen out.
+      if (this.answering !== f && this.answering && !this.answering.far && this.answering.phase === 'act') return false;
+      if (!own && this.t < this.nextAnswerAt) return false;
+      if (this.answering && !own) this.next(this.answering, 'after');
+      this.answering = f;
+    }
+    f.met++;
+    f.clear = false;
+    f.cool = 0;
+    f.done = false;
+    f.far = aside ? true : undefined;
+    f.hailedAt = this.t;
+    f.answer = answer;
+    f.noticeFor = NOTICE_S * (1 + hash01(this.seed, f.key, f.met + 5000));
+    f.hold = holdS > 0 ? this.t + f.noticeFor + WINDUP[answer] + holdS : undefined;
+    this.given[answer] = (this.given[answer] ?? 0) + 1;
+    this.next(f, 'notice');
+    return true;
   }
 
   /** The person a mover is, if it is one of the town's. */

@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import type { ItemKind } from '../game/items';
 import { shared } from '../../render/dispose';
 import { laid, laidRing, layOn, lettering, mix, sheet, speck, steps, sweep, tinted, tintedFaces, typed, type Height, type P3 } from '../../render/period/smallShapes';
+import { cone, glass, knight, loaf, salmon, sausages } from './additionItems';
 import { PAL } from './palette';
 import { buildPayoffItem } from './payoffProps';
 import { Mesher, PropShop } from './props';
@@ -31,7 +32,7 @@ const METAL = shared(new THREE.MeshStandardMaterial({ vertexColors: true, roughn
 WET.name = 'item-wet';
 METAL.name = 'item-metal';
 
-const MATERIAL: Partial<Record<Kind, THREE.Material>> = { fishhead: WET, crab: WET, worm: WET, tin: METAL, lid: METAL, wheel: METAL, film: METAL };
+const MATERIAL: Partial<Record<Kind, THREE.Material>> = { fishhead: WET, crab: WET, worm: WET, tin: METAL, lid: METAL, wheel: METAL, film: METAL, salmon: WET, glass: WET };
 
 const M4 = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')).setPosition(x, y, z);
 const flat = (y: number): Height => () => y;
@@ -615,11 +616,11 @@ function film(m: Mesher): void {
 // ------------------------------------------------------------------ all of them
 
 /** How far ahead of the grip a carried thing's middle is (m at full size), so that the bill holds it by an edge. */
-export const GRIP_AHEAD: Partial<Record<ItemKind, number>> = { mackerel: 0.11, sugar: 0.05, dispatch: 0.06, document: 0.075, pasty: 0.04, bun: 0.03, fishhead: 0.03, tin: 0.04, annex: 0.1, lid: 0.05, sandwich: 0.04, wheel: 0.05 };
+export const GRIP_AHEAD: Partial<Record<ItemKind, number>> = { mackerel: 0.11, sugar: 0.05, dispatch: 0.06, document: 0.075, pasty: 0.04, bun: 0.03, fishhead: 0.03, tin: 0.04, annex: 0.1, lid: 0.05, sandwich: 0.04, wheel: 0.05, salmon: 0.13, loaf: 0.085, glass: 0.026, knight: 0.012, cone: 0.055 };
 
-const BUILD: Partial<Record<Kind, (m: Mesher, held: boolean) => void>> = { chip: (m) => chip(m), pasty, bun, crust, fishhead, worm, crab, sandwich, potato, biscuit, chips, dispatch, document, dossier, annex, carbon, warrant, paper, sandal, tin, lid, wheel, film };
+const BUILD: Partial<Record<Kind, (m: Mesher, held: boolean) => void>> = { chip: (m) => chip(m), pasty, bun, crust, fishhead, worm, crab, sandwich, potato, biscuit, chips, dispatch, document, dossier, annex, carbon, warrant, paper, sandal, tin, lid, wheel, film, salmon, loaf, sausages, glass, knight, cone };
 /** What hangs from the bill otherwise than it lies. */
-const HANGS: ReadonlySet<Kind> = new Set<Kind>(['annex', 'carbon', 'worm']);
+const HANGS: ReadonlySet<Kind> = new Set<Kind>(['annex', 'carbon', 'worm', 'sausages']);
 
 /** One thing, one mesh showing; a kind that hangs has a second for the bill (`holdItem`). */
 export function buildItem(kind: Kind, shop: PropShop): THREE.Object3D {

@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { KITCHEN_BENCH, KITCHEN_LOGS, KITCHEN_TABLE, KP } from '../../gull/game/additions67';
 import { Airframe } from '../../gull/view/heliKit';
 import type { RGB } from '../../gull/view/jetModels';
-import { G, V, hex, mix, place, shift, speck, type GroundIn } from './kit67';
+import { G, V, hex, mix, piece, place, shift, speck, type GroundIn } from './kit67';
 
 const GREEN = hex(0x4c5738);
 const DEEP = hex(0x353d28);
@@ -61,8 +61,16 @@ export function* fieldKitchen(near: boolean, ground: GroundIn): Generator<unknow
       const m = new THREE.Matrix4().makeRotationZ(1.25).setPosition(x - 0.33, KP.top + 0.05, z);
       place(a, lid, m, V(0.3, 0, 0));
       a.shine = G.metal;
-      a.tube([V(x + 0.1, KP.top + 0.01, z + 0.05), V(x + 0.27, KP.top + 0.36, z + 0.1), V(x + 0.3, KP.top + 0.38, z + 0.1)], 0.012, 6, STEEL);
-    } else shift(a, lid, x, KP.top + 0.03, z);
+      if (near) {
+        // (enrich3) In a frame at the middle of the boiler, so that it can go round with what is in it (alive.ts).
+        const l = new Airframe();
+        l.shine = G.metal;
+        l.tube([V(0.1, 0.0, 0.05), V(0.27, 0.35, 0.1), V(0.3, 0.37, 0.1)], 0.012, 6, STEEL);
+        l.turn(V(0.1, -0.01, 0.05), V(0, 1, 0), [[-0.02, 0.02], [0.0, 0.05], [0.025, 0.056], [0.025, 0.05], [0.0, 0.001]], 12, STEEL);
+        piece(a, 'ladle', l, new THREE.Matrix4().makeTranslation(x, KP.top + 0.01, z));
+      } else a.tube([V(x + 0.1, KP.top + 0.01, z + 0.05), V(x + 0.27, KP.top + 0.36, z + 0.1), V(x + 0.3, KP.top + 0.38, z + 0.1)], 0.012, 6, STEEL);
+    } else if (near) piece(a, `lid:${i}`, lid, new THREE.Matrix4().makeTranslation(x, KP.top + 0.03, z));
+    else shift(a, lid, x, KP.top + 0.03, z);
   }
   // The fires' doors along the port side, the middle one open on its embers; the ash pans under them.
   for (const [i, z] of [-0.42, 0.28, 0.94].entries()) {
@@ -152,7 +160,10 @@ export function* fieldKitchen(near: boolean, ground: GroundIn): Generator<unknow
   for (let k = 0; k < loaves; k++) {
     const l = new Airframe();
     l.loft([{ z: -0.14, w: 0.05, y0: 0, y1: 0.07 }, { z: -0.11, w: 0.068, y0: 0, y1: 0.115, n: 3 }, { z: 0.11, w: 0.068, y0: 0, y1: 0.115, n: 3 }, { z: 0.14, w: 0.05, y0: 0, y1: 0.07 }], near ? 10 : 6, near ? 2 : 1, (p) => mix(BREAD, SOOT, p.y > 0.09 ? 0.1 : 0.45));
-    shift(a, l, T.x - 0.22 + (k % 3) * 0.17, top + (k > 5 ? 0.11 : 0), T.z - 0.5 + Math.floor((k % 6) / 3) * 0.31);
+    const at = [T.x - 0.22 + (k % 3) * 0.17, top + (k > 5 ? 0.11 : 0), T.z - 0.5 + Math.floor((k % 6) / 3) * 0.31] as const;
+    // (enrich3) The seventh, on top of the others, may be gone (additionsPlay.ts).
+    if (k === 6) piece(a, 'loaf', l, new THREE.Matrix4().makeTranslation(...at));
+    else shift(a, l, ...at);
   }
   if (near) {
     a.shine = G.metal;

@@ -38,6 +38,11 @@ export interface Patch {
    * skin under it and so costs only its own triangles. Its corners are on the skin, `over` proud of it.
    */
   over?: number;
+  /**
+   * Only on faces that look at the frame's front. A word is given this: laid on a thin board through both its faces, it
+   * read backwards on the back of the board (the siren's notice, the ice-cream van's roof boards).
+   */
+  front?: boolean;
 }
 
 /** How thick a line laid over the skin is (m): under what the eye or the depth buffer can tell from paint near to. */
@@ -174,7 +179,9 @@ export function paint(s: Skin, f: Frame, patches: readonly Patch[], depth = 1, i
     // Which patches could touch it: a triangle none of them reaches stays whole.
     const [us, vs] = [tri.map((p) => p[U]!), tri.map((p) => p[U + 1]!)];
     const [u0, u1, v0, v1] = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)];
-    const near = front > -depth && Math.abs(area(tri)) > SLIVER ? cuts.filter((c) => u1 > c.x0 && u0 < c.x1 && v1 > c.y0 && v0 < c.y1) : [];
+    // Seen from the frame's front a face that looks at it is wound anticlockwise (u × v is the frame's normal).
+    const facing = area(tri) > 0;
+    const near = front > -depth && Math.abs(area(tri)) > SLIVER ? cuts.filter((c) => (facing || !c.front) && u1 > c.x0 && u0 < c.x1 && v1 > c.y0 && v0 < c.y1) : [];
     if (!near.length) {
       put(s, tri);
       continue;
