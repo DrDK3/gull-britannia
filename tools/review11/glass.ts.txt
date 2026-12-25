@@ -1,0 +1,37 @@
+// Scratch probe of the eleventh review: which actions must be on a touch screen's glass. Kept as
+// tools/review11/glass.ts.txt; copy to tests/gull/_probe11t.test.ts to run, delete after.
+// The literal stranger plays each file with only the named actions wired: whatever else it asks for does nothing.
+// GLASS="flap land scout interact" (or +forward, eat, signal, call, poop) FILES="m1" SEEDS=0-19 OUT=file.jsonl
+import { appendFileSync } from 'node:fs';
+import { it } from 'vitest';
+import { REVIEW_SEEDS, Stranger, TRACKPAD_TURN, layFile } from './stranger';
+const GLASS = new Set((process.env.GLASS ?? 'flap land scout interact').split(' '));
+const [a0, a1] = (process.env.SEEDS ?? '0-19').split('-').map(Number);
+const CAP: Record<string, number> = { m1: 620, m2: 600, m3: 640, m4: 640, m5: 760, m6: 800, m7: 620, m8: 500 };
+it('glass', () => {
+  for (const id of (process.env.FILES ?? 'm1').split(' '))
+    for (const seed of REVIEW_SEEDS.slice(a0, a1! + 1)) {
+      const { m } = layFile(id, { seed });
+      const used: Record<string, number> = {};
+      const refused: Record<string, number> = {};
+      const count = (k: string) => { const t = GLASS.has(k) ? used : refused; t[k] = (t[k] ?? 0) + 1; return GLASS.has(k); };
+      const press = m.press.bind(m), interact = m.interact.bind(m), eat = m.eat.bind(m), signal = m.signal.bind(m), step = m.step.bind(m);
+      (m as any).interact = () => { if (count('interact')) interact(); };
+      (m as any).eat = () => { if (count('eat')) eat(); };
+      (m as any).signal = () => { if (count('signal')) signal(); };
+      (m as any).press = (k: any) => { if (count(k)) press(k); };
+      (m as any).step = (dt: number, c: any, poop: boolean) => {
+        const d = { ...c };
+        for (const k of Object.keys(d)) if (d[k] === true && !count(k)) d[k] = false;
+        return step(dt, d, poop && count('poop'));
+      };
+      const s = new Stranger(m);
+      if (!process.env.MOUSE) s.turn = TRACKPAD_TURN;
+      let last = '';
+      s.each = () => { last = s.coach.prompt()?.text ?? last; };
+      m.start();
+      while (m.running && !m.finished && m.elapsed < CAP[id]!) s.play(Math.min(CAP[id]!, m.elapsed + 5));
+      const secs = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, ['interact', 'eat', 'signal', 'call'].includes(k) ? v : Math.round(v / 6) / 10]));
+      appendFileSync(process.env.OUT!, JSON.stringify({ id, seed, glass: [...GLASS].join('+'), won: m.outcome === 'complete' && !!(m.finished || m.completed), outcome: m.outcome, t: Math.round(m.elapsed), used: secs(used), refused: secs(refused), last, obj: m.objectives.map((o) => o.id + ':' + o.state).join(' ') }) + '\n');
+    }
+}, 36_000_000);
