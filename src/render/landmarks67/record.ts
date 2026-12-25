@@ -382,9 +382,9 @@ function clinic(kit: Kit, ring: [number, number][], base: number, signs: Placed[
 export function buildRecord(kit: Kit, buildings: Buildings, ground: Ground, signs: Placed[]): string[] {
   const done: string[] = [];
   const byK = (k: number) => buildings.find((b) => b.k === k);
-  for (const c of CONDUITS) if (!c.free) conduit(kit, c, ground);
+  for (const c of CONDUITS) conduit(kit, c, ground);
   done.push('conduits');
-  void barnabasWall;
+  barnabasWall(kit, ground);
   done.push('st-barnabas-wall');
   const inside = (r: readonly (readonly [number, number])[], e: number, n: number) => r.reduce((c, a, i) => {
     const b = r[(i + r.length - 1) % r.length]!;
