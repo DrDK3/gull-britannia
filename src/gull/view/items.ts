@@ -646,3 +646,120 @@ export function holdItem(o: THREE.Object3D, held: boolean): void {
   if (o.children.length < 2) return;
   for (const c of o.children) c.visible = (c.name === 'held') === held;
 }
+
+// ------------------------------------------------------------------ (O-100) File 3's tin, open on the ledge
+
+/**
+ * The tobacco tin open: its lid thrown back on the hinge, and what has come out of it so far laid on the stone beside
+ * it. `out1` is the dispatches, folded small, to its left; `out2` the tide tables, to its right; `out3` the photograph
+ * from the bottom, before it; `in1` and `in2` are what is still in it with one and two layers out. The frame is the
+ * tin's: x along it, +z its front (the hinge is at the back), y up from what it stands on. `showOpenTin` shows as much
+ * as has been looked at. Nothing on any of it can be read, and the photograph is of a boat.
+ */
+export function buildOpenTin(shop: PropShop): THREE.Object3D {
+  const g = new THREE.Group();
+  g.name = 'item:tin-open';
+  const part = (name: string, material: THREE.Material, make: (m: Mesher) => void) => {
+    const m = new Mesher();
+    make(m);
+    const mesh = new THREE.Mesh(m.build(), material);
+    mesh.name = name;
+    mesh.receiveShadow = true;
+    g.add(mesh);
+  };
+  const [w, l] = [0.055, 0.0375];
+  const gold = 0xc79d43;
+  const inside = 0xdccb92;
+  const skin = (x: number, y: number, z: number) => mix(gold, 0x8d6a28, speck(Math.round(x * 90), Math.round(z * 90 + y * 300)) * 0.35);
+  part('tin', METAL, (m) => {
+    const ring = (y: number, d: number): [number, number, number] => [y, w - d, l - d];
+    // The body: up the side to the rolled rim, in over it and down the inside to the floor.
+    const body = tube('y', [ring(0, 0.004), ring(0.0008, 0.0022), ring(0.015, 0.0022), ring(0.0158, 0.0028), ring(0.015, 0.0036), ring(0.003, 0.0038)], { seg: 28, sq: 7 });
+    m.add(tinted(body, (x, y, z) => (Math.abs(x) <= w - 0.0034 && Math.abs(z) <= l - 0.0034 && y >= 0.0029 ? inside : skin(x, y, z))), null);
+    // The lid, made lying on its face and stood back on the hinge: its bead, its lip and its pressed panel.
+    const open = M4(0, 0.0165, -0.0372, -1.9).multiply(M4(0, -0.0165, 0.0372)).multiply(M4(0, 0.0258, 0, Math.PI));
+    const lid = tube('y', [ring(0.0007, 0.008), ring(0, 0.0068), ring(0, 0.0038), ring(0.0022, 0.0018), ring(0.0067, 0.0016), ring(0.009, 0), ring(0.0105, 0.0006), ring(0.01, 0.0018), ring(0.0016, 0.003)], { seg: 28, sq: 7 });
+    m.add(tinted(lid, (x, y, z) => (Math.abs(x) <= w - 0.0026 && Math.abs(z) <= l - 0.0026 && y >= 0.0015 ? inside : y > 0.0078 && y < 0.0102 && (Math.abs(x) > w - 0.001 || Math.abs(z) > l - 0.001) ? 0xe0c069 : skin(x, y, z))), null, open);
+    // A flat sheet of tinplate in the bottom of each: the tubes' ends are fans, and a fan shades like an envelope's back.
+    const plate = (d: number) => tube('y', [ring(0, d), ring(0.0004, d)], { seg: 28, sq: 7 });
+    m.add(plate(0.0041), inside, M4(0, 0.003, 0), { flat: true });
+    m.add(plate(0.0033), inside, open.clone().multiply(M4(0, 0.0016, 0)), { flat: true });
+    // Its band and the two lines beside it, on the face that is now its back.
+    m.add(new THREE.BoxGeometry(0.09, 0.0006, 0.029), 0xa82420, open.clone().multiply(M4(0, 0.0004, 0)));
+    for (const s of [-1, 1]) m.add(new THREE.BoxGeometry(0.09, 0.0006, 0.0018), 0xefe2b8, open.clone().multiply(M4(0, 0.0004, s * 0.0168)));
+    for (const x of [-0.028, 0.028]) m.add(new THREE.CylinderGeometry(0.0022, 0.0022, 0.016, 7).rotateZ(Math.PI / 2), 0x9c7a34, M4(x, 0.0165, -0.0366));
+  });
+  // A leaf lying at (cx, cz), turned `turn` about the upright, and something `dx` along and `dz` down it.
+  const on = (cx: number, cz: number, turn: number, dx: number, dz: number): [number, number] => [cx + dx * Math.cos(turn) + dz * Math.sin(turn), cz - dx * Math.sin(turn) + dz * Math.cos(turn)];
+  const fan = (m: Mesher, n: number, cx: number, cz: number, wd: number, dp: number, colours: readonly number[]): { x: number; z: number; y: number; turn: number } => {
+    let top = { x: cx, z: cz, y: 0, turn: 0 };
+    for (let i = 0; i < n; i++) {
+      const k = i - (n - 1) / 2;
+      top = { x: cx + k * 0.011, z: cz + k * 0.007, y: 0.0005 + i * 0.0009, turn: k * 0.15 };
+      m.box(colours[i % colours.length]!, wd, 0.0008, dp, top.x, top.y, top.z, 0, top.turn, 0);
+    }
+    return top;
+  };
+  part('out1', shop.material, (m) => {
+    // Flimsies, folded to the tin: blue, buff and pink, the top one typed, with its red serial.
+    const t = fan(m, 5, -0.158, 0.018, 0.092, 0.06, [0xcfdbe3, 0xe9dfc4, 0xe8cfd0, 0xe9dfc4, 0xcfdbe3]);
+    for (let r = 0; r < 4; r++) {
+      const [x, z] = on(t.x, t.z, t.turn, -0.006 + (r % 2) * 0.004, -0.012 + r * 0.0095);
+      m.box(0x55607c, 0.058 - (r % 2) * 0.012, 0.0004, 0.0024, x, t.y + 0.0006, z, 0, t.turn, 0);
+    }
+    const [sx, sz] = on(t.x, t.z, t.turn, 0.026, -0.0225);
+    m.box(PAL.red, 0.022, 0.0004, 0.0028, sx, t.y + 0.0006, sz, 0, t.turn, 0);
+  });
+  part('out2', shop.material, (m) => {
+    // Tide tables: ruled in columns, a heading, and a gull in pencil at the head of the page.
+    const t = fan(m, 4, 0.16, 0.018, 0.095, 0.066, [0xf1ead6, 0xe9e0c8, 0xdcd2b8, 0xf1ead6]);
+    const rule = 0x6a7890;
+    for (let c = 0; c < 5; c++) {
+      const [x, z] = on(t.x, t.z, t.turn, -0.036 + c * 0.018, 0.006);
+      m.box(rule, 0.0009, 0.0004, 0.044, x, t.y + 0.0006, z, 0, t.turn, 0);
+    }
+    for (let r = 0; r < 5; r++) {
+      const [x, z] = on(t.x, t.z, t.turn, 0, -0.016 + r * 0.011);
+      m.box(rule, 0.073, 0.0004, 0.0008, x, t.y + 0.0006, z, 0, t.turn, 0);
+    }
+    const [hx, hz] = on(t.x, t.z, t.turn, -0.012, -0.0245);
+    m.box(0x3a3a40, 0.044, 0.0004, 0.003, hx, t.y + 0.0006, hz, 0, t.turn, 0);
+    for (const s of [-1, 1]) {
+      const [x, z] = on(t.x, t.z, t.turn, 0.031 + s * 0.0042, -0.0245);
+      m.box(0x55555c, 0.0095, 0.0004, 0.0011, x, t.y + 0.0006, z, 0, t.turn + s * 0.45, 0);
+    }
+  });
+  part('out3', shop.material, (m) => {
+    // The photograph: a white border, sky, water, and a boat on it.
+    const [cx, cz, turn] = [0.004, 0.098, 0.12];
+    const put = (colour: number, wd: number, dp: number, dx: number, dz: number, y: number) => {
+      const [x, z] = on(cx, cz, turn, dx, dz);
+      m.box(colour, wd, 0.0004, dp, x, y, z, 0, turn, 0);
+    };
+    m.box(0xf3efe2, 0.088, 0.0009, 0.062, cx, 0.0005, cz, 0, turn, 0);
+    put(0xb9b2a0, 0.078, 0.03, 0, -0.011, 0.0011);
+    put(0x8d8672, 0.078, 0.022, 0, 0.015, 0.0011);
+    put(0x3b352c, 0.024, 0.0042, -0.006, 0.0062, 0.0014);
+    put(0x3b352c, 0.0011, 0.016, -0.004, -0.0035, 0.0014);
+    put(0xd8d2c2, 0.008, 0.011, 0.001, -0.003, 0.0014);
+  });
+  part('in1', shop.material, (m) => {
+    // The tide tables, still in it.
+    m.box(0xf1ead6, 0.097, 0.007, 0.0625, 0, 0.0066, 0);
+    for (let r = 0; r < 4; r++) m.box(0x6a7890, 0.07, 0.0004, 0.0008, 0, 0.0103, -0.016 + r * 0.011);
+  });
+  part('in2', shop.material, (m) => {
+    // The photograph, face down in the bottom.
+    m.box(0xe9e4d6, 0.088, 0.0012, 0.06, 0.002, 0.0037, 0.0005, 0, 0.05, 0);
+  });
+  showOpenTin(g, 0);
+  return g;
+}
+
+const OPEN_TIN: Record<string, (layers: number) => boolean> = { tin: (n) => n > 0, out1: (n) => n >= 1, out2: (n) => n >= 2, out3: (n) => n >= 3, in1: (n) => n === 1, in2: (n) => n === 2 };
+
+/** Show the open tin with `layers` of what was in it out beside it (0 hides it all). */
+export function showOpenTin(o: THREE.Object3D, layers: number): void {
+  o.visible = layers > 0;
+  for (const c of o.children) c.visible = OPEN_TIN[c.name]?.(layers) ?? false;
+}

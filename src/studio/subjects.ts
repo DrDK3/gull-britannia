@@ -39,13 +39,14 @@ import { additionsMaterial, made as madeAddition } from '../render/additions67/k
 import { flotillaModel } from '../render/afloat/patrol1967';
 import { FLOTILLA } from '../gull/game/flotilla';
 import { M7_PROPS, buildM7Prop, syncM7Prop } from '../gull/view/m7props';
-import { GRIP_AHEAD, buildItem, holdItem } from '../gull/view/items';
+import { GRIP_AHEAD, buildItem, buildOpenTin, holdItem, showOpenTin } from '../gull/view/items';
 import { ITEM_KINDS, type ItemKind } from '../gull/game/items';
 import { buildPayoffProp, syncPayoffProp } from '../gull/view/payoffProps';
 import { armGeometry, gateGeometry, leafGeometry, stockGeometry, stockNearGeometry, type LeafLivery } from '../gull/view/trainModels';
 import type { StockKind } from '../gull/game/trains';
 import { ACT, PeopleDraw, dressAs, type DrawnPerson } from '../render/people';
 import { GAIT_FLOATS, gaitInto, strideFor } from '../render/gait';
+import { carryInto, doingAt, IDLE_FLOATS, idleExtra, idleInto, idlePose, type IdleKind, type IdleWho } from '../render/idle';
 import { VEHICLE, bodyPaint, isTwoTone, vehicleGeometry, type VehicleId } from '../render/period/vehicles';
 import { furnitureGeometry, type FurnitureId } from '../render/period/furniture';
 import { stallGeometry } from '../render/landmarks67/stallGoods';
@@ -657,8 +658,11 @@ function framed(object: THREE.Object3D, least = 0.05, extra: Partial<Subject> = 
 /** item:<kind>: what a gull picks up or has thrown at it (items.ts); pose `held` as it hangs in the bill. */
 function itemSubject(kind: string, pose: string): Subject {
   const shop = new PropShop([]);
-  const made = buildItem(kind as ItemKind, shop);
-  holdItem(made, pose === 'held');
+  // (O-100) item:tin-open, pose 1 to 3: File 3's tin open with that many layers out.
+  const open = kind === 'tin-open';
+  const made = open ? buildOpenTin(shop) : buildItem(kind as ItemKind, shop);
+  if (open) showOpenTin(made, Math.max(1, Math.min(3, Number(pose) || 3)));
+  else holdItem(made, pose === 'held');
   const object = new THREE.Group();
   object.add(made);
   return framed(object, 0.03);
@@ -709,13 +713,16 @@ function furnSubject(arg: string): Subject {
 /**
  * folk:<look 0 to 4>[/<thing>]: a person of the street as drawn close to (people.ts, the close form); pose an ACT by
  * name, `child`, `armed`, `near` or `far` (the plainer forms); t the seed's fraction (which option), or the walk's phase.
+ * handoff: (standing) or `<kind>.<doing>` (src/render/idle.ts: stand.brim, hold.sip, sit.none), t which person of many.
  */
 function folkSubject(arg: string, pose: string, t: number): Subject {
   const [lookS = '0', thing] = arg.split('/');
   const look = Number(lookS) || 0;
   const form = pose === 'near' ? 40 : pose === 'far' ? 100 : 2;
   const draw = new PeopleDraw(4, 60, 600, 'studio', 12, 4);
-  const act = pose in ACT ? ACT[pose as keyof typeof ACT] : ACT.idle;
+  const [kind, doing] = pose.split('.') as [IdleKind, string | undefined];
+  const as: Partial<Record<IdleKind, number>> = { queue: ACT.idle, stand: ACT.idle, guard: ACT.idle, chess: ACT.sit };
+  const act = doing ? (as[kind] ?? ACT[kind as keyof typeof ACT]) : pose in ACT ? ACT[pose as keyof typeof ACT] : ACT.idle;
   const walking = pose === 'walk' || pose === 'run';
   const scale = pose === 'child' ? 0.68 : 1;
   const seed = (pose === 'armed' ? 1 : 0) + (walking || !Number.isFinite(t) ? 0.2 : t);
@@ -725,6 +732,24 @@ function folkSubject(arg: string, pose: string, t: number): Subject {
     gaitInto(gait, 0, (Number.isFinite(t) ? t : 0.2) * Math.PI * 2, strideFor(pose === 'run' ? 3.4 : 1.3, 1, pose === 'run'), pose === 'run' ? 1 : 0);
     p.gait = gait;
   }
+  const carried = new THREE.Matrix4();
+  if (doing) {
+    const who: IdleWho = { key: Math.round((Number.isFinite(t) ? t : 0) * 1000) * 7919 + 13, kind, act, look, child: false, prop: thing, group: 5, place: 0, toward: [0, 0.7] };
+    // The first moment they are well into it.
+    let at = 0;
+    for (; at < 900; at += 0.1) {
+      const d = doingAt(who, at);
+      if (doing === 'none' ? d.u === 0 && at > 5 : d.doing === doing && d.u > 0.99) break;
+    }
+    const own = new Float32Array(IDLE_FLOATS);
+    idlePose(who, at, false, own);
+    const gait = new Float32Array(GAIT_FLOATS);
+    idleInto(own, 0, 1, act, gait, 0);
+    Object.assign(p, { gait, rate: idleExtra.yaw, phase: act < 8.5 ? idleExtra.nod : 0, turns: idleExtra.turns });
+    const c = new Float64Array(12);
+    carryInto(own, 0, 1, act, c);
+    carried.set(c[0]!, c[1]!, c[2]!, c[9]!, c[3]!, c[4]!, c[5]!, c[10]!, c[6]!, c[7]!, c[8]!, c[11]!, 0, 0, 0, 1);
+  }
   draw.begin();
   draw.push(p, 0, 0, 0, 0, form * form);
   draw.end();
@@ -732,7 +757,8 @@ function folkSubject(arg: string, pose: string, t: number): Subject {
   for (const m of draw.meshes) if (m.count > 0) object.add(m);
   if (thing) {
     const held = new THREE.Mesh(propGeometry(thing as PropId, false, 0, true), paintMaterial());
-    held.scale.setScalar(scale);
+    if (doing) held.applyMatrix4(carried);
+    else held.scale.setScalar(scale);
     object.add(held);
   }
   return { object, centre: new THREE.Vector3(0, 0.9 * scale, 0), radius: 1.1 * scale, size: [1.4 * scale, 2.05 * scale] };
@@ -872,6 +898,8 @@ export const SHEETS: Record<string, string> = {
   'folk-walk': 'folk:0|walk@0.05|side;folk:0|walk@0.3|side;folk:0|walk@0.55|side;folk:0|walk@0.8|side;folk:1|walk@0.05|three;folk:1|walk@0.55|three;folk:4|walk@0.3|three;folk:2|run@0.1|side;folk:2|run@0.35|side;folk:2|run@0.6|side;folk:2|run@0.85|side;folk:3|run@0.1|front',
   'folk-answers': 'folk:2|kick@0.2|side;folk:2|throw@0.2|three;folk:0|offer|three;folk:1|wave|three;folk:1|duck|three;folk:0|point|three;folk:3|salute|front;folk:0|look|three;folk:1|shield|three;folk:4/glasses|watch|three;folk:0|chat|three;folk:2|lean|three',
   'folk-seats': 'folk:0|sit|three;folk:0|sit|side;folk:1|sit|three;folk:1|sit|side;folk:2|lounge|three;folk:2|lounge|side;folk:1|lounge|three;folk:1|lounge|side;folk:0/cup|hold|three;folk:1/basket|hold|three;folk:3/clipboard|hold|three;folk:2/rod|fish|three',
+  // handoff: (standing) what people do where they stand and sit (src/render/idle.ts).
+  'folk-idle': 'folk:0|stand.brim|three;folk:0|stand.watch@0.1|three;folk:1|stand.none@0.3|three;folk:2|stand.none@0.02|three;folk:0|stand.none@0.004|rear;folk:0|queue.peer|front;folk:2|stand.scuff|side;folk:4|guard.yawn|three;folk:4|guard.none@0.2|rear;folk:0|chat.none@0.5|three;folk:4/cup|hold.sip|three;folk:4/cup|hold.none|three;folk:2/cone|hold.sip|side;folk:4/clipboard|hold.write|three;folk:1/basket|hold.none|three;folk:1/permit|hold.show|three;folk:2/rod|fish.cast|side;folk:2|lean.chin|side;folk:0|sit.none@0.1|three;folk:0|sit.none@0.2|three;folk:1|sit.none@0.3|three;folk:2|lounge.crown|three;folk:1|lounge.overhead|side;folk:0|chess.piece|side',
   'folk-faces': [0, 1, 2, 3, 4].map((k) => `folk:${k}|idle@0.2|at:2,1.75,-4.6,0,1.5,0,7;folk:${k}|idle@0.8|at:-4.6,1.7,-2,0,1.5,0,7`).join(';'),
   'folk-far': [0, 1, 2, 3, 4].map((k) => `folk:${k}|near|three;folk:${k}|far|three`).join(';'),
   // Everybody in the garrison, the town and the boat, by their faces and whole (cols=8). (faces)
