@@ -3,7 +3,7 @@ import { KIT_FACE, facingDir, type Extra, type Kit } from '../landmarks';
 import { Front } from '../landmarks67/front';
 import { BAY, baysFor } from './bays'; // Gull Britannia: (kingswear7)
 import { GARDEN_BRICK } from '../kingswearShore';
-import { farmPorch, hallDetails } from '../layout67/was67Kit'; // Gull Britannia: (was67)
+import { farmPorch, hallDetails, schoolDetails } from '../layout67/was67Kit'; // Gull Britannia: (was67)
 import { FINISH, FLAG, SLATE_WALL, STONE, TILE_ROOF, paintOf, slateRoof, type FacadeChoice } from './facade';
 
 /**
@@ -3549,6 +3549,17 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     parts: true,
     extras: (h, _ring, i) => (i === 0 ? hallDetails(h) : []),
     note: 'A plain hall of the 1950s that the church built where its Sunday school was bombed: brick and render, metal windows. Its place on the plot, its size and its front are guesses.',
+  },
+  {
+    k: 2925,
+    at: [-381, 196],
+    name: 'The primary school, Higher Street',
+    entry: '-',
+    front: { finish: FINISH.rubble, wall: RUBBLE },
+    side: { finish: FINISH.rubble },
+    parts: true,
+    extras: (h, _ring, i) => (i === 0 ? schoolDetails(h) : []),
+    note: 'A school until 1974, flats since: drawn as a plain Victorian board school of local stone, two tall storeys, behind a walled yard on the street. Its form is a guess.',
   },
   // ---- (was67) end
 ];

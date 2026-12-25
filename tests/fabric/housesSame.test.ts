@@ -36,9 +36,9 @@ describe('the houses stand as they were baked', () => {
     // (ground11, C-11) St Saviour's own walls and steps reach 0.16 m further down, to the apron cut at its east end: 80
     // vertices of the walls and 737 of the details, all within that church (reports/agents/ground11.md); a bake.
     expect(got).toEqual({
-      buildings: { vertices: 313887, sha: 'a72869939e7f5c11' },
-      stacks: { vertices: 1394538, sha: 'f8c6d50edd7a735c' },
-      details: { vertices: 354258, sha: 'cb8c01dfa566c3fd' },
+      buildings: { vertices: 313983, sha: 'fb4594b108b92063' },
+      stacks: { vertices: 1395060, sha: '41cc0cad64a1f3c1' },
+      details: { vertices: 354606, sha: '421ba28b9d3d79a6' },
     });
   });
 });

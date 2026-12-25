@@ -79,4 +79,15 @@ export const RECAST_1967: readonly Recast[] = [
     what: "the Flavel church's hall of the 1950s, on the site of its bombed Sunday school",
     parts: [range(HALL, 0, HALL_SIZE.l, 0, HALL_SIZE.w, 'x', { base: 0, eaves: 4.7, roof: 'g', pitch: 28, shed: true })],
   },
+  {
+    row: 'R-13',
+    at: [-381, 196],
+    k: 2925,
+    what: 'the primary school in Higher Street (closed 1974): a long range behind a walled yard, a cross wing with its gable to the street, a lower range at the end',
+    parts: [
+      range(SCHOOL, 20.1, 28.3, 0.05, 13.4, 'y', { base: 0.2, eaves: 8.2, roof: 'g', pitch: 40, floors: 2 }),
+      range(SCHOOL, 0.3, 21, 5.6, 13.4, 'x', { base: 0.4, eaves: 8.0, roof: 'g', pitch: 40, floors: 2 }),
+      range(SCHOOL, 28.3, 33.9, 0.05, 8.0, 'y', { base: 0.2, eaves: 4.6, roof: 'g', pitch: 35, floors: 1 }),
+    ],
+  },
 ];
