@@ -46,16 +46,47 @@ details, every one of them St Saviour's, whose walls reach down to the apron.
 
 - `tests/fabric/realData.ts`: one line, the apron's ground (marked `handoff: (ground11)`).
 - `src/render/landmarks67/kingswearWalls.ts`: the hill roads' garden walls lose the top and the underside nobody sees under
-  their coping. The town's landmarks were 40 triangles under their cap of 55,000 and the merge used those; this wins several
-  hundred back, and no cap is raised.
+  their coping. The town's landmarks were 40 triangles under their cap of 55,000 and the merge used those; this wins them back,
+  and no cap is raised.
 
 ## Verified
 
-@@VER@@
+`npm run typecheck`, `npm run lint` and `npm run build`: exit 0. Each file run alone, exit 0 (tests passed):
+
+- `tests/gull`: tankPatrol 11, tankStarts 2, streams, figures2 7, townsfolk 10, landmarks67 6, kingswear7 7, oldtown and
+  signsFit 12 on the last code; savioursApron 4, newGround 3, additions 10, additionsStreet 10, peopleTown 6, ferryQueues 4,
+  motors 6, kingswear3 12, kingswear4 6, kingswear5 7, churches 7, monuments 8, petroxYard 4, steamPacket 4, inns 6, listed 12
+  and trains 7 before the last touches to paint, the queue and the board. `solids`: 23 of 24, waiting for the bake.
+- `tests/ground`: groundeye 11, mask 16, courses 11. `tests/fabric`: facadeAudit 14, hillCut 6, housesSame 1, wayAudit 7,
+  roadAudit 2, sunken 2, parkedClear 2, streetFit 8, shelves 2.
+- CI runs all of them again on the last code. Its first run found a fault of mine: the hotel's board stretched its letters
+  by 1.25 (`signsFit`), and the board is now the letters' own shape.
+
+All 22 views were looked at on Balanced and on Smooth; no shader error in any picture's log.
 
 ## What a frame costs
 
-@@COST@@
+Before is the lead's own source at e7cea19, built in this worktree; after is this branch. Triangles of a whole frame, all passes
+(`tools/budget.cjs`); no draw call is added anywhere.
+
+| View | Balanced | Smooth |
+| --- | --- | --- |
+| `x3_new_ground` | 7.90 M to 7.93 M (764 calls) | 3.27 M to 3.29 M (346 calls) |
+| `x4_new_ground_near` | 6.93 M to 7.02 M (896 calls) | 3.20 M to 3.22 M (463 calls) |
+| `s05_town_roofs_oblique` | 8.82 M to 8.84 M (919 calls) | 3.65 M to 3.67 M (411 calls) |
+
+A frame's time, median of five, 960×540 on the software renderer (ms):
+
+| View | Balanced | Smooth |
+| --- | --- | --- |
+| The gravel from a gull's foot | 1883 to 1600 | 917 to 817 |
+| The New Ground, low | 1950 to 1683 | 833 to 750 |
+| The New Ground, high | 2150 to 2000 | 817 to 833 |
+| Upper Fore Street's wall | 1833 to 1633 | 883 to 700 |
+
+**These times do not show that anything got faster.** The machine was shared, runs of one build differ by as much (the wall on
+this same build gave 1500 and 1633), and Smooth lowers its own resolution when frames are late. They show only that no cost
+stands out of that noise.
 
 ## The tank and the queue
 
@@ -63,7 +94,8 @@ The queue at Kingswear stands by the Square's road, and drivers wait for anyone 
 town's traffic, on both sides of the river. With the queue loosened to both sides of its line, `tankPatrol.test.ts` failed twice
 over: once the tank was held 101 s on Mayor's Avenue at (-372, 537) behind a Victor that waited beside two walkers, and once a
 Mini waited 144 s for a bus at (-362, 421). I did not touch the traffic. The queue now wanders to one side of its line only, away
-from where the cars pass, and all its tests pass; but that is this deal of the traffic. **Those two jams are in the game
+from where the cars pass, and all eleven tests pass. But its stream's number was also changed once (11 to 12) after the first
+failure, and other shapes of the queue failed on the way, so this is one good deal of the traffic and not a cure. **Those two jams are in the game
 already** and another small change to the town can bring either back. They want an item of their own.
 
 ## What still reads wrong
@@ -72,6 +104,9 @@ already** and another small change to the town can bring either back. They want 
   moving it is a bake and a rule for that kerb, and the brief kept draws as they are.
 - Close to, a flagstone's grit makes rings (a moiré) in deep shade; it was there before and is now seen in two more places.
 - The gravel's stones, from standing height, still read a little like cobbles in the foreground.
+- In upper Fore Street the new flags end, uphill, against an old kerbed patch of tar about (138, 122), and the ground behind
+  them is still bare brown terrain.
+- On Smooth the slate in the castle's bank breaks into coarse squares from above.
 - The bank behind St Petrox's yard is a plain slope: the wall along its foot on the 1904 sheet is not drawn (D326).
 - The far wall of the Royal Dart's rear range is still blank to the hill; only the side to the Square was asked for.
 
