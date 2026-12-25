@@ -1,6 +1,6 @@
 // The moments (press.cjs): `file` is the operation, `do` poses the gull (or the camera) in the page with S.
 // Nobody is moved but the gull: where a man must be somewhere, his own round is run until he is.
-const tea = "S.m.skipTutorial(); const s = S.m.sentry; S.perch('church', 2, -0.4); for (let t = 0; t < 900 && !(s.stepIndex() === 1 && Math.hypot(s.pos.e + 314.5, s.pos.n - 55.3) < 0.25); t++) S.run(0.2); S.run(0.9); S.m.gull.spawn({ e: -317.55, n: 58.55, h: s.pos.h + 1.1 }, 2.0, -0.05); S.run(1.4); const b = S.m.gull.pos; ";
+const tea = "S.m.skipTutorial(); const s = S.m.sentry; S.perch('church', 2, -0.4); for (let t = 0; t < 900 && !(s.stepIndex() === 1 && Math.hypot(s.pos.e + 314.5, s.pos.n - 55.3) < 0.25); t++) S.run(0.2); S.run(0.9); S.m.gull.spawn({ e: -317.55, n: 58.55, h: s.pos.h + 1.1 }, 2.0, -0.05); S.run(0.9); const b = S.m.gull.pos; ";
 module.exports = {
   // The link's preview: the gull on the courier's table in Bayard's Cove, the sentry at his tea with it in full view.
   og_base: { file: 'm1', w: 1200, h: 630, do: tea + "S.cam([b.e + 0.9, b.n + 1.3, b.h + 0.35], [b.e + 0.25, b.n - 6, b.h + 0.75])" },

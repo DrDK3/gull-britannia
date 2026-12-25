@@ -47,6 +47,9 @@ export const TRADE_LIST = [
 
 export const TRADES: readonly string[] = TRADE_LIST.map((t) => t.word);
 
+/** The trade (1-based) that is never dealt by chance: a town has one post office, and its place is a fact (C-21). */
+export const NOT_BY_CHANCE = TRADE_LIST.findIndex((t) => t.word === 'POST OFFICE') + 1;
+
 /** The look's bits: riser (2 bits), panes (2 bits), a rolled blind, and no lettering (a front drawn as a landmark). */
 export const LOOK = {
   /** Riser: 0 painted render, 1 panelled, 2 coloured tiles, 3 white tiles (meat and fish always). */
@@ -125,6 +128,10 @@ export class Shops {
   take(num: number, edges: readonly { a: readonly [number, number]; b: readonly [number, number] }[], o: { noName?: boolean; trade?: string } = {}): { trade: number; look: number } {
     const near = this.neighbours(edges);
     const used = new Set(near.map((f) => f.trade));
+    // Gull Britannia: (the lead, review 11, C-21) chance deals no post office: there were two on the Quay, 60 m
+    // apart, and neither where the town's was. A shop that draws it steps on as past a neighbour's trade; one named
+    // by a listed house's line (`o.trade`) still has it, when somebody says where the post office of 1967 stood.
+    used.add(NOT_BY_CHANCE);
     const sum = TRADE_LIST.reduce((a, t) => a + t.w, 0);
     let pick = hash01(num, 43) * sum;
     let first = 0;

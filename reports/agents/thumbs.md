@@ -39,7 +39,7 @@ Fly File 1 and free flight, held on its side: the left thumb steers (a stick tha
 
 ## The pictures
 
-All nine taken again on Balanced from the built game: `public/og.jpg` and the eight in `public/shots/`. Old beside new: `docs/screenshots/thumbs/old_new.jpg`. `05_below_decks` went and `05_kingswear_station` came (D314). To take them again: `node tools/thumbs/press.cjs <url> <outdir>` (moments in `tools/thumbs/poses.cjs`), then `node tools/make-og.cjs <outdir>/og_base.png`. The gull is placed and some cameras stand beside it; File 4's end is called for by the script, for its carbon. Nothing is drawn that the game does not draw. `tools/ogshot.json` is no longer used.
+All nine taken again on Balanced from the built game, after the houses were merged (O-103): `public/og.jpg` and the eight in `public/shots/`. Old beside new: `docs/screenshots/thumbs/old_new.jpg`. `05_below_decks` went and `05_kingswear_station` came (D314). To take them again: `node tools/thumbs/press.cjs <url> <outdir>` (moments in `tools/thumbs/poses.cjs`), then `node tools/make-og.cjs <outdir>/og_base.png`. The gull is placed and some cameras stand beside it; File 4's end is called for by the script, for its carbon. Nothing is drawn that the game does not draw. `tools/ogshot.json` is no longer used.
 
 The game on the glass, in `docs/screenshots/thumbs/`: the landing page at 390×844, 844×390, 820×1180 and 1180×820; the turn card, the Ready card and the buttons.
 
@@ -62,7 +62,7 @@ No `handoff:` mark in the game's rules. Outside the interface: `src/render/graph
 
 ## Decisions for the owner
 
-D310 to D315 in `reports/backlog.md`, each built as recommended but the last: the film as cut, two parts only for a thumb, Smooth for every finger, the 20-for-10 rule, Kingswear for below decks, and the pictures once more when the houses are merged.
+D310 to D315 in `reports/backlog.md`, each built as recommended but the last: the film as cut, two parts only for a thumb, Smooth for every finger, the 20-for-10 rule, Kingswear for below decks, and the pictures again after the next change to the town.
 
 ## Not got to, and still wrong
 
