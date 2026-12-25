@@ -13,8 +13,8 @@ import { STOREY, hash01, type P2 } from './streetFit';
  * LEAST_RUN has none; and a party wall between two houses of one height has nowhere clear, and so stays blank.
  *
  * To the shader a wall's openings go as two numbers: aFace.w = 1 + the first two (the second × 512) + 2^18 where a stack stands
- * at the gable, and aGround.z the last two (a blank wall has no doors there). aWall.w is seed / 100: style 0, no rows of
- * windows. SIDES_GLSL takes them apart with these same figures.
+ * at the gable, and aGround.z the last two (a blank wall has no doors there). aWall.w is seed / 200: under a half, so
+ * no rows of windows. SIDES_GLSL takes them apart with these same figures.
  */
 
 /** An opening's distance from a corner, an eaves, a verge and a neighbour's roof, at least (m). */
@@ -87,6 +87,8 @@ export interface BlankWall {
   gable: boolean;
   stack: boolean;
   pieces: BlankPiece[];
+  /** What it was given. */
+  openings?: SideOpening[];
 }
 
 /** What stands before a wall: the highest roof over a point (m ODN), the ground there, and the stacks (their places and tops). */
@@ -117,8 +119,8 @@ export function sideClear(w: BlankWall, o: SideOpening, b: Before): boolean {
   const sill = w.datum + x.sill / w.scale;
   const head = w.datum + x.head / w.scale;
   const n = Math.ceil((x.b - x.a + 2 * CLEAR) / 0.4);
-  for (let k = 0; k <= n; k++) {
-    const u = x.a - CLEAR + ((x.b - x.a + 2 * CLEAR) * k) / n;
+  for (let k = -2; k <= n; k++) {
+    const u = k === -2 ? x.a : k === -1 ? x.b : x.a - CLEAR + ((x.b - x.a + 2 * CLEAR) * k) / n;
     const at = onWall(w, Math.min(w.runLen, Math.max(0, u)), 0);
     if (!at) return false;
     // Under a sloping verge the clear is measured over the opening itself; the run-in on each side only up to its head.
@@ -149,8 +151,8 @@ export function planSides(w: BlankWall, b: Before): SideOpening[] {
     return r;
   };
   // The place nearest the one its number asks for.
-  const nearest = (kind: number, floor: number, want: number): number => {
-    for (let d = 0; d < PLACES; d++) for (const p of d ? [want - d, want + d] : [want]) if (p >= 0 && p < PLACES && clear({ kind, floor, place: p })) return p;
+  const nearest = (kind: number, floor: number, want: number, part = 0, of = 1): number => {
+    for (let d = 0; d < PLACES; d++) for (const p of d ? [want - d, want + d] : [want]) if (p >= 0 && p < PLACES && Math.floor((p * of) / PLACES) === part && clear({ kind, floor, place: p })) return p;
     return -1;
   };
   const all = Array.from({ length: floors }, (_, k) => floors - 1 - k);
@@ -164,6 +166,7 @@ export function planSides(w: BlankWall, b: Before): SideOpening[] {
   const stairs = h(4) < 0.42;
   const long = w.runLen >= 7;
   const taken = new Set<number>();
+  let stairAt = -1;
   if (stairs) {
     // One column, as the stairs go up behind it.
     const count = (p: number) => all.filter((floor) => floor > 0 && clear({ kind: SIDE.stair, floor, place: p })).length;
@@ -173,6 +176,7 @@ export function planSides(w: BlankWall, b: Before): SideOpening[] {
     if (col >= 0) for (const floor of all) if (floor > 0 && out.length < MOST && clear({ kind: SIDE.stair, floor, place: col })) {
       out.push({ kind: SIDE.stair, floor, place: col });
       taken.add(floor);
+      stairAt = col;
     }
     // A long wall's rooms have their own light, well along from the stairs.
     if (col >= 0 && !long) return out;
@@ -191,11 +195,11 @@ export function planSides(w: BlankWall, b: Before): SideOpening[] {
     const other = Math.floor(((stairs && parts === 1 ? (want + PLACES / 2) % PLACES : want) + part * PLACES) / parts);
     for (const floor of all) {
       if (out.length >= MOST) break;
-      if (taken.has(floor) && h(20 + floor) < 0.6) continue;
+      if (taken.has(floor) && Math.floor((stairAt * parts) / PLACES) === part && h(20 + floor) < 0.6) continue;
       if (h(30 + floor + 8 * part) > (long ? 0.85 : 0.55)) continue;
       const kind = h(40 + floor + 8 * part) < 0.18 ? SIDE.blocked : SIDE.sash;
-      const place = nearest(kind, floor, other);
-      if (place < 0 || Math.floor((place * parts) / PLACES) !== part || !free(kind, floor, place)) continue;
+      const place = nearest(kind, floor, other, part, parts);
+      if (place < 0 || !free(kind, floor, place)) continue;
       out.push({ kind, floor, place });
     }
   }

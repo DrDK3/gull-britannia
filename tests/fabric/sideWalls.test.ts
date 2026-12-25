@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { FINISH } from '../../src/render/fabric/facade';
 import { CLEAR, LEAST_RUN, MOST, PART_M, PLACES, REACH_M, SIDE, onWall, packSides, planSides, sideBox, unpackSides, type Before, type BlankWall, type SideOpening } from '../../src/render/fabric/sideWalls';
+import { ROOF_SLOGAN } from '../../src/render/dressing/plan';
+import { FLAT, ROOF } from '../../src/render/fabric/roofs';
 import { STOREY } from '../../src/render/fabric/streetFit';
 import { buildTown } from './facadeAudit';
 
@@ -74,17 +76,21 @@ describe('the blank walls of the real town', () => {
     }
     return best;
   };
-  const codes = new Map<string, number[]>();
-  for (const m of town.fixed.children as THREE.Mesh[]) {
-    if (m.name !== 'buildings') continue;
-    const at = (n: string) => m.geometry.getAttribute(n);
-    const [P, W, G, F] = [at('position'), at('aWall'), at('aGround'), at('aFace')];
-    for (let i = 0; i < P.count; i++) if (W.getZ(i) > 0 && W.getW(i) < 0.5 && F.getW(i) > 0.5) codes.set(`${P.getX(i).toFixed(2)},${(-P.getZ(i)).toFixed(2)},${F.getZ(i).toFixed(2)}`, [F.getW(i), G.getZ(i)]);
-  }
-  const drawn: { w: BlankWall; os: SideOpening[] }[] = town.sideWalls.map((w) => {
-    const p = w.pieces[0]!;
-    const c = codes.get(`${Math.fround(p.p0[0]).toFixed(2)},${Math.fround(p.p0[1]).toFixed(2)},${Math.fround(w.runLen).toFixed(2)}`);
-    return { w, os: c ? unpackSides(c[0]! > 2 ** 18 ? c[0]! - 2 ** 18 : c[0]!, c[1]!) : [] };
+  const drawn: { w: BlankWall; os: SideOpening[] }[] = town.sideWalls.map((w) => ({ w, os: w.openings! }));
+
+  it('are told to the shader as they were planned', () => {
+    const codes = new Set<string>();
+    for (const m of town.fixed.children as THREE.Mesh[]) {
+      if (m.name !== 'buildings') continue;
+      const at = (n: string) => m.geometry.getAttribute(n);
+      const [W, G, F] = [at('aWall'), at('aGround'), at('aFace')];
+      // (No row of windows is drawn there: aWall.w stays under a half.)
+      for (let i = 0; i < W.count; i++) if (W.getZ(i) > 0 && W.getW(i) < 0.5 && F.getW(i) > 1.5) codes.add(`${F.getW(i)},${G.getZ(i)},${F.getZ(i).toFixed(2)}`);
+    }
+    for (const { w, os } of drawn) if (os.length) {
+      const c = packSides(os, w.stack);
+      expect(codes.has(`${c.face},${c.gnd},${Math.fround(w.runLen).toFixed(2)}`), `${w.num}`).toBe(true);
+    }
   });
 
   it('have openings where they stand clear, and stay blank where they do not', () => {
@@ -116,5 +122,35 @@ describe('the blank walls of the real town', () => {
   it('hang no slate on an ordinary flat-topped block', () => {
     const slate: number[] = [FINISH.slate, FINISH.slateAbove];
     expect(town.houses.filter((h) => h.shape === 'f' && !h.landmark && !h.listed && (slate.includes(h.finish!) || slate.includes(h.side!))).map((h) => h.num)).toEqual([]);
+  });
+
+  it('lay each ordinary flat roof with felt, lead, asphalt or chippings in its own frame, and asphalt under the painted order', () => {
+    const kinds = [0, 0, 0, 0, 0];
+    let slogan = 0;
+    for (const m of town.fixed.children as THREE.Mesh[]) {
+      if (m.name !== 'buildings') continue;
+      const at = (n: string) => m.geometry.getAttribute(n);
+      const [P, N, W, G, F] = [at('position'), at('normal'), at('aWall'), at('aGround'), at('aFace')];
+      for (let i = 0; i < P.count; i += 3) {
+        if (W.getZ(i) !== 0 || W.getW(i) !== 0 || F.getX(i) !== ROOF.flat || G.getZ(i) > 0.5) continue;
+        const k = F.getY(i);
+        if (k < 1) continue;
+        expect(N.getY(i)).toBeGreaterThan(0.9);
+        kinds[k]!++;
+        for (let j = i; j < i + 3; j++) {
+          expect(Math.min(W.getX(j), W.getY(j))).toBeGreaterThan(-0.01);
+          expect(W.getX(j)).toBeLessThan(G.getX(j) + 0.01);
+          expect(W.getY(j)).toBeLessThan(G.getY(j) + 0.01);
+        }
+        const [e, n] = [0, 1, 2].reduce((x, j) => [x[0]! + P.getX(i + j) / 3, x[1]! - P.getZ(i + j) / 3], [0, 0]);
+        if (Math.hypot(e! - ROOF_SLOGAN.e, n! - ROOF_SLOGAN.n) < 5) {
+          slogan++;
+          expect(k).toBe(FLAT.asphalt);
+        }
+      }
+    }
+    console.log('flat roofs, triangles by kind', JSON.stringify(kinds));
+    expect(slogan).toBeGreaterThan(0);
+    for (const k of Object.values(FLAT)) expect(kinds[k]).toBeGreaterThan(20);
   });
 });

@@ -45,10 +45,13 @@ export function roofKind(num: number, o: { tile: boolean; flat: boolean; shed: b
 /** Gull Britannia: (sides) what an ordinary flat roof is laid with (aFace.y). A landmark's is as it was: its own colour. */
 export const FLAT = { felt: 1, lead: 2, asphalt: 3, chippings: 4 } as const;
 
+const LEAD_MOST = 220;
+
 /** A flat roof's covering by the building's number (E: the shares). A shed or a garage has felt more often than not, and never lead. */
-export function flatKind(num: number, shed: boolean): number {
+export function flatKind(num: number, shed: boolean, area = 0): number {
   const s = hash01(num, 74);
-  if (shed) return s < 0.62 ? FLAT.felt : s < 0.8 ? FLAT.asphalt : FLAT.chippings;
+  // (Nor has a big block: LEAD_MOST m² of it is a church's roof.)
+  if (shed || area > LEAD_MOST) return s < 0.62 ? FLAT.felt : s < 0.8 ? FLAT.asphalt : FLAT.chippings;
   return s < 0.36 ? FLAT.felt : s < 0.56 ? FLAT.lead : s < 0.82 ? FLAT.asphalt : FLAT.chippings;
 }
 
@@ -196,11 +199,12 @@ export const ROOF_GLSL = /* glsl */ `
               col = mix(col, ph < 0.11 ? vec3(0.066, 0.068, 0.07) : vec3(0.115, 0.12, 0.105), 0.9 * pin);
             }
             // Where the water stands: darker, green in the middle, with a pale rim of silt where it has dried back.
-            float pond = 0.62 * bNoise(fp * 0.33 + rSeed * 0.71) + 0.38 * bNoise(fp * 0.95 + rSeed) + 0.1 * smoothstep(3.0, 0.5, fp.y);
-            float rim = smoothstep(0.55, 0.6, pond) * (1.0 - smoothstep(0.6, 0.67, pond));
-            col *= 1.0 - 0.34 * smoothstep(0.6, 0.72, pond);
-            col = mix(col, vec3(0.075, 0.088, 0.045), 0.4 * smoothstep(0.68, 0.82, pond));
-            col = mix(col, vec3(0.2, 0.19, 0.16), 0.28 * rim);
+            // (One or two to a roof, soft, and more on the side it falls to: more, or sharper, and a roof reads as camouflage.)
+            float pond = 0.7 * bNoise(fp * 0.23 + rSeed * 0.71) + 0.3 * bNoise(fp * 0.8 + rSeed) + 0.14 * smoothstep(4.0, 0.5, fp.y) - 0.07 * fr2;
+            float rim = smoothstep(0.62, 0.7, pond) * (1.0 - smoothstep(0.7, 0.8, pond));
+            col *= 1.0 - 0.2 * smoothstep(0.66, 0.86, pond);
+            col = mix(col, vec3(0.075, 0.085, 0.05), 0.22 * smoothstep(0.76, 0.95, pond));
+            col = mix(col, 1.35 * col + 0.012, 0.4 * rim);
             // The gutter's side: damp and dirt drawn down to it, in runs.
             float run1 = bNoise(vec2(fp.x * 1.4, rSeed));
             col *= 1.0 - 0.3 * smoothstep(0.35 + 1.5 * run1, 0.0, fp.y);

@@ -424,7 +424,9 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
           // varying came out a hair under it was a pixel of the style below with a seed of 100 (pale specks on No. 5 the Cove).
           float wstyle = floor(vWall.w + 0.004);
           // Quantised: a hash of an interpolated value would differ pixel to pixel.
-          float seed = floor((vWall.w - wstyle) * 100.0 + 0.5);
+          // (A blank side wall has it halved, so that its aWall.w stays under the half that means rows of windows.)
+          bool sided = wstyle < 0.5 && vFace.w > 0.5;
+          float seed = floor((vWall.w - wstyle) * (sided ? 200.0 : 100.0) + 0.5);
           float storeyY = vWall.y;
           // Gull Britannia: more than two floors below the ground floor, a wall is no longer the house but what it
           // stands on: a retaining wall of local rubble with no windows. On a steep street a house's wall is carried
@@ -454,7 +456,6 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
           ${PLAN_GLSL}
           // Gull Britannia: (sides) a blank side wall of an ordinary house: its few openings (sideWalls.ts), and a chimney breast only
           // where a stack stands over it.
-          bool sided = wstyle < 0.5 && vFace.w > 0.5;
           float sideOps = sided ? floor(vFace.w + 0.5) - 1.0 : 0.0;
           float sideOps2 = sided ? floor(vGround.z + 0.5) : 0.0;
           if (sided) {
