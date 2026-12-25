@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { Bits } from './close'; // Gull Britannia: (fronts)
+import { flat, frameOf } from './trim'; // Gull Britannia: (fronts)
 import { facingDir, insideRing, type Kit } from '../landmarks';
 import { Front, ccw, prismOf } from './front';
 import { innBoard, type StoreyLines } from './kingswearYard';
@@ -218,8 +220,10 @@ function windowOn(kit: Kit, F: Front, u: number, y: number, v: number, w: number
   F.box(kit, u, y - 0.06, v + 0.02, w + 0.16, h + 0.12, 0.06, frameHex);
   F.box(kit, u, y, v + 0.05, w, h, 0.04, C.glass);
   const t = kit.thin;
-  for (let i = 1; i < cols; i++) F.box(t, u - w / 2 + (w * i) / cols, y, v + 0.08, 0.04, h, 0.03, frameHex);
-  for (let j = 1; j < rows; j++) F.box(t, u, y + (h * j) / rows, v + 0.08, w, 0.04, 0.03, frameHex);
+  // Gull Britannia: (fronts) its bars flat from afar, and stood out about the camera with the frame round them.
+  for (let i = 1; i < cols; i++) flat(t, F, u - w / 2 + (w * i) / cols, y, v + 0.09, 0.04, h, frameHex);
+  for (let j = 1; j < rows; j++) flat(t, F, u, y + (h * j) / rows, v + 0.092, w, 0.04, frameHex);
+  new Bits().bars(u - w / 2, u + w / 2, y, y + h, cols, rows, 0.036, v + 0.07, v + 0.105).frame(u - w / 2, u + w / 2, y, y + h, 0.07, v + 0.04, v + 0.13, true).add(t.close, frameOf(F), frameHex);
   if (sill) F.box(kit, u, y - 0.1, v + 0.06, w + 0.24, 0.07, 0.14, frameHex);
 }
 
@@ -254,7 +258,7 @@ const SEVEN_STARS_RENDER = 0xddd0b2;
 
 /** Joints scored in a render to look like ashlar: courses 0.55 m high, blocks 1.1 m long, broken joint (drawing only). */
 function ashlarLines(kit: Kit, F: Front, u0: number, u1: number, y0: number, y1: number): void {
-  const t = kit.thin;
+  const t = kit.thin.close ?? kit.thin; // Gull Britannia: (fronts) a joint of 25 mm: about the camera only
   const ink = 0xb3a78c;
   let k = 0;
   for (let y = y0 + 0.55; y < y1 - 0.1; y += 0.55, k++) {

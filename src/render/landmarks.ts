@@ -15,6 +15,8 @@ import { PETROX_EAVES, PETROX_FLOOR } from './layout67/petroxYard'; // Gull Brit
 import { guildhallGables } from './landmarks67/guildhall'; // Gull Britannia: (landmarks3)
 import { churchDetails, multiGable, multiGableWindows, stairTurret, towerButtresses, towerFlag, towerWest, weathervane, type ChurchOpts } from './landmarks67/churches';
 import { Front } from './landmarks67/front'; // Gull Britannia: (kingswear7)
+import { closeBayFace, cottageHospitalFront } from './landmarks67/fronts';
+import { DRESS, DRESS_GLSL, DRESS_PARS, DRESSED, KIT_NIGHT, isPane, paneColour, panelColour } from './landmarks67/surfaces'; // Gull Britannia: (fronts)
 
 /**
  * Landmarks drawn as themselves rather than as plain blocks. Each is matched to its OSM footprint by a point
@@ -78,6 +80,8 @@ export interface Look {
   stone?: boolean;
   /** Gull Britannia: (groundeye) its walls in the churches' rubble (fabric/facade.ts FINISH.masonry), stone by stone. */
   masonry?: boolean;
+  /** Gull Britannia: (fronts) what its walls are finished in, by the houses' own names (fabric/facade.ts FINISH): plain paint unless it says. */
+  finish?: 'brick' | 'rubble' | 'roughcast' | 'stucco';
 }
 
 export interface LandmarkSpec extends Look {
@@ -102,6 +106,9 @@ const SLATE = 0x4a4743;
 const RUBBLE = 0x777168;
 const LEAD = 0x6f7d78;
 
+/** Gull Britannia: (fronts) the cottage hospital's stone dressings, drawing only. */
+const cottage = (ring: [number, number][], i: number): Extra => ({ kind: 'kit', build: (kit) => cottageHospitalFront(kit, ring, i) });
+
 /** The bespoke landmarks (positions in the OSM footprints; see SOURCES.md for each description). */
 export const LANDMARKS: LandmarkSpec[] = [
   {
@@ -109,6 +116,7 @@ export const LANDMARKS: LandmarkSpec[] = [
     at: [-640, 1000],
     walls: BRICK,
     roof: SLATE,
+    finish: 'brick', // Gull Britannia: (fronts)
     win: WIN.brickAndStone,
     shape: 'p',
     roofDrop: 3.5,
@@ -146,6 +154,7 @@ export const LANDMARKS: LandmarkSpec[] = [
     // parapet and coping are unchanged: File 6's perch on it is where it was.
     walls: 0x847f75,
     roof: RUBBLE,
+    masonry: true, // Gull Britannia: (fronts) snecked limestone (its entry)
     win: WIN.slit,
     shape: 'f',
     parapet: 'battlements',
@@ -208,6 +217,7 @@ export const LANDMARKS: LandmarkSpec[] = [
     at: [-644.9, 313.4],
     walls: 0x858075,
     roof: SLATE,
+    masonry: true, // Gull Britannia: (fronts) stone rubble (its entry)
     win: WIN.none,
     shape: 'g',
     // Two tall storeys under a slate roof, its ridge along Victoria Road (E: the heights).
@@ -225,6 +235,7 @@ export const LANDMARKS: LandmarkSpec[] = [
     // It was drawn as a gabled stone cottage (landmarks2). Painted white in 1967 (A); heights E.
     walls: 0xe3ded3,
     roof: 0x77736b,
+    finish: 'roughcast', // Gull Britannia: (fronts) painted rubble (its entry): the coat takes the stones' roughness
     win: WIN.sash,
     shape: 'f',
     parapet: 'corbelled-battlements',
@@ -243,6 +254,7 @@ export const LANDMARKS: LandmarkSpec[] = [
     // Gull Britannia (agent landmarks2): no house windows (the shader's sashes made the nave a town house), and the
     // nave's walls are low (E: 4.8 m). Gull Britannia (churches): the footprint is drawn flat at the eaves and the nave
     // and aisle are roofed by ./landmarks67/churches.ts multiGable, twin gables side by side (the brief; E).
+    finish: 'roughcast', // Gull Britannia: (fronts) limewash over rubble
     win: WIN.none,
     shape: 'f',
     // Gull Britannia: (castleway, E-28, D98) the base is the foot of the east end over the castle (the data's); the floor
@@ -267,6 +279,7 @@ export const LANDMARKS: LandmarkSpec[] = [
     at: [909, -604],
     walls: 0x837d71,
     roof: 0x7d7360,
+    masonry: true, // Gull Britannia: (fronts) made to pass for a rubble boathouse (its entry)
     win: WIN.none,
     shape: 'g',
     extras: (base, _top, ring) => [
@@ -293,6 +306,7 @@ export const LANDMARKS: LandmarkSpec[] = [
     at: [965, -668],
     walls: 0x56524d,
     roof: 0x56524d,
+    masonry: true, // Gull Britannia: (fronts) slate rubble (its entry)
     win: WIN.slit,
     shape: 'f',
     parapet: 'corbelled-battlements',
@@ -462,20 +476,22 @@ export const LANDMARKS: LandmarkSpec[] = [
       at,
       walls: 0xa04c38,
       roof: SLATE,
+      stone: true, // Gull Britannia: (fronts) no painted board across the feet of its gables
+      finish: 'brick', // Gull Britannia: (fronts) red brick (the photographs)
       win: WIN.sash,
       shape: 'g',
       heights: { base: 2.5, eaves: 8.1, top: 11.4 },
       extras: i === 1
         ? (base, _top, ring) => {
           const [ea, eb] = facingDir(ring, 90);
-          return [{ kind: 'bay', a: ea, b: eb, f: 0.5, width: 2.8, depth: 0.9, fromM: base + 2.8, toM: base + 5.4, walls: 0xe8e2d4, frame: 0xf2f1ec, dome: LEAD }];
+          return [cottage(ring, 1), { kind: 'bay', a: ea, b: eb, f: 0.5, width: 2.8, depth: 0.9, fromM: base + 2.8, toM: base + 5.4, walls: 0xe8e2d4, frame: 0xf2f1ec, dome: LEAD }];
         }
         : i === 2
           ? (base, _top, ring) => {
             const [ea, eb] = facingDir(ring, 90);
-            return [{ kind: 'balconies', a: ea, b: eb, floorsM: [base + 2.85], depth: 0.8, rail: 0x1b1d20 }];
+            return [cottage(ring, 2), { kind: 'balconies', a: ea, b: eb, floorsM: [base + 2.85], depth: 0.8, rail: 0x1b1d20 }];
           }
-          : undefined,
+          : (_b, _t, ring) => [cottage(ring, 0)],
       source: "Dartmouth's old cottage hospital on the South Embankment (OSM: hospital): red brick with stone bands, gables to the river, a canted bay under a lead cap, a first-floor balcony with an iron railing, slate roofs (the owner's photographs of 12 Nov 2026). Its heights and details E. An architect's picture among the photographs shows the site redeveloped; it is not drawn, as it is not known to be built.",
     }),
   ),
@@ -540,6 +556,7 @@ export const LANDMARKS: LandmarkSpec[] = [
     at: [40, 40.5],
     walls: 0x8f7e6c,
     roof: SLATE,
+    finish: 'rubble', // Gull Britannia: (fronts) rubble stone (the photographs)
     win: WIN.sash,
     source: "At the top of the Square beside the slipway: three storeys of rubble stone with red-brick arches over white sashes, string courses, a shopfront and a slate roof with brick stacks (the owner's photograph from the river, 5 Nov 2026; painted pink in older photographs). Which footprint it is, and its colours, E.",
   },
@@ -563,6 +580,7 @@ export const LANDMARKS: LandmarkSpec[] = [
     walls: BRICK,
     roof: 0x54585b,
     // Gull Britannia: (the lead, O-21) in 1967 a works hall's tall windows, not the glazing of its conversion.
+    finish: 'brick', // Gull Britannia: (fronts)
     win: WIN.tall,
     shape: 'g',
     roofDrop: 3.2,
@@ -573,6 +591,7 @@ export const LANDMARKS: LandmarkSpec[] = [
     at: [-247, 2126],
     walls: BRICK,
     roof: 0x54585b,
+    finish: 'brick', // Gull Britannia: (fronts)
     win: WIN.sash,
     shape: 'g',
     roofDrop: 2.4,
@@ -840,7 +859,7 @@ export { NOT_BUILDINGS, notABuilding } from '../sim/env/notBuildings';
  * pitched roofs, as the old sheds kept there are (the owner's aerial photograph, 5 Nov 2026: red brick sheds with grey
  * roofs). Gull Britannia: (the lead, O-21) it was today's marina look, timber cladding and glazing under flat roofs.
  */
-export const NOSS = { centre: [-230, 2100] as [number, number], radius: 110, look: { walls: BRICK, roof: 0x54585b, win: WIN.sash, shape: 'g' } as Look };
+export const NOSS = { centre: [-230, 2100] as [number, number], radius: 110, look: { walls: BRICK, roof: 0x54585b, win: WIN.sash, finish: 'brick', shape: 'g' } as Look };
 
 /** Outward unit normal (e, n) of a counter-clockwise ring's edge a→b: the right of travel. */
 export function outward(a: readonly [number, number], b: readonly [number, number]): [number, number] {
@@ -1062,7 +1081,8 @@ export const KIT_FACE = { plain: 0, rubble: 1, paving: 2, /** Gull Britannia: (k
 const SLATE_HEX: ReadonlySet<number> = new Set([0x4a4743, 0x41454b, 0x5d6268]);
 
 /** Gull Britannia: (groundeye) the kit's named surfaces, drawn in its colours by place (ground67/grain.ts). Drawing only. */
-function kitFaces(mat: THREE.MeshStandardMaterial): void {
+function kitFaces(mat: THREE.MeshStandardMaterial, close = false): void {
+  if (close) mat.defines = { ...(mat.defines ?? {}), KIT_CLOSE: '' };
   mat.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aFace;\nvarying float vFaceK;\nvarying vec3 vKitP;\nvarying vec3 vKitN;')
@@ -1080,19 +1100,27 @@ function kitFaces(mat: THREE.MeshStandardMaterial): void {
           return mix(mix(kHash(i), kHash(i + vec2(1.0, 0.0)), u.x), mix(kHash(i + vec2(0.0, 1.0)), kHash(i + vec2(1.0, 1.0)), u.x), u.y);
         }
         ${stonesGlsl('kHash')}
-        ${rubbleGlsl('kHash', 'kNoise')}`,
+        ${rubbleGlsl('kHash', 'kNoise')}
+        ${DRESS_PARS}
+        #ifdef KIT_CLOSE
+        uniform vec4 uCloseEye;
+        #endif`,
       )
       .replace(
         '#include <color_fragment>',
         /* glsl */ `#include <color_fragment>
+        #ifdef KIT_CLOSE
+          // Gull Britannia: (fronts) the near level's last metres dissolve (landmarks67/close.ts).
+          if (smoothstep(uCloseEye.w - 4.0, uCloseEye.w, distance(vKitP, uCloseEye.xyz)) > 0.02 + 0.98 * fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))))) discard;
+        #endif
         {
           vec3 kn = normalize(vKitN);
-          vec2 kt = length(kn.xz) > 0.2 ? normalize(vec2(-kn.z, kn.x)) : vec2(1.0, 0.0);
+          vec2 kt = length(kn.xz) > 0.04 ? normalize(vec2(-kn.z, kn.x)) : vec2(1.0, 0.0);
           vec2 kp = vec2(dot(vKitP.xz, kt), vKitP.y);
           vec2 kfw = max(fwidth(kp), vec2(1e-4));
           float kmpp = length(fwidth(vKitP.xz));
           float kNear = 1.0 - smoothstep(16.0, 26.0, length(vViewPosition));
-          if (vFaceK > 0.5 && vFaceK < 1.5) {
+          ${DRESS_GLSL} if (vFaceK > 0.5 && vFaceK < 1.5) {
             float kh;
             if (abs(kn.y) < 0.7) diffuseColor.rgb = rubbleWall(kp, kfw, diffuseColor.rgb, kh);
           } else if (vFaceK > 4.5) {
@@ -1163,10 +1191,25 @@ function kitFaces(mat: THREE.MeshStandardMaterial): void {
             }
           }
         }`,
-      );
+      )
+      // Gull Britannia: (fronts) a landmark's window glass is smooth where there is a sky to mirror, and lit at dusk.
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n#if defined( USE_CSM )\n\troughnessFactor = mix(roughnessFactor, 0.13, kitGloss);\n#endif')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += kitLit * 1.5 * uKitNight;');
+    shader.uniforms.uKitNight = KIT_NIGHT;
+    if (close) shader.uniforms.uCloseEye = KIT_CLOSE_EYE;
   };
   // Every kit with named surfaces is one program.
-  mat.customProgramCacheKey = () => 'kit-faces';
+  mat.customProgramCacheKey = () => (close ? 'kit-faces-close' : 'kit-faces');
+}
+
+/** Gull Britannia: (fronts) where the near level is drawn from, and in w how far (landmarks67/close.ts). */
+export const KIT_CLOSE_EYE = { value: new THREE.Vector4(0, 0, 0, 0) };
+
+/** Gull Britannia: (fronts) a kit's material; `close` for the near level, whose far edge dissolves. */
+export function kitMaterial(close = false): THREE.MeshStandardMaterial {
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, envMapIntensity: 0.4 });
+  kitFaces(mat, close);
+  return mat;
 }
 
 export class Kit {
@@ -1179,6 +1222,24 @@ export class Kit {
   surface = 0;
   /** Gull Britannia: (houses2) surfaces by colour, where a builder draws one stone in many places (the Pannier Market). */
   named?: ReadonlyMap<number, number>;
+
+  /** Gull Britannia: (fronts) a landmark's kit: its colours name what they are (landmarks67/surfaces.ts DRESSED). */
+  dressed = false;
+  /** Gull Britannia: (fronts) drawing only: a box fixed to a wall is drawn without its back (landmarks67/front.ts). */
+  onWall = false;
+  /**
+   * Gull Britannia: (fronts) where a front's mouldings go: drawn only about the camera (landmarks67/close.ts). A kit
+   * without one (the studio page, most tests) draws its front as it is seen from afar.
+   */
+  close?: Kit;
+  /** Gull Britannia: (fronts) this kit and its fine one, as a landmark's: named stuffs, and the near level if given. */
+  dress(close?: Kit): this {
+    for (const k of [this, this.fine, close]) if (k) k.dressed = true;
+    this.close = close;
+    if (this.fine) this.fine.close = close;
+    if (this.fine) this.fine.onWall = true;
+    return this;
+  }
 
   private rgb(hex: number): [number, number, number] {
     const c = new THREE.Color().setHex(hex, THREE.SRGBColorSpace);
@@ -1207,16 +1268,19 @@ export class Kit {
 
   /** Add a geometry (local space) transformed by m, in one colour. `smooth` keeps its own normals (a dome, a drum). */
   add(geo: THREE.BufferGeometry, m: THREE.Matrix4, hex: number, smooth = false): void {
+    const own = SLATE_HEX.has(hex) ? KIT_FACE.slate : this.surface || (this.named?.get(hex) ?? KIT_FACE.plain); // Gull Britannia: (houses2)
+    // Gull Britannia: (fronts) a pane's vertices say where on it they are; any other face has the builder's colour.
+    const face = this.dressed && own === KIT_FACE.plain ? (DRESSED.get(hex) ?? own) : own;
+    const pane = isPane(face) ? paneColour(geo.getAttribute('position'), m, geo.index) : face === DRESS.panels ? panelColour(geo.getAttribute('position'), geo.index) : undefined;
     const g = (geo.index ? geo.toNonIndexed() : geo).applyMatrix4(m);
     if (!smooth || !g.getAttribute('normal')) g.computeVertexNormals();
     const p = g.getAttribute('position');
     const nn = g.getAttribute('normal');
     const c = this.rgb(hex);
-    const face = SLATE_HEX.has(hex) ? KIT_FACE.slate : this.surface || (this.named?.get(hex) ?? KIT_FACE.plain); // Gull Britannia: (houses2)
     for (let i = 0; i < p.count; i++) {
       this.pos.push(p.getX(i), p.getY(i), p.getZ(i));
       this.nor.push(nn.getX(i), nn.getY(i), nn.getZ(i));
-      this.col.push(...c);
+      this.col.push(...(pane ? pane(i) : c));
       this.face.push(face);
     }
   }
@@ -1448,6 +1512,7 @@ export function buildExtra(kit: Kit, x: Extra): void {
       const out = new THREE.Matrix4().makeTranslation(0, 0, 0.08);
       kit.add(new THREE.BoxGeometry(l * 0.78, h * 0.62, 0.03), m.clone().multiply(g).multiply(out), x.frame);
       kit.add(new THREE.BoxGeometry(l * 0.66, h * 0.52, 0.04), m.clone().multiply(g).multiply(new THREE.Matrix4().makeTranslation(0, 0, 0.1)), 0x1d2731);
+      closeBayFace(kit.close ?? kit.thin.close, m.clone().multiply(c), l, h, x.walls, x.frame); // Gull Britannia: (fronts) its sashes and mouldings, near
     }
     const capShape = new THREE.Shape([new THREE.Vector2(-hw - 0.1, 0), new THREE.Vector2(-fw - 0.1, x.depth + 0.12), new THREE.Vector2(fw + 0.1, x.depth + 0.12), new THREE.Vector2(hw + 0.1, 0)]);
     const cap = new THREE.ExtrudeGeometry(capShape, { depth: 0.18, bevelEnabled: false }).rotateX(Math.PI / 2);

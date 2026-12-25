@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { facingDir, type Kit } from '../landmarks';
 import { Front } from './front';
+import { Bits } from './close'; // Gull Britannia: (fronts)
+import { brackets as curved, closeDoor, closeSash, frameOf, arc } from './trim'; // Gull Britannia: (fronts)
 import type { Placed } from './signs';
 
 /**
@@ -60,6 +62,18 @@ function lights(K: Kit, F: Front, u: number, y: number, v: number, w: number, h:
   for (const s of [-1, 1]) flat(K, F, u + s * (w / 2 - t / 2), y, v + 0.02, t, h, frame);
   for (let i = 1; i < n; i++) flat(K, F, u - w / 2 + (w * i) / n, y, v + 0.02, 0.05, h, frame);
   if (transom) flat(K, F, u, y + h * 0.62, v + 0.02, w, 0.05, frame);
+  closeLights(K, F, u, y, v, w, h, n, transom, frame);
+}
+
+/** Gull Britannia: (fronts) the near level of leaded lights: the oak frame and mullions as they stand, a moulded sill and head. */
+function closeLights(K: Kit, F: Front, u: number, y: number, v: number, w: number, h: number, n: number, transom: boolean, frame: number): void {
+  if (!K.close) return;
+  const x0 = u - w / 2;
+  const x1 = u + w / 2;
+  const b = new Bits().box(x0, x0 + 0.08, y, y + h, v, v + 0.11).box(x1 - 0.08, x1, y, y + h, v, v + 0.11).box(x0 - 0.05, x1 + 0.05, y + h - 0.08, y + h + 0.03, v, v + 0.13, true).box(x0 - 0.05, x1 + 0.05, y - 0.05, y + 0.07, v, v + 0.16, true);
+  for (let i = 1; i < n; i++) b.box(x0 + (w * i) / n - 0.035, x0 + (w * i) / n + 0.035, y, y + h, v, v + 0.1);
+  if (transom) b.box(x0, x1, y + h * 0.62, y + h * 0.62 + 0.07, v, v + 0.1, true);
+  b.add(K.close, frameOf(F), frame);
 }
 
 /**
@@ -75,6 +89,11 @@ function oriel(kit: Kit, F: Front, u: number, y0: number, y1: number, w: number,
     const bu = brackets === 1 ? u : u - w / 2 + 0.15 + ((w - 0.3) * i) / (brackets - 1);
     F.box(K, bu, y0 - 0.5, out * 0.3, 0.12, 0.38, out * 0.6, OAK);
   }
+  // Gull Britannia: (fronts) near: a moulded sill and cornice, and the brackets' curve.
+  if (K.close) {
+    new Bits().box(u - w / 2 - 0.1, u + w / 2 + 0.1, y0 - 0.05, y0 + 0.03, out, out + 0.12, true).box(u - w / 2 - 0.12, u + w / 2 + 0.12, y1 + 0.02, y1 + 0.09, out, out + 0.15, true).box(u - w / 2 - 0.08, u + w / 2 + 0.08, y1 - 0.06, y1 + 0.02, out, out + 0.08, true).add(K.close, frameOf(F), OAK);
+    curved(K, F, Array.from({ length: brackets }, (_, i) => (brackets === 1 ? u : u - w / 2 + 0.15 + ((w - 0.3) * i) / (brackets - 1))), y0 - 0.1, out, 0.6, OAK, 0.15);
+  }
   const gh = y1 - y0 - 0.24;
   lights(K, F, u, y0 + 0.12, out + 0.02, w - 0.16, gh, n, transom);
   for (const s of [-1, 1]) K.add(new THREE.PlaneGeometry(out - 0.12, gh).translate(0, gh / 2, 0), F.m(u + s * (w / 2 + 0.02), y0 + 0.12, out / 2, new THREE.Euler(0, (s * Math.PI) / 2, 0)), LEADED);
@@ -85,6 +104,11 @@ function jetty(K: Kit, F: Front, y: number, out = 0.14): void {
   F.box(K, F.length / 2, y - 0.16, out / 2, F.length, 0.26, out, OAK);
   const n = Math.max(2, Math.round(F.length / 1.5));
   for (let i = 0; i <= n; i++) F.box(K, 0.12 + ((F.length - 0.24) * i) / n, y - 0.46, out * 0.4, 0.12, 0.3, out * 0.8, OAK);
+  // Gull Britannia: (fronts) near: the bressumer's two mouldings and the joists' ends over it.
+  if (!K.close) return;
+  const b = new Bits().box(0, F.length, y + 0.06, y + 0.12, 0.02, out + 0.05, true).box(0, F.length, y - 0.1, y - 0.05, 0.02, out + 0.03, true);
+  for (let u = 0.2; u < F.length - 0.1; u += 0.42) b.box(u - 0.06, u + 0.06, y - 0.28, y - 0.16, 0.02, out + 0.02, true);
+  b.add(K.close, frameOf(F), OAK);
 }
 
 /** A storey of framing over the front from y0 to y1: plaster, studs every `step` m and `rails` rails between. */
@@ -94,6 +118,18 @@ function framing(K: Kit, F: Front, y0: number, y1: number, step: number, rails: 
   const n = Math.max(2, Math.round(L / step));
   for (let i = 0; i <= n; i++) flat(K, F, Math.min(L - 0.07, Math.max(0.07, (L * i) / n)), y0, 0.05, 0.13, y1 - y0, OAK);
   for (let j = 1; j <= rails; j++) flat(K, F, L / 2, y0 + ((y1 - y0) * j) / (rails + 1) - 0.06, 0.05, L, 0.12, OAK);
+  // Gull Britannia: (fronts) near: the timbers stand a little proud of the plaster, and are pegged at the joints.
+  if (!K.close) return;
+  const b = new Bits();
+  for (let i = 0; i <= n; i++) {
+    const u = Math.min(L - 0.07, Math.max(0.07, (L * i) / n));
+    b.box(u - 0.065, u + 0.065, y0, y1, 0.03, 0.085);
+  }
+  for (let j = 1; j <= rails; j++) {
+    const y = y0 + ((y1 - y0) * j) / (rails + 1);
+    b.box(0, L, y - 0.06, y + 0.06, 0.03, 0.08, true);
+  }
+  b.add(K.close, frameOf(F), OAK);
 }
 
 /** The ends of a house's stone side walls, corbelled out under each jetty. */
@@ -131,6 +167,10 @@ function sash(K: Kit, F: Front, u: number, sill: number, w: number, h: number, a
     for (let j = 1; j < down; j++) if (j * 2 !== down) flat(K, F, u, sill + (h * j) / down - 0.015, v + 0.04, w, 0.03, sur);
   }
   F.box(K, u, sill - 0.16, 0.07, w + 0.34, 0.1, 0.14, sur);
+  // Gull Britannia: (fronts) near: the architrave and its reveal, the two sashes, the bars, the sill's drip, the hood.
+  if (!o.blind) closeSash(K.close, F, u, sill, w, h, across, down, { v, surround: sur, frame: JOINERY, round: o.head === 'round' });
+  if (o.head === 'hood' && K.close) new Bits().box(u - w / 2 - 0.23, u + w / 2 + 0.23, sill + h + 0.15, sill + h + 0.22, v, v + 0.17, true).box(u - w / 2 - 0.27, u + w / 2 + 0.27, sill + h + 0.22, sill + h + 0.27, v, v + 0.23, true).box(u - 0.09, u + 0.09, sill + h + 0.02, sill + h + 0.32, v, v + 0.25, true).add(K.close, frameOf(F), sur);
+  if (o.head === 'round' && K.close) new Bits().box(u - 0.08, u + 0.08, sill + h + w / 2 - 0.05, sill + h + w / 2 + 0.25, v, v + 0.15, true).add(K.close, frameOf(F), sur);
 }
 
 /** A doorway: a panelled door under a round fanlight, or under a plain overlight, in its architrave. */
@@ -143,6 +183,16 @@ function doorway(K: Kit, F: Front, u: number, y: number, w: number, h: number, r
     halfDisc(K, F, u, y + h + 0.04, 0.05, w / 2 - 0.02, GLASS);
     flat(K, F, u, y + h + w / 2 - 0.02, 0.07, 0.18, 0.3, surround);
   } else flat(K, F, u, y + h + 0.06, 0.05, w, 0.36, GLASS);
+  // Gull Britannia: (fronts) near: panels, furniture, a step, and the head: a fanlight's bars or an overlight's frame.
+  if (!K.close) return;
+  closeDoor(K.close, F, u, y, w, h, door, { rows: [[0.08, 0.4], [0.5, 0.92]], ...(round ? {} : { surround, overlight: 0.44 }), step: 0.12 });
+  if (!round) return;
+  const M = frameOf(F);
+  const r = w / 2;
+  new Bits().box(u - r - 0.14, u - r, y, y + h, 0.02, 0.13).box(u + r, u + r + 0.14, y, y + h, 0.02, 0.13).run(arc(u, y + h, w + 0.14, r + 0.069, 12), 0.14, 0.02, 0.13).box(u - 0.09, u + 0.09, y + h + r - 0.02, y + h + r + 0.28, 0.03, 0.18, true).add(K.close, M, surround);
+  const f = new Bits().box(u - r, u + r, y + h - 0.02, y + h + 0.05, 0.04, 0.11, true);
+  for (let i = 1; i < 6; i++) f.rod([u, y + h + 0.05, 0.075], [u - Math.cos((i * Math.PI) / 6) * (r - 0.02), y + h + 0.04 + Math.sin((i * Math.PI) / 6) * (r - 0.03), 0.075], 0.014);
+  f.run(arc(u, y + h + 0.04, r * 0.7, r * 0.349, 6), 0.03, 0.05, 0.09).add(K.close, M, JOINERY);
 }
 
 /**

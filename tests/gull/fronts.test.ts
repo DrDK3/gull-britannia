@@ -1,0 +1,95 @@
+/**
+ * The landmarks' fronts (agent fronts): the near level about the camera (src/render/landmarks67/close.ts), the surfaces
+ * a colour names (surfaces.ts) and the building record's small landmarks
+ * (record.ts), on the real town.
+ */
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { DartScene } from '../../src/render/dart';
+import { Kit } from '../../src/render/landmarks';
+import { CLOSE, CloseLevel } from '../../src/render/landmarks67/close';
+import { BARNABAS_WALL, CONDUITS } from '../../src/render/landmarks67/record';
+import { DRESS, DRESSED } from '../../src/render/landmarks67/surfaces';
+import { buildTown } from '../fabric/facadeAudit';
+import { street } from './moverPlans';
+
+/** The town as the game builds it, and the near kit its builders were given (the scene drops it once it is cut up). */
+const near = (() => {
+  let kept: Kit | undefined;
+  const prototype = Object.create(DartScene.prototype, { closeKit: { get: () => kept, set: (k: Kit | undefined) => { if (k) kept = k; } } }) as object;
+  const built = buildTown({ prototype });
+  return { built, kit: kept! };
+})();
+
+describe('the near level', () => {
+  it('is made of whole, finite triangles, each with a surface', () => {
+    const k = near.kit;
+    expect(k.pos.length).toBeGreaterThan(9 * 20_000);
+    expect(k.pos.length % 9).toBe(0);
+    expect(k.face.length).toBe(k.pos.length / 3);
+    expect(k.pos.every(Number.isFinite)).toBe(true);
+  });
+
+  it('never draws more than its preset allows, wherever the camera is, and nothing beyond its reach', () => {
+    for (const low of [false, true]) {
+      const cap = low ? CLOSE.low : CLOSE.high;
+      const level = new CloseLevel(near.kit, low);
+      const eye = new THREE.Vector3();
+      for (const s of level.squares) expect(s.triangles).toBeLessThan(cap.triangles);
+      for (const s of level.squares) {
+        level.update(eye.set(s.x + 9, s.y + 4, s.z + 9));
+        expect(level.drawn.triangles).toBeLessThanOrEqual(cap.triangles);
+        expect(level.drawn.squares).toBeGreaterThan(0);
+        // (It looks again only when the eye has moved half a metre.)
+        for (const q of level.squares) if (q.mesh.visible) expect(Math.hypot(q.x - eye.x, q.y - eye.y, q.z - eye.z) - q.r).toBeLessThan(cap.reach + 0.5);
+      }
+      level.update(eye.set(700, 60, 900));
+      expect(level.drawn.triangles).toBe(0);
+    }
+  });
+
+  it('is kept out of the bake: none of it hangs in the fixed scenery', () => {
+    near.built.fixed.traverse((o) => expect(o.name).not.toBe('fronts-near'));
+  });
+});
+
+describe('the surfaces', () => {
+  it('names each colour once and to a surface the shader knows', () => {
+    const known = new Set<number>([1, 5, ...Object.values(DRESS)]);
+    for (const [hex, face] of DRESSED) expect(known.has(face), hex.toString(16)).toBe(true);
+  });
+
+  it('writes where on a pane each vertex is, and leaves other stuffs their colour', () => {
+    const kit = new Kit().dress();
+    kit.add(new THREE.PlaneGeometry(1.2, 1.8), new THREE.Matrix4(), 0x1d2731);
+    expect(kit.face.every((f) => f === DRESS.glass)).toBe(true);
+    const u = kit.col.filter((_, i) => i % 3 === 0);
+    expect(Math.max(...u) - Math.min(...u)).toBeGreaterThan(0.5);
+    const plain = new Kit();
+    plain.add(new THREE.PlaneGeometry(1.2, 1.8), new THREE.Matrix4(), 0x1d2731);
+    expect(plain.face.every((f) => f === 0)).toBe(true);
+  });
+});
+
+describe("the record's small landmarks", () => {
+  const spots: [string, readonly [number, number], number][] = [
+    ...CONDUITS.filter((c) => c.free).map((c): [string, readonly [number, number], number] => [c.id, c.at, Math.hypot(c.w, c.d) / 2 + 0.25]),
+    ...[0.1, 0.3, 0.7, 0.9].map((f): [string, readonly [number, number], number] => ["St Barnabas's wall", [BARNABAS_WALL.from[0] + (BARNABAS_WALL.to[0] - BARNABAS_WALL.from[0]) * f, BARNABAS_WALL.from[1] + (BARNABAS_WALL.to[1] - BARNABAS_WALL.from[1]) * f], 0.4]),
+  ];
+
+  it('has nobody standing in one, nobody walking through one, and no parked car on one, on both presets', () => {
+    for (const detail of ['high', 'low'] as const) {
+      const s = street(detail);
+      const found: string[] = [];
+      for (const [e, n] of s.standingNow()) for (const [name, at, r] of spots) if (Math.hypot(e - at[0], n - at[1]) < r) found.push(`${detail}: someone stands at ${name}`);
+      for (let k = 0; k < 4000; k++) {
+        const len = s.routeLength(k);
+        for (let x = 0; len > 0 && x <= len; x += 0.4) {
+          const p = s.routeAt(k, x);
+          for (const [name, at, r] of spots) if (Math.hypot(p.e - at[0], p.n - at[1]) < r) found.push(`${detail}: a route passes ${name}`);
+        }
+      }
+      expect([...new Set(found)]).toEqual([]);
+    }
+  });
+});
