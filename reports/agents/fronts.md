@@ -27,8 +27,10 @@ pixel's footprint. The Butterwalk and the Pannier Market name their own stuffs a
 Battery, the Guildhall and the torpedo battery, limewash over rubble for St Petrox and the tearooms.
 
 **The near level** (`src/render/landmarks67/close.ts`). Mouldings, glazing bars, sills, door panels and knockers, balusters,
-quoins and dentils go to a second kit (`kit.close`), cut into 10 m squares and drawn about the camera, nearest first, to 62 m
-and 19,000 triangles (Balanced, Ultra) or 40 m and 13,000 (Smooth). The last 9 m dissolve. It hangs under `near-things`, which
+quoins and dentils go to a second kit (`kit.close`), cut into 5 m squares and drawn about the camera, nearest first, to 62 m
+and 29,000 triangles (Balanced, Ultra; the nearest 8,000 cast a shadow) or 40 m and 14,500 (Smooth, no shadow). The last 4 m
+dissolve. Where the triangles run out first the range shrinks: before the South Embankment it is 22 to 36 m, and 9 to 17 m on
+Smooth. It hangs under `near-things`, which
 the bake and the water's mirror leave out; it casts into the nearest shadow map only. A front's far drawing is flat and is what
 it was, or less. The joiner's and mason's parts are in `trim.ts`: a builder calls one function for a window or a door and gets
 both levels.
@@ -49,3 +51,74 @@ of 25 mm and glazing bars that were boxes are flat from afar.
 | The Dolphin, the Market Inn, Speedwell's arch, the clinic, St Petrox's doorway | New (`record.ts`), drawing only. |
 | Tudor House, the Shambles, Agincourt House, the Mansion House, the Old Post Office, both Custom Houses, the station, the churches' windows and doors, the Seven Stars, the Cherub | Near level on what was there. |
 
+## Commits that want a bake, and where
+
+Compared triangle by triangle at each stage, over the walls, stacks and every solid landmark mesh: nothing solid moved outside
+these places. Until they are baked the gull flies by the old shapes there.
+
+| Commit | Where (east; north) | Files to fly |
+| --- | --- | --- |
+| "bake: the South Embankment and York House" | -320 to -280; 300 to 360 | 1 and 2 |
+| "bake: the Guildhall" | -680 to -640; 300 to 340 | none play there; its vents and stack are where they were |
+| "bake: eight conduits and St Barnabas's wall" | Bayard's Cove (-327, 75) and St Barnabas (-347, 51), File 1's ground; Crowthers Hill (-468, 279), South Ford Road (-451, 312), Broadstone (-414, 577), Ford (-721, 263), Ridge Hill (-341, 727), Southtown (-314, -152), Above Town (-285, -298) | 1 |
+
+Every other commit is "bake: none". `tests/fabric/housesSame.test.ts` has each stage's own figures.
+
+## Cost
+
+| | Smooth before | Smooth after | Balanced before | Balanced after |
+| --- | --- | --- | --- | --- |
+| Roofs (calls / M triangles) | 399 / 3.54 | 399 / 3.53 | 894 / 8.57 | 899 / 8.55 |
+| Lower ferry | 641 / 4.04 | 643 / 4.02 | 1214 / 8.40 | 1226 / 8.44 |
+| File 1's opening | 560 / 4.04 | 567 / 4.01 | 1551 / 11.40 | 1573 / 11.41 |
+| File 6's opening | 434 / 3.93 | 435 / 3.90 | 1660 / 13.62 | 1711 / 13.65 |
+
+The befores are `houses2`'s last figures, so the ground work merged since is in the afters too. No cap was raised. The landmarks'
+far triangles went down (the fine mesh from 365,000 vertices to 324,000 in the drawing-only commit).
+
+Frame time at seven eyes, now against the same frame with the near level away and every kit's material plain (which is
+less than the kits drew before, so the difference is not flattered): @TIMES@
+
+@LOAD@
+
+Moving 0.1 m sideways, the share of pixels that change by more than 24: level with the plain side from 25 m, and higher six metres
+from a front (York House 25 against 16 per cent, the Guildhall 18 against 15): more edges, not a pattern that crawls.
+
+## Pictures
+
+`docs/screenshots/fronts/`: `before-*` and `after-*` sheets, one a district, Balanced and Smooth (the afters from the near eye
+only); `after-new.jpg` the things that had nothing drawn, and the chase camera at the station, Bayard's Cove, York House and the
+bank; `after-night.jpg`, `after-dusk.jpg`, `after-ultra.jpg`.
+
+## Still reads as a model
+
+- **Sandquay's and Noss's sheds and the College boathouses**: right stuff on the sheet and brick, but long bare walls with no doors or gutters.
+- **The Royal Dart Hotel and the Yacht Club**: glass of their own materials, one dark sheet by day.
+- **Kingswear's school and chapel**: plain walls of the town's builder.
+- **Dartmouth Castle six metres off**: masonry with flat openings; no stone stands proud but the quoins.
+- **The Royal Navy College's windows**: the builder's own, with no bars near to.
+
+## `// handoff:` left
+
+`src/render/layout67/plan.ts` (`kingswearParts`: York House as two parts); `tests/gull/kingswear5.test.ts` (its count of parts, and
+two); `tests/gull/landmarks67.test.ts` (counts with the near level apart).
+
+## Proposed for `src/render/fabric/listed.ts`
+
+- **k 3174, the Floating Bridge Inn (R-38, entry 1297083)**: `slateAbove` in white paint, seven windows, a first-floor bay at each end.
+- **k 3045 (R-39)**: a line that makes it no shop, so that the shop window behind the Speedwell's arch goes (D332).
+
+## For the owner
+
+D331 to D335, built as recommended, in `reports/backlog.md`.
+
+## A paragraph for CLAUDE.md
+
+- **A landmark's colour says what it is made of, and its mouldings are in a near level.** `DRESSED` (`src/render/landmarks67/surfaces.ts`)
+  maps a colour to a stuff (sash glass, leaded lights, stone, brick, sheet, boards, slate panels) on a kit that is `dressed`; the kit's
+  shader draws it by place. So a new part in a window's colour is a window: it has curtains and is lit at night (the station's canopy
+  was). Give a thing that is not one another colour. `trim.ts` draws a window, a door or a railing twice: flat into `kit.thin` for the
+  town's distances and as mouldings into `kit.close`, which `CloseLevel` (`close.ts`) draws about the camera to 62 m (40 on Smooth)
+  and which the bake leaves out. A drawing-only change must leave `tests/fabric/housesSame.test.ts` as it is; that test does not hash
+  the `landmarks67` mesh (conduits, walls), which is solid too. York House's outline is two houses (`embankmentPlan.ts`); the Guildhall's
+  buttresses and windows stand clear of the garrison's banner and notices. `tests/gull/fronts.test.ts`.
