@@ -618,21 +618,88 @@ function film(m: Mesher): void {
 /** How far ahead of the grip a carried thing's middle is (m at full size), so that the bill holds it by an edge. */
 export const GRIP_AHEAD: Partial<Record<ItemKind, number>> = { mackerel: 0.11, sugar: 0.05, dispatch: 0.06, document: 0.075, pasty: 0.04, bun: 0.03, fishhead: 0.03, tin: 0.04, annex: 0.1, lid: 0.05, sandwich: 0.04, wheel: 0.05, salmon: 0.13, loaf: 0.085, glass: 0.026, knight: 0.012, cone: 0.055 };
 
+// ------------------------------------------------------------------ (O-105) what the town tosses to the gull
+
+/**
+ * Food a townsperson tosses for the gull was one chip, eleven centimetres of pale potato on pale paving, and the owner
+ * could not see it (before 25 December it was not drawn at all once it had landed). Tossed food lies as it would: a
+ * few chips where they fell, one across two others; the heel of a loaf with the crumbs it shed; the garrison's biscuits
+ * by twos. Each thing in it is its real size. In the bill it is the one thing it always was (`holdItem`).
+ */
+const CRUMB = [0xf6ebcd, 0xe2c896, 0xc99a55] as const;
+
+/** Crumbs about the middle, out to `r` (m): `n` of them, none two alike, flat on what they fell on. */
+function crumbs(m: Mesher, n: number, r: number, seed: number, tones: readonly number[] = CRUMB): void {
+  for (let i = 0; i < n; i++) {
+    const a = speck(i, seed) * Math.PI * 2;
+    const d = r * (0.35 + 0.65 * Math.sqrt(speck(i, seed + 1)));
+    const s = 0.0045 + speck(i, seed + 2) * 0.005;
+    m.add(new THREE.SphereGeometry(s, 5, 3).scale(1, 0.55, 0.8), tones[i % tones.length]!, M4(Math.cos(a) * d, s * 0.5, Math.sin(a) * d, 0, a * 3, 0));
+  }
+}
+
+/** A thing built by `make`, set down at `at`. */
+function setDown(m: Mesher, make: (m: Mesher) => void, at: THREE.Matrix4): void {
+  const one = new Mesher();
+  make(one);
+  m.add(one.build().applyMatrix4(at), null);
+}
+
+const TOSSED: Partial<Record<Kind, (m: Mesher) => void>> = {
+  chip: (m) => {
+    chip(m, 0.11, M4(0, 0.013, 0, 0, 0.3, 0.06), 0);
+    chip(m, 0.096, M4(0.082, 0.013, 0.046, 0, -0.9, -0.05), 1);
+    chip(m, 0.102, M4(-0.07, 0.013, 0.07, 0, 1.9, 0.04), 2);
+    // One across two of them.
+    chip(m, 0.088, M4(0.02, 0.036, 0.03, 0, 1.15, 0.2), 3);
+    crumbs(m, 5, 0.13, 11, [0xf5d98c, 0xc48a30]);
+  },
+  crust: (m) => {
+    crust(m);
+    // A piece that came away as it landed.
+    m.add(new THREE.SphereGeometry(0.014, 6, 4).scale(1.25, 0.6, 0.85), 0xf2e4c0, M4(0.075, 0.008, 0.045, 0, 0.7, 0));
+    m.add(new THREE.SphereGeometry(0.011, 6, 4).scale(1.1, 0.55, 0.9), 0x9a6428, M4(-0.068, 0.006, 0.05, 0, 2.1, 0));
+    crumbs(m, 11, 0.13, 21);
+  },
+  biscuit: (m) => {
+    biscuit(m);
+    // Its fellow, leaning on it.
+    setDown(m, biscuit, M4(0.047, 0.0085, 0.022, 0, 0.8, 0.27));
+    crumbs(m, 7, 0.1, 31, [0xe6c88c, 0xb9803c]);
+  },
+};
+
+/**
+ * How much larger than life a tossed thing is drawn `d` metres from the eye: its own size within `SEEN.near`, then
+ * growing with the distance, so that to the eye it is no smaller for being further off, up to `SEEN.most` times. A
+ * crust tossed from across a pavement is a few pixels at its real size; the gull's own eye would have found it.
+ * Its glint keeps its size to the eye for twice as far (`SEEN.glint`): it is what is seen from the air.
+ */
+export const SEEN = { near: 3.5, most: 4, glint: 7 } as const;
+export function seenScale(d: number, most: number = SEEN.most): number {
+  return Math.min(most, Math.max(1, d / SEEN.near));
+}
+
 const BUILD: Partial<Record<Kind, (m: Mesher, held: boolean) => void>> = { chip: (m) => chip(m), pasty, bun, crust, fishhead, worm, crab, sandwich, potato, biscuit, chips, dispatch, document, dossier, annex, carbon, warrant, paper, sandal, tin, lid, wheel, film, salmon, loaf, sausages, glass, knight, cone };
 /** What hangs from the bill otherwise than it lies. */
 const HANGS: ReadonlySet<Kind> = new Set<Kind>(['annex', 'carbon', 'worm', 'sausages']);
 
-/** One thing, one mesh showing; a kind that hangs has a second for the bill (`holdItem`). */
-export function buildItem(kind: Kind, shop: PropShop): THREE.Object3D {
+/**
+ * One thing, one mesh showing; a kind that hangs has a second for the bill (`holdItem`), and so has food a townsperson
+ * tossed (`tossed`: it lies scattered, and is the one thing in the bill).
+ */
+export function buildItem(kind: Kind, shop: PropShop, tossed = false): THREE.Object3D {
   const payoff = buildPayoffItem(kind, shop);
   if (payoff) return payoff;
   const make = BUILD[kind];
   const g = new THREE.Group();
   g.name = `item:${kind}`;
   if (!make) return g;
-  for (const held of HANGS.has(kind) ? [false, true] : [false]) {
+  const lying = tossed ? TOSSED[kind] : undefined;
+  for (const held of HANGS.has(kind) || lying ? [false, true] : [false]) {
     const m = new Mesher();
-    make(m, held);
+    if (lying && !held) lying(m);
+    else make(m, held);
     const mesh = new THREE.Mesh(m.build(), MATERIAL[kind] ?? shop.material);
     mesh.name = held ? 'held' : kind;
     mesh.receiveShadow = true;

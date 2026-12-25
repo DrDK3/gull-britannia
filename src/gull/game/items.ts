@@ -93,6 +93,11 @@ export class Item {
   locked = false;
   /** (enrich3) While it lies where it was first put, the scenery's own model of it is what is drawn (additionsPlay.ts). */
   inScenery = false;
+  /**
+   * (O-105) A townsperson tossed it and it lies where it fell (townsfolkPlay.ts). It plays as any food does; the view
+   * draws it so that it is seen: scattered, no smaller to the eye for being further off, with a glint (view/items.ts).
+   */
+  tossed = false;
   /** handoff: m5. Nobody tidies it away when it lies loose (File 5's wheel and film: their home is on a moving ferry). */
   untidied = false;
   /** Where it was taken from, for the HUD ("the clerk's chips"). */

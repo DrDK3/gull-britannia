@@ -151,7 +151,7 @@ the width of the letters as drawn over their own (1 is true).
 | ПРАВДА / 17 июня 1967 г. / МИРУ — МИР / ИЗВЕСТИЯ / 17 июня 1967 г. / ПОРЯДОК · ПУНКТУА … | 6 | 1.70 × 0.42 | 3.0 | 1.1 | 6 at 2.5 m | 1.00 | `` |
 | ГОВОРИТЕ МЕДЛЕННО / SPEAK SLOWLY / It is being written down. | 1 | 0.44 × 0.19 | 2.8 | 2.4 | 6 at 2.5 m | 0.86 | `kiosk-card` |
 
-### The landmarks: 70 boards of 54 kinds
+### The landmarks: 72 boards of 56 kinds
 
 | Words | Boards | Field (m) | Largest capitals (cm) | Smallest (cm) | Largest, on the screen (px) | Narrowest letters |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -160,16 +160,16 @@ the width of the letters as drawn over their own (1 is true).
 | KINGSWEAR HALL | 1 | 5.60 × 0.72 | 30.3 | 30.3 | 62 at 2.5 m | 1.01 |
 | DARTMOUTH YACHT CLUB | 1 | 7.50 × 0.60 | 24.4 | 24.4 | 9 at 14 m | 1.00 |
 | 1849 | 1 | 1.30 × 0.55 | 23.1 | 23.1 | 48 at 2.5 m | 1.00 |
-| FLOATING BRIDGE INN | 1 | 5.73 × 0.50 | 21.2 | 21.2 | 43 at 2.5 m | 1.00 |
 | SHIP INN | 1 | 4.82 × 0.50 | 21.2 | 21.2 | 43 at 2.5 m | 1.00 |
-| GEORGE & DRAGON | 1 | 4.65 × 0.50 | 21.2 | 21.2 | 43 at 2.5 m | 1.00 |
 | THE DOLPHIN | 1 | 3.57 × 0.50 | 21.2 | 21.2 | 43 at 2.5 m | 1.00 |
-| COMMERCIAL HOTEL | 1 | 4.92 × 0.50 | 21.2 | 21.2 | 43 at 2.5 m | 1.00 |
+| SEALE ARMS | 1 | 3.30 × 0.50 | 21.2 | 21.2 | 43 at 2.5 m | 1.00 |
 | MARKET INN | 1 | 3.30 × 0.50 | 21.2 | 21.2 | 43 at 2.5 m | 1.00 |
 | SEVEN STARS | 2 | 4.20 × 0.50 | 21.2 | 21.2 | 43 at 2.5 m | 1.00 |
-| SEALE ARMS | 1 | 3.30 × 0.50 | 21.2 | 21.2 | 43 at 2.5 m | 1.00 |
-| SHIP IN DOCK | 1 | 3.84 × 0.50 | 21.2 | 21.2 | 43 at 2.5 m | 1.00 |
+| GEORGE & DRAGON | 1 | 4.65 × 0.50 | 21.2 | 21.2 | 43 at 2.5 m | 1.00 |
+| COMMERCIAL HOTEL | 1 | 4.92 × 0.50 | 21.2 | 21.2 | 43 at 2.5 m | 1.00 |
+| FLOATING BRIDGE INN | 1 | 5.73 × 0.50 | 21.2 | 21.2 | 43 at 2.5 m | 1.00 |
 | ROYAL UNION INN | 1 | 4.65 × 0.50 | 21.2 | 21.2 | 43 at 2.5 m | 1.00 |
+| SHIP IN DOCK | 1 | 3.84 × 0.50 | 21.2 | 21.2 | 43 at 2.5 m | 1.00 |
 | STEAM PACKET INN | 1 | 4.38 × 0.50 | 21.2 | 21.2 | 43 at 2.5 m | 1.00 |
 | DARTMOUTH BOROUGH COUNCIL / LOWER FERRY / VEHICLES WAIT HERE | 2 | 2.40 × 1.10 | 19.7 | 9.5 | 41 at 2.5 m | 0.87 |
 | ROYAL DART HOTEL | 1 | 3.80 × 0.44 | 18.0 | 18.0 | 37 at 2.5 m | 1.08 |
@@ -186,6 +186,7 @@ the width of the letters as drawn over their own (1 is true).
 | DARTMOUTH | 1 | 4.20 × 0.36 | 14.7 | 14.7 | 30 at 2.5 m | 1.01 |
 | NOTICE / NO MULES TO BE LEFT ON ANY PUBLIC / HIGHWAY, MARKET PLACE OR SLIP / BY ORDER  … | 1 | 1.60 × 0.90 | 14.2 | 5.8 | 29 at 2.5 m | 0.87 |
 | H.M. CUSTOMS AND EXCISE | 1 | 2.92 × 0.34 | 14.2 | 14.2 | 29 at 2.5 m | 0.88 |
+| POST OFFICE | 1 | 2.60 × 0.34 | 14.2 | 14.2 | 29 at 2.5 m | 1.01 |
 | BRITISH RAILWAYS / KINGSWEAR STATION | 1 | 5.20 × 0.62 | 14.1 | 11.4 | 29 at 2.5 m | 1.01 |
 | LOWER HALL | 1 | 1.90 × 0.32 | 13.5 | 13.5 | 28 at 2.5 m | 1.01 |
 | DARTMOUTH FLOATING BRIDGE / THE FERRY COMPANY / TOLLS PAYABLE ON BOARD | 2 | 2.40 × 1.00 | 13.0 | 10.0 | 27 at 2.5 m | 0.86 |
@@ -209,6 +210,7 @@ the width of the letters as drawn over their own (1 is true).
 | WHIST DRIVE / TUESDAYS, 7.30 / The whist drive will be held. / It was held in 1940. /  … | 1 | 0.66 × 1.00 | 6.6 | 3.9 | 14 at 2.5 m | 0.86 |
 | КОМЕНДАТУРА / THE KOMMANDATURA DOES NOT / RECOGNISE DRAGONS. / SAINTS TO REGISTER AT R … | 1 | 0.62 × 0.46 | 6.2 | 3.0 | 13 at 2.5 m | 0.87 |
 | KINGSWEAR HALL / FROM THE COMMITTEE / The Hall has £4 11s 2d / and a roof. / It cannot … | 1 | 0.66 × 1.00 | 5.0 | 3.7 | 10 at 2.5 m | 0.86 |
+| MEMBERS ONLY | 1 | 0.62 × 0.17 | 4.9 | 4.9 | 10 at 2.5 m | 0.90 |
 
 ### The vessels and the files' things
 
