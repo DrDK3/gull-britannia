@@ -714,7 +714,8 @@ export class Mission2 extends Mission {
     const v = this.voronova;
     const there = doc.state === ItemState.Placed || doc.state === ItemState.CarriedByGuard;
     // She is back, and the Order is still there: the hitches again, and the parade to be broken again.
-    if (doc.state === ItemState.Placed && v.atStep && this.chaosTimer < CHAOS_TIME - 3) {
+    // (By the lectern is enough, on her round or with her eye on a gull: a marker left there calls the gull back under it.)
+    if (doc.state === ItemState.Placed && this.handOnIt() && this.chaosTimer < CHAOS_TIME - 3) {
       if (p.hitches < HALYARD.hitches) {
         p.hitches = HALYARD.hitches;
         p.flagAt = -1;
