@@ -18,14 +18,16 @@ Branch `agent/critic11`, from `lead/b10` (5d8c580). **No game code was changed.*
 
 ## Checks
 
-CHECKS
+- `npm run build` exit 0 at 5d8c580: every picture is of that build. `npm run typecheck` exit 0 and `npm run lint` exit 0 after the merge of `lead/b10`.
+- The probes (440 and 78 flights) ran to their end; the probe files are deleted. No test, code or grid was changed, so no other test was run.
+- 163 pictures, 16 MB. The budget is read from CI's `budget` job on 5d8c580 (passed) and from `tools/budget.cjs` here.
 
 ## What I could not check
 
 - A real telephone, tablet, trackpad or graphics card; the frame clock; the sound; a controller; the live site. The emulated phone let the game take the mouse, which a real one would not (read).
 - Photographs of the town in the 1960s: francisfrith.com and dartmouth-history.org.uk answered 403. I read two list entries on britishlistedbuildings.co.uk and nothing else outside.
-NOTLOOKED
-- The machine's one browser was shared by five or six agents. My queue ran fast until 01.56 UTC, at others' cost, and the lead had me wait longer and rest between turns; after that I had few turns or none.
+- **Not looked at:** Files 3 and 5 and the second sittings played through on the screen; the named cast and the beak's things close to (B-3, B-4); a laptop's window with the browser's bars taken off; the scooter and the combination; File 7 beyond its opening.
+- The machine's one browser was shared by five or six agents. My queue ran fast until 01.56 UTC, at others' cost, and the lead had me wait longer and rest between turns; after that I had four turns in three and a half hours.
 
 ## For the owner
 

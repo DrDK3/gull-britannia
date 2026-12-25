@@ -154,6 +154,8 @@ Twenty places, 1.6 m over what is drawn, and a perch at each (`walk_<place>_1`, 
 
 ## 4. One game or eight files
 
+The story is told here from the lines and sheets the game shows, read in order as text; the title and the cabinet were looked at (`e_*`, `s5_01`).
+
 **One story, well told, in six files; and then a shelf.** Until File 6 there is a next thing and a reason for it. After it there is a line and a cabinet.
 
 **The story, from the screen and the radio only:**
@@ -175,9 +177,9 @@ That is a real plot with a turn in the middle (4) and an ending that is quiet an
 
 **Middle.** Files 2 and 3 are thin beside 5 and 6: File 2 is over in 67 s, cannot be lost and has no second sitting; File 4 holds the story's kindest scene and is flown in 154. File 5 at 288 s and File 6 at 668 s are where a player settles in. The campaign is a crescendo, and its first half is an appetiser.
 
-**End.** File 6 ends as a story should. The cabinet then says "The gull was not consulted, and is still here", offers a postscript, and puts **File 1 back as the dark button** when that is done. Nothing gathers the whole: no last sheet, no credits over the town, no word of how many files are left to find or that there *is* one to find. A finished player should be told so in one sheet.
+**End.** File 6 ends as a story should. The cabinet then says "The gull was not consulted, and is still here", offers a postscript, and puts **File 1 back as the dark button** when that is done (`e_title_after_all`). Nothing gathers the whole: no last sheet, no credits over the town, no word of how many files are left to find or that there *is* one to find. A finished player should be told so in one sheet.
 
-**What is where, on a clean save.** File 1 is open and dark, 2 to 6 stand under it in grey with their names, and the line that explains the grey ("Finish the previous operation to open the next file.") is there on a tall screen and dropped on a short one (`a02_title`, `v_laptop_02_title`). Free flight, the survey (0 of 23), the medal case (0 of 30) and Form 7G are open from the first minute. File 7 is listed only after File 6; File 8 only when it has been found at the castle, in free flight, and until then nothing anywhere says there is such a thing (read: `App.tsx`). The second sittings of 1, 3 and 5 stand beside their files once done.
+**What is where, on a clean save.** File 1 is open and dark, 2 to 6 stand under it in grey with their names, and the line that explains the grey ("Finish the previous operation to open the next file.") is there on a tall screen and dropped on a short one (`a02_title`, `v_laptop_02_title`). Free flight, the survey (0 of 23), the medal case (0 of 30) and Form 7G are open from the first minute. File 7 is listed only after File 6; File 8 only when it has been found at the castle, in free flight, and until then nothing anywhere says there is such a thing (read: `App.tsx`). The second sittings of 1, 3 and 5 stand beside their files once done (`s5_01_title_before`, `e_title_after_all`: with everything closed the cabinet is a neat page of A's and says nothing of what it added up to).
 
 **Whom a player could name afterwards.** Mother and Borovsky, certainly. Tozer and Coco, probably. Krull, the Marshal, Mr Widger and Mrs Pascoe if reminded. Voronova, Golubev, Osipov, Sorokin, Baklanov and Pichugin, no: they have one file each and a plate. Two people anyone would remember is more than most games have.
 
@@ -212,7 +214,7 @@ Twenty starts each; median seconds, with the tenth review's beside it.
 
 **Are the three changes felt?** *File 3:* yes. It has a wait in the middle ("Wait here, under the wall. Home to the nest when his glass is off the way.", 20 s) and is a file now and not a snatch. *File 5's second sitting:* yes. A hundred and nineteen seconds of river are gone. It still holds its longest line, "She wants another lunch…", for 56 s. *File 1's second sitting:* in the figures (the pilots no longer lose, one stranger where two did); a player would feel nothing, which is right for a trap taken out.
 
-PLAYED_SECTION
+"Felt" is judged from the scripted flights and the prompts they were shown, second by second. I did not watch these three played through on the screen: the pieces that would have shown it never got the machine's one browser.
 
 ## 6. The tenth review's findings, retaken
 
@@ -220,12 +222,12 @@ Seen in play on Balanced unless marked. "Read" and "measured" say I did not see 
 
 | # | Then | Verdict | Now |
 | --- | --- | --- | --- |
-| B-1 | The Dorothy May's bow | T_B1 | |
+| B-1 | The Dorothy May's bow | **Done** | A whole stem, planked and lettered (`m01_dorothy_bow_file1`) |
 | B-2 | The street's people | **Better**, much | Ties, lapels and pockets lie on the chest; faces have a nose, a brow and a mouth; hair fits (`c14_ferry_queue`, `m07_street_dog`). Hands still end in mittens and everyone on a pavement stands alike |
-| B-3 | The named cast | T_B3 | |
+| B-3 | The named cast | **Not seen close** | I had no scope picture of them this time |
 | B-4 | What the gull carries | **Not seen** | In my File 1 the alert's badge lay over the beak and what was in it (`a06_m1_070s`) |
 | B-5 | File 3 over in 56 s | **Done** | 119 s, with a wait in the middle (measured, 20 of 20) |
-| B-6 | Cars in the air as File 5 opens | T_B6 | |
+| B-6 | Cars in the air as File 5 opens | **Done** | No car hangs over the slip as the file opens (`m04b_file5_after_file3`) |
 | B-7 | Parts clear of the body | **Better** | The Rover's rear lamps are on her body now (`r_kw_church_hill_foot`); the launch's red band lies on her side (`u_moored_garrison_launch`) |
 | B-8 | The street's dog | **Done**, as far as seen | A terrier with a shape; it was half faded before the lens (`m07_street_dog`) |
 | B-9 | File 5's second sitting | **Done** | 358 s for 477 (measured) |
@@ -234,8 +236,8 @@ Seen in play on Balanced unless marked. "Read" and "measured" say I did not see 
 | B-12 | The bare hill behind the Yacht Club | **Done** | Beds, paths and hedges (`k20_priory_whole`) |
 | B-13 | Shards at the foot of Fore Street | **Better** | The paving is whole; the kerb still breaks, with a black hole behind the crossing's post (`k17_fore_street_up`): C-20 |
 | B-14 | Moored boats bare on deck | **Done** | Cockpits, hatches, thwarts, cleats (`u_moored_*`): the best small things on the river |
-| B-15 | File 7's two boxes | T_B15 | |
-| B-16 | File 5's staff car | T_B16 | |
+| B-15 | File 7's two boxes | **Done** | A clinker whaler with thwarts and oars, a lighter with crates, bottles and a sheeted hold (`m05_whaler_file7`, `m06_lighter_file7`): the best before and after of the round |
+| B-16 | File 5's staff car | **Done** | A saloon of the time, with a grille, a pennant and glass (`m04d_staff_car_other_side`) |
 | B-17 | Market goods and baskets | **Done** | Cabbages, scales and a real basket (`m08_basket`) |
 | B-18 | QUIZ FRIDAY | **Done** | EUCHRE FRIDAY (read) |
 | B-19 | File 6's long prompts | **Better** | 19 of 20 for 18; the longest line stands 158 s on one start and 63 at the middle (measured) |
@@ -243,9 +245,11 @@ Seen in play on Balanced unless marked. "Read" and "measured" say I did not see 
 | B-21 | Kiosk, pillar box, bench, bin | **Better** | The kiosk in the Square has its bars and reads as one (`walk_kwsquare_2`); not seen close |
 | B-22 | Land Rover, milk float | **Done** | Both to the cars' standard, the float with her crates (`b22_land_rover`, `b22_milk_float`). Scooter and combination not seen |
 | B-23 | File 1b's stuck prompt | **Done** | The start that hung (127704) finishes; one other is lost in another way (C-19) (measured) |
-| B-24 | The credit cut on the title | T_B24 | |
-| B-25 | The staff car "aboard" | T_B25 | |
+| B-24 | The credit cut on the title | **Done** for the tenth's case | Whole after five files (`s5_01_title_before`); with every file closed its last line is cut again at 960×540 (`e_title_after_all`). Small |
+| B-25 | The staff car "aboard" | **Done** | Mother now says the car is "on the slip", and there it is (`m04b_file5_after_file3`) |
 
+
+**Tally:** sixteen done, seven better, none the same or worse, two not seen (B-3, B-4).
 
 ## 7. Every player's line added since the tenth review
 
