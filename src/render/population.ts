@@ -11,7 +11,7 @@ import { createRng } from '../sim/math/rng';
 import { Fleet } from './period/fleet';
 import { furnitureGeometry, HEADLINES, placardSheet, placardTexture } from './period/furniture';
 import { mergeParts, paintMaterial } from './period/geom';
-import { clearOfBuildings, clearOfMissions, FERRY_QUEUES, FERRY_SLIPS, ferryQueue, footprintHalf, footprintsMeet, garrisonMotors, PARKED_HALF, parkedMix, planStreet, REST_OFF, restOn, wheelsOf, type Placement, type StreetPlan } from './period/street';
+import { clearOfBuildings, clearOfMissions, FERRY_QUEUES, FERRY_SLIPS, ferryQueue, footprintHalf, footprintsMeet, garrisonMotors, newGroundCars, PARKED_HALF, parkedMix, planStreet, REST_OFF, restOn, wheelsOf, type Placement, type StreetPlan } from './period/street';
 // Gull Britannia (agent townsfolk): the seaside Saturday where a gull flies (src/render/period/crowd.ts).
 import { arrangeCrowd, DO, inAreas, LOOK, keepBehindQuays, keepOffTracks, nearBusy, planCrowd, planOccasion, rowsOf, type ClearArea, type CrowdProp } from './period/crowd';
 import { crowdPropsGeometry } from './period/crowdProps';
@@ -497,6 +497,8 @@ export class StreetLife {
   readonly vehiclesFitted = { moved: 0, dropped: 0, onBends: 0, offGround: 0, forQueues: 0, forTank: 0, forGarrison: 0 };
   /** Gull Britannia: (motors) the garrison's vehicles as parked (GARRISON_MOTORS), for the tests. */
   garrisonParked: readonly (Placement<VehicleId> & { why: string })[] = [];
+  /** Gull Britannia: (ground11) the New Ground's cars as parked (NEW_GROUND_CARS), for the tests. */
+  newGroundParked: readonly (Placement<VehicleId> & { paint: number })[] = [];
   /** Gull Britannia: (motors) the town's parked cars that gave way to them, as planned (for the tests and the report). */
   readonly garrisonDisplaced: { id: VehicleId; e: number; n: number }[] = [];
   /** How each parked vehicle rests (restOn), for the tools and the tests: one with `off` over REST_OFF is not drawn. */
@@ -746,6 +748,10 @@ export class StreetLife {
     // (src/gull/game/scenery.ts), and the solid street must not depend on the preset: on the lower preset a gull met
     // cars it could not see, or flew through ones it could. `home` is kept so that the plan's seeded stream is as before.
     for (const m of motors) fitted.push({ ...m, paint: m.paint!, home: false });
+    // Gull Britannia: (ground11, C-9) and the New Ground's fifteen (NEW_GROUND_CARS), a fixed plan too: no draw is made
+    // for them, nothing of the plan gives way to them, and the crowd is told of them as of any parked car (standAt).
+    this.newGroundParked = newGroundCars();
+    for (const c of this.newGroundParked) fitted.push({ ...c, home: false });
     // Gull Britannia: (motors) no two neighbours at a kerb the same model in the same paint, where the model has more:
     // a paint drawn again beside its twin moves on along the model's list (after every draw: no stream is touched).
     fitted.forEach((p, k) => {
