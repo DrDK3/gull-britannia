@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import type { Kit } from '../landmarks';
+import { KIT_FACE, type Kit } from '../landmarks';
 import { addChurchPost } from './churchPosts';
+import { SAVIOURS_KERB, SAVIOURS_KERB_LINE } from '../layout67/savioursApron';
 
 /**
  * Gull Britannia: (the lead, O-11) the list's small monuments, which are landmarks by being where they are: the
@@ -272,6 +273,41 @@ export function buildSavioursShaft(kit: Kit, ground: (e: number, n: number) => n
   thin.add(new THREE.CylinderGeometry(0.105, 0.14, h - 0.14, 8, 1).rotateY(Math.PI / 8).translate(0, g + (h - 0.14) / 2, 0), m, C.granite);
   slab(thin, m, -0.1, 0.1, g + h - 0.14, g + h, -0.1, 0.1, C.granite);
   addChurchPost({ what: "St Saviour's cross shaft", e, n, ground: g - 0.5, height: h + 0.5, radius: 0.14 });
+}
+
+/**
+ * (ground11, C-11) The kerb whole round the apron at St Saviour's east end (src/render/layout67/savioursApron.ts): granite
+ * flush with the paving, on a face of the church's rubble down past the lowest ground below it. Its top and its outer
+ * face only, as nothing else of it is seen (30 triangles: the town's landmarks are 40 under their cap). Solid: a bake.
+ */
+export function buildSavioursApron(kit: Kit, ground: (e: number, n: number) => number): void {
+  const quad = (q: readonly (readonly [number, number, number])[], hex: number) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 2, 0, 2, 3].flatMap((k) => [q[k]![0], q[k]![1], -q[k]![2]]), 3));
+    kit.add(g, new THREE.Matrix4(), hex);
+  };
+  const plain = kit.surface;
+  const last = SAVIOURS_KERB_LINE.length - 2;
+  for (let i = 0; i <= last; i++) {
+    const [ae, an] = SAVIOURS_KERB_LINE[i]!;
+    const [be, bn] = SAVIOURS_KERB_LINE[i + 1]!;
+    const run = Math.hypot(be - ae, bn - an);
+    const [ue, un] = [(be - ae) / run, (bn - an) / run];
+    const pieces = Math.max(1, Math.round(run / 2.8));
+    // `d` m along the line and `x` m in from it, to its left, on the apron.
+    const at = (d: number, x: number, y: number): [number, number, number] => [ae + ue * d - un * x, y, an + un * d + ue * x];
+    const low = (d: number) => Math.min(SAVIOURS_KERB, ...[0, -0.3].map((x) => ground(at(d, x, 0)[0], at(d, x, 0)[2]))) - 0.25;
+    for (let k = 0; k < pieces; k++) {
+      const [d0, d1] = [(run * k) / pieces, (run * (k + 1)) / pieces];
+      // The last stone of a length runs on under the corner.
+      const end = d1 + (k === pieces - 1 && i < last ? 0.1 : 0);
+      quad([at(d0, 0, SAVIOURS_KERB), at(end, 0, SAVIOURS_KERB), at(end, 0.3, SAVIOURS_KERB), at(d0, 0.3, SAVIOURS_KERB)], k % 2 ? C.granitePale : C.granite);
+      kit.surface = KIT_FACE.rubble;
+      quad([at(d0, 0, low(d0)), at(d1, 0, low(d1)), at(d1, 0, SAVIOURS_KERB), at(d0, 0, SAVIOURS_KERB)], C.granite);
+      if (i === 0 && k === 0) quad([at(0, 0.3, low(0)), at(0, 0, low(0)), at(0, 0, SAVIOURS_KERB), at(0, 0.3, SAVIOURS_KERB)], C.granite);
+      kit.surface = plain;
+    }
+  }
 }
 
 /** St Petrox's cross shaft (or the pedestal of a sundial: the entry does not decide), on its socket stone and plinth. */

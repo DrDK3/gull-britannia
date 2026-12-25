@@ -33,10 +33,12 @@ describe('the houses stand as they were baked', () => {
   it('moves no wall, roof, stack, pot or ridge tile', () => {
     const got = { buildings: hash(named('buildings')), stacks: hash(named('roofscape-stacks')), details: hash(named('landmark-details')) };
     console.log(JSON.stringify(got));
+    // (ground11, C-11) St Saviour's own walls and steps reach 0.16 m further down, to the apron cut at its east end: 80
+    // vertices of the walls and 737 of the details, all within that church (reports/agents/ground11.md); a bake.
     expect(got).toEqual({
-      buildings: { vertices: 313893, sha: '0ec60a1ecec2eb15' },
+      buildings: { vertices: 313893, sha: '332677553af678c2' },
       stacks: { vertices: 1394058, sha: '6b53adc759ac2397' },
-      details: { vertices: 354090, sha: 'fc5bf9ff7434b09d' },
+      details: { vertices: 354090, sha: 'f932120e0d016b56' },
     });
   });
 });

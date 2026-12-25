@@ -84,8 +84,13 @@ export function shelfFaces(g: ShelfGrid, uncut: Float32Array, cut: Float32Array,
   return { on, head, foot, i0, j0, i1, j1 };
 }
 
-/** Work out the shelves' faces and give them to the terrain's shader. */
-export function setShelves(g: ShelfGrid, uncut: Float32Array, cut: Float32Array, final: Float32Array): void {
+/**
+ * Work out the shelves' faces and give them to the terrain's shader. Gull Britannia: (ground11, C-14) `banks` are grid
+ * points whose cut face is a bank and not a wall: St Petrox's yard, whose back stands at about 45 degrees (2 to 7 m of
+ * fall over the grid's 4 m), so that courses drawn on it read as a slope of paving slabs. The 25-inch sheet hachures it as a
+ * bank (docs/1967/castleway.md). Alpha is 1 at and beside them, and there the shader draws turf with the slate through it.
+ */
+export function setShelves(g: ShelfGrid, uncut: Float32Array, cut: Float32Array, final: Float32Array, banks: readonly number[] = []): void {
   const f = shelfFaces(g, uncut, cut, final);
   SHELF_UNIFORMS.uShelf.value?.dispose();
   SHELF_UNIFORMS.uShelf.value = null;
@@ -96,6 +101,8 @@ export function setShelves(g: ShelfGrid, uncut: Float32Array, cut: Float32Array,
   const j0 = Math.max(0, f.j0 - 1);
   const w = Math.min(g.nx - 1, f.i1 + 1) - i0 + 1;
   const h = Math.min(g.ny - 1, f.j1 + 1) - j0 + 1;
+  const bank = new Set<number>();
+  for (const v of banks) for (const dj of [-1, 0, 1]) for (const di of [-1, 0, 1]) bank.add(v + dj * g.nx + di);
   const data = new Uint16Array(w * h * 4);
   const half = THREE.DataUtils.toHalfFloat;
   for (let j = 0; j < h; j++) {
@@ -105,7 +112,7 @@ export function setShelves(g: ShelfGrid, uncut: Float32Array, cut: Float32Array,
       data[k] = half(f.on[v] ? 1 : 0);
       data[k + 1] = half(f.on[v] ? f.head[v]! : 0);
       data[k + 2] = half(f.on[v] ? f.foot[v]! : 0);
-      data[k + 3] = half(0);
+      data[k + 3] = half(bank.has(v) ? 1 : 0);
     }
   }
   const t = new THREE.DataTexture(data, w, h, THREE.RGBAFormat, THREE.HalfFloatType);
@@ -157,6 +164,25 @@ export const SHELF_PAINT = /* glsl */ `
       sh = texture2D(uShelf, suv);
       shWall = smoothstep(0.35, 0.75, sh.r) * smoothstep(0.8, 0.72, abs(shN.y));
     }
+  }
+  // Gull Britannia: (ground11, C-14) a bank: rough turf, with the slate showing through where it is steepest, in broken
+  // beds that dip a little along the hill. Every step of it fades out before it is finer than a pixel.
+  float shBank = smoothstep(0.3, 0.7, sh.a);
+  if (shBank > 0.001 && shWall > 0.001) {
+    float bpp = length(fwidth(vGround));
+    float bNear = 1.0 - smoothstep(0.03, 0.12, bpp);
+    float bed = (vGround.y + 0.12 * shU + 0.25 * tNoise(vec2(shU * 0.35, vGround.y * 0.6))) / 0.19;
+    float slab = tHash(vec2(floor(bed), floor(shU / 1.1 + 3.0 * tHash(vec2(floor(bed), 4.0)))));
+    float lip = smoothstep(0.0, 0.3, fract(bed));
+    vec3 slate = vec3(0.105, 0.108, 0.1) * mix(1.0, (0.78 + 0.44 * slab) * (0.72 + 0.28 * lip), bNear);
+    slate = mix(slate, vec3(0.13, 0.135, 0.075), 0.5 * smoothstep(0.5, 0.8, tNoise(shP * 1.7 + 3.0)));
+    float bare = tNoise(vec2(shU * 0.33, vGround.y * 0.8) + 7.0) * 0.6 + tNoise(vec2(shU * 1.4, vGround.y * 2.6)) * 0.4;
+    bare = 0.85 * smoothstep(0.56, 0.72, bare + 0.25 * (0.72 - abs(shN.y)));
+    // The turf is the hill's own above it, as painted, rougher and drier here.
+    vec3 turf = diffuseColor.rgb * (0.78 + 0.4 * tNoise(shP * 0.9)) * mix(1.0, 0.75 + 0.5 * tNoise(vec2(shU * 7.0, vGround.y * 3.0)), bNear);
+    diffuseColor.rgb = mix(diffuseColor.rgb, mix(turf, diffuse * slate, bare), shBank * shWall);
+    gBumpH += shBank * shWall * bare * bNear * 0.25 * (lip - 0.5);
+    shWall *= 1.0 - shBank;
   }
   if (shWall > 0.001) {
     // A long stone among the short: an odd cell's near joint is left out half the time, and the two cells are one stone.

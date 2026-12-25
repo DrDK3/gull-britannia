@@ -644,6 +644,49 @@ export const GARRISON_MOTORS: readonly MotorAsk[] = [
   { id: 'zilbox', at: 'here', e: -1241, n: -342, yawDeg: 180, why: 'the missile battery on the hill: a box body by the control cabins' },
 ];
 
+/**
+ * Gull Britannia: (ground11, C-9) the New Ground is the town's car park of 1967: fifteen cars in three loose rows between
+ * the lanes across it, by a fixed plan as GARRISON_MOTORS is (on no stream, the same on both presets, after every draw).
+ * Each is `s` metres along the middle lane from its south-west end and `off` to its left (north-west), nose to that side
+ * or away from it (`out`), turned by `skew` degrees, as drivers leave them where no bay is painted. That the town parked
+ * here in 1967 is assumed (docs/1967/groundeye.md has it open ground, and no more); the rows are ours.
+ */
+export const NEW_GROUND_FRAME = { e: -375.7, n: 490.3, deg: 56.49 } as const;
+export const NEW_GROUND_CARS: readonly { id: VehicleId; s: number; off: number; skew: number; out?: true; paint: number }[] = [
+  // Along the south side of the middle lane.
+  { id: 'minor', s: 13.6, off: -4.1, skew: 3, paint: 0x9db39a },
+  { id: 'ado16', s: 16.7, off: -4.4, skew: -4, paint: 0xebe3cc, out: true },
+  { id: 'victor', s: 19.9, off: -4.3, skew: 2, paint: 0x41608a },
+  { id: 'anglia', s: 25.8, off: -4.0, skew: -6, paint: 0xe8d77e },
+  { id: 'traveller', s: 28.8, off: -4.2, skew: 1, paint: 0x7a817e },
+  { id: 'mini', s: 31.7, off: -3.8, skew: 5, paint: 0x9a2420, out: true },
+  // Facing them across the bay, along the north side of the lower lane.
+  { id: 'farina', s: 39.8, off: -10.7, skew: 2, paint: 0x2d3c58 },
+  { id: 'herald', s: 43.1, off: -10.5, skew: -5, paint: 0x9dbad6, out: true },
+  { id: 'landrover', s: 46.3, off: -10.8, skew: 4, paint: 0x93a38c },
+  { id: 'minor', s: 52.4, off: -11.0, skew: -2, paint: 0x1d1f22 },
+  { id: 'cortina', s: 55.6, off: -10.9, skew: 3, paint: 0xeeebe1 },
+  // And under the upper lane, past the siren and the tree.
+  { id: 'minx', s: 64.6, off: 11.8, skew: -3, paint: 0xb8bfc2, out: true },
+  { id: 'imp', s: 67.6, off: 12.1, skew: 6, paint: 0x4f2226 },
+  { id: 'rover', s: 73.4, off: 11.7, skew: 0, paint: 0x1d1f22 },
+  { id: 'ado16', s: 76.6, off: 11.9, skew: -4, paint: 0x6a2a2e, out: true },
+];
+
+/** The New Ground's cars placed (NEW_GROUND_CARS): each on the ground as drawn, as a car at a quay's rail is (`quay`). */
+export function newGroundCars(): (Placement<VehicleId> & { paint: number })[] {
+  const u = (NEW_GROUND_FRAME.deg * Math.PI) / 180;
+  const [ue, un] = [Math.sin(u), Math.cos(u)];
+  return NEW_GROUND_CARS.map((c) => ({
+    id: c.id,
+    e: NEW_GROUND_FRAME.e + ue * c.s - un * c.off,
+    n: NEW_GROUND_FRAME.n + un * c.s + ue * c.off,
+    yaw: u - Math.PI / 2 + (c.out ? Math.PI : 0) + (c.skew * Math.PI) / 180,
+    paint: c.paint,
+    quay: true,
+  }));
+}
+
 /** Half a parked thing's footprint along and across (m): a military type's own, with a hand spare; else PARKED_HALF. */
 export function footprintHalf(L: number, W: number, military: boolean): readonly [number, number] {
   return military ? [L / 2 + 0.15, W / 2 + 0.1] : PARKED_HALF;

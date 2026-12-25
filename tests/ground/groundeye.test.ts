@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LAWNS, VERGES, inRing } from '../../src/render/green/greenMask';
 import { GROUND_GRID } from '../../src/render/ground67/areas';
-import { openGroundGlsl, rubbleGlsl, stonesGlsl } from '../../src/render/ground67/grain';
+import { NEW_GROUND_LANES, openGroundGlsl, rubbleGlsl, stonesGlsl } from '../../src/render/ground67/grain';
 import { buildCourseField, courseAt, decode, NO_EDGE, surfaceAt, type MaskGrid } from '../../src/render/ground67/mask';
 import { GROUND_DAMP, GROUND_PAINT } from '../../src/render/ground67/paint';
 import { groundMaskFromData } from '../../src/render/ground67/source';
@@ -61,6 +61,27 @@ describe('the open grounds of 1967', () => {
     for (const [e, n] of [[-350, 520], [-380, 500], [-310, 545], [-250, 955], [-244, 930], [-250, 1007]] as const) {
       expect(surfaceAt(mask, GROUND_GRID, e, n), `${e},${n}`).toBe('loose');
     }
+  });
+  it('carry the New Ground\'s gravel to the Embankment, round the kvass, and no further into the lawn (ground11, C-9)', () => {
+    for (const [e, n] of [[-281, 549], [-290, 560], [-268, 530], [-264, 560], [-275, 535]] as const) {
+      expect(surfaceAt(mask, GROUND_GRID, e, n), `${e},${n}`).toBe('loose');
+    }
+    for (let e = -290; e < -262; e++) for (let n = 500; n < 530; n++) {
+      if (LAWNS.some((l) => inRing(l.ring, e, n) && inRing(l.ring, e - 1.5, n) && inRing(l.ring, e, n + 2) && inRing(l.ring, e + 1.5, n + 1.5))) expect(surfaceAt(mask, GROUND_GRID, e, n), `${e},${n}`).toBeUndefined();
+    }
+  });
+  it("wear the New Ground's lanes where the data has them (ground11)", () => {
+    const lanes = t.roads.roads.filter((r) => r.c === 'v').map((r) => r.l);
+    const off = (l: readonly (readonly number[])[], e: number, n: number) => Math.min(...l.slice(1).map((b, i) => {
+      const a = l[i]!;
+      const [x, y] = [b[0]! - a[0]!, b[1]! - a[1]!];
+      const k = Math.max(0, Math.min(1, ((e - a[0]!) * x + (n - a[1]!) * y) / (x * x + y * y)));
+      return Math.hypot(e - a[0]! - k * x, n - a[1]! - k * y);
+    }));
+    for (const l of NEW_GROUND_LANES) l.slice(1).forEach(([be, bn], i) => {
+      const [ae, an] = l[i]!;
+      for (let k = 0; k <= 1; k += 0.1) expect(Math.min(...lanes.map((r) => off(r, ae + (be - ae) * k, an + (bn - an) * k))), `${ae},${an} at ${k}`).toBeLessThan(1);
+    });
   });
   it("leave the park's corner before the inn to grass, which no plan reads", () => {
     expect(surfaceAt(mask, GROUND_GRID, -275, 906)).toBeUndefined();

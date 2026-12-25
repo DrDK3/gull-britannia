@@ -3374,6 +3374,26 @@ html:has(.gb-touch) {
   width: auto;
 }
 
+/* A plate of the middle column that would lie on the prompt gives way to it (Hud.tsx, giveWay): put away as .gb-sr
+   is, so that it is still read out, and the plates above it close up. */
+.gb-touch .gb-col-mid [data-gave-way] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  animation: none;
+  /* The stamp is turned a degree and a half and ruled twice: turned, a box of one pixel measures more than one. */
+  transform: none;
+  box-shadow: none;
+}
+
 @media (max-height: 500px) {
   .gb-touch .gb-col-right {
     /* Whole plates only, and none of them behind the button over Flap. */

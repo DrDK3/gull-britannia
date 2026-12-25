@@ -8,6 +8,7 @@ import { OLD_BATTERY_ID } from '../gull/game/passages'; // Gull Britannia: (pass
 import { cutBehindHouses, roadPoints, withoutShelves } from './layout67/hillCut';
 import { HILL_LIFT, groupLifts, offTheGrid } from './layout67/hillLift'; // Gull Britannia: (platforms, D134)
 import { layForeshore } from './layout67/foreshore'; // Gull Britannia: (waterside)
+import { laySavioursApron } from './layout67/savioursApron'; // Gull Britannia: (ground11, C-11)
 import { layPetroxYard, withoutPetroxYard } from './layout67/petroxYard'; // Gull Britannia: (castleway) St Petrox's yard
 import { housesToCut } from './layout67/hillCutSkips';
 import { buildLayout67 } from './layout67'; // handoff: (layout)
@@ -407,6 +408,8 @@ export class DartScene {
     // corridor had laid the street's level over it): src/render/layout67/kingswearFormation.ts.
     if (input.town && input.features?.railway) {
       const values = Float32Array.from(input.town.values);
+      // Gull Britannia: (ground11, C-11) the apron at St Saviour's east end, at one level (src/render/layout67/savioursApron.ts).
+      laySavioursApron(input.town.spec, values);
       layKingswearFormation({ ...input.town.spec, values }, input.features.railway.lines);
       input = { ...input, town: { ...input.town, values } };
     }
@@ -426,7 +429,7 @@ export class DartScene {
     if (shelves && input.town) this.streetInput = { ...input, town: { ...input.town, values: petroxCut ? withoutPetroxYard(withoutShelves(shelves.uncut, shelves.cut, input.town.values), petroxCut) : withoutShelves(shelves.uncut, shelves.cut, input.town.values) } };
     // Gull Britannia (ground7, X-6): the shelves' faces drawn as rubble walls in the terrain's shader (drawing only).
     // (castleway) St Petrox's yard's back is one of them.
-    if (shelves && input.town) setShelves(input.town.spec, petroxCut ? withoutPetroxYard(shelves.uncut, petroxCut) : shelves.uncut, shelves.cut, input.town.values);
+    if (shelves && input.town) setShelves(input.town.spec, petroxCut ? withoutPetroxYard(shelves.uncut, petroxCut) : shelves.uncut, shelves.cut, input.town.values, petroxCut?.points);
     // Gull Britannia: a parking apron under every bay of the Embankments, laid before anything is stood on the street
     // (src/render/roads.ts, `setAprons`).
     if (this.roadNet && input.roads) layEmbankmentAprons(this.roadNet, input.roads.roads, (e, n) => this.groundAt(e, n), input.features?.buildings);
