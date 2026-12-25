@@ -84,5 +84,8 @@ export function wordPatches(word: string, h: number, rgb: RGB, weight = 0.15): P
 
 /** A word laid on what `a` holds now, seen from the frame's front. */
 export function word(a: Airframe, f: Frame, text: string, h: number, rgb: RGB, weight = 0.15): void {
+  const before = a.pos.length;
   paint(a, f, wordPatches(text, h, rgb, weight), 0.005);
+  // A board behind the frame's origin takes no paint, and says nothing: this does.
+  if (a.pos.length === before) throw new Error(`lettering: nothing of "${text}" fell on what it was laid on`);
 }

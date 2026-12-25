@@ -77,16 +77,16 @@ export function* siren(near: boolean, ground: GroundIn): Generator<unknown, Airf
     a.turn(V(X.w / 2 - 0.06, X.y0 + 0.34, X.x + 0.138), V(0, 0, 1), [[0, 0.018], [0.012, 0.018], [0.02, 0.001]], 9, ZINC);
     a.box(X.w / 2 - 0.085, X.w / 2 - 0.035, X.y0 + 0.2, X.y0 + 0.26, X.x + 0.138, X.x + 0.165, hex(0xa98a3c));
     a.shine = G.matt;
-    a.tube([V(0.03, X.y1 + 0.01, X.x - 0.05), V(0.05, X.y1 + 0.18, 0.11), V(0.05, 3.0, 0.12), V(0.05, 3.1, 0.09), V(0.05, H.y0 - 0.1, 0.08), V(0.0, H.y0 + 0.1, 0.13)], 0.012, 6, DARK);
+    a.tube([V(0.03, X.y1 + 0.01, X.x - 0.1), V(SN.r + 0.014, X.y1 + 0.16, 0), V(SN.r + 0.03, 3.0, 0), V(SN.r, 3.12, 0), V(SN.r - 0.004, H.y0 - 0.1, 0), V(0.05, H.y0 + 0.1, 0.13)], 0.012, 6, DARK);
     for (let y = 2.7; y < H.y0 - 0.2; y += 0.38) for (const s of [Math.round(y / 0.38) % 2 ? 1 : -1]) a.tube([V(0, y, 0), V(s * 0.24, y, 0), V(s * 0.24, y + 0.035, 0)], 0.01, 5, ZINC);
     const P = SN.plate;
     const p = new Airframe();
     p.shine = 0.35;
     p.box(0, 0.012, P.y - P.h / 2, P.y + P.h / 2, -P.w / 2, P.w / 2, WHITE);
     for (const y of [P.y - P.h / 2, P.y + P.h / 2 - 0.018]) p.box(0.012, 0.014, y, y + 0.018, -P.w / 2, P.w / 2, RED);
-    const face = { at: V(0.02, P.y + 0.065, 0), u: V(0, 0, -1), v: V(0, 1, 0) };
+    const face = { at: V(0, P.y + 0.065, 0), u: V(0, 0, -1), v: V(0, 1, 0) };
     word(p, face, 'НЕ САДИТЬСЯ', 0.105, RED, 0.17);
-    word(p, { ...face, at: V(0.02, P.y - 0.08, 0) }, 'NO PERCHING', 0.085, DARK, 0.17);
+    word(p, { ...face, at: V(0, P.y - 0.08, 0) }, 'NO PERCHING', 0.085, DARK, 0.17);
     // Turned to face aft, on the pole's near side.
     place(a, p, new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(0, 0, SN.r + 0.012));
   }

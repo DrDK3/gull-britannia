@@ -24,12 +24,12 @@ interface Source {
 }
 
 export const SOURCES: readonly Source[] = [
-  { of: 'kitchen', at: [KP.chimney.x, KP.chimney.h, KP.chimney.z], n: 11, life: 7, r0: 0.1, r1: 0.75, up: 0.75, from: 0x8d949c, to: 0xc3cad2 },
-  { of: 'road-gang', at: [TAR_BOILER.x + 0.22, TAR_BOILER.chimney, TAR_BOILER.z - 0.5], n: 10, life: 6, r0: 0.12, r1: 0.8, up: 0.6, from: 0x6f6a55, to: 0xb0ab98 },
-  { of: 'road-gang', at: [0, RO.chimney.h, RO.chimney.z], n: 8, life: 3.6, r0: 0.13, r1: 0.7, up: 1.3, from: 0x9fa1a2, to: 0xf1f3f4 },
+  { of: 'kitchen', at: [KP.chimney.x, KP.chimney.h, KP.chimney.z], n: 24, life: 4.6, r0: 0.13, r1: 0.7, up: 0.8, from: 0x9a958c, to: 0xcfcdc6 },
+  { of: 'road-gang', at: [TAR_BOILER.x + 0.22, TAR_BOILER.chimney, TAR_BOILER.z - 0.5], n: 22, life: 4.2, r0: 0.13, r1: 0.75, up: 0.65, from: 0x6f6a55, to: 0xb0ab98 },
+  { of: 'road-gang', at: [0, RO.chimney.h, RO.chimney.z], n: 16, life: 2.6, r0: 0.14, r1: 0.65, up: 1.3, from: 0x9fa1a2, to: 0xf1f3f4 },
 ];
 /** The coke in the brazier: tongues of flame over it, brighter than anything the sun lights. */
-export const FLAMES = 4;
+export const FLAMES = 6;
 const FLAME = new THREE.Color(5.5, 1.9, 0.35);
 export const ADDITION_PUFFS = SOURCES.reduce((a, s) => a + s.n, 0) + FLAMES;
 /** Drawn when its addition is this near the eye (m). */
@@ -107,8 +107,10 @@ export class AdditionsView {
     if (this.o.distanceTo(camera) < PLUME_NEAR_M / 2) {
       for (let i = 0; i < FLAMES; i++) {
         const beat = still ? 0.6 : 0.55 + 0.45 * Math.abs(Math.sin(now * (3.1 + i * 0.7) + i * 1.9));
-        this.v.set(this.o.x + (frac(i, 4) - 0.5) * 0.22, this.o.y + 0.02 + 0.06 * beat, this.o.z + (frac(i, 5) - 0.5) * 0.22);
-        put(0.07 + 0.03 * frac(i, 6), 0.8 + 1.1 * beat, this.c.copy(FLAME).multiplyScalar(0.55 + 0.45 * beat));
+        // Round the kettle, which stands in the middle of it.
+        const u = (i / FLAMES) * Math.PI * 2 + 0.5;
+        this.v.set(this.o.x + Math.cos(u) * 0.17, this.o.y + 0.03 + 0.07 * beat, this.o.z + Math.sin(u) * 0.17);
+        put(0.085 + 0.03 * frac(i, 6), 0.9 + 1.1 * beat, this.c.copy(FLAME).multiplyScalar(0.55 + 0.45 * beat));
       }
     }
     this.mesh.count = k;
