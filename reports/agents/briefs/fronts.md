@@ -71,6 +71,33 @@ Stop after a whole numbered item, verified and pushed, and say which are not bui
    blocked doorway in the north side of St Petrox's tower; St Petrox's west end, still in the old stone (D169's
    leftover); Kingswear Hall, whose look is a guess (`docs/1967/kingswear-hall.md`). Say in `fronts.md` what you
    read and what you guessed, building by building.
+
+   **The record's rows that are yours** (`docs/1967/buildings-record.md`, written on 25 December by the agent
+   `record` after this brief: read the row before the building, it names the entry, the file and line, and the
+   one change). The first four are the worst the record found and are on the waterfront that Files 1 and 2 fly
+   past, so do them first after the look round:
+   - **R-1** York House: gables over the two outer bays only (three equal ones are drawn), the west 4 m, No. 1
+     the Quay, a lower bay under a flat roof, panels hung in grey and purple slate, a brick and stone ground
+     floor. **R-2** No. 2 South Embankment: no gable, a flat roof at the present eaves, a balcony of four bays,
+     slate panels. **R-3** the Raleigh Hotel: a front of its own (two gables, two canted bays, a brick ground
+     floor with two stone doorways). **R-4** No. 4: four storeys in the present height, a crested ridge. Today
+     the last three are triplets. A gable or a bay taken off or put on is solid: one commit, "bake: the South
+     Embankment and York House". Their paint is D340 (today's colours, or the entries' bare slate): build the
+     entries' slate and brick, keep any colour you must guess quiet, and say so.
+   - **R-48** the Guildhall, **R-49** St Petrox's doorway (both named above); **R-51** St Barnabas's front
+     wall; **R-68** the castle's fortalice walls; **R-53** Warfleet's east lime kiln (File 6 passes: solid,
+     with File 6's flights for the lead).
+   - **R-32** the Dolphin's tiled front, **R-33** the Market Inn's lantern, **R-38** the Floating Bridge Inn
+     (File 4 looks at it), **R-39** the Speedwell arch: drawing only.
+   - **R-17** Bayard's Cove's conduit of 1857 (small and solid, on File 1's ground: keep it off the gull's
+     landing places and say where it stands) and **R-40**, **R-41** the eight conduits in the streets and
+     walls, where the row can place them: `monuments.ts` is their home.
+   - **R-14** the North Embankment's shed is the town's clinic: windows, a door and a board (drawing and
+     words; the board's words go through `docs/signs.md`'s rules, and no real person's name).
+   Not yours: the rows about ordinary houses and streets (R-5 to R-10, R-18 to R-21, R-34 to R-37, R-69 to
+   R-71: the next houses' sitting), the buildings that were something else in 1967 (R-11 to R-13, R-15, R-16,
+   R-26 to R-31, R-42 to R-47, R-54, R-55, R-61 to R-67: a sitting of their own), and the trades' boards
+   (R-22 to R-25, R-57 to R-60).
 4. **After dark.** Files 4 and 6 are flown at dusk and at night. Each landmark's windows light with the town's
    (`DartScene.setDaylight`): find those that stay black, or glow where there is no window, and put them right.
 
