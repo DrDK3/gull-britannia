@@ -198,7 +198,10 @@ describe('the listed houses', () => {
           const where = `${h.name} facing ${w.brg.toFixed(0)}`;
           const rear = !!h.back?.some((d) => facesBearing(w.brg, d));
           const shown = h.also?.find((x) => facesBearing(w.brg, x.faces));
-          if (rear) expect(w.finish, where).toBe(h.side.finish);
+          // (storeys) A wall its entry hangs with slate, or an exposed gable of a house whose gables are.
+          const hung = !shown && h.slate && (h.slate === 'gables' ? w.flags & GABLE : h.slate.faces.some((d) => facesBearing(w.brg, d)));
+          if (hung) expect(w.finish, where).toBe(h.slate !== 'gables' && h.slate?.above ? FINISH.slateAbove : FINISH.slate);
+          else if (rear) expect(w.finish, where).toBe(h.side.finish);
           else if (shown) expect(w.finish, where).toBe(shown.finish ?? h.front.finish);
           else if (w.flags & STREET) expect(w.finish, where).toBe(h.front.finish);
           else if (!onStreet && !(w.flags & GABLE)) expect(w.finish, where).toBe(plain(h.front.finish));

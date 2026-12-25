@@ -52,6 +52,8 @@ export interface House {
   t: number;
   d: number;
   f: number;
+  /** Gull Britannia: (storeys) how far its street's least storeys raised its eaves (m; src/render/fabric/streets67.ts). */
+  up?: number;
   /** Per edge: a chimney stack where the ridge meets it. */
   stack: boolean[];
   /**

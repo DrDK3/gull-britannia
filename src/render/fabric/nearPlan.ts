@@ -268,13 +268,15 @@ export function planNear(w: NearWall, world: NearWorld, turn: readonly [number, 
     let stepTop: number | undefined;
     if (hi < w.datum - 0.035 && rise < 0.5 && u - half > 0 && u + half < len && !inRoad(NEAR.stepOut)) {
       const rgb = hd(0) < 0.4 ? SLATE : STONE;
-      const far = Math.max(...[-half - 0.08, half + 0.08].flatMap((d) => [foot(u + d, 0.02), foot(u + d, 2 * NEAR.stepOut - 0.04)]));
+      const wideFeet = [-half - 0.08, half + 0.08].flatMap((d) => [foot(u + d, 0.02), foot(u + d, 2 * NEAR.stepOut - 0.04)]);
+      const far = Math.max(...wideFeet);
       const two = rise > 0.27 && far < w.datum - rise / 2 - 0.02 && !inRoad(2 * NEAR.stepOut - 0.04);
-      const parts = [box(u - half, u + half, lo - 0.12, w.datum, 0, NEAR.stepOut, rgb, 0.32, wide)];
+      const foot0 = (two ? Math.min(lo, ...wideFeet) : lo) - 0.12; // handoff: (storeys) the wider lower step reaches its own ground
+      const parts = [box(u - half, u + half, foot0, w.datum, 0, NEAR.stepOut, rgb, 0.32, wide)];
       const v1 = two ? 2 * NEAR.stepOut - 0.04 : NEAR.stepOut;
-      if (two) parts.push(box(u - half - 0.08, u + half + 0.08, lo - 0.12, w.datum - rise / 2, 0, v1, rgb, 0.6, wide));
+      if (two) parts.push(box(u - half - 0.08, u + half + 0.08, foot0, w.datum - rise / 2, 0, v1, rgb, 0.6, wide));
       const o = two ? half + 0.08 : half;
-      out.push({ kind: 'step', u0: u - o, u1: u + o, v0: 0, v1, h0: lo - 0.12, h1: w.datum, parts });
+      out.push({ kind: 'step', u0: u - o, u1: u + o, v0: 0, v1, h0: foot0, h1: w.datum, parts });
       stepTop = w.datum;
     }
     if (w.shop) continue;

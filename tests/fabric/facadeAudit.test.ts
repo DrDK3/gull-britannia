@@ -141,7 +141,9 @@ describe('the facades audit, on the real town', () => {
     // limit already (0.27 to 0.30 m, now 0.33 to 0.40: Mount Boone Hill, Crowther's Hill), two on Townstal Hill had no
     // storey line under their eaves to compare until the street lifted them, and three are one house in Kingswear at
     // (240, 180), whose floors moved 0.7 m to its other neighbour's.
-    expect(all.counts.row).toBeLessThanOrEqual(241);
+    // (storeys) 254 with 322 houses given their street's storeys (src/render/fabric/streets67.ts): two houses of one
+    // row of windows had no floors to compare, two of three have two. On the towns' street fronts 24 of 25.
+    expect(all.counts.row).toBeLessThanOrEqual(254);
   });
 
   // Holes left: 3 edges in the towns (4 m² in all), 30 over the map (78 m²): mostly terrace houses where one house's
