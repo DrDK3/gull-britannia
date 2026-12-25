@@ -562,6 +562,9 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             float gL = vGround.x + vGround.y * ((bay + r.x) * bw - vWall.x);
             float gR = vGround.x + vGround.y * ((bay + r.y) * bw - vWall.x);
             float okHere = inRun * (underWall ? 0.0 : 1.0) * step(storeyY, vWall.z - 0.2) * step(max(gL, gR) + (shopFloor ? 0.0 : 0.4), sill) * step((storey - lift + r.w) * ${S}, vWall.z - 0.25);
+            // Gull Britannia: (houses2) a sill lifted to within half a metre of its head is no window: a gable's small one was left a
+            // sill and a rail with nothing over them.
+            okHere *= step(0.5, (r.w - r.z) * ${S});
             float ok = okHere * gableOk;
             // Gull Britannia (kingswear5): the window itself fades to its share later than its details do, at about two
             // pixels a bay (from Dartmouth's Embankment, 300 to 500 m, a house still reads as rows of windows, not as a
@@ -922,6 +925,14 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             }
             // The floor is lit from the street and falls off to the back; the goods' feet stand in each other's shade.
             goods *= 1.0 - 0.3 * near * smoothstep(0.35, 1.0, gOn) * (1.0 - smoothstep(0.0, 0.12, gUp));
+            // What stands at the back stands in the window's own shade: less light by the depth, less colour, darkest under the
+            // window's ceiling and against its cheeks.
+            if (!veiledG) {
+              float gIn = near * gOn;
+              float gCheek = min(gu, 1.0 - gu) * bw;
+              goods = mix(goods, vec3(dot(goods, vec3(0.21, 0.72, 0.07))), 0.22 * gIn);
+              goods *= (1.0 - 0.34 * gIn) * (1.0 - 0.5 * gIn * smoothstep(0.62, 1.0, gUp)) * (1.0 - 0.4 * gIn * (1.0 - smoothstep(0.0, 0.2, gCheek)));
+            }
 #endif
             // Darker inside than out: the display lit at the front, the shop dim behind, the fascia's shade on top.
             goods *= veiledG ? 0.75 : 0.72 * (1.0 - 0.3 * smoothstep(1.3, 1.95, sv));
@@ -1116,7 +1127,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
           glassCol *= 1.0 - 0.3 * (1.0 - openSun) * near;
           // The opening: its cheeks in the wall's own finish, the frame, the glass, the door; and the sun that gets in to each.
           diffuseColor.rgb = mix(diffuseColor.rgb, base * vec3(0.95, 0.94, 0.92) * cheekTone, cheek);
-          diffuseColor.rgb = mix(diffuseColor.rgb, base * 0.86, blocked);
+          diffuseColor.rgb = mix(diffuseColor.rgb, fin > 2.5 && fin < 3.5 || fin > 5.5 && fin < 6.5 ? vec3(0.06, 0.059, 0.057) : base * 0.86, blocked);
           vec2 inEdge = abs(vec2(fu, fv) - 0.5 * (r.xz + r.yw)) - 0.5 * (r.yw - r.xz);
           float edge1 = max(inEdge.x * bw, inEdge.y * ${S});
           facSun *= 1.0 - 0.8 * blocked * smoothstep(-0.07, -0.03, edge1) * step(0.5 * (r.z + r.w), fv);

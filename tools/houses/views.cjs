@@ -57,7 +57,7 @@ const V = {
   // Where File 1 plays: the Custom House with the sentry's table, and Nos 5 and 6, from a chase camera's height.
   cove_table: { road: [[-308, 68], [-318, 58]] },
   cove_five: { road: [[-304, 50], [-313, 41]] },
-  shop_glass: { cam: [[-442, 419.5, 4.1], [-437, 425.5, 3.8]] },
+  shop_glass: { cam: [[-437.5, 421.8, 4.1], [-432.5, 426.2, 3.7]] },
   market_air: { air: [[-478, 372], [-494, 402]] },
 };
 const EVE = ['foss', 'foss_air', 'victoria', 'victoria_air', 'higher', 'higher_air', 'clarence', 'clarence_air', 'newcomen', 'southtown', 'roofs_low', 'river'];
