@@ -5,7 +5,7 @@ import { flagSwing, trueWindAt, type FlagWind, type WindAt } from '../flagMotion
 import { flagYaw } from '../vane';
 import { buildM5Prop } from '../../gull/view/m5props';
 import { FIXED_AFLOAT_1967, type LyingKind } from '../../gull/view/river1967';
-import { rds1967 } from './ferries1967';
+import { rds1967 } from './riverboats1967';
 import { cruiser1967 } from './cruiser1967';
 import { flotillaModel, pennant } from './patrol1967';
 import { FLOTILLA } from '../../gull/game/flotilla';
@@ -203,8 +203,12 @@ function modelOf(kind: LyingKind, length: number, beam: number, seed: number, na
       return coaster1967(length, beam);
     case 'tanker':
       return tanker1967(length, beam);
-    case 'river-boat':
-      return rds1967(length, beam, seed, false, name);
+    case 'river-boat': {
+      // (ships2) She lies still: no bow wave. (The bake used to measure the plane of her wake with her.)
+      const g = rds1967(length, beam, seed, false, name);
+      g.getObjectByName('wake')?.removeFromParent();
+      return g;
+    }
     case 'boom':
       return boom1967(length);
     case 'picket':

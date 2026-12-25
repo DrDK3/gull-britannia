@@ -14,7 +14,8 @@ import { Mode, NO_CONTROLS, RADIUS } from '../../src/gull/game/gull';
 import type { MoverContext } from '../../src/gull/game/movers';
 import { shapeFromData } from '../../src/gull/game/scenery';
 import {
-  STEAMER_BERTH, STEAMER_LYING, STEAMER_POLICY, STEAMER_ROOF, STEAMER_ROUND, STEAMER_SIZE, STEAMER_SPEED, SteamerRun, pathAt, roundedPath, steamerRound, steamerShape, steamerSolids, steamerWay,
+  STEAMER_BERTH, STEAMER_HULL, STEAMER_LYING, STEAMER_POLICY, STEAMER_ROOF, STEAMER_ROUND, STEAMER_SIZE, STEAMER_SPEED, SteamerRun, pathAt, roundedPath, steamerHalfBeam, steamerRound, steamerShape,
+  steamerSolids, steamerWay,
   type PathPoint,
 } from '../../src/gull/game/steamer';
 import { STATIONS } from '../../src/gull/game/survey';
@@ -189,6 +190,67 @@ describe('the paddle steamer: her plan', () => {
     expect(-STEAMER_ROOF.port).toBeLessThan(saloon.x1);
     expect(Math.max(...shape.boxes.map((b) => b.x1))).toBeCloseTo(HALF_BEAM, 6);
     expect(Math.max(...shape.boxes.map((b) => b.z1))).toBeCloseTo(HALF, 6);
+  });
+});
+
+describe('the paddle steamer: her solid hull is the hull that is drawn', () => {
+  // (the lead, O-93) The ship lying still is solid by what is drawn of her: the bake measures her model in slices
+  // (the scenery's vessels list). Where a file or the driver lays her solids itself, her hull was one box 7.2 m wide
+  // to both ends, and a gull stood on air beside her bow and under her counter.
+  const lying = (() => {
+    for (const list of realScenery()) {
+      const th = list.things.find((x) => x.group === STEAMER_LYING);
+      if (th) return shapeFromData(list.shapes[th.shape]!);
+    }
+    throw new Error('the bake has no lying Duke');
+  })();
+  /** Her drawn half beam at the deck, `z` m aft of her middle: the widest hull slice there that stands in the water. */
+  const drawn = (z: number) => {
+    let half = 0;
+    for (const b of lying.boxes) if (b.z0 <= z && z <= b.z1 && b.y0 < -0.5 && b.y1 > 1 && b.y1 < 3.6) half = Math.max(half, Math.abs(b.x0), Math.abs(b.x1));
+    return half;
+  };
+  const hull = steamerShape().boxes.filter((b) => b.y0 < 0 && b.y1 === 1.6);
+
+  it('the lying ship is fined to her ends, and the table says so', () => {
+    expect(drawn(-25.5)).toBeLessThan(1.2);
+    expect(drawn(25.5)).toBeLessThan(1.8);
+    for (const [a, half] of STEAMER_HULL) {
+      // A station of the table against the measured slice there (slices of 0.4 m, so within one of them).
+      const at = Math.max(-25.8, Math.min(25.8, -a));
+      expect(Math.abs(drawn(at) - half), `station ${a}`).toBeLessThan(0.45);
+    }
+  });
+
+  it('no slice of her solid hull stands more than 0.35 m outside what is drawn, nor leaves 0.6 m of deck unsolid', () => {
+    expect(hull.length).toBeGreaterThan(12);
+    // End to end with no gap and no overlap along her.
+    const along = [...hull].sort((p, q) => p.z0 - q.z0);
+    expect(along[0]!.z0).toBeCloseTo(-HALF, 6);
+    expect(along[along.length - 1]!.z1).toBeCloseTo(HALF, 6);
+    for (let i = 1; i < along.length; i++) expect(along[i]!.z0).toBeCloseTo(along[i - 1]!.z1, 6);
+    let worstOut = 0;
+    let worstIn = 0;
+    for (const b of hull) {
+      expect(b.x1).toBeCloseTo(-b.x0, 6);
+      for (let z = b.z0 + 0.1; z < b.z1; z += 0.2) {
+        // Beside the paddle boxes and sponsons, and under the boats swung out on their davits aft of them, the measured
+        // slices are theirs: her hull is not read there.
+        if (z > -8 && z < 11.5) continue;
+        // The last 0.3 m of her is the round of her stem and of her counter, which a slice of a metre does not follow.
+        if (Math.abs(z) > 25.7) continue;
+        const d = drawn(z);
+        worstOut = Math.max(worstOut, b.x1 - d);
+        worstIn = Math.max(worstIn, d - b.x1);
+      }
+    }
+    expect(worstOut).toBeLessThan(0.35);
+    expect(worstIn).toBeLessThan(0.6);
+    // Amidships she is as wide as she ever was, and the table reads straight between its stations.
+    expect(steamerHalfBeam(0)).toBeCloseTo(HALF_HULL, 6);
+    expect(steamerHalfBeam(19)).toBeCloseTo(2.925, 6);
+    expect(steamerHalfBeam(-40)).toBeCloseTo(STEAMER_HULL[0]![1], 6);
+    expect(steamerHalfBeam(40)).toBeCloseTo(STEAMER_HULL[STEAMER_HULL.length - 1]![1], 6);
   });
 });
 

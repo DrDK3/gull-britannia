@@ -18,6 +18,17 @@ module.exports = ({ lying }) => {
   ship('cardiff', M('river', 'ferry', 'Totnes'), { pass: [[20, 34, 15], [0, 0, 2]], deck: [[11, 0.8, 5.8], [-3, 0, 2]], off: [[60, 130, 6], [0, 0, 2]], side: [[5, 18, 5], [0, 0, 2]] });
   ship('bridge', M('river', 'ferry', 'Higher'), { pass: [[24, 34, 15], [0, 0, 2]], deck: [[-14, 0.6, 5.5], [8, 0, 1]], off: [[40, 140, 8], [0, 0, 3]], side: [[4, 26, 5], [0, 0, 2.5]] });
   ship('lower', M('river', 'ferry', 'Lower Ferry#0'), { pass: [[20, 34, 15], [0, 0, 1]], deck: [[-10, 0.5, 4.6], [6, 0, 1]], off: [[40, 130, 8], [0, 0, 2]], side: [[8, 18, 6], [0, 0, 1]], tug: [[6, -16, 5], [0, -4, 1]] });
+  // (ships2) The river boats, the passenger ferry and the tug, from the same kinds of eye.
+  ship('bcastle', L('MV Berry'), { pass: [[17, 28, 12], [0, 0, 2]], deck: [[6.6, 0.8, 5.0], [-3, 0, 1]], side: [[4, 13, 4], [0, 0, 1.6]] });
+  ship('greenway', M('river', 'ferry', 'Greenway'), { pass: [[14, 24, 10], [0, 0, 1.5]], side: [[4, 11, 4], [0, 0, 1.5]] });
+  ship('gilbert', M('river', 'ferry', 'Pedestrian'), { pass: [[14, 24, 10], [0, 0, 1.5]], deck: [[-7, 0.4, 5.2], [4, 0, 2]], side: [[4, 12, 4], [0, 0, 1.5]] });
+  ship('tug', M('river', 'ferry', 'Lower Ferry#0'), { near: [[4, -13, 4], [1, -6, 1]] });
+  // (ships2) A wave at the bow, close to; the names on the coaster's, the tanker's and the cruiser's bows, and the cruiser's quarter.
+  ship('cardiff', M('river', 'ferry', 'Totnes'), { wave: [[21, 9, 4], [6, 2, 0.5]] });
+  ship('bridge', M('river', 'ferry', 'Higher'), { wave: [[10, 17, 4], [2, 6, 0.5]] });
+  ship('coaster', L('coaster on'), { name: [[25, 10, 5], [19.5, 2, 3]] });
+  ship('tanker', L('coastal tanker'), { name: [[21, -9, 4], [16.5, -1.5, 1.6]] });
+  ship('cruiser', L('cruiser'), { number: [[96, 24, 8], [80, 5, 4]], quarter: [[-96, 20, 6], [-93, 3, 2.5]] });
   ship('p122', L('submarine chaser 138'), { pass: [[24, -34, 15], [0, 0, 2]] });
   ship('p183', L('torpedo boat 41'), { pass: [[16, 30, 12], [0, 0, 2]] });
   // Either side of the change to the far shape (coaster 80 m, laid-up paddler 70 m, the Duke 90 m), from one bearing.
@@ -25,5 +36,8 @@ module.exports = ({ lying }) => {
   either('coaster', L('coaster on'), 80);
   either('kcastle', L('PS Kingswear Castle'), 70);
   either('duke', M('steamer', 'ferry'), 90);
+  // (ships2) The last, since the file is run on for them: the Duke on her round and going ahead, nearly seven minutes in.
+  V.dukeway_bow = { ...M('steamer', 'ferry'), run: 400, eye: [38, 16, 8], at: [12, 0, 1] };
+  V.dukeway_side = { ...M('steamer', 'ferry'), eye: [6, 40, 14], at: [-6, 0, 1] };
   return V;
 };
