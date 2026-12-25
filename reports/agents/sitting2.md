@@ -70,7 +70,8 @@ Code: `src/gull/game/m2second.ts` (the plan), `m2.ts`, `story/second.ts`, `src/g
 1. **The cabinet broke when Files 1, 2 and 3 all had a second sitting.** Their rows ran together on one line, each title
    a letter wide. Each file now keeps its own row (`gull.css`), and the `fold` suite fails if one is squeezed. With all four
    second sittings graded, File 7 ended 44 px under the card's foot at 1280×720: a closed file's hook now goes to the
-   screen reader alone there, and the suite grades its files.
+   screen reader alone there, and the suite grades its files. The suite found my own mistake there on CI: room given to a
+   grade put the second sitting's on a third line.
 2. **The table and the two men stood 1.5 m down in the quay** in the browser and not in the tests, whose town has no
    terrain under its grids. They take the drawn quay's height (`quayFoot`).
 3. **The carbon said the glasses were signed out by "nobody"** even when the player had left them alone. It is now true
