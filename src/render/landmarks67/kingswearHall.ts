@@ -19,6 +19,7 @@
  * rainwater goods, copings, boards and bills. No thin upright stands free of the walls, so there is no post.
  */
 import * as THREE from 'three';
+import { closeDoor, closeSash } from './trim'; // Gull Britannia: (fronts)
 import { KIT_FACE, WIN, type Kit, type LandmarkSpec } from '../landmarks';
 import type { House, Terrace } from '../fabric/terrace';
 import { Front } from './front';
@@ -90,6 +91,7 @@ function pane(K: Kit, F: Front, u: number, sill: number, w: number, h: number, a
   }
   for (let i = 1; i < across; i++) flat(K, F, u - w / 2 + (w * i) / across, sill, 0.065, 0.055, h, SASH);
   for (let j = 1; j < down; j++) flat(K, F, u, sill + (h * j) / down - 0.02, 0.065, w, j === down - 1 && down > 3 ? 0.09 : 0.04, SASH);
+  closeSash(K.close, F, u, sill, w - 0.14, h, across, down, { v: 0.055, frame: SASH, surround: DRESSING, t: 0.16, round }); // Gull Britannia: (fronts) near
   F.box(K, u, sill - 0.14, 0.06, w + 0.34, 0.1, 0.12, DRESSING);
 }
 
@@ -107,6 +109,7 @@ function door(kit: Kit, F: Front, u: number, y: number, w: number, h: number, le
     flat(K, F, c, y + 0.2, 0.055, lw - 0.26, 0.72, 0x263d30);
     flat(K, F, c, y + 1.15, 0.055, lw - 0.26, h - 1.35, GLASS);
     flat(K, F, c, y + 1.15 + (h - 1.35) / 2, 0.062, lw - 0.26, 0.04, GREEN);
+    closeDoor(K.close, F, c, y + 0.02, lw - 0.03, h - 0.02, GREEN, { v: 0.05, cols: 1, rows: [[0.08, 0.42]], hinge: i ? -1 : 1 }); // Gull Britannia: (fronts) near
     F.box(K, c + (i ? -1 : 1) * (lw / 2 - 0.09), y + 0.98, 0.06, 0.04, 0.2, 0.05, 0xb08d3c);
   }
 }

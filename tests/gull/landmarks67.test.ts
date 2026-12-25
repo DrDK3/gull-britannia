@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { DartFeatures } from '../../src/app/geoLoader';
 import { features1967 } from '../../src/gull/view/era1967';
-import { landmarkFor } from '../../src/render/landmarks';
+import { Kit, landmarkFor } from '../../src/render/landmarks';
 import { CUSTOM_CHIMNEY } from '../../src/render/landmarks67/details';
 import { HIGHER_TOLL_BOARD, MODELLED_67, buildLandmarks67 } from '../../src/render/landmarks67';
 import { FERRY_QUEUES, ferryQueue } from '../../src/render/period/street';
@@ -24,7 +24,7 @@ describe('the 1967 landmarks', () => {
   });
 
   it('builds without a document: the Butterwalk, the bandstand, Kingswear, and lettering', () => {
-    const lm = buildLandmarks67({ buildings: f.buildings, railway: f.railway, ferries: f.ferries, ground, train: true });
+    const lm = buildLandmarks67({ buildings: f.buildings, railway: f.railway, ferries: f.ferries, ground, train: true, close: new Kit() });
     expect(lm.stats.modelled).toEqual(expect.arrayContaining(['butterwalk', 'bandstand', 'kingswear-booking-office', 'kingswear-railway']));
     expect(lm.stats.signs).toBeGreaterThanOrEqual(10);
     // Cheap: in a handful of meshes. Gull Britannia (landmarks3): 25 000 before Dartmouth Castle (about 10 000) and the
@@ -35,6 +35,7 @@ describe('the 1967 landmarks', () => {
     // fronts with drawn joinery (about 2,150 in all, src/render/landmarks67/inns.ts); the budget suite passed with them.
     // handoff: (kingswear7, O-83) about 48,250 before Kingswear's old garden walls, its two gateways and 850 m of walls along
     // its hill roads (6,440, src/render/landmarks67/kingswearWalls.ts).
+    // handoff: (fronts) counted as the game builds it, with the near level drawn apart (tests/gull/fronts.test.ts holds that).
     expect(lm.stats.triangles).toBeLessThan(55000);
     let meshes = 0;
     lm.group.traverse((o) => {

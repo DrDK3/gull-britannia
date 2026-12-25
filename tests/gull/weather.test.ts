@@ -171,12 +171,23 @@ describe('the gale', () => {
     // Hard work: more than twice as long as in still air, but it gets there.
     expect(p.t).toBeGreaterThan(15);
     expect(p.t).toBeLessThan(45);
-    // Then brake and come down on the quay ahead.
-    for (let i = 0; i < 20 * 60 && g.mode === Mode.Air; i++) {
+    // Then brake, and come down on the quay ahead as a player does, with {land}. (Until 25 December 2026 this held
+    // {back} alone for 20 s and waited to sink. Head to wind in a gale {back} hangs, which is the next test's rule, and
+    // whether it sinks a metre and a half in 20 s turned on where the brake's flare ended: 3.8 m up it was down in 6 s;
+    // 4.9 m up, behind the taller houses of the old streets, it was still 1.4 m over the quay at 20 s, in a little
+    // less wind than before. {land} comes down in every wind, and that is what the gale must allow.)
+    for (let i = 0; i < 3 * 60 && g.mode === Mode.Air; i++) {
       p.look(UP, -0.5);
       p.step({ back: true });
     }
+    const braked = p.t;
+    for (let i = 0; i < 20 * 60 && (g.mode === Mode.Air || g.mode === Mode.Snap); i++) {
+      p.look(UP, -0.5);
+      p.step({ land: true });
+    }
     expect([Mode.Ground, Mode.Water]).toContain(g.mode);
+    // Down within a few seconds of asking, and not blown back off the quay on the way.
+    expect(p.t - braked).toBeLessThan(8);
     expect(m.stats.tumbles).toBe(0);
   });
 

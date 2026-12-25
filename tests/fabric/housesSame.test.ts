@@ -35,12 +35,14 @@ describe('the houses stand as they were baked', () => {
     console.log(JSON.stringify(got));
     // (ground11, C-11) St Saviour's own walls and steps reach 0.16 m further down, to the apron cut at its east end: 80
     // vertices of the walls and 737 of the details, all within that church (reports/agents/ground11.md); a bake.
+    // (fronts, R-1 to R-4) York House, No. 1 the Quay and Nos 2 to 5 South Embankment as their entries have them, and
+    // (R-48) the Guildhall's bay, buttresses, steps and balcony: nothing else moved.
     // (storeys, O-104) the old streets' ordinary houses have their street's storeys (src/render/fabric/streets67.ts): walls,
     // roofs and stacks go up with them, and Duke Street's three fronts of the 1950s have flat roofs; a bake.
     expect(got).toEqual({
-      buildings: { vertices: 313473, sha: '2183260accc7bc48' },
-      stacks: { vertices: 1389066, sha: '2f28d7527ff40c09' },
-      details: { vertices: 355686, sha: 'e33f569d6b0dec70' },
+      buildings: { vertices: 313485, sha: '0c2011a2430ac17c' },
+      stacks: { vertices: 1389066, sha: '0bb194305aae2e29' },
+      details: { vertices: 331764, sha: '709f2b88005f0127' },
     });
   });
 });
