@@ -468,11 +468,12 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             // The course lines (each slate's lower edge casting a thin shadow) carry it; the side joints are faint.
             vec3 c = courses(vec2(vWall.x, storeyY), 0.24, 0.13, 0.03, fwidth(vec2(vWall.x, storeyY)));
             float t = mix(0.5, bHash(c.yz + 7.0), keep(storeyY / 0.13) * keep(vWall.x / 0.24));
-            vec3 sl = vec3(0.068, 0.067, 0.066) * (0.92 + 0.14 * t);
-            sl = mix(sl, vec3(0.072, 0.064, 0.07), step(0.88, bHash(c.zy + 3.0)));
+            // (storeys) weathered as the roofs are: at 0.068 a street's slate-hung gables were black.
+            vec3 sl = vec3(0.1, 0.1, 0.1) * (0.92 + 0.14 * t);
+            sl = mix(sl, vec3(0.106, 0.095, 0.103), step(0.88, bHash(c.zy + 3.0)));
             // Gull Britannia: (storeys) painted over with the rest of the front; and bands of shaped slates, three courses in ten.
             if (hasBit(flags, ${FLAG.limed.toFixed(1)})) sl = base * (0.94 + 0.08 * t);
-            if (slateTop && mod(c.z, 10.0) < 3.0) sl = mix(sl, vec3(0.098, 0.072, 0.078), 0.75 * (1.0 - farY));
+            if (slateTop && mod(c.z, 10.0) < 3.0) sl = mix(sl, vec3(0.135, 0.103, 0.11), 0.75 * (1.0 - farY));
             float edge = smoothstep(0.0, 0.2, fract(storeyY / 0.13));
             diffuseColor.rgb = sl * mix(0.72 + 0.28 * edge, 0.9, farY) * (1.0 - 0.06 * c.x);
           } else if (fin > 3.5 && fin < 4.5) {
@@ -492,7 +493,9 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
           // Gull Britannia: (houses) no two neighbours were painted from one tin in one year: a shade lighter or darker, a
           // shade warmer or cooler, about the palette's own colour.
           float coat = fract(seed * 0.6180) - 0.5;
-          if (wstyle > 0.5 && !underWall && (fin < 1.5 || fin > 4.5 && fin < 6.5)) {
+          // Gull Britannia: (storeys) not on hung slate over a plastered ground floor: thin paint showed there as pale blots.
+          bool bareSlate = (fin > 5.5 && fin < 6.5 && storeyY > ${S} - 0.05 || slateTop) && !hasBit(flags, ${FLAG.limed.toFixed(1)});
+          if (wstyle > 0.5 && !underWall && !bareSlate && (fin < 1.5 || fin > 4.5 && fin < 6.5)) {
             diffuseColor.rgb *= 1.0 + 0.13 * coat + vec3(0.03, 0.0, -0.05) * (fract(seed * 0.377) - 0.5) * 2.0;
             // Limewash and paint gone thin: what is under it shows, grey and patchy, more on an old coat and to the weather.
             float thin = bNoise(vec2(vWall.x * 0.55, storeyY * 0.8) + seed * 0.71) * 0.65 + bNoise(vec2(vWall.x * 2.3, storeyY * 2.9) + seed) * 0.35;
