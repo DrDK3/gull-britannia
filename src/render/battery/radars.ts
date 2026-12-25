@@ -4,7 +4,7 @@
  *
  *   snr75    the hill's guidance radar: seen from the front, the small command dish at the far left, the lying trough
  *            over the cabin with the two narrow-beam dishes above and before it, the standing trough at the far right
- *   p12      its early-warning radar: a lattice mast and an array of Yagis in three rows of six
+ *   p12      its early-warning radar: a lattice mast and an array of twelve Yagis, six over six
  *   snr125   the park's guidance radar: a deep dish, two troughs set at an angle to one another, the command aerial
  *            over them, the camera's box
  *   p15      its search radar: two open-frame elliptical reflectors one over the other, a horn on a boom to each, drawn
@@ -255,12 +255,12 @@ export function yagis(fine: Fine): Body {
   k.turn(V(0, 0, 0), V(0, 1, 0), [[0.01, 0.16], [0.2, 0.16], [0.24, 0.1], [0.24, 0.001]], fine ? 12 : 6, DEEP, true);
   k.rod(V(0, -0.02, 0), V(0, fh / 2 + 0.35, 0), 0.075, GREEN, fine ? 10 : 5);
   // The frame: two booms, their uprights, and stays from the king post's head and foot.
-  for (const y of [-fh / 6 * 1.0, fh / 6 * 1.0]) k.rod(V(-fw / 2, y, z), V(fw / 2, y, z), r, GREEN, fine ? 8 : 4);
+  for (const y of [-fh / 6, fh / 6]) k.rod(V(-fw / 2, y, z), V(fw / 2, y, z), r, GREEN, fine ? 8 : 4);
   k.rod(V(0, 0.0, 0), V(0, 0.0, z), 0.09, GREEN, 6);
   const cols = 6;
   for (let i = 0; i < cols; i++) {
     const x = -fw / 2 + ((i + 0.5) * fw) / cols;
-    k.rod(V(x, -fh / 2 + fh / 6 - 0.2, z), V(x, fh / 2 - fh / 6 + 0.2, z), 0.03, GREEN, 6);
+    k.rod(V(x, -0.95, z), V(x, 0.95, z), 0.03, GREEN, 6);
   }
   if (fine) for (const s of [-1, 1]) {
     k.wire([V(0, fh / 2 + 0.32, 0), V(s * fw * 0.42, fh / 6, z)], 0.012, STEEL);
@@ -272,13 +272,12 @@ export function yagis(fine: Fine): Body {
     }
   }
   // The Yagis: a boom each, a long rod behind (the reflector), the folded one that is fed, and directors that shorten.
-  for (let i = 0; i < cols; i++) for (let j = 0; j < 3; j++) {
+  for (let i = 0; i < cols; i++) for (const y of [-0.85, 0.85]) {
     const x = -fw / 2 + ((i + 0.5) * fw) / cols;
-    const y = -fh / 2 + ((j + 0.5) * fh) / 3;
     const tip = z - 2.4;
     if (!fine) {
       k.wire([V(x, y, z + 0.1), V(x, y, tip)], 0.022, GREEN);
-      if (j !== 1) for (const d of [0.1, 0.9, 1.7]) k.wire([V(x - 0.4, y, z - d), V(x + 0.4, y, z - d)], 0.014, STEEL);
+      for (const d of [0.1, 0.9, 1.7]) k.wire([V(x - 0.4, y, z - d), V(x + 0.4, y, z - d)], 0.014, STEEL);
       continue;
     }
     k.wire([V(x, y, z + 0.35), V(x, y, tip)], 0.02, GREEN);
