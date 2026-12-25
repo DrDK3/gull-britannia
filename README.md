@@ -4,7 +4,7 @@
 
 A free, single-player seagull stealth comedy that plays in the browser. You are Operative SCRUMPY, a herring gull of the Resistance's Section G, over a real, solid, open-data Dartmouth and Kingswear, taken back to an alternate June 1967 and occupied by a slapstick garrison. Nobody suspects a gull. Steal a dispatch from a sentry at his tea, break up a parade, rob a submarine, and see the garrison off on the last ferry. Afterwards both sides do the paperwork.
 
-![The gull over the river towards Dartmouth](public/og.jpg)
+![The gull on the courier’s table in Bayard’s Cove](public/og.jpg)
 
 | | |
 | --- | --- |
@@ -138,7 +138,7 @@ npm run build && npm run bake:collision && npm run build
 | --- | --- |
 | `node tools/measure-load.cjs <url> 3` | Load time to the title screen, median of three |
 | `node tools/shoot.cjs <url> <outdir> <steps.json>` | Screenshots with real input (the `*shots.json` files pose each file) |
-| `node tools/make-og.cjs <shot.png>` | The link preview `public/og.jpg` from a shot taken with `tools/ogshot.json` |
+| `node tools/make-og.cjs <shot.png>` | The link preview `public/og.jpg` from a picture taken with `tools/thumbs/press.cjs` |
 | `node tools/make-icons.cjs` | The favicon set in `public/icons/` from `favicon.svg` |
 | `node tools/launchshots.cjs <url>` | The landing page and press page, for `docs/screenshots/launch/` |
 

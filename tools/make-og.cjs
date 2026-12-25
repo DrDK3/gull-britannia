@@ -1,8 +1,7 @@
 // Composes the link preview, public/og.jpg (1200×630), from a screenshot of the real game and the title, in headless
-// Chromium. The picture is taken with tools/shoot.cjs and tools/ogshot.json (free flight, the gull over the harbour
-// with the town behind, the HUD hidden):
+// Chromium. The picture is taken by tools/thumbs/press.cjs (File 1: the gull on the courier's table, the sentry behind):
 //
-//   W=1200 H=630 node tools/shoot.cjs http://127.0.0.1:4173/ /tmp/og tools/ogshot.json
+//   node tools/thumbs/press.cjs http://127.0.0.1:4173/ /tmp/og og_base
 //   node tools/make-og.cjs /tmp/og/og_base.png
 //
 // Writes public/og.jpg and docs/screenshots/launch/og_base.jpg (the picture without the title, for the press page).

@@ -23,9 +23,11 @@ itch.io embeds it: a 960×600 frame on another origin, with `allowfullscreen` (b
    fullscreen** off (the game has its own Ready card); tick **Mobile friendly** off.
 4. Pricing: **No payments** (the game is free and has no account or purchases).
 5. Classification: Genre *Action* (or *Simulation*); tags `stealth`, `comedy`, `flight`, `birds`, `three-js`,
-   `open-data`, `singleplayer`, `browser`. Input: keyboard, mouse, gamepad. Accessibility: configurable controls,
+   `open-data`, `singleplayer`, `browser`. Input: keyboard, mouse, gamepad,
+   touchscreen (File 1 and free flight). Accessibility: configurable controls,
    subtitles, interactive tutorial, high contrast (the HUD plates).
-6. Cover image 630 × 500: crop `og.jpg` around the gull and the title card. Screenshots: the eight in `press/`
+6. Cover image 630 × 500: cut it from `docs/screenshots/launch/og_base.jpg` (the
+   link preview without its title), the sentry and the gull in it. Screenshots: the eight in `press/`
    (`shots/`), 960 × 540.
 7. Link back to the home page, https://drdk3.github.io/gull-britannia/, and to the source code.
 
