@@ -93,6 +93,8 @@ import { facesBearing, listedData, listedFacade, listedHouse, listedRowHouse } f
 import { Roofscape } from './fabric/roofscape';
 import type { NearWall } from './fabric/nearPlan'; // Gull Britannia: (houses2)
 import { NearThings } from './fabric/nearThings';
+import { CloseLevel } from './landmarks67/close'; // Gull Britannia: (fronts)
+import { KIT_NIGHT } from './landmarks67/surfaces'; // Gull Britannia: (fronts)
 import { nearWorld } from './fabric/nearWorld';
 import { bedBehindQuays, drawnGround, snapToWalls } from './fabric/groundFit'; // Gull Britannia: (surfaces) the ground drawn up to walls
 import { tileLargeMeshes } from './tiles'; // Gull Britannia (agent budget)
@@ -238,6 +240,13 @@ export class DartScene {
   /** Gull Britannia: (houses2) the ordinary houses' walls as built, and the small real things drawn about them near the camera. */
   nearWalls: NearWall[] = [];
   nearThings?: NearThings;
+  /** Gull Britannia: (fronts) the landmarks' near level: what their builders draw for it, and what draws it (landmarks67/close.ts). */
+  private closeKit?: Kit;
+  frontsNear?: CloseLevel;
+  /** For the tools' comparisons: the near level away. */
+  frontsAway(away: boolean): void {
+    if (this.frontsNear) this.frontsNear.away = away;
+  }
   /** For the water surface (scene.ts): tidal water and its banks, so low ground inland stays dry. */
   readonly waterMask?: WaterMask;
   /** The same mask read back (signed distance to the tidal water, m, > 0 in it), where the browser could read it. */
@@ -630,6 +639,12 @@ export class DartScene {
       }), this.buildingUniforms, input.detail === 'low');
       const walk = this.features.buildings.filter((b) => /^butterwalk-\d$/.test(landmarkFor(b.r)?.id ?? '')).sort((a, b) => landmarkFor(a.r)!.id.localeCompare(landmarkFor(b.r)!.id));
       if (walk.length === 4) this.nearThings.group.add(buildWalkShops(walk.map((b) => counterClockwise(b.r))));
+      // Gull Britannia: (fronts) the landmarks' near level hangs with them: out of the bake and of the water's mirror.
+      if (this.closeKit?.pos.length) {
+        this.frontsNear = new CloseLevel(this.closeKit, input.detail === 'low');
+        this.nearThings.group.add(this.frontsNear.group);
+      }
+      this.closeKit = undefined;
       this.fixed.add(this.nearThings.group);
       this.step('near-things');
     }
@@ -1050,6 +1065,11 @@ export class DartScene {
     // Gull Britannia (the lead, O-62): a garden's walls and steps follow the ground as drawn (Kit.ground).
     kit.ground = (e, n) => this.groundAt(e, n);
     kit.fine.ground = kit.ground;
+    // Gull Britannia: (fronts) the landmarks' colours name their stuffs, and their mouldings go to the near level.
+    if (this.input.era === '1967') {
+      this.closeKit = new Kit();
+      kit.dress(this.closeKit);
+    }
     // Gull Britannia: stacks, pots, ridge tiles and aerials for 1967 (src/render/fabric/roofscape.ts), two draw calls.
     const roofscape = new Roofscape(this.input.detail === 'low');
     this.roofscape = roofscape;
@@ -1568,6 +1588,7 @@ export class DartScene {
         } else if (!windows && !look) {
           finish = FINISH.rubble;
         }
+        if (look?.finish) finish = FINISH[look.finish]; // Gull Britannia: (fronts)
         if (spec?.masonry) finish = FINISH.masonry; // Gull Britannia: (groundeye) St Saviour's stone
         if (spec?.stone || church || chapel) flags |= FLAG.noBoard; // Gull Britannia: (churches) no eaves board on a stone church
         // Gull Britannia: (the lead, O-11) nor across a listed front that stands under its own gable (Holset House, No. 13
@@ -1924,6 +1945,7 @@ export class DartScene {
           railway: f.railway,
           ferries: f.ferries,
           ground: (e, n) => this.groundAt(e, n),
+          close: this.closeKit, // Gull Britannia: (fronts)
           storeys: (b) => storeyLines.get(f.buildings.indexOf(b as (typeof f.buildings)[number])),
           houses: (b) => houseLines.get(f.buildings.indexOf(b as (typeof f.buildings)[number])),
           // Gull Britannia: (trains) the unit no longer stands at the platform for ever: the game's trains come and go
@@ -1944,7 +1966,7 @@ export class DartScene {
         }).group,
       );
       // Gull Britannia: (sandquay) Sandquay's yard and Noss's shipyard as they were in 1967 (src/render/sandquay67/).
-      this.fixed.add(buildSandquay67({ ground: (e, n) => this.groundAt(e, n), detail: this.input.detail }).group);
+      this.fixed.add(buildSandquay67({ ground: (e, n) => this.groundAt(e, n), detail: this.input.detail, close: this.closeKit }).group);
       // Gull Britannia: (battery) the garrison's missile batteries on the hill and in Coronation Park (src/render/battery/),
       // solid by their plan (src/gull/game/battery.ts, the bake's `battery` list).
       this.batteries = buildBatteries({ ground: (e, n) => this.groundAt(e, n), low: this.input.detail === 'low' }).group;
@@ -1988,7 +2010,7 @@ export class DartScene {
       const r = ccwOf(station.r);
       const ce = r.reduce((a, p) => a + p[0], 0) / r.length;
       const cn = r.reduce((a, p) => a + p[1], 0) / r.length;
-      this.fixed.add(buildStation(r, this.groundAt(ce, cn)));
+      this.fixed.add(buildStation(r, this.groundAt(ce, cn), this.closeKit));
     }
     // handoff: (afloat) the college's grey training boats are of today; in 1967 the river's own vessels are drawn by src/render/afloat/.
     if (this.input.era !== '1967') for (const b of namedBerths()) this.floating.add(b);
@@ -2036,6 +2058,7 @@ export class DartScene {
     this.buildingUniforms.uNight.value = x * x * (3 - 2 * x);
     // Gull Britannia: the aerials' unlit lines go dark with the town.
     this.roofscape?.setNight(x * x * (3 - 2 * x));
+    KIT_NIGHT.value = x * x * (3 - 2 * x); // Gull Britannia: (fronts) the landmarks' own windows
     this.club?.setNight(x * x * (3 - 2 * x));
     this.royalDart?.setNight(x * x * (3 - 2 * x));
     this.stationLights?.(x * x * (3 - 2 * x)); // Gull Britannia (kingswear3)
@@ -2386,6 +2409,7 @@ export class DartScene {
     this.dressing?.update(u.time, (e, n) => trueWindAt(u.windAt, n, e, wind)); // Gull Britannia: the garrison's flags
     // Gull Britannia: (houses2) the houses' small things about the camera, and their washing in the wind there.
     this.nearThings?.update(this.nearEye.copy(u.camera.position).setY(u.camera.position.y + u.waterLevel), u.time, trueWindAt(u.windAt, -u.camera.position.z, u.camera.position.x, wind), flagMotionReduced());
+    this.frontsNear?.update(this.nearEye); // Gull Britannia: (fronts)
     if (this.batteries) updateBatteries(this.batteries, u.time, flagMotionReduced()); // Gull Britannia: (battery)
     if (this.shipBuoys) {
       const at = this.shipBuoys.flagsAt;

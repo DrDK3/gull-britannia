@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { Bits } from './close'; // Gull Britannia: (fronts)
+import { closeSash, frameOf } from './trim'; // Gull Britannia: (fronts)
 import { HEAD_F, SILL_F } from '../fabric/streetFit';
 import type { Kit } from '../landmarks';
 import { hipRoofGeometry } from '../station';
@@ -41,6 +43,7 @@ const C = {
   boxRoof: 0x4a4743,
   trim: 0x4a2a1c,
   boxGlass: 0x26313b,
+  cabinGlass: 0x26313c, // Gull Britannia: (fronts) the operating floor's: no curtains, a lamp on at night
 };
 
 /** A thin post the collision should know (place, ground, height above it, radius): for agent footing's plan of posts. */
@@ -318,13 +321,22 @@ export function buildSignalBox(kit: Kit, ground: (e: number, n: number) => numbe
   for (const sg of [-1, 1]) for (let k = 0; k < 3; k++) F.box(kit, 1.4 + k * 2.1, base + 1.0, sg * (hw + 0.01), 0.8, 0.9, 0.04, C.boxGlass);
   const floor = base + 2.7;
   F.box(kit, half, floor, 0, length, 2.4, width, C.boxBoards);
+  // Gull Britannia: (fronts) the locking room's windows near to: a frame of six panes under a flat arch of brick, a stone sill;
+  // and the operating floor's bars across, its sill and the boards' corner posts.
+  for (const W of [new Front(F.en(0, hw + 0.03), F.en(length, hw + 0.03)), new Front(F.en(length, -hw - 0.03), F.en(0, -hw - 0.03))]) {
+    for (let k = 0; k < 3; k++) {
+      const u = W.a[0] === F.en(0, hw + 0.03)[0] ? 1.4 + k * 2.1 : length - 1.4 - k * 2.1;
+      closeSash(kit.thin.close, W, u, base + 1.0, 0.8, 0.9, 2, 2, { v: 0, frame: 0xf0ece0, surround: C.brick, t: 0.12, sillHex: C.stone });
+    }
+    new Bits().box(0.2, length - 0.2, floor + 1.2, floor + 1.23, 0, 0.04).box(0.2, length - 0.2, floor + 1.85, floor + 1.88, 0, 0.04).box(0.1, length - 0.1, floor + 0.75, floor + 0.85, -0.02, 0.12, true).box(0, 0.12, floor, floor + 2.4, -0.03, 0.03).box(length - 0.12, length, floor, floor + 2.4, -0.03, 0.03).add(kit.thin.close, frameOf(W), 0xf0ece0);
+  }
   // The operating floor's windows round all four sides, in small panes (the box sat between the lines).
   for (const sg of [-1, 1]) {
-    F.box(kit, half, floor + 0.85, sg * (hw + 0.01), length - 0.4, 1.35, 0.04, C.boxGlass);
+    F.box(kit, half, floor + 0.85, sg * (hw + 0.01), length - 0.4, 1.35, 0.04, C.cabinGlass);
     for (let k = 0; k <= 11; k++) F.box(kit, 0.2 + ((length - 0.4) * k) / 11, floor + 0.85, sg * (hw + 0.03), 0.06, 1.35, 0.03, 0xf0ece0);
     F.box(kit, half, floor + 1.5, sg * (hw + 0.03), length - 0.4, 0.06, 0.03, 0xf0ece0);
   }
-  for (const u of [0.01, length - 0.01]) F.box(kit, u, floor + 0.85, 0, 0.04, 1.35, width - 0.6, C.boxGlass);
+  for (const u of [0.01, length - 0.01]) F.box(kit, u, floor + 0.85, 0, 0.04, 1.35, width - 0.6, C.cabinGlass);
   F.box(kit, half, floor + 2.4, 0, length + 0.4, 0.12, width + 0.4, C.trim);
   // The hipped slate roof (a low pyramid on its long axis, E) and a stove pipe.
   kit.add(hipRoofGeometry(length + 0.8, width + 0.7, 1.4).rotateY(Math.PI / 2), F.m(half, floor + 2.52, 0), C.boxRoof);

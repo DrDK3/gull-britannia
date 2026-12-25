@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { DRESS } from '../landmarks67/surfaces'; // Gull Britannia: (fronts)
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Kit } from '../landmarks';
 import { VARIANTS_1967 } from '../afloat/fleet1967';
@@ -57,6 +58,8 @@ export interface Sandquay67Input {
   /** Ground (m ODN) at (e, n), as the picture draws it. */
   ground: (e: number, n: number) => number;
   detail?: 'high' | 'low';
+  /** Gull Britannia: (fronts) the near level's kit (../landmarks67/close.ts). */
+  close?: Kit;
 }
 
 export interface Sandquay67 {
@@ -959,7 +962,8 @@ function gabled(kit: Kit, fine: Kit, s: (typeof NOSS_SHEDS)[number], ground: (e:
   put(kit, gab, s.walls);
   // Corrugations: shadowed ribs every 1.2 m along the long walls (every 2.4 m on the lower preset's far sheds).
   const rib = shade(s.walls, 0.72);
-  for (let a = -s.len / 2 + 0.8; a < s.len / 2 - 0.4; a += 1.2) {
+  // Gull Britannia: (fronts) and not where the sheet has its own (landmarks67/surfaces.ts).
+  if (!kit.dressed) for (let a = -s.len / 2 + 0.8; a < s.len / 2 - 0.4; a += 1.2) {
     for (const side of [-1, 1]) {
       const p = at(a, side * (s.wid / 2 + 0.02));
       fine.box(p[0], lo, p[1], 0.04, s.eaves - lo, 0.22, s.bearing + 90, rib);
@@ -1190,7 +1194,11 @@ function nossBerth(kit: Kit, fine: Kit, vessels: { root: THREE.Object3D; m: THRE
 }
 
 function nossYard(kit: Kit, fine: Kit, ground: (e: number, n: number) => number, low: boolean): { vessels: THREE.Group; plant: THREE.Object3D } {
-  for (const s of NOSS_SHEDS) gabled(kit, fine, s, ground);
+  for (const s of NOSS_SHEDS) {
+    kit.surface = kit.dressed ? DRESS.sheet : 0; // Gull Britannia: (fronts) walls and roof are the corrugated sheet they are
+    gabled(kit, fine, s, ground);
+    kit.surface = 0;
+  }
   const vessels: { root: THREE.Object3D; m: THREE.Matrix4 }[] = [];
   nossBerth(kit, fine, vessels, ground, low);
   nossQuay(kit, fine, ground, low);
@@ -1222,11 +1230,13 @@ export function buildSandquay67(input: Sandquay67Input): Sandquay67 {
   group.name = 'sandquay67';
   const level = yardLevel(input.ground);
   const kit = new Kit();
+  kit.dress(input.close); // Gull Britannia: (fronts) glass, stone, brick and sheet by the builder's own colours
   yard(kit, level);
   slipways(kit, level, low);
   gangway(kit, level);
   chimney(kit);
   const fine = new Kit(); // look4: drawing only (named so that the bake leaves it out: heightCapture.ts SKIP)
+  fine.dress(input.close); // Gull Britannia: (fronts)
   doors(kit, fine);
   hotelDetails(kit);
   quayFurniture(kit, level, low);
@@ -1239,6 +1249,8 @@ export function buildSandquay67(input: Sandquay67Input): Sandquay67 {
   group.add(kit.mesh('sandquay67'), boats, hard, fineMesh);
   const nkit = new Kit();
   const nfine = new Kit(); // (noss) drawing only: ribs, door frames, fenders, ladders, rails, shores and staging
+  nkit.dress(input.close); // Gull Britannia: (fronts)
+  nfine.dress(input.close);
   const noss = nossYard(nkit, nfine, input.ground, low);
   const nfineMesh = nfine.mesh('landmark-fine');
   nfineMesh.castShadow = false;

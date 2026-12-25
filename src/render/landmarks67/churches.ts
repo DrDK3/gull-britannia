@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { KIT_FACE, type Kit } from '../landmarks';
+import { Bits } from './close'; // Gull Britannia: (fronts)
 import { addChurchPost, addTowerCloth } from './churchPosts';
 
 /**
@@ -352,6 +353,25 @@ function drawWindow(kit: Kit, M: THREE.Matrix4, x: number, sill: number, spring:
       for (let k = 0; k < 4; k++) kit.add(new THREE.CircleGeometry(rr * 0.42, 10).translate(x + Math.cos((k * Math.PI) / 2) * rr * 0.45, cy + Math.sin((k * Math.PI) / 2) * rr * 0.45, z1 - 0.005), M, LEAD_LINE);
     }
   }
+  // Gull Britannia: (fronts) near: the jambs and arch in two orders, so that the glass lies back in them, the mullions
+  // proud, iron saddle bars across the lights, a weathered sill, and the hood's label stops.
+  if (kit.close) {
+    const head = headLine(arch, w + s, x, spring, arch === 'square' ? 1 : 10);
+    const inner = headLine(arch, w + 0.06, x, spring, arch === 'square' ? 1 : 10);
+    const b = new Bits();
+    for (const sd of [-1, 1]) b.box(x + sd * (w / 2 + s / 2) - s / 2, x + sd * (w / 2 + s / 2) + s / 2, sill - 0.02, spring, zb, zb + 0.17).box(x + sd * (w / 2 + 0.03) - 0.035, x + sd * (w / 2 + 0.03) + 0.035, sill, spring, zb, zb + 0.12);
+    b.run(head, s, zb, zb + 0.17).run(inner, 0.07, zb, zb + 0.12);
+    for (let i = 1; i < win.lights; i++) {
+      const xi = x - w / 2 + (i * w) / win.lights;
+      b.box(xi - T * 0.32, xi + T * 0.32, sill, tr === 'perp' ? spring + headY(arch, w, xi - x) : spring, z1, z1 + 0.05);
+    }
+    b.quad([x - w / 2 - s, sill - 0.05, zb + 0.24], [x + w / 2 + s, sill - 0.05, zb + 0.24], [x + w / 2 + s, sill + 0.09, zb + 0.04], [x - w / 2 - s, sill + 0.09, zb + 0.04]);
+    if (win.hood) for (const sd of [-1, 1]) b.ball(x + sd * (w / 2 + s + 0.32), spring + 0.03, zb + 0.13, 0.13);
+    b.add(kit.close, M, stone);
+    const iron = new Bits();
+    for (let y = sill + 0.55; y < spring - 0.1; y += 0.62) iron.box(x - w / 2, x + w / 2, y - 0.012, y + 0.012, zb + 0.036, zb + 0.06);
+    iron.add(kit.close, M, IRON);
+  }
   // The sill, and a hood mould with label stops.
   wbox(kit, M, x, sill - 0.16, w + 2 * s + 0.12, 0.14, zb, zb + 0.2, stone);
   if (win.hood) {
@@ -392,6 +412,26 @@ function drawDoor(kit: Kit, M: THREE.Matrix4, x: number, y0: number, w: number, 
     for (const y of [y0 + 0.4, spring - 0.3]) strip(kit, M, [[x - w / 2 + 0.05, y], [x + w / 2 - 0.05, y]], 0.05, z0, z1, IRON);
   } else {
     for (const y of [y0 + 0.45, spring - 0.25]) strip(kit, M, [[x - w / 2 + 0.05, y], [x - w * 0.05, y]], 0.05, z0, z1, IRON);
+  }
+  // Gull Britannia: (fronts) near: a moulded arch in two orders, the boards proud in their joints, studs, a ring, a step.
+  if (kit.close) {
+    const b = new Bits();
+    for (const sd of [-1, 1]) b.box(x + sd * (w / 2 + 0.17) - 0.08, x + sd * (w / 2 + 0.17) + 0.08, y0, spring, zb, zb + 0.2).box(x + sd * (w / 2 + 0.045) - 0.045, x + sd * (w / 2 + 0.045) + 0.045, y0, spring, zb, zb + 0.13);
+    b.run(headLine(arch, w + 0.34, x, spring, 10), 0.16, zb, zb + 0.2).run(headLine(arch, w + 0.09, x, spring, 10), 0.09, zb, zb + 0.13);
+    b.box(x - w / 2 - 0.25, x + w / 2 + 0.25, y0 - 0.12, y0 + 0.02, zb, zb + 0.36);
+    b.add(kit.close, M, stone);
+    const leaf = new Bits();
+    for (let k = 0; k < 5; k++) leaf.box(x - w / 2 + ((k + 0.06) * w) / 5, x - w / 2 + ((k + 0.94) * w) / 5, y0 + 0.03, spring, zb + 0.035, zb + 0.055);
+    leaf.add(kit.close, M, OAK);
+    const f = new Bits();
+    for (const y of [y0 + 0.45, spring - 0.25]) {
+      f.box(x - w / 2 + 0.03, x + w * 0.3, y - 0.035, y + 0.035, zb + 0.05, zb + 0.085, true);
+      for (let k = 0; k < 4; k++) f.ball(x - w / 2 + 0.12 + k * w * 0.2, y, zb + 0.085, 0.028);
+    }
+    const rx = x + w * 0.32;
+    const ry = y0 + 1.05;
+    f.ball(rx, ry + 0.1, zb + 0.08, 0.05).run(Array.from({ length: 9 }, (_, k) => [rx + 0.1 * Math.sin((k * Math.PI) / 4), ry + 0.1 * Math.cos((k * Math.PI) / 4)] as P), 0.024, zb + 0.06, zb + 0.09);
+    f.add(kit.close, M, IRON);
   }
   const line = headLine(arch, w + 0.8, x, spring + 0.05);
   strip(kit, M, [[line[0]![0] - 0.25, spring + 0.05], ...line, [line[line.length - 1]![0] + 0.25, spring + 0.05]], 0.12, zb, zb + 0.16, stone);

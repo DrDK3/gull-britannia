@@ -41,6 +41,8 @@ const SLATE = 0x4f4c47;
 const SLATE_LINE = 0x2f2d2a;
 const LEAD = 0x6d716c;
 const GLASS = 0x26313b;
+/** Gull Britannia: (fronts) the canopy's roof lights: no window's colour, or they are lit at dusk as a room is. */
+const ROOF_GLASS = 0x27333c;
 const IRON = 0x1b1c1e;
 const TIN = 0x7f827d;
 const TIN_LINE = 0x5b5e5a;
@@ -93,7 +95,7 @@ export function hipFlatGeometry(length: number, width: number, rise: number, run
  * The station on its footprint (`ring`, local e, n), standing on the ground there (`ground`, m ODN). Built in the
  * footprint's own frame: x across it (+x to the river, east), z along it (+z to its south end).
  */
-export function buildStation(ring: readonly [number, number][], ground: number): THREE.Object3D {
+export function buildStation(ring: readonly [number, number][], ground: number, close?: Kit): THREE.Object3D {
   const kit = new Kit();
   const ce = ring.reduce((a, p) => a + p[0], 0) / ring.length;
   const cn = ring.reduce((a, p) => a + p[1], 0) / ring.length;
@@ -113,6 +115,8 @@ export function buildStation(ring: readonly [number, number][], ground: number):
   // collision bake leaves out (src/gull/view/heightCapture.ts): a few centimetres proud, the roof's courses moved the
   // baked roof, and the wind over it, under File 2's flights.
   const fine = new Kit();
+  kit.fine = fine;
+  kit.dress(close); // Gull Britannia: (fronts)
   const fineAt = (geo: THREE.BufferGeometry, x: number, y: number, z: number, hex: number, rot?: THREE.Euler) => fine.add(geo, local(x, y, z, rot), hex);
   const fineBox = (w: number, h: number, l: number, x: number, y: number, z: number, hex: number, rot?: THREE.Euler) => fineAt(new THREE.BoxGeometry(w, h, l), x, y + h / 2, z, hex, rot);
   /** A flat triangle seen from both sides (frame space). */
@@ -147,7 +151,8 @@ export function buildStation(ring: readonly [number, number][], ground: number):
     const slopeLen = Math.hypot(run, rise);
     const n = Math.floor(slopeLen / step);
     const tilt = Math.atan2(rise, run);
-    for (let k = 1; k < n; k++) {
+    // Gull Britannia: (fronts) the slates are the kit's own surface now (KIT_FACE.slate): no line boxes.
+    if (!kit.dressed) for (let k = 1; k < n; k++) {
       const f = k / n;
       const y = y0 + rise * f + 0.012;
       const iw = hw - run * f;
@@ -314,9 +319,9 @@ export function buildStation(ring: readonly [number, number][], ground: number):
   const glassD = 1.0;
   const cl = L + 0.5;
   at(new THREE.BoxGeometry(cd - glassD, 0.06, cl), -(W / 2 + glassD + (cd - glassD) / 2), cy - (glassD + (cd - glassD) / 2) * slope, 0, TIN, new THREE.Euler(0, 0, slope));
-  at(new THREE.BoxGeometry(glassD, 0.05, cl), -(W / 2 + glassD / 2), cy - (glassD / 2) * slope, 0, GLASS, new THREE.Euler(0, 0, slope));
+  at(new THREE.BoxGeometry(glassD, 0.05, cl), -(W / 2 + glassD / 2), cy - (glassD / 2) * slope, 0, ROOF_GLASS, new THREE.Euler(0, 0, slope));
   for (let z = -cl / 2 + 0.3; z < cl / 2; z += 0.62) fineAt(new THREE.BoxGeometry(glassD, 0.03, 0.045), -(W / 2 + glassD / 2), cy - (glassD / 2) * slope + 0.035, z, SASH, new THREE.Euler(0, 0, slope));
-  for (let z = -cl / 2 + 0.2; z < cl / 2; z += 0.4) fineAt(new THREE.BoxGeometry(cd - glassD, 0.014, 0.07), -(W / 2 + glassD + (cd - glassD) / 2), cy - (glassD + (cd - glassD) / 2) * slope + 0.036, z, TIN_LINE, new THREE.Euler(0, 0, slope));
+  if (!kit.dressed) for (let z = -cl / 2 + 0.2; z < cl / 2; z += 0.4) fineAt(new THREE.BoxGeometry(cd - glassD, 0.014, 0.07), -(W / 2 + glassD + (cd - glassD) / 2), cy - (glassD + (cd - glassD) / 2) * slope + 0.036, z, TIN_LINE, new THREE.Euler(0, 0, slope));
   const fy = cy - cd * slope; // the canopy's top at its front edge
   const vTop = fy + 0.02;
   const vH = 0.4;
@@ -352,7 +357,7 @@ export function buildStation(ring: readonly [number, number][], ground: number):
   // Ribs down both slopes, and boards in the gable with a valance under them.
   const sl = Math.hypot(gw / 2 + 0.2, gr);
   const sa = Math.atan2(gr, gw / 2 + 0.2);
-  for (const s of [-1, 1]) for (let z = 0.25; z < gd + 0.2; z += 0.4) fineAt(new THREE.BoxGeometry(sl, 0.014, 0.07), (s * (gw / 2 + 0.2)) / 2, ge + gr / 2 + 0.012, zEnd + z, TIN_LINE, new THREE.Euler(0, 0, -s * sa));
+  if (!kit.dressed) for (const s of [-1, 1]) for (let z = 0.25; z < gd + 0.2; z += 0.4) fineAt(new THREE.BoxGeometry(sl, 0.014, 0.07), (s * (gw / 2 + 0.2)) / 2, ge + gr / 2 + 0.012, zEnd + z, TIN_LINE, new THREE.Euler(0, 0, -s * sa));
   fineAt(prism([[-gw / 2, 0.02, gd + 0.23], [gw / 2, 0.02, gd + 0.23], [0, gr - 0.1, gd + 0.23]], [[-gw / 2, 0.02, gd + 0.19], [gw / 2, 0.02, gd + 0.19], [0, gr - 0.1, gd + 0.19]], 'wall'), 0, ge, zEnd, CREAM);
   for (const s of [-1, 1]) fineAt(new THREE.BoxGeometry(sl + 0.1, 0.2, 0.05), (s * (gw / 2 + 0.2)) / 2, ge + gr / 2 - 0.02, zEnd + gd + 0.26, CHOC, new THREE.Euler(0, 0, -s * sa));
   fineBox(gw + 0.4, 0.3, 0.05, 0, ge - 0.28, zEnd + gd + 0.23, CREAM);
