@@ -567,6 +567,27 @@ export const KINGSWEAR_LATER: readonly { at: Pt; was: number }[] = [
   { at: [666.7, 277.8], was: 3951 },
   { at: [686.5, 310.7], was: 3959 },
   { at: [745.0, 295.5], was: 3973 },
+  // (was67) Blank or garden on the same sheet (docs/1967/buildings-record.md): R-61, by the river and on the way up;
+  { at: [262.0, 28.9], was: 3850 }, // k 3761
+  { at: [260.4, -10.6], was: 3852 }, // k 3763
+  { at: [283.0, 107.1], was: 3846 }, // k 3757
+  { at: [215.8, -105.2], was: 3870 }, // k 3781
+  { at: [226.2, -144.7], was: 3863 }, // k 3774
+  { at: [134.8, -116.4], was: 3556 }, // k 3480
+  // R-62, up the hill;
+  { at: [339.1, -63.0], was: 3829 }, // k 3740
+  { at: [409.4, -46.5], was: 3805 }, // k 3716
+  { at: [367.5, -36.8], was: 3818 }, // k 3729
+  { at: [389.3, 146.6], was: 3768 }, // k 3679
+  { at: [429.1, 125.0], was: 3802 }, // k 3713
+  { at: [424.0, 67.4], was: 3803 }, // k 3714
+  { at: [479.8, 26.4], was: 3797 }, // k 3708
+  { at: [375.0, 217.8], was: 3763 }, // k 3674
+  { at: [464.0, 298.6], was: 3792 }, // k 3703
+  { at: [186.9, -42.8], was: 3880 }, // k 3791
+  // R-63, a garage by the running line. (The other, k 3471 at (155, -33), stays: a private garage of the 1960s the
+  // sheet would not have; out, the street's pavement runs on through the old wall beside it.)
+  { at: [65.5, -23.9], was: 3579 }, // k 3503
 ];
 
 /** Whether a footprint is one of KINGSWEAR_LATER (built after about 1960). */
@@ -581,7 +602,7 @@ export function kingswearLater(ring: Ring): boolean {
     n0 = Math.min(n0, n);
     n1 = Math.max(n1, n);
   }
-  if (e1 < 60 || e0 > 760 || n1 < -130 || n0 > 480) return false; // (contour) out to the contour roads' north-east end
+  if (e1 < 60 || e0 > 760 || n1 < -150 || n0 > 480) return false; // (contour) out to the contour roads' north-east end
   return KINGSWEAR_LATER.some((x) => x.at[0] > e0 && x.at[0] < e1 && x.at[1] > n0 && x.at[1] < n1 && inside(ring, x.at[0], x.at[1]));
 }
 
