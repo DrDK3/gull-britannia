@@ -6,10 +6,10 @@
  * chimneys are posts; spokes, rods, chains, lamps, shovels and the new tar are drawing only. Frame: the front roll to -z.
  */
 import * as THREE from 'three';
-import { BRAZIER, CHIPPINGS, GANG_RAIL, RO, TAR_BOILER, WATCH_HUT } from '../../gull/game/additions67';
+import { BRAZIER, CHIPPINGS, GANG_RAIL, RAKER, RO, TAR_BOILER, WATCH_HUT } from '../../gull/game/additions67';
 import { Airframe } from '../../gull/view/heliKit';
 import { sideFrame } from '../../gull/view/skin';
-import { G, V, hanging, hex, mix, place, speck, turnedBox, type GroundIn } from './kit67';
+import { G, V, hanging, hex, mix, piece, place, speck, turnedBox, type GroundIn } from './kit67';
 import { word } from './lettering';
 
 const GREEN = hex(0x24432f);
@@ -231,6 +231,17 @@ export function* roadGang(near: boolean, ground: GroundIn): Generator<unknown, A
     const [za, zb] = [-5.3 + (k * 4.6) / strip, -5.3 + ((k + 1) * 4.6) / strip];
     const edge = (z: number, s: number) => s * 1.12 + (near ? 0.05 * Math.sin(z * 7 + s) : 0);
     for (const [xa, xb] of [[-1, 0], [0, 1]] as const) a.flat([y(xa * -edge(za, -1), za, 0.03), y(xb * edge(za, 1), za, 0.03), y(xb * edge(zb, 1), zb, 0.03), y(xa * -edge(zb, -1), zb, 0.03)], UP, mix(TAR, GREY, 0.05 + 0.03 * speck(k, xa, 2)));
+  }
+  if (near) {
+    // (enrich3) The raker's rake, its head on the new tar and its shaft through his hands: drawn from the head, and drawn
+    // to and fro (alive.ts).
+    const [hx, hz] = [RAKER.x + RAKER.reach, RAKER.z];
+    const r = new Airframe();
+    r.shine = G.matt;
+    r.tube([V(0, 0.05, 0), V(-RAKER.reach + 0.42, 0.98 - (ground(hx, hz) - ground(RAKER.x, RAKER.z)), 0), V(-RAKER.reach - 0.02, 1.24, 0)], 0.015, 6, WOOD);
+    r.box(-0.02, 0.02, 0.02, 0.055, -0.24, 0.24, TAR);
+    for (let k = 0; k < 9; k++) r.box(-0.012, 0.012, 0, 0.03, -0.23 + k * 0.0565, -0.215 + k * 0.0565, IRON);
+    piece(a, 'rake', r, new THREE.Matrix4().makeTranslation(hx, ground(hx, hz) + 0.03, hz));
   }
   // The tar boiler: a tank on iron wheels over its fire, a pump, a chimney, and the black down its side.
   const A = TAR_BOILER;

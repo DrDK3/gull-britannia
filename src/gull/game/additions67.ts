@@ -11,7 +11,9 @@
  * Frames. A thing afloat: x starboard, y up from the waterline, z aft (her bow towards -z); a thing ashore: the same,
  * with y up from its own foot. Metres east and north of the Yacht Club; headings compass, in radians. Pure: no three.js.
  */
+import type { ItemKind } from './items';
 import type { SceneryList, ShapeData } from './scenery';
+import type { Answer } from './townsfolk';
 
 const rad = (d: number) => (d * Math.PI) / 180;
 const cm = (v: number) => Math.round(v * 100) / 100;
@@ -458,6 +460,9 @@ export const CHIPPINGS = { x: -2.35, z: -4.7, r: 1.15, h: 0.72 } as const;
 /** The rail of poles on trestles along the lane's side: its ends' z, its x and height. */
 export const GANG_RAIL = { x: 2.55, z0: -5.4, z1: 3.4, h: 0.86 } as const;
 
+/** (enrich3) The man who rakes the new tar, at its edge, and how far before him the rake's head is on it. */
+export const RAKER = { x: -1.72, z: -3.12, reach: 1.25 } as const;
+
 function gangShape(): ShapeData {
   const [F, R, B, C, T, K, A, H, G, S, L] = [RO.front, RO.rear, RO.boiler, RO.chimney, RO.roof, RO.bunker, TAR_BOILER, WATCH_HUT, BRAZIER, CHIPPINGS, GANG_RAIL];
   const b: Box[] = [
@@ -618,8 +623,57 @@ export const ADDITION_FOLK: readonly AdditionMan[] = [
   { of: 'chess', x: 0.05, z: -0.6, turn: 2, look: 'casual', act: 'hold', prop: 'cup' },
   { of: 'chess', x: 0.8, z: -0.45, turn: 340, look: 'garrison', act: 'chat' },
   { of: 'chess', x: 0.3, z: 2.75, turn: 0, look: 'casual', act: 'idle', child: true },
+  // (enrich3) The road gang's raker, last so that nobody above looks any different for him: the one at work.
+  { of: 'road-gang', x: RAKER.x, z: RAKER.z, turn: 90, look: 'casual', act: 'hold', dress: 0x39424a },
 ];
 export const ADDITION_GROUP = 10_000_000;
+/** (enrich3) The group of an addition's people, as the street's plan numbers them (src/render/population.ts). */
+export const additionGroup = (of: AdditionId): number => ADDITION_GROUP + [...new Set(ADDITION_FOLK.map((m) => m.of))].indexOf(of);
+
+// ------------------------------------------------------------------ (enrich3) what a gull may take from them
+
+export type ThingId = 'salmon' | 'loaf' | 'sausages' | 'glass' | 'knight';
+
+/**
+ * (enrich3, D278, D284) Something of an addition's that the gull can have (additionsPlay.ts): a real item, of a kind of its
+ * own, lying where the drawing has it. The drawing's own copy (its piece of the same name, src/render/additions67/) is
+ * put away while the item is anywhere else.
+ */
+export interface AdditionThing {
+  id: ThingId;
+  kind: ItemKind;
+  of: AdditionId;
+  /** Where it lies in the addition's frame: its middle, and its foot above the addition's. */
+  x: number;
+  y: number;
+  z: number;
+  /** A point of the plan with something solid under it, and that solid's top: how the foot is found in a world. */
+  on: readonly [number, number, number];
+  /** The way it points, in degrees from the addition's bow. */
+  turn: number;
+  /**
+   * Who minds, by their place in the plan (x, z), and how: the first answers in the street's one-at-a-time way, the others
+   * with them. `s`: how long they keep it up (s).
+   */
+  minds: readonly { at: readonly [number, number]; how: Answer; s?: number }[];
+  /** What Mother says of it, the first time in a file (story/common.ts). */
+  beat: string;
+}
+
+const LOAF_ROW = [KITCHEN_TABLE.x - 0.22, KITCHEN_TABLE.z - 0.5] as const;
+/** The served glass that is nearest the edge, on the kvass barrel's tray. */
+export const KVASS_TAKEN = [0.16, KV.z1 + 0.2] as const;
+/** The white knight on c3 of the first board: its square's middle, in the table's frame (chess.ts lays the men). */
+export const CHESS_SQUARE = 0.066;
+export const KNIGHT = { x: 1.5 * CHESS_SQUARE, z: -1.5 * CHESS_SQUARE } as const;
+
+export const ADDITION_THINGS: readonly AdditionThing[] = [
+  { id: 'salmon', kind: 'salmon', of: 'net-beach', x: NET_BASKETS[0]![0] + 0.02, y: 0.38, z: NET_BASKETS[0]![1], on: [NET_BASKETS[0]![0], NET_BASKETS[0]![1], 0.36], turn: 100, minds: [{ at: [-1.9, 0.9], how: 'chase' }], beat: 'additions.salmon' },
+  { id: 'loaf', kind: 'loaf', of: 'kitchen', x: LOAF_ROW[0], y: KITCHEN_TABLE.h + 0.11, z: LOAF_ROW[1], on: [KITCHEN_TABLE.x, KITCHEN_TABLE.z, KITCHEN_TABLE.h], turn: 0, minds: [{ at: [1.42, 0.35], how: 'shout' }], beat: 'additions.loaf' },
+  { id: 'sausages', kind: 'sausages', of: 'punch', x: 0.07, y: PJ.board + 0.02, z: PJ.z0 - 0.12, on: [0, 0.2, PJ.top], turn: 0, minds: [{ at: [-1.5, -0.55], how: 'shout' }, { at: [2.35, -1.9], how: 'point', s: 3 }], beat: 'additions.sausages' },
+  { id: 'glass', kind: 'glass', of: 'kvass', x: KVASS_TAKEN[0], y: KV.tray.y, z: KVASS_TAKEN[1], on: [KVASS_TAKEN[0], KVASS_TAKEN[1], KV.tray.y], turn: 0, minds: [{ at: [KVASS_STOOL.x, KVASS_STOOL.z], how: 'shout' }], beat: 'additions.glass' },
+  { id: 'knight', kind: 'knight', of: 'chess', x: CHESS_TABLES[0]!.x + KNIGHT.x, y: CT.h + 0.004, z: CHESS_TABLES[0]!.z + KNIGHT.z, on: [CHESS_TABLES[0]!.x, CHESS_TABLES[0]!.z, CT.h], turn: 0, minds: [{ at: [CHESS_TABLES[0]!.x + CT.seat.off, CHESS_TABLES[0]!.z], how: 'duck', s: 5 }, { at: [CHESS_TABLES[0]!.x - CT.seat.off, CHESS_TABLES[0]!.z], how: 'duck', s: 4 }], beat: 'additions.knight' },
+];
 
 /**
  * Where somebody of the plan stands (m east, north), faces (compass, rad) and has their feet: over the water (`floating`),
@@ -677,6 +731,6 @@ export const ADDITION_LINES: readonly { id: string; at: readonly (readonly [numb
   { id: 'punch', at: [[PUNCH.e, PUNCH.n]], r: 26, line: 'Punch and Judy. The garrison has asked for the crocodile’s papers.' },
   { id: 'bust', at: [[BUST.e, BUST.n]], r: 28, line: 'Premier Kipyatkov, in bronze. He is washed at nine and again at two. We like to think that keeps a man in work.' },
   { id: 'lorry', at: [[LORRY.e, LORRY.n]], r: 30, line: 'The railway’s three-wheeled lorry. The baskets are racing pigeons. They have the proper form for leaving. You have not.' },
-  { id: 'road-gang', at: [[ROAD_GANG.e, ROAD_GANG.n]], r: 28, line: 'A road gang. One drives, one boils the tar, two are in conference. The garrison has sent a man to learn how it is done.' },
+  { id: 'road-gang', at: [[ROAD_GANG.e, ROAD_GANG.n]], r: 28, line: 'A road gang. One drives, one boils, one rakes, two confer. The garrison has sent a man to learn how it is done.' },
   { id: 'chess', at: [[CHESS.e, CHESS.n]], r: 20, line: 'Chess. The occupation is two games up. Our man says he is letting them.' },
 ];

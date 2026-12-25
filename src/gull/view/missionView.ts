@@ -711,17 +711,7 @@ export class MissionView {
       this.props.set(p, o);
       this.group.add(o);
     }
-    for (const it of mission.items) {
-      const obj = buildItem(it.kind, this.shop);
-      let glint: THREE.Mesh | undefined;
-      // The operation's own things glint; so does the friend's mackerel, which an order points at (m1.ts).
-      if (it.isMission || it.kind === 'mackerel') {
-        glint = new THREE.Mesh(new THREE.OctahedronGeometry(0.07), new THREE.MeshBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: 0.85 }));
-        this.group.add(glint);
-      }
-      this.items.set(it, { obj, glint });
-      this.group.add(obj);
-    }
+    for (const it of mission.items) this.addItem(it);
     // The people: one cast, in the order guards, others, parade.
     const looks: FigureLook[] = [];
     for (const g of mission.guards) looks.push(lookFor(g.id, g.style));
@@ -1018,6 +1008,19 @@ export class MissionView {
     this.wingBox?.snapshot();
   }
 
+  /** Draw an item of the mission's. */
+  private addItem(it: Item): void {
+    const obj = buildItem(it.kind, this.shop);
+    let glint: THREE.Mesh | undefined;
+    // The operation's own things glint; so does the friend's mackerel, which an order points at (m1.ts).
+    if (it.isMission || it.kind === 'mackerel') {
+      glint = new THREE.Mesh(new THREE.OctahedronGeometry(0.07), new THREE.MeshBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: 0.85 }));
+      this.group.add(glint);
+    }
+    this.items.set(it, { obj, glint });
+    this.group.add(obj);
+  }
+
   /** A thing's position `alpha` of the way from before the last step to now (scene coordinates). */
   private at(o: { pos: V3 }, alpha: number, out = new THREE.Vector3(), lift = 0): THREE.Vector3 {
     const p = this.prev.get(o);
@@ -1121,9 +1124,12 @@ export class MissionView {
         this.openTin.rotation.set(0, -open.yaw, 0);
       }
     }
+    // (enrich3) What came into the world since: a crust the town threw, a thing of the additions'.
+    if (m.items.length !== this.items.size) for (const it of m.items) if (!this.items.has(it)) this.addItem(it);
     for (const [it, { obj, glint }] of this.items) {
       // Eaten, or gone into the courier's satchel; or open on the ledge.
-      const shown = it.state !== ItemState.Consumed && it.state !== ItemState.Taken && !(open && it.kind === 'tin' && it.state === ItemState.Held);
+      // (enrich3) One in the scenery's own keeping is drawn there until it is taken (src/render/additions67/alive.ts).
+      const shown = !(it.inScenery && it.state === ItemState.Placed) && it.state !== ItemState.Consumed && it.state !== ItemState.Taken && !(open && it.kind === 'tin' && it.state === ItemState.Held);
       obj.visible = shown;
       if (!shown) {
         if (glint) glint.visible = false;

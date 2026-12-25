@@ -16,6 +16,8 @@ const BOX: Record<ItemKind, readonly [number, number, number]> = {
   tin: [0.056, 0.038, 0.028], annex: [0.105, 0.148, 0.005], lid: [0.087, 0.06, 0.006], wheel: [0.035, 0.076, 0.141], potato: [0.059, 0.044, 0.071],
   film: [0.035, 0.022, 0.021], warrant: [0.1, 0.07, 0.014], mackerel: [0.315, 0.075, 0.072], sugar: [0.078, 0.078, 0.097], biscuit: [0.035, 0.035, 0.008],
   chips: [0.117, 0.098, 0.08], dossier: [0.126, 0.161, 0.035], carbon: [0.105, 0.148, 0.008],
+  // (enrich3) What the additions of 1967 have.
+  salmon: [0.225, 0.078, 0.068], loaf: [0.14, 0.071, 0.122], sausages: [0.135, 0.1, 0.052], glass: [0.038, 0.038, 0.13], knight: [0.022, 0.019, 0.07],
 };
 const KINDS = Object.keys(ITEM_KINDS) as ItemKind[];
 const shop = new PropShop([]);

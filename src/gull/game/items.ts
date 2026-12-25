@@ -4,7 +4,7 @@
  */
 import { World, add, scale, v3, type V3 } from './world';
 
-export type ItemKind = 'chip' | 'pasty' | 'crust' | 'fishhead' | 'bun' | 'dispatch' | 'document' | 'worm' | 'crab' | 'sandwich' | 'tin' | 'annex' | 'lid' | 'wheel' | 'potato' | 'film' | 'warrant' | 'mackerel' | 'sugar' | 'biscuit' | 'chips' | 'dossier' | 'carbon';
+export type ItemKind = 'chip' | 'pasty' | 'crust' | 'fishhead' | 'bun' | 'dispatch' | 'document' | 'worm' | 'crab' | 'sandwich' | 'tin' | 'annex' | 'lid' | 'wheel' | 'potato' | 'film' | 'warrant' | 'mackerel' | 'sugar' | 'biscuit' | 'chips' | 'dossier' | 'carbon' | 'salmon' | 'loaf' | 'sausages' | 'glass' | 'knight';
 
 /** Taken: gone for good with someone who is not a guard (the courier has his dispatch back). */
 export const ItemState = { Placed: 0, Held: 1, Loose: 2, CarriedByGuard: 3, Delivered: 4, Consumed: 5, Taken: 6 } as const;
@@ -50,6 +50,13 @@ export const ITEM_KINDS: Record<ItemKind, { name: string; food?: number; bonus?:
   dossier: { name: 'File', mission: true, heldScale: 0.5 },
   // (sitting, D174) File 1's second sitting: the courier's own copy of his dispatch.
   carbon: { name: 'Carbon copy', mission: true, heldScale: 0.55 },
+  // (enrich3) What the additions of 1967 have that a gull might want (additions67.ts ADDITION_THINGS): three to eat, and
+  // two that are things (carried, not eaten).
+  salmon: { name: 'Salmon', food: 30, heldScale: 0.85 },
+  loaf: { name: 'Black loaf', food: 20, heldScale: 0.8 },
+  sausages: { name: 'Sausages', food: 25, plural: true, heldScale: 0.85 },
+  glass: { name: 'Glass of kvass', heldScale: 0.9 },
+  knight: { name: 'White knight', heldScale: 1.15 },
 };
 
 export class Item {
@@ -83,6 +90,8 @@ export class Item {
   covered = false;
   /** Out of reach for now (a tin in a pot with its lid down): it cannot be taken until the mission says so. */
   locked = false;
+  /** (enrich3) While it lies where it was first put, the scenery's own model of it is what is drawn (additionsPlay.ts). */
+  inScenery = false;
   /** handoff: m5. Nobody tidies it away when it lies loose (File 5's wheel and film: their home is on a moving ferry). */
   untidied = false;
   /** Where it was taken from, for the HUD ("the clerk's chips"). */

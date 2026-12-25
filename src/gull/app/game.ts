@@ -63,6 +63,7 @@ import { TANK_EARLY } from '../game/garrisonPlay'; // (U-6)
 import moverShapes from '../game/moverShapes.json'; // (movers) read from the drawn models by tools/movers-shapes.ts
 import { Jets } from '../game/jets'; // handoff: (jets)
 import { JetsView } from '../view/jetsView'; // handoff: (jets)
+import { AdditionsView } from '../view/additionsView'; // (enrich3)
 import { GunneryView } from '../view/gunneryView'; // (the lead, O-30) the tank's practice rounds
 import { Helicopters } from '../game/helicopters'; // (helicopters)
 import { HelicoptersView } from '../view/helicoptersView'; // (helicopters)
@@ -445,6 +446,8 @@ export class GullGame {
   /** handoff: (jets) The Air Regiment's low passes, drawn where the game has them; and how many files have been laid (each its own sortie). */
   private jetsView?: JetsView;
   private gunneryView?: GunneryView;
+  /** (enrich3) Smoke from the additions' fires. */
+  private additionsView?: AdditionsView;
   /** (helicopters) The Air Regiment's helicopter on the river, drawn where the game has it. */
   private helisView?: HelicoptersView;
   private samView?: SamView; // (the lead, O-74)
@@ -999,6 +1002,12 @@ export class GullGame {
       // (the lead, O-30) The tank's practice rounds in the air: the flash, the smoke, the chalk.
       this.gunneryView = new GunneryView();
       this.view.game.add(this.gunneryView.group);
+      // (enrich3) What goes up from the field kitchen, the tar boiler, the roller and the watchman's fire.
+      const more = dart.additions;
+      if (more) {
+        this.additionsView = new AdditionsView((id, x, y, z, out) => more.point(id, x, y, z, out));
+        this.view.game.add(this.additionsView.mesh);
+      }
       // (helicopters) And its helicopters (src/gull/game/helicopters.ts): one at a time, standing over the river.
       const helis = new Helicopters();
       world.movers.add(helis);
@@ -2138,6 +2147,11 @@ export class GullGame {
     this.dropRing.visible = false;
     this.dropOnTarget = false;
     this.dropHint = false;
+    if (!m) {
+      // (enrich3) Nothing in play: the additions as they were made, nothing of the last file's taken.
+      this.dart?.additions?.play(undefined, v.camera.position);
+      if (this.additionsView) this.additionsView.mesh.visible = false;
+    }
     if (m) {
       const g = m.gull;
       pose = this.pose(alpha);
@@ -2158,6 +2172,12 @@ export class GullGame {
       this.missionView?.sync(dt, v.camera, alpha, { pos: this.model.billPosition(), yaw: pose.yaw });
       this.jetsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.lightsUp(), dt, m.jets.puffs, m.elapsed, this.settings.reducedMotion, m.world.windSpec); // handoff: (jets); (look3) the wind carries the exhaust
       this.gunneryView?.sync(m.garrison.shots, m.elapsed, (e, n, h, out) => v.toScene(e, n, h, out), this.settings.reducedMotion, m.world.windSpec); // (the lead, O-30)
+      // (enrich3) The additions at the play's own moment: what moves, and what has been taken.
+      const spec = m.world.windSpec;
+      const down = (((spec?.fromDeg ?? 225) + 180) * Math.PI) / 180;
+      const still = this.settings.reducedMotion;
+      this.dart?.additions?.play({ t: m.elapsed, still, away: (id) => m.additions.away(id), takenAt: (id) => m.additions.takenAt(id) }, v.camera.position);
+      this.additionsView?.sync(m.elapsed, still, { e: Math.sin(down) * (spec?.speed ?? 0), n: Math.cos(down) * (spec?.speed ?? 0) }, v.camera.position);
       this.helisView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.lightsUp(), m.elapsed, this.settings.reducedMotion, { level: m.world.waterLevel, over: (e, n) => m.world.surfaceAt(e, n).water }); // (helicopters)
       this.samView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.sam.bursts, m.elapsed, m.world.movers.t, this.settings.reducedMotion, m.world.windSpec); // (the lead, O-74)
       if (this.steamerView) {
