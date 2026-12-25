@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Kit, LandmarkSpec } from '../landmarks';
+import { KIT_FACE, type Kit, type LandmarkSpec } from '../landmarks';
 import { Front } from './front';
 import type { Placed } from './signs';
 import { plainStall, stallGeometry } from './stallGoods';
@@ -378,6 +378,10 @@ export interface MarketBuilt {
  */
 export function buildMarket(kit: Kit, open: Kit, ground: (e: number, n: number) => number, signs: Placed[], stalls: Kit = open): MarketBuilt {
   const fine = open;
+  // Gull Britannia: (houses2; C-13) its walls in the brown local sandstone its list entry gives, laid as rubble, the stacks'
+  // shafts in their brick, the roofs in courses of slate (SLATE, by the kit's own rule): surfaces only, nothing moves.
+  const wasNamed = kit.named;
+  kit.named = open.named = new Map([...[1, 0.95, 0.9, 0.84].map((k): [number, number] => [shade(SANDSTONE, k), KIT_FACE.rubble]), [BRICK, KIT_FACE.brick], [shade(SLATE, 0.8), KIT_FACE.slate]]);
   const g = (u: number, v: number) => ground(...marketAt(u, v));
   const solids = marketSolids(ground);
   const Y = P.yard;
@@ -559,6 +563,7 @@ export function buildMarket(kit: Kit, open: Kit, ground: (e: number, n: number) 
     });
     F.box(kit.thin, u, P.eaves - 1.45 - 0.45, 0.037, 1.98, 0.9, 0.075, 0x1d1f22); // (signs) it hung 12 cm off the wall
   }
+  kit.named = wasNamed;
   const tris = open.pos.length / 9;
   return { ranges: true, gate: true, court: true, open: Math.round(tris) };
 }

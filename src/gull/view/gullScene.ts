@@ -184,7 +184,7 @@ export interface GullSceneEnv {
 }
 
 /** Named in the fixed scenery (src/render/roads.ts, src/render/railway.ts): left out of the water's mirror. */
-const FLAT_ON_THE_GROUND = ['roads', 'sleepers', 'check-rails'] as const;
+const FLAT_ON_THE_GROUND = ['roads', 'sleepers', 'check-rails', 'near-things'] as const; // handoff: (houses2) near-things: a hand's breadth on walls within 45 m, nothing the water could show
 
 export class GullScene {
   readonly renderer: THREE.WebGLRenderer;

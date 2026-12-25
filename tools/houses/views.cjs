@@ -22,6 +22,28 @@ const V = {
   far_300: { cam: [[-120, 200, 300], [-480, 420, 10]] },
   college: { cam: [[-560, 960, 52], [-640, 1000, 42]] },
   custom_houses: { road: [[-335, 118], [-352, 140]] },
+  // The second sitting's (agent houses2): the three fronts, from the pavement where the review stood and square on.
+  castle_walk: { road: [[-352, 392], [-373, 388]] },
+  castle_front: { cam: [[-348.8, 396.6, 5.5], [-362.5, 393.6, 6]] },
+  castle_door: { cam: [[-357.4, 397.4, 4.4], [-362.7, 394.7, 4]] },
+  butter_walk: { road: [[-360, 418], [-392, 411.5]] },
+  butter_front: { cam: [[-378.8, 407.8, 4.2], [-381.7, 418.4, 4.8]] },
+  butter_near: { cam: [[-386.2, 414.2, 3.7], [-388.8, 419.4, 3.1]] },
+  market_walk: { road: [[-474, 379], [-484, 392]] },
+  market_front: { road: [[-481, 379], [-485, 391]] },
+  // Its small real things: from about 6 m, the same from the chase camera's height on the pavement, and from the air.
+  small_door: { cam: [[-620.5, 277.5, 17.8], [-624.4, 281.7, 17.2]] },
+  small_door2: { cam: [[-613.8, 337.5, 3.3], [-615.5, 332, 3.2]] },
+  small_door_walk: { road: [[-612, 275], [-640, 280]] },
+  small_door_air: { air: [[-612, 262], [-628, 284]] },
+  small_rail: { cam: [[-632.5, 356.9, 3.3], [-629.5, 361.8, 2.4]] },
+  small_rail_walk: { road: [[-622, 336], [-633, 366]] },
+  small_yard: { cam: [[-424.1, 560.3, 5.9], [-426.3, 555, 4.4]] },
+  small_soil: { cam: [[-505.1, 457.5, 5.3], [-510.5, 459.2, 6.7]] },
+  small_wash: { cam: [[-416, 566, 14], [-422.5, 557, 4.5]] },
+  small_wash2: { cam: [[-390.8, 306.8, 10.6], [-397.7, 310.4, 9.5]] },
+  shop_glass: { road: [[-438.5, 421], [-446, 427.5]] },
+  market_air: { air: [[-478, 372], [-494, 402]] },
 };
 const EVE = ['foss', 'foss_air', 'victoria', 'victoria_air', 'higher', 'higher_air', 'clarence', 'clarence_air', 'newcomen', 'southtown', 'roofs_low', 'river'];
 for (const k of EVE) V[`${k}_eve`] = { ...V[k], sun: 'eve' };

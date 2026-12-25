@@ -86,6 +86,70 @@ function sash(kit: Kit, F: Front, u: number, sill: number, w: number, h: number,
 }
 
 /**
+ * Gull Britannia: (houses2; C-5) the Royal Castle's ground floor as its list entry has it, over the shop floor its walls are
+ * painted with: stucco; the doorway a little to the right of the middle, a five-panelled door in an eared surround under a
+ * leafy frieze, between two fluted Doric columns that stand under the jetty; two sashes to the left of it and a
+ * triple one to the right, once of twelve panes, their bars taken out. Drawing only, and nothing more than a hand proud of
+ * the wall but the step. Every size is an estimate, and so are the colours (the front is white, its joinery navy).
+ */
+function castleGroundFloor(thin: Kit, F: Front, base: number): void {
+  const L = F.length;
+  const STUCCO_LIGHT = 0xf4f3ee;
+  const du = L * 0.575;
+  // The wall itself, in one coat, from the plinth's head to the string course.
+  F.box(thin, L / 2, base + 0.45, 0.022, L - 0.02, 2.32, 0.04, STUCCO_LIGHT);
+  // Its sashes, one pane to a leaf.
+  for (const u of [L * 0.14, L * 0.355]) sash(thin, F, u, base + 0.98, 1.15, 1.45, 1, 2, { head: 'none', surround: NAVY, sillHex: STUCCO });
+  const tu = L * 0.815;
+  sash(thin, F, tu, base + 0.98, 1.15, 1.45, 1, 2, { head: 'none', surround: NAVY, sillHex: STUCCO });
+  for (const s of [-1, 1]) sash(thin, F, tu + s * 1.02, base + 0.98, 0.5, 1.45, 1, 2, { head: 'none', surround: NAVY, sillHex: STUCCO });
+  // The doorway: the step, the dark of the frame, the door's leaf with its five panels (two, two and one), its furniture.
+  const y = base + 0.5;
+  F.box(thin, du, y - 0.45, 0.17, 1.9, 0.45, 0.34, 0xaaa59a);
+  F.box(thin, du, y, 0.045, 1.12, 2.02, 0.03, 0x15181c);
+  F.box(thin, du, y + 0.01, 0.06, 0.98, 1.95, 0.03, 0x1b2a45);
+  const panel = (u: number, y0: number, w: number, h: number) => {
+    F.box(thin, du + u, y + y0, 0.078, w, h, 0.012, 0x2c3f62);
+    F.box(thin, du + u, y + y0 + 0.035, 0.088, w - 0.07, h - 0.07, 0.012, 0x1b2a45);
+  };
+  for (const s of [-1, 1]) {
+    panel(s * 0.22, 0.14, 0.34, 0.5);
+    panel(s * 0.22, 0.86, 0.34, 0.6);
+  }
+  panel(0, 1.56, 0.78, 0.28);
+  F.box(thin, du, y + 0.71, 0.085, 0.26, 0.07, 0.02, 0xb08d3f);
+  F.box(thin, du + 0.4, y + 0.98, 0.1, 0.06, 0.06, 0.05, 0xb08d3f);
+  // The eared surround: jambs, a head that runs out past them, and its ears.
+  for (const s of [-1, 1]) {
+    F.box(thin, du + s * 0.63, y, 0.075, 0.16, 2.02, 0.07, STUCCO);
+    F.box(thin, du + s * 0.76, y + 1.74, 0.075, 0.12, 0.44, 0.07, STUCCO);
+  }
+  F.box(thin, du, y + 2.02, 0.075, 1.4, 0.16, 0.075, STUCCO);
+  // The leafy frieze over it, a swag of leaves to each side of a boss, under its shelf.
+  F.box(thin, du, y + 2.18, 0.06, 1.7, 0.2, 0.05, 0xe4e1d6);
+  for (let k = -6; k <= 6; k++) {
+    const leaf = new THREE.ConeGeometry(0.05, k ? 0.15 : 0.13, 4, 1).rotateZ(k ? (k < 0 ? 1 : -1) * (1.25 + 0.3 * (k % 2)) : Math.PI);
+    thin.add(leaf, F.m(du + k * 0.12, y + 2.28 + (k % 2 ? 0.02 : -0.02), 0.09), 0xcfcabb);
+  }
+  // The columns: base, a fluted shaft narrowing a little, the Doric cap and its square abacus, under the string course.
+  const foot = y - 0.02;
+  const head = base + 2.75;
+  for (const s of [-1, 1]) {
+    const u = du + s * 1.02;
+    F.box(thin, u, y - 0.45, 0.07, 0.36, 0.45, 0.16, 0xaaa59a);
+    F.box(thin, u, foot, 0.06, 0.34, 0.08, 0.17, STUCCO);
+    const flutes = 14;
+    const shaft = new THREE.CylinderGeometry(0.115, 0.135, head - foot - 0.28, flutes * 2, 1, true);
+    const p = shaft.getAttribute('position');
+    // Every other edge drawn in: the flutes.
+    for (let j = 0; j < p.count; j++) if (Math.round((Math.atan2(p.getX(j), p.getZ(j)) / Math.PI) * flutes) % 2) p.setXYZ(j, p.getX(j) * 0.87, p.getY(j), p.getZ(j) * 0.87);
+    thin.add(shaft.translate(0, (head - foot - 0.28) / 2 + 0.08, 0), F.m(u, foot, 0.02), STUCCO_LIGHT);
+    thin.add(new THREE.CylinderGeometry(0.17, 0.12, 0.09, 14, 1), F.m(u, head - 0.155, 0.02), STUCCO);
+    F.box(thin, u, head - 0.11, 0.05, 0.38, 0.11, 0.2, STUCCO);
+  }
+}
+
+/**
  * The Royal Castle Hotel (BLB 1218065): two large curving bays on the first floor (late 18th century), the
  * machicolation under the castellated parapet (1840), flagstaffs on the end turrets. `base` and `top` as in its look
  * (the parapet stands at top − 2.9 m).
@@ -107,6 +171,7 @@ export function royalCastleDetails(kit: Kit, base: number, top: number, ring: [n
   // A string course in the band where the name is, and a dark plinth band to the ground floor.
   F.box(kit, F.length / 2, base + 2.75, 0.03, F.length, 0.16, 0.1, STUCCO);
   F.box(kit, F.length / 2, base, 0.02, F.length, 0.5, 0.06, NAVY);
+  castleGroundFloor(kit.thin, F, base);
   // Flagstaffs on the turrets (white poles, a gilt truck), as the 1840 turrets were built "for flagpoles".
   for (const u of [0.6, F.length - 0.6]) {
     const [e, n] = F.en(u, -0.4);

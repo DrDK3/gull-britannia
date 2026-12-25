@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Kit } from '../landmarks';
+import { KIT_FACE, Kit } from '../landmarks';
 import { Front, prismOf } from './front';
 import type { Placed } from './signs';
 
@@ -60,13 +60,8 @@ const C = {
   shop: 0x2e4b3c,
 };
 
-/**
- * Builds the row into `kit`. `rings` are the four footprints (counter-clockwise), west to east; `signs` receives the
- * museum's board.
- */
-export function buildButterwalk(kit: Kit, rings: readonly (readonly [number, number])[][], signs: Placed[]): void {
-  const B = BUTTERWALK;
-  const F = new Front(B.a, B.b);
+/** Each house's span along the front, west to east, the next one starting where the last ends. */
+function walkSpans(F: Front, rings: readonly (readonly [number, number])[][]): [number, number][] {
   // Each plot's span along the front: from the projections of its footprint's front corners.
   const spans = rings.map((r) => {
     const us = r.map(([e, n]) => F.uv(e, n)).filter(([, v]) => v > -3).map(([u]) => u);
@@ -80,6 +75,135 @@ export function buildButterwalk(kit: Kit, rings: readonly (readonly [number, num
   }
   spans[0]![0] = 0;
   spans[spans.length - 1]![1] = F.length;
+  return spans;
+}
+
+/** How near the camera the Butterwalk's own shopfronts are drawn (m): from further off the plain ones do. */
+const WALK_SHOPS_M = 70;
+
+/**
+ * Gull Britannia: (houses2; C-10) the four shops' fronts at the back of the walk, for the scene to hang with the houses'
+ * other near things (src/render/dart.ts): drawing only, and drawn only from within WALK_SHOPS_M.
+ */
+export function buildWalkShops(rings: readonly (readonly [number, number])[][]): THREE.LOD {
+  const F = new Front(BUTTERWALK.a, BUTTERWALK.b);
+  const kit = new Kit();
+  walkSpans(F, rings).forEach(([u0, u1], i) => walkShop(kit, F, u0, u1, i));
+  const mesh = kit.mesh('near-walk-shops');
+  mesh.castShadow = false;
+  const at = new THREE.LOD();
+  at.name = 'near-things';
+  const [e, n] = F.en(F.length / 2, -BUTTERWALK.walk);
+  at.position.set(e, BUTTERWALK.base, -n);
+  mesh.position.copy(at.position).negate();
+  at.addLevel(mesh, 0);
+  at.addLevel(new THREE.Object3D(), WALK_SHOPS_M);
+  return at;
+}
+
+/** Gull Britannia: (houses2) the four shops' paint, joinery and what they sell (A: no source names them for June 1967). */
+const WALK_SHOPS: readonly { paint: number; trim: number; goods: 'books' | 'tins' | 'china' | 'wool'; board: number }[] = [
+  { paint: 0x27402f, trim: 0xd9cfae, goods: 'tins', board: 0xb9a27a },
+  { paint: 0x5a2329, trim: 0xe4dcc4, goods: 'books', board: 0x6f5a40 },
+  { paint: 0x22324a, trim: 0xe9e4d4, goods: 'china', board: 0xd8d2c2 },
+  { paint: 0x4a3a26, trim: 0xcbb98f, goods: 'wool', board: 0xcfc4a8 },
+];
+
+/**
+ * Gull Britannia: (houses2; C-10) a shop's own front at the back of the walk, over the plain one that is baked: a panelled
+ * stall board, a shallow window with its floor, shelves and goods, its glazing bars and top lights, a glazed door with its
+ * step and letter plate, pilasters, and a fascia under the jetty with its moulding (no lettering: whose shop is not known).
+ * Drawing only, 0.26 m deep at the most, inside a walk 2.6 m deep.
+ */
+function walkShop(thin: Kit, F: Front, u0: number, u1: number, i: number): void {
+  const S = WALK_SHOPS[i % WALK_SHOPS.length]!;
+  const y = BUTTERWALK.base + 0.05;
+  const v = -BUTTERWALK.walk + 0.1;
+  const w = u1 - u0;
+  const door = (u0 + u1) / 2 + w * 0.33;
+  const a = u0 + 0.22;
+  const b = door - 0.72;
+  const mid = (a + b) / 2;
+  // A box against the back wall, drawn by the faces that can be seen: its front, and its (s)ides, (t)op and (u)nderside if asked.
+  const box = (u: number, y0: number, v0: number, ww: number, h: number, d: number, hex: number, faces = '') => {
+    const [x, z] = [ww / 2, d];
+    const q: number[][] = [[-x, 0, z, x, 0, z, x, h, z, -x, h, z]];
+    if (faces.includes('s')) q.push([x, 0, z, x, 0, 0, x, h, 0, x, h, z], [-x, 0, 0, -x, 0, z, -x, h, z, -x, h, 0]);
+    if (faces.includes('t')) q.push([-x, h, z, x, h, z, x, h, 0, -x, h, 0]);
+    if (faces.includes('u')) q.push([-x, 0, 0, x, 0, 0, x, 0, z, -x, 0, z]);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(q.flatMap((c) => [0, 1, 2, 0, 2, 3].flatMap((k) => c.slice(k * 3, k * 3 + 3))), 3));
+    thin.add(g, F.m(u, y0, v0), hex);
+  };
+  // The back of the window, dim, and its floor in paper; the stall board under it in three panels.
+  box(mid, y + 0.5, v, b - a, 1.75, 0.01, 0x2b2723);
+  box(mid, y, v, b - a, 0.55, 0.22, S.paint, 't');
+  for (let k = 0; k < 3; k++) box(a + ((b - a) * (k + 0.5)) / 3, y + 0.12, v + 0.22, (b - a) / 3 - 0.2, 0.3, 0.015, S.trim);
+  box(mid, y + 0.55, v, b - a, 0.02, 0.2, S.board, 't');
+  // The goods: two shelves and the floor, each with its row, no two spaced alike.
+  let q = 1967 + i * 71;
+  const r = () => ((q = (q * 16807) % 2147483647) % 1000) / 1000;
+  const TONE = { books: [0x7b2d26, 0x2c4a3e, 0x34466b, 0xb28a3c, 0x4b3a2e, 0x8d8369], tins: [0xb33a2a, 0xd2a43a, 0x2f6a58, 0xe3dcc6, 0x3b5d8a, 0xc9762c], china: [0xe9e6dc, 0xb8cbd6, 0x4b6d94, 0xd9c79c, 0xe2e0d8, 0x8fa88c], wool: [0xa24a57, 0x4f7a6b, 0xd3b35a, 0x6b6f9a, 0xe0d5c0, 0x93583c] }[S.goods];
+  for (let s = 0; s < 3; s++) {
+    const y0 = y + 0.57 + s * 0.44;
+    if (s) box(mid, y0 - 0.02, v + 0.01, b - a - 0.04, 0.02, 0.13, 0x6f5a40, 't');
+    let u = a + 0.12 + 0.1 * r();
+    while (u < b - 0.16) {
+      const hex = TONE[Math.floor(r() * TONE.length)]!;
+      if (S.goods === 'books') {
+        const n = 0.16 + 0.22 * r();
+        box(u + n / 2, y0, v + 0.03, n, 0.2 + 0.07 * r(), 0.1, hex, 't');
+        u += n + (r() < 0.3 ? 0.14 : 0.012);
+      } else if (S.goods === 'china') {
+        const n = 0.12 + 0.1 * r();
+        const plate = r() < 0.45;
+        thin.add(plate ? new THREE.CircleGeometry(n * 0.8, 10).rotateX(-0.15).translate(0, n * 0.8, 0) : new THREE.CylinderGeometry(n * 0.42, n * 0.3, n * 1.2, 6, 1, true).translate(0, n * 0.6, 0), F.m(u + n / 2, y0, v + 0.09), hex);
+        u += n * (plate ? 1.6 : 0.9) + 0.09;
+      } else {
+        const n = S.goods === 'tins' ? 0.1 : 0.17;
+        const up = s === 0 && r() < 0.5 ? 3 : 1 + Math.floor(2 * r());
+        for (let k = 0; k < up; k++) box(u + n / 2, y0 + k * n * 1.15, v + 0.04, n, n * 1.08, 0.1, k % 2 && S.goods === 'wool' ? S.board : hex, k === up - 1 ? 't' : '');
+        u += n + 0.03 + 0.05 * r();
+      }
+    }
+  }
+  // The joinery before it: cill, bars, transom with its top lights, the head.
+  box(mid, y + 0.5, v + 0.16, b - a + 0.1, 0.07, 0.1, S.paint, 't');
+  const lights = Math.max(2, Math.round((b - a) / 1.15));
+  for (let k = 0; k <= lights; k++) box(a + ((b - a) * k) / lights, y + 0.55, v + 0.17, k % lights ? 0.05 : 0.09, 1.7, 0.06, S.paint, 's');
+  box(mid, y + 1.86, v + 0.17, b - a, 0.05, 0.06, S.paint, 'u');
+  for (let k = 0; k < lights * 3; k++) if (k % 3) box(a + ((b - a) * k) / (lights * 3), y + 1.9, v + 0.18, 0.025, 0.32, 0.03, S.paint);
+  // The door: its frame, stiles, a tall light with a net half way up, a kicking plate, a letter plate and a knob, a step.
+  box(door, y, v, 1.12, 2.24, 0.03, S.paint);
+  box(door, y + 0.06, v + 0.03, 0.9, 2.02, 0.03, S.trim);
+  box(door, y + 0.78, v + 0.06, 0.62, 1.14, 0.006, 0x26303a);
+  box(door, y + 0.78, v + 0.066, 0.62, 0.5, 0.004, 0xb9b6aa);
+  box(door, y + 0.14, v + 0.06, 0.7, 0.4, 0.01, S.paint);
+  box(door, y + 0.64, v + 0.06, 0.24, 0.05, 0.015, 0xa8843c);
+  box(door - 0.37, y + 1.0, v + 0.06, 0.05, 0.05, 0.05, 0xa8843c);
+  box(door, y - 0.02, v, 1.15, 0.07, 0.3, 0x8f8b84, 'ts');
+  // The pilasters, the fascia between them under the ceiling, its cornice.
+  for (const u of [u0 + 0.1, door - 0.64, u1 - 0.1]) {
+    box(u, y, v, 0.17, 2.3, 0.24, S.paint, 's');
+    box(u, y, v + 0.01, 0.22, 0.24, 0.26, S.paint, 'st');
+    box(u, y + 1.0, v + 0.24, 0.09, 1.05, 0.012, S.trim);
+  }
+  box((u0 + u1) / 2, y + 2.22, v, w - 0.04, 0.4, 0.22, S.paint, 'u');
+  box((u0 + u1) / 2, y + 2.3, v + 0.22, w - 0.4, 0.24, 0.008, S.trim);
+  box((u0 + u1) / 2, y + 2.6, v, w - 0.04, 0.07, 0.27, S.trim, 'u');
+}
+
+/**
+ * Builds the row into `kit`. `rings` are the four footprints (counter-clockwise), west to east; `signs` receives the
+ * museum's board.
+ */
+export function buildButterwalk(kit: Kit, rings: readonly (readonly [number, number])[][], signs: Placed[]): void {
+  const B = BUTTERWALK;
+  const F = new Front(B.a, B.b);
+  // Gull Britannia: (houses2) its side walls and stacks in rubble (its list entry's "stone rubble"), by colour; its slates by the kit's own rule.
+  const wasNamed = kit.named;
+  kit.named = new Map([[C.rubble, KIT_FACE.rubble], [C.stack, KIT_FACE.rubble]]);
+  const spans = walkSpans(F, rings);
 
   // The body of each house: stone walls from the first floor up to the eaves, on its own footprint; the ground floor
   // behind the walk.
@@ -207,4 +331,5 @@ export function buildButterwalk(kit: Kit, rings: readonly (readonly [number, num
     m: F.m(mu, B.walkTop - 0.3, 0.2),
     twoSided: true,
   });
+  kit.named = wasNamed;
 }
