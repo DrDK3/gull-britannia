@@ -31,11 +31,13 @@ const { check, finish } = tally();
     for (const [what, done, found] of [
       ['a fresh profile', [], []],
       ['a file found', [], ['m8']],
-      ['the campaign complete and a file found', ALL, ['m8']],
+      ['the campaign complete, graded, and a file found', ALL, ['m8']],
     ]) {
       await page.evaluate(([d, f]) => {
         const g = window.__gull.game;
-        g.publish({ saved: { ...g.state.saved, done: d, found: f } });
+        // (sitting2) Graded, in both sittings: a grade takes room.
+        const graded = Object.fromEntries(d.map((id) => [id, { grade: 'A+', total: 1234 }]));
+        g.publish({ saved: { ...g.state.saved, done: d, found: f, best: graded, second: graded } });
       }, [done, found]);
       await waitFor(page, (n) => document.querySelectorAll('.gb-menu-found > button').length === n, found.length, 20000);
       await drawn(page, 1);

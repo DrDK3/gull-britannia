@@ -527,6 +527,19 @@ body,
     padding-bottom: 4px;
   }
 
+  /*
+   * handoff: (sitting2) With all four second sittings listed, a closed file's hook goes to the screen reader alone, as on
+   * 600 lines: at 1280×720 with every file graded the seventh ended 44 px under the card's foot.
+   */
+  .gb-menu-files:has(> .gb-again ~ .gb-again ~ .gb-again ~ .gb-again) > button:has(+ .gb-again):not([data-next]) > .gb-fine {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   /* "The campaign is complete" under the lesser buttons, where there is room, not above the files, where there is none. */
   .gb-menu-cols > .gb-complete {
     grid-column: 2;
