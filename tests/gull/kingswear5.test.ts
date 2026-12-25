@@ -82,8 +82,9 @@ describe('Kingswear 1967: the seven flat-topped houses (D44)', () => {
     // (And Dartmouth's two listed blocks: the Sail Loft with Broadstone House, the Floating Bridge Inn; and the College,
     // which tests/gull/college.test.ts holds.)
     // handoff: (sandquay-o49) and the two outlines on the bank west of Sandquay Road (SANDQUAY_BLOCKS: tests/gull/sandquay67.test.ts).
+    // handoff: (fronts, R-1) and York House with No. 1 the Quay (src/render/landmarks67/embankmentPlan.ts).
     // handoff: (kingswear7, O-83) and the two old houses beside the Yacht Club's slip (tests/gull/kingswear7.test.ts).
-    expect(n).toBe(KINGSWEAR_HOUSES.length + KINGSWEAR_OLD_HOUSES.length + TOWN_BLOCKS.length + SANDQUAY_BLOCKS.length + 1);
+    expect(n).toBe(KINGSWEAR_HOUSES.length + KINGSWEAR_OLD_HOUSES.length + TOWN_BLOCKS.length + SANDQUAY_BLOCKS.length + 2);
   });
 
   it('gives each part a counter-clockwise rectangle about its line', () => {

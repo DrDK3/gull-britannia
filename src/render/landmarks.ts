@@ -15,7 +15,9 @@ import { PETROX_EAVES, PETROX_FLOOR } from './layout67/petroxYard'; // Gull Brit
 import { guildhallGables } from './landmarks67/guildhall'; // Gull Britannia: (landmarks3)
 import { churchDetails, multiGable, multiGableWindows, stairTurret, towerButtresses, towerFlag, towerWest, weathervane, type ChurchOpts } from './landmarks67/churches';
 import { Front } from './landmarks67/front'; // Gull Britannia: (kingswear7)
+import { ROW, YORK_HOUSE } from './landmarks67/embankmentPlan'; // Gull Britannia: (fronts)
 import { closeBayFace, cottageHospitalFront } from './landmarks67/fronts';
+import { fourEmbankmentFront, oneTheQuayFront, raleighFront, threeEmbankmentFront, twoEmbankmentFront, yorkHouseFront } from './landmarks67/embankment'; // Gull Britannia: (fronts)
 import { DRESS, DRESS_GLSL, DRESS_PARS, DRESSED, KIT_NIGHT, isPane, paneColour, panelColour } from './landmarks67/surfaces'; // Gull Britannia: (fronts)
 
 /**
@@ -397,61 +399,56 @@ export const LANDMARKS: LandmarkSpec[] = [
   },
   // ---- The South Embankment and the Boatfloat, Dartmouth (the owner's photographs of 12 Nov 2026, docs/SOURCES.md
   // V8–V12). Which footprints these are is judged from their order along the Embankment in the photographs (E).
+  // Gull Britannia: (fronts, R-1 to R-4) the row by its list entries, each house its own (landmarks67/embankment.ts): York
+  // House had three equal gables and No. 2 a gable where their entries have two and a flat roof, and Nos 3 to 5 were one
+  // pink front three times. Which outline is which house is their order along the Embankment (E); paint is D340.
   {
     id: 'york-house',
-    at: [-304, 348],
-    walls: 0xf1efe9,
+    at: YORK_HOUSE.at,
+    walls: 0x857c6f,
     roof: SLATE,
     win: WIN.timberDark,
     shape: 'g',
-    heights: { base: 2.6, eaves: 2.6 + 11.4, top: 2.6 + 11.4 + 3.4 },
-    extras: (base, top, ring) => {
-      const eaves = top - 3.4;
-      const [na, nb] = facingDir(ring, 0);
-      const [ea, eb] = facingDir(ring, 90);
-      const floors = [base + 2.85, base + 5.65];
-      return [
-        { kind: 'gables', a: na, b: nb, count: 3, eavesM: eaves - 0.1, rise: 3.2, depth: 3.7, wall: 0xf1efe9, roof: SLATE, board: 0x161616, timber: 0x161616 },
-        { kind: 'balconies', a: na, b: nb, floorsM: floors, depth: 0.9, rail: 0xf2f1ec },
-        { kind: 'balconies', a: ea, b: eb, floorsM: floors, depth: 0.9, rail: 0xf2f1ec },
-        { kind: 'stack', at: [-310.2, 347.4], w: 1.0, d: 1.6, bearingDeg: 90, fromM: top - 1.5, toM: top + 1.8, colour: 0x9a4d3c },
-        { kind: 'stack', at: [-299.2, 347.6], w: 1.0, d: 1.6, bearingDeg: 90, fromM: top - 1.5, toM: top + 1.8, colour: 0x9a4d3c },
-      ];
-    },
-    source: "York House, South Embankment, Dartmouth, facing the Boatfloat: a half-timbered Victorian building of four storeys (probably 1893, by E. H. Back, the borough surveyor), timber-framed show fronts, gables with diagonal bracing and bargeboards with finials (Historic England list entry 1197512 and the Wrenn report, as quoted in search results, docs/SOURCES.md V13). As the owner's photographs of 12 Nov 2026 show it: black timbers on white, three gables to the Boatfloat, white balconies on the upper floors, tall brick stacks, shops below. That this footprint is York House is judged from the photographs (E); heights, the gables' size and the timbers' spacing E.",
+    heights: { base: 2.6, eaves: ROW.york.eaves, top: ROW.york.top, datum: ROW.york.datum, storeys: 4 },
+    extras: (_b, _t, ring) => [{ kind: 'kit', build: (kit) => yorkHouseFront(kit, ring, ROW.york) }],
+    source: "York House, South Embankment, Dartmouth (list entry 1197512; dated 1893): four storeys and four windows to the Boat Float, the outer two in bays coming forward under gables, narrow panels hung with grey and purple slates, balconies on brackets; its gable end to the river, with the house's door in brick and stone; limestone rubble at the back; tall brick stacks. That this footprint is York House is judged from the owner's photographs of 12 Nov 2026 (E); every size E.",
+  },
+  {
+    id: 'one-the-quay',
+    at: [-311.3, 347.4],
+    walls: 0x857c6f,
+    roof: 0x6b6f73,
+    win: WIN.none,
+    shape: 'f',
+    heights: { base: 2.6, eaves: ROW.one.eaves, top: ROW.one.top },
+    extras: (_b, _t, ring) => [{ kind: 'kit', build: (kit) => oneTheQuayFront(kit, ring, ROW.one) }],
+    source: "No. 1 the Quay, Dartmouth (list entry 1197585): the west end of York House, three storeys and one bay: red brick and a stone doorway below, two jettied storeys of slate panels, a slated parapet before a flat roof. Its width in York House's outline and every size E.",
   },
   {
     id: 'south-embankment-yellow',
     at: [-304, 339],
-    walls: 0xe9cf6a,
-    roof: SLATE,
-    win: WIN.sash,
-    heights: { base: 2.5, eaves: 10.9, top: 13.9 },
-    extras: (base, top, ring) => {
-      const [ea, eb] = facingDir(ring, 90);
-      return [
-        { kind: 'gables', a: ea, b: eb, count: 1, eavesM: top - 3.1, rise: 3.0, depth: 8, wall: 0xe9cf6a, roof: SLATE, board: 0xf2f1ec },
-        { kind: 'balconies', a: ea, b: eb, floorsM: [base + 2.85, base + 5.65], depth: 0.9, rail: 0x1b1d20 },
-      ];
-    },
-    source: "On the South Embankment next to York House: a yellow front with black balconies across the first and second floors and a gable to the river (the owner's photographs of 12 Nov 2026). OSM names the footprint The Angel; which building it is, its heights and colours are judged from the photographs (E).",
+    walls: 0xdccb8e,
+    roof: 0x6b6f73,
+    win: WIN.timberLight,
+    shape: 'f',
+    heights: { base: 2.5, eaves: ROW.two.eaves, top: ROW.two.top, datum: ROW.two.datum, storeys: 3 },
+    extras: (_b, _t, ring) => [{ kind: 'kit', build: (kit) => twoEmbankmentFront(kit, ring, ROW.two, 0xdccb8e) }],
+    source: "No. 2 South Embankment, beside York House (list entry 1197574): three storeys under a flat roof and a moulded cornice, a shop below, bays through the first floor's balcony amid pargetting, a balcony of four bays over them, panels of grey and purple slate. The yellow is today's (the owner's photographs of 12 Nov 2026), kept on the plaster alone and paler (D340); sizes E.",
   },
-  ...([[-302, 331], [-302, 325], [-302, 318]] as [number, number][]).map(
-    (at, i): LandmarkSpec => ({
+  ...([
+    [[-302, 331], ROW.three, WIN.timberLight, (kit: Kit, ring: [number, number][]) => threeEmbankmentFront(kit, ring, ROW.three, 0xd9aeb0), "No. 3, which has no list entry: the gable, the pale timbers and the balconies of the owner's photographs of 12 Nov 2026 on its plaster (E)."],
+    [[-302, 325], ROW.four, WIN.none, (kit: Kit, ring: [number, number][]) => fourEmbankmentFront(kit, ring, ROW.four), 'No. 4 (list entry 1297054): a room wide and four storeys under one gable with a crested ridge; painted brick and Bath stone below, a wide low-arched opening and French windows behind two full balconies, casements in the gable; sizes and colours E.'],
+    [[-302, 318], ROW.five, WIN.none, (kit: Kit, ring: [number, number][]) => raleighFront(kit, ring, ROW.five, 0xd9aeb0), 'No. 5, the Raleigh Hotel of 1888 to 1889 (list entry 1197575): three storeys and attics, two canted bays with square bays over them into two gables, pargetting, a painted brick ground floor with a stone doorway at each end, the left side in slate, a star-shaped brick stack; sizes and the pink E (D340).'],
+  ] as const).map(
+    ([at, lv, win, build, source], i): LandmarkSpec => ({
       id: `south-embankment-pink-${i + 1}`,
-      at,
-      walls: 0xe9a9b4,
+      at: [at[0], at[1]],
+      walls: 0xd9aeb0,
       roof: SLATE,
-      win: WIN.timberLight,
-      heights: { base: 2.5, eaves: 12.0, top: 15.4 },
-      extras: (base, top, ring) => {
-        const [ea, eb] = facingDir(ring, 90);
-        return [
-          { kind: 'gables', a: ea, b: eb, count: 1, eavesM: top - 3.5, rise: 3.4, depth: 6, wall: 0xe9a9b4, roof: SLATE, board: 0xf4f3ee, timber: 0xf4f3ee },
-          { kind: 'balconies', a: ea, b: eb, floorsM: [base + 2.85, base + 5.65], depth: 0.9, rail: 0xf4f3ee },
-        ];
-      },
-      source: "The pink terrace on the South Embankment, between the yellow front and the Lower Ferry: white mock timbering on pink, three gables to the river with white bargeboards and finials, white balconies on the first and second floors, shops below (the owner's photographs of 12 Nov 2026). Taken as the three footprints OSM names the Yorkshire Building Society, The Seahorse and The Raleigh Court, one gable each (E); heights and colours E.",
+      win,
+      heights: { base: 2.5, eaves: lv.eaves, top: lv.top, ...(win === WIN.none ? {} : { datum: lv.datum, storeys: 3 }) },
+      extras: (_b, _t, ring) => [{ kind: 'kit', build: (kit) => build(kit, ring) }],
+      source,
     }),
   ),
   {

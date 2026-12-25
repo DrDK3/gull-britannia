@@ -1,18 +1,22 @@
 /**
  * The landmarks' fronts (agent fronts): the near level about the camera (src/render/landmarks67/close.ts), the surfaces
- * a colour names (surfaces.ts) and the building record's small landmarks
+ * a colour names (surfaces.ts), the South Embankment's row (embankmentPlan.ts) and the building record's small landmarks
  * (record.ts), on the real town.
  */
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { DartScene } from '../../src/render/dart';
-import { Kit } from '../../src/render/landmarks';
+import { Kit, insideRing, landmarkFor } from '../../src/render/landmarks';
 import { CLOSE, CloseLevel } from '../../src/render/landmarks67/close';
+import { YORK_HOUSE } from '../../src/render/landmarks67/embankmentPlan';
 import { BARNABAS_WALL, CONDUITS } from '../../src/render/landmarks67/record';
 import { DRESS, DRESSED } from '../../src/render/landmarks67/surfaces';
+import { kingswearParts } from '../../src/render/layout67/plan';
 import { buildTown } from '../fabric/facadeAudit';
+import { realTownData } from '../fabric/realData';
 import { street } from './moverPlans';
 
+const t = realTownData();
 /** The town as the game builds it, and the near kit its builders were given (the scene drops it once it is cut up). */
 const near = (() => {
   let kept: Kit | undefined;
@@ -68,6 +72,22 @@ describe('the surfaces', () => {
     const plain = new Kit();
     plain.add(new THREE.PlaneGeometry(1.2, 1.8), new THREE.Matrix4(), 0x1d2731);
     expect(plain.face.every((f) => f === 0)).toBe(true);
+  });
+});
+
+describe('the South Embankment by its entries', () => {
+  it("draws York House's outline as York House and No. 1 the Quay, and keeps to that outline", () => {
+    const b = t.features.buildings.find((x) => x.k === YORK_HOUSE.k)!;
+    const parts = kingswearParts(b as never)!;
+    expect(parts).toHaveLength(2);
+    expect(parts.map((p) => landmarkFor(p.r as [number, number][])?.id)).toEqual(['york-house', 'one-the-quay']);
+    const area = (r: readonly (readonly [number, number])[]) => Math.abs(r.reduce((a, p, i) => a + p[0] * r[(i + 1) % r.length]![1] - r[(i + 1) % r.length]![0] * p[1], 0)) / 2;
+    expect(Math.abs(parts.reduce((a, p) => a + area(p.r), 0) / area(b.r as [number, number][]) - 1)).toBeLessThan(0.06);
+  });
+
+  it('gives each house of the row its own front', () => {
+    const ids = [[-304, 339], [-302, 331], [-302, 325], [-302, 318]].map(([e, n]) => landmarkFor(t.features.buildings.find((x) => insideRing(x.r as [number, number][], e!, n!))!.r as [number, number][])?.id);
+    expect(new Set(ids).size).toBe(4);
   });
 });
 
