@@ -5,7 +5,9 @@ import { BAY, STOREY, hash01 } from './streetFit';
 import { BAYS_GLSL } from './bays';
 import { GOODS_ALT, GOODS_COLS, GOODS_EXTRA, GOODS_ROWS, goodsAtlas } from './goods';
 import { TRADE_LIST } from './shops';
-import { ROOF_GLSL, ROOF_PARS_GLSL } from './roofs'; // Gull Britannia: (houses)
+import { DEPTH, DEPTH_PARS_GLSL, FRAME_GLSL, MIRROR_GLSL, SUN_GLSL } from './depth'; // Gull Britannia: (houses)
+import { ROOF_GLSL, ROOF_PARS_GLSL } from './roofs';
+import { LARDER, PEAK, PLAN_GLSL } from './wallPlan';
 
 /**
  * The town's buildings as Dartmouth and Kingswear looked in June 1967 (docs/1967/fabric.md): the finishes (painted
@@ -20,10 +22,11 @@ import { ROOF_GLSL, ROOF_PARS_GLSL } from './roofs'; // Gull Britannia: (houses)
  *   aWall   (u along the wall's run m (src/render/fabric/bays.ts), height above the datum in storey units·2.8, wall top
  *            likewise, style + seed/100)
  *   aGround (ground the wall faces rel. datum, its slope along the wall, door bits: bit bay + 1)
- *   aFace   (finish, flags, the run's length m, trade: 0 none, else the fascia's word + 1)
+ *   aFace   (finish, flags, the run's length m, trade: 0 none, else the fascia's word + 1; Gull Britannia: (houses) below
+ *            0, −the plan of the wall's stairs' windows, larder, pipes and gable: wallPlan.ts)
  * The windows are set out on whole bays fitted to each run (bays.ts): no window is cut by a corner.
- * Gull Britannia: (houses) a roof carries its covering and its ends in the same attributes (roofs.ts), with aWall.z and
- * aWall.w zero; other faces carry zeros.
+ * Gull Britannia: (houses) what is set back or stands out and its shade: depth.ts. Roofs carry their covering and their ends
+ * in the same attributes (roofs.ts), with aWall.z and aWall.w zero.
  */
 
 /** Wall finishes (aFace.x). */
@@ -283,6 +286,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
         float keep(float u) { return 1.0 - smoothstep(0.25, 0.55, fwidth(u)); }
         ${rubbleGlsl('bHash', 'bNoise')}
         ${BUMP_GLSL}
+        ${DEPTH_PARS_GLSL}
         ${ROOF_PARS_GLSL}
         ${BAYS_GLSL}
         ${GOODS_GLSL}`,
@@ -307,12 +311,18 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
             bool rub = fin > 1.5 && fin < 2.5 || fin > 6.5;
             bool rough = fin > 0.5 && fin < 1.5;
             vec2 bf = rub ? vec2(2.6, 11.0) : rough ? vec2(19.0, 41.0) : vec2(7.0, 23.0);
-            bumpH = bNoise(vWall.xy * bf.x) * 0.7 + bNoise(vWall.xy * bf.y) * 0.35;
             bumpK = rub ? vec3(1.2, 15.0, 120.0) : rough ? vec3(0.9, 10.0, 90.0) : vec3(0.5, 15.0, 140.0);
+            // Gull Britannia: (houses) worked only where it is felt; and glass has none of the wall's grain.
+            bumpK.x *= 1.0 - facGloss;
+            if (length(vViewPosition) < bumpK.z) bumpH = bNoise(vWall.xy * bf.x) * 0.7 + bNoise(vWall.xy * bf.y) * 0.35;
           }
           vec2 bumpD = vec2(dFdx(bumpH), dFdy(bumpH));
           float bumpS = bumpK.x * bumpFade(bumpK.y, bumpK.z);
           if (bumpS > 0.0) normal = bumpTilt(-vViewPosition, normal, bumpD * bumpS, faceDirection);
+#ifndef FAB_LOW
+          // Old glass: no two panes hang quite alike.
+          normal = normalize(normal + vec3(facTilt, 0.0) * facGloss);
+#endif
         }
 `,
       )
@@ -352,6 +362,11 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
           float wy = max(fwidth(storeyY), 1e-4);
           float wx = max(fwidth(vWall.x), 1e-4);
           float farY = smoothstep(0.03, 0.09, wy);
+          bool gableWall = hasBit(flags, ${FLAG.gable.toFixed(1)});
+          ${FRAME_GLSL}
+          ${PLAN_GLSL}
+          // How far this wall looks north (0 to 1): what the sun never dries is green.
+          float northW = smoothstep(-0.2, 0.75, -wN.z);
           // ---------------------------------------------------------------- the wall's finish
           vec3 base = diffuseColor.rgb;
           if (fin > 1.5 && fin < 2.5) {
@@ -366,8 +381,8 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
             float tone = mix(0.5, bHash(c.yz + seed), keep(storeyY / 0.14) * keep(rp.x / 0.34));
             // Broad weathering over several stones carries more of the variation than any one stone does.
             float broad = bNoise(vec2(vWall.x, storeyY) * 0.7 + seed);
-            vec3 stone = base * (0.9 + 0.12 * tone + 0.1 * (broad - 0.5)) * mix(vec3(1.0), vec3(1.04, 1.0, 0.94), step(0.8, bHash(c.zy)));
-            diffuseColor.rgb = mix(stone, base * 1.14, c.x * 0.45);
+            vec3 stone = base * (0.88 + 0.16 * tone + 0.2 * (broad - 0.5)) * mix(vec3(1.0), vec3(1.04, 1.0, 0.94), step(0.8, bHash(c.zy)));
+            diffuseColor.rgb = mix(stone, base * 1.16, c.x * 0.5);
           } else if (fin > 6.5) {
             float masonH;
             diffuseColor.rgb = rubbleWall(vec2(vWall.x + seed * 3.7, storeyY), vec2(wx, wy), base, masonH);
@@ -383,7 +398,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
           } else if (fin > 3.5 && fin < 4.5) {
             // Flemish bond brick, 0.225 by 0.075 m with lighter joints.
             vec3 c = courses(vec2(vWall.x, storeyY), 0.225, 0.075, 0.13);
-            diffuseColor.rgb = mix(base * (0.85 + 0.3 * mix(0.5, bHash(c.yz), keep(storeyY / 0.075) * keep(vWall.x / 0.225))), vec3(0.42, 0.4, 0.36), c.x * 0.6);
+            diffuseColor.rgb = mix(base * (0.85 + 0.3 * mix(0.5, bHash(c.yz), keep(storeyY / 0.075) * keep(vWall.x / 0.225))), vec3(0.42, 0.4, 0.36), c.x * 0.6) * (0.9 + 0.2 * bNoise(vec2(vWall.x, storeyY) * vec2(0.5, 1.6) + seed));
           } else if (fin > 0.5 && fin < 1.5) {
             // Roughcast: speckled. Gull Britannia: (surfaces) faded to its mean by the pixel's footprint, not by range
             // (the 33 mm speckle crawled from 10 m; at night it read as tan dots under the lamps).
@@ -393,6 +408,24 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
           } else {
             // Painted render and stucco: brush and patch variation.
             diffuseColor.rgb = base * (0.95 + 0.08 * bNoise(vec2(vWall.x, storeyY) * 1.3));
+          }
+          // Gull Britannia: (houses) no two neighbours were painted from one tin in one year: a shade lighter or darker, a
+          // shade warmer or cooler, about the palette's own colour.
+          float coat = fract(seed * 0.6180) - 0.5;
+          if (wstyle > 0.5 && !underWall && (fin < 1.5 || fin > 4.5 && fin < 6.5)) {
+            diffuseColor.rgb *= 1.0 + 0.13 * coat + vec3(0.03, 0.0, -0.05) * (fract(seed * 0.377) - 0.5) * 2.0;
+            // Limewash and paint gone thin: what is under it shows, grey and patchy, more on an old coat and to the weather.
+            float thin = bNoise(vec2(vWall.x * 0.55, storeyY * 0.8) + seed * 0.71) * 0.65 + bNoise(vec2(vWall.x * 2.3, storeyY * 2.9) + seed) * 0.35;
+            float worn = smoothstep(0.6 + 0.2 * fract(seed * 0.271), 0.98, thin + 0.1);
+            diffuseColor.rgb = mix(diffuseColor.rgb, base * vec3(0.74, 0.72, 0.68), 0.7 * worn);
+#ifndef FAB_LOW
+            // A patch of new render on the odd wall, squarish, its edge feathered by the float.
+            vec2 pq = vec2(vWall.x / 3.7 + seed * 0.31, storeyY / 3.1 + seed * 0.17);
+            float pw = bHash(floor(pq) + seed);
+            vec2 pv = fract(pq) + 0.03 * (bNoise(vec2(vWall.x, storeyY) * 3.0) - 0.5);
+            float newer = step(pw, 0.1) * inBox(pv, vec2(0.2), vec2(0.5 + 3.0 * pw, 0.48 + 2.0 * fract(pw * 57.0) * 0.18), vec2(0.02));
+            diffuseColor.rgb = mix(diffuseColor.rgb, base * vec3(0.86, 0.87, 0.87), 0.75 * newer);
+#endif
           }
           // Gull Britannia: (facades) u runs from 0 at the start of the wall's run (a straight front) to its length.
           float uMid = vWall.x - wallLen * 0.5;
@@ -415,10 +448,14 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
             diffuseColor.rgb = mix(diffuseColor.rgb, base * vec3(1.1, 1.09, 1.05), q * step(-0.2, storeyY));
           }
           // Gable end: a chimney breast up the middle (a shallow pier catching the light differently).
-          if (hasBit(flags, ${FLAG.gable.toFixed(1)}) && wallLen > 3.0) {
+          if (plBreast && wallLen > 3.0) {
             float breast = aaBox(uMid, -0.6, 0.6, wx);
             float edgeL = aaBox(uMid, -0.66, -0.56, wx) + aaBox(uMid, 0.56, 0.66, wx);
             diffuseColor.rgb *= (1.0 + 0.05 * breast) * (1.0 - 0.12 * edgeL * (1.0 - farY));
+            // Gull Britannia: (houses) it stands 0.2 m out: its shade lies beside it, and soot has come through it.
+            float bs = clamp(sO.x, -4.0, 4.0) * 0.2;
+            facSun *= 1.0 - 0.9 * (bs > 0.0 ? aaBox(uMid, -0.6 - bs, -0.6, wx) : aaBox(uMid, 0.6, 0.6 - bs, wx)) * (1.0 - farY);
+            diffuseColor.rgb *= 1.0 - 0.14 * breast * smoothstep(0.0, 4.0, storeyY - vWall.z + 2.5) * bNoise(vec2(vWall.x * 1.7, storeyY * 0.4) + seed);
           }
 #endif
 
@@ -444,9 +481,30 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
           bool shopFloor = shopStyle && abs(storey) < 0.5;
           float st = wstyle;
           if (wstyle > 6.5 || (wstyle > 5.5 && wstyle < 6.5)) st = 1.0;
-          bool gableWall = hasBit(flags, ${FLAG.gable.toFixed(1)});
           vec3 frameCol = hasBit(flags, ${FLAG.darkJoinery.toFixed(1)}) ? vec3(0.06, 0.1, 0.07) : vec3(0.86, 0.86, 0.83);
           float inWin = 0.0;
+          // Gull Britannia: (houses) what is behind the wall's face (depth.ts): the opening's cheeks, the sun inside it, and
+          // the things that stand out.
+          float near = 1.0 - far;
+          vec2 inv = vec2(1.0 / bw, 1.0 / ${S});
+          float sunFace = step(0.0, sunN);
+          float dp = ${DEPTH.sash.toFixed(3)} + ${DEPTH.sashMore.toFixed(3)} * fract(seed * 0.19);
+          vec2 gP = vec2(0.5);
+          float cheek = 0.0;
+          float cheekTone = 0.9;
+          float cheekSun = 0.0;
+          float inSash = 0.0;
+          float openSun = 1.0;
+          float sillDark = 0.0;
+          float sillLit = 0.0;
+          float blocked = 0.0;
+          float lift = 0.0;
+          if (plLanding >= 0.0 && abs(bay - plLanding) < 0.5) {
+            // The stairs' column: its windows stand half way between the floors.
+            lift = 0.5;
+            storey = floor(cv + 0.5);
+            fv = fract(cv + 0.5);
+          }
           float glass = 0.0;
           float frame = 0.0;
           float sillBand = 0.0;
@@ -458,7 +516,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
             // Sash windows: about 1.1 m by 1.9 m, narrower on some houses, shorter on the top floor.
             float hw = 0.165 + 0.035 * fract(seed * 0.37);
             r = vec4(0.5 - hw, 0.5 + hw, 0.17, 0.85);
-            bool top = (storey + 1.0) * ${S} > vWall.z - 0.6;
+            bool top = (storey - lift + 1.0) * ${S} > vWall.z - 0.6;
             if (top && storey > 0.5) r.w = 0.72;
             float fw = 0.04;
             if (st > 1.5 && st < 2.5) { r = vec4(0.4, 0.6, 0.12, 0.92); fw = 0.025; }
@@ -468,14 +526,19 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
             // A gable end: a small window in a bay of some floors, clear of the chimney breast up its middle.
             if (gableWall && st < 1.5) r = vec4(0.39, 0.61, 0.3, 0.72);
             r.xy = clamp(0.5 + (r.xy - 0.5) * kB, 0.32 / bw, 1.0 - 0.32 / bw);
+            if (lift > 0.0) r.xy = vec2(0.5 - 0.4 / bw, 0.5 + 0.4 / bw);
+            // The ground floor's sills lifted together where the street stands over its floor (wallPlan.ts).
+            else if (st < 1.5 && abs(storey) < 0.5) r.z += plRaise / ${S};
             float fwU = fw * kB;
-            float gableOk = gableWall ? step(0.6 + 0.5 * (r.y - r.x) * bw + 0.15, abs((bay + 0.5) * bw - wallLen * 0.5)) * step(0.45, fract(seed * 0.61 + storey * 0.3)) : 1.0;
+            bool clearBreast = !plBreast || abs((bay + 0.5) * bw - wallLen * 0.5) > 0.6 + 0.5 * (r.y - r.x) * bw + 0.15;
+            float gableOk = gableWall ? (clearBreast ? 1.0 : 0.0) * step(0.45, fract(seed * 0.61 + storey * 0.3)) : 1.0;
             if (shopFloor) { r = vec4(0.03, 0.97, 0.2, 0.7); fw = 0.02; fwU = fw; }
             // Whole windows only: the sill clear of the ground at both the window's edges, the head under the eaves.
-            float sill = (storey + r.z) * ${S};
+            float sill = (storey - lift + r.z) * ${S};
             float gL = vGround.x + vGround.y * ((bay + r.x) * bw - vWall.x);
             float gR = vGround.x + vGround.y * ((bay + r.y) * bw - vWall.x);
-            float ok = inRun * (underWall ? 0.0 : 1.0) * gableOk * step(storeyY, vWall.z - 0.5) * step(max(gL, gR) + (shopFloor ? 0.0 : 0.4), sill) * step((storey + r.w) * ${S}, vWall.z - 0.25);
+            float okHere = inRun * (underWall ? 0.0 : 1.0) * step(storeyY, vWall.z - 0.2) * step(max(gL, gR) + (shopFloor ? 0.0 : 0.4), sill) * step((storey - lift + r.w) * ${S}, vWall.z - 0.25);
+            float ok = okHere * gableOk;
             // Gull Britannia (kingswear5): the window itself fades to its share later than its details do, at about two
             // pixels a bay (from Dartmouth's Embankment, 300 to 500 m, a house still reads as rows of windows, not as a
             // plain painted wall); the pixel's own footprint smooths its edges (aaBox) until then.
@@ -487,26 +550,53 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
             float oH = r.w - r.z;
             float iW = fw > 0.0 ? max(oW - 2.0 * fwU, 0.0) : oW;
             float iH = fw > 0.0 ? max(oH - 2.8 * fw, 0.0) : oH;
-            inWin = mix(aaBox(fu, r.x, r.y, wu), oW, farU) * mix(aaBox(fv, r.z, r.w, wv), oH, farV) * ok;
-            glass = (fw > 0.0 ? mix(aaBox(fu, r.x + fwU, r.y - fwU, wu), iW, farU) * mix(aaBox(fv, r.z + fw * 1.4, r.w - fw * 1.4, wv), iH, farV) : inWin / max(ok, 1e-4)) * ok;
+            float hole = mix(aaBox(fu, r.x, r.y, wu), oW, farU) * mix(aaBox(fv, r.z, r.w, wv), oH, farV);
+            inWin = hole * ok;
+            // Gull Britannia: (houses) a gable's window blocked long ago, on some of those that have none.
+            if (gableWall && ok < 0.5 && okHere > 0.5 && clearBreast && storey > 0.5 && fract(seed * 0.83 + storey * 0.41 + bay * 0.27) < 0.45) blocked = hole * near;
+            // The sash is ${DEPTH.sash.toFixed(2)} to ${(DEPTH.sash + DEPTH.sashMore).toFixed(2)} m behind the face: seen where the look meets its plane.
+            gP = vec2(fu, fv);
+#ifndef FAB_LOW
+            gP -= vO * dp * inv * near;
+#endif
+            inSash = min(inWin, mix(aaBox(gP.x, r.x, r.y, wu), oW, farU) * mix(aaBox(gP.y, r.z, r.w, wv), oH, farV) * ok);
+            vec2 litP = gP + sO * dp * inv;
+            openSun = mix(inBox(litP, r.xz, r.yw, vec2(wu, wv) + 0.008), clamp(1.0 - abs(sO.x) * dp * inv.x / oW, 0.0, 1.0) * clamp(1.0 - sO.y * dp * inv.y / oH, 0.0, 1.0), far);
+            glass = (fw > 0.0 ? mix(aaBox(gP.x, r.x + fwU, r.y - fwU, wu), iW, farU) * mix(aaBox(gP.y, r.z + fw * 1.4, r.w - fw * 1.4, wv), iH, farV) : 1.0) * ok;
+            glass = min(glass, inSash);
             if (st < 1.5 && !shopFloor) {
               // Sashes: the meeting rail and a glazing bar up the middle; on older houses six panes to a sash.
               float mu = (r.x + r.y) * 0.5;
               float mv = r.z + (r.w - r.z) * 0.52;
-              float bars = max(aaBox(fu, mu - 0.008, mu + 0.008, wu), aaBox(fv, mv - 0.012, mv + 0.012, wv));
+              float bars = max(aaBox(gP.x, mu - 0.008, mu + 0.008, wu), aaBox(gP.y, mv - 0.012, mv + 0.012, wv));
 #ifndef FAB_LOW
               if (hasBit(flags, ${FLAG.sixPane.toFixed(1)})) {
                 float third = (r.y - r.x) / 3.0;
-                bars = max(bars, max(aaBox(fu, r.x + third - 0.006, r.x + third + 0.006, wu), aaBox(fu, r.y - third - 0.006, r.y - third + 0.006, wu)));
-                bars = max(bars, max(aaBox(fv, r.z + (mv - r.z) * 0.5 - 0.007, r.z + (mv - r.z) * 0.5 + 0.007, wv), aaBox(fv, mv + (r.w - mv) * 0.5 - 0.007, mv + (r.w - mv) * 0.5 + 0.007, wv)));
+                bars = max(bars, max(aaBox(gP.x, r.x + third - 0.006, r.x + third + 0.006, wu), aaBox(gP.x, r.y - third - 0.006, r.y - third + 0.006, wu)));
+                bars = max(bars, max(aaBox(gP.y, r.z + (mv - r.z) * 0.5 - 0.007, r.z + (mv - r.z) * 0.5 + 0.007, wv), aaBox(gP.y, mv + (r.w - mv) * 0.5 - 0.007, mv + (r.w - mv) * 0.5 + 0.007, wv)));
               }
 #endif
 
               glass *= 1.0 - mix(bars, 0.12, far);
-              // A sill under the window, a little wider, and its shadow on the wall below.
-              sillBand = aaBox(fu, r.x - 0.025, r.y + 0.025, wu) * aaBox(fv, r.z - 0.035, r.z, wv) * ok * (1.0 - far);
-              float shadowBelow = aaBox(fu, r.x - 0.02, r.y + 0.02, wu) * aaBox(fv, r.z - 0.06, r.z - 0.035, wv) * ok * (1.0 - far);
-              diffuseColor.rgb *= 1.0 - 0.35 * shadowBelow;
+              // A sill under the window, a little wider. Gull Britannia: (houses) it stands ${DEPTH.sill.toFixed(2)} m out: its front seen where the
+              // look meets it, its underside from below or its top from above, and its shade on the wall under it.
+              float zb = r.z - 0.035;
+              vec2 sa = vec2(r.x - 0.025, zb);
+              vec2 sb = vec2(r.y + 0.025, r.z);
+              float okS = ok * near;
+#ifndef FAB_LOW
+              vec2 sp = vO * ${DEPTH.sill.toFixed(3)} * inv * near;
+              sillBand = inBox(vec2(fu, fv) + sp, sa, sb, vec2(wu, wv)) * okS;
+              float sweep = aaBox(fu + 0.5 * sp.x, sa.x, sb.x, wu) * aaBox(fv, zb - max(sp.y, 0.0), r.z - min(sp.y, 0.0), wv) * okS;
+              sillDark = sp.y < 0.0 ? max(sweep - sillBand, 0.0) : 0.0;
+              sillLit = sp.y >= 0.0 ? max(sweep - sillBand, 0.0) : 0.0;
+#else
+              sillBand = inBox(vec2(fu, fv), sa, sb, vec2(wu, wv)) * okS;
+#endif
+              float st1 = clamp((zb - fv) * ${S} / max(sO.y, 0.05), 0.0, ${DEPTH.sill.toFixed(3)});
+              float shadowBelow = aaBox(fu + sO.x * st1 * inv.x, sa.x, sb.x, wu) * aaBox(fv, zb - max(sO.y, 0.0) * ${DEPTH.sill.toFixed(3)} * inv.y, zb, wv) * okS;
+              facSun *= 1.0 - 0.95 * shadowBelow;
+              diffuseColor.rgb *= 1.0 - 0.2 * aaBox(fu, sa.x, sb.x, wu) * aaBox(fv, zb - 0.025, zb, wv) * okS;
 #ifndef FAB_LOW
               // Weathering: rain and soot streak the wall under each sill.
               if (hasBit(flags, ${FLAG.sooty.toFixed(1)}) && fin < 1.5) {
@@ -516,28 +606,99 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
 #endif
 
             }
-            float frameA = max(inWin - glass, 0.0);
             // Doors: the bays chosen on the CPU where the ground lets a door stand (a bit per bay in vGround.z), the
             // door from the ground floor's floor (the datum, y = 0) up, and stone steps from the ground up to it.
             // Gull Britannia: (facades) bit k of aGround.z is the run's bay k (src/render/fabric/bays.ts doorBaysOn).
             float gD = vGround.x + vGround.y * ((bay + 0.5) * bw - vWall.x);
             float doorBit = mod(floor((vGround.z + 0.5) / exp2(bay)), 2.0);
             float doorBay = (st < 1.5 || st > 3.5 && st < 4.5) ? step(0.5, doorBit) * inRun : 0.0;
-            float doorH = 2.0;
-            float dl = 0.5 - (shopFloor ? 0.12 : 0.14) * kB;
-            float doorBox = aaBox(fu, dl, 1.0 - dl, wu) * aaBox(storeyY, 0.0, doorH, wy);
-            door = doorBay * mix(doorBox, 0.2 * step(storeyY, doorH) * step(0.0, storeyY), far);
-            // Gull Britannia: (hollows) down to the street under each of them: on a ramp the downhill end stood over it.
-            steps = doorBay * aaBox(fu, dl - 0.03, 1.03 - dl, wu) * step(min(gD, vGround.x) - 0.05, storeyY) * step(storeyY, 0.0);
-            // The ground-floor window of a door's bay gives way to the door, its fanlight and its surround.
-            doorStorey = doorBay * step(abs(storey), 0.5) * step(-0.3, storeyY);
-            float fan = doorStorey * aaBox(fu, dl + 0.01, 0.99 - dl, wu) * aaBox(storeyY, doorH + 0.06, doorH + 0.38, wy);
-            float surround = doorStorey * aaBox(fu, dl - 0.03, 1.03 - dl, wu) * aaBox(storeyY, 0.0, doorH + 0.44, wy);
-            if (shopFloor) { fan = 0.0; surround = doorStorey * aaBox(fu, dl - 0.02, 1.02 - dl, wu) * aaBox(storeyY, 0.0, doorH + 0.05, wy); }
-            inWin = mix(inWin * (1.0 - doorStorey), surround, doorStorey * (1.0 - far));
-            glass = mix(glass * (1.0 - doorStorey), fan, doorStorey * (1.0 - far));
-            frame = max(inWin - glass - door, 0.0);
-            sillBand *= 1.0 - doorStorey;
+            if (doorBay > 0.5) {
+              float doorH = 2.0;
+              // Gull Britannia: (houses) in metres from the bay's middle: the leaf ${DEPTH.door.toFixed(2)} m back in its frame, with a fanlight over a
+              // front door; a back door is planks with nothing over it.
+              float dx = (fu - 0.5) * bw;
+              float dh = shopFloor ? 0.36 : 0.42;
+              bool front = hasBit(flags, ${FLAG.street.toFixed(1)}) || !isPlanned;
+              float headH = shopFloor ? doorH + 0.05 : front ? doorH + 0.44 : doorH + 0.09;
+              float hole2 = aaBox(dx, -dh - 0.09, dh + 0.09, wx) * aaBox(storeyY, 0.0, headH, wy);
+              vec2 dG = vec2(dx, storeyY);
+#ifndef FAB_LOW
+              dG -= vO * ${DEPTH.door.toFixed(3)} * near;
+#endif
+              float leaf = aaBox(dG.x, -dh, dh, wx) * aaBox(dG.y, 0.0, doorH, wy) * hole2;
+              door = mix(leaf, 0.2 * step(storeyY, doorH) * step(0.0, storeyY), far);
+              // Gull Britannia: (hollows) down to the street under each of them: on a ramp the downhill end stood over it.
+              steps = aaBox(fu, 0.5 - (dh + 0.09) / bw, 0.5 + (dh + 0.09) / bw, wu) * step(min(gD, vGround.x) - 0.05, storeyY) * step(storeyY, 0.0);
+              // The ground-floor window of a door's bay gives way to the door, its fanlight and its surround.
+              doorStorey = step(abs(storey), 0.5) * step(-0.3, storeyY);
+              float fan = front && !shopFloor ? doorStorey * aaBox(dG.x, -dh + 0.03, dh - 0.03, wx) * aaBox(dG.y, doorH + 0.06, doorH + 0.38, wy) : 0.0;
+              float inFrame = doorStorey * hole2 * aaBox(dG.x, -dh - 0.09, dh + 0.09, wx) * aaBox(dG.y, 0.0, headH, wy);
+              float dk = doorStorey * near;
+              inWin = mix(inWin * (1.0 - doorStorey), doorStorey * hole2, dk);
+              inSash = mix(inSash * (1.0 - doorStorey), inFrame, dk);
+              glass = mix(glass * (1.0 - doorStorey), fan, dk);
+              vec2 dL = dG + sO * ${DEPTH.door.toFixed(3)};
+              openSun = mix(openSun, aaBox(dL.x, -dh - 0.09, dh + 0.09, wx + 0.02) * aaBox(dL.y, -1.0, headH, wy + 0.02), dk);
+              if (dk > 0.5) {
+                gP = vec2(dG.x * inv.x + 0.5, dG.y * inv.y);
+                r = vec4(0.5 - (dh + 0.09) * inv.x, 0.5 + (dh + 0.09) * inv.x, 0.0, headH * inv.y);
+              }
+              float gone = 1.0 - doorStorey;
+              sillBand *= gone;
+              sillDark *= gone;
+              sillLit *= gone;
+              // A flat hood on some front doors: its board, its underside and the shade it throws.
+              if (isPlanned && front && !shopFloor && fract(seed * 0.47 + bay * 0.31) < 0.38) {
+                float hb = headH + 0.06;
+                vec2 hq = vec2(dx, storeyY);
+#ifndef FAB_LOW
+                vec2 hs = vO * ${DEPTH.hood.toFixed(3)} * near;
+#else
+                vec2 hs = vec2(0.0);
+#endif
+                float hf = aaBox(hq.x + hs.x, -0.72, 0.72, wx) * aaBox(hq.y + hs.y, hb, hb + 0.09, wy) * near;
+                float hw = aaBox(hq.x + 0.5 * hs.x, -0.72, 0.72, wx) * aaBox(hq.y, hb - max(hs.y, 0.0), hb + 0.09 - min(hs.y, 0.0), wy) * near;
+                float ht = clamp((hb - hq.y) / max(sO.y, 0.05), 0.0, ${DEPTH.hood.toFixed(3)});
+                facSun *= 1.0 - 0.95 * near * step(hq.y, hb) * aaBox(hq.x + sO.x * ht, -0.72, 0.72, wx + 0.02) * aaBox(hq.y, hb - max(sO.y, 0.0) * ${DEPTH.hood.toFixed(3)}, hb, wy + 0.02);
+                sillBand = max(sillBand, hf);
+                if (hs.y < 0.0) sillDark = max(sillDark, hw - hf);
+                else sillLit = max(sillLit, hw - hf);
+              }
+            }
+            frame = max(inSash - glass - door, 0.0);
+            // The opening's cheek, soffit or sill board, where the look comes in at a slant.
+            cheek = max(inWin - inSash, 0.0) * near;
+            bool atA = gP.x < r.x;
+            bool atB = gP.x > r.y;
+            cheekSun = atA ? sO.x : atB ? -sO.x : gP.y < r.z ? sO.y : 0.0;
+            cheekSun = 0.8 * clamp(cheekSun, 0.0, 1.25);
+            cheekTone = atA || atB ? 0.9 : gP.y < r.z ? 1.0 : 0.55;
+            // Gull Britannia: (houses) the small lights the wall's plan gives it: the larder's, and one in a gable's peak.
+            if (plLarder > 0.5 || plPeak > 0.5) {
+              float sc = plPeak > 0.5 ? wallLen * 0.5 + (plPeak < 1.5 ? 0.0 : plPeak < 2.5 ? -${PEAK.off.toFixed(3)} : ${PEAK.off.toFixed(3)}) : plLarder * bw;
+              vec2 so = plPeak > 0.5 ? vec2(vWall.z + ${PEAK.sill.toFixed(3)}, vWall.z + ${(PEAK.sill + PEAK.tall).toFixed(3)}) : vec2(${LARDER.sill.toFixed(3)}, ${LARDER.head.toFixed(3)});
+              float sh = plPeak > 0.5 ? ${PEAK.half.toFixed(3)} : ${LARDER.half.toFixed(3)};
+              vec2 sq = vec2(vWall.x - sc, storeyY);
+              float holeS = inBox(sq, vec2(-sh, so.x), vec2(sh, so.y), vec2(wx, wy));
+              if (abs(sq.x) < sh + 0.2 && sq.y > so.x - 0.5 && sq.y < so.y + 0.2) {
+                vec2 sg = sq;
+#ifndef FAB_LOW
+                sg -= vO * dp * near;
+#endif
+                float sIn = inBox(sg, vec2(-sh, so.x), vec2(sh, so.y), vec2(wx, wy)) * holeS;
+                float sGl = min(inBox(sg, vec2(-sh + 0.05, so.x + 0.05), vec2(sh - 0.05, so.y - 0.05), vec2(wx, wy)), sIn) * (1.0 - aaLine(sg.x, -0.015, 0.015, wx));
+                inWin = max(inWin, holeS);
+                glass = max(glass, sGl);
+                frame = max(frame, sIn - sGl);
+                cheek = max(cheek, holeS - sIn);
+                cheekSun = 0.5 * clamp(abs(sO.x), 0.0, 1.0);
+                gP = vec2(0.5, r.z + (r.w - r.z) * (sg.y - so.x) / (so.y - so.x));
+                vec2 sl = sg + sO * dp;
+                openSun = inBox(sl, vec2(-sh, so.x), vec2(sh, so.y), vec2(wx, wy) + 0.015);
+                sillBand = max(sillBand, inBox(sq, vec2(-sh - 0.06, so.x - 0.08), vec2(sh + 0.06, so.x), vec2(wx, wy)) * near);
+                facSun *= 1.0 - 0.9 * near * inBox(sq, vec2(-sh - 0.06, so.x - 0.08 - max(sO.y, 0.0) * 0.06), vec2(sh + 0.06, so.x - 0.08), vec2(wx, wy));
+              }
+            }
           }
           // Slate-hanging above the ground floor, timbering, BRNC's bands, as before.
           if (timbered && storeyY > ${S} - 0.1) {
@@ -740,6 +901,14 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
             door *= 1.0 - shopZone;
             sillBand *= 1.0 - shopZone;
             inWin *= 1.0 - shopZone;
+            cheek *= 1.0 - shopZone;
+            // Gull Britannia: (houses) the cornice's shade over the board, the board's over the glass, and the doorway's own.
+            float sy = max(sO.y, 0.0);
+            facSun *= 1.0 - 0.9 * aaBox(sv, 2.52 - sy * 0.12, 2.52, wy);
+            facSun *= 1.0 - 0.9 * clamp((sv + sy * ${DEPTH.shopCornice.toFixed(3)} - 2.08) / (wy + 0.03) + 0.5, 0.0, 1.0) * step(sv, 2.08) * step(0.02, sy);
+            float wayBox = inDoorway * aaBox(sv, 0.0, 2.02, wy);
+            vec2 wayL = vec2(dc, sv) + sO * ${DEPTH.shopDoorway.toFixed(3)};
+            facSun *= 1.0 - wayBox * (1.0 - inBox(wayL, vec2(-0.62, -1.0), vec2(0.62, 2.02), vec2(0.03)));
           }
           // ---------------------------------------------------------------- plinth, eaves, colours of the openings
           if (hasBit(flags, ${FLAG.plinth.toFixed(1)}) && !(shopFloor && vWall.w > 0.5)) {
@@ -747,11 +916,65 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.09, 0.09, 0.09), pl * 0.85);
           }
           // Under the eaves the wall is in the roof's shade; along the top a board (white on most, dark on the rest).
+          // Gull Britannia: (houses) and the shade itself, thrown by the gutter and the slates' overhang (${DEPTH.eaves.toFixed(2)} m) down the
+          // wall as far as the sun is high; on a gable, by its verge. The gutter runs along the top of the board.
           float underEaves = vWall.z - storeyY;
+          bool boarded = !gableWall && !hasBit(flags, ${FLAG.noBoard.toFixed(1)});
+          float underTop = gableWall ? 1e3 : underEaves;
+          float over = ${DEPTH.eaves.toFixed(3)};
+          if (gableWall && plRise > 0.1) {
+            // How far under the slope of the gable's top, where the builder gave its rise; the sun over one shoulder clears
+            // one verge and is stopped by the other.
+            float half1 = max(wallLen * 0.5, 0.5);
+            underTop = underEaves + plRise * (1.0 - abs(uMid) / half1);
+            over = ${DEPTH.verge.toFixed(3)} * max(1.0 + plRise / half1 * sign(uMid) * sO.x / max(sO.y, 0.3), 0.0);
+          }
+          if (!boarded && !gableWall) over = 0.0;
+          float eaveShade = max(sO.y, 0.0) * over;
+          facSun *= 1.0 - 0.92 * clamp((eaveShade - underTop) / (wy + 0.04) + 0.5, 0.0, 1.0) * step(-0.4, underTop) * step(0.01, eaveShade);
           if (fin < 1.5 || fin > 4.5) {
-            diffuseColor.rgb *= 1.0 - 0.18 * (1.0 - smoothstep(0.25, 0.9, underEaves));
-            float board = smoothstep(0.24 + wy, 0.24 - wy, underEaves) * step(-0.5, underEaves);
-            diffuseColor.rgb = mix(diffuseColor.rgb, fract(seed * 0.051) < 0.6 ? vec3(0.8, 0.8, 0.77) : vec3(0.07, 0.07, 0.08), board * (gableWall || hasBit(flags, ${FLAG.noBoard.toFixed(1)}) ? 0.0 : 1.0));
+            diffuseColor.rgb *= 1.0 - 0.16 * (1.0 - smoothstep(0.25, 0.9, underTop)) * step(-0.5, underTop);
+            if (boarded) {
+              float light = step(fract(seed * 0.051), 0.6);
+              diffuseColor.rgb = mix(diffuseColor.rgb, light > 0.5 ? vec3(0.8, 0.8, 0.77) : vec3(0.05, 0.055, 0.05), aaLine(underEaves, -0.5, 0.27, wy));
+              diffuseColor.rgb *= 1.0 - 0.45 * aaLine(underEaves, 0.12, 0.165, wy);
+              float gut = aaLine(underEaves, -0.5, 0.12, wy);
+              float round1 = clamp(underEaves / 0.12, 0.0, 1.0);
+              diffuseColor.rgb = mix(diffuseColor.rgb, (light > 0.5 && fract(seed * 0.37) < 0.45 ? vec3(0.62) : vec3(0.05, 0.05, 0.052)) * (1.3 - 0.85 * round1), gut);
+              facSun = mix(facSun, 1.0 - 0.6 * smoothstep(0.4, 1.0, round1), gut);
+            }
+          }
+          // The pipes (wallPlan.ts): cast iron, black or the wall's own colour, collared at each joint, with a hopper under the
+          // gutter; the soil stack, fatter, with its branch to the closet on each floor.
+          if (plPipe > 0.5 || plSoil > 0.5) {
+            float pA = mod(plPipe, 2.0) > 0.5 ? vWall.x - 0.22 : 1e3;
+            float pB = plPipe > 1.5 ? vWall.x - wallLen + 0.22 : 1e3;
+            float pu = abs(pA) < abs(pB) ? pA : pB;
+            float pr = 0.042;
+            float pTop = vWall.z - 0.1;
+            if (plSoil > 0.5 && abs(vWall.x - plSoil * bw) < 0.8) {
+              pu = vWall.x - plSoil * bw;
+              pr = 0.062;
+              pTop = vWall.z;
+            }
+            if (abs(pu) < 0.7) {
+              float zone = step(storeyY, pTop) * step(vGround.x - 0.1, storeyY);
+              float wide = pr * (1.0 + 0.45 * aaLine(fract(storeyY / 1.8), 0.0, 0.05, wy / 1.8));
+              if (pr < 0.05 && storeyY > vWall.z - 0.62 && storeyY < vWall.z - 0.3) wide = 0.13;
+#ifndef FAB_LOW
+              float pq = pu + vO.x * 0.07 * near;
+#else
+              float pq = pu;
+#endif
+              float pipe = aaLine(pq, -wide, wide, wx) * zone;
+              if (pr > 0.05) pipe = max(pipe, zone * step(0.5, storey) * aaLine(fv * ${S} - 0.18 * abs(pu), 0.18, 0.28, wy) * aaBox(pu, 0.0, 0.6, wx));
+              facSun *= 1.0 - 0.85 * zone * aaLine(pu + clamp(sO.x, -4.0, 4.0) * 0.08, -wide, wide, wx) * (1.0 - pipe);
+              vec3 iron = fract(seed * 0.93) < 0.6 ? vec3(0.045, 0.045, 0.048) : diffuseColor.rgb * 0.92;
+              diffuseColor.rgb = mix(diffuseColor.rgb, iron * (1.15 - 0.6 * abs(clamp(pq / wide, -1.0, 1.0) + 0.25)), pipe);
+              // Where a joint has leaked: green down the wall beside it.
+              float leak = step(fract(seed * 0.29), 0.4) * smoothstep(0.35, 0.05, abs(pu)) * (1.0 - smoothstep(0.0, 0.3 + 2.0 * fract(seed * 0.77), storeyY - vGround.x));
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.15, 0.08), 0.35 * leak * (1.0 - pipe));
+            }
           }
           // Soot and weather: a little darker towards the top (smoke) and the foot (splash), and in broad patches.
           if (hasBit(flags, ${FLAG.sooty.toFixed(1)})) diffuseColor.rgb *= 1.0 - 0.1 * smoothstep(1.6, 0.2, underEaves);
@@ -761,28 +984,95 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
           // blank pale wash (a windowless gable) reads as a wall and not as sky. Faint, and on every wall.
           float rainStreak = smoothstep(0.58, 0.9, bNoise(vec2(vWall.x * 2.3, storeyY * 0.1) + seed * 1.3)) * (1.0 - smoothstep(0.3, 2.6, underEaves));
           diffuseColor.rgb *= 1.0 - 0.12 * rainStreak;
-          float dampFoot = 1.0 - smoothstep(vGround.x + 0.15, vGround.x + 0.55 + 0.25 * bNoise(vec2(vWall.x * 1.1, seed)), storeyY);
+          float dampN = bNoise(vec2(vWall.x * 1.1, seed));
+          float dampFoot = 1.0 - smoothstep(vGround.x + 0.15, vGround.x + 0.55 + 0.25 * dampN, storeyY);
           diffuseColor.rgb *= mix(vec3(1.0), vec3(0.82, 0.86, 0.8), dampFoot);
-          float doorHash = fract(sin(dot(vec2(bay + seed * 3.1, seed), vec2(41.3, 289.1))) * 43758.5453);
-          vec3 doorCol = doorHash < 0.3 ? vec3(0.03, 0.08, 0.05) : doorHash < 0.5 ? vec3(0.02, 0.02, 0.02) : doorHash < 0.65 ? vec3(0.12, 0.03, 0.03) : doorHash < 0.8 ? vec3(0.03, 0.05, 0.12) : doorHash < 0.9 ? vec3(0.13, 0.08, 0.04) : vec3(0.55, 0.52, 0.46);
+          // Gull Britannia: (houses) algae on what looks north, broken and higher up from the ground.
+          float algae = northW * (0.35 + 0.65 * step(0.45, fract(seed * 0.123 + 0.2))) * (1.0 - smoothstep(0.1, 0.5 + 1.7 * dampN, storeyY - vGround.x));
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.55, 0.64, 0.4), 0.7 * algae);
 #ifndef FAB_LOW
-          // Panels: two tall over two short, as moulded lines.
-          float panel = aaBox(fu, 0.5 - 0.1 * kB, 0.5 - 0.02 * kB, wu) + aaBox(fu, 0.5 + 0.02 * kB, 0.5 + 0.1 * kB, wu);
-          panel *= aaBox(storeyY, 0.15, 0.85, wy) + aaBox(storeyY, 1.0, 1.85, wy);
-          doorCol *= 1.0 - 0.25 * clamp(panel, 0.0, 1.0) * (1.0 - far);
+          // Hairline cracks run up from the corners of some openings.
+          if (near > 0.01 && wstyle > 0.5 && !shopFloor && inWin < 0.01 && (fin < 1.5 || fin > 4.5 && fin < 6.5)) {
+            float ch = fract(seed * 0.531 + bay * 0.381 + storey * 0.617);
+            if (ch < 0.3 && inRun > 0.5) {
+              vec2 cq = vec2((ch < 0.15 ? fu - r.y : r.x - fu) * bw, (fv - r.w) * ${S});
+              float run1 = cq.y - cq.x * 1.7 + 0.16 * (bNoise(vec2(cq.x * 9.0, seed)) - 0.5);
+              float crack = aaLine(run1, -0.006, 0.006, wy + wx) * step(0.0, cq.x) * step(0.0, cq.y) * step(cq.x, 0.15 + ch * 1.4);
+              diffuseColor.rgb *= 1.0 - 0.5 * crack * near;
+            }
+          }
+#endif
+          float doorHash = fract(sin(dot(vec2(bay + seed * 3.1, seed), vec2(41.3, 289.1))) * 43758.5453);
+          vec3 doorCol = doorHash < 0.3 ? vec3(0.03, 0.08, 0.05) : doorHash < 0.5 ? vec3(0.02, 0.02, 0.02) : doorHash < 0.65 ? vec3(0.09, 0.022, 0.022) : doorHash < 0.8 ? vec3(0.02, 0.03, 0.058) : doorHash < 0.9 ? vec3(0.13, 0.08, 0.04) : vec3(0.55, 0.52, 0.46);
+#ifndef FAB_LOW
+          // Gull Britannia: (houses) on the leaf where it stands (depth.ts): two tall panels over two short, each moulding
+          // shaded along its upper edge and lit along its lower; a letterbox and a knob in brass; a back door is planks.
+          vec2 dq = vec2((gP.x - 0.5) * bw, gP.y * ${S});
+          if (hasBit(flags, ${FLAG.street.toFixed(1)}) || !isPlanned) {
+            vec2 pa = vec2(abs(dq.x), dq.y);
+            vec2 pw2 = vec2(wx, wy);
+            float outerP = inBox(pa, vec2(0.05, 0.2), vec2(0.32, 0.82), pw2) + inBox(pa, vec2(0.05, 1.04), vec2(0.32, 1.84), pw2);
+            float fieldP = inBox(pa, vec2(0.085, 0.235), vec2(0.285, 0.785), pw2) + inBox(pa, vec2(0.085, 1.075), vec2(0.285, 1.805), pw2);
+            float midP = dq.y < 0.93 ? 0.51 : 1.44;
+            doorCol *= 1.0 + near * (outerP - fieldP) * (dq.y > midP ? -0.55 : 0.5);
+            float brass = inBox(dq, vec2(-0.13, 0.9), vec2(0.13, 0.96), pw2) + inBox(dq, vec2(0.3, 0.98), vec2(0.36, 1.04), pw2);
+            doorCol = mix(doorCol, vec3(0.3, 0.2, 0.07), 0.8 * brass * near);
+          } else {
+            doorCol = mix(doorCol, vec3(0.1, 0.085, 0.065), step(0.5, fract(seed * 0.91)));
+            doorCol *= 1.0 - 0.4 * near * aaLine(fract(dq.x / 0.14), 0.0, 0.08, max(wx / 0.14, 1e-4));
+          }
+          doorCol *= 0.8 + 0.2 * smoothstep(0.0, 0.3, dq.y);
 #endif
 
-          // The glass: dark rooms behind it and the sky in it, more of the sky at a glancing view (Fresnel) and in
-          // the upper panes; set back in the wall, so the reveal shades its top.
-          vec3 viewDir = normalize(cameraPosition - vBWorld);
-          float cosv = abs(dot(viewDir, normalize(vBNormal)));
-          float fres = 0.04 + 0.96 * pow(1.0 - cosv, 5.0);
+          // The glass: dark rooms behind it and the sky in it, more of the sky at a glancing view (Fresnel) and in the upper panes.
+          // Gull Britannia: (houses) no two windows of a street alike: nets over half or the whole of one, curtains drawn back
+          // in the house's own stuff, a holland blind part way down, or a bare dark room, a hand behind the glass. Where
+          // there is a sky to mirror (not FAB_LOW) the glass takes it in the light, not here.
+          float wh = fract(sin(dot(vec2(bay + seed, storey + seed * 1.7), vec2(12.9898, 78.233))) * 43758.5453);
+          float w2 = fract(wh * 17.13);
+          float w3 = fract(wh * 131.7);
+          vec2 rm = gP;
+#ifndef FAB_LOW
+          rm -= vO * ${DEPTH.curtain.toFixed(3)} * inv * near;
+#endif
+          vec2 rq = clamp((rm - r.xz) / max(r.yw - r.xz, vec2(0.01)), 0.0, 1.0);
+          vec3 room = vec3(0.03, 0.03, 0.031) * (0.6 + 0.9 * w3);
+          if (!shopFloor && doorStorey < 0.5 && st < 1.5) {
+            float hs1 = fract(seed * 0.83);
+            vec3 stuff = hs1 < 0.2 ? vec3(0.16, 0.07, 0.05) : hs1 < 0.4 ? vec3(0.07, 0.1, 0.06) : hs1 < 0.55 ? vec3(0.22, 0.17, 0.08) : hs1 < 0.75 ? vec3(0.24, 0.22, 0.18) : vec3(0.07, 0.085, 0.12);
+#ifndef FAB_LOW
+            float folds = 0.86 + 0.14 * sin(rm.x * bw * 70.0 + 3.0 * w2) * keep(rm.x * bw * 11.0);
+#else
+            float folds = 0.86;
+#endif
+            // Nets: by the house, with the odd window of its own mind.
+            float netTop = w2 < 0.14 ? 0.0 : hs1 < 0.45 ? 0.5 : hs1 < 0.75 ? 1.0 : w2 < 0.5 ? 0.5 : 0.0;
+            room = mix(room, vec3(0.34, 0.34, 0.32) * folds, 0.62 * step(0.01, netTop) * (1.0 - smoothstep(netTop - 0.01, netTop + 0.01, rq.y)));
+            float drawn = 0.1 + 0.16 * w3;
+            float cloth = (1.0 - smoothstep(drawn - 0.02, drawn + 0.02, min(rq.x, 1.0 - rq.x))) * step(0.3, w2);
+            room = mix(room, stuff * folds, cloth);
+            if (wh < 0.24) room = mix(room, w3 < 0.6 ? vec3(0.36, 0.31, 0.2) : vec3(0.09, 0.13, 0.08), smoothstep(0.98 - 0.75 * w2, 1.01 - 0.75 * w2, rq.y));
+            litCol *= 1.0 - 0.4 * cloth;
+          }
+#ifdef FAB_LOW
+          float fres = 0.04 + 0.96 * pow(1.0 - abs(dot(lookW, wN)), 5.0);
           vec3 skyIn = mix(vec3(0.3, 0.37, 0.45), vec3(0.55, 0.63, 0.72), clamp((fv - r.z) / max(r.w - r.z, 0.01), 0.0, 1.0));
-          vec3 glassCol = mix(vec3(0.03, 0.035, 0.042), skyIn * 0.85, 0.1 + 0.6 * fres);
-          // Net curtains in many 1960s windows: a pale lower half.
-          float nets = step(0.4, fract(seed * 0.83 + bay * 0.37 + storey * 0.21)) * (1.0 - step(0.5, float(shopFloor)));
-          glassCol = mix(glassCol, vec3(0.42, 0.42, 0.4), nets * 0.55 * step(fv, r.z + (r.w - r.z) * 0.5) * (1.0 - far * 0.5));
-          glassCol *= 1.0 - 0.35 * aaBox(fv, r.w - 0.1, r.w - 0.056, wv) * (1.0 - far);
+          vec3 glassCol = mix(room, skyIn * 0.85, 0.08 + 0.6 * fres);
+#else
+          vec3 glassCol = room;
+          facTilt = vec2(w2 - 0.5, w3 - 0.5) * 0.05;
+          facUp = -lookW.y;
+#endif
+          glassCol *= 1.0 - 0.3 * (1.0 - openSun) * near;
+          // The opening: its cheeks in the wall's own finish, the frame, the glass, the door; and the sun that gets in to each.
+          diffuseColor.rgb = mix(diffuseColor.rgb, base * vec3(0.95, 0.94, 0.92) * cheekTone, cheek);
+          diffuseColor.rgb = mix(diffuseColor.rgb, base * 0.86, blocked);
+          vec2 inEdge = abs(vec2(fu, fv) - 0.5 * (r.xz + r.yw)) - 0.5 * (r.yw - r.xz);
+          float edge1 = max(inEdge.x * bw, inEdge.y * ${S});
+          facSun *= 1.0 - 0.8 * blocked * smoothstep(-0.07, -0.03, edge1) * step(0.5 * (r.z + r.w), fv);
+          float setBack = clamp(inWin, 0.0, 1.0);
+          facSun *= mix(1.0, mix(openSun, cheekSun, clamp(cheek / max(setBack, 1e-3), 0.0, 1.0)), setBack);
+          facSun *= 1.0 - sillDark;
           diffuseColor.rgb = mix(diffuseColor.rgb, doorCol, door);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.41, 0.38) * (0.8 + 0.2 * step(0.2, fract(storeyY / 0.17))), steps * (1.0 - far));
           // Navy surrounds about the Royal Castle Hotel's upper windows.
@@ -791,10 +1081,13 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
             float surA = (r.y - r.x + 0.1) * (r.w - r.z + 0.11);
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.08, 0.2), max(mix(sur, surA, far) - inWin, 0.0));
           }
-          diffuseColor.rgb = mix(diffuseColor.rgb, frameCol * 0.95, sillBand);
           diffuseColor.rgb = mix(diffuseColor.rgb, frameCol, frame);
           diffuseColor.rgb = mix(diffuseColor.rgb, glassCol, glass);
-          winLit = glass * step(0.6, fract(sin(dot(vec2(bay + seed, storey + seed * 1.7), vec2(12.9898, 78.233))) * 43758.5453));
+          float standsOut = clamp(sillBand + sillLit, 0.0, 1.0);
+          diffuseColor.rgb = mix(diffuseColor.rgb, frameCol * 0.95, standsOut);
+          diffuseColor.rgb = mix(diffuseColor.rgb, frameCol * 0.42, sillDark);
+          facGloss = max(glass * (1.0 - clamp(standsOut + sillDark, 0.0, 1.0)), shopGlass);
+          winLit = glass * step(0.6, wh);
           // Gull Britannia: (shopfronts) the shop window and its goods, over everything of the wall's.
           diffuseColor.rgb = mix(diffuseColor.rgb, shopCol, shopGlass);
           winLit = max(winLit, shopLit);
@@ -803,7 +1096,11 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
           ${ROOF_GLSL}
         }`,
       )
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += litCol * 1.6 * winLit * uNight;');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += litCol * 1.6 * winLit * uNight;')
+      // Gull Britannia: (houses) glass is smooth where there is a sky to mirror, and the sun is kept out of the reveals.
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n#ifndef FAB_LOW\n\troughnessFactor = mix(roughnessFactor, 0.13, facGloss);\n#endif')
+      .replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>\n${SUN_GLSL}`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n#ifndef FAB_LOW\n${MIRROR_GLSL}\n#endif`);
   };
   return mat;
 }
