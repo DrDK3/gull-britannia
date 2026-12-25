@@ -54,7 +54,12 @@ const { check, finish } = tally();
         for (const b of col ? col.querySelectorAll(':scope > button') : []) {
           if (b.getBoundingClientRect().width < col.getBoundingClientRect().width / 2) out.push(`${b.textContent.trim().slice(0, 20)} squeezed`);
         }
-        return { out, scrolls: card.scrollHeight > card.clientHeight + 4, sizes: `card ${Math.round(c.height)} of ${card.scrollHeight}` };
+        // Where every row lies, said only when something is out of view.
+        const rows = out.length ? [...card.querySelectorAll('.gb-headrow, .gb-tag, .gb-menu-cols > *, .gb-menu-files > *')].map((b) => {
+          const r = b.getBoundingClientRect();
+          return `${b.className || b.textContent.slice(0, 7)} ${Math.round(r.top)}-${Math.round(r.bottom)} w${Math.round(r.width)}`;
+        }) : undefined;
+        return { out, rows, scrolls: card.scrollHeight > card.clientHeight + 4, sizes: `card ${Math.round(c.height)} of ${card.scrollHeight}` };
       });
       check(`${w}×${hgt}, the title with ${what}: every file and button in view`, seen.out.length === 0, JSON.stringify(seen));
     }
