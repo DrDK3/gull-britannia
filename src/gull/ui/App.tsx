@@ -10,6 +10,9 @@ import { useDialog } from './dialog';
 import { Credits } from './Credits';
 import { EndOfFile, Form7G } from './EndOfFile';
 import { Hud, Speaker } from './Hud';
+import { Thumbs, TurnCard } from './Thumbs';
+import { GLASS_FILES } from '../app/touch';
+import { TRACKPAD_NOTE } from '../app/steerWords';
 import { Logbook, LogbookBody, MemoCard } from './Logbook';
 import { MedalCaseBody, MedalCaseSheet } from './MedalCase';
 import { MEDALS, heldCount } from '../game/medals';
@@ -44,6 +47,9 @@ export function App({ game }: { game: GullGame }) {
     };
   }, [game]);
   const pad = st.device === 'pad';
+  // The thumbs' game (app/touch.ts): its buttons on the glass, and a card in their place while it is held upright.
+  const touch = st.inputMode === 'touch';
+  const turn = touch && st.upright;
   const rev = st.bindingsRev;
   // A new value whenever the bindings change (rev), so that a remapped pad's labels are drawn again.
   const padHints = useMemo(() => ({ show: pad, rev, label: (id: ActionId) => game.input.label(id, 'pad') }), [pad, rev, game]);
@@ -53,12 +59,14 @@ export function App({ game }: { game: GullGame }) {
   const scale = { '--hud-scale': s.hudScale, '--text-scale': s.textScale, '--sub-scale': s.subtitleSize } as CSSProperties;
   return (
     <PadContext.Provider value={padHints}>
-    <main className={`gb-root gb-sub-${s.subtitleBg} ${s.reducedMotion ? 'gb-reduced' : ''} ${pad ? 'gb-pad' : ''}`} style={scale}>
+    <main className={`gb-root gb-sub-${s.subtitleBg} ${s.reducedMotion ? 'gb-reduced' : ''} ${pad ? 'gb-pad' : ''} ${touch ? 'gb-touch' : ''}`} style={scale}>
       <div ref={host} className="gb-canvas" />
       {/* At the Ready gate there is the scene and one card: the HUD comes up with control. */}
       {playing && st.gate !== 'ready' && <Hud game={game} st={st} />}
-      {playing && st.gate === 'ready' && !st.contextLost && <ReadyGate game={game} st={st} />}
-      {playing && st.gate === 'paused' && !st.contextLost && <PauseMenu game={game} st={st} />}
+      {playing && touch && st.gate === 'flying' && <Thumbs game={game} st={st} />}
+      {playing && turn && st.gate !== 'flying' && !st.contextLost && <TurnCard game={game} />}
+      {playing && !turn && st.gate === 'ready' && !st.contextLost && <ReadyGate game={game} st={st} />}
+      {playing && !turn && st.gate === 'paused' && !st.contextLost && <PauseMenu game={game} st={st} />}
       {playing && st.contextLost && (
         <div className="gb-overlay" role="alert" data-pad-layer>
           <div className="gb-card">
@@ -165,7 +173,9 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
   // file is found it is listed, and the postscript then has its place too, locked, so that File 8 does not follow 6.
   const anyFound = OPERATIONS.some((o) => o.found && o.playable && found.includes(o.id));
   const ops = OPERATIONS.filter((o, i) => o.playable && (!(o.postscript || o.found) || openAt(i) || (o.postscript && anyFound)));
-  const unlocked = (j: number) => openAt(OPERATIONS.indexOf(ops[j]!));
+  // (review 11, C-1) With a finger and nothing else, a file the glass cannot finish is not offered: it says what it wants.
+  const forThumb = (id: string) => !st.thumbsOnly || GLASS_FILES.has(id);
+  const unlocked = (j: number) => openAt(OPERATIONS.indexOf(ops[j]!)) && forThumb(ops[j]!.id);
   const surveyed = st.survey.fixed.length;
   // The file to play next is the one Enter opens: File 1 for a stranger, the postscript for whoever has just closed
   // File 6, and File 1 again when there is nothing left to do.
@@ -185,7 +195,7 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
       <Fragment key={o.id}>
         {firstLocked && (
           <p className="gb-fine gb-locked-note" id="gb-locked-note">
-            Finish the previous operation to open the next file.
+            {st.thumbsOnly ? 'The other files want a keyboard. Section G has asked for longer thumbs and been refused.' : 'Finish the previous operation to open the next file.'}
           </p>
         )}
         <button className={open ? (i === first ? 'gb-primary' : '') : 'gb-locked'} data-autofocus={i === first && !back ? true : undefined} disabled={!open} aria-describedby={open ? undefined : 'gb-locked-note'} data-next={next || undefined} onClick={() => game.showBriefing(o.id)}>
@@ -203,7 +213,7 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
           )}
         </button>
         {/* (sitting, D174) A file that has been closed can be sat again: beside it, with a best of its own. */}
-        {done.includes(o.id) && hasSecondSitting(o.id) && (
+        {done.includes(o.id) && hasSecondSitting(o.id) && !st.thumbsOnly && (
           <div className="gb-again">
             <button data-again={o.id} aria-label={`File ${OPERATIONS.indexOf(o) + 1}, second sitting${again ? ` ${again.grade}: your best, ${again.total}` : ''}`} onClick={() => game.showBriefing(o.id, 2)}>
               Second sitting{again && ' '}
@@ -412,6 +422,7 @@ function ReadyGate({ game, st }: { game: GullGame; st: GameState }) {
   useDialog(ref);
   const order = st.objectives.find((o) => o.state === 'active' && !o.optional)?.text ?? (st.operation === 'free' ? surveyOrder(st) : undefined);
   const file = st.operation ? BRIEFINGS[st.operation]?.file : undefined;
+  const thumbs = st.thumbsOnly || st.inputMode === 'touch';
   return (
     <div className="gb-ready">
       <div ref={ref} className="gb-ready-card" role="dialog" aria-label="Ready to fly" data-pad-ready>
@@ -431,21 +442,34 @@ function ReadyGate({ game, st }: { game: GullGame; st: GameState }) {
           </div>
         )}
         <div className="gb-ready-row">
-          <button className="gb-go" data-autofocus data-pad-begin onClick={() => game.begin('mouse')}>
-            {st.captureRefused > 0 ? 'Click again to fly' : 'Click to fly'}
-          </button>
+          {thumbs ? (
+            <button className="gb-go" data-autofocus data-pad-begin onClick={() => game.begin('touch')}>
+              Tap to fly
+            </button>
+          ) : (
+            <button className="gb-go" data-autofocus data-pad-begin onClick={() => game.begin('mouse')}>
+              {st.captureRefused > 0 ? 'Click again to fly' : 'Click to fly'}
+            </button>
+          )}
+          {/* A tablet with a trackpad as well: the thumbs are one of its ways, not the first. */}
+          {st.finger && !thumbs && GLASS_FILES.has(st.operation ?? '') && !st.again && <button onClick={() => game.begin('touch')}>Thumbs</button>}
           <button onClick={() => game.begin('keys')} aria-describedby="gb-ready-how">
             Keyboard only
           </button>
-          <button onClick={() => game.begin('trackpad')} aria-describedby="gb-ready-how">
-            Trackpad
-          </button>
-          <button onClick={() => void game.toggleFullscreen()}>Full screen</button>
+          {!thumbs && (
+            <button onClick={() => game.begin('trackpad')} aria-describedby="gb-ready-how">
+              Trackpad
+            </button>
+          )}
+          {/* An iPhone has no full screen to give. */}
+          {(!thumbs || document.fullscreenEnabled) && <button onClick={() => void game.toggleFullscreen()}>Full screen</button>}
         </div>
         <div className="gb-ready-note" id="gb-ready-how">
           {st.captureRefused > 1
             ? 'The browser will not hand over the mouse here. Wait a second and try again, or fly with the keyboard alone.'
-            : `The mouse steers. Keyboard only: the arrow keys look. Trackpad: point to steer, tap to act. ${game.input.label('pause', 'keys')} pauses.`}
+            : thumbs
+              ? 'Left thumb, anywhere on the left: slide it to turn, lift it to fly straight. Right thumb: Flap, Land and Scout, held. Beak does what the prompt says.'
+              : `The mouse steers. Keyboard only: the arrow keys look. ${game.input.label('pause', 'keys')} pauses. ${TRACKPAD_NOTE}`}
         </div>
         <PadHints back={false} />
       </div>

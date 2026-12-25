@@ -1,5 +1,5 @@
 import { createContext, useContext, type ReactNode } from 'react';
-import { MENU_MOVE_LABEL, MENU_SCROLL_LABEL, actionGroups } from '../app/input';
+import { MENU_MOVE_LABEL, MENU_SCROLL_LABEL, TOUCH_LABELS, actionGroups } from '../app/input';
 import type { GullGame } from '../app/game';
 import { ACTIONS, defaultLabel, isAction, type ActionId, type ActionInfo } from '../game/actions';
 
@@ -28,6 +28,17 @@ export function Keys({ text, label }: { text: string; label: (id: ActionId) => s
   return <>{parts}</>;
 }
 
+/** The buttons on the glass, in the order a stranger wants them (ui/Thumbs.tsx). */
+const ON_THE_GLASS: readonly [ActionId, string][] = [
+  ['look', 'anywhere on the left: slide to turn the view, lift to fly straight'],
+  ['flap', 'hold to take off and to climb'],
+  ['land', 'hold to land on what you are looking at'],
+  ['interact', 'take, deliver or set down: whatever the prompt says'],
+  ['eat', 'in the same place, when there is lunch in the beak'],
+  ['scout', 'hold to look closer, and to read a guard’s routine'],
+  ['pause', 'stop, with the orders and the radio log'],
+];
+
 /**
  * The full list of controls, straight from the actions table and the current bindings: every binding of every action,
  * in groups. It lives in the pause menu and on the title screen; in play the coach's prompts name one key at a time.
@@ -35,6 +46,21 @@ export function Keys({ text, label }: { text: string; label: (id: ActionId) => s
 export function ControlsList({ game }: { game: GullGame }) {
   return (
     <div className="gb-controls-list">
+      {game.state.inputMode === 'touch' && (
+        <section>
+          <h3 className="gb-h">On the glass</h3>
+          <dl>
+            {ON_THE_GLASS.map(([id, does]) => (
+              <div key={id} className="gb-control-row">
+                <dt>
+                  <kbd className="gb-key">{TOUCH_LABELS[id]}</kbd>
+                </dt>
+                <dd>{does}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
       {actionGroups().map((g) => (
         <section key={g.title}>
           <h3 className="gb-h">{g.title}</h3>

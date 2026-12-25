@@ -31,9 +31,9 @@ import { buildConditions, DEFAULT_CONDITIONS, type BuiltConditions } from '../..
 import { presetSky } from '../../sim/env/sky';
 import { sunPosition } from '../../sim/env/sun';
 import { RDYC_ORIGIN } from '../../sim/geo/projection';
-import { ACTIONS, formatActions, type ActionId, type ActionInfo } from '../game/actions';
+import { ACTIONS, actionsIn, formatActions, type ActionId, type ActionInfo } from '../game/actions';
 import { FixedClock, STEP, assistControls, stickyScout, type Assists } from '../game/assists';
-import { Coach, KITE_TEACH_WIND, tokenise } from '../game/coach';
+import { Coach, type CoachPrompt, KITE_TEACH_WIND, tokenise } from '../game/coach';
 import { GuardState } from '../game/guard';
 import { Mode, NO_CONTROLS, type GullControls } from '../game/gull';
 import { M1_CONDITIONS } from '../game/m1';
@@ -78,7 +78,11 @@ import { MissionView } from '../view/missionView';
 import { GameAudio } from './audio';
 import { SoundDriver, landFromTrees } from './sound/driver'; // handoff: (sound) the soundscape's beds and cues.
 import { BRIEFINGS, FREE_DATELINE, OPERATIONS, SECOND_BRIEFINGS, type Briefing } from './briefings';
-import { InputMap, PAD_LOOK_RATE, loadBindings, padChanges, readPad, saveBindings, trackpadSteer, type Device, type InputProfile, type PadLike } from './input';
+import { fingerOnly, mainFinger, readDevice } from './device';
+import { SlowPicture } from './slowPicture';
+import { GLASS, glassWords } from './touch';
+import { steerWords } from './steerWords';
+import { InputMap, PAD_LOOK_RATE, loadBindings, padChanges, readPad, saveBindings, touchCode, trackpadSteer, type Device, type InputProfile, type PadLike } from './input';
 import { intersects, placeBox, type Box } from './labels';
 import { arrived, type ArrivingPlate } from './arrival';
 import { MessageBus, momentIsUrgent, radioPriorityOf, type MessageView } from './messages';
@@ -157,7 +161,8 @@ export type Screen = 'loading' | 'title' | 'briefing' | 'playing' | 'results' | 
 export type Gate = 'ready' | 'flying' | 'paused';
 /**
  * How the player steers: the mouse (captured) with the keyboard; the keyboard alone (arrow keys look); the trackpad (no
- * capture: the pointer's place on the picture steers, a tap toggles); or a gamepad's sticks.
+ * capture: the pointer's place on the picture steers, a tap toggles); a gamepad's sticks; or a thumb on the glass
+ * (app/touch.ts, ui/Thumbs.tsx).
  */
 export type InputMode = InputProfile;
 /** The pause menu's pages. */
@@ -349,6 +354,17 @@ export interface GameState {
   bindingsRev: number;
   /** The device used last: the cards show the pad's prompts and focus ring when it is 'pad'. */
   device: Device;
+  /** The main pointer is a finger: the Ready card offers the thumbs (device.ts mainFinger). */
+  finger: boolean;
+  /**
+   * A finger is all there is, as far as anybody has shown (fingerOnly, and no key pressed yet): the title offers what a
+   * thumb can finish and says what the rest want. A key pressed, on a keyboard case say, puts an end to it.
+   */
+  thumbsOnly: boolean;
+  /** The window is taller than it is wide: a thumb's game waits until it is turned. */
+  upright: boolean;
+  /** The plate that offers the smooth picture is up (slowPicture.ts). */
+  smoothOffer: boolean;
   /** Which page the pause menu opens on. */
   pauseTab: PauseTab;
   overlays: GuardOverlay[];
@@ -398,6 +414,26 @@ export interface PadMenuDriver {
   press(code: string): void;
   /** Once a poll while not flying: the pad as it is, the buttons down, and seconds since the last poll. */
   poll(pad: PadLike, codes: readonly string[], dt: number): void;
+}
+
+/** The window is taller than it is wide. */
+const isUpright = () => typeof window !== 'undefined' && window.innerHeight > window.innerWidth;
+
+/** (review 11, C-4) The smooth picture is offered once a visit, however often the page is loaded in it. */
+const OFFERED_KEY = 'gull-britannia:smooth-offered';
+function smoothOffered(): boolean {
+  try {
+    return sessionStorage.getItem(OFFERED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+function noteSmoothOffered(): void {
+  try {
+    sessionStorage.setItem(OFFERED_KEY, '1');
+  } catch {
+    /* not kept: it may be offered once more */
+  }
 }
 
 export class GullGame {
@@ -572,6 +608,16 @@ export class GullGame {
   /** Gamepad buttons down at the last poll, and the sticks. */
   private readonly padDown = new Set<string>();
   private padLook = { x: 0, y: 0 };
+  /** The stick under the left thumb (app/touch.ts), −1 to 1 each way: nothing when no thumb is down. */
+  private touchLook = { x: 0, y: 0 };
+  /** What the browser says of the pointers: a finger only, or a finger before anything else. */
+  private readonly hands = (() => {
+    if (typeof window === 'undefined') return { only: false, main: false };
+    const d = readDevice();
+    return { only: fingerOnly(d), main: mainFinger(d) };
+  })();
+  /** (review 11, C-4) When the picture has been slow for long enough to say something about it. */
+  readonly slowPicture = new SlowPicture(smoothOffered());
   /**
    * A gamepad has been connected this visit (the gamepadconnected event). Until then nothing polls for one: no cost
    * without a pad. When the poll last ran (ms), for its `dt`.
@@ -605,7 +651,7 @@ export class GullGame {
       loaded: 0.05,
       issues: [],
       gate: 'ready',
-      inputMode: 'mouse',
+      inputMode: this.hands.only ? 'touch' : 'mouse',
       captureRefused: 0,
       locked: false,
       paused: false,
@@ -621,7 +667,11 @@ export class GullGame {
       tension: 0,
       msg: this.messages.view,
       bindingsRev: 0,
-      device: 'keys',
+      device: this.hands.only ? 'touch' : 'keys',
+      finger: this.hands.main,
+      thumbsOnly: this.hands.only,
+      upright: isUpright(),
+      smoothOffer: false,
       pauseTab: 'orders',
       overlays: [],
       saved: loadProgress(),
@@ -631,6 +681,11 @@ export class GullGame {
       prints: [],
       medals: { version: 1, held: {} },
     };
+    // A finger is the only pointer: the thumbs are the way to fly until the player says otherwise.
+    if (this.hands.only) {
+      this.input.profile = 'touch';
+      this.input.device = 'touch';
+    }
     // (medals) The case, with what an older save's progress already proves (progress.ts loadMedals).
     this.st.medals = loadMedals(this.st.saved, this.st.survey);
     saveMedals(this.st.medals);
@@ -646,6 +701,11 @@ export class GullGame {
 
   /** The label of an action's current binding ("Space", "Right mouse"). */
   readonly label = (id: ActionId): string => this.input.label(id);
+
+  /** The buttons on the glass are in hand: what is said names only what they can do (app/touch.ts). */
+  private get onGlass(): boolean {
+    return this.input.profile === 'touch' && this.input.device === 'touch';
+  }
 
   /** Where the browser can say what each key prints on this keyboard (AZERTY: the W key is Z), label by that. */
   private async readKeyboardLayout(): Promise<void> {
@@ -723,7 +783,7 @@ export class GullGame {
         });
     let view: GullScene;
     try {
-      view = new GullScene(container);
+      view = new GullScene(container, this.hands.main);
     } catch (e) {
       this.fail(`This browser could not start WebGL, which the game needs to draw (${(e as Error).message}). Try another browser, or turn on hardware acceleration.`);
       return;
@@ -1167,6 +1227,7 @@ export class GullGame {
     this.releaseInput();
     this.messages.clear();
     this.coach = new Coach(m);
+    this.coach.can = (id) => !this.onGlass || GLASS.has(id);
     this.places = new PlaceWatch();
     this.placeT = m.elapsed;
     if (this.narrator?.m !== m) this.narrator = new Narrator(m, this.narratorMemory).attach();
@@ -1207,6 +1268,7 @@ export class GullGame {
   /** Let go of every key, button and toggle (a new start, a pause, lost focus). */
   private releaseInput(): void {
     this.input.releaseAll();
+    this.touchLook = { x: 0, y: 0 };
     this.arrows.clear();
   }
 
@@ -1338,8 +1400,12 @@ export class GullGame {
     // Prompts name the arrow keys, and keys rather than mouse buttons, when the mouse is not in use.
     this.input.profile = mode;
     if (mode === 'pad') this.input.device = 'pad';
+    else if (mode === 'touch') this.input.device = 'touch';
+    else if (this.input.device === 'touch') this.input.device = 'keys';
     this.publish({ bindingsRev: this.st.bindingsRev + 1, device: this.input.device });
     if (mode !== this.st.inputMode) this.publish({ inputMode: mode });
+    // The thumbs' game is played on its side: upright, the card that says so stays up (ui/App.tsx TurnCard).
+    if (mode === 'touch' && this.st.upright) return;
     if (mode !== 'mouse') {
       this.enterFlying();
       return;
@@ -1432,7 +1498,11 @@ export class GullGame {
   async toggleFullscreen(): Promise<void> {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
-      else await document.documentElement.requestFullscreen();
+      else {
+        await document.documentElement.requestFullscreen();
+        // On its side while it fills the glass, where the browser can hold it so (Android; an iPhone cannot).
+        if (this.st.inputMode === 'touch') await (screen.orientation as unknown as { lock?: (o: string) => Promise<void> }).lock?.('landscape');
+      }
     } catch {
       /* not allowed here (an embedding page may forbid it) */
     }
@@ -1446,7 +1516,7 @@ export class GullGame {
     canvas.addEventListener('click', () => {
       this.audio.unlock();
       // A click on the picture takes control (the Ready card does the same).
-      if (this.st.screen === 'playing' && this.st.gate === 'ready') this.begin('mouse');
+      if (this.st.screen === 'playing' && this.st.gate === 'ready') this.begin(this.st.inputMode === 'touch' ? 'touch' : 'mouse');
     });
     document.addEventListener('pointerlockchange', () => {
       const locked = document.pointerLockElement === canvas;
@@ -1521,6 +1591,11 @@ export class GullGame {
       // Dispatch by kind (actions.ts): the map says which actions this key is bound to, and fires each once per press.
       this.pressed(code);
     });
+    // A key from somebody who had only shown a finger: there is a keyboard, so every file is open to them.
+    window.addEventListener('keydown', (ev) => {
+      if (this.st.thumbsOnly && ev.isTrusted && ev.code) this.publish({ thumbsOnly: false });
+    });
+    window.addEventListener('resize', () => this.turned());
     // The pad is polled only once one has been connected (no cost without one).
     window.addEventListener('gamepadconnected', () => this.padConnected());
     window.addEventListener('keyup', (ev) => {
@@ -1545,6 +1620,29 @@ export class GullGame {
     const was = this.input.device;
     for (const id of this.input.press(code)) this.fire(id);
     if (this.input.device !== was) this.publish({ bindingsRev: this.st.bindingsRev + 1, device: this.input.device });
+  }
+
+  /** The window is turned or resized: upright, the thumbs' game waits, paused. */
+  private turned(): void {
+    const upright = isUpright();
+    if (upright === this.st.upright) return;
+    this.publish({ upright });
+    if (upright && this.st.inputMode === 'touch') this.pause();
+  }
+
+  /** A button on the glass goes down (ui/Thumbs.tsx): the same press as a key's. */
+  touchDown(id: ActionId): void {
+    if (this.st.screen === 'playing' && this.st.gate === 'flying') this.pressed(touchCode(id));
+  }
+
+  touchUp(id: ActionId): void {
+    this.input.release(touchCode(id));
+  }
+
+  /** The stick under the left thumb (app/touch.ts touchStick); nothing once the thumb is lifted. */
+  touchSteer(x: number, y: number): void {
+    this.touchLook = this.st.gate === 'flying' ? { x, y } : { x: 0, y: 0 };
+    if ((x || y) && this.input.device !== 'touch') this.setDevice('touch');
   }
 
   /** The device used last changed outside play (a key or a click on a card, a pad button): relabel the prompts. */
@@ -1669,7 +1767,32 @@ export class GullGame {
     repeat: () => this.repeatRadio(),
     orders: () => this.toggleBill(),
     mute: () => this.toggleMute(),
+    smooth: () => this.takeSmooth(),
   };
+
+  /** (review 11, C-4) The smooth picture, when the plate offers it; at any other time {smooth} does nothing. */
+  takeSmooth(): void {
+    if (!this.st.smoothOffer) return;
+    this.slowPicture.done();
+    this.publish({ smoothOffer: false });
+    this.setGraphicsPreset('performance');
+    this.messages.toast('Smooth picture. To go back: Settings, Display, Graphics.', 'info');
+  }
+
+  /** One frame of the picture's own clock (slowPicture.ts). */
+  private watchPicture(dt: number, flying: boolean): void {
+    const h = this.st.hud;
+    const on = this.slowPicture.frame(dt, {
+      flying,
+      preset: this.st.graphics,
+      software: !!this.view?.software,
+      scripted: this.frozen,
+      busy: !!h.lessons || !!h.cue || !!h.climax || h.alert.level > 0 || this.st.msg.prompt?.kind === 'lesson' || !!this.st.msg.stamp,
+    });
+    if (on === this.st.smoothOffer) return;
+    if (on) noteSmoothOffered();
+    this.publish({ smoothOffer: on });
+  }
 
   /**
    * (review 8, Y-12) All sound off, or on again: {mute} in flight and on the pause sheet, and the switch at the head of
@@ -1685,6 +1808,7 @@ export class GullGame {
    * while a routine's plate is up (a tagged man's post, then tea) only when the player asked for it ({orders}).
    */
   private billShown(m: Mission, overlays: readonly GuardOverlay[]): boolean {
+    if (this.input.profile === 'touch') return false; // no room between two thumbs: the pause card has them all
     if (this.billUntil <= m.elapsed) this.billAsked = false;
     return this.billUntil > m.elapsed && (this.billAsked || !overlays.some((o) => o.routine && (o.routineStep ?? -1) >= 0));
   }
@@ -1804,6 +1928,7 @@ export class GullGame {
     if (flying) this.showMessages(Math.min(Math.max(raw, 0), 0.25));
     if (flying) this.stepPrint(Math.min(Math.max(raw, 0), 0.25));
     if (flying) this.stepMedals(Math.min(Math.max(raw, 0), 0.25));
+    this.watchPicture(Math.max(raw, 0), flying);
     if (this.scaleDue !== undefined) {
       this.view?.setDynamicScale(this.scaleDue);
       this.scaleDue = undefined;
@@ -1854,6 +1979,7 @@ export class GullGame {
     // A stick, and the pointer's place in the trackpad profile, turn the view at a rate.
     const inv = this.settings.invertY ? -1 : 1;
     if (this.padLook.x || this.padLook.y) g.look(this.padLook.x * PAD_LOOK_RATE * dt, this.padLook.y * PAD_LOOK_RATE * 0.7 * dt * inv);
+    if (this.touchLook.x || this.touchLook.y) g.look(this.touchLook.x * PAD_LOOK_RATE * dt, this.touchLook.y * PAD_LOOK_RATE * 0.7 * dt * inv);
     if (this.input.profile === 'trackpad' && this.pointer) {
       const t = trackpadSteer(this.pointer.x, this.pointer.y);
       if (t.yaw || t.pitch) g.look(t.yaw * dt, t.pitch * dt * inv);
@@ -1996,13 +2122,14 @@ export class GullGame {
       case 'radio': {
         // The line's own priority, as the story wrote it ('urgent', 'normal', 'flavour'). A line that comes with an
         // alert, or in the last minutes of the clock, is heard at once unless it is only flavour.
-        this.messages.radio(e.speaker, tokenise(e.text), radioPriorityOf(e.priority, urgent));
+        const said = this.worded(e.text);
+        if (said) this.messages.radio(e.speaker, said, radioPriorityOf(e.priority, urgent));
         break;
       }
       case 'toast':
         // "Done: …" is announced in the orders card (noteObjectives), not as a toast as well.
         if (e.tone === 'good' && e.text.startsWith('Done: ')) break;
-        this.messages.toast(tokenise(e.text), e.tone);
+        if (this.worded(e.text)) this.messages.toast(this.worded(e.text), e.tone);
         break;
       case 'banner':
         if (e.tone === 'bad' || e.tone === 'warn') this.messages.alert(e.text, e.tone, e.dur);
@@ -2034,6 +2161,20 @@ export class GullGame {
         this.messages.dropColour();
         break;
     }
+  }
+
+  /** The mission's words as this player's hands are told them: actions by name, and on the glass only what is on it. */
+  private worded(text: string): string {
+    const t = tokenise(text);
+    return this.onGlass ? glassWords(t) : t;
+  }
+
+  /** The coach's prompt, in the words of the way the player flies (steerWords.ts, touch.ts). */
+  private promptNow(): CoachPrompt | undefined {
+    const p = this.coach?.prompt();
+    if (!p) return undefined;
+    const text = this.worded(steerWords(p.id, p.text, p.nudged, this.input.device === 'keys' ? this.input.profile : 'pad'));
+    return text === p.text ? p : text ? { ...p, text, actions: actionsIn(text) } : undefined;
   }
 
   /** Announce changes of orders: an objective done or failed, and a new one to act on. */
@@ -2683,7 +2824,7 @@ export class GullGame {
     if (gusting && !this.gustCued && this.st.gate === 'flying') this.audio.play('gust', undefined, -10);
     this.gustCued = gusting;
     // The one prompt on show is the coach's choice: a lesson, a reminder, or the mission's own prompt.
-    this.messages.setPrompt(this.st.gate === 'flying' ? this.coach?.prompt() : undefined);
+    this.messages.setPrompt(this.st.gate === 'flying' ? this.promptNow() : undefined);
     this.messages.step(0);
     // File 1's flying lessons: only what the lesson needs (the prompt and Mother; the orders once airborne). The rest
     // comes in as they end: the gull's status, the wind and the courier's clock, which starts then (m1watch.ts).

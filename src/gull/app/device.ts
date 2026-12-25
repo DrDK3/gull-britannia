@@ -1,6 +1,7 @@
 /**
- * The front door: is this a device the game can be played on (a keyboard or a controller, and a window wide enough),
- * or is it a phone, which is shown the landing page first and nothing of the town is fetched?
+ * The front door: is this a device the game can be played on at once (a keyboard or a controller, and a window wide
+ * enough), or is it a phone, a tablet or a sliver of a window, which is shown the landing page first and nothing of the
+ * town is fetched? It is asked again whenever the window is resized or turned, or a mouse is plugged in (watchDevice).
  *
  * The decision is a plain function of what the browser reports, so that it can be tested without one.
  */
@@ -31,10 +32,39 @@ export function frontDoor(d: DeviceInfo): FrontDoor {
   const q = new URLSearchParams(d.query);
   if (q.has('landing')) return 'landing';
   if (q.has('play') || d.tried) return 'game';
-  const touchOnly = d.coarsePointer && !d.finePointer && d.touchPoints > 0;
-  if (touchOnly) return 'landing';
+  if (fingerOnly(d)) return 'landing';
   if (d.width < NARROW_PX) return 'landing';
   return 'game';
+}
+
+/** The main pointer is a finger: a telephone or a tablet, whatever else is plugged into it. Not a laptop with a touch screen. */
+export const mainFinger = (d: Pick<DeviceInfo, 'coarsePointer' | 'touchPoints'>): boolean => d.coarsePointer && d.touchPoints > 0;
+
+/** A finger is the only pointer there is: the way to fly is by thumb (input.ts, 'touch') until the player says otherwise. */
+export const fingerOnly = (d: Pick<DeviceInfo, 'coarsePointer' | 'finePointer' | 'touchPoints'>): boolean => mainFinger(d) && !d.finePointer;
+
+/** Whom the landing page is talking to: a finger, a window too narrow for the game, or somebody who asked for the page. */
+export type Visitor = 'finger' | 'narrow' | 'desk';
+export const visitorOf = (d: DeviceInfo): Visitor => (fingerOnly(d) ? 'finger' : d.width < NARROW_PX ? 'narrow' : 'desk');
+
+/** How long a window must hold still before the door is asked again (ms): not at every pixel of a drag. */
+export const SETTLE_MS = 300;
+
+/** Call `fn` when what the browser reports may have changed: a resize, a turn, a pointer come or gone. Returns the way to stop. */
+export function watchDevice(fn: (d: DeviceInfo) => void): () => void {
+  let timer = 0;
+  const later = () => {
+    clearTimeout(timer);
+    timer = window.setTimeout(() => fn(readDevice()), SETTLE_MS);
+  };
+  const queries = typeof matchMedia === 'function' ? ['(any-pointer: fine)', '(pointer: coarse)'].map((q) => matchMedia(q)) : [];
+  window.addEventListener('resize', later);
+  for (const q of queries) q.addEventListener?.('change', later);
+  return () => {
+    clearTimeout(timer);
+    window.removeEventListener('resize', later);
+    for (const q of queries) q.removeEventListener?.('change', later);
+  };
 }
 
 const TRIED_KEY = 'gull-britannia:tried-anyway';

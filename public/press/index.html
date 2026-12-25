@@ -4,13 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Gull Britannia: press kit and fact sheet</title>
-    <meta name="description" content="Press kit for Gull Britannia, a free seagull stealth comedy in the browser: the pitch, the facts, eight screenshots, the controls and the credits." />
+    <meta name="description" content="Press kit for Gull Britannia, a free seagull stealth comedy in the browser: the pitch, the film, the facts, eight screenshots, the controls and the credits." />
     <link rel="canonical" href="https://drdk3.github.io/gull-britannia/press/" />
     <meta name="theme-color" content="#17324d" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Gull Britannia" />
     <meta property="og:title" content="Gull Britannia: press kit" />
-    <meta property="og:description" content="A herring gull spies for the Resistance over occupied Dartmouth, 1967. Six files. Free, in the browser." />
+    <meta property="og:description" content="A herring gull spies for the Resistance over occupied Dartmouth, 1967: six files, a postscript and free flight. Free, in the browser." />
     <meta property="og:url" content="https://drdk3.github.io/gull-britannia/press/" />
     <meta property="og:image" content="https://drdk3.github.io/gull-britannia/og.jpg" />
     <meta property="og:image:width" content="1200" />
@@ -85,6 +85,10 @@
       }
       .play.secondary { background: #fbf7ec; color: var(--ink); border: 1px solid #6f6754; }
       .hero { display: block; width: 100%; height: auto; margin: 18px 0 6px; border: 1px solid var(--edge); }
+      .film { margin: 0; }
+      .film video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #1d2830; border: 1px solid var(--edge); }
+      .film video:focus-visible { outline: 3px solid var(--stamp); outline-offset: 2px; }
+      .film figcaption { margin-top: 4px; }
       dl.facts { display: grid; grid-template-columns: minmax(140px, 220px) 1fr; gap: 6px 18px; margin: 0; }
       dl.facts dt { font-weight: bold; }
       dl.facts dd { margin: 0; }
@@ -111,10 +115,19 @@
         Gull Britannia is a free seagull stealth comedy that plays in the browser: you are Operative SCRUMPY, a herring gull of the Resistance, over a real and solid Dartmouth in an alternate June 1967 under a slapstick occupation. Nobody suspects a gull, so you steal a dispatch from a sentry at his tea, break up a parade, rob a submarine and see the garrison off on the last ferry, and afterwards both sides do the paperwork.
       </p>
       <p>
+        Bayard’s Cove, the Boat Float, the Lower Ferry and Kingswear station are there as they stood in June 1967, and the gull can sit on any roof of either town.
+      </p>
+      <p>
         <a class="play" href="../">Play it now (free, in the browser)</a>
         <a class="play secondary" href="../og.jpg">The link-preview image (1200×630)</a>
       </p>
       <img class="hero" src="../og.jpg" width="1200" height="630" alt="A herring gull glides over the river towards the painted houses of Dartmouth, under the title Gull Britannia." />
+
+      <h2 id="film">The film</h2>
+      <figure class="film">
+        <video src="../film/gull-britannia-wide.mp4" poster="../film/gull-britannia-wide.jpg" width="1280" height="720" controls preload="none" playsinline aria-label="The film of the game: the town, the garrison and the gull"></video>
+        <figcaption>59 seconds, with music and no talking; every word is on the picture. Every frame was drawn by the game. Also <a href="../film/gull-britannia-tall.mp4">upright, for a telephone</a>. Free to use when writing about the game.</figcaption>
+      </figure>
 
       <h2 id="facts">Fact sheet</h2>
       <dl class="facts">
@@ -125,13 +138,13 @@
         <dt>Price</dt>
         <dd>Free. No adverts, no account, no purchases, no cookies.</dd>
         <dt>Plays on</dt>
-        <dd>A computer with a web browser that has WebGL 2 (current Chrome, Edge, Firefox or Safari). Keyboard and mouse, keyboard alone, a trackpad, or a controller. Phones are shown a page that offers to send the link to a computer.</dd>
+        <dd>A computer with a web browser that has WebGL 2 (current Chrome, Edge, Firefox or Safari). Keyboard and mouse, keyboard alone, a trackpad, or a controller. A tablet with a keyboard will do. On a telephone or tablet held on its side, thumbs alone can fly File 1 and free flight; the other files want a keyboard.</dd>
         <dt>Content</dt>
-        <dd>Six files (missions), each with its own day, tide, weather, people and approaches, plus free flight over the harbour in calm, breeze or gale.</dd>
+        <dd>Six files (missions), each with its own day, tide, weather, people and approaches; a postscript after them; one more file, to be found; second sittings of three of the files, with the job changed; and free flight over the harbour in calm, breeze or gale, with a survey of 23 stations for those who want one.</dd>
         <dt>How long</dt>
         <dd>Each file takes 5 to 15 minutes (the par times are 5, 6, 7, 7, 9 and 14 minutes). The campaign is about an hour at par; most people will take one and a half to two hours the first time, with retries. Every file can be played again for a better grade and more citations.</dd>
         <dt>Download</dt>
-        <dd>About 4 MB. It opens in about ten seconds on a computer without a graphics card, and faster with one.</dd>
+        <dd>About 6.5 MB. It opens in about ten seconds on a computer without a graphics card, and faster with one.</dd>
         <dt>Accessibility</dt>
         <dd>Every control can be remapped. Keyboard-only and trackpad modes. Reduced motion. Larger HUD and text, subtitle backgrounds, assists for landing and aiming. Every objective can be done with the keyboard alone. Text on the HUD is at least 16 px on a solid plate.</dd>
         <dt>Language</dt>
@@ -143,7 +156,7 @@
         <dt>Built with</dt>
         <dd>TypeScript, three.js, React and Vite. Source code under the MIT licence: <a href="https://github.com/DrDK3/gull-britannia">github.com/DrDK3/gull-britannia</a>.</dd>
         <dt>Version</dt>
-        <dd>3.0, December 2026: the complete six-file campaign.</dd>
+        <dd>3.0, December 2026: the campaign of six files, the postscript, the file to be found and the second sittings.</dd>
       </dl>
 
       <h2 id="shots">Screenshots</h2>
@@ -178,7 +191,7 @@
           <tr><td>Camera / pause / controls / radio log / repeat</td><td><kbd>C</kbd> / <kbd>Esc</kbd> / <kbd>H</kbd> / <kbd>L</kbd> / <kbd>V</kbd></td></tr>
         </tbody>
       </table>
-      <p class="fine">A controller in the standard mapping works too, and a trackpad mode steers by pointing.</p>
+      <p class="fine">A controller in the standard mapping works too, and so does a trackpad: the further the pointer is from the middle, the faster the gull turns. On a telephone or tablet the left thumb steers, and Flap, Land, Scout and Beak are buttons under the right.</p>
 
       <h2 id="how">How it was made</h2>
       <p>

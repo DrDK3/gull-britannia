@@ -18,7 +18,7 @@ import { SKIRT_LIGHT, bindSkirtSea } from '../../render/afloat/skirt';
 import { PlanarReflection } from '../../render/reflection';
 import { PostPipeline } from '../../render/post';
 import { SUN_THROUGH, VIEWPORT } from '../../render/materialFx';
-import { loadGraphics, pixelRatioFor, saveGraphics, type GraphicsSettings } from '../../render/graphics';
+import { loadGraphics, pixelRatioFor, saveGraphics, softwareRenderer, type GraphicsSettings } from '../../render/graphics';
 import { CloudDome, Rain } from '../../render/weather';
 import type { DartScene, DartUpdate } from '../../render/dart';
 import { daylight } from '../../sim/env/sun';
@@ -285,10 +285,14 @@ export class GullScene {
   private readonly motionQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : undefined;
   private systemReduced = false;
 
-  constructor(container: HTMLElement) {
+  /** (review 11, C-4) Drawn without a graphics card: nobody is offered a smoother picture for it (app/slowPicture.ts). */
+  readonly software: boolean;
+
+  constructor(container: HTMLElement, finger = false) {
     this.systemReduced = !!this.motionQuery?.matches;
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', stencil: true });
-    this.graphics = loadGraphics(rendererName(this.renderer));
+    this.software = softwareRenderer(rendererName(this.renderer));
+    this.graphics = loadGraphics(rendererName(this.renderer), finger);
     this.renderer.setPixelRatio(pixelRatioFor(this.graphics, window.devicePixelRatio));
     this.renderer.setSize(container.clientWidth, container.clientHeight);
     this.renderer.toneMapping = toneMappingFor(this.periodColour);
