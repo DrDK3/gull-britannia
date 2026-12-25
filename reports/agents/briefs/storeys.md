@@ -138,7 +138,7 @@ every one yourself and say what you saw, faults included.
 Hand back with `reports/agents/storeys.md`: what changed street by street (how many houses, by how much), every
 perch and sight line near a raised house, what is inferred and what guessed, the figures (the audit's pairs, the
 count of one-row houses before and after, the frame, the load), the list "bake: <where>" by commit, what is left,
-and D341 to D345 as rows in `reports/backlog.md` (open, built as you recommend). Add your paragraph to
-`CLAUDE.md` under "Things that will bite you" (the table by street, who reads it, what a new street's line needs,
-which tests hold it). Say plainly if any command of yours was refused by a permission or safety check, and do not
+and D341 to D345 as rows in `reports/backlog.md` (open, built as you recommend). Put a paragraph for
+`CLAUDE.md` at the foot of your report (the table by street, who reads it, what a new street's line needs,
+which tests hold it): the lead adds it. Say plainly if any command of yours was refused by a permission or safety check, and do not
 retry it or work round it: tell the lead.
