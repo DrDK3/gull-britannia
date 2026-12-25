@@ -96,11 +96,22 @@ function castleGroundFloor(thin: Kit, F: Front, base: number): void {
   const L = F.length;
   const STUCCO_LIGHT = 0xf4f3ee;
   const du = L * 0.575;
-  // The wall itself, in one coat, from the plinth's head to the string course.
-  F.box(thin, L / 2, base + 0.45, 0.022, L - 0.02, 2.32, 0.04, STUCCO_LIGHT);
+  const DRESSED = 0xc9c3b2; // the doorcase and its columns, a stone colour against the white (E)
+  const tu = L * 0.815;
+  // The wall itself, in one coat about its openings, from the plinth's head to the string course.
+  const holes: [number, number, number][] = [[L * 0.14, 1.15, base + 0.98], [L * 0.355, 1.15, base + 0.98], [du, 1.12, base + 0.45], [tu - 1.02, 0.5, base + 0.98], [tu, 1.15, base + 0.98], [tu + 1.02, 0.5, base + 0.98]];
+  let from = 0.01;
+  for (const [u, w, sill] of [...holes, [L - 0.01, 0, 0] as [number, number, number]]) {
+    F.box(thin, (from + u - w / 2) / 2, base + 0.45, 0.022, u - w / 2 - from, 2.32, 0.04, STUCCO_LIGHT);
+    if (w) {
+      const top = u === du ? base + 2.52 : sill + 1.45;
+      if (sill > base + 0.5) F.box(thin, u, base + 0.45, 0.022, w, sill - base - 0.45, 0.04, STUCCO_LIGHT);
+      F.box(thin, u, top, 0.022, w, base + 2.77 - top, 0.04, STUCCO_LIGHT);
+    }
+    from = u + w / 2;
+  }
   // Its sashes, one pane to a leaf.
   for (const u of [L * 0.14, L * 0.355]) sash(thin, F, u, base + 0.98, 1.15, 1.45, 1, 2, { head: 'none', surround: NAVY, sillHex: STUCCO });
-  const tu = L * 0.815;
   sash(thin, F, tu, base + 0.98, 1.15, 1.45, 1, 2, { head: 'none', surround: NAVY, sillHex: STUCCO });
   for (const s of [-1, 1]) sash(thin, F, tu + s * 1.02, base + 0.98, 0.5, 1.45, 1, 2, { head: 'none', surround: NAVY, sillHex: STUCCO });
   // The doorway: the step, the dark of the frame, the door's leaf with its five panels (two, two and one), its furniture.
@@ -121,15 +132,15 @@ function castleGroundFloor(thin: Kit, F: Front, base: number): void {
   F.box(thin, du + 0.4, y + 0.98, 0.1, 0.06, 0.06, 0.05, 0xb08d3f);
   // The eared surround: jambs, a head that runs out past them, and its ears.
   for (const s of [-1, 1]) {
-    F.box(thin, du + s * 0.63, y, 0.075, 0.16, 2.02, 0.07, STUCCO);
-    F.box(thin, du + s * 0.76, y + 1.74, 0.075, 0.12, 0.44, 0.07, STUCCO);
+    F.box(thin, du + s * 0.63, y, 0.075, 0.16, 2.02, 0.07, DRESSED);
+    F.box(thin, du + s * 0.76, y + 1.74, 0.075, 0.12, 0.44, 0.07, DRESSED);
   }
-  F.box(thin, du, y + 2.02, 0.075, 1.4, 0.16, 0.075, STUCCO);
+  F.box(thin, du, y + 2.02, 0.075, 1.4, 0.16, 0.075, DRESSED);
   // The leafy frieze over it, a swag of leaves to each side of a boss, under its shelf.
-  F.box(thin, du, y + 2.18, 0.06, 1.7, 0.2, 0.05, 0xe4e1d6);
+  F.box(thin, du, y + 2.18, 0.06, 1.7, 0.2, 0.05, 0xb9b3a2);
   for (let k = -6; k <= 6; k++) {
     const leaf = new THREE.ConeGeometry(0.05, k ? 0.15 : 0.13, 4, 1).rotateZ(k ? (k < 0 ? 1 : -1) * (1.25 + 0.3 * (k % 2)) : Math.PI);
-    thin.add(leaf, F.m(du + k * 0.12, y + 2.28 + (k % 2 ? 0.02 : -0.02), 0.09), 0xcfcabb);
+    thin.add(leaf, F.m(du + k * 0.12, y + 2.28 + (k % 2 ? 0.02 : -0.02), 0.09), 0xe6e1d2);
   }
   // The columns: base, a fluted shaft narrowing a little, the Doric cap and its square abacus, under the string course.
   const foot = y - 0.02;
@@ -137,15 +148,15 @@ function castleGroundFloor(thin: Kit, F: Front, base: number): void {
   for (const s of [-1, 1]) {
     const u = du + s * 1.02;
     F.box(thin, u, y - 0.45, 0.07, 0.36, 0.45, 0.16, 0xaaa59a);
-    F.box(thin, u, foot, 0.06, 0.34, 0.08, 0.17, STUCCO);
+    F.box(thin, u, foot, 0.06, 0.34, 0.08, 0.17, DRESSED);
     const flutes = 14;
     const shaft = new THREE.CylinderGeometry(0.115, 0.135, head - foot - 0.28, flutes * 2, 1, true);
     const p = shaft.getAttribute('position');
     // Every other edge drawn in: the flutes.
     for (let j = 0; j < p.count; j++) if (Math.round((Math.atan2(p.getX(j), p.getZ(j)) / Math.PI) * flutes) % 2) p.setXYZ(j, p.getX(j) * 0.87, p.getY(j), p.getZ(j) * 0.87);
-    thin.add(shaft.translate(0, (head - foot - 0.28) / 2 + 0.08, 0), F.m(u, foot, 0.02), STUCCO_LIGHT);
-    thin.add(new THREE.CylinderGeometry(0.17, 0.12, 0.09, 14, 1), F.m(u, head - 0.155, 0.02), STUCCO);
-    F.box(thin, u, head - 0.11, 0.05, 0.38, 0.11, 0.2, STUCCO);
+    thin.add(shaft.translate(0, (head - foot - 0.28) / 2 + 0.08, 0), F.m(u, foot, 0.02), DRESSED);
+    thin.add(new THREE.CylinderGeometry(0.17, 0.12, 0.09, 14, 1), F.m(u, head - 0.155, 0.02), DRESSED);
+    F.box(thin, u, head - 0.11, 0.05, 0.38, 0.11, 0.2, DRESSED);
   }
 }
 

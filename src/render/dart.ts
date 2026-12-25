@@ -1555,7 +1555,7 @@ export class DartScene {
           this.nearWalls.push({
             p0: [p0[0], p0[1]], p1: [p1[0], p1[1]], u0, runLen, datum, scale: storeyScale, eaves,
             gable: gableEdges.has(edge) || Math.abs(top0 - eaves) > 0.02 || Math.abs(top1 - eaves) > 0.02,
-            street: (flags & FLAG.street) !== 0, gutter: !gable && (flags & FLAG.noBoard) === 0, shop: !!tradeHere,
+            end: (flags & FLAG.gable) !== 0, street: (flags & FLAG.street) !== 0, gutter: !gable && (flags & FLAG.noBoard) === 0, shop: !!tradeHere,
             num, seed: (num * 37) % 97, edge, doors, plan: plan < 0 ? unpackPlan(-plan - 1, gable) : undefined, colour, hung,
           });
         }

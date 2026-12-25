@@ -27,7 +27,10 @@ export interface NearWall {
   datum: number;
   scale: number;
   eaves: number;
+  /** Its top rises to a ridge: no gutter. */
   gable: boolean;
+  /** An end wall as the shader has it (FLAG.gable): its pipe is paint at any distance. A gable to the street has a real one. */
+  end: boolean;
   street: boolean;
   /** Its painted board and gutter are drawn (facade.ts `boarded`, on paint, roughcast and stucco). */
   gutter: boolean;
@@ -206,7 +209,7 @@ export function planNear(w: NearWall, world: NearWorld, turn: readonly [number, 
 
   // ------------------------------------------------------------------------------------------------ the pipes
   const plan = w.plan;
-  if (plan && !w.gable) {
+  if (plan && !w.end) {
     const pipe = (ru: number, r: number, soil: boolean) => {
       if (!here(ru)) return;
       const u = ru - w.u0;

@@ -25,9 +25,9 @@ const V = {
   // The second sitting's (agent houses2): the three fronts, from the pavement where the review stood and square on.
   castle_walk: { road: [[-352, 392], [-373, 388]] },
   castle_front: { cam: [[-348.8, 396.6, 5.5], [-362.5, 393.6, 6]] },
-  castle_door: { cam: [[-357.4, 397.4, 4.4], [-362.7, 394.7, 4]] },
+  castle_door: { cam: [[-358, 396.2, 4], [-362.7, 394.7, 3.9]] },
   butter_walk: { road: [[-360, 418], [-392, 411.5]] },
-  butter_front: { cam: [[-378.8, 407.8, 4.2], [-381.7, 418.4, 4.8]] },
+  butter_front: { cam: [[-382.6, 410.4, 3.9], [-384.2, 418.4, 4.2]] },
   butter_near: { cam: [[-386.2, 414.2, 3.7], [-388.8, 419.4, 3.1]] },
   market_walk: { road: [[-474, 379], [-484, 392]] },
   market_front: { road: [[-481, 379], [-485, 391]] },
@@ -40,9 +40,9 @@ const V = {
   small_rail_walk: { road: [[-622, 336], [-633, 366]] },
   small_yard: { cam: [[-424.1, 560.3, 5.9], [-426.3, 555, 4.4]] },
   small_soil: { cam: [[-505.1, 457.5, 5.3], [-510.5, 459.2, 6.7]] },
-  small_wash: { cam: [[-416, 566, 14], [-422.5, 557, 4.5]] },
+  small_wash: { cam: [[-428, 566, 11], [-424, 557.5, 4.2]] },
   small_wash2: { cam: [[-390.8, 306.8, 10.6], [-397.7, 310.4, 9.5]] },
-  shop_glass: { road: [[-440, 420], [-438.6, 425.3]] },
+  shop_glass: { road: [[-438.5, 421], [-437.6, 425.2]] },
   market_air: { air: [[-478, 372], [-494, 402]] },
 };
 const EVE = ['foss', 'foss_air', 'victoria', 'victoria_air', 'higher', 'higher_air', 'clarence', 'clarence_air', 'newcomen', 'southtown', 'roofs_low', 'river'];

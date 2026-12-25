@@ -74,6 +74,25 @@ describe('the small real things on the houses', () => {
     }
   });
 
+  it('leaves few walls with a painted pipe that goes and no real one that comes', () => {
+    // The painting fades near to on every wall but an end wall; what the plan leaves out there (a wall too low for one) is rare.
+    let spots = 0;
+    let bare = 0;
+    town.nearWalls.forEach((w, i) => {
+      const p = w.plan;
+      if (!p || w.end) return;
+      const L = Math.hypot(w.p1[0] - w.p0[0], w.p1[1] - w.p0[1]);
+      const { w: bw } = baysFor(w.runLen);
+      const want = [...(p.pipe % 2 === 1 ? [NEAR.pipeAt] : []), ...(p.pipe >= 2 ? [w.runLen - NEAR.pipeAt] : []), ...(p.soil > 0 ? [p.soil * bw] : [])].filter((u) => u - w.u0 > 0 && u - w.u0 <= L);
+      if (!want.length) return;
+      const have = pool.things(i).filter((x) => x.kind === 'pipe' || x.kind === 'soil').length;
+      spots += want.length;
+      bare += Math.max(0, want.length - have);
+    });
+    expect(spots).toBeGreaterThan(5000);
+    expect(bare / spots, `${bare} of ${spots}`).toBeLessThan(0.01);
+  });
+
   it('crosses no window and no doorway', () => {
     for (const x of of('pipe', 'scraper', 'bin')) {
       const { n, w: bw } = baysFor(x.w.runLen);

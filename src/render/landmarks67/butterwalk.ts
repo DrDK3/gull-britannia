@@ -143,7 +143,12 @@ function walkShop(thin: Kit, F: Front, u0: number, u1: number, i: number): void 
   // The goods: two shelves and the floor, each with its row, no two spaced alike.
   let q = 1967 + i * 71;
   const r = () => ((q = (q * 16807) % 2147483647) % 1000) / 1000;
-  const TONE = { books: [0x7b2d26, 0x2c4a3e, 0x34466b, 0xb28a3c, 0x4b3a2e, 0x8d8369], tins: [0xb33a2a, 0xd2a43a, 0x2f6a58, 0xe3dcc6, 0x3b5d8a, 0xc9762c], china: [0xe9e6dc, 0xb8cbd6, 0x4b6d94, 0xd9c79c, 0xe2e0d8, 0x8fa88c], wool: [0xa24a57, 0x4f7a6b, 0xd3b35a, 0x6b6f9a, 0xe0d5c0, 0x93583c] }[S.goods];
+  const TONE = {
+    books: [0x5b2f2a, 0x33463d, 0x3a4458, 0x8c7446, 0x4b3a2e, 0x8d8369, 0x6b5d4a],
+    tins: [0x8a4236, 0xa88c50, 0x4a6a5c, 0xcfc8b4, 0x50647c, 0x9a7048, 0x77806a],
+    china: [0xd8d5ca, 0xaebcc4, 0x5f7890, 0xc4b795, 0xcfcdc4, 0x8c9c8c],
+    wool: [0x8a5058, 0x5c7a70, 0xb39d68, 0x6a6d88, 0xc9c0ae, 0x7d5a44],
+  }[S.goods];
   for (let s = 0; s < 3; s++) {
     const y0 = y + 0.57 + s * 0.44;
     if (s) box(mid, y0 - 0.02, v + 0.01, b - a - 0.04, 0.02, 0.13, 0x6f5a40, 't');

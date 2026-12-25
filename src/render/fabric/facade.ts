@@ -265,11 +265,13 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
         bool hasBit(float flags, float bit) { return mod(floor((flags + 0.5) / bit), 2.0) > 0.5; }
         // Joints of a coursed pattern: x along, y up, course height h, unit length l, the courses offset by half.
         // Returns (joint 0..1, cell id x, cell id y) with joints fading to their share when smaller than a pixel.
-        vec3 courses(vec2 p, float l, float h, float jw) {
+        vec3 courses(vec2 p, float l, float h, float jw, vec2 at) {
           float row = floor(p.y / h);
           float x = p.x / l + 0.5 * mod(row, 2.0);
           vec2 f = vec2(fract(x), fract(p.y / h));
-          vec2 fw = max(fwidth(vec2(x, p.y / h)), vec2(1e-4));
+          // Gull Britannia: (houses2) the footprint of the place, not of the staggered course: that jumps half a stone at each
+          // bed, and the pixels on the jump took the far pattern's mean, a dotted line along it.
+          vec2 fw = max(at / vec2(l, h), vec2(1e-4));
           float jx = 1.0 - aaBox(f.x, jw * h / l, 1.0, fw.x);
           float jy = 1.0 - aaBox(f.y, jw, 1.0, fw.y);
           float far = smoothstep(0.15, 0.45, max(fw.x, fw.y));
@@ -377,12 +379,15 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             // Local shale rubble: thin stones, about 0.34 by 0.14 m, laid roughly to courses, close in tone, in a
             // lighter lime mortar. (At 0.45 by 0.24 m with a wide range of tones it read as toy blocks from the air.)
             // Irregular: each course its own stone length, the joints wavering.
-            float rowK = floor(storeyY / 0.14);
+            // Gull Britannia: (houses2) the course is taken where its waver puts it: read level, the stones' length changed along a
+            // dotted line a hand above or below the bed, through the middle of a stone (the seam in Clarence Street).
+            float rowY = storeyY + 0.04 * bNoise(vec2(vWall.x * 3.0, 7.0));
+            float rowK = floor(rowY / 0.14);
             float stretch = 0.6 + 0.8 * bHash(vec2(rowK, seed + 3.0));
-            vec2 rp = vec2(vWall.x * stretch + 0.3 * bNoise(vec2(storeyY * 6.0, vWall.x * 0.5)), storeyY + 0.04 * bNoise(vec2(vWall.x * 3.0, 7.0)));
-            vec3 c = courses(rp, 0.34, 0.14, 0.12);
+            vec2 rp = vec2(vWall.x * stretch + 0.3 * bNoise(vec2(storeyY * 6.0, vWall.x * 0.5)), rowY);
+            vec3 c = courses(rp, 0.34, 0.14, 0.12, fwidth(vec2(vWall.x, storeyY)) * vec2(stretch, 1.0));
             // Gull Britannia: (surfaces) each stone's tone fades to the mean once a stone is under a couple of pixels.
-            float tone = mix(0.5, bHash(c.yz + seed), keep(storeyY / 0.14) * keep(rp.x / 0.34));
+            float tone = mix(0.5, bHash(c.yz + seed), keep(storeyY / 0.14) * keep(vWall.x / 0.34));
             // Broad weathering over several stones carries more of the variation than any one stone does.
             float broad = bNoise(vec2(vWall.x, storeyY) * 0.7 + seed);
             vec3 stone = base * (0.88 + 0.16 * tone + 0.2 * (broad - 0.5)) * mix(vec3(1.0), vec3(1.04, 1.0, 0.94), step(0.8, bHash(c.zy)));
@@ -393,7 +398,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
           } else if (fin > 2.5 && fin < 3.5 || (fin > 5.5 && fin < 6.5 && storeyY > ${S} - 0.05)) {
             // Slate-hanging: courses of 0.2 m, slates 0.3 m wide, staggered; grey with a few purple slates.
             // The course lines (each slate's lower edge casting a thin shadow) carry it; the side joints are faint.
-            vec3 c = courses(vec2(vWall.x, storeyY), 0.24, 0.13, 0.03);
+            vec3 c = courses(vec2(vWall.x, storeyY), 0.24, 0.13, 0.03, fwidth(vec2(vWall.x, storeyY)));
             float t = mix(0.5, bHash(c.yz + 7.0), keep(storeyY / 0.13) * keep(vWall.x / 0.24));
             vec3 sl = vec3(0.068, 0.067, 0.066) * (0.92 + 0.14 * t);
             sl = mix(sl, vec3(0.072, 0.064, 0.07), step(0.88, bHash(c.zy + 3.0)));
@@ -401,7 +406,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             diffuseColor.rgb = sl * mix(0.72 + 0.28 * edge, 0.9, farY) * (1.0 - 0.06 * c.x);
           } else if (fin > 3.5 && fin < 4.5) {
             // Flemish bond brick, 0.225 by 0.075 m with lighter joints.
-            vec3 c = courses(vec2(vWall.x, storeyY), 0.225, 0.075, 0.13);
+            vec3 c = courses(vec2(vWall.x, storeyY), 0.225, 0.075, 0.13, fwidth(vec2(vWall.x, storeyY)));
             diffuseColor.rgb = mix(base * (0.85 + 0.3 * mix(0.5, bHash(c.yz), keep(storeyY / 0.075) * keep(vWall.x / 0.225))), vec3(0.42, 0.4, 0.36), c.x * 0.6) * (0.9 + 0.2 * bNoise(vec2(vWall.x, storeyY) * vec2(0.5, 1.6) + seed));
           } else if (fin > 0.5 && fin < 1.5) {
             // Roughcast: speckled. Gull Britannia: (surfaces) faded to its mean by the pixel's footprint, not by range
@@ -436,7 +441,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
 #ifndef FAB_LOW
           // Stucco: ground floor blocked out as ashlar (rustic), string courses at each floor, quoins at the corners.
           if (hasBit(flags, ${FLAG.rustic.toFixed(1)}) && storeyY > 0.0 && storeyY < ${S}) {
-            vec3 c = courses(vec2(vWall.x, storeyY), 1.2, 0.35, 0.05);
+            vec3 c = courses(vec2(vWall.x, storeyY), 1.2, 0.35, 0.05, fwidth(vec2(vWall.x, storeyY)));
             diffuseColor.rgb *= 1.0 - 0.3 * c.x;
           }
           if (hasBit(flags, ${FLAG.strings.toFixed(1)}) && storey > 0.5) {
@@ -476,6 +481,8 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
           // place near the camera, and go back into the wall as these come up.
           float reachN = min(uNearEye.w, ${(NEAR_RANGE.slim * (low ? NEAR_LOW_REACH : 1)).toFixed(2)});
           float painted = smoothstep(reachN - ${FADE_M.toFixed(1)}, reachN - ${(FADE_M * 0.5).toFixed(1)}, distance(vBWorld, uNearEye.xyz));
+          // An end wall's pipe is paint at any distance: it runs up under the verge, where there is no gutter for a real one to serve.
+          if (gableWall) painted = 1.0;
           // ---------------------------------------------------------------- openings
           // Gull Britannia: (facades) whole bays fitted to the run (src/render/fabric/bays.ts), each a little wider or
           // narrower than ${B} m; the openings keep their widths in metres (kB scales a 3 m bay's fractions to this one).
