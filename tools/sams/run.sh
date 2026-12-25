@@ -6,7 +6,7 @@ cd "$(dirname "$0")/../.." || exit 1
 gfx=${1:?preset}; steps=${2:?steps}; raw=${3:?raw dir}; out=${4:?jpeg dir}
 mkdir -p "$raw" "$out"
 mine() { case "$(readlink /proc/$1/cwd 2>/dev/null)" in "$PWD"*) return 0 ;; esac; return 1; }
-quiet() { local q=0; until [ "$q" -ge 7 ]; do if [ -z "$(pgrep -x 'chrome|headless_shell')" ]; then q=$((q + 1)); else q=0; fi; sleep 3; done; }
+quiet() { local q=0; while :; do if [ -z "$(pgrep -x 'chrome|headless_shell')" ]; then q=$((q + 1)); else q=0; fi; [ "$q" -ge 7 ] && return; sleep 3; done; }
 node node_modules/.bin/vite preview --port 4385 --strictPort > "$raw/serve.log" 2>&1 & spid=$!
 trap 'kill $spid 2>/dev/null' EXIT
 sleep 4

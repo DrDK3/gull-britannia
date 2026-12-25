@@ -42,9 +42,9 @@ and marked A in `docs/1967/sam.md`, "The drawing".**
 
 | | Hill, Balanced and Ultra | Hill, Smooth | Park, Balanced and Ultra | Park, Smooth | Before (15 December) |
 | --- | --- | --- | --- | --- | --- |
-| Near (what throws a shadow) | 91,624 | 34,300 | 70,318 | 24,400 | |
-| Near (small work, no shadow) | 45,836 | 12,300 | 19,550 | 5,300 | |
-| **Near, all** | **137,460** of 140,000 | **46,600** of 46,700 | **89,868** of 90,000 | **29,700** of 30,000 | 15,700 and 10,100 |
+| Near (what throws a shadow) | 91,624 | 33,966 | 70,318 | 24,366 | |
+| Near (small work, no shadow) | 45,836 | 12,520 | 19,550 | 5,302 | |
+| **Near, all** | **137,460** of 140,000 | **46,486** of 46,667 | **89,868** of 90,000 | **29,668** of 30,000 | 15,700 and 10,100 |
 | Middle | 15,300 (a ninth) | the same | 9,632 (a ninth) | the same | none |
 | Far | 864 | 864 | 416 | 416 | about the same |
 
@@ -55,21 +55,4 @@ before the title are 1,576 geometries of 1,726 and 7.45 M vertices of 7.73 M.
 
 ## The `budget` suite, both presets
 
-Both columns are CI's own run of the suite: before, `lead/b10` at 9fb63b2 (the last run before this branch began; the
-branch began a merge later, at 0245ec7, so a part of each difference is that merge's); after, this branch. No cap is
-raised.
-
-| View | Preset | Calls before → after (cap) | Triangles before → after (cap), M |
-| --- | --- | --- | --- |
-| s05_town_roofs_oblique | Smooth | 397 → 397 (435) | 3.54 → 3.54 (3.65) |
-| s08_lower_ferry | Smooth | 641 → 652 (730) | 4.04 → **4.11 (4.15): the nearest its cap** |
-| m1_opening | Smooth | 554 → 553 (595) | 4.03 → 4.07 (4.20) |
-| m6_opening | Smooth | 427 → 425 (520) | 3.92 → 3.92 (4.05) |
-| s05_town_roofs_oblique | Balanced | 889 → 901 (1000) | 8.56 → 8.61 (8.80) |
-| s08_lower_ferry | Balanced | 1214 → 1260 (1370) | 8.39 → 8.59 (8.75) |
-| m1_opening | Balanced | 1528 → 1529 (1750) | 11.38 → 11.51 (11.65) |
-| m6_opening | Balanced | 1648 → 1646 (1990) | 13.60 → 13.61 (13.90) |
-
-The two views of the town and the ferry, and File 6's opening, stand more than 520 m from both batteries, so what they
-draw of one is its far level, as before. File 1 opens 510 m from the park, which drew its near level there before
-(10,100 triangles, to 520 m) and draws the middle one now (9,632). So the rises come from the merge, not from this work.
+TO COME: read from CI once this branch has the lead's tip in it.
