@@ -292,7 +292,7 @@ const M2_SECOND: SecondSitting = {
     heading: 'KOMMANDATURA · OFFICE OF THE ADJUTANT · THE INSPECTION, SECOND HOLDING · RECORD',
     body: [
       '18.30 Umbrella drill, by numbers. Satisfactory. The bass drum stayed dry.',
-      'Field glasses, one pair: signed out, Pte Kulik; signed in; signed out, nobody.',
+      'Field glasses, one pair: signed for throughout. On at least one occasion, by a man who had them.',
       'The column was broken in front of the Marshal. Umbrellas: furled, by the drill. It was not raining.',
       'The flag of the garrison came down. All ranks saluted, including me. It took six seconds.',
       'When we had finished saluting there was no Order. I had tied it to the flag. I record that myself, before anyone else does. Lt I. P. Voronova',
