@@ -21,6 +21,7 @@ import type { MissionEvent, Results } from '../../src/gull/game/mission';
 import { Narrator } from '../../src/gull/game/narrator';
 import { createMission, hasSecondSitting } from '../../src/gull/game/operations';
 import { SECOND, STORY, sittingBeat } from '../../src/gull/game/story';
+import { planOccasion } from '../../src/render/period/crowd';
 import { theNoise } from './m1second';
 import { theLid } from './m3second';
 import { beginAgain2 } from './m2second';
@@ -481,6 +482,19 @@ describe('File 2, sat again (sitting2)', () => {
     expect(gone / 60).toBeGreaterThan(9);
   }, 120_000);
 
+  it('has a clear way to the table and back for the two men: nobody of the crowd or the garrison stands on it', () => {
+    const { m, p } = beginAgain2(7);
+    let k = 1;
+    const crowd = planOccasion({ standAt: () => true } as never, { next: () => (k = (k * 16807) % 2147483647) / 2147483647 }).people;
+    const still = [...crowd.map((c) => ({ e: c.e, n: c.n, id: 'the crowd' })), ...[...m.npcs, ...m.band, ...m.ranks].map((x) => ({ e: x.pos.e, n: x.pos.n, id: x.id }))];
+    expect(still.length).toBeGreaterThan(100);
+    for (let i = 0; i < 130 * 60; i++) {
+      p.step();
+      if (i % 10) continue;
+      for (const g of [m.kulik, m.osipov]) for (const s of still) if (Math.hypot(g.pos.e - s.e, g.pos.n - s.n) < 0.55) throw new Error(`${g.id} walks through ${s.id} at (${s.e.toFixed(1)}, ${s.n.toFixed(1)})`);
+    }
+  }, 120_000);
+
   it('ties the Order with two hitches: no beak opens them under her hand, and the second brings the flag down', () => {
     const { m, p } = beginAgain2(7);
     const plan = m.again!;
@@ -519,6 +533,7 @@ describe('File 2, sat again (sitting2)', () => {
   it('keeps "File 2 says how" in both sittings (D328), and proposes no medal of its own (D329)', () => {
     const { m } = beginAgain2(7);
     expect(m.dropHelp()).toBe(false);
+    m.objectives.find((o) => o.id === 'strike')!.state = 'active';
     m.passesMissed = 4;
     expect(m.dropHelp()).toBe(true);
   });
