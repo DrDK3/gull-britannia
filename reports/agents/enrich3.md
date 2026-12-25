@@ -63,4 +63,39 @@ The scenery's `additions` list alone, in `collision.json`: three shapes and thre
 - `src/gull/game/townsfolk.ts`: `minds`, `UP_BEHIND_M`. `src/gull/game/mission.ts`: one line steps `AdditionsPlay`.
 - `src/gull/app/game.ts`: the additions are told the play's moment; the smoke's view.
 
-@@REST@@
+## Budget
+
+`npm run e2e -- --only budget`, before (the branch's start) and after (with `lead/b10` at 1e3683c merged, so its redrawn missile batteries are in the second column too): 35 of 35 both times, no cap touched. Draw calls and millions of triangles, of the cap:
+
+| View | Smooth before | Smooth after | Balanced before | Balanced after |
+| --- | --- | --- | --- | --- |
+| Town roofs | 397, 3.54 | 399, 3.54 of 435, 3.65 | 889, 8.56 | 894, 8.57 of 1000, 8.80 |
+| Lower Ferry | 641, 4.04 | 641, 4.04 of 730, 4.15 | 1214, 8.39 | 1214, 8.40 of 1370, 8.75 |
+| File 1's opening | 554, 4.03 | 554, 4.03 of 595, 4.20 | 1528, 11.38 | 1530, 11.39 of 1750, 11.65 |
+| File 6's opening | 427, 3.92 | 428, 3.92 of 520, 4.05 | 1648, 13.60 | 1654, 13.61 of 1990, 13.90 |
+
+None of these views is close to an addition's near shape: what the near shapes cost beside them was not measured.
+
+## Verified
+
+Type check, lint and build, exit 0. Each of these files alone, all passing: townsfolk, peopleTown, streams, solids, tankPatrol, firststarts1, firststarts2, openings, additionsPlay, additionThings, additionsAlive, additions, additionsStreet, medals, story, text, delivery, m1take, items, hangs, people, hails, m1pilot to m8pilot, signsFit, afloat, jets, helicopters, trains, smoothTurns, kommandatura, folkBand, market, second, battery. The first five ran before the last merge of `lead/b10`; the rest during or after it. The whole of `npm test` was left to CI.
+
+Pictures, in `docs/screenshots/additions/`, all `enrich3-*.jpg` from free flight at 960 by 540: `take_*` (each thing in the beak and gone from its place; the gull is put there by the script, by the ordinary `interact`, and for the cone the script also gives the world the van's counter, which the bake has not got), `van_*`, `despatch_*`, `siren_*` (Balanced, and `*_smooth`), `kitchen_t*`, `punch_t*`, `chess_t*`, `roadgang_t*`, `netboat_t*` (one to two seconds apart), `brazier`. `chess`, `roadgang` and `punch_t*` were taken before the smoke was thickened, and `van_*`, `despatch_*` and `siren_a` before the siren's cable was moved.
+
+## Not reached, and still wrong
+
+- The fourth addition, as above.
+- The three new additions and the cone wait for the bake.
+- The watchman's flames read more as a glow and a little smoke than as flames.
+- At the kvass barrel and the net-beach Mother's coming-near line can still be on the plate when the thing is taken, and her line for the taking then waits its turn or, as colour, is dropped.
+- The scenery's things are shown gone near to only: the far shapes never had them.
+- The encyclopaedia refused this session's requests (too many from this address), and was not tried again. No size was found for the van, the motorcycle or the siren.
+- `chess` and `road-gang` people do not follow their pieces and rake with a hand beyond what agent `standing`'s idling gives them.
+
+## For the guide (CLAUDE.md is the lead's to change)
+
+A new thing to take is one entry in `ADDITION_THINGS`, a kind in `items.ts`, a drawing in `additionItems.ts` and a `piece` of that name in the addition's mesh; a new movement is a named `piece` and an entry in `ALIVE`. `word()` throws if nothing of it falls on the board: a frame's origin goes behind the surface.
+
+## For the owner
+
+D290 to D295 in `reports/backlog.md`: one medal or six; what the things score; theft from the garrison without an incident; the silent van's place; the samovar in the sidecar; whether the whaler and the saloon are wanted at all. Each is built as recommended.
