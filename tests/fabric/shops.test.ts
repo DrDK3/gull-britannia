@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LOOK, Shops, TRADES, TRADE_LIST, shopCode } from '../../src/render/fabric/shops';
+import { LOOK, NOT_BY_CHANCE, Shops, TRADES, TRADE_LIST, shopCode } from '../../src/render/fabric/shops';
 import { GOODS_ALT, GOODS_COLS, GOODS_EXTRA, GOODS_ROWS } from '../../src/render/fabric/goods';
 
 const front = (x: number): { a: [number, number]; b: [number, number] } => ({ a: [x, 0], b: [x + 6, 0] });
@@ -30,6 +30,17 @@ describe('the shops (src/render/fabric/shops.ts)', () => {
       if ('tiles' in t && t.tiles) expect(s.look & 3).toBe(3);
       else expect(s.look & 3).not.toBe(3);
     }
+  });
+
+  it('deals no post office by chance, alone or in a row, and still gives one where a house is named for it (C-21)', () => {
+    expect(TRADE_LIST[NOT_BY_CHANCE - 1]!.word).toBe('POST OFFICE');
+    // Alone: two thousand numbers, each with nobody beside it.
+    for (let n = 0; n < 2000; n++) expect(new Shops().take(n, [front(0)]).trade, `number ${n}`).not.toBe(NOT_BY_CHANCE);
+    // In a row: nobody is pushed onto it by a neighbour's trade either.
+    const row = new Shops();
+    for (let i = 0; i < 600; i++) expect(row.take(7000 + i, [front(i * 6)]).trade, `shop ${i}`).not.toBe(NOT_BY_CHANCE);
+    // And a house whose trade is known has it.
+    expect(new Shops().take(1, [front(0)], { trade: 'POST OFFICE' }).trade).toBe(NOT_BY_CHANCE);
   });
 
   it('packs trade and look for the shader', () => {

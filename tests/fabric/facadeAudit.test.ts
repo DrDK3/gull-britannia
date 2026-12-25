@@ -281,6 +281,7 @@ describe('the facades audit, on the real town', () => {
     expect(shops.pairs).toBeGreaterThan(80);
     expect(shops.sameTrade).toBe(0);
     expect(shops.sameLook).toBe(0);
-    expect(shops.trades).toBe(25);
+    // (review 11, C-21) Every trade but the post office, which chance no longer deals: it is for a named house.
+    expect(shops.trades).toBe(24);
   });
 });
