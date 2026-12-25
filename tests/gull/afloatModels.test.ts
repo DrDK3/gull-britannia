@@ -15,12 +15,13 @@ function stats(o: THREE.Object3D): { tris: number; meshes: number; bad: number }
   let tris = 0;
   let meshes = 0;
   let bad = 0;
+  // (ships2) Not what is measured and never drawn (Kit.solid).
   o.traverse((c) => {
     if (!(c instanceof THREE.Mesh) || !c.visible) return;
     meshes++;
     const g = c.geometry as THREE.BufferGeometry;
     const p = g.getAttribute('position');
-    tris += (g.index ? g.index.count : p.count) / 3;
+    tris += ((g.index ? g.index.count : p.count) - ((c.userData.skip as number | undefined) ?? 0)) / 3;
     for (let i = 0; i < p.array.length; i++) if (!Number.isFinite(p.array[i]!)) bad++;
   });
   return { tris, meshes, bad };
@@ -55,7 +56,9 @@ describe('the river’s models of June 1967', () => {
     add('tug', FERRIES_1967.tug(), 20_000);
     add('No. 7', FERRIES_1967.model('floating-bridge', 42, 12, 0)!, 60_000);
     add('Gilbert', FERRIES_1967.model('passenger-ferry', 17.6, 4.1, 0)!, 30_000);
-    add('river boat', FERRIES_1967.model('river-cruiser', 30.5, 6.4, 0)!, 45_000);
+    add('river boat', FERRIES_1967.model('river-cruiser', 30.5, 6.4, 0)!, 56_000);
+    // (ships2) Her near shape has everyone aboard; far off she is under a tenth of it.
+    expect(seenFrom(FERRIES_1967.model('river-cruiser', 30.5, 6.4, 0)!, new THREE.Vector3(120, 0, 0)), 'river boat far off').toBeLessThan(4_000);
     // (ships) The vessels lying still within the same 200,000, counted as an eye meets them: from beside each vessel in
     // turn, whole within a mesh's near distance and in her far shape beyond it (nearDetail.ts). Counted all near at once and with the
     // measured outlines that are never drawn, as this did before December's redrawing, they come to about 290,000.

@@ -6,23 +6,22 @@ import { bitts, buoyStand, coil, deckLight, fairlead, ladder } from './deckGear'
 import { capstan, chain, dodger, draughtMarks, drum, faces, halyard, hawseAnchor, onShell, shellScuttles, ventilator, weep, wire } from './warGear';
 import { shade } from './fitOut';
 import { nearOnly } from './nearDetail';
-import { bulwarkGear, cargoHatch, davitBoat, decking, funnel, guardRail, halfAt, house, shell, shrouds, sideLamp, skylight, slab, spread, timberStack, wall, wheelhouseInside, winch, windlass, drawnIn } from './shipwright';
+import { bulwarkGear, cargoHatch, davitBoat, decking, funnel, guardRail, halfAt, house, shell, shrouds, sideLamp, skylight, slab, spread, timberStack, nameOnShell, metAndDrawn, SOLID_SLICE, wall, wheelhouseInside, winch, windlass, drawnIn } from './shipwright';
 
 /**
  * Gull Britannia: (ships) the coaster on the buoys and the small tanker at Sandquay, redrawn as ships (they were a loft
  * with boxes on it: a forecastle that was a box wider than the bow, a windlass that was a box, hatches of two boxes,
- * houses with a painted strip of windows, a funnel of two cylinders). Each builder first builds the model as it was,
- * for her measured shape alone (`Kit.solid`: never drawn, so the grids' lists do not move), then draws the ship to it:
- * every deck, hatch and roof is at the old height, and the mast, the derricks and the funnel are in the old places.
- * What is not solid (the boats in their davits, the winches, the bulwark round the forecastle) is as a rail is: drawn, and
- * no perch.
+ * houses with a painted strip of windows, a funnel of two cylinders). Each builder reads the model as it was for its lines
+ * alone (a throwaway kit), and draws the ship to it: every deck, hatch and roof is at the old height, and the mast, the
+ * derricks and the funnel are in the old places. (ships2, D258) What is drawn of her at every distance is what is solid;
+ * derrick booms, crosstrees, boats in their davits and lamps are `Kit.always`: drawn, and no perch.
  */
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const IRON = 0x2b2d30;
 const WHITE = 0xeeece4;
 const BUFF = 0xd8c9a0;
 
-/** The coaster's outline as it was when the grids were baked (docs/1967/ships.md): measured, never drawn. */
+/** The coaster as she was first baked (docs/1967/ships.md): only her lines are read, for the deck heights. */
 function coasterOutline(kit: Kit, length: number, beam: number): Hull {
   const L = length;
 const h = hull(kit, {
@@ -53,7 +52,7 @@ const h = hull(kit, {
   return h;
 }
 
-/** The tanker's outline as it was when the grids were baked: measured, never drawn. */
+/** The tanker as she was first baked: only her lines are read, for the deck heights. */
 function tankerOutline(kit: Kit, length: number, beam: number): Hull {
   const L = length;
 const h = hull(kit, {
@@ -93,7 +92,7 @@ function afterHouse(kit: Kit, h: Hull, o: { z0: number; z1: number; hw: number; 
   const wide = inn.map((q) => q + 0.2) as [number, number];
   const l = z1 - z0;
   const wallTop = by + boat - 0.12;
-  kit.always(() => {
+  {
     // The house: two doors a side in dark reveals, square lights between them; doors and lights to the well deck and the poop.
     const side = [...spread(l, o.lights, 0.5, 0.55, low + 1.15, 'glass', 1.7), { s: 1.0, sill: low + 0.2, w: 0.68, h: 1.75, kind: 'door' as const }, { s: l - 0.95, sill: low + 0.2, w: 0.68, h: 1.75, kind: 'door' as const }];
     const ends = (n: number) => spread(hw * 2, n, 0.5, 0.55, low + 1.15, 'glass', 0.6);
@@ -120,8 +119,8 @@ function afterHouse(kit: Kit, h: Hull, o: { z0: number; z1: number; hw: number; 
     wall(kit, [-whw, wz1], [whw, wz1], y0, y1, [{ s: whw * 0.55, sill: 0.12, w: 0.68, h: hh - 0.3, kind: 'door' }], WHITE, { frame: 0xcac5b6 });
     slab(kit, wz0 - 0.3, wz1 + 0.3, whw + 0.3, by + roof, 0.1, 0xb9b4a4, WHITE);
     wheelhouseInside(kit, wz0, mid, whw, y0, y1);
-    for (const s of [-1, 1]) sideLamp(kit, s * (whw + 0.06), y1 - 0.55, wz0 + 0.55, s);
-  });
+    kit.always(() => [-1, 1].forEach((s) => sideLamp(kit, s * (whw + 0.06), y1 - 0.55, wz0 + 0.55, s)));
+  }
   // The bridge's canvas, laced to its rails: at every distance, or her front turns from canvas to teak at the change-over.
   kit.always(() => {
     const [x, y, a] = [inn[0] + 0.12, by + boat + 0.12, z0 - 0.12];
@@ -196,8 +195,8 @@ export function coaster1967(length: number, beam: number): THREE.Group {
   const kit = new Kit();
   kit.ship = true;
   const L = length;
-  let was!: Hull;
-  kit.solid(() => (was = coasterOutline(kit, length, beam)));
+  // Her lines as they were first baked: only the heights of her decks are read from them.
+  const was = coasterOutline(new Kit(), length, beam);
   // The forecastle's deck and its after end, as the outline has them.
   const F = was.deck(-L * 0.42) + 1.1;
   const zb = -L * 0.36;
@@ -214,7 +213,8 @@ export function coaster1967(length: number, beam: number): THREE.Group {
   const bz = L * 0.33;
   const by = deck(bz);
   let stack!: ReturnType<typeof funnel>;
-  kit.always(() => {
+  // (ships2) What is drawn of her is what is solid: no tier, so measured and drawn at every distance.
+  {
     h = shell(kit, { length, beam, top, deep: 1.6, entry: 0.32, full: 0.36, fine: 0.95, run: 0.2, square: 4, rake: 2.1, counter: 1.9, flare: 0.05, bottom: 0x7a2420, boot: [0.4, 0x7a2420], side: K67.black, line: [0xd9d4c6, 0.09], wear: 0.75, stations: 30 });
     decking(kit, h, { z0: -L / 2 + 0.35, z1: zb, y: () => F, camber: 0.06, colour: 0x5d5a54, inside: 0x4a4a46, cap: 0x2e2f30, n: 9 });
     decking(kit, h, { z0: zb, z1: L / 2 - 0.25, y: deck, camber: 0.15, colour: 0x6b5a48, inside: 0x4a4a46, cap: 0x2e2f30, n: 22 });
@@ -229,7 +229,7 @@ export function coaster1967(length: number, beam: number): THREE.Group {
     }
     drum(kit, 0.21, 0.13, 11, 10, BUFF, 0, my + 5.5, mz);
     kit.box(0.6, 1.5, 0.6, VMAT.paint, BUFF, 0, my + 0.7, mz);
-    kit.box(2.2, 0.12, 0.3, VMAT.paint, BUFF, 0, my + 9.4, mz);
+    kit.always(() => kit.box(2.2, 0.12, 0.3, VMAT.paint, BUFF, 0, my + 9.4, mz)); // the crosstrees: solid, they would be a wall to the deck
     for (const d of [-1, 1]) {
       kit.rod(V(0, my + 1.5, mz), V(0, my + 7.5, mz + d * 5.5), 0.1, VMAT.paint, BUFF, 8);
       winch(kit, 0, my - 0.04, mz + d * 1.15, d);
@@ -240,10 +240,12 @@ export function coaster1967(length: number, beam: number): THREE.Group {
     for (const s of [-1, 1]) davitBoat(kit, s * 2.72, by + 3.02, bz + L * 0.062, s, 4.0, by + 2.42);
     kit.rod(V(0, by + 4.5, bz - L * 0.04), V(0, by + 8.5, bz - L * 0.04), 0.065, VMAT.paint, WHITE, 7);
     rust(kit, h, [-19.4, -13, -8.6, -2, 3.4, 9, 14.6, 19.5], 1.0);
-  });
+  }
   ensign(g, kit, 0, was.sheer(L / 2 - 0.4), L / 2 - 0.5);
   kit.drawing(() => {
     bulwarkGear(kit, h, { z0: zb + 1.4, z1: L * 0.46, y: deck, every: 1.75, ports: [-13.6, -8.2, -2.8, 2.6, 8, 13.4, 18.8], colour: 0x45453f });
+    // (ships2) Her name: invented, and no ship's we could find (docs/1967/ships.md). She has been on the buoys three days.
+    nameOnShell(kit, h, 'PENDING REPLY', -20.7, 3.4, 0.3, 0, 0xe6e1d2, F - 0.12);
     draughtMarks(kit, h, [-L * 0.44, L * 0.44], 0.5, 1.9);
     loadLine(kit, h, 0.75, 0);
     shellScuttles(kit, h, () => 1.75, [-19.2, -17.4], 0.14);
@@ -265,11 +267,11 @@ export function coaster1967(length: number, beam: number): THREE.Group {
     kit.rod(V(0, F - 0.05, -L / 2 + 0.75), V(0, F + 2.6, -L / 2 + 0.3), 0.025, VMAT.paint, BUFF, 5);
     kit.add(new THREE.CylinderGeometry(0.06, 0.15, 0.24, 10), VMAT.gloss, 0xb08d3e, place(0, F + 1.1, -L * 0.42 - 0.62));
     for (const s of [-1, 1]) wire(kit, V(s * 0.24, F, -L * 0.42 - 0.62), V(0, F + 1.28, -L * 0.42 - 0.62), 0.03, IRON, 4);
-    kit.box(0.8, 0.35, 0.8, VMAT.paint, 0x55604f, -1.2, F + 0.17, -L * 0.42 + 1.6);
+    metAndDrawn(kit, () => kit.box(0.8, 0.35, 0.8, VMAT.paint, 0x55604f, -1.2, F + 0.17, -L * 0.42 + 1.6));
     coil(kit, 1.3, F + 0.02, -L * 0.42 + 1.7, 0.38);
     coil(kit, 1.6, deck(L * 0.45), L * 0.45 - 0.6, 0.36);
     capstan(kit, 0, deck(L * 0.455), L * 0.455, 0.26);
-    skylight(kit, 0, by + 2.42, bz + L * 0.095, 1.5, 0.9, 0.5, 0xd9d4c6);
+    metAndDrawn(kit, () => skylight(kit, 0, by + 2.42, bz + L * 0.095, 1.5, 0.9, 0.5, 0xd9d4c6));
     // The mast's rigging: shrouds with their ratlines, the stay to the stem, the topping lifts, the runners to the
     // hooks and the guys that hold the booms over the hatches, blocks at every turn.
     shrouds(kit, my + 9.4, mz, beam / 2 - 0.2, h.sheer(mz), [-1.3, 0.1, 1.4]);
@@ -305,6 +307,7 @@ export function coaster1967(length: number, beam: number): THREE.Group {
     // Under the bow her cable goes down to the buoy.
     chain(kit, V(0.05, F - 1.2, -L / 2 + 1.2), V(0.3, 0.1, -L / 2 - 0.5), 0.07);
   });
+  g.userData.solidSlice = SOLID_SLICE;
   g.add(nearOnly(kit.build('coaster'), 80));
   return g;
 }
@@ -324,8 +327,7 @@ export function tanker1967(length: number, beam: number): THREE.Group {
   const kit = new Kit();
   kit.ship = true;
   const L = length;
-  let was!: Hull;
-  kit.solid(() => (was = tankerOutline(kit, length, beam)));
+  const was = tankerOutline(new Kit(), length, beam);
   const deck = (z: number) => was.deck(z);
   const zf = -L * 0.375;
   // A low forecastle sheer: the bulwark lifts forward of the trunk.
@@ -342,7 +344,8 @@ export function tanker1967(length: number, beam: number): THREE.Group {
   let h!: Hull;
   let stack!: ReturnType<typeof funnel>;
   const tanks = Array.from({ length: 5 }, (_, k) => t0 + 2 + k * 4.5).filter((z) => z < t1);
-  kit.always(() => {
+  // (ships2) What is drawn of her is what is solid: no tier, so measured and drawn at every distance.
+  {
     h = shell(kit, { length, beam, top, deep: 1.5, entry: 0.32, full: 0.5, fine: 0.95, run: 0.2, square: 4, rake: 1.6, counter: 1.6, flare: 0.04, bottom: 0x7a2420, boot: [0.3, 0x7a2420], side: K67.black, wear: 0.8, stations: 28, strakes: 4 });
     decking(kit, h, { z0: -L / 2 + 0.3, z1: L / 2 - 0.25, y: deck, camber: 0.15, colour: DECK, inside: 0x4a3a34, cap: 0x2e2f30, n: 26 });
     // The trunk over her tanks, its plates and its coaming's round edge; a hatch to each tank with its lid dogged down.
@@ -366,11 +369,14 @@ export function tanker1967(length: number, beam: number): THREE.Group {
     stack = funnel(kit, 0, bz + L * 0.06, by + 2.3, by + 5.0, 0.71, 0.61, K67.buff, { top: 0.2, bands: [[0.4, 0.5, 0xeeece4], [0.5, 0.6, 0x2f5a48], [0.6, 0.7, 0xeeece4]] });
     for (const s of [-1, 1]) davitBoat(kit, s * 2.5, by + 2.9, bz + L * 0.055, s, 3.4, by + 2.3, { cover: 0x7a7360 });
     kit.rod(V(0, deck(-L * 0.4), -L * 0.4), V(0, deck(-L * 0.4) + 6, -L * 0.4), 0.075, VMAT.paint, WHITE, 8);
-    rust(kit, h, [-16.5, -11, -6, -1, 4, 8.5, 13, 17], 0.42);
-  });
+    rust(kit, h, [-14.6, -11, -6, -1, 4, 8.5, 13, 17], 0.42);
+  }
   ensign(g, kit, 0, was.sheer(L / 2 - 0.4), L / 2 - 0.5);
   kit.drawing(() => {
     bulwarkGear(kit, h, { z0: -L * 0.45, z1: zf + 1, y: deck, every: 1.1, colour: 0x4a3a34 });
+    // (ships2) She is the garrison's: «Заварка», the strong brew a glass of tea is let down from, and under it what that says.
+    nameOnShell(kit, h, 'ЗАВАРКА', -16.9, 2.1, 0.33, 0, 0xe6e1d2, h.sheer(-L / 2 + 2.2) - 0.56);
+    nameOnShell(kit, h, 'STRONG TEA', -16.45, 1.2, 0.15, 0, 0xe6e1d2, h.sheer(-L / 2 + 2.2) - 0.83);
     draughtMarks(kit, h, [-L * 0.44, L * 0.44], 0.4, 1.4);
     loadLine(kit, h, 0.5, 0);
     // The trunk's own: the coaming's stays, the tank lids' dogs and wheels, valve wheels on their spindles, vent pipes with
@@ -409,7 +415,7 @@ export function tanker1967(length: number, beam: number): THREE.Group {
       wire(kit, V(0, deck(-L * 0.4) + 5.6, -L * 0.4), V(s * 1.9, h.sheer(-13.6), -13.6), 0.012, IRON);
     }
     ladder(kit, V(0, d0 + 0.7, t0 - 0.05), V(0, d0 + 2.0, t0 - 0.05), 0.5, 0x7a736a);
-    skylight(kit, 0, by + 2.3, bz + L * 0.09, 1.2, 0.6, 0.42, 0xd9d4c6);
+    metAndDrawn(kit, () => skylight(kit, 0, by + 2.3, bz + L * 0.09, 1.2, 0.6, 0.42, 0xd9d4c6));
     // The foremast's lamp and its cage; the derrick for her hoses, stowed on the trunk.
     kit.box(0.2, 0.26, 0.2, VMAT.paint, IRON, 0, deck(-L * 0.4) + 5.3, -L * 0.4 - 0.16);
     wire(kit, V(0, deck(-L * 0.4) + 5.8, -L * 0.4), V(0, h.sheer(-L / 2 + 0.5), -L / 2 + 0.5), 0.012, IRON);
@@ -421,6 +427,7 @@ export function tanker1967(length: number, beam: number): THREE.Group {
     kit.box(1.5, 0.34, 0.04, VMAT.paint, 0x9c2a22, 1.6, by + 0.75, bz - L * 0.1 - 0.05);
     kit.box(1.36, 0.05, 0.05, VMAT.paint, 0xeeece4, 1.6, by + 0.75, bz - L * 0.1 - 0.06);
   });
+  g.userData.solidSlice = SOLID_SLICE;
   g.add(nearOnly(kit.build('tanker'), 80));
   return g;
 }

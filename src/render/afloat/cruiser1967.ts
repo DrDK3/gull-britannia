@@ -195,6 +195,47 @@ function shell(z: number, y: number, s: number): { p: THREE.Vector3; yaw: number
   return { p: V(s * half, y, w.z + (z - w.z) * f), yaw: s > 0 ? Math.PI / 2 + turn : -Math.PI / 2 - turn, tilt };
 }
 
+/**
+ * Gull Britannia: (ships2) a painted field laid on the shell as it is drawn: `width` along her about z, `height` tall about
+ * y, in four courses up the flare and cut where the plating turns (every 5 m), 4 cm off it. A flat board set to the
+ * shell's lean stood 13 cm off it at the number's ends and 21 cm at the name's.
+ */
+function onShell(z: number, y: number, width: number, height: number, s: number): THREE.BufferGeometry {
+  const zs = stations(-HALF_LENGTH, HALF_LENGTH, true);
+  /** The plating's two triangles between a pair of stations, as `hullInto` cuts them: [half-breadth, height, z]. */
+  type P = readonly [number, number, number];
+  const tris: [P, P, P][] = [];
+  for (let i = 1; i < zs.length; i++) {
+    const [low, top] = [0, 1].map((k) => [zs[i - 1]!, zs[i]!].map((sz): P => {
+      const w = waterline(sz);
+      const d = deckAt(sz);
+      const f = k ? 1 : BOOT_TOP / d;
+      return [w.half + (deckHalfAt(sz) - w.half) * f, d * f, w.z + (sz - w.z) * f];
+    })) as [[P, P], [P, P]];
+    tris.push([low[0], low[1], top[1]], [low[0], top[1], top[0]]);
+  }
+  /** Her half-breadth at a place on her side. */
+  const x = (pz: number, h: number): number => {
+    for (const [a, b, c] of tris) {
+      const d = (b[1] - c[1]) * (a[2] - c[2]) + (c[2] - b[2]) * (a[1] - c[1]);
+      const u = ((b[1] - c[1]) * (pz - c[2]) + (c[2] - b[2]) * (h - c[1])) / d;
+      const v = ((c[1] - a[1]) * (pz - c[2]) + (a[2] - c[2]) * (h - c[1])) / d;
+      if (u >= -1e-6 && v >= -1e-6 && u + v <= 1 + 1e-6) return u * a[0] + v * b[0] + (1 - u - v) * c[0];
+    }
+    return deckHalfAt(pz);
+  };
+  const g = new THREE.PlaneGeometry(width, height, Math.ceil(width / 0.4), 4);
+  const p = g.getAttribute('position');
+  for (let i = 0; i < p.count; i++) {
+    // Left to right as read: towards the bow (−z) to starboard, aft to port.
+    const pz = z - s * p.getX(i);
+    const h = y + p.getY(i);
+    p.setXYZ(i, s * (x(pz, h) + 0.04), h, pz);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
 const box = (kit: Kit, x0: number, x1: number, z0: number, z1: number, y0: number, y1: number, colour: number) => kit.box(Math.abs(x1 - x0), y1 - y0, Math.abs(z1 - z0), PAINT, colour, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
 const drum = (kit: Kit, x: number, z: number, r: number, y0: number, y1: number, colour: number, seg = 14, rTop = r) => kit.add(new THREE.CylinderGeometry(rTop, r, y1 - y0, seg), PAINT, colour, place(x, (y0 + y1) / 2, z));
 const rod = (kit: Kit, a: THREE.Vector3, b: THREE.Vector3, r: number, colour: number, seg = 5) => kit.rod(a, b, r, PAINT, colour, seg);
@@ -560,20 +601,14 @@ export function cruiser1967(): THREE.Group {
   for (const s of [-1, 1]) {
     const num = lettering(CRUISER.pennant, 6.4, 3.0, '#e6e4da', '700 440px Arial, Helvetica, sans-serif');
     if (num) {
-      const h = shell(-78, deckAt(-78) - 2.6, s);
-      num.position.set(h.p.x + s * 0.08, h.p.y, h.p.z);
-      num.rotation.order = 'YXZ';
-      num.rotation.y = h.yaw;
-      num.rotation.x = h.tilt;
+      num.geometry.dispose();
+      num.geometry = onShell(shell(-78, deckAt(-78) - 2.6, s).p.z, deckAt(-78) - 2.6, 6.4, 3.0, s);
       near.add(num);
     }
-    const name = lettering(CRUISER.cyrillic, 7.2, 0.8, '#c8a64a', '700 150px Georgia, "Times New Roman", serif');
+    const name = lettering(CRUISER.cyrillic, 7.6, 0.8, '#c8a64a', '700 112px Georgia, "Times New Roman", serif');
     if (name) {
-      const h = shell(95, 2.9, s);
-      name.position.set(h.p.x + s * 0.08, h.p.y, h.p.z);
-      name.rotation.order = 'YXZ';
-      name.rotation.y = h.yaw;
-      name.rotation.x = h.tilt;
+      name.geometry.dispose();
+      name.geometry = onShell(shell(95, 2.9, s).p.z, 2.9, 7.6, 0.8, s);
       near.add(name);
     }
   }

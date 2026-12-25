@@ -132,6 +132,7 @@ export class Kit {
 
   /** Gull Britannia: (craft) `fn`'s parts drawing only (Kit.fine). */
   drawing(fn: () => void): this {
+    if (this.tier === 'measured') return this; // (ships2) what is only measured is never drawn, near to or not
     const was = this.fine;
     this.fine = true;
     try {

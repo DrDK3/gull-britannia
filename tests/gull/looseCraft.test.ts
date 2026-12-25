@@ -10,7 +10,7 @@ import { STOCK } from '../../src/gull/game/trains';
 import { heliGeometry } from '../../src/gull/view/heliModels';
 import { leafInnerGeometry } from '../../src/gull/view/trainInside';
 import { stockGeometry, stockNearGeometry } from '../../src/gull/view/trainModels';
-import { rds1967 } from '../../src/render/afloat/ferries1967';
+import { rds1967 } from '../../src/render/afloat/riverboats1967';
 import type { Prop } from '../../src/gull/game/mission';
 import { buildM5Prop } from '../../src/gull/view/m5props';
 import { coaster1967, paddler1967, picket1967, tanker1967 } from '../../src/render/afloat/lying1967';
