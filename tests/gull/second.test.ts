@@ -117,6 +117,41 @@ describe('File 1, sat again', () => {
     expect(sittingBeat('m1.start', 1)).toBe(STORY.m1.radio.find((b) => b.id === 'm1.start'));
   });
 
+  it('names the noise while one is still to be had: the pasty, then the carbon, then the wait alone (C-19)', () => {
+    const T = SECOND.m1!.toasts!;
+    const { m, step } = laid(2);
+    m.gull.spawn(m.gutterPerch.pos, Math.PI / 2, -0.5);
+    m.gull.perch = m.gutterPerch;
+    step(1);
+    expect(m.gull.isPerched()).toBe(true);
+    const waits = new Set([T['planWait'], T['planWaitPasty'], T['planWaitCarbon']]);
+    // Through a minute of their rounds: every wait said under a watched table, and nothing but waits and the plan.
+    const through = (seconds: number) => {
+      const seen = new Set<string>();
+      for (let i = 0; i < seconds * 60 && !m.finished; i++) {
+        step(1 / 60);
+        const p = m.prompt();
+        if (waits.has(p)) seen.add(p);
+      }
+      return [...seen];
+    };
+    // Mrs Pascoe has not shouted and her pasty is on the sill: the wait names it.
+    expect(through(60)).toEqual([T['planWaitPasty']]);
+    // The pasty gone without a shout: the courier's carbon is the noise still to be had.
+    m.pasty.state = ItemState.Consumed;
+    expect(through(60)).toEqual([T['planWaitCarbon']]);
+    // The carbon gone too: nothing is promised that cannot be had.
+    m.carbon!.state = ItemState.Delivered;
+    expect(through(60)).toEqual([T['planWait']]);
+    expect(m.finished).toBe(false);
+    for (const k of ['planWait', 'planWaitPasty', 'planWaitCarbon']) expect(T[k]!.startsWith('The table is being watched. Wait for both backs'), k).toBe(true);
+    // A shout that has been had is not offered again.
+    const again = laid(2).m;
+    again.watch.fetch('baker');
+    expect(again.watch.hasFetched('baker')).toBe(true);
+    expect(again.watch.hasFetched('courier')).toBe(false);
+  });
+
   it('sends both soldiers to whoever has been robbed, once each, and the table is then nobody’s', () => {
     const { m, step } = laid(2);
     const c = m.carbon!;

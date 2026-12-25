@@ -688,10 +688,21 @@ export class Mission1 extends Mission {
     // On the way to something else (the pasty, the carbon), the marker has the floor.
     if (this.gull.isAirborne() && this.objectiveState('dispatch') === 'active' && this.currentOrder()?.id !== 'dispatch' && !this.nobodyNear()) return base;
     const air = this.gull.isAirborne();
-    if (!this.backTurned()) return p ? t[this.tableWatched() ? 'planWait' : 'planSeen']! : t[air ? 'planUpAir' : 'planUp']!;
+    if (!this.backTurned()) return p ? t[this.tableWatched() ? this.waitKey() : 'planSeen']! : t[air ? 'planUpAir' : 'planUp']!;
     if (this.nobodyNear()) return t[air ? 'planGoAir' : 'planGo']!;
     const now = this.goNow();
     return now === 'go' ? t[air ? 'planLoudAir' : 'planLoud']! : now === 'late' ? t.planLate! : t.planSoon!;
+  }
+
+  /**
+   * (the lead, C-19) "Give them a noise" was the whole of the plan, and a stranger lost the file under it. The wait
+   * names the noise that is still to be had: Mrs Pascoe's over her pasty, then the courier's over his carbon (each
+   * fetches the soldiers once: M1Watch.fetch); with neither left it is the wait alone.
+   */
+  private waitKey(): 'planWait' | 'planWaitPasty' | 'planWaitCarbon' {
+    if (!this.watch.hasFetched('baker') && this.pasty.state === ItemState.Placed) return 'planWaitPasty';
+    if (!this.watch.hasFetched('courier') && this.carbon?.state === ItemState.Placed) return 'planWaitCarbon';
+    return 'planWait';
   }
 
   /**
