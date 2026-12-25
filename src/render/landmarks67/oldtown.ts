@@ -229,6 +229,18 @@ function boardOn(kit: Kit, signs: Placed[], F: Front, u: number, y: number, v: n
   signs.push({ spec: { lines: [{ text, size: 1, font: 'serif' }], fg, bg, edge: true, w, h }, m: F.m(u, y, v + 0.045) });
 }
 
+/** Gull Britannia: (the lead, O-104) the Cherub's door plate (m): what it says and its field. */
+export const CHERUB_PLATE = { text: 'MEMBERS ONLY', w: 0.62, h: 0.17 } as const;
+
+/**
+ * Gull Britannia: (the lead, O-104) a brass plate screwed to a door or a wall whose face is at `v`: `y` its middle.
+ * Drawing only: a flat piece 12 mm off the face, the letters 8 mm off that.
+ */
+function plateOn(kit: Kit, signs: Placed[], F: Front, u: number, y: number, v: number, p: { text: string; w: number; h: number }): void {
+  kit.thin.add(new THREE.PlaneGeometry(p.w + 0.04, p.h + 0.04), F.m(u, y, v + 0.012), 0x8f7430);
+  signs.push({ spec: { lines: [{ text: p.text, size: 1, font: 'serif' }], fg: '#2b2412', bg: '#bd9a42', edge: true, w: p.w, h: p.h }, m: F.m(u, y, v + 0.014) });
+}
+
 /** A stack: a stone base from y0 and a shaft to `top`, with two pots. */
 function stack(kit: Kit, F: Front, u: number, v: number, y0: number, top: number, shaft: number, w = 0.9, d = 0.6): void {
   F.box(kit, u, y0, v, w, top - y0 - 0.9, d, C.stone);
@@ -470,6 +482,9 @@ export function buildCherub(kit: Kit, site: OldTownSite, ground: (e: number, n: 
   framed(F, 0, L, y2, eaves - y2, 0, 7);
   for (const f of [0.32, 0.74]) windowOn(kit, F, L * f, y2 + 0.7, 0.02, 1.25, 0.95, 4, 2, C.oak);
   boardOn(kit, signs, F, L / 2 + g0 / 2, y1 - 0.62, v0 + 0.32, 'THE CHERUB', Math.min(2.6, L - 2.2), 0.4, '#f0e6c8', '#2a1d14');
+  // Gull Britannia: (the lead, O-104; docs/1967/buildings-record.md R-60) a private members' club in June 1967 and not
+  // yet a public house: a brass plate on the southern door, and no hanging sign (./inns.ts hangs none here).
+  plateOn(kit, signs, F, doorU[1]!, floor + 1.62, v0 + 0.1, CHERUB_PLATE);
 
   // ---- Hornhill Steps (north) front: the north edge, its own frame (u from the back, east, to the corner, west).
   const [ha, hb] = facingDir(ring, 0, 50);
