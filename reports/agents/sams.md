@@ -43,8 +43,8 @@ and marked A in `docs/1967/sam.md`, "The drawing".**
 | | Hill, Balanced and Ultra | Hill, Smooth | Park, Balanced and Ultra | Park, Smooth | Before (15 December) |
 | --- | --- | --- | --- | --- | --- |
 | Near (what throws a shadow) | 91,624 | 33,966 | 70,318 | 24,366 | |
-| Near (small work, no shadow) | 45,836 | 12,520 | 19,550 | 5,302 | |
-| **Near, all** | **137,460** of 140,000 | **46,486** of 46,667 | **89,868** of 90,000 | **29,668** of 30,000 | 15,700 and 10,100 |
+| Near (small work, no shadow) | 43,496 | 12,520 | 19,242 | 5,302 | |
+| **Near, all** | **135,120** of 140,000 | **46,486** of 46,667 | **89,560** of 90,000 | **29,668** of 30,000 | 15,700 and 10,100 |
 | Middle | 15,300 (a ninth) | the same | 9,632 (a ninth) | the same | none |
 | Far | 864 | 864 | 416 | 416 | about the same |
 
@@ -85,7 +85,8 @@ adds up to its own figure above in the view, and what throws a shadow again in e
 ## Below the standard
 
 - **Smooth's sandbags are a plain wall**, not bags: the bond is Balanced's and Ultra's.
-- **The coil on the wire is sparse loops** and reads as wire only from a little way off.
+- **The coil lies only by the gate** (40 m a side on the hill, 24 m in the park): all round it, the budget allowed only
+  loops a yard apart, which read as hexagons on the grass in the first pictures.
 - **At its highest lift a missile's tail meets the launcher's own outriggers (past about 38 degrees) and base (past
   44)**, as before the redrawing: the plan's free-lay table passes over a launcher's own base (D302). The test exempts
   those heights and no other.
@@ -100,4 +101,4 @@ the bank's step; the search radar's speed. Each is built as recommended there.
 
 ## For `CLAUDE.md` (the lead pastes it, after the paragraph on the batteries' plan)
 
-- **The missile batteries are drawn from the plan in three levels, and a piece is redrawn without moving its solid.** (O-102) `src/render/battery/` is the drawing of `src/gull/game/battery.ts`: `missile.ts`, `launcher.ts`, `radars.ts`, `vans.ts`, `ground.ts`, on the kit in `kit.ts`; `index.ts` puts them together and makes the levels (`NEAR_M`: near to 165 m from the hill's middle and 125 m from the park's, made after the title through `later`; the middle to `FAR_M`, 520 m; beyond it the plan's boxes). What a gull can stand on is the plan's: a drawn top keeps within 0.155 m of its solid, so a new shape is drawn to the box or the plan is changed and baked. What turns (a launcher's head and beam, the aerials) is instanced or a mesh of its own, laid by the game through `PracticeDrawn`; a ram is two pieces and neither stretches. The low preset draws fewer sides and plain boxes (`plainWork`). `tests/gull/batteryLook.test.ts` holds the tops, the fins, the launchers' sweep and the levels; `battery.test.ts` the triangles, whose hill is within 2 per cent of its brief: take something out before adding to it. None of the `budget` suite's views stands near a battery. `tools/sams/pv.sh` draws a piece without a browser. Research and what is from memory: `docs/1967/sam.md`, "The drawing".
+- **The missile batteries are drawn from the plan in three levels, and a piece is redrawn without moving its solid.** (O-102) `src/render/battery/` is the drawing of `src/gull/game/battery.ts`: `missile.ts`, `launcher.ts`, `radars.ts`, `vans.ts`, `ground.ts`, on the kit in `kit.ts`; `index.ts` puts them together and makes the levels (`NEAR_M`: near to 165 m from the hill's middle and 125 m from the park's, made after the title through `later`; the middle to `FAR_M`, 520 m; beyond it the plan's boxes). What a gull can stand on is the plan's: a drawn top keeps within 0.155 m of its solid, so a new shape is drawn to the box or the plan is changed and baked. What turns (a launcher's head and beam, the aerials) is instanced or a mesh of its own, laid by the game through `PracticeDrawn`; a ram is two pieces and neither stretches. The low preset draws fewer sides and plain boxes (`plainWork`). `tests/gull/batteryLook.test.ts` holds the tops, the fins, the launchers' sweep and the levels; `battery.test.ts` the triangles, whose park is within 1 per cent of its brief: take something out before adding to it. None of the `budget` suite's views stands near a battery. `tools/sams/pv.sh` draws a piece without a browser. Research and what is from memory: `docs/1967/sam.md`, "The drawing".

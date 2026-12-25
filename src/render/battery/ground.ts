@@ -291,8 +291,8 @@ export function track(k: Body, d: Body, s: BatterySite, lie: Lie, fine: Fine): v
     const half = (inner + mouth) / 2;
     lane(k, spline([at(b - spread, inner), at(b - spread * 0.45, half), at(b, mouth + 2), at(b + spread * 0.45, half), at(b + spread, inner)], step), w, lie, 0.012, fine);
     if (!fine) continue;
-    // Two cables lie from the middle to each launcher, with slack in them.
-    const [r0, r1] = [hill ? 3.4 : 3.2, s.ring - s.launcher.reach - 0.2];
+    // Two cables lie from under the radar's van to each launcher, with slack in them.
+    const [r0, r1] = [0.4, s.ring - s.launcher.reach - 0.2];
     const n = Math.round((r1 - r0) / (fine === 2 ? 1.5 : 3.5));
     for (const c of fine === 2 ? [-1, 1] : [1]) {
       const line = Array.from({ length: n + 1 }, (_, i) => {
@@ -440,7 +440,10 @@ function post(fine: Fine, stay: boolean): Body {
   return k;
 }
 
-/** The wire round the site: its posts, three sagging strands, the top one at the cranked heads, a coil at the foot. */
+/** How far the coil lies along the wire's foot each side of the gate (m). */
+const COIL_M: Readonly<Record<BatterySite['id'], number>> = { s75: 40, s125: 24 };
+
+/** The wire round the site: its posts, three sagging strands, the top one at the cranked heads, a coil by the gate. */
 export function wire(k: Body, d: Body, s: BatterySite, lie: Lie, fine: Fine): void {
   const gap = ((s.gateWidth / 2) * 180) / (Math.PI * s.wire);
   const span = 360 - 2 * gap;
@@ -472,27 +475,30 @@ export function wire(k: Body, d: Body, s: BatterySite, lie: Lie, fine: Fine): vo
     } else for (const f of [-1, 1]) d.flat([p.clone().setY(p.y - 0.02), q.clone().setY(q.y - 0.02), q.clone().setY(q.y + 0.02), p.clone().setY(p.y + 0.02)], V(p.x, 0, p.z).normalize().multiplyScalar(f), WIRE);
   }
   if (fine === 2) {
-    // The coil along its foot, outside: loop after loop, leaning, one ribbon of two faces a stretch.
-    const loops = Math.round((rad(span) * s.wire) / 1.45);
-    const N = 6;
-    let last: V3 | undefined;
-    for (let i = 0; i < loops * N; i++) {
-      const t = i / (loops * N);
-      const a = (i / N) * Math.PI * 2;
-      // Each loop leans along the fence, so that from the side it is a loop and not a wave.
-      const b = s.gate + gap + 0.8 + (span - 1.6) * t + (Math.cos(a) * 0.6 * 180) / (Math.PI * s.wire);
-      const big = 0.36 + 0.04 * hash(Math.floor(i / N), 2);
-      const [x, z] = out(0, 0, b, s.wire + 0.42 + Math.cos(a) * big * 0.6);
-      const p = V(x, lie(x, z) + big + Math.sin(a) * big - 0.02, z);
-      if (last) {
-        const u = V(0, 0, 0).subVectors(p, last).cross(V(Math.sin(rad(b)), 0.4, -Math.cos(rad(b)))).normalize();
-        const w = u.clone().multiplyScalar(0.011);
-        const n = V(0, 0, 0).subVectors(p, last).cross(u).normalize();
-        const quad = [last.clone().sub(w), p.clone().sub(w), p.clone().add(w), last.clone().add(w)];
-        d.flat(quad, n, WIRE);
-        d.flat(quad, n.clone().negate(), WIRE);
+    // The coil along its foot, outside, a stretch each side of the gate (COIL_M): loop after loop, each leaning across the
+    // next, a ribbon of two faces. All round it could only be loops a yard apart, which read as shapes on the grass.
+    const run = COIL_M[s.id];
+    const loops = Math.round(run / 0.5);
+    const N = 8;
+    const deg = 180 / (Math.PI * s.wire);
+    for (const side of [-1, 1]) {
+      let last: V3 | undefined;
+      for (let i = 0; i <= loops * N; i++) {
+        const a = (i / N) * Math.PI * 2;
+        const big = 0.36 + 0.04 * hash(Math.floor(i / N), 2 + side);
+        const b = s.gate + side * (gap + (0.75 + (run * i) / (loops * N) + Math.cos(a) * 0.3) * deg);
+        const [x, z] = out(0, 0, b, s.wire + 0.42 + Math.cos(a) * big * 0.75);
+        const p = V(x, lie(x, z) + big + Math.sin(a) * big - 0.02, z);
+        if (last) {
+          const u = V(0, 0, 0).subVectors(p, last).cross(V(Math.sin(rad(b)), 0.4, -Math.cos(rad(b)))).normalize();
+          const w = u.clone().multiplyScalar(0.009);
+          const n = V(0, 0, 0).subVectors(p, last).cross(u).normalize();
+          const quad = [last.clone().sub(w), p.clone().sub(w), p.clone().add(w), last.clone().add(w)];
+          d.flat(quad, n, WIRE);
+          d.flat(quad, n.clone().negate(), WIRE);
+        }
+        last = p;
       }
-      last = p;
     }
   }
   gate(k, d, s, lie, fine);
