@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_DATUM_FIX, ROW_SLACK, Rows, windowRows } from '../../src/render/fabric/rows';
+import { MAX_DATUM_FIX, ROW_SLACK, Rows, windowRows, agreeFloors, type Floors } from '../../src/render/fabric/rows';
 
 // Two houses on one level street front, the second going straight on from the first.
 const first = { a: [0, 0] as const, b: [8, 0] as const, ground: 3.45, main: true };
@@ -41,5 +41,20 @@ describe('storey lines along a row (src/render/fabric/rows.ts)', () => {
     expect(windowRows(second.ground, r.datum, r.storey, eaves)).toBe(windowRows(second.ground, own, 2.8, eaves));
     // As near the neighbour's line as the windows allow.
     expect(Math.abs(r.datum - -0.91)).toBeLessThanOrEqual(ROW_SLACK + 1e-9);
+  });
+});
+
+describe('the floors of raised houses (storeys)', () => {
+  const house = (x: number, datum: number, storey: number, raised?: number): Floors => ({ edges: [{ a: [x, 0], b: [x + 6, 0], ground: 0, main: true }], datum, storey, weight: 1, ...(raised ? { raised } : {}) });
+  it('takes a standing neighbour’s, and leaves the neighbour as it is', () => {
+    const [stands, up] = [house(0, 0.3, 2.9), house(6, 0, 2.67, 3)];
+    agreeFloors([up, stands]);
+    expect([up.datum, up.storey]).toEqual([0.3, 2.9]);
+    expect([stands.datum, stands.storey]).toEqual([0.3, 2.9]);
+  });
+  it('moves a ground floor no more than a step or so from its pavement', () => {
+    const [stands, up] = [house(0, 1.3, 2.67), house(6, 0, 2.67, 3)];
+    agreeFloors([stands, up]);
+    expect(Math.abs(up.datum)).toBeLessThanOrEqual(0.6);
   });
 });
