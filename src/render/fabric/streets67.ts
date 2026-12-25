@@ -1,4 +1,4 @@
-import type { P2 } from './streetFit';
+import { hash01, rowsUnder, type P2 } from './streetFit';
 
 /**
  * Gull Britannia: (storeys; the owner, 25 Dec 2026: "maxise graphic fidelity and accuracy of all buildings") one line a
@@ -52,9 +52,6 @@ export interface StreetLine {
    */
   make?: 'cottage' | 'plain' | 'row';
 }
-
-/** The town's own shares (docs/1967/fabric.md; facade.ts WALLS), for the streets the record says nothing of. */
-export const EVERYWHERE: WallShares = { paint: 53, stucco: 10, roughcast: 11, rubble: 15, brick: 2, slateAbove: 5 };
 
 const THREE = 3;
 const TWO = 2;
@@ -224,6 +221,12 @@ export const STREETS_1967: readonly StreetLine[] = [
 /** A house that is another line's than its longest street wall says, by its number. */
 export interface StreetHouse {
   street: string;
+  /** The level its storeys are counted from (m ODN), where a corner house's own is up the hill from its neighbours'. */
+  datum?: number;
+  /** Its storeys, where it is high enough and only its floors are set to its neighbours'. */
+  floors?: number;
+  /** Eaves of its own (m ODN), the least that hold its street's storeys: a house near under a file's sight line. */
+  eaves?: number;
 }
 export const STREET_HOUSES: Record<number, StreetHouse> = {
   // The corner shops whose longest walls stand on a side lane: Duke Street's south side (R-6).
@@ -231,6 +234,13 @@ export const STREET_HOUSES: Record<number, StreetHouse> = {
   2930: { street: 'duke-south' },
   // On the Boat Float's west side, not one of the three rebuilt after the bombing.
   2975: { street: 'embankment' },
+  // Smith Street's corner with Church Close: its floors run on from the listed house's beside it.
+  2904: { street: 'smith', datum: 8.8 },
+  // Church Close, under Sgt Sorokin's line from St Saviour's tower to the Boat Float (File 3): two low storeys, as No. 2978's.
+  2941: { street: 'close', eaves: 10.1 },
+  2946: { street: 'close', eaves: 10.7 },
+  // Lower Street: the data's four floors of 3.2 m, between houses of 2.7 m.
+  2971: { street: 'lower', floors: 4 },
   // Lake Street's corner house, of brick (R-69).
   2675: { street: 'lake-corner' },
 };
@@ -272,6 +282,8 @@ export function outlineCcw(r: readonly P2[], w?: string): { ring: readonly P2[];
   const n = r.length;
   return { ring: [...r].reverse(), party: (i) => w?.[(2 * n - 2 - i) % n] === '1' };
 }
+
+export const ringAreaOf = (r: readonly P2[]): number => Math.abs(r.reduce((a, p, i) => a + p[0] * r[(i + 1) % r.length]![1] - r[(i + 1) % r.length]![0] * p[1], 0)) / 2;
 
 /** A house as the builder drew it (src/render/dart.ts `housesBuilt`). */
 export interface HouseBuilt {
@@ -333,6 +345,75 @@ function share(of: Record<string, number>, line: StreetLine, num: number, k: num
   for (const x of keys) if ((u -= of[x]!) < 0) return x;
   return keys[keys.length - 1]!;
 }
+
+/**
+ * Why an ordinary house keeps its height on a street whose houses are taller, by its number. (Garages, sheds and works keep
+ * theirs by their class, `NOT_HOUSES`; a house with no wall on the street has no pavement to count from.)
+ */
+export const KEEPS_HEIGHT: Record<number, string> = {
+  2819: 'a store on Flavel Street, over 200 m²',
+  2824: 'a store on Flavel Street, over 200 m²',
+  2845: 'an outbuilding behind Flavel Street',
+  2846: 'a store behind Flavel Street',
+  2847: 'an outbuilding behind Flavel Street',
+  2999: 'a store on Mayor’s Avenue',
+  3094: 'a store behind the garages at Clarence Street’s foot',
+  3183: 'a store at the yard on the river side',
+  5319: 'a flat-topped store at the yard on the river side',
+  2857: 'a hall, one lofty storey',
+  2636: 'an outhouse of 16 m²',
+  2731: 'an outhouse of 15 m²',
+  3184: 'a shelter on the river side of the Embankment',
+};
+export const NOT_HOUSES = /garage|industrial|warehouse|shed|barn|greenhouse|school|church|chapel|service|hut|roof|carport|civic|public|hospital/;
+/** An outline smaller than this is an outhouse (m²). */
+export const LEAST_AREA_M2 = 17;
+/** A storey of an old house is seldom lower than this (m, floor to floor), and it is what makes room for one more row. */
+const LEAST_STOREY_M = 2.33;
+
+/** The old town's own storey, about its listed houses' (m): a taller front has the rest over its top windows. */
+const COMMON_STOREY_M = 2.67;
+
+export interface ToRaise {
+  num: number;
+  kind: string | null;
+  area: number;
+  /** The pavement at its main street wall, and the level its storeys are counted from (m ODN). */
+  level: number;
+  datum: number;
+  eaves: number;
+  /** Its storeys as it is (m, floor to floor). */
+  storey: number;
+}
+
+/**
+ * What a house's street makes of it: its eaves (m ODN; as they were, or raised), its storeys and their height; undefined to
+ * leave it be. A street's raised houses share one storey height, so that their floors meet, and differ in the wall over it.
+ */
+export interface Raised {
+  eaves: number;
+  storeys: number;
+  storey: number;
+}
+export function raiseTo(line: StreetLine | undefined, h: ToRaise): Raised | undefined {
+  const least = line?.least;
+  if (!least || KEEPS_HEIGHT[h.num] || NOT_HOUSES.test(h.kind ?? '') || h.area < LEAST_AREA_M2) return undefined;
+  const n = least.storeys;
+  const [lo, hi] = least.eaves;
+  const has = h.eaves - h.datum;
+  const floors = STREET_HOUSES[h.num]?.floors;
+  if (floors) return { eaves: h.eaves, storeys: floors, storey: COMMON_STOREY_M };
+  if (rowsUnder(has, h.storey) >= n) return undefined;
+  const low = STREET_HOUSES[h.num]?.eaves;
+  if (low) return { eaves: Math.max(h.eaves, low), storeys: n, storey: (low - 0.25 - h.datum) / (n - 0.28) };
+  const at = Math.max(h.level, h.datum);
+  // High enough already: at most its floors are set closer. (rowsUnder wants the last row's head 0.25 m under the eaves.)
+  if (h.eaves - h.level >= lo - 0.4 && has / n >= LEAST_STOREY_M) return { eaves: h.eaves, storeys: n, storey: Math.min(lo / n, has / n, COMMON_STOREY_M) };
+  return { eaves: Math.max(h.eaves, at + lo + (hi - lo) * hash01(h.num, 14)), storeys: n, storey: Math.min(lo / n, COMMON_STOREY_M) };
+}
+
+/** The eaves that hold `n` rows of windows at these floors (m ODN): the top row's head 0.25 m under them (`rowsUnder`). */
+export const eavesOver = (datum: number, storey: number, n: number): number => datum + storey * (n - 0.28) + 0.27;
 
 /** Which street of the table a house stands on. */
 export class StreetIndex {

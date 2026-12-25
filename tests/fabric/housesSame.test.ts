@@ -35,9 +35,11 @@ describe('the houses stand as they were baked', () => {
     console.log(JSON.stringify(got));
     // (ground11, C-11) St Saviour's own walls and steps reach 0.16 m further down, to the apron cut at its east end: 80
     // vertices of the walls and 737 of the details, all within that church (reports/agents/ground11.md); a bake.
+    // (storeys, O-104) the old streets' ordinary houses have their street's storeys (src/render/fabric/streets67.ts): walls,
+    // roofs and stacks go up with them, and Duke Street's three fronts of the 1950s have flat roofs; a bake.
     expect(got).toEqual({
-      buildings: { vertices: 313893, sha: '332677553af678c2' },
-      stacks: { vertices: 1394058, sha: '6b53adc759ac2397' },
+      buildings: { vertices: 314385, sha: 'd9bf9818a8751770' },
+      stacks: { vertices: 1392456, sha: 'b8a74ce69a165b79' },
       details: { vertices: 354090, sha: 'f932120e0d016b56' },
     });
   });
