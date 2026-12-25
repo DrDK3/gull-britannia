@@ -43,7 +43,7 @@ const [url, out] = process.argv.slice(2);
     const off = (v) => Math.max(-0.9, Math.min(0.9, (v / 0.8) + Math.sign(v) * (Math.abs(v) > 0.03 ? 0.12 : 0)));
     await page.mouse.move(W / 2 * (1 + off(s.yaw)), H / 2 * (1 - off(s.pitch)));
     await hold(id.slice(0, 1).map((x) => KEY[x]));
-    if (!s.lessons && s.beak) break;
+    if (!s.lessons && (s.beak || n > 4)) break; // the lessons are over: nothing more is said of the pointer
     if (s.t > 100) break;
   }
   await shot('end');

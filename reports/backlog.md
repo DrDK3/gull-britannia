@@ -2,6 +2,37 @@
 
 Bugs and gaps found while working on something else, with steps to reproduce. Each is outside the package in which it was found. Sizes: S is under a day, M is a few days, L is a week or more.
 
+## The eleventh fresh-eyes review, 24 December 2026
+
+`reports/reviews/fresh-eyes-2026-12-24-eleventh.md` (agent critic11; pictures in `docs/screenshots/review-11/`, tools in
+`tools/review11/`). C-n is its rank, by how much each matters to a townsperson reaching the game, finishing it and enjoying
+it. Its verdicts on B-1 to B-25 are in the review's section 6; none is changed here. Played on `lead/b10` at 5d8c580.
+
+| # | What | Size | State |
+| --- | --- | --- | --- |
+| C-1 | **On a telephone or tablet "Try anyway" leads to a game no finger can fly**: "Hold Space to take off", no button, no pause (`Landing.tsx`, `game.ts`; `v_phone_06_click_to_fly`, `v_tablet_*`). How known: Seen, measured. To do: Look and three large buttons on the glass, for File 1 and free flight, on its side (2.3). Until then say so on the page | M (S for the words) | Open |
+| C-2 | **Every picture anyone sees before the game is of the town of 9 December**: the share picture, the landing page's three, the press page's eight; two still show a withdrawn title (`public/og.jpg`, `public/shots/`). How known: Seen, read (`git log`). To do: Take them again on Balanced; the share picture first: the Cove, the sentry, the gull | S | Open |
+| C-3 | **The film is on no page**, and a telephone's visitor is offered nothing to watch (`Landing.tsx`, `public/press/` (O-77)). How known: Read. To do: The upright film at the top of the landing page, still until pressed | S | Open |
+| C-4 | **The weakest machine gets the heaviest picture and no advice**: every device with any graphics starts on Balanced, and nothing offers Smooth when it runs badly (`src/render/graphics.ts:65`). How known: Read. To do: Smooth by default for touch; and after ten slow seconds in play, one plate: "Running badly? Smooth picture" | S to M | Open |
+| C-5 | **The Royal Castle Hotel, the town's best-known front, has a shop window and no door** ((−372, 390); `walk_quay_2`). How known: Seen, read (list 1218065). To do: Doorway, two columns, sashes left and right, in `landmark-fine` | S | Open |
+| C-6 | **The landing page never says what a neighbour would come for, and says six files and 4 MB where there are more of both (6.4 MB)** (`Landing.tsx:83`, `index.html`, `public/press/index.html`). How known: Seen, measured. To do: One sentence with the Cove, the Boat Float, the Lower Ferry and Kingswear station in it; true figures | S | Open |
+| C-7 | **The trackpad's player is not taught to steer.** One line on the start card; the lesson says "Steer with Trackpad"; "tap to act" is wrong: a tap is a drop (`App.tsx:448`, `coach.ts:254`; `v_laptop_04_ready`). How known: Read, seen. To do: "Point where you want to go: the further from the middle, the faster it turns"; "tap drops, two fingers look closer" | S | Open |
+| C-8 | **Nothing marks the end of the whole: no sheet that gathers it, no word that a file is still to be found** (The title after File 6 (section 4)). How known: Seen, read. To do: One last carbon: what you did, whom it moved, what is left in the drawer | S to M | Open |
+| C-9 | **Half an acre of bare brown earth beside the Embankment** ((−290, 560); `walk_coronation_3`, `c04_embankment_people`). How known: Seen. To do: Rolled gravel, wheel marks, a dozen parked cars, as our own note has it (parked cars are a bake) | S | Open |
+| C-10 | **The Butterwalk has boards where its shops were** ((−385, 415); `walk_butterwalk_1`). How known: Seen, read (list 1197516). To do: The shops' own fronts behind the piers | S | Open |
+| C-11 | **The ground before St Saviour's is crumpled slabs** ((−390, 338); `walk_anzac_1`). How known: Seen. To do: One paved apron with its steps; the wall and railing if a source is found | M | Open |
+| C-12 | **File 2 is 67 s, cannot be lost and has no second sitting** (File 2). How known: Measured, 20 of 20. To do: A second sitting before any ninth file | M | Open |
+| C-13 | **The Pannier Market is bare brown board outside, with kerbs lying loose in the road at its corner** ((−480, 385); `walk_market_2`). How known: Seen, read. To do: The rubble pattern the churches have | S | Open |
+| C-14 | **Paving slabs on a slope steeper than a roof, at the castle** ((515, −664); `walk_castle_2`). How known: Seen. To do: Find which rule paves it; turf or a stone wall | S to M | Open |
+| C-15 | **A narrow window on a desk is told it is a telephone, and is not let in when it is made wider; a tablet with a keyboard only is not told its keyboard would do** (`device.ts`, `main.tsx`; `v_narrow_01_landing`). How known: Seen, read. To do: Ask again on a resize; one sentence | S | Open |
+| C-16 | **About a gigabyte of JavaScript heap a minute into File 1 on Smooth; what a telephone allows is not known here** (All). How known: Measured on this machine. To do: Look at it as the load was looked at, before promising phones anything | M | Open |
+| C-17 | **Kingswear's upper Fore Street: a wall of suitcase-sized blocks, a gap of corrugated iron, an earth strip** ((128, 118); `walk_kwfore_2`). How known: Seen. To do: The lower wall's stone, a coping, a pavement to its foot | S | Open |
+| C-18 | **The Royal Dart shows the Square a blank side; the queue before it stands in rank** ((15, 36); `walk_kwsquare_1`). How known: Seen. To do: A door and the name; vary the queue's spacing and stance | S | Open |
+| C-19 | **File 1's second sitting can still be lost under one prompt that says "give them a noise" and not how** (File 1b, 111866, 58 s). How known: Measured, 1 of 20. To do: Name it: Mrs Pascoe shouts over a pasty (Mother has said so once, minutes before) | S | Open |
+| C-20 | **A black hole in the kerb at the foot of Kingswear's Fore Street (B-13's remainder)** ((52, 62); `k17_fore_street_up`). How known: Seen. To do: Close the kerb round the corner | S | Open |
+| C-21 | **Two POST OFFICES 60 m apart, neither where it was** ((−390, 408), (−372, 400); `walk_quay_2`). How known: Seen. To do: One at most in the town | S | Open |
+| C-22 | **The lower ferry on Smooth is 0.7 per cent under its cap** (`tests/e2e/budget.e2e.cjs`). How known: Measured (CI). To do: Win some back before the next thing is put there | S | Open |
+
 ## The tenth fresh-eyes review, 23 December 2026
 
 `reports/reviews/fresh-eyes-2026-12-23-tenth.md` (agent critic10; pictures in `docs/screenshots/review-10/`, tools in
