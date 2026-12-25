@@ -1,7 +1,7 @@
 # Agent `sams`: the missile batteries drawn again (O-102)
 
 The owner, 25 December 2026: "please improve graphic fidelity of SAM sights and Dartmouth buildings". This is the first
-half. Branch `agent/sams`, off `lead/b10` 0245ec7, with 862df1c merged. Brief: `reports/agents/briefs/sams.md`.
+half. Branch `agent/sams`, off `lead/b10` 0245ec7, with 427ea36 merged. Brief: `reports/agents/briefs/sams.md`.
 
 **Every numbered item of the brief is built (1 to 6). No figure of the plan changed, so nothing solid did and there is
 nothing to bake.** `src/gull/game/battery.ts` is untouched.
@@ -81,7 +81,9 @@ adds up to its own figure above in the view, and what throws a shadow again in e
 On the final source, each alone, all exit 0: `npm run typecheck`; `npm run lint`; `npm run build`; `npx vitest run
 tests/gull/<file>` for `batteryLook` (5 passed), `battery` (7), `samPractice` (20), `samWake` (13), `samCrew` (7),
 `signsFit` (12), `finish` (8), `jets` (49), `helicopters` (19). The whole of `npm test` and the browser suites are CI's.
-No picture's log has a shader warning.
+No picture's log has a shader warning. The pictures are of the branch with 862df1c merged; the last merge (427ea36) came
+after them. The pairs in `levels.jpg` are of the final source; the rest were taken just before the middle and far levels'
+colours were matched, and Smooth's wire posts were made slimmer and darker, in the same sitting.
 
 ## Plan figures, handoffs, rules
 
