@@ -1,5 +1,6 @@
 import { rubbleGlsl } from '../ground67/grain'; // Gull Britannia: (groundeye)
 import * as THREE from 'three';
+import { streetSides, streetWalling, type StreetLine } from './streets67'; // Gull Britannia: (storeys)
 import { BUMP_GLSL } from '../bump';
 import { BAY, STOREY, hash01 } from './streetFit';
 import { BAYS_GLSL } from './bays';
@@ -35,7 +36,7 @@ import { FADE_M, NEAR_LOW_REACH } from './nearThings';
 export const FINISH = { paint: 0, roughcast: 1, rubble: 2, slate: 3, brick: 4, stucco: 5, slateAbove: 6, /** Gull Britannia: (groundeye) a church's rubble (ground67/grain.ts rubbleWall). */ masonry: 7 } as const;
 /** Facade flags (bits of aFace.y). */
 // Gull Britannia: (churches) noBoard: a stone church or chapel, with no painted board along its eaves.
-export const FLAG = { quoins: 1, strings: 2, rustic: 4, plinth: 8, gable: 16, street: 32, sixPane: 64, darkJoinery: 128, sooty: 256, noBoard: 512, riverWall: 1024 } as const;
+export const FLAG = { quoins: 1, strings: 2, rustic: 4, plinth: 8, gable: 16, street: 32, sixPane: 64, darkJoinery: 128, sooty: 256, noBoard: 512, riverWall: 1024, /** Gull Britannia: (storeys) the makes of a street's line (streets67.ts): a back lane's cottage, a plain front of the 1950s, and a brick front's heads of stone or yellow brick. */ cottage: 2048, plain: 4096, heads: 8192, /** Slates painted over; and slate-hanging at the second floor alone, with bands of shaped slates. */ limed: 16384, slateTop: 32768 } as const;
 
 /** Plain trade lettering for fascias (rule 3: no brand, no person's name): src/render/fabric/shops.ts. */
 export { TRADES } from './shops';
@@ -107,10 +108,75 @@ export interface FacadeChoice {
   flags: number;
   /** What an exposed party wall or a plain side wall is finished in: its colour and finish. */
   side: { wall: [number, number, number]; finish: number };
+  /** Gull Britannia: (storeys) an exposed gable's, where its street hangs it with slate and its other sides are not. */
+  gable?: { wall: [number, number, number]; finish: number };
+  /** Gull Britannia: (storeys) the seed of its windows and joinery (0 to 96), where a row shares one; else its number's. */
+  seed?: number;
+}
+
+/** What `facadeFor` is told of a house. `street`: its street's line (streets67.ts), for a house nobody listed. */
+export interface FacadeOf {
+  storeys: number;
+  shop: boolean;
+  garage: boolean;
+  street?: StreetLine;
+}
+
+/** Gull Britannia: (storeys) brick of the terraces of about 1900 (upper Victoria Road): the palette's red and three of its neighbours. */
+const BRICKS = [0x8e4a3c, 0x96523f, 0x84453a, 0x8a4f42];
+/** The seeds that give a light eaves board and a sash of the middle width: a row of one design takes one of them (E). */
+const ROW_SEEDS = Array.from({ length: 97 }, (_, i) => i).filter((s) => (s * 0.051) % 1 < 0.6 && Math.abs(((s * 0.37) % 1) - 0.5) < 0.06 && Math.abs(((s * 0.618) % 1) - 0.5) < 0.25);
+
+/** Gull Britannia: (storeys) a palette colour of the given finishes, by weight and a hash (0 to 1). */
+function paletteOf(finish: number, u: number): number {
+  const of = WALLS.filter((x) => x.finish === finish);
+  let pick = u * of.reduce((a, x) => a + x.w, 0);
+  for (const x of of) if ((pick -= x.w) < 0) return x.hex;
+  return of[of.length - 1]!.hex;
+}
+
+/**
+ * Gull Britannia: (storeys) an ordinary house's walling by its street (docs/1967/buildings-record.md §2, R-20, R-21, R-69,
+ * R-71): the finish by the street's shares, the colour from the palette of that finish by its own number, and how its
+ * front is made. Its roof and its joinery are as they were.
+ */
+function streetFacade(base: FacadeChoice, idx: number, line: StreetLine, o: FacadeOf): FacadeChoice {
+  const h = (k: number) => hash01(idx, k);
+  const kind = o.garage ? undefined : streetWalling(line, idx);
+  const row = line.make === 'row';
+  let { finish, wall, flags } = base;
+  const dressings = FLAG.quoins | FLAG.strings | FLAG.rustic;
+  if (kind) {
+    const tall = o.storeys >= 2;
+    finish = kind === 'painted' ? FINISH.brick : kind === 'slateAbove' && !tall ? FINISH.paint : FINISH[kind];
+    wall = lin(row ? 0xd9d3c6 : kind === 'brick' ? BRICKS[Math.floor(h(12) * BRICKS.length)]! : kind === 'rubble' || kind === 'roughcast' || kind === 'stucco' ? paletteOf(FINISH[kind], h(12)) : kind === 'slate' ? 0x4b4f55 : paletteOf(FINISH.paint, h(12)), ALBEDO);
+    flags &= ~(dressings | FLAG.plinth);
+    if (finish === FINISH.stucco) flags |= (h(4) < 0.7 ? FLAG.quoins : 0) | (h(5) < 0.6 ? FLAG.strings : 0) | (h(6) < 0.5 ? FLAG.rustic : 0);
+    else if (finish === FINISH.paint && h(4) < 0.18) flags |= FLAG.quoins;
+    if (row || (finish !== FINISH.rubble && finish !== FINISH.brick && h(7) < 0.75)) flags |= FLAG.plinth;
+    if (finish === FINISH.brick) flags |= FLAG.heads;
+  }
+  if (line.make && !o.garage) {
+    flags &= ~(dressings | FLAG.heads);
+    if (line.make === 'cottage') flags |= FLAG.cottage | FLAG.plinth;
+    else if (line.make === 'plain') flags = (flags & ~(FLAG.sixPane | FLAG.plinth)) | FLAG.plain;
+    else flags &= ~(FLAG.sixPane | FLAG.darkJoinery);
+  }
+  const s = streetSides(line, idx);
+  const as = finish === FINISH.slateAbove || finish === FINISH.stucco ? FINISH.paint : finish;
+  const slate = { wall: SLATE_WALL, finish: FINISH.slate };
+  const side = !line.sides ? base.side : s.side === 'slate' ? slate : s.side === 'rubble' ? { wall: STONE, finish: FINISH.rubble } : { wall, finish: as };
+  return { ...base, wall, finish, flags, side, ...(s.gable === 'slate' ? { gable: slate } : {}), ...(row ? { seed: ROW_SEEDS[Math.floor(h(13) * ROW_SEEDS.length)]! } : {}) };
 }
 
 /** The facade of an ordinary town building, by a fixed hash of its index. */
-export function facadeFor(idx: number, o: { storeys: number; shop: boolean; garage: boolean }): FacadeChoice {
+export function facadeFor(idx: number, o: FacadeOf): FacadeChoice {
+  const base = townFacade(idx, o);
+  return o.street ? streetFacade(base, idx, o.street, o) : base;
+}
+
+/** The town's own palette, for a house on no street of the table. */
+function townFacade(idx: number, o: FacadeOf): FacadeChoice {
   const h = (k: number) => hash01(idx, k);
   let pick = h(1) * WALL_SUM;
   let w = WALLS[0]!;
@@ -145,7 +211,7 @@ export function facadeFor(idx: number, o: { storeys: number; shop: boolean; gara
  * colour is the house's own, taken from the paints of that finish. Without this a slate terrace had one roof of red
  * tile in it and one front of brick (lead, 4 Dec 2026).
  */
-export function terraceFacadeFor(parent: number, own: number, o: { storeys: number; shop: boolean; garage: boolean }): FacadeChoice {
+export function terraceFacadeFor(parent: number, own: number, o: FacadeOf): FacadeChoice {
   const base0 = facadeFor(parent, o);
   // Gull Britannia (kingswear5): each house its own roof from the slate palette, by its own number: a terrace's houses
   // were re-slated one by one, and a terrace whose outline drew red tile had it on every house (3646 over Kingswear's
@@ -375,6 +441,8 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
           float northW = smoothstep(-0.2, 0.75, -wN.z);
           // ---------------------------------------------------------------- the wall's finish
           vec3 base = diffuseColor.rgb;
+          // Gull Britannia: (storeys) a front hung with slate at its second floor alone (No. 28 Fairfax Place).
+          bool slateTop = hasBit(flags, ${FLAG.slateTop.toFixed(1)}) && storeyY > 2.0 * ${S} - 0.05;
           if (fin > 1.5 && fin < 2.5) {
             // Local shale rubble: thin stones, about 0.34 by 0.14 m, laid roughly to courses, close in tone, in a
             // lighter lime mortar. (At 0.45 by 0.24 m with a wide range of tones it read as toy blocks from the air.)
@@ -395,13 +463,16 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
           } else if (fin > 6.5) {
             float masonH;
             diffuseColor.rgb = rubbleWall(vec2(vWall.x + seed * 3.7, storeyY), vec2(wx, wy), base, masonH);
-          } else if (fin > 2.5 && fin < 3.5 || (fin > 5.5 && fin < 6.5 && storeyY > ${S} - 0.05)) {
+          } else if (fin > 2.5 && fin < 3.5 || (fin > 5.5 && fin < 6.5 && storeyY > ${S} - 0.05) || slateTop) {
             // Slate-hanging: courses of 0.2 m, slates 0.3 m wide, staggered; grey with a few purple slates.
             // The course lines (each slate's lower edge casting a thin shadow) carry it; the side joints are faint.
             vec3 c = courses(vec2(vWall.x, storeyY), 0.24, 0.13, 0.03, fwidth(vec2(vWall.x, storeyY)));
             float t = mix(0.5, bHash(c.yz + 7.0), keep(storeyY / 0.13) * keep(vWall.x / 0.24));
             vec3 sl = vec3(0.068, 0.067, 0.066) * (0.92 + 0.14 * t);
             sl = mix(sl, vec3(0.072, 0.064, 0.07), step(0.88, bHash(c.zy + 3.0)));
+            // Gull Britannia: (storeys) painted over with the rest of the front; and bands of shaped slates, three courses in ten.
+            if (hasBit(flags, ${FLAG.limed.toFixed(1)})) sl = base * (0.94 + 0.08 * t);
+            if (slateTop && mod(c.z, 10.0) < 3.0) sl = mix(sl, vec3(0.098, 0.072, 0.078), 0.75 * (1.0 - farY));
             float edge = smoothstep(0.0, 0.2, fract(storeyY / 0.13));
             diffuseColor.rgb = sl * mix(0.72 + 0.28 * edge, 0.9, farY) * (1.0 - 0.06 * c.x);
           } else if (fin > 3.5 && fin < 4.5) {
@@ -540,6 +611,11 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             // Sash windows: about 1.1 m by 1.9 m, narrower on some houses, shorter on the top floor.
             float hw = 0.165 + 0.035 * fract(seed * 0.37);
             r = vec4(0.5 - hw, 0.5 + hw, 0.17, 0.85);
+            // Gull Britannia: (storeys) a back lane's cottage: windows 0.8 of the width, shorter and deeper set; a front of the 1950s: wide low casements.
+            bool cottage = hasBit(flags, ${FLAG.cottage.toFixed(1)}) && st < 1.5;
+            bool casement = hasBit(flags, ${FLAG.plain.toFixed(1)}) && st < 1.5;
+            if (cottage) { r = vec4(0.5 - 0.8 * hw, 0.5 + 0.8 * hw, 0.27, 0.8); dp += 0.07; }
+            if (casement) r = vec4(0.22, 0.78, 0.31, 0.8);
             bool top = (storey - lift + 1.0) * ${S} > vWall.z - 0.6;
             if (top && storey > 0.5) r.w = 0.72;
             float fw = 0.04;
@@ -596,6 +672,19 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
               float mu = (r.x + r.y) * 0.5;
               float mv = r.z + (r.w - r.z) * 0.52;
               float bars = max(aaBox(gP.x, mu - 0.008, mu + 0.008, wu), aaBox(gP.y, mv - 0.012, mv + 0.012, wv));
+              // Gull Britannia: (storeys) a metal casement: three lights, a thin transom over the outer two.
+              if (casement) {
+                float t3 = (r.y - r.x) / 3.0;
+                bars = max(aaBox(gP.x, r.x + t3 - 0.007, r.x + t3 + 0.007, wu), aaBox(gP.x, r.y - t3 - 0.007, r.y - t3 + 0.007, wu));
+                bars = max(bars, aaBox(gP.y, r.w - 0.14, r.w - 0.122, wv) * (1.0 - aaBox(gP.x, r.x + t3, r.y - t3, wu)));
+              }
+#ifndef FAB_LOW
+              // Gull Britannia: (storeys) a brick front's heads, of stone or of yellow brick.
+              if (hasBit(flags, ${FLAG.heads.toFixed(1)}) && !gableWall) {
+                float headB = aaBox(fu, r.x - 0.03, r.y + 0.03, wu) * aaBox(fv, r.w, r.w + 0.085, wv) * ok * near;
+                diffuseColor.rgb = mix(diffuseColor.rgb, fract(seed * 0.59) < 0.55 ? vec3(0.42, 0.4, 0.35) : vec3(0.41, 0.31, 0.16), headB);
+              }
+#endif
 #ifndef FAB_LOW
               if (hasBit(flags, ${FLAG.sixPane.toFixed(1)})) {
                 float third = (r.y - r.x) / 3.0;
@@ -730,7 +819,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             }
           }
           // Slate-hanging above the ground floor, timbering, BRNC's bands, as before.
-          if (timbered && storeyY > ${S} - 0.1) {
+          if (timbered && storeyY > ${S} - 0.1 && !slateTop) {
             float su = vWall.x / 0.9;
             float tu = fract(su);
             float swu = max(fwidth(su), 1e-4);
@@ -972,8 +1061,8 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
           }
           // ---------------------------------------------------------------- plinth, eaves, colours of the openings
           if (hasBit(flags, ${FLAG.plinth.toFixed(1)}) && !(shopFloor && vWall.w > 0.5)) {
-            float pl = step(storeyY, vGround.x + 0.42) * (1.0 - doorStorey * step(0.0, storeyY));
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.09, 0.09, 0.09), pl * 0.85);
+            float pl = step(storeyY, vGround.x + (hasBit(flags, ${FLAG.cottage.toFixed(1)}) ? 0.6 : 0.42)) * (1.0 - doorStorey * step(0.0, storeyY));
+            diffuseColor.rgb = mix(diffuseColor.rgb, hasBit(flags, ${FLAG.cottage.toFixed(1)}) ? vec3(0.028) : vec3(0.09, 0.09, 0.09), pl * (hasBit(flags, ${FLAG.cottage.toFixed(1)}) ? 0.95 : 0.85));
           }
           // Under the eaves the wall is in the roof's shade; along the top a board (white on most, dark on the rest).
           // Gull Britannia: (houses) and the shade itself, thrown by the gutter and the slates' overhang (${DEPTH.eaves.toFixed(2)} m) down the

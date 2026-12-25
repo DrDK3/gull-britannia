@@ -78,11 +78,12 @@ import { buildRdycClub, buildRdycPines, buildRdycPontoonGear, rdycForeshore, rdy
 import { SHORE_SLIPS, cutShoreSlips, onBoathouseHard, onSlip, slipFall, wallsOpened } from './shoreSlips'; // Gull Britannia: (waterside)
 import { buildRoyalDart, passengerPierAsDrawn, type RoyalDart } from './royalDart';
 import { MASK_MARGIN_M } from './water';
-import { RIVER_WALL_ODN, TIDAL_MIN_M, faceGround, faceProfile, fitBuilding, hash01, keepStoreys, onRiverWall, perched, wallInTide, type Surfaces } from './fabric/streetFit';
+import { RIVER_WALL_ODN, TIDAL_MIN_M, faceGround, faceProfile, fitBuilding, hash01, keepStoreys, onRiverWall, perched, wallFace, wallInTide, type Surfaces } from './fabric/streetFit';
 import { baysFor, doorBaysOn, rampDoorBayOn, runsOf, shopDoorBayOn } from './fabric/bays'; // Gull Britannia: (facades) windows on whole bays of each straight front
 import { Rows } from './fabric/rows'; // Gull Britannia: (facades) storey lines along a row
 import { Shops, shopCode } from './fabric/shops'; // Gull Britannia: (shopfronts) no two neighbours alike
-import { FINISH, FLAG, STONE, facadeFor, facadeMaterial, inShopStreets, paintOf, terraceFacadeFor } from './fabric/facade';
+import { StreetIndex, outlineCcw, type HouseBuilt } from './fabric/streets67'; // Gull Britannia: (storeys) the ordinary houses to their streets
+import { FINISH, FLAG, SLATE_WALL, STONE, facadeFor, facadeMaterial, inShopStreets, paintOf, terraceFacadeFor } from './fabric/facade';
 import { NO_PLAN, packPlan, planWall, unpackPlan } from './fabric/wallPlan'; // Gull Britannia: (houses)
 import { END, SHED_CLASSES, inOldTown, inwardOf, roofEnds, roofKind, turns } from './fabric/roofs'; // Gull Britannia: (houses)
 import { facesBearing, listedData, listedFacade, listedHouse, listedRowHouse } from './fabric/listed'; // Gull Britannia: (the lead) the listed houses as their entries describe them
@@ -292,6 +293,8 @@ export class DartScene {
   }
   /** Gull Britannia: (shopfronts) the shops as built: trade, front, street fronts, door (tests/fabric/facadeAudit.ts). */
   shopsBuilt?: { num: number; trade: number; look: number; edges: [[number, number], [number, number]][]; door?: { edge: number; k: number } }[];
+  /** Gull Britannia: (storeys) every house as built, with its street's line (src/render/fabric/streets67.ts), for the tests. */
+  housesBuilt: HouseBuilt[] = [];
   /** Gull Britannia: (the lead, O-16) the numbers of the buildings drawn on a river wall (streetFit.ts, "at the tide"), for the tests. */
   tidalBuilt: number[] = [];
   /** Gull Britannia: (hollows) the houses given a door on a ramp: their number, their middle and the steps up to the door (m). For the tests. */
@@ -1103,6 +1106,9 @@ export class DartScene {
     this.shopsBuilt = [];
     this.nearWalls = []; // Gull Britannia: (houses2)
     this.tidalBuilt = [];
+    this.housesBuilt = []; // Gull Britannia: (storeys)
+    const streets = this.input.era === '1967' && this.input.roads ? new StreetIndex(this.input.roads.roads) : undefined;
+    const streetOf = new Map<number, ReturnType<StreetIndex['of']>>();
     this.rampDoors = [];
     const given = [...BUILDINGS_1967, ...SANDQUAY_BUILDINGS];
     // Gull Britannia: (churches) where the churchyards' ground is, and what is free of buildings and roads, for the
@@ -1119,6 +1125,13 @@ export class DartScene {
         split.add(idx); // Gull Britannia: (the lead, O-11) its ranges stand in part of its outline: it hides no neighbour's wall
         parts.forEach((p, part) => jobs.push({ bData: { ...bData, r: p.r as [number, number][], w: undefined, s: p.s, d: p.d, b: p.b, e: p.e, t: p.t, ...(p.f ? { f: p.f } : {}) }, idx, num, part }));
         return;
+      }
+      // Gull Britannia: (storeys) the street an outline stands on, for its walling and its storeys (src/render/fabric/streets67.ts):
+      // by the outline, so that the houses of a terrace are of one street.
+      if (streets && !cover.inside(idx)) {
+        const own = outlineCcw(bData.r, bData.w);
+        const st = streets.of(num, own.ring, (i) => wallFace(surfaces, own.ring[i]!, own.ring[(i + 1) % own.ring.length]!, own.party(i)).street);
+        if (st) streetOf.set(idx, st);
       }
       const rule = this.input.era === '1967' && bData.r.length >= 4 && !cover.inside(idx) ? this.terraceOf(bData, num, streetSurfaces, given) : undefined;
       // Gull Britannia: (hall) the west end of Fore Street's row at Kingswear is the parish's hall, in place of the four
@@ -1199,14 +1212,15 @@ export class DartScene {
       const landmark = !!look;
       // The facade (src/render/fabric/facade.ts): a landmark's own colours, else the 1967 palette and a finish.
       // Gull Britannia: (terraces) the houses of one terrace share its walling and roof; a painted front's colour is its own.
-      const facadeOf = { storeys: (b.t - b.b) / STOREY_M, shop, garage: b.c === 'garage' };
+      const facadeOf = { storeys: (b.t - b.b) / STOREY_M, shop, garage: b.c === 'garage', street: listed ? undefined : streetOf.get(idx)?.line }; // Gull Britannia: (storeys) its street's walling
       const choice0 = look ? undefined : terrace ? terraceFacadeFor(terrace.houses[0]!.k, num, facadeOf) : facadeFor(num, facadeOf);
       const choice = choice0 && listed ? listedFacade(choice0, listed, house?.i) : choice0;
       const wall = look ? (lin(look.walls).map((c) => c * 0.72) as [number, number, number]) : choice!.wall;
       const roof = look ? lin(look.roof) : choice!.roof;
       // Windows (the integer part is the style, src/render/landmarks.ts WIN; the fraction seeds which are lit).
       const style = look ? look.win : b.c === 'garage' ? WIN.none : WIN.sash;
-      const winFlag = style === WIN.none ? 0 : style + ((num * 37) % 97) / 100;
+      const seed = choice?.seed ?? (num * 37) % 97; // Gull Britannia: (storeys) a row of one design has its street's windows and joinery
+      const winFlag = style === WIN.none ? 0 : style + seed / 100;
       // Roof overrides: a gable along the long axis (churches, chapels: low walls, steep roof, the data's top
       // kept for a tower), flat (castles, modern buildings), or slopes round a flat top (BRNC's ranges).
       const ccwRing = (() => {
@@ -1326,6 +1340,11 @@ export class DartScene {
         const kept = keepStoreys(eaves - datum, STOREY_M / storeyScale, b.f);
         if (kept !== undefined) storeyScale = STOREY_M / kept;
       }
+      // Gull Britannia: (storeys) the house as built, for the tests and the record (docs/1967/storeys.md).
+      this.housesBuilt.push({
+        num, idx, house: house?.i, part, ring: pts, line: streetOf.get(idx)?.line.id, listed: !!listed, landmark: !!look, kept: !!look || perched(pts), kind: b.c, name: b.n,
+        shape, main: fit.main, level: fit.main >= 0 ? fit.faces[fit.main]!.level : undefined, datum, storey: STOREY_M / storeyScale, eaves, top: b.t, was: eaves, finish: choice?.finish, side: choice?.side.finish,
+      });
       if (!house && !hall) storeyLines.set(idx, { datum, storey: STOREY_M / storeyScale, eaves });
       else if (house && ccw) { // Gull Britannia: (hall) one block of a row gives the row's outline no storey lines
         const hs = houseLines.get(idx) ?? [];
@@ -1465,9 +1484,16 @@ export class DartScene {
             finish = shown.finish;
             colour = paintOf(listed.front.wall);
           }
+          if (gable && choice.gable) ({ wall: colour, finish } = choice.gable); // Gull Britannia: (storeys) slate-hung by its street
+          // Gull Britannia: (storeys) the walls its entry hangs with slate.
+          if (listed?.slate && !shown && (listed.slate === 'gables' ? gable : listed.slate.faces.some((d) => facesBearing(brg, d)))) {
+            if (listed.slate !== 'gables' && listed.slate.above) finish = FINISH.slateAbove;
+            else ({ wall: colour, finish } = { wall: SLATE_WALL, finish: FINISH.slate });
+          }
           if (!street && !shown && finish === FINISH.stucco) finish = FINISH.paint;
           flags = choice.flags & ~((street && !rear) || shown || fit.main < 0 ? 0 : dressings);
           if (gable) flags = (flags & ~dressings) | FLAG.gable;
+          if (side) flags &= ~(FLAG.slateTop | FLAG.limed); // Gull Britannia: (storeys) the front's hung slate, not its sides'
           if (street) flags |= FLAG.street;
           if (shopFront && shopWall && winFlag > 0) wallStyle = WIN.shopfront + (winFlag % 1);
           // Gull Britannia: (the lead, O-11) a listed front with its framing shown: dark timbers over the shop (the
@@ -1556,7 +1582,7 @@ export class DartScene {
             p0: [p0[0], p0[1]], p1: [p1[0], p1[1]], u0, runLen, datum, scale: storeyScale, eaves,
             gable: gableEdges.has(edge) || Math.abs(top0 - eaves) > 0.02 || Math.abs(top1 - eaves) > 0.02,
             end: (flags & FLAG.gable) !== 0, street: (flags & FLAG.street) !== 0, gutter: !gable && (flags & FLAG.noBoard) === 0, shop: !!tradeHere,
-            num, seed: (num * 37) % 97, edge, doors, plan: plan < 0 ? unpackPlan(-plan - 1, gable) : undefined, colour, hung,
+            num, seed, edge, doors, plan: plan < 0 ? unpackPlan(-plan - 1, gable) : undefined, colour, hung,
           });
         }
         for (let k = 1; k < profile.length; k++) {

@@ -49,6 +49,11 @@ export interface ListedHouse {
   also?: readonly { faces: number; finish?: number }[];
   /** Walls that are backs even on a street, by the bearing they face: they take the side's finish. */
   back?: readonly number[];
+  /**
+   * Walls that are not fronts and are hung with slate, by the bearing they face; or its exposed gables. With `above`, from
+   * the first floor up over the side's own finish (R-36, R-37 of docs/1967/buildings-record.md).
+   */
+  slate?: 'gables' | { faces: readonly number[]; above?: true };
   /** A roof of red tile in place of slate. */
   tile?: boolean;
   /** Storeys between the street and the eaves by the entry. */
@@ -490,6 +495,28 @@ function jetties(ring: Ring, deg: Face, h: ListedLevels, floors: readonly number
   };
 }
 
+const STONE_HEX = 0x9d978b;
+/** A doorway under a cranked (four-centred) arch, `f` of the way along the wall: stone jambs, a planked leaf. Drawing only. */
+function gothicDoor(ring: Ring, deg: Face, f: number, h: ListedLevels, stone: number, leaf: number): Extra {
+  const [a, b] = wallOf(ring, deg);
+  return {
+    kind: 'kit',
+    build: (kit: Kit) => {
+      const F = new Front(a, b);
+      const K = kit.thin;
+      const u = F.length * f;
+      const y = h.datum;
+      F.box(K, u, y, 0.06, 1.28, 2.1, 0.12, stone);
+      F.box(K, u, y, 0.08, 0.96, 1.85, 0.13, leaf);
+      // The head: the stone and the leaf step in to the point, a hand at a time.
+      for (let i = 0; i < 5; i++) {
+        F.box(K, u, y + 2.1 + i * 0.07, 0.06, 1.28 - 0.24 * i, 0.07, 0.12, stone);
+        F.box(K, u, y + 1.85 + i * 0.07, 0.08, 0.92 - 0.18 * i, 0.07, 0.13, leaf);
+      }
+    },
+  };
+}
+
 /** A moulded cornice under the eaves or the parapet of the wall that faces `deg`. Drawing only. */
 /**
  * The bank's lead flat (BANK_FLAT): a boxed flat of lead on the ridge of its hipped roof, where File 3's nest is. Solid;
@@ -817,6 +844,7 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     entry: '1197583',
     front: { finish: FINISH.paint, wall: WHITE, flags: FLAG.sixPane },
     side: { finish: FINISH.rubble },
+    slate: { faces: [SLIP_N] },
     also: [{ faces: SLIP_S }],
     back: [SLIP_N],
     storeys: 3,
@@ -831,6 +859,7 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     entry: '1292222',
     front: { finish: FINISH.paint, wall: BUFF, flags: 0 },
     side: { finish: FINISH.rubble },
+    slate: { faces: [SLIP_N] },
     also: [{ faces: SLIP_S }],
     back: [SLIP_N],
     storeys: 3,
@@ -1113,6 +1142,7 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     entry: '1297056',
     front: { finish: FINISH.paint, wall: WHITE, timber: 'dark' },
     side: { finish: FINISH.rubble },
+    slate: 'gables',
     storeys: 3,
     datum: 2.9,
     eaves: 11.4,
@@ -1158,7 +1188,7 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     at: [-336.7, 336.7],
     name: 'No. 29 Fairfax Place (the Stamp Office)',
     entry: '1208895',
-    front: { finish: FINISH.paint, wall: WHITE, timber: 'dark' },
+    front: { finish: FINISH.paint, wall: WHITE, timber: 'dark', flags: FLAG.slateTop },
     side: { finish: FINISH.rubble },
     storeys: 3,
     datum: 3.0,
@@ -1170,7 +1200,7 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     at: [-334.0, 330.6],
     name: 'No. 28 Fairfax Place',
     entry: '1297106',
-    front: { finish: FINISH.stucco, wall: CREAM, flags: FLAG.strings | FLAG.sixPane },
+    front: { finish: FINISH.stucco, wall: CREAM, flags: FLAG.strings | FLAG.sixPane | FLAG.slateTop },
     side: { finish: FINISH.rubble },
     storeys: 3,
     datum: 3.1,
@@ -1437,6 +1467,7 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     entry: '1209670, 1297093',
     front: { finish: FINISH.stucco, wall: WHITE },
     side: { finish: FINISH.paint },
+    slate: 'gables',
     storeys: 3,
     datum: 3.0,
     eaves: 11.6,
@@ -1906,6 +1937,7 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     storeys: 2,
     eaves: 7.6,
     top: 9.6,
+    extras: (h, ring) => [gothicDoor(ring, 253, 0.8, h, STONE_HEX, DARK)],
     note: 'A small low workshop of the late nineteenth century, of painted rubble: two storeys, its roof running with the street between taller neighbours.',
   },
   {
@@ -1955,6 +1987,7 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     entry: '1292314',
     front: { finish: FINISH.stucco, wall: CREAM, flags: FLAG.quoins },
     side: { finish: FINISH.roughcast },
+    slate: 'gables',
     storeys: 3,
     eaves: 17.5,
     top: 20.0,
@@ -2256,10 +2289,11 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     entry: '1197504',
     front: { finish: FINISH.stucco, wall: WHITE, flags: FLAG.sixPane },
     side: { finish: FINISH.rubble },
+    slate: { faces: [338], above: true },
     storeys: 3,
     eaves: 20.5,
     top: 24.2,
-    extras: (h, ring) => [bay(ring, 68, 0.5, 2.2, h, 1, 2, JOINERY)],
+    extras: (h, ring) => [bay(ring, 68, 0.5, 2.2, h, 1, 2, JOINERY), jetties(ring, 338, h, [1], JOINERY)],
     note: 'The other of the pair, their two doors side by side under one cornice.',
   },
   {
@@ -2666,6 +2700,7 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     entry: '1197507',
     front: { finish: FINISH.stucco, wall: WHITE },
     side: { finish: FINISH.rubble },
+    slate: { faces: [265] },
     roof: { s: 'h' },
     extras: (h, ring) => [cornice(ring, 85, h, JOINERY)],
     note: 'A house of the earlier eighteenth century behind the inn, its ground floor a shop and bakehouse from the nineteenth: a plastered front two windows wide, three storeys, deep bracketed eaves, the roof hipped to the street, bare rubble to the north. The rule makes no shop here.',
@@ -3388,6 +3423,7 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     entry: '1197529, 1197535',
     front: { finish: FINISH.brick, wall: BRICK },
     side: { finish: FINISH.rubble },
+    slate: { faces: [28] },
     also: [{ faces: 205 }],
     back: [298, 262, 158, 28],
     parts: true,
@@ -3411,7 +3447,7 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     at: [-269, 957],
     name: 'The Floating Bridge Inn: the bar at the ferry’s slip',
     entry: '1297083',
-    front: { finish: FINISH.paint, wall: WHITE },
+    front: { finish: FINISH.slateAbove, wall: WHITE, flags: FLAG.limed },
     side: { finish: FINISH.paint },
     also: [{ faces: 57 }, { faces: 147 }],
     note: 'The inn’s low range at the head of the higher ferry’s slip, the house the name board and the sign hang on: painted like the listed range it stands against, with windows to the slip and to the road. The data’s heights are kept (E: that this outline is part of the inn of 1967, and its paint; nobody has yet said what it was then).',
