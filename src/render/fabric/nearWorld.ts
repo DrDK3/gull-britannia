@@ -46,8 +46,8 @@ export function nearWorld(t: NearTown): NearWorld {
   for (const p of t.furniture ?? []) put(p.e, p.n, 0.6);
   for (const p of t.standing ?? []) put(p.e, p.n, 0.5);
   for (const p of Object.values(ADDITION_PLACES)) put(p.e, p.n, 6);
-  // File 1 is played at the sentry's table before Nos 5 and 6 Bayard's Cove: nothing of ours stands about it.
-  put(M1.table.e, M1.table.n, 7);
+  // File 1 is played in Bayard's Cove, from the sentry's table to the bakery's windowsill: nothing of ours stands on his round.
+  for (const p of [M1.table, M1.barrel, M1.corner, M1.sill]) put(p.e, p.n, 7);
   return {
     foot: t.foot,
     way: (e, n) => !!t.net && (t.net.surfaceAt(e, n, true) !== undefined || t.net.apronAt(e, n) !== undefined || t.net.stepsTop(e, n) !== undefined || t.net.pathLane(e, n, PATH_M) !== undefined),

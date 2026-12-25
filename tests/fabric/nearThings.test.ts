@@ -168,8 +168,8 @@ describe('the small real things on the houses', () => {
     expect([...new Set(met.map((x) => x.split(':')[0]))]).toEqual([]);
   });
 
-  it("puts nothing about the sentry's table in Bayard's Cove", () => {
-    for (const x of of('scraper', 'milk', 'railing', 'bin', 'bunker', 'washing')) expect(off(x, M1.table.e, M1.table.n), name(x)).toBeGreaterThan(5);
+  it("puts nothing on the sentry's round in Bayard's Cove", () => {
+    for (const x of of('scraper', 'milk', 'railing', 'bin', 'bunker', 'washing')) for (const at of [M1.table, M1.barrel, M1.corner, M1.sill]) expect(off(x, at.e, at.n), name(x)).toBeGreaterThan(5);
   });
 
   it('keeps to its triangles on both presets, and to the painting where they run out', () => {

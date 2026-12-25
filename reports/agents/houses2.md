@@ -16,7 +16,8 @@ player, no texture file, no cap raised. Brief: `reports/agents/briefs/houses2.md
 
 **1. The small things.** `src/render/fabric/nearPlan.ts` says what a wall has, by the building's number, the wall and its plan: the
 same pipes, hoods and stacks the wall's shader paints (`wallPlan.ts`), and what the shader never had. `nearWorld.ts` says where
-nothing may stand: a carriageway, a way, another house, a landmark, 7 m round File 1's table, 6 m round an addition.
+nothing may stand: a carriageway, a way, another house, a landmark, 7 m round File 1's
+table and the sentry's round to the bakery's sill, 6 m round an addition.
 `nearThings.ts` is the pool: instanced meshes filled again as the camera moves, nearest first, to a budget of 56,000 triangles
 (Balanced, Ultra) or 15,000 (Smooth), to 44 m (small things 20, slim ones 32; on Smooth 62 per cent of that). Over the last
 3 m of its range a thing sinks into its wall or the ground while the painted one comes back (`painted`, `uNearEye`,
