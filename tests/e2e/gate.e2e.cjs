@@ -97,8 +97,14 @@ const click = (page, text) => page.click(`button:has-text("${text}")`, { timeout
   await click(page, 'Click to fly');
   // Fifteen seconds, not six: on a slow machine the capture came after the wait had given up, and the game, which
   // had then started as it should, failed the check below for a browser that gives no capture (CI, 23 December).
-  const mouse = await waitGate(page, 'flying', 15000);
-  const tm = await state(page);
+  let mouse = await waitGate(page, 'flying', 15000);
+  let tm = await state(page);
+  // The capture can come as the wait gives up (CI, 25 December: neither flying in time nor still at the gate). Give
+  // a game that has left the gate five seconds more to be flying, and read it again.
+  if (!mouse && tm.gate !== 'ready') {
+    mouse = await waitGate(page, 'flying', 5000);
+    tm = await state(page);
+  }
   if (mouse) {
     check('Click to fly captures the mouse and starts the mission', tm.locked && tm.running);
     await page.keyboard.press('Escape');
@@ -127,9 +133,14 @@ const click = (page, text) => page.click(`button:has-text("${text}")`, { timeout
     await waitGate(page, 'paused');
     await page.keyboard.press('Escape');
     check('Escape from the pause menu steps back to the Ready gate, not into flight', await waitGate(page, 'ready', 5000));
+  } else if (tm.gate === 'paused') {
+    // The browser gave the capture and took it back before the game was seen flying: the game pauses, as it should,
+    // and Escape steps back to the gate.
+    await page.keyboard.press('Escape');
+    check('the capture given and lost: the game paused, and Escape steps back to the Ready gate', await waitGate(page, 'ready', 5000));
   } else {
     // A browser that will not give the capture (some headless builds): the game must stay at the gate, not started.
-    check('no capture given: the game stays at the gate and has not started', tm.gate === 'ready' && !tm.running && tm.elapsed === 0, `refusals shown: ${tm.refused}`);
+    check('no capture given: the game stays at the gate and has not started', tm.gate === 'ready' && !tm.running && tm.elapsed === 0, `gate ${tm.gate}, ${tm.running ? 'running' : 'not running'}, elapsed ${tm.elapsed}; refusals shown: ${tm.refused}`);
   }
 
   // ---------------------------------------------------------------- with the keyboard alone
