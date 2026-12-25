@@ -20,7 +20,7 @@ The review's twenty starts each, on the real town.
 | First sitting, pilot, after | 20 of 20 | the same | the same | the same | the same |
 | **Second, stranger** | 19 of 20 | 115 to 138 s on 18, 173 s on one | 1 on all | 0 to 2 (4 on the one lost) | 17 s, 25 s on one |
 | **Second, pilot, glasses in the river** | 20 of 20 | 126 to 132 s | 1 on all | 0 | not measured |
-| **Second, pilot, from behind the column** | @@BLIND@@ | @@BLINDT@@ | 0 | 0 | not measured |
+| **Second, pilot, from behind the column** | 20 of 20 | 206 to 207 s | 0 | 0 | not measured |
 
 - The first sitting's forty lines (time, rung, incidents, passes, stand, for the stranger and the pilot) are identical
   to those taken before any work: `diff` finds nothing.
