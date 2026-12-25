@@ -1088,7 +1088,7 @@ function buildCase(m: Mesher): void {
 }
 
 /** Colour, size and place of each patch of wrack on the ledge's top (m, in the ledge's own frame). */
-const LEDGE_WRACK: ReadonlyArray<readonly [number, number, number, number, number]> = [
+export const LEDGE_WRACK: ReadonlyArray<readonly [number, number, number, number, number]> = [
   // Two ragged heaps, each of small overlapping pieces, so that neither reads as a mat.
   [0x3d4428, 0.55, 0.3, -0.55, 0.5],
   [0x35401f, 0.34, 0.42, -0.3, 0.62],

@@ -680,6 +680,10 @@ export function buildOpenTin(shop: PropShop): THREE.Object3D {
     const open = M4(0, 0.0165, -0.0372, -1.9).multiply(M4(0, -0.0165, 0.0372)).multiply(M4(0, 0.0258, 0, Math.PI));
     const lid = tube('y', [ring(0.0007, 0.008), ring(0, 0.0068), ring(0, 0.0038), ring(0.0022, 0.0018), ring(0.0067, 0.0016), ring(0.009, 0), ring(0.0105, 0.0006), ring(0.01, 0.0018), ring(0.0016, 0.003)], { seg: 28, sq: 7 });
     m.add(tinted(lid, (x, y, z) => (Math.abs(x) <= w - 0.0026 && Math.abs(z) <= l - 0.0026 && y >= 0.0015 ? inside : y > 0.0078 && y < 0.0102 && (Math.abs(x) > w - 0.001 || Math.abs(z) > l - 0.001) ? 0xe0c069 : skin(x, y, z))), null, open);
+    // A flat sheet of tinplate in the bottom of each: the tubes' ends are fans, and a fan shades like an envelope's back.
+    const plate = (d: number) => tube('y', [ring(0, d), ring(0.0004, d)], { seg: 28, sq: 7 });
+    m.add(plate(0.0041), inside, M4(0, 0.003, 0), { flat: true });
+    m.add(plate(0.0033), inside, open.clone().multiply(M4(0, 0.0016, 0)), { flat: true });
     // Its band and the two lines beside it, on the face that is now its back.
     m.add(new THREE.BoxGeometry(0.09, 0.0006, 0.029), 0xa82420, open.clone().multiply(M4(0, 0.0004, 0)));
     for (const s of [-1, 1]) m.add(new THREE.BoxGeometry(0.09, 0.0006, 0.0018), 0xefe2b8, open.clone().multiply(M4(0, 0.0004, s * 0.0168)));
