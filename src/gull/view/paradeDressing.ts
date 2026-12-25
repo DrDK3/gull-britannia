@@ -70,6 +70,8 @@ interface Patch {
   b: THREE.Vector3;
   nrm: THREE.Vector3;
   wave: (u: number, v: number) => number;
+  /** (sitting2) A flag bent on upside down. */
+  over?: boolean;
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -165,6 +167,8 @@ export class ParadeDressing {
   private readonly verts: { p: number; u: number; v: number }[] = [];
   private readonly pos: Float32Array;
   private t = 0;
+  /** (sitting2) The garrison's flag on the south staff: its patch, and the head of its hoist when it is up. */
+  private garrison = { p: -1, head: 0 };
 
   constructor(ground: Ground, material: THREE.Material) {
     this.group.name = 'parade-dressing';
@@ -243,6 +247,7 @@ export class ParadeDressing {
       m.post(IRON, 0.16, 0.16, y, y + 0.3, s.e, -s.n, 8);
       m.add(new THREE.SphereGeometry(0.11, 8, 6).translate(s.e, y + STAFF_H + 0.1, -s.n), GOLD);
       const p = patch('flag', new THREE.Vector3(s.e, y + STAFF_H - 0.15, -s.n), new THREE.Vector3(1, 0, 0), FLAG_L, FLAG_H, 2.1 + i * 2.9);
+      if (s.flag === 'garrison') this.garrison = { p, head: y + STAFF_H - 0.15 };
       // Gull Britannia: (the lead) the south staff flies the red flag and the north the naval ensign, each with the
       // Union Flag in its upper hoist (occupationEnsigns.ts). The north staff's was the borough's, quartered blue and
       // white: the owner's ruling of 10 December 2026 leaves no flag in the town that is not the occupation's.
@@ -337,6 +342,16 @@ export class ParadeDressing {
     return this.verts.length;
   }
 
+  /**
+   * (sitting2) The garrison's flag, `down` its staff (0 at the head, 1 as low as it goes), and `over` if it has been run up
+   * again the wrong way up: the hoist stays at the staff, and the head of the cloth is at its foot.
+   */
+  lower(down: number, over: boolean): void {
+    const f = this.patches[this.garrison.p]!;
+    f.over = over;
+    f.o.y = this.garrison.head - down * (STAFF_H - FLAG_H - 1.0) - (over ? FLAG_H : 0);
+  }
+
   /** Move the cloth on by `dt` (s) in the wind (m/s, where it blows to: e, n, h) read where each piece hangs. */
   sync(dt: number, wind: WindFn): void {
     this.t += dt;
@@ -362,7 +377,7 @@ export class ParadeDressing {
         // head, which swung the hoist's foot off the pole in a light air; the owner, 9 December 2026).
         const droop = flagDroop(speed);
         P.a.set(dx * Math.cos(droop), -Math.sin(droop), dz * Math.cos(droop)).multiplyScalar(P.w);
-        P.b.set(0, -P.h, 0);
+        P.b.set(0, P.over ? P.h : -P.h, 0);
         P.nrm.set(-dz, 0, dx);
         const L = P.w;
         P.wave = (u) => 0.16 * L * amp * u * Math.sin(om * t - 5.5 * u + P.phase);
