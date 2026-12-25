@@ -116,6 +116,8 @@ Type check and lint clean. Alone, on the merged tree, all pass: `was67` 6, `peop
 `churches` 7, `college` 5, `bayards` 9, `monuments` 8, `listed` 12, `finish` 8, `shadowCull` 10, `signsFit` 12, `trainShed` 11,
 `kingswear4` 6, `kingswear5` 7, `sandquay67` 11, `housesSame` 1, `facadeAudit` 14. Before that merge: `townsfolk` 10, `solids` 24,
 `footing` 12, `photographs` 24. The scripted flights were not flown: they want the bakes.
+`streets67` 8 (a handoff: York House's outline is one entry more). `weather.test.ts`, "the gale: can be flown 100 m upwind … and landed in",
+fails on this branch and fails the same way with `lead/b10`'s own `src`, `tests` and `public` (280a60b): it is not this work's.
 
 ## Pictures
 
