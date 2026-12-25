@@ -1193,7 +1193,12 @@ export class DartScene {
         const raised = l || stays || fit.main < 0 ? undefined : raiseTo(line, { num, kind: bData.c, area: ringAreaOf(ring), level: fit.faces[fit.main]!.level!, datum, eaves, storey });
         const street = fitBuilding(own, streetSurfaces, true);
         const edges = ring.flatMap((p, i) => (party(i) ? [] : [{ a: p, b: ring[(i + 1) % ring.length]!, ground: (street.faces[i]!.g0 + street.faces[i]!.g1) / 2, main: i === fit.main }]));
-        const floors: Floors = { edges, datum, storey: raised?.storey ?? storey, weight: l ? 2 : 1, ...(raised ? { raised: raised.storeys } : {}) };
+        // Its ground floor no lower than the pavement at the low end of its front, where its door is (doorBays: 0.05 m under at most).
+        const front = fit.main < 0 ? undefined : fit.faces[fit.main]!;
+        const frontLen = fit.main < 0 ? 1 : Math.hypot(...[0, 1].map((k) => ring[(fit.main + 1) % ring.length]![k]! - ring[fit.main]![k]!));
+        const doorAt = front && Math.min(front.g0, front.g1) + Math.abs(front.g1 - front.g0) * Math.min(1, 1.6 / frontLen);
+        const onStreet = raised && doorAt !== undefined && doorAt > datum && doorAt < datum + 0.5 ? doorAt : datum;
+        const floors: Floors = { edges, datum: onStreet, storey: raised?.storey ?? storey, weight: l ? 2 : 1, ...(raised ? { raised: raised.storeys } : {}) };
         all.push(floors);
         if (raised) raisedAt.set(idx, { ...raised, floors });
       }

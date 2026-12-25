@@ -171,6 +171,8 @@ export interface Floors {
 
 /** A raised house's ground floor is at most this from its own (m): a step or so either way from its pavement and no more. */
 export const MAX_RAISED_SHIFT = 0.6;
+/** What it costs to let a floor down below the house's own pavement, where a neighbour out of line costs one: the front's door may go with it. */
+const LET_DOWN_COST = 1.5;
 
 /**
  * Gull Britannia: (storeys) the floors of the houses whose heights are the builder's to give, agreed with their neighbours'
@@ -186,11 +188,13 @@ export function agreeFloors(houses: readonly Floors[]): void {
     const lines = [own, ...by.map((x) => ({ datum: x.of.datum + x.step + Math.round((own.datum - x.of.datum - x.step) / x.of.storey) * x.of.storey, storey: x.of.storey }))];
     const tries = [...lines];
     for (let i = 0; i < lines.length; i++) for (let j = 0; j < i; j++) tries.push({ datum: (lines[i]!.datum + lines[j]!.datum) / 2, storey: (lines[i]!.storey + lines[j]!.storey) / 2 });
+    // Each of them again from its own pavement: a door stands on the ground only if the floor is not let down below it.
+    for (const t of [...tries]) if (t.datum < own.datum) tries.push({ datum: own.datum, storey: t.storey });
     let least = Infinity;
     let best = own;
     for (const t of tries) {
       if (Math.abs(t.datum - own.datum) > MAX_RAISED_SHIFT || Math.abs(t.storey - own.storey) > MAX_STOREY_FIX) continue;
-      let cost = 0.05 * Math.abs(t.datum - own.datum) + 0.05 * Math.abs(t.storey - own.storey);
+      let cost = 0.05 * Math.abs(t.datum - own.datum) + 0.05 * Math.abs(t.storey - own.storey) + (t.datum < own.datum - 0.001 ? LET_DOWN_COST : 0);
       for (const x of by) {
         let off = 0;
         for (let k = 1; k < h.raised!; k++) {

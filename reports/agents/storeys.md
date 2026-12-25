@@ -23,6 +23,11 @@ left. No house is lowered. A terrace is planned again with the street's storeys.
 stacks go up with it. **Floors meet**: before any house is built, `agreeFloors` (`rows.ts`) sets each raised house's floors to
 its neighbours', street wall first, whichever has the lower number. A ground floor moves 0.6 m at most.
 
+**A fault found late and mended.** Forty walls had lost their front or back door: a door is drawn only where the floor is no more
+than 5 cm under its pavement, and the floors agreed along a row were often 10 cm down. A raised house's floor now starts at its
+pavement and is let down only to bring a neighbour's main front into line (`LET_DOWN_COST`, `rows.ts`). Of the map's 2,638 walls
+with a door 16 have lost it and 15 others have one. No eaves moved by more than 1 cm for it.
+
 **Slate.** With more of it on the streets two faults showed, and both are mended: hung slate was near black, now a roof's grey, and
 thin paint was drawn over the slates of a front plastered below, as pale blots.
 
@@ -37,10 +42,10 @@ thin paint was drawn over the slates of a front plastered below, as pale blots.
 | Foss Street | 7 | 3.3 to 4.7 (4.1) | 7.6 (7.0 to 7.7) | 0 / 0 / 7 / 0 |
 | Lower Street and Newcomen Road | 61 | 0.8 to 6.0 (4.7) | 8.5 (6.0 to 13.5) | 0 / 2 / 71 / 5 |
 | Fairfax Place | 3 | 3.7 to 6.3 (5.1) | 9.3 (7.3 to 10.2) | 0 / 1 / 4 / 1 |
-| Smith Street | 8 | 3.3 to 5.4 (4.4) | 8.4 (7.8 to 8.6) | 0 / 0 / 8 / 0 |
+| Smith Street | 8 | 3.3 to 5.4 (4.4) | 8.4 (7.8 to 8.6) | 0 / 0 / 7 / 1 |
 | Church Close | 7 | 0.6 to 3.5 (2.3) | 5.5 (4.5 to 6.5) | 1 / 10 / 0 / 0 |
-| Duke Street, the south side | 6 | 5.9 to 6.7 (6.3) | 9.4 (9.2 to 9.7) | 0 / 0 / 4 / 2 |
-| Duke Street, the north side | – | – | 6.2 (6.2 to 6.2) | 0 / 3 / 0 / 0 |
+| Duke Street, the south side | 6 | 5.9 to 6.7 (6.3) | 9.4 (9.2 to 9.7) | 0 / 0 / 5 / 1 |
+| Duke Street, the north side | – | – | 6.5 (6.5 to 6.5) | 0 / 2 / 1 / 0 |
 | The South Embankment and the Quay | 6 | 2.7 to 5.6 (4.2) | 8.5 (5.1 to 9.4) | 0 / 1 / 10 / 0 |
 | Victoria Road, lower | 11 | 2.5 to 5.2 (4.4) | 8.1 (8.0 to 8.2) | 0 / 0 / 11 / 0 |
 | Victoria Road, upper | 3 | 1.1 to 2.9 (1.8) | 5.9 (5.6 to 14.0) | 0 / 4 / 0 / 1 |
@@ -118,27 +123,27 @@ low eaves of their own for it (10.1 and 10.7 m ODN).
 | | before | after |
 | --- | --- | --- |
 | Houses of one row on streets of three storeys | 108 | 2 |
-| Pairs of fronts whose floors are out of line: the towns' street fronts | 25 | 24 |
-| the towns, all walls | 124 of 723 | 136 of 730 |
-| the whole map, all walls | 240 of 2,154 | 254 of 2,161 |
+| Pairs of fronts whose floors are out of line: the towns' street fronts | 25 | 23 |
+| the towns, all walls | 124 of 723 | 136 of 729 |
+| the whole map, all walls | 240 of 2,154 | 254 of 2,160 |
 | s05 roofs, Balanced: calls, triangles | 894, 8.57 M | 894, 8.60 M |
 | Embankment street, Balanced | 1026, 7.28 M | 1033, 7.28 M |
 | s05 roofs, Smooth | 399, 3.54 M | 399, 3.56 M |
 | Embankment street, Smooth | 531, 3.48 M | 534, 3.48 M |
-| Foss Street from the air, Balanced: mean (median) ms, software renderer | 2912 (2952) | @FB@ |
-| Lower Street, Balanced | 1931 (1958) | @LB@ |
-| Foss Street, Smooth | 975 (910) | @FP@ |
-| Lower Street, Smooth | 930 (872) | @LP@ |
-| Load to the title, three runs, median (s) | 27.1 (20.5 to 38.3) | @LOAD@ |
+| Foss Street from the air, Balanced: mean (median) ms, software renderer | 2912 (2952) | 1853 (1851) |
+| Lower Street, Balanced | 1931 (1958) | 2046 (2079) |
+| Foss Street, Smooth | 975 (910) | 1113 (1067) |
+| Lower Street, Smooth | 930 (872) | 1015 (1024) |
+| Load to the title, three runs, median (s) | 27.1 (20.5 to 38.3) | 22.4 (19.3 to 23.8) |
 
 "Before" is `lead/b10` at a506dc4; the ground work merged since is in "after", and the 13,000 triangles more of parked cars are
-the whole rise at s05. The buildings and the roofs are within 1,000 of what they were. The load runs were taken with other agents'
-work on the machine and vary more than any difference; the new pass over the town (each street's least, then the floors) takes
+the whole rise at s05. The buildings and the roofs are within 1,000 of what they were. The frame times and the load were taken with other agents'
+work on the machine and vary more than any difference (one view is a third quicker, the next a tenth slower); the new pass over the town (each street's least, then the floors) takes
 about 0.12 s by itself, under the 0.3 s allowed.
 
 **A limit raised.** The audit's count of pairs out of line over the whole map goes from 241 to 254 (`all.row`,
 `tests/fabric/facadeAudit.test.ts`), with the reason beside it: two houses of one row of windows had no
-floors to compare, and two of three have two. Most are backs over yards. The limit on streets is as it was, 25, and the town is at 24.
+floors to compare, and two of three have two. Most are backs over yards. The limit on streets is as it was, 25, and the town is at 23.
 
 ## The pictures
 
@@ -184,4 +189,4 @@ No command was refused. Decisions for the owner: D341 to D345 in `reports/backlo
   an exception is solid: a bake, with the flights of the files that perch there. The hill's shelves are cut for the eaves the data
   had (`housesToCut`), so raising a house moves no ground. `tests/fabric/streets67.test.ts` holds the table, the least of every
   street, the shops by rule and Files 1's and 3's sight lines over the raised roofs; `facadeAudit.test.ts` the floors in line
-  (24 of 25 pairs on streets); `housesSame.test.ts` the whole town's shape, whose figures change with any line that is solid.
+  (23, of a limit of 25, on streets); `housesSame.test.ts` the whole town's shape, whose figures change with any line that is solid.

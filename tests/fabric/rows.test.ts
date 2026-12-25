@@ -57,4 +57,9 @@ describe('the floors of raised houses (storeys)', () => {
     agreeFloors([stands, up]);
     expect(Math.abs(up.datum)).toBeLessThanOrEqual(0.6);
   });
+  it('does not let a floor down below its pavement where its neighbour’s is in line enough, which would cost the front its door', () => {
+    const [stands, up] = [house(0, -0.1, 2.67), house(6, 0, 2.67, 3)];
+    agreeFloors([stands, up]);
+    expect(up.datum).toBeGreaterThanOrEqual(0);
+  });
 });

@@ -58,10 +58,10 @@ No house is lowered. "Raised" counts houses, a terrace's one by one.
 | Foss Street | 7 | 3.3 to 4.7 (4.1) | 7.6 (7.0 to 7.7) | 0 / 0 / 7 / 0 |
 | Lower Street and Newcomen Road | 61 | 0.8 to 6.0 (4.7) | 8.5 (6.0 to 13.5) | 0 / 2 / 71 / 5 |
 | Fairfax Place | 3 | 3.7 to 6.3 (5.1) | 9.3 (7.3 to 10.2) | 0 / 1 / 4 / 1 |
-| Smith Street | 8 | 3.3 to 5.4 (4.4) | 8.4 (7.8 to 8.6) | 0 / 0 / 8 / 0 |
+| Smith Street | 8 | 3.3 to 5.4 (4.4) | 8.4 (7.8 to 8.6) | 0 / 0 / 7 / 1 |
 | Church Close | 7 | 0.6 to 3.5 (2.3) | 5.5 (4.5 to 6.5) | 1 / 10 / 0 / 0 |
-| Duke Street, the south side | 6 | 5.9 to 6.7 (6.3) | 9.4 (9.2 to 9.7) | 0 / 0 / 4 / 2 |
-| Duke Street, the north side | – | – | 6.2 (6.2 to 6.2) | 0 / 3 / 0 / 0 |
+| Duke Street, the south side | 6 | 5.9 to 6.7 (6.3) | 9.4 (9.2 to 9.7) | 0 / 0 / 5 / 1 |
+| Duke Street, the north side | – | – | 6.5 (6.5 to 6.5) | 0 / 2 / 1 / 0 |
 | The South Embankment and the Quay | 6 | 2.7 to 5.6 (4.2) | 8.5 (5.1 to 9.4) | 0 / 1 / 10 / 0 |
 | Victoria Road, lower | 11 | 2.5 to 5.2 (4.4) | 8.1 (8.0 to 8.2) | 0 / 0 / 11 / 0 |
 | Victoria Road, upper | 3 | 1.1 to 2.9 (1.8) | 5.9 (5.6 to 14.0) | 0 / 4 / 0 / 1 |
