@@ -148,3 +148,91 @@ Twenty places, 1.6 m over what is drawn, and a perch at each (`walk_<place>_1`, 
 | Chess (−287, 476) | Keeps its place: small, human, right (`walk_roadgang_2`) |
 | The Premier's bust (−277, 487) | Weakest: from the path the newspaper kiosk stands before it (`walk_gardens_2`), and it is one more red thing where there are several |
 
+## 4. One game or eight files
+
+**One story, well told, in six files; and then a shelf.** Until File 6 there is a next thing and a reason for it. After it there is a line and a cabinet.
+
+**The story, from the screen and the radio only:**
+
+1. Dartmouth, June 1967, occupied. You are a gull; Mother is a voice in a wireless; Borovsky is a homesick private with a mug.
+2. You steal a dispatch off his table. A submarine, S-197, is coming.
+3. You break up the Marshal's inspection and take the order: there is a list of Section G's helpers, and it came from Finance.
+4. At low tide you take the list out of the lobster pot. Mr Tozer, whose pot it was, is arrested. The list is in Mother's handwriting: Section G's own register of assets.
+5. You go inside S-197 for her cipher wheel. The Marshal asks Borovsky whether he is happy, is told the truth, and gives him leave.
+6. The wheel is exchanged for Tozer at mid-river, from a dachshund. The film on her collar is our own Committee's minutes: Section G is to be wound up.
+7. On the last night you carry Borovsky's warrant to him, raise the chain, and S-197 stops, gently.
+8. Section G is dissolved at ten, by minute. "He said good evening. She sat down."
+9. Next morning, after the end, a cruiser: you foul her samovar, for tea's sake.
+10. And in a drawer at the castle there was a File No. 1, on gulls, which you were never told to look for.
+
+That is a real plot with a turn in the middle (4) and an ending that is quiet and earned. **There is no contradiction I could find** between the files' dates, places and people. The weak hinge is 6 to 7: what the film *is* comes in a debrief, and a player who skips sheets reaches File 6 not knowing why Section G ends.
+
+**Beginning.** Good: a title, one button, a nest.
+
+**Middle.** Files 2 and 3 are thin beside 5 and 6: File 2 is over in 67 s, cannot be lost and has no second sitting; File 4 holds the story's kindest scene and is flown in 154. File 5 at 288 s and File 6 at 668 s are where a player settles in. The campaign is a crescendo, and its first half is an appetiser.
+
+**End.** File 6 ends as a story should. The cabinet then says "The gull was not consulted, and is still here", offers a postscript, and puts **File 1 back as the dark button** when that is done. Nothing gathers the whole: no last sheet, no credits over the town, no word of how many files are left to find or that there *is* one to find. A finished player should be told so in one sheet.
+
+**What is where, on a clean save.** TITLE_SECTION
+
+**Whom a player could name afterwards.** Mother and Borovsky, certainly. Tozer and Coco, probably. Krull, the Marshal, Mr Widger and Mrs Pascoe if reminded. Voronova, Golubev, Osipov, Sorokin, Baklanov and Pichugin, no: they have one file each and a plate. Two people anyone would remember is more than most games have.
+
+**How long it is** (reckoned, not measured on people). The stranger's first sittings add to 27 minutes and the second to 10. A person new to it flies at two to three times that, loses a file or two, and reads: about 3,900 words on the radio and, I reckon, four minutes of sheets a file. So **the campaign is about two hours, the second sittings half an hour, the survey's 23 stations twenty minutes to an hour, and the thirty medals another hour or two for whoever wants them: three to five hours in all.** For a free game about a gull that is generous.
+
+**"Extended, multi-level": nearly.** Eight files, seven places, three second sittings, a survey: it is extended. What keeps me from "true" is that four of the eight are over in under two and a half minutes, and that the town's two best new things, **the Pannier Market and the running trains, are in no file at all**. The next level would be one of them: market day under the Kommandatura's prices, on foot and in the air, in by the arches and out by the 11.15 with the doors closing. The trains' doors, the ride and being carried off are all built. L. And before a ninth file, give File 2 the second sitting it lacks: M.
+
+## 5. An evening in figures
+
+Twenty starts each; median seconds, with the tenth review's beside it.
+
+| File | Stranger, tenth | **Stranger, now** | Pilot, tenth | **Pilot, now** |
+| --- | --- | --- | --- | --- |
+| 1 | 20/20, 98 | **20/20, 98** (97 to 101) | 126 | **20/20, 126** |
+| 2 | 20/20, 67 | **20/20, 67** | 80 | **20/20, 80** (77 to 146) |
+| 3 | 20/20, 56 | **20/20, 119** (116 to 139) | 73 | **20/20, 95** |
+| 4 | 20/20, 154 | **20/20, 154** | 18/20, 139 | **18/20, 139** |
+| 5 | 20/20, 288 | **20/20, 288** | 543 | **20/20, 543** |
+| 6 | 18/20, 668 | **19/20, 668** | 636 | **20/20, 636** |
+| 7 | 20/20, 136 | **20/20, 132** | 107 | **20/20, 107** |
+| 8 | 20/20, 89 | **20/20, 89** | 93 | **20/20, 93** |
+| 1, second sitting | 18/20, 171 | **19/20, 170** | 18/20, 248 | **20/20, 248** |
+| 3, second sitting | 19/20, 93 | **19/20, 93** | 155 | **20/20, 155** |
+| 5, second sitting | 477 | **20/20, 358** | 549 | **20/20, 376** |
+
+**Where the others stop:**
+
+- *File 1, second sitting, 111866:* 58 s under "The table is being watched. Wait for both backs, or give them a noise to go to.", then the courier is back, at 251 s. The prompt offers a noise and does not name the action that makes one.
+- *File 3, second sitting, 32676:* in the water at 93 s under "Gulls float. Hold {flap} to take off from the water.", the tin not yet taken; the file is lost at 115 s.
+- *File 6, 8919:* 158 s under one line about the harbour light, then the pot, then the water. The tenth review found the same start; it is explained and not mended.
+- *File 4's pilot, 48514 and 127704:* seen by everybody at the foot of the ramp at 81 s with the wheel in its beak, as before.
+
+**Are the three changes felt?** *File 3:* yes. It has a wait in the middle ("Wait here, under the wall. Home to the nest when his glass is off the way.", 20 s) and is a file now and not a snatch. *File 5's second sitting:* yes. A hundred and nineteen seconds of river are gone. It still holds its longest line, "She wants another lunch…", for 56 s. *File 1's second sitting:* in the figures (the pilots no longer lose, one stranger where two did); a player would feel nothing, which is right for a trap taken out.
+
+PLAYED_SECTION
+
+## 6. The tenth review's findings, retaken
+
+BVERDICTS
+
+## 7. Every player's line added since the tenth review
+
+255 texts changed or added since `0de7a14`, all read.
+
+| Looked for | Found |
+| --- | --- |
+| Over 140 characters | No radio line. Three long texts are a briefing's and sheets', where it is right |
+| Key letters | None shown. `[E]` and `[F]` still stand in strings of `src/gull/game/mission.ts` and are turned into actions before anybody sees them |
+| American spelling | None |
+| Exclamation marks from Section G | None. The garrison's are the garrison's |
+| Jokes at Russians as people | None. The new notices laugh at offices, on both sides |
+| Real names and brands | **Two record bills** name THE ROLLING STONES and "THE COMRADE BEATLES", and the kiosk's papers have real titles. The lead has this as D272, passed by the owner's own request. I agree with invented bands: this is now a public gift, and rule 3 has no exception for records |
+| Lines that explain their joke | None that I would cut. The Hall's notices are the best new writing in the game |
+
+## 8. How it runs
+
+- **The budget holds.** On this very commit the `budget` suite passed on CI: Smooth, town roofs 3.55 M triangles of 3.65, lower ferry 4.12 of 4.15, File 1 4.07 of 4.20, File 6 3.92 of 4.05; Balanced 8.62 of 8.80, 8.60 of 8.75, 11.51 of 11.65, 13.60 of 13.90.
+- **It holds by a thread.** The lower ferry on Smooth has 0.7 per cent left. `tools/budget.cjs`, which visits 22 views in one page and so meets other traffic and people, read 4.21 M and 4.25 M there on Smooth, and 12.06 M for File 1 on Balanced: over the caps. The next thing added to the lower ferry breaks the build.
+- **Loading** (`tools/measure-load.cjs`, three runs, median, this machine): title at **16.5 s** (data 2.4, sky 2.6, town raised 14.3, collision 14.5, everything placed 15.8, shaders 15.8, drawn 16.5), the first true picture at 23.2. Agent `loadtime` had 18.6 to 18.9 s after its work and 25.3 to 27.2 before; the machines' loads were not the same, so I claim only that it has not got worse. Geometry is 336 MB, up from its 316; programs 53.
+- **What it left:** the houses are 38 per cent of raising the town, roads' ground 10, woods 9. Its exact short cut in the green mask (about 1.1 s) was proposed and not made.
+- The frame clock on real graphics: cannot be judged here.
+
