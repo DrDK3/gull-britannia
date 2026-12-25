@@ -28,7 +28,7 @@ import { BASE_POSTS, ParadeDressing } from './paradeDressing'; // handoff: (para
 import { M5_PROPS, buildM5Prop, syncM5Prop } from './m5props';
 import { M6_PROPS, buildM6Prop, syncM6Prop } from './m6props';
 import { M7_PROPS, buildM7Prop, syncM7Prop } from './m7props';
-import { GRIP_AHEAD, buildItem, buildOpenTin, holdItem, showOpenTin, type ThrownKind } from './items';
+import { GRIP_AHEAD, buildItem, buildOpenTin, holdItem, seenScale, showOpenTin, type ThrownKind } from './items';
 import { buildPayoffProp, syncPayoffProp } from './payoffProps';
 import { fitFont } from '../../render/lettering'; // Gull Britannia: (signs)
 
@@ -254,6 +254,8 @@ const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** Beyond this (m from the camera) a person is not posed or drawn. */
 const PEOPLE_RANGE = 320;
+/** (O-105) Tossed food's glint goes out when the gull is this near it on the plan (m): found. */
+const TOSSED_FOUND_M = 1.5;
 /** Splats that people are wearing at once (three blobs each); the oldest goes when another lands. */
 const WORN_SPLATS = 24;
 /** Scratch for posing people: one object, rewritten for each. */
@@ -667,7 +669,8 @@ export class MissionView {
     if (what === 'cap') return this.capGeo.clone();
     let t = this.thrownModels.get(what);
     if (!t) {
-      t = buildItem(what as ItemKind | ThrownKind, this.shop);
+      // (O-105) Food on its way is the handful that will lie there.
+      t = buildItem(what as ItemKind | ThrownKind, this.shop, true);
       this.thrownModels.set(what, t);
     }
     return t.clone();
@@ -1010,11 +1013,12 @@ export class MissionView {
 
   /** Draw an item of the mission's. */
   private addItem(it: Item): void {
-    const obj = buildItem(it.kind, this.shop);
+    const obj = buildItem(it.kind, this.shop, it.tossed);
     let glint: THREE.Mesh | undefined;
     // The operation's own things glint; so does the friend's mackerel, which an order points at (m1.ts).
-    if (it.isMission || it.kind === 'mackerel') {
-      glint = new THREE.Mesh(new THREE.OctahedronGeometry(0.07), new THREE.MeshBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: 0.85 }));
+    // (O-105) And food a townsperson tossed, smaller and white: it is for the gull, and was not seen.
+    if (it.isMission || it.kind === 'mackerel' || it.tossed) {
+      glint = new THREE.Mesh(new THREE.OctahedronGeometry(it.tossed ? 0.045 : 0.07), new THREE.MeshBasicMaterial({ color: it.tossed ? 0xffffff : 0xfff0a0, transparent: true, opacity: 0.85 }));
       this.group.add(glint);
     }
     this.items.set(it, { obj, glint });
@@ -1125,7 +1129,14 @@ export class MissionView {
       }
     }
     // (enrich3) What came into the world since: a crust the town threw, a thing of the additions'.
-    if (m.items.length !== this.items.size) for (const it of m.items) if (!this.items.has(it)) this.addItem(it);
+    if (m.items.length !== this.items.size) {
+      for (const it of m.items) {
+        if (this.items.has(it)) continue;
+        this.addItem(it);
+        // (O-105) Tossed food lands with a puff of the street's dust: the eye is drawn to where it fell.
+        if (it.tossed) this.fx.dust(this.toScene(it.pos.e, it.pos.n, it.pos.h, v), 0.3);
+      }
+    }
     for (const [it, { obj, glint }] of this.items) {
       // Eaten, or gone into the courier's satchel; or open on the ledge.
       // (enrich3) One in the scenery's own keeping is drawn there until it is taken (src/render/additions67/alive.ts).
@@ -1157,13 +1168,18 @@ export class MissionView {
         if (it.state === ItemState.Loose && !it.onWater && it.kind !== 'film' && it.vel.e === 0 && it.vel.n === 0 && it.vel.h === 0) obj.position.y -= 0.016;
         obj.rotation.set(0, -it.yaw, 0);
       }
-      obj.scale.setScalar(it.state === ItemState.Held ? it.heldScale : 1);
+      const lying = it.state === ItemState.Placed || it.state === ItemState.Loose;
+      const far = camera.position.distanceTo(obj.position);
+      // (O-105) Tossed food is no smaller to the eye for being further off (items.ts `seenScale`).
+      obj.scale.setScalar(it.state === ItemState.Held ? it.heldScale : it.tossed && lying ? seenScale(far) : 1);
       holdItem(obj, it.state === ItemState.Held);
       if (glint) {
-        const near = camera.position.distanceTo(obj.position) < 60;
-        glint.visible = near && (it.state === ItemState.Placed || it.state === ItemState.Loose);
-        glint.position.copy(obj.position).add(v.set(0, 0.3 + Math.sin(this.t * 3) * 0.05, 0));
-        glint.rotation.y = this.t * 2;
+        // (O-105) Food's glint is put out when the gull stands over it: it has been found.
+        const found = it.tossed && Math.hypot(m.gull.pos.e - it.pos.e, m.gull.pos.n - it.pos.n) < TOSSED_FOUND_M;
+        glint.visible = far < 60 && lying && !found;
+        // Under reduced motion a glint neither bobs nor turns.
+        glint.position.copy(obj.position).add(v.set(0, (it.tossed ? 0.24 : 0.3) + (this.still ? 0 : Math.sin(this.t * 3) * 0.05), 0));
+        glint.rotation.y = this.still ? 0.6 : this.t * 2;
       }
     }
     const P = POSE;
@@ -1316,6 +1332,8 @@ export class MissionView {
       if (t) {
         this.at(t, t.landed ? 1 : alpha, c.position);
         c.rotation.set(t.landed ? 0 : Math.sin(t.life * 9) * 0.4, t.spin, 0);
+        // (O-105) What the town throws is seen on its way: no smaller to the eye for being further off.
+        c.scale.setScalar(t.what ? seenScale(camera.position.distanceTo(c.position)) : 1);
       }
     });
     this.syncEffects(dt, camera);
