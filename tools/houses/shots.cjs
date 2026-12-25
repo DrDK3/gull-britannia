@@ -52,7 +52,9 @@ if (!out) throw new Error('an output directory');
       H.use(name);
       g.view.sun.prepareNow(g.view.scene);
     };
-    H.use = (name) => { for (const o of H.meshes) o.material = H.mats[name]; };
+    // With OLD's material the small real things (nearThings.ts) are away too: the town as it was.
+    H.near = []; g.view.scene.traverse((o) => { if (o.name === 'near-things' && o.parent?.name !== 'near-things') H.near.push(o); });
+    H.use = (name) => { for (const o of H.meshes) o.material = H.mats[name]; for (const o of H.near) o.visible = name !== 'old'; };
     H.frame = () => {
       const gl = g.view.renderer.getContext();
       const t0 = performance.now();
@@ -141,6 +143,7 @@ if (!out) throw new Error('an output directory');
       line += ' shimmer ' + s.map((x) => `${x[0]}: mean ${x[1]}, over 24 ${x[2]}%`).join('; ');
       await page.evaluate((n) => window.H.use(n), now);
     }
+    line += ' near ' + await page.evaluate(() => JSON.stringify(window.__gull.game.view.dart.nearThings?.drawn ?? null));
     console.log(line);
   }
   await browser.close();
