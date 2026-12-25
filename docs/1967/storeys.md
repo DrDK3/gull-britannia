@@ -44,3 +44,46 @@ conservation area appraisal; no source gives any one of them. Garages and stores
 
 One-row houses on streets of three storeys: 108 
 Below the least, all streets with one: 323 
+
+## After (this sitting; the houses' eaves go up with their street, `raiseTo`)
+
+A house whose storeys were fewer than its street's is raised to the street's eaves (a height of its own within the line's
+range), and its floors are agreed with its neighbours' before any house is built (`agreeFloors`, `src/render/fabric/rows.ts`).
+No house is lowered. "Raised" counts houses, a terrace's one by one.
+
+| street | raised | by, m (mean) | eaves over the street, m | rows 1 / 2 / 3 / 4 |
+| --- | --- | --- | --- | --- |
+| Higher Street | 8 | 3.2 to 5.5 (4.8) | 8.4 (7.3 to 11.0) | 0 / 0 / 11 / 0 |
+| Market Street and Union Street | 6 | 2.4 to 5.6 (4.2) | 8.1 (7.6 to 8.5) | 0 / 0 / 6 / 0 |
+| Foss Street | 7 | 3.3 to 4.7 (4.1) | 7.6 (7.0 to 7.7) | 0 / 0 / 7 / 0 |
+| Lower Street and Newcomen Road | 61 | 0.8 to 6.0 (4.7) | 8.5 (6.0 to 13.5) | 0 / 2 / 71 / 5 |
+| Fairfax Place | 3 | 3.7 to 6.3 (5.1) | 9.3 (7.3 to 10.2) | 0 / 1 / 4 / 1 |
+| Smith Street | 8 | 3.3 to 5.4 (4.4) | 8.4 (7.8 to 8.6) | 0 / 0 / 8 / 0 |
+| Church Close | 7 | 0.6 to 3.5 (2.3) | 5.5 (4.5 to 6.5) | 1 / 10 / 0 / 0 |
+| Duke Street, the south side | 6 | 5.9 to 6.7 (6.3) | 9.4 (9.2 to 9.7) | 0 / 0 / 4 / 2 |
+| Duke Street, the north side | – | – | 6.2 (6.2 to 6.2) | 0 / 3 / 0 / 0 |
+| The South Embankment and the Quay | 6 | 2.7 to 5.6 (4.2) | 8.5 (5.1 to 9.4) | 0 / 1 / 10 / 0 |
+| Victoria Road, lower | 11 | 2.5 to 5.2 (4.4) | 8.1 (8.0 to 8.2) | 0 / 0 / 11 / 0 |
+| Victoria Road, upper | 3 | 1.1 to 2.9 (1.8) | 5.9 (5.6 to 14.0) | 0 / 4 / 0 / 1 |
+| Above Town | 39 | 1.4 to 4.5 (2.5) | 5.9 (1.9 to 12.0) | 12 / 44 / 8 / 0 |
+| Southtown, the hill side | 8 | 1.3 to 5.2 (3.2) | 9.1 (8.1 to 13.4) | 0 / 0 / 12 / 3 |
+| Southtown, the river side | – | – | 3.4 (0.7 to 4.0) | 8 / 0 / 0 / 0 |
+| Clarence Street, the south side | 9 | 3.3 to 5.4 (4.5) | 8.1 (3.0 to 8.4) | 2 / 0 / 9 / 0 |
+| Clarence Street, the north side | 3 | 0.9 to 1.8 (1.3) | 5.6 (5.3 to 6.1) | 0 / 7 / 0 / 0 |
+| Clarence Hill | 21 | 0.6 to 2.5 (1.9) | 6.0 (5.2 to 10.3) | 0 / 22 / 11 / 0 |
+| Crowther's Hill, Brown's Hill and Undercliff | 26 | 0.7 to 2.6 (2.1) | 6.5 (5.0 to 7.7) | 2 / 42 / 0 / 0 |
+| South Ford Road | 30 | 1.8 to 2.8 (2.5) | 5.7 (2.9 to 9.9) | 5 / 47 / 2 / 0 |
+| North Ford Road and Ford Valley | 34 | 0.6 to 2.8 (2.3) | 5.7 (2.6 to 14.0) | 0 / 27 / 2 / 1 |
+| Lake Street, the south row | – | – | 6.5 (5.6 to 10.2) | 2 / 31 / 4 / 0 |
+| Lake Street, the corner house | – | – | 6.2 (6.2 to 6.2) | 0 / 1 / 0 / 0 |
+| Lake Street, the north side | 9 | 1.6 to 3.2 (2.7) | 6.0 (5.0 to 7.3) | 0 / 12 / 0 / 0 |
+| Roseville Street | 7 | 1.0 to 2.7 (1.9) | 5.7 (5.4 to 9.5) | 0 / 10 / 1 / 0 |
+| Mayor's Avenue and Flavel Street | 9 | 1.8 to 2.6 (2.2) | 5.4 (2.9 to 12.0) | 11 / 12 / 0 / 1 |
+| Kingswear, Fore Street and the Contour Roads | – | – | 9.9 (2.9 to 15.3) | 2 / 3 / 23 / 22 |
+
+321 houses are raised. Houses of one row of windows on streets of three storeys: 108 before, 2 after (a garage and an
+industrial building on Clarence Street). Houses under their street's least: 323 before, 39 after. Those 39 are garages, stores,
+outhouses and halls (`KEEPS_HEIGHT` and `NOT_HOUSES`, with a reason each), the two houses under a perch, and two houses of a
+stepped terrace off Crowther's Hill whose ground floors are let into the hill.
+
+Duke Street's north side (R-7) keeps its eaves and has a flat roof behind a parapet 0.3 m over them.
