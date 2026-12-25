@@ -18,7 +18,7 @@ import { realTownData } from '../fabric/realData';
 import { notBaked, realTown } from './realtown';
 import { streetOf } from './sceneryPlans';
 
-const MINE = ['kvass', 'punch', 'bust', 'lorry', 'road-gang', 'chess'] as const satisfies readonly AdditionId[];
+const MINE = ['kvass', 'punch', 'bust', 'lorry', 'road-gang', 'chess', 'ice-cream', 'despatch', 'siren'] as const satisfies readonly AdditionId[];
 const ground = (e: number, n: number) => realTownData().groundAt(e, n);
 
 /** Points every 0.4 m over each solid part's plan, out to `room` round it, on the map. */
@@ -113,7 +113,7 @@ describe('the street’s additions', () => {
   });
 
   it('letter what they letter inside its own height, and only with letters there are', () => {
-    for (const [text, h, room] of [['КВАС', 0.46, 1.64], ['PUNCH AND JUDY', 0.098, 1.06], ['КИПЯТКОВ', 0.115, 0.72], ['K. K. KIPYATKOV', 0.062, 0.72], ['PARCELS', 0.145, 0.84], ['COUNTY ROADS 3', 0.12, 3.97], ['ROAD UP', 0.2, 1.04], ['WATCHMAN', 0.12, 0.88]] as const) {
+    for (const [text, h, room] of [['КВАС', 0.46, 1.64], ['PUNCH AND JUDY', 0.098, 1.06], ['КИПЯТКОВ', 0.115, 0.72], ['K. K. KIPYATKOV', 0.062, 0.72], ['PARCELS', 0.145, 0.84], ['COUNTY ROADS 3', 0.12, 3.97], ['ROAD UP', 0.2, 1.04], ['WATCHMAN', 0.12, 0.88], ['ICES', 0.26, 1.86], ['ПЛОМБИР', 0.095, 0.6], ['PERMIT 14', 0.075, 0.6], ['НЕ САДИТЬСЯ', 0.105, 0.92], ['NO PERCHING', 0.085, 0.92], ['412', 0.16, 0.9]] as const) {
       expect(wordWidth(text) * h, text).toBeLessThan(room * 0.95);
       for (const p of wordPatches(text, h, [0, 0, 0])) for (const [, v] of p.pts) expect(Math.abs(v), text).toBeLessThan(h * 0.53);
     }

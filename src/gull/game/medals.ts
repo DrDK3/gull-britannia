@@ -76,6 +76,8 @@ export const UNDER_WAY = 1;
 export const RIDE_KINDS = ['ferry', 'steamer', 'road', 'train', 'tank', 'submarine'] as const;
 export type RideKind = (typeof RIDE_KINDS)[number];
 export const SEASON_AT = [2, 3, 5] as const;
+/** (enrich3) The Long Loan's classes: this many of the five things taken in one flight. */
+export const LOAN_AT = [1, 3, 5] as const;
 /** The Long Sortie's classes: this long on the wing without touching anything (s). */
 export const SORTIE_AT = [120, 300, 600] as const;
 /** The Plumb Line: a drop that hit something after falling this far (m). */
@@ -145,10 +147,12 @@ export interface Tally {
   passages: boolean;
   /** (D284) Droppings of the operative's own on the Premier's bust (additionsPlay.ts `washes`). */
   washes: number;
+  /** (enrich3, D278) Things taken from the additions of 1967: a salmon, a loaf, sausages, a glass, a knight (additionsPlay.ts). */
+  helped: number;
 }
 
 export function emptyTally(op: string): Tally {
-  return { op, spotted: 0, questions: 0, watcherHits: 0, filesDone: [], surveyFixed: 0, longestWing: 0, longestFall: 0, rode: [], trainRoofOff: false, focsle: false, cupola: false, batteries: [], fed: 0, kicked: 0, swatted: 0, stolen: 0, chalked: 0, jetStrikes: 0, heliStrikes: 0, samLost: 0, carriedOff: false, counted: 0, paradeBroken: 0, passages: false, washes: 0 };
+  return { op, spotted: 0, questions: 0, watcherHits: 0, filesDone: [], surveyFixed: 0, longestWing: 0, longestFall: 0, rode: [], trainRoofOff: false, focsle: false, cupola: false, batteries: [], fed: 0, kicked: 0, swatted: 0, stolen: 0, chalked: 0, jetStrikes: 0, heliStrikes: 0, samLost: 0, carriedOff: false, counted: 0, paradeBroken: 0, passages: false, washes: 0, helped: 0 };
 }
 
 /** How many of `at` (ascending) `n` reaches: the class. */
@@ -208,6 +212,8 @@ export const MEDALS: readonly Medal[] = [
   { id: 'crumb', name: 'The Charitable Crumb', issuer: 'section', ribbon: [[STRAW, 2], [BILLRED, 1], [STRAW, 2]], shape: 'scallop', emblem: 'crumb', citation: 'For accepting food from a member of the public, within the ration.', hint: 'Let somebody in the town feed you.', rule: (t) => yes(t.fed > 0) },
   { id: 'boot', name: 'The Shoe Leather Ribbon', issuer: 'section', ribbon: [[MUD, 2], [CREAM, 1], [MUD, 1], [CREAM, 1], [MUD, 2]], shape: 'octagon', emblem: 'boot', citation: 'For being kicked at by a member of the public and declining to take it personally.', hint: 'Walk among the townspeople. Not all of them are fond of gulls.', rule: (t) => yes(t.kicked > 0) },
   { id: 'colleague', name: 'The Colleague’s Share', issuer: 'section', ribbon: [[GULLGREY, 3], [STRAW, 1], [GULLGREY, 3]], shape: 'disc', emblem: 'feather', citation: 'For lunch removed by another gull. The other gull has not been traced.', hint: 'Leave food lying in the town for a moment too long.', rule: (t) => yes(t.stolen > 0) },
+  // (enrich3, D290) What the additions of 1967 have lying about (additions67.ts ADDITION_THINGS), in one flight.
+  { id: 'loan', name: 'The Long Loan', issuer: 'section', classes: ['One Item', 'Three Items', 'Five Items'], ribbon: [[SEA, 2], [CREAM, 1], [MUD, 1], [CREAM, 1], [SEA, 2]], shape: 'hexagon', emblem: 'cup', citation: 'For things borrowed from the public and the garrison, with every intention of returning them.', hint: 'Six things about the town and the creek are not being held by anybody. Take one. The bill will do.', rule: (t) => reach(t.helped, LOAN_AT) },
   { id: 'hatstand', name: 'The Hat Stand', issuer: 'section', ribbon: [[BILLRED, 1], [NAVY, 1], [BILLRED, 1], [NAVY, 1], [BILLRED, 1]], shape: 'shield', emblem: 'hat', citation: 'For standing briefly on a member of the public, who was not consulted and said so.', hint: null, rule: (t) => yes(t.swatted > 0) },
   // ---- The garrison's forms
   { id: 'g.chalked', name: 'Certificate of Chalking', issuer: 'garrison', form: 'Form 217/4', ribbon: [[KHAKI, 3], [BILLRED, 1], [KHAKI, 3]], shape: 'form', emblem: 'plumb', citation: 'Tank 217 certifies one gull chalked with a practice round. The chalk is to be returned.', hint: 'Fly where Tank 217’s commander can see you, and do not take cover.', where: ['m1', 'm3', 'm4', 'free'], rule: (t) => yes(t.chalked > 0) },
@@ -446,6 +452,7 @@ export class MedalWatch {
     t.heliStrikes = m.helis.stats.strikes;
     t.samLost = m.sam.stats.hid;
     t.washes = m.additions.stats.washes;
+    t.helped = m.additions.taken;
     t.carriedOff = m.carriedOff;
     if (m.id === 'm3') t.counted = (m as unknown as { watch?: { counts?: number } }).watch?.counts ?? 0;
     if (m.id === 'm2') t.paradeBroken = (m as unknown as { brokenCount?: number }).brokenCount ?? 0;

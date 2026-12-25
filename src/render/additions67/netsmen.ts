@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { NET_BASKETS, NET_BEACH, NET_BOAT, netAt } from '../../gull/game/additions67';
 import { Airframe } from '../../gull/view/heliKit';
 import type { RGB } from '../../gull/view/jetModels';
-import { G, V, floor, hanging, hex, lines, mix, planks, rail, shift, speck, transom, type GroundIn } from './kit67';
+import { G, V, floor, hanging, hex, lines, mix, piece, planks, rail, shift, speck, transom, type GroundIn } from './kit67';
 
 const TAR = hex(0x1d1a18);
 const PAINT = hex(0x2f6f78);
@@ -107,7 +107,11 @@ export function* netBoat(near: boolean): Generator<unknown, Airframe> {
     const [x2, z2] = netAt(Math.min(1, i / n + 0.01));
     line.push(V(x, 0.03, z));
     if (i === 0) continue;
-    a.turn(V(x, 0.035, z), V(x2 - x || 1e-3, 0, z2 - z), [[-0.09, 0.03], [-0.075, 0.068], [0.075, 0.068], [0.09, 0.03]], near ? 8 : 4, mix(CORK, DARK, 0.1 + 0.14 * speck(i, 2, 5)));
+    const [at, to] = near ? [V(0, 0, 0), new Airframe()] : [V(x, 0.035, z), a];
+    to.shine = a.shine;
+    to.turn(at, V(x2 - x || 1e-3, 0, z2 - z), [[-0.09, 0.03], [-0.075, 0.068], [0.075, 0.068], [0.09, 0.03]], near ? 8 : 4, mix(CORK, DARK, 0.1 + 0.14 * speck(i, 2, 5)));
+    // (enrich3) Near to, each rides the water by itself (alive.ts).
+    if (near) piece(a, `cork:${i}`, to, new THREE.Matrix4().makeTranslation(x, 0.035, z));
   }
   a.tube(line, 0.018, 4, ROPE);
   return a;
@@ -159,7 +163,9 @@ export function* netBeach(near: boolean, ground: GroundIn): Generator<unknown, A
         b.shine = 0.55;
         b.loft([{ z: -0.42, w: 0.012, y0: -0.015, y1: 0.015 }, { z: -0.34, w: 0.034, y0: -0.05, y1: 0.05 }, { z: -0.12, w: 0.052, y0: -0.082, y1: 0.08 }, { z: 0.1, w: 0.045, y0: -0.07, y1: 0.07 }, { z: 0.3, w: 0.018, y0: -0.028, y1: 0.028 }, { z: 0.35, w: 0.01, y0: -0.075, y1: 0.075 }, { z: 0.4, w: 0.004, y0: -0.095, y1: 0.095 }], near ? 10 : 6, near ? 2 : 1, (p) => (p.y > 0.025 ? hex(0x33444e) : hex(0xc6ccce)));
         const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.34 - f * 0.1, f * 1.1 - 0.5, 1.2)).setPosition(x + (f - 1) * 0.05, y + 0.32 + f * 0.035, z);
-        lay(a, b, m);
+        // (enrich3) The one on top is a grilse, and may be gone (additionsPlay.ts).
+        if (f === 2) piece(a, 'salmon', b, m.multiply(new THREE.Matrix4().makeScale(0.56, 0.62, 0.56)));
+        else lay(a, b, m);
       }
     }
   }

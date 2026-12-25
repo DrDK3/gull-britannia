@@ -64,12 +64,46 @@ export function levels(name: string, d: Drawing, farFrom: number, gone = 0, grou
   later(`${name}, near`, function* () {
     const a = yield* d(true, ground);
     near.geometry = a.geometry();
+    near.geometry.userData.pieces = piecesOf(a);
   });
   return lod;
 }
 
+/**
+ * (enrich3) A part that can be moved, or put away, after the thing is made (alive.ts): its corners in the finished skin,
+ * and where its own frame (its hinge, or the hand it is held in) stands in the thing's when nothing moves it. It stays in
+ * the one mesh: moving it rewrites its own corners and costs no draw.
+ */
+export interface Piece {
+  name: string;
+  from: number;
+  to: number;
+  rest: THREE.Matrix4;
+}
+const PIECES = new WeakMap<Airframe, Piece[]>();
+export const piecesOf = (a: Airframe): readonly Piece[] => PIECES.get(a) ?? [];
+
+/** What of `b` could be moved can still be moved now that it is in `a` from corner `from`, its frame moved by `m`. */
+function carry(a: Airframe, b: Airframe, from: number, m: THREE.Matrix4): void {
+  const own = PIECES.get(b);
+  if (!own) return;
+  const all = PIECES.get(a) ?? [];
+  for (const p of own) all.push({ name: p.name, from: p.from + from, to: p.to + from, rest: m.clone().multiply(p.rest) });
+  PIECES.set(a, all);
+}
+
+/** `b`, drawn in a frame of its own, placed in `a` by `m` as a piece that can be moved. */
+export function piece(a: Airframe, name: string, b: Airframe, m: THREE.Matrix4): void {
+  const from = a.pos.length / 3;
+  place(a, b, m);
+  const all = PIECES.get(a) ?? [];
+  all.push({ name, from, to: a.pos.length / 3, rest: m.clone() });
+  PIECES.set(a, all);
+}
+
 /** `b` added to `a`, moved. */
 export function shift(a: Airframe, b: Airframe, x: number, y: number, z: number): void {
+  carry(a, b, a.pos.length / 3, new THREE.Matrix4().makeTranslation(x, y, z));
   for (let i = 0; i < b.pos.length; i += 3) {
     b.pos[i] = b.pos[i]! + x;
     b.pos[i + 1] = b.pos[i + 1]! + y;
@@ -80,6 +114,7 @@ export function shift(a: Airframe, b: Airframe, x: number, y: number, z: number)
 
 /** `b` moved by `by`, then turned and set by `m`, and added to `a`. */
 export function place(a: Airframe, b: Airframe, m: THREE.Matrix4, by: THREE.Vector3 = V(0, 0, 0)): void {
+  carry(a, b, a.pos.length / 3, m.clone().multiply(new THREE.Matrix4().makeTranslation(by.x, by.y, by.z)));
   const n = new THREE.Matrix3().getNormalMatrix(m);
   const v = new THREE.Vector3();
   for (let i = 0; i < b.pos.length; i += 3) {

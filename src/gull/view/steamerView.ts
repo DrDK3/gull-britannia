@@ -84,11 +84,12 @@ function puffTexture(): THREE.Texture | null {
  * (ships) The smoke's puffs: each a soft picture turned to the eye, lit as a thing facing the sky (they were faceted
  * balls, which read as grey stones in the air). The instance's matrix gives the place and the size, as before.
  */
-function smokeMesh(): THREE.InstancedMesh {
+// handoff: (enrich3) also the additions' plumes (additionsView.ts), with as many puffs and as thin as they say.
+export function smokeMesh(n = SMOKE_N, opacity = 0.8): THREE.InstancedMesh {
   const plane = new THREE.PlaneGeometry(2.5, 2.5);
   const up = plane.getAttribute('normal');
   for (let i = 0; i < up.count; i++) up.setXYZ(i, 0, 1, 0);
-  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, map: puffTexture(), transparent: true, opacity: 0.8, depthWrite: false });
+  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, map: puffTexture(), transparent: true, opacity, depthWrite: false });
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace(
       '#include <project_vertex>',
@@ -100,7 +101,7 @@ function smokeMesh(): THREE.InstancedMesh {
     );
   };
   mat.customProgramCacheKey = () => 'steamer-smoke';
-  return new THREE.InstancedMesh(plane, mat, SMOKE_N);
+  return new THREE.InstancedMesh(plane, mat, n);
 }
 
 export class SteamerView {

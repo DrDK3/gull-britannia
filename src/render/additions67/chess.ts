@@ -5,10 +5,10 @@
  * and the tea are drawing only. Frame: the tables in a line along z, the players facing each other across x.
  */
 import * as THREE from 'three';
-import { CHESS_TABLES, CT } from '../../gull/game/additions67';
+import { CHESS_SQUARE, CHESS_TABLES, CT } from '../../gull/game/additions67';
 import { Airframe } from '../../gull/view/heliKit';
 import type { RGB } from '../../gull/view/jetModels';
-import { G, V, hex, mix, place, speck, turnedBox, type GroundIn } from './kit67';
+import { G, V, hex, mix, piece, place, speck, turnedBox, type GroundIn } from './kit67';
 
 const CAST = hex(0xa5a198);
 const DARK = hex(0x2a211b);
@@ -34,6 +34,15 @@ const MEN: Readonly<Record<string, readonly (readonly [number, number])[]>> = {
 const GAMES = [
   ['r.b..rk.', 'pp..qppp', '..n.pn..', '..pp....', '..PP....', '..N.PN..', 'PPQ.BPPP', 'R.B..RK.'],
   ['....r.k.', 'pp...ppp', '........', '...R....', '..q.....', '.....Q..', 'PP...PPP', '......K.'],
+] as const;
+
+/** (enrich3) The men that move, by where the games above have them: the rooks of one table, a rook and a queen of the other, a knight. */
+const MOVED_MEN = [
+  { name: 'knight', table: 0, r: 5, f: 2 },
+  { name: 'rook:white', table: 0, r: 7, f: 5 },
+  { name: 'rook:black', table: 0, r: 0, f: 5 },
+  { name: 'rook:end', table: 1, r: 3, f: 3 },
+  { name: 'queen:end', table: 1, r: 4, f: 2 },
 ] as const;
 
 function man(a: Airframe, kind: string, x: number, y: number, z: number, rgb: RGB, turn: number): void {
@@ -68,7 +77,7 @@ export function* chess(near: boolean, ground: GroundIn): Generator<unknown, Airf
     c.box(-h + 0.012, h - 0.012, CT.h - 0.012, CT.h, -h + 0.012, h - 0.012, cast(4));
     // The board let into it: sixty-four tiles in a dark border.
     c.shine = 0.24;
-    const sq = 0.066;
+    const sq = CHESS_SQUARE;
     const top = CT.h + 0.002;
     const tile = (x0: number, x1: number, z0: number, z1: number, y: number, rgb: RGB) => c.flat([V(x0, y, z0), V(x1, y, z0), V(x1, y, z1), V(x0, y, z1)], UP, rgb);
     tile(-4.3 * sq, 4.3 * sq, -4.3 * sq, 4.3 * sq, top, DARK);
@@ -79,7 +88,14 @@ export function* chess(near: boolean, ground: GroundIn): Generator<unknown, Airf
       GAMES[i % 2]!.forEach((row, r) => [...row].forEach((m, f) => {
         if (m === '.') return;
         const light = m === m.toUpperCase();
-        man(c, m.toLowerCase(), (r - 3.5) * sq + 0.004 * speck(r, f, i), top + 0.002, (f - 3.5) * sq + 0.004 * speck(f, r, i), light ? WHITE : DARK, light ? -1 : 1);
+        const [mx, mz] = [(r - 3.5) * sq + 0.004 * speck(r, f, i), (f - 3.5) * sq + 0.004 * speck(f, r, i)];
+        // (enrich3) The men that are moved while the game goes on, and the knight that may be gone (alive.ts).
+        const moved = MOVED_MEN.find((q) => q.table === i && q.r === r && q.f === f);
+        if (!moved) return man(c, m.toLowerCase(), mx, top + 0.002, mz, light ? WHITE : DARK, light ? -1 : 1);
+        const one = new Airframe();
+        one.shine = c.shine;
+        man(one, m.toLowerCase(), 0, 0, 0, light ? WHITE : DARK, light ? -1 : 1);
+        piece(c, moved.name, one, new THREE.Matrix4().makeTranslation(mx, top + 0.002, mz));
       }));
       // The taken, at each player's elbow in the order they went.
       for (const [k, m] of [...(i ? 'pnbbpr' : 'p')].entries()) for (const s of [0, 1]) man(c, m, (s ? 1 : -1) * 0.34 + 0.03 * speck(k, s, 2), CT.h, 0.3 - 0.045 * lost[s]!++, s ? DARK : WHITE, 1);

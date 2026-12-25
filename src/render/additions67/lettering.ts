@@ -23,6 +23,8 @@ const T = g(0.56, [0, 1, 1, 1], [0.5, 1, 0.5, 0]);
 /** Latin letters by their own codes, Cyrillic by theirs: letters of one shape share it. */
 const GLYPHS: Readonly<Record<string, Glyph>> = {
   A, B, C: g(0.56, C), E, K, T, O: g(0.6, O), P: g(0.54, P),
+  Е: E, Н: g(0.56, [0, 0, 0, 1], [1, 0, 1, 1], [0, 0.5, 1, 0.5]), Р: g(0.54, P), М: g(0.7, [0, 0, 0, 1, 0.5, 0.3, 1, 1, 1, 0]), Л: g(0.58, [0, 0, 0.3, 0.2, 0.42, 1, 1, 1, 1, 0]),
+  Д: g(0.66, [0, -0.02, 0, 0.14, 1, 0.14, 1, -0.02], [0.14, 0.14, 0.4, 1, 0.84, 1, 0.84, 0.14]), Ь: g(0.52, [0, 1, 0, 0, 0.7, 0, 1, 0.14, 1, 0.38, 0.7, 0.52, 0, 0.52]), Б: g(0.54, [0.9, 1, 0, 1, 0, 0, 0.7, 0, 1, 0.14, 1, 0.38, 0.7, 0.52, 0, 0.52]),
   А: A, В: B, С: g(0.56, C), К: K, Т: T, О: g(0.6, O), П: g(0.56, [0, 0, 0, 1, 1, 1, 1, 0]), И: g(0.58, [0, 1, 0, 0, 1, 1, 1, 0]),
   Я: g(0.56, [1, 0, 1, 1, 0.3, 1, 0, 0.86, 0, 0.62, 0.3, 0.48, 1, 0.48], [0.45, 0.48, 0, 0]),
   D: g(0.56, [0, 0, 0, 1, 0.6, 1, 1, 0.72, 1, 0.28, 0.6, 0, 0, 0]),
@@ -82,5 +84,8 @@ export function wordPatches(word: string, h: number, rgb: RGB, weight = 0.15): P
 
 /** A word laid on what `a` holds now, seen from the frame's front. */
 export function word(a: Airframe, f: Frame, text: string, h: number, rgb: RGB, weight = 0.15): void {
+  const before = a.pos.length;
   paint(a, f, wordPatches(text, h, rgb, weight), 0.005);
+  // A board behind the frame's origin takes no paint, and says nothing: this does.
+  if (a.pos.length === before) throw new Error(`lettering: nothing of "${text}" fell on what it was laid on`);
 }
