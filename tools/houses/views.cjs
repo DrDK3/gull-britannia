@@ -99,6 +99,14 @@ const V = {
   t_yard: { cam: [[-340, 1215, 42], [-392, 1268, 8]] },
   t_garages: { cam: [[-340, 560, 28], [-354, 580, 8]] },
   t_low: { cam: [[-622, 372, 26], [-590, 392, 8]] },
+  // The shop doors that moved a bay with the storeys, from the street (agent sides).
+  d_2564: { cam: [[-542.4, 348.0, 4.0], [-537.6, 351.1, 3.5]] },
+  d_2732: { cam: [[-474.1, 413.8, 4.4], [-469.4, 416.9, 3.9]] },
+  d_2825: { cam: [[-430.1, 449.0, 4.8], [-432.4, 454.1, 4.3]] },
+  d_2844: { cam: [[-428.2, 428.3, 4.9], [-425.6, 423.3, 4.4]] },
+  d_2859: { cam: [[-413.8, 409.9, 4.8], [-411.7, 404.7, 4.3]] },
+  d_2993: { cam: [[-358.9, 138.9, 11.1], [-353.5, 140.4, 10.6]] },
+  d_3036: { cam: [[-338.7, 161.9, 5.8], [-344.0, 159.8, 5.3]] },
 };
 const EVE = ['foss', 'foss_air', 'victoria', 'victoria_air', 'higher', 'higher_air', 'clarence', 'clarence_air', 'newcomen', 'southtown', 'roofs_low', 'river'];
 for (const k of EVE) V[`${k}_eve`] = { ...V[k], sun: 'eve' };
