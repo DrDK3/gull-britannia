@@ -165,6 +165,37 @@ From general knowledge of Devon building, not from a source read for this; every
   timber `#2f2a24` or corrugated iron, a greenhouse here and there; privet and escallonia hedges. Allotments on the
   hill above Dartmouth (Townstal; E). Confidence: medium for type, low for any particular place.
 
+## The small things on a house, and three fronts (houses2)
+
+What the game draws in the round near the gull (`src/render/fabric/nearPlan.ts`). Where no source is named it is general
+knowledge of houses of that age, not looked up for Dartmouth; every size is an estimate.
+
+| Thing | As drawn | Why, and how sure |
+| --- | --- | --- |
+| Gutters | Cast iron, ogee, 125 mm, on brackets 0.95 m apart; black or a pale joinery colour | Iron was still the rule on houses of this age; plastic was sold by 1967 but new. High for the material, low for any one house |
+| Downpipes | Cast iron, 75 to 85 mm, eared collars every 1.8 m, a hopper head, a shoe over the gully | High. That each has a hopper is a guess: many had a plain swan neck |
+| Soil stacks | Cast iron, 100 mm and over, outside at the back, a branch at each floor above the ground's | High for the type (put on when bathrooms came in) |
+| Doorsteps | Slate or limestone, one or two treads | Medium; the list entries mention steps at a few houses only |
+| Hoods | A flat board on two cut brackets, on under four doors in ten | Medium; many of the listed houses have better ones |
+| Boot scrapers | An iron bar between two uprights | Medium that some survived the salvage of the war; the share is a guess |
+| Area railings | Plain bars with spear heads on a stone kerb, on few houses | Low: much ornamental iron was taken for salvage in the war, so they are rare here |
+| Milk | Two pint bottles, foil tops, on one step in five or fewer | High for the custom; the hour is flattered |
+| Dustbins, coal bunkers | Galvanised, ribbed, 0.5 m, a loose lid; concrete slabs or tarred boards | High: solid fuel and the galvanised bin were still ordinary |
+| Washing | A line from the back wall to a post, sheets, towels and shirts | High; on any one day a guess |
+
+**The Royal Castle Hotel** (list entry 1218065, read in the first sittings' notes): the entry gives a stucco front, a
+doorway right of the middle with a five-panelled door in an eared surround under a leafy frieze, fluted Doric columns either
+side holding up the jetty, two sashes to the left and a triple one to the right that have lost their bars. Guessed:
+every size and height, the step, the colours, the pattern of the frieze.
+
+**The Butterwalk** (1197516): the entry gives the granite piers, and at No. 6 a shopfront set back in the walk, of the
+middle of this century. Guessed: that all four had one, their joinery and colours, what they sold. No source found names
+the four shops of June 1967, so their fascias are blank.
+
+**The Pannier Market** (1297094): the entry gives brown local sandstone rubble, granite dressings, stone stacks
+with brick shafts, a slate roof hipped at the corners, outer walls with blind panels and one window. Guessed: the size of
+the stones and the slates' coursing. No opening was added.
+
 ## What would be wrong for 1967
 
 - uPVC or aluminium windows, top-hung casements, tinted glass, bifold doors

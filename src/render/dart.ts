@@ -14,6 +14,8 @@ import { housesToCut } from './layout67/hillCutSkips';
 import { buildLayout67 } from './layout67'; // handoff: (layout)
 import { nearRails, RAIL_TREES_M } from './layout67/kingswearTrack'; // Gull Britannia: (the lead, O-18) no trees on the rails
 import { collegeDetails } from './landmarks67/college'; // Gull Britannia: (the lead, O-22)
+import { buildWalkShops } from './landmarks67/butterwalk'; // Gull Britannia: (houses2)
+import { ccw as counterClockwise } from './landmarks67/front'; // Gull Britannia: (houses2)
 import { BUILDINGS_1967, inKingswear, kingswearParts, onKingswearHill, treelessAt } from './layout67/plan'; // handoff: (layout); Gull Britannia (kingswear4): inKingswear; (kingswear5) kingswearParts
 import { SANDQUAY_BUILDINGS } from './sandquay67/plan'; // Gull Britannia: (terraces) never split
 import { acrossCut, planTerrace, roofAt, type House, type Terrace } from './fabric/terrace'; // Gull Britannia: (terraces) E-25
@@ -82,10 +84,13 @@ import { baysFor, doorBaysOn, rampDoorBayOn, runsOf, shopDoorBayOn } from './fab
 import { Rows } from './fabric/rows'; // Gull Britannia: (facades) storey lines along a row
 import { Shops, shopCode } from './fabric/shops'; // Gull Britannia: (shopfronts) no two neighbours alike
 import { FINISH, FLAG, STONE, facadeFor, facadeMaterial, inShopStreets, paintOf, terraceFacadeFor } from './fabric/facade';
-import { NO_PLAN, packPlan, planWall } from './fabric/wallPlan'; // Gull Britannia: (houses)
+import { NO_PLAN, packPlan, planWall, unpackPlan } from './fabric/wallPlan'; // Gull Britannia: (houses)
 import { END, SHED_CLASSES, inOldTown, inwardOf, roofEnds, roofKind, turns } from './fabric/roofs'; // Gull Britannia: (houses)
 import { facesBearing, listedData, listedFacade, listedHouse, listedRowHouse } from './fabric/listed'; // Gull Britannia: (the lead) the listed houses as their entries describe them
 import { Roofscape } from './fabric/roofscape';
+import type { NearWall } from './fabric/nearPlan'; // Gull Britannia: (houses2)
+import { NearThings } from './fabric/nearThings';
+import { nearWorld } from './fabric/nearWorld';
 import { bedBehindQuays, drawnGround, snapToWalls } from './fabric/groundFit'; // Gull Britannia: (surfaces) the ground drawn up to walls
 import { tileLargeMeshes } from './tiles'; // Gull Britannia (agent budget)
 import { loadStep } from './loadMarks'; // Gull Britannia: (loadtime)
@@ -226,7 +231,10 @@ export class DartScene {
   private readonly markLights: { mesh: THREE.Mesh; period: number; flashes: number }[] = [];
   private lastMooringUpdate = -Infinity;
   private readonly features?: DartFeatures;
-  private readonly buildingUniforms = { uNight: { value: 0 } };
+  private readonly buildingUniforms = { uNight: { value: 0 }, uNearEye: { value: new THREE.Vector4() } }; // Gull Britannia: (houses2) uNearEye: nearThings.ts
+  /** Gull Britannia: (houses2) the ordinary houses' walls as built, and the small real things drawn about them near the camera. */
+  nearWalls: NearWall[] = [];
+  nearThings?: NearThings;
   /** For the water surface (scene.ts): tidal water and its banks, so low ground inland stays dry. */
   readonly waterMask?: WaterMask;
   /** The same mask read back (signed distance to the tidal water, m, > 0 in it), where the browser could read it. */
@@ -602,6 +610,22 @@ export class DartScene {
       const fine = o.name === 'landmark-fine' || (o.parent?.userData as { tiledFrom?: string } | undefined)?.tiledFrom === 'landmark-fine';
       if (fine && (o as THREE.Mesh).isMesh && o.castShadow) castOnlyInto(o, 0b011);
     });
+    // Gull Britannia: (houses2) the small real things about the camera (src/render/fabric/nearThings.ts), after all they keep clear of.
+    if (input.era === '1967' && this.nearWalls.length && this.features) {
+      this.nearThings = new NearThings(this.nearWalls, nearWorld({
+        foot: (e, n) => this.drawnFootAt(e, n),
+        net: this.roadNet,
+        rings: this.features.buildings.map((b) => b.r),
+        dressing: this.dressing?.pieces,
+        furniture: this.street?.furnitureStanding(),
+        standing: this.street?.peoplePlan().standing,
+        trees: this.woodland ? (e0, n0, e1, n1) => this.woodland!.treesIn(e0, n0, e1, n1) : undefined,
+      }), this.buildingUniforms, input.detail === 'low');
+      const walk = this.features.buildings.filter((b) => /^butterwalk-\d$/.test(landmarkFor(b.r)?.id ?? '')).sort((a, b) => landmarkFor(a.r)!.id.localeCompare(landmarkFor(b.r)!.id));
+      if (walk.length === 4) this.nearThings.group.add(buildWalkShops(walk.map((b) => counterClockwise(b.r))));
+      this.fixed.add(this.nearThings.group);
+      this.step('near-things');
+    }
   }
 
   /** Gull Britannia: (loadtime) a step of the raising done: marked, and what it added handed to `onPart`. */
@@ -1080,6 +1104,7 @@ export class DartScene {
     // house of a row hangs its boards on that house's front (src/render/landmarks67/inns.ts houseFront).
     const houseLines = new Map<number, TerraceHouse[]>();
     this.shopsBuilt = [];
+    this.nearWalls = []; // Gull Britannia: (houses2)
     this.tidalBuilt = [];
     this.rampDoors = [];
     const given = [...BUILDINGS_1967, ...SANDQUAY_BUILDINGS];
@@ -1310,11 +1335,14 @@ export class DartScene {
         hs.push({ ring: pts as [number, number][], cut: house.cut, base: b.b, lines: { datum, storey: STOREY_M / storeyScale, eaves } });
         houseLines.set(idx, hs);
       }
+      let hung: Float32Array | undefined; // Gull Britannia: (houses2) what the kit hangs on this house, for its gutters to stop at
       if (listed?.extras) {
+        const from = kit.pos.length;
         // Its bays and dormers (solid), its balcony and bargeboards (drawing only), at the levels just found. The kit
         // darkens a colour as a wall's paint is darkened; a roof's is not, so the roof's is lifted to match.
         const roofHex = new THREE.Color(...(roof.map((c) => Math.min(1, c / 0.72)) as [number, number, number])).getHex(THREE.SRGBColorSpace);
         for (const x of listed.extras({ datum, storey: STOREY_M / storeyScale, eaves, top: b.t, wall: listed.front.wall, roof: roofHex }, ccwRing, house?.i ?? part)) buildExtra(kit, x);
+        if (kit.pos.length > from) hung = Float32Array.from(kit.pos.slice(from));
       }
 
       // Shops on the ground floor of the old towns' street fronts: the named ones, and about half the others in the
@@ -1524,6 +1552,15 @@ export class DartScene {
             }) : { ...NO_PLAN, gable, breast: gableStacks.has(edge) });
             plans.set(edge, plan);
           }
+        }
+        // Gull Britannia: (houses2) told to the small real things: an ordinary house's wall that is not another's roof's.
+        if (choice && windows && edge >= 0 && winFlag > 0 && !below) {
+          this.nearWalls.push({
+            p0: [p0[0], p0[1]], p1: [p1[0], p1[1]], u0, runLen, datum, scale: storeyScale, eaves,
+            gable: gableEdges.has(edge) || Math.abs(top0 - eaves) > 0.02 || Math.abs(top1 - eaves) > 0.02,
+            end: (flags & FLAG.gable) !== 0, street: (flags & FLAG.street) !== 0, gutter: !gable && (flags & FLAG.noBoard) === 0, shop: !!tradeHere,
+            num, seed: (num * 37) % 97, edge, doors, plan: plan < 0 ? unpackPlan(-plan - 1, gable) : undefined, colour, hung,
+          });
         }
         for (let k = 1; k < profile.length; k++) {
           const [fa, ga] = profile[k - 1]!;
@@ -2246,6 +2283,7 @@ export class DartScene {
 
   // ------------------------------------------------------------------ update
 
+  private readonly nearEye = new THREE.Vector3(); // Gull Britannia: (houses2)
   update(u: DartUpdate): void {
     this.fixed.position.y = -u.waterLevel;
     this.pontoons?.update(u.waterLevel);
@@ -2256,6 +2294,8 @@ export class DartScene {
     for (const en of this.ensigns) en.update(colours, trueWindAt(u.windAt, en.at.n, en.at.e, wind), u.time);
     for (const b of this.burgees) b.update(colours, trueWindAt(u.windAt, b.at.n, b.at.e, wind), u.time);
     this.dressing?.update(u.time, (e, n) => trueWindAt(u.windAt, n, e, wind)); // Gull Britannia: the garrison's flags
+    // Gull Britannia: (houses2) the houses' small things about the camera, and their washing in the wind there.
+    this.nearThings?.update(this.nearEye.copy(u.camera.position).setY(u.camera.position.y + u.waterLevel), u.time, trueWindAt(u.windAt, -u.camera.position.z, u.camera.position.x, wind), flagMotionReduced());
     if (this.batteries) updateBatteries(this.batteries, u.time, flagMotionReduced()); // Gull Britannia: (battery)
     if (this.shipBuoys) {
       const at = this.shipBuoys.flagsAt;

@@ -1617,6 +1617,11 @@ export class RoadNetwork {
     return false;
   }
 
+  /** handoff: (houses2) whether (e, n) lies on any road's carriageway (its pavements aside): no doorstep stands in one. */
+  onCarriageway(e: number, n: number): boolean {
+    return this.onOtherCarriageway(e, n, -1, 0);
+  }
+
   private readonly pavedCache = new Map<number, [Uint8Array, Uint8Array]>();
 
   /**
