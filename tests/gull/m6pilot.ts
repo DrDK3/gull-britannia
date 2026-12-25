@@ -521,6 +521,9 @@ export function theGlass(f: Flight, astern = 7): boolean {
     // (the lead, 23 December) 7 m once more, and the distance is the route's to give: with the road joints' bake and
     // the file's shorter ending together, at 6 m (and at 5.5) Sorokin had the gull at the first drop and the key came
     // first; 5 m and every half metre from 6.5 to 8 fly it clean. 7 is the middle of what flies.
+    // (the lead, 25 December) With the old streets' storeys in the bake 7 is caught in the light, and 5 to 6.5 and 8
+    // fly it clean. The distance is the test's to give now, and it tries more than one (`GLASS_ASTERN`,
+    // m6pilot.test.ts).
     return v3(l.e - Math.sin(m.boatYaw) * astern, l.n - Math.cos(m.boatYaw) * astern, l.h);
   };
   if (!p.chase(behind, 7, 8, 60, 16)) return fail(p, 'never astern of her');

@@ -279,6 +279,9 @@ function opening({ p, m }: Flight): void {
  * East from the nest to the river, and down under the Embankment wall: out of the tower's reach. (Over the pontoon's
  * link span on the way: it crosses the mud at n 350.)
  */
+/** How far the net man must be from the ledge before the pilot leaves it with the tin (his eye reaches 16 m). */
+const NET_MAN_CLEAR_M = 18;
+
 export const RIVER_NORTH = [v3(-262, 300, 8), v3(-258, 335, 3), v3(-258, 352, 5.5), v3(-258, 366, 3)];
 export const RIVER_SOUTH = [v3(-258, 400, 3), v3(-258, 366, 3), v3(-258, 352, 5.5), v3(-258, 335, 3), v3(-262, 300, 8)];
 
@@ -301,6 +304,13 @@ export function outByTheRiver(f: Flight): boolean {
       f.m.interact();
     }
     p.note(`under the wall: ${on}; gone through: ${f.m.counted}`);
+    // (the lead, 25 December) Off the ledge only when the net man is down the rail, as a player who looks first is.
+    // The ledge is under his feet and out of his sight, and his beat brings him over it for some forty seconds in a
+    // hundred. With the old streets' storeys in the bake the sergeant's glass keeps a round a third of a second
+    // different, the list's window came 21 s sooner, and the pilot rose from under the wall 10 m from his net.
+    const b = f.m.borovsky;
+    const clear = p.wait(60, () => Math.hypot(b.pos.e - M3.ledge.e, b.pos.n - M3.ledge.n) > NET_MAN_CLEAR_M);
+    if (!clear) p.note('the net man never left the rail over the ledge');
     p.takeOff();
     p.route(RIVER_SOUTH.slice(1), 6, 40);
   } else p.route(RIVER_SOUTH, 6, 40);
