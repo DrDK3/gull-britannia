@@ -111,4 +111,14 @@ export const RECAST_1967: readonly Recast[] = [
       range(GARAGE, 2.9, 12, 24.6, 28.4, 'x', { base: 0.8, eaves: 4.2, roof: 'g', pitch: 34, shed: true }),
     ],
   },
+  {
+    row: 'R-29',
+    at: [-352, 577],
+    k: 3000,
+    what: 'the eastern of the two stone warehouses behind Mayor\'s Avenue: two ranges side by side, a valley between',
+    parts: [
+      range(EAST_WAREHOUSE, 0.2, 25.9, 0.1, 10.3, 'x', { base: 0, eaves: 5.7, roof: 'g', pitch: 28, shed: true }),
+      range(EAST_WAREHOUSE, -0.5, 21.8, 10.3, 20.2, 'x', { base: 0, eaves: 5.7, roof: 'g', pitch: 28, shed: true }),
+    ],
+  },
 ];

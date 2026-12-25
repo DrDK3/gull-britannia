@@ -3,7 +3,7 @@ import { KIT_FACE, facingDir, type Extra, type Kit } from '../landmarks';
 import { Front } from '../landmarks67/front';
 import { BAY, baysFor } from './bays'; // Gull Britannia: (kingswear7)
 import { GARDEN_BRICK } from '../kingswearShore';
-import { farmPorch, garageDetails, hallDetails, schoolDetails, storeDetails } from '../layout67/was67Kit'; // Gull Britannia: (was67)
+import { eastWarehouse, farmPorch, garageDetails, hallDetails, sailLoftBoarding, schoolDetails, storeDetails, westWarehouseBoarding } from '../layout67/was67Kit'; // Gull Britannia: (was67)
 import { FINISH, FLAG, SLATE_WALL, STONE, TILE_ROOF, paintOf, slateRoof, type FacadeChoice } from './facade';
 
 /**
@@ -3158,6 +3158,7 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     eaves: 8.2,
     top: 10.8,
     roof: { s: 'h' },
+    extras: (h, ring) => westWarehouseBoarding(h, ring), // (was67, R-30)
     note: 'A warehouse end on to the street, its upper part rebuilt in the nineteenth century over a vaulted basement far older: rubble with stone piers, a roof hipped front and back. The data had it one low storey.',
   },
   {
@@ -3171,7 +3172,8 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     datum: 3.1,
     eaves: 11.5,
     top: 14.2,
-    note: 'A long warehouse of about 1800 end on to the street: rubble with stone piers the whole height, three storeys. The boarding of its upper floors and its hoists are not drawn. The data had it two storeys.',
+    extras: (h, ring) => sailLoftBoarding(h, ring), // (was67, R-30)
+    note: 'A long warehouse of about 1800 end on to the street: rubble with stone piers the whole height, three storeys. Its upper floors are weatherboarded, with loading doors and hoists (which walls, a guess). The data had it two storeys.',
   },
   {
     k: 2606,
@@ -3583,6 +3585,17 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     parts: true,
     extras: (h, _ring, i) => (i === 0 ? garageDetails(h) : []),
     note: 'A motor dealer\'s garage until 1997, flats since: a rendered front with two wide openings under a stepped parapet, the works behind it. Its form is a guess.',
+  },
+  {
+    k: 3000,
+    at: [-352, 577],
+    name: 'The eastern warehouse behind Mayors Avenue',
+    entry: '-',
+    front: { finish: FINISH.rubble, wall: RUBBLE },
+    side: { finish: FINISH.rubble },
+    parts: true,
+    extras: (h, _ring, i) => (i === 0 ? eastWarehouse(h) : []),
+    note: 'The eastern of a merchant\'s two stone warehouses, joined to the listed western one (1253862) and not listed itself: rubble with brick heads under two parallel slate roofs. Its openings are guesses. The data had it one flat box.',
   },
   // ---- (was67) end
 ];
