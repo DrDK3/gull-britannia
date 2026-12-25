@@ -203,6 +203,8 @@ const NEAR_BEGIN = /* glsl */ `
 	float swing = (lean + 0.16 * wave) * hang * (0.55 + 0.45 * hang);
 	transformed.z += swing / length(mz);
 	transformed.y += 0.5 * swing * swing / max(hang, 0.05) / length(my);
+	// A fold turned from the light is a little darker: lit by its flat normal alone a sheet reads as a card.
+	vColor.rgb *= 0.9 + 0.1 * sin(position.x * 9.0 + ph + wave) * min(1.0, hang + 0.3) - 0.14 * wave * min(1.0, hang);
 #endif
 	float reach = min(aSink.w, uNearEye.w);
 	if (aSink.z > 0.0) {

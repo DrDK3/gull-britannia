@@ -40,9 +40,17 @@ const V = {
   small_rail_walk: { road: [[-622, 336], [-633, 366]] },
   small_yard: { cam: [[-424.1, 560.3, 5.9], [-426.3, 555, 4.4]] },
   small_soil: { cam: [[-505.1, 457.5, 5.3], [-510.5, 459.2, 6.7]] },
-  small_wash: { cam: [[-428, 566, 11], [-424, 557.5, 4.2]] },
+  small_wash: { cam: [[-424.1, 560.3, 8.6], [-426.3, 555.6, 4]] },
   small_wash2: { cam: [[-390.8, 306.8, 10.6], [-397.7, 310.4, 9.5]] },
-  shop_glass: { road: [[-438.5, 421], [-437.6, 425.2]] },
+  // What the first sitting left unseen near to, in a raking sun: a gable's peak light, a landing's windows, a larder's light,
+  // a soil stack, a gable end with its breast and whatever was blocked.
+  left_peak: { cam: [[-438.9, 113.1, 43.4], [-443.8, 117.1, 43]], sun: [28, 97] },
+  left_landing: { cam: [[-463, 135.4, 44], [-469.2, 130.9, 43.8]], sun: [28, 22] },
+  left_larder: { cam: [[-457.5, 127.7, 43], [-462.6, 124.1, 42.4]], sun: [28, 23] },
+  left_larder2: { cam: [[-513.3, 123, 65], [-517.8, 118.5, 64.4]], sun: [28, 13] },
+  left_soil: { cam: [[-466.2, 116, 44], [-469.8, 122.2, 43.8]], sun: [28, 112] },
+  left_gable: { cam: [[-503, 87, 70], [-513.5, 92.8, 69.4]], sun: [28, 103] },
+  shop_glass: { cam: [[-442, 419.5, 4.1], [-437, 425.5, 3.8]] },
   market_air: { air: [[-478, 372], [-494, 402]] },
 };
 const EVE = ['foss', 'foss_air', 'victoria', 'victoria_air', 'higher', 'higher_air', 'clarence', 'clarence_air', 'newcomen', 'southtown', 'roofs_low', 'river'];
