@@ -35,7 +35,7 @@ parked cars, driven and closed roads, dressing): **one line differs**, the festi
 closed, so nothing went into `ROAD_GHOSTS`. No shop was made or unmade.
 
 No perch, item, guard or route point of any file lies within a changed building's plan or beside it (a search of
-`src/gull/game/` for coordinates). File 5's course passes R-61's six; File 6's passes Warfleet, some 30 m off. The
+`src/gull/game/` for coordinates). File 5's course passes R-61's six; File 6's listed points keep 30 m or more from the stores at Warfleet. The
 ridges stay under what they replace at the avenue (the store 11.0 m above datum, the flats 14), and nothing here lies
 between St Saviour's or the bank and the Boat Float.
 

@@ -27,7 +27,7 @@ import { RDYC_FLAGSTAFF, RDYC_FRAME, rdycToEN } from '../../render/rdyc';
 import type { Grid, Post } from '../game/world';
 // Gull Britannia: (solids) the parked cars and what lies afloat, solid at their drawn shape.
 import { plannedCars } from '../../render/layout67/carparks';
-import { REST_OFF, restOn, wheelsOf } from '../../render/period/street';
+import { notParked, restOn, wheelsOf } from '../../render/period/street';
 // handoff: (craft) a parked vehicle's shape is measured from its solid parts (vehicleShapeGeometry).
 import { VEHICLE, vehicleShapeGeometry, type VehicleId } from '../../render/period/vehicles';
 import { VARIANTS_1967 } from '../../render/afloat/fleet1967';
@@ -489,7 +489,7 @@ export function gatherScenery(dart: DartScene, ebbAt: (n: number, e: number) => 
 /** What the scenery's solids are read from: the scene's plans (gatherScenery), or the same plans built by a test. */
 export interface SceneryInput {
   /** The street's parked vehicles as drawn (src/render/population.ts StreetLife.parkedRest). */
-  parked: readonly { id: VehicleId; e: number; n: number; yaw: number; pitch: number; roll: number; off: number; h: number }[];
+  parked: readonly { id: VehicleId; e: number; n: number; yaw: number; pitch: number; roll: number; tip?: number; off: number; h: number }[];
   /** The ground as drawn (m ODN), which the forecourt's cars at Sandquay stand on. */
   ground: (e: number, n: number) => number;
   moorings: DartScene['afloat']['moorings'];
@@ -542,7 +542,7 @@ export function sceneryLists(input: SceneryInput): SceneryList[] {
   };
   const cars: SceneryThing[] = [];
   for (const p of input.parked) {
-    if (p.off > REST_OFF) continue;
+    if (notParked(p)) continue;
     cars.push({ shape: shapeOfCar(p.id), at: [r2(p.e), r2(p.n), r4(p.yaw), r2(p.h), r4(p.pitch), r4(p.roll)] });
   }
   // The forecourt's rows at Sandquay (src/render/layout67/carparks.ts), on the ground under their wheels as drawn there.
