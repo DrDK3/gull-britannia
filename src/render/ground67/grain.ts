@@ -112,7 +112,7 @@ vec3 openGround(vec2 gp, float near, float mpp, float grass, out float h) {
     grass *= smoothstep(6.0, 9.0, off);
   }
   float k3 = 1.0 - smoothstep(0.35, 0.9, mpp * 6.5);
-  if (k3 > 0.0) c *= gGrain(gp * 6.5 + n1, 0.3 * (1.0 - 0.6 * rolled), k3);
+  if (k3 > 0.0) c *= gGrain(gp * 6.5 + n1, 0.17 * (1.0 - 0.6 * rolled), k3);
   if (near > 0.0) {
     float k1 = near * (1.0 - smoothstep(0.35, 0.9, mpp * 46.0));
     float k2 = near * (1.0 - smoothstep(0.35, 0.9, mpp * 17.0));
@@ -122,7 +122,7 @@ vec3 openGround(vec2 gp, float near, float mpp, float grass, out float h) {
     ragged = (${noise}(gp * 11.0) - 0.5) * near;
   }
   // Grass: tufts in the gravel, thick at the edges of what is driven on.
-  float cut = mix(0.86, 0.22, grass);
+  float cut = mix(0.95, 0.22, grass);
   float g0 = n1 * 0.45 + n2 * 0.35 + broad * 0.2 + ragged * 0.3;
   float tuft = smoothstep(cut - 0.1, cut + 0.12, g0);
   vec3 blade = mix(vec3(0.052, 0.078, 0.026), vec3(0.088, 0.112, 0.042), n2) * (1.0 + 0.5 * ragged);

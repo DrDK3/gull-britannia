@@ -2716,7 +2716,10 @@ export class RoadNetwork {
               if (p.open || walked(k - 1) === walked(k) || aproned(k - 1) || aproned(k)) continue;
               const m = (edge(k) + back(k)) / 2;
               const g = Math.min(...[edge(k), m, back(k)].map((o) => ground(p.e[k]! - p.dn[k]! * o, p.n[k]! + p.de[k]! * o)), h(k)) - 0.2;
-              cap(p, k, edge(k), back(k), g, up(k), KERB, KIND.kerb, walked(k) ? -1 : 1);
+              // Gull Britannia: (ground11, C-17) an end over a drop is the wall's own: as a kerb's granite 3 m high it read as
+              // a sheet of corrugated iron let into the wall.
+              const tall = up(k) - g > 0.8;
+              cap(p, k, edge(k), back(k), g, up(k), tall ? WALL : KERB, tall ? KIND.wall : KIND.kerb, walked(k) ? -1 : 1);
             }
           }
           if (p.apron.some((a) => a !== 0 && a > 0 === side > 0)) {

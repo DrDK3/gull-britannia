@@ -347,8 +347,8 @@ function squareFront(b: Builder): void {
   const foot = step + 0.13;
   proud('coping', x, step - 0.3, w + 0.7, 0.43, 0.14);
   // The leaf: six panels, sunk in their stiles; a knob; a light over it.
-  proud('varnish', x, foot, w, h, 0.03);
-  for (const s of [-0.24, 0.24]) for (const [p0, p1] of [[0.16, 0.66], [0.8, 1.42], [1.54, 1.9]] as const) proud('timber', x + s, foot + p0, 0.32, p1 - p0, 0.012, 0.03);
+  proud('navy', x, foot, w, h, 0.03);
+  for (const s of [-0.24, 0.24]) for (const [p0, p1] of [[0.16, 0.66], [0.8, 1.42], [1.54, 1.9]] as const) proud('navy', x + s, foot + p0, 0.32, p1 - p0, 0.012, 0.03);
   proud('brass', x - 0.41, foot + 0.98, 0.07, 0.07, 0.05, 0.03);
   proud('glass', x, foot + h + 0.06, w, 0.34, 0.03);
   proud('trim', x, foot + h, w, 0.06, 0.07);

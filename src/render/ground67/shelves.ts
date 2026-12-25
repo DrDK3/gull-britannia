@@ -174,13 +174,13 @@ export const SHELF_PAINT = /* glsl */ `
     float bed = (vGround.y + 0.12 * shU + 0.25 * tNoise(vec2(shU * 0.35, vGround.y * 0.6))) / 0.19;
     float slab = tHash(vec2(floor(bed), floor(shU / 1.1 + 3.0 * tHash(vec2(floor(bed), 4.0)))));
     float lip = smoothstep(0.0, 0.3, fract(bed));
-    vec3 slate = vec3(0.105, 0.108, 0.1) * mix(1.0, (0.7 + 0.6 * slab) * (0.55 + 0.45 * lip), bNear);
+    vec3 slate = vec3(0.105, 0.108, 0.1) * mix(1.0, (0.78 + 0.44 * slab) * (0.72 + 0.28 * lip), bNear);
     slate = mix(slate, vec3(0.13, 0.135, 0.075), 0.5 * smoothstep(0.5, 0.8, tNoise(shP * 1.7 + 3.0)));
     float bare = tNoise(vec2(shU * 0.33, vGround.y * 0.8) + 7.0) * 0.6 + tNoise(vec2(shU * 1.4, vGround.y * 2.6)) * 0.4;
-    bare = smoothstep(0.52, 0.64, bare + 0.35 * (0.72 - abs(shN.y)));
-    vec3 turf = vec3(0.05, 0.075, 0.024) * (0.75 + 0.5 * tNoise(shP * 0.9)) * mix(1.0, 0.8 + 0.4 * tNoise(vec2(shU * 7.0, vGround.y * 3.0)), bNear);
-    turf = mix(turf, vec3(0.085, 0.082, 0.04), 0.5 * smoothstep(0.55, 0.8, tNoise(shP * 0.45 + 21.0)));
-    diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * mix(turf, slate, bare), shBank * shWall);
+    bare = 0.85 * smoothstep(0.56, 0.72, bare + 0.25 * (0.72 - abs(shN.y)));
+    // The turf is the hill's own above it, as painted, rougher and drier here.
+    vec3 turf = diffuseColor.rgb * (0.78 + 0.4 * tNoise(shP * 0.9)) * mix(1.0, 0.75 + 0.5 * tNoise(vec2(shU * 7.0, vGround.y * 3.0)), bNear);
+    diffuseColor.rgb = mix(diffuseColor.rgb, mix(turf, diffuse * slate, bare), shBank * shWall);
     gBumpH += shBank * shWall * bare * bNear * 0.25 * (lip - 0.5);
     shWall *= 1.0 - shBank;
   }

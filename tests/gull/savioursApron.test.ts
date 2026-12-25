@@ -82,7 +82,7 @@ describe("St Saviour's apron", () => {
       const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
       const [oe, on] = [(b[1] - a[1]) / L, -(b[0] - a[0]) / L];
       expect(inRing(SAVIOURS_FLAGS, e - oe * 0.4, n - on * 0.4)).toBe(true);
-      expect(inRing(SAVIOURS_GREEN, e + oe * 0.4, n + on * 0.4)).toBe(true);
+      expect(inRing(SAVIOURS_GREEN, e + oe * 0.7, n + on * 0.7)).toBe(true);
     }
   });
 });

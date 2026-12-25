@@ -160,9 +160,30 @@ function streetWalls(kit: Kit, ground: Ground): void {
   }
 }
 
+/**
+ * (ground11, C-20) The road's two walls at the foot of Fore Street stop 0.64 m short of one another where the two roads
+ * over them meet, and the bank showed between as a black slot: the piece between, and its coping. Drawing only.
+ */
+export const FORE_STREET_GAP = { a: [49.26, 60.38], b: [49.54, 60.96], foot: 5.55, top: 10.06 } as const;
+function foreStreetGap(kit: Kit): void {
+  const { a, b, foot, top } = FORE_STREET_GAP;
+  const face = (y0: number, y1: number, hex: number, surface: number) => {
+    const g = new THREE.BufferGeometry();
+    const v = [[b[0], y0, -b[1]], [a[0], y0, -a[1]], [a[0], y1, -a[1]], [b[0], y1, -b[1]]] as const;
+    g.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 2, 0, 2, 3].flatMap((k) => [...v[k]!]), 3));
+    const plain = kit.thin.surface;
+    kit.thin.surface = surface;
+    kit.thin.add(g, new THREE.Matrix4(), hex);
+    kit.thin.surface = plain;
+  };
+  face(foot, top - 0.2, 0x7a746b, KIT_FACE.block);
+  face(top - 0.2, top, 0x9a958b, KIT_FACE.plain);
+}
+
 export function buildKingswearWalls(kit: Kit, ground: Ground): void {
   for (const w of GARDEN_WALLS) wall(kit, w, ground);
   streetWalls(kit, ground);
+  foreStreetGap(kit);
   prioryGateway(kit, ground);
   kitteryDoorway(kit, ground);
 }
