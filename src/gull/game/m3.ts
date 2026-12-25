@@ -112,6 +112,8 @@ export function standOn(W: World, e: number, n: number): number {
 const BARREL = 1.8;
 /** (middles) Seconds beside her with Osipov's prompt up, uncalled, before Mother says why. */
 const OSIPOV_NUDGE = 6;
+/** How far under the top of the hotel's roof its net still holds (m): the flat and the slates' last course. */
+const HOTEL_NET_DEPTH = 0.37;
 /**
  * (walkout, D108) The way home. The tin shines, and Sorokin's glass goes to anything that shines: carried in the air
  * within `Spotter.glintCatchDeg` of the glass, in his sight, it takes the glass, which follows it (spotter.ts). A gull
@@ -476,7 +478,13 @@ export class Mission3 extends Mission {
     // The nets: the Wing's roof at the hotel, and the station's.
     const hn = M3.hotelNet;
     const sn = M3.stationNet;
-    this.nets.push({ id: 'hotel', label: 'the hotel roof', ...hn, above: this.g({ e: hn.e, n: hn.n - hn.hy - 6 }) + 6 });
+    // (the lead, 25 December) The hotel's net lies on the top of the hotel's own roof. Its floor was once read from the
+    // house to the south, 6 m over what stands there, which is that house's roof: when the old streets were given
+    // their storeys the floor rose a metre over the hotel's top, and the net stopped nobody. The depth keeps the
+    // floor where it was (16.63 m under a top of 17.0).
+    let hotelTop = -Infinity;
+    for (let de = -hn.hx; de <= hn.hx; de += 0.5) for (let dn = -hn.hy; dn <= hn.hy; dn += 0.5) hotelTop = Math.max(hotelTop, W.footAt(hn.e + de, hn.n + dn));
+    this.nets.push({ id: 'hotel', label: 'the hotel roof', ...hn, above: hotelTop - HOTEL_NET_DEPTH });
     this.nets.push({ id: 'station', label: 'the station roof', ...sn, above: this.g({ e: sn.e - sn.hx - 3, n: sn.n }) + 3.5 });
     // Each net is drawn over the highest point of its roof.
     const roofTop = (z: { e: number; n: number; hx: number; hy: number }) => {
