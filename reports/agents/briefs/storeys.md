@@ -18,7 +18,7 @@ are the rules you work inside.
   `src/render/landmarks67/`, `src/render/landmarks.ts`, `station.ts`, `bayards.ts`, `rdyc.ts`, `royalDart.ts`,
   `noss.ts`, `src/render/sandquay67/`: rows R-1 to R-4 are its), the shops' trades and lettering (`shops.ts`,
   `docs/signs.md`), the ground and the roads, the people, the buildings that were something else in 1967 (R-11
-  to R-13, R-15, R-16, R-26 to R-31, R-42 to R-47, R-54, R-55, R-61 to R-67: a later sitting).
+  to R-13, R-15, R-16, R-27 to R-30, R-42 to R-47, R-54, R-55, R-61 to R-67: agent `was67`).
 
 ## Why
 
@@ -63,6 +63,8 @@ as the record recommends (D336) and says so to the owner.
      8.1 m, Duke Street's south side about 9.5 m, Fairfax Place three storeys, Church Close two and a half, the
      two-storey streets 5.6 m). Vary it by the house's number within the street's range, so that a row is not
      one ruled line, and step it down a falling street as its listed neighbours step.
+   - **R-26** the unlisted row south of the Harbour Office on the South Embankment and **R-31** the three low
+     houses on Mayor's Avenue are heights by this same rule: yours.
    - Leave as they are: landmarks, every line of `listed.ts`, houses under a perch (`PERCHED`), garages, sheds
      and stores (a low outline that is plainly not a house: small, or behind a row), and Kingswear (its level
      rows have their own rule: `kingswear4`).
