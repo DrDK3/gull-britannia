@@ -166,7 +166,7 @@ second. I looked at all of them.
 
 ## Tests
 
-`typecheck`, `lint` and `build` 0. Each file by itself, after the last merge: the 19 of `tests/fabric/` (124 tests) and `listed`, `signsFit`,
+`typecheck`, `lint` and `build` 0. Each file by itself, after the last merge: the 19 of `tests/fabric/` (119 tests) and `listed`, `signsFit`,
 `townsfolk`, `streams`, `camera`, `sandquay67` (76 tests), all exit 0. On CI, at b4292b5, every suite passed, `budget` and the five
 parts of the unit tests among them (on the grids as they are, before the bake). The run before it failed `gate` in one line, the
 scene at the Ready gate within 20 s, on a runner nearly three times slower than the last; the next run passed it.
