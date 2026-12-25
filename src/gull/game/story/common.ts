@@ -48,6 +48,7 @@ export const COMMON_RADIO: RadioBeat[] = [
   { id: 'additions.sausages', when: 'The gull takes the sausages from the Punch and Judy, the first time in a file.', lines: [say('mother', 'The crocodile usually takes the sausages. The children will think this is the better version.')] },
   { id: 'additions.glass', when: 'The gull takes a glass from the kvass barrel, the first time in a file.', lines: [say('mother', 'There is a deposit on the glass, Scrumpy. Three kopecks. We shall not be paying it.')] },
   { id: 'additions.knight', when: 'The gull takes the white knight off a chess board, the first time in a file.', lines: [say('mother', 'White is a knight down. Our man was losing anyway. They are both looking under the table.')] },
+  { id: 'additions.cone', when: 'The gull takes a cone from the ice-cream van, the first time in a file.', lines: [say('mother', 'An ice-cream cone. It was promised to a child. We expect a complaint, in crayon.')] },
   // handoff: (jets) the Air Regiment's low passes down the river (src/gull/game/jetsPlay.ts).
   { id: 'jets.warn', when: 'The first warning of a low pass in a file.', lines: [say('mother', 'Aircraft coming down the river, Scrumpy. When the flock goes low, go low. Or sit on something. They do not stop for gulls.', 'urgent')] },
   { id: 'jets.warn_sea', when: 'The first warning of a low pass in a file, when it comes in from the sea.', lines: [say('mother', 'Aircraft coming in from the sea, Scrumpy. When the flock goes low, go low. Or sit on something. They do not stop for gulls.', 'urgent')] },

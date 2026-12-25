@@ -35,7 +35,8 @@ import { JetsView } from '../gull/view/jetsView';
 import { JET_FAR_M } from '../gull/view/jetModels';
 import { cruiser1967 } from '../render/afloat/cruiser1967';
 import { ADDITION_MODELS } from '../render/additions67';
-import { additionsMaterial, made as madeAddition } from '../render/additions67/kit67';
+import { ALIVE, Pieces } from '../render/additions67/alive';
+import { additionsMaterial, made as madeAddition, piecesOf } from '../render/additions67/kit67';
 import { flotillaModel } from '../render/afloat/patrol1967';
 import { FLOTILLA } from '../gull/game/flotilla';
 import { M7_PROPS, buildM7Prop, syncM7Prop } from '../gull/view/m7props';
@@ -860,10 +861,19 @@ export const SUBJECTS: Record<string, Maker> = {
   moored: (pose, _t, arg) => mooredSubject(arg, pose),
   battery: (pose, _t, arg) => batterySubject(arg, pose),
   // addition:<id> (agent enrich, O-98): an addition of 1967 (src/render/additions67/), near, or its plain shape with pose `far`.
-  addition: (pose, _t, arg) => {
+  // (enrich3) `@t`: as it is at that moment of the mission's clock; pose `gone`: with what a gull can take from it taken.
+  addition: (pose, t, arg) => {
     const m = ADDITION_MODELS[arg as keyof typeof ADDITION_MODELS] ?? ADDITION_MODELS['flying-boat'];
     const object = new THREE.Group();
-    object.add(new THREE.Mesh(madeAddition(m.draw, pose !== 'far').geometry(), additionsMaterial()));
+    const a = madeAddition(m.draw, pose !== 'far');
+    const geo = a.geometry();
+    const play = ALIVE[arg as keyof typeof ALIVE];
+    if (play && pose !== 'far' && (Number.isFinite(t) || pose === 'gone')) {
+      const p = new Pieces(geo, piecesOf(a));
+      play(p, { t: Number.isFinite(t) ? t : 4, still: false, away: () => pose === 'gone', takenAt: () => (pose === 'gone' ? 0 : undefined) });
+      p.write();
+    }
+    object.add(new THREE.Mesh(geo, additionsMaterial()));
     return framed(object);
   },
   jet: (pose, _t, arg) => jetSubject(arg, pose),
@@ -920,6 +930,8 @@ export const SHEETS: Record<string, string> = {
   'jets-far': 'jet:mig21|far|three;jet:mig21|far|side;jet:mig21|far|below;jet:mig21|far|rear;jet:su7|far|three;jet:su7|far|side;jet:su7|far|below;jet:su7|far|rear;jet:mig17|far|three;jet:mig17|far|side;jet:mig17|far|below;jet:mig17|far|rear',
   // (enrich, O-98) Each addition of 1967 from four sides and above, and its plain shape (cols=6).
   additions: Object.keys(ADDITION_MODELS).map((id) => `addition:${id}|x|three;addition:${id}|x|side;addition:${id}|x|rear;addition:${id}|x|front;addition:${id}|x|top;addition:${id}|far|three`).join(';'),
+  // (enrich3) What a gull can take from them, on a table and in the bill (cols=5).
+  'addition-items': ['salmon', 'loaf', 'sausages', 'glass', 'knight'].map((k) => `item:${k}|x|three`).concat(['salmon', 'loaf', 'sausages', 'glass', 'knight'].map((k) => `item:${k}|held|side`)).join(';'),
   boats: 'boat:dorothy|mud|three|mud;boat:dorothy|mud|rear|mud;boat:dorothy|mud|side|mud;boat:wendy|mud|three|mud;boat:lady|mud|front|mud;boat:dorothy|float|close|water',
   'gull-flap': 'gull|flap@0.05;gull|flap@0.15;gull|flap@0.25;gull|flap@0.35;gull|flap@0.45;gull|flap@0.55;gull|flap@0.65;gull|flap@0.75;gull|flap@0.85;gull|flap@0.95',
 };

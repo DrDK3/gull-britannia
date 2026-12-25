@@ -4,7 +4,7 @@
  */
 import { World, add, scale, v3, type V3 } from './world';
 
-export type ItemKind = 'chip' | 'pasty' | 'crust' | 'fishhead' | 'bun' | 'dispatch' | 'document' | 'worm' | 'crab' | 'sandwich' | 'tin' | 'annex' | 'lid' | 'wheel' | 'potato' | 'film' | 'warrant' | 'mackerel' | 'sugar' | 'biscuit' | 'chips' | 'dossier' | 'carbon' | 'salmon' | 'loaf' | 'sausages' | 'glass' | 'knight';
+export type ItemKind = 'chip' | 'pasty' | 'crust' | 'fishhead' | 'bun' | 'dispatch' | 'document' | 'worm' | 'crab' | 'sandwich' | 'tin' | 'annex' | 'lid' | 'wheel' | 'potato' | 'film' | 'warrant' | 'mackerel' | 'sugar' | 'biscuit' | 'chips' | 'dossier' | 'carbon' | 'salmon' | 'loaf' | 'sausages' | 'glass' | 'knight' | 'cone';
 
 /** Taken: gone for good with someone who is not a guard (the courier has his dispatch back). */
 export const ItemState = { Placed: 0, Held: 1, Loose: 2, CarriedByGuard: 3, Delivered: 4, Consumed: 5, Taken: 6 } as const;
@@ -57,6 +57,7 @@ export const ITEM_KINDS: Record<ItemKind, { name: string; food?: number; bonus?:
   sausages: { name: 'Sausages', food: 25, plural: true, heldScale: 0.85 },
   glass: { name: 'Glass of kvass', heldScale: 0.9 },
   knight: { name: 'White knight', heldScale: 1.15 },
+  cone: { name: 'Ice-cream cone', food: 15, heldScale: 0.95 },
 };
 
 export class Item {

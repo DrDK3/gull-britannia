@@ -6,13 +6,14 @@
  */
 import * as THREE from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { ADDITION_PLACES, ADDITION_THINGS, additionGroup, placeAt, type ThingId } from '../../src/gull/game/additions67';
+import { ADDITION_PLACES, ADDITION_THINGS, additionGroup, additionsList, placeAt, type ThingId } from '../../src/gull/game/additions67';
 import { THINGS_NEAR_M } from '../../src/gull/game/additionsPlay';
 import { FreeFlight } from '../../src/gull/game/free';
 import { Mode, NO_CONTROLS } from '../../src/gull/game/gull';
 import { ItemState } from '../../src/gull/game/items';
 import { Mission1 } from '../../src/gull/game/m1';
 import type { Mission, MissionEvent } from '../../src/gull/game/mission';
+import { listSolids } from '../../src/gull/game/scenery';
 import { COMMON_RADIO } from '../../src/gull/game/story/common';
 import type { Townsfolk } from '../../src/gull/game/townsfolk';
 import { insideSolid2d, type World } from '../../src/gull/game/world';
@@ -21,7 +22,8 @@ import { Pieces } from '../../src/render/additions67/alive';
 import { made as madeAddition, piecesOf } from '../../src/render/additions67/kit67';
 import { m1World } from './m1world';
 import { addTownsfolk } from './moverPlans';
-import { realTown } from './realtown';
+import { notBaked, realTown } from './realtown';
+import { realTownData } from '../fabric/realData';
 
 const DT = 1 / 60;
 let world: World;
@@ -29,6 +31,8 @@ let folk: Townsfolk;
 
 beforeAll(() => {
   world = realTown();
+  // (What the last bake has not got yet of the plan: a town after the next one has it all.)
+  world.addScenery(listSolids(notBaked(additionsList((e, n) => realTownData().groundAt(e, n)))));
   folk = addTownsfolk(world);
 }, 240_000);
 

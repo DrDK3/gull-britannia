@@ -160,6 +160,9 @@ export const ALIVE: Partial<Record<AdditionId, (s: Stage, st: AliveState) => voi
   kvass(s, st) {
     if (st.away('glass')) s.hide('glass');
   },
+  'ice-cream'(s, st) {
+    if (st.away('cone')) s.hide('cone');
+  },
   'net-beach'(s, st) {
     if (st.away('salmon')) s.hide('salmon');
   },

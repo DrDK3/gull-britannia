@@ -46,7 +46,7 @@ describe('what moves of the additions', () => {
       const names = new Set(r.pieces.map((q) => q.name));
       const asked = new Set<string>();
       const spy = { move: (n: string) => void asked.add(n), with: (n: string) => void asked.add(n), hide: (n: string) => void asked.add(n) };
-      ALIVE[id]!(spy, state(3, { salmon: 0, loaf: 0, sausages: 0, glass: 0, knight: 0 }));
+      ALIVE[id]!(spy, state(3, { salmon: 0, loaf: 0, sausages: 0, glass: 0, knight: 0, cone: 0 }));
       ALIVE[id]!(spy, state(3));
       expect([...asked].filter((n) => !names.has(n)), 'asked for but not made').toEqual([]);
       expect([...names].filter((n) => !asked.has(n)), 'made but never asked for').toEqual([]);

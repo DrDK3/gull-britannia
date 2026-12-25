@@ -513,6 +513,73 @@ function chessShape(): ShapeData {
   return { b: b.map((q) => q.map(cm)), p: [] };
 }
 
+// ------------------------------------------------------------------ 13. to 15. the ice-cream van, the despatch rider, the siren (agent enrich3)
+
+/**
+ * An ice-cream van (docs/1967/additions-third.md) on the grass of Coronation Park, off every road: a small forward-control
+ * van of the 1960s with a box body, a hatch and a counter on its near side (-x), a cone on its roof. Its chimes are
+ * impounded, so it makes no sound.
+ */
+export const ICE_VAN: Place = { e: -333, n: 797, heading: rad(20) };
+export const IV = {
+  half: 0.84, z0: -2.05, z1: 2.1, floor: 0.4, sill: 1.1, scuttle: -1.5, screen: -1.14, cabTop: 1.9, box: -0.62, top: 2.32,
+  hatch: { z0: 0.1, z1: 1.4, y0: 1.16, y1: 1.94 }, counter: { x: -1.12, y: 1.16 }, cone: { z: 0.45, r: 0.2, top: 3.02 },
+  wheel: { r: 0.33, w: 0.17, x: 0.68, z0: -1.4, z1: 1.18 },
+} as const;
+/** The rack of cones on the counter, and the one of them that may be taken. */
+export const CONE_RACK = { x: -1.0, y: IV.counter.y, z: 0.34, up: 0.1 } as const;
+
+function iceVanShape(): ShapeData {
+  const [H, C, K] = [IV.hatch, IV.counter, IV.cone];
+  const b: Box[] = [
+    [-IV.half, IV.half, IV.z0 + 0.08, IV.z1 - 0.03, 0.32, IV.sill],
+    [-0.76, 0.76, IV.screen - 0.1, IV.box, IV.sill, IV.cabTop - 0.03],
+    // The box body round its hatch: the far half solid, ends and head over an opening a beak will go into.
+    [-0.1, IV.half, IV.box, IV.z1, IV.sill, IV.top],
+    [-IV.half, -0.1, IV.box, H.z0, IV.sill, IV.top],
+    [-IV.half, -0.1, H.z1, IV.z1, IV.sill, IV.top],
+    [-IV.half, -0.1, H.z0, H.z1, H.y1, IV.top],
+    [C.x, -IV.half, H.z0 - 0.04, H.z1 + 0.04, C.y - 0.06, C.y],
+    [-K.r * 0.7, K.r * 0.7, K.z - K.r * 0.7, K.z + K.r * 0.7, IV.top, K.top - 0.08],
+  ];
+  return { b: b.map((q) => q.map(cm)), p: [] };
+}
+
+/**
+ * The garrison's despatch rider (docs/1967/additions-third.md): the heavy flat-twin combination of 1961, on the gravel
+ * before the College, which is headquarters. The sidecar is on its right. What rides in it is a samovar.
+ */
+export const DESPATCH: Place = { e: -606, n: 974, heading: rad(215) };
+export const DM = { front: -0.72, rear: 0.73, r: 0.345, saddle: 0.8, bars: 0.98, car: { x0: 0.42, x1: 0.96, z0: -1.05, z1: 0.92, y0: 0.3, y1: 0.78 }, wheel: { x: 1.14, z: 0.5 }, urn: { x: 0.69, z: 0.12, r: 0.17, top: 1.16 } } as const;
+
+function despatchShape(): ShapeData {
+  const [C, W, U] = [DM.car, DM.wheel, DM.urn];
+  const b: Box[] = [
+    [-0.14, 0.14, DM.front - DM.r, DM.rear + DM.r, 0.12, DM.saddle - 0.06],
+    [-0.36, 0.36, -0.52, -0.42, 0.88, DM.bars],
+    [C.x0, C.x1, C.z0 + 0.2, C.z1, C.y0, C.y1],
+    [W.x - 0.07, W.x + 0.07, W.z - DM.r * 0.85, W.z + DM.r * 0.85, 0, DM.r * 2],
+    [U.x - U.r * 0.8, U.x + U.r * 0.8, U.z - U.r * 0.8, U.z + U.r * 0.8, C.y1, U.top - 0.08],
+  ];
+  return { b: b.map((q) => q.map(cm)), p: [] };
+}
+
+/**
+ * A public warning siren (docs/1967/additions-third.md) on its steel pole by the New Ground's edge: a motor between two
+ * slotted drums under a rain cover, which is flat and which a gull would choose. It makes no sound in the game.
+ */
+export const SIREN: Place = { e: -342, n: 524, heading: rad(100) };
+export const SN = { r: 0.085, pole: 6.1, head: { half: 0.62, w: 0.3, y0: 6.2, y1: 6.78 }, box: { x: 0.24, w: 0.3, y0: 0.95, y1: 1.65 }, plate: { y: 2.0, w: 0.92, h: 0.34 } } as const;
+
+function sirenShape(): ShapeData {
+  const [H, X] = [SN.head, SN.box];
+  const b: Box[] = [
+    [-H.half, H.half, -H.w, H.w, H.y0, H.y1],
+    [-X.w / 2, X.w / 2, X.x - 0.13, X.x + 0.13, X.y0, X.y1],
+  ];
+  return { b: b.map((q) => q.map(cm)), p: [[0, 0, 0, SN.head.y0, SN.r].map(cm)] };
+}
+
 // ------------------------------------------------------------------ people
 
 /** Somebody of the additions, by a fixed plan (src/render/population.ts, the last of the street's standing people). */
@@ -535,9 +602,9 @@ export interface AdditionMan {
   dress?: number;
 }
 
-export type AdditionId = 'flying-boat' | 'net-boat' | 'net-beach' | 'kitchen' | 'houseboat' | 'carrier' | 'kvass' | 'punch' | 'bust' | 'lorry' | 'road-gang' | 'chess';
+export type AdditionId = 'flying-boat' | 'net-boat' | 'net-beach' | 'kitchen' | 'houseboat' | 'carrier' | 'kvass' | 'punch' | 'bust' | 'lorry' | 'road-gang' | 'chess' | 'ice-cream' | 'despatch' | 'siren';
 
-export const ADDITION_PLACES: Readonly<Record<AdditionId, Place>> = { 'flying-boat': FLYING_BOAT, 'net-boat': NET_BOAT, 'net-beach': NET_BEACH, kitchen: KITCHEN, houseboat: HOUSEBOAT, carrier: BTR, kvass: KVASS, punch: PUNCH, bust: BUST, lorry: LORRY, 'road-gang': ROAD_GANG, chess: CHESS };
+export const ADDITION_PLACES: Readonly<Record<AdditionId, Place>> = { 'flying-boat': FLYING_BOAT, 'net-boat': NET_BOAT, 'net-beach': NET_BEACH, kitchen: KITCHEN, houseboat: HOUSEBOAT, carrier: BTR, kvass: KVASS, punch: PUNCH, bust: BUST, lorry: LORRY, 'road-gang': ROAD_GANG, chess: CHESS, 'ice-cream': ICE_VAN, despatch: DESPATCH, siren: SIREN };
 
 export const ADDITION_FOLK: readonly AdditionMan[] = [
   // One of the crew fishing off the hull abaft the wing; the launch's man at her drums with his list; her helmsman.
@@ -625,6 +692,16 @@ export const ADDITION_FOLK: readonly AdditionMan[] = [
   { of: 'chess', x: 0.3, z: 2.75, turn: 0, look: 'casual', act: 'idle', child: true },
   // (enrich3) The road gang's raker, last so that nobody above looks any different for him: the one at work.
   { of: 'road-gang', x: RAKER.x, z: RAKER.z, turn: 90, look: 'casual', act: 'hold', dress: 0x39424a },
+  // The ice-cream van: its man, who has come out to serve; a child next, a mother, a private who has been served, and the
+  // corporal who took the chimes away and has come to see that they are still away.
+  { of: 'ice-cream', x: -1.5, z: -0.35, turn: 250, look: 'man', act: 'hold', prop: 'cone', dress: 0xf2f1ea },
+  { of: 'ice-cream', x: -1.95, z: 0.55, turn: 80, look: 'casual', act: 'idle', child: true },
+  { of: 'ice-cream', x: -2.45, z: 1.15, turn: 66, look: 'woman', act: 'hold', prop: 'basket' },
+  { of: 'ice-cream', x: -1.75, z: 2.5, turn: 220, look: 'garrison', act: 'hold', prop: 'cone' },
+  { of: 'ice-cream', x: -2.6, z: -1.55, turn: 62, look: 'garrison', act: 'hold', prop: 'clipboard' },
+  // The despatch rider with his case, and the sentry who has been asked to sign for the urn.
+  { of: 'despatch', x: -0.85, z: 0.15, turn: 300, look: 'garrison', act: 'hold', prop: 'case' },
+  { of: 'despatch', x: -1.6, z: -0.55, turn: 118, look: 'garrison', act: 'chat' },
 ];
 export const ADDITION_GROUP = 10_000_000;
 /** (enrich3) The group of an addition's people, as the street's plan numbers them (src/render/population.ts). */
@@ -632,7 +709,7 @@ export const additionGroup = (of: AdditionId): number => ADDITION_GROUP + [...ne
 
 // ------------------------------------------------------------------ (enrich3) what a gull may take from them
 
-export type ThingId = 'salmon' | 'loaf' | 'sausages' | 'glass' | 'knight';
+export type ThingId = 'salmon' | 'loaf' | 'sausages' | 'glass' | 'knight' | 'cone';
 
 /**
  * (enrich3, D278, D284) Something of an addition's that the gull can have (additionsPlay.ts): a real item, of a kind of its
@@ -673,6 +750,7 @@ export const ADDITION_THINGS: readonly AdditionThing[] = [
   { id: 'sausages', kind: 'sausages', of: 'punch', x: 0.07, y: PJ.board + 0.02, z: PJ.z0 - 0.12, on: [0, 0.2, PJ.top], turn: 0, minds: [{ at: [-1.5, -0.55], how: 'shout' }, { at: [2.35, -1.9], how: 'point', s: 3 }], beat: 'additions.sausages' },
   { id: 'glass', kind: 'glass', of: 'kvass', x: KVASS_TAKEN[0], y: KV.tray.y, z: KVASS_TAKEN[1], on: [KVASS_TAKEN[0], KVASS_TAKEN[1], KV.tray.y], turn: 0, minds: [{ at: [KVASS_STOOL.x, KVASS_STOOL.z], how: 'shout' }], beat: 'additions.glass' },
   { id: 'knight', kind: 'knight', of: 'chess', x: CHESS_TABLES[0]!.x + KNIGHT.x, y: CT.h + 0.004, z: CHESS_TABLES[0]!.z + KNIGHT.z, on: [CHESS_TABLES[0]!.x, CHESS_TABLES[0]!.z, CT.h], turn: 0, minds: [{ at: [CHESS_TABLES[0]!.x + CT.seat.off, CHESS_TABLES[0]!.z], how: 'duck', s: 5 }, { at: [CHESS_TABLES[0]!.x - CT.seat.off, CHESS_TABLES[0]!.z], how: 'duck', s: 4 }], beat: 'additions.knight' },
+  { id: 'cone', kind: 'cone', of: 'ice-cream', x: CONE_RACK.x, y: CONE_RACK.y + CONE_RACK.up, z: CONE_RACK.z, on: [CONE_RACK.x, CONE_RACK.z, IV.counter.y], turn: 0, minds: [{ at: [-1.5, -0.35], how: 'shout' }, { at: [-1.95, 0.55], how: 'point', s: 4 }], beat: 'additions.cone' },
 ];
 
 /**
@@ -689,7 +767,7 @@ export function additionFolkAt(m: AdditionMan, ground: (e: number, n: number) =>
 // ------------------------------------------------------------------ the bake's lists
 
 /** What is solid of each, in its own frame. */
-export const ADDITION_SHAPES: Readonly<Record<AdditionId, () => ShapeData>> = { 'flying-boat': flyingBoatShape, 'net-boat': netBoatShape, 'net-beach': netBeachShape, kitchen: kitchenShape, houseboat: houseboatShape, carrier: carrierShape, kvass: kvassShape, punch: punchShape, bust: bustShape, lorry: lorryShape, 'road-gang': gangShape, chess: chessShape };
+export const ADDITION_SHAPES: Readonly<Record<AdditionId, () => ShapeData>> = { 'flying-boat': flyingBoatShape, 'net-boat': netBoatShape, 'net-beach': netBeachShape, kitchen: kitchenShape, houseboat: houseboatShape, carrier: carrierShape, kvass: kvassShape, punch: punchShape, bust: bustShape, lorry: lorryShape, 'road-gang': gangShape, chess: chessShape, 'ice-cream': iceVanShape, despatch: despatchShape, siren: sirenShape };
 
 /** Which ride with the tide. */
 export const ADDITIONS_AFLOAT: readonly AdditionId[] = ['flying-boat', 'net-boat'];
@@ -733,4 +811,8 @@ export const ADDITION_LINES: readonly { id: string; at: readonly (readonly [numb
   { id: 'lorry', at: [[LORRY.e, LORRY.n]], r: 30, line: 'The railway’s three-wheeled lorry. The baskets are racing pigeons. They have the proper form for leaving. You have not.' },
   { id: 'road-gang', at: [[ROAD_GANG.e, ROAD_GANG.n]], r: 28, line: 'A road gang. One drives, one boils, one rakes, two confer. The garrison has sent a man to learn how it is done.' },
   { id: 'chess', at: [[CHESS.e, CHESS.n]], r: 20, line: 'Chess. The occupation is two games up. Our man says he is letting them.' },
+  // (enrich3)
+  { id: 'ice-cream', at: [[ICE_VAN.e, ICE_VAN.n]], r: 28, line: 'An ice-cream van. The garrison has impounded the chimes. It may still sell. It may not play.' },
+  { id: 'despatch', at: [[DESPATCH.e, DESPATCH.n]], r: 26, line: 'A despatch rider. The samovar has the sidecar. It outranks him.' },
+  { id: 'siren', at: [[SIREN.e, SIREN.n]], r: 14, line: 'The four-minute siren. It gives four minutes. The form for sounding it takes six.' },
 ];

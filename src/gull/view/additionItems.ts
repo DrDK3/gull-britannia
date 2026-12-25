@@ -24,8 +24,8 @@ export function salmon(m: Mesher): void {
   ], { seg: 14, smooth: 1 });
   m.add(tinted(g, (x, y, z) => {
     const fleck = speck(Math.round(x * 260), Math.round(z * 260)) * 0.22;
-    if (z > 0.026) return mix(0x26343f, 0x3b5260, fleck * 3);
-    if (z > 0.012) return mix(0x546c79, 0x7d919a, fleck * 2);
+    if (z > 0.022) return mix(0x26343f, 0x3b5260, fleck * 3);
+    if (z > 0.008) return mix(0x546c79, 0x7d919a, fleck * 2);
     return mix(0xdfe5e7, 0xb7c2c7, (y < 0 ? 0.5 : 0) + fleck + Math.max(0, -z - 0.03) * 8);
   }), null, M4(0, y0, 0));
   for (const s of [-1, 1]) {
@@ -71,7 +71,7 @@ export function loaf(m: Mesher): void {
     else p.setZ(i, z * 0.955);
   }
   g.computeVertexNormals();
-  m.add(tintedFaces(g, (x, y, z) => {
+  m.add(tinted(g, (x, y, z) => {
     const s = speck(Math.round(x * 150), Math.round(z * 150 + y * 90));
     if (Math.abs(x) > 0.131) return mix(0x6b4428, 0x8a5c36, s);
     if (y > 0.035) return mix(0x3d2617, 0x5a3a22, s * 0.8);
@@ -81,9 +81,9 @@ export function loaf(m: Mesher): void {
   const crack: P3[] = Array.from({ length: 10 }, (_, i) => [-0.108 + i * 0.024, 0.1155 + 0.0015 * Math.sin(i * 1.9), 0.026 + (speck(i, 3) - 0.5) * 0.012]);
   m.add(tinted(sweep(crack, (u) => 0.0045 + 0.002 * Math.sin(u * 23), 5, { flat: 0.5 }), (x) => mix(0xb08a5a, 0xcdb084, speck(Math.round(x * 210), 2))), null);
   // Flour in patches, as it came off the peel.
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 6; i++) {
     const [x, z] = [-0.1 + speck(i, 11) * 0.2, -0.045 + speck(i, 12) * 0.05];
-    m.add(ball(0.009 + speck(i, 13) * 0.007, 0, 0, 0, 1.3, 0.13, 0.8, 5), 0xb9a78a, M4(x, 0.1155 + 0.005 * Math.cos((z / 0.07) * 1.4) - 0.06 * Math.max(0, Math.abs(z) - 0.035), z, 0, speck(i, 14) * 3, 0));
+    m.add(ball(0.007 + speck(i, 13) * 0.007, 0, 0, 0, 1.5, 0.1, 0.8, 7), 0x94795a, M4(x, 0.1155 + 0.005 * Math.cos((z / 0.07) * 1.4) - 0.06 * Math.max(0, Math.abs(z) - 0.035), z, 0, speck(i, 14) * 3, 0));
   }
 }
 
@@ -121,10 +121,11 @@ export function sausages(m: Mesher, held: boolean): void {
 export function glass(m: Mesher): void {
   const clear = 0xb9cdc8;
   // The outside: ten flats up to a plain rim; a thick foot.
-  const g = new THREE.LatheGeometry([[0.001, 0], [0.027, 0], [0.0295, 0.003], [0.0325, 0.03], [0.0355, 0.092], [0.0375, 0.096], [0.0382, 0.128], [0.037, 0.13], [0.0355, 0.128]].map(([r, y]) => new THREE.Vector2(r, y)), 10);
-  const drink = (y: number) => y > 0.012 && y < 0.09;
+  const g = new THREE.LatheGeometry([[0.001, 0], [0.027, 0], [0.0295, 0.003], [0.0304, 0.0115], [0.0355, 0.091], [0.0375, 0.096], [0.0382, 0.128], [0.037, 0.13], [0.0355, 0.128]].map(([r, y]) => new THREE.Vector2(r, y)), 10);
+  const drink = (y: number) => y > 0.0116 && y < 0.09;
   m.add(tintedFaces(g, (x, y, z) => {
-    const facet = 0.5 + 0.5 * Math.sin(Math.atan2(z, x) * 5);
+    const flat = Math.floor((Math.atan2(x, z) / (Math.PI * 2)) * 10 + 10);
+    const facet = speck(flat, 4);
     return drink(y) ? mix(0x6b3512, 0x9a5a22, facet * 0.8) : mix(clear, 0xe9f2ef, facet * 0.7);
   }), null);
   // Bright lines where two flats meet.
@@ -148,6 +149,24 @@ export function glass(m: Mesher): void {
     const r = 0.026 * Math.sqrt((k + 0.4) / 11);
     m.add(ball(0.0042 + 0.0025 * speck(k, 2), 0, 0, 0, 1, 0.55, 1, 6), k % 3 ? 0xf0e4c6 : 0xd9c295, M4(Math.cos(k * 2.4) * r, 0.0965, Math.sin(k * 2.4) * r));
   }
+}
+
+/** A cone from the van: moulded wafer with its ribs and its cup, and soft ice in three turns, begun to run. The point goes in the bill. */
+export function cone(m: Mesher): void {
+  const y0 = 0.0282;
+  const [wafer, dark, ice, shade] = [0xd9a45c, 0xb27a38, 0xf7efdc, 0xe3d6ba];
+  m.add(tinted(tube('x', [[-0.09, 0.004, 0.004], [-0.086, 0.008, 0.008], [-0.012, 0.02, 0.02], [-0.008, 0.026, 0.026], [0.014, 0.0285, 0.0285], [0.016, 0.027, 0.027]], { seg: 14 }), (x, y, z) => (Math.sin(x * 420) * Math.sin(Math.atan2(y, z) * 7) > 0.2 && x < -0.012 ? dark : mix(wafer, dark, speck(Math.round(x * 300), Math.round(z * 300)) * 0.25))), null, M4(0, y0, 0));
+  // The ice, wound up: a rope that goes round three times and to a point that has fallen over.
+  const turns = 22;
+  const wind: P3[] = Array.from({ length: turns + 1 }, (_, i) => {
+    const u = i / turns;
+    const a = u * Math.PI * 5.6;
+    const r = 0.017 * (1 - u) ** 0.8;
+    return [0.014 + 0.052 * u, y0 + Math.cos(a) * r - 0.004 * u * u, Math.sin(a) * r];
+  });
+  m.add(tinted(sweep(wind, (u) => 0.0145 * (1 - 0.78 * u), 7), (x, y, z) => mix(ice, shade, 0.5 - (y - y0) * 14 + speck(Math.round(x * 200), Math.round(z * 200)) * 0.15)), null);
+  // A run of it down the side.
+  m.add(sweep([[0.012, y0 - 0.002, 0.029], [-0.008, y0 - 0.006, 0.0268], [-0.022, y0 - 0.009, 0.0195]], (u) => 0.0045 - 0.0012 * u, 6), ice);
 }
 
 /** The white knight of a club set, boxwood gone yellow: turned foot, a carved head with its mane, ears and blunt nose. */

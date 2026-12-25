@@ -8,14 +8,17 @@ import { ADDITION_PLACES, additionFoot, placeAt, type AdditionId, type Place } f
 import { bust } from './bust';
 import { carrier } from './carrier';
 import { chess } from './chess';
+import { despatch } from './despatch';
 import { fieldKitchen } from './fieldKitchen';
 import { flyingBoat } from './flyingBoat';
 import { mechanicalHorse } from './mechanicalHorse';
 import { netBeach, netBoat } from './netsmen';
+import { iceVan } from './iceVan';
 import { houseboat } from './houseboat';
 import { kvass } from './kvass';
 import { punch } from './punch';
 import { roadGang } from './roadGang';
+import { siren } from './siren';
 import { ALIVE, Pieces, type AliveState } from './alive';
 import { levels, type Drawing, type Piece } from './kit67';
 
@@ -34,6 +37,10 @@ export const ADDITION_MODELS: Readonly<Record<AdditionId, { draw: Drawing; near:
   chess: { draw: chess, near: 25, low: 16, gone: 350, afloat: false },
   lorry: { draw: mechanicalHorse, near: 45, low: 28, gone: 700, afloat: false },
   punch: { draw: punch, near: 40, low: 25, gone: 600, afloat: false },
+  // (enrich3) docs/1967/additions-third.md.
+  'ice-cream': { draw: iceVan, near: 40, low: 25, gone: 600, afloat: false },
+  despatch: { draw: despatch, near: 35, low: 22, gone: 450, afloat: false },
+  siren: { draw: siren, near: 30, low: 20, gone: 450, afloat: false },
 };
 
 const lay = (o: THREE.Object3D, p: Place, y: number) => {
