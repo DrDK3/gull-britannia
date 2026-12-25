@@ -472,6 +472,11 @@ export class M1Watch implements StealthDirector {
   /** (sitting) Who has already had both soldiers to his door about a theft: each has them once. */
   private readonly fetched = new Set<'baker' | 'courier'>();
 
+  /** (the lead, C-19) This one has had the soldiers to the door already: a second shout fetches nobody. */
+  hasFetched(who: 'baker' | 'courier'): boolean {
+    return this.fetched.has(who);
+  }
+
   /**
    * (sitting) Somebody has been robbed, and says so. Recommendation three has every soldier on the cove go and take
    * the particulars, both at once, since neither may sign alone: there at a trot, his eyes on whoever is shouting, and
