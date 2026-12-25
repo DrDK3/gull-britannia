@@ -46,7 +46,27 @@ the arms at something for about 20 seconds in 24; and does one larger thing in e
 
 ## 3. Before and after
 
-@@TABLE@@
+Free flight, the camera still, the game stepped between pictures (960 × 540). The figures are pixels changed (by more
+than 30 of 765) in the middle of each standing or sitting person's box, a person on average, after 1 s and after 5 s;
+whoever a walker passes before is left out. Clouds' shadows and the like are in both columns: Smooth's 305 at the kvass is mostly that.
+
+| Place, mean distance | People | Balanced before | Balanced after | Smooth before | Smooth after | Picture |
+| --- | --- | --- | --- | --- | --- | --- |
+| The Lower Ferry's queue and permit check, 14 m | 25 | 96, 331 | 485, 724 | 113, 374 | 743, 973 | ferry.jpg |
+| Bandstand deckchairs, Royal Avenue Gardens, 16 m | 43 | 21, 53 | 166, 283 | 26, 50 | 152, 354 * | chairs.jpg |
+| The kvass barrel's queue, 9 m | 9 | 103, 216 | 423, 515 | 305, 434 | 516, 634 | kvass.jpg |
+| The South Embankment, 12 m | 10 | 69, 179 | 219, 418 | 74, 195 | 256, 488 | rail.jpg |
+| The North Embankment's barrier, 10 m | 3 | 171, 351 | 385, 756 | 178, 398 | 371, 798 | barrier.jpg |
+| The Pannier Market, 10 m | 2 | 52, 209 | 351, 364 | 50, 223 | 449, 461 | market.jpg |
+| The chess tables, 19 m | 19 | 43, 103 | 137, 321 | 52, 123 | 161, 361 | chess.jpg |
+| The South Embankment from the air, 28 m | 22 | 12, 34 | 52, 103 | 10, 27 | 47, 96 | far25.jpg |
+
+Of the 43 in the deckchairs, 18 had changed less than 2 % of their box after 5 s; now none has. Each picture in
+`docs/screenshots/standing/` is before (top) and after (below), a second apart; `strip.jpg` is six frames of the Lower
+Ferry half a second apart; `poses.jpg` is the studio's sheet. No shader error or warning in any picture's log.
+\* Taken before the deckchair sitters' stretched legs were made smaller (the front bar came through a skirt); the
+Balanced figures and pictures are after it. All the "after" pictures but the deckchairs' were built before the last
+merge of `lead/b10`, which brought only the steamer's and the floating bridge's changes.
 
 ## 4. The street's cost
 
@@ -65,7 +85,11 @@ held things that moved, now from the first that moved to the last and no more.
 
 ## 5. Tests
 
-@@TESTS@@
+`npm run typecheck` 0, `npm run lint` 0, `npm run build` 0. Each alone, all passing: `idle` (15, new), `heldProps` (8, one new,
+the list of what goes with its holder changed), `gait` 9, `sitting` 6, `people` 17, `peopleTown` 6, `townsfolk` 10,
+`streams` 4, `folkBand` 8, `lookouts` 4, `platformFolk` 4, `samCrew` 7, `additions` 10, `additionsStreet` 9, `bodies` 4,
+`bandPlay` 13, `figures2` 7, `handThings` 3, `closeup` 4, `besidecamera` 3, `flagsWind` 5. `npm run e2e -- --only budget`:
+35 of 35, both presets, no cap raised. The full `npm test` was not run here: CI runs it.
 
 ## 6. What still stands too still
 
@@ -77,6 +101,9 @@ held things that moved, now from the first that moved to the last and no more.
 
 Not built: a newspaper's page (nobody in the street has a newspaper) and the garrison straightening for an officer
 (the street has none): D298.
+
+One thing changed that was not meant to: a merged mesh's things take their colour by their place in its list, so with
+the baskets and rods out of it some buckets, balls and dogs are another of their colours (the same on both presets).
 
 ## 7. Outside my ground (`// handoff:`)
 
