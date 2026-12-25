@@ -34,7 +34,7 @@ const V = {
   // Its small real things: from about 6 m, the same from the chase camera's height on the pavement, and from the air.
   small_door: { cam: [[-620.5, 277.5, 17.8], [-624.4, 281.7, 17.2]] },
   small_door2: { cam: [[-613.8, 337.5, 3.3], [-615.5, 332, 3.2]] },
-  small_door_walk: { road: [[-612, 275], [-640, 280]] },
+  small_door_walk: { cam: [[-617.5, 272.5, 18.4], [-626, 282, 17]] },
   small_door_air: { air: [[-612, 262], [-628, 284]] },
   small_rail: { cam: [[-632.5, 356.9, 3.3], [-629.5, 361.8, 2.4]] },
   small_rail_walk: { road: [[-622, 336], [-633, 366]] },
@@ -42,7 +42,7 @@ const V = {
   small_soil: { cam: [[-505.1, 457.5, 5.3], [-510.5, 459.2, 6.7]] },
   small_wash: { cam: [[-416, 566, 14], [-422.5, 557, 4.5]] },
   small_wash2: { cam: [[-390.8, 306.8, 10.6], [-397.7, 310.4, 9.5]] },
-  shop_glass: { road: [[-438.5, 421], [-446, 427.5]] },
+  shop_glass: { road: [[-440, 420], [-438.6, 425.3]] },
   market_air: { air: [[-478, 372], [-494, 402]] },
 };
 const EVE = ['foss', 'foss_air', 'victoria', 'victoria_air', 'higher', 'higher_air', 'clarence', 'clarence_air', 'newcomen', 'southtown', 'roofs_low', 'river'];
