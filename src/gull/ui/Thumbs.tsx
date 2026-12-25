@@ -114,14 +114,15 @@ function Look({ game }: { game: GullGame }) {
 }
 
 export function Thumbs({ game, st }: { game: GullGame; st: GameState }) {
-  const c = contextButton(st.msg.prompt?.text);
+  const prompt = st.msg.prompt?.text;
+  const c = contextButton(prompt);
   return (
     <div className="gb-thumbs" data-thumbs>
       <Look game={game} />
       <Thumb game={game} id="flap" className="gb-thumb-flap" />
       <Thumb game={game} id="land" className="gb-thumb-land" />
       <Thumb game={game} id={c.id} className={`gb-thumb-act ${c.live ? 'gb-thumb-live' : 'gb-thumb-idle'}`} does={c.does} live={c.live} />
-      <Thumb game={game} id="scout" className="gb-thumb-scout" />
+      <Thumb game={game} id="scout" className={`gb-thumb-scout ${prompt?.includes('{scout}') ? 'gb-thumb-live' : ''}`} />
       <Thumb game={game} id="pause" className="gb-thumb-pause" />
     </div>
   );
@@ -135,8 +136,10 @@ export function TurnCard({ game }: { game: GullGame }) {
         <div className="gb-stamp">Section G · Standing order</div>
         <h2>Turn it on its side</h2>
         <p role="status">The river is wide and this is not. The operation waits, paused, until the glass is on its side.</p>
-        <p>If the picture does not turn with it, the telephone’s own rotation is locked.</p>
+        <p>If the picture does not turn with it, its own rotation is locked.</p>
         <div className="gb-actions">
+          {/* Full screen holds it on its side by itself where the browser can (game.ts toggleFullscreen). */}
+          {document.fullscreenEnabled && <button onClick={() => void game.toggleFullscreen()}>Full screen</button>}
           <button onClick={() => game.toTitle()}>Title screen</button>
         </div>
       </div>

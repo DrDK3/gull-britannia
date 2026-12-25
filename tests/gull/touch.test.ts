@@ -73,7 +73,8 @@ describe('the one button that changes', () => {
     expect(contextButton('{interact} Set down')).toEqual({ id: 'interact', does: 'Set down', live: true });
     expect(contextButton('{interact} Deliver: the dispatch')).toEqual({ id: 'interact', does: 'Deliver', live: true });
     expect(contextButton('{eat} Eat chip')).toEqual({ id: 'eat', does: '', live: true });
-    expect(contextButton('Hold {scout} on him.')).toEqual({ id: 'scout', does: 'Look closer', live: true });
+    // The scout's button is its own, and lights by itself.
+    expect(contextButton('Hold {scout} on him.')).toMatchObject({ live: false });
     // Of two, the first said.
     expect(contextButton('Hold {land} at the table, then {interact} for the dispatch.')).toEqual({ id: 'interact', does: 'Take', live: true });
   });

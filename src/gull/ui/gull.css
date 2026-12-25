@@ -3286,7 +3286,7 @@ html:has(.gb-touch) {
   font-size: 18px;
 }
 
-.gb-thumb-act.gb-thumb-live {
+.gb-thumb.gb-thumb-live {
   border-width: 4px;
   border-color: var(--accent);
 }
@@ -3318,7 +3318,8 @@ html:has(.gb-touch) {
  * under Pause, and the prompt alone at the foot, between the left thumb's corner and the buttons.
  */
 .gb-touch .gb-hudgrid {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr) minmax(0, 1fr);
+  /* The right-hand column is as wide as the buttons under it, so the middle one never hangs over them. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr) minmax(var(--cluster), 1fr);
 }
 
 .gb-touch .gb-hudroot .gb-col-mid,
@@ -3344,8 +3345,24 @@ html:has(.gb-touch) {
     max-height: calc(100vh - 72px - 1.4em - var(--edge) - var(--flap) - var(--between) - var(--act) - 6px);
   }
 
-  .gb-touch .gb-orders-more {
-    display: none;
+  .gb-touch .gb-orders-more,
+  .gb-touch .gb-orders .gb-distance {
+    display: none; /* the marker has the distance, and the pause card the rest */
+  }
+
+  /* As much of the order as fits over the buttons, ended with its dots, never half a line. */
+  .gb-touch .gb-orders .gb-order,
+  .gb-touch .gb-orders .gb-order-note {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    overflow: hidden;
+  }
+
+  .gb-touch .gb-survey .gb-order {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
 
   .gb-touch .gb-print-play {
@@ -3358,6 +3375,41 @@ html:has(.gb-touch) {
   }
 }
 
+@media (max-height: 386px) {
+  .gb-touch .gb-orders .gb-order,
+  .gb-touch .gb-orders .gb-order-note {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+
+  .gb-touch .gb-survey .gb-order {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+}
+
+/* A telephone's browser with its bars up: smaller buttons, none under 64 px. */
+@media (max-height: 356px) {
+  .gb-touch {
+    --flap: 80px;
+    --land: 70px;
+    --act: 68px;
+    --edge: 10px;
+    --between: 8px;
+  }
+
+  .gb-touch .gb-orders .gb-order,
+  .gb-touch .gb-orders .gb-order-note {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+}
+
 .gb-turn {
   z-index: 9;
+}
+
+/* Nothing on it scrolls, so nothing fades at its foot. */
+.gb-turn .gb-card::after {
+  content: none;
 }

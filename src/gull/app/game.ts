@@ -1591,6 +1591,10 @@ export class GullGame {
       // Dispatch by kind (actions.ts): the map says which actions this key is bound to, and fires each once per press.
       this.pressed(code);
     });
+    // "Keyboard only" chosen with a finger, and a finger on the picture after it: there is no key to pause with, so this is.
+    canvas.addEventListener('pointerdown', (ev) => {
+      if (ev.pointerType === 'touch' && this.st.thumbsOnly && this.st.gate === 'flying' && this.input.profile === 'keys') this.pause();
+    });
     // A key from somebody who had only shown a finger: there is a keyboard, so every file is open to them.
     window.addEventListener('keydown', (ev) => {
       if (this.st.thumbsOnly && ev.isTrusted && ev.code) this.publish({ thumbsOnly: false });

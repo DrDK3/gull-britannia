@@ -48,15 +48,19 @@ export function followStick(origin: { x: number; y: number }, at: { x: number; y
 
 /** The one button that changes: which action it is, what it would do (from the prompt's own words), and whether there is anything to do. */
 export interface ContextButton {
-  id: 'interact' | 'eat' | 'scout';
+  id: 'interact' | 'eat';
   /** The prompt's verb for it, a word or two: "Snatch", "Deliver", "Set down". Empty when it is idle. */
   does: string;
   live: boolean;
 }
 
-const VERBS: readonly ContextButton['id'][] = ['interact', 'eat', 'scout'];
+const VERBS: readonly ContextButton['id'][] = ['interact', 'eat'];
 
-/** What the prompt gives the context button to do: the first of take, eat and look closer that it names. */
+/**
+ * What the prompt gives the context button to do: the first of take (or deliver, or set down) and eat that it names.
+ * "Look closer" is not one of them: {scout} has a button of its own, which lights instead (ui/Thumbs.tsx), or there
+ * would be two buttons of one name on the glass.
+ */
 export function contextButton(prompt: string | undefined): ContextButton {
   const id = actionsIn(prompt ?? '').find((a): a is ContextButton['id'] => (VERBS as readonly string[]).includes(a));
   if (!id) return { id: 'interact', does: '', live: false };
@@ -64,7 +68,7 @@ export function contextButton(prompt: string | undefined): ContextButton {
   const after = prompt!.slice(prompt!.indexOf(`{${id}}`) + id.length + 2);
   const word = /^\s+(?:to\s+)?([A-Za-z]+)(\s+down\b)?/.exec(after);
   const verb = word && !/^(for|on|until|and|or|then|now|twice)$/i.test(word[1]!) ? word[1]! + (word[2] ? ' down' : '') : '';
-  const does = id === 'interact' ? verb || 'Take' : id === 'eat' ? '' : 'Look closer';
+  const does = id === 'interact' ? verb || 'Take' : '';
   return { id, does: does.charAt(0).toUpperCase() + does.slice(1), live: true };
 }
 

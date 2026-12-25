@@ -212,6 +212,11 @@
     margin: 0 0 14px 22px;
   }
 
+  /* The picture keeps to what is left beside the film, and does not wait until it is past. */
+  .gb-landing-finger .gb-landing-hero {
+    display: flow-root;
+  }
+
   .gb-landing-finger .gb-landing-film figcaption {
     max-width: 270px;
   }

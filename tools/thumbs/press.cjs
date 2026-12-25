@@ -9,7 +9,8 @@
 const fs = require('fs');
 const path = require('path');
 const { launch } = require('../../tests/e2e/lib.cjs');
-const POSES = require('./poses.cjs');
+// POSES=<file> tries other moments than the ones kept.
+const POSES = require(process.env.POSES || './poses.cjs');
 
 const [url, out, ...only] = process.argv.slice(2);
 const k = +(process.env.SCALE || 1);

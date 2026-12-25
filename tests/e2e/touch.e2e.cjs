@@ -19,7 +19,7 @@ const { check, finish } = tally();
 /** The stick's reach, its dead middle and its curve (src/gull/app/touch.ts), read backwards: how far to slide for a turn. */
 const slideFor = (v) => (Math.abs(v) < 0.02 ? 0 : Math.sign(v) * 56 * (0.15 + 0.85 * Math.pow(Math.min(1, Math.abs(v)), 1 / 1.6)));
 const LOOK_RATE = 2.2;
-const CHUNK = 0.15;
+const CHUNK = 0.2;
 
 (async () => {
   const browser = await launch();
@@ -239,13 +239,19 @@ const CHUNK = 0.15;
   const meetings = new Set();
   const lit = new Set();
   let n = 0;
+  let scanned = false;
   let s = await fly(
     420,
     () => false,
-    async () => {
+    async (now) => {
+      // The scan, with the buttons up and an ordinary minute's plates: here, where no frame is being drawn.
+      if (!scanned && now.t > 45 && now.prompt) {
+        scanned = true;
+        await scanner(page, check, 'touch:')('the flying HUD with its buttons up');
+      }
       if (n++ % 7) return;
       for (const b of (await apart()).bad) meetings.add(b);
-      const l = await page.evaluate(() => document.querySelector('.gb-thumb-live')?.innerText.replace('\n', ' '));
+      const l = await page.evaluate(() => document.querySelector('.gb-thumb-act.gb-thumb-live')?.innerText.replace('\n', ' '));
       if (l) lit.add(l);
     },
   );
@@ -276,14 +282,10 @@ const CHUNK = 0.15;
   check('and free flight is one tap from it', (await waitGate(page, 'ready', 60000)) && (await page.evaluate(() => window.__gull.game.state.operation === 'free')));
   await tap('Tap to fly');
   await waitGate(page, 'flying', 30000);
-  await drawn(page, 2);
-
-  // The scan, with the buttons up; then the smaller glass.
-  await scanner(page, check, 'touch:')('the flying HUD with its buttons up');
-  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/touch.png`, timeout: 300000 });
   const before = await page.evaluate(() => window.__gull.game.state.survey.fixed.length);
   s = await fly(240, (x) => x.fixed > before);
   check('a survey station is fixed in free flight', s.fixed > before, `${s.fixed} after ${s.t.toFixed(0)} s`);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/touch.png`, timeout: 300000 });
   await page.setViewportSize({ width: 667, height: 375 });
   await page.waitForTimeout(500);
   const small = await still(page, apart);
