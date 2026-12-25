@@ -540,7 +540,8 @@ body,
     white-space: nowrap;
   }
 
-  .gb-menu-files:has(> .gb-again ~ .gb-again ~ .gb-again ~ .gb-again) .gb-best {
+  /* (Not in the second sitting's own button, where it put the grade on a third line.) */
+  .gb-menu-files:has(> .gb-again ~ .gb-again ~ .gb-again ~ .gb-again) > button > .gb-best {
     margin-left: 0.7em;
   }
 
