@@ -38,6 +38,10 @@ const V = {
   small_door_air: { air: [[-612, 262], [-628, 284]] },
   small_rail: { cam: [[-632.5, 356.9, 3.3], [-629.5, 361.8, 2.4]] },
   small_rail_walk: { road: [[-622, 336], [-633, 366]] },
+  small_rail_air: { air: [[-636, 345], [-629.5, 361.8]] },
+  small_yard_walk: { road: [[-421.5, 566], [-426.3, 555]] },
+  small_yard_air: { air: [[-418, 572], [-426.3, 555]] },
+  small_soil_air: { air: [[-494, 452], [-510.5, 459.2]] },
   small_yard: { cam: [[-424.1, 560.3, 5.9], [-426.3, 555, 4.4]] },
   small_soil: { cam: [[-505.1, 457.5, 5.3], [-510.5, 459.2, 6.7]] },
   small_wash: { cam: [[-424.1, 560.3, 8.6], [-426.3, 555.6, 4]] },
@@ -50,6 +54,9 @@ const V = {
   left_larder2: { cam: [[-513.3, 123, 65], [-517.8, 118.5, 64.4]], sun: [28, 13] },
   left_soil: { cam: [[-466.2, 116, 44], [-469.8, 122.2, 43.8]], sun: [28, 112] },
   left_gable: { cam: [[-503, 87, 70], [-513.5, 92.8, 69.4]], sun: [28, 103] },
+  // Where File 1 plays: the Custom House with the sentry's table, and Nos 5 and 6, from a chase camera's height.
+  cove_table: { road: [[-308, 68], [-318, 58]] },
+  cove_five: { road: [[-304, 50], [-313, 41]] },
   shop_glass: { cam: [[-442, 419.5, 4.1], [-437, 425.5, 3.8]] },
   market_air: { air: [[-478, 372], [-494, 402]] },
 };
