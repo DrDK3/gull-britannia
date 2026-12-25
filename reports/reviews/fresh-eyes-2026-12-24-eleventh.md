@@ -96,7 +96,11 @@ Read from `src/gull/game/actions.ts` and `src/gull/app/game.ts`, and tried in th
 
 ### 2.5 The small laptop and its trackpad
 
-TRACKPAD_SECTION
+- The game opens at once, the title fits, the briefing fits without scrolling, and the ready card offers **Trackpad** in words (`v_laptop_04_ready`). That is well done.
+- **It does not say how at the moment it is needed.** The only help is one line of the ready card: "Trackpad: point to steer, tap to act." In the air the lesson says "Steer with [Trackpad] to face the yellow marker" and never that the pointer's place is a tiller: nothing in the middle, faster toward the edge, and it goes on turning until you bring it back (read: `trackpadSteer`, `src/gull/game/coach.ts:254`). A hand that strokes a trackpad as it would to scroll will spin.
+- **"Tap to act" is not true.** A tap is a *drop*, and two fingers are the scout. The lessons themselves name keys, rightly.
+- At the trackpad's turn rate the stranger finishes File 1 on 20 of 20 starts in 97 to 101 s (section 2.3), so the control is good enough. What is missing is one sentence.
+TRACKPLAYED
 
 ## 3. The town at a resident's eyes
 
@@ -173,7 +177,7 @@ That is a real plot with a turn in the middle (4) and an ending that is quiet an
 
 **End.** File 6 ends as a story should. The cabinet then says "The gull was not consulted, and is still here", offers a postscript, and puts **File 1 back as the dark button** when that is done. Nothing gathers the whole: no last sheet, no credits over the town, no word of how many files are left to find or that there *is* one to find. A finished player should be told so in one sheet.
 
-**What is where, on a clean save.** TITLE_SECTION
+**What is where, on a clean save.** File 1 is open and dark, 2 to 6 stand under it in grey with their names, and the line that explains the grey ("Finish the previous operation to open the next file.") is there on a tall screen and dropped on a short one (`a02_title`, `v_laptop_02_title`). Free flight, the survey (0 of 23), the medal case (0 of 30) and Form 7G are open from the first minute. File 7 is listed only after File 6; File 8 only when it has been found at the castle, in free flight, and until then nothing anywhere says there is such a thing (read: `App.tsx`). The second sittings of 1, 3 and 5 stand beside their files once done.
 
 **Whom a player could name afterwards.** Mother and Borovsky, certainly. Tozer and Coco, probably. Krull, the Marshal, Mr Widger and Mrs Pascoe if reminded. Voronova, Golubev, Osipov, Sorokin, Baklanov and Pichugin, no: they have one file each and a plate. Two people anyone would remember is more than most games have.
 
@@ -212,7 +216,36 @@ PLAYED_SECTION
 
 ## 6. The tenth review's findings, retaken
 
-BVERDICTS
+Seen in play on Balanced unless marked. "Read" and "measured" say I did not see it.
+
+| # | Then | Verdict | Now |
+| --- | --- | --- | --- |
+| B-1 | The Dorothy May's bow | T_B1 | |
+| B-2 | The street's people | **Better**, much | Ties, lapels and pockets lie on the chest; faces have a nose, a brow and a mouth; hair fits (`c14_ferry_queue`, `m07_street_dog`). Hands still end in mittens and everyone on a pavement stands alike |
+| B-3 | The named cast | T_B3 | |
+| B-4 | What the gull carries | **Not seen** | In my File 1 the alert's badge lay over the beak and what was in it (`a06_m1_070s`) |
+| B-5 | File 3 over in 56 s | **Done** | 119 s, with a wait in the middle (measured, 20 of 20) |
+| B-6 | Cars in the air as File 5 opens | T_B6 | |
+| B-7 | Parts clear of the body | **Better** | The Rover's rear lamps are on her body now (`r_kw_church_hill_foot`); the launch's red band lies on her side (`u_moored_garrison_launch`) |
+| B-8 | The street's dog | **Done**, as far as seen | A terrier with a shape; it was half faded before the lens (`m07_street_dog`) |
+| B-9 | File 5's second sitting | **Done** | 358 s for 477 (measured) |
+| B-10 | Puddles of paving in the grass | **Better** | Gone on Crowther's Hill and Church Hill (`r_crowthers_hill_side`, `r_kw_church_hill_air`); behind Clarence Street's right-hand row it is as it was (`r_clarence_street_air`) |
+| B-11 | Fore Street's wall in steps | **Done** | One sloped coping (`k18_fore_street_to_steam_packet`) |
+| B-12 | The bare hill behind the Yacht Club | **Done** | Beds, paths and hedges (`k20_priory_whole`) |
+| B-13 | Shards at the foot of Fore Street | **Better** | The paving is whole; the kerb still breaks, with a black hole behind the crossing's post (`k17_fore_street_up`): C-20 |
+| B-14 | Moored boats bare on deck | **Done** | Cockpits, hatches, thwarts, cleats (`u_moored_*`): the best small things on the river |
+| B-15 | File 7's two boxes | T_B15 | |
+| B-16 | File 5's staff car | T_B16 | |
+| B-17 | Market goods and baskets | **Done** | Cabbages, scales and a real basket (`m08_basket`) |
+| B-18 | QUIZ FRIDAY | **Done** | EUCHRE FRIDAY (read) |
+| B-19 | File 6's long prompts | **Better** | 19 of 20 for 18; the longest line stands 158 s on one start and 63 at the middle (measured) |
+| B-20 | A carriage's inside | **Better**, from the platform | Seats and racks show through the windows (`walk_kwyard_2`); I was not inside |
+| B-21 | Kiosk, pillar box, bench, bin | **Better** | The kiosk in the Square has its bars and reads as one (`walk_kwsquare_2`); not seen close |
+| B-22 | Land Rover, milk float | **Done** | Both to the cars' standard, the float with her crates (`b22_land_rover`, `b22_milk_float`). Scooter and combination not seen |
+| B-23 | File 1b's stuck prompt | **Done** | The start that hung (127704) finishes; one other is lost in another way (C-19) (measured) |
+| B-24 | The credit cut on the title | T_B24 | |
+| B-25 | The staff car "aboard" | T_B25 | |
+
 
 ## 7. Every player's line added since the tenth review
 
@@ -248,7 +281,7 @@ By how much each matters to a townsperson reaching the game, finishing it and en
 | **C-4** | **The weakest machine gets the heaviest picture and no advice**: every device with any graphics starts on Balanced, and nothing offers Smooth when it runs badly | `src/render/graphics.ts:65` | Read | S to M | Smooth by default for touch; and after ten slow seconds in play, one plate: "Running badly? Smooth picture" |
 | **C-5** | **The Royal Castle Hotel, the town's best-known front, has a shop window and no door** | (−372, 390); `walk_quay_2` | Seen, read (list 1218065) | S | Doorway, two columns, sashes left and right, in `landmark-fine` |
 | **C-6** | The landing page never says what a neighbour would come for, and says six files and 4 MB where there are more of both (6.4 MB) | `Landing.tsx:83`, `index.html`, `public/press/index.html` | Seen, measured | S | One sentence with the Cove, the Boat Float, the Lower Ferry and Kingswear station in it; true figures |
-| **C-7** | **The trackpad's player is not taught to steer.** One line on the start card; the lesson says "Steer with Trackpad"; "tap to act" is wrong: a tap is a drop | `App.tsx:448`, `coach.ts:254`; TRACKPIC | Read, seen | S | "Point where you want to go: the further from the middle, the faster it turns"; "tap drops, two fingers look closer" |
+| **C-7** | **The trackpad's player is not taught to steer.** One line on the start card; the lesson says "Steer with Trackpad"; "tap to act" is wrong: a tap is a drop | `App.tsx:448`, `coach.ts:254`; `v_laptop_04_ready` | Read, seen | S | "Point where you want to go: the further from the middle, the faster it turns"; "tap drops, two fingers look closer" |
 | **C-8** | Nothing marks the end of the whole: no sheet that gathers it, no word that a file is still to be found | The title after File 6 (section 4) | Seen, read | S to M | One last carbon: what you did, whom it moved, what is left in the drawer |
 | **C-9** | Half an acre of bare brown earth beside the Embankment | (−290, 560); `walk_coronation_3`, `c04_embankment_people` | Seen | S | Rolled gravel, wheel marks, a dozen parked cars, as our own note has it (parked cars are a bake) |
 | **C-10** | The Butterwalk has boards where its shops were | (−385, 415); `walk_butterwalk_1` | Seen, read (list 1197516) | S | The shops' own fronts behind the piers |
