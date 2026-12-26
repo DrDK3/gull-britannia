@@ -9,7 +9,7 @@ import { HILL_LINES } from '../layout67/plan';
  *  - Lawns (the Royal Avenue Gardens, Coronation Park): close-mown, fresh green, mower stripes near to.
  *  - Vegetable plots behind the houses: red-brown Devon soil in rows of green.
  *  - Fields outside the towns, on gentle open ground (not wood, rock, roads or the foreshore): green fields as
- *    grazed pasture, pale straw ones as June hay lying in windrows, red-brown ones as ploughed Devon soil, and a
+ *    grazed pasture in patches, some of it in flower, pale straw ones as June hay lying in windrows, red-brown ones as ploughed Devon soil, and a
  *    shade along the picture's dark hedge lines, where townGreen.ts draws the hedgebanks themselves. The rows'
  *    directions are a hash (E). docs/1967/green.md.
  *
@@ -184,7 +184,11 @@ const PAINT = /* glsl */ `
       }
     }
     // Vegetable plots: rows along e or n, a grass margin.
-    float plot = gm.g * level * (1.0 - gm.r);
+    // (fields) The mask's G is a plot in the towns and, outside them, a hedge's foot or a gateway (FIELD_MASK, ./hedgebank.ts).
+    float inTown = smoothstep(0.0, 0.4, gm.b);
+    // (fields) Where turf or mud is painted by the metre there is no leaf litter: it came up in every dark blade and hoofmark.
+    float turfed = 0.0;
+    float plot = gm.g * level * (1.0 - gm.r) * inTown;
     if (plot > 0.01) {
       vec2 pc = floor(gp / 12.0);
       vec2 pf = fract(gp / 12.0) * 12.0;
@@ -256,14 +260,60 @@ ${HILL_LINES_GLSL}
       float grass = 1.0 - max(straw, soil);
       // Pasture: grazed, a little greener than the dry summer picture (its own colour, tinted), mottled near to.
       col = mix(col, col * vec3(0.92, 1.1, 0.8) * (0.9 + 0.2 * tn), grass * 0.8);
-      // Pale, straw-coloured fields: June hay, cut and lying in windrows on the pale stubble.
-      float row = smoothstep(0.22, 0.0, abs(fract(along / 4.6) - 0.5) - 0.1) * gfine;
-      col = mix(col, diffuse * mix(vec3(0.15, 0.165, 0.065), vec3(0.2, 0.18, 0.075), row + 0.3 * (1.0 - gfine)) * (0.9 + 0.2 * tn), straw * 0.55);
+      // (fields) What the picture's dry July turned brown was green in June: most of the way back.
+      col = mix(col, vec3(min(col.r, col.g * 0.8), col.g * 1.08, col.b * 0.8), grass * smoothstep(0.86, 1.02, px.r / max(px.g, 0.01)) * 0.6);
+      // (fields) No pasture is one colour. Broad and middling patches of grazed turf, yellower, and of lush, bluer; a
+      // field in three or so a meadow in flower, buttercups lying in drifts; then, near to, the blades, the rank tufts
+      // that cattle leave round dung, and the flowers one by one. Each goes to its mean before it is a pixel across.
+      float gpx = max(length(fwidth(gp)), 1e-4);
+      float sward = tNoise(gp * 0.047 + 17.0) * 0.6 + tNoise(gp * 0.16) * 0.4;
+      col *= mix(vec3(1.0), mix(vec3(1.3, 1.16, 0.86), vec3(0.7, 0.86, 0.84), smoothstep(0.25, 0.75, sward)), grass);
+      float meadow = smoothstep(0.5, 0.62, tNoise(gp / 130.0 + 5.3)) * grass;
+      float drift = meadow * smoothstep(0.42, 0.72, tNoise(gp * 0.09 + 31.0) * 0.7 + tNoise(gp * 0.5) * 0.3);
+      float seen = 1.0 - smoothstep(0.02, 0.07, gpx);
+      col += diffuse * vec3(0.105, 0.075, 0.0) * drift * (1.0 - 0.75 * seen);
+      // Damp places on the easier ground, dark and rushy; and the beasts' own paths, a foot or so wide, wandering across
+      // the field and lost again, worn to earth here and there.
+      float damp = smoothstep(0.66, 0.78, tNoise(gp / 34.0 + 71.0) * 0.8 + tNoise(gp * 0.21) * 0.2) * smoothstep(0.95, 0.985, vUpright) * grass;
+      col *= mix(vec3(1.0), vec3(0.55, 0.7, 0.72) * (0.8 + 0.4 * tNoise(gp * 1.3)), damp * 0.8);
+      float pathN = tNoise(gp / 46.0 + 19.0) + 0.035 * tNoise(gp * 0.35);
+      float pathD = abs(pathN - 0.52) / max(length(vec2(dFdx(pathN), dFdy(pathN))) / gpx, 0.006);
+      float path = (1.0 - smoothstep(0.12, 0.42, pathD)) * smoothstep(0.42, 0.6, tNoise(gp / 21.0 + 3.0)) * (1.0 - smoothstep(0.35, 1.1, gpx)) * grass;
+      col = mix(col, mix(col * vec3(1.25, 1.12, 0.85), diffuse * vec3(0.17, 0.11, 0.066), smoothstep(0.4, 0.7, tNoise(gp * 1.7))), path * 0.75);
+      if (gpx < 0.8 && grass > 0.01) {
+        float blade = tNoise(gp * vec2(9.0, 7.0)) * 0.5 + tNoise(gp * vec2(23.0, 27.0) + 3.0) * 0.5;
+        col *= mix(1.0, 0.55 + 0.9 * blade, (1.0 - smoothstep(0.05, 0.16, gpx)) * grass);
+        vec2 tuC = floor(gp / 2.4);
+        float tuH = tHash(tuC + 41.0);
+        vec2 tuP = (fract(gp / 2.4) - 0.5 - (vec2(fract(tuH * 17.0), fract(tuH * 53.0)) - 0.5) * 0.55) * 2.4;
+        float tuR = length(tuP) + 0.35 * (tNoise(gp * 3.7) - 0.5);
+        float tuK = (1.0 - smoothstep(0.12, 0.4, gpx)) * grass * (1.0 - meadow);
+        col = mix(col, col * vec3(0.5, 0.66, 0.55) * (0.7 + 0.6 * blade), step(0.7, tuH) * (1.0 - smoothstep(0.28, 0.5, tuR)) * tuK);
+        col = mix(col, diffuse * vec3(0.075, 0.058, 0.032), step(0.965, tuH) * (1.0 - smoothstep(0.12, 0.16, length(tuP))) * tuK);
+        if (seen > 0.0) {
+          vec2 buC = floor(gp / 0.21);
+          float buH = tHash(buC + 73.0);
+          vec2 buP = fract(gp / 0.21) - 0.5 - (vec2(fract(buH * 13.0), fract(buH * 37.0)) - 0.5) * 0.6;
+          float bloom = 1.0 - smoothstep(0.045, 0.09, length(buP));
+          col = mix(col, diffuse * vec3(0.95, 0.68, 0.03), bloom * step(1.0 - 0.34 * drift, buH) * seen);
+          // Daisies in the turf, in small companies.
+          col = mix(col, diffuse * vec3(0.6, 0.6, 0.52), bloom * step(buH, 0.09 * smoothstep(0.55, 0.8, tNoise(gp * 0.7 + 60.0))) * seen * grass);
+        }
+      }
+      // Pale, straw-coloured fields: June hay, cut and lying in windrows on the pale stubble. (fields) The rows are read
+      // from as far as they are a few pixels apart, and near to the hay is loose and the stubble shows between.
+      float rowSeen = 1.0 - smoothstep(0.7, 1.9, gpx);
+      float hayN = tNoise(gp * vec2(5.0, 6.0)) * 0.6 + tNoise(gp * 17.0) * 0.4;
+      float row = smoothstep(0.24, 0.02, abs(fract(along / 4.6 + 0.06 * (tNoise(gp * 0.4) - 0.5)) - 0.5) - 0.06);
+      vec3 hay = mix(vec3(0.125, 0.15, 0.05), vec3(0.27, 0.225, 0.095) * mix(1.0, 0.65 + 0.7 * hayN, 1.0 - smoothstep(0.08, 0.25, gpx)), mix(0.42, row, rowSeen));
+      col = mix(col, diffuse * hay * (0.9 + 0.2 * tn), straw * 0.8);
       // Red-brown fields: ploughed Devon soil in furrows.
       float furrow = 0.88 + 0.18 * step(0.5, fract(along / 1.1)) * gfine;
       col = mix(col, diffuse * vec3(0.2, 0.085, 0.05) * (0.85 + 0.25 * tn) * furrow, soil * 0.7);
       // A darker band where the picture's hedges are (the hedgebanks themselves are drawn: townGreen.ts).
       col *= 1.0 - 0.12 * smoothstep(0.03, 0.08, dark);
+      col = mix(col, max(col, diffuse * vec3(0.04, 0.06, 0.02)), grass);
+      turfed = open * grass;
       diffuseColor.rgb = mix(diffuseColor.rgb, col, open);
     }
     #endif
@@ -279,6 +329,22 @@ ${HILL_LINES_GLSL}
       vec3 under = mix(vec3(0.052, 0.078, 0.028), vec3(0.088, 0.122, 0.04), blot) * (0.85 + 0.3 * tn);
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * under, woodFloor * 0.6);
     }
+    // Gull Britannia: (fields) the longer grass along a hedge's foot, in seed and paler, with nettles and docks in it; and
+    // before and behind a gate the turf trodden to red earth, wet and pocked by hooves. From the mask, wherever the
+    // hedges are drawn: under one the picture is as dark as a wood, and was painted as a wood's floor.
+    float rural = gm.g * (1.0 - inTown) * (1.0 - tidal) * (1.0 - gPaved);
+    if (rural > 0.01) {
+      float ragged = tNoise(gp * 0.9 + 2.0) * 0.6 + tNoise(gp * 3.3) * 0.4;
+      float bare = smoothstep(0.52, 0.8, rural + 0.24 * (ragged - 0.5));
+      float rank = smoothstep(0.08, 0.36, rural + 0.18 * (ragged - 0.5));
+      float seed = tNoise(gp * vec2(8.0, 11.0)) * 0.55 + tNoise(gp * 29.0) * 0.45;
+      vec3 longGrass = mix(vec3(0.105, 0.165, 0.045), vec3(0.24, 0.245, 0.1), smoothstep(0.35, 0.75, ragged)) * mix(1.0, 0.45 + 1.1 * seed, gfine);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * longGrass, rank * 0.8);
+      float hoof = tNoise(gp * 6.1 + 9.0) * 0.6 + tNoise(gp * 14.0) * 0.4;
+      vec3 trodden = mix(vec3(0.2, 0.115, 0.07), vec3(0.085, 0.052, 0.036), mix(0.5, smoothstep(0.3, 0.7, hoof), gfine)) * (0.8 + 0.4 * ragged);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * trodden, bare * 0.9);
+      turfed = max(turfed, max(bare, rank));
+    }
     // Gull Britannia: (blocks) grass does not grow up to a house's wall: a hand or two of trodden earth and drips from the
     // eaves at its foot, broken along it. From near to only (it is under a pixel beyond), by the courses' field's B.
     if (gPaved < 0.99 && vUpright > 0.8 && tidal < 0.5 && uGroundBox.z > 0.0 && dot(vViewPosition, vViewPosition) < 8100.0) {
@@ -290,7 +356,7 @@ ${HILL_LINES_GLSL}
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(0.13, 0.112, 0.083) * (0.8 + 0.4 * tNoise(gp * 7.0)), worn * 0.75 * (1.0 - gPaved));
       }
     }
-    litOn = (1.0 - lawn) * (1.0 - gPaved) * (1.0 - max(mud, fsWet)) * smoothstep(2.6, 3.6, vGround.y);
+    litOn = (1.0 - turfed) * (1.0 - lawn) * (1.0 - gPaved) * (1.0 - max(mud, fsWet)) * smoothstep(2.6, 3.6, vGround.y);
   }
 `;
 

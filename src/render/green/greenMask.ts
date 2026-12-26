@@ -5,6 +5,7 @@
  *  R  mown lawn: the Royal Avenue Gardens and Coronation Park (outlines from the footpaths and roads of
  *     public/geo/roads.json, drawn by hand in this file), and the College's lawns and field (./grounds.ts);
  *  G  a vegetable plot or allotment behind the houses (about one open garden plot in six; illustrative, E);
+ *     and outside the towns a drawn hedge's foot (to 105) or the trodden ground of a gateway (above): markFields, ./hedgebank.ts;
  *  B  the town: within about 30 m of a house (gardens and yards here, not fields and hedges);
  *  A  0 where Kingswear's slope is terraced gardens (src/render/layout67/plan.ts KINGSWEAR_GARDENS; agent kingswear5),
  *     BACK_PLOT.alpha where a slope behind Dartmouth's houses is a back plot (DARTMOUTH_GARDENS; the lead, H-2),

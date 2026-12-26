@@ -42,6 +42,17 @@ Research for the green pass (trees, hedges, fields, gardens, parks), branch `age
   between the fields. Those lines are found (a pixel darker than the pixels two either side, with open field round
   it) and drawn as banks with a hedge on top (`placeGreen.ts`, `planHedges`). They are today's hedges; the ones
   grubbed out since 1967 are missing. About 1,500 lengths of 10 to 14 m over both towns' slopes.
+- **How a bank is drawn** (agent fields, `src/render/green/hedgebank.ts`; all E, from the general character of the
+  Devon hedge above): 0.6 to 1 m of earth and turf, 2.6 m across the foot, faced here and there with field stone laid
+  dry; on it a hedge between newly laid (1.2 m) and grown out (3 m), hawthorn with hazel; June's bramble, fern, cow
+  parsley and foxgloves on the bank. The picture's 10 m steps are eased out of the line. A gateway of 3.3 m with a
+  five-barred gate, on granite or oak posts, where a length runs beside a road, a lane or a track: **assumed**, no
+  source here has the gates.
+- **What cattle do to a field** (E): narrow paths worn across it, damp rushy places on the easier ground, rank tufts
+  round old dung, and a stone trough at the foot of a bank by six of the herds. All paint but the trough, which is
+  drawing only.
+- **Meadow, grazed turf and hay:** which pasture is in flower is a noise of the place, not a record. Hay is where the
+  picture is straw-coloured (July, a dry year) and a draw by 150 m squares allows it: about two in five.
 - **Fields in June:** most pasture; hay-making in June; red Devon soil where ploughed. The picture's own colours say
   what each field is (green: pasture; straw: hay, drawn as cut and lying in windrows; red-brown: plough, in
   furrows). The direction of rows is a hash (*assumed*).
