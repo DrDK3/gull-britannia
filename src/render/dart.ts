@@ -79,7 +79,7 @@ import { buildRdycClub, buildRdycPines, buildRdycPontoonGear, rdycForeshore, rdy
 import { SHORE_SLIPS, cutShoreSlips, onBoathouseHard, onSlip, slipFall, wallsOpened } from './shoreSlips'; // Gull Britannia: (waterside)
 import { buildRoyalDart, passengerPierAsDrawn, type RoyalDart } from './royalDart';
 import { MASK_MARGIN_M } from './water';
-import { RIVER_WALL_ODN, TIDAL_MIN_M, faceGround, faceProfile, fitBuilding, hash01, keepStoreys, onRiverWall, perched, wallFace, wallInTide, type Surfaces } from './fabric/streetFit';
+import { RIVER_WALL_ODN, TIDAL_MIN_M, TIDE_ODN, atRiver, faceGround, faceProfile, fitBuilding, hash01, keepStoreys, lowStorey, onRiverWall, perched, rowsUnder, LOW_STOREY_LEAST, wallFace, wallInTide, type Surfaces } from './fabric/streetFit';
 import { baysFor, doorBaysOn, rampDoorBayOn, runsOf, shopDoorBayOn } from './fabric/bays'; // Gull Britannia: (facades) windows on whole bays of each straight front
 import { Rows, agreeFloors, type Floors } from './fabric/rows'; // Gull Britannia: (facades) storey lines along a row
 import { Shops, shopCode } from './fabric/shops'; // Gull Britannia: (shopfronts) no two neighbours alike
@@ -87,8 +87,10 @@ import { frontOf, tradeOf } from './fabric/trades67'; // Gull Britannia: (trades
 import { TradeFronts, walkBoards } from './fabric/tradeFronts';
 import { KEEPS_HEIGHT, STREET_HOUSES, StreetIndex, eavesOver, outlineCcw, raiseTo, ringAreaOf, type HouseBuilt, type Raised, type StreetLine } from './fabric/streets67'; // Gull Britannia: (storeys) the ordinary houses to their streets
 import { FINISH, FLAG, SLATE_WALL, STONE, facadeFor, facadeMaterial, inShopStreets, paintOf, slateRoof, terraceFacadeFor } from './fabric/facade';
-import { NO_PLAN, packPlan, planWall, unpackPlan } from './fabric/wallPlan'; // Gull Britannia: (houses)
+import { NO_PLAN, doorPlan, packPlan, planWall, unpackPlan } from './fabric/wallPlan'; // Gull Britannia: (houses)
 import { RoofIndex, packSides, planSides, type BlankWall } from './fabric/sideWalls'; // Gull Britannia: (sides)
+import { KIT_DOOR, OWN_WALLS } from './fabric/ownWalls'; // Gull Britannia: (walls12)
+import { STREET_STEPS_M, WAY_IN_AREA, WAY_IN_STEPS_M, doorDrawn, doorLevel, wayIn, type WayInWall } from './fabric/wayIn'; // Gull Britannia: (walls12)
 import { END, FLAT, ROOF, SHED_CLASSES, flatFrame, flatKind, inOldTown, inwardOf, roofEnds, roofKind, turns, type FlatFrame } from './fabric/roofs'; // Gull Britannia: (houses)
 import { facesBearing, hungHouse, listedData, listedFacade, listedHouse, listedRowHouse } from './fabric/listed'; // Gull Britannia: (the lead) the listed houses as their entries describe them
 import { hipSkeleton, innerCorner } from './fabric/hipSkeleton'; // Gull Britannia: (roofs12)
@@ -318,6 +320,8 @@ export class DartScene {
   tidalBuilt: number[] = [];
   /** Gull Britannia: (hollows) the houses given a door on a ramp: their number, their middle and the steps up to the door (m). For the tests. */
   rampDoors: { num: number; e: number; n: number; steps: number }[] = [];
+  /** Gull Britannia: (walls12, H-8) the houses given a way in after the rest: the wall's edge and the bay (src/render/fabric/wayIn.ts). */
+  waysIn: { num: number; edge: number; k: number }[] = [];
   /** Gull Britannia: (passages) the Old Battery's inside, drawn only near (src/render/landmarks67/passages.ts). */
   batteryInside?: THREE.Object3D;
   /** The Kingswear light (src/render/kingswearLight.ts), and the daylight (0 night … 1 day) its light follows. */
@@ -1125,6 +1129,10 @@ export class DartScene {
     // one taken in it, so another reader of the walls' own would move their pieces (tests/fabric/housesSame.test.ts).
     const planKnown = new Map<number, number>();
     const planSurfaces: Surfaces = { surfaceAt: surfaces.surfaceAt, groundAt: (e, n) => Math.max(surfaces.groundAt(e, n), drawnNear(e, n, planKnown)) };
+    // Gull Britannia: (walls12) and again for what is asked after or beside the walls (heads over windows, a way in), for the same reason.
+    const wayKnown = new Map<number, number>();
+    const waySurfaces: Surfaces = { surfaceAt: surfaces.surfaceAt, groundAt: (e, n) => Math.max(surfaces.groundAt(e, n), drawnNear(e, n, wayKnown)) };
+    const wayHouses: { num: number; datum: number; eaves: number; idx: number; dry: boolean; walls: (WayInWall & { doors: number; at: { t: { gnd: number[]; face: number[] }; from: number; to: number }; near?: NearWall })[] }[] = [];
     const tideSurfaces = onRiverWall(surfaces); // Gull Britannia: (the lead, O-16) the ground a house at the tide believes
     // Gull Britannia: (the lead, O-44) the terrace rule reads the ground as the roads left it, not the houses' shelves.
     const streetSurfaces: Surfaces = { surfaceAt: surfaces.surfaceAt, groundAt: (e, n) => this.streetGroundAt(e, n) };
@@ -1412,6 +1420,34 @@ export class DartScene {
       const ownLines = !house && (listed?.storeys !== undefined || listed?.datum !== undefined || hSpec?.datum !== undefined);
       const ownStoreys = house ? undefined : (listed?.storeys ?? hSpec?.storeys);
       if (ownStoreys) storeyScale = STOREY_M / Math.max(2.3, (eaves - datum) / ownStoreys);
+      // Gull Britannia: (walls12) whether it is a shop by rule, asked here for the storeys; the rule is told below, at the shops.
+      const shopFront = !look && fit.main >= 0 && b.c !== 'garage' && (shop || (inShopStreets(ce0, cn0) && b.b < 7 && hash01(num, 41) < 0.5)) && !notAShop(b.n, num); // Gull Britannia: nor by street
+      // Gull Britannia: (walls12, H-4, D377) a house on no street of the table, with no line of its own and no shop, 4 m or more from floor
+      // to eaves and with one row of windows for want of 5 m: its storeys go down to 2.4 m where that makes the second row (or
+      // as many as the data counts). Its neighbours in the row are asked after it, so the rows stay in line. Drawing only.
+      if (this.input.era === '1967' && !look && !listed && !raised && !shopFront && winFlag > 0 && house?.datum === undefined && !SHED_CLASSES.has(b.c ?? '') && !tradeOf(bData.k ?? idx, house?.i)) {
+        // (H-8) Its ground floor first: on no street, or under its street's pavement, it is let up to the ground at its door.
+        const storey = STOREY_M / storeyScale;
+        const floors = house ? undefined : b.f;
+        const at = tidal ? datum : doorLevel(pts.flatMap((p, i) => {
+          const q = pts[(i + 1) % pts.length]!;
+          return party(i) || (fit.main >= 0 && !fit.faces[i]!.street) ? [] : [{ profile: faceProfile(waySurfaces, p, q), len: Math.hypot(q[0] - p[0], q[1] - p[1]), runLen: runs.len[i]!, from: runs.start[i]! }];
+        }), datum, eaves);
+        const own = { datum, storey };
+        // (A street of the table has given its houses their storeys: such a house is only let up, and keeps its rows.)
+        const ruled = !!streetOf.get(idx);
+        const tries = [at, datum].map((d) => ({ datum: d, storey: ruled ? storey : (lowStorey(eaves - d, storey, floors) ?? storey) }));
+        const most = Math.max(...tries.map((x) => rowsUnder(eaves - x.datum, x.storey)));
+        // Of the floors with the most rows, those that end up in line with what is built beside them; its own where none does.
+        const met = (x: typeof own) => {
+          const to = house?.datum === undefined ? rows.align(rowEdges, x.datum, x.storey, eaves) : x;
+          return rows.outOfLine(rowEdges, to.datum, to.storey, eaves);
+        };
+        const least = met(own);
+        const pick = tries.find((x) => rowsUnder(eaves - x.datum, x.storey) === most && met(x) <= least) ?? own;
+        datum = pick.datum;
+        storeyScale = STOREY_M / pick.storey;
+      }
       // Gull Britannia: (facades) a house whose front goes straight on from a neighbour's takes the neighbour's storey
       // lines, stepped by the ground between them (src/render/fabric/rows.ts): drawing only, no height changes.
       if (!look && house?.datum === undefined) {
@@ -1422,6 +1458,23 @@ export class DartScene {
         datum = aligned.datum;
         storeyScale = STOREY_M / aligned.storey;
         rows.add(rowEdges, datum, aligned.storey);
+      }
+      // Gull Britannia: (walls12, H-8) a house whose road runs a floor below the data's base has its ground floor there: the storey
+      // lines stay as they are and are counted from one lower, so that the door is on the road (Warfleet's 3595 and 3600).
+      if (this.input.era === '1967' && !look && !listed && !raised && !shopFront && !tidal && winFlag > 0 && fit.main >= 0 && !SHED_CLASSES.has(b.c ?? '')) {
+        const storey = STOREY_M / storeyScale;
+        const a = pts[fit.main]!;
+        const q = pts[(fit.main + 1) % pts.length]!;
+        const prof = faceProfile(waySurfaces, a, q);
+        const len = Math.hypot(q[0] - a[0], q[1] - a[1]);
+        const at = (d: number, steps: number) => doorBaysOn(prof, runs.start[fit.main]!, len, runs.len[fit.main]!, d, eaves).length > 0 || rampDoorBayOn(prof, runs.start[fit.main]!, len, runs.len[fit.main]!, d, eaves, steps) !== undefined;
+        if (!at(datum, STREET_STEPS_M)) {
+          // A floor down; a floor up, where the street runs over the data's base (the upper end of Kingswear's terrace over the
+          // yard); or a floor down and let up to the pavement by less than a metre, every line with it.
+          const let_ = doorLevel([{ profile: prof, len, runLen: runs.len[fit.main]!, from: runs.start[fit.main]! }], datum - storey, eaves);
+          const d = [datum - storey, datum + storey, let_].find((x) => eaves - x >= LOW_STOREY_LEAST && at(x, WAY_IN_STEPS_M));
+          if (d !== undefined && rowsUnder(eaves - d, storey) >= 2 && rows.outOfLine(rowEdges, d, storey, eaves) <= rows.outOfLine(rowEdges, datum, storey, eaves) && (d !== let_ || (house?.datum === undefined && !streetOf.get(idx)))) datum = d;
+        }
       }
       // Gull Britannia: (the lead, O-73) a house keeps the floors the data counts for it when its street has moved a
       // hand (streetFit.ts keepStoreys): storeys lower by 3 per cent at most. Not a listed house's, whose bays and
@@ -1453,7 +1506,7 @@ export class DartScene {
         // darkens a colour as a wall's paint is darkened; a roof's is not, so the roof's is lifted to match.
         const roofHex = new THREE.Color(...(roof.map((c) => Math.min(1, c / 0.72)) as [number, number, number])).getHex(THREE.SRGBColorSpace);
         const wallHex = listed?.front.wall ?? new THREE.Color(...((choice?.wall ?? [0.6, 0.6, 0.55]).map((c) => Math.min(1, c / 0.72)) as [number, number, number])).getHex(THREE.SRGBColorSpace);
-        for (const x of extras({ datum, storey: STOREY_M / storeyScale, eaves, top: b.t, wall: wallHex, roof: roofHex }, ccwRing, house?.i ?? part)) buildExtra(kit, x);
+        for (const x of extras({ datum, storey: STOREY_M / storeyScale, eaves, top: b.t, wall: wallHex, roof: roofHex, ground: (p0, p1) => faceProfile(waySurfaces, p0, p1) }, ccwRing, house?.i ?? part)) buildExtra(kit, x); // Gull Britannia: (walls12) and the ground its walls believe
         if (kit.pos.length > from) hung = Float32Array.from(kit.pos.slice(from));
       }
 
@@ -1463,7 +1516,6 @@ export class DartScene {
       // houses in as well and nine came out as shops (a greengrocer 23 m long, two booksellers) on the residential
       // streets above the Yacht Club; Kingswear's few shops of 1967 stood in the Square, and no source at hand says
       // which houses they were, so its fronts stay houses until one does (the Square's own fronts are landmarks).
-      const shopFront = !look && fit.main >= 0 && b.c !== 'garage' && (shop || (inShopStreets(ce0, cn0) && b.b < 7 && hash01(num, 41) < 0.5)) && !notAShop(b.n, num); // Gull Britannia: nor by street
       // Gull Britannia: (shopfronts) a landmark drawn with a shop floor of its own (the Butterwalk's) has goods in its
       // windows too, under its own fascia (no lettering); the Royal Castle's navy front is the hotel's bar (veiled).
       const lookShop = !!look && fit.main >= 0 && (style === WIN.shopfront || style === WIN.timberDark || style === WIN.timberLight);
@@ -1476,6 +1528,9 @@ export class DartScene {
         const brg = (Math.atan2(q[1] - pts[i]![1], -(q[0] - pts[i]![0])) * 180) / Math.PI;
         return to.some((d) => facesBearing(brg, d));
       };
+      // Gull Britannia: (walls12) an opened wall in one piece from end to end, as it was drawn blank (no vertex moves), and what it looks out over.
+      const openProfile = (p: [number, number][], over: number | undefined): [number, number][] => [[0, over ?? p[0]![1]], [1, over ?? p[p.length - 1]![1]]];
+      const edgeOver = (i: number) => Object.entries(OWN_WALLS[num]?.over ?? {}).find(([d]) => edgeFaces(i, [+d]))?.[1];
       const alsoFront = (i: number) => edgeFaces(i, listed?.also?.map((x) => x.faces));
       const ruleEdges = pts.flatMap((p, i) => (((fit.faces[i]?.street && !edgeFaces(i, listed?.back)) || alsoFront(i)) && !party(i) ? [{ a: p, b: pts[(i + 1) % pts.length]!, i }] : []));
       // Each shop's trade and front, stepped past its neighbours' (src/render/fabric/shops.ts).
@@ -1546,7 +1601,14 @@ export class DartScene {
           if ((backEdge < 0 || runs.len[i]! > runs.len[backEdge]!) && !cover.beside(idx, pts[i]!, pts[(i + 1) % pts.length]!, 1)) backEdge = i;
         }
       }
-      const emitWall = (p0: [number, number], p1: [number, number], top0: number, top1: number, windows: boolean, edge = -1) => {
+      // Gull Britannia: (walls12, H-3) the few buildings whose walls are given one by one (src/render/fabric/ownWalls.ts).
+      const ownWalls = this.input.era === '1967' && choice && !house && part === undefined ? OWN_WALLS[num] : undefined;
+      // Gull Britannia: (walls12, H-8) an ordinary house that may want a way in, when the last house is up.
+      const wayHouse = this.input.era === '1967' && choice && Math.floor(winFlag) === WIN.sash && !(shopOf && shopDoor) && Math.abs(area) / 2 >= WAY_IN_AREA && !SHED_CLASSES.has(b.c ?? '') && !doorDrawn(num, house?.i) ? { num, datum, eaves, idx, dry: !tidal, walls: [] as (typeof wayHouses)[number]['walls'] } : undefined;
+      if (wayHouse) wayHouses.push(wayHouse);
+      const emitWall = (p0: [number, number], p1: [number, number], top0: number, top1: number, windowed: boolean, edge = -1) => {
+        const opened = edge >= 0 && !!ownWalls?.open && edgeFaces(edge, ownWalls.open);
+        const windows = windowed || opened;
         const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
         if (len < 1e-6) return;
         if (cover.wallHidden(idx, p0, p1, Math.max(top0, top1), split)) return; // Gull Britannia: (facades) whole walls only
@@ -1572,17 +1634,18 @@ export class DartScene {
         const brg = (Math.atan2(nx, -nz) * 180) / Math.PI;
         const shown = windows ? listed?.also?.find((x) => facesBearing(brg, x.faces)) : undefined;
         const rear = !!listed?.back?.some((d) => facesBearing(brg, d));
+        const ownFront = edge >= 0 && !!ownWalls && edgeFaces(edge, ownWalls.fronts);
         // A shop's wall: on a street, or a front the entry names; never a wall it names as its back.
         const shopWall = record?.faces ? recordWall(edge) : (!!street && !rear) || !!shown; // (trades) or the record's walls
         // Each wall's finish: the front's on street faces (and on all walls of a building without one); an exposed
         // party wall or a gable end in the building's side finish (bare rubble, slate-hanging or its render).
-        const gable = !street && !shown && (!windows || gableEdges.has(edge));
+        const gable = !street && !shown && !ownFront && (!windows || gableEdges.has(edge));
         let colour = wall;
         let finish: number = FINISH.paint;
         let flags = 0;
         let wallStyle = winFlag;
         if (choice) {
-          const side = listed ? rear || (!shown && (gable || (!street && fit.main >= 0))) : gable || (!street && fit.main >= 0 && hash01(num, 50 + edge) < 0.35);
+          const side = ownFront || opened ? false : listed ? rear || (!shown && (gable || (!street && fit.main >= 0))) : gable || (!street && fit.main >= 0 && hash01(num, 50 + edge) < 0.35);
           colour = side ? choice.side.wall : choice.wall;
           finish = side ? choice.side.finish : choice.finish;
           if (shown?.finish !== undefined && listed) {
@@ -1590,22 +1653,24 @@ export class DartScene {
             colour = paintOf(listed.front.wall);
           }
           if (gable && choice.gable) ({ wall: colour, finish } = choice.gable); // Gull Britannia: (storeys) slate-hung by its street
+          if (ownFront && ownWalls?.finish !== undefined) finish = ownWalls.finish;
           // Gull Britannia: (storeys) the walls its entry hangs with slate.
           if (listed?.slate && !shown && (listed.slate === 'gables' ? gable : listed.slate.faces.some((d) => facesBearing(brg, d)))) {
             if (listed.slate !== 'gables' && listed.slate.above) finish = FINISH.slateAbove;
             else ({ wall: colour, finish } = { wall: SLATE_WALL, finish: FINISH.slate });
           }
           if (!street && !shown && finish === FINISH.stucco) finish = FINISH.paint;
-          flags = choice.flags & ~((street && !rear) || shown || fit.main < 0 ? 0 : dressings);
+          flags = (choice.flags & ~((street && !rear) || shown || ownFront || opened || fit.main < 0 ? 0 : dressings)) | (street || ownFront || opened ? (ownWalls?.flags ?? 0) : 0);
           if (gable) flags = (flags & ~dressings) | FLAG.gable;
           // Gull Britannia: (sides) a back with rows of windows is hung above its ground floor, and plastered below as such backs were:
           // hung from the eaves to the ground, the tall backs of a terrace on the hill read as a tower of slate.
-          if (finish === FINISH.slate && !listed && !gable && !street && winFlag > 0 && (eaves - datum) * storeyScale > 1.6 * STOREY_M) {
+          // (walls12, H-14, D379) And its gables and blank ends: hung slate starts at the first floor, on any wall nobody's entry speaks of.
+          if (finish === FINISH.slate && !listed && !street && winFlag > 0) {
             finish = FINISH.slateAbove;
             colour = choice.finish === FINISH.rubble || choice.finish === FINISH.brick || choice.finish === FINISH.slate ? paintOf(0xd9d3c6) : choice.wall;
           }
           if (side) flags &= ~(FLAG.slateTop | FLAG.limed); // Gull Britannia: (storeys) the front's hung slate, not its sides'
-          if (street) flags |= FLAG.street;
+          if (street || ownFront) flags |= FLAG.street;
           if ((shopFront || record?.faces) && shopWall && winFlag > 0) wallStyle = WIN.shopfront + (winFlag % 1);
           // Gull Britannia: (the lead, O-11) a listed front with its framing shown: dark timbers over the shop (the
           // style draws a shop's floor, so only a shop by rule takes it).
@@ -1628,7 +1693,7 @@ export class DartScene {
         // pieces between the profile's points, so no window is drawn that the ground would cut and doors stand on it.
         // Gull Britannia: (the lead, O-16) a tidal building's walls believe the river wall's top at the river, windows or
         // none, and are rubble under it; a door stands on the real ground only (none opens over the water).
-        const profile: [number, number][] = windows || tidal ? faceProfile(believed, p0, p1) : [[0, foot], [1, foot]];
+        const profile: [number, number][] = opened ? openProfile(faceProfile(believed, p0, p1), edgeOver(edge)) : windows || tidal ? faceProfile(believed, p0, p1) : [[0, foot], [1, foot]];
         if (tidal) flags |= FLAG.riverWall;
         // Front doors (src/render/fabric/streetFit.ts doorBays): where the ground lets one stand, about every other
         // bay on a street face and one in seven elsewhere, and always one on the main street front. A bit per bay
@@ -1639,6 +1704,8 @@ export class DartScene {
           const ok = doorBaysOn(tidal ? faceProfile(surfaces, p0, p1) : profile, runStart, len, runLen, datum, eaves, street ? -0.05 : 0.05); // Gull Britannia: (platforms) a step off a street
           const odds = street ? 0.45 : 0.14;
           let chosen = ok.filter((k) => hash01(num * 131 + edge, k) < odds);
+          if (ownWalls?.doors && chosen.length > ownWalls.doors) chosen = ownWalls.doors > 1 ? [chosen[0]!, chosen[chosen.length - 1]!] : [chosen[0]!]; // Gull Britannia: (walls12)
+          if (!chosen.length && ownFront && ok.length) chosen = [ok[ok.length >> 1]!];
           if (!chosen.length && edge === fit.main && ok.length) chosen = [ok[Math.floor(hash01(num, edge) * ok.length)]!];
           // Gull Britannia: (hollows) the door on a ramp, on the piece of the wall its middle stands on.
           if (rampDoor && edge === rampDoor.edge) {
@@ -1656,6 +1723,7 @@ export class DartScene {
           }
           // Gull Britannia: (houses) and one at the back, where the rule above gave it none.
           if (!chosen.length && edge === backEdge && !gable && ok.length) chosen = [ok[Math.floor(hash01(num, 52) * ok.length)]!];
+          if (this.input.era === '1967' && KIT_DOOR[num] !== undefined && edge >= 0 && edgeFaces(edge, [KIT_DOOR[num]!])) chosen = []; // Gull Britannia: (walls12) an inn's front has the inn's door
           for (const k of chosen) if (k < 23) doors += 2 ** k;
         }
         const zTop = Math.max(0.5, eaves - datum) * storeyScale;
@@ -1680,7 +1748,7 @@ export class DartScene {
               key: num * 131 + edge,
               runLen,
               zTop,
-              street: !!street || !!shown,
+              street: !!street || !!shown || ownFront,
               gable,
               close: cover.beside(idx, q0, q1, 1),
               rise: (gableRise.get(edge) ?? 0) * storeyScale,
@@ -1691,6 +1759,7 @@ export class DartScene {
             plans.set(edge, plan);
           }
         }
+        const nearFrom = this.nearWalls.length;
         // Gull Britannia: (houses2) told to the small real things: an ordinary house's wall that is not another's roof's.
         if (choice && windows && edge >= 0 && winFlag > 0 && !below) {
           this.nearWalls.push({
@@ -1729,6 +1798,9 @@ export class DartScene {
             T.gnd.push(g, slope, doors);
             T.face.push(finish, flags, runLen, tradeHere || plan); // Gull Britannia: (facades) the run's length
           }
+        }
+        if (wayHouse && windows && edge >= 0 && !below && T.wall.length / 4 > wallFrom) { // Gull Britannia: (walls12)
+          wayHouse.walls.push({ edge, street: (flags & FLAG.street) !== 0, gable, p0: [p0[0], p0[1]], p1: [p1[0], p1[1]], from: runStart, runLen, doors: tradeHere ? 1 : doors, at: { t: T, from: wallFrom, to: T.wall.length / 4 }, near: this.nearWalls[nearFrom], hung });
         }
         if (blank && T.wall.length / 4 > wallFrom) {
           const id = `${job}:${runs.run[edge]}`;
@@ -2027,6 +2099,36 @@ export class DartScene {
       }
       flatTop(pts, () => b.t);
     });
+    // Gull Britannia: (walls12, H-8) and a house the rule left with no door, or with none on its street, is given one where the ground
+    // allows (src/render/fabric/wayIn.ts). Attributes only: no vertex moves.
+    this.waysIn = [];
+    const onRails = nearRails((f.railway?.lines ?? []).filter((l) => !l.tunnel).map((l) => l.line), 2.5);
+    const isWay = (e: number, n: number) => roadNet?.surfaceAt(e, n) !== undefined;
+    for (const h of wayHouses) {
+      const got = wayIn(h.num, h.walls, { any: h.walls.some((w) => w.doors > 0), onStreet: h.walls.some((w) => w.street && w.doors > 0) }, h.datum, h.eaves, {
+        profile: (a, q) => faceProfile(h.dry ? waySurfaces : surfaces, a, q),
+        groundAt: (h.dry ? waySurfaces : surfaces).groundAt,
+        beside: (a, q, m) => cover.beside(h.idx, a, q, m),
+        barred: (e, n) => onRails(e, n) || (!isWay(e, n) && surfaces.groundAt(e, n) < TIDE_ODN && atRiver(surfaces.groundAt, e, n)),
+        way: isWay,
+      });
+      if (!got) continue;
+      for (const w of h.walls) {
+        const uc = (got.k + 0.5) * baysFor(w.runLen).w - w.from;
+        if (w.edge !== got.edge || uc + 0.62 <= 0 || uc - 0.62 >= Math.hypot(w.p1[0] - w.p0[0], w.p1[1] - w.p0[1])) continue;
+        const { t, from, to } = w.at;
+        for (let i = from; i < to; i++) {
+          t.gnd[i * 3 + 2] = t.gnd[i * 3 + 2]! + 2 ** got.k;
+          // The stairs' lights do not stand over it, and off a street it is a front door all the same (wallPlan.ts).
+          if (t.face[i * 4 + 3]! < 0) t.face[i * 4 + 3] = -1 - doorPlan(-t.face[i * 4 + 3]! - 1, got.k, w.gable);
+        }
+        if (w.near) {
+          w.near.doors += 2 ** got.k;
+          if (w.near.plan?.landing === got.k) w.near.plan = { ...w.near.plan, landing: -1 };
+        }
+      }
+      this.waysIn.push({ num: h.num, edge: got.edge, k: got.k });
+    }
     // Gull Britannia: (sides) every house is up: the blank side walls get the few openings an ordinary one has, where they stand
     // clear of the roofs beside them (src/render/fabric/sideWalls.ts). Attributes only: no vertex moves.
     this.sideWalls = [...blanks.values()];

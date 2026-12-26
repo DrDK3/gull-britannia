@@ -11,6 +11,8 @@
  * wings, on a field of sky blue in a gilt frame, in flat colours like a painted board. No brewery, no mark: the inn's
  * name is on the wall board alone.
  */
+import { baysFor } from '../fabric/bays';
+import { pubFront } from './innFronts';
 import * as THREE from 'three';
 import { insideRing, type Kit } from '../landmarks';
 import { Front, ccw } from './front';
@@ -52,7 +54,7 @@ function innFront(ring: readonly (readonly [number, number])[], faceDeg: number)
  * buildInnBoards); the sign's bracket comes out of the wall 1.2 m from the front's west end, its board's foot 0.2 m
  * under the name board's (at the first floor), and the notice is at eye height 1.6 m from the east end.
  */
-export function buildGeorge(kit: Kit, buildings: readonly { r: readonly (readonly [number, number])[]; b: number }[], signs: Placed[], ground: (e: number, n: number) => number, boardY?: number): boolean {
+export function buildGeorge(kit: Kit, buildings: readonly { r: readonly (readonly [number, number])[]; b: number }[], signs: Placed[], ground: (e: number, n: number) => number, boardY?: number, linesOf?: (b: { r: readonly (readonly [number, number])[]; b: number }) => { datum: number; storey: number } | undefined): boolean {
   const site = buildings.find((b) => insideRing(b.r, GEORGE.at[0], GEORGE.at[1]));
   if (!site) return false;
   const F = innFront(ccw(site.r), GEORGE.face);
@@ -98,6 +100,8 @@ export function buildGeorge(kit: Kit, buildings: readonly { r: readonly (readonl
   P(0.25, 0.07, 0.025, 0.11, RED, 0, 4);
   P(0.25, 0.08, 0.09, 0.025, RED, 0, 4);
   P(0.08, 0.04, 0.46, 0.02, 0x6b4a2a, -0.42, 3);
+  // Gull Britannia: (walls12, H-10) its front: the wide door, the light over it and the two broad windows (./innFronts.ts).
+  pubFront(kit, F, { paint: 0x2e2018, bay: Math.max(0, baysFor(L).n - 3), lines: linesOf?.(site), board: boardY ?? site.b + 2.95, ground });
   // The garrison's notice beside the door, at eye height.
   const un = Math.max(1.0, L - 1.6);
   const gN = ground(...F.en(un, 0.5));

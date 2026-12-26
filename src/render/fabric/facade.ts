@@ -787,7 +787,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
               // front door; a back door is planks with nothing over it.
               float dx = (fu - 0.5) * bw;
               float dh = shopFloor ? 0.36 : 0.42;
-              bool front = hasBit(flags, ${FLAG.street.toFixed(1)}) || !isPlanned;
+              bool front = hasBit(flags, ${FLAG.street.toFixed(1)}) || !isPlanned || plFront; // Gull Britannia: (walls12) plFront: its only door, off the street
               float headH = shopFloor ? doorH + 0.05 : front ? doorH + 0.44 : doorH + 0.09;
               float hole2 = aaBox(dx, -dh - 0.09, dh + 0.09, wx) * aaBox(storeyY, 0.0, headH, wy);
               vec2 dG = vec2(dx, storeyY);
@@ -817,7 +817,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
               sillDark *= gone;
               sillLit *= gone;
               // A flat hood on some front doors: its board, its underside and the shade it throws.
-              if (isPlanned && front && !shopFloor && fract(seed * 0.47 + bay * 0.31) < ${NEAR.hoodShare.toFixed(3)}) {
+              if (isPlanned && front && !plFront && !shopFloor && fract(seed * 0.47 + bay * 0.31) < ${NEAR.hoodShare.toFixed(3)}) {
                 float hb = headH + 0.06;
                 vec2 hq = vec2(dx, storeyY);
 #ifndef FAB_LOW
