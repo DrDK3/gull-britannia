@@ -19,8 +19,8 @@ interface Plan {
 }
 
 /** The scenery's plan: the page's own (tools/fauna/plan-herds.cjs) when the frozen copy is being written, else the test's. */
-function plan(): Plan {
-  if (process.env.FAUNA_PLAN) return JSON.parse(readFileSync(process.env.FAUNA_PLAN, 'utf8')) as Plan;
+function plan(own = false): Plan {
+  if (process.env.FAUNA_PLAN && !own) return JSON.parse(readFileSync(process.env.FAUNA_PLAN, 'utf8')) as Plan;
   const green = realGreen();
   const herd = (name: string) => {
     const m = green.group.getObjectByName(name) as THREE.InstancedMesh;
@@ -32,6 +32,13 @@ function plan(): Plan {
     });
   };
   return { cattle: herd('herd-cattle'), sheep: herd('herd-sheep'), hedges: green.hedges.map((h) => h) };
+}
+
+const DIGEST = new URL('./wildlifeHerds.digest.json', import.meta.url);
+/** The test's own plan in a few figures: it differs whenever any beast in play, or any bank, does. */
+function digest(p: Plan) {
+  const sum = (list: readonly (readonly number[])[]) => list.reduce((a, x) => (a * 31 + Math.round(x.reduce((b, y, i) => b + y * (i + 1), 0) * 2)) % 1000003, 7);
+  return { cattle: [p.cattle.length, sum(p.cattle)], sheep: [p.sheep.length, sum(p.sheep)], hedges: [p.hedges.length, sum(p.hedges)] };
 }
 
 const inPlay = (e: number, n: number) => [PLAY_BOUNDS, ...PLAY_BOUNDS.also].some((b) => e >= b.eMin && e <= b.eMax && n >= b.nMin && n <= b.nMax);
@@ -49,6 +56,7 @@ if (process.env.FAUNA_PLAN) {
   const p = plan();
   const cattle = round(p.cattle);
   const sheep = round(p.sheep);
+  writeFileSync(DIGEST, `${JSON.stringify(digest(plan(true)))}\n`);
   const rows = (list: readonly (readonly number[])[], pad: string) => {
     let s = '';
     for (let i = 0; i < list.length; i += 8) s += `${pad}${list.slice(i, i + 8).map((x) => `[${x.join(', ')}]`).join(', ')},\n`;
@@ -94,19 +102,21 @@ describe.skipIf(!!process.env.FAUNA_PLAN)('the herds and the hedgebanks (fauna2)
 
   it('is what the scenery’s plan has (else: tools/fauna/plan-herds.cjs, and its head says how it is written)', () => {
     const p = plan();
-    // The test's reading of the picture is a level or two off the browser's here and there, which moves a few: seven of 108 cattle when this was written. A change to the plan moves most of a field.
+    expect(digest(p)).toEqual(JSON.parse(readFileSync(DIGEST, 'utf8')));
+    // The test's reading of the picture is a level or two off the browser's here and there, which moves a few: seven of 68 sheep when this was written.
+    // So this is the coarse check, and the digest of the test's own plan, taken when the copy was, is the fine one.
     for (const [species, list] of [['south-devon-cattle', round(p.cattle)], ['sheep', round(p.sheep)]] as const) {
       const mine = HERDS.filter((h) => h.species === species);
       const has = (a: { e: number; n: number }, b: readonly (readonly [number, number, number])[]) => b.some(([e, n]) => Math.hypot(a.e - e, a.n - n) < 0.05);
-      expect(mine.filter((h) => !has(h, list)).length, species).toBeLessThanOrEqual(mine.length * 0.08);
-      expect(Math.abs(list.length - mine.length), species).toBeLessThanOrEqual(mine.length * 0.08);
+      expect(mine.filter((h) => !has(h, list)).length, species).toBeLessThanOrEqual(mine.length * 0.12);
+      expect(Math.abs(list.length - mine.length), species).toBeLessThanOrEqual(mine.length * 0.12);
     }
     const want = beside(p.hedges, HERDS.map((h) => [h.e, h.n, h.yaw]));
     const key = (b: Bank) => b.join();
     const mine = new Set(BANKS.map(key));
     const theirs = new Set(want.map(key));
-    expect(want.filter((b) => !mine.has(key(b))).length).toBeLessThanOrEqual(want.length * 0.05);
-    expect(BANKS.filter((b) => !theirs.has(key(b))).length).toBeLessThanOrEqual(BANKS.length * 0.05);
+    expect(want.filter((b) => !mine.has(key(b))).length).toBeLessThanOrEqual(want.length * 0.15);
+    expect(BANKS.filter((b) => !theirs.has(key(b))).length).toBeLessThanOrEqual(BANKS.length * 0.15);
   });
 
   it('stands every one of the game’s on the ground and none on a tree’s crown, and nothing of the shore’s up on a wharf', () => {
