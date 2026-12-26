@@ -115,14 +115,16 @@ export interface Nearest {
 export function nearest(r: Records, o: Opened, day: number): Nearest[] {
   const out: Nearest[] = [];
   const open = today(r.orders, day).find((x) => !isDone(r.orders, day, x.key));
-  if (open) out.push({ what: open.kind.title(open.param), days: open.kind.weight * DAYS.order });
+  // (An order that closes a file for the first time earns the file's days as well, and is not said twice.)
+  const both = open?.kind.id === 'next';
+  if (open) out.push({ what: open.kind.title(open.param), days: open.kind.weight * DAYS.order + (both ? DAYS.file : 0) });
   const w = weeklyFor(weekOf(day));
   const got = weekGot(r.orders, day);
   if (r.orders.days[day] && got < w.need) out.push({ what: `The week’s standing order: ${w.title.toLowerCase()} (${got} of ${w.need})`, days: DAYS.week });
   const file = o.files.find((f) => !r.done.includes(f));
   const poor = o.files.find((f) => r.done.includes(f) && !gradeReaches(r.best[f]?.grade ?? 'D', 'A'));
-  if (file) out.push({ what: `Close File ${file.slice(1)}`, days: DAYS.file });
-  else if (poor) out.push({ what: `Close File ${poor.slice(1)} at an A`, days: DAYS.grade['A']! - (DAYS.grade[r.best[poor]?.grade ?? ''] ?? 0) });
+  if (file && !both) out.push({ what: `Close File ${file.slice(1)}`, days: DAYS.file });
+  else if (!file && poor) out.push({ what: `Close File ${poor.slice(1)} at an A`, days: DAYS.grade['A']! - (DAYS.grade[r.best[poor]?.grade ?? ''] ?? 0) });
   const st = STATIONS.find((s) => !s.indoor && !r.survey.fixed.includes(s.id));
   if (st) out.push({ what: `Fix a survey station: ${st.name.replace(/^The /, 'the ')}`, days: DAYS.station });
   const sp = SPECIES.find((s) => s.rarity === 'common' && !r.book.seen[s.id]);

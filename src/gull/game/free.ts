@@ -219,8 +219,7 @@ export class FreeFlight extends Mission {
     for (const o of w.orders) {
       const x = this.objective(`order:${o.key}`);
       if (!x) continue;
-      const p = w.progress(o);
-      x.text = p ? `${o.kind.title(o.param)} (${p})` : o.kind.title(o.param);
+      x.text = w.line(o, w.isDone(o.key) ? undefined : w.roundNext(o, (id) => this.spots.get(id)));
       x.state = w.isDone(o.key) ? 'done' : this.ordersPin || (o.kind.id === 'delivery' && this.beak === this.paper) ? 'active' : 'hidden';
       x.target = o.kind.id === 'delivery' ? () => this.aimOf(o) : undefined;
     }

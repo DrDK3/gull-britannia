@@ -8,7 +8,8 @@ import { flyOrder } from './ordersPilot';
 
 const KEYS = {
   steady: ['round:bandstand', 'delivery:bandstand', 'sighting:mute-swan', 'low:any', 'towers:any', 'tank:any', 'jets:any', 'helis:any', 'chalk:any'],
-  natural: ['round:custom-house', 'delivery:royal-dart', 'sighting:cormorant', 'low:any', 'towers:any', 'tank:any', 'jets:any', 'helis:any', 'chalk:any'],
+  // Every wingbeat the player's: the four that are flying more than waiting (all nine were flown once: reports/agents/orders.md).
+  natural: ['round:custom-house', 'delivery:royal-dart', 'low:any', 'towers:any'],
 };
 
 describe('an order of every kind, flown', () => {

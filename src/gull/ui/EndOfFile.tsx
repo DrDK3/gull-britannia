@@ -345,6 +345,8 @@ export function Form7G({ st, record, onClose }: { st: GameState; record?: FileRe
       body={
         <>
           <div className="gb-stamp">{PERSONNEL_FILE.form}</div>
+          {/* (orders, O-117) The service record comes first; on a stranger's form, whose record is empty, last. */}
+          {st.saved.done.length > 0 && <ServiceRecord st={st} />}
           <dl className="gb-form-particulars">
             {PERSONNEL_FILE.lines.map((l) => {
               const at = l.indexOf(': ');
@@ -362,7 +364,7 @@ export function Form7G({ st, record, onClose }: { st: GameState; record?: FileRe
               {st.survey.fixed.length >= STATIONS.length && <span className="gb-stamp">Surveyor</span>} Form 27G, survey of the occupied town: {st.survey.fixed.length} of {STATIONS.length} stations fixed. Grade: {rankFor(st.survey.fixed.length)}.
             </p>
           )}
-          <ServiceRecord st={st} />
+          {!st.saved.done.length && <ServiceRecord st={st} />}
           {!played.length && <p className="gb-fine">No operations on file. The Committee awaits developments.</p>}
           {played.map((id) => {
             const s = STORY[id];

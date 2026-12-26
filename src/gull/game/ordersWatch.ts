@@ -9,7 +9,7 @@ import { Mode } from './gull';
 import { HELI_STATIONS } from './helicopters';
 import { rideKind } from './medals';
 import type { Mission, Results } from './mission';
-import { emptyOrderTally, LOW_FROM_N, LOW_M, LOW_TO_N, orderOf, roundOf, TOWERS, WATCH, weeklyFor, weekOf, type Credit, type Order, type OrderTally } from './orders';
+import { emptyOrderTally, LOW_FROM_N, LOW_M, LOW_TO_N, orderOf, roundOf, stationName, TOWERS, WATCH, weeklyFor, weekOf, type Credit, type Order, type OrderTally } from './orders';
 import { beat } from './story';
 import { HOLD, STATIONS, type Point, type Survey } from './survey';
 import { HAUNTS } from './wildlifePlan';
@@ -102,6 +102,26 @@ export class OrdersWatch {
   /** The time left on the way between the towers (s), while it runs. */
   get timeLeft(): number | undefined {
     return this.clock;
+  }
+
+  /** An order's line on the bill in flight: a round names the station the marker is on (`at`), and each how far on it is. */
+  line(o: Order, at?: string): string {
+    const p = this.progress(o);
+    const title = o.kind.id === 'round' && at ? `Walk the round: ${stationName(at).replace(/^The /, 'the ')}` : o.kind.title(o.param);
+    return p ? `${title} (${p})` : title;
+  }
+
+  /** The station of a round the marker is on: the nearest not yet stood on. */
+  roundNext(o: Order, spot: (id: string) => Point | undefined): string | undefined {
+    if (o.kind.id !== 'round') return undefined;
+    const g = this.m.gull.pos;
+    const far = (id: string) => {
+      const p = spot(id);
+      return p ? Math.hypot(p.e - g.e, p.n - g.n) : Infinity;
+    };
+    return roundOf(o.param)
+      .filter((s) => !this.tally.stood.includes(s))
+      .reduce<string | undefined>((b, s) => (b === undefined || far(s) < far(b) ? s : b), undefined);
   }
 
   /** How far on an order is, as the plate says it. */

@@ -3666,7 +3666,7 @@ html:has(.gb-touch) {
     top: 16px;
     right: 16px;
     width: 340px;
-    max-width: calc(100vw - 3vw - clamp(300px, 40vw, 540px) - 32px);
+    max-width: calc(97vw - clamp(300px, 40vw, 540px) - 40px);
     max-height: calc(100vh - 32px);
     overflow-y: auto;
     margin: 0;
@@ -3675,14 +3675,14 @@ html:has(.gb-touch) {
 
 @media (min-width: 900px) and (max-height: 600px) {
   .gb-title .gb-orders-paper {
-    max-width: calc(97vw - clamp(300px, 68vw, 720px) - 28px);
+    max-width: calc(97vw - clamp(300px, 68vw, 720px) - 36px);
     right: 14px;
   }
 }
 
 @media (min-width: 900px) and (min-height: 601px) and (max-height: 800px) {
   .gb-title .gb-orders-paper {
-    max-width: calc(97vw - clamp(300px, 72vw, 940px) - 28px);
+    max-width: calc(97vw - clamp(300px, 72vw, 940px) - 36px);
     right: 14px;
   }
 }
@@ -3754,10 +3754,39 @@ html:has(.gb-touch) {
   }
 }
 
+/* A phone on its side: the whole paper, its buttons included, in 375 lines. */
+@media (max-height: 420px) and (min-width: 640px) {
+  .gb-title .gb-orders-paper {
+    top: 8px;
+    max-height: calc(100vh - 16px);
+    padding: 8px 12px;
+  }
+
+  .gb-card .gb-orders-paper h2 {
+    margin: 5px 0 2px;
+  }
+
+  .gb-orders-paper .gb-paper-orders li {
+    padding: 3px 0;
+  }
+
+  .gb-card .gb-orders-paper p {
+    margin-top: 5px;
+  }
+
+  .gb-orders-paper .gb-paper-buttons {
+    margin-top: 6px;
+  }
+}
+
+.gb-card p.gb-orders-to-come {
+  margin: 6px 0 0;
+}
+
 /* The stamp: worn at one edge, as ink is. */
 .gb-order-stamped {
   display: inline-block;
-  margin-left: 8px;
+  margin-left: 2px;
   padding: 0 6px;
   border: 2px solid var(--stamp);
   border-radius: 2px;
@@ -3936,4 +3965,18 @@ html:has(.gb-touch) {
 .gb-reduced .gb-order-slip .gb-order-stamped {
   animation: none;
   transform: rotate(-5deg);
+}
+
+/* Free flight's notebook with orders in it has seven pages: still one row at 960×540. */
+.gb-pause .gb-tabs:not(.gb-settings-tabs):has(> :nth-child(7)) > button {
+  padding-left: 5px;
+  padding-right: 5px;
+  font-size: 0.875rem;
+}
+
+/* The survey's plate with its count alone (the marker is on an order): no rule under it. */
+.gb-survey .gb-orders-title:only-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
 }

@@ -31,7 +31,7 @@ function OrderList({ st, how }: { st: GameState; how?: boolean }) {
             </span>
             <span className="gb-paper-line">
               <span className="gb-sr">{done ? 'Done: ' : 'To do: '}</span>
-              <b>{o.kind.title(o.param)}</b>
+              <b>{o.kind.title(o.param)}</b>{' '}
               {done ? <Stamped>Done</Stamped> : <span className={`gb-paper-how ${how ? '' : 'gb-paper-how-title'}`}>{o.kind.how(o.param)}</span>}
             </span>
           </li>
@@ -66,7 +66,7 @@ export function OrdersToCome({ st }: { st: GameState }) {
   if (ordersOpen(st.saved)) return null;
   return (
     <p className="gb-fine gb-orders-to-come" data-orders-to-come>
-      Orders of the day are issued to operatives who have closed File 1.
+      Orders of the day follow File 1.
     </p>
   );
 }
@@ -90,7 +90,7 @@ export function OrdersPaper({ game, st, onRecord, back }: { game: GullGame; st: 
       <Rung st={st} />
       <div className="gb-paper-buttons">
         {flown && (
-          <button onClick={() => game.startOperation('free')} data-fly-orders>
+          <button onClick={() => game.startOperation('free', st.weather ?? 'breeze')} data-fly-orders>
             Fly them now
           </button>
         )}

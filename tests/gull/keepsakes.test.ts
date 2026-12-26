@@ -37,4 +37,27 @@ describe('the nest’s keepsakes', () => {
     expect(all.children.length).toBeLessThanOrEqual(3);
     expect(tris(all)).toBeLessThan(20000);
   });
+  it('no two lie on each other, and none hangs over the lid’s edge', () => {
+    // What a thing covers of the lid, in squares of 4 mm, from its own triangles' corners and middles.
+    const bare = tris(buildKeepsakes([], shop));
+    const cover = new Map<string, string>();
+    for (const k of KEEPSAKES) {
+      const g = buildKeepsakes([k.id], shop);
+      expect(tris(g), k.id).toBeGreaterThan(bare);
+      g.traverse((o) => {
+        const p = ((o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined)?.getAttribute('position');
+        if (!p) return;
+        for (let i = 0; i + 2 < p.count; i++) {
+          if (p.getY(i) < 0.0475) continue;
+          const [x, z] = [p.getX(i), p.getZ(i)];
+          expect(Math.abs(x), k.id).toBeLessThan(0.575);
+          expect(Math.abs(z), k.id).toBeLessThan(0.225);
+          const c = `${Math.round(x / 0.008)},${Math.round(z / 0.008)}`;
+          const was = cover.get(c);
+          if (was) expect(`${was} and ${k.id} at ${x.toFixed(3)}, ${z.toFixed(3)}`).toBe(`${k.id} and ${k.id} at ${x.toFixed(3)}, ${z.toFixed(3)}`);
+          cover.set(c, k.id);
+        }
+      });
+    }
+  });
 });

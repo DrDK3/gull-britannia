@@ -166,10 +166,24 @@ const DRAW: Readonly<Record<string, (k: Tray) => void>> = {
 /** The kinds this file draws, for the test that holds it to the ladder. */
 export const DRAWN_KEEPSAKES: readonly string[] = Object.keys(DRAW);
 
-/** How much over its own size a thing is drawn, and its places on the lid: two rows, filled from the middle out. */
+/** How much over its own size a thing is drawn. */
 const UP = 1.9;
-const COLS = [0, -1, 1, -2, 2, -3, 3];
-const place = (i: number): [number, number] => [COLS[Math.floor(i / 2) % 7]! * 0.155, i % 2 ? -0.1 : 0.095];
+/** Each thing's own place on the lid (m from its middle) and turn: it is put there the day it comes, and stays. */
+const PLACE: Readonly<Record<string, readonly [x: number, z: number, turn: number]>> = {
+  ticket: [0.02, 0.12, 0.1],
+  button: [-0.13, 0.1, 0],
+  cork: [0.16, 0.0, 0.4],
+  marble: [-0.24, 0.16, 0],
+  pencil: [0.29, 0.15, -0.35],
+  teaspoon: [-0.4, -0.12, 0.2],
+  pawn: [0.02, -0.02, 0],
+  key: [0.33, -0.12, -0.45],
+  whistle: [-0.41, 0.12, 0.3],
+  medal: [-0.13, -0.1, 0.1],
+  inkwell: [0.12, -0.13, 0.2],
+  eggcup: [0.48, 0.0, 0],
+  watch: [-0.29, 0.03, 0.3],
+};
 
 /** The box's lid: five weathered boards on two battens, the port's stencil on it, nail heads. */
 function lid(k: Tray): void {
@@ -193,14 +207,12 @@ export function buildKeepsakes(ids: readonly string[], shop: PropShop): THREE.Gr
   g.name = 'keepsakes';
   const k = new Tray();
   lid(k);
-  let i = 0;
   for (const id of ids) {
     const draw = DRAW[id];
-    if (!draw) continue;
-    const [x, z] = place(i);
-    k.at = M4(x, 0.045, z, 0, (speck(i, 11) - 0.5) * 0.5, 0).multiply(new THREE.Matrix4().makeScale(UP, UP, UP));
+    const at = PLACE[id];
+    if (!draw || !at) continue;
+    k.at = M4(at[0], 0.045, at[1], 0, at[2], 0).multiply(new THREE.Matrix4().makeScale(UP, UP, UP));
     draw(k);
-    i++;
   }
   for (const [m, material, name] of [[k.matt, shop.material, 'keepsakes-matt'], [k.metal, METAL, 'keepsakes-metal'], [k.glaze, GLAZE, 'keepsakes-glaze']] as const) {
     if (!m.vertices) continue;

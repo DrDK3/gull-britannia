@@ -27,6 +27,7 @@ const HEAVY = {
   'tests/gull/strangerFinds8.test.ts': 347,
   'tests/gull/strangerFinishes7b.test.ts': 343,
   'tests/gull/strangerFinishes7a.test.ts': 326,
+  'tests/gull/ordersPilot.test.ts': 300, // an estimate, from thirteen flights on a busy machine
   'tests/gull/openings.test.ts': 279,
   'tests/gull/firststarts1.test.ts': 266,
   'tests/gull/tankStarts.test.ts': 244,

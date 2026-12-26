@@ -52,8 +52,13 @@ function land(f: Flown, at: V3, tries = 6): boolean {
   const perch = perchAt(f.m, at);
   for (let k = 0; k < tries; k++) {
     if (f.p.g.mode === Mode.Ground && Math.hypot(f.p.g.pos.e - at.e, f.p.g.pos.n - at.n) < 2 && Math.abs(f.p.g.pos.h - at.h) < 1.5) return true;
-    if (f.p.g.mode !== Mode.Air) f.p.takeOff();
-    if (f.p.landOn(perch, 180)) return true;
+    if (f.p.g.mode !== Mode.Air) {
+      f.p.takeOff();
+      // A place just beside this one, or one it has just missed: out over open ground and round again, as anyone does.
+      const d = Math.hypot(at.e - f.p.g.pos.e, at.n - f.p.g.pos.n);
+      if (d < 40) f.p.flyTo(v3(at.e + 45 * (k % 2 ? -0.5 : 1), at.n + 45 * (k % 2 ? 1 : -0.4), at.h + 14), 12, 25);
+    }
+    if (f.p.landOn(perch, 60)) return true;
   }
   return false;
 }
