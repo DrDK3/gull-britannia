@@ -104,7 +104,7 @@ quiet radio, never in lessons, over a story's turn or to a hunted gull, and drop
   operative was looking at the garrison."
 - The medal: The Field Glasses (Pencil, Ink, Indelible Ink): "For looking at things that were not the garrison, in the Section’s
   time, and writing them down." Hint: "Fill the field book by looking. 10 kinds of creature for the first class."
-- Title and tab: "Field book".
+- The title’s button: "Field book"; the pause sheet’s page: "Book".
 
 The species' names, notes and haunts are `fauna`'s.
 
@@ -143,3 +143,17 @@ The species' names, notes and haunts are `fauna`'s.
   under `gull-britannia.fieldbook.v1`, read leniently and only ever added to: never rename a species' id. A sighting's plate
   (`stepSightings`, `src/gull/app/game.ts`) waits for whatever an award waits for, and for the award. The `book` browser suite
   covers it.
+
+## Pictures
+
+`docs/screenshots/badges/`, each at 1280×720 (`-720`) and 960×540 (`-540`): the title; every page of the book empty (`empty-*`) and
+part filled (`filled-*`, a staged book: its lists are shown as completed so that their badges can be seen, whatever their
+counts say); `badges-all.jpg`, every badge at its shown size; the plate in play (`play-grey-heron`, `play-kingfisher`, staged over
+the river: the birds are not in the picture); the pause sheet; the end sheet's line. Nothing of this is in the scene, so
+Balanced, Smooth, Ultra and night were not compared.
+
+## Checks
+
+Type check, lint and build clean. Unit files, each run alone, all passing: `fieldbook` 18, `fieldbookAdded` 1, `medals` 17, `text` 6,
+`story` 16, `padMenu` 24, `wildlife` 16, `openings` 10, `turns` 7, `m1pilot` 6, `m3pilot` 9, `m6pilot` 6, `firststarts1` 1, `firststarts2` 2. The browser
+suites run on CI on the branch's last commit; `book` is new.

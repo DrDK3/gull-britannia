@@ -3630,3 +3630,15 @@ html:has(.gb-touch) {
   padding: 3px;
   background: var(--paper-light);
 }
+
+/* The pause sheet's notebook has six pages: its tabs a little narrower, so that they keep to one row of one line. */
+.gb-pause .gb-tabs {
+  flex-wrap: wrap;
+}
+
+.gb-pause .gb-tabs > button {
+  flex: 1 1 auto;
+  padding-left: 8px;
+  padding-right: 8px;
+  white-space: nowrap;
+}

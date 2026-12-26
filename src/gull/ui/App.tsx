@@ -517,7 +517,7 @@ const PAUSE_TABS: [PauseTab, string][] = [
   ['controls', 'Controls'],
   ['log', 'Radio log'],
   ['medals', 'Medals'],
-  ['book', 'Field book'],
+  ['book', 'Book'],
   ['settings', 'Settings'],
 ];
 /** Free flight's notebook has the survey's logbook as well. */
