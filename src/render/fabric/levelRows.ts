@@ -13,6 +13,9 @@ import type { TerraceOptions } from './terrace';
 export const TOWNSTAL_E = -1000;
 export const UPPER_E = -720;
 
+/** How far a row's one floor may be let up from the long house's, for its houses' doors (m): the fall a level row has is 1.8 m at most. */
+export const ROW_UP_M = 1.5;
+
 /**
  * How wide a house of Townstal's estates is (m). The six-inch sheet of about 1960 has them as separate blocks of 14 to 32 m,
  * each in two gardens or more (Townstal Pathfields, Mayflower Close, Victory Road, Britannia Avenue): pairs and rows of
