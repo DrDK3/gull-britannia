@@ -1739,7 +1739,7 @@ export class DartScene {
       // Gull Britannia: (houses) what the roof is covered with and what each slope ends in (src/render/fabric/roofs.ts):
       // attributes for the facade's shader only, no vertex moves.
       type Slope = { ridge: number; eaves: number; ends: number; a: (e: number, n: number) => number; b: (e: number, n: number) => number };
-      const covering = roofKind(num, {
+      const covering = look?.sheeted ? ROOF[look.sheeted] : roofKind(num, { // handoff: (blocks) a landmark shed's roof of sheets
         tile: roof[0]! > 1.5 * roof[2]!,
         flat: false,
         shed: !look && SHED_CLASSES.has(b.c ?? ''),

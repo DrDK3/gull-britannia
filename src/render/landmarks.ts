@@ -80,6 +80,8 @@ export interface Look {
   parapetCoping?: number;
   /** Gull Britannia (churches): stone to the eaves, with no painted board along them (FLAG.noBoard). */
   stone?: boolean;
+  /** Gull Britannia: (blocks) a shed's roof in corrugated sheet (fabric/roofs.ts ROOF), its tone by its number; slates unless it says. Drawing only. */
+  sheeted?: 'asbestos' | 'iron';
   /** Gull Britannia: (groundeye) its walls in the churches' rubble (fabric/facade.ts FINISH.masonry), stone by stone. */
   masonry?: boolean;
   /** Gull Britannia: (fronts) what its walls are finished in, by the houses' own names (fabric/facade.ts FINISH): plain paint unless it says. */
@@ -637,12 +639,18 @@ export const LANDMARKS: LandmarkSpec[] = [
     (at, i): LandmarkSpec => ({
       id: `sandquay-boathouse-${i + 1}`,
       at,
-      walls: 0xf1f1ec,
-      roof: 0x6f9a7c,
+      // Gull Britannia: (blocks, D373) the pale green sheeting is today's. In 1967 the Navy's boat sheds: the northern stands on
+      // the sheet of about 1904 as a boat house of four bays ("H.M. Naval Establishment"), the long southern one is
+      // there by the sheet of about 1960 (V for their standing: docs/1967/blocks.md). Brick gone sooty, and cement render
+      // in the Navy's cream, under asbestos-cement sheets (A). Colours and stuffs only: no height moves.
+      walls: i === 0 ? 0x8a5a48 : 0xcfc6ac,
+      roof: i === 0 ? 0x6b6e6c : 0x7b7d78,
+      finish: i === 0 ? 'brick' : 'roughcast',
+      sheeted: 'asbestos',
       win: WIN.sash,
       shape: 'g',
       roofDrop: 2.5,
-      source: "BRNC's Sandquay boathouses behind the pier: white walls under pale green roofs (the owner's photographs, 5 Nov 2026). Which footprints they are is an estimate (E).",
+      source: "BRNC's Sandquay boathouses behind the pier: white walls under pale green roofs in the owner's photographs of 5 Nov 2026; for 1967 the sheets of about 1904 and 1960. Which footprints they are is an estimate (E).",
     }),
   ),
   ...([[-448, 1363], [-435, 1363]] as [number, number][]).map(
