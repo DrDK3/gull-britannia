@@ -44,7 +44,9 @@ export default defineConfig({
     include: ['tests/**/*.test.ts'],
     environment: 'node',
     // The pilot tests fly whole missions step by step: a few seconds each on an idle machine, and well past the
-    // default five when the machine is busy.
-    testTimeout: 60000,
+    // default five when the machine is busy. 120 s, not 60: on 26 December 2026 two publishes were lost to a test
+    // of 64 s and one of 72 s on a slow CI machine (`farewell`, `steamer`), neither with a fault. The limit is for
+    // the machine, not for the game: a test that needs longer still gives its own.
+    testTimeout: 120000,
   },
 });
