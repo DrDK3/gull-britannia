@@ -1,3 +1,4 @@
+/* global g */
 // The director of photography's twenty frames (agent cinema): the same eyes, hours and weathers for every sitting on the
 // picture, on any preset, with what each frame cost.
 //   node tools/cinema/frames.cjs <url> <outdir> <performance|balanced|ultra> [pattern] [frames.json]
@@ -33,6 +34,7 @@ const PRESETS = {
   page.on('pageerror', (e) => console.log('[pageerror]', e.message));
   await page.goto(url + '?play');
   await page.waitForFunction(() => ['title', 'error'].includes(window.__gull?.game.state.screen), null, { timeout: 900000, polling: 250 });
+  const t1 = Date.now();
   console.log(`title ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   await page.evaluate(fs.readFileSync(path.join(root, 'review4/helper.js'), 'utf8'));
   await page.evaluate(fs.readFileSync(path.join(root, 'budget/probe.js'), 'utf8'));
@@ -48,7 +50,7 @@ const PRESETS = {
   const costs = fs.existsSync(costFile) ? JSON.parse(fs.readFileSync(costFile, 'utf8')) : {};
   let open = '';
   for (const [k, s] of list.entries()) {
-    if ((Date.now() - t0) / 60000 > +(process.env.MINUTES || 12)) {
+    if ((Date.now() - t1) / 60000 > +(process.env.MINUTES || 12)) {
       console.log('time is up; left:', list.slice(k).map((x) => x.name).join('|'));
       break;
     }
