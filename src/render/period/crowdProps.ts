@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONTRABASS } from './band';
 import type { CrowdProp, PropId } from './crowd';
 import { mergeParts, type Part } from './geom';
-import { balalaika, ball, basket, bayan, bucket, clipboard, cone, crabline, cup, fieldGlasses, own, permit, rod, suitcase, tambourine } from './handThings';
+import { balalaika, ball, basket, bayan, bucket, clipboard, cone, crabline, cup, fieldGlasses, greatcoatSkirts, own, permit, rod, ropeCoil, satchel, suitcase, tambourine, ticketRack } from './handThings';
 import { sweep, type P3 } from './smallShapes';
 import { LEAD_RING, streetDog } from './streetDog';
 
@@ -91,6 +91,16 @@ function parts(id: PropId, k: number, low: boolean, held = false): Part[] {
       // head. (His side is +z: he faces -z.)
       return put(clipboard(low), 0.19, 1.1, -0.42, (g) => g.rotateX(-0.6));
     }
+    // Gull Britannia: (crew) worn: a collector's bag at the hip with its strap and the ticket machine on his chest; a
+    // greatcoat's skirts. In the right hand: a rack of tickets; a heaving line in its coil.
+    case 'satchel':
+      return satchel(low);
+    case 'greatcoat':
+      return greatcoatSkirts(low);
+    case 'tickets':
+      return put(ticketRack(low), 0.19, 1.04, -0.44, (g) => g.rotateX(-0.5));
+    case 'heavingline':
+      return put(ropeCoil(low), 0.19, 0.86, -0.43);
     case 'balalaika':
       return strung(0.24, 0.09, 0.42, (58 * Math.PI) / 180, V(0.1, 1.0, -0.27), false, low);
     case 'contrabass':

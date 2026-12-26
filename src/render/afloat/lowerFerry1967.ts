@@ -9,7 +9,6 @@ import { shade } from './fitOut';
 import { capstan, draughtMarks, drum, faces, hawseAnchor, wire } from './warGear';
 import { blunt, bowWave, waterline } from './bowWave';
 import { nearOnly } from './nearDetail';
-import { core } from './riverboats1967';
 import { decking, halfAt, house, painted, plate, shell, spread, strake, wheelhouseInside } from './shipwright';
 
 /**
@@ -99,7 +98,6 @@ export function tug1967(seed = 0): THREE.Group {
     });
     const [x, c] = [hw + 0.12, 0.16];
     plate(kit, [[x - c, z0 - 0.18], [x, z0 - 0.18 + c], [x, z1 + 0.12 - c], [x - c, z1 + 0.12], [-(x - c), z1 + 0.12], [-x, z1 + 0.12 - c], [-x, z0 - 0.18 + c], [-(x - c), z0 - 0.18]], top, 0.08, 0x3a3631, K67.buff);
-    core(kit, 0.4, wy, wz + 0.2, 11, 0, false);
     // Her mast, exhaust, towing bitts and the engine's hatch.
     drum(kit, 0.045, 0.03, 1.64, 6, K67.varnish, 0, top + 0.8, wz + 0.4);
     drum(kit, 0.1, 0.1, 2.0, 8, K67.black, 0.6, deck(1.05) + 1.0, 1.05);
@@ -107,8 +105,8 @@ export function tug1967(seed = 0): THREE.Group {
     kit.box(1.9, 0.11, 0.11, P, K67.black, 0, deck(3) + 0.42, 3);
     kit.box(1.2, 0.14, 1.2, P, K67.buff, 0, deck(2) + 0.05, 2);
   });
+  // (crew) Her skipper is the game's now, alive (src/gull/game/crew.ts); the outline above keeps him as he was measured.
   kit.drawing(() => {
-    addPerson(kit, 0.4, wy, wz + 0.2, 0, 11);
     wheelhouseInside(kit, z0, z1, hw, wy - 0.02, wy + 1.87);
     // The bow fender's stitching, and the lanyards it hangs by.
     const nose = [...strake(h, -1, 0.34, 20, 0.06).slice(0, 5).reverse(), ...strake(h, 1, 0.34, 20, 0.06).slice(1, 5)];

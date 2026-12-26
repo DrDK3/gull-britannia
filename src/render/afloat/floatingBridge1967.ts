@@ -158,7 +158,7 @@ function paddleBox(kit: Kit, side: number, p: typeof PADDLE_PORT): void {
 }
 
 /** The control tower: the engine room's casing below, with its door, ports and exhaust; the wheelhouse glazed all round above. */
-function tower(kit: Kit): void {
+function tower(kit: Kit, manned: boolean): void {
   const T = TOWER;
   const [x0, x1, z0, z1] = [T.c0, T.c1, -T.x1, -T.x0];
   const [xm, zm] = [(x0 + x1) / 2, (z0 + z1) / 2];
@@ -197,7 +197,8 @@ function tower(kit: Kit): void {
       wire(kit, V(x1 - 0.42, 3.96, zm + d), V(x1 - 0.66, 4.04, zm + d + 0.08), 0.02, 0xb08d3e, 5);
       kit.add(new THREE.CylinderGeometry(0.12, 0.12, 0.05, 12).rotateZ(Math.PI / 2), VMAT.gloss, 0xb08d3e, place(x1 - 0.3, 4.05, zm + d * 0.35));
     }
-    addPerson(kit, xm + 0.05, 2.78, zm, -Math.PI / 2, 77);
+    // (crew) File 5's own man; the river's ferry has hers from the game, alive (src/gull/game/crew.ts).
+    if (manned) addPerson(kit, xm + 0.05, 2.78, zm, -Math.PI / 2, 77);
     // Outside: louvres to the engine room, a hood over the door, hand rails, the exhaust's lagging, brackets and cap.
     for (let k = 0; k < 7; k++) kit.box(0.04, 0.05, 1.1, P, shade(PAINT, 0.72), x0 - 0.012, 0.3 + k * 0.1, zm - 0.35);
     kit.box(0.26, 0.04, 1.0, P, DARK, x1 + 0.13, 2.18, z1 - 1.35);
@@ -248,7 +249,7 @@ function guideWire(kit: Kit, x: number, e: number): void {
 }
 
 /** The bridge herself, all but what moves (ramps, chains, wheels, flag, lamps) and her lettered boards. */
-export function floatingBridge1967(outline: THREE.BufferGeometry): THREE.Mesh {
+export function floatingBridge1967(outline: THREE.BufferGeometry, manned = true): THREE.Mesh {
   const kit = new Kit();
   kit.ship = true;
   kit.solid(() => kit.add(outline, P));
@@ -259,7 +260,7 @@ export function floatingBridge1967(outline: THREE.BufferGeometry): THREE.Mesh {
     deck(kit);
     paddleBox(kit, -1, PADDLE_PORT);
     paddleBox(kit, 1, PADDLE_STBD);
-    tower(kit);
+    tower(kit, manned);
     for (const [s, a, b] of rails) {
       const x = s * (B - 0.06);
       const n = Math.round((b - a) / 1.6);

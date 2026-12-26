@@ -6,6 +6,7 @@ import { makeLabel } from './labels';
 import { bakedPerson } from './crew';
 import { Kit, VMAT, cabin, fenderLine, hull, lifebuoy, mast, navLights, outboard, place, rail, type Hull } from './vessels';
 import { updateLights } from './navLights';
+import { nearOnly } from './afloat/nearDetail'; // Gull Britannia: (crew)
 import { flagDroop, flagYaw, hangFlag } from './vane';
 import { harbourEnsign, navalEnsign } from './occupationEnsigns';
 import { flagSwing, trueWindAt, type WindAt } from './flagMotion';
@@ -489,13 +490,24 @@ function passengerFerry(length: number, beam: number, seed: number): THREE.Group
   return g;
 }
 
+/** Gull Britannia: (crew) who sits where on her two benches, and (`launchPlaces`) the same for src/gull/game/crew.ts and its test. */
+function launchSeats(h: Hull, L: number, seed: number): { x: number; y: number; z: number; yaw: number; seed: number }[] {
+  const [z0, z1] = [-L * 0.22, L * 0.3];
+  const [l, n] = [z1 - z0 - 0.4, 2 + (seed % 2)];
+  return [-1, 1].flatMap((s) => Array.from({ length: n }, (_, i) => ({ x: s * (deckHalfOver(h, z0, z1) - 0.35) - s * 0.05, y: h.deck(0), z: (z0 + z1) / 2 - l / 2 + ((i + 0.5) * l) / n, yaw: (s * Math.PI) / 2, seed: seed + s * 3 + i * 3 })));
+}
+const LAUNCH_HULL = { freeboard: 0.8, draft: 0.7, sheerBow: 0.3, sheerStern: 0.1, stemRake: 0.6, entry: 0.42, transom: 0.68, flare: 0.1, bulwark: 0.55, bootTop: 0.15 };
+export function launchPlaces(length: number, beam: number, seed: number): { seats: { x: number; y: number; z: number }[]; wheel: { x: number; y: number; z: number } } {
+  const h = hull(new Kit(), { length, beam, ...LAUNCH_HULL, colours: { bottom: 0, boot: 0, topsides: 0, deck: 0 } });
+  return { seats: launchSeats(h, length, seed), wheel: { x: 0.5, y: h.deck(length * 0.4), z: length * 0.42 } };
+}
+
 /** A small open ferry launch (Castle Ferry, Noss): benches under a canopy, the helm standing aft. */
 function launchModel(length: number, beam: number, seed: number): THREE.Group {
   const g = new THREE.Group();
   const kit = new Kit();
   const h = hull(kit, {
-    length, beam, freeboard: 0.8, draft: 0.7, sheerBow: 0.3, sheerStern: 0.1, stemRake: 0.6, entry: 0.42, transom: 0.68,
-    flare: 0.1, bulwark: 0.55, colours: { bottom: C.antifouling, boot: 0x2d6a4f, topsides: C.white, deck: C.teak, bulwarkInside: C.cream }, bootTop: 0.15,
+    length, beam, ...LAUNCH_HULL, colours: { bottom: C.antifouling, boot: 0x2d6a4f, topsides: C.white, deck: C.teak, bulwarkInside: C.cream },
   });
   const L = length;
   kit.tube(h.sheerLine(-1, 0, 0.02, 1), 0.05, VMAT.paint, C.teak);
@@ -506,12 +518,17 @@ function launchModel(length: number, beam: number, seed: number): THREE.Group {
   const cy = h.deck(0) + 1.95;
   for (const s of [-1, 1]) for (const z of [cz0, (cz0 + cz1) / 2, cz1]) kit.rod(V(s * (h.half(z) - 0.25), h.sheer(z), z), V(s * (h.half(z) - 0.25), cy, z), 0.03, VMAT.steel);
   kit.box(beam - 0.3, 0.05, cz1 - cz0 + 0.4, VMAT.canvas, seed % 2 ? 0x1f3550 : 0x2d6a4f, 0, cy + 0.02, (cz0 + cz1) / 2);
-  for (const s of [-1, 1]) bench(kit, s * (deckHalfOver(h, cz0, cz1) - 0.35), h.deck(0), (cz0 + cz1) / 2, cz1 - cz0 - 0.4, -s, 2 + (seed % 2), seed + s * 3);
+  for (const s of [-1, 1]) bench(kit, s * (deckHalfOver(h, cz0, cz1) - 0.35), h.deck(0), (cz0 + cz1) / 2, cz1 - cz0 - 0.4, -s, 0, 0);
   // Helm console aft, the skipper standing.
   kit.box(0.6, 0.9, 0.5, VMAT.paint, C.cream, 0.5, h.deck(L * 0.38) + 0.45, L * 0.36);
-  addPerson(kit, 0.5, h.deck(L * 0.4), L * 0.42, 0, seed + 7);
+  // Gull Britannia: (crew) who is aboard is the game's now, alive (src/gull/game/crew.ts); here they are only as they were
+  // measured (moverShapes.json), and never drawn.
+  kit.solid(() => {
+    for (const q of launchSeats(h, L, seed)) addPerson(kit, q.x, q.y, q.z, q.yaw, q.seed, true);
+    addPerson(kit, 0.5, h.deck(L * 0.4), L * 0.42, 0, seed + 7);
+  });
   ensign(g, kit, 0, h.sheer(L / 2 - 0.2), L / 2 - 0.3);
-  g.add(kit.build('launch'));
+  g.add(nearOnly(kit.build('launch')));
   navLights(g, { length: L, beam, mastY: cy + 0.6, mastZ: cz0, sideY: cy - 0.4 });
   g.add(wake(beam));
   return g;
@@ -1243,6 +1260,15 @@ export class TrafficView {
 
   /** The ground (m ODN) at (e, n): the ferries' cars and passengers follow it up the slips. */
   ground?: (e: number, n: number) => number;
+
+  /**
+   * Gull Britannia: (crew) what is drawn of a vessel now, for whoever stands on her (src/gull/view/crewView.ts): her
+   * model, the Lower Ferry's tug and her deck's load; undefined when she is not on the river.
+   */
+  drawnVessel(id: string): { body: THREE.Object3D; tug?: THREE.Object3D; load?: DeckLoad } | undefined {
+    const e = this.entries.get(id);
+    return e && e.seen === this.calls ? e : undefined;
+  }
 
   /** The labels, for decluttering with the place labels. */
   labels(): THREE.Sprite[] {

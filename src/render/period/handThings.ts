@@ -280,6 +280,71 @@ export function fieldGlasses(low: boolean): Part[] {
   return out;
 }
 
+// ------------------------------------------------------------------ the ferries' people's (crew)
+
+/**
+ * A collector's leather bag at his left hip on a strap over the right shoulder, and at his chest the ticket machine:
+ * a plain grey case with its handle and a tongue of ticket. No maker's plate. About the wearer's own middle line.
+ */
+export function satchel(low: boolean): Part[] {
+  const [hide, dark] = [0x6b4426, 0x4a2e1a];
+  const out: Part[] = [
+    part(low ? box(0.09, 0.2, 0.25, -0.245, 0.86, -0.02) : block(0.09, 0.2, 0.25, 0.025).translate(-0.245, 0.86, -0.02), hide),
+    part(low ? box(0.13, 0.12, 0.07, 0, 1.12, -0.205) : block(0.13, 0.12, 0.07, 0.015).translate(0, 1.12, -0.205), 0x7f8486, METAL),
+    // Down the chest from the right shoulder, over it, and down the back to the bag.
+    part(line([[-0.21, 0.95, -0.12], [-0.06, 1.2, -0.175], [0.09, 1.42, -0.12], [0.13, 1.47, 0], [0.08, 1.4, 0.13], [-0.08, 1.18, 0.16], [-0.215, 0.95, 0.09]], 0.014, 3), dark, MATT),
+  ];
+  if (low) return out;
+  out.push(part(box(0.012, 0.13, 0.252, -0.294, 0.905, -0.02), dark));
+  out.push(part(box(0.016, 0.03, 0.03, -0.298, 0.845, -0.02), 0xb08d3e, METAL));
+  out.push(part(cyl(0.028, 0.028, 0.014, 9).rotateZ(Math.PI / 2).translate(0.073, 1.12, -0.21), 0x3a3d40, METAL));
+  out.push(part(cyl(0.006, 0.006, 0.05, 5).rotateZ(Math.PI / 2).translate(0.1, 1.145, -0.21), 0x2a2c2e, METAL));
+  out.push(part(box(0.05, 0.004, 0.055, -0.01, 1.15, -0.262), 0xe9ddb4, MATT));
+  return out;
+}
+
+/** A greatcoat's skirts from the waist to below the knee, open a hand's breadth before, with its belt and buckle. */
+export function greatcoatSkirts(low: boolean): Part[] {
+  const cloth = 0x6f6b47;
+  const n = low ? 8 : 16;
+  const skirt = new THREE.CylinderGeometry(0.185, 0.27, 0.62, n, low ? 1 : 3, true, Math.PI + 0.16, Math.PI * 2 - 0.32);
+  // (An egg, not a drum: narrower from front to back.)
+  skirt.scale(1, 1, 0.8).translate(0, 0.69, 0);
+  const inside = skirt.clone();
+  const ix = inside.index!;
+  for (let i = 0; i < ix.count; i += 3) {
+    const a = ix.getX(i);
+    ix.setX(i, ix.getX(i + 2));
+    ix.setX(i + 2, a);
+  }
+  inside.computeVertexNormals();
+  const out: Part[] = [part(skirt, cloth, MATT), part(inside, 0x4c4a33, MATT)];
+  out.push(part(new THREE.CylinderGeometry(0.2, 0.2, 0.05, n, 1, true).scale(1, 1, 0.8).translate(0, 0.985, 0), 0x4a2e1a));
+  if (low) return out;
+  out.push(part(box(0.05, 0.045, 0.014, 0, 0.985, -0.163), 0xb08d3e, METAL));
+  return out;
+}
+
+/** A purser's rack of tickets about its middle: a thin board with rows of coloured slips under a spring, its face to +z. */
+export function ticketRack(low: boolean): Part[] {
+  const out: Part[] = [part(box(0.2, 0.12, 0.012), 0x5a3a22)];
+  const colours = [0xd99aa5, 0x9cbf9a, 0xe9ddb4, 0x8fb1cf];
+  for (let i = 0; i < 4; i++) out.push(part(box(0.038, 0.09, 0.012, -0.072 + i * 0.048, 0.004, 0.01), colours[i]!, MATT));
+  if (!low) for (let i = 0; i < 4; i++) out.push(part(box(0.04, 0.008, 0.006, -0.072 + i * 0.048, 0.02, 0.018), 0x8a8d90, METAL));
+  return out;
+}
+
+/** A heaving line in its coil, hanging from the hand (its top at 0.13 m over the middle): four turns of rope and the end. */
+export function ropeCoil(low: boolean): Part[] {
+  const out: Part[] = [];
+  for (let i = 0; i < (low ? 2 : 4); i++) {
+    const g = new THREE.TorusGeometry(0.115 + 0.006 * ((i * 2) % 3), low ? 0.022 : 0.012, low ? 3 : 5, low ? 9 : 16).scale(0.8, 1.15, 1);
+    out.push(part(g.rotateY(Math.PI / 2 + (i - 1.5) * 0.13).translate((i - 1.5) * 0.02, 0, 0), i % 2 ? 0xb39b6a : 0xc2ab7a, MATT));
+  }
+  if (!low) out.push(part(line([[0.03, 0.12, 0], [0.05, 0, -0.03], [0.045, -0.2, -0.02], [0.05, -0.33, 0.01]], 0.01, 4), 0xb39b6a, MATT));
+  return out;
+}
+
 // ------------------------------------------------------------------ the band's instruments
 
 /**
