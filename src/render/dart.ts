@@ -1917,6 +1917,13 @@ export class DartScene {
           const pitch = Math.min(rise / cut.most, Math.tan((ROOF_CUT_MOST_DEG * Math.PI) / 180));
           const heightOf = (k: number) => top + cut.nodes[k]!.in * pitch;
           for (let i = 0; i < pts.length; i++) emitWall(pts[i]!, pts[(i + 1) % pts.length]!, top, top, !party(i), i);
+          // (Not two within 5 m of each other, where the ridges of two ranges come together.)
+          const placed: [number, number][] = [];
+          const stackOn = (p: [number, number], along: [number, number], y: number, extra: boolean) => {
+            if (placed.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 5)) return;
+            placed.push(p);
+            chimney(p, along, y - 0.8, y + 1.0, extra);
+          };
           cut.ridges.forEach(([i, j], nth) => {
             const [q0, q1] = [cut.nodes[i]!.at, cut.nodes[j]!.at];
             const span = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]);
@@ -1926,8 +1933,8 @@ export class DartScene {
             const along: [number, number] = [(q1[0] - q0[0]) / span, (q1[1] - q0[1]) / span];
             const y = heightOf(i);
             const off = span > 1.5 ? 0.8 : 0;
-            chimney([q0[0] + along[0] * off, q0[1] + along[1] * off], along, y - 0.8, y + 1.0, !one);
-            if (both) chimney([q1[0] - along[0] * off, q1[1] - along[1] * off], along, y - 0.8, y + 1.0, true);
+            stackOn([q0[0] + along[0] * off, q0[1] + along[1] * off], along, y, !one);
+            if (both) stackOn([q1[0] - along[0] * off, q1[1] - along[1] * off], along, y, true);
           });
           // (No level ridge at all: the slopes meet in a point, and its stack is there, square to the longest wall.)
           if (!cut.ridges.length && !noHearth(b.c) && rise >= 1 && Math.abs(area) / 2 <= 400) {
