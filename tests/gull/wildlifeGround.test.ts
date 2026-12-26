@@ -16,7 +16,7 @@ it('the ground under the haunts', () => {
   const r2 = (x: number, d: number) => +x.toFixed(d);
   const seen = new Set<string>();
   for (const h of [...HAUNTS, ...RARE.flatMap((r) => r.at)]) {
-    if (h.on === 'air' || h.on === 'water' || h.on === 'mark' || h.on === 'mud') continue;
+    if (h.on === 'air' || h.on === 'water' || h.on === 'mark' || h.on === 'deck' || h.on === 'mud') continue;
     const key = `${h.e},${h.n}`;
     if (seen.has(key)) continue;
     seen.add(key);

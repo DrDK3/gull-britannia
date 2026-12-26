@@ -7,7 +7,7 @@
  * pitch. The next spell is another of its kind somewhere else.
  */
 import { farAt, farGain, type BedEvent } from './beds';
-import { airAt } from './mix';
+import { airAt, panAt } from './mix';
 import { between, type Rng } from './rng';
 
 export interface Spell {
@@ -30,6 +30,8 @@ export interface Strewn {
   pan: number;
   /** The air's low-pass for its distance (Hz). */
   lp: number;
+  /** (fauna2) The creature that gives it, if one that is about does. */
+  by?: string;
 }
 
 const mean = (x: readonly [number, number]) => (x[0] + x[1]) / 2;
@@ -61,8 +63,19 @@ export function firstGap(e: BedEvent, r: Rng): number {
   return r() * Math.min(e.every[0], e.spell ? 2.5 : Infinity);
 }
 
-/** One of a bed's scattered sounds, or a burst of them, for a listener facing `yaw`. */
-export function strew(e: BedEvent, sp: Spell, yaw: number, r: Rng): Strewn[] {
+/** Where a creature that gives a call is from the listener: metres, compass bearing (rad); and which it is. */
+export interface From {
+  id: string;
+  d: number;
+  bearing: number;
+}
+
+/**
+ * One of a bed's scattered sounds, or a burst of them, for a listener facing `yaw`. (fauna2) `from` says which creature
+ * gives it, if one that is about does (sound/callers.ts): it is then heard from there, as dull as the air makes it at
+ * that distance, and never louder nor brighter than the bed would have had it.
+ */
+export function strew(e: BedEvent, sp: Spell, yaw: number, r: Rng, from?: () => From | undefined): Strewn[] {
   const n = e.burst ? e.burst[0] + Math.floor(r() * (e.burst[1] - e.burst[0] + 1)) : 1;
   const wide = e.pan ?? 0;
   const spot = () => {
@@ -70,7 +83,10 @@ export function strew(e: BedEvent, sp: Spell, yaw: number, r: Rng): Strewn[] {
     const b = e.spell && !e.apart ? sp.bearing + (r() * 2 - 1) * 0.12 : r() * 2 * Math.PI;
     const u = !e.far ? 0 : e.one && !e.apart ? Math.max(0, Math.min(1, sp.depth + (r() * 2 - 1) * 0.03)) : r();
     const d = e.far ? farAt(e.far, u) : 0;
-    return { pan: Math.sin(b - yaw) * wide, lp: e.far ? airAt(d) : 20000, farDb: e.far ? 20 * Math.log10(farGain(d, e.far[0])) : 0 };
+    const farDb = e.far ? 20 * Math.log10(farGain(d, e.far[0])) : 0;
+    const x = from?.();
+    if (x) return { pan: panAt(x.bearing, yaw, x.d), lp: Math.min(airAt(x.d), e.far ? airAt(d) : 20000), farDb: e.far ? Math.min(farDb, 20 * Math.log10(farGain(x.d, e.far[0]))) : 0, by: x.id };
+    return { pan: Math.sin(b - yaw) * wide, lp: e.far ? airAt(d) : 20000, farDb, by: undefined };
   };
   let at = spot();
   let dt = 0;
@@ -78,7 +94,7 @@ export function strew(e: BedEvent, sp: Spell, yaw: number, r: Rng): Strewn[] {
   for (let j = 0; j < n; j++) {
     if (j && e.apart) at = spot();
     const rate = !e.rate ? 1 : e.one ? (e.rate[0] + sp.who * (e.rate[1] - e.rate[0])) * between(r, 0.99, 1.01) : between(r, e.rate[0], e.rate[1]);
-    out.push({ name: e.name, dt, rate, gainDb: e.gainDb + at.farDb, pan: at.pan, lp: at.lp });
+    out.push({ name: e.name, dt, rate, gainDb: e.gainDb + at.farDb, pan: at.pan, lp: at.lp, by: at.by });
     if (e.gap) dt += between(r, e.gap[0], e.gap[1]);
   }
   return out;

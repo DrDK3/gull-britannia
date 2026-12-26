@@ -11,9 +11,10 @@ import { GROUND } from './wildlifeGround';
 /**
  * What a haunt's spots stand on: a `roof` (the highest of a few tries: a ridge, a stack), the open `ground`, a `ledge`
  * (a wall, a sill, a lean-to: half a metre to four over what is beside it), the `mud` the tide has left, a `mark` (the
- * top of something afloat or a post in the water), the `water` or the `air`.
+ * top of something afloat or a post in the water, however narrow), a `deck` (the top of something afloat for a cat's
+ * length each way: a ship's deck, a turret's roof), the `water` or the `air`.
  */
-export type Footing = 'roof' | 'ground' | 'ledge' | 'mud' | 'mark' | 'water' | 'air';
+export type Footing = 'roof' | 'ground' | 'ledge' | 'mud' | 'mark' | 'deck' | 'water' | 'air';
 /** The hours a haunt is kept: while it is light (if not said); at the ends of the day and after it; or always. */
 export type Hours = 'light' | 'dusk' | 'any';
 
@@ -242,7 +243,7 @@ export interface Rare {
 export const RARE: readonly Rare[] = [
   { species: 'cat-station', odds: 0.85, at: [h('cat-station', 30, 96, 7, 1, 'ground', { hours: 'any' })] },
   { species: 'cat-dolphin', odds: 0.85, at: [h('cat-dolphin', -473, 452, 9, 1, 'ground', { hours: 'any' })] },
-  { species: 'cat-ship', odds: 0.85, at: [h('cat-ship', 890, -943, 12, 1, 'mark', { hours: 'any' })] },
+  { species: 'cat-ship', odds: 0.85, at: [h('cat-ship', 890, -943, 12, 1, 'deck', { hours: 'any' })] },
   { species: 'kingfisher', odds: 0.5, at: [h('kingfisher', -1075, 1385, 30, 1, 'mud', { hours: 'light' }), h('kingfisher', -470, 1385, 40, 1, 'mud', { hours: 'light' })] },
   { species: 'peregrine', odds: 0.45, at: [h('peregrine', -640, 1001, 6, 1, 'roof', { hours: 'light' }), h('peregrine', 531, -635, 8, 1, 'roof', { hours: 'light' })] },
   { species: 'grey-seal', odds: 0.55, at: [h('grey-seal', 610, -760, 50, 1, 'water', { hours: 'any' }), h('grey-seal', 380, -470, 40, 1, 'water', { hours: 'any' })] },

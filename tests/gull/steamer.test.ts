@@ -581,5 +581,6 @@ describe('the paddle steamer: in the game', () => {
       expect(saidAt, id).toBeGreaterThanOrEqual(castOffAt);
       expect(saidAt, id).toBeLessThan(castOffAt + 120);
     }
-  });
+    // handoff: (fauna2) 47 to 60 s alone here and 52 on CI, against the usual limit of 60: a longer one, as it does no more than it did.
+  }, 150_000);
 });

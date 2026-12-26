@@ -107,6 +107,24 @@ in what is sung.
 | `launch_far`, `tractor_far` | separate firings (11 to 19 and 24 to 34 a second) through a pipe, cut at 1 to 1.4 kHz, brought and taken by the air |
 | `wind_gust` | in stereo, reaching one ear a third of a second or so before the other, opening as it comes |
 
+### (fauna2) The wildlife's own voices
+
+A bed's call of a species the game has about (`CALL_OF`, `src/gull/app/sound/callers.ts`) comes from one of the four
+nearest that are free to call, within the event's own distance: from its bearing, as dull as its distance, never louder
+nor brighter than the bed would have had it, and it is seen to call. With none near, the bed scatters it as before. And
+thirteen sounds are the creatures' own (`src/gull/game/wildlifeCalls.ts` says what asks for each,
+`fx/defs/wildlife.ts` makes them); no species speaks oftener than once in 20 s, but for the cat, which hisses when it swipes.
+
+| Sound | Made as |
+| --- | --- |
+| `cat_hiss`, `swan_hiss` | a spit and breath at 3 kHz; a longer breath at 1.8 kHz with a catch in the throat |
+| `quack`, `dog_bark` | a voice at 250 Hz through a throat that opens and shuts, one to four; one bark at 360 Hz |
+| `pigeon_coo`, `wing_clap` | four low notes at 320 Hz, two of them rolled 26 times a second; three or four hard claps and the beat after |
+| `kingfisher_whistle`, `peregrine_scold` | "chee" at 6 kHz; six to ten "kek" at 1 kHz, harsh, six to the second |
+| `seal_snort`, `horse_snort` | breath broken up 14 to 38 times a second by the nostril or the lips |
+| `porpoise_puff`, `hedgehog_snuffle` | a quarter of a second's blow; a dozen sniffs, 50 to 100 ms each, and a grunt |
+| `owl_screech` | 1.4 s of breath with a torn voice at 1.4 kHz under it, rising, cut off; after dark only |
+
 ### What was wrong with the most-heard sounds
 
 | Sound | Before | Now |
@@ -336,6 +354,19 @@ From `npx tsx tools/foley/measure.ts --md` (Node, this machine):
 | tern | 8 | -26.0..-26.0 | -14.9 | 11.6 | 3799 | -60/-60/-55/-48/-35/-17/-2/-11 | 0.52 | 0.24 | 4.0 |
 | sheep | 10 | -27.0..-27.0 | -13.4 | 14.2 | 988 | -56/-42/-23/-6/0/-8/-15/-37 | 0.75 | 0.21 | 5.3 |
 | cow | 5 | -28.0..-28.0 | -16.5 | 11.6 | 461 | -38/-6/-4/0/-9/-21/-33/-60 | 2.07 | 0.09 | 13.5 |
+| cat_hiss | 4 | -27.0..-27.0 | -17.5 | 14.4 | 4491 | -50/-41/-33/-24/-14/-4/0/-3 | 0.69 | 0.04 | 6.4 |
+| swan_hiss | 4 | -28.0..-28.0 | -18.4 | 13.7 | 2993 | -40/-30/-23/-14/-6/0/-1/-7 | 0.98 | 0.04 | 5.7 |
+| quack | 6 | -27.0..-27.0 | -9.6 | 15.8 | 1501 | -55/-40/-16/-12/0/-3/-9/-22 | 0.34 | 0.73 | 2.5 |
+| pigeon_coo | 6 | -29.0..-29.0 | -20.3 | 11.1 | 359 | -59/-48/-1/-2/-16/-46/-51/-60 | 1.47 | 0.20 | 4.1 |
+| wing_clap | 5 | -28.0..-28.0 | -4.4 | 25.5 | 1975 | -29/-23/-13/-5/-2/0/-4/-11 | 0.62 | 0.21 | 1.5 |
+| kingfisher_whistle | 5 | -28.0..-28.0 | -19.8 | 8.0 | 6168 | -60/-60/-60/-60/-57/-48/-22/0 | 0.41 | 0.67 | 1.9 |
+| peregrine_scold | 5 | -27.0..-27.0 | -14.5 | 16.0 | 2619 | -60/-55/-47/-28/-6/0/-2/-16 | 1.28 | 0.09 | 6.6 |
+| seal_snort | 4 | -28.0..-28.0 | -12.7 | 18.6 | 1517 | -27/-19/-10/-2/0/-1/-5/-17 | 1.09 | 0.07 | 4.8 |
+| porpoise_puff | 5 | -28.0..-28.0 | -9.4 | 18.9 | 1902 | -33/-25/-15/-7/-1/0/-4/-15 | 0.51 | 0.15 | 1.6 |
+| hedgehog_snuffle | 5 | -31.0..-31.0 | -14.9 | 18.5 | 2230 | -42/-25/-23/-15/-6/0/-5/-18 | 1.53 | 0.05 | 3.9 |
+| horse_snort | 4 | -27.0..-27.0 | -12.4 | 16.6 | 1504 | -23/-14/-6/-1/0/-1/-4/-16 | 1.00 | 0.05 | 3.9 |
+| owl_screech | 4 | -28.0..-28.0 | -17.4 | 14.1 | 3095 | -55/-47/-37/-28/-16/0/0/-10 | 1.32 | 0.07 | 9.0 |
+| dog_bark | 5 | -26.0..-26.0 | -7.9 | 13.3 | 1199 | -53/-38/-19/-7/0/-3/-12/-24 | 0.15 | 0.61 | 2.4 |
 | clatter | 5 | -28.0..-28.0 | -6.3 | 23.5 | 2267 | -37/-31/-23/-13/-4/0/-4/-12 | 0.93 | 0.14 | 2.4 |
 | wave | 7 | -22.0..-22.0 | -6.9 | 21.9 | 370 | 0/-1/-1/-1/-5/-11/-15/-19 | 6.53 | 0.12 | 57.1 |
 | swell_breath | 6 | -26.0..-26.0 | -12.6 | 15.3 | 267 | -3/-1/0/-2/-8/-17/-32/-60 | 5.32 | 0.06 | 4.4 |

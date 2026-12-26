@@ -6,6 +6,7 @@
 # 01-journey          three minutes on the wing through every kind of place, on the real town (journey.ts)
 # 02 to 15 scene-…    a minute standing still in each (scene.ts), then below decks
 # 20-birds            each bird, beast and wave by itself, three takes of each
+# 20b-wildlife       what the wildlife says when the gull is by, three takes of each
 # 21 on, reel-…       a reel for each family of effects
 # measured.md has every effect's figures, and listen.txt each scene's beds, levels, octaves and loudness.
 set -euo pipefail
@@ -25,6 +26,7 @@ as() { for x in wav mp3; do if [ -f "$out/$1.$x" ]; then mv "$out/$1.$x" "$out/$
     i=$((i + 1))
   done
   render reel 20-birds sparrow blackbird wood_pigeon swifts jackdaw rook chiffchaff great_tit wren buzzard owl skylark curlew oystercatcher redshank heron kittiwake tern gull_far sheep cow clatter wave swell_breath
+  render reel 20b-wildlife cat_hiss swan_hiss quack pigeon_coo wing_clap kingfisher_whistle peregrine_scold seal_snort porpoise_puff hedgehog_snuffle horse_snort owl_screech dog_bark
   i=21
   for g in gull people mission alert world file3 file4 file5 file6; do
     render group "$g"

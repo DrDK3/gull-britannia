@@ -58,6 +58,7 @@ export class SoundDriver {
     if (m !== this.mission) {
       this.mission = m;
       this.watch.reset();
+      this.audio.callers.creatures = m?.wildlife.creatures ?? [];
       this.acc = EVERY;
       if (!m) {
         this.audio.setScene([]);
@@ -71,6 +72,7 @@ export class SoundDriver {
     const { scene, cues } = this.watch.step(m, this.acc, this.land);
     this.acc = 0;
     this.outside = outsideOf(scene);
+    this.audio.callers.creatures = m.wildlife.creatures; // (fauna2) the beds' calls come from whoever is there to give them
     this.audio.setFile(m.id);
     this.audio.setTension(scene.alert);
     this.audio.setScene(bedsFor(scene), airCutoff(scene), placeOf(scene));

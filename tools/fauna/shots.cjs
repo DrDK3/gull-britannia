@@ -48,11 +48,14 @@ const PRESETS = {
         const turn = [0, 180, 60, -60, 120, -120, 30, -30, 90, -90].find((x) => { const b = c.yaw + ((deg + x) * Math.PI) / 180; return w.cellTop(c.pos.e + Math.sin(b) * d, c.pos.n + Math.cos(b) * d) < c.pos.h + d * up + 0.1; }) ?? 0;
         const a = c.yaw + ((deg + turn) * Math.PI) / 180;
         const air = ['flying', 'hovering', 'diving', 'swimming'].includes(c.state);
-        const mid = air ? 0 : Math.min(0.9, c.size * 0.3);
+        // (fauna2) On its feet it is drawn on the drawn ground, which past the fine grids is not the cells'.
+        const drawn = (e, n) => g.missionView.fauna.drawnFoot(e, n);
+        const off = drawn(c.pos.e, c.pos.n) - w.footAt(c.pos.e, c.pos.n);
+        const mid = air ? 0 : Math.min(0.9, c.size * 0.3) + (Math.abs(off) < 1.2 ? off : 0);
         window.CAM = [[c.pos.e + Math.sin(a) * d, c.pos.n + Math.cos(a) * d, c.pos.h + mid + d * up], [c.pos.e, c.pos.n, c.pos.h + mid]];
         // Never under the bank beside it.
         const eye = window.CAM[0];
-        eye[2] = Math.max(eye[2], Math.max(w.cellTop(eye[0], eye[1]), w.waterLevel) + 0.35);
+        eye[2] = Math.max(eye[2], Math.max(w.cellTop(eye[0], eye[1]), drawn(eye[0], eye[1]), w.waterLevel) + 0.35);
         return JSON.stringify({ id: c.id, sp: c.species, st: c.state, p: [c.pos.e, c.pos.n, c.pos.h].map((x) => +x.toFixed(1)) });
       },
     };
