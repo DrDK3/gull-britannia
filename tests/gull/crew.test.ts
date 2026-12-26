@@ -19,7 +19,7 @@ import { buildM5Prop } from '../../src/gull/view/m5props';
 import { FILE_START, addRiverTraffic } from './moverPlans';
 
 const by = (name: RegExp): CrewVessel => crews().find((v) => name.test(v.mover))!;
-const now = (o: Partial<VesselNow> = {}): VesselNow => ({ t: 100, calm: false, log: 0, total: 0, astern: false, cruiser: undefined, berthed: false, since: 100, left: Infinity, end: -1, tugSide: 1, set: 0, ...o });
+const now = (o: Partial<VesselNow> = {}): VesselNow => ({ t: 100, calm: false, evening: false, log: 0, total: 0, astern: false, cruiser: undefined, berthed: false, since: 100, left: Infinity, end: -1, tugSide: 1, set: 0, ...o });
 
 /** A vessel's drawn triangles, by half-metre columns: what is under a point and what is about it. */
 class Drawn {
@@ -295,12 +295,12 @@ describe('the drawing', () => {
     person: (p, x, y, z) => { seen.push(`${p.look} ${p.act} ${x.toFixed(3)} ${y.toFixed(3)} ${z.toFixed(3)} ${[...(p.gait as Float32Array)].map((g) => g.toFixed(3)).join()}`); for (const q of [x, y, z, p.phase, p.rate, ...(p.gait as Float32Array)]) if (!Number.isFinite(q)) throw new Error('nowhere'); },
     thing: () => undefined, hide: () => undefined, ...f,
   });
-  const stage = () => {
+  const stage = (late = false) => {
     const ship = new THREE.Group();
     const run = new SteamerRun();
     run.reset('free', 7);
     let t = 0;
-    const view = new CrewView({ steamer: run, vessel: () => undefined, duke: () => ship, alpha: () => 1, clock: () => t, gull: () => undefined });
+    const view = new CrewView({ steamer: run, vessel: () => undefined, duke: () => ship, alpha: () => 1, clock: () => t, evening: () => late, gull: () => undefined });
     return { ship, run, view, at: (x: number) => (t = x) };
   };
   it('is the same twice, moves with the clock, and stops at the distance nobody can see', () => {
@@ -319,6 +319,13 @@ describe('the drawing', () => {
     a.view.draw(frame({}, none));
     expect(none).toEqual([]);
     expect(a.view.count).toBe(0);
+  });
+  it('has fewer passengers on an evening’s rounds, and all of her crew', () => {
+    const one: string[] = [];
+    stage(true).view.draw(frame({}, one));
+    expect(one).toHaveLength(crews()[0]!.people.filter((p) => p.late).length);
+    expect(one.length).toBeLessThan(20);
+    expect(crews()[0]!.people.every((p) => p.late || p.role === 'passenger')).toBe(true);
   });
   it('has their feet on her deck whatever the tide', () => {
     const s = stage();

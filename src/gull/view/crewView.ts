@@ -29,6 +29,8 @@ export interface CrewSource {
   /** Between the game's last two steps, and the mission's clock then. */
   alpha(): number;
   clock(): number;
+  /** The file begins in the evening. */
+  evening(): boolean;
   /** Where the gull is drawn, in the scene. */
   gull(): THREE.Vector3 | undefined;
 }
@@ -134,7 +136,7 @@ export class CrewView implements Aboard {
         }
       } else if (from.steamer) {
         body = from.duke();
-        if (body && this.near(body, f, v.length)) now = steamerNow(from.steamer, t, f.calm, alpha);
+        if (body && this.near(body, f, v.length)) now = steamerNow(from.steamer, t, f.calm, alpha, from.evening());
       }
       if (!body || !now) {
         if (w.drawn) for (const p of w.people) this.away(p, f);

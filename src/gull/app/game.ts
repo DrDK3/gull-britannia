@@ -72,6 +72,7 @@ import { SamView } from '../view/samView'; // (the lead, O-74)
 import { STEAMER_LYING, SteamerRun } from '../game/steamer'; // (the lead, O-38)
 import { SteamerView } from '../view/steamerView'; // (the lead, O-38)
 import { CrewView } from '../view/crewView'; // (crew)
+import { EVENING_UTC_H } from '../game/crew'; // (crew)
 import { Trains } from '../game/trains'; // handoff: (trains)
 import { trainsInput } from '../view/trainPlan'; // handoff: (trains)
 import { TrainsView } from '../view/trainsView'; // handoff: (trains)
@@ -1093,6 +1094,7 @@ export class GullGame {
         duke: () => this.steamerView?.drawn(),
         alpha: () => this.drawAlpha,
         clock: () => (this.mission ? this.mission.elapsed : world.movers.t) - (1 - this.drawAlpha) / 60,
+        evening: () => new Date(this.startEpoch).getUTCHours() >= EVENING_UTC_H,
         gull: () => {
           const g = this.mission?.gull;
           return g && this.view ? this.view.toScene(g.pos.e, g.pos.n, g.pos.h, gullAt) : undefined;

@@ -65,6 +65,8 @@ export interface VesselNow {
   t: number;
   /** Reduced motion: everybody stands where they belong. */
   calm: boolean;
+  /** The file begins in the evening (`EVENING_UTC_H`): fewer are out for the trip. */
+  evening: boolean;
   /** The steamer: metres run since she cast off, the whole round's metres (0 when she lies at her buoy), going astern. */
   log: number;
   total: number;
@@ -740,14 +742,15 @@ export function crews(): readonly CrewVessel[] {
 /** Beyond this from the eye nobody aboard is drawn (m). */
 export const CREW_SEEN_M = 250;
 
-const blank = (): VesselNow => ({ t: 0, calm: false, log: 0, total: 0, astern: false, cruiser: undefined, berthed: true, since: 3600, left: Infinity, end: -1, tugSide: 1, set: 0 });
+const blank = (): VesselNow => ({ t: 0, calm: false, evening: false, log: 0, total: 0, astern: false, cruiser: undefined, berthed: true, since: 3600, left: Infinity, end: -1, tugSide: 1, set: 0 });
 
 /** She can be pointed at from this far (m), once the ship is out of the harbour's bends: from the lower end of the round. */
 const CRUISER_FROM_N = 640;
 
 /** The steamer as her people have her, `alpha` of a step ago. */
-export function steamerNow(run: SteamerRun, t: number, calm: boolean, alpha = 1): VesselNow {
+export function steamerNow(run: SteamerRun, t: number, calm: boolean, alpha = 1, evening = false): VesselNow {
   const v = blank();
+  v.evening = evening;
   v.t = t;
   v.calm = calm;
   if (run.underWay) {
@@ -782,6 +785,9 @@ export function riverNow(s: VesselState, since: number, heading: number, t: numb
   return v;
 }
 
+/** A file that begins at this hour (UTC; six by the summer clock) or later has the steamer on her last rounds. */
+export const EVENING_UTC_H = 17;
+
 /** A gull this near is looked at, and pointed out (m); one nearer than `ROOM_M` is given room. */
 export const LOOK_M = 15;
 export const ROOM_M = 0.9;
@@ -796,6 +802,10 @@ export function poseOf(m: CrewMember, v: VesselNow, gull: { x: number; y: number
   o.phase = o.past = o.lean = o.gaze = o.gazeYaw = o.gazeNod = 0;
   o.walking = false;
   o.right.w = o.left.w = 0;
+  if (v.evening && !m.late) {
+    o.shown = false;
+    return o;
+  }
   m.at(v, o);
   if (!gull || !o.shown || v.calm) return o;
   const [dx, dz] = [gull.x - o.x, gull.z - o.z];
