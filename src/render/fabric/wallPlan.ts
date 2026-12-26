@@ -85,6 +85,21 @@ export interface WallFacts {
 /** Half a sash's width, at most (m): what the rule keeps clear. */
 const HALF = 0.62;
 
+/** Gull Britannia: (walls12) the lift of the ground floor's sills (in RAISE_STEP) that gives a run the most windows over its ground. */
+export function raiseFor(runLen: number, ground: (u: number) => number, doors: (k: number) => boolean = () => false): number {
+  const { n, w: bw } = baysFor(runLen);
+  let best = 0;
+  let raise = 0;
+  for (let k = 0; k < 8; k++) {
+    if ((SASH.head - SASH.sill) * STOREY - k * RAISE_STEP < LEAST_SASH) break;
+    const sill = SASH.sill * STOREY + k * RAISE_STEP;
+    let got = 0;
+    for (let j = 0; j < n; j++) if (!doors(j) && Math.max(ground((j + 0.5) * bw - HALF), ground((j + 0.5) * bw), ground((j + 0.5) * bw + HALF)) + 0.42 <= sill) got++;
+    if (got > best) [best, raise] = [got, k];
+  }
+  return raise;
+}
+
 export function planWall(w: WallFacts): WallPlan {
   const { n, w: bw } = baysFor(w.runLen);
   const h = (k: number) => hash01(w.key, k);
@@ -92,14 +107,7 @@ export function planWall(w: WallFacts): WallPlan {
   if (!n) return p;
   const under = (u: number) => Math.max(w.ground(u - HALF), w.ground(u), w.ground(u + HALF));
   // The sills of the ground floor: the least lift that gives it the most windows.
-  let best = 0;
-  for (let k = 0; k < 8; k++) {
-    if ((SASH.head - SASH.sill) * STOREY - k * RAISE_STEP < LEAST_SASH) break;
-    const sill = SASH.sill * STOREY + k * RAISE_STEP;
-    let got = 0;
-    for (let j = 0; j < n; j++) if (!w.doors(j) && under((j + 0.5) * bw) + 0.42 <= sill) got++;
-    if (got > best) [best, p.raise] = [got, k];
-  }
+  p.raise = raiseFor(w.runLen, w.ground, w.doors);
   if (w.gable) {
     p.rise = Math.max(0, w.rise);
     p.breast = w.stack;
@@ -133,6 +141,15 @@ export function planWall(w: WallFacts): WallPlan {
     if (at.length) p.soil = (by.length ? by : at)[0]!;
   }
   return p;
+}
+
+/** Gull Britannia: (walls12, H-8) over every other figure of a packed plan: this wall's door is the house's way in, a front door off the street. */
+export const FRONT_DOOR = 2 ** 18;
+/** A packed plan when its wall is given a door in bay `k` after the rest (src/render/fabric/wayIn.ts): no stairs' light in that bay. */
+export function doorPlan(code: number, k: number, gable: boolean): number {
+  const c = Math.round(code);
+  const p = unpackPlan(c, gable);
+  return (!gable && p.landing === k ? packPlan({ ...p, landing: -1 }) : c) + FRONT_DOOR;
 }
 
 export interface Opening {
@@ -173,6 +190,7 @@ const f = (x: number) => (Number.isInteger(x) ? x.toFixed(1) : String(x));
 export const PLAN_GLSL = /* glsl */ `
           bool isPlanned = vFace.w < -0.5;
           float plan = isPlanned ? floor(-0.5 - vFace.w) : 0.0;
+          bool plFront = plan > ${f(FRONT_DOOR - 0.5)}; // Gull Britannia: (walls12)
           float plRaise = mod(plan, 8.0) * ${f(RAISE_STEP)};
           float plPipe = mod(floor(plan / 8.0), 4.0);
           float plRest = floor(plan / 32.0);

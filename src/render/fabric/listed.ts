@@ -4,6 +4,8 @@ import { Bits } from '../landmarks67/close'; // Gull Britannia: (bays)
 import { Front } from '../landmarks67/front';
 import { arc, cresting, sheet } from '../landmarks67/trim'; // Gull Britannia: (bays)
 import { BAY, baysFor } from './bays'; // Gull Britannia: (kingswear7)
+import { STOREY, profileAt } from './streetFit'; // Gull Britannia: (walls12)
+import { RAISE_STEP, raiseFor } from './wallPlan'; // Gull Britannia: (walls12)
 import { GARDEN_BRICK } from '../kingswearShore';
 import { eastWarehouse, farmPorch, garageDetails, hallDetails, potteryStores, sailLoftBoarding, schoolDetails, storeDetails, westWarehouseBoarding } from '../layout67/was67Kit'; // Gull Britannia: (was67)
 import { FINISH, FLAG, SLATE_WALL, STONE, TILE_ROOF, paintOf, slateRoof, type FacadeChoice } from './facade';
@@ -32,6 +34,8 @@ export interface ListedLevels {
   top: number;
   wall: number;
   roof: number;
+  /** Gull Britannia: (walls12) the ground a wall of it believes: from 0 at the wall's start to 1 at its end, and m ODN (streetFit.ts faceProfile). */
+  ground?: (a: readonly [number, number], b: readonly [number, number]) => readonly (readonly [number, number])[];
 }
 
 type Ring = [number, number][];
@@ -305,6 +309,9 @@ function shutters(ring: Ring, deg: Face, h: ListedLevels, hex: number): Extra {
 /**
  * Gull Britannia: (kingswear7) flat arches of brick over every window of the wall facing `deg`, on its own bays; with
  * `jambs`, brick down both sides too. Drawing only.
+ * (walls12, H-17) Over a window the wall draws and nowhere else: the wall's shader leaves out a window whose sill the ground
+ * has reached (facade.ts, `okHere`), and lifts the ground floor's sills where that saves them (wallPlan.ts raiseFor), so the
+ * heads ask the same ground. Laid at every bay of every storey they stood over nothing up the Almshouses' west wall.
  */
 function brickHeads(ring: Ring, deg: Face, h: ListedLevels, hex: number, jambs = false): Extra {
   const [a, b] = wallOf(ring, deg);
@@ -315,13 +322,18 @@ function brickHeads(ring: Ring, deg: Face, h: ListedLevels, hex: number, jambs =
       const { n, w } = baysFor(F.length);
       const floors = Math.max(1, Math.round((h.eaves - h.datum) / h.storey));
       const half = BAY * 0.2 + 0.04;
+      const prof = h.ground?.(a, b);
+      const under = (u: number) => (prof ? profileAt(prof, u / F.length) : -Infinity);
+      const raise = prof ? (raiseFor(F.length, (u) => ((under(u) - h.datum) * STOREY) / h.storey) * RAISE_STEP * h.storey) / STOREY : 0;
+      const lift = (st: number) => (st === 0 ? raise : 0);
       for (let st = 0; st < floors; st++) {
         const y0 = h.datum + h.storey * (st + 0.17);
         const y1 = h.datum + h.storey * (st + (st === floors - 1 && st > 0 ? 0.72 : 0.85));
         for (let k = 0; k < n; k++) {
           const u = (k + 0.5) * w;
+          if (Math.max(under(u - half), under(u + half)) + (0.4 * h.storey) / STOREY > y0 + lift(st)) continue;
           F.box(kit.thin, u, y1, 0.02, half * 2 + 0.3, 0.26, 0.05, hex);
-          if (jambs) for (const s of [-1, 1]) F.box(kit.thin, u + s * (half + 0.07), y0, 0.02, 0.16, y1 - y0, 0.05, hex);
+          if (jambs) for (const s of [-1, 1]) F.box(kit.thin, u + s * (half + 0.07), y0 + lift(st), 0.02, 0.16, y1 - y0 - lift(st), 0.05, hex);
         }
       }
     },
@@ -2328,7 +2340,7 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     name: 'No. 35 Newcomen Road',
     entry: '1197504',
     front: { finish: FINISH.stucco, wall: WHITE, flags: FLAG.sixPane },
-    side: { finish: FINISH.slate },
+    side: { finish: FINISH.slateAbove },
     storeys: 3,
     eaves: 20.5,
     top: 24.2,
@@ -2847,7 +2859,7 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     name: 'No. 34 Clarence Hill',
     entry: '1197548',
     front: { finish: FINISH.stucco, wall: WHITE, flags: FLAG.quoins | FLAG.sixPane },
-    side: { finish: FINISH.slate },
+    side: { finish: FINISH.slateAbove },
     storeys: 3,
     datum: 25.0,
     eaves: 32.5,

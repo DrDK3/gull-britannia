@@ -122,6 +122,34 @@ export class Rows {
     return { datum, storey };
   }
 
+  /**
+   * Gull Britannia: (walls12) how many of the fronts a house's own go straight on from (of those already built) its floors would be
+   * out of line with, as tests/fabric/facadeAudit.ts counts them.
+   */
+  outOfLine(edges: readonly RowEdge[], datum: number, storey: number, eaves: number): number {
+    const cosT = Math.cos((TURN_DEG * Math.PI) / 180);
+    const seen = new Set<Front>();
+    let out = 0;
+    for (const e of edges) {
+      const len = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]);
+      if (len < 1.5) continue;
+      for (const p of [e.a, e.b]) for (const f of this.near(p)) {
+        if (seen.has(f) || (f.ue * (e.b[0] - e.a[0]) + f.un * (e.b[1] - e.a[1])) / len < cosT) continue;
+        if (Math.hypot(f.b[0] - e.a[0], f.b[1] - e.a[1]) >= TOUCH_M && Math.hypot(f.a[0] - e.b[0], f.a[1] - e.b[1]) >= TOUCH_M) continue;
+        seen.add(f);
+        for (let k = 1; datum + k * storey < eaves - 0.5; k++) {
+          const y = datum + k * storey - (e.ground - f.ground) - f.datum;
+          const m = Math.round(y / f.storey);
+          if (m >= 1 && Math.abs(y - m * f.storey) > ROW_SLACK) {
+            out++;
+            break;
+          }
+        }
+      }
+    }
+    return out;
+  }
+
   /** Gull Britannia: (storeys) the houses whose fronts a house's own go straight on from, each with the ground's step to its own. */
   touching(h: Floors): { of: Floors; step: number; weight: number }[] {
     const cosT = Math.cos((TURN_DEG * Math.PI) / 180);

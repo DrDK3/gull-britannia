@@ -390,6 +390,24 @@ export function rowsUnder(height: number, storey: number): number {
   return k;
 }
 
+/** Gull Britannia: (walls12, D377) the lowest storey a second row of windows is made with (m). */
+export const LOW_STOREY_LEAST = 2.4;
+
+/**
+ * Gull Britannia: (walls12, H-4) the storey (m) that gives a wall of `height` its second row of windows, or as many rows as the
+ * data counts floors, where its own storey gives fewer: the highest that does, and none under LOW_STOREY_LEAST. The fewest
+ * rows short of that count otherwise; undefined where its own storey gives as many.
+ */
+export function lowStorey(height: number, storey: number, floors?: number): number | undefined {
+  const has = rowsUnder(height, storey);
+  if (has < 1) return undefined;
+  for (let r = Math.max(2, floors ?? 2); r > has; r--) {
+    const s = (height * SHADER_STOREY) / ((r - 1 + TOP_HEAD_F) * SHADER_STOREY + HEAD_UNDER + 1e-3);
+    if (s >= LOW_STOREY_LEAST) return Math.min(s, storey);
+  }
+  return undefined;
+}
+
 /** A house keeps the floors the data counts for it by storeys at most this much lower (a fraction). */
 export const KEEP_SQUEEZE = 0.03;
 

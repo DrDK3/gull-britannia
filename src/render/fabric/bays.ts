@@ -147,7 +147,7 @@ export const RAMP_STEPS_M = 1.5;
  * else, on a street that is all below it, where the fewest steps are wanted. The door and its steps are the
  * shader's (facade.ts). Undefined where there is none (the whole wall is under its street).
  */
-export function rampDoorBayOn(profile: readonly (readonly [number, number])[], from: number, len: number, runLen: number, datum: number, eaves: number): { k: number; steps: number } | undefined {
+export function rampDoorBayOn(profile: readonly (readonly [number, number])[], from: number, len: number, runLen: number, datum: number, eaves: number, most = RAMP_STEPS_M): { k: number; steps: number } | undefined {
   const { n, w } = baysFor(runLen);
   if (eaves - datum < 2.4 || len < 1.2 || !n) return undefined;
   let best: { k: number; steps: number } | undefined;
@@ -156,7 +156,7 @@ export function rampDoorBayOn(profile: readonly (readonly [number, number])[], f
     if (uc - 0.5 < 0 || uc + 0.5 > len) continue;
     const gs = [-0.45, 0, 0.45].map((d) => profileAt(profile, (uc + d) / len));
     const steps = datum - Math.min(...gs);
-    if (Math.max(...gs) > datum + 0.05 || steps > RAMP_STEPS_M) continue;
+    if (Math.max(...gs) > datum + 0.05 || steps > most) continue;
     if (!best || steps < best.steps) best = { k, steps };
   }
   return best;
