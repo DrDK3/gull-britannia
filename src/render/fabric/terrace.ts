@@ -80,6 +80,8 @@ export interface Terrace {
   shift: number;
   /** The highest the eaves were meant to reach (m ODN): the parent's eaves, less half a roof on a flat-topped one. */
   cap: number;
+  /** Gull Britannia: (level12) drawn level: every house at one level, with one eaves. */
+  flat: boolean;
 }
 
 // ------------------------------------------------------------------------------------------------- thresholds
@@ -96,6 +98,14 @@ export const HOUSE_MIN_M = 4.5;
 export const HOUSE_MAX_M = 7;
 export const HOUSE_AIM_M = 5.5;
 export const MAX_STEP_M = 1.8;
+/**
+ * Gull Britannia: (level12) with `square`: an outline that turns less than SQUARE_TURN_DEG end to end is straight (what turns in it is
+ * the steps of its ends); and one shorter than PLAIN_MOST_M of which a house would fill less than PLAIN_FILL of its own box is no
+ * plain row: a bungalow or a stepped pair, whose party walls would not meet, left whole.
+ */
+export const SQUARE_TURN_DEG = 12;
+export const PLAIN_MOST_M = 45;
+export const PLAIN_FILL = 0.8;
 /** Neighbours' streets never differ by this much (m): such a terrace is left whole. */
 export const MAX_NEIGHBOUR_STEP_M = 2.8;
 /**
@@ -367,6 +377,51 @@ export interface TerraceOptions {
    * storeys at its street, by its place in the row (Bay Tree Cottage, four storeys at the end of a row of two).
    */
   storeysOf?: (i: number) => number | undefined;
+  /**
+   * Gull Britannia: (level12) cut a straight level row square to its long walls. The spine runs from the middle of one end wall
+   * to the middle of the other, so where an outline has a step at one end it runs askew, and the houses with it, by 15 degrees and more.
+   */
+  square?: boolean;
+  /**
+   * Gull Britannia: (level12) how wide the houses of a level row are where that is known better than HOUSE_AIM_M: the least, the
+   * most and the usual (m), and what an odd number of houses costs beside a metre off the usual (pairs and rows of four:
+   * src/render/fabric/levelRows.ts). Only for a row that is drawn level; one the hill steps is cut as it always was.
+   */
+  width?: { readonly min: number; readonly max: number; readonly aim: number; readonly odd: number };
+}
+
+/** Gull Britannia: (level12) the bearing most of a ring's wall runs on (a unit vector), the long walls counting for most. */
+function wallAxis(ring: readonly P2[]): P2 {
+  let c = 0;
+  let s = 0;
+  ring.forEach((a, i) => {
+    const b = ring[(i + 1) % ring.length]!;
+    const [e, n] = [b[0] - a[0], b[1] - a[1]];
+    const l = Math.hypot(e, n);
+    const t = 2 * Math.atan2(n, e);
+    c += l * l * Math.cos(t);
+    s += l * l * Math.sin(t);
+  });
+  const t = Math.atan2(s, c) / 2;
+  return [Math.cos(t), Math.sin(t)];
+}
+
+/** Gull Britannia: (level12) how much of its box, square to the row's walls, a house's ring fills. */
+function fillOf(ring: readonly P2[], [c, s]: P2): number {
+  const us = ring.map((p) => p[0] * c + p[1] * s);
+  const vs = ring.map((p) => p[1] * c - p[0] * s);
+  return ringArea(ring) / ((Math.max(...us) - Math.min(...us)) * (Math.max(...vs) - Math.min(...vs)) || 1);
+}
+
+/** Gull Britannia: (level12) how many houses a level row this long is, by its street's own widths; undefined where none fits. */
+export function housesIn(L: number, w: NonNullable<TerraceOptions['width']>): number | undefined {
+  let best: number | undefined;
+  let least = Infinity;
+  for (let n = Math.max(2, Math.ceil(L / w.max)); n <= Math.floor(L / w.min); n++) {
+    const cost = Math.abs(L / n - w.aim) + (n % 2 ? w.odd : 0);
+    if (cost < least) [least, best] = [cost, n];
+  }
+  return best;
 }
 
 /** Why an outline is not split (for the tests and the report), or undefined when it is. */
@@ -453,6 +508,7 @@ export function planTerrace(bd: TerraceSource, s: Surfaces, opt: TerraceOptions 
   if (nMax < 2) return 'small';
   let N = Math.max(Math.round(L / HOUSE_AIM_M), Math.ceil(fall / MAX_STEP_M));
   N = Math.min(nMax, Math.max(nMin, N, 2));
+  if (flat && opt.width) N = housesIn(L, opt.width) ?? N; // Gull Britannia: (level12)
 
   // The cuts, even along the spine and square to it; each must cross the outline exactly twice, not much deeper or
   // shallower than the outline is on average. A piece much smaller than the others (the outline tapers or jogs at an
@@ -466,11 +522,25 @@ export function planTerrace(bd: TerraceSource, s: Surfaces, opt: TerraceOptions 
     return across <= 1.6 * W + 1 && across >= (flat ? 0.25 : 0.5) * W;
   };
   let cuts: Cut[] = [];
+  // Gull Britannia: (level12) the row's own axis, the way the spine runs, and the outline's two ends along it (`square`).
+  let axis: { t: P2; lo: number; hi: number } | undefined;
+  if (flat && opt.square && (turn * 180) / Math.PI < SQUARE_TURN_DEG) {
+    let t = wallAxis(ring);
+    const [a, b] = [spine.pts[0]!, spine.pts[spine.pts.length - 1]!];
+    if ((b[0] - a[0]) * t[0] + (b[1] - a[1]) * t[1] < 0) t = [-t[0], -t[1]];
+    const on = ring.map((p) => p[0] * t[0] + p[1] * t[1]);
+    axis = { t, lo: Math.min(...on), hi: Math.max(...on) };
+  }
   for (let i = 1; i < N; i++) {
     let found: Cut | undefined;
     for (const off of [0, 0.5, -0.5, 1, -1, 1.5, -1.5]) {
       const at = (L * i) / N + off;
-      const { p, t } = spine.at(at);
+      let { p, t } = spine.at(at);
+      if (axis) {
+        const d = axis.lo + ((axis.hi - axis.lo) * i) / N + off - (p[0] * axis.t[0] + p[1] * axis.t[1]);
+        t = axis.t;
+        p = [p[0] + t[0] * d, p[1] + t[1] * d];
+      }
       const k = { c: p, t, s: at };
       if (fits(k)) {
         found = k;
@@ -504,6 +574,8 @@ export function planTerrace(bd: TerraceSource, s: Surfaces, opt: TerraceOptions 
   }
   if (rings.length < 2 || rings.some((r) => r.length < 3)) return 'cuts';
   if (Math.abs(rings.reduce((a, r) => a + ringArea(r), 0) - A) > 0.005 * A) return 'cuts';
+
+  if (flat && opt.square && L < PLAIN_MOST_M && rings.some((r) => fillOf(r, wallAxis(ring)) < PLAIN_FILL)) return 'irregular'; // Gull Britannia: (level12)
 
   // Each house's edges: on a cut (a party wall between houses), else on one of the parent's edges (its flag kept).
   const parentEdge = (a: P2, b: P2): number => {
@@ -629,7 +701,7 @@ export function planTerrace(bd: TerraceSource, s: Surfaces, opt: TerraceOptions 
       }
     }
   }
-  return { houses: out, storeys, fall, length: L, shift, cap };
+  return { houses: out, storeys, fall, length: L, shift, cap, flat };
 }
 
 /** Within PERCH_MARGIN_M of a mission perch (src/render/fabric/streetFit.ts PERCHED). */

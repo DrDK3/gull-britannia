@@ -95,6 +95,7 @@ import { hipSkeleton, innerCorner } from './fabric/hipSkeleton'; // Gull Britann
 import { Roofscape } from './fabric/roofscape';
 import { KEEP_ROOF, LISTED_WANT_STACK, LONG_RIDGE_M, beyondPlay, isHouseClass, noHearth, twoStacks } from './fabric/stacks'; // Gull Britannia: (roofs12)
 import type { NearWall } from './fabric/nearPlan'; // Gull Britannia: (houses2)
+import { TOWNSTAL_E, levelRow } from './fabric/levelRows'; // Gull Britannia: (level12)
 import { NearThings } from './fabric/nearThings';
 import { CloseLevel } from './landmarks67/close'; // Gull Britannia: (fronts)
 import { KIT_NIGHT } from './landmarks67/surfaces'; // Gull Britannia: (fronts)
@@ -1042,7 +1043,7 @@ export class DartScene {
       ...(own?.row ? { anchorMargin: 3 } : {}),
       // Gull Britannia (kingswear4): Kingswear's terraces on its level contour roads are houses too, not slabs (K-3).
       // Kingswear's wall pieces all hang about the station's forecourt, 7 m and more from its terraces (tests/gull/kingswear4.test.ts).
-      ...(ring.every(([e, n]) => inKingswear(e, n)) ? { level: true, anchorMargin: 3 } : {}),
+      ...(ring.every(([e, n]) => inKingswear(e, n)) ? { level: true, anchorMargin: 3 } : own ? {} : levelRow(num, ring)), // (level12) and Dartmouth's (./fabric/levelRows.ts)
     });
     const t = plan();
     if (typeof t === 'string') return undefined;
@@ -1375,13 +1376,18 @@ export class DartScene {
       // the lowest ground round them. Landmarks and buildings a mission perches on keep their heights.
       // Gull Britannia: (the lead, O-11) a listed row given its level keeps its houses' heights too: the road along its
       // back is no front of theirs (Roseville Street's row, with a lane four metres up behind it).
-      let fit = fitBuilding({ ring: pts, b: b.b, eaves: eaves0, t: b.t, party }, surfaces, landmark || perched(pts) || (!!house && row?.level !== undefined));
+      // Gull Britannia: (level12) a house of a level row beyond Kingswear (./fabric/levelRows.ts), which stands by its street already.
+      const levelled = !!house && !!terrace?.flat && !row && !!levelRow(bData.k ?? idx, buildings[idx]!.r);
+      let fit = fitBuilding({ ring: pts, b: b.b, eaves: eaves0, t: b.t, party }, surfaces, landmark || perched(pts) || (!!house && (row?.level !== undefined || levelled))); // (level12) and one eaves to a level row
       // Gull Britannia: (platforms, D134) beyond the towns' grid, raised by its group's lift (`offLift`, above) where the
       // street fit has not raised it as far. Its ground floor rises with it where it has no street to take it from.
       // (the lead) A house on a street keeps its ground floor at its pavement and is the taller for it, as a house on
       // these hills is (three storeys to the street, one to the hill behind): raised with its roof, the ground floor
       // of 152 houses stood 2 to 4 m over their pavements, with no door and a blank wall under the first windows.
-      const want = offLift[idx];
+      // Gull Britannia: (level12) the group's lift was reckoned from the outline's own eaves: a level row wants what it still lacks
+      // of them (terrace.ts has set it by its street), not that much again.
+      const outline = buildings[idx]!;
+      const want = offLift[idx] && levelled ? offLift[idx]! - (house!.e - (outline.s ? (outline.e ?? outline.t) : outline.t)) : offLift[idx];
       if (want !== undefined && !landmark && want > fit.lift) {
         const up = want - fit.lift;
         fit = { ...fit, lift: want, datum: fit.main >= 0 ? fit.datum : fit.datum + up };
@@ -1898,7 +1904,7 @@ export class DartScene {
               const other = x === r0 ? r1 : r0;
               const inward: [number, number] = [(other.p[0] - x.p[0]) / span, (other.p[1] - x.p[1]) / span];
               const at: [number, number] = [x.p[0] + inward[0] * 0.35, x.p[1] + inward[1] * 0.35];
-              chimney(at, along, b.t - 0.6, b.t + 0.9, !stackAt[k]);
+              chimney(at, along, b.t - 0.6, b.t + 0.9, !stackAt[k] || (levelled && ce0 < TOWNSTAL_E)); // (level12) Townstal's rows are plain on the low preset
             }
           }
           return;

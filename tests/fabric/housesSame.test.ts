@@ -50,9 +50,11 @@ describe('the houses stand as they were baked', () => {
     // (roofs12) A long ridge has a stack at both ends, and sheds and works have none (H-11, H-9: src/render/fabric/stacks.ts): the
     // stacks' alone, 1,391,592 to 1,181,574 at full detail (some 2,200 more stacks; a shaft's
     // hidden top is no longer drawn, and a stack 250 m or more outside the play area has no pots); a bake.
+    // (level12, H-1) Townstal's rows on level ground are drawn as their houses (src/render/fabric/levelRows.ts): 163 outlines as
+    // 622 houses, their walls, roofs and stacks; no other building moved a vertex; a bake.
     expect(got).toEqual({
-      buildings: { vertices: 318300, sha: '5ba938a33773ee69' },
-      stacks: { vertices: 1181574, sha: 'e4ba67258dc4bf54' },
+      buildings: { vertices: 331530, sha: '322bdacbc518b520' },
+      stacks: { vertices: 1261452, sha: 'a4212301c315fc4e' },
       details: { vertices: 333228, sha: '2a2984ace6fd6c6f' },
     });
   });
