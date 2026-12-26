@@ -7,7 +7,7 @@ Branch `agent/walls12`, from `lead/b10`. Brief: `reports/agents/briefs/walls12.m
 | Part | State |
 | --- | --- |
 | 1. H-3, the slab (k 3083, k 3082) | **Done.** Both have rendered walls, rows of sashes, a string at each floor and a door to the river. `src/render/fabric/ownWalls.ts` |
-| 2. H-17, brick heads | **Done.** `brickHeads` (`listed.ts`) asks the ground along the wall, as the wall's own windows do, and leaves out a head whose window the ground has reached. The other line that uses it, k 3820, still has all its heads, with their jambs |
+| 2. H-17, brick heads | **Done.** `brickHeads` (`listed.ts`) asks the ground along the wall, as the wall's own windows do, and leaves out a head whose window the ground has reached. The other line that uses it, k 3820, still has all 20 of its heads, with their jambs; the Almshouses lose 11 of 18 on the upper road's side and none on the other |
 | 3. H-14, slate to the pavement | **Done by rule.** A wholly slate wall that no list entry speaks of is slate from the first floor up, gables and blank ends too |
 | 4. H-4, one row of windows | **Done for 196 houses** (below) |
 | 5. H-8, no way in | **Done in the main** (below) |
@@ -25,10 +25,10 @@ By the review's own census (`tools/review12/census.ts`), the same filter both ti
 | Houses with 4 m or more of wall and one row of windows | 366 | 128 |
 
 - The last row's filter is wider than the review's, which found 202: I could not reproduce that number exactly from its text. Compare the two columns, not the review's figure.
-- The census reads one piece of a wall in several, and does not know a door drawn by a landmark's kit. So 94 is a little high: seven of the 94 are inns whose door is now the kit's, or listed fronts with a door of their own, and three more have a door on another piece of the same front (k 2980, 1165068, 1233349).
+- The census reads one piece of a wall in several, and does not know a door drawn by a landmark's kit. So 94 is a little high: four of them are inns whose door is now the kit's, five are listed shops with the shop's door on another wall or piece, and three more have a door on another piece of the same front (k 2980, 1165068, 1233349).
 - **Why the rest have no door.** Street fronts: 64 have the ground over the floor along the whole front (often a road metres above), 9 stand more than 1.9 m over the street, 8 have no level place for a step, one is too short. All walls: 104 ground over the floor, 57 too high over the ground, 34 a neighbour or a gable's stack in the way, 24 too steep, 17 under 2.4 m to the eaves.
-- **Why the rest have one row.** Nearly all have 4.0 to 4.35 m of wall, which will not take two rows at 2.4 m. Forty or so are taller: their floors are given by a street or an entry, or a second row would have put them out of line with the house beside.
-- Kingswear's terrace over the yard (k 3646): 4 street doors of 13 before, 10 now by the census and 11 in fact. Warfleet's k 3595 and k 3600 each have one on their road.
+- **Why the rest have one row.** 89 have 4.0 to 4.35 m of wall, which will not take two rows at 2.4 m. 39 are taller: their floors are given by a street or an entry, or a second row would have put them out of line with the house beside.
+- Kingswear's terrace over the yard (k 3646): 4 street doors of 13 before, 10 now by the census (one more, before and after, is on a piece it does not read). Warfleet's k 3595 and k 3600 each have one on their road.
 
 ### Rules added
 
