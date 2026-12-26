@@ -24,6 +24,21 @@ export interface OwnWalls {
   doors?: number;
 }
 
+/**
+ * Gull Britannia: (walls12, H-10, D380) the inns, by the bearing of the front their name board is on: the one door of that front is
+ * the inn's own, drawn by src/render/landmarks67/innFronts.ts, so the wall draws none of its house doors there.
+ */
+export const KIT_DOOR: Readonly<Record<number, number>> = {
+  2719: 250, // the Market Inn
+  2694: 250, // the Dolphin
+  2569: 160, // the Seale Arms
+  2608: 340, // the Commercial Hotel
+  3338: 60, // the Dartmouth Arms
+  3139: 0, // the Ship in Dock
+  3174: 90, // the Floating Bridge Inn
+  2890: 145, // the George & Dragon
+};
+
 export const OWN_WALLS: Readonly<Record<number, OwnWalls>> = {
   // (-320, 300): 48 by 7 m and four storeys. Its end to the river and its whole south side were bare rubble with three small lights.
   // The south side stands over 3082's flat roof, whose lead is at 10.4 m: the top two floors look out over it.

@@ -137,6 +137,9 @@ export class Rows {
         if (seen.has(f) || (f.ue * (e.b[0] - e.a[0]) + f.un * (e.b[1] - e.a[1])) / len < cosT) continue;
         if (Math.hypot(f.b[0] - e.a[0], f.b[1] - e.a[1]) >= TOUCH_M && Math.hypot(f.a[0] - e.b[0], f.a[1] - e.b[1]) >= TOUCH_M) continue;
         seen.add(f);
+        // (On the same lines, or a whole storey apart on them, a level terrace's houses are in line whatever the ground does.)
+        const apart = (datum - f.datum) / storey;
+        if (Math.abs(storey - f.storey) < 1e-3 && Math.abs(apart) < 1.5 && Math.abs(apart - Math.round(apart)) * storey < 1e-3) continue;
         for (let k = 1; datum + k * storey < eaves - 0.5; k++) {
           const y = datum + k * storey - (e.ground - f.ground) - f.datum;
           const m = Math.round(y / f.storey);

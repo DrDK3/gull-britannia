@@ -24,6 +24,7 @@ export const WAY_IN_AREA = 20;
 /** Houses whose door is drawn by a file of its own, or whose list entry says where it is not: by number, or number and house of a row. */
 const DRAWN: ReadonlySet<string> = new Set<string>([
   '3820', '3510', '2838', '2580', '3008', '3177', '3684', '3670', // porches, a Gothic doorway, a carriage entrance (listed.ts)
+  '2719', '2569', '2608', '3338', '3139', '3174', '2890', // the inns (ownWalls.ts KIT_DOOR); the Dolphin has a side door besides
   '1909', '5330', '2925', '3092', '2872', '3000', '3539', // was67Kit.ts
 ]);
 export const doorDrawn = (num: number, house?: number): boolean => DRAWN.has(String(num)) || (house !== undefined && DRAWN.has(`${num}:${house}`));

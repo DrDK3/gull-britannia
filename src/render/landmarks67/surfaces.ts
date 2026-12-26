@@ -49,6 +49,7 @@ export const DRESS = {
 export const DRESSED: ReadonlyMap<number, number> = new Map<number, number>([
   [0x1d2731, DRESS.glass],
   [0xe9dfb4, DRESS.lamp],
+  [0xc9cdc2, DRESS.lamp], // (walls12) an inn's frosted panes (innFronts.ts)
   [0x26313c, DRESS.cabin],
   [0x1f262c, DRESS.leaded],
   [0x26313b, DRESS.glass],

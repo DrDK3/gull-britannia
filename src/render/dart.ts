@@ -79,7 +79,7 @@ import { buildRdycClub, buildRdycPines, buildRdycPontoonGear, rdycForeshore, rdy
 import { SHORE_SLIPS, cutShoreSlips, onBoathouseHard, onSlip, slipFall, wallsOpened } from './shoreSlips'; // Gull Britannia: (waterside)
 import { buildRoyalDart, passengerPierAsDrawn, type RoyalDart } from './royalDart';
 import { MASK_MARGIN_M } from './water';
-import { RIVER_WALL_ODN, TIDAL_MIN_M, TIDE_ODN, atRiver, faceGround, faceProfile, fitBuilding, hash01, keepStoreys, lowStorey, onRiverWall, perched, rowsUnder, wallFace, wallInTide, type Surfaces } from './fabric/streetFit';
+import { RIVER_WALL_ODN, TIDAL_MIN_M, TIDE_ODN, atRiver, faceGround, faceProfile, fitBuilding, hash01, keepStoreys, lowStorey, onRiverWall, perched, rowsUnder, LOW_STOREY_LEAST, wallFace, wallInTide, type Surfaces } from './fabric/streetFit';
 import { baysFor, doorBaysOn, rampDoorBayOn, runsOf, shopDoorBayOn } from './fabric/bays'; // Gull Britannia: (facades) windows on whole bays of each straight front
 import { Rows, agreeFloors, type Floors } from './fabric/rows'; // Gull Britannia: (facades) storey lines along a row
 import { Shops, shopCode } from './fabric/shops'; // Gull Britannia: (shopfronts) no two neighbours alike
@@ -89,7 +89,7 @@ import { KEEPS_HEIGHT, STREET_HOUSES, StreetIndex, eavesOver, outlineCcw, raiseT
 import { FINISH, FLAG, SLATE_WALL, STONE, facadeFor, facadeMaterial, inShopStreets, paintOf, terraceFacadeFor } from './fabric/facade';
 import { NO_PLAN, doorPlan, packPlan, planWall, unpackPlan } from './fabric/wallPlan'; // Gull Britannia: (houses)
 import { RoofIndex, packSides, planSides, type BlankWall } from './fabric/sideWalls'; // Gull Britannia: (sides)
-import { OWN_WALLS } from './fabric/ownWalls'; // Gull Britannia: (walls12)
+import { KIT_DOOR, OWN_WALLS } from './fabric/ownWalls'; // Gull Britannia: (walls12)
 import { STREET_STEPS_M, WAY_IN_AREA, WAY_IN_STEPS_M, doorDrawn, doorLevel, wayIn, type WayInWall } from './fabric/wayIn'; // Gull Britannia: (walls12)
 import { END, FLAT, ROOF, SHED_CLASSES, flatFrame, flatKind, inOldTown, inwardOf, roofEnds, roofKind, turns, type FlatFrame } from './fabric/roofs'; // Gull Britannia: (houses)
 import { facesBearing, hungHouse, listedData, listedFacade, listedHouse, listedRowHouse } from './fabric/listed'; // Gull Britannia: (the lead) the listed houses as their entries describe them
@@ -1466,7 +1466,13 @@ export class DartScene {
         const prof = faceProfile(waySurfaces, a, q);
         const len = Math.hypot(q[0] - a[0], q[1] - a[1]);
         const at = (d: number, steps: number) => doorBaysOn(prof, runs.start[fit.main]!, len, runs.len[fit.main]!, d, eaves).length > 0 || rampDoorBayOn(prof, runs.start[fit.main]!, len, runs.len[fit.main]!, d, eaves, steps) !== undefined;
-        if (!at(datum, STREET_STEPS_M) && at(datum - storey, WAY_IN_STEPS_M)) datum -= storey;
+        if (!at(datum, STREET_STEPS_M)) {
+          // A floor down; a floor up, where the street runs over the data's base (the upper end of Kingswear's terrace over the
+          // yard); or a floor down and let up to the pavement by less than a metre, every line with it.
+          const let_ = doorLevel([{ profile: prof, len, runLen: runs.len[fit.main]!, from: runs.start[fit.main]! }], datum - storey, eaves);
+          const d = [datum - storey, datum + storey, let_].find((x) => eaves - x >= LOW_STOREY_LEAST && at(x, WAY_IN_STEPS_M));
+          if (d !== undefined && rowsUnder(eaves - d, storey) >= 2 && rows.outOfLine(rowEdges, d, storey, eaves) <= rows.outOfLine(rowEdges, datum, storey, eaves) && (d !== let_ || (house?.datum === undefined && !streetOf.get(idx)))) datum = d;
+        }
       }
       // Gull Britannia: (the lead, O-73) a house keeps the floors the data counts for it when its street has moved a
       // hand (streetFit.ts keepStoreys): storeys lower by 3 per cent at most. Not a listed house's, whose bays and
@@ -1715,6 +1721,7 @@ export class DartScene {
           }
           // Gull Britannia: (houses) and one at the back, where the rule above gave it none.
           if (!chosen.length && edge === backEdge && !gable && ok.length) chosen = [ok[Math.floor(hash01(num, 52) * ok.length)]!];
+          if (this.input.era === '1967' && KIT_DOOR[num] !== undefined && edge >= 0 && edgeFaces(edge, [KIT_DOOR[num]!])) chosen = []; // Gull Britannia: (walls12) an inn's front has the inn's door
           for (const k of chosen) if (k < 23) doors += 2 ** k;
         }
         const zTop = Math.max(0.5, eaves - datum) * storeyScale;

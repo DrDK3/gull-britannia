@@ -309,7 +309,7 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
   }
   const innBoards = buildInnBoards(kit, input.buildings, INN_BOARDS, signs, { storeys: input.storeys, ground: input.ground });
   // Gull Britannia: (market, O-66) the George & Dragon's hanging sign and the garrison's notice by its door.
-  if (buildGeorge(kit, input.buildings, signs, input.ground, innBoards.find((x) => x.text === GEORGE.text)?.h)) modelled.push('george & dragon');
+  if (buildGeorge(kit, input.buildings, signs, input.ground, innBoards.find((x) => x.text === GEORGE.text)?.h, (b) => input.storeys?.(b as Landmarks67Input['buildings'][number]))) modelled.push('george & dragon');
   if (input.railway) {
     const k = buildKingswearRailway(kit, input.railway, input.ground, signs, input.train ?? true, input.street, input.buildings.map((b) => b.r));
     if (k.train) group.add(k.train);
@@ -341,11 +341,11 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
   }
   // Gull Britannia: (the lead, O-69) every inn's painted sign on its bracket, a lamp and a blackboard; the Dolphin's
   // painted-out board and the landlord's notice (./inns.ts). Drawing only.
-  const innSigns = buildInnSigns(kit, input.buildings, signs, input.ground, (text) => (innBoards.find((x) => x.text === text) ?? boards.find((x) => x.text === text))?.h, (b) => input.storeys?.(b)?.eaves, (b, inn) => {
+  const innSigns = buildInnSigns(kit, input.buildings, signs, input.ground, (text) => (innBoards.find((x) => x.text === text) ?? boards.find((x) => x.text === text))?.h, (b) => input.storeys?.(b)?.eaves, (b, inn) => { // (and, last, the storey lines: walls12)
     const own = innHouse(b, inn.at[0], inn.at[1], inn.face);
     // (Before a house of a row the pavement is what is underfoot: the street's surface where it is over the ground.)
     return own && { front: own.front, eaves: own.h.lines.eaves, lines: own.h.lines, ground: (e: number, n: number) => Math.max(input.ground(e, n), input.street?.(e, n) ?? -Infinity) };
-  });
+  }, (b) => input.storeys?.(b));
 
   // ---- Lettering on buildings drawn elsewhere.
   // Gull Britannia: (hall) Kingswear Hall's name, its lower hall's and the bills on its board (drawn by the town's builder).
