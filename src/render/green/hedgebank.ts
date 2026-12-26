@@ -50,6 +50,8 @@ export interface HedgeLine {
   ends: [HedgeEnd, HedgeEnd];
   /** It has a gateway in the middle of it. */
   gate: boolean;
+  /** A trough for the beasts stands at the bank's foot, on this side of its middle (1: right of travel). */
+  trough?: 1 | -1;
   /** A road is near enough that the bank's foot must be looked at. */
   tight: boolean;
 }
@@ -68,6 +70,8 @@ export interface HedgeRules {
   /** One of the banks the grazing beasts keep off (BANKS): drawn where the plan has it, near enough. */
   herd?(seg: HedgeSegment): boolean;
   ways?: readonly Way[];
+  /** Where the grazing beasts stand. */
+  beasts?: readonly { e: number; n: number }[];
 }
 
 const key = (e: number, n: number) => `${e},${n}`;
@@ -187,7 +191,42 @@ export function hedgeLines(segs: readonly HedgeSegment[], rules: HedgeRules): He
     });
   }
   gateways(lines, rules);
+  troughs(lines, rules);
   return lines;
+}
+
+/** How near a bank a herd must be to have its water there, and one trough and the next (m). */
+export const TROUGH_M = { beast: 22, apart: 60, long: 2.1, wide: 0.62, high: 0.6 } as const;
+
+/**
+ * Which of the banks the beasts know have a trough: the one nearest to a herd, on the herd's side, level along it. It
+ * is tucked in at the foot, where no beast walks: they keep their noses' length off those banks (src/gull/game/banks.ts).
+ */
+function troughs(lines: readonly HedgeLine[], { beasts, herd, groundAt, onRoad }: HedgeRules): void {
+  if (!beasts?.length || !herd) return;
+  const can: { l: HedgeLine; d: number; e: number; n: number; side: 1 | -1 }[] = [];
+  for (const l of lines) {
+    if (l.gate || l.tight || !herd(l.seg)) continue;
+    const c = lineAt(l, 0.5);
+    let d: number = TROUGH_M.beast;
+    let side: 1 | -1 | 0 = 0;
+    for (const b of beasts) {
+      const far = Math.hypot(b.e - c.e, b.n - c.n);
+      if (far < d) [d, side] = [far, (b.e - c.e) * c.dn - (b.n - c.n) * c.de > 0 ? 1 : -1];
+    }
+    if (!side) continue;
+    const at = (a: number): P2 => [c.e + c.de * a + c.dn * 1.6 * side, c.n + c.dn * a - c.de * 1.6 * side];
+    const [p, q] = [at(-1), at(1)];
+    if (Math.abs(groundAt(...p) - groundAt(...q)) > 0.3 || onRoad?.(...p) || onRoad?.(...q)) continue;
+    can.push({ l, d, e: c.e, n: c.n, side });
+  }
+  can.sort((a, b) => a.d - b.d || a.e - b.e || a.n - b.n);
+  const kept: P2[] = [];
+  for (const { l, e, n, side } of can) {
+    if (kept.some((k) => Math.hypot(k[0] - e, k[1] - n) < TROUGH_M.apart)) continue;
+    kept.push([e, n]);
+    l.trough = side;
+  }
 }
 
 /** Between the edge of a way and the middle of a hedge with a gate on to it (m), and one gate and the next. */
@@ -282,11 +321,16 @@ const HAZEL = lin(0x4a602c);
 const BRAMBLE = lin(0x3b5229);
 const GRASS = lin(0x4a5a2b);
 const GRASS_FOOT = lin(0x3a4823);
+/** Grass in seed. */
+const SEED = lin(0x7d7a48);
+const IRON = lin(0x3a302a);
 const STONE = lin(0x5c574e);
 const FERN = lin(0x4c682d);
 const PARSLEY = lin(0xcfd0bf);
 const FOXGLOVE = lin(0x94396f);
 const OAK = lin(0x6d6557);
+/** Standing water with the sky in it: a matt material has no mirror. */
+const WATER = lin(0x5c6c74);
 const GRANITE = lin(0x77746c);
 const mix = (a: RGB, b: RGB, k: number): RGB => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 const shade = (a: RGB, k: number): RGB => [a[0] * k, a[1] * k, a[2] * k];
@@ -328,6 +372,12 @@ export class Mesh {
     const l = Math.hypot(x, y, z) || 1;
     const k = [a, b, q, d].map((w) => this.vertex(w[0]!, w[1]!, w[2]!, x / l, y / l, z / l, c, stuff));
     this.index.push(k[0]!, k[1]!, k[2]!, k[0]!, k[2]!, k[3]!);
+  }
+  /** A tuft of grass: a card of blades that fan from its foot. */
+  tuft(x: number, y: number, z: number, n: readonly number[], c: RGB, size: number, seed: number): void {
+    const from = this.stuff.length;
+    this.leaves(x, y + size * 0.85, z, n, c, size, seed);
+    for (let v = from; v < this.stuff.length; v++) this.stuff[v] = STUFF.bank;
   }
   leaves(x: number, y: number, z: number, n: readonly number[], c: RGB, size: number, seed: number): void {
     const k = this.vertex(x, y, z, n[0]!, n[1]!, n[2]!, c, STUFF.leaf, -1, -1, size, seed);
@@ -431,7 +481,7 @@ export interface SkinForm {
 }
 export const FORMS = {
   far: { step: 3.4, leaf: 7, bank: 2, near: false },
-  near: { step: 0.5, leaf: 11, bank: 4, near: true },
+  near: { step: 0.5, leaf: 11, bank: 6, near: true },
   nearLow: { step: 0.8, leaf: 9, bank: 3, near: true },
 } as const satisfies Record<string, SkinForm>;
 
@@ -454,6 +504,7 @@ export function hedgeSkin(m: Mesh, l: HedgeLine, form: SkinForm, rules: HedgeRul
     if (form.near) sprays(m, l, p, rules);
   }
   if (l.gate) gate(m, l, rules);
+  if (l.trough) trough(m, l, l.trough, rules);
 }
 
 /** A sheet of the skin, cut by cut: one side of the bank, or the hedge from its right foot over to its left. */
@@ -497,11 +548,14 @@ function sheet(m: Mesh, cuts: readonly Cut[], form: SkinForm, what: 'left' | 'ri
       let tone = 1;
       if (form.near && f > 0 && f < 1) {
         const lump = lumps(p[0]!, p[1]!, p[2]!, 0.7, 151) - 0.5;
-        const out = lump * 0.22 * c.k;
+        // Slumped here, bulging there, with a finer raggedness on it; a stone face is steadier than an earth one.
+        const fine = lumps(p[0]!, p[1]!, p[2]!, 0.28, 157) - 0.5;
+        const out = (lump * 0.42 + fine * 0.16) * c.k * (1 - 0.55 * c.stone[q]!);
         p[0]! += c.dn * sign * out;
         p[2]! += c.de * sign * out;
         p[1]! += out * 0.5;
-        tone += lump * 0.4;
+        // In its own shade under the hedge, and where it goes in.
+        tone += lump * 0.4 + fine * 0.3 - 0.5 * f ** 3;
       }
       const st = c.stone[q]!;
       row.push({ p, c: shade(mix(mix(GRASS_FOOT, GRASS, f), STONE, st * 0.9), tone), stuff: STUFF.bank + st, b: p[1]! - c.gs[q]! });
@@ -574,10 +628,10 @@ function sprays(m: Mesh, l: HedgeLine, p: { from: number; to: number }, rules: H
   for (let i = 0; i <= many; i++) cuts.push(cutAt(l, p.from + (span * i) / many, rules));
   const at = (f: number) => cuts[Math.round(f * many)]!;
   const put = (c: Cut, a: number, o: number, y: number): [number, number, number] => [c.e + c.de * a + c.dn * o, y, -(c.n + c.dn * a - c.de * o)];
-  for (let i = 0; i < span * 20; i++) {
+  for (let i = 0; i < span * 26; i++) {
     const c = at(r());
     const a = Math.PI * (0.03 + 0.94 * r());
-    const size = (0.16 + 0.15 * r()) * (0.5 + 0.5 * c.k);
+    const size = (0.13 + 0.17 * r()) * (0.5 + 0.5 * c.k);
     const shift = (r() - 0.5) * 0.5;
     const tall = r();
     if (c.k < 0.12) continue;
@@ -590,15 +644,21 @@ function sprays(m: Mesh, l: HedgeLine, p: { from: number; to: number }, rules: H
     m.leaves(x, y - 0.06 + lift, z, unit3(c.dn * co, 0.35 + up * 0.8, c.de * co), leafColour(c, up, 0.85 + 0.5 * r()), size, r() * 50);
   }
   // Rank grass, bramble and trailing leaf along the bank's foot and where the hedge comes down on it: no ruled lines.
-  for (let i = 0; i < span * 9; i++) {
+  for (let i = 0; i < span * 20; i++) {
     const c = at(r());
     const q = r() < 0.5 ? 0 : 1;
-    const low = r() < 0.55;
-    const [shift, tone, size] = [(r() - 0.5) * 0.5, 0.75 + 0.5 * r(), 0.1 + 0.12 * r()];
+    const where = r();
+    const [shift, tone, size] = [(r() - 0.5) * 0.5, 0.7 + 0.6 * r(), 0.1 + 0.13 * r()];
     if (c.k < 0.12) continue;
     const sign = q ? 1 : -1;
-    const [x, y, z] = put(c, shift, sign * (low ? c.foot[q]! * 0.97 : c.shoulder[q]! * 0.97), low ? c.gs[q]! + size * 0.35 : crown(c, sign * c.shoulder[q]!) - size * 0.2);
-    m.leaves(x, y, z, unit3(c.dn * sign * 0.6, 0.8, c.de * sign * 0.6), shade(low ? mix(GRASS, FERN, c.hazel) : mix(BRAMBLE, FERN, c.hazel * 0.5), tone), size, r() * 50);
+    // Grass at the foot (thickest), on the face, and hanging with the bramble over the shoulder.
+    const f = where < 0.5 ? 0.02 : where < 0.7 ? 0.15 + 0.7 * r() : 1;
+    const o = sign * (c.foot[q]! + (c.shoulder[q]! - c.foot[q]!) * f + (f ? 0 : 0.1));
+    const y = c.gs[q]! + (crown(c, sign * c.shoulder[q]!) - c.gs[q]!) * f;
+    const [x, , z] = put(c, shift, o, y);
+    const n = unit3(c.dn * sign * 0.6, 0.8, c.de * sign * 0.6);
+    if (f < 1 || where > 0.86) m.tuft(x, y - 0.05, z, n, shade(mix(GRASS, SEED, where * 0.7 * tone), tone * 1.15), size * (f < 1 ? 1.25 : 1), r() * 50);
+    else m.leaves(x, y - size * 0.4, z, n, shade(mix(BRAMBLE, FERN, c.hazel * 0.5), tone * 0.8), size * 1.2, r() * 50);
   }
   for (let i = 0; i < span * 6; i++) {
     const c = at(r());
@@ -676,6 +736,35 @@ function gate(m: Mesh, l: HedgeLine, rules: HedgeRules): void {
   for (const y of [0.2, 0.38, 0.58, 0.82, 1.12]) stick(-e, y, e, y, y > 1 ? 0.1 : 0.075, 0.03, wood);
   const s = v < 0.5 ? 1 : -1;
   stick(-e * s, 0.2, e * 0.55 * s, 1.1, 0.07, 0.025, wood);
+  // Its ironwork: two strap hinges on the hanging post's side, long at the top, and the latch on the other.
+  for (const [y, long] of [[1.12, 0.62], [0.38, 0.4]] as const) stick(-half * s, y, (long - half) * s, y, 0.05, 0.085, IRON);
+  stick((e - 0.12) * s, 0.98, half * s, 0.98, 0.04, 0.09, IRON);
+}
+
+/** A stone trough, full to a hand below its rim. */
+function trough(m: Mesh, l: HedgeLine, side: 1 | -1, rules: HedgeRules): void {
+  const c = cutAt(l, l.len / 2, rules);
+  const { long, wide, high } = TROUGH_M;
+  const mid = c.foot[side > 0 ? 1 : 0]! + wide / 2;
+  const spot = (a: number, o: number): P2 => [c.e + c.de * a + c.dn * o * side, c.n + c.dn * a - c.de * o * side];
+  const corners = [[-long / 2, mid - wide / 2], [long / 2, mid - wide / 2], [long / 2, mid + wide / 2], [-long / 2, mid + wide / 2]] as const;
+  const ground = corners.map(([a, o]) => rules.groundAt(...spot(a, o)));
+  const rim = Math.max(...ground) + high;
+  const foot = Math.min(...ground) - 0.1;
+  const heart = [spot(0, mid)[0], (rim + foot) / 2, -spot(0, mid)[1]];
+  const at = (a: number, o: number, y: number) => { const [e, n] = spot(a, o); return [e, y, -n]; };
+  /** The corners drawn in by `t`, at a height. */
+  const ring = (t: number, y: number) => corners.map(([a, o]) => at(a - Math.sign(a) * t, o - Math.sign(o - mid) * t, y));
+  const [low, top, lip, water] = [ring(0, foot), ring(0, rim), ring(0.09, rim), ring(0.09, rim - 0.1)];
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4;
+    m.quad([low[i]!, low[j]!, top[j]!, top[i]!], GRANITE, STUFF.plain, heart);
+    m.quad([top[i]!, top[j]!, lip[j]!, lip[i]!], shade(GRANITE, 1.2), STUFF.plain, heart);
+    // The inside faces the water: seen from beyond the wall, its heart is outside.
+    const out = [0, 2].map((k) => lip[i]![k]! + lip[j]![k]! - heart[k]!);
+    m.quad([lip[i]!, lip[j]!, water[j]!, water[i]!], shade(GRANITE, 0.6), STUFF.plain, [out[0]!, rim, out[1]!]);
+  }
+  m.quad(water, WATER, STUFF.plain, heart);
 }
 
 /** Where the drawn hedges' feet and gateways are, in the mask's cells (its G outside the towns: ./greenMask.ts). */

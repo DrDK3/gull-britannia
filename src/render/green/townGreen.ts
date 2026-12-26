@@ -6,7 +6,7 @@ import { buildGreenMask, GREEN_BOX, maskAt } from './greenMask';
 import { Kit } from '../landmarks';
 import { CRICKET, inEstate, MAST, PARADE, paradeAt, SALUTING_BASE } from './grounds';
 import { BUMP_GLSL, bumpBlock } from '../bump';
-import { BANKS } from '../../gull/game/wildlifeHerds';
+import { BANKS, HERDS } from '../../gull/game/wildlifeHerds';
 import { hedgeLines, markFields, type HedgeRules } from './hedgebank';
 import { HedgeField } from './hedgeField';
 import { planAvenueGardens, planGardens, planHedges, planHerds, type Ground, type HedgeSegment, type Spot } from './placeGreen';
@@ -224,25 +224,43 @@ function speckleCompile(this: THREE.Material, shader: THREE.WebGLProgramParamete
         float hgNear = 1.0 - smoothstep(18.0, 60.0, hgD);
         float hgLump = lNoise(vHg * 1.4) * 0.6 + lNoise(vHg * 4.0) * 0.4;
         if (vCard.z > 0.0) {
-          // Small discs of leaf on staggered grids, each at its own angle, size and shade, thinner to the spray's edge.
+          if (vStuff > 0.5) {
+            // A tuft of grass: blades that fan from its foot, each its own length, lean and tone, dark where they are close.
+            float up = vCard.y * 0.5 + 0.5;
+            float ga = 0.0;
+            for (int g = 0; g < 2; g++) {
+              float gx = (vCard.x + 0.16 * float(g)) / (0.22 + 0.62 * up) * 6.5 + vCard.w + float(g) * 0.5;
+              float gh = lHash(vec3(floor(gx), vCard.w, float(g)));
+              float tip = 0.45 + 0.55 * gh;
+              float bend = (fract(gh * 9.1) - 0.5) * 0.7 * up * up;
+              float bw = 0.36 * (1.0 - up / tip);
+              if (up < tip && abs(fract(gx) - 0.5 + bend) < bw) ga = max(ga, 0.35 + 0.65 * fract(gh * 5.3));
+            }
+            if (ga <= 0.0 || abs(vCard.x) > 0.3 + 0.7 * up) discard;
+            diffuseColor.rgb *= (0.4 + 0.75 * up) * (0.7 + 0.6 * ga);
+          } else {
+          // Leaves on staggered grids, each at its own angle, size and shade, the spray broken at its edge into shoots.
           float cr = length(vCard.xy);
-          if (cr > 0.6 + 0.4 * lNoise(vec3(vCard.xy * 2.3, vCard.w))) discard;
+          vec2 cd = vCard.xy / max(cr, 0.001);
+          if (cr > 0.42 + 0.58 * lNoise(vec3(cd * 2.6, vCard.w)) * lNoise(vec3(cd * 5.0, vCard.w + 9.0)) * 1.7) discard;
           float leafA = 0.0;
           float leafS = 0.0;
           for (int g = 0; g < 2; g++) {
             float fg = float(g);
-            vec2 q = vCard.xy * 3.6 + vec2(fg * 0.37 + vCard.w, fg * 0.61);
+            vec2 q = vCard.xy * 5.2 + vec2(fg * 0.37 + vCard.w, fg * 0.61);
             vec2 cell = floor(q);
             float h = lHash(vec3(cell, vCard.w + fg * 7.0));
             vec2 f = fract(q) - 0.5 - (vec2(h, fract(h * 13.7)) - 0.5) * 0.36;
             float an = h * 6.2832;
             vec2 r = vec2(cos(an) * f.x + sin(an) * f.y, cos(an) * f.y - sin(an) * f.x);
-            float sz = 0.95 + 0.45 * fract(h * 7.1) - 0.25 * cr;
-            float d = length(r / (vec2(0.48, 0.27) * sz)) + 0.25 * abs(r.x) / sz;
-            if (d < 1.0 && 1.0 - d > leafA) { leafA = 1.0 - d; leafS = fract(h * 3.3); }
+            float sz = 1.0 + 0.45 * fract(h * 7.1) - 0.25 * cr;
+            // Pointed at both ends, with a paler rib.
+            float d = abs(r.x) / (0.52 * sz) + r.y * r.y / (0.07 * sz * sz);
+            if (d < 1.0 && 1.0 - d > leafA) { leafA = 1.0 - d; leafS = fract(h * 3.3) + 0.35 * step(abs(r.y), 0.03); }
           }
           if (leafA <= 0.0) discard;
-          diffuseColor.rgb *= 0.6 + 0.62 * leafS + 0.2 * leafA;
+          diffuseColor.rgb *= mix(vec3(0.42, 0.5, 0.45), vec3(1.3, 1.2, 0.95), leafS) * (0.8 + 0.3 * leafA);
+          }
         } else if (vStuff < 0.5) {
           // The hedge itself: far off its lumps; near to the leaves of it, dark between.
           float leaf = lNoise(vHg * 7.0) * 0.55 + lNoise(vHg * 19.0) * 0.45;
@@ -345,7 +363,7 @@ export function buildTownGreen(input: WoodlandInput, pixel: (e: number, n: numbe
   const herds = planHerds(gFields, area, hedges, tree);
   // Gull Britannia: (fields) the hedges as drawn, and the ground about them told of it before the shader has the mask.
   const kept = new Set(BANKS.map((b) => b.join()));
-  const rules: HedgeRules = { groundAt: input.groundAt, onRoad: input.onRoad, ways: input.ways, herd: (h) => kept.has(h.join()) };
+  const rules: HedgeRules = { groundAt: input.groundAt, onRoad: input.onRoad, ways: input.ways, beasts: HERDS, herd: (h) => kept.has(h.join()) };
   const banks = hedgeLines(hedges, rules);
   markFields(mask, GREEN_BOX, banks);
   setGreenMask(mask, GREEN_BOX.nx, GREEN_BOX.ny, new THREE.Vector4(GREEN_BOX.e0, GREEN_BOX.n0, GREEN_BOX.nx * GREEN_BOX.cell, GREEN_BOX.ny * GREEN_BOX.cell));

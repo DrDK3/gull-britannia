@@ -424,7 +424,7 @@ export class Woodland {
     }
     this.updateClose(camera);
     // Gull Britannia: (fields) the hedges about the eye in their near form.
-    this.green.field.update(this.group.worldToLocal(camera.getWorldPosition(new THREE.Vector3())), maxNew);
+    this.green.field.update(this.group.worldToLocal(camera.getWorldPosition(new THREE.Vector3())), maxNew > 100 ? Infinity : 2); // two at a time in play: 1.5 ms each
   }
 
   /** Gull Britannia (agent trees): most trees the close form holds per family (its meshes' size). */

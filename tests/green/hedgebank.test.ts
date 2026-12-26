@@ -1,6 +1,6 @@
 /** The hedgebanks as drawn (agent fields): the plan's lengths, joined, on the ground, with their gateways. */
 import { describe, expect, it } from 'vitest';
-import { EASE_M, FIELD_MASK, FORMS, GATE_GAP_M, GATE_REACH_M, hedgeAt, hedgeLines, hedgeSkin, lineAt, markFields, Mesh, piecesOf, STUFF, waysOf, type HedgeLine, type HedgeRules } from '../../src/render/green/hedgebank';
+import { EASE_M, FIELD_MASK, FORMS, GATE_GAP_M, GATE_REACH_M, TROUGH_M, hedgeAt, hedgeLines, hedgeSkin, lineAt, markFields, Mesh, piecesOf, STUFF, waysOf, type HedgeLine, type HedgeRules } from '../../src/render/green/hedgebank';
 import { HEDGE_FOOT_M, nearLine, type HedgeSegment } from '../../src/render/green/placeGreen';
 import { NEAR } from '../../src/render/green/hedgeField';
 import { toBank } from '../../src/gull/game/banks';
@@ -177,11 +177,24 @@ describe('the hedges of the real town', () => {
     }
   });
 
+  it('gives a herd its water at a bank, where no beast walks', () => {
+    const at = lines.filter((l) => l.trough);
+    expect(at.length).toBeGreaterThanOrEqual(3);
+    expect(at.length).toBeLessThanOrEqual(10);
+    for (const l of at) {
+      const c = lineAt(l, 0.5);
+      expect(Math.min(...HERDS.map((h) => Math.hypot(h.e - c.e, h.n - c.n)))).toBeLessThan(TROUGH_M.beast);
+      // The far edge of it: a beast's middle keeps its nose's length and the bank's foot from the plan's line.
+      const o = (1.3 + TROUGH_M.wide) * l.trough!;
+      expect(toBank(l.seg, c.e + c.dn * o, c.n - c.de * o)).toBeLessThan(1.3 + 1 + 0.6);
+      expect(t.net.surfaceAt(c.e + c.dn * o, c.n - c.de * o)).toBeUndefined();
+    }
+  });
+
   it('costs less far off than the plain prisms did, and near to no more than its cap', () => {
     // 1,469 prisms of 76 triangles were drawn whole in every view: 111,644.
     expect(green.field.triangles).toBeLessThan(111_644);
     const each = lines.filter((_, k) => k % 40 === 0).map((l) => skin(l, FORMS.near, { groundAt: t.groundAt }).index.length / 3);
-    process.stdout.write(`far ${green.field.triangles}, near ${Math.max(...each)} at most, ${each.reduce((a, b) => a + b, 0) / each.length} mean, gates ${lines.filter((l) => l.gate).length}\n`);
     expect(Math.max(...each)).toBeLessThan(NEAR.high.triangles / 20);
   });
 });

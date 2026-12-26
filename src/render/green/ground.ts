@@ -272,6 +272,14 @@ ${HILL_LINES_GLSL}
       float drift = meadow * smoothstep(0.42, 0.72, tNoise(gp * 0.09 + 31.0) * 0.7 + tNoise(gp * 0.5) * 0.3);
       float seen = 1.0 - smoothstep(0.02, 0.07, gpx);
       col += diffuse * vec3(0.105, 0.075, 0.0) * drift * (1.0 - 0.75 * seen);
+      // Damp places on the easier ground, dark and rushy; and the beasts' own paths, a foot or so wide, wandering across
+      // the field and lost again, worn to earth here and there.
+      float damp = smoothstep(0.66, 0.78, tNoise(gp / 34.0 + 71.0) * 0.8 + tNoise(gp * 0.21) * 0.2) * smoothstep(0.95, 0.985, vUpright) * grass;
+      col *= mix(vec3(1.0), vec3(0.55, 0.7, 0.72) * (0.8 + 0.4 * tNoise(gp * 1.3)), damp * 0.8);
+      float pathN = tNoise(gp / 46.0 + 19.0) + 0.035 * tNoise(gp * 0.35);
+      float pathD = abs(pathN - 0.52) / max(length(vec2(dFdx(pathN), dFdy(pathN))) / gpx, 0.006);
+      float path = (1.0 - smoothstep(0.12, 0.42, pathD)) * smoothstep(0.42, 0.6, tNoise(gp / 21.0 + 3.0)) * (1.0 - smoothstep(0.35, 1.1, gpx)) * grass;
+      col = mix(col, mix(col * vec3(1.25, 1.12, 0.85), diffuse * vec3(0.17, 0.11, 0.066), smoothstep(0.4, 0.7, tNoise(gp * 1.7))), path * 0.75);
       if (gpx < 0.8 && grass > 0.01) {
         float blade = tNoise(gp * vec2(9.0, 7.0)) * 0.5 + tNoise(gp * vec2(23.0, 27.0) + 3.0) * 0.5;
         col *= mix(1.0, 0.55 + 0.9 * blade, (1.0 - smoothstep(0.05, 0.16, gpx)) * grass);
