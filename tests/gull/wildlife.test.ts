@@ -7,8 +7,9 @@ import { RIVER_PATH } from '../../src/gull/game/jets';
 import { ALIVE_KINDS } from '../../src/gull/game/movers';
 import type { Mission } from '../../src/gull/game/mission';
 import { createMission } from '../../src/gull/game/operations';
+import { Rng } from '../../src/gull/game/rng';
 import { gullOf, SPECIES, speciesOf, Wildlife } from '../../src/gull/game/wildlife';
-import { blocked, CAT_SPRING_S, type Wild } from '../../src/gull/game/wildlifeHabits';
+import { blocked, CAT_SPRING_S, findSpot, solidTop, type Wild } from '../../src/gull/game/wildlifeHabits';
 import { HERDS } from '../../src/gull/game/wildlifeHerds';
 import { HAUNTS, KEEP_OFF_FREE_M, KEEP_OFF_M, RARE, TRAITS, WILDLIFE_POLICY } from '../../src/gull/game/wildlifePlan';
 import { notSolid } from '../../src/gull/view/heightCapture';
@@ -140,7 +141,7 @@ describe('the wildlife about', () => {
         }
         if (c.trait.habit !== 'graze') expect(blocked(w, c.pos.e, c.pos.n, c.pos.h, 0.1), t).toBe(false);
         const foot = w.footAt(c.pos.e, c.pos.n);
-        if (c.haunt.on !== 'mark') expect(Math.abs(c.pos.h - foot), t).toBeLessThan(0.05);
+        if (c.haunt.on !== 'mark' && c.haunt.on !== 'deck') expect(Math.abs(c.pos.h - foot), t).toBeLessThan(0.05);
         if (c.haunt.on === 'mud') expect(foot, t).toBeGreaterThan(w.waterLevel - 0.03);
         // On the ground, not in the road; on a roof or a wall it is over nothing that drives.
         if (c.haunt.on === 'ground' && c.trait.habit !== 'graze') {
@@ -190,7 +191,7 @@ describe('the wildlife about', () => {
         was.get(c)!.add(`${c.state}:${c.pos.e.toFixed(1)}:${c.head.toFixed(1)}:${c.yaw.toFixed(1)}:${c.phase.toFixed(1)}`);
         if (FLYERS.has(c.state) || c.trait.habit === 'wheel' || c.trait.habit === 'swim' || c.state === 'springing') continue;
         expect(Math.hypot(c.pos.e - c.haunt.e, c.pos.n - c.haunt.n), `${c.id} ${c.state}`).toBeLessThan(c.haunt.r + 14);
-        if (c.haunt.on !== 'mark' && c.seen) expect(Math.abs(c.pos.h - w.footAt(c.pos.e, c.pos.n)), `${c.id} ${c.state}`).toBeLessThan(0.36);
+        if (c.haunt.on !== 'mark' && c.haunt.on !== 'deck' && c.seen) expect(Math.abs(c.pos.h - w.footAt(c.pos.e, c.pos.n)), `${c.id} ${c.state}`).toBeLessThan(0.36);
       }
     }
     for (const [c, s] of was) expect(s.size, c.id).toBeGreaterThan(1);
@@ -253,6 +254,32 @@ describe('the wildlife about', () => {
     expect(told).toBeGreaterThan(0);
     for (const s of ['stalking', 'springing']) expect(seen, s).toContain(s);
     expect(CAT_SPRING_S).toBeGreaterThan(0.2);
+  });
+
+  it('has the cruiser’s cat on a deck, not along a gun, over forty sittings', () => {
+    const w = realTown();
+    const m = createMission('free', w, 1);
+    const h = RARE.find((r) => r.species === 'cat-ship')!.at[0]!;
+    const broad = (p: { e: number; n: number; h: number }) => {
+      for (let k = 0; k < 16; k++) for (const r of [0.15, 0.3, 0.45]) {
+        const top = solidTop(w, p.e + Math.sin((k * Math.PI) / 8) * r, p.n + Math.cos((k * Math.PI) / 8) * r);
+        expect(Math.abs(top - p.h), `${p.e.toFixed(2)},${p.n.toFixed(2)},${p.h.toFixed(2)}`).toBeLessThan(0.07);
+      }
+    };
+    let about = 0;
+    for (let s = 1; s <= 40; s++) {
+      m.wildlife.turnOut(s * 7919);
+      const cat = m.wildlife.wild.find((c) => c.species === 'cat-ship');
+      if (cat) {
+        about++;
+        broad(cat.pos);
+      }
+      // And wherever else of its haunt a sitting's draw might have put it.
+      const p = findSpot(w, h, new Rng(s), [], 1, () => true);
+      expect(p).toBeDefined();
+      broad(p!);
+    }
+    expect(about).toBeGreaterThan(25);
   });
 
   it('keeps its cats quiet in a lesson and by a file’s own things', () => {
