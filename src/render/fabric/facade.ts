@@ -4,7 +4,7 @@ import { streetSides, streetWalling, type StreetLine } from './streets67'; // Gu
 import { BUMP_GLSL } from '../bump';
 import { BAY, STOREY, hash01 } from './streetFit';
 import { BAYS_GLSL } from './bays';
-import { GOODS_ALT, GOODS_BED, GOODS_COLS, GOODS_EXTRA, GOODS_ROWS, goodsAtlas } from './goods';
+import { GOODS_ALT, GOODS_BED, GOODS_COLS, GOODS_DEALT, GOODS_EXTRA, GOODS_NAMED, GOODS_ROWS, goodsAtlas, goodsTile } from './goods';
 import { TRADE_LIST } from './shops';
 import { DEPTH, DEPTH_PARS_GLSL, FRAME_GLSL, MIRROR_GLSL, SUN_GLSL } from './depth'; // Gull Britannia: (houses)
 import { ROOF_GLSL, ROOF_PARS_GLSL } from './roofs';
@@ -281,13 +281,15 @@ const GOODS_GLSL = `
         #define GOODS_ROWS ${GOODS_ROWS.toFixed(1)}
         #define GOODS_VEILED ${GOODS_EXTRA.veiled.toFixed(1)}
         float goodsAlt(float t) {
-          ${GOODS_ALT.map((a, i) => (a !== i ? `if (abs(t - ${i.toFixed(1)}) < 0.5) return ${a.toFixed(1)};` : '')).filter(Boolean).join('\n          ')}
+          ${GOODS_ALT.map((a, i) => (a !== goodsTile(i) ? `if (abs(t - ${i.toFixed(1)}) < 0.5) return ${a.toFixed(1)};` : '')).filter(Boolean).join('\n          ')}
           return t;
         }
         bool goodsVeiled(float t) {
           ${TRADE_LIST.map((x, i) => ('veiled' in x && x.veiled ? `if (abs(t - ${i.toFixed(1)}) < 0.5) return true;` : '')).filter(Boolean).join('\n          ')}
           return false;
-        }`;
+        }
+        // handoff: (trades) a trade's tile in the goods' sheet (goods.ts goodsTile): the record's own trades are after the rest.
+        float goodsTile(float t) { return t < ${(GOODS_DEALT - 0.5).toFixed(1)} ? t : t + ${(GOODS_NAMED - GOODS_DEALT).toFixed(1)}; }`;
 const B = BAY.toFixed(2);
 
 /** The buildings' material (one for all; `uNight` 0 by day … 1 at night lights some windows). */
@@ -864,6 +866,8 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             vec3 board = sh1 < 0.3 ? vec3(0.04, 0.09, 0.06) : sh1 < 0.5 ? vec3(0.17, 0.04, 0.04) : sh1 < 0.7 ? vec3(0.035, 0.042, 0.07) : sh1 < 0.85 ? vec3(0.03, 0.03, 0.03) : vec3(0.62, 0.58, 0.48);
             // Gull Britannia: (look4, V-19) navy, not royal blue: in the sun the old blue read as a chain store's.
             if (navy) board = vec3(0.04, 0.05, 0.09);
+            // handoff: (trades) the variety store's board is red, whatever its number.
+            if (abs(trade - ${(TRADES.indexOf('VARIETY STORE') + 1).toFixed(1)}) < 0.5) board = vec3(0.24, 0.016, 0.014);
             // The joinery: the board's colour, or cream.
             // Gull Britannia: (look4, V-19) the joinery in the board's own dark paint; cream only on a few black boards,
             // and a light board has dark joinery (white bars and risers under a bright board over white render read as
@@ -985,7 +989,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             // ---- the goods behind the glass: the trade's display, its second display in some bays, slid by half a
             // bay behind a two-light front; a bar's or a bank's veiled glass.
             float bh = fract(sin(dot(vec2(bay + 3.7, seed), vec2(19.13, 47.71))) * 43758.5453);
-            float tile = trade > 0.5 ? trade - 1.0 : GOODS_VEILED;
+            float tile = trade > 0.5 ? goodsTile(trade - 1.0) : GOODS_VEILED; // handoff: (trades)
             if (bh < 0.5 && trade > 0.5) tile = goodsAlt(tile);
             float gu = fu;
             if (panesT > 0.5 && panesT < 1.5 && fract(bh * 7.3) < 0.5) gu = fract(gu + 0.5);
@@ -1006,7 +1010,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             float tCol = mod(tile, GOODS_COLS);
             float tRow = floor(tile / GOODS_COLS);
             vec3 goods = texture2D(uGoods, vec2((tCol + gu) / GOODS_COLS, 1.0 - (tRow + 1.0 - gv) / GOODS_ROWS)).rgb;
-            bool veiledG = tile > GOODS_VEILED - 0.5 || (trade > 0.5 && goodsVeiled(trade - 1.0));
+            bool veiledG = abs(tile - GOODS_VEILED) < 0.5 || (trade > 0.5 && goodsVeiled(trade - 1.0));
 #ifndef FAB_LOW
             if (!veiledG && near > 0.0) {
               float gGap = near * (1.0 - smoothstep(0.012, 0.05, dot(goods, vec3(0.33)))) * step(${(GOODS_BED + 0.02).toFixed(2)}, gv);

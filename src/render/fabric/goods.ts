@@ -7,8 +7,8 @@ import { TRADE_LIST } from './shops';
  * the stall riser and the transom), the trade told at a glance, matching the fascia. Drawn on a canvas at load, no
  * outside asset (rule 1); fixed seeds, so every load paints the same.
  *
- * The atlas: GOODS_COLS × GOODS_ROWS tiles, tile k for trade k + 1 (TRADE_LIST order), then the extra tiles of
- * GOODS_EXTRA. Each tile's lower edge is the display bed behind the riser, its upper part the shop's dim inside.
+ * The atlas: GOODS_COLS × GOODS_ROWS tiles, tile k for trade k + 1 (TRADE_LIST order, the 25 that chance deals), then the
+ * extra tiles of GOODS_EXTRA, then (trades) those of the record's own trades and of a front with its blind down (goodsTile). Each tile's lower edge is the display bed behind the riser, its upper part the shop's dim inside.
  * The shader (src/render/fabric/facade.ts) reads one tile per bay, mirrored or shifted bay by bay, and lays the glass
  * over it (darker inside than out, a faint sky in it).
  *
@@ -18,14 +18,20 @@ import { TRADE_LIST } from './shops';
  */
 
 export const GOODS_COLS = 4;
-export const GOODS_ROWS = 8;
+/** Gull Britannia: (trades) eight rows were full; two more hold the record's own trades (./trades67.ts), and full again. */
+export const GOODS_ROWS = 10;
+/** Gull Britannia: (trades) the trades with a tile of their own number, and the first tile of those after them. */
+export const GOODS_DEALT = 25;
+export const GOODS_NAMED = 32;
+/** The tile of a trade (0-based, as TRADE_LIST; one past its end is a front with its blind down). */
+export const goodsTile = (i: number): number => (i < GOODS_DEALT ? i : GOODS_NAMED + i - GOODS_DEALT);
 /** Gull Britannia: (houses2) the share of a tile, from its foot, that is the display's bed: the shader lays it down as the window's floor. */
 export const GOODS_BED = 0.1;
 /** Tiles after the trades': a second display for the commonest trades, then the veiled glass of a bar. */
 export const GOODS_EXTRA = { grocerThin: 25, bakerAlt: 26, greengrocerAlt: 27, newsAlt: 28, butcherAlt: 29, chemistAlt: 30, veiled: 31 } as const;
 /** For each trade (index = trade − 1), the tile of its second display (or its own). */
 export const GOODS_ALT: readonly number[] = TRADE_LIST.map((t, i) =>
-  t.word === 'GROCER' ? GOODS_EXTRA.grocerThin : t.word === 'BAKER' ? GOODS_EXTRA.bakerAlt : t.word === 'GREENGROCER' ? GOODS_EXTRA.greengrocerAlt : t.word === 'NEWSAGENT' ? GOODS_EXTRA.newsAlt : t.word === 'BUTCHER' ? GOODS_EXTRA.butcherAlt : t.word === 'CHEMIST' ? GOODS_EXTRA.chemistAlt : i,
+  t.word === 'GROCER' ? GOODS_EXTRA.grocerThin : t.word === 'BAKER' ? GOODS_EXTRA.bakerAlt : t.word === 'GREENGROCER' ? GOODS_EXTRA.greengrocerAlt : t.word === 'NEWSAGENT' ? GOODS_EXTRA.newsAlt : t.word === 'BUTCHER' ? GOODS_EXTRA.butcherAlt : t.word === 'CHEMIST' ? GOODS_EXTRA.chemistAlt : goodsTile(i),
 );
 
 const TW = 512;
@@ -576,6 +582,236 @@ function radio(g: G, r: () => number) {
   card(g, 256, 214, '62 gns', { w: 52, h: 24 });
 }
 
+// Gull Britannia: (trades) the record's own trades. What each window held is not known: the ordinary display of its trade.
+
+function launderette(g: G, r: () => number) {
+  inside(g, r, { back: '#8f9a9c', bed: '#b8b2a4', bedTop: 226 });
+  // White machines in a row with their round doors, a shelf of packets over them, a bench before them and a basket.
+  rect(g, 0, 40, TW, 5, '#d8dad6');
+  for (let x = 14; x < TW - 20; x += 24 + r() * 10) rect(g, x, 40 - 20 - r() * 6, 16, 22, hsl(r() * 360, 0.5, 0.55));
+  for (let k = 0; k < 6; k++) {
+    const x = 8 + k * 84;
+    rect(g, x, 70, 78, 140, '#eceeeb');
+    rect(g, x, 70, 78, 22, '#c3c9ca');
+    rect(g, x + 74, 70, 4, 140, '#a9afaf');
+    ell(g, x + 14, 81, 5, 5, '#3b4246');
+    rect(g, x + 28, 77, 40, 8, '#59636a');
+    ell(g, x + 38, 146, 28, 28, '#9aa1a4');
+    ell(g, x + 38, 146, 22, 22, '#27323a');
+    ell(g, x + 38, 154, 17, 12, hsl(r() * 360, 0.25, 0.6));
+    ell(g, x + 30, 136, 7, 5, 'rgba(255,255,255,0.35)');
+  }
+  rect(g, 40, 206, 300, 9, '#7a5a38');
+  for (const x of [56, 184, 316]) rect(g, x, 214, 8, 26, '#5b4128');
+  poly(g, [380, 200, 460, 200, 448, 240, 392, 240], '#b98f52');
+  ell(g, 420, 198, 38, 9, '#e9e6df');
+  card(g, 484, 222, '2/6', { w: 44, h: 28 });
+}
+
+function newspaperOffice(g: G, r: () => number) {
+  inside(g, r, { back: '#2b2824', bed: '#b7a888' });
+  // The week's paper pinned open sheet by sheet on a board, a desk with a typewriter behind, and copies in a pile.
+  rect(g, 14, 24, TW - 28, 130, '#6e5a40');
+  for (let k = 0; k < 6; k++) {
+    const x = 24 + k * 79;
+    rect(g, x, 32, 70, 112, '#e9e4d4');
+    rect(g, x + 5, 38, 60, 9, '#2a2826');
+    for (let c = 0; c < 3; c++) for (let y = 54; y < 138; y += 5) if (!(c === k % 3 && y < 92)) rect(g, x + 5 + c * 21, y, 17, 2, '#8d887b');
+    rect(g, x + 5 + (k % 3) * 21, 54, 17, 32, '#6d6a63');
+  }
+  for (let k = 0; k < 4; k++) {
+    const x = 30 + k * 62;
+    for (let i = 0; i < 7; i++) rect(g, x + (i % 2), 214 - i * 5, 50, 4, i % 2 ? '#d9d3c1' : '#efeadc');
+  }
+  poly(g, [330, 176, 430, 176, 444, 214, 316, 214], '#23262a');
+  rect(g, 340, 160, 80, 18, '#30343a');
+  rect(g, 352, 142, 56, 22, '#f1ede0');
+  for (let row = 0; row < 3; row++) for (let x = 334 - row * 3; x < 428 + row * 3; x += 10) ell(g, x, 186 + row * 9, 3, 2.5, '#d9d5c8');
+  card(g, 480, 214, '4d', { w: 36, h: 26 });
+}
+
+function chinaShop(g: G, r: () => number) {
+  inside(g, r, { back: '#33302c', bed: '#d9cfb8' });
+  // Plates stood along two shelves, cups on hooks under them, and teapots, jugs and bowls on the bed.
+  for (let s = 0; s < 2; s++) {
+    const y = 74 + s * 62;
+    rect(g, 0, y, TW, 5, '#cbbd9f');
+    for (let x = 24; x < TW; x += 46) {
+      const c = s ? hsl(212, 0.55, 0.42) : hsl(r() * 360, 0.4, 0.5);
+      ell(g, x, y - 21, 20, 20, '#f2f0ea');
+      ell(g, x, y - 21, 16, 16, c);
+      ell(g, x, y - 21, 12, 12, '#f2f0ea');
+      ell(g, x, y - 21, 5, 5, c);
+      rect(g, x + 13, y + 9, 13, 11, '#e9e6dd');
+    }
+  }
+  for (let k = 0; k < 6; k++) {
+    const x = 44 + k * 78;
+    const c = ['#7a3a22', '#e8e4d8', '#3d5f8f', '#e8d9a8', '#4a7058', '#f0ece2'][k]!;
+    if (k % 2 === 0) {
+      ell(g, x, 196, 25, 19, c);
+      poly(g, [x + 20, 200, x + 40, 180, x + 43, 185, x + 24, 208], c);
+      ell(g, x, 178, 10, 4, c);
+      ell(g, x, 172, 4, 4, c);
+    } else {
+      poly(g, [x - 17, 166, x + 17, 166, x + 20, 214, x - 20, 214], c);
+      rect(g, x - 18, 176, 37, 5, 'rgba(40,60,120,0.45)');
+    }
+    ell(g, x - 8, 190, 5, 8, 'rgba(255,255,255,0.3)');
+  }
+  card(g, 484, 214, '12/6', { w: 44, h: 24 });
+}
+
+function varietyStore(g: G, r: () => number) {
+  inside(g, r, { back: '#4a423a', bed: '#e4d9bf', bedTop: 200 });
+  // Every sort of thing in ranks: pans hung up, beach balls, buckets and spades, tumblers, toys, tea towels and tins.
+  rect(g, 0, 26, TW, 4, '#9b9b98');
+  for (let x = 24; x < TW; x += 42) {
+    line(g, x, 28, x, 44, '#777', 2);
+    if (r() < 0.5) {
+      ell(g, x, 58, 15, 15, '#c2c6c8');
+      ell(g, x, 58, 11, 11, '#8f9699');
+    } else rect(g, x - 13, 44, 26, 34, hsl(r() * 360, 0.5, 0.62));
+  }
+  for (let s = 0; s < 2; s++) {
+    const y = 128 + s * 46;
+    rect(g, 0, y, TW, 5, '#b3a183');
+    for (let x = 18; x < TW - 8; x += 26) {
+      const c = hsl(r() * 360, 0.62, 0.52);
+      const q = (Math.floor(x / 78) + s) % 3;
+      if (q === 0) {
+        poly(g, [x - 11, y - 24, x + 11, y - 24, x + 8, y, x - 8, y], c);
+        ell(g, x, y - 24, 11, 3, 'rgba(0,0,0,0.35)');
+      } else if (q === 1) {
+        ell(g, x, y - 12, 12, 12, c);
+        ell(g, x, y - 12, 4, 12, '#f3efe2');
+      } else {
+        rect(g, x - 9, y - 26, 18, 26, c);
+        rect(g, x - 9, y - 18, 18, 8, '#f3efe2');
+      }
+    }
+  }
+  for (let x = 10; x < TW - 40; x += 62) {
+    rect(g, x, 204, 54, 26, hsl(r() * 360, 0.45, 0.5));
+    for (let k = 0; k < 6; k++) ell(g, x + 6 + k * 9, 204, 5, 5, hsl(r() * 360, 0.6, 0.6));
+  }
+  for (let k = 0; k < 4; k++) card(g, 72 + k * 124, 202, ['6d', '1/-', '2/6', '11d'][k]!, { w: 38, h: 22, ink: '#a3261b' });
+}
+
+function motorEngineers(g: G, r: () => number) {
+  inside(g, r, { back: '#74787a', bed: '#8f8d86' });
+  // Tyres in a stack and hung in a row, oil cans in a pyramid, a battery, a lamp and plugs on a board. No maker's name.
+  for (let k = 0; k < 4; k++) {
+    const x = 50 + k * 66;
+    ell(g, x, 66, 32, 36, '#15161a');
+    ell(g, x, 66, 18, 21, '#74787a');
+    ell(g, x, 66, 27, 31, 'rgba(120,120,125,0.18)');
+  }
+  for (let i = 0; i < 5; i++) {
+    ell(g, 66, 210 - i * 17, 44, 12, '#1a1b1f');
+    ell(g, 66, 206 - i * 17, 40, 8, '#2c2e33');
+  }
+  ell(g, 66, 138, 20, 5, '#08090a');
+  for (let row = 0; row < 3; row++) for (let i = 0; i < 4 - row; i++) {
+    const x = 176 + row * 17 + i * 34;
+    const y = 214 - (row + 1) * 32;
+    rect(g, x - 14, y, 28, 30, row % 2 ? '#9c2a1e' : '#2f5a3c');
+    rect(g, x - 14, y + 9, 28, 9, '#e5dcc0');
+    rect(g, x - 14, y, 28, 3, '#b9bcbd');
+  }
+  rect(g, 330, 24, 160, 92, '#7d6a4c');
+  for (let i = 0; i < 24; i++) {
+    const x = 344 + (i % 8) * 19;
+    const y = 34 + Math.floor(i / 8) * 28;
+    rect(g, x, y, 6, 12, '#eceae2');
+    rect(g, x + 1, y + 12, 4, 8, '#83878a');
+  }
+  rect(g, 330, 172, 70, 42, '#1b1c1f');
+  rect(g, 330, 166, 70, 8, '#8a3a2a');
+  for (const x of [342, 384]) rect(g, x, 158, 8, 9, '#a9acad');
+  ell(g, 446, 184, 28, 28, '#c6cacb');
+  ell(g, 446, 184, 23, 23, '#eef0ea');
+  for (let k = -2; k <= 2; k++) line(g, 446 + k * 8, 164, 446 + k * 8, 204, 'rgba(120,130,135,0.5)', 1);
+  card(g, 300, 214, '£3 15s', { w: 48, h: 24 });
+}
+
+function privateHotel(g: G, r: () => number) {
+  inside(g, r, { back: '#4b3f34', bed: '#e8e0d0' });
+  // A dining room behind its nets: lamps, the curtains drawn back at each side, and a plant on the sill.
+  for (const x of [130, 256, 382]) {
+    poly(g, [x - 14, 46, x + 14, 46, x + 20, 70, x - 20, 70], '#f0d9a0');
+    rect(g, x - 2, 26, 4, 20, '#7a6a4c');
+  }
+  g.fillStyle = 'rgba(236,231,219,0.86)';
+  g.fillRect(0, 84, TW, TH - 84);
+  g.lineWidth = 2;
+  for (let x = 0; x < TW; x += 10) {
+    g.strokeStyle = `rgba(176,167,148,${(0.2 + 0.3 * r()).toFixed(2)})`;
+    g.beginPath();
+    g.moveTo(x, 84);
+    g.quadraticCurveTo(x + 3 * Math.sin(x * 0.6), 170, x + 2 * Math.sin(x), TH);
+    g.stroke();
+  }
+  rect(g, 0, 80, TW, 4, '#b8913c');
+  for (const s of [0, 1]) {
+    const x = (d: number) => (s ? TW - d : d);
+    poly(g, [x(0), 0, x(84), 0, x(60), 110, x(26), 170, x(34), TH, x(0), TH], '#7c3b35');
+    for (let d = 10; d < 60; d += 14) line(g, x(d), 0, x(d * 0.55), 170, 'rgba(0,0,0,0.22)', 3);
+    rect(g, s ? TW - 40 : 8, 164, 32, 7, '#c9a449');
+  }
+  ell(g, 256, 196, 26, 20, '#3d6b36');
+  rect(g, 240, 206, 32, 22, '#a0522d');
+}
+
+function travelAgent(g: G, r: () => number) {
+  inside(g, r, { back: '#33424c', bed: '#d3c8ae' });
+  // Bills of places on the back wall (a sea, a mountain, a train, a ship: no names), a model steamer and a rack of leaflets.
+  for (let k = 0; k < 5; k++) {
+    const x = 16 + k * 98;
+    rect(g, x, 20, 84, 116, '#f0eadb');
+    rect(g, x + 5, 25, 74, 88, ['#6fa9c9', '#9cc3d6', '#e6b45a', '#5f93b5', '#d98a5a'][k]!);
+    rect(g, x + 14, 119, 56, 9, ['#a3261b', '#1f4f8f', '#21502f', '#7a1e1e', '#1d2b45'][k]!);
+    if (k === 0) {
+      rect(g, x + 5, 78, 74, 35, '#2f6f95');
+      poly(g, [x + 36, 78, x + 36, 42, x + 60, 74], '#f7f4ea');
+    } else if (k === 1) {
+      poly(g, [x + 5, 113, x + 36, 48, x + 62, 90, x + 79, 74, x + 79, 113], '#5b6f63');
+      poly(g, [x + 28, 64, x + 36, 48, x + 45, 62], '#ffffff');
+    } else if (k === 2) {
+      rect(g, x + 14, 66, 65, 30, '#2f5a3c');
+      for (let i = 0; i < 3; i++) rect(g, x + 22 + i * 18, 72, 12, 10, '#f2ead0');
+      rect(g, x + 5, 98, 74, 5, '#5a4a3a');
+    } else if (k === 3) {
+      rect(g, x + 5, 92, 74, 21, '#27567a');
+      poly(g, [x + 12, 80, x + 74, 80, x + 66, 94, x + 20, 94], '#22262c');
+      rect(g, x + 26, 70, 32, 10, '#f7f4ea');
+      rect(g, x + 38, 54, 9, 16, '#c23a22');
+    } else {
+      ell(g, x + 56, 46, 13, 13, '#f7e7a0');
+      rect(g, x + 5, 92, 74, 21, '#e4cf9a');
+      line(g, x + 26, 100, x + 32, 56, '#5a3e22', 4);
+      for (let i = 0; i < 5; i++) ell(g, x + 32 + Math.cos(i * 1.25) * 10, 56 + Math.sin(i * 1.25) * 6, 11, 4, '#2f6b33', i * 1.25);
+    }
+  }
+  poly(g, [110, 190, 300, 190, 284, 214, 124, 214], '#23262c');
+  rect(g, 110, 188, 190, 4, '#e9e4d6');
+  rect(g, 146, 172, 118, 16, '#f0ece0');
+  for (let i = 0; i < 2; i++) rect(g, 180 + i * 34, 150, 13, 22, '#c9a03a');
+  for (let k = 0; k < 6; k++) for (let i = 0; i < 2; i++) rect(g, 330 + k * 28, 158 + i * 28, 22, 24, hsl(r() * 360, 0.5, 0.58));
+  card(g, 60, 214, '39 gns', { w: 56, h: 26 });
+}
+
+/** A shop shut: its holland blind down behind the glass to a hand above the sill, with a cord and a dark bed. */
+function shut(g: G, r: () => number) {
+  inside(g, r, { bed: '#4a4238' });
+  rect(g, 0, 0, TW, 204, '#c9bb96');
+  for (let i = 0; i < 90; i++) rect(g, r() * TW, r() * 200, 1 + r() * 3, 20 + r() * 60, r() < 0.5 ? 'rgba(255,250,225,0.12)' : 'rgba(90,75,45,0.08)');
+  for (const x of [150, 330]) line(g, x, 0, x + 3, 200, 'rgba(90,75,45,0.18)', 5);
+  rect(g, 0, 196, TW, 9, '#a08f68');
+  line(g, 256, 204, 256, 226, '#efe6cc', 2);
+  ell(g, 256, 230, 5, 6, '#8a6a3a');
+}
+
 /** Obscured glass: a bank's etched panes, a bar's. */
 function veiled(g: G, r: () => number, etched: boolean) {
   const grad = g.createLinearGradient(0, 0, 0, TH);
@@ -629,6 +865,13 @@ const PAINT: Record<string, (g: G, r: () => number) => void> = {
   JEWELLER: jeweller,
   'RADIO AND TELEVISION': radio,
   BANK: (g, r) => veiled(g, r, true),
+  LAUNDERETTE: launderette,
+  'NEWSPAPER OFFICE': newspaperOffice,
+  'CHINA SHOP': chinaShop,
+  'VARIETY STORE': varietyStore,
+  'MOTOR ENGINEERS': motorEngineers,
+  'PRIVATE HOTEL': privateHotel,
+  'TRAVEL AGENT': travelAgent,
 };
 const EXTRA_PAINT: Record<number, (g: G, r: () => number) => void> = {
   [GOODS_EXTRA.grocerThin]: (g, r) => grocer(g, r, true),
@@ -647,8 +890,10 @@ export function paintTile(g: G, k: number): void {
   g.beginPath();
   g.rect(0, 0, TW, TH);
   g.clip();
-  const word = TRADE_LIST[k]?.word;
-  const p = word ? PAINT[word] : EXTRA_PAINT[k];
+  // Gull Britannia: (trades) the tiles after the first two kinds are the record's trades', then the blind.
+  const i = k < GOODS_DEALT ? k : k >= GOODS_NAMED ? k - GOODS_NAMED + GOODS_DEALT : -1;
+  const word = TRADE_LIST[i]?.word;
+  const p = word ? PAINT[word] : i === TRADE_LIST.length ? shut : EXTRA_PAINT[k];
   if (p) p(g, r);
   else veiled(g, r, false);
   g.restore();
