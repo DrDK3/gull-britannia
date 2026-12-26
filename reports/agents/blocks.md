@@ -30,7 +30,7 @@ They and the boat shed now take a sooty brick (`SOOTY_BRICK`, `src/render/landma
 | 3173 | 6.8 to 11.4 m | (−280, 2120), (−260, 2100), (−260, 2120), (−240, 2100), (−240, 2120) |
 
 Between the ranges the ground comes down to a yard, so cells fall as well as rise. **What stands near:** 3077 is 32.6 m from File 1's
-crust and 36 m from File 6's lamp; File 1's nest is about 70 m off. 2646 and 2644 are 37 and 28.6 m from File 6's way at (−448, 510).
+crust and 36 m from File 6's lamp; File 1's nest is 73 m off (part 1's commit message says 63 m, wrongly). 2646 and 2644 are 37 and 28.6 m from File 6's way at (−448, 510).
 Nothing a file uses is within 40 m of 2478 or 60 m of the shed. Nobody of the crowd stands in one, no walker's route
 and no tank's round enters one, on both presets, and File 1's and File 3's sight lines pass clear (`tests/gull/blocks.test.ts`).
 **No scripted flight has been flown on new grids:** until the bake, the gull meets the old flat tops.
@@ -44,15 +44,25 @@ same numbers. No shop was made or unmade.
 
 ## Figures
 
-FIGURES
+| | Before (CI on `lead/b10` at 1257c50) | After (here, with `lead/b10` at 921283d merged) |
+| --- | --- | --- |
+| Smooth, triangles: roofs / ferry / File 1 / File 6 | 3.55 / 4.05 / 4.03 / 3.93 M | the same |
+| Balanced, the same | 8.59 / 8.49 / 11.47 / 13.70 M | 8.61 / 8.49 / 11.51 / 13.73 M |
+| Draw calls, all eight views (CI) | 400 / 644 / 568 / 435; 900 / 1,227 / 1,575 / 1,711 | 402 / 647 / 570 / 438; 903 / 1,231 / 1,585 / 1,717 |
+| `gate`: vertices (cap 7,730,000), programs (cap 56) | 7,684,616; 55 | 7,690,682; 55 |
+| Load to the title, three runs, median | **not measured here**; 20.2 s in `sides`' report | 17.1 s (17.1, 17.2, 16.7) |
+
+The two load figures were taken on different days on a shared machine, so they do not show a gain.
 
 ## Tests
 
-TESTS
+On the merged tree, each file alone, every one exit 0 (tests passed): `fabric/housesSame` 1, `fabric/facadeAudit` 14, `fabric/streets67` 8, `fabric/sideWalls` 8, `fabric/trades67` 8, `gull/listed` 12, `gull/townsfolk` 10, `gull/streams` 4, `gull/solids` 24, `gull/landmarks67` 6, `gull/oldtown` 3, `gull/bays` 10, `gull/tankPatrol` 11, `gull/kingswear5` 7, `gull/blocks` 6, `gull/nossPlant` 6, `gull/sandquay67` 11, `gull/camera` 27, `gull/photographs` 24, `gull/finish` 8, `gull/college` 5, `fabric/hillCut` 6, `fabric/keepStoreys` 3, `fabric/rows` 7, `fabric/roofs` 4, `fabric/terrace` 15, `fabric/streetFit` 8, `fabric/shops` 6, `fabric/nearThings` 13, `gull/kingswear4` 6, `gull/peopleTown` 6. The folders `tests/green` 29 and `tests/ground` 38.
+Type check, lint and build exit 0. `e2e -- --only budget` 35 of 35, `-- --only gate` 31 of 31. The full `npm test` was not run here.
+CI run 51900969206, on 319be94 (before the merge): every job passed, the unit tests' three parts and all browser suites among them.
 
 ## Pictures
 
-`docs/screenshots/blocks/`: before on the left, after on the right, from one eye. PICS
+`docs/screenshots/blocks/`: before on the left, after on the right, from one eye. `_smooth`, `_ultra` and `_night` name the preset or the hour; the rest are Balanced.
 
 ## Edits outside the brief's files
 
@@ -65,6 +75,8 @@ TESTS
 - **2808, (−440, 662), on the crest of Clarence Hill**: a white flat-topped block 52 m long. It is in the record's R-44, flats of no known date.
 - **The seven flat blocks are still flat**, and 2650 and 2876 are white boxes with rows of house windows.
 - **2183** at the College is not on the sheet of about 1960 (D374).
+- **A thin broken line of trodden earth on the hill behind 2886** at Sandquay, along an edge of today's outline where 1967 has no wall.
+- **The removals store's yard** is now clean pale flags, a little bare.
 - **Noss's other small brick sheds** have no doors: they are ordinary outlines, not landmarks, so `SHEDS` cannot name them.
 
 ## For the owner
