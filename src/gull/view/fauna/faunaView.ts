@@ -111,6 +111,23 @@ export class FaunaView {
     this.all = wildlife.wild.filter((c) => isDrawnHere(c.species)).map((c) => ({ c, key: '', fine: false, pitch: 0, roll: 0, e: NaN, n: NaN, sink: 0, d: 0 }));
   }
 
+  /** (fauna2) Which of them is calling, and until when on its clock: its beak is open, its head up. */
+  private readonly saying = new Map<string, number>();
+  private now = 0;
+
+  /** One of them calls, for `secs` (the controller, as the call is heard). */
+  say(id: string, secs: number): void {
+    this.saying.set(id, this.now + secs);
+  }
+
+  /** How much of a call a creature is giving now, 0 to 1: up quickly, down as it ends. */
+  calling(id: string): number {
+    const till = this.saying.get(id);
+    if (till === undefined) return 0;
+    if (till <= this.now) this.saying.delete(id);
+    return Math.max(0, Math.min(1, (till - this.now) * 4));
+  }
+
   /** Triangles in the view now (for the budget's note). */
   get triangles(): number {
     return this.batch.triangles;
@@ -121,6 +138,7 @@ export class FaunaView {
    * `t` is a clock in seconds, and under reduced motion (`still`) nothing flaps, breathes or twitches.
    */
   sync(dt: number, t: number, still: boolean, camera: THREE.Camera, at: (o: { pos: V3 }, lift: number, out: THREE.Vector3) => void, yawAt: (o: Creature) => number): void {
+    this.now += dt;
     if (!this.all.length) return;
     this.frame++;
     this.findHerds();
@@ -200,11 +218,12 @@ export class FaunaView {
     let lift: number;
     let pitch = c.pitch ?? 0;
     let roll = -(c.bank ?? 0);
+    const say = still ? 0 : this.calling(c.id);
     if (id in BIRDS) {
-      lift = poseBird(p as unknown as RigPose<BirdBone>, id, c, t, still) * k;
+      lift = poseBird(p as unknown as RigPose<BirdBone>, id, c, t, still, say) * k;
       if (!wingsOpen(c) || c.state === 'drying') pitch = roll = 0;
     } else if (id in BEASTS) {
-      lift = poseBeast(p as unknown as RigPose<BeastBone>, id, c, t, still) * k;
+      lift = poseBeast(p as unknown as RigPose<BeastBone>, id, c, t, still, say) * k;
       if (c.state !== 'swimming' && c.state !== 'springing') {
         if (Number.isNaN(x.e) || (this.frame + Math.floor((c.look ?? 0) * 16)) % 8 === 0) this.ground(x, BEASTS[id]!.trunk * 0.4 * k, BEASTS[id]!.wide * k, yawAt(c));
         pitch = x.pitch;

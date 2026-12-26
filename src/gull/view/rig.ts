@@ -49,6 +49,7 @@ export class RigDef<B extends string = string> {
 }
 
 const E = new THREE.Euler();
+const NUDGE = new THREE.Quaternion();
 const LOCAL = new THREE.Matrix4();
 const P = new THREE.Vector3();
 
@@ -81,6 +82,11 @@ export class RigPose<B extends string = string> {
   /** Turn a bone about its joint (radians; applied in `order`). */
   rot(bone: B, x: number, y: number, z: number, order: THREE.EulerOrder = 'XYZ'): void {
     this.q[this.def.index[bone]]!.setFromEuler(E.set(x, y, z, order));
+  }
+
+  /** Turn a bone a further `x` (rad, nose up) about its own side to side, on top of what it has. */
+  nudge(bone: B, x: number): void {
+    this.q[this.def.index[bone]]!.multiply(NUDGE.setFromEuler(E.set(x, 0, 0, 'XYZ')));
   }
 
   move(bone: B, x: number, y: number, z: number): void {

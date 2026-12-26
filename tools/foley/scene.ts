@@ -6,6 +6,8 @@
  * defaults with the master chain's fixed gains. Left out: the glue compressor and the limiter (so a peak here is the
  * worst case), and the mist's air filter (none of these scenes is in mist).
  */
+import { CALL_OF, Callers } from '../../src/gull/app/sound/callers';
+import type { Creature } from '../../src/gull/game/wildlife';
 import { bedsFor, placeOf, type SceneState, type Source } from '../../src/gull/game/soundscape';
 import { LOOPS, RECIPES } from '../../src/gull/app/sound/recipes';
 import { bakeAll } from '../../src/gull/app/sound/fx/bake';
@@ -229,6 +231,23 @@ export function renderScene(name: string, secs: number, sr: number): Rendered {
   return renderMoments(() => ({ state: sc.state, me: ME, yaw: 0 }), sc.shots, secs, sr, 0x5ce + name.length);
 }
 
+/**
+ * (fauna2) With FAUNA_NEAR=<metres>, each species whose call a bed scatters stands about the listener at that distance,
+ * three of each, so that every such call comes from a creature (sound/callers.ts): the most the wildlife can do to a scene.
+ */
+const NEAR = (() => {
+  const d = Number(process.env['FAUNA_NEAR'] ?? 0);
+  if (!d) return undefined;
+  const c = new Callers();
+  c.creatures = Object.values(CALL_OF).flatMap(({ species, doing }, j) =>
+    [0, 1, 2].map((i) => {
+      const a = j * 1.3 + i * 2.1;
+      return { id: `${species[0]}:${i}`, species: species[0]!, state: doing[0]!, pos: { e: ME.e + d * Math.sin(a), n: ME.n + d * Math.cos(a), h: ME.h }, yaw: 0, phase: 0, seen: true } as unknown as Creature;
+    }),
+  );
+  return c;
+})();
+
 /** How often the beds are asked for (s), and the engine's glide toward what they say (engine.ts steerBed's constant). */
 const CONTROL_S = 0.25;
 const GLIDE_S = 0.3;
@@ -352,7 +371,7 @@ export function renderMoments(moment: (t: number) => Moment, shots: Scene['shots
         for (let t = from + firstGap(e, r); t < to; t += gapOf(e, r)) {
           while (t >= sp.until) sp = spellFrom(e, sp.until, r, false, sp.on);
           if (!sp.on || c.gain[step(t)]! < 0.02 || !heardAt(e, c.tone[step(t)]!)) continue;
-          for (const x of strew(e, sp, momentAt(t).yaw, r)) due.push({ t: t + x.dt, name: x.name, gainDb: x.gainDb, rate: x.rate, bed: key, pan: c.placed ? 0 : x.pan, lp: x.lp, k: 0 });
+          for (const x of strew(e, sp, momentAt(t).yaw, r, CALL_OF[e.name] && NEAR ? () => NEAR.find(e, sp, momentAt(t).me, r()) : undefined)) due.push({ t: t + x.dt, name: x.name, gainDb: x.gainDb, rate: x.rate, bed: key, pan: c.placed ? 0 : x.pan, lp: x.lp, k: 0 });
         }
       }
     }

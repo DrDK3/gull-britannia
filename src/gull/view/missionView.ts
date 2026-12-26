@@ -723,6 +723,10 @@ export class MissionView {
   private readonly freeM = new THREE.Matrix4();
   private readonly freeBall = new THREE.Sphere();
   /** (fauna) The foot as drawn, for the wildlife's feet beyond the fine grids (the controller sets it). */
+  /** (fauna2) One of the wildlife calls, for so long (the controller, as the call is heard): it is seen to. */
+  say(id: string, secs: number): void {
+    this.fauna.say(id, secs);
+  }
   set drawnFoot(f: (e: number, n: number) => number) {
     this.fauna.drawnFoot = f;
   }
@@ -1687,7 +1691,7 @@ export class MissionView {
       a.airborne = air;
       a.flapping = !this.still && (g.beat ?? 0) > 0.3;
       a.flapPhase = g.phase * Math.PI * 2;
-      a.calling = false;
+      a.calling = !this.still && this.fauna.calling(g.id) > 0;
       a.floating = g.state === 'swimming';
       a.walk = g.state === 'walking' ? 1 : 0;
       a.walkPhase = g.phase % 1;
@@ -1766,7 +1770,7 @@ export class MissionView {
       a.airborne = g.airborne;
       a.flapping = g.flapping;
       a.flapPhase = g.flapPhase;
-      a.calling = g.calling;
+      a.calling = g.calling || (!this.still && this.fauna.calling(g.id) > 0);
       a.floating = false;
       a.walk = 0;
       let pitch = 0;

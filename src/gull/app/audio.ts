@@ -22,6 +22,7 @@ import { FX } from './sound/fx/index';
 import { BED_DEFS, texturesOf } from './sound/fx/beds';
 import { JET_TEX, type AirborneJet } from './sound/fx/jets';
 import type { Room } from './sound/fx/hall';
+import { Callers } from './sound/callers';
 import { FX_TRIM_DB } from './sound/fx/mix';
 export { FOLK_CAPTION } from './sound/music/player';
 export { VOICE_CAP, BED_CAP } from './sound/fx/engine';
@@ -56,6 +57,8 @@ export class GameAudio {
   private readonly player = new MusicPlayer();
   private timer?: ReturnType<typeof setInterval>;
   private pausedNow = false;
+  /** (fauna2) The creatures that give the beds' calls (sound/callers.ts). */
+  readonly callers = new Callers();
   private captioned = new Map<string, number>();
   /** The listener (the camera), for distance, and which way it faces (compass yaw, rad), for left and right. */
   listener: V3 = { e: 0, n: 0, h: 0 };
@@ -82,6 +85,7 @@ export class GameAudio {
       this.store = new FxStore(ctx);
       this.engine = new Engine(ctx, this.store, this.fxBus, this.synth, Math.floor(Math.random() * 2 ** 31));
       this.engine.onPlayed = (name) => this.caption(name);
+      this.engine.callers = this.callers;
       // Bake ahead: the halls, then what is heard first.
       this.store.warm('hall', ['open', 'street']);
       this.store.warm('fx', WARM_FX);

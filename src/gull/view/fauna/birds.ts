@@ -165,7 +165,7 @@ export const BIRDS: Readonly<Record<string, BirdSpec>> = {
   'greater-horseshoe-bat': { len: 0.09, span: 0.37, body: 0.66, wide: 0.2, deep: 0.2, neck: 0.02, head: 0.17, bill: 0.05, billR: 0.06, tail: 0.3, fan: 1.1, leg: 0.03, upright: 0, chord: 0.24, point: 0.45, colour: (p, _u, v) => (p === 'top' || p === 'under' || p === 'tail' || p === 'fold' ? 0x4a3b33 : v < 0 ? 0xb09a80 : 0x8a6c50), billC: 0x9c7f6a, legC: 0x4a3b33, eye: 0x0c0a09, crest: 0.12 },
 };
 
-export type BirdBone = 'body' | 'neck' | 'head' | 'tail' | 'humL' | 'handL' | 'foldL' | 'humR' | 'handR' | 'foldR' | 'legL' | 'legR' | 'neck2';
+export type BirdBone = 'body' | 'neck' | 'head' | 'tail' | 'humL' | 'handL' | 'foldL' | 'humR' | 'handR' | 'foldR' | 'legL' | 'legR' | 'neck2' | 'jaw';
 
 /** The joints and lengths of a species in metres. */
 function measure(s: BirdSpec) {
@@ -194,6 +194,7 @@ function rigOf(s: BirdSpec): RigDef<BirdBone> {
     { name: 'foldR', parent: 'body', at: [m.W * 0.8, m.D * 0.3, m.root.z] },
     { name: 'legL', parent: 'body', at: [-m.W * 0.42, -m.D * 0.55, m.B * 0.06] },
     { name: 'legR', parent: 'body', at: [m.W * 0.42, -m.D * 0.55, m.B * 0.06] },
+    { name: 'jaw', parent: 'head', at: [0, m.D * 0.25 - m.H * 0.01, nz - m.N - m.H * 0.85] },
   ]);
 }
 
@@ -261,7 +262,13 @@ function build(s: BirdSpec, def: RigDef<BirdBone>, fine: boolean, look: number, 
   const BILL: Ring[] = s.hook
     ? [[bz + br, br, br, 0, by], [bz - m.bill * 0.72, br * 0.62, br * 0.7, 0, by + br * 0.1], [bz - m.bill * 0.96, br * 0.4, br * 0.5, 0, by - br * 0.3], [bz - m.bill, br * 0.12, br * 0.16, 0, by - br * 0.95]]
     : [[bz + br, br, br, 0, by], [bz - m.bill * 0.5, br * 0.62, br * 0.62, 0, by], [bz - m.bill, br * 0.12, br * 0.12, 0, by - br * 0.15]];
-  b.add(tube('z', BILL, { seg: fine ? 7 : 4 }), s.billC, 'head');
+  if (!fine) b.add(tube('z', BILL, { seg: 4 }), s.billC, 'head');
+  else {
+    // (fauna2) In two halves that meet along the gape, the lower hung on the jaw: it opens as the bird calls.
+    const half = (up: 1 | -1, k: number): Ring[] => BILL.map(([z, rx, ry, , y], i) => [up < 0 && i ? bz + br + (z - bz - br) * 0.94 : z, rx * k, ry * 0.56, 0, up < 0 && s.hook ? by - ry * 0.4 : (y ?? by) + up * ry * 0.42] as const);
+    b.add(tube('z', half(1, 1), { seg: 6 }), s.billC, 'head');
+    b.add(tube('z', half(-1, 0.88), { seg: 5 }), s.billC, 'jaw');
+  }
   // The swan's knob and black base; everyone's eyes (a bright ring and a dark middle, a little over life size).
   if (s === BIRDS['mute-swan']) b.add(ball(H * 0.42, 0, by + H * 0.3, bz, 1, 0.9, 1, fine ? 8 : 5), 0x17171a, 'head');
   if (fine) {
@@ -496,7 +503,17 @@ const TAU = Math.PI * 2;
  * Pose a bird: returns how high its middle is over its feet (or over the water). `t` is the view's clock (it stands
  * still under reduced motion), `still` whether nothing may flap.
  */
-export function poseBird(p: RigPose<BirdBone>, id: string, c: Creature, t: number, still: boolean): number {
+export function poseBird(p: RigPose<BirdBone>, id: string, c: Creature, t: number, still: boolean, say = 0): number {
+  const lift = posed(p, id, c, t, still);
+  if (say > 0) {
+    // Calling: the beak opens and shuts through the phrase, the head a little up (a bird on its feet).
+    p.rot('jaw', -say * (0.2 + 0.16 * Math.sin(t * 17) + 0.08 * Math.sin(t * 41)), 0, 0);
+    if (!wingsOpen(c)) p.nudge('head', say * 0.22);
+  }
+  return lift;
+}
+
+function posed(p: RigPose<BirdBone>, id: string, c: Creature, t: number, still: boolean): number {
   const s = BIRDS[id]!;
   const m = measure(s);
   p.reset();

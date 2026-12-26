@@ -96,7 +96,7 @@ export type MissionEvent =
   | { type: 'radio'; speaker: string; text: string; dur: number; priority?: Priority }
   | { type: 'toast'; text: string; tone: Tone }
   | { type: 'banner'; text: string; tone: Tone; dur: number }
-  | { type: 'sfx'; name: string; at?: V3; gain?: number; rate?: number }
+  | { type: 'sfx'; name: string; at?: V3; gain?: number; rate?: number; /** (fauna2) The creature that says it (Creature.id). */ by?: string }
   | { type: 'loop'; name: string; on: boolean; gain?: number }
   | { type: 'music'; name: string }
   | { type: 'splat'; at: V3; normal: V3; size: number; guard?: string }
@@ -1167,7 +1167,9 @@ export abstract class Mission implements GullHost, GuardHost {
     // handoff: (movers) The traffic, the river's vessels and the moored boats move on (World.movers), braking for the gull.
     if (this.world.movers.all.length) this.stepMovers(dt);
     // (fauna, O-113) The wildlife, after the movers and before the gull.
-    this.wildlife.step(dt, { gull: { pos: this.gull.pos, vel: this.gull.vel, onFoot: this.gull.mode === Mode.Ground }, lessons: this.inLessons() || this.lessonShowing });
+    this.wildlife.step(dt, { gull: { pos: this.gull.pos, vel: this.gull.vel, onFoot: this.gull.mode === Mode.Ground }, lessons: this.inLessons() || this.lessonShowing, dark: (this.darkness() ?? 0) > 0.35 });
+    // (fauna2) What any of it said, from where it is.
+    for (const c of this.wildlife.calls) this.events.push({ type: 'sfx', name: c.name, at: c.at, by: c.by });
     const swipe = this.wildlife.shove;
     if (swipe && this.gull.mode === Mode.Ground) {
       // A cat: as a townsperson's shoo. No tumble, nothing dropped, and nobody's incident.
