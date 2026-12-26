@@ -581,7 +581,10 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
           // Gull Britannia: (the lead, O-11) dark framing is tarred oak, as dark as the jetties' beams drawn over it; at 0.07
           // and a shade blue it was navy on every front in shade.
           vec3 timberCol = wstyle > 9.5 ? vec3(0.93, 0.92, 0.9) : vec3(0.024, 0.021, 0.019);
-          bool shopFloor = shopStyle && abs(storey) < 0.5;
+          // handoff: (trades2) a named front (shops.ts LOOK.toGround) is a shop's front under its floor too, down to the ground
+          // where the street falls away along it: the plain wall showed there as a white strip.
+          bool toGround = shopStyle && mod(floor(floor(vFace.w + 0.5) / 4096.0), 2.0) > 0.5;
+          bool shopFloor = shopStyle && (abs(storey) < 0.5 || (toGround && storeyY < 0.0));
           float st = wstyle;
           if (wstyle > 6.5 || (wstyle > 5.5 && wstyle < 6.5)) st = 1.0;
           vec3 frameCol = hasBit(flags, ${FLAG.darkJoinery.toFixed(1)}) ? vec3(0.06, 0.1, 0.07) : vec3(0.86, 0.86, 0.83);
@@ -891,6 +894,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             toEnd = min(toEnd, toUnit);
             float pil = aaBox(toEnd, -1.0, 0.26, wx);
             float sv = storeyY;
+            float footS = toGround ? -20.0 : -0.8; // handoff: (trades2)
             // The shop's door bay (bit bay of aGround.z, as the houses' doors).
             float dBit = mod(floor((vGround.z + 0.5) / exp2(bay)), 2.0) * inRun;
             float dc = xb - bw * 0.5;
@@ -908,7 +912,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
               glaze *= 0.93 + 0.1 * bHash(floor(tp) + seed);
               riserCol = mix(glaze, riserT > 2.5 ? vec3(0.6, 0.6, 0.58) : glaze * 1.5 + 0.05, tileJ);
               // A dark skirting at the foot, a band along the top.
-              riserCol = mix(riserCol, vec3(0.04, 0.06, 0.05), clamp(aaBox(sv, -1.0, 0.1, wy) + aaBox(sv, 0.45, 0.5, wy), 0.0, 1.0));
+              riserCol = mix(riserCol, vec3(0.04, 0.06, 0.05), clamp(aaBox(sv, footS - 0.2, 0.1, wy) + aaBox(sv, 0.45, 0.5, wy), 0.0, 1.0));
             } else if (riserT > 0.5) {
               float pu = fract(xb / (bw / 3.0));
               float pw = max(fwidth(xb / (bw / 3.0)), 1e-4);
@@ -916,10 +920,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
               float bead = inner - aaBox(pu, 0.13, 0.87, pw) * aaBox(sv, 0.13, 0.41, wy);
               riserCol = work * (1.0 - 0.18 * inner * (1.0 - far)) * (1.0 - 0.3 * bead * (1.0 - far));
             }
-            // handoff: (trades2) a named front's riser goes down to the ground where the street falls away along it.
-            float toGround = mod(floor(slook / 64.0), 2.0);
-            float footS = mix(-0.8, min(-0.8, vGround.x - 0.3), toGround);
-            float riser = max(aaBox(sv, footS, 0.55, wy) * (1.0 - inDoorway), toGround * aaBox(sv, footS, -0.16, wy) * inDoorway);
+            float riser = max(aaBox(sv, footS, 0.55, wy) * (1.0 - inDoorway), aaBox(sv, footS, -0.16, wy) * inDoorway);
             diffuseColor.rgb = mix(diffuseColor.rgb, riserCol, riser);
             float cill = aaBox(sv, 0.55, 0.63, wy) * (1.0 - inDoorway);
             diffuseColor.rgb = mix(diffuseColor.rgb, work * 1.12, cill);
@@ -1057,7 +1058,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             shopLit = step(fract(seed * 0.377 + 0.11), 0.27) * paneG * (1.0 - pil);
             litCol = mix(vec3(1.0, 0.72, 0.38), goods * 2.2 + vec3(0.25, 0.18, 0.08), 0.6);
             // Nothing else of the house's openings on the shop floor.
-            float shopZone = aaBox(sv, -0.8, 2.02, wy);
+            float shopZone = aaBox(sv, footS, 2.02, wy); // handoff: (trades2) footS
             glass *= 1.0 - shopZone;
             frame *= 1.0 - shopZone;
             door *= 1.0 - shopZone;
