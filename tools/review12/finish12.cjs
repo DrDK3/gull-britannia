@@ -15,6 +15,9 @@ for (const [k, v] of Object.entries(night)) O[`night_${k}`] = { ...v, sun: 'nigh
 for (const k of ['victoria', 'butterwalk', 'bayards']) O[`eve_${k}`] = { ...V[`${k}_perch`], sun: 'eve' };
 for (const k of ['spittis_foot', 'spittis_perch', 'clarence_perch', 'kwhill_perch', 'foss_foot']) O[`day_${k}`] = V[k];
 for (const k of ['c_hall', 'c_shoprule', 'c_church']) O[`day_${k}`] = near[k];
+// File 6's own perches at its hour: the Old Battery and St Petrox's tower, up the river to the towns.
+O.night_battery = { cam: [[540, -689.6, 22.6], [330, -150, 20]], sun: 'night' };
+O.night_petrox = { cam: [[499.5, -648.2, 26], [-250, 50, 10]], sun: 'night' };
 O.day_shelf = near.c_shelf;
 O.day_market_corner = { cam: [[-472, 377, 5], [-481, 386, 2]] };
 O.day_corner_air = { cam: [[-478, 372, 22], [-480, 385, 2]] };
