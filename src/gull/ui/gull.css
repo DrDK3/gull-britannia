@@ -133,7 +133,7 @@ body,
 
 .gb-menu-more {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 0 8px;
   margin-top: 6px;
 }
@@ -142,9 +142,26 @@ body,
   grid-column: 1 / -1;
 }
 
-/* The plain ones (Controls, Settings, and the like), two to a row. */
+/* The plain ones, two to a row (the medal case and the field book) or three (Controls, Settings, Credits). */
 .gb-menu-more > button.gb-half {
-  grid-column: auto;
+  grid-column: span 3;
+}
+
+.gb-menu-more > button.gb-third {
+  grid-column: span 2;
+  padding-left: 2px;
+  padding-right: 2px;
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+.gb-menu-more > button.gb-third > .gb-fine {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .gb-card {
@@ -660,7 +677,7 @@ body,
   }
 
   .gb-menu-more > button.gb-half-short {
-    grid-column: auto;
+    grid-column: span 3;
   }
 }
 
@@ -3489,4 +3506,139 @@ html:has(.gb-touch) {
 /* Nothing on it scrolls, so nothing fades at its foot. */
 .gb-turn .gb-card::after {
   content: none;
+}
+
+/*
+ * (badges, O-114) The field book: a page a habitat, each species a slip with its figure (ui/BookArt.tsx) and its words,
+ * laid out as the medal case is. Entered: ink on light paper. Not entered: an outline on a dashed slip.
+ */
+.gb-book-sheet {
+  max-width: 780px;
+}
+
+.gb-book-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.8em;
+}
+
+.gb-card .gb-book-head h3 {
+  margin: 6px 0;
+}
+
+/* A short screen: the book's own head in two lines, so that a page shows its creatures. */
+@media (max-height: 600px) {
+  .gb-book-sheet .gb-book > .gb-stamp {
+    display: none;
+  }
+
+  .gb-book-sheet .gb-book > h2,
+  .gb-book-sheet .gb-book > .gb-medal-count {
+    margin: 0;
+  }
+}
+
+.gb-book-turn {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gb-book-list {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 4px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 10px;
+}
+
+.gb-species {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 8px 10px;
+  border: 1px solid var(--rule);
+  background: var(--paper-light);
+  color: var(--ink);
+}
+
+.gb-species-open {
+  border-style: dashed;
+  background: var(--paper);
+}
+
+.gb-species svg {
+  flex: none;
+}
+
+.gb-species-text {
+  min-width: 0;
+}
+
+.gb-species-text p {
+  margin: 2px 0;
+}
+
+.gb-card .gb-species-name {
+  margin: 0 0 2px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.gb-badges {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+}
+
+/* The end sheet's line. */
+.gb-run-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+/* The plate in play: the award's place and manner. */
+.gb-hudroot .gb-sighting {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  padding: 0.45em 0.9em;
+  max-width: 38vw;
+  animation: gb-fade 0.3s ease-out both;
+}
+
+.gb-sighting svg {
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gb-hudroot .gb-sighting {
+    animation: none;
+  }
+}
+
+.gb-hudroot.gb-reduced .gb-sighting,
+.gb-reduced .gb-sighting {
+  animation: none;
+}
+
+.gb-sighting-slip {
+  flex: none;
+  display: flex;
+  padding: 3px;
+  background: var(--paper-light);
+}
+
+/* The pause sheet's notebook has six pages: its tabs a little narrower, so that they keep to one row of one line. */
+.gb-pause .gb-tabs:not(.gb-settings-tabs) {
+  flex-wrap: wrap;
+}
+
+.gb-pause .gb-tabs:not(.gb-settings-tabs) > button {
+  flex: 1 1 auto;
+  padding-left: 8px;
+  padding-right: 8px;
+  white-space: nowrap;
 }

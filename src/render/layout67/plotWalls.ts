@@ -14,7 +14,7 @@ export const PLOT_WALL = { thick: 0.4, low: 1.2, high: 1.5 } as const;
 
 export const PLOT_WALLS: readonly { line: readonly [readonly [number, number], readonly [number, number]]; far?: true }[] = [
   // <walls>
-  // Clarence Hill and Ridge Hill: 12
+  // Clarence Hill and Ridge Hill: 13
   { line: [[-356.89, 721.79], [-344.45, 720.56]] },
   { line: [[-322.51, 701.67], [-321.28, 687.98]] },
   { line: [[-332.77, 700.41], [-330.5, 689.65]] },
@@ -27,13 +27,16 @@ export const PLOT_WALLS: readonly { line: readonly [readonly [number, number], r
   { line: [[-412.42, 597.75], [-416.87, 607.8]] },
   { line: [[-465.88, 582.68], [-458.63, 586.61]] },
   { line: [[-482.23, 564.54], [-486.71, 572.34]] },
+  { line: [[-509.72, 543.98], [-513.44, 550.78]] },
   // the hill west of Clarence Street: 1
   { line: [[-618.92, 598.24], [-623.81, 610.83]] },
-  // the hill north-west of Victoria Road: 4
+  // the hill north-west of Victoria Road: 6
   { line: [[-597.5, 524.18], [-594.65, 515.37]] },
   { line: [[-619.3, 480.86], [-612.15, 474.24]] },
   { line: [[-628.09, 479.11], [-625.19, 466.44]] },
   { line: [[-634.09, 477.92], [-632.17, 467.09]] },
+  { line: [[-608.71, 458.02], [-613.25, 469.66]] },
+  { line: [[-613.2, 456.28], [-616.29, 464.2]] },
   // the slope south of Victoria Road: 16
   { line: [[-613.99, 274.74], [-605.62, 275.08]], far: true },
   { line: [[-593.11, 270.15], [-594.36, 276.53]] },

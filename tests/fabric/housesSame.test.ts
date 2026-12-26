@@ -52,9 +52,11 @@ describe('the houses stand as they were baked', () => {
     // hidden top is no longer drawn, and a stack 250 m or more outside the play area has no pots); a bake.
     // (plots12, D389) loose pavements gone: the feet of a few walls beside Lower Street follow the ground by under 0.1 mm.
     // (plots12) and six flat blocks of the old town gone or drawn as ranges, twenty-four stacks on them; a bake.
+    // (level12, H-1) 213 rows on level ground from Townstal to the river are drawn as their 810 houses (src/render/fabric/levelRows.ts):
+    // their walls, roofs and stacks. No other building moved a vertex, and no eaves moved but on six flat tops; a bake.
     expect(got).toEqual({
-      buildings: { vertices: 318636, sha: 'f758f45817de8008' },
-      stacks: { vertices: 1187034, sha: '24e3bb6e76998120' },
+      buildings: { vertices: 339612, sha: '895e6763fa07c4c7' },
+      stacks: { vertices: 1178610, sha: 'e9f62f0b3efe43f0' },
       details: { vertices: 333228, sha: '2a2984ace6fd6c6f' },
     });
   });

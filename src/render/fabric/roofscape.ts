@@ -221,7 +221,7 @@ export class Roofscape {
    * Gull Britannia: (roofs12, H-11) a `plain` one, or a `far` one, is a shaft and its cap: on the low preset the stacks the rule
    * of two to a house added, which the title's vertices have no room for otherwise; on any, those far outside the play area.
    */
-  stack(at: readonly [number, number], along: readonly [number, number], foot: number, top: number, hu: number, hv: number, colour: RGB, seed: number, aerial = true, plain = false, far = false): void {
+  stack(at: readonly [number, number], along: readonly [number, number], foot: number, top: number, hu: number, hv: number, colour: RGB, seed: number, aerial = true, plain = false, far = false, few = false): void {
     const [e, n] = at;
     const [ue, un] = along;
     // A stone stack stays stone; of the rest, about one in three is bare brick (E).
@@ -237,9 +237,10 @@ export class Roofscape {
     }
     // Flashing where the stack meets the slates.
     this.kind = [STACK_KIND.lead, top, foot];
-    this.box(e, n, foot + 0.52, ue, un, hu + 0.035, hv + 0.035, 0.07, LEAD, undefined, this.low);
+    // handoff: (level12) `few`: a council house's stack, one pot or two and no lead drawn (Townstal's level rows: src/render/dart.ts).
+    if (!few) this.box(e, n, foot + 0.52, ue, un, hu + 0.035, hv + 0.035, 0.07, LEAD, undefined, this.low);
     // Pots in a row across the stack (its long side): one per flue, one to four (E).
-    const count = this.low ? 1 + Math.floor(hash01(seed, 1) * 2) : 1 + Math.floor(hash01(seed, 1) * 4);
+    const count = few ? (hash01(seed, 1) < 0.3 ? 2 : 1) : this.low ? 1 + Math.floor(hash01(seed, 1) * 2) : 1 + Math.floor(hash01(seed, 1) * 4);
     const ve = un;
     const vn = -ue;
     const long = hv >= hu;

@@ -71,7 +71,9 @@ export function sunkenHouses(b: Built, t: RealTown): Sunken[] {
     }
   }
   const jobAt = (e: number, n: number) => (idx.get(`${Math.floor(e / 20)},${Math.floor(n / 20)}`) ?? []).find((j) => inRing(j.ring, e, n));
-  const by = new Map<Built['jobs'][number], Sunken>();
+  // handoff: (level12) a level row's houses (Terrace.stand) stand where their one long house stood, and are counted as it was: once.
+  const rowOf = new Map(b.houses.filter((h) => h.stand).map((h) => [h.num, h.idx]));
+  const by = new Map<Built['jobs'][number] | number, Sunken>();
   for (const p of b.pieces as Piece[]) {
     const L = Math.hypot(p.p1[0] - p.p0[0], p.p1[1] - p.p0[1]);
     if (L < 3) continue;
@@ -127,10 +129,11 @@ export function sunkenHouses(b: Built, t: RealTown): Sunken[] {
     const sillUnder = p.flag !== 0 && over > 0.3;
     const low = shows < 1.8;
     if (!door && !sillUnder && !low) continue;
-    const prev = by.get(job);
+    const it = rowOf.get(job.num) ?? job;
+    const prev = by.get(it);
     const ce = job.ring.reduce((a, q) => a + q[0], 0) / job.ring.length;
     const cn = job.ring.reduce((a, q) => a + q[1], 0) / job.ring.length;
-    if (!prev) by.set(job, { num: job.num, e: Math.round(ce * 10) / 10, n: Math.round(cn * 10) / 10, over, shows, door, sill: sillUnder, low, wall: { e: me, n: mn, oe, on } });
+    if (!prev) by.set(it, { num: job.num, e: Math.round(ce * 10) / 10, n: Math.round(cn * 10) / 10, over, shows, door, sill: sillUnder, low, wall: { e: me, n: mn, oe, on } });
     else {
       if (over > prev.over) {
         prev.over = over;

@@ -130,7 +130,9 @@ describe('what the table must not move', () => {
     // (roofs12) And 5,971 until the thirteen of Townstal's 1970s were taken out (LATER_AT); every other entry keeps its number, its house
     // and its part, and only its place in the list (`idx`) closes up behind them.
     // (plots12) And 5,958 until one block on Victoria Road was taken out and five were drawn as fourteen ranges, under their numbers.
-    const list = town.houses.map((h) => [h.num, h.idx, h.house, h.part]);
+    // (level12, H-1) A level row's houses (src/render/fabric/levelRows.ts) are read here as the one building they were: the list is
+    // then as it was before any row was cut, number by number.
+    const list = town.houses.filter((h) => !h.stand || h.house === 0).map((h) => [h.num, h.idx, h.stand ? undefined : h.house, h.part]);
     expect({ houses: list.length, sha: createHash('sha256').update(JSON.stringify(list)).digest('hex').slice(0, 16) }).toEqual({ houses: 5966, sha: 'fda0248cd8225b79' });
   });
 });
