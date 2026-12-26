@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { KIT_FACE, type Kit, type LandmarkSpec } from '../landmarks';
+import { DRESS } from './surfaces';
 import { Front } from './front';
 import type { Placed } from './signs';
 import { plainStall, stallGeometry } from './stallGoods';
@@ -65,8 +66,8 @@ const GREEN_STONE = 0x6f6f5e;
 const GRANITE = 0xaaa69c;
 const SLATE = 0x41454b; // a little cooler than the spec colour: flat, without the town roofs' texture, 0x4a4743 read brown in the sun
 const BRICK = 0x7d4a3c; // the stacks' shafts, a century of soot on them: 0x9a4d3c in the sun read as orange paint
-const DARK = 0x16181a;
 const IRON = 0x1b1c1e;
+const PANE = 0x1e252b; // Gull Britannia: (finish12) the glass of the market's two windows, both lit at night (D386, a guess)
 const PAINT = 0xe6e0d0;
 const TIMBER = 0x4b3a2b;
 const CEILING = 0x3a3129;
@@ -363,6 +364,13 @@ function segmentalArch(kit: Kit, F: Front, u: number, span: number, spring: numb
   }
 }
 
+/** Gull Britannia: (finish12) the lantern in the south carriageway's arch after dark: where it hangs, and the ground under it (its place is a guess). */
+export function gateLamp(ground: (e: number, n: number) => number): { e: number; n: number; y: number; ground: number } {
+  const S = SOUTH_GATE;
+  const [e, n] = marketAt((S.u0 + S.u1) / 2, (S.v0 + S.v1) / 2);
+  return { e, n, y: P.gable.crown - 0.62, ground: ground(e, n) };
+}
+
 export interface MarketBuilt {
   ranges: boolean;
   gate: boolean;
@@ -381,7 +389,7 @@ export function buildMarket(kit: Kit, open: Kit, ground: (e: number, n: number) 
   // Gull Britannia: (houses2; C-13) its walls in the brown local sandstone its list entry gives, laid as rubble, the stacks'
   // shafts in their brick, the roofs in courses of slate (SLATE, by the kit's own rule): surfaces only, nothing moves.
   const wasNamed = kit.named;
-  kit.named = open.named = new Map([...[1, 0.95, 0.9, 0.84].map((k): [number, number] => [shade(SANDSTONE, k), KIT_FACE.rubble]), [BRICK, KIT_FACE.brick], [shade(SLATE, 0.8), KIT_FACE.slate]]);
+  kit.named = open.named = new Map([...[1, 0.95, 0.9, 0.84].map((k): [number, number] => [shade(SANDSTONE, k), KIT_FACE.rubble]), [BRICK, KIT_FACE.brick], [shade(SLATE, 0.8), KIT_FACE.slate], [PANE, DRESS.shop]]); // (finish12) and a light on behind its two windows
   const g = (u: number, v: number) => ground(...marketAt(u, v));
   const solids = marketSolids(ground);
   const Y = P.yard;
@@ -448,7 +456,7 @@ export function buildMarket(kit: Kit, open: Kit, ground: (e: number, n: number) 
       blindPanels(open, F, ground, (u) => Math.abs(u - window) < 1.6);
       if (window > 0) {
         const gw = ground(...F.en(window, 0.6));
-        F.box(open, window, gw + 1.0, 0.02, 1.7, 1.5, 0.06, DARK);
+        F.box(open, window, gw + 1.0, 0.02, 1.7, 1.5, 0.06, PANE);
         F.box(open, window, gw + 1.0, 0.06, 0.1, 1.5, 0.1, TIMBER);
         F.box(open, window, gw + 1.95, 0.06, 1.7, 0.1, 0.1, TIMBER);
         F.box(open, window, gw + 0.92, 0.05, 2.0, 0.1, 0.16, GRANITE);
@@ -620,7 +628,7 @@ function drawCourtHouse(open: Kit, fine: Kit, g: (u: number, v: number) => numbe
     if (side === 'long') for (let k = 0; k < 4; k++) F.box(open, (k + 0.5) * bw, C.floor + 0.6, 0.02, bw - 1.2, C.eaves - C.floor - 1.2, 0.04, shade(SANDSTONE, 0.84));
     if (side === 'west') {
       F.box(open, F.length / 2, C.floor + 0.6, 0.05, 1.3, 1.4, 0.12, PAINT);
-      F.box(open, F.length / 2, C.floor + 0.68, 0.08, 1.1, 1.24, 0.08, 0x1e252b);
+      F.box(open, F.length / 2, C.floor + 0.68, 0.08, 1.1, 1.24, 0.08, PANE);
     }
     if (side === 'east') {
       // The court's door at the first floor (part-glazed double doors with an overlight), and the market's doors under

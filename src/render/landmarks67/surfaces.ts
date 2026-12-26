@@ -43,6 +43,8 @@ export const DRESS = {
   lamp: 18,
   /** A working room's glass all round (a signal cabin): clear, no curtains, and a lamp on at night. */
   cabin: 19,
+  /** Gull Britannia: (finish12) the back of a lit shop: by day the builder's colour, by night a lamp behind the goods. */
+  shop: 20,
 } as const;
 
 /** The colours the landmarks' builders draw in, and what each is. Read only by a kit that is `dressed`. */
@@ -275,7 +277,14 @@ export const DRESS_GLSL = /* glsl */ `
               }
               diffuseColor.rgb = pane;
               kitGloss = 1.0 - came;
-              if (home) kitLit = lamp * (0.35 + 0.65 * smoothstep(1.2, 0.1, distance(q, vec2(0.5, 0.55)))) * (1.0 - 0.8 * came) * step(0.58, w2);
+              // Gull Britannia: (finish12) a lit window is a room, as the houses' (fabric/facade.ts): the lamp hangs somewhere in
+              // it, one room in four has it far back, and one in three has its curtains drawn before it.
+              if (home && uKitNight > 0.0 && w2 > 0.58) {
+                float kind = fract(w2 * 53.9);
+                kitLit = lamp * vec3(0.86, 0.67, 0.4) * (kind < 0.6 ? 0.3 : 1.0) * (0.42 + 0.58 * smoothstep(0.95, 0.1, distance(q, vec2(0.3 + 0.4 * w3, 0.74))));
+                if (kind < 0.34 && vFaceK < 6.5) kitLit = (w3 < 0.4 ? vec3(0.34, 0.075, 0.035) : w3 < 0.7 ? vec3(0.27, 0.16, 0.035) : vec3(0.1, 0.13, 0.045)) * (0.75 + 0.35 * q.y) * (1.0 - 0.6 * (1.0 - smoothstep(0.0, 0.05, abs(q.x - 0.5))));
+                kitLit *= 1.0 - 0.8 * came;
+              }
             } else if (vFaceK < 9.5) {
               // Dressed stone: a grain, the rain's streaks, a little lichen.
               kc *= kWall ? kWeather(kp, kfw) : 0.94 + 0.1 * kNoise(vKitP.xz * 1.7);
@@ -338,6 +347,8 @@ export const DRESS_GLSL = /* glsl */ `
               }
               diffuseColor.rgb = kc;
               kitGloss = 0.7;
+            } else if (vFaceK > 19.5) {
+              kitLit = vec3(0.5, 0.3, 0.12) * (0.7 + 0.3 * kNoise(kp * 1.3));
             } else if (vFaceK > 18.5) {
               diffuseColor.rgb = kc * (0.55 + 0.6 * kNoise(kp * vec2(0.9, 0.5)));
               kitGloss = 1.0;
