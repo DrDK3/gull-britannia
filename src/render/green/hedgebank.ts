@@ -56,6 +56,8 @@ export interface HedgeLine {
 
 /** The gap in a hedge at a gateway, and the gate's own length between its posts (m). */
 export const GATE_GAP_M = 3.3;
+/** From the middle of a gateway to the end of the bank beside its post (m). */
+const POST_GAP_M = GATE_GAP_M / 2 + 0.2;
 
 /** How far an end of the plan's lengths may be moved to ease a step out (m): in the open, and beside the herds. */
 export const EASE_M = { open: 3.3, herd: 0.9 } as const;
@@ -263,7 +265,7 @@ export function hedgeAt(e: number, n: number): { bank: number; top: number; wide
     wide: 0.62 + 0.3 * grown + 0.25 * (placeNoise(e, n, 5, 104) - 0.5),
     lean: (placeNoise(e, n, 12, 105) - 0.5) * 0.5 * grown,
     hazel: step(0.42, 0.68, placeNoise(e, n, 13, 106)),
-    stone: step(0.58, 0.68, placeNoise(e, n, 24, 107)),
+    stone: step(0.6, 0.72, placeNoise(e, n, 24, 107)),
   };
 }
 
@@ -275,17 +277,17 @@ const lin = (hex: number): RGB => {
   const f = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
   return [f(((hex >> 16) & 255) / 255), f(((hex >> 8) & 255) / 255), f((hex & 255) / 255)];
 };
-const HAWTHORN = lin(0x3a5228);
-const HAZEL = lin(0x5a7430);
-const BRAMBLE = lin(0x44602c);
-const GRASS = lin(0x6a7a3a);
-const GRASS_FOOT = lin(0x4c5c2c);
-const STONE = lin(0x76706a);
-const FERN = lin(0x5f8034);
-const PARSLEY = lin(0xe8e8da);
-const FOXGLOVE = lin(0xb0508c);
-const OAK = lin(0x8b8272);
-const GRANITE = lin(0x8f8d86);
+const HAWTHORN = lin(0x344a26);
+const HAZEL = lin(0x4a602c);
+const BRAMBLE = lin(0x3b5229);
+const GRASS = lin(0x4a5a2b);
+const GRASS_FOOT = lin(0x3a4823);
+const STONE = lin(0x5c574e);
+const FERN = lin(0x4c682d);
+const PARSLEY = lin(0xcfd0bf);
+const FOXGLOVE = lin(0x94396f);
+const OAK = lin(0x6d6557);
+const GRANITE = lin(0x77746c);
 const mix = (a: RGB, b: RGB, k: number): RGB => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 const shade = (a: RGB, k: number): RGB => [a[0] * k, a[1] * k, a[2] * k];
 
@@ -360,7 +362,10 @@ interface Cut {
   s: number;
 }
 
-const TAPER_M = 4;
+/** How far an end that meets nothing takes to die away (m), and the short stub beyond a gateway. */
+const TAPER_M = { free: 4, stub: 1.9 } as const;
+/** A hedge draws in to its end by a gatepost over this (m). */
+const POST_M = 0.8;
 
 function cutAt(l: HedgeLine, s: number, rules: HedgeRules): Cut {
   const { e, n, de, dn } = lineAt(l, s / l.len);
@@ -368,8 +373,13 @@ function cutAt(l: HedgeLine, s: number, rules: HedgeRules): Cut {
   const h = hedgeAt(e, n);
   const g = G(e, n);
   let k = 1;
-  if (l.ends[0] === 'taper') k = Math.min(k, s / TAPER_M);
-  if (l.ends[1] === 'taper') k = Math.min(k, (l.len - s) / TAPER_M);
+  const taper = l.gate ? TAPER_M.stub : TAPER_M.free;
+  if (l.ends[0] === 'taper') k = Math.min(k, s / taper);
+  if (l.ends[1] === 'taper') k = Math.min(k, (l.len - s) / taper);
+  const post = l.gate ? Math.min(1, Math.max(0, (Math.abs(s - l.len / 2) - POST_GAP_M) / POST_M)) : 1;
+  const drawn = Math.sqrt(1 - (1 - post) ** 2);
+  // A stub three metres long beyond a gate is a bush, not a column of the hedge's whole height.
+  const stub = l.gate && l.ends[s < l.len / 2 ? 0 : 1] === 'taper' ? 0.5 : 1;
   k = Math.max(0, k);
   const soft = Math.sqrt(1 - (1 - k) ** 2);
   // The stone facing is a side's, read a metre and a half out on that side, so that both lengths at a meeting agree.
@@ -385,8 +395,8 @@ function cutAt(l: HedgeLine, s: number, rules: HedgeRules): Cut {
     shoulder: [foot[0] * (0.66 + 0.2 * stone[0]), foot[1] * (0.66 + 0.2 * stone[1])],
     cross: Math.max(-0.9, Math.min(0.9, (gs[1] - gs[0]) / (foot[0] + foot[1]))),
     bank: h.bank * (0.12 + 0.88 * soft),
-    top: h.top * (0.1 + 0.9 * soft),
-    wide: Math.min(h.wide * (0.3 + 0.7 * soft), Math.min(foot[0], foot[1]) * 0.95),
+    top: h.top * (0.1 + 0.9 * soft) * (0.66 + 0.34 * drawn) * stub,
+    wide: Math.min(h.wide * (0.3 + 0.7 * soft) * (0.6 + 0.4 * drawn), Math.min(foot[0], foot[1]) * 0.95),
     // Towards one side of the country, not of the line: two lengths may be drawn from opposite ends.
     lean: h.lean * k * (dn - de),
     hazel: h.hazel,
@@ -428,8 +438,7 @@ export const FORMS = {
 /** The pieces of a length that are drawn: all of it, or the two sides of its gateway. */
 export function piecesOf(l: HedgeLine): { from: number; to: number; ends: [HedgeEnd, HedgeEnd] }[] {
   if (!l.gate) return [{ from: 0, to: l.len, ends: l.ends }];
-  const half = GATE_GAP_M / 2 + 0.2;
-  return [{ from: 0, to: l.len / 2 - half, ends: [l.ends[0], 'post'] }, { from: l.len / 2 + half, to: l.len, ends: ['post', l.ends[1]] }];
+  return [{ from: 0, to: l.len / 2 - POST_GAP_M, ends: [l.ends[0], 'post'] }, { from: l.len / 2 + POST_GAP_M, to: l.len, ends: ['post', l.ends[1]] }];
 }
 
 /** One length of hedgebank into `m`: its bank, its hedge, its gate. */
@@ -540,6 +549,7 @@ function sheet(m: Mesh, cuts: readonly Cut[], form: SkinForm, what: 'left' | 'ri
     const ring = row.map((v) => m.vertex(v.p[0]!, v.p[1]!, v.p[2]!, n[0], 0.3, n[2], v.c, STUFF.leaf));
     // Seen from beyond the end, the ring runs from the right foot over to the left: clockwise at the far end's face.
     for (let j = 0; j + 1 < ring.length; j++) m.index.push(mid, ring[back > 0 ? j + 1 : j]!, ring[back > 0 ? j : j + 1]!);
+    m.index.push(mid, ring[back > 0 ? 0 : ring.length - 1]!, ring[back > 0 ? ring.length - 1 : 0]!);
     // The bank's own end: a wall of stone at a gate, turf where it dies away.
     const place = (o: number, y: number): number[] => [c.e + c.dn * o, y, -(c.n - c.de * o)];
     const face = [place(-c.foot[0], c.gs[0] - 0.35), place(c.foot[1], c.gs[1] - 0.35), place(c.shoulder[1], crown(c, c.shoulder[1])), place(-c.shoulder[0], crown(c, -c.shoulder[0]))];
@@ -564,10 +574,10 @@ function sprays(m: Mesh, l: HedgeLine, p: { from: number; to: number }, rules: H
   for (let i = 0; i <= many; i++) cuts.push(cutAt(l, p.from + (span * i) / many, rules));
   const at = (f: number) => cuts[Math.round(f * many)]!;
   const put = (c: Cut, a: number, o: number, y: number): [number, number, number] => [c.e + c.de * a + c.dn * o, y, -(c.n + c.dn * a - c.de * o)];
-  for (let i = 0; i < span * 17; i++) {
+  for (let i = 0; i < span * 20; i++) {
     const c = at(r());
     const a = Math.PI * (0.03 + 0.94 * r());
-    const size = (0.2 + 0.17 * r()) * (0.5 + 0.5 * c.k);
+    const size = (0.16 + 0.15 * r()) * (0.5 + 0.5 * c.k);
     const shift = (r() - 0.5) * 0.5;
     const tall = r();
     if (c.k < 0.12) continue;
@@ -578,6 +588,17 @@ function sprays(m: Mesh, l: HedgeLine, p: { from: number; to: number }, rules: H
     const lift = up > 0.85 && tall > 0.6 ? (tall - 0.6) * 1.1 * c.k : 0;
     const co = Math.cos(a);
     m.leaves(x, y - 0.06 + lift, z, unit3(c.dn * co, 0.35 + up * 0.8, c.de * co), leafColour(c, up, 0.85 + 0.5 * r()), size, r() * 50);
+  }
+  // Rank grass, bramble and trailing leaf along the bank's foot and where the hedge comes down on it: no ruled lines.
+  for (let i = 0; i < span * 9; i++) {
+    const c = at(r());
+    const q = r() < 0.5 ? 0 : 1;
+    const low = r() < 0.55;
+    const [shift, tone, size] = [(r() - 0.5) * 0.5, 0.75 + 0.5 * r(), 0.1 + 0.12 * r()];
+    if (c.k < 0.12) continue;
+    const sign = q ? 1 : -1;
+    const [x, y, z] = put(c, shift, sign * (low ? c.foot[q]! * 0.97 : c.shoulder[q]! * 0.97), low ? c.gs[q]! + size * 0.35 : crown(c, sign * c.shoulder[q]!) - size * 0.2);
+    m.leaves(x, y, z, unit3(c.dn * sign * 0.6, 0.8, c.de * sign * 0.6), shade(low ? mix(GRASS, FERN, c.hazel) : mix(BRAMBLE, FERN, c.hazel * 0.5), tone), size, r() * 50);
   }
   for (let i = 0; i < span * 6; i++) {
     const c = at(r());
@@ -601,8 +622,9 @@ function sprays(m: Mesh, l: HedgeLine, p: { from: number; to: number }, rules: H
     } else if (what > 0.86 && drift < 0.36) {
       const [x, , z] = put(c, shift, o, y);
       const h = 0.55 + 0.5 * big;
-      stalk(m, x, y, z, h, 0.02, FERN, FERN);
-      stalk(m, x, y + h * 0.35, z, h * 0.65, 0.05, FOXGLOVE, shade(FOXGLOVE, 1.25));
+      stalk(m, x, y, z, h, 0.014, FERN, FERN);
+      // The bells, biggest at the foot of the spike.
+      for (let j = 0; j < 5; j++) m.leaves(x, y + h * (0.42 + 0.115 * j), z, n, shade(FOXGLOVE, 0.9 + 0.12 * j), 0.062 - 0.008 * j, r() * 50);
     } else {
       const [x, , z] = put(c, shift, o, y);
       m.leaves(x, y + 0.05, z, n, shade(what < 0.65 ? BRAMBLE : mix(FERN, GRASS, big * 0.6), 0.75 + 0.4 * big), 0.13 + 0.13 * big, r() * 50);

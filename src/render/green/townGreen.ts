@@ -247,7 +247,7 @@ function speckleCompile(this: THREE.Material, shader: THREE.WebGLProgramParamete
           // The hedge itself: far off its lumps; near to the leaves of it, dark between.
           float leaf = lNoise(vHg * 7.0) * 0.55 + lNoise(vHg * 19.0) * 0.45;
           diffuseColor.rgb *= 0.55 + 0.75 * hgLump;
-          diffuseColor.rgb *= mix(1.0, 0.42 + 1.05 * leaf, hgNear);
+          diffuseColor.rgb *= mix(1.0, 0.2 + 1.5 * leaf * leaf + 0.35 * leaf, hgNear);
           hgOut = leaf;
         } else if (vStuff < 2.5) {
           // The bank: tufts of grass hanging down it, earth between them; where it is faced (2), slate set in courses.
@@ -255,15 +255,18 @@ function speckleCompile(this: THREE.Material, shader: THREE.WebGLProgramParamete
           float earth = smoothstep(0.52, 0.72, lNoise(vHg * 1.9 + 11.0) * 0.65 + lNoise(vHg * 6.0) * 0.35);
           vec3 turf = mix(diffuseColor.rgb * (0.62 + 0.75 * mix(0.5, tuft, hgNear)), vec3(0.105, 0.062, 0.038) * (0.7 + 0.6 * tuft), earth * 0.7);
           float faced = smoothstep(1.25, 1.7, vStuff + 0.35 * (hgLump - 0.5));
-          float cy = vCard.y / 0.17 + 0.5 * lNoise(vec3(vCard.x * 0.8, vHg.y * 0.7, 3.0));
+          // Field stone, laid dry: rough courses that wander, long stones and short, some fallen out and grown over.
+          float cy = vCard.y / 0.13 + 1.5 * lNoise(vec3(vCard.x * 0.9, vHg.y * 0.8, 3.0)) + 0.5 * lNoise(vec3(vCard.x * 3.1, vHg.y * 2.0, 8.0));
           float row = floor(cy);
-          float cx = vCard.x / (0.3 + 0.22 * lHash(vec3(row, 5.0, 1.0))) + 7.3 * lHash(vec3(row, 2.0, 9.0));
-          vec2 st = abs(vec2(fract(cx), fract(cy)) - 0.5) * vec2(0.36, 0.17);
-          float stIn = min(0.18 - st.x, 0.085 - st.y);
-          float stoneK = mix(0.8, smoothstep(0.004, 0.024, stIn), hgNear);
-          vec3 stone = diffuseColor.rgb * mix(1.0, 0.6 + 0.75 * lHash(vec3(floor(cx), row, 4.0)), hgNear) * (0.35 + 0.7 * stoneK);
-          // Moss and grass come through its joints and over its top.
-          stone = mix(stone, vec3(0.075, 0.1, 0.03), smoothstep(0.55, 0.75, lNoise(vHg * 2.6 + 5.0)) * 0.7);
+          float cx = vCard.x / (0.2 + 0.24 * lHash(vec3(row, 5.0, 1.0))) + 7.3 * lHash(vec3(row, 2.0, 9.0)) + 0.35 * lNoise(vec3(vHg.x * 4.0, vHg.y * 4.0, vHg.z * 4.0));
+          float sh = lHash(vec3(floor(cx), row, 4.0));
+          vec2 st = abs(vec2(fract(cx), fract(cy)) - 0.5) * vec2(0.3, 0.13);
+          float stIn = min(0.15 - st.x, 0.065 - st.y) - 0.012 * sh;
+          float stoneK = mix(0.7, smoothstep(-0.002, 0.022, stIn), hgNear);
+          vec3 stone = diffuseColor.rgb * mix(vec3(1.0), vec3(0.62, 0.6, 0.58) + vec3(0.75, 0.66, 0.52) * sh, hgNear) * (0.3 + 0.75 * stoneK) * (0.8 + 0.4 * lNoise(vHg * 21.0));
+          // Moss, ivy and grass come through its joints and over its top.
+          float over = lNoise(vHg * 2.2 + 5.0) * 0.6 + lNoise(vHg * 7.0) * 0.4;
+          stone = mix(stone, vec3(0.05, 0.075, 0.022) * (0.6 + 0.9 * tuft), smoothstep(0.46, 0.62, over + 0.12 * (1.0 - stoneK)) * 0.88);
           diffuseColor.rgb = mix(turf, stone, faced);
           hgOut = mix(tuft * 0.8, stoneK * 0.5, faced);
         } else {
