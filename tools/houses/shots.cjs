@@ -4,6 +4,7 @@
 //   SWAP=<js>      a facade material bundled by tools/houses/swap.cjs, put on the built town before the pictures
 //   OLD=<js> TIME=n   time n frames a view of the town as it stands and n with OLD's material, turn about, and print the
 //                  means (ms), each frame waited for by reading a pixel back; NOSHOT=1 to take no pictures
+//   KEEP=1         with OLD, the small real things stay: the material alone is compared
 //   BOTH=1         with OLD, a second picture of each view with that material, <view>_old.jpg
 //   SHIMMER=1      six frames a view, the eye 0.1 m further along each time: the mean change of a pixel (0 to 255) and
 //                  the share of pixels that change by more than 24, for the town as it stands (and with OLD)
@@ -39,12 +40,12 @@ if (!out) throw new Error('an output directory');
   await page.evaluate(fs.readFileSync(path.join(root, 'budget/probe.js'), 'utf8'));
   await page.evaluate(() => window.__budget.hold());
   await page.addStyleTag({ content: 'body, body * { visibility: hidden !important } body canvas.held { visibility: visible !important }' });
-  await page.evaluate(() => {
+  await page.evaluate((KEEP) => {
     const g = window.__gull.game;
     g.view.renderer.domElement.classList.add('held');
     window.S.open('free', 'breeze');
     window.S.run(90);
-    const H = (window.H = { meshes: [], mats: {} });
+    const H = (window.H = { meshes: [], mats: {}, keep: KEEP });
     g.view.scene.traverse((o) => { if (o.isMesh && (o.name === 'buildings' || o.parent?.name === 'buildings')) H.meshes.push(o); });
     H.mats.built = H.meshes[0].material;
     H.add = (name) => {
@@ -55,7 +56,7 @@ if (!out) throw new Error('an output directory');
     };
     // With OLD's material the small real things (nearThings.ts) are away too: the town as it was.
     H.near = []; g.view.scene.traverse((o) => { if (o.name === 'near-things' && o.parent?.name !== 'near-things') H.near.push(o); });
-    H.use = (name) => { for (const o of H.meshes) o.material = H.mats[name]; for (const o of H.near) o.visible = name !== 'old'; };
+    H.use = (name) => { for (const o of H.meshes) o.material = H.mats[name]; for (const o of H.near) o.visible = H.keep || name !== 'old'; };
     H.frame = () => {
       const gl = g.view.renderer.getContext();
       const t0 = performance.now();
@@ -63,7 +64,7 @@ if (!out) throw new Error('an output directory');
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
       return performance.now() - t0;
     };
-  });
+  }, !!process.env.KEEP);
   for (const [env, name] of [['SWAP', 'swap'], ['OLD', 'old']]) {
     if (!process.env[env]) continue;
     await page.evaluate(fs.readFileSync(process.env[env], 'utf8'));
