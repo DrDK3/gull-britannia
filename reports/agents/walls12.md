@@ -61,7 +61,17 @@ Two lines changed, because their entries say "above": No. 35 Newcomen Road (k 33
 
 ## Figures
 
-@@FIG@@
+Before is `lead/b10` at b58a8df on this machine. After is the merged tree, so it holds `trades2`'s and `blocks`'s work as well as mine: `budget` and `gate` from CI run 51917688323, the load from this machine. Every cap holds and none was raised.
+
+| | Before | After | Cap |
+| --- | --- | --- | --- |
+| Smooth, triangles: roofs / ferry / File 1 / File 6 | 3.55 / 4.05 / 4.03 / 3.93 M | the same | 3.65 / 4.15 / 4.20 / 4.05 M |
+| Smooth, draw calls | 401 / 645 / 569 / 437 | 403 / 648 / 570 / 442 | 435 / 730 / 595 / 520 |
+| Balanced, triangles | 8.59 / 8.49 / 11.47 / 13.70 M | 8.61 / 8.49 / 11.51 / 13.73 M | 8.80 / 8.75 / 11.65 / 13.90 M |
+| Balanced, draw calls | 901 / 1228 / 1577 / 1713 | 904 / 1232 / 1587 / 1727 | 1000 / 1370 / 1750 / 1990 |
+| Vertices at the title, Smooth | 7,684,814 | 7,690,106 (5,292 more, all agents) | 7,730,000 |
+| Programs | 55 | 55 | 56 |
+| Load to the title, median of three | 17.5 s | 15.8 s (the machine was quieter: not a gain) | |
 
 ## Tests
 
@@ -104,7 +114,7 @@ Each run alone, on the merged tree; all exit 0.
 
 `docs/screenshots/walls12/`: `before_*` and `after_*` from the same place on Balanced, `smooth_*`, `ultra_*`, `night_*`.
 
-Looked at on Balanced and Smooth, on Ultra (the Embankment and two inns) and at night (the Embankment and three inns). At night the frosted panes and door lights of an inn glow with the town's windows. They are flat white, as all lit windows are (H-15). The Market Inn has only an after picture, on Smooth, with a beam across it.
+Looked at on Balanced and Smooth, on Ultra (the Embankment and two inns) and at night (the Embankment and three inns). At night the frosted panes and door lights of an inn glow with the town's windows. They are flat white, as all lit windows are (H-15). The Market Inn has no before picture (my first camera stood inside a roof), and a beam crosses the after one.
 
 ## What still reads as a model
 
