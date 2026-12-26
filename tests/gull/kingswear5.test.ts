@@ -50,7 +50,8 @@ describe('Kingswear 1967: the seven flat-topped houses (D44)', () => {
   it('finds each house by its point and its number, and draws it as pitched parts within its outline', () => {
     expect(KINGSWEAR_HOUSES.map((h) => h.k).sort()).toEqual([3470, 3510, 3531, 3684, 3738, 3762, 3776, 3789]);
     // (ground7, X-9) and the South Embankment's four outlines.
-    expect(TOWN_BLOCKS.map((h) => h.k).sort()).toEqual([2747, 3103, 3106, 3107, 3120, 3177]);
+    // (blocks, D371) and four blocks of the old streets (tests/gull/blocks.test.ts).
+    expect(TOWN_BLOCKS.map((h) => h.k).sort()).toEqual([2478, 2644, 2646, 2747, 3077, 3103, 3106, 3107, 3120, 3177]);
     for (const h of [...KINGSWEAR_HOUSES, ...TOWN_BLOCKS]) {
       const found = t.features.buildings.filter((b) => inside(b.r, h.at[0], h.at[1]));
       expect(found.map((b) => b.k), h.what).toEqual([h.k]);

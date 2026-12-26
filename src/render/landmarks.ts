@@ -80,6 +80,8 @@ export interface Look {
   parapetCoping?: number;
   /** Gull Britannia (churches): stone to the eaves, with no painted board along them (FLAG.noBoard). */
   stone?: boolean;
+  /** Gull Britannia: (blocks) a shed's roof in corrugated sheet (fabric/roofs.ts ROOF), its tone by its number; slates unless it says. Drawing only. */
+  sheeted?: 'asbestos' | 'iron';
   /** Gull Britannia: (groundeye) its walls in the churches' rubble (fabric/facade.ts FINISH.masonry), stone by stone. */
   masonry?: boolean;
   /** Gull Britannia: (fronts) what its walls are finished in, by the houses' own names (fabric/facade.ts FINISH): plain paint unless it says. */
@@ -101,6 +103,8 @@ export interface LandmarkSpec extends Look {
 }
 
 const BRICK = 0x9a4d3c;
+/** Gull Britannia: (blocks) a working yard's brick, seventy years in coal smoke: the College's cleaned red read as salmon paint on a shed (A). */
+const SOOTY_BRICK = 0x74473a;
 const PORTLAND = 0xe6e0d0;
 // Slate as it reads in the owner's photographs: mid grey (a bluer or darker slate turns navy under the sky).
 const SLATE = 0x4a4743;
@@ -574,7 +578,7 @@ export const LANDMARKS: LandmarkSpec[] = [
   {
     id: 'noss-philip-hall',
     at: [-188, 2106],
-    walls: BRICK,
+    walls: SOOTY_BRICK,
     roof: 0x54585b,
     // Gull Britannia: (the lead, O-21) in 1967 a works hall's tall windows, not the glazing of its conversion.
     finish: 'brick', // Gull Britannia: (fronts)
@@ -586,13 +590,16 @@ export const LANDMARKS: LandmarkSpec[] = [
   {
     id: 'noss-shed',
     at: [-247, 2126],
-    walls: BRICK,
+    walls: SOOTY_BRICK,
     roof: 0x54585b,
     finish: 'brick', // Gull Britannia: (fronts)
-    win: WIN.sash,
+    // Gull Britannia: (blocks, D372) the data's base is the river bed's (-2.4 m) and its height was counted from there, so
+    // the eaves came out at 1.74 m, under the yard's ground (2.6 m). Its own heights: 4.6 m of wall over the yard and the
+    // ridge 0.6 m over the hall's top beside it (10.8), under the works' bays (E). High lights and doors: sheds.ts.
+    win: WIN.none,
     shape: 'g',
-    roofDrop: 2.4,
-    source: "Noss on Dart: the brick shed at the water's edge beside the hall (the owner's aerial photograph, 5 Nov 2026: red brick sheds with grey roofs). Colours E.",
+    heights: { base: 2.4, eaves: 7.2, top: 11.4 },
+    source: "Noss on Dart: the brick shed at the water's edge beside the hall (the owner's aerial photograph, 5 Nov 2026: red brick sheds with grey roofs). Colours and heights E.",
   },
   // Gull Britannia: (the lead, O-21) the two outlines above the works that stand where the sheet of about 1960 has
   // buildings of the yard: in 1967 sheds of the works, not the larch and glass of 2023. The third of today's
@@ -637,12 +644,18 @@ export const LANDMARKS: LandmarkSpec[] = [
     (at, i): LandmarkSpec => ({
       id: `sandquay-boathouse-${i + 1}`,
       at,
-      walls: 0xf1f1ec,
-      roof: 0x6f9a7c,
+      // Gull Britannia: (blocks, D373) the pale green sheeting is today's. In 1967 the Navy's boat sheds: the northern stands on
+      // the sheet of about 1904 as a boat house of four bays ("H.M. Naval Establishment"), the long southern one is
+      // there by the sheet of about 1960 (V for their standing: docs/1967/blocks.md). Brick gone sooty, and cement render
+      // in the Navy's cream, under asbestos-cement sheets (A). Colours and stuffs only: no height moves.
+      walls: i === 0 ? SOOTY_BRICK : 0xcfc6ac,
+      roof: i === 0 ? 0x6b6e6c : 0x7b7d78,
+      finish: i === 0 ? 'brick' : 'roughcast',
+      sheeted: 'asbestos',
       win: WIN.sash,
       shape: 'g',
       roofDrop: 2.5,
-      source: "BRNC's Sandquay boathouses behind the pier: white walls under pale green roofs (the owner's photographs, 5 Nov 2026). Which footprints they are is an estimate (E).",
+      source: "BRNC's Sandquay boathouses behind the pier: white walls under pale green roofs in the owner's photographs of 5 Nov 2026; for 1967 the sheets of about 1904 and 1960. Which footprints they are is an estimate (E).",
     }),
   ),
   ...([[-448, 1363], [-435, 1363]] as [number, number][]).map(
@@ -856,7 +869,7 @@ export { NOT_BUILDINGS, notABuilding } from '../sim/env/notBuildings';
  * pitched roofs, as the old sheds kept there are (the owner's aerial photograph, 5 Nov 2026: red brick sheds with grey
  * roofs). Gull Britannia: (the lead, O-21) it was today's marina look, timber cladding and glazing under flat roofs.
  */
-export const NOSS = { centre: [-230, 2100] as [number, number], radius: 110, look: { walls: BRICK, roof: 0x54585b, win: WIN.sash, finish: 'brick', shape: 'g' } as Look };
+export const NOSS = { centre: [-230, 2100] as [number, number], radius: 110, look: { walls: SOOTY_BRICK, roof: 0x54585b, win: WIN.sash, finish: 'brick', shape: 'g' } as Look };
 
 /** Outward unit normal (e, n) of a counter-clockwise ring's edge a→b: the right of travel. */
 export function outward(a: readonly [number, number], b: readonly [number, number]): [number, number] {
@@ -1120,6 +1133,11 @@ function kitFaces(mat: THREE.MeshStandardMaterial, close = false): void {
           vec3 kn = normalize(vKitN);
           vec2 kt = length(kn.xz) > 0.04 ? normalize(vec2(-kn.z, kn.x)) : vec2(1.0, 0.0);
           vec2 kp = vec2(dot(vKitP.xz, kt), vKitP.y);
+          // Gull Britannia: (blocks) round a drum (a radius after the point in its face's code) the way along the wall is the
+          // arc. The dot above turns with the wall about the game's origin, 800 m off, and drew the castle's round tower in
+          // upright streaks. Where the arc begins and ends (east-south-east) the square tower stands against it.
+          float kRound = vFaceK > 1.0004 && vFaceK < 1.1 && length(kn.xz) > 0.04 ? (vFaceK - 1.0) * 1000.0 : 0.0;
+          if (kRound > 0.0) kp.x = kRound * atan(dot(kn.xz, vec2(-0.352, 0.936)), -dot(kn.xz, vec2(0.936, 0.352)));
           vec2 kfw = max(fwidth(kp), vec2(1e-4));
           float kmpp = length(fwidth(vKitP.xz));
           float kNear = 1.0 - smoothstep(16.0, 26.0, length(vViewPosition));
@@ -1474,7 +1492,11 @@ export function buildExtra(kit: Kit, x: Extra): void {
       // Gull Britannia: (the lead, O-11) the roof's own end stops just behind the gable's face, and its verge is carried
       // out over the face as two slabs: as one closed prism to 0.4 m out, its end hid the wall on every gable and dormer
       // in the town (a white gable was drawn as a triangle of slate inside its bargeboards).
+      // Gull Britannia: (blocks) slates in courses, whatever tone its house's roof is (a red one is tile and stays plain).
+      const was = kit.surface;
+      if (((x.roof >> 16) & 255) < 1.25 * (x.roof & 255)) kit.surface = KIT_FACE.slate;
       kit.add(prism([[-hw - 0.25, -0.05, 0.1], [hw + 0.25, -0.05, 0.1], [0, x.rise + 0.12, 0.1]], [[-hw - 0.25, -0.05, -x.depth], [hw + 0.25, -0.05, -x.depth], [0, x.rise + 0.12, -x.depth]], 'roof'), m, x.roof);
+      kit.surface = was;
       // Bargeboards up both slopes, a finial at the apex.
       const slope = Math.hypot(hw + 0.25, x.rise + 0.17);
       const ang = Math.atan2(x.rise + 0.17, hw + 0.25);
