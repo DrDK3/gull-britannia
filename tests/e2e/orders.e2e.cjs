@@ -106,6 +106,8 @@ const DAY = 20813;
     w.fresh.push(o.key);
     w.closed.add(o.key);
     // (Nothing else on the way: the jets and the radio are not what is measured here.)
+    // (A lesson holds the stamp back, as it should: it is asked for nothing while this is measured.)
+    g.coach.prompt = () => undefined;
     g.messages.clear(true);
     g.messages.setPrompt(undefined);
     g.messages.step(0.05);
@@ -142,6 +144,7 @@ const DAY = 20813;
   const off = await page.evaluate(() => {
     const g = window.__gull.game;
     g.mission.jets.cue = g.jetsWas;
+    delete g.coach.prompt;
     g.updateSettings({ ordersPin: false });
     g.mission.ordersPin = false;
     for (let i = 0; i < 30; i++) g.step(1 / 60);
