@@ -25,10 +25,15 @@ import { landmarkFor } from '../../src/render/landmarks';
 import { BUILDINGS_1967, kingswearParts } from '../../src/render/layout67/plan';
 import { SANDQUAY_BUILDINGS } from '../../src/render/sandquay67/plan';
 import { tradeOf } from '../../src/render/fabric/trades67';
+import { Roofscape } from '../../src/render/fabric/roofscape';
 import { rowsUnder, wallFace, type Surfaces } from '../../src/render/fabric/streetFit';
 
 const out = process.argv[2];
 if (!out) throw new Error('an output file');
+// The stacks as the builder asks for them.
+const stacks: [number, number][] = [];
+const was = Roofscape.prototype.stack;
+Roofscape.prototype.stack = function (this: Roofscape, ...a: Parameters<typeof was>) { stacks.push([a[0][0], a[0][1]]); return was.apply(this, a); };
 const t = realTownData();
 const b = buildTown();
 const ground = drawnGroundOf(t);
@@ -55,6 +60,25 @@ for (const h of b.houses) {
   for (let i = Math.floor(Math.min(...es) / 20); i <= Math.floor(Math.max(...es) / 20); i++) for (let k = Math.floor(Math.min(...ns) / 20); k <= Math.floor(Math.max(...ns) / 20); k++) (near.get(`${i},${k}`) ?? near.set(`${i},${k}`, []).get(`${i},${k}`)!).push(h);
 }
 const covered = (x: number, y: number) => (near.get(`${Math.floor(x / 20)},${Math.floor(y / 20)}`) ?? []).some((h) => inside(h.ring, x, y));
+// The roofs' triangles by square, for whether a roof slopes and how many ways.
+const tris = new Map<string, typeof b.roofs>();
+for (const r of b.roofs) {
+  const k = `${Math.floor((r.a[0]! + r.b[0]! + r.c[0]!) / 30)},${Math.floor((r.a[1]! + r.b[1]! + r.c[1]!) / 30)}`;
+  (tris.get(k) ?? tris.set(k, []).get(k)!).push(r);
+}
+function roofOf(ring: readonly (readonly [number, number])[], e: number, n: number) {
+  let flat = 0, sloped = 0;
+  for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) for (const r of tris.get(`${Math.floor(e / 10) + i},${Math.floor(n / 10) + j}`) ?? []) {
+    const cx = (r.a[0]! + r.b[0]! + r.c[0]!) / 3, cy = (r.a[1]! + r.b[1]! + r.c[1]!) / 3;
+    if (!inside(ring, cx, cy)) continue;
+    const u = [0, 1, 2].map((k) => r.b[k]! - r.a[k]!), v = [0, 1, 2].map((k) => r.c[k]! - r.a[k]!);
+    const nz = u[0]! * v[1]! - u[1]! * v[0]!;
+    const nx = u[1]! * v[2]! - u[2]! * v[1]!, ny = u[2]! * v[0]! - u[0]! * v[2]!;
+    if (Math.hypot(nx, ny) > 0.08 * Math.abs(nz)) sloped += Math.abs(nz) / 2;
+    else flat += Math.abs(nz) / 2;
+  }
+  return { flat: Math.round(flat), sloped: Math.round(sloped) };
+}
 const rows = b.houses.map((h) => {
   const r = h.ring;
   const e = r.reduce((a, p) => a + p[0], 0) / r.length;
@@ -111,7 +135,8 @@ const rows = b.houses.map((h) => {
     k: h.num, house: h.house ?? null, part: h.part ?? null, e: +e.toFixed(1), n: +n.toFixed(1), by, line: h.line, shop: shops.has(h.num), trade: trade?.trade, kind: h.kind, name: h.name, area: Math.round(area),
     storeys: Math.max(1, rowsUnder(has, h.storey)), eaves: h.level === undefined ? undefined : +(h.eaves - h.level).toFixed(1), high: +has.toFixed(1), roof: h.shape, rise: +(h.top - h.eaves).toFixed(1),
     wall: h.finish === undefined ? undefined : finishName[h.finish], walls: Object.fromEntries(Object.entries(walls).map(([k, v]) => [k, Math.round(v)])), front: +front.toFixed(1), open: +faces.toFixed(1), windowed: +windowed.toFixed(1), doors, streetDoors, street: h.main >= 0, foot: +foot.toFixed(2), over: +over.toFixed(2), play: inPlay(e, n),
-    datum: +h.datum.toFixed(2), storey: +h.storey.toFixed(2), data: { b: +f.b.toFixed(1), e: f.e, t: +f.t.toFixed(1) },
+    drawn: roofOf(r, e, n), stacks: stacks.filter(([x, y]) => Math.abs(x - e) < 60 && Math.abs(y - n) < 60 && inside(r, x, y)).length, corners: r.length, ring: r.map((p) => [+p[0].toFixed(1), +p[1].toFixed(1)]), ridge: f.d,
+    level: h.level ?? null, floors: f.f ?? null, datum: +h.datum.toFixed(2), storey: +h.storey.toFixed(2), data: { b: +f.b.toFixed(1), e: f.e, t: +f.t.toFixed(1) },
   };
 });
 const sunk = sunkenHouses(b, t);
