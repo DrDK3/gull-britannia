@@ -95,7 +95,7 @@ function measure() {
     for (const s of b.species) all.add(s);
     if (b.leaf === 'badges') {
       badges = b.badges.length;
-      await scan('the field book, its badges');
+      // Its axe scan is made in the pause sheet (c), with some badges held and some not.
     }
     await tabTo('[data-page-on]', 8);
     await page.keyboard.press('Enter');
@@ -154,7 +154,6 @@ function measure() {
         g.step(1 / 60);
       });
       const up = await plateUp(id);
-      const began = Date.now();
       const m = await page.evaluate(measure);
       const said = await page.evaluate(() => document.querySelector('[data-sighting-said]')?.textContent ?? '');
       const text = await page.evaluate(() => {
@@ -169,8 +168,27 @@ function measure() {
       m.boxes.forEach((x, i) => m.boxes.slice(i + 1).forEach((y) => x.x < y.x + y.w - 0.5 && y.x < x.x + x.w - 0.5 && x.y < y.y + y.h - 0.5 && y.y < x.y + x.h - 0.5 && meet.push(`${x.name} × ${y.name}`)));
       check(`b. ${at}: every box is on the screen, and no two meet`, !!p && off.length === 0 && meet.length === 0, `${m.boxes.map((x) => x.name).join(' ')} | off: ${off.map((x) => x.name).join(' ')} | meet: ${meet.join('; ')}`);
       check(`b. ${at}: on a solid plate, its text 14 px or more`, !!p && /rgb\(|rgba\(.*, (0\.[89]\d*|1)\)/.test(p.bg) && p.smallest >= 13.99, p && `${p.bg} ${p.smallest}`);
-      await waitFor(page, () => !document.querySelector('[data-hud="sighting"]'), null, 60000);
-      if (!isRare) check(`b. ${at}: it stays about four seconds`, Date.now() - began >= 3300, `${Date.now() - began} ms`);
+      // How long it stays, on its own clock: put up afresh and stepped by hand, all between two frames. The clock on the
+      // wall says nothing here (a frame counts for a quarter of a second at most, and may take four).
+      const stay = await page.evaluate(() => {
+        const g = window.__gull.game;
+        const f = g.state.sighting?.[0];
+        if (!f) return -1;
+        g.publish({ sighting: undefined });
+        g.sightingGap = 0;
+        g.sightingQueue = [{ f, at: g.mission.elapsed }];
+        g.stepSightings(0.05);
+        if (!g.state.sighting) return -2;
+        let n = 0;
+        while (g.state.sighting && n < 400) {
+          g.stepSightings(0.05);
+          n++;
+        }
+        g.sightingQueue = [];
+        return n * 0.05;
+      });
+      const gone = await waitFor(page, () => !document.querySelector('[data-hud="sighting"]'), null, 20000);
+      check(`b. ${at}: it stays four seconds and goes`, Math.abs(stay - 4) <= 0.11 && !!gone, `${stay.toFixed(2)} s`);
       await page.evaluate(() => (window.__gull.game.frozen = false));
     }
   }
