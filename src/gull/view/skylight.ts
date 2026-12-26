@@ -52,12 +52,12 @@ export const GLOW_FALL = 9;
 /** Of the light the sky and the ground give: the share that comes by the sky's own picture (the environment, which glass and water mirror). */
 export const ENV_SHARE = 0.65;
 /** What the ground gives back of the light on it, seen from a wall or an eave among other walls (E: tar, stone, grass). */
-export const BOUNCE_ALBEDO = 0.17;
+export const BOUNCE_ALBEDO = 0.21;
 const BOUNCE_COL: Rgb = [1.06, 1.0, 0.8];
 /** The exposure at noon, and the most it opens as the light falls. */
-export const EXPOSURE = 1.0;
+export const EXPOSURE = 1.12;
 export const ADAPT_MOST = 2.3;
-const ADAPT_POWER = 0.6;
+const ADAPT_POWER = 0.44;
 
 const lum = (c: Rgb): number => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 const mix = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -154,14 +154,15 @@ export function skyLight(el: number, cloud: number, low = 0, visibilityM = 30000
   const sunCol = mix(c.sunCol, [c.sunCol[0], c.sunCol[1] * 0.95, c.sunCol[2] * 0.84], evening);
   const raw = skyIrradiance({ zen, away, toward, glow });
   // The fill: at dusk the picture must still be read (a guard, a kerb), so the sky lights the town by more than it shows.
-  const fill = 1 + 0.75 * (1 - smooth(-2, 22, el)) + 0.5 * (1 - smooth(-10, -3, el));
+  const fill = 1 + 0.75 * (1 - smooth(-2, 22, el)) + 1.5 * (1 - smooth(-10, -2, el));
   const L = lum(raw);
   const tint = mix([1, 1, 1], times(raw, 1 / Math.max(L, 1e-6)), 0.38);
   const skyE = times(tint, L * fill);
   const onGround = sun * Math.max(0, Math.sin((el * Math.PI) / 180)) * 0.6;
   const groundE: Rgb = [0, 1, 2].map((k) => BOUNCE_ALBEDO * BOUNCE_COL[k]! * (onGround * sunCol[k]! + skyE[k]!)) as Rgb;
-  const key = 0.4 * sun + L * fill;
-  const noon = 0.4 * 3.9 + 0.75;
+  // What the picture is exposed for: a wall and the ground before it, in the sun.
+  const key = sun * (0.25 + 0.5 * Math.max(0, Math.sin((el * Math.PI) / 180))) + L * fill;
+  const noon = 3.9 * 0.68 + 0.75;
   const adapt = Math.min(ADAPT_MOST, Math.max(1, Math.pow(noon / Math.max(key, 0.02), ADAPT_POWER)));
   const cloudLit = [0, 1, 2].map((k) => (sun * sunCol[k]! * 0.82) / Math.PI + 0.35 * (away[k]! + zen[k]!)) as Rgb;
   const cloudShade = mix(mix(away, zen, 0.45), times(mix(away, toward, 0.4), 0.82), 0.6);

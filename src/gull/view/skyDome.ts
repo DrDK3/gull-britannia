@@ -53,7 +53,8 @@ void main() {
 	sky += glare;
 
 	if ( up > 0.012 ) {
-		float inv = 1.0 / up;
+		// (The layer goes down to the horizon with the curve of the earth, so the farthest clouds are small, not lines.)
+		float inv = 1.0 / ( up + 0.055 );
 		vec2 sunXZ = uSunDir.xz * 0.11;
 		if ( uCloud.y < 0.99 ) {
 			float left = 1.0;
@@ -71,14 +72,15 @@ void main() {
 					float there = texture2D( uNoise, p + sunXZ * 0.125 * 4.0 ).r;
 					// Lit by how high in the cloud it is, and by how much less cloud stands between it and the sun.
 					float lit = clamp( 0.12 + 0.95 * lev + 1.7 * ( n - there ), 0.0, 1.0 );
-					vec3 c = mix( uShade, uLit, lit );
+					// Grey under its base, where it is deep.
+					vec3 c = mix( uShade, uLit, lit ) * ( 1.0 - 0.34 * smoothstep( 0.05, 0.55, tall ) * ( 1.0 - lev ) );
 					// Thin edges towards the sun are lit through.
 					c += glare * 0.8 * ( 1.0 - in_ );
 					sum += c * ( in_ * left );
 					left *= 1.0 - in_;
 				}
 			}
-			float far = exp( - inv * 0.055 ) * smoothstep( 0.012, 0.05, up );
+			float far = exp( - inv * 0.05 ) * smoothstep( 0.012, 0.06, up );
 			sum = mix( sky * ( 1.0 - left ), sum, far );
 			sky = mix( sky, sky * left + sum, open );
 		}
