@@ -43,9 +43,10 @@ describe('the houses stand as they were baked', () => {
     // (src/render/fabric/listed.ts HUNG_HOUSES): 1,464 vertices of the details; no wall, roof or stack moved; a bake.
     // (blocks, D371) four flat-topped blocks of the old streets as twelve pitched ranges (src/render/layout67/plan.ts
     // TOWN_BLOCKS: 3077, 2646, 2644, 2478): their walls, roofs, ridge tiles and stacks; no detail moved; a bake.
+    // (blocks, D372) Noss's brick shed (3173) stands on its yard: its walls and its ridge tiles go up 4.6 m; a bake.
     expect(got).toEqual({
-      buildings: { vertices: 313725, sha: '858bdf5d97ff944e' },
-      stacks: { vertices: 1392744, sha: '4aa088534368f5f4' },
+      buildings: { vertices: 313725, sha: '95326e0c69cac92f' },
+      stacks: { vertices: 1392744, sha: 'c3b455dc38ed426b' },
       details: { vertices: 333228, sha: '2a2984ace6fd6c6f' },
     });
   });

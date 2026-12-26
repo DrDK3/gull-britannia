@@ -591,10 +591,13 @@ export const LANDMARKS: LandmarkSpec[] = [
     walls: BRICK,
     roof: 0x54585b,
     finish: 'brick', // Gull Britannia: (fronts)
-    win: WIN.sash,
+    // Gull Britannia: (blocks, D372) the data's base is the river bed's (-2.4 m) and its height was counted from there, so
+    // the eaves came out at 1.74 m, under the yard's ground (2.6 m). Its own heights: 4.6 m of wall over the yard and the
+    // ridge 0.6 m over the hall's top beside it (10.8), under the works' bays (E). High lights and doors: sheds.ts.
+    win: WIN.none,
     shape: 'g',
-    roofDrop: 2.4,
-    source: "Noss on Dart: the brick shed at the water's edge beside the hall (the owner's aerial photograph, 5 Nov 2026: red brick sheds with grey roofs). Colours E.",
+    heights: { base: 2.4, eaves: 7.2, top: 11.4 },
+    source: "Noss on Dart: the brick shed at the water's edge beside the hall (the owner's aerial photograph, 5 Nov 2026: red brick sheds with grey roofs). Colours and heights E.",
   },
   // Gull Britannia: (the lead, O-21) the two outlines above the works that stand where the sheet of about 1960 has
   // buildings of the yard: in 1967 sheds of the works, not the larch and glass of 2023. The third of today's

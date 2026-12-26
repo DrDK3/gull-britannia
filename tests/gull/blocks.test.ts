@@ -3,7 +3,7 @@
  * src/render/layout67/plan.ts TOWN_BLOCKS), on the real town. docs/1967/blocks.md.
  */
 import { describe, expect, it } from 'vitest';
-import { insideRing, landmarkFor } from '../../src/render/landmarks';
+import { LANDMARKS, insideRing, landmarkFor } from '../../src/render/landmarks';
 import { listedHouse } from '../../src/render/fabric/listed';
 import { TOWN_BLOCKS, kingswearParts } from '../../src/render/layout67/plan';
 import { M1 } from '../../src/gull/game/m1';
@@ -95,5 +95,22 @@ describe('the old streets’ big blocks, as their ranges', () => {
       ['the bank to the tower', M3.nest, { e: -396, n: 346 }, 60],
     ];
     for (const [what, a, z, clear] of lines) for (let f = 0; f <= 1; f += 0.02) for (const x of BLOCKS) expect(near(x.b.r, a.e + (z.e - a.e) * f, a.n + (z.n - a.n) * f), `${what}: ${x.k}`).toBeGreaterThan(clear);
+  });
+});
+
+describe('the brick shed at Noss (D372)', () => {
+  const b = t.features.buildings.find((x) => x.k === 3173)!;
+  const spec = LANDMARKS.find((x) => x.id === 'noss-shed')!;
+  it('stands on its yard, under the works beside it', () => {
+    expect(landmarkFor(b.r as P[])!.id).toBe('noss-shed');
+    const h = spec.heights!;
+    for (const [e, n] of b.r) expect(h.eaves! - t.groundAt(e, n), `${e}, ${n}`).toBeGreaterThan(3.5);
+    // Its ridge is under a metre over the hall's flat top beside it, and under the works' highest bays (12.2 m).
+    const hall = t.features.buildings.find((x) => x.k === 3190)!;
+    expect(h.top! - hall.t).toBeLessThan(1);
+    expect(h.top!).toBeLessThan(12.2);
+  });
+  it('has nobody and no path inside its walls', () => {
+    for (const detail of ['high', 'low'] as const) for (const [e, n] of street(detail).standingNow()) expect(insideRing(b.r as P[], e, n)).toBe(false);
   });
 });
