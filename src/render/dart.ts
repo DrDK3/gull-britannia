@@ -1,5 +1,6 @@
 import { buildBayardsCoveFort, fortLightAt, layFortYard } from './bayards';
 // handoff: (landmarks) the 1967 landmarks and their lettering (docs/1967/landmarks.md).
+import { buildPlotWalls } from './landmarks67/plotWalls'; // Gull Britannia: (plots12)
 import { MODELLED_67, buildLandmarks67 } from './landmarks67';
 import type { TerraceHouse } from './landmarks67/inns'; // Gull Britannia: (the lead, O-84)
 import { withKingswearHall } from './landmarks67/kingswearHall'; // Gull Britannia: (hall)
@@ -2214,6 +2215,8 @@ export class DartScene {
         });
       this.fixed.add(landmarks67.group);
       this.stationLights = landmarks67.setNight;
+      // Gull Britannia: (plots12, H-2) the rubble walls between Dartmouth's back plots, on the ground as cut. Solid.
+      this.fixed.add(buildPlotWalls((e, n) => this.groundAt(e, n), this.input.detail === 'low').group);
       // handoff: (layout) what stood in 1967 where today's map has something else (src/render/layout67/).
       this.fixed.add(
         buildLayout67({
