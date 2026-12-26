@@ -1060,6 +1060,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             float tCol = mod(tile, GOODS_COLS);
             float tRow = floor(tile / GOODS_COLS);
             vec3 goods = texture2D(uGoods, vec2((tCol + gu) / GOODS_COLS, 1.0 - (tRow + 1.0 - gv) / GOODS_ROWS)).rgb;
+            vec3 goodsAsPainted = goods; // Gull Britannia: (finish12) for the light behind them at night
             bool veiledG = abs(tile - GOODS_VEILED) < 0.5 || (trade > 0.5 && goodsVeiled(trade - 1.0));
 #ifndef FAB_LOW
             if (!veiledG && near > 0.0) {
@@ -1082,6 +1083,9 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
 #endif
             // Darker inside than out: the display lit at the front, the shop dim behind, the fascia's shade on top.
             goods *= veiledG ? 0.75 : 0.72 * (1.0 - 0.3 * smoothstep(1.3, 1.95, sv));
+            // Gull Britannia: (finish12) and seen through old glass: half their colour and a quarter of their light gone (a wall of
+            // jars was the loudest thing in its street).
+            if (!veiledG) goods = mix(vec3(dot(goods, vec3(0.21, 0.72, 0.07))), goods, 0.5) * 0.74;
             vec3 viewS = normalize(cameraPosition - vBWorld);
             float cosS = abs(dot(viewS, normalize(vBNormal)));
             float fresS = 0.04 + 0.96 * pow(1.0 - cosS, 5.0);
@@ -1097,9 +1101,15 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             shopCol = mix(shopCol, transCol, tlights);
             shopCol = mix(shopCol, doorGlassCol, doorGlass);
             shopGlass = clamp(paneG + tlights + doorGlass, 0.0, 1.0) * (1.0 - pil);
-            // Lit at night: about a shop in four, its whole window, in the colours of its goods.
-            shopLit = step(fract(seed * 0.377 + 0.11), 0.27) * paneG * (1.0 - pil);
-            litCol = mix(vec3(1.0, 0.72, 0.38), goods * 2.2 + vec3(0.25, 0.18, 0.08), 0.6);
+            // Lit at night: about a shop in four, its whole window.
+            // Gull Britannia: (finish12) by a lamp at the back of the shop: the light comes round the goods, brightest under
+            // the ceiling, and they stand dark before it with a little of their own colour; the small lights over the transom
+            // and the door's glass take what is left of it.
+            float overLamp = clamp(tlights + doorGlass, 0.0, 1.0);
+            shopLit = step(fract(seed * 0.377 + 0.11), 0.27) * clamp(paneG + overLamp, 0.0, 1.0) * (1.0 - pil);
+            float roundThem = 1.0 - smoothstep(0.015, 0.16, dot(goodsAsPainted, vec3(0.33)));
+            litCol = mix(goodsAsPainted * vec3(0.3, 0.22, 0.13), vec3(0.5, 0.3, 0.12) * (0.35 + 0.65 * gv), veiledG ? 0.6 : roundThem);
+            litCol = mix(litCol, vec3(0.3, 0.18, 0.075), overLamp);
             // Nothing else of the house's openings on the shop floor.
             float shopZone = aaBox(sv, footS, 2.02, wy); // handoff: (trades2) footS
             glass *= 1.0 - shopZone;
@@ -1244,6 +1254,10 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
           rm -= vO * ${DEPTH.curtain.toFixed(3)} * inv * near;
 #endif
           vec2 rq = clamp((rm - r.xz) / max(r.yw - r.xz, vec2(0.01)), 0.0, 1.0);
+          // Gull Britannia: (finish12) the lamp in the room, by the window's own number: an amber that falls off from where the
+          // lamp hangs, and in one room of four (a landing, a lamp at the back) a third of it. Curtains, with the cloth, below.
+          float litKind = fract(wh * 53.9);
+          if (!shopFloor) litCol = vec3(0.86, 0.48, 0.16) * (litKind < 0.6 ? 0.3 : 1.0) * (0.42 + 0.58 * smoothstep(0.95, 0.1, distance(rq, vec2(0.3 + 0.4 * w3, 0.74))));
           vec3 room = vec3(0.03, 0.03, 0.031) * (0.6 + 0.9 * w3);
           if (!shopFloor && doorStorey < 0.5 && st < 1.5) {
             float hs1 = fract(seed * 0.83);
@@ -1261,6 +1275,13 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             room = mix(room, stuff * folds, cloth);
             if (wh < 0.24) room = mix(room, w3 < 0.6 ? vec3(0.36, 0.31, 0.2) : vec3(0.09, 0.13, 0.08), smoothstep(0.98 - 0.75 * w2, 1.01 - 0.75 * w2, rq.y));
             litCol *= 1.0 - 0.4 * cloth;
+            // Gull Britannia: (finish12) a lit window is a room (below): one in three has its curtains drawn, and the lamp comes
+            // through them in one of four dull colours (all of them warmed by it), darker where they meet.
+            if (uNight > 0.0 && wh > 0.6 && litKind < 0.34) {
+              float dye = fract(wh * 91.7);
+              litCol = (dye < 0.34 ? vec3(0.17, 0.058, 0.03) : dye < 0.6 ? vec3(0.2, 0.12, 0.04) : dye < 0.82 ? vec3(0.105, 0.09, 0.04) : vec3(0.12, 0.095, 0.07)) * folds;
+              litCol *= (0.75 + 0.35 * rq.y) * (1.0 - 0.6 * (1.0 - smoothstep(0.0, 0.05, abs(rq.x - 0.5 - 0.08 * (w3 - 0.5)))));
+            }
           }
 #ifdef FAB_LOW
           float fres = 0.04 + 0.96 * pow(1.0 - abs(dot(lookW, wN)), 5.0);

@@ -60,6 +60,9 @@ function boardOf(seed: number): number {
 /** A colour as the signs' sheet wants it. */
 const css = (hex: number): string => `#${hex.toString(16).padStart(6, '0')}`;
 
+/** A colour at half its strength (sRGB). */
+const darker = (hex: number): number => ((hex >> 1) & 0x7f7f7f);
+
 /**
  * (trades2) The words the record gives the Butterwalk's shops, on the fascias of their own fronts at the back of the walk
  * (src/render/landmarks67/butterwalk.ts walkShop, 70 m), hung beside them and seen from as near: words only, no front.
@@ -71,8 +74,11 @@ export function walkBoards(rings: readonly (readonly [number, number])[][]): THR
   const edge = (i: number) => (i <= 0 ? 0 : i >= rings.length ? F.length : (Math.max(...ends[i - 1]!) + Math.min(...ends[i]!)) / 2);
   const signs: Placed[] = WALK_TRADES.map((t) => {
     const mid = (edge(t.plot) + edge(t.plot + 1)) / 2;
+    // Gull Britannia: (finish12) painted at 230 pixels to the metre, not the sheet's 96 (its letters were 18 pixels high and
+    // grey on Smooth), a step darker than the joinery,
+    // on a field of 0.34 m of the fascia's 0.4 m: the letters are nearly half as large again.
     // The fascia's cream field is 0.24 m high from 2.35 m over the walk, its face 0.228 m off the back wall's sheet.
-    return { spec: { lines: [{ text: t.trade, size: 1, font: 'serif' }], fg: css(walkShopPaint(t.plot).paint), bg: css(walkShopPaint(t.plot).trim), w: Math.min(2.2, edge(t.plot + 1) - edge(t.plot) - 0.8), h: 0.24 }, m: F.m(mid, BUTTERWALK.base + 0.05 + 2.3 + 0.12, -BUTTERWALK.walk + 0.1 + 0.232) };
+    return { spec: { lines: [{ text: t.trade, size: 1, font: 'serif' }], fg: css(darker(walkShopPaint(t.plot).paint)), bg: css(walkShopPaint(t.plot).trim), w: Math.min(2.2, edge(t.plot + 1) - edge(t.plot) - 0.8), h: 0.34, ppm: 230 }, m: F.m(mid, BUTTERWALK.base + 0.05 + 2.3 + 0.12, -BUTTERWALK.walk + 0.1 + 0.232) };
   });
   const mesh = buildSigns(signs);
   mesh.name = 'near-walk-boards';
