@@ -83,6 +83,35 @@ export const LATER_AT: readonly { e: number; n: number; why: string }[] = [
   // (the lead, O-21) Noss: the largest of the commercial buildings of the 2023 redevelopment (the landmarks' own note
   // had it as one of them) stands on what the sheet of about 1960 has as the mud of Noss Creek.
   { e: -49.6, n: 2118.2, why: 'a commercial building of 2023 on what was Noss Creek' },
+  // (roofs12, H-7) Townstal's industrial estate on Collingwood Road: its land was sold for industry in 1972 (the Dartmouth
+  // History Research Group's book on Townstal, through the report's table), and the six-inch sheet of about 1960 has
+  // "Allot Gdns" and an open field on all seven outlines. That these seven are that estate is inferred from the place.
+  { e: -1666.7, n: 403.6, why: 'the largest shed of the Collingwood Road estate (1972 and later): allotment gardens' },
+  { e: -1599.8, n: 427, why: 'the L-shaped works east of it: allotment gardens' },
+  { e: -1632.1, n: 353.1, why: 'a shed of the estate: the field below the allotments' },
+  { e: -1708.1, n: 337.1, why: 'a shed of the estate: field' },
+  { e: -1726.4, n: 389.1, why: 'a shed of the estate: field' },
+  { e: -1744.1, n: 397.3, why: 'a shed of the estate: field' },
+  { e: -1693.6, n: 355.1, why: 'a shed of the estate: field' },
+  // (roofs12, H-7) The schools on Milton Lane: the first buildings there opened in 1974 (the same book), and the sheet has
+  // "Playing Field" on both sides of the hedge that the largest now lies across.
+  { e: -1558.8, n: -183.3, why: 'the secondary school of 1974 and later on Milton Lane: playing field' },
+  { e: -1695.1, n: -119.2, why: 'the primary school of 1974 on Milton Lane: playing field' },
+  { e: -1566.7, n: -261.9, why: "the school's hall: playing field" },
+  { e: -1583.2, n: -230.3, why: 'a block of the school: playing field' },
+  { e: -1595.3, n: -137.5, why: 'a block of the school: playing field' },
+  { e: -1542.8, n: -132.6, why: "the building at the school's gate: playing field" },
+];
+
+/**
+ * (roofs12, H-7) The yards, car parks and all-weather pitch about those, which today's picture shows as white and blue:
+ * grassed over in the picture as drawn only (src/render/layout67/ground.ts grassOver), in the colour of the green about them. In
+ * 1967 the first was allotments and the corner of a field, the others the playing fields.
+ */
+export const LATER_GROUNDS: readonly (readonly [number, number])[][] = [
+  [[-1757, 384], [-1758, 412], [-1700, 394], [-1664, 420], [-1659, 468], [-1628, 440], [-1570, 455], [-1604, 392], [-1638, 337], [-1662, 352], [-1690, 325], [-1728, 330], [-1730, 368]],
+  [[-1712, -97], [-1680, -97], [-1612, -104], [-1570, -98], [-1540, -110], [-1530, -160], [-1488, -195], [-1520, -225], [-1540, -262], [-1568, -288], [-1610, -232], [-1640, -200], [-1682, -145], [-1712, -148]],
+  [[-1552, -252], [-1476, -250], [-1468, -328], [-1550, -328]],
 ];
 
 /** Is this outline one of LATER_AT's? */
@@ -212,7 +241,7 @@ export function data1967(d0: DartData): DartData {
     drape,
     // The lead (K-10): today's picture shows the roofs of Kingswear's later houses, which are not drawn: grassed over
     // in the picture as drawn. The plans read `drape`, so no tree moves and nothing is baked.
-    drapeDrawn: drape && d0.manifest && d0.features ? grassedDrape(drape, d0.manifest.drape, laterFootprints(d0.features)) : undefined,
+    drapeDrawn: drape && d0.manifest && d0.features ? grassedDrape(drape, d0.manifest.drape, [...laterFootprints(d0.features), ...(LATER_GROUNDS as [number, number][][])]) : undefined, // (roofs12) and Townstal's estate and schools
   };
   if (!d.features) return d;
   const f = features1967(d.features);

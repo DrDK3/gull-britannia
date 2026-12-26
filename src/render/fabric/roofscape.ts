@@ -120,7 +120,7 @@ export class Roofscape {
   readonly lines: number[] = [];
   private aerialMaterial?: THREE.LineBasicMaterial;
   /** Aerials and the pots' count follow the detail: fewer on a software renderer. */
-  constructor(private readonly low = false) {}
+  constructor(readonly low = false) {}
 
   /** A quad a-b-c-d facing `n` (wound to face it whatever order the corners come in). */
   private quad(a: number[], b: number[], c: number[], d: number[], n: readonly number[], colour: RGB): void {
@@ -148,7 +148,7 @@ export class Roofscape {
    * A box without a bottom: centre (e, n), from y0 up h, half-sizes hu along the unit vector (ue, un) and hv across
    * it; the top in `top` colour if given. Scene frame: x = e, y, z = −n.
    */
-  box(e: number, n: number, y0: number, ue: number, un: number, hu: number, hv: number, h: number, colour: RGB, top?: RGB): void {
+  box(e: number, n: number, y0: number, ue: number, un: number, hu: number, hv: number, h: number, colour: RGB, top?: RGB, open = false): void {
     const ve = un;
     const vn = -ue;
     const c = [
@@ -181,6 +181,7 @@ export class Roofscape {
       if (flip) this.quad(b, a, at, bt, [ne, 0, -nn], colour);
       else this.quad(a, b, bt, at, [ne, 0, -nn], colour);
     }
+    if (open) return; // Gull Britannia: (roofs12) its top is under the next course, or inside it
     const t = c.map((p) => [p[0]!, y1, -p[1]!]);
     // Facing up: wound counter-clockwise seen from above (in x, z).
     const cross = (t[1]![0]! - t[0]![0]!) * (t[2]![2]! - t[0]![2]!) - (t[1]![2]! - t[0]![2]!) * (t[2]![0]! - t[0]![0]!);
@@ -217,20 +218,26 @@ export class Roofscape {
   /**
    * A chimney stack: foot and top (m ODN), centre `at`, `along` the ridge (unit), half-sizes along and across; in
    * `colour` (rendered, or stone), with a cap course, lead flashing and pots; an aerial on some. `seed` varies it.
+   * Gull Britannia: (roofs12, H-11) a `plain` one, or a `far` one, is a shaft and its cap: on the low preset the stacks the rule
+   * of two to a house added, which the title's vertices have no room for otherwise; on any, those far outside the play area.
    */
-  stack(at: readonly [number, number], along: readonly [number, number], foot: number, top: number, hu: number, hv: number, colour: RGB, seed: number, aerial = true): void {
+  stack(at: readonly [number, number], along: readonly [number, number], foot: number, top: number, hu: number, hv: number, colour: RGB, seed: number, aerial = true, plain = false, far = false): void {
     const [e, n] = at;
     const [ue, un] = along;
     // A stone stack stays stone; of the rest, about one in three is bare brick (E).
     const stone = colour === STONE;
     this.kind = [stone ? STACK_KIND.stone : hash01(seed, 8) < 0.35 ? STACK_KIND.brick : STACK_KIND.shaft, top, foot];
-    this.box(e, n, foot, ue, un, hu, hv, top - foot - 0.12, colour);
+    this.box(e, n, foot, ue, un, hu, hv, top - foot - 0.12, colour, undefined, true);
     // The cap: an oversailing course, flaunched on top (shading).
     this.kind = [STACK_KIND.cap, top, foot];
     this.box(e, n, top - 0.12, ue, un, hu + 0.06, hv + 0.06, 0.12, CAP);
+    if (plain || far) {
+      this.kind = [0, 0, 0];
+      return;
+    }
     // Flashing where the stack meets the slates.
     this.kind = [STACK_KIND.lead, top, foot];
-    this.box(e, n, foot + 0.52, ue, un, hu + 0.035, hv + 0.035, 0.07, LEAD);
+    this.box(e, n, foot + 0.52, ue, un, hu + 0.035, hv + 0.035, 0.07, LEAD, undefined, this.low);
     // Pots in a row across the stack (its long side): one per flue, one to four (E).
     const count = this.low ? 1 + Math.floor(hash01(seed, 1) * 2) : 1 + Math.floor(hash01(seed, 1) * 4);
     const ve = un;

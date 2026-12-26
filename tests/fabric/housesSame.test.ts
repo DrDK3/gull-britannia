@@ -44,9 +44,15 @@ describe('the houses stand as they were baked', () => {
     // (blocks, D371) four flat-topped blocks of the old streets as twelve pitched ranges (src/render/layout67/plan.ts
     // TOWN_BLOCKS: 3077, 2646, 2644, 2478): their walls, roofs, ridge tiles and stacks; no detail moved; a bake.
     // (blocks, D372) Noss's brick shed (3173) stands on its yard: its walls and its ridge tiles go up 4.6 m; a bake.
+    // (roofs12) the thirteen buildings of Townstal's 1970s are out (H-7); and a hipped roof over an inner corner has a ridge to
+    // each range and a valley between (H-5, src/render/fabric/hipSkeleton.ts), its stack on the longest ridge: no wall moved,
+    // 313,725 vertices to 318,300, the stacks' by those that moved; a bake.
+    // (roofs12) A long ridge has a stack at both ends, and sheds and works have none (H-11, H-9: src/render/fabric/stacks.ts): the
+    // stacks' alone, 1,391,592 to 1,181,574 at full detail (some 2,200 more stacks; a shaft's
+    // hidden top is no longer drawn, and a stack 250 m or more outside the play area has no pots); a bake.
     expect(got).toEqual({
-      buildings: { vertices: 313725, sha: '95326e0c69cac92f' },
-      stacks: { vertices: 1392744, sha: 'c3b455dc38ed426b' },
+      buildings: { vertices: 318300, sha: '5ba938a33773ee69' },
+      stacks: { vertices: 1181574, sha: 'e4ba67258dc4bf54' },
       details: { vertices: 333228, sha: '2a2984ace6fd6c6f' },
     });
   });

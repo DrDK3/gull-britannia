@@ -95,6 +95,9 @@ function convex(ring: [number, number][]): boolean {
   return true;
 }
 
+/** (roofs12, H-9) The North Embankment's works of 1967 (src/render/layout67/works67Kit.ts). */
+const WORKS = new Set([5317, 5318, 5320, 5321]);
+
 describe('the listed houses', () => {
   it('names each house by its own number, at a point inside its outline, and none is a landmark', () => {
     expect(new Set(LISTED_HOUSES.map((h) => h.k)).size).toBe(LISTED_HOUSES.length);
@@ -130,6 +133,7 @@ describe('the listed houses', () => {
         }
       } else expect([h.level, h.houses], h.name).toEqual([undefined, undefined]);
       if (h.parts) continue;
+      if (WORKS.has(h.k)) continue; // (roofs12) a works has no painted sashes: its doors and lights are its kit's (tests/gull/roofs12.test.ts)
       const walls = wallsOf(h).filter(windowed);
       expect(walls.length, h.name).toBeGreaterThanOrEqual(1);
       if (h.eaves === undefined) continue;

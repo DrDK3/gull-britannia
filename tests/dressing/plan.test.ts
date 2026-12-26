@@ -100,8 +100,9 @@ describe('where the dressing stands (the real town)', () => {
       expect(best && best.d < 0.2, where).toBe(true);
       const half = wallWidth(p.kind, p.face) / 2;
       const b = t.features.buildings[best!.idx]!;
-      expect(mayHaveShopfront(b, best!.idx), `${where} is on a shopfront`).toBe(false);
-      for (const [lo, hi] of openings(b, best!.idx, best!.edge)) expect(best!.u + half <= lo + 0.01 || best!.u - half >= hi - 0.01, `${where} covers a window at ${lo.toFixed(2)}–${hi.toFixed(2)} m`).toBe(true);
+      // (roofs12) by the building's number, as the plan asks: its place in the list moves when one before it is taken out.
+      expect(mayHaveShopfront(b, (b as { k?: number }).k ?? best!.idx), `${where} is on a shopfront`).toBe(false);
+      for (const [lo, hi] of openings(b, (b as { k?: number }).k ?? best!.idx, best!.edge)) expect(best!.u + half <= lo + 0.01 || best!.u - half >= hi - 0.01, `${where} covers a window at ${lo.toFixed(2)}–${hi.toFixed(2)} m`).toBe(true);
     }
   });
 

@@ -130,8 +130,14 @@ the estate roads (absent from the sheet; EPC age bands).*
   repainted as June grazing, with Devon hedgebanks round the area and three between fields (the internal lines are
   assumed). No garden trees on it. Kept beside it: Townstal Road's older houses (−1161, 522), (−1088, 511),
   (−1019, 503), (−953, 511), (−780, 515) and the farm at (−1164, 615) (tested).
-- **Left for want of evidence**: the Townstal industrial estate (1972 and later; its outline not traced here), the
-  Milton Lane schools (1974; not traced), Archway Drive, Seymour Drive, Churchfields, Hermitage Road and Mill
+- **Taken out by place** (agent `roofs12`, H-7; `LATER_AT`, `LATER_GROUNDS` in `src/gull/view/era1967.ts`): the seven sheds of
+  the industrial estate on Collingwood Road (its land sold for industry in 1972) and the six buildings of the schools on
+  Milton Lane (the first opened 1974). The sheet of about 1960 has allotment gardens and an open field on the first ground
+  and a playing field, lettered twice, on the second, and none of the thirteen outlines. The dates are read; that these outlines
+  are those buildings is inferred from the place. Their yards are grassed over in the picture as drawn. Still in, undated:
+  k 875 (−1818, −269; not on the sheet) and the sports centre k 1061 (−1991, −93; another building there on the sheet).
+- **Left for want of evidence**: (agent `roofs12`, December:
+  the industrial estate and the Milton Lane schools are now out, above) Archway Drive, Seymour Drive, Churchfields, Hermitage Road and Mill
   Crescent, Ivatt Road; the houses west of e −1135 and south of n 528 next to the estate, where the sheet's ink is
   mixed.
 - **Pictures** `t1_mountboone`, `t2_valley`. Draw calls after vs before: 391 vs 405, 262 vs 260. Triangles 3.38M vs
