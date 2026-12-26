@@ -1114,7 +1114,7 @@ export const DARTMOUTH_GARDENS: readonly { ring: Ring; what: string }[] = [
   },
 ];
 
-export const BACK_PLOT = { slope: 0.08, alpha: 96 } as const;
+export const BACK_PLOT = { slope: 0.08, alpha: 64 } as const;
 
 /**
  * Gull Britannia: (ground10, B-12) the ways and the boundary on the hill behind the Yacht Club, painted over its gardens
