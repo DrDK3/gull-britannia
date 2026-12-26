@@ -412,7 +412,7 @@ export const BUILDINGS_1967: readonly Building67[] = [
     s: 'g',
     d: 0,
     n: null,
-    c: 'industrial',
+    c: 'garage', // (roofs12, H-9) no sashes, no house door and no stack by rule: ./works67Kit.ts hangs its doors and lights
     source: 'OS six-inch sheet about 1960; the paint works of 1930-61, empty or let by 1967 (assumed)',
     confidence: 'medium',
   },
@@ -425,7 +425,7 @@ export const BUILDINGS_1967: readonly Building67[] = [
     s: 'g',
     d: 90,
     n: null,
-    c: 'industrial',
+    c: 'garage', // (roofs12, H-9) no sashes, no house door and no stack by rule: ./works67Kit.ts hangs its doors and lights
     source: 'OS six-inch sheet about 1960',
     confidence: 'medium',
   },
@@ -449,7 +449,7 @@ export const BUILDINGS_1967: readonly Building67[] = [
     t: 7.6,
     s: 'f',
     n: null,
-    c: 'industrial',
+    c: 'garage', // (roofs12, H-9) no sashes, no house door and no stack by rule: ./works67Kit.ts hangs its doors and lights
     source: 'OS six-inch sheet about 1960',
     confidence: 'medium',
   },
@@ -463,7 +463,7 @@ export const BUILDINGS_1967: readonly Building67[] = [
     s: 'g',
     d: 13,
     n: null,
-    c: 'industrial',
+    c: 'garage', // (roofs12, H-9) no sashes, no house door and no stack by rule: ./works67Kit.ts hangs its doors and lights
     source: 'OS six-inch sheet about 1960',
     confidence: 'medium',
   },

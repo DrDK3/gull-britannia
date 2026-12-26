@@ -6,6 +6,7 @@ import { arc, cresting, sheet } from '../landmarks67/trim'; // Gull Britannia: (
 import { BAY, baysFor } from './bays'; // Gull Britannia: (kingswear7)
 import { GARDEN_BRICK } from '../kingswearShore';
 import { eastWarehouse, farmPorch, garageDetails, hallDetails, potteryStores, sailLoftBoarding, schoolDetails, storeDetails, westWarehouseBoarding } from '../layout67/was67Kit'; // Gull Britannia: (was67)
+import { embankmentStore, paintWorks, paintWorksNorth, worksShed } from '../layout67/works67Kit'; // Gull Britannia: (roofs12)
 import { FINISH, FLAG, SLATE_WALL, STONE, TILE_ROOF, paintOf, slateRoof, type FacadeChoice } from './facade';
 
 /**
@@ -3697,6 +3698,48 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     note: 'Works buildings of the pottery beside the creek, houses since: two long stores of rubble with few openings, stepping up the bank. Their form is a guess.',
   },
   // ---- (was67) end
+  // ---- (roofs12, H-9) The works of 1967 on the North Embankment (BUILDINGS_1967), which the houses' rule gave sashes, front
+  // doors and chimneys. What hangs on them is src/render/layout67/works67Kit.ts; that they stood is read, their look a guess.
+  {
+    k: 5317,
+    at: [-266, 692],
+    name: 'The paint works, North Embankment',
+    entry: '-',
+    front: { finish: FINISH.brick, wall: BRICK },
+    side: { finish: FINISH.brick, wall: BRICK },
+    extras: (h, ring) => paintWorks(h, ring),
+    note: 'A paint works from 1930 to 1961, empty or let by 1967 (assumed): one tall storey of brick between piers, metal lights and wide doors. The sheet of about 1960 has the block; its look is a guess.',
+  },
+  {
+    k: 5318,
+    at: [-273, 710],
+    name: 'The north block of the paint works, North Embankment',
+    entry: '-',
+    front: { finish: FINISH.brick, wall: BRICK },
+    side: { finish: FINISH.brick, wall: BRICK },
+    extras: (h, ring) => paintWorksNorth(h, ring),
+    note: 'The narrow block along the lane beside the paint works: brick, a wide door in each end. The sheet of about 1960 has it; its look is a guess.',
+  },
+  {
+    k: 5320,
+    at: [-273, 635],
+    name: 'The works shed, North Embankment',
+    entry: '-',
+    front: { finish: FINISH.brick, wall: BRICK },
+    side: { finish: FINISH.brick, wall: BRICK },
+    extras: (h, ring) => worksShed(h, ring),
+    note: 'One of the sheds the sheet of about 1960 has along the Embankment: brick under a flat roof with a concrete band, long metal lights. Its look is a guess.',
+  },
+  {
+    k: 5321,
+    at: [-271, 583],
+    name: 'The long store against the North Embankment',
+    entry: '-',
+    front: { finish: FINISH.roughcast, wall: CREAM },
+    side: { finish: FINISH.roughcast, wall: CREAM },
+    extras: (h, ring) => embankmentStore(h, ring),
+    note: 'The coal lumpers\' rest room of before the war, the town\'s clinic in the 1960s (R-14): a low cream-rendered building with metal windows and plain doors. Read; the openings are guesses.',
+  },
 ];
 
 /**
