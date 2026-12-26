@@ -72,6 +72,8 @@ export interface Built {
   fixed: THREE.Group;
   /** handoff: (houses2) the ordinary houses' walls as told to the small real things (src/render/fabric/nearThings.ts). */
   nearWalls: DartScene['nearWalls'];
+  /** (trades) The record's fronts on houses that are no shop by rule. */
+  tradeFronts: DartScene['tradeFronts'];
   /** (storeys) Every house as built, with its street's line (src/render/fabric/streets67.ts). */
   houses: DartScene['housesBuilt'];
 }
@@ -110,6 +112,7 @@ export function buildTown(Scene: { prototype: object } = DartScene): Built {
     rampDoors?: DartScene['rampDoors'];
     nearWalls?: DartScene['nearWalls'];
     housesBuilt?: DartScene['housesBuilt'];
+    tradeFronts?: DartScene['tradeFronts'];
   };
   scene.buildBuildings(t.features);
   const pieces: Piece[] = [];
@@ -206,7 +209,7 @@ export function buildTown(Scene: { prototype: object } = DartScene): Built {
     if (terrace) for (const h of terrace.houses) jobs.push({ ring: ccw(h.ring), num: h.k, town: inTown(ce, cn) });
     else jobs.push({ ring: ccw(b.r), num, town: inTown(ce, cn) && !landmarkFor(b.r) });
   });
-  return { pieces, roofs, jobs, rings, shops: scene.shopsBuilt ?? [], tidal: scene.tidalBuilt ?? [], rampDoors: scene.rampDoors ?? [], fixed: scene.fixed, nearWalls: scene.nearWalls ?? [], houses: scene.housesBuilt ?? [] };
+  return { pieces, roofs, jobs, rings, shops: scene.shopsBuilt ?? [], tidal: scene.tidalBuilt ?? [], rampDoors: scene.rampDoors ?? [], fixed: scene.fixed, nearWalls: scene.nearWalls ?? [], tradeFronts: scene.tradeFronts, houses: scene.housesBuilt ?? [] };
 }
 
 // ------------------------------------------------------------------------------------------------ the audit

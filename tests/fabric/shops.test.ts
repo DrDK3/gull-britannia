@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LOOK, NOT_BY_CHANCE, Shops, TRADES, TRADE_LIST, shopCode } from '../../src/render/fabric/shops';
-import { GOODS_ALT, GOODS_COLS, GOODS_EXTRA, GOODS_ROWS } from '../../src/render/fabric/goods';
+import { GOODS_ALT, GOODS_COLS, GOODS_DEALT, GOODS_EXTRA, GOODS_ROWS, goodsTile } from '../../src/render/fabric/goods';
 
 const front = (x: number): { a: [number, number]; b: [number, number] } => ({ a: [x, 0], b: [x + 6, 0] });
 
@@ -33,14 +33,15 @@ describe('the shops (src/render/fabric/shops.ts)', () => {
   });
 
   it('deals no post office by chance, alone or in a row, and still gives one where a house is named for it (C-21)', () => {
-    expect(TRADE_LIST[NOT_BY_CHANCE - 1]!.word).toBe('POST OFFICE');
+    // (trades) Nor any of the record's own trades, whose weight is 0.
+    expect([...NOT_BY_CHANCE].map((t) => TRADE_LIST[t - 1]!.word)).toEqual(['POST OFFICE', 'LAUNDERETTE', 'NEWSPAPER OFFICE', 'CHINA SHOP', 'VARIETY STORE', 'MOTOR ENGINEERS', 'PRIVATE HOTEL', 'TRAVEL AGENT']);
     // Alone: two thousand numbers, each with nobody beside it.
-    for (let n = 0; n < 2000; n++) expect(new Shops().take(n, [front(0)]).trade, `number ${n}`).not.toBe(NOT_BY_CHANCE);
-    // In a row: nobody is pushed onto it by a neighbour's trade either.
+    for (let n = 0; n < 2000; n++) expect(NOT_BY_CHANCE.has(new Shops().take(n, [front(0)]).trade), `number ${n}`).toBe(false);
+    // In a row: nobody is pushed onto one by a neighbour's trade either.
     const row = new Shops();
-    for (let i = 0; i < 600; i++) expect(row.take(7000 + i, [front(i * 6)]).trade, `shop ${i}`).not.toBe(NOT_BY_CHANCE);
+    for (let i = 0; i < 600; i++) expect(NOT_BY_CHANCE.has(row.take(7000 + i, [front(i * 6)]).trade), `shop ${i}`).toBe(false);
     // And a house whose trade is known has it.
-    expect(new Shops().take(1, [front(0)], { trade: 'POST OFFICE' }).trade).toBe(NOT_BY_CHANCE);
+    expect(TRADES[new Shops().take(1, [front(0)], { trade: 'POST OFFICE' }).trade - 1]).toBe('POST OFFICE');
   });
 
   it('packs trade and look for the shader', () => {
@@ -49,7 +50,12 @@ describe('the shops (src/render/fabric/shops.ts)', () => {
   });
 
   it('has a display for every trade in the goods atlas', () => {
-    expect(TRADES.length).toBeLessThanOrEqual(GOODS_EXTRA.grocerThin);
+    // (trades) The trades that chance deals have the tiles of their numbers; the record's own come after the extra tiles, with
+    // one more for a front with its blind down, and no two trades share one.
+    expect(GOODS_DEALT).toBe(GOODS_EXTRA.grocerThin);
+    const tiles = [...TRADES.map((_, i) => goodsTile(i)), goodsTile(TRADES.length), ...Object.values(GOODS_EXTRA)];
+    expect(new Set(tiles).size).toBe(tiles.length);
+    expect(Math.max(...tiles)).toBeLessThan(GOODS_COLS * GOODS_ROWS);
     expect(GOODS_EXTRA.veiled).toBeLessThan(GOODS_COLS * GOODS_ROWS);
     for (const a of GOODS_ALT) expect(a).toBeLessThan(GOODS_COLS * GOODS_ROWS);
   });

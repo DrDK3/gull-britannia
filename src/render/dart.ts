@@ -83,6 +83,8 @@ import { RIVER_WALL_ODN, TIDAL_MIN_M, faceGround, faceProfile, fitBuilding, hash
 import { baysFor, doorBaysOn, rampDoorBayOn, runsOf, shopDoorBayOn } from './fabric/bays'; // Gull Britannia: (facades) windows on whole bays of each straight front
 import { Rows, agreeFloors, type Floors } from './fabric/rows'; // Gull Britannia: (facades) storey lines along a row
 import { Shops, shopCode } from './fabric/shops'; // Gull Britannia: (shopfronts) no two neighbours alike
+import { frontOf, tradeOf } from './fabric/trades67'; // Gull Britannia: (trades, O-104) what the record says a house was
+import { TradeFronts } from './fabric/tradeFronts';
 import { KEEPS_HEIGHT, STREET_HOUSES, StreetIndex, eavesOver, outlineCcw, raiseTo, ringAreaOf, type HouseBuilt, type Raised, type StreetLine } from './fabric/streets67'; // Gull Britannia: (storeys) the ordinary houses to their streets
 import { FINISH, FLAG, SLATE_WALL, STONE, facadeFor, facadeMaterial, inShopStreets, paintOf, terraceFacadeFor } from './fabric/facade';
 import { NO_PLAN, packPlan, planWall, unpackPlan } from './fabric/wallPlan'; // Gull Britannia: (houses)
@@ -302,7 +304,9 @@ export class DartScene {
     return this.batteries ? practiceLaunchers(this.batteries) : [];
   }
   /** Gull Britannia: (shopfronts) the shops as built: trade, front, street fronts, door (tests/fabric/facadeAudit.ts). */
-  shopsBuilt?: { num: number; trade: number; look: number; edges: [[number, number], [number, number]][]; door?: { edge: number; k: number } }[];
+  shopsBuilt?: { num: number; trade: number; look: number; edges: [[number, number], [number, number]][]; door?: { edge: number; k: number }; /** (trades) what chance dealt it, where the record has said otherwise (./fabric/trades67.ts). */ dealt?: { trade: number; look: number } }[];
+  /** Gull Britannia: (trades) the fronts of the record on houses that are no shop by rule, drawn on their walls only. */
+  tradeFronts?: TradeFronts;
   /** Gull Britannia: (storeys) every house as built, with its street's line (src/render/fabric/streets67.ts), for the tests. */
   housesBuilt: HouseBuilt[] = [];
   /** Gull Britannia: (the lead, O-16) the numbers of the buildings drawn on a river wall (streetFit.ts, "at the tide"), for the tests. */
@@ -1133,6 +1137,7 @@ export class DartScene {
     // house of a row hangs its boards on that house's front (src/render/landmarks67/inns.ts houseFront).
     const houseLines = new Map<number, TerraceHouse[]>();
     this.shopsBuilt = [];
+    const trades = (this.tradeFronts = new TradeFronts()); // Gull Britannia: (trades)
     this.nearWalls = []; // Gull Britannia: (houses2)
     this.tidalBuilt = [];
     this.housesBuilt = []; // Gull Britannia: (storeys)
@@ -1458,9 +1463,16 @@ export class DartScene {
         return to.some((d) => facesBearing(brg, d));
       };
       const alsoFront = (i: number) => edgeFaces(i, listed?.also?.map((x) => x.faces));
-      const shopEdges = pts.flatMap((p, i) => (((fit.faces[i]?.street && !edgeFaces(i, listed?.back)) || alsoFront(i)) && !party(i) ? [{ a: p, b: pts[(i + 1) % pts.length]!, i }] : []));
+      const ruleEdges = pts.flatMap((p, i) => (((fit.faces[i]?.street && !edgeFaces(i, listed?.back)) || alsoFront(i)) && !party(i) ? [{ a: p, b: pts[(i + 1) % pts.length]!, i }] : []));
       // Each shop's trade and front, stepped past its neighbours' (src/render/fabric/shops.ts).
-      const shopOf = (shopFront || lookShop) && shopEdges.length ? shops.take(num, shopEdges, { noName: lookShop, trade: listed?.shop }) : undefined;
+      const dealt = (shopFront || lookShop) && ruleEdges.length ? shops.take(num, ruleEdges, { noName: lookShop, trade: listed?.shop }) : undefined;
+      // Gull Britannia: (trades, O-104) a house the record names has its own trade over what chance dealt it, and a front on
+      // the walls its line gives, shop by rule or not (src/render/fabric/trades67.ts). It is drawing only and changes no
+      // other house: the deal above is as it was, and the plans, which have the shop rule too, are not told.
+      const record = this.input.era === '1967' && !lookShop ? tradeOf(bData.k ?? idx, house?.i) : undefined;
+      const shopOf = record ? frontOf(num, record, dealt) : dealt;
+      const recordWall = (i: number) => !!record?.faces && edgeFaces(i, record.faces);
+      const shopEdges = record?.faces ? pts.flatMap((p, i) => (recordWall(i) && !party(i) ? [{ a: p, b: pts[(i + 1) % pts.length]!, i }] : [])) : ruleEdges;
       // Every shop has a door (owner's list, 9 Dec): its main street front first, a bay the ground allows; where none
       // does, the bay nearest the shop's floor (src/render/fabric/bays.ts shopDoorBayOn).
       let shopDoor: { edge: number; k: number } | undefined;
@@ -1479,8 +1491,10 @@ export class DartScene {
           }
           if (shopDoor) break;
         }
-        this.shopsBuilt!.push({ num, trade: shopOf.trade, look: shopOf.look, edges: shopEdges.map((x) => [x.a, x.b] as [[number, number], [number, number]]), door: shopDoor });
+        if (record?.faces) trades.fronts.push({ num, k: bData.k ?? idx, house: house?.i, ...shopOf, edges: shopEdges.map((x) => [x.a, x.b]), door: shopDoor, datum, scale: storeyScale });
+        if (dealt) this.shopsBuilt!.push({ num, trade: shopOf.trade, look: shopOf.look, edges: shopEdges.map((x) => [x.a, x.b] as [[number, number], [number, number]]), door: shopDoor, ...(record && dealt && dealt.trade !== shopOf.trade ? { dealt } : {}) });
       }
+      if (record) trades.add(record, { num, ring: pts, datum, scale: storeyScale, eaves, seed, colour: wall, profile: (a, q) => faceProfile(surfaces, a, q) }, kit);
       // Gull Britannia: (hollows) a house whose street is a ramp, with no bay level enough for a door on any of its street
       // walls, has it where the street comes nearest its floor, with steps up to it (src/render/fabric/bays.ts).
       let rampDoor: { edge: number; k: number } | undefined;
@@ -1545,7 +1559,7 @@ export class DartScene {
         const shown = windows ? listed?.also?.find((x) => facesBearing(brg, x.faces)) : undefined;
         const rear = !!listed?.back?.some((d) => facesBearing(brg, d));
         // A shop's wall: on a street, or a front the entry names; never a wall it names as its back.
-        const shopWall = (!!street && !rear) || !!shown;
+        const shopWall = record?.faces ? recordWall(edge) : (!!street && !rear) || !!shown; // (trades) or the record's walls
         // Each wall's finish: the front's on street faces (and on all walls of a building without one); an exposed
         // party wall or a gable end in the building's side finish (bare rubble, slate-hanging or its render).
         const gable = !street && !shown && (!windows || gableEdges.has(edge));
@@ -1572,7 +1586,7 @@ export class DartScene {
           if (gable) flags = (flags & ~dressings) | FLAG.gable;
           if (side) flags &= ~(FLAG.slateTop | FLAG.limed); // Gull Britannia: (storeys) the front's hung slate, not its sides'
           if (street) flags |= FLAG.street;
-          if (shopFront && shopWall && winFlag > 0) wallStyle = WIN.shopfront + (winFlag % 1);
+          if ((shopFront || record?.faces) && shopWall && winFlag > 0) wallStyle = WIN.shopfront + (winFlag % 1);
           // Gull Britannia: (the lead, O-11) a listed front with its framing shown: dark timbers over the shop (the
           // style draws a shop's floor, so only a shop by rule takes it).
           if (listed?.front.timber && shopFront && winFlag > 0 && shopWall) wallStyle = WIN.timberDark + (winFlag % 1);
@@ -1659,7 +1673,7 @@ export class DartScene {
           this.nearWalls.push({
             p0: [p0[0], p0[1]], p1: [p1[0], p1[1]], u0, runLen, datum, scale: storeyScale, eaves,
             gable: gableEdges.has(edge) || Math.abs(top0 - eaves) > 0.02 || Math.abs(top1 - eaves) > 0.02,
-            end: (flags & FLAG.gable) !== 0, street: (flags & FLAG.street) !== 0, gutter: !gable && (flags & FLAG.noBoard) === 0, shop: !!tradeHere,
+            end: (flags & FLAG.gable) !== 0, street: (flags & FLAG.street) !== 0, gutter: !gable && (flags & FLAG.noBoard) === 0, shop: !!tradeHere || !!record?.garage || (!!record?.on && edge >= 0 && edgeFaces(edge, [record.on.face])), // (trades) no hood or railing before a front
             num, seed, edge, doors, plan: plan < 0 ? unpackPlan(-plan - 1, gable) : undefined, colour, hung,
           });
         }
@@ -1903,6 +1917,7 @@ export class DartScene {
       mesh.name = 'buildings';
       this.fixed.add(mesh);
     }
+    for (const m of trades.meshes(mat)) this.fixed.add(m); // Gull Britannia: (trades) sheets on their walls, drawing only
     if (kit.pos.length) this.fixed.add(kit.mesh('landmark-details'));
     if (kit.fine.pos.length) this.fixed.add(kit.fine.mesh('landmark-fine')); // Gull Britannia (agent landmarks2)
     if (this.batteryInside) this.fixed.add(this.batteryInside); // Gull Britannia: (passages) the battery's inside, near
