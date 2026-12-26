@@ -63,6 +63,8 @@ The fall is the landmarks' merge (`fronts`), not this branch.
   (14), streets67 (8), shops (6), nearThings (13), terrace (14); `tests/gull/` solids (24), signsFit (12), text (6), story (16), oldtown (3),
   landmarks67 (6), kingswear4 (6), market (8), fronts (9), listed (12, before that merge), townsfolk (10), streams (4), peopleTown (6);
   `tests/dressing/` civic (3), plan (14), texts (11).
+- CI: the run on d496476 passed whole. The run on b22d5ea failed one test of File 5's pilot, Mrs Pascoe's pasty, which came with the lead's
+  bake 034e0e3: the lead's a62bee7 failed on the same line. It is mended in 85da1d6, merged here.
 - Expectations changed, and why: `facadeAudit` counts 29 trades on shops by rule, not 24; `shops` reads a set of trades never dealt and the
   goods' new tiles; `streets67` hashes what chance dealt.
 - `signsFit` reads the three new boards from the drawn town with the rest. All are flat on a wall: none has a back to read.
