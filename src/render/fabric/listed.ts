@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { KIT_FACE, facingDir, type Extra, type Kit } from '../landmarks';
+import { Bits } from '../landmarks67/close'; // Gull Britannia: (bays)
 import { Front } from '../landmarks67/front';
+import { arc, cresting, sheet } from '../landmarks67/trim'; // Gull Britannia: (bays)
 import { BAY, baysFor } from './bays'; // Gull Britannia: (kingswear7)
 import { GARDEN_BRICK } from '../kingswearShore';
 import { eastWarehouse, farmPorch, garageDetails, hallDetails, potteryStores, sailLoftBoarding, schoolDetails, storeDetails, westWarehouseBoarding } from '../layout67/was67Kit'; // Gull Britannia: (was67)
@@ -345,6 +347,39 @@ function eavesBrackets(ring: Ring, deg: Face, h: ListedLevels): Extra {
 function columnPorch(ring: Ring, deg: Face, f: number, h: ListedLevels): Extra {
   const [a, b] = wallOf(ring, deg);
   return {
+/**
+ * Gull Britannia: (bays, R-38) the Floating Bridge Inn's range: the old carriage entrance at its left end under a
+ * segmental head, its boarded doors shut, and pierced crested tiles along the ridge over the inn's part (E: how much of
+ * it). Drawing only.
+ */
+function ferryInn(ring: Ring, deg: Face, h: ListedLevels): Extra {
+  const [a, b] = wallOf(ring, deg);
+  return {
+    kind: 'kit',
+    build: (kit: Kit) => {
+      const F = new Front(a, b);
+      const K = kit.thin;
+      const u = 1.75;
+      const w = 2.5;
+      const y = h.datum - 0.1;
+      const M = F.m(0, 0, 0);
+      const head = arc(u, y + 1.95, w, 0.4, 10);
+      // The surround stands before the painted window it takes the place of.
+      sheet(K, M, [[u - w / 2 - 0.22, y], [u + w / 2 + 0.22, y], ...arc(u, y + 1.97, w + 0.44, 0.58, 10).reverse()], 0.16, h.wall);
+      sheet(K, M, [[u - w / 2, y], [u + w / 2, y], ...head.slice().reverse()], 0.17, 0x2c3a33);
+      const n = new Bits().run(arc(u, y + 1.96, w + 0.2, 0.5, 10), 0.2, 0.1, 0.22).box(u - w / 2 - 0.2, u - w / 2, y, y + 1.96, 0.1, 0.22).box(u + w / 2, u + w / 2 + 0.2, y, y + 1.96, 0.1, 0.22);
+      n.add(K, M, h.wall);
+      const d = new Bits();
+      for (let k = 0; k < 12; k++) d.box(u - w / 2 + (w * k) / 12 + 0.012, u - w / 2 + (w * (k + 1)) / 12 - 0.012, y + 0.05, y + 1.9, 0.17, 0.185);
+      for (const s of [-1, 1]) for (const q of [0.45, 1.55]) d.box(u + (s < 0 ? -w / 2 + 0.03 : 0.12), u + (s < 0 ? -0.12 : w / 2 - 0.03), y + q, y + q + 0.07, 0.185, 0.2);
+      d.add(K.close, M, 0x2c3a33);
+      // The ridge is over the middle of the range's depth.
+      const depth = Math.max(...ring.map((p) => -F.uv(p[0], p[1])[1]));
+      cresting(K, F.en(F.length * 0.62, -depth / 2), F.en(F.length - 0.5, -depth / 2), h.top, 0x7a4a3a);
+    },
+  };
+}
+
     kind: 'kit',
     build: (kit: Kit) => {
       const F = new Front(a, b);
@@ -3438,12 +3473,12 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     at: [-286, 945],
     name: 'The Floating Bridge Inn and Nos 25 and 25A, Coombe Road',
     entry: '1297083',
-    front: { finish: FINISH.slateAbove, wall: WHITE },
+    front: { finish: FINISH.slateAbove, wall: WHITE, flags: FLAG.limed },
     side: { finish: FINISH.paint },
     also: [{ faces: 156 }],
     parts: true,
-    extras: (h, ring) => [bay(ring, 156, 0.9, 2.4, h, 1, 2)],
-    note: 'Two houses and the public house by the higher ferry: one long range of painted rubble, two storeys, slate-hung above, with a canted bay to the first floor at the inn end. The data has a flat-topped block 44 m across that takes in the later extensions behind. Drawn as the one range along the road (TOWN_BLOCKS); the yard behind is open.',
+    extras: (h, ring) => [bay(ring, 156, 0.9, 2.4, h, 1, 2), ferryInn(ring, 156, h)],
+    note: '(bays, R-38: the entry read.) All painted, the hung slates too. One canted bay, at the inn end: the entry dates the other end’s to the late 20th century, so 1967 has none there; its count of seven windows is irregular, and the bay rule’s twelve are kept (E). The coach-house’s segmental arch at the left end and the crested ridge over the inn are drawing only. Two houses and the public house by the higher ferry: one long range of painted rubble, two storeys, slate-hung above, with a canted bay to the first floor at the inn end. The data has a flat-topped block 44 m across that takes in the later extensions behind. Drawn as the one range along the road (TOWN_BLOCKS); the yard behind is open.',
   },
   {
     k: 3174,
