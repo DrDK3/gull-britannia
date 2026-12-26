@@ -33,10 +33,12 @@ export const REACH_AT: readonly (readonly [size: number, m: number])[] = [
   [1.5, 150],
 ];
 /**
- * A shy thing is spotted from outside the distance it keeps: this much beyond where it leaves (m). (By its size alone a
- * kingfisher is seen from 11 m, and it goes at 12: it could never be entered.)
+ * A shy thing, one that is off before the gull is well inside its reach (SHY of it), is spotted from outside the distance
+ * it keeps: this much beyond where it leaves (m), a second of a gull’s cruise. (By its size alone a
+ * kingfisher is seen from 11 m, and it goes at 12: it could never be entered. Rabbits bolted from under the look.)
  */
-export const BEYOND_FLIGHT_M = 8;
+export const SHY = 0.6;
+export const BEYOND_FLIGHT_M = 12;
 /** In view for this long (s); for a thing on the wing, which passes, this long. */
 export const LOOK_S = 1.5;
 export const LOOK_PASSING_S = 0.7;
@@ -72,7 +74,8 @@ export function reachOf(size: number, species?: string): number {
     break;
   }
   const t = species === undefined ? undefined : TRAITS[species];
-  return t ? Math.max(r, Math.max(t.flush, t.shy) + BEYOND_FLIGHT_M) : r;
+  const keeps = t ? Math.max(t.flush, t.shy) : 0;
+  return keeps > SHY * r ? Math.max(r, keeps + BEYOND_FLIGHT_M) : r;
 }
 
 const PASSING = new Set(['flying', 'diving']);

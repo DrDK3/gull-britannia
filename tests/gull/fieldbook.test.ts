@@ -86,8 +86,10 @@ describe('the rule of a sighting', () => {
     expect(reachOf(1.5)).toBeCloseTo(150, 5);
     expect(reachOf(3)).toBe(150);
     for (let s = 0.05; s < 3; s += 0.05) expect(reachOf(s + 0.05)).toBeGreaterThanOrEqual(reachOf(s));
-    // And of every species, from outside the distance it keeps.
-    for (const s of SPECIES) expect(reachOf(s.size, s.id), s.id).toBeGreaterThan(Math.max(TRAITS[s.id]?.flush ?? 0, TRAITS[s.id]?.shy ?? 0) + 5);
+    expect(reachOf(0.15, 'house-sparrow')).toBeLessThan(12);
+    // And of every species, from outside the distance it keeps; a shy one, by a second of flying.
+    for (const s of SPECIES) expect(reachOf(s.size, s.id), s.id).toBeGreaterThan(Math.max(TRAITS[s.id]?.flush ?? 0, TRAITS[s.id]?.shy ?? 0) * 1.3);
+    expect(reachOf(speciesOf('kingfisher')!.size, 'kingfisher')).toBeGreaterThan(20);
   });
 
   it('enters a small, a middling and a large creature inside its reach, and not outside it', () => {
