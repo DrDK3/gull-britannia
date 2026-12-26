@@ -118,13 +118,17 @@ if ( uLamp.z > 0.0 ) {
 #endif
 `;
 
+/** The chunk each kind of lit material has of its own. */
+const LIT = ['lights_physical_pars_fragment', 'lights_lambert_pars_fragment', 'lights_phong_pars_fragment', 'lights_toon_pars_fragment'] as const;
 let installed = false;
 /** Into three.js's lit materials (once, before anything is compiled: finish.ts). */
 export function installLamps(): void {
   if (installed) return;
   installed = true;
   const C = THREE.ShaderChunk as unknown as Record<string, string>;
-  C.lights_pars_begin = `${LAMP_PARS_GLSL}\n${C.lights_pars_begin}`;
+  // (Not in `lights_pars_begin`: the cascades put their own copy of that in its place, and every lit shader of Balanced and
+  // Ultra failed to compile.)
+  for (const k of LIT) C[k] = `${LAMP_PARS_GLSL}\n${C[k]}`;
   C.lights_fragment_end = `${LAMP_GLSL}\n${C.lights_fragment_end}`;
   Object.assign(THREE.UniformsLib.lights, LAMPS);
   for (const s of Object.values(THREE.ShaderLib)) if (s.uniforms && 'directionalLights' in s.uniforms) Object.assign(s.uniforms, LAMPS);

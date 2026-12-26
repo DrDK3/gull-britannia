@@ -2,8 +2,9 @@
  * What the lamps light (agent cinema): the map a surface asks for its nearest lamp, and the light's fall. Drawing only.
  */
 import * as THREE from 'three';
+import { SunLight } from '../../src/render/sunlight';
 import { describe, expect, it } from 'vitest';
-import { LAMPS, LAMP_MAP, lampAt, lampReach, layLamps, placeLamps, setLamps } from '../../src/gull/view/lamplight';
+import { installLamps, LAMPS, LAMP_MAP, lampAt, lampReach, layLamps, placeLamps, setLamps } from '../../src/gull/view/lamplight';
 
 const read = (e: number, n: number) => {
   const { size, cell } = LAMP_MAP;
@@ -63,5 +64,18 @@ describe('the lamps', () => {
   it('cost nothing by day', () => {
     setLamps(0.005, 2);
     expect(LAMPS.uLamp.value.z).toBe(0);
+  });
+
+  it('are declared in every kind of lit shader, under the cascades too, whose own chunks take the place of three.js’s', () => {
+    installLamps();
+    void new SunLight(new THREE.Scene(), new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 4000), 'high');
+    for (const k of ['meshstandard', 'lambert', 'phong', 'toon'] as const) {
+      const key = k === 'meshstandard' ? 'physical' : k;
+      const src = THREE.ShaderLib[key]!.fragmentShader.replace(/^[ \t]*#include +<([\w\d./]+)>/gm, (_, c: string) => THREE.ShaderChunk[c as keyof typeof THREE.ShaderChunk]);
+      const declared = src.indexOf('uniform vec4 uLamp;');
+      expect(declared, key).toBeGreaterThan(0);
+      expect(src.split('uniform vec4 uLamp;'), key).toHaveLength(2);
+      expect(src.indexOf('if ( uLamp.z > 0.0 )'), key).toBeGreaterThan(declared);
+    }
   });
 });
