@@ -61,6 +61,7 @@ import { FERRIES_1967 } from './afloat/ferries1967';
 import { Lying1967 } from './afloat/lying1967';
 import { Additions67 } from './additions67'; // Gull Britannia: (enrich, O-98)
 import { Woodland } from './trees';
+import { waysOf } from './green/hedgebank'; // Gull Britannia: (fields)
 import { greenGround } from './green/ground'; // Gull Britannia: what grows on the ground
 import { buildDressing, type Dressing } from './dressing/build'; // Gull Britannia: the set-dressing of 1967
 import { towerCloths } from './landmarks67/churchPosts'; // Gull Britannia: the towers' flags fly with the dressing's
@@ -617,6 +618,7 @@ export class DartScene {
           ? (e, n) => roads.surfaceAt(e, n) !== undefined || roads.stepsTop(e, n) !== undefined || rdycPlatformAt(e, n) !== undefined || (input.era === '1967' && treelessAt(e, n)) || onRails(e, n)
           : (e, n) => rdycPlatformAt(e, n) !== undefined || (input.era === '1967' && treelessAt(e, n)) || onRails(e, n),
         onQuay: input.era === '1967' ? onQuay : undefined,
+        ways: roads ? waysOf(roads.profiles) : undefined, // Gull Britannia: (fields) a field's gate opens on one
         // Gull Britannia: (agent contour) no wood's tree in a drawn road on Kingswear's hill.
         keepOff: roads ? (e, n) => onKingswearHill(e, n) && roads.surfaceAt(e, n) !== undefined : undefined,
         towns: TOWNS,

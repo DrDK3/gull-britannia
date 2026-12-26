@@ -493,7 +493,7 @@ export const CLOSE_FULL_M = 36;
  * Noise for the leaves and bark, without `sin` (a hash of large numbers through `sin` differs from one graphics card
  * to another): value noise over a multiply-and-fract hash.
  */
-const LEAF_NOISE = /* glsl */ `
+export const LEAF_NOISE = /* glsl */ `
   float lHash(vec3 p) {
     p = fract(p * 0.1031);
     p += dot(p, p.zyx + 31.32);

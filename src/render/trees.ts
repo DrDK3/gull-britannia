@@ -5,6 +5,7 @@ import { flagMotionReduced } from './flagMotion';
 import { crownShape, isConiferKind, KIND_LEAF, kindTint, standTint, TreeKind, treeKind } from './green/treeKinds';
 import { broadleafShape, CLOSE_M, coniferShape, treeDepthMaterial, treeMaterial, type TreeUniforms } from './green/treeShapes';
 import { buildTownGreen, type TownGreen } from './green/townGreen';
+import type { Way } from './green/hedgebank';
 import { groundsTrees, inEstate, type GroundsTree } from './green/grounds';
 
 /**
@@ -32,6 +33,8 @@ export interface WoodlandInput {
    * are solid and File 6 looks between them, so the plan stays as it was and each tree stands on the ground as cut.
    */
   planGroundAt?(e: number, n: number): number;
+  /** Gull Britannia: (fields) the roads, lanes and tracks a field's gate opens on (waysOf, ./green/hedgebank.ts). */
+  ways?: readonly Way[];
   /** Building footprints (e, n rings): no trees in them. */
   buildings?: [number, number][][];
   /** On a road (no tree there). */
@@ -420,6 +423,8 @@ export class Woodland {
       }
     }
     this.updateClose(camera);
+    // Gull Britannia: (fields) the hedges about the eye in their near form.
+    this.green.field.update(this.group.worldToLocal(camera.getWorldPosition(new THREE.Vector3())), maxNew);
   }
 
   /** Gull Britannia (agent trees): most trees the close form holds per family (its meshes' size). */

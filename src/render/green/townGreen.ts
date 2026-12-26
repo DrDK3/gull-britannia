@@ -5,7 +5,12 @@ import { setGreenMask } from './ground';
 import { buildGreenMask, GREEN_BOX, maskAt } from './greenMask';
 import { Kit } from '../landmarks';
 import { CRICKET, inEstate, MAST, PARADE, paradeAt, SALUTING_BASE } from './grounds';
-import { HEDGE_FOOT_M, hedgeFit, planAvenueGardens, planGardens, planHedges, planHerds, type Ground, type HedgeSegment, type Spot } from './placeGreen';
+import { BUMP_GLSL, bumpBlock } from '../bump';
+import { BANKS } from '../../gull/game/wildlifeHerds';
+import { hedgeLines, markFields, type HedgeRules } from './hedgebank';
+import { HedgeField } from './hedgeField';
+import { planAvenueGardens, planGardens, planHedges, planHerds, type Ground, type HedgeSegment, type Spot } from './placeGreen';
+import { LEAF_NOISE } from './treeShapes';
 
 /**
  * The green that is drawn but not solid: flower beds and Cordyline palms in the Royal Avenue Gardens, sheds and
@@ -135,120 +140,53 @@ function sheepShape(): THREE.BufferGeometry {
 }
 
 // Geraniums, marigolds, begonias, lobelia and alyssum, salvias: the bedding of a municipal garden (E).
-/**
- * A unit length of Devon hedgebank along +x (0…1, stretched to each length): a grassy earth bank about 0.6 m high
- * with sloping sides, 2.6 m across at the foot, the hedge on top to about 2 m (hazel, hawthorn, blackthorn; E). Cut
- * in four along its length so it can bend with the ground (hedgeFit), and reaching half a metre below the ground so a
- * bank on a side slope never shows its foot.
- */
-function hedgeShape(): THREE.BufferGeometry {
-  // A prism along x (-0.03…1.03, cut in four) over a convex cross-section of (z, y) points, one colour per side; no
-  // floor (it is under the ground), the ends closed.
-  const pos: number[] = [];
-  const nor: number[] = [];
-  const col: number[] = [];
-  const c = new THREE.Color();
-  const prism = (section: [number, number][], colours: number[]) => {
-    const xs = [-0.03, 0.235, 0.5, 0.765, 1.03];
-    for (let k = 0; k < section.length - 1; k++) {
-      const [z0, y0] = section[k]!;
-      const [z1, y1] = section[k + 1]!;
-      // Outward normal of the side from (z0, y0) to (z1, y1), the section running clockwise seen from +x.
-      const len = Math.hypot(z1 - z0, y1 - y0);
-      const nz = (y1 - y0) / len;
-      const ny = -(z1 - z0) / len;
-      c.setHex(colours[k]!, THREE.SRGBColorSpace);
-      for (let i = 0; i < 4; i++) {
-        const xa = xs[i]!;
-        const xb = xs[i + 1]!;
-        for (const [x, z, y] of [[xa, z0, y0], [xb, z1, y1], [xa, z1, y1], [xa, z0, y0], [xb, z0, y0], [xb, z1, y1]] as const) {
-          pos.push(x, y, z);
-          nor.push(0, ny, nz);
-          col.push(c.r, c.g, c.b);
-        }
-      }
-    }
-    c.setHex(colours[colours.length - 1]!, THREE.SRGBColorSpace);
-    for (const [x, sx] of [[xs[0]!, -1], [xs[4]!, 1]] as const) {
-      for (let k = 1; k < section.length - 1; k++) {
-        const tri = sx > 0 ? [section[0]!, section[k + 1]!, section[k]!] : [section[0]!, section[k]!, section[k + 1]!];
-        for (const [z, y] of tri) {
-          pos.push(x, y, z);
-          nor.push(sx, 0, 0);
-          col.push(c.r, c.g, c.b);
-        }
-      }
-    }
-  };
-  // The bank, battered, from half a metre below the ground; the hedge on it, rounded over the top.
-  prism([[HEDGE_FOOT_M, -0.55], [0.78, 0.6], [-0.78, 0.6], [-HEDGE_FOOT_M, -0.55]], [0x56603a, 0x5e6a40, 0x56603a, 0x4e5834]);
-  prism([[0.75, 0.5], [0.66, 1.72], [0.38, 2.04], [-0.38, 2.04], [-0.66, 1.72], [-0.75, 0.5]], [0x2e4120, 0x3a5228, 0x3e562a, 0x3a5228, 0x2e4120, 0x2a3a1c]);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  return g;
-}
-
-function hedgeMesh(segs: readonly HedgeSegment[], ground: (e: number, n: number) => number): THREE.InstancedMesh {
-  const m = new THREE.InstancedMesh(hedgeShape(), speckled(false), Math.max(1, segs.length));
-  m.count = segs.length;
-  const bends = new Float32Array(Math.max(1, segs.length) * 4);
-  const mx = new THREE.Matrix4();
-  segs.forEach((seg, k) => {
-    const [e0, n0, e1, n1] = seg;
-    const f = hedgeFit(seg, ground);
-    const len = Math.hypot(e1 - e0, n1 - n0) || 1;
-    // Sheared, not rotated: x runs from one end to the other (rising with the ground), y stays upright, z is level
-    // across, +z to the right (the shader tilts it to the side slope and bends it along: the shape's x is 0…1).
-    mx.set(e1 - e0, 0, (n1 - n0) / len, e0, f.h1 - f.h0, 1, 0, f.h0, -(n1 - n0), 0, (e1 - e0) / len, -n0, 0, 0, 0, 1);
-    m.setMatrixAt(k, mx);
-    bends.set([f.bend[0], f.bend[1], f.bend[2], f.cross], k * 4);
-  });
-  m.geometry.setAttribute('aBend', new THREE.InstancedBufferAttribute(bends, 4));
-  m.instanceMatrix.needsUpdate = true;
-  m.computeBoundingSphere();
-  m.receiveShadow = true;
-  return m;
-}
-
 const BED_COLOURS = [0xb8382c, 0xd0a838, 0xc06088, 0x7878b8, 0xe0dccc, 0xc86a30];
 
+/** How near a leaf spray is full grown and where it is gone (m), by preset: within the near form's reach (NEAR, ./hedgeField.ts). */
+const SPRAY_M = { high: [20, 44], low: [12, 27] } as const;
+
 /**
- * One shader for the hedges and the flower beds (one program to compile, not two): leaves and grass in lumps of
- * light and shade (noise in the world's frame), so a hedge is not a painted box; on a bed (`bed` 1) the flowers'
- * colour speckled with leaf green, so it reads as bedding, not paint.
+ * One shader for the hedges and the flower beds (one program to compile, not two). Of a hedge (agent fields; what a
+ * vertex is made of is `aStuff`, STUFF in ./hedgebank.ts): lumps of light and shade far off (noise in the world's
+ * frame), and near to leaves, leaf sprays cut out of cards that face the eye, turf and earth on the bank, its stone
+ * facing in courses, a gate's grain; all of it fades out with distance. On a bed (`bed` 1) the flowers' colour
+ * speckled with leaf green, so it reads as bedding, not paint.
  */
-function speckled(bed: boolean): THREE.MeshStandardMaterial {
+function speckled(bed: boolean, low = false): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: bed ? 0.85 : 0.95, metalness: 0 });
   m.userData.bed = bed ? 1 : 0;
+  m.userData.spray = new THREE.Vector2(...(low ? SPRAY_M.low : SPRAY_M.high));
   m.onBeforeCompile = speckleCompile;
   return m;
 }
 
 function speckleCompile(this: THREE.Material, shader: THREE.WebGLProgramParametersWithUniforms): void {
   shader.uniforms.uBed = { value: this.userData.bed as number };
+  shader.uniforms.uSpray = { value: this.userData.spray as THREE.Vector2 };
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vHg;\nattribute vec4 aBend;')
-    // A hedgebank's bends along its length and its tilt across (hedgeMesh; zero on a bed): piecewise between the
-    // ends and the three bends, and the side slope times how far across.
+    .replace('#include <common>', '#include <common>\nvarying vec3 vHg;\nvarying float vStuff;\nvarying vec4 vCard;\nattribute float aStuff;\nattribute vec4 aCard;\nuniform vec2 uSpray;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHg = (instanceMatrix * vec4(transformed, 1.0)).xyz;\nvStuff = aStuff;\nvCard = aCard;')
+    // A leaf spray: its four corners are one place, spread here to face the eye, growing in as it comes near (as the
+    // trees' are: ./treeShapes.ts). Its middle is in the hedge's own shade, so the sun's map is read a hand outside.
     .replace(
-      '#include <begin_vertex>',
-      `#include <begin_vertex>
-      {
-        float hx = clamp(position.x, 0.0, 1.0) * 4.0;
-        float b0 = hx < 1.0 ? 0.0 : hx < 2.0 ? aBend.x : hx < 3.0 ? aBend.y : aBend.z;
-        float b1 = hx < 1.0 ? aBend.x : hx < 2.0 ? aBend.y : hx < 3.0 ? aBend.z : 0.0;
-        transformed.y += mix(b0, b1, fract(min(hx, 3.999))) + position.z * aBend.w;
-      }
-      vHg = (instanceMatrix * vec4(transformed, 1.0)).xyz;`,
+      '#include <project_vertex>',
+      `#include <project_vertex>
+      if (aCard.z > 0.0) {
+        mvPosition.xy += aCard.xy * aCard.z * (1.0 - smoothstep(uSpray.x, uSpray.y, length(mvPosition.xyz)));
+        gl_Position = projectionMatrix * mvPosition;
+        transformed += objectNormal * 0.2;
+      }`,
     );
   shader.fragmentShader = shader.fragmentShader
     .replace(
       '#include <common>',
       `#include <common>
       varying vec3 vHg;
+      varying float vStuff;
+      varying vec4 vCard;
       uniform float uBed;
+      ${LEAF_NOISE}
+      ${BUMP_GLSL}
       float hHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
       float hNoise(vec3 p) {
         vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -259,6 +197,8 @@ function speckleCompile(this: THREE.Material, shader: THREE.WebGLProgramParamete
     .replace(
       '#include <color_fragment>',
       `#include <color_fragment>
+      // How far the surface stands out here, for the bump below (leaves, tufts, stones).
+      float hgOut = 0.0;
       if (uBed > 0.5) {
         float bf = hHash(floor(vHg * 11.0) * vec3(1.0, 0.0, 1.0));
         float top = step(0.12, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)));
@@ -279,8 +219,60 @@ function speckleCompile(this: THREE.Material, shader: THREE.WebGLProgramParamete
         vec3 nearBed = mix(diffuseColor.rgb, mix(leaf, flower, bloom), top);
         float bpx = max(fwidth(bp.x), fwidth(bp.y));
         diffuseColor.rgb = mix(nearBed, farBed, smoothstep(0.35, 0.9, bpx));
-      } else diffuseColor.rgb *= 0.6 + 0.65 * (hNoise(vHg * 1.4) * 0.6 + hNoise(vHg * 4.0) * 0.4);`,
-    );
+      } else {
+        float hgD = length(vViewPosition);
+        float hgNear = 1.0 - smoothstep(18.0, 60.0, hgD);
+        float hgLump = lNoise(vHg * 1.4) * 0.6 + lNoise(vHg * 4.0) * 0.4;
+        if (vCard.z > 0.0) {
+          // Small discs of leaf on staggered grids, each at its own angle, size and shade, thinner to the spray's edge.
+          float cr = length(vCard.xy);
+          if (cr > 0.6 + 0.4 * lNoise(vec3(vCard.xy * 2.3, vCard.w))) discard;
+          float leafA = 0.0;
+          float leafS = 0.0;
+          for (int g = 0; g < 2; g++) {
+            float fg = float(g);
+            vec2 q = vCard.xy * 3.6 + vec2(fg * 0.37 + vCard.w, fg * 0.61);
+            vec2 cell = floor(q);
+            float h = lHash(vec3(cell, vCard.w + fg * 7.0));
+            vec2 f = fract(q) - 0.5 - (vec2(h, fract(h * 13.7)) - 0.5) * 0.36;
+            float an = h * 6.2832;
+            vec2 r = vec2(cos(an) * f.x + sin(an) * f.y, cos(an) * f.y - sin(an) * f.x);
+            float sz = 0.95 + 0.45 * fract(h * 7.1) - 0.25 * cr;
+            float d = length(r / (vec2(0.48, 0.27) * sz)) + 0.25 * abs(r.x) / sz;
+            if (d < 1.0 && 1.0 - d > leafA) { leafA = 1.0 - d; leafS = fract(h * 3.3); }
+          }
+          if (leafA <= 0.0) discard;
+          diffuseColor.rgb *= 0.6 + 0.62 * leafS + 0.2 * leafA;
+        } else if (vStuff < 0.5) {
+          // The hedge itself: far off its lumps; near to the leaves of it, dark between.
+          float leaf = lNoise(vHg * 7.0) * 0.55 + lNoise(vHg * 19.0) * 0.45;
+          diffuseColor.rgb *= 0.55 + 0.75 * hgLump;
+          diffuseColor.rgb *= mix(1.0, 0.42 + 1.05 * leaf, hgNear);
+          hgOut = leaf;
+        } else if (vStuff < 2.5) {
+          // The bank: tufts of grass hanging down it, earth between them; where it is faced (2), slate set in courses.
+          float tuft = lNoise(vec3(vHg.x * 8.0, vHg.y * 2.6, vHg.z * 8.0)) * 0.6 + lNoise(vec3(vHg.x * 24.0, vHg.y * 7.0, vHg.z * 24.0)) * 0.4;
+          float earth = smoothstep(0.52, 0.72, lNoise(vHg * 1.9 + 11.0) * 0.65 + lNoise(vHg * 6.0) * 0.35);
+          vec3 turf = mix(diffuseColor.rgb * (0.62 + 0.75 * mix(0.5, tuft, hgNear)), vec3(0.105, 0.062, 0.038) * (0.7 + 0.6 * tuft), earth * 0.7);
+          float faced = smoothstep(1.25, 1.7, vStuff + 0.35 * (hgLump - 0.5));
+          float cy = vCard.y / 0.17 + 0.5 * lNoise(vec3(vCard.x * 0.8, vHg.y * 0.7, 3.0));
+          float row = floor(cy);
+          float cx = vCard.x / (0.3 + 0.22 * lHash(vec3(row, 5.0, 1.0))) + 7.3 * lHash(vec3(row, 2.0, 9.0));
+          vec2 st = abs(vec2(fract(cx), fract(cy)) - 0.5) * vec2(0.36, 0.17);
+          float stIn = min(0.18 - st.x, 0.085 - st.y);
+          float stoneK = mix(0.8, smoothstep(0.004, 0.024, stIn), hgNear);
+          vec3 stone = diffuseColor.rgb * mix(1.0, 0.6 + 0.75 * lHash(vec3(floor(cx), row, 4.0)), hgNear) * (0.35 + 0.7 * stoneK);
+          // Moss and grass come through its joints and over its top.
+          stone = mix(stone, vec3(0.075, 0.1, 0.03), smoothstep(0.55, 0.75, lNoise(vHg * 2.6 + 5.0)) * 0.7);
+          diffuseColor.rgb = mix(turf, stone, faced);
+          hgOut = mix(tuft * 0.8, stoneK * 0.5, faced);
+        } else {
+          diffuseColor.rgb *= 0.75 + 0.45 * mix(0.5, lNoise(vHg * vec3(9.0, 14.0, 9.0)), hgNear);
+        }
+      }`,
+    )
+    .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n// A spray\'s leaves face every way: turned half to the eye.\nif (vCard.z > 0.0) normal = normalize(normal + normalize(vViewPosition) * 0.6);')
+    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${bumpBlock('hgOut', 0.35, 8, 45)}`);
 }
 
 function instanced(geo: THREE.BufferGeometry, mat: THREE.Material, spots: readonly Spot[], ground: (e: number, n: number) => number, colour: (s: Spot) => THREE.Color, scale: (s: Spot) => number = () => 1, sink = 0.05): THREE.InstancedMesh {
@@ -307,6 +299,8 @@ export interface TownGreen {
   counts: { beds: number; palms: number; sheds: number; lines: number; cattle: number; sheep: number; hedges: number };
   /** The hedgebanks' lengths (for tools that pose a camera on one). */
   hedges: readonly HedgeSegment[];
+  /** Gull Britannia: (fields) them as drawn: joined, eased, with their gateways, and the near form about the camera. */
+  field: HedgeField;
 }
 
 /** Builds the mask (handed to the ground's shader) and the drawn-only green. */
@@ -318,8 +312,6 @@ export function buildTownGreen(input: WoodlandInput, pixel: (e: number, n: numbe
     const p = pixel(e, n);
     return !!p && p[1] > p[0] * 1.02 && p[1] > p[2] * 1.02;
   } });
-  setGreenMask(mask, GREEN_BOX.nx, GREEN_BOX.ny, new THREE.Vector4(GREEN_BOX.e0, GREEN_BOX.n0, GREEN_BOX.nx * GREEN_BOX.cell, GREEN_BOX.ny * GREEN_BOX.cell));
-
   const foot = new Set<number>();
   for (const ring of buildings) {
     let a = Infinity;
@@ -348,6 +340,12 @@ export function buildTownGreen(input: WoodlandInput, pixel: (e: number, n: numbe
   // Gull Britannia: (fauna2) the hedges first, and the herds told of them: no beast grazes with its head in a bank, nor stands in a tree.
   const hedges = planHedges(gFields, area);
   const herds = planHerds(gFields, area, hedges, tree);
+  // Gull Britannia: (fields) the hedges as drawn, and the ground about them told of it before the shader has the mask.
+  const kept = new Set(BANKS.map((b) => b.join()));
+  const rules: HedgeRules = { groundAt: input.groundAt, onRoad: input.onRoad, ways: input.ways, herd: (h) => kept.has(h.join()) };
+  const banks = hedgeLines(hedges, rules);
+  markFields(mask, GREEN_BOX, banks);
+  setGreenMask(mask, GREEN_BOX.nx, GREEN_BOX.ny, new THREE.Vector4(GREEN_BOX.e0, GREEN_BOX.n0, GREEN_BOX.nx * GREEN_BOX.cell, GREEN_BOX.ny * GREEN_BOX.cell));
   const gardens = planGardens(g, area);
   const rag = planAvenueGardens(BANDSTAND.at);
 
@@ -356,8 +354,9 @@ export function buildTownGreen(input: WoodlandInput, pixel: (e: number, n: numbe
   const tint = (hex: number, v: number, spread = 0.2) => c.setHex(hex, THREE.SRGBColorSpace).multiplyScalar(1 - spread / 2 + spread * v).clone();
   const G = input.groundAt;
   const beds = instanced(bedShape(), speckled(true), rag.beds, G, (s) => tint(BED_COLOURS[Math.floor(s.v * BED_COLOURS.length)]!, 0.5, 0), undefined, 0.02);
-  // The beds share the hedges' shader: no bends.
-  beds.geometry.setAttribute('aBend', new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, rag.beds.length) * 4), 4));
+  // The beds share the hedges' shader: no stuff, no leaf sprays.
+  beds.geometry.setAttribute('aStuff', new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, rag.beds.length)), 1));
+  beds.geometry.setAttribute('aCard', new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, rag.beds.length) * 4), 4));
   const palms = instanced(palmShape(), mat, rag.palms, G, () => new THREE.Color(1, 1, 1), (s) => 0.85 + 0.4 * s.v);
   const sheds = instanced(shedShape(), mat, gardens.sheds, G, (s) => tint(s.v < 0.55 ? 0x4d3a2a : s.v < 0.8 ? 0x4a5e40 : 0x7a7466, s.v));
   const lines = instanced(washingShape(), mat, gardens.lines, G, () => new THREE.Color(1, 1, 1), undefined, 0);
@@ -371,13 +370,15 @@ export function buildTownGreen(input: WoodlandInput, pixel: (e: number, n: numbe
   ewes.name = 'herd-sheep';
   sheds.castShadow = sheds.receiveShadow = true;
   palms.castShadow = true;
-  const banks = hedgeMesh(hedges, G);
-  for (const m of [beds, palms, sheds, lines, cows, ewes, banks]) if (m.count) group.add(m);
+  const field = new HedgeField(banks, rules, speckled(false, input.blocks === false), input.blocks === false);
+  group.add(field.group);
+  for (const m of [beds, palms, sheds, lines, cows, ewes]) if (m.count) group.add(m);
   group.add(collegeThings(G));
   return {
     group,
     counts: { beds: rag.beds.length, palms: rag.palms.length, sheds: gardens.sheds.length, lines: gardens.lines.length, cattle: cattle.length, sheep: sheep.length, hedges: hedges.length },
     hedges,
+    field,
   };
 }
 

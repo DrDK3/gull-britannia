@@ -10,6 +10,7 @@ import { nearRails, RAIL_TREES_M } from '../../src/render/layout67/kingswearTrac
 import { repaintDrape } from '../../src/render/layout67/ground';
 import { onKingswearHill, treelessAt } from '../../src/render/layout67/plan';
 import { TOWNS } from '../../src/render/population';
+import { waysOf } from '../../src/render/green/hedgebank';
 import type { TownGreen } from '../../src/render/green/townGreen';
 import { Woodland } from '../../src/render/trees';
 import { realTownData } from '../fabric/realData';
@@ -33,6 +34,7 @@ export function realGreen(): TownGreen {
     buildings: t.features.buildings.map((b) => b.r as [number, number][]),
     onRoad: (e, n) => t.net.surfaceAt(e, n) !== undefined || t.net.stepsTop(e, n) !== undefined || rdycPlatformAt(e, n) !== undefined || treelessAt(e, n) || onRails(e, n),
     keepOff: (e, n) => onKingswearHill(e, n) && t.net.surfaceAt(e, n) !== undefined,
+    ways: waysOf(t.net.profiles),
     towns: TOWNS,
     blocks: false,
   });
