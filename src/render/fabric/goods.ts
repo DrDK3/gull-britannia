@@ -805,7 +805,8 @@ function travelAgent(g: G, r: () => number) {
   card(g, 60, 214, '39 gns', { w: 56, h: 26 });
 }
 
-// Gull Britannia: (trades2) the rest of the directory's trades: again the ordinary window of each, nobody having said what was in it.
+// Gull Britannia: (trades2) the rest of the directory's trades: again the ordinary window of each, nobody having said what was in it. A
+// card's foot stands at 230 at the lowest: under that the shader lays the picture down as the window's floor (GOODS_BED).
 
 /** A net in soft folds from `top` to the sill, on its brass rail. */
 function net(g: G, r: () => number, top: number, tone = '236,231,219') {
@@ -852,8 +853,8 @@ function estateAgent(g: G, r: () => number) {
     rect(g, x + 5, y + 71, 30, 6, '#8b1a14');
     ell(g, x + 33, y + 2, 2.5, 2.5, '#c9a449');
   }
-  card(g, 130, 246, 'TO LET', { w: 78, h: 24, ink: '#8b1a14' });
-  card(g, 380, 246, 'FOR SALE', { w: 92, h: 24 });
+  card(g, 130, 230, 'TO LET', { w: 78, h: 24, ink: '#8b1a14' });
+  card(g, 380, 230, 'FOR SALE', { w: 92, h: 24 });
 }
 
 function restaurant(g: G, r: () => number) {
@@ -889,7 +890,7 @@ function restaurant(g: G, r: () => number) {
     ell(g, x, 131, 3, 6, '#ffd873');
     rect(g, x - 5, 158, 3, 12, '#c23a2c');
   }
-  card(g, 316, 250, 'TABLE D’HÔTE 8/6', { w: 118, h: 22 });
+  card(g, 92, 140, 'DINNERS 8/6', { w: 104, h: 24 });
 }
 
 function dryCleaners(g: G, r: () => number) {
@@ -922,7 +923,7 @@ function dryCleaners(g: G, r: () => number) {
     line(g, x + 27, 196, x + 27, 216, '#efe8d2', 2);
     line(g, x, 206, x + 54, 206, '#efe8d2', 2);
   }
-  card(g, 430, 238, 'SUITS 7/6 · FROCKS 6/-', { w: 150, h: 26 });
+  card(g, 430, 230, 'SUITS 7/6 · FROCKS 6/-', { w: 150, h: 26 });
 }
 
 function electricityShowroom(g: G, r: () => number) {
@@ -980,8 +981,8 @@ function electricityShowroom(g: G, r: () => number) {
   rect(g, 462, 128, 5, 92, '#8a6a3a');
   ell(g, 464, 220, 19, 5, '#6b5230');
   poly(g, [446, 92, 482, 92, 496, 130, 432, 130], '#f4d796');
-  card(g, 62, 246, '£29 10s', { w: 66, h: 24 });
-  card(g, 374, 246, '£4 19s 6d', { w: 76, h: 24 });
+  card(g, 62, 230, '£29 10s', { w: 66, h: 24 });
+  card(g, 374, 230, '£4 19s 6d', { w: 76, h: 24 });
 }
 
 function auctionRooms(g: G, r: () => number) {
@@ -1037,7 +1038,7 @@ function auctionRooms(g: G, r: () => number) {
   lot(342, 176, '21');
   lot(440, 128, '30');
   lot(450, 200, '34');
-  card(g, 216, 250, 'SALE FRIDAY AT 11', { w: 138, h: 24, ink: '#8b1a14' });
+  card(g, 216, 230, 'SALE FRIDAY AT 11', { w: 138, h: 24, ink: '#8b1a14' });
 }
 
 /** A little frock on a stand: x its middle, y its shoulders, s its size. */
@@ -1093,7 +1094,7 @@ function childrensWear(g: G, r: () => number) {
   ell(g, 482, 194, 9, 21, '#f6f1df');
   ell(g, 482, 194, 3, 21, '#2f6fa8');
   for (let i = 0; i < 3; i++) for (let k = 0; k < 4; k++) rect(g, 92 + k * 94, 208 - i * 7, 30, 6, i % 2 ? '#f4f1e8' : hsl(200 + r() * 160, 0.35, 0.78));
-  card(g, 296, 246, '12/11', { w: 52, h: 24 });
+  card(g, 296, 230, '12/11', { w: 52, h: 24 });
 }
 
 function carpets(g: G, r: () => number) {
@@ -1106,7 +1107,7 @@ function carpets(g: G, r: () => number) {
     const y = 216 - h;
     const c = PILE[k]!;
     rect(g, x, y, 37, h, c);
-    for (let q = 0; q < h; q += 18) {
+    for (let q = 0; q < h - 16; q += 18) {
       poly(g, [x + 4, y + q + 9, x + 14, y + q + 2, x + 24, y + q + 9, x + 14, y + q + 16], 'rgba(240,214,160,0.4)');
       ell(g, x + 29, y + q + 5, 3, 3, 'rgba(240,214,160,0.35)');
     }
@@ -1138,7 +1139,7 @@ function carpets(g: G, r: () => number) {
     rect(g, 312, 206 - i * 9, 108, 2, 'rgba(255,240,215,0.35)');
   }
   for (let i = 0; i < 6; i++) poly(g, [436 + i * 10, 214, 444 + i * 9, 186 - (i % 2) * 3, 454 + i * 9, 186 - (i % 2) * 3, 448 + i * 10, 214], PILE[i]!);
-  card(g, 256, 246, '39/6 A YARD', { w: 100, h: 24 });
+  card(g, 256, 230, '39/6 A YARD', { w: 100, h: 24 });
 }
 
 function ladiesWear(g: G, r: () => number) {
@@ -1187,7 +1188,7 @@ function ladiesWear(g: G, r: () => number) {
   }
   poly(g, [458, 208, 452, 182, 460, 180, 466, 196, 472, 178, 479, 180, 476, 208], '#efe7d6');
   poly(g, [40, 208, 34, 200, 48, 192, 52, 178, 62, 178, 62, 208], '#1f1c1e');
-  card(g, 260, 246, '59/11', { w: 54, h: 24 });
+  card(g, 260, 230, '59/11', { w: 54, h: 24 });
 }
 
 /** A shop shut: its holland blind down behind the glass to a hand above the sill, with a cord and a dark bed. */
