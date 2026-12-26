@@ -99,7 +99,7 @@ The three to do first, if a street at a time: above Clarence Hill (−500 to −
 | Houses whose floors our own data counts as two, drawn with one row | 38, nearly all at Townstal |
 | **Wall's foot wrong** (the sunken audit's own figures) | 139: 4 with a door under the ground, 51 with turf over what is drawn clear, 88 showing under 1.8 m of wall. Kingswear 27, Warfleet 24, Townstal 21, Kingswear's edges 19, Dartmouth 19, upper Dartmouth 18, the north 11 |
 | **Long outlines on level ground drawn as one house** | **268, 6,050 m** (`tools/review12/level.ts`): section 9 |
-| **Hipped roofs that come apart** | **66** with 2 m² or more of roof nearly upright, 20 with 10 m² or more (`tools/review12/holes.ts`) |
+| **Hipped roofs that break at an inner corner** | **81**: 34 with a slope open to the sky from the yard, 73 with a slope nearly upright, 2 m² or more of either (`tools/review12/holes.ts`; H-5) |
 | Stacks on the towns' pitched houses of 40 m² and over | one on 603 of 828, two on 187, none on 37 |
 
 ## 3. The towns, place by place
@@ -117,20 +117,20 @@ At most three faults a place, the worst first. **[a]** which a resident would ca
 | **The South Embankment, café to Lower Ferry** | The timbered houses, the red bank-like front, the café | 1. **[a] [m]** **k3083 (−320, 300)**: the blank slab, 13.3 m high, one small window (`look_slab`, `sembank_perch`; seen, built), S (the walls only: D96 keeps its roof). 2. **[m]** k3082's front beside it is flat, with a plank for a door (`look_slab`), S |
 | **Mayor's Avenue, the North Embankment, Coronation Park** | The red store k3092, the gabled stores k3000, k3024 on the corner | 1. **[a]** **The works of 1967 are cottages**: 5317 to 5321 (−273, 583 to 710) have cream paint, sashes, front doors and a chimney (`nembank_perch`; H-9), S. 2. **[a]** Flats k2892 (−395, 739) and k2888 (−395, 679), flat, 40 m (R-44), M, a bake |
 | **Victoria Road, market to Ford** | The ruled terraces: doors, stacks and paint house by house (`victoria_perch`) | 1. **[a]** **Three great flat roofs** on the north side, k2478 (−592, 392; 568 m²), k2436 (−613, 356; 405), k2502 (−576, 372; three storeys) (`t_low`, `victoria_perch`; R-44, R-45), M, a bake. 2. **[m]** The Seale Arms, k2569 (−543, 380): an inn with three house doors (`c_street_a`; H-10), S. 3. **[m]** Behind the terraces, one lawn (H-2) |
-| **Clarence Street, Clarence Hill, Mount Boone** | The street's own fall; the glass-roofed works (`clarence_perch`) | 1. **[a]** **k2646 (−498, 516), five storeys and flat, with k2644 beside it**: the tallest block in the valley (R-44; `foss_perch`; in hand, `blocks`), a bake. 2. **[m]** The hill between the houses is bare, with grey teeth where shelves were cut (H-2, H-12). 3. **[m]** k2656 (−467, 570): a roof that comes apart (H-5) |
+| **Clarence Street, Clarence Hill, Mount Boone** | The street's own fall; the glass-roofed works (`clarence_perch`) | 1. **[a]** **k2646 (−498, 516), five storeys and flat, with k2644 beside it**: the tallest block in the valley (R-44; `foss_perch`; in hand, `blocks`), a bake. 2. **[m]** The hill between the houses is bare, with grey teeth where shelves were cut (H-2, H-12). 3. **[m]** k2656 (−467, 570): a slateless facet in its roof (`look_hip_a`; H-5) |
 | **Above Town, Crowthers Hill, the upper rows** | The stepped terraces, a coat each (`look_crowther`) | 1. **[m]** **The slope below them, some 100 by 60 m, has nothing on it** but trees and one washing line (`s_southford`, `look_crowther`; H-2), M. 2. **[a]** The run of ten all white and all alike in a row that is otherwise painted (`look_crowther`), S |
-| **Newcomen Road, Southtown** | Newcomen Road from the pavement | 1. **[m]** **Three storeys of slate with four small sashes, twice**, at (−302, −70) and (−302, −63), k3278 and k3279 (`newcomen_perch`; seen, built), S. 2. **[m]** k3278's hip is folded like paper at its corner (H-5) |
+| **Newcomen Road, Southtown** | Newcomen Road from the pavement | 1. **[m]** **Three storeys of slate with four small sashes, twice**, at (−302, −70) and (−302, −63), k3278 and k3279 (`newcomen_perch`; seen, built), S. 2. **[m]** k3278's hip has a crease at its corner (seen) |
 | **Warfleet** | The cove from the water; the house and walls on the point | 1. **[m]** Houses on the road, k3595 and k3600 (−129 and −120, −433 and −440): three storeys over the road and no door on it (built; `warfleet_perch`), S. 2. **[m]** 24 houses short of wall at the foot (O-71) |
 | **The castle and St Petrox** | One of the five best (`castle_perch`) | Nothing to add to what is in hand (E-28) |
 | **Sandquay, the Higher Ferry, the Floating Bridge** | The yard at work | 1. **[m]** k3150 (−323, 988) and k3019 (−333, 1041) over it: long sheds with sashes, 32 m, no door (`sandquay_perch`; H-1). The inn is in hand (R-38) |
 | **The College** | The front, from the river to 100 m (`college_perch`) | 1. **[m]** At the terrace's foot the arches are pads of grey plaster, and the ashlar is drawn lines (`college_foot`; the windows are in hand), S |
 | **Noss, Old Mill Creek** | The slip, crane and hull | The sheds' blank boxes are in hand (`noss_perch`, `mill_perch`). 2. **[m]** The creek's black sheds have flat lids with a stray ridge tile, S |
-| **Kingswear: the Square, Fore Street** | The hotel and its lantern; the post office's corner (`kwsquare_perch`) | 1. **[m]** The hotel's foot on the river side is **bright oval pebbles** (`kwstation_foot`; H-13), S. 2. **[m]** k3509 (48, 17): three pediments on a house with a roof that comes apart and no door (built, seen), M |
+| **Kingswear: the Square, Fore Street** | The hotel and its lantern; the post office's corner (`kwsquare_perch`) | 1. **[m]** The hotel's foot on the river side is **bright oval pebbles** (`kwstation_foot`; H-13), S. 2. **[m]** k3509 (48, 17): three pediments on a house with no door on it and a slateless facet in its roof (built, H-5; seen from the front only), M |
 | **Kingswear station** | The goods shed, platforms, wall and yard | Nothing first; the terrace over it is one height for 80 m (`kwstation_perch`), and may be right |
 | **The Yacht Club and the Priory** | **The Priory's walls and stacks are what the rest of the town wants** (`priory_foot`, `priory_perch`) | Nothing |
 | **The Contour Roads** | The painted terrace on its wall (`contour_perch`) | 1. **[m]** The terrace k3646 (255 to 312, 199 to 252): **13 houses of four storeys, 4 front doors** (built), S. 2. **[m]** A stone slab of a house alone on the grass over the road, no path to it (seen; H-2) |
 | **Spittis Park** | **The only houses in the game with bays, porches, paths, steps and a front wall each**, and it is the best new street (`spittis_perch`) | 1. **[m]** The front walls and steps are plain grey card near to (`spittis_foot`; H-16), S |
-| **The hill above the church** | Walls along the road and plots in rows (`kwhill_perch`) | 1. **[m]** k3490 (107, −35) and its like: one row of five sashes, no door (seen, built; H-4, H-8), S |
+| **The church and the hill above it** | Walls along the road and plots in rows (`kwhill_perch`) | 1. **[m]** k3490 (107, −35) and its like: one row of five sashes, no door (seen, built; H-4, H-8), S. 2. **[a]** The almshouses' brick heads over nothing (`look_hip_f`; H-17), S |
 | **Upper Dartmouth (to e = −1000)** | The two long terraces at Ford's head | 1. **[a]** k2095 (−922, 331), four storeys, flat, stone (`upper_perch`), M. 2. **[m]** Long hipped sheds with one stack (H-1) |
 | **Townstal** | The lie of the roads | 1. **[a] [m]** **An estate of family houses reads as a barracks** (`estate_perch`, `townstal_perch`; H-1, H-4, H-8), L. 2. **[a]** An industrial estate and a school of the 1970s (`look_industry`, `look_schools`; H-7), S, a bake |
 
@@ -172,7 +172,19 @@ At most three faults a place, the worst first. **[a]** which a resident would ca
 | Garden walls, back yards | Kingswear's roads and Spittis Park. **Dartmouth has none by rule** (H-2) |
 | Outbuildings | A few sheds. No wash-house, privy or lean-to behind a terrace |
 
-NIGHTSECTION
+**The same places on Smooth and on Ultra.** Six places at three distances on Smooth, six perches on Ultra. The buildings are the same buildings on all three: nothing I rank below is better or worse for the preset. Smooth loses some gutters, pots and roof tones with distance and keeps the shapes (`smooth_foss_perch`); from the air its hills are the same pale boxes (`smooth_victoria_far`, `smooth_clarence_far`). Ultra adds shade, not buildings (`ultra_foss_perch`, `ultra_victoria_perch`).
+
+## 5. By evening and by night
+
+Six places, on foot and from a perch, at File 4's hour (`eve_*`) and File 6's (`night_*`). My eye for Bayard's Cove on foot landed on a roof and is not used.
+
+| What | Evening | Night |
+| --- | --- | --- |
+| Lit windows | Good: warm, about one in three, bars showing (`eve_victoria_perch`) | **One flat near-white pane, every one alike**: no curtain, no lamp, no yellow one and no dim one (`night_victoria_perch`, `night_butterwalk_foot`). The Royal Dart's panes are amber, and look like rooms (`night_kwsquare_perch`) |
+| Roofs against the sky | Very good: aerials and stacks on the skyline | Good on the skyline. Inside the town roofs and ground are one black |
+| Shop glass | Dark, or lit through (`eve_butterwalk_perch`) | The fishmonger's is a solid white slab with nothing in it (`night_butterwalk_foot`); its neighbours are black with their goods just showing |
+| Landmarks | The hotel, the Cove and the College read | The Royal Castle reads by its bays. **The Butterwalk and the Pannier Market are black boxes** (`night_butterwalk_perch`): the two best buildings of the old town have no light on or in them |
+| The river | – | Bayard's Cove with its lamps in the water is the best night picture in the game (`night_bayards_perch`) |
 
 ## 6. The sittings' own lists, with a verdict on each
 
@@ -201,6 +213,8 @@ NIGHTSECTION
 | Sheds and boathouses without openings; hotel, club, school, chapel; the castle at 6 m; the College's windows | – | fronts | In hand (`bays`); not judged |
 | Which house had which trade | – | trades (D352 to D355) | For the town |
 | Retaining walls with steps, South Ford Road | (−860 to −480, 255 to 300) | the record, R-70 | **With a bake**, as the first length of H-2 |
+| The old workshop's Gothic door; a members' plate on the Cherub | Beside k2821 (−427, 391); Higher Street | the record, R-34, R-60 | **Now**, small (drawing). I did not look at either near to |
+| The castle's ruined curtain wall | (489, −685) | the record, R-68 | Leave: solid, and beyond where File 6 looks (D124) |
 | No. 36 Newcomen Road's side; slate on listed lines | k3356 and others | the record, R-36, R-37 | Built by `storeys` where it could be |
 | Kingswear houses not on the sheet of 1960 | k3761, 3763, 3757, 3781, 3774, 3480 and ten uphill | the record, R-61, R-62 | Leave till D338's answer is carried out |
 
@@ -226,7 +240,30 @@ And three this review adds:
 2. "Which roads at Townstal were built by 1967?" (H-7)
 3. "Behind the houses on Above Town, was the slope gardens, allotments or rough grass?" (H-2)
 
-BUDGETSECTION
+## 7. How it runs
+
+**I did not get a budget run of my own.** `tools/budget.cjs` waited its turn for the machine's one browser for half an hour, started once and gave way. The totals below are agent `bays`' of 25 December (`reports/agents/bays.md`), taken after its merge; the shares are worked from the last run kept by scene group (`docs/perf/tilebox-after-*.json`, 12 December), before the last sittings, so they are a little low.
+
+| View | Smooth, M triangles / cap | Free | Buildings' share | Balanced / cap | Free | Buildings' share |
+| --- | --- | --- | --- | --- | --- | --- |
+| The town's roofs | 3.55 / 3.65 | 0.10 | 14 % | 8.59 / 8.80 | 0.21 | 17 % |
+| The Lower Ferry | 4.05 / 4.15 | 0.10 | 14 % | 8.49 / 8.75 | 0.26 | 17 % |
+| File 1's opening | 4.03 / 4.20 | 0.17 | 12 % | 11.47 / 11.65 | 0.18 | 14 % |
+| File 6's opening | 3.93 / 4.05 | 0.12 | 14 % | 13.70 / 13.90 | 0.20 | 13 % |
+
+- "Buildings" here is `buildings` (walls), `roofscape`, the landmarks' meshes, the station and the two clubs, over all passes. **Of every seven triangles drawn, one is a building's**, and half of those are roofs, stacks and pots.
+- **The tightest cap is not a view's but the title's on Smooth** (`gate`): 7,683,944 vertices of 7,730,000, so **46,000 free**, and 55 programs of 56. The landmarks' mesh is a few dozen triangles under its 55,000.
+
+**What my findings would cost** (inferred, from the pieces an unlisted house has; nobody has built them):
+
+| Finding | Cost |
+| --- | --- |
+| H-3, H-4, H-8 (painted doors), H-9, H-12 (colour), H-13, H-14, H-15, H-16, H-17 | Next to nothing: the wall's shader or a paint, no new program. A door near to has a few near pieces |
+| H-6, H-7 | Saves a little |
+| H-5 | Two to four slopes a house: about 1,000 triangles in all |
+| H-11 | About 40 to 80 triangles a stack; 500 stacks are 20,000 to 40,000, so 60,000 to 120,000 vertices. **Over the title's cap on Smooth**, unless the far pots are left out there |
+| **H-1** | 851 more houses at 150 to 200 triangles: 0.13 to 0.17 M triangles, 0.3 to 0.5 M vertices. **It does not fit the title's cap on Smooth as that stands** (4 to 6 per cent over the whole). Little of it is in the four views, since two thirds of the houses are at Townstal. Either the cap is raised on purpose, or the Townstal houses are built plain on Smooth (no pots, gutters or party walls), which I would try first |
+| H-2 | Paint: nothing. Walls: about 12 triangles a length; a kilometre of them is small beside a tree |
 
 ## 8. The findings, ranked
 
@@ -238,25 +275,27 @@ By how many buildings each touches, how soon it is seen, and what it costs. **D*
 | **H-2** | **Dartmouth's houses have no yards, walls or gardens.** Behind Victoria Road, Foss Street and Clarence Hill, and all the slope under Above Town, is one dark green or brown cloth (`above_perch`, `s_southford`, `clarence_perch`). Kingswear has walls along three roads and plots in rows, and looks lived in for it (`kwhill_perch`, `priory_foot`). Our own note has walled yards and terraced gardens (`docs/1967/fabric.md`). To do: Kingswear's garden paint on Dartmouth's slopes; then a wall between two houses of a row, from the back wall outward, by rule | 2 | Seen, read | D for the paint; B for walls | L (M for the paint) |
 | **H-3** | **A blank slab in the middle of the waterfront**: k3083 (−320, 300), 48 by 7 m and 13.3 m high. Its river end (7.4 m wide, about 100 m²) and one whole long side are bare rubble with a few small openings: 55 m of wall as blank as any in the two towns (`look_slab`, `first_boat`, `sembank_perch`). **Its shape and flat roof are decided and stay**: File 1's nest is on that roof and the first picture of the game is taken behind it (D96, the owner, 23 December). To do, on the walls only: coat the river end as the front is, with sashes and a string at each floor; and ask what it was | 1, 2 | Seen, built | D | S |
 | **H-4** | **Two-storey houses with one row of windows.** 202 houses stand 4 m or more from floor to eaves and have one row, because a second row wants about 5.1 m at the default storey of 2.8 m (`rowsUnder`, `src/render/fabric/streetFit.ts`). The windows then sit at the grass under blank wall (`c_council_b`, `c_number_b`). Our own data counts two floors on 38 houses drawn with one. To do: for a house with no street's rule, let the storey go down to 2.4 m when that makes two; use the data's count where it has one | 2, 1 | Seen, built | D | S |
-| **H-5** | **Roofs that come apart on L-shaped houses.** A hipped outline with an inner corner is given one straight ridge; where the corner reaches the ridge the slope stands upright and the sky shows through (`c_villa`, k2327 (−718, 570)). 66 houses have 2 m² or more of such roof, 20 have 10 m² or more: k2656 (−467, 570), k2939 (−370, 714), k3261 (−287, −53), k3263 (−291, −221), k3239 (−269, −236), k3024 (−338, 588), k3121 (−303, 167), k3509 (48, 17). Also 126 houses of L or T plan, 42 in the towns, are one ridge with no valley. To do: cut an L into its two ranges before the roof is chosen (the parts of `KINGSWEAR_HOUSES`, by rule) | 2 | Seen, built (`holes.ts`) | B | M |
+| **H-5** | **Roofs that break at an inner corner.** A hipped outline with an inner corner is given one straight ridge (`hipRidge`, `src/render/dart.ts`). Two things follow. (a) On **34 houses** (26 of them east of e = −720; 11 with 10 m² or more) a slope leans out over the yard: from above the roof looks whole, from the yard its back is not drawn and **the sky shows through** (`c_villa`, k2327 (−718, 570)). The largest by the builder: k3024 (−338, 588) on Mayor's Avenue, 54 m²; k2939 (−370, 714); k3506 (51, −493); k3262 (−288, −72); k2263 (−473, 128). (b) On **73 houses** a slope stands nearly upright and has no slates, a smooth dark facet (`look_hip_a`, k2656; `look_hip_e`, k1965). 81 houses have one or the other. Also 126 houses of L or T plan are one ridge with no valley. **One of the open roofs has been seen so (k2327) and two of the facets; the rest are the builder's figures, to be looked at from the yard before anything is done.** To do: cut an L into its two ranges before the roof is chosen (the parts of `KINGSWEAR_HOUSES`, by rule) | 2 | Seen on three (one open, two facets); the counts built (`holes.ts`) | B | M |
 | **H-6** | **Today's flats stand over the old town**: k2646 (−498, 516), five storeys, 14 m, flat, with k2644; k2418 (−621, 322), four, 14 m; k2907 (−405, 183); k2892 (−395, 739); k2888 (−395, 679); and the great flat roofs k2478, k2436, k2502 on Victoria Road (`foss_perch`, `t_low`, `victoria_perch`). R-44 has most of them, undated. **Agent `blocks` has 3077, 2646, 2644 and 2478 in hand** (date first, then pitched ranges). To do: the same for the five it was not given, 2418 first; and if 2646 proves later than 1967, open ground serves the skyline better than a pitched roof on five storeys | 1 | Seen, built; the dates inferred | B | M |
 | **H-7** | **An industrial estate and schools of the 1970s stand at Townstal**: k1308 (−1667, 404; 2,743 m²), k1340 (−1600, 427; 1,119), k1322, and k1507 (−1559, −183; 3,793), k726 (−1695, −119; 645): house windows in rows on sheds 60 m long (`look_industry`, `look_schools`). `docs/1967/layout.md` dates the estate "1972 and later" and the Milton Lane schools 1974, and leaves both in because they were not traced. Which outline is which, I inferred from the place. To do: take the five out, to field | 1 | Seen, built, read; the match inferred | B | S |
 | **H-8** | **Most houses have no way in.** 1,091 of 2,012 buildings of 40 m² or more have no door on any wall; 133 of the 1,057 with a wall on a street have none on it, and 23 of those are listed. D217 left this out for want of somebody to look. To do: every house without a door gets one, on the wall nearest a road or path, where the ground allows | 2 | Built; seen (`contour_perch`, `c_inn_b`) | D | M |
-| **H-9** | **1967's own works are drawn as cottages.** The paint works, the works shed and the long store on the North Embankment (k5317, 5318, 5320, 5321; (−273, 583 to 710)) have cream paint, sashes, panelled front doors and a house's stack (`nembank_perch`). To do: brick or sheet, wide doors, metal lights, no stack (the kit of `was67` has all of it) | 1, 2 | Seen, built, read (`BUILDINGS_1967`) | D; B for the stacks | S |
+| **H-9** | **1967's own works are drawn as cottages.** The paint works, the works shed and the long store on the North Embankment (k5317, 5318, 5320, 5321; (−273, 583 to 710)) have cream paint or hung slate, sashes, front doors on three and a stack on three (`nembank_perch`). To do: brick or sheet, wide doors, metal lights, no stack (the kit of `was67` has all of it) | 1, 2 | Seen, built, read (`BUILDINGS_1967`) | D; B for the stacks | S |
 | **H-10** | **An inn is a house with a board.** The Market Inn, k2719, and the Ship in Dock, k3139 (−303, 710), have no door; the Seale Arms, k2569 (−543, 380), has three front doors in a row (`c_street_a`, `c_inn_b`). To do: one front for an inn: a wide door, a lamp, two broad windows with frosted lower panes; for the eight on `INN_BOARDS` | 1, 2 | Seen, built | D | S |
 | **H-11** | **Too few chimneys.** Of 828 pitched houses in the towns, 603 have one stack at one end and 37 none. Our own table has a stack on each party wall and on gable ends, "almost every house". It shows most on the Quay (`quay_perch`). To do: a stack at both ends of a ridge over 7 m, and one on the listed houses that have none (22 lines, some of them garages and halls) | 1, 2 | Built, seen, read (`docs/1967/fabric.md`) | B | M |
 | **H-12** | **Grey teeth on the hills**: where the ground was cut for a house, the cut is a row of sharp grey facets (`spittis_perch`, `clarence_perch`, `kwhill_perch`). To do: the hill's own earth and grass on them, or a rubble wall along the shelf's back | 2 | Seen | D for the colour | S; M for the wall |
 | **H-13** | **The Royal Dart Hotel stands on oval pebbles**: yellow, brown and blue ellipses on dark mortar, at its foot on the river side (`kwstation_foot`). They are `stoneTex()` in `src/render/rdyc.ts`, 256 by 128, which draws every stone as an ellipse; the Yacht Club's stonework has the same picture. To do: squared blocks with a joint, in that one function (no new material) | 2 | Seen, read | D | S |
 | **H-14** | **Slate from ridge to pavement**: k2911 (−394, 301), k3278 and k3279 (−302, −70 and −63), the end of Clarence Hill's first terrace (`smith_foot`, `newcomen_perch`). Our note hangs slate on upper floors. To do: a wholly slate side is slate above the ground floor, by rule | 1, 2 | Seen, read | D | S |
-| **H-15** | H15ROW | 2 | Seen | D | S |
+| **H-15** | **Every lit window at night is one flat near-white pane**, and a lit shop is a white slab (`night_victoria_perch`, `night_butterwalk_foot`). File 6 is played under it. To do: by the window's own number, one in three drawn curtains in a colour, one in four dimmer, the rest the Royal Dart's amber; goods as shapes against a shop's light; a lamp under the Butterwalk's arcade | 2 | Seen | D | S |
 | **H-16** | **Spittis Park's front walls, gateposts and steps are plain grey** near to (`spittis_foot`), on the best new street in the game. To do: a rendered or rubble face and a coping line | 2 | Seen | D | S |
+
+| **H-17** | **Brick window heads with no window under them**: Sarah Roope's Almshouses, k3504 (61, 5), Kingswear, on the upper road's side: five red strips on bare wall, two of them cut off by the road (`look_hip_f`). `brickHeads` (`src/render/fabric/listed.ts`) lays a head at every bay of every storey and does not ask where the road is, or whether the wall has the window. One other line uses it (its front only). To do: ask the wall which windows it drew | 1, 2 | Seen, read | D | S |
 
 ### My five to do first
 
 1. **H-3**, the slab: walls only, no bake, and it stands in the middle of the river front.
 2. **H-4**, the missing row of windows: one rule, 202 houses, no bake.
 3. **H-9 with H-10**, the works and the inns: a dozen named buildings that a resident knows, no bake but for three stacks.
-4. **One bake for H-7 and H-5**, beside `blocks`: take out the five of the 1970s, and mend the 66 roofs.
+4. **One bake for H-7 and H-5**, beside `blocks`: take out the five of the 1970s, and mend the 81 roofs.
 5. **H-1**, the level terraces.
 
 H-2 is the larger prize and the larger job. Its first step, Kingswear's garden paint on the slope under Above Town, could go beside any of these.
@@ -275,7 +314,7 @@ H-2 is the larger prize and the larger job. Its first step, Kingswear's garden p
 
 - **What it does not do by itself:** give a house a second row of windows (H-4) or a door where there is no street (H-8). The three together turn the barracks into an estate.
 - **What it wants:** a bake (each roof has its own height and stack), Files 1, 2, 4 and 6 flown again, and a look at the 24 flat-topped ones, some of which are flats and should stay whole. Start with e < −1000, where no file plays (inferred: I did not fly them).
-- **What it costs:** section 7.
+- **What it costs:** more vertices than Smooth has free at the title (section 7). That is the price to settle before it is begun: plain houses for Townstal on Smooth, or a higher cap. The bake takes the same houses either way.
 
 ## 10. The five best buildings in the game
 
