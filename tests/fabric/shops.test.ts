@@ -34,7 +34,7 @@ describe('the shops (src/render/fabric/shops.ts)', () => {
 
   it('deals no post office by chance, alone or in a row, and still gives one where a house is named for it (C-21)', () => {
     // (trades) Nor any of the record's own trades, whose weight is 0.
-    expect([...NOT_BY_CHANCE].map((t) => TRADE_LIST[t - 1]!.word)).toEqual(['POST OFFICE', 'LAUNDERETTE', 'NEWSPAPER OFFICE', 'CHINA SHOP', 'VARIETY STORE', 'MOTOR ENGINEERS', 'PRIVATE HOTEL', 'TRAVEL AGENT']);
+    expect([...NOT_BY_CHANCE].map((t) => TRADE_LIST[t - 1]!.word)).toEqual(['POST OFFICE', 'LAUNDERETTE', 'NEWSPAPER OFFICE', 'CHINA SHOP', 'VARIETY STORE', 'MOTOR ENGINEERS', 'PRIVATE HOTEL', 'TRAVEL AGENT', 'ESTATE AGENT', 'RESTAURANT', 'DRY CLEANERS', 'ELECTRICITY SHOWROOM', 'AUCTION ROOMS', "CHILDREN'S WEAR", 'CARPETS', "LADIES' WEAR"]);
     // Alone: two thousand numbers, each with nobody beside it.
     for (let n = 0; n < 2000; n++) expect(NOT_BY_CHANCE.has(new Shops().take(n, [front(0)]).trade), `number ${n}`).toBe(false);
     // In a row: nobody is pushed onto one by a neighbour's trade either.
@@ -46,7 +46,12 @@ describe('the shops (src/render/fabric/shops.ts)', () => {
 
   it('packs trade and look for the shader', () => {
     expect(shopCode(25, LOOK.noName | 31)).toBe(25 + 64 * 63);
-    expect(TRADES.length).toBeLessThanOrEqual(32); // the lettering atlas holds 32 words
+    expect(TRADES.length).toBeLessThanOrEqual(48); // the lettering atlas holds 48 words: three columns of sixteen
+    // The trade has six bits of the code, and a front with its blind down is one past the last word.
+    expect(TRADES.length + 1).toBeLessThan(64);
+    // Every bit of a look comes back from the code as the shader reads it, with any trade.
+    const all = shopCode(TRADES.length + 1, LOOK.large | LOOK.toGround | LOOK.noName | 31);
+    expect([all % 64, Math.floor(all / 64)]).toEqual([TRADES.length + 1, 255]);
   });
 
   it('has a display for every trade in the goods atlas', () => {
@@ -57,6 +62,10 @@ describe('the shops (src/render/fabric/shops.ts)', () => {
     expect(new Set(tiles).size).toBe(tiles.length);
     expect(Math.max(...tiles)).toBeLessThan(GOODS_COLS * GOODS_ROWS);
     expect(GOODS_EXTRA.veiled).toBeLessThan(GOODS_COLS * GOODS_ROWS);
+    // (trades2) A display once in the sheet stays where it was: the first sitting's seven, and the blind.
+    expect(goodsTile(TRADES.indexOf('LAUNDERETTE'))).toBe(32);
+    expect(goodsTile(TRADES.indexOf('TRAVEL AGENT'))).toBe(38);
+    expect(goodsTile(TRADES.length)).toBe(39);
     for (const a of GOODS_ALT) expect(a).toBeLessThan(GOODS_COLS * GOODS_ROWS);
   });
 });

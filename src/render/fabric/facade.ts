@@ -4,7 +4,7 @@ import { streetSides, streetWalling, type StreetLine } from './streets67'; // Gu
 import { BUMP_GLSL } from '../bump';
 import { BAY, STOREY, hash01 } from './streetFit';
 import { BAYS_GLSL } from './bays';
-import { GOODS_ALT, GOODS_BED, GOODS_COLS, GOODS_DEALT, GOODS_EXTRA, GOODS_NAMED, GOODS_ROWS, goodsAtlas, goodsTile } from './goods';
+import { GOODS_ALT, GOODS_BED, GOODS_BLIND, GOODS_COLS, GOODS_DEALT, GOODS_EXTRA, GOODS_FIRST, GOODS_NAMED, GOODS_ROWS, goodsAtlas, goodsTile } from './goods';
 import { TRADE_LIST } from './shops';
 import { DEPTH, DEPTH_PARS_GLSL, FRAME_GLSL, MIRROR_GLSL, SUN_GLSL } from './depth'; // Gull Britannia: (houses)
 import { ROOF_GLSL, ROOF_PARS_GLSL } from './roofs';
@@ -243,19 +243,20 @@ export function terraceRoof(parent: number, own: number): [number, number, numbe
   return lin(ROOFS[Math.floor(hash01(own, 3) * ROOFS.length)]!);
 }
 
-/** The fascia lettering: one word per cell, white on transparent, cells of 512 by 64 px in a 1024 px texture. */
+/** The fascia lettering: one word per cell, white on transparent, cells of 512 by 64 px, TRADE_COLS columns of sixteen. */
+const TRADE_COLS = 3; // handoff: (trades2) two columns were full; the third holds the rest of the directory's trades
 function tradeAtlas(): THREE.Texture | null {
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas');
-  c.width = 1024;
+  c.width = 512 * TRADE_COLS; // handoff: (trades2)
   c.height = 1024;
   const g = c.getContext('2d');
   if (!g) return null;
-  g.clearRect(0, 0, 1024, 1024);
+  g.clearRect(0, 0, c.width, c.height);
   g.fillStyle = '#fff';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  // Gull Britannia: (shopfronts) two columns of sixteen words (shops.ts TRADES): word k at column k / 16, row k % 16.
+  // Gull Britannia: (shopfronts) columns of sixteen words (shops.ts TRADES): word k at column k / 16, row k % 16.
   TRADES.forEach((t, i) => {
     // Spaced capitals, as a signwriter's. Gull Britannia: (signs) fitted as they are painted, hair spaces and all, or a
     // long word runs out of its cell into its neighbour's.
@@ -288,8 +289,10 @@ const GOODS_GLSL = `
           ${TRADE_LIST.map((x, i) => ('veiled' in x && x.veiled ? `if (abs(t - ${i.toFixed(1)}) < 0.5) return true;` : '')).filter(Boolean).join('\n          ')}
           return false;
         }
-        // handoff: (trades) a trade's tile in the goods' sheet (goods.ts goodsTile): the record's own trades are after the rest.
-        float goodsTile(float t) { return t < ${(GOODS_DEALT - 0.5).toFixed(1)} ? t : t + ${(GOODS_NAMED - GOODS_DEALT).toFixed(1)}; }`;
+        // handoff: (trades, trades2) a trade's tile in the goods' sheet, as goods.ts goodsTile.
+        float goodsTile(float t) {
+          return t < ${(GOODS_DEALT - 0.5).toFixed(1)} ? t : t < ${(GOODS_DEALT + GOODS_FIRST - 0.5).toFixed(1)} ? t + ${(GOODS_NAMED - GOODS_DEALT).toFixed(1)} : t < ${(TRADES.length - 0.5).toFixed(1)} ? t + ${(GOODS_NAMED - GOODS_DEALT + 1).toFixed(1)} : ${GOODS_BLIND.toFixed(1)};
+        }`;
 const B = BAY.toFixed(2);
 
 /** The buildings' material (one for all; `uNight` 0 by day … 1 at night lights some windows). */
@@ -913,7 +916,10 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
               float bead = inner - aaBox(pu, 0.13, 0.87, pw) * aaBox(sv, 0.13, 0.41, wy);
               riserCol = work * (1.0 - 0.18 * inner * (1.0 - far)) * (1.0 - 0.3 * bead * (1.0 - far));
             }
-            float riser = aaBox(sv, -0.8, 0.55, wy) * (1.0 - inDoorway);
+            // handoff: (trades2) a named front's riser goes down to the ground where the street falls away along it.
+            float toGround = mod(floor(slook / 64.0), 2.0);
+            float footS = mix(-0.8, min(-0.8, vGround.x - 0.3), toGround);
+            float riser = max(aaBox(sv, footS, 0.55, wy) * (1.0 - inDoorway), toGround * aaBox(sv, footS, -0.16, wy) * inDoorway);
             diffuseColor.rgb = mix(diffuseColor.rgb, riserCol, riser);
             float cill = aaBox(sv, 0.55, 0.63, wy) * (1.0 - inDoorway);
             diffuseColor.rgb = mix(diffuseColor.rgb, work * 1.12, cill);
@@ -949,7 +955,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.5, 0.42), stepTile * (1.0 - far));
             // ---- pilasters with their consoles
             float console = aaBox(toEnd, -1.0, 0.34, wx) * aaBox(sv, 2.0, 2.64, wy);
-            diffuseColor.rgb = mix(diffuseColor.rgb, work * 1.05 * (1.0 - 0.15 * aaBox(toEnd, 0.2, 0.26, wx)), pil * aaBox(sv, -0.8, 2.08, wy));
+            diffuseColor.rgb = mix(diffuseColor.rgb, work * 1.05 * (1.0 - 0.15 * aaBox(toEnd, 0.2, 0.26, wx)), pil * aaBox(sv, footS, 2.08, wy)); // handoff: (trades2) footS
             // ---- the blind's box, the fascia, its cornice
             float fascia = aaBox(sv, 2.08, 2.52, wy);
             float cornice = aaBox(sv, 2.52, 2.64, wy);
@@ -960,7 +966,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             float stripe = step(0.5, fract(vWall.x * 2.5));
             vec3 canvas = mix(vec3(0.55, 0.5, 0.38), mix(vec3(0.6, 0.15, 0.1), vec3(0.15, 0.3, 0.2), step(0.5, fract(seed * 0.53))), stripe * (1.0 - far));
             diffuseColor.rgb = mix(diffuseColor.rgb, canvas * 0.8, blindBox * (1.0 - pil));
-            // The lettering, centred on the wall, cream or gilt on a dark board, dark on a light one (two columns of
+            // The lettering, centred on the wall, cream or gilt on a dark board, dark on a light one (columns of
             // sixteen words in the atlas).
             if (trade > 0.5 && !noName && fascia > 0.01) {
               float textH = 0.36;
@@ -975,13 +981,13 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
               float b0 = ceil(tU * nB / nU - 1e-3);
               float b1 = ceil((tU + 1.0) * nB / nU - 1e-3);
               float unitLen = (b1 - b0) * bw;
-              float scale = min(1.0, (unitLen - 0.7) * 0.8 / textW);
+              float scale = min(mod(floor(slook / 128.0), 2.0) > 0.5 ? 1.5 : 1.0, (unitLen - 0.7) * 0.8 / textW); // handoff: (trades2) LOOK.large
               vec2 tuv = vec2((uS - (b0 + b1) * 0.5 * bw) / (textW * scale) + 0.5, ((sv - 2.3) / (textH * scale)) + 0.5);
               if (tuv.x > 0.0 && tuv.x < 1.0 && tuv.y > 0.0 && tuv.y < 1.0) {
                 float slot = trade - 1.0;
                 float colA = floor(slot / 16.0);
                 float rowA = mod(slot, 16.0);
-                float a = texture2D(uTrade, vec2((colA + tuv.x) * 0.5, 1.0 - (rowA + 1.0 - tuv.y) / 16.0)).r;
+                float a = texture2D(uTrade, vec2((colA + tuv.x) / ${TRADE_COLS.toFixed(1)}, 1.0 - (rowA + 1.0 - tuv.y) / 16.0)).r;
                 vec3 ink = sh1 >= 0.85 ? vec3(0.05, 0.06, 0.05) : (fract(seed * 0.71) < 0.5 ? vec3(0.78, 0.6, 0.25) : vec3(0.85, 0.83, 0.76));
                 diffuseColor.rgb = mix(diffuseColor.rgb, ink, a * fascia * (1.0 - console));
               }

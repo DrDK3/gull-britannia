@@ -84,7 +84,7 @@ import { baysFor, doorBaysOn, rampDoorBayOn, runsOf, shopDoorBayOn } from './fab
 import { Rows, agreeFloors, type Floors } from './fabric/rows'; // Gull Britannia: (facades) storey lines along a row
 import { Shops, shopCode } from './fabric/shops'; // Gull Britannia: (shopfronts) no two neighbours alike
 import { frontOf, tradeOf } from './fabric/trades67'; // Gull Britannia: (trades, O-104) what the record says a house was
-import { TradeFronts } from './fabric/tradeFronts';
+import { TradeFronts, walkBoards } from './fabric/tradeFronts';
 import { KEEPS_HEIGHT, STREET_HOUSES, StreetIndex, eavesOver, outlineCcw, raiseTo, ringAreaOf, type HouseBuilt, type Raised, type StreetLine } from './fabric/streets67'; // Gull Britannia: (storeys) the ordinary houses to their streets
 import { FINISH, FLAG, SLATE_WALL, STONE, facadeFor, facadeMaterial, inShopStreets, paintOf, terraceFacadeFor } from './fabric/facade';
 import { NO_PLAN, packPlan, planWall, unpackPlan } from './fabric/wallPlan'; // Gull Britannia: (houses)
@@ -639,6 +639,7 @@ export class DartScene {
       }), this.buildingUniforms, input.detail === 'low');
       const walk = this.features.buildings.filter((b) => /^butterwalk-\d$/.test(landmarkFor(b.r)?.id ?? '')).sort((a, b) => landmarkFor(a.r)!.id.localeCompare(landmarkFor(b.r)!.id));
       if (walk.length === 4) this.nearThings.group.add(buildWalkShops(walk.map((b) => counterClockwise(b.r))));
+      if (walk.length === 4) this.nearThings.group.add(walkBoards(walk.map((b) => counterClockwise(b.r)))); // Gull Britannia: (trades2) No. 12's word
       // Gull Britannia: (fronts) the landmarks' near level hangs with them: out of the bake and of the water's mirror.
       if (this.closeKit?.pos.length) {
         this.frontsNear = new CloseLevel(this.closeKit, input.detail === 'low');
@@ -1487,7 +1488,7 @@ export class DartScene {
           if (shopDoor) break;
         }
         if (record?.faces) trades.fronts.push({ num, k: bData.k ?? idx, house: house?.i, ...shopOf, edges: shopEdges.map((x) => [x.a, x.b]), door: shopDoor, datum, scale: storeyScale });
-        if (dealt) this.shopsBuilt!.push({ num, trade: shopOf.trade, look: shopOf.look, edges: shopEdges.map((x) => [x.a, x.b] as [[number, number], [number, number]]), door: shopDoor, ...(record && dealt && dealt.trade !== shopOf.trade ? { dealt } : {}) });
+        if (dealt) this.shopsBuilt!.push({ num, trade: shopOf.trade, look: shopOf.look, edges: shopEdges.map((x) => [x.a, x.b] as [[number, number], [number, number]]), door: shopDoor, ...(record && dealt && (dealt.trade !== shopOf.trade || dealt.look !== shopOf.look) ? { dealt } : {}) });
       }
       if (record) trades.add(record, { num, ring: pts, datum, scale: storeyScale, eaves, seed, colour: wall, profile: (a, q) => faceProfile(surfaces, a, q) }, kit);
       // Gull Britannia: (hollows) a house whose street is a ramp, with no bay level enough for a door on any of its street
