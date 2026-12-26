@@ -2738,7 +2738,14 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask): void {
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
         // Gull Britannia: (surfaces) wet mud has a sheen (gPaved: none where it is paved).
+        // (the lead, O-110) Without the cascades (Smooth) a mirror takes the whole sky and all its blue (finish.ts:
+        // PAINT_MIRROR is the cascades' alone, D227), and mud at 0.35 was a sheet of bright blue at a gull's glancing
+        // angle. There the sheen is duller, so that most of the mirror is faded out (MATT) and the mud stays mud.
+        #ifdef USE_CSM
         roughnessFactor = mix(roughnessFactor, 0.35, fsWet * (1.0 - gPaved) * 0.8);
+        #else
+        roughnessFactor = mix(roughnessFactor, ${MUD_SHEEN_LOW.toFixed(2)}, fsWet * (1.0 - gPaved) * 0.8);
+        #endif
         // Gull Britannia: (groundeye) a puddle on the tar is damp, not a mirror: at 0.22 it was the blue of a dry day's sky.
         roughnessFactor = mix(roughnessFactor, ${GROUND_DAMP.toFixed(2)}, gWet * gPaved);`,
       );
@@ -2747,6 +2754,9 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask): void {
     shader.fragmentShader = shader.fragmentShader.replace('#include <alphamap_fragment>', `${SHELF_PAINT}\n#include <alphamap_fragment>`);
   };
 }
+
+/** The roughness wet mud is taken towards on the preset without cascades (O-110): see the terrain's shader. */
+export const MUD_SHEEN_LOW = 0.72;
 
 /** Ground casts and receives the sun's shadows (hills shade the river at a low sun; houses and trees shade it). */
 function shadowed(m: THREE.Mesh): THREE.Mesh {
