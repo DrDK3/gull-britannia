@@ -283,8 +283,9 @@ ${HILL_LINES_GLSL}
     if (gPaved < 0.99 && vUpright > 0.8 && tidal < 0.5 && uGroundBox.z > 0.0 && dot(vViewPosition, vViewPosition) < 8100.0) {
       vec2 wuv = (gp - uGroundBox.xy) / uGroundBox.zw;
       if (wuv.x > 0.0 && wuv.y > 0.0 && wuv.x < 1.0 && wuv.y < 1.0) {
+        // (Well inside an outline there is no wall: a house 1967 does not draw, or draws in part.)
         float footD = texture2D(uCourse, wuv).b * (255.0 / 32.0) - 4.0;
-        float worn = smoothstep(0.75, 0.3, footD + 0.5 * (tNoise(gp * 1.9 + 5.0) - 0.5)) * smoothstep(90.0, 60.0, length(vViewPosition));
+        float worn = smoothstep(-0.9, -0.4, footD) * smoothstep(0.75, 0.3, footD + 0.5 * (tNoise(gp * 1.9 + 5.0) - 0.5)) * smoothstep(90.0, 60.0, length(vViewPosition));
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(0.13, 0.112, 0.083) * (0.8 + 0.4 * tNoise(gp * 7.0)), worn * 0.75 * (1.0 - gPaved));
       }
     }

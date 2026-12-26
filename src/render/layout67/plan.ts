@@ -1155,6 +1155,12 @@ export const KINGSWEAR_OLD_HOUSES: readonly { at: Pt; k: number; what: string; p
 ];
 
 /**
+ * Gull Britannia: (blocks) those of them nobody listed, whose ranges are all under plain slate: by its number 2478 drew two
+ * roofs of bright tile and 2646 four slurried white, which the rule means for one house among many. Drawing only.
+ */
+export const SLATED_BLOCKS: ReadonlySet<number> = new Set([3077, 2646, 2644, 2478]);
+
+/**
  * The parts a flat-topped Kingswear house is drawn as (KINGSWEAR_HOUSES), and a listed block of Dartmouth's
  * (TOWN_BLOCKS), each as a building of its own outline, base, eaves, ridge and roof; undefined for any other building.
  */
