@@ -164,6 +164,20 @@ class FoamStrip {
     geo.setAttribute('color', this.col);
     geo.setIndex(idx);
     this.mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map, color: new THREE.Color(1.7, 1.75, 1.75), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    // Close to, the foam goes as foam does: not paler all over, but torn into threads with the water between them.
+    // Beyond a few pixels to the bubble it is the plain, averaged white line that is seen from high up.
+    this.mesh.material.onBeforeCompile = (sh) => {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', /* glsl */ `
+        float foamA = texture2D(map, vMapUv).a;
+        float foamB = texture2D(map, vMapUv.yx * 0.37 + 0.21).a;
+        float foamT = foamA * 0.62 + foamB * 0.5;
+        float gone = (1.0 - clamp(vColor.a, 0.0, 1.0)) * 0.55;
+        float torn = smoothstep(gone + 0.05, gone + 0.42, foamT) * 1.25;
+        vec2 foamPx = fwidth(vMapUv) * 256.0;
+        diffuseColor.a *= mix(torn, foamA, smoothstep(2.0, 7.0, max(foamPx.x, foamPx.y)));
+      `);
+    };
+    this.mesh.material.customProgramCacheKey = () => 'm9-foam';
     this.mesh.name = name;
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 4;
@@ -181,7 +195,7 @@ class FoamStrip {
       const pz = z + dx * w;
       this.pos.setXYZ(k, px, y, pz);
       // Laid on the water where it is, so the lace stays put as the strip grows past it.
-      this.uv.setXY(k, px * 0.19, pz * 0.19);
+      this.uv.setXY(k, px * 0.13, pz * 0.13);
       this.col.setXYZW(k, 1, 1, 1, alpha * (1 - A[j]! * A[j]!) ** 0.7);
     }
   }

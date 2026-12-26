@@ -289,7 +289,7 @@ export class Mission9 extends Mission {
     this.addObjective('dinghy', O('dinghy'), () => (this.mug.state === ItemState.Loose ? this.mug.pos : this.dinghyDrop.pos), false, st(1));
     this.addObjective('painter', O('painter'), () => this.dinghyDrop.pos, false, st(1));
     this.addObjective('shot', O('shot'), () => this.shotMark(), false, st(1));
-    this.addObjective('out', O('out'), () => (this.asked ? this.leadMark() : v3(LIGHTER9.e, LIGHTER9.n, this.world.waterLevel + 14)), false, st(2, true));
+    this.addObjective('out', O('out'), () => (this.asked ? this.leadMark() : v3(LIGHTER9.e, LIGHTER9.n, this.world.waterLevel + 42)), false, st(2, true));
     this.addObjective('bye', O('bye'), () => this.scopeTop(), false, 'hidden');
     this.addObjective('ghost', O('ghost'), undefined, true);
     if (this.from === 'after') this.sinkLighter();
