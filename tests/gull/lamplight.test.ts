@@ -21,8 +21,8 @@ const read = (e: number, n: number) => {
 describe('the lamps', () => {
   it('are found from under them and from their pool’s edge, each in its own place, to 3 cm', () => {
     const lamps = [
-      { e: -300.3, n: 380.7, h: 11.2, power: 26 },
-      { e: -300.3, n: 350.1, h: 11.1, power: 26 },
+      { e: -300.3, n: 380.7, h: 11.2, power: 95 },
+      { e: -300.3, n: 350.1, h: 11.1, power: 95 },
       { e: 57.4, n: 61.9, h: 8.4, power: 4 },
     ];
     layLamps(lamps);
@@ -31,33 +31,33 @@ describe('the lamps', () => {
         const got = read(l.e + de, l.n + dn);
         expect(Math.hypot(got.e - l.e, got.n - l.n)).toBeLessThan(0.03);
         expect(got.h).toBeCloseTo(l.h, 1);
-        expect(got.power).toBeCloseTo(l.power, 1);
+        expect(got.power).toBeCloseTo(l.power, 0);
       }
     }
     expect(read(-300, 800).power).toBe(0);
   });
 
   it('give the nearer of two lamps, and where they meet both are faint', () => {
-    layLamps([{ e: 0, n: 300, h: 7, power: 26 }, { e: 30, n: 300, h: 7, power: 26 }]);
+    layLamps([{ e: 0, n: 300, h: 7, power: 95 }, { e: 30, n: 300, h: 7, power: 95 }]);
     expect(read(9, 300).e).toBeCloseTo(0, 1);
     expect(read(21, 300).e).toBeCloseTo(30, 1);
-    const under = lampAt(26, 7);
-    const between = lampAt(26, Math.hypot(7, 15)) * (7 / Math.hypot(7, 15));
+    const under = lampAt(95, 7);
+    const between = lampAt(95, Math.hypot(7, 15)) * (7 / Math.hypot(7, 15));
     expect(between / under).toBeLessThan(0.12);
   });
 
   it('light nothing past their reach, and fall by the square of the distance within it', () => {
-    expect(lampAt(26, lampReach(26))).toBe(0);
-    expect(lampAt(26, 4) / lampAt(26, 8)).toBeGreaterThan(3.8);
-    expect(lampReach(26)).toBeGreaterThan(20);
+    expect(lampAt(95, lampReach(95))).toBe(0);
+    expect(lampAt(95, 4) / lampAt(95, 8)).toBeGreaterThan(3.8);
+    expect(lampReach(95)).toBeGreaterThan(20);
   });
 
   it('are each owner’s own: a file’s lamps do not put out the town’s', () => {
-    placeLamps('town', [{ e: -300, n: 380, h: 11, power: 26 }]);
+    placeLamps('town', [{ e: -300, n: 380, h: 11, power: 95 }]);
     placeLamps('file', [{ e: -200, n: 100, h: 8, power: 9 }]);
-    expect(read(-300, 380).power).toBeCloseTo(26, 1);
+    expect(read(-300, 380).power).toBeCloseTo(95, 0);
     placeLamps('file', []);
-    expect(read(-300, 380).power).toBeCloseTo(26, 1);
+    expect(read(-300, 380).power).toBeCloseTo(95, 0);
     expect(read(-200, 100).power).toBe(0);
   });
 

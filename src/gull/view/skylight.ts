@@ -32,10 +32,10 @@ interface Row {
 
 const row = (el: number, sun: number, sunCol: Rgb, zen: Rgb, away: Rgb, toward: Rgb, glow: Rgb): Row => ({ el, sun, sunCol, zen, away, toward, glow });
 export const CLEAR_SKY: readonly Row[] = [
-  row(-18, 0, [1, 0.45, 0.2], [0.0018, 0.0042, 0.0135], [0.0035, 0.006, 0.0155], [0.004, 0.0065, 0.016], [0, 0, 0]),
-  row(-13, 0, [1, 0.45, 0.2], [0.0028, 0.0064, 0.02], [0.0055, 0.0092, 0.0235], [0.009, 0.0125, 0.027], [0.005, 0.0032, 0.003]),
-  row(-9, 0, [1, 0.45, 0.2], [0.006, 0.0135, 0.041], [0.0145, 0.0235, 0.055], [0.034, 0.04, 0.064], [0.1, 0.044, 0.02]),
-  row(-6, 0, [1, 0.45, 0.2], [0.0095, 0.021, 0.061], [0.03, 0.046, 0.095], [0.1, 0.105, 0.125], [0.3, 0.12, 0.04]),
+  row(-18, 0, [1, 0.45, 0.2], [0.0021, 0.0045, 0.011], [0.0035, 0.006, 0.0155], [0.004, 0.0065, 0.016], [0, 0, 0]),
+  row(-13, 0, [1, 0.45, 0.2], [0.0032, 0.0068, 0.0165], [0.0055, 0.0092, 0.0235], [0.009, 0.0125, 0.027], [0.005, 0.0032, 0.003]),
+  row(-9, 0, [1, 0.45, 0.2], [0.0068, 0.0142, 0.034], [0.0145, 0.0235, 0.055], [0.034, 0.04, 0.064], [0.1, 0.044, 0.02]),
+  row(-6, 0, [1, 0.45, 0.2], [0.0105, 0.022, 0.053], [0.03, 0.046, 0.095], [0.1, 0.105, 0.125], [0.3, 0.12, 0.04]),
   row(-3, 0, [1, 0.46, 0.2], [0.013, 0.029, 0.082], [0.056, 0.079, 0.145], [0.24, 0.2, 0.185], [0.65, 0.25, 0.065]),
   row(0, 0.5, [1, 0.52, 0.22], [0.0165, 0.038, 0.112], [0.1, 0.12, 0.195], [0.48, 0.33, 0.22], [0.95, 0.4, 0.1]),
   row(3, 1.5, [1, 0.64, 0.34], [0.021, 0.05, 0.145], [0.155, 0.18, 0.26], [0.72, 0.47, 0.26], [0.9, 0.44, 0.13]),
@@ -52,10 +52,10 @@ export const GLOW_FALL = 9;
 /** Of the light the sky and the ground give: the share that comes by the sky's own picture (the environment, which glass and water mirror). */
 export const ENV_SHARE = 0.65;
 /** What the ground gives back of the light on it, seen from a wall or an eave among other walls (E: tar, stone, grass). */
-export const BOUNCE_ALBEDO = 0.21;
+export const BOUNCE_ALBEDO = 0.25;
 const BOUNCE_COL: Rgb = [1.06, 1.0, 0.8];
 /** The exposure at noon, and the most it opens as the light falls. */
-export const EXPOSURE = 1.12;
+export const EXPOSURE = 1.28;
 export const ADAPT_MOST = 2.3;
 const ADAPT_POWER = 0.44;
 
@@ -144,8 +144,8 @@ export function skyLight(el: number, cloud: number, low = 0, visibilityM = 30000
   // A lid of cloud: brightest overhead, no colour to speak of, as bright as the day above it allows; darker the lower it is.
   const day = lum(skyIrradiance(c)) / 0.75;
   const deep = 1 - 0.28 * low;
-  const lidZen = times([0.305, 0.32, 0.34], day * deep);
-  const lidLow = times([0.225, 0.24, 0.26], day * deep);
+  const lidZen = times([0.4, 0.418, 0.44], day * deep);
+  const lidLow = times([0.3, 0.318, 0.342], day * deep);
   zen = mix(zen, lidZen, lid);
   away = mix(away, lidLow, lid);
   toward = mix(toward, mix(lidLow, times(c.toward, 0.5), 0.2), lid);

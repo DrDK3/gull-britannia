@@ -1549,7 +1549,7 @@ export class MissionView {
       for (const [p, o] of this.props) {
         if (p.kind !== 'lamp' || !o.visible) continue;
         this.lamps.set(k++, o.position.x, o.position.y + 3.97, o.position.z, o.position.y, 4.5);
-        own.push({ e: p.pos.e, n: p.pos.n, h: p.pos.h + 3.9, power: 9 });
+        own.push({ e: p.pos.e, n: p.pos.n, h: p.pos.h + 3.9, power: 26 });
       }
       placeLamps('file', own); // (cinema) and what they light: the walls, the men and the ground about them
     }

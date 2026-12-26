@@ -1017,8 +1017,8 @@ export class Water {
         // The estuary's green-teal (the owner's photographs from above, and the satellite picture's water).
         // Gull Britannia (the lead, 24 Dec 2026): the river's own colour a step lighter (0x0f3a36 and 0x2b6555 before). With
         // less of the sky mirrored the body shows, and the old one was the green-black of a deep pool.
-        uDeep: { value: new THREE.Color(0x1c4d49) },
-        uShallow: { value: new THREE.Color(0x3d7767) },
+        uDeep: { value: new THREE.Color(0x1e3d41) }, // Gull Britannia: (cinema) greyer than it was (1c4d49, 3d7767): against a true sky the river was the greenest thing in the picture
+        uShallow: { value: new THREE.Color(0x3d645a) },
         uShallowBank: { value: new THREE.Color(0x46502f) }, // Gull Britannia (agent water, round 2): olive to khaki over the mud, not turquoise
         uSky: { value: new THREE.Color(0x6a9ccf) },
         uHorizon: { value: new THREE.Color(0xc9dbe6) },

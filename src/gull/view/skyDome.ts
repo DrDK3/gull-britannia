@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { AIR_SHARE } from './air';
 import { GLOW_FALL, SKY_FALL, type Rgb, type SkyLight } from './skylight';
 
 /**
@@ -33,7 +34,6 @@ uniform float uDisc;     // 1: the sun's face is drawn; 0 in the picture the tow
 uniform vec3 uLit;
 uniform vec3 uShade;
 uniform vec3 uCloud;     // cover, lid, how far mist hides the sky
-uniform vec3 uMist;
 uniform vec2 uDrift;
 uniform sampler2D uNoise;
 varying vec3 vRay;
@@ -92,7 +92,7 @@ void main() {
 			sky *= mix( 1.0, roll, uCloud.y );
 		}
 	}
-	sky = mix( sky, uMist, uCloud.z );
+	sky = mix( sky, ( low + uGlow * ( t2 * t2 ) ) * ${AIR_SHARE.toFixed(2)}, uCloud.z ); // what a hill is lost in (air.ts)
 	// Under the horizon, the ground and the river as they light a wall's underside and as a hull mirrors them.
 	sky = mix( uGround, sky, smoothstep( - 0.04, 0.0, d.y ) );
 	gl_FragColor = vec4( sky, 1.0 );
@@ -180,7 +180,7 @@ export class SkyDome {
     noise.generateMipmaps = true;
     noise.needsUpdate = true;
     const c = () => ({ value: new THREE.Vector3() });
-    this.u = { uZen: c(), uAway: c(), uToward: c(), uGlow: c(), uGround: c(), uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: c(), uDisc: { value: 1 }, uLit: c(), uShade: c(), uCloud: c(), uMist: c(), uDrift: { value: this.drift }, uNoise: { value: noise } };
+    this.u = { uZen: c(), uAway: c(), uToward: c(), uGlow: c(), uGround: c(), uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: c(), uDisc: { value: 1 }, uLit: c(), uShade: c(), uCloud: c(), uDrift: { value: this.drift }, uNoise: { value: noise } };
     const material = new THREE.ShaderMaterial({ name: 'sky', vertexShader: vertex, fragmentShader: fragment, uniforms: this.u, side: THREE.BackSide, depthWrite: false, fog: false });
     this.mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), material);
     this.mesh.scale.setScalar(20000);
@@ -201,7 +201,6 @@ export class SkyDome {
     put(u.uSunCol.value, s.sunCol, s.sun);
     put(u.uLit.value, s.cloudLit);
     put(u.uShade.value, s.cloudShade);
-    put(u.uMist.value, s.away);
     u.uSunDir.value.copy(sunDir).normalize();
     u.uCloud.value.set(Math.min(cover, 0.75), s.lid, mist);
   }

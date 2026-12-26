@@ -19,7 +19,7 @@ export interface Lamp {
 
 export const LAMP_MAP = { size: 512, cell: 4, e: -100, n: 274 } as const;
 /** How far a lamp of this strength reaches (m). */
-export const lampReach = (power: number): number => 4.6 * Math.sqrt(power);
+export const lampReach = (power: number): number => 2.7 * Math.sqrt(power);
 /** A lamp's light at a distance, square on (the shader's rule, for tests). */
 export function lampAt(power: number, d: number): number {
   const w = Math.max(0, 1 - (d / lampReach(power)) ** 4);
@@ -104,7 +104,7 @@ if ( uLamp.z > 0.0 ) {
 		vec2 lampC = ( floor( lampUv * ${LAMP_MAP.size.toFixed(1)} ) + 0.5 - ${(LAMP_MAP.size / 2).toFixed(1)} ) * ${LAMP_MAP.cell.toFixed(1)} + uLamp.xy;
 		vec3 lampV = vec3( lampC.x + lampT.x, lampT.y - uLamp.w, lampC.y + lampT.z ) - lampP;
 		float lampD2 = dot( lampV, lampV );
-		float lampW = lampD2 / ( ${(4.6 * 4.6).toFixed(3)} * lampT.w );
+		float lampW = lampD2 / ( ${(2.7 * 2.7).toFixed(3)} * lampT.w );
 		lampW = max( 1.0 - lampW * lampW, 0.0 );
 		if ( lampW > 0.0 ) {
 			IncidentLight lampLight;

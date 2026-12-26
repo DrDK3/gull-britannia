@@ -34,7 +34,7 @@ export const AIR_DISPLAY = {
 /** How much more of the blue the air takes, and less of the red. */
 export const AIR_TINT: Rgb = [0.78, 1, 1.32];
 /** How far one sees (m), at most, by the harbour's own haze (a clear June day; E). */
-export const AIR_CLEAREST = 17000;
+export const AIR_CLEAREST = 21000;
 /** The depth of the haze (m): a height at which it is a third of what it is on the water. */
 export const AIR_DEPTH = 620;
 /** The haze is a little darker than the sky behind it, so the land's edge and the sea's still show. */

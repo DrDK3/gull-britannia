@@ -278,10 +278,10 @@ export class DartScene {
   lampsLit(): { e: number; n: number; h: number; power: number }[] {
     const out = [...(this.shopLights ?? [])];
     for (const f of this.street?.furnitureStanding() ?? []) {
-      const lamp = f.id === 'column' ? [7.35, 26, 1.35] : f.id === 'lampFloat' ? [3.4, 8, 0] : f.id === 'lampBayard' ? [3.4, 7, 0] : f.id === 'k6' ? [2.0, 0.9, 0.75] : undefined;
+      const lamp = f.id === 'column' ? [7.35, 95, 1.35] : f.id === 'lampFloat' ? [3.4, 26, 0] : f.id === 'lampBayard' ? [3.4, 24, 0] : f.id === 'k6' ? [2.0, 3, 0.75] : undefined;
       if (lamp) out.push({ e: f.e + Math.sin(f.yaw) * lamp[2]!, n: f.n + Math.cos(f.yaw) * lamp[2]!, h: f.foot + lamp[0]!, power: lamp[1]! });
     }
-    for (const l of LAMP_GLASS) out.push({ e: l.e, n: l.n, h: l.y + 0.2, power: 4 });
+    for (const l of LAMP_GLASS) out.push({ e: l.e, n: l.n, h: l.y + 0.2, power: 18 });
     return out;
   }
   /**
@@ -1772,7 +1772,7 @@ export class DartScene {
               const t = (k + 0.5) / m;
               const e = p0[0] + (p1[0] - p0[0]) * t + nx * 0.9;
               const n = p0[1] + (p1[1] - p0[1]) * t - nz * 0.9;
-              (this.shopLights ??= []).push({ e, n, h: this.groundAt(e, n) + 2.1, power: 2.2 });
+              (this.shopLights ??= []).push({ e, n, h: this.groundAt(e, n) + 2.1, power: 7 });
             }
           }
           // Gull Britannia: (the lead, O-11) a listed front with its framing shown: dark timbers over the shop (the
