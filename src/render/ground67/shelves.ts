@@ -184,6 +184,15 @@ export const SHELF_PAINT = /* glsl */ `
     gBumpH += shBank * shWall * bare * bNear * 0.25 * (lip - 0.5);
     shWall *= 1.0 - shBank;
   }
+  // Gull Britannia: (finish12, H-12) from far off the face is the grid's own triangles, and grey stone in a green bank read
+  // as a saw's teeth. Beyond a garden or two (22 to 60 m) the wall gives way, in broken patches, to the bank it stands in: ivy and
+  // earth over most of it, the stone showing dull between. The paint's own mask; no vertex moves.
+  float shFar = smoothstep(22.0, 60.0, length(vViewPosition));
+  if (shWall > 0.001 && shFar > 0.0) {
+    float shOver = 0.6 * tNoise(shP * 0.3 + 5.0) + 0.4 * tNoise(vec2(shU * 0.9, vGround.y * 0.7) + 9.0);
+    float shToHead = smoothstep(0.0, 1.6, min(sh.g - vGround.y, vGround.y - sh.b));
+    shWall *= 1.0 - shFar * (1.0 - 0.55 * shToHead * smoothstep(0.42, 0.7, shOver));
+  }
   if (shWall > 0.001) {
     // A long stone among the short: an odd cell's near joint is left out half the time, and the two cells are one stone.
     float shCell = floor(shSx);
@@ -218,6 +227,7 @@ export const SHELF_PAINT = /* glsl */ `
     vec3 copC = vec3(0.36, 0.35, 0.32) * (0.85 + 0.2 * tHash(vec2(floor(shU / 0.6), 2.0)));
     copC *= 1.0 - 0.4 * gJoint(shU / 0.6, 0.03, shFw.x * shLen / 0.6);
     wallC = mix(wallC, copC, cop);
+    wallC = mix(wallC, vec3(0.105, 0.105, 0.066), 0.6 * shFar); // (finish12) weathered, at that distance
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * wallC, shWall);
     // No grass tussocks on the wall; each stone a little proud of its joints.
     gPaved = max(gPaved, shWall);

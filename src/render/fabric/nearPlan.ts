@@ -262,7 +262,8 @@ export function planNear(w: NearWall, world: NearWorld, turn: readonly [number, 
     // The step: its top at the ground floor's floor, its foot in what is drawn under it. Two at most: a taller flight stays the wall's.
     const under = [-half, 0, half].flatMap((d) => [foot(u + d, 0.02), foot(u + d, NEAR.stepOut)]);
     const lo = Math.min(...under);
-    const hi = Math.max(...under);
+    // Gull Britannia: (walls12) and at the wall itself: on a pavement that rises to it a step was 3 cm proud at one corner.
+    const hi = Math.max(...under, foot(u - half, 0), foot(u + half, 0));
     const rise = w.datum - lo;
     const inRoad = (v: number) => [-half, half].some((d) => world.carriageway(...at(u + d, v + 0.05)));
     let stepTop: number | undefined;

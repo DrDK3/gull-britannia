@@ -11,6 +11,7 @@ import { Kit } from '../../src/render/landmarks';
 import { INNS, buildLandmarks67 } from '../../src/render/landmarks67';
 import { LISTED_HOUSES } from '../../src/render/fabric/listed';
 import { DOLPHIN, DOLPHIN_NOTICE, DOLPHIN_OLD_NAME, INN_SIGNS, JOINERY_DOOR, SIGN, buildInnSigns } from '../../src/render/landmarks67/inns';
+import { KIT_DOOR } from '../../src/render/fabric/ownWalls';
 import { INN_BOARDS } from '../../src/render/landmarks67/oldtownPlan';
 import type { Placed } from '../../src/render/landmarks67/signs';
 import { INN_LINES } from '../../src/gull/game/free';
@@ -121,7 +122,10 @@ describe('the inns of 1967', () => {
     const hung = lm.stats.innSigns ?? [];
     for (const s of INN_SIGNS) {
       const p = hung.find((x) => x.text === s.text)!;
-      if (!s.joinery) {
+      // (walls12, H-10) An inn's front: one wide door and two broad windows (one on the Dartmouth Arms' 3.8 m).
+      expect(p.broad ?? 0, s.text).toBe(!s.pub ? 0 : s.text === 'DARTMOUTH ARMS' ? 1 : 2);
+      if (!s.joinery) expect(p.sashes, s.text).toBeUndefined();
+      if (!s.joinery && !s.pub) {
         expect(p.door, s.text).toBeUndefined();
         expect(p.sashes, s.text).toBeUndefined();
         continue;
@@ -132,12 +136,18 @@ describe('the inns of 1967', () => {
       expect(edgeDistance(b.r, [p.door!.e, p.door!.n]), s.text).toBeLessThan(0.08);
       expect(p.door!.g, s.text).toBeCloseTo(about(...s.at), 2);
       const board = ((lm.stats.innBoards ?? []).find((x) => x.text === s.text) ?? lm.stats.boards.find((x) => x.text === s.text))!;
-      expect(p.door!.g + JOINERY_DOOR.step + JOINERY_DOOR.h + 0.11, s.text).toBeLessThan(board.h);
+      if (s.pub) expect(p.door!.head, s.text).toBeLessThan(board.h - 0.1);
+      if (s.pub) expect(p.door!.head! - p.door!.g, s.text).toBeGreaterThan(1.9);
+      else expect(p.door!.g + JOINERY_DOOR.step + JOINERY_DOOR.h + 0.11, s.text).toBeLessThan(board.h);
       // The sign is not hung in the doorway: its foot is over the door's head.
       expect(p.h, s.text).toBeGreaterThan(p.door!.g + JOINERY_DOOR.step + JOINERY_DOOR.h);
-      if (s.joinery.sashes) expect(p.sashes, s.text).toBeGreaterThanOrEqual(3);
+      if (s.joinery?.sashes) expect((p.sashes ?? 0) + (p.broad ?? 0), s.text).toBeGreaterThanOrEqual(3);
     }
     expect(INN_SIGNS.filter((s) => s.joinery).map((s) => s.text)).toEqual(['FLOATING BRIDGE INN', 'THE DOLPHIN', 'STEAM PACKET INN']);
+    // Every inn of the old town with a name board has a front of its own but the George & Dragon, whose is in george.ts; and the wall's own
+    // rule draws no house door on any of the eight (ownWalls.ts KIT_DOOR).
+    expect(INN_SIGNS.filter((s) => s.pub).length).toBe(INN_BOARDS.length - 1);
+    for (const i of INN_BOARDS) expect(KIT_DOOR[f.buildings.find((x) => inRing(x.r, i.at))!.k!], i.text).toBe(i.face);
     // The bar by the slip is painted as the inn it belongs to, and its line moves no height (so no bake).
     const bar = LISTED_HOUSES.find((h) => h.k === 3174)!;
     expect(bar).toBeDefined();

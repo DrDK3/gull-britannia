@@ -1,9 +1,12 @@
 import * as THREE from 'three';
 import { KIT_FACE, facingDir, type Extra, type Kit } from '../landmarks';
+import { DRESS } from '../landmarks67/surfaces';
 import { Bits } from '../landmarks67/close'; // Gull Britannia: (bays)
 import { Front } from '../landmarks67/front';
 import { arc, cresting, sheet } from '../landmarks67/trim'; // Gull Britannia: (bays)
 import { BAY, baysFor } from './bays'; // Gull Britannia: (kingswear7)
+import { STOREY, profileAt } from './streetFit'; // Gull Britannia: (walls12)
+import { RAISE_STEP, raiseFor } from './wallPlan'; // Gull Britannia: (walls12)
 import { GARDEN_BRICK } from '../kingswearShore';
 import { eastWarehouse, farmPorch, garageDetails, hallDetails, potteryStores, sailLoftBoarding, schoolDetails, storeDetails, westWarehouseBoarding } from '../layout67/was67Kit'; // Gull Britannia: (was67)
 import { embankmentStore, paintWorks, paintWorksNorth, worksShed } from '../layout67/works67Kit'; // Gull Britannia: (roofs12)
@@ -33,6 +36,8 @@ export interface ListedLevels {
   top: number;
   wall: number;
   roof: number;
+  /** Gull Britannia: (walls12) the ground a wall of it believes: from 0 at the wall's start to 1 at its end, and m ODN (streetFit.ts faceProfile). */
+  ground?: (a: readonly [number, number], b: readonly [number, number]) => readonly (readonly [number, number])[];
 }
 
 type Ring = [number, number][];
@@ -306,6 +311,9 @@ function shutters(ring: Ring, deg: Face, h: ListedLevels, hex: number): Extra {
 /**
  * Gull Britannia: (kingswear7) flat arches of brick over every window of the wall facing `deg`, on its own bays; with
  * `jambs`, brick down both sides too. Drawing only.
+ * (walls12, H-17) Over a window the wall draws and nowhere else: the wall's shader leaves out a window whose sill the ground
+ * has reached (facade.ts, `okHere`), and lifts the ground floor's sills where that saves them (wallPlan.ts raiseFor), so the
+ * heads ask the same ground. Laid at every bay of every storey they stood over nothing up the Almshouses' west wall.
  */
 function brickHeads(ring: Ring, deg: Face, h: ListedLevels, hex: number, jambs = false): Extra {
   const [a, b] = wallOf(ring, deg);
@@ -316,13 +324,18 @@ function brickHeads(ring: Ring, deg: Face, h: ListedLevels, hex: number, jambs =
       const { n, w } = baysFor(F.length);
       const floors = Math.max(1, Math.round((h.eaves - h.datum) / h.storey));
       const half = BAY * 0.2 + 0.04;
+      const prof = h.ground?.(a, b);
+      const under = (u: number) => (prof ? profileAt(prof, u / F.length) : -Infinity);
+      const raise = prof ? (raiseFor(F.length, (u) => ((under(u) - h.datum) * STOREY) / h.storey) * RAISE_STEP * h.storey) / STOREY : 0;
+      const lift = (st: number) => (st === 0 ? raise : 0);
       for (let st = 0; st < floors; st++) {
         const y0 = h.datum + h.storey * (st + 0.17);
         const y1 = h.datum + h.storey * (st + (st === floors - 1 && st > 0 ? 0.72 : 0.85));
         for (let k = 0; k < n; k++) {
           const u = (k + 0.5) * w;
+          if (Math.max(under(u - half), under(u + half)) + (0.4 * h.storey) / STOREY > y0 + lift(st)) continue;
           F.box(kit.thin, u, y1, 0.02, half * 2 + 0.3, 0.26, 0.05, hex);
-          if (jambs) for (const s of [-1, 1]) F.box(kit.thin, u + s * (half + 0.07), y0, 0.02, 0.16, y1 - y0, 0.05, hex);
+          if (jambs) for (const s of [-1, 1]) F.box(kit.thin, u + s * (half + 0.07), y0 + lift(st), 0.02, 0.16, y1 - y0 - lift(st), 0.05, hex);
         }
       }
     },
@@ -2350,7 +2363,7 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     name: 'No. 35 Newcomen Road',
     entry: '1197504',
     front: { finish: FINISH.stucco, wall: WHITE, flags: FLAG.sixPane },
-    side: { finish: FINISH.slate },
+    side: { finish: FINISH.slateAbove },
     storeys: 3,
     eaves: 20.5,
     top: 24.2,
@@ -2869,7 +2882,7 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     name: 'No. 34 Clarence Hill',
     entry: '1197548',
     front: { finish: FINISH.stucco, wall: WHITE, flags: FLAG.quoins | FLAG.sixPane },
-    side: { finish: FINISH.slate },
+    side: { finish: FINISH.slateAbove },
     storeys: 3,
     datum: 25.0,
     eaves: 32.5,
@@ -3788,6 +3801,26 @@ function frontGarden(ring: Ring, deg: Face, h: ListedLevels, gates: readonly num
         return kit.ground?.(e, n) ?? top + ((road - top) * v) / depth;
       };
       // A side wall, in pieces of about a metre down the bank: its top 0.6 m over the ground, its foot 0.9 m under it.
+      // Gull Britannia: (finish12, H-16) the walls between the plots roughcast, as the houses are, and the one along the road in the
+      // local rubble, as Kingswear's other roadside walls (both guessed: no picture of 1967), under a coping of cast concrete a finger
+      // proud of the wall: what is underground or shut between two pieces is not drawn, which pays for the coping.
+      const COPING = 0xb4afa3;
+      const length = (at: THREE.Matrix4, w: number, d: number, y0: number, y1: number, stuff: number) => {
+        const faces = (ww: number, dd: number, a: number, b: number, lid: boolean) => {
+          const [x, z] = [ww / 2, dd / 2];
+          const q = [[-x, a, z, x, a, z, x, b, z, -x, b, z], [x, a, -z, -x, a, -z, -x, b, -z, x, b, -z], [x, a, z, x, a, -z, x, b, -z, x, b, z], [-x, a, -z, -x, a, z, -x, b, z, -x, b, -z]];
+          if (lid) q.push([-x, b, z, x, b, z, x, b, -z, -x, b, -z]);
+          const g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.Float32BufferAttribute(q.flatMap((c) => [0, 1, 2, 0, 2, 3].flatMap((i) => c.slice(i * 3, i * 3 + 3))), 3));
+          return g;
+        };
+        const was = K.surface;
+        K.surface = stuff;
+        K.add(faces(w, d, y0, y1 - 0.09, false), at, wall);
+        K.surface = DRESS.stone;
+        K.add(faces(w + 0.02, d + 0.07, y1 - 0.09, y1, true), at, COPING);
+        K.surface = was;
+      };
       const pieces = Math.max(2, Math.round(depth / 1.0));
       const side = (u: number) => {
         for (let k = 0; k < pieces; k++) {
@@ -3796,7 +3829,7 @@ function frontGarden(ring: Ring, deg: Face, h: ListedLevels, gates: readonly num
           const y0 = bank(u, v0);
           const y1 = bank(u, v1);
           const run = Math.hypot(v1 - v0, y1 - y0);
-          K.add(new THREE.BoxGeometry(0.22, 1.5, run + 0.06).translate(0, -0.15, run / 2), F.m(u, y0, v0, new THREE.Euler(Math.atan2(y0 - y1, v1 - v0), 0, 0)), wall);
+          length(F.m(u, y0, v0, new THREE.Euler(Math.atan2(y0 - y1, v1 - v0), 0, 0)).multiply(new THREE.Matrix4().makeTranslation(0, 0, run / 2)).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2)), run + 0.04, 0.22, -0.9, 0.6, DRESS.render);
         }
       };
       for (const w of walls) side(Math.min(F.length - 0.12, Math.max(0.12, F.length * w)));
@@ -3809,7 +3842,7 @@ function frontGarden(ring: Ring, deg: Face, h: ListedLevels, gates: readonly num
         for (let q = 0; q < n; q++) {
           const u0 = from + ((to - from) * q) / n;
           const u1 = from + ((to - from) * (q + 1)) / n;
-          F.box(K, (u0 + u1) / 2, bank((u0 + u1) / 2, depth - 0.15) - 0.8, depth - 0.15, u1 - u0, 1.7, 0.24, wall);
+          length(F.m((u0 + u1) / 2, bank((u0 + u1) / 2, depth - 0.15), depth - 0.15), u1 - u0 - 0.02, 0.24, -0.8, 0.9, KIT_FACE.rubble);
         }
       }
       // The steps: a tread every 0.4 m from the gate up the bank to the porch's foot (1.75 m out), each on the ground

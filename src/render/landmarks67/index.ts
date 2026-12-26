@@ -3,12 +3,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'; // 
 import { Kit, PETROX_TOWER, facingDir, landmarkFor, longAxisDeg } from '../landmarks';
 import type { RailwayFeatures } from '../../sim/env/railway';
 import { buildBandstand } from './bandstand';
-import { BUTTERWALK, buildButterwalk } from './butterwalk';
+import { BUTTERWALK, buildButterwalk, walkLamps } from './butterwalk';
 import { Front, ccw } from './front';
 import { buildBookingOffice, buildKingswearRailway, kingswearPlatform } from './kingswear';
 import { platformLevel } from '../railway'; // Gull Britannia (station67)
 import { buildDartmouthCastle, type CastleStats } from './castle'; // Gull Britannia: (landmarks3)
-import { MARKET, MARKET_MODELLED, buildMarket, drawStalls } from './market';
+import { MARKET, MARKET_MODELLED, buildMarket, drawStalls, gateLamp } from './market';
 import { MARKET_PLAN, marketAt } from '../../gull/game/market'; // Gull Britannia: (things) where the stalls stand // Gull Britannia: (landmarks3)
 import { BOATHOUSE, buildBoathouse } from './boathouse'; // Gull Britannia: (waterside, O-41)
 import { WARFLEET_KILN, WARFLEET_MODELLED, buildWarfleetKiln } from './warfleet'; // Gull Britannia: (landmarks4)
@@ -309,13 +309,13 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
   }
   const innBoards = buildInnBoards(kit, input.buildings, INN_BOARDS, signs, { storeys: input.storeys, ground: input.ground });
   // Gull Britannia: (market, O-66) the George & Dragon's hanging sign and the garrison's notice by its door.
-  if (buildGeorge(kit, input.buildings, signs, input.ground, innBoards.find((x) => x.text === GEORGE.text)?.h)) modelled.push('george & dragon');
+  if (buildGeorge(kit, input.buildings, signs, input.ground, innBoards.find((x) => x.text === GEORGE.text)?.h, (b) => input.storeys?.(b as Landmarks67Input['buildings'][number]))) modelled.push('george & dragon');
   if (input.railway) {
     const k = buildKingswearRailway(kit, input.railway, input.ground, signs, input.train ?? true, input.street, input.buildings.map((b) => b.r));
     if (k.train) group.add(k.train);
     modelled.push('kingswear-railway');
     // handoff: (kingswear3) Gull Britannia: the platform lamps lit at dusk (stationLights below; DartScene.setDaylight).
-    lights = stationLights();
+    lights = stationLights([...(modelled.includes('butterwalk') ? walkLamps() : []), ...(modelled.includes('pannier-market') ? [gateLamp(input.ground)] : [])]); // (finish12)
     if (lights) group.add(lights.group);
   }
   // Gull Britannia (kingswear): Kingswear's two inns by their names on plain boards (no brewery's mark): the Ship Inn on
@@ -341,11 +341,11 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
   }
   // Gull Britannia: (the lead, O-69) every inn's painted sign on its bracket, a lamp and a blackboard; the Dolphin's
   // painted-out board and the landlord's notice (./inns.ts). Drawing only.
-  const innSigns = buildInnSigns(kit, input.buildings, signs, input.ground, (text) => (innBoards.find((x) => x.text === text) ?? boards.find((x) => x.text === text))?.h, (b) => input.storeys?.(b)?.eaves, (b, inn) => {
+  const innSigns = buildInnSigns(kit, input.buildings, signs, input.ground, (text) => (innBoards.find((x) => x.text === text) ?? boards.find((x) => x.text === text))?.h, (b) => input.storeys?.(b)?.eaves, (b, inn) => { // (and, last, the storey lines: walls12)
     const own = innHouse(b, inn.at[0], inn.at[1], inn.face);
     // (Before a house of a row the pavement is what is underfoot: the street's surface where it is over the ground.)
     return own && { front: own.front, eaves: own.h.lines.eaves, lines: own.h.lines, ground: (e: number, n: number) => Math.max(input.ground(e, n), input.street?.(e, n) ?? -Infinity) };
-  });
+  }, (b) => input.storeys?.(b));
 
   // ---- Lettering on buildings drawn elsewhere.
   // Gull Britannia: (hall) Kingswear Hall's name, its lower hall's and the bills on its board (drawn by the town's builder).
@@ -506,12 +506,15 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
   return { group, stats, setNight: lights?.setNight };
 }
 
+/** Gull Britannia: (finish12) a lantern lit at night, the ground its pool lies on, and a wall behind it that it lights. */
+type NightLamp = { e: number; n: number; y: number; ground: number; back?: { e: number; n: number; turn: number } };
+
 /**
  * Gull Britannia (kingswear3): Kingswear's platform lamps lit at dusk (the station worked the evening's trains): a glow
  * over each lantern's glass and a pool of light on the platform under it, added over the scene. Drawing only
  * (`landmark-fine`: the bake leaves it out); one draw, and none by day.
  */
-function stationLights(): { group: THREE.Group; setNight: (x: number) => void } | undefined {
+function stationLights(more: readonly NightLamp[] = []): { group: THREE.Group; setNight: (x: number) => void } | undefined {
   if (!LAMP_GLASS.length) return undefined;
   const parts: THREE.BufferGeometry[] = [];
   // Each vertex's light: `k` at the middle, falling to nothing at `r` m out (a pool with no hard edge).
@@ -530,6 +533,13 @@ function stationLights(): { group: THREE.Group; setNight: (x: number) => void } 
     const pool = tint(new THREE.CircleGeometry(4, 18).rotateX(-Math.PI / 2), 0.3, 4);
     parts.push(pool.translate(l.e, l.ground + 0.04, -l.n));
     parts.push(tint(new THREE.BoxGeometry(0.38, 0.54, 0.38), 1).rotateY(Math.PI / 4).translate(l.e, l.y + 0.25, -l.n));
+  }
+  // Gull Britannia: (finish12) the Butterwalk's and the market gate's, in the same draw: a smaller lantern, its pool and
+  // the glow on the wall behind it.
+  for (const l of more) {
+    parts.push(tint(new THREE.CircleGeometry(3.4, 12).rotateX(-Math.PI / 2), 0.15, 3.4).translate(l.e, l.ground + 0.04, -l.n));
+    parts.push(tint(new THREE.BoxGeometry(0.2, 0.3, 0.2), 0.9).translate(l.e, l.y + 0.2, -l.n));
+    if (l.back) parts.push(tint(new THREE.CircleGeometry(2.6, 12).rotateX(-Math.PI / 2), 0.08, 2.6).rotateX(Math.PI / 2).rotateY(l.back.turn).translate(l.back.e, l.y + 0.1, -l.back.n));
   }
   const group = new THREE.Group();
   group.name = 'station-lights';
