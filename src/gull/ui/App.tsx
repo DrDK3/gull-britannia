@@ -165,6 +165,8 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
     if (v === 'menu') setBack(view);
     setViewNow(v);
   };
+  // (orders) Form 7G is opened from its own button, or from the orders' paper: the focus goes back to the one used.
+  const [byPaper, setByPaper] = useState(false);
   const backTo = (v: View) => (back === v ? true : undefined);
   const done = st.saved.done;
   // (archive, D121) A file that is found, not issued (File 8), is open from the find on, and not listed before it,
@@ -245,7 +247,7 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
       <h1>Gull Britannia</h1>
       <p className="gb-tag">Dartmouth, Devon, 1967. The town is under occupation. The gulls are not.</p>
       {/* (orders, O-117) Today's three, beside the folder (gull.css), and before the files for the Tab key only where they are read first. */}
-      {view === 'menu' && <OrdersPaper game={game} st={st} onRecord={() => setView('personnel')} />}
+      {view === 'menu' && <OrdersPaper game={game} st={st} onRecord={() => { setByPaper(true); setView('personnel'); }} back={byPaper ? backTo('personnel') : undefined} />}
       {view === 'menu' && (
         // One column on the left of the screen, the town and a gull on the rest (gull.css, game.ts titleCamera).
         <div className="gb-menu-cols">
@@ -282,7 +284,7 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
             <button onClick={() => setView('weather')} data-autofocus={backTo('weather')}>
               <b>Free flight</b> <span className="gb-fine">— the harbour in the weather you choose, and a survey of the town for those who want one</span>
             </button>
-            <button className="gb-half-short" onClick={() => setView('personnel')} data-autofocus={backTo('personnel')}>
+            <button className="gb-half-short" onClick={() => { setByPaper(false); setView('personnel'); }} data-autofocus={byPaper ? undefined : backTo('personnel')}>
               <b>Form 7G</b> <span className="gb-fine">— the operative’s personnel file and service record</span>
             </button>
             <button className="gb-half-short" onClick={() => setView('logbook')} data-logbook data-autofocus={backTo('logbook')}>

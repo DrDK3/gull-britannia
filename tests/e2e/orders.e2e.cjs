@@ -105,6 +105,8 @@ const DAY = 20813;
     g.mission.jets.cue = () => undefined;
     w.step(0);
     g.stepOrders(0);
+    // (It stays five seconds on the frame's clock, and a frame here may take two: held up for the measuring.)
+    g.orderLeft = 1e6;
     g.publishHud(g.mission);
     return o.key;
   });
@@ -120,6 +122,7 @@ const DAY = 20813;
     });
     check(`c. ${w}×${h}: it is stamped where it was done, on a solid slip that meets no other box`, m.on && m.meets.length === 0 && /Carried out/.test(m.text) && /^rgb\(/.test(m.bg), JSON.stringify(m));
   }
+  await page.evaluate(() => (window.__gull.game.orderLeft = 1e6));
   const said = await page.evaluate(() => document.querySelector('[data-order-said]')?.textContent ?? '');
   check('c. it is said for a screen reader, with what it paid', /Order of the day carried out: .*d\./.test(said) || /Order of the day carried out: .*s\./.test(said), said);
   const kept = await page.evaluate((day) => JSON.parse(localStorage.getItem('gull-britannia.orders.v1') ?? '{}').days?.[day], DAY);
