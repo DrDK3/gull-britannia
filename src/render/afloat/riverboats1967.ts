@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Kit, VMAT, hull, lifebuoy, navLights, place, type Hull } from '../vessels';
-import { addPerson, deckHalfOver, ensign } from '../traffic';
+import { deckHalfOver, ensign } from '../traffic';
 import { bakedPerson } from '../crew';
 import { K67 } from './ferries1967';
 import { bitts, coil, deckLight, fairlead, horn, ladder, sidelightScreen } from './deckGear';
@@ -93,6 +93,12 @@ const benches = (p: Plan): number[] => {
 /** Who sits where: the third of the seats that are taken, by her seed. */
 const seated = (p: Plan, seed: number): { x: number; z: number; seed: number }[] =>
   benches(p).flatMap((z, k) => [0, 1, 2].filter((i) => (seed + k * 3 + i) % 3 === 0).map((i) => ({ x: -p.aw + 0.9 + i * ((2 * p.aw - 1.8) / 2), z, seed: seed + k * 7 + i })));
+
+/** (crew) Where her passengers sit, for src/gull/game/crew.ts, whose figures are drawn where these stood (tests/gull/crew.test.ts). */
+export function rdsSeats(length: number, beam: number, seed: number): { seats: { x: number; y: number; z: number }[]; wheel: { y: number; z: number } } {
+  const p = plan(rdsHull(new Kit(), length, beam), length, beam);
+  return { seats: seated(p, seed).map((q) => ({ x: q.x, y: p.ay, z: q.z })), wheel: { y: p.wy + 0.03, z: p.wz + (p.big ? 0.62 : 0.55) } };
+}
 
 const tyres = (p: Plan): number[] => {
   const out: number[] = [];
@@ -198,7 +204,7 @@ function saloon(kit: Kit, h: Hull, p: Plan): void {
 }
 
 /** The teak wheelhouse on the flying bridge: panelled, glazed all round, its front painted white; one can see in. */
-function wheelhouse(kit: Kit, p: Plan, manned: boolean, seed: number): void {
+function wheelhouse(kit: Kit, p: Plan): void {
   const { wy, wz, hl, hw, big } = p;
   const [z0, z1, y1] = [wz - hl, wz + hl, wy + 1.7];
   const inside = { inside: 0xb98a52, frame: shade(PANEL, 1.15), deep: 0.06 };
@@ -230,7 +236,6 @@ function wheelhouse(kit: Kit, p: Plan, manned: boolean, seed: number): void {
     kit.add(new THREE.CylinderGeometry(0.125, 0.125, 0.012, 12).rotateX(-Math.PI / 2), VMAT.glass, 0xaebcc2, place(-0.5, y1 + 0.4, wz - hl * 0.55 - 0.115));
     kit.box(0.05, 0.05, 0.26, P, IRON, 0, wy + 1.62, z0 - 0.12);
     kit.add(new THREE.CylinderGeometry(0.05, 0.13, 0.19, 10), VMAT.gloss, 0xc9a24a, place(0, wy + 1.5, z0 - 0.2));
-    if (manned) addPerson(kit, 0, wy + 0.03, wz + (big ? 0.62 : 0.55), 0, seed + 90);
   });
 }
 
@@ -351,10 +356,13 @@ export function rds1967(length: number, beam: number, seed: number, people = tru
       faces(kit, run.map((i) => [hi[i]!, hi[i + 1]!, back[i + 1]!, back[i]!]), 0x34342f, true);
     }
     saloon(kit, h, p);
-    wheelhouse(kit, p, people, seed);
+    wheelhouse(kit, p);
     awning(kit, h, p);
     for (const z of benches(p)) bench(kit, p, deck, z, 2 * aw - 0.8);
-    if (people) for (const q of seated(p, seed)) core(kit, q.x, ay, q.z, q.seed);
+    // (crew) Her people are the game's now, alive (src/gull/game/crew.ts); what the gull meets of them stays as it was measured.
+    if (people) kit.solid(() => {
+      for (const q of seated(p, seed)) core(kit, q.x, ay, q.z, q.seed);
+    });
     // The mast on the wheelhouse.
     drum(kit, 0.055, 0.035, mastTop - wy - 1.75, 6, K67.varnish, 0, (mastTop + wy + 1.75) / 2, wz + 0.3);
     // The two tall cowls abaft the saloon: white, red within.
@@ -364,7 +372,6 @@ export function rds1967(length: number, beam: number, seed: number, people = tru
     for (const s of [-1, 1]) for (const z of tyres(p)) kit.add(new THREE.TorusGeometry(0.3, 0.1, 3, 8), VMAT.rubber, undefined, place(s * (halfAt(h, h.sheer(z) - 0.6, z) + 0.12), h.sheer(z) - 0.6, z, Math.PI / 2));
   }
   kit.drawing(() => {
-    if (people) for (const q of seated(p, seed)) addPerson(kit, q.x, ay, q.z, 0, q.seed, true);
     const vz = fz + fl / 2 + 0.9;
     for (const s of [-1, 1]) {
       ventilator(kit, s * 0.9, deck(vz) - 0.02, vz, 2.0, 0.15, K67.white, Math.PI);

@@ -521,11 +521,12 @@ function ferryBoards(at: Atlas): { m: Mesher; far: number } {
   return { m, far };
 }
 
-function buildFerry(g: THREE.Group): void {
+/** handoff: (crew) `crewed`: the game has her man at the controls (src/gull/game/crew.ts); File 5's ferry keeps the one drawn in her. */
+function buildFerry(g: THREE.Group, crewed = false): void {
   const T = MAT();
   const at = atlas();
   const lit = new Mesher();
-  g.add(floatingBridge1967(ferryOutline(lit).build()));
+  g.add(floatingBridge1967(ferryOutline(lit).build(), !crewed));
   // Drawn at every distance and never measured (nearDetail.ts): the outline has the boards as they were.
   const lettered = ferryBoards(at);
   const boards = meshOf(lettered.m.build(), T.paint, 'boards', false);
@@ -897,7 +898,7 @@ function buildM5PropWhole(p: Prop): THREE.Group {
   const g = new THREE.Group();
   switch (p.kind) {
     case 'floating_bridge':
-      buildFerry(g);
+      buildFerry(g, p.data?.['crewed'] === true);
       break;
     case 'kulik_net':
       buildNet(g);

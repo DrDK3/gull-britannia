@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CAR_TRIM, carParts, type CarType } from './carShape';
 import { ACT, childScale, dissolveBesideCamera, dressAs, dressPerson, GARRISON, optionOf, PeopleDraw, peopleIdle, peopleTime, statureScale, type DrawnPerson } from './people';
 import { G, GAIT_FLOATS, gaitInto, strideFor } from './gait';
-import { carryInto, IDLE_FLOATS, idleExtra, idleInto, idlePose, type IdleKind, type IdleWho } from './idle';
+import { carryInto, IDLE_FLOATS, idleExtra, idleInto, idlePose, type Carry, type IdleKind, type IdleWho } from './idle';
 import { createRng } from '../sim/math/rng';
 // Gull Britannia: the street of 1967 (src/render/period/).
 import { Fleet } from './period/fleet';
@@ -28,7 +28,7 @@ import { BAND, BAND_GROUP, BAND_LOOK, BANDSMEN, bandsmanAt } from './period/band
 import { BAND_STILL, bandGait, bandPose, type BandMoment } from './period/bandPlay'; // Gull Britannia: (the lead, O-82)
 import { DogTails } from './period/streetDog'; // Gull Britannia: (fauna)
 import { BandProps } from './period/bandProps'; // Gull Britannia: (the lead, O-82)
-import { HELD, HeldProps } from './period/heldProps'; // Gull Britannia: (the lead, O-79's last part)
+import { HELD, HeldProps, type HeldPlan } from './period/heldProps'; // Gull Britannia: (the lead, O-79's last part)
 import { ADDITION_FOLK, ADDITION_GROUP, additionFolkAt } from '../gull/game/additions67'; // Gull Britannia: (enrich, O-98)
 import { COLLEGE_GUARD, COLLEGE_GUARD_GROUP } from './period/collegeGuard'; // Gull Britannia: (ramparts, O-72)
 import { inEstate } from './green/grounds'; // Gull Britannia: (ramparts, O-72)
@@ -425,6 +425,31 @@ export const ROAD_GHOSTS: readonly (readonly (readonly [number, number])[])[] = 
 ];
 
 /** Moving and parked vehicles, street furniture and people. Seeded, so a screenshot is the same each time. */
+/** Gull Britannia: (crew) the most who are ever drawn aboard the river's vessels at once (tests/gull/crew.test.ts). */
+export const ABOARD_MAX = 120;
+
+/** Gull Britannia: (crew) what the street gives whoever draws those aboard (`StreetLife.aboardFrom`): the frame it is, and where to put them. */
+export interface AboardFrame {
+  time: number;
+  dt: number;
+  eye: THREE.Vector3;
+  /** How far before the camera a point `d` from the eye is, less what its angle allows: behind it, less than nought. */
+  before: (dx: number, dy: number, dz: number) => number;
+  calm: boolean;
+  waterLevel: number;
+  /** The near form's reach (m). */
+  near: number;
+  /** One person, their feet at (x, y ODN, z = −north), facing compass `yaw`, `d2` from the eye. */
+  person: (p: DrawnPerson, x: number, y: number, z: number, yaw: number, d2: number) => void;
+  /** Thing `i` of `Aboard.things` with whoever has it, or not drawn. */
+  thing: (i: number, x: number, y: number, z: number, yaw: number, carry?: Carry) => void;
+  hide: (i: number) => void;
+}
+export interface Aboard {
+  things: readonly HeldPlan[];
+  draw(f: AboardFrame): void;
+}
+
 /** Gull Britannia: (the lead, O-59) the room each of a permit check's people is given by the street (m). */
 const PERMIT_ROOM_M = 0.3;
 
@@ -1276,7 +1301,8 @@ export class StreetLife {
     // 'crowd-things' below): a new name for anything that moves or is cleared must be added there.
     // Gull Britannia (agent figures2): within 7 m of the camera, on both presets, the close form (rounder heads, shoulders,
     // arms and hems: fresh-eyes review S-5); only a few dozen are ever that near, even beside File 2's crowd.
-    this.people = new PeopleDraw(this.walkers.length + this.still.length, low ? 35 : 60, low ? 350 : 600, 'townspeople', CLOSE_RANGE, 96);
+    // (crew) ... and room for those aboard the river's vessels (`aboardFrom`), who are drawn with them.
+    this.people = new PeopleDraw(this.walkers.length + this.still.length + ABOARD_MAX, low ? 35 : 60, low ? 350 : 600, 'townspeople', CLOSE_RANGE, 96);
     this.fixed.add(...this.people.meshes);
   }
 
@@ -1398,8 +1424,11 @@ export class StreetLife {
       inHand.push(p);
       taken.add(p);
     }
-    if (inHand.length) {
-      this.heldProps = new HeldProps(inHand, this.propsMaterial, this.o.detail === 'low');
+    // Gull Britannia: (crew) what those aboard the river's vessels wear and hold is in the same mesh, after the street's.
+    this.heldAboard = inHand.length;
+    const aboard = this.aboard?.things ?? [];
+    if (inHand.length || aboard.length) {
+      this.heldProps = new HeldProps([...inHand, ...aboard], this.propsMaterial, this.o.detail === 'low');
       this.propsGroup.add(this.heldProps.mesh);
     }
     const geo = crowdPropsGeometry(this.crowdProps.filter((p) => !clearedGroups.has(p.group) && !ofBand(p.group) && !taken.has(p)), this.o.detail === 'low', (p) => holder.has(at(p.group, p.e, p.n)));
@@ -1560,6 +1589,26 @@ export class StreetLife {
    */
   peopleFrom(pose?: (k: number) => PersonDrawn | undefined): void {
     this.peopled = pose;
+  }
+
+  /**
+   * Gull Britannia: (crew) those aboard the river's vessels (src/gull/view/crewView.ts), drawn last each frame with the
+   * street's own figures: no mesh and no draw call of their own. What they wear and hold goes in the crowd's held things.
+   */
+  aboardFrom(aboard: Aboard | undefined): void {
+    this.aboard = aboard;
+    this.buildProps();
+  }
+  private aboard: Aboard | undefined;
+  private heldAboard = 0;
+  private drawAboard(time: number, dt: number, eye: THREE.Vector3, before: (dx: number, dy: number, dz: number) => number, calm: boolean): void {
+    const [held, from] = [this.heldProps, this.heldAboard];
+    this.aboard?.draw({
+      time, dt, eye, before, calm, waterLevel: this.waterLevel, near: this.people.nearRange,
+      person: (p, x, y, z, yaw, d2) => this.people.push(p, x, y, z, yaw, d2),
+      thing: (i, x, y, z, yaw, carry) => held?.place(from + i, x, y, z, yaw, true, carry),
+      hide: (i) => held?.hide(from + i),
+    });
   }
 
   /**
@@ -1867,6 +1916,7 @@ export class StreetLife {
         }
         this.people.push(look, p.e, p.h, -p.n, p.facing, d2);
       }
+      this.drawAboard(time, dtGait, cam, before, calm);
       held?.flush();
       this.people.end();
       peopleTime.value = time;
@@ -1928,6 +1978,7 @@ export class StreetLife {
       // People on a floating pontoon ride with the tide: their deck is above the water, the group's frame is ODN.
       this.people.push(x.person, x.e, x.floating ? x.y + this.waterLevel : x.y, -x.n, x.facing, d2);
     });
+    this.drawAboard(time, dtGait, cam, before, calm);
     this.heldProps?.flush();
     this.people.end();
     peopleTime.value = time;

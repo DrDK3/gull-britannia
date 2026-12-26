@@ -71,6 +71,8 @@ import { SamPractice } from '../game/samPractice'; // (the lead, O-74) the batte
 import { SamView } from '../view/samView'; // (the lead, O-74)
 import { STEAMER_LYING, SteamerRun } from '../game/steamer'; // (the lead, O-38)
 import { SteamerView } from '../view/steamerView'; // (the lead, O-38)
+import { CrewView } from '../view/crewView'; // (crew)
+import { EVENING_UTC_H } from '../game/crew'; // (crew)
 import { Trains } from '../game/trains'; // handoff: (trains)
 import { trainsInput } from '../view/trainPlan'; // handoff: (trains)
 import { TrainsView } from '../view/trainsView'; // handoff: (trains)
@@ -1105,6 +1107,24 @@ export class GullGame {
       this.view.game.add(this.samView.group);
     }
     const street = dart.streetLife;
+    // (crew) Those who work the river's vessels and those carried in them (src/gull/game/crew.ts), drawn with the street's
+    // own people wherever each vessel is drawn, by the mission's clock.
+    if (world && street) {
+      const [river, steamer] = [world.movers.driver<RiverMovers>('river'), world.movers.driver<SteamerRun>('steamer')];
+      const gullAt = new THREE.Vector3();
+      street.aboardFrom(new CrewView({
+        river, steamer,
+        vessel: (id) => dart.drawnVessel(id),
+        duke: () => this.steamerView?.drawn(),
+        alpha: () => this.drawAlpha,
+        clock: () => (this.mission ? this.mission.elapsed : world.movers.t) - (1 - this.drawAlpha) / 60,
+        evening: () => new Date(this.startEpoch).getUTCHours() >= EVENING_UTC_H,
+        gull: () => {
+          const g = this.mission?.gull;
+          return g && this.view ? this.view.toScene(g.pos.e, g.pos.n, g.pos.h, gullAt) : undefined;
+        },
+      }));
+    }
     // handoff: (trains) The Kingswear branch's trains (src/gull/game/trains.ts), the same on both presets.
     const traffic = street?.trafficPlan();
     const tin = world && features?.railway ? trainsInput(features.railway, (e, n) => dart.groundAt(e, n), moverShapes.stock, traffic?.segs, traffic?.widths) : undefined;

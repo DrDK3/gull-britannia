@@ -66,6 +66,26 @@ function gilbertOutline(kit: Kit, length: number, beam: number, seed: number): P
   return { h, sy, z0: sz - sl / 2, z1: sz + sl / 2, wz, fz, az, al, ax: deckHalfOver(h, az - al / 2, az + al / 2) - 0.3 };
 }
 
+/** Who is in her cockpit and her bow well, by her outline's plan. */
+function aboard(p: ReturnType<typeof gilbertOutline>, L: number, seed: number) {
+  const { az, al, ax } = p;
+  return {
+    sitters: [-1, 1].flatMap((s) => [0, 1].map((i) => ({ x: s * ax - s * 0.05, z: az - al / 2 + ((i + 0.5) * al) / 2, yaw: (s * Math.PI) / 2, seed: seed + 10 + s + i * 3 }))),
+    standers: [0, 1, 2].map((i) => ({ x: (i - 1) * 0.7, z: -L * 0.36 + (i % 2) * 0.5, seed: seed + 30 + i })),
+  };
+}
+
+/** (crew) The same for src/gull/game/crew.ts, whose figures are drawn where these are met (tests/gull/crew.test.ts), and her helmsman's place. */
+export function gilbertPlaces(length: number, beam: number): { seats: { x: number; y: number; z: number }[]; stands: { x: number; y: number; z: number }[]; wheel: { y: number; z: number } } {
+  const p = gilbertOutline(new Kit(), length, beam, 0);
+  const { sitters, standers } = aboard(p, length, 0);
+  return {
+    seats: sitters.map((q) => ({ x: q.x, y: p.h.deck(p.az), z: q.z })),
+    stands: standers.map((q) => ({ x: q.x, y: p.h.deck(-length * 0.38), z: q.z })),
+    wheel: { y: p.sy + 1.84 - 0.42, z: p.wz + 0.42 },
+  };
+}
+
 /**
  * Adrian Gilbert or Humphrey Gilbert (1957, Blackmore of Bideford; 17.6 m by 4.1 m, 128 passengers): a long, low
  * wooden launch, black, an open well at the bow, a low saloon over two-thirds of her length with square windows,
@@ -83,8 +103,7 @@ export function gilbert1967(length: number, beam: number, seed: number): THREE.G
   const { h: was, sy, z0, z1, wz, fz, az, al, ax } = p;
   const deck = (z: number) => was.deck(z);
   const roof = sy + 1.84;
-  const sitters = [-1, 1].flatMap((s) => [0, 1].map((i) => ({ x: s * ax - s * 0.05, z: az - al / 2 + ((i + 0.5) * al) / 2, yaw: (s * Math.PI) / 2, seed: seed + 10 + s + i * 3 })));
-  const standers = [0, 1, 2].map((i) => ({ x: (i - 1) * 0.7, z: -L * 0.36 + (i % 2) * 0.5, seed: seed + 30 + i }));
+  const { sitters, standers } = aboard(p, L, seed);
   let h!: Hull;
   // (ships2) What is drawn of her is what is solid: no tier, so measured and drawn at every distance.
   {
@@ -139,14 +158,14 @@ export function gilbert1967(length: number, beam: number, seed: number): THREE.G
       kit.box(0.4, 0.42, al - 0.1, P, 0xe6e3d8, s * ax, deck(az) + 0.19, az);
       kit.box(0.46, 0.03, al, P, shade(TEAK, 0.8), s * ax, deck(az) + 0.43, az);
     }
-    for (const q of sitters) core(kit, q.x, deck(az), q.z, q.seed, q.yaw);
-    for (const q of standers) core(kit, q.x, deck(-L * 0.38), q.z, q.seed, Math.PI, false);
+    // (crew) Her people are the game's now, alive (src/gull/game/crew.ts); what the gull meets of them stays as it was measured.
+    kit.solid(() => {
+      for (const q of sitters) core(kit, q.x, deck(az), q.z, q.seed, q.yaw);
+      for (const q of standers) core(kit, q.x, deck(-L * 0.38), q.z, q.seed, Math.PI, false);
+    });
   }
   kit.drawing(() => {
-    for (const q of sitters) addPerson(kit, q.x, deck(az), q.z, q.yaw, q.seed, true);
-    for (const q of standers) addPerson(kit, q.x, deck(-L * 0.38), q.z, Math.PI, q.seed);
     wheelhouseInside(kit, wz - 0.8, wz + 0.8, 0.95, roof - 0.02, roof + 1.22);
-    addPerson(kit, 0.32, roof - 0.42, wz + 0.42, 0, seed + 60);
     for (const s of [-1, 1]) {
       for (let k = 0; k < 4; k++) kit.box(0.09, 0.022, al, P, shade(TEAK, 0.95 + 0.08 * (k % 2)), s * (ax - 0.165 + k * 0.11), deck(az) + 0.46, az);
       for (const d of [-0.28, 0.28]) kit.box(0.012, 0.26, al * 0.42, P, 0xcfcabb, s * (ax - 0.205), deck(az) + 0.2, az + d * al * 0.86);
