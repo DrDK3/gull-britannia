@@ -17,6 +17,8 @@ for (const k of ['spittis_foot', 'spittis_perch', 'clarence_perch', 'kwhill_perc
 for (const k of ['c_hall', 'c_shoprule', 'c_church']) O[`day_${k}`] = near[k];
 // File 6's own perches at its hour: the Old Battery and St Petrox's tower, up the river to the towns.
 O.night_battery = { cam: [[540, -689.6, 22.6], [330, -150, 20]], sun: 'night' };
+// Over the Royal Castle Hotel's roof, where File 6 opens, to the ferry's pontoon.
+O.night_m6open = { cam: [[-375.2, 390.1, 24], [-255, 376, 4]], sun: 'night' };
 O.night_petrox = { cam: [[499.5, -648.2, 26], [-250, 50, 10]], sun: 'night' };
 O.day_shelf = near.c_shelf;
 O.day_market_corner = { cam: [[-472, 377, 5], [-481, 386, 2]] };
