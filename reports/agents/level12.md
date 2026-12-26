@@ -65,3 +65,45 @@ would not be square. Some 529 more outside the play area stay whole: nobody come
   at 14.9 m; 3011, 73 m. None stands under the wing's look to S-197's berth (the rows are south of it), Sgt Sorokin's sweep, the bank's flat
   to the tower, the Custom Houses or the parade. No ridge by the river is higher than it was: 3019's 27.4 m, the highest, stood before.
 
+## Load, budget and gate
+
+CI's own suites on the base (`b27e6d0`) and here (`5ad0173`). No cap raised, no new material or program.
+
+| | Base | A stack on every party wall | As built | Cap |
+| --- | --- | --- | --- | --- |
+| Smooth, vertices at the title | 7,468,439 | 7,528,085 | **7,498,859** | 7,730,000 |
+| Geometries, programs at the title | 1,573, 55 | 1,576, 55 | 1,576, 55 | 1,726, 56 |
+| Balanced, File 6's opening, triangles | 13.85 M | 13.92 to 13.93 M (**failed**) | **13.88 M** | 13.90 M |
+| Balanced, File 1's opening | 11.36 M | 11.39 to 11.41 M | 11.38 M | 11.65 M |
+| Balanced, the roofs, oblique | 8.57 M | 8.63 to 8.67 M | 8.59 M | 8.80 M |
+| Balanced, the lower ferry | 8.47 M | 8.50 to 8.51 M | 8.49 M | 8.75 M |
+| Smooth: roofs, ferry, File 1, File 6 | 3.53, 3.99, 3.98, 3.91 M | 3.55, 4.00, 3.98, 3.92 M | 3.54, 4.00, 3.98, 3.92 M | 3.65, 4.15, 4.20, 4.05 M |
+
+- **Part 1 alone, step by step on Smooth**, reckoned from the town built without a browser and not read at the title: about +97,000 with
+  its stacks at full detail, about +28,000 with them plain. Both fitted under the title's cap. It was Balanced's File 6 that did not
+  hold them, so Townstal's houses share stacks on every preset. **File 6's opening has 0.02 M left:** the next sitting must take before it adds.
+- **Load:** CI's title came up in 22.3 s before, then 15.9, 23.1 and 19.7 s here: the machines differ by more than any change. The builder's
+  own share was 243 ms before, 189 to 226 after. Not measured on this machine: other agents held the browser.
+
+## Tests
+
+On CI, the whole of `npm test` in five parts (321 files, all passed), type check, lint, build and all seventeen browser suites.
+Here, each alone, exit 0: `level12` 9, `housesSame` 1, `streets67` 8, `walls12` 6, `facadeAudit` 14, `sunken` 2, `sideWalls` 8, `wallPlan` 7,
+`hillCut` 6, `listed` 12, `blocks` 6, `sandquay67` 11, `kingswear4` 6, `kingswear5` 7, `townsfolk` 10, `streams` 4, `peopleTown` 6, `solids` 24, `tankPatrol` 11,
+`roofs12` 8, `roofs` 4, `terrace` 15, `wayAudit` 7. New: `tests/fabric/level12.test.ts` (the counts by place, houses inside their outline and under
+its number, one level a row, no ridge raised, a pair's one stack, and every outline kept whole by name). **Not run: any test on new
+grids.** After the bake the scripted flights want their usual run.
+
+Handoffs, each marked: `few` in `roofscape.ts`; `HouseBuilt.stand` in `streets67.ts`; `tests/fabric/facadeAudit.ts` (the corner between two houses of a row is
+not a window grid that starts again) and `sunkenAudit.ts` (a row counts once, as it did). The last two change how an audit counts, not its caps.
+
+## What still reads as a model
+
+- Townstal's bungalows in steps and L-shapes (k 555, 734, 1556, 1570, 1571, 1573) are still one building each: the rule cannot cut them.
+- A row has one ridge and one eaves, since it keeps the long house's: its houses differ by paint, door and stack alone.
+- 145 of the 810 houses have no door, for want of ground near their floor; 375 have one row of windows, because the data gives them one.
+- The flat blocks k 730 and k 1303, and H-6's, are still plain boxes.
+
+## For `CLAUDE.md`
+
+> - **A row on level ground is drawn as its houses, at the heights its long house had.** `levelRow` (`src/render/fabric/levelRows.ts`) gives the terrace rule `level` for every outline in play outside Kingswear: an estate's widths at Townstal (e < −1000: pairs and fours, 5 to 8.4 m a house) and a street's elsewhere (4.2 to 8 m), cut square to the long walls (`square`). 213 outlines are 810 houses. `stand` keeps the outline's base, eaves, ridge and floors: `standOf` (`src/render/dart.ts`) fits the row to its street once, and lets its one floor up by 1.5 m at most where that gives more houses a door. Kingswear's rows do not use it. An outline that must stay one building (a works, the College's, a block of flats, one house, or a row with a file's point within 25 m) is named in `KEPT_WHOLE` with why. No building is renumbered, and the people's, dressing's, traffic's and trees' plans do not know of it. A pair at Townstal has one stack (`paired`), on the wall between, because File 6's opening on Balanced has 0.02 M triangles left under its cap. Roofs and stacks are in the grids, so a change to any of it is a bake. `tests/fabric/level12.test.ts` holds it, and its counts by place are pinned.
