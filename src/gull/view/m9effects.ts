@@ -172,7 +172,8 @@ class FoamStrip {
         float foamB = texture2D(map, vMapUv.yx * 0.37 + 0.21).a;
         float foamT = foamA * 0.62 + foamB * 0.5;
         float gone = (1.0 - clamp(vColor.a, 0.0, 1.0)) * 0.55;
-        float torn = smoothstep(gone + 0.05, gone + 0.42, foamT) * 1.25;
+        float fine = texture2D(map, vMapUv * 3.3 + 0.4).a;
+        float torn = smoothstep(gone, gone + 0.62, foamT) * (0.55 + 0.6 * fine);
         vec2 foamPx = fwidth(vMapUv) * 256.0;
         diffuseColor.a *= mix(torn, foamA, smoothstep(2.0, 7.0, max(foamPx.x, foamPx.y)));
       `);
