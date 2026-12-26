@@ -544,6 +544,7 @@ export class DartScene {
         footwayAt: (e, n, le, ln) => net.footway(e, n, le, ln),
         pathLaneAt: (e, n, reach) => net.pathLane(e, n, reach), // Gull Britannia: (ends) footpath walkers on the strip as drawn
         quays: input.quays,
+        tidal: this.maskDistance ? (e, n) => this.maskDistance!(e, n) > -MASK_MARGIN_M : undefined, // Gull Britannia: (edge) nobody stands in the tide
         deckAt,
         // On a fixed jetty people walk on its deck, not on the bed under it.
         // Gull Britannia: (warfleet) `level` says which road, where one crosses over another.

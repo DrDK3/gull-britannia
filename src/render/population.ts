@@ -11,9 +11,9 @@ import { createRng } from '../sim/math/rng';
 import { Fleet } from './period/fleet';
 import { furnitureGeometry, HEADLINES, placardSheet, placardTexture } from './period/furniture';
 import { mergeParts, paintMaterial } from './period/geom';
-import { clearOfBuildings, clearOfMissions, FERRY_QUEUES, FERRY_SLIPS, ferryQueue, footprintHalf, footprintsMeet, garrisonMotors, newGroundCars, notParked, PARKED_HALF, parkedMix, planStreet, restOn, wheelsOf, type Placement, type StreetPlan } from './period/street';
+import { clearOfBuildings, clearOfMissions, FERRY_QUEUES, FERRY_SLIPS, ferryQueue, footprintHalf, footprintsMeet, garrisonMotors, newGroundCars, notParked, PARKED_HALF, parkedMix, planStreet, QUEUE_DRY_ODN, restOn, wheelsOf, type Placement, type StreetPlan } from './period/street';
 // Gull Britannia (agent townsfolk): the seaside Saturday where a gull flies (src/render/period/crowd.ts).
-import { arrangeCrowd, DO, inAreas, LOOK, keepBehindQuays, keepOffTracks, nearBusy, planCrowd, planOccasion, rowsOf, type ClearArea, type CrowdProp } from './period/crowd';
+import { arrangeCrowd, DO, inAreas, LOOK, keepAboveTide, keepBehindQuays, keepOffTracks, nearBusy, planCrowd, planOccasion, rowsOf, type ClearArea, type CrowdProp } from './period/crowd';
 import { crowdPropsGeometry, DOG_AT } from './period/crowdProps';
 import { placeRng, streamBase } from './period/streams'; // Gull Britannia: (the lead)
 import { TankPatrol } from '../gull/game/tankPatrol'; // Gull Britannia: (the lead) where the tank's hull ever goes
@@ -273,6 +273,8 @@ export interface StreetLifeOptions {
    * walking a footpath keeps to the strip as it is drawn, which cuts the corners of the map's line.
    */
   pathLaneAt?: (e: number, n: number, reach?: number) => { e: number; n: number; h: number } | undefined;
+  /** Gull Britannia: (edge) where the tide reaches (src/gull/game/tideMask.ts): nobody stands there under QUEUE_DRY_ODN. */
+  tidal?: (e: number, n: number) => boolean;
   /** The quay walls' faces (land on the left going along each): nobody stands outside one, or in its coping. */
   quays?: readonly { line: readonly (readonly [number, number])[] }[];
   /** A fixed jetty's deck (m ODN) at (e, n): who stands on one is not at a quay's edge. */
@@ -495,6 +497,10 @@ export class StreetLife {
    */
   readonly permitsLeftOut: string[] = [];
   private drawnFoot?: (e: number, n: number) => number | undefined;
+  /** Gull Britannia: (edge) where somebody may stand by themselves, and what a queue keeps clear of (keepAboveTide). */
+  private placing?: () => { stand: (e: number, n: number, room: number) => number | undefined; clear: (e: number, n: number) => boolean };
+  /** Gull Britannia: (edge) how many were moved up out of the tide's reach, and how many had nowhere to go. */
+  fromTide = { moved: 0, left: 0 };
   /** Gull Britannia (agent parade2): the occasion turned out for now (its people drawn), and whether it has gone wrong. */
   private occasion?: string;
   private stirred = false;
@@ -1275,6 +1281,17 @@ export class StreetLife {
         if (x.prop) this.crowdProps.push({ id: x.prop, e, n, y, yaw: facing, scale, group: g });
       }
     }
+    // Gull Britannia: (edge) kept for keepAboveTide, once what is drawn is known (setDrawnFoot).
+    this.placing = () => {
+      const walls = o.buildings ? clearOfBuildings(o.buildings, [0.3, 0.3]) : () => true;
+      return {
+        stand: this.standAt(fitted, benches, true),
+        clear: (e, n) => walls(e, n, 0) && !fitted.some((p) => {
+          const [de, dn] = [e - p.e, n - p.n];
+          return Math.abs(de) < 6 && Math.abs(dn) < 6 && Math.abs(de * Math.sin(p.yaw) + dn * Math.cos(p.yaw)) < VEHICLE[p.id].L / 2 + 0.25 && Math.abs(de * Math.cos(p.yaw) - dn * Math.sin(p.yaw)) < VEHICLE[p.id].W / 2 + 0.25;
+        }),
+      };
+    };
     // Gull Britannia: (the lead) whoever and whatever was stood on the bare ground stands on it as it is drawn: by a
     // wall the grid's slope and the drawn ground differ (src/render/fabric/groundFit.ts drawnGround).
     if (o.feetAt) {
@@ -2099,6 +2116,14 @@ export class StreetLife {
       }
     }
     for (const w of this.walkers) w.want = undefined;
+    // Gull Britannia: (edge) and nobody in the tide. Here, not in the plan: what is dry is told by what is drawn.
+    const tidal = this.o.tidal;
+    if (tidal && this.placing) {
+      const { stand, clear } = this.placing();
+      const kept = keepAboveTide(this.still, this.crowdProps, { level: QUEUE_DRY_ODN, tidal, onDeck: (e, n) => this.onDeck(e, n), foot, standAt: (e, n) => stand(e, n, 0.3) !== undefined, clear });
+      this.fromTide = { moved: kept.moved.length, left: kept.left.length };
+      moved += kept.moved.length;
+    }
     if (moved) this.buildProps();
     return moved;
   }
