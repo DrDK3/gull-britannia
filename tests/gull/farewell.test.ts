@@ -66,7 +66,9 @@ describe('Mother is seen to go', () => {
       expect(kept.shot).toEqual(ph.moment!.shot);
       expect(ph.endPrints('compromised').find((p) => p.kind === 'reveal')!.caption).toBe(MOMENT_PRINTS.m6!.lost);
     }
-  });
+    // Six seeds of File 6 to the ferry: 64 s on a CI machine with its part's other files beside it (26 December 2026),
+    // against the 60 s every test has by default. The limit is for the machine, not for the game.
+  }, 180_000);
 
   it('without the warrant the file is lost at the ferry: no print, in play or on the sheet', () => {
     for (const seed of [7, 1000, 8919]) {
