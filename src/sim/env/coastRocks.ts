@@ -73,6 +73,8 @@ export interface CoastRocks {
   /** Runs of sections, each continuous along the shore. */
   runs: CoastSection[][];
   boulders: Boulder[];
+  /** Gull Britannia: (bays) sections left out for the quay at Warfleet: still bare of trees, so that none is planted there. */
+  cleared?: CoastSection[];
 }
 
 const hash = (a: number, b: number, k: number) => {
@@ -253,6 +255,11 @@ export function coastRocks(key: object, bed: Bed, features: CoastFeatures | unde
     if ('line' in p && p.line) clear.addLine(p.line, false);
     else if ('poly' in p && p.poly) clear.addLine(p.poly, true);
   }
+  const quay = new Clearance(); // Gull Britannia: (bays)
+  const [q0, q1] = WARFLEET_QUAY_LINE as readonly [readonly [number, number], readonly [number, number]];
+  // (From its ends to 5 m inside them: a section clears what lies within 7 m of its own line.)
+  quay.addLine([[q0[0] * 0.82 + q1[0] * 0.18, q0[1] * 0.82 + q1[1] * 0.18], [q0[0] * 0.18 + q1[0] * 0.82, q0[1] * 0.18 + q1[1] * 0.82]], false);
+  const cleared: CoastSection[] = [];
   const kl = kingswearLightLocal();
   const nearCliff = (e: number, n: number) =>
     cliffs.some((l) =>
@@ -306,6 +313,11 @@ export function coastRocks(key: object, bed: Bed, features: CoastFeatures | unde
       const beach = beaches.some((r) => inRing(e, n, r) || inRing(e - ue * 3, n - un * 3, r));
       const built = clear.near(e - ue * 3, n - un * 3, e + ue * (SHELF_MAX + 2), n + un * (SHELF_MAX + 2), 7);
       if (beach || built || Math.hypot(e - kl.e, n - kl.n) < 10) {
+        flush();
+        continue;
+      }
+      if (quay.near(e - ue * 3, n - un * 3, e + ue * (SHELF_MAX + 2), n + un * (SHELF_MAX + 2), 7)) { // Gull Britannia: (bays)
+        cleared.push({ e, n, ue, un, face: 0, shelf: 10.5, cliff: false, backGround: 0, seed: 0 });
         flush();
         continue;
       }
@@ -392,7 +404,7 @@ export function coastRocks(key: object, bed: Bed, features: CoastFeatures | unde
       }
     }
   });
-  const out = { runs, boulders };
+  const out = { runs, boulders, cleared };
   cache.set(key, out);
   return out;
 }
@@ -401,7 +413,7 @@ export function coastRocks(key: object, bed: Bed, features: CoastFeatures | unde
 export function coastRockCover(rocks: CoastRocks): (e: number, n: number) => boolean {
   const cells = new Set<number>();
   const key = (e: number, n: number) => Math.floor(e / 4) * 100003 + Math.floor(n / 4);
-  for (const run of rocks.runs) {
+  for (const run of rocks.cleared ? [...rocks.runs, rocks.cleared] : rocks.runs) { // Gull Britannia: (bays)
     for (const s of run) {
       for (let x = -2; x <= s.shelf + 3; x += 2) {
         for (const a of [-1.5, 0, 1.5]) cells.add(key(s.e + s.ue * x - s.un * a, s.n + s.un * x + s.ue * a));

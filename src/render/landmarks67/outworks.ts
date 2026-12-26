@@ -293,5 +293,6 @@ export function warfleetQuay(kit: Kit, ground: Ground): void {
 export function buildOutworks(kit: Kit, ground: Ground): string[] {
   booneWall(kit, ground);
   summerhouse(kit, ground);
-  return ['mount-boone-wall', 'summerhouse'];
+  warfleetQuay(kit, ground);
+  return ['mount-boone-wall', 'summerhouse', 'warfleet-east-kiln'];
 }
