@@ -285,13 +285,13 @@ function outline(i: number): [number, number][] {
  * to three-quarters of a 3 m bay and 0.3 to 0.8 of a storey, facade.ts), so the bars fall in them. A window that is
  * inside another range, or whose sill the ground covers, has none, as the shader has it. Three panes across is a guess (E).
  */
-export function collegeGlazing(kit: Kit, ground: (e: number, n: number) => number): void {
-  const K = kit.thin.close;
-  if (!K) return;
+export function collegeGlazing(K: Kit, ground: (e: number, n: number) => number, built: (range: number) => { datum: number; storey: number } | undefined): void {
   const rings = COLLEGE.parts.map((_, i) => outline(i));
   rings.forEach((ring, i) => {
     const floors = part(i).floors ?? 3;
-    const storey = part(i).eaves / floors;
+    // Two ranges' ground floors were lifted to their ground: the lines are those of the walls as built.
+    const { datum, storey } = built(i) ?? { datum: groundOf(i), storey: part(i).eaves / floors };
+    const inset = 0.042 * storey;
     ring.forEach((p, q) => {
       const F = new Front(p, ring[(q + 1) % ring.length]!);
       const { n, w: bw } = baysFor(F.length, BAY_WIDE);
@@ -303,9 +303,10 @@ export function collegeGlazing(kit: Kit, ground: (e: number, n: number) => numbe
         if (half < 0.3 || rings.some((r, j) => j !== i && insideRing(r, e, m))) continue;
         const g = Math.max(ground(...F.en(u - half, 0.4)), ground(...F.en(u + half, 0.4)));
         for (let f = 0; f < floors; f++) {
-          const y0 = groundOf(i) + (f + 0.3) * storey + 0.09;
-          const y1 = groundOf(i) + (f + 0.8) * storey - 0.09;
-          if (y0 < g + 0.1) continue;
+          const y0 = datum + (f + 0.3) * storey + inset;
+          const y1 = datum + (f + 0.8) * storey - inset;
+          // As the shader: the sill clear of the ground, the head under the eaves.
+          if (y0 - inset < g + 0.4 || y1 + inset > eavesOf(i) - 0.25) continue;
           const mid = (y0 + y1) / 2;
           const up = Math.max(2, Math.round((y1 - y0) / 2 / 0.58));
           new Bits().bars(u - half, u + half, y0, y1, 3, up * 2, 0.03, 0.004, 0.022).rail(u - half, u + half, mid - 0.035, mid + 0.035, 0.004, 0.034).add(K, M, SASH);

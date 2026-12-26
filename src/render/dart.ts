@@ -16,7 +16,7 @@ import { nearRails, RAIL_TREES_M } from './layout67/kingswearTrack'; // Gull Bri
 import { collegeDetails, collegeGlazing } from './landmarks67/college'; // Gull Britannia: (the lead, O-22)
 import { buildWalkShops } from './landmarks67/butterwalk'; // Gull Britannia: (houses2)
 import { ccw as counterClockwise } from './landmarks67/front'; // Gull Britannia: (houses2)
-import { BUILDINGS_1967, inKingswear, kingswearParts, onKingswearHill, treelessAt } from './layout67/plan'; // handoff: (layout); Gull Britannia (kingswear4): inKingswear; (kingswear5) kingswearParts
+import { BUILDINGS_1967, COLLEGE, inKingswear, kingswearParts, onKingswearHill, treelessAt } from './layout67/plan'; // handoff: (layout); Gull Britannia (kingswear4): inKingswear; (kingswear5) kingswearParts
 import { SANDQUAY_BUILDINGS } from './sandquay67/plan'; // Gull Britannia: (terraces) never split
 import { acrossCut, planTerrace, roofAt, type House, type Terrace } from './fabric/terrace'; // Gull Britannia: (terraces) E-25
 import { WALL_ANCHORS } from './dressing/plan'; // Gull Britannia: (terraces) outlines the dressing hangs things on stay whole
@@ -1330,7 +1330,6 @@ export class DartScene {
           const all = buildings[idx]!;
           for (const x of ranged.extras(all.b, all.t, all.r as [number, number][])) buildExtra(kit, x);
           collegeDetails(kit);
-          collegeGlazing(kit, (e, n) => this.groundAt(e, n)); // handoff: (bays) its sash bars, near level only
         }
       }
       // Counter-clockwise (in e, n) so that wall normals face out; party-wall flags follow the ring.
@@ -1931,6 +1930,8 @@ export class DartScene {
     // handoff: (landmarks) Gull Britannia: the 1967 landmarks as themselves, with the unit at Kingswear's platform.
     if (this.input.era === '1967') {
       // handoff: (kingswear3) Gull Britannia: Kingswear's platform lamps light at dusk (setDaylight).
+      // handoff: (bays) the College's sash bars, for the near level only, at its ranges' floors as built
+      if (this.closeKit) collegeGlazing(this.closeKit, (e, n) => this.groundAt(e, n), (i) => this.housesBuilt.find((h) => h.num === COLLEGE.k && h.part === i));
       const landmarks67 = buildLandmarks67({
           buildings: f.buildings,
           railway: f.railway,
