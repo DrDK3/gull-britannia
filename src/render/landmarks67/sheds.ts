@@ -119,9 +119,9 @@ export function dressShed(kit: Kit, s: Shed, ring: Ring, eaves: number, ground: 
       }
       if (d.wicket && w > 3) {
         const c = u + w / 4;
-        flat(K, F, c, y + 0.18, 0.152, 0.86, Math.min(1.85, h - 0.4), 0x1b1f1e);
-        n.box(c - 0.37, c + 0.37, y + 0.22, y + Math.min(1.99, h - 0.26), 0.152, 0.175);
-        iron.box(c - 0.31, c - 0.25, y + 1.05, y + 1.2, 0.175, 0.22);
+        flat(K, F, c, y + 0.18, 0.173, 0.86, Math.min(1.85, h - 0.4), 0x1b1f1e);
+        n.box(c - 0.37, c + 0.37, y + 0.22, y + Math.min(1.99, h - 0.26), 0.174, 0.19);
+        iron.box(c - 0.31, c - 0.25, y + 1.05, y + 1.2, 0.19, 0.23);
       }
       n.add(K.close, M, s.door);
       iron.add(K.close, M, IRON);
@@ -131,6 +131,7 @@ export function dressShed(kit: Kit, s: Shed, ring: Ring, eaves: number, ground: 
         b.add(K, M, IRON);
       }
     }
+    const lit: [number, number][] = [];
     // High lights under the eaves: every 3.2 m or so, where there is wall for them.
     const long = s.lights ? s.lights.some(is) : !gable && L > 9;
     if (long) {
@@ -141,6 +142,7 @@ export function dressShed(kit: Kit, s: Shed, ring: Ring, eaves: number, ground: 
         const h = Math.min(0.85, top - g(u) - 1.2);
         const w = 1.7;
         if (h < 0.4 || hidden(u) || taken.some(([a, b]) => u + w / 2 > a && u - w / 2 < b)) continue;
+        lit.push([u - w / 2 - 0.25, u + w / 2 + 0.25]);
         flat(K, F, u, top - h - 0.07, 0.045, w + 0.16, h + 0.14, s.trim);
         flat(K, F, u, top - h, 0.062, w, h, PANE);
         new Bits().bars(u - w / 2, u + w / 2, top - h, top, 4, h > 0.6 ? 2 : 1, 0.035, 0.062, 0.085).box(u - w / 2 - 0.12, u + w / 2 + 0.12, top - h - 0.13, top - h - 0.06, 0.03, 0.14, true).add(K.close, M, s.trim);
@@ -161,7 +163,11 @@ export function dressShed(kit: Kit, s: Shed, ring: Ring, eaves: number, ground: 
       gutter(K, F, 0.05, L - 0.05, eaves - 0.12, 0.1, IRON);
       const pipes = Math.max(2, Math.round(L / 13) + 1);
       for (let k = 0; k < pipes; k++) {
-        const u = 0.3 + ((L - 0.6) * k) / (pipes - 1);
+        let u = 0.3 + ((L - 0.6) * k) / (pipes - 1);
+        // Beside a light, not down over it.
+        const over = lit.find(([a, b]) => u > a && u < b);
+        if (over) u = u - over[0] < over[1] - u ? over[0] : over[1];
+        if (u < 0.1 || u > L - 0.1) continue;
         if (!hidden(u) && eaves - g(u) > 1.2 && !taken.some(([a, b]) => u > a && u < b)) downpipe(K, F, u, g(u) + 0.1, eaves - 0.1, IRON);
       }
     }
