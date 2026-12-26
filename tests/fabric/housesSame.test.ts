@@ -45,10 +45,11 @@ describe('the houses stand as they were baked', () => {
     // each range and a valley between (H-5, src/render/fabric/hipSkeleton.ts), its stack on the longest ridge: no wall moved,
     // 313,485 vertices to 318,060, the stacks' by those that moved; a bake.
     // (roofs12) A long ridge has a stack at both ends, and sheds and works have none (H-11, H-9: src/render/fabric/stacks.ts): the
-    // stacks' alone, 1,387,914 to 1,840,458 at full detail (a shaft's hidden top is no longer drawn: six fewer a stack); a bake.
+    // stacks' alone, 1,387,914 to 1,176,678 at full detail (some 2,200 more stacks; a shaft's
+    // hidden top is no longer drawn, and a stack 250 m or more outside the play area has no pots); a bake.
     expect(got).toEqual({
       buildings: { vertices: 318060, sha: 'cbecca136f186409' },
-      stacks: { vertices: 1840458, sha: '49ac0ed7ec08303b' },
+      stacks: { vertices: 1176678, sha: 'b3fecb6e580ff667' },
       details: { vertices: 333228, sha: '2a2984ace6fd6c6f' },
     });
   });

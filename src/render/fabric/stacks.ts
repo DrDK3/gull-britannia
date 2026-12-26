@@ -49,7 +49,12 @@ export const KEEP_ROOF: ReadonlySet<number> = new Set<number>([2941, 2946]);
 /** Does a house (not a terrace's, a landmark's or a listed line's) with a ridge this long have a stack at both ends? */
 export const twoStacks = (num: number, c: string | null | undefined, ridge: number): boolean => ridge > LONG_RIDGE_M && isHouseClass(c) && !KEEP_ONE.has(num);
 
-/** How far outside every box a gull may fly in a stack is plain on the low preset (m): its pots are under a pixel there. */
-const PLAIN_BEYOND_M = 60;
-export const beyondPlay = (e: number, n: number): boolean =>
-  [PLAY_BOUNDS, ...PLAY_BOUNDS.also].every((b) => e < b.eMin - PLAIN_BEYOND_M || e > b.eMax + PLAIN_BEYOND_M || n < b.nMin - PLAIN_BEYOND_M || n > b.nMax + PLAIN_BEYOND_M);
+/**
+ * How far outside every box a gull may fly in a stack is a shaft and a cap alone (m), on the low preset and on the others: beyond
+ * it a pot is a pixel or less. It pays for the stacks the rule of two to a long ridge added in the towns.
+ */
+const PLAIN_BEYOND_M = { low: 60, high: 250 } as const;
+export const beyondPlay = (e: number, n: number, low: boolean): boolean => {
+  const d = low ? PLAIN_BEYOND_M.low : PLAIN_BEYOND_M.high;
+  return [PLAY_BOUNDS, ...PLAY_BOUNDS.also].every((b) => e < b.eMin - d || e > b.eMax + d || n < b.nMin - d || n > b.nMax + d);
+};

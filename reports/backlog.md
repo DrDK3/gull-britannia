@@ -1160,7 +1160,7 @@ On 23 December 2026 the owner kept the default for every decision then open: "ke
 | D382 | **What did the North Embankment's works look like?** (agent `roofs12`, H-9) | The sheet has the blocks; nobody describes them. *Recommended and built:* **brick, metal lights and wide doors on the two paint works blocks and the shed; the long store, which was the town's clinic (R-14), cream with metal windows and plain doors**, its board left for whoever letters it. | Open |
 | D383 | **Eleven listed houses keep a roof that breaks at an inner corner. May they have the ordinary valley roof too?** (agent `roofs12`, H-5) | k 3024, 3538, 2939, 2129, 3520, 3276, 3323, 2567, 3246, 3324 and 3509 were left as their lines have them; four have their stack standing beside the roof. No entry asks for one ridge over an L. *Recommended:* **yes, in one sitting with a bake**; not built. | Open |
 | D384 | **Two stacks to every ridge over 7 m, by rule?** (agent `roofs12`, H-11) | A kind, not a record of any one house. *Recommended and built:* **yes, on houses not listed**; ten listed houses that had none have one or two; k 2974 and 2977 (Nos 9 and 8 the Quay) stay without, under File 3's line. | Open |
-| D385 | **On Smooth, stacks 60 m and more outside the play area are a shaft and a cap?** (agent `roofs12`, H-11) | It pays for the added stacks: some 245,000 vertices of the stacks fewer on that preset. *Recommended and built:* **yes**. | Open |
+| D385 | **Stacks far outside the play area are a shaft and a cap (60 m on Smooth, 250 m on the others)?** (agent `roofs12`, H-11) | It pays for the added stacks: the stacks' vertices come down by 243,000 on Smooth and 212,000 on the rest. *Recommended and built:* **yes**. | Open |
 
 ## Mission 2
 

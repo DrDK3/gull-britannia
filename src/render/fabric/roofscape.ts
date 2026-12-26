@@ -120,7 +120,7 @@ export class Roofscape {
   readonly lines: number[] = [];
   private aerialMaterial?: THREE.LineBasicMaterial;
   /** Aerials and the pots' count follow the detail: fewer on a software renderer. */
-  constructor(private readonly low = false) {}
+  constructor(readonly low = false) {}
 
   /** A quad a-b-c-d facing `n` (wound to face it whatever order the corners come in). */
   private quad(a: number[], b: number[], c: number[], d: number[], n: readonly number[], colour: RGB): void {
@@ -218,10 +218,10 @@ export class Roofscape {
   /**
    * A chimney stack: foot and top (m ODN), centre `at`, `along` the ridge (unit), half-sizes along and across; in
    * `colour` (rendered, or stone), with a cap course, lead flashing and pots; an aerial on some. `seed` varies it.
-   * Gull Britannia: (roofs12, H-11) a `plain` one is a shaft and its cap on the low preset: the stacks the rule of two to a
-   * house added, which the title's vertices have no room for otherwise.
+   * Gull Britannia: (roofs12, H-11) a `plain` one, or a `far` one, is a shaft and its cap: on the low preset the stacks the rule
+   * of two to a house added, which the title's vertices have no room for otherwise; on any, those far outside the play area.
    */
-  stack(at: readonly [number, number], along: readonly [number, number], foot: number, top: number, hu: number, hv: number, colour: RGB, seed: number, aerial = true, plain = false): void {
+  stack(at: readonly [number, number], along: readonly [number, number], foot: number, top: number, hu: number, hv: number, colour: RGB, seed: number, aerial = true, plain = false, far = false): void {
     const [e, n] = at;
     const [ue, un] = along;
     // A stone stack stays stone; of the rest, about one in three is bare brick (E).
@@ -231,7 +231,7 @@ export class Roofscape {
     // The cap: an oversailing course, flaunched on top (shading).
     this.kind = [STACK_KIND.cap, top, foot];
     this.box(e, n, top - 0.12, ue, un, hu + 0.06, hv + 0.06, 0.12, CAP);
-    if (plain && this.low) {
+    if (plain || far) {
       this.kind = [0, 0, 0];
       return;
     }

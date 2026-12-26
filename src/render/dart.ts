@@ -1794,7 +1794,7 @@ export class DartScene {
       let stacks = 0;
       const stackColour = choice && choice.finish !== FINISH.rubble && hash01(num, 60) < 0.6 ? choice.wall : STONE;
       const chimney = (p: [number, number], along: [number, number], foot: number, top: number, plain = false) => {
-        roofscape.stack(p, along, foot, top, 0.3, 0.45 + 0.2 * hash01(num, 61 + stacks), stackColour, num * 7 + stacks, true, plain || beyondPlay(ce0, cn0)); // (roofs12) plain ones, on the low preset
+        roofscape.stack(p, along, foot, top, 0.3, 0.45 + 0.2 * hash01(num, 61 + stacks), stackColour, num * 7 + stacks, true, plain && roofscape.low, beyondPlay(ce0, cn0, roofscape.low)); // (roofs12) which are plain
         stackTops.push({ at: p, top: top + 0.5 }); // Gull Britannia: (sides) with its pots
         stacks++;
       };
