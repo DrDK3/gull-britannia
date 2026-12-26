@@ -44,9 +44,11 @@ describe('the houses stand as they were baked', () => {
     // (roofs12) the thirteen buildings of Townstal's 1970s are out (H-7); and a hipped roof over an inner corner has a ridge to
     // each range and a valley between (H-5, src/render/fabric/hipSkeleton.ts), its stack on the longest ridge: no wall moved,
     // 313,485 vertices to 318,060, the stacks' by those that moved; a bake.
+    // (roofs12) A long ridge has a stack at both ends, and sheds and works have none (H-11, H-9: src/render/fabric/stacks.ts): the
+    // stacks' alone, 1,387,914 to 1,840,458 at full detail (a shaft's hidden top is no longer drawn: six fewer a stack); a bake.
     expect(got).toEqual({
       buildings: { vertices: 318060, sha: 'cbecca136f186409' },
-      stacks: { vertices: 1387914, sha: '3eee960a66cde381' },
+      stacks: { vertices: 1840458, sha: '49ac0ed7ec08303b' },
       details: { vertices: 333228, sha: '2a2984ace6fd6c6f' },
     });
   });

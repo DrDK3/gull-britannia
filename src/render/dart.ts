@@ -93,7 +93,7 @@ import { END, FLAT, ROOF, SHED_CLASSES, flatFrame, flatKind, inOldTown, inwardOf
 import { facesBearing, hungHouse, listedData, listedFacade, listedHouse, listedRowHouse } from './fabric/listed'; // Gull Britannia: (the lead) the listed houses as their entries describe them
 import { hipSkeleton, innerCorner } from './fabric/hipSkeleton'; // Gull Britannia: (roofs12)
 import { Roofscape } from './fabric/roofscape';
-import { KEEP_ROOF } from './fabric/stacks'; // Gull Britannia: (roofs12)
+import { KEEP_ROOF, LISTED_WANT_STACK, LONG_RIDGE_M, beyondPlay, isHouseClass, noHearth, twoStacks } from './fabric/stacks'; // Gull Britannia: (roofs12)
 import type { NearWall } from './fabric/nearPlan'; // Gull Britannia: (houses2)
 import { NearThings } from './fabric/nearThings';
 import { CloseLevel } from './landmarks67/close'; // Gull Britannia: (fronts)
@@ -1793,8 +1793,8 @@ export class DartScene {
       /** A chimney stack (render or stone, E), with its cap, flashing, pots and perhaps an aerial. */
       let stacks = 0;
       const stackColour = choice && choice.finish !== FINISH.rubble && hash01(num, 60) < 0.6 ? choice.wall : STONE;
-      const chimney = (p: [number, number], along: [number, number], foot: number, top: number) => {
-        roofscape.stack(p, along, foot, top, 0.3, 0.45 + 0.2 * hash01(num, 61 + stacks), stackColour, num * 7 + stacks);
+      const chimney = (p: [number, number], along: [number, number], foot: number, top: number, plain = false) => {
+        roofscape.stack(p, along, foot, top, 0.3, 0.45 + 0.2 * hash01(num, 61 + stacks), stackColour, num * 7 + stacks, true, plain || beyondPlay(ce0, cn0)); // (roofs12) plain ones, on the low preset
         stackTops.push({ at: p, top: top + 0.5 }); // Gull Britannia: (sides) with its pots
         stacks++;
       };
@@ -1856,6 +1856,15 @@ export class DartScene {
           // and lead goes round it.
           const span = Math.hypot(ridgePts[1]!.p[0] - ridgePts[0]!.p[0], ridgePts[1]!.p[1] - ridgePts[0]!.p[1]);
           const stackAt = ridgePts.map((x, k) => span > 3 && !landmark && !(part !== undefined && b.c === 'garage') /* handoff: (was67) nor a stack */ && (house ? !!house.stack[x.edge] : party(x.edge) || (!flags.includes('1') && k === num % 2)));
+          // Gull Britannia: (roofs12, H-9, H-11) none on a shed, a garage or a works; at both ends of a long ridge; and one where a
+          // house between party walls had none, away from its street (src/render/fabric/stacks.ts). An added one is inside
+          // its wall: no breast is drawn under it, and no window moves.
+          const added = [false, false];
+          if (!house && !landmark && noHearth(b.c)) stackAt.fill(false);
+          else if (!house && !landmark && !(part !== undefined && b.c === 'garage') && span > 3) {
+            if (!listed && twoStacks(num, b.c, span)) added[0] = added[1] = true;
+            else if (!stackAt.some(Boolean) && (listed ? LISTED_WANT_STACK.has(num) : isHouseClass(b.c))) added[ridgePts.findIndex((x) => !fit.faces[x.edge]?.street) === 0 ? 0 : 1] = true;
+          }
           ridgePts.forEach((x, k) => {
             if (stackAt[k]) gableStacks.add(x.edge);
             const [q0, q1] = [pts[x.edge]!, pts[(x.edge + 1) % pts.length]!];
@@ -1873,7 +1882,7 @@ export class DartScene {
             return typeof house?.next[i] === 'number' || !party(i) ? END.verge : END.abutment;
           };
           const inFrom = (k: number) => inwardOf(pts[ridgePts[k]!.edge]!, pts[(ridgePts[k]!.edge + 1) % pts.length]!, ridgePts[1 - k]!.p);
-          const onSlope: Slope | undefined = span > 0.5 && !look?.levelEaves ? { ridge: b.t, eaves, ends: roofEnds(endOf(0), endOf(1), stackAt[0], stackAt[1]), a: inFrom(0), b: inFrom(1) } : undefined;
+          const onSlope: Slope | undefined = span > 0.5 && !look?.levelEaves ? { ridge: b.t, eaves, ends: roofEnds(endOf(0), endOf(1), stackAt[0] || added[0], stackAt[1] || added[1]), a: inFrom(0), b: inFrom(1) } : undefined;
           for (const side of [-1, 1]) {
             const poly = aug.filter((x) => x.ridge || Math.sign(vOf(x.p) - vMid) === side).map((x) => x.p);
             if (poly.length >= 3) flatTop(poly, h, onSlope);
@@ -1884,12 +1893,12 @@ export class DartScene {
           if (!landmark || look?.shape === 'g') roofscape.ridge(r0.p, r1.p, b.t);
           if (span > 3 && !landmark) {
             // Gull Britannia: (terraces) one stack on each party wall, on the taller house (src/render/fabric/terrace.ts).
-            const ends = [r0, r1].filter((_, k) => stackAt[k]);
-            for (const x of ends) {
+            const ends = [r0, r1].map((x, k) => ({ x, k })).filter(({ k }) => stackAt[k] || added[k]).sort((p, q) => Number(!!stackAt[q.k]) - Number(!!stackAt[p.k])); // (roofs12) the first rule's first: each keeps its look
+            for (const { x, k } of ends) {
               const other = x === r0 ? r1 : r0;
               const inward: [number, number] = [(other.p[0] - x.p[0]) / span, (other.p[1] - x.p[1]) / span];
               const at: [number, number] = [x.p[0] + inward[0] * 0.35, x.p[1] + inward[1] * 0.35];
-              chimney(at, along, b.t - 0.6, b.t + 0.9);
+              chimney(at, along, b.t - 0.6, b.t + 0.9, !stackAt[k]);
             }
           }
           return;
@@ -1911,15 +1920,17 @@ export class DartScene {
           cut.ridges.forEach(([i, j], nth) => {
             const [q0, q1] = [cut.nodes[i]!.at, cut.nodes[j]!.at];
             const span = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]);
+            const both = twoStacks(num, b.c, span);
             const one = nth === 0 && Math.abs(area) / 2 <= 400;
-            if (b.c === 'garage' || rise < 1 || span < 0.05 || !one) return;
+            if (noHearth(b.c) || rise < 1 || span < 0.05 || (!both && !one)) return;
             const along: [number, number] = [(q1[0] - q0[0]) / span, (q1[1] - q0[1]) / span];
             const y = heightOf(i);
             const off = span > 1.5 ? 0.8 : 0;
-            chimney([q0[0] + along[0] * off, q0[1] + along[1] * off], along, y - 0.8, y + 1.0);
+            chimney([q0[0] + along[0] * off, q0[1] + along[1] * off], along, y - 0.8, y + 1.0, !one);
+            if (both) chimney([q1[0] - along[0] * off, q1[1] - along[1] * off], along, y - 0.8, y + 1.0, true);
           });
           // (No level ridge at all: the slopes meet in a point, and its stack is there, square to the longest wall.)
-          if (!cut.ridges.length && b.c !== 'garage' && rise >= 1 && Math.abs(area) / 2 <= 400) {
+          if (!cut.ridges.length && !noHearth(b.c) && rise >= 1 && Math.abs(area) / 2 <= 400) {
             const peak = cut.nodes.reduce((m, q) => (q.in > m.in ? q : m));
             const w = pts.map((p, i) => [pts[(i + 1) % pts.length]![0] - p[0], pts[(i + 1) % pts.length]![1] - p[1]] as const).reduce((m, q) => (Math.hypot(...q) > Math.hypot(...m) ? q : m));
             const l = Math.hypot(...w);
@@ -1950,7 +1961,9 @@ export class DartScene {
           return;
         }
         // A stack rising through the roof near one end of the ridge, on houses (not garages or big buildings).
-        if (!landmark && b.c !== 'garage' && Math.abs(area) / 2 <= 400 && rise >= 1) {
+        // Gull Britannia: (roofs12) nor on a shed or a works; two listed blocks larger than that have theirs all the same.
+        const large = Math.abs(area) / 2 > 400;
+        if (!landmark && !noHearth(b.c) && (!large || (listed ? LISTED_WANT_STACK.has(num) : isHouseClass(b.c))) && rise >= 1) {
           const ends = [ridge.at(pts[0]!), ridge.at(pts[Math.floor(pts.length / 2)]!)];
           // Gull Britannia: (the lead, O-11) a listed house may ask for its stack at the ridge's other end.
           if (listed?.stackFar) ends.reverse();
@@ -1958,7 +1971,18 @@ export class DartScene {
           const span = Math.hypot(r1[0] - r0[0], r1[1] - r0[1]);
           const along: [number, number] = span > 0.5 ? [(r1[0] - r0[0]) / span, (r1[1] - r0[1]) / span] : [1, 0];
           const at: [number, number] = span > 1.5 ? [r0[0] + along[0] * 0.8, r0[1] + along[1] * 0.8] : r0;
-          chimney(at, along, top + rise - 0.8, top + rise + 1.0);
+          if (!large) chimney(at, along, top + rise - 0.8, top + rise + 1.0);
+          // Gull Britannia: (roofs12, H-11) and at both ends of a ridge longer than 7 m: the corners' own points on it, end to end.
+          const on = pts.map((q) => ridge.at(q));
+          const far = (p: readonly number[]) => on.reduce((m, q) => (Math.hypot(q[0] - p[0]!, q[1] - p[1]!) > Math.hypot(m[0] - p[0]!, m[1] - p[1]!) ? q : m));
+          const [e0, e1] = [far(on[0]!), far(far(on[0]!))];
+          const full = Math.hypot(e1[0] - e0[0], e1[1] - e0[1]);
+          if (listed ? LISTED_WANT_STACK.has(num) && full > LONG_RIDGE_M : twoStacks(num, b.c, full)) {
+            for (const [p, q] of [[e0, e1], [e1, e0]] as const) {
+              const c: [number, number] = [p[0] + ((q[0] - p[0]) / full) * 0.8, p[1] + ((q[1] - p[1]) / full) * 0.8];
+              if (large || Math.hypot(c[0] - at[0], c[1] - at[1]) > full / 2) chimney(c, along, top + rise - 0.8, top + rise + 1.0, true);
+            }
+          }
         }
         for (let i = 0; i < pts.length; i++) emitWall(pts[i]!, pts[(i + 1) % pts.length]!, top, top, !party(i), i);
         if (!b.s) {

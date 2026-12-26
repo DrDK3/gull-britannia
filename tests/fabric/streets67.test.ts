@@ -126,7 +126,9 @@ describe('what the table must not move', () => {
     // (5,971 until the buildings that were something else in 1967 were drawn as what they were: docs/1967/was67.md)
     // handoff: (fronts, R-1) 5,962 until York House and No. 1 the Quay were drawn as the two houses they are: two parts of
     // building 3112, each under its number. Every other entry is as it was.
+    // (roofs12) 5,950 of 5,963: the thirteen of Townstal's 1970s are out (LATER_AT); every other entry keeps its number, its house
+    // and its part, and only its place in the list (`idx`) closes up behind them.
     const list = town.houses.map((h) => [h.num, h.idx, h.house, h.part]);
-    expect({ houses: list.length, sha: createHash('sha256').update(JSON.stringify(list)).digest('hex').slice(0, 16) }).toEqual({ houses: 5963, sha: 'da5cc86c93b3ee17' });
+    expect({ houses: list.length, sha: createHash('sha256').update(JSON.stringify(list)).digest('hex').slice(0, 16) }).toEqual({ houses: 5950, sha: 'a746cd8ebfd6d8b2' });
   });
 });
