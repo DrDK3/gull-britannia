@@ -719,6 +719,9 @@ export class MissionView {
   /** (fauna) The wildlife, and the gulls of a file with no flock. */
   private readonly fauna: FaunaView;
   private freeGulls: readonly Creature[] = [];
+  private readonly freeView = new THREE.Frustum();
+  private readonly freeM = new THREE.Matrix4();
+  private readonly freeBall = new THREE.Sphere();
   /** (fauna) The foot as drawn, for the wildlife's feet beyond the fine grids (the controller sets it). */
   set drawnFoot(f: (e: number, n: number) => number) {
     this.fauna.drawnFoot = f;
@@ -1654,7 +1657,13 @@ export class MissionView {
     const { flock, ambientSlot: slots, ambientSeen: seen } = this;
     const a = FLOCK_ANIM;
     const pos = this.sv;
-    const far = (g: Creature) => camera.position.distanceToSquared(this.toScene(g.pos.e, g.pos.n, g.pos.h, pos));
+    // One behind the camera and no nearer than 30 m costs its triangles for nothing: it is not drawn.
+    camera.updateMatrixWorld();
+    this.freeView.setFromProjectionMatrix(this.freeM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const far = (g: Creature) => {
+      const d = camera.position.distanceToSquared(this.toScene(g.pos.e, g.pos.n, g.pos.h, pos));
+      return d > 900 && !this.freeView.intersectsSphere(this.freeBall.set(pos, 3)) ? Infinity : d;
+    };
     const near = this.freeGulls.filter((g) => g.seen !== false).map((g) => ({ g, d: far(g) * (slots.has(g.id) ? 0.85 : 1) })).filter((x) => x.d < FLOCK_RANGE * FLOCK_RANGE).sort((x, y) => x.d - y.d).slice(0, AMBIENT_MAX);
     seen.clear();
     for (const { g } of near) seen.add(g.id);
