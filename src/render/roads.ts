@@ -1176,6 +1176,7 @@ export class RoadNetwork {
     }
     this.pavedCache.clear();
     this.unpaved.clear();
+    this.looseStrips.length = 0;
   }
 
   /** Gull Britannia: (roads) the top of a road's carriageway or drawn pavement at (e, n), footpaths aside; undefined off them. */
@@ -1630,6 +1631,23 @@ export class RoadNetwork {
   private readonly pavedCache = new Map<number, [Uint8Array, Uint8Array]>();
   /** Gull Britannia: (plots12) the samples a loose pavement was taken from (`layPavements`): the profile, the sample and the side as one number. */
   private readonly unpaved = new Set<number>();
+  /** Gull Britannia: (plots12) and the strips they lay on, a stretch between two samples each: four corners. */
+  private readonly looseStrips: [number, number][][] = [];
+
+  /** Gull Britannia: (plots12) whether (e, n) is where a loose pavement was: no kerb is drawn, but it is still the street's side, not a front's yard. */
+  wasPavement(e: number, n: number): boolean {
+    if (!this.pavedCache.size) this.layPavements();
+    return this.looseStrips.some((r) => {
+      if (Math.abs(r[0]![0] - e) > 12 || Math.abs(r[0]![1] - n) > 12) return false;
+      let inside = false;
+      for (let a = 0, b = r.length - 1; a < r.length; b = a++) {
+        const [e0, n0] = r[b]!;
+        const [e1, n1] = r[a]!;
+        if (n0 > n !== n1 > n && e < ((e1 - e0) * (n - n0)) / (n1 - n0) + e0) inside = !inside;
+      }
+      return inside;
+    });
+  }
 
   /**
    * Gull Britannia (roads): whether a pavement is drawn on side `side` (+1 left of travel, -1 right) of profile `pi` at
@@ -1732,6 +1750,7 @@ export class RoadNetwork {
     for (const r of short.filter((x) => whole(x) < LOOSE_PAVEMENT_M)) {
       this.pavedCache.get(r.pi)![r.side].fill(0, r.k, r.j + 1);
       for (let k = r.k; k <= r.j; k++) this.unpaved.add(r.pi * 8192 + k * 2 + r.side);
+      for (let k = r.k; k < r.j; k++) this.looseStrips.push([at(r, k, 0), at(r, k + 1, 0), at(r, k + 1, 1), at(r, k, 1)]);
     }
   }
 

@@ -26,14 +26,18 @@ are untouched here, so every test below ran over the old roofs. What was read an
   steep ground, trees and the files' points. Victoria Road's own backs and the flat town are not painted as plots, so have none.
   4,854 triangles; 15 draws on Balanced, 31 on Smooth, where none is drawn past 120 m. `tools/plots12/walls.txt` is the generator, kept as text.
 
-## Handoff: a ring of three cars
+## Two handoffs
 
-`// handoff:` in `src/gull/game/roadTraffic.ts`, twenty lines. With the loose kerbs gone, `tankPatrol`'s half hour in File 3 failed: at the head
+**A ring of three cars.** `// handoff:` in `src/gull/game/roadTraffic.ts`, twenty lines. With the loose kerbs gone, `tankPatrol`'s half hour in File 3 failed: at the head
 of the dead end by (−500, 754) one car turning, one coming in and one going out each waited for the next for the last 255 s, where 60 s is
 allowed. No car is planned differently. A gone kerb puts somebody's feet 0.12 m lower, a car stops a moment later or sooner, and the three meet.
 The fault was there already: the rule that breaks a wait of two did not know a wait of three. After 20 s the first by its name in the ring
 now goes, and goes on until it is by. **It may pass through a corner of another car as it does**, as the first of two already may. The longest
 wait in File 3 is now 20 s, in free flight 13 s. This is game logic, outside my files: please read it.
+
+**The houses' small things.** `// handoff:` in `src/render/fabric/nearWorld.ts`, one line. A front's railings stand just inside the pavement; with a
+loose pavement gone, building 2550's came out to the tar and into a parked car (CI's `nearThings`, on the first push). The strip where one
+lay still counts as the street's side (`RoadNetwork.wasPavement`).
 
 ## What moved and what did not
 
@@ -42,6 +46,8 @@ Measured against `origin/lead/b10`'s own sources, on both presets.
 - **The same:** every building's number (one outline fewer: 5,092), the dressing, the 58 vehicles and their roads, the 321 parked cars, the
   312 walkers, the furniture, the benches and every scenery list. **People:** six in the lower ferry's queue stand 1 to 9 mm lower; nobody else moved.
 - **Houses:** three others changed: 2448, 2480 and 2492 have their painted storey lines 0.04 m lower or 0.01 m higher. The shops are the same 150.
+- **Small things on the houses** (drawing only, of some 49,000): ten doors beside a gone kerb gain a step, three have a deeper one, four a scraper and one its
+  milk; two fronts (2550 and 1166857) lose their railing.
 - **Ground:** 21 points moved, by −0.02 to +0.10 m, all beside a gone kerb.
 
 ## What the bake will change
@@ -106,6 +112,9 @@ Measured against `origin/lead/b10`'s own sources, on both presets.
 
 `tankPatrol` first failed on part 1 (the handoff above). `facadeAudit` failed once after the merge with `level12`, 26 rows on streets out of line for
 25: `level12` had taken the last place under the cap, and 2418's two ranges, flush in one line, were the 26th. The lower one now ends 0.6 m short.
+
+CI's run of 0590f03 failed `nearThings` alone (the second handoff). Mended, it passes (13), and so do `looseKerbs`, `housesSame`, `facadeAudit`, `peopleTown`,
+`plots12` and the roads' own tests, run again. The pictures and the two suites are from before that mend, which moves no more than the list above.
 
 Suites, on the lead's sources and then on these, both after the merge with `level12`. All pass (`gate` 31 of 31, `budget` 35 of 35); no cap was raised.
 
