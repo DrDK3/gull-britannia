@@ -54,7 +54,7 @@ describe('the houses stand as they were baked', () => {
     // their walls, roofs and stacks. No other building moved a vertex, and no eaves moved but on six flat tops; a bake.
     expect(got).toEqual({
       buildings: { vertices: 339276, sha: '74b3917a4f7ccff2' },
-      stacks: { vertices: 1227678, sha: 'db26141792dcbc1c' },
+      stacks: { vertices: 1173150, sha: 'a2cf1620726c7a5c' },
       details: { vertices: 333228, sha: '2a2984ace6fd6c6f' },
     });
   });

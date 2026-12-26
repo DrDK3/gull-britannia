@@ -50,6 +50,19 @@ describe('how many houses a level row is', () => {
       expect([h.b, h.e]).toEqual([10, 15.6]);
     }
   });
+
+  it('gives two houses of an estate one stack, on the wall between them', () => {
+    const flat = { surfaceAt: () => undefined, groundAt: () => 10 };
+    const stacks = (len: number, paired: boolean) => {
+      const ring: [number, number][] = [[0, 0], [len, 0], [len, 6.5], [0, 6.5]];
+      const t = planTerrace({ k: 5, r: ring, b: 10, t: 18, e: 15.6, s: 'g', d: 90, n: null, c: null, w: '0000' } as never, flat, { level: true, square: true, stand: true, width: ESTATE_WIDTH, paired });
+      if (typeof t === 'string') throw new Error(t);
+      return t.houses.map((h) => h.stack.filter(Boolean).length).join('');
+    };
+    expect(stacks(14, true)).toBe('10');
+    expect(stacks(24, true)).toBe('1010');
+    expect(stacks(24, false)).toBe('2110');
+  });
 });
 
 describe('the rows of the real town', () => {

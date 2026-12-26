@@ -86,11 +86,11 @@ const inPlay = (e: number, n: number): boolean => [PLAY_BOUNDS, ...PLAY_BOUNDS.a
  * What the terrace rule is told of an outline because of where it stands: `level` in the play area (outside it nobody comes
  * near a row, and there are as many again) and outside Kingswear's box, which has its own, with an estate's widths at Townstal and a street's below it. Undefined leaves the rule as it was.
  */
-export function levelRow(num: number, ring: readonly P2[]): Pick<TerraceOptions, 'level' | 'square' | 'stand' | 'width'> | undefined {
+export function levelRow(num: number, ring: readonly P2[]): Pick<TerraceOptions, 'level' | 'square' | 'stand' | 'width' | 'paired'> | undefined {
   if (KEPT_WHOLE.has(num)) return undefined;
   const e = ring.reduce((a, p) => a + p[0], 0) / ring.length;
   const n = ring.reduce((a, p) => a + p[1], 0) / ring.length;
   if (!inPlay(e, n) || ring.every(([x, y]) => inKingswear(x, y))) return undefined; // Kingswear's own rule is src/render/dart.ts's
-  if (e < TOWNSTAL_E) return { level: true, square: true, stand: true, width: ESTATE_WIDTH };
+  if (e < TOWNSTAL_E) return { level: true, square: true, stand: true, width: ESTATE_WIDTH, paired: true };
   return { level: true, square: true, stand: true, width: STREET_WIDTH };
 }

@@ -382,6 +382,8 @@ export interface TerraceOptions {
    * to the middle of the other, so where an outline has a step at one end it runs askew, and the houses with it, by 15 degrees and more.
    */
   square?: boolean;
+  /** Gull Britannia: (level12) the houses are pairs: one stack to two of them, on the wall between, and none on a free gable. */
+  paired?: boolean;
   /**
    * Gull Britannia: (level12) a level row keeps its outline's base, eaves and floors: its houses stand exactly where the one long
    * house stood, whatever road is behind them, and whoever builds them gives each the outline's fit to its street (src/render/dart.ts).
@@ -702,13 +704,14 @@ export function planTerrace(bd: TerraceSource, s: Surfaces, opt: TerraceOptions 
         const nb = out[on === h.i ? h.i + 1 : on]!;
         const taller = h.e > nb.e + 0.05 || (Math.abs(h.e - nb.e) <= 0.05 && h.i < nb.i);
         h.next[j] = h.e > nb.e + 0.05 ? nb.i : 'hidden';
-        h.stack[j] = taller;
+        // (level12) A pair's stack is on the wall its two houses share; an odd house at the end shares the last.
+        h.stack[j] = taller && (!opt.paired || on % 2 === 0 || on === out.length - 2);
       } else if (h.i === 0 || h.i === out.length - 1) {
         // An end wall: across the terrace (square to the spine where it meets it).
         const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
         const t = spine.at(spine.param(lerp(a, b, 0.5))).t;
         const across = len > 0 && Math.abs(((b[0] - a[0]) * t[0] + (b[1] - a[1]) * t[1]) / len) < 0.5;
-        if (across && len > 2 && (h.w[j] === '1' || (!anyParty && h.i === 0))) h.stack[j] = true;
+        if (across && len > 2 && (h.w[j] === '1' || (!anyParty && h.i === 0 && !opt.paired))) h.stack[j] = true;
       }
     }
   }

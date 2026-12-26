@@ -24,7 +24,8 @@ The town has 6,555 houses for 5,958. The rule and the names with a reason each a
   665 of the 810 have a door; with the floor left at the long house's, 472 had. Rows with two rows of windows: 435 houses of 810.
 - **Cut square.** The rule's cuts follow a line between the end walls' middles, and a stepped end sent them askew by 15° and more.
   `square` cuts across the long walls; a short outline whose house would not fill 0.8 of its box is left whole.
-- **Paint** by `rowPaint`, walling and roof by the terrace's rules, a stack on each party wall by the rule that was there.
+- **Paint** by `rowPaint`, walling and roof by the terrace's rules. Below the hill there is a stack on each party wall, by the rule that was there; at Townstal two houses
+  share one (`paired`), of one pot or two, and on Smooth it is a shaft and a cap.
 - **Nothing hung floats.** Dartmouth keeps the default 25 m anchor margin: seven outlines are whole for it (four would be cut at 3 m).
 
 **Kept whole at Townstal:** 1244, 1246, 1278, 1292 (blocks 9 to 10.6 m deep), 730 (one of four alike) and 1303 (58 m, beside the works), none
@@ -48,7 +49,7 @@ would not be square. Some 529 more outside the play area stay whole: nobody come
 - **People, benches, crowd's props, parked cars, walkers, the dressing, every scenery list and the ground** (222,588 points): the same
   hashes on the base and here, on both presets. So no shelf moved. The trees' plan reads the same outlines, picture and ground.
 - **Houses:** 4,844 outlines have the same walls, roof and stacks, and every eaves but the seven flat tops' is where it was.
-- `housesSame`: walls and roofs 318,300 to 339,276 vertices, stacks 1,181,574 to 1,227,678, details unchanged.
+- `housesSame`: walls and roofs 318,300 to 339,276 vertices, stacks 1,181,574 to 1,173,150, details unchanged.
 
 ## What the bake will change
 
@@ -59,7 +60,7 @@ would not be square. Some 529 more outside the play area stay whole: nobody come
 - **Upper Dartmouth:** by 0.2 m at most, but where a hip is now a gable.
 - **Nearer:** 0.3 m at most but at hips that are gables: (−600, 420) +1.4; (−390, 640) +1.9; (−170, −370) +2.4 and −2.5; (−260, −260) +0.7 and −1.2;
   (460, −100) −0.7.
-- **Stacks:** 785 new and 385 gone, one cell or two each, their tops 0.9 m over the ridge: 597 and 288 at Townstal, 41 and 24, 147 and 73.
+- **Stacks:** 517 new and 490 gone, one cell or two each, their tops 0.9 m over the ridge: 329 and 393 at Townstal, 41 and 24, 147 and 73.
 - **Near a file's point: nothing within 25 m.** Nearest: 3146's neighbour 3143, 52 m from the wing's roof (File 4), its new stacks 54 m off
   at 14.9 m; 3011, 73 m. None stands under the wing's look to S-197's berth (the rows are south of it), Sgt Sorokin's sweep, the bank's flat
   to the tower, the Custom Houses or the parade. No ridge by the river is higher than it was: 3019's 27.4 m, the highest, stood before.
