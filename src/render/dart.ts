@@ -298,6 +298,10 @@ export class DartScene {
   get streetLife(): StreetLife | undefined {
     return this.street;
   }
+  /** Gull Britannia: (crew) what is drawn of one of the river's timetabled vessels now (src/render/traffic.ts). */
+  drawnVessel(id: string): ReturnType<TrafficView['drawnVessel']> {
+    return this.traffic.drawnVessel(id);
+  }
   private pontoons?: Pontoons;
   private readonly ensigns: ClubEnsign[] = [];
   private readonly burgees: ClubBurgee[] = [];

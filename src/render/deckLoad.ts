@@ -133,6 +133,21 @@ export class DeckLoad {
   private readonly placed: (Car | undefined)[][] = [];
   private readonly up = new THREE.Vector3(0, 1, 0);
 
+  /**
+   * Gull Britannia: (crew) the foot passengers are the game's (src/gull/game/crew.ts), drawn with the street's people:
+   * none of this file's plain figures then.
+   */
+  crewed = false;
+  private way: number[] | undefined;
+
+  /** Gull Britannia: (crew) the height of the way off (the model's frame) `past` metres beyond the deck's end, at a slip. */
+  wayHeight(past: number): number {
+    const w = this.way;
+    if (!w || past <= 0) return this.layout.deckY;
+    const i = Math.min(w.length - 2, Math.floor(past));
+    return w[i]! + (w[i + 1]! - w[i]!) * Math.min(1, past - i);
+  }
+
   constructor(private readonly layout: DeckLayout, seed: number, fill = 0.85) {
     this.group.name = 'deck-load';
     const g = geometries();
@@ -208,6 +223,7 @@ export class DeckLoad {
     // The way off at a slip (w: metres along the deck towards the slip; the deck ends at w = half): the deck, the
     // ramp down onto the slip at its tilt, then up the slip on the ground smoothed and never steeper than SLIP_UP.
     const profile = berthed && since !== Infinity ? this.wayOff(half, shore, ground) : undefined;
+    this.way = profile;
     const yAt = (w: number) => {
       if (!profile || w <= half) return L.deckY;
       const k = (w - half) / 1;
@@ -275,7 +291,7 @@ export class DeckLoad {
         repainted[c.type] = true;
       }
     }
-    for (const p of this.people) {
+    if (!this.crewed) for (const p of this.people) {
       const mesh = this.personMeshes[p.kind]!;
       let x = p.x;
       let z = p.z;
