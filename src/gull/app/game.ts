@@ -95,8 +95,9 @@ import { Photographer, type Print } from '../game/photographs';
 import { develop } from './darkroom';
 import { enterOnFile, fileRecord, type File7G, type FileRecord } from '../game/awards';
 import { loadNarratorMemory, loadPersonnel, saveNarratorMemory, savePersonnel } from './storyStore';
-import { loadMedals, loadProgress, loadSurvey, saveMedals, saveProgress, saveSurvey, withFound, withRun, type Progress } from './progress';
+import { loadBook, loadMedals, loadProgress, loadSurvey, saveBook, saveMedals, saveProgress, saveSurvey, withFound, withRun, type Progress } from './progress';
 import { MedalWatch, enterAwards, type Award, type MedalCase, type RunAward } from '../game/medals';
+import { FieldWatch, isBadge, type FieldBook, type Found } from '../game/fieldbook';
 import { FreeFlight } from '../game/free';
 import { Mission7 } from '../game/m7'; // (the lead, O-40) the signal from a gull
 import { Mission8 } from '../game/m8'; // (the lead, O-67) the casemate's gun, out of true
@@ -170,7 +171,7 @@ export type Gate = 'ready' | 'flying' | 'paused';
  */
 export type InputMode = InputProfile;
 /** The pause menu's pages. */
-export type PauseTab = 'orders' | 'controls' | 'log' | 'settings' | 'survey' | 'medals';
+export type PauseTab = 'orders' | 'controls' | 'log' | 'settings' | 'survey' | 'medals' | 'book';
 
 export interface HudState {
   speedKmh: number;
@@ -294,6 +295,13 @@ export interface TakenPrint {
 export const PRINT_S = 4;
 /** (medals, O-64) How long an award stays on screen in play (s): in free flight it is the whole ceremony. */
 export const MEDAL_S = 4.5;
+/**
+ * (badges, O-114) How long a sighting's plate stays up (s, flying); how long after one the next common find waits, so that
+ * several come up together on one plate; and how old a common find may be and still be shown (it is in the book).
+ */
+export const SIGHTING_S = 4;
+export const SIGHTING_GAP_S = 6;
+export const SIGHTING_STALE_S = 25;
 /** Frames drawn at a Ready gate before its prints are taken (the first frames of a file are slow by nature). */
 const GATE_FRAMES = 4;
 /**
@@ -398,6 +406,12 @@ export interface GameState {
   medal?: Award;
   /** What the run on the end sheet earned, each marked new where it was new to the case. */
   runMedals?: RunAward[];
+  /** (badges, O-114) The spotter's book, as saved (game/fieldbook.ts). */
+  book: FieldBook;
+  /** What the sighting's plate says in play, if it is up: one badge, or the common finds since the last. */
+  sighting?: Found[];
+  /** What the run on the end sheet entered in the book, and every species it saw. */
+  runBook?: { fresh: Found[]; seen: string[] };
 }
 
 /** Let the page paint (a progress message) before a long synchronous step. */
@@ -525,6 +539,11 @@ export class GullGame {
   private medalWatch?: MedalWatch;
   private medalQueue: Award[] = [];
   private medalLeft = 0;
+  /** (badges) The run's spotter, what waits for a plate (and since when, s), and how long the one up has left, then the gap (s). */
+  private fieldWatch?: FieldWatch;
+  private sightingQueue: { f: Found; at: number }[] = [];
+  private sightingLeft = 0;
+  private sightingGap = 0;
   /** Not before this (ms, performance clock): the next print is taken (the gate's picture and the sheet come first). */
   private printNotBefore = 0;
   /** Tests: the print on screen stays up, whatever else comes (the layout suite stages it beside everything). */
@@ -686,6 +705,7 @@ export class GullGame {
       graphics: 'balanced',
       prints: [],
       medals: { version: 1, held: {} },
+      book: loadBook(),
     };
     // A finger is the only pointer: the thumbs are the way to fly until the player says otherwise.
     if (this.hands.only) {
@@ -1266,6 +1286,10 @@ export class GullGame {
     this.places = new PlaceWatch();
     this.placeT = m.elapsed;
     if (this.narrator?.m !== m) this.narrator = new Narrator(m, this.narratorMemory).attach();
+    // (badges, O-114) What the player sees is entered in the spotter's book; the medals' watch reads how full it is.
+    if (this.fieldWatch?.m !== m) this.fieldWatch = new FieldWatch(m, this.st.book).attach();
+    this.sightingQueue = [];
+    this.sightingLeft = this.sightingGap = 0;
     // (medals, O-64) What the run earns, read off the mission as it goes (it changes nothing that is played).
     if (this.medalWatch?.m !== m) this.medalWatch = new MedalWatch(m, { filesDone: this.st.saved.done, held: this.st.medals }).attach();
     this.medalQueue = [];
@@ -1296,7 +1320,7 @@ export class GullGame {
     this.clock.reset();
     this.setCamera(this.st.camera === 'scenic' || this.st.camera === 'orbit' ? 'chase' : this.st.camera);
     this.audio.setPaused(false);
-    this.publish({ screen: 'playing', gate: 'ready', paused: false, captureRefused: 0, operation: id, again: sitting === 2 ? 2 : undefined, operationTitle: m.title, dateline: BRIEFINGS[id]?.dateline ?? FREE_DATELINE, results: undefined, msg: this.messages.view, overlays: [], surveyMemo: undefined, decode: undefined, print: undefined, medal: undefined, runMedals: undefined });
+    this.publish({ screen: 'playing', gate: 'ready', paused: false, captureRefused: 0, operation: id, again: sitting === 2 ? 2 : undefined, operationTitle: m.title, dateline: BRIEFINGS[id]?.dateline ?? FREE_DATELINE, results: undefined, msg: this.messages.view, overlays: [], surveyMemo: undefined, decode: undefined, print: undefined, medal: undefined, runMedals: undefined, sighting: undefined, runBook: undefined });
     this.publishHud(m);
   }
 
@@ -1318,6 +1342,8 @@ export class GullGame {
     this.narrator = undefined;
     this.medalWatch = undefined;
     this.medalQueue = [];
+    this.fieldWatch = undefined;
+    this.sightingQueue = [];
     this.photographer = undefined;
     this.developing?.pend.drop();
     this.developing = undefined;
@@ -1336,7 +1362,7 @@ export class GullGame {
     this.audio.setPaused(false);
     this.audio.music('title');
     this.messages.clear();
-    this.publish({ screen: 'title', gate: 'ready', paused: false, results: undefined, msg: this.messages.view, overlays: [], surveyMemo: undefined, decode: undefined, print: undefined, medal: undefined, runMedals: undefined });
+    this.publish({ screen: 'title', gate: 'ready', paused: false, results: undefined, msg: this.messages.view, overlays: [], surveyMemo: undefined, decode: undefined, print: undefined, medal: undefined, runMedals: undefined, sighting: undefined, runBook: undefined });
   }
 
   /** Start the operation again, and take control at once (the click on Restart or Try again allows it). */
@@ -1363,6 +1389,9 @@ export class GullGame {
       mw.finish(r);
       this.enterMedals(mw.take(), r.missionId);
     }
+    const fw = m && this.fieldWatch?.m === m ? this.fieldWatch : undefined;
+    if (fw) this.enterBook(fw);
+    this.sightingQueue = [];
     const runMedals = mw?.runAwards();
     this.medalQueue = [];
     // A compromised operation is not done: it is not filed, cannot be the best run, and opens nothing.
@@ -1400,7 +1429,7 @@ export class GullGame {
     // A print not yet back is on the sheet at once all the same, "Developing" (Form 7G files only developed prints).
     const due = this.toTake.map((p): TakenPrint => ({ id: p.id, file: p.file, kind: p.kind, caption: p.caption }));
     const prints = [...this.st.prints.filter((q) => !(m && q.file === m.id && q.kind !== 'cast')), ...done, ...due];
-    this.publish({ screen: 'results', results: r, record, saved, personnel, msg: this.messages.view, overlays: [], print: undefined, prints, medal: undefined, runMedals });
+    this.publish({ screen: 'results', results: r, record, saved, personnel, msg: this.messages.view, overlays: [], print: undefined, prints, medal: undefined, runMedals, sighting: undefined, runBook: fw?.run });
   }
 
   /**
@@ -1967,6 +1996,7 @@ export class GullGame {
     if (flying) this.showMessages(Math.min(Math.max(raw, 0), 0.25));
     if (flying) this.stepPrint(Math.min(Math.max(raw, 0), 0.25));
     if (flying) this.stepMedals(Math.min(Math.max(raw, 0), 0.25));
+    if (flying) this.stepSightings(Math.min(Math.max(raw, 0), 0.25));
     this.watchPicture(Math.max(raw, 0), flying);
     if (this.scaleDue !== undefined) {
       this.view?.setDynamicScale(this.scaleDue);
@@ -2078,7 +2108,7 @@ export class GullGame {
     if (document.pointerLockElement) document.exitPointerLock();
     this.audio.setPaused(false);
     this.messages.clear();
-    this.publish({ gate: 'ready', paused: false, results: undefined, msg: this.messages.view, overlays: [], surveyMemo: undefined, decode: undefined, print: undefined, medal: undefined, runMedals: undefined });
+    this.publish({ gate: 'ready', paused: false, results: undefined, msg: this.messages.view, overlays: [], surveyMemo: undefined, decode: undefined, print: undefined, medal: undefined, runMedals: undefined, sighting: undefined, runBook: undefined });
     this.showBriefing(id);
   }
 
@@ -2596,6 +2626,49 @@ export class GullGame {
     this.medalLeft = MEDAL_S;
     this.audio.play('medal', undefined, -4);
     this.publish({ medal: next });
+  }
+
+  /** (badges) Keep what the spotter has entered; what is new of it. */
+  private enterBook(w: FieldWatch): Found[] {
+    if (!w.changed) return [];
+    const fresh = w.take();
+    saveBook(w.book);
+    this.publish({ book: w.book });
+    return fresh;
+  }
+
+  /**
+   * (badges, O-114) A sighting in play: a badge has a plate of its own and waits for one; the common finds since the last
+   * plate share one, and are not shown once they are old news. Never beside an award, and never over anything an award
+   * waits for, nor at the moment that matters, nor while the plates are coming in after the lessons.
+   */
+  private stepSightings(dt: number): void {
+    const m = this.mission;
+    const w = this.fieldWatch;
+    if (!m || !w || w.m !== m) return;
+    for (const f of this.enterBook(w)) this.sightingQueue.push({ f, at: m.elapsed });
+    const h = this.st.hud;
+    const busy = m.inLessons() || this.st.msg.prompt?.kind === 'lesson' || !!h.arriving || !!h.climax || !!m.jets.cue() || !!m.helis.cue() || !!m.sam.cue() || m.turnWaiting() || !!this.st.print || !!this.st.msg.stamp || !!this.st.medal || this.medalQueue.length > 0;
+    const up = this.st.sighting;
+    if (up) {
+      this.sightingLeft -= dt;
+      if (busy && this.sightingLeft > 0 && isBadge(up[0]!)) this.sightingQueue.unshift({ f: up[0]!, at: m.elapsed });
+      if (busy || this.sightingLeft <= 0) {
+        this.sightingGap = SIGHTING_GAP_S;
+        this.publish({ sighting: undefined });
+      }
+      return;
+    }
+    this.sightingGap -= dt;
+    const q = this.sightingQueue.filter((x) => isBadge(x.f) || m.elapsed - x.at < SIGHTING_STALE_S);
+    this.sightingQueue = q;
+    if (busy || !q.length) return;
+    const badge = q.findIndex((x) => isBadge(x.f));
+    if (badge < 0 && this.sightingGap > 0) return;
+    const show = badge >= 0 ? q.splice(badge, 1) : q.splice(0);
+    this.sightingLeft = SIGHTING_S;
+    if (badge >= 0) this.audio.play('medal', undefined, -8);
+    this.publish({ sighting: show.map((x) => x.f) });
   }
 
   setAnchor(id: string, el: HTMLElement | null): void {
