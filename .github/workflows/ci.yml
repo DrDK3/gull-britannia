@@ -62,7 +62,8 @@ jobs:
     # that day's measured times and a part is about twelve minutes. The site is published only if every part passes.
     name: Unit tests (part ${{ matrix.part }} of 6)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # 25, not 20: the same part took 13 minutes on one machine and 18 on the next (26 December).
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
