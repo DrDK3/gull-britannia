@@ -28,7 +28,7 @@ The eighteen: five of the Dittisham launch's queue (1.54 to 2.43 m), five of the
 ## 2. The Higher Ferry's gates run back with her ramp
 
 - `gateOpen` (`src/gull/game/crew.ts`) says when: back from 2.2 to 7.6 s after she berths, across again from 5.6 to 1.2 s before she leaves; under reduced motion simply open or shut. The hand who has the prow turns to the gate and hauls while it runs.
-- `prowGate` and `setGate` (`src/render/afloat/floatingBridge1967.ts`) draw it: one mesh an end, a lattice leaf that closes up against the starboard post. The hull no longer has a gate in it.
+- `prowGate` and `setGate` (`src/render/afloat/floatingBridge1967.ts`) draw it: one mesh an end, a lattice leaf that closes up against the starboard post: flat bar crossed on both faces of its uprights, a pin at every crossing, wheels in forks, a pull bright from use, rust where the bars stand by the wet deck. The hull no longer has a gate in it.
 - File 5's floating bridge has the same gates (`data.gateK`, `data.gateD`, `src/gull/game/m5.ts`), and her solid gate is lowered once it is more than half back, so Krull walks ashore through an open way.
 - The exception in `tests/gull/crew.test.ts` is gone. In its place: nobody goes through a gate that is not open, and the hand is at the gate while it moves.
 - The timetable ferry's measured shape never had the gate in it, so `tools/movers-shapes.ts` had nothing to change; `moverShapes.test.ts` passes.
@@ -65,11 +65,23 @@ Measured on this branch's own base before and after, both before the last merge 
 
 The two draws more are the ferry's two gates.
 
+Then again on the last build (the gates remade, `lead/b10` merged, so its changes are in these too): 7,266,565 vertices, 55 programs, 1,283 made; draw calls on Smooth 403, 647, 567, 448 and on Balanced 927, 1235, 1584, 1772; every triangle count under its cap, the closest File 6 on Balanced at 13.76 of 13.90 M. Every check passed.
+
 ## How it was verified
 
-On the merged town, each file alone, every one exit code 0: `crew` 17, `moverShapes` 2, `solids` 24, `m5` 31, `tankPatrol` 11, `townsfolk` 10, `peopleTown` 6, `people` 17, `streams` 4, `ferryQueues` 4, `openings` 10, `m1pilot` 6, `m2pilot` 5, `m3pilot` 9, `m4pilot` 7, `m5pilot` 8, `m6pilot` 6, `m7pilot` 7, `m8pilot` 1, `strangerFinishes1` 1, `strangerFinishes5` 1, `firststarts1` 1, `monuments` 8, `additions` 10, `tankStarts` 2, `motors` 6, `feet` 10, `platformFolk` 4. Together in one run: `dryfeet`, `permits` and `tests/fabric/nearThings`, 27 (exit code not kept). New: `tests/gull/dryfeet.test.ts` (6), two tests in `crew`, one in `nearThings`. The type check and lint are clean. The whole `npm test` was not run here; CI runs it on the last commit.
+On the merged town, before the gate's ironwork was remade, each file alone, every one exit code 0: `crew` 17, `moverShapes` 2, `solids` 24, `m5` 31, `tankPatrol` 11, `townsfolk` 10, `peopleTown` 6, `people` 17, `streams` 4, `ferryQueues` 4, `openings` 10, `m1pilot` 6, `m2pilot` 5, `m3pilot` 9, `m4pilot` 7, `m5pilot` 8, `m6pilot` 6, `m7pilot` 7, `m8pilot` 1, `strangerFinishes1` 1, `strangerFinishes5` 1, `firststarts1` 1, `monuments` 8, `additions` 10, `tankStarts` 2, `motors` 6, `feet` 10, `platformFolk` 4. Together in one run: `dryfeet`, `permits` and `tests/fabric/nearThings`, 27 (exit code not kept). New: `tests/gull/dryfeet.test.ts` (6), two tests in `crew`, one in `nearThings`. After the gate was remade: `crew` 17, `solids` 24, `moverShapes` 2, `m5` 31, `m5pilot` 8 and `strangerFinishes5` 1, all exit 0. The type check and lint are clean. The whole `npm test` was not run here; CI runs it on the last commit.
 
-Pictures: `docs/screenshots/edge/`, `_before` and `_after`, the street's at a water level of 2.26 m. The netsman, File 2's quay and the permit check moved in the plan or by half a metre and are not kept as pairs. Smooth, Ultra and night were looked at and not kept.
+Pictures: `docs/screenshots/edge/`, `_before` and `_after`, the street's at a water level of 2.26 m. The netsman, File 2's quay and the permit check moved in the plan or by half a metre and are not kept as pairs. The close ones on Ultra are `gate_close_ultra`, `gate_folded_ultra`, `tug_close_ultra` and `control_room_close_ultra`; `higher_gate_*_after` were taken before the gate's ironwork was remade. Smooth and night were looked at and not kept.
+
+## Where it falls short of the owner's direction of 26 December (highest fidelity)
+
+The direction came when the drawing was done. The gates were remade to it; the rest was looked at close to on Ultra and left, being outside this brief's order:
+
+- **The skippers** are the street's people: plain faces, flat cloth, hands without fingers. At 2 m from a wheelhouse window that is what the eye goes to.
+- **The wheelhouses** have no glass, so no reflection or salt on it, and flat-painted joinery without grain.
+- **The gates' wear** is colour by the bar, not a texture: rust begins at a line.
+- **The Higher Ferry's ramp, deck and cars** beside the gate are plainer than it now is.
+- **The foreshore** under the ramp and at Kingswear is a smooth dark surface: no weed, shingle or tide line in relief.
 
 ## Handoffs
 
