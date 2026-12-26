@@ -302,6 +302,10 @@ const PATH_OFF_ROAD_M = 1.5;
 const PATH_OWN_M = 2.2;
 /** Gull Britannia: (roads) the narrowest pavement drawn (m): an old street's footway between the kerb and the house fronts. */
 export const MIN_PAVEMENT_M = 0.8;
+/** Gull Britannia: (plots12, D389) a run of pavement shorter than this (m) that joins no other is not drawn (`layPavements`). */
+export const LOOSE_PAVEMENT_M = 6;
+const PAVEMENT_TOUCH_M = 1.2;
+const PAVEMENT_CORNER_M = 2.5;
 /** Gull Britannia: (roads) a carriageway is narrowed to the house fronts no further than this either side of its line (m). */
 export const MIN_HALF_M = 1.75;
 /**
@@ -1171,6 +1175,8 @@ export class RoadNetwork {
       }
     }
     this.pavedCache.clear();
+    this.unpaved.clear();
+    this.looseStrips.length = 0;
   }
 
   /** Gull Britannia: (roads) the top of a road's carriageway or drawn pavement at (e, n), footpaths aside; undefined off them. */
@@ -1623,6 +1629,25 @@ export class RoadNetwork {
   }
 
   private readonly pavedCache = new Map<number, [Uint8Array, Uint8Array]>();
+  /** Gull Britannia: (plots12) the samples a loose pavement was taken from (`layPavements`): the profile, the sample and the side as one number. */
+  private readonly unpaved = new Set<number>();
+  /** Gull Britannia: (plots12) and the strips they lay on, a stretch between two samples each: four corners. */
+  private readonly looseStrips: [number, number][][] = [];
+
+  /** Gull Britannia: (plots12) whether (e, n) is where a loose pavement was: no kerb is drawn, but it is still the street's side, not a front's yard. */
+  wasPavement(e: number, n: number): boolean {
+    if (!this.pavedCache.size) this.layPavements();
+    return this.looseStrips.some((r) => {
+      if (Math.abs(r[0]![0] - e) > 12 || Math.abs(r[0]![1] - n) > 12) return false;
+      let inside = false;
+      for (let a = 0, b = r.length - 1; a < r.length; b = a++) {
+        const [e0, n0] = r[b]!;
+        const [e1, n1] = r[a]!;
+        if (n0 > n !== n1 > n && e < ((e1 - e0) * (n - n0)) / (n1 - n0) + e0) inside = !inside;
+      }
+      return inside;
+    });
+  }
 
   /**
    * Gull Britannia (roads): whether a pavement is drawn on side `side` (+1 left of travel, -1 right) of profile `pi` at
@@ -1642,8 +1667,94 @@ export class RoadNetwork {
    * sample): only where it is kerbed and clear of another road's carriageway (both its inner and its outer half).
    */
   private pavedSides(pi: number): [Uint8Array, Uint8Array] {
-    const had = this.pavedCache.get(pi);
-    if (had) return had;
+    if (!this.pavedCache.size) this.layPavements();
+    return this.pavedCache.get(pi)!;
+  }
+
+  /**
+   * Gull Britannia: (plots12, D389) every profile's pavements, less the loose ones. A pavement is drawn sample by sample,
+   * so at a corner of several roads, and between two gateways, a step or two of it stood alone on the ground. A run
+   * under LOOSE_PAVEMENT_M goes, unless either end touches another run's pavement (within PAVEMENT_TOUCH_M: the next
+   * stretch of the same road, or a pavement it runs into) or comes round a corner to one (within PAVEMENT_CORNER_M,
+   * with no carriageway between). Two short runs that touch each other are one, as long as both together.
+   */
+  private layPavements(): void {
+    interface Run { pi: number; side: 0 | 1; k: number; j: number; len: number }
+    const runs: Run[] = [];
+    for (let pi = 0; pi < this.profiles.length; pi++) {
+      const sides = this.pavedWhole(pi);
+      this.pavedCache.set(pi, sides);
+      const s = this.profiles[pi]!.s;
+      sides.forEach((ok, side) => {
+        for (let k = 0; k < ok.length; k++) {
+          if (!ok[k]) continue;
+          let j = k;
+          while (j + 1 < ok.length && ok[j + 1]) j++;
+          if (j > k) runs.push({ pi, side: side as 0 | 1, k, j, len: s[j]! - s[k]! });
+          k = j;
+        }
+      });
+    }
+    /** A place on a run at sample k, `f` of the way from the kerb to the pavement's back. */
+    const at = (r: Run, k: number, f: number): [number, number] => {
+      const p = this.profiles[r.pi]!;
+      const o = r.side ? p.wl[k]! + p.pl[k]! * f : -(p.wr[k]! + p.pr[k]! * f);
+      return [p.e[k]! - p.dn[k]! * o, p.n[k]! + p.de[k]! * o];
+    };
+    /** The nearest place of run `o`'s pavement to (e, n), looked for every third of a metre or so. */
+    const nearest = (o: Run, e: number, n: number): [number, number, number] => {
+      let best: [number, number, number] = [Infinity, e, n];
+      for (let q = o.k; q < o.j; q++) {
+        for (const f of [0, 0.25, 0.5, 0.75, 1]) {
+          const a = at(o, q, f);
+          const b = at(o, q + 1, f);
+          const [de, dn] = [b[0] - a[0], b[1] - a[1]];
+          const u = Math.max(0, Math.min(1, ((e - a[0]) * de + (n - a[1]) * dn) / (de * de + dn * dn || 1)));
+          const [x, y] = [a[0] + de * u, a[1] + dn * u];
+          const d = Math.hypot(x - e, y - n);
+          if (d < best[0]) best = [d, x, y];
+        }
+      }
+      return best;
+    };
+    const joined = (r: Run, o: Run): boolean => {
+      for (const k of [r.k, r.j]) {
+        for (const f of [0, 0.5, 1]) {
+          const [e, n] = at(r, k, f);
+          const [d, x, y] = nearest(o, e, n);
+          if (d <= PAVEMENT_TOUCH_M) return true;
+          if (d > PAVEMENT_CORNER_M) continue;
+          if (![0.2, 0.4, 0.6, 0.8].some((u) => this.onCarriageway(e + (x - e) * u, n + (y - n) * u))) return true;
+        }
+      }
+      return false;
+    };
+    const short = runs.filter((r) => r.len < LOOSE_PAVEMENT_M);
+    /** What a short run is joined to, on and on: its whole length, no further than it takes to know. */
+    const whole = (r: Run): number => {
+      const seen = new Set<Run>([r]);
+      let sum = r.len;
+      for (const x of seen) {
+        const [e, n] = at(x, x.k, 0.5);
+        for (const o of runs) {
+          if (sum >= LOOSE_PAVEMENT_M) return sum;
+          if (seen.has(o)) continue;
+          const q = at(o, o.k, 0.5);
+          if (Math.hypot(q[0] - e, q[1] - n) > o.len + x.len + PAVEMENT_CORNER_M + 6 || !(joined(x, o) || (o.len < LOOSE_PAVEMENT_M && joined(o, x)))) continue;
+          seen.add(o);
+          sum += o.len;
+        }
+      }
+      return sum;
+    };
+    for (const r of short.filter((x) => whole(x) < LOOSE_PAVEMENT_M)) {
+      this.pavedCache.get(r.pi)![r.side].fill(0, r.k, r.j + 1);
+      for (let k = r.k; k <= r.j; k++) this.unpaved.add(r.pi * 8192 + k * 2 + r.side);
+      for (let k = r.k; k < r.j; k++) this.looseStrips.push([at(r, k, 0), at(r, k + 1, 0), at(r, k + 1, 1), at(r, k, 1)]);
+    }
+  }
+
+  private pavedWhole(pi: number): [Uint8Array, Uint8Array] {
     const p = this.profiles[pi]!;
     const sides = [-1, 1].map((side) =>
       Uint8Array.from(p.kerb, (kb, k) => {
@@ -1661,7 +1772,6 @@ export class RoadNetwork {
         return 1;
       }),
     ) as [Uint8Array, Uint8Array];
-    this.pavedCache.set(pi, sides);
     return sides;
   }
 
@@ -2750,23 +2860,26 @@ export class RoadNetwork {
           // road's or a house's shelf where corridors meet, and a road on a higher level stood over it on nothing
           // (Fairview Road's edge 1.8 m over the lower street's level).
           if (p.pave <= 0 || p.carved) {
+            // Gull Britannia: (plots12) where a loose pavement went, from the edge of the tar as drawn: a side a house front
+            // has narrowed is tucked 0.35 m on, and the bank stood that far in under it, with the tar's edge in the air.
+            const rim = (k: number) => (this.unpaved.has(pi * 8192 + k * 2 + (side > 0 ? 1 : 0)) ? side * tar(side, k) : edge(k));
             const foot = (k: number) => {
-              const g = ground(p.e[k]! - p.dn[k]! * edge(k) * 1.15, p.n[k]! + p.de[k]! * edge(k) * 1.15);
+              const g = ground(p.e[k]! - p.dn[k]! * rim(k) * 1.15, p.n[k]! + p.de[k]! * rim(k) * 1.15);
               // Gull Britannia: (platforms) a benched lane's edge is read against the ground just past it too: on a
               // hill the ground a few tenths out may be higher than at the edge, and the edge was left on nothing.
               if (!p.drape?.[k]) return g;
-              const o = edge(k) + side * 0.1;
+              const o = rim(k) + side * 0.1;
               return Math.min(g, ground(p.e[k]! - p.dn[k]! * o, p.n[k]! + p.de[k]! * o));
             };
             // Gull Britannia: in the towns such a bank is a battered stone wall (the Boat Float's mouth, the quays), not
             // an earth bank (agent ground).
-            const c = (k: number) => this.cross(p, k, edge(k));
+            const c = (k: number) => this.cross(p, k, rim(k));
             // Gull Britannia: (platforms) on a draped road also the sample either side of a gap in the pavement: the pavement
             // and its bank stop a whole step short of where this bank starts, and a benched lane stood over the gap on nothing.
             const open = (k: number) => !kerbed(k) || (!!p.drape?.[k] && ((k > 0 && !kerbed(k - 1)) || (k + 1 < N && !kerbed(k + 1))));
-const f = faced(edge, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DROP_M), (k) => plain(k) && !(p.raised?.[k] && p.raised[k + 1]) && (p.pave <= 0 || open(k) || open(k + 1)));
+const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DROP_M), (k) => plain(k) && !(p.raised?.[k] && p.raised[k + 1]) && (p.pave <= 0 || open(k) || open(k + 1)));
             const stone = (k: number) => town || f.top(k) - f.end(k) > EARTH_FACE_M;
-            face(p, k0, k1, edge, h, (k) => f.foot(k) - 0.3 - c(k), (k) => (stone(k) ? WALL : BANK), (k) => (stone(k) ? KIND.wall : KIND.bank), side, undefined, f.step);
+            face(p, k0, k1, rim, h, (k) => f.foot(k) - 0.3 - c(k), (k) => (stone(k) ? WALL : BANK), (k) => (stone(k) ? KIND.wall : KIND.bank), side, undefined, f.step);
           }
           // Gull Britannia: (roads) at low detail a pavement's back is still drawn where it stands well over the ground.
           if (p.pave > 0 && low) {

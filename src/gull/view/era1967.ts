@@ -101,6 +101,9 @@ export const LATER_AT: readonly { e: number; n: number; why: string }[] = [
   { e: -1583.2, n: -230.3, why: 'a block of the school: playing field' },
   { e: -1595.3, n: -137.5, why: 'a block of the school: playing field' },
   { e: -1542.8, n: -132.6, why: "the building at the school's gate: playing field" },
+  // (plots12, H-6; R-44) Victoria Road: today's apartments, on ground both sheets (about 1904 and about 1960) leave blank between
+  // the terrace and the inn: a walled yard (src/render/ground67/areas.ts victoria-road-yard).
+  { e: -575.9, n: 372.3, why: 'the apartments midway along Victoria Road: an open yard on the sheet of about 1960' },
 ];
 
 /**
@@ -112,6 +115,8 @@ export const LATER_GROUNDS: readonly (readonly [number, number])[][] = [
   [[-1757, 384], [-1758, 412], [-1700, 394], [-1664, 420], [-1659, 468], [-1628, 440], [-1570, 455], [-1604, 392], [-1638, 337], [-1662, 352], [-1690, 325], [-1728, 330], [-1730, 368]],
   [[-1712, -97], [-1680, -97], [-1612, -104], [-1570, -98], [-1540, -110], [-1530, -160], [-1488, -195], [-1520, -225], [-1540, -262], [-1568, -288], [-1610, -232], [-1640, -200], [-1682, -145], [-1712, -148]],
   [[-1552, -252], [-1476, -250], [-1468, -328], [-1550, -328]],
+  // (plots12, H-6) By Coronation Park, the eastern half of today's flats (2892), east of the four cottages, and the bank behind.
+  [[-392, 742], [-374, 740], [-376, 733], [-391, 734]],
 ];
 
 /** Is this outline one of LATER_AT's? */
