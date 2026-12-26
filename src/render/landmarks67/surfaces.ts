@@ -45,13 +45,15 @@ export const DRESS = {
   cabin: 19,
   /** Gull Britannia: (finish12) the back of a lit shop: by day the builder's colour, by night a lamp behind the goods. */
   shop: 20,
+  /** Gull Britannia: an inn's frosted glass: pale by day, and after dark the bar's light through it, warm and never white. */
+  frosted: 21,
 } as const;
 
 /** The colours the landmarks' builders draw in, and what each is. Read only by a kit that is `dressed`. */
 export const DRESSED: ReadonlyMap<number, number> = new Map<number, number>([
   [0x1d2731, DRESS.glass],
   [0xe9dfb4, DRESS.lamp],
-  [0xc9cdc2, DRESS.lamp], // (walls12) an inn's frosted panes (innFronts.ts)
+  [0xc9cdc2, DRESS.frosted], // (walls12) an inn's frosted panes (innFronts.ts)
   [0x26313c, DRESS.cabin],
   [0x1f262c, DRESS.leaded],
   [0x26313b, DRESS.glass],
@@ -348,6 +350,10 @@ export const DRESS_GLSL = /* glsl */ `
               }
               diffuseColor.rgb = kc;
               kitGloss = 0.7;
+            } else if (vFaceK > 20.5) {
+              // Gull Britannia: frosted glass spreads the bar's lamps: an even amber, a little brighter where one hangs
+              // behind it. As a lantern's glass (below) a whole window of it burnt out to white.
+              kitLit = vec3(0.3, 0.165, 0.06) * (0.7 + 0.3 * kNoise(kp * vec2(1.7, 0.9)));
             } else if (vFaceK > 19.5) {
               kitLit = vec3(0.34, 0.195, 0.075) * (0.7 + 0.3 * kNoise(kp * 1.3));
             } else if (vFaceK > 18.5) {
