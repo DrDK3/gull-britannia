@@ -6,7 +6,8 @@ import { FINISH, FLAG } from './facade';
 import { WIN } from '../landmarks';
 import { baysFor } from './bays';
 import { facesBearing } from './listed';
-import { pieceCode, type Trade67 } from './trades67';
+import { WALK_TRADES, pieceCode, type Trade67 } from './trades67';
+import { BUTTERWALK } from '../landmarks67/butterwalk';
 
 /**
  * Gull Britannia: (trades, O-104) what the record's shops (./trades67.ts) have that the wall's own shader cannot give them
@@ -56,6 +57,32 @@ function boardOf(seed: number): number {
   return new THREE.Color(...(c.map((x) => Math.min(1, x / 0.72)) as [number, number, number])).getHex(THREE.SRGBColorSpace);
 }
 
+/**
+ * (trades2) The words the record gives the Butterwalk's shops, on the fascias of their own fronts at the back of the walk
+ * (src/render/landmarks67/butterwalk.ts walkShop, 70 m), hung beside them and seen from as near: words only, no front.
+ * `rings` are its four footprints, west to east.
+ */
+export function walkBoards(rings: readonly (readonly [number, number])[][]): THREE.LOD {
+  const F = new Front(BUTTERWALK.a, BUTTERWALK.b);
+  const ends = rings.map((r) => r.map(([e, n]) => F.uv(e, n)).filter(([, v]) => v > -3).map(([u]) => u));
+  const edge = (i: number) => (i <= 0 ? 0 : i >= rings.length ? F.length : (Math.max(...ends[i - 1]!) + Math.min(...ends[i]!)) / 2);
+  const signs: Placed[] = WALK_TRADES.map((t) => {
+    const mid = (edge(t.plot) + edge(t.plot + 1)) / 2;
+    // The fascia's cream field is 0.24 m high from 2.35 m over the walk, its face 0.228 m off the back wall's sheet.
+    return { spec: { lines: [{ text: t.trade, size: 1, font: 'serif' }], fg: '#27402f', bg: '#d9cfae', w: Math.min(2.2, edge(t.plot + 1) - edge(t.plot) - 0.8), h: 0.24 }, m: F.m(mid, BUTTERWALK.base + 0.05 + 2.3 + 0.12, -BUTTERWALK.walk + 0.1 + 0.232) };
+  });
+  const mesh = buildSigns(signs);
+  mesh.name = 'near-walk-boards';
+  const at = new THREE.LOD();
+  at.name = 'near-things';
+  const [e, n] = F.en(F.length / 2, -BUTTERWALK.walk);
+  at.position.set(e, BUTTERWALK.base, -n);
+  mesh.position.copy(at.position).negate();
+  at.addLevel(mesh, 0);
+  at.addLevel(new THREE.Object3D(), 70);
+  return at;
+}
+
 export class TradeFronts {
   readonly fronts: RecordFront[] = [];
   readonly signs: Placed[] = [];
@@ -96,7 +123,7 @@ export class TradeFronts {
       const a = F.en(u0, PROUD) as Pt;
       const b = F.en(u0 + len, PROUD) as Pt;
       const prof = h.profile(a, b);
-      const code = pieceCode(h.num, x.trade, i);
+      const code = pieceCode(h.num, x.trade, i, x.large);
       const top = h.datum + FASCIA.cornice / h.scale;
       const S = this.sheet;
       for (let k = 1; k < prof.length; k++) {
