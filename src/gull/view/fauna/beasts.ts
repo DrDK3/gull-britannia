@@ -228,7 +228,18 @@ export const buildBeast = (id: string, fine: boolean): RigGeometry<BeastBone> =>
 const TAU = Math.PI * 2;
 
 /** Pose a four-footed beast: returns how high its feet's level is lifted (a sitting cat's rump is on the ground). */
-export function poseBeast(p: RigPose<BeastBone>, id: string, c: Creature, t: number, still: boolean): number {
+export function poseBeast(p: RigPose<BeastBone>, id: string, c: Creature, t: number, still: boolean, say = 0): number {
+  const lift = posed(p, id, c, t, still);
+  if (say > 0) {
+    // (fauna2) Calling: the head comes up and forward; a cat that hisses lays its ears back.
+    if (c.state !== 'swimming') p.nudge('neck', say * (c.state === 'grazing' ? 0.75 : 0.12));
+    p.nudge('head', say * (0.25 + 0.05 * Math.sin(t * 13)));
+    if (id.startsWith('cat-')) for (const e of ['earL', 'earR'] as const) p.rot(e, 0.9 * say, 0, 0);
+  }
+  return lift;
+}
+
+function posed(p: RigPose<BeastBone>, id: string, c: Creature, t: number, still: boolean): number {
   const s = BEASTS[id]!;
   const m = measure(s);
   p.reset();

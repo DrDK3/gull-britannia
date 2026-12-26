@@ -10,6 +10,7 @@
  * - `bolt`: feeds on the ground and goes to ground when the gull comes (the hedgehog rolls up).
  * - `cat`: sleeps, sits, washes, watches a gull; stalks one on its feet, and springs.
  */
+import { inBank, type Bank } from './banks';
 import { Rng } from './rng';
 import type { Creature, GullAge, WildlifeContext } from './wildlife';
 import { TRAITS, type Footing, type Haunt, type Trait } from './wildlifePlan';
@@ -99,20 +100,39 @@ export function findSpot(w: World, h: Haunt, rng: Rng, taken: readonly V3[], apa
   return best;
 }
 
+/** How far each way a 'deck' is the same top (m): a cat's length. */
+export const DECK_ROOM_M = 0.5;
+
+/** The top of the scenery's fixed solids over a point (a ship's deck, a float, a gun), or -Infinity. */
+export function solidTop(w: World, e: number, n: number): number {
+  near.length = 0;
+  let top = -Infinity;
+  for (const s of w.sceneryNear(e, n, 0, near)) if (!s.mover && insideSolid2d(s, e, n)) top = Math.max(top, s.h1);
+  return top;
+}
+
+/** (fauna2) Nothing over this is the shore's (m ODN): a wharf's top, the crown of a tree that hangs over the water. */
+const MUD_TOP_ODN = 3;
+
 function spotHeight(w: World, on: Footing, e: number, n: number, h: Haunt): number | undefined {
   if (on === 'air') return h.odn ? h.up! : Math.max(w.cellTop(e, n), w.waterLevel) + (h.up ?? 10);
   if (on === 'water') return w.isWater(e, n) && w.footAt(e, n) < w.waterLevel - 0.35 && !blocked(w, e, n, w.waterLevel, 0.8) ? w.waterLevel : undefined;
+  if (on === 'deck') {
+    // As much of one thing as a cat is long, each way, and nothing standing on it: a deck, a turret's roof, not a barrel.
+    const top = solidTop(w, e, n);
+    if (!(top > w.waterLevel + 0.6 && top < w.waterLevel + 14 && w.footAt(e, n) < w.waterLevel)) return undefined;
+    for (let k = 0; k < 8; k++) if (Math.abs(solidTop(w, e + Math.sin((k * Math.PI) / 4) * DECK_ROOM_M, n + Math.cos((k * Math.PI) / 4) * DECK_ROOM_M) - top) > 0.06) return undefined;
+    return blocked(w, e, n, top, 0.3) ? undefined : top;
+  }
   if (on === 'mark') {
     // The top of something afloat or a post, over the water: level, and not a person's or a moored boat's (they move).
-    near.length = 0;
-    let top = -Infinity;
-    for (const s of w.sceneryNear(e, n, 0, near)) if (!s.mover && insideSolid2d(s, e, n)) top = Math.max(top, s.h1);
+    let top = solidTop(w, e, n);
     for (const s of w.postsNear(e, n, 0.4)) if (Math.hypot(s.e - e, s.n - n) < s.r + 0.3) top = Math.max(top, s.h1);
     return top > w.waterLevel + 0.6 && top < w.waterLevel + 14 && w.footAt(e, n) < w.waterLevel ? top : undefined;
   }
   const f = footing(w, e, n, 0.3, on === 'roof' ? 0.26 : 0.16);
   if (f === undefined) return undefined;
-  if (on === 'mud') return w.tideReaches(e, n) && f < 5.5 && f > -1.5 && wet(w, e, n, 9) ? f : undefined;
+  if (on === 'mud') return w.tideReaches(e, n) && f < MUD_TOP_ODN && f > -1.5 && wet(w, e, n, 9) ? f : undefined;
   // Over the bare ground there, by the haunt's own plane of it.
   if (!h.g) return undefined;
   const up = f - (h.g[0] + h.g[1] * (e - h.e) + h.g[2] * (n - h.n));
@@ -122,6 +142,9 @@ function spotHeight(w: World, on: Footing, e: number, n: number, h: Haunt): numb
   for (let k = 0; k < 8; k++) low = Math.min(low, w.footAt(e + Math.sin((k * Math.PI) / 4) * 0.9, n + Math.cos((k * Math.PI) / 4) * 0.9));
   return f - low > 0.45 && f - low < 4.2 && up > -1 && up < 4 ? f : undefined;
 }
+
+/** What stands on something afloat, which is in no grid: it has no ground to walk on. */
+const afloat = (on: Footing) => on === 'mark' || on === 'deck';
 
 /** Water within `r` of (e, n). */
 function wet(w: World, e: number, n: number, r: number): boolean {
@@ -368,7 +391,7 @@ export class Wild implements Creature {
     this.pos = { ...this.to };
     this.pitch = 0;
     // Somebody is standing there now, or the gull is: on to the next.
-    if (this.haunt.on !== 'air' && this.haunt.on !== 'mark' && blocked(w, this.pos.e, this.pos.n, this.pos.h, 0.25)) {
+    if (this.haunt.on !== 'air' && !afloat(this.haunt.on) && blocked(w, this.pos.e, this.pos.n, this.pos.h, 0.25)) {
       this.pos.h += 0.4;
       return this.fly(w, c, this.pos);
     }
@@ -564,7 +587,7 @@ export class Wild implements Creature {
     const ne = e + Math.sin(this.yaw) * this.size * 0.6;
     const nn = n + Math.cos(this.yaw) * this.size * 0.6;
     const f = w.footAt(e, n);
-    if (Math.abs(f - this.pos.h) > 0.6 || Math.abs(w.footAt(ne, nn) - f) > 0.8 || w.isWater(ne, nn) || this.others?.(ne, nn, this)) return false;
+    if (Math.abs(f - this.pos.h) > 0.6 || Math.abs(w.footAt(ne, nn) - f) > 0.8 || w.isWater(ne, nn) || inBank(this.banks, this.species, e, n) || this.others?.(ne, nn, this)) return false;
     this.pos.e = e;
     this.pos.n = n;
     this.pos.h += Math.max(-dt, Math.min(dt, f - this.pos.h));
@@ -573,6 +596,8 @@ export class Wild implements Creature {
   }
   /** Whether another beast stands at (e, n) (WildBeasts). */
   others?: (e: number, n: number, self: Wild) => boolean;
+  /** The hedgebanks it could come to (WildBeasts). */
+  banks: readonly Bank[] = [];
 
   // ------------------------------------------------------------------ to ground
 
@@ -745,7 +770,7 @@ export class Wild implements Creature {
       if (r < 0.3) this.state = 'sleeping';
       else if (r < 0.5) this.state = 'washing';
       else if (r < 0.75) this.state = 'sitting';
-      else if (this.haunt.on !== 'mark') {
+      else if (!afloat(this.haunt.on)) {
         this.state = 'walking';
         this.stroll();
       } else this.state = 'sitting';

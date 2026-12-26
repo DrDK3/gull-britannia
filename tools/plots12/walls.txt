@@ -1,0 +1,179 @@
+How the walls between Dartmouth's back plots were laid (src/render/layout67/plotWalls.ts): a Vitest file kept as text. To run it again,
+copy it (from the first import down) to tests/gull/zz_walls.test.ts, run it with
+  WOUT=<file.json>    the walls, and <file.json>.svg.json with the houses, trunks and painted cells to draw them over
+  DRAPE=<file.rgba>   public/geo/drape.jpg decoded to 680 by 976 RGBA bytes, rows north to south
+  POINTS=<file.json>  the files' own points: { "m1.1 guard borovsky": [e, n, h], ... }
+and delete it. It plans the town as src/render/dart.ts does; run it again when houses, roads or people there change.
+
+import { readFileSync, writeFileSync } from 'node:fs';
+import * as THREE from 'three';
+import { it } from 'vitest';
+import { nearRails } from '../../src/render/layout67/kingswearTrack';
+import { repaintDrape } from '../../src/render/layout67/ground';
+import { BACK_PLOT, DARTMOUTH_GARDENS, inside, treelessAt } from '../../src/render/layout67/plan';
+import { GREEN_BOX, buildGreenMask, maskAt } from '../../src/render/green/greenMask';
+import { landmarkFor } from '../../src/render/landmarks';
+import { Woodland } from '../../src/render/trees';
+import { TOWNS } from '../../src/render/population';
+import { planDressing } from '../../src/render/dressing/plan';
+import { rdycPlatformAt } from '../../src/render/rdyc';
+import { buildTown } from '../fabric/facadeAudit';
+import { dressingInput, realTownData } from '../fabric/realData';
+import { addTankPatrol, street } from './moverPlans';
+import { realTown } from './realtown';
+void nearRails;
+type P = [number, number];
+/** The half-metre grids on Dartmouth's side (CAPTURE_AREAS), a metre in from the edge. */
+const FINE = [[-640, -80, -200, 640], [-360, 640, -200, 1200]] as const;
+const RULE = { min: 6, max: 14, least: 9, apart: 4.2, house: 0.9, road: 0.75, route: 1.0, standing: 0.9, thing: 1.1, trunk: 0.6, point: 8, landmark: 4, church: 25, steep: 1.15 };
+const seg = (e: number, n: number, a: readonly number[], b: readonly number[]) => { const de = b[0]! - a[0]!, dn = b[1]! - a[1]!; const f = Math.max(0, Math.min(1, ((e - a[0]!) * de + (n - a[1]!) * dn) / (de * de + dn * dn || 1))); return Math.hypot(e - a[0]! - de * f, n - a[1]! - dn * f); };
+const gap = (r: readonly (readonly number[])[], e: number, n: number) => (inside(r as unknown as P[], e, n) ? 0 : r.reduce((m, a, i) => Math.min(m, seg(e, n, a, r[(i + 1) % r.length]!)), Infinity));
+const hash = (e: number, n: number) => { const x = Math.sin(Math.round(e * 2) * 127.1 + Math.round(n * 2) * 311.7) * 43758.5453; return x - Math.floor(x); };
+
+it('walls', () => {
+  const t = realTownData();
+  const spec = JSON.parse(readFileSync('public/geo/manifest.json').toString()).drape;
+  const pixels = new Uint8ClampedArray(readFileSync(process.env.DRAPE!));
+  repaintDrape(pixels, spec);
+  const onRoad = (e: number, n: number) => t.net.surfaceAt(e, n) !== undefined || t.net.stepsTop(e, n) !== undefined || rdycPlatformAt(e, n) !== undefined || treelessAt(e, n);
+  const rings = t.features.buildings.map((b) => b.r as P[]);
+  const wood = new Woodland({ pixels, drape: spec, groundAt: t.groundAt, planGroundAt: t.streetGroundAt, buildings: rings, onRoad, towns: TOWNS });
+  const px = wood as unknown as { pixel(e: number, n: number): [number, number, number] | undefined };
+  const mask = buildGreenMask({ buildings: rings, onRoad, groundAt: t.groundAt, greenAt: (e, n) => { const p = px.pixel(e, n); return !!p && p[1] > p[0] * 1.02 && p[1] > p[2] * 1.02; } });
+  const plot = (e: number, n: number) => maskAt(mask, e, n, 3) === BACK_PLOT.alpha && DARTMOUTH_GARDENS.some((g) => inside(g.ring, e, n));
+  /** The paint is in 4 m cells: a spot is in a plot when one is within a metre and a half. */
+  const about = (e: number, n: number) => plot(e, n) || [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].some(([a, b]) => plot(e + a!, n + b!));
+  const trees = wood.treesIn(-660, -100, -190, 1220);
+  // Sheds and washing lines of the drawn green.
+  const things: [number, number, number][] = [];
+  wood.group.traverse((o) => { const m = o as THREE.InstancedMesh; if (!m.isInstancedMesh || /^woodland/.test(m.name) || m.name.startsWith('herd')) return; for (let i = 0; i < m.count; i++) things.push([m.instanceMatrix.array[i * 16 + 12]!, -m.instanceMatrix.array[i * 16 + 14]!, 1.8]); });
+  const green = things.length;
+  const routes: P[] = [], stand: P[] = [];
+  const near = (e: number, n: number) => e > -660 && e < -190 && n > -100 && n < 1220;
+  for (const d of ['high', 'low'] as const) {
+    const s = street(d);
+    for (let k = 0; k < 4000; k++) { const len = s.routeLength(k); if (!(len > 0)) continue; for (let x = 0; x <= len; x += 0.5) { const p = s.routeAt(k, x); if (near(p.e, p.n)) routes.push([p.e, p.n]); } }
+    for (const [e, n] of s.standingNow()) stand.push([e!, n!]);
+    for (const f of s.furnitureStanding() as unknown as { e: number; n: number }[]) things.push([f.e, f.n, 1.2]);
+    for (const c of s.parkedRest as unknown as { e: number; n: number }[]) things.push([c.e, c.n, 3.2]);
+  }
+  for (const p of planDressing(dressingInput(t)).pieces as unknown as { e: number; n: number }[]) things.push([p.e, p.n, 1.6]);
+  const cell = new Map<string, P[]>();
+  for (const p of routes) { const k = `${Math.floor(p[0] / 4)},${Math.floor(p[1] / 4)}`; const l = cell.get(k); if (l) l.push(p); else cell.set(k, [p]); }
+  const routeGap = (e: number, n: number) => { let m = 9; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const p of cell.get(`${Math.floor(e / 4) + i},${Math.floor(n / 4) + j}`) ?? []) m = Math.min(m, Math.hypot(p[0] - e, p[1] - n)); return m; };
+  const points = Object.entries(JSON.parse(readFileSync(process.env.POINTS!).toString()) as Record<string, number[]>).filter(([, p]) => near(p[0]!, p[1]!));
+  const swept = addTankPatrol(realTown()).sweep();
+  const lm = t.features.buildings.filter((b) => landmarkFor(b.r) !== undefined);
+  const church = lm.filter((b) => /church|chapel|saviour|clement|barnabas|petrox/i.test(`${landmarkFor(b.r)!.id} ${b.n ?? ''} ${b.c ?? ''}`));
+  const houses = (buildTown().houses as unknown as { num: number; house?: number; part?: number; ring: P[]; landmark: boolean; line?: string }[]).filter((h) => h.ring.some(([e, n]) => near(e, n)));
+  const all = houses.map((h) => ({ ...h, box: [Math.min(...h.ring.map((p) => p[0])), Math.max(...h.ring.map((p) => p[0])), Math.min(...h.ring.map((p) => p[1])), Math.max(...h.ring.map((p) => p[1]))] }));
+  const fits = (e: number, n: number, own: ReadonlySet<unknown>, first: boolean): string => {
+    if (!FINE.some((f) => e > f[0] + 1 && e < f[2] - 1 && n > f[1] + 1 && n < f[3] - 1)) return 'grid';
+    for (let q = 0; q < 8; q++) { const [c, d] = [e + Math.cos(q * 0.785) * RULE.road, n + Math.sin(q * 0.785) * RULE.road]; if (t.net.surfaceAt(c, d) !== undefined || t.net.stepsTop(c, d) !== undefined || t.net.apronAt(c, d) !== undefined) return 'road'; }
+    if (treelessAt(e, n)) return 'yard';
+    for (const h of all) { if (e < h.box[0]! - 5 || e > h.box[1]! + 5 || n < h.box[2]! - 5 || n > h.box[3]! + 5) continue; const g = gap(h.ring, e, n); if (own.has(h) ? !first && g < 0.05 : g < (h.landmark ? RULE.landmark : RULE.house)) return h.landmark ? 'landmark' : 'house'; }
+    if (church.some((b) => gap(b.r, e, n) < RULE.church)) return 'church';
+    if (routeGap(e, n) < RULE.route) return 'path';
+    if (stand.some((p) => Math.hypot(p[0] - e, p[1] - n) < RULE.standing)) return 'person';
+    if (things.some((p) => Math.hypot(p[0] - e, p[1] - n) < p[2])) return 'thing';
+    if (trees.some((p) => Math.hypot(p.e - e, p.n - n) < RULE.trunk)) return 'tree';
+    if (points.some(([, p]) => Math.hypot(p[0]! - e, p[1]! - n) < RULE.point)) return 'file';
+    if (swept(e, n, 1)) return 'tank';
+    if (!first && !about(e, n)) return 'paint';
+    return '';
+  };
+  /** Whether a wall from a to b stands up into a line between two of one file's points. */
+  const sight = (a: P, b: P): string | undefined => {
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    for (let i = 0; i < points.length; i++) for (let j = i + 1; j < points.length; j++) {
+      const [k1, p] = points[i]!, [k2, q] = points[j]!;
+      if (k1.split(' ')[0] !== k2.split(' ')[0]) continue;
+      const D = Math.hypot(p[0]! - q[0]!, p[1]! - q[1]!);
+      if (D > 160 || D < 1) continue;
+      for (let s = 0; s <= L; s += 1) { const e = a[0] + ((b[0] - a[0]) * s) / L, n = a[1] + ((b[1] - a[1]) * s) / L; const f = ((e - p[0]!) * (q[0]! - p[0]!) + (n - p[1]!) * (q[1]! - p[1]!)) / (D * D); if (f < 0 || f > 1) continue; if (Math.hypot(p[0]! + (q[0]! - p[0]!) * f - e, p[1]! + (q[1]! - p[1]!) * f - n) > 1.2) continue; const h = p[2]! + (q[2]! - p[2]!) * f; const g = t.groundAt(e, n); if (h > g - 0.5 && h < g + 2.2) return `${k1} to ${k2}`; }
+    }
+    return undefined;
+  };
+  interface W { line: P[]; why: string; num: number[]; street: string; far?: true }
+  const out: W[] = [];
+  const no: Record<string, number> = {};
+  const say = (w: string) => { no[w] = (no[w] ?? 0) + 1; };
+  let pairs = 0, apartPairs = 0;
+  const cand: { s: P; d: P; own: Set<unknown>; num: number[]; street: string }[] = [];
+  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+    const [A, B] = [all[i]!, all[j]!];
+    if (A.box[0]! > B.box[1]! + 10 || B.box[0]! > A.box[1]! + 10 || A.box[2]! > B.box[3]! + 10 || B.box[2]! > A.box[3]! + 10) continue;
+    if (A.num === B.num && A.house === undefined) continue; // two ranges of one building
+    let best: { o: P; u: P; lo: number; hi: number; both: number } | undefined;
+    A.ring.forEach((a, x) => { const a2 = A.ring[(x + 1) % A.ring.length]!; const l = Math.hypot(a2[0] - a[0], a2[1] - a[1]); if (l < 3) return; const u: P = [(a2[0] - a[0]) / l, (a2[1] - a[1]) / l];
+      B.ring.forEach((b, y) => { const b2 = B.ring[(y + 1) % B.ring.length]!; const f = (p: P) => (p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1]; const g = (p: P) => Math.abs(-(p[0] - a[0]) * u[1] + (p[1] - a[1]) * u[0]); if (g(b) > 0.35 || g(b2) > 0.35) return; const [q0, q1] = [Math.min(f(b), f(b2)), Math.max(f(b), f(b2))]; const both = Math.min(l, q1) - Math.max(0, q0); if (both > 3 && both > (best?.both ?? 0)) best = { o: a, u, lo: Math.min(0, q0), hi: Math.max(l, q1), both }; }); });
+    // Two houses that stand apart: the line midway between two walls that face one another over 1.2 to 10 m.
+    if (!best) {
+      let m: { g: number; o: P; u: P; lo: number; hi: number } | undefined;
+      A.ring.forEach((a, x) => { const a2 = A.ring[(x + 1) % A.ring.length]!; const l = Math.hypot(a2[0] - a[0], a2[1] - a[1]); if (l < 4) return; const u: P = [(a2[0] - a[0]) / l, (a2[1] - a[1]) / l];
+        B.ring.forEach((b, y) => { const b2 = B.ring[(y + 1) % B.ring.length]!; const lb = Math.hypot(b2[0] - b[0], b2[1] - b[1]); if (lb < 4) return; const turn = Math.abs(((b2[0] - b[0]) * u[0] + (b2[1] - b[1]) * u[1]) / lb); if (turn < 0.93) return; const f = (p: P) => (p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1]; const g = (p: P) => (p[0] - a[0]) * u[1] - (p[1] - a[1]) * u[0]; const d = (g(b) + g(b2)) / 2; if (d < 1.2 || d > 10) return; const [q0, q1] = [Math.min(f(b), f(b2)), Math.max(f(b), f(b2))]; if (Math.min(l, q1) - Math.max(0, q0) < 3) return; if (!m || d < m.g) m = { g: d, o: [a[0] + (u[1] * d) / 2, a[1] - (u[0] * d) / 2], u, lo: Math.min(0, q0), hi: Math.max(l, q1) }; }); });
+      if (!m) continue;
+      const mid: P = [m.o[0] + m.u[0] * ((m.lo + m.hi) / 2), m.o[1] + m.u[1] * ((m.lo + m.hi) / 2)];
+      if (all.some((h) => h !== A && h !== B && gap(h.ring, ...mid) < 0.5)) continue; // another house between
+      apartPairs++;
+      if (A.landmark || B.landmark) { say('pair: landmark'); continue; }
+      const { o, u, lo, hi } = m;
+      for (const [s, d] of [[hi, u], [lo, [-u[0], -u[1]] as P]] as [number, P][]) cand.push({ s: [o[0] + u[0] * s, o[1] + u[1] * s], d, own: new Set(), num: [A.num, B.num], street: A.line ?? B.line ?? '' });
+      continue;
+    }
+    pairs++;
+    if (A.landmark || B.landmark) { say('pair: landmark'); continue; }
+    const { o, u, lo, hi } = best;
+    for (const [s, d] of [[hi, u], [lo, [-u[0], -u[1]] as P]] as [number, P][]) cand.push({ s: [o[0] + u[0] * s, o[1] + u[1] * s], d, own: new Set([A, B]), num: [A.num, B.num], street: A.line ?? B.line ?? '' });
+  }
+  const ends: { w: W; stop: string }[] = [];
+  cand.sort((a, b) => a.s[0] - b.s[0] || a.s[1] - b.s[1]);
+  for (const c of cand) {
+    const want = RULE.least + hash(...c.s) * (RULE.max - RULE.least);
+    let far = 0, stop = '';
+    for (let x = 0.3; x <= want + 1e-6; x += 0.25) {
+      const [e, n]: P = [c.s[0] + c.d[0] * x, c.s[1] + c.d[1] * x];
+      stop = fits(e, n, c.own, x < 4);
+      if (!stop) { const g = [t.groundAt(e - c.d[0] * 0.5, n - c.d[1] * 0.5), t.groundAt(e + c.d[0] * 0.5, n + c.d[1] * 0.5)]; if (Math.abs(g[1]! - g[0]!) > RULE.steep) stop = 'steep'; }
+      if (stop) break;
+      far = x;
+    }
+    if (far < RULE.min) { say(`short: ${stop}`); continue; }
+    const at = (x: number): P => [+(c.s[0] + c.d[0] * x).toFixed(2), +(c.s[1] + c.d[1] * x).toFixed(2)];
+    const line = [at(0.05), at(far)];
+    let paint = 0, count = 0; for (let x = 1; x <= far; x += 0.5) { count++; if (about(...at(x))) paint++; }
+    if (paint / count < 0.6) { say('little paint'); continue; }
+    if (out.some((w) => { const [p, q] = w.line as [P, P]; for (let x = 0; x <= 1; x += 0.1) if (seg(line[0]![0] + (line[1]![0] - line[0]![0]) * x, line[0]![1] + (line[1]![1] - line[0]![1]) * x, p, q) < RULE.apart * (x < 0.2 ? 0.6 : 1)) return true; return false; })) { say('beside another'); continue; }
+    const s = sight(line[0]!, line[1]!);
+    if (s) { say('sight line'); continue; }
+    const w: W = { line, why: stop || 'length', num: c.num, street: c.street };
+    out.push(w); ends.push({ w, stop });
+  }
+  // Along the far end, where a road or a path passes: from one wall's end to the next, less a gateway's metre.
+  const byStop = ends.filter((x) => x.stop === 'road' || x.stop === 'path');
+  const used = new Set<W>();
+  for (const x of byStop) {
+    if (used.has(x.w)) continue;
+    const [a0, a] = x.w.line as [P, P];
+    let best: { w: W; d: number } | undefined;
+    for (const y of byStop) { if (y === x) continue; const [b0, b] = y.w.line as [P, P]; const d = Math.hypot(b[0] - a[0], b[1] - a[1]); const dot = ((a[0] - a0[0]) * (b[0] - b0[0]) + (a[1] - a0[1]) * (b[1] - b0[1])) / (Math.hypot(a[0] - a0[0], a[1] - a0[1]) * Math.hypot(b[0] - b0[0], b[1] - b0[1])); if (dot < 0.8 || d < 4 || d > 20 || a[0] > b[0]) continue; if (!best || d < best.d) best = { w: y.w, d }; }
+    if (!best) { say('far end: no neighbour'); continue; }
+    const b = best.w.line[1]!;
+    const u: P = [(b[0] - a[0]) / best.d, (b[1] - a[1]) / best.d];
+    let bad = '';
+    const L = best.d - 1.1;
+    for (let s = 0; s <= L; s += 0.25) bad ||= fits(a[0] + u[0] * s, a[1] + u[1] * s, new Set(), s < 0.6 || true);
+    for (let s = 1; s <= L; s += 0.5) if (!about(a[0] + u[0] * s, a[1] + u[1] * s)) { bad ||= 'paint'; }
+    const z: P = [+(a[0] + u[0] * L).toFixed(2), +(a[1] + u[1] * L).toFixed(2)];
+    if (bad || sight(a, z)) { say(`far end: ${bad || 'sight line'}`); continue; }
+    used.add(x.w);
+    out.push({ line: [a, z], why: 'far end', num: [], street: x.w.street, far: true });
+  }
+  const len = (w: W) => Math.hypot(w.line[1]![0] - w.line[0]![0], w.line[1]![1] - w.line[0]![1]);
+  console.log(`pairs ${pairs} joined, ${apartPairs} apart, ends ${cand.length}, walls ${out.length} (${out.filter((w) => w.far).length} at the far end), ${out.reduce((s, w) => s + len(w), 0).toFixed(0)} m; trees ${trees.length}, green things ${green}, points ${points.length}`);
+  console.log(JSON.stringify(no));
+  const by: Record<string, number> = {}; for (const w of out) by[w.street || '-'] = (by[w.street || '-'] ?? 0) + 1; console.log(JSON.stringify(by));
+  const sq: Record<string, number> = {}; for (const w of out) { const k = `${Math.floor(w.line[0]![0] / 80) * 80},${Math.floor(w.line[0]![1] / 80) * 80}`; sq[k] = (sq[k] ?? 0) + 1; } console.log(JSON.stringify(sq));
+  writeFileSync(process.env.WOUT!, JSON.stringify(out));
+  writeFileSync(process.env.WOUT! + '.svg.json', JSON.stringify({ houses: all.map((h) => h.ring), trees: trees.map((x) => [x.e, x.n]), plots: Array.from({ length: GREEN_BOX.nx * GREEN_BOX.ny }, (_, k) => k).filter((k) => mask[k * 4 + 3] === BACK_PLOT.alpha).map((k) => [GREEN_BOX.e0 + (k % GREEN_BOX.nx) * GREEN_BOX.cell, GREEN_BOX.n0 + Math.floor(k / GREEN_BOX.nx) * GREEN_BOX.cell]) }));
+}, 900000);

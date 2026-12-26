@@ -188,6 +188,9 @@ describe('(habitat) the birds, the beasts and the sea', () => {
     sparrow: [3000, 5500], blackbird: [1600, 3200], wood_pigeon: [420, 700], swifts: [4500, 7000], jackdaw: [1200, 2800], rook: [800, 1900],
     chiffchaff: [3800, 5800], great_tit: [3000, 5200], wren: [4200, 6300], buzzard: [1800, 3400], owl: [650, 1700], skylark: [3000, 5000],
     curlew: [1100, 2500], oystercatcher: [2300, 3800], redshank: [2300, 3400], heron: [700, 2200], kittiwake: [1000, 2800], sheep: [450, 1900], cow: [150, 900],
+    // (fauna2) What the wildlife says when the gull is by.
+    cat_hiss: [2500, 7000], swan_hiss: [1400, 4500], quack: [600, 2400], pigeon_coo: [240, 650], wing_clap: [500, 3000], kingfisher_whistle: [5000, 7500],
+    peregrine_scold: [1500, 4000], seal_snort: [500, 2200], porpoise_puff: [700, 3000], hedgehog_snuffle: [1100, 3200], horse_snort: [400, 2200], owl_screech: [1800, 5000], dog_bark: [500, 2200],
   };
   it('each speaks in its own part of the spectrum', () => {
     for (const [name, [lo, hi]] of Object.entries(VOICE)) {

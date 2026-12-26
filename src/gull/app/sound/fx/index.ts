@@ -10,8 +10,9 @@ import { PEOPLE_FX } from './defs/people';
 import { MACHINE_FX } from './defs/machines';
 import { CUE_FX } from './defs/cues';
 import { BIRD_FX } from './defs/birds';
+import { WILDLIFE_FX } from './defs/wildlife';
 import { PLACE_FX } from './defs/places';
 
-export const FX: Record<string, FxDef> = { ...GULL_FX, ...WATER_FX, ...PEOPLE_FX, ...MACHINE_FX, ...CUE_FX, ...BIRD_FX, ...PLACE_FX };
+export const FX: Record<string, FxDef> = { ...GULL_FX, ...WATER_FX, ...PEOPLE_FX, ...MACHINE_FX, ...CUE_FX, ...BIRD_FX, ...PLACE_FX, ...WILDLIFE_FX };
 
 export type { FxDef } from './bake';

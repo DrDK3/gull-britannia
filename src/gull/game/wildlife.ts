@@ -8,10 +8,12 @@
  *
  * DOM-free, deterministic: no wall clock, no Math.random.
  */
+import { banksBeside, inBank } from './banks';
 import { Mover, type MoverContext, type MoverDriver } from './movers';
 import { Rng } from './rng';
+import { WildCalls, type WildCall } from './wildlifeCalls';
 import { findSpot, placeSeed, Wild, type WildContext } from './wildlifeHabits';
-import { HERDS } from './wildlifeHerds';
+import { BANKS, HERDS } from './wildlifeHerds';
 import { CAT_CLEAR_M, HAUNTS, KEEP_OFF_FREE_M, KEEP_OFF_M, keeps, RARE, TRAITS, WILDLIFE_POLICY, type Haunt, type Policy } from './wildlifePlan';
 import { v3, type V3, type World } from './world';
 
@@ -162,6 +164,8 @@ export interface WildlifeContext {
   gull: { pos: V3; vel: V3; onFoot: boolean };
   /** The file's lessons are on: no cat stalks. */
   lessons?: boolean;
+  /** The sun is down: the barn owl screeches. */
+  dark?: boolean;
 }
 
 /** Two heights only the real town has: St Saviour's tower and the College's cupola. A stand-in town has no wildlife. */
@@ -200,9 +204,13 @@ export class Wildlife {
   private push?: V3;
   /** Swipes that told, for the tests. */
   swipes = 0;
+  /** What was said in this step, for the mission to send on (wildlifeCalls.ts). */
+  calls: readonly WildCall[] = [];
+  private readonly voices: WildCalls;
 
   constructor(readonly input: WildlifeInput) {
     const { world: w, file, seed } = input;
+    this.voices = new WildCalls(new Rng(placeSeed('calls', seed, 0, 53)));
     this.keepCats = file === 'free' ? [] : (input.keepOff ?? []);
     this.policy = WILDLIFE_POLICY[file];
     if (this.policy && TOWN_MARKS.every(([e, n, h]) => Math.abs(w.footAt(e, n) - h) < 1.5)) this.settle(w, seed);
@@ -251,7 +259,8 @@ export class Wildlife {
     const trait = TRAITS[h.species]!;
     const rng = new Rng(placeSeed(h.species, h.e, h.n, 977));
     const cat = trait.habit === 'cat';
-    const clear = (p: V3) => h.on === 'air' || !off.some((q) => Math.hypot(q.e - p.e, q.n - p.n) < (cat && !free ? CAT_CLEAR_M : keep) && Math.abs(q.h - p.h) < 12);
+    const graze = trait.habit === 'graze';
+    const clear = (p: V3) => h.on === 'air' || (!graze || !inBank(BANKS, h.species, p.e, p.n)) && !off.some((q) => Math.hypot(q.e - p.e, q.n - p.n) < (cat && !free ? CAT_CLEAR_M : keep) && Math.abs(q.h - p.h) < 12);
     // As many spots as it has creatures and half as many again, so that one put up has somewhere to go.
     const want = trait.habit === 'wheel' ? h.count : trait.habit === 'perch' || trait.habit === 'bolt' ? h.count + Math.max(3, Math.ceil(h.count / 2)) : h.count;
     const spots: V3[] = [];
@@ -297,6 +306,7 @@ export class Wildlife {
 
   step(dt: number, ctx: WildlifeContext): void {
     this.push = undefined;
+    this.calls = [];
     this.k++;
     this.followFlock();
     if (!this.wild.length) return;
@@ -304,6 +314,8 @@ export class Wildlife {
     const g = ctx.gull;
     const fears = this.k % 15 === 1 ? (this.fears = fearsOf(w, g.pos)) : this.fears;
     const stalk = this.policy!.cats && !ctx.lessons;
+    let swiped: Wild | undefined;
+    let now: Wild | undefined;
     const c: WildContext = {
       gull: g,
       dt,
@@ -314,6 +326,7 @@ export class Wildlife {
       shove: (p) => {
         this.push = p;
         this.swipes++;
+        swiped = now;
       },
     };
     this.wild.forEach((x, i) => {
@@ -324,11 +337,13 @@ export class Wildlife {
         if ((i + this.k) % FAR_STEP) return;
         c.dt = dt * FAR_STEP;
       } else c.dt = dt;
+      now = x;
       x.step(w, c);
     });
     this.hunter = c.hunter;
+    this.calls = this.voices.step(this.wild, { dt, gull: g, dark: ctx.dark ?? false, dogs: this.fears.flatMap((f) => (f.dog ? [{ id: f.dog, pos: f.pos }] : [])), swiped });
   }
-  private fears: { pos: V3; r: number }[] = [];
+  private fears: Fear[] = [];
 
   /** A cat has swiped at the gull this step: which way it goes (m/s), for the mission. */
   get shove(): V3 | undefined {
@@ -355,10 +370,16 @@ export class Wildlife {
 }
 
 /** The dogs of the street and the garrison's tank, near the gull. */
-function fearsOf(w: World, at: V3): { pos: V3; r: number }[] {
-  const out: { pos: V3; r: number }[] = [];
-  const folk = w.movers.driver('people') as unknown as { folk?: readonly { prop?: string; mover: { pose: V3; active: boolean } }[] } | undefined;
-  for (const f of folk?.folk ?? []) if (f.prop === 'dog' && f.mover.active && Math.hypot(f.mover.pose.e - at.e, f.mover.pose.n - at.n) < 90) out.push({ pos: f.mover.pose, r: 4 });
+interface Fear {
+  pos: V3;
+  r: number;
+  /** A dog, by its mover. */
+  dog?: string;
+}
+function fearsOf(w: World, at: V3): Fear[] {
+  const out: Fear[] = [];
+  const folk = w.movers.driver('people') as unknown as { folk?: readonly { prop?: string; mover: { id: string; pose: V3; active: boolean } }[] } | undefined;
+  for (const f of folk?.folk ?? []) if (f.prop === 'dog' && f.mover.active && Math.hypot(f.mover.pose.e - at.e, f.mover.pose.n - at.n) < 90) out.push({ pos: f.mover.pose, r: 4, dog: f.mover.id });
   const tank = w.movers.driver('garrison');
   for (const m of tank?.movers ?? []) if (m.active) out.push({ pos: m.pose, r: 9 });
   return out;
@@ -381,6 +402,7 @@ export class WildBeasts implements MoverDriver {
     const m = new Mover({ id: `beast:${x.id}`, kind: 'beast', tag: 'beast', sight: false, shape: { boxes: [], posts: [-0.3, 0, 0.3].map((z) => ({ x: 0, z: z * l * s, r: (wd / 2) * s, y0: 0, y1: hh * s })) } });
     x.yaw = yaw;
     x.others = (e, n, self) => this.wild.some((o) => o !== self && Math.hypot(o.pos.e - e, o.pos.n - n) < 1.6);
+    x.banks = banksBeside(BANKS, x.home.e, x.home.n);
     m.teleport(x.pos.e, x.pos.n, x.pos.h, x.yaw);
     this.wild.push(x);
     this.movers.push(m);

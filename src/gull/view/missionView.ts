@@ -723,6 +723,10 @@ export class MissionView {
   private readonly freeM = new THREE.Matrix4();
   private readonly freeBall = new THREE.Sphere();
   /** (fauna) The foot as drawn, for the wildlife's feet beyond the fine grids (the controller sets it). */
+  /** (fauna2) One of the wildlife calls, for so long (the controller, as the call is heard): it is seen to. */
+  say(id: string, secs: number): void {
+    this.fauna.say(id, secs);
+  }
   set drawnFoot(f: (e: number, n: number) => number) {
     this.fauna.drawnFoot = f;
   }
@@ -1664,8 +1668,13 @@ export class MissionView {
       const d = camera.position.distanceToSquared(this.toScene(g.pos.e, g.pos.n, g.pos.h, pos));
       return d > 900 && !this.freeView.intersectsSphere(this.freeBall.set(pos, 3)) ? Infinity : d;
     };
-    const near = this.freeGulls.filter((g) => g.seen !== false).map((g) => ({ g, d: far(g) * (slots.has(g.id) ? 0.85 : 1) })).filter((x) => x.d < FLOCK_RANGE * FLOCK_RANGE).sort((x, y) => x.d - y.d).slice(0, AMBIENT_MAX);
+    const near = this.freeGulls.filter((g) => g.seen !== false).map((g) => ({ g, d: far(g) * (slots.has(g.id) ? 0.85 : 1) })).filter((x) => x.d < FLOCK_RANGE * FLOCK_RANGE).sort((x, y) => x.d - y.d);
+    // (fauna2) And whatever gull the mission lists of its own beside them, first: the gunport's (gunportGull.ts) was not
+    // drawn at all from the day the wildlife's gulls took these slots.
+    const own = this.mission.ambient;
+    near.length = Math.min(near.length, AMBIENT_MAX - own.length);
     seen.clear();
+    for (const g of own) seen.add(g.id);
     for (const { g } of near) seen.add(g.id);
     for (const [id, slot] of slots) {
       if (seen.has(id)) continue;
@@ -1687,7 +1696,7 @@ export class MissionView {
       a.airborne = air;
       a.flapping = !this.still && (g.beat ?? 0) > 0.3;
       a.flapPhase = g.phase * Math.PI * 2;
-      a.calling = false;
+      a.calling = !this.still && this.fauna.calling(g.id) > 0;
       a.floating = g.state === 'swimming';
       a.walk = g.state === 'walking' ? 1 : 0;
       a.walkPhase = g.phase % 1;
@@ -1696,6 +1705,28 @@ export class MissionView {
       a.speed = air ? 11 : 0;
       this.at(g, alpha, pos, air ? 0 : (a.floating ? 0.06 : 0.17) * size);
       flock.place(slot, pos, this.yawAt(g, g.yaw, alpha), air ? (g.pitch ?? 0) * 0.6 : 0, a, dt, size);
+    }
+    for (const g of own) {
+      let slot = slots.get(g.id);
+      if (slot === undefined) {
+        slot = this.ambientFree.pop()!;
+        slots.set(g.id, slot);
+        flock.reset(slot);
+      }
+      flock.wear(slot, { species: 'herring-gull', age: 'adult' });
+      a.time = this.still ? 0 : this.t;
+      a.airborne = g.airborne;
+      a.flapping = !this.still && g.flapping;
+      a.flapPhase = g.flapPhase * Math.PI * 2;
+      a.calling = !this.still && g.calling;
+      a.floating = false;
+      a.walk = 0;
+      a.roll = g.airborne ? (g.bank ?? 0) : undefined;
+      a.yawRate = 0;
+      a.speed = g.airborne ? 11 : 0;
+      // Its place is its middle, 0.25 m over its feet (ambient.ts STAND); standing, the model's is 0.17.
+      this.at(g, alpha, pos, g.airborne ? 0 : -0.08);
+      flock.place(slot, pos, this.yawAt(g, g.yaw, alpha), g.airborne ? (g.pitch ?? 0) * 0.6 : 0, a, dt, 1);
     }
     flock.commit();
   }
@@ -1766,7 +1797,7 @@ export class MissionView {
       a.airborne = g.airborne;
       a.flapping = g.flapping;
       a.flapPhase = g.flapPhase;
-      a.calling = g.calling;
+      a.calling = g.calling || (!this.still && this.fauna.calling(g.id) > 0);
       a.floating = false;
       a.walk = 0;
       let pitch = 0;

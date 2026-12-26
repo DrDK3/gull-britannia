@@ -21,6 +21,7 @@ import { JET_LAYERS, JET_TEX, crowdGain, hearJet, type AirborneJet, type JetHear
 import { BUS_DB, DUCK_DB, DUCK_S, FX_TRIM_DB, airAt, bandDuck, busOf, doppler, fallOff, panAt, sendAt, type Bus } from './mix';
 import { rng, type Rng } from './rng';
 import type { FxStore } from './store';
+import { CALL_OF, type Callers } from '../callers';
 import { TakeBag, firstGap, gapOf, heardAt, spellFrom, strew, type Spell } from './strew';
 
 /** One-shots sounding at once, at most. */
@@ -356,6 +357,9 @@ export class Engine {
 
   // ------------------------------------------------------------------ beds
 
+  /** (fauna2) Who is about to give a bed's calls (sound/callers.ts); unset, the beds scatter them from anywhere. */
+  callers?: Callers;
+
   /** The beds wanted now; the loudest BED_CAP play. */
   setBeds(want: BedWant[]): void {
     const ctx = this.ctx;
@@ -480,7 +484,14 @@ export class Engine {
 
   /** One of a bed's scattered sounds (or a burst of them), at `at` on the clock, by the rules of strew.ts. */
   private scatter(a: PlayingBed, e: BedEvent, sp: Spell, at: number, level: number): void {
-    for (const s of strew(e, sp, this.listenerYaw, this.r)) this.play(s.name, undefined, s.gainDb, s.rate, { node: a.level, pan: a.pan ? 0 : s.pan, level, lp: s.lp }, at + s.dt);
+    const from = this.callers && CALL_OF[e.name] ? () => this.callers!.find(e, sp, this.listener, this.r()) : undefined;
+    for (const s of strew(e, sp, this.listenerYaw, this.r, from)) {
+      // (fauna2) A placed bed's own bird (a tower's jackdaw) is heard from the bird and not from the tower: past the
+      // bed's pan, at the bed's level.
+      const by = s.by !== undefined && a.pan;
+      const heard = this.play(s.name, undefined, s.gainDb + (by ? 20 * Math.log10(Math.max(1e-4, level)) : 0), s.rate, { node: by ? this.buses.world : a.level, pan: a.pan && !by ? 0 : s.pan, level: by ? 1 : level, lp: s.lp }, at + s.dt);
+      if (heard && s.by !== undefined) this.callers!.onCall?.(s.by, RECIPES[s.name]!.len);
+    }
   }
 
   private steerBed(a: PlayingBed, w: BedWant & { g: number; pan: number; d: number }, t: number): void {

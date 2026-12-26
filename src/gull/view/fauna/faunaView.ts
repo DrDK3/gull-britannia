@@ -111,6 +111,23 @@ export class FaunaView {
     this.all = wildlife.wild.filter((c) => isDrawnHere(c.species)).map((c) => ({ c, key: '', fine: false, pitch: 0, roll: 0, e: NaN, n: NaN, sink: 0, d: 0 }));
   }
 
+  /** (fauna2) Which of them is calling, and until when on its clock: its beak is open, its head up. */
+  private readonly saying = new Map<string, number>();
+  private now = 0;
+
+  /** One of them calls, for `secs` (the controller, as the call is heard). */
+  say(id: string, secs: number): void {
+    this.saying.set(id, this.now + secs);
+  }
+
+  /** How much of a call a creature is giving now, 0 to 1: up quickly, down as it ends. */
+  calling(id: string): number {
+    const till = this.saying.get(id);
+    if (till === undefined) return 0;
+    if (till <= this.now) this.saying.delete(id);
+    return Math.max(0, Math.min(1, (till - this.now) * 4));
+  }
+
   /** Triangles in the view now (for the budget's note). */
   get triangles(): number {
     return this.batch.triangles;
@@ -121,6 +138,7 @@ export class FaunaView {
    * `t` is a clock in seconds, and under reduced motion (`still`) nothing flaps, breathes or twitches.
    */
   sync(dt: number, t: number, still: boolean, camera: THREE.Camera, at: (o: { pos: V3 }, lift: number, out: THREE.Vector3) => void, yawAt: (o: Creature) => number): void {
+    this.now += dt;
     if (!this.all.length) return;
     this.frame++;
     this.findHerds();
@@ -200,11 +218,12 @@ export class FaunaView {
     let lift: number;
     let pitch = c.pitch ?? 0;
     let roll = -(c.bank ?? 0);
+    const say = still ? 0 : this.calling(c.id);
     if (id in BIRDS) {
-      lift = poseBird(p as unknown as RigPose<BirdBone>, id, c, t, still) * k;
+      lift = poseBird(p as unknown as RigPose<BirdBone>, id, c, t, still, say) * k;
       if (!wingsOpen(c) || c.state === 'drying') pitch = roll = 0;
     } else if (id in BEASTS) {
-      lift = poseBeast(p as unknown as RigPose<BeastBone>, id, c, t, still) * k;
+      lift = poseBeast(p as unknown as RigPose<BeastBone>, id, c, t, still, say) * k;
       if (c.state !== 'swimming' && c.state !== 'springing') {
         if (Number.isNaN(x.e) || (this.frame + Math.floor((c.look ?? 0) * 16)) % 8 === 0) this.ground(x, BEASTS[id]!.trunk * 0.4 * k, BEASTS[id]!.wide * k, yawAt(c));
         pitch = x.pitch;
@@ -255,15 +274,17 @@ export class FaunaView {
     for (const [species, name] of Object.entries(HERD)) {
       const mesh = top.getObjectByName(name) as THREE.InstancedMesh | undefined;
       if (!mesh?.isInstancedMesh) continue;
-      const by = new Map<string, number>();
+      const at: [number, number][] = [];
       for (let i = 0; i < mesh.count; i++) {
         mesh.getMatrixAt(i, this.m);
-        by.set(`${Math.round(this.m.elements[12]!)},${Math.round(-this.m.elements[14]!)}`, i);
+        at.push([this.m.elements[12]!, -this.m.elements[14]!]);
       }
       for (const x of this.wildlife.beasts.wild) {
         if (x.species !== species) continue;
-        const i = by.get(`${Math.round(x.home.e)},${Math.round(x.home.n)}`);
-        if (i === undefined) continue;
+        // (fauna2) By its place to the centimetre, as the game's copy has it. By the whole metre, one at −934.5 was not
+        // found, and its orange box stood round the beast.
+        const i = at.findIndex(([e, n]) => Math.abs(e - x.home.e) + Math.abs(n - x.home.n) < 0.05);
+        if (i < 0) continue;
         const was = new THREE.Matrix4();
         mesh.getMatrixAt(i, was);
         this.herds.set(x, { mesh, index: i, was, hidden: false, e: x.home.e, n: x.home.n });

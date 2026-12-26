@@ -1,5 +1,6 @@
 import { buildBayardsCoveFort, fortLightAt, layFortYard } from './bayards';
 // handoff: (landmarks) the 1967 landmarks and their lettering (docs/1967/landmarks.md).
+import { buildPlotWalls } from './landmarks67/plotWalls'; // Gull Britannia: (plots12)
 import { MODELLED_67, buildLandmarks67 } from './landmarks67';
 import type { TerraceHouse } from './landmarks67/inns'; // Gull Britannia: (the lead, O-84)
 import { withKingswearHall } from './landmarks67/kingswearHall'; // Gull Britannia: (hall)
@@ -903,7 +904,11 @@ export class DartScene {
           if (e0 > tb.eMin + g.cell && e1 < tb.eMax - g.cell && n0 > tb.nMin + g.cell && n1 < tb.nMax - g.cell) continue;
         }
         const lod = new THREE.LOD();
-        for (const [step, dist] of [[1, 0], [4, FAR_LOD_M]] as const) {
+        // handoff: (fauna2) one level, the finest. The level was chosen by the camera's distance from the yacht club (the
+        // LOD stands at the origin: see buildTownTerrain), so over the whole town every chunk was drawn fine already, and
+        // up the creek and on the far hills, 1,400 m off, the ground underfoot was drawn at 32 m: a metre and more over the
+        // heron and the gull. The bake reads the finest level and is as it was.
+        for (const [step, dist] of [[1, 0]] as const) {
           lod.addLevel(shadowed(new THREE.Mesh(this.chunkGeometry(i0, j0, i1, j1, step, width, height, !this.input.drape), material)), dist);
         }
         lod.name = 'terrain';
@@ -2283,6 +2288,8 @@ export class DartScene {
         });
       this.fixed.add(landmarks67.group);
       this.stationLights = landmarks67.setNight;
+      // Gull Britannia: (plots12, H-2) the rubble walls between Dartmouth's back plots, on the ground as cut. Solid.
+      this.fixed.add(buildPlotWalls((e, n) => this.groundAt(e, n), this.input.detail === 'low').group);
       // handoff: (layout) what stood in 1967 where today's map has something else (src/render/layout67/).
       this.fixed.add(
         buildLayout67({

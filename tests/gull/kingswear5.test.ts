@@ -50,8 +50,8 @@ describe('Kingswear 1967: the seven flat-topped houses (D44)', () => {
   it('finds each house by its point and its number, and draws it as pitched parts within its outline', () => {
     expect(KINGSWEAR_HOUSES.map((h) => h.k).sort()).toEqual([3470, 3510, 3531, 3684, 3738, 3762, 3776, 3789]);
     // (ground7, X-9) and the South Embankment's four outlines.
-    // (blocks, D371) and four blocks of the old streets (tests/gull/blocks.test.ts).
-    expect(TOWN_BLOCKS.map((h) => h.k).sort()).toEqual([2478, 2644, 2646, 2747, 3077, 3103, 3106, 3107, 3120, 3177]);
+    // (blocks, D371) and four blocks of the old streets (tests/gull/blocks.test.ts); (plots12) and five more (plots12.test.ts).
+    expect(TOWN_BLOCKS.map((h) => h.k).sort()).toEqual([2418, 2436, 2478, 2644, 2646, 2747, 2888, 2892, 2907, 3077, 3103, 3106, 3107, 3120, 3177]);
     for (const h of [...KINGSWEAR_HOUSES, ...TOWN_BLOCKS]) {
       const found = t.features.buildings.filter((b) => inside(b.r, h.at[0], h.at[1]));
       expect(found.map((b) => b.k), h.what).toEqual([h.k]);
@@ -65,7 +65,8 @@ describe('Kingswear 1967: the seven flat-topped houses (D44)', () => {
         expect(shareInside(p.r, b.r), `${h.k}`).toBeGreaterThan(0.9);
         expect(p.t - p.e, `${h.k}: a roof, not a flat`).toBeGreaterThan(2);
         // A slate roof's pitch: between 25 and 45 degrees.
-        const half = Math.min(...[0, 1].map((i) => Math.hypot(p.r[i + 1]![0] - p.r[i]![0], p.r[i + 1]![1] - p.r[i]![1]))) / 2;
+        // (plots12) Across the ridge: a cottage of a row may be deeper than it is wide.
+        const half = h.parts[parts.indexOf(p)]!.w / 2;
         const pitch = (Math.atan2(p.t - p.e, half) * 180) / Math.PI;
         expect(pitch).toBeGreaterThan(25);
         expect(pitch).toBeLessThan(45);

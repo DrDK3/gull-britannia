@@ -167,7 +167,8 @@ export class Woodland {
     // Gull Britannia (agent grounds): the College's planted trees, off its roads and buildings.
     this.designed = groundsTrees((e, n) => !input.onRoad?.(e, n) && !this.occupied.has(cellKey(Math.floor(e / 8), Math.floor(n / 8))));
     // Gull Britannia: the drawn-only green (beds, palms, sheds, washing, cattle, sheep) and the ground's mask.
-    this.green = buildTownGreen(input, (e, n) => this.pixel(e, n));
+    // (fauna2) A tree's solid is the cells under the heart of its crown, 2 m square (heightCapture.ts): a beast keeps clear of them.
+    this.green = buildTownGreen(input, (e, n) => this.pixel(e, n), (e, n, r) => this.treesIn(e - 12, n - 12, e + 12, n + 12).some((t) => Math.hypot(t.e - e, t.n - n) < t.crown * 0.38 + 1.5 + r));
     this.group.add(this.green.group);
     // Gull Britannia (agent trees): the close form, made now (empty, hidden) so the loading screen compiles its shader.
     const make = (geo: THREE.BufferGeometry) => {

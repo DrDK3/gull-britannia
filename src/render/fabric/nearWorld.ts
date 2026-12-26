@@ -11,7 +11,7 @@ import type { NearWorld } from './nearPlan';
  */
 export interface NearTown {
   foot: (e: number, n: number) => number;
-  net?: Pick<RoadNetwork, 'surfaceAt' | 'pathLane' | 'stepsTop' | 'onCarriageway' | 'apronAt'>;
+  net?: Pick<RoadNetwork, 'surfaceAt' | 'pathLane' | 'stepsTop' | 'onCarriageway' | 'apronAt' | 'wasPavement'>;
   rings: readonly (readonly (readonly [number, number])[])[];
   dressing?: readonly Piece[];
   furniture?: readonly { e: number; n: number }[];
@@ -51,7 +51,8 @@ export function nearWorld(t: NearTown): NearWorld {
   for (const p of [M1.table, M1.barrel, M1.corner, M1.sill]) put(p.e, p.n, 7);
   return {
     foot: t.foot,
-    way: (e, n) => !!t.net && (t.net.surfaceAt(e, n, true) !== undefined || t.net.apronAt(e, n) !== undefined || t.net.stepsTop(e, n) !== undefined || t.net.pathLane(e, n, PATH_M) !== undefined),
+    // handoff: (plots12) The strip a loose pavement was taken from too, or a front's railings come out to the tar and the parked cars.
+    way: (e, n) => !!t.net && (t.net.surfaceAt(e, n, true) !== undefined || t.net.wasPavement(e, n) || t.net.apronAt(e, n) !== undefined || t.net.stepsTop(e, n) !== undefined || t.net.pathLane(e, n, PATH_M) !== undefined),
     carriageway: (e, n) => !!t.net?.onCarriageway(e, n),
     built: (e, n, r) => {
       for (const i of rings.get(key(e, n)) ?? []) {

@@ -79,6 +79,7 @@ import { TrainsView } from '../view/trainsView'; // handoff: (trains)
 import { semaphoreArms } from '../../render/landmarks67/kingswearYard'; // handoff: (trains)
 import { MissionView } from '../view/missionView';
 import { GameAudio } from './audio';
+import { RECIPES } from './sound/recipes';
 import { SoundDriver, landFromTrees } from './sound/driver'; // handoff: (sound) the soundscape's beds and cues.
 import { BRIEFINGS, FREE_DATELINE, OPERATIONS, SECOND_BRIEFINGS, type Briefing } from './briefings';
 import { fingerOnly, mainFinger, readDevice } from './device';
@@ -1040,6 +1041,7 @@ export class GullGame {
     // handoff: (fauna) the wildlife's feet, as the street's people's: on the drawn ground beyond the fine grids.
     const dart = this.dart;
     if (dart) this.missionView.drawnFoot = (e, n) => (m.world.cellSizeAt(e, n) <= 0.5 ? m.world.footAt(e, n) : dart.drawnFootAt(e, n));
+    this.audio.callers.onCall = (id, secs) => this.missionView?.say(id, secs); // (fauna2)
     this.missionView.reducedMotion = this.settings.reducedMotion; // handoff: art. The effects go quiet under reduced motion.
     this.snapPrev();
   }
@@ -2204,6 +2206,7 @@ export class GullGame {
         break;
       case 'sfx':
         this.audio.play(e.name, e.at, e.gain ?? 0, e.rate ?? 1);
+        if (e.by) this.missionView?.say(e.by, RECIPES[e.name]?.len ?? 1); // (fauna2) whoever says it is seen to
         if (!e.at && (e.name === 'squawk' || e.name === 'long_call' || e.name === 'flock')) this.model.call(); // handoff: art. The gull is seen to give the call that is heard.
         break;
       case 'loop':

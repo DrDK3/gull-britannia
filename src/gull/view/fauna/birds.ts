@@ -159,13 +159,13 @@ export const BIRDS: Readonly<Record<string, BirdSpec>> = {
   rook: { len: 0.46, span: 0.9, body: 0.54, wide: 0.15, deep: 0.16, neck: 0.08, head: 0.068, bill: 0.125, billR: 0.026, tail: 0.32, fan: 0.55, leg: 0.17, upright: 0.4, chord: 0.21, point: 0.12, carry: 0.35, colour: (p, u, v) => (p === 'head' && u < 0.3 ? 0xb5b0a8 : p === 'under' ? 0x2c2b33 : v > 0.2 ? 0x24222e : 0x1a1a20), billC: 0x8f8b84, legC: 0x19191b, eye: 0x140f0e },
   'carrion-crow': { len: 0.47, span: 0.98, body: 0.54, wide: 0.15, deep: 0.16, neck: 0.08, head: 0.072, bill: 0.115, billR: 0.031, tail: 0.32, fan: 0.5, leg: 0.17, upright: 0.4, chord: 0.21, point: 0.12, carry: 0.35, colour: (p, _u, v) => (p === 'under' ? 0x2a2b30 : v > 0.2 ? 0x1e222a : 0x17181c), billC: 0x141416, legC: 0x161618, eye: 0x140f0e },
   kingfisher: { len: 0.165, span: 0.25, body: 0.5, wide: 0.19, deep: 0.19, neck: 0.03, head: 0.13, bill: 0.24, billR: 0.028, tail: 0.18, fan: 0.4, leg: 0.05, upright: 0.8, chord: 0.24, point: 0.35, carry: 0, colour: (p, u, v) => (p === 'head' ? (v > 0.25 ? 0x1d7f8e : u > 0.45 && v < -0.1 ? 0xf0ece2 : u > 0.3 ? 0xc8641e : 0x1d7f8e) : p === 'body' ? (v > 0.35 ? 0x35bfe0 : v > 0 ? 0x1b7f92 : 0xc9651f) : p === 'under' ? 0xc97234 : p === 'tail' ? 0x1b6fae : p === 'neck' ? (v < 0 ? 0xf0ece2 : 0x1d7f8e) : Math.sin(u * 50) > 0.7 ? 0x6ad4e6 : 0x166d7e), billC: 0x1a1a1c, legC: 0xd6451e, eye: 0x120d0b },
-  peregrine: { len: 0.45, span: 1.02, body: 0.52, wide: 0.15, deep: 0.16, neck: 0.04, head: 0.08, bill: 0.045, billR: 0.024, tail: 0.32, fan: 0.42, leg: 0.1, upright: 1.0, chord: 0.17, point: 0.85, hook: true, carry: 0.05, colour: (p, u, v) => (p === 'head' ? (v > -0.05 || (u > 0.3 && u < 0.55 && v > -0.7) ? 0x23272f : 0xece8de) : p === 'neck' ? (v > 0 ? 0x2c313a : 0xece8de) : p === 'under' ? (Math.sin(u * 60) > 0.2 ? 0xc9c6be : 0x70757d) : p === 'tail' ? (Math.sin(u * 45) > 0.3 ? 0x3a4049 : 0x6b7480) : p === 'body' && v < 0.05 ? (u > 0.35 && Math.sin(u * 75) > 0.3 ? 0x5c5f64 : 0xe6e0d2) : 0x535c69), billC: 0x4a5058, legC: 0xdfb232, eye: 0x120d0b },
-  'cirl-bunting': { len: 0.16, span: 0.24, body: 0.53, wide: 0.17, deep: 0.17, neck: 0.04, head: 0.1, bill: 0.06, billR: 0.026, tail: 0.4, fan: 0.4, leg: 0.14, upright: 0.55, chord: 0.23, point: 0.35, carry: 0.2, colour: (p, u, v) => (p === 'head' ? (v > 0.6 ? 0x5a5c36 : v > 0.25 ? 0xe3c83a : v > 0 ? 0x26251c : v > -0.4 ? 0xe3c83a : 0x1e1e19) : p === 'neck' ? (v < -0.2 ? 0xe3c83a : 0x6a6d44) : p === 'body' ? (v < 0.1 ? (u < 0.3 ? 0x7b8052 : 0xe0cf76) : streak(0x8a5030, 0x3d2a1c, u, v)) : p === 'under' ? 0xcfc48c : streak(0x7f5034, 0x3a291c, u, v, 6)), billC: 0x5d6068, legC: 0xb98068, eye: 0x120d0b },
+  peregrine: { len: 0.45, span: 1.02, body: 0.52, wide: 0.15, deep: 0.16, neck: 0.04, head: 0.08, bill: 0.045, billR: 0.024, tail: 0.32, fan: 0.42, leg: 0.1, upright: 1.0, chord: 0.17, point: 0.85, hook: true, carry: 0.05, colour: (p, u, v) => (p === 'head' ? (v > -0.05 || (u > 0.3 && u < 0.55 && v > -0.7) ? 0x23272f : 0xece8de) : p === 'neck' ? (v > 0 ? 0x2c313a : 0xece8de) : p === 'under' ? (Math.sin(u * 60) > 0.2 ? 0xc9c6be : 0x70757d) : p === 'tail' ? (Math.sin(u * 45) > 0.3 ? 0x3a4049 : 0x6b7480) : p === 'body' && v < 0.05 ? (u > 0.35 && Math.sin(u * 75) > 0.3 ? 0xc3bfb4 : 0xe6e0d2) : 0x535c69), billC: 0x4a5058, legC: 0xdfb232, eye: 0x120d0b },
+  'cirl-bunting': { len: 0.16, span: 0.24, body: 0.53, wide: 0.17, deep: 0.17, neck: 0.04, head: 0.1, bill: 0.06, billR: 0.026, tail: 0.4, fan: 0.4, leg: 0.14, upright: 0.55, chord: 0.23, point: 0.35, carry: 0.2, colour: (p, u, v) => (p === 'head' ? (v > 0.6 ? 0x5a5c36 : v > 0.25 ? 0xe3c83a : v > 0 ? 0x26251c : v > -0.4 ? 0xe3c83a : 0x1e1e19) : p === 'neck' ? (v < -0.2 ? 0xe3c83a : 0x6a6d44) : p === 'body' ? (v < 0.1 ? (u < 0.3 ? 0x7b8052 : 0xe0cf76) : streak(0x85502f, 0x643f29, u, v)) : p === 'under' ? 0xcfc48c : streak(0x7a5036, 0x5c3e2b, u, v, 6)), billC: 0x5d6068, legC: 0xb98068, eye: 0x120d0b },
   'barn-owl': { len: 0.35, span: 0.89, body: 0.56, wide: 0.17, deep: 0.17, neck: 0.02, head: 0.13, bill: 0.02, billR: 0.018, tail: 0.24, fan: 0.55, leg: 0.12, upright: 1.1, chord: 0.22, point: 0.3, hook: true, carry: 0, colour: (p, u, v) => (p === 'head' ? (u < 0.55 ? 0xf5f1e8 : 0xcfa15c) : p === 'under' ? 0xf4f1ea : p === 'body' || p === 'neck' ? (v < 0.1 ? 0xf5f2ea : 0xcda05c) : Math.sin(u * 42 + v * 9) > 0.55 ? 0xa58658 : 0xd3a765), billC: 0xd8cdb8, legC: 0xe4dcc8, eye: 0x15100e },
-  'greater-horseshoe-bat': { len: 0.09, span: 0.37, body: 0.66, wide: 0.2, deep: 0.2, neck: 0.02, head: 0.17, bill: 0.05, billR: 0.06, tail: 0.3, fan: 1.1, leg: 0.03, upright: 0, chord: 0.24, point: 0.45, colour: (p, _u, v) => (p === 'top' || p === 'under' || p === 'tail' || p === 'fold' ? 0x4a3b33 : v < 0 ? 0xb09a80 : 0x8a6c50), billC: 0x9c7f6a, legC: 0x4a3b33, eye: 0x0c0a09, crest: 0.12 },
+  'greater-horseshoe-bat': { len: 0.09, span: 0.37, body: 0.66, wide: 0.2, deep: 0.2, neck: 0.02, head: 0.17, bill: 0.05, billR: 0.06, tail: 0.17, fan: 1.1, leg: 0.03, upright: 0, chord: 0.24, point: 0.45, colour: (p, _u, v) => (p === 'top' || p === 'under' || p === 'tail' || p === 'fold' ? 0x4a3b33 : v < 0 ? 0xb09a80 : 0x8a6c50), billC: 0x9c7f6a, legC: 0x4a3b33, eye: 0x0c0a09, crest: 0.12 },
 };
 
-export type BirdBone = 'body' | 'neck' | 'head' | 'tail' | 'humL' | 'handL' | 'foldL' | 'humR' | 'handR' | 'foldR' | 'legL' | 'legR' | 'neck2';
+export type BirdBone = 'body' | 'neck' | 'head' | 'tail' | 'humL' | 'handL' | 'foldL' | 'humR' | 'handR' | 'foldR' | 'legL' | 'legR' | 'neck2' | 'jaw';
 
 /** The joints and lengths of a species in metres. */
 function measure(s: BirdSpec) {
@@ -194,6 +194,7 @@ function rigOf(s: BirdSpec): RigDef<BirdBone> {
     { name: 'foldR', parent: 'body', at: [m.W * 0.8, m.D * 0.3, m.root.z] },
     { name: 'legL', parent: 'body', at: [-m.W * 0.42, -m.D * 0.55, m.B * 0.06] },
     { name: 'legR', parent: 'body', at: [m.W * 0.42, -m.D * 0.55, m.B * 0.06] },
+    { name: 'jaw', parent: 'head', at: [0, m.D * 0.25 - m.H * 0.01, nz - m.N - m.H * 0.85] },
   ]);
 }
 
@@ -261,7 +262,13 @@ function build(s: BirdSpec, def: RigDef<BirdBone>, fine: boolean, look: number, 
   const BILL: Ring[] = s.hook
     ? [[bz + br, br, br, 0, by], [bz - m.bill * 0.72, br * 0.62, br * 0.7, 0, by + br * 0.1], [bz - m.bill * 0.96, br * 0.4, br * 0.5, 0, by - br * 0.3], [bz - m.bill, br * 0.12, br * 0.16, 0, by - br * 0.95]]
     : [[bz + br, br, br, 0, by], [bz - m.bill * 0.5, br * 0.62, br * 0.62, 0, by], [bz - m.bill, br * 0.12, br * 0.12, 0, by - br * 0.15]];
-  b.add(tube('z', BILL, { seg: fine ? 7 : 4 }), s.billC, 'head');
+  if (!fine) b.add(tube('z', BILL, { seg: 4 }), s.billC, 'head');
+  else {
+    // (fauna2) In two halves that meet along the gape, the lower hung on the jaw: it opens as the bird calls.
+    const half = (up: 1 | -1, k: number): Ring[] => BILL.map(([z, rx, ry, , y], i) => [up < 0 && i ? bz + br + (z - bz - br) * 0.94 : z, rx * k, ry * 0.56, 0, up < 0 && s.hook ? by - ry * 0.4 : (y ?? by) + up * ry * 0.42] as const);
+    b.add(tube('z', half(1, 1), { seg: 6 }), s.billC, 'head');
+    b.add(tube('z', half(-1, 0.88), { seg: 5 }), s.billC, 'jaw');
+  }
   // The swan's knob and black base; everyone's eyes (a bright ring and a dark middle, a little over life size).
   if (s === BIRDS['mute-swan']) b.add(ball(H * 0.42, 0, by + H * 0.3, bz, 1, 0.9, 1, fine ? 8 : 5), 0x17171a, 'head');
   if (fine) {
@@ -496,7 +503,17 @@ const TAU = Math.PI * 2;
  * Pose a bird: returns how high its middle is over its feet (or over the water). `t` is the view's clock (it stands
  * still under reduced motion), `still` whether nothing may flap.
  */
-export function poseBird(p: RigPose<BirdBone>, id: string, c: Creature, t: number, still: boolean): number {
+export function poseBird(p: RigPose<BirdBone>, id: string, c: Creature, t: number, still: boolean, say = 0): number {
+  const lift = posed(p, id, c, t, still);
+  if (say > 0) {
+    // Calling: the beak opens and shuts through the phrase, the head a little up (a bird on its feet).
+    p.rot('jaw', -say * (0.2 + 0.16 * Math.sin(t * 17) + 0.08 * Math.sin(t * 41)), 0, 0);
+    if (!wingsOpen(c)) p.nudge('head', say * 0.22);
+  }
+  return lift;
+}
+
+function posed(p: RigPose<BirdBone>, id: string, c: Creature, t: number, still: boolean): number {
   const s = BIRDS[id]!;
   const m = measure(s);
   p.reset();
@@ -519,10 +536,10 @@ export function poseBird(p: RigPose<BirdBone>, id: string, c: Creature, t: numbe
     p.rot('handL', 0, dive * 0.6 + beat * Math.max(0, a) * 0.35, -(lag * 0.45 * deep - glide * 0.7));
     p.rot('body', c.state === 'hovering' ? 0.5 : 0, 0, 0);
     if (s.foldNeck) {
-      // The heron flies with its neck drawn back between its shoulders.
-      p.rot('neck', 1.5, 0, 0);
-      p.rot('neck2', -2.9, 0, 0);
-      p.rot('head', 1.4, 0, 0);
+      // The heron flies with its neck laid back along its shoulders and doubled forward again, the head level before them.
+      p.rot('neck', 2.75, 0, 0);
+      p.rot('neck2', -2.95, 0, 0);
+      p.rot('head', 0.2, 0, 0);
     } else p.rot('head', c.state === 'hovering' ? -0.75 : 0, 0, 0);
     p.rot('tail', c.state === 'hovering' ? -0.35 : 0, 0, 0);
     p.scale('tail', c.state === 'hovering' ? 1.7 : 1, 1, 1);
