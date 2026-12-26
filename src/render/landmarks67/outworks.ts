@@ -292,5 +292,6 @@ export function warfleetQuay(kit: Kit, ground: Ground): void {
 /** All three. `ground` is the town's as drawn. */
 export function buildOutworks(kit: Kit, ground: Ground): string[] {
   booneWall(kit, ground);
-  return ['mount-boone-wall'];
+  summerhouse(kit, ground);
+  return ['mount-boone-wall', 'summerhouse'];
 }
