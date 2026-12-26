@@ -177,8 +177,8 @@ function tower(kit: Kit, manned: boolean): void {
     front: [port(0.6), port(1.6)], back: [port(0.6), port(1.6)], frame: DARK,
   });
   kit.box(lx + 0.08, 0.14, lz + 0.08, P, DARK, xm, 2.65, zm);
-  const lights = (l: number, n: number) => spread(l, n, (l - 0.3) / n - 0.1, 1.5, 0.78, 'open', 0.13);
-  four(2.72, 5.5, PAINT, { port: lights(lz, 4), stbd: lights(lz, 4), front: lights(lx, 3), back: lights(lx, 3), inside: 0xb9c2b4, frame: DARK });
+  const lights = (l: number, n: number) => spread(l, n, (l - 0.3) / n - 0.08, 1.92, 0.78, 'open', 0.13);
+  four(2.72, 5.5, PAINT, { port: lights(lz, 3), stbd: lights(lz, 3), front: lights(lx, 3), back: lights(lx, 3), inside: 0xb9c2b4, frame: DARK });
   kit.box(lx + 0.3, 0.12, lz + 0.3, P, PAINT, xm, 5.55, zm);
   kit.box(lx + 0.34, 0.08, lz + 0.34, P, DARK, xm, 5.65, zm);
   kit.box(lx + 0.2, 0.5, lz + 0.2, P, PAINT, xm, 5.95, zm);
@@ -248,7 +248,78 @@ function guideWire(kit: Kit, x: number, e: number): void {
   });
 }
 
-/** The bridge herself, all but what moves (ramps, chains, wheels, flag, lamps) and her lettered boards. */
+/** The line the gates run on, from her middle: before the prow's posts, which a gate run back stands against. */
+const GATE_Z = L - 0.41;
+/** A gate folded up (m), and how far its near end goes past the ramp's edge to stand before the post. */
+const GATE_FOLDED = 0.52;
+const GATE_ASIDE = 0.66;
+
+/**
+ * (edge) One of her two lattice gates: flat bar, crossed and pinned, between a top and a bottom rail, on running
+ * wheels. It is a gate that folds: it draws in upon itself along its rail to the starboard post, where the hand at that
+ * prow stands. `setGate` puts it where it is. Drawing only: she is measured without it.
+ */
+export function prowGate(e: 1 | -1): THREE.Object3D {
+  const kit = new Kit();
+  kit.ship = true;
+  const W2 = 2 * RAMP_HALF;
+  // From its near end (x 0, at the starboard side) to its latch. Far off, its frame.
+  for (const x of [0, -W2]) kit.box(0.06, 1.16, 0.045, P, PAINT, x, 0.65, 0);
+  for (const y of [0.13, 1.2]) kit.box(W2, 0.045, 0.02, P, PAINT, -W2 / 2, y, 0);
+  kit.drawing(() => {
+    // Near to, what it is made of: flat bar 38 mm wide crossed on both faces of the uprights, a pin through every
+    // crossing, the paint gone to rust where the bars stand near the wet deck and worn thin where hands take hold.
+    const m = 15;
+    const w = W2 / m;
+    const [y0, y1] = [0.16, 1.17];
+    const bar = (x0: number, a: number, x1: number, b: number, z: number, wide: number, colour: number) => {
+      const l = Math.hypot(x1 - x0, b - a);
+      kit.add(new THREE.BoxGeometry(wide, l, 0.007), P, colour, place((x0 + x1) / 2, (a + b) / 2, z, 0, 0, -Math.atan2(x1 - x0, b - a)));
+    };
+    const worn = (i: number, d: number) => shade(PAINT, 0.88 + 0.13 * Math.abs(Math.sin(i * 12.9898 + d * 78.233)));
+    const foot = 0.13;
+    for (let i = 0; i < m; i++) {
+      for (const d of [0, 1]) {
+        const z = d ? 0.02 : -0.02;
+        const [x0, x1] = [-w * (i + d), -w * (i + 1 - d)];
+        const at = x0 + (x1 - x0) * foot;
+        bar(x0, y0, at, y0 + (y1 - y0) * foot, z, 0.038, i % 3 === d ? 0x8a5f42 : 0xb9a58c);
+        bar(at, y0 + (y1 - y0) * foot, x1, y1, z, 0.038, worn(i, d));
+      }
+      // The pin at the crossing, and those at the rails.
+      for (const [x, y] of [[-w * (i + 0.5), (y0 + y1) / 2], [-w * i, y0], [-w * i, y1]] as const) kit.add(new THREE.CylinderGeometry(0.013, 0.013, 0.062, 6).rotateX(Math.PI / 2), P, IRON, place(x, y, 0));
+      if (i % 3 === 0 && i) for (const z of [-0.011, 0.011]) kit.box(0.022, y1 - y0 + 0.05, 0.006, P, worn(i, 2), -w * i, (y0 + y1) / 2, z);
+    }
+    // The leading upright: its pull, bright from use, and the latch's hook.
+    const X = -W2;
+    for (const y of [0.8, 1.04]) kit.box(0.02, 0.02, 0.09, VMAT.steel, 0x9a9c9c, X, y, -0.06);
+    kit.add(new THREE.CylinderGeometry(0.014, 0.014, 0.28, 8), VMAT.steel, 0xb4b6b6, place(X, 0.92, -0.105));
+    kit.box(0.09, 0.03, 0.014, P, IRON, X - 0.05, 0.98, 0);
+    // Running wheels in their forks, with the grease on them.
+    for (const x of [-0.04, -W2 / 3, (-2 * W2) / 3, -W2 + 0.04]) {
+      kit.add(new THREE.CylinderGeometry(0.05, 0.05, 0.022, 14).rotateX(Math.PI / 2), VMAT.steel, 0x55534e, place(x, 0.075, 0));
+      for (const z of [-0.018, 0.018]) kit.box(0.03, 0.11, 0.006, P, IRON, x, 0.105, z);
+    }
+  });
+  const mesh = nearOnly(kit.build('gate'), 90).children[0] as THREE.Mesh;
+  mesh.removeFromParent();
+  // (Never measured; its far shape is its frame.)
+  mesh.userData.farCount = mesh.userData.solidCount;
+  mesh.userData.solidCount = 0;
+  mesh.name = e < 0 ? 'gate-k' : 'gate-d';
+  mesh.position.z = e * GATE_Z;
+  setGate(mesh, 0);
+  return mesh;
+}
+
+/** A gate `k` of the way back: 0 across the prow, 1 folded before the starboard post. */
+export function setGate(gate: THREE.Object3D, k: number): void {
+  const width = 2 * RAMP_HALF * (1 - k) + GATE_FOLDED * k;
+  gate.scale.x = width / (2 * RAMP_HALF);
+  gate.position.x = RAMP_HALF + GATE_ASIDE * k;
+}
+
+/** The bridge herself, all but what moves (ramps, gates, chains, wheels, flag, lamps) and her lettered boards. */
 export function floatingBridge1967(outline: THREE.BufferGeometry, manned = true): THREE.Mesh {
   const kit = new Kit();
   kit.ship = true;
@@ -273,10 +344,10 @@ export function floatingBridge1967(outline: THREE.BufferGeometry, manned = true)
         kit.box(0.3, 6.2, 0.3, P, PAINT, s * px, 3.1, z);
         wire(kit, V(s * px, 4.2, z), V(s * px, 0.05, z - e * 1.2), 0.06, PAINT, 4);
         guideWire(kit, s * 3.2, e);
-        wire(kit, V(s * RAMP_HALF, 0, e * (L - 0.44)), V(s * RAMP_HALF, 1.2, e * (L - 0.44)), 0.035, PAINT, 4);
       }
       kit.box(2 * RAMP_HALF + 1.2, 0.35, 0.35, P, PAINT, 0, 6.2, z);
-      for (const y of [0.1, 1.2]) wire(kit, V(-RAMP_HALF, y, e * (L - 0.44)), V(RAMP_HALF, y, e * (L - 0.44)), 0.03, PAINT, 4);
+      // The post the gate shuts against (the gate itself moves: `prowGate`).
+      wire(kit, V(-RAMP_HALF - 0.05, 0, e * GATE_Z), V(-RAMP_HALF - 0.05, 1.24, e * GATE_Z), 0.035, PAINT, 4);
     }
   });
   kit.drawing(() => {
@@ -290,12 +361,8 @@ export function floatingBridge1967(outline: THREE.BufferGeometry, manned = true)
     }
     for (const e of [-1, 1]) {
       const z = e * pz;
-      // The gate: a lattice of flat bar, crossed, on its two rails, its running wheel and its latch.
-      const g = e * (L - 0.44);
-      const m = 15;
-      const w = (2 * RAMP_HALF) / m;
-      for (let i = 0; i < m; i++) for (const d of [0, 1]) wire(kit, V(-RAMP_HALF + w * (i + d), 0.1, g + (d ? 0.012 : -0.012)), V(-RAMP_HALF + w * (i + 1 - d), 1.2, g + (d ? 0.012 : -0.012)), 0.017, PAINT, 4);
-      for (const x of [-2.1, 2.1]) kit.add(new THREE.CylinderGeometry(0.07, 0.07, 0.03, 8).rotateX(Math.PI / 2), P, IRON, place(x, 0.075, g));
+      // The rail in the deck that the gate runs on.
+      kit.box(2 * RAMP_HALF + 0.7, 0.012, 0.05, P, STEEL, 0.35, 0.02, e * GATE_Z);
       for (const s of [-1, 1]) {
         // The posts' flanges, foot plates, knees, rungs and the cross brace over the prow; the sheave in its cheeks.
         for (const d of [-0.13, 0.13]) kit.box(0.34, 6.1, 0.035, P, shade(PAINT, 0.93), s * px, 3.08, z + d);

@@ -6,6 +6,9 @@ import type { Hull } from '../vessels';
 import { lettering, type VesselModels } from '../traffic';
 import { buildM5Prop } from '../../gull/view/m5props';
 import { FREEBOARD, HALF_LEN, RAMP_END, RAMP_HALF } from '../../gull/game/m5ferry';
+import { gateOpen } from '../../gull/game/crew';
+import { flagMotionReduced } from '../flagMotion';
+import { setGate } from './floatingBridge1967';
 import { float1967, syncFloat, tug1967 } from './lowerFerry1967';
 import { gilbert1967 } from './gilbert1967';
 import { blunt, bowWave } from './bowWave';
@@ -161,6 +164,9 @@ function syncBridge(body: THREE.Object3D, s: VesselState, slipAhead: boolean, dt
     ['no7:ramp-k', 1],
     ['no7:ramp-d', -1],
   ] as const) {
+    // (edge) Her gate there: when it runs is the game's (src/gull/game/crew.ts gateOpen), with the hand who has it.
+    const gate = no7.getObjectByName(end > 0 ? 'gate-k' : 'gate-d');
+    if (gate) setGate(gate, s.phase === 'berthed' && (end > 0) === slipAhead ? gateOpen({ berthed: true, since: s.deck?.since ?? Infinity, left: s.deck?.left ?? Infinity, calm: flagMotionReduced() }) : 0);
     const r = no7.getObjectByName(n);
     if (!r) continue;
     // ramp-k is at her model's bow (-z): lowered when the slip is ahead; ramp-d when it is astern.

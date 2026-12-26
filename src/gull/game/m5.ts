@@ -98,6 +98,11 @@ const P = (id: string) => perch('m5', id);
 /** Who says a beat's lines aloud in the scene: the cast's id to the game's. */
 const SPEAKER_IDS: Partial<Record<CastId, string>> = { voronova: 'voronova', skipper: 'skipper', krull: 'krull', borovsky: 'borovsky', kulik: 'kulik', pascoe: 'baker', marshal: 'general', dunayev: 'corporal', osipov: 'osipov', grushkov: 'grushkov' };
 
+/** (edge) Her lattice gates among her parts (Kingswear's end, Dartmouth's), how high one is, and how long it runs (s). */
+const GATES = ['gate-k', 'gate-d'].map((id) => PARTS.findIndex((p) => p.id === id)) as [number, number];
+const GATE_H = 1.2;
+const GATE_S = 4;
+
 /** File 5's lesson at the dog, and the same lesson while Borovsky has him at the gate (D51). */
 const COLLAR_TEXT = 'The collar is in reach only while the dog stands still: eating, held, or off the lead.';
 const COLLAR_GO = 'Borovsky has the dog by the collar. {land} beside the dog, then {interact}.';
@@ -313,7 +318,9 @@ export class Mission5 extends Mission {
       return b;
     });
     this.ferry = W.addPlatform('ferry', solids);
-    this.ferryProp = this.addProp({ id: 'ferry', kind: 'floating_bridge', pos: v3(mid.e, mid.n, deck), yaw: AHEAD, data: { moving: true, paddle: 0, rampK: 0, rampD: 1, splats: this.splats } });
+    // (edge) At Dartmouth her gate there is back.
+    solids[GATES[1]]!.h1 -= GATE_H;
+    this.ferryProp = this.addProp({ id: 'ferry', kind: 'floating_bridge', pos: v3(mid.e, mid.n, deck), yaw: AHEAD, data: { moving: true, paddle: 0, rampK: 0, rampD: 1, gateK: 0, gateD: 1, splats: this.splats } });
     // Perches aboard: the tower's roof (the Padre's pulpit), the port paddle box by the circle, the starboard one.
     const at = (x: number, c: number, up: number) => v3(onFerry(BERTH_D, x, c).e, onFerry(BERTH_D, x, c).n, deck + up);
     this.addPerch('tower', at(TOWER.x1 - 0.5, (TOWER.c0 + TOWER.c1) / 2, TOWER.top), P('tower').name, P('tower').hint);
@@ -670,6 +677,14 @@ export class Mission5 extends Mission {
     data['paddle'] = ((data['paddle'] as number) ?? 0) + dt * moving * 1.4 * Math.sign(t < w.returnAt ? 1 : -1);
     data['rampK'] = w.rampDown(1) ? 1 : 0;
     data['rampD'] = w.rampDown(-1) ? 1 : 0;
+    // (edge) Her lattice gates run back as a ramp goes down and across as it lifts; one that is back is in nobody's way.
+    for (const [key, end, i] of [['gateK', 1, GATES[0]], ['gateD', -1, GATES[1]]] as const) {
+      const was = (data[key] as number) ?? 0;
+      const k = Math.max(0, Math.min(1, was + (w.rampDown(end) ? 1 : -1) * (dt / GATE_S)));
+      data[key] = k;
+      const s = this.ferry.solids[i]!;
+      if (k > 0.5 !== was > 0.5) s.h1 += k > 0.5 ? -GATE_H : GATE_H;
+    }
     this.netProp.pos = w.at(CIRCLE.x, CIRCLE.c);
     // Beats from where the gull is.
     if (t > 3) this.beatOnce('m5.start');
