@@ -52,9 +52,9 @@ export interface Herd {
 /**
  * Herds in the fields: on a 90 m grid over the box, about one cell in four has a herd (South Devon cattle or
  * sheep), each beast on open, gentle field ground away from roads and houses, and none with any of its body in a
- * field's hedgebank (`banks`, planned before them: agent fauna2).
+ * field's hedgebank (`banks`, planned before them: agent fauna2) or against a tree (`tree`: is the solid of one within `r` m).
  */
-export function planHerds(g: Ground, box: { e0: number; e1: number; n0: number; n1: number }, banks: readonly HedgeSegment[] = []): Herd[] {
+export function planHerds(g: Ground, box: { e0: number; e1: number; n0: number; n1: number }, banks: readonly HedgeSegment[] = [], tree?: (e: number, n: number, r: number) => boolean): Herd[] {
   const herds: Herd[] = [];
   const inBank = (e: number, n: number, reach: number) => banks.some(([ea, na, eb, nb]) => {
     if (Math.abs(e - ea) > 20 || Math.abs(n - na) > 20) return false;
@@ -76,7 +76,7 @@ export function planHerds(g: Ground, box: { e0: number; e1: number; n0: number; 
         const r = spread * Math.sqrt(cellHash(i, j * 17 + k, 77));
         const e = ce + Math.cos(a) * r;
         const n = cn + Math.sin(a) * r;
-        if (!fieldOk(g, e, n) || inBank(e, n, BEAST_REACH_M[kind])) continue;
+        if (!fieldOk(g, e, n) || inBank(e, n, BEAST_REACH_M[kind]) || tree?.(e, n, BEAST_REACH_M[kind])) continue;
         animals.push({ e, n, yaw: cellHash(i + k, j - k, 78) * Math.PI * 2, v: cellHash(i - k, j + k, 79) });
       }
       if (animals.length) herds.push({ kind, animals });

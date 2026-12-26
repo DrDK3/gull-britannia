@@ -111,6 +111,9 @@ export function solidTop(w: World, e: number, n: number): number {
   return top;
 }
 
+/** (fauna2) Nothing over this is the shore's (m ODN): a wharf's top, the crown of a tree that hangs over the water. */
+const MUD_TOP_ODN = 3;
+
 function spotHeight(w: World, on: Footing, e: number, n: number, h: Haunt): number | undefined {
   if (on === 'air') return h.odn ? h.up! : Math.max(w.cellTop(e, n), w.waterLevel) + (h.up ?? 10);
   if (on === 'water') return w.isWater(e, n) && w.footAt(e, n) < w.waterLevel - 0.35 && !blocked(w, e, n, w.waterLevel, 0.8) ? w.waterLevel : undefined;
@@ -129,7 +132,7 @@ function spotHeight(w: World, on: Footing, e: number, n: number, h: Haunt): numb
   }
   const f = footing(w, e, n, 0.3, on === 'roof' ? 0.26 : 0.16);
   if (f === undefined) return undefined;
-  if (on === 'mud') return w.tideReaches(e, n) && f < 5.5 && f > -1.5 && wet(w, e, n, 9) ? f : undefined;
+  if (on === 'mud') return w.tideReaches(e, n) && f < MUD_TOP_ODN && f > -1.5 && wet(w, e, n, 9) ? f : undefined;
   // Over the bare ground there, by the haunt's own plane of it.
   if (!h.g) return undefined;
   const up = f - (h.g[0] + h.g[1] * (e - h.e) + h.g[2] * (n - h.n));

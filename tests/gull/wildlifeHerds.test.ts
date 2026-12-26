@@ -7,6 +7,7 @@ import { PLAY_BOUNDS } from '../../src/gull/game/playArea';
 import { BANKS, HERDS } from '../../src/gull/game/wildlifeHerds';
 import { HAUNTS, TRAITS } from '../../src/gull/game/wildlifePlan';
 import { BEAST_REACH_M, HEDGE_FOOT_M } from '../../src/render/green/placeGreen';
+import { realTownData } from '../fabric/realData';
 import { realGreen } from './realGreen';
 import { realTown } from './realtown';
 
@@ -106,6 +107,13 @@ describe.skipIf(!!process.env.FAUNA_PLAN)('the herds and the hedgebanks (fauna2)
     const theirs = new Set(want.map(key));
     expect(want.filter((b) => !mine.has(key(b))).length).toBeLessThanOrEqual(want.length * 0.05);
     expect(BANKS.filter((b) => !theirs.has(key(b))).length).toBeLessThanOrEqual(BANKS.length * 0.05);
+  });
+
+  it('stands every one of the game’s on the ground and none on a tree’s crown, and nothing of the shore’s up on a wharf', () => {
+    const w = realTown();
+    const { groundAt } = realTownData();
+    expect(HERDS.filter((h) => w.footAt(h.e, h.n) - groundAt(h.e, h.n) > 0.8)).toEqual([]);
+    for (const f of ['free', 'm1', 'm5', 'm6']) for (const c of createMission(f, realTown(), 3).wildlife.wild) if (c.haunt.on === 'mud' && c.state !== 'flying') expect(c.pos.h, c.id).toBeLessThan(4);
   });
 
   it('walks every beast ten minutes and none of its body comes into a bank, with a gull among the sheep', () => {

@@ -310,7 +310,7 @@ export interface TownGreen {
 }
 
 /** Builds the mask (handed to the ground's shader) and the drawn-only green. */
-export function buildTownGreen(input: WoodlandInput, pixel: (e: number, n: number) => [number, number, number] | undefined): TownGreen {
+export function buildTownGreen(input: WoodlandInput, pixel: (e: number, n: number) => [number, number, number] | undefined, tree?: (e: number, n: number, r: number) => boolean): TownGreen {
   const group = new THREE.Group();
   group.name = 'green';
   const buildings = input.buildings ?? [];
@@ -345,9 +345,9 @@ export function buildTownGreen(input: WoodlandInput, pixel: (e: number, n: numbe
   const area = { e0: GREEN_BOX.e0, e1: GREEN_BOX.e0 + GREEN_BOX.nx * GREEN_BOX.cell, n0: GREEN_BOX.n0, n1: GREEN_BOX.n0 + GREEN_BOX.ny * GREEN_BOX.cell };
   // Gull Britannia (agent grounds): no herd or field hedge in the College's laid-out grounds.
   const gFields: Ground = { ...g, built: (e, n) => g.built(e, n) || inEstate(e, n) };
-  // Gull Britannia: (fauna2) the hedges first, and the herds told of them: no beast grazes with its head in a bank.
+  // Gull Britannia: (fauna2) the hedges first, and the herds told of them: no beast grazes with its head in a bank, nor stands in a tree.
   const hedges = planHedges(gFields, area);
-  const herds = planHerds(gFields, area, hedges);
+  const herds = planHerds(gFields, area, hedges, tree);
   const gardens = planGardens(g, area);
   const rag = planAvenueGardens(BANDSTAND.at);
 
