@@ -10,6 +10,7 @@
  * - `bolt`: feeds on the ground and goes to ground when the gull comes (the hedgehog rolls up).
  * - `cat`: sleeps, sits, washes, watches a gull; stalks one on its feet, and springs.
  */
+import { inBank, type Bank } from './banks';
 import { Rng } from './rng';
 import type { Creature, GullAge, WildlifeContext } from './wildlife';
 import { TRAITS, type Footing, type Haunt, type Trait } from './wildlifePlan';
@@ -564,7 +565,7 @@ export class Wild implements Creature {
     const ne = e + Math.sin(this.yaw) * this.size * 0.6;
     const nn = n + Math.cos(this.yaw) * this.size * 0.6;
     const f = w.footAt(e, n);
-    if (Math.abs(f - this.pos.h) > 0.6 || Math.abs(w.footAt(ne, nn) - f) > 0.8 || w.isWater(ne, nn) || this.others?.(ne, nn, this)) return false;
+    if (Math.abs(f - this.pos.h) > 0.6 || Math.abs(w.footAt(ne, nn) - f) > 0.8 || w.isWater(ne, nn) || inBank(this.banks, this.species, e, n) || this.others?.(ne, nn, this)) return false;
     this.pos.e = e;
     this.pos.n = n;
     this.pos.h += Math.max(-dt, Math.min(dt, f - this.pos.h));
@@ -592,6 +593,8 @@ export class Wild implements Creature {
     if (this.state === 'curled') {
       this.wait -= dt;
       if (dg < T.shy * 2) this.wait = Math.max(this.wait, 4);
+  /** The hedgebanks it could come to (WildBeasts). */
+  banks: readonly Bank[] = [];
       if (this.wait < 0) this.state = 'feeding';
       return;
     }

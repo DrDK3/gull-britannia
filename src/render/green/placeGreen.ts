@@ -39,6 +39,11 @@ export function isField(px: readonly [number, number, number] | undefined): bool
   return sat > 14 && g >= b * 1.05 && g > r * 0.92;
 }
 
+/** A field hedgebank's half width at its foot (m): `hedgeShape` (townGreen.ts) is cut to it. */
+export const HEDGE_FOOT_M = 1.3;
+/** From a beast's middle to its nose as it walks, the largest of its kind (m): a bank's foot comes no nearer its middle. */
+export const BEAST_REACH_M: Readonly<Record<Herd['kind'], number>> = { cattle: 2, sheep: 1 };
+
 export interface Herd {
   kind: 'cattle' | 'sheep';
   animals: Spot[];
@@ -46,10 +51,15 @@ export interface Herd {
 
 /**
  * Herds in the fields: on a 90 m grid over the box, about one cell in four has a herd (South Devon cattle or
- * sheep), each beast on open, gentle field ground away from roads and houses.
+ * sheep), each beast on open, gentle field ground away from roads and houses, and none with any of its body in a
+ * field's hedgebank (`banks`, planned before them: agent fauna2).
  */
-export function planHerds(g: Ground, box: { e0: number; e1: number; n0: number; n1: number }): Herd[] {
+export function planHerds(g: Ground, box: { e0: number; e1: number; n0: number; n1: number }, banks: readonly HedgeSegment[] = []): Herd[] {
   const herds: Herd[] = [];
+  const inBank = (e: number, n: number, reach: number) => banks.some(([ea, na, eb, nb]) => {
+    if (Math.abs(e - ea) > 20 || Math.abs(n - na) > 20) return false;
+    return nearLine([[ea, na], [eb, nb]], e, n) < HEDGE_FOOT_M + reach;
+  });
   const C = 90;
   for (let j = Math.floor(box.n0 / C); j <= Math.floor(box.n1 / C); j++) {
     for (let i = Math.floor(box.e0 / C); i <= Math.floor(box.e1 / C); i++) {
@@ -66,7 +76,7 @@ export function planHerds(g: Ground, box: { e0: number; e1: number; n0: number; 
         const r = spread * Math.sqrt(cellHash(i, j * 17 + k, 77));
         const e = ce + Math.cos(a) * r;
         const n = cn + Math.sin(a) * r;
-        if (!fieldOk(g, e, n)) continue;
+        if (!fieldOk(g, e, n) || inBank(e, n, BEAST_REACH_M[kind])) continue;
         animals.push({ e, n, yaw: cellHash(i + k, j - k, 78) * Math.PI * 2, v: cellHash(i - k, j + k, 79) });
       }
       if (animals.length) herds.push({ kind, animals });

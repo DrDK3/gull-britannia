@@ -8,10 +8,11 @@
  *
  * DOM-free, deterministic: no wall clock, no Math.random.
  */
+import { banksBeside, inBank } from './banks';
 import { Mover, type MoverContext, type MoverDriver } from './movers';
 import { Rng } from './rng';
 import { findSpot, placeSeed, Wild, type WildContext } from './wildlifeHabits';
-import { HERDS } from './wildlifeHerds';
+import { BANKS, HERDS } from './wildlifeHerds';
 import { CAT_CLEAR_M, HAUNTS, KEEP_OFF_FREE_M, KEEP_OFF_M, keeps, RARE, TRAITS, WILDLIFE_POLICY, type Haunt, type Policy } from './wildlifePlan';
 import { v3, type V3, type World } from './world';
 
@@ -251,7 +252,8 @@ export class Wildlife {
     const trait = TRAITS[h.species]!;
     const rng = new Rng(placeSeed(h.species, h.e, h.n, 977));
     const cat = trait.habit === 'cat';
-    const clear = (p: V3) => h.on === 'air' || !off.some((q) => Math.hypot(q.e - p.e, q.n - p.n) < (cat && !free ? CAT_CLEAR_M : keep) && Math.abs(q.h - p.h) < 12);
+    const graze = trait.habit === 'graze';
+    const clear = (p: V3) => h.on === 'air' || (!graze || !inBank(BANKS, h.species, p.e, p.n)) && !off.some((q) => Math.hypot(q.e - p.e, q.n - p.n) < (cat && !free ? CAT_CLEAR_M : keep) && Math.abs(q.h - p.h) < 12);
     // As many spots as it has creatures and half as many again, so that one put up has somewhere to go.
     const want = trait.habit === 'wheel' ? h.count : trait.habit === 'perch' || trait.habit === 'bolt' ? h.count + Math.max(3, Math.ceil(h.count / 2)) : h.count;
     const spots: V3[] = [];
@@ -400,5 +402,6 @@ export class WildBeasts implements MoverDriver {
       x.step(this.world!, c);
       if (x.state === 'walking' || was === 'walking') m.place(x.pos.e, x.pos.n, x.pos.h, x.yaw);
     });
+    x.banks = banksBeside(BANKS, x.home.e, x.home.n);
   }
 }
