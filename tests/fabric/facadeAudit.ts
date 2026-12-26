@@ -76,6 +76,8 @@ export interface Built {
   tradeFronts: DartScene['tradeFronts'];
   /** (storeys) Every house as built, with its street's line (src/render/fabric/streets67.ts). */
   houses: DartScene['housesBuilt'];
+  /** (sides) The ordinary houses' blank side walls as built (src/render/fabric/sideWalls.ts). */
+  sideWalls: DartScene['sideWalls'];
 }
 
 const ccw = (r: readonly (readonly [number, number])[]): [number, number][] => {
@@ -113,6 +115,7 @@ export function buildTown(Scene: { prototype: object } = DartScene): Built {
     nearWalls?: DartScene['nearWalls'];
     housesBuilt?: DartScene['housesBuilt'];
     tradeFronts?: DartScene['tradeFronts'];
+    sideWalls?: DartScene['sideWalls'];
   };
   scene.buildBuildings(t.features);
   const pieces: Piece[] = [];
@@ -141,12 +144,15 @@ export function buildTown(Scene: { prototype: object } = DartScene): Built {
       const v5 = v(5);
       const scale = Math.abs(v5.y - v0.y) > 1e-3 ? (v5.wy - v0.wy) / (v5.y - v0.y) : Math.abs(v2.y - v1.y) > 1e-3 ? (v2.wy - v1.wy) / (v2.y - v1.y) : 1;
       const datum = v0.y - v0.wy / scale;
-      const flag = Wl[i * 4 + 3]!;
+      // (sides) a blank side wall has its house's seed there, under a half (src/render/fabric/sideWalls.ts): no rows of windows, so 0.
+      const flag = Wl[i * 4 + 3]! < 0.5 ? 0 : Wl[i * 4 + 3]!;
       const finish = F[i * 4]!;
       const flags = F[i * 4 + 1]!;
       const len = F[i * 4 + 2]!;
-      const trade = F[i * 4 + 3]!;
-      const doors = G[i * 3 + 2]!;
+      // (sides) a blank side wall has its few openings in those two places (src/render/fabric/sideWalls.ts).
+      const blank = flag === 0;
+      const trade = blank ? 0 : F[i * 4 + 3]!;
+      const doors = blank ? 0 : G[i * 3 + 2]!;
       // (platforms) and the ground each quad was drawn for at its ends: a run's profile is not straight between its ends.
       const quad = { a: [v0.e, v0.n] as [number, number], b: [v1.e, v1.n] as [number, number], ba: v0.y, bb: v1.y, ta: v5.y, tb: v2.y, ga: datum + v0.g / scale, gb: datum + v1.g / scale };
       const cont =
@@ -209,7 +215,7 @@ export function buildTown(Scene: { prototype: object } = DartScene): Built {
     if (terrace) for (const h of terrace.houses) jobs.push({ ring: ccw(h.ring), num: h.k, town: inTown(ce, cn) });
     else jobs.push({ ring: ccw(b.r), num, town: inTown(ce, cn) && !landmarkFor(b.r) });
   });
-  return { pieces, roofs, jobs, rings, shops: scene.shopsBuilt ?? [], tidal: scene.tidalBuilt ?? [], rampDoors: scene.rampDoors ?? [], fixed: scene.fixed, nearWalls: scene.nearWalls ?? [], tradeFronts: scene.tradeFronts, houses: scene.housesBuilt ?? [] };
+  return { pieces, roofs, jobs, rings, shops: scene.shopsBuilt ?? [], tidal: scene.tidalBuilt ?? [], rampDoors: scene.rampDoors ?? [], fixed: scene.fixed, nearWalls: scene.nearWalls ?? [], tradeFronts: scene.tradeFronts, houses: scene.housesBuilt ?? [], sideWalls: scene.sideWalls ?? [] };
 }
 
 // ------------------------------------------------------------------------------------------------ the audit

@@ -7,6 +7,7 @@ import { BAYS_GLSL } from './bays';
 import { GOODS_ALT, GOODS_BED, GOODS_BLIND, GOODS_COLS, GOODS_DEALT, GOODS_EXTRA, GOODS_FIRST, GOODS_NAMED, GOODS_ROWS, goodsAtlas, goodsTile } from './goods';
 import { TRADE_LIST } from './shops';
 import { DEPTH, DEPTH_PARS_GLSL, FRAME_GLSL, MIRROR_GLSL, SUN_GLSL } from './depth'; // Gull Britannia: (houses)
+import { SIDES_GLSL } from './sideWalls'; // Gull Britannia: (sides)
 import { ROOF_GLSL, ROOF_PARS_GLSL } from './roofs';
 import { LARDER, PEAK, PLAN_GLSL } from './wallPlan';
 import { NEAR, NEAR_RANGE } from './nearPlan'; // Gull Britannia: (houses2)
@@ -120,6 +121,17 @@ export interface FacadeOf {
   shop: boolean;
   garage: boolean;
   street?: StreetLine;
+  /** Gull Britannia: (sides) flat-topped: its walls are never hung with slate. */
+  flat?: boolean;
+}
+
+/**
+ * Gull Britannia: (sides) a street's line for a block with a flat top: its shares without hung slate. Slates were hung on old
+ * framed and rubble houses, which had a roof over them; a flat-topped block hung from top to bottom read as a tower of slate.
+ */
+function unhung(line: StreetLine): StreetLine {
+  const { slate: _s, slateAbove: _a, ...walls } = line.walls ?? {};
+  return { ...line, walls: line.walls && Object.keys(walls).length ? walls : undefined, sides: { slate: 0, rubble: line.sides?.rubble ?? 0 }, gables: undefined };
 }
 
 /** Gull Britannia: (storeys) brick of the terraces of about 1900 (upper Victoria Road): the palette's red and three of its neighbours. */
@@ -171,8 +183,9 @@ function streetFacade(base: FacadeChoice, idx: number, line: StreetLine, o: Faca
 
 /** The facade of an ordinary town building, by a fixed hash of its index. */
 export function facadeFor(idx: number, o: FacadeOf): FacadeChoice {
-  const base = townFacade(idx, o);
-  return o.street ? streetFacade(base, idx, o.street, o) : base;
+  let base = townFacade(idx, o);
+  if (o.flat) base = { ...base, finish: base.finish === FINISH.slateAbove ? FINISH.paint : base.finish, side: base.side.finish === FINISH.slate ? { wall: base.wall, finish: base.finish === FINISH.slateAbove || base.finish === FINISH.stucco ? FINISH.paint : base.finish } : base.side };
+  return o.street ? streetFacade(base, idx, o.flat ? unhung(o.street) : o.street, o) : base;
 }
 
 /** The town's own palette, for a house on no street of the table. */
@@ -412,9 +425,13 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
           float fin = floor(vFace.x + 0.5);
           float flags = floor(vFace.y + 0.5);
           float wallLen = vFace.z;
-          float wstyle = floor(vWall.w);
+          // Gull Britannia: (sides) taken with a little over: a house whose seed is 0 has a whole number here, and a pixel where the
+          // varying came out a hair under it was a pixel of the style below with a seed of 100 (pale specks on No. 5 the Cove).
+          float wstyle = floor(vWall.w + 0.004);
           // Quantised: a hash of an interpolated value would differ pixel to pixel.
-          float seed = floor(fract(vWall.w) * 100.0 + 0.5);
+          // (A blank side wall has it halved, so that its aWall.w stays under the half that means rows of windows.)
+          bool sided = wstyle < 0.5 && vFace.w > 0.5;
+          float seed = floor((vWall.w - wstyle) * (sided ? 200.0 : 100.0) + 0.5);
           float storeyY = vWall.y;
           // Gull Britannia: more than two floors below the ground floor, a wall is no longer the house but what it
           // stands on: a retaining wall of local rubble with no windows. On a steep street a house's wall is carried
@@ -442,6 +459,14 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
           bool gableWall = hasBit(flags, ${FLAG.gable.toFixed(1)});
           ${FRAME_GLSL}
           ${PLAN_GLSL}
+          // Gull Britannia: (sides) a blank side wall of an ordinary house: its few openings (sideWalls.ts), and a chimney breast only
+          // where a stack stands over it.
+          float sideOps = sided ? floor(vFace.w + 0.5) - 1.0 : 0.0;
+          float sideOps2 = sided ? floor(vGround.z + 0.5) : 0.0;
+          if (sided) {
+            plBreast = gableWall && sideOps > 262143.5;
+            sideOps = mod(sideOps, 262144.0);
+          }
           // How far this wall looks north (0 to 1): what the sun never dries is green.
           float northW = smoothstep(-0.2, 0.75, -wN.z);
           // ---------------------------------------------------------------- the wall's finish
@@ -500,7 +525,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
           float coat = fract(seed * 0.6180) - 0.5;
           // Gull Britannia: (storeys) not on hung slate over a plastered ground floor: thin paint showed there as pale blots.
           bool bareSlate = (fin > 5.5 && fin < 6.5 && storeyY > ${S} - 0.05 || slateTop) && !hasBit(flags, ${FLAG.limed.toFixed(1)});
-          if (wstyle > 0.5 && !underWall && !bareSlate && (fin < 1.5 || fin > 4.5 && fin < 6.5)) {
+          if ((wstyle > 0.5 || sided) && !underWall && !bareSlate && (fin < 1.5 || fin > 4.5 && fin < 6.5)) {
             diffuseColor.rgb *= 1.0 + 0.13 * coat + vec3(0.03, 0.0, -0.05) * (fract(seed * 0.377) - 0.5) * 2.0;
             // Limewash and paint gone thin: what is under it shows, grey and patchy, more on an old coat and to the weather.
             float thin = bNoise(vec2(vWall.x * 0.55, storeyY * 0.8) + seed * 0.71) * 0.65 + bNoise(vec2(vWall.x * 2.3, storeyY * 2.9) + seed) * 0.35;
@@ -829,6 +854,8 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
               }
             }
           }
+          // Gull Britannia: (sides) and the few openings of a blank side wall.
+          ${SIDES_GLSL('0.045')}
           // Slate-hanging above the ground floor, timbering, BRNC's bands, as before.
           if (timbered && storeyY > ${S} - 0.1 && !slateTop) {
             float su = vWall.x / 0.9;
@@ -1168,9 +1195,10 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
 #endif
           float doorHash = fract(sin(dot(vec2(bay + seed * 3.1, seed), vec2(41.3, 289.1))) * 43758.5453);
           vec3 doorCol = doorHash < 0.3 ? vec3(0.03, 0.08, 0.05) : doorHash < 0.5 ? vec3(0.02, 0.02, 0.02) : doorHash < 0.65 ? vec3(0.09, 0.022, 0.022) : doorHash < 0.8 ? vec3(0.02, 0.03, 0.058) : doorHash < 0.9 ? vec3(0.13, 0.08, 0.04) : vec3(0.55, 0.52, 0.46);
-#ifndef FAB_LOW
           // Gull Britannia: (houses) on the leaf where it stands (depth.ts): two tall panels over two short, each moulding
           // shaded along its upper edge and lit along its lower; a letterbox and a knob in brass; a back door is planks.
+          // Gull Britannia: (sides) on every preset, and worked on the door's own pixels only.
+          if (door > 0.0) {
           vec2 dq = vec2((gP.x - 0.5) * bw, gP.y * ${S});
           if (hasBit(flags, ${FLAG.street.toFixed(1)}) || !isPlanned) {
             vec2 pa = vec2(abs(dq.x), dq.y);
@@ -1186,7 +1214,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             doorCol *= 1.0 - 0.4 * near * aaLine(fract(dq.x / 0.14), 0.0, 0.08, max(wx / 0.14, 1e-4));
           }
           doorCol *= 0.8 + 0.2 * smoothstep(0.0, 0.3, dq.y);
-#endif
+          }
 
           // The glass: dark rooms behind it and the sky in it, more of the sky at a glancing view (Fresnel) and in the upper panes.
           // Gull Britannia: (houses) no two windows of a street alike: nets over half or the whole of one, curtains drawn back
