@@ -1479,7 +1479,11 @@ export function buildExtra(kit: Kit, x: Extra): void {
       // Gull Britannia: (the lead, O-11) the roof's own end stops just behind the gable's face, and its verge is carried
       // out over the face as two slabs: as one closed prism to 0.4 m out, its end hid the wall on every gable and dormer
       // in the town (a white gable was drawn as a triangle of slate inside its bargeboards).
+      // Gull Britannia: (blocks) slates in courses, whatever tone its house's roof is (a red one is tile and stays plain).
+      const was = kit.surface;
+      if (((x.roof >> 16) & 255) < 1.25 * (x.roof & 255)) kit.surface = KIT_FACE.slate;
       kit.add(prism([[-hw - 0.25, -0.05, 0.1], [hw + 0.25, -0.05, 0.1], [0, x.rise + 0.12, 0.1]], [[-hw - 0.25, -0.05, -x.depth], [hw + 0.25, -0.05, -x.depth], [0, x.rise + 0.12, -x.depth]], 'roof'), m, x.roof);
+      kit.surface = was;
       // Bargeboards up both slopes, a finial at the apex.
       const slope = Math.hypot(hw + 0.25, x.rise + 0.17);
       const ang = Math.atan2(x.rise + 0.17, hw + 0.25);
