@@ -73,7 +73,7 @@ export interface From {
 /**
  * One of a bed's scattered sounds, or a burst of them, for a listener facing `yaw`. (fauna2) `from` says which creature
  * gives it, if one that is about does (sound/callers.ts): it is then heard from there, as dull as the air makes it at
- * that distance, and never louder than the bed would have had it.
+ * that distance, and never louder nor brighter than the bed would have had it.
  */
 export function strew(e: BedEvent, sp: Spell, yaw: number, r: Rng, from?: () => From | undefined): Strewn[] {
   const n = e.burst ? e.burst[0] + Math.floor(r() * (e.burst[1] - e.burst[0] + 1)) : 1;
@@ -85,7 +85,7 @@ export function strew(e: BedEvent, sp: Spell, yaw: number, r: Rng, from?: () => 
     const d = e.far ? farAt(e.far, u) : 0;
     const farDb = e.far ? 20 * Math.log10(farGain(d, e.far[0])) : 0;
     const x = from?.();
-    if (x) return { pan: panAt(x.bearing, yaw, x.d), lp: airAt(x.d), farDb: e.far ? Math.min(farDb, 20 * Math.log10(farGain(x.d, e.far[0]))) : 0, by: x.id };
+    if (x) return { pan: panAt(x.bearing, yaw, x.d), lp: Math.min(airAt(x.d), e.far ? airAt(d) : 20000), farDb: e.far ? Math.min(farDb, 20 * Math.log10(farGain(x.d, e.far[0]))) : 0, by: x.id };
     return { pan: Math.sin(b - yaw) * wide, lp: e.far ? airAt(d) : 20000, farDb, by: undefined };
   };
   let at = spot();

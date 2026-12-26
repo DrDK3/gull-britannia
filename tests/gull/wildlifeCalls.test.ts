@@ -110,7 +110,7 @@ describe('the beds’ calls come from whoever is there to give them', () => {
     for (const w of Object.values(CALL_OF)) for (const s of w.species) expect(speciesOf(s), s).toBeDefined();
   });
 
-  it('is never louder for it, and as dull as its distance', () => {
+  it('is never louder nor brighter for it, and as dull as its distance', () => {
     for (const e of events) {
       for (let k = 0; k < 40; k++) {
         const sp = spellFrom(e, 0, rng(k), true);
@@ -121,7 +121,7 @@ describe('the beds’ calls come from whoever is there to give them', () => {
         by.forEach((s, i) => {
           expect(s.gainDb, e.name).toBeLessThanOrEqual(as[i]!.gainDb + 1e-9);
           expect(s.dt).toBe(as[i]!.dt);
-          expect(s.lp).toBe(airAt(d));
+          expect(s.lp).toBe(Math.min(airAt(d), as[i]!.lp));
           expect(s.by).toBe('x');
         });
       }

@@ -270,6 +270,8 @@ interface Course {
  */
 export function renderMoments(moment: (t: number) => Moment, shots: Scene['shots'], secs: number, sr: number, seed: number): Rendered {
   const r = rng(seed);
+  // Which creature calls is drawn apart, so that a scene with them is the same scene to the ear's clock.
+  const whose = rng(seed + 1);
   const n = Math.round(secs * sr);
   const steps = Math.ceil(secs / CONTROL_S) + 2;
   const moments = Array.from({ length: steps }, (_, i) => moment(Math.min(secs, i * CONTROL_S)));
@@ -371,7 +373,7 @@ export function renderMoments(moment: (t: number) => Moment, shots: Scene['shots
         for (let t = from + firstGap(e, r); t < to; t += gapOf(e, r)) {
           while (t >= sp.until) sp = spellFrom(e, sp.until, r, false, sp.on);
           if (!sp.on || c.gain[step(t)]! < 0.02 || !heardAt(e, c.tone[step(t)]!)) continue;
-          for (const x of strew(e, sp, momentAt(t).yaw, r, CALL_OF[e.name] && NEAR ? () => NEAR.find(e, sp, momentAt(t).me, r()) : undefined)) due.push({ t: t + x.dt, name: x.name, gainDb: x.gainDb, rate: x.rate, bed: key, pan: c.placed ? 0 : x.pan, lp: x.lp, k: 0 });
+          for (const x of strew(e, sp, momentAt(t).yaw, r, CALL_OF[e.name] && NEAR ? () => NEAR.find(e, sp, momentAt(t).me, whose()) : undefined)) due.push({ t: t + x.dt, name: x.name, gainDb: x.gainDb, rate: x.rate, bed: key, pan: c.placed ? 0 : x.pan, lp: x.lp, k: 0 });
         }
       }
     }
