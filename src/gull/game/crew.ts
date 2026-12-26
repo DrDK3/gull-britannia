@@ -545,7 +545,7 @@ function higherCrew(): CrewMember[] {
   const B = { x: -3.95, z: 0.4, yaw: PI / 2 };
   const [far, a1, a2] = [20.3, -0.8, 1.6];
   const rows = [-17.5, -12.5, -7.5, 7.5, 12.5, 17.5];
-  const round: Stand[] = [{ until: 14, ...B }, { until: 0, x: -3.6, z: 2.2, yaw: PI }, { until: 0, x: -3.6, z: far, yaw: PI }];
+  const round: Stand[] = [{ until: 14, ...B }, { until: 0, x: -3.6, z: 2.2, yaw: PI }, { until: 0, x: -3.6, z: far, yaw: PI }, { until: 0, x: a1, z: far, yaw: 0 }];
   rows.slice().reverse().forEach((z, i) => round.push({ until: 0, x: a1, z: z + 0.4, yaw: i % 2 ? PI / 2 : -PI / 2 }));
   round.push({ until: 0, x: a1, z: -far, yaw: 0 }, { until: 0, x: a2, z: -far, yaw: 0 });
   rows.forEach((z, i) => round.push({ until: 0, x: a2, z: z + 0.4, yaw: i % 2 ? PI / 2 : -PI / 2 }));
