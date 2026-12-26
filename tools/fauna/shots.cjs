@@ -44,8 +44,13 @@ const PRESETS = {
         const c = typeof id === 'string' ? this.all(id)[k] : id;
         if (!c) return `none of ${id}`;
         const a = c.yaw + (deg * Math.PI) / 180;
-        const mid = c.lift ?? 0.15;
+        const air = ['flying', 'hovering', 'diving', 'swimming'].includes(c.state);
+        const mid = air ? 0 : Math.min(0.9, c.size * 0.3);
         window.CAM = [[c.pos.e + Math.sin(a) * d, c.pos.n + Math.cos(a) * d, c.pos.h + mid + d * up], [c.pos.e, c.pos.n, c.pos.h + mid]];
+        // Never under the bank beside it.
+        const eye = window.CAM[0];
+        const w = g.mission.world;
+        eye[2] = Math.max(eye[2], Math.max(w.cellTop(eye[0], eye[1]), w.waterLevel) + 0.35);
         return JSON.stringify({ id: c.id, sp: c.species, st: c.state, p: [c.pos.e, c.pos.n, c.pos.h].map((x) => +x.toFixed(1)) });
       },
     };

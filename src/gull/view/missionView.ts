@@ -719,6 +719,11 @@ export class MissionView {
   /** (fauna) The wildlife, and the gulls of a file with no flock. */
   private readonly fauna: FaunaView;
   private freeGulls: readonly Creature[] = [];
+  /** (fauna) The foot as drawn, for the wildlife's feet beyond the fine grids (the controller sets it). */
+  set drawnFoot(f: (e: number, n: number) => number) {
+    this.fauna.drawnFoot = f;
+  }
+
   private readonly prev = new WeakMap<object, { e: number; n: number; h: number; yaw: number }>();
 
   constructor(readonly mission: Mission, private readonly toScene: ToScene) {

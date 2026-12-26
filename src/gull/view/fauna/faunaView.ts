@@ -56,6 +56,10 @@ interface Drawn {
   /** Smoothed pitch and roll of the ground under a beast. */
   pitch: number;
   roll: number;
+  /** Where its feet were last looked at, and how far the drawn ground is from the game's there. */
+  e: number;
+  n: number;
+  sink: number;
   d: number;
 }
 
@@ -81,10 +85,14 @@ function poseOf(id: string): RigPose<string> {
 const Q = new THREE.Quaternion();
 const EU = new THREE.Euler();
 const S3 = new THREE.Vector3();
+/** On its feet (its feet go on what is drawn). */
+const LAND = new Set(['perched', 'feeding', 'walking', 'grazing', 'looking', 'sitting', 'sleeping', 'washing', 'crouching', 'stalking', 'running', 'cowering', 'bolting', 'curled', 'drying']);
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 
 export class FaunaView {
   readonly mesh: THREE.SkinnedMesh;
+  /** The foot as drawn, where the bake's cells are too coarse to say (the controller sets it: src/gull/app/game.ts). */
+  drawnFoot: (e: number, n: number) => number = (e, n) => this.world.footAt(e, n);
   private readonly batch = new FaunaBatch(FAUNA_POOLS, FAUNA_MESH);
   private readonly all: Drawn[];
   /** Those drawn now (the mission view keeps their last places for the frames between steps). */
@@ -100,7 +108,7 @@ export class FaunaView {
 
   constructor(private readonly wildlife: Wildlife, private readonly world: World) {
     this.mesh = this.batch.mesh;
-    this.all = wildlife.wild.filter((c) => isDrawnHere(c.species)).map((c) => ({ c, key: '', fine: false, pitch: 0, roll: 0, d: 0 }));
+    this.all = wildlife.wild.filter((c) => isDrawnHere(c.species)).map((c) => ({ c, key: '', fine: false, pitch: 0, roll: 0, e: NaN, n: NaN, sink: 0, d: 0 }));
   }
 
   /** Triangles in the view now (for the budget's note). */
@@ -198,13 +206,22 @@ export class FaunaView {
     } else if (id in BEASTS) {
       lift = poseBeast(p as unknown as RigPose<BeastBone>, id, c, t, still) * k;
       if (c.state !== 'swimming' && c.state !== 'springing') {
-        if ((this.frame + Math.floor((c.look ?? 0) * 16)) % 8 === 0 || dt === 0) this.ground(x, BEASTS[id]!.trunk * 0.4 * k, BEASTS[id]!.wide * k, yawAt(c), dt);
+        if (Number.isNaN(x.e) || (this.frame + Math.floor((c.look ?? 0) * 16)) % 8 === 0) this.ground(x, BEASTS[id]!.trunk * 0.4 * k, BEASTS[id]!.wide * k, yawAt(c));
         pitch = x.pitch;
         roll = x.roll;
       }
     } else {
       lift = poseOdd(p as unknown as RigPose<OddBone>, id, c, t, still) * k;
       pitch = roll = 0;
+    }
+    if (LAND.has(c.state)) {
+      if (!(Math.abs(c.pos.e - x.e) + Math.abs(c.pos.n - x.n) < 0.05)) {
+        const off = this.drawnFoot(c.pos.e, c.pos.n) - this.world.footAt(c.pos.e, c.pos.n);
+        x.sink = Math.abs(off) < 1.2 && Math.abs(c.pos.h - this.world.footAt(c.pos.e, c.pos.n)) < 0.4 ? off : 0;
+        x.e = c.pos.e;
+        x.n = c.pos.n;
+      }
+      lift += x.sink;
     }
     at(c, lift, this.pos);
     this.root.compose(this.pos, Q.setFromEuler(EU.set(pitch, -yawAt(c), roll, 'YXZ')), S3.setScalar(k));
@@ -213,17 +230,18 @@ export class FaunaView {
   }
 
   /** How the ground lies under a beast, eased (a bank, a slate roof). */
-  private ground(x: Drawn, half: number, side: number, yaw: number, dt: number): void {
-    const { e, n, h } = x.c.pos;
+  private ground(x: Drawn, half: number, side: number, yaw: number): void {
+    const { e, n } = x.c.pos;
+    const at = this.drawnFoot(e, n);
     const s = Math.sin(yaw);
     const c = Math.cos(yaw);
     const read = (de: number, dn: number) => {
-      const f = this.world.footAt(e + de, n + dn);
-      return Math.abs(f - h) < half * 1.2 ? f - h : 0;
+      const f = this.drawnFoot(e + de, n + dn);
+      return Math.abs(f - at) < half * 1.2 ? f - at : 0;
     };
     const p = Math.atan2(read(s * half, c * half) - read(-s * half, -c * half), 2 * half);
     const r = Math.atan2(read(-c * side, s * side) - read(c * side, -s * side), 2 * side) * 0.6;
-    const u = dt === 0 ? 1 : 0.35;
+    const u = Number.isNaN(x.e) ? 1 : 0.35;
     x.pitch += (Math.max(-0.6, Math.min(0.6, p)) - x.pitch) * u;
     x.roll += (Math.max(-0.4, Math.min(0.4, -r)) - x.roll) * u;
   }

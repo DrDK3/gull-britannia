@@ -83,8 +83,8 @@ export const BIRDS: Readonly<Record<string, BirdSpec>> = {
     colour: (p, u, v, k) => {
       const cock = k < 0.55;
       if (p === 'head' || p === 'neck') return cock ? (v > 0.55 ? 0x76757a : v < -0.35 ? 0x201d1b : v > 0 ? 0x6e3a20 : 0xc9c5bd) : v > 0.3 ? 0x85705a : v > 0 ? 0xc9b494 : 0xb5a48c;
-      if (p === 'body') return v < 0.1 ? (cock && u < 0.24 ? 0x201d1b : 0xb8afa2) : streak(0x8a5f3b, 0x3a2a1d, u, v);
-      if (p === 'fold') return u > 0.28 && u < 0.36 ? 0xe4ddd0 : streak(cock ? 0x8c5430 : 0x8d7052, 0x3a2a1e, u, v, 5);
+      if (p === 'body') return v < 0.1 ? (cock && u < 0.24 ? 0x201d1b : 0xb8afa2) : streak(0x86603f, 0x573f2b, u, v);
+      if (p === 'fold') return u > 0.28 && u < 0.36 && v > -0.3 ? 0xc9b79c : streak(cock ? 0x85502f : 0x86694d, 0x573a26, u, v, 5);
       if (p === 'under') return 0xa49a8d;
       return streak(0x7a5a3c, 0x3d2d20, u, v, 6);
     },
@@ -97,7 +97,7 @@ export const BIRDS: Readonly<Record<string, BirdSpec>> = {
       if (k > 0.68) return p === 'under' || (p === 'neck' && v < 0) ? 0x9c8f80 : p === 'body' && v < -0.2 ? 0x8d8072 : 0x6d6052;
       if (p === 'top' || p === 'fold' || p === 'tail') return u > 0.6 ? 0x2a2522 : 0x2f2a2a;
       if (p === 'under') return 0x5c5349;
-      return Math.sin(u * 47 + v * 13) > 0.75 ? 0xb9a57c : v > 0.1 ? 0x1f3a33 : p === 'neck' ? 0x38274a : 0x22252d;
+      return Math.sin(u * 47 + v * 13) > 0.75 ? 0x4d4a3c : v > 0.1 ? 0x1f3a33 : p === 'neck' ? 0x38274a : 0x22252d;
     },
     billC: 0xd2ab3e, legC: 0x9c5142, eye: 0x17110e,
   },
@@ -235,7 +235,7 @@ function build(s: BirdSpec, def: RigDef<BirdBone>, fine: boolean, look: number, 
   const steps = fine ? 5 : 2;
   for (let i = 0; i <= steps; i++) {
     const u = i / steps;
-    const r = r0 + (r1 - r0) * Math.min(1, u * (thin ? 2.2 : 1));
+    const r = (r0 + (r1 - r0) * Math.min(1, u * (thin ? 2.2 : 1))) * (i === steps ? 0.55 : 1);
     nk.push([nz + m.B * 0.06 - (m.N + m.B * 0.06) * u, r, r, 0, ny]);
   }
   const lower = b.along('neck', 'neck2', 'z', nz - m.N * 0.3, nz - m.N * 0.7);
@@ -540,6 +540,8 @@ export function poseBird(p: RigPose<BirdBone>, id: string, c: Creature, t: numbe
   }
   lean -= dip * (s.upright * 0.75 + 0.35);
   p.rot('body', lean, 0, 0);
+  // An upright bird's tail is held off what it stands on.
+  if (c.state !== 'dabbling') p.rot('tail', -Math.max(0, lean - 0.3), 0, 0);
   const stride = c.state === 'walking' && !still ? c.phase * TAU : undefined;
   for (const [l, k] of [['legL', 0], ['legR', Math.PI]] as const) p.rot(l, -lean + (stride === undefined ? 0 : Math.sin(stride + k) * 0.55), 0, 0);
   if (afloat) for (const l of ['legL', 'legR'] as const) p.scale(l, 0.001);
@@ -547,34 +549,40 @@ export function poseBird(p: RigPose<BirdBone>, id: string, c: Creature, t: numbe
   const nod = stride !== undefined && id === 'pigeon' ? Math.sin(stride * 2) * 0.18 : 0;
   const carry = (s.carry ?? 0.3) * (1 - dip) - dip * 0.7;
   if (id === 'mute-swan') {
-    // An S: up from the breast, over, and the bill down.
+    // An S: up and back from the breast, over, and the bill down.
     const b = c.state === 'busking' ? 0.45 : 0;
-    p.rot('neck', 1.35 - b * 0.7 + breathe, 0, 0);
-    p.rot('neck2', -0.35 - b, 0, 0);
-    p.rot('head', -1.35 + b, head * 0.7, 0, 'YXZ');
+    p.rot('neck', 1.95 - b * 0.7 + breathe, 0, 0);
+    p.rot('neck2', -0.8 - b, 0, 0);
+    p.rot('head', -1.5 + b, head * 0.7, 0, 'YXZ');
     if (b) {
-      p.rot('foldL', 0.75, 0.35, 0.5);
-      p.rot('foldR', 0.75, -0.35, -0.5);
+      p.rot('foldL', -0.5, 0.12, 0.5);
+      p.rot('foldR', -0.5, -0.12, -0.5);
       p.scale('foldL', 1.5, 1.5, 1.15);
       p.scale('foldR', 1.5, 1.5, 1.15);
     }
   } else {
     const rest = 0.15;
+    if (s.foldNeck && !dip) {
+      // The heron stands with its neck in an S, or drawn down between its shoulders when it is left alone.
+      const up = Math.abs(head) > 0.3 ? 1 : 0.55 + (still ? 0 : 0.25 * Math.sin(t * 0.21 + look * 30));
+      p.rot('neck', 1.55 - lean * 0.6 + (1 - up) * 0.8 + breathe, head * 0.3, 0, 'YXZ');
+      p.rot('neck2', -0.95 - (1 - up) * 1.5, 0, 0);
+      p.rot('head', -lean - (0.6 - lean * 0.6) + (1 - up) * 0.7, head * 0.7, 0, 'YXZ');
+    } else {
     p.rot('neck', carry * 0.7 + breathe + nod, head * 0.3, 0, 'YXZ');
     p.rot('neck2', s.neck > 0.2 ? -carry * 0.25 : carry * 0.3, head * 0.3, 0, 'YXZ');
     const line = lean + carry * (s.neck > 0.2 ? 0.45 : 1.0) + nod;
     p.rot('head', dip > 0 ? -line * (1 - dip) - dip * 0.5 : -line + rest * 0.2, head * 0.5, 0, 'YXZ');
+    }
   }
   if (c.state === 'drying') {
     // Wings hung out, half open, and shaken now and then.
     const sh = still ? 0 : Math.max(0, Math.sin(t * 0.7 + look * 20) - 0.86) * 5 * Math.sin(t * 26) * 0.12;
-    p.rot('humR', -lean * 0.2, -0.5, 0.25 + sh);
-    p.rot('humL', -lean * 0.2, 0.5, -0.25 - sh);
-    p.rot('handR', 0, -0.9, -0.25);
-    p.rot('handL', 0, 0.9, 0.25);
-    p.scale('humR', 0.8);
-    p.scale('humL', 0.8);
-  } else if (!afloat && !still) p.rot('tail', Math.max(0, Math.sin(t * 1.7 + look * 50) - 0.9) * 2.5, 0, 0);
+    p.rot('humR', -lean * 0.45, -0.2, 0.3 + sh);
+    p.rot('humL', -lean * 0.45, 0.2, -0.3 - sh);
+    p.rot('handR', 0, -0.4, -0.3);
+    p.rot('handL', 0, 0.4, 0.3);
+  } else if (!afloat && !still) p.rot('tail', -Math.max(0, lean - 0.3) - Math.max(0, Math.sin(t * 1.7 + look * 50) - 0.9) * 2.5, 0, 0);
   if (afloat) return m.D * (c.state === 'dabbling' ? -0.1 : 0.38);
   // The hips' height over the feet, and the body's middle over the hips as it leans.
   return m.leg + m.D * 0.35 + m.D * 0.55 * Math.cos(lean) + m.B * 0.06 * Math.sin(lean);
