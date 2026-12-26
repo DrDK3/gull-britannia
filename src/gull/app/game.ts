@@ -1664,6 +1664,11 @@ export class GullGame {
       if (this.st.thumbsOnly && ev.isTrusted && ev.code) this.publish({ thumbsOnly: false });
     });
     window.addEventListener('resize', () => this.turned());
+    // A phone that is turned says so in more than one way, and the window's own event can come before its new size
+    // does: the glass and the orientation are asked as well (each only reads the size again; `turned` does nothing
+    // unless upright has changed).
+    window.visualViewport?.addEventListener('resize', () => this.turned());
+    window.matchMedia?.('(orientation: portrait)').addEventListener?.('change', () => this.turned());
     // The pad is polled only once one has been connected (no cost without one).
     window.addEventListener('gamepadconnected', () => this.padConnected());
     window.addEventListener('keyup', (ev) => {
