@@ -196,7 +196,7 @@ export function hedgeLines(segs: readonly HedgeSegment[], rules: HedgeRules): He
 }
 
 /** How near a bank a herd must be to have its water there, and one trough and the next (m). */
-export const TROUGH_M = { beast: 22, apart: 60, long: 2.1, wide: 0.62, high: 0.6 } as const;
+export const TROUGH_M = { beast: 22, apart: 60, long: 2.1, wide: 0.6, high: 0.42 } as const;
 
 /**
  * Which of the banks the beasts know have a trough: the one nearest to a herd, on the herd's side, level along it. It
@@ -217,7 +217,7 @@ function troughs(lines: readonly HedgeLine[], { beasts, herd, groundAt, onRoad }
     if (!side) continue;
     const at = (a: number): P2 => [c.e + c.de * a + c.dn * 1.6 * side, c.n + c.dn * a - c.de * 1.6 * side];
     const [p, q] = [at(-1), at(1)];
-    if (Math.abs(groundAt(...p) - groundAt(...q)) > 0.3 || onRoad?.(...p) || onRoad?.(...q)) continue;
+    if (Math.abs(groundAt(...p) - groundAt(...q)) > 0.16 || onRoad?.(...p) || onRoad?.(...q)) continue;
     can.push({ l, d, e: c.e, n: c.n, side });
   }
   can.sort((a, b) => a.d - b.d || a.e - b.e || a.n - b.n);
@@ -322,13 +322,15 @@ const BRAMBLE = lin(0x3b5229);
 const GRASS = lin(0x4a5a2b);
 const GRASS_FOOT = lin(0x3a4823);
 /** Grass in seed. */
-const SEED = lin(0x7d7a48);
+const SEED = lin(0x66683a);
 const IRON = lin(0x3a302a);
 const STONE = lin(0x5c574e);
 const FERN = lin(0x4c682d);
 const PARSLEY = lin(0xcfd0bf);
 const FOXGLOVE = lin(0x94396f);
 const OAK = lin(0x6d6557);
+/** An old trough's stone, green with damp. */
+const TROUGH = lin(0x55564a);
 /** Standing water with the sky in it: a matt material has no mirror. */
 const WATER = lin(0x5c6c74);
 const GRANITE = lin(0x77746c);
@@ -444,7 +446,8 @@ function cutAt(l: HedgeLine, s: number, rules: HedgeRules): Cut {
     e, n, de, dn, g, foot, gs, stone,
     shoulder: [foot[0] * (0.66 + 0.2 * stone[0]), foot[1] * (0.66 + 0.2 * stone[1])],
     cross: Math.max(-0.9, Math.min(0.9, (gs[1] - gs[0]) / (foot[0] + foot[1]))),
-    bank: h.bank * (0.12 + 0.88 * soft),
+    // Its top wanders by a hand or two in every couple of metres: slumped, trodden, built up again.
+    bank: h.bank * (0.12 + 0.88 * soft) * (0.72 + 0.56 * placeNoise(e, n, 1.7, 191)),
     top: h.top * (0.1 + 0.9 * soft) * (0.66 + 0.34 * drawn) * stub,
     wide: Math.min(h.wide * (0.3 + 0.7 * soft) * (0.6 + 0.4 * drawn), Math.min(foot[0], foot[1]) * 0.95),
     // Towards one side of the country, not of the line: two lengths may be drawn from opposite ends.
@@ -657,8 +660,8 @@ function sprays(m: Mesh, l: HedgeLine, p: { from: number; to: number }, rules: H
     const y = c.gs[q]! + (crown(c, sign * c.shoulder[q]!) - c.gs[q]!) * f;
     const [x, , z] = put(c, shift, o, y);
     const n = unit3(c.dn * sign * 0.6, 0.8, c.de * sign * 0.6);
-    if (f < 1 || where > 0.86) m.tuft(x, y - 0.05, z, n, shade(mix(GRASS, SEED, where * 0.7 * tone), tone * 1.15), size * (f < 1 ? 1.25 : 1), r() * 50);
-    else m.leaves(x, y - size * 0.4, z, n, shade(mix(BRAMBLE, FERN, c.hazel * 0.5), tone * 0.8), size * 1.2, r() * 50);
+    if (f < 1) m.tuft(x, y - 0.05, z, n, shade(mix(GRASS, SEED, where * 0.7 * tone), tone * 1.15), size * 1.25, r() * 50);
+    else m.leaves(x, y - size * 0.7, z, n, shade(mix(BRAMBLE, FERN, c.hazel * 0.5), tone * 0.85), size * 1.6, r() * 50);
   }
   for (let i = 0; i < span * 6; i++) {
     const c = at(r());
@@ -758,11 +761,15 @@ function trough(m: Mesh, l: HedgeLine, side: 1 | -1, rules: HedgeRules): void {
   const [low, top, lip, water] = [ring(0, foot), ring(0, rim), ring(0.09, rim), ring(0.09, rim - 0.1)];
   for (let i = 0; i < 4; i++) {
     const j = (i + 1) % 4;
-    m.quad([low[i]!, low[j]!, top[j]!, top[i]!], GRANITE, STUFF.plain, heart);
-    m.quad([top[i]!, top[j]!, lip[j]!, lip[i]!], shade(GRANITE, 1.2), STUFF.plain, heart);
+    // Mossed at the foot, bare where the beasts' necks rub it.
+    const from = m.pos.length / 3;
+    m.quad([low[i]!, low[j]!, top[j]!, top[i]!], TROUGH, STUFF.plain, heart);
+    const moss = shade(GRASS_FOOT, 0.8);
+    for (let v = from; v < from + 4; v++) if (m.pos[v * 3 + 1]! < foot + 0.01) for (let k = 0; k < 3; k++) m.col[v * 3 + k] = moss[k]!;
+    m.quad([top[i]!, top[j]!, lip[j]!, lip[i]!], shade(TROUGH, 1.2), STUFF.plain, heart);
     // The inside faces the water: seen from beyond the wall, its heart is outside.
     const out = [0, 2].map((k) => lip[i]![k]! + lip[j]![k]! - heart[k]!);
-    m.quad([lip[i]!, lip[j]!, water[j]!, water[i]!], shade(GRANITE, 0.6), STUFF.plain, [out[0]!, rim, out[1]!]);
+    m.quad([lip[i]!, lip[j]!, water[j]!, water[i]!], shade(TROUGH, 0.6), STUFF.plain, [out[0]!, rim, out[1]!]);
   }
   m.quad(water, WATER, STUFF.plain, heart);
 }

@@ -229,11 +229,11 @@ function speckleCompile(this: THREE.Material, shader: THREE.WebGLProgramParamete
             float up = vCard.y * 0.5 + 0.5;
             float ga = 0.0;
             for (int g = 0; g < 2; g++) {
-              float gx = (vCard.x + 0.16 * float(g)) / (0.22 + 0.62 * up) * 6.5 + vCard.w + float(g) * 0.5;
+              float gx = (vCard.x + 0.16 * float(g)) / (0.22 + 0.62 * up) * 5.0 + vCard.w + float(g) * 0.5;
               float gh = lHash(vec3(floor(gx), vCard.w, float(g)));
               float tip = 0.45 + 0.55 * gh;
               float bend = (fract(gh * 9.1) - 0.5) * 0.7 * up * up;
-              float bw = 0.36 * (1.0 - up / tip);
+              float bw = 0.46 * (1.0 - up / tip);
               if (up < tip && abs(fract(gx) - 0.5 + bend) < bw) ga = max(ga, 0.35 + 0.65 * fract(gh * 5.3));
             }
             if (ga <= 0.0 || abs(vCard.x) > 0.3 + 0.7 * up) discard;
@@ -266,6 +266,13 @@ function speckleCompile(this: THREE.Material, shader: THREE.WebGLProgramParamete
           float leaf = lNoise(vHg * 7.0) * 0.55 + lNoise(vHg * 19.0) * 0.45;
           diffuseColor.rgb *= 0.55 + 0.75 * hgLump;
           diffuseColor.rgb *= mix(0.78, 0.2 + 1.5 * leaf * leaf + 0.35 * leaf, hgNear);
+          // Close to, single leaves in it: small pointed cells, each its own tone, that go to their mean beyond.
+          float hgFine = 1.0 - smoothstep(6.0, 16.0, hgD);
+          if (hgFine > 0.0) {
+            float lf = lNoise(vHg * vec3(47.0, 36.0, 47.0)) * 0.6 + lNoise(vHg * 83.0) * 0.4;
+            diffuseColor.rgb *= mix(1.0, 0.3 + 1.4 * smoothstep(0.25, 0.75, lf), hgFine);
+            leaf = mix(leaf, leaf * 0.6 + lf * 0.4, hgFine);
+          }
           hgOut = leaf;
         } else if (vStuff < 2.5) {
           // The bank: tufts of grass hanging down it, earth between them; where it is faced (2), slate set in courses.
