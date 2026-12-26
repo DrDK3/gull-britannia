@@ -181,8 +181,8 @@ const RIGHT = 15;
   f = await ok('p2. title, D-pad up');
   check('p2. title: up comes back to File 1', /File 1/.test(f.name), f.name);
   // Credits: A opens, the right stick scrolls, B closes.
-  // (medals) Credits stands beside Settings now, in the right-hand column: down to it, or down to Settings and across.
-  check('p2. the D-pad reaches Credits', !!((await focusTo(/^Credits/, DOWN)) || ((await focusTo(/^Settings/, DOWN, 16)) && (await focusTo(/^Credits/, RIGHT, 2)))));
+  // (badges) Controls, Settings and Credits are three to a row, at the foot: down to Controls, and along the row.
+  check('p2. the D-pad reaches Credits', !!((await focusTo(/^Controls/, DOWN, 16)) && (await focusTo(/^Credits/, RIGHT, 3))));
   await tap(A);
   await ok('p2. credits');
   const top0 = await state(() => document.querySelector('.gb-card').scrollTop);
@@ -250,7 +250,7 @@ const RIGHT = 15;
   f = await ok('p5. pause menu');
   check('p5. pause: Resume has the focus', /Resume/.test(f.name), f.name);
   check('p5. the D-pad reaches the notebook’s tabs', !!(await focusTo(/^Orders$/, DOWN)));
-  await focusTo(/^Settings$/, RIGHT, 4);
+  await focusTo(/^Settings$/, RIGHT, 5); // (badges) six pages in the notebook: five to the right of the first
   check('p5. right along the tabs opens the Settings page', (await state(() => window.__gull.game.state.pauseTab)) === 'settings');
   await ok('p5. Settings page');
   // Down into the settings' own tabs, along them to Sound, down to the master volume, and right.
@@ -333,8 +333,8 @@ const RIGHT = 15;
   check('p6. B goes back to the cabinet', await waitScreen(page, 'title', 30000));
 
   // ------------------------------------------------------------------ p7. remapping with the pad
-  // Controls and Settings share a row (review 1210, S-1): down to Controls, then right.
-  check('p7. the D-pad reaches Settings', !!((await focusTo(/^Settings$/, DOWN, 12)) || ((await focusTo(/^Controls$/, UP, 12)) && (await focusTo(/^Settings$/, RIGHT, 2)))));
+  // Controls and Settings share a row (review 1210, S-1): to Controls, then right.
+  check('p7. the D-pad reaches Settings', !!((await focusTo(/^Controls$/, DOWN, 12)) && (await focusTo(/^Settings$/, RIGHT, 2))));
   await tap(A);
   await waitFor(page, () => !!document.querySelector('.gb-settings'), null, 15000);
   await ok('p7. settings from the title');
