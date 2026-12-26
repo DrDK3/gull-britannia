@@ -106,7 +106,11 @@ const DAY = 20813;
     w.fresh.push(o.key);
     w.closed.add(o.key);
     // (Nothing else on the way: the jets and the radio are not what is measured here.)
-    g.publish({ medal: undefined, print: undefined });
+    g.messages.clear(true);
+    g.messages.setPrompt(undefined);
+    g.messages.step(0.05);
+    g.mission.radioCleared();
+    g.publish({ medal: undefined, print: undefined, msg: g.messages.view });
     g.stepOrders(0);
     // (It stays five seconds on the frame's clock, and a frame here may take two: held up for the measuring.)
     g.orderLeft = 1e6;
@@ -117,7 +121,7 @@ const DAY = 20813;
     await page.setViewportSize({ width: w, height: h });
     await waitFor(page, () => !!document.querySelector('[data-hud="orderdone"]'), null, 60000);
     await drawn(page, 1);
-    const up = await page.evaluate(() => ({ up: window.__gull.game.state.orderUp, there: !!document.querySelector('[data-hud="orderdone"]') }));
+    const up = await page.evaluate(() => ({ up: window.__gull.game.state.orderUp ?? null, prompt: window.__gull.game.state.msg.prompt ?? null, stamp: window.__gull.game.state.msg.stamp ?? null, medal: window.__gull.game.state.medal ?? null, helis: window.__gull.game.mission.helis.cue() ?? null, turn: window.__gull.game.mission.turnWaiting(), there: !!document.querySelector('[data-hud="orderdone"]') }));
     if (!up.there) {
       check(`c. ${w}×${h}: the slip is up`, false, JSON.stringify(up));
       continue;
