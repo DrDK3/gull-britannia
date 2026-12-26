@@ -120,7 +120,26 @@ moved. `wildlifeGround.test.ts` needed no new copy.
 
 ## Verified
 
-TESTBLOCK
+Each file alone, after the last change to the creatures; every one exit 0: the pilots `m1` 6, `m2` 5, `m3` 9, `m4` 7,
+`m5` 8, `m6` 6, `m7` 7, `m8` 1; `strangerFinishes1` 1, `strangerFinishes2` 1, `firststarts1` 1, `openings` 10,
+`placeGreen` 11, `wildlife` 17, `wildlifeGround` 1, `wildlifeCalls` 13, `wildlifeHerds` 5, `faunaView` 4, `fieldbook` 18,
+`fieldbookAdded` 1, `story` 16, `text` 6, `sound` 37, `soundPlaces` 4, `foley` 14, `soundStore` 1. After the gunport
+gull's fix `seatView` and `tossedFood` 4 together. Type check and ESLint over the repository: nothing said. The full
+`npm test` was not run here; CI runs it.
+
+| Suite | Before (the first sitting's report) | After |
+| --- | --- | --- |
+| `gate` | 31 of 31; 55 programs of 56; 7,468,295 vertices of 7,730,000 | 31 of 31; 55; 7,238,501 |
+| `budget`, triangles, Smooth: roofs, Lower Ferry, File 1, File 6 | 3.60, 4.04, 3.96, 3.83 M | 3.55, 4.00, 3.91, 3.82 M |
+| `budget`, triangles, Balanced, the same | 8.67, 8.54, 11.32, 13.73 M | 8.63, 8.51, 11.24, 13.74 M |
+| `sound` | not run before by this agent | 14 of 14 |
+
+`budget` is 35 of 35, no cap raised and no new shader program. The "before" was not measured again on the branch's
+first commit. `tools/measure-sound.cjs`: 226 measured in the browser, 0 failed, the new thirteen among them. The tree
+test costs the page's load about a quarter of a second of planting here (305 calls, 240 ms), some of which came later
+in the load before.
+
+CI: the result for this branch's last commit is in the hand-back message.
 
 ## Slips
 
