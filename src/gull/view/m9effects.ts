@@ -161,7 +161,7 @@ class FoamStrip {
     geo.setAttribute('uv', this.uv);
     geo.setAttribute('color', this.col);
     geo.setIndex(idx);
-    this.mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    this.mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map, color: new THREE.Color(1.7, 1.75, 1.75), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     this.mesh.name = name;
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 4;
@@ -236,7 +236,9 @@ class Billows {
           diffuseColor.rgb *= 0.66 + 0.62 * cl;`,
         )
         .replace('#include <normal_fragment_maps>', 'normal = normalize(vec3(vC + (cl - 0.5) * 0.9, sqrt(max(0.08, 1.0 - rr))));')
-        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vPuff.z * mix(vec3(1.0, 0.2, 0.02), vec3(1.0, 0.78, 0.4), clamp(vPuff.z * 0.5 * (cl + 0.35), 0.0, 1.0)) * (0.35 + cl);');
+        .replace('#include <emissivemap_fragment>', `// Fire is seen through the folds of its own soot: white where it is hottest, then yellow, then a dull red.
+          float hot = vPuff.z * clamp((cl - 0.36) * 2.6, 0.0, 1.2) * (1.0 - 0.7 * rr);
+          totalEmissiveRadiance += vec3(1.0, 0.16, 0.015) * hot + vec3(0.9, 0.62, 0.12) * hot * hot * 0.6 + vec3(0.5, 0.5, 0.4) * hot * hot * hot * 0.2;`);
     };
     this.mesh = new THREE.InstancedMesh(geo, mat, max);
     this.mesh.name = name;
@@ -423,11 +425,13 @@ export class M9Effects {
   private readonly track = new FoamStrip(40, this.foam, 'torpedo-track');
   private readonly ring = new FoamStrip(65, this.foam, 'burst-ring');
   private readonly patch = new FoamStrip(24, this.foam, 'burst-foam');
-  private readonly spray = new Billows(46, this.cloud, 'm9-spray');
+  private readonly spray = new Billows(130, this.cloud, 'm9-spray');
   private readonly smoke = new Billows(110, this.cloud, 'm9-smoke');
   private readonly paper = new Paper();
   private readonly planks: THREE.InstancedMesh;
   private readonly flash: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+  /** The fire's light on the river round it. */
+  private readonly glow: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   private readonly dans: THREE.InstancedMesh;
   private readonly gulls = new GullFlock(DANS.length);
   private readonly trail: Mark[] = [];
@@ -464,8 +468,28 @@ export class M9Effects {
     this.flash.frustumCulled = false;
     this.flash.renderOrder = 7;
     this.flash.visible = false;
+    this.glow = new THREE.Mesh(
+      new THREE.PlaneGeometry(2, 2, 1, 1).rotateX(-Math.PI / 2),
+      new THREE.ShaderMaterial({
+        uniforms: { uK: { value: 0 }, uTime: { value: 0 }, uCloud: { value: this.cloud } },
+        vertexShader: 'varying vec2 vC; varying vec3 vW; void main() { vC = position.xz; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+        fragmentShader: `uniform float uK, uTime; uniform sampler2D uCloud; varying vec2 vC; varying vec3 vW;
+          void main() {
+            float r = length(vC);
+            float w = texture2D(uCloud, vW.xz * 0.06 + uTime * vec2(0.02, 0.031)).a * texture2D(uCloud, vW.xz * 0.21 - uTime * vec2(0.05, 0.02)).a;
+            float k = (exp(-r * 5.0) + 0.25 * exp(-r * 2.2)) * smoothstep(1.0, 0.55, r) * (0.25 + 3.2 * w);
+            gl_FragColor = vec4(vec3(1.0, 0.42, 0.1) * k * uK, 1.0);
+          }`,
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false,
+      }),
+    );
+    this.glow.name = 'burst-glow';
+    this.glow.frustumCulled = false;
+    this.glow.renderOrder = 4;
+    this.glow.visible = false;
+    this.glow.scale.setScalar(120);
     this.dans = this.buildDans();
-    this.group.add(this.wake.mesh, ...this.arms.map((x) => x.mesh), this.track.mesh, this.ring.mesh, this.patch.mesh, this.spray.mesh, this.smoke.mesh, this.paper.group, this.planks, this.flash, this.dans, this.gulls.mesh);
+    this.group.add(this.wake.mesh, ...this.arms.map((x) => x.mesh), this.track.mesh, this.ring.mesh, this.patch.mesh, this.spray.mesh, this.smoke.mesh, this.paper.group, this.planks, this.flash, this.glow, this.dans, this.gulls.mesh);
   }
 
   /** A dan buoy: a tarred cane through three cork floats, a rag of black flag below its head, a turn of rope. */
@@ -515,7 +539,7 @@ export class M9Effects {
     // Set down somewhere else (a file begun again): the old line is not hers.
     if (last && Math.hypot(last.x - at.x, last.z - at.z) > 25) this.trail.length = 0;
     const now = this.mission.elapsed;
-    if (!last || now - last.t >= TRAIL_EVERY) {
+    if (!this.trail.length || now - last!.t >= TRAIL_EVERY) {
       this.trail.unshift({ x: at.x, z: at.z, t: now, v: showing ? v : 0 });
       if (this.trail.length > TRAIL) this.trail.length = TRAIL;
     }
@@ -533,11 +557,11 @@ export class M9Effects {
       const life = clamp01(1 - age / TRAIL_S);
       const strong = smooth(0.8, 5.5, p.v);
       if (strong * life > 0.01) any = true;
-      this.wake.row(i, p.x, p.z, dx, dz, 0.16 + age * 0.12, strong * life ** 1.3 * 1.15);
+      this.wake.row(i, p.x, p.z, dx, dz, 0.26 + age * 0.13, strong * life ** 1.1 * 1.7);
       // The arms run out from the tube at a third of her speed and fade sooner.
       const near = clamp01(1 - age / 6.5);
       const out = 0.12 + age * 0.62;
-      for (const s of [0, 1]) this.arms[s]!.row(i, p.x - dz * out * (s ? 1 : -1), p.z + dx * out * (s ? 1 : -1), dx, dz, 0.1 + age * 0.09, strong * near ** 1.5 * 0.85);
+      for (const s of [0, 1]) this.arms[s]!.row(i, p.x - dz * out * (s ? 1 : -1), p.z + dx * out * (s ? 1 : -1), dx, dz, 0.12 + age * 0.12, strong * near ** 1.3 * 1.3);
     }
     this.wake.commit(any);
     for (const x of this.arms) x.commit(any);
@@ -586,6 +610,13 @@ export class M9Effects {
     const on = t >= 0;
     this.flash.visible = on && !still && t < 0.9;
     this.planks.visible = on && !still && t < 40;
+    this.glow.visible = on && !still && t < 8;
+    if (this.glow.visible) {
+      this.glow.position.set(from.x, 0.1, from.z);
+      const u = this.glow.material.uniforms;
+      u['uTime']!.value = t;
+      u['uK']!.value = clamp01(t * 15) * (Math.exp(-t * 1.1) * 1.5 + 0.12 * (1 - smooth(4, 8, t)));
+    }
     if (!on) {
       this.ring.commit(false);
       this.patch.commit(false);
@@ -599,9 +630,9 @@ export class M9Effects {
     if (!still) {
       // The water: a column straight up, its head breaking and falling back as a curtain, and a skirt running out.
       if (t < 8) {
-        for (let i = 0; i < 26; i++) {
-          const f = i / 25;
-          const v0 = 13 + 17 * f;
+        for (let i = 0; i < 40; i++) {
+          const f = i / 39;
+          const v0 = 11 + 20 * f;
           const y = v0 * t - 0.5 * GRAVITY * t * t;
           const r = (1.6 + f * 3.4) * (0.5 + 1.1 * Math.sqrt(Math.min(1.8, t)));
           const a = part(i, 1) * 6.28;
@@ -616,11 +647,11 @@ export class M9Effects {
       }
       // The fire: gone in two seconds, into the smoke.
       if (t < 3.2) {
-        for (let i = 0; i < 16; i++) {
+        for (let i = 0; i < 14; i++) {
           const a = part(i, 21) * 6.28;
           const out = (2 + part(i, 22) * 7) * (1 - Math.exp(-t * 3.4));
-          const y = 3 + (6 + part(i, 23) * 13) * (1 - Math.exp(-t * 1.9));
-          this.smoke.put(from.x + Math.cos(a) * out, y, from.z + Math.sin(a) * out, 2.2 + 4.4 * (1 - Math.exp(-t * 3)), clamp01(t * 12) * (1 - smooth(1.6, 3.2, t)) * 0.95, part(i, 24), 0x3a2a20, 2.4 * Math.exp(-t * 1.7));
+          const y = 2 + (4 + part(i, 23) * 9) * (1 - Math.exp(-t * 1.9));
+          this.smoke.put(from.x + Math.cos(a) * out, y, from.z + Math.sin(a) * out, 2.2 + 4.4 * (1 - Math.exp(-t * 3)), clamp01(t * 12) * (1 - smooth(1.6, 3.2, t)) * 0.95, part(i, 24), 0x2c2420, 3.4 * Math.exp(-t * 1.5));
         }
       }
       this.throwPlanks(t, from);
@@ -729,8 +760,10 @@ export class M9Effects {
       (m.material as THREE.Material).dispose();
       m.dispose();
     }
-    this.flash.geometry.dispose();
-    this.flash.material.dispose();
+    for (const f of [this.flash, this.glow]) {
+      f.geometry.dispose();
+      f.material.dispose();
+    }
     this.gulls.dispose();
   }
 }

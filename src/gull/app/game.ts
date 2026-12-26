@@ -944,7 +944,7 @@ export class GullGame {
   /** The sun's clock (ms): a file may run its sun faster than the rest of its sky (Mission.sunRate; File 6's sets as it plays). */
   private sunEpochMs(): number {
     const m = this.mission;
-    return this.startEpoch + this.time * 1000 * (m?.sunRate ?? m?.skyRate ?? 1);
+    return this.startEpoch - (m?.sunLag ?? 0) * 1000 + this.time * 1000 * (m?.sunRate ?? m?.skyRate ?? 1);
   }
 
   private sceneWeather() {

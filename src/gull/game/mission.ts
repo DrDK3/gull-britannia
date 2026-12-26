@@ -1554,6 +1554,8 @@ export abstract class Mission implements GullHost, GuardHost {
    * river's traffic and the lights). File 6's sun keeps the fiction's clock, so it sets during the file.
    */
   sunRate?: number;
+  /** handoff: (File 9) How far behind the file's clock its drawn sun begins (s): File 9's lights are up before her sun is down. */
+  sunLag?: number;
 
   /** handoff: m6. How dark it is for lamps and lit windows, 0 (day) to 1 (night); undefined leaves them unlit. */
   darkness(): number | undefined {

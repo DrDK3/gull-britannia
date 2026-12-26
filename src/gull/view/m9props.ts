@@ -123,7 +123,19 @@ function dinghy(): THREE.Group {
   for (let i = 1; i < 11; i++) for (const s of [-1, 1]) q.add(sweep([0.3, 0.5, 0.7, 0.9, 1].map((v): P3 => skin(-0.92 + i * 0.165, v, s, 0.026)), () => 0.01, 4), 0xa87b45);
   for (const [t, w] of [[-0.12, 0.24], [0.48, 0.2]] as const) q.box(half(t) * 2 - 0.06, 0.028, w, 0, DINGHY.thwart - 0.014, -t * L, 0xb5864e);
   q.box(half(-0.85) * 2 - 0.08, 0.028, 0.46, 0, DINGHY.thwart - 0.014, 0.8 * L, 0xb5864e);
-  for (let i = -2; i <= 2; i++) q.box(0.13, 0.02, 2.1, i * 0.145, -0.02, 0.12, mix(0x8d6a42, 0x6a5034, speck(i + 2, 8)));
+  for (let i = -2; i <= 2; i++) q.box(0.13, 0.02, 2.1, i * 0.145, 0.075, 0.12, mix(0x8d6a42, 0x6a5034, speck(i + 2, 8)));
+  // Her bottom, dry, a hand over the river: the skin below is under the river's own surface, which is drawn through it.
+  const dry: [P3, P3, P3, P3][] = [];
+  const at = (t: number): number => {
+    let v = 0;
+    while (v < 1 && skin(t, v, 1, 0.02)[1] < 0.055) v += 0.02;
+    return skin(t, v, 1, 0.012)[0];
+  };
+  for (let i = 0; i < N; i++) {
+    const [t0, t1] = [-1 + (2 * i) / N, -1 + (2 * (i + 1)) / N];
+    dry.push([[at(t0), 0.055, -t0 * L], [at(t1), 0.055, -t1 * L], [-at(t1), 0.055, -t1 * L], [-at(t0), 0.055, -t0 * L]]);
+  }
+  sheets(dry, 0x4a3826);
   // The oars, laid along the thwarts; rowlocks; a bailer; the painter, coiled forward.
   for (const s of [-1, 1]) {
     q.add(sweep([[s * 0.3, DINGHY.thwart + 0.03, 1.25], [s * 0.36, DINGHY.thwart + 0.05, -1.05]], () => 0.022, 6), 0xc6a36a);

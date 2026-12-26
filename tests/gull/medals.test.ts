@@ -80,9 +80,9 @@ const CASES: Record<string, { earns: Tally; cls: number; short: Tally[] }> = {
 };
 
 describe('the medals', () => {
-  it('number between two dozen and thirty-three, with unique ids and names, and each a case below', () => {
+  it('number between two dozen and thirty-four, with unique ids and names, and each a case below', () => {
     expect(MEDALS.length).toBeGreaterThanOrEqual(24);
-    expect(MEDALS.length).toBeLessThanOrEqual(33); // (badges, O-114) thirty-two, and the field book's: a collection of its own asks for one medal in the case
+    expect(MEDALS.length).toBeLessThanOrEqual(34); // (badges, O-114) thirty-two, the field book's (a collection of its own asks for one medal in the case) and File 9's, as every file has one
     expect(new Set(MEDALS.map((m) => m.id)).size).toBe(MEDALS.length);
     expect(new Set(MEDALS.map((m) => m.name.toLowerCase())).size).toBe(MEDALS.length);
     expect(Object.keys(CASES).sort()).toEqual(MEDALS.map((m) => m.id).sort());

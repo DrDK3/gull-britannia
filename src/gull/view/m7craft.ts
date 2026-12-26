@@ -194,7 +194,7 @@ function stores(q: Pile, n: number, sx: number, z0: number, z1: number, F: numbe
       q.box(0.022, 0.2, d + 0.01, x, y, z0 + 0.46, 0xa8322a).box(w * 0.86, 0.012, d + 0.012, x, y + 0.02, z0 + 0.46, 0xa8322a);
     }
     q.box(W, 0.05, 2.3, 0, F + 2.45, zc, PLANK);
-    for (const [x, w, m] of [[-1.72, 2.0, 'ШТРАФЫ'], [0.3, 1.98, '1963–67'], [2.02, 1.4, 'КОПИИ']] as const) packing(q, x, F + 2.49, zc, w, H - 2.49, 2.2, 0x9a7c50, m);
+    for (const [x, w, m] of [[1.72, 2.0, 'ШТРАФЫ'], [-0.3, 1.98, '1963-67'], [-2.02, 1.4, 'КОПИИ']] as const) packing(q, x, F + 2.49, zc, w, H - 2.49, 2.2, 0x9a7c50, m);
   } else if (n % 3 === 0) {
     // Barrels three deep on their ends, gas bottles upright in a rack above, and two cases on top.
     for (let i = 0; i < 7; i++) for (const r of [0, 1]) barrel(q, -W / 2 + 0.4 + (i * (W - 0.8)) / 6, F + 0.02, z0 + 0.42 + r * 0.8, i % 3 ? 0x7a5a36 : 0x5e4628, 0.37, 1.1);

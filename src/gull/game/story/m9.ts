@@ -22,7 +22,7 @@ export const M9_STORY: FileStory = {
     file: 'FILE 9 (THERE IS NO SECTION)',
     dateline: 'START BAY · SUNDAY 25 JUNE 1967 · 21.25 HRS · THE LAST OF THE FLOOD',
     brief:
-      'Every fine in Dartmouth since 1963 is in a lighter off Warfleet. It goes to Plymouth at first light, to be added up.\n\nOne of our submarines is in the bay. She has been out since 1962 and trusts nobody’s signals. She will follow a gull.\n\nShe goes where you go. Under a light, stand on her periscope, or stop her. A gull on a post is only a gull on a post.',
+      'Every fine in Dartmouth since 1963 is in a lighter off Warfleet. At first light it goes to Plymouth.\n\nOne of our submarines is in the bay, out since 1962. She trusts no signal. She will follow a gull.\n\nShe goes where you go. Under a light, stand on her periscope, or stop her. That is a gull on a post.',
     orders: ['Find her periscope in Start Bay.', 'Lead her in to the lighter. Mind the lights.', 'Get the watchman off it, with his tea.', 'Give her the mark. Then lead her out again.'],
     dossier:
       'Scrumpy,\n\n' +
@@ -32,7 +32,7 @@ export const M9_STORY: FileStory = {
       'She will not answer me. But her sailing directions let her take a pilot of local knowledge, and he has noted that a gull cannot be forged.\n\n' +
       'There is one watchman on the lighter, Private Kulik. Nobody is to be aboard when it goes. He is nineteen, and it is Sunday.\n\n' +
       'She must come in on the flood and go out on the ebb. High water is at twenty to ten.',
-    signed: 'M., on her own account',
+    signed: 'Dorothy May Yeo',
   },
 
   objectives: [
@@ -225,7 +225,7 @@ export const M9_STORY: FileStory = {
       { when: 'Compromised when she was still inside at the end of the ebb.', text: 'She lies upright on the mud off Warfleet under a tarpaulin marked BOAT, PRIVATE. Eleven soldiers have leaned on her. She floats on Tuesday.' },
     ],
   },
-  lost: 'The operation was lost. The operative was not, and nor was she. She has waited since 1962. She will come in again whenever a gull is free.',
+  lost: 'The operation was lost. The operative was not. Nothing is filed: there is no Section to file it. She has waited since 1962, and will come in again whenever a gull is free.',
 
   intercept: {
     id: 'm9.intercept',

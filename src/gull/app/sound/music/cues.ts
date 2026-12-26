@@ -240,7 +240,7 @@ const m8 = make({
 });
 
 const m9A = ['E4:q. G4:e B4:h', 'A4:q. G4:e E4:h', 'G4:q. A4:e C5:q B4:q', 'F#4:h. r:q', 'E4:q. G4:e B4:h', 'D5:q. C5:e A4:h', 'B4:q G4:q F#4:q D#4:q', 'E4:h. r:q'];
-const m9B = ['C5:h B4:q A4:q', 'G4:h E4:h', 'A4:q. B4:e C5:q D5:q', 'B4:h. r:q', 'E5:h D5:q B4:q', 'C5:h A4:h', 'G4:q F#4:q A4:q D#4:q', 'E4:h. r:q'];
+const m9B = ['C5:h B4:q A4:q', 'G4:h E4:h', 'A4:q. B4:e C5:q D5:q', 'B4:h. r:q', 'E5:h D5:q C5:q', 'C5:h A4:h', 'G4:q F#4:q A4:q D#4:q', 'E4:h. r:q'];
 
 const m9 = make({
   name: 'm9',

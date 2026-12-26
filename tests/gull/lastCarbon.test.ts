@@ -87,7 +87,7 @@ describe('the last carbon', () => {
   });
 
   it('is an empty drawer, and says so, when everything is done', () => {
-    const all = [...SIX, 'm7', 'm8'];
+    const all = [...SIX, 'm7', 'm8', 'm9'];
     const c = lastCarbon({ done: all, best: grades(all), second: Object.fromEntries(SIX.filter(hasSecondSitting).map((id) => [id, { grade: 'A', total: 900 }])), found: ['m8'], surveyed: 23, stations: 23, medals: 31, medalsOf: 31 });
     expect(c.empty).toBe(true);
     expect(c.drawer).toHaveLength(1);

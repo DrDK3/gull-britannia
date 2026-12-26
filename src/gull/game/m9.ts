@@ -53,7 +53,12 @@ export const M9_CONDITIONS: MissionConditions = {
 /** The water at the start (m ODN), from M9_CONDITIONS' tide (tested). */
 export const M9_WATER = 2.07;
 /** The sun's clock against the operation's (drawing only, as File 6's): down as she comes in, dusk as she goes out. */
-export const M9_SUN_RATE = 4;
+export const M9_SUN_RATE = 6;
+/**
+ * And begins this far behind the clock (s; drawing only): three and a half degrees up as the file opens, so that she is
+ * looked for on a lit sea; down as the lighter goes up; and dusk, under the lights, on the way out.
+ */
+export const M9_SUN_LAG = 25 * 60;
 
 /** The file's stages: where "Try again" begins. */
 export type Stage9 = 'bay' | 'inside' | 'after';
@@ -201,6 +206,7 @@ export class Mission9 extends Mission {
     this.from = from;
     this.stage = from;
     this.sunRate = M9_SUN_RATE;
+    this.sunLag = M9_SUN_LAG - this.behind * M9_SUN_RATE;
     if (from === 'bay') {
       // Somewhere in the bay, south of the Dorothy May and near the deep water's end.
       const a = this.rng.range(-0.7, 0.7);
@@ -875,6 +881,7 @@ export class Mission9 extends Mission {
     this.toast(T('fired'), 'good');
     this.sfx('torpedo_away', this.scopeTop(), 0);
     this.torpedo.visible = true;
+    Object.assign(this.torpedo.pos, { e: this.sub.e, n: this.sub.n });
     this.torpedo.yaw = Math.atan2(LIGHTER9.e - this.sub.e, LIGHTER9.n - this.sub.n);
     // No tide runs out while it runs.
     this.deadline = undefined;
@@ -1139,8 +1146,11 @@ export class Mission9 extends Mission {
 
   override darkness(): number {
     // Lamps are lit from the start; the windows as the sun goes.
-    const base = this.from === 'bay' ? 0 : this.from === 'inside' ? 380 : 520;
-    return Math.max(0.15, Math.min(0.85, 0.15 + ((base + this.elapsed) / 620) * 0.6));
+    return Math.max(0.15, Math.min(0.85, 0.15 + ((this.behind + this.elapsed) / 620) * 0.6));
+  }
+  /** What has gone of the evening already for one who begins again from a later stage (s). */
+  private get behind(): number {
+    return this.from === 'bay' ? 0 : this.from === 'inside' ? 310 : 400;
   }
 
   // ------------------------------------------------------------------ the review

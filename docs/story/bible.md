@@ -83,6 +83,8 @@ He begins by taking a paper from Borovsky's table for a chip, and ends by puttin
 - **Old Nelson**, hatched 1938, one eye. *Wants* a fleet action. *Flaw*: sees only the left, and it is 1944 there. Netted and indignant (3); reads the German stencils (4); remembers the chain (6). "Bear left, lad. I can only see the left." · "I read German. It says: Smoking, Forbidden. Or: Fish, Thursday." · "There was a chain in ’40. Nobody listens to me."
 - **The Padre**, of St Saviour's tower. *Wants* a congregation. *Flaw*: will finish the service whatever happens. Grace (2); officiates at the exchange (5); blesses Borovsky (6). "For what they are about to receive." · "Dearly beloved. We are gathered here on a car ferry." · "Go in peace, young man. Mind the step."
 
+**The Captain**, Lieutenant-Commander Merriman, of a submarine he calls the *Tardy* (File 9 only; the name is not painted on her). Sailed in October 1962 for three weeks. *Wants* a signal he can verify; gets a gull. *Flaw*: believes it is still very nearly November 1962 and sees no reason to be told otherwise. Heard only through a stethoscope on a lobster line, dictating his log. Courteous, exact, tired of sprats.
+
 **The Clerk**, Mr Leonard Widger, Clerk (Grade III), of the Kommandatura's Finance Section, who takes the Committee's minutes on Tuesdays. *Wants* one lunch, uninterrupted. *Flaw*: cannot leave a paper unfiled. Robbed (1); loses his bench (2); learns what his carbons did (5); leaves one minute unfiled and offers the gull a chip (6). Aggrieved, precise, counting.
 - "Hey. Bird. Those are STATE chips!" · "I shall minute this." · "I filed it. I file everything. It’s what I’m for."
 
