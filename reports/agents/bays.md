@@ -16,12 +16,17 @@ and Sandquay, and the shed at Noss that stands in the ground to its eaves (its d
 | 4. Temple summerhouse (R-52) | **Built** at (-164, -420), facing the river; ridge at 46.4 m. | (-180, -440) (-180, -420) |
 | 5. East kiln and quay, Warfleet (R-53) | **Built.** Quay from (62.6, -594.3) to (34.6, -601.3), deck 3.82 m; the kiln behind it, two arches. The coast's rock is kept 7 m off the quay. | (20, -620) (40, -620) (60, -620) (20, -600) (40, -600) (60, -600) |
 | 6. Landmarks that read as a model | **Built:** thirteen sheds at Sandquay, Noss and Old Mill Creek; the Royal Dart's and the Yacht Club's glass; the College's sash bars; the castle's joints and window ironwork; Kingswear's school in rubble. **Left:** Kingswear's chapel (its entry was already followed), Noss's shed and Philip hall. | No: `bake: none` |
+| The petrol pump (R-57, D354; asked for by the lead at the end) | **Built** at (-602.97, 338.53), on the drawn pavement at the kerb before No. 53 Victoria Road, between the front's two bays. | A **post**, radius 0.25 m, 2 m high with its globe: the bake's posts list, no cell |
 | 7. The next worst building | **Not begun.** See above. | |
 
 **What is near.** The nearest point any file uses to a new solid is File 6's (-299.9, 182.7), 10.3 m from 3125's front; the next is
 22 m off. Boone's wall is 169 m from any, the summerhouse 422 m, the kiln 450 m. The wall is 4.6 m from its lane's centre. No
 mooring is within 30 m of the quay's edge. Nobody stands in any of the pieces, no walker's route and no tank's round reaches them, on
 both presets (`tests/gull/bays.test.ts`).
+
+**The pump** is a post because in half-metre cells it would be a block larger than itself. A gull flies into it and cannot stand on it.
+The nearest walker's route is over 3 m off; nobody stands within 1 m; no parked car within 14 m; the tank's hull keeps 8 m
+off on every round. Its globe is the lanterns' glass and lights at dusk. Its place at the kerb, size, green and price (5/3) are guesses.
 
 ## Record and guess
 
@@ -38,7 +43,7 @@ both presets (`tests/gull/bays.test.ts`).
 - `clubGlass.ts`: gives a mesh of plain panes the landmarks' own glass and their material; no program is added.
 - `collegeGlazing` (`college.ts`): bars in the near level at the wall shader's own windows and the ranges' floors as built.
 - `Front.stand`: a box without the underside that is in the ground. Kingswear's garden walls use it, which paid for the new pieces under
-  `landmarks67.test.ts`'s cap of 55,000 (57,341 at first, 54,932 now). The cap was not raised.
+  `landmarks67.test.ts`'s cap of 55,000 (57,341 at first; under by a few dozen now, so the next piece must save its own). The cap was not raised.
 - `CoastRocks.cleared`: the rock left out at the quay still counts as cover for the trees' plan.
 
 ## Figures
@@ -72,4 +77,5 @@ the scripted flights have not been flown on the new grids. Pictures: `docs/scree
   the coast's rock keeps 7 m off that quay (`WARFLEET_QUAY_LINE`, `src/sim/env/coastRocks.ts`) and still counts as cover for the trees' plan.
   `sheds.ts` dresses the working sheds, drawing only, nothing more than 0.2 m off a wall. The College's sash bars (`collegeGlazing`) follow
   the wall shader's window rule for the brick-and-stone style: change one with the other. A box whose foot is in the ground is
-  `Front.stand`, without its underside: the landmarks are within 100 triangles of their cap. `tests/gull/bays.test.ts`.
+  `Front.stand`, without its underside: the landmarks are within 100 triangles of their cap. The petrol pump
+  before building 2483 (`PUMP`) is a post and drawing only. `tests/gull/bays.test.ts`.

@@ -4,10 +4,11 @@ import { WARFLEET_QUAY_LINE } from '../../sim/env/coastRocks';
 import { addChurchPost } from './churchPosts';
 import { Bits } from './close';
 import { Front } from './front';
-import { arc, frameOf, sheet } from './trim';
+import { figure } from './sheds';
+import { IRON, arc, flat, frameOf, sheet } from './trim';
 
 /**
- * Gull Britannia: (bays) three listed structures that stand away from any building in the data and had nothing drawn
+ * Gull Britannia: (bays) a petrol pump (at the foot of the file), and three listed structures that stand away from any building in the data and had nothing drawn
  * (docs/1967/buildings-record.md), each after its list entry, none of its words copied:
  *
  * - R-50, the garden wall and gateway on Mount Boone Lane (Grade II, 1209802). Recorded: rubble, battlemented, about 2 m
@@ -107,7 +108,8 @@ export function booneWall(kit: Kit, ground: Ground): void {
     F.stand(kit, u, pierTop + 0.14, 0, W.pier - 0.12, 0.24, W.pier - 0.12, SANDSTONE);
     const y = pierTop + 0.38;
     (K.close ?? K).add(new THREE.CylinderGeometry(0.12, 0.17, 0.12, 10, 1).translate(0, 0.06, 0), F.m(u, y, 0), SANDSTONE);
-    K.add(new THREE.SphereGeometry(0.25, 7, 5).translate(0, 0.34, 0), F.m(u, y, 0), SANDSTONE, true);
+    K.add(new THREE.SphereGeometry(0.25, 6, 4).translate(0, 0.34, 0), F.m(u, y, 0), SANDSTONE, true);
+    K.close?.add(new THREE.SphereGeometry(0.255, 14, 10).translate(0, 0.34, 0), F.m(u, y, 0), SANDSTONE, true);
     const [e, n] = F.en(u, 0);
     addChurchPost({ what: "Mount Boone's gate pier", e, n, ground: y, height: 0.59, radius: 0.25 });
     // The ashlar's joints and the plinth, on the lane's face.
@@ -289,10 +291,77 @@ export function warfleetQuay(kit: Kit, ground: Ground): void {
   (K.close ?? K).add(new THREE.RingGeometry(0.8, 1.05, 14).rotateX(-Math.PI / 2).translate(0, 0.015, 0), at, LIME);
 }
 
-/** All three. `ground` is the town's as drawn. */
-export function buildOutworks(kit: Kit, ground: Ground): string[] {
+/**
+ * The motor engineers' petrol pump (R-57, D354) at the kerb before No. 53 Victoria Road (building 2483, whose front to the
+ * street this is): between the front's two bays, so before neither the door nor a window. Its place at the kerb, its
+ * size, its green and its price are guesses; it carries no name, brand or emblem.
+ *
+ * It is a post, as a bin or a lamp is, and all its drawing is `thin`: in half-metre cells it would be a block larger than
+ * itself. The bake takes it through the posts' list.
+ */
+export const PUMP = { a: [-599.2, 336.8] as P, b: [-604.8, 334.8] as P, u: 2.97, v: 2.9, w: 0.5, d: 0.4, h: 1.6, globe: 0.17, price: [5, 3] as P } as const;
+export const pumpFront = (): Front => new Front(PUMP.a, PUMP.b);
+/** The pavement under it: the highest of its corners, as drawn. */
+export const pumpFoot = (paving: Ground): number => Math.max(...[-1, 1].flatMap((i) => [-1, 1].map((j) => paving(...pumpFront().en(PUMP.u + (i * PUMP.w) / 2, PUMP.v + (j * PUMP.d) / 2)))));
+
+const PUMP_GREEN = 0x3d6657;
+const OPAL = 0xe9dfb4;
+const DIAL = 0xeeebe0;
+
+export function petrolPump(kit: Kit, paving: Ground): void {
+  const { u, v, w, d, h, globe } = PUMP;
+  const F = pumpFront();
+  const K = kit.thin;
+  const y = pumpFoot(paving);
+  F.stand(K, u, y - 0.12, v, w, h + 0.12, d, PUMP_GREEN);
+  const at = F.m(u, y + h + globe + 0.05, v);
+  K.add(new THREE.SphereGeometry(globe, 6, 4), at, OPAL, true);
+  // A dial on each side, to the street and to the shop: the same piece turned about.
+  const back = new Front(F.en(F.length, v), F.en(0, v));
+  const street = new Front(F.en(0, v), F.en(F.length, v));
+  for (const [G, m] of [[street, u], [back, F.length - u]] as const) {
+    const z = d / 2;
+    flat(K, G, m, y + 1.02, z + 0.006, 0.38, 0.42, DIAL);
+    const c = K.close;
+    if (!c) continue;
+    const M = frameOf(G);
+    const dark = new Bits().frame(m - 0.19, m + 0.19, y + 1.02, y + 1.44, 0.018, z, z + 0.03, true);
+    // The clock face: a ring of marks, a hand, and the gallons under it.
+    for (let k = 0; k < 12; k++) {
+      const [x, q] = [m + Math.sin((k * Math.PI) / 6) * 0.13, y + 1.26 + Math.cos((k * Math.PI) / 6) * 0.13];
+      dark.quad([x - 0.006, q - 0.012, z + 0.009], [x + 0.006, q - 0.012, z + 0.009], [x + 0.006, q + 0.012, z + 0.009], [x - 0.006, q + 0.012, z + 0.009]);
+    }
+    dark.line([[m, y + 1.26], [m + 0.07, y + 1.34]], 0.01, z + 0.012).box(m - 0.07, m + 0.07, y + 1.045, y + 1.085, z, z + 0.012);
+    // The price of a gallon on its plate, in shillings and pence.
+    flat(c, G, m, y + 0.72, z + 0.008, 0.3, 0.17, DIAL);
+    figure(dark, m - 0.1, y + 0.75, PUMP.price[0], z + 0.012, 0.14);
+    dark.line([[m - 0.018, y + 0.745], [m + 0.018, y + 0.865]], 0.012, z + 0.012);
+    figure(dark, m + 0.045, y + 0.75, PUMP.price[1], z + 0.012, 0.14);
+    // The door of its works, and a kick plate.
+    dark.frame(m - 0.2, m + 0.2, y + 0.16, y + 0.66, 0.006, z, z + 0.004, true).box(m - w / 2, m + w / 2, y, y + 0.09, z, z + 0.012);
+    dark.add(c, M, IRON);
+  }
+  const c = K.close;
+  if (!c) return;
+  c.add(new THREE.SphereGeometry(globe + 0.004, 16, 12), at, OPAL, true);
+  c.add(new THREE.CylinderGeometry(0.08, 0.11, 0.09, 12, 1, true), F.m(u, y + h + 0.03, v), IRON);
+  F.box(c, u, y + h - 0.02, v, w + 0.04, 0.04, d + 0.04, PUMP_GREEN);
+  // The hose looped down its side from the top to the nozzle in its holster.
+  const x = u + w / 2 + 0.05;
+  const loop = new THREE.CatmullRomCurve3([[x - 0.06, 1.42, 0], [x + 0.03, 1.38, 0.02], [x + 0.05, 0.8, 0.07], [x + 0.04, 0.3, 0.03], [x + 0.05, 0.5, -0.07], [x + 0.02, 0.92, -0.09]].map(([a, b, q]) => new THREE.Vector3(a, b, q)));
+  c.add(new THREE.TubeGeometry(loop, 18, 0.016, 6), F.m(0, y, v), IRON, true);
+  F.box(c, u + w / 2 + 0.03, y + 0.92, v - 0.09, 0.07, 0.2, 0.05, 0x9aa09c);
+  F.box(c, u + w / 2 + 0.03, y + 1.1, v - 0.03, 0.04, 0.035, 0.16, 0x9aa09c);
+}
+
+/** All of them. `ground` is the town's as drawn; `street` the level of what is drawn over it, if anything is. */
+export function buildOutworks(kit: Kit, ground: Ground, street?: (e: number, n: number) => number | undefined): string[] {
+  const paving: Ground = (e, n) => street?.(e, n) ?? ground(e, n);
+  petrolPump(kit, paving);
+  const [e, n] = pumpFront().en(PUMP.u, PUMP.v);
+  addChurchPost({ what: 'a petrol pump', e, n, ground: pumpFoot(paving), height: PUMP.h + 0.05 + PUMP.globe * 2, radius: 0.25 });
   booneWall(kit, ground);
   summerhouse(kit, ground);
   warfleetQuay(kit, ground);
-  return ['mount-boone-wall', 'summerhouse', 'warfleet-east-kiln'];
+  return ['mount-boone-wall', 'summerhouse', 'warfleet-east-kiln', 'petrol-pump'];
 }

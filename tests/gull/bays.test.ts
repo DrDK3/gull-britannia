@@ -9,7 +9,7 @@ import { churchPosts } from '../../src/render/landmarks67/churchPosts';
 import { Front, ccw } from '../../src/render/landmarks67/front';
 import { facingDir } from '../../src/render/landmarks';
 import { HUNG_HOUSES, hungHouse, listedHouse } from '../../src/render/fabric/listed';
-import { BOONE_WALL, SUMMERHOUSE, WARFLEET_QUAY, booneWall, summerhouse, summerhouseFloor, summerhouseFront, warfleetQuay, warfleetQuayFront } from '../../src/render/landmarks67/outworks';
+import { BOONE_WALL, PUMP, SUMMERHOUSE, WARFLEET_QUAY, booneWall, petrolPump, pumpFoot, pumpFront, summerhouse, summerhouseFloor, summerhouseFront, warfleetQuay, warfleetQuayFront } from '../../src/render/landmarks67/outworks';
 import { WARFLEET_QUAY_LINE, coastRocks } from '../../src/sim/env/coastRocks';
 import { World } from '../../src/gull/game/world';
 import { realTownData } from '../fabric/realData';
@@ -155,5 +155,53 @@ describe('Mount Boone’s wall, the summerhouse and Warfleet’s east quay', () 
     for (const s of r.cleared!) expect(Math.hypot(s.e - mid[0], s.n - mid[1])).toBeLessThan(22);
     // Nothing of the rock's face stands before the quay's edge.
     for (const run of r.runs) for (const s of run) expect(nearest(plan(quay, 3, quay.length - 3, 0, 0.4), s.e, s.n)).toBeGreaterThan(3);
+  });
+});
+
+describe('the motor engineers’ petrol pump', () => {
+  const F = pumpFront();
+  const at = plan(F, PUMP.u - PUMP.w / 2 - 0.1, PUMP.u + PUMP.w / 2 + 0.1, PUMP.v - PUMP.d / 2, PUMP.v + PUMP.d / 2);
+  const paving = (e: number, n: number) => t.net.surfaceAt(e, n, true) ?? t.groundAt(e, n);
+
+  it('stands on the drawn pavement before building 2483, between its bays, and is a post', () => {
+    const b = t.features.buildings.find((x) => x.k === 2483)!;
+    for (const p of [PUMP.a, PUMP.b]) expect(Math.min(...(b.r as P[]).map((q) => Math.hypot(q[0] - p[0], q[1] - p[1])))).toBeLessThan(0.05);
+    const foot = pumpFoot(paving);
+    for (const [e, n] of at) {
+      expect(t.net.surfaceAt(e, n, true), 'a pavement drawn there').toBeDefined();
+      expect(Math.abs(paving(e, n) - foot)).toBeLessThan(0.05);
+    }
+    // The front is two bays: a door or a window is in the middle of each, never at the front's own middle.
+    expect(Math.abs(PUMP.u - F.length / 2)).toBeLessThan(0.05);
+    // All of it is thin: no cell of the grids is raised, and the bake has it from the posts' list.
+    const k = built(petrolPump);
+    expect(k.solid.pos).toHaveLength(0);
+    expect(k.thin.pos.length).toBeGreaterThan(0);
+  });
+
+  it('is clear of walkers, the crowd, parked and moving cars, the tank and every other post', () => {
+    for (const detail of ['high', 'low'] as const) {
+      const s = street(detail);
+      for (const [e, n] of s.standingNow()) expect(nearest(at, e, n)).toBeGreaterThan(1);
+      for (let k = 0; k < 4000; k++) {
+        const len = s.routeLength(k);
+        if (!(len > 0)) continue;
+        for (let d = 0; d <= len; d += 0.4) {
+          const p = s.routeAt(k, d);
+          if (Math.abs(p.e - at[0]![0]) < 20 && Math.abs(p.n - at[0]![1]) < 20) expect(nearest(at, p.e, p.n), `${detail}: route ${k}`).toBeGreaterThan(1);
+        }
+      }
+    }
+    const w = realTown();
+    const swept = addTankPatrol(w).sweep();
+    for (const [e, n] of at) expect(swept(e, n, 3)).toBe(false);
+    const [e, n] = F.en(PUMP.u, PUMP.v);
+    // (Once it is baked the list has the pump itself, on this very spot.)
+    const posts = w.postsNear(e, n, 12).map((q) => Math.hypot(q.e - e, q.n - n)).filter((d) => d > 0.05);
+    expect(Math.min(99, ...posts)).toBeGreaterThan(1);
+    expect(w.sceneryNear(e, n, 2).filter((q) => (q as { tag?: string }).tag === 'car')).toHaveLength(0);
+    // The moving cars keep to the road: the pump stands behind the kerb, on the pavement's level.
+    const kerb = t.net.surfaceAt(...F.en(PUMP.u, PUMP.v + PUMP.d / 2), true)!;
+    expect(kerb - t.net.surfaceAt(...F.en(PUMP.u, 5), true)!).toBeGreaterThan(0.08);
   });
 });

@@ -186,7 +186,7 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
     modelled.push('war-memorial');
     // Gull Britannia: (fronts) the building record's small landmarks (R-14, R-17, R-32, R-33, R-39 to R-41, R-51).
     modelled.push(...buildRecord(kit, input.buildings, input.ground, signs));
-    modelled.push(...buildOutworks(kit, input.ground)); // Gull Britannia: (bays, R-50, R-52, R-53)
+    modelled.push(...buildOutworks(kit, input.ground, input.street)); // Gull Britannia: (bays, R-50, R-52, R-53, R-57)
   }
   if (byId.has('st-saviours')) {
     buildSavioursShaft(kit, input.ground);

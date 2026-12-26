@@ -67,8 +67,9 @@ export const SHEDS: readonly Shed[] = [
 /** Seven strokes of a stencil: which are down for each figure (top, right upper, right lower, foot, left lower, left upper, bar). */
 const FIGURES = ['1111110', '0110000', '1101101', '1111001', '0110011', '1011011', '1011111', '1110000', '1111111', '1111011'];
 
-function figure(b: Bits, x: number, y: number, k: number, z: number): void {
-  const [w, h, s] = [0.42, 0.8, 0.09];
+/** A stencilled figure 0.8 m high (times `size`), its foot at (x, y). */
+export function figure(b: Bits, x: number, y: number, k: number, z: number, size = 1): void {
+  const [w, h, s] = [0.42 * size, 0.8 * size, 0.09 * size];
   const on = FIGURES[k % 10]!;
   const strokes: [number, number, number, number][] = [[0, w, h - s, h], [w - s, w, h / 2, h], [w - s, w, 0, h / 2], [0, w, 0, s], [0, s, 0, h / 2], [0, s, h / 2, h], [0, w, h / 2 - s / 2, h / 2 + s / 2]];
   strokes.forEach(([x0, x1, y0, y1], i) => {
