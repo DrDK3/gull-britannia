@@ -447,6 +447,22 @@ function pair(id: string, a: readonly [number, number], b: readonly [number, num
 /** The ramp takes this long to come down and is lifted over the last of the stop (src/sim/env/traffic.ts). */
 const RAMP_S = 8;
 const LIFT_S = 6;
+/** The Higher Ferry's lattice gate at the slip runs back while her prow comes down, and across again while it lifts (s since she berthed; s left). */
+const GATE_BACK = [2.2, 7.6] as const;
+const GATE_ACROSS = [5.6, 1.2] as const;
+
+/**
+ * (edge) How far back the gate at the Higher Ferry's landing end is: 0 across her prow, 1 folded clear of it, by how long
+ * she has lain there and how long she has left. It is clear before anything goes ashore and shut before she leaves; the
+ * other end's never opens. `calm`: under reduced motion it is one or the other.
+ */
+export function gateOpen(v: Pick<VesselNow, 'berthed' | 'since' | 'left' | 'calm'>): number {
+  if (!v.berthed) return 0;
+  const back = soft((v.since - GATE_BACK[0]) / (GATE_BACK[1] - GATE_BACK[0]));
+  const across = soft((v.left - GATE_ACROSS[1]) / (GATE_ACROSS[0] - GATE_ACROSS[1]));
+  const k = back < across ? back : across;
+  return v.calm ? (k > 0.99 ? 1 : 0) : k;
+}
 /** Foot passengers' pace, how far past her deck they are followed, and when the others come down (s). */
 const FOOT = 1.35;
 const FOOT_AWAY = 30;
@@ -531,8 +547,11 @@ function higherCrew(): CrewMember[] {
       if (v.calm || v.set === undefined || !v.berthed || v.end !== e) return;
       const moves = max(1 - soft((v.since - RAMP_S) / 0.8), soft((LIFT_S - v.left) / 0.8));
       if (moves > 0) {
+        // (edge) The gate, hand over hand: he turns to it as it runs back, and as it comes across.
+        const gate = moves * max(soft((v.since - 1.4) / 0.8) * (v.since < RAMP_S + 1 ? 1 : 0), soft((LIFT_S - v.left) / 0.4) * soft((v.left - 0.4) / 0.8));
+        o.yaw += (e < 0 ? -0.88 : 0.88) * gate;
         haul(o, v.t, moves);
-        look(o, e < 0 ? 0.6 : -0.6, -0.35, moves);
+        look(o, (e < 0 ? 0.6 : -0.6) * (1 - gate), -0.35, moves);
         return;
       }
       // Off, then on: he stands half turned to the lanes.

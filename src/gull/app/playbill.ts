@@ -12,7 +12,7 @@ export const PLAYBILL = {
   secondSittings: 4,
   stations: 23,
   /** From the address to the title screen, as the network carries it (MB of a million bytes). */
-  megabytes: 6.5,
+  megabytes: 7,
 } as const;
 
 /** The film (public/film/): the seconds it lasts, and what it is called. */

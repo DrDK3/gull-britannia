@@ -62,6 +62,7 @@ import { FERRIES_1967 } from './afloat/ferries1967';
 import { Lying1967 } from './afloat/lying1967';
 import { Additions67 } from './additions67'; // Gull Britannia: (enrich, O-98)
 import { Woodland } from './trees';
+import { waysOf } from './green/hedgebank'; // Gull Britannia: (fields)
 import { greenGround } from './green/ground'; // Gull Britannia: what grows on the ground
 import { buildDressing, type Dressing } from './dressing/build'; // Gull Britannia: the set-dressing of 1967
 import { towerCloths } from './landmarks67/churchPosts'; // Gull Britannia: the towers' flags fly with the dressing's
@@ -545,6 +546,7 @@ export class DartScene {
         footwayAt: (e, n, le, ln) => net.footway(e, n, le, ln),
         pathLaneAt: (e, n, reach) => net.pathLane(e, n, reach), // Gull Britannia: (ends) footpath walkers on the strip as drawn
         quays: input.quays,
+        tidal: this.maskDistance ? (e, n) => this.maskDistance!(e, n) > -MASK_MARGIN_M : undefined, // Gull Britannia: (edge) nobody stands in the tide
         deckAt,
         // On a fixed jetty people walk on its deck, not on the bed under it.
         // Gull Britannia: (warfleet) `level` says which road, where one crosses over another.
@@ -618,6 +620,7 @@ export class DartScene {
           ? (e, n) => roads.surfaceAt(e, n) !== undefined || roads.stepsTop(e, n) !== undefined || rdycPlatformAt(e, n) !== undefined || (input.era === '1967' && treelessAt(e, n)) || onRails(e, n)
           : (e, n) => rdycPlatformAt(e, n) !== undefined || (input.era === '1967' && treelessAt(e, n)) || onRails(e, n),
         onQuay: input.era === '1967' ? onQuay : undefined,
+        ways: roads ? waysOf(roads.profiles) : undefined, // Gull Britannia: (fields) a field's gate opens on one
         // Gull Britannia: (agent contour) no wood's tree in a drawn road on Kingswear's hill.
         keepOff: roads ? (e, n) => onKingswearHill(e, n) && roads.surfaceAt(e, n) !== undefined : undefined,
         towns: TOWNS,
@@ -649,7 +652,7 @@ export class DartScene {
         rings: this.features.buildings.map((b) => b.r),
         dressing: this.dressing?.pieces,
         furniture: this.street?.furnitureStanding(),
-        standing: this.street?.peoplePlan().standing,
+        standing: () => this.street?.peoplePlan().standing ?? [], // Gull Britannia: (edge) once they have settled (setDrawnFoot)
         trees: this.woodland ? (e0, n0, e1, n1) => this.woodland!.treesIn(e0, n0, e1, n1) : undefined,
       }), this.buildingUniforms, input.detail === 'low');
       const walk = this.features.buildings.filter((b) => /^butterwalk-\d$/.test(landmarkFor(b.r)?.id ?? '')).sort((a, b) => landmarkFor(a.r)!.id.localeCompare(landmarkFor(b.r)!.id));
