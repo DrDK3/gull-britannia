@@ -103,6 +103,8 @@ export interface LandmarkSpec extends Look {
 }
 
 const BRICK = 0x9a4d3c;
+/** Gull Britannia: (blocks) a working yard's brick, seventy years in coal smoke: the College's cleaned red read as salmon paint on a shed (A). */
+const SOOTY_BRICK = 0x74473a;
 const PORTLAND = 0xe6e0d0;
 // Slate as it reads in the owner's photographs: mid grey (a bluer or darker slate turns navy under the sky).
 const SLATE = 0x4a4743;
@@ -576,7 +578,7 @@ export const LANDMARKS: LandmarkSpec[] = [
   {
     id: 'noss-philip-hall',
     at: [-188, 2106],
-    walls: BRICK,
+    walls: SOOTY_BRICK,
     roof: 0x54585b,
     // Gull Britannia: (the lead, O-21) in 1967 a works hall's tall windows, not the glazing of its conversion.
     finish: 'brick', // Gull Britannia: (fronts)
@@ -588,7 +590,7 @@ export const LANDMARKS: LandmarkSpec[] = [
   {
     id: 'noss-shed',
     at: [-247, 2126],
-    walls: BRICK,
+    walls: SOOTY_BRICK,
     roof: 0x54585b,
     finish: 'brick', // Gull Britannia: (fronts)
     // Gull Britannia: (blocks, D372) the data's base is the river bed's (-2.4 m) and its height was counted from there, so
@@ -646,7 +648,7 @@ export const LANDMARKS: LandmarkSpec[] = [
       // the sheet of about 1904 as a boat house of four bays ("H.M. Naval Establishment"), the long southern one is
       // there by the sheet of about 1960 (V for their standing: docs/1967/blocks.md). Brick gone sooty, and cement render
       // in the Navy's cream, under asbestos-cement sheets (A). Colours and stuffs only: no height moves.
-      walls: i === 0 ? 0x8a5a48 : 0xcfc6ac,
+      walls: i === 0 ? SOOTY_BRICK : 0xcfc6ac,
       roof: i === 0 ? 0x6b6e6c : 0x7b7d78,
       finish: i === 0 ? 'brick' : 'roughcast',
       sheeted: 'asbestos',
@@ -867,7 +869,7 @@ export { NOT_BUILDINGS, notABuilding } from '../sim/env/notBuildings';
  * pitched roofs, as the old sheds kept there are (the owner's aerial photograph, 5 Nov 2026: red brick sheds with grey
  * roofs). Gull Britannia: (the lead, O-21) it was today's marina look, timber cladding and glazing under flat roofs.
  */
-export const NOSS = { centre: [-230, 2100] as [number, number], radius: 110, look: { walls: BRICK, roof: 0x54585b, win: WIN.sash, finish: 'brick', shape: 'g' } as Look };
+export const NOSS = { centre: [-230, 2100] as [number, number], radius: 110, look: { walls: SOOTY_BRICK, roof: 0x54585b, win: WIN.sash, finish: 'brick', shape: 'g' } as Look };
 
 /** Outward unit normal (e, n) of a counter-clockwise ring's edge a→b: the right of travel. */
 export function outward(a: readonly [number, number], b: readonly [number, number]): [number, number] {
