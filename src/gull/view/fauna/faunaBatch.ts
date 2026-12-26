@@ -111,7 +111,8 @@ export class FaunaBatch {
     const nv = geo.position.length / 3;
     const nt = geo.index.length / 3;
     if (geo.def.count > MAX_BONES) throw new Error('fauna: too many joints');
-    for (let k = 0; k < this.pools.length; k++) {
+    // The smallest that holds it: a far shape must not have a near one's slot.
+    for (let k = this.pools.length - 1; k >= 0; k--) {
       const p = this.pools[k]!;
       if (nv > p.verts || nt > p.tris) continue;
       const s = this.free[k]!.pop();

@@ -63,7 +63,7 @@ const CAT = { len: 0.5, high: 0.27, trunk: 0.36, wide: 0.066, deep: 0.075, neck:
 export const BEASTS: Readonly<Record<string, BeastSpec>> = {
   'cat-tabby': { ...CAT, coat: tabby(0x6d5e4a, 0x3b3128, 0xa99a82), eye: 0xb9b646 },
   'cat-black': { ...CAT, coat: () => 0x1b1a1c, eye: 0xc9b23a, nose: 0x141414 },
-  'cat-ginger': { ...CAT, coat: tabby(0xb06a30, 0x8b4c1e, 0xd9bf9a), eye: 0xc7983a, wide: 0.074 },
+  'cat-ginger': { ...CAT, coat: tabby(0x9c6a40, 0x784a28, 0xcdb698), eye: 0xc7983a, wide: 0.074 },
   'cat-black-white': { ...CAT, coat: socks(0x1d1c1f, 0xeeebe4), eye: 0xb4b84a },
   'cat-tortoiseshell': { ...CAT, coat: blotch([0x231d1a, 0xb56a2c, 0x5a3a26], 1.3), eye: 0xb8a63c, len: 0.47 },
   // Fares of the station, a great grey tabby; Bitters of the Dolphin, black with one white sock; Vaska of the cruiser.
@@ -71,11 +71,11 @@ export const BEASTS: Readonly<Record<string, BeastSpec>> = {
   'cat-dolphin': { ...CAT, coat: (p, u, _v, x) => (p === 'leg' && u > 0.7 && x > 0 ? 0xeeebe4 : 0x201e20), eye: 0xd2a02e, nose: 0x141414 },
   'cat-ship': { ...CAT, coat: socks(0x6f7680, 0xf0eee8), eye: 0x86b0b4, wide: 0.076 },
   fox: { len: 0.72, high: 0.38, trunk: 0.46, wide: 0.075, deep: 0.09, neck: 0.13, neckR: 0.06, carry: 0.45, head: 0.17, headR: 0.055, muzzle: 0.55, ear: 0.07, ears: 'point', tail: 0.42, tailR: 0.05, legR: 0.019, haunch: 1.05, coat: (p, u, v) => (p === 'body' ? (v < -0.5 || (u < 0.12 && v < 0) ? 0xe2d8c8 : v > 0.7 ? 0x8f4a22 : 0xb4602a) : p === 'head' ? (v < -0.15 && u < 0.6 ? 0xeee6da : 0xb8622a) : p === 'leg' ? (u > 0.4 ? 0x241c19 : 0xa8582a) : u > 0.82 ? 0xf0ece2 : 0xa5562a), eye: 0xb98a34, nose: 0x151313 },
-  rabbit: { len: 0.4, high: 0.17, trunk: 0.29, wide: 0.066, deep: 0.075, neck: 0.04, neckR: 0.045, carry: 0.6, head: 0.09, headR: 0.038, muzzle: 0.4, ear: 0.078, ears: 'long', tail: 0.05, tailR: 0.026, legR: 0.014, haunch: 1.4, coat: (p, u, v) => (p === 'tail' ? (v < 0.3 ? 0xf2efe8 : 0x6b5c49) : p === 'body' && v < -0.6 ? 0xd8cfc0 : p === 'body' && u < 0.16 ? 0x9a6f48 : Math.sin(u * 60 + v * 23) > 0.5 ? 0x6d5d49 : 0x8b7860), eye: 0x1c1310, nose: 0x5a4a40 },
+  rabbit: { len: 0.4, high: 0.17, trunk: 0.29, wide: 0.066, deep: 0.075, neck: 0.04, neckR: 0.045, carry: 0.6, head: 0.09, headR: 0.038, muzzle: 0.4, ear: 0.078, ears: 'long', tail: 0.05, tailR: 0.026, legR: 0.014, haunch: 1.4, coat: (p, u, v) => (p === 'tail' ? (v < 0.3 ? 0xf2efe8 : 0x6b5c49) : p === 'body' && v < -0.6 ? 0xd8cfc0 : p === 'body' && u < 0.16 ? 0x9a6f48 : Math.sin(u * 60 + v * 23) > 0.5 ? 0x574939 : 0x6e5d49), eye: 0x1c1310, nose: 0x5a4a40 },
   otter: { len: 0.72, high: 0.24, trunk: 0.52, wide: 0.075, deep: 0.075, neck: 0.1, neckR: 0.06, carry: 0.25, head: 0.12, headR: 0.055, muzzle: 0.4, ear: 0.018, ears: 'round', tail: 0.42, tailR: 0.032, legR: 0.022, haunch: 1, coat: (p, _u, v) => ((p === 'head' || p === 'body') && v < -0.35 ? 0xb8a489 : 0x51392a), eye: 0x120d0b, nose: 0x1a1512 },
-  'south-devon-cattle': { len: 2.3, high: 1.38, trunk: 1.6, wide: 0.33, deep: 0.38, neck: 0.68, neckR: 0.2, carry: 0.5, head: 0.5, headR: 0.125, muzzle: 0.45, ear: 0.17, ears: 'side', tail: 0.95, tailR: 0.022, legR: 0.066, haunch: 1.02, coat: (p, u, v) => (p === 'leg' ? (u > 0.93 ? 0x2c2018 : u > 0.55 ? 0x7e4d2c : 0x713f22) : p === 'tail' ? (u > 0.78 ? 0xa98a64 : 0x713f22) : p === 'head' && u < 0.16 ? 0xb08a6e : v < -0.6 ? 0x8f5b38 : Math.sin(u * 13 + v * 5) > 0.82 ? 0x7d4929 : 0x744022), eye: 0x17100c, nose: 0xc39a88, horns: true },
+  'south-devon-cattle': { len: 2.3, high: 1.38, trunk: 1.6, wide: 0.33, deep: 0.38, neck: 0.68, neckR: 0.2, carry: 0.5, head: 0.5, headR: 0.125, muzzle: 0.45, ear: 0.17, ears: 'side', tail: 0.95, tailR: 0.022, legR: 0.066, haunch: 1.02, coat: (p, u, v) => (p === 'leg' ? (u > 0.93 ? 0x2c2018 : u > 0.55 ? 0x6a4734 : 0x5e3b29) : p === 'tail' ? (u > 0.78 ? 0xa98a64 : 0x5e3b29) : p === 'head' && u < 0.16 ? 0xb08a6e : v < -0.6 ? 0x7a5640 : Math.sin(u * 13 + v * 5) > 0.82 ? 0x694332 : 0x603c2a), eye: 0x17100c, nose: 0xc39a88, horns: true },
   sheep: { len: 1.15, high: 0.72, trunk: 0.84, wide: 0.245, deep: 0.25, neck: 0.3, neckR: 0.13, carry: 0.85, head: 0.25, headR: 0.072, muzzle: 0.42, ear: 0.1, ears: 'side', tail: 0.2, tailR: 0.04, legR: 0.032, haunch: 1, coat: (p, u, v) => (p === 'head' ? (u < 0.7 ? 0xe6ddcc : 0xd8cfba) : p === 'leg' ? (u > 0.9 ? 0x3a322a : 0xd8cdb8) : Math.sin(u * 47 + v * 19) * Math.sin(u * 23 - v * 31) > 0.35 ? 0xc7bda4 : 0xdad2bd), eye: 0x2a2118, nose: 0x6b4a42 },
-  horse: { len: 2.2, high: 1.5, trunk: 1.35, wide: 0.27, deep: 0.33, neck: 0.84, neckR: 0.17, carry: 0.75, head: 0.56, headR: 0.115, muzzle: 0.5, ear: 0.13, ears: 'long', tail: 0.8, tailR: 0.05, legR: 0.058, haunch: 1.08, coat: (p, u, v) => (p === 'leg' ? (u > 0.6 ? (u > 0.93 ? 0x2a221c : 0xe3dccd) : 0x6b3d22) : p === 'tail' ? 0x241b16 : p === 'head' && v > 0.55 && u < 0.8 ? 0xe8e0d2 : v < -0.6 ? 0x7c4a2c : 0x6e3f23), eye: 0x120d0b, nose: 0x3a2c26, mane: 0x241b16 },
+  horse: { len: 2.2, high: 1.5, trunk: 1.35, wide: 0.27, deep: 0.33, neck: 0.84, neckR: 0.17, carry: 0.75, head: 0.56, headR: 0.115, muzzle: 0.5, ear: 0.13, ears: 'long', tail: 0.8, tailR: 0.05, legR: 0.058, haunch: 1.08, coat: (p, u, v) => (p === 'leg' ? (u > 0.6 ? (u > 0.93 ? 0x2a221c : 0xb9b0a2) : 0x47301f) : p === 'tail' ? 0x241b16 : p === 'head' && v > 0.55 && u < 0.8 ? 0xe8e0d2 : v < -0.6 ? 0x5a3a28 : 0x4a2e20), eye: 0x120d0b, nose: 0x3a2c26, mane: 0x241b16 },
 };
 
 export type BeastBone = 'body' | 'chest' | 'neck' | 'head' | 'tail1' | 'tail2' | 'fl1' | 'fl2' | 'fr1' | 'fr2' | 'hl1' | 'hl2' | 'hr1' | 'hr2' | 'earL' | 'earR';
@@ -331,9 +331,9 @@ export function poseBeast(p: RigPose<BeastBone>, id: string, c: Creature, t: num
       reach('hr', L * 0.4, 0.01);
       p.scale('chest', 1, 1 + wave(1.4) * 0.012, 1);
       neck(flat ? -0.35 : cat ? -0.25 : 0.1, flat ? 0.1 : -0.1, flat ? head : 0.5);
-      tail = -0.05;
-      swing = 1.5;
-      curl = -0.05;
+      tail = cat ? 0.5 : -0.05;
+      swing = 1.7;
+      curl = cat ? 0.15 : -0.05;
       if (flat) for (const e of ['earL', 'earR'] as const) p.rot(e, 0.9, 0, 0);
       break;
     }
@@ -354,9 +354,9 @@ export function poseBeast(p: RigPose<BeastBone>, id: string, c: Creature, t: num
         reach('hl', L * 0.55);
         reach('hr', L * 0.6);
         neck(s.carry - up * 0.55 + (c.state === 'washing' ? -0.5 : 0) + 0.25, c.state === 'washing' ? -0.65 - wash * 0.3 : -up * 0.45 - 0.22, c.state === 'washing' ? 0.45 : head);
-        tail = -up - 0.05;
-        swing = cat ? 1.15 + wave(1.6) * 0.08 : 0.2;
-        curl = 0;
+        tail = cat ? 0.62 - up : -up - 0.05;
+        swing = cat ? 1.55 + wave(1.6) * 0.08 : 0.2;
+        curl = cat ? 0.2 : 0;
       } else neck(s.carry);
       break;
     case 'grazing':

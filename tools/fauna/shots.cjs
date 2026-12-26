@@ -43,13 +43,15 @@ const PRESETS = {
       eye(id, d, deg = 40, up = 0.35, k = 0) {
         const c = typeof id === 'string' ? this.all(id)[k] : id;
         if (!c) return `none of ${id}`;
-        const a = c.yaw + (deg * Math.PI) / 180;
+        const w = g.mission.world;
+        // From the first side with nothing standing where the eye would be.
+        const turn = [0, 180, 60, -60, 120, -120, 30, -30, 90, -90].find((x) => { const b = c.yaw + ((deg + x) * Math.PI) / 180; return w.cellTop(c.pos.e + Math.sin(b) * d, c.pos.n + Math.cos(b) * d) < c.pos.h + d * up + 0.1; }) ?? 0;
+        const a = c.yaw + ((deg + turn) * Math.PI) / 180;
         const air = ['flying', 'hovering', 'diving', 'swimming'].includes(c.state);
         const mid = air ? 0 : Math.min(0.9, c.size * 0.3);
         window.CAM = [[c.pos.e + Math.sin(a) * d, c.pos.n + Math.cos(a) * d, c.pos.h + mid + d * up], [c.pos.e, c.pos.n, c.pos.h + mid]];
         // Never under the bank beside it.
         const eye = window.CAM[0];
-        const w = g.mission.world;
         eye[2] = Math.max(eye[2], Math.max(w.cellTop(eye[0], eye[1]), w.waterLevel) + 0.35);
         return JSON.stringify({ id: c.id, sp: c.species, st: c.state, p: [c.pos.e, c.pos.n, c.pos.h].map((x) => +x.toFixed(1)) });
       },
