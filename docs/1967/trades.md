@@ -133,5 +133,5 @@ late nineteenth century runs on across it in its neighbour's colour, with a brac
 
 ## Not built
 
-- **The petrol pump at No. 53** (R-57): a pump on the pavement is solid, and so a bake. One pump, 0.5 by 0.4 by 1.6 m, at
-  the kerb before building 2483, off the tank's round and clear of the walkers.
+- Nothing of the first sitting's list. The petrol pump at No. 53 Victoria Road (R-57) was built after it, in `src/render/landmarks67/`.
+- Of the second's: the wool shop at No. 8 Duke Street, above.
