@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { KIT_FACE, facingDir, type Extra, type Kit } from '../landmarks';
+import { Bits } from '../landmarks67/close'; // Gull Britannia: (bays)
 import { Front } from '../landmarks67/front';
+import { arc, cresting, sheet } from '../landmarks67/trim'; // Gull Britannia: (bays)
 import { BAY, baysFor } from './bays'; // Gull Britannia: (kingswear7)
 import { GARDEN_BRICK } from '../kingswearShore';
 import { eastWarehouse, farmPorch, garageDetails, hallDetails, potteryStores, sailLoftBoarding, schoolDetails, storeDetails, westWarehouseBoarding } from '../layout67/was67Kit'; // Gull Britannia: (was67)
@@ -176,9 +178,10 @@ function piece(ring: Ring, deg: Face, f0: number, f1: number): [[number, number]
  * storey `to` (0 is the ground floor, so a first-floor oriel is 1, 2 and a bay through the first and second floors
  * 1, 3): three faces of painted timber on a moulded base under a flat lead cap, and on every storey a sash to each face.
  * The body, base and cap are solid; the sashes (frame, glass, meeting rail and glazing bars) are drawing only, so a
- * change to the glazing is no bake.
+ * change to the glazing is no bake. (bays) With `near` it has the landmarks' near level too: the sashes one before the
+ * other in their frames, a panel in each apron and a moulded cornice (landmarks67/close.ts).
  */
-function bay(ring: Ring, deg: Face, f: number, width: number, h: ListedLevels, from: number, to: number, body = h.wall): Extra {
+function bay(ring: Ring, deg: Face, f: number, width: number, h: ListedLevels, from: number, to: number, body = h.wall, near = false): Extra {
   // A bay with no room is an error: written 1, 1, or under eaves too low for it, it once drew nothing and said nothing
   // (sixteen were so written).
   const y0 = h.datum + h.storey * from + 0.3;
@@ -213,6 +216,14 @@ function bay(ring: Ring, deg: Face, f: number, width: number, h: ListedLevels, f
         const on = (k: Kit, du: number, y: number, w: number, tall: number, out: number, thick: number, hex: number) =>
           k.add(new THREE.BoxGeometry(w, tall, thick).translate(du, tall / 2, out + thick / 2), F.m(mu, y, mv, turn), hex);
         on(kit, 0, y0, l, y1 - y0, -0.06, 0.12, body);
+        const c = near ? kit.thin.close : undefined;
+        const M = F.m(mu, 0, mv, turn);
+        const apron = new Bits();
+        if (c) {
+          const top = new Bits().box(-l / 2 - 0.03, l / 2 + 0.03, y1 - 0.09, y1, 0.05, 0.15, true);
+          for (let k = 0, n = Math.max(3, Math.round(l / 0.18)); k < n; k++) top.box(-l / 2 + (l * (k + 0.5)) / n - 0.04, -l / 2 + (l * (k + 0.5)) / n + 0.04, y1 - 0.17, y1 - 0.09, 0.05, 0.12, true);
+          top.add(c, M, JOINERY);
+        }
         for (let st = from; st < to; st++) {
           const floor = h.datum + h.storey * st;
           const sill = Math.max(y0 + 0.25, floor + 0.8);
@@ -228,7 +239,15 @@ function bay(ring: Ring, deg: Face, f: number, width: number, h: ListedLevels, f
           for (const q of [0.25, 0.75]) on(K, 0, sill + gh * q - 0.015, gw, 0.03, 0.1, 0.015, JOINERY);
           const panes = Math.max(1, Math.round(gw / 0.4));
           for (let k = 1; k < panes; k++) on(K, -gw / 2 + (gw * k) / panes, sill, 0.03, gh, 0.1, 0.015, JOINERY);
+          if (!c) continue;
+          const mid = sill + gh / 2;
+          const b = new Bits().frame(-gw / 2, gw / 2, sill, head, 0.07, 0.05, 0.13);
+          b.box(-gw / 2, gw / 2, mid - 0.025, mid + 0.03, 0.09, 0.15, true).box(-gw / 2 - 0.1, gw / 2 + 0.1, sill - 0.13, sill - 0.05, 0.05, 0.19, true);
+          b.add(c, M, JOINERY);
+          const foot = st === from ? y0 + 0.06 : floor - 0.2;
+          if (sill - 0.2 - foot > 0.3) apron.frame(-gw / 2 + 0.05, gw / 2 - 0.05, foot + 0.07, sill - 0.22, 0.05, 0.05, 0.1, true);
         }
+        if (c) apron.add(c, M, body);
       }
     },
   };
@@ -324,6 +343,39 @@ function archways(ring: Ring, deg: Face, h: ListedLevels, at: readonly number[],
         for (const y of [0.7, 1.4]) F.box(kit.thin, u, h.datum + y, 0.06, 1.7, 0.05, 0.05, JOINERY);
         F.box(kit.thin, u, h.datum + 2.25, 0.05, 2.1, 0.3, 0.09, hex);
       }
+    },
+  };
+}
+
+/**
+ * Gull Britannia: (bays, R-38) the Floating Bridge Inn's range: the old carriage entrance at its left end under a
+ * segmental head, its boarded doors shut, and pierced crested tiles along the ridge over the inn's part (E: how much of
+ * it). Drawing only.
+ */
+function ferryInn(ring: Ring, deg: Face, h: ListedLevels): Extra {
+  const [a, b] = wallOf(ring, deg);
+  return {
+    kind: 'kit',
+    build: (kit: Kit) => {
+      const F = new Front(a, b);
+      const K = kit.thin;
+      const u = 1.75;
+      const w = 2.5;
+      const y = h.datum - 0.1;
+      const M = F.m(0, 0, 0);
+      const head = arc(u, y + 1.95, w, 0.4, 10);
+      // The surround stands before the painted window it takes the place of.
+      sheet(K, M, [[u - w / 2 - 0.22, y], [u + w / 2 + 0.22, y], ...arc(u, y + 1.97, w + 0.44, 0.58, 10).reverse()], 0.16, h.wall);
+      sheet(K, M, [[u - w / 2, y], [u + w / 2, y], ...head.slice().reverse()], 0.17, 0x2c3a33);
+      const n = new Bits().run(arc(u, y + 1.96, w + 0.2, 0.5, 10), 0.2, 0.1, 0.22).box(u - w / 2 - 0.2, u - w / 2, y, y + 1.96, 0.1, 0.22).box(u + w / 2, u + w / 2 + 0.2, y, y + 1.96, 0.1, 0.22);
+      n.add(K, M, h.wall);
+      const d = new Bits();
+      for (let k = 0; k < 12; k++) d.box(u - w / 2 + (w * k) / 12 + 0.012, u - w / 2 + (w * (k + 1)) / 12 - 0.012, y + 0.05, y + 1.9, 0.17, 0.185);
+      for (const s of [-1, 1]) for (const q of [0.45, 1.55]) d.box(u + (s < 0 ? -w / 2 + 0.03 : 0.12), u + (s < 0 ? -0.12 : w / 2 - 0.03), y + q, y + q + 0.07, 0.185, 0.2);
+      d.add(K.close, M, 0x2c3a33);
+      // The ridge is over the middle of the range's depth.
+      const depth = Math.max(...ring.map((p) => -F.uv(p[0], p[1])[1]));
+      cresting(K, F.en(F.length * 0.62, -depth / 2), F.en(F.length - 0.5, -depth / 2), h.top, 0x7a4a3a);
     },
   };
 }
@@ -3438,12 +3490,12 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     at: [-286, 945],
     name: 'The Floating Bridge Inn and Nos 25 and 25A, Coombe Road',
     entry: '1297083',
-    front: { finish: FINISH.slateAbove, wall: WHITE },
+    front: { finish: FINISH.slateAbove, wall: WHITE, flags: FLAG.limed },
     side: { finish: FINISH.paint },
     also: [{ faces: 156 }],
     parts: true,
-    extras: (h, ring) => [bay(ring, 156, 0.9, 2.4, h, 1, 2)],
-    note: 'Two houses and the public house by the higher ferry: one long range of painted rubble, two storeys, slate-hung above, with a canted bay to the first floor at the inn end. The data has a flat-topped block 44 m across that takes in the later extensions behind. Drawn as the one range along the road (TOWN_BLOCKS); the yard behind is open.',
+    extras: (h, ring) => [bay(ring, 156, 0.9, 2.4, h, 1, 2), ferryInn(ring, 156, h)],
+    note: '(bays, R-38: the entry read.) All painted, the hung slates too. One canted bay, at the inn end: the entry dates the other end’s to the late 20th century, so 1967 has none there; its count of seven windows is irregular, and the bay rule’s twelve are kept (E). The coach-house’s segmental arch at the left end and the crested ridge over the inn are drawing only. Two houses and the public house by the higher ferry: one long range of painted rubble, two storeys, slate-hung above, with a canted bay to the first floor at the inn end. The data has a flat-topped block 44 m across that takes in the later extensions behind. Drawn as the one range along the road (TOWN_BLOCKS); the yard behind is open.',
   },
   {
     k: 3174,
@@ -3769,6 +3821,68 @@ function thirtiesTerraces(): ListedHouse[] {
     note: 'Orchard Terrace (the owner\'s Orchard Park): five small houses of the 1930s below Spittis Park, two storeys of roughcast under red tile, a canted bay to each, the doors in pairs under hoods, gardens with steps down to Lower Contour Road. The data had one gabled house.',
   };
   return [spittis, orchard];
+}
+
+/**
+ * Gull Britannia: (bays, R-26, D345) an ordinary house whose front has more to it than its street's rule gives: nothing of
+ * the house is changed (its walling, storeys, eaves and roof are its street's, ./streets67.ts), and these pieces are hung
+ * on it at the levels the builder gives it. A house nobody listed, so its walls stay the rule's; a listed one is a line above.
+ */
+export interface HungHouse {
+  k: number;
+  /** A point inside its outline. */
+  at: readonly [number, number];
+  name: string;
+  extras: (h: ListedLevels, ring: Ring) => Extra[];
+  note: string;
+}
+
+/** The bearing the South Embankment's fronts face: the river. */
+const RIVER_ROW = 90;
+
+export const HUNG_HOUSES: readonly HungHouse[] = [
+  {
+    k: 3125,
+    at: [-297, 175],
+    name: "The South Embankment, two doors south of the Harbour Office",
+    extras: (h, ring) => [bay(ring, RIVER_ROW, 0.25, 2.3, h, 1, 3, WHITE, true), bay(ring, RIVER_ROW, 0.75, 2.3, h, 1, 3, WHITE, true)],
+    note: 'A pair of canted bays through the first and second floors, over the pavement: white-painted timber under lead (that this front had them is inferred from the listed ones of the 1890s in the same row, R-1 to R-4; how many and where, a guess).',
+  },
+  {
+    k: 3128,
+    at: [-296, 161.5],
+    name: 'The South Embankment, the fourth front south of the Harbour Office',
+    extras: (h, ring) => [bay(ring, RIVER_ROW, 0.75, 2.3, h, 1, 3, WHITE, true)],
+    note: 'One canted bay through the upper floors, a sash to each floor beside it (inferred and placed as at No. 3125).',
+  },
+  {
+    k: 3127,
+    at: [-297, 154],
+    name: 'The South Embankment, the fifth front south of the Harbour Office',
+    extras: (h, ring) => [bay(ring, RIVER_ROW, 0.5, 2.4, h, 1, 3, WHITE, true)],
+    note: 'One canted bay through the upper floors in the middle of three windows (inferred and placed as at No. 3125).',
+  },
+  {
+    k: 3124,
+    at: [-299, 137],
+    name: 'The South Embankment, the sixth front south of the Harbour Office',
+    extras: (h, ring) => frontGable(ring, RIVER_ROW, h, 2.7, 5, h.wall, undefined, 0.08, 0.92),
+    note: 'A gable on the eaves with an attic light, as the Raleigh has two (No. 5, R-4): inferred; its height a guess.',
+  },
+  {
+    k: 3285,
+    at: [-300, 128.5],
+    name: 'The South Embankment, the corner house at the row’s south end',
+    extras: (h, ring) => frontGable(ring, RIVER_ROW, h, 2.4, 5, h.wall, undefined, 0.08, 0.92),
+    note: 'A gable on the eaves with an attic light over its end to the river (inferred, as its neighbour’s).',
+  },
+];
+
+const HUNG_BY_NUMBER = new Map(HUNG_HOUSES.map((h) => [h.k, h]));
+
+/** What hangs on an ordinary house with this number, if anything does. */
+export function hungHouse(k: number): HungHouse | undefined {
+  return HUNG_BY_NUMBER.get(k);
 }
 
 const BY_NUMBER = new Map(LISTED_HOUSES.map((h) => [h.k, h]));

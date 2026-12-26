@@ -39,10 +39,12 @@ describe('the houses stand as they were baked', () => {
     // (R-48) the Guildhall's bay, buttresses, steps and balcony: nothing else moved.
     // (storeys, O-104) the old streets' ordinary houses have their street's storeys (src/render/fabric/streets67.ts): walls,
     // roofs and stacks go up with them, and Duke Street's three fronts of the 1950s have flat roofs; a bake.
+    // (bays, R-26) canted bays on three ordinary fronts of the South Embankment and a gable on the eaves of two more
+    // (src/render/fabric/listed.ts HUNG_HOUSES): 1,464 vertices of the details; no wall, roof or stack moved; a bake.
     expect(got).toEqual({
       buildings: { vertices: 313485, sha: '0c2011a2430ac17c' },
       stacks: { vertices: 1389066, sha: '0bb194305aae2e29' },
-      details: { vertices: 331764, sha: '709f2b88005f0127' },
+      details: { vertices: 333228, sha: '2a2984ace6fd6c6f' },
     });
   });
 });
