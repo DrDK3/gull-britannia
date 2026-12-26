@@ -140,6 +140,9 @@ export function sideClear(w: BlankWall, o: SideOpening, b: Before): boolean {
 /** The openings of a blank wall: at most one a floor and MOST in all. */
 export function planSides(w: BlankWall, b: Before): SideOpening[] {
   if (w.runLen < LEAST_RUN) return [];
+  // (Most party walls have a neighbour as tall all along: nowhere between its roof and this wall's top is there room for the least opening.)
+  const least = 2 * CLEAR + 0.7 / w.scale;
+  if (!Array.from({ length: PLACES }, (_, p) => onWall(w, ((p + 0.5) / PLACES) * w.runLen, 0.45)).some((q) => q && q.top - b.roofAt(q.e, q.n) > least)) return [];
   const h = (k: number) => hash01(w.key, 100 + k);
   const floors = Math.min(8, Math.max(1, Math.ceil(w.zTop / STOREY)));
   const known = new Map<number, boolean>();
