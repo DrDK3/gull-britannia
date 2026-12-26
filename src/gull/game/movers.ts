@@ -64,7 +64,8 @@ export interface MoverSpec {
 export type MoverSolid = ScenerySolid & { mover: Mover };
 
 /** The kinds of mover that are alive: the town's people (a dog goes with its owner). Never a spot to land on (U-1). */
-export const ALIVE_KINDS: ReadonlySet<string> = new Set(['person']);
+// handoff: (fauna) and the beasts of the fields (wildlife.ts WildBeasts).
+export const ALIVE_KINDS: ReadonlySet<string> = new Set(['person', 'beast']);
 
 /** Whether a solid of the scenery is part of something alive (a person). */
 export function isAlive(s: ScenerySolid): boolean {

@@ -6,6 +6,7 @@
  * Local frame: forward is −z, up +y, right +x (three.js camera convention); `pose()` turns it to a compass
  * heading and pitch.
  */
+import { plumage, type GullWear } from './fauna/flockPlumage';
 import * as THREE from 'three';
 import { BILL_GRIP, GULL_RIG, VIEW_BILL_LENGTH, buildGullGeometry, buildViewBill, newGullState, poseGull, type GullAnim, type GullBone, type GullState } from './gullRig';
 import { PAL } from './palette';
@@ -284,6 +285,10 @@ export class GullFlock {
   private readonly states: GullState[] = [];
   private readonly shown: boolean[] = [];
   private count = 0;
+  /** (fauna) Only the gulls shown are in the index: a hidden copy costs nothing in any pass. */
+  private readonly full: ArrayLike<number>;
+  private stale = false;
+  private readonly worn: (string | undefined)[] = [];
   private readonly root = new THREE.Matrix4();
   private readonly q = new THREE.Quaternion();
   private readonly s = new THREE.Vector3();
@@ -294,6 +299,8 @@ export class GullFlock {
     // The flock's shadows are under a texel of the far shadow map (src/render/shadowCull.ts).
     castWholeOnlyInto(this.mesh, 0b011);
     this.mesh.visible = false;
+    this.full = this.mesh.geometry.index!.array.slice();
+    this.mesh.geometry.index!.setUsage(THREE.DynamicDrawUsage);
     for (let i = 0; i < capacity; i++) {
       this.states.push(newGullState(0.11 + i * 0.618));
       this.shown.push(false);
@@ -317,6 +324,19 @@ export class GullFlock {
     col.needsUpdate = true;
   }
 
+  /** (fauna) Dress gull `i` in a species' and an age's plumage (flockPlumage.ts); nothing to do if it wears it. */
+  wear(i: number, w: GullWear): void {
+    const key = `${w.species}:${w.age}`;
+    if (this.worn[i] === key || i < 0 || i >= this.capacity) return;
+    this.worn[i] = key;
+    const geo = gullGeometry('flock');
+    const c = plumage(geo, w);
+    const col = this.mesh.geometry.getAttribute('color') as THREE.BufferAttribute;
+    (col.array as Float32Array).set(c, i * c.length);
+    col.addUpdateRange(i * c.length, c.length);
+    col.needsUpdate = true;
+  }
+
   /** Draw gull `i` this frame: its centre (in the frame of the mesh's parent), compass heading, flight-path pitch. */
   place(i: number, pos: THREE.Vector3, yaw: number, pitch: number, a: GullAnim, dt: number, scale = 1): void {
     const st = this.states[i];
@@ -326,7 +346,10 @@ export class GullFlock {
     this.root.compose(pos, this.q.setFromAxisAngle(UP, -yaw), this.s.set(scale, scale, scale));
     this.rig.solve(this.root);
     this.rig.write(this.batch.matrices, slot.bone);
-    if (!this.shown[i]) this.count++;
+    if (!this.shown[i]) {
+      this.count++;
+      this.stale = true;
+    }
     this.shown[i] = true;
   }
 
@@ -336,6 +359,7 @@ export class GullFlock {
     if (!slot || !this.shown[i]) return;
     this.batch.hide(slot);
     this.shown[i] = false;
+    this.stale = true;
     this.count--;
   }
 
@@ -347,6 +371,16 @@ export class GullFlock {
   /** After placing and hiding: send the poses to the GPU. With no gull shown, the mesh is not drawn at all. */
   commit(): void {
     this.mesh.visible = this.count > 0;
+    if (this.stale) {
+      this.stale = false;
+      const ix = this.mesh.geometry.index!;
+      const each = this.full.length / Math.max(1, this.capacity);
+      const out = ix.array as Uint32Array;
+      let k = 0;
+      for (let i = 0; i < this.capacity; i++) if (this.shown[i]) for (let j = i * each; j < (i + 1) * each; j++) out[k++] = this.full[j]!;
+      ix.needsUpdate = true;
+      this.mesh.geometry.setDrawRange(0, k);
+    }
     this.batch.commit();
   }
 

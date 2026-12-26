@@ -29,6 +29,8 @@ export const COMMON_RADIO: RadioBeat[] = [
   { id: 'common.people_fed', when: 'A townsperson tosses food for the gull, the first time in a file.', lines: [say('mother', 'A civilian has given you a crust. Accept it. The Section does not refuse rations.')] },
   { id: 'common.people_kick', when: 'Kicked at by a townsperson, the first time in a file.', lines: [say('mother', 'He kicked at you. Missed, of course. Keep a yard from the shoes.')] },
   { id: 'common.people_hit', when: 'Hit by something a townsperson threw, the first time in a file.', lines: [say('mother', 'Hit by a %what%. A gull that keeps moving is a poor target. Be one.')] },
+  // (fauna, O-113) A cat has sprung at the gull and swiped: once a file.
+  { id: 'common.wildlife_cat', when: 'Swiped at by a cat, the first time in a file.', lines: [say('mother', 'A cat. They work for nobody, Scrumpy. We have asked. So have the garrison.')] },
   { id: 'common.people_shoo', when: 'Shooed off by a townsperson, the first time in a file.', lines: [say('mother', 'Shooed. They wave, you leave. It is not personal.')] },
   { id: 'common.people_lookout', when: 'A lookout on a church tower points the gull out or salutes it, the first time in a file.', lines: [say('mother', 'The lookout has logged you. One gull, bearing uncertain. He logs every gull. It is a long book.')] },
   { id: 'common.people_permit', when: 'A sentry checking travel permits at a barrier points the gull out or salutes it, the first time in a file.', lines: [say('mother', 'He is checking travel permits. Form 17. Yours would be Form 17-G. We have not applied. Go over the top.')] },

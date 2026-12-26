@@ -17,6 +17,9 @@ import { LEAD_RING, streetDog } from './streetDog';
  * `lean` both hands about 1.0 m up and 0.45 m ahead.
  */
 
+/** Where the dog stands in its holder's frame: ahead on the right. */
+export const DOG_AT: readonly [number, number] = [0.55, -0.88];
+
 /** A thin rod from a to b (a cylinder of radius r). */
 function rodBetween(a: THREE.Vector3, b: THREE.Vector3, r: number, seg = 4): THREE.BufferGeometry {
   const d = new THREE.Vector3().subVectors(b, a);
@@ -51,7 +54,7 @@ function parts(id: PropId, k: number, low: boolean, held = false): Part[] {
     case 'dog': {
       // Gull Britannia: (things) ahead on the holder's right (./streetDog.ts), on a lead from the right hand that
       // hangs a little and is clipped at the nape.
-      const [x, z] = [0.55, -0.88];
+      const [x, z] = DOG_AT;
       const out: Part[] = streetDog(k, low).map((p) => own(p.geo.translate(x, 0, z), p.wet ? 'light' : 'load'));
       const [a, b] = [V(0.19, 0.99, -0.42), V(x + LEAD_RING[0], LEAD_RING[1], z + LEAD_RING[2])];
       const lead: P3[] = [0, 0.3, 0.6, 0.85, 1].map((u) => [a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u - 0.16 * u * (1 - u) * 2, a.z + (b.z - a.z) * u]);
@@ -162,8 +165,10 @@ export function crowdPropsGeometry(props: readonly CrowdProp[], low: boolean, he
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
+  // (fauna) The dogs in turn, so that the few there are are not all of a kind.
+  let dogs = 0;
   props.forEach((p, i) => {
-    const k = Math.abs(Math.floor(p.e * 7.3 + p.n * 3.1)) + i;
+    const k = p.id === 'dog' ? dogs++ : Math.abs(Math.floor(p.e * 7.3 + p.n * 3.1)) + i;
     const g = mergeParts(parts(p.id, k, low, held(p)), true, true);
     q.setFromAxisAngle(up, -p.yaw);
     // Things on the ground are drawn at their own size; things held, at the holder's.
