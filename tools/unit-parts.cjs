@@ -39,7 +39,7 @@ const HEAVY = {
   'tests/gull/landhold.test.ts': 179,
   'tests/gull/m6.test.ts': 164,
   'tests/gull/tankGun.test.ts': 163,
-  'tests/gull/wildlifeCalls.test.ts': 90, // an estimate
+  'tests/gull/wildlifeCalls.test.ts': 77,
   'tests/gull/runon6.test.ts': 161,
   'tests/gull/carsAndPeople.test.ts': 159,
   'tests/gull/keptcolour.test.ts': 158,

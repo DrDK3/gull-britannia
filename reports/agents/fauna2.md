@@ -105,7 +105,7 @@ moved. `wildlifeGround.test.ts` needed no new copy.
   beasts: `tools/fauna/plan-herds.cjs`, then `FAUNA_PLAN=<file> npx vitest run tests/gull/wildlifeHerds.test.ts`. The
   same run writes `wildlifeHerds.digest.json`, a digest of the test's plan: any change to the herds or hedges fails it.
 - `tools/fauna/shots.cjs`: `eye` stands on the drawn ground. `FAUNA_NEAR=<m>` for `tools/foley/render.ts … scene`.
-- `// handoff:` one, in `src/render/dart.ts` (`buildTerrain`): the ground beyond the towns has one level, the finest.
+- `// handoff:` two: the steamer test's limit (Slips, below), and in `src/render/dart.ts` (`buildTerrain`): the ground beyond the towns has one level, the finest.
   It is what the bake already reads (`heightCapture.ts` draws every LOD at its finest), so no cell should change; the
   lead's trial bake says.
 
@@ -124,7 +124,7 @@ Each file alone, after the last change to the creatures; every one exit 0: the p
 `m5` 8, `m6` 6, `m7` 7, `m8` 1; `strangerFinishes1` 1, `strangerFinishes2` 1, `firststarts1` 1, `openings` 10,
 `placeGreen` 11, `wildlife` 17, `wildlifeGround` 1, `wildlifeCalls` 13, `wildlifeHerds` 5, `faunaView` 4, `fieldbook` 18,
 `fieldbookAdded` 1, `story` 16, `text` 6, `sound` 37, `soundPlaces` 4, `foley` 14, `soundStore` 1. After the gunport
-gull's fix `seatView` and `tossedFood` 4 together. Type check and ESLint over the repository: nothing said. The full
+gull's fix `seatView` and `tossedFood` 4 together. `npm run typecheck` and ESLint over the repository: nothing said. The full
 `npm test` was not run here; CI runs it.
 
 | Suite | Before (the first sitting's report) | After |
@@ -143,6 +143,12 @@ CI: the result for this branch's last commit is in the hand-back message.
 
 ## Slips
 
+- The branch's first CI run (51974689646, on 5497538) failed. Three things: a type error in my
+  `wildlifeCalls.test.ts`, because I had run `tsc -p .`, which leaves the tests out, and not `npm run typecheck`
+  (mended); `steamer.test.ts`'s "Mother remarks" timed out at its 60 s; and part 2 never got past `git fetch` on its
+  machine in 20 minutes, so it ran no test. The steamer's test takes the same time with and without this branch (49.4
+  and 46.8 s on `lead/b10`, 52.3 and 47.9 s here, turn about; 51.6 s on the lead's own CI run), and failed here too when
+  the machine was busy: it now has 150 s (`// handoff:` in the file).
 - Once I started `tools/measure-sound.cjs` while my own picture run had a browser up: two browsers for a short time,
   against the rule. Its figures were thrown away and it was run again alone.
 - `plan-herds.cjs` hung three times or was closed from outside while the machine was busy; it then ran through.

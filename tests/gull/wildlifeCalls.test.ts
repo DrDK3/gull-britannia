@@ -181,7 +181,7 @@ describe('minutes of free flight', () => {
         const vel = v3((pos.e - was.e) * 60, (pos.n - was.n) * 60, (pos.h - was.h) * 60);
         was = pos;
         const onFoot = up < 0.05;
-        for (const o of w.movers.all.length ? ['people'] : []) w.movers.driver(o)?.step(1 / 60, { waterLevel: w.waterLevel, gull: { pos, vel, onFoot, afloat: false, yaw: 0, sees: () => true }, emit: () => undefined });
+        for (const o of w.movers.all.length ? ['people'] : []) w.movers.driver(o)?.step(1 / 60, { t: i / 60, waterLevel: w.waterLevel, gull: { pos, vel, onFoot, afloat: false, yaw: 0, sees: () => true }, emit: () => undefined });
         m.wildlife.step(1 / 60, { gull: { pos, vel, onFoot } });
         for (const c of m.wildlife.calls) said.set(c.name, (said.get(c.name) ?? 0) + 1);
         if (i % 6) continue;
