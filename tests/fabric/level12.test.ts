@@ -83,6 +83,21 @@ describe('the rows of the real town', () => {
     for (const [idx, hs] of level) for (const h of hs) for (const k of ['datum', 'storey', 'eaves', 'top'] as const) expect(h[k], `${idx} ${k}`).toBeCloseTo(hs[0]![k], 6);
   });
 
+  it('has no ridge higher over its eaves than its long house had, and half a roof over a flat top at most', () => {
+    // (So nothing new stands in the jets' way: the rows over 26 m, 3019's ridge at 27.4 m the nearest the river, were so high before.)
+    const flats: number[] = [];
+    for (const [idx, hs] of level) {
+      const o = features.buildings[idx]!;
+      const rise = hs[0]!.top - hs[0]!.eaves;
+      if (o.s === 'g' || o.s === 'h') expect(rise, `${idx}`).toBeLessThan(o.t - o.e! + 0.01);
+      else {
+        flats.push(o.k ?? idx);
+        expect(rise / 2, `${idx}`).toBeLessThan(1.7);
+      }
+    }
+    expect(flats.sort((x, y) => x - y)).toEqual([1086, 1088, 1110, 1432, 1944, 1971, 2025]);
+  });
+
   it('makes no house too thin to be one', () => {
     for (const [idx, hs] of level) for (const h of hs) expect(areaOf(h.ring as P[]), `${idx}`).toBeGreaterThan(17);
   });
