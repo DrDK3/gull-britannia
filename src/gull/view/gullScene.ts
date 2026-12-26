@@ -1,7 +1,7 @@
 /**
  * Gull Britannia's 3D view: SailSim's SceneView (src/render/scene.ts) with the Squib, its wake, the fleet and the
- * course taken out, and cameras that follow a flying gull. The sky, weather, haze from the sky's own horizon colour,
- * lighting, water, reflections and finishing effects are SailSim's, used as SailSim uses them.
+ * course taken out, and cameras that follow a flying gull. The water,
+ * reflections and finishing effects are SailSim's; the light, the sky and the air are its own (skylight.ts, skyDome.ts, air.ts).
  *
  * Game positions are SailSim's local metres (e east, n north) and heights in m ODN; the scene draws the water's
  * surface at y = 0, so a height h is drawn at y = h − waterLevel.
@@ -9,24 +9,27 @@
 import { cameraBank } from './cameraLean';
 import { ASIDE_AIM, CHASE_DIST, ChaseRig, GROUND_IN, GROUND_OUT, asideEye, chaseBoom, groundAim, gateCamera, type GateViewSpec } from './chaseCam';
 import * as THREE from 'three';
-import { Sky } from 'three/addons/objects/Sky.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { SunLight, rendererName, shadowQuality } from '../../render/sunlight';
-import { N_RING, SKYLINE_N, Water, type SeaSample } from '../../render/water';
+import { N_RING, SKYLINE_N, Water, toDisplay, type SeaSample } from '../../render/water';
 import { drawnStream, waterSkyline } from './waterSkyline';
 import { SKIRT_LIGHT, bindSkirtSea } from '../../render/afloat/skirt';
 import { PlanarReflection } from '../../render/reflection';
 import { PostPipeline } from '../../render/post';
 import { SUN_THROUGH, VIEWPORT } from '../../render/materialFx';
 import { loadGraphics, pixelRatioFor, saveGraphics, softwareRenderer, type GraphicsSettings } from '../../render/graphics';
-import { CloudDome, Rain } from '../../render/weather';
+import { Rain } from '../../render/weather';
 import type { DartScene, DartUpdate } from '../../render/dart';
 import { daylight } from '../../sim/env/sun';
-import { FOG, FOG_DENSITY, FOG_DENSITY_DART, FOG_OVERCAST, NIGHT, SKY_GAIN, readHorizon, sunVector, type SceneWeather } from '../../render/scene';
+import { FOG, FOG_DENSITY, FOG_DENSITY_DART, sunVector, type SceneWeather } from '../../render/scene';
 import { setFlagMotionReduced, type WindAt } from '../../render/flagMotion';
 import type { Room } from '../game/world';
 import { dismiss, likeScreen, stand, WARM_EACH_MS, warmKey, type Drawn } from './warm';
-import { displayMapGlsl, installFinish, toneMappingFor } from './finish';
+import { installFinish, toneMappingFor } from './finish';
+import { hazeDisplay, mistDensity, setAir } from './air';
+import { ENV_SHARE, skyAt, skyIrradiance, skyLight, type Rgb } from './skylight';
+import { SkyDome } from './skyDome';
+import { placeLamps, setLamps } from './lamplight';
 
 // The tone curve, the period colour and the wet line live in three.js's shader chunks: patched before anything compiles.
 installFinish();
@@ -44,38 +47,11 @@ const PERCH_TURN_S = 0.9;
 /** handoff: (wayin) In a room, how far the chase camera keeps from the gull when the walls press it in (m). */
 const ROOM_STAND_OFF = 1.1;
 const SUN_COLOUR = new THREE.Color();
-const SKY_CLEAR = new THREE.Color(0.82, 0.89, 1.0);
-const SKY_GREY = new THREE.Color(0.93, 0.94, 0.96);
-const SKY_TWILIGHT = new THREE.Color(0.56, 0.68, 1.0);
-const BOUNCE = new THREE.Color(0.46, 0.4, 0.3);
-const BOUNCE_DIM = new THREE.Color(0.24, 0.25, 0.26);
-/** The light a full day gives the eye (sun × 0.55 + sky): the exposure opens up as it falls (light, F-11). */
-const DAY_KEY = 3.9 * 0.55 + 0.4;
-/**
- * Twilight (review S-7). The daylight sky model has no light at all once the sun is two degrees under the horizon: a
- * black sky over a town still lit, where a June evening holds a deep blue for an hour, paler to the horizon, with
- * the afterglow low on the sun's bearing. These are that sky's colours (linear, before the exposure), added to the
- * model's as the sun goes down and faded to a dark navy by the end of nautical twilight.
- */
-const TWI_ZENITH = new THREE.Color(0.012, 0.026, 0.07);
-const TWI_FAR = new THREE.Color(0.05, 0.075, 0.14);
-const TWI_PALE = new THREE.Color(0.16, 0.19, 0.18);
-const TWI_GLOW = new THREE.Color(0.95, 0.34, 0.08);
-/** Opposite the sun, a hand above the horizon: the rose band over the earth's own shadow. */
-const TWI_ROSE = new THREE.Color(0.045, 0.02, 0.028);
-const TWI_GREY = new THREE.Color(0.045, 0.05, 0.06);
-const TWILIGHT_GLSL = `
-  if (uTwi > 0.001) {
-    float upT = clamp(direction.y, 0.0, 1.0);
-    float toT = 0.5 + 0.5 * dot(normalize(direction.xz + vec2(1e-5)), normalize(vSunDirection.xz + vec2(1e-5)));
-    float glowT = toT * toT * toT;
-    vec3 skyT = mix(uTwiZen, mix(uTwiFar, uTwiPale, glowT), exp(-upT * 3.5));
-    skyT = mix(skyT, uTwiGlow, glowT * exp(-upT * 11.0));
-    float roseT = (upT - 0.15) / 0.07;
-    skyT += uTwiRose * (1.0 - toT) * (1.0 - toT) * exp(-roseT * roseT);
-    gl_FragColor.rgb += uTwi * skyT;
-  }`;
-
+const lumOf = (c: Rgb) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+/** The town's light at noon as it is exposed (sun × 0.4 + sky): what the water's display colours are whole at. */
+const WATER_NOON = 0.4 * 3.9 + 0.75;
+/** The moon's light on the town (skylight.ts's units: about the sky's own at nine degrees under). */
+const MOON = { light: 0.2, colour: new THREE.Color(0.72, 0.85, 1.12) } as const;
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -93,9 +69,6 @@ export type GullWeather = SceneWeather & { evening?: number };
 export const GULL_FLOOR_Y = -0.3;
 /** A photograph's width in the drawing buffer's pixels (takePrint); its height is two thirds of it. */
 export const PRINT_W = 480;
-/** The haze of a summer evening, towards the sun's side. */
-const HAZE_EVENING = new THREE.Color(0.98, 0.72, 0.5);
-
 /**
  * A print on its way back from the graphics card (GullScene.takePrint). The drawing is copied into a buffer of its own
  * and fenced, so nothing waits for it: `poll()` gives the pixels (bottom row first) once the card has finished, and
@@ -199,35 +172,28 @@ export class GullScene {
   graphics: GraphicsSettings;
   private readonly sun: SunLight;
   private readonly hemi: THREE.HemisphereLight;
-  private readonly skyMesh: Sky;
+  /** (agent cinema) The sky and its clouds: one mesh, one program (skyDome.ts), and the light they are drawn by. */
+  private readonly sky = new SkyDome();
+  private skyLum = 0;
+  /** The sky's light when its picture was last taken. */
+  private envLum = 0;
   private readonly pmrem: THREE.PMREMGenerator;
   private envMap?: THREE.Texture;
   private readonly sunDir = sunVector((38 * Math.PI) / 180, (200 * Math.PI) / 180);
-  private readonly clouds = new CloudDome();
   private readonly rain = new Rain();
   private readonly reflection = new PlanarReflection();
   private post?: PostPipeline;
   private readonly bufferSize = new THREE.Vector2();
   private baseFogDensity = FOG_DENSITY;
   private weather?: GullWeather;
-  /** How much of a summer evening's low gold the light has (GullWeather.evening), for the haze. */
-  private evening = 0;
   private envFor = { el: NaN, cloud: NaN };
-  private horizon: Float32Array | null = null;
-  private horizonGen = 0;
-  private fogMix = { overcast: 0, night: 0 };
   private sunIntensity = 2.2;
   private waterLevel = 0;
-  /** The sky's brightness as drawn now (scene.ts SKY_GAIN, lowered at dusk as the exposure opens), and as baked in the light map. */
-  private skyGain = SKY_GAIN;
-  private envGain = SKY_GAIN;
-  /** How far the sky away from a low sun is lifted at dusk (0 by day and by night), as drawn now and as in the light map. */
-  private duskLift = 0;
-  private envLift = 0;
-  /** How much of the twilight sky is drawn (0 by day … 1 from sunset through civil twilight … a little all night), now and in the light map. */
-  private twi = 0;
-  private envTwi = 0;
+  private readonly lens = document.createElement('div');
+  /** Where the moon stands: a file's own (its path on the water), or south-east and low. */
+  private readonly moonDir = sunVector((24 * Math.PI) / 180, (140 * Math.PI) / 180);
   private envScale = 1;
+  private lampsUp = 0;
   /** The period colour (settings.ts): the grade in the tone mapping, or the curve alone. */
   private periodColour = true;
   /**
@@ -300,6 +266,12 @@ export class GullScene {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     container.appendChild(this.renderer.domElement);
+    // (agent cinema) The lens: corners a little darker than the middle, laid over the canvas by the page itself, so it costs
+    // no shader on any preset. Under every word on the screen, and still.
+    this.lens.className = 'gb-lens';
+    this.lens.setAttribute('aria-hidden', 'true');
+    this.lens.style.cssText = 'position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 75% 75% at 50% 47%, rgba(6,10,16,0) 58%, rgba(6,10,16,0.1) 80%, rgba(6,10,16,0.3) 100%)';
+    container.appendChild(this.lens);
     this.renderer.domElement.addEventListener('webglcontextlost', this.onContextLost);
     this.renderer.domElement.addEventListener('webglcontextrestored', this.onContextRestored);
 
@@ -313,36 +285,11 @@ export class GullScene {
     this.controls.minDistance = 1.5;
     this.controls.maxDistance = 120;
 
-    const sky = new Sky();
-    sky.scale.setScalar(20000);
-    const u = sky.material.uniforms;
-    u['turbidity']!.value = 4;
-    u['rayleigh']!.value = 1.2;
-    u['mieCoefficient']!.value = 0.004;
-    u['mieDirectionalG']!.value = 0.8;
-    u['sunPosition']!.value.copy(this.sunDir);
-    u['uSkyGain'] = { value: SKY_GAIN };
-    // The sky away from a low sun, lifted at dusk (applyWeather): 0 by day and by night.
-    u['uDuskLift'] = { value: 0 };
-    // The sky once the sun has gone (applyWeather): how much of it, and its colours overhead, at the horizon away from
-    // the sun, above the afterglow and in it.
-    u['uTwi'] = { value: 0 };
-    u['uTwiZen'] = { value: TWI_ZENITH.clone() };
-    u['uTwiFar'] = { value: TWI_FAR.clone() };
-    u['uTwiPale'] = { value: TWI_PALE.clone() };
-    u['uTwiGlow'] = { value: TWI_GLOW.clone() };
-    u['uTwiRose'] = { value: TWI_ROSE.clone() };
-    sky.material.onBeforeCompile = (shader) => {
-      for (const k of ['uSkyGain', 'uDuskLift', 'uTwi', 'uTwiZen', 'uTwiFar', 'uTwiPale', 'uTwiGlow', 'uTwiRose']) shader.uniforms[k] = u[k]!;
-      shader.fragmentShader = shader.fragmentShader
-        .replace('void main() {', 'uniform float uSkyGain;\nuniform float uDuskLift;\nuniform float uTwi;\nuniform vec3 uTwiZen;\nuniform vec3 uTwiFar;\nuniform vec3 uTwiPale;\nuniform vec3 uTwiGlow;\nuniform vec3 uTwiRose;\nvoid main() {')
-        .replace('#include <tonemapping_fragment>', `gl_FragColor.rgb *= uSkyGain * (1.0 + uDuskLift * (0.5 - 0.5 * cosTheta));\n${TWILIGHT_GLSL}\n#include <tonemapping_fragment>`);
-    };
-    this.scene.add(sky);
-    this.skyMesh = sky;
+    this.scene.add(this.sky.mesh);
+    this.sky.set(skyLight(38, 0.3), 0.3, 0, this.sunDir); // (until the weather is set)
     this.pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.fog = new THREE.FogExp2(FOG.clone(), FOG_DENSITY);
-    this.scene.add(this.clouds.mesh, this.rain.lines);
+    this.scene.add(this.rain.lines);
     this.hemi = new THREE.HemisphereLight(0xcfe3f5, 0x31505a, 0.6);
     this.scene.add(this.hemi);
     this.sun = new SunLight(this.scene, this.camera, shadowQuality(this.renderer, this.graphics.scenery), this.graphics.shadows === 'fine' ? 4096 : 2048);
@@ -379,7 +326,6 @@ export class GullScene {
     this.lost = false;
     // The sky's environment map and the horizon colours lived on the lost context: make them again.
     this.envFor = { el: NaN, cloud: NaN };
-    this.horizon = null;
     this.applyWeather();
     if (!this.weather) this.rebuildEnvironment();
     this.onContextChange?.(false);
@@ -406,6 +352,7 @@ export class GullScene {
     if (this.dart) this.scene.remove(this.dart.fixed, this.dart.floating, this.dart.labels);
     this.dart = dart;
     if (dart) this.scene.add(dart.fixed, dart.floating);
+    if (dart) placeLamps('town', dart.lampsLit());
     this.water.setMask(dart?.waterMask);
     this.water.setBed(dart?.bed);
     this.baseFogDensity = dart ? FOG_DENSITY_DART : FOG_DENSITY;
@@ -451,7 +398,6 @@ export class GullScene {
     this.periodColour = on;
     this.renderer.toneMapping = toneMappingFor(on);
     this.water.setGrade(on);
-    this.horizon = null;
     this.envFor = { el: NaN, cloud: NaN };
     this.applyWeather();
     if (!this.weather) this.rebuildEnvironment();
@@ -459,28 +405,18 @@ export class GullScene {
 
   private rebuildEnvironment(): void {
     const skyScene = new THREE.Scene();
-    skyScene.add(this.skyMesh.clone());
-    const disc = this.skyMesh.material.uniforms['showSunDisc'];
-    const shown = disc?.value;
-    if (disc) disc.value = 0;
+    const mesh = this.sky.mesh.clone();
+    mesh.position.set(0, 0, 0);
+    skyScene.add(mesh);
+    this.sky.disc = false;
     const old = this.envMap;
     this.envMap = this.pmrem.fromScene(skyScene, 0.02).texture;
-    this.envGain = this.skyGain;
-    this.envLift = this.duskLift;
-    this.envTwi = this.twi;
-    this.scene.environmentIntensity = this.envScale / this.envGain;
-    if (disc) disc.value = shown;
+    this.sky.disc = true;
+    this.envLum = this.skyLum;
+    this.scene.environmentIntensity = this.envScale;
     this.scene.environment = this.envMap;
     this.water.setEnv(this.envMap);
     old?.dispose();
-    const gen = ++this.horizonGen;
-    readHorizon(this.renderer, this.envMap, displayMapGlsl(this.periodColour))
-      ?.then((h) => {
-        if (gen !== this.horizonGen) return;
-        this.horizon = h;
-        if (this.graphics.atmosphere) this.updateFogColour();
-      })
-      .catch(() => undefined);
   }
 
   /** Sky, light, haze and rain for the weather and the time of day (SailSim's, relit by agent light: see finish.ts). */
@@ -498,59 +434,26 @@ export class GullScene {
     const day = daylight(elev);
     // A summer evening (File 4): the gold goes with the sun, as it sets.
     const ev = Math.min(1, Math.max(0, w.evening ?? 0)) * smooth(-4, 2, elev);
-    this.evening = ev;
     sunVector(elev * DEG, w.sunAzimuthDeg * DEG, this.sunDir);
-    const u = this.skyMesh.material.uniforms;
-    u['sunPosition']!.value.copy(this.sunDir);
-    // A summer evening's haze: more of it, so the low sun gilds the sky round it.
-    u['turbidity']!.value = 2.2 + 6 * Math.min(1, 6000 / Math.max(visibilityM, 500)) + 4 * cloud + 3.5 * ev;
-    u['rayleigh']!.value = 1.7 - 0.9 * cloud;
-    const sunVis = day * (1 - 0.75 * cloud - 0.2 * lowCloud) * Math.min(1, Math.max(0, elev / 4));
-    const warm = Math.max(Math.min(1, Math.max(0, (12 - elev) / 12)), 0.85 * ev);
-    // Light (agent light): a stronger sun against a little less sky by day, so sun and shade separate (it was 3.5).
-    this.sunIntensity = 3.9 * Math.max(0, sunVis);
-    // Light (agent light): a golden sun low in the sky, a little warmer than before all day.
-    // An evening's sun is deeper gold still (a little: the town must stay readable, reports/agents/light.md).
-    this.sun.set(this.sunDir, this.sunIntensity, SUN_COLOUR.setRGB(1, 0.94 - 0.27 * warm - 0.07 * ev, 0.84 - 0.48 * warm - 0.12 * ev));
-    // The sky's light: blue from a clear sky (shade is blue in a colour photograph), grey from cloud, the deep blue of
-    // the twilight half of the sky when the sun is low; from below, the sunlit ground's warm bounce, dimmer with no sun.
-    const clear = 1 - Math.min(1, cloud);
-    const low = 1 - smooth(2, 20, elev);
-    this.hemi.color.copy(SKY_CLEAR).lerp(SKY_GREY, Math.min(1, cloud * 1.2)).lerp(SKY_TWILIGHT, low * clear * 0.8);
-    this.hemi.groundColor.copy(BOUNCE_DIM).lerp(BOUNCE, Math.min(1, sunVis));
-    // A twilight fill: with the sun low the whole bright sky lights the shaded side of the town (every roof in shade at
-    // dusk faces it), and this is what lets the player read roofs and streets once the sun has gone behind the hill.
-    // (It lasts as the sky does: through civil twilight and thinning to nothing by the end of nautical, S-7.)
-    const twilight = low * smooth(-13, 0, elev);
-    this.hemi.intensity = (0.04 + 0.36 * day) * (1 + 0.6 * cloud) + 0.32 * twilight;
-    // The eye adapts (a photographer opens up): as the light falls the exposure rises, by less than the light, so dusk
-    // is still darker than day but the town can be read (backlog F-11). The sky is held back by about as much, so it
-    // does not wash out above a town that has been brightened.
-    const key = this.sunIntensity * 0.55 + this.hemi.intensity - 0.32 * twilight;
-    const adapt = Math.min(2.1, Math.max(1, Math.pow(DAY_KEY / Math.max(key, 0.05), 0.55)));
-    this.renderer.toneMappingExposure = 0.9 * adapt;
-    this.water.setExposure(this.renderer.toneMappingExposure); // the water tones its own sky and mirror (src/render/water.ts)
-    this.skyGain = SKY_GAIN * Math.pow(adapt, -0.75);
-    u['uSkyGain']!.value = this.skyGain;
-    // With the sun on the horizon the half of the sky away from it is the sky model's darkest, and held back as above it
-    // was near black over fronts still in the last sun: a town lit as by day under a night sky (review 1210, S-7, File
-    // 6's first sight; File 4's too). At dusk that half is lifted to the deep blue it is, most opposite the sun and not
-    // at all towards it; by day and once the sun is well down it is as it was.
-    this.duskLift = 0.75 * smooth(-7, -2, elev) * (1 - smooth(5, 11, elev)) * (1 - 0.6 * Math.min(1, cloud));
-    u['uDuskLift']!.value = this.duskLift;
-    // The twilight sky (TWILIGHT_GLSL): in as the sun comes down its last four degrees, whole through civil twilight,
-    // a tenth of itself by the end of nautical (a navy night, not a black one); greyer and dimmer under cloud.
-    this.twi = (1 - smooth(-1.5, 4, elev)) * (0.1 + 0.9 * smooth(-13, -3, elev)) * (1 - 0.35 * Math.min(1, cloud));
-    u['uTwi']!.value = this.twi;
-    const grey = 0.85 * Math.min(1, cloud);
-    (u['uTwiZen']!.value as THREE.Color).copy(TWI_ZENITH).lerp(TWI_GREY, grey);
-    (u['uTwiFar']!.value as THREE.Color).copy(TWI_FAR).lerp(TWI_GREY, grey);
-    (u['uTwiPale']!.value as THREE.Color).copy(TWI_PALE).lerp(TWI_GREY, grey);
-    (u['uTwiGlow']!.value as THREE.Color).copy(TWI_GLOW).lerp(TWI_GREY, grey);
-    // (The rose band rises and is gone by the end of civil twilight.)
-    (u['uTwiRose']!.value as THREE.Color).copy(TWI_ROSE).multiplyScalar((1 - grey) * smooth(-6, -2.5, elev));
-    this.envScale = (0.02 + 0.18 * day) * (1 - 0.3 * cloud) + 0.12 * cloud * day;
-    this.scene.environmentIntensity = this.envScale / this.envGain;
+    // (agent cinema) One table gives the sun, the sky, the ground's bounce, the clouds and the exposure (skylight.ts).
+    const L = skyLight(elev, cloud, lowCloud, visibilityM, ev);
+    this.sunIntensity = L.sun;
+    SUN_COLOUR.setRGB(...L.sunCol);
+    // With the sun well under, its lamp is the moon's: a thin cold light that casts no shadow and gives the roofs an edge.
+    const moon = L.sun > 0 ? 0 : MOON.light * (1 - smooth(-9, -3, elev)) * (1 - L.lid);
+    if (moon > 0) this.sun.set(this.moonDir, moon, MOON.colour);
+    else this.sun.set(this.sunDir, L.sun, SUN_COLOUR);
+    // The sky lights the town in two shares: through its own picture (the environment: what glass and water mirror) and
+    // through the hemisphere light, which carries shade's colour (finish.ts, SHADE). From below, the ground's bounce.
+    const k = 1 - ENV_SHARE;
+    this.hemi.intensity = 1;
+    this.hemi.color.setRGB(L.skyE[0] * k, L.skyE[1] * k, L.skyE[2] * k);
+    this.hemi.groundColor.setRGB(L.groundE[0] * k, L.groundE[1] * k, L.groundE[2] * k);
+    // The eye adapts (a photographer opens up): as the light falls the exposure rises, by less than the light, so dusk is
+    // still darker than day but the town can be read (backlog F-11). The sky is in the same light and needs no holding back.
+    this.renderer.toneMappingExposure = L.exposure;
+    this.water.setExposure(L.exposure); // the water tones its own sky and mirror (src/render/water.ts)
+    this.sky.set(L, cloud, Math.min(1, Math.max(0, (6000 - visibilityM) / 5000)), this.sunDir);
     // Lit windows, ships' lights and lamps: on with the dusk (the square of the daylight) or the operation's dark.
     // A summer evening lights its windows before the sun is down.
     const lampDay = Math.min(day * day, 0.55 - 0.42 * Math.min(1, Math.max(0, this.lampLight, 0.45 * ev)));
@@ -559,52 +462,36 @@ export class GullScene {
     // Gull Britannia (agent water): the shore's lit windows in the water come on as the town's do (dart.ts setDaylight).
     const nx = Math.min(1, Math.max(0, (0.55 - lampDay) / 0.4));
     this.water.setNight(nx * nx * (3 - 2 * nx));
-    const density = Math.max(this.baseFogDensity, 1.978 / Math.max(visibilityM, 50));
-    fog.density = density;
-    this.fogMix = { overcast: Math.min(1, cloud * 0.9 + (visibilityM < 3000 ? 0.3 : 0)), night: 1 - (0.03 + 0.97 * day) };
+    // What the town's lamps light, by how far the sky's own light has gone: at sunset they show and light nothing yet.
+    this.lampsUp = nx * nx * (3 - 2 * nx) * (1 - smooth(-3, 3.5, elev) * 0.85);
+    fog.density = mistDensity(visibilityM);
+    setAir(L, this.sunDir, visibilityM, this.graphics.atmosphere, (c) => toDisplay(c, L.exposure));
     this.updateFogColour();
-    // The water's colours are set for the display (not tone mapped): its light follows the adapted eye too.
-    // After sunset the river keeps the twilight as the town does (it had a twentieth of its daylight where the fronts
-    // above it had most of theirs: a lit town over a black hole, S-7).
-    const waterDay = Math.min(1, Math.max(day * Math.sqrt(adapt), 0.55 * Math.pow(twilight, 0.75)));
-    this.water.setSky({ sunDir: this.sunDir, fogColor: fog.color, fogDensity: density, cloud, day: waterDay, glint: Math.max(0, sunVis), sunColor: SUN_COLOUR });
-    this.clouds.set(cloud, lowCloud, day, this.sunDir, fog.color, Math.min(1, Math.max(0, (6000 - visibilityM) / 5000)), SUN_COLOUR, warm);
+    // The water's colours are set for the display (not tone mapped): its light is the town's, as it is shown (S-7).
+    const waterDay = Math.min(1, Math.sqrt(((0.4 * L.sun + lumOf(L.skyE)) * L.exposure) / WATER_NOON));
+    const shown = (c: Rgb) => new THREE.Color(...toDisplay(c, L.exposure));
+    this.water.setSky({ sunDir: this.sunDir, fogColor: fog.color, fogDensity: fog.density, cloud: L.lid, day: waterDay, glint: 0.75 * Math.min(1, L.sun / 2.5), sunColor: SUN_COLOUR, zenith: shown(skyAt(L, 0.6, 0.5)), horizon: shown(skyAt(L, 0.04, 0.5)) });
     this.rain.setRate(rainMmH);
-    if (!(Math.abs(elev - this.envFor.el) < 3) || !(Math.abs(cloud - this.envFor.cloud) < 0.15) || Math.abs(this.skyGain / this.envGain - 1) > 0.08 || Math.abs(this.duskLift - this.envLift) > 0.1 || Math.abs(this.twi - this.envTwi) > 0.08) {
+    this.skyLum = lumOf(skyIrradiance(L));
+    this.envScale = L.env * (this.envLum > 0 ? this.skyLum / this.envLum : 1);
+    this.scene.environmentIntensity = this.envScale;
+    if (!(Math.abs(elev - this.envFor.el) < 3) || !(Math.abs(cloud - this.envFor.cloud) < 0.15) || !(Math.abs(this.skyLum / this.envLum - 1) < 0.1)) {
+      this.envScale = L.env;
       this.rebuildEnvironment();
       this.envFor = { el: elev, cloud };
     }
   }
 
+  /** The haze the camera looks into, as the display shows it: what is mixed by one colour (foam, the mirror's edge, the far shore in the water). */
   private updateFogColour(): void {
     const fog = this.scene.fog as THREE.FogExp2;
-    const h = this.graphics.atmosphere ? this.horizon : null;
-    if (h) {
-      const d = new THREE.Vector3();
-      this.camera.getWorldDirection(d);
-      const az = Math.atan2(d.x, -d.z);
-      let r = 0;
-      let g = 0;
-      let b = 0;
-      let wsum = 0;
-      for (let k = -2; k <= 2; k++) {
-        const a = az + (k * 15 * Math.PI) / 180;
-        const f = ((((a / (2 * Math.PI)) % 1) + 1) % 1) * 16;
-        const i0 = Math.floor(f) % 16;
-        const i1 = (i0 + 1) % 16;
-        const t = f - Math.floor(f);
-        const w = 1 - Math.abs(k) * 0.2;
-        r += w * (h[i0 * 3]! * (1 - t) + h[i1 * 3]! * t);
-        g += w * (h[i0 * 3 + 1]! * (1 - t) + h[i1 * 3 + 1]! * t);
-        b += w * (h[i0 * 3 + 2]! * (1 - t) + h[i1 * 3 + 2]! * t);
-        wsum += w;
-      }
-      fog.color.setRGB(r / wsum, g / wsum, b / wsum, THREE.SRGBColorSpace);
-    } else fog.color.copy(FOG);
-    fog.color.lerp(HAZE_EVENING, 0.3 * this.evening).lerp(FOG_OVERCAST, this.fogMix.overcast).lerp(NIGHT, this.fogMix.night);
+    const d = this.camera.getWorldDirection(this.fogDir);
+    const l = Math.hypot(d.x, d.z) || 1;
+    const s = Math.hypot(this.sunDir.x, this.sunDir.z) || 1;
+    fog.color.setRGB(...hazeDisplay(0.5 + (0.5 * (d.x * this.sunDir.x + d.z * this.sunDir.z)) / (l * s)));
     this.water.setFogColour(fog.color);
-    this.clouds.setFogColour(fog.color);
   }
+  private readonly fogDir = new THREE.Vector3();
 
   /**
    * handoff: qa (F-10). The water level `toScene` measures from, set before anything is placed for a frame. `render`
@@ -682,7 +569,8 @@ export class GullScene {
     const seaE = free ? this.camera.position.x : g.e;
     if (env.sea) this.water.updateField(env.sea, this.camera.position.x, this.camera.position.z, env.time, env.sea(seaN, seaE), env.current ?? { n: 0, e: 0 });
     if (g && this.mode !== 'free') this.updateCamera(g, env);
-    if (this.graphics.atmosphere && this.horizon) this.updateFogColour();
+    this.updateFogColour();
+    setLamps(this.lampsUp, this.waterLevel);
     SUN_THROUGH.uSunDirView.value.copy(this.sunDir).transformDirection(this.camera.matrixWorldInverse);
     SUN_THROUGH.uSunLight.value.copy(SUN_COLOUR).multiplyScalar(this.sunIntensity);
     this.sun.update(focus);
@@ -690,7 +578,7 @@ export class GullScene {
     const to = env.windFromDir + Math.PI;
     const wx = Math.sin(to) * env.windSpeed;
     const wz = -Math.cos(to) * env.windSpeed;
-    this.clouds.update(this.camera, env.frameDt, wx, wz);
+    this.sky.update(this.camera, env.frameDt, wx, wz);
     this.rain.update(this.camera, env.frameDt, wx, wz);
     if (this.dart && env.dart) {
       this.lastDart = { ...env.dart, windAt: env.dart.windAt ?? env.windAt, camera: this.camera, time: env.time };
@@ -969,6 +857,7 @@ export class GullScene {
     path.visible = false;
     path.parent!.getWorldPosition(this.moonAt).sub(this.camera.position);
     this.water.setMoon(this.moonAt, Math.min(1, lit));
+    this.moonDir.copy(this.moonAt).normalize();
   }
 
   private roomId = '';
@@ -1414,6 +1303,7 @@ export class GullScene {
     this.controls.dispose();
     this.reflection.dispose();
     this.post?.dispose();
+    this.lens.remove();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

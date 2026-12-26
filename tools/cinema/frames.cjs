@@ -44,7 +44,7 @@ const PRESETS = {
     window.__budget.hold();
     g.view.renderer.domElement.classList.add('held');
   });
-  await page.addStyleTag({ content: 'body, body * { visibility: hidden !important } body canvas.held { visibility: visible !important }' });
+  await page.addStyleTag({ content: 'body, body * { visibility: hidden !important } body canvas.held, body .gb-lens { visibility: visible !important }' });
   if (process.env.SWAP) await page.evaluate(fs.readFileSync(process.env.SWAP, 'utf8'));
   const costFile = path.join(out, 'costs.json');
   const costs = fs.existsSync(costFile) ? JSON.parse(fs.readFileSync(costFile, 'utf8')) : {};

@@ -82,6 +82,50 @@ export function withShine(cascades: string, lines: string): string {
 const { CSMShader } = csmShader as unknown as { CSMShader: { lights_fragment_begin: string } };
 CSMShader.lights_fragment_begin = withShine(CSMShader.lights_fragment_begin, shineLines(THREE.ShaderChunk.lights_fragment_begin));
 
+/**
+ * Gull Britannia (cinema): the three maps' places. The addon's own ("practical") split gave the nearest map the first 185 m,
+ * which is 21 cm to a texel on Balanced, and every map a bias of 0.8 m along the sunlight: a man's shadow began a stride
+ * away from his shoes, and a phone box floated beside its own. The nearest map now serves the first 45 m (5 cm a texel;
+ * 2.5 on Ultra), and each map's bias is of its own texel's size.
+ */
+export const CASCADE_ENDS_M = [45, 250, MAX_FAR] as const;
+/** The bias along the sunlight (m), and the push along the surface's own normal in texels and at most (m), for each map. */
+export const CASCADE_BIAS = [
+  { light: 0.03, texels: 1.6, most: 0.12 },
+  { light: 0.15, texels: 1.3, most: 0.35 },
+  { light: 0.8, texels: 0.7, most: 0.8 },
+] as const;
+const LIGHT_NEAR = 1;
+const LIGHT_FAR = 4000;
+/** What casts from more than this (m, along the sunlight) throws a soft edge, and how wide in the nearest map's texels. */
+const SOFT_FROM_M = 2.5;
+const SOFT_TEXELS = 3.2;
+
+/**
+ * Gull Britannia (cinema): a shadow is sharp where the thing stands and soft where it comes from a height. Where a map's
+ * radius is over 1.5 (the cascades' nearest alone) two shadows are read: that of whatever stands more than SOFT_FROM_M off
+ * towards the sun, wide; and that of what is nearer than that, tight. Nine readings for five, in the first 45 m only.
+ */
+export function softHeads(chunk: string): string {
+  const from = 'shadow = (';
+  const at = chunk.indexOf(from);
+  const end = chunk.indexOf(') * 0.2;', at);
+  if (at < 0 || end < 0) throw new Error('sunlight.ts: three.js shadowmap_pars_fragment chunk changed');
+  const own = chunk.slice(at, end + 8);
+  const tap = (i: number, n: number, r: string, z: string) => `texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( ${i}, ${n}, phi ) * ${r}, ${z} ) )`;
+  return chunk.replace(own, () => `if ( shadowRadius > 1.5 ) {
+					float farZ = shadowCoord.z + shadowBias * ${(SOFT_FROM_M / CASCADE_BIAS[0].light).toFixed(2)};
+					float tight = texelSize.x;
+					float farLit = ( ${[0, 1, 2, 3, 4].map((i) => tap(i, 5, 'radius', 'farZ')).join(' + ')} ) * 0.2;
+					float nearDark = max( ( ${[0, 1].map((i) => `${tap(i, 2, 'tight', 'farZ')} - ${tap(i, 2, 'tight', 'shadowCoord.z')}`).join(' + ')} ) * 0.5, 0.0 );
+					shadow = max( farLit - nearDark, 0.0 );
+				} else ${own}`);
+}
+{
+  const C = THREE.ShaderChunk as unknown as Record<string, string>;
+  C.shadowmap_pars_fragment = softHeads(C.shadowmap_pars_fragment!);
+}
+
 type Hook = THREE.Material['onBeforeCompile'];
 
 export class SunLight {
@@ -115,12 +159,23 @@ export class SunLight {
   ) {
     this.quality = quality;
     if (quality === 'high') {
-      this.csm = new CSM({ camera, parent: scene, cascades: 3, maxFar: MAX_FAR, mode: 'practical', shadowMapSize: mapSize, lightIntensity: 3, lightNear: 1, lightFar: 4000, lightMargin: 400 });
+      // Gull Britannia (cinema): where each map ends is the game's own (CASCADE_ENDS_M), and so is each one's bias (biasMaps).
+      this.csm = new CSM({
+        camera,
+        parent: scene,
+        cascades: CASCADE_ENDS_M.length,
+        maxFar: MAX_FAR,
+        mode: 'custom',
+        customSplitsCallback: (_n: number, _near: number, far: number, target: number[]) => target.push(...CASCADE_ENDS_M.map((x) => Math.min(1, x / far))),
+        shadowMapSize: mapSize,
+        lightIntensity: 3,
+        lightNear: LIGHT_NEAR,
+        lightFar: LIGHT_FAR,
+        lightMargin: 400,
+      });
       this.csm.fade = true;
-      for (const l of this.csm.lights) {
-        l.shadow.bias = -0.0002;
-        l.shadow.normalBias = 0.04;
-      }
+      this.csm.updateFrustums(); // (made without the fade's margin)
+      this.biasMaps();
     } else {
       const sun = new THREE.DirectionalLight(0xfff3e0, 2.2);
       sun.castShadow = true;
@@ -136,6 +191,18 @@ export class SunLight {
       scene.add(sun, sun.target);
       this.single = sun;
     }
+  }
+
+  /** Gull Britannia (cinema): each map's bias from the size of its texel, which goes with the view's shape. */
+  private biasMaps(): void {
+    this.csm!.lights.forEach((l, i) => {
+      const b = CASCADE_BIAS[i]!;
+      const sc = l.shadow.camera;
+      const texel = (sc.right - sc.left) / l.shadow.mapSize.width;
+      l.shadow.bias = -b.light / (LIGHT_FAR - LIGHT_NEAR);
+      l.shadow.normalBias = Math.min(b.most, b.texels * texel);
+      l.shadow.radius = i === 0 ? SOFT_TEXELS : 1;
+    });
   }
 
   private get lights(): THREE.DirectionalLight[] {
@@ -247,7 +314,9 @@ export class SunLight {
 
   /** The camera's projection changed (resize): re-split the cascades. */
   resize(): void {
-    this.csm?.updateFrustums();
+    if (!this.csm) return;
+    this.csm.updateFrustums();
+    this.biasMaps();
   }
 
   /** Set up every lit material in the scene for the cascades (once each). */

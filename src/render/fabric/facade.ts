@@ -324,6 +324,16 @@ const GOODS_GLSL = `
         }`;
 const B = BAY.toFixed(2);
 
+/**
+ * Gull Britannia: (cinema) a wall's foot sees less of the sky than its eaves do: the houses across the way, the pavement and
+ * whatever stands on it take their share. So the sky's light on a wall falls off towards the street, most in the last
+ * hand's breadth, where wall and paving meet. The sun's light is not touched. Every preset; three smooth steps a pixel.
+ */
+export const FOOT_SHADE = { street: 0.66, joint: 0.72 } as const;
+const FOOT_SHADE_GLSL = /* glsl */ `
+if (vWall.z > 0.0) reflectedLight.indirectDiffuse *= mix(${FOOT_SHADE.street.toFixed(2)}, 1.0, smoothstep(-0.5, 7.0, vWall.y)) * mix(${FOOT_SHADE.joint.toFixed(2)}, 1.0, smoothstep(-0.05, 0.45, vWall.y));
+`;
+
 /** The buildings' material (one for all; `uNight` 0 by day … 1 at night lights some windows). */
 export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?: { value: THREE.Vector4 } }, low = false): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, envMapIntensity: 0.35 });
@@ -1329,7 +1339,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
       // Gull Britannia: (houses) glass is smooth where there is a sky to mirror, and the sun is kept out of the reveals.
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n#ifndef FAB_LOW\n\troughnessFactor = mix(roughnessFactor, 0.13, facGloss);\n#endif')
       .replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>\n${SUN_GLSL}`)
-      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n#ifndef FAB_LOW\n${MIRROR_GLSL}\n#endif`);
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FOOT_SHADE_GLSL}\n#ifndef FAB_LOW\n${MIRROR_GLSL}\n#endif`);
   };
   return mat;
 }

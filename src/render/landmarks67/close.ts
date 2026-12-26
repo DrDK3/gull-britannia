@@ -111,7 +111,7 @@ export class CloseLevel {
     const mesh = new THREE.Mesh(g, this.material);
     mesh.name = 'fronts-near';
     mesh.receiveShadow = true;
-    if (!this.low) castOnlyInto(mesh, 0b001);
+    if (!this.low) castOnlyInto(mesh, 0b011); // handoff: (cinema) the nearest map now ends at 45 m (sunlight.ts)
     this.group.add(mesh);
     s.tris = undefined;
     return (s.mesh = mesh);

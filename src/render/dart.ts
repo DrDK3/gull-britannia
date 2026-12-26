@@ -102,6 +102,7 @@ import type { NearWall } from './fabric/nearPlan'; // Gull Britannia: (houses2)
 import { ROW_UP_M, TOWNSTAL_E, levelRow } from './fabric/levelRows'; // Gull Britannia: (level12)
 import { NearThings } from './fabric/nearThings';
 import { CloseLevel } from './landmarks67/close'; // Gull Britannia: (fronts)
+import { LAMP_GLASS } from './landmarks67/kingswearYard'; // Gull Britannia: (cinema)
 import { KIT_NIGHT } from './landmarks67/surfaces'; // Gull Britannia: (fronts)
 import { nearWorld } from './fabric/nearWorld';
 import { bedBehindQuays, drawnGround, snapToWalls } from './fabric/groundFit'; // Gull Britannia: (surfaces) the ground drawn up to walls
@@ -268,6 +269,21 @@ export class DartScene {
   private roofscape?: Roofscape;
   private readonly railway?: RailwayView;
   private readonly street?: StreetLife;
+  /** Gull Britannia: (cinema) where the lit shop windows are. */
+  private readonly shopLights: { e: number; n: number; h: number; power: number }[] = [];
+  /**
+   * Gull Britannia: (cinema) every light of the town that stands still, for what it lights (src/gull/view/lamplight.ts): the
+   * Embankments' columns and the listed posts at their lanterns, the kiosks, Kingswear's platform lamps, the shops' windows.
+   */
+  lampsLit(): { e: number; n: number; h: number; power: number }[] {
+    const out = [...this.shopLights];
+    for (const f of this.street?.furnitureStanding() ?? []) {
+      const lamp = f.id === 'column' ? [7.35, 26, 1.35] : f.id === 'lampFloat' ? [3.4, 8, 0] : f.id === 'lampBayard' ? [3.4, 7, 0] : f.id === 'k6' ? [2.0, 0.9, 0.75] : undefined;
+      if (lamp) out.push({ e: f.e + Math.sin(f.yaw) * lamp[2]!, n: f.n + Math.cos(f.yaw) * lamp[2]!, h: f.foot + lamp[0]!, power: lamp[1]! });
+    }
+    for (const l of LAMP_GLASS) out.push({ e: l.e, n: l.n, h: l.y + 0.2, power: 4 });
+    return out;
+  }
   /**
    * Gull Britannia: (solids) what lies afloat and does not move, as drawn, for its solid shape (src/gull/view/heightCapture.ts
    * gatherScenery): the moorings (each boat's place is worked out from her mooring), the boats in the berths taken, the
@@ -1749,7 +1765,16 @@ export class DartScene {
           }
           if (side) flags &= ~(FLAG.slateTop | FLAG.limed); // Gull Britannia: (storeys) the front's hung slate, not its sides'
           if (street || ownFront) flags |= FLAG.street;
-          if ((shopFront || record?.faces) && shopWall && winFlag > 0) wallStyle = WIN.shopfront + (winFlag % 1);
+          if ((shopFront || record?.faces) && shopWall && winFlag > 0) {
+            wallStyle = WIN.shopfront + (winFlag % 1);
+            // Gull Britannia: (cinema) what a lit shop window throws on the pavement before it (lampsLit).
+            for (let k = 0, m = Math.max(1, Math.round(len / 7)); k < m; k++) {
+              const t = (k + 0.5) / m;
+              const e = p0[0] + (p1[0] - p0[0]) * t + nx * 0.9;
+              const n = p0[1] + (p1[1] - p0[1]) * t - nz * 0.9;
+              this.shopLights.push({ e, n, h: this.groundAt(e, n) + 2.1, power: 2.2 });
+            }
+          }
           // Gull Britannia: (the lead, O-11) a listed front with its framing shown: dark timbers over the shop (the
           // style draws a shop's floor, so only a shop by rule takes it).
           if (listed?.front.timber && shopFront && winFlag > 0 && shopWall) wallStyle = WIN.timberDark + (winFlag % 1);

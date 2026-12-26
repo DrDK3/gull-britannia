@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { WATER_MASK_ORDER } from './squibModel';
 import { TONE } from '../gull/view/finish'; // Gull Britannia: the display's curve (toDisplay, fromDisplay below)
+import { AIR_DISPLAY, AIR_GLSL } from '../gull/view/air'; // Gull Britannia (agent cinema): the haze over the river
 
 /**
  * The sea surface, driven by the modelled sea state (src/sim/env/seaState.ts): significant height, peak
@@ -210,6 +211,7 @@ uniform vec3 uSky;
 uniform vec3 uHorizon;
 uniform vec3 uFogColor;
 uniform float uFogDensity;
+${AIR_GLSL}
 uniform float uRipple;
 uniform float uGlint;
 uniform float uLight;
@@ -621,7 +623,7 @@ void main() {
     vec3 lc = mix(uLandWood, uLandTown, sk.g);
     // A hill is darker at its foot (the trees' shade, the wet foreshore) than at its crest against the sky.
     lc *= mix(0.7, 1.1, smoothstep(0.0, max(skyTan, 0.01), tanEl));
-    lc = mix(lc, uFogColor, 1.0 - exp(-pow(uFogDensity * shoreD, 2.0)));
+    lc = mix(lc, uFogColor, 1.0 - exp(-pow(uFogDensity * shoreD, 2.0) - uAirSun.z * shoreD)); // Gull Britannia (agent cinema): and the air's haze
     skyCol = mix(skyCol, lc, land);
     // Gull Britannia (agent water2): the near shore (row 1): a basin's own quay, the wall beside a swimming gull. Water
     // nearer than it mirrors it: the reflected ray, seen from the camera mirrored below the water, meets it below its top
@@ -885,8 +887,10 @@ void main() {
   // her feathers and a little white at a fresh ring's front.
   col *= 1.0 - 0.35 * bodyDark;
   col = mix(col, vec3(0.9, 0.93, 0.95) * (0.1 + 0.9 * uLight), clamp(0.55 * bodyLine + 0.35 * min(ringFoam, 1.0), 0.0, 1.0));
-  float fog = 1.0 - exp(-pow(uFogDensity * dist, 2.0));
-  gl_FragColor = vec4(mix(col, uFogColor, fog), 1.0);
+  // Gull Britannia (agent cinema): the same air as over the land (src/gull/view/air.ts), in the display's colours.
+  vec3 airLeft;
+  vec3 airAdds = airLight(-viewDir * dist, uFogDensity * dist, airLeft);
+  gl_FragColor = vec4(mix(airAdds, col, airLeft), 1.0);
   #if defined(PERIOD_GRADE) && defined(TONE_MAPPING)
   gl_FragColor.rgb = periodGrade(gl_FragColor.rgb); // Gull Britannia: the period colour (src/gull/view/finish.ts)
   #endif
@@ -1020,6 +1024,7 @@ export class Water {
         uHorizon: { value: new THREE.Color(0xc9dbe6) },
         uFogColor: { value: fogColor.clone() },
         uFogDensity: { value: fogDensity },
+        ...AIR_DISPLAY,
         uRipple: { value: 0.35 },
         uGlint: { value: 1 },
         uLight: { value: 1 },
@@ -1366,7 +1371,7 @@ export class Water {
    * The sky the water reflects and the light on it: sun direction, fog, cloud cover (greys the reflected sky),
    * daylight (0 night … 1 day) and the strength of the sun's glint (0 when the sun is hidden).
    */
-  setSky(o: { sunDir: THREE.Vector3; fogColor: THREE.Color; fogDensity: number; cloud: number; day: number; glint: number; sunColor?: THREE.Color }): void {
+  setSky(o: { sunDir: THREE.Vector3; fogColor: THREE.Color; fogDensity: number; cloud: number; day: number; glint: number; sunColor?: THREE.Color; zenith?: THREE.Color; horizon?: THREE.Color }): void {
     const u = this.material.uniforms;
     if (o.sunColor) (u.uSunColor!.value as THREE.Color).copy(o.sunColor);
     u.uCloud!.value = o.cloud;
@@ -1377,6 +1382,12 @@ export class Water {
     const light = 0.012 + 0.988 * o.day * o.day;
     (u.uSky!.value as THREE.Color).setHex(0x75a0c4).lerp(new THREE.Color(0x6f777c), o.cloud).multiplyScalar(light);
     this.horizonBase.setHex(0xc9dbe6).lerp(new THREE.Color(0x8e979c), o.cloud).multiplyScalar(light);
+    // Gull Britannia (agent cinema): the sky as it is drawn (display colours), its clouds in the light map with it.
+    if (o.zenith) (u.uSky!.value as THREE.Color).copy(o.zenith);
+    if (o.horizon) {
+      this.horizonBase.copy(o.horizon);
+      u.uCloud!.value = 0;
+    }
     this.mixHorizon(o.fogColor);
     u.uGlint!.value = o.glint;
     u.uLight!.value = light * (1 - 0.3 * o.cloud);

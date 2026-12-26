@@ -22,6 +22,7 @@ import { STAND } from '../game/ambient';
 import { Mesher, PropShop, buildArtProp, buildCrate, lampGlassMaterial, propTexts } from './props';
 import { MudFlat } from './mud';
 import { Effects, LampGlows } from './effects';
+import { placeLamps, type Lamp } from './lamplight';
 import { Mode, type Gull, type GullEvents } from '../game/gull';
 import { M4_PROPS, buildM4Prop, m4CrateGeometry, m4PropsMaterial, syncM4Prop } from './m4props';
 import { RIG_LAMP } from './rig';
@@ -1544,10 +1545,13 @@ export class MissionView {
     lampGlassMaterial().emissiveIntensity = 0.15 + 2.6 * lit;
     if (lit > 0.02) {
       let k = 0;
+      const own: Lamp[] = [];
       for (const [p, o] of this.props) {
         if (p.kind !== 'lamp' || !o.visible) continue;
         this.lamps.set(k++, o.position.x, o.position.y + 3.97, o.position.z, o.position.y, 4.5);
+        own.push({ e: p.pos.e, n: p.pos.n, h: p.pos.h + 3.9, power: 9 });
       }
+      placeLamps('file', own); // (cinema) and what they light: the walls, the men and the ground about them
     }
     this.lamps.update(camera);
   }

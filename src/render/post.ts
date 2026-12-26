@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 /**
@@ -17,6 +18,12 @@ export class PostPipeline {
   private readonly composer: EffectComposer;
   private readonly gtao: GTAOPass;
   private readonly size = new THREE.Vector2();
+  /**
+   * Gull Britannia: (cinema) a quiet glow round what is brighter than sunlit white paint (the sun's face, its glitter on the
+   * river, chrome, a lamp, a lit window at night) and nothing else. The threshold is in the picture's own light, so it
+   * moves with the exposure (render); worked at half size and down, so no more of it than a lens gives.
+   */
+  private readonly bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.16, 0.55, 1.5);
 
   constructor(private readonly renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
     renderer.getDrawingBufferSize(this.size);
@@ -48,6 +55,8 @@ export class PostPipeline {
       });
     };
     this.composer.addPass(this.gtao);
+    (this.bloom.highPassUniforms as Record<string, THREE.IUniform>).smoothWidth!.value = 0.8; // (no step at the threshold: a glint crossing it would blink)
+    this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
     this.resize();
   }
@@ -62,11 +71,13 @@ export class PostPipeline {
   }
 
   render(dt: number): void {
+    this.bloom.threshold = 1.5 / Math.max(0.5, this.renderer.toneMappingExposure);
     this.composer.render(dt);
   }
 
   dispose(): void {
     this.gtao.dispose();
+    this.bloom.dispose();
     this.composer.dispose();
   }
 }

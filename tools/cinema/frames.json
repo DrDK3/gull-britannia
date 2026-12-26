@@ -4,7 +4,7 @@
   { "name": "03_embankment_walker", "file": "free", "camG": [-338, 430, 1.7, -340, 300, 1.5] },
   { "name": "04_bayards_cove", "file": "free", "cam": [[-232, 24, 5.6], [-290, 60, 4.5]] },
   { "name": "05_float_low_water", "file": "m3", "cam": [[-284, 430, 8.5], [-326, 378, -1]] },
-  { "name": "06_butterwalk_street", "file": "free", "js": "const w=g.mission.world,T=[-386,419]; let b; for(let a=2.2;a<4.1;a+=0.06)for(let r=9;r<24;r+=1){const e=T[0]+Math.sin(a)*r,n=T[1]+Math.cos(a)*r; let ok=true; for(let k=2.5;k<=r+0.5;k+=0.5){const x=T[0]+Math.sin(a)*k,y=T[1]+Math.cos(a)*k; if(w.cellTop(x,y)>w.groundAt(x,y)+1.2){ok=false;break;}} if(!ok)break; if(!b||r>b[0])b=[r,e,n];} window.CAM=[[b[1],b[2],w.groundAt(b[1],b[2])+1.7],[T[0],T[1],5.4]]; return JSON.stringify(b)" },
+  { "name": "06_butterwalk_street", "file": "free", "camG": [-404, 412, 1.8, -389, 422, 3.6] },
   { "name": "07_kingswear_river", "file": "free", "cam": [[-60, 110, 9], [60, 60, 12]] },
   { "name": "08_college_water", "file": "free", "cam": [[-120, 905, 14], [-640, 1000, 44]] },
   { "name": "09_castle_mouth", "file": "free", "cam": [[330, -470, 34], [560, -760, 8]] },
