@@ -24,6 +24,7 @@ By the review's own census (`tools/review12/census.ts`), the same filter both ti
 | Houses with 3 m or more of street front and no door on it (of 1,057) | 133 | 94 |
 | Houses with 4 m or more of wall and one row of windows | 366 | 128 |
 
+- `lead/b10` at 441d2a6 (with `blocks`) was merged afterwards, and the after figures on that tree are 250 of 2,020, 95 of 1,060 and 128.
 - The last row's filter is wider than the review's, which found 202: I could not reproduce that number exactly from its text. Compare the two columns, not the review's figure.
 - The census reads one piece of a wall in several, and does not know a door drawn by a landmark's kit. So 94 is a little high: four of them are inns whose door is now the kit's, five are listed shops with the shop's door on another wall or piece, and three more have a door on another piece of the same front (k 2980, 1165068, 1233349).
 - **Why the rest have no door.** Street fronts: 64 have the ground over the floor along the whole front (often a road metres above), 9 stand more than 1.9 m over the street, 8 have no level place for a step, one is too short. All walls: 104 ground over the floor, 57 too high over the ground, 34 a neighbour or a gable's stack in the way, 24 too steep, 17 under 2.4 m to the eaves.
@@ -66,13 +67,44 @@ Two lines changed, because their entries say "above": No. 35 Newcomen Road (k 33
 
 Each run alone, on the merged tree; all exit 0.
 
-@@TESTS@@
+- `tests/fabric/housesSame.test.ts`: 1 passed
+- `tests/fabric/facadeAudit.test.ts`: 14 passed
+- `tests/fabric/streets67.test.ts`: 8 passed
+- `tests/fabric/sideWalls.test.ts`: 8 passed
+- `tests/fabric/streetFit.test.ts`: 8 passed
+- `tests/fabric/terrace.test.ts`: 15 passed
+- `tests/fabric/trades67.test.ts`: 8 passed
+- `tests/fabric/shops.test.ts`: 6 passed
+- `tests/fabric/nearThings.test.ts`: 13 passed
+- `tests/fabric/wallPlan.test.ts`: 7 passed
+- `tests/fabric/keepStoreys.test.ts`: 3 passed
+- `tests/fabric/sunken.test.ts`: 2 passed
+- `tests/fabric/walls12.test.ts`: 6 passed
+- `tests/gull/solids.test.ts`: 24 passed
+- `tests/gull/listed.test.ts`: 12 passed
+- `tests/gull/signsFit.test.ts`: 12 passed
+- `tests/gull/bays.test.ts`: 10 passed
+- `tests/gull/fronts.test.ts`: 9 passed
+- `tests/gull/landmarks67.test.ts`: 6 passed
+- `tests/gull/oldtown.test.ts`: 3 passed
+- `tests/gull/kingswear4.test.ts`: 6 passed
+- `tests/gull/kingswear5.test.ts`: 7 passed
+- `tests/gull/finish.test.ts`: 8 passed
+- `tests/gull/market.test.ts`: 8 passed
+- `tests/gull/inns.test.ts`: 6 passed
+- `tests/gull/steamPacket.test.ts`: 4 passed
+- `tests/gull/photographs.test.ts`: 24 passed
+- `tests/gull/camera.test.ts`: 27 passed
+- `tests/gull/townsfolk.test.ts`: 10 passed
+- `tests/gull/streams.test.ts`: 4 passed
+
+`npm run typecheck` and `npm run lint`: exit 0. I did not run the full `npm test` here; CI does.
 
 ## Pictures
 
 `docs/screenshots/walls12/`: `before_*` and `after_*` from the same place on Balanced, `smooth_*`, `ultra_*`, `night_*`.
 
-@@PICS@@
+Looked at on Balanced and Smooth, on Ultra (the Embankment and two inns) and at night (the Embankment and three inns). At night the frosted panes and door lights of an inn glow with the town's windows. They are flat white, as all lit windows are (H-15). The Market Inn has only an after picture, on Smooth, with a beam across it.
 
 ## What still reads as a model
 
@@ -81,6 +113,7 @@ Each run alone, on the merged tree; all exit 0.
 - k 3278 and k 3279 are slate only on their top floor or two as seen from below, since the storeys are counted from Newcomen Road above them.
 - Kingswear's terrace over the yard: its back (`w_kwterr2`) is still one long wall with few openings.
 - The Ship in Dock has one broad window, not two: Ridge Hill has risen past the second. The Dartmouth Arms has one because its front is 3.8 m wide.
+- An inn's lit panes at night are flat white slabs.
 - The eight inns share one pattern of door and window.
 
 ## Handoffs
