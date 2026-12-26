@@ -287,6 +287,8 @@ export const ringAreaOf = (r: readonly P2[]): number => Math.abs(r.reduce((a, p,
 
 /** A house as the builder drew it (src/render/dart.ts `housesBuilt`). */
 export interface HouseBuilt {
+  /** handoff: (level12) a house of a level row, at the heights of the long house it was cut from (terrace.ts Terrace.stand). */
+  stand?: boolean;
   num: number;
   idx: number;
   /** Its place in a terrace, or the range of a building drawn as its ranges. */

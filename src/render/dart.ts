@@ -81,7 +81,7 @@ import { buildRoyalDart, passengerPierAsDrawn, type RoyalDart } from './royalDar
 import { MASK_MARGIN_M } from './water';
 import { RIVER_WALL_ODN, TIDAL_MIN_M, TIDE_ODN, atRiver, faceGround, faceProfile, fitBuilding, hash01, keepStoreys, lowStorey, onRiverWall, perched, rowsUnder, LOW_STOREY_LEAST, wallFace, wallInTide, type Surfaces } from './fabric/streetFit';
 import { baysFor, doorBaysOn, rampDoorBayOn, runsOf, shopDoorBayOn } from './fabric/bays'; // Gull Britannia: (facades) windows on whole bays of each straight front
-import { Rows, agreeFloors, type Floors } from './fabric/rows'; // Gull Britannia: (facades) storey lines along a row
+import { Rows, agreeFloors, type Floors, type RowEdge } from './fabric/rows'; // Gull Britannia: (facades) storey lines along a row
 import { Shops, shopCode } from './fabric/shops'; // Gull Britannia: (shopfronts) no two neighbours alike
 import { frontOf, tradeOf } from './fabric/trades67'; // Gull Britannia: (trades, O-104) what the record says a house was
 import { TradeFronts, walkBoards } from './fabric/tradeFronts';
@@ -97,6 +97,7 @@ import { hipSkeleton, innerCorner } from './fabric/hipSkeleton'; // Gull Britann
 import { Roofscape } from './fabric/roofscape';
 import { KEEP_ROOF, LISTED_WANT_STACK, LONG_RIDGE_M, beyondPlay, isHouseClass, noHearth, twoStacks } from './fabric/stacks'; // Gull Britannia: (roofs12)
 import type { NearWall } from './fabric/nearPlan'; // Gull Britannia: (houses2)
+import { ROW_UP_M, TOWNSTAL_E, levelRow } from './fabric/levelRows'; // Gull Britannia: (level12)
 import { NearThings } from './fabric/nearThings';
 import { CloseLevel } from './landmarks67/close'; // Gull Britannia: (fronts)
 import { KIT_NIGHT } from './landmarks67/surfaces'; // Gull Britannia: (fronts)
@@ -1050,13 +1051,13 @@ export class DartScene {
       ...(own?.row ? { anchorMargin: 3 } : {}),
       // Gull Britannia (kingswear4): Kingswear's terraces on its level contour roads are houses too, not slabs (K-3).
       // Kingswear's wall pieces all hang about the station's forecourt, 7 m and more from its terraces (tests/gull/kingswear4.test.ts).
-      ...(ring.every(([e, n]) => inKingswear(e, n)) ? { level: true, anchorMargin: 3 } : {}),
+      ...(ring.every(([e, n]) => inKingswear(e, n)) ? { level: true, anchorMargin: 3 } : own ? {} : levelRow(num, ring)), // (level12) and Dartmouth's (./fabric/levelRows.ts)
     });
     const t = plan();
     if (typeof t === 'string') return undefined;
     // Gull Britannia: (storeys) a terrace whose houses show fewer storeys than their street's least is planned again with them.
     const least = own ? undefined : street?.least?.storeys;
-    if (!least || KEEPS_HEIGHT[num] || t.storeys * STOREY_M - t.shift >= least * 2.4) return t;
+    if (!least || t.stand || KEEPS_HEIGHT[num] || t.storeys * STOREY_M - t.shift >= least * 2.4) return t;
     const up = plan(least);
     return typeof up === 'string' || up.houses.length !== t.houses.length ? t : { ...up, houses: up.houses.map((h, i) => ({ ...h, up: Math.max(0, h.e - t.houses[i]!.e) })) };
   }
@@ -1221,7 +1222,9 @@ export class DartScene {
     const raisedAt = new Map<number, Raised & { floors: Floors }>();
     if (streets) {
       const all: Floors[] = [];
-      for (const { bData, idx, num, house, part } of jobs) {
+      // Gull Britannia: (level12) a level row (Terrace.stand) stands as the one long house it was: its outline once, by its first house.
+      const whole = jobs.flatMap((j) => (!j.terrace?.stand ? [j] : j.house!.i === 0 ? [{ ...j, bData: buildings[j.idx]!, num: buildings[j.idx]!.k ?? j.idx, house: undefined }] : []));
+      for (const { bData, idx, num, house, part } of whole) {
         if (house || part !== undefined || bData.r.length < 3 || cover.inside(idx) || landmarkFor(bData.r)) continue;
         const l = listedHouse(num);
         const line = streetOf.get(idx)?.line;
@@ -1253,6 +1256,100 @@ export class DartScene {
     const blanks = new Map<string, BlankWall & { at: { t: { face: number[]; gnd: number[] }; from: number; to: number }[] }>();
     const stackTops: { at: [number, number]; top: number }[] = [];
     const roofed = new Set<number>();
+    // Gull Britannia: (walls12; as functions by level12, so that a level row's outline is asked once for all its houses)
+    interface FloorsOf { pts: readonly (readonly [number, number])[]; party: (i: number) => boolean; fit: ReturnType<typeof fitBuilding>; runs: ReturnType<typeof runsOf>; rowEdges: RowEdge[]; eaves: number; /** On a street of the table. */ ruled: boolean; /** With a level of its own from its terrace. */ own: boolean }
+    // Gull Britannia: (walls12, H-4, D377) a house on no street of the table, with no line of its own and no shop, 4 m or more from floor
+    // to eaves and with one row of windows for want of 5 m: its storeys go down to 2.4 m where that makes the second row (or
+    // as many as the data counts). Its neighbours in the row are asked after it, so the rows stay in line. Drawing only.
+    const letUp = ({ pts, party, fit, runs, rowEdges, eaves, ruled }: FloorsOf, datum: number, storey: number, floors: number | undefined, tidal: boolean): { datum: number; storey: number } => {
+      // (H-8) Its ground floor first: on no street, or under its street's pavement, it is let up to the ground at its door.
+      const at = tidal ? datum : doorLevel(pts.flatMap((p, i) => {
+        const q = pts[(i + 1) % pts.length]!;
+        return party(i) || (fit.main >= 0 && !fit.faces[i]!.street) ? [] : [{ profile: faceProfile(waySurfaces, p, q), len: Math.hypot(q[0] - p[0], q[1] - p[1]), runLen: runs.len[i]!, from: runs.start[i]! }];
+      }), datum, eaves);
+      const own = { datum, storey };
+      // (A street of the table has given its houses their storeys: such a house is only let up, and keeps its rows.)
+      const tries = [at, datum].map((d) => ({ datum: d, storey: ruled ? storey : (lowStorey(eaves - d, storey, floors) ?? storey) }));
+      const most = Math.max(...tries.map((x) => rowsUnder(eaves - x.datum, x.storey)));
+      // Of the floors with the most rows, those that end up in line with what is built beside them; its own where none does.
+      const met = (x: typeof own) => {
+        const to = rows.align(rowEdges, x.datum, x.storey, eaves);
+        return rows.outOfLine(rowEdges, to.datum, to.storey, eaves);
+      };
+      const least = met(own);
+      const pick = tries.find((x) => rowsUnder(eaves - x.datum, x.storey) === most && met(x) <= least) ?? own;
+      return pick;
+    };
+    // Gull Britannia: (walls12, H-8) a house whose road runs a floor below the data's base has its ground floor there: the storey
+    // lines stay as they are and are counted from one lower, so that the door is on the road (Warfleet's 3595 and 3600).
+    const floorOnRoad = ({ pts, fit, runs, rowEdges, eaves, ruled, own }: FloorsOf, datum: number, storey: number): number => {
+      const a = pts[fit.main]!;
+      const q = pts[(fit.main + 1) % pts.length]!;
+      const prof = faceProfile(waySurfaces, a, q);
+      const len = Math.hypot(q[0] - a[0], q[1] - a[1]);
+      const at = (d: number, steps: number) => doorBaysOn(prof, runs.start[fit.main]!, len, runs.len[fit.main]!, d, eaves).length > 0 || rampDoorBayOn(prof, runs.start[fit.main]!, len, runs.len[fit.main]!, d, eaves, steps) !== undefined;
+      if (!at(datum, STREET_STEPS_M)) {
+        // A floor down; a floor up, where the street runs over the data's base (the upper end of Kingswear's terrace over the
+        // yard); or a floor down and let up to the pavement by less than a metre, every line with it.
+        const let_ = doorLevel([{ profile: prof, len, runLen: runs.len[fit.main]!, from: runs.start[fit.main]! }], datum - storey, eaves);
+        const d = [datum - storey, datum + storey, let_].find((x) => eaves - x >= LOW_STOREY_LEAST && at(x, WAY_IN_STEPS_M));
+        if (d !== undefined && rowsUnder(eaves - d, storey) >= 2 && rows.outOfLine(rowEdges, d, storey, eaves) <= rows.outOfLine(rowEdges, datum, storey, eaves) && (d !== let_ || (!own && !ruled))) return d;
+      }
+      return datum;
+    };
+    // Gull Britannia: (level12) how the long house a level row was would have met its street: every house of it has its lift and floors.
+    const stands = new Map<number, { lift: number; datum: number; storey: number }>();
+    const standOf = (idx: number, houses: Terrace['houses']): { lift: number; datum: number; storey: number } => {
+      const known = stands.get(idx);
+      if (known) return known;
+      const o = buildings[idx]!;
+      const { ring, party } = outlineCcw(o.r, o.w);
+      const own = { ring, b: o.b, eaves: o.s ? (o.e ?? o.t) : o.t, t: o.t, party };
+      const fit = fitBuilding(own, surfaces, perched(ring));
+      const up = Math.max(0, (offLift[idx] ?? 0) - fit.lift);
+      const raised = raisedAt.get(idx);
+      const lift = Math.max(fit.lift + up, (raised?.eaves ?? -Infinity) - own.eaves);
+      const eaves = houses[0]!.e + lift; // (a flat top's row has its eaves half a roof under it)
+      const street = fitBuilding(own, streetSurfaces, true);
+      const edges = ring.flatMap((p, i) => (party(i) ? [] : [{ a: p, b: ring[(i + 1) % ring.length]!, ground: (street.faces[i]!.g0 + street.faces[i]!.g1) / 2, main: i === fit.main }]));
+      const c = [0, 1].map((k) => ring.reduce((a, p) => a + p[k]!, 0) / ring.length) as [number, number];
+      const shop = inShopStreets(...c) && o.b < 7;
+      const levels: FloorsOf = { pts: ring, party, fit, runs: runsOf(ring, (i, j) => party(i) === party(j)), rowEdges: edges, eaves, ruled: !!streetOf.get(idx), own: false };
+      const base = { datum: fit.main >= 0 ? fit.datum : fit.datum + up, storey: o.f ? Math.max(2.4, (own.eaves - o.b) / o.f) : STOREY_M };
+      let first = raised || shop ? base : letUp(levels, base.datum, base.storey, o.f, false);
+      // Its one floor stands where the most of its houses have a way in: at the long house's one door, the houses up the slope from it
+      // stood with their floors in the grass. Up by ROW_UP_M at most, no row of windows lost and no neighbour's line left.
+      if (!raised && !shop) {
+        const walls = houses.map((h) => {
+          const rr = runsOf(h.ring, (i, j) => h.w[i] === h.w[j]);
+          return h.ring.flatMap((p, i) => {
+            const q = h.ring[(i + 1) % h.ring.length]!;
+            const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+            return h.w[i] === '1' || len < 1.2 ? [] : [{ prof: faceProfile(waySurfaces, p, q), len, run: rr.len[i]!, from: rr.start[i]! }];
+          });
+        });
+        const doors = (d: number) => walls.filter((ws) => ws.some((w) => doorBaysOn(w.prof, w.from, w.len, w.run, d, eaves).length > 0 || rampDoorBayOn(w.prof, w.from, w.len, w.run, d, eaves, WAY_IN_STEPS_M) !== undefined)).length;
+        const has = rowsUnder(eaves - first.datum, first.storey);
+        const out = rows.outOfLine(edges, first.datum, first.storey, eaves);
+        let most = doors(first.datum);
+        const from = first.datum;
+        for (let up = 0.15; up <= ROW_UP_M && most < houses.length; up += 0.15) {
+          const d = from + up;
+          const storey = levels.ruled ? first.storey : (lowStorey(eaves - d, first.storey, o.f) ?? first.storey);
+          const n = doors(d);
+          if (n <= most || eaves - d < LOW_STOREY_LEAST || rowsUnder(eaves - d, storey) < has || rows.outOfLine(edges, d, storey, eaves) > out) continue;
+          most = n;
+          first = { datum: d, storey };
+        }
+      }
+      const line = raised?.floors ?? rows.align(edges, first.datum, first.storey, eaves);
+      rows.add(edges, line.datum, line.storey);
+      const datum = raised || shop || fit.main < 0 ? line.datum : floorOnRoad(levels, line.datum, line.storey);
+      const kept = o.f && !raised ? keepStoreys(eaves - datum, line.storey, o.f) : undefined;
+      const it = { lift, datum, storey: kept ?? line.storey };
+      stands.set(idx, it);
+      return it;
+    };
     jobs.forEach(({ bData, idx, num, house, terrace, part, hall }, job) => {
       const ring = bData.r;
       if (ring.length < 3) return;
@@ -1387,14 +1484,19 @@ export class DartScene {
       // the lowest ground round them. Landmarks and buildings a mission perches on keep their heights.
       // Gull Britannia: (the lead, O-11) a listed row given its level keeps its houses' heights too: the road along its
       // back is no front of theirs (Roseville Street's row, with a lane four metres up behind it).
-      let fit = fitBuilding({ ring: pts, b: b.b, eaves: eaves0, t: b.t, party }, surfaces, landmark || perched(pts) || (!!house && row?.level !== undefined));
+      let fit = fitBuilding({ ring: pts, b: b.b, eaves: eaves0, t: b.t, party }, surfaces, landmark || perched(pts) || (!!house && (row?.level !== undefined || !!terrace?.stand)));
+      const stand = terrace?.stand ? standOf(idx, terrace.houses) : undefined; // Gull Britannia: (level12)
+      if (stand) {
+        fit = { ...fit, lift: stand.lift, datum: stand.datum };
+        storeyScale = STOREY_M / stand.storey;
+      }
       // Gull Britannia: (platforms, D134) beyond the towns' grid, raised by its group's lift (`offLift`, above) where the
       // street fit has not raised it as far. Its ground floor rises with it where it has no street to take it from.
       // (the lead) A house on a street keeps its ground floor at its pavement and is the taller for it, as a house on
       // these hills is (three storeys to the street, one to the hill behind): raised with its roof, the ground floor
       // of 152 houses stood 2 to 4 m over their pavements, with no door and a blank wall under the first windows.
       const want = offLift[idx];
-      if (want !== undefined && !landmark && want > fit.lift) {
+      if (want !== undefined && !landmark && !stand && want > fit.lift) {
         const up = want - fit.lift;
         fit = { ...fit, lift: want, datum: fit.main >= 0 ? fit.datum : fit.datum + up };
       }
@@ -1426,35 +1528,16 @@ export class DartScene {
       if (ownStoreys) storeyScale = STOREY_M / Math.max(2.3, (eaves - datum) / ownStoreys);
       // Gull Britannia: (walls12) whether it is a shop by rule, asked here for the storeys; the rule is told below, at the shops.
       const shopFront = !look && fit.main >= 0 && b.c !== 'garage' && (shop || (inShopStreets(ce0, cn0) && b.b < 7 && hash01(num, 41) < 0.5)) && !notAShop(b.n, num); // Gull Britannia: nor by street
-      // Gull Britannia: (walls12, H-4, D377) a house on no street of the table, with no line of its own and no shop, 4 m or more from floor
-      // to eaves and with one row of windows for want of 5 m: its storeys go down to 2.4 m where that makes the second row (or
-      // as many as the data counts). Its neighbours in the row are asked after it, so the rows stay in line. Drawing only.
-      if (this.input.era === '1967' && !look && !listed && !raised && !shopFront && winFlag > 0 && house?.datum === undefined && !SHED_CLASSES.has(b.c ?? '') && !tradeOf(bData.k ?? idx, house?.i)) {
-        // (H-8) Its ground floor first: on no street, or under its street's pavement, it is let up to the ground at its door.
-        const storey = STOREY_M / storeyScale;
-        const floors = house ? undefined : b.f;
-        const at = tidal ? datum : doorLevel(pts.flatMap((p, i) => {
-          const q = pts[(i + 1) % pts.length]!;
-          return party(i) || (fit.main >= 0 && !fit.faces[i]!.street) ? [] : [{ profile: faceProfile(waySurfaces, p, q), len: Math.hypot(q[0] - p[0], q[1] - p[1]), runLen: runs.len[i]!, from: runs.start[i]! }];
-        }), datum, eaves);
-        const own = { datum, storey };
-        // (A street of the table has given its houses their storeys: such a house is only let up, and keeps its rows.)
-        const ruled = !!streetOf.get(idx);
-        const tries = [at, datum].map((d) => ({ datum: d, storey: ruled ? storey : (lowStorey(eaves - d, storey, floors) ?? storey) }));
-        const most = Math.max(...tries.map((x) => rowsUnder(eaves - x.datum, x.storey)));
-        // Of the floors with the most rows, those that end up in line with what is built beside them; its own where none does.
-        const met = (x: typeof own) => {
-          const to = house?.datum === undefined ? rows.align(rowEdges, x.datum, x.storey, eaves) : x;
-          return rows.outOfLine(rowEdges, to.datum, to.storey, eaves);
-        };
-        const least = met(own);
-        const pick = tries.find((x) => rowsUnder(eaves - x.datum, x.storey) === most && met(x) <= least) ?? own;
-        datum = pick.datum;
-        storeyScale = STOREY_M / pick.storey;
+      const levels: FloorsOf = { pts, party, fit, runs, rowEdges, eaves, ruled: !!streetOf.get(idx), own: house?.datum !== undefined };
+      const plain = this.input.era === '1967' && !look && !listed && !raised && !stand && !shopFront && winFlag > 0 && !SHED_CLASSES.has(b.c ?? '');
+      if (plain && house?.datum === undefined && !tradeOf(bData.k ?? idx, house?.i)) {
+        const got = letUp(levels, datum, STOREY_M / storeyScale, house ? undefined : b.f, tidal);
+        datum = got.datum;
+        storeyScale = STOREY_M / got.storey;
       }
       // Gull Britannia: (facades) a house whose front goes straight on from a neighbour's takes the neighbour's storey
       // lines, stepped by the ground between them (src/render/fabric/rows.ts): drawing only, no height changes.
-      if (!look && house?.datum === undefined) {
+      if (!look && house?.datum === undefined && !stand) {
         // Gull Britannia: (the lead, O-44) the ground between two fronts is the street's, as the roads left it: behind a
         // row the houses' shelves are level where the hill fell, and read on them 22 more pairs of neighbours came
         // out of line (tests/fabric/facadeAudit.test.ts).
@@ -1463,34 +1546,18 @@ export class DartScene {
         storeyScale = STOREY_M / aligned.storey;
         rows.add(rowEdges, datum, aligned.storey);
       }
-      // Gull Britannia: (walls12, H-8) a house whose road runs a floor below the data's base has its ground floor there: the storey
-      // lines stay as they are and are counted from one lower, so that the door is on the road (Warfleet's 3595 and 3600).
-      if (this.input.era === '1967' && !look && !listed && !raised && !shopFront && !tidal && winFlag > 0 && fit.main >= 0 && !SHED_CLASSES.has(b.c ?? '')) {
-        const storey = STOREY_M / storeyScale;
-        const a = pts[fit.main]!;
-        const q = pts[(fit.main + 1) % pts.length]!;
-        const prof = faceProfile(waySurfaces, a, q);
-        const len = Math.hypot(q[0] - a[0], q[1] - a[1]);
-        const at = (d: number, steps: number) => doorBaysOn(prof, runs.start[fit.main]!, len, runs.len[fit.main]!, d, eaves).length > 0 || rampDoorBayOn(prof, runs.start[fit.main]!, len, runs.len[fit.main]!, d, eaves, steps) !== undefined;
-        if (!at(datum, STREET_STEPS_M)) {
-          // A floor down; a floor up, where the street runs over the data's base (the upper end of Kingswear's terrace over the
-          // yard); or a floor down and let up to the pavement by less than a metre, every line with it.
-          const let_ = doorLevel([{ profile: prof, len, runLen: runs.len[fit.main]!, from: runs.start[fit.main]! }], datum - storey, eaves);
-          const d = [datum - storey, datum + storey, let_].find((x) => eaves - x >= LOW_STOREY_LEAST && at(x, WAY_IN_STEPS_M));
-          if (d !== undefined && rowsUnder(eaves - d, storey) >= 2 && rows.outOfLine(rowEdges, d, storey, eaves) <= rows.outOfLine(rowEdges, datum, storey, eaves) && (d !== let_ || (house?.datum === undefined && !streetOf.get(idx)))) datum = d;
-        }
-      }
+      if (plain && !tidal && fit.main >= 0) datum = floorOnRoad(levels, datum, STOREY_M / storeyScale);
       // Gull Britannia: (the lead, O-73) a house keeps the floors the data counts for it when its street has moved a
       // hand (streetFit.ts keepStoreys): storeys lower by 3 per cent at most. Not a listed house's, whose bays and
       // dormers are solid at its storeys, nor a landmark's.
-      if (b.f && !look && !listed && !raised) {
+      if (b.f && !look && !listed && !raised && !stand) {
         const kept = keepStoreys(eaves - datum, STOREY_M / storeyScale, b.f);
         if (kept !== undefined) storeyScale = STOREY_M / kept;
       }
       // Gull Britannia: (storeys) the house as built, for the tests and the record (docs/1967/storeys.md).
       this.housesBuilt.push({
         num, idx, house: house?.i, part, ring: pts, line: streetOf.get(idx)?.line.id, listed: !!listed, landmark: !!look, kept: !!look || perched(pts), kind: b.c, name: b.n,
-        shape, main: fit.main, level: fit.main >= 0 ? fit.faces[fit.main]!.level : undefined, datum, storey: STOREY_M / storeyScale, eaves, top: b.t, was: wasEaves - (house?.up ?? 0), finish: choice?.finish, side: choice?.side.finish,
+        shape, main: fit.main, level: fit.main >= 0 ? fit.faces[fit.main]!.level : undefined, datum, storey: STOREY_M / storeyScale, eaves, top: b.t, was: wasEaves - (house?.up ?? 0), finish: choice?.finish, side: choice?.side.finish, ...(stand ? { stand: true } : {}),
       });
       if (!house && !hall) storeyLines.set(idx, { datum, storey: STOREY_M / storeyScale, eaves });
       else if (house && ccw) { // Gull Britannia: (hall) one block of a row gives the row's outline no storey lines
@@ -1869,8 +1936,9 @@ export class DartScene {
       /** A chimney stack (render or stone, E), with its cap, flashing, pots and perhaps an aerial. */
       let stacks = 0;
       const stackColour = choice && choice.finish !== FINISH.rubble && hash01(num, 60) < 0.6 ? choice.wall : STONE;
+      const estate = !!stand && ce0 < TOWNSTAL_E; // Gull Britannia: (level12) a council house: a small stack, and plain on the low preset
       const chimney = (p: [number, number], along: [number, number], foot: number, top: number, plain = false) => {
-        roofscape.stack(p, along, foot, top, 0.3, 0.45 + 0.2 * hash01(num, 61 + stacks), stackColour, num * 7 + stacks, true, plain && roofscape.low, beyondPlay(ce0, cn0, roofscape.low)); // (roofs12) which are plain
+        roofscape.stack(p, along, foot, top, 0.3, 0.45 + 0.2 * hash01(num, 61 + stacks), stackColour, num * 7 + stacks, true, (plain || estate) && roofscape.low, beyondPlay(ce0, cn0, roofscape.low), estate); // (roofs12) which are plain
         stackTops.push({ at: p, top: top + 0.5 }); // Gull Britannia: (sides) with its pots
         stacks++;
       };
