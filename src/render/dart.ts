@@ -649,7 +649,7 @@ export class DartScene {
         rings: this.features.buildings.map((b) => b.r),
         dressing: this.dressing?.pieces,
         furniture: this.street?.furnitureStanding(),
-        standing: this.street?.peoplePlan().standing,
+        standing: () => this.street?.peoplePlan().standing ?? [], // Gull Britannia: (edge) once they have settled (setDrawnFoot)
         trees: this.woodland ? (e0, n0, e1, n1) => this.woodland!.treesIn(e0, n0, e1, n1) : undefined,
       }), this.buildingUniforms, input.detail === 'low');
       const walk = this.features.buildings.filter((b) => /^butterwalk-\d$/.test(landmarkFor(b.r)?.id ?? '')).sort((a, b) => landmarkFor(a.r)!.id.localeCompare(landmarkFor(b.r)!.id));

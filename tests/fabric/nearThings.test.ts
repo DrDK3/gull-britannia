@@ -19,13 +19,17 @@ import { dressingInput, drawnFootInput, realTownData } from './realData';
 const town = buildTown();
 const t = realTownData();
 const street = streetOf('high');
+const rw = realTown();
+const drawn = drawnFootInput(t);
+const wasAt = street.peoplePlan().standing.map((p) => [p.e, p.n] as const);
+street.setDrawnFoot((e, n) => (rw.cellSizeAt(e, n) <= 0.5 ? rw.footAt(e, n) : drawn(e, n)));
 const world = nearWorld({
   foot: drawnFootInput(t),
   net: t.net,
   rings: t.features.buildings.map((b) => b.r),
   dressing: planDressing(dressingInput(t)).pieces,
   furniture: street.furnitureStanding(),
-  standing: street.peoplePlan().standing,
+  standing: () => street.peoplePlan().standing,
 });
 const eye = { value: new THREE.Vector4() };
 const pool = new NearThings(town.nearWalls, world, { uNearEye: eye }, false);
@@ -52,6 +56,18 @@ const off = (x: (typeof all)[number], e: number, n: number) => {
 };
 
 describe('the small real things on the houses', () => {
+  it('has nothing standing through those who were moved up out of the tide', () => {
+    const moved = street.peoplePlan().standing.filter((p, i) => p.e !== wasAt[i]![0] || p.n !== wasAt[i]![1]);
+    expect(moved.length).toBeGreaterThan(20);
+    const met: string[] = [];
+    town.nearWalls.forEach((w, i) => {
+      const about = moved.filter((p) => Math.hypot(p.e - w.p0[0], p.n - w.p0[1]) < 40);
+      if (!about.length) return;
+      for (const x of pool.things(i)) if (['step', 'scraper', 'milk', 'railing', 'bin', 'bunker', 'washing'].includes(x.kind)) for (const p of about) if (off({ w, t: x, at: [0, 0] }, p.e, p.n) < 0.12) met.push(`${x.kind} on ${w.num}: ${p.e.toFixed(1)}, ${p.n.toFixed(1)}`);
+    });
+    expect(met).toEqual([]);
+  });
+
   it('has every kind, and few enough of each', () => {
     for (const k of ['gutter', 'pipe', 'soil', 'hood', 'step', 'scraper', 'milk', 'railing', 'bin', 'bunker', 'washing'] as const) expect(count[k] ?? 0, k).toBeGreaterThan(40);
     // One step in five has its milk.
