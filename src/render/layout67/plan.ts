@@ -1097,6 +1097,26 @@ export const KINGSWEAR_GARDENS: readonly { ring: Ring; what: string }[] = [
 ];
 
 /**
+ * Gull Britannia: (the lead, review twelve, H-2) Dartmouth's back gardens. Behind its rows the hill was one green cloth,
+ * where Kingswear's slope has plots. Inside this ring (the town below Townstal, from south of the College to Warfleet:
+ * the College, Townstal and the castle are outside it) the green mask marks a back plot wherever the ground is within
+ * about 30 m of a building, slopes by BACK_PLOT.slope or more, is green in the picture, and is off every road and
+ * outside every outline (src/render/green/greenMask.ts). The note of 1967 has the gardens on the steep slopes
+ * "terraced with retaining walls, vegetable plots" (docs/1967/fabric.md, R); that every such spot was a garden, and
+ * where each plot's wall ran, is E: no sheet's plots were traced. Painted at part strength (BACK_PLOT.alpha is the
+ * mask's alpha there: 0 is Kingswear's full paint, 255 none), so the picture's own green comes through. Paint only:
+ * nothing stands, nothing is solid, no tree moves.
+ */
+export const DARTMOUTH_GARDENS: readonly { ring: Ring; what: string }[] = [
+  {
+    what: "the town below Townstal, from south of the College to Warfleet",
+    ring: [[-900, 800], [-300, 800], [-250, 400], [-260, 0], [-180, -350], [-520, -350], [-560, 0], [-900, 150]],
+  },
+];
+
+export const BACK_PLOT = { slope: 0.08, alpha: 96 } as const;
+
+/**
  * Gull Britannia: (ground10, B-12) the ways and the boundary on the hill behind the Yacht Club, painted over its gardens
  * by the ground's shader (src/render/green/ground.ts): nothing stands and nothing is solid. The two ways and the line
  * are on the sheet of about 1904, the line and the second way on that of about 1960 too (V, to 2 or 3 m); that the line

@@ -7,12 +7,13 @@
  *  G  a vegetable plot or allotment behind the houses (about one open garden plot in six; illustrative, E);
  *  B  the town: within about 30 m of a house (gardens and yards here, not fields and hedges);
  *  A  0 where Kingswear's slope is terraced gardens (src/render/layout67/plan.ts KINGSWEAR_GARDENS; agent kingswear5),
+ *     BACK_PLOT.alpha where a slope behind Dartmouth's houses is a back plot (DARTMOUTH_GARDENS; the lead, H-2),
  *     else 255.
  */
 
 import { COLLEGE_LAWNS } from './grounds';
 import { SAVIOURS_GREEN } from '../layout67/savioursApron'; // Gull Britannia: (ground11)
-import { KINGSWEAR_GARDENS } from '../layout67/plan';
+import { BACK_PLOT, DARTMOUTH_GARDENS, KINGSWEAR_GARDENS } from '../layout67/plan';
 
 export interface MaskBox {
   e0: number;
@@ -104,6 +105,9 @@ export interface MaskInput {
 /** Vegetable plots are laid out on this grid (m): a plot is one cell, its rows run along e or n. */
 export const PLOT = 12;
 
+/** No back plot below this (m ODN): the quays' level and the foreshore. */
+const BACK_PLOT_FLOOR_ODN = 3.6;
+
 /** Is the 12 m cell (i, j) a vegetable plot, given that it is open garden? About one in six. */
 export const isPlotCell = (i: number, j: number): boolean => cellHash(i, j, 41) < 0.17;
 
@@ -113,6 +117,8 @@ export function buildGreenMask(input: MaskInput, box: MaskBox = GREEN_BOX): Uint
   // The town: cells within about 30 m of a building's box.
   const town = new Uint8Array(nx * ny);
   const footprint = new Uint8Array(nx * ny);
+  // Gull Britannia: (the lead, H-2) the cells whose centre is inside an outline itself, not only its box.
+  const within = new Uint8Array(nx * ny);
   const R = Math.ceil(30 / cell);
   for (const ring of input.buildings) {
     let a = Infinity;
@@ -133,7 +139,10 @@ export function buildGreenMask(input: MaskInput, box: MaskBox = GREEN_BOX): Uint
     for (let j = Math.max(0, j0 - R); j <= Math.min(ny - 1, j1 + R); j++) {
       for (let i = Math.max(0, i0 - R); i <= Math.min(nx - 1, i1 + R); i++) {
         town[j * nx + i] = 1;
-        if (i >= i0 && i <= i1 && j >= j0 && j <= j1) footprint[j * nx + i] = 1;
+        if (i >= i0 && i <= i1 && j >= j0 && j <= j1) {
+          footprint[j * nx + i] = 1;
+          if (!within[j * nx + i] && inRing(ring, e0 + (i + 0.5) * cell, n0 + (j + 0.5) * cell)) within[j * nx + i] = 1;
+        }
       }
     }
   }
@@ -181,6 +190,24 @@ export function buildGreenMask(input: MaskInput, box: MaskBox = GREEN_BOX): Uint
       const bx = gardenBoxes[l]!;
       return e >= bx[0] && e <= bx[1] && n >= bx[2] && n <= bx[3] && inRing(g.ring, e, n);
     }) && !input.onRoad?.(e, n) && !input.buildings.some((r) => inRing(r, e, n));
+  // Gull Britannia: (the lead, review twelve, H-2) Dartmouth's back plots: within about 30 m of a building, on a slope,
+  // green in the picture, off the roads and outside every outline, inside the plan's ring (DARTMOUTH_GARDENS).
+  const backBoxes = DARTMOUTH_GARDENS.map((g) => {
+    const es = g.ring.map((p) => p[0]);
+    const ns = g.ring.map((p) => p[1]);
+    return [Math.min(...es), Math.max(...es), Math.min(...ns), Math.max(...ns)] as const;
+  });
+  const backPlotAt = (e: number, n: number, k: number): boolean => {
+    if (!town[k] || within[k]) return false;
+    if (!DARTMOUTH_GARDENS.some((g, l) => {
+      const bx = backBoxes[l]!;
+      return e >= bx[0] && e <= bx[1] && n >= bx[2] && n <= bx[3] && inRing(g.ring, e, n);
+    })) return false;
+    if (input.onRoad?.(e, n)) return false;
+    if (input.groundAt(e, n) < BACK_PLOT_FLOOR_ODN) return false;
+    const slope = Math.hypot(input.groundAt(e + 4, n) - input.groundAt(e - 4, n), input.groundAt(e, n + 4) - input.groundAt(e, n - 4)) / 8;
+    return slope >= BACK_PLOT.slope && (input.greenAt?.(e, n) ?? true);
+  };
   for (let j = 0; j < ny; j++) {
     const n = n0 + (j + 0.5) * cell;
     for (let i = 0; i < nx; i++) {
@@ -195,7 +222,7 @@ export function buildGreenMask(input: MaskInput, box: MaskBox = GREEN_BOX): Uint
       out[k * 4] = lawn;
       out[k * 4 + 1] = plot;
       out[k * 4 + 2] = town[k] ? 255 : 0;
-      out[k * 4 + 3] = !lawn && terracedAt(e, n) ? 0 : 255;
+      out[k * 4 + 3] = lawn ? 255 : terracedAt(e, n) ? 0 : backPlotAt(e, n, k) ? BACK_PLOT.alpha : 255;
     }
   }
   return out;

@@ -154,7 +154,8 @@ describe('Kingswear 1967: the terraced gardens', () => {
     let off = 0;
     for (let j = 0; j < GREEN_BOX.ny; j++) {
       for (let i = 0; i < GREEN_BOX.nx; i++) {
-        if (mask[(j * GREEN_BOX.nx + i) * 4 + 3] === 255) continue;
+        // (Alpha 0 is Kingswear's full paint; Dartmouth's back plots are part strength: tests/gull/backPlots.test.ts.)
+        if (mask[(j * GREEN_BOX.nx + i) * 4 + 3] !== 0) continue;
         cells++;
         const e = GREEN_BOX.e0 + (i + 0.5) * GREEN_BOX.cell;
         const n = GREEN_BOX.n0 + (j + 0.5) * GREEN_BOX.cell;
@@ -165,7 +166,7 @@ describe('Kingswear 1967: the terraced gardens', () => {
     console.log(`terraced gardens: ${cells} cells of 4 m (${(cells * 16).toFixed(0)} m²)`);
     expect(off).toBe(0);
     expect(cells * 16).toBeGreaterThan(4000);
-    // Nothing of Dartmouth.
+    // Nothing of Dartmouth's level streets.
     expect(maskAt(mask, -350, 400, 3)).toBe(255);
   }, 300_000);
 

@@ -140,7 +140,7 @@ const PAINT = /* glsl */ `
   {
     vec2 gp = vec2(vGround.x, -vGround.z);
     // Outside the mask's box nothing is lawn, plot or town, and nothing is a terraced garden either: alpha is 255
-    // everywhere but Kingswear's slope (greenMask.ts). Left at 0 it painted every hill beyond the box, Old Mill Creek
+    // everywhere but Kingswear's slope and Dartmouth's back plots (greenMask.ts). Left at 0 it painted every hill beyond the box, Old Mill Creek
     // and Noss among them, as garden terraces with glasshouses (the lead, O-21).
     vec4 gm = vec4(0.0, 0.0, 0.0, 1.0);
     if (uGreenBox.z > 0.0) {
@@ -200,7 +200,8 @@ const PAINT = /* glsl */ `
     // Gull Britannia (kingswear5): Kingswear's terraced gardens (the mask's alpha 0; review five, K-6): a terrace each
     // 1.5 m of height, so the strips follow the contours; its downhill edge a low stone wall or a hedge; on each, plots
     // of 9 m: beds in rows along the terrace, dug soil, rough grass, fruit bushes, now and then a glasshouse or a tarred
-    // shed roof. Paint only: nothing here stands or is solid.
+    // shed roof. Paint only: nothing here stands or is solid. (The lead, review twelve, H-2) Dartmouth's back plots are
+    // the same paint at part strength (the mask's alpha is BACK_PLOT.alpha there), so the picture's green comes through.
     float terr = (1.0 - gm.a) * (1.0 - gm.r) * (1.0 - tidal) * smoothstep(0.45, 0.6, vUpright);
     if (terr > 0.01) {
       float th = vGround.y / 1.5;
