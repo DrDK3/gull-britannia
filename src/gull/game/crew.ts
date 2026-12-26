@@ -475,7 +475,7 @@ function foot(id: string, set: 0 | 1, x: number, y: number, z: number, half: num
       o.past = max(0, w - half);
       // In off the kerb before the deck's end, clear of the prow's gear, and to the middle of the slip after it.
       const s = Math.sign(o.x);
-      o.x = s * (abs(o.x) - max(0, abs(o.x) - 3.6) * soft((w - half + 2.2) / 1.6) - (0.2 + off) * soft(o.past / 5));
+      o.x = s * (abs(o.x) - max(0, abs(o.x) - 3.95) * soft((w - half + 2.2) / 1.6) - off * soft(o.past / 5));
     };
     if (v.set === set) {
       // Off: whoever is nearest the slip goes first.
@@ -543,13 +543,13 @@ function higherCrew(): CrewMember[] {
       look(o, 0.25 * sin(v.t * 0.7), -0.05, 0.8);
     });
   const B = { x: -3.95, z: 0.4, yaw: PI / 2 };
-  const [far, a1, a2] = [20.1, -0.8, 1.6];
+  const [far, a1, a2] = [20.3, -0.8, 1.6];
   const rows = [-17.5, -12.5, -7.5, 7.5, 12.5, 17.5];
-  const round: Stand[] = [{ until: 14, ...B }, { until: 0, x: -3.3, z: 2.2, yaw: PI }, { until: 0, x: -3.3, z: far, yaw: PI }];
+  const round: Stand[] = [{ until: 14, ...B }, { until: 0, x: -3.6, z: 2.2, yaw: PI }, { until: 0, x: -3.6, z: far, yaw: PI }];
   rows.slice().reverse().forEach((z, i) => round.push({ until: 0, x: a1, z: z + 0.4, yaw: i % 2 ? PI / 2 : -PI / 2 }));
   round.push({ until: 0, x: a1, z: -far, yaw: 0 }, { until: 0, x: a2, z: -far, yaw: 0 });
   rows.forEach((z, i) => round.push({ until: 0, x: a2, z: z + 0.4, yaw: i % 2 ? PI / 2 : -PI / 2 }));
-  round.push({ until: 0, x: a2, z: far, yaw: PI }, { until: 0, x: -3.3, z: far, yaw: PI }, { until: 0, x: -3.3, z: 2.2, yaw: 0 }, { until: Infinity, ...B });
+  round.push({ until: 0, x: a2, z: far, yaw: PI }, { until: 0, x: -3.6, z: far, yaw: PI }, { until: 0, x: -3.6, z: 2.2, yaw: 0 }, { until: Infinity, ...B });
   const pauses = round.map((s) => (abs(s.x - a1) < 0.01 || abs(s.x - a2) < 0.01) && abs(s.z) < 18.5);
   let u = 14;
   const PACE = 1.05;
@@ -643,7 +643,7 @@ function lowerCrew(unit: 0 | 1): CrewMember[] {
       for (const [side, at] of [['right', 0.4], ['left', PI - 0.4]] as const) handTo(o, side, me.scale, 0.42 * cos(at + 0.5 * sin(a)), TUG_SOLE + 1.03 + 0.42 * sin(at + 0.5 * sin(a)), -0.8);
       if (!v.calm) look(o, turning ? 1.1 * sin(v.since * 0.31) : 0.45 * sin(v.t * 0.24), -0.08, 0.9);
     }),
-    ...sets.map(([set, x, z], i) => foot(id(`foot${i + 1}`), set, x, FLOAT_DECK, z, FLOAT_HALF, boardsAfter(sets, i, true), 27, true)),
+    ...sets.map(([set, x, z], i) => foot(id(`foot${i + 1}`), set, x, FLOAT_DECK, z, FLOAT_HALF, boardsAfter(sets, i, true), 31, true)),
   ];
 }
 

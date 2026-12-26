@@ -251,6 +251,41 @@ describe('they get about on their feet', () => {
     expect(walked).toBeGreaterThan(2000);
   }, 120_000);
 
+  it('and never through a car, on either car ferry’s deck, her ramp or her slip', () => {
+    const river = addRiverTraffic({ waterLevel: 0, movers: { t: 0, add: () => undefined } } as never, Date.parse(FILE_START.m1!));
+    const loads = new Map([['Higher', new DeckLoad(models.higher().userData.deckLayout as DeckLayout, 3, 1)], ['Lower', new DeckLoad(models.float().userData.deckLayout as DeckLayout, 3, 1)]]);
+    const out = new Map<string, string>();
+    const m4 = new THREE.Matrix4();
+    let cars = 0;
+    for (let i = 0; i < 2400 / 0.25; i++) {
+      river.step(0.25, { t: i * 0.25, waterLevel: 0 } as never);
+      for (const s of river.states) {
+        const load = loads.get(/Higher|Lower/.exec(s.id)?.[0] ?? '');
+        if (!load) continue;
+        const heading = river.movers.find((m) => m.id === `river:${s.id}`)!.pose.heading;
+        const v = riverNow(s, river.phaseFor(s.id), heading, i * 0.25, false);
+        load.crewed = true;
+        load.update(s.deck, s.phase === 'berthed', v.end, v.end, s.kind === 'tug-float');
+        const at: [number, number][] = [];
+        for (const c of load.group.children as THREE.InstancedMesh[]) if (/deck-cars-\d/.test(c.name)) for (let k = 0; k < c.count; k++) {
+          c.getMatrixAt(k, m4);
+          at.push([m4.elements[12]!, m4.elements[14]!]);
+        }
+        cars += at.length;
+        for (const m of by(new RegExp(s.id)).people) {
+          if (m.on !== 'body') continue;
+          const o = poseOf(m, v, undefined, crewPose());
+          if (!o.shown || o.y > 2) continue;
+          // (The widest car is 1.53 m by 4.1 m: 0.12 m clear of her for a trunk.)
+          const c = at.find(([x, z]) => Math.abs(x - o.x) < 0.89 && Math.abs(z - o.z) < 2.1);
+          if (c && !out.has(m.id)) out.set(m.id, `${m.id} is in the car at (${c.map((q) => q.toFixed(2)).join()}): ${o.x.toFixed(2)}, ${o.z.toFixed(2)}, ${s.phase} ${v.since.toFixed(1)} left ${v.left.toFixed(1)}`);
+        }
+      }
+    }
+    expect(cars).toBeGreaterThan(1000);
+    expect([...out.values()]).toEqual([]);
+  }, 120_000);
+
   it('hardly at all under reduced motion: only those who board and go ashore', () => {
     for (const v of crews()) for (const m of v.people) if (m.role !== 'foot') {
       const places = new Set([0, 60, 400, 900, 1500].map((log) => {
