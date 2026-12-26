@@ -1920,8 +1920,8 @@ export class DartScene {
       }
       for (let i = 0; i < pts.length; i++) emitWall(pts[i]!, pts[(i + 1) % pts.length]!, b.t, b.t, !party(i), i);
       if (!look) {
-        // Gull Britannia: (sides) felt, lead, asphalt or chippings; under the garrison's painted order, asphalt: its white letters want a dark roof.
-        flatOn = flatFrame(pts, inRing(pts, ROOF_SLOGAN.e, ROOF_SLOGAN.n) ? FLAT.asphalt : flatKind(num, SHED_CLASSES.has(b.c ?? ''), ringAreaOf(ring)), num);
+        // Gull Britannia: (sides) felt, lead, asphalt or chippings; under the garrison's painted order, asphalt newly tarred: its white letters want a dark roof.
+        flatOn = flatFrame(pts, inRing(pts, ROOF_SLOGAN.e, ROOF_SLOGAN.n) ? FLAT.tarred : flatKind(num, SHED_CLASSES.has(b.c ?? ''), ringAreaOf(ring)), num);
       }
       flatTop(pts, () => b.t);
     });

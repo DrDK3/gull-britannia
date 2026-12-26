@@ -124,8 +124,8 @@ describe('the blank walls of the real town', () => {
     expect(town.houses.filter((h) => h.shape === 'f' && !h.landmark && !h.listed && (slate.includes(h.finish!) || slate.includes(h.side!))).map((h) => h.num)).toEqual([]);
   });
 
-  it('lay each ordinary flat roof with felt, lead, asphalt or chippings in its own frame, and asphalt under the painted order', () => {
-    const kinds = [0, 0, 0, 0, 0];
+  it('lay each ordinary flat roof with felt, lead, asphalt or chippings in its own frame, and fresh tar under the painted order, there alone', () => {
+    const kinds = [0, 0, 0, 0, 0, 0];
     let slogan = 0;
     for (const m of town.fixed.children as THREE.Mesh[]) {
       if (m.name !== 'buildings') continue;
@@ -145,12 +145,13 @@ describe('the blank walls of the real town', () => {
         const [e, n] = [0, 1, 2].reduce((x, j) => [x[0]! + P.getX(i + j) / 3, x[1]! - P.getZ(i + j) / 3], [0, 0]);
         if (Math.hypot(e! - ROOF_SLOGAN.e, n! - ROOF_SLOGAN.n) < 5) {
           slogan++;
-          expect(k).toBe(FLAT.asphalt);
+          expect(k).toBe(FLAT.tarred);
         }
       }
     }
     console.log('flat roofs, triangles by kind', JSON.stringify(kinds));
     expect(slogan).toBeGreaterThan(0);
-    for (const k of Object.values(FLAT)) expect(kinds[k]).toBeGreaterThan(20);
+    for (const k of [FLAT.felt, FLAT.lead, FLAT.asphalt, FLAT.chippings]) expect(kinds[k]).toBeGreaterThan(20);
+    expect(kinds[FLAT.tarred]).toBeLessThan(20);
   });
 });

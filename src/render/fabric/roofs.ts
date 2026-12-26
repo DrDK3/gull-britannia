@@ -43,7 +43,8 @@ export function roofKind(num: number, o: { tile: boolean; flat: boolean; shed: b
 }
 
 /** Gull Britannia: (sides) what an ordinary flat roof is laid with (aFace.y). A landmark's is as it was: its own colour. */
-export const FLAT = { felt: 1, lead: 2, asphalt: 3, chippings: 4 } as const;
+export const FLAT = { felt: 1, lead: 2, asphalt: 3, chippings: 4, tarred: 5 } as const;
+// (Tarred: asphalt newly blacked, for the one roof with the garrison's white letters on it. No roof has it by its number.)
 
 const LEAD_MOST = 220;
 
@@ -137,6 +138,8 @@ export const ROOF_GLSL = /* glsl */ `
           vec3 roofBase = diffuseColor.rgb;
           float sheet = step(2.5, kind) * step(kind, 4.5);
           float flatK = pitched < 0.5 && kind > 5.5 && vGround.z < 0.5 ? rFlags : 0.0;
+          bool tarred = flatK > 4.5;
+          if (tarred) flatK = 3.0;
           if (flatK > 0.5) {
             // Gull Britannia: (sides) an ordinary flat roof, in its own frame (flatFrame): it falls to the wall at v = 0. Its
             // strips, rolls or bays; the joints' tar; patches; the edges' upstand and flashing; and the water: a stain along the
@@ -183,7 +186,7 @@ export const ROOF_GLSL = /* glsl */ `
               vec2 by = fp / vec2(3.1, 2.6) + 0.5 * vec2(fr1, fr2);
               vec2 jt = vec2(aaLine(fract(by.x), 0.0, 0.012, fw2.x / 3.1), aaLine(fract(by.y), 0.0, 0.014, fw2.y / 2.6));
               float one = bHash(floor(by) + rSeed);
-              col = (fr1 < 0.5 ? vec3(0.092, 0.092, 0.094) : vec3(0.118, 0.115, 0.108)) * (0.86 + 0.24 * one + 0.24 * (broad - 0.5) + 0.12 * (grain - 0.5)) * (1.0 - 0.3 * max(jt.x, jt.y));
+              col = (tarred ? vec3(0.042, 0.042, 0.044) : fr1 < 0.5 ? vec3(0.092, 0.092, 0.094) : vec3(0.118, 0.115, 0.108)) * (0.86 + 0.24 * one + 0.24 * (broad - 0.5) + 0.12 * (grain - 0.5)) * (1.0 - 0.3 * max(jt.x, jt.y));
               float cr = fp.y - vGround.y * fr2 - 0.7 * (bNoise(vec2(fp.x * 0.7, rSeed)) - 0.5) - 0.12 * bNoise(vec2(fp.x * 5.0, rSeed));
               col = mix(col, vec3(0.028), 0.75 * aaLine(cr, -0.05, 0.05, fw2.y));
             }
