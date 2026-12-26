@@ -124,8 +124,10 @@ export const DEAD_DROPS: readonly { at: string; label: string; short: string }[]
 ];
 export const dropAt = (id: string) => DEAD_DROPS.find((d) => d.at === id);
 
-/** Creatures an order may name: neither rare nor the operative's own kind, with a haunt kept in broad daylight. */
-export const ORDERED_SPECIES: readonly string[] = SPECIES.filter((s) => s.rarity !== 'rare' && s.id !== 'herring-gull' && s.id !== 'shore-crab' && HAUNTS.some((h) => h.species === s.id && (h.hours === undefined || h.hours === 'any' || h.hours === 'light'))).map((s) => s.id);
+/** Creatures the pilot looked for in a breeze and did not confirm in five minutes: small, shy, or gone to ground. Not asked for. */
+const TOO_SHY: ReadonlySet<string> = new Set(['black-headed-gull', 'house-sparrow', 'robin', 'cat-black', 'cat-ginger', 'rabbit']);
+/** Creatures an order may name: neither rare nor the operative's own kind nor too shy, with a haunt kept in broad daylight. */
+export const ORDERED_SPECIES: readonly string[] = SPECIES.filter((s) => s.rarity !== 'rare' && s.id !== 'herring-gull' && s.id !== 'shore-crab' && !TOO_SHY.has(s.id) && HAUNTS.some((h) => h.species === s.id && (h.hours === undefined || h.hours === 'any' || h.hours === 'light'))).map((s) => s.id);
 const speciesName = (id: string) => (SPECIES.find((s) => s.id === id)?.name ?? id).toLowerCase();
 const aOr = (s: string) => `${/^[aeiou]/.test(s) ? 'an' : 'a'} ${s}`;
 

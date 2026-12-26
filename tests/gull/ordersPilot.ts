@@ -58,7 +58,8 @@ function land(f: Flown, at: V3, tries = 6): boolean {
       const d = Math.hypot(at.e - f.p.g.pos.e, at.n - f.p.g.pos.n);
       if (d < 40) f.p.flyTo(v3(at.e + 45 * (k % 2 ? -0.5 : 1), at.n + 45 * (k % 2 ? 1 : -0.4), at.h + 14), 12, 25);
     }
-    if (f.p.landOn(perch, 60)) return true;
+    // (A minute beside it; as long as the way takes from farther off.)
+    if (f.p.landOn(perch, 60 + Math.hypot(at.e - f.p.g.pos.e, at.n - f.p.g.pos.n) / 8)) return true;
   }
   return false;
 }

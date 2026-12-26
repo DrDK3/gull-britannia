@@ -6,7 +6,7 @@
 //  b. Its Service record is reached with Tab alone, opens Form 7G on the record (the grade, three things nearest), passes
 //     axe, and Escape brings the focus back to its button.
 //  c. "Fly them now" by keyboard: free flight with the orders on the bill, the marker on one of them, the survey keeping
-//     its count. An order done (its tally set through the hook) is stamped in play, said for a screen reader, entered in
+//     its count. An order done (said to be, through the hook) is stamped in play, said for a screen reader, entered in
 //     the browser and clear of every other box; with the pin off the marker is the survey's.
 //  d. The pause sheet's Orders page has it ticked, and so has the title's paper.
 //
@@ -100,10 +100,13 @@ const DAY = 20813;
     const g = window.__gull.game;
     const w = g.ordersWatch;
     const o = w.orders[1];
-    Object.assign(w.tally, { low: true, towers: true, tank: 60, jets: 1, helis: 1, missed: 1 });
     g.jetsWas = g.mission.jets.cue;
     g.mission.jets.cue = () => undefined;
-    w.step(0);
+    // (The rules are held by tests/gull/orders.test.ts, and flown by ordersPilot.test.ts: here it is only said to be done.)
+    w.fresh.push(o.key);
+    w.closed.add(o.key);
+    // (Nothing else on the way: the jets and the radio are not what is measured here.)
+    g.publish({ medal: undefined, print: undefined });
     g.stepOrders(0);
     // (It stays five seconds on the frame's clock, and a frame here may take two: held up for the measuring.)
     g.orderLeft = 1e6;
@@ -114,6 +117,11 @@ const DAY = 20813;
     await page.setViewportSize({ width: w, height: h });
     await waitFor(page, () => !!document.querySelector('[data-hud="orderdone"]'), null, 60000);
     await drawn(page, 1);
+    const up = await page.evaluate(() => ({ up: window.__gull.game.state.orderUp, there: !!document.querySelector('[data-hud="orderdone"]') }));
+    if (!up.there) {
+      check(`c. ${w}×${h}: the slip is up`, false, JSON.stringify(up));
+      continue;
+    }
     const m = await page.evaluate(() => {
       const boxes = [...document.querySelectorAll('[data-hud], [data-label]')].filter((el) => getComputedStyle(el).visibility !== 'hidden').map((el) => ({ name: el.dataset.hud ?? el.dataset.label, r: el.getBoundingClientRect() })).filter((b) => b.r.width && b.r.height);
       const s = boxes.find((b) => b.name === 'orderdone');

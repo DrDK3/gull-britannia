@@ -3463,6 +3463,11 @@ html:has(.gb-touch) {
     display: none;
   }
 
+  /* The survey's count alone, while the marker is on an order: no room for it over the buttons, and it is on the pause card. */
+  .gb-touch .gb-survey:has(> .gb-orders-title:only-child) {
+    display: none;
+  }
+
   /* The Ready card on a telephone: the whole of it in view, its buttons first. */
   .gb-touch .gb-ready-card {
     max-width: min(46em, 100%);
