@@ -186,6 +186,8 @@ const PAINT = /* glsl */ `
     // Vegetable plots: rows along e or n, a grass margin.
     // (fields) The mask's G is a plot in the towns and, outside them, a hedge's foot or a gateway (FIELD_MASK, ./hedgebank.ts).
     float inTown = smoothstep(0.0, 0.4, gm.b);
+    // (fields) Where turf or mud is painted by the metre there is no leaf litter: it came up in every dark blade and hoofmark.
+    float turfed = 0.0;
     float plot = gm.g * level * (1.0 - gm.r) * inTown;
     if (plot > 0.01) {
       vec2 pc = floor(gp / 12.0);
@@ -302,6 +304,8 @@ ${HILL_LINES_GLSL}
       col = mix(col, diffuse * vec3(0.2, 0.085, 0.05) * (0.85 + 0.25 * tn) * furrow, soil * 0.7);
       // A darker band where the picture's hedges are (the hedgebanks themselves are drawn: townGreen.ts).
       col *= 1.0 - 0.12 * smoothstep(0.03, 0.08, dark);
+      col = mix(col, max(col, diffuse * vec3(0.04, 0.06, 0.02)), grass);
+      turfed = open * grass;
       diffuseColor.rgb = mix(diffuseColor.rgb, col, open);
     }
     #endif
@@ -331,6 +335,7 @@ ${HILL_LINES_GLSL}
       float hoof = tNoise(gp * 6.1 + 9.0) * 0.6 + tNoise(gp * 14.0) * 0.4;
       vec3 trodden = mix(vec3(0.2, 0.115, 0.07), vec3(0.085, 0.052, 0.036), mix(0.5, smoothstep(0.3, 0.7, hoof), gfine)) * (0.8 + 0.4 * ragged);
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * trodden, bare * 0.9);
+      turfed = max(turfed, max(bare, rank));
     }
     // Gull Britannia: (blocks) grass does not grow up to a house's wall: a hand or two of trodden earth and drips from the
     // eaves at its foot, broken along it. From near to only (it is under a pixel beyond), by the courses' field's B.
@@ -343,7 +348,7 @@ ${HILL_LINES_GLSL}
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(0.13, 0.112, 0.083) * (0.8 + 0.4 * tNoise(gp * 7.0)), worn * 0.75 * (1.0 - gPaved));
       }
     }
-    litOn = (1.0 - lawn) * (1.0 - gPaved) * (1.0 - max(mud, fsWet)) * smoothstep(2.6, 3.6, vGround.y);
+    litOn = (1.0 - turfed) * (1.0 - lawn) * (1.0 - gPaved) * (1.0 - max(mud, fsWet)) * smoothstep(2.6, 3.6, vGround.y);
   }
 `;
 

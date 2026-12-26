@@ -247,11 +247,11 @@ function speckleCompile(this: THREE.Material, shader: THREE.WebGLProgramParamete
           // The hedge itself: far off its lumps; near to the leaves of it, dark between.
           float leaf = lNoise(vHg * 7.0) * 0.55 + lNoise(vHg * 19.0) * 0.45;
           diffuseColor.rgb *= 0.55 + 0.75 * hgLump;
-          diffuseColor.rgb *= mix(1.0, 0.2 + 1.5 * leaf * leaf + 0.35 * leaf, hgNear);
+          diffuseColor.rgb *= mix(0.78, 0.2 + 1.5 * leaf * leaf + 0.35 * leaf, hgNear);
           hgOut = leaf;
         } else if (vStuff < 2.5) {
           // The bank: tufts of grass hanging down it, earth between them; where it is faced (2), slate set in courses.
-          float tuft = lNoise(vec3(vHg.x * 8.0, vHg.y * 2.6, vHg.z * 8.0)) * 0.6 + lNoise(vec3(vHg.x * 24.0, vHg.y * 7.0, vHg.z * 24.0)) * 0.4;
+          float tuft = lNoise(vec3(vHg.x * 8.0, vHg.y * 2.6, vHg.z * 8.0)) * 0.6 + lNoise(vec3(vHg.x * 41.0, vHg.y * 9.0, vHg.z * 41.0)) * 0.4;
           float earth = smoothstep(0.52, 0.72, lNoise(vHg * 1.9 + 11.0) * 0.65 + lNoise(vHg * 6.0) * 0.35);
           vec3 turf = mix(diffuseColor.rgb * (0.62 + 0.75 * mix(0.5, tuft, hgNear)), vec3(0.105, 0.062, 0.038) * (0.7 + 0.6 * tuft), earth * 0.7);
           float faced = smoothstep(1.25, 1.7, vStuff + 0.35 * (hgLump - 0.5));
