@@ -274,15 +274,17 @@ export class FaunaView {
     for (const [species, name] of Object.entries(HERD)) {
       const mesh = top.getObjectByName(name) as THREE.InstancedMesh | undefined;
       if (!mesh?.isInstancedMesh) continue;
-      const by = new Map<string, number>();
+      const at: [number, number][] = [];
       for (let i = 0; i < mesh.count; i++) {
         mesh.getMatrixAt(i, this.m);
-        by.set(`${Math.round(this.m.elements[12]!)},${Math.round(-this.m.elements[14]!)}`, i);
+        at.push([this.m.elements[12]!, -this.m.elements[14]!]);
       }
       for (const x of this.wildlife.beasts.wild) {
         if (x.species !== species) continue;
-        const i = by.get(`${Math.round(x.home.e)},${Math.round(x.home.n)}`);
-        if (i === undefined) continue;
+        // (fauna2) By its place to the centimetre, as the game's copy has it. By the whole metre, one at −934.5 was not
+        // found, and its orange box stood round the beast.
+        const i = at.findIndex(([e, n]) => Math.abs(e - x.home.e) + Math.abs(n - x.home.n) < 0.05);
+        if (i < 0) continue;
         const was = new THREE.Matrix4();
         mesh.getMatrixAt(i, was);
         this.herds.set(x, { mesh, index: i, was, hidden: false, e: x.home.e, n: x.home.n });
