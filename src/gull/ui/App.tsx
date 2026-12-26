@@ -16,8 +16,11 @@ import { TRACKPAD_NOTE } from '../app/steerWords';
 import { CARBON_OPEN } from '../game/story/lastCarbon';
 import { LastCarbon } from './LastCarbon';
 import { Logbook, LogbookBody, MemoCard } from './Logbook';
+import { FieldBookBody, FieldBookSheet } from './FieldBook';
 import { MedalCaseBody, MedalCaseSheet } from './MedalCase';
+import { enteredCount } from '../game/fieldbook';
 import { MEDALS, heldCount } from '../game/medals';
+import { SPECIES } from '../game/wildlife';
 import { DecodeCard } from './Decode';
 import { FORM_27G, STATIONS } from '../game/survey';
 import { SettingsTabs } from './Settings';
@@ -153,7 +156,7 @@ function ErrorCard({ st }: { st: GameState }) {
 }
 
 function Title({ game, st }: { game: GullGame; st: GameState }) {
-  type View = 'menu' | 'weather' | 'settings' | 'controls' | 'credits' | 'personnel' | 'logbook' | 'medals' | 'carbon';
+  type View = 'menu' | 'weather' | 'settings' | 'controls' | 'credits' | 'personnel' | 'logbook' | 'medals' | 'book' | 'carbon';
   const [view, setViewNow] = useState<View>('menu');
   // (medals, O-64) The page the menu came back from: its button takes the focus again, not File 1's.
   const [back, setBack] = useState<View | null>(null);
@@ -229,6 +232,7 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
   if (view === 'personnel') return <Form7G st={st} onClose={() => setView('menu')} />;
   if (view === 'logbook') return <Logbook st={st} onClose={() => setView('menu')} />;
   if (view === 'medals') return <MedalCaseSheet st={st} onClose={() => setView('menu')} />;
+  if (view === 'book') return <FieldBookSheet st={st} onClose={() => setView('menu')} />;
   if (view === 'carbon') return <LastCarbon st={st} onClose={() => setView('menu')} />;
   return (
     // A new view is a new card, so that the focus moves into it (to its data-autofocus control).
@@ -283,15 +287,19 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
                 — the survey’s logbook: {surveyed} of {STATIONS.length} stations fixed
               </span>
             </button>
-            {/* (medals, O-64) Beside Controls, with Credits beside Settings: no row more than before at 960×540. */}
+            {/* (medals, O-64; badges, O-114) The two collections side by side, and Controls, Settings and Credits three to a
+                row under them: no row more than before at 960×540. */}
             <button className="gb-half" onClick={() => setView('medals')} data-medals data-autofocus={backTo('medals')}>
               Medal case<span className="gb-fine"> — {heldCount(st.medals)} of {MEDALS.length} held</span>
             </button>
-            <button className="gb-half" onClick={() => setView('controls')} data-autofocus={backTo('controls')}>
+            <button className="gb-half" onClick={() => setView('book')} data-book data-autofocus={backTo('book')}>
+              Field book<span className="gb-fine"> — {enteredCount(st.book)} of {SPECIES.length} entered</span>
+            </button>
+            <button className="gb-half gb-third" onClick={() => setView('controls')} data-autofocus={backTo('controls')}>
               Controls
             </button>
             <button
-              className="gb-half"
+              className="gb-half gb-third"
               onClick={() => {
                 track('settings-opened', { file: 'title' });
                 setView('settings');
@@ -300,7 +308,7 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
             >
               Settings
             </button>
-            <button className="gb-half" onClick={() => setView('credits')} data-autofocus={backTo('credits')}>
+            <button className="gb-half gb-third" onClick={() => setView('credits')} data-autofocus={backTo('credits')}>
               Credits<span className="gb-fine">, licences and privacy</span>
             </button>
             <FeedbackLink where="title" />
@@ -509,6 +517,7 @@ const PAUSE_TABS: [PauseTab, string][] = [
   ['controls', 'Controls'],
   ['log', 'Radio log'],
   ['medals', 'Medals'],
+  ['book', 'Field book'],
   ['settings', 'Settings'],
 ];
 /** Free flight's notebook has the survey's logbook as well. */
@@ -561,6 +570,7 @@ function PauseMenu({ game, st }: { game: GullGame; st: GameState }) {
             )}
             {tab === 'log' && <RadioLog game={game} />}
             {tab === 'medals' && <MedalCaseBody medals={st.medals} />}
+            {tab === 'book' && <FieldBookBody book={st.book} turning />}
             {tab === 'settings' && <SettingsTabs game={game} st={st} inPause />}
           </div>
           <FeedbackLink where="pause" />

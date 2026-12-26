@@ -20,10 +20,12 @@
 import { CAR } from './carriage';
 import { BATTERY_LINES } from './battery';
 import { BREAKWATER, CRUISER, deckAt, deckHalfAt, inCruiser } from './cruiser';
+import { enteredCount, FieldWatch } from './fieldbook';
 import { Mode, RADIUS } from './gull';
 import type { Mission, Results } from './mission';
 import { STATIONS, thresholds } from './survey';
 import { inPassages } from './passages';
+import { SPECIES } from './wildlife';
 
 // ------------------------------------------------------------------ the table
 
@@ -40,7 +42,7 @@ export type Ribbon = readonly (readonly [string, number])[];
 export type MedalShape = 'disc' | 'oval' | 'octagon' | 'lozenge' | 'shield' | 'scallop' | 'hexagon' | 'form';
 
 /** What is struck on its face. */
-export type Emblem = 'gull' | 'wave' | 'tower' | 'anchor' | 'wheel' | 'cup' | 'key' | 'folder' | 'theodolite' | 'ship' | 'rails' | 'ticket' | 'clock' | 'plumb' | 'crumb' | 'boot' | 'feather' | 'hat' | 'missile';
+export type Emblem = 'gull' | 'wave' | 'tower' | 'anchor' | 'wheel' | 'cup' | 'key' | 'folder' | 'theodolite' | 'ship' | 'rails' | 'ticket' | 'clock' | 'plumb' | 'crumb' | 'boot' | 'feather' | 'hat' | 'missile' | 'glasses';
 
 export interface Medal {
   id: string;
@@ -86,6 +88,11 @@ export const PLUMB_M = 40;
 // (finder, D142) Counted over the stations out of doors: the Old Battery's, inside, is the way into File 8 and moves no
 // class of an old save.
 export const SURVEY_AT = thresholds(STATIONS.filter((s) => !s.indoor).length).map((t) => t.at);
+/**
+ * (badges, O-114) The Field Glasses' classes: this many species in the spotter's book, a fifth of the registry's, half
+ * and four fifths. (Not all of it: a rare creature is about only some of the time, and the whole book is a badge.)
+ */
+export const BOOK_AT = [0.2, 0.5, 0.8].map((k) => Math.round(k * SPECIES.length));
 /** The College cupola's survey station (survey.ts 'college'): a landing on it, from any file. */
 export const CUPOLA = STATIONS.find((s) => s.id === 'college')!;
 /** Within this in plan of the station's point, and no more than this under its top (m). */
@@ -149,10 +156,12 @@ export interface Tally {
   washes: number;
   /** (enrich3, D278) Things taken from the additions of 1967: a salmon, a loaf, sausages, a glass, a knight (additionsPlay.ts). */
   helped: number;
+  /** (badges, O-114) Species in the spotter's book, all visits together, this run's among them (fieldbook.ts). */
+  species: number;
 }
 
 export function emptyTally(op: string): Tally {
-  return { op, spotted: 0, questions: 0, watcherHits: 0, filesDone: [], surveyFixed: 0, longestWing: 0, longestFall: 0, rode: [], trainRoofOff: false, focsle: false, cupola: false, batteries: [], fed: 0, kicked: 0, swatted: 0, stolen: 0, chalked: 0, jetStrikes: 0, heliStrikes: 0, samLost: 0, carriedOff: false, counted: 0, paradeBroken: 0, passages: false, washes: 0, helped: 0 };
+  return { op, spotted: 0, questions: 0, watcherHits: 0, filesDone: [], surveyFixed: 0, longestWing: 0, longestFall: 0, rode: [], trainRoofOff: false, focsle: false, cupola: false, batteries: [], fed: 0, kicked: 0, swatted: 0, stolen: 0, chalked: 0, jetStrikes: 0, heliStrikes: 0, samLost: 0, carriedOff: false, counted: 0, paradeBroken: 0, passages: false, washes: 0, helped: 0, species: 0 };
 }
 
 /** How many of `at` (ascending) `n` reaches: the class. */
@@ -208,6 +217,8 @@ export const MEDALS: readonly Medal[] = [
   { id: 'season', name: 'The Season Ticket', issuer: 'section', classes: ['Single', 'Return', 'Season'], ribbon: [[SEA, 1], [STRAW, 1], [SEA, 1], [STRAW, 1], [SEA, 1], [STRAW, 1], [SEA, 1]], shape: 'lozenge', emblem: 'ticket', citation: 'For travel on public and other conveyances while they were under way, standing.', hint: 'Ride, on your feet, something that is going somewhere. Then something else.', rule: (t) => reach(t.rode.length, SEASON_AT) },
   { id: 'sortie', name: 'The Long Sortie', issuer: 'section', classes: ['Two Minutes', 'Five Minutes', 'Ten Minutes'], ribbon: [[SKY, 3], [NAVY, 1], [SKY, 3]], shape: 'disc', emblem: 'gull', citation: 'For a long time on the wing without sitting down, which the Committee has also attempted.', hint: 'Stay in the air without touching anything. Two minutes will do to begin with.', rule: (t) => reach(t.longestWing, SORTIE_AT) },
   { id: 'plumb', name: 'The Plumb Line', issuer: 'section', ribbon: [[NAVY, 2], [GULLGREY, 1], [NAVY, 1], [GULLGREY, 1], [NAVY, 2]], shape: 'lozenge', emblem: 'plumb', citation: 'For a drop of not less than forty metres that arrived where it was meant to.', hint: 'Hit something from forty metres up.', rule: (t) => yes(t.longestFall >= PLUMB_M) },
+  // (badges, O-114) The spotter's book as a whole (fieldbook.ts), for how many species are in it.
+  { id: 'fieldbook', name: 'The Field Glasses', issuer: 'section', classes: ['Pencil', 'Ink', 'Indelible Ink'], ribbon: [[OLIVE, 1], [STRAW, 2], [SEA, 1], [STRAW, 2], [OLIVE, 1]], shape: 'oval', emblem: 'glasses', citation: 'For looking at things that were not the garrison, in the Section’s time, and writing them down.', hint: `Fill the spotter’s book by looking. ${BOOK_AT[0]} kinds of creature for the first class.`, rule: (t) => reach(t.species, BOOK_AT) },
   // ---- Section G: what the town does to a gull
   { id: 'crumb', name: 'The Charitable Crumb', issuer: 'section', ribbon: [[STRAW, 2], [BILLRED, 1], [STRAW, 2]], shape: 'scallop', emblem: 'crumb', citation: 'For accepting food from a member of the public, within the ration.', hint: 'Let somebody in the town feed you.', rule: (t) => yes(t.fed > 0) },
   { id: 'boot', name: 'The Shoe Leather Ribbon', issuer: 'section', ribbon: [[MUD, 2], [CREAM, 1], [MUD, 1], [CREAM, 1], [MUD, 2]], shape: 'octagon', emblem: 'boot', citation: 'For being kicked at by a member of the public and declining to take it personally.', hint: 'Walk among the townspeople. Not all of them are fond of gulls.', rule: (t) => yes(t.kicked > 0) },
@@ -457,6 +468,9 @@ export class MedalWatch {
     if (m.id === 'm3') t.counted = (m as unknown as { watch?: { counts?: number } }).watch?.counts ?? 0;
     if (m.id === 'm2') t.paradeBroken = (m as unknown as { brokenCount?: number }).brokenCount ?? 0;
     t.surveyFixed = Math.max(t.surveyFixed, this.surveyCount());
+    const book = m.watchers.find((w) => w instanceof FieldWatch);
+    // (Only a run that entered something: the end of any other has no business with it.)
+    if (book?.run.fresh.length) t.species = enteredCount(book.book);
     const still = g.mode === Mode.Ground || (g.isPerched() && g.mode !== Mode.Water);
     if (still) {
       if (!t.focsle) t.focsle = this.onForecastle();

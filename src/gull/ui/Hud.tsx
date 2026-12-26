@@ -5,6 +5,7 @@ import { fmtTime } from '../game/mission';
 import { CAST, castFor } from '../game/story';
 import { windSide } from '../game/weather';
 import { Keys } from './keys';
+import { SightingPlate, sightingSaid } from './FieldBook';
 import { MedalToast } from './MedalCase';
 import { PrintFigure } from './Print';
 import { medalById, titleOf, type Award } from '../game/medals';
@@ -115,7 +116,7 @@ export function Speaker({ name }: { name: string }) {
  * away as `.gb-sr` is (gull.css, `data-gave-way`): still there for a screen reader, in the log, and back as soon as
  * there is room.
  */
-const GIVES_WAY = ['toast', 'medal', 'debrief', 'smooth', 'stamp'];
+const GIVES_WAY = ['toast', 'medal', 'sighting', 'debrief', 'smooth', 'stamp'];
 /** Clear glass kept between the stack and the prompt, px. */
 const CLEAR_PX = 4;
 
@@ -351,6 +352,8 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
           )}
           {/* (medals, O-64) An award, one at a time, when nothing that matters more is on the screen (game.ts stepMedals). */}
           {flying && st.medal && !m.stamp && <MedalToast a={st.medal} />}
+          {/* (badges, O-114) A sighting entered in the field book, in the same place and under the same rules (stepSightings). */}
+          {flying && st.sighting && !st.medal && !m.stamp && <SightingPlate found={st.sighting} />}
           {m.stamp && (
             <div className={`gb-plate gb-stamp-hud ${TONE_CLASS[m.stamp.tone] ?? ''}`} key={m.stamp.id} data-hud="stamp" data-kind={m.stamp.kind} role="alert">
               {toneSign(m.stamp.tone)} {m.stamp.text}
@@ -450,6 +453,9 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
       </div>
       <div className="gb-sr" role="status" aria-live="polite" data-medal-said>
         {flying && st.medal ? medalSaid(st.medal) : ''}
+      </div>
+      <div className="gb-sr" role="status" aria-live="polite" data-sighting-said>
+        {flying && st.sighting ? sightingSaid(st.sighting) : ''}
       </div>
       <div className="gb-sr" role="status" aria-live="polite" data-print-said>
         {flying && st.print ? `Photograph. ${st.print.caption}${st.print.line ? ` ${st.print.line.speaker}: ${st.print.line.text}` : ''}` : ''}

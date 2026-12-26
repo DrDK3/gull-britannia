@@ -31,6 +31,18 @@ export const COMMON_RADIO: RadioBeat[] = [
   { id: 'common.people_hit', when: 'Hit by something a townsperson threw, the first time in a file.', lines: [say('mother', 'Hit by a %what%. A gull that keeps moving is a poor target. Be one.')] },
   // (fauna, O-113) A cat has sprung at the gull and swiped: once a file.
   { id: 'common.wildlife_cat', when: 'Swiped at by a cat, the first time in a file.', lines: [say('mother', 'A cat. They work for nobody, Scrumpy. We have asked. So have the garrison.')] },
+  // (badges, O-114) A rare creature entered in the spotter's book (fieldbook.ts): one of these, in turn, at most one in three minutes.
+  {
+    id: 'common.fieldbook_rare',
+    when: 'A rare creature is entered in the spotter’s book for the first time ever, at most once in three minutes.',
+    lines: [
+      say('mother', '%what%. Confirmed, and entered. The Committee reminds you that the garrison is also about.', 'flavour'),
+      say('mother', '%what%. That is a rare one. There is a badge for it. There is nothing to sew it on.', 'flavour'),
+      say('mother', '%what%. Two of the Committee will not believe it. I have written it down.', 'flavour'),
+      say('mother', '%what%, entered. The badge is being sewn by whoever does the maps. Mind the edges.', 'flavour'),
+      say('mother', '%what%. The Section has wanted one of those since 1964. Nobody recalls why. Carry on.', 'flavour'),
+    ],
+  },
   { id: 'common.people_shoo', when: 'Shooed off by a townsperson, the first time in a file.', lines: [say('mother', 'Shooed. They wave, you leave. It is not personal.')] },
   { id: 'common.people_lookout', when: 'A lookout on a church tower points the gull out or salutes it, the first time in a file.', lines: [say('mother', 'The lookout has logged you. One gull, bearing uncertain. He logs every gull. It is a long book.')] },
   { id: 'common.people_permit', when: 'A sentry checking travel permits at a barrier points the gull out or salutes it, the first time in a file.', lines: [say('mother', 'He is checking travel permits. Form 17. Yours would be Form 17-G. We have not applied. Go over the top.')] },
