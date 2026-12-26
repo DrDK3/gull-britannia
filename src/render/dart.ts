@@ -1932,8 +1932,9 @@ export class DartScene {
       /** A chimney stack (render or stone, E), with its cap, flashing, pots and perhaps an aerial. */
       let stacks = 0;
       const stackColour = choice && choice.finish !== FINISH.rubble && hash01(num, 60) < 0.6 ? choice.wall : STONE;
+      const estate = !!stand && ce0 < TOWNSTAL_E; // Gull Britannia: (level12) a council house: a small stack, and plain on the low preset
       const chimney = (p: [number, number], along: [number, number], foot: number, top: number, plain = false) => {
-        roofscape.stack(p, along, foot, top, 0.3, 0.45 + 0.2 * hash01(num, 61 + stacks), stackColour, num * 7 + stacks, true, plain && roofscape.low, beyondPlay(ce0, cn0, roofscape.low)); // (roofs12) which are plain
+        roofscape.stack(p, along, foot, top, 0.3, 0.45 + 0.2 * hash01(num, 61 + stacks), stackColour, num * 7 + stacks, true, (plain || estate) && roofscape.low, beyondPlay(ce0, cn0, roofscape.low), estate); // (roofs12) which are plain
         stackTops.push({ at: p, top: top + 0.5 }); // Gull Britannia: (sides) with its pots
         stacks++;
       };
@@ -2037,7 +2038,7 @@ export class DartScene {
               const other = x === r0 ? r1 : r0;
               const inward: [number, number] = [(other.p[0] - x.p[0]) / span, (other.p[1] - x.p[1]) / span];
               const at: [number, number] = [x.p[0] + inward[0] * 0.35, x.p[1] + inward[1] * 0.35];
-              chimney(at, along, b.t - 0.6, b.t + 0.9, !stackAt[k] || (!!stand && ce0 < TOWNSTAL_E)); // (level12) Townstal's rows are plain on the low preset
+              chimney(at, along, b.t - 0.6, b.t + 0.9, !stackAt[k]);
             }
           }
           return;
