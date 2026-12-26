@@ -155,5 +155,8 @@ Balanced, Smooth, Ultra and night were not compared.
 ## Checks
 
 Type check, lint and build clean. Unit files, each run alone, all passing: `fieldbook` 18, `fieldbookAdded` 1, `medals` 17, `text` 6,
-`story` 16, `padMenu` 24, `wildlife` 16, `openings` 10, `turns` 7, `m1pilot` 6, `m3pilot` 9, `m6pilot` 6, `firststarts1` 1, `firststarts2` 2. The browser
-suites run on CI on the branch's last commit; `book` is new.
+`story` 16, `padMenu` 24, `wildlife` 16, `openings` 10, `turns` 7, `m1pilot` 6, `m3pilot` 9, `m6pilot` 6, `firststarts1` 1, `firststarts2` 2. `book` is new, 38 checks, all passing here.
+The controller's suite (`padmenus`) had its routes changed in three places: Controls, Settings and Credits are one row of three on the
+title, so Settings, the middle one, is reached with right from Controls; and the pause sheet's notebook has six pages, not five.
+The unit tests' job on CI is close to its 20-minute limit (part 2 took 18 min 46 s on `agent/crew`, and was cut at 20 on this
+branch's first full run with one file still to finish).
