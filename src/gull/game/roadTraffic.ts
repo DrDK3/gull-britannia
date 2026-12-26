@@ -105,6 +105,8 @@ const TANK_LOOK_M = 14;
 const CLAIM_HOLD_S = 3;
 /** (cars and people) A ring of vehicles each stopped for the next is looked for this far round. */
 const RING_MOST = 6;
+/** handoff: (plots12) Seconds a ring of vehicles waiting across one another's ways stands before one of them goes. */
+const RING_STOOD_S = 20;
 /** handoff: (garrison) How long a driver waits nose to the tank before turning round (s). */
 const TANK_TURN_S = 8;
 /** handoff: (garrison) how fast a car backs away from the tank to turn round clear of it (m/s). */
@@ -186,6 +188,8 @@ interface Drive {
    * that way's places (e, n pairs from the middle of its nose's width on, every PATH_STEP_M) as last worked.
    */
   personWait: number;
+  /** handoff: (plots12) The one it goes on past, as the first of a ring of waiting (RING_STOOD_S). */
+  ringPast?: string;
   /** (cars and people) Its last step was not taken for someone on foot. */
   off: boolean;
   stood: number;
@@ -738,7 +742,16 @@ export class RoadTraffic implements MoverDriver {
       // Across the way ahead (at a junction, or turning in from a side road): wait until it has gone by. Two that
       // each wait for the other (both nosed into the same corner) would wait for ever: the first by its name goes.
       if (od.by === m.id && m.id < o.id) continue;
+      // handoff: (plots12) And three or more in a ring of it, for good (at the head of a dead end, one turning, one
+      // coming in and one going out: 255 s and no end in File 3's half hour, once somebody's step fell a moment later):
+      // after RING_STOOD_S the first by its name of those in the ring goes, by the same rule.
       const x = this.across(d, o, od);
+      if (x < Infinity && d.stood > RING_STOOD_S && od.by !== m.id && this.firstOfRing(o.id, m.id)) d.ringPast = o.id;
+      // (It goes on until it is by.)
+      if (d.ringPast === o.id) {
+        if (x < Infinity) continue;
+        d.ringPast = undefined;
+      }
       if (x < gap) {
         gap = x;
         why = 'car';
@@ -1201,6 +1214,13 @@ export class RoadTraffic implements MoverDriver {
       at = od.by;
     }
     return false;
+  }
+
+  /** handoff: (plots12) Whether the vehicle named waits, one after another, for `id`, and `id` is the first by its name of them all. */
+  private firstOfRing(from: string, id: string): boolean {
+    if (!this.waitsFor(from, id)) return false;
+    for (let at: string | undefined = from; at !== undefined && at !== id; at = this.d(this.movers.find((x) => x.id === at)!).by) if (at < id) return false;
+    return true;
   }
 
   /**
