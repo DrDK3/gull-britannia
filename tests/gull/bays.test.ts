@@ -106,13 +106,17 @@ describe('Mount Boone’s wall, the summerhouse and Warfleet’s east quay', () 
 
   it('keep off every road, pavement, building and tree', () => {
     const w = realTown();
+    [booneWall, summerhouse].map(built); // (the building registers its posts)
+    const own = churchPosts().filter((p) => /Boone|summerhouse/.test(p.what));
+    expect(own).toHaveLength(6);
     for (const x of THINGS) {
       for (const [e, n] of x.at) {
         expect(t.net.surfaceAt(e, n, true), `${x.name} on a road at ${e.toFixed(1)}, ${n.toFixed(1)}`).toBeUndefined();
         for (const b of t.features.buildings) if (Math.abs(b.r[0]![0] - e) < 60 && Math.abs(b.r[0]![1] - n) < 60) expect(insideRing(b.r as P[], e, n), `${x.name} in building ${b.k}`).toBe(false);
       }
       const [e, n] = x.at[Math.floor(x.at.length / 2)]!;
-      for (const p of w.postsNear(e, n, 25)) if (!/Boone|summerhouse/.test(String((p as { what?: string }).what ?? ''))) expect(nearest(x.at, p.e, p.n), `${x.name}: a post`).toBeGreaterThan(0.3);
+      // (the lead) Once baked, the pieces' own posts are in the world's list, and a baked post has no name: know them by place.
+      for (const p of w.postsNear(e, n, 25)) if (!own.some((o) => Math.hypot(o.e - p.e, o.n - p.n) < 0.05)) expect(nearest(x.at, p.e, p.n), `${x.name}: a post`).toBeGreaterThan(0.3);
     }
   });
 

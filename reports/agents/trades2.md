@@ -1,6 +1,6 @@
 # The directory's other trades (agent `trades2`)
 
-Branch `agent/trades2`, from `lead/b10`, with `lead/b10` merged at 9e1c418 and again at 12d9bc1. Drawing only: nothing solid, no bake.
+Branch `agent/trades2`, from `lead/b10`, with `lead/b10` merged at 9e1c418 and again at 12d9bc1 and 5c7446c. Drawing only: nothing solid, no bake.
 
 ## What was asked, and what was done
 
@@ -58,7 +58,7 @@ One run each, on different machines: the load's differences are inside the machi
 
 ## How it was checked
 
-Each file alone, all exit 0 but the last. "After the merge" is with `lead/b10` at 12d9bc1.
+Each file alone, all exit 0. "After the merge" is with `lead/b10` at 12d9bc1.
 
 | Run | Result |
 | --- | --- |
@@ -68,9 +68,10 @@ Each file alone, all exit 0 but the last. "After the merge" is with `lead/b10` a
 | `tests/gull/`: text 6, streams 4, townsfolk 10, peopleTown 6, landmarks67 6, oldtown 3, kingswear3 12, kingswear4 6 | passed, before it |
 | `tests/dressing/`: civic 3, plan 14, texts 11 | passed, before it |
 | Type check, lint, build | clean, after the merge |
-| `tests/gull/bays.test.ts` | **1 failed, 9 passed**: "keep off every road, pavement, building and tree", "wall, west: a post: expected 0.0459 to be greater than 0.3". The same failure with `lead/b10`'s own `src` in place of mine, so it is not of this branch; left for its owner |
+| `tests/gull/bays.test.ts` | 10 passed with `lead/b10` at 5c7446c. At 12d9bc1 one failed (Mount Boone's wall counted its own baked posts), with or without this branch's `src`; the lead has mended it |
 
-The whole `npm test`, `budget` and `gate` were left to CI. CI on c7e8092 (all of the code here, before the second merge) passed whole.
+The whole `npm test`, `budget` and `gate` were left to CI. CI on c7e8092 (all of the code here, before the second merge) passed whole. On 658eeb6
+(after it) every job passed but the unit part with the `bays` failure above, since mended.
 
 Pictures, looked at, in `docs/screenshots/trades2/`: nine streets before (left) and after (right) on Balanced and on Smooth
 (`<street>_balanced.jpg`, `<street>_smooth.jpg`), every named front on Balanced (`front_*.jpg`), and one of each new word and the CHEMIST board on
