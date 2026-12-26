@@ -255,7 +255,7 @@ const GATE_FOLDED = 0.52;
 const GATE_ASIDE = 0.66;
 
 /**
- * (edge) One of her two lattice gates: flat bar, crossed and pinned, between a top and a bottom rail, on two running
+ * (edge) One of her two lattice gates: flat bar, crossed and pinned, between a top and a bottom rail, on running
  * wheels. It is a gate that folds: it draws in upon itself along its rail to the starboard post, where the hand at that
  * prow stands. `setGate` puts it where it is. Drawing only: she is measured without it.
  */
@@ -263,14 +263,43 @@ export function prowGate(e: 1 | -1): THREE.Object3D {
   const kit = new Kit();
   kit.ship = true;
   const W2 = 2 * RAMP_HALF;
-  // From its near end (x 0, at the starboard side) to its latch.
-  for (const x of [0, -W2]) wire(kit, V(x, 0.06, 0), V(x, 1.2, 0), 0.035, PAINT, 4);
-  for (const y of [0.1, 1.2]) wire(kit, V(-W2, y, 0), V(0, y, 0), 0.03, PAINT, 4);
+  // From its near end (x 0, at the starboard side) to its latch. Far off, its frame.
+  for (const x of [0, -W2]) kit.box(0.06, 1.16, 0.045, P, PAINT, x, 0.65, 0);
+  for (const y of [0.13, 1.2]) kit.box(W2, 0.045, 0.02, P, PAINT, -W2 / 2, y, 0);
   kit.drawing(() => {
+    // Near to, what it is made of: flat bar 38 mm wide crossed on both faces of the uprights, a pin through every
+    // crossing, the paint gone to rust where the bars stand near the wet deck and worn thin where hands take hold.
     const m = 15;
     const w = W2 / m;
-    for (let i = 0; i < m; i++) for (const d of [0, 1]) wire(kit, V(-w * (i + d), 0.1, d ? 0.012 : -0.012), V(-w * (i + 1 - d), 1.2, d ? 0.012 : -0.012), 0.017, PAINT, 4);
-    for (const x of [-0.25, 0.25]) kit.add(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 8).rotateX(Math.PI / 2), P, IRON, place(-W2 / 2 + x * W2, 0.075, 0));
+    const [y0, y1] = [0.16, 1.17];
+    const bar = (x0: number, a: number, x1: number, b: number, z: number, wide: number, colour: number) => {
+      const l = Math.hypot(x1 - x0, b - a);
+      kit.add(new THREE.BoxGeometry(wide, l, 0.007), P, colour, place((x0 + x1) / 2, (a + b) / 2, z, 0, 0, -Math.atan2(x1 - x0, b - a)));
+    };
+    const worn = (i: number, d: number) => shade(PAINT, 0.88 + 0.13 * Math.abs(Math.sin(i * 12.9898 + d * 78.233)));
+    const foot = 0.13;
+    for (let i = 0; i < m; i++) {
+      for (const d of [0, 1]) {
+        const z = d ? 0.02 : -0.02;
+        const [x0, x1] = [-w * (i + d), -w * (i + 1 - d)];
+        const at = x0 + (x1 - x0) * foot;
+        bar(x0, y0, at, y0 + (y1 - y0) * foot, z, 0.038, i % 3 === d ? 0x8a5f42 : 0xb9a58c);
+        bar(at, y0 + (y1 - y0) * foot, x1, y1, z, 0.038, worn(i, d));
+      }
+      // The pin at the crossing, and those at the rails.
+      for (const [x, y] of [[-w * (i + 0.5), (y0 + y1) / 2], [-w * i, y0], [-w * i, y1]] as const) kit.add(new THREE.CylinderGeometry(0.013, 0.013, 0.062, 6).rotateX(Math.PI / 2), P, IRON, place(x, y, 0));
+      if (i % 3 === 0 && i) for (const z of [-0.011, 0.011]) kit.box(0.022, y1 - y0 + 0.05, 0.006, P, worn(i, 2), -w * i, (y0 + y1) / 2, z);
+    }
+    // The leading upright: its pull, bright from use, and the latch's hook.
+    const X = -W2;
+    for (const y of [0.8, 1.04]) kit.box(0.02, 0.02, 0.09, VMAT.steel, 0x9a9c9c, X, y, -0.06);
+    kit.add(new THREE.CylinderGeometry(0.014, 0.014, 0.28, 8), VMAT.steel, 0xb4b6b6, place(X, 0.92, -0.105));
+    kit.box(0.09, 0.03, 0.014, P, IRON, X - 0.05, 0.98, 0);
+    // Running wheels in their forks, with the grease on them.
+    for (const x of [-0.04, -W2 / 3, (-2 * W2) / 3, -W2 + 0.04]) {
+      kit.add(new THREE.CylinderGeometry(0.05, 0.05, 0.022, 14).rotateX(Math.PI / 2), VMAT.steel, 0x55534e, place(x, 0.075, 0));
+      for (const z of [-0.018, 0.018]) kit.box(0.03, 0.11, 0.006, P, IRON, x, 0.105, z);
+    }
   });
   const mesh = nearOnly(kit.build('gate'), 90).children[0] as THREE.Mesh;
   mesh.removeFromParent();
