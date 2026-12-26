@@ -143,24 +143,33 @@ export class FerryPilot extends Pilot {
     return this.m.stats.hits > hits;
   }
 
-  /** Over the Dorothy May's pot, braking down to it, and E. */
+  /**
+   * Home to the Dorothy May's pot as a player comes: over her, {land} with the view on the pot's marker (the game
+   * brings a gull with the film down on the deck beside it), and E there. Landed short, or on her wheelhouse, it walks
+   * to the pot. (It once hung over the pot on the brake and pressed E in the air; when York House beside the Boat
+   * Float was rebuilt the air over her changed, and it sat down on the wheelhouse and stayed there.)
+   */
   deliver(seconds = 120): boolean {
     const m = this.m;
     const pot = m.pot.pos;
-    if (!this.chase(() => pot, 7, 3, seconds)) return false;
-    for (let i = 0; i < 20 * 60; i++) {
+    if (!this.chase(() => pot, 6, 5, seconds)) return false;
+    for (let i = 0; i < 40 * 60; i++) {
       if (m.delivered) return true;
       if (!m.beak) {
         this.note(`the film is out of the beak (${m.film.state}) at ${m.film.pos.e.toFixed(1)},${m.film.pos.n.toFixed(1)},${m.film.pos.h.toFixed(1)}`);
         return false;
       }
       const g = this.g;
-      const flat = Math.hypot(pot.e - g.pos.e, pot.n - g.pos.n);
-      this.look(Math.atan2(pot.e - g.pos.e, pot.n - g.pos.n), -0.6);
-      if (m.dropInRange(m.beak!) && this.press(/pot/)) continue;
-      // (Short of it, the brake let off a moment in three to creep in: braking, the gull hangs where the headwind holds
-      // it, and the bird stops from 12 m/s further on than the old gull did and is blown back short.)
-      this.step({ back: !(flat > 2 && i % 30 < 10), forward: flat > 2, flap: g.pos.h < pot.h + 1.5 });
+      if (m.dropInRange(m.beak) && this.press(/pot/)) continue;
+      if (g.mode === Mode.Ground) {
+        const flat = Math.hypot(pot.e - g.pos.e, pot.n - g.pos.n);
+        const want = Math.atan2(pot.e - g.pos.e, pot.n - g.pos.n);
+        this.look(want, -0.2);
+        this.step({ forward: flat > 0.5 && Math.abs(wrap(want - g.yaw)) < 0.6 });
+        continue;
+      }
+      this.lookAt(pot);
+      this.step(g.mode === Mode.Air ? { land: true } : {});
     }
     return m.delivered;
   }
