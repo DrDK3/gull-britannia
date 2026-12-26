@@ -9,6 +9,7 @@ import { Mode, RADIUS } from '../../src/gull/game/gull';
 import { CRUISER, cruiserAt, deckAt } from '../../src/gull/game/cruiser';
 import { Mission1 } from '../../src/gull/game/m1';
 import {
+  BOOK_AT,
   CAMPAIGN_FILES,
   CUPOLA,
   FORM_RU,
@@ -58,6 +59,8 @@ const CASES: Record<string, { earns: Tally; cls: number; short: Tally[] }> = {
   batteries: { earns: tally('free', { batteries: ['s75', 's125'] }), cls: 1, short: [tally('free', { batteries: ['s75'] })] },
   tunnel: { earns: tally('m5', { trainRoofOff: true }), cls: 1, short: [tally('m5', { rode: ['train'] })] },
   season: { earns: tally('free', { rode: ['ferry', 'steamer', 'road', 'train', 'tank'] }), cls: 3, short: [tally('free', { rode: ['ferry'] })] },
+  // (badges, O-114) The field book's medal, for how many species are in it.
+  fieldbook: { earns: tally('free', { species: BOOK_AT[2]! }), cls: 3, short: [tally('free', { species: BOOK_AT[0]! - 1 })] },
   sortie: { earns: tally('free', { longestWing: SORTIE_AT[2] }), cls: 3, short: [tally('free', { longestWing: SORTIE_AT[0] - 0.1 })] },
   plumb: { earns: tally('m1', { longestFall: PLUMB_M }), cls: 1, short: [tally('m1', { longestFall: PLUMB_M - 0.5 })] },
   crumb: { earns: tally('m1', { fed: 1 }), cls: 1, short: [tally('m1', { kicked: 1, stolen: 1 })] },
@@ -77,9 +80,9 @@ const CASES: Record<string, { earns: Tally; cls: number; short: Tally[] }> = {
 };
 
 describe('the medals', () => {
-  it('number between two dozen and thirty-two, with unique ids and names, and each a case below', () => {
+  it('number between two dozen and thirty-three, with unique ids and names, and each a case below', () => {
     expect(MEDALS.length).toBeGreaterThanOrEqual(24);
-    expect(MEDALS.length).toBeLessThanOrEqual(32);
+    expect(MEDALS.length).toBeLessThanOrEqual(33); // (badges, O-114) thirty-two, and the field book's: a collection of its own asks for one medal in the case
     expect(new Set(MEDALS.map((m) => m.id)).size).toBe(MEDALS.length);
     expect(new Set(MEDALS.map((m) => m.name.toLowerCase())).size).toBe(MEDALS.length);
     expect(Object.keys(CASES).sort()).toEqual(MEDALS.map((m) => m.id).sort());

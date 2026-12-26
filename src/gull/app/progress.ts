@@ -1,5 +1,6 @@
 /** Campaign progress, kept in the browser (localStorage). */
 import { backfill, emptyCase, readCase, type MedalCase } from '../game/medals';
+import { readBook, type FieldBook } from '../game/fieldbook';
 import { cleanSurvey, type SurveyRecord } from '../game/survey';
 
 export interface Progress {
@@ -106,6 +107,29 @@ export function loadMedals(p: Progress, survey: SurveyRecord): MedalCase {
 export function saveMedals(c: MedalCase): void {
   try {
     localStorage.setItem(MEDALS_KEY, JSON.stringify(c));
+  } catch {
+    /* private window */
+  }
+}
+
+/**
+ * (badges, O-114) The spotter's book (game/fieldbook.ts): every species entered, where it was first seen and how often
+ * since, and the lists completed, under a key of its own. A save from before it has none, and is a book with the
+ * operative on its first page.
+ */
+const BOOK_KEY = 'gull-britannia.fieldbook.v1';
+
+export function loadBook(): FieldBook {
+  try {
+    return readBook(JSON.parse(localStorage.getItem(BOOK_KEY) ?? 'null'));
+  } catch {
+    return readBook(null);
+  }
+}
+
+export function saveBook(b: FieldBook): void {
+  try {
+    localStorage.setItem(BOOK_KEY, JSON.stringify(b));
   } catch {
     /* private window */
   }

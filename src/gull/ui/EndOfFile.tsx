@@ -22,6 +22,7 @@ import { STATIONS, rankFor } from '../game/survey';
 import { Credits } from './Credits';
 import { useDialog } from './dialog';
 import { PadHints } from './keys';
+import { FieldBookSheet, RunBook } from './FieldBook';
 import { MedalCaseSheet, RunHonours } from './MedalCase';
 import { PrintFigure } from './Print';
 import { SheetBody } from './SheetBody';
@@ -58,6 +59,7 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
   const [at, setAt] = useState(0);
   const [form, setForm] = useState(false);
   const [cased, setCased] = useState(false);
+  const [booked, setBooked] = useState(false);
   if (!r) return null;
   const step = steps[Math.min(at, steps.length - 1)]!;
   const lost = r.outcome === 'compromised';
@@ -101,6 +103,7 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
   if (form) return <Form7G st={st} record={rec} onClose={() => setForm(false)} />;
   // (medals) The medal case, from the review's "Honours and awards".
   if (cased) return <MedalCaseSheet st={st} onClose={() => setCased(false)} />;
+  if (booked) return <FieldBookSheet st={st} onClose={() => setBooked(false)} />;
 
   // The file's photographs for these sheets (game/photographs.ts): how it ended, beside the intercept; what the debrief
   // reveals, beside the debrief. Taken as the sheet comes up; "Developing" until then.
@@ -271,6 +274,8 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
           )}
           {/* (medals, O-64) What this run earned, the new ones marked; the whole case a button away. */}
           {st.runMedals && <RunHonours run={st.runMedals} onOpen={() => setCased(true)} />}
+          {/* (badges, O-114) What this run entered in the field book, with any badge; the book a button away. */}
+          {st.runBook && <RunBook run={st.runBook} onOpen={() => setBooked(true)} />}
           <FeedbackLink where="review" />
         </>
       }
