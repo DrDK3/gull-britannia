@@ -64,6 +64,7 @@ export const KINGSWEAR_LANDMARKS: LandmarkSpec[] = [
     // the road's fork, freestone dressings, a date stone, copings (A: no photograph reached; the form is a type's).
     win: W.none,
     stone: true,
+    masonry: true, // Gull Britannia: (bays) the limestone rubble this entry's source gives, as the chapel's: it was one grey sheet
     shape: 'g',
     heights: { base: 29.9, eaves: 37.4, top: 42 },
     extras: (base, top, ring) => [

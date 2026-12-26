@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { Kit } from '../landmarks';
 import { towerFlag } from './churches';
 import { Front, ccw } from './front';
+import { Bits } from './close';
+import { IRON, frameOf } from './trim';
 
 /**
  * Gull Britannia (landmarks3): Dartmouth Castle's gun tower as it stood in 1967 (docs/1967/castle.md), drawn on the
@@ -127,6 +129,31 @@ function gunport(kit: Kit, F: Front, u: number, sill: number, w: number, h: numb
   // The opening: black at the back, a splay of shadowed stone either side of it.
   F.box(kit, u, sill, 0.02, w, h, 0.04, CASTLE_STONE.dark);
   for (const sd of [-1, 1]) F.box(kit, u + sd * (w / 2 - 0.06), sill, 0.1, 0.12, h, 0.2, 0x34322e);
+  joints(kit, F, u, sill - 0.22, w + 2 * s, h + 0.48, [0.22, 0.22 + h], s, 0.27, stone);
+}
+
+/**
+ * Gull Britannia: (bays) the joints between a surround's stones, for the near level: two beds up each jamb and the
+ * heads' and sills' own uprights, a dark line a hair before the stone. The surrounds were one smooth sheet close to.
+ */
+function joints(kit: Kit, F: Front, u: number, y: number, w: number, h: number, beds: readonly [number, number], jamb: number, v: number, stone: number): void {
+  const K = kit.thin.close;
+  if (!K) return;
+  const b = new Bits();
+  const z = v + 0.004;
+  const line = (x0: number, x1: number, y0: number, y1: number) => b.quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]);
+  const [lo, hi] = beds;
+  for (const s of [-1, 1]) {
+    const x = u + s * (w / 2 - jamb / 2);
+    for (const q of [0, 0.36, 0.7, 1]) line(x - jamb / 2, x + jamb / 2, y + lo + (hi - lo) * q - 0.007, y + lo + (hi - lo) * q + 0.007);
+  }
+  const stones = Math.max(2, Math.round(w / 0.55));
+  for (let k = 1; k < stones; k++) {
+    const x = u - w / 2 + (w * k) / stones;
+    line(x - 0.007, x + 0.007, y + hi, y + h);
+    if (k % 2 || stones < 3) line(x - 0.007, x + 0.007, y, y + lo);
+  }
+  b.add(K, frameOf(F), shade(stone, 0.5));
 }
 
 /** A loop for handguns: a tall slit with a round oillet at its foot, in a dressed surround. */
@@ -143,6 +170,15 @@ export function smallWindow(kit: Kit, F: Front, u: number, sill: number, w: numb
   for (const sd of [-1, 1]) F.box(kit, u + sd * (w / 2 + 0.1), sill, 0.08, 0.2, h, 0.3, stone);
   F.box(kit, u, sill, 0.01, w, h, 0.02, 0x1e252b);
   F.box(kit, u, sill, 0.03, 0.08, h, 0.06, stone);
+  joints(kit, F, u, sill - 0.14, w + 0.4, h + 0.34, [0.14, 0.14 + h], 0.2, 0.23, stone);
+  // Its iron: an upright in each light and two bars across (E).
+  const K = kit.thin.close;
+  if (K) {
+    const b = new Bits();
+    for (const s of [-1, 1]) b.box(u + s * (w / 4) - 0.012, u + s * (w / 4) + 0.012, sill, sill + h, 0.03, 0.055);
+    for (const q of [0.33, 0.67]) b.box(u - w / 2, u + w / 2, sill + h * q - 0.012, sill + h * q + 0.012, 0.03, 0.055, true);
+    b.add(K, frameOf(F), IRON);
+  }
 }
 
 /** A crenellated parapet along a front from u0 to u1, standing on `y`: a wall `thick`, merlons, a coping. */
