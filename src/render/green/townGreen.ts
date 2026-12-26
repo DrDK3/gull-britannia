@@ -365,6 +365,9 @@ export function buildTownGreen(input: WoodlandInput, pixel: (e: number, n: numbe
   // South Devons, light red-gold, a darker Devon Red now and then.
   const cows = instanced(cowShape(), mat, cattle, G, (s) => tint(s.v < 0.8 ? 0xa0623a : 0x6e3524, s.v), (s) => 0.9 + 0.2 * s.v);
   const ewes = instanced(sheepShape(), mat, sheep, G, (s) => tint(0xe4dfcf, s.v, 0.12), (s) => 0.9 + 0.2 * s.v);
+  // Gull Britannia (fauna): the view finds the herds by name, and draws the near ones itself.
+  cows.name = 'herd-cattle';
+  ewes.name = 'herd-sheep';
   sheds.castShadow = sheds.receiveShadow = true;
   palms.castShadow = true;
   const banks = hedgeMesh(hedges, G);

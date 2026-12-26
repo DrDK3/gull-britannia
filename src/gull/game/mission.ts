@@ -8,6 +8,7 @@
 import type { ActionId } from './actions';
 import { ALERT_LEVEL_NAMES, AlertLadder, AlertLevel, HEAT, type AlertIncident, type AlertLevelId } from './alert';
 import { AmbientFlock, type AmbientGull } from './ambient';
+import { Wildlife } from './wildlife';
 import { BENEATH_NOTICE, JUST_A_GULL, NOTE_PER_CONSPICUOUS, STARE_DIST, conspicuousLevel, conspicuousness, type Conspicuousness, type GullFacts } from './conspicuous';
 import { dropStep } from './flight/drop';
 import { DROP_IMPACT, Gull, Mode, RADIUS as GULL_R, type GullControls, type GullHost, type GullProfile, type Perch } from './gull';
@@ -403,6 +404,8 @@ export abstract class Mission implements GullHost, GuardHost {
   /** The town's other gulls: the flock moves them, the view draws whatever is in `ambient` (the same birds). */
   readonly flock: AmbientFlock;
   ambient: AmbientGull[];
+  /** (fauna, O-113) The wildlife of the Dart about in this file (wildlife.ts): laid out in `init`, stepped with the file. */
+  wildlife: Wildlife;
   /** Round "people": what the town's people do to the gull (townsfolkPlay.ts; their driver is townsfolk.ts). */
   readonly people = new TownsfolkPlay(this);
   /** handoff: (garrison) What the garrison's tank does about the gull (garrisonPlay.ts). */
@@ -524,16 +527,25 @@ export abstract class Mission implements GullHost, GuardHost {
     // handoff: (footing) The flock's birds on the wing lift over what stands in their way.
     this.flock.clearance = (e, n) => world.surfaceAt(e, n).h;
     this.ambient = this.flock.gulls;
+    // (Nobody about until `init` knows which file this is.)
+    this.wildlife = new Wildlife({ world, seed, file: '' });
   }
 
   /** Build the mission (call once, after construction). */
   init(): this {
     this.setup();
+    // (fauna, O-113) The wildlife, laid out once the file's own things are where they stand.
+    this.wildlife = new Wildlife({ world: this.world, seed: this.missionSeed, file: this.id, keepOff: this.wildlifeKeepsOff(), flock: this.ambient });
     for (const [id, at] of Object.entries(this.perchLooks())) {
       const p = this.perches.find((q) => q.id === id);
       if (p && at) p.look = { ...at };
     }
     return this;
+  }
+
+  /** (fauna) The file's own things, which no creature stands beside: its perches, props, people and items. */
+  private wildlifeKeepsOff(): V3[] {
+    return [...this.perches.map((p) => p.pos), ...this.props.map((p) => p.pos), ...this.guards.map((p) => p.pos), ...this.items.map((p) => p.pos)];
   }
 
   /**
@@ -1154,6 +1166,15 @@ export abstract class Mission implements GullHost, GuardHost {
     this.world.tick(dt);
     // handoff: (movers) The traffic, the river's vessels and the moored boats move on (World.movers), braking for the gull.
     if (this.world.movers.all.length) this.stepMovers(dt);
+    // (fauna, O-113) The wildlife, after the movers and before the gull.
+    this.wildlife.step(dt, { gull: { pos: this.gull.pos, vel: this.gull.vel, onFoot: this.gull.mode === Mode.Ground }, lessons: this.inLessons() || this.lessonShowing });
+    const swipe = this.wildlife.shove;
+    if (swipe && this.gull.mode === Mode.Ground) {
+      // A cat: as a townsperson's shoo. No tumble, nothing dropped, and nobody's incident.
+      this.gull.shove(swipe);
+      this.sfx('squawk', this.gull.pos, -6, 1.25);
+      this.sayLineOnce('wildlife_cat', 'common.wildlife_cat');
+    }
     // handoff: m5. What moves and can be stood on moves first, carrying what rests on it; then the gull, which rides.
     this.movePlatforms(dt);
     this.carryOnPlatforms();

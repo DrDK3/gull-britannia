@@ -1014,6 +1014,9 @@ export class GullGame {
     this.started = false;
     this.missionView = new MissionView(m, (e, n, h, out) => view.toScene(e, n, h, out));
     view.game.add(this.missionView.group);
+    // handoff: (fauna) the wildlife's feet, as the street's people's: on the drawn ground beyond the fine grids.
+    const dart = this.dart;
+    if (dart) this.missionView.drawnFoot = (e, n) => (m.world.cellSizeAt(e, n) <= 0.5 ? m.world.footAt(e, n) : dart.drawnFootAt(e, n));
     this.missionView.reducedMotion = this.settings.reducedMotion; // handoff: art. The effects go quiet under reduced motion.
     this.snapPrev();
   }
