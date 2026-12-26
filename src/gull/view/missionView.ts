@@ -5,6 +5,9 @@
  * Rebuilt for each mission; `sync` runs every frame.
  */
 import * as THREE from 'three';
+import type { Creature } from '../game/wildlife';
+import { GULL_SIZE } from './fauna/flockPlumage';
+import { FaunaView } from './fauna/faunaView';
 import { GuardState, type Guard } from '../game/guard';
 import { ItemState, type Item, type ItemKind } from '../game/items';
 import type { Mission, MissionEvent, Npc, Prop } from '../game/mission';
@@ -713,6 +716,9 @@ export class MissionView {
   private plan2?: UmbrellaPlan;
   private brollies?: Umbrellas;
   /** Where each moving thing was before the last game step, to draw between steps. */
+  /** (fauna) The wildlife, and the gulls of a file with no flock. */
+  private readonly fauna: FaunaView;
+  private freeGulls: readonly Creature[] = [];
   private readonly prev = new WeakMap<object, { e: number; n: number; h: number; yaw: number }>();
 
   constructor(readonly mission: Mission, private readonly toScene: ToScene) {
@@ -809,6 +815,10 @@ export class MissionView {
     const wing = mission.allies.length;
     this.flock = new GullFlock(wing + AMBIENT_MAX);
     this.group.add(this.flock.mesh);
+    // (fauna) Everything else alive that the game has about (src/gull/game/wildlife.ts).
+    this.fauna = new FaunaView(mission.wildlife, mission.world);
+    this.group.add(this.fauna.mesh);
+    if (!mission.ambient.length) this.freeGulls = mission.wildlife.wild.filter((c) => c.species in GULL_SIZE);
     // File 7's gull of the Baltic Fleet (Larus fuscus fuscus): the same bird with a back nearly black.
     const baltic = mission.allies.findIndex((a) => a.callsign === 'Baklanov');
     if (baltic >= 0) {
@@ -1031,6 +1041,8 @@ export class MissionView {
     for (const mm of m.marchers) keep(mm, mm.yaw);
     for (const a of m.allies) keep(a, a.yaw);
     for (const a of m.ambient) keep(a, a.yaw);
+    for (const x of this.fauna.drawn) keep(x.c, x.c.yaw);
+    for (const x of this.freeGulls) keep(x, x.yaw);
     if (this.wakeBoat) keep(this.wakeBoat.track);
     for (const p of m.poops) keep(p);
     for (const t of m.thrown) keep(t);
@@ -1364,6 +1376,7 @@ export class MissionView {
       b.obj.rotation.y = -b.yaw;
     }
     this.syncFlock(dt, camera, alpha);
+    this.fauna.sync(dt, this.t, this.still, camera, this.faunaAt(alpha), (c) => this.yawAt(c, c.yaw, alpha));
     // Falling poop.
     while (this.poops.length < m.poops.length) {
       const p = new THREE.Mesh(this.poopGeo, MAT.poop);
@@ -1623,6 +1636,56 @@ export class MissionView {
     return out;
   }
 
+  /** (fauna) A creature's place in the scene, between steps. */
+  private faunaAt(alpha: number): (o: { pos: V3 }, lift: number, out: THREE.Vector3) => void {
+    return (o, lift, out) => void this.at(o, alpha, out, lift);
+  }
+
+  /**
+   * (fauna) A file with no flock (free flight, File 8) has the wildlife's own gulls, drawn by the flock's slots: the
+   * nearest of them, each keeping its slot while it is among them.
+   */
+  private syncFreeGulls(dt: number, camera: THREE.Camera, alpha: number): void {
+    const { flock, ambientSlot: slots, ambientSeen: seen } = this;
+    const a = FLOCK_ANIM;
+    const pos = this.sv;
+    const far = (g: Creature) => camera.position.distanceToSquared(this.toScene(g.pos.e, g.pos.n, g.pos.h, pos));
+    const near = this.freeGulls.filter((g) => g.seen !== false).map((g) => ({ g, d: far(g) * (slots.has(g.id) ? 0.85 : 1) })).filter((x) => x.d < FLOCK_RANGE * FLOCK_RANGE).sort((x, y) => x.d - y.d).slice(0, AMBIENT_MAX);
+    seen.clear();
+    for (const { g } of near) seen.add(g.id);
+    for (const [id, slot] of slots) {
+      if (seen.has(id)) continue;
+      flock.hide(slot);
+      this.ambientFree.push(slot);
+      slots.delete(id);
+    }
+    for (const { g } of near) {
+      let slot = slots.get(g.id);
+      if (slot === undefined) {
+        slot = this.ambientFree.pop()!;
+        slots.set(g.id, slot);
+        flock.reset(slot);
+      }
+      const size = GULL_SIZE[g.species]! * (0.96 + 0.08 * (g.look ?? 0));
+      flock.wear(slot, { species: g.species, age: g.age ?? 'adult' });
+      const air = g.state === 'flying' || g.state === 'hovering';
+      a.time = this.still ? 0 : this.t;
+      a.airborne = air;
+      a.flapping = !this.still && (g.beat ?? 0) > 0.3;
+      a.flapPhase = g.phase * Math.PI * 2;
+      a.calling = false;
+      a.floating = g.state === 'swimming';
+      a.walk = g.state === 'walking' ? 1 : 0;
+      a.walkPhase = g.phase % 1;
+      a.roll = air ? g.bank : undefined;
+      a.yawRate = 0;
+      a.speed = air ? 11 : 0;
+      this.at(g, alpha, pos, air ? 0 : (a.floating ? 0.06 : 0.17) * size);
+      flock.place(slot, pos, this.yawAt(g, g.yaw, alpha), air ? (g.pitch ?? 0) * 0.6 : 0, a, dt, size);
+    }
+    flock.commit();
+  }
+
   private readonly motionOut = { yawRate: 0, speed: 0, flat: 0, climb: 0 };
 
   /** The Bomber Wing and the town's other gulls: one mesh, posed here. */
@@ -1654,6 +1717,10 @@ export class MissionView {
       flock.place(i, pos, this.yawAt(ally, ally.yaw, alpha), Math.atan2(ally.vel.h, Math.max(1, Math.hypot(ally.vel.e, ally.vel.n))) * 0.6, a, dt, size);
     }
     a.diving = false;
+    if (this.freeGulls.length) {
+      this.syncFreeGulls(dt, camera, alpha);
+      return;
+    }
     // The town's gulls: whatever the mission lists, each kept in its own slot for as long as it is listed.
     const world = m.world;
     const seen = this.ambientSeen;
@@ -1671,6 +1738,10 @@ export class MissionView {
         this.walkPhase[slot] = 0;
         this.footing[slot * 4] = NaN;
       }
+      // (fauna) What it is by its own number: its size and its plumage. Where it is and what it does are the flock's.
+      const kind = m.wildlife.gull(g.id);
+      const size = kind ? GULL_SIZE[kind.species]! * (0.96 + 0.08 * (kind.look ?? 0)) : 1;
+      if (kind) flock.wear(slot, { species: kind.species, age: kind.age ?? 'adult' });
       this.at(g, alpha, pos);
       if (camera.position.distanceToSquared(pos) > FLOCK_RANGE * FLOCK_RANGE) {
         flock.hide(slot);
@@ -1707,14 +1778,14 @@ export class MissionView {
         }
         const feet = this.footing[f + 3]!;
         a.floating = this.afloat[slot] === 1;
-        this.at(g, alpha, pos, feet - g.pos.h + (a.floating ? 0.06 : 0.17));
+        this.at(g, alpha, pos, feet - g.pos.h + (a.floating ? 0.06 : 0.17) * size);
         a.yawRate = 0;
         a.speed = mo.flat;
         a.walk = a.floating ? 0 : g.walking === undefined ? Math.min(1, mo.flat / 1.2) : g.walking ? 1 : 0;
         this.walkPhase[slot] = g.walkPhase === undefined ? (this.walkPhase[slot]! + dt * mo.flat * 1.6) % 1 : g.walkPhase / (Math.PI * 2);
       }
       a.walkPhase = this.walkPhase[slot]!;
-      flock.place(slot, pos, this.yawAt(g, g.yaw, alpha), pitch, a, dt);
+      flock.place(slot, pos, this.yawAt(g, g.yaw, alpha), pitch, a, dt, size);
     }
     if (this.ambientSlot.size > seen.size) {
       for (const [id, slot] of this.ambientSlot) {
@@ -1732,6 +1803,7 @@ export class MissionView {
     this.mistLayer?.dispose();
     this.cast.dispose();
     this.flock.dispose();
+    this.fauna.dispose();
     this.group.removeFromParent();
     // Geometries, this mission's own materials and its canvas textures (name plates, banners); shared ones stay.
     this.mud?.dispose();

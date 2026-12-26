@@ -8,7 +8,12 @@
  *
  * DOM-free, deterministic: no wall clock, no Math.random.
  */
-import type { V3, World } from './world';
+import { Mover, type MoverContext, type MoverDriver } from './movers';
+import { Rng } from './rng';
+import { findSpot, placeSeed, Wild, type WildContext } from './wildlifeHabits';
+import { HERDS } from './wildlifeHerds';
+import { CAT_CLEAR_M, HAUNTS, KEEP_OFF_FREE_M, KEEP_OFF_M, keeps, RARE, TRAITS, WILDLIFE_POLICY, type Haunt, type Policy } from './wildlifePlan';
+import { v3, type V3, type World } from './world';
 
 export type Rarity = 'common' | 'uncommon' | 'rare';
 export type Kind = 'bird' | 'mammal' | 'fish' | 'other';
@@ -97,6 +102,10 @@ const BY_ID: ReadonlyMap<string, Species> = new Map(SPECIES.map((s) => [s.id, s]
 export const speciesOf = (id: string): Species | undefined => BY_ID.get(id);
 
 /** One creature as the view and the book need it. */
+/** How old a gull is: the brown of its first summer, the patchwork of its second, or the grey and white. */
+export type GullAge = 'adult' | 'second' | 'first';
+
+/** One of them, as the view draws it and the book reads it. Its species' `id` is `species`. */
 export interface Creature {
   id: string;
   /** Its species' id (SPECIES). */
@@ -105,7 +114,7 @@ export interface Creature {
   pos: V3;
   /** Heading (rad, 0 north, clockwise). */
   yaw: number;
-  /** 'perched', 'flying', 'swimming', 'walking', 'sitting', … (WildState). */
+  /** 'perched', 'flying', 'swimming', 'walking', 'sitting', … (wildlifeHabits.ts). */
   state: string;
   /** For the drawing's cycle (wings, legs): cycles, advanced by time or by the ground covered. */
   phase: number;
@@ -113,31 +122,260 @@ export interface Creature {
   size: number;
   /** False while it cannot be seen at all (under water, in a hole, not about at this hour). */
   seen?: boolean;
+  /** Its own number, 0 to 1: the coat it has, the cock or the hen. */
+  look?: number;
+  /** A gull's age. */
+  age?: GullAge;
+  /** Where its head is turned from its body (rad, to its right). */
+  head?: number;
+  /** On the wing: nose up and right wing down (rad), and how much it is beating them (0 glides). */
+  pitch?: number;
+  bank?: number;
+  beat?: number;
 }
 
 export interface WildlifeInput {
   world: World;
   /** The file's seed: who of the rare finds is about this time. */
   seed: number;
-  /** The file ('m1' to 'm8', 'free'). */
+  /** The file ('m1' to 'm8', 'free'); anything else has nobody about. */
   file: string;
+  /** The file's own things (its perches, props, people, items): nobody of ours stands by them. */
+  keepOff?: readonly V3[];
+  /** The file's flock (ambient.ts), whose birds each have a species and an age here. */
+  flock?: readonly FlockBird[];
+}
+
+/** What this needs of a bird of the flock. */
+export interface FlockBird {
+  id: string;
+  pos: V3;
+  yaw: number;
+  airborne: boolean;
+  behaviour?: string;
+  walking?: boolean;
+  flapPhase: number;
 }
 
 /** What the wildlife is told of the gull in a step. */
 export interface WildlifeContext {
   gull: { pos: V3; vel: V3; onFoot: boolean };
+  /** The file's lessons are on: no cat stalks. */
+  lessons?: boolean;
 }
+
+/** Two heights only the real town has: St Saviour's tower and the College's cupola. A stand-in town has no wildlife. */
+const TOWN_MARKS = [
+  [-411.25, 346, 28.9],
+  [-640, 1001, 88.1],
+] as const;
+
+/** A gull's species and age from its number: a third are brown birds, one in nine a lesser black-back, one in twelve a black-headed. */
+export function gullOf(id: string): { species: string; age: GullAge; look: number } {
+  const r = new Rng(placeSeed(id, 0, 0, 7));
+  const a = r.next();
+  const b = r.next();
+  const age: GullAge = a < 0.2 ? 'first' : a < 0.33 ? 'second' : 'adult';
+  const species = age !== 'adult' ? 'herring-gull' : b < 0.17 ? 'lesser-black-backed-gull' : b < 0.29 ? 'black-headed-gull' : 'herring-gull';
+  return { species, age, look: r.next() };
+}
+
+/** Everything further from the gull than this is stepped every FAR_STEP-th step (m). */
+const FAR_M = 160;
+const FAR_STEP = 6;
 
 /** The wildlife about in a file: laid out once when the file is, stepped after the movers and before the gull. */
 export class Wildlife {
-  protected readonly list: Creature[] = [];
+  /** Its own creatures, and the flock's as they are seen here (by id). */
+  readonly wild: Wild[] = [];
+  /** The grazing beasts, which are solid. */
+  readonly beasts = new WildBeasts();
+  readonly policy: Policy | undefined;
+  private list: Creature[] = [];
+  private readonly gulls = new Map<string, Creature>();
+  private readonly keepCats: readonly V3[];
+  private k = 0;
+  private hunter?: Wild;
+  /** A cat's swipe, for the mission to carry out this step. */
+  private push?: V3;
+  /** Swipes that told, for the tests. */
+  swipes = 0;
 
-  constructor(readonly input: WildlifeInput) {}
+  constructor(readonly input: WildlifeInput) {
+    const { world: w, file, seed } = input;
+    this.keepCats = file === 'free' ? [] : (input.keepOff ?? []);
+    this.policy = WILDLIFE_POLICY[file];
+    if (this.policy && TOWN_MARKS.every(([e, n, h]) => Math.abs(w.footAt(e, n) - h) < 1.5)) this.settle(w, this.policy, seed);
+    if (input.flock) this.meetFlock(input.flock);
+    this.list = [...this.gulls.values(), ...this.wild];
+  }
 
   /** Everything alive in this file, the flock's gulls among them, about or not (`seen`). */
   get creatures(): readonly Creature[] {
     return this.list;
   }
 
-  step(_dt: number, _ctx: WildlifeContext): void {}
+  private settle(w: World, policy: Policy, seed: number): void {
+    const free = this.input.file === 'free';
+    const off = this.input.keepOff ?? [];
+    const keep = free ? KEEP_OFF_FREE_M : KEEP_OFF_M;
+    const lay = (h: Haunt) => {
+      if (!keeps(h.hours, policy.light) || (h.free && !free)) return;
+      const spec = speciesOf(h.species)!;
+      const trait = TRAITS[h.species]!;
+      const rng = new Rng(placeSeed(h.species, h.e, h.n, 977));
+      const cat = trait.habit === 'cat';
+      const clear = (p: V3) => h.on === 'air' || !off.some((q) => Math.hypot(q.e - p.e, q.n - p.n) < (cat && !free ? CAT_CLEAR_M : keep) && Math.abs(q.h - p.h) < 12);
+      // As many spots as it has creatures and half as many again, so that one put up has somewhere to go.
+      const want = trait.habit === 'wheel' ? h.count : trait.habit === 'perch' || trait.habit === 'bolt' ? h.count + Math.max(3, Math.ceil(h.count / 2)) : h.count;
+      const spots: V3[] = [];
+      const apart = Math.max(0.35, Math.min(3, spec.size * 1.3));
+      for (let i = 0; i < want; i++) {
+        const p = findSpot(w, h, rng, spots, apart, clear);
+        if (p) spots.push(p);
+      }
+      if (!spots.length) return;
+      const used = new Set<number>();
+      for (let i = 0; i < Math.min(h.count, spots.length); i++) this.wild.push(new Wild(`${h.species}:${Math.round(h.e)},${Math.round(h.n)}:${i}`, h, spots, i, spec.size, used, seed));
+    };
+    for (const h of HAUNTS) lay(h);
+    for (const r of RARE) {
+      const rng = new Rng(placeSeed(r.species, seed, 0, 31));
+      const about = rng.next() < r.odds;
+      const at = r.at.filter((h) => keeps(h.hours, policy.light));
+      if (about && at.length) lay(at[Math.floor(rng.next() * at.length)]!);
+    }
+    for (const a of HERDS) this.beasts.add(new Wild(`${a.species}:${a.e},${a.n}`, { species: a.species, e: a.e, n: a.n, r: 6, count: 1, on: 'ground', hours: 'any' }, [v3(a.e, a.n, w.footAt(a.e, a.n))], 0, speciesOf(a.species)!.size, new Set(), seed), a.yaw);
+    for (const x of this.wild) if (x.trait.habit === 'graze') this.beasts.add(x);
+    for (const b of this.beasts.wild) if (!this.wild.includes(b)) this.wild.push(b);
+    // Each gull of a free flight has its age; the great black-backs and the black-headed are all grown.
+    for (const x of this.wild) if (x.species === 'herring-gull') x.age = gullOf(x.id).age;
+    this.beasts.world = w;
+    if (this.beasts.wild.length) w.movers.add(this.beasts);
+  }
+
+  /** The flock's birds, each with its species and age by its own number; the highest that stands about is the great black-back. */
+  private meetFlock(flock: readonly FlockBird[]): void {
+    const first = this.gulls.size === 0;
+    let top: FlockBird | undefined;
+    if (first) for (const b of flock) if (!b.airborne && b.behaviour === 'loaf' && (!top || b.pos.h > top.pos.h)) top = b;
+    for (const b of flock) {
+      if (this.gulls.has(b.id)) continue;
+      const g = gullOf(b.id);
+      const species = b === top ? 'great-black-backed-gull' : g.species;
+      this.gulls.set(b.id, { id: b.id, species, age: b === top ? 'adult' : g.age, look: g.look, pos: b.pos, yaw: b.yaw, state: 'perched', phase: 0, size: speciesOf(species)!.size, seen: true });
+    }
+  }
+
+  /** The species and age of a bird of the flock (the view's plumage). */
+  gull(id: string): Creature | undefined {
+    return this.gulls.get(id);
+  }
+
+  step(dt: number, ctx: WildlifeContext): void {
+    this.push = undefined;
+    this.k++;
+    this.followFlock();
+    if (!this.wild.length) return;
+    const w = this.input.world;
+    const g = ctx.gull;
+    const fears = this.k % 15 === 1 ? (this.fears = fearsOf(w, g.pos)) : this.fears;
+    const stalk = this.policy!.cats && !ctx.lessons;
+    const c: WildContext = {
+      gull: g,
+      dt,
+      far: false,
+      fears,
+      hunter: this.hunter,
+      mayStalk: (p) => stalk && !this.keepCats.some((q) => Math.hypot(q.e - p.e, q.n - p.n) < CAT_CLEAR_M),
+      shove: (p) => {
+        this.push = p;
+        this.swipes++;
+      },
+    };
+    this.wild.forEach((x, i) => {
+      if (x.trait.habit === 'graze') return; // (its driver moves it, with the other movers)
+      const d = Math.hypot(x.pos.e - g.pos.e, x.pos.n - g.pos.n);
+      c.far = d > FAR_M;
+      if (c.far) {
+        if ((i + this.k) % FAR_STEP) return;
+        c.dt = dt * FAR_STEP;
+      } else c.dt = dt;
+      x.step(w, c);
+    });
+    this.hunter = c.hunter;
+  }
+  private fears: { pos: V3; r: number }[] = [];
+
+  /** A cat has swiped at the gull this step: which way it goes (m/s), for the mission. */
+  get shove(): V3 | undefined {
+    return this.push;
+  }
+
+  private followFlock(): void {
+    const flock = this.input.flock;
+    if (!flock) return;
+    if (flock.some((b) => !this.gulls.has(b.id))) {
+      this.meetFlock(flock);
+      this.list = [...this.gulls.values(), ...this.wild];
+    }
+    for (const c of this.gulls.values()) c.seen = false;
+    for (const b of flock) {
+      const c = this.gulls.get(b.id)!;
+      c.pos = b.pos;
+      c.yaw = b.yaw;
+      c.state = b.airborne ? 'flying' : b.walking ? 'walking' : 'perched';
+      c.phase = b.flapPhase;
+      c.seen = true;
+    }
+  }
+}
+
+/** The dogs of the street and the garrison's tank, near the gull. */
+function fearsOf(w: World, at: V3): { pos: V3; r: number }[] {
+  const out: { pos: V3; r: number }[] = [];
+  const folk = w.movers.driver('people') as unknown as { folk?: readonly { prop?: string; mover: { pose: V3; active: boolean } }[] } | undefined;
+  for (const f of folk?.folk ?? []) if (f.prop === 'dog' && f.mover.active && Math.hypot(f.mover.pose.e - at.e, f.mover.pose.n - at.n) < 90) out.push({ pos: f.mover.pose, r: 4 });
+  const tank = w.movers.driver('garrison');
+  for (const m of tank?.movers ?? []) if (m.active) out.push({ pos: m.pose, r: 9 });
+  return out;
+}
+
+/**
+ * The beasts too big to fly or walk through: each a solid that hides nothing from a guard, moved with the other
+ * movers (kind 'beast': alive, so no place to land by itself, though a gull may stand on one).
+ */
+export class WildBeasts implements MoverDriver {
+  readonly name = 'wildlife';
+  readonly movers: Mover[] = [];
+  readonly wild: Wild[] = [];
+  world?: World;
+  private k = 0;
+
+  add(x: Wild, yaw = x.yaw): void {
+    const [l, wd, hh] = x.trait.solid!;
+    const s = x.size / l;
+    const m = new Mover({ id: `beast:${x.id}`, kind: 'beast', tag: 'beast', sight: false, shape: { boxes: [], posts: [-0.3, 0, 0.3].map((z) => ({ x: 0, z: z * l * s, r: (wd / 2) * s, y0: 0, y1: hh * s })) } });
+    x.yaw = yaw;
+    x.others = (e, n, self) => this.wild.some((o) => o !== self && Math.hypot(o.pos.e - e, o.pos.n - n) < 1.6);
+    m.teleport(x.pos.e, x.pos.n, x.pos.h, x.yaw);
+    this.wild.push(x);
+    this.movers.push(m);
+  }
+
+  step(dt: number, ctx: MoverContext): void {
+    const g = ctx.gull;
+    if (!g || !this.world) return;
+    this.k++;
+    const c: WildContext = { gull: { pos: g.pos, vel: g.vel ?? v3(), onFoot: g.onFoot }, dt, far: false, fears: [], mayStalk: () => false, shove: () => {} };
+    this.wild.forEach((x, i) => {
+      const m = this.movers[i]!;
+      const far = Math.hypot(x.pos.e - g.pos.e, x.pos.n - g.pos.n) > FAR_M;
+      if (far && (i + this.k) % FAR_STEP) return;
+      c.dt = far ? dt * FAR_STEP : dt;
+      const was = x.state;
+      x.step(this.world!, c);
+      if (x.state === 'walking' || was === 'walking') m.place(x.pos.e, x.pos.n, x.pos.h, x.yaw);
+    });
+  }
 }

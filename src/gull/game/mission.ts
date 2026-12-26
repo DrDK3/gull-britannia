@@ -535,12 +535,17 @@ export abstract class Mission implements GullHost, GuardHost {
   init(): this {
     this.setup();
     // (fauna, O-113) The wildlife, laid out once the file's own things are where they stand.
-    this.wildlife = new Wildlife({ world: this.world, seed: this.missionSeed, file: this.id });
+    this.wildlife = new Wildlife({ world: this.world, seed: this.missionSeed, file: this.id, keepOff: this.wildlifeKeepsOff(), flock: this.ambient });
     for (const [id, at] of Object.entries(this.perchLooks())) {
       const p = this.perches.find((q) => q.id === id);
       if (p && at) p.look = { ...at };
     }
     return this;
+  }
+
+  /** (fauna) The file's own things, which no creature stands beside: its perches, props, people and items. */
+  private wildlifeKeepsOff(): V3[] {
+    return [...this.perches.map((p) => p.pos), ...this.props.map((p) => p.pos), ...this.guards.map((p) => p.pos), ...this.items.map((p) => p.pos)];
   }
 
   /**
@@ -1162,7 +1167,14 @@ export abstract class Mission implements GullHost, GuardHost {
     // handoff: (movers) The traffic, the river's vessels and the moored boats move on (World.movers), braking for the gull.
     if (this.world.movers.all.length) this.stepMovers(dt);
     // (fauna, O-113) The wildlife, after the movers and before the gull.
-    this.wildlife.step(dt, { gull: { pos: this.gull.pos, vel: this.gull.vel, onFoot: this.gull.mode === Mode.Ground } });
+    this.wildlife.step(dt, { gull: { pos: this.gull.pos, vel: this.gull.vel, onFoot: this.gull.mode === Mode.Ground }, lessons: this.inLessons() || this.lessonShowing });
+    const swipe = this.wildlife.shove;
+    if (swipe && this.gull.mode === Mode.Ground) {
+      // A cat: as a townsperson's shoo. No tumble, nothing dropped, and nobody's incident.
+      this.gull.shove(swipe);
+      this.sfx('squawk', this.gull.pos, -6, 1.25);
+      this.sayLineOnce('wildlife_cat', 'common.wildlife_cat');
+    }
     // handoff: m5. What moves and can be stood on moves first, carrying what rests on it; then the gull, which rides.
     this.movePlatforms(dt);
     this.carryOnPlatforms();
