@@ -13,10 +13,10 @@ import { layPetroxYard, withoutPetroxYard } from './layout67/petroxYard'; // Gul
 import { housesToCut } from './layout67/hillCutSkips';
 import { buildLayout67 } from './layout67'; // handoff: (layout)
 import { nearRails, RAIL_TREES_M } from './layout67/kingswearTrack'; // Gull Britannia: (the lead, O-18) no trees on the rails
-import { collegeDetails } from './landmarks67/college'; // Gull Britannia: (the lead, O-22)
+import { collegeDetails, collegeGlazing } from './landmarks67/college'; // Gull Britannia: (the lead, O-22)
 import { buildWalkShops } from './landmarks67/butterwalk'; // Gull Britannia: (houses2)
 import { ccw as counterClockwise } from './landmarks67/front'; // Gull Britannia: (houses2)
-import { BUILDINGS_1967, inKingswear, kingswearParts, onKingswearHill, treelessAt } from './layout67/plan'; // handoff: (layout); Gull Britannia (kingswear4): inKingswear; (kingswear5) kingswearParts
+import { BUILDINGS_1967, COLLEGE, inKingswear, kingswearParts, onKingswearHill, treelessAt } from './layout67/plan'; // handoff: (layout); Gull Britannia (kingswear4): inKingswear; (kingswear5) kingswearParts
 import { SANDQUAY_BUILDINGS } from './sandquay67/plan'; // Gull Britannia: (terraces) never split
 import { acrossCut, planTerrace, roofAt, type House, type Terrace } from './fabric/terrace'; // Gull Britannia: (terraces) E-25
 import { ROOF_SLOGAN, WALL_ANCHORS } from './dressing/plan'; // Gull Britannia: (terraces) outlines the dressing hangs things on stay whole
@@ -90,7 +90,7 @@ import { FINISH, FLAG, SLATE_WALL, STONE, facadeFor, facadeMaterial, inShopStree
 import { NO_PLAN, packPlan, planWall, unpackPlan } from './fabric/wallPlan'; // Gull Britannia: (houses)
 import { RoofIndex, packSides, planSides, type BlankWall } from './fabric/sideWalls'; // Gull Britannia: (sides)
 import { END, FLAT, ROOF, SHED_CLASSES, flatFrame, flatKind, inOldTown, inwardOf, roofEnds, roofKind, turns, type FlatFrame } from './fabric/roofs'; // Gull Britannia: (houses)
-import { facesBearing, listedData, listedFacade, listedHouse, listedRowHouse } from './fabric/listed'; // Gull Britannia: (the lead) the listed houses as their entries describe them
+import { facesBearing, hungHouse, listedData, listedFacade, listedHouse, listedRowHouse } from './fabric/listed'; // Gull Britannia: (the lead) the listed houses as their entries describe them
 import { Roofscape } from './fabric/roofscape';
 import type { NearWall } from './fabric/nearPlan'; // Gull Britannia: (houses2)
 import { NearThings } from './fabric/nearThings';
@@ -1441,12 +1441,17 @@ export class DartScene {
       }
       roofed.add(idx); // Gull Britannia: (sides)
       let hung: Float32Array | undefined; // Gull Britannia: (houses2) what the kit hangs on this house, for its gutters to stop at
-      if (listed?.extras) {
+      // handoff: (bays) Gull Britannia: the bays and gables of a few houses nobody listed, on the house as its street's
+      // rule draws it (src/render/fabric/listed.ts HUNG_HOUSES).
+      const hangs = this.input.era === '1967' && !spec && !listed && !house && part === undefined ? hungHouse(num) : undefined;
+      const extras = listed?.extras ?? hangs?.extras;
+      if (extras) {
         const from = kit.pos.length;
         // Its bays and dormers (solid), its balcony and bargeboards (drawing only), at the levels just found. The kit
         // darkens a colour as a wall's paint is darkened; a roof's is not, so the roof's is lifted to match.
         const roofHex = new THREE.Color(...(roof.map((c) => Math.min(1, c / 0.72)) as [number, number, number])).getHex(THREE.SRGBColorSpace);
-        for (const x of listed.extras({ datum, storey: STOREY_M / storeyScale, eaves, top: b.t, wall: listed.front.wall, roof: roofHex }, ccwRing, house?.i ?? part)) buildExtra(kit, x);
+        const wallHex = listed?.front.wall ?? new THREE.Color(...((choice?.wall ?? [0.6, 0.6, 0.55]).map((c) => Math.min(1, c / 0.72)) as [number, number, number])).getHex(THREE.SRGBColorSpace);
+        for (const x of extras({ datum, storey: STOREY_M / storeyScale, eaves, top: b.t, wall: wallHex, roof: roofHex }, ccwRing, house?.i ?? part)) buildExtra(kit, x);
         if (kit.pos.length > from) hung = Float32Array.from(kit.pos.slice(from));
       }
 
@@ -2004,6 +2009,8 @@ export class DartScene {
     // handoff: (landmarks) Gull Britannia: the 1967 landmarks as themselves, with the unit at Kingswear's platform.
     if (this.input.era === '1967') {
       // handoff: (kingswear3) Gull Britannia: Kingswear's platform lamps light at dusk (setDaylight).
+      // handoff: (bays) the College's sash bars, for the near level only, at its ranges' floors as built
+      if (this.closeKit) collegeGlazing(this.closeKit, (e, n) => this.groundAt(e, n), (i) => this.housesBuilt.find((h) => h.num === COLLEGE.k && h.part === i));
       const landmarks67 = buildLandmarks67({
           buildings: f.buildings,
           railway: f.railway,

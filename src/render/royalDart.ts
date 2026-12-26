@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { dressGlass } from './landmarks67/clubGlass'; // Gull Britannia: (bays)
 import { Builder, Frame, renderTex, roof, signTex, slateTex, stoneTex, windowAt, type Key } from './rdyc';
 import { insetRingAdaptive } from './landmarks';
 import type { PontoonPier } from './pontoons';
@@ -536,6 +537,7 @@ export function buildRoyalDart(wingRing?: readonly (readonly [number, number])[]
   // The glass is shared by every window of the building; it glows at night.
   const mats = materials(era1967);
   const group = b.build(mats, 'royal-dart');
+  if (era1967) dressGlass(group, 'royal-dart-glass'); // Gull Britannia: (bays) its panes as every other landmark's
   const glass = mats.glass;
   glass.emissive.setHex(0xffc27a);
   glass.emissiveIntensity = 0;

@@ -1,4 +1,5 @@
 import { SEA_HOUSE_YARD, seaHouseYardAt } from './kingswearShore'; // Gull Britannia: (kingswear7, O-83)
+import { dressGlass } from './landmarks67/clubGlass'; // Gull Britannia: (bays)
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { KIND_LEAF, TreeKind } from './green/treeKinds'; // Gull Britannia (agent green3): the pines drawn as the woods' are
@@ -1137,6 +1138,7 @@ export function buildRdycClub(era1967 = false): RdycClub {
 
   const mats = materials();
   const group = b.build(mats, 'rdyc-club');
+  if (era1967) dressGlass(group, 'rdyc-club-glass'); // Gull Britannia: (bays) its panes as every other landmark's
   const [fe, fn] = rdycToEN(fx, fy);
   const glass = mats.glass;
   glass.emissive.setHex(0xffb766);

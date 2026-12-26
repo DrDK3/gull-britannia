@@ -37,8 +37,8 @@ function wall(kit: Kit, w: GardenWall, ground: Ground): void {
       const top = Math.round((g + w.height) / 0.15) * 0.15;
       const u = (k + 0.5) * l;
       kit.surface = face;
-      F.box(kit, u, y0, 0, l, top - y0, T, hex);
-      F.box(kit, u, y0, 0, l, g + 0.32 - y0, T + 0.1, w.face === 'brick' ? C.foot : hex);
+      F.stand(kit, u, y0, 0, l, top - y0, T, hex); // Gull Britannia: (bays) no underside: its foot is in the ground
+      F.stand(kit, u, y0, 0, l, g + 0.32 - y0, T + 0.1, w.face === 'brick' ? C.foot : hex);
       kit.surface = plain;
       F.box(kit, u, top, 0, l, COPING, T + 0.12, C.coping);
     }
@@ -48,7 +48,7 @@ function wall(kit: Kit, w: GardenWall, ground: Ground): void {
       const y0 = low(...p) - 0.35;
       const top = Math.round((at(...p) + w.height) / 0.15) * 0.15 + 0.16;
       kit.surface = face;
-      F.box(kit, u, y0, 0, 0.48, top - y0, 0.48, hex);
+      F.stand(kit, u, y0, 0, 0.48, top - y0, 0.48, hex);
       kit.surface = plain;
       F.box(kit, u, top, 0, 0.58, 0.12, 0.58, C.coping);
     }
