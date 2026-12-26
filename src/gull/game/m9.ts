@@ -486,7 +486,11 @@ export class Mission9 extends Mission {
     if (k === 'stand' || k === 'stay' || k === 'light' || k === 'late' || k === 'lost') return this.scopeTop();
     const g = this.gull.pos;
     if (k === 'on' && Math.hypot(g.e - this.sub.e, g.n - this.sub.n) > CALL_M * 0.8) return this.scopeTop();
-    // Never so far from her that she could not see the gull there: she may be a long way off the chart's line.
+    return this.leadPlace();
+  }
+
+  /** Ahead of her along the deep water; never so far from her that she could not see the gull there: she may be a long way off the chart's line. */
+  leadPlace(): V3 {
     const at = this.trackAhead(LEAD_M);
     const d = Math.hypot(at.e - this.sub.e, at.n - this.sub.n);
     const f = Math.min(1, (LEAD_M * 1.3) / Math.max(1, d));

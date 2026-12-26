@@ -28,7 +28,9 @@ const HEAVY = {
   'tests/gull/strangerFinishes7b.test.ts': 343,
   'tests/gull/strangerFinishes7a.test.ts': 326,
   'tests/gull/openings.test.ts': 320, // (File 9) with an eighth file's opening: estimated
+  'tests/gull/strangerFinishes9.test.ts': 420, // estimated
   'tests/gull/m9pilot.test.ts': 150, // estimated
+  'tests/gull/m9.test.ts': 120, // estimated
   'tests/gull/firststarts1.test.ts': 266,
   'tests/gull/tankStarts.test.ts': 244,
   'tests/gull/strangerFinishes8.test.ts': 233,

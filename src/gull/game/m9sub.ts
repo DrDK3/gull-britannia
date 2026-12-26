@@ -89,7 +89,7 @@ export interface SubInput {
   ridden: boolean;
   /** With the gull on her: no light is near, and she waits to be led on (she will not find her own way in). */
   idle?: boolean;
-  /** With the gull on her: the way of the deep water (rad), which she eases round to. */
+  /** The way of the deep water from where she is (rad): she eases round to it with the gull on her, and comes off a shoal to that side. */
   way?: number;
   /** Metres of water at a place. */
   depth: (e: number, n: number) => number;
@@ -117,9 +117,9 @@ export class Tardy {
   /** Where she turns her bow to as she lies. */
   swing: { e: number; n: number } | undefined;
   private mark: { e: number; n: number } | undefined;
-  /** Coming off a shoal: seconds more on that heading, and the side she turned to. */
+  /** Coming off a shoal: seconds more, and the clear heading she turns to. */
   private edging = 0;
-  private side = 0;
+  private clear = 0;
   /** How long her pilot has been behind her (s). */
   private astern = 0;
 
@@ -154,6 +154,19 @@ export class Tardy {
     this.held = false;
   }
 
+  /** The heading nearest to `way` with clear water along it; failing one, the deepest there is. */
+  private clearWater(way: number, least: (yaw: number) => number): number {
+    let best = way;
+    let most = -Infinity;
+    for (let k = 0; k <= 24; k++) {
+      const yaw = wrap(way + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 15 * DEG);
+      const d = least(yaw);
+      if (d >= SUB.shoal + 0.5) return yaw;
+      if (d > most) [most, best] = [d, yaw];
+    }
+    return best;
+  }
+
   step(dt: number, i: SubInput): void {
     const wantDown = this.lower || this.deepFor > 0 ? SUB.dip : 0;
     this.down += Math.max(-SUB.hoist * dt, Math.min(SUB.hoist * dt, wantDown - this.down));
@@ -161,6 +174,7 @@ export class Tardy {
 
     let want = 0;
     let turning = false;
+    let fresh = false;
     if (this.order === 'patrol') {
       // Round and round, slowly, as she has since 1962.
       want = SUB.patrol;
@@ -173,12 +187,17 @@ export class Tardy {
       else this.unseen += dt;
       if (p && !i.ridden && d < SUB.sees && d > SUB.over) {
         this.astern = Math.abs(off) < SUB.ahead ? 0 : this.astern + dt;
-        if (this.astern === 0 || this.astern > SUB.astern) this.mark = { e: p.e, n: p.n };
+        fresh = this.astern === 0 || this.astern > SUB.astern;
+        if (fresh) this.mark = { e: p.e, n: p.n };
       } else if (i.ridden) this.astern = 0;
       if (i.ridden) this.mark = undefined;
+      // A place she has passed is no mark: she steadies (by a stale one she went round and round it, inside her own turn).
+      if (this.mark && !fresh && Math.abs(this.offBow(this.mark.e, this.mark.n)) > SUB.ahead * 0.8) this.mark = undefined;
       turning = !!this.mark && !this.deep;
       if (this.order === 'follow') want = this.deepFor > 0 ? SUB.deep : this.held || this.unseen > SUB.patience ? 0 : i.ridden ? (i.idle ? 0 : SUB.ride) : SUB.follow;
     }
+    // A pilot well off her bow: half speed, and a tighter turn.
+    if (want > SUB.ride && this.mark && Math.abs(this.offBow(this.mark.e, this.mark.n)) > SUB.ahead * 0.5) want = SUB.ride;
     // Her pilot aboard, she has only the chart to steer by: round, gently, to the way the deep water runs.
     if (this.order === 'follow' && i.ridden && i.way !== undefined && !this.deep) this.yaw = wrap(this.yaw + Math.max(-SUB.ease * dt, Math.min(SUB.ease * dt, wrap(i.way - this.yaw))));
     // Lying, she may be told which way to point: she turns on the spot, her motors one ahead and one astern.
@@ -189,26 +208,29 @@ export class Tardy {
       const rate = (this.order === 'aim' ? SUB.pivot : SUB.pivot + (SUB.turn - SUB.pivot) * Math.min(1, this.v / 3)) * dt;
       this.yaw = wrap(this.yaw + Math.max(-rate, Math.min(rate, this.offBow(this.mark.e, this.mark.n))));
     }
-    // The bottom ahead of her.
+    // The bottom ahead of her: shoal close to and she stops, and turns on the spot; shelving further on and she eases
+    // off. Either way she comes round to clear water by the chart (`clear`), and keeps to it for a moment, or she would
+    // turn straight back: by the deeper side alone she swung to and fro off a beach until the flood was done.
     this.shoal = false;
     if (want > 0) {
-      const at = (a: number, off = 0) => i.depth(this.e + Math.sin(this.yaw + off) * a, this.n + Math.cos(this.yaw + off) * a);
       const [near, far] = SUB.look;
-      if (at(near) < SUB.shoal) {
-        // She stops, and brings her head round on the spot to the deeper side; the word is Mother's to give if it lasts.
+      const at = (a: number, yaw: number) => i.depth(this.e + Math.sin(yaw) * a, this.n + Math.cos(yaw) * a);
+      const close = at(near, this.yaw) < SUB.shoal;
+      if (close || (this.edging <= 0 && at(far, this.yaw) < SUB.shoal && !this.deep)) {
+        if (this.edging <= 0 || close) this.clear = this.clearWater(i.way ?? this.yaw, (yaw) => Math.min(at(near * 0.5, yaw), at(near, yaw), at(far, yaw)));
+        this.edging = SUB.edge;
+      }
+      if (close) {
         this.shoal = true;
         want = 0;
-        this.edging = SUB.edge;
-        if (this.side === 0) this.side = at(near, 0.7) >= at(near, -0.7) ? 1 : -1;
-        this.yaw = wrap(this.yaw + this.side * SUB.pivot * dt);
-      } else if (at(far) < SUB.shoal && !this.deep) {
-        // Shelving ahead: she eases off and edges to the deeper side, without a word.
-        want = Math.min(want, SUB.ride);
-        const r = SUB.turn * 1.4 * dt;
-        this.yaw = wrap(this.yaw + (at(far, 0.45) >= at(far, -0.45) ? r : -r));
+      } else if (this.edging > 0) want = Math.min(want, SUB.ride);
+      if (this.edging > 0) {
+        // Told, over and over, to go where the water is not: that is a shoal too, though she never comes near it.
+        if (this.mark && Math.abs(wrap(this.clear - this.yaw - this.offBow(this.mark.e, this.mark.n))) > 50 * DEG) this.shoal = true;
+        const r = (close ? SUB.pivot : SUB.turn) * dt;
+        this.yaw = wrap(this.yaw + Math.max(-r, Math.min(r, wrap(this.clear - this.yaw))));
       }
     }
-    if (this.edging <= 0) this.side = 0;
     this.v += Math.max(-SUB.lose * dt, Math.min(SUB.gather * dt, want - this.v));
     this.e += Math.sin(this.yaw) * this.v * dt;
     this.n += Math.cos(this.yaw) * this.v * dt;

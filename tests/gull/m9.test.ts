@@ -126,6 +126,33 @@ describe('she goes where the gull goes', () => {
     }
     expect(shoaled).toBe(true);
   });
+
+  // (She once swung to and fro off a beach until the flood was done, her pilot at the marker all the while.)
+  it.each([['in', 'inside'], ['out', 'after']] as const)('from anywhere near the deep water, whichever way she heads, a gull at the marker brings her %s', (_way, stage) => {
+    const m = lay();
+    const s = m.sub;
+    m.stage = stage;
+    const W = m.world;
+    const depth = (e: number, n: number) => M9_WATER - W.footAt(e, n);
+    const way = () => (m as unknown as { wayAhead(): number }).wayAhead();
+    let runs = 0;
+    for (let a = 300; a < S_LIE - 40; a += 130)
+      for (const c of [-70, -35, 0, 35, 70])
+        for (const yaw of [0, 2.1, 4.2]) {
+          const at = M9_TRACK.at(a);
+          const h = M9_TRACK.heading(a);
+          const [e, n] = [at.e + Math.cos(h) * c, at.n - Math.sin(h) * c];
+          if (depth(e, n) < SUB.shoal + 1) continue;
+          Object.assign(s, { e, n, yaw, v: 2, order: 'follow', unseen: 0, held: false, shoal: false, edging: 0, mark: undefined, astern: 0 });
+          const from = m.along;
+          const goal = stage === 'after' ? Math.max(S_DIVE, from - 120) : Math.min(S_LIE - 20, from + 120);
+          let left = 75 * 60;
+          while (left-- > 0 && (stage === 'after' ? m.along > goal : m.along < goal)) s.step(DT, { pilot: m.leadPlace(), ridden: false, way: way(), depth });
+          expect(left, `${a} m, ${c} m off, heading ${yaw}: at ${s.e.toFixed(0)}, ${s.n.toFixed(0)}, along ${m.along.toFixed(0)} from ${from.toFixed(0)}`).toBeGreaterThan(0);
+          runs++;
+        }
+    expect(runs).toBeGreaterThan(90);
+  }, 120_000);
 });
 
 describe('the bay', () => {

@@ -267,4 +267,5 @@ export const M9_STORY: FileStory = {
   pot: 'A receipt: “One pilot, gull. Pilotage, in and out. One tin sprats, 1962. Merriman, Lt Cdr.” The tin. Nobody has opened it.',
   mothersNote: 'Piloted one of Her Majesty’s submarines, twice, sitting down. Adequate. I have kept the receipt.',
   garrisonNote: 'Night desk: “Post, moving, with gull.” Struck out. “Gull, with post.” Struck out. “Nothing to report.”',
+  signs: 'D.M.Y.',
 };
