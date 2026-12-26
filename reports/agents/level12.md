@@ -87,7 +87,7 @@ CI's own suites on the base (`b27e6d0`) and here (`5ad0173`). No cap raised, no 
 
 ## Tests
 
-On CI, the whole of `npm test` in five parts (321 files, all passed), type check, lint, build and all seventeen browser suites.
+On CI, the whole of `npm test` in five parts (321 files, all passed), type check, lint, build and all eighteen browser suites.
 Here, each alone, exit 0: `level12` 9, `housesSame` 1, `streets67` 8, `walls12` 6, `facadeAudit` 14, `sunken` 2, `sideWalls` 8, `wallPlan` 7,
 `hillCut` 6, `listed` 12, `blocks` 6, `sandquay67` 11, `kingswear4` 6, `kingswear5` 7, `townsfolk` 10, `streams` 4, `peopleTown` 6, `solids` 24, `tankPatrol` 11,
 `roofs12` 8, `roofs` 4, `terrace` 15, `wayAudit` 7. New: `tests/fabric/level12.test.ts` (the counts by place, houses inside their outline and under
@@ -97,10 +97,21 @@ grids.** After the bake the scripted flights want their usual run.
 Handoffs, each marked: `few` in `roofscape.ts`; `HouseBuilt.stand` in `streets67.ts`; `tests/fabric/facadeAudit.ts` (the corner between two houses of a row is
 not a window grid that starts again) and `sunkenAudit.ts` (a row counts once, as it did). The last two change how an audit counts, not its caps.
 
+## Pictures
+
+`docs/screenshots/level12/`, `<view>-<before|after|smooth|ultra|night>.jpg`: ten views before and after on Balanced from the same eyes
+(the review's four perches; a street, a yard, a flat top, a gull's height over Townstal, one view of upper Dartmouth and one of
+Sandquay), four on Smooth, one on Ultra, two after dark. Looked at, all 27: the long blocks read as rows of houses from the ground
+and from the air on each setting; no gap at a party wall, no floating stack. The small drawn things of a yard (a step, a bin, a
+coal bunker, a washing line) now stand at the new doors: drawing only. "Before" is the lead's branch at `d40133b`; "after" has
+`554081f` merged as well, so the crews afloat are in it.
+
 ## What still reads as a model
 
 - Townstal's bungalows in steps and L-shapes (k 555, 734, 1556, 1570, 1571, 1573) are still one building each: the rule cannot cut them.
 - A row has one ridge and one eaves, since it keeps the long house's: its houses differ by paint, door and stack alone.
+- From a perch the hipped bungalows of Townstal's middle (`estate_perch`) are now what a stranger sees first: wide, alike and in open grass, with no
+  garden walls or hedges between them (H-2's ground, not begun).
 - 145 of the 810 houses have no door, for want of ground near their floor; 375 have one row of windows, because the data gives them one.
 - The flat blocks k 730 and k 1303, and H-6's, are still plain boxes.
 
