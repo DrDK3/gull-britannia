@@ -87,7 +87,7 @@ import { KEEPS_HEIGHT, STREET_HOUSES, StreetIndex, eavesOver, outlineCcw, raiseT
 import { FINISH, FLAG, SLATE_WALL, STONE, facadeFor, facadeMaterial, inShopStreets, paintOf, terraceFacadeFor } from './fabric/facade';
 import { NO_PLAN, packPlan, planWall, unpackPlan } from './fabric/wallPlan'; // Gull Britannia: (houses)
 import { END, SHED_CLASSES, inOldTown, inwardOf, roofEnds, roofKind, turns } from './fabric/roofs'; // Gull Britannia: (houses)
-import { facesBearing, listedData, listedFacade, listedHouse, listedRowHouse } from './fabric/listed'; // Gull Britannia: (the lead) the listed houses as their entries describe them
+import { facesBearing, hungHouse, listedData, listedFacade, listedHouse, listedRowHouse } from './fabric/listed'; // Gull Britannia: (the lead) the listed houses as their entries describe them
 import { Roofscape } from './fabric/roofscape';
 import type { NearWall } from './fabric/nearPlan'; // Gull Britannia: (houses2)
 import { NearThings } from './fabric/nearThings';
@@ -1424,12 +1424,17 @@ export class DartScene {
         houseLines.set(idx, hs);
       }
       let hung: Float32Array | undefined; // Gull Britannia: (houses2) what the kit hangs on this house, for its gutters to stop at
-      if (listed?.extras) {
+      // handoff: (bays) Gull Britannia: the bays and gables of a few houses nobody listed, on the house as its street's
+      // rule draws it (src/render/fabric/listed.ts HUNG_HOUSES).
+      const hangs = this.input.era === '1967' && !spec && !listed && !house && part === undefined ? hungHouse(num) : undefined;
+      const extras = listed?.extras ?? hangs?.extras;
+      if (extras) {
         const from = kit.pos.length;
         // Its bays and dormers (solid), its balcony and bargeboards (drawing only), at the levels just found. The kit
         // darkens a colour as a wall's paint is darkened; a roof's is not, so the roof's is lifted to match.
         const roofHex = new THREE.Color(...(roof.map((c) => Math.min(1, c / 0.72)) as [number, number, number])).getHex(THREE.SRGBColorSpace);
-        for (const x of listed.extras({ datum, storey: STOREY_M / storeyScale, eaves, top: b.t, wall: listed.front.wall, roof: roofHex }, ccwRing, house?.i ?? part)) buildExtra(kit, x);
+        const wallHex = listed?.front.wall ?? new THREE.Color(...((choice?.wall ?? [0.6, 0.6, 0.55]).map((c) => Math.min(1, c / 0.72)) as [number, number, number])).getHex(THREE.SRGBColorSpace);
+        for (const x of extras({ datum, storey: STOREY_M / storeyScale, eaves, top: b.t, wall: wallHex, roof: roofHex }, ccwRing, house?.i ?? part)) buildExtra(kit, x);
         if (kit.pos.length > from) hung = Float32Array.from(kit.pos.slice(from));
       }
 
