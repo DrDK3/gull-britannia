@@ -277,10 +277,16 @@ export function audit(b: Built, layout: Layout, keep: (p: Piece) => boolean = ()
   const before = (p: Piece) => (ends.get(key(p.p0)) ?? []).filter((q) => q !== p && Math.hypot(q.p1[0] - p.p0[0], q.p1[1] - p.p0[1]) < 0.06 && collinear(p, q));
   const sameGrid = (a: Piece, c: Piece) => a.flag === c.flag && a.len === c.len && a.zTop === c.zTop && Math.abs(a.datum - c.datum) < 0.01;
   const sameBuilding = (a: Piece, c: Piece) => a.flag === c.flag && a.zTop === c.zTop && Math.abs(a.datum - c.datum) < 0.01 && Math.abs(a.storeyH - c.storeyH) < 0.01;
-  // handoff: (level12) but the corner between two houses of one row is not one building's: two neighbours whose numbers happen to
+  // handoff: (level12) the corner between two houses of one row is not one building's: two neighbours whose numbers happen to
   // give one seed (one pair in 97) on a level row's one storey line looked like one house with its grid begun again.
   const own = new Map<string, Set<number>>();
-  for (const h of b.houses) if (h.house !== undefined) for (const q of h.ring) (own.get(key(q as [number, number])) ?? own.set(key(q as [number, number]), new Set()).get(key(q as [number, number]))!).add(h.num);
+  for (const h of b.houses) {
+    if (h.house === undefined) continue;
+    for (const q of h.ring) {
+      const k = key(q as [number, number]);
+      own.set(k, (own.get(k) ?? new Set<number>()).add(h.num));
+    }
+  }
   const between = (p: Piece) => (own.get(key(p.p1))?.size ?? 0) > 1;
   const mid = (p: Piece): [number, number] => [Math.round((p.p0[0] + p.p1[0]) / 2), Math.round((p.p0[1] + p.p1[1]) / 2)];
   for (const p of b.pieces) {

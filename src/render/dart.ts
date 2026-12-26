@@ -1049,7 +1049,7 @@ export class DartScene {
     if (typeof t === 'string') return undefined;
     // Gull Britannia: (storeys) a terrace whose houses show fewer storeys than their street's least is planned again with them.
     const least = own ? undefined : street?.least?.storeys;
-    if (!least || KEEPS_HEIGHT[num] || t.storeys * STOREY_M - t.shift >= least * 2.4) return t;
+    if (!least || t.stand || KEEPS_HEIGHT[num] || t.storeys * STOREY_M - t.shift >= least * 2.4) return t;
     const up = plan(least);
     return typeof up === 'string' || up.houses.length !== t.houses.length ? t : { ...up, houses: up.houses.map((h, i) => ({ ...h, up: Math.max(0, h.e - t.houses[i]!.e) })) };
   }
@@ -1210,7 +1210,9 @@ export class DartScene {
     const raisedAt = new Map<number, Raised & { floors: Floors }>();
     if (streets) {
       const all: Floors[] = [];
-      for (const { bData, idx, num, house, part } of jobs) {
+      // Gull Britannia: (level12) a level row (Terrace.stand) stands as the one long house it was: its outline once, by its first house.
+      const whole = jobs.flatMap((j) => (!j.terrace?.stand ? [j] : j.house!.i === 0 ? [{ ...j, bData: buildings[j.idx]!, num: buildings[j.idx]!.k ?? j.idx, house: undefined }] : []));
+      for (const { bData, idx, num, house, part } of whole) {
         if (house || part !== undefined || bData.r.length < 3 || cover.inside(idx) || landmarkFor(bData.r)) continue;
         const l = listedHouse(num);
         const line = streetOf.get(idx)?.line;
@@ -1242,6 +1244,27 @@ export class DartScene {
     const blanks = new Map<string, BlankWall & { at: { t: { face: number[]; gnd: number[] }; from: number; to: number }[] }>();
     const stackTops: { at: [number, number]; top: number }[] = [];
     const roofed = new Set<number>();
+    // Gull Britannia: (level12) how the long house a level row was would have met its street: every house of it has its lift and floors.
+    const stands = new Map<number, { lift: number; datum: number; storey: number }>();
+    const standOf = (idx: number): { lift: number; datum: number; storey: number } => {
+      const known = stands.get(idx);
+      if (known) return known;
+      const o = buildings[idx]!;
+      const { ring, party } = outlineCcw(o.r, o.w);
+      const own = { ring, b: o.b, eaves: o.s ? (o.e ?? o.t) : o.t, t: o.t, party };
+      const fit = fitBuilding(own, surfaces, perched(ring));
+      const up = Math.max(0, (offLift[idx] ?? 0) - fit.lift);
+      const raised = raisedAt.get(idx);
+      const eaves = Math.max(own.eaves + fit.lift + up, raised?.eaves ?? -Infinity);
+      const street = fitBuilding(own, streetSurfaces, true);
+      const edges = ring.flatMap((p, i) => (party(i) ? [] : [{ a: p, b: ring[(i + 1) % ring.length]!, ground: (street.faces[i]!.g0 + street.faces[i]!.g1) / 2, main: i === fit.main }]));
+      const line = raised?.floors ?? rows.align(edges, fit.main >= 0 ? fit.datum : fit.datum + up, o.f ? Math.max(2.4, (own.eaves - o.b) / o.f) : STOREY_M, eaves);
+      rows.add(edges, line.datum, line.storey);
+      const kept = o.f && !raised ? keepStoreys(eaves - line.datum, line.storey, o.f) : undefined;
+      const it = { lift: eaves - own.eaves, datum: line.datum, storey: kept ?? line.storey };
+      stands.set(idx, it);
+      return it;
+    };
     jobs.forEach(({ bData, idx, num, house, terrace, part, hall }, job) => {
       const ring = bData.r;
       if (ring.length < 3) return;
@@ -1376,19 +1399,19 @@ export class DartScene {
       // the lowest ground round them. Landmarks and buildings a mission perches on keep their heights.
       // Gull Britannia: (the lead, O-11) a listed row given its level keeps its houses' heights too: the road along its
       // back is no front of theirs (Roseville Street's row, with a lane four metres up behind it).
-      // Gull Britannia: (level12) a house of a level row beyond Kingswear (./fabric/levelRows.ts), which stands by its street already.
-      const levelled = !!house && !!terrace?.flat && !row && !!levelRow(bData.k ?? idx, buildings[idx]!.r);
-      let fit = fitBuilding({ ring: pts, b: b.b, eaves: eaves0, t: b.t, party }, surfaces, landmark || perched(pts) || (!!house && (row?.level !== undefined || levelled))); // (level12) and one eaves to a level row
+      let fit = fitBuilding({ ring: pts, b: b.b, eaves: eaves0, t: b.t, party }, surfaces, landmark || perched(pts) || (!!house && (row?.level !== undefined || !!terrace?.stand)));
+      const stand = terrace?.stand ? standOf(idx) : undefined; // Gull Britannia: (level12)
+      if (stand) {
+        fit = { ...fit, lift: stand.lift, datum: stand.datum };
+        storeyScale = STOREY_M / stand.storey;
+      }
       // Gull Britannia: (platforms, D134) beyond the towns' grid, raised by its group's lift (`offLift`, above) where the
       // street fit has not raised it as far. Its ground floor rises with it where it has no street to take it from.
       // (the lead) A house on a street keeps its ground floor at its pavement and is the taller for it, as a house on
       // these hills is (three storeys to the street, one to the hill behind): raised with its roof, the ground floor
       // of 152 houses stood 2 to 4 m over their pavements, with no door and a blank wall under the first windows.
-      // Gull Britannia: (level12) the group's lift was reckoned from the outline's own eaves: a level row wants what it still lacks
-      // of them (terrace.ts has set it by its street), not that much again.
-      const outline = buildings[idx]!;
-      const want = offLift[idx] && levelled ? offLift[idx]! - (house!.e - (outline.s ? (outline.e ?? outline.t) : outline.t)) : offLift[idx];
-      if (want !== undefined && !landmark && want > fit.lift) {
+      const want = offLift[idx];
+      if (want !== undefined && !landmark && !stand && want > fit.lift) {
         const up = want - fit.lift;
         fit = { ...fit, lift: want, datum: fit.main >= 0 ? fit.datum : fit.datum + up };
       }
@@ -1420,7 +1443,7 @@ export class DartScene {
       if (ownStoreys) storeyScale = STOREY_M / Math.max(2.3, (eaves - datum) / ownStoreys);
       // Gull Britannia: (facades) a house whose front goes straight on from a neighbour's takes the neighbour's storey
       // lines, stepped by the ground between them (src/render/fabric/rows.ts): drawing only, no height changes.
-      if (!look && house?.datum === undefined) {
+      if (!look && house?.datum === undefined && !stand) {
         // Gull Britannia: (the lead, O-44) the ground between two fronts is the street's, as the roads left it: behind a
         // row the houses' shelves are level where the hill fell, and read on them 22 more pairs of neighbours came
         // out of line (tests/fabric/facadeAudit.test.ts).
@@ -1432,7 +1455,7 @@ export class DartScene {
       // Gull Britannia: (the lead, O-73) a house keeps the floors the data counts for it when its street has moved a
       // hand (streetFit.ts keepStoreys): storeys lower by 3 per cent at most. Not a listed house's, whose bays and
       // dormers are solid at its storeys, nor a landmark's.
-      if (b.f && !look && !listed && !raised) {
+      if (b.f && !look && !listed && !raised && !stand) {
         const kept = keepStoreys(eaves - datum, STOREY_M / storeyScale, b.f);
         if (kept !== undefined) storeyScale = STOREY_M / kept;
       }
@@ -1904,7 +1927,7 @@ export class DartScene {
               const other = x === r0 ? r1 : r0;
               const inward: [number, number] = [(other.p[0] - x.p[0]) / span, (other.p[1] - x.p[1]) / span];
               const at: [number, number] = [x.p[0] + inward[0] * 0.35, x.p[1] + inward[1] * 0.35];
-              chimney(at, along, b.t - 0.6, b.t + 0.9, !stackAt[k] || (levelled && ce0 < TOWNSTAL_E)); // (level12) Townstal's rows are plain on the low preset
+              chimney(at, along, b.t - 0.6, b.t + 0.9, !stackAt[k] || (!!stand && ce0 < TOWNSTAL_E)); // (level12) Townstal's rows are plain on the low preset
             }
           }
           return;

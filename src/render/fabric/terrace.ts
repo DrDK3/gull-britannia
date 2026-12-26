@@ -80,8 +80,8 @@ export interface Terrace {
   shift: number;
   /** The highest the eaves were meant to reach (m ODN): the parent's eaves, less half a roof on a flat-topped one. */
   cap: number;
-  /** Gull Britannia: (level12) drawn level: every house at one level, with one eaves. */
-  flat: boolean;
+  /** Gull Britannia: (level12) drawn at its outline's own heights (TerraceOptions.stand). */
+  stand: boolean;
 }
 
 // ------------------------------------------------------------------------------------------------- thresholds
@@ -383,6 +383,11 @@ export interface TerraceOptions {
    */
   square?: boolean;
   /**
+   * Gull Britannia: (level12) a level row keeps its outline's base, eaves and floors: its houses stand exactly where the one long
+   * house stood, whatever road is behind them, and whoever builds them gives each the outline's fit to its street (src/render/dart.ts).
+   */
+  stand?: boolean;
+  /**
    * Gull Britannia: (level12) how wide the houses of a level row are where that is known better than HOUSE_AIM_M: the least, the
    * most and the usual (m), and what an odd number of houses costs beside a metre off the usual (pairs and rows of four:
    * src/render/fabric/levelRows.ts). Only for a row that is drawn level; one the hill steps is cut as it always was.
@@ -659,8 +664,14 @@ export function planTerrace(bd: TerraceSource, s: Surfaces, opt: TerraceOptions 
   // row, the row stands at it, on the street's highest ground (a step up to a door where it is lower), with the
   // storeys its front holds. Drawing only: no eaves, roof or base changes.
   const streetHigh = Math.max(...houses.map((h) => h.high));
+  // Gull Britannia: (level12) with `stand` the row has the heights of the long house it was: the builder fits that to its street
+  // (src/render/dart.ts) and every house takes its lift and its floors. So no eaves moves, and no ridge but over a flat top.
+  const stand = flat && !!opt.stand;
+  const standE = pitched ? eaves0 : eaves0 - rise / 2;
   const atStreet = flat && !opt.storeys && shift > LET_DOWN_MAX_M && streetHigh - top <= STREET_LEVEL_M;
   const out: House[] = houses.map((h) => {
+    const same = { i: h.i, k: houseNumber(bd.k ?? 0, h.i), ring: h.ring, w: h.w, cut: h.cut.map((c) => c >= 0), d: h.d, stack: h.ring.map(() => false), next: h.ring.map(() => undefined) };
+    if (stand) return { ...same, b: bd.b, e: standE, t: standE + rise, f: bd.f ?? 0 };
     const own = opt.storeysOf?.(h.i);
     const e = own ? h.level + own * storeyH : h.level + storeys * storeyH - shift;
     let f = Math.max(1, (e - h.b) / storeyH);
@@ -675,7 +686,7 @@ export function planTerrace(bd: TerraceSource, s: Surfaces, opt: TerraceOptions 
       const each = Math.min(Math.max(front / n, LOW_STOREY_M), storeyH, front / room(n));
       f = Math.max(1, (e - h.b) / each);
     }
-    return { i: h.i, k: houseNumber(bd.k ?? 0, h.i), ring: h.ring, w: h.w, cut: h.cut.map((c) => c >= 0), b: h.b, e, t: e + rise, d: h.d, f, stack: h.ring.map(() => false), next: h.ring.map(() => undefined), ...(flat ? { datum } : {}) };
+    return { ...same, b: h.b, e, t: e + rise, f, ...(flat ? { datum } : {}) };
   });
   // Party walls and stacks: on a cut, the taller house (the first on a tie) builds the wall above its neighbour's roof
   // and carries the stack; at the terrace's ends a gable on the parent's party wall has a stack, as has one end of a
@@ -701,7 +712,7 @@ export function planTerrace(bd: TerraceSource, s: Surfaces, opt: TerraceOptions 
       }
     }
   }
-  return { houses: out, storeys, fall, length: L, shift, cap, flat };
+  return { houses: out, storeys, fall, length: L, shift, cap, stand };
 }
 
 /** Within PERCH_MARGIN_M of a mission perch (src/render/fabric/streetFit.ts PERCHED). */

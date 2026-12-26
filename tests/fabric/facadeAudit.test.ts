@@ -143,7 +143,9 @@ describe('the facades audit, on the real town', () => {
     // (240, 180), whose floors moved 0.7 m to its other neighbour's.
     // (storeys) 254 with 322 houses given their street's storeys (src/render/fabric/streets67.ts): two houses of one
     // row of windows had no floors to compare, two of three have two. On the towns' street fronts 24 of 25.
-    expect(all.counts.row).toBeLessThanOrEqual(254);
+    // (level12) 255: 249 on the base, and six ends of the long houses now drawn as rows (src/render/fabric/levelRows.ts). No
+    // floor moved: the ground along the house at the end is nearer its neighbour's than the ground along the whole long front was.
+    expect(all.counts.row).toBeLessThanOrEqual(255);
   });
 
   // Holes left: 3 edges in the towns (4 m² in all), 30 over the map (78 m²): mostly terrace houses where one house's
