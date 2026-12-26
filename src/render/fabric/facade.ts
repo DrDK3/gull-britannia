@@ -224,26 +224,42 @@ function townFacade(idx: number, o: FacadeOf): FacadeChoice {
  * colour is the house's own, taken from the paints of that finish. Without this a slate terrace had one roof of red
  * tile in it and one front of brick (lead, 4 Dec 2026).
  */
-export function terraceFacadeFor(parent: number, own: number, o: FacadeOf): FacadeChoice {
+export function terraceFacadeFor(parent: number, own: number, o: FacadeOf, row: readonly number[] = [own]): FacadeChoice {
   const base0 = facadeFor(parent, o);
   // Gull Britannia (kingswear5): each house its own roof from the slate palette, by its own number: a terrace's houses
   // were re-slated one by one, and a terrace whose outline drew red tile had it on every house (3646 over Kingswear's
   // yard). Where the outline's roof is tile, one house in five keeps it.
   const base = { ...base0, roof: terraceRoof(parent, own) };
-  if (own === parent || base.finish === FINISH.rubble || base.finish === FINISH.brick) return base;
-  const paints = WALLS.filter((x) => x.finish === base.finish);
-  if (paints.length < 2) return base;
-  let pick = hash01(own, 1) * paints.reduce((a, x) => a + x.w, 0);
-  let w = paints[0]!;
-  for (const x of paints) {
-    pick -= x.w;
-    if (pick < 0) {
-      w = x;
-      break;
-    }
-  }
-  const wall = lin(w.hex, ALBEDO);
+  if (base.finish === FINISH.rubble || base.finish === FINISH.brick || (own === parent && row.length < 2)) return base;
+  const hex = rowPaint(row, row.indexOf(own), base.finish);
+  if (hex === undefined) return base;
+  const wall = lin(hex, ALBEDO);
   return { ...base, wall, side: base.side.wall === base.wall ? { ...base.side, wall } : base.side };
+}
+
+/** Gull Britannia: (blocks) what a paint of WALLS is called from across the river: off-white, cream, grey or a pale wash. */
+const paintKind = (hex: number): number => {
+  const [r, g, b] = [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
+  return r - b > 40 ? 1 : g > r || b > g || r - g > 18 ? 3 : r < 0xc8 ? 2 : 0;
+};
+
+/**
+ * Gull Britannia: (blocks) the paint of the i-th house of a terrace, in `row`'s order: each house draws from the paints of
+ * the terrace's finish by its own number, leaving out the last house's paint and, where the finish has other kinds, its
+ * kind. Drawn one by one from ten creams and off-whites, a hillside row read as one long pale wall (sides).
+ */
+export function rowPaint(row: readonly number[], i: number, finish: number): number | undefined {
+  const all = WALLS.filter((x) => x.finish === finish);
+  if (all.length < 2 || i < 0) return undefined;
+  let last: number | undefined;
+  for (let k = 0; k <= i; k++) {
+    const others = all.filter((x) => x.hex !== last);
+    const unlike = last === undefined ? all : others.filter((x) => paintKind(x.hex) !== paintKind(last!));
+    const from = unlike.length ? unlike : others;
+    let pick = hash01(row[k]!, 1) * from.reduce((a, x) => a + x.w, 0);
+    last = (from.find((x) => (pick -= x.w) < 0) ?? from[from.length - 1]!).hex;
+  }
+  return last;
 }
 
 /**

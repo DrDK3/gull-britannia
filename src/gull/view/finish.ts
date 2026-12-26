@@ -84,6 +84,9 @@ vec3 periodGrade( vec3 c ) {
 
 const CUSTOM_STUB = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
 
+/** The roughness a level surface's wet line is taken to on the preset without cascades (O-110). */
+export const WET_LEVEL_LOW = 0.72;
+
 /**
  * The wet line: everything at the water's edge (quay walls, slips, hulls, piles, the mud at File 3's low water) is
  * darker and glossier in a band from just below the surface to about 0.4 m above it, so the town sits in the water
@@ -99,12 +102,20 @@ export const WETLINE_GLSL = /* glsl */ `
 	// Walls and hulls wet higher (the lap of the water) than a level surface (a slip, the mud, a road just above a
 	// spring tide), which is wet only at the very edge.
 	float wetTop = 0.42;
+	float wetGloss = 0.35;
 	#ifndef FLAT_SHADED
-	wetTop = mix( 0.42, 0.12, smoothstep( 0.6, 0.9, abs( dot( viewMatrix[ 1 ].xyz, normalize( vNormal ) ) ) ) );
+	float wetLevel = smoothstep( 0.6, 0.9, abs( dot( viewMatrix[ 1 ].xyz, normalize( vNormal ) ) ) );
+	wetTop = mix( 0.42, 0.12, wetLevel );
+	// (the lead, O-110) Without the cascades (Smooth) a level surface's mirror is the whole sky and all its blue
+	// (GROUND_MIRROR and PAINT_MIRROR are the cascades' alone), and a slip's foot or a road's end at the tide was a
+	// stripe of bright blue. There a level surface's band is darker and only a little glossier; a wall's is as it was.
+	#ifndef USE_CSM
+	wetGloss = mix( 0.35, ${f(WET_LEVEL_LOW)}, wetLevel );
+	#endif
 	#endif
 	float wet = smoothstep( wetTop, 0.04, wetY ) * smoothstep( -0.6, -0.05, wetY );
 	diffuseColor.rgb *= 1.0 - 0.32 * wet;
-	roughnessFactor = mix( roughnessFactor, min( roughnessFactor, 0.35 ), wet );
+	roughnessFactor = mix( roughnessFactor, min( roughnessFactor, wetGloss ), wet );
 }
 #endif`;
 

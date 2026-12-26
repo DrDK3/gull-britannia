@@ -1011,6 +1011,49 @@ export const TOWN_BLOCKS: readonly { at: Pt; k: number; what: string; parts: rea
     what: "the cottage hospital's north range, two storeys under a hipped roof",
     parts: [{ a: [-316.4, 254.8], b: [-296.6, 253.85], w: 6.0, eaves: 6.0, roof: 'h', pitch: 38 }],
   },
+  // Gull Britannia (blocks): four more flat-topped outlines in old streets, each read on the 25-inch sheet of about
+  // 1904 and the six-inch of about 1960 (NLS, for positions only: docs/1967/blocks.md). That each stood, and which
+  // part of it, is E from the sheets; what it was, its storeys, eaves and pitch are A (guesses). No record names one.
+  {
+    at: [-326, 224],
+    k: 3077,
+    what: 'behind Lower Street and Oxford Slip: on the sheet of about 1904 buildings of several ages back to back, on that of about 1960 the same round a yard. A range of two storeys along the yard and another across its foot',
+    parts: [
+      { a: [-332.7, 220.6], b: [-333.2, 232.6], w: 7.0, eaves: 6.0, roof: 'g', pitch: 35 },
+      { a: [-329.0, 223.9], b: [-314.3, 225.75], w: 6.0, eaves: 5.8, roof: 'g', pitch: 36 },
+    ],
+  },
+  {
+    at: [-497, 517],
+    k: 2646,
+    what: 'on the bank between Browns Hill and Clarence Hill: two rows of houses along the slope with a passage between, on both sheets (today a block of flats of five storeys, of no known date). Each row steps once down the hill',
+    parts: [
+      { a: [-505.23, 507.56], b: [-496.44, 512.33], w: 7.4, base: 3.6, eaves: 6.5, roof: 'g', pitch: 35 },
+      { a: [-496.44, 512.33], b: [-487.56, 517.15], w: 7.4, eaves: 7.5, roof: 'g', pitch: 35 },
+      { a: [-507.54, 516.21], b: [-499.98, 520.31], w: 7.0, base: 7.3, eaves: 6.4, roof: 'g', pitch: 35 },
+      { a: [-499.98, 520.31], b: [-492.33, 524.46], w: 7.0, base: 4.8, eaves: 6.4, roof: 'g', pitch: 35 },
+    ],
+  },
+  {
+    at: [-490, 501],
+    k: 2644,
+    what: 'the wedge between Newport Street and Browns Hill, built up in old houses on both sheets: a range of three storeys up to the corner, a lower hipped end towards Foss Street, and two lower ranges up the hill behind',
+    parts: [
+      { a: [-496.17, 498.96], b: [-480.93, 505.03], w: 8.2, eaves: 8.2, roof: 'g', pitch: 35 },
+      { a: [-484.5, 501.1], b: [-475.6, 500.2], w: 4.7, eaves: 5.9, roof: 'h', pitch: 41 },
+      { a: [-498.9, 489.0], b: [-502.0, 500.4], w: 5.0, base: 1.0, eaves: 6.6, roof: 'g', pitch: 41 },
+      { a: [-512.0, 494.7], b: [-503.5, 497.4], w: 6.0, base: 3.7, eaves: 5.2, roof: 'g', pitch: 36 },
+    ],
+  },
+  {
+    at: [-603, 386],
+    k: 2478,
+    what: 'on Roseville Street: the western half of the outline, which the sheet of about 1960 hatches as one block (the eastern half is open yard on both sheets, and is left so). A double pile of two storeys with a valley, gables to the street',
+    parts: [
+      { a: [-602.43, 376.93], b: [-608.65, 394.47], w: 8.2, eaves: 6.6, roof: 'g', pitch: 35 },
+      { a: [-594.65, 379.69], b: [-601.4, 398.74], w: 8.2, eaves: 6.6, roof: 'g', pitch: 35 },
+    ],
+  },
 ];
 
 /**
@@ -1110,6 +1153,12 @@ export const KINGSWEAR_OLD_HOUSES: readonly { at: Pt; k: number; what: string; p
     ],
   },
 ];
+
+/**
+ * Gull Britannia: (blocks) those of them nobody listed, whose ranges are all under plain slate: by its number 2478 drew two
+ * roofs of bright tile and 2646 four slurried white, which the rule means for one house among many. Drawing only.
+ */
+export const SLATED_BLOCKS: ReadonlySet<number> = new Set([3077, 2646, 2644, 2478]);
 
 /**
  * The parts a flat-topped Kingswear house is drawn as (KINGSWEAR_HOUSES), and a listed block of Dartmouth's

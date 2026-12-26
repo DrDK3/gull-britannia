@@ -193,6 +193,24 @@ describe('terraces of the real town', () => {
 });
 
 describe('the houses of one terrace', () => {
+  // Gull Britannia: (blocks, O-104) a row up the hill read as one long pale wall.
+  it('no two neighbours of a row in one paint, nor in two of one kind where the finish has other kinds', async () => {
+    const { rowPaint, FINISH } = await import('../../src/render/fabric/facade');
+    const white = [0xe6e1d3, 0xddd6c4, 0xd9d3c6];
+    const seen = new Set<number>();
+    for (let p = 100; p < 160; p++) {
+      const row = Array.from({ length: 16 }, (_, i) => (i ? 1_000_000 + p * 64 + i : p));
+      for (const finish of [FINISH.paint, FINISH.stucco, FINISH.roughcast]) {
+        const paints = row.map((_, i) => rowPaint(row, i, finish)!);
+        paints.forEach((x) => seen.add(x));
+        for (let i = 1; i < row.length; i++) expect(paints[i], `${p}, house ${i}`).not.toBe(paints[i - 1]);
+        if (finish === FINISH.paint) for (let i = 1; i < row.length; i++) expect(white.includes(paints[i]!) && white.includes(paints[i - 1]!)).toBe(false);
+      }
+    }
+    expect(seen.size).toBe(14);
+    expect(rowPaint([1, 2], 1, FINISH.slateAbove)).toBeUndefined();
+  });
+
   it('share the terrace\'s walling and roof; only a painted front\'s colour is a house\'s own', async () => {
     const { facadeFor, terraceFacadeFor, terraceRoof, FINISH } = await import('../../src/render/fabric/facade');
     const o = { storeys: 2, shop: false, garage: false };

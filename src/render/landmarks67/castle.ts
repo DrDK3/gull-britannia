@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import type { Kit } from '../landmarks';
+import { KIT_FACE, type Kit } from '../landmarks';
+import { DRESSED } from './surfaces';
 import { towerFlag } from './churches';
 import { Front, ccw } from './front';
 import { Bits } from './close';
@@ -218,9 +219,15 @@ function roundParapet(kit: Kit, c: P, r: number, y: number, a0: number, a1: numb
   }
 }
 
-/** A cylinder (or a cone's frustum) round c from y0 to y1, with its own smooth normals. */
+/**
+ * A cylinder (or a cone's frustum) round c from y0 to y1, with its own smooth normals. (blocks) Of rubble, it tells the
+ * kit's shader its radius (`KIT_FACE.rubble` and the radius in thousandths), so that the courses are measured round it.
+ */
 function drum(kit: Kit, c: P, r0: number, r1: number, y0: number, y1: number, hex: number, segs = 36, open = false): void {
+  const was = kit.surface;
+  if (DRESSED.get(hex) === KIT_FACE.rubble) kit.surface = KIT_FACE.rubble + r1 / 1000;
   kit.add(new THREE.CylinderGeometry(r1, r0, y1 - y0, segs, 1, open), new THREE.Matrix4().makeTranslation(c[0], (y0 + y1) / 2, -c[1]), hex, true);
+  kit.surface = was;
 }
 
 /** A ring of rock along a polyline of (e, n) points, `out` m beyond it to the right (outward), with weed below MHWS. */
