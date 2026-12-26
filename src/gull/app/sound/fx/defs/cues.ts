@@ -64,6 +64,27 @@ function tick(sr: number, r: Rng): Buf {
   return out;
 }
 
+/**
+ * (orders, O-117) An order of the day stamped: a heavy dater, not Delivered's small one. It is pressed on its pad, lifted,
+ * brought down on a stack of forms with the weight of an arm, and its sprung frame clacks back up.
+ */
+function orderstamp(sr: number, r: Rng): Buf {
+  const out = buf(sr, 0.7);
+  mixInto(out, knock(sr, 0.12, DESK, 0.35, r), 0, 0.3);
+  grains(out, sr, r, 0.03, 0.09, 9, 700, 2400, 0.04, 0.01, 0.8);
+  const at = between(r, 0.23, 0.26);
+  mixInto(out, knock(sr, 0.4, DESK, 1, r), at * sr, 1.7);
+  const thud = brown(Math.ceil(0.16 * sr), r);
+  soften(thud, sr, 190);
+  shape(thud, sr, 0.002, 0.035);
+  mixInto(out, thud, at * sr, 1.8);
+  const frame: Material = { modes: [{ f: near(r, 1450, 0.05), tau: 0.018, amp: 1 }, { f: 2750, tau: 0.012, amp: 0.5 }, { f: 620, tau: 0.02, amp: 0.6 }], grit: 0, hard: 0.9 };
+  mixInto(out, knock(sr, 0.1, frame, 1, r), (at + 0.004) * sr, 0.35);
+  mixInto(out, knock(sr, 0.1, frame, 0.7, r), (at + between(r, 0.13, 0.16)) * sr, 0.28);
+  paper(out, sr, r, at + 0.16, at + 0.32, 0.035);
+  return out;
+}
+
 /** Someone tagged: a camera's shutter, the mirror up and down, the spring's tiny ring. */
 function shutter(sr: number, r: Rng): Buf {
   const out = buf(sr, 0.25);
@@ -154,6 +175,7 @@ export const CUE_FX: Record<string, FxDef> = {
   deliver: { sr: 32000, len: 0.45, takes: 4, loud: -16, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => stamp(sr, r) },
   objective: { sr: 32000, len: 0.6, takes: 5, loud: -20, spread: { rate: 0.02, gain: 1 }, make: (sr, r) => tick(sr, r) },
   tag: { sr: 32000, len: 0.25, takes: 4, loud: -18, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => shutter(sr, r) },
+  orderstamp: { sr: 32000, len: 0.7, takes: 3, loud: -16, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => orderstamp(sr, r) },
   medal: { len: 1.4, takes: 3, sr: 32000, loud: -17, spread: { rate: 0.01, gain: 1 }, make: (sr, r) => medal(sr, r) },
   alert: { len: 0.55, takes: 3, loud: -14, spread: { rate: 0.02, gain: 1 }, make: (sr, r) => klaxon(sr, r) },
   lost: { sr: 32000, len: 0.55, takes: 3, loud: -18, spread: { rate: 0.02, gain: 1 }, make: (sr, r) => lost(sr, r) },

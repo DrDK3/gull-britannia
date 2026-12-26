@@ -11,6 +11,7 @@ import { Credits } from './Credits';
 import { EndOfFile, Form7G } from './EndOfFile';
 import { Hud, Speaker } from './Hud';
 import { Thumbs, TurnCard } from './Thumbs';
+import { hasOrders, OrdersPage7, OrdersPaper, OrdersToCome } from './OrdersPaper';
 import { GLASS_FILES } from '../app/touch';
 import { TRACKPAD_NOTE } from '../app/steerWords';
 import { CARBON_OPEN } from '../game/story/lastCarbon';
@@ -243,6 +244,8 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
       </div>
       <h1>Gull Britannia</h1>
       <p className="gb-tag">Dartmouth, Devon, 1967. The town is under occupation. The gulls are not.</p>
+      {/* (orders, O-117) Today's three, beside the folder (gull.css), and before the files for the Tab key only where they are read first. */}
+      {view === 'menu' && <OrdersPaper game={game} st={st} onRecord={() => setView('personnel')} />}
       {view === 'menu' && (
         // One column on the left of the screen, the town and a gull on the rest (gull.css, game.ts titleCamera).
         <div className="gb-menu-cols">
@@ -259,6 +262,7 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
           <div className="gb-menu-files">
             <h2 className="gb-h">Operations</h2>
             {ops.map((o, i) => (o.found ? null : fileRow(o, i)))}
+            <OrdersToCome st={st} />
           </div>
           {/* (archive, File 8) The files found, not issued, in a block of their own: under the campaign's on a tall screen,
               and at the head of the second column on a short wide one (gull.css), where under seven files the row was
@@ -279,7 +283,7 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
               <b>Free flight</b> <span className="gb-fine">— the harbour in the weather you choose, and a survey of the town for those who want one</span>
             </button>
             <button className="gb-half-short" onClick={() => setView('personnel')} data-autofocus={backTo('personnel')}>
-              <b>Form 7G</b> <span className="gb-fine">— the operative’s personnel file</span>
+              <b>Form 7G</b> <span className="gb-fine">— the operative’s personnel file and service record</span>
             </button>
             <button className="gb-half-short" onClick={() => setView('logbook')} data-logbook data-autofocus={backTo('logbook')}>
               <b>Form 27G</b>{' '}
@@ -360,7 +364,7 @@ function WeatherChoice({ game, st, onBack }: { game: GullGame; st: GameState; on
   return (
     <>
       <h2 className="gb-h">Free flight: the weather</h2>
-      <p className="gb-fine">The harbour, no orders but a standing one: the survey, if you want it. The wind is the same every time you choose it.</p>
+      <p className="gb-fine">{hasOrders(st) ? 'The harbour, today’s orders if you want them, and the survey if you do not.' : 'The harbour, no orders but a standing one: the survey, if you want it.'} The wind is the same every time you choose it.</p>
       <div className="gb-weather" role="group" aria-label="Weather">
         {WEATHER_IDS.map((id) => {
           const w = WEATHERS[id];
@@ -531,9 +535,10 @@ function PauseMenu({ game, st }: { game: GullGame; st: GameState }) {
   const [confirm, setConfirm] = useState<'restart' | 'abandon' | undefined>();
   const free = st.operation === 'free';
   const what = free ? 'free flight' : 'operation';
-  const tabs = free ? FREE_TABS : PAUSE_TABS;
-  // Free flight has no orders page: its notebook opens on the survey.
-  const tab = free && st.pauseTab === 'orders' ? 'survey' : !free && st.pauseTab === 'survey' ? 'orders' : st.pauseTab;
+  // Free flight's orders are the day's, where there are any; without them its notebook opens on the survey.
+  const ordered = free && hasOrders(st);
+  const tabs: [PauseTab, string][] = ordered ? [['orders', 'Orders'], ...FREE_TABS] : free ? FREE_TABS : PAUSE_TABS;
+  const tab = ordered ? st.pauseTab : free && st.pauseTab === 'orders' ? 'survey' : !free && st.pauseTab === 'survey' ? 'orders' : st.pauseTab;
   // Mother's memorandum on the survey comes first, over the pause sheet, until it is read.
   if (st.surveyMemo) return <MemoCard game={game} st={st} />;
   // File 7's signal from a gull, likewise: read, or put away, before anything else.
@@ -560,7 +565,8 @@ function PauseMenu({ game, st }: { game: GullGame; st: GameState }) {
             ))}
           </div>
           <div className="gb-tabpanel" id="gb-tabpanel" role="tabpanel" aria-labelledby={`gb-tab-${tab}`}>
-            {tab === 'orders' && <OrdersPage game={game} st={st} />}
+            {tab === 'orders' && ordered && <OrdersPage7 st={st} />}
+            {tab === 'orders' && !ordered && <OrdersPage game={game} st={st} />}
             {tab === 'survey' && <LogbookBody survey={st.survey} campaignDone={st.saved.done.includes('m6')} />}
             {tab === 'controls' && (
               <>

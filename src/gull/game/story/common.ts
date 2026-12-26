@@ -43,6 +43,34 @@ export const COMMON_RADIO: RadioBeat[] = [
       say('mother', '%what%. The Section has wanted one of those since 1964. Nobody recalls why. Carry on.', 'flavour'),
     ],
   },
+  // (orders, O-117) The orders of the day (orders.ts, ordersWatch.ts).
+  {
+    id: 'common.orders_start',
+    when: 'Free flight begins with orders of the day still to be done in the air: two of them, or one.',
+    lines: [say('mother', 'Two orders in the air today. The marker is on the nearer. Neither is urgent. They never are.'), say('mother', 'One order left in the air today. The marker is on it. After that, please yourself.')],
+  },
+  {
+    id: 'common.order_done',
+    when: 'An order of the day is carried out: one of these, in turn.',
+    lines: [
+      say('mother', 'Noted, stamped and entered. There is something in the pantry with your number on it.'),
+      say('mother', 'That is one order done, Scrumpy. I have ticked it. The tick is in ink.'),
+      say('mother', 'Done. The Committee will ask why it was ordered. I have the answer in a drawer.'),
+      say('mother', 'Received. Your lunch has been entered. The Committee has already queried it.'),
+      say('mother', 'Very good. That goes on Form 7G, in the column marked Useful.'),
+      say('mother', 'Order carried out. You may now do as you like, which I understand you were doing.'),
+    ],
+  },
+  {
+    id: 'common.orders_all',
+    when: 'The last of the day’s three orders is carried out.',
+    lines: [
+      say('mother', 'All three. That is the day’s work, and it is not yet dark. Go and sit on something.'),
+      say('mother', 'All three orders done. I have nothing else for you today. There will be more. There is always more.'),
+      say('mother', 'That is the last of today’s. The Committee has asked me to find out who is making you do it.'),
+    ],
+  },
+  { id: 'common.week_done', when: 'The week’s standing order is completed.', lines: [say('mother', 'That completes the week’s standing order. There is a hamper. I am not to say what is in it.')] },
   { id: 'common.people_shoo', when: 'Shooed off by a townsperson, the first time in a file.', lines: [say('mother', 'Shooed. They wave, you leave. It is not personal.')] },
   { id: 'common.people_lookout', when: 'A lookout on a church tower points the gull out or salutes it, the first time in a file.', lines: [say('mother', 'The lookout has logged you. One gull, bearing uncertain. He logs every gull. It is a long book.')] },
   { id: 'common.people_permit', when: 'A sentry checking travel permits at a barrier points the gull out or salutes it, the first time in a file.', lines: [say('mother', 'He is checking travel permits. Form 17. Yours would be Form 17-G. We have not applied. Go over the top.')] },

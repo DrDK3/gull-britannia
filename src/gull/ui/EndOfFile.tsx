@@ -7,6 +7,7 @@
  *
  * And Form 7G, the operative's personnel file: from the review and from the title menu.
  */
+import { RunOrders, ServiceRecord } from './OrdersPaper';
 import { GLASS_FILES } from '../app/touch';
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { track } from '../app/analytics';
@@ -272,6 +273,8 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
           ) : (
             r.debrief && <p className="gb-debrief">{r.debrief}</p>
           )}
+          {/* (orders, O-117) Any order of the day this run carried out. */}
+          {st.runOrders && <RunOrders run={st.runOrders} />}
           {/* (medals, O-64) What this run earned, the new ones marked; the whole case a button away. */}
           {st.runMedals && <RunHonours run={st.runMedals} onOpen={() => setCased(true)} />}
           {/* (badges, O-114) What this run entered in the field book, with any badge; the book a button away. */}
@@ -359,6 +362,7 @@ export function Form7G({ st, record, onClose }: { st: GameState; record?: FileRe
               {st.survey.fixed.length >= STATIONS.length && <span className="gb-stamp">Surveyor</span>} Form 27G, survey of the occupied town: {st.survey.fixed.length} of {STATIONS.length} stations fixed. Grade: {rankFor(st.survey.fixed.length)}.
             </p>
           )}
+          <ServiceRecord st={st} />
           {!played.length && <p className="gb-fine">No operations on file. The Committee awaits developments.</p>}
           {played.map((id) => {
             const s = STORY[id];

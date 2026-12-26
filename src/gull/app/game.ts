@@ -95,9 +95,14 @@ import { Photographer, type Print } from '../game/photographs';
 import { develop } from './darkroom';
 import { enterOnFile, fileRecord, type File7G, type FileRecord } from '../game/awards';
 import { loadNarratorMemory, loadPersonnel, saveNarratorMemory, savePersonnel } from './storyStore';
-import { loadBook, loadMedals, loadProgress, loadSurvey, saveBook, saveMedals, saveProgress, saveSurvey, withFound, withRun, type Progress } from './progress';
+import { loadBook, loadMedals, loadOrders, loadProgress, loadSurvey, saveBook, saveMedals, saveOrders, saveProgress, saveSurvey, withFound, withRun, type Progress } from './progress';
 import { MedalWatch, enterAwards, type Award, type MedalCase, type RunAward } from '../game/medals';
 import { FieldWatch, isBadge, type FieldBook, type Found } from '../game/fieldbook';
+import { drawOrders, enterCredit, enterOrder, orderOf, ordersOpen, payFor, today, weekGot, weeklyFor, weekOf, WEEK_PAY, type OrdersBook } from '../game/orders';
+import { OrdersWatch, WEEK_DONE } from '../game/ordersWatch';
+import { keepsakes, standing } from '../game/service';
+import { keepsakesProp } from '../game/nest';
+import { dayNumber, openedNow, recordsOf } from './ordersDesk';
 import { FreeFlight } from '../game/free';
 import { Mission7 } from '../game/m7'; // (the lead, O-40) the signal from a gull
 import { Mission8 } from '../game/m8'; // (the lead, O-67) the casemate's gun, out of true
@@ -410,9 +415,27 @@ export interface GameState {
   book: FieldBook;
   /** What the sighting's plate says in play, if it is up: one badge, or the common finds since the last. */
   sighting?: Found[];
+  /** (orders, O-117) The orders of the day: the player's date at the title as a day number, and the book as kept. */
+  day: number;
+  orders: OrdersBook;
+  /** An order's stamp on show in play; and what the run on the end sheet carried out. */
+  orderUp?: OrderStamp;
+  runOrders?: OrderStamp[];
   /** What the run on the end sheet entered in the book, and every species it saw. */
   runBook?: { fresh: Found[]; seen: string[] };
 }
+
+/** (orders) One order carried out, as it is stamped: what it was, what it paid, and the grade it made, if it did. */
+export interface OrderStamp {
+  key: string;
+  title: string;
+  item: string;
+  pence: number;
+  week?: boolean;
+  grade?: string;
+}
+/** How long the stamp is on show (s). */
+const ORDER_S = 5;
 
 /** Let the page paint (a progress message) before a long synchronous step. */
 const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
@@ -706,6 +729,8 @@ export class GullGame {
       prints: [],
       medals: { version: 1, held: {} },
       book: loadBook(),
+      day: dayNumber(new Date()),
+      orders: loadOrders(),
     };
     // A finger is the only pointer: the thumbs are the way to fly until the player says otherwise.
     if (this.hands.only) {
@@ -715,6 +740,7 @@ export class GullGame {
     // (medals) The case, with what an older save's progress already proves (progress.ts loadMedals).
     this.st.medals = loadMedals(this.st.saved, this.st.survey);
     saveMedals(this.st.medals);
+    this.openOrders();
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.75, 28), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide }));
     ring.rotation.x = -Math.PI / 2;
     ring.renderOrder = 5;
@@ -1030,6 +1056,17 @@ export class GullGame {
     if (m instanceof FreeFlight) {
       m.loadSurvey(this.st.survey);
       m.pin = this.settings.surveyPin;
+      m.ordersPin = this.settings.ordersPin;
+      // (orders, O-117) and the day's orders, once File 1 is closed.
+      this.openOrders();
+      this.ordersWatch = this.newOrdersWatch(m);
+      if (this.ordersWatch) m.takeOrders(this.ordersWatch);
+    }
+    // What the service has left at the nest is there in free flight, and in File 1, which begins on it.
+    if (ordersOpen(this.st.saved)) {
+      const kept = keepsakes(standing(recordsOf(this.st)), this.st.orders.total).map((k) => k.id);
+      if (m instanceof FreeFlight) m.layNest(kept);
+      else if (id === 'm1' && kept.length) m.addProp(keepsakesProp(world, kept));
     }
     this.mission = m;
     this.builtFor = id;
@@ -1290,6 +1327,12 @@ export class GullGame {
     if (this.fieldWatch?.m !== m) this.fieldWatch = new FieldWatch(m, this.st.book).attach();
     this.sightingQueue = [];
     this.sightingLeft = this.sightingGap = 0;
+    // (orders, O-117) The day's orders are watched for in every file and in free flight (which has its watch already).
+    if (this.ordersWatch?.m !== m) this.ordersWatch = this.newOrdersWatch(m);
+    this.ordersWatch?.attach();
+    this.orderQueue = [];
+    this.runStamps = [];
+    this.orderLeft = 0;
     // (medals, O-64) What the run earns, read off the mission as it goes (it changes nothing that is played).
     if (this.medalWatch?.m !== m) this.medalWatch = new MedalWatch(m, { filesDone: this.st.saved.done, held: this.st.medals }).attach();
     this.medalQueue = [];
@@ -1355,7 +1398,11 @@ export class GullGame {
 
   /** Abandon to the title screen. */
   toTitle(): void {
+    if (this.mission && this.ordersWatch?.m === this.mission) this.enterOrders(this.ordersWatch);
     this.endMission();
+    // (orders) The one place the calendar is read, but for the start: a title kept open past midnight is yesterday's.
+    if (!this.dayHeld) this.st = { ...this.st, day: dayNumber(new Date()) };
+    this.openOrders();
     this.wantCapture = false;
     if (document.pointerLockElement) document.exitPointerLock();
     this.applyConditions(M1_CONDITIONS);
@@ -1363,6 +1410,92 @@ export class GullGame {
     this.audio.music('title');
     this.messages.clear();
     this.publish({ screen: 'title', gate: 'ready', paused: false, results: undefined, msg: this.messages.view, overlays: [], surveyMemo: undefined, decode: undefined, print: undefined, medal: undefined, runMedals: undefined, sighting: undefined, runBook: undefined });
+  }
+
+  // ------------------------------------------------------------------ (orders, O-117) the orders of the day
+
+  private ordersWatch: OrdersWatch | undefined;
+  private orderQueue: OrderStamp[] = [];
+  private orderLeft = 0;
+  /** Everything this run has carried out, for its end sheet. */
+  private runStamps: OrderStamp[] = [];
+  private dayHeld = false;
+
+  /** For tests and pictures: make it this day (a day number; undefined: the calendar's again), at the title. */
+  setDay(day: number | undefined): void {
+    this.dayHeld = day !== undefined;
+    this.publish({ day: day ?? dayNumber(new Date()) });
+    this.openOrders();
+  }
+
+  /** Draw the day's orders, if there are any to draw and they are not drawn. */
+  private openOrders(): void {
+    const next = drawOrders(this.st.orders, this.st.day, openedNow(this.st));
+    if (next === this.st.orders) return;
+    saveOrders(next);
+    this.publish({ orders: next });
+  }
+
+  private newOrdersWatch(m: Mission): OrdersWatch | undefined {
+    const { day, orders, saved } = this.st;
+    if (!ordersOpen(saved)) return undefined;
+    const week = weekOf(day);
+    return new OrdersWatch(m, { day, deal: today(orders, day).map((o) => o.key), done: orders.days[day]?.done ?? [], week: { got: weekGot(orders, day), done: !!orders.weeks[week]?.done } });
+  }
+
+  /** Enter what the watch has seen done, keep it, and say what is to be stamped. */
+  private enterOrders(w: OrdersWatch): OrderStamp[] {
+    const { done, credits } = w.take();
+    if (!done.length && !credits.length) return [];
+    const day = w.start.day;
+    const was = standing(recordsOf(this.st)).name;
+    let book = this.st.orders;
+    const out: OrderStamp[] = [];
+    for (const key of done) {
+      const next = enterOrder(book, day, key);
+      if (next === book) continue;
+      book = next;
+      const o = orderOf(key)!;
+      out.push({ key, title: o.kind.title(o.param), ...payFor(day, key) });
+    }
+    for (const c of credits) {
+      const r = enterCredit(book, day, c);
+      book = r.next;
+      if (!r.finished) continue;
+      const wk = weeklyFor(weekOf(day));
+      out.push({ key: `week:${wk.id}`, title: wk.title, item: WEEK_PAY[0], pence: WEEK_PAY[1], week: true });
+      if (w.m.running) w.m.sayLine(WEEK_DONE);
+    }
+    if (book === this.st.orders) return [];
+    saveOrders(book);
+    this.publish({ orders: book });
+    const grade = standing(recordsOf(this.st)).name;
+    if (grade !== was && out.length) out[out.length - 1]!.grade = grade;
+    return out;
+  }
+
+  /**
+   * An order's stamp in play: one at a time for ORDER_S, under the medals' rules and before them (stepMedals): never over
+   * a lesson, a warning, a turn, a print or a banner, and back whole when those have gone.
+   */
+  private stepOrders(dt: number): void {
+    const m = this.mission;
+    const w = this.ordersWatch;
+    if (!m || !w || w.m !== m) return;
+    const got = this.enterOrders(w);
+    this.orderQueue.push(...got);
+    this.runStamps.push(...got);
+    const busy = m.inLessons() || this.st.msg.prompt?.kind === 'lesson' || !!m.jets.cue() || !!m.helis.cue() || !!m.sam.cue() || m.turnWaiting() || !!this.st.print || !!this.st.msg.stamp;
+    if (this.st.orderUp) {
+      this.orderLeft -= dt;
+      if (busy && this.orderLeft > 1) this.orderQueue.unshift(this.st.orderUp);
+      if (busy || this.orderLeft <= 0) this.publish({ orderUp: undefined });
+      return;
+    }
+    if (busy || this.st.medal || !this.orderQueue.length) return;
+    this.orderLeft = ORDER_S;
+    this.audio.play('orderstamp', undefined, -2);
+    this.publish({ orderUp: this.orderQueue.shift() });
   }
 
   /** Start the operation again, and take control at once (the click on Restart or Try again allows it). */
@@ -1391,12 +1524,17 @@ export class GullGame {
     }
     const fw = m && this.fieldWatch?.m === m ? this.fieldWatch : undefined;
     if (fw) this.enterBook(fw);
+    // (orders) And an order that sends the player back into a file is judged on the review.
+    const ow = m && this.ordersWatch?.m === m ? this.ordersWatch : undefined;
+    ow?.finish(r);
+    this.orderQueue = [];
     this.sightingQueue = [];
     const runMedals = mw?.runAwards();
     this.medalQueue = [];
     // A compromised operation is not done: it is not filed, cannot be the best run, and opens nothing.
     const saved = r.outcome === 'compromised' ? this.st.saved : withRun(this.st.saved, r.missionId, r, r.sitting);
     if (r.outcome !== 'compromised') saveProgress(saved);
+    const runOrders = ow ? [...this.runStamps, ...this.enterOrders(ow)] : undefined;
     this.wantCapture = false;
     if (document.pointerLockElement) document.exitPointerLock();
     this.audio.finish(r.outcome, r.missionId); // handoff: (sound) a sting, then the review's music (the epilogue after File 6).
@@ -1429,7 +1567,7 @@ export class GullGame {
     // A print not yet back is on the sheet at once all the same, "Developing" (Form 7G files only developed prints).
     const due = this.toTake.map((p): TakenPrint => ({ id: p.id, file: p.file, kind: p.kind, caption: p.caption }));
     const prints = [...this.st.prints.filter((q) => !(m && q.file === m.id && q.kind !== 'cast')), ...done, ...due];
-    this.publish({ screen: 'results', results: r, record, saved, personnel, msg: this.messages.view, overlays: [], print: undefined, prints, medal: undefined, runMedals, sighting: undefined, runBook: fw?.run });
+    this.publish({ screen: 'results', results: r, record, saved, personnel, msg: this.messages.view, overlays: [], print: undefined, prints, medal: undefined, orderUp: undefined, runOrders: runOrders?.length ? runOrders : undefined, runMedals, sighting: undefined, runBook: fw?.run });
   }
 
   /**
@@ -1995,6 +2133,7 @@ export class GullGame {
     // Messages keep real time (a slow frame does not shorten a line's reading time by much), and stop with the game.
     if (flying) this.showMessages(Math.min(Math.max(raw, 0), 0.25));
     if (flying) this.stepPrint(Math.min(Math.max(raw, 0), 0.25));
+    if (flying) this.stepOrders(Math.min(Math.max(raw, 0), 0.25));
     if (flying) this.stepMedals(Math.min(Math.max(raw, 0), 0.25));
     if (flying) this.stepSightings(Math.min(Math.max(raw, 0), 0.25));
     this.watchPicture(Math.max(raw, 0), flying);
@@ -2078,6 +2217,7 @@ export class GullGame {
   /** Free flight's survey: keep what is fixed, and hand over Mother's memorandum when one is due. */
   private stepSurvey(m: FreeFlight): void {
     m.pin = this.settings.surveyPin;
+    m.ordersPin = this.settings.ordersPin;
     if (m.survey.count !== this.st.survey.fixed.length || m.survey.memos.length !== this.st.survey.memos.length) {
       const survey = m.survey.record();
       saveSurvey(survey);
@@ -2621,7 +2761,7 @@ export class GullGame {
       return;
     }
     const next = this.medalQueue[0];
-    if (!next || busy) return;
+    if (!next || busy || this.st.orderUp) return;
     this.medalQueue.shift();
     this.medalLeft = MEDAL_S;
     this.audio.play('medal', undefined, -4);
@@ -2662,7 +2802,7 @@ export class GullGame {
     this.sightingGap -= dt;
     const q = this.sightingQueue.filter((x) => isBadge(x.f) || m.elapsed - x.at < SIGHTING_STALE_S);
     this.sightingQueue = q;
-    if (busy || !q.length) return;
+    if (busy || !q.length || this.st.orderUp) return;
     const badge = q.findIndex((x) => isBadge(x.f));
     if (badge < 0 && this.sightingGap > 0) return;
     const show = badge >= 0 ? q.splice(badge, 1) : q.splice(0);
@@ -2857,7 +2997,8 @@ export class GullGame {
   private surveyHud(m: Mission): HudState['survey'] {
     if (!(m instanceof FreeFlight)) return undefined;
     const sv = m.survey;
-    const next = m.pin ? m.nextStation() : undefined;
+    // (orders) While the marker is on an order, the survey's plate keeps its count and gives up its pin.
+    const next = m.pin && !m.onOrder ? m.nextStation() : undefined;
     return { fixed: sv.count, total: sv.total, next: next?.name, distance: next ? sv.distance(next, m.gull.pos) : undefined };
   }
 

@@ -6,6 +6,7 @@ import { CAST, castFor } from '../game/story';
 import { windSide } from '../game/weather';
 import { Keys } from './keys';
 import { SightingPlate, sightingSaid } from './FieldBook';
+import { OrderPlate, orderSaid } from './OrdersPaper';
 import { MedalToast } from './MedalCase';
 import { PrintFigure } from './Print';
 import { medalById, titleOf, type Award } from '../game/medals';
@@ -116,7 +117,7 @@ export function Speaker({ name }: { name: string }) {
  * away as `.gb-sr` is (gull.css, `data-gave-way`): still there for a screen reader, in the log, and back as soon as
  * there is room.
  */
-const GIVES_WAY = ['toast', 'medal', 'sighting', 'debrief', 'smooth', 'stamp'];
+const GIVES_WAY = ['toast', 'orderdone', 'medal', 'sighting', 'debrief', 'smooth', 'stamp'];
 /** Clear glass kept between the stack and the prompt, px. */
 const CLEAR_PX = 4;
 
@@ -350,6 +351,8 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
               <Sign id="tick" /> {STAND_EASY}
             </div>
           )}
+          {/* (orders, O-117) An order of the day, stamped where it was done (game.ts stepOrders). */}
+          {flying && st.orderUp && !m.stamp && <OrderPlate o={st.orderUp} />}
           {/* (medals, O-64) An award, one at a time, when nothing that matters more is on the screen (game.ts stepMedals). */}
           {flying && st.medal && !m.stamp && <MedalToast a={st.medal} />}
           {/* (badges, O-114) A sighting entered in the field book, in the same place and under the same rules (stepSightings). */}
@@ -450,6 +453,9 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
           )}
           {!touch && radio}
         </div>
+      </div>
+      <div className="gb-sr" role="status" aria-live="polite" data-order-said>
+        {flying && st.orderUp ? orderSaid(st.orderUp) : ''}
       </div>
       <div className="gb-sr" role="status" aria-live="polite" data-medal-said>
         {flying && st.medal ? medalSaid(st.medal) : ''}

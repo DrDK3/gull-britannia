@@ -16,7 +16,12 @@ import { windOf } from './flight/wind';
 import { Mode, type Perch } from './gull';
 import { M1_CONDITIONS } from './m1';
 import { STEAMER_BERTH, STEAMER_LYING, STEAMER_ROOF, steamerSolids, type SteamerRun } from './steamer';
-import { Mission } from './mission';
+import type { Item } from './items';
+import { ItemState } from './items';
+import { Mission, type DropPoint, type Objective } from './mission';
+import { DOLPHIN_BACK, dropAt, type Order } from './orders';
+import { keepsakesProp, NEST } from './nest';
+import type { OrdersWatch } from './ordersWatch';
 import { tagOf } from './story';
 import { STATIONS, Survey, type Point, type Station, type SurveyRecord, type Threshold } from './survey';
 import { WEATHERS, weatherWind, type WeatherId } from './weather';
@@ -118,6 +123,125 @@ export class FreeFlight extends Mission {
   private dukePerch?: Perch;
   /** Where each station's spot is, as set up (a station afloat is read from its perch, which follows the tide). */
   private readonly spots = new Map<string, V3>();
+
+  // ------------------------------------------------------------------ (orders, O-117) the orders of the day
+
+  /** Today's orders, where there are any (File 1 closed): the controller hands them over before the start. */
+  orders?: OrdersWatch;
+  /** Show the marker on the nearest open order, before the survey's (Settings: the orders of the day). */
+  ordersPin = true;
+  /** The order the marker is on: kept until it is done, or another is much nearer. */
+  private picked?: string;
+  private paper?: Item;
+  private paperLoose = 0;
+  private plateIn = 0;
+
+  /** Take up the day's orders: those the air can do go on the bill, and the paper on the Dolphin's back roof. */
+  takeOrders(w: OrdersWatch): void {
+    this.orders = w;
+    for (const o of w.orders) {
+      if (o.kind.weight === 3) continue;
+      this.addObjective(`order:${o.key}`, o.kind.title(o.param), undefined, false, w.isDone(o.key) ? 'done' : 'active');
+      if (o.kind.id === 'delivery' && !w.isDone(o.key)) this.layPaper(o.param);
+    }
+  }
+
+  /**
+   * Scrumpy's nest, on the flat roof above the South Embankment (File 1's), with what the service has left at it beside
+   * the straw: props of the mission's, drawing only, and a perch to look at them from.
+   */
+  layNest(ids: readonly string[]): void {
+    const { e, n } = NEST;
+    const at = this.world.standOn(e, n, this.world.footAt(e, n));
+    this.addProp({ id: 'nest', kind: 'nest', pos: at, yaw: 0 });
+    this.addPerch('nest', at, 'The nest');
+    this.addProp(keepsakesProp(this.world, ids));
+  }
+
+  private layPaper(to: string): void {
+    const W = this.world;
+    const foot = Math.max(W.footAt(DOLPHIN_BACK.e, DOLPHIN_BACK.n), W.footAt(DOLPHIN_BACK.e + 0.25, DOLPHIN_BACK.n));
+    const at = W.standOn(DOLPHIN_BACK.e, DOLPHIN_BACK.n, foot);
+    this.addPerch('orders:dolphin', at, 'The Dolphin, back roof');
+    this.paper = this.addItem('minute', v3(at.e, at.n, at.h + 0.06), 0.4, 'the Dolphin');
+    const spot = this.spots.get(to);
+    const d = dropAt(to);
+    if (spot && d) this.addDrop('orders:drop', v3(spot.e, spot.n, spot.h), d.label, ['minute'], 'nest', 2);
+  }
+
+  protected override onItemDelivered(it: Item, _d: DropPoint): void {
+    if (it !== this.paper || !this.orders) return;
+    this.orders.tally.delivered = true;
+  }
+
+  /** Never set down on the way: a paper let go is collected, typed again and back at the Dolphin a moment later. */
+  private mindPaper(dt: number): void {
+    const p = this.paper;
+    if (!p) return;
+    this.paperLoose = p.state === ItemState.Loose ? this.paperLoose + dt : 0;
+    if (this.paperLoose < 4) return;
+    this.paperLoose = 0;
+    p.placeHome();
+    this.toast('The paper has been collected and typed again. It is back at the Dolphin.', 'info');
+  }
+
+  /** The order the marker is on: the paper's while it is carried; else the one picked, unless another is much nearer. */
+  pickedOrder(): Order | undefined {
+    const w = this.orders;
+    if (!w || !this.ordersPin) return undefined;
+    const open = w.open.filter((o) => o.kind.weight < 3);
+    if (this.beak === this.paper && this.paper) return open.find((o) => o.kind.id === 'delivery');
+    const g = this.gull.pos;
+    const far = (o: Order) => {
+      const a = this.aimOf(o);
+      return a ? Math.hypot(a.e - g.e, a.n - g.n) : Infinity;
+    };
+    const best = open.reduce<Order | undefined>((b, o) => (!b || far(o) < far(b) ? o : b), undefined);
+    const was = open.find((o) => o.key === this.picked);
+    const pick = was && best && far(best) > 0.5 * far(was) ? was : best;
+    this.picked = pick?.key;
+    return pick;
+  }
+
+  private aimOf(o: Order): V3 | undefined {
+    if (o.kind.id === 'delivery') {
+      if (!this.paper) return undefined;
+      if (this.beak === this.paper) return this.drops.find((d) => d.id === 'orders:drop')?.pos;
+      return this.paper.pos;
+    }
+    return this.orders?.aim(o, (id) => this.spots.get(id));
+  }
+
+  /** The bill: each order's line with how far on it is, and what is done; the one the marker is on first. */
+  private keepBill(): void {
+    const w = this.orders;
+    if (!w) return;
+    for (const o of w.orders) {
+      const x = this.objective(`order:${o.key}`);
+      if (!x) continue;
+      const p = w.progress(o);
+      x.text = p ? `${o.kind.title(o.param)} (${p})` : o.kind.title(o.param);
+      x.state = w.isDone(o.key) ? 'done' : this.ordersPin || (o.kind.id === 'delivery' && this.beak === this.paper) ? 'active' : 'hidden';
+      x.target = o.kind.id === 'delivery' ? () => this.aimOf(o) : undefined;
+    }
+  }
+
+  override currentOrder(): Objective | undefined {
+    if (!this.orders) return super.currentOrder();
+    const p = this.pickedOrder();
+    return p && this.objective(`order:${p.key}`);
+  }
+
+  /** Free flight does not close by itself, whatever is done in it. */
+  override standingEasy(): boolean {
+    return false;
+  }
+
+  /** Whether the marker is on an order (and not on the survey's next station). */
+  get onOrder(): boolean {
+    const p = this.pickedOrder();
+    return !!p && !!this.aimOf(p);
+  }
 
   constructor(world: World, weather?: WeatherId, seed = 1) {
     super(world, seed);
@@ -277,6 +401,9 @@ export class FreeFlight extends Mission {
   }
 
   override currentTarget(): V3 | undefined {
+    const o = this.pickedOrder();
+    const aim = o && this.aimOf(o);
+    if (aim) return { ...aim };
     if (!this.pin) return undefined;
     const s = this.nextStation();
     if (!s) return undefined;
@@ -330,12 +457,13 @@ export class FreeFlight extends Mission {
     if (own || !this.running) return own;
     const t = this.currentTarget();
     const g = this.gull;
+    const ordered = this.onOrder;
     // (review 9, Z-3) In the Old Battery with nothing left to do there (its station surveyed, the file's offer left to
     // lapse): the way out. Before, the next pin was behind the brick and nothing was said: a stranger stood 275 s.
-    if (g.mode !== Mode.Tumble && !this.nextStation()?.indoor && inPassages(g.pos.e, g.pos.n, g.pos.h, 0.3)) return WAY_OUT_PROMPT;
+    if (g.mode !== Mode.Tumble && (ordered || !this.nextStation()?.indoor) && inPassages(g.pos.e, g.pos.n, g.pos.h, 0.3)) return WAY_OUT_PROMPT;
     if (!t || g.mode === Mode.Tumble) return '';
     // (finder, D142) The station inside the Old Battery: off the gunport first, then in at it.
-    if (this.nextStation()?.indoor) {
+    if (!ordered && this.nextStation()?.indoor) {
       const way = this.gunportWay();
       if (way === 'off') return g.isAirborne() ? 'Fly out to the marker, off the Old Battery’s gunports.' : 'The next station is inside the Old Battery. {flap} to take off, and go in at a gunport from the sea.';
       if (way === 'cone' && g.isAirborne()) return 'In at the gunport: hold {land} at the marker.';
@@ -351,6 +479,13 @@ export class FreeFlight extends Mission {
     const mother = tagOf('mother');
     const n = this.survey.count;
     const total = this.survey.total;
+    this.keepBill();
+    // (orders) With orders to be had in the air, they are what the marker is on, and what she says; the survey keeps.
+    const open = this.ordersPin ? (this.orders?.open.filter((o) => o.kind.weight < 3).length ?? 0) : 0;
+    if (open) {
+      this.after(3, () => this.sayLine('common.orders_start', open > 1 ? 0 : 1, undefined, () => !this.orders?.open.some((o) => o.kind.weight < 3)));
+      return;
+    }
     if (this.survey.complete) return;
     this.after(3, () => {
       if (n === 0) {
@@ -368,6 +503,11 @@ export class FreeFlight extends Mission {
     this.castle?.step(dt, g.pos, g.mode === Mode.Ground);
     const mother = tagOf('mother');
     this.watchCone();
+    this.mindPaper(dt);
+    if (this.orders && (this.plateIn -= dt) <= 0) {
+      this.plateIn = 0.25;
+      this.keepBill();
+    }
     // (finder, Y-1) The gunport's gull, among the town's gulls while the gull is within sight of the battery: first in
     // the list, which the view draws the first sixteen of.
     if (this.world.rooms.length && Math.hypot(g.pos.e - GUNPORT_AT[0], g.pos.n - GUNPORT_AT[1]) < GUNPORT_GULL_SEEN_M) this.ambient = [gunportGull(this.elapsed, this.gunportBird), ...this.flock.gulls];

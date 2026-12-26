@@ -446,6 +446,26 @@ function warrant(m: Mesher): void {
   m.add(sweep(name, () => 0.0011, 4, { extra: 1, flat: 0.5, caps: false }), 0x27305a);
 }
 
+/** (orders, O-117) The day's paper for a dead drop: a cream sheet folded once, addressed on the outside, red tape round it. */
+function minute(m: Mesher): void {
+  const [W, L] = [0.2, 0.13];
+  const open: Height = (x, z) => 0.0042 + (z + L / 2) * 0.04 + 0.0014 * Math.sin((x / W) * 6 + 1);
+  m.add(sheet([-W / 2, 0, W / 2], [-L / 2, 0, L / 2], flat(0.0014), () => 0xe4dcc6, 0xdad1b8), null);
+  const page = typed(-W / 2, W / 2, -L / 2, L / 2, 1, { cols: 6, margin: 0.03, top: 0.09, foot: 0.02, seed: 7 });
+  m.add(sheet(page.xs, page.zs, open, () => PAL.paper, 0xe4dcc6), null);
+  m.add(sweep([[-W / 2, 0.0032, -L / 2], [W / 2, 0.0032, -L / 2]], () => 0.0028, 6), 0xd9cfb4);
+  m.add(layOn(lettering('SECTION G', 0.013, 0.17), -0.036, -0.047, 0.0008, open), INK);
+  m.add(layOn(lettering('BY GULL', 0.02, 0.19), -0.018, -0.008, 0.0008, open), INK);
+  m.add(laid([[-0.072, 0.012], [0.036, 0.012], [0.036, 0.0142], [-0.072, 0.0142]], 4, 1, 0.0006, open), INK);
+  stamp(m, PAL.red, 0.066, 0.036, 0.021, open);
+  // Red tape, once round, and its bow.
+  const tape: P3[] = [[-0.052, 0.001, -L / 2 - 0.001]];
+  for (let i = 0; i <= 5; i++) tape.push([-0.052, open(-0.052, -L / 2 + (L * i) / 5) + 0.0012, -L / 2 + (L * i) / 5]);
+  tape.push([-0.052, 0.001, L / 2 + 0.001]);
+  m.add(sweep(tape, () => 0.0021, 4, { flat: 0.4 }), 0xa03a30);
+  bow(m, 0xa03a30, -0.052, 0.03, 0.026, 0.0016, open, 0.3);
+}
+
 /** A rolled newspaper, as thrown: the sheets' edges in a coil at each end, print along it, a band round it. */
 function paper(m: Mesher): void {
   const g = tube('x', [[-0.16, 0.033, 0.033], [-0.155, 0.0345, 0.034], [0, 0.0335, 0.033], [0.155, 0.0345, 0.034], [0.16, 0.033, 0.033]], { seg: 16, open: 'both' });
@@ -617,7 +637,7 @@ function film(m: Mesher): void {
 // ------------------------------------------------------------------ all of them
 
 /** How far ahead of the grip a carried thing's middle is (m at full size), so that the bill holds it by an edge. */
-export const GRIP_AHEAD: Partial<Record<ItemKind, number>> = { mackerel: 0.11, sugar: 0.05, dispatch: 0.06, document: 0.075, pasty: 0.04, bun: 0.03, fishhead: 0.03, tin: 0.04, annex: 0.1, lid: 0.05, sandwich: 0.04, wheel: 0.05, salmon: 0.13, loaf: 0.085, glass: 0.026, knight: 0.012, cone: 0.055, binoculars: 0.07 };
+export const GRIP_AHEAD: Partial<Record<ItemKind, number>> = { mackerel: 0.11, sugar: 0.05, dispatch: 0.06, document: 0.075, minute: 0.1, pasty: 0.04, bun: 0.03, fishhead: 0.03, tin: 0.04, annex: 0.1, lid: 0.05, sandwich: 0.04, wheel: 0.05, salmon: 0.13, loaf: 0.085, glass: 0.026, knight: 0.012, cone: 0.055, binoculars: 0.07 };
 
 // ------------------------------------------------------------------ (O-105) what the town tosses to the gull
 
@@ -681,7 +701,7 @@ export function seenScale(d: number, most: number = SEEN.most): number {
   return Math.min(most, Math.max(1, d / SEEN.near));
 }
 
-const BUILD: Partial<Record<Kind, (m: Mesher, held: boolean) => void>> = { chip: (m) => chip(m), pasty, bun, crust, fishhead, worm, crab, sandwich, potato, biscuit, chips, dispatch, document, dossier, annex, carbon, warrant, paper, sandal, tin, lid, wheel, film, salmon, loaf, sausages, glass, knight, cone, binoculars };
+const BUILD: Partial<Record<Kind, (m: Mesher, held: boolean) => void>> = { chip: (m) => chip(m), pasty, bun, crust, fishhead, worm, crab, sandwich, potato, biscuit, chips, dispatch, document, dossier, annex, carbon, warrant, minute, paper, sandal, tin, lid, wheel, film, salmon, loaf, sausages, glass, knight, cone, binoculars };
 /** What hangs from the bill otherwise than it lies. */
 const HANGS: ReadonlySet<Kind> = new Set<Kind>(['annex', 'carbon', 'worm', 'sausages']);
 
