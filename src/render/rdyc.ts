@@ -357,23 +357,33 @@ export function renderTex() {
  * honey and buff stones with some grey, dark joints, 2.4 by 1.2 m.
  */
 export function stoneTex() {
-  return canvasTex('rdyc-stone-v2', 256, 128, (g) => {
-    g.fillStyle = '#5a4c3c';
+  // Gull Britannia: (the lead; review 12, H-13) squared rubble in courses with a narrow joint. Every stone was once an
+  // ellipse on dark mortar, and near to the Royal Dart stood on bright oval pebbles. The picture repeats without a seam:
+  // the last stone of a course and the last course are cut at the edge, which is then a joint like any other.
+  return canvasTex('rdyc-stone-v4', 256, 128, (g) => {
+    g.fillStyle = '#6f6455';
     g.fillRect(0, 0, 256, 128);
     let i = 0;
-    for (let y = 0; y < 128; y += 14 + hash(y) * 8) {
-      for (let x = -10; x < 256; ) {
-        const w = 16 + hash(i++) * 26;
-        const h = 11 + hash(i++) * 9;
+    for (let y = 0; y < 128; ) {
+      const h = Math.min(128 - y, 13 + Math.round(hash(y + 0.5) * 8));
+      const course = 128 - (y + h) < 9 ? 128 - y : h;
+      for (let x = 0; x < 256; ) {
+        const want = 18 + Math.round(hash(i++) * 30);
+        const w = 256 - (x + want) < 12 ? 256 - x : want;
         const v = hash(i++);
         const grey = hash(i++) < 0.3;
-        const base = 135 + v * 60;
-        g.fillStyle = grey ? `rgb(${base - 8}, ${base - 6}, ${base - 4})` : `rgb(${base + 28}, ${base + 8}, ${base - 30})`;
-        g.beginPath();
-        g.ellipse(x + w / 2, y + h / 2, w / 2 - 1, h / 2 - 1, 0, 0, Math.PI * 2);
-        g.fill();
+        const base = 148 + v * 34;
+        // A warm grey among the buff: a cool grey read as blue slabs under the sky's light.
+        g.fillStyle = grey ? `rgb(${base - 2}, ${base - 4}, ${base - 10})` : `rgb(${base + 10}, ${base + 2}, ${base - 14})`;
+        g.fillRect(x + 1, y + 1, w - 1.5, course - 1.5);
+        // A worn arris: the stone's upper edge a little lighter, its foot a little darker.
+        g.fillStyle = 'rgba(255, 250, 240, 0.10)';
+        g.fillRect(x + 1, y + 1, w - 1.5, 1.5);
+        g.fillStyle = 'rgba(20, 16, 12, 0.10)';
+        g.fillRect(x + 1, y + course - 2.5, w - 1.5, 2);
         x += w;
       }
+      y += course;
     }
   });
 }
