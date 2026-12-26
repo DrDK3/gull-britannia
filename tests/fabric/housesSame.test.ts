@@ -41,9 +41,11 @@ describe('the houses stand as they were baked', () => {
     // roofs and stacks go up with them, and Duke Street's three fronts of the 1950s have flat roofs; a bake.
     // (bays, R-26) canted bays on three ordinary fronts of the South Embankment and a gable on the eaves of two more
     // (src/render/fabric/listed.ts HUNG_HOUSES): 1,464 vertices of the details; no wall, roof or stack moved; a bake.
+    // (blocks, D371) four flat-topped blocks of the old streets as twelve pitched ranges (src/render/layout67/plan.ts
+    // TOWN_BLOCKS: 3077, 2646, 2644, 2478): their walls, roofs, ridge tiles and stacks; no detail moved; a bake.
     expect(got).toEqual({
-      buildings: { vertices: 313485, sha: '0c2011a2430ac17c' },
-      stacks: { vertices: 1389066, sha: '0bb194305aae2e29' },
+      buildings: { vertices: 313725, sha: '858bdf5d97ff944e' },
+      stacks: { vertices: 1392744, sha: '4aa088534368f5f4' },
       details: { vertices: 333228, sha: '2a2984ace6fd6c6f' },
     });
   });
