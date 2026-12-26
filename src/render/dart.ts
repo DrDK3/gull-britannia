@@ -1462,7 +1462,7 @@ export class DartScene {
       // Gull Britannia: (storeys) the house as built, for the tests and the record (docs/1967/storeys.md).
       this.housesBuilt.push({
         num, idx, house: house?.i, part, ring: pts, line: streetOf.get(idx)?.line.id, listed: !!listed, landmark: !!look, kept: !!look || perched(pts), kind: b.c, name: b.n,
-        shape, main: fit.main, level: fit.main >= 0 ? fit.faces[fit.main]!.level : undefined, datum, storey: STOREY_M / storeyScale, eaves, top: b.t, was: wasEaves - (house?.up ?? 0), finish: choice?.finish, side: choice?.side.finish,
+        shape, main: fit.main, level: fit.main >= 0 ? fit.faces[fit.main]!.level : undefined, datum, storey: STOREY_M / storeyScale, eaves, top: b.t, was: wasEaves - (house?.up ?? 0), finish: choice?.finish, side: choice?.side.finish, ...(stand ? { stand: true } : {}),
       });
       if (!house && !hall) storeyLines.set(idx, { datum, storey: STOREY_M / storeyScale, eaves });
       else if (house && ccw) { // Gull Britannia: (hall) one block of a row gives the row's outline no storey lines

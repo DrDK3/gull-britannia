@@ -529,7 +529,7 @@ export function planTerrace(bd: TerraceSource, s: Surfaces, opt: TerraceOptions 
   let cuts: Cut[] = [];
   // Gull Britannia: (level12) the row's own axis, the way the spine runs, and the outline's two ends along it (`square`).
   let axis: { t: P2; lo: number; hi: number } | undefined;
-  if (flat && opt.square && (turn * 180) / Math.PI < SQUARE_TURN_DEG) {
+  if (flat && opt.square && ((turn * 180) / Math.PI < SQUARE_TURN_DEG || L < PLAIN_MOST_M)) {
     let t = wallAxis(ring);
     const [a, b] = [spine.pts[0]!, spine.pts[spine.pts.length - 1]!];
     if ((b[0] - a[0]) * t[0] + (b[1] - a[1]) * t[1] < 0) t = [-t[0], -t[1]];

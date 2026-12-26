@@ -4,7 +4,7 @@
  * a row stands at one level, where the long house stood.
  */
 import { describe, expect, it } from 'vitest';
-import { ESTATE_WIDTH, KEPT_WHOLE, STREET_WIDTH, TOWNSTAL_E, UPPER_E, levelRow } from '../../src/render/fabric/levelRows';
+import { ESTATE_WIDTH, KEPT_WHOLE, STREET_WIDTH, TOWNSTAL_E, UPPER_E } from '../../src/render/fabric/levelRows';
 import { listedHouse } from '../../src/render/fabric/listed';
 import { houseNumber, housesIn, planTerrace } from '../../src/render/fabric/terrace';
 import { inKingswear } from '../../src/render/layout67/plan';
@@ -56,13 +56,8 @@ describe('the rows of the real town', () => {
   const { features } = realTownData();
   const built = buildTown();
   const rows = new Map<number, typeof built.houses>();
-  for (const h of built.houses) {
-    const o = features.buildings[h.idx]!;
-    if (h.house === undefined || listedHouse(o.k ?? h.idx) || o.r.every(([e, n]) => inKingswear(e, n)) || !levelRow(o.k ?? h.idx, o.r)) continue;
-    rows.set(h.idx, [...(rows.get(h.idx) ?? []), h]);
-  }
-  // (A terrace the hill steps was cut before, by its own rule: its houses have not one eaves.)
-  const level = [...rows].filter(([, hs]) => hs.every((h) => h.eaves === hs[0]!.eaves && h.datum === hs[0]!.datum));
+  for (const h of built.houses) if (h.stand) rows.set(h.idx, [...(rows.get(h.idx) ?? []), h]);
+  const level = [...rows];
   const east = (idx: number) => features.buildings[idx]!.r.reduce((a, p) => a + p[0], 0) / features.buildings[idx]!.r.length;
 
   it('has these many, by place', () => {
@@ -72,7 +67,7 @@ describe('the rows of the real town', () => {
     };
     const got = { townstal: count(-Infinity, TOWNSTAL_E), upper: count(TOWNSTAL_E, UPPER_E), rest: count(UPPER_E, Infinity) };
     console.log('level rows', JSON.stringify(got));
-    expect(got).toEqual({ townstal: [163, 622], upper: [11, 38], rest: [39, 147] });
+    expect(got).toEqual({ townstal: [161, 618], upper: [12, 41], rest: [40, 151] });
   });
 
   it('keeps every house inside its outline and under its number, and the outline whole between them', () => {
@@ -82,6 +77,10 @@ describe('the rows of the real town', () => {
       expect(Math.max(...hs.flatMap((h) => h.ring.map((p) => awayFrom(o.r, p as P))))).toBeLessThan(0.02);
       expect(hs.reduce((a, h) => a + areaOf(h.ring as P[]), 0) / areaOf(o.r)).toBeCloseTo(1, 2);
     }
+  });
+
+  it('stands a row at one level with one eaves, one ridge and one line of storeys', () => {
+    for (const [idx, hs] of level) for (const h of hs) for (const k of ['datum', 'storey', 'eaves', 'top'] as const) expect(h[k], `${idx} ${k}`).toBeCloseTo(hs[0]![k], 6);
   });
 
   it('makes no house too thin to be one', () => {
@@ -94,6 +93,11 @@ describe('the rows of the real town', () => {
       expect(cut.has(k), `${k}: ${why}`).toBe(false);
       expect(why.length).toBeGreaterThan(8);
     }
-    for (const [idx] of level) expect(landmarkFor(features.buildings[idx]!.r)).toBeUndefined();
+    for (const [idx] of level) {
+      const o = features.buildings[idx]!;
+      expect(landmarkFor(o.r)).toBeUndefined();
+      expect(listedHouse(o.k ?? idx)).toBeUndefined();
+      expect(o.r.every(([e, n]) => inKingswear(e, n))).toBe(false);
+    }
   });
 });
