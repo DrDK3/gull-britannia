@@ -236,9 +236,10 @@ describe('the lights', () => {
   it('four finds and the file is lost, and its stage is kept for the next go', () => {
     const m = lay();
     underWay(m, 600);
-    const ok = run(m, 420, () => {
-      const at = M9_TRACK.at(700);
-      if (m.along > 720) Object.assign(m.sub, { e: at.e, n: at.n });
+    // Round and round where the castle's lamp and the cruiser's both look, paying no heed to either.
+    const ok = run(m, 620, () => {
+      const at = M9_TRACK.at(640);
+      if (m.along > 960) Object.assign(m.sub, { e: at.e, n: at.n });
       lead(m);
       return m.outcome === 'compromised';
     });

@@ -174,7 +174,28 @@ function stores(q: Pile, n: number, sx: number, z0: number, z1: number, F: numbe
   const H = top - F;
   const W = sx * 2 - 0.14;
   const zc = z0 + 1.3;
-  if (n % 3 === 0) {
+  if (n === 3) {
+    // handoff: (File 9) The Finance Section's records: steel cabinets below, bundles of forms tied with tape, crates.
+    for (let i = 0; i < 9; i++) {
+      const w = W / 9;
+      const x = -W / 2 + (i + 0.5) * w;
+      const hex = mix(0x5f6a58, 0x4a5350, speck(i, 13));
+      q.box(w - 0.025, 1.34, 2.2, x, F + 0.69, zc, hex);
+      for (let k = 0; k < 4; k++) q.box(w - 0.07, 0.29, 0.03, x, F + 0.2 + k * 0.325, z0 + 0.19, mix(hex, 0x8a948a, 0.22)).box(0.13, 0.06, 0.02, x, F + 0.28 + k * 0.325, z0 + 0.168, 0xd9d2ba).box(0.14, 0.025, 0.03, x, F + 0.17 + k * 0.325, z0 + 0.165, 0x9aa0a0);
+    }
+    q.box(W, 0.05, 2.3, 0, F + 1.4, zc, PLANK);
+    q.box(W - 0.2, 0.82, 1.7, 0, F + 1.84, zc + 0.3, 0xb9b094);
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 13; i++) {
+      const w = W / 13;
+      const x = -W / 2 + (i + 0.5) * w + (speck(i, r) - 0.5) * 0.03;
+      const y = F + 1.53 + r * 0.215;
+      const d = 0.42 + speck(r * 13 + i, 2) * 0.09;
+      q.box(w * 0.84, 0.19, d, x, y, z0 + 0.46, mix(0xefe8d2, 0xcbbd95, speck(r * 13 + i, 5)), (speck(i, r + 20) - 0.5) * 0.12);
+      q.box(0.022, 0.2, d + 0.01, x, y, z0 + 0.46, 0xa8322a).box(w * 0.86, 0.012, d + 0.012, x, y + 0.02, z0 + 0.46, 0xa8322a);
+    }
+    q.box(W, 0.05, 2.3, 0, F + 2.45, zc, PLANK);
+    for (const [x, w, m] of [[-1.72, 2.0, 'ШТРАФЫ'], [0.3, 1.98, '1963–67'], [2.02, 1.4, 'КОПИИ']] as const) packing(q, x, F + 2.49, zc, w, H - 2.49, 2.2, 0x9a7c50, m);
+  } else if (n % 3 === 0) {
     // Barrels three deep on their ends, gas bottles upright in a rack above, and two cases on top.
     for (let i = 0; i < 7; i++) for (const r of [0, 1]) barrel(q, -W / 2 + 0.4 + (i * (W - 0.8)) / 6, F + 0.02, z0 + 0.42 + r * 0.8, i % 3 ? 0x7a5a36 : 0x5e4628, 0.37, 1.1);
     q.box(W, 0.06, 2.3, 0, F + 1.15, zc, PLANK);

@@ -31,6 +31,9 @@ import { BASE_POSTS, ParadeDressing } from './paradeDressing'; // handoff: (para
 import { M5_PROPS, buildM5Prop, syncM5Prop } from './m5props';
 import { M6_PROPS, buildM6Prop, syncM6Prop } from './m6props';
 import { M7_PROPS, buildM7Prop, syncM7Prop } from './m7props';
+import { M9Effects } from './m9effects';
+import { M9_PROPS, buildM9Prop, syncM9Prop } from './m9props';
+import { M9_CONDITIONS, Mission9 } from '../game/m9';
 import { GRIP_AHEAD, SEEN, buildItem, buildOpenTin, holdItem, seenScale, showOpenTin, type ThrownKind } from './items';
 import { buildPayoffProp, syncPayoffProp } from './payoffProps';
 import { Umbrellas, buildM2Prop, syncM2Prop } from './m2props'; // (sitting2)
@@ -319,6 +322,8 @@ function buildProp(p: Prop, roof?: (e: number, n: number) => number): THREE.Obje
   if (M6_PROPS.has(p.kind)) return buildM6Prop(p);
   // File 7's lighters, booms, ladder and steam (m7props.ts).
   if (M7_PROPS.has(p.kind)) return buildM7Prop(p);
+  // File 9's periscope, records lighter, dinghy, guard boats and searchlights (m9props.ts).
+  if (M9_PROPS.has(p.kind)) return buildM9Prop(p);
   const g = new THREE.Group();
   switch (p.kind) {
     case 'nest': {
@@ -638,6 +643,7 @@ export class MissionView {
   private readonly seats: { crate: THREE.Object3D; e: number; n: number; h: number }[] = [];
   /** Splats on people's caps: one instanced mesh, placed on each cap every frame. */
   private readonly worn: WornSplat[] = [];
+  private readonly nine?: M9Effects;
   private readonly wornMesh: THREE.InstancedMesh;
   private readonly wm = new THREE.Matrix4();
   private readonly wm2 = new THREE.Matrix4();
@@ -729,6 +735,11 @@ export class MissionView {
   }
   set drawnFoot(f: (e: number, n: number) => number) {
     this.fauna.drawnFoot = f;
+  }
+
+  /** File 9: her periscope's way through the water, for the water's own wake; nothing in the other files. */
+  underWay(): ReturnType<M9Effects['underWay']> {
+    return this.nine?.underWay();
   }
 
   private readonly prev = new WeakMap<object, { e: number; n: number; h: number; yaw: number }>();
@@ -826,6 +837,11 @@ export class MissionView {
     }
     const wing = mission.allies.length;
     this.flock = new GullFlock(wing + AMBIENT_MAX);
+    // File 9's wake, burst, paper and forty gulls (m9effects.ts).
+    if (this.mission instanceof Mission9) {
+      this.nine = new M9Effects(this.mission, (e, n, h, out) => this.toScene(e, n, h, out));
+      this.group.add(this.nine.group);
+    }
     this.group.add(this.flock.mesh);
     // (fauna) Everything else alive that the game has about (src/gull/game/wildlife.ts).
     this.fauna = new FaunaView(mission.wildlife, mission.world);
@@ -1176,12 +1192,14 @@ export class MissionView {
       else if (M5_PROPS.has(p.kind)) syncM5Prop(o, p, dt, p.kind === 'floating_bridge' ? m.world.wind(p.pos.e, p.pos.n, p.pos.h + 8) : undefined);
       else if (M6_PROPS.has(p.kind)) syncM6Prop(o, p, dt, Math.max(0, Math.min(1, this.lampLight)), camera);
       else if (M7_PROPS.has(p.kind)) syncM7Prop(o, p, dt);
+      else if (M9_PROPS.has(p.kind)) syncM9Prop(o, p, dt, this.still, camera, m instanceof Mission9 && m.times.burst >= 0 ? m.elapsed - m.times.burst : 0);
       else if (p.kind === 'peg') {
         const peg = o.getObjectByName('peg');
         const pulls = (p.data?.pulls as number) ?? 0;
         if (peg) peg.rotation.z = pulls >= 2 ? 1.4 : pulls === 1 ? 0.35 : 0;
       }
     }
+    this.nine?.sync(dt, camera, this.still, { speed: M9_CONDITIONS.windKn * 0.514, fromDeg: M9_CONDITIONS.windFromDeg });
     // (O-100) File 3's tin, open on the ledge: it and what has come out of it lie there, and the bill is empty the while.
     const open = this.openTin ? (m as unknown as TinOpener).tinOpen() : undefined;
     if (this.openTin) {
@@ -1848,6 +1866,7 @@ export class MissionView {
     this.mistLayer?.dispose();
     this.cast.dispose();
     this.flock.dispose();
+    this.nine?.dispose();
     this.fauna.dispose();
     this.group.removeFromParent();
     // Geometries, this mission's own materials and its canvas textures (name plates, banners); shared ones stay.

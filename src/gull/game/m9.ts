@@ -82,8 +82,8 @@ export const BEARINGS: readonly { off: number; at: number }[] = [
 /** The marker keeps this far ahead of her along the deep water (m). */
 export const LEAD_M = 62;
 
-/** The lighter: where she lies, moored head and stern across the stream, and her size (m). */
-export const LIGHTER9 = { e: -60, n: -330, yaw: (195 * Math.PI) / 180, half: 15, beam: 3.75, freeboard: 1.35, stack: 4.4, house: 3.7 } as const;
+/** The lighter: where she lies, moored head and stern across the stream, and her size (m): File 7's store lighter's (m7.ts LIGHTER). */
+export const LIGHTER9 = { e: -60, n: -330, yaw: (195 * Math.PI) / 180, half: 15, beam: 3.5, freeboard: 1.5, stack: 5, house: 3.6 } as const;
 /** The dinghy at her stern. */
 export const DINGHY = { half: 1.75, beam: 0.72, sheer: 0.55, thwart: 0.38, speed: 2.4, clear: 70 } as const;
 /** The shot: this near the line (rad), the gull between her and the lighter and under this height (m); the torpedo's speed (m/s). */
@@ -313,19 +313,19 @@ export class Mission9 extends Mission {
     const deck = L.freeboard;
     const solids = [
       add(-L.half, L.half, L.beam, -1.1, deck),
-      add(-5.5, 11, L.beam - 0.75, deck, L.stack),
-      add(-10.4, -7.4, 1.5, deck, L.house),
+      add(-8, 12, L.beam - 0.7, deck, L.stack),
+      add(-13, -10.2, 1.5, deck, L.house),
     ];
-    const crate = fr.at(-12.6, 1.6);
-    const cr = fr.box(-13.0, -12.2, 1.2, 2.0, wl + deck, wl + deck + 0.55, 'crate');
+    const crate = fr.at(-14.2, 0.6);
+    const cr = fr.box(-14.6, -13.8, 0.2, 1.0, wl + deck, wl + deck + 0.55, 'crate');
     this.world.addSolid(cr);
     this.lighterSolids.push(cr);
     solids.push({ solid: cr, dh0: deck, dh1: deck + 0.55 });
     this.lighterProp = this.addProp({ id: 'records', kind: 'records_lighter', pos: v3(L.e, L.n, wl), yaw: L.yaw, float: 0, data: { gone: false, since: -1 }, solids });
-    const hs = fr.at(-8.9, 0);
+    const hs = fr.at(-11.6, 0);
     this.addPerch('records:house', v3(hs.e, hs.n, wl + L.house), P('house').name, P('house').hint, v3(crate.e, crate.n, wl + deck + 0.6));
     this.mug = this.addItem('mug', v3(crate.e, crate.n, wl + deck + 0.55), L.yaw, 'Pte Kulik’s');
-    const k = fr.at(-12.7, -0.9);
+    const k = fr.at(-14.1, -1.3);
     this.kulik = { id: 'kulik', style: 'soldier', pos: v3(k.e, k.n, wl + deck), yaw: L.yaw + PI, anim: 'look_around', headYaw: 0, headPitch: 0, phase: 0, moving: false };
     this.npcs.push(this.kulik);
     // The dinghy, on a painter from her stern.
@@ -387,7 +387,7 @@ export class Mission9 extends Mission {
     const at = track.at(0);
     const yaw = track.heading(0);
     const fr = new Frame(at.e, at.n, yaw);
-    const solids = [fr.box(-5.6, 5.6, -1.7, 1.7, wl - 0.7, wl + 1.05, 'guardboat'), fr.box(-0.6, 2.0, -1.05, 1.05, wl + 1.05, wl + 2.9, 'guardboat')];
+    const solids = [fr.box(-5.6, 5.6, -1.7, 1.7, wl - 0.7, wl + 1.05, 'guardboat'), fr.box(-2.4, 0.7, -1.15, 1.15, wl + 1.05, wl + 2.7, 'guardboat')];
     const platform = this.world.addPlatform(id, solids);
     const prop = this.addProp({ id, kind: 'guard_launch', pos: v3(at.e, at.n, wl), yaw, data: { moving: true, v: speed } });
     return { track, s: 0, dir: 1, speed, yaw, platform, prop };
@@ -396,7 +396,7 @@ export class Mission9 extends Mission {
   private boatLamp(k: number): V3 {
     const b = this.boats[k]!;
     const at = b.track.at(b.s);
-    return v3(at.e + Math.sin(b.yaw) * 0.7, at.n + Math.cos(b.yaw) * 0.7, this.world.waterLevel + 3.7);
+    return v3(at.e + Math.sin(b.yaw) * 0.22, at.n + Math.cos(b.yaw) * 0.22, this.world.waterLevel + 3.05);
   }
 
   /** The helicopter, if it is standing off the castle. */
@@ -796,7 +796,7 @@ export class Mission9 extends Mission {
     const t = this.elapsed - this.kulikAt;
     if (t < KULIK_S) {
       const L = new Frame(LIGHTER9.e, LIGHTER9.n, LIGHTER9.yaw);
-      const a = L.at(-12.7, -0.9);
+      const a = L.at(-14.1, -1.3);
       const b = L.at(-LIGHTER9.half + 0.4, 0.2);
       const u = Math.min(1, t / (KULIK_S * 0.6));
       const w = Math.max(0, (t - KULIK_S * 0.6) / (KULIK_S * 0.4));

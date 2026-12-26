@@ -216,6 +216,41 @@ function report(sr: number, r: Rng, dur: number, crack: number, echoes: number[]
   return out;
 }
 
+/** (File 9) A torpedo away: the tube's air let go under water, the boil of it coming up, and the motor going off. */
+function torpedoAway(sr: number, r: Rng): Buf {
+  const out = buf(sr, 3.2);
+  mixInto(out, thump(sr, r, 70, 0.16, 0.9), 0, 6);
+  const boil = brown(Math.ceil(1.9 * sr), r);
+  filter(boil, sr, 'bp', (t) => 520 - 170 * t, 0.8);
+  shape(boil, sr, 0.12, 0.5);
+  mixInto(out, boil, 0.1 * sr, 1.6);
+  grains(out, sr, r, 0.2, 1.6, 70, 260, 1100, 0.3, 0.02);
+  // Contra-rotating screws: a hum with a flutter in it, falling away.
+  for (let i = Math.floor(0.5 * sr); i < out.length; i++) {
+    const t = i / sr - 0.5;
+    const a = ease(t, 0, 0.5) * Math.exp(-t * 1.1) * (0.8 + 0.2 * Math.sin(t * 150));
+    out[i] = out[i]! + a * 0.16 * (Math.sin(6.283 * (188 * t - 5 * t * t)) + 0.5 * Math.sin(6.283 * (376 * t - 10 * t * t)));
+  }
+  return out;
+}
+
+/** (File 9) The lighter: the crack, a boom that takes its time, the hills handing it round, the water coming down, planks. */
+function lighterBurst(sr: number, r: Rng): Buf {
+  const out = buf(sr, 6.5);
+  mixInto(out, report(sr, r, 6.5, 0.8, [0.9, 1.9, 3.1]), 0, 1);
+  mixInto(out, thump(sr, r, 48, 0.42, 1.8), 0, 11);
+  const roll = brown(Math.ceil(3.4 * sr), r);
+  soften(roll, sr, 260);
+  shape(roll, sr, 0.03, 0.8);
+  mixInto(out, roll, 0.02 * sr, 3.2);
+  const rain = pink(Math.ceil(3.2 * sr), r);
+  filter(rain, sr, 'bp', (t) => 1900 - 350 * t, 0.6);
+  for (let i = 0; i < rain.length; i++) rain[i] = rain[i]! * arc(0.35, 0.6)(i / rain.length);
+  mixInto(out, rain, 1.7 * sr, 0.55);
+  for (let i = 0; i < 7; i++) mixInto(out, knock(sr, 0.3, TIMBER, 0.6 + r() * 0.4, r), between(r, 1.9, 4.8) * sr, between(r, 0.25, 0.7));
+  return out;
+}
+
 /** A practice round bursting: a dull slap, a hiss of chalk settling. */
 function chalkPuff(sr: number, r: Rng): Buf {
   const out = buf(sr, 0.8);
@@ -776,6 +811,8 @@ export const MACHINE_FX: Record<string, FxDef> = {
   jet_strike: { len: 2.2, takes: 3, loud: -14, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => jetStrike(sr, r) },
   tank_turret: { len: 1.5, takes: 3, loud: -20, spread: { rate: 0.04, gain: 1 }, make: (sr, r) => tankTurret(sr, r) },
   tank_gun: { len: 2.8, takes: 3, sr: 22050, loud: -10, spread: { rate: 0.04, gain: 1 }, make: (sr, r) => report(sr, r, 2.8, 1, [0.7, 1.5]) },
+  torpedo_away: { len: 3.2, takes: 2, sr: 22050, loud: -17, spread: { rate: 0.02, gain: 1 }, make: (sr, r) => torpedoAway(sr, r) },
+  lighter_burst: { len: 6.5, takes: 2, sr: 22050, loud: -10, spread: { rate: 0.02, gain: 1 }, make: (sr, r) => lighterBurst(sr, r) },
   chalk_puff: { len: 0.8, takes: 4, loud: -16, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => chalkPuff(sr, r) },
   sam_siren: { len: SIREN_S, takes: 3, sr: 22050, loud: -16, spread: { rate: 0.02, gain: 1 }, make: (sr, r) => siren(sr, r) },
   sam_klaxon: { len: KLAXON_S, takes: 3, sr: 22050, loud: -16, spread: { rate: 0.02, gain: 1 }, make: (sr, r) => standTo(sr, r) },
