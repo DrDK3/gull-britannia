@@ -24,7 +24,9 @@ export const LOOK = { man: 0, woman: 1, casual: 2, uniform: 3, garrison: 4 } as 
 /** Activities, as src/render/people.ts ACT. */
 export const DO = { idle: 0, chat: 2, lean: 3, sit: 4, lounge: 5, fish: 6, hold: 7, watch: 18 } as const;
 
-export type PropId = 'rod' | 'bucket' | 'ball' | 'dog' | 'cup' | 'cone' | 'case' | 'basket' | 'crabline' | 'glasses' | 'balalaika' | 'bayan' | 'contrabass' | 'tambourine' | 'permit' | 'clipboard';
+export type PropId = 'rod' | 'bucket' | 'ball' | 'dog' | 'cup' | 'cone' | 'case' | 'basket' | 'crabline' | 'glasses' | 'balalaika' | 'bayan' | 'contrabass' | 'tambourine' | 'permit' | 'clipboard'
+  // Gull Britannia: (crew) the ferries' people's (src/gull/game/crew.ts), who are not of the crowd: never in its plan.
+  | 'satchel' | 'greatcoat' | 'tickets' | 'heavingline';
 
 export interface CrowdPerson {
   e: number;

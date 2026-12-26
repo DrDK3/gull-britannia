@@ -183,6 +183,11 @@ export class SteamerView {
     for (let i = 0; i < SMOKE_N; i++) this.puffs.push({ e: 0, n: 0, h: 0, t: -1e9, we: 0, wn: 0, a: 0.5, b: 0.5, c: 0.5 });
   }
 
+  /** (crew) Her model where it is drawn now, for those aboard (crewView.ts); undefined where she is not. */
+  drawn(): THREE.Object3D | undefined {
+    return this.ship.visible ? this.ship : undefined;
+  }
+
   /** (ships2) What the water's shader wants of a vessel making headway (gullScene.ts alsoUnderWay), where she is drawn. */
   underWay(): { x: number; z: number; hx: number; hz: number; speed: number; length: number; beam: number } | undefined {
     const run = this.run;

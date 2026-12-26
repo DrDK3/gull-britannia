@@ -117,7 +117,7 @@ export function nameStrip(h: Pick<Hull, 'sheer' | 'along' | 'length'>, z: number
 /** No. 7's model is File 5's, with y = 0 her deck: here lifted so that y = 0 is her waterline. */
 export function bridge1967(): THREE.Group {
   const g = new THREE.Group();
-  const no7 = buildM5Prop({ kind: 'floating_bridge', data: {} } as Parameters<typeof buildM5Prop>[0]);
+  const no7 = buildM5Prop({ kind: 'floating_bridge', data: { crewed: true } } as unknown as Parameters<typeof buildM5Prop>[0]);
   no7.name = 'no7';
   no7.position.y = FREEBOARD;
   // Names the traffic view would read as its own ramps and lights: kept apart (the sync below moves them).

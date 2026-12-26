@@ -44,6 +44,9 @@ export class RiverMovers implements MoverDriver {
   /** The vessels as of the latest step, and the step before (the view draws between them). */
   states: VesselState[] = [];
   private before = new Map<string, VesselState>();
+  /** (crew) Whether each vessel is at a slip or away from one, and since when (s, by the timetable): what her people do goes by it (./crew.ts). */
+  private readonly spells = new Map<string, { phase: string; at: number }>();
+  private now = 0;
   private readonly timetable: RiverTraffic;
   private readonly hulls = new Map<string, Hull>();
 
@@ -76,12 +79,15 @@ export class RiverMovers implements MoverDriver {
   reset(epoch0: number, rate = 1, waterLevel = 0, t = 0): void {
     this.epoch0 = epoch0 - t * 1000 * rate;
     this.rate = rate;
+    this.spells.clear();
+    this.now = this.epochAt(t) / 1000;
     this.place(this.timetable.states(this.epochAt(t)), waterLevel, true);
     this.before = new Map(this.states.map((s) => [s.id, s]));
   }
 
   step(_dt: number, ctx: MoverContext): void {
     this.before = new Map(this.states.map((s) => [s.id, s]));
+    this.now = this.epochAt(ctx.t) / 1000;
     this.place(this.timetable.states(this.epochAt(ctx.t)), ctx.waterLevel, false);
   }
 
@@ -97,6 +103,12 @@ export class RiverMovers implements MoverDriver {
     });
   }
 
+  /** (crew) How long she has lain at her slip, or been away from one (s; an hour, if she was when the file began), `alpha` of a step ago. */
+  phaseFor(id: string, alpha = 1): number {
+    const s = this.spells.get(id);
+    return s ? Math.max(0, this.now - s.at - ((1 - alpha) * this.rate) / 60) : 0;
+  }
+
   /** A vessel's movers by her id ('Dartmouth Lower Ferry#0'). */
   hull(id: string): { body: Mover; tug?: Mover } | undefined {
     return this.hulls.get(id);
@@ -109,6 +121,9 @@ export class RiverMovers implements MoverDriver {
       const h = this.hulls.get(s.id);
       if (!h) continue;
       seen.add(s.id);
+      const spell = this.spells.get(s.id);
+      const about = s.phase === 'berthed' ? 'there' : 'away';
+      if (!spell || spell.phase !== about) this.spells.set(s.id, { phase: about, at: jump ? this.now - 3600 : this.now });
       const go = jump || !h.body.active ? h.body.teleport.bind(h.body) : h.body.place.bind(h.body);
       go(s.e, s.n, waterLevel, h.cable ?? s.heading);
       h.body.active = true;

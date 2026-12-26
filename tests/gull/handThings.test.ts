@@ -8,11 +8,12 @@ import { propGeometry } from '../../src/render/period/crowdProps';
 import type { PropId } from '../../src/render/period/crowd';
 import { looseClusters } from './looseParts';
 
-const ALL: PropId[] = ['rod', 'bucket', 'ball', 'dog', 'cup', 'cone', 'case', 'basket', 'crabline', 'glasses', 'balalaika', 'bayan', 'contrabass', 'tambourine', 'permit', 'clipboard'];
+const ALL: PropId[] = ['rod', 'bucket', 'ball', 'dog', 'cup', 'cone', 'case', 'basket', 'crabline', 'glasses', 'balalaika', 'bayan', 'contrabass', 'tambourine', 'permit', 'clipboard', 'satchel', 'greatcoat', 'tickets', 'heavingline'];
 /** The most triangles each may have, whole and plain: they are all over the town, in one merged mesh. */
 const CAP: Record<PropId, [number, number]> = {
   rod: [450, 60], bucket: [420, 70], ball: [180, 90], dog: [1500, 460], cup: [260, 60], cone: [280, 60], case: [280, 30], basket: [900, 260], crabline: [120, 10],
   glasses: [400, 90], balalaika: [260, 90], bayan: [520, 150], contrabass: [280, 100], tambourine: [330, 120], permit: [190, 30], clipboard: [180, 40],
+  satchel: [260, 70], greatcoat: [560, 90], tickets: [130, 70], heavingline: [780, 120],
 };
 const box = (g: THREE.BufferGeometry) => new THREE.Box3().setFromBufferAttribute(g.getAttribute('position') as THREE.BufferAttribute);
 
