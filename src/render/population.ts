@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { streetWallRings } from './layout67/kingswearStreetWalls'; // Gull Britannia: (kingswear7, O-83)
+import { plotWallRings } from './layout67/plotWalls'; // Gull Britannia: (plots12, H-2)
 import { gardenWallRings } from './kingswearShore'; // Gull Britannia: (kingswear7, O-83)
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CAR_TRIM, carParts, type CarType } from './carShape';
@@ -1315,7 +1316,7 @@ export class StreetLife {
     // Gull Britannia: (the lead) what a landmark builds where the map has no outline: Kingswear's goods shed, which a
     // man of the station forecourt's crowd stood a foot from the end wall of.
     const frame = o.railway ? kingswearPlatform(o.railway, (e, n) => o.groundAt(e, n)) : undefined;
-    const sheds: [number, number][][] = [...(frame ? [goodsShedRing(frame.at)] : []), ...gardenWallRings(), ...streetWallRings()]; // (kingswear7) and Kingswear's garden walls
+    const sheds: [number, number][][] = [...(frame ? [goodsShedRing(frame.at)] : []), ...gardenWallRings(), ...streetWallRings(), ...plotWallRings()]; // (kingswear7) and Kingswear's garden walls; (plots12) and the walls between Dartmouth's back plots
     const rooms = new Map<number, (e: number, n: number, yaw: number) => boolean>();
     const clearOf = (rings: readonly (readonly (readonly [number, number])[])[], room: number) => {
       const k = Math.round(room * 20) + (rings === o.buildings ? 0 : rings === sheds ? 2000 : 1000);
