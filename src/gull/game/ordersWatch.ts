@@ -213,7 +213,9 @@ export class OrdersWatch {
     const from = w ? (w.fromDeg * Math.PI) / 180 : 0;
     const v = w ? { e: -Math.sin(from) * w.speed, n: -Math.cos(from) * w.speed } : { e: 0, n: 0 };
     const along = (v.e * (b.e - a.e) + v.n * (b.n - a.n)) / d;
-    return d / Math.max(TOWERS.least, TOWERS.cruise + Math.min(0, along)) + TOWERS.spare;
+    // (Across the way as well: a gull that holds its line in a breeze on the beam heads into it, and makes less good.)
+    const across = Math.min(TOWERS.cruise, Math.abs(v.e * (b.n - a.n) - v.n * (b.e - a.e)) / d);
+    return d / Math.max(TOWERS.least, Math.sqrt(TOWERS.cruise ** 2 - across ** 2) + Math.min(0, along)) + TOWERS.spare;
   }
 
   private low(): void {

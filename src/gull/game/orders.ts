@@ -74,7 +74,7 @@ export const LOW_M = 9;
 export const LOW_FROM_N = 940;
 export const LOW_TO_N = -600;
 /** The towers: a gull's cruise (m/s), what is allowed over it for the landing (s), and the least headway reckoned. */
-export const TOWERS = { from: 'college', to: 'royal-dart', cruise: 12, spare: 25, least: 6 } as const;
+export const TOWERS = { from: 'college', to: 'royal-dart', cruise: 12, spare: 40, least: 6 } as const;
 /** A pass or a visit is watched from this near on the plan (m), a visit for this long (s). */
 export const WATCH = { jets: 420, helis: 260, stay: 8 } as const;
 /** The grade a file is asked for. */
@@ -197,7 +197,7 @@ export const KINDS: readonly OrderKind[] = [
     weight: 2,
     params: ANY,
     title: () => 'College cupola to Kingswear, against the clock',
-    how: () => 'Leave the College cupola and be standing on the Royal Dart’s clock tower inside the time. It allows for the wind you chose.',
+    how: () => 'Leave the College cupola and be standing on the Royal Dart’s clock tower inside the time. It allows for a breeze. It does not allow for a gale.',
     done: (t) => t.towers,
   },
   {
