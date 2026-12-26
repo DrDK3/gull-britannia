@@ -14,6 +14,8 @@ import { BOATHOUSE, buildBoathouse } from './boathouse'; // Gull Britannia: (wat
 import { WARFLEET_KILN, WARFLEET_MODELLED, buildWarfleetKiln } from './warfleet'; // Gull Britannia: (landmarks4)
 import { GEORGE, buildGeorge } from './george'; // Gull Britannia: (market) the George & Dragon
 import { buildLychgate, buildMemorial, buildMilepost, buildPetroxShaft, buildSavioursApron, buildSavioursShaft, buildTrough } from './monuments'; // Gull Britannia: (the lead, O-11)
+import { buildOutworks } from './outworks';
+import { SHEDS, dressShed } from './sheds'; // Gull Britannia: (bays)
 import { buildRecord, petroxDoorway } from './record'; // Gull Britannia: (fronts)
 import { buildKingswearWalls } from './kingswearWalls'; // Gull Britannia: (kingswear7, O-83)
 import { LAMP_GLASS, innBoard, type StoreyLines } from './kingswearYard';
@@ -184,6 +186,7 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
     modelled.push('war-memorial');
     // Gull Britannia: (fronts) the building record's small landmarks (R-14, R-17, R-32, R-33, R-39 to R-41, R-51).
     modelled.push(...buildRecord(kit, input.buildings, input.ground, signs));
+    modelled.push(...buildOutworks(kit, input.ground, input.street)); // Gull Britannia: (bays, R-50, R-52, R-53, R-57)
   }
   if (byId.has('st-saviours')) {
     buildSavioursShaft(kit, input.ground);
@@ -199,6 +202,15 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
   if (byId.has('pannier-market')) {
     buildTrough(kit, input.ground);
     modelled.push('horse-trough');
+  }
+  // Gull Britannia: (bays) the working sheds' doors, lights and gutters (./sheds.ts): drawing only.
+  for (const s of SHEDS) {
+    const b = byId.get(s.id);
+    const lines = b && input.storeys?.(b);
+    if (!b || !lines) continue;
+    const near = input.buildings.filter((x) => x !== b && Math.abs(x.r[0]![0] - b.r[0]![0]) < 90 && Math.abs(x.r[0]![1] - b.r[0]![1]) < 90);
+    dressShed(kit, s, b.r, lines.eaves, input.ground, near);
+    modelled.push(`${s.id}-doors`);
   }
   // Gull Britannia: (landmarks4, D86) Warfleet's west lime kiln (./warfleet.ts), on the data's outline.
   const kiln = byId.get(WARFLEET_KILN.id);

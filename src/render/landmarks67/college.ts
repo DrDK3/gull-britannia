@@ -2,7 +2,10 @@ import * as THREE from 'three';
 import type { Kit } from '../landmarks';
 import { BAY_WIDE, baysFor } from '../fabric/bays';
 import { COLLEGE, collegeAt } from '../layout67/plan';
-import { Front } from './front';
+import { insideRing } from '../landmarks';
+import { Bits } from './close';
+import { Front, ccw } from './front';
+import { frameOf } from './trim';
 
 /**
  * Gull Britannia: (the lead, O-22) the Britannia Royal Naval College's stone, on the ranges the town's builder draws
@@ -42,6 +45,7 @@ const BRICK = 0x9a4d3c;
 const POT = 0xb7694f;
 const DARK = 0x1a1d20;
 const DOOR = 0x2a1c14;
+const SASH = 0xebe8de;
 
 /** Which of COLLEGE.parts the stone is hung on: the front's three ranges, the pavilions and the south-west bay. */
 export const RANGE = { west: 0, pavilionSW: 1, baySW: 2, pavilionNE: 4, centre: 25, east: 26 } as const;
@@ -265,6 +269,51 @@ function terrace(kit: Kit): void {
   // The lower flight, from the landing to the parade ground.
   const lowRise = (S.level - S.foot) / S.lowerSteps;
   for (let k = 0; k < S.lowerSteps; k++) F.box(kit, S.mid, T.foot, S.front + (k + 0.5) * S.going, S.lower, S.level - (k + 1) * lowRise - T.foot, S.going, k % 2 ? TREAD : PORTLAND_SHADE);
+}
+
+/** A range's outline, from its ridge line and width. */
+function outline(i: number): [number, number][] {
+  const { a, b, w } = part(i);
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const [x, y] = [((b[1] - a[1]) / L) * (w / 2), (-(b[0] - a[0]) / L) * (w / 2)];
+  return ccw([[a[0] + x, a[1] + y], [b[0] + x, b[1] + y], [b[0] - x, b[1] - y], [a[0] - x, a[1] - y]]);
+}
+
+/**
+ * Gull Britannia: (bays) the sash bars of every window of the thirty ranges, for the near level alone: the wall's shader
+ * draws the brick-and-stone style's glass as one dark sheet in a stone frame. The windows are the shader's own (a quarter
+ * to three-quarters of a 3 m bay and 0.3 to 0.8 of a storey, facade.ts), so the bars fall in them. A window that is
+ * inside another range, or whose sill the ground covers, has none, as the shader has it. Three panes across is a guess (E).
+ */
+export function collegeGlazing(K: Kit, ground: (e: number, n: number) => number, built: (range: number) => { datum: number; storey: number } | undefined): void {
+  const rings = COLLEGE.parts.map((_, i) => outline(i));
+  rings.forEach((ring, i) => {
+    const floors = part(i).floors ?? 3;
+    // Two ranges' ground floors were lifted to their ground: the lines are those of the walls as built.
+    const { datum, storey } = built(i) ?? { datum: groundOf(i), storey: part(i).eaves / floors };
+    const inset = 0.042 * storey;
+    ring.forEach((p, q) => {
+      const F = new Front(p, ring[(q + 1) % ring.length]!);
+      const { n, w: bw } = baysFor(F.length, BAY_WIDE);
+      const M = frameOf(F);
+      for (let k = 0; k < n; k++) {
+        const u = (k + 0.5) * bw;
+        const half = Math.min(0.75, bw / 2 - 0.32) - 0.09;
+        const [e, m] = F.en(u, 0.4);
+        if (half < 0.3 || rings.some((r, j) => j !== i && insideRing(r, e, m))) continue;
+        const g = Math.max(ground(...F.en(u - half, 0.4)), ground(...F.en(u + half, 0.4)));
+        for (let f = 0; f < floors; f++) {
+          const y0 = datum + (f + 0.3) * storey + inset;
+          const y1 = datum + (f + 0.8) * storey - inset;
+          // As the shader: the sill clear of the ground, the head under the eaves.
+          if (y0 - inset < g + 0.4 || y1 + inset > eavesOf(i) - 0.25) continue;
+          const mid = (y0 + y1) / 2;
+          const up = Math.max(2, Math.round((y1 - y0) / 2 / 0.58));
+          new Bits().bars(u - half, u + half, y0, y1, 3, up * 2, 0.03, 0.004, 0.022).rail(u - half, u + half, mid - 0.035, mid + 0.035, 0.004, 0.034).add(K, M, SASH);
+        }
+      }
+    });
+  });
 }
 
 /** Everything of the College that is not a range's wall or roof. */

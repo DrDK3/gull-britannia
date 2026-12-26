@@ -50,6 +50,18 @@ export class Front {
     return t;
   }
 
+  /**
+   * Gull Britannia: (bays) a box as `box`, whose foot stands in the ground: without the underside, which nobody can see
+   * and the bake, which looks from above, never does.
+   */
+  stand(kit: Kit, u: number, y: number, v: number, w: number, h: number, d: number, hex: number): void {
+    if (w <= 0 || h <= 0 || d <= 0) return;
+    const g = new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0);
+    const index = [...g.index!.array];
+    g.setIndex([...index.slice(0, 18), ...index.slice(24)]);
+    kit.add(g, this.m(u, y, v), hex);
+  }
+
   /** A box w (along) × h × d (out), its base centred at (u, y, v). */
   box(kit: Kit, u: number, y: number, v: number, w: number, h: number, d: number, hex: number, rot?: THREE.Euler): void {
     if (w <= 0 || h <= 0 || d <= 0) return;
