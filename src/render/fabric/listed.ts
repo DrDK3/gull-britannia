@@ -561,13 +561,34 @@ function gothicDoor(ring: Ring, deg: Face, f: number, h: ListedLevels, stone: nu
       const y = h.datum;
       F.box(K, u, y, 0.06, 1.28, 2.1, 0.12, stone);
       F.box(K, u, y, 0.08, 0.96, 1.85, 0.13, leaf);
-      // The head: the stone and the leaf step in to the point, a hand at a time.
-      for (let i = 0; i < 5; i++) {
-        F.box(K, u, y + 2.1 + i * 0.07, 0.06, 1.28 - 0.24 * i, 0.07, 0.12, stone);
-        F.box(K, u, y + 1.85 + i * 0.07, 0.08, 0.92 - 0.18 * i, 0.07, 0.13, leaf);
-      }
+      // The head: the stone and the leaf each come in to a point under a curve (the lead: in steps it read as a toy's).
+      K.add(pointedHead(1.28, 0.52, 0.12, 0.12), F.m(u, y + 2.1, 0), stone);
+      K.add(pointedHead(0.96, 0.44, 0.145, 0.13), F.m(u, y + 1.85, 0), leaf);
     },
   };
+}
+
+/**
+ * The head of a pointed doorway in a wall's own frame: `w` wide at its springing and `rise` to its point, its face `z`
+ * out from the wall and `d` deep. Upright at the springing and meeting at an angle, as a depressed pointed arch does.
+ * The face and the arch's back are drawn; what lies against the wall is not.
+ */
+export function pointedHead(w: number, rise: number, z: number, d: number): THREE.BufferGeometry {
+  const N = 6;
+  const at = (i: number): [number, number] => {
+    const t = i / N - 1;
+    return [(t * w) / 2, rise * Math.sqrt(Math.max(0, 1 - Math.abs(t)))];
+  };
+  const q: number[] = [];
+  for (let i = 0; i < 2 * N; i++) {
+    const [x0, y0] = at(i);
+    const [x1, y1] = at(i + 1);
+    q.push(0, 0, z, x1, y1, z, x0, y0, z);
+    q.push(x0, y0, z, x1, y1, z, x1, y1, z - d, x0, y0, z, x1, y1, z - d, x0, y0, z - d);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3));
+  return g;
 }
 
 /** A moulded cornice under the eaves or the parapet of the wall that faces `deg`. Drawing only. */

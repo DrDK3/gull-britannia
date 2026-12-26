@@ -43,8 +43,10 @@ export interface Trade67 {
  * (trades2) The Butterwalk's shops, which are a landmark's own fronts under its arcade and get none here, only their word: the
  * house by its place from the west (No. 12, No. 10, No. 8, No. 6).
  */
-export const WALK_TRADES: readonly { plot: number; trade: string; where: string; sure: 'read' }[] = [
+export const WALK_TRADES: readonly { plot: number; trade: string; where: string; sure: 'read' | 'inferred' }[] = [
   { plot: 0, trade: 'CHEMIST', where: 'No. 12 Duke Street, a chemist (1950s to 1978)', sure: 'read' },
+  // (the lead) The directory gives it no year, as it gives none to Nos 20 to 24 over the road (D367, D370).
+  { plot: 2, trade: 'WOOL SHOP', where: 'No. 8 Duke Street, a wool shop (undated in the directory)', sure: 'inferred' },
 ];
 
 /** The trade code of a front with its blind down: no word, a display of its own (./goods.ts). */

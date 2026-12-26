@@ -122,12 +122,16 @@ describe("the record's trades (src/render/fabric/trades67.ts)", () => {
     const P = (at.levels[0]!.object as THREE.Mesh).geometry.getAttribute('position');
     expect(P.count).toBe(6 * WALK_TRADES.length);
     const F = new Front(BUTTERWALK.a, BUTTERWALK.b);
+    // Each house's own length of the front, from its outline's corners on the street (the lead: a second word, on No. 8).
+    const span = rings.map((r) => r.map(([e, n]) => F.uv(e, n)).filter(([, v]) => v > -3).map(([u]) => u));
+    expect(WALK_TRADES.map((t) => [t.plot, t.trade])).toEqual([[0, 'CHEMIST'], [2, 'WOOL SHOP']]);
     const corner = new THREE.Vector3();
     for (let i = 0; i < P.count; i++) {
+      const own = span[WALK_TRADES[Math.floor(i / 6)]!.plot]!;
       corner.fromBufferAttribute(P, i).applyMatrix4(at.levels[0]!.object.matrixWorld);
       const [u, v] = F.uv(corner.x, -corner.z);
-      expect(u).toBeGreaterThan(0.4);
-      expect(u).toBeLessThan(6.6);
+      expect(u).toBeGreaterThan(Math.min(...own) + 0.4);
+      expect(u).toBeLessThan(Math.max(...own) - 0.4);
       // The face of the shop's fascia (butterwalk.ts walkShop) is 0.228 m before the back wall's line.
       expect(v + BUTTERWALK.walk - 0.1).toBeGreaterThan(0.228);
       expect(v + BUTTERWALK.walk - 0.1).toBeLessThan(0.25);
