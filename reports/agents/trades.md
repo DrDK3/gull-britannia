@@ -42,7 +42,33 @@ sheet, which holds 32 and is now full; STEAMER TICKETS, ICES and STAMP OFFICE on
   solid details hash as they did.
 - No file under `public/geo/` differs from the lead's.
 
-(Figures, tests and pictures follow with the last commit.)
+## Cost
+
+The fixed scenery has 238 more triangles: 228 in `landmark-fine`, 4 in `trade-fronts`, 6 in `trade-lettering`; two more meshes and no
+more in the walls, stacks or solid details. Too few to show in the `budget` suite's figures (CI, both runs pass, no cap raised):
+
+| View | Before (lead, 1c2906f) | After (merged with the landmarks) | Cap |
+| --- | --- | --- | --- |
+| Smooth, the town's roofs | 3.57 M | 3.54 M | 3.65 M |
+| Smooth, the lower ferry | 4.07 M | 4.04 M | 4.15 M |
+| Balanced, the town's roofs | 8.63 M | 8.58 M | 8.80 M |
+| Balanced, the lower ferry | 8.47 M | 8.47 M | 8.75 M |
+
+The fall is the landmarks' merge (`fronts`), not this branch.
+
+## Verified
+
+- Type check, lint and build: clean.
+- Unit tests, each file alone, on the merge with the lead's 034e0e3, all passed: `tests/fabric/` trades67 (5), housesSame (1), facadeAudit
+  (14), streets67 (8), shops (6), nearThings (13), terrace (14); `tests/gull/` solids (24), signsFit (12), text (6), story (16), oldtown (3),
+  landmarks67 (6), kingswear4 (6), market (8), fronts (9), listed (12, before that merge), townsfolk (10), streams (4), peopleTown (6);
+  `tests/dressing/` civic (3), plan (14), texts (11).
+- Expectations changed, and why: `facadeAudit` counts 29 trades on shops by rule, not 24; `shops` reads a set of trades never dealt and the
+  goods' new tiles; `streets67` hashes what chance dealt.
+- `signsFit` reads the three new boards from the drawn town with the rest. All are flat on a wall: none has a back to read.
+- The `budget` suite was not run on this machine: it waited over five minutes for the browser and gave its turn to the last pictures. The figures are CI's.
+- Pictures, before on the left and after on the right, in `docs/screenshots/trades/`: every row on Balanced and Smooth (the Stamp Office and Ashleigh Flat from a gull's height on Balanced only), and twelve fronts
+  on Ultra. The Ultra ones were taken before the washing machines' price card, the tyres' background and the red board were touched up.
 
 ## Handoffs
 
