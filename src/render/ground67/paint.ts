@@ -97,7 +97,9 @@ if (uGroundBox.z > 0.0) {
       float th = 0.25 * atan(cf.g * 2.0 - 1.0, cf.r * 2.0 - 1.0);
       th = floor(th / ${COURSE_PANEL.toFixed(5)} + 0.5) * ${COURSE_PANEL.toFixed(5)} + step(0.5, cf.a) * 1.5707963;
       // Gull Britannia: (groundeye) how far the nearest house wall is (m; mask.ts), for the grime and weed at its foot.
-      float wallD = cf.b * (255.0 / 32.0) - 4.0;
+      // Gull Britannia: (blocks) on either side of it: a yard inside an outline of today's that 1967 leaves open is below zero
+      // all over, and had the weed of a wall's foot in blotches from side to side.
+      float wallD = abs(cf.b * (255.0 / 32.0) - 4.0);
       vec2 cu = vec2(cos(th), sin(th));
       vec2 q = vec2(dot(gp, cu), dot(gp, vec2(-cu.y, cu.x)));
       // Gull Britannia (roads): a little paler, to meet the roads' weathered tar (src/render/roads.ts ASPHALT, about 0.09
