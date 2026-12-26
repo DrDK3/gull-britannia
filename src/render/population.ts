@@ -14,7 +14,7 @@ import { mergeParts, paintMaterial } from './period/geom';
 import { clearOfBuildings, clearOfMissions, FERRY_QUEUES, FERRY_SLIPS, ferryQueue, footprintHalf, footprintsMeet, garrisonMotors, newGroundCars, notParked, PARKED_HALF, parkedMix, planStreet, restOn, wheelsOf, type Placement, type StreetPlan } from './period/street';
 // Gull Britannia (agent townsfolk): the seaside Saturday where a gull flies (src/render/period/crowd.ts).
 import { arrangeCrowd, DO, inAreas, LOOK, keepBehindQuays, keepOffTracks, nearBusy, planCrowd, planOccasion, rowsOf, type ClearArea, type CrowdProp } from './period/crowd';
-import { crowdPropsGeometry } from './period/crowdProps';
+import { crowdPropsGeometry, DOG_AT } from './period/crowdProps';
 import { placeRng, streamBase } from './period/streams'; // Gull Britannia: (the lead)
 import { TankPatrol } from '../gull/game/tankPatrol'; // Gull Britannia: (the lead) where the tank's hull ever goes
 import moverShapes from '../gull/game/moverShapes.json'; // Gull Britannia: (the lead)
@@ -26,6 +26,7 @@ import { CHECKPOINT_GROUP, CHECKPOINTS, checkpointSpots } from '../gull/game/che
 import { ARMED_SEED, PATROL, PATROL_BEATS } from './period/patrols'; // Gull Britannia: (the lead, O-39)
 import { BAND, BAND_GROUP, BAND_LOOK, BANDSMEN, bandsmanAt } from './period/band'; // Gull Britannia: (the lead, O-43)
 import { BAND_STILL, bandGait, bandPose, type BandMoment } from './period/bandPlay'; // Gull Britannia: (the lead, O-82)
+import { DogTails } from './period/streetDog'; // Gull Britannia: (fauna)
 import { BandProps } from './period/bandProps'; // Gull Britannia: (the lead, O-82)
 import { HELD, HeldProps, type HeldPlan } from './period/heldProps'; // Gull Britannia: (the lead, O-79's last part)
 import { ADDITION_FOLK, ADDITION_GROUP, additionFolkAt } from '../gull/game/additions67'; // Gull Britannia: (enrich, O-98)
@@ -482,6 +483,8 @@ export class StreetLife {
   private bandMoment: BandMoment = BAND_STILL;
   private bandStill: number[] = [];
   private bandProps?: BandProps;
+  /** Gull Britannia: (fauna) the dogs' tails, in the crowd's mesh. */
+  private dogTails?: DogTails;
   /** Gull Britannia: (the lead) what is carried in the hand (./period/heldProps.ts), and for each of those standing, which thing is theirs (or −1). */
   private heldProps?: HeldProps;
   private heldOf = new Int32Array(0);
@@ -1435,7 +1438,9 @@ export class StreetLife {
       this.bandProps = new BandProps(seats.map((s) => ({ man: s.man, e: s.x.e, n: s.x.n, y: s.x.y, facing: s.x.facing, scale: s.x.person.scale })), this.propsMaterial, this.o.detail === 'low');
       this.propsGroup.add(this.bandProps.mesh);
     }
+    this.dogTails = undefined;
     if (!geo) return;
+    this.dogTails = new DogTails(geo, this.crowdProps.filter((p) => p.id === 'dog' && !clearedGroups.has(p.group)), DOG_AT); // Gull Britannia: (fauna)
     const mesh = new THREE.Mesh(geo, this.propsMaterial);
     mesh.name = 'crowd-things';
     mesh.receiveShadow = true;
@@ -1852,6 +1857,7 @@ export class StreetLife {
     // its instruments are worked only where they can be seen to move.
     const moment = flagMotionReduced() ? BAND_STILL : this.bandMoment;
     if (this.bandProps && this.bandProps.centre.distanceToSquared(cam) < BAND_PROPS_M * BAND_PROPS_M) this.bandProps.pose(moment);
+    if (this.dogTails && !flagMotionReduced()) this.dogTails.wag(time, cam.x, -cam.z); // Gull Britannia: (fauna)
     // Gull Britannia: (standing) the way the camera looks, and whether everybody holds still.
     const calm = flagMotionReduced();
     const ahead = camera.getWorldDirection(this.camAhead);
