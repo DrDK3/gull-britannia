@@ -15,6 +15,7 @@ import { WARFLEET_KILN, WARFLEET_MODELLED, buildWarfleetKiln } from './warfleet'
 import { GEORGE, buildGeorge } from './george'; // Gull Britannia: (market) the George & Dragon
 import { buildLychgate, buildMemorial, buildMilepost, buildPetroxShaft, buildSavioursApron, buildSavioursShaft, buildTrough } from './monuments'; // Gull Britannia: (the lead, O-11)
 import { buildOutworks } from './outworks';
+import { SHEDS, dressShed } from './sheds'; // Gull Britannia: (bays)
 import { buildRecord, petroxDoorway } from './record'; // Gull Britannia: (fronts)
 import { buildKingswearWalls } from './kingswearWalls'; // Gull Britannia: (kingswear7, O-83)
 import { LAMP_GLASS, innBoard, type StoreyLines } from './kingswearYard';
@@ -201,6 +202,15 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
   if (byId.has('pannier-market')) {
     buildTrough(kit, input.ground);
     modelled.push('horse-trough');
+  }
+  // Gull Britannia: (bays) the working sheds' doors, lights and gutters (./sheds.ts): drawing only.
+  for (const s of SHEDS) {
+    const b = byId.get(s.id);
+    const lines = b && input.storeys?.(b);
+    if (!b || !lines) continue;
+    const near = input.buildings.filter((x) => x !== b && Math.abs(x.r[0]![0] - b.r[0]![0]) < 90 && Math.abs(x.r[0]![1] - b.r[0]![1]) < 90);
+    dressShed(kit, s, b.r, lines.eaves, input.ground, near);
+    modelled.push(`${s.id}-doors`);
   }
   // Gull Britannia: (landmarks4, D86) Warfleet's west lime kiln (./warfleet.ts), on the data's outline.
   const kiln = byId.get(WARFLEET_KILN.id);
