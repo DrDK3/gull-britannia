@@ -22,6 +22,8 @@ export const SUB = {
   ride: 3.8,
   patrol: 2.2,
   deep: 2,
+  /** Easing round to the deep water's way with the gull on her (rad/s). */
+  ease: 5 * DEG,
   /** Getting way on and taking it off (m/s²). */
   gather: 1.5,
   lose: 3,
@@ -85,6 +87,10 @@ export interface SubInput {
   pilot?: { e: number; n: number };
   /** The gull is standing on her. */
   ridden: boolean;
+  /** With the gull on her: no light is near, and she waits to be led on (she will not find her own way in). */
+  idle?: boolean;
+  /** With the gull on her: the way of the deep water (rad), which she eases round to. */
+  way?: number;
   /** Metres of water at a place. */
   depth: (e: number, n: number) => number;
 }
@@ -108,6 +114,8 @@ export class Tardy {
   shoal = false;
   /** Seconds since she last saw her pilot. */
   unseen = 0;
+  /** Where she turns her bow to as she lies. */
+  swing: { e: number; n: number } | undefined;
   private mark: { e: number; n: number } | undefined;
   /** Coming off a shoal: seconds more on that heading, and the side she turned to. */
   private edging = 0;
@@ -169,8 +177,12 @@ export class Tardy {
       } else if (i.ridden) this.astern = 0;
       if (i.ridden) this.mark = undefined;
       turning = !!this.mark && !this.deep;
-      if (this.order === 'follow') want = this.deepFor > 0 ? SUB.deep : this.held || this.unseen > SUB.patience ? 0 : i.ridden ? SUB.ride : SUB.follow;
+      if (this.order === 'follow') want = this.deepFor > 0 ? SUB.deep : this.held || this.unseen > SUB.patience ? 0 : i.ridden ? (i.idle ? 0 : SUB.ride) : SUB.follow;
     }
+    // Her pilot aboard, she has only the chart to steer by: round, gently, to the way the deep water runs.
+    if (this.order === 'follow' && i.ridden && i.way !== undefined && !this.deep) this.yaw = wrap(this.yaw + Math.max(-SUB.ease * dt, Math.min(SUB.ease * dt, wrap(i.way - this.yaw))));
+    // Lying, she may be told which way to point: she turns on the spot, her motors one ahead and one astern.
+    if (this.order === 'lie' && this.swing) this.yaw = wrap(this.yaw + Math.max(-SUB.pivot * dt, Math.min(SUB.pivot * dt, this.offBow(this.swing.e, this.swing.n))));
     // (Off a shoal she keeps the heading that took her clear of it for a moment, or she would turn straight back on to it.)
     this.edging = Math.max(0, this.edging - dt);
     if (turning && this.mark && this.edging <= 0) {

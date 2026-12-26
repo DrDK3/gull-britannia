@@ -67,9 +67,11 @@ export type Stage9 = 'bay' | 'inside' | 'after';
 export const BAY_BOX = { eMin: 640, eMax: 1420, nMin: -2300, nMax: -1240 } as const;
 
 /** The tide: in by the end of the flood, out by the end of the ebb she can use (s); and a file begun at the lighter. */
-export const FLOOD_S = 720;
-export const EBB_S = 420;
-export const FLOOD_INSIDE_S = 330;
+export const FLOOD_S = 840;
+export const EBB_S = 600;
+export const FLOOD_INSIDE_S = 450;
+/** With the gull on her and no light near, she keeps way on this long, and then waits to be led (s). */
+export const IDLE_S = 7;
 /** A light on her, bare and under way, this long is an incident (s); then she is deep this long (s). */
 export const GRACE_S = 2.5;
 export const DEEP_S = 10;
@@ -91,8 +93,8 @@ export const LEAD_M = 62;
 export const LIGHTER9 = { e: -60, n: -330, yaw: (195 * Math.PI) / 180, half: 15, beam: 3.5, freeboard: 1.5, stack: 5, house: 3.6 } as const;
 /** The dinghy at her stern. */
 export const DINGHY = { half: 1.75, beam: 0.72, sheer: 0.55, thwart: 0.38, speed: 2.4, clear: 70 } as const;
-/** The shot: this near the line (rad), the gull between her and the lighter and under this height (m); the torpedo's speed (m/s). */
-export const SHOT = { bow: (4 * Math.PI) / 180, gull: (9 * Math.PI) / 180, near: 14, top: 40, speed: 23, pause: 2.2, clear: 42 } as const;
+/** The shot: this near the line (rad), the gull between her and the lighter and under this height (m); the torpedo's speed (m/s); how long nothing happens (s); clear of it (m); and how long there is to look at it before she asks to be taken out (s). */
+export const SHOT = { bow: (4 * Math.PI) / 180, gull: (9 * Math.PI) / 180, near: 14, top: 40, speed: 23, pause: 4, clear: 42, look: 7 } as const;
 
 const PI = Math.PI;
 const DEG = PI / 180;
@@ -192,6 +194,8 @@ export class Mission9 extends Mission {
   private readonly lit: LightTarget = { id: 'scope', pos: v3() };
   private lampSaid = false;
   private scopeWas = { e: 0, n: 0, yaw: 0, h: 0 };
+  /** She has asked to be taken out again. */
+  private asked = false;
   private sentJets = false;
   private sentHeli = false;
   private noticeAt = -99;
@@ -285,12 +289,13 @@ export class Mission9 extends Mission {
     this.addObjective('dinghy', O('dinghy'), () => (this.mug.state === ItemState.Loose ? this.mug.pos : this.dinghyDrop.pos), false, st(1));
     this.addObjective('painter', O('painter'), () => this.dinghyDrop.pos, false, st(1));
     this.addObjective('shot', O('shot'), () => this.shotMark(), false, st(1));
-    this.addObjective('out', O('out'), () => this.leadMark(), false, st(2, true));
+    this.addObjective('out', O('out'), () => (this.asked ? this.leadMark() : v3(LIGHTER9.e, LIGHTER9.n, this.world.waterLevel + 14)), false, st(2, true));
     this.addObjective('bye', O('bye'), () => this.scopeTop(), false, 'hidden');
     this.addObjective('ghost', O('ghost'), undefined, true);
     if (this.from === 'after') this.sinkLighter();
     else this.setFlood(this.from === 'bay' ? FLOOD_S : FLOOD_INSIDE_S);
     if (this.from === 'after') this.setEbb(0);
+    this.asked = this.from === 'after';
   }
 
   private clockAt(t: number): string {
@@ -479,14 +484,22 @@ export class Mission9 extends Mission {
   leadMark(): V3 {
     const k = this.subKey();
     if (k === 'stand' || k === 'stay' || k === 'light' || k === 'late' || k === 'lost') return this.scopeTop();
-    const out = this.stage === 'after';
-    const s = out ? Math.max(this.along - LEAD_M, S_DIVE - LEAD_M) : Math.min(this.along + LEAD_M, S_LIE + 20);
-    const at = M9_TRACK.at(Math.max(0, Math.min(S_LIE, s)));
-    return v3(at.e, at.n, this.world.waterLevel + 5);
+    const g = this.gull.pos;
+    if (k === 'on' && Math.hypot(g.e - this.sub.e, g.n - this.sub.n) > CALL_M * 0.8) return this.scopeTop();
+    // Never so far from her that she could not see the gull there: she may be a long way off the chart's line.
+    const at = this.trackAhead(LEAD_M);
+    const d = Math.hypot(at.e - this.sub.e, at.n - this.sub.n);
+    const f = Math.min(1, (LEAD_M * 1.3) / Math.max(1, d));
+    return v3(this.sub.e + (at.e - this.sub.e) * f, this.sub.n + (at.n - this.sub.n) * f, this.world.waterLevel + 5);
   }
 
   /** On the line from her to the lighter: where the gull flies to give the mark. */
   shotMark(): V3 {
+    // Away it goes: a place to watch it from, clear of it.
+    if (this.times.fired >= 0) {
+      const d = Math.hypot(this.sub.e - LIGHTER9.e, this.sub.n - LIGHTER9.n);
+      return v3(LIGHTER9.e + ((this.sub.e - LIGHTER9.e) / d) * 85, LIGHTER9.n + ((this.sub.n - LIGHTER9.n) / d) * 85, this.world.waterLevel + 10);
+    }
     const k = 0.62;
     return v3(this.sub.e + (LIGHTER9.e - this.sub.e) * k, this.sub.n + (LIGHTER9.n - this.sub.n) * k, this.world.waterLevel + 5);
   }
@@ -580,11 +593,26 @@ export class Mission9 extends Mission {
     }
   }
 
+  /** How long the gull has stood on her with no light near (s): after IDLE_S she stops, and waits to be led. */
+  private waited = 0;
+  /** The way the deep water runs from where she is, in or out (rad); for the place a little on, so that she comes back to it. */
+  private wayAhead(): number {
+    const at = this.trackAhead(80);
+    return Math.atan2(at.e - this.sub.e, at.n - this.sub.n);
+  }
+  private trackAhead(m: number): { e: number; n: number } {
+    const out = this.stage === 'after';
+    const s = out ? Math.max(this.along - m, S_DIVE - LEAD_M) : Math.min(this.along + m, S_LIE + 20);
+    return M9_TRACK.at(Math.max(0, Math.min(S_LIE, s)));
+  }
+
   private stepSub(dt: number): void {
+    this.waited = this.led && this.ridden() && this.nextLight() > WARN_S ? this.waited + dt : 0;
     const g = this.gull;
-    const flying = g.mode === Mode.Air || g.mode === Mode.Snap;
+    // On the wing or afloat: she can see a gull on the water as well as one over it.
+    const flying = g.mode === Mode.Air || g.mode === Mode.Snap || g.mode === Mode.Water;
     const W = this.world;
-    this.sub.step(dt, { pilot: flying ? { e: g.pos.e, n: g.pos.n } : undefined, ridden: this.ridden(), depth: (e, n) => W.waterLevel - W.footAt(e, n) });
+    this.sub.step(dt, { pilot: flying ? { e: g.pos.e, n: g.pos.n } : undefined, ridden: this.ridden(), idle: this.waited > IDLE_S, way: this.wayAhead(), depth: (e, n) => W.waterLevel - W.footAt(e, n) });
   }
 
   private stepBoat(b: GuardBoat, dt: number): void {
@@ -877,6 +905,8 @@ export class Mission9 extends Mission {
     }
     this.times.fired = this.elapsed;
     this.sub.order = 'lie';
+    // Her bow round to the way out while there is something else to look at.
+    this.sub.swing = M9_TRACK.at(S_LIE - 100);
     this.sayLineNow('m9.fire', 'm9.fire');
     this.toast(T('fired'), 'good');
     this.sfx('torpedo_away', this.scopeTop(), 0);
@@ -889,7 +919,11 @@ export class Mission9 extends Mission {
 
   private tickShot(): void {
     const t = this.times;
-    if (t.fired < 0 || t.burst >= 0) return;
+    if (t.burst >= 0) {
+      if (this.stage === 'after' && !this.asked && this.elapsed - t.burst >= SHOT.look) this.askOut();
+      return;
+    }
+    if (t.fired < 0) return;
     const far = Math.hypot(LIGHTER9.e - this.sub.e, LIGHTER9.n - this.sub.n) - LIGHTER9.beam;
     if (t.struck < 0) {
       const run = Math.min(far, (this.elapsed - t.fired) * SHOT.speed);
@@ -918,11 +952,16 @@ export class Mission9 extends Mission {
     this.completeObjective('shot');
     this.setObjective('out', 'active');
     this.stage = 'after';
+    this.sayLineNow('m9.burst', 'm9.burst');
+  }
+
+  /** There has been time to look at it: she asks to be taken out, and the ebb begins to count. */
+  private askOut(): void {
+    this.asked = true;
     this.sub.order = 'follow';
     this.sub.held = false;
     this.setEbb(this.elapsed);
     this.music('m9out');
-    this.sayLineNow('m9.burst', 'm9.burst');
     this.sayLine('m9.burst', 1);
     this.sayLine('m9.burst', 2);
     this.toast(T('ebb'), 'warn');
@@ -933,19 +972,20 @@ export class Mission9 extends Mission {
   /** The Air Regiment is sent for: the game's own passes and visits, on the mission's word. */
   private send(): void {
     const since = this.elapsed - this.times.burst;
-    if (!this.sentJets && since > 22) {
+    // The helicopter first: it was up already. It is off the castle as she comes to it. The jets when it has gone, over
+    // the mouth: the two are never over the river together (helicoptersPlay.ts).
+    if (!this.sentHeli && since > 4) {
+      this.sentHeli = true;
+      const h = this.heli();
+      if (h) h.nextAt = h.clock;
+    }
+    if (!this.sentJets && since > 75 && !this.heli()?.flight) {
       this.sentJets = true;
       const j = this.world.movers.driver<Jets>('jets');
       if (j) {
         j.nextAt = j.clock;
         this.sayLine('m9.jets');
       }
-    }
-    // One at a time over the river: the helicopter when the jets have gone.
-    if (this.sentJets && !this.sentHeli && since > 34 && !this.world.movers.driver<Jets>('jets')?.flight && this.along > S_CASTLES) {
-      this.sentHeli = true;
-      const h = this.heli();
-      if (h) h.nextAt = h.clock;
     }
     if (this.heli()?.flight?.phase === 'hover') this.sayLineOnce('m9.heli', 'm9.heli');
     const b = this.boats[1]!;
@@ -1121,15 +1161,17 @@ export class Mission9 extends Mission {
       return this.atDinghy() ? '{interact}: let go the painter.' : '{land} by the dinghy, at the marker.';
     }
     if (this.objectiveState('shot') === 'active') {
-      if (this.times.fired >= 0) return 'Fly clear of the lighter.';
+      if (this.times.fired >= 0) return Math.hypot(this.gull.pos.e - LIGHTER9.e, this.gull.pos.n - LIGHTER9.n) < SHOT.clear + 12 ? 'Fly clear of the lighter, back towards her.' : 'Keep off, and watch the lighter.';
       const l = this.onLine();
       if (l.gull && l.bow) return this.clear() ? '{call}. She is on the line.' : 'Fly on along the line. The dinghy is not clear yet.';
       if (!this.gull.isAirborne()) return '{flap}. Then fly from her to the lighter, low and straight.';
       return 'Fly low, at the marker: the line from her to the lighter. She turns after you.';
     }
     if (this.objectiveState('bye') === 'active') return '{land} on her once more, at the marker.';
+    if (this.stage === 'after' && !this.asked) return 'Look at the lighter.';
     if (this.beak) return super.prompt();
     const k = this.subKey();
+    if (k === 'on' && Math.hypot(this.gull.pos.e - this.sub.e, this.gull.pos.n - this.sub.n) > CALL_M) return 'Fly back towards her: she is waiting for your call.';
     return k ? SUB_PROMPT[k] : this.completed ? '' : super.prompt();
   }
 
@@ -1138,7 +1180,7 @@ export class Mission9 extends Mission {
     if (!this.led || this.completed || !this.running) return undefined;
     if (this.caughtBy) return { text: 'THE LIGHT HAS HER', live: true };
     if (this.sub.deep) return { text: 'Deep', live: false };
-    if (this.ridden()) return { text: 'A gull on a post', live: false };
+    if (this.ridden()) return { text: this.waited > IDLE_S ? 'Waiting for her pilot' : 'A gull on a post', live: false };
     if (!this.sub.feather) return { text: 'Stopped: only a post', live: false };
     const t = this.nextLight();
     return t < WARN_S ? { text: `Feather showing. Light in ${Math.ceil(t)} s`, live: true } : { text: 'Feather showing. No light near', live: false };

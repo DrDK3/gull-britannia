@@ -50,8 +50,8 @@ function tileNoise(x: number, y: number, cells: number, seed: number): number {
 
 /** Foam: a lace of bubbles round holes of clear water (the distance to the second nearest of scattered points less that to the nearest). */
 function foamTexture(): THREE.DataTexture {
-  const N = 128;
-  const C = 9;
+  const N = 256;
+  const C = 22;
   const data = new Uint8Array(N * N * 4);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const u = (x / N) * C;
@@ -68,9 +68,11 @@ function foamTexture(): THREE.DataTexture {
         d1 = d;
       } else if (d < d2) d2 = d;
     }
-    const lace = 1 - smooth(0.02, 0.3, d2 - d1);
-    const fill = tileNoise(x / N, y / N, 5, 1) * 0.6 + tileNoise(x / N, y / N, 17, 2) * 0.4;
-    const a = clamp01(lace * (0.45 + fill * 0.7) + smooth(0.56, 0.82, fill) * 0.85);
+    // The lace is torn: thick in the drifts, a thread or nothing between them, and a dust of small bubbles over all.
+    const drift = tileNoise(x / N, y / N, 4, 1) * 0.55 + tileNoise(x / N, y / N, 11, 2) * 0.45;
+    const lace = 1 - smooth(0.02, 0.12 + drift * 0.42, d2 - d1);
+    const dust = tileNoise(x / N, y / N, 73, 4);
+    const a = clamp01(lace * smooth(0.3, 0.62, drift) * 0.8 + smooth(0.55, 0.78, drift) * (0.45 + dust * 0.6) + smooth(0.7, 0.95, dust) * 0.35);
     const o = (y * N + x) * 4;
     data[o] = data[o + 1] = data[o + 2] = 255;
     data[o + 3] = Math.round(a * 255);
@@ -179,7 +181,7 @@ class FoamStrip {
       const pz = z + dx * w;
       this.pos.setXYZ(k, px, y, pz);
       // Laid on the water where it is, so the lace stays put as the strip grows past it.
-      this.uv.setXY(k, px * 0.21, pz * 0.21);
+      this.uv.setXY(k, px * 0.19, pz * 0.19);
       this.col.setXYZW(k, 1, 1, 1, alpha * (1 - A[j]! * A[j]!) ** 0.7);
     }
   }

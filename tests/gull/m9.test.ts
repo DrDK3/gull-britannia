@@ -166,7 +166,10 @@ describe('the bay', () => {
     const from = { e: m.sub.e, n: m.sub.n };
     run(m, 20);
     expect(m.ridden()).toBe(true);
-    expect(Math.hypot(m.sub.e - from.e, m.sub.n - from.n)).toBeGreaterThan(50);
+    // She keeps way on for a while; with no light near she stops then, and waits to be led.
+    expect(Math.hypot(m.sub.e - from.e, m.sub.n - from.n)).toBeGreaterThan(25);
+    expect(m.sub.v).toBeLessThan(0.1);
+    expect(m.cue()?.text).toBe('Waiting for her pilot');
   });
 });
 

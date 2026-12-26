@@ -199,9 +199,15 @@ export function shot(r: Run9): boolean {
     }
   }
   if (m.times.fired < 0) return false;
-  for (let i = 0; i < 30 * 60 && m.running && m.times.burst < 0; i++) p.to({ e: m.sub.e, n: m.sub.n, h: m.world.waterLevel + 9 });
+  // Clear of it, back towards her; then round again, wide, with an eye on the lighter, until she asks to be taken out.
+  let round = false;
+  for (let i = 0; i < 40 * 60 && m.running && !m.led; i++) {
+    const d = Math.hypot(p.g.pos.e - LIGHTER9.e, p.g.pos.n - LIGHTER9.n);
+    round = round ? d > 80 : d > 125;
+    p.to(round ? { e: LIGHTER9.e, n: LIGHTER9.n, h: m.world.waterLevel + 12 } : { e: m.sub.e, n: m.sub.n, h: m.world.waterLevel + 12 });
+  }
   p.note(`burst: ${m.times.burst.toFixed(1)}`);
-  return m.times.burst >= 0;
+  return m.times.burst >= 0 && m.led;
 }
 
 /** The end: down on her once more, and the file out. */

@@ -475,6 +475,8 @@ body,
 
   /* Every file on one line but the next one to play (S-1, S-13: the foot was cut). The line stays for a screen reader. */
   .gb-menu-files > button:not([data-next]) > .gb-fine,
+  /* handoff: (File 9) With eight files listed there is no room for the next one's line either (its briefing says it). */
+  .gb-menu-files:has(> button:nth-of-type(8)) > button > .gb-fine,
   .gb-menu-found > button:not([data-next]) > .gb-fine {
     position: absolute;
     width: 1px;
