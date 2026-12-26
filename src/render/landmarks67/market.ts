@@ -368,7 +368,7 @@ function segmentalArch(kit: Kit, F: Front, u: number, span: number, spring: numb
 export function gateLamp(ground: (e: number, n: number) => number): { e: number; n: number; y: number; ground: number } {
   const S = SOUTH_GATE;
   const [e, n] = marketAt((S.u0 + S.u1) / 2, (S.v0 + S.v1) / 2);
-  return { e, n, y: P.gable.crown - 0.62, ground: ground(e, n) };
+  return { e, n, y: P.gable.crown - 0.62, ground: ground(e, n) + 0.1 }; // (the lane through it is drawn 0.09 m over the ground)
 }
 
 export interface MarketBuilt {

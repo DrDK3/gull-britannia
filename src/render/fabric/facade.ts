@@ -1276,10 +1276,10 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             if (wh < 0.24) room = mix(room, w3 < 0.6 ? vec3(0.36, 0.31, 0.2) : vec3(0.09, 0.13, 0.08), smoothstep(0.98 - 0.75 * w2, 1.01 - 0.75 * w2, rq.y));
             litCol *= 1.0 - 0.4 * cloth;
             // Gull Britannia: (finish12) a lit window is a room (below): one in three has its curtains drawn, and the lamp comes
-            // through them in one of four dull colours, darker where they meet.
+            // through them in one of four dull colours (all of them warmed by it), darker where they meet.
             if (uNight > 0.0 && wh > 0.6 && litKind < 0.34) {
               float dye = fract(wh * 91.7);
-              litCol = (dye < 0.34 ? vec3(0.34, 0.075, 0.035) : dye < 0.6 ? vec3(0.27, 0.16, 0.035) : dye < 0.82 ? vec3(0.1, 0.13, 0.045) : vec3(0.075, 0.11, 0.14)) * folds;
+              litCol = (dye < 0.34 ? vec3(0.17, 0.058, 0.03) : dye < 0.6 ? vec3(0.2, 0.12, 0.04) : dye < 0.82 ? vec3(0.105, 0.09, 0.04) : vec3(0.12, 0.095, 0.07)) * folds;
               litCol *= (0.75 + 0.35 * rq.y) * (1.0 - 0.6 * (1.0 - smoothstep(0.0, 0.05, abs(rq.x - 0.5 - 0.08 * (w3 - 0.5)))));
             }
           }

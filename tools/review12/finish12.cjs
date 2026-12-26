@@ -7,8 +7,8 @@ const night = {
   victoria: V.victoria_perch, butter_foot: V.butterwalk_foot, butter_perch: V.butterwalk_perch, kwsquare: V.kwsquare_perch, bayards: V.bayards_perch,
   butter_near: { cam: [[-386.2, 414.2, 3.7], [-388.8, 419.4, 3.1]] },
   market_air: { cam: [[-462, 376, 16], [-492, 404, 5]] },
-  market_gate: { cam: [[-478, 375, 4.5], [-487, 392, 4]] },
-  market_yard: { cam: [[-481, 398, 4], [-495, 406, 4.5]] },
+  market_gate: { cam: [[-483.2, 377.5, 3.4], [-487.4, 391, 3.2]] },
+  market_yard: { cam: [[-505.5, 398.5, 4.6], [-498.9, 403.5, 5.2]] },
   foss: V.foss_foot, window: { cam: [[-441, 418, 8], [-452, 427, 8]] },
 };
 for (const [k, v] of Object.entries(night)) O[`night_${k}`] = { ...v, sun: 'night' };

@@ -282,7 +282,7 @@ export const DRESS_GLSL = /* glsl */ `
               if (home && uKitNight > 0.0 && w2 > 0.58) {
                 float kind = fract(w2 * 53.9);
                 kitLit = lamp * vec3(0.86, 0.67, 0.4) * (kind < 0.6 ? 0.3 : 1.0) * (0.42 + 0.58 * smoothstep(0.95, 0.1, distance(q, vec2(0.3 + 0.4 * w3, 0.74))));
-                if (kind < 0.34 && vFaceK < 6.5) kitLit = (w3 < 0.4 ? vec3(0.34, 0.075, 0.035) : w3 < 0.7 ? vec3(0.27, 0.16, 0.035) : vec3(0.1, 0.13, 0.045)) * (0.75 + 0.35 * q.y) * (1.0 - 0.6 * (1.0 - smoothstep(0.0, 0.05, abs(q.x - 0.5))));
+                if (kind < 0.34 && vFaceK < 6.5) kitLit = (w3 < 0.4 ? vec3(0.17, 0.058, 0.03) : w3 < 0.7 ? vec3(0.2, 0.12, 0.04) : vec3(0.105, 0.09, 0.04)) * (0.75 + 0.35 * q.y) * (1.0 - 0.6 * (1.0 - smoothstep(0.0, 0.05, abs(q.x - 0.5))));
                 kitLit *= 1.0 - 0.8 * came;
               }
             } else if (vFaceK < 9.5) {
@@ -348,7 +348,7 @@ export const DRESS_GLSL = /* glsl */ `
               diffuseColor.rgb = kc;
               kitGloss = 0.7;
             } else if (vFaceK > 19.5) {
-              kitLit = vec3(0.5, 0.3, 0.12) * (0.7 + 0.3 * kNoise(kp * 1.3));
+              kitLit = vec3(0.34, 0.195, 0.075) * (0.7 + 0.3 * kNoise(kp * 1.3));
             } else if (vFaceK > 18.5) {
               diffuseColor.rgb = kc * (0.55 + 0.6 * kNoise(kp * vec2(0.9, 0.5)));
               kitGloss = 1.0;

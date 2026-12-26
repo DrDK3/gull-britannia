@@ -121,7 +121,7 @@ const WALK_SHOPS: readonly { paint: number; trim: number; goods: 'books' | 'tins
 
 /**
  * Gull Britannia: (finish12, D386) after dark: which of the four shops have left a light in the window (from the west: the
- * chemist and No. 6), and the two lanterns under the walk's ceiling, between piers (metres along the front). All guessed:
+ * chemist and No. 6), and the two lanterns under the walk's ceiling, between piers (metres along the front; `ground` is over the pavement as drawn there, 2.57 to 2.6 m). All guessed:
  * no record says how the walk was lit. The upper rooms' lit windows are the kit's own chance (about two in five).
  */
 export const WALK_LIT: readonly number[] = [0, 3];
@@ -131,7 +131,7 @@ export function walkLamps(): { e: number; n: number; y: number; ground: number; 
   return WALK_LAMPS.map((u) => {
     const [e, n] = F.en(u, -BUTTERWALK.walk / 2);
     const [be, bn] = F.en(u, -BUTTERWALK.walk + 0.42);
-    return { e, n, y: BUTTERWALK.walkTop - 0.62, ground: BUTTERWALK.base + 0.05, back: { e: be, n: bn, turn: Math.atan2(F.oe, -F.on) } };
+    return { e, n, y: BUTTERWALK.walkTop - 0.62, ground: BUTTERWALK.base + 0.6, back: { e: be, n: bn, turn: Math.atan2(F.oe, -F.on) } };
   });
 }
 

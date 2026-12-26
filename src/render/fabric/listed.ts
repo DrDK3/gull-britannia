@@ -3746,10 +3746,11 @@ function frontGarden(ring: Ring, deg: Face, h: ListedLevels, gates: readonly num
         return kit.ground?.(e, n) ?? top + ((road - top) * v) / depth;
       };
       // A side wall, in pieces of about a metre down the bank: its top 0.6 m over the ground, its foot 0.9 m under it.
-      // Gull Britannia: (finish12, H-16) roughcast, as the houses they belong to, under a coping of cast concrete a finger
+      // Gull Britannia: (finish12, H-16) the walls between the plots roughcast, as the houses are, and the one along the road in the
+      // local rubble, as Kingswear's other roadside walls (both guessed: no picture of 1967), under a coping of cast concrete a finger
       // proud of the wall: what is underground or shut between two pieces is not drawn, which pays for the coping.
       const COPING = 0xb4afa3;
-      const length = (at: THREE.Matrix4, w: number, d: number, y0: number, y1: number) => {
+      const length = (at: THREE.Matrix4, w: number, d: number, y0: number, y1: number, stuff: number) => {
         const faces = (ww: number, dd: number, a: number, b: number, lid: boolean) => {
           const [x, z] = [ww / 2, dd / 2];
           const q = [[-x, a, z, x, a, z, x, b, z, -x, b, z], [x, a, -z, -x, a, -z, -x, b, -z, x, b, -z], [x, a, z, x, a, -z, x, b, -z, x, b, z], [-x, a, -z, -x, a, z, -x, b, z, -x, b, -z]];
@@ -3759,7 +3760,7 @@ function frontGarden(ring: Ring, deg: Face, h: ListedLevels, gates: readonly num
           return g;
         };
         const was = K.surface;
-        K.surface = DRESS.render;
+        K.surface = stuff;
         K.add(faces(w, d, y0, y1 - 0.09, false), at, wall);
         K.surface = DRESS.stone;
         K.add(faces(w + 0.02, d + 0.07, y1 - 0.09, y1, true), at, COPING);
@@ -3773,7 +3774,7 @@ function frontGarden(ring: Ring, deg: Face, h: ListedLevels, gates: readonly num
           const y0 = bank(u, v0);
           const y1 = bank(u, v1);
           const run = Math.hypot(v1 - v0, y1 - y0);
-          length(F.m(u, y0, v0, new THREE.Euler(Math.atan2(y0 - y1, v1 - v0), 0, 0)).multiply(new THREE.Matrix4().makeTranslation(0, 0, run / 2)).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2)), run + 0.04, 0.22, -0.9, 0.6);
+          length(F.m(u, y0, v0, new THREE.Euler(Math.atan2(y0 - y1, v1 - v0), 0, 0)).multiply(new THREE.Matrix4().makeTranslation(0, 0, run / 2)).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2)), run + 0.04, 0.22, -0.9, 0.6, DRESS.render);
         }
       };
       for (const w of walls) side(Math.min(F.length - 0.12, Math.max(0.12, F.length * w)));
@@ -3786,7 +3787,7 @@ function frontGarden(ring: Ring, deg: Face, h: ListedLevels, gates: readonly num
         for (let q = 0; q < n; q++) {
           const u0 = from + ((to - from) * q) / n;
           const u1 = from + ((to - from) * (q + 1)) / n;
-          length(F.m((u0 + u1) / 2, bank((u0 + u1) / 2, depth - 0.15), depth - 0.15), u1 - u0 - 0.02, 0.24, -0.8, 0.9);
+          length(F.m((u0 + u1) / 2, bank((u0 + u1) / 2, depth - 0.15), depth - 0.15), u1 - u0 - 0.02, 0.24, -0.8, 0.9, KIT_FACE.rubble);
         }
       }
       // The steps: a tread every 0.4 m from the gate up the bank to the porch's foot (1.75 m out), each on the ground

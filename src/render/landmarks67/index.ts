@@ -539,7 +539,7 @@ function stationLights(more: readonly NightLamp[] = []): { group: THREE.Group; s
   for (const l of more) {
     parts.push(tint(new THREE.CircleGeometry(3.4, 12).rotateX(-Math.PI / 2), 0.2, 3.4).translate(l.e, l.ground + 0.04, -l.n));
     parts.push(tint(new THREE.BoxGeometry(0.2, 0.3, 0.2), 0.9).translate(l.e, l.y + 0.2, -l.n));
-    if (l.back) parts.push(tint(new THREE.CircleGeometry(2.6, 12).rotateX(-Math.PI / 2), 0.13, 2.6).rotateX(Math.PI / 2).rotateY(l.back.turn).translate(l.back.e, l.y + 0.1, -l.back.n));
+    if (l.back) parts.push(tint(new THREE.CircleGeometry(2.6, 12).rotateX(-Math.PI / 2), 0.08, 2.6).rotateX(Math.PI / 2).rotateY(l.back.turn).translate(l.back.e, l.y + 0.1, -l.back.n));
   }
   const group = new THREE.Group();
   group.name = 'station-lights';
