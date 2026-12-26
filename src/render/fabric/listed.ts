@@ -3861,6 +3861,35 @@ export interface HungHouse {
 /** The bearing the South Embankment's fronts face: the river. */
 const RIVER_ROW = 90;
 
+/**
+ * Gull Britannia: (blocks, D373) the coping and the string of a flat-topped block, round its whole outline: a parapet's head in
+ * place of a wall that stops at a knife's edge. Drawing only, 0.1 m proud and 0.04 m over the roof as baked.
+ */
+function parapetHead(ring: Ring, h: ListedLevels): Extra {
+  return {
+    kind: 'kit',
+    build: (kit: Kit) => {
+      ring.forEach((a, i) => {
+        const F = new Front(a, ring[(i + 1) % ring.length]!);
+        if (F.length < 1) return;
+        F.box(kit.thin, F.length / 2, h.top - 0.12, -0.08, F.length + 0.2, 0.16, 0.36, 0xa9a598);
+        F.box(kit.thin, F.length / 2, h.top - 0.8, 0.02, F.length + 0.08, 0.14, 0.12, 0xa9a598);
+      });
+    },
+  };
+}
+
+/** The flat-topped blocks of the College's hill and of Sandquay that are given one: number, a point inside, what the sheet of about 1960 has there. */
+const PARAPETED: readonly [k: number, at: readonly [number, number], name: string, note: string][] = [
+  [2184, [-795, 1050], "The College, the block on the hill at the west", 'Hatched on the sheet of about 1960 as a block with two short wings; an accommodation or instruction block of the College (E: which is not known).'],
+  [2321, [-747, 1112], 'The College, the block west of the terraced gardens', 'Hatched on the sheet of about 1960, a little longer at both ends (E); its use is not known.'],
+  [2382, [-643, 1078], 'The College, the block in the back court', 'Hatched on the sheet of about 1960 inside the court (E); its use is not known.'],
+  [2469, [-578, 1138], 'The College, the building north of the chapel', 'Hatched on the sheet of about 1960 (E); apartments today, its use then is not known.'],
+  [2650, [-469, 1302], 'The long building on the bank over Sandquay', 'Hatched on the sheet of about 1960, one long narrow building (E); its use is not known, and that it was flat-topped is the data\'s.'],
+  [2876, [-437, 1327], 'Sandquay, the block north of the boat sheds', 'The sheet of about 1960 hatches its northern two thirds as one building of the works (E): stores or offices of the Navy\'s boatyard (A).'],
+  [2885, [-391, 1206], 'Sandquay, the block south of the boat sheds', 'Hatched on the sheet of about 1960 beside the works\' own label (E): stores or a workshop of the yard (A).'],
+];
+
 export const HUNG_HOUSES: readonly HungHouse[] = [
   {
     k: 3125,
@@ -3897,6 +3926,7 @@ export const HUNG_HOUSES: readonly HungHouse[] = [
     extras: (h, ring) => frontGable(ring, RIVER_ROW, h, 2.4, 5, h.wall, undefined, 0.08, 0.92),
     note: 'A gable on the eaves with an attic light over its end to the river (inferred, as its neighbour’s).',
   },
+  ...PARAPETED.map(([k, at, name, note]): HungHouse => ({ k, at, name, extras: (h, ring) => [parapetHead(ring, h)], note: `${note} Its coping and string are drawing only and a guess (A).` })),
 ];
 
 const HUNG_BY_NUMBER = new Map(HUNG_HOUSES.map((h) => [h.k, h]));

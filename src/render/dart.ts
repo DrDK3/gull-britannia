@@ -16,7 +16,7 @@ import { nearRails, RAIL_TREES_M } from './layout67/kingswearTrack'; // Gull Bri
 import { collegeDetails, collegeGlazing } from './landmarks67/college'; // Gull Britannia: (the lead, O-22)
 import { buildWalkShops } from './landmarks67/butterwalk'; // Gull Britannia: (houses2)
 import { ccw as counterClockwise } from './landmarks67/front'; // Gull Britannia: (houses2)
-import { BUILDINGS_1967, COLLEGE, inKingswear, kingswearParts, onKingswearHill, treelessAt } from './layout67/plan'; // handoff: (layout); Gull Britannia (kingswear4): inKingswear; (kingswear5) kingswearParts
+import { BUILDINGS_1967, COLLEGE, SLATED_BLOCKS, inKingswear, kingswearParts, onKingswearHill, treelessAt } from './layout67/plan'; // handoff: (layout); Gull Britannia (kingswear4): inKingswear; (kingswear5) kingswearParts
 import { SANDQUAY_BUILDINGS } from './sandquay67/plan'; // Gull Britannia: (terraces) never split
 import { acrossCut, planTerrace, roofAt, type House, type Terrace } from './fabric/terrace'; // Gull Britannia: (terraces) E-25
 import { ROOF_SLOGAN, WALL_ANCHORS } from './dressing/plan'; // Gull Britannia: (terraces) outlines the dressing hangs things on stay whole
@@ -86,7 +86,7 @@ import { Shops, shopCode } from './fabric/shops'; // Gull Britannia: (shopfronts
 import { frontOf, tradeOf } from './fabric/trades67'; // Gull Britannia: (trades, O-104) what the record says a house was
 import { TradeFronts, walkBoards } from './fabric/tradeFronts';
 import { KEEPS_HEIGHT, STREET_HOUSES, StreetIndex, eavesOver, outlineCcw, raiseTo, ringAreaOf, type HouseBuilt, type Raised, type StreetLine } from './fabric/streets67'; // Gull Britannia: (storeys) the ordinary houses to their streets
-import { FINISH, FLAG, SLATE_WALL, STONE, facadeFor, facadeMaterial, inShopStreets, paintOf, terraceFacadeFor } from './fabric/facade';
+import { FINISH, FLAG, SLATE_WALL, STONE, facadeFor, facadeMaterial, inShopStreets, paintOf, slateRoof, terraceFacadeFor } from './fabric/facade';
 import { NO_PLAN, packPlan, planWall, unpackPlan } from './fabric/wallPlan'; // Gull Britannia: (houses)
 import { RoofIndex, packSides, planSides, type BlankWall } from './fabric/sideWalls'; // Gull Britannia: (sides)
 import { END, FLAT, ROOF, SHED_CLASSES, flatFrame, flatKind, inOldTown, inwardOf, roofEnds, roofKind, turns, type FlatFrame } from './fabric/roofs'; // Gull Britannia: (houses)
@@ -1292,10 +1292,10 @@ export class DartScene {
       // The facade (src/render/fabric/facade.ts): a landmark's own colours, else the 1967 palette and a finish.
       // Gull Britannia: (terraces) the houses of one terrace share its walling and roof; a painted front's colour is its own.
       const facadeOf = { storeys: (b.t - b.b) / STOREY_M, shop, garage: b.c === 'garage', street: listed ? undefined : streetOf.get(idx)?.line, flat: !listed && flatTopped }; // Gull Britannia: (storeys) its street's walling
-      const choice0 = look ? undefined : terrace ? terraceFacadeFor(terrace.houses[0]!.k, num, facadeOf) : facadeFor(num, facadeOf);
+      const choice0 = look ? undefined : terrace ? terraceFacadeFor(terrace.houses[0]!.k, num, facadeOf, terrace.houses.map((x) => x.k)) : facadeFor(num, facadeOf);
       const choice = choice0 && listed ? listedFacade(choice0, listed, house?.i) : choice0;
       const wall = look ? (lin(look.walls).map((c) => c * 0.72) as [number, number, number]) : choice!.wall;
-      const roof = look ? lin(look.roof) : choice!.roof;
+      const roof = look ? lin(look.roof) : SLATED_BLOCKS.has(num) ? slateRoof(num) : choice!.roof; // handoff: (blocks)
       // Windows (the integer part is the style, src/render/landmarks.ts WIN; the fraction seeds which are lit).
       const style = look ? look.win : b.c === 'garage' ? WIN.none : WIN.sash;
       const seed = choice?.seed ?? (num * 37) % 97; // Gull Britannia: (storeys) a row of one design has its street's windows and joinery
@@ -1740,11 +1740,11 @@ export class DartScene {
       // Gull Britannia: (houses) what the roof is covered with and what each slope ends in (src/render/fabric/roofs.ts):
       // attributes for the facade's shader only, no vertex moves.
       type Slope = { ridge: number; eaves: number; ends: number; a: (e: number, n: number) => number; b: (e: number, n: number) => number };
-      const covering = roofKind(num, {
+      const covering = look?.sheeted ? ROOF[look.sheeted] : roofKind(num, { // handoff: (blocks) a landmark shed's roof of sheets
         tile: roof[0]! > 1.5 * roof[2]!,
         flat: false,
         shed: !look && SHED_CLASSES.has(b.c ?? ''),
-        oldTown: !look && inOldTown(ce0, cn0),
+        oldTown: !look && !SLATED_BLOCKS.has(num) && inOldTown(ce0, cn0),
         listed: landmark || !!listed,
         parent: terrace ? terrace.houses[0]!.k : num,
       });
