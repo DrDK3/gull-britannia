@@ -1,6 +1,6 @@
 /**
  * Gull Britannia: (walls12) the walls, windows and doors of the twelfth review: the slab on the South Embankment (H-3), slate
- * that stops at the ground floor (H-14), a second row of windows (H-4), a way in (H-8) and brick heads over windows (H-17).
+ * that stops at the ground floor (H-14), a second row of windows (H-4) and a way in (H-8). The inns (H-10) are in tests/gull/inns.test.ts.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { buildTown, type Built } from './facadeAudit';
