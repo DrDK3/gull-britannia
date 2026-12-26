@@ -194,7 +194,8 @@ describe('the hedges of the real town', () => {
   it('costs less far off than the plain prisms did, and near to no more than its cap', () => {
     // 1,469 prisms of 76 triangles were drawn whole in every view: 111,644.
     expect(green.field.triangles).toBeLessThan(111_644);
-    const each = lines.filter((_, k) => k % 40 === 0).map((l) => skin(l, FORMS.near, { groundAt: t.groundAt }).index.length / 3);
-    expect(Math.max(...each)).toBeLessThan(NEAR.high.triangles / 20);
+    const each = lines.map((l) => skin(l, FORMS.near, { groundAt: t.groundAt }).index.length / 3);
+    // The whole of what is within reach is drawn near to: the cap holds fifteen of the heaviest.
+    expect(Math.max(...each)).toBeLessThan(NEAR.high.triangles / 15);
   });
 });

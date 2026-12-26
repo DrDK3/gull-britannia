@@ -48,6 +48,9 @@ Research for the green pass (trees, hedges, fields, gardens, parks), branch `age
   parsley and foxgloves on the bank. The picture's 10 m steps are eased out of the line. A gateway of 3.3 m with a
   five-barred gate, on granite or oak posts, where a length runs beside a road, a lane or a track: **assumed**, no
   source here has the gates.
+- **What cattle do to a field** (E): narrow paths worn across it, damp rushy places on the easier ground, rank tufts
+  round old dung, and a stone trough at the foot of a bank by six of the herds. All paint but the trough, which is
+  drawing only.
 - **Meadow, grazed turf and hay:** which pasture is in flower is a noise of the place, not a record. Hay is where the
   picture is straw-coloured (July, a dry year) and a draw by 150 m squares allows it: about two in five.
 - **Fields in June:** most pasture; hay-making in June; red Devon soil where ploughed. The picture's own colours say
