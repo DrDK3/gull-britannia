@@ -1120,6 +1120,11 @@ function kitFaces(mat: THREE.MeshStandardMaterial, close = false): void {
           vec3 kn = normalize(vKitN);
           vec2 kt = length(kn.xz) > 0.04 ? normalize(vec2(-kn.z, kn.x)) : vec2(1.0, 0.0);
           vec2 kp = vec2(dot(vKitP.xz, kt), vKitP.y);
+          // Gull Britannia: (blocks) round a drum (a radius after the point in its face's code) the way along the wall is the
+          // arc. The dot above turns with the wall about the game's origin, 800 m off, and drew the castle's round tower in
+          // upright streaks. Where the arc begins and ends (east-south-east) the square tower stands against it.
+          float kRound = vFaceK > 1.0004 && vFaceK < 1.1 && length(kn.xz) > 0.04 ? (vFaceK - 1.0) * 1000.0 : 0.0;
+          if (kRound > 0.0) kp.x = kRound * atan(dot(kn.xz, vec2(-0.352, 0.936)), -dot(kn.xz, vec2(0.936, 0.352)));
           vec2 kfw = max(fwidth(kp), vec2(1e-4));
           float kmpp = length(fwidth(vKitP.xz));
           float kNear = 1.0 - smoothstep(16.0, 26.0, length(vViewPosition));
