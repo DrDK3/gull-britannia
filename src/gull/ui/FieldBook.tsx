@@ -31,7 +31,7 @@ function SpeciesItem({ s, book }: { s: Species; book: Book }) {
         {s.id === SELF ? (
           <>
             <p>{SELF_NOTE}</p>
-            <p className="gb-fine">On file from the start.{e && e.n > 0 ? ` Colleagues seen: ${times(e.n)}.` : ''}</p>
+            <p className="gb-fine">On file from the start.{e && e.n > 0 ? ` Colleagues seen ${times(e.n)}.` : ''}</p>
           </>
         ) : e ? (
           <>
@@ -46,7 +46,7 @@ function SpeciesItem({ s, book }: { s: Species; book: Book }) {
         ) : (
           <p>
             <span className="gb-sr">Not yet seen. </span>
-            {s.haunt}
+            {s.haunt}.
           </p>
         )}
       </div>
@@ -139,7 +139,7 @@ export function FieldBookBody({ book, turning = false, at: given }: { book: Book
       <p className="gb-medal-count">
         <b>{enteredCount(book)}</b> of {SPECIES.length} entered · <b>{badgeCount(book)}</b> of {badges().length + SETS.length} badges
       </p>
-      <p className="gb-fine">To enter a creature, look at it. The small ones want you closer. The Committee does not count garrison.</p>
+      {at === 0 && <p className="gb-fine">To enter a creature, look at it. The small ones want you closer. The Committee does not count garrison.</p>}
       {turning && (
         <div className="gb-book-turn">
           <Turn at={at} setAt={setOwn} />

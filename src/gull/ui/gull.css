@@ -149,8 +149,10 @@ body,
 
 .gb-menu-more > button.gb-third {
   grid-column: span 2;
-  padding-left: 8px;
-  padding-right: 4px;
+  padding-left: 2px;
+  padding-right: 2px;
+  font-size: 0.88rem;
+  text-align: center;
 }
 
 .gb-menu-more > button.gb-third > .gb-fine {
@@ -3523,6 +3525,18 @@ html:has(.gb-touch) {
 
 .gb-card .gb-book-head h3 {
   margin: 6px 0;
+}
+
+/* A short screen: the book's own head in two lines, so that a page shows its creatures. */
+@media (max-height: 600px) {
+  .gb-book-sheet .gb-book > .gb-stamp {
+    display: none;
+  }
+
+  .gb-book-sheet .gb-book > h2,
+  .gb-book-sheet .gb-book > .gb-medal-count {
+    margin: 0;
+  }
 }
 
 .gb-book-turn {
