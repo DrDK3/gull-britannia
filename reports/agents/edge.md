@@ -30,6 +30,7 @@ The eighteen: five of the Dittisham launch's queue (1.54 to 2.43 m), five of the
 - `gateOpen` (`src/gull/game/crew.ts`) says when: back from 2.2 to 7.6 s after she berths, across again from 5.6 to 1.2 s before she leaves; under reduced motion simply open or shut. The hand who has the prow turns to the gate and hauls while it runs.
 - `prowGate` and `setGate` (`src/render/afloat/floatingBridge1967.ts`) draw it: one mesh an end, a lattice leaf that closes up against the starboard post: flat bar crossed on both faces of its uprights, a pin at every crossing, wheels in forks, a pull bright from use, rust where the bars stand by the wet deck. The hull no longer has a gate in it.
 - File 5's floating bridge has the same gates (`data.gateK`, `data.gateD`, `src/gull/game/m5.ts`), and her solid gate is lowered once it is more than half back, so Krull walks ashore through an open way.
+- File 5's bridge is drawn in 16 parts, not 14, since each gate moves by itself: the count in `tests/gull/setPiecesView.test.ts` is raised by those two (CI found it; the first run on this branch failed there).
 - The exception in `tests/gull/crew.test.ts` is gone. In its place: nobody goes through a gate that is not open, and the hand is at the gate while it moves.
 - The timetable ferry's measured shape never had the gate in it, so `tools/movers-shapes.ts` had nothing to change; `moverShapes.test.ts` passes.
 
