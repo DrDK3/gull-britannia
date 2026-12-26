@@ -270,13 +270,13 @@ export class DartScene {
   private readonly railway?: RailwayView;
   private readonly street?: StreetLife;
   /** Gull Britannia: (cinema) where the lit shop windows are. */
-  private readonly shopLights: { e: number; n: number; h: number; power: number }[] = [];
+  private shopLights?: { e: number; n: number; h: number; power: number }[];
   /**
    * Gull Britannia: (cinema) every light of the town that stands still, for what it lights (src/gull/view/lamplight.ts): the
    * Embankments' columns and the listed posts at their lanterns, the kiosks, Kingswear's platform lamps, the shops' windows.
    */
   lampsLit(): { e: number; n: number; h: number; power: number }[] {
-    const out = [...this.shopLights];
+    const out = [...(this.shopLights ?? [])];
     for (const f of this.street?.furnitureStanding() ?? []) {
       const lamp = f.id === 'column' ? [7.35, 26, 1.35] : f.id === 'lampFloat' ? [3.4, 8, 0] : f.id === 'lampBayard' ? [3.4, 7, 0] : f.id === 'k6' ? [2.0, 0.9, 0.75] : undefined;
       if (lamp) out.push({ e: f.e + Math.sin(f.yaw) * lamp[2]!, n: f.n + Math.cos(f.yaw) * lamp[2]!, h: f.foot + lamp[0]!, power: lamp[1]! });
@@ -1772,7 +1772,7 @@ export class DartScene {
               const t = (k + 0.5) / m;
               const e = p0[0] + (p1[0] - p0[0]) * t + nx * 0.9;
               const n = p0[1] + (p1[1] - p0[1]) * t - nz * 0.9;
-              this.shopLights.push({ e, n, h: this.groundAt(e, n) + 2.1, power: 2.2 });
+              (this.shopLights ??= []).push({ e, n, h: this.groundAt(e, n) + 2.1, power: 2.2 });
             }
           }
           // Gull Britannia: (the lead, O-11) a listed front with its framing shown: dark timbers over the shop (the
