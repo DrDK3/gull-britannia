@@ -14,6 +14,7 @@ import { BOATHOUSE, buildBoathouse } from './boathouse'; // Gull Britannia: (wat
 import { WARFLEET_KILN, WARFLEET_MODELLED, buildWarfleetKiln } from './warfleet'; // Gull Britannia: (landmarks4)
 import { GEORGE, buildGeorge } from './george'; // Gull Britannia: (market) the George & Dragon
 import { buildLychgate, buildMemorial, buildMilepost, buildPetroxShaft, buildSavioursApron, buildSavioursShaft, buildTrough } from './monuments'; // Gull Britannia: (the lead, O-11)
+import { buildOutworks } from './outworks';
 import { buildRecord, petroxDoorway } from './record'; // Gull Britannia: (fronts)
 import { buildKingswearWalls } from './kingswearWalls'; // Gull Britannia: (kingswear7, O-83)
 import { LAMP_GLASS, innBoard, type StoreyLines } from './kingswearYard';
@@ -184,6 +185,7 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
     modelled.push('war-memorial');
     // Gull Britannia: (fronts) the building record's small landmarks (R-14, R-17, R-32, R-33, R-39 to R-41, R-51).
     modelled.push(...buildRecord(kit, input.buildings, input.ground, signs));
+    modelled.push(...buildOutworks(kit, input.ground)); // Gull Britannia: (bays, R-50, R-52, R-53)
   }
   if (byId.has('st-saviours')) {
     buildSavioursShaft(kit, input.ground);

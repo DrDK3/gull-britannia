@@ -38,6 +38,12 @@ export function inRockyCoast(e: number, n: number): boolean {
   return n < -520 || (e > 330 && n < -100);
 }
 
+/**
+ * Gull Britannia: (bays, R-53) the edge of Warfleet's east quay, from its east end (local e, n; drawn by
+ * src/render/landmarks67/outworks.ts). The survey's ground has the quay, level at 3.8 m, and this coast was laid over it.
+ */
+export const WARFLEET_QUAY_LINE: readonly (readonly [number, number])[] = [[62.6, -594.3], [34.6, -601.3]];
+
 export interface CoastSection {
   /** The rock's foot on the shore (local e, n), and the unit vector inland (uphill). */
   e: number;
