@@ -110,12 +110,12 @@ function measure() {
   await tabTo('.gb-sheet-body', 8);
   const top = () => page.evaluate(() => document.querySelector('.gb-sheet-body')?.scrollTop ?? -1);
   await page.keyboard.press('PageDown');
-  const byKey = await waitFor(page, () => document.querySelector('.gb-sheet-body').scrollTop > 40, null, 10000);
+  const byKey = await waitFor(page, () => document.querySelector('.gb-sheet-body').scrollTop > 40, null, 45000); // (a scroll is drawn frame by frame: on CI it once took over ten seconds)
   const t0 = await top();
   await page.mouse.move(480, 200);
   // (Back up: the key may have gone to the page's end.)
   await page.mouse.wheel(0, -240);
-  const byWheel = await waitFor(page, (t) => document.querySelector('.gb-sheet-body').scrollTop < t - 40, t0, 10000);
+  const byWheel = await waitFor(page, (t) => document.querySelector('.gb-sheet-body').scrollTop < t - 40, t0, 45000);
   check('a. the page scrolls by key and by wheel', byKey && byWheel, `${t0} then ${await top()}`);
   await page.evaluate(() => document.querySelector('[data-page-on]').click());
   await waitFor(page, () => document.querySelector('.gb-book')?.dataset.bookPage === 'river', null, 10000);
