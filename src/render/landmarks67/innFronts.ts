@@ -19,7 +19,7 @@ export const PUB = {
   /** The pair of leaves, their frame's margin, the leaves' height at the most, the step's rise. */
   door: { w: 1.24, frame: 0.13, h: 2.02, step: 0.1 },
   /** A broad window's width at the most and the least, and how far over the ground its sill is where the wall has no sash to hide. */
-  window: { w: 1.6, least: 1.2, sill: 0.62, h: 1.35, low: 0.7 },
+  window: { w: 1.6, least: 1.2, sill: 0.62, h: 1.35, low: 0.7, /** A hand further from the door than its bay's middle: the tradesmen's enamel plates hang between them. */ away: 0.15 },
   /** How much of the light is frosted, from the sill. */
   frosted: 0.52,
 } as const;
@@ -58,7 +58,7 @@ export function pubLayout(L: number, bay: number): { door: number; windows: { u:
   const w = Math.min(PUB.window.w, bw - 1.65);
   // One each side of the door; at an end of the front, the two bays on from it.
   const beside = bay === 0 ? [1, 2] : bay === n - 1 ? [n - 2, n - 3] : [bay - 1, bay + 1];
-  return { door: (bay + 0.5) * bw, windows: beside.filter((k) => k >= 0 && k < n).map((k) => ({ u: (k + 0.5) * bw, w })) };
+  return { door: (bay + 0.5) * bw, windows: beside.filter((k) => k >= 0 && k < n).map((k) => ({ u: (k + 0.5) * bw + (k < bay ? -PUB.window.away : PUB.window.away), w })) };
 }
 
 export function pubFront(kit: Kit, F: Front, o: PubFront): PubFrontDone {
