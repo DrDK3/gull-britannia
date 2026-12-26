@@ -17,7 +17,7 @@ export const CAST: Record<CastId, CastMember> = {
     arc: 'Begins by taking a paper from a private’s table, for a chip. Ends by putting a paper into the same private’s hand, for nothing, and missing supper to do it.',
     voice: 'None. He is known by his personnel file, by what Mother stops and starts saying to him, by what the garrison’s reports call him, by the Wing, and by what the player does.',
     samples: [],
-    files: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8'],
+    files: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9'],
   },
   mother: {
     id: 'mother',
@@ -30,7 +30,7 @@ export const CAST: Record<CastId, CastMember> = {
     arc: 'Signs for the Committee in Files 1 to 5 and with her own name in File 6. Brisk, then amused, then very correct when the skipper is taken, then disobedient. Says “Noted” for five files and “Thank you” once.',
     voice: 'Brisk, dry, exact. Short sentences. Never an exclamation mark; never explains a joke. More regulations when she is moved. The plotting table, 1944, the Americans.',
     samples: ['Afternoon, Scrumpy. Mother here. You’re on the nest.', 'Once is tradecraft. Three times is a hobby.', 'The Committee has no preference, provided the result is the same. Neither, this evening, have I.'],
-    files: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8'],
+    files: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9'],
   },
   committee: {
     id: 'committee',
@@ -43,7 +43,7 @@ export const CAST: Record<CastId, CastMember> = {
     arc: 'Queries the chips (1, 2), declines to authorise (3, 4), is found to have minuted Section G’s winding-up and its assets (5), dissolves Section G and minutes its surprise at the result (6). It does not change. That is the joke, and the danger.',
     voice: 'Passive, numbered, minuted. “The Committee notes.” Money to the halfpenny. Never “we”. Never thanks.',
     samples: ['Chips: 4. The Committee has asked the Quartermaster to explain ‘4’.', 'The Committee did not authorise this operation and therefore has no remarks.', 'Item 9. The Committee notes with surprise that Section G has been dissolved, and that it was not consulted.'],
-    files: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8'],
+    files: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9'],
   },
   skipper: {
     id: 'skipper',
@@ -56,7 +56,7 @@ export const CAST: Record<CastId, CastMember> = {
     arc: 'A hand and a mackerel (1, 2). Taken on the mud because he will not leave her (3). A prisoner who beats his guard at draughts (4). Exchanged on the Higher Ferry (5). At the wheel of the last ferry, where he says good evening (6).',
     voice: 'Devon, sparing. Tides, weather, boats. Notes on pages of the tide table, signed R. Tozer. Nothing personal is ever said. All of it is personal.',
     samples: ['Tide was wrong for parades. Could have told them.', 'I’ll walk. I know the way. I’ve the legs for mud.', 'Good evening, Dorothy. Sit down. It’s lumpy off the Castle.'],
-    files: ['m1', 'm2', 'm3', 'm5', 'm6', 'm7', 'm8'],
+    files: ['m1', 'm2', 'm3', 'm5', 'm6', 'm7', 'm8', 'm9'],
   },
   clerk: {
     id: 'clerk',
@@ -111,7 +111,7 @@ export const CAST: Record<CastId, CastMember> = {
     arc: 'Takes “her new boy” through basic training from a distance and passes him out: “Just.” (1). “Lead” (2). Netted, and shows him the river under the wall (3). In File 6 he follows without being signalled, never mentions it, and amends his report.',
     voice: 'A drill instructor’s sarcasm, from a chimney. Short. Insult is how he approves; a verdict, never praise. Never impressed aloud.',
     samples: ['Missed the entire army. Takes skill, that.', 'Stay under the wall. Follow me or don’t.', 'Lead. …No. Nothing. Carry on.'],
-    files: ['m1', 'm2', 'm3', 'm5', 'm6', 'm7', 'm8'],
+    files: ['m1', 'm2', 'm3', 'm5', 'm6', 'm7', 'm8', 'm9'],
   },
   wimbush: {
     id: 'wimbush',
@@ -291,7 +291,7 @@ export const CAST: Record<CastId, CastMember> = {
     arc: 'Stands (2), sinks (3), passes crates for a private with a clipboard (4), holds a net he hopes not to use (5), and lets an old lady with a suitcase through the gate (6).',
     voice: 'Anxious questions. Corrects himself half-way through a sentence.',
     samples: ['If I sleep with my eyes open, is it sleeping?', 'I’ve got it! I haven’t got it!', 'Was I meant to stop the lady? …Oh.'],
-    files: ['m2', 'm3', 'm4', 'm5', 'm6', 'm8'],
+    files: ['m2', 'm3', 'm4', 'm5', 'm6', 'm8', 'm9'],
   },
   osipov: {
     id: 'osipov',
@@ -331,7 +331,7 @@ export const CAST: Record<CastId, CastMember> = {
     arc: 'None singly. Together they go from shooing gulls to feeding them.',
     voice: 'Bored, homesick, practical. No ideology: weather, feet, food, sergeants.',
     samples: ['My feet are in England. The rest of me is undecided.', 'If I say I saw it, I fill in the form.', 'This town is all gulls. They were here first.'],
-    files: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm8'],
+    files: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm8', 'm9'],
   },
 
   pichugin: {
@@ -347,6 +347,21 @@ export const CAST: Record<CastId, CastMember> = {
     voice: 'Gentle, pedantic, glad of company. Thanks everybody for everything.',
     samples: ['A visitor. Sit, sit. Nobody comes.', 'Six degrees out of true.', 'That one is not for lending. Thank you.'],
     files: ['m8'],
+  },
+
+  // ------------------------------------------------------------------ the submarine that was never told
+  merriman: {
+    id: 'merriman',
+    name: 'Lieutenant-Commander Merriman, commanding the Tardy',
+    tag: 'The Tardy',
+    side: 'section-g',
+    role: 'Commands one of Her Majesty’s submarines, on a patrol of three weeks that began in October 1962. Nobody has told him in a way he can verify.',
+    wants: 'A signal he can verify. Something other than sprats. Not to fill in seventeen forms.',
+    flaw: 'Believes nothing he is told and everything in the Sailing Directions.',
+    arc: 'File 9 only. Takes a pilot, spends his last torpedo on stationery, signs for both, and goes back to waiting.',
+    voice: 'Courteous, exact, dictating a log. Unsurprised by anything but the date.',
+    samples: ['Up periscope. Yes. Devon, still.', 'Credentials: feathers. Follow that bird.', 'We are not savages.'],
+    files: ['m9'],
   },
 
   // ------------------------------------------------------------------ S-197

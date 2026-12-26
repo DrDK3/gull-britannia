@@ -193,7 +193,8 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
   // (review 11, C-1) The next file wants a keyboard, and there is only a thumb: say so, and offer what a thumb can fly.
   const noKeys = !!nextOp && st.thumbsOnly && !GLASS_FILES.has(nextOp.id);
   // After the campaign's last file, its postscript: offered second, since the campaign has ended and says so first.
-  const postscript = !lost && !again && idx >= 0 && !nextOp && !OPERATIONS[idx]!.postscript ? OPERATIONS.slice(idx + 1).find((o) => o.playable && o.postscript) : undefined;
+  // handoff: (File 9) and after that postscript, the second: each is offered by the file it follows (`after`).
+  const postscript = !lost && !again && idx >= 0 && !nextOp ? OPERATIONS.find((o) => o.playable && o.postscript && o.after === r.missionId) : undefined;
   const remarks = [...(rec?.remarks.first ?? []), ...r.remarks, ...(rec?.remarks.last ?? [])];
   const share = shareResult(r, rec, SITE_URL);
   return (

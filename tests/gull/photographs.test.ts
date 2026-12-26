@@ -18,7 +18,7 @@ import { insideSolid2d, v3, type World } from '../../src/gull/game/world';
 import { realTown } from './realtown';
 
 const WATER: Record<string, number | undefined> = { m3: M3_WATER, m4: M4_WATER, m5: M5_WATER, m6: M6_WATER, m7: M7_WATER, m8: M8_WATER };
-const FILES = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8'];
+const FILES = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9'];
 const fresh = (id: string): Mission => {
   const wl = WATER[id];
   return createMission(id, wl !== undefined ? realTown(wl) : realTown(), 1);

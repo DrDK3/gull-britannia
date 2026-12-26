@@ -209,7 +209,7 @@ export interface FieldBook {
   sets: Record<string, string>;
 }
 
-const OPS = new Set(['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'free']);
+const OPS = new Set(['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'free']);
 const ID = /^[a-z]+(-[a-z0-9]+)*$/;
 
 export const emptyBook = (): FieldBook => ({ version: 1, seen: { [SELF]: { first: 'self', n: 0 } }, sets: {} });

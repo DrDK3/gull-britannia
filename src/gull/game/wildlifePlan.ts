@@ -272,6 +272,7 @@ export const WILDLIFE_POLICY: Readonly<Record<string, Policy>> = {
   m6: { light: 'dark', cats: true },
   m7: { light: 'day', cats: true },
   m8: { light: 'day', cats: true },
+  m9: { light: 'low', cats: false },
   free: { light: 'day', cats: true },
 };
 

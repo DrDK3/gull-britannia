@@ -5,9 +5,9 @@
  * holds these to operations.ts and survey.ts, and the pages to these, and the `touch` suite weighs the built game.
  */
 export const PLAYBILL = {
-  /** The campaign's files, the postscript after them, the one to be found, and those that can be sat again another way. */
+  /** The campaign's files, the postscripts after them, the one to be found, and those that can be sat again another way. */
   files: 6,
-  postscripts: 1,
+  postscripts: 2,
   found: 1,
   secondSittings: 4,
   stations: 23,

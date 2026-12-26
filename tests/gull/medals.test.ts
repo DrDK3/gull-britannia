@@ -46,7 +46,7 @@ const done = (op: string, set: Partial<Tally> = {}) => tally(op, { outcome: 'com
  */
 const CASES: Record<string, { earns: Tally; cls: number; short: Tally[] }> = {
   ...Object.fromEntries(
-    (['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8'] as const).map((f) => [
+    (['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9'] as const).map((f) => [
       `file.${f}`,
       { earns: done(f), cls: 3, short: [tally(f), done(f, { outcome: 'compromised' }), done(f === 'm1' ? 'm2' : 'm1')] },
     ]),
@@ -98,7 +98,7 @@ describe('the medals', () => {
   });
 
   it('earn nothing from a run that did nothing', () => {
-    for (const op of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'free']) expect(earned(tally(op))).toEqual([]);
+    for (const op of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'free']) expect(earned(tally(op))).toEqual([]);
   });
 
   it('give each class of a file medal for what the review praises: closed, unseen, no question raised', () => {

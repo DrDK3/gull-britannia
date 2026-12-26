@@ -13,7 +13,7 @@ import { chordAt, inChord, nameOf } from '../../src/gull/app/sound/music/notatio
 import { MUSIC_BUS_SHARE, SCORE_TRIM_DB } from '../../src/gull/app/sound/music/player';
 
 const SR = 48000;
-const FILES = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'free'];
+const FILES = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'free'];
 /** Every cue the game can play: the written ones, each file's trouble and cadence, and every sting in every key. */
 const ALL: Cue[] = [...Object.values(CUES), ...FILES.flatMap((f) => [tension(f), cadence(f), ...STING_NAMES.map((s) => sting(s, f))]), ...STING_NAMES.map((s) => sting(s, 'title'))];
 const DRUMS = new Set(['brush', 'tap', 'snare', 'bassdrum', 'tamb']);

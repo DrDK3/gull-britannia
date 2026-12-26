@@ -32,8 +32,8 @@ function sourceOf(id: FileId): string {
 }
 
 describe('The campaign, as a chain', () => {
-  it('has six files, a postscript and a file found, in order, the same in operations.ts, the title screen and the story', () => {
-    expect(FILES).toEqual(['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8']);
+  it('has six files, two postscripts and a file found, in order, the same in operations.ts, the title screen and the story', () => {
+    expect(FILES).toEqual(['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9']);
     // (archive, D121) File 8 is found, not issued: the title screen lists it from the find on, in a row of its own.
     expect(OPERATIONS.filter((o) => o.found).map((o) => o.id)).toEqual(['m8']);
     expect(OPERATIONS.map((o) => o.id)).toEqual(FILES);

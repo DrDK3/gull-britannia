@@ -239,6 +239,49 @@ const m8 = make({
   ],
 });
 
+const m9A = ['E4:q. G4:e B4:h', 'A4:q. G4:e E4:h', 'G4:q. A4:e C5:q B4:q', 'F#4:h. r:q', 'E4:q. G4:e B4:h', 'D5:q. C5:e A4:h', 'B4:q G4:q F#4:q D#4:q', 'E4:h. r:q'];
+const m9B = ['C5:h B4:q A4:q', 'G4:h E4:h', 'A4:q. B4:e C5:q D5:q', 'B4:h. r:q', 'E5:h D5:q B4:q', 'C5:h A4:h', 'G4:q F#4:q A4:q D#4:q', 'E4:h. r:q'];
+
+const m9 = make({
+  name: 'm9',
+  label: 'File 9: a periscope, at dusk',
+  key: 'E minor',
+  tempo: 80,
+  level: 0.95,
+  bars: 18,
+  rit: 0.15,
+  form: 'the set, two bars (a bell and its echo over a low pulse), A 8 (flugelhorn), B 8 (strings join; the clarinet answers)',
+  chords: bars('Em', 'Em', 'Em', 'Am', 'C', 'B7', 'Em', 'D', 'G B7', 'Em', 'Am', 'Em', 'F', 'B7', 'C', 'Am', 'G B7', 'Em'),
+  parts: (cs) => [
+    { ...part('flugel', bars('r:w', 'r:w', ...m9A, ...m9B), { pan: -0.05, vel: 0.56 }), role: 'lead' },
+    part('bell', bars('B5:w', 'r:h B5:h', ...rests(2), 'B5:w', ...rests(3), 'B5:w', ...rests(3), 'B5:w', ...rests(5)), { pan: 0.45, vel: 0.34, gain: 0.6 }),
+    { ...arp('bass', cs, [0, 0, 1, 0], { lo: 31, hi: 50, n: 2, step: 1, ring: 0.8, vel: 0.52 }), role: 'bass' },
+    part('clarinet', bars(...rests(5), 'r:h B4:q A4:q', ...rests(3), 'r:q B4:e A4:e G4:h', ...rests(3), 'r:q D5:e C5:e B4:h', ...rests(4)), { pan: 0.25, vel: 0.42 }),
+    pad('strings', cs, { lo: 50, hi: 67, n: 3, vel: 0.34, pan: -0.3, gain: 0.7, from: 40 }),
+    ...brushes(2, 18, { sweep: 0.26, tap: 0.2 }),
+  ],
+});
+
+/** The way out: the same tune at twice the pace, and the whole harbour looking for it. */
+const m9out = make({
+  name: 'm9out',
+  label: 'File 9: outward bound',
+  key: 'E minor',
+  tempo: 126,
+  level: 0.9,
+  bars: 16,
+  form: 'A 8 (flugelhorn over a running bass), B 8 (strings and timpani)',
+  chords: bars('Em', 'Am', 'C', 'B7', 'Em', 'D', 'G B7', 'Em', 'Am', 'Em', 'F', 'B7', 'C', 'Am', 'G B7', 'Em'),
+  parts: (cs) => [
+    { ...part('flugel', bars(...m9A, ...m9B), { pan: -0.05, vel: 0.62 }), role: 'lead' },
+    { ...arp('bass', cs, [0, 0, 1, 0, 0, 0, 1, 1], { lo: 31, hi: 50, n: 2, step: 0.5, ring: 0.4, vel: 0.6 }), role: 'bass' },
+    comp('guitar', cs, [[1, 0.3, 0.45], [3, 0.3, 0.45]], { lo: 52, hi: 67, n: 3, pan: 0.3 }),
+    pad('strings', cs, { lo: 52, hi: 71, n: 3, vel: 0.42, pan: -0.3, gain: 0.75, from: 32 }),
+    part('timp', bars('E3:q r:h.', ...rests(3), 'E3:q r:h.', ...rests(3), 'A2:q r:h.', 'E3:q r:h.', ...rests(1), 'B2:q r:h B2:q', ...rests(2), 'r:h B2:q B2:q', 'E3:q r:h.'), { vel: 0.4 }),
+    ...brushes(0, 16, { sweep: 0.36, tap: 0.42 }),
+  ],
+});
+
 const free = make({
   name: 'free',
   label: 'Free flight',
@@ -406,7 +449,7 @@ const folk: Cue = (() => {
 })();
 
 /** Every cue the player knows, by name. */
-export const CUES: Record<string, Cue> = { title, m1, m2, m3, m4, m5, m6, m7, m8, free, results, results_lost: resultsLost, epilogue, folk };
+export const CUES: Record<string, Cue> = { title, m1, m2, m3, m4, m5, m6, m7, m8, m9, m9out, free, results, results_lost: resultsLost, epilogue, folk };
 
 /** The cues that end a file or the game (they play once and stop). */
 export const END_CUES = ['results', 'results_lost', 'epilogue'];
@@ -414,7 +457,7 @@ export const END_CUES = ['results', 'results_lost', 'epilogue'];
 // ------------------------------------------------------------------ trouble: the tension figure and its cadence
 
 /** Which instrument worries in each file's tension figure (its own lead's). */
-const WORRIER: Record<string, InstName> = { m1: 'clarinet', m2: 'clarinet', m3: 'flute', m4: 'clarinet', m5: 'flugel', m6: 'flugel', m7: 'clarinet', m8: 'clarinet', free: 'vibes', title: 'clarinet' };
+const WORRIER: Record<string, InstName> = { m1: 'clarinet', m2: 'clarinet', m3: 'flute', m4: 'clarinet', m5: 'flugel', m6: 'flugel', m7: 'clarinet', m8: 'clarinet', m9: 'flugel', free: 'vibes', title: 'clarinet' };
 
 /** Semitones from D to a tonic, kept within −5 to +6 so that the figure's bass stays between E1 and G3. */
 const fromD = (tonic: number) => {

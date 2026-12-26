@@ -285,6 +285,8 @@ export const JET_POLICY: Readonly<Record<string, JetPolicy | undefined>> = {
   m1: { first: [70, 140], every: [210, 320], most: 2, sizes: [0.3, 0.45, 0.25, 0, 0], opening: [0.45, 0.55, 0, 0, 0], sea: 0 },
   m3: { first: [60, 150], every: [180, 300], most: 3, sizes: [0.2, 0.35, 0.25, 0.2, 0], sea: FROM_SEA },
   m4: { first: [60, 150], every: [180, 300], most: 3, sizes: [0.2, 0.35, 0.25, 0.2, 0], sea: FROM_SEA },
+  // (File 9) Sent for, not scheduled: the mission says when (Mission9.send); never of itself.
+  m9: { first: [9e5, 9e5], every: [9e5, 9e5], most: 1, sizes: [0, 1, 0, 0, 0], sea: 0 },
   free: { first: [45, 150], every: [150, 270], most: 99, sizes: [0.18, 0.24, 0.24, 0.17, 0.17], sea: FROM_SEA },
 };
 

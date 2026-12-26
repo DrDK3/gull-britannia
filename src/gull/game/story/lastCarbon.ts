@@ -72,6 +72,7 @@ const WORK: Record<FileId, string> = {
   m6: 'One warrant, to a private, before the last ferry. One key. One chain. One submarine, stopped, gently.',
   m7: 'One samovar, aboard a cruiser. Her practice was postponed at 10.58 for want of tea. Not Section business: there is no Section.',
   m8: 'One file on gulls, out of the Old Battery. It describes two different gulls, both polite.',
+  m9: 'One pilotage, in and out. One lighter of fines, sunk, with nobody in it. One receipt. Not Section business either.',
 };
 
 const NOT_CLOSED = 'Opened and not closed. Nothing to return.';
@@ -102,6 +103,7 @@ function drawer(p: CarbonInput): string[] {
   if (owed.length === 1) out.push(`File ${owed[0]} may be sat a second time, and has not been. It is offered beside the file.`);
   else if (owed.length > 1) out.push(`Files ${listed(owed)} may each be sat a second time, and have not been. Each is offered beside its file.`);
   if (!done.has('m7')) out.push(`A postscript, dated the morning after: File 7, ${STORY.m7.title}. Open.`);
+  else if (!done.has('m9')) out.push(`A second postscript, dated the Sunday after: File 9, ${STORY.m9.title}. Open.`);
   if (!p.found?.includes('m8')) out.push('One file was never issued to the operative and is not in this cabinet. The other side keeps it, at the castle, in the Old Battery. Free flight goes there.');
   else if (!done.has('m8')) out.push(`File 8, ${STORY.m8.title}, found in the field. Open.`);
   if (p.surveyed < p.stations) out.push(`Form 27G, the survey of the occupied town: ${p.surveyed} of ${p.stations} stations fixed. It is done in free flight.`);
@@ -112,7 +114,7 @@ function drawer(p: CarbonInput): string[] {
 /** The whole sheet for a cabinet. Offered when File 6 is closed (`carbonOffered`). */
 export function lastCarbon(p: CarbonInput): CarbonSheet {
   const done = new Set(p.done);
-  const files: FileId[] = [...CAMPAIGN, ...(['m7', 'm8'] as const).filter((id) => done.has(id))];
+  const files: FileId[] = [...CAMPAIGN, ...(['m7', 'm8', 'm9'] as const).filter((id) => done.has(id))];
   const left = drawer(p);
   return {
     stamp: 'Carbon · No top copy',

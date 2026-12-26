@@ -165,7 +165,7 @@ describe('the stacks', () => {
     const BEFORE = [[-317.4, 346.6], [-301, 181.7], [-300.5, 181.1], [-299.9, 178.6], [-273.7, 953.5], [-317.6, 40.6], [-326, 63.7], [-330.2, 58.7]] as const;
     const close: string[] = [];
     type At = { e: number; n: number; h: number };
-    for (const id of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'free']) {
+    for (const id of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'free']) {
       for (const sitting of [1, 2] as const) {
         if (sitting === 2 && !hasSecondSitting(id)) continue;
         const m = createMission(id, realTown(), undefined, undefined, sitting) as unknown as { gull: { pos: At }; perches: { pos: At }[]; props: { pos: At }[]; guards: { pos: At }[]; items: { pos: At }[] };

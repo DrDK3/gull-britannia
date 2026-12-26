@@ -10,7 +10,7 @@
  * Paragraphs are separated by a blank line. Name actions as `{action}` (actions.ts), never keys.
  */
 
-import { M1_STORY, M2_STORY, M3_STORY, M4_STORY, M5_STORY, M6_STORY, type FileStory, M7_STORY, M8_STORY, SECOND, STORY, type FileId } from '../game/story';
+import { M1_STORY, M2_STORY, M3_STORY, M4_STORY, M5_STORY, M6_STORY, type FileStory, M7_STORY, M8_STORY, M9_STORY, SECOND, STORY, type FileId } from '../game/story';
 
 export interface Briefing {
   file: string;
@@ -39,6 +39,7 @@ export const BRIEFINGS: Record<string, Briefing> = {
   m6: fromStory(M6_STORY),
   m7: fromStory(M7_STORY),
   m8: fromStory(M8_STORY),
+  m9: fromStory(M9_STORY),
 };
 
 /** (sitting, D174) The second sittings' briefings, by file: the file's own card, with what changed in its first paragraph. */
@@ -61,6 +62,8 @@ export interface OperationInfo {
   playable: boolean;
   /** A file after the campaign's end: listed once it is open, and never offered as the next file from a review. */
   postscript?: boolean;
+  /** (File 9) The file whose closing opens this one, where that is not the one before it in this list. */
+  after?: string;
   /**
    * (archive, D121) A file found, not issued (File 8, in the Old Battery's passages in free flight): listed and open
    * from the find on (Progress.found), in a row of its own; never offered as the next file, and no part of the campaign.
@@ -77,7 +80,9 @@ export const OPERATIONS: OperationInfo[] = [
   { id: 'm5', title: M5_STORY.title, blurb: M5_STORY.blurb, playable: true },
   { id: 'm6', title: M6_STORY.title, blurb: M6_STORY.blurb, playable: true },
   // A postscript (docs/story/missions/m7.md): it opens when File 6 is done; the campaign still ends at File 6.
-  { id: 'm7', title: M7_STORY.title, blurb: M7_STORY.blurb, playable: true, postscript: true },
+  { id: 'm7', title: M7_STORY.title, blurb: M7_STORY.blurb, playable: true, postscript: true, after: 'm6' },
   // Found, not issued: free flight finds it in the Old Battery's passages, and the cabinet keeps it from then on.
   { id: 'm8', title: M8_STORY.title, blurb: M8_STORY.blurb, playable: true, found: true },
+  // A second postscript (docs/story/missions/m9.md): it opens when File 7 is done, whether File 8 has been found or not.
+  { id: 'm9', title: M9_STORY.title, blurb: M9_STORY.blurb, playable: true, postscript: true, after: 'm7' },
 ];

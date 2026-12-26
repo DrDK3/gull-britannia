@@ -32,6 +32,7 @@ import { M5_WATER } from '../../src/gull/game/m5';
 import { M6_WATER } from '../../src/gull/game/m6';
 import { M7_WATER, type Mission7 } from '../../src/gull/game/m7';
 import { M8_WATER } from '../../src/gull/game/m8';
+import { M9_WATER } from '../../src/gull/game/m9';
 import { WHEEL_N } from '../../src/gull/game/decode';
 import type { Mission, MissionEvent } from '../../src/gull/game/mission';
 import { createMission } from '../../src/gull/game/operations';
@@ -49,7 +50,7 @@ import { realTown } from './realtown';
 const REACTION_S = 0.3;
 
 /** Each file's water, as its conditions set it at the start (the pilots' own figures). */
-export const FILE_WATER: Readonly<Record<string, number>> = { m1: WATER, m2: WATER, m3: M3_WATER, m4: M4_WATER, m5: M5_WATER, m6: M6_WATER, m7: M7_WATER, m8: M8_WATER, free: WATER };
+export const FILE_WATER: Readonly<Record<string, number>> = { m1: WATER, m2: WATER, m3: M3_WATER, m4: M4_WATER, m5: M5_WATER, m6: M6_WATER, m7: M7_WATER, m8: M8_WATER, m9: M9_WATER, free: WATER };
 
 /** The jets' seed as the controller gives it for a file's first sortie (game.ts layMovers). */
 export function jetSeed(id: string, sortie = 1, missionSeed = 1967): number {
@@ -309,6 +310,11 @@ export class Stranger {
       // In the air too it does the first thing named, and only that: {interact} after "{land} on it" waits for the landing.
       if (/^[^{]*\{interact\}/.test(pr) && st.pressed <= 0) {
         m.interact();
+        st.pressed = 2.5;
+      }
+      // (periscope) And a prompt that begins with {call}: File 9's submarine answers one on the wing.
+      if (/^\{call\}/.test(pr) && st.pressed <= 0) {
+        m.press('call');
         st.pressed = 2.5;
       }
       // (W-3) A prompt that begins with {poop}, in the air (File 2's "{poop} now."): pressed a reaction's time after it

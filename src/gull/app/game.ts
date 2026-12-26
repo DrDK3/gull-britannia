@@ -38,6 +38,7 @@ import { GuardState } from '../game/guard';
 import { Mode, NO_CONTROLS, type GullControls } from '../game/gull';
 import { M1_CONDITIONS } from '../game/m1';
 import type { Mission, MissionConditions, MissionEvent, ObjectiveState, Results } from '../game/mission';
+import { Mission9, type Stage9 } from '../game/m9';
 import { conditionsFor, createMission } from '../game/operations';
 import type { Sitting } from '../game/story';
 import { PlaceWatch } from '../game/places';
@@ -1012,16 +1013,17 @@ export class GullGame {
   }
 
   /** Build an operation's world: its day, its mission and what the mission draws. It is not started. */
-  private buildMission(id: string, weather?: WeatherId, sitting: Sitting = 1): void {
+  private buildMission(id: string, weather?: WeatherId, sitting: Sitting = 1, from?: Stage9): void {
     const world = this.world;
     const view = this.view;
     if (!world || !view) return;
     this.endMission();
     world.solids.splice(0, world.solids.length);
+    world.dropBox(); // handoff: (File 9) its own water off the Range goes with it
     const w = id === 'free' ? weather : undefined;
     this.applyConditions(conditionsFor(id, w));
     // (movers) The moored boats lie to the stream as it runs (src/gull/game/moorings.ts): layMovers settles them.
-    const m = createMission(id, world, undefined, w, sitting);
+    const m = createMission(id, world, undefined, w, sitting, from);
     this.layMovers(id, m); // (movers)
     m.wildlife.turnOut(Jets.seedFor(id, this.sorties, m.missionSeed, this.sitting)); // handoff: (fauna) the rare finds of this sitting
     // The flight style is part of the gull's state from the start, as the profile is: the same inputs, the same flight.
@@ -1369,7 +1371,10 @@ export class GullGame {
   restart(): void {
     const id = this.st.operation ?? 'free';
     const sitting = this.st.again ?? 1;
-    this.buildMission(id, id === 'free' ? this.st.weather : undefined, sitting);
+    // handoff: (File 9) A File 9 that was lost is tried again from as far as it had got: the bay, the lighter or the shot.
+    const was = this.mission;
+    const from = was instanceof Mission9 && was.outcome === 'compromised' ? was.stage : undefined;
+    this.buildMission(id, id === 'free' ? this.st.weather : undefined, sitting, from);
     this.startOperation(id, undefined, sitting);
     this.begin();
   }

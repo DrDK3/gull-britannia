@@ -32,7 +32,7 @@ describe('the pages before the game', () => {
   it('and the pages say it', () => {
     const files = WORDS[PLAYBILL.files]!;
     const sat = WORDS[PLAYBILL.secondSittings]!;
-    expect(landing).toContain(`There are ${files} files, a postscript, one more to be found, second sittings of ${sat} of them`);
+    expect(landing).toContain(`There are ${files} files, two postscripts, one more to be found, second sittings of ${sat} of them`);
     expect(press).toContain(`Six files (missions)`);
     expect(files).toBe('six');
     expect(press).toContain(`second sittings of ${sat} of the files`);

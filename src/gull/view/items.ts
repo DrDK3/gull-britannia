@@ -614,10 +614,38 @@ function film(m: Mesher): void {
   m.add(new THREE.TorusGeometry(0.0055, 0.0011, 5, 10).rotateX(Math.PI / 2), 0xb8903c, M4(-0.029, 0.0165, 0));
 }
 
+/**
+ * (File 9) A soldier's enamel mug: cream outside and white in, a dark blue lip and handle, chipped to the iron at the
+ * foot and the lip, a tide-mark of tea a finger over the tea. The bill has it by the handle.
+ */
+function mug(m: Mesher): void {
+  const seg = 22;
+  const r = 0.041;
+  const cx = 0.0135;
+  const chip = (a: number, k: number) => speck(Math.round(a * 5 + 40), k) > 0.86;
+  // Outside: the rolled foot, the wall, the rolled lip.
+  const wall = new THREE.LatheGeometry([[0, 0.0015], [r - 0.004, 0.0015], [r - 0.0015, 0.0005], [r - 0.0005, 0.004], [r - 0.0012, 0.0075], [r - 0.0008, 0.074], [r + 0.0012, 0.0785], [r + 0.0012, 0.0815], [r - 0.0006, 0.0835], [r - 0.0024, 0.0815], [r - 0.003, 0.066]].map(([x, y]) => new THREE.Vector2(x!, y!)), seg);
+  m.add(
+    tinted(wall, (x, y, z) => {
+      const a = Math.atan2(z, x);
+      const rad = Math.hypot(x, z);
+      if (y < 0.006 && chip(a, 3)) return 0x2a2320;
+      if (y > 0.0745 && rad > r - 0.0028) return chip(a, 9) ? 0x33291f : 0x1f3157;
+      if (rad < r - 0.0024 && y > 0.01) return 0x9c7a4e; // the tide-mark
+      return mix(0xe9e2cd, 0xb9a988, Math.max(0, 0.5 - y * 18) + speck(Math.round(a * 9), Math.round(y * 160)) * 0.14);
+    }),
+    null,
+    M4(cx, 0, 0),
+  );
+  m.add(new THREE.CircleGeometry(r - 0.0032, seg).rotateX(-Math.PI / 2), 0x5b3315, M4(cx, 0.066, 0));
+  // The handle: a strap, bowed out and riveted at both ends.
+  m.add(sweep([[cx - r + 0.001, 0.068, 0], [cx - r - 0.014, 0.0665, 0], [cx - r - 0.0225, 0.055, 0], [cx - r - 0.021, 0.036, 0], [cx - r - 0.012, 0.023, 0], [cx - r + 0.001, 0.0195, 0]], () => 0.0042, 6), 0x1f3157);
+}
+
 // ------------------------------------------------------------------ all of them
 
 /** How far ahead of the grip a carried thing's middle is (m at full size), so that the bill holds it by an edge. */
-export const GRIP_AHEAD: Partial<Record<ItemKind, number>> = { mackerel: 0.11, sugar: 0.05, dispatch: 0.06, document: 0.075, pasty: 0.04, bun: 0.03, fishhead: 0.03, tin: 0.04, annex: 0.1, lid: 0.05, sandwich: 0.04, wheel: 0.05, salmon: 0.13, loaf: 0.085, glass: 0.026, knight: 0.012, cone: 0.055, binoculars: 0.07 };
+export const GRIP_AHEAD: Partial<Record<ItemKind, number>> = { mackerel: 0.11, sugar: 0.05, dispatch: 0.06, document: 0.075, pasty: 0.04, bun: 0.03, fishhead: 0.03, tin: 0.04, annex: 0.1, lid: 0.05, sandwich: 0.04, wheel: 0.05, salmon: 0.13, loaf: 0.085, glass: 0.026, knight: 0.012, cone: 0.055, binoculars: 0.07, mug: 0.05 };
 
 // ------------------------------------------------------------------ (O-105) what the town tosses to the gull
 
@@ -681,7 +709,7 @@ export function seenScale(d: number, most: number = SEEN.most): number {
   return Math.min(most, Math.max(1, d / SEEN.near));
 }
 
-const BUILD: Partial<Record<Kind, (m: Mesher, held: boolean) => void>> = { chip: (m) => chip(m), pasty, bun, crust, fishhead, worm, crab, sandwich, potato, biscuit, chips, dispatch, document, dossier, annex, carbon, warrant, paper, sandal, tin, lid, wheel, film, salmon, loaf, sausages, glass, knight, cone, binoculars };
+const BUILD: Partial<Record<Kind, (m: Mesher, held: boolean) => void>> = { chip: (m) => chip(m), pasty, bun, crust, fishhead, worm, crab, sandwich, potato, biscuit, chips, dispatch, document, dossier, annex, carbon, warrant, paper, sandal, tin, lid, wheel, film, salmon, loaf, sausages, glass, knight, cone, binoculars, mug };
 /** What hangs from the bill otherwise than it lies. */
 const HANGS: ReadonlySet<Kind> = new Set<Kind>(['annex', 'carbon', 'worm', 'sausages']);
 

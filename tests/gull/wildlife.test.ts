@@ -53,7 +53,7 @@ describe('the registry of species', () => {
   });
 });
 
-const FILES = ['free', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8'];
+const FILES = ['free', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9'];
 const FLYERS = new Set(['flying', 'hovering', 'diving']);
 const fly = (m: Mission, s: number) => {
   for (let i = 0; i < s * 60; i++) m.wildlife.step(1 / 60, { gull: { pos: m.gull.pos, vel: m.gull.vel, onFoot: m.gull.mode === Mode.Ground } });

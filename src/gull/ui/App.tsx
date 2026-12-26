@@ -172,12 +172,12 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
   const openAt = (i: number) => {
     const o = OPERATIONS[i]!;
     if (o.found) return found.includes(o.id);
-    return st.settings.unlockAll || i === 0 || done.includes(OPERATIONS[i - 1]!.id);
+    return st.settings.unlockAll || i === 0 || done.includes(o.after ?? OPERATIONS[i - 1]!.id); // handoff: (File 9) `after`: it follows File 7, not the found file
   };
   // A postscript is not listed until it is open: a fresh profile sees the campaign's six files. (finder, Y-13) Once a
   // file is found it is listed, and the postscript then has its place too, locked, so that File 8 does not follow 6.
   const anyFound = OPERATIONS.some((o) => o.found && o.playable && found.includes(o.id));
-  const ops = OPERATIONS.filter((o, i) => o.playable && (!(o.postscript || o.found) || openAt(i) || (o.postscript && anyFound)));
+  const ops = OPERATIONS.filter((o, i) => o.playable && (!(o.postscript || o.found) || openAt(i) || (o.postscript && anyFound && o.after === 'm6')));
   // (review 11, C-1) With a finger and nothing else, a file the glass cannot finish is not offered: it says what it wants.
   const forThumb = (id: string) => !st.thumbsOnly || GLASS_FILES.has(id);
   const unlocked = (j: number) => openAt(OPERATIONS.indexOf(ops[j]!)) && forThumb(ops[j]!.id);

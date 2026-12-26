@@ -4,7 +4,7 @@
  */
 import { World, add, scale, v3, type V3 } from './world';
 
-export type ItemKind = 'chip' | 'pasty' | 'crust' | 'fishhead' | 'bun' | 'dispatch' | 'document' | 'worm' | 'crab' | 'sandwich' | 'tin' | 'annex' | 'lid' | 'wheel' | 'potato' | 'film' | 'warrant' | 'mackerel' | 'sugar' | 'biscuit' | 'chips' | 'dossier' | 'carbon' | 'salmon' | 'loaf' | 'sausages' | 'glass' | 'knight' | 'cone' | 'binoculars';
+export type ItemKind = 'chip' | 'pasty' | 'crust' | 'fishhead' | 'bun' | 'dispatch' | 'document' | 'worm' | 'crab' | 'sandwich' | 'tin' | 'annex' | 'lid' | 'wheel' | 'potato' | 'film' | 'warrant' | 'mackerel' | 'sugar' | 'biscuit' | 'chips' | 'dossier' | 'carbon' | 'salmon' | 'loaf' | 'sausages' | 'glass' | 'knight' | 'cone' | 'binoculars' | 'mug';
 
 /** Taken: gone for good with someone who is not a guard (the courier has his dispatch back). */
 export const ItemState = { Placed: 0, Held: 1, Loose: 2, CarriedByGuard: 3, Delivered: 4, Consumed: 5, Taken: 6 } as const;
@@ -52,6 +52,8 @@ export const ITEM_KINDS: Record<ItemKind, { name: string; food?: number; bonus?:
   carbon: { name: 'Carbon copy', mission: true, heldScale: 0.55 },
   // (sitting2) File 2's second sitting: the garrison's one pair of field glasses, signed for between two sentries.
   binoculars: { name: 'Field glasses', mission: true, plural: true, carried: 'field glasses', heldScale: 0.8 },
+  // File 9: Private Kulik's one mug, with his tea in it (put in his dinghy, so that he goes in after it).
+  mug: { name: 'Tin mug', mission: true, carried: 'a mug of tea', heldScale: 0.75 },
   // (enrich3) What the additions of 1967 have that a gull might want (additions67.ts ADDITION_THINGS): three to eat, and
   // two that are things (carried, not eaten).
   salmon: { name: 'Salmon', food: 30, heldScale: 0.85 },
