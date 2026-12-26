@@ -1094,7 +1094,8 @@ export const TOWN_BLOCKS: readonly { at: Pt; k: number; what: string; parts: rea
     what: "between Victoria Road and Lake Street, against the Guildhall's end: the end of the long block the sheet of about 1960 hatches. A house of three storeys to Victoria Road with the terrace's eaves over the way, and a lower range behind it on Lake Street",
     parts: [
       { a: [-612.72, 328.25], b: [-631.69, 321.6], w: 8.1, eaves: 7.8, roof: 'g', pitch: 35, floors: 3 },
-      { a: [-610.27, 321.27], b: [-629.24, 314.61], w: 6.7, base: 1.3, eaves: 5.6, roof: 'g', pitch: 35, floors: 2 },
+      // Its end 0.6 m in from the front range's: flush, the two gables read as one wall with two sets of floors.
+      { a: [-610.84, 321.07], b: [-629.24, 314.61], w: 6.7, base: 1.3, eaves: 5.6, roof: 'g', pitch: 35, floors: 2 },
     ],
   },
   {

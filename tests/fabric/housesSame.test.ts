@@ -55,8 +55,8 @@ describe('the houses stand as they were baked', () => {
     // (level12, H-1) 213 rows on level ground from Townstal to the river are drawn as their 810 houses (src/render/fabric/levelRows.ts):
     // their walls, roofs and stacks. No other building moved a vertex, and no eaves moved but on six flat tops; a bake.
     expect(got).toEqual({
-      buildings: { vertices: 339612, sha: '895e6763fa07c4c7' },
-      stacks: { vertices: 1178610, sha: 'e9f62f0b3efe43f0' },
+      buildings: { vertices: 339612, sha: 'dba700045ac960f4' },
+      stacks: { vertices: 1178610, sha: '4aea330a95e9deab' },
       details: { vertices: 333228, sha: '2a2984ace6fd6c6f' },
     });
   });
