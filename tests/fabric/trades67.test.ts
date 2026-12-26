@@ -6,8 +6,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { FLAG } from '../../src/render/fabric/facade';
-import { TRADES, TRADE_LIST } from '../../src/render/fabric/shops';
-import { SHUT, TRADES_1967, tradeCode, tradeOf } from '../../src/render/fabric/trades67';
+import { LOOK, TRADES, TRADE_LIST } from '../../src/render/fabric/shops';
+import { SHUT, TRADES_1967, WALK_TRADES, tradeCode, tradeOf } from '../../src/render/fabric/trades67';
 import { buildTown } from './facadeAudit';
 import dealt from './shopsDealt.json';
 
@@ -59,6 +59,8 @@ describe("the record's trades (src/render/fabric/trades67.ts)", () => {
       if (t.on) {
         const own = fronts.filter((f) => f.k === t.k);
         expect(own.map((f) => TRADES[f.trade - 1])).toEqual(t.on.fronts.map((f) => f.trade));
+        // (trades2) A house that is a shop too keeps a front of its own beside the piece: its trade by the line, or by chance.
+        if (t.trade) expect(shopOf(t.k)?.trade, `${t.k}`).toBe(tradeCode(t.trade));
         continue;
       }
       if (t.faces) {
@@ -76,11 +78,11 @@ describe("the record's trades (src/render/fabric/trades67.ts)", () => {
 
   it('makes no two neighbours alike, of all the fronts drawn, and keeps white tiles for meat and fish', () => {
     type F = { num: number; trade: number; look: number; edges: readonly (readonly [readonly [number, number], readonly [number, number]])[] };
-    const all: F[] = [...B.shops.filter((s) => !fronts.some((f) => f.num === s.num)), ...fronts];
+    const all: F[] = [...B.shops.filter((s) => !fronts.some((f) => f.num === s.num && !tradeOf(f.k, f.house)?.on)), ...fronts];
     const alike: string[] = [];
     all.forEach((a, i) => {
       const t = TRADE_LIST[a.trade - 1];
-      if (t && a.look < 32) expect((a.look & 3) === 3, `${a.num} ${t.word}`).toBe('tiles' in t && !!t.tiles);
+      if (t && !(a.look & LOOK.noName)) expect((a.look & 3) === 3, `${a.num} ${t.word}`).toBe('tiles' in t && !!t.tiles);
       for (const b of all.slice(i + 1)) {
         if (!a.edges.some(([p, q]) => b.edges.some(([r, s]) => near(p, r, s) < 2.5 || near(q, r, s) < 2.5 || near(r, p, q) < 2.5 || near(s, p, q) < 2.5))) continue;
         if (a.trade === b.trade) alike.push(`${a.num} and ${b.num} are both ${TRADES[a.trade - 1]}`);
@@ -88,6 +90,48 @@ describe("the record's trades (src/render/fabric/trades67.ts)", () => {
       }
     });
     expect(alike).toEqual([]);
+  });
+
+  it('says which chance trades were moved for a named one, and moves none that had no cause (trades2)', () => {
+    const moved = TRADES_1967.filter((t) => t.movedFor !== undefined);
+    expect(moved.map((t) => t.k).sort()).toEqual([2726, 2792]);
+    for (const t of moved) {
+      const named = tradeOf(t.movedFor!)!;
+      expect(TRADES[before.find((r) => r[0] === t.k)![1] - 1], t.where).toBe(named.trade);
+      expect(t.sure).toBe('guessed');
+    }
+  });
+
+  it("carries a named front's riser down to its ground, and nobody else's (trades2)", () => {
+    for (const s of B.shops) expect((s.look & LOOK.toGround) !== 0, `${s.num}`).toBe(!!tradeOf(s.num)?.trade);
+    for (const f of fronts) expect(f.look & LOOK.toGround, `${f.num}`).toBe(LOOK.toGround);
+    expect(fronts.filter((f) => f.look & LOOK.large).map((f) => [f.k, TRADES[f.trade - 1]])).toEqual([[3515, 'TOBACCONIST']]);
+  });
+
+  it("hangs the Butterwalk's word on its fascia at the back of the walk, clear of the shop's ends (trades2)", async () => {
+    const { walkBoards } = await import('../../src/render/fabric/tradeFronts');
+    const { BUTTERWALK } = await import('../../src/render/landmarks67/butterwalk');
+    const { landmarkFor } = await import('../../src/render/landmarks');
+    const { Front, ccw } = await import('../../src/render/landmarks67/front');
+    const { realTownData } = await import('./realData');
+    const id = (r: [number, number][]) => landmarkFor(r)?.id ?? '';
+    const rings = realTownData().features.buildings.map((b) => b.r as [number, number][]).filter((r) => /^butterwalk-\d$/.test(id(r))).sort((a, b) => id(a).localeCompare(id(b)));
+    expect(rings.length).toBe(4);
+    const at = walkBoards(rings.map((r) => ccw(r)));
+    at.updateMatrixWorld(true);
+    const P = (at.levels[0]!.object as THREE.Mesh).geometry.getAttribute('position');
+    expect(P.count).toBe(6 * WALK_TRADES.length);
+    const F = new Front(BUTTERWALK.a, BUTTERWALK.b);
+    const corner = new THREE.Vector3();
+    for (let i = 0; i < P.count; i++) {
+      corner.fromBufferAttribute(P, i).applyMatrix4(at.levels[0]!.object.matrixWorld);
+      const [u, v] = F.uv(corner.x, -corner.z);
+      expect(u).toBeGreaterThan(0.4);
+      expect(u).toBeLessThan(6.6);
+      // The face of the shop's fascia (butterwalk.ts walkShop) is 0.228 m before the back wall's line.
+      expect(v + BUTTERWALK.walk - 0.1).toBeGreaterThan(0.228);
+      expect(v + BUTTERWALK.walk - 0.1).toBeLessThan(0.25);
+    }
   });
 
   it('is drawing only: the sheets stand on their walls, and the rest is in meshes the bake leaves out', async () => {

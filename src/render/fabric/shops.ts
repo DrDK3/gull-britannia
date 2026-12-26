@@ -43,8 +43,7 @@ export const TRADE_LIST = [
   { word: 'JEWELLER', w: 1 },
   { word: 'RADIO AND TELEVISION', w: 1 },
   { word: 'BANK', w: 1, veiled: true },
-  // Gull Britannia: (trades, O-104) the record's own trades, given by a line of ./trades67.ts and never dealt. The sheet of
-  // words holds 32 and is full with these.
+  // Gull Britannia: (trades, O-104) the record's own trades, given by a line of ./trades67.ts and never dealt.
   { word: 'LAUNDERETTE', w: 0 },
   { word: 'NEWSPAPER OFFICE', w: 0 },
   { word: 'CHINA SHOP', w: 0 },
@@ -52,6 +51,15 @@ export const TRADE_LIST = [
   { word: 'MOTOR ENGINEERS', w: 0 },
   { word: 'PRIVATE HOTEL', w: 0, veiled: true },
   { word: 'TRAVEL AGENT', w: 0 },
+  // Gull Britannia: (trades2, O-104) and the rest of the directory's. The sheet of words holds 48 (three columns of sixteen).
+  { word: 'ESTATE AGENT', w: 0 },
+  { word: 'RESTAURANT', w: 0, veiled: true },
+  { word: 'DRY CLEANERS', w: 0 },
+  { word: 'ELECTRICITY SHOWROOM', w: 0 },
+  { word: 'AUCTION ROOMS', w: 0 },
+  { word: "CHILDREN'S WEAR", w: 0 },
+  { word: 'CARPETS', w: 0 },
+  { word: "LADIES' WEAR", w: 0 },
 ] as const satisfies readonly { word: string; w: number; tiles?: boolean; veiled?: boolean }[];
 
 export const TRADES: readonly string[] = TRADE_LIST.map((t) => t.word);
@@ -62,7 +70,7 @@ export const TRADES: readonly string[] = TRADE_LIST.map((t) => t.word);
  */
 export const NOT_BY_CHANCE: ReadonlySet<number> = new Set(TRADE_LIST.flatMap((t, i) => (t.w === 0 || t.word === 'POST OFFICE' ? [i + 1] : [])));
 
-/** The look's bits: riser (2 bits), panes (2 bits), a rolled blind, and no lettering (a front drawn as a landmark). */
+/** The look's bits: riser (2 bits), panes (2 bits), a rolled blind, no lettering (a front drawn as a landmark), and two that only a line of ./trades67.ts gives. */
 export const LOOK = {
   /** Riser: 0 painted render, 1 panelled, 2 coloured tiles, 3 white tiles (meat and fish always). */
   riser: 1,
@@ -70,6 +78,10 @@ export const LOOK = {
   panes: 4,
   blind: 16,
   noName: 32,
+  /** (trades2) The riser and pilasters go on down to the ground where the street falls away under the front. */
+  toGround: 64,
+  /** (trades2) The name half as large again, where the board holds it. */
+  large: 128,
 } as const;
 
 /** aFace.w for a shop: its trade (1-based, 0 none) and look. */
