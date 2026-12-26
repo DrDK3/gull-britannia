@@ -32,7 +32,7 @@ and the test says so.
 
 | Kind | Why | Held by |
 | --- | --- | --- |
-| Shops' names over the windows (32 trades) | Drawn in the wall's shader from one sheet of words | Each word is fitted to its cell as painted (`tradeAtlas`), the cell keeps its shape on the wall, and the shader scales it to its shopfront: pictures |
+| Shops' names over the windows (40 trades) | Drawn in the wall's shader from one sheet of words | Each word is fitted to its cell as painted (`tradeAtlas`), the cell keeps its shape on the wall, and the shader scales it to its shopfront: pictures |
 | The tank's 217, the jets' and helicopters' two figures, bow numbers of the moored boats | Painted into the skin itself, triangle by triangle | They cannot stand off what they are part of; pictures |
 | Number plates | Blocks, not letters | `src/render/period/vehicles.ts` seats every plate on its vehicle by measurement |
 | Goods behind the shops' glass, prices | A painted sheet in the shader | Fitted as painted (`goods.ts`): pictures |
@@ -49,7 +49,7 @@ The fingerposts, telephone kiosks' TELEPHONE and the parade's corner cloths are 
 | Inns, stations, Custom Houses, ferries' toll boards, the Hall, the market, the castle, the museum | `src/render/landmarks67/*.ts` (`SignSpec`) | `landmarks67/signs.ts` |
 | The two yacht clubs, the Royal Castle, the Royal Dart Hotel | `src/render/signs.ts`, `rdyc.ts`, `royalCastle.ts`, `landmarks67/kingswear.ts` | The same files |
 | Shops | `src/render/fabric/shops.ts`; which house has which by the record: `trades67.ts` | `src/render/fabric/facade.ts` |
-| Two boards over shops (STEAMER TICKETS, ICES) and the carved STAMP OFFICE | `src/render/fabric/tradeFronts.ts` | `landmarks67/signs.ts` |
+| Two boards over shops (STEAMER TICKETS, ICES), the carved STAMP OFFICE, and CHEMIST on the Butterwalk's west shop | `src/render/fabric/tradeFronts.ts` | `landmarks67/signs.ts` |
 | Names on hulls | `src/render/afloat/ferries1967.ts` (`nameOnHull`), `riverboats1967.ts`, `gilbert1967.ts`, `lowerFerry1967.ts` (strokes, no canvas), `paddlers1967.ts`, `coasters1967.ts` | A strip on the shell |
 | Naval numbers, the gangway board | `src/render/afloat/patrol1967.ts`, `cruiser1967.ts`, `fleet1967.ts` | The same; the cruiser's by `onShell`, in four courses up the flare, on the plating's own triangles |
 | File 3's twelve boats, the reviewing stand | `src/gull/view/props.ts`, `missionView.ts` | `hullText` (rays at the planking) |
