@@ -71,15 +71,16 @@ describe('the wildlife as drawn (O-113)', () => {
     expect(new Set(BREEDS.map((b) => b.kind)).size).toBe(4);
     for (const low of [false, true]) for (let k = 0; k < 8; k++) expect(streetDog(k, low).length).toBeGreaterThan(8);
     for (let k = 0; k < 4; k++) {
-      const p = { id: 'dog' as const, e: k * 0.14, n: 0, y: 3, yaw: 0.8, scale: 1.02, group: 1 };
-      const geo = crowdPropsGeometry([p], false)!;
+      // The dogs are dealt in turn: the last of k + 1 is the k-th kind.
+      const all = Array.from({ length: k + 1 }, (_, i) => ({ id: 'dog' as const, e: i * 20, n: 0, y: 3, yaw: 0.8, scale: 1.02, group: 1 }));
+      const geo = crowdPropsGeometry(all, false)!;
       const at = geo.getAttribute('position').array.slice() as Float32Array;
-      const tails = new DogTails(geo, [p], DOG_AT);
+      const tails = new DogTails(geo, all.slice(k), DOG_AT);
       expect(tails.count).toBe(1);
       let most = 0;
       let moved = 0;
       for (let t = 0; t < 6; t += 0.05) {
-        tails.wag(t, 0, 0);
+        tails.wag(t, k * 20, 0);
         const now = geo.getAttribute('position').array as Float32Array;
         moved = 0;
         for (let i = 0; i < now.length; i += 3) {

@@ -155,8 +155,10 @@ export function crowdPropsGeometry(props: readonly CrowdProp[], low: boolean, he
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
+  // (fauna) The dogs in turn, so that the few there are are not all of a kind.
+  let dogs = 0;
   props.forEach((p, i) => {
-    const k = Math.abs(Math.floor(p.e * 7.3 + p.n * 3.1)) + i;
+    const k = p.id === 'dog' ? dogs++ : Math.abs(Math.floor(p.e * 7.3 + p.n * 3.1)) + i;
     const g = mergeParts(parts(p.id, k, low, held(p)), true, true);
     q.setFromAxisAngle(up, -p.yaw);
     // Things on the ground are drawn at their own size; things held, at the holder's.
