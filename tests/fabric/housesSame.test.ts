@@ -51,9 +51,10 @@ describe('the houses stand as they were baked', () => {
     // stacks' alone, 1,391,592 to 1,181,574 at full detail (some 2,200 more stacks; a shaft's
     // hidden top is no longer drawn, and a stack 250 m or more outside the play area has no pots); a bake.
     // (plots12, D389) loose pavements gone: the feet of a few walls beside Lower Street follow the ground by under 0.1 mm.
+    // (plots12) and six flat blocks of the old town gone or drawn as ranges, twenty-four stacks on them; a bake.
     expect(got).toEqual({
-      buildings: { vertices: 318300, sha: '737ba0a59433a24b' },
-      stacks: { vertices: 1181574, sha: 'e4ba67258dc4bf54' },
+      buildings: { vertices: 318636, sha: 'f758f45817de8008' },
+      stacks: { vertices: 1187034, sha: '24e3bb6e76998120' },
       details: { vertices: 333228, sha: '2a2984ace6fd6c6f' },
     });
   });

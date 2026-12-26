@@ -129,7 +129,8 @@ describe('what the table must not move', () => {
     // (blocks, D371) And 5,963 until four blocks were drawn as twelve ranges, each under its building's number.
     // (roofs12) And 5,971 until the thirteen of Townstal's 1970s were taken out (LATER_AT); every other entry keeps its number, its house
     // and its part, and only its place in the list (`idx`) closes up behind them.
+    // (plots12) And 5,958 until one block on Victoria Road was taken out and five were drawn as fourteen ranges, under their numbers.
     const list = town.houses.map((h) => [h.num, h.idx, h.house, h.part]);
-    expect({ houses: list.length, sha: createHash('sha256').update(JSON.stringify(list)).digest('hex').slice(0, 16) }).toEqual({ houses: 5958, sha: '2e572d3c4caee400' });
+    expect({ houses: list.length, sha: createHash('sha256').update(JSON.stringify(list)).digest('hex').slice(0, 16) }).toEqual({ houses: 5966, sha: 'fda0248cd8225b79' });
   });
 });

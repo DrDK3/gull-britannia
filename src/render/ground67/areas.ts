@@ -359,6 +359,28 @@ export const GROUND_AREAS: readonly GroundArea[] = [
     was: "Philip & Son's old yard, a yacht marina since 1965: a hard of gravel and grit for laid-up boats (E)",
     confidence: 'low',
   },
+  // (plots12, H-6) Three yards where today's data has a building and the sheet of about 1960 a blank (docs/1967/plots12.md).
+  {
+    id: 'victoria-road-yard',
+    ring: [[-587.5, 374.5], [-581.6, 358.8], [-576.4, 360.8], [-577.9, 364.9], [-560.8, 371.3], [-564.6, 381.3]],
+    surface: 'tar',
+    was: 'open ground midway along Victoria Road on both sheets: a yard, tarred by 1967 (a guess)',
+    confidence: 'low',
+  },
+  {
+    id: 'albert-place-yard',
+    ring: [[-625.1, 354.2], [-611, 359.8], [-608.2, 353], [-603.9, 354.8], [-610.5, 371], [-615, 369.2], [-613.9, 363.3], [-627, 358.4]],
+    surface: 'tar',
+    was: 'the yard between the two buildings at the corner of Victoria Road and Albert Place (tar a guess)',
+    confidence: 'low',
+  },
+  {
+    id: 'school-lane-yard',
+    ring: [[-398.9, 184.9], [-403.3, 200.6], [-416, 197.1], [-411.6, 181.3]],
+    surface: 'tar',
+    was: 'the yard of the old school under School Lane (tar a guess)',
+    confidence: 'low',
+  },
   slip('lower-ferry-dartmouth-slip', LOWER_DM, LOWER_KW, 16, 14, 8),
   slip('lower-ferry-kingswear-slip', LOWER_KW, LOWER_DM, 16, 14, 8),
   slip('higher-ferry-dartmouth-slip', HIGHER_DM, HIGHER_KW, 18, 16, 9),

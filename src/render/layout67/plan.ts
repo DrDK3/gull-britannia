@@ -1054,6 +1054,58 @@ export const TOWN_BLOCKS: readonly { at: Pt; k: number; what: string; parts: rea
       { a: [-594.65, 379.69], b: [-601.4, 398.74], w: 8.2, eaves: 6.6, roof: 'g', pitch: 35 },
     ],
   },
+  // Gull Britannia (plots12, H-6): the last five flat boxes of the old town that something else, or a part, stood for
+  // (R-44, R-45), from the same two sheets read for positions only (docs/1967/plots12.md). Where a building stood is E from
+  // the sheets; every storey, eaves and pitch is A. What the sheets leave blank of an outline is a yard, or grass.
+  {
+    at: [-405, 740.7],
+    k: 2892,
+    what: 'by Coronation Park: a row of four cottages at the west end, which the sheet of about 1904 letters "Cottages" and that of about 1960 still hatches; the rest of the outline (a block of flats of today) is open ground on both',
+    parts: [
+      { a: [-394.46, 739.76], b: [-399.83, 740.36], w: 8.2, base: 0.3, eaves: 5.4, roof: 'g', pitch: 35, floors: 2 },
+      { a: [-399.83, 740.36], b: [-405.19, 740.96], w: 8.2, base: 0.3, eaves: 5.4, roof: 'g', pitch: 35, floors: 2 },
+      { a: [-405.19, 740.96], b: [-410.56, 741.56], w: 8.2, base: 0.3, eaves: 5.4, roof: 'g', pitch: 35, floors: 2 },
+      { a: [-410.56, 741.56], b: [-415.93, 742.16], w: 8.2, base: 0.3, eaves: 5.4, roof: 'g', pitch: 35, floors: 2 },
+    ],
+  },
+  {
+    at: [-392.2, 684.5],
+    k: 2888,
+    what: 'on Ridge Hill: a long row on both sheets, on nearly the same outline: three houses of two storeys, each a step up the hill, and the wing behind the highest',
+    parts: [
+      { a: [-374.01, 693.13], b: [-386.3, 687.78], w: 6.2, base: 0.3, eaves: 5.6, roof: 'g', pitch: 35, floors: 2 },
+      { a: [-386.04, 687.18], b: [-398.42, 681.79], w: 7.5, base: 2.5, eaves: 5.4, roof: 'g', pitch: 35, floors: 2 },
+      { a: [-398.48, 681.93], b: [-410.76, 676.58], w: 7.2, base: 4.6, eaves: 5.3, roof: 'g', pitch: 35, floors: 2 },
+      { a: [-406.8, 674.37], b: [-403.17, 666.03], w: 5.5, base: 4.9, eaves: 4.6, roof: 'g', pitch: 38, floors: 2 },
+    ],
+  },
+  {
+    at: [-403, 176],
+    k: 2907,
+    what: 'under School Lane: the building on the south half of the outline (a school on the sheet of about 1904): a double pile, its back range higher up the bank; the northern half is its yard on both sheets',
+    parts: [
+      { a: [-398.31, 167.87], b: [-402.68, 183.78], w: 8.1, base: 0.9, eaves: 6.7, roof: 'g', pitch: 35, floors: 2 },
+      { a: [-404.72, 166.11], b: [-409.1, 182.02], w: 5.2, base: 3.4, eaves: 5.1, roof: 'g', pitch: 39, floors: 2 },
+    ],
+  },
+  {
+    at: [-621, 322],
+    k: 2418,
+    what: "between Victoria Road and Lake Street, against the Guildhall's end: the end of the long block the sheet of about 1960 hatches. A house of three storeys to Victoria Road with the terrace's eaves over the way, and a lower range behind it on Lake Street",
+    parts: [
+      { a: [-612.72, 328.25], b: [-631.69, 321.6], w: 8.1, eaves: 7.8, roof: 'g', pitch: 35, floors: 3 },
+      { a: [-610.27, 321.27], b: [-629.24, 314.61], w: 6.7, base: 1.3, eaves: 5.6, roof: 'g', pitch: 35, floors: 2 },
+    ],
+  },
+  {
+    at: [-616, 352],
+    k: 2436,
+    what: 'at the corner of Victoria Road and Albert Place: two smaller buildings on both sheets, one on the road and one behind it along Albert Place, with a yard between',
+    parts: [
+      { a: [-623.21, 349.34], b: [-609.37, 354.87], w: 9.5, eaves: 6.2, roof: 'g', pitch: 33, floors: 2 },
+      { a: [-627.8, 361.08], b: [-614.98, 366.2], w: 6.1, eaves: 4.9, roof: 'g', pitch: 35, floors: 2 },
+    ],
+  },
 ];
 
 /**
@@ -1178,7 +1230,7 @@ export const KINGSWEAR_OLD_HOUSES: readonly { at: Pt; k: number; what: string; p
  * Gull Britannia: (blocks) those of them nobody listed, whose ranges are all under plain slate: by its number 2478 drew two
  * roofs of bright tile and 2646 four slurried white, which the rule means for one house among many. Drawing only.
  */
-export const SLATED_BLOCKS: ReadonlySet<number> = new Set([3077, 2646, 2644, 2478]);
+export const SLATED_BLOCKS: ReadonlySet<number> = new Set([3077, 2646, 2644, 2478, /* (plots12) */ 2892, 2888, 2907, 2418, 2436]);
 
 /**
  * The parts a flat-topped Kingswear house is drawn as (KINGSWEAR_HOUSES), and a listed block of Dartmouth's
