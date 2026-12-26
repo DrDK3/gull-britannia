@@ -513,10 +513,15 @@ describe('cost', () => {
     const b = poseOf(listOf('moorings').things.find((t) => t.flood)!);
     const out: string[] = [];
     for (const [name, at] of [['car park', v3(-279, 226, 4.6)], ['moorings', v3(b.e, b.n, 3.2)]] as const) {
-      // Warm up, then the best of three each way.
+      // Warm up, then the best of five each way, turn about: on 26 December 2026 a publish was lost to 247 ms against
+      // a limit of 241 on a CI machine that slowed between the three before and the three after.
       time(at, true);
-      const before = Math.min(time(at, false), time(at, false), time(at, false));
-      const after = Math.min(time(at, true), time(at, true), time(at, true));
+      let before = Infinity;
+      let after = Infinity;
+      for (let k = 0; k < 5; k++) {
+        before = Math.min(before, time(at, false));
+        after = Math.min(after, time(at, true));
+      }
       out.push(`${name}: ${before.toFixed(0)} ms before, ${after.toFixed(0)} ms after`);
       expect(after).toBeLessThan(before * 1.5 + 30);
     }
