@@ -1242,7 +1242,8 @@ export class Mission9 extends Mission {
     add('post', home && this.tally.incidents === 0 && this.from === 'bay');
     add('pilot', home && this.tally.shoals === 0 && this.from === 'bay');
     add('tea', home && this.times.adrift >= 0);
-    add('time', home && this.times.place - this.times.burst < 230);
+    add('time', home && this.times.place - this.times.burst < 270);
+    add('lamps', home && this.tally.saved >= 8);
     add('beach', this.tally.shoals > 2);
     add('stick', this.tally.incidents > 1);
     return out;
