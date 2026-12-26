@@ -149,6 +149,7 @@ BST. Tides are estimates from the moon (new 8 June; springs 9 to 11 June; spring
 | 4 | Sun 11 June | 21.10 | Sunset 21.29; high water about 20.30 | Stores go aboard by lamplight after the evening flood |
 | 5 | Tue 13 June | 06.40 | Low eastern sun; mist | The Higher Ferry's first crossing |
 | 6 | Fri 16 June | 22.05 | Civil dusk; a half moon | The last ferry, 22.45, for the last train (both invented) |
+| 9 | Sun 25 June | 21.25 | Sunset about 21.30; springs, high water about 21.40 | In on the last of the flood, out on the ebb: the lighter is towed at first light |
 
 **Backlog D1, settled: move File 2 to 18.30**, keeping 10.55 as the hour the parade was *called*. The tide floats the *Dorothy May*, and the garrison has stood for seven and a half hours, the funniest fact in the file. Code: `M2_CONDITIONS.startTime` `1967-06-07T17:30:00Z`, `hwTime` about `18:20Z` (estimate).
 
@@ -164,6 +165,7 @@ Decided with the owner, 1 December 2026. The wind is part of each level's charac
 | 4 | 16 to 18 knots, westerly, at dusk | Marked; lift on the College hill and a lee under it | The level that teaches kiting: hang over the quay and watch the hatch |
 | 5 | 6 to 8 knots in mist, swinging through the morning | Light, but the direction shifts | Mid-river on the ferry; a shift of wind is a beat |
 | 6 | 22 knots rising to a gale of 34 as the file goes on | Strong | Everything learnt, in weather: hard work upwind to the river mouth, fast downwind, drops that carry |
+| 9 | 6 knots, south-west | Slight | A calm sea, so that a periscope's feather shows |
 
 Builders: a level sets its wind with `world.setWind` (`src/gull/game/flight/wind.ts`). A wind that shifts or rises during a level (Files 5 and 6) needs that call to change the wind smoothly without restarting the gusts; add that when File 5 is built.
 
