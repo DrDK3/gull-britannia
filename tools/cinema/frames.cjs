@@ -76,9 +76,6 @@ const v = o.js ? new Function(o.js)() : '';
     const frame = () => page.evaluate(() => window.__budget.frame().then((r) => ({ passes: r.passes, programs: r.info?.programs, ms: r.cpu })));
     await frame();
     await page.evaluate((fov) => { const wd = g.dart?.woodland; if (wd) for (let i = 0; i < 8; i++) wd.update(g.view.camera, 1e9); if (fov) { g.view.camera.fov = fov; g.view.camera.updateProjectionMatrix(); } }, s.fov);
-    // The haze is read from the sky a frame or two after the sky is set: let it come.
-    await frame();
-    await page.waitForTimeout(300);
     const a = Date.now();
     const r = await frame();
     await page.evaluate(() => { const gl = g.view.renderer.getContext(); gl.finish(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); });
