@@ -82,6 +82,35 @@ describe('the wildlife about', () => {
     for (const f of ['wildlife', 'wildlifeHabits', 'wildlifePlan']) expect(readFileSync(join(__dirname, `../../src/gull/game/${f}.ts`), 'utf8')).not.toMatch(/preset|detail/i);
   });
 
+  it('turns the rare finds out afresh each sitting, every one of them in the end, and moves nothing else', () => {
+    const w = realTown();
+    const m = createMission('free', w, 41);
+    const rest = () => m.wildlife.wild.filter((c) => !RARE.some((r) => r.species === c.species)).map((c) => `${c.id} ${c.pos.e} ${c.pos.n}`);
+    const before = rest();
+    const met = new Set<string>();
+    const counts = new Set<number>();
+    for (let s = 0; s < 40; s++) {
+      m.wildlife.turnOut(s * 7919);
+      const here = m.wildlife.creatures.filter((c) => RARE.some((r) => r.species === c.species));
+      counts.add(here.length);
+      for (const c of here) met.add(c.species);
+      if (s < 3) fly(m, 1);
+    }
+    m.wildlife.turnOut(1);
+    expect(m.wildlife.wild.map((c) => c.id)).toHaveLength(new Set(m.wildlife.wild.map((c) => c.id)).size);
+    expect(before.length).toBe(rest().length);
+    expect(counts.size).toBeGreaterThan(3);
+    // The bat is for the files after sunset.
+    expect(RARE.map((r) => r.species).filter((x) => !met.has(x))).toEqual(['greater-horseshoe-bat']);
+    const dusk = createMission('m6', realTown(), 41);
+    let bats = 0;
+    for (let s = 0; s < 10; s++) {
+      dusk.wildlife.turnOut(s);
+      bats += dusk.wildlife.wild.filter((c) => c.species === 'greater-horseshoe-bat').length;
+    }
+    expect(bats).toBeGreaterThan(0);
+  });
+
   it('stands on its footing, out of every solid, off the roads, the tank’s round and every file’s things', () => {
     const swept = addTankPatrol(realTown()).sweep();
     for (const [k, file] of FILES.entries()) {
@@ -91,7 +120,13 @@ describe('the wildlife about', () => {
       expect(wl.wild.length, file).toBeGreaterThan(file === 'm6' ? 25 : 80);
       const keep = [...m.perches, ...m.props, ...m.guards, ...m.items].map((p) => p.pos);
       const off = file === 'free' ? KEEP_OFF_FREE_M : KEEP_OFF_M;
-      for (const c of wl.wild) {
+      // And whatever a sitting may turn out, at every haunt it has.
+      const every = new Map(wl.wild.map((c) => [c.id, c]));
+      for (let i = 0; i < 16; i++) {
+        wl.turnOut(i * 104729 + k);
+        for (const c of wl.wild) if (!every.has(c.id)) every.set(c.id, c);
+      }
+      for (const c of every.values()) {
         const t = `${file} ${c.id} ${c.state}`;
         if (FLYERS.has(c.state) || c.trait.habit === 'wheel') {
           for (const s of Object.values(HELI_STATIONS)) expect(Math.hypot(c.pos.e - s.e, c.pos.n - s.n), t).toBeGreaterThan(30);

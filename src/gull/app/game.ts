@@ -1000,6 +1000,7 @@ export class GullGame {
     // (movers) The moored boats lie to the stream as it runs (src/gull/game/moorings.ts): layMovers settles them.
     const m = createMission(id, world, undefined, w, sitting);
     this.layMovers(id, m); // (movers)
+    m.wildlife.turnOut(Jets.seedFor(id, this.sorties, m.missionSeed, this.sitting)); // handoff: (fauna) the rare finds of this sitting
     // The flight style is part of the gull's state from the start, as the profile is: the same inputs, the same flight.
     m.gull.flight = this.settings.flight;
     // Free flight carries the survey on from where it was left (game/survey.ts).

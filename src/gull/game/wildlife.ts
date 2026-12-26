@@ -86,14 +86,14 @@ export const SPECIES: readonly Species[] = [
   sp('mackerel', 'Mackerel', 'fish', 'uncommon', 0.35, 'Breaking the surface in the Range', 'When the water boils and the gannets come, it is mackerel. It is never good news for the mackerel.'),
   // The rare finds.
   sp('kingfisher', 'Kingfisher', 'bird', 'rare', 0.17, 'Old Mill Creek', 'A blue streak and an argument about whether you saw it. You did. It is entered.'),
-  sp('peregrine', 'Peregrine', 'bird', 'rare', 1.0, 'The castle’s cliff', 'Hardly a pair left in Devon. Do not be the reason it feels better.'),
+  sp('peregrine', 'Peregrine', 'bird', 'rare', 1.0, 'The College’s cupola, or the castle', 'Hardly a pair left in Devon. Do not be the reason it feels better.'),
   sp('grey-seal', 'Grey Seal', 'mammal', 'rare', 2.1, 'The castle rocks and the outer buoy', 'Mistaken for a frogman on three occasions. Has been asked for its papers on two.'),
   sp('porpoise', 'Harbour Porpoise', 'mammal', 'rare', 1.5, 'The Range, off the mouth', 'A small dark back, a puff, and gone. The cruiser has it down as a contact and is still looking.'),
-  sp('otter', 'Otter', 'mammal', 'rare', 1.15, 'Old Mill Creek, at dusk', 'A line of bubbles, a flat head, a tail. Works nights and keeps no records. We should all be so good.'),
-  sp('cirl-bunting', 'Cirl Bunting', 'bird', 'rare', 0.16, 'A hedge above Kingswear', 'South Devon’s own: yellow, green and a black chin. Seldom seen by anyone who has not brought sandwiches.'),
-  sp('barn-owl', 'Barn Owl', 'bird', 'rare', 0.9, 'Rough grass, at dusk', 'White, silent, and has been reported to the garrison as a ghost, a flare and a Colonel.'),
-  sp('fox', 'Fox', 'mammal', 'rare', 1.1, 'Royal Avenue Gardens, at night', 'Attends the bandstand after dark. Does not hold with the music.'),
-  sp('hedgehog', 'Hedgehog', 'mammal', 'rare', 0.24, 'Royal Avenue Gardens, at night', 'Sounds like a Sergeant looking for his glasses. Is smaller, and finds things.'),
+  sp('otter', 'Otter', 'mammal', 'rare', 1.15, 'Old Mill Creek, well up it', 'A line of bubbles, a flat head, a tail. Works nights and keeps no records. We should all be so good.'),
+  sp('cirl-bunting', 'Cirl Bunting', 'bird', 'rare', 0.16, 'A hedge above either town', 'South Devon’s own: yellow, green and a black chin. Seldom seen by anyone who has not brought sandwiches.'),
+  sp('barn-owl', 'Barn Owl', 'bird', 'rare', 0.9, 'Rough grass above either town', 'White, silent, and has been reported to the garrison as a ghost, a flare and a Colonel.'),
+  sp('fox', 'Fox', 'mammal', 'rare', 1.1, 'Rough ground above Sandquay and Kingswear', 'Crosses a field as though it had signed for it. Has never been seen to hurry, or to pay.'),
+  sp('hedgehog', 'Hedgehog', 'mammal', 'rare', 0.24, 'The Gardens, or St Saviour’s churchyard', 'Sounds like a Sergeant looking for his glasses. Is smaller, and finds things.'),
   sp('greater-horseshoe-bat', 'Greater Horseshoe Bat', 'mammal', 'rare', 0.37, 'Over the river, in the dark', 'Navigates by shouting and listening for the answer. The signals section has requested the manual.'),
 ];
 
@@ -205,7 +205,7 @@ export class Wildlife {
     const { world: w, file, seed } = input;
     this.keepCats = file === 'free' ? [] : (input.keepOff ?? []);
     this.policy = WILDLIFE_POLICY[file];
-    if (this.policy && TOWN_MARKS.every(([e, n, h]) => Math.abs(w.footAt(e, n) - h) < 1.5)) this.settle(w, this.policy, seed);
+    if (this.policy && TOWN_MARKS.every(([e, n, h]) => Math.abs(w.footAt(e, n) - h) < 1.5)) this.settle(w, seed);
     if (input.flock) this.meetFlock(input.flock);
     this.list = [...this.gulls.values(), ...this.wild];
   }
@@ -215,36 +215,59 @@ export class Wildlife {
     return this.list;
   }
 
-  private settle(w: World, policy: Policy, seed: number): void {
-    const free = this.input.file === 'free';
-    const off = this.input.keepOff ?? [];
-    const keep = free ? KEEP_OFF_FREE_M : KEEP_OFF_M;
-    const lay = (h: Haunt) => {
-      if (!keeps(h.hours, policy.light) || (h.free && !free)) return;
-      const spec = speciesOf(h.species)!;
-      const trait = TRAITS[h.species]!;
-      const rng = new Rng(placeSeed(h.species, h.e, h.n, 977));
-      const cat = trait.habit === 'cat';
-      const clear = (p: V3) => h.on === 'air' || !off.some((q) => Math.hypot(q.e - p.e, q.n - p.n) < (cat && !free ? CAT_CLEAR_M : keep) && Math.abs(q.h - p.h) < 12);
-      // As many spots as it has creatures and half as many again, so that one put up has somewhere to go.
-      const want = trait.habit === 'wheel' ? h.count : trait.habit === 'perch' || trait.habit === 'bolt' ? h.count + Math.max(3, Math.ceil(h.count / 2)) : h.count;
-      const spots: V3[] = [];
-      const apart = Math.max(0.35, Math.min(3, spec.size * 1.3));
-      for (let i = 0; i < want; i++) {
-        const p = findSpot(w, h, rng, spots, apart, clear);
-        if (p) spots.push(p);
-      }
-      if (!spots.length) return;
-      const used = new Set<number>();
-      for (let i = 0; i < Math.min(h.count, spots.length); i++) this.wild.push(new Wild(`${h.species}:${Math.round(h.e)},${Math.round(h.n)}:${i}`, h, spots, i, spec.size, used, seed));
-    };
-    for (const h of HAUNTS) lay(h);
+  /**
+   * The rare finds turned out afresh for this sitting (the controller, before the file is drawn), as the jets' passes
+   * are: which are about today, and at which of their haunts. Everything else alive stays as the file's seed has it.
+   */
+  turnOut(seed: number): void {
+    if (!this.wild.length) return;
+    for (let i = this.wild.length - 1; i >= 0; i--) if (this.rare.has(this.wild[i]!)) this.wild.splice(i, 1);
+    this.rare.clear();
+    this.layRare(seed);
+    this.list = [...this.gulls.values(), ...this.wild];
+  }
+  private readonly rare = new Set<Wild>();
+
+  private layRare(seed: number): void {
+    const { light } = this.policy!;
     for (const r of RARE) {
       const rng = new Rng(placeSeed(r.species, seed, 0, 31));
       const about = rng.next() < r.odds;
-      const at = r.at.filter((h) => keeps(h.hours, policy.light));
-      if (about && at.length) lay(at[Math.floor(rng.next() * at.length)]!);
+      const at = r.at.filter((h) => keeps(h.hours, light));
+      const n = this.wild.length;
+      if (about && at.length) this.lay(at[Math.floor(rng.next() * at.length)]!, seed);
+      for (const x of this.wild.slice(n)) this.rare.add(x);
     }
+  }
+
+  /** One haunt's creatures, each at a spot of its own. */
+  private lay(h: Haunt, seed: number): void {
+    const w = this.input.world;
+    const free = this.input.file === 'free';
+    const off = this.input.keepOff ?? [];
+    const keep = free ? KEEP_OFF_FREE_M : KEEP_OFF_M;
+    if (!keeps(h.hours, this.policy!.light) || (h.free && !free)) return;
+    const spec = speciesOf(h.species)!;
+    const trait = TRAITS[h.species]!;
+    const rng = new Rng(placeSeed(h.species, h.e, h.n, 977));
+    const cat = trait.habit === 'cat';
+    const clear = (p: V3) => h.on === 'air' || !off.some((q) => Math.hypot(q.e - p.e, q.n - p.n) < (cat && !free ? CAT_CLEAR_M : keep) && Math.abs(q.h - p.h) < 12);
+    // As many spots as it has creatures and half as many again, so that one put up has somewhere to go.
+    const want = trait.habit === 'wheel' ? h.count : trait.habit === 'perch' || trait.habit === 'bolt' ? h.count + Math.max(3, Math.ceil(h.count / 2)) : h.count;
+    const spots: V3[] = [];
+    const apart = Math.max(0.35, Math.min(3, spec.size * 1.3));
+    for (let i = 0; i < want; i++) {
+      const p = findSpot(w, h, rng, spots, apart, clear);
+      if (p) spots.push(p);
+    }
+    if (!spots.length) return;
+    const used = new Set<number>();
+    for (let i = 0; i < Math.min(h.count, spots.length); i++) this.wild.push(new Wild(`${h.species}:${Math.round(h.e)},${Math.round(h.n)}:${i}`, h, spots, i, spec.size, used, seed));
+  }
+
+  private settle(w: World, seed: number): void {
+    for (const h of HAUNTS) this.lay(h, seed);
+    this.layRare(seed);
     for (const a of HERDS) this.beasts.add(new Wild(`${a.species}:${a.e},${a.n}`, { species: a.species, e: a.e, n: a.n, r: 6, count: 1, on: 'ground', hours: 'any' }, [v3(a.e, a.n, w.footAt(a.e, a.n))], 0, speciesOf(a.species)!.size, new Set(), seed), a.yaw);
     for (const x of this.wild) if (x.trait.habit === 'graze') this.beasts.add(x);
     for (const b of this.beasts.wild) if (!this.wild.includes(b)) this.wild.push(b);
