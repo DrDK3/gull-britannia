@@ -7,7 +7,7 @@ import { WIN } from '../landmarks';
 import { baysFor } from './bays';
 import { facesBearing } from './listed';
 import { WALK_TRADES, pieceCode, type Trade67 } from './trades67';
-import { BUTTERWALK } from '../landmarks67/butterwalk';
+import { BUTTERWALK, walkShopPaint } from '../landmarks67/butterwalk';
 
 /**
  * Gull Britannia: (trades, O-104) what the record's shops (./trades67.ts) have that the wall's own shader cannot give them
@@ -57,6 +57,9 @@ function boardOf(seed: number): number {
   return new THREE.Color(...(c.map((x) => Math.min(1, x / 0.72)) as [number, number, number])).getHex(THREE.SRGBColorSpace);
 }
 
+/** A colour as the signs' sheet wants it. */
+const css = (hex: number): string => `#${hex.toString(16).padStart(6, '0')}`;
+
 /**
  * (trades2) The words the record gives the Butterwalk's shops, on the fascias of their own fronts at the back of the walk
  * (src/render/landmarks67/butterwalk.ts walkShop, 70 m), hung beside them and seen from as near: words only, no front.
@@ -69,7 +72,7 @@ export function walkBoards(rings: readonly (readonly [number, number])[][]): THR
   const signs: Placed[] = WALK_TRADES.map((t) => {
     const mid = (edge(t.plot) + edge(t.plot + 1)) / 2;
     // The fascia's cream field is 0.24 m high from 2.35 m over the walk, its face 0.228 m off the back wall's sheet.
-    return { spec: { lines: [{ text: t.trade, size: 1, font: 'serif' }], fg: '#27402f', bg: '#d9cfae', w: Math.min(2.2, edge(t.plot + 1) - edge(t.plot) - 0.8), h: 0.24 }, m: F.m(mid, BUTTERWALK.base + 0.05 + 2.3 + 0.12, -BUTTERWALK.walk + 0.1 + 0.232) };
+    return { spec: { lines: [{ text: t.trade, size: 1, font: 'serif' }], fg: css(walkShopPaint(t.plot).paint), bg: css(walkShopPaint(t.plot).trim), w: Math.min(2.2, edge(t.plot + 1) - edge(t.plot) - 0.8), h: 0.24 }, m: F.m(mid, BUTTERWALK.base + 0.05 + 2.3 + 0.12, -BUTTERWALK.walk + 0.1 + 0.232) };
   });
   const mesh = buildSigns(signs);
   mesh.name = 'near-walk-boards';

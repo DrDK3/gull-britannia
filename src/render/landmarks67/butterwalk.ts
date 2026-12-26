@@ -101,13 +101,23 @@ export function buildWalkShops(rings: readonly (readonly [number, number])[][]):
   return at;
 }
 
-/** Gull Britannia: (houses2) the four shops' paint, joinery and what they sell (A: no source names them for June 1967). */
+/**
+ * Gull Britannia: (houses2) the four shops' paint, joinery and what they sell, from the west (No. 12, No. 10, No. 8,
+ * No. 6). The directory has a chemist at No. 12 and a wool shop at No. 8 (docs/1967/trades.md; the lead: the wool was
+ * next door at No. 6 until the record was read); the other two, and every colour, are no source's (A).
+ */
 const WALK_SHOPS: readonly { paint: number; trim: number; goods: 'books' | 'tins' | 'china' | 'wool'; board: number }[] = [
   { paint: 0x27402f, trim: 0xd9cfae, goods: 'tins', board: 0xb9a27a },
   { paint: 0x5a2329, trim: 0xe4dcc4, goods: 'books', board: 0x6f5a40 },
-  { paint: 0x22324a, trim: 0xe9e4d4, goods: 'china', board: 0xd8d2c2 },
-  { paint: 0x4a3a26, trim: 0xcbb98f, goods: 'wool', board: 0xcfc4a8 },
+  { paint: 0x22324a, trim: 0xe9e4d4, goods: 'wool', board: 0xd8d2c2 },
+  { paint: 0x4a3a26, trim: 0xcbb98f, goods: 'china', board: 0xcfc4a8 },
 ];
+
+/** Gull Britannia: (the lead) a shop's joinery paint and the cream of its fascia's field, for the word hung on it (fabric/tradeFronts.ts). */
+export function walkShopPaint(plot: number): { paint: number; trim: number } {
+  const { paint, trim } = WALK_SHOPS[plot % WALK_SHOPS.length]!;
+  return { paint, trim };
+}
 
 /**
  * Gull Britannia: (houses2; C-10) a shop's own front at the back of the walk, over the plain one that is baked: a panelled

@@ -90,8 +90,9 @@ baker by chance beside No. 3's, has the TOBACCONIST that chance gave No. 3. Both
 
 **Left, and why:**
 
-- **No. 8 Duke Street**, a wool shop, is one of the Butterwalk's four. Its window there shows china and the wool is next door at
-  No. 6, in the landmark's own file, so the word would be wrong over it until the two are changed about.
+- **No. 8 Duke Street**, a wool shop, is one of the Butterwalk's four. Its window there showed china and the wool was next door at
+  No. 6, in the landmark's own file. Done since by the lead: the two windows are changed about and No. 8's fascia says WOOL SHOP
+  in its own paint (`WALK_SHOPS`, `walkShopPaint`, `WALK_TRADES`); the directory gives it no year, so it is `inferred`.
 - **No. 1 Smith Street**, the other half of the ironmonger's "1 and 2": with even numbers on the north and odd on the south it is
   over the road from No. 2, under the Shambles, and may as well have been one double front on the north. Left as chance dealt it.
 - **No. 9 Foss Street**: the directory names a tenant in 1967 and no trade that is sure.
@@ -134,4 +135,4 @@ late nineteenth century runs on across it in its neighbour's colour, with a brac
 ## Not built
 
 - Nothing of the first sitting's list. The petrol pump at No. 53 Victoria Road (R-57) was built after it, in `src/render/landmarks67/`.
-- Of the second's: the wool shop at No. 8 Duke Street, above.
+- Of the second's: nothing (the wool shop at No. 8 Duke Street was done after it, above).
