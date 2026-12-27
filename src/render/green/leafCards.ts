@@ -1,0 +1,102 @@
+import * as THREE from 'three';
+import { leafTexture } from '../photo/load';
+import { LEAF_CELLS, LEAF_TEST, LEAVES, LEAF_NAMES, type Leaf } from '../photo/plan';
+
+/**
+ * Gull Britannia (canopy): the photographed sprigs on the leaf cards of the trees, the hedges and the grass. One sheet,
+ * read by the shaders those things already have: no program of its own. It is fetched once the title is up and laid as
+ * a file starts, as the photographed grounds are (../photo/load.ts); until then, on the Smooth preset, and wherever it
+ * does not come, the cards keep the leaves the shader cuts for itself, whole.
+ */
+const blank = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1);
+blank.needsUpdate = true;
+
+export const LEAF_UNIFORMS = {
+  uLeaves: { value: blank as THREE.Texture },
+  /** 1 once the photographed sprigs are laid. */
+  uLeavesOn: { value: 0 },
+};
+
+let waiting: THREE.Texture | null = null;
+let asked: Promise<void> | undefined;
+
+/** Have the sheet fetched (once): not before the title is up, and never on the Smooth preset. */
+export function fetchLeaves(): Promise<void> {
+  return (asked ??= leafTexture().then((t) => {
+    if (!t) return;
+    t.anisotropy = 4;
+    waiting = t;
+  }));
+}
+
+/** Lay what has come: as a file starts, before its first frame. */
+export function layLeaves(): void {
+  if (!waiting) return;
+  LEAF_UNIFORMS.uLeaves.value = waiting;
+  LEAF_UNIFORMS.uLeavesOn.value = 1;
+  waiting = null;
+}
+
+export const leafIndex = (leaf: Leaf): number => LEAF_NAMES.indexOf(leaf);
+
+/** Each sprig's own mean colour (linear, measured on the sheet): divided out, so that a tree keeps the colour its kind and its place give it. */
+export const LEAF_MEAN: Record<Leaf, readonly [number, number, number]> = {
+  sycamore: [0.091, 0.167, 0.022], oak: [0.089, 0.167, 0.028], ash: [0.099, 0.146, 0.034], beech: [0.099, 0.169, 0.036],
+  elm: [0.074, 0.132, 0.024], hawthorn: [0.063, 0.087, 0.02], blackthorn: [0.077, 0.111, 0.026], hazel: [0.083, 0.168, 0.024],
+  bramble: [0.081, 0.102, 0.029], ivy: [0.062, 0.116, 0.032], pine: [0.063, 0.082, 0.026], yew: [0.029, 0.047, 0.011],
+  cypress: [0.045, 0.109, 0.022], palm: [0.103, 0.14, 0.045], grass: [0.05, 0.062, 0.016], bracken: [0.05, 0.085, 0.016],
+};
+
+/**
+ * `leafSpray(p, r, kind, seed, dx, dy, tone, tilt)`: the sprigs on a card, `p` metres from its middle, `r` its half size in metres
+ * and `kind` the sprig's number on the sheet. False between the leaves. `tone` is the leaf's colour over its sheet's mean
+ * (about 1), `tilt` which way the sprig hangs. Three layers of sprigs on staggered grids, each turned its own way about the
+ * card's up; a sprig is there or not, never cut, so the card's edge is leaves. The slopes are given: the grid jumps.
+ */
+export const LEAF_CARD_GLSL = /* glsl */ `
+  uniform sampler2D uLeaves;
+  uniform float uLeavesOn;
+  const vec3 LEAF_MEAN[${LEAF_NAMES.length}] = vec3[](${LEAF_NAMES.map((n) => `vec3(${LEAF_MEAN[n].map((x) => x.toFixed(3)).join(', ')})`).join(', ')});
+  float sHash(vec3 p) {
+    p = fract(p * 0.1031);
+    p += dot(p, p.zyx + 31.32);
+    return fract((p.x + p.y) * p.z);
+  }
+  /** One sprig: \`f\` from its foot's middle, 0 … 1 both ways; the alpha tested. */
+  bool leafAt(vec2 f, float kind, vec2 dx, vec2 dy, out vec3 tone) {
+    if (f.x <= 0.004 || f.y <= 0.004 || f.x >= 0.996 || f.y >= 0.996) return false;
+    float k = floor(kind + 0.5);
+    vec2 cell = vec2(mod(k, ${LEAF_CELLS}.0), ${LEAF_CELLS - 1}.0 - floor(k / ${LEAF_CELLS}.0));
+    vec4 s = textureGrad(uLeaves, (cell + f) / ${LEAF_CELLS}.0, dx / ${LEAF_CELLS}.0, dy / ${LEAF_CELLS}.0);
+    if (s.a < ${LEAF_TEST.toFixed(2)}) return false;
+    tone = s.rgb / LEAF_MEAN[int(k)];
+    return true;
+  }
+  bool leafSpray(vec2 p, float r, float kind, float seed, vec2 dx, vec2 dy, float size, out vec3 tone, out vec2 tilt) {
+    tilt = vec2(0.0);
+    for (int g = 0; g < 3; g++) {
+      float fg = float(g);
+      vec2 q = p / size + vec2(fg * 0.37 + seed, fg * 0.61 + seed * 1.7);
+      vec2 c = floor(q);
+      float h = sHash(vec3(c, seed + fg * 7.0));
+      // A sprig whose middle is past the card's ragged edge is not there at all.
+      vec2 at = (c + 0.5 - vec2(fg * 0.37 + seed, fg * 0.61 + seed * 1.7)) * size;
+      if (length(at) > r * (0.62 + 0.36 * fract(h * 5.7))) continue;
+      vec2 f = fract(q) - 0.5;
+      float an = (h - 0.5) * 2.6 - 0.7 * at.x / r;
+      float cs = cos(an), sn = sin(an);
+      float big = (0.92 + 0.16 * fract(h * 7.1)) * size;
+      mat2 turn = mat2(cs, -sn, sn, cs);
+      if (leafAt(turn * f * size / big + 0.5, kind, turn * dx / big, turn * dy / big, tone)) {
+        // The sprigs behind are in the shade of those before; each takes the sun its own way.
+        tone *= (1.0 - 0.17 * fg) * (0.82 + 0.36 * fract(h * 3.3));
+        tilt = vec2(fract(h * 11.3), fract(h * 17.9)) - 0.5;
+        return true;
+      }
+    }
+    return false;
+  }
+`;
+
+/** Metres across a sprig as drawn on a card: about life size (LEAVES), a little over for the small-leaved kinds, which would only shimmer. */
+export const SPRIG_M = Math.max(LEAVES.sycamore, 0.55);

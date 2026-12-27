@@ -38,9 +38,10 @@ const PRESETS = {
   console.log(`title ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   await page.evaluate(fs.readFileSync(path.join(root, 'review4/helper.js'), 'utf8'));
   await page.evaluate(fs.readFileSync(path.join(root, 'budget/probe.js'), 'utf8'));
-  await page.evaluate(() => {
+  await page.evaluate(async () => {
     window.g = window.__gull.game;
     g.flushBuilds?.();
+    await g.bringPhotos?.(); // handoff: (canopy)
     window.__budget.hold();
     g.view.renderer.domElement.classList.add('held');
   });

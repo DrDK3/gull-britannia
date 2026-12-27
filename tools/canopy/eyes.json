@@ -1,0 +1,118 @@
+[
+ {
+  "name": "c1_edge_into_sun",
+  "file": "free",
+  "camG": [
+   -1290,
+   -752,
+   1.7,
+   -1330,
+   -800,
+   5
+  ],
+  "sun": [
+   14,
+   220
+  ]
+ },
+ {
+  "name": "c2_edge_sunlit",
+  "file": "free",
+  "camG": [
+   -1290,
+   -752,
+   1.7,
+   -1330,
+   -800,
+   5
+  ],
+  "sun": [
+   34,
+   95
+  ]
+ },
+ {
+  "name": "c3_kingswear_noon",
+  "file": "free",
+  "camG": [
+   -285,
+   430,
+   1.7,
+   150,
+   230,
+   14
+  ]
+ },
+ {
+  "name": "c4_kingswear_evening",
+  "file": "free",
+  "camG": [
+   -285,
+   430,
+   1.7,
+   150,
+   230,
+   14
+  ],
+  "sun": [
+   8,
+   300
+  ],
+  "evening": 1
+ },
+ {
+  "name": "c5_hedge_gate",
+  "file": "free",
+  "js": "const f=g.dart.woodland.green.field; const G=(e,n)=>g.mission.world.groundAt(e,n); let b,bd=1e9; for(const l of f.lines){ if(!l.gate) continue; const e=(l.p0[0]+l.p1[0])/2,n=(l.p0[1]+l.p1[1])/2; const d=Math.hypot(e+1262,n+720); if(d<bd){bd=d;b=l;} } const e=(b.p0[0]+b.p1[0])/2,n=(b.p0[1]+b.p1[1])/2; const L=Math.hypot(b.p1[0]-b.p0[0],b.p1[1]-b.p0[1]),de=(b.p1[0]-b.p0[0])/L,dn=(b.p1[1]-b.p0[1])/L; const s=dn>0?-1:1; const x=e-s*dn*5+de*2.5,y=n+s*de*5+dn*2.5; window.CAM=[[x,y,G(x,y)+1.6],[e+de*-2,n-dn*2,G(e,n)+1.2]]; return JSON.stringify([e,n,bd]);"
+ },
+ {
+  "name": "c6_castle_turf",
+  "file": "free",
+  "camG": [
+   536,
+   -668,
+   1.5,
+   488,
+   -655,
+   5
+  ]
+ },
+ {
+  "name": "c7_gull_meadow",
+  "file": "free",
+  "js": "return JSON.stringify(window.S.stand(-1262,-720,-1300,-698));"
+ },
+ {
+  "name": "c8_gardens_bench",
+  "file": "free",
+  "camG": [
+   -382,
+   436,
+   1.2,
+   -392,
+   476,
+   1.4
+  ]
+ },
+ {
+  "name": "c9_lane_trees",
+  "file": "free",
+  "js": "const w=g.dart.woodland; const G=(e,n)=>g.mission.world.groundAt(e,n); let b,bs=-1; for(const y of w.input.ways){ if(y.e<-1600||y.e>900||y.n<-1400||y.n>1800) continue; let s=0; for(const a of [0,12,24]) for(const c of [-9,9]) s+=w.density(y.e+y.de*a+y.dn*c,y.n+y.dn*a-y.de*c)>0.5?1:0; s-=1e-5*Math.hypot(y.e-500,y.n+650); if(s>bs){bs=s;b=y;} } window.CAM=[[b.e,b.n,G(b.e,b.n)+1.6],[b.e+b.de*20,b.n+b.dn*20,G(b.e+b.de*20,b.n+b.dn*20)+1.8]]; return JSON.stringify([b,bs]);"
+ },
+ {
+  "name": "c10_crown_close",
+  "file": "free",
+  "camG": [
+   -1312,
+   -778,
+   1.7,
+   -1322,
+   -790,
+   6
+  ],
+  "sun": [
+   34,
+   95
+  ]
+ }
+]

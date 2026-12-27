@@ -130,7 +130,7 @@ export class Woodland {
    * conifer) refilled as the eye moves; the near and far forms skip the trees inside its sphere (in their vertex
    * shader). It casts no shadow of its own: the near form, the same clumps, still casts each tree's.
    */
-  private readonly closeMaterial = treeMaterial(this.uniforms, true);
+  private readonly closeMaterial: THREE.MeshStandardMaterial;
   private readonly close: { broad: THREE.InstancedMesh; conifer: THREE.InstancedMesh; at: THREE.Vector3; filled: boolean };
   private readonly depthMaterial = treeDepthMaterial(this.uniforms);
   private readonly geo = { broadNear: broadleafShape(true), broadFar: broadleafShape(false), coniferNear: coniferShape(true), coniferFar: coniferShape(false) };
@@ -173,6 +173,7 @@ export class Woodland {
     // (fauna2) A tree's solid is the cells under the heart of its crown, 2 m square (heightCapture.ts): a beast keeps clear of them.
     this.green = buildTownGreen(input, (e, n) => this.pixel(e, n), (e, n, r) => this.treesIn(e - 12, n - 12, e + 12, n + 12).some((t) => Math.hypot(t.e - e, t.n - n) < t.crown * 0.38 + 1.5 + r));
     this.group.add(this.green.group);
+    this.closeMaterial = treeMaterial(this.uniforms, true, input.blocks === false); // (canopy) no photographed sprigs on Smooth
     // Gull Britannia (agent trees): the close form, made now (empty, hidden) so the loading screen compiles its shader.
     const make = (geo: THREE.BufferGeometry) => {
       // The sprays reach past the clumps (they are spread in the vertex shader): room for them in the culling.

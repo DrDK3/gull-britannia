@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import { loadDartData, type DartData } from '../../app/geoLoader';
 import { DartScene } from '../../render/dart';
 import { flushLater, holdBack, pumpLater } from '../../render/later';
+import { fetchLeaves, layLeaves } from '../../render/green/leafCards';
 import { missionGround } from '../../render/period/crowd'; // handoff: (townsfolk)
 import { BAND } from '../../render/period/band'; // (the lead, O-43)
 import { folkBandIn } from '../game/folkBand'; // (the lead, O-43)
@@ -1314,6 +1315,13 @@ export class GullGame {
     flushLater();
   }
 
+  /** handoff: (canopy) For a script that takes a picture: the photographed sprigs fetched and laid, where this preset has them. */
+  async bringPhotos(): Promise<void> {
+    if (!this.view || this.view.quality === 'low') return;
+    await fetchLeaves();
+    layLeaves();
+  }
+
   /**
    * Enter an operation (or free flight, 'free', in a weather) at the Ready gate: the scene is shown, nothing runs yet.
    * Free flight without a weather keeps the one chosen last.
@@ -1322,6 +1330,7 @@ export class GullGame {
     if (!this.world || !this.view) return;
     this.audio.unlock();
     this.flushBuilds();
+    layLeaves(); // handoff: (canopy)
     const w = id === 'free' ? (weather ?? this.st.weather) : undefined;
     if (id === 'free' && w !== this.st.weather) this.publish({ weather: w });
     if (this.builtFor !== id || this.builtWeather !== w || this.started || this.mission?.sitting !== sitting) this.buildMission(id, w, sitting);
@@ -2162,7 +2171,10 @@ export class GullGame {
     } else if (!this.frozen && (screen === 'title' || screen === 'briefing' || screen === 'results')) {
       this.titleCamera(dt);
       // (loadtime) What was held back while the town was raised: a few milliseconds of it a frame, then the graphics side's.
-      if (!pumpLater(BUILD_MS)) this.view?.warmLater();
+      if (!pumpLater(BUILD_MS)) {
+        this.view?.warmLater();
+        if (this.view && this.view.quality !== 'low') void fetchLeaves(); // handoff: (canopy) the photographed sprigs, laid as a file starts
+      }
       // (movers) The town's traffic goes about its business under the title too (a file starts it again from its plan).
       if (this.world?.movers.all.length && dt > 0) {
         this.world.movers.step(dt, { waterLevel: this.world.waterLevel });

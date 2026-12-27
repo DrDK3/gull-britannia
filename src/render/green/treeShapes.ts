@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BUMP_GLSL, bumpBlock } from '../bump';
+import { LEAF_CARD_GLSL, LEAF_UNIFORMS, leafIndex, SPRIG_M } from './leafCards';
 
 /**
  * The trees' shapes and their material. Two unit shapes (height 1, crown about 1 across), a broadleaf and a
@@ -15,6 +16,12 @@ import { BUMP_GLSL, bumpBlock } from '../bump';
  */
 
 const BARK = 0x2a2018;
+
+/** How far the close form reaches (m from the eye to a tree's foot), and where its leaf sprays are full grown. */
+export const CLOSE_M = 60;
+export const CLOSE_FULL_M = 36;
+/** Gull Britannia (canopy): how far a clump of the close form draws in under its sprigs as they come (share of its size). */
+const RECEDE = 0.14;
 
 function hash(x: number, y: number, k: number): number {
   const s = Math.sin(x * 127.1 + y * 311.7 + k * 74.7) * 43758.5453;
@@ -61,7 +68,7 @@ class Builder {
       const rr = Math.sqrt(1 - y * y);
       const a = k * 2.39996 + li * 1.7;
       const dir = new THREE.Vector3(Math.cos(a) * rr, y, Math.sin(a) * rr);
-      const v = own.clone().add(dir.clone().multiplyScalar(l.r * (0.62 + 0.22 * hash(k, li, 4))));
+      const v = own.clone().add(dir.clone().multiplyScalar(l.r * (0.68 + 0.26 * hash(k, li, 4))));
       v.y = own.y + (v.y - own.y) * (l.sy ?? 0.88);
       // None buried in the middle of the crown, where the clumps hide them.
       const fromCrown = v.clone().sub(crownCentre);
@@ -83,13 +90,17 @@ class Builder {
   }
 
   /** A clump of leaves: an icosahedron, roughened, its normals part its own and part the crown's (soft clumps). */
-  lobe(l: Lobe, li: number, crownCentre: THREE.Vector3, far = false): void {
+  lobe(l: Lobe, li: number, crownCentre: THREE.Vector3, far = false, others: readonly Lobe[] = [], inside = 0.95): void {
     // Far clumps are octahedra (8 faces): a few pixels across by then, and there are many of them.
     const ico = (far ? new THREE.OctahedronGeometry(l.r * 1.12, 0) : new THREE.IcosahedronGeometry(l.r, 0)).toNonIndexed();
     const p = ico.getAttribute('position');
     const own = new THREE.Vector3(...l.c);
     // Lower and inner clumps are darker (leaves shade each other); clumps vary a little in tone.
     const tone = 0.82 + 0.36 * hash(li, 3, 9);
+    // Gull Britannia (canopy): a face whose three corners all lie well inside other clumps is never seen: it is left out.
+    const buried = (v: THREE.Vector3) => others.some((o) => o !== l && Math.hypot(v.x - o.c[0], (v.y - o.c[1]) / (o.sy ?? 0.88), v.z - o.c[2]) < o.r * inside);
+    const face: (() => void)[] = [];
+    let hidden = 0;
     for (let i = 0; i < p.count; i++) {
       const v = new THREE.Vector3().fromBufferAttribute(p, i);
       const local = v.clone().normalize();
@@ -117,7 +128,11 @@ class Builder {
       const shade = (0.32 + 0.44 * up + 0.2 * outer) * tone;
       // Sunlit tops a little yellower, the shaded underside a little bluer (leaves lit through and in shade).
       const warm = up - 0.5;
-      this.push(v, n, [shade * (1 + 0.08 * warm), shade, shade * (1 - 0.16 * warm)], 1);
+      if (buried(v)) hidden++;
+      face.push(() => this.push(v, n, [shade * (1 + 0.08 * warm), shade, shade * (1 - 0.16 * warm)], 1));
+      if (i % 3 !== 2) continue;
+      if (hidden < 3) for (const put of face) put();
+      face.length = hidden = 0;
     }
   }
 
@@ -236,9 +251,15 @@ export function broadleafShape(near: boolean, close = false): THREE.BufferGeomet
         }
       }
     }
-    lobes.forEach((l, i) => b.lobe(l, i, centre));
+    lobes.forEach((l, i) => {
+      // Gull Britannia (canopy): the close form's clumps draw in under their sprigs (RECEDE), so each has its own middle, and
+      // fewer of its faces are out of sight.
+      if (close) b.curPad = [l.c[0], l.c[1], l.c[2], 0];
+      b.lobe(l, i, centre, false, lobes, close ? 0.95 - RECEDE : 0.95);
+    });
+    b.curPad = [0, 0, 0, 0];
     // Gull Britannia (agent trees): the close form is the near form with leaf sprays over its clumps.
-    if (close) lobes.forEach((l, i) => b.sprays(l, i, centre, 12, 0.5));
+    if (close) lobes.forEach((l, i) => b.sprays(l, i, centre, 14, 0.5));
   } else {
     // The same outline in three clumps (the trunk is under a pixel by then).
     const lobes: Lobe[] = [
@@ -471,6 +492,25 @@ const MORPH = /* glsl */ `
   }
 `;
 
+/**
+ * Gull Britannia (canopy): how far the close form's sprigs have grown (0 at its sphere's edge, 1 well inside), and the
+ * clumps drawn in under them by as much: at the edge the two forms are the same shape. Which sprig a tree carries is its
+ * kind's, and among a wood's sycamores the stand's: sycamore, ash or beech by the 40 m of wood it is in.
+ */
+const GROW = /* glsl */ `
+  #ifdef TREE_CLOSE
+  treeGrow = 1.0 - smoothstep(${(CLOSE_FULL_M - 4).toFixed(1)}, ${(CLOSE_M - 5).toFixed(1)}, length((modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz));
+  if (aPart > 0.5 && aCard.z <= 0.0) transformed = mix(transformed, aPad.xyz, ${RECEDE.toFixed(2)} * treeGrow);
+  float stand = fract(dot(floor(instanceMatrix[3].xz / 40.0), vec2(0.3719, 0.7243)));
+  float own = fract(dot(instanceMatrix[3].xz, vec2(0.137, 0.291)));
+  vSprig = vec2(aKind < 0.5 ? ${leafIndex('oak')}.0 : aKind < 1.5 ? ${leafIndex('elm')}.0
+    : aKind < 2.5 ? (stand < 0.4 ? ${leafIndex('sycamore')}.0 : stand < 0.72 ? ${leafIndex('ash')}.0 : ${leafIndex('beech')}.0)
+    : aKind < 3.5 ? (own < 0.5 ? ${leafIndex('beech')}.0 : ${leafIndex('hazel')}.0)
+    : aKind < 4.5 ? (own < 0.4 ? ${leafIndex('hawthorn')}.0 : own < 0.7 ? ${leafIndex('hazel')}.0 : ${leafIndex('blackthorn')}.0)
+    : aKind < 5.5 ? ${leafIndex('pine')}.0 : own < 0.5 ? ${leafIndex('yew')}.0 : ${leafIndex('cypress')}.0, own);
+  #endif
+`;
+
 function vertexHead(src: string): string {
   return src.replace('#include <common>', '#include <common>\nattribute float aKind;\nattribute float aPart;\nattribute vec4 aShape;\nattribute vec4 aPad;\nuniform float uTime;\nuniform float uSway;\nvec3 treeRest;');
 }
@@ -485,9 +525,6 @@ export interface TreeUniforms {
   uClose: { value: THREE.Vector4 };
 }
 
-/** How far the close form reaches (m from the eye to a tree's foot), and where its leaf sprays are full grown. */
-export const CLOSE_M = 60;
-export const CLOSE_FULL_M = 36;
 
 /**
  * Noise for the leaves and bark, without `sin` (a hash of large numbers through `sin` differs from one graphics card
@@ -516,16 +553,17 @@ export const LEAF_NOISE = /* glsl */ `
  * sun through the edge of the crown when it is behind the tree. Bark gets furrows running up the trunk. All of it
  * fades out with distance, where the far shapes and the drape take over.
  */
-export function treeMaterial(u: TreeUniforms, close = false): THREE.MeshStandardMaterial {
+export function treeMaterial(u: TreeUniforms, close = false, low = false): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, envMapIntensity: 0.35 });
   // The close form (leaf sprays) is its own program; the near and far forms step aside for it.
-  if (close) m.defines = { TREE_CLOSE: '' };
+  if (close) m.defines = low ? { TREE_CLOSE: '' } : { TREE_CLOSE: '', TREE_SPRIGS: '' };
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = u.uTime;
     shader.uniforms.uSway = u.uSway;
     shader.uniforms.uClose = u.uClose;
+    if (close && !low) Object.assign(shader.uniforms, LEAF_UNIFORMS);
     shader.vertexShader = vertexHead(shader.vertexShader)
-      .replace('#include <common>', '#include <common>\nvarying vec3 vLeaf;\nvarying vec3 vLeafW;\nvarying float vPart;\nuniform vec4 uClose;\nvarying vec4 vCard;\n#ifdef TREE_CLOSE\nattribute vec4 aCard;\n#endif')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLeaf;\nvarying vec3 vLeafW;\nvarying float vPart;\nuniform vec4 uClose;\nvarying vec4 vCard;\n#ifdef TREE_CLOSE\nattribute vec4 aCard;\nvarying vec2 vSprig;\nfloat treeGrow;\n#endif')
       .replace(
         '#include <project_vertex>',
         `#include <project_vertex>
@@ -535,8 +573,12 @@ export function treeMaterial(u: TreeUniforms, close = false): THREE.MeshStandard
         vec3 dc = instanceMatrix[3].xyz - uClose.xyz;
         if (dot(dc, dc) >= uClose.w) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
         else if (aCard.z > 0.0) {
-          float grow = 1.0 - smoothstep(${CLOSE_FULL_M.toFixed(1)}, ${(CLOSE_M - 6).toFixed(1)}, length(mvPosition.xyz));
-          mvPosition.xy += aCard.xy * aCard.z * length(instanceMatrix[0].xyz) * grow;
+          // Gull Britannia (canopy): by the tree's foot, as its sphere is, so a crown seen from above does not change at the
+          // sphere's edge; and the card turned so that its sprigs reach out of the crown, half its size in metres kept.
+          vCard.z = aCard.z * length(instanceMatrix[0].xyz);
+          vec2 out2 = (normalMatrix * objectNormal).xy + vec2(0.0, 0.3);
+          out2 /= max(length(out2), 0.05);
+          mvPosition.xy += (aCard.x * vec2(out2.y, -out2.x) + aCard.y * out2) * vCard.z * treeGrow;
           gl_Position = projectionMatrix * mvPosition;
           // The card's centre is inside its clump, in the crown's own shadow: read the shadow at the clump's surface.
           transformed += objectNormal * 0.24;
@@ -552,7 +594,7 @@ export function treeMaterial(u: TreeUniforms, close = false): THREE.MeshStandard
       )
       .replace(
         '#include <begin_vertex>',
-        `#include <begin_vertex>\nvLeaf = position * vec3(7.0, 9.0, 7.0) + mod(instanceMatrix[3].xyz, 89.0) * 0.37;\nvPart = aPart;\n${MORPH}\nvLeafW = (instanceMatrix * vec4(treeRest, 1.0)).xyz;`,
+        `#include <begin_vertex>\nvLeaf = position * vec3(7.0, 9.0, 7.0) + mod(instanceMatrix[3].xyz, 89.0) * 0.37;\nvPart = aPart;\n${GROW}\n${MORPH}\nvLeafW = (instanceMatrix * vec4(treeRest, 1.0)).xyz;`,
       )
       // Bark keeps its own colour; leaves take the kind's tint.
       .replace('#include <color_vertex>', '#include <color_vertex>\nvColor.xyz = mix(color.xyz, vColor.xyz, aPart);');
@@ -564,6 +606,13 @@ export function treeMaterial(u: TreeUniforms, close = false): THREE.MeshStandard
         varying vec3 vLeafW;
         varying float vPart;
         varying vec4 vCard;
+        #ifdef TREE_CLOSE
+        varying vec2 vSprig;
+        #endif
+        #ifdef TREE_SPRIGS
+        ${LEAF_CARD_GLSL}
+        #endif
+        vec3 leafTilt = vec3(0.0);
         ${LEAF_NOISE}
         ${BUMP_GLSL}`,
       )
@@ -575,7 +624,20 @@ export function treeMaterial(u: TreeUniforms, close = false): THREE.MeshStandard
         float leafNear = 1.0 - smoothstep(25.0, 110.0, leafDist);
         vec3 leafP = vLeafW * 3.3;
         float leafFine = leafNear > 0.0 ? lNoise(leafP) * 0.62 + lNoise(leafP * 2.9 + 7.1) * 0.38 : 0.5;
-        if (vCard.z > 0.0) {
+        bool sprigs = false;
+        #ifdef TREE_SPRIGS
+        sprigs = uLeavesOn > 0.5;
+        if (sprigs && vCard.z > 0.0) {
+          vec2 cp = vCard.xy * vCard.z;
+          vec3 tone;
+          vec2 tilt;
+          if (!leafSpray(cp, vCard.z, vSprig.x, vCard.w, dFdx(cp), dFdy(cp), ${SPRIG_M.toFixed(2)}, tone, tilt)) discard;
+          diffuseColor.rgb *= tone;
+          leafTilt = vec3(tilt, 0.0);
+          leafFine = 0.7;
+        }
+        #endif
+        if (vCard.z > 0.0 && !sprigs) {
           // A leaf spray: a ragged round of leaves. The leaves are small discs on two staggered grids, each a little
           // off its cell's centre and its own size and shade; thinner towards the spray's edge.
           float cr = length(vCard.xy);
@@ -608,7 +670,7 @@ export function treeMaterial(u: TreeUniforms, close = false): THREE.MeshStandard
         vec3 leafV = normalize(vViewPosition);
         // A spray's leaves face every way; turned half towards the eye they light as foliage, without the grazing
         // sheen a card on the crown's rim would otherwise catch from the sky.
-        if (vCard.z > 0.0) normal = normalize(normal + leafV * 0.9);
+        if (vCard.z > 0.0) normal = normalize(normal + leafV * 0.7 + leafTilt * 0.9);
         vec3 leafN = normal;
         // The crown's rim (its normals lean to the crown's own roundness) eaten into leaf sprays; none far off.
         if (vPart > 0.5 && vCard.z <= 0.0) {
