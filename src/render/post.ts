@@ -6,6 +6,28 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 /**
+ * Gull Britannia: (the lead, after cinema) where the occlusion ends, in metres from the eye. It is sized for what
+ * meets within 2 m, and at half resolution a far tree or chimney is a pixel or two that reads as wholly shut in: the
+ * pass darkened each one, and since the haze is laid in the scene's light before it, the far town on a hazy evening
+ * was pale with a dark speck for every tree on it (Ultra only; Balanced has no such pass). Whole to `near`, none
+ * beyond `far`.
+ */
+export const OCCLUSION_FADE_M = { near: 90, far: 260 };
+/** The line of three.js's own shader the fade is put after: `tests/gull/finish.test.ts` holds that it is still there. */
+export const OCCLUSION_LAST_LINE = 'ao = pow(ao, scale);';
+
+/** The same shader with the occlusion faded out between the two distances (the eye looks down -z). */
+export function fadedOcclusionShader(fragment: string): string {
+  const fade = `ao = mix(ao, 1., smoothstep(${OCCLUSION_FADE_M.near.toFixed(1)}, ${OCCLUSION_FADE_M.far.toFixed(1)}, -viewPos.z));`;
+  return fragment.replace(OCCLUSION_LAST_LINE, `${OCCLUSION_LAST_LINE}\n\t\t\t${fade}`);
+}
+
+function fadeOcclusion(material: THREE.ShaderMaterial): void {
+  material.fragmentShader = fadedOcclusionShader(material.fragmentShader);
+  material.needsUpdate = true;
+}
+
+/**
  * Finishing effects (review, 11 Nov 2026, step 2): ambient occlusion, the soft darkening where surfaces meet (under
  * eaves, between houses, round the crew in the cockpit, a hull at the water), from three.js's GTAO pass (ground-truth
  * ambient occlusion, Jimenez et al. 2016, as three.js implements it). The scene is drawn into a 4× multisampled
@@ -37,6 +59,7 @@ export class PostPipeline {
     this.gtao.updateGtaoMaterial({ radius: 2, distanceExponent: 1.5, thickness: 2, scale: 1, samples: 12 });
     this.gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
     this.gtao.blendIntensity = 0.85;
+    fadeOcclusion(this.gtao.gtaoMaterial);
     // The occlusion's own drawing of the scene (normals and depth) leaves out what lies on or over the water (wake,
     // foam, spray, cloud, the ghost) and anything without normals: the stock material it uses would read a missing
     // normal as fully occluded and darken whatever is behind.
