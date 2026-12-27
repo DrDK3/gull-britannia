@@ -133,7 +133,115 @@ code reads any of it. Everything is on all three presets unless it says otherwis
 - Shallow focus on the title and the end sheets: not tried. The prints may not wait for a card (`END_PRINT_MIN_FPS`).
 - An exposure of 1.0 with a bounce of 0.17: right by the figures and too dark to play in. 1.28 and 0.25.
 
-### Markers and rings
+### Markers, splats and rings
 
-They are toned with the scene, so they rise and fall with its exposure. The brightest ground is less bright than it was (no
-white sky or clipped wall behind them) and the darkest is brighter.
+Pictures with the interface on at noon in full sun and at File 6's darkest: the marker, its arrow and the plates read at both
+(solid plates, untouched here), and so does a splat on sunlit tar and on black tar. The marker's plate is the page's and never
+meets the exposure; splats and the drop's ring are drawn in the scene and toned with it, so they brighten with the night's
+exposure. **The ring was not caught in a picture** (the probe did not show it): that it is held is by reasoning only.
+A guard, a kerb and the ground under the gull are visible at every hour looked at, by the fill at dusk and night (`skyLight`).
+
+## 3. What it costs
+
+Draw calls / triangles, before (266d35f) and after, 960×540, measured. Passes: Smooth 2 and 2, Balanced 4 to 6 and the same, Ultra
+6 to 8 and 17 to 19 (the bloom's eleven). Every frame's figures come from `costs.json`; the whole table is not repeated.
+
+| Frame | Smooth | Balanced | Ultra |
+| --- | --- | --- | --- |
+| 01 title | 416/3.16 M, 416/3.16 M | 1256/10.83, 1192/9.94 | 2134/18.74, 2026/17.00 |
+| 02 File 1's nest | 580/3.83, 581/3.82 | 1608/11.08, 1568/10.45 | 2708/19.05, 2640/17.80 |
+| 03 Embankment | 546/3.42, 545/3.42 | 1078/7.27, 998/6.72 | 2134/14.53, 1989/13.43 |
+| 05 Boat Float | 483/3.99, 499/4.05 | 1450/11.37, 1409/10.68 | 2438/19.60, 2370/18.25 |
+| 15 river, noon | 724/4.38, 725/4.37 | 1346/9.11, 1257/8.32 | 2661/18.23, 2495/16.64 |
+| 16 river, evening | 734/4.56, 735/4.56 | 1414/9.58, 1300/8.70 | 2783/19.16, 2578/17.39 |
+| 17 river, cloud | 713/4.13, 678/3.90 | 1346/9.10, 705/4.13 | 2659/18.20, 1397/8.25 |
+| 19 File 6, night | 415/3.45, 416/3.45 | 464/3.60, 463/3.60 | 910/7.17, 921/7.17 |
+| 20 File 5, mist | 571/4.07, 530/3.70 | 1604/12.09, 1553/11.47 | 2711/21.00, 2618/19.77 |
+
+The "after" build also holds the lead's merges up to 1e534bd (fields and the water's edge), which is part of the difference in
+05 and wherever hedges stand. Under a lid of cloud there is no sun to throw a shadow, so no shadow map is drawn. The software
+renderer's times were taken with other agents' work on the machine (the same frame differed twofold), so they are not a
+measure of anything here and are left out.
+
+By step, reckoned (E) where no picture was taken with the step alone (the first build put 1 to 5 in together, so these are **not**
+measured one by one):
+
+| Step | Smooth | Balanced | Ultra |
+| --- | --- | --- | --- |
+| 1 sky, exposure | −1 draw, −2 programs (with 2) | the same | the same |
+| 2 air | some 20 instructions a pixel (E), no pass | the same | the same |
+| 3 shadow | nothing | −0.2 to −1.6 M triangles (M, the only step that touches them); 9 readings for 5 in the nearest 45 m | the same, at 4096 |
+| 4 lens | the page's vignette, one composited layer | the same | 11 passes (M), some 25 M texture readings at 1080p (E) |
+| 5 lamps | one texture reading by night (E), none by day | the same | the same |
+| 6 grade | numbers only | the same | the same |
+
+**Ultra's new passes on a real card.** No card is here, so nothing was timed. Reckoned: 25 M half-float readings in the bloom
+at 1920×1080, on a middling desktop card of about 2020 (some 100 to 150 G readings a second on paper, a quarter of it in
+practice) are about 1 ms; the wider shadow reading, four more readings on the pixels within 45 m, a few tenths. The triangles
+taken off the shadow maps pay part of it back. It wants a measurement by the owner on a card.
+
+### Suites
+
+| | Before (266d35f, run 52014807267) | After (run 52038828229) |
+| --- | --- | --- |
+| `gate` | made 1325, vertices 7,328,987, programs 55 of 56 | made 1326, vertices 7,338,994, programs 53 of 56 |
+| `budget` Smooth s05, s08, m1, m6 | 417/3.47 M, 664/3.92, 580/3.83, 460/3.73 | 416/3.47 M, 665/3.91, 581/3.83, 459/3.73 |
+| `budget` Balanced s05, s08, m1, m6 | 941/8.57 M, 1250/8.43, 1608/11.08, 1784/13.67 | 883/7.87 M, 1193/7.67, 1568/10.46, 1599/12.03 |
+| `settings`, `launch`, `a11y` | pass | pass |
+
+No cap was raised. Load to the title, median of three here: 21.7 s before, 20.8 s after (within this machine's noise: no slower).
+
+### Unit tests, each alone, all exit 0
+
+finish 8, shade 10, shadowCull 10, photographs 26 (24 before File 9 came in), camera 27, waterTone 4, cascadeShine 7 (3 new), mirrorShadows 4, skylight 8 (new),
+lamplight 6 (new), facadeAudit 14, listed 12. Type check and lint: 0. `solids.test.ts`'s cost test failed once on CI by 1 per cent
+(349.8 ms for 346.1) and passed on the next two runs: load.
+
+Pictures: `docs/screenshots/cinema/`: all twenty before and after on each preset (`smooth_`, `balanced_`, `ultra_`), and the six
+that changed most side by side (`pair_`).
+
+## 4. For the next sittings
+
+- **Light:** `skyLight()` is the one table; ask it, do not add a second. Its figures are scene-linear.
+- **A shader that writes its own colour** takes the haze from `AIR_GLSL` and `airBeta`; one that uses three's fog chunk has it already.
+- **A new lamp:** `placeLamps(owner, lamps)`; a lamp of the fixed town goes in `dart.lampsLit()`. Each has a place, height, power, colour.
+- **Shadow casters** choose maps by `castOnlyInto`: the first ends at 45 m, the second at 250 (`CASCADE_ENDS_M`).
+- **Walls' foot:** `FOOT_SHADE` is where stains by height should start (materials).
+- **Ground:** `lampAt` and the air are already in its shader; the texture units are nearly full.
+
+## 5. What is left
+
+- Contact on Smooth beyond 40 m, and a baked darkness beside walls: ground.
+- Ambient occlusion on Balanced (above). Lamps light only by the nearest: two close pools meet in a line that a sharp eye finds.
+- The river does not carry each lamp as a long streak: it carries the sky, and on Balanced and Ultra the mirror's image.
+- The lamp map is a 2 km square (both towns, Sandquay, the castle): nothing beyond it, in the Range, is lit by a lamp.
+- No shaft of light, no cloud's shadow on the hills. Both would do much; the second costs one texture reading.
+- Not photographic yet, and not the light's to mend: ground, walls, foliage, people. The list above is the order.
+- The ring in a picture; Ultra on a real card.
+
+## 6. Decisions for the owner (built as recommended, all open)
+
+- **D449** The picture is darker and quieter than it was: shade is shade, white is kept for clouds. Exposure 1.28 is the one number.
+- **D450** Haze by day as on a clear June day after rain (21 km); a hazier day is one number (`AIR_CLEAREST`).
+- **D451** Bloom on Ultra only, and quiet. **D452** A vignette on all three, laid on by the page.
+- **D453** A moon that is always there at night, whatever the date's own moon did, because roofs need an edge.
+- **D454** No grain on any preset: it is either still, and reads as dirt, or moves, and breaks the reduced motion rule.
+- **D455** The grade eased by about a third to a half. **D456** The gull's hairline lighter (`palette.ts`); its removal is the people's sitting's.
+
+## 7. Handoffs, and what was refused
+
+`// handoff:` in `src/render/green/hedgeField.ts` and `src/render/landmarks67/close.ts` (which shadow maps they cast into),
+`src/gull/view/palette.ts` (the hairline), `tests/e2e/budget.e2e.cjs` (the mirror's check that it holds a picture asked for a
+texel brighter than 1; the sky's brightest is now 0.98, so it asks for 0.3). Vendored files changed carry `// Gull Britannia:`.
+No command was refused. Nothing here is solid or fixed scenery: a trial bake should change no cell and no list.
+
+## 8. For CLAUDE.md
+
+- **The light is one table, and the air is in three's own shaders.** `skyLight` (`src/gull/view/skylight.ts`) gives the sun, sky,
+  bounce, clouds, haze and exposure for an hour and a weather; nothing else sets a light. `air.ts` works haze in linear light in the
+  tone-mapping chunk on every preset; the water and the skirts write display colours and take `hazeDisplay`. The cascades' library
+  puts its own copy of `lights_pars_begin` and `lights_fragment_begin` in the place of three's: a uniform declared there is lost on
+  Balanced and Ultra and every lit shader fails, so the lamps' are in the per-material chunks (`lamplight.ts`; a test holds it).
+  Shadow maps end at 45, 250 and 1,100 m (`CASCADE_ENDS_M`), each with its own bias; `castOnlyInto` counts from those. By night
+  every surface is lit by the nearest lamp in one map: a new lamp is `placeLamps` or `lampsLit`. No shadow is drawn under a lid of
+  cloud. Twenty fixed frames: `tools/cinema/frames.cjs`; take them before and after any change to the picture, all three presets.
