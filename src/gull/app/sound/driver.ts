@@ -8,15 +8,27 @@
  */
 import type { Jets } from '../../game/jets';
 import type { Mission } from '../../game/mission';
-import { SoundWatch, airCutoff, bedsFor, outsideOf, placeOf, type LandSense } from '../../game/soundscape';
+import { SoundWatch, airCutoff, bedsFor, outsideOf, type LandSense } from '../../game/soundscape';
 import type { V3 } from '../../game/world';
 import type { GameAudio } from '../audio';
+import type { Room } from './fx/hall';
+import { ANSWERS, facesAbout, roomOf } from './stage/place';
 import { PassCaptions, type AirborneJet } from './fx/jets';
 
 const EVERY = 0.1;
 /** (soundstage) A sound that begins within this of something going faster than this is that thing's (m, m/s). */
 const WITH_M = 6;
 const GOES_MS = 2;
+/** (soundstage) What a carriage's windows let in and what a roof with open ends keeps out (the world's low-pass, Hz), and how far up a roof is looked for (m). */
+const WINDOWS_HZ = 6500;
+const ROOF_HZ = 7000;
+const ROOF_M = 14;
+
+/** (soundstage) A roof with air under it (Kingswear's train shed, the canopy) over a place. */
+export function underRoof(w: Pick<Mission['world'], 'raycast'>, p: V3): boolean {
+  const hit = w.raycast({ e: p.e, n: p.n, h: p.h + 0.3 }, { e: p.e, n: p.n, h: p.h + ROOF_M });
+  return hit?.solid?.tag === 'roof';
+}
 
 /** The crowns within this of a place are looked at (m, a square's half side). */
 const WOOD_M = 45;
@@ -58,6 +70,32 @@ export class SoundDriver {
 
   constructor(private readonly audio: GameAudio) {
     audio.movingAt = (at) => this.movingAt(at);
+    audio.roomed = (at) => this.roomed(at);
+  }
+
+  private place?: Room;
+  private facesAt?: { e: number; n: number; h: number; t: number };
+  private clock = 0;
+
+  /** (soundstage) What a call would come back from here: looked for again once the gull has gone thirty metres, and not twice in a second. */
+  private faces(m: Mission): void {
+    this.clock += EVERY;
+    if (this.place === undefined || !ANSWERS.has(this.place)) return;
+    const p = m.gull.pos;
+    const was = this.facesAt;
+    if (was && (this.clock - was.t < 1 || Math.hypot(p.e - was.e, p.n - was.n, 2 * (p.h - was.h)) < 30)) return;
+    this.facesAt = { e: p.e, n: p.n, h: p.h, t: this.clock };
+    this.audio.setFaces(facesAbout((e, n) => m.world.drawnTop(e, n), p));
+  }
+
+  /** (soundstage) Whether a place is in the room the ear is in, in another, or neither is in any. The ear is the gull's: the camera may be the other side of a bulkhead. */
+  private roomed(at: V3): 'same' | 'other' | undefined {
+    const m = this.mission;
+    if (!m?.world.rooms.length) return undefined;
+    const g = m.gull.pos;
+    const mine = m.world.roomAt(g.e, g.n, g.h, 1);
+    const its = m.world.roomAt(at.e, at.n, at.h, 1);
+    return its && its === mine ? 'same' : its ? 'other' : undefined;
   }
 
   /** (soundstage) What goes along at a place (a horn's car, a whistle's engine): its sound goes with it. */
@@ -81,6 +119,9 @@ export class SoundDriver {
       this.watch.reset();
       this.audio.callers.creatures = m?.wildlife.creatures ?? [];
       this.acc = EVERY;
+      this.place = undefined;
+      this.facesAt = undefined;
+      this.audio.setWorld(m ? (e, n) => m.world.drawnTop(e, n) : undefined);
       if (!m) {
         this.audio.setScene([]);
         this.audio.setAircraft([], 0, 0);
@@ -96,7 +137,16 @@ export class SoundDriver {
     this.audio.callers.creatures = m.wildlife.creatures; // (fauna2) the beds' calls come from whoever is there to give them
     this.audio.setFile(m.id);
     this.audio.setTension(scene.alert);
-    this.audio.setScene(bedsFor(scene), airCutoff(scene), placeOf(scene));
+    // (soundstage) The place's answer, and what stands over the gull's head: in a carriage the windows let the world in.
+    const g = m.gull.pos;
+    const room = m.world.rooms.length ? m.world.roomAt(g.e, g.n, g.h) : undefined;
+    const roof = !room && underRoof(m.world, g);
+    this.place = roomOf(scene, { roof, open: room?.open }, this.place);
+    let air = airCutoff(scene);
+    if (room?.open) air = Math.max(air, WINDOWS_HZ);
+    if (roof) air = Math.min(air, ROOF_HZ);
+    this.audio.setScene(bedsFor(scene), air, this.place);
+    this.faces(m);
     for (const c of cues) this.audio.play(c.name, c.at, c.gain ?? 0, c.rate ?? 1);
   }
   /** The Air Regiment's aircraft, each from where the game has it now. */

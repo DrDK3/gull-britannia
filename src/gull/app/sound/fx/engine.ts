@@ -23,6 +23,8 @@ import { rng, type Rng } from './rng';
 import type { FxStore } from './store';
 import { CALL_OF, type Callers } from '../callers';
 import { SIZE_M, aboutEar, aboutHead, endsOf, placeFor, type About, type Ear, type Listening } from '../stage/ear';
+import { Barriers, CLEAR, type Between } from '../stage/between';
+import { ANSWERS, COMES_BACK, echoAfter, echoDb, type Face } from '../stage/place';
 import { Placer, hasHrtf } from '../stage/placer';
 import { TakeBag, firstGap, gapOf, heardAt, spellFrom, strew, type Spell, type Strewn } from './strew';
 
@@ -37,6 +39,14 @@ const dB = (g: number) => Math.pow(10, g / 20);
 
 /** On headphones a take of two sides is one point: its sides are strangers to each other, and their half-sum is 3 dB down. */
 const STEREO_IN_ONE_DB = 3;
+
+/** (soundstage) A hall is not changed again until the last change is over (s: five of its time constants). */
+const ROOM_S = 1.3;
+
+/** (soundstage) A man behind a house is a guard still: no wall takes more than this off a voice (dB); and what a wall round a source itself takes. */
+const PEOPLE_LEAST_DB = -6;
+const OTHER_ROOM_DB = -6;
+const OTHER_ROOM_HZ = 900;
 
 /** How fast a thing at `at` going `vel` leaves the ear (m/s; under nought it comes). */
 function closing(at: V3, vel: V3, ear: V3): number {
@@ -81,6 +91,8 @@ interface Into {
   from?: V3;
   wide?: number;
   lp?: number;
+  /** An answer from a far face: this take, at this rate, and nothing said of it. */
+  again?: { take: number; rate: number };
 }
 
 interface Layer {
@@ -97,6 +109,8 @@ interface PlayingBed {
   lp: BiquadFilterNode;
   /** (soundstage) One place, or the two ends of a large thing (ear.ts SIZE_M); none for a bed that is everywhere. */
   placers: Placer[];
+  /** Some texture of it has two sides. */
+  stereo: boolean;
   send: GainNode;
   layers: Layer[];
   nodes: AudioNode[];
@@ -160,6 +174,10 @@ export class Engine {
   private convOn = 0;
   private room?: Room;
   private roomWanted: Room = 'open';
+  private roomAt = -Infinity;
+  /** Which of the two halls are plugged in, and the hall's level (dB: the mix's state). */
+  private readonly fed = [false, false];
+  private hallDb = 0;
   private voices: Voice[] = [];
   private beds = new Map<string, PlayingBed>();
   private pending: Pending[] = [];
@@ -179,6 +197,11 @@ export class Engine {
   /** (soundstage) What moves at a place, if anything there does (sound/driver.ts): its sounds go with it. */
   movingAt?: (at: V3) => Moving | undefined;
   private followed = -1;
+  private looked = -1;
+  /** (soundstage) What stands between a sound and the ear (stage/between.ts): the driver gives it the world. */
+  readonly barriers = new Barriers();
+  /** (soundstage) How a sound's room and the ear's stand to each other: in the ear's own room, in some other, or neither in any. */
+  roomed?: (at: V3) => 'same' | 'other' | undefined;
   /** Called when a sound is heard (for captions). */
   onPlayed?: (name: string) => void;
 
@@ -220,7 +243,6 @@ export class Engine {
       c.normalize = false;
       const g = ctx.createGain();
       g.gain.value = 0;
-      this.revIn.connect(c);
       c.connect(g).connect(this.input);
       return [c, g];
     };
@@ -241,19 +263,39 @@ export class Engine {
 
   // ------------------------------------------------------------------ the hall
 
-  /** The kind of place the listener is in: its hall crossfades in over most of a second. */
+  /**
+   * The kind of place the listener is in: its hall crossfades in over most of a second. (soundstage) Two at most are
+   * ever fed: one that has died away is unplugged, and none is given another place's answer while it can still be
+   * heard. High in the air there is none.
+   */
   setRoom(room: Room): void {
     this.roomWanted = room;
-    if (room === this.room) return;
-    const ir = this.store.get('hall', room)?.[0];
-    if (!ir) return;
     const t = this.ctx.currentTime;
+    if (room === this.room || (this.room !== undefined && t < this.roomAt + ROOM_S)) return;
+    const ir = room === 'high' ? undefined : this.store.get('hall', room)?.[0];
+    if (room !== 'high' && !ir) return;
     const next = this.room === undefined ? this.convOn : 1 - this.convOn;
-    this.conv[next]!.buffer = ir;
-    this.convGain[next]!.gain.setTargetAtTime(1, t, 0.25);
     if (next !== this.convOn) this.convGain[this.convOn]!.gain.setTargetAtTime(0, t, 0.25);
+    if (ir) {
+      this.conv[next]!.buffer = ir;
+      if (!this.fed[next]) this.revIn.connect(this.conv[next]!);
+      this.fed[next] = true;
+      this.convGain[next]!.gain.setTargetAtTime(dB(this.hallDb), t, 0.25);
+    }
     this.convOn = next;
     this.room = room;
+    this.roomAt = t;
+  }
+
+  /** The hall that has died away is unplugged; one that had to wait for it is let in. */
+  private tendRoom(t: number): void {
+    if (t < this.roomAt + ROOM_S) return;
+    for (const k of [0, 1]) {
+      if (!this.fed[k] || (k === this.convOn && this.room !== 'high')) continue;
+      this.revIn.disconnect(this.conv[k]!);
+      this.fed[k] = false;
+    }
+    if (this.roomWanted !== this.room) this.setRoom(this.roomWanted);
   }
 
   /** (the lead, O-78) The hall's way in, for what is not an effect: the score's tail (audio.ts MUSIC_HALL_DB). */
@@ -341,18 +383,25 @@ export class Engine {
     let vel: V3 | undefined;
     let lp = into?.lp ?? 20000;
     let d = 0;
+    let wet = 1;
     if (at) {
       about = aboutEar(at, this.ear);
       d = about.d;
       g *= fallOff(d, r.ref ?? 8);
-      lp = airAt(d);
+      const way = this.wayTo(at, busOf(r.group, name));
+      g *= dB(way.db);
+      lp = Math.min(airAt(d), way.lp);
+      wet = way.hall;
       if (g < 0.01) return false;
     }
     const sp = def?.spread;
-    if (sp?.rate) rate *= 1 + (this.r() * 2 - 1) * sp.rate;
-    if (sp?.gain) g *= dB((this.r() * 2 - 1) * sp.gain);
+    if (into?.again) rate = into.again.rate;
+    if (sp?.rate && !into?.again) rate *= 1 + (this.r() * 2 - 1) * sp.rate;
+    if (sp?.gain && !into?.again) g *= dB((this.r() * 2 - 1) * sp.gain);
     if (sp?.bright) lp = Math.min(lp, 18000 * Math.pow(2, -4 * sp.bright * this.r()));
-    const busName = busOf(r.group, name);
+    let busName = busOf(r.group, name);
+    // What is in the room the ear is in is close and clear, whatever the walls do to the world outside.
+    if (at && (busName === 'world' || busName === 'people') && this.roomed?.(at) === 'same') busName = 'near';
     // How well it will be heard: its own loudness as baked, at its level here; a cue is worth more than it is loud.
     const worth = 20 * Math.log10(Math.max(1e-5, g * (into?.level ?? 1))) + (def?.loud ?? -20) + (busName === 'mission' ? 14 : 0);
     if (!this.voiceFree(worth)) return false;
@@ -376,7 +425,8 @@ export class Engine {
       return true;
     }
     // A take, never one of the last few.
-    const buf = takes[this.bag.next(name, takes.length, this.r)]!;
+    const take = into?.again?.take ?? this.bag.next(name, takes.length, this.r);
+    const buf = takes[take]!;
     const src = ctx.createBufferSource();
     src.buffer = buf;
     src.playbackRate.value = rate;
@@ -406,7 +456,7 @@ export class Engine {
     tail.connect(dest);
     if (!into && (at || bus === this.buses.gull)) {
       const s = ctx.createGain();
-      s.gain.value = sendAt(this.roomWanted, d);
+      s.gain.value = sendAt(this.roomWanted, d) * wet;
       tail.connect(s).connect(this.revIn);
       nodes.push(s);
     }
@@ -426,8 +476,35 @@ export class Engine {
     };
     src.start(t);
     if (bus === this.buses.mission && !into) this.duckFor(t);
+    if (into?.again) return true;
+    if (!into && COMES_BACK.has(name) && ANSWERS.has(this.roomWanted)) this.answer(name, at ?? this.ear.at, g, rate, take, t);
     this.onPlayed?.(name);
     return true;
+  }
+
+  /** What the way from `at` to the ear does to a sound beginning now. Cues always come whole; a man never falls so far that he is not heard. */
+  private wayTo(at: V3, bus: Bus): Between {
+    if (bus === 'mission' || bus === 'gull') return CLEAR;
+    const room = this.roomed?.(at);
+    if (room === 'same') return CLEAR;
+    const b = this.barriers.once(at, this.ear.at);
+    const least = bus === 'people' ? PEOPLE_LEAST_DB : -40;
+    // From inside something else (a hull, a casemate): through its wall.
+    if (room === 'other') return { db: Math.max(least, b.db + OTHER_ROOM_DB), lp: Math.min(b.lp, OTHER_ROOM_HZ), hall: b.hall };
+    return b.db < least ? { ...b, db: least } : b;
+  }
+
+  /** (soundstage) The faces a call comes back from here (stage/place.ts facesAbout): cliffs, a hillside, the fronts over the water. */
+  faces: readonly Face[] = [];
+
+  private answer(name: string, src: V3, g: number, rate: number, take: number, t: number): void {
+    const ear = this.ear.at;
+    for (const f of this.faces) {
+      const level = 20 * Math.log10(g) + echoDb(f.d, f.good);
+      if (level < -34) continue;
+      const from = { e: f.at.e - ear.e, n: f.at.n - ear.n, h: f.at.h - ear.h };
+      this.play(name, undefined, level, 1, { node: this.buses.world, level: 1, from, lp: 0.7 * airAt(2 * f.d), again: { take, rate } }, t + echoAfter(f.at, src, ear));
+    }
   }
 
   /** (soundstage) The placed sounds that last, as the head turns and the thing that makes them goes on: twelve times a second. */
@@ -556,7 +633,7 @@ export class Engine {
       lp.connect(bus);
       lp.connect(send);
     }
-    const bed: PlayingBed = { name, def, level, lp, placers, send, layers: [], nodes, next: [], spell: [], gain: 0, lpNow: 18000, tone: -1, vr: 0, rate: 1 };
+    const bed: PlayingBed = { name, def, level, lp, placers, stereo: texs.some(([, b]) => (b?.numberOfChannels ?? 1) > 1), send, layers: [], nodes, next: [], spell: [], gain: 0, lpNow: 18000, tone: -1, vr: 0, rate: 1 };
     if (!ready) {
       if (!this.synth) {
         for (const n of nodes) n.disconnect();
@@ -624,13 +701,14 @@ export class Engine {
       a.gain = w.g;
     }
     if (w.at) {
-      this.placeBed(a, w.at, t);
-      const f = airAt(w.d);
+      const way = this.barriers.of(w.key, w.at, this.ear.at, t);
+      this.placeBed(a, w.at, way.db, t);
+      const f = Math.min(airAt(w.d), way.lp);
       if (Math.abs(f - a.lpNow) > 0.05 * a.lpNow) {
-        a.lp.frequency.setTargetAtTime(f, t, 0.3);
+        a.lp.frequency.setTargetAtTime(f, t, 0.15);
         a.lpNow = f;
       }
-      a.send.gain.setTargetAtTime(sendAt(this.roomWanted, w.d), t, 0.3);
+      a.send.gain.setTargetAtTime(sendAt(this.roomWanted, w.d) * way.hall, t, 0.3);
       // Doppler: how fast the distance is changing.
       if (a.d !== undefined && a.t !== undefined && t > a.t) a.vr = 0.6 * a.vr + 0.4 * ((w.d - a.d) / (t - a.t));
       a.d = w.d;
@@ -647,9 +725,9 @@ export class Engine {
   }
 
   /** Put a placed bed where its thing is: at once if it has only begun, else over a fifth of a second. */
-  private placeBed(a: PlayingBed, at: V3, t: number): void {
+  private placeBed(a: PlayingBed, at: V3, db: number, t: number): void {
     const ends = a.placers.length === 2 ? endsOf(at, SIZE_M[a.name]!, this.ear) : [at];
-    a.placers.forEach((p, i) => p.set(placeFor(p.how, aboutEar(ends[i]!, this.ear)), p.how === 'headphones' && a.placers.length === 1 ? STEREO_IN_ONE_DB : 0, t, a.d === undefined ? 0 : 0.12));
+    a.placers.forEach((p, i) => p.set(placeFor(p.how, aboutEar(ends[i]!, this.ear)), (p.how === 'headphones' && a.stereo && a.placers.length === 1 ? STEREO_IN_ONE_DB : 0) + db, t, a.d === undefined ? 0 : 0.12));
   }
 
   private applyTone(a: PlayingBed, tone: number, rate: number, t: number, placed: boolean): void {
@@ -790,7 +868,7 @@ export class Engine {
       to(j.layer[k].src.playbackRate, h.rate * j.tune);
     }
     to(j.lp.frequency, h.lp);
-    j.placer.lay(placeFor(j.placer.how, this.aboutFrom(h.from)), j.placer.how === 'headphones' ? STEREO_IN_ONE_DB : 0, t, first && afresh ? 0 : JET_FOLLOW_S, afresh);
+    j.placer.lay(placeFor(j.placer.how, this.aboutFrom(h.from)), 0, t, first && afresh ? 0 : JET_FOLLOW_S, afresh);
     to(j.lag.delayTime, h.lag);
     to(j.echo.gain, h.echo);
     to(j.send.gain, sendAt(this.roomWanted, h.d));
@@ -819,7 +897,12 @@ export class Engine {
 
   /** The beds' scattered one-shots, and sounds waiting to be baked: called often (every 40 ms or so). */
   tick(now = this.ctx.currentTime): void {
+    if (now - this.looked >= 0.1) {
+      this.looked = now;
+      this.barriers.look(this.ear.at, now);
+    }
     this.followVoices(now);
+    this.tendRoom(now);
     if (this.pending.length) {
       const wait = this.pending;
       this.pending = [];
@@ -865,6 +948,7 @@ export class Engine {
   }
 
   stopAll(): void {
+    this.faces = [];
     const t = this.ctx.currentTime;
     for (const a of this.beds.values()) this.stopBed(a, t);
     this.beds.clear();

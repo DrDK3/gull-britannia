@@ -26,6 +26,7 @@ import { Callers } from './sound/callers';
 import { FX_TRIM_DB } from './sound/fx/mix';
 import type { Moving } from './sound/fx/engine';
 import type { Ear, Listening } from './sound/stage/ear';
+import type { Face } from './sound/stage/place';
 import { fingerOnly, readDevice } from './device';
 export { FOLK_CAPTION } from './sound/music/player';
 export { VOICE_CAP, BED_CAP } from './sound/fx/engine';
@@ -98,6 +99,8 @@ export class GameAudio {
       this.engine.onPlayed = (name) => this.caption(name);
       this.engine.callers = this.callers;
       this.engine.movingAt = (at) => this.movingAt?.(at);
+      this.engine.roomed = (at) => this.roomed?.(at);
+      this.engine.barriers.top = this.top;
       // A phone has a phone's processor: the few nearest things by the dear way, the rest by the cheap one.
       if (fingerOnly(readDevice())) this.engine.hrtfMost = PHONE_HRTF;
       this.applyListening();
@@ -106,7 +109,7 @@ export class GameAudio {
       this.store.warm('fx', WARM_FX);
       this.store.hold('fx', WARM_FX);
       for (const b of WARM_BEDS) this.store.warm('tex', texturesOf(b));
-      this.store.warm('hall', ['hull', 'stone']);
+      this.store.warm('hall', ['quay', 'water', 'hull', 'stone']);
       // (jets5) Last of all, the aircraft: the first pass of any file is most of a minute off.
       this.store.warm('tex', Object.values(JET_TEX));
       this.applyVolumes();
@@ -142,6 +145,17 @@ export class GameAudio {
 
   /** (soundstage) What moves at a place, if anything does: the driver sets it. */
   movingAt?: (at: V3) => Moving | undefined;
+  /** (soundstage) Whether a place is in the room the gull is in: the driver sets it. */
+  roomed?: (at: V3) => 'same' | 'other' | undefined;
+  private top?: (e: number, n: number) => number;
+
+  /** (soundstage) The top of what is drawn at a place, for what stands between a sound and the ear (stage/between.ts); none, and all is clear. */
+  setWorld(top?: (e: number, n: number) => number): void {
+    this.top = top;
+    if (!this.engine) return;
+    this.engine.barriers.top = top;
+    this.engine.barriers.clear();
+  }
 
   /** (soundstage) How the player listens (Settings: headphones, speakers, one ear). Taken at once, while things sound. */
   setListening(how: Listening): void {
@@ -212,6 +226,11 @@ export class GameAudio {
       this.engine.setRoom(room);
     }
     this.applyBeds();
+  }
+
+  /** (soundstage) What a call comes back from here (stage/place.ts facesAbout). */
+  setFaces(faces: readonly Face[]): void {
+    if (this.engine) this.engine.faces = faces;
   }
 
   /** The hall by hand (the sound board); the soundscape sets it in play through setScene. */
