@@ -6,7 +6,7 @@
 //   MINUTES the longest it may hold the browser (12): it stops there and says which frames are left
 // A frame: { name, file: 'title' | 'free' | 'm1' …, weather, run: steps of play first, js: a function's body (may set window.CAM),
 //   cam: [eye, look] in [e, n, h ODN], camG: [e, n, over the ground, e, n, over the ground], chase: the file's own view,
-//   sun: [elevation, azimuth], evening: 0 … 1, dark: the operation's darkness (lamps), fov }
+//   sun: [elevation, azimuth], evening: 0 … 1, wet: 0 … 1 (the town after rain: src/render/patina.ts), dark: the operation's darkness (lamps), fov }
 // Pictures are JPEG; costs go to <outdir>/costs.json. The HUD is hidden. One browser: tools/cinema/quiet.sh waits for it.
 const fs = require('fs');
 const path = require('path');
@@ -68,7 +68,7 @@ const v = o.js ? new Function(o.js)() : '';
       const w0 = g.sceneWeather();
       delete g.mission.darkness;
       if (o.dark !== undefined) g.mission.darkness = () => o.dark; // (the picture's lamps; the page is thrown away)
-      g.view.setWeather({ ...w0, ...(o.sun ? { sunElevationDeg: o.sun[0], sunAzimuthDeg: o.sun[1] } : {}), ...(o.evening !== undefined ? { evening: o.evening } : {}) });
+      g.view.setWeather({ ...w0, ...(o.sun ? { sunElevationDeg: o.sun[0], sunAzimuthDeg: o.sun[1] } : {}), ...(o.evening !== undefined ? { evening: o.evening } : {}), ...(o.wet !== undefined ? { wet: o.wet } : {}) });
       if (window.CAM) g.view.freeCamera(window.CAM[0], window.CAM[1]);
       else g.setCamera('chase');
       return String(v ?? '');

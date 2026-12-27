@@ -1,3 +1,4 @@
+import { PATINA_PARS_GLSL, patinaUniforms } from './patina'; // Gull Britannia: (patina)
 import * as THREE from 'three';
 import type { QuayWall } from '../sim/env/quays';
 
@@ -116,15 +117,19 @@ export function quayMesh(walls: readonly QuayWall[]): THREE.Mesh {
   g.computeBoundingSphere();
   const mat = new THREE.MeshStandardMaterial({ color: 0x7a736a, vertexColors: true, roughness: 0.92, side: THREE.DoubleSide, envMapIntensity: 0.4 });
   mat.onBeforeCompile = (shader) => {
+    patinaUniforms(shader); // Gull Britannia: (patina) the stone's age, by the rule the churches have
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec2 aQuv;\nvarying vec2 vQuv;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvQuv = aQuv;');
+      .replace('#include <common>', '#include <common>\nattribute vec2 aQuv;\nvarying vec2 vQuv;\nvarying vec3 vQp;\nvarying vec3 vQn;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvQuv = aQuv;\nvQp = transformed;\nvQn = objectNormal;');
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
         `#include <common>
         varying vec2 vQuv;
-        float qHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`,
+        varying vec3 vQp;
+        varying vec3 vQn;
+        float qHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        ${PATINA_PARS_GLSL}`,
       )
       .replace(
         '#include <color_fragment>',
@@ -187,6 +192,11 @@ export function quayMesh(walls: readonly QuayWall[]): THREE.Mesh {
             float streak = (1.0 - smoothstep(0.15, 0.5, abs(ld))) * (0.6 + 0.4 * sin(q.x * 23.0 + q.y * 0.7));
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.08, 0.04), streak * 0.25);
           }
+          // Gull Britannia: (patina) lichen on the coping, runs and lime down the face, weed below the tide's mark as it was.
+          vec2 aq = vec2(q.x, min(q.y, 99.0));
+          vec3 qn = normalize(vQn);
+          vec3 aged = stoneAge(diffuseColor.rgb, texture2D(uTile, (qn.y > 0.7 ? vQp.xz : aq) * 0.19), texture2D(uTile, aq * vec2(0.27, 0.019) + 0.17), texture2D(uTile, vec2(q.x, vQp.y) * 0.037 + 0.31), vQp, qn, fw);
+          diffuseColor.rgb = mix(diffuseColor.rgb, aged, smoothstep(0.0, 1.0, vQp.y));
         }`,
       );
   };
