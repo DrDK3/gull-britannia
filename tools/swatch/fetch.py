@@ -1,8 +1,9 @@
 """Gull Britannia (swatch): one file from one of the two libraries the owner allowed (D511), politely.
 
-    python3 -I tools/swatch/fetch.py <url> <file>
+    python3 -I -B tools/swatch/fetch.py <url> <file>
 
-HTTPS and the five allowed hosts only, a redirect to any other host included: that is refused and said, never followed.
+HTTPS and the five allowed hosts only, with the one host ambientCG sends its downloads on to, which is reached by its
+redirect and never asked for itself. A redirect to any other host is refused and said, never followed.
 One request at a time with two seconds after it, and a generic client's name. Prints the file's size and SHA-256.
 """
 import hashlib
@@ -14,6 +15,8 @@ import urllib.parse
 import urllib.request
 
 HOSTS = {'ambientcg.com', 'docs.ambientcg.com', 'polyhaven.com', 'api.polyhaven.com', 'dl.polyhaven.org'}
+# Allowed by the owner on 27 December 2026, as the end of ambientCG's own redirect.
+ONWARD = {'ambientcg.com': 'acg-download.struffelproductions.com'}
 
 
 def allowed(url):
@@ -24,7 +27,9 @@ def allowed(url):
 
 class Watch(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        allowed(newurl)
+        old, new = urllib.parse.urlsplit(req.full_url), urllib.parse.urlsplit(newurl)
+        if not (new.scheme == 'https' and new.hostname == ONWARD.get(old.hostname)):
+            allowed(newurl)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 

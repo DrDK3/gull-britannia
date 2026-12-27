@@ -19,7 +19,7 @@ export const PHOTO_GROUNDS = {
   turf: { file: 'ground-turf.webp', tile: 1.0, rise: 0.0079 },
   shingle: { file: 'ground-shingle.webp', tile: 1.0, rise: 0.0117 },
   litter: { file: 'ground-litter.webp', tile: 1.26, rise: 0.0131 },
-  setts: { file: 'ground-setts.webp', tile: 1.0, rise: 0.0127 },
+  setts: { file: 'ground-setts.webp', tile: 1.15, rise: 0.0127 },
   mud: { file: 'ground-mud.webp', tile: 1.3, rise: 0.0128 },
 } as const;
 export type PhotoGround = keyof typeof PHOTO_GROUNDS;

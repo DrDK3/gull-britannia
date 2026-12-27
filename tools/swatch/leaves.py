@@ -1,10 +1,10 @@
 """The leaf atlas: sprigs laid out of single photographed leaves, on a sheet of 4 by 4 cells.
 
-    python3 -I tools/swatch/leaves.py <folder of the maps as fetched> <atlas.webp>
+    python3 -I -B tools/swatch/leaves.py <folder of the maps as fetched> <atlas.webp>
 
-The library has no British broadleaf, so each sprig is the nearest leaf it has, set on the twig in the way the
-tree sets its own (opposite pairs, two ranks, a rosette at the tip, a feather of leaflets). The leaves' surfaces
-and outlines are photographs; the twigs are plain strokes in a twig's colour. Every sprig stands upright with its
+Each sprig is made of the plant's own leaf where the libraries had one and of the nearest where they had not
+(which is which: reports/agents/swatch.md), set on the twig in the way the tree sets its own: opposite pairs, two
+ranks, a rosette at the tip, a feather of leaflets. The leaves' surfaces and outlines are photographs; the twigs are plain strokes in a twig's colour. Every sprig stands upright with its
 stem at the middle of its cell's foot. The file is one opaque picture, 1024 by 2048: the colour above, the cut-out
 below as a grey, because a browser's canvas spoils the colour under a clear texel (the leaf's own colour is carried
 well past its edge here, so no far copy of the sheet has a pale rim).
@@ -12,6 +12,9 @@ well past its edge here, so no far copy of the sheet has a pale rim).
 import math
 import os
 import sys
+
+sys.dont_write_bytecode = True  # no byte-code beside the scripts
+
 
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
@@ -29,25 +32,29 @@ SRC = {
     'shrub_01': (9, [((445, 10, 705, 385), (600, 370), (575, 15)), ((205, 415, 485, 775), (365, 770), (342, 420)),
                      ((725, 400, 950, 735), (833, 722), (878, 403)), ((760, 130, 905, 340), (842, 330), (805, 133)),
                      ((590, 725, 680, 897), (632, 893), (650, 727))]),
-    'shrub_03': (9, [((30, 318, 318, 635), (182, 625), (168, 320)), ((488, 618, 768, 920), (634, 912), (602, 620)),
-                     ((325, 122, 522, 358), (432, 350), (388, 125)), ((472, 388, 605, 567), (545, 565), (535, 390))]),
-    'shrub_04': (5, [((238, 655, 338, 940), (308, 935), (293, 657)), ((383, 715, 492, 948), (463, 943), (430, 717)),
-                     ((562, 700, 652, 900), (628, 895), (590, 703)), ((538, 78, 628, 330), (585, 326), (560, 80)),
-                     ((135, 100, 230, 327), (138, 322), (220, 103))]),
+    'LeafSet016': (0, [((47, 35, 270, 468), (177, 465), (165, 38)), ((37, 573, 326, 967), (208, 962), (195, 575)),
+                       ((391, 585, 641, 957), (544, 952), (540, 587)), ((706, 581, 941, 968), (822, 962), (825, 600))]),
+    'LeafSet017': (0, [((52, 17, 390, 334), (232, 330), (246, 18)), ((65, 378, 415, 695), (236, 648), (225, 380)),
+                       ((641, 405, 931, 653), (792, 612), (764, 407)), ((606, 707, 921, 1001), (780, 975), (800, 709))]),
+    'LeafSet010': (0, [((582, 46, 923, 467), (762, 462), (754, 48)), ((69, 49, 479, 472), (222, 464), (262, 52)),
+                       ((613, 510, 924, 993), (727, 988), (735, 512)), ((76, 514, 452, 1007), (287, 1002), (240, 516))]),
+    'LeafSet024': (0, [((48, 7, 297, 336), (182, 332), (167, 9)), ((400, 4, 625, 330), (510, 327), (510, 6)),
+                       ((737, 7, 972, 331), (847, 328), (848, 10)), ((54, 353, 286, 671), (165, 668), (178, 355)),
+                       ((398, 361, 630, 677), (512, 674), (512, 363)), ((736, 348, 965, 678), (862, 675), (842, 350))]),
+    'LeafSet014': (0, [((58, 56, 263, 512), (172, 505), (172, 58)), ((396, 28, 636, 476), (496, 472), (500, 30)),
+                       ((746, 51, 963, 469), (842, 466), (826, 55)), ((63, 555, 306, 982), (196, 980), (187, 557)),
+                       ((416, 540, 650, 987), (536, 984), (532, 544)), ((741, 546, 956, 988), (866, 960), (856, 550))]),
+    'LeafSet009': (0, [((27, 42, 314, 463), (175, 460), (163, 44)), ((25, 576, 320, 950), (162, 946), (168, 580)),
+                       ((704, 56, 978, 482), (848, 478), (844, 58)), ((367, 38, 654, 484), (500, 480), (508, 40))]),
+    'LeafSet003': (0, [((651, 53, 808, 464), (726, 462), (728, 56)), ((184, 537, 387, 989), (266, 985), (292, 540)),
+                       ((654, 521, 835, 986), (786, 982), (754, 523))]),
+    'LeafSet001': (0, [((66, 37, 245, 466), (164, 440), (153, 38)), ((410, 567, 590, 971), (492, 940), (502, 569)),
+                       ((748, 581, 903, 958), (858, 925), (855, 583)), ((75, 574, 241, 945), (162, 900), (170, 576))]),
+    'LeafSet019': (0, [((42, 657, 954, 998), (950, 816), (60, 860)), ((79, 320, 920, 624), (918, 362), (90, 430)),
+                       ((292, 66, 729, 277), (727, 141), (300, 170))]),
     'nettle_plant': (11, [((375, 640, 600, 858), (497, 852), (500, 642)), ((15, 60, 186, 255), (182, 150), (20, 160)),
                           ((20, 570, 208, 740), (198, 650), (22, 640)), ((345, 155, 548, 352), (540, 228), (352, 312)),
                           ((510, 385, 672, 592), (556, 395), (628, 588)), ((30, 765, 148, 918), (142, 848), (32, 838))]),
-    'tree_small_02': (39, [((40, 40, 200, 155), (186, 128), (64, 72)), ((20, 180, 185, 298), (178, 205), (32, 278)),
-                           ((55, 318, 212, 428), (206, 345), (66, 402)), ((240, 415, 420, 518), (412, 470), (250, 458)),
-                           ((258, 538, 424, 648), (418, 570), (268, 602)), ((38, 602, 200, 712), (192, 628), (48, 694)),
-                           ((72, 738, 226, 846), (220, 768), (80, 818)), ((282, 895, 445, 1002), (438, 940), (292, 964))]),
-    'celandine_01': (13, [((28, 12, 220, 236), (126, 188), (140, 14)), ((442, 45, 612, 236), (520, 190), (530, 46)),
-                          ((768, 130, 978, 356), (866, 278), (880, 132)), ((190, 478, 355, 632), (283, 535), (222, 602))]),
-    'island_tree_01': (9, [((15, 20, 150, 410), (100, 402), (90, 22)), ((168, 20, 346, 402), (285, 396), (283, 22)),
-                           ((530, 50, 665, 372), (612, 366), (612, 52)), ((222, 590, 366, 1006), (322, 1002), (288, 592))]),
-    'searsia_lucida': (5, [((55, 78, 196, 216), (182, 210), (62, 82)), ((228, 74, 344, 174), (338, 78), (232, 170)),
-                           ((284, 138, 456, 246), (446, 142), (290, 238)), ((514, 28, 602, 207), (577, 30), (530, 203)),
-                           ((185, 237, 332, 405), (306, 400), (190, 240)), ((370, 234, 512, 387), (506, 250), (376, 382))]),
     'fern_02': (1, [((82, 110, 242, 975), (172, 972), (183, 112)), ((318, 22, 472, 796), (392, 772), (378, 25)),
                     ((555, 25, 676, 512), (620, 508), (618, 27)), ((520, 520, 646, 994), (590, 990), (585, 522)),
                     ((728, 110, 862, 920), (850, 916), (798, 112))]),
@@ -90,10 +97,10 @@ class Leaves:
             return self.done[src, i]
         brush, boxes = SRC[src]
         d = os.path.join(self.folder, src)
-        pick = lambda word: os.path.join(d, next(f for f in sorted(os.listdir(d)) if word in f and f.endswith('.jpg')))
+        pick = lambda *words: os.path.join(d, next(f for f in sorted(os.listdir(d)) if f.endswith('.jpg') and any(w in f for w in words)))
         box, foot, tip = boxes[i]
-        c = Image.open(pick('diff')).convert('RGB').crop(box)
-        a = Image.open(pick('alpha')).convert('L').crop(box)
+        c = Image.open(pick('diff', '_Color')).convert('RGB').crop(box)
+        a = Image.open(pick('alpha', '_Opacity')).convert('L').crop(box)
         if brush == 0:  # a spray of needles: whatever hangs together with its stem
             hard = a.point(lambda v: 255 if v > 90 else 0)
             ImageDraw.floodfill(hard, nearest(hard, (foot[0] - box[0], foot[1] - box[1])), 128)
@@ -196,18 +203,20 @@ def pairs(c, src, ids, n, long, spread, y0=0.12, y1=0.82, opposite=True, wide=1.
 
 
 def sycamore(c):
-    pairs(c, 'nettle_plant', [0, 1, 3, 2], 3, 0.42, 68, 0.14, 0.60)
+    c.twig([(0, 0), (0, 0.5)], 0.012, (104, 92, 58))
+    for x, y, t, i, k in ((0, .14, -74, 1, .47), (0, .14, 72, 3, .47), (0, .32, -52, 2, .48), (0, .32, 54, 0, .48), (0, .5, -4, 0, .5)):
+        c.leaf('LeafSet010', i, x, y, t, k)
 
 
 def oak(c):
     c.twig([(0, 0), (0.01, 0.25), (-0.02, 0.5), (0.0, 0.62)], 0.016)
-    for x, y, t, i, k in ((0, .16, -62, 0, .34), (0, .2, 58, 1, .33), (0, .34, -48, 2, .34), (0, .38, 52, 3, .34),
-                          (0, .52, -78, 1, .36), (0, .52, 80, 0, .36), (0, .58, -40, 3, .38), (0, .58, 42, 2, .38), (0, .6, 2, 1, .38)):
-        c.leaf('shrub_04', i, x, y, t, k, 1.25)
+    for x, y, t, i, k in ((0, .14, -66, 0, .34), (0, .2, 62, 1, .33), (0, .34, -52, 2, .34), (0, .38, 56, 3, .34),
+                          (0, .54, -84, 1, .33), (0, .54, 84, 0, .35), (0, .58, -40, 3, .36), (0, .58, 42, 2, .36), (0, .6, 2, 0, .39)):
+        c.leaf('LeafSet016', i, x, y, t, k)
 
 
 def ash(c):
-    pairs(c, 'island_tree_01', [0, 2, 1, 0], 5, 0.30, 62, 0.16, 0.70, wide=0.86)
+    pairs(c, 'LeafSet001', [0, 2, 1, 3], 5, 0.30, 62, 0.16, 0.70, wide=0.74)
 
 
 def beech(c):
@@ -215,13 +224,13 @@ def beech(c):
     c.twig([(0.01, 0.2), (0.2, 0.42)], 0.008)
     for i, (x, y, t, k) in enumerate(((.01, .1, -68, .30), (.05, .24, 96, .26), (.1, .3, -8, .22), (.15, .37, 84, .26), (.2, .42, 40, .28), (.015, .3, -72, .32),
                                       (.0, .42, 58, .30), (-.01, .52, -64, .31), (-.015, .62, 50, .29), (-.01, .7, -44, .28), (0, .76, 8, .26))):
-        c.leaf('tree_small_02', (2, 3, 4, 7, 5)[i % 5], x, y, t, k)
+        c.leaf('LeafSet024', i % 6, x, y, t, k)
 
 
 def elm(c):
-    pairs(c, 'shrub_01', [1, 0, 2, 3], 7, 0.30, 66, 0.10, 0.74, opposite=False, bend=0.03)
+    pairs(c, 'LeafSet014', [1, 0, 2, 3, 5, 4], 7, 0.33, 66, 0.10, 0.70, opposite=False, bend=0.03)
     for i, (x, y, t) in enumerate(((0.01, .16, 72), (.02, .4, 60), (.01, .6, -56))):
-        c.leaf('shrub_01', (3, 1, 0)[i], x, y, t, 0.26)
+        c.leaf('LeafSet014', (3, 1, 4)[i], x, y, t, 0.27)
 
 
 def hawthorn(c):
@@ -240,11 +249,11 @@ def blackthorn(c):
     c.twig([(-0.0, 0.42), (-0.26, 0.62)], 0.01, (58, 50, 46))
     for i, (x, y) in enumerate(((.25, .4), (-.26, .62), (.02, .88), (.12, .29), (-.13, .52), (.015, .14), (.01, .36), (-.02, .6), (0, .74))):
         for j, t in enumerate((-80, 78, -25, 30)):
-            c.leaf('searsia_lucida', (i + j) % 6, x, y, t + (i * 31) % 36 - 18, 0.15, 0.8)
+            c.leaf('LeafSet003', (i + j) % 3, x, y, t + (i * 31) % 36 - 18, 0.17)
 
 
 def hazel(c):
-    pairs(c, 'shrub_03', [1, 0, 2, 3], 5, 0.38, 70, 0.12, 0.62, opposite=False, bend=0.03)
+    pairs(c, 'LeafSet009', [1, 0, 2, 3], 5, 0.39, 70, 0.12, 0.60, opposite=False, bend=0.03)
 
 
 def bramble(c):
@@ -261,7 +270,7 @@ def ivy(c):
     for i, (x, y, tx, ty) in enumerate(((.02, .08, -.12, .14), (.04, .2, .17, .22), (.0, .34, -.17, .36), (-.05, .48, .1, .46),
                                         (-.03, .58, -.18, .6), (.02, .7, .15, .68), (.0, .84, -.07, .82), (.0, .86, .06, .87))):
         c.twig([(x, y), (tx, ty)], 0.006, GREEN)
-        c.leaf('celandine_01', (1, 2, 0, 3)[i % 4], tx, ty, math.copysign(74 - 5 * i, tx), 0.2 - 0.007 * i, 1.0)
+        c.leaf('LeafSet017', (1, 0, 3, 2)[i % 4], tx, ty, math.copysign(74 - 5 * i, tx), 0.2 - 0.007 * i, 1.0)
 
 
 def pine(c):
@@ -277,11 +286,9 @@ def yew(c):
 
 
 def cypress(c):
-    c.twig([(0, 0), (0, 0.5)], 0.014)
-    for i in range(6):
-        for s in (-1, 1):
-            c.leaf('fern_02', (1, 4)[i % 2], 0, .06 + .1 * i, s * (50 - 4 * i), .42 - .025 * i, 1.0, light=(0.7, 0.78, 0.66)[c.k % 3])
-    c.leaf('fern_02', 1, 0, .5, 0, .48, 1.0, light=0.78)
+    c.twig([(0, 0), (0, 0.3)], 0.014)
+    for x, y, t, i, k in ((0, .06, -58, 2, .46), (0, .1, 58, 1, .52), (0, .2, -36, 1, .6), (0, .24, 34, 0, .6), (0, .1, 0, 0, .88)):
+        c.leaf('LeafSet019', i, x, y, t, k)
 
 
 def palm(c):
@@ -302,10 +309,10 @@ def bracken(c):
 
 # Cell by cell from the top left. The gains bring a leaf to the June green of what it stands for (red, green, blue).
 SPRIGS = [
-    ('sycamore', sycamore, (1.15, 1.12, 1.0)), ('oak', oak, (0.86, 0.98, 0.72)), ('ash', ash, (0.95, 1.12, 1.0)), ('beech', beech, (1.3, 1.12, 0.85)),
-    ('elm', elm, (0.95, 0.88, 0.95)), ('hawthorn', hawthorn, (1.15, 1.15, 1.0)), ('blackthorn', blackthorn, (0.78, 0.82, 0.72)), ('hazel', hazel, (0.8, 0.96, 1.15)),
-    ('bramble', bramble, (0.8, 0.76, 0.9)), ('ivy', ivy, (0.92, 0.9, 1.1)), ('pine', pine, (0.95, 1.12, 0.92)), ('yew', yew, (0.95, 1.0, 1.0)),
-    ('cypress', cypress, (0.95, 1.08, 1.05)), ('palm', palm, (0.85, 0.95, 0.8)), ('grass', grass, (1.1, 1.12, 1.0)), ('bracken', bracken, (1.05, 1.1, 1.0)),
+    ('sycamore', sycamore, (0.85, 0.85, 0.9)), ('oak', oak, (0.66, 0.74, 0.62)), ('ash', ash, (0.95, 1.05, 0.85)), ('beech', beech, (0.92, 0.92, 0.9)),
+    ('elm', elm, (0.66, 0.72, 0.62)), ('hawthorn', hawthorn, (1.15, 1.15, 1.0)), ('blackthorn', blackthorn, (0.85, 0.92, 0.8)), ('hazel', hazel, (0.75, 0.88, 1.0)),
+    ('bramble', bramble, (0.8, 0.76, 0.9)), ('ivy', ivy, (0.72, 0.84, 0.62)), ('pine', pine, (0.95, 1.12, 0.92)), ('yew', yew, (0.95, 1.0, 1.0)),
+    ('cypress', cypress, (1.0, 1.0, 0.9)), ('palm', palm, (0.85, 0.95, 0.8)), ('grass', grass, (1.1, 1.12, 1.0)), ('bracken', bracken, (1.05, 1.1, 1.0)),
 ]
 
 

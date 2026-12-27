@@ -1,8 +1,8 @@
 """The photographed surfaces from their maps to the files that ship, and their record.
 
-    python3 -I tools/swatch/make.py fetch <folder>   the maps the ledger names, into <folder>/<asset>/, hashes checked
-    python3 -I tools/swatch/make.py make <folder>    public/photo/ from them, and the ledger's rows of files
-    python3 -I tools/swatch/make.py page             docs/assets/photographed.md from the ledger
+    python3 -I -B tools/swatch/make.py fetch <folder>   the maps the ledger names, into <folder>/<asset>/, hashes checked
+    python3 -I -B tools/swatch/make.py make <folder> [setts leaves ...]    public/photo/ from them (or only those named), and the ledger's rows of files
+    python3 -I -B tools/swatch/make.py page             docs/assets/photographed.md from the ledger
 
 The ledger is src/render/photo/ledger.json: `assets` is written by hand before anything is made from an asset;
 `files` is written here. The maps are kept outside the repository and deleted when done with.
@@ -11,7 +11,9 @@ import hashlib
 import json
 import os
 import sys
+import zipfile
 
+sys.dont_write_bytecode = True  # no byte-code beside the scripts
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -28,7 +30,7 @@ GROUNDS = {
     'turf': ('leafy_grass', (0, 0), 1.0, 0.34, 0.136),
     'shingle': ('clean_pebbles', (450, 450), 1.0, 0.33, 0.139),
     'litter': ('leaves_forest_ground', None, 1.26, 0.34, 0.130),
-    'setts': ('cobblestone_square', None, 1.0, 0.25, 0.120),
+    'setts': ('PavingStones070', None, 1.15, 0.25, 0.120),
     'mud': ('brown_mud_03', None, 1.3, 0.14, 0.110),
 }
 QUALITY = 62
@@ -52,8 +54,12 @@ def write(d):
         f.write('\n')
 
 
+def called(m):
+    return m.get('name') or m['url'].rsplit('/', 1)[1]
+
+
 def raw(folder, m, asset):
-    path = os.path.join(folder, asset, m['url'].rsplit('/', 1)[1])
+    path = os.path.join(folder, asset, called(m))
     if sha(path) != m['sha256']:
         sys.exit(f'{path} is not the file the ledger names')
     return path
@@ -62,14 +68,29 @@ def raw(folder, m, asset):
 def fetch_all(folder):
     from fetch import fetch
     for a in read()['assets']:
-        os.makedirs(os.path.join(folder, a['id']), exist_ok=True)
-        for m in a['maps']:
-            path = os.path.join(folder, a['id'], m['url'].rsplit('/', 1)[1])
-            size, got = fetch(m['url'], path)
-            print(a['id'], m['map'], size, 'as recorded' if got == m['sha256'] else 'CHANGED SINCE IT WAS RECORDED')
+        d = os.path.join(folder, a['id'])
+        os.makedirs(d)  # a new directory for each, or not at all
+        same = lambda got, want: 'as recorded' if got == want else 'CHANGED SINCE IT WAS RECORDED'
+        if 'archive' in a:
+            z = os.path.join(d, 'archive.zip')
+            size, got = fetch(a['archive']['url'], z)
+            print(a['id'], 'archive', size, same(got, a['archive']['sha256']))
+            with zipfile.ZipFile(z) as f:
+                print('   holds', ', '.join(f.namelist()))
+                for m in a['maps']:  # only the pictures the ledger names, by a plain name, and nothing else in it
+                    if os.path.basename(m['name']) != m['name'] or f.getinfo(m['name']).file_size != m['bytes']:
+                        sys.exit(f'{m["name"]} is not what the ledger says')
+                    with open(os.path.join(d, m['name']), 'wb') as o:
+                        o.write(f.read(m['name']))
+            os.remove(z)
+        else:
+            for m in a['maps']:
+                size, got = fetch(m['url'], os.path.join(d, called(m)))
+                print(a['id'], m['map'], size, same(got, m['sha256']))
 
 
-def make(folder):
+def make(folder, only=()):
+    """Every file, or only those named (`setts leaves`): the others and their rows are left as they are."""
     import numpy as np
     from PIL import Image
     import leaves
@@ -77,8 +98,12 @@ def make(folder):
     d = read()
     assets = {a['id']: a for a in d['assets']}
     os.makedirs(SHIP, exist_ok=True)
+    old = {f['file']: f for f in d['files']}
     files = []
     for name, (aid, at, tile, slope, spread) in GROUNDS.items():
+        if only and name not in only:
+            files.append(old[f'ground-{name}.webp'])
+            continue
         maps = {m['map']: raw(folder, m, aid) for m in assets[aid]['maps']}
         h, t = relief.relief(maps['colour'], maps['displacement'], at, FLAT.get(name, 40), FLAT.get(name, 40), spread)
         e, n = relief.slopes(h, tile, 1.0)
@@ -96,19 +121,22 @@ def make(folder):
                       'done': f'{done}; height from the displacement and tone from the colour\'s lightness, each with everything broader than {FLAT.get(name, 40)} texels taken out; tone brought to a mean of a half and a spread of {spread}',
                       'encoding': f'WebP, grey, quality {QUALITY}: 512 by 1024, the height above and the tone below, rows from the north', 'by': 'tools/swatch/make.py (relief.py)',
                       'used': 'the ground\'s detail set, once it is laid'})
-    for a in assets.values():
-        if a['for'] == 'leaves':
-            for m in a['maps']:
-                raw(folder, m, a['id'])
-    colour, cut = leaves.atlas(folder)
-    both = np.vstack([colour, np.repeat(cut[..., None], 3, -1)])
-    out = os.path.join(SHIP, 'leaves.webp')
-    Image.fromarray((np.clip(both, 0, 1) * 255).round().astype(np.uint8)).save(out, 'WEBP', quality=86, method=6)
-    print('leaves  ', os.path.getsize(out), 'bytes')
-    files.append({'file': 'leaves.webp', 'kind': 'leaves', 'from': sorted(leaves.SRC), 'stands': ', '.join(n for n, _, _ in leaves.SPRIGS),
-                  'done': 'single leaves cut out of the colour and alpha maps, set on drawn twigs as sixteen sprigs of 256 by 256, their greens brought to June\'s by the gains in SPRIGS',
-                  'encoding': 'WebP, colour, quality 86: 1024 by 2048, the colour above and the cut-out below as a grey', 'by': 'tools/swatch/make.py (leaves.py)',
-                  'used': 'the leaf cards, once they are hung'})
+    if only and 'leaves' not in only:
+        files.append(old['leaves.webp'])
+    else:
+        for a in assets.values():
+            if a['for'] == 'leaves':
+                for m in a['maps']:
+                    raw(folder, m, a['id'])
+        colour, cut = leaves.atlas(folder)
+        both = np.vstack([colour, np.repeat(cut[..., None], 3, -1)])
+        out = os.path.join(SHIP, 'leaves.webp')
+        Image.fromarray((np.clip(both, 0, 1) * 255).round().astype(np.uint8)).save(out, 'WEBP', quality=86, method=6)
+        print('leaves  ', os.path.getsize(out), 'bytes')
+        files.append({'file': 'leaves.webp', 'kind': 'leaves', 'from': sorted(leaves.SRC), 'stands': ', '.join(n for n, _, _ in leaves.SPRIGS),
+                      'done': 'single leaves cut out of the colour and alpha maps, set on drawn twigs as sixteen sprigs of 256 by 256, their greens brought to June\'s by the gains in SPRIGS',
+                      'encoding': 'WebP, colour, quality 86: 1024 by 2048, the colour above and the cut-out below as a grey', 'by': 'tools/swatch/make.py (leaves.py)',
+                      'used': 'the leaf cards, once they are hung'})
     for f in files:
         p = os.path.join(SHIP, f['file'])
         f['bytes'], f['sha256'] = os.path.getsize(p), sha(p)
@@ -119,14 +147,18 @@ def make(folder):
 
 def page():
     d = read()
-    o = ['# Photographed surfaces', '', '<!-- Written by `python3 -I tools/swatch/make.py page` from src/render/photo/ledger.json: change that, not this. -->', '',
-         f'{len(d["assets"])} photographed materials, every one from {d["library"]["name"]} (<{d["library"]["address"]}>) and every one {d["licence"]["name"]}, by its own page and by the library\'s licence page',
-         f'(<{d["licence"]["library"]}>), read on {d["licence"]["read"]}. The licence\'s text: <{d["licence"]["text"]}>. CC0 asks for no credit; the game gives one.', '',
-         'The library sends single maps, not an archive, so each map as fetched has its own SHA-256. The maps are not kept in the repository: `make.py fetch` brings them again and checks them.', '',
+    o = ['# Photographed surfaces', '', '<!-- Written by `python3 -I -B tools/swatch/make.py page` from src/render/photo/ledger.json: change that, not this. -->', '',
+         f'{len(d["assets"])} photographed materials, every one {d["licence"]["name"]} by its library\'s licence page, with its own page read too. The licence\'s text: <{d["licence"]["text"]}>. CC0 asks for no credit; the game gives one.', '']
+    for lib in d['libraries']:
+        o += [f'- **{lib["name"]}** (<{lib["address"]}>): {sum(a["library"] == lib["name"] for a in d["assets"])} of them. Licence page: <{lib["licence"]}>, read on {lib["read"]}.']
+    o += ['', 'Poly Haven sends single maps, so each map as fetched has its own SHA-256. ambientCG sends an archive (from `acg-download.struffelproductions.com`, by its own redirect), so there is one for the archive and one for each map used from it, and it names no person as the author. The maps are not kept in the repository: `make.py fetch` brings them again and checks them.', '',
          '## The assets', '']
     for a in d['assets']:
-        o += [f'### {a["title"]} (`{a["id"]}`)', '', f'- By {", ".join(a["authors"])}. Licence: {a["licence"]}. Page: <{a["page"]}>. Fetched {a["fetched"]}. Used for: {a["for"]}. {a["across"]}'.rstrip()]
-        o += [f'- {m["map"]}: <{m["url"]}>, {m["bytes"]:,} bytes, SHA-256 `{m["sha256"]}`' for m in a['maps']] + ['']
+        o += [f'### {a["title"]} (`{a["id"]}`)', '', f'- {a["library"]}, by {", ".join(a["authors"]) or "the library (no person named)"}. Licence: {a["licence"]}. Page: <{a["page"]}>. Fetched {a["fetched"]}. Used for: {a["for"]}. {a["across"]}'.rstrip()]
+        if 'archive' in a:
+            z = a['archive']
+            o += [f'- archive: <{z["url"]}>, {z["bytes"]:,} bytes, SHA-256 `{z["sha256"]}`']
+        o += [f'- {m["map"]}: {"<" + m["url"] + ">" if "url" in m else "`" + m["name"] + "`"}, {m["bytes"]:,} bytes, SHA-256 `{m["sha256"]}`' for m in a['maps']] + ['']
     o += ['## The files that ship (`public/photo/`)', '']
     for f in d['files']:
         o += [f'### `{f["file"]}`', '', f'- {f["bytes"]:,} bytes, SHA-256 `{f["sha256"]}`', f'- From: {", ".join("`" + x + "`" for x in f["from"])}. Stands for: {f["stands"]}. Used by: {f["used"]}.',
@@ -138,4 +170,4 @@ def page():
 
 
 if __name__ == '__main__':
-    {'fetch': lambda: fetch_all(sys.argv[2]), 'make': lambda: make(sys.argv[2]), 'page': page}[sys.argv[1]]()
+    {'fetch': lambda: fetch_all(sys.argv[2]), 'make': lambda: make(sys.argv[2], sys.argv[3:]), 'page': page}[sys.argv[1]]()

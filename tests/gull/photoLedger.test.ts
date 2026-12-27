@@ -31,21 +31,28 @@ describe('the record of the photographed surfaces', () => {
     expect(ledger.files.reduce((n, f) => n + f.bytes, 0)).toBeLessThanOrEqual(ledger.budget);
   });
 
-  it('has only CC0 1.0, from the library, fully recorded, and none that nothing is made of', () => {
+  it('has only CC0 1.0, from the two libraries, fully recorded, and none that nothing is made of', () => {
     const used = new Set(ledger.files.flatMap((f) => f.from));
     expect(new Set(ledger.assets.map((a) => a.id)).size).toBe(ledger.assets.length);
     expect([...used].sort()).toEqual(ledger.assets.map((a) => a.id).sort());
     expect(ledger.licence.name).toContain('CC0 1.0');
+    const libraries: Record<string, { page: string; host: string }> = {
+      'Poly Haven': { page: 'https://polyhaven.com/a/', host: 'dl.polyhaven.org' },
+      ambientCG: { page: 'https://ambientcg.com/a/', host: 'ambientcg.com' },
+    };
+    expect(ledger.libraries.map((l) => l.name).sort()).toEqual([...new Set(ledger.assets.map((a) => a.library))].sort());
     for (const a of ledger.assets) {
+      const library = libraries[a.library]!;
+      expect(library, a.id).toBeDefined();
       expect(a.licence, a.id).toBe('CC0 1.0');
-      expect(a.page, a.id).toBe(`https://polyhaven.com/a/${a.id}`);
-      expect(a.authors.length, a.id).toBeGreaterThan(0);
+      expect(a.page, a.id).toBe(library.page + a.id);
+      // ambientCG names no person; Poly Haven names one at least.
+      if (a.library === 'Poly Haven') expect(a.authors.length, a.id).toBeGreaterThan(0);
       expect(a.fetched, a.id).toMatch(/^\d{4}-\d\d-\d\d$/);
       expect(a.maps.length, a.id).toBeGreaterThan(0);
-      for (const m of a.maps) {
-        expect(new URL(m.url).host, a.id).toBe('dl.polyhaven.org');
-        expect(m.sha256, a.id).toMatch(/^[0-9a-f]{64}$/);
-      }
+      const fetched = a.archive ? [a.archive] : a.maps.map((m) => ({ url: m.url!, sha256: m.sha256 }));
+      for (const f of fetched) expect(new URL(f.url).host, a.id).toBe(library.host);
+      for (const h of [...fetched, ...a.maps]) expect(h.sha256, a.id).toMatch(/^[0-9a-f]{64}$/);
     }
   });
 
@@ -60,7 +67,7 @@ describe('the record of the photographed surfaces', () => {
     expect(read('SOURCES.md')).not.toContain('No third-party art');
     const page = read('docs/assets/photographed.md');
     for (const f of ledger.files) expect(page, f.file).toContain(f.sha256);
-    expect(read('src/gull/ui/Credits.tsx')).toContain('Poly Haven');
+    for (const l of ledger.libraries) for (const file of ['SOURCES.md', 'public/THIRD-PARTY-NOTICES.txt', 'src/gull/ui/Credits.tsx']) expect(read(file), file).toContain(l.name);
   });
 
   it('gives the loader the sizes the pictures were made with', () => {

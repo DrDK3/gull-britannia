@@ -26,11 +26,13 @@ const FONTS = [
 const PHOTOS = path.join(root, 'src/render/photo/ledger.json');
 
 function photographs() {
-  const { library, licence, assets } = JSON.parse(fs.readFileSync(PHOTOS, 'utf8'));
+  const { libraries, licence, assets } = JSON.parse(fs.readFileSync(PHOTOS, 'utf8'));
   return [
     `${RULE}\nPhotographed surfaces of the ground and the leaves (${licence.name})\n${RULE}`,
-    `From ${library.name}, ${library.address}, which asks for nothing in return. The dedication: ${licence.text}`,
-    assets.map((a) => `  ${a.title} (${a.id}), by ${a.authors.join(', ')}: ${a.page}`).join('\n'),
+    `They ask for nothing in return. The dedication: ${licence.text}`,
+    ...libraries.map((l) =>
+      [`From ${l.name}, ${l.address}:`, ...assets.filter((a) => a.library === l.name).map((a) => `  ${a.title} (${a.id})${a.authors.length ? `, by ${a.authors.join(', ')}` : ''}: ${a.page}`)].join('\n'),
+    ),
   ].join('\n\n');
 }
 

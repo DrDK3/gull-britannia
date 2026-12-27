@@ -30,7 +30,7 @@ export function Credits() {
         <li>Mother’s handwriting: Cedarville Cursive by Kimberly Geswein, © 2010, SIL Open Font License 1.1.</li>
         <li>The typewriter: Courier Prime by Alan Dague-Greene for Quote-Unquote Apps, © 2015 The Courier Prime Project Authors, SIL Open Font License 1.1.</li>
         {/* handoff: (swatch, D511) one line for the photographed surfaces, kept last in the list and apart from the music's. */}
-        <li>The ground and the leaves, as photographed: Poly Haven, CC0 1.0. They ask for no thanks. They are thanked.</li>
+        <li>The ground and the leaves, as photographed: Poly Haven and ambientCG, both CC0 1.0. They ask for no thanks. They are thanked.</li>
       </ul>
       <p className="gb-fine">Built with three.js, React and Vite. Sources, and what was changed for 1967, are in SOURCES.md in the repository.</p>
       <Privacy />

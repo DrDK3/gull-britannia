@@ -126,31 +126,34 @@ The game removes and adds features (above), so the map as shown is a derivative 
 
 ## Photographed surfaces
 
-Added on 27 December 2026 at the owner's request (D511). 21 photographed materials from Poly Haven (https://polyhaven.com/), each under CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/) by its own page and by the library's licence page (https://polyhaven.com/license). CC0 asks for no credit; here it is. The grounds are used for their height and their light and dark only: the colour of the town's ground is the game's own. No British broadleaf was to be had, so each tree's sprig is made of the nearest leaf there was. What was fetched, what was done to it and the files that ship, with their hashes: `docs/assets/photographed.md`; the table behind it: `src/render/photo/ledger.json`.
+Added on 27 December 2026 at the owner's request (D511). 24 photographed materials, 14 from Poly Haven (https://polyhaven.com/) and 10 from ambientCG (https://ambientcg.com/), each under CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/) by its library's licence page (https://polyhaven.com/license, https://docs.ambientcg.com/license/), with its own page read too. CC0 asks for no credit; here it is. The grounds are used for their height and their light and dark only: the colour of the town's ground is the game's own. A tree whose own leaf was not to be had has the nearest there was. What was fetched, what was done to it and the files that ship, with their hashes: `docs/assets/photographed.md`; the table behind it: `src/render/photo/ledger.json`.
 
-| Asset | By | For | Page |
-| --- | --- | --- | --- |
-| Worn Asphalt (`worn_asphalt`) | Amal Kumar | ground: tar | https://polyhaven.com/a/worn_asphalt |
-| Rock 08 (`rock_08`) | Rob Tuytel | ground: stone | https://polyhaven.com/a/rock_08 |
-| Gravel (`gravel`) | Dimitrios Savva | ground: loose | https://polyhaven.com/a/gravel |
-| Forest Ground 05 (`forest_ground_05`) | Charlotte Baglioni | ground: earth | https://polyhaven.com/a/forest_ground_05 |
-| Leafy Grass (`leafy_grass`) | Charlotte Baglioni | ground: turf | https://polyhaven.com/a/leafy_grass |
-| Clean Pebbles (`clean_pebbles`) | Dario Barresi, Charlotte Baglioni | ground: shingle | https://polyhaven.com/a/clean_pebbles |
-| Leaves Forest Ground (`leaves_forest_ground`) | Dario Barresi, Dimitrios Savva | ground: litter | https://polyhaven.com/a/leaves_forest_ground |
-| Cobblestone Square (`cobblestone_square`) | Rob Tuytel | ground: setts | https://polyhaven.com/a/cobblestone_square |
-| Brown Mud 03 (`brown_mud_03`) | Rob Tuytel | ground: mud | https://polyhaven.com/a/brown_mud_03 |
-| Shrub 01 (`shrub_01`) | Rico Cilliers | leaves | https://polyhaven.com/a/shrub_01 |
-| Shrub 03 (`shrub_03`) | Rico Cilliers | leaves | https://polyhaven.com/a/shrub_03 |
-| Shrub 04 (`shrub_04`) | Rico Cilliers | leaves | https://polyhaven.com/a/shrub_04 |
-| Nettle Plant (`nettle_plant`) | Rob Tuytel, Rico Cilliers | leaves | https://polyhaven.com/a/nettle_plant |
-| Tree Small 02 (`tree_small_02`) | Rico Cilliers | leaves | https://polyhaven.com/a/tree_small_02 |
-| Celandine 01 (`celandine_01`) | Rob Tuytel, Rico Cilliers | leaves | https://polyhaven.com/a/celandine_01 |
-| Island Tree 01 (`island_tree_01`) | Rob Tuytel, Rico Cilliers | leaves | https://polyhaven.com/a/island_tree_01 |
-| Searsia Lucida (`searsia_lucida`) | James Ray Cock, Jenelle van Heerden | leaves | https://polyhaven.com/a/searsia_lucida |
-| Fern 02 (`fern_02`) | Rob Tuytel, Rico Cilliers | leaves | https://polyhaven.com/a/fern_02 |
-| Pine Tree 01 (`pine_tree_01`) | Rob Tuytel, Rico Cilliers | leaves | https://polyhaven.com/a/pine_tree_01 |
-| Grass Medium 01 (`grass_medium_01`) | Rob Tuytel, Rico Cilliers | leaves | https://polyhaven.com/a/grass_medium_01 |
-| Grass Medium 02 (`grass_medium_02`) | Rico Cilliers | leaves | https://polyhaven.com/a/grass_medium_02 |
+| Asset | Library | By | For | Page |
+| --- | --- | --- | --- | --- |
+| Worn Asphalt (`worn_asphalt`) | Poly Haven | Amal Kumar | ground: tar | https://polyhaven.com/a/worn_asphalt |
+| Rock 08 (`rock_08`) | Poly Haven | Rob Tuytel | ground: stone | https://polyhaven.com/a/rock_08 |
+| Gravel (`gravel`) | Poly Haven | Dimitrios Savva | ground: loose | https://polyhaven.com/a/gravel |
+| Forest Ground 05 (`forest_ground_05`) | Poly Haven | Charlotte Baglioni | ground: earth | https://polyhaven.com/a/forest_ground_05 |
+| Leafy Grass (`leafy_grass`) | Poly Haven | Charlotte Baglioni | ground: turf | https://polyhaven.com/a/leafy_grass |
+| Clean Pebbles (`clean_pebbles`) | Poly Haven | Dario Barresi, Charlotte Baglioni | ground: shingle | https://polyhaven.com/a/clean_pebbles |
+| Leaves Forest Ground (`leaves_forest_ground`) | Poly Haven | Dario Barresi, Dimitrios Savva | ground: litter | https://polyhaven.com/a/leaves_forest_ground |
+| Paving Stones 070 (`PavingStones070`) | ambientCG | no person named | ground: setts | https://ambientcg.com/a/PavingStones070 |
+| Brown Mud 03 (`brown_mud_03`) | Poly Haven | Rob Tuytel | ground: mud | https://polyhaven.com/a/brown_mud_03 |
+| Shrub 01 (`shrub_01`) | Poly Haven | Rico Cilliers | leaves | https://polyhaven.com/a/shrub_01 |
+| Nettle Plant (`nettle_plant`) | Poly Haven | Rob Tuytel, Rico Cilliers | leaves | https://polyhaven.com/a/nettle_plant |
+| Fern 02 (`fern_02`) | Poly Haven | Rob Tuytel, Rico Cilliers | leaves | https://polyhaven.com/a/fern_02 |
+| Pine Tree 01 (`pine_tree_01`) | Poly Haven | Rob Tuytel, Rico Cilliers | leaves | https://polyhaven.com/a/pine_tree_01 |
+| Grass Medium 01 (`grass_medium_01`) | Poly Haven | Rob Tuytel, Rico Cilliers | leaves | https://polyhaven.com/a/grass_medium_01 |
+| Grass Medium 02 (`grass_medium_02`) | Poly Haven | Rico Cilliers | leaves | https://polyhaven.com/a/grass_medium_02 |
+| Leaf Set 001 (`LeafSet001`) | ambientCG | no person named | leaves | https://ambientcg.com/a/LeafSet001 |
+| Leaf Set 003 (`LeafSet003`) | ambientCG | no person named | leaves | https://ambientcg.com/a/LeafSet003 |
+| Leaf Set 009 (`LeafSet009`) | ambientCG | no person named | leaves | https://ambientcg.com/a/LeafSet009 |
+| Leaf Set 010 (`LeafSet010`) | ambientCG | no person named | leaves | https://ambientcg.com/a/LeafSet010 |
+| Leaf Set 014 (`LeafSet014`) | ambientCG | no person named | leaves | https://ambientcg.com/a/LeafSet014 |
+| Leaf Set 016 (`LeafSet016`) | ambientCG | no person named | leaves | https://ambientcg.com/a/LeafSet016 |
+| Leaf Set 017 (`LeafSet017`) | ambientCG | no person named | leaves | https://ambientcg.com/a/LeafSet017 |
+| Leaf Set 019 (`LeafSet019`) | ambientCG | no person named | leaves | https://ambientcg.com/a/LeafSet019 |
+| Leaf Set 024 (`LeafSet024`) | ambientCG | no person named | leaves | https://ambientcg.com/a/LeafSet024 |
 
 ## Sources
 
