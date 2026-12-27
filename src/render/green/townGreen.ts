@@ -89,17 +89,29 @@ function palmShape(): THREE.BufferGeometry {
     const dir = new THREE.Vector3(x, y - 3.1, z).normalize();
     branch.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, dir)).translate(x / 2, 3.1 + (y - 3.1) / 2, z / 2);
     parts.push([branch, 0x8a7a64]);
-    // The skirt of dead leaves under the head.
-    parts.push([new THREE.CylinderGeometry(0.2, 0.32, 0.55, 7, 1, true).translate(x, y - 0.38, z), 0x6e5a3a, 0.9]);
-    for (let k = 0; k < 26; k++) {
+    // The skirt of dead leaves under the head: (canopy) leaves, hanging against the stem, not a cone like a lampshade.
+    for (let k = 0; k < 15; k++) {
+      const a = k * 2.39996 + 0.7;
+      const len = 0.5 + 0.35 * ((k * 5) % 7) / 7;
+      const d = new THREE.Vector3(Math.cos(a) * (0.22 + 0.3 * ((k * 3) % 4) / 4), -1, Math.sin(a) * (0.22 + 0.3 * ((k * 3) % 4) / 4)).normalize();
+      const dead = new THREE.ConeGeometry(0.07, len, 3, 1, true).scale(1, 1, 0.5).translate(0, len / 2, 0);
+      dead.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, d)).translate(x + Math.cos(a) * 0.09, y - 0.02, z + Math.sin(a) * 0.09);
+      parts.push([dead, k % 3 ? 0x7a6744 : 0x5e4c30, 0.9]);
+    }
+    for (let k = 0; k < 30; k++) {
       const a = k * 2.39996;
       // Upright in the middle, spreading, then arching over and down at the outside.
-      const t = k / 26;
+      const t = k / 30;
       const rise = 1.25 - 1.9 * t;
       const d = new THREE.Vector3(Math.cos(a), rise, Math.sin(a)).normalize();
       const len = 0.85 + 0.35 * ((k * 7) % 5) / 5;
-      const blade = new THREE.ConeGeometry(0.075, len, 3).scale(1, 1, 0.35).translate(0, len / 2, 0);
-      blade.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, d)).translate(x, y, z);
+      const blade = new THREE.ConeGeometry(0.07, len, 3, 2, true).scale(1, 1, 0.35).translate(0, len / 2, 0);
+      blade.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, d));
+      // (canopy) A sword leaf arches: it falls away with the square of its reach.
+      const at = blade.getAttribute('position');
+      for (let i = 0; i < at.count; i++) at.setY(i, at.getY(i) - 0.32 * (at.getX(i) ** 2 + at.getZ(i) ** 2));
+      blade.computeVertexNormals();
+      blade.translate(x, y, z);
       parts.push([blade, t < 0.75 ? 0x4f6a2c : 0x6d6a34, t < 0.3 ? 1.12 : t < 0.75 ? 0.95 : 0.85]);
     }
   }
@@ -110,9 +122,10 @@ function palmShape(): THREE.BufferGeometry {
 function bedShape(): THREE.BufferGeometry {
   // Gull Britannia (agent closeup): a rounder oval (28 sides, not 14, which showed as a polygon from a gull on the
   // grass), and the bedding mounded a little in the middle as a planted bed is, not a flat lid.
-  const earth = new THREE.CylinderGeometry(1, 1.05, 0.22, 28).scale(0.9, 1, 2.2).translate(0, 0.11, 0);
-  const flowers = new THREE.CylinderGeometry(0.8, 0.9, 0.16, 28, 1, true).scale(0.9, 1, 2.2).translate(0, 0.27, 0);
-  const mound = new THREE.SphereGeometry(0.8, 28, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.9, 0.12, 2.2).translate(0, 0.35, 0);
+  // (canopy) Its earth is a low bank cut out of the turf, not the side of a cake tin.
+  const earth = new THREE.CylinderGeometry(0.9, 1.05, 0.12, 28).scale(0.9, 1, 2.2).translate(0, 0.06, 0);
+  const flowers = new THREE.CylinderGeometry(0.8, 0.93, 0.18, 28, 1, true).scale(0.9, 1, 2.2).translate(0, 0.19, 0);
+  const mound = new THREE.SphereGeometry(0.8, 28, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.9, 0.14, 2.2).translate(0, 0.28, 0);
   return merge([
     [earth, 0x4a3424, 0.7],
     [flowers, 0xffffff],
@@ -247,7 +260,7 @@ function speckleCompile(this: THREE.Material, shader: THREE.WebGLProgramParamete
           vec2 qy = dFdy(vCard.xy);
           bool there = vStuff > 0.5 ? bladeFan(vCard.xy, vCard.w, qx, qy, tone) : leafFan(vCard.xy, vStuff / ${SPRIG_STEP.toFixed(3)} - 1.0, vCard.w, qx, qy, tone, hgTilt);
           if (!there) discard;
-          diffuseColor.rgb *= tone * (vStuff > 0.5 ? 1.0 + 0.24 * vCard.y : 0.85 + 0.25 * vCard.y);
+          diffuseColor.rgb *= tone * (vStuff > 0.5 ? 1.08 + 0.18 * vCard.y : 0.85 + 0.25 * vCard.y);
         }
         #endif
         if (sprig) {
@@ -266,7 +279,7 @@ function speckleCompile(this: THREE.Material, shader: THREE.WebGLProgramParamete
               if (up < tip && abs(fract(gx) - 0.5 + bend) < bw) ga = max(ga, 0.35 + 0.65 * fract(gh * 5.3));
             }
             if (ga <= 0.0 || abs(vCard.x) > 0.3 + 0.7 * up) discard;
-            diffuseColor.rgb *= (0.4 + 0.75 * up) * (0.7 + 0.6 * ga);
+            diffuseColor.rgb *= (0.66 + 0.46 * up) * (0.78 + 0.44 * ga);
           } else {
           // Leaves on staggered grids, each at its own angle, size and shade, the spray broken at its edge into shoots.
           float cr = length(vCard.xy);

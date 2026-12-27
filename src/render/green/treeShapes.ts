@@ -520,7 +520,7 @@ const GROW = /* glsl */ `
 const WOOD_LIGHT = /* glsl */ `
   {
     float woodK = aShape.w < 0.0 ? 0.0 : fract(aShape.w + 0.001) * ${(1 / WOOD_PACK).toFixed(2)};
-    vColor.xyz *= mix(1.0, mix(0.42, 0.36 + 0.68 * smoothstep(0.36, 0.86, treeRest.y), aPart), min(1.0, woodK * 1.1));
+    vColor.xyz *= mix(1.0, mix(0.5, 0.46 + 0.6 * smoothstep(0.36, 0.86, treeRest.y), aPart), min(1.0, woodK * 1.1));
   }
 `;
 
@@ -653,7 +653,7 @@ export function treeMaterial(u: TreeUniforms, close = false, low = false): THREE
           vec3 tone;
           vec2 tilt;
           if (!leafSpray(cp, vCard.z, vSprig.x, vCard.w, dFdx(cp), dFdy(cp), ${SPRIG_M.toFixed(2)}, tone, tilt)) discard;
-          diffuseColor.rgb *= tone;
+          diffuseColor.rgb *= tone * 1.15;
           leafTilt = vec3(tilt, 0.0);
           leafFine = 0.7;
         }
@@ -661,8 +661,11 @@ export function treeMaterial(u: TreeUniforms, close = false, low = false): THREE
         if (sprigs && vCard.z <= 0.0 && vPart > 0.5 && vSprig.w > 0.0) {
           vec3 tone;
           bool on = leafSkin(vLeafW, vSprig.x, vSprig.y * 40.0, ${SPRIG_M.toFixed(2)}, tone);
-          diffuseColor.rgb *= mix(vec3(1.0), on ? tone * 0.8 : vec3(0.3), vSprig.w);
+          diffuseColor.rgb *= mix(vec3(1.0), on ? tone * 0.85 : vec3(0.3), vSprig.w);
         }
+        #endif
+        #ifdef TREE_CLOSE
+        if (!sprigs) diffuseColor.rgb *= 1.0 - 0.45 * vSprig.w * vPart * step(vCard.z, 0.0);
         #endif
         if (vCard.z > 0.0 && !sprigs) {
           // A leaf spray: a ragged round of leaves. The leaves are small discs on two staggered grids, each a little
@@ -704,7 +707,7 @@ export function treeMaterial(u: TreeUniforms, close = false, low = false): THREE
               vec3 tone;
               vec2 tilt;
               vec2 tp = vec2(atan(vTrunk.y, vTrunk.x) * 0.45, vLeafW.y);
-              if (leafSpray(tp, 1000.0, ${leafIndex('ivy')}.0, vSprig.y * 40.0, vec2(px, 0.0), vec2(0.0, px), 0.34, tone, tilt)) {
+              if (leafSpray(tp, 1e6, ${leafIndex('ivy')}.0, vSprig.y * 40.0, vec2(px, 0.0), vec2(0.0, px), 0.34, tone, tilt)) {
                 ivyC = vec3(0.034, 0.062, 0.018) * tone;
                 leafTilt = vec3(tilt, 0.0);
               }

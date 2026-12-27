@@ -111,7 +111,7 @@ export const LEAF_CARD_GLSL = /* glsl */ `
     float d = max(length(px), length(py));
     vec2 s = a.y > max(a.x, a.z) ? p.xz : a.x > a.z ? p.zy : p.xy;
     vec2 tilt;
-    return leafSpray(s, 1000.0, kind, seed, vec2(d, 0.0), vec2(0.0, d), size, tone, tilt);
+    return leafSpray(s, 1e6, kind, seed, vec2(d, 0.0), vec2(0.0, d), size, tone, tilt);
   }
 `;
 
