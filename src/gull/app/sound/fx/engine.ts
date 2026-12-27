@@ -3,10 +3,11 @@
  *
  *   take ─ low-pass (distance, brightness) ─ gain ─ place ─┬─ bus (gull · near · world · people · mission)
  *                                                          └─ send ─ hall (two convolvers, crossfaded by room)
- *   world, people ─ duck (under mission cues) ─ air (mist, a hull) ─┐
- *   gull, near, mission, hall ─────────────────────────────────────┴─ glue (a gentle compressor) ─ out
+ *   world, people ─ duck (under mission cues) ─ air (mist, a hull) ─┬─ the ear closing under a loud thing ─┐
+ *   gull, near ─────────────────────────────────────────────────────┘                                       │
+ *   mission, loud, hall ────────────────────────────────────────────────────────────────────────────────────┴─ glue (a gentle compressor) ─ out
  *
- * A bed is its textures looping from a random point, each through a filter and a gain that follow its tone (and an
+ * A bed is its textures, each a strand of pieces that never comes round (stage/strand.ts), each through a filter and a gain that follow its tone (and an
  * engine's rate that follows its speed), the whole under one level, distance's low-pass and its place, with one-shots
  * scattered through it. A placed bed's pitch follows how fast its distance changes (Doppler). Works on any
  * BaseAudioContext: the game's, and an OfflineAudioContext for measurement (measure.ts).
@@ -18,13 +19,15 @@ import { BED_DEFS, texturesOf, type BedDef, type BedEvent, type BedLayer } from 
 import type { Room } from './hall';
 import { FX } from './index';
 import { JET_LAYERS, JET_TEX, crowdGain, hearJet, type AirborneJet, type JetHeard, type JetLayer } from './jets';
-import { BUS_DB, DUCK_DB, DUCK_S, FX_TRIM_DB, airAt, bandDuck, busOf, doppler, fallOff, sendAt, type Bus } from './mix';
+import { BUSES, BUS_DB, DUCK_DB, DUCK_S, FX_TRIM_DB, airAt, bandDuck, busOf, doppler, fallOff, sendAt, type Bus } from './mix';
 import { rng, type Rng } from './rng';
 import type { FxStore } from './store';
 import { CALL_OF, type Callers } from '../callers';
 import { SIZE_M, aboutEar, aboutHead, endsOf, placeFor, type About, type Ear, type Listening } from '../stage/ear';
 import { Barriers, CLEAR, type Between } from '../stage/between';
 import { ANSWERS, COMES_BACK, echoAfter, echoDb, type Face } from '../stage/place';
+import { FALL, RISE, nextPiece, type Piece } from '../stage/strand';
+import { Hearing, MIX, moveTime, type MixState } from '../stage/states';
 import { Placer, hasHrtf } from '../stage/placer';
 import { TakeBag, firstGap, gapOf, heardAt, spellFrom, strew, type Spell, type Strewn } from './strew';
 
@@ -40,6 +43,9 @@ const dB = (g: number) => Math.pow(10, g / 20);
 /** On headphones a take of two sides is one point: its sides are strangers to each other, and their half-sum is 3 dB down. */
 const STEREO_IN_ONE_DB = 3;
 
+/** (soundstage) From a bus in here to the ear at the default volumes: the trim, the effects, the master and the master chain (dB). */
+const AS_HEARD_DB = FX_TRIM_DB - 0.9 - 1.9 - 7.5;
+
 /** (soundstage) A hall is not changed again until the last change is over (s: five of its time constants). */
 const ROOM_S = 1.3;
 
@@ -47,6 +53,9 @@ const ROOM_S = 1.3;
 const PEOPLE_LEAST_DB = -6;
 const OTHER_ROOM_DB = -6;
 const OTHER_ROOM_HZ = 900;
+
+/** A layer's filter at a tone (Hz). */
+const filterAt = (L: BedLayer, tone: number): number => (L.filter ? L.filter.f + ((L.filter.fTone ?? L.filter.f) - L.filter.f) * tone : 0);
 
 /** How fast a thing at `at` going `vel` leaves the ear (m/s; under nought it comes). */
 function closing(at: V3, vel: V3, ear: V3): number {
@@ -73,6 +82,24 @@ export interface Moving {
   vel: V3;
 }
 
+/** (soundstage) How music in the world is heard from its stand: the distance (m) within which it is whole, and whether the engine lets it fall away beyond (false: whoever plays it does that). */
+export interface StandOptions {
+  ref?: number;
+  falls?: boolean;
+}
+
+interface Stand {
+  at: V3;
+  o: StandOptions;
+  into?: AudioNode;
+  input: GainNode;
+  lp: BiquadFilterNode;
+  placer: Placer;
+  send: GainNode;
+  how: Listening;
+  fresh: boolean;
+}
+
 interface Voice {
   nodes: AudioNode[];
   out: GainNode;
@@ -95,11 +122,17 @@ interface Into {
   again?: { take: number; rate: number };
 }
 
+/** (soundstage) A layer of a bed: a strand of pieces of its texture (stage/strand.ts), each laid over the end of the last. */
 interface Layer {
   L: BedLayer;
-  src: AudioBufferSourceNode;
+  buf: AudioBuffer;
+  /** Where its pieces go in, and its level; its filter, if it has one. */
+  head: AudioNode;
   g: GainNode;
   f?: BiquadFilterNode;
+  rate: number;
+  tone: number;
+  piece?: { srcs: AudioBufferSourceNode[]; g: GainNode; k: number; was: Piece; next: number };
 }
 
 interface PlayingBed {
@@ -121,6 +154,8 @@ interface PlayingBed {
   gain: number;
   lpNow: number;
   tone: number;
+  /** Where it is, if it is anywhere. */
+  at?: V3;
   /** Doppler: the last distance, when, and the smoothed rate of change. */
   d?: number;
   t?: number;
@@ -167,6 +202,22 @@ export class Engine {
   private behind = 1;
   readonly air: BiquadFilterNode;
   readonly input: GainNode;
+  /** (soundstage) Everything but the cues and the loud things: what steps back under a loud one, and is dulled by it. */
+  private readonly closed: GainNode;
+  private readonly dulled: BiquadFilterNode;
+  /** The loud things have the walls about them (as `air`) and nothing else before them. */
+  private readonly loudAir: BiquadFilterNode;
+  private readonly meter: AnalyserNode;
+  private readonly hearing = new Hearing();
+  private heardAt = -1;
+  private shut = 0;
+  private readonly wave = new Float32Array(4096);
+  /** How far the ear has closed (dB, nought or less): the music steps back by half of it (audio.ts). */
+  get closedDb(): number {
+    return -this.shut;
+  }
+  private airHz = 16000;
+  private mix: MixState = 'calm';
   private readonly glue: DynamicsCompressorNode;
   private readonly revIn: GainNode;
   private readonly conv: [ConvolverNode, ConvolverNode];
@@ -200,10 +251,12 @@ export class Engine {
   private looked = -1;
   /** (soundstage) What stands between a sound and the ear (stage/between.ts): the driver gives it the world. */
   readonly barriers = new Barriers();
+  private readonly stands = new Map<string, Stand>();
+  private readonly standIn = new Map<string, GainNode>();
   /** (soundstage) How a sound's room and the ear's stand to each other: in the ear's own room, in some other, or neither in any. */
   roomed?: (at: V3) => 'same' | 'other' | undefined;
   /** Called when a sound is heard (for captions). */
-  onPlayed?: (name: string) => void;
+  onPlayed?: (name: string, at?: About) => void;
 
   constructor(
     readonly ctx: BaseAudioContext,
@@ -226,17 +279,31 @@ export class Engine {
     this.air.type = 'lowpass';
     this.air.frequency.value = 16000;
     this.air.Q.value = 0.5;
-    this.air.connect(this.input);
     this.behindBand = ctx.createGain();
     this.behindBand.connect(this.air);
     this.duck = ctx.createGain();
     this.duck.connect(this.behindBand);
-    for (const b of ['gull', 'near', 'world', 'people', 'mission'] as Bus[]) {
+    this.closed = ctx.createGain();
+    this.closed.connect(this.input);
+    this.dulled = ctx.createBiquadFilter();
+    this.dulled.type = 'lowpass';
+    this.dulled.frequency.value = 20000;
+    this.dulled.Q.value = 0.5;
+    this.air.connect(this.dulled).connect(this.closed);
+    this.loudAir = ctx.createBiquadFilter();
+    this.loudAir.type = 'lowpass';
+    this.loudAir.frequency.value = 16000;
+    this.loudAir.Q.value = 0.5;
+    this.loudAir.connect(this.input);
+    this.meter = ctx.createAnalyser();
+    this.meter.fftSize = 4096;
+    for (const b of BUSES) {
       const g = ctx.createGain();
       g.gain.value = dB(BUS_DB[b]);
-      g.connect(b === 'world' || b === 'people' ? this.duck : this.input);
+      g.connect(b === 'world' || b === 'people' ? this.duck : b === 'gull' || b === 'near' ? this.closed : b === 'loud' ? this.loudAir : this.input);
       this.buses[b] = g;
     }
+    this.buses.loud.connect(this.meter);
     this.revIn = ctx.createGain();
     const mk = (): [ConvolverNode, GainNode] => {
       const c = ctx.createConvolver();
@@ -421,7 +488,7 @@ export class Engine {
         setTimeout(() => out.disconnect(), (end - ctx.currentTime) * 1000 + 250);
       } else if (def && !into) this.pending.push({ name, at, gainDb, rate, until: ctx.currentTime + PEND_S });
       else return false;
-      this.onPlayed?.(name);
+      this.onPlayed?.(name, at && about);
       return true;
     }
     // A take, never one of the last few.
@@ -478,7 +545,7 @@ export class Engine {
     if (bus === this.buses.mission && !into) this.duckFor(t);
     if (into?.again) return true;
     if (!into && COMES_BACK.has(name) && ANSWERS.has(this.roomWanted)) this.answer(name, at ?? this.ear.at, g, rate, take, t);
-    this.onPlayed?.(name);
+    this.onPlayed?.(name, at && about);
     return true;
   }
 
@@ -522,6 +589,49 @@ export class Engine {
       const bent = doppler(closing(at, f.vel, this.ear.at));
       if (Math.abs(bent - f.bent) > 0.003) f.src.playbackRate.setTargetAtTime(f.rate * (f.bent = bent), now, 0.05);
     }
+  }
+
+  /** (soundstage) What the walls and the mist leave of the world outside (Hz: soundscape.ts airCutoff). */
+  setAir(hz: number, t = this.ctx.currentTime): void {
+    this.airHz = hz;
+    this.airTo(t, 0.4);
+  }
+
+  private airTo(t: number, tc: number): void {
+    this.air.frequency.setTargetAtTime(Math.min(this.airHz, MIX[this.mix].air), t, tc);
+    this.loudAir.frequency.setTargetAtTime(this.airHz, t, tc);
+  }
+
+  get state(): MixState {
+    return this.mix;
+  }
+
+  /** (soundstage) The state the mix is in (stage/states.ts): every bus, the air and the hall move to it in its own time. */
+  setMix(to: MixState, t = this.ctx.currentTime): void {
+    if (to === this.mix) return;
+    // Three time constants are the move.
+    const tc = moveTime(this.mix, to) / 3;
+    this.mix = to;
+    const m = MIX[to];
+    for (const b of BUSES) this.buses[b].gain.setTargetAtTime(dB(BUS_DB[b] + (m.bus[b] ?? 0)), t, tc);
+    this.airTo(t, tc);
+    this.hallDb = m.hall;
+    if (this.room !== 'high') this.convGain[this.convOn]!.gain.setTargetAtTime(dB(m.hall), t, tc);
+  }
+
+  /** The ear: how loud the loud things are now, and what that does to the rest. */
+  private listen(now: number): void {
+    const dt = this.heardAt < 0 ? 0.04 : Math.min(0.5, now - this.heardAt);
+    if (dt < 0.03) return;
+    this.heardAt = now;
+    this.meter.getFloatTimeDomainData(this.wave);
+    let p = 0;
+    for (const x of this.wave) p += x * x;
+    const c = this.hearing.step(-0.7 + 10 * Math.log10((2 * p) / this.wave.length + 1e-12) + AS_HEARD_DB, dt);
+    if (Math.abs(-c.db - this.shut) < 0.1 && (c.db < -0.05 || this.shut === 0)) return;
+    this.shut = c.db > -0.05 ? 0 : -c.db;
+    this.closed.gain.setTargetAtTime(dB(-this.shut), now, 0.04);
+    this.dulled.frequency.setTargetAtTime(this.shut ? c.hz : 20000, now, 0.04);
   }
 
   /** How present a band in the scene is (0 to 1): the world and the people step back behind it, slowly. */
@@ -650,27 +760,22 @@ export class Engine {
       const map = new Map(texs);
       for (const L of def.layers) {
         const b = map.get(L.tex)!;
-        const src = ctx.createBufferSource();
-        src.buffer = b;
-        src.loop = true;
         const g = ctx.createGain();
         g.gain.value = dB(L.db);
-        let head: AudioNode = src;
         let f: BiquadFilterNode | undefined;
         if (L.filter) {
           f = ctx.createBiquadFilter();
           f.type = L.filter.type;
           f.frequency.value = L.filter.f;
           f.Q.value = L.filter.q ?? 0.7;
-          src.connect(f);
-          head = f;
+          f.connect(g);
           nodes.push(f);
         }
-        head.connect(g).connect(level);
-        nodes.push(src, g);
-        // From a different point of the loop each time.
-        src.start(t, this.r() * b.duration);
-        bed.layers.push({ L, src, g, f });
+        g.connect(level);
+        nodes.push(g);
+        const l: Layer = { L, buf: b, head: f ?? g, g, f, rate: 1, tone: 0 };
+        this.layPiece(l, t, placers.length === 2);
+        bed.layers.push(l);
       }
       bed.next = (def.events ?? []).map((e) => t + firstGap(e, this.r));
       // A spell begins part of the way through, on or off by how long each lasts.
@@ -682,6 +787,53 @@ export class Engine {
     return bed;
   }
 
+  /**
+   * (soundstage) Lay the next piece of a layer's strand at `t`, over the end of the one that sounds. `wide`: the two
+   * ends of a large thing each have a strand of their own where the texture has only one side.
+   */
+  private layPiece(l: Layer, t: number, wide: boolean): void {
+    const ctx = this.ctx;
+    const len = l.buf.duration;
+    const p = nextPiece(len, this.r, l.piece?.was.from, l.L.rateTone !== undefined);
+    const g = ctx.createGain();
+    const two = wide && l.buf.numberOfChannels === 1;
+    const k = dB(p.db) * (two ? Math.SQRT1_2 : 1);
+    const nodes: AudioNode[] = [g];
+    const srcs: AudioBufferSourceNode[] = [];
+    const merge = two ? ctx.createChannelMerger(2) : undefined;
+    if (merge) {
+      merge.connect(g);
+      nodes.push(merge);
+    }
+    for (let c = 0; c < (two ? 2 : 1); c++) {
+      const src = ctx.createBufferSource();
+      src.buffer = l.buf;
+      // It goes on round until the next is laid: a page that stalls has no hole in its harbour.
+      src.loop = true;
+      src.playbackRate.value = l.rate;
+      if (merge) src.connect(merge, 0, c);
+      else src.connect(g);
+      src.start(t, (p.from + c * len * 0.41) % len);
+      srcs.push(src);
+      nodes.push(src);
+    }
+    g.connect(l.head);
+    this.count(nodes.length);
+    srcs[0]!.onended = () => {
+      for (const x of nodes) x.disconnect();
+      this.count(-nodes.length);
+    };
+    const was = l.piece;
+    if (was) {
+      g.gain.value = 0;
+      g.gain.setValueCurveAtTime(RISE.map((x) => x * k), t, p.fade);
+      was.g.gain.setValueCurveAtTime(FALL.map((x) => x * was.k), t, p.fade);
+      for (const s of was.srcs) s.stop(t + p.fade + 0.02);
+    } else g.gain.value = k;
+    if (l.f && was) l.f.frequency.setTargetAtTime(filterAt(l.L, l.tone) * p.bright, t, 0.8);
+    l.piece = { srcs, g, k, was: p, next: t + p.lasts };
+  }
+
   /** One of a bed's scattered sounds (or a burst of them), at `at` on the clock, by the rules of strew.ts. */
   private scatter(a: PlayingBed, e: BedEvent, sp: Spell, at: number, level: number): void {
     const from = this.callers && CALL_OF[e.name] ? () => this.callers!.find(e, sp, this.listener, this.r()) : undefined;
@@ -689,8 +841,10 @@ export class Engine {
       // (fauna2) A placed bed's own bird (a tower's jackdaw) is heard from the bird and not from the tower: past the
       // bed's pan, at the bed's level.
       const placed = a.placers.length > 0;
-      const by = s.by !== undefined && placed;
-      const heard = this.play(s.name, undefined, s.gainDb + (by ? 20 * Math.log10(Math.max(1e-4, level)) : 0), s.rate, { node: by ? this.buses.world : a.level, from: placed && !by ? undefined : fromOf(s), wide: s.wide, level: by ? 1 : level, lp: s.lp }, at + s.dt);
+      // (soundstage) So does a large thing's own scattered sound: from somewhere along it.
+      const along = a.placers.length === 2 && a.at && s.by === undefined ? this.along(a.at, SIZE_M[a.name]!) : undefined;
+      const by = placed && (s.by !== undefined || !!along);
+      const heard = this.play(s.name, undefined, s.gainDb + (by ? 20 * Math.log10(Math.max(1e-4, level)) : 0), s.rate, { node: by ? this.buses.world : a.level, from: along ?? (placed && !by ? undefined : fromOf(s)), wide: along ? undefined : s.wide, level: by ? 1 : level, lp: along ? Math.min(s.lp, a.lpNow) : s.lp }, at + s.dt);
       if (heard && s.by !== undefined) this.callers!.onCall?.(s.by, RECIPES[s.name]!.len);
     }
   }
@@ -700,6 +854,7 @@ export class Engine {
       a.level.gain.setTargetAtTime(w.g, t, 0.3);
       a.gain = w.g;
     }
+    a.at = w.at;
     if (w.at) {
       const way = this.barriers.of(w.key, w.at, this.ear.at, t);
       this.placeBed(a, w.at, way.db, t);
@@ -724,6 +879,14 @@ export class Engine {
     this.applyTone(a, tone, rate, t, !!w.at);
   }
 
+  /** Somewhere along a large thing (m from the ear). */
+  private along(at: V3, size: number): V3 {
+    const [p, q] = endsOf(at, size, this.ear);
+    const k = this.r();
+    const o = this.ear.at;
+    return { e: p.e + (q.e - p.e) * k - o.e, n: p.n + (q.n - p.n) * k - o.n, h: at.h - o.h };
+  }
+
   /** Put a placed bed where its thing is: at once if it has only begun, else over a fifth of a second. */
   private placeBed(a: PlayingBed, at: V3, db: number, t: number): void {
     const ends = a.placers.length === 2 ? endsOf(at, SIZE_M[a.name]!, this.ear) : [at];
@@ -736,9 +899,13 @@ export class Engine {
     for (const l of a.layers) {
       const L = l.L;
       if (L.dbTone !== undefined) l.g.gain.setTargetAtTime(dB(L.db + (L.dbTone - L.db) * tone), t, 0.25);
-      if (l.f && L.filter?.fTone !== undefined) l.f.frequency.setTargetAtTime(L.filter.f + (L.filter.fTone - L.filter.f) * tone, t, 0.25);
+      l.tone = tone;
+      if (l.f && L.filter?.fTone !== undefined) l.f.frequency.setTargetAtTime(filterAt(L, tone) * (l.piece?.was.bright ?? 1), t, 0.25);
       const base = L.rateTone ? 1 + (L.rateTone - 1) * tone : 1;
-      if (L.rateTone || placed) l.src.playbackRate.setTargetAtTime(base * rate, t, 0.2);
+      if (L.rateTone || placed) {
+        l.rate = base * rate;
+        for (const s of l.piece?.srcs ?? []) s.playbackRate.setTargetAtTime(l.rate, t, 0.2);
+      }
     }
   }
 
@@ -756,10 +923,16 @@ export class Engine {
     a.gain = gain;
     this.applyTone(a, tone, 1, from, false);
     a.old?.setTone(tone, from);
+    // Its strands' pieces are laid between its keys, in time's order, so that each takes the tone it falls in.
+    const lay = (until: number) => {
+      for (const l of a.layers) while (l.piece && l.piece.next < until) this.layPiece(l, l.piece.next, a.placers.length === 2);
+    };
     for (const [t, g, k] of keys) {
+      lay(t);
       a.level.gain.linearRampToValueAtTime(g, t);
       if (k !== undefined) this.applyTone(a, k, 1, t, false);
     }
+    lay(to - 0.4);
     for (const e of a.def?.events ?? []) {
       let sp = spellFrom(e, from, this.r, true);
       for (let t = from + firstGap(e, this.r); t < to - 0.5; t += gapOf(e, this.r)) {
@@ -850,7 +1023,7 @@ export class Engine {
     lp.connect(out);
     lp.connect(lag).connect(echo).connect(out);
     out.connect(placer.input);
-    placer.out.connect(this.buses.world);
+    placer.out.connect(this.buses.loud);
     placer.out.connect(send).connect(this.revIn);
     this.count(nodes.length);
     return { layer, lag, echo, lp, placer, out, send, nodes, tune: 1 + (this.r() * 2 - 1) * 0.025, level: 0 };
@@ -874,6 +1047,71 @@ export class Engine {
     to(j.send.gain, sendAt(this.roomWanted, h.d));
   }
 
+  /**
+   * (soundstage, for the score) A place in the world for music to come from: a node to connect a source to, which this
+   * engine then places, dulls behind the houses and lets fall away with distance until `dropStand`. `into` is the
+   * music's bus. Asked again with the same key it is the same node, moved.
+   */
+  stand(key: string, at: V3, into: AudioNode, o: StandOptions = {}): GainNode {
+    let s = this.stands.get(key);
+    if (s && s.how !== this.how) {
+      this.takeDown(s);
+      s = undefined;
+    }
+    if (!s) {
+      const ctx = this.ctx;
+      const input = this.standIn.get(key) ?? ctx.createGain();
+      this.standIn.set(key, input);
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 18000;
+      lp.Q.value = 0.6;
+      const placer = this.placer();
+      const send = ctx.createGain();
+      send.gain.value = 0;
+      input.connect(lp).connect(placer.input);
+      placer.out.connect(into);
+      placer.out.connect(send).connect(this.revIn);
+      s = { at, o, input, lp, placer, send, how: this.how, fresh: true };
+      this.stands.set(key, s);
+      this.count(3 + placer.nodes.length);
+    }
+    s.at = at;
+    s.o = o;
+    s.into = into;
+    this.steerStand(key, s, this.ctx.currentTime);
+    return s.input;
+  }
+
+  dropStand(key: string): void {
+    const s = this.stands.get(key);
+    if (s) this.takeDown(s);
+    this.stands.delete(key);
+    this.standIn.get(key)?.disconnect();
+    this.standIn.delete(key);
+  }
+
+  private takeDown(s: Stand): void {
+    s.input.disconnect();
+    for (const n of [s.lp, s.send, ...s.placer.nodes]) n.disconnect();
+    this.free(s.placer);
+    this.count(-3 - s.placer.nodes.length);
+  }
+
+  private steerStand(key: string, s: Stand, t: number): void {
+    const a = aboutEar(s.at, this.ear);
+    const way = this.barriers.of(`stand:${key}`, s.at, this.ear.at, t);
+    const fall = s.o.falls === false ? 0 : 20 * Math.log10(Math.max(1e-4, fallOff(a.d, s.o.ref ?? 14)));
+    const tc = s.fresh ? 0 : 0.12;
+    // Out in the open air the walls about the gull dull it as they do the rest of the world.
+    s.placer.set(placeFor(s.placer.how, a), fall + way.db, t, tc);
+    const f = Math.min(airAt(a.d), way.lp, this.airHz);
+    if (s.fresh) s.lp.frequency.setValueAtTime(f, t);
+    else s.lp.frequency.setTargetAtTime(f, t, 0.15);
+    s.send.gain.setTargetAtTime(sendAt(this.roomWanted, a.d) * way.hall, t, 0.15);
+    s.fresh = false;
+  }
+
   /** Aircraft heard now. */
   get jetCount(): number {
     return this.jets.size;
@@ -883,7 +1121,7 @@ export class Engine {
     a.level.gain.cancelScheduledValues(t);
     a.level.gain.setTargetAtTime(0, t, 0.15);
     a.old?.stop(t);
-    for (const l of a.layers) l.src.stop(t + 1);
+    for (const l of a.layers) for (const s of l.piece?.srcs ?? []) s.stop(t + 1);
     const nodes = a.nodes;
     for (const p of a.placers) this.free(p);
     a.placers = [];
@@ -891,7 +1129,8 @@ export class Engine {
       for (const n of nodes) n.disconnect();
       this.count(-nodes.length);
     };
-    if (a.layers.length) a.layers[0]!.src.onended = done;
+    const last = a.layers[0]?.piece?.srcs[0];
+    if (last) last.addEventListener('ended', done);
     else setTimeout(done, a.old ? 1300 : 0);
   }
 
@@ -900,7 +1139,12 @@ export class Engine {
     if (now - this.looked >= 0.1) {
       this.looked = now;
       this.barriers.look(this.ear.at, now);
+      for (const [key, s] of this.stands) {
+        if (s.how !== this.how && s.into) this.stand(key, s.at, s.into, s.o);
+        else this.steerStand(key, s, now);
+      }
     }
+    this.listen(now);
     this.followVoices(now);
     this.tendRoom(now);
     if (this.pending.length) {
@@ -913,6 +1157,7 @@ export class Engine {
       }
     }
     for (const a of this.beds.values()) {
+      for (const l of a.layers) if (l.piece && l.piece.next < now + 0.25) this.layPiece(l, Math.max(l.piece.next, now + 0.02), a.placers.length === 2);
       const ev = a.def?.events;
       if (!ev || a.old) continue;
       for (let i = 0; i < ev.length; i++) {

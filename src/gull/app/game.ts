@@ -2095,6 +2095,7 @@ export class GullGame {
   private applySettings(s: Settings): void {
     this.audio.setVolumes(s.muted ? 0 : s.master, s.music, s.effects);
     this.audio.setListening(s.listening);
+    this.audio.setEven(s.evenSound);
     this.audio.onCaption = s.soundCaptions ? (text) => this.messages.toast(`[${text}]`, 'info') : undefined; // handoff: (sound) sound captions.
     const v = this.view;
     if (!v) return;
@@ -2575,7 +2576,7 @@ export class GullGame {
     if (!m) this.trainsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), 0, dt, v.camera.position); // handoff: (trains) under the title too
     // (the lead, O-67) The Old Battery's gun stands as File 8 has it: put out of true by the gull, squared by Pichugin.
     if (this.dart?.batteryInside) traverseGun(this.dart.batteryInside, m instanceof Mission8 ? m.gunTurn : 0);
-    this.sound.step(playing ? m : undefined, dt); // handoff: (sound)
+    this.sound.step(playing ? m : undefined, dt, this.st.screen === 'results' || this.st.screen === 'briefing' ? this.st.screen : 'title'); // handoff: (sound)
     const cam = v.camera.position;
     // (soundstage) The ear: between the camera's eye and the gull, facing as the picture does, and never banked (sound/stage/ear.ts).
     const look = v.camera.getWorldDirection(this.lookDir);

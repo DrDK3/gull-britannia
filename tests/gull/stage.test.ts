@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { panAt } from '../../src/gull/app/sound/fx/mix';
 import { hearJet } from '../../src/gull/app/sound/fx/jets';
 import { BEHIND_SHELF_DB, EAR_MOST_M, SIZE_M, aboutEar, aboutHead, earOf, endsOf, placeFor, whereSaid, type Ear } from '../../src/gull/app/sound/stage/ear';
-import { LOOPS } from '../../src/gull/app/sound/recipes';
+import { LOOPS, RECIPES } from '../../src/gull/app/sound/recipes';
+import { LOUD, busOf } from '../../src/gull/app/sound/fx/mix';
+import { rng } from '../../src/gull/app/sound/fx/rng';
+import { CLOSES_MOST_DB, Hearing, MIX, moveTime, stateOf, type Facts, type MixState } from '../../src/gull/app/sound/stage/states';
+import { FALL, RISE, nextPiece } from '../../src/gull/app/sound/stage/strand';
 
 const DEG = Math.PI / 180;
 const ME: Ear = { at: { e: 10, n: 20, h: 5 }, yaw: 0, pitch: 0 };
@@ -97,5 +101,86 @@ describe('a jet over the head', () => {
     expect(at(0).z).toBeLessThan(-0.9);
     expect(Math.max(...[3, 3.3, 3.6, 3.9, 4.2].map((s) => at(s).y))).toBeGreaterThan(0.9);
     expect(at(8).z).toBeGreaterThan(0.9);
+  });
+});
+
+describe('the mix', () => {
+  const calm: Facts = { screen: 'playing', paused: false, alert: 0, seen: false, warned: false, pass: false, inside: false, afloat: false, street: false, carrying: false };
+  it('follows what is so, the gravest first', () => {
+    const s = (f: Partial<Facts>) => stateOf({ ...calm, ...f });
+    expect(s({})).toBe('calm');
+    expect(s({ street: true })).toBe('street');
+    expect(s({ street: true, carrying: true })).toBe('carrying');
+    expect(s({ inside: true, carrying: true })).toBe('inside');
+    expect(s({ inside: true, alert: 2 })).toBe('watched2');
+    expect(s({ alert: 3, warned: true })).toBe('warning');
+    expect(s({ alert: 3, warned: true, seen: true })).toBe('seen');
+    expect(s({ alert: 3, warned: true, seen: true, pass: true })).toBe('pass');
+    expect(s({ pass: true, paused: true })).toBe('paused');
+    expect(s({ screen: 'results', pass: true })).toBe('end');
+    expect(s({ screen: 'title' })).toBe('title');
+    expect(s({ screen: 'briefing' })).toBe('briefing');
+  });
+  it('never lifts the world, the gull or the music over a cue, and never quiets one', () => {
+    for (const [name, m] of Object.entries(MIX)) {
+      const cue = m.bus.mission ?? 0;
+      expect(cue, name).toBeGreaterThanOrEqual(0);
+      expect(m.bus.world ?? 0, name).toBeLessThanOrEqual(0);
+      expect(m.bus.gull ?? 0, name).toBeLessThanOrEqual(1);
+      expect(m.music, name).toBeLessThanOrEqual(2);
+      expect(m.bus.loud ?? 0, name).toBeLessThanOrEqual(1);
+    }
+    // Rung by rung the harbour falls away and the men come forward.
+    const w = [MIX.calm, MIX.watched1, MIX.watched2, MIX.watched3].map((m) => (m.bus.people ?? 0) - (m.bus.world ?? 0));
+    expect([...w].sort((a, b) => a - b)).toEqual(w);
+  });
+  it('takes its time over every move: quick into trouble, slow out of it', () => {
+    const all = Object.keys(MIX) as MixState[];
+    for (const a of all) for (const b of all) {
+      expect(moveTime(a, b), `${a} to ${b}`).toBeGreaterThan(0.05);
+      expect(moveTime(a, b), `${a} to ${b}`).toBeLessThanOrEqual(3);
+    }
+    expect(moveTime('watched3', 'calm')).toBeGreaterThan(3 * moveTime('calm', 'watched3'));
+    expect(moveTime('pass', 'paused')).toBeLessThan(0.5);
+  });
+});
+
+describe('the ear under a loud thing', () => {
+  it('closes at once, not for a knock, and is open again in two or three seconds', () => {
+    const h = new Hearing();
+    for (let i = 0; i < 10; i++) h.step(-30, 0.05);
+    expect(h.now.db).toBeGreaterThan(-0.1);
+    h.step(-10, 0.05);
+    expect(h.now.db).toBeGreaterThan(-3);
+    for (let i = 0; i < 16; i++) h.step(-10, 0.05);
+    expect(h.now.db).toBeLessThan(-8);
+    expect(h.now.db).toBeGreaterThanOrEqual(-CLOSES_MOST_DB);
+    expect(h.now.hz).toBeLessThan(4000);
+    let back = 0;
+    while (h.step(-90, 0.05).db < -1) back += 0.05;
+    expect(back).toBeGreaterThan(1.8);
+    expect(back).toBeLessThan(3.5);
+  });
+  it('has its loud things on a bus of their own, that nothing closes', () => {
+    for (const n of LOUD) expect(busOf(RECIPES[n]!.group, n)).toBe('loud');
+  });
+});
+
+describe('a strand of pieces', () => {
+  it('begins somewhere else each time, and is laid before the last has run short', () => {
+    const r = rng(3);
+    for (const len of [2, 4.3, 12.7]) for (const even of [false, true]) {
+      let p = nextPiece(len, r, undefined, even);
+      for (let i = 0; i < 200; i++) {
+        const q = nextPiece(len, r, p.from, even);
+        const apart = Math.abs(q.from - p.from);
+        expect(Math.min(apart, len - apart)).toBeGreaterThan(0.19 * len);
+        expect(q.fade).toBeLessThan(q.lasts);
+        expect(q.lasts).toBeLessThan(8);
+        expect(Math.abs(q.db)).toBeLessThanOrEqual(1.5);
+        p = q;
+      }
+    }
+    for (let i = 0; i < RISE.length; i++) expect(RISE[i]! ** 2 + FALL[i]! ** 2).toBeCloseTo(1);
   });
 });

@@ -7,18 +7,23 @@
  * the game's own poses (fx/jets.ts).
  */
 import type { Jets } from '../../game/jets';
+import { Mode } from '../../game/gull';
 import type { Mission } from '../../game/mission';
 import { SoundWatch, airCutoff, bedsFor, outsideOf, type LandSense } from '../../game/soundscape';
 import type { V3 } from '../../game/world';
 import type { GameAudio } from '../audio';
 import type { Room } from './fx/hall';
 import { ANSWERS, facesAbout, roomOf } from './stage/place';
+import { SEEN_S, stateOf, type MixState } from './stage/states';
 import { PassCaptions, type AirborneJet } from './fx/jets';
 
 const EVERY = 0.1;
 /** (soundstage) A sound that begins within this of something going faster than this is that thing's (m, m/s). */
 const WITH_M = 6;
 const GOES_MS = 2;
+/** (soundstage) A pass is on while an aircraft is within this on the plan (m), and for so long after a gun or a missile (s). */
+const PASS_M = 500;
+const LOUD_S = 1.5;
 /** (soundstage) What a carriage's windows let in and what a roof with open ends keeps out (the world's low-pass, Hz), and how far up a roof is looked for (m). */
 const WINDOWS_HZ = 6500;
 const ROOF_HZ = 7000;
@@ -74,6 +79,10 @@ export class SoundDriver {
   }
 
   private place?: Room;
+  private rung = 0;
+  private seenFor = 0;
+  /** An aircraft is going over: within PASS_M on the plan. */
+  private passing = false;
   private facesAt?: { e: number; n: number; h: number; t: number };
   private clock = 0;
 
@@ -113,7 +122,30 @@ export class SoundDriver {
     return best;
   }
 
-  step(m: Mission | undefined, dt: number): void {
+  /** (soundstage) What the mix follows (stage/states.ts), from what is already known here. */
+  private state(m: Mission, s: { indoors: string; airborne: boolean; built?: number; clear?: number; height: number; waterNear: number }, dt: number): MixState {
+    const rung = m.alert.level;
+    if (rung > this.rung && rung >= 2) this.seenFor = SEEN_S;
+    else this.seenFor = Math.max(0, this.seenFor - dt);
+    this.rung = rung;
+    const cue = m.jets.cue() ?? m.helis.cue() ?? m.sam.cue() ?? m.garrison.cue();
+    return stateOf({
+      screen: 'playing',
+      paused: false,
+      alert: rung,
+      seen: this.seenFor > 0,
+      warned: !!cue,
+      pass: this.passing || this.audio.sinceLoud < LOUD_S,
+      inside: s.indoors !== 'no',
+      afloat: m.gull.mode === Mode.Water,
+      street: (s.built ?? 0) > 0.3 && (s.clear ?? s.height) < 14 && s.waterNear < 0.35,
+      carrying: !!m.beak?.isMission,
+    });
+  }
+
+  /** `front`: what the controller shows when no file is in play. */
+  step(m: Mission | undefined, dt: number, front: 'title' | 'briefing' | 'results' = 'title'): void {
+    if (!m && !this.audio.inPause) this.audio.setMix(front === 'results' ? 'end' : front);
     if (m !== this.mission) {
       this.mission = m;
       this.watch.reset();
@@ -136,6 +168,7 @@ export class SoundDriver {
     this.outside = outsideOf(scene);
     this.audio.callers.creatures = m.wildlife.creatures; // (fauna2) the beds' calls come from whoever is there to give them
     this.audio.setFile(m.id);
+    this.audio.setMix(this.state(m, scene, EVERY));
     this.audio.setTension(scene.alert);
     // (soundstage) The place's answer, and what stands over the gull's head: in a carriage the windows let the world in.
     const g = m.gull.pos;
@@ -159,6 +192,8 @@ export class SoundDriver {
       const p = a.mover.pose;
       list.push({ key: `${f!.n}:${a.mover.id}`, at: { e: p.e, n: p.n, h: p.h }, vel: a.mover.vel, type: a.type.id });
     }
+    const ear = this.audio.ear.at;
+    this.passing = list.some((a) => Math.hypot(a.at.e - ear.e, a.at.n - ear.n) < PASS_M);
     this.audio.setAircraft(list, this.outside, m.world.waterLevel, this.passes.step(f?.n, f?.from ?? 'river', list, this.audio.ear.at));
   }
 }

@@ -186,6 +186,9 @@ export function SettingsTabs({ game, st, inPause = false, top = false }: { game:
               ))}
             </fieldset>
             <label className="gb-check">
+              <input type="checkbox" checked={s.evenSound} onChange={(e) => set({ evenSound: e.target.checked })} /> Even sound: loud things less loud and quiet ones less quiet, for a small speaker or a late hour
+            </label>
+            <label className="gb-check">
               <input type="checkbox" checked={s.muted} onChange={(e) => set({ muted: e.target.checked })} /> Mute all sound (the volumes above are kept)
             </label>
           </>

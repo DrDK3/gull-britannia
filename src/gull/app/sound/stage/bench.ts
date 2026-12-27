@@ -10,7 +10,7 @@ import { cueByName } from '../music/catalogue';
 import { NoteCache, renderCue } from '../music/mix';
 import { MUSIC_BUS_SHARE, SCORE_TRIM_DB } from '../music/player';
 import { Synth, masterParts, seeded } from '../synth';
-import { ONE_EAR_DB } from '../../audio';
+import { ONE_EAR_DB, evenPress } from '../../audio';
 import { Engine } from '../fx/engine';
 import { FX_TRIM_DB } from '../fx/mix';
 import { FxStore } from '../fx/store';
@@ -64,7 +64,7 @@ function musicOf(cue: string, rung: number, secs: number): { left: Float32Array;
 }
 
 /** Render a scene. `drop` leaves out its beds, or everything but `only`'s one-shot. */
-export async function renderScene(sc: StageScene, o: { how?: Listening; extra?: { name: string; gainDb: number; t: number }; bare?: boolean; seed?: number } = {}): Promise<Take> {
+export async function renderScene(sc: StageScene, o: { how?: Listening; even?: boolean; extra?: { name: string; gainDb: number; t: number }; bare?: boolean; seed?: number } = {}): Promise<Take> {
   const ctx = new OfflineAudioContext(2, Math.ceil(sc.secs * RATE), RATE);
   const { input, limiter } = masterParts(ctx);
   const last = ctx.createGain();
@@ -73,7 +73,8 @@ export async function renderScene(sc: StageScene, o: { how?: Listening; extra?: 
     last.channelCountMode = 'explicit';
     last.gain.value = dB(ONE_EAR_DB);
   }
-  last.connect(input);
+  if (o.even) last.connect(evenPress(ctx)).connect(input);
+  else last.connect(input);
   const master = ctx.createGain();
   master.gain.value = VOL.master;
   master.connect(last);
@@ -110,8 +111,11 @@ export async function renderScene(sc: StageScene, o: { how?: Listening; extra?: 
   let limit = 0;
   const g0 = (engine as unknown as { glue: DynamicsCompressorNode }).glue;
   const step = (t: number) => {
-    glue = Math.min(glue, g0.reduction);
-    limit = Math.min(limit, limiter.reduction);
+    // (What the nodes say of themselves in the first moment is not yet of any sound.)
+    if (t > 1) {
+      glue = Math.min(glue, g0.reduction);
+      limit = Math.min(limit, limiter.reduction);
+    }
     engine.listener = sc.me;
     engine.listenerYaw = sc.yaw;
     const s = sc.state;
@@ -172,13 +176,13 @@ export function sheetOf(name: string, t: Take): Sheet {
     for (let j = i; j < i + w; j++) p += t.L[j]! ** 2 + t.R[j]! ** 2;
     if (toDb(Math.sqrt(p / (2 * w))) > -55) worst = Math.min(worst, correlation(t.L, t.R, i, i + w));
   }
-  return { name, lufs, loudest: momentaryMax(ch, RATE), peak: truePeak(ch), crest: toDb(samplePeak(ch)) - rms, corr: correlation(t.L, t.R), worst, glue: t.glue, limiter: t.limiter, cost: t.ms / (t.L.length / RATE) };
+  return { name, lufs, loudest: momentaryMax(ch, RATE), peak: truePeak(ch), crest: samplePeak(ch) - rms, corr: correlation(t.L, t.R), worst, glue: t.glue, limiter: t.limiter, cost: t.ms / (t.L.length / RATE) };
 }
 
 /** Every state of the mix, measured. */
-export async function states(how?: Listening, only?: string[]): Promise<Sheet[]> {
+export async function states(how?: Listening, only?: string[], even = false): Promise<Sheet[]> {
   const out: Sheet[] = [];
-  for (const [name, sc] of Object.entries(STAGE_SCENES)) if (!only || only.includes(name)) out.push(sheetOf(name, await renderScene(sc, { how })));
+  for (const [name, sc] of Object.entries(STAGE_SCENES)) if (!only || only.includes(name)) out.push(sheetOf(name, await renderScene(sc, { how, even })));
   return out;
 }
 

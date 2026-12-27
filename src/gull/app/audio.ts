@@ -23,9 +23,10 @@ import { BED_DEFS, texturesOf } from './sound/fx/beds';
 import { JET_TEX, type AirborneJet } from './sound/fx/jets';
 import type { Room } from './sound/fx/hall';
 import { Callers } from './sound/callers';
-import { FX_TRIM_DB } from './sound/fx/mix';
-import type { Moving } from './sound/fx/engine';
-import type { Ear, Listening } from './sound/stage/ear';
+import { FX_TRIM_DB, LOUD } from './sound/fx/mix';
+import type { Moving, StandOptions } from './sound/fx/engine';
+import { whereSaid, type About, type Ear, type Listening } from './sound/stage/ear';
+import { MIX, moveTime, type MixState } from './sound/stage/states';
 import type { Face } from './sound/stage/place';
 import { fingerOnly, readDevice } from './device';
 export { FOLK_CAPTION } from './sound/music/player';
@@ -43,6 +44,16 @@ export const MUSIC_HALL_DB = -14;
 
 /** (soundstage) Half the sum of two sides that are partly strangers is this much under the pair (measured, docs/sound/effects.md): put back (dB). */
 export const ONE_EAR_DB = 1.5;
+/** (soundstage, D497) The even setting's compressor: a slow, soft three to one from low down; the node makes up its own gain. */
+export function evenPress(ctx: BaseAudioContext): DynamicsCompressorNode {
+  const c = ctx.createDynamicsCompressor();
+  c.threshold.value = -34;
+  c.knee.value = 14;
+  c.ratio.value = 3;
+  c.attack.value = 0.02;
+  c.release.value = 0.6;
+  return c;
+}
 /** (soundstage) Things placed by the head-related way at once on a telephone. */
 const PHONE_HRTF = 6;
 
@@ -66,6 +77,11 @@ export class GameAudio {
   private readonly player = new MusicPlayer();
   private timer?: ReturnType<typeof setInterval>;
   private pausedNow = false;
+  /** (soundstage) The mix's state, the one to go back to from the pause menu, and how far the music has stepped back under a loud thing (dB). */
+  private state: MixState = 'title';
+  private before: MixState = 'title';
+  private musicShut = 0;
+  private loudAt = -Infinity;
   /** (fauna2) The creatures that give the beds' calls (sound/callers.ts). */
   readonly callers = new Callers();
   private captioned = new Map<string, number>();
@@ -74,6 +90,9 @@ export class GameAudio {
   private how: Listening = 'speakers';
   /** (soundstage) With one ear everything is in both: one channel from here on. */
   private last?: GainNode;
+  private headroom?: GainNode;
+  private press?: DynamicsCompressorNode;
+  private even = false;
   /** Called with a caption's text when a captioned sound is heard (sound captions on); unset, no captions. */
   onCaption?: (text: string) => void;
 
@@ -90,13 +109,15 @@ export class GameAudio {
       this.master = ctx.createGain();
       this.last = ctx.createGain();
       this.master.connect(this.last).connect(headroom);
+      this.headroom = headroom;
+      this.applyEven();
       this.fxBus = ctx.createGain();
       this.fxBus.connect(this.master);
       this.musicBus = ctx.createGain();
       this.musicBus.connect(this.master);
       this.store = new FxStore(ctx);
       this.engine = new Engine(ctx, this.store, this.fxBus, this.synth, Math.floor(Math.random() * 2 ** 31));
-      this.engine.onPlayed = (name) => this.caption(name);
+      this.engine.onPlayed = (name, at) => this.caption(name, at);
       this.engine.callers = this.callers;
       this.engine.movingAt = (at) => this.movingAt?.(at);
       this.engine.roomed = (at) => this.roomed?.(at);
@@ -112,6 +133,7 @@ export class GameAudio {
       this.store.warm('hall', ['quay', 'water', 'hull', 'stone']);
       // (jets5) Last of all, the aircraft: the first pass of any file is most of a minute off.
       this.store.warm('tex', Object.values(JET_TEX));
+      this.engine.setMix(this.state);
       this.applyVolumes();
       this.player.attach({ ctx, bus: this.musicBus });
       // (the lead, O-78) The score has a short room of its own (music/room.ts); its tail is the hall the effects are
@@ -139,7 +161,7 @@ export class GameAudio {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     this.master!.gain.setTargetAtTime(this.vol.master, t, 0.05);
-    this.musicBus!.gain.setTargetAtTime(this.vol.music * (this.pausedNow ? 0.2 : MUSIC_BUS_SHARE), t, 0.05);
+    this.musicTo(t, 0.05);
     this.fxBus!.gain.setTargetAtTime(this.pausedNow ? 0 : this.vol.effects, t, 0.05);
   }
 
@@ -157,6 +179,22 @@ export class GameAudio {
     this.engine.barriers.clear();
   }
 
+  /** (soundstage, D497) Loud things less loud and quiet ones less quiet: for a small speaker, a late hour or a poor ear. */
+  setEven(on: boolean): void {
+    this.even = on;
+    this.applyEven();
+  }
+
+  private applyEven(): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.last || !this.headroom || this.even === !!this.press) return;
+    this.last.disconnect();
+    this.press?.disconnect();
+    this.press = undefined;
+    if (this.even) this.last.connect((this.press = evenPress(ctx))).connect(this.headroom);
+    else this.last.connect(this.headroom);
+  }
+
   /** (soundstage) How the player listens (Settings: headphones, speakers, one ear). Taken at once, while things sound. */
   setListening(how: Listening): void {
     this.how = how;
@@ -170,6 +208,36 @@ export class GameAudio {
     this.last.channelCount = one ? 1 : 2;
     this.last.channelCountMode = one ? 'explicit' : 'max';
     this.last.gain.setTargetAtTime(one ? Math.pow(10, ONE_EAR_DB / 20) : 1, this.ctx.currentTime, 0.02);
+  }
+
+  /** (soundstage) The state the mix is in: the driver says it from what the controller knows (stage/states.ts). The pause menu's is its own. */
+  setMix(to: MixState): void {
+    if (to !== 'paused') this.before = to;
+    const s = this.pausedNow ? 'paused' : to;
+    if (s === this.state) return;
+    const tc = moveTime(this.state, s) / 3;
+    this.state = s;
+    this.engine?.setMix(s);
+    if (this.ctx) this.musicTo(this.ctx.currentTime, tc);
+  }
+
+  get mix(): MixState {
+    return this.state;
+  }
+
+  /** The music's bus: its volume, its share, the state's part, and half of what the ear has closed by. */
+  private musicTo(t: number, tc: number): void {
+    const g = this.vol.music * MUSIC_BUS_SHARE * Math.pow(10, (MIX[this.state].music + (this.musicShut = (this.engine?.closedDb ?? 0) / 2)) / 20);
+    this.musicBus!.gain.setTargetAtTime(g, t, tc);
+  }
+
+  /** (soundstage) How long since a gun or a missile went off (s). */
+  get sinceLoud(): number {
+    return (this.ctx?.currentTime ?? 0) - this.loudAt;
+  }
+
+  get inPause(): boolean {
+    return this.pausedNow;
   }
 
   private sync(): void {
@@ -188,16 +256,19 @@ export class GameAudio {
       return;
     }
     this.sync();
+    if (LOUD.has(name)) this.loudAt = ctx.currentTime;
     this.engine.play(name, at, gainDb, rate);
   }
 
-  private caption(name: string): void {
+  private caption(name: string, at?: About): void {
     const r: Recipe | undefined = RECIPES[name];
     if (!this.onCaption || !r?.caption || !this.ctx) return;
     const now = this.ctx.currentTime;
     if (now - (this.captioned.get(name) ?? -1e9) < CAPTION_GAP) return;
     this.captioned.set(name, now);
-    this.onCaption(r.caption);
+    // (soundstage, D498) And where, for whoever cannot hear which way; what is ahead goes without saying.
+    const where = at ? whereSaid(at) : '';
+    this.onCaption(where && !r.caption.includes(where) ? `${r.caption}, ${where}` : r.caption);
   }
 
   /** (jets5) The aircraft of a low pass, every frame (engine.ts setAircraft), and the caption due with them, if one is. */
@@ -222,7 +293,7 @@ export class GameAudio {
   setScene(beds: Bed[], airHz = 16000, room: Room = 'open'): void {
     this.scene = beds;
     if (this.engine && this.ctx) {
-      this.engine.air.frequency.setTargetAtTime(airHz, this.ctx.currentTime, 0.4);
+      this.engine.setAir(airHz);
       this.engine.setRoom(room);
     }
     this.applyBeds();
@@ -250,6 +321,24 @@ export class GameAudio {
   /** Earlier versions took the rush of air from here; the soundscape drives it now. Kept so callers still work. */
   setWind(_speed: number): void {}
   // ------------------------------------------------------------------ music (sound/music/player.ts)
+
+  /**
+   * handoff: (soundstage, for score67) The one door for music in the world: a band, a wireless at a window, a brass
+   * band on a steamer. Connect a source to the node this returns and it is heard from `at` (e, n, h) by the stage's
+   * rules: which way, how far, what stands between, the place's hall, the music's volume and the mix's state. Call it
+   * again with the same key to move it (each frame, for a thing that goes); `dropMusicStand` takes it away. Undefined
+   * until sound runs. By default it is whole within 14 m (`ref`) and falls away beyond as everything does; `falls:
+   * false` leaves the distance to the caller.
+   */
+  musicStand(key: string, at: V3, o?: StandOptions): GainNode | undefined {
+    if (!this.engine || !this.musicBus) return undefined;
+    this.sync();
+    return this.engine.stand(key, at, this.musicBus, o);
+  }
+
+  dropMusicStand(key: string): void {
+    this.engine?.dropStand(key);
+  }
 
   /** The music: 'title', 'results', 'epilogue', or 'mission' and 'chase' (the file's own bed). */
   music(name: string): void {
@@ -302,7 +391,8 @@ export class GameAudio {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     this.fxBus!.gain.setTargetAtTime(paused ? 0 : this.vol.effects, t, 0.08);
-    this.musicBus!.gain.setTargetAtTime(this.vol.music * (paused ? 0.2 : MUSIC_BUS_SHARE), t, 0.2);
+    this.setMix(paused ? 'paused' : this.before);
+    this.musicTo(t, 0.2);
   }
 
   private schedule(): void {
@@ -311,15 +401,18 @@ export class GameAudio {
     const now = ctx.currentTime;
     // The beds' scattered one-shots, and sounds waiting to be baked.
     if (!this.pausedNow) this.engine?.tick();
+    // (soundstage) The score steps back under a jet as the harbour does, half as far, and comes back with it.
+    if (Math.abs((this.engine?.closedDb ?? 0) / 2 - this.musicShut) > 0.2) this.musicTo(now, 0.05);
     this.player.schedule(now);
   }
 
   /** Counts for tests and the sound board: one-shots sounding, beds playing, nodes alive and the most at once. */
-  stats(): { voices: number; beds: number; nodes: number; peakNodes: number; bedNames: string[]; track: string; baked: number; waiting: number; bytes: number; longestBakeMs: number; longestMainMs: number; room: string; music: MusicStats } {
+  stats(): { mix: MixState; voices: number; beds: number; nodes: number; peakNodes: number; bedNames: string[]; track: string; baked: number; waiting: number; bytes: number; longestBakeMs: number; longestMainMs: number; room: string; music: MusicStats } {
     const e = this.engine;
     const s = this.store;
     const music = this.player.stats();
     return {
+      mix: this.state,
       voices: e?.voicesNow ?? 0,
       beds: e?.bedCount ?? 0,
       nodes: (this.synth?.alive ?? 0) + (e?.alive ?? 0) + music.nodes,

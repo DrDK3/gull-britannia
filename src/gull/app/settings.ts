@@ -27,6 +27,8 @@ export interface Settings {
   effects: number;
   /** (soundstage, D495) What the sound comes out of: speakers, headphones (heard all round), or everything in both for one ear. */
   listening: Listening;
+  /** (soundstage, D497) Loud things less loud and quiet ones less quiet. */
+  evenSound: boolean;
   /** The predicted-impact ring under the gull. */
   dropMarker: boolean;
   /** Every operation playable without finishing the one before. */
@@ -84,6 +86,7 @@ export const DEFAULT_SETTINGS: Settings = {
   music: 0.6,
   effects: 0.9,
   listening: 'speakers',
+  evenSound: false,
   dropMarker: true,
   unlockAll: false,
   hudScale: 1,

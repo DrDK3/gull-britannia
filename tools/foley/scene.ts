@@ -1,6 +1,6 @@
 /**
  * Scenes, mixed in Node as the engine (src/gull/app/sound/fx/engine.ts) mixes them in the browser: the soundscape's
- * beds for a moment of play (soundscape.ts bedsFor), their textures looping from a random point through their
+ * beds for a moment of play (soundscape.ts bedsFor), their textures in strands (stage/strand.ts) through their
  * filters, their scattered one-shots, the moment's own one-shots, placed by mix.ts (fall-off, the air's low-pass,
  * pan, the send to the hall), the buses' levels, the hall by convolution, and the effects and master volumes at their
  * defaults with the master chain's fixed gains. Left out: the glue compressor and the limiter (so a peak here is the
@@ -16,6 +16,7 @@ import { TakeBag, firstGap, gapOf, heardAt, spellFrom, strew } from '../../src/g
 import { impulse } from '../../src/gull/app/sound/fx/hall';
 import { FX } from '../../src/gull/app/sound/fx/index';
 import { fft } from '../../src/gull/app/sound/fx/loudness';
+import { nextPiece } from '../../src/gull/app/sound/stage/strand';
 import { BUS_DB, FX_TRIM_DB, airAt, busOf, fallOff, panAt, sendAt } from '../../src/gull/app/sound/fx/mix';
 import { Svf } from '../../src/gull/app/sound/fx/dsp';
 import { rng, type Rng } from '../../src/gull/app/sound/fx/rng';
@@ -396,7 +397,11 @@ export function renderMoments(moment: (t: number) => Moment, shots: Scene['shots
       const tex: Clip = bakeTexture(L.tex);
       const len = tex.chans[0]!.length;
       const fl = L.filter ? [new Svf(sr, L.filter.f, L.filter.q ?? 0.707), new Svf(sr, L.filter.f, L.filter.q ?? 0.707)] : undefined;
-      let pos = r() * len;
+      // (soundstage) A strand of pieces, as the engine lays them (stage/strand.ts): the one that sounds, and the last under it.
+      let piece = nextPiece(len / tex.sr, r, undefined, L.rateTone !== undefined);
+      let began = 0;
+      let pos = piece.from * tex.sr;
+      let last = { pos: 0, g: 0 };
       let g = 0;
       let rate = 1;
       for (let i = 0; i < n; i++) {
@@ -406,11 +411,22 @@ export function renderMoments(moment: (t: number) => Moment, shots: Scene['shots
           rate = ((L.rateTone ? 1 + (L.rateTone - 1) * tone : 1) * tex.sr) / sr;
           if (fl) for (const f of fl) f.set(Math.min(sr * 0.45, L.filter!.f + ((L.filter!.fTone ?? L.filter!.f) - L.filter!.f) * tone), L.filter!.q ?? 0.707);
         }
-        const j = Math.floor(pos);
-        const f = pos - j;
+        if (i / sr - began >= piece.lasts) {
+          last = { pos, g: dB(piece.db) };
+          piece = nextPiece(len / tex.sr, r, piece.from, L.rateTone !== undefined);
+          began = i / sr;
+          pos = piece.from * tex.sr;
+        }
+        const u = began ? Math.min(1, (i / sr - began) / piece.fade) : 1;
+        const up = dB(piece.db) * Math.sin((u * Math.PI) / 2);
+        const down = last.g * Math.cos((u * Math.PI) / 2);
         for (let ch = 0; ch < 2; ch++) {
           const x = tex.chans[ch] ?? tex.chans[0]!;
-          let v = x[j]! + (x[(j + 1) % len]! - x[j]!) * f;
+          const read = (p: number) => {
+            const j = Math.floor(p) % len;
+            return x[j]! + (x[(j + 1) % len]! - x[j]!) * (p - Math.floor(p));
+          };
+          let v = read(pos) * up + (u < 1 ? read(last.pos) * down : 0);
           if (fl) {
             const s = fl[ch]!;
             s.tick(v);
@@ -419,8 +435,8 @@ export function renderMoments(moment: (t: number) => Moment, shots: Scene['shots
           // A mono texture is panned to the middle at equal power, as the engine's panner has it.
           out[ch as 0 | 1][i] = out[ch as 0 | 1][i]! + v * g * (tex.chans[1] ? 1 : Math.SQRT1_2);
         }
-        pos += rate;
-        if (pos >= len) pos -= len;
+        pos = (pos + rate) % len;
+        last.pos = (last.pos + rate) % len;
       }
     }
     const mine = due.filter((d) => d.bed === key);

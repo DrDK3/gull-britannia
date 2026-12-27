@@ -3,6 +3,7 @@ import { bakeAll, type Baked } from '../../src/gull/app/sound/fx/bake';
 import { BED_DEFS, bakeTexture } from '../../src/gull/app/sound/fx/beds';
 import { Svf } from '../../src/gull/app/sound/fx/dsp';
 import { FX } from '../../src/gull/app/sound/fx/index';
+import { nextPiece, type Piece } from '../../src/gull/app/sound/stage/strand';
 import { rng } from '../../src/gull/app/sound/fx/rng';
 import { TakeBag, firstGap, gapOf, heardAt, spellFrom, strew } from '../../src/gull/app/sound/fx/strew';
 
@@ -21,21 +22,39 @@ export function renderBed(name: string, secs: number, sr: number, tone: number, 
     const len = b.chans[0]!.length;
     const g = dB(L.db + ((L.dbTone ?? L.db) - L.db) * tone);
     const step = ((L.rateTone ? 1 + (L.rateTone - 1) * tone : 1) * b.sr) / sr;
-    const from = r() * len;
+    // The strand's pieces, as the engine lays them (stage/strand.ts): when each begins, and where in the texture.
+    const pieces: { t: number; p: Piece }[] = [];
+    for (let t = 0, was: number | undefined; t < secs; ) {
+      const p = nextPiece(len / b.sr, r, was, L.rateTone !== undefined);
+      pieces.push({ t, p });
+      was = p.from;
+      t += p.lasts;
+    }
     for (let c = 0; c < 2; c++) {
       const x = b.chans[c] ?? b.chans[0]!;
       const f = L.filter ? new Svf(sr, Math.min(sr * 0.45, L.filter.f + ((L.filter.fTone ?? L.filter.f) - L.filter.f) * tone), L.filter.q ?? 0.707) : undefined;
-      let p = from;
+      const y = new Float32Array(n);
+      pieces.forEach(({ t, p: q }, k) => {
+        const nx = pieces[k + 1];
+        const i0 = Math.round(t * sr);
+        const i1 = Math.min(n, nx ? Math.round((nx.t + nx.p.fade) * sr) : n);
+        let p = q.from * b!.sr;
+        for (let i = i0; i < i1; i++, p += step) {
+          const at = p % len;
+          const j = Math.floor(at);
+          const s = i / sr - t;
+          const up = k && s < q.fade ? Math.sin((s / q.fade) * (Math.PI / 2)) : 1;
+          const down = nx && i / sr > nx.t ? Math.cos(((i / sr - nx.t) / nx.p.fade) * (Math.PI / 2)) : 1;
+          y[i]! += (x[j]! + (x[(j + 1) % len]! - x[j]!) * (at - j)) * up * down * dB(q.db);
+        }
+      });
       for (let i = 0; i < n; i++) {
-        const j = Math.floor(p);
-        let v = x[j]! + (x[(j + 1) % len]! - x[j]!) * (p - j);
+        let v = y[i]!;
         if (f) {
           f.tick(v);
           v = L.filter!.type === 'lowpass' ? f.lp : L.filter!.type === 'highpass' ? f.hp : f.bp;
         }
         out[c as 0 | 1][i]! += v * g;
-        p += step;
-        if (p >= len) p -= len;
       }
     }
   }
