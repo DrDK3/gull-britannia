@@ -8,6 +8,7 @@ import { ANSWERS, COMES_BACK, echoAfter, echoDb, facesAbout, roomOf } from '../.
 import { STILL } from '../../src/gull/app/sound/stage/scenes';
 import { RECIPES } from '../../src/gull/app/sound/recipes';
 import { v3 } from '../../src/gull/game/world';
+import { WIRELESSES, wirelessAt } from '../../src/gull/app/sound/scoreWatch';
 import { realTown } from './realtown';
 
 const w = realTown();
@@ -52,6 +53,24 @@ describe('what stands between', () => {
     expect(high).toBe(CLEAR);
     expect(dull.db).toBeLessThan(-8);
     expect(dull.lp).toBeLessThan(2500);
+  });
+  it('has each wireless clear within four metres of where it is heard from, on two sides at least, and dull behind its house', () => {
+    for (const x of WIRELESSES) {
+      const from = x.from ?? x;
+      const at = (d: number, a: number) => {
+        const e = from.e + d * Math.sin((a * Math.PI) / 180);
+        const n = from.n + d * Math.cos((a * Math.PI) / 180);
+        return v3(e, n, Math.max(w.groundAt(e, n), w.drawnTop(from.e, from.n), 0.2) + 1.2);
+      };
+      const ring = [0, 45, 90, 135, 180, 225, 270, 315].map((a) => lossOf(detour(top, at(4, a), from)).db);
+      expect(ring.filter((db) => db > -1).length, `${x.id} ${ring}`).toBeGreaterThanOrEqual(4);
+      expect(w.drawnTop(from.e, from.n), x.id).toBeLessThan(from.h);
+      expect(wirelessAt(at(4, 0), 0, false).id).toBe(x.id);
+      expect(wirelessAt(at(4, 0), 0, false).at).toBe(from);
+    }
+    const pub = WIRELESSES.find((x) => x.id === 'dolphin')!;
+    const behind = lossOf(detour(top, v3(pub.e + 20, pub.n, 4), pub.from!));
+    expect(behind.db).toBeLessThan(-6);
   });
   it('asks a few ways at a look and never all at once, and comes round to each', () => {
     const b = new Barriers();

@@ -7,6 +7,7 @@ import { LOUD, busOf } from '../../src/gull/app/sound/fx/mix';
 import { rng } from '../../src/gull/app/sound/fx/rng';
 import { CLOSES_MOST_DB, Hearing, MIX, moveTime, stateOf, type Facts, type MixState } from '../../src/gull/app/sound/stage/states';
 import { Placer, hasHrtf } from '../../src/gull/app/sound/stage/placer';
+import { Engine } from '../../src/gull/app/sound/fx/engine';
 import { FALL, RISE, nextPiece } from '../../src/gull/app/sound/stage/strand';
 
 const DEG = Math.PI / 180;
@@ -216,5 +217,34 @@ describe('a browser that has less', () => {
     expect(none.out).toBeDefined();
     expect(none.input.gain.value).toBeGreaterThan(0.4);
     expect(hasHrtf(base as unknown as BaseAudioContext)).toBe(false);
+  });
+});
+
+describe('music in the world', () => {
+  it('reaches the hall only by a gain that follows the music’s volume', () => {
+    // A context that keeps nothing but who is joined to whom.
+    type N = { to: N[]; kind: string; [k: string]: unknown };
+    const param = () => ({ value: 1, setTargetAtTime() {}, setValueAtTime() {}, cancelScheduledValues() {}, linearRampToValueAtTime() {} });
+    const node = (kind: string): N => {
+      const base: N = { to: [], kind, connect: (x: N) => (base.to.push(x), x), disconnect: () => (base.to = []), addEventListener() {}, start() {}, stop() {} };
+      for (const k of ['gain', 'frequency', 'Q', 'pan', 'positionX', 'positionY', 'positionZ', 'threshold', 'knee', 'ratio', 'attack', 'release', 'delayTime', 'offset', 'playbackRate']) base[k] = param();
+      return base;
+    };
+    const ctx = new Proxy({ currentTime: 0, sampleRate: 48000, state: 'running' } as Record<string, unknown>, { get: (o, k) => (k in o ? o[k as string] : String(k).startsWith('create') ? () => node(String(k).slice(6)) : undefined) });
+    const store = { get: () => undefined, warm() {}, hold() {} };
+    const e = new Engine(ctx as never, store as never, node('fx') as never, {} as never, 1);
+    const bus = node('music');
+    const stand = e.stand('wireless', from(0, 0, 5), bus as never) as unknown as N;
+    const hall = (e as unknown as { standHall: N }).standHall;
+    const rev = e.hallIn as unknown as N;
+    const ways: N[][] = [];
+    const walk = (n: N, way: N[]) => {
+      if (n === bus || n === rev) return void ways.push([...way, n]);
+      for (const x of n.to) walk(x, [...way, n]);
+    };
+    walk(stand, []);
+    expect(ways.filter((w) => w.at(-1) === bus).length).toBe(1);
+    expect(ways.filter((w) => w.at(-1) === rev).length).toBe(1);
+    for (const w of ways) if (w.at(-1) === rev) expect(w).toContain(hall);
   });
 });

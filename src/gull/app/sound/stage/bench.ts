@@ -9,7 +9,8 @@ import type { V3 } from '../../../game/world';
 import { cueSeconds } from '../music/arrange';
 import { cueByName } from '../music/catalogue';
 import { NoteCache, renderCue } from '../music/mix';
-import { FOLK_DB, FOLK_KNEE, kneeCurve, MUSIC_BUS_SHARE, SCORE_TRIM_DB } from '../music/player';
+import { FOLK_DB, FOLK_KNEE, kneeCurve, MUSIC_BUS_SHARE, RADIO_DB, RADIO_SPEAKER, SCORE_TRIM_DB } from '../music/player';
+import { fetchPacks } from '../music/renderer';
 import { Synth, masterParts, seeded } from '../synth';
 import { ONE_EAR_DB, evenPress } from '../../audio';
 import { Engine } from '../fx/engine';
@@ -54,6 +55,14 @@ export interface Take {
   limiter: number;
   ms: number;
 }
+
+/** The band's recorded notes, fetched once as the game fetches them; without them it is measured on its models, and says so. */
+let packs: Promise<boolean> | undefined;
+export const bringPacks = (): Promise<boolean> =>
+  (packs ??= fetchPacks(new URL(`${import.meta.env.BASE_URL}music/`, document.baseURI).href, new NoteCache(RATE)).then((ok) => {
+    if (!ok) console.error('the recorded notes did not come: the band is on its models');
+    return ok;
+  }));
 
 const musicCache = new Map<string, { left: Float32Array; right: Float32Array }>();
 function musicOf(cue: string, rung: number, secs: number): { left: Float32Array; right: Float32Array } {
@@ -108,7 +117,12 @@ function rig(secs: number, how: Listening = 'speakers', even = false, seed = 7):
   music.connect(toHall).connect(engine.hallIn);
   let state: MixState = 'calm';
   let shut = 0;
-  const musicTo = (t: number, tc: number) => music.gain.setTargetAtTime(VOL.music * MUSIC_BUS_SHARE * dB(MIX[state].music + (shut = engine.closedDb / 2)), t, tc);
+  const musicTo = (t: number, tc: number) => {
+    const g = VOL.music * MUSIC_BUS_SHARE * dB(MIX[state].music + (shut = engine.closedDb / 2));
+    music.gain.setTargetAtTime(g, t, tc);
+    engine.setMusicGain(g, t, tc);
+  };
+  engine.setMusicGain(VOL.music * MUSIC_BUS_SHARE, 0, 0.001);
   return {
     ctx,
     engine,
@@ -155,7 +169,7 @@ async function run(r: Rig, secs: number, step: (t: number) => void): Promise<Tak
   return { L: b.getChannelData(0), R: b.getChannelData(1), glue, limiter: limit, ms: performance.now() - t0 };
 }
 
-function playMusic(r: Rig, cue: string, rung: number, secs: number, into: AudioNode, db = SCORE_TRIM_DB, from = 0, knee?: number): void {
+function playMusic(r: Rig, cue: string, rung: number, secs: number, into: AudioNode, db = SCORE_TRIM_DB, from = 0, knee?: number, box = false): void {
   const st = musicOf(cue, rung, secs + from);
   const buf = r.ctx.createBuffer(2, st.left.length, RATE);
   buf.copyToChannel(st.left as Float32Array<ArrayBuffer>, 0);
@@ -169,12 +183,24 @@ function playMusic(r: Rig, cue: string, rung: number, secs: number, into: AudioN
     w.curve = kneeCurve(knee);
     w.oversample = '2x';
     src.connect(w).connect(g).connect(into);
+  } else if (box) {
+    // The wireless's small loudspeaker (player.ts speaker).
+    const f = (type: BiquadFilterType, hz: number, q: number, gain = 0) => {
+      const n = r.ctx.createBiquadFilter();
+      n.type = type;
+      n.frequency.value = hz;
+      n.Q.value = q;
+      n.gain.value = gain;
+      return n;
+    };
+    src.connect(g).connect(f('highpass', RADIO_SPEAKER[0], 0.8)).connect(f('peaking', 900, 1.1, 5)).connect(f('lowpass', RADIO_SPEAKER[1], 0.7)).connect(into);
   } else src.connect(g).connect(into);
   src.start(0.05, from);
 }
 
 /** Render a scene: its beds, its music and its shots, with one shot more, or its shots alone (`bare`). */
 export async function renderScene(sc: StageScene, o: { how?: Listening; even?: boolean; extra?: { name: string; gainDb: number; t: number }; bare?: boolean; seed?: number } = {}): Promise<Take> {
+  await bringPacks();
   const r = rig(sc.secs, o.how, o.even, o.seed);
   const { engine } = r;
   if (sc.music && !o.bare) playMusic(r, sc.music.cue, sc.music.rung, sc.secs, r.music);
@@ -385,8 +411,42 @@ export async function walk(hows: Listening[] = ['speakers', 'headphones', 'one']
   return out;
 }
 
-/** The reel for the owner's ears: five moments of play, for headphones or for speakers. */
+/**
+ * The music in the world beside its source (4 m off, ahead and to the right): as loud as it was made to be when it was
+ * placed nowhere? Its level straight into the music's bus, and through its stand (LUFS).
+ */
+export async function besideMusic(hows: Listening[] = ['speakers', 'headphones', 'one']): Promise<{ key: string; how: Listening; from: string; plain: number; placed: number; diff: number }[]> {
+  await bringPacks();
+  const out: { key: string; how: Listening; from: string; plain: number; placed: number; diff: number }[] = [];
+  const secs = 14;
+  const kinds = [
+    { key: 'bandstand', cue: 'folk', db: FOLK_DB - toDb(MUSIC_BUS_SHARE), knee: FOLK_KNEE as number | undefined, box: false },
+    { key: 'parade', cue: 'm2', db: SCORE_TRIM_DB, knee: undefined, box: false },
+    { key: 'wireless', cue: 'radio_beat', db: RADIO_DB - toDb(MUSIC_BUS_SHARE), knee: undefined, box: true },
+  ];
+  const level = async (k: (typeof kinds)[number], how: Listening, yaw?: number): Promise<number> => {
+    const r = rig(secs, how);
+    const ear = { at: { e: 0, n: 0, h: 4 }, yaw: yaw ?? 0, pitch: 0 };
+    r.engine.ear = ear;
+    r.engine.setRoom('open');
+    playMusic(r, k.cue, 0, secs, yaw === undefined ? r.music : r.engine.stand(k.key, { e: 0, n: 4, h: 4 }, r.music, { falls: false }), k.db, 4, k.knee, k.box);
+    const t = await run(r, secs, () => (r.engine.ear = ear));
+    return integrated([t.L, t.R], RATE);
+  };
+  for (const k of kinds) for (const how of hows) {
+    // Against speakers unplaced: that is the level it was approved at.
+    const plain = await level(k, how === 'headphones' ? 'speakers' : how);
+    for (const [from, yaw] of [['ahead', 0], ['right', -Math.PI / 2]] as const) {
+      const placed = await level(k, how, yaw);
+      out.push({ key: k.key, how, from, plain, placed, diff: placed - plain });
+    }
+  }
+  return out;
+}
+
+/** The reel for the owner's ears: seven moments of play, for headphones or for speakers. */
 export async function reel(how: Listening): Promise<{ pcm: string; rate: number; parts: { name: string; at: number; lufs: number; peak: number; corr: number }[] }> {
+  await bringPacks();
   const parts: { name: string; t: Take }[] = [];
   const bedsOf = (e: Engine, me: V3, s: SceneState) => e.setBeds(bedsFor(s).map((b) => ({ name: b.name, key: b.key ?? b.name, gain: b.gain, tone: b.tone, at: b.at })));
   const quay: SceneState = { ...STAGE_SCENES['watched1']!.state!, alert: 0, walkers: 0, sources: [] };
@@ -428,6 +488,36 @@ export async function reel(how: Listening): Promise<{ pcm: string; rate: number;
       r.engine.setBandPresent(Math.max(0, 1 - Math.hypot(me.e, me.n) / 40));
       if (Math.floor(t * 10) % 26 < 1) for (let i = 0; i < 4; i++) r.engine.play('step_quay', undefined, -10, 1, undefined, t + 0.02 + i * 0.27);
       r.mix(me.e > 22 ? 'street' : 'calm', t);
+    }) });
+  }
+  {
+    // The wireless at the inn's window: up the street, past it, and on round the corner of the house.
+    const secs = 18;
+    const r = rig(secs, how);
+    const set = { e: 0, n: 0, h: 4 };
+    r.engine.barriers.top = (e, n) => (e > 1 && e < 14 && n > -10 && n < 9 ? 11 : 2.3);
+    playMusic(r, 'radio_beat', 0, secs, r.engine.stand('wireless', set, r.music, { falls: false }), RADIO_DB - toDb(MUSIC_BUS_SHARE), 6, undefined, true);
+    parts.push({ name: 'past the wireless at the inn, and round the corner', t: await run(r, secs, (t) => {
+      const me = t < 12 ? { e: -4, n: -18 + 2.5 * t, h: 3.6 } : { e: -4 + 2.5 * (t - 12), n: 12, h: 3.6 };
+      const was = r.engine.ear.yaw;
+      r.engine.ear = { at: me, yaw: t ? was + ((t < 12 ? 0 : Math.PI / 2) - was) * 0.15 : 0, pitch: 0 };
+      bedsOf(r.engine, me, { ...quay, people: 10, waterNear: 0, quay: 0 });
+      r.engine.setRoom('street');
+      if (Math.floor(t * 10) % 26 < 1) for (let i = 0; i < 4; i++) r.engine.play('step_quay', undefined, -10, 1, undefined, t + 0.02 + i * 0.27);
+      r.mix('street', t);
+    }) });
+  }
+  {
+    // File 2's band on the lawn, from the air: over it and away.
+    const secs = 16;
+    const r = rig(secs, how);
+    playMusic(r, 'm2', 0, secs, r.engine.stand('parade', { e: 0, n: 0, h: 5 }, r.music, { falls: false }), SCORE_TRIM_DB, 4);
+    parts.push({ name: 'over the parade’s band and away', t: await run(r, secs, (t) => {
+      const me = { e: 5, n: -55 + 8 * t, h: 17 };
+      r.engine.ear = { at: me, yaw: 0, pitch: 0 };
+      bedsOf(r.engine, me, { ...STILL, airborne: true, airSpeed: 9, height: 14, clear: 14, people: 40, windKn: 6 });
+      r.engine.setRoom('open');
+      r.mix('calm', t);
     }) });
   }
   {

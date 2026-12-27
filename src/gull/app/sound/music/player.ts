@@ -15,13 +15,20 @@
  *     next beat of whatever is playing; the engine's own recipe is played instead when the music is off;
  * - a band in the scene: File 2's parade (round and round, louder near it, silent but for the drum in a falter), the
  *   bandstand's balalaikas (their own clock, faster each round; the file's music gives way as they near);
- * - the end sheets' endings, once, after the sting.
+ * - the end sheets' endings, once, after the sting; after the epilogue and a rest, the credits;
+ * - (agent score67) an entry (`entry`): a file's turn or a place's own few bars, once, giving way on a bar line to
+ *   trouble, a warning or a lesson; and a wireless in the scene (`setWireless`), on a programme of its own.
+ *
+ * Nothing is played the same twice running: a cue heard again in one sitting is another take of it (cues.ts `retake`),
+ * and trouble comes in at another of its choruses each time, both by the music's own chance (`dice`).
  */
 import { barSeconds, cueSeconds, type Cue } from './arrange';
 import { cueByName } from './catalogue';
-import { STING_NAMES, type StingName } from './cues';
+import { STING_NAMES, TAKES, TROUBLE, type StingName } from './cues';
+import { PACK_BYTES } from './recorded';
 import { makeRenderer, type BarJob, type Renderer } from './renderer';
-import { END_TRACKS, REST, TRACKS, folkPlace, isFileTrack } from '../score';
+import { rng, seedOf } from '../fx/rng';
+import { END_TRACKS, ENTRY_REST_S, REST, TRACKS, folkPlace, isFileTrack, isTitle, radioPlace } from '../score';
 
 /**
  * (the lead, O-43) The folk ensemble on the bandstand: its level beside it, how fast the file's own music gives way
@@ -77,14 +84,35 @@ export function kneeCurve(knee: number, n = 4097): Float32Array<ArrayBuffer> {
   return out;
 }
 
+/**
+ * (agent score67) A wireless in the scene: its level beside it against the cues' own samples, how near it must be for
+ * its caption, how fast the file's own music gives way to it, the band its small loudspeaker passes (Hz), what is
+ * said of each number, and how often at most (s).
+ */
+export const RADIO_DB = 6;
+const RADIO_CAPTION_NEAR = 0.35;
+const RADIO_DUCK = 1.4;
+export const RADIO_SPEAKER = [340, 3100] as const;
+export const RADIO_CAPTIONS: Record<string, string> = {
+  radio_beat: 'A wireless: a beat group, approved in error',
+  radio_polka: 'A wireless: “Tractors of the Dart Valley”, by request of the garrison',
+  radio_late: 'A wireless: an organ, for those at sea',
+};
+const RADIO_CAPTION_GAP = 90;
+/** How long after the music starts the recorded notes are sent for (ms): after the first bars, which play on models. */
+const PACKS_AFTER_MS = 1500;
+/** The least time between two of these figures (s): common finds come in handfuls. */
+const FIGURE_GAP: Partial<Record<StingName, number>> = { book: 300 };
+
 /** The recipe names the score answers with a sting of its own. */
 const STING_FOR: Record<string, StingName> = { objective: 'objective', deliver: 'deliver', medal: 'medal', sting_complete: 'complete', sting_lost: 'lost' };
 
 /**
  * The stings kept rendered for the file's key, because they come in play and must be on the beat. A file done or lost
- * is rendered when it is asked for: the end sheet's sting can wait a quarter of a second, and memory is saved.
+ * is rendered when it is asked for, and so are the paper awards (an order's stamp, a badge, a grade): they can wait a
+ * quarter of a second, and memory is saved.
  */
-const READY_STINGS: readonly StingName[] = STING_NAMES.filter((n) => n !== 'complete' && n !== 'lost');
+const READY_STINGS: readonly StingName[] = STING_NAMES.filter((n) => n === 'objective' || n === 'deliver' || n === 'medal');
 /** Below this a bar's ringing tail is not kept (about −90 dB). */
 const TAIL_FLOOR = 3e-5;
 
@@ -98,13 +126,21 @@ function toBuffer(ctx: BaseAudioContext, left: Float32Array, right: Float32Array
   return buf;
 }
 
+/** Whether the player has asked the browser to spare their data: the band then keeps to its models. */
+const savesData = (): boolean => !!(typeof navigator !== 'undefined' && (navigator as { connection?: { saveData?: boolean } }).connection?.saveData);
+
+/** A short figure by name: a sting, a grade given ('grade:7'), or an instrument tried by itself (the sound board). */
+export type Figure = StingName | `grade:${number}` | `inst:${string}`;
+
 /** What the engine gives the player at unlock. */
 export interface MusicHost {
   ctx: BaseAudioContext;
   /** The music's bus: everything the player makes goes into it. */
   bus: AudioNode;
   /** handoff: (soundstage) A place in the world for a band to be heard from (audio.ts musicStand); without it, everywhere. */
-  stand?: (key: string) => AudioNode | undefined;
+  stand?: (key: 'bandstand' | 'parade' | 'wireless') => AudioNode | undefined;
+  /** (agent score67) Where the recorded notes are (public/music/), if they are to be fetched. */
+  packs?: string;
 }
 
 /** A cue being played, bar by bar, on a time line. */
@@ -131,6 +167,8 @@ interface Stream {
   stopped?: boolean;
   /** Ended of itself: its gain is taken apart when its last buffer has rung out. */
   retired?: boolean;
+  /** (soundstage) It comes from its place in the world, not from everywhere. */
+  placed?: boolean;
 }
 
 export interface MusicStats {
@@ -147,6 +185,8 @@ export interface MusicStats {
   longestBarMs: number;
   /** Bars that came back too late to play. */
   late: number;
+  /** Whether the band is on its recorded notes yet (or on its models). */
+  recorded: boolean;
 }
 
 export class MusicPlayer {
@@ -184,6 +224,23 @@ export class MusicPlayer {
   private longestBarMs = 0;
   private longestSliceMs = 0;
   private late = 0;
+  /** (agent score67) The wireless: its stream, how near it is, its speaker, and which set is heard. */
+  private radio?: Stream;
+  private radioNear = 0;
+  private radioPan = 0;
+  private radioNodes?: { head: BiquadFilterNode; all: AudioNode[]; pan: StereoPannerNode; placed?: boolean };
+  /** An entry is what `main` is playing. */
+  private isEntry = false;
+  /** When any of the score's own music was last heard (the least rest before an entry). */
+  private heardAt = -1e9;
+  /** How many times each cue has been played this sitting (the take it is to be in), and the last chorus come in at. */
+  private takes = new Map<string, number>();
+  private chorus = -1;
+  private figureAt = new Map<string, number>();
+  private recorded = false;
+  private packsTimer?: ReturnType<typeof setTimeout>;
+  /** The music's own chance: which chorus trouble comes in at. Nothing of the game's reads it, nor it the game's. */
+  private readonly dice = rng(seedOf('score', Date.now() % 100003));
   /** Called with a caption's text (the bandstand's); unset, no captions. */
   onCaption?: (text: string) => void;
 
@@ -193,7 +250,25 @@ export class MusicPlayer {
     this.renderer = makeRenderer(host.ctx.sampleRate);
     const t = this.track;
     this.track = '';
-    if (t) this.music(t);
+    // The worker has to be raised first: a little longer than a change of tune takes, so the first notes are not lost.
+    if (t) this.music(t, 0.4);
+    if (host.packs && !savesData()) {
+      const r = this.renderer;
+      this.packsTimer = setTimeout(() => {
+        void r.bring(host.packs!).then((ok) => {
+          this.recorded = ok;
+          // The stings kept ready were made on the models: make them again.
+          if (ok) this.stingKey = '';
+        });
+      }, PACKS_AFTER_MS);
+    }
+  }
+
+  /** The take a cue is to be in now: the first time as written, and never the same twice running (cues.ts retake). */
+  private take(name: string): string {
+    const k = this.takes.get(name) ?? 0;
+    this.takes.set(name, k + 1);
+    return k % TAKES ? `${name}#${k % TAKES}` : name;
   }
 
   setLevels(master: number, music: number): void {
@@ -222,24 +297,28 @@ export class MusicPlayer {
   /**
    * The music: 'title', 'results', 'results_lost', 'epilogue', or 'mission' (the cue of the file now; `setFile`) and
    * 'chase' (the same with the tension up). Changing between 'mission' and 'chase' does not restart the cue. '' stops.
+   * `restS`: seconds of quiet before it begins.
    */
-  music(name: string): void {
+  music(name: string, restS = 0): void {
     this.chase = name === 'chase';
-    const resolved = name === 'mission' || name === 'chase' ? (TRACKS[this.file] ? this.file : 'free') : name;
+    // (agent score67) A file's second track (File 9's way out) is still the file's: the ladder going up and down in it
+    // does not take it back to the opening.
+    const own = isFileTrack(this.track) && !!this.file && this.track.startsWith(this.file);
+    const resolved = name === 'mission' || name === 'chase' ? (own ? this.track : TRACKS[this.file] ? this.file : 'free') : name;
     if (resolved === this.track) return;
     this.track = resolved;
     this.stopAll(0.4);
     this.titleAgain = 0;
     this.calmSince = undefined;
     this.onceDone = false;
-    this.startAt = this.now + 0.35;
+    this.startAt = this.now + 0.35 + restS;
   }
 
   /** The operation now (its cue, and its stings' key). */
   setFile(file: string): void {
     if (file === this.file) return;
     this.file = file;
-    if (this.track && TRACKS[file] && !END_TRACKS.includes(this.track) && this.track !== 'title') this.music(this.chase ? 'chase' : 'mission');
+    if (this.track && TRACKS[file] && !END_TRACKS.includes(this.track) && !isTitle(this.track)) this.music(this.chase ? 'chase' : 'mission');
   }
 
   /** The alert ladder's rung (the tension figure). */
@@ -282,6 +361,36 @@ export class MusicPlayer {
     return this.folkNear * this.folkNear * Math.min(1, this.vol.music / DEFAULT_MUSIC_VOL);
   }
 
+  /**
+   * (agent score67) A wireless in the scene: the nearest set's nearness, 0 (out of earshot) to 1 (beside it), and which
+   * side it is on (-1 left to 1 right). Music in the scene, as the folk band is: it follows the music's volume, goes
+   * through a small loudspeaker, and the file's own music gives way to it.
+   */
+  setWireless(near: number, pan = 0): void {
+    this.radioNear = Math.max(0, Math.min(1, near));
+    this.radioPan = Math.max(-1, Math.min(1, pan));
+  }
+
+  /**
+   * (agent score67) A few bars of the score's own at a turn or a place ('turn_m4', 'place_castle:late'), once. False,
+   * and nothing is played, unless a file is on, its opening is over, nothing else is playing (the band in the scene and
+   * a wireless included) and the score has been quiet for ENTRY_REST_S.
+   */
+  entry(name: string): boolean {
+    const now = this.now;
+    if (!this.host || this.silent || this.pausedNow || !TRACKS[name] || !isFileTrack(this.track) || !this.opened) return false;
+    if (this.main || this.trouble || this.cad || this.band || this.tension > 0 || this.chase || this.folkNear > 0.05 || this.radioNear > 0.05) return false;
+    if (now - this.heardAt < ENTRY_REST_S) return false;
+    this.main = this.stream(this.take(name), now + 0.2);
+    this.isEntry = !!this.main;
+    return this.isEntry;
+  }
+
+  /** (agent score67) A warning or a lesson has come: an entry finishes the bar it is in and stops. */
+  giveWay(): void {
+    if (this.isEntry && this.main && this.main.end === undefined) this.endAtBar([this.main], this.now);
+  }
+
   /** The band stops for two bars from the next bar line, all but the bass drum (the 'band_falter' sound, m2.ts). */
   bandFalter(): void {
     const s = this.band;
@@ -297,11 +406,23 @@ export class MusicPlayer {
    */
   sting(recipe: string, gainDb = 0): boolean {
     const name = STING_FOR[recipe];
+    return !!name && this.figure(name, gainDb);
+  }
+
+  /** (agent score67) One of the score's short figures by its own name, or a grade given ('grade:7'), as `sting`. */
+  figure(name: Figure, gainDb = 0): boolean {
     const h = this.host;
-    if (!name || !h || this.silent || this.pausedNow) return false;
+    if (!h || this.silent || this.pausedNow) return false;
+    const gap = FIGURE_GAP[name as StingName];
+    if (gap) {
+      if (this.now - (this.figureAt.get(name) ?? -1e9) < gap) return false;
+      this.figureAt.set(name, this.now);
+    }
     const key = this.stingKeyNow();
-    const cueName = `sting:${name}:${key}`;
-    const cue = cueByName(cueName)!;
+    const plain = name.startsWith('grade:') ? `${name}:${key}` : name.startsWith('inst:') ? name : `sting:${name}:${key}`;
+    const cueName = this.take(plain);
+    const cue = cueByName(cueName);
+    if (!cue) return false;
     const at = this.nextBeat(this.now + 0.03);
     const out = this.gainNode(Math.pow(10, gainDb / 20) * Math.pow(10, 3 / 20));
     const ready = this.stings.get(cueName);
@@ -312,10 +433,13 @@ export class MusicPlayer {
         t += barSeconds(cue, bar);
       });
       this.releaseLater(out, t + 6);
+      // The next time is another take: have that one ready, and let this one go.
+      this.stings.delete(cueName);
+      this.prepareSting(plain);
       return true;
     }
-    // Not ready: ask for it now (a fraction of a second late, but in key).
-    const s: Stream = { key: cueName, cue, out, bar: 0, at: Math.max(at, this.now + 0.25), ahead: 10, inFlight: 0, sources: new Set() };
+    // Not ready: ask for it now (a fraction of a second late, but in key; a grade given may have the whole band in it).
+    const s: Stream = { key: cueName, cue, out, bar: 0, at: Math.max(at, this.now + (name.startsWith('grade:') ? 0.6 : 0.25)), ahead: 10, inFlight: 0, sources: new Set() };
     this.feed(s);
     this.releaseLater(out, s.at + cueSeconds(cue) + 6);
     return true;
@@ -323,22 +447,23 @@ export class MusicPlayer {
 
   /**
    * The end of an operation: the sting, then the review's music. After the last file, a silence first (the river,
-   * the ferry gone), then the epilogue. (The engine stops its beds.)
+   * the ferry gone), then the epilogue. File 9 brought home, and a gull carried off by the train (`carried`), have
+   * endings of their own. (The engine stops its beds.)
    */
-  finish(outcome: 'complete' | 'compromised', missionId: string): void {
+  finish(outcome: 'complete' | 'compromised', missionId: string, carried = false): void {
     const last = missionId === 'm6' && outcome === 'complete';
     this.stopAll(0.6);
     this.track = '';
     if (this.host && !this.silent) {
       const name = outcome === 'complete' ? 'complete' : 'lost';
-      const cueName = `sting:${name}:${this.stingKeyNow()}`;
+      const cueName = this.take(`sting:${name}:${this.stingKeyNow()}`);
       const cue = cueByName(cueName)!;
       const out = this.gainNode(Math.pow(10, 3 / 20));
       const s: Stream = { key: cueName, cue, out, bar: 0, at: this.now + (last ? 2.5 : 0.3), ahead: 10, inFlight: 0, sources: new Set() };
       this.feed(s);
       this.releaseLater(out, s.at + cueSeconds(cue) + 6);
     }
-    this.track = last ? 'epilogue' : outcome === 'complete' ? 'results' : 'results_lost';
+    this.track = last ? 'epilogue' : outcome === 'complete' ? (missionId === 'm9' ? 'results_m9' : 'results') : carried ? 'results_carried' : 'results_lost';
     this.startAt = this.now + (last ? 7 : 3.5);
   }
 
@@ -349,24 +474,32 @@ export class MusicPlayer {
     const h = this.host;
     if (!h) return;
     this.scheduleFolk(now);
+    this.scheduleRadio(now);
+    if (this.main || this.trouble || this.cad || this.band) this.heardAt = now;
     const file = isFileTrack(this.track);
-    // The file's music gives way near the bandstand (gone by 0.55 of the way in).
-    const duck = file ? Math.max(0, 1 - FOLK_DUCK * this.folkNear) : 1;
+    // The file's music gives way near the bandstand (gone by 0.55 of the way in), and beside a wireless.
+    const duck = file ? Math.max(0, 1 - Math.max(FOLK_DUCK * this.folkNear, RADIO_DUCK * this.radioNear)) : 1;
     for (const s of [this.main, this.trouble, this.cad, this.band]) if (s && !s.stopped) s.out.gain.setTargetAtTime(this.levelOf(s) * duck, now, 0.15);
     if (this.track && now >= this.startAt) {
       if (file) this.scheduleFile(now);
-      else if (!this.main && !this.onceDone && (this.track !== 'title' || now >= this.titleAgain)) {
-        this.main = this.stream(this.track, Math.max(now + 0.1, this.startAt));
+      else if (!this.main && !this.onceDone && (!isTitle(this.track) || now >= this.titleAgain)) {
+        this.main = this.stream(this.take(this.track), Math.max(now + 0.1, this.startAt));
         if (!this.main) this.track = '';
       }
     }
     for (const s of [this.main, this.trouble, this.cad, this.band]) if (s) this.feed(s);
     // A cue that has run its course.
     if (this.main?.endsAt !== undefined && now > this.main.endsAt) {
-      if (this.track === 'title') this.titleAgain = this.main.endsAt + REST.title;
+      if (isTitle(this.track)) this.titleAgain = this.main.endsAt + REST.title;
+      else if (this.track === 'epilogue') {
+        // (agent score67) The names go by after the last word: a rest, and the credits.
+        this.track = 'credits';
+        this.startAt = this.main.endsAt + REST.credits;
+      }
       else if (!this.main.cue.loop) this.onceDone = true;
       this.retire(this.main);
       this.main = undefined;
+      this.isEntry = false;
     }
     if (this.cad?.endsAt !== undefined && now > this.cad.endsAt) this.cad = this.retire(this.cad);
     if (this.trouble?.endsAt !== undefined && now > this.trouble.endsAt) this.trouble = this.retire(this.trouble);
@@ -382,7 +515,7 @@ export class MusicPlayer {
     // The opening cue, once, as the file opens (and not over trouble already under way).
     if (!this.opened && !bandOn) {
       this.opened = true;
-      if (rung < 1) this.main = this.stream(this.track, Math.max(now + 0.1, this.startAt));
+      if (rung < 1) this.main = this.stream(this.take(this.track), Math.max(now + 0.1, this.startAt));
     }
     if (bandOn) {
       // The band is the music: anything else finishes its bar and stops.
@@ -391,6 +524,7 @@ export class MusicPlayer {
         this.band = this.stream(this.track, after, { loop: true });
         if (this.band) this.band.filter = (bar) => (bar >= this.falter[0] && bar < this.falter[1] ? 'falter' : undefined);
       }
+      if (this.band) this.toStand(this.band, 'parade');
       return;
     }
     if (this.band && this.band.end === undefined) this.endAtBar([this.band], now);
@@ -399,13 +533,19 @@ export class MusicPlayer {
       if (!this.trouble || this.trouble.end !== undefined) {
         const after = this.endAtBar([this.main, this.cad, this.trouble], now);
         this.trouble = this.stream(`tension:${this.track}`, after, { loop: true, ahead: AHEAD_TROUBLE_S });
-        if (this.trouble) this.trouble.rung = () => Math.max(1, Math.min(3, Math.max(this.tension, this.chase ? 2 : 0)));
+        if (this.trouble) {
+          // In at a chorus that is not the last one it came in at (TROUBLE: the cue is twelve of them).
+          const n = TROUBLE.bars / TROUBLE.chorus;
+          this.chorus = this.chorus < 0 ? Math.floor(this.dice() * n) : (this.chorus + 1 + Math.floor(this.dice() * (n - 1))) % n;
+          this.trouble.bar = this.chorus * TROUBLE.chorus;
+          this.trouble.rung = () => Math.max(1, Math.min(3, Math.max(this.tension, this.chase ? 2 : 0)));
+        }
       }
     } else if (this.trouble && this.trouble.end === undefined) {
       this.calmSince ??= now;
       if (now - this.calmSince >= CALM_S) {
         const after = this.endAtBar([this.trouble], now);
-        this.cad = this.stream(`cadence:${this.track}`, after);
+        this.cad = this.stream(this.take(`cadence:${this.track}`), after);
       }
     }
   }
@@ -447,6 +587,21 @@ export class MusicPlayer {
     let g = Math.pow(10, SCORE_TRIM_DB / 20);
     if (s === this.band) g *= 0.42 + 0.58 * (this.bandNear ?? 1);
     return g;
+  }
+
+  /** handoff: (soundstage) Music in the world comes from its place, from the moment the place is known (audio.ts placeMusic). */
+  private toStand(s: Stream, key: 'bandstand' | 'parade'): void {
+    if (s.placed) return;
+    const stand = this.host?.stand?.(key);
+    if (!stand) return;
+    s.out.disconnect();
+    s.out.connect(stand);
+    s.placed = true;
+  }
+
+  /** handoff: (soundstage) Whether anything is being played from a place now. */
+  playsAt(key: 'bandstand' | 'parade' | 'wireless'): boolean {
+    return !!(key === 'bandstand' ? this.folk : key === 'parade' ? this.band : this.radio);
   }
 
   /** Ask for the bars of the next few seconds, and start each when it comes back. */
@@ -564,6 +719,7 @@ export class MusicPlayer {
     for (const s of [this.main, this.trouble, this.cad, this.band]) this.stopStream(s, fade);
     this.main = this.trouble = this.cad = this.band = undefined;
     this.opened = false;
+    this.isEntry = false;
   }
 
   /** The next beat of what is playing (or `t` itself if nothing is), no sooner than `t`. */
@@ -578,7 +734,7 @@ export class MusicPlayer {
   }
 
   private stingKeyNow(): string {
-    return TRACKS[this.file] && this.file !== 'folk' ? this.file : 'title';
+    return isFileTrack(this.file) ? this.file : 'title';
   }
 
   private stingBytes(): number {
@@ -595,18 +751,25 @@ export class MusicPlayer {
     if (!r || !h || key === this.stingKey) return;
     this.stingKey = key;
     this.stings.clear();
-    for (const name of READY_STINGS) {
-      const cueName = `sting:${name}:${key}`;
-      const cue = cueByName(cueName)!;
-      const bufs: AudioBuffer[] = [];
-      let left = cue.bars;
-      for (let bar = 0; bar < cue.bars; bar++) {
-        void r.render({ name: cueName, bar, rung: 0 }).then((res) => {
-          if (this.stingKey !== key) return;
-          bufs[bar] = toBuffer(h.ctx, res.left, res.right);
-          if (--left === 0) this.stings.set(cueName, bufs);
-        });
-      }
+    for (const name of READY_STINGS) this.prepareSting(`sting:${name}:${key}`);
+  }
+
+  /** Render the take a figure will next be played in, and keep it. */
+  private prepareSting(plain: string): void {
+    const r = this.renderer!;
+    const h = this.host!;
+    const key = this.stingKey;
+    const k = (this.takes.get(plain) ?? 0) % TAKES;
+    const cueName = k ? `${plain}#${k}` : plain;
+    const cue = cueByName(cueName)!;
+    const bufs: AudioBuffer[] = [];
+    let left = cue.bars;
+    for (let bar = 0; bar < cue.bars; bar++) {
+      void r.render({ name: cueName, bar, rung: 0 }).then((res) => {
+        if (this.stingKey !== key) return;
+        bufs[bar] = toBuffer(h.ctx, res.left, res.right);
+        if (--left === 0) this.stings.set(cueName, bufs);
+      });
     }
   }
 
@@ -628,12 +791,6 @@ export class MusicPlayer {
       this.folk = this.stream('folk', now + 0.4 + at.wait, { loop: true });
       if (!this.folk) return;
       this.folk.bar = at.bar;
-      // handoff: (soundstage) The band is on its stand: its stream comes from there, and from behind the houses dull.
-      const stand = this.host!.stand?.('bandstand');
-      if (stand) {
-        this.folk.out.disconnect();
-        this.folk.out.connect(stand);
-      }
       this.folk.out.gain.value = 0;
       // (the lead, O-82) Its plucks' peaks are folded in before its gain, so that the band can be as loud as a band.
       const knee = this.host!.ctx.createWaveShaper();
@@ -642,9 +799,87 @@ export class MusicPlayer {
       knee.connect(this.folk.out);
       this.folk.in = knee;
     }
+    this.toStand(this.folk, 'bandstand');
     // The folk stream feeds the music's bus (MUSIC_BUS_SHARE of the music's volume), so it is set against that share.
     this.folk.out.gain.setTargetAtTime((Math.pow(10, FOLK_DB / 20) * this.folkNear * this.folkNear) / MUSIC_BUS_SHARE, now, 0.15);
     this.feed(this.folk);
+  }
+
+  // ------------------------------------------------------------------ the wireless
+
+  /** (agent score67) The wireless: heard by nearness, on its own programme, through its own small loudspeaker. */
+  private scheduleRadio(now: number): void {
+    if (!(this.radioNear > 0 && !this.pausedNow && !this.silent)) {
+      if (this.radio) {
+        this.stopStream(this.radio, 0.5);
+        this.radio = undefined;
+        this.dropSpeaker(0.7);
+      }
+      return;
+    }
+    if (this.radio?.endsAt !== undefined && now > this.radio.endsAt) this.radio = this.retire(this.radio);
+    if (!this.radio) {
+      const at = radioPlace(now + 0.4);
+      const k = at.round % TAKES;
+      this.radio = this.stream(k ? `${at.name}#${k}` : at.name, now + 0.4 + at.wait);
+      if (!this.radio) return;
+      this.radio.bar = at.bar;
+      this.radio.out.disconnect();
+      this.radio.out.connect(this.speaker());
+      this.radio.out.gain.value = 0;
+    }
+    const name = this.radio.key.split('#')[0]!;
+    // Said as the number is heard, not in the gap before it.
+    if (this.radioNear >= RADIO_CAPTION_NEAR && this.onCaption && RADIO_CAPTIONS[name] && this.radio.sources.size && now - (this.captioned.get(name) ?? -1e9) >= RADIO_CAPTION_GAP) {
+      this.captioned.set(name, now);
+      this.onCaption(RADIO_CAPTIONS[name]!);
+    }
+    this.radio.out.gain.setTargetAtTime((Math.pow(10, RADIO_DB / 20) * this.radioNear * this.radioNear) / MUSIC_BUS_SHARE, now, 0.15);
+    if (this.radioNodes) {
+      // handoff: (soundstage) From where the set is, by the stage's rules; to a side only where nobody has said where that is (the board).
+      const stand = this.radioNodes.placed ? undefined : this.host!.stand?.('wireless');
+      if (stand) {
+        this.radioNodes.pan.disconnect();
+        this.radioNodes.pan.connect(stand);
+        this.radioNodes.placed = true;
+      }
+      this.radioNodes.pan.pan.setTargetAtTime(this.radioNodes.placed ? 0 : this.radioPan * 0.8, now, 0.1);
+    }
+    this.feed(this.radio);
+  }
+
+  /** The set's loudspeaker: no bass, no top, a bump where the box rings, and where it stands. */
+  private speaker(): AudioNode {
+    if (this.radioNodes) return this.radioNodes.head;
+    const { ctx, bus } = this.host!;
+    const f = (type: BiquadFilterType, hz: number, q: number, gain = 0) => {
+      const n = ctx.createBiquadFilter();
+      n.type = type;
+      n.frequency.value = hz;
+      n.Q.value = q;
+      n.gain.value = gain;
+      return n;
+    };
+    const head = f('highpass', RADIO_SPEAKER[0], 0.8);
+    const box = f('peaking', 900, 1.1, 5);
+    const top = f('lowpass', RADIO_SPEAKER[1], 0.7);
+    const pan = ctx.createStereoPanner();
+    head.connect(box).connect(top).connect(pan).connect(bus);
+    const all = [head, box, top, pan];
+    this.live += all.length;
+    this.radioNodes = { head, all, pan };
+    return head;
+  }
+
+  /** Take the loudspeaker apart once what is in it has gone. */
+  private dropSpeaker(after: number): void {
+    const n = this.radioNodes;
+    if (!n) return;
+    this.radioNodes = undefined;
+    setTimeout(() => {
+      for (const x of n.all) x.disconnect();
+      this.live -= n.all.length;
+    }, after * 1000 + 300);
   }
 
   /** Counts for the engine's stats() and the sound board. */
@@ -656,14 +891,16 @@ export class MusicPlayer {
         ['cadence', this.cad],
         ['band', this.band],
         ['bandstand', this.folk],
+        ['wireless', this.radio],
       ] as const
     )
       .filter(([, s]) => s && !s.stopped)
       .map(([k, s]) => `${k} ${s!.key} bar ${s!.bar}${s!.rung ? ` rung ${s!.rung()}` : ''}`);
-    return { track: this.track, playing, nodes: this.live, bytes: this.bytes + (this.renderer?.cacheBytes() ?? 0) + this.stingBytes(), peakBytes: this.peakBytes, longestSliceMs: this.longestSliceMs, longestBarMs: this.longestBarMs, late: this.late };
+    return { track: this.track, playing, nodes: this.live, bytes: this.bytes + (this.renderer?.cacheBytes() ?? 0) + this.stingBytes() + (this.recorded ? PACK_BYTES : 0), peakBytes: this.peakBytes + (this.recorded ? PACK_BYTES : 0), longestSliceMs: this.longestSliceMs, longestBarMs: this.longestBarMs, late: this.late, recorded: this.recorded };
   }
 
   dispose(): void {
+    clearTimeout(this.packsTimer);
     this.renderer?.dispose();
   }
 }

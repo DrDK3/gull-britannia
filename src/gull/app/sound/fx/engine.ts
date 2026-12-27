@@ -88,6 +88,16 @@ export interface StandOptions {
   falls?: boolean;
 }
 
+/**
+ * What a score's take needs to be as loud from its place as it was from nowhere (dB; measured beside each source,
+ * stage/bench.ts besideMusic). On speakers the panner folds two sides that are much alike into one, which is up to 3 dB
+ * louder the further to a side; on headphones one point heard by the head-related way is a decibel under the pair.
+ */
+export function standDb(how: Listening, p: { x: number; z: number }): number {
+  if (how === 'speakers') return -10 * Math.log10(1 + (0.9 * Math.abs(p.x)) / Math.max(1e-6, Math.hypot(p.x, p.z)));
+  return how === 'headphones' ? 1 : 0;
+}
+
 interface Stand {
   at: V3;
   o: StandOptions;
@@ -220,6 +230,8 @@ export class Engine {
   private mix: MixState = 'calm';
   private readonly glue: DynamicsCompressorNode;
   private readonly revIn: GainNode;
+  /** The hall's share of the music that has a place: it leaves before the music's bus, so it follows that bus's gain here (setMusicGain). */
+  private readonly standHall: GainNode;
   private readonly conv: [ConvolverNode, ConvolverNode];
   private readonly convGain: [GainNode, GainNode];
   private convOn = 0;
@@ -305,6 +317,9 @@ export class Engine {
     }
     this.buses.loud.connect(this.meter);
     this.revIn = ctx.createGain();
+    this.standHall = ctx.createGain();
+    this.standHall.gain.value = 0;
+    this.standHall.connect(this.revIn);
     const mk = (): [ConvolverNode, GainNode] => {
       const c = ctx.createConvolver();
       c.normalize = false;
@@ -1071,7 +1086,7 @@ export class Engine {
       send.gain.value = 0;
       input.connect(lp).connect(placer.input);
       placer.out.connect(into);
-      placer.out.connect(send).connect(this.revIn);
+      placer.out.connect(send).connect(this.standHall);
       s = { at, o, input, lp, placer, send, how: this.how, fresh: true };
       this.stands.set(key, s);
       this.count(3 + placer.nodes.length);
@@ -1081,6 +1096,14 @@ export class Engine {
     s.into = into;
     this.steerStand(key, s, this.ctx.currentTime);
     return s.input;
+  }
+
+  /**
+   * The gain of the music's bus now: what stands in the world sends to the hall by it, less the trim that the hall's
+   * return passes with the effects'. (Without it a band's echo was 12 dB up, and went on with the music turned off.)
+   */
+  setMusicGain(g: number, t: number, tc: number): void {
+    this.standHall.gain.setTargetAtTime(g * dB(-FX_TRIM_DB), t, tc);
   }
 
   dropStand(key: string): void {
@@ -1104,7 +1127,8 @@ export class Engine {
     const fall = s.o.falls === false ? 0 : 20 * Math.log10(Math.max(1e-4, fallOff(a.d, s.o.ref ?? 14)));
     const tc = s.fresh ? 0 : 0.12;
     // Out in the open air the walls about the gull dull it as they do the rest of the world.
-    s.placer.set(placeFor(s.placer.how, a), fall + way.db, t, tc);
+    const p = placeFor(s.placer.how, a);
+    s.placer.set(p, fall + way.db + standDb(s.placer.how, p), t, tc);
     const f = Math.min(airAt(a.d), way.lp, this.airHz);
     if (s.fresh) s.lp.frequency.setValueAtTime(f, t);
     else s.lp.frequency.setTargetAtTime(f, t, 0.15);

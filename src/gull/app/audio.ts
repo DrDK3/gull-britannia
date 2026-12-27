@@ -2,7 +2,8 @@
  * Sound, made in the browser (Web Audio). Every effect and every bed is a model of the thing that makes it, written as
  * code in sound/fx/ and baked into buffers by a worker after the first gesture (never on the loading screen), then
  * played by the effects engine (sound/fx/engine.ts) through a mix of buses, a hall and a glue compressor; the music is
- * agent maestro's (sound/music/player.ts). No audio files.
+ * agent maestro's (sound/music/player.ts). No audio files but the band's recorded notes (public/music, sound/ledger.ts),
+ * fetched once sound is on.
  *
  * The mix:   effects engine (gull · near · world · people · mission, the hall) ─ effects ─┐
  *            music ──────────────────────────────────────────────────────────── music ───┴─ master ─ headroom ─ limiter ─ out
@@ -61,6 +62,10 @@ const PHONE_HRTF = 6;
 const WARM_FX = ['flap', 'land', 'takeoff', 'squawk', 'long_call', 'splash', 'paddle', 'skim', 'step_roof', 'step_quay', 'step_wood', 'grab', 'gulp', 'poop', 'splat', 'bonk', 'tumble', 'deliver', 'objective', 'tag', 'alert', 'lost', 'rung_up_1', 'rung_up_2', 'rung_up_3', 'rung_top', 'rung_down_2', 'rung_down_1', 'rung_down_0', 'orderstamp', 'medal', 'gull_far', 'boot', 'halyard', 'oi', 'shoo', 'huh', 'whistle', 'gust'];
 const WARM_BEDS = ['bed_wind', 'bed_air', 'bed_water', 'bed_town', 'bed_gulls'];
 
+/** (soundstage) The places of the score's own that are in the world, and how long one is kept with nothing playing from it (s): a last note's ringing. */
+export type MusicPlace = 'bandstand' | 'parade' | 'wireless';
+const PLACE_IDLE_S = 8;
+
 export class GameAudio {
   private ctx?: AudioContext;
   private synth?: Synth;
@@ -81,8 +86,8 @@ export class GameAudio {
   private state: MixState = 'title';
   private before: MixState = 'title';
   private musicShut = 0;
-  private folkAt?: V3;
-  private folkUp = 0;
+  /** (soundstage) Where the music in the world is now, and when each place was last wanted (placeMusic). */
+  private readonly places = new Map<MusicPlace, { at: V3; up: number }>();
   private loudAt = -Infinity;
   /** (fauna2) The creatures that give the beds' calls (sound/callers.ts). */
   readonly callers = new Callers();
@@ -137,7 +142,15 @@ export class GameAudio {
       this.store.warm('tex', Object.values(JET_TEX));
       this.engine.setMix(this.state);
       this.applyVolumes();
-      this.player.attach({ ctx, bus: this.musicBus, stand: (key) => this.folkAt && this.musicStand(key, this.folkAt, { falls: false }) });
+      this.player.attach({
+        ctx,
+        bus: this.musicBus,
+        packs: new URL(`${import.meta.env.BASE_URL}music/`, document.baseURI).href,
+        stand: (key) => {
+          const p = this.places.get(key);
+          return p && this.musicStand(key, p.at, { falls: false });
+        },
+      });
       // (the lead, O-78) The score has a short room of its own (music/room.ts); its tail is the hall the effects are
       // in, MUSIC_HALL_DB under the dry music. The hall's return passes the effects' trim, which is taken off here.
       const toHall = ctx.createGain();
@@ -231,6 +244,7 @@ export class GameAudio {
   private musicTo(t: number, tc: number): void {
     const g = this.vol.music * MUSIC_BUS_SHARE * Math.pow(10, (MIX[this.state].music + (this.musicShut = (this.engine?.closedDb ?? 0) / 2)) / 20);
     this.musicBus!.gain.setTargetAtTime(g, t, tc);
+    this.engine?.setMusicGain(g, t, tc);
   }
 
   /** (soundstage) How long since a gun or a missile went off (s). */
@@ -343,8 +357,8 @@ export class GameAudio {
   }
 
   /** The music: 'title', 'results', 'epilogue', or 'mission' and 'chase' (the file's own bed). */
-  music(name: string): void {
-    this.player.music(name);
+  music(name: string, restS = 0): void {
+    this.player.music(name, restS);
   }
 
   /** The operation now (its music bed). */
@@ -357,8 +371,29 @@ export class GameAudio {
     this.player.setTension(rung);
   }
 
-  /** File 2's band: how near the listener is to it (0 to 1), or undefined for music everywhere. */
-  setMusicSource(near: number | undefined): void {
+  /**
+   * (soundstage) Say where some of the score is in the world, or that it is nowhere now. The player asks for the place
+   * when it starts the music there (MusicHost.stand); the place is taken away when nothing has been playing from it for
+   * PLACE_IDLE_S, and not sooner: File 2's band plays on through the pause, when nobody says where it is.
+   */
+  private placeMusic(key: MusicPlace, at?: V3): void {
+    const now = this.ctx?.currentTime ?? 0;
+    const p = this.places.get(key);
+    if (at) {
+      if (p && (p.at.e !== at.e || p.at.n !== at.n || p.at.h !== at.h) && this.player.playsAt(key)) this.musicStand(key, at, { falls: false });
+      this.places.set(key, { at, up: now });
+    } else if (p) {
+      if (this.player.playsAt(key)) p.up = now;
+      else if (now - p.up > PLACE_IDLE_S) {
+        this.dropMusicStand(key);
+        this.places.delete(key);
+      }
+    }
+  }
+
+  /** File 2's band: how near the listener is to it (0 to 1), or undefined for music everywhere; and where it plays. */
+  setMusicSource(near: number | undefined, at?: V3): void {
+    this.placeMusic('parade', at);
     this.player.setMusicSource(near);
   }
 
@@ -375,23 +410,39 @@ export class GameAudio {
 
   /** The garrison's folk ensemble on the bandstand: how near the listener is (0 to 1), and where it plays. */
   setFolkBand(near: number, at?: V3): void {
-    this.folkAt = at;
-    // Out of earshot for as long as its stream takes to fade, the stand is taken away.
-    const now = this.ctx?.currentTime ?? 0;
-    if (near > 0 || !this.folkUp) this.folkUp = near > 0 ? now : 0;
-    else if (now - this.folkUp > 2) {
-      this.dropMusicStand('bandstand');
-      this.folkUp = 0;
-    }
+    this.placeMusic('bandstand', near > 0 ? at : undefined);
     this.player.onCaption = this.onCaption;
     this.player.setFolkBand(near);
     this.engine?.setBandPresent(this.player.folkPresent());
   }
 
+  /**
+   * (agent score67) A wireless in the scene: how near the nearest set is (0 to 1), which side it is on (-1 to 1), and
+   * (soundstage) where it is: it is then heard from there by the stage's rules, and the side is not used.
+   */
+  setWireless(near: number, pan: number, at?: V3): void {
+    this.placeMusic('wireless', near > 0 ? at : undefined);
+    this.player.onCaption = this.onCaption;
+    this.player.setWireless(near, pan);
+  }
+
+  /** (agent score67) A turn's or a place's few bars (scoreWatch.ts), if the score has rested; and its giving way. */
+  entry(name: string): boolean {
+    return this.player.entry(name);
+  }
+  giveWay(): void {
+    this.player.giveWay();
+  }
+
+  /** (agent score67) One of the score's figures by name; false when the music is off, or it is too soon. */
+  figure(name: Parameters<MusicPlayer['figure']>[0], gainDb = 0): boolean {
+    return this.player.figure(name, gainDb);
+  }
+
   /** The end of an operation: the beds stop, and the music has its sting and then the review's music. */
-  finish(outcome: 'complete' | 'compromised', missionId: string): void {
+  finish(outcome: 'complete' | 'compromised', missionId: string, carried = false): void {
     this.stopAll();
-    this.player.finish(outcome, missionId);
+    this.player.finish(outcome, missionId, carried);
   }
 
   /** In the pause menu: effects and beds fall silent; the music carries on quietly. */
