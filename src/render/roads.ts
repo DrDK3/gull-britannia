@@ -3483,7 +3483,7 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
               gPaved = 0.0;
             }
             // Gull Britannia: (paving) under the kerb's face the channel sees less of the sky; wet, all of it is darker.
-            if (kind < 0.5 && hasFlag(floor(vKind.z + 0.5), 8.0)) gContact *= 1.0 - 0.4 * exp((abs(v) - w) * 8.0);
+            if (kind < 0.5 && hasFlag(floor(vKind.z + 0.5), 8.0)) gContact *= 1.0 - 0.4 * exp(min(abs(v) - w, 0.0) * 8.0); // (the mesh runs on past the kerb in places: no more than whole there)
             diffuseColor.rgb *= 1.0 - uWet * gPaved * (0.36 + 0.16 * (1.0 - gHigh));
           }`,
         )

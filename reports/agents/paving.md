@@ -41,5 +41,6 @@ lawns. No ground stands up: that is the foliage sitting's (section 4).
 - Puddles along the noise's own contour: long straight sides and points. A finer fringe breaks the edge.
 - The grain at full strength under a film of water: wet paving glittered. Water levels half of it.
 - A silt with crumbs in it: scales again. Lumps and casts instead.
+- A kerb channel's dark that went on growing where a road's mesh runs past its kerb line: a black band under Dartmouth station's wall (frame 12).
 - `cast` for a variable's name: reserved in GLSL, and the mud was not drawn. `tests/ground/detail.test.ts` now reads the ground's shaders for reserved words.
 
