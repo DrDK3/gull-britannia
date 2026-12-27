@@ -1,0 +1,108 @@
+# trifles: smoke, a cloud's shadow, and the small things that gave the picture away
+
+The owner (O-118): the highest fidelity free tools and practical hardware allow, photorealistic and cinematic, never cartoon.
+`cinema` left a list; this sitting took what was on nobody's: smoke, the clouds' shade, panes, the nest, the beasts and the dust.
+Pictures: `docs/screenshots/trifles/` (before left, after right). (M) is measured, (E) reckoned.
+
+## 1. What was built, and why
+
+1. **Smoke and steam with light in them** (`src/render/puff.ts`, `Puffs`). Every puff the effects draw was a shaded ball
+   (gun, missiles, helicopters), a disc with a soft rim (the Duke, File 9) or a grey sphere (trains, kettles): beads on a string.
+   All of them are now one quad each in one material: a torn body from the noise tile, a round normal lit by the
+   table's sun on the side it faces and by the sky and the ground on the other, the sun coming through a thin edge towards an eye that
+   looks into it, a cloud's shadow and the nearest lamp asked once a puff, and the haze. Each is drawn out along the line of its travel
+   until it meets the next, so a trail is one thing. Smooth has the same rule and 0.7 of the puffs, each longer.
+
+   | Plume | Before | After (Balanced, Ultra) | Smooth |
+   | --- | --- | --- | --- |
+   | PS Duke of Devonshire's funnel | 30 | 24 | 17 |
+   | Tar boiler, field kitchen, watchman's fire | 24, 22, 16 | 15, 14, 10 (and 6 flames) | 11, 10, 7 |
+   | File 7's vents | nine meshes | one mesh | one mesh |
+   | A chimney | none | 8 | 6 |
+
+   New where there was nothing: **a thin smoke from one stack in fifteen** (`src/gull/view/townAir.ts`), the nearest nine within 260 m,
+   chosen by its place so the same few smoke in every file. Kingswear in the game's 1967 has diesel stock and no steam engine: what
+   leaves a train is exhaust, and it goes down the wind now.
+2. **A cloud's shadow on the hills and the river** (`src/gull/view/cloudShade.ts`). The sky draws its clouds from the noise tile's red;
+   the ground now reads the same tile at the same place, a kilometre up along the sun's ray, and takes up to 82 per cent of the
+   *sun's* light (never the sky's, never a lamp's) where a cloud stands. One reading, in every lit material, on all three presets, and in the
+   water (its body and its glitter) and the smoke. The clouds were fixed to the eye; they are fixed to the ground now, or their
+   shadows would have slid under a flying gull. Gone between 16 and 5 degrees of sun, under a lid and at night; still under reduced motion.
+   Under the thickest of it the light is what an overcast already has, in which everything the player must see was proved to read.
+3. **Glass** in part. Cars, lorries, buses and trains already had panes under 0.55, so nothing was owed there. The **garrison's
+   patrol boats, the picket boat and the crabbers** had flat ones: `flat` kits are in the ships' material now, their paint as before, their
+   panes and steel by their own finish (`FLAT_FINISH`, `src/render/vessels.ts`). A **ferry's cars** were trim's flat paint, glass and all: they are in
+   the street fleet's own finish, in one draw a type where it was two (`src/render/deckLoad.ts`).
+   *Not done:* the wheelhouses that are open holes with a man inside (the Lower Ferry's tug, the Higher Ferry, the river boats, the coasters).
+   A pane one sees through is a transparent material: a draw more a vessel and one program more at the title on Smooth, and the brief
+   allows none (D484). Nor does any car's glass show who is in it: it is opaque, as it was.
+4. **The nest and the pantry** (`buildNest`, `src/gull/view/props.ts`). Eighty bent sticks two and three deep, wrack, an end of blue rope come
+   apart, a cup of dead grass, down, a sardine tin rolled back on its key with three left, a crust. 7,640 triangles, one mesh and one draw as
+   before; same place, same size, same things for the tests to find.
+5. **Beasts in the round** (`src/gull/view/fauna/beasts.ts`). The squares were paint given a face at a time. `AddOptions.soft` (`rig.ts`) asks
+   the coat at each corner and shares the corners, so the shape is smooth and the vertices are about a third of what they were. Shade under the belly, a sheen
+   along the back, a cow with a level back, a brisket and a bag, a fleece in a fleece's own colour. No solid, place or habit touched.
+6. **What a track and a wheel throw** (`townAir.ts`). The tank's exhaust; dust behind its tracks on a dry road and none on a wet one, by the town's
+   one wetness (`PATINA.uWet`), never over a man's belt; a fine spray behind the four nearest vehicles' wheels on a wet road.
+   *Not done:* a lorry on Kingswear's cinders. The 58 vehicles keep to the roads; none drives there.
+
+## 2. Tried and taken out
+
+- Smoke in its first strength: seven tenths as long, the Duke's trail came apart in the middle on Smooth. Each puff is drawn out by 0.86 of the way to the next now.
+- Chimneys' smoke in soot's grey: at 40 m over slate nobody could see it. It is paler and twice as thick.
+- A cloud's shade at 62 per cent: 11 per cent on the screen, which nobody would notice crossing a hill.
+- The sky's box moved a hair inside the far plane, for a hole in the sky of my own File 9 frame. The hole was the frame's: an eye looking level at
+  exactly 45 degrees puts the box's edge on the plane of the eye. It was there before this sitting, no player holds that look, and the change did not mend it: taken out, the frame turned a degree.
+
+## 3. What it costs
+
+COSTS
+
+## 4. How the next sitting takes part
+
+- **Something new in the air**: a `Puffs` (`begin`, `put`, `end`), with `look.axis` half the way to the next puff. Never a new smoke material.
+- **A new lit material** has the clouds' shade without asking (`installCloudShade`, from `installFinish`). A `ShaderMaterial` takes `CLOUD_PARS_GLSL` and `CLOUDS`. A shader that
+  declares `uTile` itself wraps it in `#ifndef TILE_DECLARED`, or it will not compile.
+- **A photograph** could take the place of the puff's torn edge or of the clouds: both read the one tile (`noiseTile.ts`), and nothing else knows its size.
+- The frames: `SWAP=tools/trifles/helper.js tools/cinema/quiet.sh node tools/cinema/frames.cjs <url> <out> <preset> . tools/trifles/frames.json`. `z_units` says every program's texture units.
+
+## 5. What is left, ranked by how much of the picture it spoils
+
+1. The open wheelhouses' glass (D484).
+2. A beast's legs and head are still few-sided within 5 m, and its coat has no hair at its edge.
+3. A car is a block of dark glass: nobody sits in one that is parked or driven.
+4. A chimney's smoke casts no shadow, and no plume darkens the ground under it.
+5. The clouds' shade has one edge for every cloud; a real one is softer from a higher cloud.
+6. The spray behind a wheel was seen in its test and not in a picture: no frame of mine is a wet street with a car at speed.
+
+## 6. For the owner to decide
+
+| Ref | Question | Built |
+| --- | --- | --- |
+| D482 | **How many chimneys smoke in June?** One stack in fifteen, thin, always the same ones. More would say winter; none was today's. | One in fifteen. Open: built as recommended |
+| D483 | **How dark is a cloud's shadow?** It takes 82 per cent of the sun's light at its middle. Less was not noticed; all of it would be a hole in the picture. | 82 per cent. Open: built as recommended |
+| D484 | **Glaze the open wheelhouses?** It costs a program at the title on Smooth and a draw a vessel. The man at the wheel is plainly seen without it. | Left open. Open: recommended so |
+| D485 | **A ferry's cars in the street's finish, one draw and not two?** They shine as the parked ones do. | Yes. Open: built as recommended |
+| D486 | **Fewer, longer puffs on Smooth, not a plainer smoke?** The rule is the same on all three. | 0.7 of the puffs. Open: built as recommended |
+
+## 7. Handoffs (outside this sitting's files)
+
+- `src/gull/app/game.ts`: `TownAir` made beside the gunnery's view and its `sync`; the wind given to the trains' exhaust.
+- `src/render/dart.ts`: `stackTops` kept as a field, so the smoke knows the chimneys.
+- `src/render/water.ts` (`tide`'s): `cloudK` on the body's light and the glitter. `src/render/patina.ts`, `src/render/fabric/roofscape.ts` (`patina`'s): the guard round `uTile`.
+- `src/gull/view/skyDome.ts`, `gullScene.ts` (`cinema`'s): the clouds' drift over the ground, and the two calls that hand the day's light to the shade and the smoke.
+- `src/render/railway.ts`, `src/render/deckLoad.ts`, `src/render/vessels.ts` (vendored): marked `Gull Britannia:`.
+
+## 8. How it was checked
+
+CHECKS
+
+## 9. A paragraph for `CLAUDE.md`
+
+- **What hangs in the air is one material, and a cloud's shadow is in every light.** Smoke, steam, dust and spray are `Puffs` (`src/render/puff.ts`): laid afresh each
+  frame, lit by `skyLight()`'s sun, sky and ground (`setPuffLight`), the nearest lamp and the haze, and drawn out along their way (`look.axis`) so that a plume is
+  one thing; Smooth lays 0.7 of them (`PUFF_DETAIL`) by the same rule. Never add a smoke material. The town's own (one stack in fifteen by its place, the tank's exhaust and dust,
+  spray on a wet road) is `src/gull/view/townAir.ts`, one mesh, nothing kept from frame to frame. A cloud's shadow (`src/gull/view/cloudShade.ts`) is
+  read from the sky's own noise tile along the sun's ray and multiplies the sun's direct light only, at the head of `lights_fragment_end`, in every lit material (and by hand in the water and the puffs); the
+  clouds are fixed to the ground (`SkyDome.over`), not to the eye. It costs a lit material one texture unit unless it has `uTile` already: a shader that declares `uTile`
+  wraps it in `#ifndef TILE_DECLARED`. The fullest material has 15 of the 16 units a card must have. `tests/gull/puff.test.ts`, `cloudShade.test.ts`, `townAir.test.ts`.
