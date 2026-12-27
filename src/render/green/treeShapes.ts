@@ -665,7 +665,7 @@ export function treeMaterial(u: TreeUniforms, close = false, low = false): THREE
         }
         #endif
         #ifdef TREE_CLOSE
-        if (!sprigs) diffuseColor.rgb *= 1.0 - 0.45 * vSprig.w * vPart * step(vCard.z, 0.0);
+        if (!sprigs) diffuseColor.rgb *= 1.0 + vSprig.w * vPart * (vCard.z > 0.0 ? 0.3 : -0.2);
         #endif
         if (vCard.z > 0.0 && !sprigs) {
           // A leaf spray: a ragged round of leaves. The leaves are small discs on two staggered grids, each a little

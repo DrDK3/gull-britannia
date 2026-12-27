@@ -675,7 +675,7 @@ function sprays(m: Mesh, l: HedgeLine, p: { from: number; to: number }, rules: H
     const y = c.gs[q]! + (crown(c, sign * c.shoulder[q]!) - c.gs[q]!) * f;
     const [x, , z] = put(c, shift, o, y);
     const n = unit3(c.dn * sign * 0.6, 0.8, c.de * sign * 0.6);
-    if (f < 1) m.tuft(x, y - 0.05, z, n, shade(mix(GRASS, SEED, where * 0.7 * tone), tone * 1.15), size * 1.25, r() * 50);
+    if (f < 1) m.tuft(x, y - 0.05, z, n, shade(mix(GRASS, SEED, where * 0.4 * tone), tone * 0.8), size * 1.25, r() * 50);
     else m.leaves(x, y - size * 0.7, z, n, shade(mix(BRAMBLE, FERN, c.hazel * 0.5), tone * 0.85), size * 1.6, r() * 50, where > 0.86 ? 'ivy' : 'bramble');
   }
   for (let i = 0; i < span * 6; i++) {
