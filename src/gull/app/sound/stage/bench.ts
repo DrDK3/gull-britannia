@@ -334,49 +334,52 @@ export interface Heard {
 export async function walk(hows: Listening[] = ['speakers', 'headphones', 'one'], d = 30): Promise<Heard[]> {
   const out: Heard[] = [];
   const R = 48000;
+  const at: [number, number][] = [];
+  for (const up of [0, 60, 90, -60]) for (let b = 0; b < 360; b += up === 90 ? 360 : up ? 90 : 30) at.push([up, b]);
   for (const how of hows) {
-    for (const up of [0, 60, 90, -60]) {
-      for (let b = 0; b < 360; b += up === 90 ? 360 : up ? 90 : 30) {
-        const ctx = new OfflineAudioContext(2, R, R);
-        const buf = ctx.createBuffer(1, R, R);
-        const x = buf.getChannelData(0);
-        const r = seeded(5);
-        for (let i = 0; i < R; i++) x[i] = (r() * 2 - 1) * 0.3;
-        const src = ctx.createBufferSource();
-        src.buffer = buf;
-        const p = new Placer(ctx, how);
-        const y = (up * Math.PI) / 180;
-        const z = (b * Math.PI) / 180;
-        p.set(placeFor(how, aboutHead(Math.sin(z) * Math.cos(y) * d, Math.cos(z) * Math.cos(y) * d, Math.sin(y) * d, 0, 0)), 0, 0, 0);
-        src.connect(p.input);
-        p.out.connect(ctx.destination);
-        src.start(0);
-        const o = await ctx.startRendering();
-        const L = o.getChannelData(0).slice(R / 4);
-        const Q = o.getChannelData(1).slice(R / 4);
-        const rms = (c: Float32Array) => c.reduce((s, v) => s + v * v, 0) / c.length;
-        let best = -Infinity;
-        let lag = 0;
-        for (let k = -48; k <= 48; k++) {
-          let s = 0;
-          for (let i = 100; i < 20000; i++) s += L[i]! * Q[i + k]!;
-          if (s > best) [best, lag] = [s, k];
-        }
-        const n = 16384;
-        const sum = [0, 0];
-        for (const c of [L, Q]) {
-          const re = new Float64Array(n);
-          const im = new Float64Array(n);
-          for (let i = 0; i < n; i++) re[i] = c[i]! * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / n));
-          fft(re, im);
-          for (let k = 1; k < n / 2; k++) {
-            const f = (k * R) / n;
-            if (f > 200 && f < 14000) sum[f > 5000 ? 1 : 0]! += re[k]! ** 2 + im[k]! ** 2;
-          }
-        }
-        const both = 10 * Math.log10((rms(L) + rms(Q)) / (2 * 0.03 * 0.5));
-        out.push({ how, bearing: b, up, l: 10 * Math.log10(rms(L) / 0.03 + 1e-9), r: 10 * Math.log10(rms(Q) / 0.03 + 1e-9), both, itd: (lag / R) * 1e6, top: 10 * Math.log10(sum[1]! / sum[0]!) });
+    // One context for the lot, a second to each place: fifty contexts one after another never came to an end.
+    const ctx = new OfflineAudioContext(2, R * at.length, R);
+    const buf = ctx.createBuffer(1, R, R);
+    const x = buf.getChannelData(0);
+    const r = seeded(5);
+    for (let i = 0; i < R; i++) x[i] = (r() * 2 - 1) * 0.3;
+    at.forEach(([up, b], k) => {
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const p = new Placer(ctx, how);
+      const y = (up * Math.PI) / 180;
+      const z = (b * Math.PI) / 180;
+      p.set(placeFor(how, aboutHead(Math.sin(z) * Math.cos(y) * d, Math.cos(z) * Math.cos(y) * d, Math.sin(y) * d, 0, 0)), 0, 0, 0);
+      src.connect(p.input);
+      p.out.connect(ctx.destination);
+      src.start(k);
+    });
+    const o = await ctx.startRendering();
+    for (const [k, [up, b]] of at.entries()) {
+      const L = o.getChannelData(0).slice((k + 0.25) * R, (k + 1) * R);
+      const Q = o.getChannelData(1).slice((k + 0.25) * R, (k + 1) * R);
+      const rms = (c: Float32Array) => c.reduce((s, v) => s + v * v, 0) / c.length;
+      let best = -Infinity;
+      let lag = 0;
+      for (let k = -48; k <= 48; k++) {
+        let s = 0;
+        for (let i = 100; i < 20000; i++) s += L[i]! * Q[i + k]!;
+        if (s > best) [best, lag] = [s, k];
       }
+      const n = 16384;
+      const sum = [0, 0];
+      for (const c of [L, Q]) {
+        const re = new Float64Array(n);
+        const im = new Float64Array(n);
+        for (let i = 0; i < n; i++) re[i] = c[i]! * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / n));
+        fft(re, im);
+        for (let k = 1; k < n / 2; k++) {
+          const f = (k * R) / n;
+          if (f > 200 && f < 14000) sum[f > 5000 ? 1 : 0]! += re[k]! ** 2 + im[k]! ** 2;
+        }
+      }
+      const both = 10 * Math.log10((rms(L) + rms(Q)) / (2 * 0.03 * 0.5));
+      out.push({ how, bearing: b, up, l: 10 * Math.log10(rms(L) / 0.03 + 1e-9), r: 10 * Math.log10(rms(Q) / 0.03 + 1e-9), both, itd: (lag / R) * 1e6, top: 10 * Math.log10(sum[1]! / sum[0]!) });
     }
   }
   return out;

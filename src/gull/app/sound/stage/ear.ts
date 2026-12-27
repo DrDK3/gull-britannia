@@ -85,7 +85,7 @@ export const ABOVE_SHELF_DB = 4;
 export const BELOW_SHELF_DB = -3;
 export const BEHIND_DB = -1.5;
 /** The head-related way's own level against the equal-power one's, over all bearings, as measured (tools/measure-stage.cjs walk): dB. */
-export const HRTF_DB = 0;
+export const HRTF_DB = -1.5;
 
 const smooth = (x: number, a: number, b: number) => {
   const k = Math.max(0, Math.min(1, (x - a) / (b - a)));

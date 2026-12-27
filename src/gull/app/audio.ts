@@ -43,7 +43,7 @@ const CAPTION_GAP = 8;
 export const MUSIC_HALL_DB = -14;
 
 /** (soundstage) Half the sum of two sides that are partly strangers is this much under the pair (measured, docs/sound/effects.md): put back (dB). */
-export const ONE_EAR_DB = 1.5;
+export const ONE_EAR_DB = 0.5;
 /** (soundstage, D497) The even setting's compressor: a slow, soft three to one from low down; the node makes up its own gain. */
 export function evenPress(ctx: BaseAudioContext): DynamicsCompressorNode {
   const c = ctx.createDynamicsCompressor();
