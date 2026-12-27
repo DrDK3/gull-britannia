@@ -915,6 +915,9 @@ const NC = {
   fender: 0x3e3226,
   ways: 0x4f4334,
   groundway: 0x8a867c,
+  groundwayDamp: 0x66645a,
+  groundwayWeed: 0x3a3a2a,
+  waysWet: 0x2c2820,
   block: 0x5b4a38,
   staging: 0x7d6a52,
   plank: 0x9a8566,
@@ -1150,6 +1153,13 @@ function rails(fine: Kit, line: readonly Pt[], gauge: number, ground: (e: number
 }
 
 /**
+ * The berth's concrete is damp below the first level (m ODN: a spring tide's reach, over the highest water any file plays
+ * at) and under weed and silt below the second, which is the quay walls' own weed line (src/render/quays.ts).
+ */
+const BERTH_DAMP_ODN = 2.6;
+const BERTH_WEED_ODN = 2.0;
+
+/**
  * The building berth: a concrete groundway with two timber ways down it to the quay's edge and on into the river, keel
  * blocks, a hull in red lead on them with shores along her bilges, and staging round her of timber uprights and
  * planks at three levels; beside her a plate rack, a timber stack, a hand winch and a capstan.
@@ -1163,14 +1173,18 @@ function nossBerth(kit: Kit, fine: Kit, vessels: { root: THREE.Object3D; m: THRE
     const [e, n] = berthAt(s, c);
     return V3(e, h, n);
   };
-  const ground2 = new Tris();
-  const ways = new Tris();
+  // Below high water the concrete is damp, then under weed and silt, as the quay walls are at the same levels.
+  const dry = { ground: new Tris(), ways: new Tris() };
+  const damp = { ground: new Tris(), ways: new Tris() };
+  const weedy = { ground: new Tris(), ways: new Tris() };
   const step = 2;
   for (let s = 0; s < B.toe - 1e-6; s += step) {
     const s1 = Math.min(B.toe, s + step);
     const h0 = berthTop(s);
     const h1 = berthTop(s1);
     const w = B.width / 2;
+    const level = (h0 + h1) / 2;
+    const { ground: ground2, ways } = level > BERTH_DAMP_ODN ? dry : level > BERTH_WEED_ODN ? damp : weedy;
     ground2.quad(P(s, -w, h0 - 0.12), P(s1, -w, h1 - 0.12), P(s1, w, h1 - 0.12), P(s, w, h0 - 0.12));
     // Its sides down to the ground or the mud.
     for (const c of [-w, w]) {
@@ -1184,8 +1198,12 @@ function nossBerth(kit: Kit, fine: Kit, vessels: { root: THREE.Object3D; m: THRE
       ways.quad(P(s, c + 0.45, h0 - 0.12), P(s, c + 0.45, h0 + 0.2), P(s1, c + 0.45, h1 + 0.2), P(s1, c + 0.45, h1 - 0.12));
     }
   }
-  put(kit, ground2, NC.groundway);
-  put(kit, ways, NC.ways);
+  put(kit, dry.ground, NC.groundway);
+  put(kit, dry.ways, NC.ways);
+  put(kit, damp.ground, NC.groundwayDamp);
+  put(kit, damp.ways, NC.waysWet);
+  put(kit, weedy.ground, NC.groundwayWeed);
+  put(kit, weedy.ways, NC.waysWet);
   const H = NOSS_HULL;
   const bearing = B.bearing;
   // Keel blocks every 1.5 m under her (every 3 m on the lower preset).

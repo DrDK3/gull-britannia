@@ -12,7 +12,7 @@ import { TrackProfile, trackGround } from '../../src/render/railway';
 import { Railway, pathPoint } from '../../src/sim/env/railway';
 import { LATER_AT, laterAt, roads1967 } from '../../src/gull/view/era1967';
 import { FIXED_AFLOAT_1967 } from '../../src/gull/view/river1967';
-import { NOSS_BRIDGE, NOSS_NORTH_WALL, NOSS_PATCH, NOSS_QUAY, NOSS_TRACK, berthAt, berthTop, nossGroundAt, nossShoreBox } from '../../src/render/layout67/nossShore';
+import { NOSS_BRIDGE, NOSS_NORTH_WALL, NOSS_PATCH, NOSS_QUAY, NOSS_TRACK, berthAt, berthOf, berthTop, nossGroundAt, nossShoreBox, withoutNossPads } from '../../src/render/layout67/nossShore';
 import { YARD_HANDS, YARD_HANDS_GROUP } from '../../src/render/period/yardHands';
 import { machineSolids } from '../../src/gull/game/plant';
 import { WALK_GHOSTS } from '../../src/render/population';
@@ -20,6 +20,7 @@ import { NOSS_BERTH, NOSS_BRIDGE_LENGTH, NOSS_JETTY, NOSS_PENS, NOSS_PLANT, NOSS
 import { realTownData } from '../fabric/realData';
 import { street } from './moverPlans';
 import { planScenery } from './sceneryPlans';
+import { readFileSync } from 'node:fs';
 import { realTideDistance } from './realtown';
 
 const t = realTownData();
@@ -59,7 +60,8 @@ describe('the shore at Noss', () => {
     for (const w of [NOSS_QUAY, NOSS_NORTH_WALL]) {
       expect(t.quays.some((q) => q.line.length === w.line.length && q.line[0]![0] === w.line[0]![0])).toBe(true);
       for (const [e, n] of along(w.line, 5)) if (Math.hypot(e + 249, n - 2130) > 8 && Math.hypot(e + 266, n - 2121) > 12) expect(Math.abs(t.noss.drawnAt(e, n)! - w.top), `behind (${e.toFixed(0)}, ${n.toFixed(0)})`).toBeLessThan(0.5);
-      for (const [e, n] of along(w.line, -5)) expect(t.noss.drawnAt(e, n)!, `before (${e.toFixed(0)}, ${n.toFixed(0)})`).toBeLessThan(0.3);
+      // (Within 14 m of the berth the ground before a wall's end is the bank of the berth's hard.)
+      for (const [e, n] of along(w.line, -5)) if (Math.abs(berthOf(e, n)[1]) > 20) expect(t.noss.drawnAt(e, n)!, `before (${e.toFixed(0)}, ${n.toFixed(0)})`).toBeLessThan(0.3);
     }
     // 25 m in from today's: the marina's quay stood where the river is.
     for (const [e, n] of [[-262, 2060], [-240, 2045], [-205, 2005], [-185, 1985]] as const) expect(t.groundAt(e, n), `(${e}, ${n})`).toBeLessThan(0);
@@ -70,6 +72,50 @@ describe('the shore at Noss', () => {
       expect(t.groundAt(e, n), `(${e}, ${n})`).toBeLessThan(1);
       expect(realTideDistance()(e, n), `tide (${e}, ${n})`).toBeGreaterThan(0);
     }
+  });
+
+  it('has the berth on a hard from the walls’ ends to its toe: ground under the groundway, banked into the mud', () => {
+    // The ground's rule only cut, and past the walls the mud was two to six metres under the concrete.
+    for (let s = 40; s <= NOSS_BERTH.toe; s += 4) for (const c of [-3, 0, 3]) {
+      const h = t.noss.drawnAt(...berthAt(s, c))!;
+      expect(h, `under the groundway ${s} m down, ${c} m across`).toBeLessThan(berthTop(s) - 0.1);
+      expect(h, `under the groundway ${s} m down, ${c} m across`).toBeGreaterThan(berthTop(s) - 1.3);
+    }
+    // The bank is down in the mud 14 m out, and gone 14 m beyond the toe.
+    for (const s of [64, 76, 88]) for (const c of [-22, 22]) if (s > 70 || c > 0) expect(t.noss.drawnAt(...berthAt(s, c))!, `mud ${s} m down, ${c} m across`).toBeLessThan(-0.5);
+    expect(t.noss.drawnAt(...berthAt(NOSS_BERTH.toe + 14, 0))!).toBeLessThan(-4);
+  });
+
+  it('has no hardstanding of today’s marina in its ground: the game lays its pads without Noss’s buildings', () => {
+    // The data's buildings at Noss are today's. The game laid their pads into the 8 m ground after 1967's shore (the
+    // tests' town, on 1967's buildings, never had them): the water read a pad beside the berth as dry land.
+    const today = JSON.parse(readFileSync(new URL('../../public/geo/features.json', import.meta.url), 'utf8')) as { buildings: { r: [number, number][] }[] };
+    const mid = (b: { r: [number, number][] }) => [b.r.reduce((s, p) => s + p[0], 0) / b.r.length, b.r.reduce((s, p) => s + p[1], 0) / b.r.length] as const;
+    expect(today.buildings.filter((b) => nossShoreBox(...mid(b))).length).toBeGreaterThan(0);
+    const kept = withoutNossPads(today).buildings;
+    expect(kept.filter((b) => nossShoreBox(...mid(b)))).toHaveLength(0);
+    expect(today.buildings.length - kept.length).toBe(today.buildings.filter((b) => nossShoreBox(...mid(b))).length);
+    for (const f of ['../../src/app/geoLoader.ts', '../fabric/realData.ts']) expect(readFileSync(new URL(f, import.meta.url), 'utf8'), f).toContain('layPads(withoutNossPads(');
+    // And so the bed the river reads beside the berth is the mud, in the game as here.
+    for (const s of [60, 64, 68]) for (const c of [8, 12]) expect(t.geo.bedElevation(berthAt(s, c)[1], berthAt(s, c)[0]), `bed ${s} m down, ${c} m across`).toBeLessThan(0.6);
+  });
+
+  it('has the river over the ways’ foot: the tide’s mask goes on from the berth’s own shore, with no step at the rings beside it', () => {
+    // Today's mask has the marina's made ground here. Left as it was between the two rings, the water stood in a wall's
+    // shade over the ways' foot (under 4 m into the water by the mask) and jumped to twenty metres at either side.
+    const tide = realTideDistance();
+    for (const c of [-6, -3, 0, 3, 6]) {
+      let last = -Infinity;
+      for (let s = 64; s <= NOSS_BERTH.toe; s += 4) {
+        const d = tide(...berthAt(s, c));
+        expect(d, `tide ${s} m down the berth, ${c} m across`).toBeGreaterThan(2);
+        expect(d, `tide ${s} m down the berth, ${c} m across: no step back`).toBeGreaterThan(last - 4.5);
+        last = d;
+      }
+      expect(tide(...berthAt(76, c)), `open water 76 m down, ${c} m across`).toBeGreaterThan(12);
+    }
+    // The dry ways are no wetter than today's mask had them.
+    for (const s of [30, 40, 50]) expect(tide(...berthAt(s, 0)), `dry ${s} m down`).toBeLessThan(0);
   });
 
   it('leaves everything outside its box alone, and its patch meets the ground about it', () => {

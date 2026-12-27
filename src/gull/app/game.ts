@@ -19,6 +19,8 @@ import * as THREE from 'three';
 import { loadDartData, type DartData } from '../../app/geoLoader';
 import { DartScene } from '../../render/dart';
 import { flushLater, holdBack, pumpLater } from '../../render/later';
+import { fetchGrounds, layGrounds, wantsGrounds } from '../../render/photo/lay'; // (swatch)
+import { GROUND_UNIFORMS } from '../../render/ground67/uniforms'; // (swatch)
 import { missionGround } from '../../render/period/crowd'; // handoff: (townsfolk)
 import { BAND } from '../../render/period/band'; // (the lead, O-43)
 import { folkBandIn } from '../game/folkBand'; // (the lead, O-43)
@@ -941,6 +943,30 @@ export class GullGame {
     this.audio.music(titleFor(this.st.saved.done)); // handoff: (score67) the theme, or its other dress from File 4 on
     this.publish({ screen: 'title', progress: '', loaded: 1 });
     performance.mark('gb:title');
+    this.bringGrounds();
+  }
+
+  /**
+   * (swatch, D512, D513) The photographed grounds, brought once the title is up and never before it: not to a telephone, nor on
+   * Smooth, nor to whoever spares their data. Choosing a richer picture later brings them then.
+   */
+  private bringGrounds(): void {
+    const saveData = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData ?? false;
+    if (this.st.screen === 'loading' || !this.view || !wantsGrounds({ finger: this.hands.main, scenery: this.view.graphics.scenery, saveData })) return;
+    this.groundsCame = fetchGrounds();
+  }
+
+  /** When every photographed ground asked for has come or has failed to: for scripts that take pictures. */
+  groundsCame: Promise<void> = Promise.resolve();
+
+  /** The metres each ground's tile covers as it lies now (for the tests: a photograph's is its own). */
+  groundTiles(): number[] {
+    return Array.from(GROUND_UNIFORMS.uDetailTile.value);
+  }
+
+  /** Lay those that have come, as a file is opened: sent to the card here, where a player is reading, and not at a first step. */
+  private layGrounds(): void {
+    if (this.view && layGrounds()) this.view.renderer.initTexture(GROUND_UNIFORMS.uDetail.value);
   }
 
   // ------------------------------------------------------------------ the day: clock, tide, sky
@@ -1046,6 +1072,7 @@ export class GullGame {
     if (!op?.playable) return;
     this.audio.unlock();
     this.publish({ screen: 'briefing', operation: id, operationTitle: op.title, briefing: sitting === 2 ? SECOND_BRIEFINGS[id] : BRIEFINGS[id], again: sitting === 2 ? 2 : undefined, results: undefined, record: undefined });
+    this.layGrounds();
     // Build the operation and compile what it draws while the dossier is being read, so it starts without a stall.
     this.buildMission(id, undefined, sitting);
     void this.warmMission();
@@ -1324,6 +1351,7 @@ export class GullGame {
     if (!this.world || !this.view) return;
     this.audio.unlock();
     this.flushBuilds();
+    this.layGrounds();
     const w = id === 'free' ? (weather ?? this.st.weather) : undefined;
     if (id === 'free' && w !== this.st.weather) this.publish({ weather: w });
     if (this.builtFor !== id || this.builtWeather !== w || this.started || this.mission?.sitting !== sitting) this.buildMission(id, w, sitting);
@@ -2116,6 +2144,7 @@ export class GullGame {
     this.scaleDue = undefined;
     v.setDynamicScale(1);
     this.publish({ graphics: p });
+    this.bringGrounds(); // (swatch)
   }
 
   private applySettings(s: Settings): void {

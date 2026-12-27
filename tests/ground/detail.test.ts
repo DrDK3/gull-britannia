@@ -76,7 +76,7 @@ describe('the shaders’ words', () => {
   // A program with one of these is not drawn at all, and the page only warns of it.
   const RESERVED = /\b(?:float|vec[234]|int|bool)\s+(?:patch|sample|filter|input|output|common|active|cast|half|fixed|partition|using|template|union|resource|external|interface|goto|asm|class|enum|typedef|namespace|superp|smooth|flat|image2D)\b/;
   it('no variable of the ground’s has a name GLSL keeps to itself', () => {
-    for (const file of ['src/gull/view/mud.ts', 'src/render/ground67/detail.ts', 'src/render/ground67/paint.ts', 'src/render/ground67/parked.ts', 'src/render/ground67/slips.ts', 'src/render/green/ground.ts', 'src/render/roads.ts']) {
+    for (const file of ['src/gull/view/mud.ts', 'src/render/ground67/detail.ts', 'src/render/ground67/paint.ts', 'src/render/ground67/pack.ts', 'src/render/ground67/parked.ts', 'src/render/ground67/slips.ts', 'src/render/green/ground.ts', 'src/render/roads.ts']) {
       const bad = readFileSync(file, 'utf8').split('\n').filter((l) => RESERVED.test(l));
       expect(bad, file).toEqual([]);
     }
