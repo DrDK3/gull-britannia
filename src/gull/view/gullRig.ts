@@ -234,7 +234,7 @@ export function buildGullGeometry(detail: GullDetail = 'hero'): RigGeometry<Gull
     [-0.11, 0.046, 0.044, 0, 0.012, 0.047],
     [-0.15, 0.038, 0.037, 0, 0.022, 0.038],
     // (portrait) The hero's neck runs out into the back of the head: narrower, it left a ledge at the nape.
-    ...(hero ? ([[-0.18, 0.0378, 0.0365, 0, 0.0335], [-0.202, 0.0405, 0.0388, 0, 0.0385]] as Ring[]) : ([[-0.19, 0.034, 0.033, 0, 0.032]] as Ring[])),
+    ...(hero ? ([[-0.18, 0.0378, 0.0365, 0, 0.0335], [-0.202, 0.0405, 0.0388, 0, 0.0385], [-0.218, 0.031, 0.03, 0, 0.04]] as Ring[]) : ([[-0.19, 0.034, 0.033, 0, 0.032]] as Ring[])),
   ];
   const neckSkin = (() => {
     const lower = b.along('body', 'neck', 'z', -0.075, -0.125);
