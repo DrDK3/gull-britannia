@@ -62,7 +62,10 @@ noises within 25 m; 5, two readings on turf in place of none. Texture memory: 6.
 of the parked: 9.5 MB. Time at the start: the layers take 0.6 to 0.8 s of the ground's worker (M, Node, one core), beside the page and not in its way;
 until they come the array is one level texel a layer and the ground is the old paint. The parked map is some 20 ms on the page (E).
 
-LOADTIME
+Load to the title. On CI's `gate` suite: 26.5 s before, 20.2 s and 17.8 s after (one run each; CI's machines differ from run to run). Here (median of three, `tools/measure-load.cjs`):
+38.3 s before, 55.0 s after, and that is not a like comparison: the machine was far busier the second time, and steps this work does not touch slowed as much or more
+(the ferries 2.7 to 5.1 s, the quays 1.1 to 2.1 s, the marks at the mouth 1.0 to 2.2 s). So no slowing by this work is shown, and none is ruled out from the local figures. What the page holds at the title is the same but for one
+texture: 1,326 geometries, 7,338,994 vertices, 53 programs, 51 textures for 50.
 
 `budget`, `gate`, `settings`, `launch` and the four `a11y` suites: see section 7.
 
@@ -121,7 +124,7 @@ What a layer must be to stand in for a made one (`src/render/ground67/detail.ts`
 5. Pavements meet across an angle at a hard arris with no worn corner (frame x3).
 6. Joints between flags are the same width everywhere; no flag has sunk.
 7. On Ultra the occlusion pass darkens a patch of open tar with a straight edge at the left of `p_car_g` (a gull's eye, 0.45 m; 78 against Balanced's 102 of 255). That pass draws with a stock material, so no paint of the
-   ground's reaches it: it is the pass's own at very low eyes, and `src/render/post.ts`'s to mend. There is no Ultra picture of that eye from before.
+   ground's reaches it: it is the pass's own at very low eyes, and `src/render/post.ts`'s to mend. Read from the code, not proved by switching the pass off, and there is no Ultra picture of that eye from before.
 8. Not seen on a real card: the wet street's glint in movement, and the anisotropy's worth (4).
 
 ## 6. Decisions for the owner (built as recommended, all open)
@@ -135,7 +138,16 @@ What a layer must be to stand in for a made one (`src/render/ground67/detail.ts`
 
 ## 7. How it was verified
 
-VERIFY
+- **Suites.** Before: `budget` and `gate` here, passed; `settings`, `launch` and the four `a11y` suites passed in CI run 52042369103 (an ancestor). After: all browser suites and the unit
+  tests passed in CI run 52082024327 (commit 6fde4d2). `budget`'s calls in its four views are the same before and after: Smooth 416, 665, 581, 459; Balanced 883, 1193, 1568, 1599. After that run
+  the code changed once (the far tussocks, `src/render/dart.ts`) and `lead/b10` was merged; the CI run of the last commit covers both.
+- **Unit tests**, each file alone, on the final ground code (before the last merge), every one exit 0: `tests/ground/` courses 11, detail 11, groundeye 11, mask 16; `tests/gull/` finish 9, skylight 8, lamplight 6,
+  grassOver 4, photographs 26, camera 27, kingswear4 6, kingswear5 7, peopleTown 6; `tests/green/` shade 10, hedgebank 12; `tests/fabric/shelves` 2. Lint and type check: exit 0.
+- **Pictures** (`docs/screenshots/paving/`, before on the left): cinema's seven frames that changed most, and my own eyes on Balanced, with some on Smooth. `after_*` have no before: the wall's foot, the wet streets
+  and the marks are eyes added on the way. "Before" is from before `patina` was merged, so the walls and roofs in the pairs changed by its hand, not mine.
+- **Ultra, looked at:** by a gull `p_emb_g`, `p_setts_g`, `p_foot_g`, `p_foot_w`, `p_foot_g_low`, `p_mud_g`, `p_night_g`, `p_night_w`, `p_lane_w`, `p_car_g`, `p_park_g`; wet, `p_wet_emb_w`, `p_wet_foot_w_low`; of cinema's, 02, 03, 04, 05,
+  06, 10, 12 and 13. No black line at any wall's foot. One fault: section 5, 7. Cinema's night, dusk and mist frames (16 to 20, x1, x3) were not taken on Ultra.
+- **Marks:** the splats read as before, dry by day and wet by night (`after_marks_smooth`).
 
 ## 8. Handoffs, and what was refused
 
