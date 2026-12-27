@@ -60,12 +60,14 @@ jobs:
     # third took five. A new test file needs no change here; one that grows past a minute is added to that tool's
     # list. Five parts until 26 December, when two of them came within ten seconds of this job's limit: the list is now
     # that day's measured times and a part is about twelve minutes. Six parts until 27 December, when a day's new tests
-    # had two parts at 22 minutes on a slow machine and one publish lost a part to this job's limit: eight now, each a
-    # quarter lighter. The site is published only if every part passes.
+    # had two parts at 22 minutes on a slow machine and one of a publish's took 23: eight now, each a quarter
+    # lighter. The site is published only if every part passes.
     name: Unit tests (part ${{ matrix.part }} of 8)
     runs-on: ubuntu-24.04
-    # 25, not 20: the same part took 13 minutes on one machine and 18 on the next (26 December).
-    timeout-minutes: 25
+    # 25, not 20: the same part took 13 minutes on one machine and 18 on the next (26 December). 30, not 25: on the
+    # first run in eight parts one machine did every file at 1.8 times its measured time (the tank's patrol 1,050 s for
+    # 570) and its part took 20.7 minutes where the others took 11 to 17 (27 December).
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
