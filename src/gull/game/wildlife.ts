@@ -140,7 +140,7 @@ export interface WildlifeInput {
   world: World;
   /** The file's seed: who of the rare finds is about this time. */
   seed: number;
-  /** The file ('m1' to 'm8', 'free'); anything else has nobody about. */
+  /** The file ('m1' to 'm9', 'free'); anything else has nobody about. */
   file: string;
   /** The file's own things (its perches, props, people, items): nobody of ours stands by them. */
   keepOff?: readonly V3[];

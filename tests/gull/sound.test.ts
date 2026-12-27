@@ -39,7 +39,7 @@ function askedFor(): { oneShots: Map<string, string>; loops: Map<string, string>
 }
 
 /** (habitat) Far sounds that last: a wren's song, an owl's hoots, a lark's while up, a wave from its rise to its drain, an engine going by. Heard only through beds. */
-const LONG = new Set(['wren', 'owl', 'skylark', 'wave', 'swell_breath', 'launch_far', 'tractor_far', 'wind_gust', 'sam_siren']);
+const LONG = new Set(['lighter_burst', 'wren', 'owl', 'skylark', 'wave', 'swell_breath', 'launch_far', 'tractor_far', 'wind_gust', 'sam_siren']);
 
 describe('the sound inventory', () => {
   it('finds the names the game asks for', () => {

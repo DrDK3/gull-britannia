@@ -377,7 +377,7 @@ export class World {
    * src/gull/game/playArea.ts). Ask `inPlay`, `edgeRoom`, `roomTowards` and `homeFrom` rather than reading the box.
    */
   readonly bounds: PlayBox & { also?: readonly PlayBox[] };
-  private readonly boxes: readonly PlayBox[];
+  private readonly boxes: PlayBox[];
 
   /** Bare ground where people walk (no roofs or tree crowns), m ODN. */
   private readonly ground?: (e: number, n: number) => number;
@@ -422,6 +422,21 @@ export class World {
   }
 
   // ------------------------------------------------------------------ the play area
+
+  /**
+   * handoff: (File 9) A box of a file's own beside the play area's (Start Bay, south of the Range): the one there is at a
+   * time, gone when the next file is laid (`dropBox`). Open water only: there is no grid under it.
+   */
+  addBox(b: PlayBox): void {
+    this.dropBox();
+    this.extraBox = b;
+    this.boxes.push(b);
+  }
+  dropBox(): void {
+    if (this.extraBox) this.boxes.splice(this.boxes.indexOf(this.extraBox), 1);
+    this.extraBox = undefined;
+  }
+  private extraBox: PlayBox | undefined;
 
   /** Whether (e, n) is in the play area: in any of its boxes. */
   inPlay(e: number, n: number): boolean {

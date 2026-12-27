@@ -213,6 +213,8 @@ export const HELI_POLICY: Readonly<Record<string, HeliPolicy | undefined>> = {
   m1: { first: [150, 240], every: [280, 400], most: 1, types: [0.7, 0.1, 0.2], stations: ['kingswear', 'embankment'] },
   m3: { first: [170, 280], every: [300, 420], most: 1, types: [0.7, 0.1, 0.2], stations: ['kingswear'] },
   m4: { first: [170, 280], every: [300, 420], most: 1, types: [0.75, 0.25, 0], stations: ['embankment', 'kingswear'] },
+  // (File 9) Sent for, not scheduled: the mission says when (Mission9.send); its lamp is one of the file's lights.
+  m9: { first: [9e5, 9e5], every: [9e5, 9e5], most: 1, types: [1, 0, 0], stations: ['castle'] },
   free: { first: [70, 170], every: [200, 330], most: 99, types: [0.55, 0.2, 0.25], stations: ['embankment', 'kingswear', 'sandquay', 'castle'] },
 };
 

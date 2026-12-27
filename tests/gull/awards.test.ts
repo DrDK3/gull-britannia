@@ -161,7 +161,7 @@ describe('Form 7G', () => {
   });
 
   it('reads back what it saved, and nothing it does not understand', () => {
-    const f = { version: 1 as const, files: { m1: { awards: ['m1.ghost', 'nonsense', 3], filed: 2 }, m9: { awards: [], filed: 1 } } };
+    const f = { version: 1 as const, files: { m1: { awards: ['m1.ghost', 'nonsense', 3], filed: 2 }, m10: { awards: [], filed: 1 } } };
     expect(readFile7G(JSON.parse(JSON.stringify(f)))).toEqual({ version: 1, files: { m1: { awards: ['m1.ghost'], filed: 2 } } });
     expect(readFile7G({ version: 2, files: {} })).toBeUndefined();
     expect(readFile7G('junk')).toBeUndefined();

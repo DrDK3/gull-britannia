@@ -9,6 +9,7 @@
  */
 import * as THREE from 'three';
 import { Kit, VMAT, hull, type HullSpec } from '../../render/vessels';
+import { buildKeepsakes } from './keepsakes';
 import { PAL } from './palette';
 import { ball, box, post, rod, slab, tube } from './shapes';
 import { shared } from '../../render/dispose';
@@ -1181,7 +1182,7 @@ export function lampGlassMaterial(): THREE.MeshStandardMaterial {
 // ------------------------------------------------------------------ what this file draws
 
 /** The prop kinds built here (the rest are missionView.ts's own, or File 4's). */
-export const ART_PROPS = new Set(['crabber', 'trawler', 'nest', 'lamp', 'lobster_pot', 'bench', 'newspaper', 'sill', 'table', 'chair', 'pump', 'field_kitchen', 'barrel', 'ammo_stack', 'mug', 'stand', 'lectern', 'refreshments', 'pile', 'bollard', 'case', 'ledge', 'wall_phone']);
+export const ART_PROPS = new Set(['keepsakes', 'crabber', 'trawler', 'nest', 'lamp', 'lobster_pot', 'bench', 'newspaper', 'sill', 'table', 'chair', 'pump', 'field_kitchen', 'barrel', 'ammo_stack', 'mug', 'stand', 'lectern', 'refreshments', 'pile', 'bollard', 'case', 'ledge', 'wall_phone']);
 
 /** Every text the mission's props will want painted, for the shop. */
 export function propTexts(props: readonly { kind: string; data?: Record<string, unknown> }[]): string[] {
@@ -1216,6 +1217,9 @@ export function buildArtProp(p: { id?: string; kind: string; data?: Record<strin
       return buildBoat(boatLookOf(p), shop);
     case 'nest':
       return one(buildNest);
+    // (orders, O-117) What the service has left at it.
+    case 'keepsakes':
+      return buildKeepsakes((p.data?.ids as string[] | undefined) ?? [], shop);
     case 'lamp': {
       const g = new THREE.Group();
       g.name = 'lamp';

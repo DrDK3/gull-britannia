@@ -9,11 +9,11 @@
  *  - A name put into a line at play time is written `%who%` (never `{who}`, which would read as an action).
  */
 
-export type FileId = 'm1' | 'm2' | 'm3' | 'm4' | 'm5' | 'm6' | 'm7' | 'm8';
-export const FILE_IDS: FileId[] = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8'];
+export type FileId = 'm1' | 'm2' | 'm3' | 'm4' | 'm5' | 'm6' | 'm7' | 'm8' | 'm9';
+export const FILE_IDS: FileId[] = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9'];
 /** (archive, D121) Files found, not issued: no part of the campaign's order, its card or its end. */
 export const FOUND_FILES: readonly FileId[] = ['m8'];
-/** The campaign proper ends with this file (the logbook, the share card, the last brass); File 7 is a postscript to it. */
+/** The campaign proper ends with this file (the logbook, the share card, the last brass); Files 7 and 9 are postscripts to it. */
 export const LAST_FILE: FileId = 'm6';
 
 /** Everyone who speaks, is spoken of, or has a file. `CAST` in cast.ts has one entry for each. */
@@ -61,7 +61,9 @@ export type CastId =
   | 'vorobyov'
   | 'baklanov'
   | 'kasha'
-  | 'pelmen';
+  | 'pelmen'
+  // The submarine that was never told (File 9)
+  | 'merriman';
 
 export type Side = 'section-g' | 'wing' | 'town' | 'garrison' | 'boat';
 

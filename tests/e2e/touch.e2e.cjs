@@ -303,14 +303,15 @@ const CHUNK = 0.2;
         if (top === 'stamp') M.alert('SEEN AT THE TABLE', 'bad', 5);
         M.setPrompt({ id: 'crowd', text: long ? 'Go: {flap} off the gutter, down to the table while his back is turned, {interact} to take the list, then away low over the water to the nest' : 'Hold {land}', kind: 'lesson', nudged: false });
         M.step(0.05);
-        const hud = { ...g.state.hud, debrief: top === 'award', alert: top === 'stamp' ? { ...g.state.hud.alert, level: 2, name: 'Suspicious', why: 'seen at the table', progress: 0.5 } : g.state.hud.alert };
+        // handoff: (orders) a pass of the jets under way when the picture was held kept its warning on the watch, a third line up there.
+        const hud = { ...g.state.hud, cue: undefined, debrief: top === 'award', alert: top === 'stamp' ? { ...g.state.hud.alert, level: 2, name: 'Suspicious', why: 'seen at the table', progress: 0.5 } : g.state.hud.alert };
         g.publish({ msg: M.view, hud, medal: top === 'award' ? { id: 'file.m1', cls: 1 } : undefined });
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
         const shown = (k) => {
           const e = document.querySelector(`.gb-hudroot [data-hud="${k}"]`);
           return !!e && !e.dataset.gaveWay && e.getBoundingClientRect().height > 2;
         };
-        return { radio: shown('radio'), prompt: shown('prompt'), toast: shown('toast'), watch: shown('watch'), gone: [...document.querySelectorAll('[data-gave-way]')].map((e) => e.dataset.hud).join(' ') };
+        return { radio: shown('radio'), prompt: shown('prompt'), toast: shown('toast'), watch: shown('watch'), over: document.querySelector('.gb-hudroot [data-hud="watch"]')?.textContent ?? '', gone: [...document.querySelectorAll('[data-gave-way]')].map((e) => e.dataset.hud).join(' ') };
       },
       { top, long },
     );
@@ -320,7 +321,7 @@ const CHUNK = 0.2;
     for (const top of ['stamp', 'award']) {
       const c = await crowd(top, true);
       const a = await apart();
-      check(`at ${w}×${h}, a full stack (${top}) over a long prompt: nothing lies on it, and the radio and the prompt are whole`, a.bad.length === 0 && c.radio && c.prompt && (top !== 'stamp' || c.watch), `${a.bad.join(', ') || 'apart'}; gave way: ${c.gone || 'nothing'}`);
+      check(`at ${w}×${h}, a full stack (${top}) over a long prompt: nothing lies on it, and the radio and the prompt are whole`, a.bad.length === 0 && c.radio && c.prompt && (top !== 'stamp' || c.watch), `${a.bad.join(', ') || 'apart'}; gave way: ${c.gone || 'nothing'}; the watch: ${c.over || 'none'}`);
     }
     const roomy = await crowd('none', false);
     check(`at ${w}×${h}, with room again the toast is back`, roomy.toast && roomy.radio && !roomy.gone && (await apart()).bad.length === 0, `gave way: ${roomy.gone || 'nothing'}`);

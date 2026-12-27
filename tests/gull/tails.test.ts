@@ -12,7 +12,7 @@ import { REVIEW_SEEDS, Stranger, TAIL_S, layFile } from './stranger';
 
 const ALL = process.env.TAILS === 'all';
 const STARTS: [file: string, sitting: 1 | 2, starts: readonly number[]][] = ALL
-  ? [...['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8'].map((f) => [f, 1, REVIEW_SEEDS] as [string, 1, readonly number[]]), ['m1', 2, REVIEW_SEEDS], ['m2', 2, REVIEW_SEEDS], ['m3', 2, REVIEW_SEEDS], ['m5', 2, REVIEW_SEEDS]]
+  ? [...['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9'].map((f) => [f, 1, REVIEW_SEEDS] as [string, 1, readonly number[]]), ['m1', 2, REVIEW_SEEDS], ['m2', 2, REVIEW_SEEDS], ['m3', 2, REVIEW_SEEDS], ['m5', 2, REVIEW_SEEDS]]
   : [
       ['m3', 1, [0, 7, 13, 19].map((k) => REVIEW_SEEDS[k]!)],
       ['m4', 1, [0, 11].map((k) => REVIEW_SEEDS[k]!)],

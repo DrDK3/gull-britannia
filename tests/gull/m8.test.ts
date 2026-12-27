@@ -52,7 +52,8 @@ describe('File 8: registered, and found', () => {
     const op = OPERATIONS.find((o) => o.id === 'm8')!;
     expect(op.found).toBe(true);
     expect(op.postscript).toBeFalsy();
-    expect(OPERATIONS.at(-1)).toBe(op);
+    // (File 9, a second postscript, was added after it.)
+    expect(OPERATIONS.at(-2)).toBe(op);
     expect(RULES.m8).toBeDefined();
   });
 

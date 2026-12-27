@@ -8,12 +8,13 @@ import { M5_CONDITIONS, Mission5 } from './m5';
 import { M6_CONDITIONS, Mission6 } from './m6';
 import { M7_CONDITIONS, Mission7 } from './m7';
 import { M8_CONDITIONS, Mission8 } from './m8';
+import { M9_CONDITIONS, Mission9, type Stage9 } from './m9';
 import type { Mission, MissionConditions } from './mission';
 import { secondOf, type Sitting } from './story';
 import { WEATHERS, weatherConditions, type WeatherId } from './weather';
 import type { World } from './world';
 
-export const OPERATION_IDS = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'free'] as const;
+export const OPERATION_IDS = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'free'] as const;
 export type OperationId = (typeof OPERATION_IDS)[number];
 
 /** The day of an operation; free flight's in the weather chosen (handoff: ux-2). */
@@ -25,6 +26,7 @@ export function conditionsFor(id: string, weather?: WeatherId): MissionCondition
   if (id === 'm6') return M6_CONDITIONS;
   if (id === 'm7') return M7_CONDITIONS;
   if (id === 'm8') return M8_CONDITIONS;
+  if (id === 'm9') return M9_CONDITIONS;
   return id === 'm2' ? M2_CONDITIONS : M1_CONDITIONS;
 }
 
@@ -33,9 +35,9 @@ export const hasSecondSitting = (id: string): boolean => secondOf(id) !== undefi
 
 /**
  * Build an operation in `world` (whose water level is already that of its day). `sitting` 2 is the file sat again
- * (story/second.ts); a file with no second sitting is laid as it always is.
+ * (story/second.ts); a file with no second sitting is laid as it always is. `from`: File 9 begun again from as far as it got.
  */
-export function createMission(id: string, world: World, seed?: number, weather?: WeatherId, sitting: Sitting = 1): Mission {
+export function createMission(id: string, world: World, seed?: number, weather?: WeatherId, sitting: Sitting = 1, from: Stage9 = 'bay'): Mission {
   if (id === 'm1') return new Mission1(world, seed, sitting).init();
   if (id === 'm2') return new Mission2(world, seed, sitting).init();
   if (id === 'm3') return new Mission3(world, seed, sitting).init();
@@ -44,5 +46,6 @@ export function createMission(id: string, world: World, seed?: number, weather?:
   if (id === 'm6') return new Mission6(world, seed).init();
   if (id === 'm7') return new Mission7(world, seed).init();
   if (id === 'm8') return new Mission8(world, seed).init();
+  if (id === 'm9') return new Mission9(world, seed, from).init();
   return new FreeFlight(world, weather, seed).init();
 }

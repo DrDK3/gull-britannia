@@ -62,6 +62,8 @@ export interface Settings {
   fullHud: boolean;
   /** handoff: (survey) Free flight's marker on the nearest survey station not yet fixed (game/survey.ts); off, find them. */
   surveyPin: boolean;
+  /** (orders, O-117) Free flight's marker on the nearest order of the day still open, before the survey's. */
+  ordersPin: boolean;
 }
 
 /** The radio line's background: the HUD's dark plate, a fully opaque one, or paper (dark text on light). */
@@ -92,6 +94,7 @@ export const DEFAULT_SETTINGS: Settings = {
   periodColour: true,
   showBill: true,
   surveyPin: true,
+  ordersPin: true,
   fullHud: false,
 };
 

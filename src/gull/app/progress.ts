@@ -1,6 +1,7 @@
 /** Campaign progress, kept in the browser (localStorage). */
 import { backfill, emptyCase, readCase, type MedalCase } from '../game/medals';
 import { readBook, type FieldBook } from '../game/fieldbook';
+import { readOrders, type OrdersBook } from '../game/orders';
 import { cleanSurvey, type SurveyRecord } from '../game/survey';
 
 export interface Progress {
@@ -130,6 +131,28 @@ export function loadBook(): FieldBook {
 export function saveBook(b: FieldBook): void {
   try {
     localStorage.setItem(BOOK_KEY, JSON.stringify(b));
+  } catch {
+    /* private window */
+  }
+}
+
+/**
+ * (orders, O-117) The orders of the day (game/orders.ts): what was issued and done on the last sixty days, the week's
+ * standing order, and the totals behind the service record, under a key of its own. Only ever added to.
+ */
+const ORDERS_KEY = 'gull-britannia.orders.v1';
+
+export function loadOrders(): OrdersBook {
+  try {
+    return readOrders(JSON.parse(localStorage.getItem(ORDERS_KEY) ?? 'null'));
+  } catch {
+    return readOrders(null);
+  }
+}
+
+export function saveOrders(b: OrdersBook): void {
+  try {
+    localStorage.setItem(ORDERS_KEY, JSON.stringify(b));
   } catch {
     /* private window */
   }

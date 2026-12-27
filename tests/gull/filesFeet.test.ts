@@ -63,7 +63,8 @@ describe('the files’ people stand on the drawn town', () => {
       if (w.roomAt(p.e, p.n, p.h + 1)) return;
       // (File 7's people are all aboard the cruiser, in the Range's 2 m cells: her decks are the plan's solids, which
       // supportUnder reads whatever the cell's size.)
-      if (w.cellSizeAt(p.e, p.n) > 0.5 && id !== 'm7') return;
+      // (And File 9's are the skipper on the Dorothy May and Pte Kulik, on a lighter and then in his dinghy.)
+      if (w.cellSizeAt(p.e, p.n) > 0.5 && id !== 'm7' && id !== 'm9') return;
       const ground = under(w, p);
       if (!Number.isFinite(ground)) return;
       checked++;
