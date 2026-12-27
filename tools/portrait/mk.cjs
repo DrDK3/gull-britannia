@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 /** (A picture is one frame: what eases, a wing folding or a head turning, is brought to where it is going first.) */
-const G = "const M=g.model;if(!M.eased){const o=M.pose.bind(M);M.eased=1;M.pose=(p,y,q,a,dt)=>{for(let i=0;i<40;i++)o(p,y,q,a,1/30);};}" + 'const G=g.mission.gull,p=G.pos,W=g.mission.world;';
+const G = "const M=g.model;M.over=undefined;if(!M.eased){const o=M.pose.bind(M);M.eased=1;M.pose=(p,y,q,a,dt)=>{for(let i=0;i<40;i++)o(p,y,q,a,1/30);};}" + 'const G=g.mission.gull,p=G.pos,W=g.mission.world;';
 /** An eye `back` m behind, `right` m to the side and `up` m over the gull, looking `at` m over its middle. */
 const eye = (back, right, up, at = 0) => `const y=G.yaw,s=Math.sin(y),c=Math.cos(y);window.CAM=[[p.e-s*${back}+c*${right},p.n-c*${back}-s*${right},p.h+${up}],[p.e,p.n,p.h+${at}]];`;
 const folk = (pick, js) => `const W=g.mission.world,F=W.movers.driver('people').folk.filter((f)=>f.mover.active&&!f.away);const f=${pick};if(!f)return 'nobody';const P=f.mover.pose;${js}return JSON.stringify([f.i,f.look,P.e,P.n,P.h]);`;
@@ -12,6 +12,11 @@ const folk = (pick, js) => `const W=g.mission.world,F=W.movers.driver('people').
 const front = (d, turn, up, at) => `const a=f.facing+${turn};window.CAM=[[P.e+Math.sin(a)*${d},P.n+Math.cos(a)*${d},P.h+${up}],[P.e,P.n,P.h+${at}]];`;
 const guard = (id, d, turn, up, at) => `const q=g.mission.guards.find((x)=>x.id==='${id}');const a=q.facingYaw()+${turn};window.CAM=[[q.pos.e+Math.sin(a)*${d},q.pos.n+Math.cos(a)*${d},q.pos.h+${up}],[q.pos.e,q.pos.n,q.pos.h+${at}]];return JSON.stringify(q.pos);`;
 const night = { sun: [-9, 325], dark: 0.9 };
+/** (portrait) The gull in a state, as the model is told of it, for the eye the chase camera has. */
+const state = (o) => `M.over=${JSON.stringify(o)};if(!M.stated){const q=M.pose;M.stated=1;M.pose=(p,y,q0,a,dt)=>q(p,y,q0,{...a,...(M.over??{})},dt);}`;
+/** Something of the file's own put in the bill. */
+const bill = (kind) => `const it=g.mission.items.find((x)=>x.kind==='${kind}');if(!it)return 'no ${kind}: '+g.mission.items.map((x)=>x.kind).join();it.hold();`;
+const over = 'S.at(-292,62,9,-318,44,-0.05);';
 const L = [
   { name: 'g01_noon_river', file: 'free', js: 'S.at(-170,250,16,-230,700,-0.06);' + G + eye(2.3, 0.7, 0.75) },
   { name: 'g02_white_wall', file: 'free', js: 'S.at(-292,62,8,-318,44,-0.05);' + G + eye(2.2, 0.6, 0.5) },
@@ -32,5 +37,15 @@ const L = [
   { name: 'p08_face_2m', file: 'free', js: folk('F.filter((f)=>!f.walk&&!f.child&&f.act===2&&f.look<3).sort((a,b)=>a.i-b.i)[4]', front(2.3, 0.3, 1.6, 1.5)), fov: 22 },
   { name: 'p09_car', file: 'free', camG: [-274.6, 401, 0.45, -274.4, 404.5, 0.35] },
   { name: 'p10_night_guard', file: 'm6', ...night, js: guard('corporal', 3.2, 0.4, 1.6, 1.2) },
+  { name: 's01_flap', file: 'free', js: over + G + state({ flapping: true, beatDepth: 1, flapPhase: 0.02 }) + eye(2.2, 0.9, 0.6) },
+  { name: 's02_flap_down', file: 'free', js: over + G + state({ flapping: true, beatDepth: 1, flapPhase: 0.4 }) + eye(2.2, 0.9, 0.6) },
+  { name: 's03_brake', file: 'free', js: over + G + state({ flapping: false, braking: true, speed: 6 }) + eye(2.2, 0.9, 0.6) },
+  { name: 's04_tumble', file: 'free', js: over + G + state({ flapping: false, tumbling: true }) + eye(2.2, 0.9, 0.6) },
+  { name: 's05_afloat', file: 'free', js: 'S.at(-262,62,3.4,-318,44,0);' + G + state({ airborne: false, floating: true, flapping: false, speed: 0 }) + eye(1.9, 0.9, 0.5) },
+  { name: 's06_call', file: 'free', js: 'S.stand(-298.75,105,-280,90);S.run(90);' + G + state({ calling: true }) + eye(-0.9, 0.8, 0.3, 0.12) },
+  { name: 's07_eat', file: 'free', js: 'S.stand(-298.75,105,-280,90);S.run(90);' + G + state({ eating: true }) + eye(-0.9, 0.8, 0.3, 0.12) },
+  { name: 's08_pasty', file: 'm1', js: 'S.at(-292,62,9,-318,44,-0.05);' + G + state({}) + bill('pasty') + eye(1.8, 1.2, 0.5) },
+  { name: 's09_carbon', file: 'm3', js: 'S.at(-292,62,9,-318,44,-0.05);' + G + state({}) + bill('carbon') + eye(1.8, 1.2, 0.5) },
+  { name: 's10_film', file: 'm5', js: 'S.at(-292,62,9,-318,44,-0.05);' + G + state({}) + bill('film') + eye(1.8, 1.2, 0.5) },
 ];
 fs.writeFileSync(path.join(__dirname, 'frames.json'), '[\n' + L.map((x) => '  ' + JSON.stringify(x)).join(',\n') + '\n]\n');
