@@ -360,8 +360,17 @@ const CHUNK = 0.2;
   // has twenty seconds to be laid out to the new glass before its zoom is read.
   const glass = () =>
     page.evaluate(() => ({ w: innerWidth, h: innerHeight, scale: +(visualViewport?.scale ?? 1).toFixed(3), top: document.scrollingElement.scrollTop, gate: window.__gull.game.state.gate, upright: window.__gull.game.state.upright, card: !!document.querySelector('[data-turn]') }));
-  const turned = (await waitGate(page, 'paused', 30000)) && (await waitFor(page, () => !!document.querySelector('[data-turn]'), null, 10000));
-  check('turned upright in flight, it pauses and says why', turned, turned ? '' : JSON.stringify(await glass()));
+  const isTurned = async (ms) => (await waitGate(page, 'paused', ms)) && (await waitFor(page, () => !!document.querySelector('[data-turn]'), null, 10000));
+  let turned = await isTurned(30000);
+  // The limit is for the machine and not for the game: on 27 December 2026 a slow runner was still laying the page out
+  // after 30 s (the glass read 694×1235 at a zoom of 0.56, still flying), the next check found it paused at 375×667,
+  // and a publish was lost to it. One more wait, and the log says what the glass was at the first.
+  let late = '';
+  if (!turned) {
+    late = JSON.stringify(await glass());
+    turned = await isTurned(45000);
+  }
+  check('turned upright in flight, it pauses and says why', turned, turned ? (late ? `late: after 30 s the glass was ${late}` : '') : JSON.stringify(await glass()));
   await waitFor(page, () => Math.abs((visualViewport?.scale ?? 1) - 1) < 0.01 && document.scrollingElement.scrollTop === 0, null, 20000);
   const last = await glass();
   check('the page was never zoomed or scrolled', Math.abs(last.scale - 1) < 0.01 && last.top === 0, JSON.stringify(last));
