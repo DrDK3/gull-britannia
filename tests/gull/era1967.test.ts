@@ -52,7 +52,7 @@ describe('the River Dart taken back to 1967', () => {
     const byArea = today.buildings.filter((b) => clearedAt(...centre(b.r), 'buildings')).length;
     const added = BUILDINGS_1967.length;
     // Gull Britannia (kingswear2): Kingswear's later houses (KINGSWEAR_LATER, tested in kingswear2.test.ts) apart too.
-    expect(today.buildings.length - (then.buildings.length - added) - byArea - KINGSWEAR_LATER.length).toBeLessThan(40);
+    expect(today.buildings.length - (then.buildings.length - added) - byArea - KINGSWEAR_LATER.length).toBeLessThan(47); // (noss2) seven more by their places at Noss (LATER_AT, D517)
     expect(then.landmarks).toBe(today.landmarks);
   });
 });

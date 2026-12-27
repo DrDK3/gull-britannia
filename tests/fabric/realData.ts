@@ -3,6 +3,7 @@
  * from public/geo without a browser: the features, the roads, and the towns' ground with the quays, pads and road
  * cuts the picture draws. For tests of the town's fabric that need the real streets and buildings.
  */
+import { layNossShore, nossPatch, type NossPatch } from '../../src/render/layout67/nossShore';
 import { laySavioursApron } from '../../src/render/layout67/savioursApron';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
@@ -54,6 +55,7 @@ export interface RealTown {
   quays: ReturnType<typeof townQuays>;
   town: { spec: { e0: number; n0: number; cell: number; nx: number; ny: number }; values: Float32Array };
   geo: DartGeo;
+  noss: NossPatch;
 }
 
 let cached: RealTown | undefined;
@@ -62,6 +64,7 @@ export function realTownData(): RealTown {
   if (cached) return cached;
   const manifest = JSON.parse(read('manifest.json').toString()) as ManifestFull;
   const geo = new DartGeo(manifest, grid(manifest.elevation), grid(manifest.current));
+  layNossShore(geo.elevation); // As src/app/geoLoader.ts: the shore at Noss of 1967, before anything reads the ground.
   const features = features1967(withBayardsFort(JSON.parse(read('features.json').toString()) as DartFeatures));
   // (roads) The roads of 1967, as the game has them (src/gull/view/era1967.ts data1967): today's were read here, so the
   // tests' town carved and planned College Way, Mount Boone Way and the other roads the game takes out.
@@ -96,7 +99,8 @@ export function realTownData(): RealTown {
   const rawGround = (e: number, n: number) => rdycPlatformAt(e, n) ?? sample(filled, e, n) ?? geo.bedElevation(n, e);
   // (ways) As src/render/dart.ts: beyond the grid a road is draped on the terrain's own triangles.
   const farTri = farGround(geo.elevation);
-  const net = new RoadNetwork(roads, rawGround, { e0: t.e0, n0: t.n0, cell: t.cell, nx: t.nx, ny: t.ny }, (e, n) => rdycPlatformAt(e, n) ?? sample(filled, e, n) ?? farTri(e, n));
+  const noss = nossPatch((e, n) => geo.bedElevation(n, e)); // As src/render/dart.ts: Noss's own patch of 4 m ground.
+  const net = new RoadNetwork(roads, rawGround, { e0: t.e0, n0: t.n0, cell: t.cell, nx: t.nx, ny: t.ny }, (e, n) => rdycPlatformAt(e, n) ?? sample(filled, e, n) ?? noss.drawnAt(e, n) ?? farTri(e, n));
   // As src/render/dart.ts: each road's kerbs and pavements kept out of the house fronts, before the cut.
   net.fitToBuildings(standingHouses(features.buildings.filter((b) => !overThePavement(b.r))));
   const reached = new Uint8Array(filled.length);
@@ -111,6 +115,7 @@ export function realTownData(): RealTown {
   net.clearTar(carved, railBed);
   // (hollows) As src/render/dart.ts: and no turf over the tar between the grid's points.
   net.clearStrips(carved, railBed);
+  noss.clearLanes(roads.roads, (e, n) => net.surfaceAt(e, n, true)); // (noss2) As src/render/dart.ts.
   const cut = Float32Array.from(carved);
   // handoff: (ground11) as src/render/dart.ts: the apron at St Saviour's east end.
   laySavioursApron(t, carved);
@@ -122,13 +127,13 @@ export function realTownData(): RealTown {
   layBoatFloat(t, carved, floatBed);
   // As src/render/dart.ts: the ground under Kingswear's three small slips, last of all.
   cutShoreSlips(t, carved, (e, n) => rdycTerraceAt(e, n) !== undefined || onBoathouseHard(e, n));
-  const groundAt = (e: number, n: number) => rdycPlatformAt(e, n) ?? sample(carved, e, n) ?? geo.bedElevation(n, e);
+  const groundAt = (e: number, n: number) => rdycPlatformAt(e, n) ?? sample(carved, e, n) ?? noss.at(e, n) ?? geo.bedElevation(n, e);
   // As src/render/dart.ts: the Embankments' parking aprons, laid before anything is stood on the street.
   layEmbankmentAprons(net, roads.roads, groundAt, features.buildings);
   // As src/render/dart.ts (`streetGroundAt`): the ground without the houses' shelves, which the terrace rule reads.
   const street = withoutPetroxYard(withoutShelves(uncut, cut, carved), petroxCut);
-  const streetGroundAt = (e: number, n: number) => rdycPlatformAt(e, n) ?? sample(street, e, n) ?? geo.bedElevation(n, e);
-  cached = { features, roads, net, groundAt, streetGroundAt, quays, town: { spec: t, values: carved }, geo };
+  const streetGroundAt = (e: number, n: number) => rdycPlatformAt(e, n) ?? sample(street, e, n) ?? noss.at(e, n) ?? geo.bedElevation(n, e);
+  cached = { features, roads, net, groundAt, streetGroundAt, quays, town: { spec: t, values: carved }, geo, noss };
   return cached;
 }
 
@@ -163,7 +168,7 @@ export function feetInput(t: RealTown) {
   squareBoatFloatCorners(spec, t.town.values, snap);
   const drawn = drawnGround(spec, z, snap);
   return {
-    feetAt: (e: number, n: number) => rdycPlatformAt(e, n) ?? drawn(e, n) ?? t.groundAt(e, n),
+    feetAt: (e: number, n: number) => rdycPlatformAt(e, n) ?? drawn(e, n) ?? t.noss.drawnAt(e, n) ?? t.groundAt(e, n),
     footwayAt: (e: number, n: number, le: number, ln: number) => t.net.footway(e, n, le, ln),
     pathLaneAt: (e: number, n: number, reach?: number) => t.net.pathLane(e, n, reach),
     quays: t.quays,

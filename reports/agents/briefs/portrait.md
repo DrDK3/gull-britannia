@@ -71,6 +71,28 @@ touch a shader it changed.
    person meet at a kerb. Beyond 8 m nothing is added: a far person costs what it costs today.
 6. **Under lamps and at dusk**, if you reach it: a face under a brim at night by `lampAt`, a guard's cigarette as
    the one warm point on a dark quay (drawing only: a guard's eye and the dark he sees by are the game's).
+## A fault found on 27 December, yours to mend with step 4
+
+On Ultra a person who has been dissolved beside the camera still shades the ground. The screen door
+(`BESIDE_CAMERA_GLSL`, `src/render/people.ts`: whole at 2.2 m from the camera, gone at 1.2 m) is in the people's own
+shader. The occlusion pass (`src/render/post.ts`) draws the scene again with a stock material to learn where surfaces
+are, and to it nobody is dissolved: a figure the picture has cut away is a solid body, and the road within 2 m of its
+feet is darkened by a quarter with a straight edge (78 against 106 of 255 at `p_car_g` of `tools/paving/frames.json`,
+where three people stand within 2 m of the eye; the ground's agent found the patch and the lead found the cause). The
+same pass sees every person in the standing pose the geometry is made in, because the walk and the seat are turned in
+the shader: a sitter is a standing figure to it.
+
+How to see it: on Ultra, in the page, `g.view.post.gtao.output = 5` shows the pass's own result, `= 3` the way it
+takes each surface to face, `= 2` its depth, and `= 0` puts the picture back (`tools/cinema/frames.cjs` takes a `SWAP`
+script that can set it).
+
+What is wanted: nobody the screen door has taken away shades anything, and a sitter does not shade as a stander. The
+pass leaves out a mesh whose `userData.noAO` is true and cannot leave out one instance of a mesh, so the choice is
+yours: the people nearest the camera in a mesh of their own that the pass leaves out, or the people out of the pass
+altogether (then look at a person standing before the foot of a wall on Ultra, where the wall's own shade must not be
+drawn across their shins), or the pass given the people's own poses. Before and after at `p_car_g` on Ultra, and a
+frame of the deckchairs in the park on Ultra, in your pictures.
+
 ## What holds while you do it
 
 - **Three presets, three budgets.** Ultra is the photograph. Balanced is a laptop's built-in graphics: what you give

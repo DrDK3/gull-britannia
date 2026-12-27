@@ -62,7 +62,7 @@ describe('Sandquay in 1967', () => {
     // (the lead, O-21) and the commercial building of 2023 on Noss Creek's mud (tests/gull/creek67.test.ts).
     // (roofs12) and thirteen of the 1970s at Townstal: the estate on Collingwood Road and the schools on Milton Lane.
     // (plots12) and the apartments midway along Victoria Road.
-    expect(LATER_AT.length).toBe(17);
+    expect(LATER_AT.length).toBe(24); // (noss2, D517) seven more at Noss
     expect(f.buildings.some((b) => b.n === 'Ferry Office')).toBe(false);
     // (the lead; owner, 14 Dec 2026: "a random building in the road running alongside coronation park") The sliver
     // of an outline along the middle of the road on the park's south-west side is not drawn, and nothing else is there.

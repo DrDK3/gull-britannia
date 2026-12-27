@@ -6,7 +6,7 @@ import { IRON, downpipe, flat, frameOf, gutter } from './trim';
 
 /**
  * Gull Britannia: (bays) the working sheds of both banks as sheds: the College's boathouses and the timber sheds at
- * Sandquay, the yard's long, pink and yellow sheds, the upper sheds of Noss and the boatyard at the head of Old Mill
+ * Sandquay, the yard's long, pink and yellow sheds and the boatyard at the head of Old Mill
  * Creek were plain slabs under a roof. Each has what such a building had: sliding doors of upright boards hung from a rail
  * that runs past the opening, a wicket in one leaf, a row of high lights under the eaves, louvres in the gables, gutters
  * and downpipes, and sometimes a painted number. Nothing at hand says which doors any of them had: the kinds are the
@@ -56,10 +56,6 @@ export const SHEDS: readonly Shed[] = [
   { id: 'sandquay67-long-shed-cream', door: 0x3d4a45, trim: GREEN, gables: [154, 334], doors: [], lights: [64], taken: [{ faces: 64, from: 0.22, to: 0.38 }, { faces: 64, from: 0.67, to: 0.83 }] },
   { id: 'sandquay67-pink-shed', door: 0x3d4a45, trim: WHITE, doors: [], lights: [154, 334] },
   { id: 'sandquay67-yellow-shed', door: RUST, trim: WHITE, doors: [], lights: [154, 334] },
-  { id: 'noss-works-upper-1', door: 0x3a4240, trim: 0x9aa09c, gables: [43, 217], doors: [{ faces: 217, w: 5.4, h: 3.8, wicket: true, number: 7 }, { faces: 128, at: 0.3, w: 4 }] },
-  { id: 'noss-works-upper-2', door: 0x3a4240, trim: 0x9aa09c, doors: [{ faces: 39, at: 0.5, w: 5, wicket: true, number: 8 }, { faces: 219, at: 0.5, w: 3.6 }] },
-  // (blocks, D372) the brick shed by the hall, its river gable and the yard's side.
-  { id: 'noss-shed', door: 0x3a4240, trim: 0xb9b5a6, gables: [285, 104], doors: [{ faces: 285, w: 6.2, h: 4.2, wicket: true, number: 6 }, { faces: 18, at: 0.3, w: 4.4 }], lights: [198, 18] },
   { id: 'creek-yard-boathouse', door: GREEN, trim: 0xb9b5a6, doors: [{ faces: 41, at: 0.5, w: 1.1 }] },
   { id: 'creek-yard-shed-1', door: TAR, trim: 0x8f8a7c, gables: [312, 132], doors: [{ faces: 132, w: 4, h: 3.4, wicket: true }] },
   { id: 'creek-yard-shed-2', door: TAR, trim: 0x8f8a7c, gables: [309, 133], doors: [{ faces: 133, w: 3.8, h: 3 }] },

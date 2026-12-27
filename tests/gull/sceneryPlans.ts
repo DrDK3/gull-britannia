@@ -11,6 +11,7 @@ import { StreetLife } from '../../src/render/population';
 import { platformLevel, trainShedSolids } from '../../src/render/railway';
 import { kingswearPlatform } from '../../src/render/landmarks67/kingswear';
 import { footbridgePlan } from '../../src/render/landmarks67/kingswearYard';
+import { nossSpanBoxes } from '../../src/render/sandquay67/plan';
 import { warfleetBridgePlan, type PlanBox } from '../../src/render/layout67/warfleetBridge';
 import { moorings1967 } from '../../src/gull/view/era1967';
 import { sceneryLists } from '../../src/gull/view/heightCapture';
@@ -47,7 +48,8 @@ export function streetOf(detail: 'high' | 'low'): StreetLife {
 /** (warfleet) What is solid of the bridge at Warfleet, over the ground as drawn (as src/render/dart.ts gives it). */
 export function bridgeBoxes(): PlanBox[] {
   const t = realTownData();
-  return t.net.bridge ? warfleetBridgePlan(t.net.bridge, feetInput(t).feetAt, (e, n) => t.net.stepsTop(e, n)).boxes : [];
+  // (noss2) and the span over the railway at Noss, as src/render/dart.ts.
+  return [...(t.net.bridge ? warfleetBridgePlan(t.net.bridge, feetInput(t).feetAt, (e, n) => t.net.stepsTop(e, n)).boxes : []), ...nossSpanBoxes()];
 }
 
 const cache = new Map<string, SceneryList[]>();

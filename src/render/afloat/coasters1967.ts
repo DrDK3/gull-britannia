@@ -190,7 +190,7 @@ function rust(kit: Kit, h: Hull, zs: readonly number[], drop: number): void {
  * well deck with two hatches, a mast with derricks between them, the bridge and engine room aft with a short funnel.
  * Black hull, red bottom, white bridge, buff funnel with a black top (the reference's look; her flag not drawn).
  */
-export function coaster1967(length: number, beam: number): THREE.Group {
+export function coaster1967(length: number, beam: number, named = true): THREE.Group {
   const g = new THREE.Group();
   const kit = new Kit();
   kit.ship = true;
@@ -245,7 +245,8 @@ export function coaster1967(length: number, beam: number): THREE.Group {
   kit.drawing(() => {
     bulwarkGear(kit, h, { z0: zb + 1.4, z1: L * 0.46, y: deck, every: 1.75, ports: [-13.6, -8.2, -2.8, 2.6, 8, 13.4, 18.8], colour: 0x45453f });
     // (ships2) Her name: invented, and no ship's we could find (docs/1967/ships.md). She has been on the buoys three days.
-    nameOnShell(kit, h, 'PENDING REPLY', -20.7, 3.4, 0.3, 0, 0xe6e1d2, F - 0.12);
+    // (noss2) Her sister at Noss has none.
+    if (named) nameOnShell(kit, h, 'PENDING REPLY', -20.7, 3.4, 0.3, 0, 0xe6e1d2, F - 0.12);
     draughtMarks(kit, h, [-L * 0.44, L * 0.44], 0.5, 1.9);
     loadLine(kit, h, 0.75, 0);
     shellScuttles(kit, h, () => 1.75, [-19.2, -17.4], 0.14);

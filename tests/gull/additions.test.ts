@@ -137,7 +137,7 @@ describe('the additions of 1967', () => {
   });
 
   it('stands its people on it, or on the ground as drawn, the same on both presets', () => {
-    const plans = (['high', 'low'] as const).map((d) => streetOf(d).peoplePlan().standing.filter((x) => x.group >= ADDITION_GROUP));
+    const plans = (['high', 'low'] as const).map((d) => streetOf(d).peoplePlan().standing.filter((x) => x.group >= ADDITION_GROUP && x.group < ADDITION_GROUP + 1_000_000));
     expect(plans[0]!.length).toBe(ADDITION_FOLK.length);
     expect(plans[1]).toEqual(plans[0]);
     const w = town();

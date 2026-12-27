@@ -3,6 +3,7 @@
  * 8 m bed with the towns' 4 m ground over it (quays filled behind their walls), today's features and the quay walls.
  * For tests of what lies on the water (tests/gull/afloat.test.ts).
  */
+import { layNossShore } from '../../src/render/layout67/nossShore';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
@@ -34,6 +35,7 @@ export function riverData(): RiverData {
   if (cached) return cached;
   const m = JSON.parse(readFileSync(GEO + 'manifest.json', 'utf8')) as DartManifest & { town: TownGrid['spec'] & { file: string; scale: number }; current: DartManifest['current'] };
   const geo = new DartGeo(m, grid(m.elevation), grid(m.current));
+  layNossShore(geo.elevation); // As src/app/geoLoader.ts.
   const features = JSON.parse(readFileSync(GEO + 'features.json', 'utf8')) as DartFeatures;
   const raw = new Int16Array(grid(m.town));
   let town: TownGrid = { spec: m.town, values: Float32Array.from(raw, (v) => v * m.town.scale) };
