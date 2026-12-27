@@ -438,6 +438,8 @@ export interface OrderStamp {
   grade?: string;
   /** (score67) It is the tenth, or the like, and has left something at the nest (service.ts keepsakes). */
   kept?: boolean;
+  /** (firstweek) What this has left at the nest, by name. */
+  nest?: string;
 }
 /** How long the stamp is on show (s). */
 const ORDER_S = 5;
@@ -1458,6 +1460,7 @@ export class GullGame {
     if (!done.length && !credits.length) return [];
     const day = w.start.day;
     const was = standing(recordsOf(this.st)).name;
+    const held = new Set(keepsakes(standing(recordsOf(this.st)), this.st.orders.total).map((k) => k.id));
     const had = keepsakes({ grade: 0 }, this.st.orders.total).length;
     let book = this.st.orders;
     const out: OrderStamp[] = [];
@@ -1482,6 +1485,9 @@ export class GullGame {
     const grade = standing(recordsOf(this.st)).name;
     if (grade !== was && out.length) out[out.length - 1]!.grade = grade;
     if (out.length && keepsakes({ grade: 0 }, book.total).length > had) out[out.length - 1]!.kept = true;
+    // (firstweek) And what it has left at the nest, by name: a grade's and a tenth order's thing was put there and nobody was told.
+    const left = keepsakes(standing(recordsOf(this.st)), book.total).filter((k) => !held.has(k.id));
+    if (left.length && out.length) out[out.length - 1]!.nest = left.map((k) => k.name).join('; ');
     return out;
   }
 

@@ -108,6 +108,11 @@ const DEG = PI / 180;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const O = (id: string) => objectiveText('m9', id);
 const P = (id: string) => perch('m9', id);
+/**
+ * (firstweek) So many finds on one leg, in or out, and the file is lost, begun again at that leg. The ladder alone forgets
+ * a find in half a minute: a pilot who minded no light at all was found eight times and had his receipt.
+ */
+export const FINDS = 4;
 const T = (k: string) => toast('m9', k);
 
 /** A searchlight of the file's: whose it is, the lamp, and where it stands now. */
@@ -740,16 +745,21 @@ export class Mission9 extends Mission {
     }
   }
 
+  /** (firstweek) Finds on this leg of the way: FINDS of them, and she goes home. */
+  private finds = 0;
+
   private incident(): void {
     const n = this.tally.incidents++;
+    this.finds++;
     this.stats.spotted++;
     this.bare = 0;
     this.caughtBy = undefined;
     this.sub.dive(DEEP_S);
     this.sfx('alert', this.scopeTop(), -2);
-    this.toast(T('caught'), 'bad');
-    if (n < 3) this.sayLine('m9.caught', n);
+    this.toast(`${T('caught')}: ${this.finds} of ${FINDS}`, 'bad');
+    if (this.finds < FINDS && n < 3) this.sayLine('m9.caught', n);
     this.raiseAlert('spotted', HEAT.spotted);
+    if (this.finds >= FINDS) this.lose('lights');
   }
 
   protected override onAlertTop(): void {
@@ -1068,6 +1078,7 @@ export class Mission9 extends Mission {
     this.completeObjective('shot');
     this.setObjective('out', 'active');
     this.stage = 'after';
+    this.finds = 0;
     this.sayLineNow('m9.burst', 'm9.burst');
   }
 
@@ -1215,6 +1226,7 @@ export class Mission9 extends Mission {
       // She lies off: her engines stopped, only a post.
       this.times.lying = this.elapsed;
       this.stage = 'inside';
+      this.finds = 0;
       s.order = 'lie';
       s.held = false;
       this.completeObjective('in');
@@ -1340,7 +1352,8 @@ export class Mission9 extends Mission {
     return [
       ['One lighter, records, sunk', sunk && home ? 500 : sunk ? 200 : 0],
       ['One submarine, returned to the bay', home ? 400 : 0],
-      ['No light ever found her', home && this.tally.incidents === 0 ? 350 : 0],
+      // (firstweek) Begun again half way, after she was lost, the half that was flown is what is paid for.
+      ['No light ever found her', home && this.tally.incidents === 0 ? (this.from === 'bay' ? 350 : 100) : 0],
       ['One watchman, ashore, with tea', this.times.adrift >= 0 || this.from === 'after' ? 100 : 0],
       // (firstweek) Sat on or stopped by a call, it is the same light and the same post.
       [`Lights that found only a post: ${this.tally.saved + this.tally.passed}`, home ? Math.min(150, (this.tally.saved + this.tally.passed) * 30) : 0],
@@ -1350,10 +1363,11 @@ export class Mission9 extends Mission {
 
   override gradeBands(): GradeBand[] {
     return [
-      [1650, 'A+', 'Pilot, First Class (Unofficial)'],
-      [1350, 'A', 'Exemplary'],
-      [1050, 'B', 'Satisfactory'],
-      [750, 'C', 'Adequate, by Degrees'],
+      // (firstweek) An A+ is a whole evening unseen: it was given for the last quarter of the file, begun again after a loss.
+      [2400, 'A+', 'Pilot, First Class (Unofficial)'],
+      [1950, 'A', 'Exemplary'],
+      [1500, 'B', 'Satisfactory'],
+      [1000, 'C', 'Adequate, by Degrees'],
       [0, 'D', 'Under Review'],
     ];
   }
@@ -1361,12 +1375,12 @@ export class Mission9 extends Mission {
   protected override remarks(): string[] {
     const r = M9_STORY.committee.filter((c) => c.when === 'Always.').map((c) => c.text);
     if (this.times.burst >= 0) r.push(remark('m9', 'The lighter went up.'));
-    if (this.times.bye >= 0 && this.tally.incidents === 0) r.push(remark('m9', 'No light ever found her.'));
+    if (this.times.bye >= 0 && this.tally.incidents === 0 && this.from === 'bay') r.push(remark('m9', 'No light ever found her.'));
     if (this.tally.incidents > 0) r.push(remark('m9', 'She was found.'));
     // (firstweek) And what this pilot did about the lights: three players who did it three ways once had one sheet.
     if (this.times.bye >= 0) {
-      if (this.tally.saved >= 3 && this.tally.saved >= this.tally.stops) r.push(remark('m9', 'She was sat on past the lights.'));
-      else if (this.tally.stops >= 3) r.push(remark('m9', 'She was called to a stop for the lights.'));
+      if (this.tally.saved >= 2 && this.tally.saved >= this.tally.stops) r.push(remark('m9', 'She was sat on past the lights.'));
+      else if (this.tally.stops >= 2) r.push(remark('m9', 'She was called to a stop for the lights.'));
     }
     if (this.tally.shoals > 0) r.push(remark('m9', 'She was taken to a beach.'));
     return r;

@@ -35,10 +35,12 @@ describe('File 9, flown', () => {
     expect(farewell(b)).toBe(true);
   }, 400_000);
 
-  it('a pilot who minds no light has her found', () => {
+  it('a pilot who minds no light has her found, and loses the file at the fourth', () => {
     const r = fresh9(REVIEW_SEEDS[3]!);
     expect(findHer(r)).toBe(true);
     lead(r, 'careless');
     expect(r.m.tally.incidents).toBeGreaterThan(1);
+    expect(r.m.outcome).toBe('compromised');
+    expect(r.m.lostTo).toBe('lights');
   }, 400_000);
 });

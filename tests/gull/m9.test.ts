@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { ALERT_TOP, HEAT } from '../../src/gull/game/alert';
 import { Mode, NO_CONTROLS, RADIUS } from '../../src/gull/game/gull';
-import { BAY_BOX, BEARINGS, CALL_M, CLEAR_S, DANS, EBB_S, FLOOD_S, GRACE_S, HOLD_S, LIGHTER9, M9_CONDITIONS, M9_WATER, Mission9, NAMED_S, SUB_PROMPT, WARN_S, type Stage9, type SubKey } from '../../src/gull/game/m9';
+import { BAY_BOX, BEARINGS, CALL_M, CLEAR_S, DANS, EBB_S, FLOOD_S, GRACE_S, HOLD_S, LIGHTER9, M9_CONDITIONS, M9_WATER, Mission9, FINDS, NAMED_S, SUB_PROMPT, WARN_S, type Stage9, type SubKey } from '../../src/gull/game/m9';
 import { M9_TRACK, SUB, S_CASTLES, S_DIVE, S_LIE, Tardy } from '../../src/gull/game/m9sub';
 import { ItemState } from '../../src/gull/game/items';
 import { PLAY_BOUNDS } from '../../src/gull/game/playArea';
@@ -399,6 +399,7 @@ describe('the lights', () => {
     expect(ok).toBe(true);
     expect(m.lostTo).toBe('lights');
     expect(m.tally.incidents).toBeGreaterThanOrEqual(3);
+    expect(m.tally.incidents).toBeLessThanOrEqual(FINDS);
     expect(m.alert.heat).toBeLessThanOrEqual(ALERT_TOP);
     expect(m.stage).toBe('bay');
   });
