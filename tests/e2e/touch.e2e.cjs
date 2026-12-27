@@ -351,8 +351,16 @@ const CHUNK = 0.2;
   await tap('Resume');
   check('and Resume goes on, with the thumbs', (await waitGate(page, 'flying', 30000)) && (await page.evaluate(() => window.__gull.game.state.inputMode === 'touch')));
   await page.setViewportSize({ width: 375, height: 667 });
-  check('turned upright in flight, it pauses and says why', (await waitGate(page, 'paused', 30000)) && (await waitFor(page, () => !!document.querySelector('[data-turn]'), null, 10000)));
-  check('the page was never zoomed or scrolled', await page.evaluate(() => Math.abs((visualViewport?.scale ?? 1) - 1) < 0.01 && document.scrollingElement.scrollTop === 0));
+  // These two failed together once on a slow runner and passed on the same code at the next attempt (the lead's branch,
+  // 26 December 2026), and the log could not say why: so each now says what the glass was when it failed, and the page
+  // has twenty seconds to be laid out to the new glass before its zoom is read.
+  const glass = () =>
+    page.evaluate(() => ({ w: innerWidth, h: innerHeight, scale: +(visualViewport?.scale ?? 1).toFixed(3), top: document.scrollingElement.scrollTop, gate: window.__gull.game.state.gate, upright: window.__gull.game.state.upright, card: !!document.querySelector('[data-turn]') }));
+  const turned = (await waitGate(page, 'paused', 30000)) && (await waitFor(page, () => !!document.querySelector('[data-turn]'), null, 10000));
+  check('turned upright in flight, it pauses and says why', turned, turned ? '' : JSON.stringify(await glass()));
+  await waitFor(page, () => Math.abs((visualViewport?.scale ?? 1) - 1) < 0.01 && document.scrollingElement.scrollTop === 0, null, 20000);
+  const last = await glass();
+  check('the page was never zoomed or scrolled', Math.abs(last.scale - 1) < 0.01 && last.top === 0, JSON.stringify(last));
   check('no page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
   await browser.close();
   process.exit(finish());
