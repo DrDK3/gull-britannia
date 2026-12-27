@@ -314,7 +314,7 @@ function speckleCompile(this: THREE.Material, shader: THREE.WebGLProgramParamete
           if (hgSkin > 0.0) {
             vec3 tone;
             bool on = leafSkin(vHg, lNoise(vHg * 0.21) < 0.5 ? ${leafIndex('hawthorn')}.0 : ${leafIndex('elm')}.0, 3.7, 0.3, tone);
-            diffuseColor.rgb *= mix(vec3(1.0), on ? tone * (0.55 + 0.6 * leaf) : vec3(0.22), hgSkin);
+            diffuseColor.rgb *= mix(vec3(1.0), on ? tone * (0.55 + 0.6 * leaf) : vec3(0.3, 0.36, 0.26), hgSkin);
           }
           #endif
           diffuseColor.rgb *= mix(0.78, 0.2 + 1.5 * leaf * leaf + 0.35 * leaf, hgNear * (1.0 - hgSkin));
@@ -351,9 +351,9 @@ function speckleCompile(this: THREE.Material, shader: THREE.WebGLProgramParamete
         }
       }`,
     )
-    .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n// A spray\'s leaves face every way: turned half to the eye.\nif (vCard.z > 0.0) {\n      normal = normalize(normal + normalize(vViewPosition) * (vStuff > 0.5 ? 0.12 : 0.6) + vec3(hgTilt, 0.0) * (vStuff > 0.5 ? 0.35 : 0.8));\n      #if NUM_DIR_LIGHTS > 0\n      // Gull Britannia (canopy): lit through from behind, as the trees\' leaves are (./treeShapes.ts).\n      float nl = dot(normal, directionalLights[0].direction);\n      if (nl < 0.0) {\n        normal -= 2.0 * nl * directionalLights[0].direction;\n        diffuseColor.rgb *= vec3(1.0, 0.92, 0.45);\n      }\n      #endif\n    }')
+    .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n// A spray\'s leaves face every way: turned half to the eye.\nif (vCard.z > 0.0) {\n      normal = normalize(normal + normalize(vViewPosition) * (vStuff > 0.5 ? 0.12 : 0.6) + vec3(hgTilt, 0.0) * (vStuff > 0.5 ? 0.35 : 0.8));\n      #if NUM_DIR_LIGHTS > 0\n      // Gull Britannia (canopy): lit through from behind, as the trees\' leaves are (./treeShapes.ts).\n      // A blade stands up: a low sun that hardly lights the level field lights it, or shines through it towards the eye.\n      if (vStuff > 0.5) {\n        normal = normalize(normal + directionalLights[0].direction * 0.75);\n        float hgBack = max(0.0, -dot(directionalLights[0].direction, normalize(vViewPosition)));\n        diffuseColor.rgb *= mix(vec3(1.0), vec3(1.7, 1.55, 0.9), hgBack * hgBack);\n      }\n      float nl = dot(normal, directionalLights[0].direction);\n      if (nl < 0.0) {\n        normal -= 2.0 * nl * directionalLights[0].direction;\n        diffuseColor.rgb *= vec3(1.0, 0.92, 0.45);\n      }\n      #endif\n    }')
     // (canopy) A leaf's edge has no gloss: towards a low sun the grazing sheen drew every card white.
-    .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nif (vCard.z > 0.0) reflectedLight.directSpecular *= 0.1;')
+    .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nif (vCard.z > 0.0) reflectedLight.directSpecular *= vStuff > 0.5 ? 0.6 : 0.1;')
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${bumpBlock('hgOut', 0.35, 8, 45)}`);
 }
 
