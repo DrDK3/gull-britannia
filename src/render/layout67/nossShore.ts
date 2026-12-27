@@ -38,6 +38,10 @@ export const nossShoreBox = (e: number, n: number): boolean => e > -300 && e < -
  * its shallow part runs (`dry`, m) and where its toe is, its width, and the ways' top at its head (m ODN).
  */
 export const NOSS_BERTH = { head: [-206, 2109] as [number, number], bearing: 288, dry: 60, toe: 92, width: 12, top: 4.7, fall: 1 / 24, wet: 1 / 9 } as const;
+/** The hard under the berth's lower end begins this far down it (m: short of the north wall's end), and its banks fall one in this. */
+const BERTH_HARD_FROM = 40;
+const BERTH_BANK = 1.5;
+
 /** The ways' top (m ODN) `s` metres down the berth from its head. */
 export function berthTop(s: number): number {
   const B = NOSS_BERTH;
@@ -145,6 +149,13 @@ export function nossGroundAt(e: number, n: number, was: number): number {
   // The berth's cut: the ground kept under its groundway, and under the water beyond.
   const [s, c] = berthOf(e, n);
   if (s > -1 && s < NOSS_BERTH.toe + 2 && Math.abs(c) < NOSS_BERTH.width / 2 + 3) h = Math.min(h, berthTop(Math.max(0, s)) - 0.35);
+  // And the hard it is built out on. Past the walls' ends the mud lay two to six metres under the groundway, which stood
+  // out over the tide like a springboard: the ground is brought up under it to a metre outside each edge, and falls from
+  // there, and from the toe, as a pitched bank.
+  if (s > BERTH_HARD_FROM && s < NOSS_BERTH.toe + 14) {
+    const out = Math.max(0, Math.abs(c) - NOSS_BERTH.width / 2 - 1) + Math.max(0, s - NOSS_BERTH.toe);
+    h = Math.max(h, berthTop(Math.min(s, NOSS_BERTH.toe)) - 0.35 - out / BERTH_BANK);
+  }
   return h;
 }
 
@@ -161,6 +172,21 @@ function behind(line: readonly Pt[], e: number, n: number): number {
     best = Math.min(best, Math.max(0, left));
   }
   return best;
+}
+
+/**
+ * The features whose buildings are given hardstandings (src/app/pads.ts), without Noss's: the buildings the data has there
+ * are the marina's of today, and their pads went into the 8 m ground after 1967's shore was laid in it. One stood a
+ * hardstanding in the mud beside the berth, where the river then read its bed as dry land and was not drawn (a dark
+ * hole with hard sides at the slip's foot), and one stood in the middle of Noss Creek.
+ */
+export function withoutNossPads<T extends { buildings: { r: readonly (readonly [number, number])[] }[] }>(f: T): T {
+  const buildings = f.buildings.filter((b) => {
+    const e = b.r.reduce((s, p) => s + p[0], 0) / Math.max(1, b.r.length);
+    const n = b.r.reduce((s, p) => s + p[1], 0) / Math.max(1, b.r.length);
+    return !nossShoreBox(e, n);
+  });
+  return { ...f, buildings };
 }
 
 /** Lays the shore of 1967 into a grid of ground (in place). */
@@ -296,11 +322,21 @@ export function nossPatch(base: (e: number, n: number) => number): NossPatch {
   };
 }
 
+/**
+ * The berth's own shore, between the two walls' ends: down the ways' north side and across them where a spring tide
+ * stands, and the river off it. Today's mask has the marina's made ground here, a few metres from its own shore, and the
+ * rings on either side begin twenty metres into the water: the river was drawn in a wall's shade over the ways' foot and no
+ * further, a dark wedge with hard sides.
+ */
+const BERTH_SHORE: readonly Pt[] = [NOSS_NORTH_WALL.line[NOSS_NORTH_WALL.line.length - 1]!, berthAt(57, 7), berthAt(57, -7), NOSS_QUAY.line[0]!];
+const BERTH_WATER: readonly Pt[] = [...BERTH_SHORE, [-300, 2121], [-300, 2160], [-262, 2140]];
+
 /** The tide's mask (src/gull/game/tideMask.ts) is today's shoreline too: how much of it the sheet's shore opens. */
 const TIDAL: readonly { ring: readonly Pt[]; edge: readonly Pt[] }[] = [
   { ring: RIVER, edge: NOSS_QUAY.line },
   { ring: NORTH_WEST, edge: NOSS_NORTH_WALL.line },
   { ring: CREEK, edge: CREEK_BANK },
+  { ring: BERTH_WATER, edge: BERTH_SHORE },
 ];
 
 /** The mask's grey level at (e, n) with 1967's tidal water at Noss in it: (v − 128) / 2 is metres into the water. */

@@ -54,20 +54,24 @@ jobs:
           retention-days: 30
 
   unit:
-    # The unit tests in six parts, side by side with the build and the browser suites. tools/unit-parts.cjs deals the
+    # The unit tests in eight parts, side by side with the build and the browser suites. tools/unit-parts.cjs deals the
     # test files out by their weight: Vitest's own --shard deals by a hash of their names, and on 16 December two of
     # its three parts took 18 and 19 minutes (one was cancelled by this job's limit, and the publish with it) while the
     # third took five. A new test file needs no change here; one that grows past a minute is added to that tool's
     # list. Five parts until 26 December, when two of them came within ten seconds of this job's limit: the list is now
-    # that day's measured times and a part is about twelve minutes. The site is published only if every part passes.
-    name: Unit tests (part ${{ matrix.part }} of 6)
+    # that day's measured times and a part is about twelve minutes. Six parts until 27 December, when a day's new tests
+    # had two parts at 22 minutes on a slow machine and one of a publish's took 23: eight now, each a quarter
+    # lighter. The site is published only if every part passes.
+    name: Unit tests (part ${{ matrix.part }} of 8)
     runs-on: ubuntu-24.04
-    # 25, not 20: the same part took 13 minutes on one machine and 18 on the next (26 December).
-    timeout-minutes: 25
+    # 25, not 20: the same part took 13 minutes on one machine and 18 on the next (26 December). 30, not 25: on the
+    # first run in eight parts one machine did every file at 1.8 times its measured time (the tank's patrol 1,050 s for
+    # 570) and its part took 20.7 minutes where the others took 11 to 17 (27 December).
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6]
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -75,7 +79,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx vitest run $(node tools/unit-parts.cjs ${{ matrix.part }} 6)
+      - run: npx vitest run $(node tools/unit-parts.cjs ${{ matrix.part }} 8)
 
   e2e:
     # The browser suites, each on its own machine: together they took 31 to 38 minutes in one job (software WebGL
