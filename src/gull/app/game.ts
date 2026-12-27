@@ -2590,7 +2590,7 @@ export class GullGame {
     // (the lead, O-43) The garrison's folk ensemble on the bandstand, in the files it plays in: whole within
     // BAND.full m, gone at BAND.earshot.
     const folk = playing && m && folkBandIn(m.id) ? 1 - Math.min(1, Math.max(0, (Math.hypot(BAND.at[0] - cam.x, BAND.at[1] + cam.z) - BAND.full) / (BAND.earshot - BAND.full))) : 0;
-    this.audio.setFolkBand(folk);
+    this.audio.setFolkBand(folk, { e: BAND.at[0], n: BAND.at[1], h: BAND.floor + 1.3 });
     // (the lead, O-82) The five on the bandstand play by the tune's own beat: the clock the music is on, or with no
     // sound running the frame's (the tune is then only seen). Out of play they keep the pose they had.
     if (playing && m && folkBandIn(m.id)) this.dart?.streetLife?.setBandMoment(folkMoment(this.audio.musicClock() ?? t));

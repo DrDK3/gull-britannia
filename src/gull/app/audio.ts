@@ -81,6 +81,7 @@ export class GameAudio {
   private state: MixState = 'title';
   private before: MixState = 'title';
   private musicShut = 0;
+  private folkAt?: V3;
   private loudAt = -Infinity;
   /** (fauna2) The creatures that give the beds' calls (sound/callers.ts). */
   readonly callers = new Callers();
@@ -135,7 +136,7 @@ export class GameAudio {
       this.store.warm('tex', Object.values(JET_TEX));
       this.engine.setMix(this.state);
       this.applyVolumes();
-      this.player.attach({ ctx, bus: this.musicBus });
+      this.player.attach({ ctx, bus: this.musicBus, stand: (key) => this.folkAt && this.musicStand(key, this.folkAt, { falls: false }) });
       // (the lead, O-78) The score has a short room of its own (music/room.ts); its tail is the hall the effects are
       // in, MUSIC_HALL_DB under the dry music. The hall's return passes the effects' trim, which is taken off here.
       const toHall = ctx.createGain();
@@ -371,8 +372,9 @@ export class GameAudio {
     return ctx.currentTime - (ctx.outputLatency || 0);
   }
 
-  /** The garrison's folk ensemble on the bandstand: how near the listener is (0 to 1). */
-  setFolkBand(near: number): void {
+  /** The garrison's folk ensemble on the bandstand: how near the listener is (0 to 1), and where it plays. */
+  setFolkBand(near: number, at?: V3): void {
+    this.folkAt = at;
     this.player.onCaption = this.onCaption;
     this.player.setFolkBand(near);
     this.engine?.setBandPresent(this.player.folkPresent());

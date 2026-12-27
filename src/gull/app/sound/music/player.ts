@@ -103,6 +103,8 @@ export interface MusicHost {
   ctx: BaseAudioContext;
   /** The music's bus: everything the player makes goes into it. */
   bus: AudioNode;
+  /** handoff: (soundstage) A place in the world for a band to be heard from (audio.ts musicStand); without it, everywhere. */
+  stand?: (key: string) => AudioNode | undefined;
 }
 
 /** A cue being played, bar by bar, on a time line. */
@@ -626,6 +628,12 @@ export class MusicPlayer {
       this.folk = this.stream('folk', now + 0.4 + at.wait, { loop: true });
       if (!this.folk) return;
       this.folk.bar = at.bar;
+      // handoff: (soundstage) The band is on its stand: its stream comes from there, and from behind the houses dull.
+      const stand = this.host!.stand?.('bandstand');
+      if (stand) {
+        this.folk.out.disconnect();
+        this.folk.out.connect(stand);
+      }
       this.folk.out.gain.value = 0;
       // (the lead, O-82) Its plucks' peaks are folded in before its gain, so that the band can be as loud as a band.
       const knee = this.host!.ctx.createWaveShaper();
