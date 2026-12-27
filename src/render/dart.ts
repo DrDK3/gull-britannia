@@ -441,6 +441,8 @@ export class DartScene {
         this.roadNet.clearTar(values, railBed);
         // Gull Britannia: (hollows) and no turf over the tar between the grid's points (RoadNetwork.clearStrips).
         this.roadNet.clearStrips(values, railBed);
+        // Gull Britannia: (noss2) nor on Noss's patch.
+        this.noss?.clearLanes(base.roads!.roads, (e, n) => this.roadNet!.surfaceAt(e, n, true));
         shelves = { uncut: carved, cut: values };
         input = { ...base, town: { ...t, values } };
       }

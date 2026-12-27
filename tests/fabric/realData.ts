@@ -115,6 +115,7 @@ export function realTownData(): RealTown {
   net.clearTar(carved, railBed);
   // (hollows) As src/render/dart.ts: and no turf over the tar between the grid's points.
   net.clearStrips(carved, railBed);
+  noss.clearLanes(roads.roads, (e, n) => net.surfaceAt(e, n, true)); // (noss2) As src/render/dart.ts.
   const cut = Float32Array.from(carved);
   // handoff: (ground11) as src/render/dart.ts: the apron at St Saviour's east end.
   laySavioursApron(t, carved);

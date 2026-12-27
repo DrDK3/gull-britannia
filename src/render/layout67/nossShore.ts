@@ -81,7 +81,7 @@ const POINT_YARD_ODN = 3.4;
  * is in a shallow cutting here, its rails some 13 m up; the span clears them by 4.2 m. Place E; levels and make A.
  */
 export const NOSS_BRIDGE = { east: [-20.5, 1923.6] as [number, number], west: [-46.2, 1937.1] as [number, number], from: 9.9, to: 19.9, width: 4.4, eastTop: 18.2, deck: 17.9, westTop: 16.9, thick: 0.5 } as const;
-/** The bank thrown up under the track west of the bridge, down to the hillside (e, n, level): 3 m each way, then 1 in 1.5. */
+/** The bank thrown up under the track west of the bridge, down to the hillside (e, n, level): 4.2 m each way, then 1 in 1.5. */
 export const NOSS_RAMP: readonly (readonly [number, number, number])[] = [[-44.5, 1936.2, 17], [-46.2, 1937.1, 16.9], [-52, 1948, 15], [-58.2, 1956.4, 12.7], [-63, 1967, 10.4]];
 function rampAt(e: number, n: number): number {
   let best = -Infinity;
@@ -90,7 +90,7 @@ function rampAt(e: number, n: number): number {
     const [be, bn, bh] = NOSS_RAMP[k]!;
     const f = Math.max(0, Math.min(1, ((e - ae) * (be - ae) + (n - an) * (bn - an)) / ((be - ae) ** 2 + (bn - an) ** 2)));
     const d = Math.hypot(e - ae - (be - ae) * f, n - an - (bn - an) * f);
-    best = Math.max(best, ah + (bh - ah) * f - Math.max(0, d - 3) / 1.5);
+    best = Math.max(best, ah + (bh - ah) * f - Math.max(0, d - 4.2) / 1.5);
   }
   return best;
 }
@@ -186,6 +186,11 @@ export interface NossPatch {
   /** The ground (m ODN) by the patch, or undefined off it. */
   at(e: number, n: number): number | undefined;
   drawnAt(e: number, n: number): number | undefined;
+  /**
+   * No turf over a lane between the patch's points: its drawn points lowered by the least that clears each lane's top
+   * (what RoadNetwork.clearStrips does on the towns' grid), given the lanes' lines and their tops as drawn.
+   */
+  clearLanes(lines: readonly { l: readonly (readonly number[])[] }[], topAt: (e: number, n: number) => number | undefined): void;
 }
 /**
  * The branch's centre line past the bridge, as the data has it (src/sim/env/railway.ts), a point every 16 m. The ground
@@ -195,6 +200,7 @@ export interface NossPatch {
 export const NOSS_TRACK: readonly Pt[] = [[-87.6, 1844.9], [-78.8, 1858.3], [-70.1, 1871.7], [-61.3, 1885.1], [-52.6, 1898.5], [-44.2, 1912.1], [-36.3, 1926], [-28.3, 1939.9], [-20.4, 1953.8], [-12.4, 1967.7], [-4.8, 1981.7], [-1.4, 1997.3], [2, 2013], [5.4, 2028.6], [7.7, 2044.4], [8.5, 2060.3], [9, 2076.3], [8.6, 2092.3], [7.4, 2108.2], [3.1, 2123.6], [-1.2, 2139.1], [-6.6, 2154.1], [-11.9, 2169.2], [-17.2, 2184.3], [-23.1, 2199.2], [-30.1, 2213.5], [-37.7, 2227.6]];
 const TRACK_DRAWN_M = 6;
 const TRACK_UNDER_M = 0.15;
+const LANE_UNDER_M = 0.03;
 
 export const NOSS_PATCH: Grid = { e0: -312, n0: 1840, cell: 4, nx: 78, ny: 93 };
 
@@ -255,6 +261,38 @@ export function nossPatch(base: (e: number, n: number) => number): NossPatch {
     snap,
     at: (e, n) => (on(e, n) ? at(e, n) : undefined),
     drawnAt: (e, n) => (on(e, n) ? drawn(e, n) : undefined),
+    clearLanes: (lines, topAt) => {
+      const drawnZ = (k: number) => snap.get(k)?.[2] ?? values[k]!;
+      const clear = (e: number, n: number) => {
+        const top = on(e, n) ? topAt(e, n) : undefined;
+        if (top === undefined) return;
+        const x = (e - s.e0) / s.cell - 0.5;
+        const y = (n - s.n0) / s.cell - 0.5;
+        const [i, j] = [Math.floor(x), Math.floor(y)];
+        const [fx, fy] = [x - i, y - j];
+        const v = j * s.nx + i;
+        const c: [number, number][] = fx + fy <= 1 ? [[v, 1 - fx - fy], [v + 1, fx], [v + s.nx, fy]] : [[v + 1, 1 - fy], [v + s.nx + 1, fx + fy - 1], [v + s.nx, 1 - fx]];
+        const over = c.reduce((h, [k, w]) => h + drawnZ(k) * w, 0) - (top - LANE_UNDER_M);
+        if (over <= 0) return;
+        const sum = c.reduce((h, [, w]) => h + w * w, 0);
+        for (const [k, w] of c) {
+          const m = snap.get(k);
+          const [ke, kn] = [s.e0 + ((k % s.nx) + 0.5) * s.cell, s.n0 + (Math.floor(k / s.nx) + 0.5) * s.cell];
+          if (m && (m[0] !== ke || m[1] !== kn)) continue; // drawn up to a wall: left there
+          snap.set(k, [ke, kn, drawnZ(k) - (over * w) / sum]);
+        }
+      };
+      for (const { l } of lines) {
+        for (let q = 1; q < l.length; q++) {
+          const [ae, an] = [l[q - 1]![0]!, l[q - 1]![1]!];
+          const [be, bn] = [l[q]![0]!, l[q]![1]!];
+          if (Math.max(ae, be) < s.e0 || Math.min(ae, be) > s.e0 + s.nx * s.cell || Math.max(an, bn) < s.n0 || Math.min(an, bn) > s.n0 + s.ny * s.cell) continue;
+          const len = Math.hypot(be - ae, bn - an);
+          const [ue, un] = [(be - ae) / len, (bn - an) / len];
+          for (let d = 0; d <= len; d += 0.6) for (let o = -3; o <= 3; o += 0.5) clear(ae + ue * d - un * o, an + un * d + ue * o);
+        }
+      }
+    },
   };
 }
 
