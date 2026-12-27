@@ -87,12 +87,12 @@ export const HOLD_S = 12;
 export const CALL_M = 180;
 /** Mother's bearings on her in the bay: how far out each is (m), and when it comes (s into the search). */
 export const BEARINGS: readonly { off: number; at: number }[] = [
-  { off: 210, at: 0 },
-  { off: 110, at: 25 },
+  { off: 130, at: 0 },
+  { off: 80, at: 25 },
   { off: 25, at: 50 },
 ];
 /** The marker keeps this far ahead of her along the deep water (m). */
-export const LEAD_M = 105;
+export const LEAD_M = 90;
 
 /** The lighter: where she lies, moored head and stern across the stream, and her size (m): File 7's store lighter's (m7.ts LIGHTER). */
 export const LIGHTER9 = { e: -60, n: -330, yaw: (195 * Math.PI) / 180, half: 15, beam: 3.5, freeboard: 1.5, stack: 5, house: 3.6 } as const;
@@ -154,19 +154,19 @@ export const DANS: readonly { e: number; n: number }[] = (() => {
 /** What the screen says about her (Mission9.subKey), and the words. */
 export type SubKey = 'found' | 'light' | 'stand' | 'late' | 'far' | 'stay' | 'go' | 'waitLight' | 'on' | 'shoal' | 'lost' | 'deep' | 'lead';
 export const SUB_PROMPT: Readonly<Record<SubKey, string>> = {
-  found: '{flap}, and fly low, ahead of her. She goes where you go.',
+  found: '{flap}, and fly on ahead of her. She goes where you go.',
   light: '{call}. The light has her: stop her.',
   stand: '{land} on her: a light is coming. Or {call}, and she stops.',
   late: '{call}. Stop her, before the light.',
   far: 'Fly back to her, at the marker. A light is coming.',
   stay: 'Wait. The light is coming over: a gull on a post.',
-  go: '{flap}. The light has gone: fly ahead of her, low.',
+  go: '{flap}. The light has gone: fly on ahead of her.',
   waitLight: 'Wait. She is only a post: let the light go over.',
   on: 'Wait. She has stopped, and will come on. Or {call}, and she comes now.',
   shoal: 'Fly to the marker. The water ahead of her is too shallow.',
   lost: 'Fly back towards her. She has lost sight of you, and stopped.',
   deep: 'Fly on ahead of her. She is deep, and will be up in a moment.',
-  lead: 'Fly low, well ahead of her. She goes where you go.',
+  lead: 'Fly on, well ahead of her. She goes where you go.',
 };
 
 export class Mission9 extends Mission {
@@ -214,6 +214,7 @@ export class Mission9 extends Mission {
   private byeN = 0;
   /** How long she has been stopped by a shoal (s). */
   private shoalFor = 0;
+  private shoalTill = -1;
   /** (firstweek) Stopped by a call: since when (s), the light it was for as last read (s), and whether that has gone over. */
   private hold = { since: -1, t: Infinity, passed: false };
   /** (firstweek) She has asked to be taken out and waits where she lies until her pilot is near. */
@@ -489,6 +490,8 @@ export class Mission9 extends Mission {
 
   /** Mother's bearing on her in the bay: each better than the last. */
   bearingMark(): V3 {
+    // (firstweek) Near enough to be told "that white line", the marker is on it: it pointed 100 m the other way, and the line was off the screen.
+    if (this.nearHer()) return this.scopeTop();
     const b = BEARINGS[this.bearing]!;
     return v3(this.sub.e + Math.sin(this.bearingYaw) * b.off, this.sub.n + Math.cos(this.bearingYaw) * b.off, this.world.waterLevel + 8);
   }
@@ -512,7 +515,7 @@ export class Mission9 extends Mission {
     const at = this.trackAhead(LEAD_M);
     const d = Math.hypot(at.e - this.sub.e, at.n - this.sub.n);
     const f = Math.min(1, (LEAD_M * 1.3) / Math.max(1, d));
-    return v3(this.sub.e + (at.e - this.sub.e) * f, this.sub.n + (at.n - this.sub.n) * f, this.world.waterLevel + 5);
+    return v3(this.sub.e + (at.e - this.sub.e) * f, this.sub.n + (at.n - this.sub.n) * f, this.world.waterLevel + 8);
   }
 
   /** On the line from her to the lighter: where the gull flies to give the mark. */
@@ -611,7 +614,7 @@ export class Mission9 extends Mission {
       if (t < LATE_S) return 'late';
       if (t < WARN_S) return d < 95 && t > d / 14 ? 'stand' : 'late';
     }
-    if (this.shoalFor > 2) return 'shoal';
+    if (this.elapsed < this.shoalTill) return 'shoal';
     if (s.lost) return 'lost';
     return 'lead';
   }
@@ -1176,6 +1179,8 @@ export class Mission9 extends Mission {
     const s = this.sub;
     if (s.held) this.tickHold();
     this.shoalFor = s.shoal ? this.shoalFor + dt : 0;
+    // (firstweek) Said for as long as it takes to read: it came and went with every second of it.
+    if (this.shoalFor > 2) this.shoalTill = this.elapsed + 5;
     if (this.shoalFor > 2 && this.elapsed - this.noticeAt > 6) {
       this.noticeAt = this.elapsed;
       this.tally.shoals++;

@@ -25,8 +25,16 @@ export const SUB = {
    * under her; a game's figure), from the first of these distances to the second (m), within this of her bow (rad).
    */
   hurry: 10,
-  hurries: [62, 100],
+  hurries: [55, 90],
   hurryOff: 35 * DEG,
+  /**
+   * (firstweek) She does not run her pilot down: from this near to this far ahead of her (m) she has from this way on (m/s) to
+   * `follow`. Passed all the same, with the pilot behind her and within `abaft` (m), she keeps to the deep water's way at `wait`
+   * and lets it come up. She once turned after it, and went round and round a gull that was only slower than she was.
+   */
+  close: [10, 40],
+  wait: 2.6,
+  abaft: 75,
   ride: 5,
   /** Coming round to a pilot well off her bow, or off a shoal (m/s): a tighter turn. */
   round: 3.8,
@@ -177,6 +185,13 @@ export class Tardy {
     return best;
   }
 
+  /** (firstweek) Led, her way on by how far ahead her pilot is (m) and how fine on her bow (rad): his distance is her throttle. */
+  private pace(d: number, off: number): number {
+    const u = (a: number, b: number) => Math.max(0, Math.min(1, (d - a) / (b - a)));
+    if (d < SUB.close[1]) return SUB.wait + (SUB.follow - SUB.wait) * u(SUB.close[0], SUB.close[1]);
+    return SUB.follow + (Math.abs(off) < SUB.hurryOff && d < SUB.sees ? (SUB.hurry - SUB.follow) * u(SUB.hurries[0], SUB.hurries[1]) : 0);
+  }
+
   step(dt: number, i: SubInput): void {
     const wantDown = this.lower || this.deepFor > 0 ? SUB.dip : 0;
     this.down += Math.max(-SUB.hoist * dt, Math.min(SUB.hoist * dt, wantDown - this.down));
@@ -195,7 +210,12 @@ export class Tardy {
       const off = p ? this.offBow(p.e, p.n) : 0;
       if (i.ridden || (p && d < SUB.sees)) this.unseen = 0;
       else this.unseen += dt;
-      if (p && !i.ridden && d < SUB.sees && d > SUB.over) {
+      const passed = this.order === 'follow' && !!p && !i.ridden && d < SUB.abaft && Math.abs(off) > SUB.ahead;
+      if (passed) {
+        this.mark = undefined;
+        this.astern = 0;
+        if (i.way !== undefined && !this.deep) this.yaw = wrap(this.yaw + Math.max(-SUB.pivot * dt, Math.min(SUB.pivot * dt, wrap(i.way - this.yaw))));
+      } else if (p && !i.ridden && d < SUB.sees && d > SUB.over) {
         this.astern = Math.abs(off) < SUB.ahead ? 0 : this.astern + dt;
         fresh = this.astern === 0 || this.astern > SUB.astern;
         if (fresh) this.mark = { e: p.e, n: p.n };
@@ -204,7 +224,7 @@ export class Tardy {
       // A place she has passed is no mark: she steadies (by a stale one she went round and round it, inside her own turn).
       if (this.mark && !fresh && Math.abs(this.offBow(this.mark.e, this.mark.n)) > SUB.ahead * 0.8) this.mark = undefined;
       turning = !!this.mark && !this.deep;
-      if (this.order === 'follow') want = this.deepFor > 0 ? SUB.deep : this.held || this.unseen > SUB.patience ? 0 : i.ridden ? (i.idle ? 0 : SUB.ride) : SUB.follow + (SUB.hurry - SUB.follow) * (p && Math.abs(off) < SUB.hurryOff && d < SUB.sees ? Math.max(0, Math.min(1, (d - SUB.hurries[0]) / (SUB.hurries[1] - SUB.hurries[0]))) : 0);
+      if (this.order === 'follow') want = this.deepFor > 0 ? SUB.deep : this.held || this.unseen > SUB.patience ? 0 : i.ridden ? (i.idle ? 0 : SUB.ride) : passed ? SUB.wait : this.pace(p ? d : Infinity, off);
     }
     // A pilot well off her bow: half speed, and a tighter turn.
     if (want > SUB.round && this.mark && Math.abs(this.offBow(this.mark.e, this.mark.n)) > SUB.ahead * 0.5) want = SUB.round;

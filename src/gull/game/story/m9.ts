@@ -92,7 +92,7 @@ export const M9_STORY: FileStory = {
       when: 'The gull stands on her for the first time.',
       lines: [
         say('merriman', 'Log. Twenty-one thirty. Pilot embarked. Credentials: feathers. Follow that bird.'),
-        say('mother', 'She goes where you go. Fly low, well ahead of her, and she hurries. Up the Range and in at the castles.'),
+        say('mother', 'She goes where you go. Fly well ahead of her and she hurries. Up the Range and in at the castles.'),
         say('mother', 'If a light comes over her, stand on her, or call and she stops. A gull on a post is only a gull on a post.'),
       ],
     },

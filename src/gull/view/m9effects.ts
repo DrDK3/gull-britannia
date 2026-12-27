@@ -430,7 +430,9 @@ const TRAIL = 40;
 const TRAIL_EVERY = 0.42;
 const TRAIL_S = TRAIL * TRAIL_EVERY;
 /** (firstweek) Half the width of her white line at the tube while she is being looked for (m). */
-const SOUGHT_HALF = 0.9;
+const SOUGHT_HALF = 1.5;
+/** And how far over the still water it is laid then (m): flat on it, the bay's swell covered all but the first ten metres. */
+const SOUGHT_UP = 0.45;
 const PLANKS = 70;
 const DAN_TOP = 1.5;
 const GRAVITY = 9.8;
@@ -579,7 +581,7 @@ export class M9Effects {
       const life = clamp01(1 - age / TRAIL_S);
       const strong = sought ? smooth(0.8, 2.4, p.v) : smooth(0.8, 5.5, p.v);
       if (strong * life > 0.01) any = true;
-      this.wake.row(i, p.x, p.z, dx, dz, sought ? SOUGHT_HALF + age * 0.1 : 0.26 + age * 0.13, strong * life ** (sought ? 0.6 : 1.1) * (sought ? 2.4 : 1.7));
+      this.wake.row(i, p.x, p.z, dx, dz, sought ? SOUGHT_HALF + age * 0.13 : 0.26 + age * 0.13, strong * life ** (sought ? 0.6 : 1.1) * (sought ? 5.5 : 1.7), sought ? SOUGHT_UP : 0.07);
       // The arms run out from the tube at a third of her speed and fade sooner.
       const near = clamp01(1 - age / 6.5);
       const out = 0.12 + age * 0.62;

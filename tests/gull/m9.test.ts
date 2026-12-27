@@ -107,11 +107,36 @@ describe('she goes where the gull goes', () => {
     const t = new Tardy(0, 0, 0);
     t.order = 'follow';
     for (let i = 0; i < 20 * 60; i++) t.step(DT, { pilot: { e: 60, n: t.n + 60 }, ridden: false, depth: deep });
-    expect(t.v).toBeCloseTo(SUB.follow, 1);
+    expect(t.v).toBeGreaterThan(SUB.follow - 0.1);
+    expect(t.v).toBeLessThanOrEqual(SUB.hurry);
     expect(t.e).toBeGreaterThan(15);
     for (let i = 0; i < 20 * 60; i++) t.step(DT, { ridden: false, depth: deep });
     expect(t.lost).toBe(true);
     expect(t.v).toBeLessThan(0.05);
+  });
+
+  // (firstweek) She once ran under a gull that was slower than she was, turned after it, and went round and round it.
+  it('hurries after a pilot well ahead, keeps pace with one close to, and waits for one she has passed', () => {
+    const paced = (ahead: number) => {
+      const t = new Tardy(0, 0, 0);
+      t.order = 'follow';
+      for (let i = 0; i < 20 * 60; i++) t.step(DT, { pilot: { e: 0, n: t.n + ahead }, ridden: false, way: 0, depth: deep });
+      return t.v;
+    };
+    expect(paced(95)).toBeCloseTo(SUB.hurry, 1);
+    expect(paced(48)).toBeCloseTo(SUB.follow, 1);
+    expect(paced(20)).toBeLessThan(SUB.follow * 0.7);
+    const t = new Tardy(0, 0, 0);
+    t.order = 'follow';
+    t.v = SUB.follow;
+    // A gull that makes 4 m/s from beside her, straight up the deep water: she never turns back for it, and never leaves it.
+    let gull = 0;
+    for (let i = 0; i < 60 * 60; i++) {
+      gull += 4 * DT;
+      t.step(DT, { pilot: { e: 3, n: gull }, ridden: false, way: 0, depth: deep });
+      expect(Math.abs(t.yaw)).toBeLessThan(0.9);
+      expect(Math.abs(t.n - gull)).toBeLessThan(60);
+    }
   });
 
   it('stops for the shoal, and never goes on to it', () => {
@@ -184,6 +209,20 @@ describe('the bay', () => {
     run(m, 1);
     expect(m.objectiveState('board')).toBe('done');
     expect(m.sub.order).toBe('follow');
+  });
+
+  it('once near enough to be told of the white line, the marker is on it, and not on Mother’s guess', () => {
+    const m = lay();
+    const s = m.sub;
+    holdAt(m, s.e + 200, s.n, 30);
+    m.step(DT, NO_CONTROLS, false);
+    const guess = m.currentTarget()!;
+    expect(Math.hypot(guess.e - s.e, guess.n - s.n)).toBeGreaterThan(40);
+    holdAt(m, s.e + 90, s.n, 30);
+    m.step(DT, NO_CONTROLS, false);
+    expect(m.prompt()).toContain('{call}');
+    const at = m.currentTarget()!;
+    expect(Math.hypot(at.e - s.e, at.n - s.n)).toBeLessThan(1);
   });
 
   it('the gull rides her: put on the post, it stays on it under way', () => {
