@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { FLAT_NORMAL_THREE, MATT, PAINT_MIRROR, SHADE, acesFit, flatNormal, shadeIrradiance, installFinish, skyMirror, toneCurve, toneMappingFor } from '../../src/gull/view/finish';
 import { DEFAULT_SETTINGS, cleanSettings } from '../../src/gull/app/settings';
+import { GTAOShader } from 'three/examples/jsm/shaders/GTAOShader.js';
+import { OCCLUSION_FADE_M, OCCLUSION_LAST_LINE, fadedOcclusionShader } from '../../src/render/post';
 
 /** sRGB encoding of a display-linear value, as 0 … 255. */
 const srgb = (y: number) => 255 * (y <= 0.0031308 ? 12.92 * y : 1.055 * Math.pow(Math.min(1, y), 1 / 2.4) - 0.055);
@@ -107,5 +109,24 @@ describe('the finish (light)', () => {
     expect(DEFAULT_SETTINGS.periodColour).toBe(true);
     expect(cleanSettings({ periodColour: false }).periodColour).toBe(false);
     expect(cleanSettings({ periodColour: 'no' }).periodColour).toBe(true);
+  });
+});
+
+describe('the occlusion ends before the far town (Ultra)', () => {
+  it('is faded out by distance in three.js\u2019s own shader, after its last line, where the place of the pixel is known', () => {
+    const src = GTAOShader.fragmentShader;
+    // The line the fade is put after is there once: an upgrade of three.js that moves it fails here, not in a picture.
+    expect(src.split(OCCLUSION_LAST_LINE).length - 1).toBe(1);
+    expect(src.indexOf('vec3 viewPos = getViewPosition(vUv, depth);')).toBeGreaterThan(0);
+    expect(src.indexOf('vec3 viewPos = getViewPosition(vUv, depth);')).toBeLessThan(src.indexOf(OCCLUSION_LAST_LINE));
+    const out = fadedOcclusionShader(src);
+    const fade = `ao = mix(ao, 1., smoothstep(${OCCLUSION_FADE_M.near.toFixed(1)}, ${OCCLUSION_FADE_M.far.toFixed(1)}, -viewPos.z));`;
+    expect(out.split(fade).length - 1).toBe(1);
+    expect(out.indexOf(fade)).toBeGreaterThan(out.indexOf(OCCLUSION_LAST_LINE));
+    expect(out.indexOf(fade)).toBeLessThan(out.indexOf('gl_FragColor = FRAGMENT_OUTPUT;'));
+    // Whole where things meet near the eye, gone before a tree is a pixel or two.
+    expect(OCCLUSION_FADE_M.near).toBeGreaterThanOrEqual(60);
+    expect(OCCLUSION_FADE_M.far).toBeGreaterThan(OCCLUSION_FADE_M.near + 100);
+    expect(OCCLUSION_FADE_M.far).toBeLessThanOrEqual(300);
   });
 });
