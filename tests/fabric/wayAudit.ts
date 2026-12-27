@@ -138,7 +138,8 @@ const f2 = (x: number) => Math.round(x * 100) / 100;
 /** The ground as drawn: the town grid's triangles (snapped to the walls), and beyond the grid the 8 m terrain's own. */
 export function drawnGroundOf(t: RealTown): (e: number, n: number) => number {
   const feet = feetInput(t).feetAt;
-  const far = farGround(t.geo.elevation);
+  const farTri = farGround(t.geo.elevation);
+  const far = (e: number, n: number) => t.noss.drawnAt(e, n) ?? farTri(e, n); // (noss2) Noss has a patch of its own
   const g = t.town.spec;
   return (e, n) => (e >= g.e0 && n >= g.n0 && e < g.e0 + g.nx * g.cell && n < g.n0 + g.ny * g.cell ? feet(e, n) : far(e, n));
 }

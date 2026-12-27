@@ -478,6 +478,9 @@ export const FIXED_AFLOAT_1967: readonly (LyingBoat & { kind: LyingKind; name: s
   { id: 'Totnes Castle', what: 'paddle steamer', kind: 'paddler-sheds', name: 'PS Totnes Castle', e: -150, n: 820, heading: deg(350), length: 34.7, beam: 8.5 },
   { id: 'Kingswear Castle', what: 'paddle steamer', kind: 'paddler-laid-up', name: 'PS Kingswear Castle', e: -760, n: 1405, heading: deg(100), length: 34.7, beam: 8.5 },
   { id: 'coaster', what: 'coaster', kind: 'coaster', name: 'a coaster on the buoys', e: -96, n: 530, heading: deg(10.7), length: 49, beam: 8 },
+  // (noss2, D524) A coaster at the river face of the yard's jetty at Noss, landing timber. That ships lay there is the
+  // yard's trade; which, and that one did in June 1967, is a guess (docs/1967/noss.md). She has no name.
+  { id: 'coaster-noss', what: 'coaster', kind: 'coaster', name: 'a coaster at the jetty at Noss', e: -280.4, n: 2080.5, heading: deg(359.6), length: 49, beam: 8 },
   { id: 'tanker', what: 'tanker', kind: 'tanker', name: 'a coastal tanker at Sandquay', e: -234.7, n: 1082.1, heading: deg(155.6), length: 40, beam: 7.5 },
   { id: 'Dartmouth Castle', what: 'river boat', kind: 'river-boat', name: 'MV Dartmouth Castle', ...alongQuay(17, 0.6 + 6.1 / 2), length: 26.5, beam: 6.1 },
   { id: 'Berry Castle', what: 'river boat', kind: 'river-boat', name: 'MV Berry Castle', ...alongQuay(17, 0.6 + 6.1 + 0.6 + 5 / 2), length: 20, beam: 5 },

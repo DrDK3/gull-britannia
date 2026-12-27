@@ -581,42 +581,15 @@ export const LANDMARKS: LandmarkSpec[] = [
     at: [-188, 2106],
     walls: SOOTY_BRICK,
     roof: 0x54585b,
-    // Gull Britannia: (the lead, O-21) in 1967 a works hall's tall windows, not the glazing of its conversion.
     finish: 'brick', // Gull Britannia: (fronts)
     win: WIN.tall,
     shape: 'g',
     roofDrop: 3.2,
     source: "The former Philip & Son shipbuilding hall at Noss, kept in the 2023 redevelopment (NO1): red brick, a grey pitched roof, PHILIP & SON LTD · SHIPBUILDERS & ENGINEERS on its gable with three round windows above, glazed below (the owner's photographs, 5 Nov 2026; the lettering is drawn by src/render/noss.ts). That this footprint, the largest at the waterfront, is the hall is an estimate (E): the sheet of about 1960 has two parallel lines from the jetty along it, not a building (docs/1967/creek.md).",
   },
-  {
-    id: 'noss-shed',
-    at: [-247, 2126],
-    walls: SOOTY_BRICK,
-    roof: 0x54585b,
-    finish: 'brick', // Gull Britannia: (fronts)
-    // Gull Britannia: (blocks, D372) the data's base is the river bed's (-2.4 m) and its height was counted from there, so
-    // the eaves came out at 1.74 m, under the yard's ground (2.6 m). Its own heights: 4.6 m of wall over the yard and the
-    // ridge 0.6 m over the hall's top beside it (10.8), under the works' bays (E). High lights and doors: sheds.ts.
-    win: WIN.none,
-    shape: 'g',
-    heights: { base: 2.4, eaves: 7.2, top: 11.4 },
-    source: "Noss on Dart: the brick shed at the water's edge beside the hall (the owner's aerial photograph, 5 Nov 2026: red brick sheds with grey roofs). Colours and heights E.",
-  },
-  // Gull Britannia: (the lead, O-21) the two outlines above the works that stand where the sheet of about 1960 has
-  // buildings of the yard: in 1967 sheds of the works, not the larch and glass of 2023. The third of today's
-  // commercial buildings stands on what was Noss Creek's mud and is not drawn (LATER_AT, src/gull/view/era1967.ts).
-  ...([[-63, 2013], [-35, 1988]] as [number, number][]).map(
-    (at, i): LandmarkSpec => ({
-      id: `noss-works-upper-${i + 1}`,
-      at,
-      walls: i === 0 ? 0x85857f : 0x7c7f7d,
-      roof: 0x5f6466,
-      win: WIN.none,
-      shape: 'g',
-      stone: true, // no painted board along a shed's eaves
-      source: "Noss works in 1967: a building of the yard stands here on the OS six-inch sheet of about 1960 (read through tools/kingswear/sheet.py; no plan copied). Today's outline, a commercial building of the 2023 redevelopment, is kept for its place and drawn as a corrugated shed. Its extent, form and colour then are estimates (E).",
-    }),
-  ),
+  // Gull Britannia: (noss2, D517) the shed at the hall's foot and the two outlines up the bank are not of 1967: LATER_AT
+  // (src/gull/view/era1967.ts) takes them out, and the hall above with them (it is drawn in today's Dartmouth alone). The
+  // works of June 1967 is NOSS_SHEDS (src/render/sandquay67/plan.ts).
   // ---- Old Mill Creek's head: the boatyard (the sheet of about 1960 letters it "Works"). The town's rule drew its
   // sheds as rows of cottages with chimneys (the lead, O-21; docs/1967/creek.md).
   ...(

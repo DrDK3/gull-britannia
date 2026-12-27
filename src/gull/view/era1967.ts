@@ -26,6 +26,7 @@ import { drape1967, grassedDrape } from '../../render/layout67/ground';
 import { BUILDINGS_1967, clearedAt, kingswearLater, modernByName, roof1967 } from '../../render/layout67/plan';
 import { railwayLines1967 } from '../../render/layout67/kingswearTrack'; // Gull Britannia (kingswear6)
 import { SANDQUAY_BUILDINGS } from '../../render/sandquay67/plan';
+import { NOSS_BRIDGE, NOSS_RAMP } from '../../render/layout67/nossShore';
 import { FIXED_AFLOAT_1967, LANDINGS_CLEAR_1967, STRUCTURES_1967, chooseSwingers, clearMoorings, ferries1967, piers1967, type Footprint } from './river1967';
 import { planFleet } from '../game/fleet67'; // Gull Britannia (agent afloat2): the moored fleet's plan
 import { ferryStates } from '../../sim/env/ferries';
@@ -83,6 +84,15 @@ export const LATER_AT: readonly { e: number; n: number; why: string }[] = [
   // (the lead, O-21) Noss: the largest of the commercial buildings of the 2023 redevelopment (the landmarks' own note
   // had it as one of them) stands on what the sheet of about 1960 has as the mud of Noss Creek.
   { e: -49.6, n: 2118.2, why: 'a commercial building of 2023 on what was Noss Creek' },
+  // (noss2, D517) Noss: what today's data has where the same sheet has open ground, a siding or mud (docs/1967/noss.md).
+  // The two outlines of the brick hall and the shed at its foot stand on the sheet's two parallel lines from the point.
+  { e: -188.1, n: 2105.8, why: 'the brick hall: open ground on the sheet of about 1960, and nothing dates it before June 1967' },
+  { e: -247.4, n: 2125.5, why: "the brick shed at the hall's foot: half of it stands on what was mud" },
+  { e: -249.7, n: 2080.2, why: "a small building on the line of the quay's siding" },
+  { e: -78.4, n: 1954.4, why: "a building on the siding's curve" },
+  { e: -28.9, n: 2093.7, why: "a building on the creek's bank and mud" },
+  { e: -62.7, n: 2012.6, why: 'the outline over the bank\'s shop and its open pens, which are drawn as the sheet has them' },
+  { e: -34.7, n: 1987.7, why: "one outline over the bank's two sheds, which stood apart" },
   // (roofs12, H-7) Townstal's industrial estate on Collingwood Road: its land was sold for industry in 1972 (the Dartmouth
   // History Research Group's book on Townstal, through the report's table), and the six-inch sheet of about 1960 has
   // "Allot Gdns" and an open field on all seven outlines. That these seven are that estate is inferred from the place.
@@ -187,9 +197,17 @@ export function modernRoad(r: RoadsData['roads'][number]): boolean {
   return total > 0 && cleared >= 0.75 * total;
 }
 
+/** (noss2) The way in to Noss crosses the railway on its bridge (src/render/layout67/nossShore.ts), and its road begins west of it, the track above ends at it. */
+function nossWayIn<T extends { l: readonly (readonly number[])[] }>(r: T): T {
+  const [a, b] = [r.l[0]!, r.l[1]!];
+  if (r.l.length === 2 && Math.hypot(b[0]! + 16.4, b[1]! - 1921) < 0.5) return { ...r, l: [...r.l, [...NOSS_BRIDGE.east]] };
+  if (Math.hypot(a[0]! + 16.4, a[1]! - 1921) > 0.5 || Math.hypot(b[0]! + 46.7, b[1]! - 1940.8) > 0.5) return r;
+  return { ...r, l: [...NOSS_RAMP.slice(1).map(([e, n]) => [e, n]), ...r.l.slice(3)] };
+}
+
 /** The roads of 1967. */
 export function roads1967(d: RoadsData): RoadsData {
-  return { ...d, roads: d.roads.filter((r) => !modernRoad(r)) };
+  return { ...d, roads: d.roads.filter((r) => !modernRoad(r)).map(nossWayIn) };
 }
 
 export function features1967(f: DartFeatures): DartFeatures {

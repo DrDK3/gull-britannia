@@ -72,7 +72,7 @@ describe('the street’s additions', () => {
   it('stand nobody inside anybody else, on either preset', () => {
     for (const density of ['high', 'low'] as const) {
       const all = streetOf(density).peoplePlan().standing;
-      const mine = all.filter((x) => x.group >= ADDITION_GROUP);
+      const mine = all.filter((x) => x.group >= ADDITION_GROUP && x.group < ADDITION_GROUP + 1_000_000);
       ADDITION_FOLK.forEach((m, i) => {
         if (!(MINE as readonly string[]).includes(m.of)) return;
         const p = mine[i]!;

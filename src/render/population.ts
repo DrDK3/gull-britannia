@@ -21,6 +21,7 @@ import { placeRng, streamBase } from './period/streams'; // Gull Britannia: (the
 import { TankPatrol } from '../gull/game/tankPatrol'; // Gull Britannia: (the lead) where the tank's hull ever goes
 import moverShapes from '../gull/game/moverShapes.json'; // Gull Britannia: (the lead)
 import { kingswearPlatformFolk } from './period/platformFolk';
+import { YARD_HANDS, YARD_HANDS_GROUP } from './period/yardHands'; // Gull Britannia: (noss2)
 import { LOOKOUT_GROUP, LOOKOUTS } from './period/lookouts'; // Gull Britannia: (the lead, O-47)
 import { BATTERY_CREW, BATTERY_CREW_GROUP, crewAt } from '../gull/game/battery'; // Gull Britannia: (battery) the batteries' crews
 import { MARKET_FOLK_GROUP, marketAt, marketFolk } from '../gull/game/market'; // handoff: (market) the market day's people
@@ -428,6 +429,17 @@ export const ROAD_GHOSTS: readonly (readonly (readonly [number, number])[])[] = 
   ],
 ];
 
+/**
+ * Gull Britannia: (noss2) the same for the walkers: the 4 m of the marina's walkway on the point at Noss that a walker could
+ * have been dealt to, and the 39 m of footway across the railway there where the track's bridge is. The walkers are seeded picks over the routes' lengths, and taking the first out with the marina re-dealt
+ * two of them in the middle of Dartmouth. So each keeps its place in the draw (after the route that begins at `after`, the one
+ * before it in the list); nobody is dealt to one (tests/gull/noss2.test.ts).
+ */
+export const WALK_GHOSTS: readonly { after: readonly [number, number]; c: string; l: readonly (readonly [number, number])[] }[] = [
+  { after: [-442.6, 4248.8], c: 'f', l: [[-268, 2135.1], [-267.2, 2139.0111]] },
+  { after: [-30.2, 1781.9], c: 'f', l: [[-17.3, 1919.5], [-47.9, 1936.8], [-46.7, 1940.8]] },
+];
+
 /** Moving and parked vehicles, street furniture and people. Seeded, so a screenshot is the same each time. */
 /** Gull Britannia: (crew) the most who are ever drawn aboard the river's vessels at once (tests/gull/crew.test.ts). */
 export const ABOARD_MAX = 120;
@@ -680,6 +692,13 @@ export class StreetLife {
           this.walk.push(this.segs.length - 1);
         }
       }
+    }
+    // Gull Britannia: (noss2) see WALK_GHOSTS.
+    for (const g of WALK_GHOSTS) {
+      const at = this.walk.findIndex((i) => Math.hypot(this.segs[i]!.pts[0]![0] - g.after[0], this.segs[i]!.pts[0]![1] - g.after[1]) < 0.05);
+      if (at < 0) continue;
+      this.segs.push(makeSeg(g.c, g.l.map((p) => [p[0], p[1]] as [number, number])));
+      this.walk.splice(at + 1, 0, this.segs.length - 1);
     }
     const stand = (e: number, n: number) => this.heightAt(e, n);
     // Gull Britannia: the street of June 1967 (docs/1967/wheels.md). Sparse traffic in the period mix: mostly cars,
@@ -1283,6 +1302,17 @@ export class StreetLife {
         const worn = x.dress === undefined ? {} : (({ r, g: green, b }) => ({ r, g: green, b }))(new THREE.Color(x.dress));
         this.still.push({ e, n, y, floating, facing, person: { look, scale, ...dressPerson(look, arng), ...worn, phase: 0, rate: 0, act: DO[x.act], seed: x.child ? -(0.71 + seed * 0.8) : seed }, group: g, home: 0, cleared: false });
         if (x.prop) this.crowdProps.push({ id: x.prop, e, n, y, yaw: facing, scale, group: g });
+      }
+    }
+    // Gull Britannia: (noss2, D523) the hands in the yard at Noss (./period/yardHands.ts): a fixed plan, who they look like
+    // on a stream of their own, last of all, so that nobody's index moves and both presets have the same men.
+    if (o.railway) {
+      const yrng = createRng((o.seed ?? 4242) + 2093);
+      for (const x of YARD_HANDS) {
+        const seed = 0.05 + yrng.next() * 0.3;
+        const scale = statureScale(yrng.next());
+        const worn = (({ r, g, b }) => ({ r, g, b }))(new THREE.Color(x.dress));
+        this.still.push({ e: x.e, n: x.n, y: x.y ?? o.groundAt(x.e, x.n), floating: false, facing: (x.facing * Math.PI) / 180, person: { look: LOOK.man, scale, ...dressPerson(LOOK.man, yrng), ...worn, phase: 0, rate: 0, act: DO[x.act], seed }, group: YARD_HANDS_GROUP + x.group, home: 0, cleared: false });
       }
     }
     // Gull Britannia: (edge) kept for keepAboveTide, once what is drawn is known (setDrawnFoot).

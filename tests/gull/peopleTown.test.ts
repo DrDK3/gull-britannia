@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { BUSY } from '../../src/render/period/crowd';
 import type { MoverContext, MoverEvent } from '../../src/gull/game/movers';
+import { YARD_HANDS } from '../../src/render/period/yardHands';
 import { ADDITION_FOLK, additionFolkAt } from '../../src/gull/game/additions67';
 import { addTownsfolk, street } from './moverPlans';
 import { realTown } from './realtown';
@@ -79,7 +80,8 @@ describe('the town’s people, driven, on the real town', () => {
       const beyond = drawnFootInput(t);
       const ground = feetInput(t).feetAt;
       const deckAt = fixedDeckAt(t.features);
-      const decked = ADDITION_FOLK.filter((m) => m.y !== undefined).map((m) => additionFolkAt(m, t.groundAt));
+      // (noss2) and the hands on the jetty at Noss, whose deck is the yard's own (src/render/period/yardHands.ts).
+      const decked = [...ADDITION_FOLK.filter((m) => m.y !== undefined).map((m) => additionFolkAt(m, t.groundAt)), ...YARD_HANDS.flatMap((m) => (m.y === undefined ? [] : [{ e: m.e, n: m.n, y: m.y }]))];
       const town = addTownsfolk(w, detail);
       const ctx: MoverContext = { t: 0, waterLevel: w.waterLevel, gull: { pos: { e: -330, n: 300, h: 40 }, onFoot: false, afloat: false, vel: { e: 0, n: 0, h: 0 } }, emit: () => {} };
       const up: string[] = [];

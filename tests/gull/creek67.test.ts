@@ -8,11 +8,11 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { DartFeatures } from '../../src/app/geoLoader';
 import { CREEK_BOX } from '../../src/gull/game/playArea';
-import { LATER_AT, laterAt } from '../../src/gull/view/era1967';
 import { GREEN_BOX } from '../../src/render/green/greenMask';
 import { greenGround } from '../../src/render/green/ground';
 import { LANDMARKS, NOSS, WIN, landmarkFor } from '../../src/render/landmarks';
 import { AREAS, inside, treelessAt } from '../../src/render/layout67/plan';
+import { NOSS_QUAY } from '../../src/render/layout67/nossShore';
 import { NOSS_GROUND, NOSS_PLANT, NOSS_SHEDS, NOSS_SLIPS, nossShedAt } from '../../src/render/sandquay67/plan';
 import { realTownData } from '../fabric/realData';
 
@@ -62,34 +62,25 @@ describe('Old Mill Creek in 1967', () => {
 });
 
 describe('Noss works in 1967', () => {
-  it('takes out the commercial building of 2023 on Noss Creek, and nothing else there', () => {
-    const at = LATER_AT.find((m) => m.why.includes('Noss Creek'))!;
-    expect(at).toBeDefined();
-    const gone = today.buildings.filter((b) => laterAt(b.r) && Math.hypot(centre(b.r)[0] - at.e, centre(b.r)[1] - at.n) < 4);
-    expect(gone.length).toBe(1);
-    const town = realTownData().features.buildings;
-    expect(town.some((b) => Math.hypot(centre(b.r)[0] - at.e, centre(b.r)[1] - at.n) < 4)).toBe(false);
+  it('takes out what the sheet of about 1960 does not have, and keeps the two outlines it has', () => {
     const inBox = (b: { r: readonly (readonly [number, number])[] }) => {
       const [e, n] = centre(b.r);
       return e > -300 && e < 20 && n > 1850 && n < 2180;
     };
-    expect(today.buildings.filter(inBox).length - town.filter(inBox).length).toBe(1);
-  });
-
-  it('dresses what is kept as a works: no glazing of today, no flat marina roofs', () => {
+    const town = realTownData().features.buildings.filter(inBox);
+    // The works' north-west corner and the south-east end of the offices (docs/1967/noss.md); the commercial building on
+    // Noss Creek's mud went before (O-21), and seven more with it (noss2, D517).
+    expect(town.map((b) => b.k).sort()).toEqual([3189, 3601]);
+    expect(today.buildings.filter(inBox).length - town.length).toBe(8);
+    for (const b of town) expect(landmarkFor(b.r), `${b.k}`).toBeUndefined();
     expect(NOSS.look.win).not.toBe(WIN.glazed);
     expect(NOSS.look.shape).toBe('g');
-    const near = LANDMARKS.filter((l) => l.id.startsWith('noss-'));
-    expect(near.length).toBeGreaterThanOrEqual(4);
-    for (const l of near) expect(l.win, l.id).not.toBe(WIN.glazed);
-    expect(LANDMARKS.some((l) => l.id.startsWith('noss-commercial'))).toBe(false);
-    const town = realTownData().features.buildings;
-    for (const l of near) expect(town.filter((b) => landmarkFor(b.r)?.id === l.id).length, l.id).toBe(1);
+    for (const l of LANDMARKS.filter((x) => x.id.startsWith('noss-'))) expect(l.win, l.id).not.toBe(WIN.glazed);
   });
 
   it('stands every shed on the ground it is given, clear of what is kept, of the cranes, the sheerlegs and the slip', () => {
     const t = realTownData();
-    expect(NOSS_SHEDS.length).toBe(12);
+    expect(NOSS_SHEDS.length).toBe(22);
     for (const s of NOSS_SHEDS) {
       let lo = Infinity;
       let hi = -Infinity;
@@ -122,10 +113,18 @@ describe('Noss works in 1967', () => {
     expect(area.keepNumbers).toBe(true);
     expect(area.ring).toBe(NOSS_GROUND);
     const t = realTownData();
-    // Its edge keeps off the foreshore (the highest water any file plays at is under 2.5 m).
-    for (const [e, n] of NOSS_GROUND) expect(t.groundAt(e, n), `(${e}, ${n})`).toBeGreaterThan(2.0);
+    // Its edge keeps off the foreshore (the highest water any file plays at is under 2.5 m): on the ground as drawn, which
+    // stops at the quay's face where the 4 m grid slopes through it. (noss2) Along the quay itself the edge runs a few metres
+    // past the wall, so that the paint's soft edge is not on the quay: no further than 5.5 m.
+    const offTheQuay = ([e, n]: readonly [number, number]) => Math.min(...NOSS_QUAY.line.slice(1).map((b, i) => {
+      const a = NOSS_QUAY.line[i]!;
+      const [de, dn] = [b[0] - a[0], b[1] - a[1]];
+      const f = Math.max(0, Math.min(1, ((e - a[0]) * de + (n - a[1]) * dn) / (de * de + dn * dn)));
+      return Math.hypot(e - a[0] - de * f, n - a[1] - dn * f);
+    }));
+    for (const p of NOSS_GROUND) if (offTheQuay(p) > 5.5) expect(t.noss.drawnAt(p[0], p[1]), `(${p[0]}, ${p[1]})`).toBeGreaterThan(2.0);
     // The big building's bays, its wing and the south shed are on it.
-    for (const id of ['works-bay-1', 'works-bay-2', 'works-bay-3', 'works-bay-4', 'works-big-shed', 'works-north', 'south-shed', 'south-shed-west']) {
+    for (const id of ['works-front', 'works-bay-1', 'works-bay-2', 'works-end', 'works-big-shed', 'works-north', 'south-shed', 'south-shed-west']) {
       const s = NOSS_SHEDS.find((x) => x.id === id)!;
       expect(inside(NOSS_GROUND, s.at[0], s.at[1]), id).toBe(true);
     }
