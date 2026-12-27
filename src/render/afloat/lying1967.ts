@@ -200,7 +200,7 @@ function modelOf(kind: LyingKind, length: number, beam: number, seed: number, na
     case 'paddler-sheds':
       return paddler1967(length, beam, true, 'TOTNES CASTLE');
     case 'coaster':
-      return coaster1967(length, beam);
+      return coaster1967(length, beam, id !== 'coaster-noss');
     case 'tanker':
       return tanker1967(length, beam);
     case 'river-boat': {

@@ -38,6 +38,9 @@ same eyes.
 | **In** | the rest of the offices' L, a brick store on the bank, the store at Lower Noss |
 | **Out** (D517) | the brick hall (3190), the shed at its foot (3173), 3172, 3605, 3606, 3619, 3622: today's outlines where the sheet has open ground, a siding or mud. 3606 and 3622 are redrawn as the buildings the sheet has there |
 
+**The roofs were upside down.** Every shed's two roof slabs sloped inwards, a valley where the ridge should be, before
+this work too. One sign; `noss2.test.ts` now holds each ridge.
+
 Evidence, line by line: `docs/1967/noss.md`. No firm's name, no person's and nothing of the war is drawn or written.
 
 ## Round them, in the brief's order
@@ -47,13 +50,15 @@ Evidence, line by line: `docs/1967/noss.md`. No firm's name, no person's and not
    (`src/render/layout67/nossShore.ts`).
 2. **Slips and berths: done.** One berth (D518), nine narrow slips at Lower Noss, the jetty.
 3. **Noss Creek: done** (D521). Its south 80 m, made ground of today, is mud again and the tide comes up it.
-4. **The railway's side: done.** The siding's whole line and its curve into the works. No rail of the branch moved.
+4. **The railway's side: done.** The siding's whole line and its curve into the works. No rail of the branch moved
+   (its level compared every 2 m, to the millimetre). The hillside's grass lay over the near rail there; the ground is now
+   drawn down to the track along the yard.
 5. **The way in: done** (D522). A bridge over the railway, the track down, an open gate. No guard is posted: there was no
    reason from the story.
-6. **Woods and fields: left as they were in the main.** They match the sheet. 91 of 51,769 trees and bushes go and 26
+6. **Woods and fields: left as they were in the main.** They match the sheet. 91 of 51,769 trees and bushes go and 24
    come, all within 350 m of the works: under the new sheds, the track and the creek, and along hedges that followed the
-   marina's lanes. The picture of the ground was not repainted.
-7. **A vessel alongside: done** (D524). A coaster at the jetty, no name.
+   marina's lanes. 80 more stand on ground up to 1.2 m higher or lower. The picture of the ground was not repainted.
+7. **A vessel alongside: done** (D524). A 49 m coaster at the jetty, with no name on her.
 8. **Men at work: done** (D523). Ten.
 
 ## Decisions, each built as recommended and still open
@@ -83,7 +88,7 @@ Evidence, line by line: `docs/1967/noss.md`. No firm's name, no person's and not
 
 ## What the bake will change
 
-168 squares of 20 m, all in e -300 to 0, n 1740 to 2220, on the 2 m grid 'creek'. The nearest thing of any file is over 400 m
+167 squares of 20 m, all in e -300 to 0, n 1740 to 2220, on the 2 m grid 'creek', by our reckoning from the plans. The nearest thing of any file is over 400 m
 off (no file has a point north of n 1500 and east of e -500). Top of the ground and sheds, new less old:
 
 - the river strip before the quay, (-280 to -180, 1980 to 2080): down 3 to 6 m;
@@ -91,8 +96,57 @@ off (no file has a point north of n 1500 and east of e -500). Top of the ground 
   2000 to 2140): down 13 to up 13 m as sheds change place;
 - the creek, (-120 to -20, 2080 to 2170): down 2 to 4 m;
 - the bank, (-120 to -20, 1960 to 2060): down 8 to up 7 m; the south shed, (-140 to -60, 1880 to 1960): down 9 to up 9 m;
-- the bridge's ramps, (-60 to -20, 1920 to 1960): up 1 to 5 m; Lower Noss's store, (-220, 1740): up 6 m.
+- the bridge's ramps, (-60 to -20, 1920 to 1960): up 1 to 5 m; Lower Noss's store, (-220, 1740): up 6 m;
+- every shed's roof, its ridge up and its eaves down by 2 to 5 m; the ground along the branch, up to 0.5 m down.
 
 The lists change too: `plant` (141 parts), `bridges` (three more), `vessels` (the coaster), and the trees named above.
 Until the bake the gull meets the old sheds there. `nossPlant.test.ts` flies with the plan's plant until then.
-PLACEHOLDER
+
+## How it was checked
+
+FIGURES
+
+Run one file at a time, all exit 0: TESTS
+
+`housesSame` has new figures (492 vertices of walls and 426 of stacks fewer, all Noss). `blocks` lost its test of D372,
+which D517 replaces. `creek67`, `nossPlant`, `sandquay67`, `era1967` and `peopleTown` were changed to the yard as it is
+now; six tests that count the street's people take the ten men off. The whole of `npm test` was not run here: CI has it.
+
+## Changed outside the yard's own files
+
+No `// handoff:` was needed; each edit below is marked `(noss2)`.
+
+- `src/app/geoLoader.ts`: the shore laid into the 8 m ground at load, and the two walls among the quays.
+- `src/render/dart.ts`: Noss's patch of ground, drawn and stood on; the bridge's boxes; the tide's mask.
+- `src/render/population.ts`: the ten men, last; `WALK_GHOSTS`.
+- `src/render/landmarks.ts`, `landmarks67/sheds.ts`: three old outlines out.
+- `tests/fabric/realData.ts`, `tests/gull/realtown.ts`, `riverData.ts`, `sceneryPlans.ts`: the same ground for the tests.
+
+## Refused
+
+- `www.britainfromabove.org.uk`: the proxy refused it ("CONNECT tunnel failed, response 403"). Stopped there; nothing
+  else was tried for the photograph.
+- `en.wikipedia.org`, the firm's page: 429 twice. Not chased.
+- One early map command was killed for want of memory after its files were written.
+- A slip of mine: a test script given two names with no file ran the whole of Vitest twice for some minutes. Stopped by
+  process id, and the script mended.
+
+## Left, in order of worth
+
+1. One dated photograph from the river, 1960 to 1970: it would settle the hall, the slip and the cranes.
+2. The ground's picture is still today's on the bank; a repaint can move trees.
+3. The coaster touches mud at the lowest springs. She does not list.
+4. The way in is drawn as a made road; it was probably earth. The roads' paint is another agent's.
+5. The creek beyond the railway has no culvert or bridge drawn under the line.
+
+## A paragraph for CLAUDE.md
+
+- **Noss has its own patch of ground, on the shore of about 1960.** The towns' 4 m grid stops at n 1700, so
+  `src/render/layout67/nossShore.ts` lays the shore into the 8 m grid at load (`layNossShore`, in `src/app/geoLoader.ts` and
+  the tests' towns) and again into a 4 m patch (`nossPatch`: drawn as `terrain-noss`, read by `groundAt`, its points drawn up
+  to `NOSS_QUAY` and `NOSS_NORTH_WALL`). Within 6 m of the branch (`NOSS_TRACK`) `at` gives the survey's own ground, because
+  the rails' level is read from it, and only the drawn ground is cut. The sheds are `NOSS_SHEDS`
+  (`src/render/sandquay67/plan.ts`), all solid; seven of today's outlines are out by `LATER_AT` and keep their numbers. The
+  bridge's span is a box with air under it (`nossSpanBoxes`, the bake's `bridges`). A footway taken out of the map
+  re-deals the walkers unless it stays in the draw (`WALK_GHOSTS`, `src/render/population.ts`). The ten hands are
+  `YARD_HANDS`, the last standing people. A change here is a bake. `tests/gull/noss2.test.ts`; `docs/1967/noss.md`.
