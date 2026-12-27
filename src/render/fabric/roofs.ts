@@ -151,7 +151,7 @@ export const ROOF_GLSL = /* glsl */ `
             float edgeD = min(min(fp.x, vGround.x - fp.x), min(fp.y, vGround.y - fp.y));
             float edgeW = max(fw2.x, fw2.y);
             float grain = mix(0.5, bNoise(fp * 9.0 + rSeed), keep(fp.x * 9.0) * keep(fp.y * 9.0));
-            float broad = bNoise(fp * 0.55 + rSeed * 1.3);
+            float broad = ptC.r; // (patina) the tile's
             vec3 col;
             if (flatK < 1.5 || flatK > 3.5) {
               // Felt in strips 0.9 m wide, each lapped over the next one down and joined at its own place along; every strip has
@@ -181,6 +181,9 @@ export const ROOF_GLSL = /* glsl */ `
               col = vec3(0.2, 0.208, 0.218) * (0.82 + 0.3 * one + 0.2 * (broad - 0.5)) * (1.0 + 0.3 * roll) * (1.0 - 0.38 * rollS) * (1.0 - 0.45 * drip);
               // White bloom run down from the rolls.
               col = mix(col, vec3(0.31, 0.315, 0.31), 0.35 * smoothstep(0.6, 0.85, bNoise(vec2(fp.x * 2.7, fp.y * 0.35) + rSeed)));
+              // Gull Britannia: (patina) and the dull brown skin of sixty years, thin where feet go.
+              col = mix(col, vec3(0.092, 0.088, 0.08), 0.5 * smoothstep(0.35, 0.9, 0.6 * ptA.r + 0.4 * ptC.g));
+              facRough = 0.74;
             } else {
               // Asphalt laid in bays, gone grey, cracked across here and there and mended with tar.
               vec2 by = fp / vec2(3.1, 2.6) + 0.5 * vec2(fr1, fr2);
@@ -214,6 +217,12 @@ export const ROOF_GLSL = /* glsl */ `
             // The upstand round the edge: a tarred fillet, and a lip of lead or felt that catches the light.
             col = mix(col, vec3(0.045, 0.045, 0.044), 0.6 * aaLine(edgeD, 0.16, 0.26, edgeW));
             col = mix(col, flatK > 1.5 && flatK < 2.5 ? vec3(0.25, 0.258, 0.265) : fr2 < 0.5 ? vec3(0.22, 0.222, 0.22) : vec3(0.13, 0.13, 0.126), 0.85 * aaLine(edgeD, -1.0, 0.16, edgeW));
+            // Gull Britannia: (patina) grit, moss in the corners, and what gulls leave.
+            col *= 0.86 + 0.28 * mix(0.5, ptA.a, keep(ptP.x * 24.0));
+            col = mix(col, vec3(0.085, 0.1, 0.04), 0.55 * smoothstep(0.55, 0.95, 0.55 * ptA.r + 0.45 * smoothstep(1.4, 0.0, edgeD)));
+            col = mix(col, vec3(0.42, 0.42, 0.4), 0.6 * step(0.93, ptA.b) * step(0.72, ptC.g));
+            col *= 1.0 - 0.35 * uWet;
+            facRough = mix(facRough, 0.4, uWet * smoothstep(0.35, 0.7, pond));
             diffuseColor.rgb = col;
           } else if (pitched < 0.5) {
             // Flat: felt in strips of 0.9 m, or lead with a roll every 0.7 m, and where the water stands.
@@ -297,11 +306,16 @@ export const ROOF_GLSL = /* glsl */ `
             // What a course is by itself: a run of slates from one quarry, which reads as courses from further than one slate does.
             float band = bNoise(vec2(rf.x * 0.22 + rSeed, rowF * 0.8)) - 0.5;
             float kB = 1.0 - smoothstep(0.35, 0.8, fwR * 0.8);
-            float tone = (tile ? 0.34 : old ? 0.26 : 0.18) * (one - 0.5) * kS + 0.2 * band * kB;
+            float two = fract(one * 5.31);
+            float tone = (tile ? 0.42 : old ? 0.5 : 0.34) * (one - 0.5) * kS + 0.3 * band * kB;
             vec3 slateCol = roofBase;
             // Slate leans blue, green-grey or purple from one house to the next, a little.
-            if (!tile) slateCol *= rSeed < 28.0 ? vec3(0.95, 0.99, 1.06) : rSeed < 46.0 ? vec3(1.0, 1.03, 0.98) : rSeed < 58.0 ? vec3(1.05, 0.98, 1.03) : vec3(1.0);
-            slateCol *= 1.0 + 0.1 * (fract(rSeed * 0.713) - 0.5);
+            // Gull Britannia: (patina) further apart than they were (a town of roofs was one grey), and each slate its own: most grey, some
+            // purple, some green, as they came off the ship.
+            if (!tile) slateCol *= rSeed < 28.0 ? vec3(0.9, 0.97, 1.06) : rSeed < 46.0 ? vec3(0.97, 1.03, 0.95) : rSeed < 58.0 ? vec3(1.05, 0.965, 1.02) : rSeed < 74.0 ? vec3(1.08, 1.0, 0.9) : vec3(1.0);
+            slateCol *= 1.0 + 0.42 * (fract(rSeed * 0.713) - 0.5);
+            if (!tile) slateCol *= mix(vec3(1.0), two < 0.2 ? vec3(1.1, 0.965, 1.05) : two < 0.36 ? vec3(0.96, 1.04, 0.95) : two < 0.48 ? vec3(0.9, 0.97, 1.06) : vec3(1.0), 0.8 * kS);
+            else slateCol *= mix(vec3(1.0), two < 0.22 ? vec3(0.72, 0.66, 0.66) : two < 0.4 ? vec3(1.12, 1.16, 1.1) : vec3(1.0), 0.8 * kS);
             if (!slurry) {
               // The odd slate replaced: bluer and cleaner than its neighbours; and a patch of them on some roofs.
               float swap = step(0.985, fract(one * 7.31)) * kS;
@@ -318,6 +332,8 @@ export const ROOF_GLSL = /* glsl */ `
               tone *= 0.45;
             }
             diffuseColor.rgb = slateCol * (1.0 + tone) * (1.0 - (slurry ? 0.22 : 0.42) * (tail - 0.12)) * (1.0 - (slurry ? 0.1 : 0.28) * (joint - 0.04)) * 0.985;
+            // Gull Britannia: (patina) one in some hundreds has slipped: the batten's dark over it, its tail hanging on the next.
+            if (!slurry && !tile && one > 0.9962) diffuseColor.rgb *= 1.0 - 0.72 * kS * step(0.45, fract(rowF));
             // The relief: each slate lifted at its tail, a little askew of the next.
             // It goes sooner than the colour does: a course a few pixels deep has one bright pixel a slate in a low sun (rows of
             // orange dots on a dark roof at File 4's evening).
@@ -326,23 +342,36 @@ export const ROOF_GLSL = /* glsl */ `
             rfK = kH * (slurry ? 0.6 : 0.9);
           }
           // ---- weather. Moss and lichen by aspect: thick on a north slope and along the eaves, thin in the sun.
-          float drift = 0.3 * bNoise(vec2(rf.x * 0.45, rf.y * 0.7) + 3.0 + rSeed) + 0.36 * bNoise(vec2(rf.x * 1.9, rf.y * 3.1) + 9.0) + 0.34 * mix(0.5, bNoise(vec2(rf.x * 5.3, rf.y * 8.7) + 1.0), keep(rf.y * 8.7) * keep(rf.x * 5.3));
-          float mossy = drift + (0.17 + 0.1 * sheet) * north + 0.12 * (1.0 - smoothstep(0.2, 2.2, toEaves)) - (kind < 0.5 ? 0.09 : 0.0) + 0.1 * (fract(rSeed * 0.417) - 0.5);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.08, 0.086, 0.045), 0.5 * smoothstep(0.55, 0.95, mossy) * pitched);
-          // Yellow-grey lichen in rosettes on the sunny side.
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.19, 0.13), 0.22 * smoothstep(0.6, 0.85, drift - 0.1 * north) * (1.0 - smoothstep(0.55, 0.95, mossy)) * pitched);
+          // Gull Britannia: (patina) drawn from the tile, and by the roof's age: none to speak of on a new slope, the most on an old one.
+          float drift = 0.4 * ptC.r + 0.35 * ptA.r + 0.25 * ptA.g;
+          float oldR = (kind > 0.5 && kind < 1.5 || kind > 4.5 && kind < 5.5 ? 1.0 : kind > 1.5 && kind < 3.5 ? 0.7 : 0.4) * (0.55 + 0.9 * fract(rSeed * 0.417)) * pitched;
+          float w1 = max(wrx, wry);
+          float kFine = 1.0 - smoothstep(0.03, 0.12, w1);
+          // Broad stains, and the runs down the fall: soot and water, dark and pale by turns.
+          diffuseColor.rgb *= 1.0 + pitched * (0.34 * (ptC.g - 0.5) + 0.2 * (ptA.r - 0.5));
+          diffuseColor.rgb *= 1.0 - 0.34 * pitched * smoothstep(0.5, 0.95, ptB.r * 0.7 + ptC.r * 0.3) * smoothstep(0.1, 1.6, fromRidge);
+          // Moss: cushions in the joints of a north slope and along the eaves, thick in the lee.
+          float mossy = drift + (0.2 + 0.1 * sheet) * north + 0.16 * (1.0 - smoothstep(0.1, 1.6, toEaves)) - 0.24 * (1.0 - min(oldR, 1.0));
+          float mossK = smoothstep(0.66, 0.92, mossy) * pitched;
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.05, 0.058, 0.026), vec3(0.105, 0.112, 0.042), ptA.g), 0.72 * mossK);
+          // Lichen: grey-white crusts on any side, gold on the sunny one, in rosettes near to and as a bloom from the air.
+          float crust = mix(0.17, patSpots(0.66 * ptA.b + 0.34 * ptA.g, 0.79, 0.0), kFine) * smoothstep(0.3, 0.8, ptC.b * 0.5 + ptC.r * 0.5);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.255, 0.26, 0.232), 0.62 * min(oldR, 1.0) * crust * (1.0 - mossK));
+          float goldR = mix(0.2, patSpots(ptA.b * 0.5 + ptA.g * 0.36 + ptA.a * 0.14, 0.75, 0.0), kFine) * smoothstep(0.45, 0.85, 1.0 - ptC.g) * (1.0 - 0.8 * max(north, 0.0));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.25, 0.18, 0.06), 0.5 * min(oldR, 1.0) * goldR * (1.0 - mossK));
           diffuseColor.rgb *= 1.0 - 0.16 * (1.0 - smoothstep(0.15, 1.1, fromRidge)) * pitched;
 #ifndef FAB_LOW
-          // Streaks down the fall, and rust from an iron nail or hook in the odd one.
-          float sk = bNoise(vec2(rf.x * 2.1 + rSeed, rf.y * 0.18) + 5.0);
-          float skk = keep(rf.x * 2.1) * smoothstep(0.3, 1.5, fromRidge) * pitched;
-          diffuseColor.rgb *= 1.0 - 0.13 * smoothstep(0.55, 0.85, sk) * skk;
+          // Rust from an iron nail or hook in the odd one.
           vec2 rc = vec2(rf.x / 2.7 + rSeed, rf.y / 3.0);
           float rh = bHash(floor(rc) + 11.0);
           float rs = step(rh, 0.06) * aaLine(fract(rc.x), 0.4, 0.43 + 0.02 * bNoise(rf.xy * 3.0), max(wrx / 2.7, 1e-4)) * smoothstep(0.0, 0.7, fract(rc.y)) * step(fract(rc.y), 0.8);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17, 0.075, 0.035), 0.5 * rs * pitched);
 #endif
-          if (flatK < 0.5) diffuseColor.rgb *= 0.93 + 0.12 * bNoise(vBWorld.xz * 0.15);
+          // Gull Britannia: (patina) wet, slate is near to black and takes the sky and the lamps; moss drinks it.
+          if (flatK < 0.5) {
+            diffuseColor.rgb *= 1.0 - 0.42 * uWet;
+            facRough = mix(0.92, sheet > 0.5 ? 0.6 : 0.46, uWet * (1.0 - 0.8 * mossK) * (0.7 + 0.3 * ptA.g));
+          }
           // ---- the edges (a pitched roof whose builder gave them)
           if (edged && pitched > 0.5) {
             float dE = min(vWall.x, vWall.y);
@@ -377,8 +406,8 @@ export const ROOF_GLSL = /* glsl */ `
               float apron = aaLine(dE, -1.0, 0.78, wrx) * aaLine(fromRidge, 0.0, 0.78, wry);
               diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.15, 0.16, 0.172) * (0.85 + 0.25 * bNoise(rf.xy * 3.0)), 0.8 * apron);
               diffuseColor.rgb *= 1.0 - 0.3 * aaLine(fromRidge, 0.78, 0.84, wry) * aaLine(dE, -1.0, 0.78, wrx);
-              float wash = smoothstep(0.95, 0.55, dE + 0.25 * bNoise(vec2(rf.x * 2.0, rf.y * 0.5))) * smoothstep(0.7, 0.9, fromRidge) * smoothstep(4.2, 1.0, fromRidge);
-              diffuseColor.rgb *= 1.0 - 0.22 * wash;
+              float wash = smoothstep(1.15, 0.5, dE + 0.5 * ptB.r) * smoothstep(0.7, 0.9, fromRidge) * smoothstep(4.2, 1.0, fromRidge);
+              diffuseColor.rgb *= 1.0 - 0.42 * wash;
             }
             // The gutter at the eaves as it is seen from above: its dark trough and the lip beyond.
             diffuseColor.rgb *= 1.0 - 0.72 * aaLine(toEaves, 0.03, 0.12, wry);

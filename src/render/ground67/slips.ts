@@ -98,7 +98,7 @@ export function slipMaterial(): THREE.MeshStandardMaterial {
             c *= 1.0 + 1.3 * ds.w * gNear;
             gHigh = ds.z * (1.0 - j);
           }
-          c *= 1.0 - uWet * (0.3 + 0.16 * (1.0 - gHigh));
+          c *= 1.0 - gDrench * (0.3 + 0.16 * (1.0 - gHigh));
           diffuseColor.rgb = c;
         }`,
       )

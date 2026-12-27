@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { canvasTex } from './rdyc';
+import { KIT_FACE, kitMaterial } from './landmarks';
 
 /**
  * Bayard's Cove Fort, Dartmouth, as it stood in 1967 (owner, 12 December 2026: "more accurate"; it had been drawn as a
@@ -227,6 +228,8 @@ const UP: V3 = [0, 1, 0];
 /** The rubble's tile: 3 m along by 1.5 m up. */
 const TILE = { u: 3, v: 1.5 };
 const WHITE: RGB = [1, 1, 1];
+/** Grey local limestone and slate (linear). */
+const LIMESTONE: RGB = [0.25, 0.242, 0.222];
 /** The yard side of the wall, out of the weather; the weed the tide leaves; moss on the wall's head; a hood mould. */
 const SHADE: RGB = [0.84, 0.84, 0.83];
 const WEED: RGB = [0.42, 0.45, 0.36];
@@ -530,7 +533,6 @@ export function buildBayardsCoveFort(): THREE.Group {
 
   // Grey local limestone and slate in rough, uneven courses with dark joints (agent landmarks2's rubble); the cliff is
   // the rock itself: facets with its beds and joints drawn across them (as plain facets it read as cast concrete).
-  const tex = fortRubbleTex();
   const mesh = (acc: Acc, material: THREE.Material, name: string) => {
     const m = new THREE.Mesh(acc.geometry(), material);
     m.name = name;
@@ -538,7 +540,11 @@ export function buildBayardsCoveFort(): THREE.Group {
     g.add(m);
     return m;
   };
-  mesh(stone, new THREE.MeshStandardMaterial({ map: tex ?? null, color: tex ? 0xd8d6d0 : 0x8a8a84, roughness: 0.95, vertexColors: true }), 'bayards-wall');
+  // (patina) The wall in the landmarks' own material: the churches' and the castle's rubble, stone by stone, and its age, and
+  // one picture fewer to keep (its canvas repeated every 3 m).
+  stone.col.forEach((v, i) => (stone.col[i] = v * LIMESTONE[i % 3]!));
+  mesh(stone, kitMaterial(), 'bayards-wall').geometry.setAttribute('aFace', new THREE.Float32BufferAttribute(new Float32Array(stone.pos.length / 3).fill(KIT_FACE.rubble), 1));
+
   mesh(rock, new THREE.MeshStandardMaterial({ map: fortRockTex() ?? null, color: 0xffffff, roughness: 1, vertexColors: true }), 'bayards-cliff');
   mesh(plain, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, vertexColors: true }), 'bayards-yard');
   mesh(dark, new THREE.MeshStandardMaterial({ color: 0x1c1a17, roughness: 1 }), 'bayards-holes').castShadow = false;
@@ -556,30 +562,6 @@ function shelfWest(n: number): { e: number; h: number } {
   if (n > -23.2) return { e: -303.6 + ((-20 - n) / 3.2) * 1.2, h: 8.3 - ((-20 - n) / 3.2) * 0.6 };
   const f = Math.min(1, (-23.2 - n) / 2.6);
   return { e: -302.4 + f * 2.2, h: 7.7 - f * 0.2 };
-}
-
-/** Rubble walling of grey limestone and slate, about 256 px to 3 m: courses of flat stones of uneven length and depth. */
-function fortRubbleTex(): THREE.Texture | undefined {
-  let seed = 7;
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-  return canvasTex('bayards-rubble', 256, 128, (g) => {
-    g.fillStyle = '#5b5852';
-    g.fillRect(0, 0, 256, 128);
-    for (let y = 0; y < 128; ) {
-      const h = 7 + rnd() * 9;
-      for (let x = -rnd() * 20; x < 256; ) {
-        const w = 12 + rnd() * 30;
-        const v = 126 + rnd() * 46;
-        const warm = rnd() < 0.35 ? 10 : 0;
-        const blue = rnd() < 0.2 ? 8 : 0;
-        g.fillStyle = `rgb(${Math.round(v + warm)}, ${Math.round(v + warm * 0.4)}, ${Math.round(v - warm * 0.6 + blue)})`;
-        const inset = 0.8 + rnd() * 0.8;
-        g.fillRect(x + inset, y + inset, w - 2 * inset, h - 2 * inset * (0.6 + rnd() * 0.6));
-        x += w;
-      }
-      y += h;
-    }
-  });
 }
 
 /** Whether (e, n) is inside the fort's outer face (the map's footpath there is drawn as the yard's own trodden floor). */

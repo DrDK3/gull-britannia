@@ -156,7 +156,7 @@ if (uGroundBox.z > 0.0) {
         ${wetFringe('dip', 'tNoise', 'gp')}
         float brim = ${WET_BRIM};
         puddle = smoothstep(brim, brim + 0.06, dip) * (1.0 - slope) * midN;
-        silt = (1.0 - uWet) * smoothstep(0.76, 0.8, dip) * (1.0 - smoothstep(0.8, 0.83, dip)) * (1.0 - slope) * midN * mid;
+        silt = (1.0 - gDrench) * smoothstep(0.76, 0.8, dip) * (1.0 - smoothstep(0.8, 0.83, dip)) * (1.0 - slope) * midN * mid;
       }
       if (gc.r > 0.0 && midN > 0.0) {
         // ---- Tar and chippings. Mid tier: tones at a metre and more. ----
@@ -342,7 +342,7 @@ if (uGroundBox.z > 0.0) {
       gSlope *= near * (1.0 - puddle);
       // Gull Britannia: (groundeye) how damp, for the roughness (src/render/dart.ts), which stays matt: GROUND_DAMP.
       gWet = puddle * (gc.r + gc.a * cind * 0.4) * mid;
-      gPool = uWet * puddle * (gc.r + gc.a);
+      gPool = gDrench * puddle * (gc.r + gc.a);
       // Gull Britannia: (groundeye) weed at a wall's foot, in the joint nobody treads: broken along the wall, none in a
       // working doorway's width here and there. On every surface but a slip.
       // Gull Britannia: (paving) where the wall stands to the south the sun never comes: the moss there is wider and all but unbroken.
@@ -361,7 +361,7 @@ if (uGroundBox.z > 0.0) {
       pave *= 1.0 - 0.55 * e2 * mid * (1.0 - 0.8 * step(abs(gs.a), 0.4));
       pave = mix(pave, vec3(0.17, 0.225, 0.085) * (0.7 + 0.6 * tNoise(gp * 9.0)), footW * 0.75);
       // Gull Britannia: (paving) wet, everything porous is darker (water in it sends less back), most in its hollows.
-      pave *= 1.0 - uWet * (0.36 + 0.16 * (1.0 - gHigh));
+      pave *= 1.0 - gDrench * (0.36 + 0.16 * (1.0 - gHigh));
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * pave, cover);
       gPaved = cover;
     }

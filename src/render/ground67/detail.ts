@@ -281,6 +281,9 @@ const S2 = Math.sin(SECOND.turn);
 export const DETAIL_GLSL = /* glsl */ `
 uniform sampler2DArray uDetail;
 uniform float uWet;
+// The town's one wetness (../patina.ts: rain 1, the night's dew 0.6, a low lid 0.5) as the ground takes it: a dew is nothing in a street, then its
+// hollows fill, and they are full before a roof streams.
+#define gDrench smoothstep(0.15, 0.72, uWet)
 vec4 gDetail(float layer, float tile, vec2 p, vec2 px, vec2 py) {
   const mat2 turn = mat2(${f(C2)}, ${f(S2)}, ${f(-S2)}, ${f(C2)});
   float k = 1.0 / tile;
@@ -329,16 +332,16 @@ vec3 gTiltBy(vec3 n, vec2 dH) {
  * GLSL (a statement): after rain, what the standing water's edge follows below a metre, added to `dip`, how low the ground lies here
  * (0 … 1). Without it a puddle has the noise's own long straight sides. `noise` is the shader's noise of place.
  */
-export const wetFringe = (dip: string, noise: string, p: string): string => `if (uWet > 0.0) ${dip} += uWet * (0.13 * (${noise}(${p} * 2.7 + 11.0) - 0.5) + 0.06 * (${noise}(${p} * 7.9 + 4.0) - 0.5));`;
+export const wetFringe = (dip: string, noise: string, p: string): string => `if (gDrench > 0.0) ${dip} += gDrench * (0.13 * (${noise}(${p} * 2.7 + 11.0) - 0.5) + 0.06 * (${noise}(${p} * 7.9 + 4.0) - 0.5));`;
 /** GLSL: how low a place must lie to be dry of water: lower after rain. */
-export const WET_BRIM = '(0.8 - 0.165 * uWet)';
+export const WET_BRIM = '(0.8 - 0.165 * gDrench)';
 /** GLSL: a film of water levels the small of the pattern: without this a wet pavement glittered under a lamp. */
-export const WET_LEVELS = '(1.0 - 0.5 * uWet * gPaved)';
+export const WET_LEVELS = '(1.0 - 0.5 * gDrench * gPaved)';
 /** How a wet ground shines (step 2): a film's roughness in the hollows of its pattern and on its crowns, and standing water's. */
 export const WET = { low: 0.42, high: 0.66, pool: 0.07 } as const;
 /** GLSL, after the roughness is known: the film and the pools (finish.ts MATT then gives them the sky). */
-export const WET_GROUND = /* glsl */ `if (uWet > 0.0) {
-          roughnessFactor = mix(roughnessFactor, mix(${f(WET.low)}, ${f(WET.high)}, gHigh), uWet * gPaved);
+export const WET_GROUND = /* glsl */ `if (gDrench > 0.0) {
+          roughnessFactor = mix(roughnessFactor, mix(${f(WET.low)}, ${f(WET.high)}, gHigh), gDrench * gPaved);
           roughnessFactor = mix(roughnessFactor, ${f(WET.pool)}, gPool);
         }`;
 export const CONTACT_AO = /* glsl */ `#include <aomap_fragment>

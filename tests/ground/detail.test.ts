@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PARKED_GRID, PARKED_IN, PARKED_OUT, parkedField, stoodDistance } from '../../src/render/ground67/parked';
+import { GROUND_UNIFORMS } from '../../src/render/ground67/uniforms';
+import { PATINA } from '../../src/render/patina';
 import { buildDetail, DETAIL, DETAIL_LAYERS, skySeen, SLOPE_MOST } from '../../src/render/ground67/detail';
 
 /** Gull Britannia (paving): the grounds' detail is level on the whole, tiles without a seam and is the same every time. */
@@ -79,4 +81,8 @@ describe('the shaders’ words', () => {
       expect(bad, file).toEqual([]);
     }
   });
+});
+
+it('the ground is wet by the town’s one number, the roofs’ and the walls’', () => {
+  expect(GROUND_UNIFORMS.uWet).toBe(PATINA.uWet);
 });

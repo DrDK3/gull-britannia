@@ -76,7 +76,6 @@ import { CrewView } from '../view/crewView'; // (crew)
 import { EVENING_UTC_H } from '../game/crew'; // (crew)
 import { Trains } from '../game/trains'; // handoff: (trains)
 import { trainsInput } from '../view/trainPlan'; // handoff: (trains)
-import { groundWet } from '../view/groundWet'; // handoff: (paving)
 import { TrainsView } from '../view/trainsView'; // handoff: (trains)
 import { semaphoreArms } from '../../render/landmarks67/kingswearYard'; // handoff: (trains)
 import { MissionView } from '../view/missionView';
@@ -979,7 +978,7 @@ export class GullGame {
     const sky = (this.conditions?.env.sky ?? presetSky('fair')).at(this.time);
     // handoff: m5. A mission with weather of its own (File 5's mist) sets how far the scene sees.
     const vis = this.mission?.visibility();
-    return { sky: vis !== undefined ? { ...sky, visibilityM: vis } : sky, sunElevationDeg: sun.elevationDeg, sunAzimuthDeg: sun.azimuthDeg, evening: this.evening, wet: groundWet(this.mission?.id, sky) }; // handoff: (paving) wet
+    return { sky: vis !== undefined ? { ...sky, visibilityM: vis } : sky, sunElevationDeg: sun.elevationDeg, sunAzimuthDeg: sun.azimuthDeg, evening: this.evening };
   }
 
   // ------------------------------------------------------------------ screens

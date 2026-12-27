@@ -14,11 +14,11 @@ worn arrises, kerbs have granite's speckle. It replaced the hashes and noises th
 Float's floor, which is its own material (`src/gull/view/mud.ts`), takes the silt, worm casts and hollows that hold the wet.
 Which ground is where was not touched: it is the mask's and the roads'.
 
-**2. Wet and dry** (`WET_GROUND`, `src/gull/view/groundWet.ts`). One number a file, `uWet`: wet ground is darker (most in
-its hollows) and smoother, and by the matt rule it then holds the sky and the lamps. Water stands where the damp
-patches already were, in kerb channels and in a lane's two tracks, level and with a ragged edge. **No file's sky has rain in
-it**, so File 6 plays after a shower (0.85), File 5's mist leaves a dew (0.3), a gale's lid wets by 0.6, and a sky that is one
-day given rain wets the street by itself (D462).
+**2. Wet and dry** (`WET_GROUND`, `src/render/ground67/detail.ts`). The ground reads the town's one wetness, `PATINA.uWet`
+(`src/render/patina.ts`), by reference, as the roofs and walls do: rain 1, File 5's mist to 0.7, a night's dew 0.6, a low lid 0.5. It takes it by a
+curve of its own (`gDrench`): a trace of dew is nothing in a street, from 0.15 the hollows fill, and by 0.72 they are full. Wet ground is darker (most in
+its hollows) and smoother, and by the matt rule it then holds the sky and the lamps. Water stands where the damp patches already were, in kerb channels
+and in a lane's two tracks, level and with a ragged edge. So File 6 plays on wet streets though no file's sky has rain in it (D462).
 
 **3. Contact.** The ground sees less sky by a wall: a third of it at the foot, all of it four metres out (`skySeen`), from
 the wall distance the courses' field already held. It takes the sky's light and the sky's mirror only, never the sun's or a
@@ -87,8 +87,9 @@ LOADTIME
 
 ## 6. Decisions for the owner (built as recommended, all open)
 
-- **D462** File 6 plays after a shower: the streets are wet and the lamps lie in them, though no file's sky has rain. One number (`WET_FILES`, `src/gull/view/groundWet.ts`); 0 is a dry night.
-- **D463** File 5's mist leaves a dew (0.3), and a gale's day is a wet one (0.6).
+- **D462** Every night's streets stand wet, with water in their hollows, so that File 6's lamps lie in the street: more than a dew does, and no file's sky has rain. One curve
+  (`gDrench`, `src/render/ground67/detail.ts`); starting it at 0.6 leaves nights dry and rain wet.
+- **D463** File 5's mist wets the streets as far as rain does, by the same curve.
 - **D464** The dark at a wall's foot is as strong as real shade (two thirds of the sky gone at the foot), not stylised stronger: `CONTACT`.
 - **D465** The detail is the same on all three presets. Smooth could drop the second reading and gain two readings a pixel; the repeat would then show at 2 m.
 - **D466** Daisies and mower's stripes on the lawns: June, and a garrison that has not yet forbidden them.
@@ -99,8 +100,8 @@ VERIFY
 
 ## 8. Handoffs, and what was refused
 
-`// handoff: (paving)`: `src/render/population.ts` (tells the ground what is parked), `src/gull/view/gullScene.ts` and `src/gull/app/game.ts` (the file's
-wet reaches the ground's shaders). Vendored files changed carry `// Gull Britannia: (paving)`: `src/render/dart.ts`, `roads.ts`,
+`// handoff: (paving)`: `src/render/population.ts` (tells the ground what is parked). `src/gull/view/mud.ts` is
+the Boat Float's floor and is marked `(paving)`. Vendored files changed carry `// Gull Britannia: (paving)`: `src/render/dart.ts`, `roads.ts`,
 `green/ground.ts`, `ground67/*`. No command was refused. Nothing solid was touched and no vertex moved: a trial bake should change no cell and no list.
 
 ## 9. For CLAUDE.md
@@ -108,6 +109,6 @@ wet reaches the ground's shaders). Vendored files changed carry `// Gull Britann
 - **What a gull stands on is one array texture and four numbers.** `src/render/ground67/detail.ts` makes six grounds at the start in the ground's worker (slope, height and tone),
   read by the terrain, the roads, the slips and the Boat Float's mud through `readDetail`, within 25 m of the eye, the same on every preset; beyond, the old paint. A shader
   that reads it fills `gSlope` (the normal's tilt), `gHigh`, `gPool` (standing water) and `gContact` (how much of the sky a wall's foot or a parked car leaves), and every surface it draws must set them or leave them at their defaults.
-  `gContact` takes the sky's light and never the sun's. Keep the second reading's scale near the first (1.73): at 3.4 chippings became cobbles. How wet a file's streets lie is
-  `WET_FILES` (`src/gull/view/groundWet.ts`): drawing only. The terrain's shader holds 13 of its 16 texture units on Balanced and Ultra. A road's mesh may run on past its
+  `gContact` takes the sky's light and never the sun's. Keep the second reading's scale near the first (1.73): at 3.4 chippings became cobbles. How wet the streets lie is
+  `PATINA.uWet`, the roofs' and walls' own number, taken by a curve (`gDrench`): drawing only. The terrain's shader holds 13 of its 16 texture units on Balanced and Ultra. A road's mesh may run on past its
   half-width `w`: clamp whatever grows with `abs(v) - w`. `cast` is a reserved word in GLSL too (`tests/ground/detail.test.ts` reads for them). Eyes: `tools/paving/frames.json`, through `tools/cinema/frames.cjs`.

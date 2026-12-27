@@ -19,7 +19,7 @@ import { PostPipeline } from '../../render/post';
 import { SUN_THROUGH, VIEWPORT } from '../../render/materialFx';
 import { loadGraphics, pixelRatioFor, saveGraphics, softwareRenderer, type GraphicsSettings } from '../../render/graphics';
 import { Rain } from '../../render/weather';
-import { groundWet, setGroundWet } from './groundWet'; // handoff: (paving)
+import { setPatina, wetOf } from '../../render/patina';
 import type { DartScene, DartUpdate } from '../../render/dart';
 import { daylight } from '../../sim/env/sun';
 import { FOG, FOG_DENSITY, FOG_DENSITY_DART, sunVector, type SceneWeather } from '../../render/scene';
@@ -62,7 +62,7 @@ const smooth = (a: number, b: number, x: number) => {
  * The weather as the game gives it, and how much of a summer evening's light an operation wants (0 none, 1 all:
  * MissionConditions.evening): a warmer, lower-looking sun, a golden haze, and windows lit before dark.
  */
-export type GullWeather = SceneWeather & { evening?: number; wet?: number };
+export type GullWeather = SceneWeather & { evening?: number; /** (patina) how wet the town stands (0 … 1), where a picture sets it; else by the sky (wetOf). */ wet?: number };
 /**
  * The lowest the chase camera lets the gull's feet stand in the picture (y in −1…1, up positive): above the prompt and the
  * radio at the foot of the screen (the prompt's top is at about −0.45 with a two-line radio under it, at 960×540).
@@ -473,7 +473,7 @@ export class GullScene {
     const shown = (c: Rgb) => new THREE.Color(...toDisplay(c, L.exposure));
     this.water.setSky({ sunDir: this.sunDir, fogColor: fog.color, fogDensity: fog.density, cloud: L.lid, day: waterDay, glint: 0.75 * Math.min(1, L.sun / 2.5), sunColor: SUN_COLOUR, zenith: shown(skyAt(L, 0.6, 0.5)), horizon: shown(skyAt(L, 0.04, 0.5)) });
     this.rain.setRate(rainMmH);
-    setGroundWet(w.wet ?? groundWet(undefined, w.sky)); // handoff: (paving) the streets' wet (groundWet.ts)
+    setPatina(L, cloud, this.sunDir, w.wet ?? wetOf(w.sky, elev)); // handoff: (patina) what the panes mirror, and how wet the town stands
     this.skyLum = lumOf(skyIrradiance(L));
     this.envScale = L.env * (this.envLum > 0 ? this.skyLum / this.envLum : 1);
     this.scene.environmentIntensity = this.envScale;

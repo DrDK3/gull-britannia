@@ -35,4 +35,8 @@ const MARKS =
   'const p=[[-339,418],[-341,421],[-336,415],[-343,416]];const w=g.mission.world;for(const [e,n] of p){const h=w.groundAt(e,n);g.missionView.onEvent({type:"splat",size:0.45,at:{e,n,h},normal:{e:0,n:0,h:1}});}const [e,n]=p[0];g.view.toScene(e+1.5,n-1,w.groundAt(e+1.5,n-1)+0.05,g.dropRing.position);g.dropRing.visible=true;for(const f of g.missionView.fresh.slice(0,p.length)){f.t=1;g.missionView.layFresh(f);}';
 list.push({ name: 'p_marks_noon', file: 'free', camG: [-338, 430, 5, -340, 416, 0], js: MARKS });
 list.push({ name: 'p_marks_night', ...NIGHT, camG: [-338, 430, 5, -340, 416, 0], js: MARKS });
+// The town after rain, by day.
+list.push({ name: 'p_wet_emb_w', file: 'free', camG: [-283, 330, 1.7, -283, 345, 0], wet: 1 });
+list.push({ name: 'p_wet_setts_g', file: 'free', camG: [-311, 56, 0.35, -311, 51, 0], wet: 1 });
+list.push({ name: 'p_wet_foot_w_low', file: 'free', camG: [-315, 50, 1.7, -319, 64, 0], wet: 1, ...LOW });
 console.log(`[\n${list.map((x) => `  ${JSON.stringify(x)}`).join(',\n')}\n]`);

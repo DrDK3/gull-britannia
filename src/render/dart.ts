@@ -3063,7 +3063,7 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask): void {
         roughnessFactor = mix(roughnessFactor, ${MUD_SHEEN_LOW.toFixed(2)}, fsWet * (1.0 - gPaved) * 0.8);
         #endif
         // Gull Britannia: (groundeye) a puddle on the tar is damp, not a mirror: at 0.22 it was the blue of a dry day's sky.
-        roughnessFactor = mix(roughnessFactor, ${GROUND_DAMP.toFixed(2)}, gWet * gPaved * (1.0 - uWet));
+        roughnessFactor = mix(roughnessFactor, ${GROUND_DAMP.toFixed(2)}, gWet * gPaved * (1.0 - gDrench));
         ${WET_GROUND}`,
       );
     shader.fragmentShader = shader.fragmentShader.replace('#include <aomap_fragment>', CONTACT_AO); // Gull Britannia: (paving)

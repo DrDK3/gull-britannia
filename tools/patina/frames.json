@@ -1,0 +1,22 @@
+[
+  { "name": "p01_fairfax", "file": "free", "camG": [-351, 252, 1.7, -342, 318, 3.2] },
+  { "name": "p02_butterwalk", "file": "free", "camG": [-360, 418, 1.7, -392, 411.5, 3.2] },
+  { "name": "p03_cove_row", "file": "free", "camG": [-303, 34, 2.2, -320, 62, 4.5] },
+  { "name": "p04_embankment_noon", "file": "free", "cam": [[-255, 225, 9], [-318, 262, 9]] },
+  { "name": "p05_embankment_low", "file": "free", "cam": [[-255, 225, 9], [-318, 262, 9]], "sun": [9, 95], "evening": 0.7 },
+  { "name": "p06_kingswear_terraces", "file": "free", "cam": [[-24, 112, 12], [110, 20, 30]] },
+  { "name": "p07_roofs_nest", "file": "m1", "cam": [[-299, 299, 18.4], [-372, 330, 9]] },
+  { "name": "p08_roofs_60m", "file": "free", "cam": [[-300, 260, 60], [-430, 380, 5]] },
+  { "name": "p09_roofs_wet", "file": "free", "cam": [[-330, 330, 32], [-450, 420, 8]], "wet": 1 },
+  { "name": "p10a_windows", "file": "free", "cam": [[-283, 212, 8], [-313, 236, 8]] },
+  { "name": "p10b_windows", "file": "free", "cam": [[-284, 217, 8], [-314, 241, 8]] },
+  { "name": "p10c_windows", "file": "free", "cam": [[-285, 222, 8], [-315, 246, 8]] },
+  { "name": "p11_castle", "file": "free", "cam": [[549, -606, 11], [527, -634, 10]] },
+  { "name": "p12_saviours", "file": "free", "camG": [-401, 324, 1.7, -396, 342, 6] },
+  { "name": "p13_street_dusk", "file": "free", "camG": [-382, 268, 1.8, -376, 228, 3.2], "sun": [-3, 310], "evening": 1, "dark": 0.6 },
+  { "name": "p14_roofs_night", "file": "m6", "cam": [[-330, 330, 32], [-450, 420, 8]], "sun": [-9, 325], "dark": 0.9, "wet": 1 },
+  { "name": "p15_fort", "file": "free", "cam": [[-279, -2, 7], [-293, -14, 5.5]] },
+  { "name": "p16_wall_close", "file": "free", "cam": [[-441, 418, 8], [-452, 427, 8]] },
+  { "name": "p17_roof_close", "file": "free", "cam": [[-436, 440, 24], [-452, 455, 14]] },
+  { "name": "p18_foss_shops", "file": "free", "camG": [-441, 418, 1.8, -449, 500, 2.5] }
+]

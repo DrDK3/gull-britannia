@@ -3255,13 +3255,13 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
                 rPolish = (0.15 * track + 0.3 * pool) * rMid;
                 // Gull Britannia: (paving) the tracks are worn smooth and the chippings pressed in, and a pool is level.
                 gSlope *= 1.0 - 0.45 * track;
-                if (uWet > 0.0) {
+                if (gDrench > 0.0) {
                   // After rain: the terrain's own hollows, the channel, and a lane's two tracks hold water.
                   float dip = rNoise(gAt * 0.23 + 31.0) * 0.7 + rNoise(gAt * 0.9 + 7.0) * 0.3;
                   ${wetFringe('dip', 'rNoise', 'gAt')}
                   float brim = ${WET_BRIM};
                   float runs = smoothstep(w - 0.7, w - 0.05, abs(v)) * smoothstep(0.42, 0.6, rNoise(vec2(s * 0.35, 3.0 + step(0.0, v))));
-                  gPool = uWet * rMid * max(max(pool, smoothstep(brim, brim + 0.06, dip + 0.07 * track)), 0.9 * runs);
+                  gPool = gDrench * rMid * max(max(pool, smoothstep(brim, brim + 0.06, dip + 0.07 * track)), 0.9 * runs);
                   gSlope *= 1.0 - min(1.0, 1.25 * gPool);
                 }
                 diffuseColor.rgb = mix(tar0, diffuseColor.rgb, rMid);
@@ -3484,7 +3484,7 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
             }
             // Gull Britannia: (paving) under the kerb's face the channel sees less of the sky; wet, all of it is darker.
             if (kind < 0.5 && hasFlag(floor(vKind.z + 0.5), 8.0)) gContact *= 1.0 - 0.4 * exp(min(abs(v) - w, 0.0) * 8.0); // (the mesh runs on past the kerb in places: no more than whole there)
-            diffuseColor.rgb *= 1.0 - uWet * gPaved * (0.36 + 0.16 * (1.0 - gHigh));
+            diffuseColor.rgb *= 1.0 - gDrench * gPaved * (0.36 + 0.16 * (1.0 - gHigh));
           }`,
         )
         .replace(

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PATINA } from '../patina';
 
 /** Six layers of one texel: level ground of a middling tone. */
 function levelDetail(): THREE.DataArrayTexture {
@@ -26,8 +27,8 @@ export const GROUND_UNIFORMS = {
   uCourse: { value: null as THREE.Texture | null },
   /** Gull Britannia (paving): the grounds' detail (./detail.ts), a level texel a layer until it is made. */
   uDetail: { value: levelDetail() },
-  /** Gull Britannia (paving): how wet the open ground is, 0 dry … 1 in the rain (`setGroundWet`, ./index.ts). */
-  uWet: { value: 0 },
+  /** Gull Britannia (paving): how wet the town stands, 0 dry … 1 in the rain: the one number the roofs and walls read (../patina.ts), by reference. */
+  uWet: PATINA.uWet,
   /** Gull Britannia (paving): how far the nearest parked vehicle is (./parked.ts); nothing is parked until it is set. */
   uParked: { value: noneParked() as THREE.Texture | null },
 };
