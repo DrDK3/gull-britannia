@@ -23,6 +23,7 @@
  * world's sight lines, from the mission's state. Nothing a player must know is only in a print: the caption is the
  * print's text alternative, and each line is said elsewhere too.
  */
+import { LIGHTER9 } from './m9';
 import { MARKET_PLAN, marketAt } from './market';
 import { PASSAGES_YAW, passageAt } from './passages';
 import type { Mission } from './mission';
@@ -89,6 +90,11 @@ interface Sitter {
   line?: [CastId, string];
   /** The height to fill (m) where the sitter is smaller than a person (a gull, a dog): the camera comes closer. */
   frame?: number;
+  /**
+   * handoff: (File 9) Stand them in their place for the print: at the Ready gate somebody a mile off is not drawn (the
+   * people are drawn near the camera only), and Private Kulik's was of his deck.
+   */
+  stand?: boolean;
 }
 
 interface Place {
@@ -111,6 +117,12 @@ export const SIGHTED_M = 40;
 export const GAP_S = 15;
 /** How often the watcher looks (s). */
 const LOOK_S = 0.25;
+
+/** One of the mission's other people as they stand now, for the one frame of a print. */
+function standing(m: Mission, who: Who): Staged[] | undefined {
+  const n = 'npc' in who ? m.npcs.find((x) => x.id === who.npc) : undefined;
+  return n && [{ who: { person: n.id }, pos: { ...n.pos }, yaw: n.yaw, anim: n.anim }];
+}
 
 /** A portrait: the subject's height in the print (m, top to bottom), and the photographer's distance (m). */
 const PORTRAIT = { frame: 4.2, dist: 13, up: 3.5 };
@@ -152,6 +164,11 @@ export const CAST_PRINTS: Record<string, Sitter[]> = {
     { key: 'drozdov', who: { npc: 'drozdov' }, caption: 'Subject: DROZDOV, Michman. Boatswain. The paint is his.', line: ['drozdov', 'Grey, Seaman. The same grey. There is only one grey.'] },
     { key: 'gristle', who: { ally: 'Gristle' }, caption: 'Subject: GRISTLE. Not asked.', line: ['gristle', 'Nobody asked. I’m on the tub anyway. Say nothing.'], frame: 1.8 },
   ],
+  m9: [
+    { key: 'kulik', who: { npc: 'kulik' }, caption: 'Subject: KULIK, Pte. Watchman, records lighter. With tea.', line: ['kulik', 'Fourteen thousand fines and one mug. I guard the mug.'], stand: true },
+    { key: 'scope', who: { prop: 'scope', up: 1.2 }, caption: 'Subject: a post. Not on the chart.', frame: 2.6 },
+    { key: 'skipper', who: { npc: 'skipper' }, caption: 'Subject: TOZER, fisherman. Forty pots down.' },
+  ],
   // (archive) The archivist is under a vault, where no camera has room: his file has the men waiting for the van.
   m8: [
     { key: 'kulik', who: { npc: 'kulik' }, caption: 'Subject: KULIK, Pte. Waiting for the van.', line: ['kulik', 'Twenty-eight minutes past. Or eighteen. Twenty-eight.'] },
@@ -171,6 +188,7 @@ export const END_PRINTS: Record<string, Place> = {
   m5: { who: { prop: 'ferry', up: 1.5 }, caption: 'The Floating Bridge. One fisherman returned.', lost: 'The Floating Bridge. One fisherman returned, regardless.', frame: 20, dist: 40, up: 10 },
   m6: { who: { prop: 's197', up: 2 }, caption: 'The harbour mouth. S-197 at the boom.', lost: 'The harbour mouth. S-197 outward bound.', frame: 30, dist: 60, up: 14 },
   m7: { who: { prop: 'steam', up: 3 }, caption: 'Cruiser Protokol, the Range. 10.58 hrs. Tea: nil.', lost: 'Cruiser Protokol, the Range. 11.00 hrs. Practice as ordered.', frame: 30, dist: 62, up: 16 },
+  m9: { who: { at: (m) => v3(LIGHTER9.e, LIGHTER9.n, m.world.waterLevel + LIGHTER9.stack + 1) }, caption: 'Off Warfleet, 21.45 hrs. Paper.', lost: 'Off Warfleet, 21.45 hrs. One lighter, fines, intact.', frame: 26, dist: 55, up: 13 },
   // (archive) The Old Battery's seaward face, its three embrasures, from the water off it.
   m8: { who: { at: () => v3(...passageAt(6.4, 0), 17.6) }, caption: 'The Old Battery, 15.28 hrs. Out-tray: nil.', lost: 'The Old Battery, 15.28 hrs. One file to Plymouth.', frame: 14, dist: 32, up: 4, from: Math.round(((PASSAGES_YAW + Math.PI / 2) * 180) / Math.PI) },
 };
@@ -329,6 +347,7 @@ export class Photographer {
         caption: s.caption,
         line: s.line ? { speaker: tagOf(s.line[0]), text: s.line[1] } : undefined,
         shot: this.portrait(s, at, front ?? bearing(at, start)),
+        stage: s.stand ? standing(m, s.who) : undefined,
       };
     });
     const mo = m.moment();
@@ -352,7 +371,7 @@ export class Photographer {
     const s = this.sitters[i];
     const at = s && whereIs(this.m, s.who);
     if (!s || !at) return p;
-    return { ...p, shot: this.portrait(s, at, facingOf(this.m, s.who) ?? bearing(at, this.m.gull.pos)) };
+    return { ...p, shot: this.portrait(s, at, facingOf(this.m, s.who) ?? bearing(at, this.m.gull.pos)), stage: s.stand ? standing(this.m, s.who) : p.stage };
   }
 
   attach(): this {

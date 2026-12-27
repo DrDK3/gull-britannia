@@ -251,8 +251,10 @@ export function layoutCampaignCard(c: CampaignResult, measure: Measure): CardOp[
   y = sh.text('title', 'Operative SCRUMPY', x, y + 4, 700, { family: 'type', size: 44, bold: true });
   y = sh.text('sub', 'Herring gull, adult. Distinguishing marks: none. This is the point.', x, y, w, { family: 'type', size: 20 }, COLOURS.faint);
   y += 10;
-  const row: CardFont = { family: 'type', size: 22 };
-  const bold: CardFont = { family: 'type', size: 22, bold: true };
+  // (File 9) Eight files in the room of seven.
+  const many = c.files.length > 7;
+  const row: CardFont = { family: 'type', size: many ? 21 : 22 };
+  const bold: CardFont = { ...row, bold: true };
   const gx = x + 560;
   const cx = x + 680;
   for (const f of c.files) {
@@ -264,7 +266,7 @@ export function layoutCampaignCard(c: CampaignResult, measure: Measure): CardOp[
     } else {
       sh.text(`file.${f.number}.none`, 'Not yet on file.', gx, y, w - (gx - x), row, COLOURS.faint);
     }
-    y += Math.round(row.size * 1.45);
+    y += Math.round(row.size * (many ? 1.33 : 1.45));
   }
   y += 6;
   if (c.cited.length) sh.para('cited', `Cited: ${c.cited.join('; ')}.`, x, y, w, { family: 'type', size: 20 }, 1, COLOURS.ink);

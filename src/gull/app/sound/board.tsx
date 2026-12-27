@@ -35,6 +35,8 @@ const TRACK_LABEL: Record<string, string> = {
   m6: 'File 6, the gale',
   m7: 'File 7, the Range',
   m8: 'File 8, the archive',
+  m9: 'File 9, a periscope at dusk',
+  m9out: 'File 9, outward bound',
   folk: 'The bandstand: balalaikas',
   free: 'Free flight',
   results: 'The review',

@@ -557,6 +557,16 @@ body,
     white-space: nowrap;
   }
 
+  /* handoff: (File 9) With eight files listed there is no room for the next one's line either (its briefing says it). */
+  .gb-menu-files:has(> button:nth-of-type(8)) > button > .gb-fine {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   /* (Not in the second sitting's own button, where it put the grade on a third line.) */
   .gb-menu-files:has(> .gb-again ~ .gb-again ~ .gb-again ~ .gb-again) > button > .gb-best {
     margin-left: 0.7em;
@@ -3190,6 +3200,16 @@ body.gb-hud-paper .gb-ruled {
      play next for its focus ring, which lay over the row above. */
   .gb-menu-files:has(> .gb-again) .gb-best {
     margin-left: 0.7em;
+  }
+
+  /* handoff: (File 9) But a second sitting's grade stays on its second line: on a third, four rows were a line too high. */
+  .gb-menu-files:has(> .gb-again) > .gb-again .gb-best {
+    margin-left: 0;
+  }
+
+  .gb-menu-files > .gb-again > button {
+    padding-left: 5px;
+    padding-right: 3px;
   }
 
   .gb-menu-files:has(> .gb-again) > button[data-next]:nth-of-type(n) {

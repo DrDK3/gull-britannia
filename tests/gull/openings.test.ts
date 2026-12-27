@@ -12,7 +12,7 @@ import { NO_CONTROLS } from '../../src/gull/game/gull';
 import { line } from '../../src/gull/game/story';
 import { layFile, Stranger } from './stranger';
 
-const FILES = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'free'];
+const FILES = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'free'];
 
 describe('the first three minutes of each file, on the radio', () => {
   for (const id of FILES)

@@ -22,7 +22,7 @@ const { check, finish } = tally();
   // (finder, Y-3) The title: at 1280×720 as at 960×540, every file and every button in view without scrolling (the licence lines
   // may scroll), on a fresh profile, with a file found, and with the campaign complete and a file found.
   await waitScreen(page, 'title', 60000);
-  const ALL = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7'];
+  const ALL = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm9'];
   for (const [w, hgt] of [
     [1280, 720],
     [960, 540],

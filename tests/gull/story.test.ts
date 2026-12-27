@@ -217,7 +217,8 @@ describe('the story', () => {
         expect(words(o), `${f}: ${o}`).toBeLessThanOrEqual(12);
       }
       expect(words(b.dossier), f).toBeGreaterThan(words(b.brief) * 2);
-      expect(b.file).toBe(`SECTION G / FILE ${s.number}`);
+      // (File 9: the Section has been dissolved for nine days, and the briefing says so.)
+      expect(b.file).toBe(f === 'm9' ? 'FILE 9 (THERE IS NO SECTION)' : `SECTION G / FILE ${s.number}`);
       expect(b.dateline, f).toMatch(/1967/);
       expect(words(s.debrief.standard), f).toBeGreaterThan(40);
       expect(words(s.debrief.compromised), f).toBeGreaterThan(30);
@@ -247,8 +248,9 @@ describe('the story', () => {
   it('gives each named guard six lines a tier, and anyone else three', () => {
     for (const f of FILE_IDS) {
       const pools = STORY[f].barks;
-      expect(pools.filter((p) => p.role === 'guard').length, f).toBeGreaterThanOrEqual(3);
-      expect(pools.length, f).toBeGreaterThanOrEqual(5);
+      // (File 9 has lights for its watchers and one watchman, who guards a mug: nobody in it is a guard.)
+      expect(pools.filter((p) => p.role === 'guard').length, f).toBeGreaterThanOrEqual(f === 'm9' ? 0 : 3);
+      expect(pools.length, f).toBeGreaterThanOrEqual(f === 'm9' ? 3 : 5);
       for (const p of pools) {
         const least = p.role === 'guard' ? 6 : 3;
         for (const t of TIERS) {

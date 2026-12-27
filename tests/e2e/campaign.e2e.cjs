@@ -8,7 +8,8 @@
 //  c. A Compromised end (each file that can be lost is lost once first) unlocks nothing: every sheet offers "Try again" first, nothing is filed, and
 //     "Try again" starts the file over.
 //  d. File 6 offers no next file, and the title screen then says the campaign is complete, with every file open.
-//  f. The postscript (File 7) is listed once File 6 is done, is offered second on File 6's review, and ends as a file does.
+//  f. The postscript (File 7) is listed once File 6 is done, is offered second on File 6's review, and ends as a file does;
+//     its review offers the second postscript (File 9), whose briefing comes up.
 //  g. File 7's walk-in: the sheet on which the gull's signal is read comes up when his chips are handed over, the
 //     game is paused under it, and it is read by the keyboard alone: the wheel turned and set, each word chosen, and
 //     "Go" puts it away and the file goes on. No serious or critical violation on either page of it.
@@ -25,6 +26,8 @@ const { check, finish } = tally();
 const TITLES = ['A Chip Off the Old Block', 'The Inspection', 'Low Tide', 'Watch Your Steppe', 'The Dachshund Exchange', 'The Last Ferry'];
 /** File 7, the postscript: listed once File 6 is done, and offered second on File 6's review. */
 const POSTSCRIPT = 'Elevenses';
+/** File 9, the second postscript: listed once File 7 is done, and offered second on File 7's review. */
+const SECOND = 'A Gull On A Post';
 // File 2 cannot be lost in play, so it is not lost here.
 const LOSE_FIRST = new Set([1, 3, 4, 5, 6]);
 
@@ -151,7 +154,7 @@ async function throughTheEnd(page, n) {
   check('d. the title screen says the campaign is complete', !!(await page.$('[data-campaign-complete]')));
   check('d. every file is open, and the postscript is listed with them', files.length === 7 && files.every((f) => f.open), JSON.stringify(files));
 
-  // f. The postscript, from the title screen: it ends as any file does, is filed, and offers nothing after it.
+  // f. The postscript, from the title screen: it ends as any file does, is filed, and offers the second.
   await clickNow(page, `File 7: ${POSTSCRIPT}`);
   check('f. File 7: its briefing comes up', (await waitScreen(page, 'briefing', 30000)) && (await page.evaluate(() => window.__gull.game.state.operation)) === 'm7');
   await clickNow(page, 'Begin operation');
@@ -263,11 +266,13 @@ async function throughTheEnd(page, n) {
   check('f. File 7: the end of the file comes up', (await win(page, 7)) === 'results');
   const post = await throughTheEnd(page, 7);
   check('f. File 7: intercept, debrief, review, in that order', post.order === 'intercept > debrief > review', post.order);
-  check('f. File 7: the review files it and offers no next file', post.review.outcome === 'complete' && post.review.done.includes('m7') && !post.review.buttons.some((b) => /Proceed|Postscript/.test(b)) && post.review.buttons[0] === 'Back to the files', `done ${post.review.done}; ${post.review.buttons.join(' | ')}`);
+  check('f. File 7: the review files it and offers the second postscript, second', post.review.outcome === 'complete' && post.review.done.includes('m7') && !post.review.buttons.some((b) => /Proceed/.test(b)) && post.review.buttons[0] === 'Back to the files' && post.review.buttons[1] === `Postscript: ${SECOND}`, `done ${post.review.done}; ${post.review.buttons.join(' | ')}`);
   await page.evaluate(() => {
     window.__gull.game.frozen = false;
   });
-  await clickNow(page, 'Back to the files');
+  await clickNow(page, `Postscript: ${SECOND}`);
+  check('f. File 9: its briefing comes up', (await waitScreen(page, 'briefing', 30000)) && (await page.evaluate(() => window.__gull.game.state.operation)) === 'm9');
+  await page.evaluate(() => window.__gull.game.toTitle());
   await waitScreen(page, 'title');
 
   // e. Progress survives a reload.
@@ -275,7 +280,7 @@ async function throughTheEnd(page, n) {
   await page.waitForFunction(() => window.__gull?.game.state.screen === 'title', null, { timeout: 360000, polling: 200 });
   files = await fileButtons(page);
   const kept = await page.evaluate(() => ({ done: window.__gull.game.state.saved.done, pages: Object.keys(JSON.parse(localStorage.getItem('gull-britannia.personnel.v1') ?? '{}').files ?? {}) }));
-  check('e. after a reload: seven files done, all open, the campaign complete', kept.done.length === 7 && files.length === 7 && files.every((f) => f.open) && !!(await page.$('[data-campaign-complete]')), JSON.stringify(kept));
+  check('e. after a reload: seven files done, File 9 listed with them, all open, the campaign complete', kept.done.length === 7 && files.length === 8 && files.every((f) => f.open) && !!(await page.$('[data-campaign-complete]')), JSON.stringify(kept));
   await clickNow(page, 'Form 7G');
   await sheetIs(page, 'form');
   const pages = await page.evaluate(() => document.querySelectorAll('[data-file]').length);
@@ -298,7 +303,7 @@ async function throughTheEnd(page, n) {
   await box.check();
   await clickNow(page, 'Back');
   files = await fileButtons(page);
-  check('e. "Unlock all operations" opens every file and lists the postscript, with nothing on file', files.length === 7 && files.every((f) => f.open) && (await page.evaluate(() => window.__gull.game.state.saved.done.length)) === 0, JSON.stringify(files));
+  check('e. "Unlock all operations" opens every file and lists the postscripts, with nothing on file', files.length === 8 && files.every((f) => f.open) && (await page.evaluate(() => window.__gull.game.state.saved.done.length)) === 0, JSON.stringify(files));
   await clickNow(page, 'Settings');
   await page.locator('label:has-text("Unlock all operations") input').uncheck();
   await clickNow(page, 'Back');
@@ -342,14 +347,15 @@ async function throughTheEnd(page, n) {
   check('h. the title lists it under "Found in the field", open, the six files as they were and File 7 in its place, locked (Y-13)', files.length === 8 && files.filter((f) => f.open).map((f) => f.n).join() === '1,8' && files.map((f) => f.n).join() === '1,2,3,4,5,6,7,8' && row.heads.join() === 'Found in the field' && row.text === 'File 8: Casemate Closed' && row.open, JSON.stringify({ files, row }));
   // On a short wide screen it is at the head of the second column, and nothing of the title is under the fold: on a
   // fresh profile, with File 7 the next to play, and with all seven done (under seven files its row was cut off).
-  const ALL = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7'];
+  const ALL = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm9'];
   // (finder, Y-3) And at 1280×720, where the card was one column and scrolled.
   for (const [what, done, w, h] of [
     ['a fresh profile', [], 960, 540],
     ['six files done', ALL.slice(0, 6), 960, 540],
-    ['seven files done', ALL, 960, 540],
+    ['seven files done', ALL.slice(0, 7), 960, 540],
+    ['eight files done', ALL, 960, 540],
     ['a fresh profile', [], 1280, 720],
-    ['seven files done', ALL, 1280, 720],
+    ['eight files done', ALL, 1280, 720],
   ]) {
     await page.setViewportSize({ width: w, height: h });
     await page.evaluate((ids) => {
@@ -357,7 +363,7 @@ async function throughTheEnd(page, n) {
       // The title drawn for this progress (the controller's own publish: nothing is saved).
       g.publish({ saved: { ...g.state.saved, done: ids } });
     }, done);
-    await waitFor(page, () => document.querySelectorAll('.gb-menu-files > button').length === 7, null, 20000);
+    await waitFor(page, (n) => document.querySelectorAll('.gb-menu-files > button').length === n, done.includes('m7') ? 8 : 7, 20000);
     const seen = await page.evaluate(() => {
       const card = document.querySelector('.gb-card.gb-menu').getBoundingClientRect();
       const out = [];
