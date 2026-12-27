@@ -91,6 +91,9 @@ export const PLACES: readonly Place[] = [
   // The river and the sea.
   P('harbour-mouth', 'The harbour mouth', 'river', 130, [660, -700], [860, -680]),
   P('mew-stone', 'The Mew Stone', 'sea', 170, [2810, -1597]),
+  // (File 9) The open water south of the Range, where the file's periscope is found (BAY_BOX, src/gull/game/m9.ts): the
+  // plate said "The Range" a kilometre south of it. It is outside the play area in every other file.
+  P('start-bay', 'Start Bay', 'sea', 400, [1030, -1960], [1030, -2320]),
   P('dittisham', 'Dittisham', 'country', 320, [-1600, 3880]),
   P('greenway', 'Greenway', 'country', 240, [-1050, 3770]),
 ];

@@ -61,6 +61,13 @@ describe('the gazetteer of 1967', () => {
     expect(placeAt(-130, 230)).toBeUndefined();
   });
 
+  it('names Start Bay south of the Range, where File 9 looks for its periscope', () => {
+    // The Dorothy May, where the file begins, lies in the Range; the bay's own water has the bay's name.
+    expect(placeAt(872, -1440)).toBeUndefined();
+    expect(SHORE_NAME[shoreAt(872, -1440, true)]).toBe('The Range');
+    for (const [e, n] of [[1030, -1700], [700, -1900], [1380, -2000], [1030, -2280]] as const) expect(placeAt(e, n)?.name).toBe('Start Bay');
+  });
+
   it('falls back to the town, the river, the sea or the country', () => {
     expect(shoreAt(-560, 250, false)).toBe('dartmouth');
     expect(shoreAt(320, 20, false)).toBe('kingswear');
