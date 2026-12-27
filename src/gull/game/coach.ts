@@ -40,6 +40,8 @@ export interface CoachSense {
   onMarker: number;
   /** Time spent kiting (hanging in a headwind on the brake). */
   kited: number;
+  /** (firstweek) 1 once the view has come within INTO_WIND of the wind's eye, until it is OFF_WIND from it. */
+  intoWind: number;
   /** Whether the gull has been on its feet or afloat while the lesson was up (1 or 0), and its time in the air since. */
   downs: number;
   aloft: number;
@@ -132,7 +134,7 @@ export function tokenise(text: string): string {
     .replace(/\b(with|hold|press|tap|hit) ([A-Z])\b(?![’'-])/g, (whole, verb: string, key: string) => (BY_KEY[key] ? `${verb} {${BY_KEY[key]}}` : whole));
 }
 
-const ZERO: CoachSense = { shown: 0, turned: 0, flapped: 0, climbed: 0, braked: 0, scouted: 0, airborne: 0, onMarker: 0, kited: 0, downs: 0, aloft: 0 };
+const ZERO: CoachSense = { shown: 0, turned: 0, flapped: 0, climbed: 0, braked: 0, scouted: 0, airborne: 0, onMarker: 0, kited: 0, intoWind: 0, downs: 0, aloft: 0 };
 /** A lesson that has only just come up: for whoever reads a lesson's text outside play (a test, a list of what is taught). */
 export const NO_SENSE: Readonly<CoachSense> = ZERO;
 const RELAUNCH = 'Hold {flap} to take off.';
@@ -193,6 +195,13 @@ function guardInSight(m: Mission, id: string, range: number): boolean {
 /** The day's wind at which kiting is taught (m/s at 10 m: about 12 knots). Below it a gull can rarely hang. */
 export const KITE_TEACH_WIND = 6;
 
+/**
+ * (firstweek) How near the wind's eye counts as facing it, and how far off as having turned away (rad). Two figures: with
+ * one, a gull held near it had its prompt changed five times a second for ten seconds, over an order's own.
+ */
+const INTO_WIND = 0.4;
+const OFF_WIND = 0.9;
+
 /** Where the wind comes from, relative to the view (rad; 0 ahead). */
 function windFromView(m: Mission): number {
   const w = m.gull.wind;
@@ -213,10 +222,10 @@ export const KITE_LESSON: Lesson = {
     const spec = m.world.windSpec;
     return !!spec && spec.speed >= KITE_TEACH_WIND && g.mode === Mode.Air && Math.hypot(g.wind.e, g.wind.n) >= g.profile.kiteWind;
   },
-  text: (m) => {
+  text: (m, s) => {
     const g = m.gull;
     if (g.kiting) return 'Hanging. Tilt the view to rise or sink, and hold it there.';
-    if (Math.abs(windFromView(m)) > 0.5) return 'Wind enough to kite. Turn to face it, over a wall or a ridge if you can.';
+    if (!s.intoWind && Math.abs(windFromView(m)) > INTO_WIND) return 'Wind enough to kite. Turn to face it, over a wall or a ridge if you can.';
     return 'Into the wind. Hold {back} to ease off and hang in it.';
   },
   nudge: 'Face the wind, as the wind mark shows, and hold {back}.',
@@ -460,6 +469,9 @@ export class Coach {
       if (g.mode === Mode.Air && g.braking) s.braked += dt;
       if (g.scouting) s.scouted += dt;
       if (g.kiting) s.kited += dt;
+      const off = Math.abs(windFromView(m));
+      if (off < INTO_WIND) s.intoWind = 1;
+      else if (off > OFF_WIND) s.intoWind = 0;
       if (g.isAirborne()) s.airborne += dt;
       if (g.mode === Mode.Ground || g.mode === Mode.Water) {
         s.downs = 1;

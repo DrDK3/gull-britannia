@@ -1488,6 +1488,12 @@ export class GullGame {
     // (firstweek) And what it has left at the nest, by name: a grade's and a tenth order's thing was put there and nobody was told.
     const left = keepsakes(standing(recordsOf(this.st)), book.total).filter((k) => !held.has(k.id));
     if (left.length && out.length) out[out.length - 1]!.nest = left.map((k) => k.name).join('; ');
+    // It is there now, for a player who goes to look: the lid had it only from the next flight.
+    const lid = left.length && this.mission instanceof FreeFlight ? this.mission.props.find((p) => p.id === 'keepsakes') : undefined;
+    if (lid) {
+      lid.data = { ...lid.data, ids: [...held, ...left.map((k) => k.id)] };
+      this.missionView?.redraw(lid);
+    }
     return out;
   }
 

@@ -103,6 +103,18 @@ describe('the kiting lesson', () => {
     expect(p.coach.prompt()?.text).toMatch(/Into the wind|Hanging/);
   });
 
+  it('(firstweek) keeps to one set of words for a gull weaving about the edge of the wind', () => {
+    const p = free('breeze');
+    const g = p.g;
+    const eye = (): number => Math.atan2(-g.wind.e, -g.wind.n);
+    for (let i = 0; i < 12 * 60; i++) {
+      p.look(eye() + 0.5 + (Math.floor(i / 12) % 2 ? 0.06 : -0.06), 0, false);
+      p.step({ forward: g.pos.h - p.m.world.waterLevel < 15 });
+    }
+    expect(p.seen).toContain('kite');
+    expect(p.texts.filter((t) => /kite|ease off/.test(t)).length).toBeLessThanOrEqual(2);
+  });
+
   it('is taught on any operation once the wind allows it', () => {
     expect(new Coach(free().m).lessons.map((l) => l.id)).toContain('kite');
     expect(KITE_LESSON.optional).toBe(true);
