@@ -82,6 +82,10 @@ function orderstamp(sr: number, r: Rng): Buf {
   mixInto(out, knock(sr, 0.1, frame, 1, r), (at + 0.004) * sr, 0.35);
   mixInto(out, knock(sr, 0.1, frame, 0.7, r), (at + between(r, 0.13, 0.16)) * sr, 0.28);
   paper(out, sr, r, at + 0.16, at + 0.32, 0.035);
+  // The first crack rounded off: whole, it met the peak's limit and left the weight behind it 4 dB under Delivered's.
+  let top = 0;
+  for (const x of out) top = Math.max(top, Math.abs(x));
+  for (let i = 0; i < out.length; i++) out[i] = Math.tanh((out[i]! / (top || 1)) * 2.4);
   return out;
 }
 
