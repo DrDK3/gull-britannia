@@ -37,8 +37,10 @@ export const DEPTH = {
 export const DEPTH_PARS_GLSL = /* glsl */ `
         float facSun = 1.0;
         float facGloss = 0.0;
-        float facUp = 0.0;
-        vec2 facTilt = vec2(0.0);
+        // Gull Britannia: (patina) the surface's own roughness, what its panes mirror (light, added as it is), and the tile (facade.ts).
+        float facRough = 0.92;
+        vec3 facPane = vec3(0.0);
+        vec4 ptA = vec4(0.5);
         // Inside a box, its edges smoothed over w and h.
         float inBox(vec2 p, vec2 a, vec2 b, vec2 w) { return aaBox(p.x, a.x, b.x, w.x) * aaBox(p.y, a.y, b.y, w.y); }`;
 
@@ -64,6 +66,9 @@ export const SUN_GLSL = /* glsl */ `
 	reflectedLight.directDiffuse *= facSun;
 	reflectedLight.directSpecular *= facSun;`;
 
-/** GLSL: after `lights_fragment_end`: a window low in a street mirrors the houses over the way, not the sky behind them. */
+/**
+ * GLSL: after `lights_fragment_end`. Gull Britannia: (patina) a pane's image is worked out by the angle it is seen at (patina.ts
+ * paneLight: the sky, the houses over the way, the river), on every preset alike, so the sky's blurred picture is not added to it.
+ */
 export const MIRROR_GLSL = /* glsl */ `
-	reflectedLight.indirectSpecular *= mix(1.0, 0.45 + 0.55 * smoothstep(0.0, 0.5, facUp), facGloss);`;
+	reflectedLight.indirectSpecular *= 1.0 - facGloss;`;

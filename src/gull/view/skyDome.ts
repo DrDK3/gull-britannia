@@ -1,7 +1,7 @@
 import * as THREE from 'three';
+import { noiseTile } from '../../render/noiseTile';
 import { AIR_SHARE } from './air';
 import { GLOW_FALL, SKY_FALL, type Rgb, type SkyLight } from './skylight';
-import { SLOPE_UNIT } from '../../render/water';
 
 /**
  * The sky (agent cinema): one box round the camera, one program, one draw. It took the place of two: three.js's sky model,
@@ -106,134 +106,18 @@ void main() {
 }
 `;
 
-const NOISE_N = 256;
-/**
- * (agent tide) The river's ripples in the same tile, in the two bytes the clouds leave (blue and alpha): the slopes of a patch
- * of short-crested waves running mostly along u, along u and along v, each a share of `unit` times their root mean
- * square. Every wave goes a whole number of times into the tile, so it has no seam.
- */
-export function rippleSlopes(out: Uint8Array, size: number, unit: number): void {
-  let seed = 412;
-  const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) >>> 8) / 16777216;
-  const su = new Float32Array(size * size);
-  const sv = new Float32Array(size * size);
-  const WAVES = 46;
-  for (let w = 0; w < WAVES; w++) {
-    const k = 4.5 * Math.pow(26 / 4.5, (w + rnd()) / WAVES);
-    // Most run with the wind, a few well across it.
-    const s = 2 * rnd() - 1;
-    const a = 1.25 * s * Math.abs(s) + 0.35 * (rnd() - 0.5);
-    const kx = Math.round(k * Math.cos(a));
-    const ky = Math.round(k * Math.sin(a));
-    const kl = Math.hypot(kx, ky) || 1;
-    const amp = 0.7 + 0.6 * rnd();
-    const ph = 2 * Math.PI * rnd();
-    const step = (2 * Math.PI) / size;
-    const cx = Math.cos(kx * step);
-    const sx = Math.sin(kx * step);
-    for (let y = 0; y < size; y++) {
-      let c = Math.cos(ky * step * y + ph);
-      let q = Math.sin(ky * step * y + ph);
-      for (let x = 0; x < size; x++) {
-        const i = y * size + x;
-        // (Crests a little sharper than troughs: the slope leans on its own second harmonic.)
-        const sl = amp * (c + 0.22 * (2 * c * q));
-        su[i]! += (sl * kx) / kl;
-        sv[i]! += (sl * ky) / kl;
-        const c2 = c * cx - q * sx;
-        q = q * cx + c * sx;
-        c = c2;
-      }
-    }
-  }
-  let v = 0;
-  for (let i = 0; i < su.length; i++) v += su[i]! ** 2 + sv[i]! ** 2;
-  const f = 1 / (unit * Math.sqrt(v / su.length));
-  const byte = (x: number) => Math.round(255 * Math.min(1, Math.max(0, 0.5 + 0.5 * x * f)));
-  for (let i = 0; i < su.length; i++) {
-    out[i * 4 + 2] = byte(su[i]!);
-    out[i * 4 + 3] = byte(sv[i]!);
-  }
-}
-/** One small tile of cloud: red the heaps (evenly spread, 0 … 1: a threshold of 1 − c leaves c of the sky in cloud), green the fine rags. */
-export function cloudNoise(size = NOISE_N): Uint8Array {
-  let seed = 1967;
-  const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) >>> 8) / 16777216;
-  const lattice = (n: number) => Float32Array.from({ length: n * n }, rnd);
-  const octave = (out: Float32Array, n: number, amp: number, billow: boolean) => {
-    const L = lattice(n);
-    const step = size / n;
-    for (let y = 0; y < size; y++) {
-      const fy = y / step;
-      const j = Math.floor(fy);
-      const v = fy - j;
-      const sv = v * v * (3 - 2 * v);
-      const r0 = (j % n) * n;
-      const r1 = ((j + 1) % n) * n;
-      for (let x = 0; x < size; x++) {
-        const fx = x / step;
-        const i = Math.floor(fx);
-        const u = fx - i;
-        const su = u * u * (3 - 2 * u);
-        const i0 = i % n;
-        const i1 = (i + 1) % n;
-        const a = L[r0 + i0]! + (L[r0 + i1]! - L[r0 + i0]!) * su;
-        const b = L[r1 + i0]! + (L[r1 + i1]! - L[r1 + i0]!) * su;
-        const k = a + (b - a) * sv;
-        out[y * size + x]! += amp * (billow ? 1 - Math.abs(2 * k - 1) : k);
-      }
-    }
-  };
-  const heaps = new Float32Array(size * size);
-  octave(heaps, 4, 0.8, false);
-  octave(heaps, 9, 1, false);
-  octave(heaps, 19, 0.42, true);
-  octave(heaps, 41, 0.2, true);
-  octave(heaps, 85, 0.1, true);
-  const rags = new Float32Array(size * size);
-  octave(rags, 16, 1, true);
-  octave(rags, 37, 0.6, true);
-  octave(rags, 80, 0.35, true);
-  const out = new Uint8Array(size * size * 4);
-  const spread = (f: Float32Array, c: number) => {
-    // Even out the histogram: rank by a fine count, not a sort.
-    let lo = Infinity;
-    let hi = -Infinity;
-    for (const v of f) {
-      if (v < lo) lo = v;
-      if (v > hi) hi = v;
-    }
-    const B = 4096;
-    const k = (B - 1) / (hi - lo);
-    const count = new Uint32Array(B + 1);
-    for (const v of f) count[Math.floor((v - lo) * k) + 1]!++;
-    for (let i = 1; i <= B; i++) count[i]! += count[i - 1]!;
-    for (let i = 0; i < f.length; i++) out[i * 4 + c] = Math.round((255 * count[Math.floor((f[i]! - lo) * k)]!) / f.length);
-  };
-  spread(heaps, 0);
-  spread(rags, 1);
-  for (let i = 0; i < size * size; i++) out[i * 4 + 3] = 255;
-  return out;
-}
+// handoff: (patina) the tile is made in src/render/noiseTile.ts now, where the walls and the roofs read it too.
+export { cloudNoise } from '../../render/noiseTile';
 
 export class SkyDome {
   readonly mesh: THREE.Mesh<THREE.BoxGeometry, THREE.ShaderMaterial>;
-  /** (agent tide) Where the clouds have drifted to, and the noise they are made of: the water mirrors them (render/water.ts). */
+  /** (agent tide) Where the clouds have drifted to: the water mirrors them (render/water.ts). */
   readonly drift = new THREE.Vector2();
-  readonly tile: THREE.DataTexture;
   private readonly u;
 
   constructor() {
-    const bytes = cloudNoise();
-    rippleSlopes(bytes, NOISE_N, SLOPE_UNIT);
-    const noise = (this.tile = new THREE.DataTexture(bytes, NOISE_N, NOISE_N, THREE.RGBAFormat, THREE.UnsignedByteType));
-    noise.wrapS = noise.wrapT = THREE.RepeatWrapping;
-    noise.magFilter = THREE.LinearFilter;
-    noise.minFilter = THREE.LinearMipmapLinearFilter;
-    noise.generateMipmaps = true;
-    noise.needsUpdate = true;
     const c = () => ({ value: new THREE.Vector3() });
-    this.u = { uZen: c(), uAway: c(), uToward: c(), uGlow: c(), uGround: c(), uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: c(), uDisc: { value: 1 }, uLit: c(), uShade: c(), uCloud: c(), uDrift: { value: this.drift }, uNoise: { value: noise } };
+    this.u = { uZen: c(), uAway: c(), uToward: c(), uGlow: c(), uGround: c(), uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: c(), uDisc: { value: 1 }, uLit: c(), uShade: c(), uCloud: c(), uDrift: { value: this.drift }, uNoise: { value: noiseTile() } };
     const material = new THREE.ShaderMaterial({ name: 'sky', vertexShader: vertex, fragmentShader: fragment, uniforms: this.u, side: THREE.BackSide, depthWrite: false, fog: false });
     this.mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), material);
     this.mesh.scale.setScalar(20000);

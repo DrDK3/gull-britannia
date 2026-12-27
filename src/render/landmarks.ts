@@ -19,6 +19,7 @@ import { ROW, YORK_HOUSE } from './landmarks67/embankmentPlan'; // Gull Britanni
 import { closeBayFace, cottageHospitalFront } from './landmarks67/fronts';
 import { fourEmbankmentFront, oneTheQuayFront, raleighFront, threeEmbankmentFront, twoEmbankmentFront, yorkHouseFront } from './landmarks67/embankment'; // Gull Britannia: (fronts)
 import { DRESS, DRESS_GLSL, DRESS_PARS, DRESSED, KIT_NIGHT, isPane, paneColour, panelColour } from './landmarks67/surfaces'; // Gull Britannia: (fronts)
+import { PATINA_PARS_GLSL, patinaUniforms } from './patina'; // Gull Britannia: (patina)
 
 /**
  * Landmarks drawn as themselves rather than as plain blocks. Each is matched to its OSM footprint by a point
@@ -1111,6 +1112,7 @@ function kitFaces(mat: THREE.MeshStandardMaterial, close = false): void {
         }
         ${stonesGlsl('kHash')}
         ${rubbleGlsl('kHash', 'kNoise')}
+        ${PATINA_PARS_GLSL}
         ${DRESS_PARS}
         #ifdef KIT_CLOSE
         uniform vec4 uCloseEye;
@@ -1140,6 +1142,11 @@ function kitFaces(mat: THREE.MeshStandardMaterial, close = false): void {
           if (kRound > 0.0) kp.x = kRound * atan(dot(kn.xz, vec2(-0.352, 0.936)), -dot(kn.xz, vec2(0.936, 0.352)));
           vec2 kfw = max(fwidth(kp), vec2(1e-4));
           float kmpp = length(fwidth(vKitP.xz));
+          // Gull Britannia: (patina) read outside every branch: a level face by its place, a wall by its own metres.
+          vec2 kq = abs(kn.y) > 0.7 ? vKitP.xz : kp;
+          kA = texture2D(uTile, kq * 0.19);
+          kB = texture2D(uTile, kq * vec2(0.27, 0.019) + 0.17);
+          kC = texture2D(uTile, kq * 0.037 + 0.31);
           float kNear = 1.0 - smoothstep(16.0, 26.0, length(vViewPosition));
           ${DRESS_GLSL} if (vFaceK > 0.5 && vFaceK < 1.5) {
             float kh;
@@ -1211,12 +1218,53 @@ function kitFaces(mat: THREE.MeshStandardMaterial, close = false): void {
               diffuseColor.rgb *= 1.0 - 0.3 * smoothstep(0.78, 0.84, kNoise(vKitP.xz * 1.3 + 8.0)) * kf;
             }
           }
+          // Gull Britannia: (patina) every stone and brick of the landmarks ages by one rule (patina.ts stoneAge); plaster and lead by
+          // their own few lines.
+          float kpix = max(max(kfw.x, kfw.y), kmpp);
+          bool kStone = vFaceK > 0.5 && vFaceK < 1.5 || vFaceK > 2.5 && vFaceK < 4.5 || vFaceK > 8.5 && vFaceK < 10.5 || vFaceK > 11.5 && vFaceK < 12.5;
+          if (kStone) {
+            vec3 aged = stoneAge(diffuseColor.rgb, kA, kB, kC, vKitP, kn, kpix);
+            // (A dressed sill or a string is cleaner than the rubble round it, and brick grows less than stone.)
+            diffuseColor.rgb = mix(diffuseColor.rgb, aged, vFaceK > 8.5 ? 0.7 : vFaceK > 2.5 && vFaceK < 3.5 ? 0.6 : 1.0);
+            kitRough = 0.85 - 0.25 * uWet;
+          } else if (vFaceK > 10.5 && vFaceK < 11.5) {
+            float kTea = smoothstep(0.42, 0.95, kC.g);
+            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.95, 0.87, 0.74), 0.5 * kTea);
+            float kGone = 0.62 * kA.g + 0.38 * kC.r;
+            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.66, 0.63, 0.58), 0.6 * smoothstep(0.8, 0.84 + kpix, kGone));
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.105, 0.118, 0.052), 0.3 * smoothstep(-0.1, 0.8, -kn.z) * smoothstep(0.6, 0.95, 0.5 * kB.r + 0.5 * kA.g));
+          } else if (vFaceK > 12.5 && vFaceK < 13.5 || vFaceK > 4.5 && vFaceK < 5.5) {
+            // Lead's brown skin and slate's lichen, wet or dry.
+            bool kLead = vFaceK > 12.5;
+            float kf2 = 1.0 - smoothstep(0.03, 0.12, kpix);
+            diffuseColor.rgb *= 1.0 + 0.3 * (kC.g - 0.5) + 0.2 * (kA.r - 0.5);
+            if (kLead) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.092, 0.088, 0.08), 0.45 * smoothstep(0.35, 0.9, 0.6 * kA.r + 0.4 * kC.g));
+            else diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.255, 0.26, 0.232), 0.5 * mix(0.17, patSpots(kA.b, 0.79, 0.0), kf2) * smoothstep(0.35, 0.8, kC.b));
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.42, 0.4), 0.6 * step(0.7, kn.y) * step(0.94, kA.b) * step(0.7, kC.r) * kf2);
+            diffuseColor.rgb *= 1.0 - 0.36 * uWet;
+            kitRough = mix(0.85, 0.46, uWet * step(0.3, kn.y));
+          } else if (vFaceK < 0.5 || vFaceK > 13.5 && vFaceK < 14.5 || vFaceK > 15.5 && vFaceK < 16.5) {
+            // Painted timber and iron: dulled and streaked, the paint gone in flakes to grey wood on boards, to rust on a sheet.
+            bool kSheet = vFaceK > 13.5 && vFaceK < 14.5;
+            bool kBoards = vFaceK > 15.5;
+            float kf3 = 1.0 - smoothstep(0.03, 0.12, kpix);
+            diffuseColor.rgb *= 0.9 + 0.2 * mix(kC.r, kA.r, 0.5);
+            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.7, 0.66, 0.58), 0.55 * smoothstep(0.55, 0.95, 0.6 * kB.r + 0.4 * kC.g) * (1.0 - abs(kn.y)));
+            if (kSheet || kBoards) {
+              float kOff = mix(0.12, smoothstep(0.8, 0.83, 0.6 * kA.g + 0.4 * kC.r), kf3);
+              diffuseColor.rgb = mix(diffuseColor.rgb, kSheet ? vec3(0.17, 0.075, 0.035) : vec3(0.17, 0.16, 0.145), 0.7 * kOff);
+            }
+            diffuseColor.rgb *= 1.0 - 0.16 * uWet;
+          }
         }`,
       )
       // Gull Britannia: (fronts) a landmark's window glass is smooth where there is a sky to mirror, and lit at dusk.
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n#if defined( USE_CSM )\n\troughnessFactor = mix(roughnessFactor, 0.13, kitGloss);\n#endif')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += kitLit * 1.5 * uKitNight;');
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = mix(min(roughnessFactor, kitRough), 0.13, kitGloss);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += kitLit * 1.5 * uKitNight + kitPane;')
+      // Gull Britannia: (patina) a pane has its own image (paneLight), so not the sky's blurred one over it.
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n\treflectedLight.indirectSpecular *= 1.0 - kitPaned;');
     shader.uniforms.uKitNight = KIT_NIGHT;
+    patinaUniforms(shader);
     if (close) shader.uniforms.uCloseEye = KIT_CLOSE_EYE;
   };
   // Every kit with named surfaces is one program.

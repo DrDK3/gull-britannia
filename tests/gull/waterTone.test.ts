@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { GIVES, LAMPS_N, RUFFLE, SLOPE_UNIT, downLight, lampCompass, mirrorShare, toDisplay } from '../../src/render/water';
+import { GIVES, LAMPS_N, RUFFLE, downLight, lampCompass, mirrorShare, toDisplay } from '../../src/render/water';
 import { toneCurve } from '../../src/gull/view/finish';
 import { skyAt, skyLight, type Rgb } from '../../src/gull/view/skylight';
-import { rippleSlopes } from '../../src/gull/view/skyDome';
+import { rippleSlopes, SLOPE_UNIT } from '../../src/render/rippleTile';
 
 const lum = (c: Rgb) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 /** The channel as the shader has it, without its ripples: looked at `deg` below level, the sky's bearing across the sun. */
@@ -58,20 +58,20 @@ describe('the river’s light (tide)', () => {
 describe('the ripples’ tile (tide)', () => {
   it('has the slopes it says it has, more along the wind than across it, and no seam', () => {
     const n = 128;
-    const d = new Uint8Array(n * n * 4);
+    const d = new Uint8Array(n * n * 2);
     rippleSlopes(d, n, SLOPE_UNIT);
     let u2 = 0;
     let v2 = 0;
     let step = 0;
     let seam = 0;
-    const at = (x: number, y: number, c: number) => ((d[(y * n + x) * 4 + c]! / 255) * 2 - 1) * SLOPE_UNIT;
+    const at = (x: number, y: number, c: number) => ((d[(y * n + x) * 2 + c]! / 255) * 2 - 1) * SLOPE_UNIT;
     for (let y = 0; y < n; y++) {
       for (let x = 0; x < n; x++) {
-        u2 += at(x, y, 2) ** 2;
-        v2 += at(x, y, 3) ** 2;
+        u2 += at(x, y, 0) ** 2;
+        v2 += at(x, y, 1) ** 2;
       }
-      step += Math.abs(at(40, y, 2) - at(41, y, 2));
-      seam += Math.abs(at(n - 1, y, 2) - at(0, y, 2));
+      step += Math.abs(at(40, y, 0) - at(41, y, 0));
+      seam += Math.abs(at(n - 1, y, 0) - at(0, y, 0));
     }
     expect((u2 + v2) / (n * n)).toBeGreaterThan(0.93);
     expect((u2 + v2) / (n * n)).toBeLessThan(1.07);

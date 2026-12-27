@@ -3,6 +3,8 @@ import { WATER_MASK_ORDER } from './squibModel';
 import { TONE } from '../gull/view/finish'; // Gull Britannia: the display's curve (toDisplay, fromDisplay below)
 import { AIR, AIR_GLSL, AIR_SHARE } from '../gull/view/air'; // Gull Britannia (agent cinema): the haze over the river
 import { GLOW_FALL, SKY_FALL, type Rgb, type SkyLight } from '../gull/view/skylight'; // Gull Britannia (agent tide): the light of the day
+import { noiseTile } from './noiseTile'; // Gull Britannia (agent tide): the clouds' own noise
+import { rippleTexture, SLOPE_UNIT } from './rippleTile'; // Gull Britannia (agent tide)
 
 /**
  * The sea surface, driven by the modelled sea state (src/sim/env/seaState.ts): significant height, peak
@@ -44,8 +46,6 @@ export const N_RING = 10;
  * and docs/screenshots/tide/.
  */
 export const RUFFLE = { still: 0.0006, perMs: 0.0046, most: 0.22, lift: 1.2, mirror: 0.85, gone: 0.3, pace: 0.65, slope: 0.7 } as const;
-/** Gull Britannia (agent tide): the ripples' tile (skyDome.ts, blue and alpha) holds slopes up to this many times their root mean square. */
-export const SLOPE_UNIT = 3;
 
 /** A number as GLSL writes a float (`3` is an int there, and `3 * x` does not compile). */
 const glf = (x: number): string => (Number.isInteger(x) ? x.toFixed(1) : String(x));
@@ -229,7 +229,8 @@ uniform vec3 uLit;
 uniform vec3 uShade;
 uniform vec3 uCloud;         // cover, lid, how far mist hides the sky (skyDome.ts)
 uniform vec2 uCloudAt;       // where the clouds have drifted to
-uniform sampler2D uTile;     // the sky's noise: heaps, rags, and a tile of ripples as slopes along and across the wind
+uniform sampler2D uTile;     // the sky's noise (noiseTile.ts): heaps, rags
+uniform sampler2D uRipple;   // ripples, as slopes along and across the wind (rippleTile.ts)
 uniform float uFogDensity;
 ${AIR_GLSL}
 uniform vec2 uWindTo;        // unit xz direction the wind blows towards (the ripples run with it)
@@ -280,7 +281,7 @@ const float TAU = 6.2831853;
 // The noise tile laid over 'size' metres; read at the level that suits the pixel, so that it may be read in any branch.
 vec4 tile(vec2 m, float size) { return textureLod(uTile, m / size, log2(max(gPx * 256.0 / size, 1.0))); }
 // The ripples in the tile, at the level this pixel can show without shimmer.
-vec4 rippleTile(vec2 uv, float size, float foot) { return textureLod(uTile, uv, log2(max(foot * 256.0 / size, 1.0))); }
+vec4 rippleTile(vec2 uv, float size, float foot) { return textureLod(uRipple, uv, log2(max(foot * 256.0 / size, 1.0))); }
 float reach(vec2 dir, vec2 dx, vec2 dy) { return max(abs(dot(dir, dx)) + abs(dot(dir, dy)), 1e-4); }
 mat2 turn(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
 
@@ -453,7 +454,7 @@ void main() {
     float lace = smoothstep(0.3, 0.85, tile(vec2(back * 0.3, lat) + 5.0 * float(i), 17.0).r * 0.55 + tile(vPlanar.yx, 9.0).r * 0.45);
     float age = astern / (8.0 + 11.0 * wb.x);
     white += spd * core * tail * (exp(-age * 2.6) * (0.5 + 0.6 * lace) + 0.35 * exp(-age * 0.8) * lace * lace);
-    g += (torn.ba - 0.5) * (0.5 * spd * core * exp(-age));
+    g += (rippleTile(vPlanar / 9.0, 9.0, foot).rg - 0.5) * (0.5 * spd * core * exp(-age));
     float laneHalf = 0.5 * wb.z + 0.05 * aftS;
     float inLane = (1.0 - smoothstep(0.7, 1.15, ac / laneHalf)) * smoothstep(0.0, 6.0, astern) * tail;
     calmed += inLane * min(spd * 1.4, 1.0);
@@ -542,12 +543,12 @@ void main() {
   // wind and running at its own waves' pace. Its smaller copies are flat, so far off it fades of itself.
   vec2 wq = vec2(dot(vPlanar - uCurrent * uTime, uWindTo), dot(vPlanar - uCurrent * uTime, wperp));
   vec2 bend = 1.1 * (gm.gr - 0.5);
-  vec2 r1 = rippleTile(turn(0.33) * (wq + bend) / 6.3 - vec2(uTime * ${glf(0.9 * RUFFLE.pace / 6.3)}, 0.0), 6.3, foot).ba * 2.0 - 1.0;
-  vec2 r2 = rippleTile(turn(-0.41) * (wq - bend) / 23.0 - vec2(uTime * ${glf(1.7 * RUFFLE.pace / 23)}, 0.0), 23.0, foot).ba * 2.0 - 1.0;
+  vec2 r1 = rippleTile(turn(0.33) * (wq + bend) / 6.3 - vec2(uTime * ${glf(0.9 * RUFFLE.pace / 6.3)}, 0.0), 6.3, foot).rg * 2.0 - 1.0;
+  vec2 r2 = rippleTile(turn(-0.41) * (wq - bend) / 23.0 - vec2(uTime * ${glf(1.7 * RUFFLE.pace / 23)}, 0.0), 23.0, foot).rg * 2.0 - 1.0;
   vec2 rip = ${glf(RUFFLE.slope)} * (r1 * turn(0.33) * 0.42 + r2 * turn(-0.41) * 0.36);
   float shown = 0.18 * (1.0 - smoothstep(0.1, 0.6, foot)) + 0.13 * (1.0 - smoothstep(0.35, 2.2, foot));
 #ifdef WATER_HIGH
-  vec2 r3 = rippleTile(turn(0.9) * wq / 2.3 - vec2(uTime * ${glf(0.62 * RUFFLE.pace / 2.3)}, 0.0), 2.3, foot).ba * 2.0 - 1.0;
+  vec2 r3 = rippleTile(turn(0.9) * wq / 2.3 - vec2(uTime * ${glf(0.62 * RUFFLE.pace / 2.3)}, 0.0), 2.3, foot).rg * 2.0 - 1.0;
   rip += ${glf(RUFFLE.slope)} * 0.36 * (r3 * turn(0.9));
   shown += 0.13 * (1.0 - smoothstep(0.04, 0.24, foot));
 #endif
@@ -1004,7 +1005,8 @@ export class Water {
         uShade: { value: new THREE.Vector3(0.4, 0.45, 0.5) },
         uCloud: { value: new THREE.Vector3() },
         uCloudAt: { value: new THREE.Vector2() },
-        uTile: { value: null },
+        uTile: { value: noiseTile() },
+        uRipple: { value: rippleTexture() },
         uRain: { value: 0 },
         uLamps: { value: this.lampTex },
         uLampsOn: { value: 0 },
@@ -1195,9 +1197,8 @@ export class Water {
     this.material.uniforms.uNight!.value = night;
   }
 
-  /** Gull Britannia (agent tide): the sky's own tile of noise, with the ripples in it, and where its clouds have drifted to (skyDome.ts). */
-  shareSky(tile: THREE.Texture, cloudAt: THREE.Vector2): void {
-    this.material.uniforms.uTile!.value = tile;
+  /** Gull Britannia (agent tide): where the sky's clouds have drifted to (skyDome.ts): the water mirrors them. */
+  shareSky(cloudAt: THREE.Vector2): void {
     this.material.uniforms.uCloudAt!.value = cloudAt;
   }
 

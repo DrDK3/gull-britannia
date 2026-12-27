@@ -19,6 +19,7 @@ import { PostPipeline } from '../../render/post';
 import { SUN_THROUGH, VIEWPORT } from '../../render/materialFx';
 import { loadGraphics, pixelRatioFor, saveGraphics, softwareRenderer, type GraphicsSettings } from '../../render/graphics';
 import { Rain } from '../../render/weather';
+import { setPatina, wetOf } from '../../render/patina';
 import type { DartScene, DartUpdate } from '../../render/dart';
 import { daylight } from '../../sim/env/sun';
 import { FOG, FOG_DENSITY, FOG_DENSITY_DART, sunVector, type SceneWeather } from '../../render/scene';
@@ -78,7 +79,7 @@ const smooth = (a: number, b: number, x: number) => {
  * The weather as the game gives it, and how much of a summer evening's light an operation wants (0 none, 1 all:
  * MissionConditions.evening): a warmer, lower-looking sun, a golden haze, and windows lit before dark.
  */
-export type GullWeather = SceneWeather & { evening?: number };
+export type GullWeather = SceneWeather & { evening?: number; /** (patina) how wet the town stands (0 … 1), where a picture sets it; else by the sky (wetOf). */ wet?: number };
 /**
  * The lowest the chase camera lets the gull's feet stand in the picture (y in −1…1, up positive): above the prompt and the
  * radio at the foot of the screen (the prompt's top is at about −0.45 with a two-line radio under it, at 960×540).
@@ -312,7 +313,7 @@ export class GullScene {
     this.sun = new SunLight(this.scene, this.camera, shadowQuality(this.renderer, this.graphics.scenery), this.graphics.shadows === 'fine' ? 4096 : 2048);
     this.sun.set(this.sunDir, 2.2, new THREE.Color(0xfff3e0));
     this.water = new Water(this.sunDir, FOG, FOG_DENSITY);
-    this.water.shareSky(this.sky.tile, this.sky.drift); // (tide) the river mirrors the sky as it is drawn
+    this.water.shareSky(this.sky.drift); // (tide) the river mirrors the sky as it is drawn
     this.water.setLight(skyLight(38, 0.3), 0.3, 0, this.sunDir, 1);
     bindSkirtSea(this.water.seaUniforms); // Gull Britannia (agent water2): the boats' contact lies on the water's waves
     this.scene.add(this.water.mesh, this.water.farMesh);
@@ -490,6 +491,7 @@ export class GullScene {
     this.water.setLight(L, cloud, mist, this.sunDir, Math.min(1, Math.sqrt(((0.4 * L.sun + lumOf(L.skyE)) * L.exposure) / WATER_NOON)));
     this.water.setRain(rainMmH);
     this.rain.setRate(rainMmH);
+    setPatina(L, cloud, this.sunDir, w.wet ?? wetOf(w.sky, elev)); // handoff: (patina) what the panes mirror, and how wet the town stands
     this.skyLum = lumOf(skyIrradiance(L));
     this.envScale = L.env * (this.envLum > 0 ? this.skyLum / this.envLum : 1);
     this.scene.environmentIntensity = this.envScale;
