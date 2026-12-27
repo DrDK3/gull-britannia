@@ -81,3 +81,6 @@ water's band in four views is the same on Balanced and on Ultra (for one, 40, 59
 - A calm is still glassy by design (a calm river is); if that is the mirror the owner meant, `RUFFLE.still` is the
   figure to raise.
 - A gale was not re-photographed after the last tuning (it was matt before it).
+
+**The river was worked again on 27 December 2026 (agent tide: `reports/agents/tide.md`): its surface is in the scene's own light now, and its
+ripples come from a tile. The figures above are of the water before that; the new ones are in the report.**
