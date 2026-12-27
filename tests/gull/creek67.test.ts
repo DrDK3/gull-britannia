@@ -12,6 +12,7 @@ import { GREEN_BOX } from '../../src/render/green/greenMask';
 import { greenGround } from '../../src/render/green/ground';
 import { LANDMARKS, NOSS, WIN, landmarkFor } from '../../src/render/landmarks';
 import { AREAS, inside, treelessAt } from '../../src/render/layout67/plan';
+import { NOSS_QUAY } from '../../src/render/layout67/nossShore';
 import { NOSS_GROUND, NOSS_PLANT, NOSS_SHEDS, NOSS_SLIPS, nossShedAt } from '../../src/render/sandquay67/plan';
 import { realTownData } from '../fabric/realData';
 
@@ -113,8 +114,15 @@ describe('Noss works in 1967', () => {
     expect(area.ring).toBe(NOSS_GROUND);
     const t = realTownData();
     // Its edge keeps off the foreshore (the highest water any file plays at is under 2.5 m): on the ground as drawn, which
-    // stops at the quay's face where the 4 m grid slopes through it.
-    for (const [e, n] of NOSS_GROUND) expect(t.noss.drawnAt(e, n), `(${e}, ${n})`).toBeGreaterThan(2.0);
+    // stops at the quay's face where the 4 m grid slopes through it. (noss2) Along the quay itself the edge runs a few metres
+    // past the wall, so that the paint's soft edge is not on the quay: no further than 5.5 m.
+    const offTheQuay = ([e, n]: readonly [number, number]) => Math.min(...NOSS_QUAY.line.slice(1).map((b, i) => {
+      const a = NOSS_QUAY.line[i]!;
+      const [de, dn] = [b[0] - a[0], b[1] - a[1]];
+      const f = Math.max(0, Math.min(1, ((e - a[0]) * de + (n - a[1]) * dn) / (de * de + dn * dn)));
+      return Math.hypot(e - a[0] - de * f, n - a[1] - dn * f);
+    }));
+    for (const p of NOSS_GROUND) if (offTheQuay(p) > 5.5) expect(t.noss.drawnAt(p[0], p[1]), `(${p[0]}, ${p[1]})`).toBeGreaterThan(2.0);
     // The big building's bays, its wing and the south shed are on it.
     for (const id of ['works-front', 'works-bay-1', 'works-bay-2', 'works-end', 'works-big-shed', 'works-north', 'south-shed', 'south-shed-west']) {
       const s = NOSS_SHEDS.find((x) => x.id === id)!;
