@@ -9,7 +9,7 @@ import { KITTERY_SEA_WALL } from '../render/kingswearShore'; // Gull Britannia: 
 import { cutShoreSlips, onBoathouseHard } from '../render/shoreSlips'; // Gull Britannia: (waterside)
 import { EMBANKMENT_FRONT, KINGSWEAR_WHARF_WALL } from '../render/ground67/areas'; // Gull Britannia (agent ground; the lead)
 import { fillBehindQuays, quayWalls, type QuayWall, type TownGrid } from '../sim/env/quays';
-import { NOSS_NORTH_WALL, NOSS_QUAY, layNossShore } from '../render/layout67/nossShore'; // Gull Britannia: (noss2)
+import { NOSS_NORTH_WALL, NOSS_QUAY, layNossShore, withoutNossPads } from '../render/layout67/nossShore'; // Gull Britannia: (noss2)
 import { BOATFLOAT_RULE_OFF_M, boatfloatDepth, boatfloatQuays, layBoatFloat, levelBoatFloat } from '../render/boatfloatPlan'; // Gull Britannia: the Boat Float's plan of 1967
 import { layPads } from './pads';
 
@@ -209,7 +209,8 @@ export async function loadDartData(base = BASE): Promise<DartData> {
   if (out.town && out.geo) out.town = { ...out.town, values: townWithoutWater(out.town, out.geo) };
   // Hardstandings under the waterfront buildings, in the grid each is drawn on (src/app/pads.ts).
   if (out.geo && out.features) {
-    const pads = layPads(out.features, out.town, out.geo, out.quays ?? []);
+    // Gull Britannia: (noss2) none at Noss, whose buildings in the data are today's marina's (a pad of theirs stood in 1967's mud).
+    const pads = layPads(withoutNossPads(out.features), out.town, out.geo, out.quays ?? []);
     if (out.town && pads.town) out.town = { ...out.town, values: pads.town };
   }
   if (out.town && out.geo) out.geo.setFinerGround(physicsGround(out.town, out.quays ?? []));
