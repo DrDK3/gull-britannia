@@ -3,7 +3,8 @@
  * from public/geo without a browser: the features, the roads, and the towns' ground with the quays, pads and road
  * cuts the picture draws. For tests of the town's fabric that need the real streets and buildings.
  */
-import { layNossShore, nossPatch, withoutNossPads, type NossPatch } from '../../src/render/layout67/nossShore';
+import { layNossShore, nossPatch, type NossPatch } from '../../src/render/layout67/nossShore';
+import { padBuildings } from '../../src/render/layout67/padsOf1967';
 import { laySavioursApron } from '../../src/render/layout67/savioursApron';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
@@ -74,7 +75,7 @@ export function realTownData(): RealTown {
   let town: { spec: typeof t; values: Float32Array } = { spec: t, values: Float32Array.from(raw, (v) => v * t.scale) };
   const quays = townQuays(town, features);
   town = { ...town, values: townWithoutWater(town, geo) };
-  const pads = layPads(withoutNossPads(features), town, geo, quays); // As src/app/geoLoader.ts: no hardstanding at Noss.
+  const pads = layPads(padBuildings(features), town, geo, quays); // As src/app/geoLoader.ts: no hardstanding at Noss, or where 1967 leaves nothing.
   if (pads.town) town = { ...town, values: pads.town };
   // As src/render/dart.ts: the quays filled behind, then the roads cut and filled.
   const filled = quays.length ? fillBehindQuays(town, quays) : Float32Array.from(town.values);

@@ -95,7 +95,7 @@ describe('the shore at Noss', () => {
     const kept = withoutNossPads(today).buildings;
     expect(kept.filter((b) => nossShoreBox(...mid(b)))).toHaveLength(0);
     expect(today.buildings.length - kept.length).toBe(today.buildings.filter((b) => nossShoreBox(...mid(b))).length);
-    for (const f of ['../../src/app/geoLoader.ts', '../fabric/realData.ts']) expect(readFileSync(new URL(f, import.meta.url), 'utf8'), f).toContain('layPads(withoutNossPads(');
+    for (const f of ['../../src/app/geoLoader.ts', '../fabric/realData.ts']) expect(readFileSync(new URL(f, import.meta.url), 'utf8'), f).toContain('layPads(padBuildings('); // padsOf1967.ts: withoutNossPads and two more
     // And so the bed the river reads beside the berth is the mud, in the game as here.
     for (const s of [60, 64, 68]) for (const c of [8, 12]) expect(t.geo.bedElevation(berthAt(s, c)[1], berthAt(s, c)[0]), `bed ${s} m down, ${c} m across`).toBeLessThan(0.6);
   });
