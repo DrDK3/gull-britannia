@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { ALERT_TOP, HEAT } from '../../src/gull/game/alert';
 import { Mode, NO_CONTROLS, RADIUS } from '../../src/gull/game/gull';
-import { BAY_BOX, BEARINGS, CALL_M, DANS, EBB_S, FLOOD_S, GRACE_S, LIGHTER9, M9_CONDITIONS, M9_WATER, Mission9, SUB_PROMPT, type Stage9, type SubKey } from '../../src/gull/game/m9';
+import { BAY_BOX, BEARINGS, CALL_M, CLEAR_S, DANS, EBB_S, FLOOD_S, GRACE_S, HOLD_S, LIGHTER9, M9_CONDITIONS, M9_WATER, Mission9, NAMED_S, SUB_PROMPT, WARN_S, type Stage9, type SubKey } from '../../src/gull/game/m9';
 import { M9_TRACK, SUB, S_CASTLES, S_DIVE, S_LIE, Tardy } from '../../src/gull/game/m9sub';
 import { ItemState } from '../../src/gull/game/items';
 import { PLAY_BOUNDS } from '../../src/gull/game/playArea';
@@ -263,6 +263,76 @@ describe('the lights', () => {
     }
   });
 
+  // (firstweek) The screen once said "{call}: stop her" while she was stopping, and the second call put her under way in the beam.
+  it('a call given twice stops her once; and she comes on by herself when the light has gone', () => {
+    const m = lay();
+    expect(underLight(m, () => lead(m))).toBe(true);
+    call(m);
+    run(m, 1.6);
+    call(m);
+    expect(m.tally.calls).toBe(2);
+    expect(m.sub.held).toBe(true);
+    let cameOn = -1;
+    const from = m.elapsed;
+    run(m, 60, () => {
+      lead(m);
+      if (m.sub.held) expect(['waitLight', 'on']).toContain(m.subKey());
+      if (m.sub.held) expect(m.cue()!.live).toBe(false);
+      if (!m.sub.held && cameOn < 0) cameOn = m.elapsed - from;
+      return cameOn >= 0;
+    });
+    expect(cameOn).toBeGreaterThan(1);
+    expect(m.nextLight()).toBeGreaterThan(CLEAR_S - 0.5);
+    expect(m.tally.incidents).toBe(0);
+  });
+
+  it('called with no light coming she stops, waits a moment, and comes on; or at once on a second call', () => {
+    const m = lay();
+    underWay(m, 60);
+    run(m, 3, () => (lead(m), false));
+    call(m);
+    expect(run(m, HOLD_S + 2, () => (lead(m), !m.sub.held))).toBe(true);
+    run(m, 1.5, () => (lead(m), false));
+    call(m);
+    run(m, 3, () => (lead(m), false)); // (a gull's call has a breath between)
+    expect(m.sub.held).toBe(true);
+    expect(m.nextLight()).toBeGreaterThan(WARN_S);
+    call(m);
+    expect(m.sub.held).toBe(false);
+  });
+
+  it('no light finds her that the screen had not been naming four seconds; nor any while the jets are over', () => {
+    for (const seed of [7, 1000, 8919]) {
+      const m = lay(seed);
+      underWay(m, 300);
+      let named = 0;
+      for (let i = 0; i < 150 * 60 && m.led; i++) {
+        lead(m);
+        const was = m.tally.incidents;
+        m.step(DT, NO_CONTROLS, false);
+        const t = m.nextLight();
+        named = t < WARN_S ? named + DT : 0;
+        if (m.tally.incidents > was) expect(named, `seed ${seed} at ${m.elapsed.toFixed(1)}`).toBeGreaterThan(NAMED_S + GRACE_S - 0.5);
+      }
+    }
+    const m = lay();
+    underWay(m, 600);
+    m.jets.cue = () => ({ text: 'Jets', live: false });
+    run(m, 90, () => (lead(m), false));
+    expect(m.tally.incidents).toBe(0);
+    expect(m.cue()).toBeUndefined();
+  });
+
+  it('a gull on a post stays on it with {forward} held, and leaves it by {flap}', () => {
+    const m = lay();
+    underWay(m, 40);
+    sit(m);
+    for (let i = 0; i < 120; i++) m.step(DT, { ...NO_CONTROLS, forward: true }, false);
+    expect(m.ridden()).toBe(true);
+    for (let i = 0; i < 40; i++) m.step(DT, { ...NO_CONTROLS, forward: true, flap: true }, false);
+    expect(m.ridden()).toBe(false);
+  });
+
   it('four finds and the file is lost, and its stage is kept for the next go', () => {
     const m = lay();
     underWay(m, 600);
@@ -299,6 +369,31 @@ describe('the tide', () => {
 });
 
 describe('the watchman and the shot', () => {
+  // (firstweek) Told to "walk to the dinghy", 3 m behind the view with no marker drawn, a player walked off the lighter.
+  it('his mug can be handed down from the lighter’s stern, and the way there is a walk to the marker', () => {
+    const m = lay(7, 'inside');
+    const L = LIGHTER9;
+    const deck = m.world.waterLevel + L.freeboard;
+    const on = (a: number, c: number) => v3(L.e + Math.sin(L.yaw) * a + Math.cos(L.yaw) * c, L.n + Math.cos(L.yaw) * a - Math.sin(L.yaw) * c, deck + RADIUS + 0.02);
+    const at = on(-13.3, 1.6);
+    m.gull.spawn(at, L.yaw, 0);
+    run(m, 0.3);
+    m.interact();
+    expect(m.beak).toBe(m.mug);
+    expect(m.prompt()).toContain('Turn to the marker');
+    const D = m.dinghyDrop.pos;
+    // Round to the marker, and {forward}, as told: it is in reach before the deck ends.
+    for (let i = 0; i < 6 * 60 && !m.dropInRange(m.mug); i++) {
+      m.gull.look(Math.atan2(Math.sin(Math.atan2(D.e - m.gull.pos.e, D.n - m.gull.pos.n) - m.gull.yaw), Math.cos(Math.atan2(D.e - m.gull.pos.e, D.n - m.gull.pos.n) - m.gull.yaw)), 0);
+      m.step(DT, { ...NO_CONTROLS, forward: true }, false);
+    }
+    expect(m.gull.mode).toBe(Mode.Ground);
+    expect(m.gull.pos.h).toBeGreaterThan(deck);
+    expect(m.prompt()).toContain('Deliver');
+    m.interact();
+    expect(m.objectiveState('dinghy')).toBe('done');
+  });
+
   it('is not fired while he is near, nor off the line; and is when he is clear and she is on', () => {
     const m = lay(7, 'inside');
     m.mug.state = ItemState.Loose;

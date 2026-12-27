@@ -319,8 +319,8 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
               {/* A mission's cue (File 2: the column between the white lines, and for how long; or how soon). The sign
                   and the words carry it as well as the colour. */}
               {h.cue && (
-                <div className={`gb-cue ${h.cue.live ? 'gb-good gb-cue-live' : ''}`} data-live={h.cue.live}>
-                  <Sign id={h.cue.live ? 'play' : 'ring'} /> {h.cue.text}
+                <div className={`gb-cue ${h.cue.live ? `${h.cue.tone ? TONE_CLASS[h.cue.tone] : 'gb-good'} gb-cue-live` : ''}`} data-live={h.cue.live}>
+                  <Sign id={!h.cue.live ? 'ring' : h.cue.tone ? 'warn' : 'play'} /> {h.cue.text}
                 </div>
               )}
               {h.deadline && !quiet && clockIn && (

@@ -3,7 +3,8 @@
  * that steers and has way, and the one thing of her that shows, her search periscope.
  *
  * She goes where her pilot goes. While she can see the gull on the wing (SUB.sees) she steers for it; with the gull
- * standing on her she holds the course she had, at half speed (it is on the lens); told to stop, she stops. She will not
+ * standing on her she holds the course she had, at half speed (it is on the lens); told to stop, she stops. Led from well
+ * ahead she hurries, and led from close to she does not: the pilot's distance is her throttle. She will not
  * go into less than SUB.shoal of water: she stops and says so, and turns to her pilot until the water ahead is deep.
  *
  * The rule of the whole file is `showing`: a periscope under way leaves a feather and can be told from a post; one that is
@@ -19,14 +20,23 @@ const DEG = Math.PI / 180;
 export const SUB = {
   /** Following (m/s; fourteen knots, the best her type was ever given, with the stream), with the gull on her, on patrol, deep. */
   follow: 7,
-  ride: 3.8,
-  patrol: 2.2,
+  /**
+   * (firstweek) Her pilot well ahead of her and near her bow, she hurries: up to this (m/s, over the ground, the stream
+   * under her; a game's figure), from the first of these distances to the second (m), within this of her bow (rad).
+   */
+  hurry: 10,
+  hurries: [62, 100],
+  hurryOff: 35 * DEG,
+  ride: 5,
+  /** Coming round to a pilot well off her bow, or off a shoal (m/s): a tighter turn. */
+  round: 3.8,
+  patrol: 3.6,
   deep: 2,
   /** Easing round to the deep water's way with the gull on her (rad/s). */
   ease: 5 * DEG,
   /** Getting way on and taking it off (m/s²). */
   gather: 1.5,
-  lose: 3,
+  lose: 4,
   /** Her turn (rad/s): with way on, and on the spot, her motors one ahead and one astern. */
   turn: 14 * DEG,
   pivot: 9 * DEG,
@@ -178,7 +188,7 @@ export class Tardy {
     if (this.order === 'patrol') {
       // Round and round, slowly, as she has since 1962.
       want = SUB.patrol;
-      this.yaw = wrap(this.yaw + 0.035 * dt);
+      this.yaw = wrap(this.yaw + 0.057 * dt);
     } else if (this.order === 'follow' || this.order === 'aim') {
       const p = i.pilot;
       const d = p ? Math.hypot(p.e - this.e, p.n - this.n) : Infinity;
@@ -194,10 +204,10 @@ export class Tardy {
       // A place she has passed is no mark: she steadies (by a stale one she went round and round it, inside her own turn).
       if (this.mark && !fresh && Math.abs(this.offBow(this.mark.e, this.mark.n)) > SUB.ahead * 0.8) this.mark = undefined;
       turning = !!this.mark && !this.deep;
-      if (this.order === 'follow') want = this.deepFor > 0 ? SUB.deep : this.held || this.unseen > SUB.patience ? 0 : i.ridden ? (i.idle ? 0 : SUB.ride) : SUB.follow;
+      if (this.order === 'follow') want = this.deepFor > 0 ? SUB.deep : this.held || this.unseen > SUB.patience ? 0 : i.ridden ? (i.idle ? 0 : SUB.ride) : SUB.follow + (SUB.hurry - SUB.follow) * (p && Math.abs(off) < SUB.hurryOff && d < SUB.sees ? Math.max(0, Math.min(1, (d - SUB.hurries[0]) / (SUB.hurries[1] - SUB.hurries[0]))) : 0);
     }
     // A pilot well off her bow: half speed, and a tighter turn.
-    if (want > SUB.ride && this.mark && Math.abs(this.offBow(this.mark.e, this.mark.n)) > SUB.ahead * 0.5) want = SUB.ride;
+    if (want > SUB.round && this.mark && Math.abs(this.offBow(this.mark.e, this.mark.n)) > SUB.ahead * 0.5) want = SUB.round;
     // Her pilot aboard, she has only the chart to steer by: round, gently, to the way the deep water runs.
     if (this.order === 'follow' && i.ridden && i.way !== undefined && !this.deep) this.yaw = wrap(this.yaw + Math.max(-SUB.ease * dt, Math.min(SUB.ease * dt, wrap(i.way - this.yaw))));
     // Lying, she may be told which way to point: she turns on the spot, her motors one ahead and one astern.
@@ -223,7 +233,7 @@ export class Tardy {
       if (close) {
         this.shoal = true;
         want = 0;
-      } else if (this.edging > 0) want = Math.min(want, SUB.ride);
+      } else if (this.edging > 0) want = Math.min(want, SUB.round);
       if (this.edging > 0) {
         // Told, over and over, to go where the water is not: that is a shoal too, though she never comes near it.
         if (this.mark && Math.abs(wrap(this.clear - this.yaw - this.offBow(this.mark.e, this.mark.n))) > 50 * DEG) this.shoal = true;

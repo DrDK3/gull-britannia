@@ -37,7 +37,7 @@ import { Coach, type CoachPrompt, KITE_TEACH_WIND, tokenise } from '../game/coac
 import { GuardState } from '../game/guard';
 import { Mode, NO_CONTROLS, type GullControls } from '../game/gull';
 import { M1_CONDITIONS } from '../game/m1';
-import type { Mission, MissionConditions, MissionEvent, ObjectiveState, Results } from '../game/mission';
+import type { Mission, MissionConditions, MissionEvent, ObjectiveState, Results, WatchCue } from '../game/mission';
 import { Mission9, type Stage9 } from '../game/m9';
 import { conditionsFor, createMission } from '../game/operations';
 import type { Sitting } from '../game/story';
@@ -216,7 +216,7 @@ export interface HudState {
   /** The clock from the fiction, while it runs: "Courier back", "13.30", and the seconds left. */
   deadline?: { label: string; clock: string; left: number };
   /** handoff: (parade) The mission's live cue (Mission.cue): File 2's column at the stand, or how soon it will be. */
-  cue?: { text: string; live: boolean };
+  cue?: WatchCue;
   /**
    * Who is taking an interest: where each is from the way the gull looks (rad; 0 ahead, positive to the right) and how
    * strongly (0 to 1). Strongest first; people in nearly the same direction are shown as one.
@@ -2546,7 +2546,7 @@ export class GullGame {
         // The plain ring (where a drop would land) only in flight, with something to drop, from 3 m or more: on a perch or
         // on the water it lay at the gull's feet and said nothing (review 1210, the pale rings). ON TARGET always shows.
         // (Nor in File 1's lessons: a drop is not one of them, and the first flight has enough to read.)
-        const worth = pred && (pred.onTarget || (!m.inLessons() && g.isAirborne() && g.payload > 0 && g.pos.h - pred.point.h >= 3));
+        const worth = pred && (pred.onTarget || (m.dropMatters() && !m.inLessons() && g.isAirborne() && g.payload > 0 && g.pos.h - pred.point.h >= 3));
         if (pred && worth) {
           v.toScene(pred.point.e, pred.point.n, pred.point.h + 0.05, this.dropRing.position);
           const d = Math.hypot(pred.point.e - g.pos.e, pred.point.n - g.pos.n, pred.point.h - g.pos.h);
@@ -2954,7 +2954,7 @@ export class GullGame {
     const d = t ? Math.hypot(t.e - g.pos.e, t.n - g.pos.n, t.h - g.pos.h) : 0;
     const bw = el.offsetWidth;
     const bh = el.offsetHeight;
-    if (!t || d < MARKER_NEAR || bw <= 0) {
+    if (!t || d < (m.markerNear() ?? MARKER_NEAR) || bw <= 0) {
       el.style.visibility = 'hidden';
       return;
     }
