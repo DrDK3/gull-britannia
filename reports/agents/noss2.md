@@ -57,7 +57,7 @@ Evidence, line by line: `docs/1967/noss.md`. No firm's name, no person's and not
    reason from the story.
 6. **Woods and fields: left as they were in the main.** They match the sheet. 91 of 51,769 trees and bushes go and 24
    come, all within 350 m of the works: under the new sheds, the track and the creek, and along hedges that followed the
-   marina's lanes. 80 more stand on ground up to 1.2 m higher or lower. The picture of the ground was not repainted.
+   marina's lanes. 80 more stand on ground up to 1.5 m higher or lower. The picture of the ground was not repainted.
 7. **A vessel alongside: done** (D524). A 49 m coaster at the jetty, with no name on her.
 8. **Men at work: done** (D523). Ten.
 
@@ -104,12 +104,36 @@ Until the bake the gull meets the old sheds there. `nossPlant.test.ts` flies wit
 
 ## How it was checked
 
-(Frame figures to come.)
+| | Before | After | Cap |
+| --- | --- | --- | --- |
+| `gate`, title on Smooth: programs | 53 | 53 | 56 |
+| `gate`, title on Smooth: vertices | 7,338,994 | 7,508,506 | 7,730,000 |
+| `gate`, title on Smooth: geometries | 1,326 | 1,328 | 1,726 |
+| `budget`, File 1's opening on Smooth: calls, triangles | 581, 3.83 M | 584, 3.87 M | 595, 4.20 M |
+| `budget`, File 1's opening on Balanced | 1,568, 10.46 M | 1,575, 10.55 M | 1,750, 11.65 M |
+| `budget`, File 6's opening on Smooth | 459, 3.73 M | 462, 3.78 M | 520, 4.05 M |
+| `budget`, File 6's opening on Balanced | 1,599, 12.03 M | 1,605, 12.11 M | 1,990, 13.90 M |
+| The quay (`n2`), Balanced | 507, 4.58 M | 515, 4.65 M | |
+| The jetty, near (`u1`), Ultra | 1,390, 10.22 M | 1,280, 10.37 M | |
 
-Run one file at a time, all exit 0 (list to come).
+No cap was raised. The title has 221,000 vertices left where it had 391,000: half of what went is the coaster (86,000 in
+the model as she already was), the rest the yard's rails, windows and planks. `budget` passed 35 of 35 before and after.
+`gate` passed 31 of 31 after; before, on the untouched build, 30 of 31 ("Keyboard only starts the mission at once"), on
+a busy machine. Both were run before the last small change to the way in's bank and its ground, which adds no mesh.
+
+Run one file at a time, all exit 0 (tests of each in brackets): noss2 (13), creek67 (5),
+nossPlant (6), sandquay67 (11), blocks (4), era1967 (5), jets (49), jetsFiles (16), helicopters (19), afloat (11),
+solids (24), trains (7), trainsPilot (3), flightArea (4), wildlife (17), wildlifeGround (1), tideMask (6), landmarks67
+(6), vessels (10), looseCraft (11), moverShapes (2), cruiser (15), contour (3), kingswear3 (12), streams (4), people (17),
+peopleTown (6), townsfolk (10), platformFolk (4), permits (7), lookouts (4), folkBand (8), kommandatura (6), additions
+(10), additionsStreet (10), story (16), text (6), ensigns (8), and all 25 files of `tests/fabric` (housesSame, facadeAudit and the
+road audits among them); treeKinds (6). Type check, lint and build are clean.
 
 `housesSame` has new figures (492 vertices of walls and 426 of stacks fewer, all Noss). `blocks` lost its test of D372,
-which D517 replaces. `creek67`, `nossPlant`, `sandquay67`, `era1967` and `peopleTown` were changed to the yard as it is
+which D517 replaces. `streets67` counts seven houses fewer, and only the
+seven (compared number by number). The two road audits read the ground beyond the towns' grid from the 8 m terrain;
+they now read Noss's patch where it is what is drawn, and no count of theirs is above the base's.
+`creek67`, `nossPlant`, `sandquay67`, `era1967` and `peopleTown` were changed to the yard as it is
 now; six tests that count the street's people take the ten men off. The whole of `npm test` was not run here: CI has it.
 
 ## Changed outside the yard's own files
@@ -130,6 +154,9 @@ No `// handoff:` was needed; each edit below is marked `(noss2)`.
 - One early map command was killed for want of memory after its files were written.
 - A slip of mine: a test script given two names with no file ran the whole of Vitest twice for some minutes. Stopped by
   process id, and the script mended.
+
+- The first full CI run (e542118) failed two jobs: a unit part (`streets67` and the ways audit, both mended since) and
+  `padmenus`, a controller menu's suite that nothing here touches.
 
 ## Left, in order of worth
 
