@@ -14,7 +14,7 @@ let worker: Worker | null = null;
 let next = 0;
 const waiting = new Map<number, (a: PhotoAnswer) => void>();
 
-function ask(file: string, kind: PhotoAsk['kind'], n: number): Promise<PhotoAnswer> {
+function ask(file: string, kind: PhotoAsk['kind'], n: number, lies?: { tile: number; rise: number }): Promise<PhotoAnswer> {
   return new Promise((done) => {
     const id = next++;
     try {
@@ -26,7 +26,7 @@ function ask(file: string, kind: PhotoAsk['kind'], n: number): Promise<PhotoAnsw
         };
       }
       waiting.set(id, done);
-      worker.postMessage({ id, url: new URL(BASE + file, location.href).href, kind, n } satisfies PhotoAsk);
+      worker.postMessage({ id, url: new URL(BASE + file, location.href).href, kind, n, ...lies } satisfies PhotoAsk);
     } catch (e) {
       waiting.delete(id);
       done({ id, error: String(e) });
@@ -46,11 +46,10 @@ function settle(a: PhotoAnswer): void {
   done?.(a);
 }
 
-/** One ground's height and tone (rows from the south) with the size to lay it at, for `packLayer`; null if it does not come. */
-export async function photoGround(name: PhotoGround): Promise<{ h: Float32Array; t: Float32Array; tile: number; rise: number } | null> {
+/** One ground packed as a layer of the grounds' detail, in the worker; null if it does not come. */
+export async function photoGround(name: PhotoGround): Promise<Uint8Array | null> {
   const { file, tile, rise } = PHOTO_GROUNDS[name];
-  const { ground } = await ask(file, 'ground', PHOTO_N);
-  return ground ? { ...ground, tile, rise } : null;
+  return (await ask(file, 'ground', PHOTO_N, { tile, rise })).layer ?? null;
 }
 
 /** The leaf atlas with small copies that keep their cover: test its alpha at LEAF_TEST, never blend it. Null if it does not come. */
