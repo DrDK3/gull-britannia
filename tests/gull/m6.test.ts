@@ -83,7 +83,7 @@ describe('File 6: registered', () => {
 
   it('comes sixth on the title screen, after File 5 and before the postscript, with its briefing from the story', () => {
     // handoff: (archive) File 8 is found, not issued: it has a row of its own under the issued files.
-    expect(OPERATIONS.filter((o) => !o.found).map((o) => o.id)).toEqual(['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7']);
+    expect(OPERATIONS.filter((o) => !o.found).map((o) => o.id)).toEqual(['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm9']);
     expect(OPERATIONS[5]!.playable).toBe(true);
     expect(BRIEFINGS['m6']!.short).toBe(M6_STORY.briefing.brief);
     expect(BRIEFINGS['m6']!.orders.length).toBe(4);

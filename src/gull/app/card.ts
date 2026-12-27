@@ -264,7 +264,8 @@ export function layoutCampaignCard(c: CampaignResult, measure: Measure): CardOp[
     } else {
       sh.text(`file.${f.number}.none`, 'Not yet on file.', gx, y, w - (gx - x), row, COLOURS.faint);
     }
-    y += Math.round(row.size * 1.45);
+    // (File 9) Eight files in the room of seven.
+    y += Math.round(row.size * (c.files.length > 7 ? 1.27 : 1.45));
   }
   y += 6;
   if (c.cited.length) sh.para('cited', `Cited: ${c.cited.join('; ')}.`, x, y, w, { family: 'type', size: 20 }, 1, COLOURS.ink);

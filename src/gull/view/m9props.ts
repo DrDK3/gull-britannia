@@ -8,7 +8,7 @@
  * (lying1967.ts), so the sizes are theirs and the mission's solids follow them.
  */
 import * as THREE from 'three';
-import { DINGHY, LIGHTER9 } from '../game/m9';
+import { CRATE_H, DINGHY, LIGHTER9 } from '../game/m9';
 import { SUB } from '../game/m9sub';
 import type { Prop } from '../game/mission';
 import { picket1967 } from '../../render/afloat/lying1967';
@@ -354,9 +354,9 @@ export function buildM9Prop(p: Prop): THREE.Object3D {
       // The crate his mug stands on, at the after end of her deck, and his stool.
       const F = LIGHTER9.freeboard;
       const [cx, cz] = [0.6, LIGHTER9.half - 0.8];
-      q.box(0.76, 0.5, 0.74, cx, F + 0.27, cz, 0x6e5838);
-      for (let i = 0; i < 4; i++) q.box(0.8, 0.115, 0.8, cx, F + 0.07 + i * 0.137, cz, mix(0xa08050, 0x7c6038, speck(i, 5)));
-      for (const a of [-1, 1]) for (const b of [-1, 1]) q.box(0.07, 0.55, 0.07, cx + a * 0.38, F + 0.275, cz + b * 0.38, 0x8a6a40);
+      q.box(0.76, CRATE_H - 0.05, 0.74, cx, F + CRATE_H / 2 - 0.01, cz, 0x6e5838);
+      for (let i = 0; i < 3; i++) q.box(0.8, 0.115, 0.8, cx, F + 0.067 + i * 0.137, cz, mix(0xa08050, 0x7c6038, speck(i, 5)));
+      for (const a of [-1, 1]) for (const b of [-1, 1]) q.box(0.07, CRATE_H, 0.07, cx + a * 0.38, F + CRATE_H / 2, cz + b * 0.38, 0x8a6a40);
       g.add(mesh(q, MATT));
       out.add(g);
       return out;

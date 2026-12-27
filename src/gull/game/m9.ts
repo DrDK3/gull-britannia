@@ -91,6 +91,8 @@ export const LEAD_M = 62;
 
 /** The lighter: where she lies, moored head and stern across the stream, and her size (m): File 7's store lighter's (m7.ts LIGHTER). */
 export const LIGHTER9 = { e: -60, n: -330, yaw: (195 * Math.PI) / 180, half: 15, beam: 3.5, freeboard: 1.5, stack: 5, house: 3.6 } as const;
+/** The crate his mug stands on: under a gull's step (m). */
+export const CRATE_H = 0.4;
 /** The dinghy at her stern. */
 export const DINGHY = { half: 1.75, beam: 0.72, sheer: 0.55, thwart: 0.38, speed: 2.4, clear: 70 } as const;
 /** The shot: this near the line (rad), the gull between her and the lighter and under this height (m); the torpedo's speed (m/s); how long nothing happens (s); clear of it (m); and how long there is to look at it before she asks to be taken out (s). */
@@ -328,14 +330,15 @@ export class Mission9 extends Mission {
       add(-13, -10.2, 1.5, deck, L.house),
     ];
     const crate = fr.at(-14.2, 0.6);
-    const cr = fr.box(-14.6, -13.8, 0.2, 1.0, wl + deck, wl + deck + 0.55, 'crate');
+    // (Low enough to walk over: it stands between where a gull lands for the mug and the dinghy, and one stood behind it till the tide was done.)
+    const cr = fr.box(-14.6, -13.8, 0.2, 1.0, wl + deck, wl + deck + CRATE_H, 'crate');
     this.world.addSolid(cr);
     this.lighterSolids.push(cr);
-    solids.push({ solid: cr, dh0: deck, dh1: deck + 0.55 });
+    solids.push({ solid: cr, dh0: deck, dh1: deck + CRATE_H });
     this.lighterProp = this.addProp({ id: 'records', kind: 'records_lighter', pos: v3(L.e, L.n, wl), yaw: L.yaw, float: 0, data: { gone: false, since: -1 }, solids });
     const hs = fr.at(-11.6, 0);
-    this.addPerch('records:house', v3(hs.e, hs.n, wl + L.house), P('house').name, P('house').hint, v3(crate.e, crate.n, wl + deck + 0.6));
-    this.mug = this.addItem('mug', v3(crate.e, crate.n, wl + deck + 0.55), L.yaw, 'Pte Kulik’s');
+    this.addPerch('records:house', v3(hs.e, hs.n, wl + L.house), P('house').name, P('house').hint, v3(crate.e, crate.n, wl + deck + CRATE_H + 0.05));
+    this.mug = this.addItem('mug', v3(crate.e, crate.n, wl + deck + CRATE_H), L.yaw, 'Pte Kulik’s');
     const k = fr.at(-14.1, -1.3);
     this.kulik = { id: 'kulik', style: 'soldier', pos: v3(k.e, k.n, wl + deck), yaw: L.yaw + PI, anim: 'look_around', headYaw: 0, headPitch: 0, phase: 0, moving: false };
     this.npcs.push(this.kulik);

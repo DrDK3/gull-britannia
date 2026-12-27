@@ -3202,6 +3202,16 @@ body.gb-hud-paper .gb-ruled {
     margin-left: 0.7em;
   }
 
+  /* handoff: (File 9) But a second sitting's grade stays on its second line: on a third, four rows were a line too high. */
+  .gb-menu-files:has(> .gb-again) > .gb-again .gb-best {
+    margin-left: 0;
+  }
+
+  .gb-menu-files > .gb-again > button {
+    padding-left: 5px;
+    padding-right: 3px;
+  }
+
   .gb-menu-files:has(> .gb-again) > button[data-next]:nth-of-type(n) {
     margin: 3px 0 6px;
   }

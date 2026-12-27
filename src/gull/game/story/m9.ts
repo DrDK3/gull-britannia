@@ -266,7 +266,7 @@ export const M9_STORY: FileStory = {
   sectionOrders: 'Part II Orders, 26.6.67. Pte Kulik: to be charged for one mug (withdrawn: mug produced). Finance Section: to be reconstituted, from the beach. Volunteers: nil. District Return: thirty-first of thirty-one.',
   borovskyFile: 'In Odessa there is a postcard on the wall of a submarine. Borovsky says he never saw one. He says it in a way that makes his mother look at him.',
   pot: 'A receipt: “One pilot, gull. Pilotage, in and out. One tin sprats, 1962. Merriman, Lt Cdr.” The tin. Nobody has opened it.',
-  mothersNote: 'Piloted one of Her Majesty’s submarines, twice, sitting down. Adequate. I have kept the receipt.',
+  mothersNote: 'Piloted a submarine, twice, sitting down. Adequate. I have the receipt.',
   garrisonNote: 'Night desk: “Post, moving, with gull.” Struck out. “Gull, with post.” Struck out. “Nothing to report.”',
   signs: 'D.M.Y.',
 };
