@@ -29,7 +29,10 @@ export function openedNow(st: Pick<GameState, 'saved' | 'settings' | 'thumbsOnly
     const o = OPERATIONS[i];
     if (!o?.playable || id === 'free' || (st.thumbsOnly && !GLASS_FILES.has(id))) return false;
     if (o.found) return !!found?.includes(id);
-    return st.settings.unlockAll || i === 0 || done.includes(OPERATIONS[i - 1]!.id);
+    // A postscript follows the file it names (`after`: File 9 follows File 7, not the found file listed before it), as
+    // on the title (ui/App.tsx): by the file before it in the list, File 9 was dealt as an order to somebody who had
+    // found File 8 and could not yet open File 9.
+    return st.settings.unlockAll || i === 0 || done.includes(o.after ?? OPERATIONS[i - 1]!.id);
   });
   return { files, done: done.filter((id) => files.includes(id)), again: !st.thumbsOnly && files.some(hasSecondSitting) };
 }
