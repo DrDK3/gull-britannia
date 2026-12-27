@@ -446,7 +446,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
         `#include <color_fragment>
         // Gull Britannia: (patina) the tile of noise by the wall's own metres, or the roof's: at 5 m, in runs down it, and broad.
         // Read here, outside every branch (a reading in one has no footprint of its own), each house from its own corner of it.
-        vec2 ptP = vWall.z > 0.0 ? vWall.xy : roofFrame().xy;
+        vec2 ptP = vWall.z > 0.0 ? vWall.xy : vBNormal.y > 0.985 ? vBWorld.xz : roofFrame().xy;
         float ptS = vWall.z > 0.0 ? floor(fract(vWall.w + 0.004) * 200.0 + 0.5) : floor(vFace.z + 0.5);
         vec2 ptO = vec2(ptS * 0.377, ptS * 0.713);
         ptA = texture2D(uTile, ptP * 0.19 + ptO);
@@ -570,11 +570,11 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             // and nearer to, where it has lifted, a flake with an edge.
             float gone = 0.5 * ptA.r + 0.5 * ptC.g + 0.16 * (age - 0.8);
             diffuseColor.rgb = mix(diffuseColor.rgb, base * vec3(0.76, 0.735, 0.69), 0.55 * smoothstep(0.6, 0.98, gone));
-            float flake = 0.62 * ptA.g + 0.38 * ptC.r + 0.13 * (age - 0.8) + 0.08 * riverside - 0.05 * step(4.5, fin);
+            float flake = 0.62 * ptA.g + 0.38 * ptC.r + 0.13 * (age - 1.15) + 0.03 * riverside - 0.05 * step(4.5, fin); // (few houses, and most of them a little)
             float fw1 = 0.25 * wx + 0.012;
             float lifted = smoothstep(0.8 - fw1, 0.8 + fw1, flake);
-            diffuseColor.rgb = mix(diffuseColor.rgb, base * vec3(0.6, 0.565, 0.51), 0.62 * lifted);
-            diffuseColor.rgb *= 1.0 - 0.3 * (smoothstep(0.765, 0.8, flake) - lifted) * (1.0 - farY);
+            diffuseColor.rgb = mix(diffuseColor.rgb, base * vec3(0.6, 0.565, 0.51), 0.46 * lifted);
+            diffuseColor.rgb *= 1.0 - 0.18 * (smoothstep(0.765, 0.8, flake) - lifted) * (1.0 - farY);
             // The front done again to a man's reach off a chair, and never above it.
             if (fract(seed * 0.437) < 0.17 && fin < 1.5 && !gableWall) {
               float reach = 2.35 + 0.5 * ptB.g + 0.1 * ptA.g;
@@ -809,7 +809,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
               float inB = (sb.x - fu) * bw;
               float ends = exp(-inA * inA * 130.0) + exp(-inB * inB * 130.0);
               float along1 = smoothstep(-0.04, 0.1, min(inA, inB));
-              float reach1 = 0.4 + 1.5 * fract(seed * 0.29 + bay * 0.37 + 0.2 * storey) * (0.5 + ptB.g);
+              float reach1 = 0.4 + 1.5 * fract(seed * 0.29 + bay * 0.37 + 0.2 * (mine ? storey : storey + 1.0)) * (0.5 + ptB.g);
               sillRun = under1 * (0.9 * ends * (0.45 + 0.55 * ptB.r) + along1 * (0.16 + 0.75 * ptB.r * ptB.g)) * smoothstep(reach1, 0.0, dropM) * (1.0 - 0.6 * far);
             }
             // Doors: the bays chosen on the CPU where the ground lets a door stand (a bit per bay in vGround.z), the
@@ -1273,8 +1273,8 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             if (near > 0.0 && !hung && !stony && !bricks) wc *= 1.0 - 0.24 * near * old1 * (1.0 - smoothstep(0.0, 0.012 + 0.5 * wx, abs(ptA.g - 0.5))) * smoothstep(0.35, 0.75, ptC.r);
             // Lichen on what is bare: grey on slate and stone, and gold by the water.
             if (stony || hung || bricks) {
-              float crust = patSpots(ptA.b, 0.84, 0.4 * farY) * smoothstep(0.3, 0.8, ptC.g) * (1.0 - farY * 0.8);
-              wc = mix(wc, ptC.b > 0.62 && riverside > 0.3 ? vec3(0.33, 0.19, 0.05) : vec3(0.27, 0.275, 0.25), (stony ? 0.5 : 0.32) * crust * (bricks ? 0.5 : 1.0));
+              float crust = patSpots(0.62 * ptA.b + 0.38 * ptA.g, 0.8, 0.4 * farY) * smoothstep(0.3, 0.8, ptC.g) * (1.0 - farY * 0.8);
+              wc = mix(wc, ptC.b > 0.62 && riverside > 0.3 && stony ? vec3(0.33, 0.19, 0.05) : vec3(0.27, 0.275, 0.25), (stony ? 0.5 : 0.22) * crust * (bricks ? 0.5 : 1.0));
             }
             // A slate or two of another colour.
             if (hung) wc *= mix(vec3(1.0), vec3(1.18, 1.02, 1.08), step(0.8, bHash(floor(vec2(vWall.x / 0.24 + 0.5 * mod(floor(storeyY / 0.13), 2.0), storeyY / 0.13)) + 3.0)) * (1.0 - farY));

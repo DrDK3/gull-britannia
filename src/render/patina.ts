@@ -79,8 +79,8 @@ export function patinaUniforms(shader: { uniforms: Record<string, { value: unkno
 
 /** The street a pane looks across, and the houses over it (m): what a mirror low in a street is full of. */
 export const OVER_THE_WAY = { width: 8.5, eaves: 7.2, more: 3.6 } as const;
-/** A window mirrors with two faces: at a square look, and all of it edge on. The third power of the angle is two old panes' (E). */
-export const PANE_FACE = 0.085;
+/** A window mirrors with two faces, and the eye in a street is set for the walls, so a little over life (0.08): at a square look, and all of it edge on. The third power of the angle is two old panes' (E). */
+export const PANE_FACE = 0.13;
 export const paneFresnel = (cos: number): number => PANE_FACE + (1 - PANE_FACE) * (1 - Math.min(1, Math.abs(cos))) ** 4;
 
 export const PATINA_PARS_GLSL = /* glsl */ `
@@ -119,10 +119,10 @@ export const PATINA_PARS_GLSL = /* glsl */ `
           float green = smoothstep(0.5, 0.95, 0.55 * a.g + 0.45 * d.r + 0.28 * north + 0.12 * up - 0.16);
           c = mix(c, vec3(0.066, 0.078, 0.036), 0.5 * green * (0.35 + 0.65 * max(north, 0.6 * up)));
           // Grey and white crusts, and by the sea the orange one (most on what the sun warms).
-          float grey = mix(0.1, patSpots(a.b, 0.8 - 0.08 * up, 0.5 * (1.0 - k)), k) * smoothstep(0.25, 0.75, d.g);
+          float grey = mix(0.1, patSpots(a.b * 0.62 + a.g * 0.38, 0.76 - 0.06 * up, 0.5 * (1.0 - k)), k) * smoothstep(0.25, 0.75, d.g);
           c = mix(c, vec3(0.3, 0.305, 0.275), 0.5 * grey);
-          float gold = mix(0.12, patSpots(a.b * 0.62 + a.g * 0.38, 0.76 - 0.2 * sea, 0.5 * (1.0 - k)), k) * smoothstep(0.3, 0.8, 1.0 - d.g) * smoothstep(0.05, 0.4, sea);
-          c = mix(c, vec3(0.37, 0.19, 0.035), 0.62 * gold * (1.0 - 0.7 * north));
+          float gold = mix(0.12, patSpots(a.b * 0.5 + b.g * 0.2 + a.a * 0.12 + d.b * 0.24, 0.74 - 0.12 * sea, 0.5 * (1.0 - k)), k) * smoothstep(0.3, 0.8, 1.0 - d.g) * smoothstep(0.05, 0.4, sea);
+          c = mix(c, vec3(0.33, 0.19, 0.055), 0.55 * gold * (1.0 - 0.7 * north));
           return c * (1.0 - 0.22 * uWet);
         }
         // The sky on a bearing, as skylight.ts has it (skyAt), with its clouds.
@@ -132,7 +132,7 @@ export const PATINA_PARS_GLSL = /* glsl */ `
           float up = max(r.y, 0.0);
           vec3 c = mix(uPane[0], mix(uPane[1], uPane[2], t), exp(-3.4 * up)) + uPane[3] * (t * t * exp(-9.0 * up));
           float n = textureLod(uTile, r.xz * (0.125 / (up + 0.09)), 2.0).r;
-          return mix(c, uPane[4], 0.85 * smoothstep(1.0 - uPaneSun.w, 1.16 - uPaneSun.w, n) * smoothstep(0.03, 0.16, up));
+          return mix(c, uPane[4], 0.85 * smoothstep(0.95 - uPaneSun.w, 1.2 - uPaneSun.w, n) * smoothstep(0.03, 0.16, up));
         }
         float paneFresnel(float cosA) { float g = 1.0 - clamp(cosA, 0.0, 1.0); g *= g; return ${PANE_FACE.toFixed(3)} + ${(1 - PANE_FACE).toFixed(3)} * g * g; }
         // What a pane mirrors. look: to the eye; wn: the wall's face, level; n: the pane's own, a little off it; up: how high it is

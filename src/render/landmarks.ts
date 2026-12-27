@@ -1243,6 +1243,18 @@ function kitFaces(mat: THREE.MeshStandardMaterial, close = false): void {
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.42, 0.4), 0.6 * step(0.7, kn.y) * step(0.94, kA.b) * step(0.7, kC.r) * kf2);
             diffuseColor.rgb *= 1.0 - 0.36 * uWet;
             kitRough = mix(0.85, 0.46, uWet * step(0.3, kn.y));
+          } else if (vFaceK < 0.5 || vFaceK > 13.5 && vFaceK < 14.5 || vFaceK > 15.5 && vFaceK < 16.5) {
+            // Painted timber and iron: dulled and streaked, the paint gone in flakes to grey wood on boards, to rust on a sheet.
+            bool kSheet = vFaceK > 13.5 && vFaceK < 14.5;
+            bool kBoards = vFaceK > 15.5;
+            float kf3 = 1.0 - smoothstep(0.03, 0.12, kpix);
+            diffuseColor.rgb *= 0.9 + 0.2 * mix(kC.r, kA.r, 0.5);
+            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.7, 0.66, 0.58), 0.55 * smoothstep(0.55, 0.95, 0.6 * kB.r + 0.4 * kC.g) * (1.0 - abs(kn.y)));
+            if (kSheet || kBoards) {
+              float kOff = mix(0.12, smoothstep(0.8, 0.83, 0.6 * kA.g + 0.4 * kC.r), kf3);
+              diffuseColor.rgb = mix(diffuseColor.rgb, kSheet ? vec3(0.17, 0.075, 0.035) : vec3(0.17, 0.16, 0.145), 0.7 * kOff);
+            }
+            diffuseColor.rgb *= 1.0 - 0.16 * uWet;
           }
         }`,
       )

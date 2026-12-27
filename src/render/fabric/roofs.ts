@@ -312,9 +312,9 @@ export const ROOF_GLSL = /* glsl */ `
             // Slate leans blue, green-grey or purple from one house to the next, a little.
             // Gull Britannia: (patina) further apart than they were (a town of roofs was one grey), and each slate its own: most grey, some
             // purple, some green, as they came off the ship.
-            if (!tile) slateCol *= rSeed < 28.0 ? vec3(0.86, 0.95, 1.08) : rSeed < 46.0 ? vec3(0.96, 1.03, 0.94) : rSeed < 58.0 ? vec3(1.07, 0.94, 1.03) : rSeed < 74.0 ? vec3(1.08, 1.0, 0.9) : vec3(1.0);
+            if (!tile) slateCol *= rSeed < 28.0 ? vec3(0.9, 0.97, 1.06) : rSeed < 46.0 ? vec3(0.97, 1.03, 0.95) : rSeed < 58.0 ? vec3(1.05, 0.965, 1.02) : rSeed < 74.0 ? vec3(1.08, 1.0, 0.9) : vec3(1.0);
             slateCol *= 1.0 + 0.42 * (fract(rSeed * 0.713) - 0.5);
-            if (!tile) slateCol *= mix(vec3(1.0), two < 0.2 ? vec3(1.16, 0.94, 1.1) : two < 0.36 ? vec3(0.95, 1.06, 0.93) : two < 0.48 ? vec3(0.86, 0.95, 1.1) : vec3(1.0), 0.8 * kS);
+            if (!tile) slateCol *= mix(vec3(1.0), two < 0.2 ? vec3(1.1, 0.965, 1.05) : two < 0.36 ? vec3(0.96, 1.04, 0.95) : two < 0.48 ? vec3(0.9, 0.97, 1.06) : vec3(1.0), 0.8 * kS);
             else slateCol *= mix(vec3(1.0), two < 0.22 ? vec3(0.72, 0.66, 0.66) : two < 0.4 ? vec3(1.12, 1.16, 1.1) : vec3(1.0), 0.8 * kS);
             if (!slurry) {
               // The odd slate replaced: bluer and cleaner than its neighbours; and a patch of them on some roofs.
@@ -355,10 +355,10 @@ export const ROOF_GLSL = /* glsl */ `
           float mossK = smoothstep(0.66, 0.92, mossy) * pitched;
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.05, 0.058, 0.026), vec3(0.105, 0.112, 0.042), ptA.g), 0.72 * mossK);
           // Lichen: grey-white crusts on any side, gold on the sunny one, in rosettes near to and as a bloom from the air.
-          float crust = mix(0.17, patSpots(ptA.b, 0.79, 0.0), kFine) * smoothstep(0.3, 0.8, ptC.b * 0.5 + ptC.r * 0.5);
+          float crust = mix(0.17, patSpots(0.66 * ptA.b + 0.34 * ptA.g, 0.79, 0.0), kFine) * smoothstep(0.3, 0.8, ptC.b * 0.5 + ptC.r * 0.5);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.255, 0.26, 0.232), 0.62 * min(oldR, 1.0) * crust * (1.0 - mossK));
-          float goldR = mix(0.2, patSpots(ptA.b * 0.55 + ptA.g * 0.45, 0.72, 0.0), kFine) * smoothstep(0.45, 0.85, 1.0 - ptC.g) * (1.0 - 0.8 * max(north, 0.0));
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.2, 0.05), 0.6 * min(oldR, 1.0) * goldR * (1.0 - mossK));
+          float goldR = mix(0.2, patSpots(ptA.b * 0.5 + ptA.g * 0.36 + ptA.a * 0.14, 0.75, 0.0), kFine) * smoothstep(0.45, 0.85, 1.0 - ptC.g) * (1.0 - 0.8 * max(north, 0.0));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.25, 0.18, 0.06), 0.5 * min(oldR, 1.0) * goldR * (1.0 - mossK));
           diffuseColor.rgb *= 1.0 - 0.16 * (1.0 - smoothstep(0.15, 1.1, fromRidge)) * pitched;
 #ifndef FAB_LOW
           // Rust from an iron nail or hook in the odd one.
