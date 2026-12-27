@@ -26,7 +26,7 @@ import { drape1967, grassedDrape } from '../../render/layout67/ground';
 import { BUILDINGS_1967, clearedAt, kingswearLater, modernByName, roof1967 } from '../../render/layout67/plan';
 import { railwayLines1967 } from '../../render/layout67/kingswearTrack'; // Gull Britannia (kingswear6)
 import { SANDQUAY_BUILDINGS } from '../../render/sandquay67/plan';
-import { NOSS_RAMP } from '../../render/layout67/nossShore';
+import { NOSS_BRIDGE, NOSS_RAMP } from '../../render/layout67/nossShore';
 import { FIXED_AFLOAT_1967, LANDINGS_CLEAR_1967, STRUCTURES_1967, chooseSwingers, clearMoorings, ferries1967, piers1967, type Footprint } from './river1967';
 import { planFleet } from '../game/fleet67'; // Gull Britannia (agent afloat2): the moored fleet's plan
 import { ferryStates } from '../../sim/env/ferries';
@@ -197,9 +197,10 @@ export function modernRoad(r: RoadsData['roads'][number]): boolean {
   return total > 0 && cleared >= 0.75 * total;
 }
 
-/** (noss2) The way in to Noss crosses the railway on its bridge (src/render/layout67/nossShore.ts), and its road begins west of it. */
+/** (noss2) The way in to Noss crosses the railway on its bridge (src/render/layout67/nossShore.ts), and its road begins west of it, the track above ends at it. */
 function nossWayIn<T extends { l: readonly (readonly number[])[] }>(r: T): T {
   const [a, b] = [r.l[0]!, r.l[1]!];
+  if (r.l.length === 2 && Math.hypot(b[0]! + 16.4, b[1]! - 1921) < 0.5) return { ...r, l: [...r.l, [...NOSS_BRIDGE.east]] };
   if (Math.hypot(a[0]! + 16.4, a[1]! - 1921) > 0.5 || Math.hypot(b[0]! + 46.7, b[1]! - 1940.8) > 0.5) return r;
   return { ...r, l: [...NOSS_RAMP.slice(1).map(([e, n]) => [e, n]), ...r.l.slice(3)] };
 }

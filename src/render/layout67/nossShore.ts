@@ -12,7 +12,7 @@
  * The levels are estimates: the yard's as the survey has them, the mud's between the wall's foot and the bed as it is.
  *
  * Noss lies north of the towns' 4 m ground (which ends at n 1700), on the 8 m grid, too coarse for a wall. So the shore is
- * laid in two places from the one rule (`nossGroundAt`): into the 8 m grid as loaded, before anything reads it (the
+ * laid in two places from the one rule (`nossGroundAt`; laid over itself it moves only the eased strip behind a wall): into the 8 m grid as loaded, before anything reads it (the
  * physics, the water's bed; src/app/geoLoader.ts and the tests' towns), and into a patch of 4 m ground of its own
  * (`nossPatch`), drawn, stood on and snapped to the quay's face as the towns' ground is (src/render/dart.ts,
  * tests/fabric/realData.ts).
@@ -80,7 +80,7 @@ const POINT_YARD_ODN = 3.4;
  * 5 m either side of the running line's middle, and the deck's level (m ODN) at the ends and over the span. The railway
  * is in a shallow cutting here, its rails some 13 m up; the span clears them by 4.2 m. Place E; levels and make A.
  */
-export const NOSS_BRIDGE = { east: [-16, 1921.2] as [number, number], west: [-46.2, 1937.1] as [number, number], from: 15, to: 25, width: 4.4, eastTop: 18.1, deck: 17.9, westTop: 16.9, thick: 0.5 } as const;
+export const NOSS_BRIDGE = { east: [-20.5, 1923.6] as [number, number], west: [-46.2, 1937.1] as [number, number], from: 9.9, to: 19.9, width: 4.4, eastTop: 18.2, deck: 17.9, westTop: 16.9, thick: 0.5 } as const;
 /** The bank thrown up under the track west of the bridge, down to the hillside (e, n, level): 3 m each way, then 1 in 1.5. */
 export const NOSS_RAMP: readonly (readonly [number, number, number])[] = [[-44.5, 1936.2, 17], [-46.2, 1937.1, 16.9], [-52, 1948, 15], [-58.2, 1956.4, 12.7], [-63, 1967, 10.4]];
 function rampAt(e: number, n: number): number {
@@ -186,7 +186,7 @@ export interface NossPatch {
 }
 export const NOSS_PATCH: Grid = { e0: -312, n0: 1840, cell: 4, nx: 78, ny: 93 };
 
-/** The patch over the ground given (the 8 m grid's, with the shore already laid in it: the rule says the same twice). */
+/** The patch over the ground given (the 8 m grid's, with the shore already laid in it). */
 export function nossPatch(base: (e: number, n: number) => number): NossPatch {
   const s = NOSS_PATCH;
   const values = new Float32Array(s.nx * s.ny);

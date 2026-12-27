@@ -54,9 +54,11 @@ describe('the houses stand as they were baked', () => {
     // (plots12) and six flat blocks of the old town gone or drawn as ranges, twenty-four stacks on them; a bake.
     // (level12, H-1) 213 rows on level ground from Townstal to the river are drawn as their 810 houses (src/render/fabric/levelRows.ts):
     // their walls, roofs and stacks. No other building moved a vertex, and no eaves moved but on six flat tops; a bake.
+    // (noss2, D517) seven of today's outlines at Noss are out and the ground under the two kept is the shore of 1967's: 492
+    // vertices of the walls and 426 of the stacks fewer. Beyond Noss every triangle is where it was (reports/agents/noss2.md); a bake.
     expect(got).toEqual({
-      buildings: { vertices: 339612, sha: 'dba700045ac960f4' },
-      stacks: { vertices: 1178610, sha: '4aea330a95e9deab' },
+      buildings: { vertices: 339120, sha: '674380ac3c07b61d' },
+      stacks: { vertices: 1178184, sha: 'a4a7a86e136b0c9d' },
       details: { vertices: 333228, sha: '2a2984ace6fd6c6f' },
     });
   });

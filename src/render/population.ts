@@ -20,6 +20,7 @@ import { placeRng, streamBase } from './period/streams'; // Gull Britannia: (the
 import { TankPatrol } from '../gull/game/tankPatrol'; // Gull Britannia: (the lead) where the tank's hull ever goes
 import moverShapes from '../gull/game/moverShapes.json'; // Gull Britannia: (the lead)
 import { kingswearPlatformFolk } from './period/platformFolk';
+import { YARD_HANDS, YARD_HANDS_GROUP } from './period/yardHands'; // Gull Britannia: (noss2)
 import { LOOKOUT_GROUP, LOOKOUTS } from './period/lookouts'; // Gull Britannia: (the lead, O-47)
 import { BATTERY_CREW, BATTERY_CREW_GROUP, crewAt } from '../gull/game/battery'; // Gull Britannia: (battery) the batteries' crews
 import { MARKET_FOLK_GROUP, marketAt, marketFolk } from '../gull/game/market'; // handoff: (market) the market day's people
@@ -1298,6 +1299,17 @@ export class StreetLife {
         const worn = x.dress === undefined ? {} : (({ r, g: green, b }) => ({ r, g: green, b }))(new THREE.Color(x.dress));
         this.still.push({ e, n, y, floating, facing, person: { look, scale, ...dressPerson(look, arng), ...worn, phase: 0, rate: 0, act: DO[x.act], seed: x.child ? -(0.71 + seed * 0.8) : seed }, group: g, home: 0, cleared: false });
         if (x.prop) this.crowdProps.push({ id: x.prop, e, n, y, yaw: facing, scale, group: g });
+      }
+    }
+    // Gull Britannia: (noss2, D523) the hands in the yard at Noss (./period/yardHands.ts): a fixed plan, who they look like
+    // on a stream of their own, last of all, so that nobody's index moves and both presets have the same men.
+    if (o.railway) {
+      const yrng = createRng((o.seed ?? 4242) + 2093);
+      for (const x of YARD_HANDS) {
+        const seed = 0.05 + yrng.next() * 0.3;
+        const scale = statureScale(yrng.next());
+        const worn = (({ r, g, b }) => ({ r, g, b }))(new THREE.Color(x.dress));
+        this.still.push({ e: x.e, n: x.n, y: x.y ?? o.groundAt(x.e, x.n), floating: false, facing: (x.facing * Math.PI) / 180, person: { look: LOOK.man, scale, ...dressPerson(LOOK.man, yrng), ...worn, phase: 0, rate: 0, act: DO[x.act], seed }, group: YARD_HANDS_GROUP + x.group, home: 0, cleared: false });
       }
     }
     // Gull Britannia: (edge) kept for keepAboveTide, once what is drawn is known (setDrawnFoot).
