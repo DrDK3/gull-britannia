@@ -29,6 +29,8 @@ export function Credits() {
         <li>Contains modified Copernicus Sentinel data 2025.</li>
         <li>Mother’s handwriting: Cedarville Cursive by Kimberly Geswein, © 2010, SIL Open Font License 1.1.</li>
         <li>The typewriter: Courier Prime by Alan Dague-Greene for Quote-Unquote Apps, © 2015 The Courier Prime Project Authors, SIL Open Font License 1.1.</li>
+        {/* handoff: (swatch, D511) one line for the photographed surfaces, kept last in the list and apart from the music's. */}
+        <li>The ground and the leaves, as photographed: Poly Haven and ambientCG, both CC0 1.0. They ask for no thanks. They are thanked.</li>
       </ul>
       <h3 className="gb-h">Music and sound</h3>
       <p>All the music was written for this game, and no tune in it is anybody else’s. Most of the band is made in code. Six of its instruments are played from recorded notes, given to the public domain by the people who made them (CC0 1.0):</p>
