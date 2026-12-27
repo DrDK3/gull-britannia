@@ -13,12 +13,10 @@ import math
 import os
 import sys
 
-sys.dont_write_bytecode = True  # no byte-code beside the scripts
-
-
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
+sys.dont_write_bytecode = True  # no byte-code beside the scripts
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from relief import blur  # noqa: E402
 

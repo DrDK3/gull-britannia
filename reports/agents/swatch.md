@@ -2,6 +2,43 @@
 
 Branch `agent/swatch`, 27 December 2026. Part 4 (laying the ground) awaits the lead's word that `paving` is on `lead/b10`; it was not when this was written. **Nothing in the game draws a photograph yet**: the files, the record, the loader and the tests are ready, and no shader, ground or tree file is touched.
 
+## The second sitting (27 December 2026)
+
+The owner allowed `acg-download.struffelproductions.com`, so ambientCG's archives came. `fetch.py` follows its redirect from `ambientcg.com` to that one host and to no other; nothing was refused. What the first sitting said below still holds, except where this section says otherwise.
+
+**The leaves, sprig by sprig** (`docs/screenshots/swatch/leaves-before-and-after.jpg`). Only the oak and the ivy are named by the library's own tags; the rest I judged by eye from the leaf's shape, and a botanist might differ.
+
+| Sprig | Made of now | Which it is |
+| --- | --- | --- |
+| oak | `LeafSet016` | **The real plant**: tagged "Oak" |
+| ivy | `LeafSet017` | **The real plant**: tagged "Ivy" |
+| beech | `LeafSet024` | The real plant by my eye |
+| hazel | `LeafSet009` | The real plant by my eye |
+| cypress | `LeafSet019`, scale-leaved sprays | A cypress or its near kin by my eye; which one, not known |
+| sycamore | `LeafSet010`, a maple with pointed lobes | Nearer: a maple, but a Norway maple's shape |
+| elm | `LeafSet014`, toothed and strongly veined | Nearer: a hornbeam's kind of leaf, without the elm's uneven foot |
+| ash | `LeafSet001`, drawn narrower, as leaflets | Nearer: green and toothed, but another tree's leaf |
+| blackthorn | `LeafSet003`, finely toothed, widest past the middle | Nearer: a plum's kind of leaf |
+| pine, grass tuft | as before | A real pine and real grass |
+| bracken | as before (`fern_02`) | Another fern |
+| hawthorn, bramble, yew, palm | as before | **Still stand-ins** (nettle, `shrub_01`, fern, grass blades): ambientCG had nothing nearer |
+
+The sheet's layout, `leafRect`, `LEAVES`, `LEAF_TEST` and the texture memory (5,592,404 bytes) are unchanged. Now weakest: the hawthorn and the yew.
+
+**The grounds.** Setts: `PavingStones070` for `cobblestone_square`, 1.15 m, rise 12.7 mm. Four by four, the old one shows a regular dotted pattern and the new one only faint bands; it is better, not perfect. `PavingStones119` repeats a broken stone. Mud: **`brown_mud_03` kept**. `Ground083` and `Ground025` show their tile as much, and `Ground050`'s ripples show it far more. No weedy slip stone was fetched or found in the catalogue's names. The six are untouched.
+
+**The record.** 24 assets, 14 from Poly Haven and 10 from ambientCG; 48 maps; 10 files. `libraries` in the ledger is a list, each with its licence page, and each asset names its own. An ambientCG asset has its archive's hash as well as its maps'. Its asset pages carry the library's own statement that all assets are CC0, and name no person, so the record says "no person named". `make.py make <maps> setts leaves` makes only what is named. The rows were written before the shipped files were made; a trial sheet was drawn in scratch first.
+
+**Weight.** 1,130,808 bytes in all (setts 88,798; leaves 150,406). About 290 MB were fetched over both sittings, so little is left under 300.
+
+**D514** is now smaller: four stand-ins, and four that are only nearer.
+
+**Verified.** Typecheck 0, lint 0; alone, each exit 0: `photoLedger` 9, `ownership` 6, `playbill` 5, `story` 16, `text` 6. `make.py fetch` was tried on the ten archives already here, not over the network again. The loader was run once in Chromium on the development server: all nine grounds (346 ms) and the leaves (227 ms) came, every tone with a mean of 0.500, and every sprig keeps its share drawn to within 0.02 down to a cell of 8 texels (0.06 at 4). The page logged one 404, which is not one of the photographs and was not traced.
+
+**Housekeeping.** The `.pyc` is out of the branch and the scripts write none. `lead/b10` at 17fde15 is merged.
+
+# The first sitting
+
 ## Refused
 
 - **ambientCG's archives.** `https://ambientcg.com/get?file=Asphalt030_1K-JPG.zip` sends the download on to `acg-download.struffelproductions.com`, which is not one of the five hosts. `tools/swatch/fetch.py` refused to follow. One attempt was made, no other way was tried, and nothing from ambientCG is used. Everything here is from Poly Haven. It matters most for the leaves: ambientCG has an oak set and an ivy among its leaf sets, and Poly Haven has no British broadleaf.
@@ -100,4 +137,4 @@ Part 4. In `paving`'s set: `photoGround(name)` gives `h` and `t`, rows from the 
 
 ## For CLAUDE.md
 
-- **Photographed surfaces have a ledger, and nothing ships that is not in it.** `src/render/photo/ledger.json` has a row for every asset (CC0 only) and every file in `public/photo/`, with hashes; `tests/gull/photoLedger.test.ts` fails on a file without a row, a changed file, or a directory over 1.5 MB. Write the asset's row first, then `python3 -I tools/swatch/make.py make <maps>` and `page`, then `node tools/notices.cjs`, and copy any new `tile` or `rise` to `src/render/photo/plan.ts`. Each picture is opaque with its second half below its first (height over tone, colour over cut-out), because a canvas spoils the colour under a clear texel. The loader (`load.ts`) gives null for whatever does not come, and the made ground stays. A leaf's alpha is tested at 0.5, never blended: its small copies are made to keep the share drawn (`leafLevels`).
+- **Photographed surfaces have a ledger, and nothing ships that is not in it.** `src/render/photo/ledger.json` has a row for every asset (CC0 only, from either of two libraries) and every file in `public/photo/`, with hashes; `tests/gull/photoLedger.test.ts` fails on a file without a row, a changed file, or a directory over 1.5 MB. Write the asset's row first, then `python3 -I -B tools/swatch/make.py make <maps> [names]` and `page`, then `node tools/notices.cjs`, and copy any new `tile` or `rise` to `src/render/photo/plan.ts`. Each picture is opaque with its second half below its first (height over tone, colour over cut-out), because a canvas spoils the colour under a clear texel. The loader (`load.ts`) gives null for whatever does not come, and the made ground stays. A leaf's alpha is tested at 0.5, never blended: its small copies are made to keep the share drawn (`leafLevels`).
