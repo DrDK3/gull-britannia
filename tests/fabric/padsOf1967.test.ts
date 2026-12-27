@@ -15,6 +15,7 @@ import { layNossShore, nossShoreBox } from '../../src/render/layout67/nossShore'
 import { NO_PAD_AT, padBuildings } from '../../src/render/layout67/padsOf1967';
 import { DartGeo } from '../../src/sim/geo/dart';
 import { decodeGridPlanes, isGzip } from '../../src/sim/geo/pack';
+import { realTownData } from './realData';
 
 const GEO = new URL('../../public/geo/', import.meta.url);
 const read = (f: string) => readFileSync(new URL(f, GEO));
@@ -31,7 +32,7 @@ function gamePads(through: (f: DartFeatures) => DartFeatures) {
   const manifest = JSON.parse(read('manifest.json').toString()) as ManifestFull;
   const geo = new DartGeo(manifest, grid(manifest.elevation), grid(manifest.current));
   layNossShore(geo.elevation);
-  const today = withBayardsFort(JSON.parse(read('features.json').toString()) as DartFeatures);
+  const today = JSON.parse(read('features.json').toString()) as DartFeatures;
   const t = manifest.town!;
   let town: { spec: typeof t; values: Float32Array } = { spec: t, values: Float32Array.from(new Int16Array(grid(t)), (v) => v * t.scale) };
   const quays = townQuays(town, today);
@@ -47,7 +48,7 @@ describe('the hardstandings of 1967', () => {
   const near = (list: { e: number; n: number }[], e: number, n: number, m: number) => list.filter((p) => Math.hypot(p.e - e, p.n - n) < m);
 
   it('names buildings of today’s data that 1967 does not draw', () => {
-    const era = features1967(was.today);
+    const era = features1967(withBayardsFort(JSON.parse(read('features.json').toString()) as DartFeatures));
     for (const p of NO_PAD_AT) {
       expect(was.today.buildings.filter((b) => Math.hypot(mid(b)[0] - p.e, mid(b)[1] - p.n) < 4), p.why).toHaveLength(1);
       expect(era.buildings.filter((b) => Math.hypot(mid(b)[0] - p.e, mid(b)[1] - p.n) < 12), p.why).toHaveLength(0);
@@ -79,5 +80,12 @@ describe('the hardstandings of 1967', () => {
     }
     expect(changed).toBeGreaterThan(8);
     expect(changed).toBeLessThan(60);
+  });
+  it('is what the tests’ town stands on too', () => {
+    // The tests' town (tests/fabric/realData.ts) laid its pads under 1967's buildings, and had seven at Sandquay and
+    // two under the pontoons' huts that the game has not: a test of the people's feet there read ground no player sees.
+    const town = realTownData().pads;
+    expect(town.length).toBe(now.pads.padded.length);
+    for (const p of now.pads.padded) expect(near([...town], p.e, p.n, 0.5), `(${p.e.toFixed(0)}, ${p.n.toFixed(0)})`).toHaveLength(1);
   });
 });
