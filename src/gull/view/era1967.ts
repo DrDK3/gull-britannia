@@ -83,6 +83,15 @@ export const LATER_AT: readonly { e: number; n: number; why: string }[] = [
   // (the lead, O-21) Noss: the largest of the commercial buildings of the 2023 redevelopment (the landmarks' own note
   // had it as one of them) stands on what the sheet of about 1960 has as the mud of Noss Creek.
   { e: -49.6, n: 2118.2, why: 'a commercial building of 2023 on what was Noss Creek' },
+  // (noss2, D517) Noss: what today's data has where the same sheet has open ground, a siding or mud (docs/1967/noss.md).
+  // The two outlines of the brick hall and the shed at its foot stand on the sheet's two parallel lines from the point.
+  { e: -188.1, n: 2105.8, why: 'the brick hall: open ground on the sheet of about 1960, and nothing dates it before June 1967' },
+  { e: -247.4, n: 2125.5, why: "the brick shed at the hall's foot: half of it stands on what was mud" },
+  { e: -249.7, n: 2080.2, why: "a small building on the line of the quay's siding" },
+  { e: -78.4, n: 1954.4, why: "a building on the siding's curve" },
+  { e: -28.9, n: 2093.7, why: "a building on the creek's bank and mud" },
+  { e: -62.7, n: 2012.6, why: 'the outline over the bank\'s shop and its open pens, which are drawn as the sheet has them' },
+  { e: -34.7, n: 1987.7, why: "one outline over the bank's two sheds, which stood apart" },
   // (roofs12, H-7) Townstal's industrial estate on Collingwood Road: its land was sold for industry in 1972 (the Dartmouth
   // History Research Group's book on Townstal, through the report's table), and the six-inch sheet of about 1960 has
   // "Allot Gdns" and an open field on all seven outlines. That these seven are that estate is inferred from the place.

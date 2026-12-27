@@ -1,0 +1,13 @@
+[
+  { "name": "n1_river", "file": "free", "weather": "breeze", "cam": [[-345, 2040, 14], [-215, 2060, 6]] },
+  { "name": "n2_quay", "file": "free", "weather": "breeze", "cam": [[-150, 1968, 12], [-235, 2062, 6]] },
+  { "name": "n3_over", "file": "free", "weather": "breeze", "cam": [[-265, 1985, 62], [-170, 2065, 4]] },
+  { "name": "n4_ferry", "file": "free", "weather": "breeze", "cam": [[-90, 1420, 26], [-215, 1960, 4]] },
+  { "name": "n5_railway", "file": "free", "weather": "breeze", "cam": [[5, 1935, 34], [-170, 2050, 4]] },
+  { "name": "n6_creek", "file": "free", "weather": "breeze", "cam": [[-20, 2205, 26], [-150, 2085, 3]] },
+  { "name": "n7_woods", "file": "free", "weather": "breeze", "cam": [[-60, 2330, 90], [-180, 2060, 2]] },
+  { "name": "n8_sandquay", "file": "free", "weather": "breeze", "cam": [[-400, 1240, 22], [-200, 2040, 10]] },
+  { "name": "u1_near", "file": "free", "weather": "breeze", "cam": [[-290, 2108, 12], [-225, 2105, 6]] },
+  { "name": "u2_hazy", "file": "free", "weather": "breeze", "cam": [[-345, 2000, 10], [-200, 2070, 9]], "sun": [7, 285], "evening": 0.9 },
+  { "name": "u3_dusk", "file": "free", "weather": "breeze", "cam": [[-300, 1990, 16], [-205, 2060, 6]], "sun": [-3, 300], "evening": 1, "dark": 0.7 }
+]

@@ -354,6 +354,17 @@ export const MODERN_ROADS_AT: readonly { at: Pt; source: string }[] = [
   // File 3's low water showed beside the station's own jetty. Nobody walked it, and taking it out moves no walker, no
   // vehicle and no parked car. The 13 m of footway that led to it across the quay stays, as a path to the river wall:
   // a walker is dealt to it, and taking it out re-deals 42 of the 312 all over the town.
+  // (noss2) The marina's lanes and walkways at Noss, through the works, over the siding and out on the creek's mud. The lane
+  // from the bridge over the railway down to the quay stays: the sheet of about 1960 has both (docs/1967/noss.md).
+  { at: [-156, 2086], source: "the marina's lane along the point, through the works' north range" },
+  { at: [-229, 2034], source: "the marina's lane along today's shore, out over the mud of 1967" },
+  { at: [-132, 1973], source: "the marina's lower lane by the bay, along the line of the siding" },
+  { at: [-130, 2122], source: "the marina's lane round the yard north of the works, through its north arm" },
+  { at: [-133, 2045], source: "the marina's lane between the works and the offices" },
+  { at: [-79, 2130], source: "the marina's lane over what was Noss Creek" },
+  { at: [-277, 2123], source: "the marina's walkways off the point" },
+  { at: [-271, 2122], source: "the marina's walkways off the point" },
+  { at: [-244, 2168], source: "the marina's walkway off the north yard's corner" },
   { at: [-243.3, 348.8], source: "the footway along Town Jetty's arm (the jetty is of 1986), south of Dartmouth station's own jetty" },
 ];
 
