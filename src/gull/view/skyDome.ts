@@ -111,7 +111,8 @@ export { cloudNoise } from '../../render/noiseTile';
 
 export class SkyDome {
   readonly mesh: THREE.Mesh<THREE.BoxGeometry, THREE.ShaderMaterial>;
-  private readonly drift = new THREE.Vector2();
+  /** (agent tide) Where the clouds have drifted to: the water mirrors them (render/water.ts). */
+  readonly drift = new THREE.Vector2();
   private readonly u;
 
   constructor() {

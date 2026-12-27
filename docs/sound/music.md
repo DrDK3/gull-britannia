@@ -1070,6 +1070,6 @@ Chords, and the tune's notes with their lengths in beats as played (a note marke
 
 - Nobody here has heard any of it. The first thing to do is to listen to the reel, and then to `m9out`, `tension-m1-rung3` and `radio_beat`: the balance between instruments, the modelled organs and the room were set by measurement only.
 - The levels follow the brief's rule (10 LU under a typical effect). If the music is too shy in play, raise `SCORE_TRIM_DB` in `music/player.ts` (one number), not the default volume (D150).
-- File 2's band, the balalaikas and the wirelesses are not yet placed in space (they are panned by nearness and side, not positioned): `audio.ts` `setFolkBand`, `setMusicSource`, `setWireless`.
+- File 2's band, the balalaikas and the wirelesses are placed in space by the sound's stage (`audio.ts` `placeMusic`; docs/sound/effects.md, "Music in the world"): how loud each is goes by its nearness here, and which way, what stands between and the hall by the stage.
 - The wirelesses are heard and not drawn.
 - The film (O-77) was cut to the old score (`tools/promo/README.md`).

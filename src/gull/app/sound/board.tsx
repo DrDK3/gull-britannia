@@ -296,7 +296,7 @@ function Board({ audio }: { audio: GameAudio }) {
 
 declare global {
   interface Window {
-    __sound?: { audio: GameAudio; measure: typeof measureAll; oneShots: string[]; beds: string[]; tracks: string[] };
+    __sound?: { audio: GameAudio; measure: typeof measureAll; /** (soundstage) The stage's bench (tools/measure-stage.cjs). */ bench: () => Promise<typeof import('./stage/bench')>; oneShots: string[]; beds: string[]; tracks: string[] };
   }
 }
 
@@ -306,7 +306,7 @@ export function mountBoard(root: Root): void {
   document.documentElement.classList.add('sb-page');
   const audio = new GameAudio();
   audio.setVolumes(0.8, 0.6, 0.9);
-  window.__sound = { audio, measure: measureAll, oneShots: Object.keys(RECIPES), beds: Object.keys(LOOPS), tracks: Object.keys(TRACKS) };
+  window.__sound = { audio, measure: measureAll, bench: () => import('./stage/bench'), oneShots: Object.keys(RECIPES), beds: Object.keys(LOOPS), tracks: Object.keys(TRACKS) };
   root.render(
     <StrictMode>
       <Board audio={audio} />

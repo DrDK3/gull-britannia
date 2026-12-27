@@ -189,11 +189,11 @@ export class SteamerView {
   }
 
   /** (ships2) What the water's shader wants of a vessel making headway (gullScene.ts alsoUnderWay), where she is drawn. */
-  underWay(): { x: number; z: number; hx: number; hz: number; speed: number; length: number; beam: number } | undefined {
+  underWay(): { x: number; z: number; hx: number; hz: number; speed: number; length: number; beam: number; kind: number } | undefined {
     const run = this.run;
     if (!this.ship.visible || run.astern || !(run.v > 0.3)) return undefined;
     const a = -this.ship.rotation.y;
-    return { x: this.ship.position.x, z: this.ship.position.z, hx: Math.sin(a), hz: -Math.cos(a), speed: run.v, length: STEAMER_SIZE.length, beam: STEAMER_SIZE.hull };
+    return { x: this.ship.position.x, z: this.ship.position.z, hx: Math.sin(a), hz: -Math.cos(a), speed: run.v, length: STEAMER_SIZE.length, beam: STEAMER_SIZE.hull, kind: 1 };
   }
 
   /** The top of her funnel in the world, from the pose drawn. */

@@ -6,11 +6,12 @@
 import type { Group } from '../recipes';
 import { ROOMS, type Room } from './hall';
 
-/** The buses by kind. `near` is the gull's surroundings when it is inside them (a hull, a room): never muffled. */
-export type Bus = 'gull' | 'near' | 'world' | 'people' | 'mission';
+/** The buses by kind. `near` is the gull's surroundings when it is inside them (a hull, a room): never muffled. (soundstage) `loud` is what an ear closes to: the aircraft, the gun, the missiles. */
+export type Bus = 'gull' | 'near' | 'world' | 'people' | 'mission' | 'loud';
+export const BUSES: readonly Bus[] = ['gull', 'near', 'world', 'people', 'mission', 'loud'];
 
 /** Each bus's level (dB), set by measurement (docs/sound/effects.md): cues over the world, the world under the gull. */
-export const BUS_DB: Record<Bus, number> = { gull: 0, near: -1, world: -2, people: -1, mission: 1 };
+export const BUS_DB: Record<Bus, number> = { gull: 0, near: -1, world: -2, people: -1, mission: 1, loud: -2 };
 
 /**
  * The whole effects mix's gain before the glue (dB): takes are baked at their own loudness (bake.ts `loud`, −16 LUFS
@@ -37,7 +38,11 @@ export const bandDuck = (present: number): number => {
 /** Beds that are the room the gull is in, not the world outside it. */
 const NEAR_BEDS = new Set(['bed_hull', 'bed_boots_steel']);
 
+/** (soundstage) The things so loud that everything else steps back and comes back after them (stage/states.ts Hearing). */
+export const LOUD: ReadonlySet<string> = new Set(['tank_gun', 'sam_launch', 'sam_pass']);
+
 export function busOf(group: Group, name: string): Bus {
+  if (LOUD.has(name)) return 'loud';
   if (NEAR_BEDS.has(name)) return 'near';
   if (group === 'gull') return name === 'gull_far' ? 'world' : 'gull';
   if (group === 'people') return 'people';

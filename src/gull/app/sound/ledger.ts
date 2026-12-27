@@ -162,10 +162,15 @@ export const EFFECT_ROWS: readonly { id: string; code: string; what: string }[] 
   { id: 'beds', code: 'fx/beds.ts', what: 'the beds that play on: wind, water, crowds, engines' },
 ];
 
-/** The four halls the effects and the score are heard in, and the short room the tools measure in. */
+/** The nine halls, each an answer to one tap made by the program, that the effects and the score are heard in, and the short room the tools measure in. */
 export const ROOM_ROWS: readonly { id: string; code: string; what: string }[] = [
   { id: 'open', code: 'fx/hall.ts', what: 'the open harbour' },
   { id: 'street', code: 'fx/hall.ts', what: 'a street' },
   { id: 'hull', code: 'fx/hall.ts', what: 'below decks' },
   { id: 'stone', code: 'fx/hall.ts', what: 'a stone casemate' },
+  { id: 'quay', code: 'fx/hall.ts', what: 'a quay: one row of fronts behind, the river before' },
+  { id: 'water', code: 'fx/hall.ts', what: 'out on the river' },
+  { id: 'shed', code: 'fx/hall.ts', what: 'Kingswear’s train shed' },
+  { id: 'carriage', code: 'fx/hall.ts', what: 'a railway carriage' },
+  { id: 'high', code: 'fx/hall.ts', what: 'high over everything (no answer)' },
 ];

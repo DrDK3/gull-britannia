@@ -28,6 +28,11 @@ export interface Strewn {
   rate: number;
   gainDb: number;
   pan: number;
+  /** (soundstage) Where that is: its compass bearing and how far up from the ear (rad), how far (m), and how wide the bed lets it go (undefined: by the mix's own law). */
+  bearing: number;
+  up: number;
+  d: number;
+  wide?: number;
   /** The air's low-pass for its distance (Hz). */
   lp: number;
   /** (fauna2) The creature that gives it, if one that is about does. */
@@ -68,7 +73,12 @@ export interface From {
   id: string;
   d: number;
   bearing: number;
+  /** How far up from the ear it is (rad); on the level if it does not say. */
+  up?: number;
 }
+
+/** A scattered sound with no distance of its own is about this far (m). */
+const NEAR_BY_M = 10;
 
 /**
  * One of a bed's scattered sounds, or a burst of them, for a listener facing `yaw`. (fauna2) `from` says which creature
@@ -85,8 +95,8 @@ export function strew(e: BedEvent, sp: Spell, yaw: number, r: Rng, from?: () => 
     const d = e.far ? farAt(e.far, u) : 0;
     const farDb = e.far ? 20 * Math.log10(farGain(d, e.far[0])) : 0;
     const x = from?.();
-    if (x) return { pan: panAt(x.bearing, yaw, x.d), lp: Math.min(airAt(x.d), e.far ? airAt(d) : 20000), farDb: e.far ? Math.min(farDb, 20 * Math.log10(farGain(x.d, e.far[0]))) : 0, by: x.id };
-    return { pan: Math.sin(b - yaw) * wide, lp: e.far ? airAt(d) : 20000, farDb, by: undefined };
+    if (x) return { pan: panAt(x.bearing, yaw, x.d), bearing: x.bearing, up: x.up ?? 0, d: x.d, wide: undefined, lp: Math.min(airAt(x.d), e.far ? airAt(d) : 20000), farDb: e.far ? Math.min(farDb, 20 * Math.log10(farGain(x.d, e.far[0]))) : 0, by: x.id };
+    return { pan: Math.sin(b - yaw) * wide, bearing: b, up: 0, d: e.far ? d : NEAR_BY_M, wide, lp: e.far ? airAt(d) : 20000, farDb, by: undefined };
   };
   let at = spot();
   let dt = 0;
@@ -94,7 +104,7 @@ export function strew(e: BedEvent, sp: Spell, yaw: number, r: Rng, from?: () => 
   for (let j = 0; j < n; j++) {
     if (j && e.apart) at = spot();
     const rate = !e.rate ? 1 : e.one ? (e.rate[0] + sp.who * (e.rate[1] - e.rate[0])) * between(r, 0.99, 1.01) : between(r, e.rate[0], e.rate[1]);
-    out.push({ name: e.name, dt, rate, gainDb: e.gainDb + at.farDb, pan: at.pan, lp: at.lp, by: at.by });
+    out.push({ name: e.name, dt, rate, gainDb: e.gainDb + at.farDb, pan: at.pan, bearing: at.bearing, up: at.up, d: at.d, wide: at.wide, lp: at.lp, by: at.by });
     if (e.gap) dt += between(r, e.gap[0], e.gap[1]);
   }
   return out;
