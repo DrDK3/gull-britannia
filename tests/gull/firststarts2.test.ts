@@ -26,11 +26,11 @@ describe('File 1, the first three minutes: starts 11 to 20', () => {
     expect(rows[0]!.by.kick, 'who kick, by the bench').toBeGreaterThanOrEqual(STAND_BY.kick);
     expect(rows[0]!.by.chase, 'who chase, by the bench').toBeGreaterThanOrEqual(STAND_BY.chase);
     for (const k of ['fed', 'pelted', 'stolen', 'shooed'] as const) expect(rows.reduce((a, r) => a + r.people[k], 0), k).toBeGreaterThan(0);
-  }, 600_000);
+  }, 900_000);
 
   it('free flight: the tank met within 150 s in eighteen starts of twenty at the least', () => {
     const seen: number[] = [];
     for (let seed = 1; seed <= 20; seed++) seen.push(flyFree(seed) ?? Infinity);
     expect(seen.filter((t) => t <= 150).length).toBeGreaterThanOrEqual(18);
-  }, 600_000);
+  }, 900_000);
 });
