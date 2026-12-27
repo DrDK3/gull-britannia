@@ -119,7 +119,8 @@ Until the bake the gull meets the old sheds there. `nossPlant.test.ts` flies wit
 No cap was raised. The title has 221,000 vertices left where it had 391,000: half of what went is the coaster (86,000 in
 the model as she already was), the rest the yard's rails, windows and planks. `budget` passed 35 of 35 before and after.
 `gate` passed 31 of 31 after; before, on the untouched build, 30 of 31 ("Keyboard only starts the mission at once"), on
-a busy machine. Both were run before the last small change to the way in's bank and its ground, which adds no mesh.
+a busy machine. Both were run before the last small change to the way in's bank and its ground, which adds no mesh,
+and before the last merge of `lead/b10` (new ground textures and water); CI ran both again on the merge (008f4e7) and passed.
 
 Run one file at a time, all exit 0 (tests of each in brackets): noss2 (13), creek67 (5),
 nossPlant (6), sandquay67 (11), blocks (4), era1967 (5), jets (49), jetsFiles (16), helicopters (19), afloat (11),
@@ -156,7 +157,14 @@ No `// handoff:` was needed; each edit below is marked `(noss2)`.
   process id, and the script mended.
 
 - The first full CI run (e542118) failed two jobs: a unit part (`streets67` and the ways audit, both mended since) and
-  `padmenus`, a controller menu's suite that nothing here touches.
+  `padmenus`, a controller menu's suite that nothing here touches. The next full run (008f4e7, with `lead/b10` merged) passed every job.
+
+## The pictures
+
+`docs/screenshots/noss2/`, 960 x 540, `-before` and `-after` from the eyes in `tools/noss2/frames.json`: `n` and `m` on
+Balanced, `u` on Ultra (near, hazy evening, dusk), two more on Smooth. `n1`, `n2`, `n3`, `m2` and `m4` after are of the merged
+build. `n6`, `n7`, `m1`, `m3`, the Ultra and the Smooth ones were taken just before the merge, so the river in them is the old
+colour. `n4`, `n5` and `n8` show little or no change and are not kept.
 
 ## Left, in order of worth
 
