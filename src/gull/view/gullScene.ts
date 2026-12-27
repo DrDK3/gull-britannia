@@ -11,7 +11,7 @@ import { ASIDE_AIM, CHASE_DIST, ChaseRig, GROUND_IN, GROUND_OUT, asideEye, chase
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { SunLight, rendererName, shadowQuality } from '../../render/sunlight';
-import { N_RING, SKYLINE_N, Water, toDisplay, type SeaSample } from '../../render/water';
+import { N_RING, SKYLINE_N, Water, toDisplay, type SeaSample, type WakeOf } from '../../render/water';
 import { drawnStream, waterSkyline } from './waterSkyline';
 import { SKIRT_LIGHT, bindSkirtSea } from '../../render/afloat/skirt';
 import { PlanarReflection } from '../../render/reflection';
@@ -27,9 +27,9 @@ import type { Room } from '../game/world';
 import { dismiss, likeScreen, stand, WARM_EACH_MS, warmKey, type Drawn } from './warm';
 import { installFinish, toneMappingFor } from './finish';
 import { hazeDisplay, mistDensity, setAir } from './air';
-import { ENV_SHARE, skyAt, skyIrradiance, skyLight, type Rgb } from './skylight';
+import { ENV_SHARE, skyIrradiance, skyLight, type Rgb } from './skylight';
 import { SkyDome } from './skyDome';
-import { placeLamps, setLamps } from './lamplight';
+import { placeLamps, setLamps, lampsNow } from './lamplight';
 
 // The tone curve, the period colour and the wet line live in three.js's shader chunks: patched before anything compiles.
 installFinish();
@@ -47,6 +47,23 @@ const PERCH_TURN_S = 0.9;
 /** handoff: (wayin) In a room, how far the chase camera keeps from the gull when the walls press it in (m). */
 const ROOM_STAND_OFF = 1.1;
 const SUN_COLOUR = new THREE.Color();
+/** (tide) The buoys and the piles of the pontoons and jetties, from the drawn scenery's own instances. */
+function standingInStream(dart: DartScene): { x: number; z: number; size: number }[] {
+  const out: { x: number; z: number; size: number }[] = [];
+  const m = new THREE.Matrix4();
+  const size: Record<string, number> = { moorings: 1.1, 'pontoon-piles': 0.9, 'jetty-piles': 0.8 };
+  for (const root of [dart.floating, dart.fixed])
+    root.traverse((o) => {
+      const s = size[o.name];
+      if (!s || !(o instanceof THREE.InstancedMesh)) return;
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, m);
+        out.push({ x: m.elements[12]!, z: m.elements[14]!, size: s });
+      }
+    });
+  return out;
+}
+
 const lumOf = (c: Rgb) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 /** The town's light at noon as it is exposed (sun × 0.4 + sky): what the water's display colours are whole at. */
 const WATER_NOON = 0.4 * 3.9 + 0.75;
@@ -295,10 +312,11 @@ export class GullScene {
     this.sun = new SunLight(this.scene, this.camera, shadowQuality(this.renderer, this.graphics.scenery), this.graphics.shadows === 'fine' ? 4096 : 2048);
     this.sun.set(this.sunDir, 2.2, new THREE.Color(0xfff3e0));
     this.water = new Water(this.sunDir, FOG, FOG_DENSITY);
+    this.water.shareSky(this.sky.tile, this.sky.drift); // (tide) the river mirrors the sky as it is drawn
+    this.water.setLight(skyLight(38, 0.3), 0.3, 0, this.sunDir, 1);
     bindSkirtSea(this.water.seaUniforms); // Gull Britannia (agent water2): the boats' contact lies on the water's waves
     this.scene.add(this.water.mesh, this.water.farMesh);
     this.water.setDetail(this.graphics.water);
-    this.water.setGrade(this.periodColour);
     this.rebuildEnvironment();
     this.scene.add(this.game);
     this.applyGraphics(this.graphics);
@@ -353,6 +371,7 @@ export class GullScene {
     this.dart = dart;
     if (dart) this.scene.add(dart.fixed, dart.floating);
     if (dart) placeLamps('town', dart.lampsLit());
+    this.inStream = undefined;
     this.water.setMask(dart?.waterMask);
     this.water.setBed(dart?.bed);
     this.baseFogDensity = dart ? FOG_DENSITY_DART : FOG_DENSITY;
@@ -397,7 +416,6 @@ export class GullScene {
     if (on === this.periodColour) return;
     this.periodColour = on;
     this.renderer.toneMapping = toneMappingFor(on);
-    this.water.setGrade(on);
     this.envFor = { el: NaN, cloud: NaN };
     this.applyWeather();
     if (!this.weather) this.rebuildEnvironment();
@@ -415,7 +433,6 @@ export class GullScene {
     this.envLum = this.skyLum;
     this.scene.environmentIntensity = this.envScale;
     this.scene.environment = this.envMap;
-    this.water.setEnv(this.envMap);
     old?.dispose();
   }
 
@@ -452,8 +469,8 @@ export class GullScene {
     // The eye adapts (a photographer opens up): as the light falls the exposure rises, by less than the light, so dusk is
     // still darker than day but the town can be read (backlog F-11). The sky is in the same light and needs no holding back.
     this.renderer.toneMappingExposure = L.exposure;
-    this.water.setExposure(L.exposure); // the water tones its own sky and mirror (src/render/water.ts)
-    this.sky.set(L, cloud, Math.min(1, Math.max(0, (6000 - visibilityM) / 5000)), this.sunDir);
+    const mist = Math.min(1, Math.max(0, (6000 - visibilityM) / 5000));
+    this.sky.set(L, cloud, mist, this.sunDir);
     // Lit windows, ships' lights and lamps: on with the dusk (the square of the daylight) or the operation's dark.
     // A summer evening lights its windows before the sun is down.
     const lampDay = Math.min(day * day, 0.55 - 0.42 * Math.min(1, Math.max(0, this.lampLight, 0.45 * ev)));
@@ -467,10 +484,11 @@ export class GullScene {
     fog.density = mistDensity(visibilityM);
     setAir(L, this.sunDir, visibilityM, this.graphics.atmosphere, (c) => toDisplay(c, L.exposure));
     this.updateFogColour();
-    // The water's colours are set for the display (not tone mapped): its light is the town's, as it is shown (S-7).
-    const waterDay = Math.min(1, Math.sqrt(((0.4 * L.sun + lumOf(L.skyE)) * L.exposure) / WATER_NOON));
-    const shown = (c: Rgb) => new THREE.Color(...toDisplay(c, L.exposure));
-    this.water.setSky({ sunDir: this.sunDir, fogColor: fog.color, fogDensity: fog.density, cloud: L.lid, day: waterDay, glint: 0.75 * Math.min(1, L.sun / 2.5), sunColor: SUN_COLOUR, zenith: shown(skyAt(L, 0.6, 0.5)), horizon: shown(skyAt(L, 0.04, 0.5)) });
+    // (agent tide) The water is in the same light, from the same table; what is set by the display's colour about it (the
+    // boats' contact, foam) by its light as the display shows it (S-7).
+    this.water.setFog(fog.density);
+    this.water.setLight(L, cloud, mist, this.sunDir, Math.min(1, Math.sqrt(((0.4 * L.sun + lumOf(L.skyE)) * L.exposure) / WATER_NOON)));
+    this.water.setRain(rainMmH);
     this.rain.setRate(rainMmH);
     this.skyLum = lumOf(skyIrradiance(L));
     this.envScale = L.env * (this.envLum > 0 ? this.skyLum / this.envLum : 1);
@@ -489,7 +507,6 @@ export class GullScene {
     const l = Math.hypot(d.x, d.z) || 1;
     const s = Math.hypot(this.sunDir.x, this.sunDir.z) || 1;
     fog.color.setRGB(...hazeDisplay(0.5 + (0.5 * (d.x * this.sunDir.x + d.z * this.sunDir.z)) / (l * s)));
-    this.water.setFogColour(fog.color);
   }
   private readonly fogDir = new THREE.Vector3();
 
@@ -607,7 +624,30 @@ export class GullScene {
   private readonly skylineAt = new THREE.Vector3(NaN, NaN, NaN);
   private readonly skylineBuf = new Uint8Array(SKYLINE_N * 4 * 2); // Gull Britannia (agent water2): far and near shore rows
   /** (ships2) A vessel under way that the scenery's traffic does not know of, for the water's wakes (scene coordinates). */
-  alsoUnderWay?: () => { x: number; z: number; hx: number; hz: number; speed: number; length: number; beam: number } | undefined;
+  alsoUnderWay?: () => WakeOf | undefined;
+  /** (tide) What stands in the stream and never moves: buoys and piles (scene x and z, and how wide). */
+  private inStream: readonly { x: number; z: number; size: number }[] | undefined;
+  /** (tide) How far each vessel under way has come since she set off, and how her track bends. */
+  private readonly tracks = new Map<string, { x: number; z: number; heading: number; run: number; bend: number; t: number }>();
+  private readonly lampsAt = { x: NaN, z: NaN, of: undefined as unknown };
+
+  private track(id: string, x: number, z: number, heading: number, now: number): { run: number; bend: number } {
+    let k = this.tracks.get(id);
+    if (!k || now < k.t || now - k.t > 20) this.tracks.set(id, (k = { x, z, heading, run: k ? 0 : 400, bend: 0, t: now })); // (one first seen under way has been so for a while)
+    const d = Math.hypot(x - k.x, z - k.z);
+    if (d > 0.5) {
+      const turn = Math.atan2(Math.sin(heading - k.heading), Math.cos(heading - k.heading));
+      const e = Math.min(1, d / 12);
+      k.bend += (Math.max(-0.02, Math.min(0.02, turn / d)) - k.bend) * e;
+      k.run += d;
+      k.x = x;
+      k.z = z;
+      k.heading = heading;
+    }
+    k.t = now;
+    return k;
+  }
+
   private readonly waterFwd = new THREE.Vector3();
 
   /**
@@ -635,6 +675,15 @@ export class GullScene {
       this.water.setSkyline(this.skylineBuf);
       this.skylineAt.copy(c);
     }
+    // (tide) The lamps' streaks: each lamp by its bearing from here, worked again when the eye has moved or a file has lit others.
+    if (this.lampsUp > 0.01) {
+      if (this.lampsAt.of !== lampsNow || !(Math.hypot(c.x - this.lampsAt.x, c.z - this.lampsAt.z) < 1.5)) {
+        this.water.setLamps(lampsNow, c.x, c.z, this.lampsUp);
+        this.lampsAt.x = c.x;
+        this.lampsAt.z = c.z;
+        this.lampsAt.of = lampsNow;
+      } else this.water.lampsLevel(this.lampsUp);
+    } else this.water.lampsLevel(0);
     const dart = this.dart;
     if (!dart || !env.dart) {
       this.water.setWakes([]);
@@ -646,19 +695,20 @@ export class GullScene {
     const fl = Math.hypot(f.x, f.z) || 1;
     const fe = camE + (f.x / fl) * 60;
     const fn = camN - (f.z / fl) * 60;
-    const wakes = [];
+    const wakes: (WakeOf & { d: number })[] = [];
     for (const v of dart.vesselsNow) {
       // (the lead) Nor one making sternway: the wake is drawn from her bow aft, and a boat backing off a wall had a
       // bow wave at the end she was leaving by and a wake where she had never been.
       if (!v.moving || !(v.sog > 0.3) || v.astern) continue;
       const d = Math.hypot(v.e - fe, v.n - fn);
-      if (d < 1500) wakes.push({ d, x: v.e, z: -v.n, hx: Math.sin(v.heading), hz: -Math.cos(v.heading), speed: v.sog, length: v.length, beam: v.beam });
+      if (d < 1500) wakes.push({ d, x: v.e, z: -v.n, hx: Math.sin(v.heading), hz: -Math.cos(v.heading), speed: v.sog, length: v.length, beam: v.beam, ...this.track(v.id, v.e, -v.n, v.heading, env.time), kind: v.kind === 'floating-bridge' ? 2 : 0 });
     }
     // handoff: (ships2) and a vessel the traffic does not know of: PS Duke of Devonshire on her round (steamerView.ts).
     const also = this.alsoUnderWay?.();
     if (also) {
       const d = Math.hypot(also.x - fe, -also.z - fn);
-      if (d < 1500) wakes.push({ d, ...also });
+      const t = this.track('also', also.x, also.z, Math.atan2(also.hx, -also.hz), env.time);
+      if (d < 1500) wakes.push({ d, run: t.run, bend: t.bend, ...also });
     }
     wakes.sort((a, b) => a.d - b.d);
     this.water.setWakes(wakes);
@@ -681,6 +731,14 @@ export class GullScene {
       const back = 0.5 * m.l * along + 0.16 * m.l * Math.sqrt(Math.max(0, 1 - along * along));
       marks.push({ d, x: m.e + ue * back, z: -(m.n + un * back), size: Math.max(1.2, m.l * 0.35), strength: Math.min(1, sp / 0.7) });
     }
+    // (tide) And every buoy and pile near, whose own small V the stream draws: how fast it runs by the drawn stream.
+    const here = drawn ?? (stream && { n: stream.n, e: stream.e });
+    const run = here ? Math.hypot(here.n, here.e) : 0;
+    if (run > 0.05)
+      for (const p of (this.inStream ??= standingInStream(dart))) {
+        const d = Math.hypot(p.x - fe, -p.z - fn);
+        if (d < 160) marks.push({ d: d * 1.3, x: p.x, z: p.z, size: p.size, strength: Math.min(1, run / 0.7) });
+      }
     marks.sort((a, b) => a.d - b.d);
     this.water.setTideMarks(marks);
   }

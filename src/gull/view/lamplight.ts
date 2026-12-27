@@ -42,12 +42,15 @@ export const LAMPS = {
 };
 
 const sets = new Map<string, readonly Lamp[]>();
+/** (tide) Every lamp there is now: the river lays each one's streak on the water (render/water.ts). A new list when any change. */
+export let lampsNow: readonly Lamp[] = [];
 /** One owner's lamps (the town's, a file's own), in the place of those it gave before. They stand still: laid out only when they change. */
 export function placeLamps(owner: string, lamps: readonly Lamp[]): void {
   const was = sets.get(owner) ?? [];
   if (was.length === lamps.length && lamps.every((l, i) => l.e === was[i]!.e && l.n === was[i]!.n && l.h === was[i]!.h && l.power === was[i]!.power)) return;
   sets.set(owner, lamps);
-  layLamps([...sets.values()].flat());
+  lampsNow = [...sets.values()].flat();
+  layLamps(lampsNow);
 }
 
 /** Lay out the map. */

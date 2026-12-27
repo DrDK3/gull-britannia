@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { AIR_SHARE } from './air';
 import { GLOW_FALL, SKY_FALL, type Rgb, type SkyLight } from './skylight';
+import { SLOPE_UNIT } from '../../render/water';
 
 /**
  * The sky (agent cinema): one box round the camera, one program, one draw. It took the place of two: three.js's sky model,
@@ -106,6 +107,54 @@ void main() {
 `;
 
 const NOISE_N = 256;
+/**
+ * (agent tide) The river's ripples in the same tile, in the two bytes the clouds leave (blue and alpha): the slopes of a patch
+ * of short-crested waves running mostly along u, along u and along v, each a share of `unit` times their root mean
+ * square. Every wave goes a whole number of times into the tile, so it has no seam.
+ */
+export function rippleSlopes(out: Uint8Array, size: number, unit: number): void {
+  let seed = 412;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) >>> 8) / 16777216;
+  const su = new Float32Array(size * size);
+  const sv = new Float32Array(size * size);
+  const WAVES = 46;
+  for (let w = 0; w < WAVES; w++) {
+    const k = 4.5 * Math.pow(26 / 4.5, (w + rnd()) / WAVES);
+    // Most run with the wind, a few well across it.
+    const s = 2 * rnd() - 1;
+    const a = 1.25 * s * Math.abs(s) + 0.35 * (rnd() - 0.5);
+    const kx = Math.round(k * Math.cos(a));
+    const ky = Math.round(k * Math.sin(a));
+    const kl = Math.hypot(kx, ky) || 1;
+    const amp = 0.7 + 0.6 * rnd();
+    const ph = 2 * Math.PI * rnd();
+    const step = (2 * Math.PI) / size;
+    const cx = Math.cos(kx * step);
+    const sx = Math.sin(kx * step);
+    for (let y = 0; y < size; y++) {
+      let c = Math.cos(ky * step * y + ph);
+      let q = Math.sin(ky * step * y + ph);
+      for (let x = 0; x < size; x++) {
+        const i = y * size + x;
+        // (Crests a little sharper than troughs: the slope leans on its own second harmonic.)
+        const sl = amp * (c + 0.22 * (2 * c * q));
+        su[i]! += (sl * kx) / kl;
+        sv[i]! += (sl * ky) / kl;
+        const c2 = c * cx - q * sx;
+        q = q * cx + c * sx;
+        c = c2;
+      }
+    }
+  }
+  let v = 0;
+  for (let i = 0; i < su.length; i++) v += su[i]! ** 2 + sv[i]! ** 2;
+  const f = 1 / (unit * Math.sqrt(v / su.length));
+  const byte = (x: number) => Math.round(255 * Math.min(1, Math.max(0, 0.5 + 0.5 * x * f)));
+  for (let i = 0; i < su.length; i++) {
+    out[i * 4 + 2] = byte(su[i]!);
+    out[i * 4 + 3] = byte(sv[i]!);
+  }
+}
 /** One small tile of cloud: red the heaps (evenly spread, 0 … 1: a threshold of 1 − c leaves c of the sky in cloud), green the fine rags. */
 export function cloudNoise(size = NOISE_N): Uint8Array {
   let seed = 1967;
@@ -169,11 +218,15 @@ export function cloudNoise(size = NOISE_N): Uint8Array {
 
 export class SkyDome {
   readonly mesh: THREE.Mesh<THREE.BoxGeometry, THREE.ShaderMaterial>;
-  private readonly drift = new THREE.Vector2();
+  /** (agent tide) Where the clouds have drifted to, and the noise they are made of: the water mirrors them (render/water.ts). */
+  readonly drift = new THREE.Vector2();
+  readonly tile: THREE.DataTexture;
   private readonly u;
 
   constructor() {
-    const noise = new THREE.DataTexture(cloudNoise(), NOISE_N, NOISE_N, THREE.RGBAFormat, THREE.UnsignedByteType);
+    const bytes = cloudNoise();
+    rippleSlopes(bytes, NOISE_N, SLOPE_UNIT);
+    const noise = (this.tile = new THREE.DataTexture(bytes, NOISE_N, NOISE_N, THREE.RGBAFormat, THREE.UnsignedByteType));
     noise.wrapS = noise.wrapT = THREE.RepeatWrapping;
     noise.magFilter = THREE.LinearFilter;
     noise.minFilter = THREE.LinearMipmapLinearFilter;
