@@ -104,9 +104,9 @@ Until the bake the gull meets the old sheds there. `nossPlant.test.ts` flies wit
 
 ## How it was checked
 
-FIGURES
+(Frame figures to come.)
 
-Run one file at a time, all exit 0: TESTS
+Run one file at a time, all exit 0 (list to come).
 
 `housesSame` has new figures (492 vertices of walls and 426 of stacks fewer, all Noss). `blocks` lost its test of D372,
 which D517 replaces. `creek67`, `nossPlant`, `sandquay67`, `era1967` and `peopleTown` were changed to the yard as it is
