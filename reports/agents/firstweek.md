@@ -24,21 +24,21 @@ Twenty seeds each, seconds, least / middle / most. "Nothing new" is the longest 
 
 | | Before | After |
 | --- | --- | --- |
-| Careful pilot, whole file | 604 / 633 / 684 | @CT@ |
-| in to the lighter | 247 / 264 / 279 | @CI@ |
-| nothing new, in | 73 / 81 / 86 | @CIN@ |
-| out again | 210 / 225 / 260 | @CO@ |
-| nothing new, out | 57 / 83 / 97 | @CON@ |
+| Careful pilot, whole file | 604 / 633 / 684 | 527 / 565 / 612 |
+| in to the lighter | 247 / 264 / 279 | 225 / 252 / 277 |
+| nothing new, in | 73 / 81 / 86 | 40 / 50 / 61 |
+| out again | 210 / 225 / 260 | 170 / 180 / 191 |
+| nothing new, out | 57 / 83 / 97 | 30 / 34 / 60 |
 | told to stop her when she was stopping | 2 / 2 / 4 | 0 / 0 / 0 |
-| Pilot who only calls, whole file | 633 / 665 / 693 | @LT@ |
-| Literal stranger, whole file | 751 / 846 / 902 | @ST@ |
-| in | 288 / 352 / 406 | @SI@ |
-| nothing new, in | 87 / 114 / 153 | @SIN@ |
-| out | 266 / 353 / 453 | @SO@ |
-| nothing new, out | 75 / 194 / 320 | @SON@ |
-| strangers found by a light | 9 of 20 (all by the guard boat) | @SF@ |
+| Pilot who only calls, whole file | 633 / 665 / 693 | 537 / 582 / 615 |
+| Literal stranger, whole file | 751 / 846 / 902 | 521 / 570 / 618 |
+| in | 288 / 352 / 406 | 217 / 242 / 271 |
+| nothing new, in | 87 / 114 / 153 | 33 / 53 / 65 |
+| out | 266 / 353 / 453 | 186 / 199 / 220 |
+| nothing new, out | 75 / 194 / 320 | 30 / 49 / 116 |
+| strangers found by a light | 9 of 20 (all by the guard boat) | 0 of 20 |
 
-The other acts are as they were: found in 11 / 26 / 30, boarded in 8 / 10 / 12, the mug 21 / 23 / 27, dinghy 3, painter 6, the shot 46 / 47 / 47 (its longest silence 20, now 13), the goodbye 3 to 8. The longest the radio is behind is 10 s in play and 14 s at the end. Every one of the sixty flights finishes. A pilot who minds no light at all was found five to eight times and given a receipt on five seeds of six; now is found four times and loses the file, on six of six, at 214 to 252 s.
+The other acts are as they were: found in 11 / 26 / 30, boarded in 8 / 10 / 12, the mug 21 / 23 / 27, dinghy 3, painter 6, the shot 46 / 47 / 47 (its longest silence 20, now 13), the goodbye 1 to 8. The longest the radio is behind is 10 s in play and 14 s at the end. Every one of the sixty flights finishes. A pilot who minds no light at all was found five to eight times and given a receipt on five seeds of six; now is found four times and loses the file, on six of six, at 214 to 252 s.
 
 ## 3. What was found in File 9, ranked
 
@@ -66,7 +66,7 @@ The other acts are as they were: found in 11 / 26 / 30, boarded in 8 / 10 / 12, 
 
 ## 4. What was mended in File 9
 
-1. **She keeps the pilot's pace.** Up to 10 m/s when the pilot is well ahead, slower when near, waiting when there is nobody, and never turning back for one she has passed. In and out are 15 to 45 per cent shorter by the middle seed.
+1. **She keeps the pilot's pace.** Up to 10 m/s when the pilot is well ahead, slower when near, waiting when there is nobody, and never turning back for one she has passed. By the middle seed the way in is 5 per cent shorter for the careful pilot and 31 for the stranger, and the way out 20 and 44.
 2. **One call stops her.** A second with the light still on its way leaves her stopped, and says so once. She comes on by herself when it has gone; a call then brings her on sooner.
 3. **A light is a light once it is named.** One that nobody has named for four seconds only passes. While the jets are about the lamps look up at them and count for nothing.
 4. **Four finds on a leg lose it.** The toast counts them: "A light has found her: 2 of 4". The count starts again at the lighter and after the shot, as the place it is begun again from does.
@@ -189,7 +189,16 @@ Nothing under `src/render/` or `public/geo/` was touched, nothing baked, downloa
 
 ## 11. Checks
 
-@CHECKS@
+Type check, lint and build: exit 0. Each alone, exit 0: `m9` 34, `m9pilot` 4, `m9view` 6, `strangerFinishes9` 1, `orders` 19, `ordersDesk` 4, `ordersPilot` 11, `keepsakes` 3, `openings` 11, `turns` 7, `story` 16, `text` 6, `playbill` 5, `places` 13, `coach` with `coachair`, `coachJets` and `coachvoice` 26. `strangerFinishes9`, `ordersPilot`, `playbill` and `places` were last run here before the count of finds, the slip's line and the kiting words went in; CI runs them all on the last commit, with every browser suite.
+
+A frame at `m9_opening` and `m9_lighter`, before and after, is the same to the triangle on both presets (`tools/budget.cjs`):
+
+| | Performance, main / shadow | Balanced, main / reflection / three shadow maps |
+| --- | --- | --- |
+| `m9_opening` | 88 calls, 394,319 / 16, 73,413 | 89, 370,869 / 86, 311,665 / 228, 1,936,622 |
+| `m9_lighter` | 497, 3,164,460 / 16, 72,273 | 526, 3,425,444 / 468, 2,946,870 / 850, 6,950,829 |
+
+Load to the title, median of three on this shared machine: 27.9 s before, 22.6 s after. The difference is the machine's other work; nothing that loads has changed.
 
 ## 12. For CLAUDE.md
 
