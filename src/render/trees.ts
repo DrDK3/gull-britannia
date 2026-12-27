@@ -190,6 +190,7 @@ export class Woodland {
       m.receiveShadow = true;
       m.castShadow = false;
       m.name = 'woodland-close';
+      m.userData.noAO = true;
       this.group.add(m);
       return m;
     };
@@ -362,6 +363,9 @@ export class Woodland {
     // Gull Britannia: each tree's kind (from the plan, unchanged) reshapes it in the shader; its tint is the
     // kind's leaf colour times its own variation (src/render/green/treeKinds.ts).
     const m = new THREE.InstancedMesh(geo.clone(), this.material, Math.max(1, count));
+    // Gull Britannia (canopy): Ultra's occlusion draws every mesh with a stock material, so it saw each tree unshaped, beside the
+    // one in the picture, and blackened the trunks. The shade in a wood is the trees' own now (WOOD_LIGHT, ./green/treeShapes.ts).
+    m.userData.noAO = true;
     m.customDepthMaterial = this.depthMaterial;
     m.count = count;
     const kinds = new Float32Array(Math.max(1, count));
