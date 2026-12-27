@@ -209,7 +209,7 @@ void main() {
   float up = mix(0.12 + pow(vAt.x, 3.0), 0.55 + 0.45 * sin(vAt.x * 3.14159), uHeld);
   float haze = 0.75 + 0.5 * n2(vW.xz * 0.05 + vec2(uTime * 0.05, vW.y * 0.09));
   float k = up * haze * (0.055 / (0.12 + d)) * (1.0 - d * 0.75);
-  gl_FragColor = vec4(uColour * k * uK * 0.34, 1.0);
+  gl_FragColor = vec4(uColour * k * uK * (1.0 - vAt.y * vAt.y) * 0.15, 1.0);
 }`;
 
 const GLOW_FRAG = /* glsl */ `
@@ -263,12 +263,14 @@ function waterLight(p: Prop): THREE.Group {
   };
   const pool = new THREE.Mesh(made(at, foot, idx), added(LIGHT_VERT, POOL_FRAG, U));
   pool.name = 'pool';
-  // The shaft: five curtains across the beam's width, each from the lamp down to the strip.
+  // The shaft: curtains across the beam's width, each from the lamp down to the strip, thinner to the sides; enough of
+  // them that a beam seen from under it has no stripes.
   const sa: number[] = [];
   const sf: number[] = [];
   const si: number[] = [];
   const [SA, SD] = [10, 8];
-  for (const v of [-0.7, -0.35, 0, 0.35, 0.7]) {
+  for (let c = -8; c <= 8; c++) {
+    const v = c * 0.12;
     const base = sf.length;
     for (let i = 0; i <= SA; i++) for (let d = 0; d <= SD; d++) {
       sa.push(i / SA, v);
