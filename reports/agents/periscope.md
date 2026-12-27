@@ -26,7 +26,23 @@ closed. Story: `docs/story/missions/m9.md`. Research and what is guessed: `docs/
 
 ## Figures
 
-@@FIG@@
+| | Careful pilot, 20 seeds | Literal stranger, 20 seeds |
+| --- | --- | --- |
+| Finished | 20 of 20 | 20 of 20 |
+| Whole file | 604 to 685 s | 754 to 924 s |
+| Found her | 27 to 50 s | 27 to 59 s |
+| Lying off the lighter | 278 to 329 s | 347 to 458 s |
+| Burst | 358 to 411 s | 417 to 529 s |
+| Out in the bay | 581 to 663 s | 737 to 902 s |
+| Incidents | none on 19, one on 1 | none or one |
+
+- The stranger's twenty: nineteen on one build, and seed 111866 again after the crate was lowered (it had stood behind the
+  crate until the flood was done). The other nineteen were not flown again after that change; two of them are in the suite.
+- A pilot who only calls and never lands on her: 6 of 6, in 633 to 693 s.
+- A careless one, who ignores the lights: 8 to 11 incidents out, 4 of 6 lost to them, 2 scraped home.
+- Her speed: 7 m/s led, 3.8 m/s with the gull aboard. The torpedo: 23 m/s.
+- In the browser, from the title to the review: 631 s on Balanced, 638 s on Smooth (and once more on the last build), and once on Ultra. All were flown
+  by the scripted pilot through the keyboard. **Nobody has played it by hand.**
 
 ## What was cut or changed by playing it
 
@@ -39,7 +55,8 @@ closed. Story: `docs/story/missions/m9.md`. Research and what is guessed: `docs/
 - She could be trapped off a beach until the tide was done. `tests/gull/m9.test.ts` now starts her from everywhere
   near her channel on several headings, in and out, and she must get on.
 - The flood went from twelve minutes to fourteen and the ebb from seven to ten.
-- The briefing was cut to under 95 words. A second lighter and a second watchman never got past paper.
+- The mug's crate stood between the gull and the dinghy and could not be stepped over: it is 0.4 m high now, under a step.
+- The briefing was cut to under 95 words.
 
 ## What changed
 
@@ -58,6 +75,7 @@ closed. Story: `docs/story/missions/m9.md`. Research and what is guessed: `docs/
 - `src/gull/ui/App.tsx`, `EndOfFile.tsx`, `operations.ts`: `after`, the file a postscript follows.
 - `src/gull/ui/gull.css`: with eight files listed on a screen under 800 lines, no row has its second line.
 - `src/gull/game/photographs.ts`: `stand`, a sitter stood in place for a print taken from a mile off.
+- `src/gull/app/card.ts`: eight files in the room of seven on Form 7G's card.
 - `src/gull/view/m7craft.ts`: the lighter's third cargo (records). `src/render/period/smallShapes.ts`: strokes for Ш, Ф, Ы.
 
 ## The bake
@@ -67,12 +85,25 @@ Nothing. Every solid of the file is a prop's own, and the bay is open water beyo
 
 ## Verification
 
-@@VER@@
+- Type check and ESLint: exit 0. Build: exit 0.
+- Unit tests, each file run alone, all exit 0 on their last run: m9 26, m9view 6, m9pilot 4, strangerFinishes9 1 (358 s), story 16,
+  text 6, campaign 20, lastCarbon 10, medals 17, playbill 5, sound 37, foley 14, photographs 26, music 11, items 65, solids 24,
+  openings 11 (659 s), tails 3 (843 s), card 11, awards 14, m6 32, m7walkin 12, m8 11, filesFeet 11. `npm test` was not run whole here.
+- The first full CI run (`9cd8a04`) failed: seven unit files that count the files or their things (story's list was not the only
+  one) and `fold` at 960x540. All were put right; the last run is in the hand-back.
+- Browser suites here: `gate` 31 checks passed (its first try timed out on a loaded machine), title on Smooth 7,340,219 vertices
+  of 7,730,000 (7,343,587 before) and 55 programs of 56, as before; `budget` 35 of 35; `campaign` 111 checks passed;
+  `fold` passed after the title's rows were tightened. `layout` and the `a11y` suites were left to CI.
+- No cap was raised. No view was added to `tools/budget/views.cjs`: File 9's own frame has **not** been measured for triangles.
+- Sound: `measure-sound` 230 measured, none failed; torpedo_away peaks at -3.0 dBFS and lasts 3.20 s, lighter_burst -3.0 and 4.63 s.
+- Pictures: `docs/screenshots/periscope/`, 26 of them, on Ultra, Balanced and Smooth, one under reduced motion. The staged
+  ones (the `a` and `b` numbers) are placed by a script; the `p` numbers are from flown runs.
 
 ## What is left
 
 - She accepts 6.5 m of water, where a real boat at periscope depth needs more than twice that. The Dart is what it is.
 - File 7's missile battery does not wake for File 9 (`WAKE_FILES`), as it does not for File 6: it is evening.
+- File 9's frame wants a view of its own in the budget suite.
 - Speeds and levels of sound were set by measurement; nobody here has heard them.
 - The `a11y` suites do not open File 9 by name. Its HUD, briefing and sheets are the game's own components.
 
@@ -93,7 +124,7 @@ Built as recommended; each is open.
 
 - Two early probe runs wrote `/out.txt` at the root of the machine's file system because a shell variable was empty. The
   file was mine; it was moved into my scratch directory. Nothing else was written outside the worktree and scratch.
-- @@REF@@
+- No command of mine was refused.
 
 ## For CLAUDE.md
 
