@@ -74,6 +74,9 @@ async function openAt(browser, query, stored) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   watchShaders(page, errors);
+  // The photographs are fetched by a worker, so the page's own list of resources has none of them.
+  const photos = [];
+  context.on('request', (r) => r.url().includes('/photo/') && photos.push({ file: r.url().split('/').pop(), at: Date.now() }));
   const said = [];
   page.on('console', (m) => said.length < 20 && m.type() !== 'debug' && said.push(`${m.type()}: ${m.text().slice(0, 160)}`));
   const t0 = Date.now();
@@ -85,7 +88,7 @@ async function openAt(browser, query, stored) {
     console.log('where it stopped:', JSON.stringify(at), '\nconsole:', said.join('\n  '), '\nerrors:', errors.join(' | '));
     throw new Error(`the game did not reach its title screen (${screen || 'timed out'})`);
   }
-  return { page, errors };
+  return { page, errors, photos };
 }
 
 const fmt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(2) + ' M' : String(n));
@@ -195,7 +198,7 @@ const mirrorHolds = (page) =>
 (async () => {
   const browser = await launch();
   for (const [preset, views] of Object.entries(CAPS)) {
-    const { page, errors } = await openAt(browser, preset === 'balanced' ? '?play&quality=high' : '?play', preset === 'balanced' ? BALANCED : null);
+    const { page, errors, photos } = await openAt(browser, preset === 'balanced' ? '?play&quality=high' : '?play', preset === 'balanced' ? BALANCED : null);
     if (preset === 'balanced') {
       const loaded = await page.evaluate(() => window.__gull.game.view.graphics);
       check('balanced: the game loaded with the mirror in the water on', loaded.water === 'high' && loaded.reflections === 'low', `${loaded.preset}: water ${loaded.water}, reflections ${loaded.reflections}`);
@@ -225,6 +228,12 @@ const mirrorHolds = (page) =>
       check('balanced: a thing too bright for a half float is in the mirror’s scene', m.ok && m.before.bad === 0 && (m.scene.bad > 0 || m.scene.max > 1000), said);
       check(`balanced: the picture the water reads holds no texel past ${MIRROR_MAX}, and none that is not a number`, m.ok && m.picture.bad === 0 && m.picture.max <= MIRROR_MAX + 0.01 && m.picture.max > 0.3 && m.after.bad === 0, said); // handoff: (cinema) something is in it: the sky, 0.98 at its brightest (it was 4.38, a sky brighter than sunlit paint)
     }
+    // (swatch, D512, D513) The photographed grounds come after the title and never before it, and on Smooth not at all.
+    const titleAt = await page.evaluate(() => performance.timeOrigin + performance.getEntriesByName('gb:title')[0].startTime);
+    const early = photos.filter((p) => p.at < titleAt);
+    const tiles = await page.evaluate(async () => { await window.__gull.game.groundsCame; return window.__gull.game.groundTiles(); });
+    if (preset === 'balanced') check('balanced: the photographed grounds were asked for after the title, and are laid', tiles.length === 6 && Math.abs(tiles[5] - 1) < 1e-3 && photos.length === 5 && !early.length, `tiles ${tiles}; ${photos.map((p) => `${p.file} ${Math.round(p.at - titleAt)} ms`).join(', ')}`);
+    else check('performance: no photograph is asked for, and the made ground lies', photos.length === 0 && Math.abs(tiles[5] - 1.7) < 1e-3, `tiles ${tiles}; ${photos.map((p) => p.file).join(' ')}`);
     check(`${preset}: no page or shader errors, and no draw refused`, errors.length === 0, errors.join(' | ').slice(0, 300));
     await page.context().close();
   }

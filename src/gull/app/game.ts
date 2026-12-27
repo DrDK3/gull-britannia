@@ -952,6 +952,11 @@ export class GullGame {
   /** When every photographed ground asked for has come or has failed to: for scripts that take pictures. */
   groundsCame: Promise<void> = Promise.resolve();
 
+  /** The metres each ground's tile covers as it lies now (for the tests: a photograph's is its own). */
+  groundTiles(): number[] {
+    return Array.from(GROUND_UNIFORMS.uDetailTile.value);
+  }
+
   /** Lay those that have come, as a file is opened: sent to the card here, where a player is reading, and not at a first step. */
   private layGrounds(): void {
     if (this.view && layGrounds()) this.view.renderer.initTexture(GROUND_UNIFORMS.uDetail.value);

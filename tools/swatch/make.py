@@ -34,6 +34,7 @@ GROUNDS = {
     'mud': ('brown_mud_03', None, 1.3, 0.14, 0.110),
 }
 QUALITY = 62
+LAID = ('tar', 'loose', 'earth', 'turf', 'shingle')  # what src/render/photo/lay.ts lays
 # Texels: what is broader than this is taken out. The stone's is short, for one dark hollow showed the tile.
 FLAT = {'stone': 16}
 
@@ -120,7 +121,7 @@ def make(folder, only=()):
         files.append({'file': f'ground-{name}.webp', 'kind': 'ground', 'from': [aid], 'stands': name, 'tile': tile, 'rise': rise,
                       'done': f'{done}; height from the displacement and tone from the colour\'s lightness, each with everything broader than {FLAT.get(name, 40)} texels taken out; tone brought to a mean of a half and a spread of {spread}',
                       'encoding': f'WebP, grey, quality {QUALITY}: 512 by 1024, the height above and the tone below, rows from the north', 'by': 'tools/swatch/make.py (relief.py)',
-                      'used': 'the ground\'s detail set, once it is laid'})
+                      'used': 'the ground\'s detail set (src/render/photo/lay.ts), on Balanced and Ultra' if name in LAID else 'nothing yet: not fetched by the game'})
     if only and 'leaves' not in only:
         files.append(old['leaves.webp'])
     else:

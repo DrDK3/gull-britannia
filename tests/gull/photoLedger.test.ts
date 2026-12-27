@@ -7,6 +7,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { believable, groundFromPixels, leafLevels } from '../../src/render/photo/decode';
+import { LAID } from '../../src/render/photo/lay';
 import { LEAF_CELLS, LEAF_FILE, LEAF_NAMES, LEAF_TEST, PHOTO_GROUNDS, leafRect } from '../../src/render/photo/plan';
 import ledger from '../../src/render/photo/ledger.json';
 
@@ -77,6 +78,8 @@ describe('the record of the photographed surfaces', () => {
       const row = grounds.find((f) => f.file === g.file)!;
       expect([g.tile, g.rise], g.file).toEqual([row.tile, row.rise]);
     }
+    // What the record says is laid is what is laid.
+    expect(grounds.filter((f) => f.used.includes('lay.ts')).map((f) => f.stands).sort()).toEqual([...LAID].sort());
     const leaves = ledger.files.find((f) => f.file === LEAF_FILE)!;
     expect(leaves.stands).toBe(LEAF_NAMES.join(', '));
   });

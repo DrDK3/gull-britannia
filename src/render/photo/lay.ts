@@ -10,7 +10,7 @@ import { PHOTO_GROUNDS } from './plan';
  * download and nothing in a frame.
  */
 /** The grounds laid from a photograph; the others stay made (which is the better, and why: reports/agents/swatch.md). */
-export const LAID: readonly DetailLayer[] = ['tar', 'stone', 'loose', 'earth', 'turf', 'shingle'];
+export const LAID: readonly DetailLayer[] = ['tar', 'loose', 'earth', 'turf', 'shingle'];
 
 /** Who fetches them: not a telephone or a tablet, not Smooth (its scenery is low), not who has asked to be spared data. */
 export const wantsGrounds = (o: { finger: boolean; scenery: 'low' | 'high'; saveData: boolean }): boolean => !o.finger && o.scenery === 'high' && !o.saveData;
