@@ -144,8 +144,8 @@ const RULES: Record<Exclude<DetailLayer, 'turf'>, Texel> = {
     const b = tileNoise(u, v, 13, 62);
     const c = tileNoise(u, v, 37, 63);
     const d = tileNoise(u, v, 110, 64);
-    const crumb = stones(u, v, 58, 65, 0.6, true);
-    o.h = 0.42 * a + 0.3 * b + 0.17 * c + 0.05 * d + 0.12 * crumb.rise * step3(0.45, 0.75, b);
+    const crumb = stones(u, v, 97, 65, 0.6, true);
+    o.h = 0.42 * a + 0.3 * b + 0.17 * c + 0.05 * d + 0.045 * crumb.rise * step3(0.5, 0.8, b);
     o.t = 0.5 + 0.3 * (b - 0.5) + 0.3 * (c - 0.5) + 0.22 * (d - 0.5) + 0.12 * (crumb.tone - 0.5);
   },
   shingle(u, v, o) {

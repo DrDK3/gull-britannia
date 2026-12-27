@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PARKED_GRID, PARKED_IN, PARKED_OUT, parkedField, stoodDistance } from '../../src/render/ground67/parked';
 import { buildDetail, DETAIL, DETAIL_LAYERS, skySeen, SLOPE_MOST } from '../../src/render/ground67/detail';
@@ -48,8 +49,8 @@ describe('the grounds’ detail', () => {
     });
   }
 
-  it('the ground sees about half the sky at a wall’s foot and all but all of it four metres out', () => {
-    expect(skySeen(0)).toBeCloseTo(0.45, 2);
+  it('the ground sees a third of the sky at a wall’s foot and all but all of it four metres out', () => {
+    expect(skySeen(0)).toBeCloseTo(0.34, 2);
     expect(skySeen(4)).toBeGreaterThan(0.99);
     expect(skySeen(1)).toBeGreaterThan(skySeen(0.5));
   });
@@ -66,5 +67,16 @@ describe('the dark under what is parked', () => {
     expect(at(car.e, car.n)).toBeLessThan(0);
     expect(at(car.e + 9, car.n)).toBe(PARKED_OUT);
     expect(f.reduce((s, b) => s + (b < 255 ? 1 : 0), 0)).toBeLessThan(60);
+  });
+});
+
+describe('the shaders’ words', () => {
+  // A program with one of these is not drawn at all, and the page only warns of it.
+  const RESERVED = /\b(?:float|vec[234]|int|bool)\s+(?:patch|sample|filter|input|output|common|active|cast|half|fixed|partition|using|template|union|resource|external|interface|goto|asm|class|enum|typedef|namespace|superp|smooth|flat|image2D)\b/;
+  it('no variable of the ground’s has a name GLSL keeps to itself', () => {
+    for (const file of ['src/gull/view/mud.ts', 'src/render/ground67/detail.ts', 'src/render/ground67/paint.ts', 'src/render/ground67/parked.ts', 'src/render/ground67/slips.ts', 'src/render/green/ground.ts', 'src/render/roads.ts']) {
+      const bad = readFileSync(file, 'utf8').split('\n').filter((l) => RESERVED.test(l));
+      expect(bad, file).toEqual([]);
+    }
   });
 });

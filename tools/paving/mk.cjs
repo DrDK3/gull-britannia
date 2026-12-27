@@ -11,6 +11,8 @@ const P = {
   park: ['free', [-330, 742], [-318, 752], [-327, 744.5]],
   yard: ['free', [140, 172], [160, 196], [143, 176]],
   plat: ['free', [80, 105], [95, 115], [84, 107.5]],
+  // At the foot of a wall: the Custom House's front on the cove.
+  foot: ['free', [-315, 50], [-319, 64], [-317, 56]],
   lane: ['free', [-1143, -877], [-1124, -843.8], [-1140, -872]],
 };
 const list = [];
@@ -28,4 +30,9 @@ for (const [s, more] of [['', {}], ['_low', LOW]]) list.push({ name: `p_lead_g${
 const NIGHT = { file: 'm6', sun: [-9, 325], dark: 0.9 };
 list.push({ name: 'p_night_w', ...NIGHT, camG: [-283, 330, 1.7, -283, 345, 0] });
 list.push({ name: 'p_night_g', ...NIGHT, camG: [-283, 330, 0.35, -284, 335, 0] });
+// What is laid on the ground, on the wet of File 6 and the pale of noon: four splats, the thrown crusts beside them and the drop's ring.
+const MARKS =
+  'const p=[[-339,418],[-341,421],[-336,415],[-343,416]];const w=g.mission.world;for(const [e,n] of p){const h=w.groundAt(e,n);g.missionView.onEvent({type:"splat",size:0.45,at:{e,n,h},normal:{e:0,n:0,h:1}});}const [e,n]=p[0];g.view.toScene(e+1.5,n-1,w.groundAt(e+1.5,n-1)+0.05,g.dropRing.position);g.dropRing.visible=true;for(const f of g.missionView.fresh.slice(0,p.length)){f.t=1;g.missionView.layFresh(f);}';
+list.push({ name: 'p_marks_noon', file: 'free', camG: [-338, 430, 5, -340, 416, 0], js: MARKS });
+list.push({ name: 'p_marks_night', ...NIGHT, camG: [-338, 430, 5, -340, 416, 0], js: MARKS });
 console.log(`[\n${list.map((x) => `  ${JSON.stringify(x)}`).join(',\n')}\n]`);

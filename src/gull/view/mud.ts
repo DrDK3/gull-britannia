@@ -282,10 +282,10 @@ ${DETAIL_GLSL}`,
 	vec2 cc = floor( mp / 0.23 );
 	float cH = mudHash( cc + 29.0 );
 	vec2 cp = ( fract( mp / 0.23 ) - 0.5 ) * 0.23 - ( vec2( fract( cH * 17.0 ), fract( cH * 43.0 ) ) - 0.5 ) * 0.12;
-	float cast = step( cH, 0.34 * smoothstep( 0.4, 0.7, mudNoise( mp * 0.5 + 21.0 ) ) ) * ( 1.0 - pool ) * mudNear * ( 1.0 - smoothstep( 0.01, 0.03, length( mdx ) + length( mdy ) ) );
+	float worm = step( cH, 0.34 * smoothstep( 0.4, 0.7, mudNoise( mp * 0.5 + 21.0 ) ) ) * ( 1.0 - pool ) * mudNear * ( 1.0 - smoothstep( 0.01, 0.03, length( mdx ) + length( mdy ) ) );
 	float coil = smoothstep( 0.032, 0.02, length( cp ) + 0.012 * mudNoise( mp * 60.0 ) );
-	float castH = cast * coil;
-	silt *= 1.0 - 0.3 * castH - 0.35 * cast * smoothstep( 0.02, 0.01, length( cp - vec2( 0.062, 0.02 ) ) );
+	float castH = worm * coil;
+	silt *= 1.0 - 0.3 * castH - 0.35 * worm * smoothstep( 0.02, 0.01, length( cp - vec2( 0.062, 0.02 ) ) );
 	// The sky a place at a wall's foot sees is half a sky.
 	silt *= 1.0 - 0.3 * weed;
 	// Stones: a pebble or a lump of fallen rubble every few metres, more of them under the walls, paler, dry-topped.

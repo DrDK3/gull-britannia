@@ -27,6 +27,10 @@
   {"name":"p_plat_g","file":"free","camG":[80,105,0.35,84,107.5,0]},
   {"name":"p_plat_w_low","file":"free","camG":[80,105,1.7,95,115,0],"sun":[9,285],"evening":1},
   {"name":"p_plat_g_low","file":"free","camG":[80,105,0.35,84,107.5,0],"sun":[9,285],"evening":1},
+  {"name":"p_foot_w","file":"free","camG":[-315,50,1.7,-319,64,0]},
+  {"name":"p_foot_g","file":"free","camG":[-315,50,0.35,-317,56,0]},
+  {"name":"p_foot_w_low","file":"free","camG":[-315,50,1.7,-319,64,0],"sun":[9,285],"evening":1},
+  {"name":"p_foot_g_low","file":"free","camG":[-315,50,0.35,-317,56,0],"sun":[9,285],"evening":1},
   {"name":"p_lane_w","file":"free","camG":[-1143,-877,1.7,-1124,-843.8,0]},
   {"name":"p_lane_g","file":"free","camG":[-1143,-877,0.35,-1140,-872,0]},
   {"name":"p_lane_w_low","file":"free","camG":[-1143,-877,1.7,-1124,-843.8,0],"sun":[9,285],"evening":1},
@@ -36,5 +40,7 @@
   {"name":"p_lead_g","file":"m1","cam":[[-298.9,305.4,16.7],[-297,303,16.25]]},
   {"name":"p_lead_g_low","file":"m1","cam":[[-298.9,305.4,16.7],[-297,303,16.25]],"sun":[9,285],"evening":1},
   {"name":"p_night_w","file":"m6","sun":[-9,325],"dark":0.9,"camG":[-283,330,1.7,-283,345,0]},
-  {"name":"p_night_g","file":"m6","sun":[-9,325],"dark":0.9,"camG":[-283,330,0.35,-284,335,0]}
+  {"name":"p_night_g","file":"m6","sun":[-9,325],"dark":0.9,"camG":[-283,330,0.35,-284,335,0]},
+  {"name":"p_marks_noon","file":"free","camG":[-338,430,5,-340,416,0],"js":"const p=[[-339,418],[-341,421],[-336,415],[-343,416]];const w=g.mission.world;for(const [e,n] of p){const h=w.groundAt(e,n);g.missionView.onEvent({type:\"splat\",size:0.45,at:{e,n,h},normal:{e:0,n:0,h:1}});}const [e,n]=p[0];g.view.toScene(e+1.5,n-1,w.groundAt(e+1.5,n-1)+0.05,g.dropRing.position);g.dropRing.visible=true;for(const f of g.missionView.fresh.slice(0,p.length)){f.t=1;g.missionView.layFresh(f);}"},
+  {"name":"p_marks_night","file":"m6","sun":[-9,325],"dark":0.9,"camG":[-338,430,5,-340,416,0],"js":"const p=[[-339,418],[-341,421],[-336,415],[-343,416]];const w=g.mission.world;for(const [e,n] of p){const h=w.groundAt(e,n);g.missionView.onEvent({type:\"splat\",size:0.45,at:{e,n,h},normal:{e:0,n:0,h:1}});}const [e,n]=p[0];g.view.toScene(e+1.5,n-1,w.groundAt(e+1.5,n-1)+0.05,g.dropRing.position);g.dropRing.visible=true;for(const f of g.missionView.fresh.slice(0,p.length)){f.t=1;g.missionView.layFresh(f);}"}
 ]
