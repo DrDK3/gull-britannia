@@ -107,7 +107,7 @@ guessed.
 
 ## Assets and attribution
 
-No third-party art or sound files are included. Two fonts are:
+The photographed surfaces of the ground and the leaves are other people's, all under CC0 1.0 ("Photographed surfaces", below). The other third-party files are two fonts:
 
 - **Mother's handwriting** (her notes on Form 7G, and the minutes added to intercepted reports) is *Cedarville Cursive* by Kimberly Geswein, copyright 2010, under the SIL Open Font License 1.1. The font and its licence are in `src/gull/ui/fonts/`. Added on 1 December 2026 at the owner's request, so that the hand is the same on every machine.
 - **The typewriter** (every card, the Ready gate, the HUD in flight, the landing page and the result cards) is *Courier Prime* by Alan Dague-Greene for Quote-Unquote Apps, copyright 2015 The Courier Prime Project Authors, under the SIL Open Font License 1.1 (no Reserved Font Name). Taken from the `@fontsource/courier-prime` 5.3.1 package (its Latin subset, regular and bold), cut down with fontTools to the characters the game writes (Basic Latin, Latin-1, Œ œ, dashes, quotes, the bullet, the ellipsis, €, ™, the minus sign) and kept as woff2: 18.0 KB and 18.7 KB. The files and the licence (`OFL-Courier-Prime.txt`) are in `src/gull/ui/fonts/`. Added on 8 December 2026, so that the typewriter is the same on every machine (Courier New is missing on Android and most Linux).
@@ -123,6 +123,34 @@ No third-party art or sound files are included. Two fonts are:
 | Satellite colour (the terrain's drape, and where woods grow) | Contains modified Copernicus Sentinel data 2025 |
 
 The game removes and adds features (above), so the map as shown is a derivative of these sources.
+
+## Photographed surfaces
+
+Added on 27 December 2026 at the owner's request (D511). 21 photographed materials from Poly Haven (https://polyhaven.com/), each under CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/) by its own page and by the library's licence page (https://polyhaven.com/license). CC0 asks for no credit; here it is. The grounds are used for their height and their light and dark only: the colour of the town's ground is the game's own. No British broadleaf was to be had, so each tree's sprig is made of the nearest leaf there was. What was fetched, what was done to it and the files that ship, with their hashes: `docs/assets/photographed.md`; the table behind it: `src/render/photo/ledger.json`.
+
+| Asset | By | For | Page |
+| --- | --- | --- | --- |
+| Worn Asphalt (`worn_asphalt`) | Amal Kumar | ground: tar | https://polyhaven.com/a/worn_asphalt |
+| Rock 08 (`rock_08`) | Rob Tuytel | ground: stone | https://polyhaven.com/a/rock_08 |
+| Gravel (`gravel`) | Dimitrios Savva | ground: loose | https://polyhaven.com/a/gravel |
+| Forest Ground 05 (`forest_ground_05`) | Charlotte Baglioni | ground: earth | https://polyhaven.com/a/forest_ground_05 |
+| Leafy Grass (`leafy_grass`) | Charlotte Baglioni | ground: turf | https://polyhaven.com/a/leafy_grass |
+| Clean Pebbles (`clean_pebbles`) | Dario Barresi, Charlotte Baglioni | ground: shingle | https://polyhaven.com/a/clean_pebbles |
+| Leaves Forest Ground (`leaves_forest_ground`) | Dario Barresi, Dimitrios Savva | ground: litter | https://polyhaven.com/a/leaves_forest_ground |
+| Cobblestone Square (`cobblestone_square`) | Rob Tuytel | ground: setts | https://polyhaven.com/a/cobblestone_square |
+| Brown Mud 03 (`brown_mud_03`) | Rob Tuytel | ground: mud | https://polyhaven.com/a/brown_mud_03 |
+| Shrub 01 (`shrub_01`) | Rico Cilliers | leaves | https://polyhaven.com/a/shrub_01 |
+| Shrub 03 (`shrub_03`) | Rico Cilliers | leaves | https://polyhaven.com/a/shrub_03 |
+| Shrub 04 (`shrub_04`) | Rico Cilliers | leaves | https://polyhaven.com/a/shrub_04 |
+| Nettle Plant (`nettle_plant`) | Rob Tuytel, Rico Cilliers | leaves | https://polyhaven.com/a/nettle_plant |
+| Tree Small 02 (`tree_small_02`) | Rico Cilliers | leaves | https://polyhaven.com/a/tree_small_02 |
+| Celandine 01 (`celandine_01`) | Rob Tuytel, Rico Cilliers | leaves | https://polyhaven.com/a/celandine_01 |
+| Island Tree 01 (`island_tree_01`) | Rob Tuytel, Rico Cilliers | leaves | https://polyhaven.com/a/island_tree_01 |
+| Searsia Lucida (`searsia_lucida`) | James Ray Cock, Jenelle van Heerden | leaves | https://polyhaven.com/a/searsia_lucida |
+| Fern 02 (`fern_02`) | Rob Tuytel, Rico Cilliers | leaves | https://polyhaven.com/a/fern_02 |
+| Pine Tree 01 (`pine_tree_01`) | Rob Tuytel, Rico Cilliers | leaves | https://polyhaven.com/a/pine_tree_01 |
+| Grass Medium 01 (`grass_medium_01`) | Rob Tuytel, Rico Cilliers | leaves | https://polyhaven.com/a/grass_medium_01 |
+| Grass Medium 02 (`grass_medium_02`) | Rico Cilliers | leaves | https://polyhaven.com/a/grass_medium_02 |
 
 ## Sources
 

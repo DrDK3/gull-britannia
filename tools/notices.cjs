@@ -22,6 +22,18 @@ const FONTS = [
   { name: 'Courier Prime (the typewriter)', file: 'src/gull/ui/fonts/OFL-Courier-Prime.txt' },
 ];
 
+/** The photographed surfaces (swatch, D511): CC0 asks for no notice, and the game gives one. */
+const PHOTOS = path.join(root, 'src/render/photo/ledger.json');
+
+function photographs() {
+  const { library, licence, assets } = JSON.parse(fs.readFileSync(PHOTOS, 'utf8'));
+  return [
+    `${RULE}\nPhotographed surfaces of the ground and the leaves (${licence.name})\n${RULE}`,
+    `From ${library.name}, ${library.address}, which asks for nothing in return. The dedication: ${licence.text}`,
+    assets.map((a) => `  ${a.title} (${a.id}), by ${a.authors.join(', ')}: ${a.page}`).join('\n'),
+  ].join('\n\n');
+}
+
 const text = (file) => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n').trim();
 
 function licenceOf(lib) {
@@ -54,6 +66,7 @@ function build() {
     parts.push(`${RULE}\n${l.title}\n${RULE}\n\n${l.body}`);
   }
   for (const f of FONTS) parts.push(`${RULE}\n${f.name}\n${RULE}\n\n${text(path.join(root, f.file))}`);
+  parts.push(photographs());
   return parts.join('\n\n\n') + '\n';
 }
 
