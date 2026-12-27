@@ -460,9 +460,10 @@ void main() {
     // The lane's two edges are drawn by what gathers there.
     white += 0.16 * spd * tail * exp(-pow((ac / laneHalf - 1.0) / 0.16, 2.0)) * smoothstep(4.0, 20.0, astern) * exp(-aftS / 90.0) * smoothstep(0.55, 0.9, torn.g);
     if (wc.y > 2.5) {
-      float armW = 0.55 + 0.035 * aftS;
-      float arms = exp(-pow((ac - 0.354 * aftS - 0.25) / armW, 2.0)) * (1.0 - smoothstep(0.0, 58.0, aftS));
-      signal += smoothstep(-0.5, 0.5, astern) * (0.62 * arms + 0.75 * core * exp(-aftS / 16.0)) * (0.55 + 0.6 * lace);
+      float tube = astern + 0.6 * wb.y;       // (from the periscope itself)
+      float run = max(tube, 0.0);
+      float arms = exp(-pow((ac - 0.354 * run - 0.2) / (0.55 + 0.035 * run), 2.0)) * (1.0 - smoothstep(0.0, 60.0, run));
+      signal += smoothstep(-1.0, 0.4, tube) * (0.55 * arms + 0.6 * exp(-pow(ac / (0.45 + 0.03 * run), 2.0) - run / 14.0)) * (0.55 + 0.6 * lace);
       continue;
     }
     // Against her sides, and thrown off her stem.
@@ -760,12 +761,12 @@ void main() {
   float longWaves = smoothstep(6.0, 12.0, vField.y);
   // They come in drifts, where the gusts are, not evenly over the water.
   float drift = smoothstep(0.62, 0.95, tile(vPlanar - along * uTime * 1.1 * uDrift, 150.0).r * 0.75 + 0.25 * gust + 0.3 * cover);
-  float foam = crest * drift * min(cover * 2.5, mix(0.5, 1.0, longWaves)) * smoothstep(0.55, 0.9, breakup);
+  float foam = crest * drift * min(cover * 2.5, mix(0.5, 1.0, longWaves)) * smoothstep(mix(0.55, 0.3, cover), 0.9, breakup);
   if (cover > 0.01) {
     // The wind's streaks: long, thin and wandering, in drifts with clear water between.
     vec2 stq = vec2(dot(vPlanar, along) * 0.16, dot(vPlanar, acrossW) + 9.0 * gm.r + 3.0 * bk1.r);
     float streaks = tile(stq, 38.0).g * (0.55 + 0.6 * gm.g);
-    foam = max(foam, cover * 0.09 * drift * smoothstep(0.62, 1.0, streaks) * steep * (1.0 - smoothstep(0.3, 1.2, gPx)));
+    foam = max(foam, cover * mix(0.09, 0.4, cover * cover) * drift * smoothstep(0.62, 1.0, streaks) * steep * (1.0 - smoothstep(0.3, 1.2, gPx)));
   }
   if (longWaves * cover > 0.002) {
     vec2 hq = vPlanar - along * uTime * 1.1;
