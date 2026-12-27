@@ -20,8 +20,8 @@ export const BUS_DB: Record<Bus, number> = { gull: 0, near: -1, world: -2, peopl
  */
 export const FX_TRIM_DB = 12;
 
-/** While a mission cue sounds the world and the people step back this far (dB), for this long (s). (soundstage) It was 4: in a street a delivery stood 3 dB over the bed in its best third of an octave (tools/measure-stage.cjs overBed). */
-export const DUCK_DB = -7;
+/** While a mission cue sounds the world and the people step back this far (dB), for this long (s). */
+export const DUCK_DB = -4;
 export const DUCK_S = 0.6;
 
 /**
