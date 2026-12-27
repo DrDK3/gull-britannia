@@ -22,7 +22,7 @@ export const DETAIL = {
   /** A worked stone's face: granite, York stone, cast concrete. */
   stone: { layer: 1, tile: 0.8, rise: 0.0016 },
   /** Loose ground: gravel, cinders, ballast. */
-  loose: { layer: 2, tile: 1.5, rise: 0.014 },
+  loose: { layer: 2, tile: 1.2, rise: 0.012 },
   /** Bare earth and mud. */
   earth: { layer: 3, tile: 2.2, rise: 0.03 },
   /** Turf: blades, laid by the wind and by feet. */
@@ -35,8 +35,9 @@ export const DETAIL_LAYERS = 6;
 /** The detail is whole within DETAIL_FROM of the eye (m) and gone by DETAIL_TO (the fine tier's own reach: ./paint.ts). */
 export const DETAIL_FROM = 14;
 export const DETAIL_TO = 25;
-/** The second scale: this many times the first, turned by this angle (radians). Neither divides the other. */
-export const SECOND = { scale: 3.37, turn: 0.71 } as const;
+/** The second scale: this many times the first, turned by this angle (radians). Neither divides the other. At 3.4 times the
+ * second reading's chippings were as large as cobbles, and tar and cinders looked like crazy paving. */
+export const SECOND = { scale: 1.73, turn: 0.71 } as const;
 
 const hash = (i: number, j: number, k: number): number => {
   let x = Math.imul(i | 0, 374761393) + Math.imul(j | 0, 668265263) + Math.imul(k | 0, 1442695041);
@@ -114,7 +115,7 @@ type Texel = (u: number, v: number, out: { h: number; t: number }) => void;
 const RULES: Record<Exclude<DetailLayer, 'turf'>, Texel> = {
   tar(u, v, o) {
     const worn = tileNoise(u, v, 7, 11);
-    const s = stones(u, v, 74, 21, 0.42);
+    const s = stones(u, v, 74, 21, 0.5, true);
     // The stones stand out of the binder where it has worn, and are drowned in it where it has not.
     const out = 0.35 + 0.65 * step3(0.1, 0.8, worn + 0.5 * (s.tone - 0.5));
     const grit = tileNoise(u, v, 150, 5);
@@ -130,7 +131,7 @@ const RULES: Record<Exclude<DetailLayer, 'turf'>, Texel> = {
     o.t = 0.5 + 0.22 * (a - 0.5) + 0.26 * (b - 0.5) + 0.5 * (hash(Math.floor(u * 230), Math.floor(v * 230), 35) - 0.5) - 0.16 * pit;
   },
   loose(u, v, o) {
-    const big = { ...stones(u, v, 31, 41, 0.5) };
+    const big = { ...stones(u, v, 31, 41, 0.5, true) };
     const small = stones(u, v, 86, 51, 0.45);
     const lies = big.tone > 0.42 ? big.rise : 0;
     const fines = 0.42 * small.rise + 0.12 * tileNoise(u, v, 9, 44);
@@ -303,11 +304,11 @@ export const readDetail = (name: DetailLayer, p: string, px: string, py: string)
 export const detailNear = (d: string): string => `(1.0 - smoothstep(${DETAIL_FROM.toFixed(1)}, ${DETAIL_TO.toFixed(1)}, ${d}))`;
 
 /**
- * The dark by a wall (step 3): how much of the sky the ground sees at `d` metres from a wall's foot: about half at the foot,
+ * The dark by a wall (step 3): how much of the sky the ground sees at `d` metres from a wall's foot: a third at the foot,
  * all of it a few metres out. It takes the sky's light and the sky's mirror (`CONTACT_AO`), never the sun's or a lamp's, so
  * it is shade and not dirt, and is gone at night under a lamp.
  */
-export const CONTACT = { most: 0.55, reach: 0.85 } as const;
+export const CONTACT = { most: 0.66, reach: 0.8 } as const;
 export const skySeen = (d: number): number => 1 - CONTACT.most * Math.exp(-Math.abs(d) / CONTACT.reach);
 export const CONTACT_GLSL = `float gSkySeen(float d) { return 1.0 - ${f(CONTACT.most)} * exp(-abs(d) * ${f(1 / CONTACT.reach)}); }\n`;
 /**
@@ -324,6 +325,13 @@ vec3 gTiltBy(vec3 n, vec2 dH) {
   return normalize(abs(det) * n - sign(det) * (dH.x * r1 + dH.y * r2));
 }
 `;
+/**
+ * GLSL (a statement): after rain, what the standing water's edge follows below a metre, added to `dip`, how low the ground lies here
+ * (0 … 1). Without it a puddle has the noise's own long straight sides. `noise` is the shader's noise of place.
+ */
+export const wetFringe = (dip: string, noise: string, p: string): string => `if (uWet > 0.0) ${dip} += uWet * (0.13 * (${noise}(${p} * 2.7 + 11.0) - 0.5) + 0.06 * (${noise}(${p} * 7.9 + 4.0) - 0.5));`;
+/** GLSL: how low a place must lie to be dry of water: lower after rain. */
+export const WET_BRIM = '(0.8 - 0.165 * uWet)';
 /** How a wet ground shines (step 2): a film's roughness in the hollows of its pattern and on its crowns, and standing water's. */
 export const WET = { low: 0.42, high: 0.66, pool: 0.07 } as const;
 /** GLSL, after the roughness is known: the film and the pools (finish.ts MATT then gives them the sky). */

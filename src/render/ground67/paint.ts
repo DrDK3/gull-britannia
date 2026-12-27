@@ -17,7 +17,7 @@
  * the fine pattern fades out by distance (see GROUND_PAINT). Illustrative (E).
  */
 
-import { CONTACT_GLSL, DETAIL_GLSL, detailNear, readDetail } from './detail'; // Gull Britannia: (paving)
+import { CONTACT_GLSL, DETAIL_GLSL, detailNear, readDetail, WET_BRIM, wetFringe } from './detail'; // Gull Britannia: (paving)
 import { PARKED_GLSL } from './parked'; // Gull Britannia: (paving)
 import { openGroundGlsl, stonesGlsl } from './grain'; // Gull Britannia: (groundeye)
 
@@ -153,7 +153,8 @@ if (uGroundBox.z > 0.0) {
       if (gc.r + gc.a > 0.0 && midN > 0.0) {
         float dip = tNoise(gp * 0.23 + 31.0) * 0.7 + tNoise(gp * 0.9 + 7.0) * 0.3;
         // Gull Britannia: (paving) after rain the hollows fill: a lower one holds water too.
-        float brim = 0.8 - 0.2 * uWet;
+        ${wetFringe('dip', 'tNoise', 'gp')}
+        float brim = ${WET_BRIM};
         puddle = smoothstep(brim, brim + 0.06, dip) * (1.0 - slope) * midN;
         silt = (1.0 - uWet) * smoothstep(0.76, 0.8, dip) * (1.0 - smoothstep(0.8, 0.83, dip)) * (1.0 - slope) * midN * mid;
       }

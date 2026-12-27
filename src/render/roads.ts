@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { ROAD_WIDTH, TOWNS, type RoadsData } from './population';
 import { inBayardsFort } from './bayards'; // Gull Britannia: (the lead) the footpath through the fort's yard
 import { openGroundGlsl, stonesGlsl } from './ground67/grain'; // Gull Britannia: (groundeye)
-import { CONTACT_AO, CONTACT_GLSL, DETAIL_GLSL, detailNear, readDetail, TILT_BY_GLSL, WET_GROUND } from './ground67/detail'; // Gull Britannia: (paving)
+import { CONTACT_AO, CONTACT_GLSL, DETAIL_GLSL, detailNear, readDetail, TILT_BY_GLSL, WET_BRIM, WET_GROUND, wetFringe } from './ground67/detail'; // Gull Britannia: (paving)
 import { PARKED_GLSL } from './ground67/parked'; // Gull Britannia: (paving)
 import { rubbleGlsl } from './ground67/grain'; // Gull Britannia: (ground11)
 import { GROUND_UNIFORMS } from './ground67/uniforms';
@@ -3257,11 +3257,12 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
                 gSlope *= 1.0 - 0.45 * track;
                 if (uWet > 0.0) {
                   // After rain: the terrain's own hollows, the channel, and a lane's two tracks hold water.
-                  float brim = 0.8 - 0.2 * uWet;
                   float dip = rNoise(gAt * 0.23 + 31.0) * 0.7 + rNoise(gAt * 0.9 + 7.0) * 0.3;
+                  ${wetFringe('dip', 'rNoise', 'gAt')}
+                  float brim = ${WET_BRIM};
                   float runs = smoothstep(w - 0.7, w - 0.05, abs(v)) * smoothstep(0.42, 0.6, rNoise(vec2(s * 0.35, 3.0 + step(0.0, v))));
                   gPool = uWet * rMid * max(max(pool, smoothstep(brim, brim + 0.06, dip + 0.07 * track)), 0.9 * runs);
-                  gSlope *= 1.0 - gPool;
+                  gSlope *= 1.0 - min(1.0, 1.25 * gPool);
                 }
                 diffuseColor.rgb = mix(tar0, diffuseColor.rgb, rMid);
                 pin *= step(0.5, rMid);
