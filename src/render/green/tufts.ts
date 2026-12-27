@@ -26,7 +26,7 @@ export interface TuftRules {
 }
 
 /** By preset: how far off the clumps stand whole and where they are gone (m), a cell's side, and the cards of a clump. */
-export const TUFTS = { high: { full: 4.5, gone: 9, cell: 0.4, cards: 4, most: 2200 }, low: { full: 2.6, gone: 5.5, cell: 0.46, cards: 2, most: 640 } } as const;
+export const TUFTS = { high: { full: 4.5, gone: 9, cell: 0.3, cards: 4, most: 2600 }, low: { full: 2.6, gone: 5.5, cell: 0.46, cards: 2, most: 640 } } as const;
 /** No clump within this of a thing the player must see (m). */
 export const TUFT_CLEAR_M = 0.7;
 /** The ground is planned in squares of so many metres, a few at a time. */
@@ -90,7 +90,7 @@ export function growthAt(r: TuftRules, e: number, n: number): { tall: number; th
   if (!town && plot > 40) return { tall: 0.3 + 0.2 * sward, thick: 0.75, bracken: false, colour: [colour[0] * 1.15, colour[1] * 1.1, colour[2]] };
   // Grazed short, with rank tufts the cattle leave; a churchyard's or a verge's is a little longer.
   const rank = step(0.55, 0.75, sward);
-  return { tall: (town ? 0.13 : 0.1) + 0.17 * rank, thick: (town ? 0.4 : 0.3) + 0.5 * rank, bracken: false, colour };
+  return { tall: (town ? 0.11 : 0.085) + 0.17 * rank, thick: 0.62 + 0.25 * rank, bracken: false, colour };
 }
 
 export class Tufts {
@@ -156,7 +156,7 @@ export class Tufts {
       const w = growthAt(this.rules, e, n);
       if (!w || h(333) > w.thick) continue;
       const tone = 0.86 + 0.32 * h(335);
-      out.push(e, this.rules.groundAt(e, n) - 0.012, n, h(334) * 6.2832, w.tall * (0.7 + 0.6 * h(336)), w.bracken ? (leafIndex('bracken') + 1) * SPRIG_STEP : 1, w.colour[0] * tone * (1 + 0.25 * (h(337) - 0.4)), w.colour[1] * tone, w.colour[2] * tone);
+      out.push(e, this.rules.groundAt(e, n) - 0.012, n, h(334) * 6.2832, w.tall * (0.7 + 0.6 * h(336)), w.bracken ? (leafIndex('bracken') + 1) * SPRIG_STEP : 1, w.colour[0] * tone * (1 + 0.12 * (h(337) - 0.4)), w.colour[1] * tone, w.colour[2] * tone);
     }
     return Float32Array.from(out);
   }
@@ -198,8 +198,10 @@ export class Tufts {
         if ((t[o]! - e) ** 2 + (t[o + 2]! - n) ** 2 > reach * reach) continue;
         if (near.some(([a, b]) => (t[o]! - a) ** 2 + (t[o + 2]! - b) ** 2 < TUFT_CLEAR_M ** 2)) continue;
         const s = t[o + 4]!;
-        const [c, d] = [Math.cos(t[o + 3]!), Math.sin(t[o + 3]!)];
-        M.set([c * s, 0, -d * s, 0, 0, s, 0, 0, d * s, 0, c * s, 0, t[o]!, t[o + 1]!, -t[o + 2]!, 1], k * 16);
+        // Short turf is a mat, wider than it is tall.
+        const w = Math.max(s, 0.3);
+        const [c, d] = [Math.cos(t[o + 3]!) * w, Math.sin(t[o + 3]!) * w];
+        M.set([c, 0, -d, 0, 0, s, 0, 0, d, 0, c, 0, t[o]!, t[o + 1]!, -t[o + 2]!, 1], k * 16);
         S[k] = t[o + 5]!;
         K.set(t.subarray(o + 6, o + 9), k * 3);
         k++;

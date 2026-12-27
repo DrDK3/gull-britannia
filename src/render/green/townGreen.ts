@@ -11,7 +11,7 @@ import { hedgeLines, markFields, SPRIG_STEP, type HedgeRules } from './hedgebank
 import { HedgeField } from './hedgeField';
 import { Tufts, TUFTS } from './tufts';
 import { planAvenueGardens, planGardens, planHedges, planHerds, type Ground, type HedgeSegment, type Spot } from './placeGreen';
-import { LEAF_CARD_GLSL, LEAF_FAN_GLSL, LEAF_UNIFORMS, GREEN_WIND } from './leafCards';
+import { LEAF_CARD_GLSL, LEAF_FAN_GLSL, LEAF_UNIFORMS, GREEN_WIND, leafIndex } from './leafCards';
 import { LEAF_NOISE } from './treeShapes';
 
 /**
@@ -177,7 +177,7 @@ function speckleCompile(this: THREE.Material, shader: THREE.WebGLProgramParamete
       `#include <project_vertex>
       if (aCard.z > 0.0) {
         // (canopy) A clump of grass is as tall as its instance; all of it bends from its foot with the wind, grass further than leaves.
-        float hgSize = aCard.z * length(instanceMatrix[1].xyz) * (1.0 - smoothstep(uSpray.x, uSpray.y, length(mvPosition.xyz)));
+        vec2 hgSize = aCard.z * vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz)) * (1.0 - smoothstep(uSpray.x, uSpray.y, length(mvPosition.xyz)));
         float hgUp = aCard.y * 0.5 + 0.5;
         float hgPh = dot(vHg.xz, vec2(0.61, 0.47));
         float hgBend = uGreenSway * hgUp * hgUp * (aStuff > 0.5 ? 0.42 : 0.14) * (0.55 + 0.45 * sin(uGreenTime * 2.3 + hgPh) + 0.2 * sin(uGreenTime * 5.1 + hgPh * 3.0));
@@ -247,7 +247,7 @@ function speckleCompile(this: THREE.Material, shader: THREE.WebGLProgramParamete
           vec2 qy = dFdy(vCard.xy);
           bool there = vStuff > 0.5 ? bladeFan(vCard.xy, vCard.w, qx, qy, tone) : leafFan(vCard.xy, vStuff / ${SPRIG_STEP.toFixed(3)} - 1.0, vCard.w, qx, qy, tone, hgTilt);
           if (!there) discard;
-          diffuseColor.rgb *= tone * (vStuff > 0.5 ? 1.0 + 0.45 * vCard.y : 0.85 + 0.25 * vCard.y);
+          diffuseColor.rgb *= tone * (vStuff > 0.5 ? 1.0 + 0.24 * vCard.y : 0.85 + 0.25 * vCard.y);
         }
         #endif
         if (sprig) {
@@ -294,9 +294,19 @@ function speckleCompile(this: THREE.Material, shader: THREE.WebGLProgramParamete
           // The hedge itself: far off its lumps; near to the leaves of it, dark between.
           float leaf = lNoise(vHg * 7.0) * 0.55 + lNoise(vHg * 19.0) * 0.45;
           diffuseColor.rgb *= 0.55 + 0.75 * hgLump;
-          diffuseColor.rgb *= mix(0.78, 0.2 + 1.5 * leaf * leaf + 0.35 * leaf, hgNear);
+          float hgSkin = 0.0;
+          #ifdef LEAF_SPRIGS
+          // Gull Britannia (canopy): near to, its face is the same sprigs as its shoots, dark between them.
+          hgSkin = uLeavesOn * (1.0 - smoothstep(14.0, 32.0, hgD));
+          if (hgSkin > 0.0) {
+            vec3 tone;
+            bool on = leafSkin(vHg, lNoise(vHg * 0.21) < 0.5 ? ${leafIndex('hawthorn')}.0 : ${leafIndex('elm')}.0, 3.7, 0.3, tone);
+            diffuseColor.rgb *= mix(vec3(1.0), on ? tone * (0.55 + 0.6 * leaf) : vec3(0.22), hgSkin);
+          }
+          #endif
+          diffuseColor.rgb *= mix(0.78, 0.2 + 1.5 * leaf * leaf + 0.35 * leaf, hgNear * (1.0 - hgSkin));
           // Close to, single leaves in it: small pointed cells, each its own tone, that go to their mean beyond.
-          float hgFine = 1.0 - smoothstep(6.0, 16.0, hgD);
+          float hgFine = (1.0 - smoothstep(6.0, 16.0, hgD)) * (1.0 - hgSkin);
           if (hgFine > 0.0) {
             float lf = lNoise(vHg * vec3(47.0, 36.0, 47.0)) * 0.6 + lNoise(vHg * 83.0) * 0.4;
             diffuseColor.rgb *= mix(1.0, 0.3 + 1.4 * smoothstep(0.25, 0.75, lf), hgFine);

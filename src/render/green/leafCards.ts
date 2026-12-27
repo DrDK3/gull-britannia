@@ -52,10 +52,10 @@ export const LEAF_MEAN: Record<Leaf, readonly [number, number, number]> = {
 };
 
 /**
- * `leafSpray(p, r, kind, seed, dx, dy, tone, tilt)`: the sprigs on a card, `p` metres from its middle, `r` its half size in metres
+ * `leafSpray(p, r, kind, seed, dx, dy, size, tone, tilt)`: the sprigs on a card, `p` metres from its middle, `r` its half size in metres
  * and `kind` the sprig's number on the sheet. False between the leaves. `tone` is the leaf's colour over its sheet's mean
- * (about 1), `tilt` which way the sprig hangs. Three layers of sprigs on staggered grids, each turned its own way about the
- * card's up; a sprig is there or not, never cut, so the card's edge is leaves. The slopes are given: the grid jumps.
+ * (about 1), `tilt` which way the sprig hangs. `size` is a sprig's own across. Three layers of sprigs, each on a grid turned its own
+ * way (on level grids they stood in rows, and a crown read as a printed dot screen), one place in eight empty; a sprig is there or not, never cut, so the card's edge is leaves. The slopes are given: the grid jumps.
  */
 export const LEAF_CARD_GLSL = /* glsl */ `
   uniform sampler2D uLeaves;
@@ -80,16 +80,19 @@ export const LEAF_CARD_GLSL = /* glsl */ `
     tilt = vec2(0.0);
     for (int g = 0; g < 3; g++) {
       float fg = float(g);
-      vec2 q = p / size + vec2(fg * 0.37 + seed, fg * 0.61 + seed * 1.7);
+      float ga = seed * 2.7 + fg * 1.05;
+      mat2 G = mat2(cos(ga), -sin(ga), sin(ga), cos(ga));
+      vec2 off = vec2(fg * 0.37 + seed, fg * 0.61 + seed * 1.7);
+      vec2 q = G * p / size + off;
       vec2 c = floor(q);
       float h = sHash(vec3(c, seed + fg * 7.0));
       // A sprig whose middle is past the card's ragged edge is not there at all.
-      vec2 at = (c + 0.5 - vec2(fg * 0.37 + seed, fg * 0.61 + seed * 1.7)) * size;
-      if (length(at) > r * (0.62 + 0.36 * fract(h * 5.7))) continue;
-      vec2 f = fract(q) - 0.5;
+      vec2 at = (c + 0.5 - off) * G * size;
+      if (length(at) > r * (0.62 + 0.36 * fract(h * 5.7)) || fract(h * 23.7) < 0.12) continue;
+      vec2 f = (fract(q) - 0.5) * G;
       float an = (h - 0.5) * 2.6 - 0.7 * at.x / r;
       float cs = cos(an), sn = sin(an);
-      float big = (0.92 + 0.16 * fract(h * 7.1)) * size;
+      float big = (0.92 + 0.3 * fract(h * 7.1)) * size;
       mat2 turn = mat2(cs, -sn, sn, cs);
       if (leafAt(turn * f * size / big + 0.5, kind, turn * dx / big, turn * dy / big, tone)) {
         // The sprigs behind are in the shade of those before; each takes the sun its own way.
@@ -99,6 +102,16 @@ export const LEAF_CARD_GLSL = /* glsl */ `
       }
     }
     return false;
+  }
+  /** The same sprigs laid over a surface near to, by the face it turns: \`p\` in metres in the world's frame. False in the dark between. */
+  bool leafSkin(vec3 p, float kind, float seed, float size, out vec3 tone) {
+    vec3 px = dFdx(p);
+    vec3 py = dFdy(p);
+    vec3 a = abs(cross(px, py));
+    float d = max(length(px), length(py));
+    vec2 s = a.y > max(a.x, a.z) ? p.xz : a.x > a.z ? p.zy : p.xy;
+    vec2 tilt;
+    return leafSpray(s, 1000.0, kind, seed, vec2(d, 0.0), vec2(0.0, d), size, tone, tilt);
   }
 `;
 
@@ -112,10 +125,11 @@ export const LEAF_FAN_GLSL = /* glsl */ `
     float up = q.y * 0.5 + 0.5;
     for (int g = 0; g < 2; g++) {
       float h = sHash(vec3(seed, float(g) * 3.7, 2.1));
-      vec2 k = vec2(0.24 * (h < 0.5 ? 1.0 : -1.0), 0.19 + 0.03 * h);
+      // (A clump is wider than it is tall: more of the sheet across, and its foot a round one.)
+      vec2 k = vec2(0.36 * (h < 0.5 ? 1.0 : -1.0), 0.19 + 0.03 * h);
       // Closer at the foot than at the tips.
       float x = q.x / (0.55 + 0.45 * up);
-      if (abs(x) < 1.0 && leafAt(vec2(0.5 + (h - 0.5) * 0.3 + x * k.x, 0.2 + up * 2.0 * k.y), ${leafIndex('grass')}.0, dx * k, dy * k, tone)) {
+      if (abs(x) < 1.0 && up > 0.24 * x * x && leafAt(vec2(0.5 + (h - 0.5) * 0.3 + x * k.x, 0.2 + up * 2.0 * k.y), ${leafIndex('grass')}.0, dx * k, dy * k, tone)) {
         tone = mix(vec3(1.0), tone, 0.6) * (float(g) > 0.5 ? 0.85 : 1.0);
         return true;
       }

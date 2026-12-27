@@ -657,6 +657,12 @@ export function treeMaterial(u: TreeUniforms, close = false, low = false): THREE
           leafTilt = vec3(tilt, 0.0);
           leafFine = 0.7;
         }
+        // Under the cards the clump itself is leaves in its own shade, and dark between them.
+        if (sprigs && vCard.z <= 0.0 && vPart > 0.5 && vSprig.w > 0.0) {
+          vec3 tone;
+          bool on = leafSkin(vLeafW, vSprig.x, vSprig.y * 40.0, ${SPRIG_M.toFixed(2)}, tone);
+          diffuseColor.rgb *= mix(vec3(1.0), on ? tone * 0.8 : vec3(0.3), vSprig.w);
+        }
         #endif
         if (vCard.z > 0.0 && !sprigs) {
           // A leaf spray: a ragged round of leaves. The leaves are small discs on two staggered grids, each a little
