@@ -1,5 +1,8 @@
 import * as THREE from 'three';
+import { packLayer, SLOPE_MOST } from './pack';
 import { GROUND_UNIFORMS } from './uniforms';
+
+export { packLayer, SLOPE_MOST };
 
 /**
  * Gull Britannia (paving; O-118): what a gull standing on the ground sees of it. One array texture, made by the program at
@@ -9,12 +12,10 @@ import { GROUND_UNIFORMS } from './uniforms';
  * mipmaps bring every pattern to its mean before it is the size of a pixel, so nothing crawls.
  *
  * It is laid at two scales turned against one another (`gDetail`), and only within DETAIL_TO of the eye: beyond, today's paint.
- * A photograph can take a made layer's place: give `packLayer` its height and its tone. Pure arithmetic but for `setDetail`,
+ * A photograph can take a made layer's place: give `packLayer` its height and its tone (../photo/lay.ts does), and `setDetail` its tile. Pure arithmetic but for `setDetail`,
  * by place and never by chance. Illustrative (E).
  */
 export const DETAIL_N = 512;
-/** The steepest slope a texel can hold (metres a metre). */
-export const SLOPE_MOST = 1.2;
 /** Each layer: its place in the array, the ground its tile covers (m) and how high its pattern stands (m). */
 export const DETAIL = {
   /** Tar with its chippings showing. */
@@ -211,27 +212,6 @@ function turfLayer(n: number, h: Float32Array, t: Float32Array): void {
   }
 }
 
-/** Put a height (0 … 1, any range near it) and a tone into the array's bytes: the slope by its neighbours, round the edges. */
-export function packLayer(out: Uint8Array, at: number, n: number, h: Float32Array, t: Float32Array, tile: number, rise: number): void {
-  let mean = 0;
-  for (let k = 0; k < n * n; k++) mean += t[k]!;
-  const lift = 0.5 - mean / (n * n);
-  const per = (rise * n) / (2 * tile) / SLOPE_MOST;
-  const byte = (x: number): number => Math.max(0, Math.min(255, Math.round(x)));
-  for (let j = 0; j < n; j++) {
-    const up = ((j + 1) % n) * n;
-    const down = ((j + n - 1) % n) * n;
-    for (let i = 0; i < n; i++) {
-      const k = j * n + i;
-      const o = at + k * 4;
-      out[o] = byte(128 + 127 * per * (h[j * n + ((i + 1) % n)]! - h[j * n + ((i + n - 1) % n)]!));
-      out[o + 1] = byte(128 + 127 * per * (h[up + i]! - h[down + i]!));
-      out[o + 2] = byte(255 * h[k]!);
-      out[o + 3] = byte(255 * (t[k]! + lift));
-    }
-  }
-}
-
 /** Every layer's bytes, one after another (RGBA, rows south to north). About half a second of one core at 512. */
 export function buildDetail(n: number = DETAIL_N): Uint8Array {
   const out = new Uint8Array(n * n * 4 * DETAIL_LAYERS);
@@ -253,8 +233,14 @@ export function buildDetail(n: number = DETAIL_N): Uint8Array {
   return out;
 }
 
-/** Hand the built layers to the shaders. Until then the array is one level texel a layer, and the ground is today's. */
-export function setDetail(bytes: Uint8Array, n: number = DETAIL_N): void {
+/** The metres each made layer's tile covers, in the array's order. */
+export const MADE_TILES: readonly number[] = Object.values(DETAIL).map((d) => d.tile);
+
+/**
+ * Hand the built layers to the shaders, with the metres each one's tile covers (the made ones' own, unless a photograph has a
+ * layer's place). Until then the array is one level texel a layer, and the ground is today's.
+ */
+export function setDetail(bytes: Uint8Array, n: number = DETAIL_N, tiles: readonly number[] = MADE_TILES): void {
   const t = new THREE.DataArrayTexture(bytes, n, n, DETAIL_LAYERS);
   t.format = THREE.RGBAFormat;
   t.type = THREE.UnsignedByteType;
@@ -267,6 +253,7 @@ export function setDetail(bytes: Uint8Array, n: number = DETAIL_N): void {
   t.needsUpdate = true;
   GROUND_UNIFORMS.uDetail.value.dispose();
   GROUND_UNIFORMS.uDetail.value = t;
+  GROUND_UNIFORMS.uDetailTile.value.set(tiles);
 }
 
 const f = (x: number): string => x.toFixed(4);
@@ -280,13 +267,14 @@ const S2 = Math.sin(SECOND.turn);
  */
 export const DETAIL_GLSL = /* glsl */ `
 uniform sampler2DArray uDetail;
+uniform float uDetailTile[${DETAIL_LAYERS}];
 uniform float uWet;
 // The town's one wetness (../patina.ts: rain 1, the night's dew 0.6, a low lid 0.5) as the ground takes it: a dew is nothing in a street, then its
 // hollows fill, and they are full before a roof streams.
 #define gDrench smoothstep(0.15, 0.72, uWet)
-vec4 gDetail(float layer, float tile, vec2 p, vec2 px, vec2 py) {
+vec4 gDetail(float layer, vec2 p, vec2 px, vec2 py) {
   const mat2 turn = mat2(${f(C2)}, ${f(S2)}, ${f(-S2)}, ${f(C2)});
-  float k = 1.0 / tile;
+  float k = 1.0 / uDetailTile[int(layer)];
   vec4 a = textureGrad(uDetail, vec3(p * k, layer), px * k, py * k);
   float k2 = k * ${f(1 / SECOND.scale)};
   vec4 b = textureGrad(uDetail, vec3(turn * p * k2 + 0.37, layer), turn * px * k2, turn * py * k2);
@@ -302,7 +290,7 @@ vec3 gTilt(vec3 n, vec2 slope) {
 }
 `;
 /** GLSL: the call for a layer by name, with the place and its derivatives as the shader has them. */
-export const readDetail = (name: DetailLayer, p: string, px: string, py: string): string => `gDetail(${DETAIL[name].layer}.0, ${DETAIL[name].tile.toFixed(2)}, ${p}, ${px}, ${py})`;
+export const readDetail = (name: DetailLayer, p: string, px: string, py: string): string => `gDetail(${DETAIL[name].layer}.0, ${p}, ${px}, ${py})`;
 /** GLSL: how much of the detail shows at a distance `d` (an expression, m). */
 export const detailNear = (d: string): string => `(1.0 - smoothstep(${DETAIL_FROM.toFixed(1)}, ${DETAIL_TO.toFixed(1)}, ${d}))`;
 

@@ -16,6 +16,7 @@ export function slipMaterial(): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uDetail = GROUND_UNIFORMS.uDetail; // Gull Britannia: (paving)
+    shader.uniforms.uDetailTile = GROUND_UNIFORMS.uDetailTile; // Gull Britannia (swatch)
     shader.uniforms.uWet = GROUND_UNIFORMS.uWet;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 aSlip;\nvarying vec3 vSlip;\nvarying vec2 vSlipH;')

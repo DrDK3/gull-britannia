@@ -225,6 +225,7 @@ export function mudMaterial(): THREE.MeshStandardMaterial {
   m.onBeforeCompile = (shader) => {
     // (paving) the silt's own lumps and crumbs, near to, from the ground's detail (src/render/ground67/detail.ts).
     shader.uniforms.uDetail = GROUND_UNIFORMS.uDetail;
+    shader.uniforms.uDetailTile = GROUND_UNIFORMS.uDetailTile; // Gull Britannia (swatch)
     shader.uniforms.uWet = GROUND_UNIFORMS.uWet;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vMudW;')

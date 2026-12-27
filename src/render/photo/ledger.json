@@ -717,7 +717,7 @@
       "done": "512 by 512 at the photograph's own scale from row 100, column 450, joined to repeat along the way of least difference; height from the displacement and tone from the colour's lightness, each with everything broader than 40 texels taken out; tone brought to a mean of a half and a spread of 0.15",
       "encoding": "WebP, grey, quality 62: 512 by 1024, the height above and the tone below, rows from the north",
       "by": "tools/swatch/make.py (relief.py)",
-      "used": "the ground's detail set, once it is laid",
+      "used": "the ground's detail set (src/render/photo/lay.ts), on Balanced and Ultra",
       "bytes": 140352,
       "sha256": "b0ec8bd364c72fa18a4cba68d32e01a2b9da6b7fd89a5e90cdf9f2112d518b41"
     },
@@ -733,7 +733,7 @@
       "done": "the whole map, halved; height from the displacement and tone from the colour's lightness, each with everything broader than 16 texels taken out; tone brought to a mean of a half and a spread of 0.15",
       "encoding": "WebP, grey, quality 62: 512 by 1024, the height above and the tone below, rows from the north",
       "by": "tools/swatch/make.py (relief.py)",
-      "used": "the ground's detail set, once it is laid",
+      "used": "nothing yet: not fetched by the game",
       "bytes": 107576,
       "sha256": "ac37fc9d593437feff186c3d4e711beb7e38660a9908c1bfa0c46d1837c3697a"
     },
@@ -749,7 +749,7 @@
       "done": "512 by 512 at the photograph's own scale from row 0, column 0, joined to repeat along the way of least difference; height from the displacement and tone from the colour's lightness, each with everything broader than 40 texels taken out; tone brought to a mean of a half and a spread of 0.126",
       "encoding": "WebP, grey, quality 62: 512 by 1024, the height above and the tone below, rows from the north",
       "by": "tools/swatch/make.py (relief.py)",
-      "used": "the ground's detail set, once it is laid",
+      "used": "the ground's detail set (src/render/photo/lay.ts), on Balanced and Ultra",
       "bytes": 120424,
       "sha256": "b279f8e732f8778a0a07c6f378c06ada54779a50a2a610d1c11a8c62d87d5b13"
     },
@@ -765,7 +765,7 @@
       "done": "the whole map, halved; height from the displacement and tone from the colour's lightness, each with everything broader than 40 texels taken out; tone brought to a mean of a half and a spread of 0.109",
       "encoding": "WebP, grey, quality 62: 512 by 1024, the height above and the tone below, rows from the north",
       "by": "tools/swatch/make.py (relief.py)",
-      "used": "the ground's detail set, once it is laid",
+      "used": "the ground's detail set (src/render/photo/lay.ts), on Balanced and Ultra",
       "bytes": 114704,
       "sha256": "4bbe72f0e16f770e0eeb51a417ec1b436420f204e77c32c7148e5c3b18219208"
     },
@@ -781,7 +781,7 @@
       "done": "512 by 512 at the photograph's own scale from row 0, column 0, joined to repeat along the way of least difference; height from the displacement and tone from the colour's lightness, each with everything broader than 40 texels taken out; tone brought to a mean of a half and a spread of 0.136",
       "encoding": "WebP, grey, quality 62: 512 by 1024, the height above and the tone below, rows from the north",
       "by": "tools/swatch/make.py (relief.py)",
-      "used": "the ground's detail set, once it is laid",
+      "used": "the ground's detail set (src/render/photo/lay.ts), on Balanced and Ultra",
       "bytes": 145232,
       "sha256": "fd98986676686e284d7b64cec8f160c4a0b7ea58107bd673fcadcb3dd5082ec5"
     },
@@ -797,7 +797,7 @@
       "done": "512 by 512 at the photograph's own scale from row 450, column 450, joined to repeat along the way of least difference; height from the displacement and tone from the colour's lightness, each with everything broader than 40 texels taken out; tone brought to a mean of a half and a spread of 0.139",
       "encoding": "WebP, grey, quality 62: 512 by 1024, the height above and the tone below, rows from the north",
       "by": "tools/swatch/make.py (relief.py)",
-      "used": "the ground's detail set, once it is laid",
+      "used": "the ground's detail set (src/render/photo/lay.ts), on Balanced and Ultra",
       "bytes": 97060,
       "sha256": "29c916617696d2b25759e02c94feb0f2b8ede15289894e8e902dbac7e5cdd52a"
     },
@@ -813,7 +813,7 @@
       "done": "the whole map, halved; height from the displacement and tone from the colour's lightness, each with everything broader than 40 texels taken out; tone brought to a mean of a half and a spread of 0.13",
       "encoding": "WebP, grey, quality 62: 512 by 1024, the height above and the tone below, rows from the north",
       "by": "tools/swatch/make.py (relief.py)",
-      "used": "the ground's detail set, once it is laid",
+      "used": "nothing yet: not fetched by the game",
       "bytes": 99496,
       "sha256": "8fcc68cb77967ab6c8ea9683daf2414e4a71c387c7b2475e843a489301c17c7b"
     },
@@ -829,7 +829,7 @@
       "done": "the whole map, halved; height from the displacement and tone from the colour's lightness, each with everything broader than 40 texels taken out; tone brought to a mean of a half and a spread of 0.12",
       "encoding": "WebP, grey, quality 62: 512 by 1024, the height above and the tone below, rows from the north",
       "by": "tools/swatch/make.py (relief.py)",
-      "used": "the ground's detail set, once it is laid",
+      "used": "nothing yet: not fetched by the game",
       "bytes": 88798,
       "sha256": "781c7e1bf4da94be5e8326ddf955f4ca6b7996ac28416fa053d1789c103cf893"
     },
@@ -845,7 +845,7 @@
       "done": "the whole map, halved; height from the displacement and tone from the colour's lightness, each with everything broader than 40 texels taken out; tone brought to a mean of a half and a spread of 0.11",
       "encoding": "WebP, grey, quality 62: 512 by 1024, the height above and the tone below, rows from the north",
       "by": "tools/swatch/make.py (relief.py)",
-      "used": "the ground's detail set, once it is laid",
+      "used": "nothing yet: not fetched by the game",
       "bytes": 66760,
       "sha256": "8ca75539bf4a325720c69664bb636337a6357f19c9ce81e5304f4f65fba5f8bd"
     },
