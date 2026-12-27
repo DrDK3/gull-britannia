@@ -32,6 +32,8 @@ GROUNDS = {
     'mud': ('brown_mud_03', None, 1.3, 0.14, 0.110),
 }
 QUALITY = 62
+# Texels: what is broader than this is taken out. The stone's is short, for one dark hollow showed the tile.
+FLAT = {'stone': 16}
 
 
 def sha(path):
@@ -78,7 +80,7 @@ def make(folder):
     files = []
     for name, (aid, at, tile, slope, spread) in GROUNDS.items():
         maps = {m['map']: raw(folder, m, aid) for m in assets[aid]['maps']}
-        h, t = relief.relief(maps['colour'], maps['displacement'], at, spread=spread)
+        h, t = relief.relief(maps['colour'], maps['displacement'], at, FLAT.get(name, 40), FLAT.get(name, 40), spread)
         e, n = relief.slopes(h, tile, 1.0)
         rise = round(slope / float(np.hypot(e, n).mean()), 4)
         out = os.path.join(SHIP, f'ground-{name}.webp')
@@ -91,7 +93,7 @@ def make(folder):
               f'  tone {tb.mean():.3f} spread {tb.std():.3f}  seam {relief.seam(hb):.2f} {relief.seam(tb):.2f}')
         done = ('the whole map, halved' if at is None else f'512 by 512 at the photograph\'s own scale from row {at[0]}, column {at[1]}, joined to repeat along the way of least difference')
         files.append({'file': f'ground-{name}.webp', 'kind': 'ground', 'from': [aid], 'stands': name, 'tile': tile, 'rise': rise,
-                      'done': f'{done}; height from the displacement and tone from the colour\'s lightness, each with everything broader than 40 texels taken out; tone brought to a mean of a half and a spread of {spread}',
+                      'done': f'{done}; height from the displacement and tone from the colour\'s lightness, each with everything broader than {FLAT.get(name, 40)} texels taken out; tone brought to a mean of a half and a spread of {spread}',
                       'encoding': f'WebP, grey, quality {QUALITY}: 512 by 1024, the height above and the tone below, rows from the north', 'by': 'tools/swatch/make.py (relief.py)',
                       'used': 'the ground\'s detail set, once it is laid'})
     for a in assets.values():

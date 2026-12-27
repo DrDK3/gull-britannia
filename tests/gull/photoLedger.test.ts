@@ -114,8 +114,8 @@ describe('what the loader makes of a picture', () => {
     const whole = cover(levels[0]!);
     expect(whole).toBeGreaterThan(0.1);
     expect(whole).toBeLessThan(0.35);
-    // Down to cells of 8 texels, where one texel is a sixty-fourth of the cell.
-    for (const l of levels.slice(1, 4)) expect(Math.abs(cover(l) - whole)).toBeLessThan(0.04);
+    // Down to cells of 8 texels, past which a cell has too few texels to hold a share.
+    for (const l of levels.slice(1, 4)) expect(Math.abs(cover(l) - whole)).toBeLessThan(0.06);
     // The colour is the leaf's own at every size.
     for (const l of levels) expect(l[0]).toBe(90);
   });

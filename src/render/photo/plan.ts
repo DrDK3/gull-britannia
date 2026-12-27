@@ -13,7 +13,7 @@ export const PHOTO_N = 512;
  */
 export const PHOTO_GROUNDS = {
   tar: { file: 'ground-tar.webp', tile: 1.0, rise: 0.0065 },
-  stone: { file: 'ground-stone.webp', tile: 1.5, rise: 0.0075 },
+  stone: { file: 'ground-stone.webp', tile: 1.5, rise: 0.0046 },
   loose: { file: 'ground-loose.webp', tile: 1.0, rise: 0.0085 },
   earth: { file: 'ground-earth.webp', tile: 2.0, rise: 0.0092 },
   turf: { file: 'ground-turf.webp', tile: 1.0, rise: 0.0079 },

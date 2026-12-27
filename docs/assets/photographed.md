@@ -146,10 +146,10 @@ The library sends single maps, not an archive, so each map as fetched has its ow
 
 ### `ground-stone.webp`
 
-- 92,648 bytes, SHA-256 `f1512f187b7e6e505869fe115f283af82feff9bd02c91a4f737804c098f5ec93`
+- 107,576 bytes, SHA-256 `ac37fc9d593437feff186c3d4e711beb7e38660a9908c1bfa0c46d1837c3697a`
 - From: `rock_08`. Stands for: stone. Used by: the ground's detail set, once it is laid.
-- What was done: the whole map, halved; height from the displacement and tone from the colour's lightness, each with everything broader than 40 texels taken out; tone brought to a mean of a half and a spread of 0.15. By `tools/swatch/make.py (relief.py)`.
-- WebP, grey, quality 62: 512 by 1024, the height above and the tone below, rows from the north. 1.5 m across, 7.5 mm from its lowest to its highest.
+- What was done: the whole map, halved; height from the displacement and tone from the colour's lightness, each with everything broader than 16 texels taken out; tone brought to a mean of a half and a spread of 0.15. By `tools/swatch/make.py (relief.py)`.
+- WebP, grey, quality 62: 512 by 1024, the height above and the tone below, rows from the north. 1.5 m across, 4.6 mm from its lowest to its highest.
 
 ### `ground-loose.webp`
 
@@ -207,4 +207,4 @@ The library sends single maps, not an archive, so each map as fetched has its ow
 - What was done: single leaves cut out of the colour and alpha maps, set on drawn twigs as sixteen sprigs of 256 by 256, their greens brought to June's by the gains in SPRIGS. By `tools/swatch/make.py (leaves.py)`.
 - WebP, colour, quality 86: 1024 by 2048, the colour above and the cut-out below as a grey.
 
-In all 1,077,440 bytes, of a budget of 1,500,000.
+In all 1,092,368 bytes, of a budget of 1,500,000.
