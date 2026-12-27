@@ -1,4 +1,5 @@
 import { rubbleGlsl } from '../ground67/grain'; // Gull Britannia: (groundeye)
+import { PATINA_PARS_GLSL, patinaUniforms } from '../patina'; // Gull Britannia: (patina)
 import * as THREE from 'three';
 import { streetSides, streetWalling, type StreetLine } from './streets67'; // Gull Britannia: (storeys)
 import { BUMP_GLSL } from '../bump';
@@ -349,6 +350,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
     shader.uniforms.uNearEye = uniforms.uNearEye ?? { value: new THREE.Vector4() }; // Gull Britannia: (houses2) nearThings.ts
     shader.uniforms.uTrade = { value: atlas };
     shader.uniforms.uGoods = { value: goods };
+    patinaUniforms(shader);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 aWall;\nattribute vec3 aGround;\nattribute vec4 aFace;\nvarying vec4 vWall;\nvarying vec3 vGround;\nvarying vec4 vFace;\nvarying vec3 vBWorld;\nvarying vec3 vBNormal;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = aWall;\nvGround = aGround;\nvFace = aFace;\nvBWorld = transformed;\nvBNormal = objectNormal;');
@@ -402,6 +404,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
         float keep(float u) { return 1.0 - smoothstep(0.25, 0.55, fwidth(u)); }
         ${rubbleGlsl('bHash', 'bNoise')}
         ${BUMP_GLSL}
+        ${PATINA_PARS_GLSL}
         ${DEPTH_PARS_GLSL}
         ${ROOF_PARS_GLSL}
         ${BAYS_GLSL}
@@ -426,25 +429,29 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             float fin = vWall.y < -2.0 * ${S} || (hasBit(floor(vFace.y + 0.5), ${FLAG.riverWall.toFixed(1)}) && vWall.y < vGround.x) ? 2.0 : floor(vFace.x + 0.5);
             bool rub = fin > 1.5 && fin < 2.5 || fin > 6.5;
             bool rough = fin > 0.5 && fin < 1.5;
-            vec2 bf = rub ? vec2(2.6, 11.0) : rough ? vec2(19.0, 41.0) : vec2(7.0, 23.0);
+            vec2 bf = rub ? vec2(2.6, 11.0) : vec2(19.0, 41.0);
             bumpK = rub ? vec3(1.2, 15.0, 120.0) : rough ? vec3(0.9, 10.0, 90.0) : vec3(0.5, 15.0, 140.0);
             // Gull Britannia: (houses) worked only where it is felt; and glass has none of the wall's grain.
             bumpK.x *= 1.0 - facGloss;
-            if (length(vViewPosition) < bumpK.z) bumpH = bNoise(vWall.xy * bf.x) * 0.7 + bNoise(vWall.xy * bf.y) * 0.35;
+            if (length(vViewPosition) < bumpK.z) bumpH = rub || rough ? bNoise(vWall.xy * bf.x) * 0.7 + bNoise(vWall.xy * bf.y) * 0.35 : 0.6 * ptA.g + 0.25 * ptA.a;
           }
           vec2 bumpD = vec2(dFdx(bumpH), dFdy(bumpH));
           float bumpS = bumpK.x * bumpFade(bumpK.y, bumpK.z);
           if (bumpS > 0.0) normal = bumpTilt(-vViewPosition, normal, bumpD * bumpS, faceDirection);
-#ifndef FAB_LOW
-          // Old glass: no two panes hang quite alike.
-          normal = normalize(normal + vec3(facTilt, 0.0) * facGloss);
-#endif
         }
 `,
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
+        // Gull Britannia: (patina) the tile of noise by the wall's own metres, or the roof's: at 5 m, in runs down it, and broad.
+        // Read here, outside every branch (a reading in one has no footprint of its own), each house from its own corner of it.
+        vec2 ptP = vWall.z > 0.0 ? vWall.xy : roofFrame().xy;
+        float ptS = vWall.z > 0.0 ? floor(fract(vWall.w + 0.004) * 200.0 + 0.5) : floor(vFace.z + 0.5);
+        vec2 ptO = vec2(ptS * 0.377, ptS * 0.713);
+        ptA = texture2D(uTile, ptP * 0.19 + ptO);
+        vec4 ptB = texture2D(uTile, ptP * vec2(0.27, 0.019) + ptO.yx);
+        vec4 ptC = texture2D(uTile, ptP * 0.037 + ptO + 0.31);
         float winLit = 0.0;
         vec3 litCol = vec3(1.0, 0.72, 0.38);
         if (vWall.z > 0.0) {
@@ -493,6 +500,12 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             plBreast = gableWall && sideOps > 262143.5;
             sideOps = mod(sideOps, 262144.0);
           }
+          // Gull Britannia: (patina) how long since this front was painted (0.3 last spring … 1.3 before the war), and whether it looks
+          // over the river: salt in its paint, and the weather on it.
+          float age = 0.3 + fract(seed * 0.387 + 0.21);
+          float riverside = patOpen(vBWorld, wN);
+          float shopZoneK = 0.0;
+          float sillRun = 0.0;
           // How far this wall looks north (0 to 1): what the sun never dries is green.
           float northW = smoothstep(-0.2, 0.75, -wN.z);
           // ---------------------------------------------------------------- the wall's finish
@@ -544,7 +557,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             diffuseColor.rgb = base * (0.92 + 0.16 * mix(0.5, bHash(floor(rc)), rk));
           } else {
             // Painted render and stucco: brush and patch variation.
-            diffuseColor.rgb = base * (0.95 + 0.08 * bNoise(vec2(vWall.x, storeyY) * 1.3));
+            diffuseColor.rgb = base * (0.95 + 0.08 * ptA.r);
           }
           // Gull Britannia: (houses) no two neighbours were painted from one tin in one year: a shade lighter or darker, a
           // shade warmer or cooler, about the palette's own colour.
@@ -552,11 +565,22 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
           // Gull Britannia: (storeys) not on hung slate over a plastered ground floor: thin paint showed there as pale blots.
           bool bareSlate = (fin > 5.5 && fin < 6.5 && storeyY > ${S} - 0.05 || slateTop) && !hasBit(flags, ${FLAG.limed.toFixed(1)});
           if ((wstyle > 0.5 || sided) && !underWall && !bareSlate && (fin < 1.5 || fin > 4.5 && fin < 6.5)) {
-            diffuseColor.rgb *= 1.0 + 0.13 * coat + vec3(0.03, 0.0, -0.05) * (fract(seed * 0.377) - 0.5) * 2.0;
-            // Limewash and paint gone thin: what is under it shows, grey and patchy, more on an old coat and to the weather.
-            float thin = bNoise(vec2(vWall.x * 0.55, storeyY * 0.8) + seed * 0.71) * 0.65 + bNoise(vec2(vWall.x * 2.3, storeyY * 2.9) + seed) * 0.35;
-            float worn = smoothstep(0.6 + 0.2 * fract(seed * 0.271), 0.98, thin + 0.1);
-            diffuseColor.rgb = mix(diffuseColor.rgb, base * vec3(0.74, 0.72, 0.68), 0.7 * worn);
+            diffuseColor.rgb *= 1.0 + 0.15 * coat + vec3(0.035, 0.0, -0.055) * (fract(seed * 0.377) - 0.5) * 2.0;
+            // Gull Britannia: (patina) limewash and paint gone thin: what is under it shows, grey and patchy, more on an old coat;
+            // and nearer to, where it has lifted, a flake with an edge.
+            float gone = 0.5 * ptA.r + 0.5 * ptC.g + 0.16 * (age - 0.8);
+            diffuseColor.rgb = mix(diffuseColor.rgb, base * vec3(0.76, 0.735, 0.69), 0.55 * smoothstep(0.6, 0.98, gone));
+            float flake = 0.62 * ptA.g + 0.38 * ptC.r + 0.13 * (age - 0.8) + 0.08 * riverside - 0.05 * step(4.5, fin);
+            float fw1 = 0.25 * wx + 0.012;
+            float lifted = smoothstep(0.8 - fw1, 0.8 + fw1, flake);
+            diffuseColor.rgb = mix(diffuseColor.rgb, base * vec3(0.6, 0.565, 0.51), 0.62 * lifted);
+            diffuseColor.rgb *= 1.0 - 0.3 * (smoothstep(0.765, 0.8, flake) - lifted) * (1.0 - farY);
+            // The front done again to a man's reach off a chair, and never above it.
+            if (fract(seed * 0.437) < 0.17 && fin < 1.5 && !gableWall) {
+              float reach = 2.35 + 0.5 * ptB.g + 0.1 * ptA.g;
+              float below = 1.0 - smoothstep(reach - 0.04 - wy, reach + 0.04 + wy, storeyY - vGround.x);
+              diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.9, 0.885, 0.85), base * 1.05, below);
+            }
 #ifndef FAB_LOW
             // A patch of new render on the odd wall, squarish, its edge feathered by the float.
             vec2 pq = vec2(vWall.x / 3.7 + seed * 0.31, storeyY / 3.1 + seed * 0.17);
@@ -776,14 +800,17 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
               float shadowBelow = aaBox(fu + sO.x * st1 * inv.x, sa.x, sb.x, wu) * aaBox(fv, zb - max(sO.y, 0.0) * ${DEPTH.sill.toFixed(3)} * inv.y, zb, wv) * okS;
               facSun *= 1.0 - 0.95 * shadowBelow;
               diffuseColor.rgb *= 1.0 - 0.2 * aaBox(fu, sa.x, sb.x, wu) * aaBox(fv, zb - 0.025, zb, wv) * okS;
-#ifndef FAB_LOW
-              // Weathering: rain and soot streak the wall under each sill.
-              if (hasBit(flags, ${FLAG.sooty.toFixed(1)}) && fin < 1.5) {
-                float under = aaBox(fu, r.x + 0.02, r.y - 0.02, wu) * smoothstep(r.z - 0.5, r.z - 0.04, fv) * step(fv, r.z - 0.035);
-                diffuseColor.rgb *= 1.0 - 0.1 * under * ok * (0.6 + 0.4 * bNoise(vec2(vWall.x * 9.0, 1.0)));
-              }
-#endif
-
+              // Gull Britannia: (patina) what runs off a sill: from its two ends where the drip fails, and thinner all along it, down
+              // to the head of the window below and past it.
+              bool mine = fv < zb;
+              float dropM = (mine ? zb - fv : 1.0 + zb - fv) * ${S};
+              float under1 = (mine ? ok : inRun * gableOk * step(storeyY + dropM, vWall.z - 1.2)) * step(0.0, dropM);
+              float inA = (fu - sa.x) * bw;
+              float inB = (sb.x - fu) * bw;
+              float ends = exp(-inA * inA * 130.0) + exp(-inB * inB * 130.0);
+              float along1 = smoothstep(-0.04, 0.1, min(inA, inB));
+              float reach1 = 0.4 + 1.5 * fract(seed * 0.29 + bay * 0.37 + 0.2 * storey) * (0.5 + ptB.g);
+              sillRun = under1 * (0.9 * ends * (0.45 + 0.55 * ptB.r) + along1 * (0.16 + 0.75 * ptB.r * ptB.g)) * smoothstep(reach1, 0.0, dropM) * (1.0 - 0.6 * far);
             }
             // Doors: the bays chosen on the CPU where the ground lets a door stand (a bit per bay in vGround.z), the
             // door from the ground floor's floor (the datum, y = 0) up, and stone steps from the ground up to it.
@@ -1099,10 +1126,10 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             vec3 viewS = normalize(cameraPosition - vBWorld);
             float cosS = abs(dot(viewS, normalize(vBNormal)));
             float fresS = 0.04 + 0.96 * pow(1.0 - cosS, 5.0);
-            vec3 skyS = mix(vec3(0.33, 0.4, 0.48), vec3(0.58, 0.66, 0.75), gv);
+            vec3 skyS = vec3(0.05); // (patina) the image in it is paneLight's, below
             // A faint reflection: the sky, more of it at a glancing view, and a soft diagonal sheen.
             float sheen = 0.05 * smoothstep(0.3, 0.0, abs(fract((xb + sv * 0.8) / 2.4) - 0.5)) * (1.0 - far);
-            float refl = clamp((veiledG ? 0.05 : 0.1) + 0.65 * fresS + sheen, 0.0, 0.9);
+            float refl = clamp((veiledG ? 0.02 : 0.05) + 0.2 * fresS + sheen, 0.0, 0.9);
             float paneG = glassV * (1.0 - max(mull, bars)) * (1.0 - inDoorway);
             vec3 transCol = mix(vec3(0.03, 0.035, 0.04), skyS, 0.25 + 0.5 * fresS);
             if (fract(seed * 0.67) < 0.35) transCol = mix(transCol, vec3(0.35, 0.28, 0.12), 0.35);
@@ -1199,24 +1226,63 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
               vec3 iron = fract(seed * 0.93) < 0.6 ? vec3(0.045, 0.045, 0.048) : diffuseColor.rgb * 0.92;
               diffuseColor.rgb = mix(diffuseColor.rgb, iron * (1.15 - 0.6 * abs(clamp(pq / wide, -1.0, 1.0) + 0.25)), pipe);
               // Where a joint has leaked: green down the wall beside it.
+              float rusty = step(fract(seed * 0.71), 0.55) * smoothstep(0.16, 0.02, abs(pu)) * smoothstep(1.0, 0.0, fract(-storeyY / 1.8) * (1.6 + 2.0 * fract(floor(storeyY / 1.8) * 0.37))) * zone;
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17, 0.075, 0.03), 0.4 * rusty * (1.0 - pipe)); // (patina) under each collar
               float leak = step(fract(seed * 0.29), 0.4) * smoothstep(0.35, 0.05, abs(pu)) * (1.0 - smoothstep(0.0, 0.3 + 2.0 * fract(seed * 0.77), storeyY - vGround.x));
               diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.15, 0.08), 0.35 * leak * (1.0 - pipe));
             }
           }
-          // Soot and weather: a little darker towards the top (smoke) and the foot (splash), and in broad patches.
-          if (hasBit(flags, ${FLAG.sooty.toFixed(1)})) diffuseColor.rgb *= 1.0 - 0.1 * smoothstep(1.6, 0.2, underEaves);
-          diffuseColor.rgb *= 0.9 + 0.12 * bNoise(vec2(vWall.x * 0.35, storeyY * 0.25) + seed);
-          diffuseColor.rgb *= 0.74 + 0.26 * smoothstep(vGround.x - 0.1, vGround.x + 1.4, storeyY);
-          // Gull Britannia (streets; review T-4): rain streaks hanging from the eaves and a greenish damp foot, so that a
-          // blank pale wash (a windowless gable) reads as a wall and not as sky. Faint, and on every wall.
-          float rainStreak = smoothstep(0.58, 0.9, bNoise(vec2(vWall.x * 2.3, storeyY * 0.1) + seed * 1.3)) * (1.0 - smoothstep(0.3, 2.6, underEaves));
-          diffuseColor.rgb *= 1.0 - 0.12 * rainStreak;
-          float dampN = bNoise(vec2(vWall.x * 1.1, seed));
-          float dampFoot = 1.0 - smoothstep(vGround.x + 0.15, vGround.x + 0.55 + 0.25 * dampN, storeyY);
-          diffuseColor.rgb *= mix(vec3(1.0), vec3(0.82, 0.86, 0.8), dampFoot);
-          // Gull Britannia: (houses) algae on what looks north, broken and higher up from the ground.
-          float algae = northW * (0.35 + 0.65 * step(0.45, fract(seed * 0.123 + 0.2))) * (1.0 - smoothstep(0.1, 0.5 + 1.7 * dampN, storeyY - vGround.x));
-          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.66, 0.7, 0.55), 0.5 * algae);
+          // Gull Britannia: (patina) the weather, on the wall and never on a shop's front or its lettering (O-97). Each part by where
+          // the wall is and which way it looks, as strong as the front is old, drawn from the tile's three readings.
+          if (shopStyle) shopZoneK = 1.0 - aaBox(storeyY, toGround ? -20.0 : -0.8, 2.66, wy);
+          else shopZoneK = 1.0;
+          if (shopZoneK > 0.0) {
+            vec3 wc = diffuseColor.rgb;
+            float low1 = storeyY - vGround.x;
+            bool hung = fin > 2.5 && fin < 3.5 || bareSlate;
+            bool stony = fin > 1.5 && fin < 2.5 || fin > 6.5;
+            bool bricks = fin > 3.5 && fin < 4.5;
+            float old1 = age * (sided || gableWall ? 1.15 : 1.0);
+            // Broad: no wall is one tone from end to end, and a tea-coloured stain lies over part of it.
+            wc *= 1.02 + (0.3 * (ptC.r - 0.5) + 0.13 * (ptA.r - 0.5)) * old1;
+            wc = mix(wc, wc * vec3(0.97, 0.89, 0.75), 0.6 * min(old1, 1.0) * smoothstep(0.42, 0.95, ptC.g));
+            // From the eaves down: soot in the still air under them, and runs where the gutter spills.
+            float topD = max(underTop < 100.0 ? underTop : 0.6 + 0.4 * underEaves, 0.0);
+            float hang = 0.3 + 3.4 * ptB.r * ptB.r;
+            float spill = smoothstep(hang, 0.1 * hang, topD) * (0.3 + 0.7 * ptB.g);
+            wc *= 1.0 - (hasBit(flags, ${FLAG.sooty.toFixed(1)}) ? 0.42 : 0.26) * old1 * spill;
+            wc *= 1.0 - 0.2 * old1 * smoothstep(1.3, 0.1, topD);
+            // Under the sills. Brick blooms there: lime out of its joints.
+            wc = mix(wc, bricks ? wc * 0.75 + vec3(0.1, 0.095, 0.085) : wc * vec3(0.5, 0.485, 0.445), clamp((stony || hung ? 0.4 : 0.72) * old1 * sillRun, 0.0, 0.75));
+            // The foot: what a wet road throws up, thickest in the last hand's breadth, its edge as uneven as the splashes.
+            float splash = smoothstep(0.28 + 0.75 * ptA.r + 0.3 * ptB.g, 0.0, low1);
+            wc = mix(wc, wc * vec3(0.55, 0.51, 0.44) + vec3(0.004, 0.004, 0.003), (0.42 + 0.4 * old1) * splash * (hung ? 0.4 : 1.0));
+            wc *= 0.86 + 0.14 * smoothstep(-0.1, 1.5, low1);
+            // Rising damp on some, and on most that stand by the river: dark to a line, and salt along the line.
+            float damp = 0.55 + 1.1 * ptB.r + 0.35 * ptA.g;
+            float rises = step(fract(seed * 0.531 + 0.1), 0.26 + 0.4 * riverside) * (stony || hung ? 0.0 : 1.0);
+            wc *= 1.0 - 0.17 * rises * smoothstep(0.05, -0.12, low1 - damp);
+            wc = mix(wc, wc * 1.1 + 0.05, 0.45 * rises * smoothstep(0.1, 0.0, abs(low1 - damp - 0.03)) * ptA.g * (1.0 - farY));
+            // Green: from the ground up on what looks north, and in the runs.
+            float moist = northW * (0.4 + 0.6 * step(0.4, fract(seed * 0.123 + 0.2)));
+            float green = moist * (smoothstep(0.7 + 2.6 * ptC.r, 0.0, low1) + 0.6 * spill) * smoothstep(0.15, 0.75, ptA.g * 0.5 + ptB.r * 0.5) + 0.5 * splash * smoothstep(0.6, 0.95, ptC.r);
+            wc = mix(wc, vec3(0.105, 0.118, 0.052), 0.52 * clamp(green, 0.0, 1.0));
+            // Off the river: a chalky bloom on the paint, in patches.
+            wc = mix(wc, wc * 1.12 + 0.03, 0.5 * riverside * smoothstep(0.55, 0.95, ptC.b * 0.5 + ptA.r * 0.5) * (stony ? 0.4 : 1.0));
+            // Crazing in old render, near to.
+            if (near > 0.0 && !hung && !stony && !bricks) wc *= 1.0 - 0.24 * near * old1 * (1.0 - smoothstep(0.0, 0.012 + 0.5 * wx, abs(ptA.g - 0.5))) * smoothstep(0.35, 0.75, ptC.r);
+            // Lichen on what is bare: grey on slate and stone, and gold by the water.
+            if (stony || hung || bricks) {
+              float crust = patSpots(ptA.b, 0.84, 0.4 * farY) * smoothstep(0.3, 0.8, ptC.g) * (1.0 - farY * 0.8);
+              wc = mix(wc, ptC.b > 0.62 && riverside > 0.3 ? vec3(0.33, 0.19, 0.05) : vec3(0.27, 0.275, 0.25), (stony ? 0.5 : 0.32) * crust * (bricks ? 0.5 : 1.0));
+            }
+            // A slate or two of another colour.
+            if (hung) wc *= mix(vec3(1.0), vec3(1.18, 1.02, 1.08), step(0.8, bHash(floor(vec2(vWall.x / 0.24 + 0.5 * mod(floor(storeyY / 0.13), 2.0), storeyY / 0.13)) + 3.0)) * (1.0 - farY));
+            // Wet, it is darker where it holds the water: at the foot, in the runs, in bare stone.
+            wc *= 1.0 - uWet * (0.12 + 0.25 * max(splash, spill) + (stony ? 0.14 : 0.0));
+            diffuseColor.rgb = mix(diffuseColor.rgb, wc, shopZoneK);
+            facRough = 0.92 - 0.3 * uWet * max(splash, stony ? 0.4 : 0.0);
+          }
 #ifndef FAB_LOW
           // Hairline cracks run up from the corners of some openings.
           if (near > 0.01 && wstyle > 0.5 && !shopFloor && inWin < 0.01 && (fin < 1.5 || fin > 4.5 && fin < 6.5)) {
@@ -1269,6 +1335,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
           float litKind = fract(wh * 53.9);
           if (!shopFloor) litCol = vec3(0.86, 0.48, 0.16) * (litKind < 0.6 ? 0.3 : 1.0) * (0.42 + 0.58 * smoothstep(0.95, 0.1, distance(rq, vec2(0.3 + 0.4 * w3, 0.74))));
           vec3 room = vec3(0.03, 0.03, 0.031) * (0.6 + 0.9 * w3);
+          float ajar = 0.0;
           if (!shopFloor && doorStorey < 0.5 && st < 1.5) {
             float hs1 = fract(seed * 0.83);
             vec3 stuff = hs1 < 0.2 ? vec3(0.16, 0.07, 0.05) : hs1 < 0.4 ? vec3(0.07, 0.1, 0.06) : hs1 < 0.55 ? vec3(0.22, 0.17, 0.08) : hs1 < 0.75 ? vec3(0.24, 0.22, 0.18) : vec3(0.07, 0.085, 0.12);
@@ -1283,6 +1350,16 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             float drawn = 0.1 + 0.16 * w3;
             float cloth = (1.0 - smoothstep(drawn - 0.02, drawn + 0.02, min(rq.x, 1.0 - rq.x))) * step(0.3, w2);
             room = mix(room, stuff * folds, cloth);
+            // Gull Britannia: (patina) a plant on the sill of a few, and the lower sash of a few up a hand for the air.
+            float pot = step(0.86, fract(wh * 7.77)) * near;
+            if (pot > 0.0) {
+              vec2 pv = vec2((rq.x - 0.35 - 0.3 * w2) * (r.y - r.x) * bw, rq.y * (r.w - r.z) * ${S});
+              float leaves = smoothstep(0.17, 0.1, length((pv - vec2(0.0, 0.3)) * vec2(1.0, 0.8)) + 0.07 * sin(pv.x * 90.0 + 5.0 * sin(pv.y * 47.0)));
+              room = mix(room, vec3(0.045, 0.085, 0.03), leaves);
+              room = mix(room, vec3(0.2, 0.085, 0.05), inBox(pv, vec2(-0.07, 0.02), vec2(0.07, 0.15), vec2(wx, wy) + 0.004));
+            }
+            ajar = step(0.93, fract(wh * 23.3)) * near * smoothstep(0.085, 0.075, rq.y);
+            room *= 1.0 - 0.85 * ajar;
             if (wh < 0.24) room = mix(room, w3 < 0.6 ? vec3(0.36, 0.31, 0.2) : vec3(0.09, 0.13, 0.08), smoothstep(0.98 - 0.75 * w2, 1.01 - 0.75 * w2, rq.y));
             litCol *= 1.0 - 0.4 * cloth;
             // Gull Britannia: (finish12) a lit window is a room (below): one in three has its curtains drawn, and the lamp comes
@@ -1293,15 +1370,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
               litCol *= (0.75 + 0.35 * rq.y) * (1.0 - 0.6 * (1.0 - smoothstep(0.0, 0.05, abs(rq.x - 0.5 - 0.08 * (w3 - 0.5)))));
             }
           }
-#ifdef FAB_LOW
-          float fres = 0.04 + 0.96 * pow(1.0 - abs(dot(lookW, wN)), 5.0);
-          vec3 skyIn = mix(vec3(0.3, 0.37, 0.45), vec3(0.55, 0.63, 0.72), clamp((fv - r.z) / max(r.w - r.z, 0.01), 0.0, 1.0));
-          vec3 glassCol = mix(room, skyIn * 0.85, 0.08 + 0.6 * fres);
-#else
           vec3 glassCol = room;
-          facTilt = vec2(w2 - 0.5, w3 - 0.5) * 0.05;
-          facUp = -lookW.y;
-#endif
           glassCol *= 1.0 - 0.3 * (1.0 - openSun) * near;
           // The opening: its cheeks in the wall's own finish, the frame, the glass, the door; and the sun that gets in to each.
           diffuseColor.rgb = mix(diffuseColor.rgb, base * vec3(0.95, 0.94, 0.92) * cheekTone, cheek);
@@ -1320,6 +1389,8 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             float surA = (r.y - r.x + 0.1) * (r.w - r.z + 0.11);
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.08, 0.2), max(mix(sur, surA, far) - inWin, 0.0));
           }
+          // Gull Britannia: (patina) gloss paint, gone yellow and dirty in its corners by the front's age.
+          frameCol *= 1.0 - (0.1 + 0.12 * ptA.g) * age * vec3(0.8, 0.95, 1.3);
           diffuseColor.rgb = mix(diffuseColor.rgb, frameCol, frame);
           diffuseColor.rgb = mix(diffuseColor.rgb, glassCol, glass);
           float standsOut = clamp(sillBand + sillLit, 0.0, 1.0);
@@ -1329,17 +1400,35 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
           winLit = glass * step(0.6, wh);
           // Gull Britannia: (shopfronts) the shop window and its goods, over everything of the wall's.
           diffuseColor.rgb = mix(diffuseColor.rgb, shopCol, shopGlass);
+          // Gull Britannia: (patina) what the panes show. Each hangs a little off true and is a little uneven, so a sash's four show four
+          // pieces of the street, and a row of them glints one after another as the eye goes by.
+          facRough = mix(facRough, 0.62, clamp(frame + standsOut, 0.0, 1.0));
+          facRough = mix(facRough, 0.45, door * (1.0 - far));
+          float paneK = max(facGloss * (1.0 - ajar), 0.0);
+          if (paneK > 0.002) {
+            vec2 pq = clamp((gP - r.xz) / max(r.yw - r.xz, vec2(0.01)), 0.0, 1.0);
+            vec2 pn = floor(pq * (hasBit(flags, ${FLAG.sixPane.toFixed(1)}) ? vec2(3.0, 4.0) : vec2(2.0)));
+            if (shopFloor) pn = floor(vec2(fu * 3.0, storeyY));
+            float ph1 = fract(sin(dot(pn + vec2(bay * 5.3 + seed, storey * 3.1), vec2(12.9898, 78.233))) * 43758.5453);
+            vec3 pN = wN + wT * ((ph1 - 0.5) * 0.07) + vec3(0.0, (fract(ph1 * 91.3) - 0.5) * 0.055, 0.0);
+            pN += (wT * (ptA.r - 0.5) + vec3(0.0, ptA.g - 0.5, 0.0)) * (0.05 * near);
+            pN = normalize(pN);
+            float cosP = max(dot(lookW, pN), 0.0);
+            float share = paneFresnel(cosP) * paneK * (0.55 + 0.45 * openSun);
+            facPane = share * paneLight(lookW, wN, pN, max(storeyY - vGround.x, 0.0), vWall.x, riverside, near);
+            diffuseColor.rgb *= 1.0 - share;
+          }
           winLit = max(winLit, shopLit);
         } else if (vBNormal.y > 0.25) {
           // Gull Britannia: (houses) roofs.ts.
           ${ROOF_GLSL}
         }`,
       )
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += litCol * 1.6 * winLit * uNight;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += litCol * 1.6 * winLit * uNight + facPane;')
       // Gull Britannia: (houses) glass is smooth where there is a sky to mirror, and the sun is kept out of the reveals.
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n#ifndef FAB_LOW\n\troughnessFactor = mix(roughnessFactor, 0.13, facGloss);\n#endif')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = mix(facRough, 0.13, facGloss); // (patina) on every preset')
       .replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>\n${SUN_GLSL}`)
-      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FOOT_SHADE_GLSL}\n#ifndef FAB_LOW\n${MIRROR_GLSL}\n#endif`);
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FOOT_SHADE_GLSL}\n${MIRROR_GLSL}`);
   };
   return mat;
 }
