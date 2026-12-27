@@ -3053,6 +3053,7 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
       shader.uniforms.uCourse = GROUND_UNIFORMS.uCourse;
       shader.uniforms.uGroundBox = GROUND_UNIFORMS.uGroundBox;
       shader.uniforms.uDetail = GROUND_UNIFORMS.uDetail; // Gull Britannia (paving): the grounds' detail (ground67/detail.ts)
+      shader.uniforms.uDetailTile = GROUND_UNIFORMS.uDetailTile; // Gull Britannia (swatch)
       shader.uniforms.uWet = GROUND_UNIFORMS.uWet;
       shader.uniforms.uParked = GROUND_UNIFORMS.uParked;
       shader.vertexShader = shader.vertexShader

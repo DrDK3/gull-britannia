@@ -370,8 +370,7 @@ ${HILL_LINES_GLSL}
       float isTurf = (1.0 - isShore) * step(0.5, grassy);
       float stony = step(0.75, vGround.y + 0.9 * (tNoise(gp * 0.35 + 15.0) - 0.5));
       float layer = isTurf > 0.5 ? ${DETAIL.turf.layer}.0 : isShore * stony > 0.5 ? ${DETAIL.shingle.layer}.0 : ${DETAIL.earth.layer}.0;
-      float tile = isTurf > 0.5 ? ${DETAIL.turf.tile.toFixed(2)} : isShore * stony > 0.5 ? ${DETAIL.shingle.tile.toFixed(2)} : ${DETAIL.earth.tile.toFixed(2)};
-      vec4 dn = gDetail(layer, tile, gp, gDx, gDy);
+      vec4 dn = gDetail(layer, gp, gDx, gDy);
       float sure = smoothstep(0.0, 0.3, abs(shoreK - 0.5)) * mix(smoothstep(0.0, 0.3, abs(grassy - 0.5)), 1.0, isShore);
       float bareK = (1.0 - gPaved) * (1.0 - rock) * gNear * sure;
       // A mown lawn's blades are short, and lie the way the mower went.

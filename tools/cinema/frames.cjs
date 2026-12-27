@@ -41,7 +41,7 @@ const PRESETS = {
   await page.evaluate(async () => {
     window.g = window.__gull.game;
     g.flushBuilds?.();
-    await g.bringPhotos?.(); // handoff: (canopy)
+    await g.groundsCame; // handoff: (canopy) the photographed grounds and leaves: laid as a file is opened
     window.__budget.hold();
     g.view.renderer.domElement.classList.add('held');
   });

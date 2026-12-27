@@ -23,7 +23,7 @@ export const GREEN_WIND = { uGreenTime: { value: 0 }, uGreenSway: { value: 0 }, 
 let waiting: THREE.Texture | null = null;
 let asked: Promise<void> | undefined;
 
-/** Have the sheet fetched (once): not before the title is up, and never on the Smooth preset. */
+/** Have the sheet fetched (once): after the grounds and by their rule (../photo/lay.ts), so never before the title is up nor on Smooth. */
 export function fetchLeaves(): Promise<void> {
   return (asked ??= leafTexture().then((t) => {
     if (!t) return;
@@ -32,12 +32,13 @@ export function fetchLeaves(): Promise<void> {
   }));
 }
 
-/** Lay what has come: as a file starts, before its first frame. */
-export function layLeaves(): void {
-  if (!waiting) return;
+/** Lay what has come: as a file starts, before its first frame. True if there was something to lay (the caller sends it to the card). */
+export function layLeaves(): boolean {
+  if (!waiting) return false;
   LEAF_UNIFORMS.uLeaves.value = waiting;
   LEAF_UNIFORMS.uLeavesOn.value = 1;
   waiting = null;
+  return true;
 }
 
 export const leafIndex = (leaf: Leaf): number => LEAF_NAMES.indexOf(leaf);

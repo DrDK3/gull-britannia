@@ -27,6 +27,8 @@ export const GROUND_UNIFORMS = {
   uCourse: { value: null as THREE.Texture | null },
   /** Gull Britannia (paving): the grounds' detail (./detail.ts), a level texel a layer until it is made. */
   uDetail: { value: levelDetail() },
+  /** Gull Britannia (swatch): the metres a tile of each layer covers: a photograph's is not the made layer's (./detail.ts setDetail). */
+  uDetailTile: { value: new Float32Array(6).fill(1) },
   /** Gull Britannia (paving): how wet the town stands, 0 dry … 1 in the rain: the one number the roofs and walls read (../patina.ts), by reference. */
   uWet: PATINA.uWet,
   /** Gull Britannia (paving): how far the nearest parked vehicle is (./parked.ts); nothing is parked until it is set. */

@@ -170,63 +170,63 @@ Poly Haven sends single maps, so each map as fetched has its own SHA-256. ambien
 ### `ground-tar.webp`
 
 - 140,352 bytes, SHA-256 `b0ec8bd364c72fa18a4cba68d32e01a2b9da6b7fd89a5e90cdf9f2112d518b41`
-- From: `worn_asphalt`. Stands for: tar. Used by: the ground's detail set, once it is laid.
+- From: `worn_asphalt`. Stands for: tar. Used by: the ground's detail set (src/render/photo/lay.ts), on Balanced and Ultra.
 - What was done: 512 by 512 at the photograph's own scale from row 100, column 450, joined to repeat along the way of least difference; height from the displacement and tone from the colour's lightness, each with everything broader than 40 texels taken out; tone brought to a mean of a half and a spread of 0.15. By `tools/swatch/make.py (relief.py)`.
 - WebP, grey, quality 62: 512 by 1024, the height above and the tone below, rows from the north. 1.0 m across, 6.5 mm from its lowest to its highest.
 
 ### `ground-stone.webp`
 
 - 107,576 bytes, SHA-256 `ac37fc9d593437feff186c3d4e711beb7e38660a9908c1bfa0c46d1837c3697a`
-- From: `rock_08`. Stands for: stone. Used by: the ground's detail set, once it is laid.
+- From: `rock_08`. Stands for: stone. Used by: nothing yet: not fetched by the game.
 - What was done: the whole map, halved; height from the displacement and tone from the colour's lightness, each with everything broader than 16 texels taken out; tone brought to a mean of a half and a spread of 0.15. By `tools/swatch/make.py (relief.py)`.
 - WebP, grey, quality 62: 512 by 1024, the height above and the tone below, rows from the north. 1.5 m across, 4.6 mm from its lowest to its highest.
 
 ### `ground-loose.webp`
 
 - 120,424 bytes, SHA-256 `b279f8e732f8778a0a07c6f378c06ada54779a50a2a610d1c11a8c62d87d5b13`
-- From: `gravel`. Stands for: loose. Used by: the ground's detail set, once it is laid.
+- From: `gravel`. Stands for: loose. Used by: the ground's detail set (src/render/photo/lay.ts), on Balanced and Ultra.
 - What was done: 512 by 512 at the photograph's own scale from row 0, column 0, joined to repeat along the way of least difference; height from the displacement and tone from the colour's lightness, each with everything broader than 40 texels taken out; tone brought to a mean of a half and a spread of 0.126. By `tools/swatch/make.py (relief.py)`.
 - WebP, grey, quality 62: 512 by 1024, the height above and the tone below, rows from the north. 1.0 m across, 8.5 mm from its lowest to its highest.
 
 ### `ground-earth.webp`
 
 - 114,704 bytes, SHA-256 `4bbe72f0e16f770e0eeb51a417ec1b436420f204e77c32c7148e5c3b18219208`
-- From: `forest_ground_05`. Stands for: earth. Used by: the ground's detail set, once it is laid.
+- From: `forest_ground_05`. Stands for: earth. Used by: the ground's detail set (src/render/photo/lay.ts), on Balanced and Ultra.
 - What was done: the whole map, halved; height from the displacement and tone from the colour's lightness, each with everything broader than 40 texels taken out; tone brought to a mean of a half and a spread of 0.109. By `tools/swatch/make.py (relief.py)`.
 - WebP, grey, quality 62: 512 by 1024, the height above and the tone below, rows from the north. 2.0 m across, 9.2 mm from its lowest to its highest.
 
 ### `ground-turf.webp`
 
 - 145,232 bytes, SHA-256 `fd98986676686e284d7b64cec8f160c4a0b7ea58107bd673fcadcb3dd5082ec5`
-- From: `leafy_grass`. Stands for: turf. Used by: the ground's detail set, once it is laid.
+- From: `leafy_grass`. Stands for: turf. Used by: the ground's detail set (src/render/photo/lay.ts), on Balanced and Ultra.
 - What was done: 512 by 512 at the photograph's own scale from row 0, column 0, joined to repeat along the way of least difference; height from the displacement and tone from the colour's lightness, each with everything broader than 40 texels taken out; tone brought to a mean of a half and a spread of 0.136. By `tools/swatch/make.py (relief.py)`.
 - WebP, grey, quality 62: 512 by 1024, the height above and the tone below, rows from the north. 1.0 m across, 7.9 mm from its lowest to its highest.
 
 ### `ground-shingle.webp`
 
 - 97,060 bytes, SHA-256 `29c916617696d2b25759e02c94feb0f2b8ede15289894e8e902dbac7e5cdd52a`
-- From: `clean_pebbles`. Stands for: shingle. Used by: the ground's detail set, once it is laid.
+- From: `clean_pebbles`. Stands for: shingle. Used by: the ground's detail set (src/render/photo/lay.ts), on Balanced and Ultra.
 - What was done: 512 by 512 at the photograph's own scale from row 450, column 450, joined to repeat along the way of least difference; height from the displacement and tone from the colour's lightness, each with everything broader than 40 texels taken out; tone brought to a mean of a half and a spread of 0.139. By `tools/swatch/make.py (relief.py)`.
 - WebP, grey, quality 62: 512 by 1024, the height above and the tone below, rows from the north. 1.0 m across, 11.7 mm from its lowest to its highest.
 
 ### `ground-litter.webp`
 
 - 99,496 bytes, SHA-256 `8fcc68cb77967ab6c8ea9683daf2414e4a71c387c7b2475e843a489301c17c7b`
-- From: `leaves_forest_ground`. Stands for: litter. Used by: the ground's detail set, once it is laid.
+- From: `leaves_forest_ground`. Stands for: litter. Used by: nothing yet: not fetched by the game.
 - What was done: the whole map, halved; height from the displacement and tone from the colour's lightness, each with everything broader than 40 texels taken out; tone brought to a mean of a half and a spread of 0.13. By `tools/swatch/make.py (relief.py)`.
 - WebP, grey, quality 62: 512 by 1024, the height above and the tone below, rows from the north. 1.26 m across, 13.1 mm from its lowest to its highest.
 
 ### `ground-setts.webp`
 
 - 88,798 bytes, SHA-256 `781c7e1bf4da94be5e8326ddf955f4ca6b7996ac28416fa053d1789c103cf893`
-- From: `PavingStones070`. Stands for: setts. Used by: the ground's detail set, once it is laid.
+- From: `PavingStones070`. Stands for: setts. Used by: nothing yet: not fetched by the game.
 - What was done: the whole map, halved; height from the displacement and tone from the colour's lightness, each with everything broader than 40 texels taken out; tone brought to a mean of a half and a spread of 0.12. By `tools/swatch/make.py (relief.py)`.
 - WebP, grey, quality 62: 512 by 1024, the height above and the tone below, rows from the north. 1.15 m across, 12.7 mm from its lowest to its highest.
 
 ### `ground-mud.webp`
 
 - 66,760 bytes, SHA-256 `8ca75539bf4a325720c69664bb636337a6357f19c9ce81e5304f4f65fba5f8bd`
-- From: `brown_mud_03`. Stands for: mud. Used by: the ground's detail set, once it is laid.
+- From: `brown_mud_03`. Stands for: mud. Used by: nothing yet: not fetched by the game.
 - What was done: the whole map, halved; height from the displacement and tone from the colour's lightness, each with everything broader than 40 texels taken out; tone brought to a mean of a half and a spread of 0.11. By `tools/swatch/make.py (relief.py)`.
 - WebP, grey, quality 62: 512 by 1024, the height above and the tone below, rows from the north. 1.3 m across, 12.8 mm from its lowest to its highest.
 
