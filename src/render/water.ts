@@ -765,7 +765,7 @@ void main() {
     // The wind's streaks: long, thin and wandering, in drifts with clear water between.
     vec2 stq = vec2(dot(vPlanar, along) * 0.16, dot(vPlanar, acrossW) + 9.0 * gm.r + 3.0 * bk1.r);
     float streaks = tile(stq, 38.0).g * (0.55 + 0.6 * gm.g);
-    foam = max(foam, cover * 0.16 * drift * smoothstep(0.62, 1.0, streaks) * steep * (1.0 - smoothstep(0.3, 1.2, gPx)));
+    foam = max(foam, cover * 0.09 * drift * smoothstep(0.62, 1.0, streaks) * steep * (1.0 - smoothstep(0.3, 1.2, gPx)));
   }
   if (longWaves * cover > 0.002) {
     vec2 hq = vPlanar - along * uTime * 1.1;
@@ -783,10 +783,12 @@ void main() {
   float lapT = uTime * uDrift;
   float atWall = 1.0 - smoothstep(0.2, 0.9, inWater);
   float atBeach = onBed ? (1.0 - smoothstep(0.0, 0.12 + 0.5 * vField.x, depthHere)) * smoothstep(-0.06, 0.0, depthHere) : 0.0;
-  float lapN = tile(vPlanar + vec2(lapT * 0.3, -lapT * 0.22), 21.0).g * 0.7 + 0.3 * (0.5 + 0.5 * sin(lapT * 0.8 + dot(vPlanar, vec2(0.13, 0.19))));
-  float fleck = smoothstep(0.45, 0.9, tile(vPlanar + vec2(lapT * 0.07, lapT * 0.05), 6.5).g);
-  foam = max(foam, atBeach * smoothstep(0.03, 0.25, vField.x) * smoothstep(0.5, 0.95, lapN) * 0.7);
-  foam = max(foam, max(atWall, 0.8 * atBeach) * smoothstep(0.4, 0.85, lapN) * fleck * 0.45 * (0.3 + 0.7 * smoothstep(0.08, 0.4, look)));
+  if (max(atWall, atBeach) > 0.0) {
+    float lapN = tile(vPlanar + vec2(lapT * 0.3, -lapT * 0.22), 21.0).g * 0.7 + 0.3 * (0.5 + 0.5 * sin(lapT * 0.8 + dot(vPlanar, vec2(0.13, 0.19))));
+    float fleck = smoothstep(0.45, 0.9, tile(vPlanar + vec2(lapT * 0.07, lapT * 0.05), 6.5).g);
+    foam = max(foam, atBeach * smoothstep(0.03, 0.25, vField.x) * smoothstep(0.5, 0.95, lapN) * 0.7);
+    foam = max(foam, max(atWall, 0.8 * atBeach) * smoothstep(0.4, 0.85, lapN) * fleck * 0.45 * (0.3 + 0.7 * smoothstep(0.08, 0.4, look)));
+  }
   foam = max(foam, clamp(white, 0.0, 1.0));
   foam = max(foam, tideMark * 0.3 * smoothstep(0.3, 0.9, breakup));
   foam = max(foam, 0.6 * bodyLine);

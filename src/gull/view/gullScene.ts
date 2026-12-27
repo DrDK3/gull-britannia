@@ -633,7 +633,8 @@ export class GullScene {
 
   private track(id: string, x: number, z: number, heading: number, now: number): { run: number; bend: number } {
     let k = this.tracks.get(id);
-    if (!k || now < k.t || now - k.t > 20) this.tracks.set(id, (k = { x, z, heading, run: k ? 0 : 400, bend: 0, t: now })); // (one first seen under way has been so for a while)
+    // One not seen for a while has just set off if she is where she was, and has been under way all along if she is not.
+    if (!k || now < k.t || now - k.t > 20) this.tracks.set(id, (k = { x, z, heading, run: k && Math.hypot(x - k.x, z - k.z) < 60 ? 0 : 400, bend: 0, t: now }));
     const d = Math.hypot(x - k.x, z - k.z);
     if (d > 0.5) {
       const turn = Math.atan2(Math.sin(heading - k.heading), Math.cos(heading - k.heading));

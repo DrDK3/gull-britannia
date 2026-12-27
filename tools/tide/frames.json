@@ -166,5 +166,40 @@
    325
   ],
   "dark": 0.9
+ },
+ {
+  "name": "t13_rain_rings",
+  "file": "free",
+  "weather": "calm",
+  "cam": [
+   [
+    -190,
+    150,
+    3
+   ],
+   [
+    -150,
+    175,
+    0
+   ]
+  ],
+  "js": "g.view.water.setRain=()=>{}; g.view.water.material.uniforms.uRain.value=5; return 'rain, by hand: no file has any'"
+ },
+ {
+  "name": "t14_gale",
+  "file": "free",
+  "weather": "gale",
+  "cam": [
+   [
+    -226,
+    20,
+    6.5
+   ],
+   [
+    -90,
+    700,
+    3
+   ]
+  ]
  }
 ]
