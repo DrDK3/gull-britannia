@@ -38,7 +38,7 @@ const CAPTION_GAP = 8;
 export const MUSIC_HALL_DB = -14;
 
 /** Baked first, in this order, as soon as sound starts: the gull, the cues, the commonest beds' textures and calls. */
-const WARM_FX = ['flap', 'land', 'takeoff', 'squawk', 'long_call', 'splash', 'paddle', 'skim', 'step_roof', 'step_quay', 'step_wood', 'grab', 'gulp', 'poop', 'splat', 'bonk', 'tumble', 'deliver', 'objective', 'tag', 'alert', 'lost', 'rung_up_1', 'rung_up_2', 'rung_up_3', 'rung_top', 'rung_down_2', 'rung_down_1', 'rung_down_0', 'medal', 'gull_far', 'boot', 'halyard', 'oi', 'shoo', 'huh', 'whistle', 'gust'];
+const WARM_FX = ['flap', 'land', 'takeoff', 'squawk', 'long_call', 'splash', 'paddle', 'skim', 'step_roof', 'step_quay', 'step_wood', 'grab', 'gulp', 'poop', 'splat', 'bonk', 'tumble', 'deliver', 'objective', 'tag', 'alert', 'lost', 'rung_up_1', 'rung_up_2', 'rung_up_3', 'rung_top', 'rung_down_2', 'rung_down_1', 'rung_down_0', 'orderstamp', 'medal', 'gull_far', 'boot', 'halyard', 'oi', 'shoo', 'huh', 'whistle', 'gust'];
 const WARM_BEDS = ['bed_wind', 'bed_air', 'bed_water', 'bed_town', 'bed_gulls'];
 
 export class GameAudio {
