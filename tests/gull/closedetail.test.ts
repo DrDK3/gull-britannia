@@ -21,11 +21,11 @@ describe('people close to', () => {
   it('draw their cloth, their shine and their folds by the one rule, near to; far off nothing is added', () => {
     for (const m of [...LOOKS.map((_, i) => peopleMaterial(i)), castMaterial()]) {
       const f = built(m, THREE.ShaderLib.standard!).fragmentShader;
-      for (const line of ['vec3 pdWeave(', 'roughnessFactor = pdRough;', 'normal = pdTilt(normal);']) expect(f.split(line).length, line).toBe(2);
+      for (const line of ['vec3 pdWeave(', 'roughnessFactor = pdRough;', 'normal = pdTilt(normal, vec2(dFdx(pdRise), dFdy(pdRise)));']) expect(f.split(line).length, line).toBe(2);
     }
     const far = built(peopleMaterial(0, true), THREE.ShaderLib.standard!).fragmentShader;
     expect(far).not.toContain('roughnessFactor = pdRough;');
-    expect(far).not.toContain('normal = pdTilt(normal);');
+    expect(far).not.toContain('normal = pdTilt(normal, vec2(dFdx(pdRise), dFdy(pdRise)));');
   });
 
   it('take no attribute more: fifteen of the sixteen, as before', () => {

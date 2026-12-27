@@ -5,20 +5,24 @@
  * no texture and no attribute, and all of it is gone before it is finer than a pixel.
  *
  * A patch puts CLOSE_GLSL before its own function, starts from `pdRise = 0`, and hands the outcome on: `pdRough` to the
- * roughness, `pdTilt(normal)` to the normal. Heights are in metres off the skin.
+ * roughness, `pdTilt` to the normal. Heights are in metres off the skin.
  */
 
-/** The slope of what stands `rise` metres off a surface, from how that changes over the screen (as three.js reads a bump map). */
-export function tiltGLSL(name: string, rise: string, maxStep: number): string {
+/**
+ * A normal leaned by the slope of what stands on the surface: `d` is how much that rises (m) from this pixel to the next, across
+ * and up the screen, as three.js reads a bump map. Taken from the shader's own derivatives it is good for soft shapes only; a
+ * pattern with edges works its slope out (plumage.ts), or every edge is a row of blocks two pixels wide.
+ */
+export function tiltGLSL(name: string, maxStep: number): string {
   const s = maxStep.toFixed(4);
   return /* glsl */ `
-vec3 ${name}(vec3 n) {
+vec3 ${name}(vec3 n, vec2 d) {
   vec3 tx = dFdx(-vViewPosition);
   vec3 ty = dFdy(-vViewPosition);
   vec3 r1 = cross(ty, n);
   vec3 r2 = cross(n, tx);
   float det = dot(tx, r1);
-  vec3 g = sign(det) * (clamp(dFdx(${rise}), -${s}, ${s}) * r1 + clamp(dFdy(${rise}), -${s}, ${s}) * r2);
+  vec3 g = sign(det) * (clamp(d.x, -${s}, ${s}) * r1 + clamp(d.y, -${s}, ${s}) * r2);
   float L = max(abs(det), 1e-9);
   g *= min(1.0, 0.7 * L / max(length(g), 1e-9)); // (never more than 35 degrees)
   return normalize(L * n - g);
@@ -44,7 +48,7 @@ float pdNoise(vec2 q) {
 float pdLine(float d, float w, float fw) { float W = max(w, 0.6 * fw); return (w / W) * (1.0 - smoothstep(W, W + 1.5 * fw, abs(d))); }
 // 1 inside a disc of radius r about the origin.
 float pdDot(vec2 d, float r, float fw) { float R = max(r, 0.6 * fw); return (r * r) / (R * R) * (1.0 - smoothstep(R, R + 1.5 * fw, length(d))); }
-${tiltGLSL('pdTilt', 'pdRise', 0.006)}
+${tiltGLSL('pdTilt', 0.006)}
 // The cloth's own grain (CLOTH), st in metres along the surface. "fine" is 1 where a pixel is a few millimetres.
 vec3 pdWeave(vec3 col, vec2 st, float kind, float fine, float near) {
   float nap = pdNoise(st * 420.0) * 0.5 + pdNoise(st * 140.0) * 0.5;
@@ -107,9 +111,9 @@ float pdDrag(vec3 p, float seed, float near) {
 // Cloth crushed in the crook of a joint: "along" metres from it, "bend" 0 straight to 1 doubled, "inner" 1 inside the crook.
 float pdCrook(float along, float across, float bend, float inner, float near) {
   float w = exp(-along * along * 190.0) * (0.25 + 0.75 * bend) * (0.3 + 0.7 * inner);
-  float s = sin(along * 170.0 + 3.0 * pdNoise(vec2(across * 26.0, along * 12.0)) + across * 34.0);
-  pdRise += 0.0042 * w * s * near;
-  return 1.0 - near * w * (0.16 - 0.16 * s);
+  float s = sin(along * 135.0 + 7.0 * pdNoise(vec2(across * 24.0, along * 16.0)) + across * 40.0);
+  pdRise += 0.0034 * w * s * near;
+  return 1.0 - near * w * (0.12 - 0.12 * s);
 }
 // Polished leather: darker at the welt, dull with dust at the toe and creased across where the foot bends.
 vec3 pdLeather(vec3 col, vec3 p, float fw, float near) {

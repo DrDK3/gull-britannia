@@ -233,7 +233,8 @@ export function buildGullGeometry(detail: GullDetail = 'hero'): RigGeometry<Gull
     [-0.075, 0.05, 0.048, 0, 0.008, 0.052],
     [-0.11, 0.046, 0.044, 0, 0.012, 0.047],
     [-0.15, 0.038, 0.037, 0, 0.022, 0.038],
-    [-0.19, 0.034, 0.033, 0, 0.032],
+    // (portrait) The hero's neck runs out into the back of the head: narrower, it left a ledge at the nape.
+    ...(hero ? ([[-0.18, 0.0378, 0.0365, 0, 0.0335], [-0.202, 0.0405, 0.0388, 0, 0.0385]] as Ring[]) : ([[-0.19, 0.034, 0.033, 0, 0.032]] as Ring[])),
   ];
   const neckSkin = (() => {
     const lower = b.along('body', 'neck', 'z', -0.075, -0.125);
@@ -242,8 +243,7 @@ export function buildGullGeometry(detail: GullDetail = 'hero'): RigGeometry<Gull
   })();
   b.add(tube('z', NECK, { seg, smooth: 1, open: 'both' }), PAL.gullWhite, neckSkin, { plume: nap });
   const HEAD: Ring[] = [
-    [-0.158, 0.026, 0.026, 0, 0.03],
-    [-0.185, 0.039, 0.038, 0, 0.036],
+    ...(hero ? ([[-0.184, 0.024, 0.023, 0, 0.037], [-0.196, 0.0385, 0.037, 0, 0.0385]] as Ring[]) : ([[-0.158, 0.026, 0.026, 0, 0.03], [-0.185, 0.039, 0.038, 0, 0.036]] as Ring[])),
     [-0.214, 0.043, 0.041, 0, 0.041],
     [-0.24, 0.037, 0.034, 0, 0.039],
     [-0.258, 0.024, 0.022, 0, 0.033],
@@ -255,11 +255,11 @@ export function buildGullGeometry(detail: GullDetail = 'hero'): RigGeometry<Gull
   const horn = hero ? { kind: PLUME.bill } : undefined;
   b.add(tube('z', BILL_UPPER, { seg: hero ? 14 : 8, smooth: hero ? 2 : 1 }), PAL.bill, 'head', {
     plume: horn,
-    paint: (x, y, z, _nx, ny) => (ny < -0.8 ? PAL.mouth : z < -0.323 ? PAL.billPale : nostril(x, y, z) ? PAL.nostril : undefined),
+    paint: (x, y, z, _nx, ny) => (ny < -0.8 ? PAL.mouth : hero ? undefined : z < -0.323 ? PAL.billPale : nostril(x, y, z) ? PAL.nostril : undefined),
   });
   b.add(tube('z', BILL_LOWER, { seg: hero ? 14 : 8, smooth: hero ? 2 : 1 }), PAL.bill, 'jaw', {
     plume: horn,
-    paint: (_x, y, z, _nx, ny) => (ny > 0.8 ? PAL.mouth : z < -0.29 && z > -0.315 && y < 0.019 ? PAL.gonys : undefined),
+    paint: (_x, y, z, _nx, ny) => (ny > 0.8 ? PAL.mouth : hero ? undefined : z < -0.29 && z > -0.315 && y < 0.019 ? PAL.gonys : undefined),
   });
   // Eyes: a pale iris in a yellow-orange ring, a small dark pupil. A size up from life, to read.
   for (const s of [-1, 1]) {

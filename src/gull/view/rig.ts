@@ -544,7 +544,7 @@ vec3 castDetail(vec3 c) {
       )
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = castDetail(diffuseColor.rgb);')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = pdRough;')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = pdTilt(normal);');
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = pdTilt(normal, vec2(dFdx(pdRise), dFdy(pdRise)));');
   };
   m.customProgramCacheKey = () => 'rig-wrap-3-cast-3';
   CAST = shared(m);

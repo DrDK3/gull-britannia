@@ -57,16 +57,16 @@ export const GULL_LIGHT = {
 
 /** How the bird's own edges are lit, in place of a line: from this much turned away (1 − |n·v|) to edge on. */
 export const GULL_EDGE = {
-  from: 0.42,
+  from: 0.34,
   /** A white edge turned from the sky goes to shade: by this much, towards this tint. */
-  shade: 0.46,
+  shade: 0.6,
   tint: [0.5, 0.58, 0.7] as const,
   /** A grey back's edge takes this much of the sky's light as a rim. */
-  rim: 0.6,
+  rim: 0.45,
 } as const;
 
 /** How much of the sun a vane lets through at its tip, before the feather's own colour (E: a white primary passes about a third). */
-export const THROUGH = { flight: 0.62, tail: 0.72, coverts: 0.2, web: 0.5 } as const;
+export const THROUGH = { flight: 0.62, tail: 0.72, coverts: 0.2, web: 0.3 } as const;
 
 const f = (x: number) => x.toFixed(4);
 
@@ -84,7 +84,8 @@ varying vec3 vRigWorld;
 varying vec3 vRest;
 varying vec4 vPlume;
 float plThrough = 0.0; // how much of the sun comes through here
-float plRise = 0.0;    // how high the feather stands here (m), for its slope
+vec2 plRise = vec2( 0.0 ); // how much higher the feather stands a pixel across and a pixel up (m), for its slope
+float plLit = 0.0;     // and how much of it is coming through here now
 float plRough = 0.82;
 float plHash( vec2 q ) { return fract( sin( dot( q, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
 float plNoise( vec2 q ) {
@@ -124,7 +125,8 @@ float plCoat( vec2 p, float size, float fw, float deep, float shaft ) {
 	k *= 1.0 - deep * 0.62 * exp( -c.z * 8.0 ) * step( c.z, 0.99 );   // the shade under the one that lies on it
 	k *= 1.0 + deep * 0.24 * ( 1.0 - smoothstep( 0.05, 0.2, c.x ) );  // its own tip, worn pale
 	k *= 1.0 - deep * shaft * 0.3 * plLine( c.y, 0.035, px ) * smoothstep( 0.1, 0.4, c.x );
-	plRise += seen * size * ( 0.09 * ( 1.0 - smoothstep( 0.0, 1.5, c.x ) ) - 0.16 * c.y * c.y );
+	float form = ( 1.0 - smoothstep( 0.08, 0.2, px ) ) * deep;
+	plRise += form * ( vec2( dFdx( p.x ), dFdy( p.x ) ) * ( -0.42 * c.y ) + vec2( dFdx( p.y ), dFdy( p.y ) ) * 0.07 );
 	return mix( 1.0 - 0.07 * deep, k, seen );
 }
 
@@ -154,7 +156,7 @@ vec3 plumage( vec3 col ) {
 		// Its root lies under the coverts.
 		k *= mix( 0.76, 1.0, smoothstep( 0.02, 0.4, u ) );
 		plThrough = ( kind > 1.5 ? ${f(THROUGH.tail)} : ${f(THROUGH.flight)} ) * smoothstep( 0.08, 0.9, u ) * ( 1.0 - 0.5 * smoothstep( 0.45, 0.95, abs( v ) ) ) * ( 1.0 - 0.7 * seen * shaft );
-		plRise = seen * 0.0035 * ( 1.0 - v * v );
+		plRise = vec2( dFdx( v ), dFdy( v ) ) * ( -0.007 * v * seen );
 		plRough = mix( 0.8, 0.58, dark );
 	} else if ( kind < 3.5 ) {
 		// ---- the wing's coverts: small on the arm, then a row of long ones over the flight feathers' roots
@@ -173,7 +175,7 @@ vec3 plumage( vec3 col ) {
 			k *= 1.0 - 0.25 * seen * pale * plLine( a, 0.03, px );
 			k *= 1.0 - 0.3 * pale * ( 1.0 - smoothstep( 0.6, 0.68, t ) );
 			k *= 1.0 + 0.22 * smoothstep( 0.86, 0.96, t );
-			plRise = seen * 0.003 * ( 1.0 - 4.0 * a * a );
+			plRise = vec2( dFdx( x ), dFdy( x ) ) * ( -0.6 * a * seen );
 		}
 		// The bones and the muscle along the leading edge are dark to the sun; behind them it begins to show.
 		plThrough = ${f(THROUGH.coverts)} * smoothstep( 0.42, 0.95, t );
@@ -190,7 +192,6 @@ vec3 plumage( vec3 col ) {
 		else {
 			k *= plCoat( q, 0.0145, fw, 0.2, 0.0 );
 			k *= 1.0 + ( plNoise( vec2( q.x * 420.0, q.y * 130.0 ) ) - 0.5 ) * 0.09 * ( 1.0 - smoothstep( 0.002, 0.006, fw ) );
-			plRise *= 0.45;
 			plRough = 0.92;
 		}
 	} else if ( kind < 5.5 ) {
@@ -222,6 +223,16 @@ vec3 plumage( vec3 col ) {
 		k *= 0.86 + 0.14 * smoothstep( -0.252, -0.275, p.z );
 		k *= 1.0 - 0.35 * plLine( p.y - 0.0203, 0.0006, fw ) * step( p.z, -0.262 );
 		k *= 1.0 + ( plNoise( vec2( p.z * 900.0, p.y * 260.0 ) ) - 0.5 ) * 0.1 * ( 1.0 - smoothstep( 0.0008, 0.003, fw ) );
+		if ( col.g > 0.3 ) {
+			// The hook, the red spot at the angle of the lower mandible and the slit of the nostril: painted a face at a time they were diamonds.
+			col = mix( col, HOOK, smoothstep( -0.318, -0.327, p.z ) );
+			vec2 g = vec2( ( p.z + 0.302 ) / 0.0125, ( p.y - 0.0125 ) / 0.0062 );
+			float e = fw / 0.007;
+			col = mix( col, SPOT, ( 1.0 - smoothstep( 1.0 - e, 1.0 + e, length( g ) ) ) * step( p.y, 0.0203 ) );
+			vec2 h = vec2( ( p.z + 0.279 ) / 0.0085, ( p.y - 0.0262 + ( p.z + 0.279 ) * 0.12 ) / 0.0015 );
+			float nose = 1.0 - smoothstep( 0.6, 1.0 + fw / 0.002, length( h ) );
+			k *= 1.0 - 0.75 * nose * step( 0.004, abs( p.x ) ) * min( 1.0, 0.003 / fw );
+		}
 		plRough = 0.4;
 		plThrough = 0.08;
 	} else if ( kind < 8.5 ) {
@@ -252,10 +263,12 @@ vec3 plumage( vec3 col ) {
 		plRough = mix( 0.12, 0.8, lid );
 		return col;
 	}
+	// The grey is a dry one: under a blue sky the bird is grey yet.
+	col *= mix( vec3( 1.0 ), vec3( 1.05, 1.0, 0.9 ), smoothstep( 1.1, 1.3, col.b / max( col.r, 1e-4 ) ) );
 	return col * k;
 }
 
-${tiltGLSL('plTilt', 'plRise', 0.004)}`;
+${tiltGLSL('plTilt', 0.004)}`;
 
 const colour = (hex: number) => {
   const c = new THREE.Color().setHex(hex, THREE.SRGBColorSpace);
@@ -267,6 +280,8 @@ export interface PlumageColours {
   mantle: number;
   iris: number;
   orbital: number;
+  billPale: number;
+  gonys: number;
 }
 
 let GULL: THREE.MeshStandardMaterial | undefined;
@@ -284,10 +299,10 @@ export function gullMaterial(c: PlumageColours): THREE.MeshStandardMaterial {
       .replace('#include <common>', '#include <common>\nattribute vec4 aPlume;\nvarying vec3 vRigWorld;\nvarying vec3 vRest;\nvarying vec4 vPlume;')
       .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n\tvRigWorld = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;\n\tvRest = position;\n\tvPlume = aPlume;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n#define MANTLE ${colour(c.mantle)}\n#define IRIS ${colour(c.iris)}\n#define ORBITAL ${colour(c.orbital)}\n${PARS}`)
+      .replace('#include <common>', `#include <common>\n#define MANTLE ${colour(c.mantle)}\n#define IRIS ${colour(c.iris)}\n#define ORBITAL ${colour(c.orbital)}\n#define HOOK ${colour(c.billPale)}\n#define SPOT ${colour(c.gonys)}\n${PARS}`)
       .replace('#include <color_fragment>', '#include <color_fragment>\n\tdiffuseColor.rgb = plumage( diffuseColor.rgb );')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = plRough;')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n\tnormal = plTilt( normal );')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n\tnormal = plTilt( normal, plRise );')
       .replace(
         '#include <lights_fragment_end>',
         /* glsl */ `#include <lights_fragment_end>
@@ -307,6 +322,7 @@ export function gullMaterial(c: PlumageColours): THREE.MeshStandardMaterial {
 		float far = saturate( - dot( normal, uSunDirView ) );
 		float into = saturate( - dot( normalize( vViewPosition ), uSunDirView ) );
 		into *= into;
+		plLit = saturate( 3.0 * uGullSunlit * far * plThrough * saturate( uSunLight.g ) );
 		vec3 vane = pow( max( material.diffuseColor, vec3( 0.0 ) ), vec3( 0.62 ) ) * vec3( 1.0, 0.86, 0.62 );
 		reflectedLight.directDiffuse += uSunLight * uGullSunlit * RECIPROCAL_PI * far * plThrough * ( 1.0 + 0.8 * into * into ) * vane;
 	}
@@ -328,7 +344,7 @@ export function gullMaterial(c: PlumageColours): THREE.MeshStandardMaterial {
 #else
 		float lift = 0.0;
 #endif
-		outgoingLight *= mix( vec3( 1.0 ), vec3( ${GULL_EDGE.tint.map(f).join(', ')} ), ${f(GULL_EDGE.shade)} * turned * ( 1.0 - lift ) * ( 1.0 - saturate( plThrough * 2.0 ) ) );
+		outgoingLight *= mix( vec3( 1.0 ), vec3( ${GULL_EDGE.tint.map(f).join(', ')} ), ${f(GULL_EDGE.shade)} * turned * ( 1.0 - lift ) * ( 1.0 - plLit ) );
 	}
 	#include <opaque_fragment>`,
       );
