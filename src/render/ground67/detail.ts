@@ -343,4 +343,6 @@ export const WET_GROUND = /* glsl */ `if (uWet > 0.0) {
         }`;
 export const CONTACT_AO = /* glsl */ `#include <aomap_fragment>
 reflectedLight.indirectDiffuse *= gContact;
-reflectedLight.indirectSpecular *= gContact;`;
+reflectedLight.indirectSpecular *= gContact;
+reflectedLight.directDiffuse *= 0.1 + 0.9 * gOpen;
+reflectedLight.directSpecular *= gOpen;`;

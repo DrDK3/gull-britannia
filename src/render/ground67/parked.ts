@@ -69,8 +69,12 @@ const f = (x: number): string => x.toFixed(4);
 /** GLSL: the sky a place sees past the vehicles parked by it (1 all of it). `uv` is the place in the ground's box. */
 export const PARKED_GLSL = /* glsl */ `
 uniform sampler2D uParked;
+// How open the ground is over its head (0 under a parked vehicle's body): no sun and no lamp comes there, on the preset whose shadow map leaves
+// the parked out as on the others (CONTACT_AO).
+float gOpen = 1.0;
 float gParked(vec2 at) {
   float d = texture2D(uParked, (at - vec2(${f(PARKED_GRID.e0)}, ${f(PARKED_GRID.n0)})) / vec2(${f(PARKED_GRID.nx * PARKED_GRID.cell)}, ${f(PARKED_GRID.ny * PARKED_GRID.cell)})).r * ${f(PARKED_IN + PARKED_OUT)} - ${f(PARKED_IN)};
+  gOpen = smoothstep(-0.55, 0.05, d);
   return 1.0 - 0.8 * exp(-max(d + 0.15, 0.0) * 2.6) * smoothstep(${f(PARKED_OUT)}, ${f(PARKED_OUT * 0.6)}, d);
 }
 `;
