@@ -36,7 +36,18 @@ Nothing was added, moved or made taller by the plan, and nothing here is solid.
 
 Draw calls and triangles in a whole frame, before to after. The steps were built together after the first, so I have no honest figure for each step alone.
 
-@@TABLE@@
+| Frame | Smooth | Balanced | Ultra |
+| --- | --- | --- | --- |
+| `c1_edge_into_sun` | 229, 1.68 M → 230, 1.59 M | 436, 2.80 M → 437, 2.69 M | 885, 5.60 M → 725, 4.25 M |
+| `c2_edge_sunlit` | 230, 1.70 M → 231, 1.62 M | 533, 3.95 M → 534, 3.76 M | 1079, 7.89 M → 876, 5.73 M |
+| `c5_hedge_gate` | 310, 2.38 M → 311, 2.32 M | 610, 4.77 M → 612, 4.65 M | 1232, 9.54 M → 1024, 7.23 M |
+| `c6_castle_turf` | 679, 4.34 M → 680, 4.15 M | 1219, 8.62 M → 1220, 8.20 M | 2432, 17.23 M → 2181, 13.33 M |
+| `c7_gull_meadow` | 220, 1.69 M → 221, 1.63 M | 440, 3.24 M → 441, 3.15 M | 892, 6.47 M → 708, 4.74 M |
+| `c9_lane_trees` | 205, 1.78 M → 208, 1.68 M | 416, 3.67 M → 417, 3.40 M | 839, 7.34 M → 721, 5.09 M |
+| `c11_food_in_grass` | 873, 4.19 M → 866, 4.18 M | 1411, 7.55 M → 1420, 7.50 M | not taken → 2594, 12.65 M |
+| `09_castle_mouth` | 229, 1.90 M → 227, 1.75 M | 472, 4.15 M → 472, 3.84 M | 949, 8.29 M → 804, 5.77 M |
+| `10_wood_field` | 194, 1.22 M → 195, 1.18 M | 397, 2.27 M → 398, 2.22 M | 807, 4.54 M → 648, 3.46 M |
+| `x1_low_sun_field` | 242, 1.87 M → 243, 1.81 M | 455, 3.52 M → 456, 3.43 M | 905, 6.91 M → 726, 5.15 M |
 
 - **Title on Smooth** (`gate`): 7,508,751 vertices of 7,730,000; 53 programs of 56, as before. No cap was raised.
 - **Texture units:** the close trees with leaves use 7 and the hedges 8 at most on Balanced, of the 16 that every card must have. One sampler more than before in each on Balanced and Ultra, none on Smooth.
@@ -44,11 +55,23 @@ Draw calls and triangles in a whole frame, before to after. The steps were built
 - **Instructions on Smooth (E):** about three more on a near crown's pixel. The bark's ridges and the ivy are dearer, up to four readings of the noise more, on a near trunk's pixels only.
 - **On the card:** the leaves' sheet is 5,592,404 bytes with its smaller copies, on Balanced and Ultra only.
 - **Load to the title**, median of three here: 20.6 s before, 20.9 s after. The runs of each spread by about 1 s and 0.5 s, and Noss is in the second.
-- **Not measured:** a frame's time on a real graphics card. All of this ran on a software renderer.
+- **Not measured:** a frame's time on a real graphics card. All of this ran on a software renderer. Nor did I time the grass being planned as the eye moves.
 
 ## How it was checked
 
-@@CHECKS@@
+**The browser suites ran on CI**, not here, but for `gate` and `budget` before I began.
+
+| Suite | Before | After |
+| --- | --- | --- |
+| `gate` | passed (31 of 31, here) | passed |
+| `budget` | passed (35 checks, here) | failed once, on its count of photographs (see the marks below); passed since |
+| `settings`, `launch`, `a11y` | passed on `lead/b10` at ecc6d84 | passed |
+
+One unit test failed once on CI: `solids.test.ts`, on how long a thousand steps take (457 against a limit of 454). It had passed on the run before, it passes here, and nothing of mine is in what it times.
+
+**Unit tests**, each alone, all with exit code 0: `treeKinds` 6, `treeShapes` 2, `hedgebank` 12, `placeGreen` 10, `shade` 10, `tufts` 5 (new), `finish` 9, `skylight` 8, `grassOver` 4, `photographs` 26, `camera` 27, `m6pilot` 6. `npm run typecheck` and `npm run lint`: 0. In `treeShapes.test.ts` I changed one figure, the near broadleaf's 188 triangles to 155.
+
+**The pictures' builds.** After most of the last pictures I made two small changes: Smooth's crowns less dark, and the grass on a hedge's bank less pale. The pairs those touch were taken again, except Smooth's `c11_food_in_grass` and Ultra's.
 
 I looked at every step on Balanced and Smooth, and on Ultra in the near frames `c5_hedge_gate`, `c7_gull_meadow` and `c9_lane_trees` and the hazy evening `x1_low_sun_field`. At night I looked at `19_m6_night`, from the air over the town only: I took no picture of a near wood or of near grass at night.
 
@@ -73,7 +96,7 @@ I looked at every step on Balanced and Smooth, and on Ultra in the near frames `
 1. **Beyond 55 m a crown is still a smooth lump**, and most of the woods in most pictures are beyond it. `09_castle_mouth` hardly changed. This is the largest thing left.
 2. **A near crown in full sun** still shows its lumps behind the sprigs, greyer than the leaves.
 3. **A wood's interior is dark.** It is meant to be, but no sun flecks fall on its floor.
-4. **The hedge's face is flat** seen close along it: sprigs painted on a smooth body.
+4. **The hedge's face is flat** seen close along it: sprigs painted on a smooth body. The grass on a far hedge's bank is still a little pale (`10_wood_field`).
 5. Not built from step 6: creeper, window boxes and Sandquay's weeds. The plan has no creeper and no window box to dress.
 6. The brief asks for clipped garden hedges. The plan has none, only shrubs and painted lines, so there was nothing to clip.
 7. The Yacht Club's pines keep their old shape. A bake would buy them needles on their outline.
