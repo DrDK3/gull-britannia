@@ -1,9 +1,9 @@
 // Gull Britannia: (agent trifles) one rule for everything that hangs in the air: smoke, steam, dust, spray, chalk.
 import * as THREE from 'three';
 import type { SkyLight } from '../gull/view/skylight';
+import { CLOUD_PARS_GLSL, CLOUDS } from '../gull/view/cloudShade';
 import { LAMP_MAP, LAMP_PARS_GLSL, LAMPS } from '../gull/view/lamplight';
 import { shared } from './dispose';
-import { noiseTile } from './noiseTile';
 
 /**
  * A puff is a soft round body, torn at its edge by the one tile of noise, and lit as the town is: by the sun on the side
@@ -82,6 +82,8 @@ attribute vec4 aPuff; // how thick (0 … 1), its own number, how it glows (a fi
 uniform vec3 uPuffSunDir;
 uniform vec3 uPuffSun;
 ${LAMP_PARS_GLSL}
+${CLOUD_PARS_GLSL}
+varying float vPuffSunK;
 varying vec4 vPuff;
 varying vec2 vPuffC;
 varying vec2 vPuffN;
@@ -111,9 +113,11 @@ const VERT = /* glsl */ `
 	vPuff.x *= smoothstep( 0.35, 1.5, length( puffAt ) / max( puffR, 0.05 ) );
 	// The nearest lamp (lamplight.ts), asked once for the whole of it.
 	vPuffLamp = vec3( 0.0 );
+	vec3 lampP = ( modelMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ) ).xyz;
+	// A cloud's shadow, asked once for the whole of it too.
+	vPuffSunK = uCloudShade.z > 0.0 ? cloudLeft( lampP.xz, length( puffAt ) ) : 1.0;
 	vPuffLampDir = vec3( 0.0, 1.0, 0.0 );
 	if ( uLamp.z > 0.0 ) {
-		vec3 lampP = ( modelMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ) ).xyz;
 		vec2 lampUv = ( lampP.xz - uLamp.xy ) / ${f(LAMP_MAP.size * LAMP_MAP.cell)} + 0.5;
 		vec4 lampT = texture2D( uLampMap, lampUv );
 		if ( lampT.w > 0.0 ) {
@@ -128,7 +132,8 @@ const VERT = /* glsl */ `
 	}
 `;
 const FRAG_PARS = /* glsl */ `
-uniform sampler2D uPuffNoise;
+uniform sampler2D uTile;
+varying float vPuffSunK;
 uniform vec3 uPuffSun;
 uniform vec3 uPuffSky;
 uniform vec3 uPuffGround;
@@ -147,7 +152,7 @@ float puffRound( float facing ) {
 `;
 const FRAG = /* glsl */ `
 	float puffRR = dot( vPuffC, vPuffC );
-	vec4 puffT = texture2D( uPuffNoise, vPuffC * 0.105 + vPuff.y * vec2( 7.31, 3.17 ) );
+	vec4 puffT = texture2D( uTile, vPuffC * 0.105 + vPuff.y * vec2( 7.31, 3.17 ) );
 	float puffFold = puffT.r * 0.62 + puffT.g * 0.38;
 	float puffDeep = 1.0 - puffRR - ( 1.0 - puffFold ) * ${f(PUFF.torn)};
 	float puffBody = smoothstep( 0.0, 0.55, puffDeep );
@@ -156,12 +161,13 @@ const FRAG = /* glsl */ `
 	vec3 puffN = normalize( vec3( vPuffN + ( puffT.rg - 0.5 ) * 0.75, sqrt( max( 0.06, 1.0 - puffRR ) ) ) );
 	float puffThin = 1.0 - puffBody * min( vPuff.x * 1.25, 1.0 );
 	vec3 puffAlb = diffuseColor.rgb * ( 0.7 + 0.5 * puffFold );
-	vec3 puffE = uPuffSun * puffRound( dot( puffN, vPuffSun ) )
+	vec3 puffSun = uPuffSun * vPuffSunK;
+	vec3 puffE = puffSun * puffRound( dot( puffN, vPuffSun ) )
 		+ mix( uPuffGround, uPuffSky, 0.5 + 0.5 * dot( puffN, vPuffUp ) )
 		+ vPuffLamp * ( 0.35 + 0.65 * puffRound( dot( puffN, vPuffLampDir ) ) );
 	vec3 puffC = puffAlb * puffE * RECIPROCAL_PI;
 	// Through the thin of it, from a sun behind: the sun's own colour, and it is warm when the sun is low.
-	puffC += uPuffSun * ( puffAlb + ${f(PUFF.soot)} ) * ( ${f(PUFF.through)} * puffThin * pow( max( vPuffInto, 0.0 ), ${f(PUFF.tight)} ) );
+	puffC += puffSun * ( puffAlb + ${f(PUFF.soot)} ) * ( ${f(PUFF.through)} * puffThin * pow( max( vPuffInto, 0.0 ), ${f(PUFF.tight)} ) );
 	// Fire seen through the folds of its own soot: white where it is hottest, then yellow, then a dull red.
 	float puffHot = vPuff.z * clamp( ( puffFold - 0.36 ) * 2.6, 0.0, 1.2 ) * ( 1.0 - 0.7 * puffRR );
 	puffC += vec3( 1.0, 0.16, 0.015 ) * puffHot + vec3( 0.9, 0.62, 0.12 ) * puffHot * puffHot * 0.6 + vec3( 0.5, 0.5, 0.4 ) * puffHot * puffHot * puffHot * 0.2;
@@ -175,7 +181,7 @@ export function puffMaterial(): THREE.MeshBasicMaterial {
   const m = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: true });
   m.name = 'puff';
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, PUFF_LIGHT, LAMPS, { uPuffNoise: { value: noiseTile() } });
+    Object.assign(s.uniforms, PUFF_LIGHT, LAMPS, CLOUDS);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${VERT_PARS}`).replace('#include <project_vertex>', VERT);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${FRAG_PARS}`).replace('#include <color_fragment>', `#include <color_fragment>\n${FRAG}`);
   };

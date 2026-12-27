@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { WATER_MASK_ORDER } from './squibModel';
 import { TONE } from '../gull/view/finish'; // Gull Britannia: the display's curve (toDisplay, fromDisplay below)
 import { AIR, AIR_GLSL, AIR_SHARE } from '../gull/view/air'; // Gull Britannia (agent cinema): the haze over the river
+import { CLOUD_PARS_GLSL, CLOUDS } from '../gull/view/cloudShade'; // Gull Britannia: (trifles) a cloud's shadow on the river
 import { GLOW_FALL, SKY_FALL, type Rgb, type SkyLight } from '../gull/view/skylight'; // Gull Britannia (agent tide): the light of the day
 import { noiseTile } from './noiseTile'; // Gull Britannia (agent tide): the clouds' own noise
 import { rippleTexture, SLOPE_UNIT } from './rippleTile'; // Gull Britannia (agent tide)
@@ -229,7 +230,9 @@ uniform vec3 uLit;
 uniform vec3 uShade;
 uniform vec3 uCloud;         // cover, lid, how far mist hides the sky (skyDome.ts)
 uniform vec2 uCloudAt;       // where the clouds have drifted to
+#define TILE_DECLARED
 uniform sampler2D uTile;     // the sky's noise (noiseTile.ts): heaps, rags
+${CLOUD_PARS_GLSL}
 uniform sampler2D uRipple;   // ripples, as slopes along and across the wind (rippleTile.ts)
 uniform float uFogDensity;
 ${AIR_GLSL}
@@ -696,7 +699,9 @@ void main() {
   float bank = clamp((1.0 - smoothstep(5.0, 75.0, inWater + 40.0 * silt)) + 0.35 * silt, 0.0, 1.0);
   vec3 give = mix(${glv(GIVES.channel)}, ${glv(GIVES.bank)}, bank * 0.85);
   give = mix(give, ${glv(GIVES.sea)}, sea);
-  vec3 body = give * (1.0 + 0.3 * silt) * uDown;
+  // Gull Britannia: (trifles) a cloud's shadow on it: the sun's share of the light in the water, and its glitter.
+  float cloudK = uCloudShade.z > 0.0 ? cloudLeft(vPlanar, dist) : 1.0;
+  vec3 body = give * (1.0 + 0.3 * silt) * uDown * mix(1.0, cloudK, 0.75);
   // The face of a ripple turned to the sun lets more light in than its back.
   vec3 sunTo = normalize(uSunDir);
   body *= clamp(1.0 + 0.9 * (dot(n, sunTo) - sunTo.y), 0.75, 1.3);
@@ -721,7 +726,7 @@ void main() {
   float sunG = glitter(n, viewDir, sunTo, glintS2);
   // The glitter is made of the ripples: far off, broken into them by the tile, so that it is a path of lights and not a sheen.
   float broken = mix(1.0, 0.45 + 1.5 * tile(vPlanar.yx - uWindTo * uTime * 0.6, 34.0 + 0.1 * dist).g * tile(vPlanar, 120.0).g * 2.0, 0.65);
-  col += uSunLight * min(sunG * broken, 2.4);
+  col += uSunLight * (min(sunG * broken, 2.4) * cloudK);
   if (uMoon > 0.01) {
     // (File 6's moon: its column of glints keeps its width, whatever the ruffle.)
     float mg = glitter(n, viewDir, normalize(uMoonDir), clamp(left2, 0.003, 0.03));
@@ -1011,6 +1016,7 @@ export class Water {
         uCloud: { value: new THREE.Vector3() },
         uCloudAt: { value: new THREE.Vector2() },
         uTile: { value: noiseTile() },
+        uCloudShade: CLOUDS.uCloudShade,
         uRipple: { value: rippleTexture() },
         uRain: { value: 0 },
         uLamps: { value: this.lampTex },

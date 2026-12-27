@@ -65,7 +65,7 @@ describe('how they are laid', () => {
     expect(s.vertexShader).toContain('attribute vec4 aPuff');
     expect(s.vertexShader).toContain('vPuffInto =');
     expect(s.vertexShader).not.toContain('#include <project_vertex>');
-    expect(s.fragmentShader.match(/texture2D\( uPuffNoise/g)).toHaveLength(1);
+    expect(s.fragmentShader.match(/texture2D\( uTile/g)).toHaveLength(1);
     expect(s.fragmentShader).toContain('diffuseColor = vec4( mix( puffC');
     expect(s.uniforms).toHaveProperty('uLampMap');
     expect(s.uniforms['uPuffSun']).toBe(PUFF_LIGHT.uPuffSun); // (by reference: one write a frame)
