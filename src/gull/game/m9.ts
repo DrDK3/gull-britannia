@@ -175,7 +175,7 @@ export class Mission9 extends Mission {
   stage: Stage9;
   readonly from: Stage9;
   readonly eyes: Eye[] = [];
-  readonly tally = { incidents: 0, saved: 0, stops: 0, shoals: 0, losses: 0, offLine: 0, calls: 0 };
+  readonly tally = { incidents: 0, saved: 0, stops: 0, passed: 0, shoals: 0, losses: 0, offLine: 0, calls: 0 };
   /** When things happened (s), or -1: heard, found, off the lighter, the dinghy away, fired, struck, gone up, clear. */
   readonly times = { heard: -1, found: -1, lying: -1, adrift: -1, fired: -1, struck: -1, burst: -1, out: -1, place: -1, bye: -1 };
   /** The light that is on her now, bare, and for how long (s). */
@@ -800,7 +800,10 @@ export class Mission9 extends Mission {
   /** Told to stop, and the light gone: after her pilot again, unasked. */
   private comeOn(): void {
     this.sub.held = false;
-    if (this.hold.passed) this.lightOver();
+    if (this.hold.passed) {
+      this.tally.passed++;
+      this.lightOver();
+    }
     this.toast(T('on'), 'info');
   }
 
@@ -1324,7 +1327,8 @@ export class Mission9 extends Mission {
       ['One submarine, returned to the bay', home ? 400 : 0],
       ['No light ever found her', home && this.tally.incidents === 0 ? 350 : 0],
       ['One watchman, ashore, with tea', this.times.adrift >= 0 || this.from === 'after' ? 100 : 0],
-      [`Lights over a gull on a post: ${this.tally.saved}`, home ? Math.min(150, this.tally.saved * 30) : 0],
+      // (firstweek) Sat on or stopped by a call, it is the same light and the same post.
+      [`Lights that found only a post: ${this.tally.saved + this.tally.passed}`, home ? Math.min(150, (this.tally.saved + this.tally.passed) * 30) : 0],
       ['All in one evening', home && this.from === 'bay' ? 200 : 0],
     ];
   }
@@ -1344,6 +1348,12 @@ export class Mission9 extends Mission {
     if (this.times.burst >= 0) r.push(remark('m9', 'The lighter went up.'));
     if (this.times.bye >= 0 && this.tally.incidents === 0) r.push(remark('m9', 'No light ever found her.'));
     if (this.tally.incidents > 0) r.push(remark('m9', 'She was found.'));
+    // (firstweek) And what this pilot did about the lights: three players who did it three ways once had one sheet.
+    if (this.times.bye >= 0) {
+      if (this.tally.saved >= 3 && this.tally.saved >= this.tally.stops) r.push(remark('m9', 'She was sat on past the lights.'));
+      else if (this.tally.stops >= 3) r.push(remark('m9', 'She was called to a stop for the lights.'));
+    }
+    if (this.tally.shoals > 0) r.push(remark('m9', 'She was taken to a beach.'));
     return r;
   }
 

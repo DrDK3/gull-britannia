@@ -266,6 +266,10 @@ export const M9_STORY: FileStory = {
     { when: 'The lighter went up.', text: 'It is noted that the operative’s own fine, for loitering on a flagpole, was in the lighter. It is noted that this did not influence anybody.' },
     { when: 'No light ever found her.', text: 'A submarine was taken in and out of a garrisoned harbour behind a gull. The late Committee would have asked who authorised the gull.' },
     { when: 'She was found.', text: 'A post was seen to move. In future posts are to be kept still, or sat on.' },
+    // (firstweek) How this pilot took her past the lights: one of the two, by which was done more; and the beach, if there was one.
+    { when: 'She was sat on past the lights.', text: 'The pilot was illuminated repeatedly and did not look round. It is the posture expected of furniture.' },
+    { when: 'She was called to a stop for the lights.', text: 'A gull was heard to call, and a post was seen to stop. The two entries are on different pages, and will stay there.' },
+    { when: 'She was taken to a beach.', text: 'She was shown a beach. She has been shown one before, and prefers the other.' },
   ],
 
   personnel: [

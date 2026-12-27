@@ -6,17 +6,22 @@
 import { describe, expect, it } from 'vitest';
 import { fresh9, farewell, findHer, lead, play9, shot, watchman } from './m9pilot';
 import { REVIEW_SEEDS } from './stranger';
+import { remark } from '../../src/gull/game/story';
 
 const SEEDS = process.env.SEEDS === 'all' ? REVIEW_SEEDS : [REVIEW_SEEDS[0]!, REVIEW_SEEDS[7]!];
 
 describe('File 9, flown', () => {
-  it.each(SEEDS)('seed %i: found, in, the lighter, and out, unseen, in nine to thirteen minutes', (seed) => {
+  it.each(SEEDS)('seed %i: found, in, the lighter, and out, unseen, in eight to twelve minutes', (seed) => {
     const r = play9(seed);
     expect(r.ok, `${r.why}\n${r.p.log.slice(-12).join('\n')}`).toBe(true);
     expect(r.m.tally.incidents).toBe(0);
-    expect(r.m.elapsed).toBeGreaterThan(540);
-    expect(r.m.elapsed).toBeLessThan(780);
+    expect(r.m.elapsed).toBeGreaterThan(480);
+    expect(r.m.elapsed).toBeLessThan(720);
     expect(r.p.results!.outcome).toBe('complete');
+    // (firstweek) The sheet says how this pilot took her past the lights, and pays for them.
+    const how = ['She was sat on past the lights.', 'She was called to a stop for the lights.'].map((w) => remark('m9', w));
+    expect(r.p.results!.remarks.filter((t) => how.includes(t)).length).toBe(1);
+    expect(r.m.tally.saved + r.m.tally.passed).toBeGreaterThan(3);
     // A line is read at about 15 characters a second in the air: none over 140.
     for (const s of r.p.said) expect(s.replace(/^\d+ [^:]*: /, '').length, s).toBeLessThanOrEqual(140);
   }, 400_000);
