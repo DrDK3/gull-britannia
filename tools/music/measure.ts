@@ -10,12 +10,13 @@
  *   MD=1 npx tsx tools/music/measure.ts            a Markdown table, for the paper
  */
 import { cueSeconds, type Cue } from '../../src/gull/app/sound/music/arrange';
-import { CUES, STING_NAMES, cadence, sting, tension } from '../../src/gull/app/sound/music/cues';
+import { CUES, STING_NAMES } from '../../src/gull/app/sound/music/cues';
 import { lufs, rmsDb, spectrum, truePeak } from '../../src/gull/app/sound/music/meter';
 import { NoteCache, renderCue } from '../../src/gull/app/sound/music/mix';
 import { nameOf } from '../../src/gull/app/sound/music/notation';
 import { inRoom } from '../../src/gull/app/sound/music/room';
-import { DEFAULT_GAIN_DB, SR, noteFacts } from './lib';
+import { cueByName as named } from '../../src/gull/app/sound/music/catalogue';
+import { DEFAULT_GAIN_DB, SR, noteFacts, takeNotes } from './lib';
 
 const args = process.argv.slice(2);
 const rungArg = args.indexOf('--rung');
@@ -23,12 +24,9 @@ const rung = rungArg >= 0 ? Number(args[rungArg + 1]) : 0;
 const names = args.filter((a, i) => !a.startsWith('--') && (rungArg < 0 || i !== rungArg + 1));
 
 export function cueByName(n: string): Cue {
-  if (CUES[n]) return CUES[n]!;
-  const [kind, a, b] = n.split(':');
-  if (kind === 'tension') return tension(a!);
-  if (kind === 'cadence') return cadence(a!);
-  if (kind === 'sting') return sting(a as never, b ?? 'title');
-  throw new Error(`no cue ${n}`);
+  const c = named(n);
+  if (!c) throw new Error(`no cue ${n}`);
+  return c;
 }
 
 export interface Row {
@@ -56,8 +54,8 @@ export function measure(name: string, r = 0): Row {
   const cue = cueByName(name);
   const cache = new NoteCache(SR, 64 * 1024 * 1024, () => performance.now());
   const t0 = performance.now();
-  // A looping figure is measured over two times round (a band, trouble); a cue once through.
-  const count = cue.loop ? cue.bars * (cue.name === 'folk' ? 1 : 2) : cue.bars;
+  // A looping figure is measured over all its times round (a band; trouble's twelve choruses); a cue once through.
+  const count = cue.loop ? cue.bars * (cue.again ? cue.again.length + 1 : 1) : cue.bars;
   const dry = renderCue(cue, cache, { count, rung: r });
   const ms = performance.now() - t0;
   const wet = inRoom(dry, SR);
@@ -88,10 +86,12 @@ export function measure(name: string, r = 0): Row {
 }
 
 export function allNames(): string[] {
-  return [...Object.keys(CUES), 'tension:m1', 'cadence:m1', ...STING_NAMES.map((s) => `sting:${s}:m1`)];
+  return [...Object.keys(CUES), 'tension:m1', 'cadence:m1', ...STING_NAMES.map((s) => `sting:${s}:m1`), 'grade:1:m1', 'grade:6:m1', 'grade:11:m1'];
 }
 
 function main(): void {
+  // (score67) On the recorded notes, unless MODELS=1.
+  if (!process.env.MODELS) takeNotes();
   const list = names.length ? names : allNames();
   const md = !!process.env.MD;
   const f1 = (x: number) => (Number.isFinite(x) ? x.toFixed(1) : '-inf');

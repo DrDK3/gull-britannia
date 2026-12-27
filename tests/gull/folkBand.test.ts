@@ -269,9 +269,11 @@ describe('the folk tune', () => {
     const jingles = (b: number) => bar(b).filter((n) => n.inst === 'tamb').length;
     expect(jingles(16)).toBeGreaterThan(jingles(8));
     expect(jingles(24)).toBeGreaterThan(jingles(16));
-    // The same every time it is asked, and the same notes every time round.
+    // The same every time it is asked; another tune the next time round and the next, and the first again after that.
     expect(bar(5)).toEqual(bar(5));
     const written = (b: number) => bar(b).map((n) => `${n.inst} ${n.midi}`);
-    expect(written(5)).toEqual(written(5 + t.bars));
+    expect(written(5)).not.toEqual(written(5 + t.bars));
+    expect(written(5)).not.toEqual(written(5 + 2 * t.bars));
+    expect(written(5)).toEqual(written(5 + 3 * t.bars));
   });
 });

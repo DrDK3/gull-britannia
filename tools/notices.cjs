@@ -22,6 +22,14 @@ const FONTS = [
   { name: 'Courier Prime (the typewriter)', file: 'src/gull/ui/fonts/OFL-Courier-Prime.txt' },
 ];
 
+/** The recorded notes of the band (src/gull/app/sound/ledger.ts), each set with its licence as published with it. */
+const RECORDINGS = [
+  { name: 'Virtuosity Drums, by Versilian Studios and Virtuosity Musical Instruments; played by Austin McMahon (CC0 1.0): music/kit.wav', file: 'public/music/licences/virtuosity-drums.txt' },
+  { name: 'Black And Green Guitars, by Karoryfer Lecolds; recorded by Brian Wood (CC0 1.0): music/guitar.wav', file: 'public/music/licences/black-and-green-guitars.txt' },
+  { name: 'Pastabass, by Karoryfer Lecolds (CC0 1.0): music/bass.wav', file: 'public/music/licences/pastabass.txt' },
+  { name: 'Versilian Studios Chamber Orchestra 2, Community Edition; recorded by Sam Gossner and Simon Dalzell (CC0 1.0): music/trumpet.wav, trombone.wav and piano.wav', file: 'public/music/licences/vsco-2-ce.txt' },
+];
+
 const text = (file) => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n').trim();
 
 function licenceOf(lib) {
@@ -54,6 +62,7 @@ function build() {
     parts.push(`${RULE}\n${l.title}\n${RULE}\n\n${l.body}`);
   }
   for (const f of FONTS) parts.push(`${RULE}\n${f.name}\n${RULE}\n\n${text(path.join(root, f.file))}`);
+  for (const f of RECORDINGS) parts.push(`${RULE}\n${f.name}\n${RULE}\n\n${text(path.join(root, f.file))}`);
   return parts.join('\n\n\n') + '\n';
 }
 

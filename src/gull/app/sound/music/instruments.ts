@@ -15,9 +15,12 @@
  * - drums (brushes, side drum, bass drum, tambourine): tuned noise with a body;
  * - the Radiophonic bleep: a sine that glides into its note.
  *
+ * The beat group, the organs and the brass of 1967, some of them recordings, are in band67.ts and join the table here.
+ *
  * Nothing here knows about Web Audio or the DOM: tests measure these in Node and tools/music/render.ts writes them out.
  * Every random thing comes from the note's own seed.
  */
+import { band67, type Band67 } from './band67';
 import { Biquad, edges, hz, readTable, rng, touch, wavetable } from './dsp';
 
 export interface NoteIn {
@@ -54,7 +57,8 @@ export type InstName =
   | 'snare'
   | 'bassdrum'
   | 'tamb'
-  | 'bleep';
+  | 'bleep'
+  | Band67;
 
 export interface Instrument {
   label: string;
@@ -62,6 +66,8 @@ export interface Instrument {
   sustained: boolean;
   /** Unpitched (drums): the note's pitch is ignored. */
   unpitched?: boolean;
+  /** Struck once, and how long the note is written makes no difference to it. */
+  struck?: boolean;
   /** The compass it is written for (MIDI), for the checks. */
   range: [number, number];
   render(n: NoteIn, sr: number): Float32Array;
@@ -495,6 +501,8 @@ export const INSTRUMENTS: Record<InstName, Instrument> = {
   tamb: C((n, sr) => noiseHit(n, sr, { len: 0.22, bands: [['bandpass', 6800, 2, 0.05, 0.05], ['bandpass', 9200, 3, 0.035, 0.04], ['highpass', 5000, 0.7, 0.02, 0.06]], level: 1 }), 'Tambourine', false, [0, 127], true),
   // The Radiophonic Workshop next door: a sine gliding into its note.
   bleep: C(bleep, 'Radiophonic bleep', false, [72, 96]),
+  // The band of 1967 (band67.ts).
+  ...band67({ hit: noiseHit, cornet: (n, sr) => INSTRUMENTS.cornet.render(n, sr), euph: (n, sr) => INSTRUMENTS.euph.render(n, sr) }),
 };
 
 export const INST_NAMES = Object.keys(INSTRUMENTS) as InstName[];
