@@ -229,6 +229,7 @@ export const MOMENT_PRINTS: Record<string, { caption: string; kept: string; lost
     caption: 'Off Warfleet, 21.36. One lighter. Pte Kulik clear, with tea.',
     kept: 'Off Warfleet, 21.36. One lighter. Pte Kulik clear, with tea.',
     lost: 'Off Warfleet, 21.36. One lighter. The rest was entered as weather.',
+    line: ['merriman', 'The pilot was looking the other way. One has enclosed a photograph.'],
   },
 };
 

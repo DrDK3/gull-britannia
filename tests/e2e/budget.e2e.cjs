@@ -31,6 +31,9 @@ const { check, finish } = tally();
  * this view to 3.54 M (s08 4.07 to 3.98 M, m1 4.02 to 3.96 M, m6 3.88 to 3.86 M) with the pictures the same. The
  * view has still crept from 3.37 M since the caps were set (docs/perf/budget-after.md): what reaches a cap wins
  * triangles back, and reports/backlog.md (P-5) says where they are.
+ *
+ * 27 December 2026 (agent encore): File 9's lighter off Warfleet, the frame its shot is watched in, is capped too, 10% over
+ * what it was measured at: 513 calls and 3.24 M on Performance, 1,844 and 13.32 M on Balanced.
  */
 const CAPS = {
   performance: {
@@ -38,12 +41,14 @@ const CAPS = {
     s08_lower_ferry: { calls: 730, tris: 4.15e6 },
     m1_opening: { calls: 595, tris: 4.2e6 },
     m6_opening: { calls: 520, tris: 4.05e6 },
+    m9_lighter: { calls: 565, tris: 3.55e6 },
   },
   balanced: {
     s05_town_roofs_oblique: { calls: 1000, tris: 8.8e6 },
     s08_lower_ferry: { calls: 1370, tris: 8.75e6 },
     m1_opening: { calls: 1750, tris: 11.65e6 },
     m6_opening: { calls: 1990, tris: 13.9e6 },
+    m9_lighter: { calls: 2030, tris: 14.65e6 },
   },
 };
 /** The view itself draws at least this much (a town with no houses is cheap and wrong). */
