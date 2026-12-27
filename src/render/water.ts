@@ -764,6 +764,11 @@ void main() {
   // They come in drifts, where the gusts are, not evenly over the water.
   float drift = smoothstep(0.62, 0.95, tile(vPlanar - along * uTime * 1.1 * uDrift, 150.0).r * 0.75 + 0.25 * gust + 0.3 * cover);
   float foam = crest * drift * min(cover * 2.5, mix(0.5, 1.0, longWaves)) * smoothstep(mix(0.55, 0.3, gale), 0.9, breakup);
+  // Close to, a small wave's crest does not turn white whole: it breaks into flecks and threads.
+  if (foam > 0.0) {
+    float torn = tile(vPlanar - along * uTime * 0.6, 3.1).g * 0.55 + tile(turn(0.8) * vPlanar - along * uTime * 0.6, 0.9).g * 0.45;
+    foam *= smoothstep(0.42, 0.92, torn) * mix(0.55, 1.0, max(longWaves, gale));
+  }
   if (cover > 0.01) {
     // The wind's streaks: long, thin and wandering, in drifts with clear water between.
     vec2 stq = vec2(dot(vPlanar, along) * 0.16, dot(vPlanar, acrossW) + 9.0 * gm.r + 3.0 * bk1.r);
