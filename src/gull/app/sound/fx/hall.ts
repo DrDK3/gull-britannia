@@ -43,7 +43,7 @@ export const ROOMS: Record<Room, RoomSpec> = {
 /** Make a room's impulse response at `sr`. */
 export function impulse(room: Room, sr: number): Baked {
   const s = ROOMS[room];
-  const r = rng(seedOf(`hall:${room}`, 0));
+  const r = rng(seedOf(`hall:${room}`, 1));
   const len = Math.max(...s.rt) * 1.1;
   const n = Math.ceil(len * sr);
   const chans: Buf[] = [];
