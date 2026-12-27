@@ -22,7 +22,7 @@ import { PLACES, SHORE_NAME } from '../../src/gull/game/places';
 import { OPERATION_IDS } from '../../src/gull/game/operations';
 
 const SR = 48000;
-const FILES = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'free'];
+const FILES = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'm9out', 'free'];
 
 /** A bar as it is heard: who plays what, at which eighth of which beat. */
 const heardAs = (c: Cue, bar: number, rung = 0): string => {

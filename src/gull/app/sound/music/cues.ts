@@ -423,7 +423,7 @@ export const END_CUES = ['results', 'results_lost', 'results_m9', 'results_carri
 // ------------------------------------------------------------------ trouble: the tension figure and its cadence
 
 /** Which instrument worries in each file's tension figure (its own lead's). */
-const WORRIER: Record<string, InstName> = { m1: 'clarinet', m2: 'clarinet', m3: 'flute', m4: 'clarinet', m5: 'flugel', m6: 'flugel', m7: 'clarinet', m8: 'clarinet', m9: 'flugel', free: 'vibes', title: 'clarinet' };
+const WORRIER: Record<string, InstName> = { m1: 'clarinet', m2: 'clarinet', m3: 'flute', m4: 'clarinet', m5: 'flugel', m6: 'flugel', m7: 'clarinet', m8: 'clarinet', m9: 'flugel', m9out: 'flugel', free: 'vibes', title: 'clarinet' };
 
 /** Semitones from D to a tonic, kept within −5 to +6 so that the figure's bass stays between E1 and G3. */
 const fromD = (tonic: number) => {

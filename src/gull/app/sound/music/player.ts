@@ -246,7 +246,8 @@ export class MusicPlayer {
     this.renderer = makeRenderer(host.ctx.sampleRate);
     const t = this.track;
     this.track = '';
-    if (t) this.music(t);
+    // The worker has to be raised first: a little longer than a change of tune takes, so the first notes are not lost.
+    if (t) this.music(t, 0.4);
     if (host.packs && !savesData()) {
       const r = this.renderer;
       this.packsTimer = setTimeout(() => {
@@ -433,8 +434,8 @@ export class MusicPlayer {
       this.prepareSting(plain);
       return true;
     }
-    // Not ready: ask for it now (a fraction of a second late, but in key).
-    const s: Stream = { key: cueName, cue, out, bar: 0, at: Math.max(at, this.now + 0.25), ahead: 10, inFlight: 0, sources: new Set() };
+    // Not ready: ask for it now (a fraction of a second late, but in key; a grade given may have the whole band in it).
+    const s: Stream = { key: cueName, cue, out, bar: 0, at: Math.max(at, this.now + (name.startsWith('grade:') ? 0.6 : 0.25)), ahead: 10, inFlight: 0, sources: new Set() };
     this.feed(s);
     this.releaseLater(out, s.at + cueSeconds(cue) + 6);
     return true;

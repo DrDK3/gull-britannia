@@ -13,7 +13,7 @@ import { chordAt, inChord, nameOf } from '../../src/gull/app/sound/music/notatio
 import { MUSIC_BUS_SHARE, SCORE_TRIM_DB } from '../../src/gull/app/sound/music/player';
 
 const SR = 48000;
-const FILES = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'free'];
+const FILES = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'm9out', 'free'];
 /** Every cue the game can play: the written ones, each file's trouble and cadence, and every sting in every key. */
 /** (score67) A cue that comes round changed, as the cue it then is. */
 const rounds = (c: Cue): Cue[] => (c.again ?? []).map((parts, k) => ({ ...c, name: `${c.name} round ${k + 2}`, parts }));
