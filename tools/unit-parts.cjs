@@ -10,7 +10,8 @@
 // The heaviest file bounds its part, so a file over ten minutes wants splitting, not a new part (wayhome3 is at twelve).
 // On 26 December 2026 five parts took 11 to 19 minutes, two of them within ten seconds of the job's 20-minute limit
 // (one was cancelled by it): the table was a mix of figures of 16 to 25 December and guesses, and the tests had grown
-// to 12,000 s of work. It is now that day's measured figures, and there are six parts. To measure again: fetch each
+// to 12,000 s of work. It is now that day's measured figures, and there were six parts; eight since 27 December,
+// when a day's new tests (dealt at LIGHT until they are measured) had two parts at 22 minutes. To measure again: fetch each
 // unit job's log (`gh api repos/<owner>/<repo>/actions/jobs/<id>/logs`) and read the reporter's line for each file.
 const fs = require('fs');
 const path = require('path');
