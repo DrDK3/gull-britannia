@@ -17,6 +17,8 @@ import { DT, Pilot } from './pilot';
 import { layFile } from './stranger';
 
 export interface Flown {
+  /** (firstweek) The prompt on the screen aboard the boat an order is for. */
+  said?: string;
   m: FreeFlight;
   w: OrdersWatch;
   p: Pilot;
@@ -144,6 +146,7 @@ function board(f: Flown, o: Order): void {
   const { p, m } = f;
   for (const end = p.t + 600; p.t < end && !stamped(f, o); ) {
     const at = m.currentTarget()!;
+    if (p.g.riding && p.g.mode === Mode.Ground) f.said = m.prompt();
     const g = p.g;
     const flat = Math.hypot(at.e - g.pos.e, at.n - g.pos.n);
     if (g.mode === Mode.Ground && g.riding?.mover) p.step({});

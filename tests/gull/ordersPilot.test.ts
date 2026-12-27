@@ -4,6 +4,7 @@
  * that is not to be set down.
  */
 import { describe, expect, it } from 'vitest';
+import { FARE_PROMPT } from '../../src/gull/game/free';
 import { flyOrder } from './ordersPilot';
 
 const KEYS = {
@@ -18,5 +19,6 @@ describe('an order of every kind, flown', () => {
       const f = flyOrder(key, { style });
       console.log(`${key} ${style}: ${f.done ? 'done' : 'NOT DONE'} at ${f.t.toFixed(0)} s; tumbles ${f.m.stats.tumbles}`, JSON.stringify(f.w.tally));
       expect(f.done).toBe(true);
+      if (key.startsWith('ride:')) expect(f.said).toBe(FARE_PROMPT);
     });
 });

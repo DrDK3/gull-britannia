@@ -106,7 +106,8 @@ What it is like: the paper on the title is understood at once, the stamp is good
 | W-5 | Three short orders only, so the first of the three repeats every third day | yes: a fourth, travel |
 | W-6 | "Wind enough to kite" and "Into the wind" changing places five times a second for ten seconds, over the order's own prompt | yes (60 changes in the test's twelve seconds before; one or two now) |
 | W-7 | A keepsake is put by the nest and nobody is told, nor is it there until the next flight | yes |
-| W-8 | A round cannot be flown in a gale | no: "Fly them now" already goes to the breeze |
+| W-8 | Aboard the boat an order is for, nothing says to stay, and she may lie a minute at her slip | yes: a prompt |
+| W-9 | A round cannot be flown in a gale | no: "Fly them now" already goes to the breeze |
 
 By the pilot, in a breeze: helicopter 310 → 107 s, jets 80 → 64, travel by the Higher Ferry 89 to 99, by the Duke 141 to 153; as before, tank 32 to 117, practice round 36 to 89, under the radar 225 to 267, towers 173 to 276, round 37 to 46, paper 63 to 72. Flown in the browser by a hand that only goes to the marker and does what the prompt says: a paper 171 s, the Higher Ferry 107 s, two creatures 37 s.
 
@@ -155,6 +156,7 @@ Each kind's list is dealt in two halves, so nothing repeats before more than hal
 - Confirm one X and one Y. / Have a proper look at a X and a Y in one flight. If they are in the field book already, enter them again. The Committee doubts the first ones.
 - Travel by the Higher Ferry, unpaid. / Stand on her for 30 seconds while she is under way. The fare for a gull has been under review since 1963.
 - Travel by the Duke of Devonshire, unpaid. / Stand on her for 30 seconds while she is under way. She goes round the river and comes back to where she was, as policy does.
+- Wait aboard. The fare is thirty seconds, with her under way.
 - Left at the nest: (the keepsake's name)
 
 ## 8. What is left, ranked
@@ -183,6 +185,7 @@ Each kind's list is dealt in two halves, so nothing repeats before more than hal
 - `src/gull/app/game.ts`: the cue's type, the drop's ring, the marker's nearest distance, `OrderStamp.nest` and the lid.
 - `src/gull/ui/Hud.tsx`: the plate's class and sign by tone. `src/gull/ui/OrdersPaper.tsx`: what was left at the nest.
 - `src/gull/view/missionView.ts`: `redraw(prop)`.
+- `tests/e2e/touch.e2e.cjs`: free flight's part puts the marker on the survey. It fixed a station only on days whose first order ends at one, and failed on CI on 27 December, whose first order is now a ferry. The dates of the old deal that began with a sighting would very likely have failed it too.
 - `src/gull/game/coach.ts`: the kiting lesson's two angles.
 
 Nothing under `src/render/` or `public/geo/` was touched, nothing baked, downloaded or installed. No command was refused.

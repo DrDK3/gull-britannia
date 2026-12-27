@@ -93,6 +93,9 @@ export const GUNPORT_WAY = { i: -14, up: 2, cone: { i: -6, u: 5, up: 8 } } as co
 /** (firstweek) How soon a pass or a visit that is ordered is due (s): time to find a roof first. */
 export const SOON_S = 35;
 
+/** (firstweek) On the ferry or the steamer that an order is for: nothing said to stay, and she may lie a minute at her slip. */
+export const FARE_PROMPT = 'Wait aboard. The fare is thirty seconds, with her under way.';
+
 export class FreeFlight extends Mission {
   /** The weather chosen (undefined: File 1's day, as the older tests fly it). */
   readonly weather?: WeatherId;
@@ -477,6 +480,7 @@ export class FreeFlight extends Mission {
     // (review 9, Z-3) In the Old Battery with nothing left to do there (its station surveyed, the file's offer left to
     // lapse): the way out. Before, the next pin was behind the brick and nothing was said: a stranger stood 275 s.
     if (g.mode !== Mode.Tumble && (ordered || !this.nextStation()?.indoor) && inPassages(g.pos.e, g.pos.n, g.pos.h, 0.3)) return WAY_OUT_PROMPT;
+    if (g.mode !== Mode.Tumble && this.ordersPin && this.orders?.aboard()) return FARE_PROMPT;
     if (!t || g.mode === Mode.Tumble) return '';
     // (finder, D142) The station inside the Old Battery: off the gunport first, then in at it.
     if (!ordered && this.nextStation()?.indoor) {

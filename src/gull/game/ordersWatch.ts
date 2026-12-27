@@ -77,6 +77,13 @@ export class OrdersWatch {
     return this.orders.filter((o) => !this.closed.has(o.key));
   }
 
+  /** (firstweek) On her feet on the boat that an open order is to travel by. */
+  aboard(): boolean {
+    const g = this.m.gull;
+    const on = g.mode === Mode.Ground ? g.riding?.mover?.group : undefined;
+    return !!on && this.open.some((o) => o.kind.id === 'ride' && RIDES.find((r) => r.id === o.param)?.group === on);
+  }
+
   take(): { done: string[]; credits: Credit[] } {
     const out = { done: this.fresh, credits: this.credits };
     this.fresh = [];
