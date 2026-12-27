@@ -570,10 +570,10 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             // and nearer to, where it has lifted, a flake with an edge.
             float gone = 0.5 * ptA.r + 0.5 * ptC.g + 0.16 * (age - 0.8);
             diffuseColor.rgb = mix(diffuseColor.rgb, base * vec3(0.76, 0.735, 0.69), 0.55 * smoothstep(0.6, 0.98, gone));
-            float flake = 0.62 * ptA.g + 0.38 * ptC.r + 0.13 * (age - 1.15) + 0.03 * riverside - 0.05 * step(4.5, fin); // (few houses, and most of them a little)
+            float flake = 0.62 * ptA.g + 0.38 * ptC.r + 0.13 * (age - 1.15) + 0.03 * riverside - 0.05 * step(4.5, fin) + 0.1 * (ptB.a - 0.5) + 0.05 * (ptA.b - 0.5); // (few houses, and most of them a little; its edge crumbled)
             float fw1 = 0.25 * wx + 0.012;
             float lifted = smoothstep(0.8 - fw1, 0.8 + fw1, flake);
-            diffuseColor.rgb = mix(diffuseColor.rgb, base * vec3(0.6, 0.565, 0.51), 0.46 * lifted);
+            diffuseColor.rgb = mix(diffuseColor.rgb, base * vec3(0.6, 0.565, 0.51), 0.36 * lifted);
             diffuseColor.rgb *= 1.0 - 0.18 * (smoothstep(0.765, 0.8, flake) - lifted) * (1.0 - farY);
             // The front done again to a man's reach off a chair, and never above it.
             if (fract(seed * 0.437) < 0.17 && fin < 1.5 && !gableWall) {
