@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CRICKET } from './grounds';
 import { HILL_LINES } from '../layout67/plan';
+import { DETAIL } from '../ground67/detail';
 
 /**
  * What grows on the ground, painted into the terrain's shader after the satellite colours and the vendored
@@ -355,6 +356,25 @@ ${HILL_LINES_GLSL}
         float worn = smoothstep(-0.9, -0.4, footD) * smoothstep(0.75, 0.3, footD + 0.5 * (tNoise(gp * 1.9 + 5.0) - 0.5)) * smoothstep(90.0, 60.0, length(vViewPosition));
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(0.13, 0.112, 0.083) * (0.8 + 0.4 * tNoise(gp * 7.0)), worn * 0.75 * (1.0 - gPaved));
       }
+    }
+    // Gull Britannia: (paving) what is not paved, from a gull's eye (../ground67/detail.ts): turf in blades, shingle and mud on the
+    // foreshore, bare earth between. One ground is read, whichever this is most, and it goes flat where two meet.
+    if (gNear > 0.0 && gPaved < 0.99) {
+      float shoreK = max(mud, wetBand);
+      float grassy = smoothstep(0.02, 0.2, diffuseColor.g / max(max(diffuseColor.r, diffuseColor.b), 1e-4) - 1.0);
+      float isShore = step(0.5, shoreK);
+      float isTurf = (1.0 - isShore) * step(0.5, grassy);
+      float stony = step(0.75, vGround.y + 0.9 * (tNoise(gp * 0.35 + 15.0) - 0.5));
+      float layer = isTurf > 0.5 ? ${DETAIL.turf.layer}.0 : isShore * stony > 0.5 ? ${DETAIL.shingle.layer}.0 : ${DETAIL.earth.layer}.0;
+      float tile = isTurf > 0.5 ? ${DETAIL.turf.tile.toFixed(2)} : isShore * stony > 0.5 ? ${DETAIL.shingle.tile.toFixed(2)} : ${DETAIL.earth.tile.toFixed(2)};
+      vec4 dn = gDetail(layer, tile, gp, gDx, gDy);
+      float sure = smoothstep(0.0, 0.3, abs(shoreK - 0.5)) * mix(smoothstep(0.0, 0.3, abs(grassy - 0.5)), 1.0, isShore);
+      float bareK = (1.0 - gPaved) * (1.0 - rock) * gNear * sure;
+      // A mown lawn's blades are short, and lie the way the mower went.
+      float shortK = mix(1.0, 0.55, lawn);
+      diffuseColor.rgb *= 1.0 + bareK * dn.w * mix(1.1, 1.7 * shortK, isTurf);
+      gSlope += bareK * dn.xy * mix(1.0, 0.9 * shortK, isTurf);
+      gHigh = mix(gHigh, dn.z, bareK);
     }
     litOn = (1.0 - turfed) * (1.0 - lawn) * (1.0 - gPaved) * (1.0 - max(mud, fsWet)) * smoothstep(2.6, 3.6, vGround.y);
   }

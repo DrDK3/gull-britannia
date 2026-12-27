@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ROAD_WIDTH, TOWNS, type RoadsData } from './population';
 import { inBayardsFort } from './bayards'; // Gull Britannia: (the lead) the footpath through the fort's yard
 import { openGroundGlsl, stonesGlsl } from './ground67/grain'; // Gull Britannia: (groundeye)
+import { CONTACT_AO, CONTACT_GLSL, DETAIL_GLSL, detailNear, readDetail, TILT_BY_GLSL, WET_GROUND } from './ground67/detail'; // Gull Britannia: (paving)
 import { rubbleGlsl } from './ground67/grain'; // Gull Britannia: (ground11)
 import { GROUND_UNIFORMS } from './ground67/uniforms';
 import { inKingswear } from './layout67/plan'; // Gull Britannia: (roads) Kingswear's steps are agent contour's
@@ -3050,6 +3051,8 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
       // Gull Britannia: (groundeye) the courses' field holds how far a house wall is (ground67/mask.ts).
       shader.uniforms.uCourse = GROUND_UNIFORMS.uCourse;
       shader.uniforms.uGroundBox = GROUND_UNIFORMS.uGroundBox;
+      shader.uniforms.uDetail = GROUND_UNIFORMS.uDetail; // Gull Britannia (paving): the grounds' detail (ground67/detail.ts)
+      shader.uniforms.uWet = GROUND_UNIFORMS.uWet;
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nattribute vec3 aRoad;\nattribute vec3 aKind;\nvarying vec3 vRoad;\nvarying vec3 vKind;\nvarying vec3 vRoadWorld;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoad = aRoad;\nvKind = aKind;\nvRoadWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -3070,6 +3073,9 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
           ${stonesGlsl('rHash')}
           ${rubbleGlsl('rHash', 'rNoise')}
           ${openGroundGlsl('rNoise')}
+          ${DETAIL_GLSL}
+          ${CONTACT_GLSL}
+          ${TILT_BY_GLSL}
           uniform sampler2D uCourse;
           uniform vec4 uGroundBox;
           bool hasFlag(float flags, float bit) { return mod(floor(flags / bit), 2.0) > 0.5; }
@@ -3089,6 +3095,25 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
           '#include <color_fragment>',
           `#include <color_fragment>
           float rPolish = 0.0;
+          // Gull Britannia: (paving; O-118) the lie of the road under the eye, as the terrain's shader has it: a slope east and north (the
+          // detail's), one along and across the street (rSV: setts, flags, the kerb), how high in its pattern this place stands,
+          // standing water, and how much of the sky it sees.
+          vec2 gSlope = vec2(0.0);
+          vec2 rSV = vec2(0.0);
+          float gHigh = 0.5;
+          float gPool = 0.0;
+          float gContact = 1.0;
+          float gPaved = 1.0;
+          float gWallD = 4.0;
+          vec2 gAt = vec2(vRoadWorld.x, -vRoadWorld.z);
+          vec2 gDx = dFdx(gAt);
+          vec2 gDy = dFdy(gAt);
+          float gNear = ${detailNear('length(vViewPosition)')};
+          {
+            vec2 cuv = (gAt - uGroundBox.xy) / max(uGroundBox.zw, vec2(1.0));
+            if (uGroundBox.z > 0.0 && cuv.x > 0.0 && cuv.y > 0.0 && cuv.x < 1.0 && cuv.y < 1.0) gWallD = texture2D(uCourse, cuv).b * (255.0 / 32.0) - 4.0;
+            gContact = gSkySeen(gWallD);
+          }
           {
             float kind = floor(vKind.x + 0.5);
             float s = vRoad.x;
@@ -3101,6 +3126,12 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
               float openH;
               float openD = length(vViewPosition);
               diffuseColor.rgb = openGround(vec2(xz.x, -xz.y), 1.0 - smoothstep(16.0, 26.0, openD), length(fwidth(xz)), vKind.y, openH);
+              if (gNear > 0.0) {
+                vec4 dl = ${readDetail('loose', 'gAt', 'gDx', 'gDy')};
+                diffuseColor.rgb *= 1.0 + 0.7 * dl.w * gNear;
+                gSlope = 0.7 * dl.xy;
+                gHigh = dl.z;
+              }
             } else if (kind < 0.5 || kind > 5.5) {
               // Rounded: interpolated, a constant 13 can arrive as 12.99999 and flip the bits pixel by pixel.
               float flags = floor(vKind.z + 0.5);
@@ -3122,6 +3153,16 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
                 vec3 granite = SETT_C * mix(vec3(1.0), vec3(1.07, 1.0, 0.92), step(0.72, rHash(vec2(row, floor(gx)))));
                 granite *= 0.9 + 0.2 * rNoise(xz * 0.6);
                 diffuseColor.rgb = mix(granite, granite * tone * (1.0 - 0.55 * joint), fineS);
+                if (gNear > 0.0) {
+                  // Gull Britannia: (paving) each sett's face, falling away at its edges, a little out of true with the next.
+                  vec4 dg = ${readDetail('stone', 'gAt', 'gDx', 'gDy')};
+                  vec2 se = 2.0 * clamp(f / vec2(0.92, 0.88), 0.0, 1.0) - 1.0;
+                  vec2 sl = -0.058 * se * se * se / vec2(0.22, 0.13) + 0.075 * (vec2(rHash(vec2(floor(gx), row) + 5.0), rHash(vec2(floor(gx), row) + 6.0)) - 0.5);
+                  rSV += sl.yx * fineS;
+                  gSlope += 0.9 * dg.xy;
+                  gHigh = dg.z * (1.0 - joint);
+                  diffuseColor.rgb *= 1.0 + 1.5 * dg.w * gNear;
+                }
               } else {
                 // Gull Britannia (roads): tar and chippings of the 1960s, weathered grey (docs/1967/fabric.md: "older and
                 // more patched than today, with exposed chippings"). Fine aggregate with a pale chip here and there
@@ -3146,14 +3187,12 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
                 if (rNear > 0.0) {
                   // Gull Britannia: (groundeye) a bed of chippings, each its own grey, one in some rust-brown (ground67/grain.ts),
                   // where a noise cut at its peaks left a few pale dashes on a smear.
-                  float stoneT;
-                  float stoneK = rNear * (1.0 - smoothstep(0.35, 0.9, mppR * 60.0));
-                  if (stoneK > 0.0) {
-                    float stoneD = gStones(xz * 60.0, stoneT);
-                    chip = stoneK * stoneD * step(0.86, stoneT);
-                    grain = stoneK * 1.35 * (0.55 * (stoneD - 0.62) + (stoneT - 0.5) * stoneD);
-                  }
-                  grain += ((rNoise(xz * 13.0 + 3.1) - 0.5) * (1.0 - smoothstep(0.03, 0.08, mppR)) + 0.7 * (rNoise(xz * 4.7 + 1.3) - 0.5) * (1.0 - smoothstep(0.08, 0.22, mppR))) * rNear;
+                  // Gull Britannia: (paving) and now they stand: the detail's chippings, two readings for four hashes and a noise.
+                  vec4 dt = ${readDetail('tar', 'gAt', 'gDx', 'gDy')};
+                  chip = rNear * smoothstep(0.1, 0.2, dt.w);
+                  grain = rNear * (3.4 * dt.w + 0.7 * (rNoise(xz * 4.7 + 1.3) - 0.5) * (1.0 - smoothstep(0.08, 0.22, mppR)));
+                  gSlope += dt.xy;
+                  gHigh = dt.z;
                   chipC = vec3(1.22, 1.0, 0.82);
                 }
                 if (rMid > 0.0) {
@@ -3207,6 +3246,16 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
                   diffuseColor.rgb *= 1.0 - 0.3 * aaLine(v, 0.32 + 0.04 * (rNoise(vec2(s * 0.3, 2.0)) - 0.5), 0.035) * (0.6 + 0.4 * rNoise(vec2(s * 0.8, 5.0)));
                 }
                 rPolish = (0.15 * track + 0.3 * pool) * rMid;
+                // Gull Britannia: (paving) the tracks are worn smooth and the chippings pressed in, and a pool is level.
+                gSlope *= 1.0 - 0.45 * track;
+                if (uWet > 0.0) {
+                  // After rain: the terrain's own hollows, the channel, and a lane's two tracks hold water.
+                  float brim = 0.8 - 0.2 * uWet;
+                  float dip = rNoise(gAt * 0.23 + 31.0) * 0.7 + rNoise(gAt * 0.9 + 7.0) * 0.3;
+                  float runs = smoothstep(w - 0.7, w - 0.05, abs(v)) * smoothstep(0.42, 0.6, rNoise(vec2(s * 0.35, 3.0 + step(0.0, v))));
+                  gPool = uWet * rMid * max(max(pool, smoothstep(brim, brim + 0.06, dip + 0.07 * track)), 0.9 * runs);
+                  gSlope *= 1.0 - gPool;
+                }
                 diffuseColor.rgb = mix(tar0, diffuseColor.rgb, rMid);
                 pin *= step(0.5, rMid);
                 }
@@ -3284,6 +3333,8 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
               float kfw = fwidth(ks);
               diffuseColor.rgb *= (0.9 + 0.14 * rHash(vec2(floor(ks), 3.0))) * (0.92 + 0.16 * rNoise(xz * 23.0) * (1.0 - smoothstep(0.02, 0.05, kfw)));
               diffuseColor.rgb *= 1.0 - 0.5 * aaLine(abs(fract(ks + 0.5) - 0.5), 0.0, 0.008);
+              // Gull Britannia: (paving) the channel's dirt splashed up its foot is left to the contact's dark.
+              gContact *= 0.8;
             } else if (kind < 2.5) {
               // Concrete paving flags in staggered courses, thin joints; here and there a flag replaced by a patch of
               // tarmac. Gull Britannia (roads): 2 by 3 ft (0.6 by 0.9 m; docs/1967/fabric.md), the long side along the
@@ -3320,15 +3371,22 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
               if (rNearP > 0.0) {
                 float pm = length(fwidth(xz));
                 float pf1 = rNearP * (1.0 - smoothstep(0.05, 0.2, pm));
-                diffuseColor.rgb *= gGrain(xz * 90.0, 0.12, rNearP * (1.0 - smoothstep(0.35, 0.9, pm * 90.0)));
-                diffuseColor.rgb *= 1.0 + (0.2 * (rNoise(xz * 5.1 + floor(g) * 0.7) - 0.5) + 0.12 * (rNoise(xz * 17.0) - 0.5)) * pf1;
+                // Gull Britannia: (paving) its grain stands, its arrises are worn round, and no two flags lie quite in one plane.
+                vec4 df = ${readDetail('stone', 'gAt', 'gDx', 'gDy')};
+                diffuseColor.rgb *= 1.0 + (0.9 * df.w + 0.2 * (rNoise(xz * 5.1 + floor(g) * 0.7) - 0.5)) * pf1;
+                vec2 fe = vec2(fract(g.x + 0.5) - 0.5, fract(g.y + 0.5) - 0.5);
+                vec2 fs = 0.3 * sign(fe) * (1.0 - smoothstep(vec2(0.01, 0.015), vec2(0.03, 0.045), abs(fe))) * (1.0 - smoothstep(vec2(0.03), vec2(0.09), gfw));
+                fs += 0.028 * (vec2(h, rHash(floor(g) + 8.0)) - 0.5) * fineP;
+                float onFlag = step(KERB_TOP, off);
+                rSV += vec2(fs.x * onFlag, (fs.y * onFlag + 0.55 * smoothstep(0.045, 0.0, off)) * sign(v));
+                gSlope += 0.7 * df.xy;
+                gHigh = df.z * (1.0 - joint);
                 diffuseColor.rgb *= 1.0 - 0.14 * max(aaLine(abs(fract(g.x + 0.5) - 0.5), 0.0, 0.035), aaLine(abs(fract(g.y + 0.5) - 0.5), 0.0, 0.05)) * pf1;
               }
               float walked = off / pw;
               diffuseColor.rgb *= 1.0 + 0.07 * smoothstep(0.3, 0.5, walked) * smoothstep(0.85, 0.65, walked);
-              vec2 cuv = (vec2(xz.x, -xz.y) - uGroundBox.xy) / max(uGroundBox.zw, vec2(1.0));
-              if (uGroundBox.z > 0.0 && cuv.x > 0.0 && cuv.y > 0.0 && cuv.x < 1.0 && cuv.y < 1.0) {
-                float wallD = texture2D(uCourse, cuv).b * (255.0 / 32.0) - 4.0;
+              if (gWallD < 3.9) {
+                float wallD = gWallD;
                 diffuseColor.rgb *= 1.0 - 0.16 * smoothstep(0.7, 0.1, wallD);
                 float footW = smoothstep(0.34, 0.02, wallD + 0.16 * (rNoise(xz * 4.3 + 2.0) - 0.5)) * smoothstep(0.42, 0.6, rNoise(xz * 0.7 + 23.0)) * rNearP;
                 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.043, 0.057, 0.022) * (0.7 + 0.6 * rNoise(xz * 9.0)), footW * 0.75);
@@ -3357,10 +3415,24 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
             } else if (kind < 3.5) {
               // An earth and grass bank.
               diffuseColor.rgb *= 0.85 + 0.3 * rNoise(xz * 1.3);
+              gPaved = 0.0;
+              if (gNear > 0.0) {
+                vec4 db = ${readDetail('turf', 'gAt', 'gDx', 'gDy')};
+                diffuseColor.rgb *= 1.0 + 1.7 * db.w * gNear;
+                gSlope = 0.9 * db.xy;
+              }
             } else if (kind < 4.5) {
               // A path: gravel or paving, worn lighter down the middle.
               // Gull Britannia: grit as smooth noise, not 7 cm squares that show as blocks near to (agent ground).
               diffuseColor.rgb *= (0.9 + 0.2 * (rNoise(xz * 17.0) * 0.6 + rNoise(xz * 5.0) * 0.4 - 0.5)) * (1.0 + 0.1 * smoothstep(w, 0.0, abs(v)));
+              if (gNear > 0.0) {
+                // Gull Britannia: (paving) its gravel, trodden flat down the middle and loose at its sides.
+                vec4 dp = ${readDetail('loose', 'gAt', 'gDx', 'gDy')};
+                float trod = smoothstep(w, 0.25 * w, abs(v));
+                diffuseColor.rgb *= 1.0 + (1.3 - 0.7 * trod) * dp.w * gNear;
+                gSlope = (0.75 - 0.4 * trod) * dp.xy;
+                gHigh = dp.z;
+              }
             } else {
               // A stone retaining wall. Gull Britannia: (ground11, C-17) the squared rubble of the wall under Fore Street
               // (KIT_FACE.block, ./landmarks.ts) in place of one grey block 0.7 by 0.28 m over and over. The courses run
@@ -3380,15 +3452,31 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
               vec3 copC = wbase * vec3(1.45, 1.43, 1.38) * (0.9 + 0.2 * rHash(vec2(floor(wp.x / 0.9 + 0.5), 4.0))) * (1.0 - 0.35 * cj);
               copC *= 1.0 - 0.45 * smoothstep(0.15, 0.2, vKind.y);
               diffuseColor.rgb = mix(diffuseColor.rgb, copC, cop);
+              gContact = 1.0;
+              gPaved = 0.0;
             }
+            // Gull Britannia: (paving) under the kerb's face the channel sees less of the sky; wet, all of it is darker.
+            if (kind < 0.5 && hasFlag(floor(vKind.z + 0.5), 8.0)) gContact *= 1.0 - 0.4 * exp((abs(v) - w) * 8.0);
+            diffuseColor.rgb *= 1.0 - uWet * gPaved * (0.36 + 0.16 * (1.0 - gHigh));
           }`,
         )
         .replace(
           '#include <roughnessmap_fragment>',
           `#include <roughnessmap_fragment>
           // Gull Britannia (streets): polished tar and standing water catch the lamps at night.
-          roughnessFactor = mix(roughnessFactor, 0.6, rPolish);`,
-        );
+          roughnessFactor = mix(roughnessFactor, 0.6, rPolish);
+          ${WET_GROUND}`,
+        )
+        // Gull Britannia: (paving) the lie of it on the normal, and the dark by a wall on the sky's light.
+        .replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+          if (gNear > 0.0) {
+            normal = gTilt(normal, gSlope * gNear);
+            normal = gTiltBy(normal, gNear * vec2(dot(rSV, dFdx(vRoad.xy)), dot(rSV, dFdy(vRoad.xy))));
+          }`,
+        )
+        .replace('#include <aomap_fragment>', CONTACT_AO);
     };
     const group = new THREE.Group();
     group.name = 'roads';
