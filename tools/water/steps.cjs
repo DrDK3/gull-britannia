@@ -4,7 +4,7 @@
 // `Game.time`), and the next is taken; tools/water/shimmer.py gives the mean change of the water's pixels.
 //
 //   node tools/water/steps.cjs <calm|breeze|gale|day> <out.json>     ('day' is free flight's own weather)
-//   W=960 H=540 QUERY='?gfx=balanced' node tools/shoot.cjs http://127.0.0.1:<port>/ <outdir> <out.json>
+//   W=960 H=540 GFX=balanced node tools/shoot.cjs http://127.0.0.1:<port>/ <outdir> <out.json>
 //   python3 tools/water/shimmer.py <outdir> [<another outdir> ...]
 //
 // The figures before and after the change are in docs/screenshots/water/README.md. A change to src/render/water.ts

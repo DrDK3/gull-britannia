@@ -45,7 +45,7 @@ export const N_RING = 10;
  * shortest of them beat at 3.6 Hz, which is the shimmer. The figures and the pictures: docs/screenshots/water/README.md
  * and docs/screenshots/tide/.
  */
-export const RUFFLE = { still: 0.0006, perMs: 0.0046, most: 0.22, lift: 1.2, mirror: 0.85, gone: 0.3, pace: 0.65, slope: 0.7 } as const;
+export const RUFFLE = { still: 0.0006, perMs: 0.0046, most: 0.22, lift: 1.2, mirror: 0.85, gone: 0.3, pace: 0.65, slope: 0.38 } as const;
 
 /** A number as GLSL writes a float (`3` is an int there, and `3 * x` does not compile). */
 const glf = (x: number): string => (Number.isInteger(x) ? x.toFixed(1) : String(x));
@@ -295,12 +295,12 @@ vec3 skyIn(vec3 r, float rough) {
   vec3 sky = mix(uZen, low, exp(-up * ${glf(SKY_FALL)})) + glow * exp(-up * ${glf(GLOW_FALL)});
   if (uCloud.y < 0.99 && uCloud.x > 0.0) {
     float inv = 1.0 / (up + 0.055);
-    float n = textureLod(uTile, r.xz * (inv * 0.15) + uCloudAt, 2.5 + 9.0 * rough).r;
+    float n = textureLod(uTile, r.xz * (inv * 0.15) + uCloudAt, 3.2 + 9.0 * rough).r;
     float in_ = smoothstep(-0.12 - rough, 0.22 + rough, n - (1.0 - uCloud.x));
     sky = mix(sky, mix(uShade, uLit, 0.35 + 0.3 * in_), in_ * exp(-inv * 0.05) * (1.0 - uCloud.y));
   }
   if (uCloud.y > 0.01) {
-    float n = textureLod(uTile, r.xz / (up + 0.12) * 0.075 + uCloudAt * 0.7, 2.5 + 6.0 * rough).r;
+    float n = textureLod(uTile, r.xz / (up + 0.12) * 0.075 + uCloudAt * 0.7, 3.2 + 6.0 * rough).r;
     sky *= mix(1.0, mix(1.0, 0.72 + 0.56 * n, smoothstep(0.0, 0.25, up)), uCloud.y);
   }
   return mix(sky, low * ${glf(AIR_SHARE)}, uCloud.z);
@@ -356,7 +356,7 @@ void main() {
   // Close to a low eye the footprint is the pixel's short side: at a swimming gull's grazing view the long side runs
   // metres out along the line of sight and would fade every ripple within a few metres of the bill.
   float footK = (1.0 - smoothstep(4.0, 14.0, cameraPosition.y)) * (1.0 - smoothstep(8.0, 45.0, dist));
-  float foot = mix(max(pShort, 0.35 * pLong), pShort, footK);
+  float foot = mix(max(pShort, 0.35 * pLong), max(pShort, 0.3 * pLong), footK);
   gPx = max(pShort, 0.25 * pLong);
   // How far out to sea (0 in the river, 1 in the Range): clearer, bluer water, and the swell.
   float sea = smoothstep(560.0, 1050.0, vPlanar.y);
@@ -514,15 +514,15 @@ void main() {
     float a = i < 4 ? vAmpA[i] : vAmpB[i - 4];
     float k = TAU / lambda;
     float slope = k * a;
-    float fade = 1.0 - smoothstep(lambda * 0.1, lambda * 0.4, max(reach(uComp[i].xy, pdx, pdy), foot));
-    lost += 0.5 * slope * slope * (1.0 - fade);
+    float fade = 1.0 - smoothstep(lambda * 0.05, lambda * 0.28, max(reach(uComp[i].xy, pdx, pdy), foot));
+    lost += 0.5 * slope * slope * (1.0 - 0.64 * fade);
     if (fade <= 0.0) continue;
     float ph = phaseOf(i, bentAt);
     float qi = min(q / (k * max(a, 1e-4) * ${N_COMP}.0), 1.0);
     float c = cos(ph);
     float s = sin(ph);
     float m = i == 0 || i == 3 || i == 5 ? gm.r : (i == 1 || i == 6 ? 1.0 - gm.r : (i == 2 || i == 7 ? gm.g : 1.0 - gm.g));
-    float gv = mix(0.35, 1.65, m) * fade;
+    float gv = 0.8 * mix(0.35, 1.65, m) * fade;
     n.xz -= uComp[i].xy * (slope * c * gv);
     n.y -= qi * slope * s * gv;
     jac -= qi * slope * s * ${N_COMP}.0 * 0.5 * fade;
@@ -543,14 +543,14 @@ void main() {
   // wind and running at its own waves' pace. Its smaller copies are flat, so far off it fades of itself.
   vec2 wq = vec2(dot(vPlanar - uCurrent * uTime, uWindTo), dot(vPlanar - uCurrent * uTime, wperp));
   vec2 bend = 1.1 * (gm.gr - 0.5);
-  vec2 r1 = rippleTile(turn(0.33) * (wq + bend) / 6.3 - vec2(uTime * ${glf(0.9 * RUFFLE.pace / 6.3)}, 0.0), 6.3, foot).rg * 2.0 - 1.0;
-  vec2 r2 = rippleTile(turn(-0.41) * (wq - bend) / 23.0 - vec2(uTime * ${glf(1.7 * RUFFLE.pace / 23)}, 0.0), 23.0, foot).rg * 2.0 - 1.0;
+  vec2 r1 = rippleTile(turn(0.33) * (wq + bend) / 6.3 - vec2(uTime * ${glf(0.5 * RUFFLE.pace / 6.3)}, 0.0), 6.3, foot).rg * 2.0 - 1.0;
+  vec2 r2 = rippleTile(turn(-0.41) * (wq - bend) / 23.0 - vec2(uTime * ${glf(1.0 * RUFFLE.pace / 23)}, 0.0), 23.0, foot).rg * 2.0 - 1.0;
   vec2 rip = ${glf(RUFFLE.slope)} * (r1 * turn(0.33) * 0.42 + r2 * turn(-0.41) * 0.36);
   float shown = 0.18 * (1.0 - smoothstep(0.1, 0.6, foot)) + 0.13 * (1.0 - smoothstep(0.35, 2.2, foot));
 #ifdef WATER_HIGH
-  vec2 r3 = rippleTile(turn(0.9) * wq / 2.3 - vec2(uTime * ${glf(0.62 * RUFFLE.pace / 2.3)}, 0.0), 2.3, foot).rg * 2.0 - 1.0;
-  rip += ${glf(RUFFLE.slope)} * 0.36 * (r3 * turn(0.9));
-  shown += 0.13 * (1.0 - smoothstep(0.04, 0.24, foot));
+  vec2 r3 = rippleTile(turn(0.9) * wq / 2.3 - vec2(uTime * ${glf(0.22 * RUFFLE.pace / 2.3)}, 0.0), 2.3, foot).rg * 2.0 - 1.0;
+  rip += ${glf(RUFFLE.slope)} * 0.24 * (r3 * turn(0.9));
+  shown += 0.058 * (1.0 - smoothstep(0.04, 0.24, foot));
 #endif
   float amp = sqrt(s2) * ${glf(SLOPE_UNIT)};
   rip *= amp;
