@@ -5,7 +5,8 @@ const tris = (g: ReturnType<typeof broadleafShape>) => g.getAttribute('position'
 
 describe('tree shapes (agent trees)', () => {
   it('keeps the near and far forms as cheap as they were (the budget is spent on the close form only)', () => {
-    expect(tris(broadleafShape(true))).toBe(188);
+    // (canopy) 155, from 188: the faces of its clumps that are buried in one another are not made.
+    expect(tris(broadleafShape(true))).toBe(155);
     // Agent green3: the pine is a deep crown of tiers on limbs (318 near, 68 far, from 122 and 22), and only pines are
     // drawn with it now: three in ten of the woods' planned conifers, no garden's (the yew and cypress column is the
     // broadleaf's shape squeezed). About 2,100 pines in the whole plan where there were 12,700 conifer shapes.

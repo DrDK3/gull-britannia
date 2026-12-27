@@ -7,9 +7,11 @@ import { Kit } from '../landmarks';
 import { CRICKET, inEstate, MAST, PARADE, paradeAt, SALUTING_BASE } from './grounds';
 import { BUMP_GLSL, bumpBlock } from '../bump';
 import { BANKS, HERDS } from '../../gull/game/wildlifeHerds';
-import { hedgeLines, markFields, type HedgeRules } from './hedgebank';
+import { hedgeLines, markFields, SPRIG_STEP, type HedgeRules } from './hedgebank';
 import { HedgeField } from './hedgeField';
+import { Tufts, TUFTS } from './tufts';
 import { planAvenueGardens, planGardens, planHedges, planHerds, type Ground, type HedgeSegment, type Spot } from './placeGreen';
+import { LEAF_CARD_GLSL, LEAF_FAN_GLSL, LEAF_UNIFORMS, GREEN_WIND, leafIndex } from './leafCards';
 import { LEAF_NOISE } from './treeShapes';
 
 /**
@@ -156,15 +158,17 @@ function speckled(bed: boolean, low = false): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: bed ? 0.85 : 0.95, metalness: 0 });
   m.userData.bed = bed ? 1 : 0;
   m.userData.spray = new THREE.Vector2(...(low ? SPRAY_M.low : SPRAY_M.high));
+  if (!low) m.defines = { LEAF_SPRIGS: '' }; // (canopy) the photographed sprigs, but on Smooth
   m.onBeforeCompile = speckleCompile;
   return m;
 }
 
 function speckleCompile(this: THREE.Material, shader: THREE.WebGLProgramParametersWithUniforms): void {
+  Object.assign(shader.uniforms, LEAF_UNIFORMS, GREEN_WIND);
   shader.uniforms.uBed = { value: this.userData.bed as number };
   shader.uniforms.uSpray = { value: this.userData.spray as THREE.Vector2 };
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vHg;\nvarying float vStuff;\nvarying vec4 vCard;\nattribute float aStuff;\nattribute vec4 aCard;\nuniform vec2 uSpray;')
+    .replace('#include <common>', '#include <common>\nvarying vec3 vHg;\nvarying float vStuff;\nvarying vec4 vCard;\nattribute float aStuff;\nattribute vec4 aCard;\nuniform vec2 uSpray;\nuniform float uGreenTime;\nuniform float uGreenSway;\nuniform vec2 uBlow;')
     .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHg = (instanceMatrix * vec4(transformed, 1.0)).xyz;\nvStuff = aStuff;\nvCard = aCard;')
     // A leaf spray: its four corners are one place, spread here to face the eye, growing in as it comes near (as the
     // trees' are: ./treeShapes.ts). Its middle is in the hedge's own shade, so the sun's map is read a hand outside.
@@ -172,7 +176,12 @@ function speckleCompile(this: THREE.Material, shader: THREE.WebGLProgramParamete
       '#include <project_vertex>',
       `#include <project_vertex>
       if (aCard.z > 0.0) {
-        mvPosition.xy += aCard.xy * aCard.z * (1.0 - smoothstep(uSpray.x, uSpray.y, length(mvPosition.xyz)));
+        // (canopy) A clump of grass is as tall as its instance; all of it bends from its foot with the wind, grass further than leaves.
+        float hgSize = aCard.z * length(instanceMatrix[1].xyz) * (1.0 - smoothstep(uSpray.x, uSpray.y, length(mvPosition.xyz)));
+        float hgUp = aCard.y * 0.5 + 0.5;
+        float hgPh = dot(vHg.xz, vec2(0.61, 0.47));
+        float hgBend = uGreenSway * hgUp * hgUp * (aStuff > 0.5 ? 0.42 : 0.14) * (0.55 + 0.45 * sin(uGreenTime * 2.3 + hgPh) + 0.2 * sin(uGreenTime * 5.1 + hgPh * 3.0));
+        mvPosition.xy += (aCard.xy + (viewMatrix * vec4(uBlow.x, 0.0, uBlow.y, 0.0)).xy * hgBend) * hgSize;
         gl_Position = projectionMatrix * mvPosition;
         transformed += objectNormal * 0.2;
       }`,
@@ -186,6 +195,11 @@ function speckleCompile(this: THREE.Material, shader: THREE.WebGLProgramParamete
       varying vec4 vCard;
       uniform float uBed;
       ${LEAF_NOISE}
+      #ifdef LEAF_SPRIGS
+      ${LEAF_CARD_GLSL}
+      ${LEAF_FAN_GLSL}
+      #endif
+      vec2 hgTilt = vec2(0.0);
       ${BUMP_GLSL}
       float hHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
       float hNoise(vec3 p) {
@@ -223,7 +237,20 @@ function speckleCompile(this: THREE.Material, shader: THREE.WebGLProgramParamete
         float hgD = length(vViewPosition);
         float hgNear = 1.0 - smoothstep(18.0, 60.0, hgD);
         float hgLump = lNoise(vHg * 1.4) * 0.6 + lNoise(vHg * 4.0) * 0.4;
-        if (vCard.z > 0.0) {
+        bool sprig = false;
+        #ifdef LEAF_SPRIGS
+        // Gull Britannia (canopy): the photographed sprigs, fanned from the card's foot: its hedge's own, or a tuft of grass.
+        sprig = uLeavesOn > 0.5 && vCard.z > 0.0 && (vStuff > 0.5 || vStuff > ${(SPRIG_STEP / 2).toFixed(3)});
+        if (sprig) {
+          vec3 tone;
+          float kind = vStuff > 0.5 ? ${leafIndex('grass')}.0 : vStuff / ${SPRIG_STEP.toFixed(3)} - 1.0;
+          if (!leafFan(vCard.xy, kind, vCard.w, dFdx(vCard.xy), dFdy(vCard.xy), tone, hgTilt)) discard;
+          diffuseColor.rgb *= tone * (vStuff > 0.5 ? 0.55 + 0.6 * (vCard.y * 0.5 + 0.5) : 0.8 + 0.25 * vCard.y);
+        }
+        #endif
+        if (sprig) {
+          hgOut = 0.0;
+        } else if (vCard.z > 0.0) {
           if (vStuff > 0.5) {
             // A tuft of grass: blades that fan from its foot, each its own length, lean and tone, dark where they are close.
             float up = vCard.y * 0.5 + 0.5;
@@ -299,7 +326,7 @@ function speckleCompile(this: THREE.Material, shader: THREE.WebGLProgramParamete
         }
       }`,
     )
-    .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n// A spray\'s leaves face every way: turned half to the eye.\nif (vCard.z > 0.0) normal = normalize(normal + normalize(vViewPosition) * 0.6);')
+    .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n// A spray\'s leaves face every way: turned half to the eye.\nif (vCard.z > 0.0) {\n      normal = normalize(normal + normalize(vViewPosition) * (vStuff > 0.5 ? 0.12 : 0.6) + vec3(hgTilt, 0.0) * (vStuff > 0.5 ? 0.35 : 0.8));\n      #if NUM_DIR_LIGHTS > 0\n      // Gull Britannia (canopy): lit through from behind, as the trees\' leaves are (./treeShapes.ts).\n      float nl = dot(normal, directionalLights[0].direction);\n      if (nl < 0.0) {\n        normal -= 2.0 * nl * directionalLights[0].direction;\n        diffuseColor.rgb *= vec3(1.0, 0.92, 0.45);\n      }\n      #endif\n    }')
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${bumpBlock('hgOut', 0.35, 8, 45)}`);
 }
 
@@ -329,10 +356,12 @@ export interface TownGreen {
   hedges: readonly HedgeSegment[];
   /** Gull Britannia: (fields) them as drawn: joined, eased, with their gateways, and the near form about the camera. */
   field: HedgeField;
+  /** Gull Britannia: (canopy) the grass that stands up about the eye. */
+  tufts: Tufts;
 }
 
 /** Builds the mask (handed to the ground's shader) and the drawn-only green. */
-export function buildTownGreen(input: WoodlandInput, pixel: (e: number, n: number) => [number, number, number] | undefined, tree?: (e: number, n: number, r: number) => boolean): TownGreen {
+export function buildTownGreen(input: WoodlandInput, pixel: (e: number, n: number) => [number, number, number] | undefined, tree?: (e: number, n: number, r: number) => boolean, wood: (e: number, n: number) => number = () => 0): TownGreen {
   const group = new THREE.Group();
   group.name = 'green';
   const buildings = input.buildings ?? [];
@@ -381,7 +410,7 @@ export function buildTownGreen(input: WoodlandInput, pixel: (e: number, n: numbe
   const c = new THREE.Color();
   const tint = (hex: number, v: number, spread = 0.2) => c.setHex(hex, THREE.SRGBColorSpace).multiplyScalar(1 - spread / 2 + spread * v).clone();
   const G = input.groundAt;
-  const beds = instanced(bedShape(), speckled(true), rag.beds, G, (s) => tint(BED_COLOURS[Math.floor(s.v * BED_COLOURS.length)]!, 0.5, 0), undefined, 0.02);
+  const beds = instanced(bedShape(), speckled(true, input.blocks === false), rag.beds, G, (s) => tint(BED_COLOURS[Math.floor(s.v * BED_COLOURS.length)]!, 0.5, 0), undefined, 0.02);
   // The beds share the hedges' shader: no stuff, no leaf sprays.
   beds.geometry.setAttribute('aStuff', new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, rag.beds.length)), 1));
   beds.geometry.setAttribute('aCard', new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, rag.beds.length) * 4), 4));
@@ -400,6 +429,11 @@ export function buildTownGreen(input: WoodlandInput, pixel: (e: number, n: numbe
   palms.castShadow = true;
   const field = new HedgeField(banks, rules, speckled(false, input.blocks === false), input.blocks === false);
   group.add(field.group);
+  const low = input.blocks === false;
+  const blades = speckled(false, low);
+  blades.userData.spray = new THREE.Vector2(low ? TUFTS.low.full : TUFTS.high.full, low ? TUFTS.low.gone : TUFTS.high.gone);
+  const tufts = new Tufts({ groundAt: input.groundAt, pixel, wood, mask, onRoad: input.onRoad, bare: (e, n) => g.built(e, n) || !!input.bare?.(e, n) || inEstate(e, n) }, blades, low);
+  group.add(tufts.mesh);
   for (const m of [beds, palms, sheds, lines, cows, ewes]) if (m.count) group.add(m);
   group.add(collegeThings(G));
   return {
@@ -407,6 +441,7 @@ export function buildTownGreen(input: WoodlandInput, pixel: (e: number, n: numbe
     counts: { beds: rag.beds.length, palms: rag.palms.length, sheds: gardens.sheds.length, lines: gardens.lines.length, cattle: cattle.length, sheep: sheep.length, hedges: hedges.length },
     hedges,
     field,
+    tufts,
   };
 }
 

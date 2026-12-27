@@ -10,6 +10,8 @@
  *
  * Shapes, colours and what grows where are illustrative (E), after docs/1967/green.md.
  */
+import type { Leaf } from '../photo/plan';
+import { leafIndex } from './leafCards';
 import { cellHash } from './greenMask';
 import { HEDGE_FOOT_M, type HedgeSegment } from './placeGreen';
 
@@ -310,6 +312,16 @@ export function hedgeAt(e: number, n: number): { bank: number; top: number; wide
 
 /** What a vertex is made of, for the shader (./townGreen.ts): leaves, the bank's grass, its stone facing, or a plain thing. */
 export const STUFF = { leaf: 0, bank: 1, stone: 2, plain: 3 } as const;
+/** Gull Britannia (canopy): a leaf card's sprig rides on STUFF.leaf, its number on the sheet and one, times this (all under a half). */
+export const SPRIG_STEP = 0.02;
+/** What a stretch of hedge is made of: hazel where it is hazel, otherwise thorn, with a sycamore, an elm or an ash shooting up in it every so often. */
+function hedgeLeaf(c: Cut, up: number, pick: number): Leaf {
+  if (pick < (0.5 - up) * 1.1) return 'bramble';
+  const stand = placeNoise(c.e, c.n, 7, 211);
+  if (stand > 0.72) return placeNoise(c.e, c.n, 31, 213) > 0.5 ? 'elm' : 'sycamore';
+  if (c.hazel > 0.5) return 'hazel';
+  return stand < 0.4 ? 'blackthorn' : 'hawthorn';
+}
 
 type RGB = readonly [number, number, number];
 const lin = (hex: number): RGB => {
@@ -381,11 +393,13 @@ export class Mesh {
     this.leaves(x, y + size * 0.85, z, n, c, size, seed);
     for (let v = from; v < this.stuff.length; v++) this.stuff[v] = STUFF.bank;
   }
-  leaves(x: number, y: number, z: number, n: readonly number[], c: RGB, size: number, seed: number): void {
-    const k = this.vertex(x, y, z, n[0]!, n[1]!, n[2]!, c, STUFF.leaf, -1, -1, size, seed);
-    this.vertex(x, y, z, n[0]!, n[1]!, n[2]!, c, STUFF.leaf, 1, -1, size, seed);
-    this.vertex(x, y, z, n[0]!, n[1]!, n[2]!, c, STUFF.leaf, 1, 1, size, seed);
-    this.vertex(x, y, z, n[0]!, n[1]!, n[2]!, c, STUFF.leaf, -1, 1, size, seed);
+  /** Gull Britannia (canopy): `leaf` is the photographed sprig it carries where there are any (none: flowers, which the shader draws). */
+  leaves(x: number, y: number, z: number, n: readonly number[], c: RGB, size: number, seed: number, leaf?: Leaf): void {
+    const stuff = STUFF.leaf + (leaf ? (leafIndex(leaf) + 1) * SPRIG_STEP : 0);
+    const k = this.vertex(x, y, z, n[0]!, n[1]!, n[2]!, c, stuff, -1, -1, size, seed);
+    this.vertex(x, y, z, n[0]!, n[1]!, n[2]!, c, stuff, 1, -1, size, seed);
+    this.vertex(x, y, z, n[0]!, n[1]!, n[2]!, c, stuff, 1, 1, size, seed);
+    this.vertex(x, y, z, n[0]!, n[1]!, n[2]!, c, stuff, -1, 1, size, seed);
     this.index.push(k, k + 1, k + 2, k, k + 2, k + 3);
   }
 }
@@ -637,14 +651,15 @@ function sprays(m: Mesh, l: HedgeLine, p: { from: number; to: number }, rules: H
     const size = (0.13 + 0.17 * r()) * (0.5 + 0.5 * c.k);
     const shift = (r() - 0.5) * 0.5;
     const tall = r();
+    const [tone, seed] = [r(), r() * 50];
     if (c.k < 0.12) continue;
     const [o, y] = leafAt(c, a);
     const up = Math.sin(a) ** 0.7;
     const [x, , z] = put(c, shift, o * 0.96, y);
-    // Shoots of the year stand over the top.
-    const lift = up > 0.85 && tall > 0.6 ? (tall - 0.6) * 1.1 * c.k : 0;
+    // Shoots of the year stand over the top: (canopy) more of them, and further where the hedge has not been cut, for a ragged line.
+    const lift = up > 0.8 && tall > 0.45 ? (tall - 0.45) * (0.8 + 0.9 * placeNoise(c.e, c.n, 5, 217)) * c.k : 0;
     const co = Math.cos(a);
-    m.leaves(x, y - 0.06 + lift, z, unit3(c.dn * co, 0.35 + up * 0.8, c.de * co), leafColour(c, up, 0.85 + 0.5 * r()), size, r() * 50);
+    m.leaves(x, y - 0.06 + lift, z, unit3(c.dn * co, 0.35 + up * 0.8, c.de * co), leafColour(c, up, 0.85 + 0.5 * tone), size * 1.12, seed, hedgeLeaf(c, up, fract(seed * 7.13)));
   }
   // Rank grass, bramble and trailing leaf along the bank's foot and where the hedge comes down on it: no ruled lines.
   for (let i = 0; i < span * 20; i++) {
@@ -661,7 +676,7 @@ function sprays(m: Mesh, l: HedgeLine, p: { from: number; to: number }, rules: H
     const [x, , z] = put(c, shift, o, y);
     const n = unit3(c.dn * sign * 0.6, 0.8, c.de * sign * 0.6);
     if (f < 1) m.tuft(x, y - 0.05, z, n, shade(mix(GRASS, SEED, where * 0.7 * tone), tone * 1.15), size * 1.25, r() * 50);
-    else m.leaves(x, y - size * 0.7, z, n, shade(mix(BRAMBLE, FERN, c.hazel * 0.5), tone * 0.85), size * 1.6, r() * 50);
+    else m.leaves(x, y - size * 0.7, z, n, shade(mix(BRAMBLE, FERN, c.hazel * 0.5), tone * 0.85), size * 1.6, r() * 50, where > 0.86 ? 'ivy' : 'bramble');
   }
   for (let i = 0; i < span * 6; i++) {
     const c = at(r());
@@ -690,11 +705,12 @@ function sprays(m: Mesh, l: HedgeLine, p: { from: number; to: number }, rules: H
       for (let j = 0; j < 5; j++) m.leaves(x, y + h * (0.42 + 0.115 * j), z, n, shade(FOXGLOVE, 0.9 + 0.12 * j), 0.062 - 0.008 * j, r() * 50);
     } else {
       const [x, , z] = put(c, shift, o, y);
-      m.leaves(x, y + 0.05, z, n, shade(what < 0.65 ? BRAMBLE : mix(FERN, GRASS, big * 0.6), 0.75 + 0.4 * big), 0.13 + 0.13 * big, r() * 50);
+      m.leaves(x, y + 0.05, z, n, shade(what < 0.65 ? BRAMBLE : mix(FERN, GRASS, big * 0.6), 0.75 + 0.4 * big), what < 0.65 ? 0.13 + 0.13 * big : 0.2 + 0.2 * big, r() * 50, what < 0.65 ? 'bramble' : 'bracken');
     }
   }
 }
 
+const fract = (x: number) => x - Math.floor(x);
 const unit3 = (x: number, y: number, z: number): [number, number, number] => {
   const l = Math.hypot(x, y, z) || 1;
   return [x / l, y / l, z / l];

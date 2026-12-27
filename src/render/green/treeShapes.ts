@@ -20,6 +20,8 @@ const BARK = 0x2a2018;
 /** How far the close form reaches (m from the eye to a tree's foot), and where its leaf sprays are full grown. */
 export const CLOSE_M = 60;
 export const CLOSE_FULL_M = 36;
+/** Gull Britannia (canopy): a tree's depth in its wood (0 … 1) rides on `aShape.w` as this much of a whole number (under a half, or the missing tier is misread). */
+export const WOOD_PACK = 0.4;
 /** Gull Britannia (canopy): how far a clump of the close form draws in under its sprigs as they come (share of its size). */
 const RECEDE = 0.14;
 
@@ -503,12 +505,23 @@ const GROW = /* glsl */ `
   if (aPart > 0.5 && aCard.z <= 0.0) transformed = mix(transformed, aPad.xyz, ${RECEDE.toFixed(2)} * treeGrow);
   float stand = fract(dot(floor(instanceMatrix[3].xz / 40.0), vec2(0.3719, 0.7243)));
   float own = fract(dot(instanceMatrix[3].xz, vec2(0.137, 0.291)));
-  vSprig = vec2(aKind < 0.5 ? ${leafIndex('oak')}.0 : aKind < 1.5 ? ${leafIndex('elm')}.0
+  vSprig = vec4(aKind < 0.5 ? ${leafIndex('oak')}.0 : aKind < 1.5 ? ${leafIndex('elm')}.0
     : aKind < 2.5 ? (stand < 0.4 ? ${leafIndex('sycamore')}.0 : stand < 0.72 ? ${leafIndex('ash')}.0 : ${leafIndex('beech')}.0)
     : aKind < 3.5 ? (own < 0.5 ? ${leafIndex('beech')}.0 : ${leafIndex('hazel')}.0)
     : aKind < 4.5 ? (own < 0.4 ? ${leafIndex('hawthorn')}.0 : own < 0.7 ? ${leafIndex('hazel')}.0 : ${leafIndex('blackthorn')}.0)
-    : aKind < 5.5 ? ${leafIndex('pine')}.0 : own < 0.5 ? ${leafIndex('yew')}.0 : ${leafIndex('cypress')}.0, own);
+    : aKind < 5.5 ? ${leafIndex('pine')}.0 : own < 0.5 ? ${leafIndex('yew')}.0 : ${leafIndex('cypress')}.0, own, 0.0, 0.0);
   #endif
+`;
+
+/**
+ * Gull Britannia (canopy): the light in a wood, worked at the corners (it costs a pixel nothing). Under its neighbours'
+ * crowns a tree is lit from its head alone: the lower leaves and the trunks stand in the wood's own shade.
+ */
+const WOOD_LIGHT = /* glsl */ `
+  {
+    float woodK = aShape.w < 0.0 ? 0.0 : fract(aShape.w + 0.001) * ${(1 / WOOD_PACK).toFixed(2)};
+    vColor.xyz *= mix(1.0, mix(0.42, 0.36 + 0.68 * smoothstep(0.36, 0.86, treeRest.y), aPart), min(1.0, woodK * 1.1));
+  }
 `;
 
 function vertexHead(src: string): string {
@@ -563,7 +576,7 @@ export function treeMaterial(u: TreeUniforms, close = false, low = false): THREE
     shader.uniforms.uClose = u.uClose;
     if (close && !low) Object.assign(shader.uniforms, LEAF_UNIFORMS);
     shader.vertexShader = vertexHead(shader.vertexShader)
-      .replace('#include <common>', '#include <common>\nvarying vec3 vLeaf;\nvarying vec3 vLeafW;\nvarying float vPart;\nuniform vec4 uClose;\nvarying vec4 vCard;\n#ifdef TREE_CLOSE\nattribute vec4 aCard;\nvarying vec2 vSprig;\nfloat treeGrow;\n#endif')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLeaf;\nvarying vec3 vLeafW;\nvarying float vPart;\nuniform vec4 uClose;\nvarying vec4 vCard;\n#ifdef TREE_CLOSE\nattribute vec4 aCard;\nvarying vec4 vSprig;\nvarying vec2 vTrunk;\nfloat treeGrow;\n#endif')
       .replace(
         '#include <project_vertex>',
         `#include <project_vertex>
@@ -594,10 +607,16 @@ export function treeMaterial(u: TreeUniforms, close = false, low = false): THREE
       )
       .replace(
         '#include <begin_vertex>',
-        `#include <begin_vertex>\nvLeaf = position * vec3(7.0, 9.0, 7.0) + mod(instanceMatrix[3].xyz, 89.0) * 0.37;\nvPart = aPart;\n${GROW}\n${MORPH}\nvLeafW = (instanceMatrix * vec4(treeRest, 1.0)).xyz;`,
+        `#include <begin_vertex>\nvLeaf = position * vec3(7.0, 9.0, 7.0) + mod(instanceMatrix[3].xyz, 89.0) * 0.37;\nvPart = aPart;\n${GROW}\n${MORPH}\nvLeafW = (instanceMatrix * vec4(treeRest, 1.0)).xyz;
+      #ifdef TREE_CLOSE
+      // Ivy on one tree in three of the woods and hedges, from the ground up the trunk to where it ends that year.
+      vTrunk = treeRest.xz * length(instanceMatrix[0].xyz);
+      vSprig.z = aPart < 0.5 && aKind < 3.5 && own < 0.34 ? (0.14 + 0.8 * own - treeRest.y) * 9.0 : -9.0;
+      vSprig.w = treeGrow;
+      #endif`,
       )
       // Bark keeps its own colour; leaves take the kind's tint.
-      .replace('#include <color_vertex>', '#include <color_vertex>\nvColor.xyz = mix(color.xyz, vColor.xyz, aPart);');
+      .replace('#include <color_vertex>', '#include <color_vertex>\nvColor.xyz = mix(color.xyz, vColor.xyz, aPart);\n' + WOOD_LIGHT);
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
@@ -607,7 +626,8 @@ export function treeMaterial(u: TreeUniforms, close = false, low = false): THREE
         varying float vPart;
         varying vec4 vCard;
         #ifdef TREE_CLOSE
-        varying vec2 vSprig;
+        varying vec4 vSprig;
+        varying vec2 vTrunk;
         #endif
         #ifdef TREE_SPRIGS
         ${LEAF_CARD_GLSL}
@@ -661,6 +681,35 @@ export function treeMaterial(u: TreeUniforms, close = false, low = false): THREE
           leafFine = 0.2 + 0.46 * leafS + 0.12 * leafA;
         }
         float barkH = lNoise(vec3(vLeafW.x * 11.0, vLeafW.y * 1.3, vLeafW.z * 11.0));
+        #ifdef TREE_CLOSE
+        if (vPart < 0.5) {
+          // Gull Britannia (canopy): bark in ridges that run up the trunk, part and meet, dark in the cracks between; and the ivy.
+          float ridge = 1.0 - abs(2.0 * lNoise(vec3(vLeafW.x * 19.0, vLeafW.y * 2.6, vLeafW.z * 19.0)) - 1.0);
+          barkH = barkH * 0.45 + 0.55 * smoothstep(0.35, 0.95, ridge);
+          diffuseColor.rgb *= mix(1.0, 0.45 + 1.0 * barkH, vSprig.w);
+          if (vSprig.z > -3.0) {
+            float iv = vSprig.z + 3.2 * (lNoise(vLeafW * 1.7) - 0.5) + 1.4 * (lNoise(vLeafW * 7.0) - 0.5);
+            vec3 ivyC = vec3(0.012, 0.022, 0.008);
+            float leafy = lNoise(vLeafW * 15.0);
+            #ifdef TREE_SPRIGS
+            if (sprigs) {
+              float px = max(length(dFdx(vLeafW)), length(dFdy(vLeafW)));
+              vec3 tone;
+              vec2 tilt;
+              vec2 tp = vec2(atan(vTrunk.y, vTrunk.x) * 0.45, vLeafW.y);
+              if (leafSpray(tp, 1000.0, ${leafIndex('ivy')}.0, vSprig.y * 40.0, vec2(px, 0.0), vec2(0.0, px), 0.34, tone, tilt)) {
+                ivyC = vec3(0.034, 0.062, 0.018) * tone;
+                leafTilt = vec3(tilt, 0.0);
+              }
+            } else
+            #endif
+            ivyC = mix(ivyC, vec3(0.05, 0.085, 0.026), smoothstep(0.35, 0.75, leafy));
+            float on = smoothstep(-0.12, 0.12, iv) * vSprig.w;
+            diffuseColor.rgb = mix(diffuseColor.rgb, ivyC * (0.6 + 0.5 * leafy), on);
+            barkH = mix(barkH, leafy, on);
+          }
+        }
+        #endif
         diffuseColor.rgb *= mix(1.0, 0.66 + 0.48 * (lNoise(vLeaf) * 0.65 + lNoise(vLeaf * 2.7) * 0.35), vPart);
         diffuseColor.rgb *= mix(mix(1.0, 0.7 + 0.55 * barkH, leafNear), mix(1.0, 0.62 + 0.72 * leafFine * leafFine, leafNear), vPart);`,
       )
@@ -671,6 +720,18 @@ export function treeMaterial(u: TreeUniforms, close = false, low = false): THREE
         // A spray's leaves face every way; turned half towards the eye they light as foliage, without the grazing
         // sheen a card on the crown's rim would otherwise catch from the sky.
         if (vCard.z > 0.0) normal = normalize(normal + leafV * 0.7 + leafTilt * 0.9);
+        else if (vPart < 0.5) normal = normalize(normal + leafTilt * 0.7);
+        #if defined( TREE_CLOSE ) && NUM_DIR_LIGHTS > 0
+        // Gull Britannia (canopy): a leaf with the sun behind it is lit through, yellower than it is green, by the same sun and
+        // under the same shadow: it is turned to the light, and takes the colour of what comes through.
+        if (vCard.z > 0.0) {
+          float nl = dot(normal, directionalLights[0].direction);
+          if (nl < 0.0) {
+            normal -= 2.0 * nl * directionalLights[0].direction;
+            diffuseColor.rgb *= vec3(1.0, 0.92, 0.42);
+          }
+        }
+        #endif
         vec3 leafN = normal;
         // The crown's rim (its normals lean to the crown's own roundness) eaten into leaf sprays; none far off.
         if (vPart > 0.5 && vCard.z <= 0.0) {
@@ -693,7 +754,7 @@ export function treeMaterial(u: TreeUniforms, close = false, low = false): THREE
         {
           float back = max(0.0, -dot(directionalLights[0].direction, leafV));
           float edge = 1.0 - abs(dot(leafN, leafV));
-          reflectedLight.indirectDiffuse += vPart * diffuseColor.rgb * RECIPROCAL_PI * directionalLights[0].color * back * back * (0.2 + 0.8 * edge) * 0.6;
+          reflectedLight.indirectDiffuse += vPart * diffuseColor.rgb * vec3(1.3, 1.12, 0.45) * RECIPROCAL_PI * directionalLights[0].color * back * back * (0.12 + 0.88 * edge * edge) * 0.75;
         }
         #endif
         // Gull Britannia (the lead): no mirror of the sky on bark or leaves. The environment's reflection is not a

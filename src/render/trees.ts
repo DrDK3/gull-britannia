@@ -3,7 +3,8 @@ import * as THREE from 'three';
 // plan; shapes, kinds and the swaying material live in src/render/green/.
 import { flagMotionReduced } from './flagMotion';
 import { crownShape, isConiferKind, KIND_LEAF, kindTint, standTint, TreeKind, treeKind } from './green/treeKinds';
-import { broadleafShape, CLOSE_M, coniferShape, treeDepthMaterial, treeMaterial, type TreeUniforms } from './green/treeShapes';
+import { GREEN_WIND } from './green/leafCards';
+import { broadleafShape, CLOSE_M, coniferShape, treeDepthMaterial, treeMaterial, WOOD_PACK, type TreeUniforms } from './green/treeShapes';
 import { buildTownGreen, type TownGreen } from './green/townGreen';
 import type { Way } from './green/hedgebank';
 import { groundsTrees, inEstate, type GroundsTree } from './green/grounds';
@@ -115,8 +116,8 @@ function blocks(c: Chunk): [Float32Array, Float32Array][] {
 }
 
 const STRIDE = 7;
-/** Agent green3: a drawn tree: the plan's seven numbers and its kind. */
-const DSTRIDE = 8;
+/** Agent green3: a drawn tree: the plan's seven numbers and its kind. (canopy) And how deep in a wood it stands. */
+const DSTRIDE = 9;
 
 export class Woodland {
   readonly group = new THREE.Group();
@@ -141,6 +142,8 @@ export class Woodland {
   /** Building footprints on a 4 m grid, no margin (garden trees grow right up to the houses). */
   private readonly footprint = new Set<number>();
   private frames = 0;
+  /** Gull Britannia (canopy): where a thing lies that the player must see (e, n): no grass stands about it. Set by the game. */
+  clear?: () => readonly (readonly [number, number])[];
   /** Gull Britannia: what else grows (src/render/green/townGreen.ts). */
   readonly green: TownGreen;
   /** Gull Britannia (agent grounds): the College's avenues and clumps (src/render/green/grounds.ts). */
@@ -171,7 +174,7 @@ export class Woodland {
     this.designed = groundsTrees((e, n) => !input.onRoad?.(e, n) && !this.occupied.has(cellKey(Math.floor(e / 8), Math.floor(n / 8))));
     // Gull Britannia: the drawn-only green (beds, palms, sheds, washing, cattle, sheep) and the ground's mask.
     // (fauna2) A tree's solid is the cells under the heart of its crown, 2 m square (heightCapture.ts): a beast keeps clear of them.
-    this.green = buildTownGreen(input, (e, n) => this.pixel(e, n), (e, n, r) => this.treesIn(e - 12, n - 12, e + 12, n + 12).some((t) => Math.hypot(t.e - e, t.n - n) < t.crown * 0.38 + 1.5 + r));
+    this.green = buildTownGreen(input, (e, n) => this.pixel(e, n), (e, n, r) => this.treesIn(e - 12, n - 12, e + 12, n + 12).some((t) => Math.hypot(t.e - e, t.n - n) < t.crown * 0.38 + 1.5 + r), (e, n) => this.density(e, n));
     this.group.add(this.green.group);
     this.closeMaterial = treeMaterial(this.uniforms, true, input.blocks === false); // (canopy) no photographed sprigs on Smooth
     // Gull Britannia (agent trees): the close form, made now (empty, hidden) so the loading screen compiles its shader.
@@ -304,6 +307,13 @@ export class Woodland {
     return this.drawn(Float32Array.from(broad), Float32Array.from(con));
   }
 
+  /** Gull Britannia (canopy): the share of the eight places a crown's width off where the picture has wood (0 … 1). */
+  private within(e: number, n: number): number {
+    let k = 0;
+    for (const [a, b] of [[10, 0], [7, 7], [0, 10], [-7, 7], [-10, 0], [-7, -7], [0, -10], [7, -7]] as const) if (this.density(e + a, n + b) > 0.5) k++;
+    return k / 8;
+  }
+
   /** Agent green3: each planned tree's kind, once, and the lists by the shape it is drawn with. */
   private drawn(broad: Float32Array, conifer: Float32Array): TreeList {
     const db: number[] = [];
@@ -320,7 +330,8 @@ export class Woodland {
         if (wood >= 0.3 && (kind === TreeKind.Oak || kind === TreeKind.Sycamore || kind === TreeKind.Elm)) out[out.length - 4]! *= con ? 1.7 : 1.18;
         // A planned conifer in the hedges drawn as an elm: tall and narrow, but an elm's billowing head, not a spire.
         else if (con && kind === TreeKind.Elm) out[out.length - 4]! *= 1.35;
-        out.push(kind);
+        // Gull Britannia (canopy): 0 in the open, about a half at a wood's edge, 1 inside it: the light under its neighbours.
+        out.push(kind, kind === TreeKind.Garden || kind === TreeKind.Shrub || kind === TreeKind.Yew ? 0 : this.within(list[o]!, list[o + 1]!));
       }
     }
     return { broad, conifer, draw: { broad: Float32Array.from(db), conifer: Float32Array.from(dc) } };
@@ -337,6 +348,7 @@ export class Woodland {
     const kind = list[o + 7]! as TreeKind;
     kinds[k] = kind;
     shapes.set(crownShape(list[o]!, list[o + 1]!), k * 4);
+    shapes[k * 4 + 3]! += WOOD_PACK * list[o + 8]!; // (canopy) packed with the missing tier, a whole number: no slot is left for it alone
     const [tr, tg, tb] = kindTint(kind, list[o + 6]!);
     // Agent green3: the stand's own green over the tree's (several greens to a hillside).
     const [sr, sg, sb] = kind === TreeKind.Yew || kind === TreeKind.Shrub ? [1, 1, 1] : standTint(list[o]!, list[o + 1]!);
@@ -369,10 +381,13 @@ export class Woodland {
    * Build, coarsen and drop chunks around the camera: every few frames (whether or not the simulation is
    * running), nearest first, a few new chunks at a time so no frame stalls.
    */
-  update(camera: THREE.Camera, maxNew = 3, time?: number, windSpeed?: number): void {
+  update(camera: THREE.Camera, maxNew = 3, time?: number, windSpeed?: number, windFromDir = 4): void {
     // Gull Britannia: the leaves sway with the wind (m/s), still under reduced motion.
     if (time !== undefined) this.uniforms.uTime.value = time;
     this.uniforms.uSway.value = flagMotionReduced() || time === undefined ? 0 : Math.min(1.6, 0.35 + (windSpeed ?? 5) / 9);
+    GREEN_WIND.uGreenTime.value = this.uniforms.uTime.value;
+    GREEN_WIND.uGreenSway.value = this.uniforms.uSway.value;
+    GREEN_WIND.uBlow.value.set(-Math.sin(windFromDir), Math.cos(windFromDir)); // (canopy) blowing from there, in the scene's x and z
     if (this.frames++ % 8 !== 0) return;
     const cx = camera.position.x;
     const cn = -camera.position.z;
@@ -426,6 +441,7 @@ export class Woodland {
     this.updateClose(camera);
     // Gull Britannia: (fields) the hedges about the eye in their near form.
     this.green.field.update(this.group.worldToLocal(camera.getWorldPosition(new THREE.Vector3())), maxNew > 100 ? Infinity : 2); // two at a time in play: 1.5 ms each
+    this.green.tufts.update(this.group.worldToLocal(camera.getWorldPosition(new THREE.Vector3())), maxNew > 100 ? Infinity : 3, this.clear?.() ?? []);
   }
 
   /** Gull Britannia (agent trees): most trees the close form holds per family (its meshes' size). */

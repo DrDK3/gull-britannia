@@ -22,6 +22,7 @@ import { flushLater, holdBack, pumpLater } from '../../render/later';
 import { fetchLeaves, layLeaves } from '../../render/green/leafCards';
 import { missionGround } from '../../render/period/crowd'; // handoff: (townsfolk)
 import { BAND } from '../../render/period/band'; // (the lead, O-43)
+import { ItemState } from '../game/items'; // handoff: (canopy)
 import { folkBandIn } from '../game/folkBand'; // (the lead, O-43)
 import { folkMoment } from './sound/score'; // (the lead, O-82) the band is seen to play by its tune's beat
 import { ACT } from '../../render/people'; // (people)
@@ -886,6 +887,8 @@ export class GullGame {
     this.dart = dart;
     // (the lead, O-80) What the ground is, for the soundscape: a wood sounds of leaves.
     const woods = dart.woodland;
+    // handoff: (canopy) no grass stands about a thing that can be picked up (O-105: food on the ground must be seen).
+    if (woods) woods.clear = () => (this.mission?.items ?? []).filter((it) => it.state === ItemState.Placed || it.state === ItemState.Loose).map((it) => [it.pos.e, it.pos.n] as const);
     if (woods) this.sound.land = landFromTrees((e0, n0, e1, n1) => woods.treesIn(e0, n0, e1, n1));
     performance.mark('gb:scene');
     const baked = await bakedP;

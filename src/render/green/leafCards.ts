@@ -17,6 +17,9 @@ export const LEAF_UNIFORMS = {
   uLeavesOn: { value: 0 },
 };
 
+/** The wind on what grows (set by the woodland, still under reduced motion): the time, how hard, and which way it blows (scene x, z). */
+export const GREEN_WIND = { uGreenTime: { value: 0 }, uGreenSway: { value: 0 }, uBlow: { value: new THREE.Vector2(1, 0) } };
+
 let waiting: THREE.Texture | null = null;
 let asked: Promise<void> | undefined;
 
@@ -90,6 +93,30 @@ export const LEAF_CARD_GLSL = /* glsl */ `
       if (leafAt(turn * f * size / big + 0.5, kind, turn * dx / big, turn * dy / big, tone)) {
         // The sprigs behind are in the shade of those before; each takes the sun its own way.
         tone *= (1.0 - 0.17 * fg) * (0.82 + 0.36 * fract(h * 3.3));
+        tilt = vec2(fract(h * 11.3), fract(h * 17.9)) - 0.5;
+        return true;
+      }
+    }
+    return false;
+  }
+`;
+
+/**
+ * `leafFan(q, kind, seed, dx, dy, tone, tilt)`: three sprigs fanned from the foot of a small card (q -1 … 1 across and up
+ * it), for a hedge's shoots, a fern, a tuft of grass: life size on a card their own size.
+ */
+export const LEAF_FAN_GLSL = /* glsl */ `
+  bool leafFan(vec2 q, float kind, float seed, vec2 dx, vec2 dy, out vec3 tone, out vec2 tilt) {
+    tilt = vec2(0.0);
+    for (int g = 0; g < 3; g++) {
+      float fg = float(g);
+      float h = sHash(vec3(seed, fg * 3.7, 1.3));
+      float an = (fg - 1.0) * 0.62 + (h - 0.5) * 0.5;
+      float cs = cos(an), sn = sin(an);
+      float big = 1.7 + 0.35 * fract(h * 7.1);
+      mat2 turn = mat2(cs, -sn, sn, cs);
+      if (leafAt(turn * (q + vec2(0.0, 0.98)) / big + vec2(0.5, 0.0), kind, turn * dx / big, turn * dy / big, tone)) {
+        tone *= (1.0 - 0.15 * fg) * (0.8 + 0.4 * fract(h * 3.3));
         tilt = vec2(fract(h * 11.3), fract(h * 17.9)) - 0.5;
         return true;
       }

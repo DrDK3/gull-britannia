@@ -328,7 +328,11 @@ ${HILL_LINES_GLSL}
       // Agent green3: a little lighter and greener than it was, so that a gap in the canopy reads as the shade under
       // it (holly, bracken, the lower boughs), not as a black hole in the wood.
       vec3 under = mix(vec3(0.052, 0.078, 0.028), vec3(0.088, 0.122, 0.04), blot) * (0.85 + 0.3 * tn);
-      diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * under, woodFloor * 0.6);
+      // Gull Britannia (canopy): and last autumn's leaves lying between them, brown and broken: a wood's floor is litter, not turf.
+      float dropped = smoothstep(0.34, 0.62, tNoise(gp * 0.31 + 9.0) * 0.7 + tNoise(gp * 1.1 + 4.0) * 0.3);
+      float scrap = gfine > 0.01 ? mix(0.5, tNoise(gp * 9.0) * 0.45 + tNoise(gp * 21.0 + 6.0) * 0.55, gfine) : 0.5;
+      under = mix(under, mix(vec3(0.05, 0.036, 0.024), vec3(0.135, 0.095, 0.054), scrap), dropped * 0.85);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * under, woodFloor * 0.75);
     }
     // Gull Britannia: (fields) the longer grass along a hedge's foot, in seed and paler, with nettles and docks in it; and
     // before and behind a gate the turf trodden to red earth, wet and pocked by hooves. From the mask, wherever the
