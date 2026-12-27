@@ -3164,7 +3164,8 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
                   vec4 dg = ${readDetail('stone', 'gAt', 'gDx', 'gDy')};
                   vec2 se = 2.0 * clamp(f / vec2(0.92, 0.88), 0.0, 1.0) - 1.0;
                   vec2 sl = -0.058 * se * se * se / vec2(0.22, 0.13) + 0.075 * (vec2(rHash(vec2(floor(gx), row) + 5.0), rHash(vec2(floor(gx), row) + 6.0)) - 0.5);
-                  rSV += sl.yx * fineS;
+                  // Gone before a course is half a pixel: outlasting that, wet setts under a low sun shone in rings.
+                  rSV += sl.yx * (1.0 - smoothstep(0.1, 0.36, max(fwidth(g.y), fwidth(g.x))));
                   gSlope += 0.9 * dg.xy;
                   gHigh = dg.z * (1.0 - joint);
                   diffuseColor.rgb *= 1.0 + 1.5 * dg.w * gNear;

@@ -235,8 +235,8 @@ if (uGroundBox.z > 0.0) {
           // Gull Britannia: (paving) each stone's own lie: its face worn all but flat, falling away at its edges, and
           // the whole of it a little out of true with the next; the granite's grain over it.
           vec2 se = 2.0 * sf - 1.0;
-          vec2 sl = -0.058 * se * se * se / vec2(sLen, 0.14) * (1.0 - smoothstep(vec2(0.25), vec2(0.55), sfw));
-          sl += 0.075 * (vec2(tHash(sid + 5.0), tHash(sid + 6.0)) - 0.5) * sFine;
+          vec2 sl = -0.058 * se * se * se / vec2(sLen, 0.14) * (1.0 - smoothstep(0.1, 0.36, max(sfw.x, sfw.y))); // gone before a course is half a pixel, or wet setts shine in rings
+          sl += 0.075 * (vec2(tHash(sid + 5.0), tHash(sid + 6.0)) - 0.5) * (1.0 - smoothstep(0.1, 0.36, max(sfw.x, sfw.y)));
           vec4 dg = ${readDetail('stone', 'gp', 'gDx', 'gDy')};
           gSlope += gc.g * (cu * sl.x + vec2(-cu.y, cu.x) * sl.y + 0.9 * dg.xy);
           gHigh = mix(gHigh, dg.z * (1.0 - sj), gc.g);
