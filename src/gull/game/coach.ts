@@ -138,6 +138,8 @@ const ZERO: CoachSense = { shown: 0, turned: 0, flapped: 0, climbed: 0, braked: 
 /** A lesson that has only just come up: for whoever reads a lesson's text outside play (a test, a list of what is taught). */
 export const NO_SENSE: Readonly<CoachSense> = ZERO;
 const RELAUNCH = 'Hold {flap} to take off.';
+/** (encore, F-15) The jets' warning is read alone for this long (s): twice what its few words take. */
+export const JETS_READ_S = 4;
 /** Half-angle of "ahead" for the steering lesson (rad). */
 const AHEAD = 0.26;
 
@@ -456,7 +458,9 @@ export class Coach {
     }
     // (V-16) While the jets' warning or pass is on, the watch plate has the floor: the coach holds its prompt, and the
     // lesson's clocks (shown, rest, reminders) stand still, so nothing is taught or used up unseen.
+    if (!m.jets.cue()) this.jetsRead = 0;
     if (this.jetsOn()) {
+      this.jetsRead += dt;
       this.choose();
       return;
     }
@@ -598,6 +602,17 @@ export class Coach {
     return g.isAirborne() || g.mode === Mode.Tumble || g.pos.h - m.world.waterLevel >= SAFE_LOW;
   }
 
+  /** (encore) How long this pass's warning has been on the plate for a gull it could touch (s). */
+  private jetsRead = 0;
+  /**
+   * (encore, F-15) The warning has the screen to itself while it is read, and then the one thing to do comes back beside
+   * it: a file's own prompt had been held through the whole warning and the pass, up to 44 s of File 9 with the ebb
+   * running. What teaches (lessons, reminders, the way to the next order) is held to the end, as it was.
+   */
+  jetsHold(): boolean {
+    return this.jetsOn() && this.jetsRead < JETS_READ_S;
+  }
+
   /**
    * (review 9, Z-9) Another hazard's warning is on the watch plate: a battery tracking, a helicopter close, the tank's
    * gun being laid. Nothing is taught over it ("Wind enough to kite" stood under "Battery tracking you · 2 s"); the
@@ -611,8 +626,8 @@ export class Coach {
   /** What to show in the prompt slot now. */
   prompt(): CoachPrompt | undefined {
     const m = this.mission;
-    if (!m.running || this.jetsOn()) return undefined;
-    const quiet = m.standingEasy() || this.hazardOn();
+    if (!m.running || this.jetsHold()) return undefined;
+    const quiet = m.standingEasy() || this.jetsOn() || this.hazardOn();
     const l = quiet ? undefined : this.current;
     if (l) {
       if (l.air && this.grounded > 0.8) return this.make('relaunch', m.gull.mode === Mode.Water ? 'Hold {flap} to take off from the water.' : RELAUNCH, 'lesson', false);

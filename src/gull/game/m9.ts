@@ -24,6 +24,7 @@
  */
 import { HEAT } from './alert';
 import { CRUISER, TIER2_Y, cruiserAt } from './cruiser';
+import { hasEyes, inPicture } from './fieldbook';
 import { windOf } from './flight/wind';
 import { Mode, RADIUS, type GullControls } from './gull';
 import type { Helicopters } from './helicopters';
@@ -34,6 +35,7 @@ import { Frame } from './enclosure';
 import { Track } from './m6route';
 import { M9_TRACK, SUB, S_CASTLES, S_DIVE, S_LIE, Tardy } from './m9sub';
 import { Mission, type DropPoint, type GradeBand, type MissionConditions, type Npc, type Prop, type WatchCue } from './mission';
+import type { Moment } from './photographs';
 import { M9_STORY, barks, objectiveText, perch, remark, toast } from './story';
 import { v3, type Platform, type Solid, type V3, type World } from './world';
 
@@ -102,6 +104,16 @@ export const CRATE_H = 0.4;
 export const DINGHY = { half: 1.75, beam: 0.72, sheer: 0.55, thwart: 0.38, speed: 2.4, clear: 70 } as const;
 /** The shot: this near the line (rad), the gull between her and the lighter and under this height (m); the torpedo's speed (m/s); how long nothing happens (s); clear of it (m); and how long there is to look at it before she asks to be taken out (s). */
 export const SHOT = { bow: (4 * Math.PI) / 180, gull: (9 * Math.PI) / 180, near: 14, top: 40, speed: 23, pause: 4, clear: 42, look: 7 } as const;
+/**
+ * (encore, F-14) The shot waits for its spotter: she goes up when the lighter has been well inside the gull's picture for
+ * `for` s (`half`: this near the middle of the view, rad; under {scout}'s long glass `scout`; no farther off than `far` m,
+ * clear of her, with nothing between), and at the latest `most` s after the torpedo reached her. Unwatched for `nudge` s, her
+ * Captain says so, once. It was four seconds whatever the gull was doing, and twenty careful pilots of twenty had
+ * their backs to her. Not watched by the end of it (`missed` s after): a print (`moment`).
+ */
+export const WATCH = { half: 28 * (Math.PI / 180), scout: 11 * (Math.PI / 180), far: 420, for: 0.7, nudge: 8, most: 24, missed: 2.5 } as const;
+/** The print of it (`moment`): how old the burst is (s), and the dinghy between it and the camera (m from the lighter; m to one side). */
+const PRINT9 = { at: 1.3, dinghy: 48, aside: 4.5 } as const;
 
 const PI = Math.PI;
 const DEG = PI / 180;
@@ -526,14 +538,33 @@ export class Mission9 extends Mission {
 
   /** On the line from her to the lighter: where the gull flies to give the mark. */
   shotMark(): V3 {
+    // (encore) Told to fly clear of her, the marker is where clear is: it stood on her while the prompt said to go.
+    if (this.times.struck >= 0 && this.tooNear()) return this.watchPlace();
     // Away it goes: a place to watch it from, clear of it.
     if (this.times.struck >= 0) return v3(LIGHTER9.e, LIGHTER9.n, this.world.waterLevel + 6); // and now, look at it
-    if (this.times.fired >= 0) {
-      const d = Math.hypot(this.sub.e - LIGHTER9.e, this.sub.n - LIGHTER9.n);
-      return v3(LIGHTER9.e + ((this.sub.e - LIGHTER9.e) / d) * 85, LIGHTER9.n + ((this.sub.n - LIGHTER9.n) / d) * 85, this.world.waterLevel + 10);
-    }
+    if (this.times.fired >= 0) return this.watchPlace();
     const k = 0.62;
     return v3(this.sub.e + (LIGHTER9.e - this.sub.e) * k, this.sub.n + (LIGHTER9.n - this.sub.n) * k, this.world.waterLevel + 5);
+  }
+  /** Clear of the lighter, on her side of it. */
+  private watchPlace(): V3 {
+    const d = Math.hypot(this.sub.e - LIGHTER9.e, this.sub.n - LIGHTER9.n);
+    return v3(LIGHTER9.e + ((this.sub.e - LIGHTER9.e) / d) * 85, LIGHTER9.n + ((this.sub.n - LIGHTER9.n) / d) * 85, this.world.waterLevel + 10);
+  }
+  private tooNear(): boolean {
+    return Math.hypot(this.gull.pos.e - LIGHTER9.e, this.gull.pos.n - LIGHTER9.n) < SHOT.clear + 12;
+  }
+
+  /** (encore, F-14) The lighter is well inside the player's picture now, near enough to be something, with nothing between. */
+  watching(): boolean {
+    const g = this.gull;
+    const at = v3(LIGHTER9.e, LIGHTER9.n, this.world.waterLevel + LIGHTER9.stack + 1);
+    const d = Math.hypot(at.e - g.pos.e, at.n - g.pos.n);
+    if (d < SHOT.clear || d > WATCH.far || !hasEyes(g, this.world) || !inPicture(g, at)) return false;
+    const eye = g.eye();
+    const half = g.scouting ? WATCH.scout : WATCH.half;
+    const up = Math.atan2(at.h - eye.h, d) - g.pitch;
+    return Math.abs(wrap(Math.atan2(at.e - eye.e, at.n - eye.n) - g.yaw)) < half && Math.abs(up) < half && this.world.lineOfSight(eye, at);
   }
 
   // ------------------------------------------------------------------ her and the lights
@@ -1043,9 +1074,13 @@ export class Mission9 extends Mission {
     this.deadline = undefined;
   }
 
-  private tickShot(): void {
+  private tickShot(dt: number): void {
     const t = this.times;
     if (t.burst >= 0) {
+      if (!this.seen && this.from !== 'after' && this.elapsed - t.burst < WATCH.missed) {
+        this.eyed = this.watching() ? this.eyed + dt : 0;
+        this.seen = this.eyed >= WATCH.for;
+      }
       if (this.stage === 'after' && !this.asked && this.elapsed - t.burst >= SHOT.look) this.askOut();
       return;
     }
@@ -1060,9 +1095,58 @@ export class Mission9 extends Mission {
       this.sayLineNow('m9.wait', 'm9.wait');
       return;
     }
-    if (this.elapsed - t.struck < SHOT.pause) return;
+    const since = this.elapsed - t.struck;
+    this.eyed = this.watching() ? this.eyed + dt : 0;
+    if (since < SHOT.pause) return;
+    if (this.eyed < WATCH.for && since < WATCH.most) {
+      if (since > WATCH.nudge) this.sayLineOnce('m9.look', 'm9.look', 0, undefined, () => t.burst >= 0);
+      return;
+    }
     t.burst = this.elapsed;
+    this.seen = this.eyed >= WATCH.for;
+    this.eyed = 0;
     this.goUp();
+  }
+
+  // ------------------------------------------------------------------ the print of it
+
+  /** (encore, F-14) Whether the player saw her go: watched at the instant, or turned in time for the head of it. */
+  seen = false;
+  private eyed = 0;
+
+  /**
+   * The moment, as a photograph: the lighter a second and a half gone up, from the water off her stern, and in front of it, his back
+   * to it all, Private Kulik in the dinghy with his mug. Nobody is aboard, and the picture says so.
+   */
+  override moment(): Moment {
+    const wl = this.world.waterLevel;
+    const L = LIGHTER9;
+    const from = L.yaw + PI + 0.35;
+    const b = v3(L.e + Math.sin(from) * PRINT9.dinghy, L.n + Math.cos(from) * PRINT9.dinghy, wl);
+    const side = from + PI / 2;
+    const at = v3(L.e, L.n, wl + 11);
+    const boat = v3(b.e + Math.sin(side) * PRINT9.aside, b.n + Math.cos(side) * PRINT9.aside, wl);
+    const yaw = from + 0.5;
+    const seat = new Frame(boat.e, boat.n, yaw).at(-DINGHY.half + 0.55, 0);
+    return {
+      at,
+      from,
+      frame: 40,
+      dist: 74,
+      up: -8,
+      stage: [
+        { who: { prop: 'records' }, pos: v3(L.e, L.n, wl), yaw: L.yaw, data: { gone: true } },
+        { who: { prop: 'burst' }, pos: { ...this.burst.pos }, yaw: 0, data: { since: PRINT9.at } },
+        { who: { prop: 'dinghy' }, pos: boat, yaw, data: { adrift: true } },
+        { who: { person: 'kulik' }, pos: v3(seat.e, seat.n, wl + 0.18), yaw, anim: 'sit', mug: true },
+      ],
+    };
+  }
+  override momentDue(): boolean {
+    return this.from !== 'after' && this.times.burst >= 0 && !this.seen && this.elapsed - this.times.burst > WATCH.missed;
+  }
+  override momentKept(): boolean {
+    return this.times.burst >= 0;
   }
 
   /** The Finance Section goes up. */
@@ -1149,7 +1233,7 @@ export class Mission9 extends Mission {
     this.scopeProp.data!['ridden'] = this.ridden();
     this.tickEyes(dt);
     this.tickKulik();
-    this.tickShot();
+    this.tickShot(dt);
     const w = this.wingProp.data!;
     if ((w['since'] as number) >= 0) w['since'] = (w['since'] as number) + dt;
     const b = this.burst.data!;
@@ -1304,7 +1388,11 @@ export class Mission9 extends Mission {
       return this.atDinghy() ? '{interact}: let go the painter.' : '{land} by the dinghy, at the marker.';
     }
     if (this.objectiveState('shot') === 'active') {
-      if (this.times.fired >= 0) return Math.hypot(this.gull.pos.e - LIGHTER9.e, this.gull.pos.n - LIGHTER9.n) < SHOT.clear + 12 ? 'Fly clear of the lighter, back towards her.' : 'Keep off, and watch the lighter.';
+      if (this.times.fired >= 0) {
+        if (this.tooNear()) return 'Fly clear of the lighter, back towards her, at the marker.';
+        // (encore, F-14) She waits to be looked at, so the one thing to do is look.
+        return this.times.struck < 0 ? 'Keep off. Then turn, and watch the lighter.' : this.watching() ? 'Keep your eye on the lighter.' : 'Turn, and look at the lighter, at the marker.';
+      }
       if (!this.gull.isAirborne()) return '{flap}. Then fly from her to the lighter, low and straight.';
       // (firstweek) One line until he is clear, and one after: it changed with every wobble off the line, seven times in twenty seconds.
       if (!this.clear()) return 'Fly low, from her to the lighter. She turns after you. His dinghy is not clear yet.';

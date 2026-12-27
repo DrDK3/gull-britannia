@@ -66,6 +66,10 @@ export interface Staged {
   anim?: string;
   /** Where the head is turned, right of the heading (rad). */
   headYaw?: number;
+  /** (encore) A mug in the hand. */
+  mug?: boolean;
+  /** (encore) What a prop's own drawing reads (`Prop.data`), as it is to be for this frame: File 9's burst, a second old. */
+  data?: Readonly<Record<string, unknown>>;
 }
 
 /** What a file says of its moment (`Mission.moment`): the picture. Its words are `MOMENT_PRINTS`. */
@@ -219,6 +223,12 @@ export const MOMENT_PRINTS: Record<string, { caption: string; kept: string; lost
     caption: 'The last ferry, 22.45. Mrs Yeo aboard. One suitcase.',
     kept: 'The last ferry, 22.45. Mrs Yeo aboard. Single ticket.',
     lost: 'The last ferry, 22.45. Mrs Yeo aboard. That part went to plan.',
+  },
+  // (encore, F-14) In play only for one who had her back to it (`Mission9.momentDue`); on the sheet for all who sank it.
+  m9: {
+    caption: 'Off Warfleet, 21.36. One lighter. Pte Kulik clear, with tea.',
+    kept: 'Off Warfleet, 21.36. One lighter. Pte Kulik clear, with tea.',
+    lost: 'Off Warfleet, 21.36. One lighter. The rest was entered as weather.',
   },
 };
 

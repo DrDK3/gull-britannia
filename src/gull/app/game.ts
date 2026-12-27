@@ -2739,7 +2739,7 @@ export class GullGame {
 
   /** Take it, with everyone stood where a posed print wants them for that one draw (MissionView.stage). */
   private shoot(v: GullScene, p: Print, hide: readonly THREE.Object3D[]): PrintPending | undefined {
-    const back = p.stage && this.missionView?.stage(p.stage);
+    const back = p.stage && this.missionView?.stage(p.stage, p.shot.eye);
     try {
       return v.takePrint(p.shot, hide);
     } finally {

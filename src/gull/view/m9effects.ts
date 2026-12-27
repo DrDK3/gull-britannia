@@ -532,7 +532,7 @@ export class M9Effects {
     return mesh;
   }
 
-  sync(dt: number, camera: THREE.Camera, still: boolean, wind: { speed: number; fromDeg: number }, scope?: THREE.Object3D): void {
+  sync(dt: number, camera: Pick<THREE.Camera, 'position'>, still: boolean, wind: { speed: number; fromDeg: number }, scope?: THREE.Object3D): void {
     // The mission's own clock, so that a pause stops the spray as it stops her.
     if (!still) this.clock = this.mission.elapsed;
     const blow = (wind.fromDeg * Math.PI) / 180 + Math.PI;
@@ -626,7 +626,7 @@ export class M9Effects {
   }
 
   /** Up she goes. */
-  private goUp(w: { x: number; z: number }, camera: THREE.Camera, still: boolean): void {
+  private goUp(w: { x: number; z: number }, camera: Pick<THREE.Camera, 'position'>, still: boolean): void {
     const t = this.p.burst.data!['since'] as number;
     const from = this.toScene(LIGHTER9.e, LIGHTER9.n, this.mission.world.waterLevel, this.b);
     from.y = 0;
