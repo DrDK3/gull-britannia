@@ -8,15 +8,24 @@
  * only as punctuation: a sting when an order is done, the tension figure while the alert ladder is up (trouble has a
  * tune) with a cadence when it comes down, and a band that stands in the scene (File 2's parade, the bandstand). The
  * title's theme plays once and rests `REST.title` seconds before it comes round again. The end sheets and the
- * epilogue play once and stop.
+ * epilogue play once and stop, and after the epilogue, a rest, the credits.
+ *
+ * (agent score67) Three more kinds of punctuation, each a single short cue and then the harbour again: a file's turn
+ * (`turn_m4`), a place of free flight (`place_castle`, and `:late` after dark), and a wireless somebody has on, which
+ * is in the scene and not over it. scoreWatch.ts says when the first two are asked for; `ENTRY_REST_S` is the least
+ * silence before either.
  */
 import { barSeconds, cueSeconds } from './music/arrange';
 import { CUES, END_CUES, FOLK } from './music/cues';
+import { RADIO } from './music/cues67';
 
 export { FOLK };
 
 /** Seconds the title's theme rests before it comes round again. */
-export const REST = { title: 120 } as const;
+export const REST = { title: 120, credits: 8 } as const;
+
+/** The least quiet (s, no music of the score's) before a file's turn or a place may have its own. */
+export const ENTRY_REST_S = 90;
 
 /** What the board, the tests and the engine need of a cue. */
 export interface TrackInfo {
@@ -36,7 +45,11 @@ export const TRACK_NAMES = Object.keys(TRACKS);
 export const END_TRACKS = END_CUES;
 
 /** Whether a track is a file's own (its cue once, then rests; trouble and a band play on). */
-export const isFileTrack = (track: string): boolean => !!TRACKS[track] && track !== 'title' && track !== 'folk' && !END_CUES.includes(track);
+export const isFileTrack = (track: string): boolean => !!TRACKS[track] && /^(m\d+(out)?|free)$/.test(track);
+/** The title's theme, in either of its two dresses. */
+export const isTitle = (track: string): boolean => track === 'title' || track === 'title2';
+/** Which the title screen plays: from File 4 done, the one with the beat group. */
+export const titleFor = (filesDone: readonly string[]): string => (filesDone.includes('m4') ? 'title2' : 'title');
 
 /**
  * Whether bar `bar` of a track sounds, counted from the track's start (`band`: the file's music has a place in the
@@ -47,11 +60,11 @@ export function barSounds(track: string, bar: number, tension: number, band: boo
   const t = TRACKS[track];
   if (!t || bar < 0) return false;
   if (t.loop && !isFileTrack(track)) return true;
-  if (track === 'title') {
+  if (isTitle(track)) {
     const rest = Math.ceil(REST.title / t.seconds) * t.bars;
     return bar % (t.bars + rest) < t.bars;
   }
-  if (END_CUES.includes(track)) return bar < t.bars;
+  if (!isFileTrack(track)) return bar < t.bars;
   return bar < t.bars || tension >= 1 || band;
 }
 
@@ -119,4 +132,34 @@ export function folkMoment(seconds: number): { beat: number; round: number; play
   const playing = beat < chord ? 1 : Math.max(1 - smooth((beat - chord) / 2), smooth(beat - (all - 1)));
   const tune = rounds * FOLK.tune * c.beatsPerBar;
   return { beat, round: beat < tune ? beat / (FOLK.tune * c.beatsPerBar) : beat < chord + 2 ? rounds : 0, playing };
+}
+
+/** (agent score67) Seconds between two numbers on the wireless: somebody says what it was, too low to hear. */
+const RADIO_GAP_S = 9;
+
+/**
+ * (agent score67) What is on the wireless at `seconds` of its clock: the piece, the next bar of it to begin, how long
+ * until that (s), and how many times the whole programme has been round (each time in another take: cues.ts `retake`).
+ * One programme, so two sets a street apart are in step.
+ */
+export function radioPlace(seconds: number): { name: string; bar: number; wait: number; round: number } {
+  const total = RADIO.reduce((a, n) => a + cueSeconds(CUES[n]!) + RADIO_GAP_S, 0);
+  const round = Math.floor(seconds / total);
+  let x = seconds - round * total;
+  for (const name of RADIO) {
+    const c = CUES[name]!;
+    const long = cueSeconds(c) + RADIO_GAP_S;
+    if (x >= long) {
+      x -= long;
+      continue;
+    }
+    let start = 0;
+    for (let bar = 0; bar < c.bars; bar++) {
+      if (start >= x - 1e-9) return { name, bar, wait: start - x, round };
+      start += barSeconds(c, bar);
+    }
+    const next = RADIO.indexOf(name) + 1;
+    return { name: RADIO[next % RADIO.length]!, bar: 0, wait: long - x, round: next < RADIO.length ? round : round + 1 };
+  }
+  return { name: RADIO[0], bar: 0, wait: total - x, round: round + 1 };
 }
