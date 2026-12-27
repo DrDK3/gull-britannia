@@ -1,5 +1,5 @@
 /**
- * Small effects: dust, steam, spray and the drop's trail (soft puffs), feathers and droplets (bits), rings on the
+ * Small effects: dust, steam, spray and the drop's trail (soft puffs, lit by the one rule of src/render/puff.ts), feathers and droplets (bits), rings on the
  * water, and wind streaks at the edge of the picture. Each kind is one instanced mesh from a fixed pool, drawn only
  * while something of it is alive (one draw call each, none when idle). Nothing is allocated once built.
  *
@@ -8,6 +8,7 @@
  */
 import * as THREE from 'three';
 import { shared } from '../../render/dispose';
+import { Puffs } from '../../render/puff';
 import { PAL } from './palette';
 
 const _m = new THREE.Matrix4();
@@ -61,10 +62,18 @@ function fadingMaterial(map: THREE.Texture | null, blending: THREE.Blending = TH
 
 export const FX_KIND = { Dust: 0, Steam: 1, Spray: 2, Trail: 3, Smoke: 4, Splat: 5 } as const;
 
+/** A puff's radius for the size it was given (which was the whole width of a soft disc). */
+const PUFF_R = 0.62;
+
 /** One pool of short-lived instances, drawn as one instanced mesh. */
 class Pool {
   readonly mesh: THREE.InstancedMesh;
   private readonly alpha: THREE.InstancedBufferAttribute;
+  /** (trifles) A pool of puffs is laid through the one rule for what hangs in the air. */
+  private readonly air: Puffs | undefined;
+  private readonly look = { axis: new THREE.Vector3(), own: 0 };
+  /** Each one's light of its own (a drop's trail, a splat's burst: seen in the dark). */
+  readonly own: Float32Array;
   readonly pos: Float32Array;
   readonly vel: Float32Array;
   readonly age: Float32Array;
@@ -76,20 +85,22 @@ class Pool {
   readonly drag: Float32Array;
   readonly rise: Float32Array;
   readonly a0: Float32Array;
+  private readonly tint: Float32Array;
   private next = 0;
   live = 0;
 
   constructor(
     readonly n: number,
     geo: THREE.BufferGeometry,
-    material: THREE.Material,
-    readonly mode: 'billboard' | 'flat' | 'tumble' | 'streak',
+    material: THREE.Material | undefined,
+    readonly mode: 'puff' | 'flat' | 'tumble' | 'streak',
     name: string,
   ) {
     const g = geo.clone();
     this.alpha = new THREE.InstancedBufferAttribute(new Float32Array(n), 1);
     g.setAttribute('fxAlpha', this.alpha);
-    this.mesh = new THREE.InstancedMesh(g, material, n);
+    this.air = material ? undefined : new Puffs(n, name);
+    this.mesh = this.air?.mesh ?? new THREE.InstancedMesh(g, material, n);
     this.mesh.name = name;
     this.mesh.frustumCulled = false;
     this.mesh.count = 0;
@@ -107,10 +118,12 @@ class Pool {
     this.drag = new Float32Array(n);
     this.rise = new Float32Array(n);
     this.a0 = new Float32Array(n);
+    this.own = new Float32Array(n);
+    this.tint = new Float32Array(n * 3);
   }
 
   /** Start one: where, how fast, for how long, how big (and how much bigger by the end), its colour and opacity. */
-  emit(x: number, y: number, z: number, vx: number, vy: number, vz: number, life: number, size: number, grow: number, colour: number, alpha = 1, drag = 1.5, rise = 0, spin = 0): void {
+  emit(x: number, y: number, z: number, vx: number, vy: number, vz: number, life: number, size: number, grow: number, colour: number, alpha = 1, drag = 1.5, rise = 0, spin = 0, own = 0): void {
     const i = this.next;
     this.next = (this.next + 1) % this.n;
     this.pos[i * 3] = x;
@@ -130,7 +143,10 @@ class Pool {
     this.rot[i * 3 + 1] = (i * 2.3) % 6.28;
     this.rot[i * 3 + 2] = (i * 0.9) % 6.28;
     this.a0[i] = alpha;
+    this.own[i] = own;
     _c.setHex(colour, THREE.SRGBColorSpace);
+    this.tint.set([_c.r, _c.g, _c.b], i * 3);
+    if (this.air) return;
     this.mesh.setColorAt(i, _c);
     if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
   }
@@ -139,12 +155,12 @@ class Pool {
   update(dt: number, camera: THREE.Camera, gravity: number): void {
     let live = 0;
     let top = 0;
-    const camQ = camera.quaternion;
+    this.air?.begin();
     for (let i = 0; i < this.n; i++) {
       const age = this.age[i]!;
       const life = this.life[i]!;
       if (age >= life) {
-        if (this.alpha.getX(i) !== 0) {
+        if (!this.air && this.alpha.getX(i) !== 0) {
           this.alpha.setX(i, 0);
           _m.makeScale(0, 0, 0);
           this.mesh.setMatrixAt(i, _m);
@@ -164,10 +180,17 @@ class Pool {
       this.pos[o + 2] = this.pos[o + 2]! + this.vel[o + 2]! * dt;
       const s = this.size[i]! * (1 + this.grow[i]! * t);
       _p.set(this.pos[o]!, this.pos[o + 1]!, this.pos[o + 2]!);
-      if (this.mode === 'billboard') {
-        _q.copy(camQ);
-        _s.set(s, s, s);
-      } else if (this.mode === 'flat') {
+      if (this.air) {
+        // Drawn out a little along its way, so that one runs into the next.
+        this.look.axis.set(this.vel[o]!, this.vel[o + 1]!, this.vel[o + 2]!).multiplyScalar(0.14);
+        if (this.look.axis.lengthSq() > s * s) this.look.axis.setLength(s);
+        this.look.own = this.own[i]!;
+        const thick = Math.min(1, t * 8) * (1 - t) ** 0.8 * Math.min(1, this.a0[i]! * 1.35);
+        this.air.put(_p.x, _p.y, _p.z, s * PUFF_R, thick, (i * 0.618034) % 1, _c.fromArray(this.tint, o), this.look);
+        live++;
+        continue;
+      }
+      if (this.mode === 'flat') {
         _q.copy(FLAT);
         _s.set(s, s, s);
       } else if (this.mode === 'streak') {
@@ -202,6 +225,7 @@ class Pool {
       top = i + 1;
     }
     this.live = live;
+    if (this.air) return this.air.end(camera.position);
     this.mesh.visible = live > 0;
     this.mesh.count = top;
     if (live || top) {
@@ -214,6 +238,7 @@ class Pool {
     this.age.fill(1);
     this.life.fill(1);
     this.alpha.array.fill(0);
+    this.air?.clear();
     this.mesh.count = 0;
     this.mesh.visible = false;
   }
@@ -224,16 +249,16 @@ class Pool {
   }
 }
 
-let MATS: { puff: THREE.MeshBasicMaterial; ring: THREE.MeshBasicMaterial; bit: THREE.MeshBasicMaterial; streak: THREE.MeshBasicMaterial } | undefined;
+let MATS: { disc: THREE.Texture | null; ring: THREE.MeshBasicMaterial; bit: THREE.MeshBasicMaterial; streak: THREE.MeshBasicMaterial } | undefined;
 function materials() {
   if (MATS) return MATS;
-  const puff = shared(fadingMaterial(discTexture(false)));
+  const disc = discTexture(false);
   const ring = shared(fadingMaterial(discTexture(true)));
   const bit = shared(fadingMaterial(null));
   bit.side = THREE.DoubleSide;
   bit.transparent = true;
-  const streak = shared(fadingMaterial(discTexture(false), THREE.AdditiveBlending));
-  MATS = { puff, ring, bit, streak };
+  const streak = shared(fadingMaterial(disc, THREE.AdditiveBlending));
+  MATS = { disc, ring, bit, streak };
   return MATS;
 }
 
@@ -264,7 +289,7 @@ export class Effects {
   constructor() {
     const mat = materials();
     this.group.name = 'effects';
-    this.puffs = new Pool(220, QUAD, mat.puff, 'billboard', 'fx-puffs');
+    this.puffs = new Pool(220, QUAD, undefined, 'puff', 'fx-puffs');
     this.bits = new Pool(90, FEATHER_GEO, mat.bit, 'tumble', 'fx-bits');
     this.rings = new Pool(48, QUAD, mat.ring, 'flat', 'fx-rings');
     this.streaks = new Pool(40, QUAD, mat.streak, 'streak', 'fx-streaks');
@@ -329,7 +354,7 @@ export class Effects {
   /** A drop's trail: a short white streak of puffs behind it. */
   trail(at: THREE.Vector3): void {
     if (this.quiet) return;
-    this.puffs.emit(at.x, at.y, at.z, 0, 0, 0, 0.18, 0.05, -0.5, PAL.splat, 0.7, 0, 0);
+    this.puffs.emit(at.x, at.y, at.z, 0, 0, 0, 0.18, 0.05, -0.5, PAL.splat, 0.7, 0, 0, 0, 0.7);
   }
 
   /** The white burst of a splat on a surface (its normal `n`). */
@@ -345,7 +370,7 @@ export class Effects {
       const sp = (0.9 + 0.5 * this.r()) * k;
       this.bits.emit(at.x + n.x * 0.03, at.y + n.y * 0.03, at.z + n.z * 0.03, _p.x * sp + n.x * 0.8, _p.y * sp + n.y * 0.8, _p.z * sp + n.z * 0.8, 0.35, 0.018 * k, 0, PAL.splat, 1, 1.5, 0, 9);
     }
-    this.puffs.emit(at.x + n.x * 0.05, at.y + n.y * 0.05, at.z + n.z * 0.05, 0, 0.1, 0, 0.3, 0.12 * k, 1.8, PAL.splat, 0.6, 3, 0);
+    this.puffs.emit(at.x + n.x * 0.05, at.y + n.y * 0.05, at.z + n.z * 0.05, 0, 0.1, 0, 0.3, 0.12 * k, 1.8, PAL.splat, 0.6, 3, 0, 0, 0.35);
   }
 
   /**
@@ -407,8 +432,8 @@ export class LampGlows {
   constructor(readonly capacity = 8, readonly colour = 0xffc477) {
     const mat = materials();
     // Their own materials (the level fades them), sharing the soft disc.
-    const halo = new THREE.MeshBasicMaterial({ map: mat.puff.map, color: colour, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: true });
-    const pool = new THREE.MeshBasicMaterial({ map: mat.puff.map, color: colour, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const halo = new THREE.MeshBasicMaterial({ map: mat.disc, color: colour, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: true });
+    const pool = new THREE.MeshBasicMaterial({ map: mat.disc, color: colour, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     this.halo = new THREE.InstancedMesh(QUAD, halo, capacity);
     this.pool = new THREE.InstancedMesh(QUAD, pool, capacity);
     for (const m of [this.halo, this.pool]) {

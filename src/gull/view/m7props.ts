@@ -9,6 +9,7 @@
  * (finish.ts: roughness 0.85 and over takes no mirror of the sky).
  */
 import * as THREE from 'three';
+import { Puffs } from '../../render/puff';
 import type { Prop } from '../game/mission';
 import { lighter, paintStage, whaler } from './m7craft';
 
@@ -198,18 +199,19 @@ function punt(p: Prop): THREE.Group {
 }
 
 const STEAM_N = 9;
+/** (They are laid from the foot up, near enough, whatever the eye.) */
+const NO_EYE = new THREE.Vector3(0, 60, 0);
+const STEAM_LOOK = { axis: new THREE.Vector3() };
+const STEAM_COLOUR = new THREE.Color(0xf2f2ee);
 
 /** The steam up the ventilator: puffs that rise, widen and thin, once there is anything to steam about. */
 function steam(): THREE.Group {
   const g = new THREE.Group();
-  const geo = new THREE.IcosahedronGeometry(1, 1);
-  for (let k = 0; k < STEAM_N; k++) {
-    const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0xf2f2ee, transparent: true, opacity: 0, depthWrite: false }));
-    m.castShadow = false;
-    g.add(m);
-  }
+  const puffs = new Puffs(STEAM_N, 'vent-steam');
+  g.add(puffs.mesh);
   g.visible = false;
   g.userData.t = 0;
+  g.userData.puffs = puffs;
   return g;
 }
 
@@ -239,12 +241,15 @@ export function syncM7Prop(o: THREE.Object3D, p: Prop, dt: number, still = false
   o.visible = on;
   if (!on) return;
   const t = (o.userData.t = Number(o.userData.t ?? 0) + (still ? 0 : dt));
-  o.children.forEach((c, k) => {
-    const life = still ? k / STEAM_N : (t * 0.22 + k / STEAM_N) % 1;
-    const m = c as THREE.Mesh;
+  const puffs = o.userData.puffs as Puffs;
+  puffs.begin();
+  for (let k = 0; k < STEAM_N; k++) {
+    const turn = t * 0.22 + k / STEAM_N;
+    const life = still ? k / STEAM_N : turn % 1;
     const sway = Math.sin(k * 2.4 + t * 0.7);
-    m.position.set(sway * 0.5 * life + life * 1.6, life * 9, Math.cos(k * 1.7) * 0.4 * life);
-    m.scale.setScalar(0.45 + life * 1.9);
-    (m.material as THREE.MeshLambertMaterial).opacity = 0.75 * (1 - life) * Math.min(1, life * 6);
-  });
+    // Drawn out up its own way, so that it is one column.
+    STEAM_LOOK.axis.set(0.12, 0.75, 0);
+    puffs.put(sway * 0.5 * life + life * 1.6, life * 9, Math.cos(k * 1.7) * 0.4 * life, 0.5 + life * 1.9, 0.95 * (1 - life) * Math.min(1, life * 6 + 0.25), ((k + (still ? 0 : Math.floor(turn)) * 5) * 0.618) % 1, STEAM_COLOUR, STEAM_LOOK);
+  }
+  puffs.end(NO_EYE);
 }

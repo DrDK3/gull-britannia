@@ -13,14 +13,17 @@ import type { MoverPose } from '../game/movers';
 import { STEAMER_FUNNEL, STEAMER_SIZE, STEAMER_SPEED, type SteamerRun } from '../game/steamer';
 import { buildM5Prop } from './m5props';
 import { bowWave, foamMaterial, runWash } from '../../render/afloat/bowWave';
+import { PUFF_DETAIL, Puffs } from '../../render/puff';
 
 type ToScene = (e: number, n: number, h: number, out: THREE.Vector3) => THREE.Vector3;
 
 /** Puffs of smoke, how long each lasts (s), and how often one leaves the funnel under way and lying with steam up (s). */
-const SMOKE_N = 30;
+const SMOKE_N = 24;
 const SMOKE_LIFE = 15;
-const SMOKE_EVERY = 0.5;
+const SMOKE_EVERY = SMOKE_LIFE / SMOKE_N;
 const SMOKE_EVERY_LYING = 2.5;
+/** (trifles) Each is drawn out by this share of the way to the next, so that the trail is one thing. */
+const SMOKE_DRAWN = 0.62;
 /** A puff rises this far in all (m), most of it at first, and grows from and to these radii (m). */
 const SMOKE_RISE = 9;
 const SMOKE_R0 = 0.7;
@@ -42,6 +45,9 @@ interface Puff {
   t: number;
   we: number;
   wn: number;
+  /** How the funnel was going then (m/s). */
+  ve: number;
+  vn: number;
   /** Its own three numbers (0 to 1), so that no two puffs are alike and the trail is no string of beads. */
   a: number;
   b: number;
@@ -57,53 +63,6 @@ const frac = (i: number, k: number) => {
   return x - Math.floor(x);
 };
 
-/** (ships) A puff's picture: a dozen soft lobes in a ring about a denser middle, fading to nothing at its edge. */
-function puffTexture(): THREE.Texture | null {
-  if (typeof document === 'undefined') return null;
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const g = c.getContext('2d')!;
-  for (let k = 0; k < 15; k++) {
-    const a = k * 2.4;
-    const d = k < 3 ? 6 * k : 20 + 16 * frac(k, 5);
-    const [x, y, r] = [64 + Math.cos(a) * d, 64 + Math.sin(a) * d, 15 + 11 * frac(k, 7) + (k < 3 ? 12 : 0)];
-    const f = g.createRadialGradient(x, y, 0, x, y, r);
-    const light = Math.round(232 - (y - 40) * 0.55);
-    f.addColorStop(0, `rgba(${light},${light},${light},0.42)`);
-    f.addColorStop(0.55, `rgba(${light},${light},${light},0.2)`);
-    f.addColorStop(1, `rgba(${light},${light},${light},0)`);
-    g.fillStyle = f;
-    g.fillRect(0, 0, 128, 128);
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
-/**
- * (ships) The smoke's puffs: each a soft picture turned to the eye, lit as a thing facing the sky (they were faceted
- * balls, which read as grey stones in the air). The instance's matrix gives the place and the size, as before.
- */
-// handoff: (enrich3) also the additions' plumes (additionsView.ts), with as many puffs and as thin as they say.
-export function smokeMesh(n = SMOKE_N, opacity = 0.8): THREE.InstancedMesh {
-  const plane = new THREE.PlaneGeometry(2.5, 2.5);
-  const up = plane.getAttribute('normal');
-  for (let i = 0; i < up.count; i++) up.setXYZ(i, 0, 1, 0);
-  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, map: puffTexture(), transparent: true, opacity, depthWrite: false });
-  mat.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace(
-      '#include <project_vertex>',
-      [
-        'vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );',
-        'mvPosition.xy += position.xy * vec2( length( instanceMatrix[0].xyz ), length( instanceMatrix[1].xyz ) );',
-        'gl_Position = projectionMatrix * mvPosition;',
-      ].join('\n'),
-    );
-  };
-  mat.customProgramCacheKey = () => 'steamer-smoke';
-  return new THREE.InstancedMesh(plane, mat, n);
-}
-
 export class SteamerView {
   readonly group = new THREE.Group();
   /** (ships) Her paddle wheels, turned with her way through the water. */
@@ -114,7 +73,7 @@ export class SteamerView {
   private readonly washMat = foamMaterial();
   private readonly bow = bowWave(DUKE_WATERLINE, STEAMER_SIZE.hull);
   private then = -1e9;
-  private readonly smoke: THREE.InstancedMesh;
+  private readonly smoke = new Puffs(SMOKE_N + 4, 'steamer-run');
   private readonly puffs: Puff[] = [];
   private next = 0;
   private made = 0;
@@ -126,9 +85,8 @@ export class SteamerView {
   private clock = 0;
   private readonly pose: MoverPose = { e: 0, n: 0, h: 0, heading: 0, pitch: 0, roll: 0 };
   private readonly v = new THREE.Vector3();
-  private readonly s = new THREE.Vector3();
-  private readonly q = new THREE.Quaternion();
-  private readonly m4 = new THREE.Matrix4();
+  /** The way a puff is drawn out. */
+  private readonly look = { axis: new THREE.Vector3() };
   private readonly tint = new THREE.Color();
 
   constructor(private readonly run: SteamerRun) {
@@ -174,13 +132,8 @@ export class SteamerView {
     this.wash.visible = false;
     this.wash.renderOrder = 2;
     this.ship.add(this.wash);
-    this.smoke = smokeMesh();
-    this.smoke.name = 'steamer-run';
-    this.smoke.setColorAt(0, SMOKE_NEW); // the colours' attribute is there from the first frame
-    this.smoke.count = 0;
-    this.smoke.frustumCulled = false;
-    this.group.add(this.smoke);
-    for (let i = 0; i < SMOKE_N; i++) this.puffs.push({ e: 0, n: 0, h: 0, t: -1e9, we: 0, wn: 0, a: 0.5, b: 0.5, c: 0.5 });
+    this.group.add(this.smoke.mesh);
+    for (let i = 0; i < SMOKE_N; i++) this.puffs.push({ e: 0, n: 0, h: 0, t: -1e9, we: 0, wn: 0, ve: 0, vn: 0, a: 0.5, b: 0.5, c: 0.5 });
   }
 
   /** (crew) Her model where it is drawn now, for those aboard (crewView.ts); undefined where she is not. */
@@ -222,7 +175,7 @@ export class SteamerView {
     const about = run.sails && run.ship.solid;
     this.ship.visible = about;
     if (!about) {
-      this.smoke.count = 0;
+      this.smoke.clear();
       this.prevNow = -1e9;
       return;
     }
@@ -246,7 +199,7 @@ export class SteamerView {
     runWash(this.bow, run.v, still || !(dt > 0 && dt < 1) ? 0 : dt, run.astern);
     // The smoke.
     const top = this.funnelTop(p, this.top);
-    const every = run.underWay ? SMOKE_EVERY : SMOKE_EVERY_LYING;
+    const every = (run.underWay ? SMOKE_EVERY : SMOKE_EVERY_LYING) / PUFF_DETAIL.share;
     if (!still) {
       // Every puff due since the last frame leaves the funnel where it was at its own moment (between the last frame's
       // place and this one's), so the trail is the same at one frame a second as at sixty. After a long gap (a new
@@ -262,6 +215,8 @@ export class SteamerView {
         puff.t = t;
         puff.we = wind.e;
         puff.wn = wind.n;
+        puff.ve = known ? (top.e - this.prevTop.e) / span : 0;
+        puff.vn = known ? (top.n - this.prevTop.n) / span : 0;
         const id = ++this.made;
         puff.a = frac(id, 1);
         puff.b = frac(id, 2);
@@ -273,8 +228,8 @@ export class SteamerView {
     this.prevTop.e = top.e;
     this.prevTop.n = top.n;
     this.prevNow = now;
-    let k = 0;
-    const lay = (e: number, n: number, h: number, age: number, we: number, wn: number, thin: number, ja: number, jb: number, jc: number) => {
+    this.smoke.begin();
+    const lay = (e: number, n: number, h: number, age: number, we: number, wn: number, ve: number, vn: number, thin: number, ja: number, jb: number, jc: number) => {
       const u = age / SMOKE_LIFE;
       if (u < 0 || u >= 1) return;
       // Up fast out of the funnel, then slowly on; each puff a little to one side of the last, higher or lower, bigger
@@ -282,25 +237,24 @@ export class SteamerView {
       const rise = SMOKE_RISE * (1 - Math.exp(-age / 3.5)) + 0.3 * age + (jb - 0.5) * 3.2 * u;
       const ws = Math.hypot(we, wn) || 1;
       const side = (ja - 0.5) * (1 + 6 * u);
-      // It grows as it ages, and in its last quarter thins away to nothing.
-      const r = (SMOKE_R0 + (SMOKE_R1 - SMOKE_R0) * Math.sqrt(u)) * (u > 0.75 ? (1 - u) / 0.25 : 1) * thin * (0.7 + 0.6 * jc);
-      const drift = age * (0.72 + 0.16 * jc);
+      // It grows as it ages, and thins all the way: a coal smoke is thick for its first few lengths and then a stain.
+      const r = (SMOKE_R0 + (SMOKE_R1 - SMOKE_R0) * Math.sqrt(u)) * thin * (0.8 + 0.4 * jc);
+      const pace = 0.72 + 0.16 * jc;
+      const drift = age * pace;
       toScene(e + we * drift + (wn / ws) * side, n + wn * drift - (we / ws) * side, h + rise, this.v);
-      this.s.set(r, r * (0.62 + 0.3 * jb), r);
-      this.m4.compose(this.v, this.q, this.s);
-      this.smoke.setMatrixAt(k, this.m4);
-      this.smoke.setColorAt(k, this.tint.copy(SMOKE_NEW).lerp(SMOKE_OLD, Math.min(1, u * 1.25)));
-      k++;
+      // Drawn out towards the next, as the wind and her own way part them.
+      const half = SMOKE_DRAWN * every;
+      this.look.axis.set((we * pace - ve) * half, ((SMOKE_RISE / 3.5) * Math.exp(-age / 3.5) + 0.3) * half, -(wn * pace - vn) * half);
+      const thick = 0.92 * Math.min(1, age * 4) * (1 - u) ** 1.35;
+      this.smoke.put(this.v.x, this.v.y, this.v.z, r, thick, ja + age * 0.004, this.tint.copy(SMOKE_NEW).lerp(SMOKE_OLD, Math.min(1, u * 1.25)), this.look);
     };
     if (still) {
       // A standing plume from where the funnel is now: every puff at its own fixed age.
-      const n = run.underWay ? SMOKE_N : 8;
-      for (let i = 0; i < n; i++) lay(top.e, top.n, top.h, ((i + 0.5) / n) * SMOKE_LIFE * (run.underWay ? 1 : 0.5), wind.e, wind.n, run.underWay ? 1 : 0.6, frac(i, 1), frac(i, 2), frac(i, 3));
+      const n = Math.round((run.underWay ? SMOKE_N : 8) * PUFF_DETAIL.share);
+      for (let i = 0; i < n; i++) lay(top.e, top.n, top.h, ((i + 0.5) / n) * SMOKE_LIFE * (run.underWay ? 1 : 0.5), wind.e, wind.n, 0, 0, run.underWay ? 1 : 0.6, frac(i, 1), frac(i, 2), frac(i, 3));
     } else {
-      for (const puff of this.puffs) lay(puff.e, puff.n, puff.h, now - puff.t, puff.we, puff.wn, 1, puff.a, puff.b, puff.c);
+      for (const puff of this.puffs) lay(puff.e, puff.n, puff.h, now - puff.t, puff.we, puff.wn, puff.ve, puff.vn, 1, puff.a, puff.b, puff.c);
     }
-    this.smoke.count = k;
-    this.smoke.instanceMatrix.needsUpdate = k > 0;
-    if (this.smoke.instanceColor) this.smoke.instanceColor.needsUpdate = k > 0;
+    this.smoke.end();
   }
 }

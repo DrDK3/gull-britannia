@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Puffs } from './puff'; // Gull Britannia: (agent trifles) one rule for smoke
 import { Railway, TRAIN, pathPoint, type RailPath, type RailwayFeatures, type TrainState } from '../sim/env/railway';
 import { Kit, VMAT, place } from './vessels';
 import { Kit as BlockKit } from './landmarks';
@@ -504,66 +505,52 @@ function coachModel(): THREE.Group {
 
 // ------------------------------------------------------------------ exhaust
 
-function puffTexture(): THREE.Texture {
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d')!;
-  const grd = g.createRadialGradient(32, 32, 2, 32, 32, 31);
-  grd.addColorStop(0, 'rgba(255,255,255,0.9)');
-  grd.addColorStop(0.6, 'rgba(255,255,255,0.35)');
-  grd.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = grd;
-  g.fillRect(0, 0, 64, 64);
-  return new THREE.CanvasTexture(c);
-}
-
-/** Puffs of smoke or steam from a chimney or funnel (the trains, the paddle steamer). */
+/**
+ * Smoke or steam from a chimney or funnel (the trains, the paddle steamer).
+ * Gull Britannia: (agent trifles) laid by the one rule of puffs (puff.ts), in one draw where each puff was a sprite and a
+ * material of its own, each drawn out towards the next; and by its own number, not by chance.
+ */
 export class Exhaust {
   readonly group = new THREE.Group();
-  private readonly puffs: { s: THREE.Sprite; age: number; life: number; v: THREE.Vector3; grow: number }[] = [];
+  private readonly puffs = new Puffs(60, 'exhaust');
+  private readonly air: { p: THREE.Vector3; age: number; life: number; v: THREE.Vector3; grow: number; own: number; smoke: boolean; gap: number }[] = [];
+  private readonly look = { axis: new THREE.Vector3() };
   private acc = 0;
-  private readonly material?: THREE.SpriteMaterial;
+  private made = 0;
   constructor() {
     this.group.name = 'exhaust';
-    if (typeof document === 'undefined') return;
-    this.material = new THREE.SpriteMaterial({ map: puffTexture(), color: 0xdddddd, transparent: true, depthWrite: false });
+    this.group.add(this.puffs.mesh);
   }
 
   /** Emit at `rate` puffs a second from `at`, smoke (grey) when working, steam (white) otherwise; age the rest. */
   update(dt: number, at: THREE.Vector3 | undefined, rate: number, smoke: boolean, drift: THREE.Vector3): void {
-    if (!this.material) return;
     this.acc += at ? rate * dt : 0;
     while (this.acc >= 1 && at) {
       this.acc -= 1;
-      const m = this.material.clone();
-      m.color.setHex(smoke ? 0x8a8a88 : 0xf4f4f2);
-      const s = new THREE.Sprite(m);
-      s.position.copy(at);
-      s.scale.setScalar(0.8);
-      this.group.add(s);
-      this.puffs.push({ s, age: 0, life: smoke ? 5 : 3, v: new THREE.Vector3((Math.random() - 0.5) * 0.3, smoke ? 2.2 : 1.4, (Math.random() - 0.5) * 0.3).add(drift), grow: smoke ? 1.6 : 1.1 });
-      if (this.puffs.length > 60) {
-        const old = this.puffs.shift()!;
-        this.group.remove(old.s);
-        (old.s.material as THREE.Material).dispose();
-      }
+      const n = ++this.made;
+      const own = (n * 0.618034) % 1;
+      const own2 = (n * 0.754878) % 1;
+      this.air.push({ p: at.clone(), age: 0, life: smoke ? 5 : 3, v: new THREE.Vector3((own - 0.5) * 0.3, smoke ? 2.2 : 1.4, (own2 - 0.5) * 0.3).add(drift), grow: smoke ? 0.8 : 0.55, own, smoke, gap: 1 / rate });
+      if (this.air.length > this.puffs.max) this.air.shift();
     }
-    for (let i = this.puffs.length - 1; i >= 0; i--) {
-      const p = this.puffs[i]!;
+    this.puffs.begin();
+    for (let i = this.air.length - 1; i >= 0; i--) {
+      const p = this.air[i]!;
       p.age += dt;
       if (p.age > p.life) {
-        this.group.remove(p.s);
-        (p.s.material as THREE.Material).dispose();
-        this.puffs.splice(i, 1);
+        this.air.splice(i, 1);
         continue;
       }
-      p.s.position.addScaledVector(p.v, dt);
+      p.p.addScaledVector(p.v, dt);
       p.v.y *= 1 - 0.3 * dt;
-      p.s.scale.setScalar(0.8 + p.grow * p.age);
-      (p.s.material as THREE.SpriteMaterial).opacity = 0.75 * (1 - p.age / p.life);
+      this.look.axis.copy(p.v).multiplyScalar(0.6 * p.gap);
+      this.puffs.put(p.p.x, p.p.y, p.p.z, 0.3 + p.grow * p.age, 0.8 * Math.min(1, p.age * 5) * (1 - p.age / p.life) ** 1.3, p.own + p.age * 0.01, p.smoke ? SMOKE_GREY : STEAM_WHITE, this.look);
     }
+    this.puffs.end();
   }
 }
+const SMOKE_GREY = new THREE.Color(0x8a8a88);
+const STEAM_WHITE = new THREE.Color(0xf4f4f2);
 
 // ------------------------------------------------------------------ view
 

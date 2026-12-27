@@ -27,6 +27,7 @@ import { setFlagMotionReduced, type WindAt } from '../../render/flagMotion';
 import type { Room } from '../game/world';
 import { dismiss, likeScreen, stand, WARM_EACH_MS, warmKey, type Drawn } from './warm';
 import { installFinish, toneMappingFor } from './finish';
+import { PUFF_DETAIL, setPuffEye, setPuffLight } from '../../render/puff';
 import { hazeDisplay, mistDensity, setAir } from './air';
 import { ENV_SHARE, skyIrradiance, skyLight, type Rgb } from './skylight';
 import { SkyDome } from './skyDome';
@@ -477,6 +478,8 @@ export class GullScene {
     const lampDay = Math.min(day * day, 0.55 - 0.42 * Math.min(1, Math.max(0, this.lampLight, 0.45 * ev)));
     this.lampFor = this.lampLight;
     this.dart?.setDaylight(lampDay);
+    setPuffLight(L, this.sunDir, { dir: this.moonDir, light: moon, colour: MOON.colour }); // (trifles) and on what hangs in the air
+    PUFF_DETAIL.share = this.graphics.scenery === 'low' ? 0.7 : 1;
     // Gull Britannia (agent water): the shore's lit windows in the water come on as the town's do (dart.ts setDaylight).
     const nx = Math.min(1, Math.max(0, (0.55 - lampDay) / 0.4));
     this.water.setNight(nx * nx * (3 - 2 * nx));
@@ -593,6 +596,7 @@ export class GullScene {
     SUN_THROUGH.uSunDirView.value.copy(this.sunDir).transformDirection(this.camera.matrixWorldInverse);
     SUN_THROUGH.uSunLight.value.copy(SUN_COLOUR).multiplyScalar(this.sunIntensity);
     this.sun.update(focus);
+    setPuffEye(this.camera.position);
     this.water.update(env.time, this.camera);
     const to = env.windFromDir + Math.PI;
     const wx = Math.sin(to) * env.windSpeed;

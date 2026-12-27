@@ -2598,6 +2598,7 @@ export class GullGame {
         const wv = ws?.speed ?? 0;
         this.steamerView.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.elapsed, this.settings.reducedMotion, { e: Math.sin(wr) * wv, n: Math.cos(wr) * wv });
       }
+      if (this.trainsView && spec) this.trainsView.blow.set(Math.sin(down) * spec.speed * 0.35, 0, -Math.cos(down) * spec.speed * 0.35); // handoff: (trifles) an engine's exhaust goes down the wind
       this.trainsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.darkness() ?? 0, dt, v.camera.position); // handoff: (trains) (craft3: the eye, for the insides near to)
       if (playing && (this.settings.dropMarker || dropHelp)) {
         const pred = m.dropPrediction();
