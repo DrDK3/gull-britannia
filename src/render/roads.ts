@@ -3154,6 +3154,9 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
                 float gx = g.x + 0.5 * mod(row, 2.0) + rHash(vec2(row, 9.0));
                 vec2 f = fract(vec2(gx, g.y));
                 float fineS = 1.0 - smoothstep(0.25, 0.6, max(fwidth(g.y), fwidth(g.x)));
+                // Gull Britannia: (paving) their lie and the wet in their joints are gone before a course is half a pixel: outlasting
+                // that, wet setts under a low sun shone in rings.
+                float lieK = 1.0 - smoothstep(0.1, 0.36, max(fwidth(g.y), fwidth(g.x)));
                 float joint = max(smoothstep(0.84, 0.96, f.x), smoothstep(0.78, 0.94, f.y));
                 float tone = 0.78 + 0.36 * rHash(vec2(floor(gx), row));
                 vec3 granite = SETT_C * mix(vec3(1.0), vec3(1.07, 1.0, 0.92), step(0.72, rHash(vec2(row, floor(gx)))));
@@ -3164,10 +3167,9 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
                   vec4 dg = ${readDetail('stone', 'gAt', 'gDx', 'gDy')};
                   vec2 se = 2.0 * clamp(f / vec2(0.92, 0.88), 0.0, 1.0) - 1.0;
                   vec2 sl = -0.058 * se * se * se / vec2(0.22, 0.13) + 0.075 * (vec2(rHash(vec2(floor(gx), row) + 5.0), rHash(vec2(floor(gx), row) + 6.0)) - 0.5);
-                  // Gone before a course is half a pixel: outlasting that, wet setts under a low sun shone in rings.
-                  rSV += sl.yx * (1.0 - smoothstep(0.1, 0.36, max(fwidth(g.y), fwidth(g.x))));
+                  rSV += sl.yx * lieK;
                   gSlope += 0.9 * dg.xy;
-                  gHigh = dg.z * (1.0 - joint);
+                  gHigh = dg.z * (1.0 - joint * lieK);
                   diffuseColor.rgb *= 1.0 + 1.5 * dg.w * gNear;
                 }
               } else {
