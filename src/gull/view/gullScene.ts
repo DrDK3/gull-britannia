@@ -473,7 +473,7 @@ export class GullScene {
     const shown = (c: Rgb) => new THREE.Color(...toDisplay(c, L.exposure));
     this.water.setSky({ sunDir: this.sunDir, fogColor: fog.color, fogDensity: fog.density, cloud: L.lid, day: waterDay, glint: 0.75 * Math.min(1, L.sun / 2.5), sunColor: SUN_COLOUR, zenith: shown(skyAt(L, 0.6, 0.5)), horizon: shown(skyAt(L, 0.04, 0.5)) });
     this.rain.setRate(rainMmH);
-    setPatina(L, cloud, this.sunDir, w.wet ?? wetOf(w.sky, elev)); // (patina) what the panes mirror, and how wet the town stands
+    setPatina(L, cloud, this.sunDir, w.wet ?? wetOf(w.sky, elev)); // handoff: (patina) what the panes mirror, and how wet the town stands
     this.skyLum = lumOf(skyIrradiance(L));
     this.envScale = L.env * (this.envLum > 0 ? this.skyLum / this.envLum : 1);
     this.scene.environmentIntensity = this.envScale;

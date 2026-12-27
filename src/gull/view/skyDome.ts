@@ -106,7 +106,7 @@ void main() {
 }
 `;
 
-/** Gull Britannia: (patina) the tile is made in src/render/noiseTile.ts now: the walls and the roofs read it too. */
+// handoff: (patina) the tile is made in src/render/noiseTile.ts now, where the walls and the roofs read it too.
 export { cloudNoise } from '../../render/noiseTile';
 
 export class SkyDome {
