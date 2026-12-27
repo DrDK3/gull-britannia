@@ -319,7 +319,7 @@ function hedgeLeaf(c: Cut, up: number, pick: number): Leaf {
   if (pick < (0.5 - up) * 1.1) return 'bramble';
   const stand = placeNoise(c.e, c.n, 7, 211);
   if (stand > 0.72) return placeNoise(c.e, c.n, 31, 213) > 0.5 ? 'elm' : 'sycamore';
-  if (c.hazel > 0.5) return 'hazel';
+  if (c.hazel > 0.5) return 'beech'; // (the sheet's hazel is all discs: a beech's leaf reads as the hazel it stands for)
   return stand < 0.4 ? 'blackthorn' : 'hawthorn';
 }
 
@@ -645,7 +645,7 @@ function sprays(m: Mesh, l: HedgeLine, p: { from: number; to: number }, rules: H
   for (let i = 0; i <= many; i++) cuts.push(cutAt(l, p.from + (span * i) / many, rules));
   const at = (f: number) => cuts[Math.round(f * many)]!;
   const put = (c: Cut, a: number, o: number, y: number): [number, number, number] => [c.e + c.de * a + c.dn * o, y, -(c.n + c.dn * a - c.de * o)];
-  for (let i = 0; i < span * 26; i++) {
+  for (let i = 0; i < span * 40; i++) {
     const c = at(r());
     const a = Math.PI * (0.03 + 0.94 * r());
     const size = (0.13 + 0.17 * r()) * (0.5 + 0.5 * c.k);
@@ -659,7 +659,7 @@ function sprays(m: Mesh, l: HedgeLine, p: { from: number; to: number }, rules: H
     // Shoots of the year stand over the top: (canopy) more of them, and further where the hedge has not been cut, for a ragged line.
     const lift = up > 0.8 && tall > 0.45 ? (tall - 0.45) * (0.8 + 0.9 * placeNoise(c.e, c.n, 5, 217)) * c.k : 0;
     const co = Math.cos(a);
-    m.leaves(x, y - 0.06 + lift, z, unit3(c.dn * co, 0.35 + up * 0.8, c.de * co), leafColour(c, up, 0.85 + 0.5 * tone), size * 1.12, seed, hedgeLeaf(c, up, fract(seed * 7.13)));
+    m.leaves(x, y - 0.06 + lift, z, unit3(c.dn * co, 0.35 + up * 0.8, c.de * co), leafColour(c, up, 0.85 + 0.5 * tone), size * 1.25, seed, hedgeLeaf(c, up, fract(seed * 7.13)));
   }
   // Rank grass, bramble and trailing leaf along the bank's foot and where the hedge comes down on it: no ruled lines.
   for (let i = 0; i < span * 20; i++) {

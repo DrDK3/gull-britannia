@@ -507,8 +507,8 @@ const GROW = /* glsl */ `
   float own = fract(dot(instanceMatrix[3].xz, vec2(0.137, 0.291)));
   vSprig = vec4(aKind < 0.5 ? ${leafIndex('oak')}.0 : aKind < 1.5 ? ${leafIndex('elm')}.0
     : aKind < 2.5 ? (stand < 0.4 ? ${leafIndex('sycamore')}.0 : stand < 0.72 ? ${leafIndex('ash')}.0 : ${leafIndex('beech')}.0)
-    : aKind < 3.5 ? (own < 0.5 ? ${leafIndex('beech')}.0 : ${leafIndex('hazel')}.0)
-    : aKind < 4.5 ? (own < 0.4 ? ${leafIndex('hawthorn')}.0 : own < 0.7 ? ${leafIndex('hazel')}.0 : ${leafIndex('blackthorn')}.0)
+    : aKind < 3.5 ? (own < 0.5 ? ${leafIndex('beech')}.0 : ${leafIndex('sycamore')}.0)
+    : aKind < 4.5 ? (own < 0.4 ? ${leafIndex('hawthorn')}.0 : own < 0.7 ? ${leafIndex('elm')}.0 : ${leafIndex('blackthorn')}.0)
     : aKind < 5.5 ? ${leafIndex('pine')}.0 : own < 0.5 ? ${leafIndex('yew')}.0 : ${leafIndex('cypress')}.0, own, 0.0, 0.0);
   #endif
 `;
@@ -589,7 +589,7 @@ export function treeMaterial(u: TreeUniforms, close = false, low = false): THREE
           // Gull Britannia (canopy): by the tree's foot, as its sphere is, so a crown seen from above does not change at the
           // sphere's edge; and the card turned so that its sprigs reach out of the crown, half its size in metres kept.
           vCard.z = aCard.z * length(instanceMatrix[0].xyz);
-          vec2 out2 = (normalMatrix * objectNormal).xy + vec2(0.0, 0.3);
+          vec2 out2 = normalize(transformedNormal).xy + vec2(0.0, 0.3);
           out2 /= max(length(out2), 0.05);
           mvPosition.xy += (aCard.x * vec2(out2.y, -out2.x) + aCard.y * out2) * vCard.z * treeGrow;
           gl_Position = projectionMatrix * mvPosition;
@@ -608,6 +608,7 @@ export function treeMaterial(u: TreeUniforms, close = false, low = false): THREE
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>\nvLeaf = position * vec3(7.0, 9.0, 7.0) + mod(instanceMatrix[3].xyz, 89.0) * 0.37;\nvPart = aPart;\n${GROW}\n${MORPH}\nvLeafW = (instanceMatrix * vec4(treeRest, 1.0)).xyz;
+      ${WOOD_LIGHT}
       #ifdef TREE_CLOSE
       // Ivy on one tree in three of the woods and hedges, from the ground up the trunk to where it ends that year.
       vTrunk = treeRest.xz * length(instanceMatrix[0].xyz);
@@ -616,7 +617,7 @@ export function treeMaterial(u: TreeUniforms, close = false, low = false): THREE
       #endif`,
       )
       // Bark keeps its own colour; leaves take the kind's tint.
-      .replace('#include <color_vertex>', '#include <color_vertex>\nvColor.xyz = mix(color.xyz, vColor.xyz, aPart);\n' + WOOD_LIGHT);
+      .replace('#include <color_vertex>', '#include <color_vertex>\nvColor.xyz = mix(color.xyz, vColor.xyz, aPart);');
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
@@ -761,7 +762,9 @@ export function treeMaterial(u: TreeUniforms, close = false, low = false): THREE
         // matter of albedo, so on a dark trunk in the open it drew a pale lavender post (every wood on the Smooth
         // preset, where no shadow map reaches the trees), and it washed the leaves towards the sky's blue. The sky
         // still lights the tree (the diffuse term); the sun's own glint on a leaf is direct light and stays.
-        reflectedLight.indirectSpecular = vec3(0.0);`,
+        reflectedLight.indirectSpecular = vec3(0.0);
+        // (canopy) Nor any sheen on a sprig's card: towards a low sun the grazing light drew every one of them white.
+        if (vCard.z > 0.0) reflectedLight.directSpecular *= 0.1;`,
       );
   };
   return m;

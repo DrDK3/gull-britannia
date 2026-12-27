@@ -11,7 +11,7 @@ import { hedgeLines, markFields, SPRIG_STEP, type HedgeRules } from './hedgebank
 import { HedgeField } from './hedgeField';
 import { Tufts, TUFTS } from './tufts';
 import { planAvenueGardens, planGardens, planHedges, planHerds, type Ground, type HedgeSegment, type Spot } from './placeGreen';
-import { LEAF_CARD_GLSL, LEAF_FAN_GLSL, LEAF_UNIFORMS, GREEN_WIND, leafIndex } from './leafCards';
+import { LEAF_CARD_GLSL, LEAF_FAN_GLSL, LEAF_UNIFORMS, GREEN_WIND } from './leafCards';
 import { LEAF_NOISE } from './treeShapes';
 
 /**
@@ -243,9 +243,11 @@ function speckleCompile(this: THREE.Material, shader: THREE.WebGLProgramParamete
         sprig = uLeavesOn > 0.5 && vCard.z > 0.0 && (vStuff > 0.5 || vStuff > ${(SPRIG_STEP / 2).toFixed(3)});
         if (sprig) {
           vec3 tone;
-          float kind = vStuff > 0.5 ? ${leafIndex('grass')}.0 : vStuff / ${SPRIG_STEP.toFixed(3)} - 1.0;
-          if (!leafFan(vCard.xy, kind, vCard.w, dFdx(vCard.xy), dFdy(vCard.xy), tone, hgTilt)) discard;
-          diffuseColor.rgb *= tone * (vStuff > 0.5 ? 0.55 + 0.6 * (vCard.y * 0.5 + 0.5) : 0.8 + 0.25 * vCard.y);
+          vec2 qx = dFdx(vCard.xy);
+          vec2 qy = dFdy(vCard.xy);
+          bool there = vStuff > 0.5 ? bladeFan(vCard.xy, vCard.w, qx, qy, tone) : leafFan(vCard.xy, vStuff / ${SPRIG_STEP.toFixed(3)} - 1.0, vCard.w, qx, qy, tone, hgTilt);
+          if (!there) discard;
+          diffuseColor.rgb *= tone * (vStuff > 0.5 ? 1.0 + 0.45 * vCard.y : 0.85 + 0.25 * vCard.y);
         }
         #endif
         if (sprig) {
@@ -327,6 +329,8 @@ function speckleCompile(this: THREE.Material, shader: THREE.WebGLProgramParamete
       }`,
     )
     .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n// A spray\'s leaves face every way: turned half to the eye.\nif (vCard.z > 0.0) {\n      normal = normalize(normal + normalize(vViewPosition) * (vStuff > 0.5 ? 0.12 : 0.6) + vec3(hgTilt, 0.0) * (vStuff > 0.5 ? 0.35 : 0.8));\n      #if NUM_DIR_LIGHTS > 0\n      // Gull Britannia (canopy): lit through from behind, as the trees\' leaves are (./treeShapes.ts).\n      float nl = dot(normal, directionalLights[0].direction);\n      if (nl < 0.0) {\n        normal -= 2.0 * nl * directionalLights[0].direction;\n        diffuseColor.rgb *= vec3(1.0, 0.92, 0.45);\n      }\n      #endif\n    }')
+    // (canopy) A leaf's edge has no gloss: towards a low sun the grazing sheen drew every card white.
+    .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nif (vCard.z > 0.0) reflectedLight.directSpecular *= 0.1;')
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${bumpBlock('hgOut', 0.35, 8, 45)}`);
 }
 

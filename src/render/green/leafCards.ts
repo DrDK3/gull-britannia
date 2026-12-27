@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { leafTexture } from '../photo/load';
-import { LEAF_CELLS, LEAF_TEST, LEAVES, LEAF_NAMES, type Leaf } from '../photo/plan';
+import { LEAF_CELLS, LEAF_TEST, LEAF_NAMES, type Leaf } from '../photo/plan';
 
 /**
  * Gull Britannia (canopy): the photographed sprigs on the leaf cards of the trees, the hedges and the grass. One sheet,
@@ -106,14 +106,29 @@ export const LEAF_CARD_GLSL = /* glsl */ `
  * it), for a hedge's shoots, a fern, a tuft of grass: life size on a card their own size.
  */
 export const LEAF_FAN_GLSL = /* glsl */ `
+  /** A tuft's blades: the sheet's own, from where they part, in two rows one before the other. */
+  bool bladeFan(vec2 q, float seed, vec2 dx, vec2 dy, out vec3 tone) {
+    float up = q.y * 0.5 + 0.5;
+    for (int g = 0; g < 2; g++) {
+      float h = sHash(vec3(seed, float(g) * 3.7, 2.1));
+      vec2 k = vec2(0.24 * (h < 0.5 ? 1.0 : -1.0), 0.19 + 0.03 * h);
+      // Closer at the foot than at the tips.
+      float x = q.x / (0.55 + 0.45 * up);
+      if (abs(x) < 1.0 && leafAt(vec2(0.5 + (h - 0.5) * 0.3 + x * k.x, 0.2 + up * 2.0 * k.y), ${leafIndex('grass')}.0, dx * k, dy * k, tone)) {
+        tone = mix(vec3(1.0), tone, 0.6) * (float(g) > 0.5 ? 0.85 : 1.0);
+        return true;
+      }
+    }
+    return false;
+  }
   bool leafFan(vec2 q, float kind, float seed, vec2 dx, vec2 dy, out vec3 tone, out vec2 tilt) {
     tilt = vec2(0.0);
     for (int g = 0; g < 3; g++) {
       float fg = float(g);
       float h = sHash(vec3(seed, fg * 3.7, 1.3));
-      float an = (fg - 1.0) * 0.62 + (h - 0.5) * 0.5;
+      float an = (fg - 1.0) * 0.5 + (h - 0.5) * 0.3;
       float cs = cos(an), sn = sin(an);
-      float big = 1.7 + 0.35 * fract(h * 7.1);
+      float big = 1.3 + 0.3 * fract(h * 7.1);
       mat2 turn = mat2(cs, -sn, sn, cs);
       if (leafAt(turn * (q + vec2(0.0, 0.98)) / big + vec2(0.5, 0.0), kind, turn * dx / big, turn * dy / big, tone)) {
         tone *= (1.0 - 0.15 * fg) * (0.8 + 0.4 * fract(h * 3.3));
@@ -125,5 +140,5 @@ export const LEAF_FAN_GLSL = /* glsl */ `
   }
 `;
 
-/** Metres across a sprig as drawn on a card: about life size (LEAVES), a little over for the small-leaved kinds, which would only shimmer. */
-export const SPRIG_M = Math.max(LEAVES.sycamore, 0.55);
+/** Metres across a sprig as drawn on a card: about life size (LEAVES), a little under for a sycamore and over for the small-leaved kinds, which would only shimmer. */
+export const SPRIG_M = 0.44;
