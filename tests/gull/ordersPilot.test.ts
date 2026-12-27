@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { flyOrder } from './ordersPilot';
 
 const KEYS = {
-  steady: ['round:bandstand', 'delivery:bandstand', 'sighting:mute-swan', 'low:any', 'towers:any', 'tank:any', 'jets:any', 'helis:any', 'chalk:any'],
+  steady: ['round:bandstand', 'delivery:bandstand', 'sighting:cormorant+grey-mullet', 'ride:higher', 'low:any', 'towers:any', 'tank:any', 'jets:any', 'helis:any', 'chalk:any'],
   // Every wingbeat the player's: one of them (all nine were flown once: reports/agents/orders.md; the file is long as it is).
   natural: ['delivery:royal-dart'],
 };

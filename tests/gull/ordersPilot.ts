@@ -7,10 +7,12 @@ import { FieldWatch, emptyBook } from '../../src/gull/game/fieldbook';
 import { FreeFlight } from '../../src/gull/game/free';
 import { Mode, type GullControls, type Perch } from '../../src/gull/game/gull';
 import { Helicopters } from '../../src/gull/game/helicopters';
-import { LOW_TO_N, orderOf, WATCH, type Order } from '../../src/gull/game/orders';
+import { creaturesOf, LOW_TO_N, orderOf, WATCH, type Order } from '../../src/gull/game/orders';
 import { OrdersWatch } from '../../src/gull/game/ordersWatch';
+import { M1_CONDITIONS } from '../../src/gull/game/m1';
 import type { WeatherId } from '../../src/gull/game/weather';
 import { v3, type V3 } from '../../src/gull/game/world';
+import { addRiverTraffic, addSteamer } from './moverPlans';
 import { DT, Pilot } from './pilot';
 import { layFile } from './stranger';
 
@@ -31,6 +33,9 @@ export function layOrders(deal: string[], o: { weather?: WeatherId; style?: 'ste
   const helis = new Helicopters();
   m.world.movers.add(helis);
   helis.reset('free', (o.seed ?? 3) * 77);
+  // (firstweek) The river's boats and the steamer, for an order that is carried out aboard one.
+  addRiverTraffic(m.world, Date.parse(M1_CONDITIONS.startTime));
+  addSteamer(m.world, 'free', (o.seed ?? 3) * 13);
   m.gull.flight = o.style ?? 'steady';
   const w = new OrdersWatch(m, { day: 20813, deal, done: [], week: { got: 0, done: false } });
   free.takeOrders(w);
@@ -134,6 +139,23 @@ function tankOrder(f: Flown, o: Order, ride: boolean): void {
   }
 }
 
+/** (firstweek) Aboard a boat under way at the marker, and on her until it is enough; back on if put off. */
+function board(f: Flown, o: Order): void {
+  const { p, m } = f;
+  for (const end = p.t + 600; p.t < end && !stamped(f, o); ) {
+    const at = m.currentTarget()!;
+    const g = p.g;
+    const flat = Math.hypot(at.e - g.pos.e, at.n - g.pos.n);
+    if (g.mode === Mode.Ground && g.riding?.mover) p.step({});
+    else if (g.mode !== Mode.Air) p.step({ flap: true });
+    else if (flat > 30) p.flyTo(v3(at.e, at.n, at.h + 8), 24, 0.5);
+    else {
+      p.lookAt(v3(at.e, at.n, at.h - 1), false);
+      p.step({ land: true });
+    }
+  }
+}
+
 /** Carry out one order. */
 export function flyOrder(key: string, how: Parameters<typeof layOrders>[1] = {}): Flown {
   const f = layOrders([key], how);
@@ -164,7 +186,7 @@ export function flyOrder(key: string, how: Parameters<typeof layOrders>[1] = {})
         const at = m.currentTarget()!;
         p.flyTo(v3(at.e, at.n, at.h + 7), 24, 240);
         for (let k = 0; k < 6 * 60 && !stamped(f, o); k++) {
-          const near = m.wildlife.creatures.filter((c) => c.species === o.param && c.seen !== false).sort((a, b) => Math.hypot(a.pos.e - p.g.pos.e, a.pos.n - p.g.pos.n) - Math.hypot(b.pos.e - p.g.pos.e, b.pos.n - p.g.pos.n))[0];
+          const near = m.wildlife.creatures.filter((c) => creaturesOf(o.param).includes(c.species) && !f.w.tally.seen.includes(c.species) && c.seen !== false).sort((a, b) => Math.hypot(a.pos.e - p.g.pos.e, a.pos.n - p.g.pos.n) - Math.hypot(b.pos.e - p.g.pos.e, b.pos.n - p.g.pos.n))[0];
           const d = near ? Math.hypot(near.pos.e - p.g.pos.e, near.pos.n - p.g.pos.n) : 99;
           if (near && d < 90 && d > 7) p.lookAt(near.pos);
           else p.circle();
@@ -184,6 +206,9 @@ export function flyOrder(key: string, how: Parameters<typeof layOrders>[1] = {})
         land(f, m.currentTarget()!, 1);
         wait(f, o, 1);
       }
+      break;
+    case 'ride':
+      board(f, o);
       break;
     case 'tank':
     case 'chalk':

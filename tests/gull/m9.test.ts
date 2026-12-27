@@ -414,6 +414,12 @@ describe('the watchman and the shot', () => {
     const L = LIGHTER9;
     const deck = m.world.waterLevel + L.freeboard;
     const on = (a: number, c: number) => v3(L.e + Math.sin(L.yaw) * a + Math.cos(L.yaw) * c, L.n + Math.cos(L.yaw) * a - Math.sin(L.yaw) * c, deck + RADIUS + 0.02);
+    // Landed a walk short of it, he is told to walk; on her periscope, to fly.
+    run(m, 0.3);
+    expect(m.prompt()).toMatch(/^\{flap\}/);
+    m.gull.spawn(on(-8, 2.4), L.yaw, 0);
+    run(m, 0.3);
+    expect(m.prompt()).toContain('{forward}');
     const at = on(-13.3, 1.6);
     m.gull.spawn(at, L.yaw, 0);
     run(m, 0.3);

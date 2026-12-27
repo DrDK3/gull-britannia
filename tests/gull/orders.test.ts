@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { hasSecondSitting, OPERATION_IDS } from '../../src/gull/game/operations';
 import {
   attendance,
+  creaturesOf,
   deal,
   dropAt,
   drawOrders,
@@ -39,6 +40,7 @@ const FILES = OPERATION_IDS.filter((x) => x !== 'free') as string[];
 const opened = (n: number, again = true): Opened => ({ files: FILES.slice(0, Math.min(n + 1, FILES.length)), done: FILES.slice(0, n), again });
 /** 26 December 2026. */
 const DAY = 20813;
+const WEEKS_AS_ISSUED = ['species', 'lunches', 'stations', 'lunches', 'orders', 'files', 'species'];
 
 describe('the deal', () => {
   const states: [string, (i: number) => Opened][] = [
@@ -66,7 +68,10 @@ describe('the deal', () => {
           for (const s of roundOf(x.param)) expect(STATIONS.some((y) => y.id === s && !y.indoor && !y.afloat)).toBe(true);
         }
         if (x.kind.id === 'delivery') expect(STATIONS.some((y) => y.id === dropAt(x.param)?.at)).toBe(true);
-        if (x.kind.id === 'sighting') expect(SPECIES.find((y) => y.id === x.param)?.rarity).not.toBe('rare');
+        if (x.kind.id === 'sighting') {
+          expect(creaturesOf(x.param)).toHaveLength(2);
+          for (const c of creaturesOf(x.param)) expect(SPECIES.some((y) => y.id === c && y.rarity !== 'rare'), c).toBe(true);
+        }
         if (x.kind.id === 'again') expect(hasSecondSitting(x.param)).toBe(true);
         if (x.kind.weight === 3 && x.param !== 'any') expect(o.files).toContain(x.param);
         for (const t of [x.kind.title(x.param), x.kind.how(x.param)]) {
@@ -97,6 +102,25 @@ describe('the deal', () => {
     expect(drawOrders(b, DAY, opened(3))).toBe(b);
   });
 
+  // (firstweek) A tank on Monday, a tank on Wednesday; and a second sitting of File 2 the day after it was first closed.
+  it('brings no light order round again within three days, no skilled one within four, and no second sitting while a file is new', () => {
+    for (const n of [1, 4, FILES.length]) {
+      const got = Array.from({ length: 400 }, (_, i) => deal(DAY + i, opened(n), DAY).map((k) => k.split(':')[0]!));
+      for (const [w, gap] of [[0, 3], [1, 4]] as const)
+        for (let i = 0; i < 400; i++) for (let k = 1; k < gap; k++) if (got[i + k]) expect(got[i + k]![w], `day ${i} and ${k} on`).not.toBe(got[i]![w]);
+      if (n < FILES.length) expect(got.some((d) => d[2] === 'again')).toBe(false);
+      // Every kind there is comes up in the first fortnight.
+      expect(new Set(got.slice(0, 14).flatMap((d) => d.slice(0, 2))).size).toBe(KINDS.filter((k) => k.weight < 3).length);
+    }
+  });
+
+  it('still reads a sighting of one creature, as it was dealt before there were two to a sighting', () => {
+    const b = readOrders({ version: 1, first: DAY, days: { [DAY]: { deal: ['sighting:mute-swan', 'tank:any', 'next:m2'], done: ['sighting:mute-swan'] } }, weeks: {} });
+    expect(b.total).toBe(1);
+    expect(orderOf('sighting:mute-swan')!.kind.title('mute-swan')).toBe('Confirm one mute swan');
+    expect(orderOf('sighting:nobody+mute-swan')).toBeUndefined();
+  });
+
   it('goes round a list in turns with no two neighbours alike', () => {
     for (const n of [2, 3, 5, 8]) {
       const list = Array.from({ length: n }, (_, i) => i);
@@ -112,7 +136,8 @@ describe('the rules', () => {
     const did: Record<string, Partial<ReturnType<typeof emptyOrderTally>>> = {
       round: { stood: roundOf('station') },
       delivery: { delivered: true },
-      sighting: { seen: ['robin'] },
+      sighting: { seen: ['robin', 'jackdaw'] },
+      ride: { rides: { higher: 30 } },
       low: { low: true },
       towers: { towers: true },
       tank: { tank: 12 },
@@ -124,7 +149,7 @@ describe('the rules', () => {
       quiet: { closed: { id: 'm1', sitting: 1, grade: 'D', alert: 1 } },
       again: { closed: { id: 'm2', sitting: 2, grade: 'D', alert: 3 } },
     };
-    const p: Record<string, string> = { round: 'station', sighting: 'robin', next: 'm2', grade: 'm2', again: 'm2' };
+    const p: Record<string, string> = { round: 'station', sighting: 'robin+jackdaw', ride: 'higher', next: 'm2', grade: 'm2', again: 'm2' };
     for (const k of KINDS) {
       const param = p[k.id] ?? 'any';
       expect(k.done(emptyOrderTally('free'), param), k.id).toBe(false);
@@ -172,6 +197,10 @@ describe('the book as kept', () => {
     expect([later.total, later.weight, later.pence, later.attended]).toEqual([b.total, b.weight, b.pence, b.attended]);
     expect(attendance(later, DAY + 200)).toBe('Present on 90 days. 111 days of leave, granted retrospectively.');
   });
+  it('the weeks are as they were first issued: a week’s count is kept under the week alone', () => {
+    expect(Array.from({ length: 7 }, (_, i) => weeklyFor(weekOf(DAY) + i).id)).toEqual(WEEKS_AS_ISSUED);
+  });
+
   it('fills the week’s order from run to run, and finishes it once', () => {
     for (let k = 0; k < WEEKLY.length; k++) {
       const day = DAY + 7 * k;

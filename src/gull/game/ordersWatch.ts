@@ -7,9 +7,9 @@
 import { FieldWatch } from './fieldbook';
 import { Mode } from './gull';
 import { HELI_STATIONS } from './helicopters';
-import { rideKind } from './medals';
+import { rideKind, UNDER_WAY } from './medals';
 import type { Mission, Results } from './mission';
-import { emptyOrderTally, LOW_FROM_N, LOW_M, LOW_TO_N, orderOf, roundOf, stationName, TOWERS, WATCH, weeklyFor, weekOf, type Credit, type Order, type OrderTally } from './orders';
+import { creaturesOf, emptyOrderTally, LOW_FROM_N, LOW_M, LOW_TO_N, orderOf, RIDES, roundOf, stationName, TOWERS, WATCH, weeklyFor, weekOf, type Credit, type Order, type OrderTally } from './orders';
 import { beat } from './story';
 import { HOLD, STATIONS, type Point, type Survey } from './survey';
 import { HAUNTS } from './wildlifePlan';
@@ -178,6 +178,10 @@ export class OrdersWatch {
     for (; this.lunches < m.stats.food.length; this.lunches++) this.credit({ kind: 'lunch', what: m.stats.food[this.lunches]!.kind });
     t.lunches = this.lunches;
     if (still && g.riding && rideKind(g.riding.id, g.riding.mover?.kind) === 'tank') t.tank += dt;
+    // (firstweek) What carries her, while it is under way.
+    const boat = still ? g.riding?.mover : undefined;
+    const ride = boat && Math.hypot(boat.vel.e, boat.vel.n) >= UNDER_WAY ? RIDES.find((r) => r.group === boat.group) : undefined;
+    if (ride) t.rides[ride.id] = (t.rides[ride.id] ?? 0) + dt;
     t.missed = m.garrison.stats.near + m.garrison.stats.wide;
     this.towers(dt, s?.id);
     this.low();
@@ -272,11 +276,20 @@ export class OrdersWatch {
       case 'round':
         return nearestOf(roundOf(o.param).filter((s) => !this.tally.stood.includes(s)).map(to));
       case 'sighting': {
-        const h = nearestOf(HAUNTS.filter((x) => x.species === o.param).map((x) => v3(x.e, x.n, 0)));
+        const left = creaturesOf(o.param).filter((x) => !this.tally.seen.includes(x));
+        const h = nearestOf(HAUNTS.filter((x) => left.includes(x.species)).map((x) => v3(x.e, x.n, 0)));
         if (!h) return undefined;
-        const up = HAUNTS.find((x) => x.species === o.param && x.e === h.e && x.n === h.n)!;
+        const up = HAUNTS.find((x) => left.includes(x.species) && x.e === h.e && x.n === h.n)!;
         h.h = up.odn ? up.up! : Math.max(w.cellTop(h.e, h.n), w.waterLevel) + (up.up ?? 2);
         return h;
+      }
+      case 'ride': {
+        // One that is under way, or else one that lies at her slip: the nearest. Aboard, the one she stands on.
+        const group = RIDES.find((r) => r.id === o.param)?.group;
+        const on = this.m.gull.riding?.mover;
+        const all = on?.group === group && on ? [on] : w.movers.all.filter((x) => x.active && x.group === group && x.kind === 'ferry');
+        const going = all.filter((x) => Math.hypot(x.vel.e, x.vel.n) >= UNDER_WAY);
+        return nearestOf((going.length ? going : all).map((x) => v3(x.pose.e, x.pose.n, x.pose.h + 3)));
       }
       case 'low':
         return this.running ? v3(LOW_END.e, LOW_END.n, w.waterLevel + 5) : v3(LOW_GATE.e, LOW_GATE.n, w.waterLevel + 5);

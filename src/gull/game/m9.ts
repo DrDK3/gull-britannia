@@ -1273,17 +1273,25 @@ export class Mission9 extends Mission {
       return 'Fly high, towards the marker. Look for a white line on the water.';
     }
     if (this.objectiveState('board') === 'active') return '{land} on her periscope, at the marker.';
-    if (this.objectiveState('mug') === 'active') return this.findGrabbable() === this.mug ? '{interact}: his mug.' : '{land} on the lighter, by the mug at the marker.';
+    if (this.objectiveState('mug') === 'active') {
+      if (this.findGrabbable() === this.mug) return '{interact}: his mug.';
+      // (firstweek) On the lighter's deck and short of it, it is a walk: "{land}" said to a gull that has landed is a dead end.
+      const g = this.gull;
+      if (g.isAirborne()) return '{land} on the lighter, by the mug at the marker.';
+      const near = Math.hypot(this.mug.pos.e - g.pos.e, this.mug.pos.n - g.pos.n) < LIGHTER9.half * 2 && g.mode === Mode.Ground && g.pos.h > this.world.waterLevel + LIGHTER9.freeboard;
+      return near ? 'Turn to the marker, and hold {forward}: his mug.' : '{flap}. Then {land} on the lighter, by the mug at the marker.';
+    }
     if (this.objectiveState('painter') === 'active') {
       if (!this.aboard()) return 'Wait. He is getting in after his tea.';
       return this.atDinghy() ? '{interact}: let go the painter.' : '{land} by the dinghy, at the marker.';
     }
     if (this.objectiveState('shot') === 'active') {
       if (this.times.fired >= 0) return Math.hypot(this.gull.pos.e - LIGHTER9.e, this.gull.pos.n - LIGHTER9.n) < SHOT.clear + 12 ? 'Fly clear of the lighter, back towards her.' : 'Keep off, and watch the lighter.';
-      const l = this.onLine();
-      if (l.gull && l.bow) return this.clear() ? '{call}. She is on the line.' : 'Fly on along the line. The dinghy is not clear yet.';
       if (!this.gull.isAirborne()) return '{flap}. Then fly from her to the lighter, low and straight.';
-      return 'Fly low, at the marker: the line from her to the lighter. She turns after you.';
+      // (firstweek) One line until he is clear, and one after: it changed with every wobble off the line, seven times in twenty seconds.
+      if (!this.clear()) return 'Fly low, from her to the lighter. She turns after you. His dinghy is not clear yet.';
+      const l = this.onLine();
+      return l.gull && l.bow ? '{call}. She is on the line.' : 'Fly low, at the marker: the line from her to the lighter. She turns after you.';
     }
     if (this.objectiveState('bye') === 'active') return '{land} on her once more, at the marker.';
     if (this.stage === 'after' && !this.asked) return 'Look at the lighter.';
@@ -1389,7 +1397,7 @@ export const NEAR_M = 120;
 /** (firstweek) The lights are read this far ahead (s), at this step (s); from the lighter's stern the dinghy is this near (m); and she goes out when her pilot is within this (m). */
 const ETA_S = 13;
 const ETA_STEP = 0.25;
-export const STERN_M = 3;
+export const STERN_M = 3.4;
 export const HAIL_M = 120;
 export const BYE_CAP_S = 60;
 
