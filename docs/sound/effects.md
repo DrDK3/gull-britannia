@@ -47,7 +47,7 @@ cues and the gull's own: `hold`, `tests/gull/soundStore.test.ts`). Five minutes 
 
 ## Beds (`fx/beds.ts`, `fx/strew.ts`)
 
-A bed is layers of texture, each a seamless loop (crossfaded end into start), played from a random point through a
+A bed is layers of texture, each played as a **strand** of pieces that never comes round (below), through a
 filter and a level that follow its tone, and one-shots scattered through it from the effects' takes. Nothing that an
 ear could know again is baked into a loop: the `murmur` had snatches of talk in it, the same ones every 11 s, and they
 are gone (`tests/gull/sound.test.ts` holds its level even). The rules of scattering are in one place, for the engine,
@@ -140,15 +140,155 @@ thirteen sounds are the creatures' own (`src/gull/game/wildlifeCalls.ts` says wh
 
 ## The hall (`fx/hall.ts`)
 
-One convolver at a time (two, crossfaded over most of a second when the place changes), its impulse made from noise in
-three bands that die at their own rates, with early reflections in front: the open harbour (0.8 s, the quays across
-the water), a street (0.8 s, the fronts close either side), below decks (1.1 s, ringing steel), a stone casemate
-(1.9 s). The soundscape names the place (`placeOf`). A far sound sends more to the hall than a near one, and is duller
-(the air's low-pass, `airAt`).
+Two convolvers at most, crossfaded over a second when the place changes; one that has died away is unplugged, and neither
+is given another place's answer while it can still be heard. Each impulse is made from noise in three bands that die at
+their own rates, with early reflections in front, the same way up on both sides (for one ear they would cancel). The
+place is named by `roomOf` (`stage/place.ts`), from the soundscape's facts and the height over what is under the gull.
+Measured by octave (Schroeder, −5 to −25 dB; `tests/gull/stagePlaces.test.ts`), 250 Hz / 1 kHz / 4 kHz:
+
+| Place | Aim, and why | RT60 (s) | Send near, far |
+| --- | --- | --- | --- |
+| `open` | the harbour: quays across the water | 0.98 / 0.88 / 0.53 | 0.05, 0.30 |
+| `street` | a short slap from fronts close either side | 0.88 / 0.91 / 0.47 | 0.14, 0.40 |
+| `quay` | one plain answer 32 ms on, from the row behind | 1.10 / 1.01 / 0.52 | 0.08, 0.32 |
+| `water` | nearly dry: what comes back comes from the far bank | 0.60 / 0.51 / 0.26 | 0.02, 0.12 |
+| `shed` | Kingswear's train shed: iron and slate, bright and longish | 1.81 / 1.97 / 1.04 | 0.22, 0.50 |
+| `carriage` | a small box of varnish and moquette | 0.36 / 0.33 / 0.18 | 0.20, 0.35 |
+| `hull` | ringing steel below decks | 1.23 / 1.18 / 0.78 | 0.30, 0.55 |
+| `stone` | a casemate, a passage: long and dark | 2.45 / 2.12 / 1.17 | 0.30, 0.60 |
+| `high` | over 48 m: no answer at all (again under 40 m) | none | 0 |
+
+What is loud and short (the long call, whistles, horns: `COMES_BACK`) also comes back off the far bank, a cliff or a row of
+fronts 50 to 420 m away: `facesAbout` looks along sixteen bearings when the gull has gone thirty metres and takes the two
+best. The answer is the same take, duller, −12 dB at 100 m and 4 dB less for each doubling, from where the face is, when
+sound would bring it. Between the castles: 154 m at −18.8 dB after 0.90 s, and 350 m at −19.2 dB after 2.04 s.
+
+## The stage (`stage/`, O-119)
+
+**One listener, with an up** (`ear.ts` `earOf`). The ear is half of the way from the camera's eye to the gull, never more
+than 4 m from the eye. It faces as the picture does, up and down too, and does not bank: a bird's head stays level in its
+own turn, and so does the player's. Everything is placed in the head's own frame and the browser's listener is left
+where it is made.
+
+**Sources in three dimensions** (`placer.ts`). A `PannerNode` for each placed sound, with no falling away of its own
+(`rolloffFactor` 0: the law is `fallOff`). Settings, Sound, "Listening on":
+
+- **Speakers** (the default): equal power, and on the level exactly the left and right of the approved mix. What two
+  speakers cannot say is said by rule: behind is 1.5 dB lower with a shelf of −6 dB over 4.5 kHz, overhead +4 dB there and
+  in neither side, underfoot −3 dB.
+- **Headphones**: the browser's head-related way (HRTF).
+- **One ear**: everything in both sides, one channel from the master on, half a decibel up.
+
+A browser with no `PannerNode` has the stereo pan, one without that the sound with no side; on a telephone six things are
+placed the dear way and the rest the cheap one. A bed's large thing (`SIZE_M`: the steamer, the submarine, a train) is
+its two ends, up to a third of the way round. A placed sound that lasts is followed as the head turns, and goes with the
+thing that makes it if that moves (`movingAt`: a horn's car, with its Doppler). When every voice is taken the least heard
+at the ear gives way, a cue last. Noise at 30 m as heard (`node tools/measure-stage.cjs walk`):
+
+| From | Speakers: L, R (dB) | top over the rest, against ahead (dB) | Headphones: L, R (dB) | right ear later by (µs) | top, against ahead (dB) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ahead | −3.0, −3.0 | 0.0 | −6.5, −6.5 | 0 | 0.0 |
+| 30° right | −6.5, −1.1 | 0.0 | −12.0, −2.2 | −271 | 0.5 |
+| 60° | −11.3, −0.3 | 0.0 | −15.1, −4.2 | −500 | −0.0 |
+| right | −14.2, −0.2 | 0.0 | −14.8, −2.8 | −750 | 3.4 |
+| 120° | −14.3, −3.3 | −2.2 | −16.5, −5.5 | −521 | 2.6 |
+| 150° | −12.2, −6.8 | −4.5 | −13.8, −7.5 | −250 | 0.0 |
+| behind | −8.7, −8.7 | −4.5 | −10.4, −10.4 | 0 | −2.1 |
+| left | −0.2, −14.2 | 0.0 | −2.8, −14.8 | 750 | 3.4 |
+| 60° up, ahead | 0.2, 0.2 | 2.7 | −8.1, −8.1 | 0 | 2.0 |
+| overhead | 0.4, 0.4 | 2.9 | −9.5, −9.5 | 0 | 1.9 |
+| 60° down, ahead | −5.2, −5.2 | −2.1 | −7.7, −7.7 | 0 | 1.7 |
+| 60° down, behind | −7.9, −7.9 | −4.4 | −13.3, −13.3 | 0 | −5.2 |
+
+**What stands between** (`between.ts`). The way from the ear to a source is read on the drawn grids (`World.drawnTop`),
+three of the nearest eight a tenth of a second and three more for sounds that begin: sixty a second at most, 1.7 µs each.
+The loss is a barrier's (Maekawa) with a floor of −12 dB, what comes round by the streets; the low-pass goes down to
+650 Hz, the hall's share up. The band from behind the houses 100 m west: −11.7 dB and 650 Hz; from the lawn or the air,
+nothing. A guard's voice never loses more than 6 dB and a cue nothing. What is in the gull's own room is on the `near` bus,
+clear; what is in another is 6 dB down at 900 Hz. A guard's own ears are the game's and know nothing of this.
+
+**The mix follows the game** (`states.ts`). `stateOf` names the state from what the controller knows and `MIX` is each
+one's whole balance over the levels below: every bus, the music, the world's low-pass, the hall, and how long it takes.
+Trouble comes in within a third of a second and goes out over two and a half. **The ear closes**: aircraft, the tank's gun
+and the missiles have a bus of their own (`loud`), metered; over −23 LUFS everything but the cues steps back 0.9 dB for each
+dB, 10 at most, and is dulled, within 0.2 s, and comes back over two to three seconds (the music by half).
+
+As heard, at the default volumes (`node tools/measure-stage.cjs states`; correlation is left against right, whole and the
+worst 400 ms; the limiter's column is the most it takes off):
+
+| State | LUFS | Loudest 400 ms | Peak (dBTP) | Crest (dB) | Correlation, worst | Limiter (dB) | On headphones (LUFS) | One ear (LUFS) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| title | −46.6 | −42.8 | −32.3 | 16.6 | 0.76, 0.62 | −0.9 | −46.6 | −46.6 |
+| briefing | −21.4 | −18.6 | −4.0 | 32.3 | 0.99, 0.62 | −2.1 | −21.4 | −21.2 |
+| calm flight | −23.0 | −13.6 | −6.8 | 19.7 | 0.63, 0.07 | −0.9 | −22.9 | −22.6 |
+| a street, on foot | −20.5 | −19.3 | −5.9 | 16.4 | 0.52, 0.38 | −0.9 | −19.6 | −21.7 |
+| afloat | −25.5 | −20.0 | −9.1 | 19.1 | 0.33, −0.03 | −0.9 | −25.1 | −25.1 |
+| inside (S-197) | −17.7 | −14.8 | −4.2 | 13.7 | 0.47, 0.28 | −1.3 | −16.8 | −17.6 |
+| carrying | −24.1 | −20.1 | −3.0 | 23.7 | 0.36, 0.03 | −5.2 | −24.3 | −23.9 |
+| watched, rung 1 | −20.4 | −17.4 | −4.1 | 17.8 | 0.36, 0.20 | −1.3 | −19.7 | −20.8 |
+| rung 2 | −20.1 | −13.2 | −3.9 | 18.2 | 0.38, 0.12 | −2.1 | −19.7 | −20.2 |
+| rung 3 | −19.9 | −12.2 | −4.1 | 18.1 | 0.45, 0.15 | −1.6 | −19.5 | −19.0 |
+| the moment of being seen | −19.6 | −11.4 | −4.0 | 17.8 | 0.49, 0.19 | −2.0 | −19.1 | −19.2 |
+| a warning (the siren) | −18.9 | −13.5 | −5.9 | 15.0 | 0.36, −0.05 | −0.9 | −18.2 | −18.5 |
+| five jets over | −19.0 | −12.8 | −4.2 | 17.6 | 0.36, 0.02 | −1.3 | −18.3 | −17.3 |
+| the tank fires | −20.9 | −18.9 | −4.3 | 17.8 | 0.36, 0.25 | −1.2 | −20.0 | −21.7 |
+| an end sheet | −15.9 | −13.7 | −4.9 | 26.3 | 0.99, 0.52 | −0.9 | −15.9 | −15.4 |
+| paused | −57.4 | −54.1 | −43.2 | 16.6 | 0.97, 1.00 | −0.9 | −57.4 | −57.0 |
+
+What must be heard, over the bed of a state (`overBed`; the most any third of an octave rises with it, dB, before → after the stage):
+
+| Cue | calm | street | rung 3 | inside | the siren going |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `objective` | 22 → 19 | 25 → 18 | 13 → 17 | 34 → 30 | 17 → 18 |
+| `tag` | 12 → 12 | 31 → 28 | 9 → 29 | 34 → 45 | 24 → 22 |
+| `deliver` | 14 → 14 | 6 → 3 | 9 → 4 | 27 → 27 | 2 → 8 |
+| `rung_up_1` | 27 → 24 | 28 → 25 | 20 → 28 | 41 → 34 | 26 → 25 |
+| `rung_up_2` | 23 → 22 | 34 → 32 | 21 → 30 | 41 → 39 | 33 → 28 |
+| `alert` | 28 → 27 | 36 → 28 | 29 → 33 | 44 → 43 | 28 → 30 |
+| `whistle` | 28 → 31 | 41 → 39 | 34 → 43 | 27 → 33 | 39 → 39 |
+| `oi` | 26 → 22 | 30 → 26 | 18 → 28 | 42 → 36 | 24 → 25 |
+| `sam_siren` | 17 → 12 | 8 → 5 | 12 → 5 | 27 → 27 | 3 → 4 |
+
+The least is the delivery's stamp, a low thump, in a street and at the third rung; with the music on, the score's sting is played in its place (not measured here).
+
+**Even sound** (Settings, off by default): a soft three to one before the limiter. The three quietest and the three loudest as heard: title −46.6 to −35.9 LUFS, calm flight −23.0 to −21.9, afloat −25.5 to −22.8; loudest 400 ms at rung 3 −12.2 to −15.2, five jets −12.8 to −16.4, inside −14.8 to −18.7.
+
+**Beds that never come round** (`strand.ts`). A layer's texture is played as pieces of 0.9 to 7.5 s, each from somewhere
+else in it and laid over the end of the last at equal power, with a slow walk of ±1.5 dB and a quarter octave; the piece that sounds goes on round until
+the next is laid. How much a bed comes round is the strongest peak of its loudness's autocorrelation from 0.5 to 30 s, and of
+its spectrum's movement (`fx/periodic.ts`; `npx tsx tools/foley/loops.ts`, four minutes of each; 1.00 is a loop). The worst, before and after:
+
+| Bed | Loudness before, at (s) | after | Spectrum before | after |
+| --- | ---: | ---: | ---: | ---: |
+| `src_motor` | 1.00, 3.7 | 0.11, 21.0 | 1.00 | 0.09 |
+| `bed_trees` | 1.00, 9.3 | 0.14, 20.9 | 1.00 | 0.18 |
+| `bed_stream` | 1.00, 6.9 | 0.16, 22.1 | 1.00 | 0.18 |
+| `bed_air` | 1.00, 4.3 | 0.15, 29.9 | 1.00 | 0.05 |
+| `src_diesel` | 1.00, 6.2 | 0.11, 1.0 | 1.00 | 0.05 |
+| `src_road` | 1.00, 13.5 | 0.07, 0.9 | 0.93 | 0.07 |
+| `src_launch` | 1.00, 23.0 | 0.11, 0.7 | 0.88 | 0.04 |
+| `src_jet` | 1.00, 19.4 | 0.20, 20.3 | 0.98 | 0.17 |
+| `bed_gale` | 0.98, 11.9 | 0.25, 22.5 | 0.91 | 0.23 |
+| `src_heli` | 0.97, 28.9 | 0.11, 0.7 | 0.59 | 0.06 |
+| `src_tank` | 0.97, 26.4 | 0.10, 0.9 | 0.71 | 0.11 |
+| `bed_river` | 0.96, 20.1 | 0.30, 21.3 | 0.60 | 0.05 |
+| `bed_wind` | 0.89, 25.4 | 0.28, 12.3 | 0.84 | 0.10 |
+| `src_buoy` | 0.85, 13.8 | 0.18, 22.1 | 0.87 | 0.16 |
+| `bed_mud` | 0.86, 23.7 | 0.07, 16.2 | 0.63 | 0.07 |
+| `src_sub` | 0.83, 5.0 | 0.06, 16.0 | 0.70 | 0.07 |
+| `bed_hull` | 0.76, 12.2 | 0.14, 1.0 | 0.44 | 0.08 |
+| `src_paddles` | 0.73, 9.7 | 0.12, 1.1 | 0.56 | 0.15 |
+
+What is left at the top is the thing itself: the swell breaks every eight seconds, boots go in step. `tests/gull/loops.test.ts`
+holds the families. The jets' three loops are left: a pass is over before one comes round twice.
+
+**Music in the world** has one door, `GameAudio.musicStand(key, at, { ref, falls })`: a node to connect a source to.
+The bandstand, File 2's band and the wirelesses are heard through it, each as loud as its nearness says (docs/sound/music.md) and
+within 1 dB beside it of what it was when it was placed nowhere (`besideMusic`; a wireless dead ahead on headphones is 2 dB under).
 
 ## The mix (`fx/mix.ts`, `fx/engine.ts`)
 
-Buses by kind: the gull 0 dB, the room the gull is in (a hull) −1, the world −2, people −1, mission cues +1. The world
+Buses by kind: the gull 0 dB, the room the gull is in (a hull) −1, the world −2, people −1, mission cues +1, the loud things −2 (the balance of calm flight: `MIX` moves it). The world
 and the people step back 4 dB for 0.6 s under a mission cue. All of it is lifted 12 dB (`FX_TRIM_DB`) into a glue
 compressor (2:1 from −20 dB), then the effects volume, the master volume and the master chain's limiter.
 
@@ -174,7 +314,7 @@ glue and limiter):
 | below | −22.7 | −2.6 | sub:s197 -28 (0), bed_hull -29 (39), bed_boots_steel -38 (104), bed_water -55 (47), bed_wind -59 (2) | 0/-3/-10/-14/-10/-12/-19/-45 | boot_steel, 2.1 s |
 
 A take that comes again is never the same sound: its pitch, level, brightness, distance and side are drawn afresh each
-time. A bed's textures come round every 4 to 13 s, and hold nothing but noise.
+time. A bed's textures hold nothing but noise, and are played in strands (see The stage).
 
 The journey, by tens of seconds (the four loudest beds, dB RMS at the bus):
 
@@ -199,7 +339,7 @@ The journey, by tens of seconds (the four loudest beds, dB RMS at the bus):
   170 s  the Range                          -29.6 LUFS  bed_swell -33, bed_wind -40, bed_gulls -41, bed_air -50
 ```
 
-In the browser (`tools/measure-sound.cjs`): 208 sounds measured, none failed; loudest peaks one-shots −3.0, beds −4.6,
+In the browser (`tools/measure-sound.cjs`): 260 sounds measured, none failed; loudest peaks one-shots −3.0, beds −2.7,
 the worst-case mix −3.3 dBFS through the master chain. A bed whose creature calls seldom (the owl) is listened to for up
 to four minutes before it is called silent.
 
@@ -387,4 +527,6 @@ Longest bake of one take: 57.1 ms (Node, this machine).
   group, note, length and caption, if it has one. `npx tsx tools/foley/measure.ts` and `render.ts <out> sound <name>`.
 - **A bed**: its textures in `TEXTURES`, its layers and one-shots in `BED_DEFS`, a line in `recipes.ts` `LOOPS`, and
   where it is heard in `soundscape.ts` `bedsFor` (and `SCAPE_BEDS`).
-- **A room**: a line in `ROOMS` (`fx/hall.ts`) and when it is the place in `placeOf`.
+- **A room**: a line in `ROOMS` (`fx/hall.ts`) and when it is the place in `roomOf` (`stage/place.ts`).
+- **A state of the mix**: a line in `MIX`, its fact in `Facts` and its place in `stateOf` (`stage/states.ts`), a scene in
+  `stage/scenes.ts`, and `tools/measure-stage.cjs states`.
