@@ -56,8 +56,13 @@ describe('the houses stand as they were baked', () => {
     // their walls, roofs and stacks. No other building moved a vertex, and no eaves moved but on six flat tops; a bake.
     // (noss2, D517) seven of today's outlines at Noss are out and the ground under the two kept is the shore of 1967's: 492
     // vertices of the walls and 426 of the stacks fewer. Beyond Noss every triangle is where it was (reports/agents/noss2.md); a bake.
+    // (the lead, E-32) The tests' town stands on the game's hardstandings (tests/fabric/realData.ts): it had seven of its own
+    // under Sandquay's sheds of 1967, which the game never had, so this record was of walls the game does not draw. Those
+    // sheds' walls, all between (-342, 1094) and (-276, 1210), now reach the ground as the game has it, inside the yard's
+    // own quay: 30 vertices more, and the game's walls measured in the page are these (a foot at -3.80 m ODN at
+    // (-318, 1190) in both). Nothing the game draws moved, so no bake.
     expect(got).toEqual({
-      buildings: { vertices: 339120, sha: '674380ac3c07b61d' },
+      buildings: { vertices: 339150, sha: '82499e24d561cf5d' },
       stacks: { vertices: 1178184, sha: 'a4a7a86e136b0c9d' },
       details: { vertices: 333228, sha: '2a2984ace6fd6c6f' },
     });
