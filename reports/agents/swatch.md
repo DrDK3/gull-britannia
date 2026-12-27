@@ -9,7 +9,7 @@ Branch `agent/swatch`, 27 December 2026. Part 4 (laying the ground) awaits the l
 
 ## The grounds
 
-All from Poly Haven, CC0. Forty-six were fetched at 1K and looked at; the likeliest were laid 4 by 4 and lit from the side by their own height. "Own scale" is 512 texels cut from the 1024 without resampling and joined to repeat again along the line of least difference, which doubles the sharpness underfoot.
+All from Poly Haven, CC0. Forty-seven were fetched at 1K and looked at; the likeliest were laid 4 by 4 and lit from the side by their own height. "Own scale" is 512 texels cut from the 1024 without resampling and joined to repeat again along the line of least difference, which doubles the sharpness underfoot.
 
 | Ground | Chosen | Laid | Rise | Why, and what it beat |
 | --- | --- | --- | --- | --- |
