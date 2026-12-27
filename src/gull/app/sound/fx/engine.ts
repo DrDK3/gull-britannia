@@ -1,13 +1,13 @@
 /**
  * The effects engine (Web Audio): plays baked takes and textures from the store through the mix of mix.ts.
  *
- *   take ─ low-pass (distance, brightness) ─ gain ─ pan ─┬─ bus (gull · near · world · people · mission)
- *                                                        └─ send ─ hall (two convolvers, crossfaded by room)
+ *   take ─ low-pass (distance, brightness) ─ gain ─ place ─┬─ bus (gull · near · world · people · mission)
+ *                                                          └─ send ─ hall (two convolvers, crossfaded by room)
  *   world, people ─ duck (under mission cues) ─ air (mist, a hull) ─┐
  *   gull, near, mission, hall ─────────────────────────────────────┴─ glue (a gentle compressor) ─ out
  *
  * A bed is its textures looping from a random point, each through a filter and a gain that follow its tone (and an
- * engine's rate that follows its speed), the whole under one level, distance's low-pass and pan, with one-shots
+ * engine's rate that follows its speed), the whole under one level, distance's low-pass and its place, with one-shots
  * scattered through it. A placed bed's pitch follows how fast its distance changes (Doppler). Works on any
  * BaseAudioContext: the game's, and an OfflineAudioContext for measurement (measure.ts).
  */
@@ -18,11 +18,13 @@ import { BED_DEFS, texturesOf, type BedDef, type BedEvent, type BedLayer } from 
 import type { Room } from './hall';
 import { FX } from './index';
 import { JET_LAYERS, JET_TEX, crowdGain, hearJet, type AirborneJet, type JetHeard, type JetLayer } from './jets';
-import { BUS_DB, DUCK_DB, DUCK_S, FX_TRIM_DB, airAt, bandDuck, busOf, doppler, fallOff, panAt, sendAt, type Bus } from './mix';
+import { BUS_DB, DUCK_DB, DUCK_S, FX_TRIM_DB, airAt, bandDuck, busOf, doppler, fallOff, sendAt, type Bus } from './mix';
 import { rng, type Rng } from './rng';
 import type { FxStore } from './store';
 import { CALL_OF, type Callers } from '../callers';
-import { TakeBag, firstGap, gapOf, heardAt, spellFrom, strew, type Spell } from './strew';
+import { SIZE_M, aboutEar, aboutHead, endsOf, placeFor, type About, type Ear, type Listening } from '../stage/ear';
+import { Placer, hasHrtf } from '../stage/placer';
+import { TakeBag, firstGap, gapOf, heardAt, spellFrom, strew, type Spell, type Strewn } from './strew';
 
 /** One-shots sounding at once, at most. */
 export const VOICE_CAP = 24;
@@ -33,6 +35,21 @@ const PEND_S = 0.3;
 
 const dB = (g: number) => Math.pow(10, g / 20);
 
+/** On headphones a take of two sides is one point: its sides are strangers to each other, and their half-sum is 3 dB down. */
+const STEREO_IN_ONE_DB = 3;
+
+/** How fast a thing at `at` going `vel` leaves the ear (m/s; under nought it comes). */
+function closing(at: V3, vel: V3, ear: V3): number {
+  const v = { e: at.e - ear.e, n: at.n - ear.n, h: at.h - ear.h };
+  return (v.e * vel.e + v.n * vel.n + v.h * vel.h) / Math.max(1, Math.hypot(v.e, v.n, v.h));
+}
+
+/** A scattered sound's place, in metres from the ear. */
+function fromOf(s: Strewn): V3 {
+  const flat = Math.cos(s.up) * s.d;
+  return { e: Math.sin(s.bearing) * flat, n: Math.cos(s.bearing) * flat, h: Math.sin(s.up) * s.d };
+}
+
 export interface BedWant {
   name: string;
   key: string;
@@ -41,11 +58,29 @@ export interface BedWant {
   at?: V3;
 }
 
+/** (soundstage) Something that moves, near where a sound began: where it is after `s` seconds of its own way. */
+export interface Moving {
+  vel: V3;
+}
+
 interface Voice {
   nodes: AudioNode[];
   out: GainNode;
   end: number;
-  gain: number;
+  /** How well it is heard at the ear (dB): who gives way when all are taken. */
+  worth: number;
+  /** (soundstage) A placed one that lasts: followed as the head turns and as its thing moves on. */
+  follow?: { at: V3; vel?: V3; t0: number; placer: Placer; src: AudioBufferSourceNode; rate: number; g: number; ref: number; bent: number };
+}
+
+/** Where a sound inside a bed goes, and from which way. */
+interface Into {
+  node: AudioNode;
+  level: number;
+  /** Metres from the ear, and the speakers' width for it (ear.ts placeFor). */
+  from?: V3;
+  wide?: number;
+  lp?: number;
 }
 
 interface Layer {
@@ -60,7 +95,8 @@ interface PlayingBed {
   def?: BedDef;
   level: GainNode;
   lp: BiquadFilterNode;
-  pan?: StereoPannerNode;
+  /** (soundstage) One place, or the two ends of a large thing (ear.ts SIZE_M); none for a bed that is everywhere. */
+  placers: Placer[];
   send: GainNode;
   layers: Layer[];
   nodes: AudioNode[];
@@ -69,7 +105,6 @@ interface PlayingBed {
   /** (the lead, O-80) Each scattered sound's spell: calling or quiet, until when, and from where (strew.ts). */
   spell: Spell[];
   gain: number;
-  panNow: number;
   lpNow: number;
   tone: number;
   /** Doppler: the last distance, when, and the smoothed rate of change. */
@@ -87,7 +122,7 @@ interface FlyingJet {
   lag: DelayNode;
   echo: GainNode;
   lp: BiquadFilterNode;
-  pan: StereoPannerNode;
+  placer: Placer;
   out: GainNode;
   send: GainNode;
   nodes: AudioNode[];
@@ -135,8 +170,15 @@ export class Engine {
   /** Nodes made for voices and beds and not yet taken apart, and the most at once. */
   alive = 0;
   peakAlive = 0;
-  listener: V3 = { e: 0, n: 0, h: 0 };
-  listenerYaw = 0;
+  /** (soundstage) Where the ear is and which way it faces (stage/ear.ts), and how the player listens. */
+  ear: Ear = { at: { e: 0, n: 0, h: 0 }, yaw: 0, pitch: 0 };
+  private how: Listening = 'speakers';
+  /** At most this many things are placed by the head-related way at once, the first asked for; the rest by equal power (a phone's: audio.ts). */
+  hrtfMost = Infinity;
+  private hrtfNow = 0;
+  /** (soundstage) What moves at a place, if anything there does (sound/driver.ts): its sounds go with it. */
+  movingAt?: (at: V3) => Moving | undefined;
+  private followed = -1;
   /** Called when a sound is heard (for captions). */
   onPlayed?: (name: string) => void;
 
@@ -225,21 +267,59 @@ export class Engine {
 
   // ------------------------------------------------------------------ one-shots
 
-  private placeOf(at: V3): { d: number; pan: number } {
-    const de = at.e - this.listener.e;
-    const dn = at.n - this.listener.n;
-    const d = Math.hypot(de, dn, at.h - this.listener.h);
-    return { d, pan: panAt(Math.atan2(de, dn), this.listenerYaw, d) };
+  get listener(): V3 {
+    return this.ear.at;
+  }
+  set listener(at: V3) {
+    this.ear = { ...this.ear, at };
+  }
+  get listenerYaw(): number {
+    return this.ear.yaw;
+  }
+  set listenerYaw(yaw: number) {
+    this.ear = { ...this.ear, yaw };
   }
 
-  /** Room for one more voice of gain `g`: the quietest gives way to a louder one; otherwise the new one is dropped. */
+  get listening(): Listening {
+    return this.how;
+  }
+
+  /** How the player listens now: what is sounding is laid again in its new place (a bed fades and comes back within a third of a second). */
+  setListening(how: Listening): void {
+    const can = how === 'headphones' && !hasHrtf(this.ctx) ? 'speakers' : how;
+    if (can === this.how) return;
+    this.how = can;
+    const t = this.ctx.currentTime;
+    for (const a of this.beds.values()) this.stopBed(a, t);
+    this.beds.clear();
+    this.dropJets(t, () => false);
+  }
+
+  /** A place for one sound, by how the player listens and what is left of the dearer way. */
+  private placer(): Placer {
+    const dear = this.how === 'headphones' && this.hrtfNow < this.hrtfMost;
+    const p = new Placer(this.ctx, this.how === 'headphones' && !dear ? 'speakers' : this.how);
+    if (dear) this.hrtfNow++;
+    return p;
+  }
+
+  private free(p: Placer | undefined): void {
+    if (p?.how === 'headphones') this.hrtfNow--;
+  }
+
+  /** Where a sound inside a bed is heard from. */
+  private aboutFrom(v: V3): About {
+    return aboutHead(v.e, v.n, v.h, this.ear.yaw, this.ear.pitch);
+  }
+
+  /** Room for one more voice worth `g`: the least heard gives way to a better; otherwise the new one is dropped. */
   private voiceFree(g: number): boolean {
     const now = this.ctx.currentTime;
     this.voices = this.voices.filter((v) => v.end > now);
     if (this.voices.length < VOICE_CAP) return true;
     let q = this.voices[0]!;
-    for (const v of this.voices) if (v.gain < q.gain) q = v;
-    if (q.gain >= g) return false;
+    for (const v of this.voices) if (v.worth < q.worth) q = v;
+    if (q.worth >= g) return false;
     q.out.gain.setTargetAtTime(0, now, 0.02);
     q.end = now;
     this.voices.splice(this.voices.indexOf(q), 1);
@@ -248,23 +328,23 @@ export class Engine {
 
   /**
    * Play an effect: `at` places it (quieter, duller and wetter with distance, to the left or right); `into` plays it
-   * inside a bed (its one-shots) instead of on its bus, with a pan of its own; `when` is a time on the context's clock.
+   * inside a bed (its one-shots) instead of on its bus, from a side of its own; `when` is a time on the context's clock.
    * True if it sounded (or will, once baked).
    */
-  play(name: string, at?: V3, gainDb = 0, rate = 1, into?: { node: AudioNode; pan: number; level: number; lp?: number }, when = 0): boolean {
+  play(name: string, at?: V3, gainDb = 0, rate = 1, into?: Into, when = 0): boolean {
     const ctx = this.ctx;
     const r = RECIPES[name];
     const def = FX[name];
     if (!r) return false;
     let g = dB(gainDb);
-    let pan = into?.pan ?? 0;
+    let about: About | undefined = into?.from && this.aboutFrom(into.from);
+    let vel: V3 | undefined;
     let lp = into?.lp ?? 20000;
     let d = 0;
     if (at) {
-      const p = this.placeOf(at);
-      d = p.d;
+      about = aboutEar(at, this.ear);
+      d = about.d;
       g *= fallOff(d, r.ref ?? 8);
-      pan = p.pan;
       lp = airAt(d);
       if (g < 0.01) return false;
     }
@@ -272,9 +352,13 @@ export class Engine {
     if (sp?.rate) rate *= 1 + (this.r() * 2 - 1) * sp.rate;
     if (sp?.gain) g *= dB((this.r() * 2 - 1) * sp.gain);
     if (sp?.bright) lp = Math.min(lp, 18000 * Math.pow(2, -4 * sp.bright * this.r()));
-    if (!this.voiceFree(g * (into?.level ?? 1))) return false;
+    const busName = busOf(r.group, name);
+    // How well it will be heard: its own loudness as baked, at its level here; a cue is worth more than it is loud.
+    const worth = 20 * Math.log10(Math.max(1e-5, g * (into?.level ?? 1))) + (def?.loud ?? -20) + (busName === 'mission' ? 14 : 0);
+    if (!this.voiceFree(worth)) return false;
+    if (at) vel = this.movingAt?.(at)?.vel;
     const takes = def ? this.store.get('fx', name) : undefined;
-    const bus = this.buses[busOf(r.group, name)];
+    const bus = this.buses[busName];
     const dest = into?.node ?? bus;
     const t = Math.max(ctx.currentTime + 0.005, when);
     if (!takes) {
@@ -284,7 +368,7 @@ export class Engine {
         out.gain.value = g;
         out.connect(dest);
         const end = this.synth.play(r, out, t, rate);
-        this.voices.push({ nodes: [out], out, end, gain: g });
+        this.voices.push({ nodes: [out], out, end, worth });
         setTimeout(() => out.disconnect(), (end - ctx.currentTime) * 1000 + 250);
       } else if (def && !into) this.pending.push({ name, at, gainDb, rate, until: ctx.currentTime + PEND_S });
       else return false;
@@ -311,12 +395,13 @@ export class Engine {
     }
     head.connect(out);
     let tail: AudioNode = out;
-    if (pan) {
-      const p = ctx.createStereoPanner();
-      p.pan.value = Math.max(-1, Math.min(1, pan));
-      out.connect(p);
-      tail = p;
-      nodes.push(p);
+    let placer: Placer | undefined;
+    if (about && this.how !== 'one') {
+      placer = this.placer();
+      placer.set(placeFor(placer.how, about, into?.wide), 0, t, 0);
+      out.connect(placer.input);
+      tail = placer.out;
+      nodes.push(...placer.nodes);
     }
     tail.connect(dest);
     if (!into && (at || bus === this.buses.gull)) {
@@ -327,16 +412,39 @@ export class Engine {
     }
     this.count(nodes.length);
     const end = t + buf.duration / rate;
-    const v: Voice = { nodes, out, end, gain: g * (into?.level ?? 1) };
+    const v: Voice = { nodes, out, end, worth };
+    if (at && placer && (end - t > 0.4 || vel)) {
+      const bent = vel ? doppler(closing(at, vel, this.ear.at)) : 1;
+      v.follow = { at, vel, t0: t, placer, src, rate, g, ref: r.ref ?? 8, bent };
+      if (bent !== 1) src.playbackRate.value = rate * bent;
+    }
     this.voices.push(v);
     src.onended = () => {
       for (const n of nodes) n.disconnect();
+      this.free(placer);
       this.count(-nodes.length);
     };
     src.start(t);
     if (bus === this.buses.mission && !into) this.duckFor(t);
     this.onPlayed?.(name);
     return true;
+  }
+
+  /** (soundstage) The placed sounds that last, as the head turns and the thing that makes them goes on: twelve times a second. */
+  private followVoices(now: number): void {
+    if (now - this.followed < 0.08) return;
+    this.followed = now;
+    for (const v of this.voices) {
+      const f = v.follow;
+      if (!f || v.end < now + 0.05) continue;
+      const s = Math.max(0, now - f.t0);
+      const at = f.vel ? { e: f.at.e + f.vel.e * s, n: f.at.n + f.vel.n * s, h: f.at.h + f.vel.h * s } : f.at;
+      const a = aboutEar(at, this.ear);
+      f.placer.set(placeFor(f.placer.how, a), 20 * Math.log10(Math.max(1e-4, fallOff(a.d, f.ref) / fallOff(aboutEar(f.at, this.ear).d, f.ref))), now, 0.06);
+      if (!f.vel) continue;
+      const bent = doppler(closing(at, f.vel, this.ear.at));
+      if (Math.abs(bent - f.bent) > 0.003) f.src.playbackRate.setTargetAtTime(f.rate * (f.bent = bent), now, 0.05);
+    }
   }
 
   /** How present a band in the scene is (0 to 1): the world and the people step back behind it, slowly. */
@@ -364,21 +472,18 @@ export class Engine {
   setBeds(want: BedWant[]): void {
     const ctx = this.ctx;
     const t = ctx.currentTime;
-    const list: (BedWant & { g: number; pan: number; d: number })[] = [];
+    const list: (BedWant & { g: number; d: number })[] = [];
     for (const b of want) {
       const r = LOOPS[b.name];
       if (!r) continue;
       let g = b.gain;
-      let pan = 0;
       let d = 0;
       if (b.at) {
-        const p = this.placeOf(b.at);
-        d = p.d;
+        d = aboutEar(b.at, this.ear).d;
         g *= fallOff(d, r.ref ?? 20);
-        pan = p.pan;
       }
       if (g < 0.006) continue;
-      list.push({ ...b, g, pan, d });
+      list.push({ ...b, g, d });
     }
     list.sort((a, b) => b.g - a.g);
     const keep = new Set(list.slice(0, BED_CAP).map((w) => w.key));
@@ -420,24 +525,42 @@ export class Engine {
     lp.Q.value = 0.6;
     level.connect(lp);
     const nodes: AudioNode[] = [level, lp];
-    let tail: AudioNode = lp;
-    let pan: StereoPannerNode | undefined;
-    if (placed) {
-      pan = ctx.createStereoPanner();
-      lp.connect(pan);
-      tail = pan;
-      nodes.push(pan);
-    }
     const bus = this.buses[busOf(r.group, name)];
-    tail.connect(bus);
     const send = ctx.createGain();
     send.gain.value = 0;
-    tail.connect(send).connect(this.revIn);
+    send.connect(this.revIn);
     nodes.push(send);
-    const bed: PlayingBed = { name, def, level, lp, pan, send, layers: [], nodes, next: [], spell: [], gain: 0, panNow: 0, lpNow: 18000, tone: -1, vr: 0, rate: 1 };
+    const placers: Placer[] = [];
+    if (placed) {
+      if (SIZE_M[name] && this.how !== 'one') {
+        // A large thing: its texture's two sides, which are strangers to each other, are its two ends.
+        const split = ctx.createChannelSplitter(2);
+        lp.connect(split);
+        nodes.push(split);
+        for (let c = 0; c < 2; c++) {
+          const p = this.placer();
+          split.connect(p.input, c);
+          placers.push(p);
+        }
+      } else {
+        const p = this.placer();
+        lp.connect(p.input);
+        placers.push(p);
+      }
+      for (const p of placers) {
+        p.out.connect(bus);
+        p.out.connect(send);
+        nodes.push(...p.nodes);
+      }
+    } else {
+      lp.connect(bus);
+      lp.connect(send);
+    }
+    const bed: PlayingBed = { name, def, level, lp, placers, send, layers: [], nodes, next: [], spell: [], gain: 0, lpNow: 18000, tone: -1, vr: 0, rate: 1 };
     if (!ready) {
       if (!this.synth) {
         for (const n of nodes) n.disconnect();
+        for (const p of placers) this.free(p);
         return undefined;
       }
       // Its old self until its textures are baked (they have been asked for).
@@ -488,22 +611,20 @@ export class Engine {
     for (const s of strew(e, sp, this.listenerYaw, this.r, from)) {
       // (fauna2) A placed bed's own bird (a tower's jackdaw) is heard from the bird and not from the tower: past the
       // bed's pan, at the bed's level.
-      const by = s.by !== undefined && a.pan;
-      const heard = this.play(s.name, undefined, s.gainDb + (by ? 20 * Math.log10(Math.max(1e-4, level)) : 0), s.rate, { node: by ? this.buses.world : a.level, pan: a.pan && !by ? 0 : s.pan, level: by ? 1 : level, lp: s.lp }, at + s.dt);
+      const placed = a.placers.length > 0;
+      const by = s.by !== undefined && placed;
+      const heard = this.play(s.name, undefined, s.gainDb + (by ? 20 * Math.log10(Math.max(1e-4, level)) : 0), s.rate, { node: by ? this.buses.world : a.level, from: placed && !by ? undefined : fromOf(s), wide: s.wide, level: by ? 1 : level, lp: s.lp }, at + s.dt);
       if (heard && s.by !== undefined) this.callers!.onCall?.(s.by, RECIPES[s.name]!.len);
     }
   }
 
-  private steerBed(a: PlayingBed, w: BedWant & { g: number; pan: number; d: number }, t: number): void {
+  private steerBed(a: PlayingBed, w: BedWant & { g: number; d: number }, t: number): void {
     if (Math.abs(w.g - a.gain) > 0.02 * Math.max(a.gain, 0.05)) {
       a.level.gain.setTargetAtTime(w.g, t, 0.3);
       a.gain = w.g;
     }
-    if (a.pan && Math.abs(w.pan - a.panNow) > 0.03) {
-      a.pan.pan.setTargetAtTime(w.pan, t, 0.2);
-      a.panNow = w.pan;
-    }
     if (w.at) {
+      this.placeBed(a, w.at, t);
       const f = airAt(w.d);
       if (Math.abs(f - a.lpNow) > 0.05 * a.lpNow) {
         a.lp.frequency.setTargetAtTime(f, t, 0.3);
@@ -525,6 +646,12 @@ export class Engine {
     this.applyTone(a, tone, rate, t, !!w.at);
   }
 
+  /** Put a placed bed where its thing is: at once if it has only begun, else over a fifth of a second. */
+  private placeBed(a: PlayingBed, at: V3, t: number): void {
+    const ends = a.placers.length === 2 ? endsOf(at, SIZE_M[a.name]!, this.ear) : [at];
+    a.placers.forEach((p, i) => p.set(placeFor(p.how, aboutEar(ends[i]!, this.ear)), p.how === 'headphones' && a.placers.length === 1 ? STEREO_IN_ONE_DB : 0, t, a.d === undefined ? 0 : 0.12));
+  }
+
   private applyTone(a: PlayingBed, tone: number, rate: number, t: number, placed: boolean): void {
     a.tone = tone;
     a.rate = rate;
@@ -544,7 +671,8 @@ export class Engine {
   scheduleBed(name: string, from: number, to: number, gain: number, tone = 0.5, keys: [number, number, number?][] = [], pan = 0, fade = 0.6): boolean {
     const a = this.startBed(name, pan !== 0, from);
     if (!a) return false;
-    if (a.pan) a.pan.pan.value = pan;
+    const az = (pan * Math.PI) / 2;
+    for (const p of a.placers) p.set({ x: Math.sin(az), y: 0, z: -Math.cos(az), db: 0, shelf: 0 }, 0, from, 0);
     a.level.gain.setValueAtTime(0, from);
     a.level.gain.linearRampToValueAtTime(gain, from + fade);
     a.gain = gain;
@@ -579,17 +707,7 @@ export class Engine {
     if (list.length && since >= 0 && since < JET_STEP_S * 0.75) return;
     this.jetsAt = t;
     const keys = new Set(list.map((j) => j.key));
-    for (const [key, j] of this.jets) {
-      if (keys.has(key)) continue;
-      this.jets.delete(key);
-      j.out.gain.cancelScheduledValues(t);
-      j.out.gain.setTargetAtTime(0, t, 0.5);
-      for (const k of JET_LAYERS) j.layer[k].src.stop(t + 3.5);
-      j.layer.rumble.src.onended = () => {
-        for (const n of j.nodes) n.disconnect();
-        this.count(-j.nodes.length);
-      };
-    }
+    this.dropJets(t, (key) => keys.has(key));
     const ahead = Math.min(JET_AHEAD_S, Math.max(JET_STEP_S * 2, (Number.isFinite(since) ? since : 0) * 1.6));
     const crowd = crowdGain(list.length);
     for (const a of list) {
@@ -610,6 +728,21 @@ export class Engine {
     }
   }
 
+  private dropJets(t: number, keep: (key: string) => boolean): void {
+    for (const [key, j] of this.jets) {
+      if (keep(key)) continue;
+      this.jets.delete(key);
+      j.out.gain.cancelScheduledValues(t);
+      j.out.gain.setTargetAtTime(0, t, 0.5);
+      for (const k of JET_LAYERS) j.layer[k].src.stop(t + 3.5);
+      j.layer.rumble.src.onended = () => {
+        for (const n of j.nodes) n.disconnect();
+        this.free(j.placer);
+        this.count(-j.nodes.length);
+      };
+    }
+  }
+
   private startJet(t: number): FlyingJet | undefined {
     const ctx = this.ctx;
     const bufs = JET_LAYERS.map((k) => this.store.get('tex', JET_TEX[k])?.[0]);
@@ -621,9 +754,9 @@ export class Engine {
     const echo = ctx.createGain();
     const out = ctx.createGain();
     out.gain.value = 0;
-    const pan = ctx.createStereoPanner();
+    const placer = this.placer();
     const send = ctx.createGain();
-    const nodes: AudioNode[] = [lp, lag, echo, out, pan, send];
+    const nodes: AudioNode[] = [lp, lag, echo, out, send, ...placer.nodes];
     const layer = {} as FlyingJet['layer'];
     JET_LAYERS.forEach((k, i) => {
       const src = ctx.createBufferSource();
@@ -638,10 +771,11 @@ export class Engine {
     });
     lp.connect(out);
     lp.connect(lag).connect(echo).connect(out);
-    out.connect(pan).connect(this.buses.world);
-    pan.connect(send).connect(this.revIn);
+    out.connect(placer.input);
+    placer.out.connect(this.buses.world);
+    placer.out.connect(send).connect(this.revIn);
     this.count(nodes.length);
-    return { layer, lag, echo, lp, pan, out, send, nodes, tune: 1 + (this.r() * 2 - 1) * 0.025, level: 0 };
+    return { layer, lag, echo, lp, placer, out, send, nodes, tune: 1 + (this.r() * 2 - 1) * 0.025, level: 0 };
   }
 
   /** Follow what is heard of an aircraft from `t` on: the first point of a laying takes the place of what was laid before. */
@@ -656,7 +790,7 @@ export class Engine {
       to(j.layer[k].src.playbackRate, h.rate * j.tune);
     }
     to(j.lp.frequency, h.lp);
-    to(j.pan.pan, h.pan);
+    j.placer.lay(placeFor(j.placer.how, this.aboutFrom(h.from)), j.placer.how === 'headphones' ? STEREO_IN_ONE_DB : 0, t, first && afresh ? 0 : JET_FOLLOW_S, afresh);
     to(j.lag.delayTime, h.lag);
     to(j.echo.gain, h.echo);
     to(j.send.gain, sendAt(this.roomWanted, h.d));
@@ -673,6 +807,8 @@ export class Engine {
     a.old?.stop(t);
     for (const l of a.layers) l.src.stop(t + 1);
     const nodes = a.nodes;
+    for (const p of a.placers) this.free(p);
+    a.placers = [];
     const done = () => {
       for (const n of nodes) n.disconnect();
       this.count(-nodes.length);
@@ -683,6 +819,7 @@ export class Engine {
 
   /** The beds' scattered one-shots, and sounds waiting to be baked: called often (every 40 ms or so). */
   tick(now = this.ctx.currentTime): void {
+    this.followVoices(now);
     if (this.pending.length) {
       const wait = this.pending;
       this.pending = [];

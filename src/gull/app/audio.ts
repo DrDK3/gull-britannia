@@ -24,6 +24,9 @@ import { JET_TEX, type AirborneJet } from './sound/fx/jets';
 import type { Room } from './sound/fx/hall';
 import { Callers } from './sound/callers';
 import { FX_TRIM_DB } from './sound/fx/mix';
+import type { Moving } from './sound/fx/engine';
+import type { Ear, Listening } from './sound/stage/ear';
+import { fingerOnly, readDevice } from './device';
 export { FOLK_CAPTION } from './sound/music/player';
 export { VOICE_CAP, BED_CAP } from './sound/fx/engine';
 
@@ -36,6 +39,11 @@ const CAPTION_GAP = 8;
  * air as the harbour; its return follows the effects' volume and falls silent in the pause menu, where the music is dry.
  */
 export const MUSIC_HALL_DB = -14;
+
+/** (soundstage) Half the sum of two sides that are partly strangers is this much under the pair (measured, docs/sound/effects.md): put back (dB). */
+export const ONE_EAR_DB = 1.5;
+/** (soundstage) Things placed by the head-related way at once on a telephone. */
+const PHONE_HRTF = 6;
 
 /** Baked first, in this order, as soon as sound starts: the gull, the cues, the commonest beds' textures and calls. */
 const WARM_FX = ['flap', 'land', 'takeoff', 'squawk', 'long_call', 'splash', 'paddle', 'skim', 'step_roof', 'step_quay', 'step_wood', 'grab', 'gulp', 'poop', 'splat', 'bonk', 'tumble', 'deliver', 'objective', 'tag', 'alert', 'lost', 'rung_up_1', 'rung_up_2', 'rung_up_3', 'rung_top', 'rung_down_2', 'rung_down_1', 'rung_down_0', 'orderstamp', 'medal', 'gull_far', 'boot', 'halyard', 'oi', 'shoo', 'huh', 'whistle', 'gust'];
@@ -60,9 +68,11 @@ export class GameAudio {
   /** (fauna2) The creatures that give the beds' calls (sound/callers.ts). */
   readonly callers = new Callers();
   private captioned = new Map<string, number>();
-  /** The listener (the camera), for distance, and which way it faces (compass yaw, rad), for left and right. */
-  listener: V3 = { e: 0, n: 0, h: 0 };
-  listenerYaw = 0;
+  /** (soundstage) The ear: where it is and which way it faces, up and down as well (sound/stage/ear.ts earOf), once a frame. */
+  ear: Ear = { at: { e: 0, n: 0, h: 0 }, yaw: 0, pitch: 0 };
+  private how: Listening = 'speakers';
+  /** (soundstage) With one ear everything is in both: one channel from here on. */
+  private last?: GainNode;
   /** Called with a caption's text when a captioned sound is heard (sound captions on); unset, no captions. */
   onCaption?: (text: string) => void;
 
@@ -77,7 +87,8 @@ export class GameAudio {
       // Headroom and a limiter (synth.ts masterChain), so nothing can clip.
       const headroom = masterChain(ctx);
       this.master = ctx.createGain();
-      this.master.connect(headroom);
+      this.last = ctx.createGain();
+      this.master.connect(this.last).connect(headroom);
       this.fxBus = ctx.createGain();
       this.fxBus.connect(this.master);
       this.musicBus = ctx.createGain();
@@ -86,6 +97,10 @@ export class GameAudio {
       this.engine = new Engine(ctx, this.store, this.fxBus, this.synth, Math.floor(Math.random() * 2 ** 31));
       this.engine.onPlayed = (name) => this.caption(name);
       this.engine.callers = this.callers;
+      this.engine.movingAt = (at) => this.movingAt?.(at);
+      // A phone has a phone's processor: the few nearest things by the dear way, the rest by the cheap one.
+      if (fingerOnly(readDevice())) this.engine.hrtfMost = PHONE_HRTF;
+      this.applyListening();
       // Bake ahead: the halls, then what is heard first.
       this.store.warm('hall', ['open', 'street']);
       this.store.warm('fx', WARM_FX);
@@ -125,10 +140,26 @@ export class GameAudio {
     this.fxBus!.gain.setTargetAtTime(this.pausedNow ? 0 : this.vol.effects, t, 0.05);
   }
 
+  /** (soundstage) What moves at a place, if anything does: the driver sets it. */
+  movingAt?: (at: V3) => Moving | undefined;
+
+  /** (soundstage) How the player listens (Settings: headphones, speakers, one ear). Taken at once, while things sound. */
+  setListening(how: Listening): void {
+    this.how = how;
+    this.applyListening();
+  }
+
+  private applyListening(): void {
+    if (!this.engine || !this.last || !this.ctx) return;
+    this.engine.setListening(this.how);
+    const one = this.how === 'one';
+    this.last.channelCount = one ? 1 : 2;
+    this.last.channelCountMode = one ? 'explicit' : 'max';
+    this.last.gain.setTargetAtTime(one ? Math.pow(10, ONE_EAR_DB / 20) : 1, this.ctx.currentTime, 0.02);
+  }
+
   private sync(): void {
-    if (!this.engine) return;
-    this.engine.listener = this.listener;
-    this.engine.listenerYaw = this.listenerYaw;
+    if (this.engine) this.engine.ear = this.ear;
   }
 
   /** Play an effect; `at` (game position) places it: quieter, duller and wetter with distance, to the left or right. */

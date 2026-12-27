@@ -10,10 +10,13 @@ import { cueByName } from '../music/catalogue';
 import { NoteCache, renderCue } from '../music/mix';
 import { MUSIC_BUS_SHARE, SCORE_TRIM_DB } from '../music/player';
 import { Synth, masterParts, seeded } from '../synth';
+import { ONE_EAR_DB } from '../../audio';
 import { Engine } from '../fx/engine';
 import { FX_TRIM_DB } from '../fx/mix';
 import { FxStore } from '../fx/store';
 import { fft, integrated, momentaryMax, samplePeak, truePeak } from '../fx/loudness';
+import { aboutHead, placeFor, type Listening } from './ear';
+import { Placer } from './placer';
 import { MUST_HEAR, STAGE_SCENES, type StageScene } from './scenes';
 
 export const RATE = 44100;
@@ -61,12 +64,19 @@ function musicOf(cue: string, rung: number, secs: number): { left: Float32Array;
 }
 
 /** Render a scene. `drop` leaves out its beds, or everything but `only`'s one-shot. */
-export async function renderScene(sc: StageScene, o: { extra?: { name: string; gainDb: number; t: number }; bare?: boolean; seed?: number } = {}): Promise<Take> {
+export async function renderScene(sc: StageScene, o: { how?: Listening; extra?: { name: string; gainDb: number; t: number }; bare?: boolean; seed?: number } = {}): Promise<Take> {
   const ctx = new OfflineAudioContext(2, Math.ceil(sc.secs * RATE), RATE);
   const { input, limiter } = masterParts(ctx);
+  const last = ctx.createGain();
+  if (o.how === 'one') {
+    last.channelCount = 1;
+    last.channelCountMode = 'explicit';
+    last.gain.value = dB(ONE_EAR_DB);
+  }
+  last.connect(input);
   const master = ctx.createGain();
   master.gain.value = VOL.master;
-  master.connect(input);
+  master.connect(last);
   const fx = ctx.createGain();
   fx.gain.value = sc.gate === 'paused' ? 0 : VOL.effects;
   fx.connect(master);
@@ -74,6 +84,7 @@ export async function renderScene(sc: StageScene, o: { extra?: { name: string; g
   music.gain.value = VOL.music * (sc.gate === 'paused' ? 0.2 : MUSIC_BUS_SHARE);
   music.connect(master);
   const engine = new Engine(ctx, new FxStore(ctx, 'sync'), fx, new Synth(ctx, seeded(2)), o.seed ?? 7);
+  if (o.how) engine.setListening(o.how);
   const toHall = ctx.createGain();
   toHall.gain.value = dB(MUSIC_HALL_DB - FX_TRIM_DB);
   music.connect(toHall).connect(engine.hallIn);
@@ -165,9 +176,9 @@ export function sheetOf(name: string, t: Take): Sheet {
 }
 
 /** Every state of the mix, measured. */
-export async function states(): Promise<Sheet[]> {
+export async function states(how?: Listening, only?: string[]): Promise<Sheet[]> {
   const out: Sheet[] = [];
-  for (const [name, sc] of Object.entries(STAGE_SCENES)) out.push(sheetOf(name, await renderScene(sc)));
+  for (const [name, sc] of Object.entries(STAGE_SCENES)) if (!only || only.includes(name)) out.push(sheetOf(name, await renderScene(sc, { how })));
   return out;
 }
 
@@ -213,6 +224,70 @@ export async function overBed(scenes: string[], cues = MUST_HEAR): Promise<{ sce
         loud = Math.max(loud, momentaryMax([w.L.subarray(i0, i0 + m), w.R.subarray(i0, i0 + m)], RATE) - momentaryMax([without.L.subarray(i0, i0 + m), without.R.subarray(i0, i0 + m)], RATE));
       }
       out.push({ scene: name, cue: c.name, band, loud });
+    }
+  }
+  return out;
+}
+
+/** One place about the head as it is heard: the level of each ear, how much later the right hears it (µs), and the top against the rest (dB). */
+export interface Heard {
+  how: Listening;
+  bearing: number;
+  up: number;
+  l: number;
+  r: number;
+  both: number;
+  itd: number;
+  top: number;
+}
+
+/** A second of noise from twelve bearings and three heights, by each way of listening. */
+export async function walk(hows: Listening[] = ['speakers', 'headphones', 'one'], d = 30): Promise<Heard[]> {
+  const out: Heard[] = [];
+  const R = 48000;
+  for (const how of hows) {
+    for (const up of [0, 60, 90, -60]) {
+      for (let b = 0; b < 360; b += up === 90 ? 360 : up ? 90 : 30) {
+        const ctx = new OfflineAudioContext(2, R, R);
+        const buf = ctx.createBuffer(1, R, R);
+        const x = buf.getChannelData(0);
+        const r = seeded(5);
+        for (let i = 0; i < R; i++) x[i] = (r() * 2 - 1) * 0.3;
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const p = new Placer(ctx, how);
+        const y = (up * Math.PI) / 180;
+        const z = (b * Math.PI) / 180;
+        p.set(placeFor(how, aboutHead(Math.sin(z) * Math.cos(y) * d, Math.cos(z) * Math.cos(y) * d, Math.sin(y) * d, 0, 0)), 0, 0, 0);
+        src.connect(p.input);
+        p.out.connect(ctx.destination);
+        src.start(0);
+        const o = await ctx.startRendering();
+        const L = o.getChannelData(0).slice(R / 4);
+        const Q = o.getChannelData(1).slice(R / 4);
+        const rms = (c: Float32Array) => c.reduce((s, v) => s + v * v, 0) / c.length;
+        let best = -Infinity;
+        let lag = 0;
+        for (let k = -48; k <= 48; k++) {
+          let s = 0;
+          for (let i = 100; i < 20000; i++) s += L[i]! * Q[i + k]!;
+          if (s > best) [best, lag] = [s, k];
+        }
+        const n = 16384;
+        const sum = [0, 0];
+        for (const c of [L, Q]) {
+          const re = new Float64Array(n);
+          const im = new Float64Array(n);
+          for (let i = 0; i < n; i++) re[i] = c[i]! * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / n));
+          fft(re, im);
+          for (let k = 1; k < n / 2; k++) {
+            const f = (k * R) / n;
+            if (f > 200 && f < 14000) sum[f > 5000 ? 1 : 0]! += re[k]! ** 2 + im[k]! ** 2;
+          }
+        }
+        const both = 10 * Math.log10((rms(L) + rms(Q)) / (2 * 0.03 * 0.5));
+        out.push({ how, bearing: b, up, l: 10 * Math.log10(rms(L) / 0.03 + 1e-9), r: 10 * Math.log10(rms(Q) / 0.03 + 1e-9), both, itd: (lag / R) * 1e6, top: 10 * Math.log10(sum[1]! / sum[0]!) });
+      }
     }
   }
   return out;

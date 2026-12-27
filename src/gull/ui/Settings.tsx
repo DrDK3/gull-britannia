@@ -2,6 +2,7 @@ import { useRef, useState, type KeyboardEvent } from 'react';
 import { PRESET_LABELS, type GraphicsPreset } from '../../render/graphics';
 import type { GameState, GullGame } from '../app/game';
 import type { Settings as S, SubtitleBg } from '../app/settings';
+import type { Listening } from '../app/sound/stage/ear';
 import type { FlightStyle } from '../game/gull';
 import { CAMERA_LABEL, GULL_CAMERAS } from '../view/gullScene';
 import { Keys } from './keys';
@@ -23,6 +24,13 @@ let lastTab: SettingsTab = 'controls';
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 /** The two ways to fly, as Section G's stores issue them. */
+/** (soundstage, D495) How the player listens. */
+const LISTENING: [Listening, string, string][] = [
+  ['speakers', 'Speakers', 'left and right, as before; what is behind you is duller, what is overhead is brighter'],
+  ['headphones', 'Headphones', 'all round you, above and behind. Meant for both ears'],
+  ['one', 'One ear', 'everything in both sides, and nothing lost to the side you are not using'],
+];
+
 export const FLIGHT_NAMES: [FlightStyle, string, string][] = [
   ['steady', 'Standard issue', 'the gull keeps its own height and pace; you steer'],
   ['natural', 'As nature intended', 'every wingbeat is yours, and so is every stall'],
@@ -169,6 +177,14 @@ export function SettingsTabs({ game, st, inPause = false, top = false }: { game:
             <label>
               Effects <input type="range" min={0} max={1} step={0.05} value={s.effects} aria-valuetext={pct(s.effects)} onChange={(e) => set({ effects: +e.target.value })} />
             </label>
+            <fieldset>
+              <legend>Listening on</legend>
+              {LISTENING.map(([v, name, what]) => (
+                <label className="gb-check" key={v}>
+                  <input type="radio" name="gb-listening" value={v} checked={s.listening === v} onChange={() => set({ listening: v })} /> {name}: {what}
+                </label>
+              ))}
+            </fieldset>
             <label className="gb-check">
               <input type="checkbox" checked={s.muted} onChange={(e) => set({ muted: e.target.checked })} /> Mute all sound (the volumes above are kept)
             </label>

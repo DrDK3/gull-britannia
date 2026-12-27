@@ -9,10 +9,14 @@
 import type { Jets } from '../../game/jets';
 import type { Mission } from '../../game/mission';
 import { SoundWatch, airCutoff, bedsFor, outsideOf, placeOf, type LandSense } from '../../game/soundscape';
+import type { V3 } from '../../game/world';
 import type { GameAudio } from '../audio';
 import { PassCaptions, type AirborneJet } from './fx/jets';
 
 const EVERY = 0.1;
+/** (soundstage) A sound that begins within this of something going faster than this is that thing's (m, m/s). */
+const WITH_M = 6;
+const GOES_MS = 2;
 
 /** The crowns within this of a place are looked at (m, a square's half side). */
 const WOOD_M = 45;
@@ -52,7 +56,24 @@ export class SoundDriver {
   /** What the ground about a place is (the controller sets it once the town is loaded). */
   land?: LandSense;
 
-  constructor(private readonly audio: GameAudio) {}
+  constructor(private readonly audio: GameAudio) {
+    audio.movingAt = (at) => this.movingAt(at);
+  }
+
+  /** (soundstage) What goes along at a place (a horn's car, a whistle's engine): its sound goes with it. */
+  private movingAt(at: V3): { vel: V3 } | undefined {
+    let best: { vel: V3 } | undefined;
+    let near = WITH_M;
+    for (const x of this.mission?.world.movers.all ?? []) {
+      if (!x.active || Math.hypot(x.vel.e, x.vel.n) < GOES_MS) continue;
+      const d = Math.hypot(x.pose.e - at.e, x.pose.n - at.n) + Math.max(0, Math.abs(x.pose.h - at.h) - 4);
+      if (d < near) {
+        near = d;
+        best = x;
+      }
+    }
+    return best;
+  }
 
   step(m: Mission | undefined, dt: number): void {
     if (m !== this.mission) {
@@ -88,6 +109,6 @@ export class SoundDriver {
       const p = a.mover.pose;
       list.push({ key: `${f!.n}:${a.mover.id}`, at: { e: p.e, n: p.n, h: p.h }, vel: a.mover.vel, type: a.type.id });
     }
-    this.audio.setAircraft(list, this.outside, m.world.waterLevel, this.passes.step(f?.n, f?.from ?? 'river', list, this.audio.listener));
+    this.audio.setAircraft(list, this.outside, m.world.waterLevel, this.passes.step(f?.n, f?.from ?? 'river', list, this.audio.ear.at));
   }
 }
