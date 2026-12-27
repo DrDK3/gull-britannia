@@ -153,8 +153,9 @@ export function skyLight(el: number, cloud: number, low = 0, visibilityM = 30000
   const sun = c.sun * (1 - 0.94 * lid) * (1 - 0.1 * haze);
   const sunCol = mix(c.sunCol, [c.sunCol[0], c.sunCol[1] * 0.95, c.sunCol[2] * 0.84], evening);
   const raw = skyIrradiance({ zen, away, toward, glow });
-  // The fill: at dusk the picture must still be read (a guard, a kerb), so the sky lights the town by more than it shows; and under a lid.
-  const fill = 1 + 0.75 * (1 - smooth(-2, 22, el)) + 1.5 * (1 - smooth(-10, -2, el)) + 0.35 * lid;
+  // The fill: at dusk the picture must still be read (a guard, a kerb), so the sky lights the town by more than it shows;
+  // a little by day too (tar in a street's shade was black), and under a lid.
+  const fill = 1.22 + 0.6 * (1 - smooth(-2, 22, el)) + 1.5 * (1 - smooth(-10, -2, el)) + 0.35 * lid;
   const L = lum(raw);
   const tint = mix([1, 1, 1], times(raw, 1 / Math.max(L, 1e-6)), 0.38);
   const skyE = times(tint, L * fill);

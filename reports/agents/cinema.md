@@ -86,3 +86,54 @@ Costs: (M) measured, (E) reckoned. "None" is no draw call, triangle, pass or pro
 12. **No lens.** The brightest thing on screen is a wall; the sun, chrome and lamps have no glow; corners as bright as the
     middle; hard white pixels crawl on far roofs. All. Remedy: a quiet bloom on Ultra, the sun's glare in the sky itself on
     all, a soft vignette. **Lens.** Ultra: about ten small passes; the others none (E).
+
+Taken in from agent fields and agent edge, whose reports say the same from their side: turf within 5 m is paint (5), a hedge's
+body is a painted skin (8), fields went nearly black into a low sun (4: now mended, frame x1), wheelhouses without glass (11).
+The grass's far tufts stand dark and square against a lit field into the sun (x1): **foliage**, with 8.
+
+## 2. What was built
+
+One idea under all of it: the sun, the sky, the ground's bounce, the haze, the clouds and the exposure come from **one table of
+a photographer's ratios** (`src/gull/view/skylight.ts`), so they cannot disagree. Drawing only: no guard, no `darkness`, no game
+code reads any of it. Everything is on all three presets unless it says otherwise.
+
+1. **Exposure and the sky.** `skyLight(sun's height, cloud, low cloud, sight, evening)` gives the sun's strength and colour, the
+   sky overhead, away from the sun and towards it, the light of sky and ground, the clouds' light and shade, and one exposure.
+   Noon: sun to sky about five to one, horizon two to three times the zenith, sunlit white paint brighter than any blue sky.
+   `skyDome.ts` draws it in one mesh and one program, in the place of two layers and a third program that read the horizon back:
+   cumulus with flat grey bases and lit heads from one 256² noise tile made at the start (no download), a lid of rolls, the
+   sun's face and glare, and a still half-step of dither against rings at dusk. The environment that glass and water mirror
+   is the same sky. A wall's foot sees less sky than its eaves (`FOOT_SHADE`, `facade.ts`).
+2. **The air.** `air.ts` puts haze in the place of three.js's fog inside its own shaders: worked in the scene's light before
+   the curve (it was mixed in the display's colours on Smooth and Balanced and in light on Ultra, so they disagreed), blue
+   taken more than red, thinner with height, bluer away from the sun and gold towards it when low. File 5's mist keeps its
+   density law exactly. The water, the hulls' skirts and the far shore in the river use the same haze. The `atmosphere`
+   setting turns it off.
+3. **Shadow and contact** (Balanced, Ultra). The nearest shadow map served the first 185 m at 21 cm a texel and every map had a
+   bias of 0.8 m along the light: things floated beside their shadows. It now serves 45 m at 5 cm (2.5 on Ultra), the second
+   250 m, the third 1,100 m as before, each with a bias of its own texel's size. In the nearest, what casts from more than
+   2.5 m off is read wide and what stands near is read tight: sharp at the foot, soft at the head. It cost less than what
+   was there (table). Smooth keeps its one map.
+4. **The lens.** Ultra: a bloom at half size and down, of what is brighter than sunlit white paint only (strength 0.16). All: a
+   vignette laid on by the page itself (`.gb-lens`, under every word, no shader). No grain, fringes, dirt, flares, blur or
+   depth of field. Nothing here moves.
+5. **Night and dusk.** `lamplight.ts`: every lit surface asks one 512² map of the town which lamp is nearest it and is lit by that
+   one: the Embankments' columns, the listed posts, the kiosks, Kingswear's platforms, every shop window by the door it
+   stands by, and a file's own lamps. Pools on the tar, on walls, on people and hulls; no pass, no program, nothing by day. A
+   thin cold moon gives the roofs an edge once the sun is well down. The afterglow is a photograph's.
+6. **The grade.** "Period colour" was making up for a light that had none: saturation 1.20 to 1.12, blue 0.35 to 0.20, warmth 0.05
+   to 0.03, cool 0.035 to 0.025, contrast 0.16 to 0.08. The river's own colour is greyer, since against a true sky it was
+   the greenest thing in the picture.
+
+### Tried and taken out
+
+- The soft edge turned pixel by pixel (three.js's own way): a stipple at 3.2 texels. A fixed pattern at 2.4 has none.
+- Ambient occlusion on Balanced: a second drawing of the scene (some 3.2 M triangles at File 6's opening). Not built: what the new
+  shadow maps gave back (1.6 M) does not pay for it. The wall's foot shade does the part most seen.
+- Shallow focus on the title and the end sheets: not tried. The prints may not wait for a card (`END_PRINT_MIN_FPS`).
+- An exposure of 1.0 with a bounce of 0.17: right by the figures and too dark to play in. 1.28 and 0.25.
+
+### Markers and rings
+
+They are toned with the scene, so they rise and fall with its exposure. The brightest ground is less bright than it was (no
+white sky or clipped wall behind them) and the darkest is brighter.
