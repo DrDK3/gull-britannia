@@ -337,6 +337,8 @@ export function gullMaterial(c: PlumageColours): THREE.MeshStandardMaterial {
         /* glsl */ `{
 		// The bird's own edges, in place of a line round it (GULL_EDGE).
 		float turned = smoothstep( ${f(GULL_EDGE.from)}, 1.0, 1.0 - abs( dot( normalize( vViewPosition ), normalize( vNormal ) ) ) );
+		// Where the head turns on the neck the two skins cross: no edge there, or a thrown-back head wears a collar.
+		if ( vPlume.w > 5.5 && vPlume.w < 6.5 ) turned *= mix( 0.1, 1.0, smoothstep( 0.012, 0.026, abs( vRest.z + 0.2 ) ) );
 		float white = smoothstep( 0.2, 0.6, diffuseColor.g );
 #if ( NUM_HEMI_LIGHTS > 0 )
 		float lift = saturate( dot( normal, hemisphereLights[ 0 ].direction ) + 0.25 ) * ( 1.0 - white );
