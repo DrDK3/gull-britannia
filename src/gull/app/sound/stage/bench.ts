@@ -4,20 +4,25 @@
  * and measured. Loaded by the sound board only when asked for (tools/measure-stage.cjs).
  */
 import { Jets } from '../../../game/jets';
-import { airCutoff, bedsFor, placeOf, type SceneState } from '../../../game/soundscape';
+import { airCutoff, bedsFor, type SceneState } from '../../../game/soundscape';
+import type { V3 } from '../../../game/world';
 import { cueSeconds } from '../music/arrange';
 import { cueByName } from '../music/catalogue';
 import { NoteCache, renderCue } from '../music/mix';
-import { MUSIC_BUS_SHARE, SCORE_TRIM_DB } from '../music/player';
+import { FOLK_DB, FOLK_KNEE, kneeCurve, MUSIC_BUS_SHARE, SCORE_TRIM_DB } from '../music/player';
 import { Synth, masterParts, seeded } from '../synth';
 import { ONE_EAR_DB, evenPress } from '../../audio';
 import { Engine } from '../fx/engine';
 import { FX_TRIM_DB } from '../fx/mix';
 import { FxStore } from '../fx/store';
 import { fft, integrated, momentaryMax, samplePeak, truePeak } from '../fx/loudness';
-import { aboutHead, placeFor, type Listening } from './ear';
+import { texturesOf } from '../fx/beds';
+import { JET_TEX } from '../fx/jets';
+import { SIZE_M, aboutHead, placeFor, type Listening } from './ear';
+import { roomOf } from './place';
+import { MIX, moveTime, type MixState } from './states';
 import { Placer } from './placer';
-import { MUST_HEAR, STAGE_SCENES, type StageScene } from './scenes';
+import { MUST_HEAR, STAGE_SCENES, STILL, type StageScene } from './scenes';
 
 export const RATE = 44100;
 const VOL = { master: 0.8, music: 0.6, effects: 0.9 };
@@ -63,67 +68,132 @@ function musicOf(cue: string, rung: number, secs: number): { left: Float32Array;
   return st;
 }
 
-/** Render a scene. `drop` leaves out its beds, or everything but `only`'s one-shot. */
-export async function renderScene(sc: StageScene, o: { how?: Listening; even?: boolean; extra?: { name: string; gainDb: number; t: number }; bare?: boolean; seed?: number } = {}): Promise<Take> {
-  const ctx = new OfflineAudioContext(2, Math.ceil(sc.secs * RATE), RATE);
+interface Rig {
+  ctx: OfflineAudioContext;
+  engine: Engine;
+  limiter: DynamicsCompressorNode;
+  /** The music's bus, with the hall's share. */
+  music: GainNode;
+  /** The mix's state: the engine's, and the music's part of it. */
+  mix(to: MixState, t: number): void;
+  /** What the game does forty times a second: the engine's tick, and the music stepping back under a loud thing. */
+  tick(t: number): void;
+}
+
+/** The game's own graph (audio.ts) on an offline context, at the default volumes. */
+function rig(secs: number, how: Listening = 'speakers', even = false, seed = 7): Rig {
+  const ctx = new OfflineAudioContext(2, Math.ceil(secs * RATE), RATE);
   const { input, limiter } = masterParts(ctx);
   const last = ctx.createGain();
-  if (o.how === 'one') {
+  if (how === 'one') {
     last.channelCount = 1;
     last.channelCountMode = 'explicit';
     last.gain.value = dB(ONE_EAR_DB);
   }
-  if (o.even) last.connect(evenPress(ctx)).connect(input);
+  if (even) last.connect(evenPress(ctx)).connect(input);
   else last.connect(input);
   const master = ctx.createGain();
   master.gain.value = VOL.master;
   master.connect(last);
   const fx = ctx.createGain();
-  fx.gain.value = sc.gate === 'paused' ? 0 : VOL.effects;
+  fx.gain.value = VOL.effects;
   fx.connect(master);
   const music = ctx.createGain();
-  music.gain.value = VOL.music * (sc.gate === 'paused' ? 0.2 : MUSIC_BUS_SHARE);
+  music.gain.value = VOL.music * MUSIC_BUS_SHARE;
   music.connect(master);
-  const engine = new Engine(ctx, new FxStore(ctx, 'sync'), fx, new Synth(ctx, seeded(2)), o.seed ?? 7);
-  if (o.how) engine.setListening(o.how);
+  const engine = new Engine(ctx, new FxStore(ctx, 'sync'), fx, new Synth(ctx, seeded(2)), seed);
+  engine.setListening(how);
   const toHall = ctx.createGain();
   toHall.gain.value = dB(MUSIC_HALL_DB - FX_TRIM_DB);
   music.connect(toHall).connect(engine.hallIn);
-  if (sc.music && !o.bare) {
-    const st = musicOf(sc.music.cue, sc.music.rung, sc.secs);
-    const buf = ctx.createBuffer(2, st.left.length, RATE);
-    buf.copyToChannel(st.left as Float32Array<ArrayBuffer>, 0);
-    buf.copyToChannel(st.right as Float32Array<ArrayBuffer>, 1);
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    const g = ctx.createGain();
-    g.gain.value = dB(SCORE_TRIM_DB);
-    src.connect(g).connect(music);
-    src.start(0.05);
+  let state: MixState = 'calm';
+  let shut = 0;
+  const musicTo = (t: number, tc: number) => music.gain.setTargetAtTime(VOL.music * MUSIC_BUS_SHARE * dB(MIX[state].music + (shut = engine.closedDb / 2)), t, tc);
+  return {
+    ctx,
+    engine,
+    limiter,
+    music,
+    mix(to, t) {
+      if (to === state) return;
+      const tc = moveTime(state, to) / 3;
+      state = to;
+      fx.gain.setTargetAtTime(to === 'paused' ? 0 : VOL.effects, t, 0.08);
+      engine.setMix(to, t);
+      musicTo(t, tc);
+    },
+    tick(t) {
+      engine.tick(t);
+      if (Math.abs(engine.closedDb / 2 - shut) > 0.2) musicTo(t, 0.05);
+    },
+  };
+}
+
+/** Run a rig: `step` every STEP_S, and the tick between. */
+async function run(r: Rig, secs: number, step: (t: number) => void): Promise<Take> {
+  let glue = 0;
+  let limit = 0;
+  const glueOf = (r.engine as unknown as { glue: DynamicsCompressorNode }).glue;
+  step(0);
+  r.tick(0);
+  const per = 2;
+  for (let k = 1; (k * STEP_S) / per < secs - 0.05; k++) {
+    void r.ctx.suspend((k * STEP_S) / per).then(() => {
+      const t = r.ctx.currentTime;
+      // (What the nodes say of themselves in the first moment is not yet of any sound.)
+      if (t > 1) {
+        glue = Math.min(glue, glueOf.reduction);
+        limit = Math.min(limit, r.limiter.reduction);
+      }
+      if (k % per === 0) step(t);
+      r.tick(t);
+      void r.ctx.resume();
+    });
   }
+  const t0 = performance.now();
+  const b = await r.ctx.startRendering();
+  return { L: b.getChannelData(0), R: b.getChannelData(1), glue, limiter: limit, ms: performance.now() - t0 };
+}
+
+function playMusic(r: Rig, cue: string, rung: number, secs: number, into: AudioNode, db = SCORE_TRIM_DB, from = 0, knee?: number): void {
+  const st = musicOf(cue, rung, secs + from);
+  const buf = r.ctx.createBuffer(2, st.left.length, RATE);
+  buf.copyToChannel(st.left as Float32Array<ArrayBuffer>, 0);
+  buf.copyToChannel(st.right as Float32Array<ArrayBuffer>, 1);
+  const src = r.ctx.createBufferSource();
+  src.buffer = buf;
+  const g = r.ctx.createGain();
+  g.gain.value = dB(db);
+  if (knee) {
+    const w = r.ctx.createWaveShaper();
+    w.curve = kneeCurve(knee);
+    w.oversample = '2x';
+    src.connect(w).connect(g).connect(into);
+  } else src.connect(g).connect(into);
+  src.start(0.05, from);
+}
+
+/** Render a scene: its beds, its music and its shots, with one shot more, or its shots alone (`bare`). */
+export async function renderScene(sc: StageScene, o: { how?: Listening; even?: boolean; extra?: { name: string; gainDb: number; t: number }; bare?: boolean; seed?: number } = {}): Promise<Take> {
+  const r = rig(sc.secs, o.how, o.even, o.seed);
+  const { engine } = r;
+  if (sc.music && !o.bare) playMusic(r, sc.music.cue, sc.music.rung, sc.secs, r.music);
   const jets = sc.jets && !o.bare ? new Jets() : undefined;
   jets?.reset('free', 11);
   const flight = jets?.begin({ t: 0, emit: () => undefined }, { shape: sc.jets!.shape, from: sc.jets!.from });
   let jetT = 0;
   const shots = [...sc.shots, ...(o.extra ? [o.extra] : [])].sort((a, b) => a.t - b.t);
   let next = 0;
-  let glue = 0;
-  let limit = 0;
-  const g0 = (engine as unknown as { glue: DynamicsCompressorNode }).glue;
-  const step = (t: number) => {
-    // (What the nodes say of themselves in the first moment is not yet of any sound.)
-    if (t > 1) {
-      glue = Math.min(glue, g0.reduction);
-      limit = Math.min(limit, limiter.reduction);
-    }
-    engine.listener = sc.me;
-    engine.listenerYaw = sc.yaw;
+  return run(r, sc.secs, (t) => {
+    engine.ear = { at: sc.me, yaw: sc.yaw, pitch: 0 };
     const s = sc.state;
     if (s && !o.bare) {
-      engine.air.frequency.setTargetAtTime(airCutoff(s), t, 0.4);
-      engine.setRoom(placeOf(s));
+      engine.setAir(airCutoff(s), t);
+      engine.setRoom(roomOf(s, {}, engine.roomNow));
       engine.setBeds(bedsFor(s).map((b) => ({ name: b.name, key: b.key ?? b.name, gain: b.gain, tone: b.tone, at: b.at && { e: sc.me.e + b.at.e, n: sc.me.n + b.at.n, h: b.at.h } })));
     }
+    let state: MixState = sc.mix[0]![1];
+    for (const [from, m] of sc.mix) if (t >= from) state = m;
     while (next < shots.length && shots[next]!.t <= t + 1e-6) {
       const x = shots[next++]!;
       engine.play(x.name, 'at' in x && x.at ? { e: sc.me.e + (x.at as { e: number }).e, n: sc.me.n + (x.at as { n: number }).n, h: (x.at as { h: number }).h } : undefined, x.gainDb ?? 0);
@@ -134,21 +204,36 @@ export async function renderScene(sc: StageScene, o: { how?: Listening; even?: b
         for (const m of jets.movers) Object.assign(m.prev, m.pose);
         jets.step(1 / 60, { t: jetT, waterLevel: 2, emit: () => undefined });
       }
-      engine.setAircraft(flight.aircraft.filter((a) => !a.gone && a.mover.active).map((a) => ({ key: a.mover.id, at: a.mover.pose, vel: a.mover.vel, type: a.type.id })), 1, 2, t);
+      const list = flight.aircraft.filter((a) => !a.gone && a.mover.active).map((a) => ({ key: a.mover.id, at: a.mover.pose, vel: a.mover.vel, type: a.type.id }));
+      engine.setAircraft(list, 1, 2, t);
+      if (list.some((a) => Math.hypot(a.at.e - sc.me.e, a.at.n - sc.me.n) < 500)) state = 'pass';
     }
-    engine.tick(t);
-  };
-  step(0);
-  for (let k = 1; k * STEP_S < sc.secs - 0.05; k++) {
-    const t = k * STEP_S;
-    void ctx.suspend(t).then(() => {
-      step(ctx.currentTime);
-      void ctx.resume();
-    });
-  }
-  const t0 = performance.now();
-  const b = await ctx.startRendering();
-  return { L: b.getChannelData(0), R: b.getChannelData(1), glue, limiter: limit, ms: performance.now() - t0 };
+    r.mix(state, t);
+  });
+}
+
+/** Milliseconds of rendering for a second of the worst there can be: every voice and every bed placed, and five jets. */
+export async function cost(how: Listening, most = Infinity): Promise<{ how: Listening; most: number; ms: number; voices: number; beds: number }> {
+  const secs = 6;
+  const r = rig(secs, how);
+  r.engine.hrtfMost = most;
+  // Everything is baked before the clock starts.
+  const beds = Object.keys(SIZE_M).concat(['src_heli', 'src_tank', 'src_buoy', 'src_road']);
+  for (const b of beds) for (const x of texturesOf(b)) r.engine.store.get('tex', x);
+  for (const x of ['oi', 'whistle', 'huh', 'car_horn', 'long_call', 'halyard']) r.engine.store.get('fx', x);
+  for (const x of Object.values(JET_TEX)) r.engine.store.get('tex', x);
+  let voices = 0;
+  let playing = 0;
+  const take = await run(r, secs, (t) => {
+    r.engine.ear = { at: { e: 0, n: 0, h: 4 }, yaw: t, pitch: 0 };
+    r.engine.setRoom('street');
+    r.engine.setBeds(beds.map((name, i) => ({ name, key: name, gain: 1, tone: 0.5, at: { e: 12 * Math.cos(i), n: 12 * Math.sin(i), h: 3 } })));
+    r.engine.setAircraft([0, 1, 2, 3, 4].map((i) => ({ key: `j${i}`, at: { e: 20 * i, n: 300 - 110 * t, h: 44 }, vel: { e: 0, n: -110, h: 0 }, type: 'mig21' })), 1, 2, t);
+    for (let i = 0; i < 6; i++) r.engine.play(['oi', 'whistle', 'huh', 'car_horn', 'long_call', 'halyard'][i]!, { e: 5 * Math.cos(i + t), n: 5 * Math.sin(i + t), h: 4 });
+    voices = Math.max(voices, r.engine.voicesNow);
+    playing = Math.max(playing, r.engine.bedCount);
+  });
+  return { how, most: Number.isFinite(most) ? most : -1, ms: take.ms / secs, voices, beds: playing };
 }
 
 export function correlation(L: Float32Array, R: Float32Array, i0 = 0, i1 = L.length): number {
@@ -295,6 +380,114 @@ export async function walk(hows: Listening[] = ['speakers', 'headphones', 'one']
     }
   }
   return out;
+}
+
+/** The reel for the owner's ears: five moments of play, for headphones or for speakers. */
+export async function reel(how: Listening): Promise<{ pcm: string; rate: number; parts: { name: string; at: number; lufs: number; peak: number; corr: number }[] }> {
+  const parts: { name: string; t: Take }[] = [];
+  const bedsOf = (e: Engine, me: V3, s: SceneState) => e.setBeds(bedsFor(s).map((b) => ({ name: b.name, key: b.key ?? b.name, gain: b.gain, tone: b.tone, at: b.at })));
+  const quay: SceneState = { ...STAGE_SCENES['watched1']!.state!, alert: 0, walkers: 0, sources: [] };
+  const jet = (key: string, e: number, n: number) => ({ key, at: { e, n, h: 44 }, vel: { e: 0, n: -110, h: 0 }, type: 'mig21' });
+  {
+    // A jet over the head, from ahead to behind.
+    const r = rig(17, how);
+    const me = { e: 0, n: 0, h: 6 };
+    parts.push({ name: 'a jet over the head, front to behind', t: await run(r, 17, (t) => {
+      r.engine.ear = { at: me, yaw: 0, pitch: 0 };
+      bedsOf(r.engine, me, { ...quay, height: 5 });
+      r.engine.setRoom('quay');
+      r.engine.setAircraft([jet('a', 6, 850 - 110 * t)], 1, 2, t);
+      r.mix(Math.abs(850 - 110 * t) < 500 ? 'pass' : 'warning', t);
+    }) });
+  }
+  {
+    // A walk past the bandstand and round the corner of a row of houses, and back out of it.
+    const secs = 30;
+    const r = rig(secs, how);
+    const band = { e: 0, n: 0, h: 5.6 };
+    const fronts = (e: number, n: number) => (e > 24 && e < 34 && n > -40 && n < 12 ? 13 : 3);
+    r.engine.barriers.top = fronts;
+    playMusic(r, 'folk', 0, secs, r.engine.stand('bandstand', band, r.music), FOLK_DB - 20 * Math.log10(MUSIC_BUS_SHARE), 20, FOLK_KNEE);
+    parts.push({ name: 'past the bandstand, round a corner and back', t: await run(r, secs, (t) => {
+      // Along in front of the stand to the corner of the row, behind it, and out again.
+      const way: [number, number, number][] = [[0, -26, -7], [13, 19, -7], [18, 22, 16], [21, 38, 16], [24, 38, 2], [26, 38, 2], [30, 38, 18]];
+      let k = 0;
+      while (k < way.length - 2 && t > way[k + 1]![0]) k++;
+      const [t0, e0, n0] = way[k]!;
+      const [t1, e1, n1] = way[k + 1]!;
+      const u = Math.min(1, (t - t0) / (t1 - t0));
+      const me = { e: e0 + (e1 - e0) * u, n: n0 + (n1 - n0) * u, h: 4.5 };
+      const yaw = Math.atan2(e1 - e0, n1 - n0);
+      const was = r.engine.ear.yaw;
+      r.engine.ear = { at: me, yaw: t ? was + Math.atan2(Math.sin(yaw - was), Math.cos(yaw - was)) * 0.15 : yaw, pitch: 0 };
+      bedsOf(r.engine, me, { ...quay, people: 10, waterNear: 0.1, quay: 0 });
+      r.engine.setRoom(me.e > 22 ? 'street' : 'open');
+      r.engine.setBandPresent(Math.max(0, 1 - Math.hypot(me.e, me.n) / 40));
+      if (Math.floor(t * 10) % 26 < 1) for (let i = 0; i < 4; i++) r.engine.play('step_quay', undefined, -10, 1, undefined, t + 0.02 + i * 0.27);
+      r.mix(me.e > 22 ? 'street' : 'calm', t);
+    }) });
+  }
+  {
+    // The long call between the castles.
+    const secs = 13;
+    const r = rig(secs, how);
+    const me = { e: 0, n: 0, h: 12 };
+    r.engine.faces = [{ at: { e: -150, n: 34, h: 17 }, d: 154, good: 0.6 }, { at: { e: 330, n: -117, h: 17 }, d: 350, good: 0.8 }];
+    parts.push({ name: 'the long call between the castles', t: await run(r, secs, (t) => {
+      r.engine.ear = { at: me, yaw: 0, pitch: 0 };
+      bedsOf(r.engine, me, { ...STILL, airborne: true, airSpeed: 9, height: 12, clear: 12, waterNear: 1, windKn: 5 });
+      r.engine.setRoom('water');
+      if (Math.abs(t - 2) < 0.01 || Math.abs(t - 8) < 0.01) r.engine.play('long_call', undefined, 0);
+    }) });
+  }
+  {
+    // Into the train shed and out.
+    const secs = 18;
+    const r = rig(secs, how);
+    parts.push({ name: 'into the train shed and out', t: await run(r, secs, (t) => {
+      const me = { e: 0, n: -30 + (60 * t) / secs, h: 5 };
+      const inside = Math.abs(me.n) < 16;
+      r.engine.ear = { at: me, yaw: 0, pitch: 0 };
+      r.engine.setBeds([{ name: 'src_diesel', key: 'dmu', gain: 0.8, tone: 0.2, at: { e: 5, n: 4, h: 5 } }, ...bedsFor({ ...STILL, people: 6, built: 0.2, height: 2 }).map((b) => ({ name: b.name, key: b.name, gain: b.gain, tone: b.tone }))]);
+      r.engine.setAir(inside ? 7000 : 16000, t);
+      r.engine.setRoom(inside ? 'shed' : 'open');
+      if (Math.floor(t * 10) % 14 < 1) for (let i = 0; i < 3; i++) r.engine.play('step_quay', undefined, -6, 1, undefined, t + 0.02 + i * 0.3);
+      for (const at of [2, 9, 16]) if (Math.abs(t - at) < 0.01) r.engine.play('squawk', undefined, -3);
+      if (Math.abs(t - 11) < 0.01) r.engine.play('whistle', { e: -3, n: 12, h: 6 }, 0);
+    }) });
+  }
+  {
+    // A loud pass over the quay, and the ear coming back.
+    const secs = 22;
+    const r = rig(secs, how);
+    const me = { e: 0, n: 0, h: 6 };
+    playMusic(r, 'm1', 0, secs, r.music);
+    parts.push({ name: 'three jets over the quay, and the ear coming back', t: await run(r, secs, (t) => {
+      const n = 900 - 110 * t;
+      r.engine.ear = { at: me, yaw: Math.PI / 2, pitch: 0 };
+      bedsOf(r.engine, me, { ...quay, people: 40 });
+      r.engine.setRoom('quay');
+      r.engine.setAircraft(n > -900 ? [jet('a', 10, n), jet('b', -20, n + 45), jet('c', 40, n + 45)] : [], 1, 2, t);
+      r.mix(Math.abs(n) < 500 ? 'pass' : n > 0 ? 'warning' : 'calm', t);
+    }) });
+  }
+  const gap = Math.round(0.7 * RATE);
+  const n = parts.reduce((x, p) => x + p.t.L.length + gap, 0);
+  const L = new Float32Array(n);
+  const R = new Float32Array(n);
+  let at = 0;
+  const table = parts.map(({ name, t }) => {
+    const fade = Math.round(0.4 * RATE);
+    for (let i = 0; i < t.L.length; i++) {
+      const g = Math.min(1, i / fade, (t.L.length - i) / fade);
+      L[at + i] = t.L[i]! * g;
+      R[at + i] = t.R[i]! * g;
+    }
+    const row = { name, at: at / RATE, lufs: integrated([t.L, t.R], RATE), peak: truePeak([t.L, t.R]), corr: correlation(t.L, t.R) };
+    at += t.L.length + gap;
+    return row;
+  });
+  return { pcm: pcm(L, R), rate: RATE, parts: table };
 }
 
 /** Two channels as 16-bit PCM in base64, for a page to hand to Node. */

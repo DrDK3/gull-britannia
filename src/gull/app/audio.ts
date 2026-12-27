@@ -82,6 +82,7 @@ export class GameAudio {
   private before: MixState = 'title';
   private musicShut = 0;
   private folkAt?: V3;
+  private folkUp = 0;
   private loudAt = -Infinity;
   /** (fauna2) The creatures that give the beds' calls (sound/callers.ts). */
   readonly callers = new Callers();
@@ -375,6 +376,13 @@ export class GameAudio {
   /** The garrison's folk ensemble on the bandstand: how near the listener is (0 to 1), and where it plays. */
   setFolkBand(near: number, at?: V3): void {
     this.folkAt = at;
+    // Out of earshot for as long as its stream takes to fade, the stand is taken away.
+    const now = this.ctx?.currentTime ?? 0;
+    if (near > 0 || !this.folkUp) this.folkUp = near > 0 ? now : 0;
+    else if (now - this.folkUp > 2) {
+      this.dropMusicStand('bandstand');
+      this.folkUp = 0;
+    }
     this.player.onCaption = this.onCaption;
     this.player.setFolkBand(near);
     this.engine?.setBandPresent(this.player.folkPresent());
