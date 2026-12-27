@@ -1,3 +1,4 @@
+/* global g */
 // The page's side of tools/trifles/frames.json (agent trifles): SWAP=tools/trifles/helper.js node tools/cinema/frames.cjs …
 // Smoke is laid by the views as frames go by, so a picture of a plume wants the views run with the play and nothing drawn.
 window.T = {

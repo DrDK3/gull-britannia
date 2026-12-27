@@ -254,6 +254,8 @@ export class DartScene {
   nearThings?: NearThings;
   /** Gull Britannia: (sides) the ordinary houses' blank side walls as built (src/render/fabric/sideWalls.ts), for the tests. */
   sideWalls: BlankWall[] = [];
+  /** Gull Britannia: // handoff: (trifles) the houses' chimney stacks, to the tops of their pots: the few that smoke (src/gull/view/townAir.ts). */
+  stackTops: { at: [number, number]; top: number }[] = [];
   /** Gull Britannia: (fronts) the landmarks' near level: what their builders draw for it, and what draws it (landmarks67/close.ts). */
   private closeKit?: Kit;
   frontsNear?: CloseLevel;
@@ -2311,6 +2313,7 @@ export class DartScene {
       roofIndex.addBlock(x.r, x.t, THREE.ShapeUtils.triangulateShape(x.r.map(([e, n]) => new THREE.Vector2(e, n)), []));
     });
     for (const x of stackTops) roofIndex.addStack(x.at, x.top);
+    this.stackTops = stackTops; // Gull Britannia: // handoff: (trifles)
     for (const w of blanks.values()) {
       w.openings = planSides(w, roofIndex);
       const code = packSides(w.openings, w.stack);

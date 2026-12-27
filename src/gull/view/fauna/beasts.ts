@@ -134,7 +134,7 @@ function build(s: BeastSpec, def: RigDef<BeastBone>, fine: boolean): RigGeometry
   const b = new RigBuilder(def);
   const m = measure(s);
   const big = s.high > 0.6;
-  const seg = fine ? (big ? 12 : 8) : big ? 7 : 5;
+  const seg = fine ? (big ? 12 : 8) : big ? 6 : 5;
   const T = s.trunk;
   const Y = m.mid;
   // The trunk: chest, barrel, haunches.

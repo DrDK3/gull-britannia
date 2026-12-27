@@ -17,7 +17,7 @@
 import * as THREE from 'three';
 import type { PracticeDrawn } from '../../render/battery';
 import { glowPoints } from './jetsView';
-import { PUFF_DETAIL, Puffs, type PuffLook } from '../../render/puff';
+import { Puffs, type PuffLook } from '../../render/puff';
 import type { SamBurst } from '../game/samPlay';
 import type { SamPractice, SamRun } from '../game/samPractice';
 import type { V3 } from '../game/world';
