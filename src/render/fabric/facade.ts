@@ -1270,7 +1270,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             // Off the river: a chalky bloom on the paint, in patches.
             wc = mix(wc, wc * 1.12 + 0.03, 0.5 * riverside * smoothstep(0.55, 0.95, ptC.b * 0.5 + ptA.r * 0.5) * (stony ? 0.4 : 1.0));
             // Crazing in old render, near to.
-            if (near > 0.0 && !hung && !stony && !bricks) wc *= 1.0 - 0.24 * near * old1 * (1.0 - smoothstep(0.0, 0.012 + 0.5 * wx, abs(ptA.g - 0.5))) * smoothstep(0.35, 0.75, ptC.r);
+            if (near > 0.0 && !hung && !stony && !bricks) wc *= 1.0 - 0.13 * near * old1 * (1.0 - smoothstep(0.0, 0.012 + 0.5 * wx, abs(ptA.g - 0.5))) * smoothstep(0.35, 0.75, ptC.r);
             // Lichen on what is bare: grey on slate and stone, and gold by the water.
             if (stony || hung || bricks) {
               float crust = patSpots(0.62 * ptA.b + 0.38 * ptA.g, 0.8, 0.4 * farY) * smoothstep(0.3, 0.8, ptC.g) * (1.0 - farY * 0.8);
