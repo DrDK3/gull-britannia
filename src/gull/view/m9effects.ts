@@ -429,6 +429,10 @@ interface Mark {
 const TRAIL = 40;
 const TRAIL_EVERY = 0.42;
 const TRAIL_S = TRAIL * TRAIL_EVERY;
+/** (firstweek) Half the width of her white line at the tube while she is being looked for (m). */
+const SOUGHT_HALF = 1.5;
+/** And how far over the still water it is laid then (m): flat on it, the bay's swell covered all but the first ten metres. */
+const SOUGHT_UP = 0.45;
 const PLANKS = 70;
 const DAN_TOP = 1.5;
 const GRAVITY = 9.8;
@@ -563,6 +567,9 @@ export class M9Effects {
     const yaw = this.mission.sub.yaw;
     const [fx, fz] = [Math.sin(yaw), -Math.cos(yaw)];
     let any = false;
+    // (firstweek) The search asks for "a white line on the water, best seen from high up", and at her patrol's pace her wake was
+    // a fifth of its strength and a hand wide: nothing at 200 m. Until she is found it is laid broad and whole.
+    const sought = this.mission.objectiveState('find') === 'active';
     for (let i = 0; i <= TRAIL; i++) {
       const p = i === 0 ? { x: at.x, z: at.z, t: now, v: showing ? v : 0 } : this.trail[Math.min(i - 1, this.trail.length - 1)]!;
       const q = i === 0 ? undefined : i === 1 ? { x: at.x, z: at.z } : this.trail[Math.min(i - 2, this.trail.length - 1)]!;
@@ -572,9 +579,9 @@ export class M9Effects {
       else [dx, dz] = [fx, fz];
       const age = i > this.trail.length ? TRAIL_S : now - p.t;
       const life = clamp01(1 - age / TRAIL_S);
-      const strong = smooth(0.8, 5.5, p.v);
+      const strong = sought ? smooth(0.8, 2.4, p.v) : smooth(0.8, 5.5, p.v);
       if (strong * life > 0.01) any = true;
-      this.wake.row(i, p.x, p.z, dx, dz, 0.26 + age * 0.13, strong * life ** 1.1 * 1.7);
+      this.wake.row(i, p.x, p.z, dx, dz, sought ? SOUGHT_HALF + age * 0.13 : 0.26 + age * 0.13, strong * life ** (sought ? 0.6 : 1.1) * (sought ? 5.5 : 1.7), sought ? SOUGHT_UP : 0.07);
       // The arms run out from the tube at a third of her speed and fade sooner.
       const near = clamp01(1 - age / 6.5);
       const out = 0.12 + age * 0.62;

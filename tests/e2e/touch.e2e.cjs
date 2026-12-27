@@ -278,6 +278,9 @@ const CHUNK = 0.2;
     await lift('tap');
     await page.waitForTimeout(600);
   }
+  // handoff: (firstweek) The marker on the survey, not on the day's orders: which order comes first is the calendar's, and
+  // on a day that began with a ride or a sighting no station was fixed.
+  await page.evaluate(() => window.__gull.game.updateSettings({ ordersPin: false }));
   await tap('Free flight, off duty');
   check('and free flight is one tap from it', (await waitGate(page, 'ready', 60000)) && (await page.evaluate(() => window.__gull.game.state.operation === 'free')));
   await tap('Tap to fly');

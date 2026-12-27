@@ -45,11 +45,13 @@ export interface OrderTally {
   missed: number;
   /** Lunches eaten or stashed. */
   lunches: number;
+  /** (firstweek) Seconds carried, under way, by each of RIDES. */
+  rides: Record<string, number>;
   /** The file's end: its outcome, which sitting, its grade, and the highest rung of the alert ladder it reached. */
   closed?: { id: string; sitting: 1 | 2; grade: string; alert: number };
 }
 
-export const emptyOrderTally = (op: string): OrderTally => ({ op, stood: [], delivered: false, seen: [], tank: 0, towers: false, low: false, lowRun: 0, jets: 0, helis: 0, missed: 0, lunches: 0 });
+export const emptyOrderTally = (op: string): OrderTally => ({ op, stood: [], delivered: false, seen: [], tank: 0, towers: false, low: false, lowRun: 0, jets: 0, helis: 0, missed: 0, lunches: 0, rides: {} });
 
 /** What the player has open: orders ask for nothing else. */
 export interface Opened {
@@ -131,12 +133,47 @@ export const ORDERED_SPECIES: readonly string[] = SPECIES.filter((s) => s.rarity
 const speciesName = (id: string) => (SPECIES.find((s) => s.id === id)?.name ?? id).toLowerCase();
 const aOr = (s: string) => `${/^[aeiou]/.test(s) ? 'an' : 'a'} ${s}`;
 
+/** (firstweek) A pair's two haunts lie this far apart (m): one creature was fourteen seconds' work, and two in one tree would be. */
+const PAIR_M = [160, 550] as const;
+/** Ordered alone once, and too long to look for beside another: the pilot was four to six minutes over them. */
+const ALONE: ReadonlySet<string> = new Set(['buzzard', 'cat-tortoiseshell', 'blackbird', 'horse', 'kestrel']);
+const PAIRED = (a: string, b: string): string => `Confirm one ${speciesName(a)} and one ${speciesName(b)}`;
+/** The creatures of a sighting, by its param: two ("jackdaw+mute-swan"), or one, as orders were dealt before there were pairs. */
+export const creaturesOf = (p: string): string[] => p.split('+');
+/** (firstweek) Two creatures to a sighting: each with the nearest other that is a flight away and not the same walk. */
+const PAIRS: readonly string[] = (() => {
+  const apart = (a: string, b: string) => Math.min(...HAUNTS.filter((h) => h.species === a).flatMap((h) => HAUNTS.filter((k) => k.species === b).map((k) => Math.hypot(h.e - k.e, h.n - k.n))));
+  const had = new Set<string>();
+  const out: string[] = [];
+  const some = ORDERED_SPECIES.filter((x) => !ALONE.has(x));
+  for (const a of some) {
+    const b = some.filter((x) => x !== a && !had.has([a, x].sort().join()) && apart(a, x) >= PAIR_M[0] && apart(a, x) <= PAIR_M[1] && PAIRED(a, x).length <= 56).sort((x, y) => apart(a, x) - apart(a, y))[0];
+    if (!b) continue;
+    had.add([a, b].sort().join());
+    out.push(`${a}+${b}`);
+  }
+  return out;
+})();
+
+/**
+ * (firstweek) What carries a gull for nothing, and by what the watch knows it: a mover's group (riverTraffic.ts,
+ * steamer.ts). Not the Totnes boat, who is gone up the river, nor the
+ * two that lie at their landings, nor the Lower Ferry, who lies three minutes at her slip for one of crossing.
+ */
+export const RIDE_FOR_S = 30;
+export const RIDES: readonly { id: string; group: string; name: string; how: string }[] = [
+  { id: 'higher', group: 'Dartmouth Higher Ferry', name: 'the Higher Ferry', how: 'The fare for a gull has been under review since 1963.' },
+  { id: 'duke', group: 'steamer', name: 'the Duke of Devonshire', how: 'She goes round the river and comes back to where she was, as policy does.' },
+];
+const rideOf = (id: string) => RIDES.find((r) => r.id === id);
+
+
 const fileNo = (id: string) => id.replace(/^m/, '');
 
 // ------------------------------------------------------------------ the kinds
 
 export type Weight = 1 | 2 | 3;
-export type KindId = 'round' | 'delivery' | 'sighting' | 'low' | 'towers' | 'tank' | 'jets' | 'helis' | 'chalk' | 'next' | 'grade' | 'quiet' | 'again';
+export type KindId = 'round' | 'delivery' | 'sighting' | 'ride' | 'low' | 'towers' | 'tank' | 'jets' | 'helis' | 'chalk' | 'next' | 'grade' | 'quiet' | 'again';
 
 export interface OrderKind {
   id: KindId;
@@ -177,10 +214,23 @@ export const KINDS: readonly OrderKind[] = [
   {
     id: 'sighting',
     weight: 1,
-    params: () => ORDERED_SPECIES,
-    title: (p) => `Confirm one ${speciesName(p)}`,
-    how: (p) => `Have a proper look at ${aOr(speciesName(p))} today. If it is in the field book already, enter it again. The Committee doubts the first one.`,
-    done: (t, p) => t.seen.includes(p),
+    params: () => PAIRS,
+    title: (p) => (creaturesOf(p).length > 1 ? PAIRED(creaturesOf(p)[0]!, creaturesOf(p)[1]!) : `Confirm one ${speciesName(p)}`),
+    how: (p) =>
+      creaturesOf(p).length > 1
+        ? `Have a proper look at ${creaturesOf(p).map((x) => aOr(speciesName(x))).join(' and ')} in one flight. If they are in the field book already, enter them again. The Committee doubts the first ones.`
+        : `Have a proper look at ${aOr(speciesName(p))} today. If it is in the field book already, enter it again. The Committee doubts the first one.`,
+    done: (t, p) => creaturesOf(p).every((x) => t.seen.includes(x)),
+    progress: (t, p) => count(creaturesOf(p).filter((x) => t.seen.includes(x)).length, creaturesOf(p).length),
+  },
+  {
+    id: 'ride',
+    weight: 1,
+    params: () => RIDES.map((r) => r.id),
+    title: (p) => `Travel by ${rideOf(p)?.name ?? p}, unpaid`,
+    how: (p) => `Stand on her for ${RIDE_FOR_S} seconds while she is under way. ${rideOf(p)?.how ?? ''}`,
+    done: (t, p) => (t.rides[p] ?? 0) >= RIDE_FOR_S,
+    progress: (t, p) => count(Math.floor(t.rides[p] ?? 0), RIDE_FOR_S),
   },
   // ---- a flight's worth of skill
   {
@@ -283,7 +333,7 @@ export function orderOf(key: unknown): Order | undefined {
   const kind = KINDS.find((k) => k.id === key.slice(0, at));
   const param = key.slice(at + 1);
   if (!kind || !param) return undefined;
-  const known = kind.weight === 3 ? param === 'any' || /^m\d+$/.test(param) : kind.params({ files: [], done: [], again: false }).includes(param);
+  const known = kind.weight === 3 ? param === 'any' || /^m\d+$/.test(param) : kind.params({ files: [], done: [], again: false }).includes(param) || (kind.id === 'sighting' && ORDERED_SPECIES.includes(param));
   return known ? { key, kind, param } : undefined;
 }
 
@@ -292,10 +342,37 @@ export function orderOf(key: unknown): Order | undefined {
 const hash = (...n: number[]) => n.reduce((a, x) => Math.imul(a ^ (x | 0), 0x01000193) >>> 0, 0x811c9dc5);
 const wordHash = (s: string) => [...s].reduce((a, c) => hash(a, c.charCodeAt(0)), 17);
 
-/** `list` in turns of a shuffled round each: item `i` of that endless list. Two neighbours are never the same. */
+/**
+ * `list` in turns: item `i` of an endless list. (firstweek) The list is cut in two by the seed, and each turn is the one
+ * half shuffled and then the other, so nothing comes back until more than half the list has been: of six kinds, one dealt
+ * on Monday is not dealt again before Friday. Shuffled whole, the same skilled order came round two days later.
+ */
 export function inTurn<T>(list: readonly T[], i: number, seed: number): T {
   const n = list.length;
   if (n < 2) return list[0]!;
+  const shuffled = (a: readonly T[], b: number): T[] => {
+    const r = new Rng(hash(seed, b, 0x6f72));
+    const out = [...a];
+    for (let k = out.length - 1; k > 0; k--) {
+      const j = Math.floor(r.next() * (k + 1));
+      [out[k], out[j]] = [out[j]!, out[k]!];
+    }
+    return out;
+  };
+  const b = Math.floor(i / n);
+  const at = i - b * n;
+  const cut = Math.ceil(n / 2);
+  const all = shuffled(list, 0x68616c66);
+  return at < cut ? shuffled(all.slice(0, cut), b)[at]! : shuffled(all.slice(cut), ~b)[at - cut]!;
+}
+
+/**
+ * `list` in rounds, each the whole of it shuffled, and no two neighbours the same: the weeks' (and, until the first week was
+ * played, the days'). The weeks keep it: a week's count is kept under the week alone, and a new order of them would have
+ * counted this week's lunches as stations.
+ */
+function inRounds<T>(list: readonly T[], i: number, seed: number): T {
+  const n = list.length;
   const round = (b: number): T[] => {
     const r = new Rng(hash(seed, b, 0x6f72));
     const a = [...list];
@@ -305,7 +382,6 @@ export function inTurn<T>(list: readonly T[], i: number, seed: number): T {
     }
     return a;
   };
-  if (n === 2) return list[((i % 2) + 2) % 2]!;
   const b = Math.floor(i / n);
   const a = round(b);
   // (Only the first two ever change places, so the last round's end is as it was shuffled.)
@@ -316,6 +392,7 @@ export function inTurn<T>(list: readonly T[], i: number, seed: number): T {
 /**
  * The day's three orders, lightest first. While a file is still to be closed for the first time, closing it is the
  * heavy order on the player's first day (`first`) and every other day after: the campaign comes before going over it.
+ * (firstweek) Nor is a second sitting asked for until then: one was, of File 2, the day after it was first closed.
  */
 export function deal(day: number, o: Opened, first = day): string[] {
   const out: string[] = [];
@@ -326,7 +403,7 @@ export function deal(day: number, o: Opened, first = day): string[] {
     if (on) {
       if ((day - first) % 2 === 0) kinds = [on];
       else {
-        kinds = kinds.filter((k) => k !== on);
+        kinds = kinds.filter((k) => k !== on && k.id !== 'again');
         i = Math.floor(day / 2);
       }
     }
@@ -362,7 +439,7 @@ export const WEEKLY: readonly WeeklyOrder[] = [
   { id: 'lunches', title: 'Ten lunches', how: 'Eat or stash ten things this week. Standing Order 4 applies, and always has.', of: 'lunch', need: 10 },
   { id: 'files', title: 'Three files closed', how: 'Close three files this week. The same one three times is acceptable, if odd.', of: 'file', need: 3 },
 ];
-export const weeklyFor = (week: number): WeeklyOrder => inTurn(WEEKLY, week, 0x7ee6);
+export const weeklyFor = (week: number): WeeklyOrder => inRounds(WEEKLY, week, 0x7ee6);
 
 // ------------------------------------------------------------------ the pay
 

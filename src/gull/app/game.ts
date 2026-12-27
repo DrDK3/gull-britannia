@@ -37,7 +37,7 @@ import { Coach, type CoachPrompt, KITE_TEACH_WIND, tokenise } from '../game/coac
 import { GuardState } from '../game/guard';
 import { Mode, NO_CONTROLS, type GullControls } from '../game/gull';
 import { M1_CONDITIONS } from '../game/m1';
-import type { Mission, MissionConditions, MissionEvent, ObjectiveState, Results } from '../game/mission';
+import type { Mission, MissionConditions, MissionEvent, ObjectiveState, Results, WatchCue } from '../game/mission';
 import { Mission9, type Stage9 } from '../game/m9';
 import { conditionsFor, createMission } from '../game/operations';
 import type { Sitting } from '../game/story';
@@ -219,7 +219,8 @@ export interface HudState {
   /** The clock from the fiction, while it runs: "Courier back", "13.30", and the seconds left. */
   deadline?: { label: string; clock: string; left: number };
   /** handoff: (parade) The mission's live cue (Mission.cue): File 2's column at the stand, or how soon it will be. */
-  cue?: { text: string; live: boolean };
+  /** // handoff: (firstweek) with a tone, where the moment is a danger and not good news. */
+  cue?: WatchCue;
   /**
    * Who is taking an interest: where each is from the way the gull looks (rad; 0 ahead, positive to the right) and how
    * strongly (0 to 1). Strongest first; people in nearly the same direction are shown as one.
@@ -439,6 +440,8 @@ export interface OrderStamp {
   grade?: string;
   /** (score67) It is the tenth, or the like, and has left something at the nest (service.ts keepsakes). */
   kept?: boolean;
+  /** (firstweek) What this has left at the nest, by name. */
+  nest?: string;
 }
 /** How long the stamp is on show (s). */
 const ORDER_S = 5;
@@ -1460,6 +1463,7 @@ export class GullGame {
     if (!done.length && !credits.length) return [];
     const day = w.start.day;
     const was = standing(recordsOf(this.st)).name;
+    const held = new Set(keepsakes(standing(recordsOf(this.st)), this.st.orders.total).map((k) => k.id));
     const had = keepsakes({ grade: 0 }, this.st.orders.total).length;
     let book = this.st.orders;
     const out: OrderStamp[] = [];
@@ -1484,6 +1488,15 @@ export class GullGame {
     const grade = standing(recordsOf(this.st)).name;
     if (grade !== was && out.length) out[out.length - 1]!.grade = grade;
     if (out.length && keepsakes({ grade: 0 }, book.total).length > had) out[out.length - 1]!.kept = true;
+    // handoff: (firstweek) And what it has left at the nest, by name: a grade's and a tenth order's thing was put there and nobody was told.
+    const left = keepsakes(standing(recordsOf(this.st)), book.total).filter((k) => !held.has(k.id));
+    if (left.length && out.length) out[out.length - 1]!.nest = left.map((k) => k.name).join('; ');
+    // It is there now, for a player who goes to look: the lid had it only from the next flight.
+    const lid = left.length && this.mission instanceof FreeFlight ? this.mission.props.find((p) => p.id === 'keepsakes') : undefined;
+    if (lid) {
+      lid.data = { ...lid.data, ids: [...held, ...left.map((k) => k.id)] };
+      this.missionView?.redraw(lid);
+    }
     return out;
   }
 
@@ -2562,7 +2575,8 @@ export class GullGame {
         // The plain ring (where a drop would land) only in flight, with something to drop, from 3 m or more: on a perch or
         // on the water it lay at the gull's feet and said nothing (review 1210, the pale rings). ON TARGET always shows.
         // (Nor in File 1's lessons: a drop is not one of them, and the first flight has enough to read.)
-        const worth = pred && (pred.onTarget || (!m.inLessons() && g.isAirborne() && g.payload > 0 && g.pos.h - pred.point.h >= 3));
+        // handoff: (firstweek) a file where nothing is for hitting shows no drop ring (Mission.dropMatters).
+        const worth = pred && (pred.onTarget || (m.dropMatters() && !m.inLessons() && g.isAirborne() && g.payload > 0 && g.pos.h - pred.point.h >= 3));
         if (pred && worth) {
           v.toScene(pred.point.e, pred.point.n, pred.point.h + 0.05, this.dropRing.position);
           const d = Math.hypot(pred.point.e - g.pos.e, pred.point.n - g.pos.n, pred.point.h - g.pos.h);
@@ -3002,7 +3016,8 @@ export class GullGame {
     const d = t ? Math.hypot(t.e - g.pos.e, t.n - g.pos.n, t.h - g.pos.h) : 0;
     const bw = el.offsetWidth;
     const bh = el.offsetHeight;
-    if (!t || d < MARKER_NEAR || bw <= 0) {
+    // handoff: (firstweek) File 9's targets lie a step apart: Mission.markerNear.
+    if (!t || d < (m.markerNear() ?? MARKER_NEAR) || bw <= 0) {
       el.style.visibility = 'hidden';
       return;
     }

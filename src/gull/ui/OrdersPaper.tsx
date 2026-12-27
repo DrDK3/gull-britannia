@@ -273,12 +273,14 @@ export function OrderPlate({ o }: { o: OrderStamp }) {
           {o.item}, {money(o.pence)}
         </span>
         {o.grade && <span className="gb-order-grade">Regraded: {o.grade}</span>}
+        {o.nest && <span className="gb-order-grade">Left at the nest: {o.nest}</span>}
       </span>
       <Stamped>Carried out</Stamped>
     </div>
   );
 }
-export const orderSaid = (o: OrderStamp): string => `${o.week ? 'Standing order of the week' : 'Order of the day'} carried out: ${o.title}. ${o.item}, ${money(o.pence)}.${o.grade ? ` Regraded: ${o.grade}.` : ''}`;
+// handoff: (firstweek) with what it has left at the nest (OrderStamp.nest).
+export const orderSaid = (o: OrderStamp): string => `${o.week ? 'Standing order of the week' : 'Order of the day'} carried out: ${o.title}. ${o.item}, ${money(o.pence)}.${o.grade ? ` Regraded: ${o.grade}.` : ''}${o.nest ? ` Left at the nest: ${o.nest}.` : ''}`;
 
 /** What the run on the end sheet carried out. */
 export function RunOrders({ run }: { run: OrderStamp[] }) {
@@ -295,6 +297,7 @@ export function RunOrders({ run }: { run: OrderStamp[] }) {
               <b>{o.title}</b> <Stamped>Done</Stamped>
               <span className="gb-paper-how">
                 Entered in the pantry ledger: {o.item.toLowerCase()}, {money(o.pence)}.{o.grade ? ` Regraded: ${o.grade}.` : ''}
+                {o.nest ? ` Left at the nest: ${o.nest}.` : ''}
               </span>
             </span>
           </li>

@@ -63,6 +63,7 @@ export const M9_STORY: FileStory = {
     caught: 'A light has found her',
     deep: 'She has gone deep. Ten seconds',
     saved: 'A gull on a post',
+    on: 'She is coming on after you',
     adrift: 'Private Kulik is under way',
     fired: 'One torpedo, expended',
     ebb: 'The ebb: out before she takes the ground',
@@ -91,13 +92,27 @@ export const M9_STORY: FileStory = {
       when: 'The gull stands on her for the first time.',
       lines: [
         say('merriman', 'Log. Twenty-one thirty. Pilot embarked. Credentials: feathers. Follow that bird.'),
-        say('mother', 'She goes where you go. Fly ahead of her, low, and she follows. Up the Range and in at the castles.'),
+        say('mother', 'She goes where you go. Fly well ahead of her and she hurries. Up the Range and in at the castles.'),
         say('mother', 'If a light comes over her, stand on her, or call and she stops. A gull on a post is only a gull on a post.'),
       ],
     },
     { id: 'm9.cruiser', when: 'The first time any light is about to cross her.', lines: [say('mother', 'That is a searchlight. Stand on her: {land}. Or {call}, and she stops until it has gone.')] },
     { id: 'm9.saved', when: 'The first time a light goes over the gull on the periscope.', lines: [say('merriman', 'Dark up top. Pilot is sitting on the lens. Most irregular. Carry on.'), aside('gristle', 'Seen him from here. Convincing post.')] },
     { id: 'm9.stopped', when: 'The first time she is stopped by a call.', lines: [say('merriman', 'Pilot says stop. Stop both. One does not argue with a pilot.')] },
+    {
+      id: 'm9.lights',
+      when: 'Each later light got past, sat through or stopped for: one line, in turn, into a quiet radio.',
+      lines: [
+        aside('merriman', 'A light. On a Sunday. Enter it as the moon.'),
+        aside('gristle', 'Stand on one leg. It is more natural.'),
+        aside('merriman', 'Dark again. Light again. Somebody has lost something. I hope he finds it.'),
+        aside('skipper', 'Lamps all over her, and nobody any the wiser. My pots get less peace.'),
+        aside('merriman', 'The chart has not moved. I can only suppose the river has.'),
+        aside('gristle', 'Cormorant on the next post is asking who trained you. I said nothing.'),
+        aside('merriman', 'Another light. One begins to feel looked for.'),
+      ],
+    },
+    { id: 'm9.twice', when: 'Called again with the light still on its way (once): she stays stopped.', lines: [say('merriman', 'Pilot says stop again. One has stopped. One cannot stop more.')] },
     { id: 'm9.shoal', when: 'Water too shallow for her ahead (once).', lines: [say('merriman', 'Four fathoms. Pilot, that is a beach. Another way, if you please.')] },
     { id: 'm9.lostsight', when: 'The gull is too far off for her to follow (once).', lines: [say('merriman', 'Lost him. Stop. Await pilot. They do come back.')] },
     {
@@ -251,6 +266,10 @@ export const M9_STORY: FileStory = {
     { when: 'The lighter went up.', text: 'It is noted that the operative’s own fine, for loitering on a flagpole, was in the lighter. It is noted that this did not influence anybody.' },
     { when: 'No light ever found her.', text: 'A submarine was taken in and out of a garrisoned harbour behind a gull. The late Committee would have asked who authorised the gull.' },
     { when: 'She was found.', text: 'A post was seen to move. In future posts are to be kept still, or sat on.' },
+    // (firstweek) How this pilot took her past the lights: one of the two, by which was done more; and the beach, if there was one.
+    { when: 'She was sat on past the lights.', text: 'The pilot was illuminated repeatedly and did not look round. It is the posture expected of furniture.' },
+    { when: 'She was called to a stop for the lights.', text: 'A gull was heard to call, and a post was seen to stop. The two entries are on different pages, and will stay there.' },
+    { when: 'She was taken to a beach.', text: 'She was shown a beach. She has been shown one before, and prefers the other.' },
   ],
 
   personnel: [
