@@ -3,6 +3,7 @@ import { ROAD_WIDTH, TOWNS, type RoadsData } from './population';
 import { inBayardsFort } from './bayards'; // Gull Britannia: (the lead) the footpath through the fort's yard
 import { openGroundGlsl, stonesGlsl } from './ground67/grain'; // Gull Britannia: (groundeye)
 import { CONTACT_AO, CONTACT_GLSL, DETAIL_GLSL, detailNear, readDetail, TILT_BY_GLSL, WET_GROUND } from './ground67/detail'; // Gull Britannia: (paving)
+import { PARKED_GLSL } from './ground67/parked'; // Gull Britannia: (paving)
 import { rubbleGlsl } from './ground67/grain'; // Gull Britannia: (ground11)
 import { GROUND_UNIFORMS } from './ground67/uniforms';
 import { inKingswear } from './layout67/plan'; // Gull Britannia: (roads) Kingswear's steps are agent contour's
@@ -3053,6 +3054,7 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
       shader.uniforms.uGroundBox = GROUND_UNIFORMS.uGroundBox;
       shader.uniforms.uDetail = GROUND_UNIFORMS.uDetail; // Gull Britannia (paving): the grounds' detail (ground67/detail.ts)
       shader.uniforms.uWet = GROUND_UNIFORMS.uWet;
+      shader.uniforms.uParked = GROUND_UNIFORMS.uParked;
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nattribute vec3 aRoad;\nattribute vec3 aKind;\nvarying vec3 vRoad;\nvarying vec3 vKind;\nvarying vec3 vRoadWorld;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoad = aRoad;\nvKind = aKind;\nvRoadWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -3075,6 +3077,7 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
           ${openGroundGlsl('rNoise')}
           ${DETAIL_GLSL}
           ${CONTACT_GLSL}
+          ${PARKED_GLSL}
           ${TILT_BY_GLSL}
           uniform sampler2D uCourse;
           uniform vec4 uGroundBox;
@@ -3111,8 +3114,10 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
           float gNear = ${detailNear('length(vViewPosition)')};
           {
             vec2 cuv = (gAt - uGroundBox.xy) / max(uGroundBox.zw, vec2(1.0));
-            if (uGroundBox.z > 0.0 && cuv.x > 0.0 && cuv.y > 0.0 && cuv.x < 1.0 && cuv.y < 1.0) gWallD = texture2D(uCourse, cuv).b * (255.0 / 32.0) - 4.0;
-            gContact = gSkySeen(gWallD);
+            if (uGroundBox.z > 0.0 && cuv.x > 0.0 && cuv.y > 0.0 && cuv.x < 1.0 && cuv.y < 1.0) {
+              gWallD = texture2D(uCourse, cuv).b * (255.0 / 32.0) - 4.0;
+              gContact = gSkySeen(gWallD) * gParked(gAt);
+            }
           }
           {
             float kind = floor(vKind.x + 0.5);

@@ -7,6 +7,13 @@ function levelDetail(): THREE.DataArrayTexture {
   return t;
 }
 
+/** One texel, far from any vehicle. */
+function noneParked(): THREE.DataTexture {
+  const t = new THREE.DataTexture(new Uint8Array([255]), 1, 1, THREE.RedFormat, THREE.UnsignedByteType);
+  t.needsUpdate = true;
+  return t;
+}
+
 /**
  * Gull Britannia: the towns' open ground of 1967 (docs/1967/ground.md). The terrain's shader reads its mask through
  * these uniforms; until the mask is ready (built in a worker while the rest of the town loads, about half a second
@@ -21,4 +28,6 @@ export const GROUND_UNIFORMS = {
   uDetail: { value: levelDetail() },
   /** Gull Britannia (paving): how wet the open ground is, 0 dry … 1 in the rain (`setGroundWet`, ./index.ts). */
   uWet: { value: 0 },
+  /** Gull Britannia (paving): how far the nearest parked vehicle is (./parked.ts); nothing is parked until it is set. */
+  uParked: { value: noneParked() as THREE.Texture | null },
 };

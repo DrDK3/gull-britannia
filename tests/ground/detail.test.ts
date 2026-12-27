@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { PARKED_GRID, PARKED_IN, PARKED_OUT, parkedField, stoodDistance } from '../../src/render/ground67/parked';
 import { buildDetail, DETAIL, DETAIL_LAYERS, skySeen, SLOPE_MOST } from '../../src/render/ground67/detail';
 
 /** Gull Britannia (paving): the grounds' detail is level on the whole, tiles without a seam and is the same every time. */
 describe('the grounds’ detail', () => {
   const N = 256;
-  const t0 = Date.now();
   const px = buildDetail(N);
-  const ms = Date.now() - t0;
   const at = (l: number, i: number, j: number, c: number) => px[(l * N * N + j * N + i) * 4 + c]!;
 
   it('has a layer for each ground, made the same every time', () => {
@@ -53,5 +52,19 @@ describe('the grounds’ detail', () => {
     expect(skySeen(0)).toBeCloseTo(0.45, 2);
     expect(skySeen(4)).toBeGreaterThan(0.99);
     expect(skySeen(1)).toBeGreaterThan(skySeen(0.5));
+  });
+});
+
+describe('the dark under what is parked', () => {
+  it('lies under the vehicle and a hand or two about it, and nowhere else', () => {
+    const car = { e: -274.7, n: 404.5, yaw: -4.622, half: [1.95, 0.75] as const };
+    expect(stoodDistance(car, car.e, car.n)).toBeCloseTo(-0.75, 5);
+    expect(stoodDistance(car, car.e + Math.sin(car.yaw) * 3, car.n + Math.cos(car.yaw) * 3)).toBeCloseTo(1.05, 5);
+    const f = parkedField([car]);
+    const g = PARKED_GRID;
+    const at = (e: number, n: number) => (f[Math.floor((n - g.n0) / g.cell) * g.nx + Math.floor((e - g.e0) / g.cell)]! * (PARKED_IN + PARKED_OUT)) / 255 - PARKED_IN;
+    expect(at(car.e, car.n)).toBeLessThan(0);
+    expect(at(car.e + 9, car.n)).toBe(PARKED_OUT);
+    expect(f.reduce((s, b) => s + (b < 255 ? 1 : 0), 0)).toBeLessThan(60);
   });
 });

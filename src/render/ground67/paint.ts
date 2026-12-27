@@ -18,6 +18,7 @@
  */
 
 import { CONTACT_GLSL, DETAIL_GLSL, detailNear, readDetail } from './detail'; // Gull Britannia: (paving)
+import { PARKED_GLSL } from './parked'; // Gull Britannia: (paving)
 import { openGroundGlsl, stonesGlsl } from './grain'; // Gull Britannia: (groundeye)
 
 /** Declarations for the fragment shader's head. */
@@ -35,7 +36,7 @@ float gJoint(float x, float hw, float fw) {
 `;
 
 /** Gull Britannia: (groundeye) the grain and the open ground (./grain.ts), after the shader's own tHash and tNoise. */
-export const GROUND_GRAIN = stonesGlsl('tHash') + openGroundGlsl('tNoise') + DETAIL_GLSL + CONTACT_GLSL;
+export const GROUND_GRAIN = stonesGlsl('tHash') + openGroundGlsl('tNoise') + DETAIL_GLSL + CONTACT_GLSL + PARKED_GLSL;
 
 /** Gull Britannia (streets): the fine tier is worked out within this distance of the eye (m), fading from FINE_FROM. */
 export const FINE_TO = 26;
@@ -87,7 +88,7 @@ if (uGroundBox.z > 0.0) {
     // Gull Britannia: (paving) read for every fragment of the towns, paved or not: the wall's distance is the contact's too.
     vec4 cf = texture2D(uCourse, guv);
     gWallD = cf.b * (255.0 / 32.0) - 4.0;
-    gContact = gSkySeen(gWallD);
+    gContact = gSkySeen(gWallD) * gParked(gAt);
     // Signed distance (m) to the edge of each surface, negative inside; cut at zero, anti-aliased by the pixel.
     vec4 gs = texture2D(uGround, guv) * (255.0 / 32.0) - 4.0;
     vec4 gw = max(fwidth(gs), vec4(0.004));

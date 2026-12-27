@@ -2947,6 +2947,7 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask): void {
     shader.uniforms.uCourse = GROUND_UNIFORMS.uCourse; // Gull Britannia (streets): the courses' direction (ground67)
     shader.uniforms.uDetail = GROUND_UNIFORMS.uDetail; // Gull Britannia (paving): the grounds' detail (ground67/detail.ts)
     shader.uniforms.uWet = GROUND_UNIFORMS.uWet;
+    shader.uniforms.uParked = GROUND_UNIFORMS.uParked;
     shader.uniforms.uShelf = SHELF_UNIFORMS.uShelf; // Gull Britannia (ground7): the shelves' faces (ground67/shelves.ts)
     shader.uniforms.uShelfBox = SHELF_UNIFORMS.uShelfBox;
     shader.vertexShader = shader.vertexShader
