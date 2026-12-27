@@ -297,6 +297,116 @@ export function keepOffTracks(
   return moves.size;
 }
 
+/** Someone standing in the street, as keepAboveTide moves them. */
+interface Stander { e: number; n: number; y: number; group: number; facing: number; floating?: boolean; queue?: boolean }
+
+/**
+ * Gull Britannia: (edge) nobody stands in the tide. Whoever stands lower than `level` where the tide reaches is moved
+ * to dry ground, whatever the water is doing now:
+ * - a queue on a slip goes back up its own line as one, in its order, by as little as gets the last of them dry, and to
+ *   one side and turned a little where something stands on that line (at the Lower Ferry the vans waiting for her);
+ * - anyone else goes to the nearest dry footing within `reach`, with what they hold.
+ * A place is good if `dry` gives its height and it is half a metre from everybody who has not moved. `standAt` is for
+ * those by themselves (off the carriageways, too), `clear` for a queue, which waits in the road it is waiting to use.
+ * It draws from no stream and takes nobody away, so nobody else in the town moves and no place in the list changes.
+ * Benches are solid and are not asked. Returns those moved, and those for whom there was nowhere.
+ */
+export function keepAboveTide(
+  people: readonly Stander[],
+  props: readonly { e: number; n: number; y: number; yaw: number; group: number }[],
+  o: {
+    level: number;
+    tidal: (e: number, n: number) => boolean;
+    /** On a deck, whose height is its own. */
+    onDeck: (e: number, n: number) => boolean;
+    /** The ground as drawn. */
+    foot: (e: number, n: number) => number | undefined;
+    standAt: (e: number, n: number) => boolean;
+    clear: (e: number, n: number) => boolean;
+    reach?: number;
+  },
+): { moved: Stander[]; left: Stander[] } {
+  const reach = o.reach ?? 5;
+  const wet = (x: Stander) => !x.floating && x.y < o.level && o.tidal(x.e, x.n) && !o.onDeck(x.e, x.n);
+  const dry = (e: number, n: number) => (o.foot(e, n) ?? -Infinity) >= o.level;
+  const footing = (e: number, n: number) => dry(e, n) && [[0.25, 0], [-0.25, 0], [0, 0.25], [0, -0.25]].every(([de, dn]) => dry(e + de!, n + dn!) && Math.abs(o.foot(e + de!, n + dn!)! - o.foot(e, n)!) < 0.2);
+  const moved: Stander[] = [];
+  const left: Stander[] = [];
+  const crowded = (e: number, n: number, but: ReadonlySet<Stander>) => people.some((p) => !but.has(p) && Math.abs(p.e - e) < ROOM_M && Math.abs(p.n - n) < ROOM_M && Math.hypot(p.e - e, p.n - n) < ROOM_M);
+  /** Someone's own things: those of their group nearer to them than to any other of it. */
+  const thingsOf = (x: Stander) => {
+    const own = props.filter((p) => p.group === x.group);
+    if (!own.length) return own;
+    const others = people.filter((p) => p.group === x.group && p !== x);
+    return own.filter((p) => others.every((q) => Math.hypot(q.e - p.e, q.n - p.n) > Math.hypot(x.e - p.e, x.n - p.n)));
+  };
+  const put = (x: Stander, things: ReturnType<typeof thingsOf>, e: number, n: number, turn: number) => {
+    const y = o.foot(e, n)!;
+    for (const p of things) {
+      const [de, dn] = [p.e - x.e, p.n - x.n];
+      p.e = e + de * Math.cos(turn) + dn * Math.sin(turn);
+      p.n = n - de * Math.sin(turn) + dn * Math.cos(turn);
+      p.y += y - x.y;
+      p.yaw += turn;
+    }
+    x.e = e;
+    x.n = n;
+    x.y = y;
+    x.facing += turn;
+    moved.push(x);
+  };
+  const done = new Set<Stander>();
+  for (const [i, x] of people.entries()) {
+    if (done.has(x) || !wet(x)) continue;
+    if (!x.queue) {
+      done.add(x);
+      const me = new Set([x]);
+      let at: [number, number] | undefined;
+      for (let r = 0.25; r <= reach && !at; r += 0.25) {
+        const k = Math.ceil((2 * Math.PI * r) / 0.3);
+        for (let j = 0; j < k && !at; j++) {
+          const [e, n] = [x.e + r * Math.sin((j / k) * 2 * Math.PI), x.n + r * Math.cos((j / k) * 2 * Math.PI)];
+          // (With ground on every side of the feet, not on a wall's edge.)
+          if (footing(e, n) && o.standAt(e, n) && !crowded(e, n, me)) at = [e, n];
+        }
+      }
+      if (at) put(x, thingsOf(x), at[0], at[1], 0);
+      else left.push(x);
+      continue;
+    }
+    // The queue: those of it are next to one another in the list, and within a stride or two of each other.
+    const line = [x];
+    for (const step of [-1, 1]) for (let j = i + step, last = x; people[j]?.queue && Math.hypot(people[j]!.e - last.e, people[j]!.n - last.n) < 3; last = people[j]!, j += step) line.push(people[j]!);
+    for (const p of line) done.add(p);
+    const head = line.reduce((a, b) => (b.y < a.y ? b : a));
+    const tail = line.reduce((a, b) => (Math.hypot(b.e - head.e, b.n - head.n) > Math.hypot(a.e - head.e, a.n - head.n) ? b : a));
+    const L = Math.hypot(tail.e - head.e, tail.n - head.n);
+    const all = new Set(line);
+    if (L < 0.5 || line.some((p) => p.floating)) {
+      left.push(...line.filter(wet));
+      continue;
+    }
+    const [ue, un] = [(tail.e - head.e) / L, (tail.n - head.n) / L];
+    const ways: [number, number, number, number][] = [];
+    for (let back = 0; back <= 8; back += 0.25) for (let side = -3; side <= 3; side += 0.25) for (let turn = -6; turn <= 6; turn++) ways.push([back + 1.5 * Math.abs(side) + 0.25 * Math.abs(turn), back, side, turn * 0.07]);
+    ways.sort((a, b) => a[0] - b[0]);
+    const placed = (p: Stander, [, back, side, turn]: (typeof ways)[number]): [number, number] => {
+      const [de, dn] = [p.e - head.e, p.n - head.n];
+      return [head.e + ue * back - un * side + de * Math.cos(turn) + dn * Math.sin(turn), head.n + un * back + ue * side - de * Math.sin(turn) + dn * Math.cos(turn)];
+    };
+    const way = ways.find((w) => line.every((p) => {
+      const [e, n] = placed(p, w);
+      return dry(e, n) && o.clear(e, n) && !crowded(e, n, all);
+    }));
+    if (!way) left.push(...line.filter(wet));
+    else for (const [p, things, at] of line.map((p) => [p, thingsOf(p), placed(p, way)] as const)) put(p, things, at[0], at[1], way[3]);
+  }
+  return { moved, left };
+}
+
+/** Nobody is put nearer than this to somebody else (m). */
+const ROOM_M = 0.6;
+
 /** How far a person standing about keeps from a railway road's centre line (m), as the platform's people do. */
 export const TRACK_ROOM_M = 2.6;
 

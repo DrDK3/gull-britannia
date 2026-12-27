@@ -96,7 +96,8 @@ describe('the set pieces of Files 4 to 6', () => {
     const o = buildM5Prop(p);
     for (let i = 0; i < 30; i++) syncM5Prop(o, p, 1 / 30);
     const ms = meshes(o);
-    expect(ms.length).toBeLessThanOrEqual(14);
+    // (edge) Sixteen: her two gates run back with her ramps, so each is a mesh of its own.
+    expect(ms.length).toBeLessThanOrEqual(16);
     for (const m of ms) expect(finite(m.geometry)).toBe(true);
     const hull = o.getObjectByName('hull') as THREE.Mesh;
     hull.geometry.computeBoundingBox();

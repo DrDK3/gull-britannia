@@ -12,7 +12,7 @@ import { rdsSeats } from '../../src/render/afloat/riverboats1967';
 import { DeckLoad, type DeckLayout } from '../../src/render/deckLoad';
 import { ABOARD_MAX, type AboardFrame } from '../../src/render/population';
 import { launchPlaces, vesselModels } from '../../src/render/traffic';
-import { CREW_SEEN_M, DITTISHAM, GILBERT, TOTNES, crewPose, crews, dukeRound, poseOf, riverNow, steamerNow, type CrewMember, type CrewPose, type CrewVessel, type VesselNow } from '../../src/gull/game/crew';
+import { CREW_SEEN_M, DITTISHAM, GILBERT, TOTNES, crewPose, crews, dukeRound, gateOpen, poseOf, riverNow, steamerNow, type CrewMember, type CrewPose, type CrewVessel, type VesselNow } from '../../src/gull/game/crew';
 import { STEAMER_POLICY, SteamerRun } from '../../src/gull/game/steamer';
 import { CrewView } from '../../src/gull/view/crewView';
 import { buildM5Prop } from '../../src/gull/view/m5props';
@@ -31,7 +31,7 @@ class Drawn {
     o.traverse((x) => {
       const m = x as THREE.Mesh;
       if (!m.isMesh || /wake|lights|lettering|lashings|deck-/.test(m.name) || (m as unknown as THREE.InstancedMesh).isInstancedMesh) return;
-      for (let q: THREE.Object3D | null = m; q; q = q.parent) if (!q.visible || q.name === 'wake' || /^ramp|chain|barrier/.test(q.name.replace('no7:', ''))) return;
+      for (let q: THREE.Object3D | null = m; q; q = q.parent) if (!q.visible || q.name === 'wake' || /^ramp|^gate|chain|barrier/.test(q.name.replace('no7:', ''))) return;
       if ((m.material as THREE.Material).transparent) return;
       const pos = m.geometry.getAttribute('position');
       const ix = m.geometry.index;
@@ -180,9 +180,49 @@ describe('who is aboard', () => {
 
 describe('everybody stands on the deck as it is drawn, clear of her and of each other', () => {
   it('on the paddle steamer, for the whole of her round', () => expect(faults(by(/duke/).people, new Drawn(models.duke()), dukeRoundNow())).toEqual([]), 120_000);
-  // (Her lattice gates are drawn shut across each prow at every state of the ramp, and her cars go through them: so do
-  // those on foot, until the gates are made to run back.)
-  it('on the Higher Ferry, at her slips and across', () => expect(faults(by(/Higher/).people, new Drawn(models.higher()), ferryNow(), (o) => Math.abs(o.z) > 20.35 && Math.abs(o.z) < 20.8)).toEqual([]), 120_000);
+  it('on the Higher Ferry, at her slips and across', () => expect(faults(by(/Higher/).people, new Drawn(models.higher()), ferryNow())).toEqual([]), 120_000);
+  it('and nobody goes through her gates: the one at the slip runs back before anyone goes ashore, and the other stays shut', () => {
+    const body = models.higher();
+    const reach = (name: string) => {
+      const o = body.getObjectByName(name)!;
+      o.updateWorldMatrix(true, false);
+      const b = new THREE.Box3().setFromBufferAttribute((o as THREE.Mesh).geometry.getAttribute('position') as THREE.BufferAttribute).applyMatrix4(o.matrixWorld);
+      return b;
+    };
+    let through = 0;
+    for (const v of ferryNow()) {
+      FERRIES_1967.sync!(body, { kind: 'floating-bridge', phase: v.berthed ? 'berthed' : 'underway', sog: 0, ramp: 1, deck: { set: v.set, since: v.since, left: v.left } } as never, v.end < 0, 0);
+      const [slip, other] = v.end < 0 ? ['gate-k', 'gate-d'] : ['gate-d', 'gate-k'];
+      expect(reach(other!).min.x).toBeLessThan(-4.1);
+      if (!v.berthed || v.since < 1.5 || v.left < 1) expect(reach(slip!).min.x, `since ${v.since}, left ${v.left}`).toBeLessThan(-4.1);
+      // The cars are off from the ramp's eighth second, and all aboard seven from her time.
+      if (v.berthed && v.since >= 8 && v.left >= 7) expect(reach(slip!).min.x, `since ${v.since}, left ${v.left}`).toBeGreaterThan(4.15);
+      for (const m of by(/Higher/).people) {
+        const o = poseOf(m, v, undefined, crewPose());
+        if (!o.shown || Math.abs(Math.abs(o.z) - 20.59) > 0.2) continue;
+        through++;
+        const g = reach(o.z < 0 ? 'gate-k' : 'gate-d');
+        expect(o.x + 0.18 < g.min.x || o.x - 0.18 > g.max.x, `${m.id} at ${o.x.toFixed(2)}, ${o.z.toFixed(2)}, since ${v.since}, left ${v.left}`).toBe(true);
+      }
+    }
+    expect(through).toBeGreaterThan(25);
+  }, 120_000);
+  it('the hand who has the prow is at the gate while it runs, and under reduced motion it is across or clear', () => {
+    for (const end of [-1, 1] as const) {
+      const hand = by(/Higher/).people.find((m) => m.id === (end < 0 ? 'higher:prowA' : 'higher:prowB'))!;
+      for (const [since, left] of [[4, 100], [6, 100], [100, 4], [100, 2.5]] as const) {
+        const v = now({ berthed: true, since, left, end });
+        expect(gateOpen(v)).toBeGreaterThan(0.05);
+        expect(gateOpen(v)).toBeLessThan(0.95);
+        const o = poseOf(hand, v, undefined, crewPose());
+        expect(o.right.w).toBeGreaterThan(0.9);
+        // Turned to it: to the middle of the prow, and out.
+        expect(Math.sin(o.yaw)).toBeLessThan(-0.6);
+        expect(-Math.cos(o.yaw) * end).toBeGreaterThan(0.5);
+      }
+    }
+    for (let since = 0; since < 60; since += 0.1) expect([0, 1]).toContain(gateOpen(now({ berthed: true, since, left: 60 - since, calm: true })));
+  });
   it('on the Lower Ferry’s float and her tug', () => {
     const p = by(/Lower Ferry#0/).people;
     expect(faults(p.filter((m) => m.on === 'body'), new Drawn(models.float()), ferryNow())).toEqual([]);

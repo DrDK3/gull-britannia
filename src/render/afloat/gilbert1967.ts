@@ -139,7 +139,7 @@ export function gilbert1967(length: number, beam: number, seed: number): THREE.G
     // The wheelhouse on the roof: varnished, glazed all round, a door aft on the starboard side.
     const [a, b, w, top] = [wz - 0.8, wz + 0.8, 0.95, roof + 1.25];
     const o = { inside: 0xb98a52, frame: shade(K67.varnish, 1.1), deep: 0.05 };
-    const lights = (l: number, n: number): Opening[] => Array.from({ length: n }, (_, i) => ({ s: 0.1 + ((l - 0.2) * (i + 0.5)) / n, sill: 0.5, w: (l - 0.2) / n - 0.08, h: 0.62, kind: 'open' as const }));
+    const lights = (l: number, n: number): Opening[] => Array.from({ length: n }, (_, i) => ({ s: 0.1 + ((l - 0.2) * (i + 0.5)) / n, sill: 0.3, w: (l - 0.2) / n - 0.08, h: 0.9, kind: 'open' as const }));
     wall(kit, [-w, a], [-w, b], roof, top, lights(1.6, 2), K67.varnish, o);
     wall(kit, [w, b], [w, a], roof, top, lights(1.6, 2), K67.varnish, o);
     wall(kit, [w, a], [-w, a], roof, top, lights(1.9, 3), K67.varnish, o);
@@ -169,7 +169,7 @@ export function gilbert1967(length: number, beam: number, seed: number): THREE.G
     for (const s of [-1, 1]) {
       for (let k = 0; k < 4; k++) kit.box(0.09, 0.022, al, P, shade(TEAK, 0.95 + 0.08 * (k % 2)), s * (ax - 0.165 + k * 0.11), deck(az) + 0.46, az);
       for (const d of [-0.28, 0.28]) kit.box(0.012, 0.26, al * 0.42, P, 0xcfcabb, s * (ax - 0.205), deck(az) + 0.2, az + d * al * 0.86);
-      lifebuoy(kit, s * 1.0, sy + 2.4, wz + 0.2, s);
+      lifebuoy(kit, s * ((beam - 0.9) / 2 + 0.07), sy + 0.34, 0.4, s); // (edge) under the saloon's lights: beside the wheelhouse it hung over her skipper's window
       sidelightScreen(kit, s * 1.0, roof + 0.75, wz - 0.4, s);
       for (const z of [-L / 2 + 0.95, L / 2 - 0.9]) fairlead(kit, s * (halfAt(h, h.sheer(z) - 0.02, z) - 0.04), h.sheer(z), z, GALV, 0, 0.24);
       const qz = L / 2 - 1.0;

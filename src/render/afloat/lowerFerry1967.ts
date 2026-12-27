@@ -92,9 +92,11 @@ export function tug1967(seed = 0): THREE.Group {
     const w = { colour: K67.buffHouse, inside: 0xd9cba2, frame: 0x7a4a26, deep: 0.06 };
     house(kit, {
       z0, z1, hw, y0: wy - 0.05, y1: wy + 1.9, ...w,
-      side: [...spread(1.65, 2, 0.62, 0.72, 0.98, 'open', 0.14), { s: 1.98, sill: 0.12, w: 0.6, h: 1.6, kind: 'door', colour: 0x7a4a26 }],
-      front: spread(hw * 2, 3, 0.55, 0.72, 0.98, 'open', 0.14),
-      back: spread(hw * 2, 2, 0.6, 0.72, 0.98, 'open', 0.3),
+      // (edge) Her lights run up to the plate under the roof and down to the wheel's height, and the door is glazed above
+      // its panel: from a gull's height her skipper was behind 0.3 m of wall over the lights, and from a quay behind the door.
+      side: [0.45, 1.09, 1.78].map((s, i) => ({ s, sill: 0.84, w: i < 2 ? 0.56 : 0.62, h: 1.02, kind: 'open' as const })),
+      front: spread(hw * 2, 3, 0.6, 1.02, 0.84, 'open', 0.08),
+      back: spread(hw * 2, 2, 0.8, 1.02, 0.84, 'open', 0.14),
     });
     const [x, c] = [hw + 0.12, 0.16];
     plate(kit, [[x - c, z0 - 0.18], [x, z0 - 0.18 + c], [x, z1 + 0.12 - c], [x - c, z1 + 0.12], [-(x - c), z1 + 0.12], [-x, z1 + 0.12 - c], [-x, z0 - 0.18 + c], [-(x - c), z0 - 0.18]], top, 0.08, 0x3a3631, K67.buff);
@@ -108,6 +110,11 @@ export function tug1967(seed = 0): THREE.Group {
   // (crew) Her skipper is the game's now, alive (src/gull/game/crew.ts); the outline above keeps him as he was measured.
   kit.drawing(() => {
     wheelhouseInside(kit, z0, z1, hw, wy - 0.02, wy + 1.87);
+    // The doors' panels, under their glass.
+    for (const s of [-1, 1]) {
+      kit.box(0.03, 0.68, 0.68, P, 0x7a4a26, s * (hw + 0.012), wy + 0.42, z0 + 1.78);
+      kit.box(0.02, 0.44, 0.46, P, shade(0x7a4a26, 0.82), s * (hw + 0.026), wy + 0.42, z0 + 1.78);
+    }
     // The bow fender's stitching, and the lanyards it hangs by.
     const nose = [...strake(h, -1, 0.34, 20, 0.06).slice(0, 5).reverse(), ...strake(h, 1, 0.34, 20, 0.06).slice(1, 5)];
     for (let i = 1; i + 1 < nose.length; i++) {

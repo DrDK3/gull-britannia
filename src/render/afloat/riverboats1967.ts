@@ -208,9 +208,9 @@ function wheelhouse(kit: Kit, p: Plan): void {
   const { wy, wz, hl, hw, big } = p;
   const [z0, z1, y1] = [wz - hl, wz + hl, wy + 1.7];
   const inside = { inside: 0xb98a52, frame: shade(PANEL, 1.15), deep: 0.06 };
-  const lights = (l: number, n: number): Opening[] => Array.from({ length: n }, (_, i) => ({ s: 0.14 + ((l - 0.28) * (i + 0.5)) / n, sill: 0.72, w: (l - 0.28) / n - 0.1, h: 0.78, kind: 'open' as const }));
+  const lights = (l: number, n: number): Opening[] => Array.from({ length: n }, (_, i) => ({ s: 0.14 + ((l - 0.28) * (i + 0.5)) / n, sill: 0.62, w: (l - 0.28) / n - 0.08, h: 1.02, kind: 'open' as const }));
   const l = hl * 2;
-  const door: Opening = { s: l - 0.48, sill: 0.08, w: 0.66, h: 1.5, kind: 'way' };
+  const door: Opening = { s: l - 0.48, sill: 0.08, w: 0.66, h: 1.56, kind: 'way' };
   const sideLights = [...lights(l - 0.75, big ? 2 : 1)];
   wall(kit, [-hw, z0], [-hw, z1], wy, y1, [...sideLights, door], PANEL, inside);
   wall(kit, [hw, z1], [hw, z0], wy, y1, [...sideLights, door].map((q) => ({ ...q, s: l - q.s })), PANEL, inside);

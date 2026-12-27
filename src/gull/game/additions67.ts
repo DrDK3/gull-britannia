@@ -152,6 +152,8 @@ export function netAt(u: number): [number, number] {
   };
   return [c(0), c(1)];
 }
+/** Where the man hauling stands (edge: a step up the beach from its own mark, which high water reaches). */
+export const NET_HAULER = { x: -1.15, z: 0 } as const;
 export const NET_BASKETS: readonly (readonly [number, number])[] = [[-1.4, 1.9], [-1.9, 2.5]];
 
 function netBoatShape(): ShapeData {
@@ -615,7 +617,7 @@ export const ADDITION_FOLK: readonly AdditionMan[] = [
   // beach with the rope; and the fourth, who has the baskets and an opinion.
   { of: 'net-boat', x: 0, z: 0.0, y: NET_BOAT.floor, turn: 180, look: 'casual', act: 'sit' },
   { of: 'net-boat', x: 0.05, z: 1.1, y: NET_BOAT.floor, turn: 180, look: 'casual', act: 'hold' },
-  { of: 'net-beach', x: 0, z: 0, turn: 62, look: 'casual', act: 'hold' },
+  { of: 'net-beach', x: NET_HAULER.x, z: NET_HAULER.z, turn: 62, look: 'casual', act: 'hold' },
   { of: 'net-beach', x: -1.9, z: 0.9, turn: 78, look: 'man', act: 'idle' },
   // The kitchen: the cook at his boilers with a mug to taste from; the queue on the river side, tins out, the fifth
   // not a soldier at all; two eating on the bench.

@@ -6,7 +6,7 @@
  * baskets. Frames: the boat's from her waterline, the beach's from the hauling man's feet, on the ground as drawn.
  */
 import * as THREE from 'three';
-import { NET_BASKETS, NET_BEACH, NET_BOAT, netAt } from '../../gull/game/additions67';
+import { NET_BASKETS, NET_BEACH, NET_BOAT, NET_HAULER, netAt } from '../../gull/game/additions67';
 import { Airframe } from '../../gull/view/heliKit';
 import type { RGB } from '../../gull/view/jetModels';
 import { G, V, floor, hanging, hex, lines, mix, piece, planks, rail, shift, speck, transom, type GroundIn } from './kit67';
@@ -121,8 +121,9 @@ export function* netBoat(near: boolean): Generator<unknown, Airframe> {
 export function* netBeach(near: boolean, ground: GroundIn): Generator<unknown, Airframe> {
   const a = new Airframe();
   a.shine = G.matt;
+  const { x: hx, z: hz } = NET_HAULER;
   // The hauling rope: from his hands to the shingle, down it and out to the head rope's end under the water.
-  const pts: THREE.Vector3[] = [V(0.42, 0.98, 0.2), V(0.9, 0.62, 0.35)];
+  const pts: THREE.Vector3[] = [V(hx + 0.42, ground(hx, hz) + 0.98, hz + 0.2), V(hx + 1.3, ground(hx, hz) + 0.5, hz + 0.4)];
   const steps = near ? 26 : 9;
   for (let i = 0; i <= steps; i++) {
     const [x, z] = netAt(1 - (i / steps) * 0.42);
@@ -142,7 +143,7 @@ export function* netBeach(near: boolean, ground: GroundIn): Generator<unknown, A
     });
     a.tube(ring, 0.017, 4, ROPE);
   }
-  a.tube(hanging(V(0.42, 0.98, 0.2), V(-0.5, ground(-0.5, 0.35) + 0.05, 0.19), 0.12, 6), 0.016, 4, ROPE);
+  a.tube(hanging(V(hx + 0.42, ground(hx, hz) + 0.98, hz + 0.2), V(-0.5, ground(-0.5, 0.35) + 0.05, 0.19), 0.12, 6), 0.016, 4, ROPE);
   // The withy baskets: woven, with their rims and handles; salmon in the first, on wet weed.
   for (const [i, [x, z]] of NET_BASKETS.entries()) {
     const y = ground(x, z);

@@ -46,8 +46,10 @@ export interface Checkpoint {
  */
 export const CHECKPOINTS: readonly Checkpoint[] = [
   // The Lower Ferry, Dartmouth: on the pavement under the wall north of the ferry's approach, the queue along the wall
-  // away from the slip (the ground east of the barrier's post is the slip itself, awash at springs).
-  { id: 'lower-ferry', where: 'the Lower Ferry’s barrier, Dartmouth', e: -297.4, n: 108.0, bearing: 270, bearer: 'woman', waiting: ['man', 'casual'], straight: true },
+  // away from the slip (the ground east of the barrier's post is the slip itself, awash at springs). (edge) Five metres
+  // up from where it first stood, past the dip in the pavement there: the sentry and the last of the queue stood under
+  // 2.4 m, where high water comes within a hand of it. Every one of them is above 2.5 m now.
+  { id: 'lower-ferry', where: 'the Lower Ferry’s barrier, Dartmouth', e: -302.4, n: 107.86, bearing: 264, bearer: 'woman', waiting: ['man', 'casual'], straight: true },
   // The Lower Ferry, Kingswear: on the footway down to the slip, abreast of the barrier, the queue back up it. (The
   // quay beside it is drawn a foot above the survey's ground, round the house there: nobody is stood in that.)
   { id: 'kingswear-slip', where: 'the Lower Ferry’s barrier, Kingswear', e: 6.9, n: 79.9, bearing: 180, bearer: 'man', waiting: ['woman', 'man', 'casual'], caseAt: 1 },

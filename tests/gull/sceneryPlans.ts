@@ -17,6 +17,8 @@ import { sceneryLists } from '../../src/gull/view/heightCapture';
 import { berthOccupancy } from '../../src/sim/env/marinas';
 import { dartBerths } from '../../src/sim/env/traffic';
 import type { SceneryList } from '../../src/gull/game/scenery';
+import { tideReaches } from '../../src/gull/game/tideMask';
+import { realTideDistance } from './realtown';
 import { dressingInput, feetInput, realTownData } from '../fabric/realData';
 
 export function streetOf(detail: 'high' | 'low'): StreetLife {
@@ -37,6 +39,7 @@ export function streetOf(detail: 'high' | 'low'): StreetLife {
     railway: f.railway,
     apronAt: (e, n) => t.net.apronAt(e, n),
     ...feetInput(t),
+    tidal: tideReaches(realTideDistance()),
     keepOut: walkKeepOut({ club: () => false, standAt: (e, n) => t.net.surfaceAt(e, n) ?? t.groundAt(e, n), deckAt }),
   });
 }

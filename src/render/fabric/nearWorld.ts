@@ -15,7 +15,8 @@ export interface NearTown {
   rings: readonly (readonly (readonly [number, number])[])[];
   dressing?: readonly Piece[];
   furniture?: readonly { e: number; n: number }[];
-  standing?: readonly { e: number; n: number }[];
+  /** Where the street's people stand. (edge) A function is asked once, at the first question: they settle on what is drawn, and out of the tide, after this is made. */
+  standing?: readonly { e: number; n: number }[] | (() => readonly { e: number; n: number }[]);
   trees?: (e0: number, n0: number, e1: number, n1: number) => readonly { e: number; n: number; crown: number }[];
 }
 
@@ -44,7 +45,7 @@ export function nearWorld(t: NearTown): NearWorld {
   };
   for (const p of t.dressing ?? []) if (!WALL_KINDS.has(p.kind) && p.kind !== 'roof') put(p.e, p.n, 1.2);
   for (const p of t.furniture ?? []) put(p.e, p.n, 0.6);
-  for (const p of t.standing ?? []) put(p.e, p.n, 0.5);
+  let standing = t.standing;
   for (const p of Object.values(ADDITION_PLACES)) put(p.e, p.n, 6);
   // File 1 is played in Bayard's Cove, from the sentry's table to the bakery's windowsill: nothing of ours stands on his round.
   for (const p of [M1.table, M1.barrel, M1.corner, M1.sill]) put(p.e, p.n, 7);
@@ -72,6 +73,8 @@ export function nearWorld(t: NearTown): NearWorld {
       return false;
     },
     clear: (e, n, r) => {
+      if (standing) for (const p of typeof standing === 'function' ? standing() : standing) put(p.e, p.n, 0.5);
+      standing = undefined;
       for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const [pe, pn, pr] of points.get(key(e + a * C, n + b * C)) ?? []) if (Math.hypot(pe - e, pn - n) < pr + r) return false;
       for (const x of t.trees?.(e - 6, n - 6, e + 6, n + 6) ?? []) if (Math.hypot(x.e - e, x.n - n) < 0.38 * x.crown + r) return false;
       return true;

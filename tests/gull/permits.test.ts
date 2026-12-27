@@ -89,8 +89,8 @@ describe('the permit checks at the garrison’s barriers', () => {
       // Feet on what is drawn (the test's town gives the street the same foot as the game: tests/gull/peopleTown.test.ts).
       const drawn = w.cellSizeAt(p.e, p.n) <= 0.5 ? w.footAt(p.e, p.n) : drawnFootInput(realTownData())(p.e, p.n);
       if (drawn !== undefined) expect(Math.abs(p.h - drawn), `${c.id}: feet at (${p.e.toFixed(1)}, ${p.n.toFixed(1)})`).toBeLessThanOrEqual(0.15);
-      // Dry at the highest water any file plays at (File 4's, 2.26 m), and not on a roof.
-      expect(p.h, c.id).toBeGreaterThan(2.3);
+      // Dry at the highest water any file plays at (File 4's, 2.26 m) and a hand over, and not on a roof.
+      expect(p.h, c.id).toBeGreaterThan(c.id === 'lower-ferry' ? 2.499 : 2.3);
       expect(p.h - realTownData().groundAt(p.e, p.n), c.id).toBeLessThan(1);
       // Nobody else within 0.7 m (their own queue is a metre apart), and no post or solid of the scenery in them.
       for (const q of all) {
@@ -112,7 +112,8 @@ describe('the permit checks at the garrison’s barriers', () => {
     const pieces = planDressing(dressingInput(realTownData())).pieces.filter((p) => p.kind === 'barrier' || p.kind === 'sentry' || p.kind === 'sandbags');
     for (const c of CHECKPOINTS) {
       const near = Math.min(...pieces.map((p) => Math.hypot(p.e - c.e, p.n - c.n)));
-      expect(near, c.id).toBeLessThan(8);
+      // (edge) The Lower Ferry's stands up the street from its barrier, above the tide.
+      expect(near, c.id).toBeLessThan(c.id === 'lower-ferry' ? 12 : 8);
       expect(near, c.id).toBeGreaterThan(1);
     }
   });

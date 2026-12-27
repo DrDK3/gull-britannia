@@ -27,7 +27,8 @@ import { flagSwing } from '../../render/flagMotion';
 import { flagDroop, flagYaw, hangFlag } from '../../render/vane';
 import { harbourEnsign } from '../../render/occupationEnsigns';
 import { markSolid, nearOnly } from '../../render/afloat/nearDetail';
-import { floatingBridge1967 } from '../../render/afloat/floatingBridge1967';
+import { floatingBridge1967, prowGate, setGate } from '../../render/afloat/floatingBridge1967';
+import { flagMotionReduced } from '../../render/flagMotion';
 import { steamer1967 } from '../../render/afloat/paddlers1967';
 import { SOLID_SLICE } from '../../render/afloat/shipwright';
 import { mergeParts, paintMaterial } from '../../render/period/geom';
@@ -527,6 +528,7 @@ function buildFerry(g: THREE.Group, crewed = false): void {
   const at = atlas();
   const lit = new Mesher();
   g.add(floatingBridge1967(ferryOutline(lit).build(), !crewed));
+  for (const e of [-1, 1] as const) g.add(prowGate(e));
   // Drawn at every distance and never measured (nearDetail.ts): the outline has the boards as they were.
   const lettered = ferryBoards(at);
   const boards = meshOf(lettered.m.build(), T.paint, 'boards', false);
@@ -954,6 +956,10 @@ export function syncM5Prop(o: THREE.Object3D, p: Prop, dt: number, wind?: { e: n
     ] as const) {
       const r = o.getObjectByName(n);
       const end = n === 'ramp-k' ? 1 : -1;
+      // (edge) The gate, as far back as the mission has it; under reduced motion, across or clear.
+      const gate = o.getObjectByName(end > 0 ? 'gate-k' : 'gate-d');
+      const back = (d[end > 0 ? 'gateK' : 'gateD'] as number | undefined) ?? 0;
+      if (gate) setGate(gate, flagMotionReduced() ? (back > 0.99 ? 1 : 0) : back * back * (3 - 2 * back));
       if (!r) continue;
       r.rotation.x += ((d[k] ? -0.22 : 0.18) * end - r.rotation.x) * Math.min(1, dt * 1.5);
       // The chains: from the gallows beam to the eyes at the ramp's end, wherever it now is.
