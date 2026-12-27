@@ -362,6 +362,7 @@ export const MODERN_ROADS_AT: readonly { at: Pt; source: string }[] = [
   { at: [-130, 2122], source: "the marina's lane round the yard north of the works, through its north arm" },
   { at: [-133, 2045], source: "the marina's lane between the works and the offices" },
   { at: [-79, 2130], source: "the marina's lane over what was Noss Creek" },
+  { at: [-47.9, 1936.8], source: "the footway across the railway at Noss, on the level: the sheet has the track's bridge there" },
   { at: [-277, 2123], source: "the marina's walkways off the point" },
   { at: [-271, 2122], source: "the marina's walkways off the point" },
   { at: [-244, 2168], source: "the marina's walkway off the north yard's corner" },

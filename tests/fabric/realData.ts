@@ -99,7 +99,8 @@ export function realTownData(): RealTown {
   const rawGround = (e: number, n: number) => rdycPlatformAt(e, n) ?? sample(filled, e, n) ?? geo.bedElevation(n, e);
   // (ways) As src/render/dart.ts: beyond the grid a road is draped on the terrain's own triangles.
   const farTri = farGround(geo.elevation);
-  const net = new RoadNetwork(roads, rawGround, { e0: t.e0, n0: t.n0, cell: t.cell, nx: t.nx, ny: t.ny }, (e, n) => rdycPlatformAt(e, n) ?? sample(filled, e, n) ?? farTri(e, n));
+  const noss = nossPatch((e, n) => geo.bedElevation(n, e)); // As src/render/dart.ts: Noss's own patch of 4 m ground.
+  const net = new RoadNetwork(roads, rawGround, { e0: t.e0, n0: t.n0, cell: t.cell, nx: t.nx, ny: t.ny }, (e, n) => rdycPlatformAt(e, n) ?? sample(filled, e, n) ?? noss.drawnAt(e, n) ?? farTri(e, n));
   // As src/render/dart.ts: each road's kerbs and pavements kept out of the house fronts, before the cut.
   net.fitToBuildings(standingHouses(features.buildings.filter((b) => !overThePavement(b.r))));
   const reached = new Uint8Array(filled.length);
@@ -125,7 +126,6 @@ export function realTownData(): RealTown {
   layBoatFloat(t, carved, floatBed);
   // As src/render/dart.ts: the ground under Kingswear's three small slips, last of all.
   cutShoreSlips(t, carved, (e, n) => rdycTerraceAt(e, n) !== undefined || onBoathouseHard(e, n));
-  const noss = nossPatch((e, n) => geo.bedElevation(n, e)); // As src/render/dart.ts: Noss's own patch of 4 m ground.
   const groundAt = (e: number, n: number) => rdycPlatformAt(e, n) ?? sample(carved, e, n) ?? noss.at(e, n) ?? geo.bedElevation(n, e);
   // As src/render/dart.ts: the Embankments' parking aprons, laid before anything is stood on the street.
   layEmbankmentAprons(net, roads.roads, groundAt, features.buildings);

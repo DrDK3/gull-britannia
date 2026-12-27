@@ -17,6 +17,7 @@
 
 import type { Machine } from '../../gull/game/plant';
 import type { HousePart } from '../layout67/plan';
+import { NOSS_BRIDGE } from '../layout67/nossShore';
 import { NOSS_BERTH, berthAt } from '../layout67/nossShore';
 
 export type Pt = readonly [number, number];
@@ -353,6 +354,31 @@ export const NOSS_SHEDS: readonly NossShed[] = [
 
 /** The open bays beside the bank's shop on the sheet: walls 1.9 m high round and between them, open to the sky (E). */
 export const NOSS_PENS = { at: [-70, 2013] as Pt, bearing: 49, bays: 4, bay: 5.4, deep: 16, base: 13.1, high: 1.9 } as const;
+
+/** The bridge's stone and its span: the point `s` m along it from its east end, and what is solid of the span (air under). */
+export function bridgeAt(s: number, c = 0): Pt {
+  const [ue, un] = [NOSS_BRIDGE.west[0] - NOSS_BRIDGE.east[0], NOSS_BRIDGE.west[1] - NOSS_BRIDGE.east[1]];
+  const l = Math.hypot(ue, un);
+  return [NOSS_BRIDGE.east[0] + (ue / l) * s + (un / l) * c, NOSS_BRIDGE.east[1] + (un / l) * s - (ue / l) * c];
+}
+export const NOSS_BRIDGE_LENGTH = Math.hypot(NOSS_BRIDGE.west[0] - NOSS_BRIDGE.east[0], NOSS_BRIDGE.west[1] - NOSS_BRIDGE.east[1]);
+/** How high the bridge's parapets stand over its deck, and how thick they are (m). */
+export const NOSS_PARAPET = { high: 1.1, thick: 0.3 } as const;
+export function nossSpanBoxes(): { e: number; n: number; heading: number; hx: number; hz: number; h0: number; h1: number }[] {
+  const B = NOSS_BRIDGE;
+  const heading = Math.atan2(B.west[0] - B.east[0], B.west[1] - B.east[1]);
+  const mid = (B.from + B.to) / 2;
+  const hz = (B.to - B.from) / 2;
+  const box = (c: number, hx: number, h0: number, h1: number) => {
+    const [e, n] = bridgeAt(mid, c);
+    return { e, n, heading, hx, hz, h0, h1 };
+  };
+  const o = B.width / 2 - NOSS_PARAPET.thick / 2;
+  return [
+    box(0, B.width / 2, B.deck - B.thick, B.deck),
+    ...[-1, 1].map((k) => box(k * o, NOSS_PARAPET.thick / 2, B.deck, B.deck + NOSS_PARAPET.high)),
+  ];
+}
 
 /** Is (e, n) under one of the works' sheds, or within `margin` m of its walls? (No tree is planted there.) */
 export function nossShedAt(e: number, n: number, margin = 2): boolean {

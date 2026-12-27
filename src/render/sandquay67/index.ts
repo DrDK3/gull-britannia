@@ -5,7 +5,7 @@ import { Kit } from '../landmarks';
 import { VARIANTS_1967 } from '../afloat/fleet1967';
 import { PARKED } from '../layout67/carparks'; // Gull Britannia (agent afloat2): the yard's lorry, a boat on her bed
 import { hull, Kit as VesselKit } from '../vessels';
-import { NOSS_QUAY, berthOf } from '../layout67/nossShore'; // (noss2)
+import { NOSS_BRIDGE, NOSS_QUAY, berthOf } from '../layout67/nossShore'; // (noss2)
 import { buildPlant, lattice } from '../plant'; // Gull Britannia (agent noss): the yard's plant as machines
 import {
   BOLLARDS,
@@ -25,6 +25,9 @@ import {
   apron,
   LOWER_NOSS_SLIPS,
   NOSS_BERTH,
+  NOSS_BRIDGE_LENGTH,
+  NOSS_PARAPET,
+  bridgeAt,
   NOSS_HULL,
   NOSS_JETTY,
   NOSS_PLANT,
@@ -916,6 +919,9 @@ const NC = {
   sash: 0xb9b5a6,
   pane: 0x26313c,
   bar: 0x4a4f4e,
+  stone: 0x7a756a,
+  cope: 0x8f897c,
+  track: 0x7c7468,
 };
 
 /** A darker tone of a colour (k < 1). */
@@ -1253,6 +1259,54 @@ function nossBerth(kit: Kit, fine: Kit, vessels: { root: THREE.Object3D; m: THRE
   kit.add(new THREE.CylinderGeometry(0.5, 0.5, 0.12, 12), new THREE.Matrix4().compose(V3(cp.e, cp.h + 0.95, cp.n), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1)), C.soot);
 }
 
+/**
+ * The way in: the bridge over the railway, two stone abutments with solid ramps behind them and a flat span of iron
+ * girders between stone parapets, and a field gate standing open at its west end. The stone is solid by being drawn; the
+ * span is drawn in the fine work and is solid by its plan, with the air under it (`nossSpanBoxes`).
+ */
+function nossBridge(kit: Kit, fine: Kit, ground: (e: number, n: number) => number): void {
+  const B = NOSS_BRIDGE;
+  const L = NOSS_BRIDGE_LENGTH;
+  const bearing = (Math.atan2(B.west[0] - B.east[0], B.west[1] - B.east[1]) * 180) / Math.PI;
+  const topAt = (s: number) => (s <= B.from ? B.eastTop + ((B.deck - B.eastTop) * s) / B.from : s <= B.to ? B.deck : B.deck + ((B.westTop - B.deck) * (s - B.to)) / (L - B.to));
+  const o = B.width / 2 - NOSS_PARAPET.thick / 2;
+  const stone = kit.dressed ? DRESS.ashlar : 0;
+  for (const [s0, s1] of [[0, B.from], [B.to, L]] as const) {
+    const n = Math.max(2, Math.round((s1 - s0) / 3));
+    for (let i = 0; i < n; i++) {
+      const a = s0 + ((s1 - s0) * i) / n;
+      const b = s0 + ((s1 - s0) * (i + 1)) / n;
+      const m = bridgeAt((a + b) / 2);
+      const top = topAt((a + b) / 2);
+      let lo = Infinity;
+      for (const s of [a, b]) for (const c of [-1, 1]) lo = Math.min(lo, ground(...bridgeAt(s, (c * B.width) / 2)));
+      kit.surface = stone;
+      kit.box(m[0], lo - 0.5, m[1], B.width, top - 0.25 - lo + 0.5, b - a, bearing, NC.stone);
+      kit.surface = 0;
+      slab(kit, bridgeAt(a), bridgeAt(b), B.width - 2 * NOSS_PARAPET.thick, topAt(a), topAt(b), 0.4, NC.track);
+      kit.surface = stone;
+      for (const k of [-1, 1]) {
+        slab(kit, bridgeAt(a, k * o), bridgeAt(b, k * o), NOSS_PARAPET.thick, topAt(a) + NOSS_PARAPET.high, topAt(b) + NOSS_PARAPET.high, NOSS_PARAPET.high + 0.4, NC.stone);
+        slab(fine, bridgeAt(a, k * o), bridgeAt(b, k * o), NOSS_PARAPET.thick + 0.14, topAt(a) + NOSS_PARAPET.high + 0.1, topAt(b) + NOSS_PARAPET.high + 0.1, 0.12, NC.cope);
+      }
+      kit.surface = 0;
+    }
+  }
+  const [a, b] = [bridgeAt(B.from - 0.3), bridgeAt(B.to + 0.3)];
+  slab(fine, a, b, B.width - 0.1, B.deck, B.deck, 0.2, NC.track);
+  for (const c of [-1.7, -0.6, 0.6, 1.7]) slab(fine, bridgeAt(B.from - 0.3, c), bridgeAt(B.to + 0.3, c), 0.22, B.deck - 0.2, B.deck - 0.2, B.thick - 0.2, C.ironGrey);
+  for (const k of [-1, 1]) slab(fine, bridgeAt(B.from, k * o), bridgeAt(B.to, k * o), 0.08, B.deck + NOSS_PARAPET.high, B.deck + NOSS_PARAPET.high, NOSS_PARAPET.high + 0.1, C.ironGrey);
+  // The gate: two oak posts and five white bars, swung back against the bank.
+  const gate: Pt = [-49.2, 1942.6];
+  for (const k of [-1, 1]) {
+    const p: Pt = [gate[0] + k * 2.1 * 0.88, gate[1] + k * 2.1 * 0.47];
+    fine.box(p[0], ground(p[0], p[1]) - 0.4, p[1], 0.22, 1.9, 0.22, 28, C.timberDark);
+  }
+  const hinge: Pt = [gate[0] - 2.1 * 0.88, gate[1] - 2.1 * 0.47];
+  const end: Pt = [hinge[0] - 1.9, hinge[1] + 3];
+  for (let i = 0; i < 5; i++) slab(fine, hinge, end, 0.05, ground(...hinge) + 0.4 + i * 0.23, ground(...hinge) + 0.4 + i * 0.23, 0.09, 0xd8d5ca);
+}
+
 function nossYard(kit: Kit, fine: Kit, ground: (e: number, n: number) => number, low: boolean): { vessels: THREE.Group; plant: THREE.Object3D } {
   for (const s of NOSS_SHEDS) {
     gabled(kit, fine, s, ground);
@@ -1260,6 +1314,7 @@ function nossYard(kit: Kit, fine: Kit, ground: (e: number, n: number) => number,
   const vessels: { root: THREE.Object3D; m: THREE.Matrix4 }[] = [];
   nossBerth(kit, fine, vessels, ground, low);
   nossFenders(fine);
+  nossBridge(kit, fine, ground);
   nossPens(kit, ground);
   lowerNossSlips(fine, ground);
   for (const r of NOSS_RAILS) rails(fine, r.line, r.gauge, ground, r.gauge > 3 ? NOSS_PLANT.find((m) => m.id === 'noss-portal-crane')?.base : undefined, (e, n) => { const [a, c] = berthOf(e, n); return a > -2 && Math.abs(c) < NOSS_BERTH.width / 2 + 0.5; });

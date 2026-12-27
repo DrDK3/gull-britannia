@@ -21,6 +21,7 @@ import { BUILDINGS_1967, COLLEGE, SLATED_BLOCKS, inKingswear, kingswearParts, on
 import { SANDQUAY_BUILDINGS } from './sandquay67/plan'; // Gull Britannia: (terraces) never split
 import { acrossCut, planTerrace, roofAt, type House, type Terrace } from './fabric/terrace'; // Gull Britannia: (terraces) E-25
 import { ROOF_SLOGAN, WALL_ANCHORS } from './dressing/plan'; // Gull Britannia: (terraces) outlines the dressing hangs things on stay whole
+import { nossSpanBoxes } from './sandquay67/plan'; // Gull Britannia: (noss2)
 import { buildSandquay67 } from './sandquay67'; // Gull Britannia: (sandquay)
 import { buildBatteries, practiceLaunchers, updateBatteries, type PracticeDrawn } from './battery'; // Gull Britannia: (battery) the garrison's missile batteries
 import { insideBatteryWire } from '../gull/game/battery'; // Gull Britannia: (battery) nobody walks inside the wire
@@ -413,10 +414,11 @@ export class DartScene {
     if (input.roads) {
       const base = input;
       const t = base.town;
-      const raw = (e: number, n: number) => rdycPlatformAt(e, n) ?? townGround(base, e, n) ?? base.geo.bedElevation(n, e);
+      const noss = (this.noss = base.era === '1967' ? nossPatch((e, n) => base.geo.bedElevation(n, e)) : undefined); // Gull Britannia: (noss2)
+      const raw = (e: number, n: number) => rdycPlatformAt(e, n) ?? townGround(base, e, n) ?? noss?.at(e, n) ?? base.geo.bedElevation(n, e);
       // Gull Britannia: (ways) beyond the grid a road is draped on the terrain's own triangles (src/render/farGround.ts).
       const farTri = farGround(base.geo.elevation);
-      const far = (e: number, n: number) => rdycPlatformAt(e, n) ?? townGround(base, e, n) ?? farTri(e, n);
+      const far = (e: number, n: number) => rdycPlatformAt(e, n) ?? townGround(base, e, n) ?? noss?.drawnAt(e, n) ?? farTri(e, n);
       this.roadNet = new RoadNetwork(base.roads!, raw, t?.spec ? { e0: t.spec.e0, n0: t.spec.n0, cell: t.spec.cell, nx: t.spec.nx, ny: t.spec.ny } : undefined, far);
       // handoff: (roads) Gull Britannia: each road's kerbs and pavements kept out of the house fronts beside it, before the cut.
       if (base.features) this.roadNet.fitToBuildings(standingHouses(base.features.buildings.filter((b) => !overThePavement(b.r))));
@@ -464,7 +466,7 @@ export class DartScene {
       input = { ...input, town: { ...input.town, values } };
     }
     this.input = input;
-    if (input.era === '1967') this.noss = nossPatch((e, n) => input.geo.bedElevation(n, e)); // Gull Britannia: (noss2)
+    if (input.era === '1967') this.noss ??= nossPatch((e, n) => input.geo.bedElevation(n, e)); // Gull Britannia: (noss2)
     // Gull Britannia: (the lead, O-44) the ground without the houses' shelves, for the terrace rule alone.
     // Gull Britannia: (castleway) and without St Petrox's yard, which the roads were given cut: what the trees' plan reads.
     if (shelves && input.town) this.streetInput = { ...input, town: { ...input.town, values: petroxCut ? withoutPetroxYard(withoutShelves(shelves.uncut, shelves.cut, input.town.values), petroxCut) : withoutShelves(shelves.uncut, shelves.cut, input.town.values) } };
@@ -551,7 +553,7 @@ export class DartScene {
       if (net.bridge && input.era === '1967') {
         const drawn = (e: number, n: number) => this.drawnGroundAt(e, n);
         const plan = warfleetBridgePlan(net.bridge, drawn, (e, n) => net.stepsTop(e, n));
-        this.bridgeSolids = plan.boxes;
+        this.bridgeSolids = [...plan.boxes, ...nossSpanBoxes()]; // (noss2) and the span over the railway at Noss
         this.fixed.add(buildWarfleetBridge(net.bridge, plan, drawn));
       }
       this.step('roads-mesh');

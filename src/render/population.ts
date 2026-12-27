@@ -427,6 +427,17 @@ export const ROAD_GHOSTS: readonly (readonly (readonly [number, number])[])[] = 
   ],
 ];
 
+/**
+ * Gull Britannia: (noss2) the same for the walkers: the 4 m of the marina's walkway on the point at Noss that a walker could
+ * have been dealt to, and the 39 m of footway across the railway there where the track's bridge is. The walkers are seeded picks over the routes' lengths, and taking the first out with the marina re-dealt
+ * two of them in the middle of Dartmouth. So each keeps its place in the draw (after the route that begins at `after`, the one
+ * before it in the list); nobody is dealt to one (tests/gull/noss2.test.ts).
+ */
+export const WALK_GHOSTS: readonly { after: readonly [number, number]; c: string; l: readonly (readonly [number, number])[] }[] = [
+  { after: [-442.6, 4248.8], c: 'f', l: [[-268, 2135.1], [-267.2, 2139.0111]] },
+  { after: [-30.2, 1781.9], c: 'f', l: [[-17.3, 1919.5], [-47.9, 1936.8], [-46.7, 1940.8]] },
+];
+
 /** Moving and parked vehicles, street furniture and people. Seeded, so a screenshot is the same each time. */
 /** Gull Britannia: (crew) the most who are ever drawn aboard the river's vessels at once (tests/gull/crew.test.ts). */
 export const ABOARD_MAX = 120;
@@ -679,6 +690,13 @@ export class StreetLife {
           this.walk.push(this.segs.length - 1);
         }
       }
+    }
+    // Gull Britannia: (noss2) see WALK_GHOSTS.
+    for (const g of WALK_GHOSTS) {
+      const at = this.walk.findIndex((i) => Math.hypot(this.segs[i]!.pts[0]![0] - g.after[0], this.segs[i]!.pts[0]![1] - g.after[1]) < 0.05);
+      if (at < 0) continue;
+      this.segs.push(makeSeg(g.c, g.l.map((p) => [p[0], p[1]] as [number, number])));
+      this.walk.splice(at + 1, 0, this.segs.length - 1);
     }
     const stand = (e: number, n: number) => this.heightAt(e, n);
     // Gull Britannia: the street of June 1967 (docs/1967/wheels.md). Sparse traffic in the period mix: mostly cars,

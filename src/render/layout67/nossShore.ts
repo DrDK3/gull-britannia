@@ -74,6 +74,27 @@ const BAY: readonly Pt[] = [...BAY_SHORE, [-96, 1872], [-96, 1982]];
 const POINT_YARD: readonly Pt[] = [[-266.5, 2121], [-265.5, 2098], [-200, 2097], [-150, 2097], [-150, 2146], [-190, 2160], [-222, 2181], [-249, 2130]];
 const POINT_YARD_ODN = 3.4;
 
+/**
+ * The bridge that carries the way in over the railway (the sheet: from (-46, 1937) to (0, 1915)), from its east end (on
+ * the bank, where the track from Bridge Road comes down) to its west: the abutments' faces `from` and `to` metres along,
+ * 5 m either side of the running line's middle, and the deck's level (m ODN) at the ends and over the span. The railway
+ * is in a shallow cutting here, its rails some 13 m up; the span clears them by 4.2 m. Place E; levels and make A.
+ */
+export const NOSS_BRIDGE = { east: [-16, 1921.2] as [number, number], west: [-46.2, 1937.1] as [number, number], from: 15, to: 25, width: 4.4, eastTop: 18.1, deck: 17.9, westTop: 16.9, thick: 0.5 } as const;
+/** The bank thrown up under the track west of the bridge, down to the hillside (e, n, level): 3 m each way, then 1 in 1.5. */
+export const NOSS_RAMP: readonly (readonly [number, number, number])[] = [[-44.5, 1936.2, 17], [-46.2, 1937.1, 16.9], [-52, 1948, 15], [-58.2, 1956.4, 12.7], [-63, 1967, 10.4]];
+function rampAt(e: number, n: number): number {
+  let best = -Infinity;
+  for (let k = 1; k < NOSS_RAMP.length; k++) {
+    const [ae, an, ah] = NOSS_RAMP[k - 1]!;
+    const [be, bn, bh] = NOSS_RAMP[k]!;
+    const f = Math.max(0, Math.min(1, ((e - ae) * (be - ae) + (n - an) * (bn - an)) / ((be - ae) ** 2 + (bn - an) ** 2)));
+    const d = Math.hypot(e - ae - (be - ae) * f, n - an - (bn - an) * f);
+    best = Math.max(best, ah + (bh - ah) * f - Math.max(0, d - 3) / 1.5);
+  }
+  return best;
+}
+
 function inRing(r: readonly Pt[], e: number, n: number): boolean {
   let c = false;
   for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
@@ -120,6 +141,7 @@ export function nossGroundAt(e: number, n: number, was: number): number {
       h = w.top + (h - w.top) * k;
     }
   }
+  if (e > -75 && e < -36 && n > 1926 && n < 1980) h = Math.max(h, rampAt(e, n));
   // The berth's cut: the ground kept under its groundway, and under the water beyond.
   const [s, c] = berthOf(e, n);
   if (s > -1 && s < NOSS_BERTH.toe + 2 && Math.abs(c) < NOSS_BERTH.width / 2 + 3) h = Math.min(h, berthTop(Math.max(0, s)) - 0.35);
