@@ -490,11 +490,11 @@ export function tension(file: string): Cue {
     return b % 4 === 3 ? `${name}:q r:h ${name}:e ${name}:e` : b % 2 ? 'r:w' : `${name}:q r:h.`;
   });
   const parts: Part[] = [
-    bassRiffs('worry', cs, { lo: 33, hi: 48, inst: PLECTRUM.has(file) ? 'ebass' : 'bass', seed, rung: 1, vel: 0.9, gain: PLECTRUM.has(file) ? 1 : 0.8 }),
-    ...drums('hush', 0, n, { seed, rung: 1, gain: 0.75 }),
-    { ...part(worrier, line(false), { vel: 0.45, rung: 2, pan: -0.15, gain: worrier === 'vibes' ? 1.2 : 0.9 }), role: 'lead' },
-    { ...part(second, line(true), { vel: 0.5, rung: 2, pan: -0.15, gain: 0.9 }), role: 'lead' },
-    hands('now', 'epiano', cs, { lo: 55, hi: 70, seed: seed + 1, rung: 2, pan: 0.35, gain: 0.8 }),
+    bassRiffs('worry', cs, { lo: 33, hi: 48, inst: PLECTRUM.has(file) ? 'ebass' : 'bass', seed, rung: 1, vel: 0.9, gain: PLECTRUM.has(file) ? 1.5 : 0.95 }),
+    ...drums('hush', 0, n, { seed, rung: 1, gain: 1.15 }),
+    { ...part(worrier, line(false), { vel: 0.45, rung: 2, pan: -0.15, gain: worrier === 'vibes' ? 1.6 : 1.15 }), role: 'lead' },
+    { ...part(second, line(true), { vel: 0.5, rung: 2, pan: -0.15, gain: 1.15 }), role: 'lead' },
+    hands('now', 'epiano', cs, { lo: 55, hi: 70, seed: seed + 1, rung: 2, pan: 0.35, gain: 1 }),
     hands('chop', 'egtr', cs, { lo: 53, hi: 69, seed: seed + 2, rung: 2, pan: 0.42, gain: 0.4 }),
     ...drums('spy', 0, n, { seed: seed + 3, rung: 3, gain: 0.7 }),
     { ...pad('strings', cs, { lo: 50, hi: 66, n: 3, vel: 0.38, pan: -0.3, gain: 0.8 }), rung: 3 },
@@ -571,7 +571,7 @@ const STING_C: Record<StingName, { chords: [string, string]; parts: (minor: bool
   },
   // The day's order carried out: a stamp's two raps on the rim, and an electric piano that initials it.
   orders: {
-    level: 0.95,
+    level: 1.33,
     label: 'An order of the day: stamped and initialled',
     bars: 1,
     chords: ['F6 C', 'F6 C'],
@@ -584,7 +584,7 @@ const STING_C: Record<StingName, { chords: [string, string]; parts: (minor: bool
   },
   // A badge for the field book: a cuckoo's third and a spring on a guitar.
   badge: {
-    level: 0.95,
+    level: 1.14,
     label: 'A badge: two notes from a hedge and the guitar’s spring',
     bars: 2,
     chords: ['G7 | C6', 'G7 | C6'],
@@ -596,7 +596,7 @@ const STING_C: Record<StingName, { chords: [string, string]; parts: (minor: bool
   },
   // An entry in the field book: a harpsichord turning a page.
   book: {
-    level: 1.1,
+    level: 1.81,
     label: 'The field book: a page turned',
     bars: 1,
     chords: ['C', 'C'],
@@ -604,7 +604,7 @@ const STING_C: Record<StingName, { chords: [string, string]; parts: (minor: bool
   },
   // A keepsake on the ledge of the nest: a music box that has been at sea.
   keepsake: {
-    level: 1.15,
+    level: 1.67,
     label: 'A keepsake: a music box that has been at sea',
     bars: 3,
     chords: ['F | Fm6 | C', 'F | Fm6 | C'],
@@ -661,6 +661,8 @@ export function sting(name: StingName, keyOf: string): Cue {
 
 /** How many grades there are (src/gull/game/service.ts). */
 export const GRADES = 11;
+/** Each as loud as the last, by measurement: more of the band is more of a band, not a louder one. */
+const GRADE_LEVEL = [1.6, 1.45, 1.35, 1.3, 1.25, 1.12, 1, 0.85, 0.63, 0.58, 0.56];
 
 /**
  * Raised a grade: Section G's motif in the file's key, and the higher the grade the more of the band that has been
@@ -677,7 +679,7 @@ export function promotion(grade: number, keyOf: string): Cue {
   const last = long - 1;
   const all: Part[][] = [
     [part('piano', tune, { vel: 0.6 })],
-    [{ ...bassLine('ebass', cs, 'roots', { lo: 31, hi: 50, vel: 0.62 }), role: 'bass' }],
+    [{ ...bassLine('ebass', cs, 'roots', { lo: 33, hi: 49, vel: 0.62 }), role: 'bass' }],
     [comp('guitar', cs, [[0, 1.8, 0.4], [2, 1.8, 0.36]], { lo: 50, hi: 67, n: 3, pan: 0.35 })],
     [part('hatp', bars(...Array.from({ length: last }, () => "r:q C4:q' r:q C4:q'"), 'r:w'), { vel: 0.5, pan: -0.4 })],
     [pad('combo', cs, { lo: 55, hi: 72, n: 3, vel: 0.42, pan: -0.4, gain: 0.7 })],
@@ -691,7 +693,7 @@ export function promotion(grade: number, keyOf: string): Cue {
   const parts = all.slice(0, g).flat();
   const tuned = parts.map((p) => (INSTRUMENTS[p.inst].unpitched ? p : transpose(p, t)));
   tuned[0] = { ...tuned[0]!, role: 'lead' };
-  return { name: `grade:${g}:${keyOf}`, label: `Raised to grade ${g}`, key: base.key, tonic: base.tonic, minor: false, tempo: Math.max(96, Math.min(120, base.tempo)), beatsPerBar: 4, bars: long, chords: cs.map((c) => ({ ...c, root: (c.root + t + 12) % 12, bass: (c.bass + t + 12) % 12 })), parts: tuned, form: `${long} bars, ${g} of the band's eleven told`, level: 1.1 - 0.05 * g };
+  return { name: `grade:${g}:${keyOf}`, label: `Raised to grade ${g}`, key: base.key, tonic: base.tonic, minor: false, tempo: Math.max(96, Math.min(120, base.tempo)), beatsPerBar: 4, bars: long, chords: cs.map((c) => ({ ...c, root: (c.root + t + 12) % 12, bass: (c.bass + t + 12) % 12 })), parts: tuned, form: `${long} bars, ${g} of the band's eleven told`, level: GRADE_LEVEL[g - 1]! };
 }
 
 /** Who takes a part over when a cue is heard again (`retake`), first choice and second. */

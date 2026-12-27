@@ -5,7 +5,8 @@
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { barSoundings, cueSeconds, partsAt, type Cue } from '../../src/gull/app/sound/music/arrange';
 import { INSTRUMENTS } from '../../src/gull/app/sound/music/instruments';
 import type { Stereo } from '../../src/gull/app/sound/music/mix';
@@ -16,7 +17,7 @@ export const SR = 48000;
 
 /** (score67) The recorded notes, from this checkout's public/music (the band plays on its models without them). */
 export function takeNotes(): void {
-  const dir = join(__dirname, '../../public/music');
+  const dir = join(dirname(fileURLToPath(import.meta.url)), '../../public/music');
   const n = takePacks(Object.fromEntries(PACK_NAMES.map((p) => [p, new Uint8Array(readFileSync(join(dir, `${p}.wav`)))])));
   if (n !== PACK_NAMES.length) throw new Error(`only ${n} of ${PACK_NAMES.length} packs of notes`);
 }

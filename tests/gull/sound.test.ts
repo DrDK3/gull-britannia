@@ -46,7 +46,7 @@ describe('the sound inventory', () => {
     const { oneShots, music } = askedFor();
     // A sanity check of the scan itself: the gull's own and the missions' names are found.
     expect([...oneShots.keys()]).toEqual(expect.arrayContaining(['flap', 'land', 'squawk', 'whistle', 'bark', 'tea', 'gust']));
-    expect([...music.keys()]).toEqual(expect.arrayContaining(['title', 'mission', 'chase']));
+    expect([...music.keys()]).toEqual(expect.arrayContaining(['credits', 'mission', 'chase'])); // (score67) the title's is asked for by `titleFor` (music67.test.ts)
   });
 
   it('has a recipe for every one-shot the game asks for (none silent)', () => {

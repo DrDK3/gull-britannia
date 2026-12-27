@@ -97,7 +97,7 @@ const TURNS: Cue[] = [
     tune: lead('mutetpt', ['A4:q. D5:e F5:h', 'r:e E5:e D5:e A4:e D5:h', 'E5:q. D5:e Bb4:h', 'C#5:e E5:e G5:e E5:e C#5:h', 'D5:q. F5:e A5:h', 'G5:e F5:e D5:e Bb4:e D5:h', 'E5:q Bb4:q C#5:q E5:q', 'D5:h r:h']),
   }),
   short({
-    name: 'turn_m4', label: 'File 4, the turn: inside the hull', key: 'C minor', tempo: 92, section: 'spy', seed: 14, level: 0.8,
+    name: 'turn_m4', label: 'File 4, the turn: inside the hull', key: 'C minor', tempo: 92, section: 'spy', seed: 14, level: 0.90,
     form: 'eight bars: a harpsichord where no harpsichord should be',
     chords: ['Cm', 'Cm', 'Fm', 'G7', 'Ab', 'Fm', 'Dm7b5 G7', 'Cm'],
     tune: lead('harpsi', ['C5:e Eb5:e G5:e Eb5:e D5:q C5:q', 'r:q Eb5:e D5:e C5:e G4:e C5:q', 'Ab4:e C5:e F5:e C5:e Ab5:q F5:q', 'D5:e F5:e G5:e F5:e D5:q B4:q', 'C5:e Eb5:e Ab5:e Eb5:e C5:q Eb5:q', 'F5:q. Ab5:e C5:h', 'D5:q F5:q B4:q D5:q', 'C5:h r:h'], { gain: 1.1 }),
@@ -117,7 +117,7 @@ const TURNS: Cue[] = [
     more: (cs) => [hands('brass', 'trombone', cs, { lo: 46, hi: 62, n: 3, seed: 5, pan: 0.2, gain: 0.8 })],
   }),
   short({
-    name: 'turn_m7', label: 'File 7, the turn: under way', key: 'Ab major', tempo: 126, section: 'soul', seed: 17, level: 0.7,
+    name: 'turn_m7', label: 'File 7, the turn: under way', key: 'Ab major', tempo: 126, section: 'soul', seed: 17, level: 0.76,
     form: 'eight bars: the transistor organ, and no lifebelt',
     chords: ['Ab', 'Ab7', 'Db', 'Db', 'Ab', 'Eb7', 'Db Eb7', 'Ab'],
     tune: lead('combo', ['Ab4:e C5:e Eb5:e C5:e Eb5:q Ab5:q', 'Gb5:q. Eb5:e C5:h', 'Db5:e F5:e Ab5:e F5:e Ab5:q F5:q', 'Db5:q. Eb5:e F5:h', 'Eb5:e C5:e Ab4:e C5:e Eb5:h', 'Db5:q. Bb4:e G4:h', 'F5:q Db5:q Eb5:q G5:q', 'Ab5:h r:h'], { gain: 1.2 }),
@@ -130,7 +130,7 @@ const TURNS: Cue[] = [
     more: (cs) => [arp('harpsi', cs, [2, 3, 1, 2, 0, 1, 2, 1], { lo: 55, hi: 74, n: 4, step: 0.5, ring: 0.8, vel: 0.4, pan: -0.36, gain: 0.7 })],
   }),
   short({
-    name: 'turn_m9', label: 'File 9, the turn: aboard', key: 'E minor', tempo: 104, section: 'spy', seed: 19, level: 0.8,
+    name: 'turn_m9', label: 'File 9, the turn: aboard', key: 'E minor', tempo: 104, section: 'spy', seed: 19, level: 0.88,
     form: 'eight bars: the garrison’s motif on a cimbalom, and somebody listening to it',
     chords: ['Em', 'Em/D', 'C', 'B7', 'Am', 'Em/G', 'F#m7b5 B7', 'Em'],
     tune: lead('cimbalom', ['E5:h B5:q. A5:e', 'G5:q E5:q B4:h', 'C5:q. D5:e E5:h', 'F#5:q D#5:q B4:h', 'C5:e E5:e A5:e E5:e C5:h', 'B4:e E5:e G5:e E5:e B4:h', 'A4:q C5:q D#5:q F#5:q', 'E5:h r:h']),
@@ -190,7 +190,7 @@ const PLACES: Cue[] = [
     more: (cs) => [arp('harpsi', cs, [0, 1, 2, 3, 1, 2, 3, 2], { lo: 55, hi: 74, n: 4, step: 0.5, ring: 0.7, vel: 0.4, pan: -0.36, gain: 0.7, from: 32 }), ...drums('bossa', 8, 16, { seed: 21, gain: 0.7 })],
   }),
   short({
-    name: 'place_kingswear', label: 'Kingswear and the station', key: 'G major', tempo: 126, section: 'train', seed: 22, level: 0.72,
+    name: 'place_kingswear', label: 'Kingswear and the station', key: 'G major', tempo: 126, section: 'train', seed: 22, level: 0.79,
     form: 'sixteen bars: the guitar with its spring, over a snare that has a train to catch',
     chords: ['G', 'G', 'C', 'G', 'Em', 'Em', 'A7', 'D7', 'G', 'G', 'C', 'Cm', 'G/D', 'D7', 'G', 'G'],
     tune: lead('twang', ['r:q B4:e D5:e G5:q. D5:e', 'B4:q D5:q B4:h', 'C5:q. E5:e G5:h', 'D5:q. B4:e G4:h', 'r:q B4:e E5:e G5:q. E5:e', 'B4:q. E5:e B4:h', 'C#5:e E5:e A5:e E5:e G5:q E5:q', 'F#5:q D5:q A4:h', 'r:q B4:e D5:e G5:q. A5:e', 'B5:q. A5:e G5:e D5:e B4:q', 'E5:q. G5:e C5:h', 'Eb5:q. G5:e C5:h', 'D5:e B4:e D5:e G5:e B4:h', 'C5:e A4:e C5:e F#5:e A4:h', 'G4:q B4:q D5:q B4:q', 'G4:h r:h']),
@@ -225,7 +225,7 @@ const PLACES: Cue[] = [
     more: (cs) => [part('trombone', bars(...rests(8), 'A2:h E3:q. D3:e', 'E3:h C3:h', ...rests(4), 'A2:w', 'r:w'), { vel: 0.6, pan: 0.2 }), pad('strings', cs, { lo: 52, hi: 70, n: 3, vel: 0.4, pan: -0.35, gain: 0.8, from: 32 })],
   }),
   short({
-    name: 'place_yard', label: 'Sandquay and Noss: the yards', key: 'F major', tempo: 108, section: 'soul', seed: 27, level: 0.72,
+    name: 'place_yard', label: 'Sandquay and Noss: the yards', key: 'F major', tempo: 108, section: 'soul', seed: 27, level: 0.76,
     form: 'sixteen bars: the tonewheel organ on the night shift',
     chords: ['F7', 'F7', 'Bb7', 'F7', 'F7', 'Dm7', 'Gm7', 'C7', 'F7', 'F7', 'Bb7', 'Bdim7', 'F/C', 'Gm7 C7', 'F7', 'F7'],
     tune: lead('tone', ['C5:q. A4:e F4:h', 'r:e C5:e Eb5:e C5:e A4:h', 'D5:q. Bb4:e F5:q D5:q', 'C5:e A4:e F4:e A4:e C5:h', 'r:e F5:e Eb5:e C5:e F5:h', 'D5:q. C5:e A4:h', 'Bb4:e D5:e F5:e D5:e G5:h', 'E5:q C5:q G4:h', 'A4:e C5:e F5:e C5:e Eb5:h', 'C5:q. A4:e F4:h', 'D5:e F5:e Ab5:e F5:e D5:h', 'D5:q. F5:e Ab5:h', 'A5:q. F5:e C5:h', 'Bb4:q D5:q E5:q G5:q', 'F5:e Eb5:e C5:e A4:e F4:h', 'r:w'], { gain: 1.2, pan: -0.25 }),
@@ -237,13 +237,16 @@ const PLACES: Cue[] = [
 const LATE: Partial<Record<InstName, InstName>> = { twang: 'epiano', harpsi: 'celesta', combo: 'vibes', tone: 'vibes', flute: 'flugel', mutetpt: 'flugel', vibes: 'epiano' };
 const KIT: ReadonlySet<InstName> = new Set(['kick', 'snr', 'ghost', 'xstick', 'hat', 'hato', 'hatp', 'ride', 'crash', 'tomhi', 'tomlo', 'bongohi', 'bongolo', 'jingle', 'snare']);
 
+/** Set by measurement, so that each is as loud late as early (tools/music/measure.ts). */
+const LATE_LEVEL: Record<string, number> = { place_kingswear: 1.55, place_range: 1.25, place_yard: 1.3 };
+
 /** A place's music in the evening: a fifth slower, the drummer on brushes, the tune in softer hands. */
 export function evening(c: Cue): Cue {
   const parts = c.parts
     .filter((p) => !KIT.has(p.inst) && p.inst !== 'egtr')
     .map((p) => (p.role === 'lead' ? { ...p, inst: LATE[p.inst] ?? p.inst, gain: 1 } : p));
   const brushed = c.parts.some((p) => KIT.has(p.inst)) ? brushes(1, c.bars - 1, { sweep: 0.26, tap: 0.2, pan: -0.3 }) : [];
-  return { ...c, name: `${c.name}:late`, label: `${c.label}, late`, tempo: Math.round(c.tempo * 0.8), parts: [...parts, ...brushed], rit: 0.2, form: `${c.form}; late: slower, on brushes, in softer hands`, level: c.level * 1.1 };
+  return { ...c, name: `${c.name}:late`, label: `${c.label}, late`, tempo: Math.round(c.tempo * 0.8), parts: [...parts, ...brushed], rit: 0.2, form: `${c.form}; late: slower, on brushes, in softer hands`, level: c.level * (LATE_LEVEL[c.name] ?? 1) };
 }
 
 // ------------------------------------------------------------------ the title's other face, and the credits
@@ -255,7 +258,7 @@ const A2_CHORDS = ['Bb6', 'Gm7', 'F6/C', 'F7', 'Bb7', 'Eb', 'Cm7 F7', 'Bb'];
 const B_CHORDS = ['Gm', 'Gm/F', 'Eb6', 'Cm7', 'Am7b5', 'D7', 'Gm7 C7', 'F7'];
 
 const title2 = make({
-  name: 'title2', label: 'Title: the theme, after File 4', key: 'Bb major', tempo: 122, bars: 36, level: 0.68, rit: 0.2,
+  name: 'title2', label: 'Title: the theme, after File 4', key: 'Bb major', tempo: 122, bars: 36, level: 0.73, rit: 0.2,
   form: 'the theme gone electric: intro 2, A 8 (transistor organ), A′ 8 (the guitar with its spring), a new strain 8 (trumpet), A″ 8 (all of them), tag 2 (the bleep still has the last word)',
   chords: bars('Bb6', 'Cm7 F7', ...A_CHORDS, ...A2_CHORDS, ...C_CHORDS, ...A_CHORDS, 'Ebm6', 'Bb69'),
   parts: (cs) => [
@@ -279,7 +282,7 @@ const title2 = make({
 const HORNPIPE = m7A.map((l) => l.replace(/([A-G][#b]?)(\d)/g, (_, n: string, o: string) => ({ Ab: 'Bb', C: 'D', Eb: 'F', Bb: 'C', F: 'G', Db: 'Eb', G: 'A' })[n]! + (n === 'Bb' ? Number(o) + 1 : o)));
 
 const credits = make({
-  name: 'credits', label: 'The credits: everybody', key: 'Bb major', tempo: 116, bars: 72, level: 0.64, rit: 0.25, ritBars: 3,
+  name: 'credits', label: 'The credits: everybody', key: 'Bb major', tempo: 116, bars: 72, level: 0.69, rit: 0.25, ritBars: 3,
   form: 'drums 2 and riff 2, the theme 8 (guitar), 8 (organ), the strain of the second title 8 (trumpet), File 7’s hornpipe 8 (clarinet and combo), the garrison 8 (its motif, bayan and cimbalom), the middle 8 (flugelhorn and strings), the strain 8 (vibraphone, the band down), the theme 8 (everybody), a tag of 4 and the bleep',
   chords: bars('Bb', 'Bb', 'Bb7', 'F7', ...A_CHORDS, ...A2_CHORDS, ...C_CHORDS, 'Bb6', 'Bb', 'Eb6', 'F7', 'Bb', 'Gm', 'Cm7 F7', 'Bb', 'Bbm', 'Ebm', 'F7', 'Bbm', 'Gb', 'Ebm', 'F7', 'F7', ...B_CHORDS, ...C_CHORDS, ...A_CHORDS, 'Eb', 'Ebm6', 'Bb69', 'Bb69'),
   parts: (cs) => [
@@ -333,7 +336,7 @@ const results9 = make({
 });
 
 const carried = short({
-  name: 'results_carried', label: 'The review: carried off by the 07.05', key: 'C major', tempo: 112, section: 'train', seed: 52, level: 0.7,
+  name: 'results_carried', label: 'The review: carried off by the 07.05', key: 'C major', tempo: 112, section: 'train', seed: 52, level: 0.80,
   form: 'ten bars: a cheerful tune on a clarinet, which is no help, and a train that does not stop',
   chords: ['C', 'C', 'F', 'C', 'Am', 'D7', 'G7', 'G7', 'C', 'C'],
   tune: lead('clarinet', ['E4:q. G4:e C5:h', 'r:e D5:e C5:e G4:e E5:h', 'F5:q. C5:e A4:h', 'G4:h. r:q', 'C5:q. E5:e A4:h', 'F#4:q A4:q C5:h', 'B4:q. D5:e G4:h', 'G4:q B4:q F5:h', 'E5:h C5:h', 'r:w'], { pan: -0.1 }),
@@ -364,7 +367,7 @@ const POLKA = ['B4:e D5:e G5:e D5:e B4:q D5:q', 'G5:q B4:q D5:h', 'C5:e D5:e F#5
 const POLKA2 = ['B4:e C5:e D5:e E5:e D5:q B4:q', 'G5:q. F#5:e D5:h', 'E5:e G5:e C5:e E5:e G5:q E5:q', 'C5:q E5:q G4:h', 'F#4:e A4:e D5:e A4:e C5:q A4:q', 'F#5:q. E5:e D5:q C5:q', 'B4:e D5:e G5:e B5:e D5:q B4:q', 'G4:h r:h'];
 const TRIO = ['G4:q. E4:e C5:q E5:q', 'F5:q. E5:e C5:h', 'D5:q. B4:e G4:q B4:q', 'C5:h. r:q', 'E5:q. C5:e A4:q C5:q', 'D5:q. F5:e A4:h', 'B4:e D5:e F5:e D5:e G5:q F5:q', 'E5:h r:h'];
 const radioPolka = make({
-  name: 'radio_polka', label: 'The wireless: “Tractors of the Dart Valley”, a polka', key: 'G major', tempo: 116, bars: 32, level: 0.85,
+  name: 'radio_polka', label: 'The wireless: “Tractors of the Dart Valley”, a polka', key: 'G major', tempo: 116, bars: 32, level: 0.70,
   form: 'A 8 (bayan), B 8, a trio 8 (a trumpet, which is a soloist of merit), B 8: as approved, all of it',
   chords: bars('G', 'G', 'D7', 'D7', 'D7', 'D7', 'G', 'G', 'G', 'G', 'C', 'C', 'D7', 'D7', 'G', 'G', 'C', 'F', 'G7', 'C', 'Am', 'Dm', 'G7', 'C', 'G', 'G', 'C', 'C', 'D7', 'D7', 'G', 'G'),
   parts: (cs) => [
@@ -378,7 +381,7 @@ const radioPolka = make({
 });
 
 const radioLate = make({
-  name: 'radio_late', label: 'The wireless: for those at sea, an organ', key: 'Eb major', tempo: 88, bars: 26, level: 0.72, rit: 0.2,
+  name: 'radio_late', label: 'The wireless: for those at sea, an organ', key: 'Eb major', tempo: 88, bars: 26, level: 0.86, rit: 0.2,
   form: 'A 8, A′ 8, B 8, and two bars going out with the tide',
   chords: bars('Ebmaj7', 'Cm7', 'Fm7', 'Bb7', 'Gm7', 'Cm7', 'Fm7 Bb7', 'Eb6', 'Ebmaj7', 'Cm7', 'Fm7', 'Bb7', 'Gm7', 'Cm7', 'Fm7 Bb7', 'Eb6', 'Abmaj7', 'Abm6', 'Eb/G', 'C7', 'Fm7', 'F7', 'Bb7sus4', 'Bb7', 'Eb6', 'Eb6'),
   parts: (cs) => [
