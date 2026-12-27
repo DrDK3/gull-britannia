@@ -112,6 +112,7 @@ import { castOnlyInto } from './shadowCull'; // Gull Britannia (the lead)
 // Gull Britannia: the towns' open ground of 1967 (src/render/ground67/: quays, squares, forecourts, yards, slips).
 import { slipMaterial } from './ground67/slips'; // Gull Britannia: (groundeye)
 import { flushRails, GROUND_DAMP, GROUND_GRAIN, GROUND_HEAD, GROUND_PAINT, GROUND_UNIFORMS, startTownGround } from './ground67';
+import { CONTACT_AO, WET_GROUND, WET_LEVELS } from './ground67/detail'; // Gull Britannia: (paving)
 import { setShelves, SHELF_HEAD, SHELF_PAINT, SHELF_UNIFORMS } from './ground67/shelves';
 import { QUAY_TAR_M } from './ground67/mask';
 import { inRing, LAWNS } from './green/greenMask';
@@ -2944,6 +2945,9 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask): void {
     shader.uniforms.uGround = GROUND_UNIFORMS.uGround; // Gull Britannia: set when the mask is built (ground67)
     shader.uniforms.uGroundBox = GROUND_UNIFORMS.uGroundBox;
     shader.uniforms.uCourse = GROUND_UNIFORMS.uCourse; // Gull Britannia (streets): the courses' direction (ground67)
+    shader.uniforms.uDetail = GROUND_UNIFORMS.uDetail; // Gull Britannia (paving): the grounds' detail (ground67/detail.ts)
+    shader.uniforms.uWet = GROUND_UNIFORMS.uWet;
+    shader.uniforms.uParked = GROUND_UNIFORMS.uParked;
     shader.uniforms.uShelf = SHELF_UNIFORMS.uShelf; // Gull Britannia (ground7): the shelves' faces (ground67/shelves.ts)
     shader.uniforms.uShelfBox = SHELF_UNIFORMS.uShelfBox;
     shader.vertexShader = shader.vertexShader
@@ -2974,7 +2978,13 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask): void {
         `#include <normal_fragment_maps>
         // Grass tussocks and bare rock where it is steep. Gull Britannia: flat where it is paved, setts domed (ground67).
         // Gull Britannia: (surfaces) and nearly flat on wet mud: its glossy tussocks caught the sky as blue speckle.
-        ${bumpBlock('(tNoise(vGround.xz * 1.6) * 0.55 + tNoise(vGround.xz * 5.5) * 0.3 + smoothstep(0.8, 0.58, vUpright) * tNoise(vGround.xz * 0.7 + vGround.y) * 1.5) * (1.0 - gPaved) * (1.0 - 0.85 * fsWet) + gBumpH', 1.2, 30, 260)}`,
+        // Gull Britannia: (paving) each size of tussock is gone before it is finer than a pixel: left in to 260 m, a field under a low
+        // sun broke into black dashes.
+        float tussockW = length(fwidth(vGround.xz));
+        vec3 tussockK = 1.0 - smoothstep(vec3(0.2), vec3(0.6), tussockW * vec3(1.6, 5.5, 0.7));
+        ${bumpBlock('(tNoise(vGround.xz * 1.6) * 0.55 * tussockK.x + tNoise(vGround.xz * 5.5) * 0.3 * tussockK.y + smoothstep(0.8, 0.58, vUpright) * tNoise(vGround.xz * 0.7 + vGround.y) * 1.5 * tussockK.z) * (1.0 - gPaved) * (1.0 - 0.85 * fsWet) + gBumpH', 1.2, 30, 260)}
+        // Gull Britannia: (paving) the ground's own lie, so that the sun and the lamps light it as a surface (ground67/detail.ts).
+        if (gNear > 0.0) normal = gTilt(normal, gSlope * ${WET_LEVELS});`,
       )
       .replace(
         '#include <map_fragment>',
@@ -3057,8 +3067,10 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask): void {
         roughnessFactor = mix(roughnessFactor, ${MUD_SHEEN_LOW.toFixed(2)}, fsWet * (1.0 - gPaved) * 0.8);
         #endif
         // Gull Britannia: (groundeye) a puddle on the tar is damp, not a mirror: at 0.22 it was the blue of a dry day's sky.
-        roughnessFactor = mix(roughnessFactor, ${GROUND_DAMP.toFixed(2)}, gWet * gPaved);`,
+        roughnessFactor = mix(roughnessFactor, ${GROUND_DAMP.toFixed(2)}, gWet * gPaved * (1.0 - gDrench));
+        ${WET_GROUND}`,
       );
+    shader.fragmentShader = shader.fragmentShader.replace('#include <aomap_fragment>', CONTACT_AO); // Gull Britannia: (paving)
     greenGround(shader); // Gull Britannia: lawns, vegetable plots, fields and hedgebanks (src/render/green/ground.ts)
     // Gull Britannia (ground7, X-6): the shelves' faces as rubble walls, over the green paint (ground67/shelves.ts).
     shader.fragmentShader = shader.fragmentShader.replace('#include <alphamap_fragment>', `${SHELF_PAINT}\n#include <alphamap_fragment>`);

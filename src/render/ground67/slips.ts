@@ -1,5 +1,7 @@
 import * as THREE from 'three';
+import { DETAIL_GLSL, detailNear, readDetail, TILT_BY_GLSL, WET_GROUND } from './detail'; // Gull Britannia: (paving)
 import { stonesGlsl } from './grain';
+import { GROUND_UNIFORMS } from './uniforms';
 
 /**
  * Gull Britannia (groundeye; W-15, X-8, D168): the vehicle ferries' slips, painted. The ramp itself (`buildSlipways`,
@@ -13,6 +15,8 @@ import { stonesGlsl } from './grain';
 export function slipMaterial(): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   m.onBeforeCompile = (shader) => {
+    shader.uniforms.uDetail = GROUND_UNIFORMS.uDetail; // Gull Britannia: (paving)
+    shader.uniforms.uWet = GROUND_UNIFORMS.uWet;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 aSlip;\nvarying vec3 vSlip;\nvarying vec2 vSlipH;')
       // Height above datum, and above the tide (the fixed scenery's group sits at -waterLevel).
@@ -33,11 +37,21 @@ export function slipMaterial(): THREE.MeshStandardMaterial {
           float w = max(hw, fw);
           return mix((1.0 - smoothstep(w - fw, w + fw, d)) * (hw / w), 2.0 * hw, smoothstep(0.25, 0.5, fw));
         }
-        ${stonesGlsl('slHash')}`,
+        ${stonesGlsl('slHash')}
+        ${DETAIL_GLSL}
+        ${TILT_BY_GLSL}`,
       )
       .replace(
         '#include <color_fragment>',
         /* glsl */ `#include <color_fragment>
+        // Gull Britannia: (paving) the lie of the stones, along the slip and across it (./detail.ts).
+        vec2 slLie = vec2(0.0);
+        float gHigh = 0.5;
+        float gPool = 0.0;
+        float gPaved = 1.0;
+        vec2 slDx = dFdx(vSlip.xy);
+        vec2 slDy = dFdy(vSlip.xy);
+        float gNear = ${detailNear('length(vViewPosition)')};
         {
           vec2 sp = vSlip.xy;
           vec2 sfw = max(fwidth(sp), vec2(1e-4));
@@ -76,8 +90,23 @@ export function slipMaterial(): THREE.MeshStandardMaterial {
           vec3 weedC = mix(vec3(0.034, 0.04, 0.02), vec3(0.055, 0.075, 0.026), slNoise(sp * 3.1));
           c = mix(c, weedC, weed * (0.62 + 0.3 * j - 0.3 * track * mid));
           c *= 1.0 - 0.35 * smoothstep(0.75, 0.05, vSlipH.y - 0.4 * (n - 0.5));
+          if (gNear > 0.0) {
+            vec4 ds = ${readDetail('stone', 'sp', 'slDx', 'slDy')};
+            vec2 se = 2.0 * vec2(fract(ry), fract(sx)) - 1.0;
+            slLie = -0.05 * se * se * se / vec2(0.15, len) * k + vec2(0.22 * proud * (1.0 - weed), 0.0) * k + 0.8 * ds.xy;
+            slLie *= gNear;
+            c *= 1.0 + 1.3 * ds.w * gNear;
+            gHigh = ds.z * (1.0 - j);
+          }
+          c *= 1.0 - gDrench * (0.3 + 0.16 * (1.0 - gHigh));
           diffuseColor.rgb = c;
         }`,
+      )
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n        ${WET_GROUND}`)
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        if (gNear > 0.0) normal = gTiltBy(normal, vec2(dot(slLie, slDx), dot(slLie, slDy)));`,
       );
   };
   return m;

@@ -9,6 +9,8 @@
 import * as THREE from 'three';
 import { shared } from '../../render/dispose';
 import { boatfloatStoneAt } from '../../render/boatfloatPlan';
+import { DETAIL_GLSL, detailNear, readDetail } from '../../render/ground67/detail'; // (paving)
+import { GROUND_UNIFORMS } from '../../render/ground67/uniforms'; // (paving)
 
 /** A box round the basin's floor (e, n): what is sampled. */
 export interface MudArea {
@@ -221,6 +223,9 @@ export function mudMaterial(): THREE.MeshStandardMaterial {
   if (MUD) return MUD;
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.9, metalness: 0 });
   m.onBeforeCompile = (shader) => {
+    // (paving) the silt's own lumps and crumbs, near to, from the ground's detail (src/render/ground67/detail.ts).
+    shader.uniforms.uDetail = GROUND_UNIFORMS.uDetail;
+    shader.uniforms.uWet = GROUND_UNIFORMS.uWet;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vMudW;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvMudW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
@@ -234,12 +239,17 @@ float mudNoise( vec2 p ) {
 	vec2 i = floor( p ); vec2 f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
 	return mix( mix( mudHash( i ), mudHash( i + vec2( 1.0, 0.0 ) ), f.x ), mix( mudHash( i + vec2( 0.0, 1.0 ) ), mudHash( i + vec2( 1.0, 1.0 ) ), f.x ), f.y );
 }
-float mudFbm( vec2 p ) { return 0.55 * mudNoise( p ) + 0.3 * mudNoise( p * 2.3 + 7.1 ) + 0.15 * mudNoise( p * 5.1 + 3.7 ); }`,
+float mudFbm( vec2 p ) { return 0.55 * mudNoise( p ) + 0.3 * mudNoise( p * 2.3 + 7.1 ) + 0.15 * mudNoise( p * 5.1 + 3.7 ); }
+${DETAIL_GLSL}`,
       )
       .replace(
         '#include <color_fragment>',
         /* glsl */ `#include <color_fragment>
 	vec2 mp = vMudW.xz;
+	vec2 mdx = dFdx( mp ); vec2 mdy = dFdy( mp );
+	float mudNear = ${detailNear('length( vViewPosition )')};
+	vec4 md = vec4( 0.0, 0.0, 0.5, 0.0 );
+	if ( mudNear > 0.0 ) md = ${readDetail('earth', 'vec2( mp.x, -mp.y )', 'vec2( mdx.x, -mdx.y )', 'vec2( mdy.x, -mdy.y )')};
 	float weed = vColor.r;
 	float chan = vColor.g;
 	// Ripple marks across the ebb, a hand's breadth apart, bent by a slow noise; faded out where they would be finer
@@ -267,6 +277,17 @@ float mudFbm( vec2 p ) { return 0.55 * mudNoise( p ) + 0.3 * mudNoise( p * 2.3 +
 	vec3 silt = mix( vec3( 0.10, 0.078, 0.052 ), vec3( 0.16, 0.125, 0.085 ), mudFbm( mp * 0.6 + 1.3 ) );
 	silt *= 1.0 - 0.12 * ripples * ( 1.0 - rill );
 	silt = mix( silt, silt * 0.6, wet );
+	// (paving) Lumps and crumbs; worm casts, a coil thrown up here and there in companies, a hollow beside each.
+	silt *= 1.0 + 0.9 * md.w * mudNear;
+	vec2 cc = floor( mp / 0.23 );
+	float cH = mudHash( cc + 29.0 );
+	vec2 cp = ( fract( mp / 0.23 ) - 0.5 ) * 0.23 - ( vec2( fract( cH * 17.0 ), fract( cH * 43.0 ) ) - 0.5 ) * 0.12;
+	float worm = step( cH, 0.34 * smoothstep( 0.4, 0.7, mudNoise( mp * 0.5 + 21.0 ) ) ) * ( 1.0 - pool ) * mudNear * ( 1.0 - smoothstep( 0.01, 0.03, length( mdx ) + length( mdy ) ) );
+	float coil = smoothstep( 0.032, 0.02, length( cp ) + 0.012 * mudNoise( mp * 60.0 ) );
+	float castH = worm * coil;
+	silt *= 1.0 - 0.3 * castH - 0.35 * worm * smoothstep( 0.02, 0.01, length( cp - vec2( 0.062, 0.02 ) ) );
+	// The sky a place at a wall's foot sees is half a sky.
+	silt *= 1.0 - 0.3 * weed;
 	// Stones: a pebble or a lump of fallen rubble every few metres, more of them under the walls, paler, dry-topped.
 	vec2 sc = floor( mp / 0.55 );
 	vec2 sf = fract( mp / 0.55 ) - 0.5 + 0.25 * ( vec2( mudHash( sc + 3.0 ), mudHash( sc + 7.0 ) ) - 0.5 );
@@ -284,7 +305,8 @@ float mudFbm( vec2 p ) { return 0.55 * mudNoise( p ) + 0.3 * mudNoise( p * 2.3 +
         '#include <roughnessmap_fragment>',
         /* glsl */ `#include <roughnessmap_fragment>
 	// The whole floor is wet at low water (a sheen), the runnels and pools wetter; the stones' tops and the weed less so.
-	roughnessFactor = mix( 0.66, 0.34, wet );
+	// (paving) the hollows between the lumps hold the wet, their crowns have begun to dry.
+	roughnessFactor = mix( 0.66, 0.34, clamp( wet + mudNear * 1.2 * ( 0.45 - md.z ), 0.0, 1.0 ) );
 	roughnessFactor = mix( roughnessFactor, 0.08, max( pool, rill * 0.7 ) );
 	roughnessFactor = mix( roughnessFactor, 0.75, max( stone, weedLine * 0.5 ) );`,
       )
@@ -307,10 +329,11 @@ float mudFbm( vec2 p ) { return 0.55 * mudNoise( p ) + 0.3 * mudNoise( p * 2.3 +
 		// The ripples tilt the surface a little (not where water lies flat in them).
 		float dr = cos( phase ) * ( 1.0 - max( pool, rill ) ) * 0.14 * fade;
 		normal = normalize( normal + ( viewMatrix * vec4( 0.62 * dr, 0.0, 0.78 * dr, 0.0 ) ).xyz );
+		if ( mudNear > 0.0 ) normal = gTilt( normal, mudNear * ( 1.0 - max( pool, rill ) ) * ( 0.9 * md.xy + castH * 14.0 * vec2( -cp.x, cp.y ) ) );
 	}`,
       );
   };
-  m.customProgramCacheKey = () => 'mud-3';
+  m.customProgramCacheKey = () => 'mud-4';
   MUD = shared(m);
   return m;
 }

@@ -3,6 +3,7 @@ import type { RoadsData } from '../population';
 import { ROAD_STYLE, roadWidth } from '../roads';
 import { GROUND_GRID } from './areas';
 import type { Pt, Ring } from './mask';
+import { buildDetail, setDetail } from './detail';
 import { GROUND_UNIFORMS } from './uniforms';
 import { courseFieldFromData, groundMaskFromData, type GroundData } from './source';
 
@@ -72,11 +73,17 @@ export function startTownGround(o: TownGroundInput): void {
   };
   try {
     worker ??= new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
-    worker.onmessage = (ev: MessageEvent<{ bytes: Uint8Array; course: Uint8Array }>) => done(ev.data.bytes, ev.data.course);
+    worker.onmessage = (ev: MessageEvent<{ bytes: Uint8Array; course: Uint8Array } | { detail: Uint8Array }>) => {
+      if ('detail' in ev.data) setDetail(ev.data.detail);
+      else done(ev.data.bytes, ev.data.course);
+    };
     // The data went to the worker: if it fails, the ground stays as the picture has it.
     worker.onerror = (ev) => console.warn('ground67: the mask was not built', ev.message);
     worker.postMessage(data, [data.town?.values.buffer, data.drape?.pixels.buffer].filter((b): b is ArrayBuffer => !!b));
   } catch {
-    setTimeout(() => done(groundMaskFromData(data), courseFieldFromData(data)), 0);
+    setTimeout(() => {
+      done(groundMaskFromData(data), courseFieldFromData(data));
+      setDetail(buildDetail());
+    }, 0);
   }
 }

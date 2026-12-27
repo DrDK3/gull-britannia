@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { setParkedShade } from './ground67/parked'; // handoff: (paving)
 import { streetWallRings } from './layout67/kingswearStreetWalls'; // Gull Britannia: (kingswear7, O-83)
 import { plotWallRings } from './layout67/plotWalls'; // Gull Britannia: (plots12, H-2)
 import { gardenWallRings } from './kingswearShore'; // Gull Britannia: (kingswear7, O-83)
@@ -827,6 +828,8 @@ export class StreetLife {
       this.m.compose(this.v.set(p.e, rest.h + 0.02, -p.n), this.q, this.sc);
       this.fleet.set(i, this.m);
     }
+    // handoff: (paving) the dark on the ground under what is parked (./ground67/parked.ts): drawing only.
+    setParkedShade(this.parkedRest.filter((p) => !notParked(p)).map((p) => ({ e: p.e, n: p.n, yaw: p.yaw, half: [VEHICLE[p.id].L / 2, VEHICLE[p.id].W / 2] as const })));
     // Gull Britannia: (garrison) the tank: hidden until the game puts it somewhere (garrisonFrom).
     this.tankIndex = this.fleet.add('tank', VEHICLE.tank.paints[0]!);
     // Gull Britannia: (the lead, O-30) its turret and its gun, each turned about its own place (TANK_GUN).
