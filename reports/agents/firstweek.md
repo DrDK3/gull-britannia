@@ -191,6 +191,8 @@ Nothing under `src/render/` or `public/geo/` was touched, nothing baked, downloa
 
 Type check, lint and build: exit 0. Each alone, exit 0: `m9` 34, `m9pilot` 4, `m9view` 6, `strangerFinishes9` 1, `orders` 19, `ordersDesk` 4, `ordersPilot` 11, `keepsakes` 3, `openings` 11, `turns` 7, `story` 16, `text` 6, `playbill` 5, `places` 13, `coach` with `coachair`, `coachJets` and `coachvoice` 26. `strangerFinishes9`, `ordersPilot`, `playbill` and `places` were last run here before the count of finds, the slip's line and the kiting words went in; CI runs them all on the last commit, with every browser suite.
 
+After the last merge of `lead/b10`: type check, lint and build clean, `m9`, `m9pilot` and `m9view` again.
+
 A frame at `m9_opening` and `m9_lighter`, before and after, is the same to the triangle on both presets (`tools/budget.cjs`):
 
 | | Performance, main / shadow | Balanced, main / reflection / three shadow maps |
