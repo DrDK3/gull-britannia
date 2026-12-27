@@ -2,7 +2,7 @@
 
 Written from `src/gull/app/sound/ledger.ts` by `npx tsx tools/music/ledger.ts`; do not edit it by hand. `tests/gull/audioLedger.test.ts` holds it to the code and to the files: every cue, instrument, family of effects, hall and shipped sound file has one line, and each file is the one whose SHA-256 is given.
 
-**In short.** 50 compositions, all written for this game (28 new in the score of 1967, 6 reworked in it, 16 kept), none an old tune or an arrangement of one. 51 instruments: 29 modelled in code, 22 played from recorded notes in 6 files, all of them CC0 1.0. 9 families of effects and 4 halls, all modelled. Nothing in the game's audio is under a share-alike or a non-commercial licence, and nothing is owed a fee.
+**In short.** 50 compositions, all written for this game (28 new in the score of 1967, 6 reworked in it, 16 kept), none an old tune or an arrangement of one. 51 instruments: 29 modelled in code, 22 played from recorded notes in 6 files, all of them CC0 1.0. 9 families of effects and 9 halls, all modelled. Nothing in the game's audio is under a share-alike or a non-commercial licence, and nothing is owed a fee.
 
 ## The music
 
@@ -162,3 +162,8 @@ All made by the program, no recording. Licence: MIT, the repository’s own (LIC
 | hall: street | a street | `fx/hall.ts` |
 | hall: hull | below decks | `fx/hall.ts` |
 | hall: stone | a stone casemate | `fx/hall.ts` |
+| hall: quay | a quay: one row of fronts behind, the river before | `fx/hall.ts` |
+| hall: water | out on the river | `fx/hall.ts` |
+| hall: shed | Kingswear’s train shed | `fx/hall.ts` |
+| hall: carriage | a railway carriage | `fx/hall.ts` |
+| hall: high | high over everything (no answer) | `fx/hall.ts` |

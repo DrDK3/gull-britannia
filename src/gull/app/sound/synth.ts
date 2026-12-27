@@ -21,6 +21,11 @@ export function seeded(seed: number): () => number {
  * the node to feed. The game and the measuring tool both use it, so what is measured is what is heard.
  */
 export function masterChain(ctx: BaseAudioContext, out: AudioNode = ctx.destination): GainNode {
+  return masterParts(ctx, out).input;
+}
+
+/** (soundstage) The same, with its limiter in hand, so that what it takes off can be read (sound/stage/bench.ts). */
+export function masterParts(ctx: BaseAudioContext, out: AudioNode = ctx.destination): { input: GainNode; limiter: DynamicsCompressorNode } {
   const limiter = ctx.createDynamicsCompressor();
   limiter.threshold.value = -6;
   limiter.knee.value = 3;
@@ -34,7 +39,7 @@ export function masterChain(ctx: BaseAudioContext, out: AudioNode = ctx.destinat
   const headroom = ctx.createGain();
   headroom.gain.value = Math.pow(10, -5 / 20);
   headroom.connect(limiter);
-  return headroom;
+  return { input: headroom, limiter };
 }
 
 export interface LoopHandle {

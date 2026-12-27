@@ -91,13 +91,15 @@ export class ScoreWatch {
 /**
  * The wirelesses about the harbour: where, and in which files (the bandstand's band and the wireless on the grass by it
  * are not heard together). Heard, not drawn: each is indoors, under an awning or among somebody's things.
- * handoff: (soundstage) a place in the scene for each, to be moved to the stage's own placing.
+ * Each is heard from its place by the stage's rules (audio.ts setWireless, placeMusic).
  */
 export interface Wireless {
   id: string;
   e: number;
   n: number;
   h: number;
+  /** (soundstage) Where it is heard from, if not from the set itself: a room's window on the street. How near it is goes by the set. */
+  from?: { e: number; n: number; h: number };
   /** Not where the garrison's band is playing. */
   notWithBand?: boolean;
 }
@@ -105,9 +107,9 @@ export const WIRELESSES: readonly Wireless[] = [
   // Among the deckchairs in Royal Avenue Gardens.
   { id: 'gardens', e: -312, n: 466, h: 4.6, notWithBand: true },
   // The back room of the Dolphin.
-  { id: 'dolphin', e: -473, n: 444, h: 6 },
+  { id: 'dolphin', e: -473, n: 444, h: 6, from: { e: -480.2, n: 441.5, h: 4 } },
   // The guarded post behind the Steam Packet at Kingswear.
-  { id: 'post', e: 46.6, n: 57.3, h: 8 },
+  { id: 'post', e: 46.6, n: 57.3, h: 8, from: { e: 46.6, n: 57.3, h: 9.4 } },
   // A cabin with its hatch open, off the South Embankment.
   { id: 'cabin', e: -268, n: 250, h: 3 },
 ];
@@ -115,9 +117,9 @@ export const WIRELESSES: readonly Wireless[] = [
 export const WIRELESS_NEAR = 3;
 export const WIRELESS_EARSHOT = 34;
 
-/** The nearest set to an ear: how near (0 to 1) and which side of where it looks (-1 left to 1 right). */
-export function wirelessAt(ear: { e: number; n: number; h: number }, yaw: number, withBand: boolean): { near: number; pan: number; id?: string } {
-  let best: { near: number; pan: number; id?: string } = { near: 0, pan: 0 };
+/** The nearest set to an ear: how near (0 to 1), which side of where it looks (-1 left to 1 right), and where it is. */
+export function wirelessAt(ear: { e: number; n: number; h: number }, yaw: number, withBand: boolean): { near: number; pan: number; id?: string; at?: { e: number; n: number; h: number } } {
+  let best: { near: number; pan: number; id?: string; at?: { e: number; n: number; h: number } } = { near: 0, pan: 0 };
   for (const w of WIRELESSES) {
     if (w.notWithBand && withBand) continue;
     const de = w.e - ear.e;
@@ -126,7 +128,7 @@ export function wirelessAt(ear: { e: number; n: number; h: number }, yaw: number
     const near = 1 - Math.min(1, Math.max(0, (d - WIRELESS_NEAR) / (WIRELESS_EARSHOT - WIRELESS_NEAR)));
     if (near <= best.near) continue;
     const flat = Math.hypot(de, dn);
-    best = { near, id: w.id, pan: flat < 0.5 ? 0 : Math.sin(Math.atan2(de, dn) - yaw) * Math.min(1, flat / 6) };
+    best = { near, id: w.id, at: w.from ?? w, pan: flat < 0.5 ? 0 : Math.sin(Math.atan2(de, dn) - yaw) * Math.min(1, flat / 6) };
   }
   return best;
 }
