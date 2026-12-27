@@ -170,7 +170,10 @@ export function layNossShore(grid: Grid & { values: Float32Array }): void {
     const n = grid.n0 + (j + 0.5) * grid.cell;
     for (let i = Math.max(0, at(-300, grid.e0)); i <= Math.min(grid.nx - 1, at(-15, grid.e0)); i++) {
       const k = j * grid.nx + i;
-      grid.values[k] = nossGroundAt(grid.e0 + (i + 0.5) * grid.cell, n, grid.values[k]!);
+      const e = grid.e0 + (i + 0.5) * grid.cell;
+      // (Not beside the branch, whose levels are read from this grid: the patch has the way in's bank there.)
+      if (e > -100 && nearestOn(NOSS_TRACK, e, n).d < 12) continue;
+      grid.values[k] = nossGroundAt(e, n, grid.values[k]!);
     }
   }
 }
@@ -187,9 +190,9 @@ export interface NossPatch {
 /**
  * The branch's centre line past the bridge, as the data has it (src/sim/env/railway.ts), a point every 16 m. The ground
  * is DRAWN down to it for TRACK_DRAWN_M either side (the hill's side lay over the near rail, under the bridge above all);
- * `at`, which the track's own levels are read from, is left alone, so no rail moves.
+ * under the track itself `at` gives the survey's own 8 m ground, which its levels were read from, so no rail moves.
  */
-export const NOSS_TRACK: readonly Pt[] = [[-87.6, 1844.9], [-78.8, 1858.3], [-70.1, 1871.7], [-61.3, 1885.1], [-52.6, 1898.5], [-44.2, 1912.1], [-36.3, 1926], [-28.3, 1939.9], [-20.4, 1953.8], [-12.4, 1967.7], [-4.8, 1981.7], [-1.4, 1997.3], [2, 2013], [5.4, 2028.6], [7.7, 2044.4], [8.5, 2060.3], [9, 2076.3], [8.6, 2092.3], [7.4, 2108.2], [3.1, 2123.6], [-1.2, 2139.1], [-6.6, 2154.1], [-11.9, 2169.2], [-17.2, 2184.3], [-23.1, 2199.2], [-26.4, 2206.5]];
+export const NOSS_TRACK: readonly Pt[] = [[-87.6, 1844.9], [-78.8, 1858.3], [-70.1, 1871.7], [-61.3, 1885.1], [-52.6, 1898.5], [-44.2, 1912.1], [-36.3, 1926], [-28.3, 1939.9], [-20.4, 1953.8], [-12.4, 1967.7], [-4.8, 1981.7], [-1.4, 1997.3], [2, 2013], [5.4, 2028.6], [7.7, 2044.4], [8.5, 2060.3], [9, 2076.3], [8.6, 2092.3], [7.4, 2108.2], [3.1, 2123.6], [-1.2, 2139.1], [-6.6, 2154.1], [-11.9, 2169.2], [-17.2, 2184.3], [-23.1, 2199.2], [-30.1, 2213.5], [-37.7, 2227.6]];
 const TRACK_DRAWN_M = 6;
 const TRACK_UNDER_M = 0.15;
 
@@ -221,7 +224,7 @@ export function nossPatch(base: (e: number, n: number) => number): NossPatch {
     }
   }
   const snap = snapToWalls(s, values, [], [NOSS_QUAY, NOSS_NORTH_WALL].map((w) => ({ line: w.line, top: w.top })));
-  const at = (e: number, n: number): number => {
+  const patched = (e: number, n: number): number => {
     const x = Math.max(0, Math.min(s.nx - 1.001, (e - s.e0) / s.cell - 0.5));
     const y = Math.max(0, Math.min(s.ny - 1.001, (n - s.n0) / s.cell - 0.5));
     const i = Math.floor(x);
@@ -230,6 +233,12 @@ export function nossPatch(base: (e: number, n: number) => number): NossPatch {
     const fy = y - j;
     const k = j * s.nx + i;
     return (values[k]! * (1 - fx) + values[k + 1]! * fx) * (1 - fy) + (values[k + s.nx]! * (1 - fx) + values[k + s.nx + 1]! * fx) * fy;
+  };
+  const at = (e: number, n: number): number => {
+    const { d } = e > -100 ? nearestOn(NOSS_TRACK, e, n) : { d: Infinity };
+    if (d >= TRACK_DRAWN_M) return patched(e, n);
+    const f = Math.max(0, d / TRACK_DRAWN_M - 0.5) * 2;
+    return base(e, n) * (1 - f) + patched(e, n) * f;
   };
   for (let k = 0; k < values.length; k++) {
     const [e, n] = [s.e0 + ((k % s.nx) + 0.5) * s.cell, s.n0 + (Math.floor(k / s.nx) + 0.5) * s.cell];
