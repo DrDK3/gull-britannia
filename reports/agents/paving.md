@@ -32,7 +32,9 @@ worn smoother in the normal as well as the tone. Manholes, gratings, oil and the
 **5. Turf.** Blades by place, shorter where mown; each mower's stripe leans and takes the sun by it; June's daisies in companies on
 lawns. No ground stands up: that is the foliage sitting's (section 4).
 
-**6. The far ground** was not reached.
+**6. The far ground**: not reached as a step, but the worst of it is mended. The terrain's grass tussocks were a bump left in to 260 m however
+small they fell on the screen, and a hillside under a low sun broke into black dashes (`x1_low_sun_field`, `10_wood_field`, on every
+preset). Each size of tussock now fades before it is finer than a pixel (`tussockK`, `src/render/dart.ts`).
 
 ## 2. What was tried and taken out
 
@@ -42,6 +44,7 @@ lawns. No ground stands up: that is the foliage sitting's (section 4).
 - The grain at full strength under a film of water: wet paving glittered. Water levels half of it.
 - A silt with crumbs in it: scales again. Lumps and casts instead.
 - A kerb channel's dark that went on growing where a road's mesh runs past its kerb line: a black band under Dartmouth station's wall (frame 12).
+- Setts' slopes and the wet in their joints kept to half a sett a pixel: rings under a low sun on a wet day. Gone by a third.
 - `cast` for a variable's name: reserved in GLSL, and the mud was not drawn. `tests/ground/detail.test.ts` now reads the ground's shaders for reserved words.
 
 ## 3. What it costs
@@ -56,7 +59,7 @@ lawns. No ground stands up: that is the foliage sitting's (section 4).
 Every step added readings and arithmetic only; no step added a draw, a pass or a program on any preset. By step (E): 1, two readings and the even trade
 above; 2, one `if` on a dry day, some 25 instructions and two noises on wet ground; 3, two readings and 15 instructions; 4, one to three
 noises within 25 m; 5, two readings on turf in place of none. Texture memory: 6.3 MB of detail and 2.1 MB of its mipmaps, 1.1 MB
-of the parked: 9.5 MB. Time at the start: the layers take 0.8 s of the ground's worker (M, Node, one core), beside the page and not in its way;
+of the parked: 9.5 MB. Time at the start: the layers take 0.6 to 0.8 s of the ground's worker (M, Node, one core), beside the page and not in its way;
 until they come the array is one level texel a layer and the ground is the old paint. The parked map is some 20 ms on the page (E).
 
 LOADTIME
@@ -75,15 +78,51 @@ LOADTIME
 - **Rain:** a sky with `rainMmH` wets the streets already. Rings on the pools are not made: `gPool` is where they would go.
 - **Something new that stands on the ground and never moves** can be given to `setParkedShade` (its place, yaw and half length and width).
 
+### For the photographs
+
+What a layer must be to stand in for a made one (`src/render/ground67/detail.ts`; the figures are measured from the made set at 512):
+
+- **Size.** Square, `DETAIL_N` = 512 texels a side, the same for all six (one array texture), tiling at both edges, rows south to north, columns west to
+  east. It covers `DETAIL[name].tile` metres: tar 1.0, stone 0.8, loose 1.2, earth 2.2, turf 1.1, shingle 1.7. The tile may be changed there and nowhere else;
+  at 512 texels a tile over 2.5 m is soft at a gull's feet.
+- **Height**, a `Float32Array` of n × n, 0 to 1 (a value outside is cut in the stored height, but still counts in the slope). One unit is `DETAIL[name].rise` metres: tar
+  0.0034, stone 0.0016, loose 0.012, earth 0.03, turf 0.0085, shingle 0.022. `packLayer` works the slope from it in true metres (rise and tile), so a
+  photograph's displacement map stretched to 0 … 1 needs its own real depth as `rise`. The slope is held to 1.2 either way (`SLOPE_MOST`).
+  Made layers' mean and spread (standard deviation), and the slope's root mean square one way:
+
+| | height | tone | slope |
+| --- | --- | --- | --- |
+| tar | 0.63 ± 0.26 | 0.50 ± 0.16 | 0.25 |
+| stone | 0.55 ± 0.16 | 0.50 ± 0.16 | 0.05 |
+| loose | 0.44 ± 0.19 | 0.50 ± 0.13 | 0.33 |
+| earth | 0.48 ± 0.12 | 0.50 ± 0.11 | 0.06 |
+| turf | 0.56 ± 0.18 | 0.50 ± 0.14 | 0.29 |
+| shingle | 0.44 ± 0.22 | 0.50 ± 0.14 | 0.43 |
+
+- **Tone**, a `Float32Array` of n × n: how light the place is beside its own ground's mean, no colour. `packLayer` moves its mean to 0.5 itself, so only the spread
+  matters: keep it to 0.11 to 0.16. It is a photograph's luminance with every slow change taken out (nothing broader than about a third of the tile, or the tile shows as a
+  grid) and with no light or shadow of its own in it: the slope brings those. The ground's colour is the paint's and is multiplied by 1 + k × tone, k from 0.7 to 1.9 by
+  surface (`paint.ts`, `green/ground.ts`) and 3.4 for a road's tar (`roads.ts`), set for the spreads above. A layer with colour of its own would need more channels: none is free.
+- **Where and when.** `buildDetail` calls `packLayer` for each layer in the ground's worker (`worker.ts`), after the mask has been sent; the bytes are
+  handed over, not copied, and `setDetail` makes the texture on the page's thread (`index.ts`, the worker's `onmessage`, and the fallback without a worker just under
+  it). `setDetail` may be called again at any time: it disposes the old array and every shader has the new one by reference. So photographs can be packed and set after the title and the
+  made set stands until then. Packing one layer is about 10 ms, but upload and mipmaps (6 MB) are one hitch: do it at a loading screen.
+- **What the shader assumes of a made layer.** No period and no direction: it reads twice, at `tile` and at 1.73 times it turned 0.71 radians, so a photograph with a strong grain or one
+  conspicuous stone shows twice and crossed. That matters for turf (choose no combed grass) and stone (no bedding lines, no joints: joints, setts and flags are the paint's own).
+  Height also decides where a wet ground is dark and shines (`gHigh`: low is wet), so its hollows must be its hollows. Rust on the cinders comes where the tone is over 0.02 to 0.16
+  above the mean. The stones' real size matters to the eye: chippings 10 to 14 mm, cinders to 35 mm.
+
 ## 5. What is left, ranked by how much of the screen it spoils
 
-1. **The far ground** (step 6): fields one tone beyond 300 m, no cloud's shadow on the hills. One reading for the cloud (E), and still under reduced motion.
+1. **The far ground** (step 6): fields one tone beyond 300 m, no crop marks, no cloud's shadow on the hills. One reading for the cloud (E), and still under reduced motion.
 2. **Lead and felt flats, and Kingswear's platform slabs**, are the landmarks' kit's and were `patina`'s this sitting: section 4 has the way in. File 1's flat is the first thing a player sees.
 3. **Turf from standing height** is still a picture of turf: it wants tufts.
 4. The Boat Float: a corner of the terrain's mesh stands grey through the mud by the slip (`p_mud_g`, lower right, as before). A change to the ground, so a bake.
 5. Pavements meet across an angle at a hard arris with no worn corner (frame x3).
 6. Joints between flags are the same width everywhere; no flag has sunk.
-7. Not seen on a real card: the wet street's glint in movement, and the anisotropy's worth (4).
+7. On Ultra the occlusion pass darkens a patch of open tar with a straight edge at the left of `p_car_g` (a gull's eye, 0.45 m; 78 against Balanced's 102 of 255). That pass draws with a stock material, so no paint of the
+   ground's reaches it: it is the pass's own at very low eyes, and `src/render/post.ts`'s to mend. There is no Ultra picture of that eye from before.
+8. Not seen on a real card: the wet street's glint in movement, and the anisotropy's worth (4).
 
 ## 6. Decisions for the owner (built as recommended, all open)
 
