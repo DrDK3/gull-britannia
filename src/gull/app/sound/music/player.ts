@@ -137,6 +137,8 @@ export interface MusicHost {
   ctx: BaseAudioContext;
   /** The music's bus: everything the player makes goes into it. */
   bus: AudioNode;
+  /** handoff: (soundstage) A place in the world for a band to be heard from (audio.ts musicStand); without it, everywhere. */
+  stand?: (key: 'bandstand' | 'parade' | 'wireless') => AudioNode | undefined;
   /** (agent score67) Where the recorded notes are (public/music/), if they are to be fetched. */
   packs?: string;
 }
@@ -165,6 +167,8 @@ interface Stream {
   stopped?: boolean;
   /** Ended of itself: its gain is taken apart when its last buffer has rung out. */
   retired?: boolean;
+  /** (soundstage) It comes from its place in the world, not from everywhere. */
+  placed?: boolean;
 }
 
 export interface MusicStats {
@@ -224,7 +228,7 @@ export class MusicPlayer {
   private radio?: Stream;
   private radioNear = 0;
   private radioPan = 0;
-  private radioNodes?: { head: BiquadFilterNode; all: AudioNode[]; pan: StereoPannerNode };
+  private radioNodes?: { head: BiquadFilterNode; all: AudioNode[]; pan: StereoPannerNode; placed?: boolean };
   /** An entry is what `main` is playing. */
   private isEntry = false;
   /** When any of the score's own music was last heard (the least rest before an entry). */
@@ -520,6 +524,7 @@ export class MusicPlayer {
         this.band = this.stream(this.track, after, { loop: true });
         if (this.band) this.band.filter = (bar) => (bar >= this.falter[0] && bar < this.falter[1] ? 'falter' : undefined);
       }
+      if (this.band) this.toStand(this.band, 'parade');
       return;
     }
     if (this.band && this.band.end === undefined) this.endAtBar([this.band], now);
@@ -582,6 +587,21 @@ export class MusicPlayer {
     let g = Math.pow(10, SCORE_TRIM_DB / 20);
     if (s === this.band) g *= 0.42 + 0.58 * (this.bandNear ?? 1);
     return g;
+  }
+
+  /** handoff: (soundstage) Music in the world comes from its place, from the moment the place is known (audio.ts placeMusic). */
+  private toStand(s: Stream, key: 'bandstand' | 'parade'): void {
+    if (s.placed) return;
+    const stand = this.host?.stand?.(key);
+    if (!stand) return;
+    s.out.disconnect();
+    s.out.connect(stand);
+    s.placed = true;
+  }
+
+  /** handoff: (soundstage) Whether anything is being played from a place now. */
+  playsAt(key: 'bandstand' | 'parade' | 'wireless'): boolean {
+    return !!(key === 'bandstand' ? this.folk : key === 'parade' ? this.band : this.radio);
   }
 
   /** Ask for the bars of the next few seconds, and start each when it comes back. */
@@ -779,6 +799,7 @@ export class MusicPlayer {
       knee.connect(this.folk.out);
       this.folk.in = knee;
     }
+    this.toStand(this.folk, 'bandstand');
     // The folk stream feeds the music's bus (MUSIC_BUS_SHARE of the music's volume), so it is set against that share.
     this.folk.out.gain.setTargetAtTime((Math.pow(10, FOLK_DB / 20) * this.folkNear * this.folkNear) / MUSIC_BUS_SHARE, now, 0.15);
     this.feed(this.folk);
@@ -814,7 +835,16 @@ export class MusicPlayer {
       this.onCaption(RADIO_CAPTIONS[name]!);
     }
     this.radio.out.gain.setTargetAtTime((Math.pow(10, RADIO_DB / 20) * this.radioNear * this.radioNear) / MUSIC_BUS_SHARE, now, 0.15);
-    this.radioNodes?.pan.pan.setTargetAtTime(this.radioPan * 0.8, now, 0.1);
+    if (this.radioNodes) {
+      // handoff: (soundstage) From where the set is, by the stage's rules; to a side only where nobody has said where that is (the board).
+      const stand = this.radioNodes.placed ? undefined : this.host!.stand?.('wireless');
+      if (stand) {
+        this.radioNodes.pan.disconnect();
+        this.radioNodes.pan.connect(stand);
+        this.radioNodes.placed = true;
+      }
+      this.radioNodes.pan.pan.setTargetAtTime(this.radioNodes.placed ? 0 : this.radioPan * 0.8, now, 0.1);
+    }
     this.feed(this.radio);
   }
 

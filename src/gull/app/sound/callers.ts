@@ -35,6 +35,8 @@ export interface CallFrom {
   /** Metres from the listener, and the compass bearing (rad). */
   d: number;
   bearing: number;
+  /** How far up from the ear (rad). */
+  up: number;
 }
 
 export class Callers {
@@ -64,6 +66,6 @@ export class Callers {
     x ??= near[Math.min(near.length, AMONG) > 1 ? Math.floor(u * 0.9999 * Math.min(near.length, AMONG)) : 0]!;
     if (e.one) this.keeps.set(sp, x.c.id);
     const p = x.c.pos;
-    return { id: x.c.id, at: { ...p }, d: x.d, bearing: Math.atan2(p.e - ear.e, p.n - ear.n) };
+    return { id: x.c.id, at: { ...p }, d: x.d, bearing: Math.atan2(p.e - ear.e, p.n - ear.n), up: Math.atan2(p.h - ear.h, Math.max(0.1, Math.hypot(p.e - ear.e, p.n - ear.n))) };
   }
 }

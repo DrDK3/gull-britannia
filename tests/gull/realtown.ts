@@ -21,6 +21,7 @@ import { readInt16LE } from '../../src/gull/view/collisionData';
 import { addSceneryLists, type Lie, type SceneryList } from '../../src/gull/game/scenery';
 import { PLAY_BOUNDS } from '../../src/gull/game/playArea';
 import { passageRooms } from '../../src/gull/game/passages';
+import { nossMaskCells, nossTideGrey } from '../../src/render/layout67/nossShore';
 import { tideDistance, tideReaches, type TideMaskSpec } from '../../src/gull/game/tideMask';
 
 /** The grids' directory. `GULL_GEO_DIR` points the tests at another bake of the town (an older one, say): a route that
@@ -146,6 +147,7 @@ export function realTideDistance(): (e: number, n: number) => number {
     const m = JSON.parse(readFileSync(dir + 'manifest.json', 'utf8')) as { waterMask: TideMaskSpec & { file: string } };
     const img = greyPng(new Uint8Array(readFileSync(dir + m.waterMask.file)));
     if (img.w !== m.waterMask.nx || img.h !== m.waterMask.ny) throw new Error('the water mask is not the size the manifest gives');
+    for (const c of nossMaskCells(m.waterMask)) img.px[c.k] = nossTideGrey(c.e, c.n, img.px[c.k]!); // As src/render/dart.ts (noss2).
     mask = { distance: tideDistance(m.waterMask, (k) => img.px[k]!) };
   }
   return mask.distance;

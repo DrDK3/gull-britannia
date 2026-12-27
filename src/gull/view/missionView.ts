@@ -745,6 +745,16 @@ export class MissionView {
 
   private readonly prev = new WeakMap<object, { e: number; n: number; h: number; yaw: number }>();
 
+  /** // handoff: (firstweek) A small prop whose own list has changed in play (the nest's lid, with one thing more on it): drawn afresh. */
+  redraw(p: Prop): void {
+    const was = this.props.get(p);
+    const o = was && buildArtProp(p, this.shop);
+    if (!was || !o) return;
+    this.group.remove(was);
+    this.props.set(p, o);
+    this.group.add(o);
+  }
+
   constructor(readonly mission: Mission, private readonly toScene: ToScene) {
     this.group.name = 'mission';
     // One material and one small texture (names, planking) for every prop that props.ts builds.

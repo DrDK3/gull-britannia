@@ -323,7 +323,8 @@ function levels(t: RealTown, ids: number[]): { floating: Fault[]; buried: Fault[
   const floating: Fault[] = [];
   const buried: Fault[] = [];
   // (ways) Beyond the towns' grid, the ground as the terrain draws it (its 8 m triangles), on which a strip there is draped.
-  const far = farGround(t.geo.elevation);
+  const farTri = farGround(t.geo.elevation);
+  const far = (e: number, n: number) => t.noss.drawnAt(e, n) ?? farTri(e, n); // (noss2) Noss has a patch of its own
   const g = t.town.spec;
   const groundAt = (e: number, n: number) => (e >= g.e0 && n >= g.n0 && e < g.e0 + g.nx * g.cell && n < g.n0 + g.ny * g.cell ? t.groundAt(e, n) : far(e, n));
   const beside = (e: number, n: number) => Math.max(groundAt(e, n), net.surfaceAt(e, n, true) ?? -Infinity, net.pathTop(e, n) ?? -Infinity);

@@ -136,7 +136,6 @@ export function lead(r: Run9, style: Style = 'careful', seconds = 420): boolean 
       onto = false;
       p.call();
     }
-    if (k === 'on') p.call();
     if (k === 'stand' && style === 'careful') onto = true;
     if (k === 'stand' && style === 'caller' && m.nextLight() < 4) p.call();
     if (onto && k !== 'stand' && k !== 'stay' && k !== 'light' && g.mode === Mode.Air) onto = false;
@@ -201,7 +200,11 @@ export function shot(r: Run9): boolean {
   if (m.times.fired < 0) return false;
   // Clear of it, back towards her; then round again, wide, with an eye on the lighter, until she asks to be taken out.
   let round = false;
-  for (let i = 0; i < 40 * 60 && m.running && !m.led; i++) {
+  for (let i = 0; i < 60 * 60 && m.running && !m.led; i++) {
+    if (m.hailing) {
+      p.to(m.leadMark());
+      continue;
+    }
     const d = Math.hypot(p.g.pos.e - LIGHTER9.e, p.g.pos.n - LIGHTER9.n);
     round = round ? d > 80 : d > 125;
     p.to(round ? { e: LIGHTER9.e, n: LIGHTER9.n, h: m.world.waterLevel + 12 } : { e: m.sub.e, n: m.sub.n, h: m.world.waterLevel + 12 });

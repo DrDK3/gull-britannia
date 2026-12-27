@@ -37,6 +37,8 @@ export interface JetHeard {
   lag: number;
   echo: number;
   d: number;
+  /** (soundstage) Where it is heard from: metres from the ear. */
+  from: V3;
 }
 
 /** The three loops, by layer. */
@@ -110,6 +112,7 @@ export function hearJet(a: AirborneJet, me: V3, yaw: number, ahead = 0, water = 
     lag: Math.min(0.045, Math.max(0.0004, (Math.hypot(flat, hs + hm) - Math.hypot(flat, hs - hm)) / SOUND_MS)),
     echo: 0.55 * (1 - smooth(d, 250, 900)),
     d,
+    from: { e, n, h },
   };
 }
 

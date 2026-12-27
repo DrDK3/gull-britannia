@@ -9,6 +9,7 @@ import { KITTERY_SEA_WALL } from '../render/kingswearShore'; // Gull Britannia: 
 import { cutShoreSlips, onBoathouseHard } from '../render/shoreSlips'; // Gull Britannia: (waterside)
 import { EMBANKMENT_FRONT, KINGSWEAR_WHARF_WALL } from '../render/ground67/areas'; // Gull Britannia (agent ground; the lead)
 import { fillBehindQuays, quayWalls, type QuayWall, type TownGrid } from '../sim/env/quays';
+import { NOSS_NORTH_WALL, NOSS_QUAY, layNossShore } from '../render/layout67/nossShore'; // Gull Britannia: (noss2)
 import { BOATFLOAT_RULE_OFF_M, boatfloatDepth, boatfloatQuays, layBoatFloat, levelBoatFloat } from '../render/boatfloatPlan'; // Gull Britannia: the Boat Float's plan of 1967
 import { layPads } from './pads';
 
@@ -178,6 +179,7 @@ export async function loadDartData(base = BASE): Promise<DartData> {
       const curBuf = cur.status === 'fulfilled' && cur.value.byteLength === m.current.nx * m.current.ny * 2 * m.current.components.length ? cur.value : undefined;
       if (!curBuf) issue(m.current.file, cur.status === 'rejected' ? cur.reason : new Error('wrong size'), 'Channel-following stream unavailable.');
       out.geo = new DartGeo(m, elev.value, curBuf);
+      layNossShore(out.geo.elevation); // Gull Britannia: (noss2) the shore at Noss as it was, before anything reads the ground
     }
   }
   // The club's racing marks and the buoys its courses use (RDYC Sailing Programme 2026), with the geodata's marks.
@@ -289,5 +291,5 @@ export function townQuays(town: TownGrid, f: DartFeatures): QuayWall[] {
   const float = (e: number, n: number) => boatfloatDepth(e, n) > -BOATFLOAT_RULE_OFF_M;
   const walls = quayWalls(town, [...f.buildings.map((b) => b.r), ...front], (e, n) => float(e, n) || club(e, n) || slips.some(([se, sn]) => Math.hypot(e - se, n - sn) < 18) || rocks.some(([le, ln]) => Math.hypot(e - le, n - ln) < 70));
   // Gull Britannia: Kingswear's railway wharf had a wall in 1967 (src/render/ground67/areas.ts; agent ground).
-  return [...walls, { line: KINGSWEAR_WHARF_WALL.line.map((p) => [p[0], p[1]] as [number, number]), top: KINGSWEAR_WHARF_WALL.top }, KITTERY_SEA_WALL, ...boatfloatQuays()]; // (kingswear7) and Kittery Court's garden wall
+  return [...walls, { line: KINGSWEAR_WHARF_WALL.line.map((p) => [p[0], p[1]] as [number, number]), top: KINGSWEAR_WHARF_WALL.top }, KITTERY_SEA_WALL, ...[NOSS_QUAY, NOSS_NORTH_WALL].map((w) => ({ line: w.line.map((p) => [p[0], p[1]] as [number, number]), top: w.top })), ...boatfloatQuays()]; // (kingswear7) and Kittery Court's garden wall; (noss2) the yard's two walls
 }

@@ -24,7 +24,12 @@ import { BED_DEFS, texturesOf } from './sound/fx/beds';
 import { JET_TEX, type AirborneJet } from './sound/fx/jets';
 import type { Room } from './sound/fx/hall';
 import { Callers } from './sound/callers';
-import { FX_TRIM_DB } from './sound/fx/mix';
+import { FX_TRIM_DB, LOUD } from './sound/fx/mix';
+import type { Moving, StandOptions } from './sound/fx/engine';
+import { whereSaid, type About, type Ear, type Listening } from './sound/stage/ear';
+import { MIX, moveTime, type MixState } from './sound/stage/states';
+import type { Face } from './sound/stage/place';
+import { fingerOnly, readDevice } from './device';
 export { FOLK_CAPTION } from './sound/music/player';
 export { VOICE_CAP, BED_CAP } from './sound/fx/engine';
 
@@ -38,9 +43,28 @@ const CAPTION_GAP = 8;
  */
 export const MUSIC_HALL_DB = -14;
 
+/** (soundstage) Half the sum of two sides that are partly strangers is this much under the pair (measured, docs/sound/effects.md): put back (dB). */
+export const ONE_EAR_DB = 0.5;
+/** (soundstage, D497) The even setting's compressor: a slow, soft three to one from low down; the node makes up its own gain. */
+export function evenPress(ctx: BaseAudioContext): DynamicsCompressorNode {
+  const c = ctx.createDynamicsCompressor();
+  c.threshold.value = -34;
+  c.knee.value = 14;
+  c.ratio.value = 3;
+  c.attack.value = 0.02;
+  c.release.value = 0.6;
+  return c;
+}
+/** (soundstage) Things placed by the head-related way at once on a telephone. */
+const PHONE_HRTF = 6;
+
 /** Baked first, in this order, as soon as sound starts: the gull, the cues, the commonest beds' textures and calls. */
 const WARM_FX = ['flap', 'land', 'takeoff', 'squawk', 'long_call', 'splash', 'paddle', 'skim', 'step_roof', 'step_quay', 'step_wood', 'grab', 'gulp', 'poop', 'splat', 'bonk', 'tumble', 'deliver', 'objective', 'tag', 'alert', 'lost', 'rung_up_1', 'rung_up_2', 'rung_up_3', 'rung_top', 'rung_down_2', 'rung_down_1', 'rung_down_0', 'orderstamp', 'medal', 'gull_far', 'boot', 'halyard', 'oi', 'shoo', 'huh', 'whistle', 'gust'];
 const WARM_BEDS = ['bed_wind', 'bed_air', 'bed_water', 'bed_town', 'bed_gulls'];
+
+/** (soundstage) The places of the score's own that are in the world, and how long one is kept with nothing playing from it (s): a last note's ringing. */
+export type MusicPlace = 'bandstand' | 'parade' | 'wireless';
+const PLACE_IDLE_S = 8;
 
 export class GameAudio {
   private ctx?: AudioContext;
@@ -58,12 +82,24 @@ export class GameAudio {
   private readonly player = new MusicPlayer();
   private timer?: ReturnType<typeof setInterval>;
   private pausedNow = false;
+  /** (soundstage) The mix's state, the one to go back to from the pause menu, and how far the music has stepped back under a loud thing (dB). */
+  private state: MixState = 'title';
+  private before: MixState = 'title';
+  private musicShut = 0;
+  /** (soundstage) Where the music in the world is now, and when each place was last wanted (placeMusic). */
+  private readonly places = new Map<MusicPlace, { at: V3; up: number }>();
+  private loudAt = -Infinity;
   /** (fauna2) The creatures that give the beds' calls (sound/callers.ts). */
   readonly callers = new Callers();
   private captioned = new Map<string, number>();
-  /** The listener (the camera), for distance, and which way it faces (compass yaw, rad), for left and right. */
-  listener: V3 = { e: 0, n: 0, h: 0 };
-  listenerYaw = 0;
+  /** (soundstage) The ear: where it is and which way it faces, up and down as well (sound/stage/ear.ts earOf), once a frame. */
+  ear: Ear = { at: { e: 0, n: 0, h: 0 }, yaw: 0, pitch: 0 };
+  private how: Listening = 'speakers';
+  /** (soundstage) With one ear everything is in both: one channel from here on. */
+  private last?: GainNode;
+  private headroom?: GainNode;
+  private press?: DynamicsCompressorNode;
+  private even = false;
   /** Called with a caption's text when a captioned sound is heard (sound captions on); unset, no captions. */
   onCaption?: (text: string) => void;
 
@@ -78,25 +114,43 @@ export class GameAudio {
       // Headroom and a limiter (synth.ts masterChain), so nothing can clip.
       const headroom = masterChain(ctx);
       this.master = ctx.createGain();
-      this.master.connect(headroom);
+      this.last = ctx.createGain();
+      this.master.connect(this.last).connect(headroom);
+      this.headroom = headroom;
+      this.applyEven();
       this.fxBus = ctx.createGain();
       this.fxBus.connect(this.master);
       this.musicBus = ctx.createGain();
       this.musicBus.connect(this.master);
       this.store = new FxStore(ctx);
       this.engine = new Engine(ctx, this.store, this.fxBus, this.synth, Math.floor(Math.random() * 2 ** 31));
-      this.engine.onPlayed = (name) => this.caption(name);
+      this.engine.onPlayed = (name, at) => this.caption(name, at);
       this.engine.callers = this.callers;
+      this.engine.movingAt = (at) => this.movingAt?.(at);
+      this.engine.roomed = (at) => this.roomed?.(at);
+      this.engine.barriers.top = this.top;
+      // A phone has a phone's processor: the few nearest things by the dear way, the rest by the cheap one.
+      if (fingerOnly(readDevice())) this.engine.hrtfMost = PHONE_HRTF;
+      this.applyListening();
       // Bake ahead: the halls, then what is heard first.
       this.store.warm('hall', ['open', 'street']);
       this.store.warm('fx', WARM_FX);
       this.store.hold('fx', WARM_FX);
       for (const b of WARM_BEDS) this.store.warm('tex', texturesOf(b));
-      this.store.warm('hall', ['hull', 'stone']);
+      this.store.warm('hall', ['quay', 'water', 'hull', 'stone']);
       // (jets5) Last of all, the aircraft: the first pass of any file is most of a minute off.
       this.store.warm('tex', Object.values(JET_TEX));
+      this.engine.setMix(this.state);
       this.applyVolumes();
-      this.player.attach({ ctx, bus: this.musicBus, packs: new URL(`${import.meta.env.BASE_URL}music/`, document.baseURI).href });
+      this.player.attach({
+        ctx,
+        bus: this.musicBus,
+        packs: new URL(`${import.meta.env.BASE_URL}music/`, document.baseURI).href,
+        stand: (key) => {
+          const p = this.places.get(key);
+          return p && this.musicStand(key, p.at, { falls: false });
+        },
+      });
       // (the lead, O-78) The score has a short room of its own (music/room.ts); its tail is the hall the effects are
       // in, MUSIC_HALL_DB under the dry music. The hall's return passes the effects' trim, which is taken off here.
       const toHall = ctx.createGain();
@@ -122,14 +176,88 @@ export class GameAudio {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     this.master!.gain.setTargetAtTime(this.vol.master, t, 0.05);
-    this.musicBus!.gain.setTargetAtTime(this.vol.music * (this.pausedNow ? 0.2 : MUSIC_BUS_SHARE), t, 0.05);
+    this.musicTo(t, 0.05);
     this.fxBus!.gain.setTargetAtTime(this.pausedNow ? 0 : this.vol.effects, t, 0.05);
   }
 
-  private sync(): void {
+  /** (soundstage) What moves at a place, if anything does: the driver sets it. */
+  movingAt?: (at: V3) => Moving | undefined;
+  /** (soundstage) Whether a place is in the room the gull is in: the driver sets it. */
+  roomed?: (at: V3) => 'same' | 'other' | undefined;
+  private top?: (e: number, n: number) => number;
+
+  /** (soundstage) The top of what is drawn at a place, for what stands between a sound and the ear (stage/between.ts); none, and all is clear. */
+  setWorld(top?: (e: number, n: number) => number): void {
+    this.top = top;
     if (!this.engine) return;
-    this.engine.listener = this.listener;
-    this.engine.listenerYaw = this.listenerYaw;
+    this.engine.barriers.top = top;
+    this.engine.barriers.clear();
+  }
+
+  /** (soundstage, D497) Loud things less loud and quiet ones less quiet: for a small speaker, a late hour or a poor ear. */
+  setEven(on: boolean): void {
+    this.even = on;
+    this.applyEven();
+  }
+
+  private applyEven(): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.last || !this.headroom || this.even === !!this.press) return;
+    this.last.disconnect();
+    this.press?.disconnect();
+    this.press = undefined;
+    if (this.even) this.last.connect((this.press = evenPress(ctx))).connect(this.headroom);
+    else this.last.connect(this.headroom);
+  }
+
+  /** (soundstage) How the player listens (Settings: headphones, speakers, one ear). Taken at once, while things sound. */
+  setListening(how: Listening): void {
+    this.how = how;
+    this.applyListening();
+  }
+
+  private applyListening(): void {
+    if (!this.engine || !this.last || !this.ctx) return;
+    this.engine.setListening(this.how);
+    const one = this.how === 'one';
+    this.last.channelCount = one ? 1 : 2;
+    this.last.channelCountMode = one ? 'explicit' : 'max';
+    this.last.gain.setTargetAtTime(one ? Math.pow(10, ONE_EAR_DB / 20) : 1, this.ctx.currentTime, 0.02);
+  }
+
+  /** (soundstage) The state the mix is in: the driver says it from what the controller knows (stage/states.ts). The pause menu's is its own. */
+  setMix(to: MixState): void {
+    if (to !== 'paused') this.before = to;
+    const s = this.pausedNow ? 'paused' : to;
+    if (s === this.state) return;
+    const tc = moveTime(this.state, s) / 3;
+    this.state = s;
+    this.engine?.setMix(s);
+    if (this.ctx) this.musicTo(this.ctx.currentTime, tc);
+  }
+
+  get mix(): MixState {
+    return this.state;
+  }
+
+  /** The music's bus: its volume, its share, the state's part, and half of what the ear has closed by. */
+  private musicTo(t: number, tc: number): void {
+    const g = this.vol.music * MUSIC_BUS_SHARE * Math.pow(10, (MIX[this.state].music + (this.musicShut = (this.engine?.closedDb ?? 0) / 2)) / 20);
+    this.musicBus!.gain.setTargetAtTime(g, t, tc);
+    this.engine?.setMusicGain(g, t, tc);
+  }
+
+  /** (soundstage) How long since a gun or a missile went off (s). */
+  get sinceLoud(): number {
+    return (this.ctx?.currentTime ?? 0) - this.loudAt;
+  }
+
+  get inPause(): boolean {
+    return this.pausedNow;
+  }
+
+  private sync(): void {
+    if (this.engine) this.engine.ear = this.ear;
   }
 
   /** Play an effect; `at` (game position) places it: quieter, duller and wetter with distance, to the left or right. */
@@ -144,16 +272,19 @@ export class GameAudio {
       return;
     }
     this.sync();
+    if (LOUD.has(name)) this.loudAt = ctx.currentTime;
     this.engine.play(name, at, gainDb, rate);
   }
 
-  private caption(name: string): void {
+  private caption(name: string, at?: About): void {
     const r: Recipe | undefined = RECIPES[name];
     if (!this.onCaption || !r?.caption || !this.ctx) return;
     const now = this.ctx.currentTime;
     if (now - (this.captioned.get(name) ?? -1e9) < CAPTION_GAP) return;
     this.captioned.set(name, now);
-    this.onCaption(r.caption);
+    // (soundstage, D498) And where, for whoever cannot hear which way; what is ahead goes without saying.
+    const where = at ? whereSaid(at) : '';
+    this.onCaption(where && !r.caption.includes(where) ? `${r.caption}, ${where}` : r.caption);
   }
 
   /** (jets5) The aircraft of a low pass, every frame (engine.ts setAircraft), and the caption due with them, if one is. */
@@ -178,10 +309,15 @@ export class GameAudio {
   setScene(beds: Bed[], airHz = 16000, room: Room = 'open'): void {
     this.scene = beds;
     if (this.engine && this.ctx) {
-      this.engine.air.frequency.setTargetAtTime(airHz, this.ctx.currentTime, 0.4);
+      this.engine.setAir(airHz);
       this.engine.setRoom(room);
     }
     this.applyBeds();
+  }
+
+  /** (soundstage) What a call comes back from here (stage/place.ts facesAbout). */
+  setFaces(faces: readonly Face[]): void {
+    if (this.engine) this.engine.faces = faces;
   }
 
   /** The hall by hand (the sound board); the soundscape sets it in play through setScene. */
@@ -202,6 +338,24 @@ export class GameAudio {
   setWind(_speed: number): void {}
   // ------------------------------------------------------------------ music (sound/music/player.ts)
 
+  /**
+   * handoff: (soundstage, for score67) The one door for music in the world: a band, a wireless at a window, a brass
+   * band on a steamer. Connect a source to the node this returns and it is heard from `at` (e, n, h) by the stage's
+   * rules: which way, how far, what stands between, the place's hall, the music's volume and the mix's state. Call it
+   * again with the same key to move it (each frame, for a thing that goes); `dropMusicStand` takes it away. Undefined
+   * until sound runs. By default it is whole within 14 m (`ref`) and falls away beyond as everything does; `falls:
+   * false` leaves the distance to the caller.
+   */
+  musicStand(key: string, at: V3, o?: StandOptions): GainNode | undefined {
+    if (!this.engine || !this.musicBus) return undefined;
+    this.sync();
+    return this.engine.stand(key, at, this.musicBus, o);
+  }
+
+  dropMusicStand(key: string): void {
+    this.engine?.dropStand(key);
+  }
+
   /** The music: 'title', 'results', 'epilogue', or 'mission' and 'chase' (the file's own bed). */
   music(name: string, restS = 0): void {
     this.player.music(name, restS);
@@ -217,8 +371,29 @@ export class GameAudio {
     this.player.setTension(rung);
   }
 
-  /** File 2's band: how near the listener is to it (0 to 1), or undefined for music everywhere. */
-  setMusicSource(near: number | undefined): void {
+  /**
+   * (soundstage) Say where some of the score is in the world, or that it is nowhere now. The player asks for the place
+   * when it starts the music there (MusicHost.stand); the place is taken away when nothing has been playing from it for
+   * PLACE_IDLE_S, and not sooner: File 2's band plays on through the pause, when nobody says where it is.
+   */
+  private placeMusic(key: MusicPlace, at?: V3): void {
+    const now = this.ctx?.currentTime ?? 0;
+    const p = this.places.get(key);
+    if (at) {
+      if (p && (p.at.e !== at.e || p.at.n !== at.n || p.at.h !== at.h) && this.player.playsAt(key)) this.musicStand(key, at, { falls: false });
+      this.places.set(key, { at, up: now });
+    } else if (p) {
+      if (this.player.playsAt(key)) p.up = now;
+      else if (now - p.up > PLACE_IDLE_S) {
+        this.dropMusicStand(key);
+        this.places.delete(key);
+      }
+    }
+  }
+
+  /** File 2's band: how near the listener is to it (0 to 1), or undefined for music everywhere; and where it plays. */
+  setMusicSource(near: number | undefined, at?: V3): void {
+    this.placeMusic('parade', at);
     this.player.setMusicSource(near);
   }
 
@@ -233,18 +408,20 @@ export class GameAudio {
     return ctx.currentTime - (ctx.outputLatency || 0);
   }
 
-  /** The garrison's folk ensemble on the bandstand: how near the listener is (0 to 1). */
-  setFolkBand(near: number): void {
+  /** The garrison's folk ensemble on the bandstand: how near the listener is (0 to 1), and where it plays. */
+  setFolkBand(near: number, at?: V3): void {
+    this.placeMusic('bandstand', near > 0 ? at : undefined);
     this.player.onCaption = this.onCaption;
     this.player.setFolkBand(near);
     this.engine?.setBandPresent(this.player.folkPresent());
   }
 
   /**
-   * (agent score67) A wireless in the scene: how near the nearest set is (0 to 1) and which side it is on (-1 to 1).
-   * handoff: (soundstage) placed as the folk band is, by nearness on the music's bus; it wants the stage's own placing.
+   * (agent score67) A wireless in the scene: how near the nearest set is (0 to 1), which side it is on (-1 to 1), and
+   * (soundstage) where it is: it is then heard from there by the stage's rules, and the side is not used.
    */
-  setWireless(near: number, pan: number): void {
+  setWireless(near: number, pan: number, at?: V3): void {
+    this.placeMusic('wireless', near > 0 ? at : undefined);
     this.player.onCaption = this.onCaption;
     this.player.setWireless(near, pan);
   }
@@ -275,7 +452,8 @@ export class GameAudio {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     this.fxBus!.gain.setTargetAtTime(paused ? 0 : this.vol.effects, t, 0.08);
-    this.musicBus!.gain.setTargetAtTime(this.vol.music * (paused ? 0.2 : MUSIC_BUS_SHARE), t, 0.2);
+    this.setMix(paused ? 'paused' : this.before);
+    this.musicTo(t, 0.2);
   }
 
   private schedule(): void {
@@ -284,15 +462,19 @@ export class GameAudio {
     const now = ctx.currentTime;
     // The beds' scattered one-shots, and sounds waiting to be baked.
     if (!this.pausedNow) this.engine?.tick();
+    // (soundstage) The score steps back under a jet as the harbour does, half as far, and comes back with it.
+    if (Math.abs((this.engine?.closedDb ?? 0) / 2 - this.musicShut) > 0.2) this.musicTo(now, 0.05);
     this.player.schedule(now);
   }
 
   /** Counts for tests and the sound board: one-shots sounding, beds playing, nodes alive and the most at once. */
-  stats(): { voices: number; beds: number; nodes: number; peakNodes: number; bedNames: string[]; track: string; baked: number; waiting: number; bytes: number; longestBakeMs: number; longestMainMs: number; room: string; music: MusicStats } {
+  stats(): { mix: MixState; /** Ways looked along for what stands between, since sound began. */ rays: number; voices: number; beds: number; nodes: number; peakNodes: number; bedNames: string[]; track: string; baked: number; waiting: number; bytes: number; longestBakeMs: number; longestMainMs: number; room: string; music: MusicStats } {
     const e = this.engine;
     const s = this.store;
     const music = this.player.stats();
     return {
+      mix: this.state,
+      rays: e?.barriers.rays ?? 0,
       voices: e?.voicesNow ?? 0,
       beds: e?.bedCount ?? 0,
       nodes: (this.synth?.alive ?? 0) + (e?.alive ?? 0) + music.nodes,

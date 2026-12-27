@@ -39,7 +39,7 @@ import { Coach, type CoachPrompt, KITE_TEACH_WIND, tokenise } from '../game/coac
 import { GuardState } from '../game/guard';
 import { Mode, NO_CONTROLS, type GullControls } from '../game/gull';
 import { M1_CONDITIONS } from '../game/m1';
-import type { Mission, MissionConditions, MissionEvent, ObjectiveState, Results } from '../game/mission';
+import type { Mission, MissionConditions, MissionEvent, ObjectiveState, Results, WatchCue } from '../game/mission';
 import { Mission9, type Stage9 } from '../game/m9';
 import { conditionsFor, createMission } from '../game/operations';
 import type { Sitting } from '../game/story';
@@ -85,6 +85,7 @@ import { semaphoreArms } from '../../render/landmarks67/kingswearYard'; // hando
 import { MissionView } from '../view/missionView';
 import { GameAudio } from './audio';
 import { RECIPES } from './sound/recipes';
+import { earOf } from './sound/stage/ear';
 import { SoundDriver, landFromTrees } from './sound/driver'; // handoff: (sound) the soundscape's beds and cues.
 import { BRIEFINGS, FREE_DATELINE, OPERATIONS, SECOND_BRIEFINGS, type Briefing } from './briefings';
 import { fingerOnly, mainFinger, readDevice } from './device';
@@ -220,7 +221,8 @@ export interface HudState {
   /** The clock from the fiction, while it runs: "Courier back", "13.30", and the seconds left. */
   deadline?: { label: string; clock: string; left: number };
   /** handoff: (parade) The mission's live cue (Mission.cue): File 2's column at the stand, or how soon it will be. */
-  cue?: { text: string; live: boolean };
+  /** // handoff: (firstweek) with a tone, where the moment is a danger and not good news. */
+  cue?: WatchCue;
   /**
    * Who is taking an interest: where each is from the way the gull looks (rad; 0 ahead, positive to the right) and how
    * strongly (0 to 1). Strongest first; people in nearly the same direction are shown as one.
@@ -440,6 +442,8 @@ export interface OrderStamp {
   grade?: string;
   /** (score67) It is the tenth, or the like, and has left something at the nest (service.ts keepsakes). */
   kept?: boolean;
+  /** (firstweek) What this has left at the nest, by name. */
+  nest?: string;
 }
 /** How long the stamp is on show (s). */
 const ORDER_S = 5;
@@ -497,6 +501,7 @@ export class GullGame {
   readonly model = new GullModel();
   readonly audio = new GameAudio();
   private readonly sound = new SoundDriver(this.audio); // handoff: (sound)
+  private readonly lookDir = new THREE.Vector3();
   /** The wingbeats heard in a row, and when the last was (the mission's clock, s). */
   private flapRun = 0;
   private flapAt = -1;
@@ -1486,6 +1491,7 @@ export class GullGame {
     if (!done.length && !credits.length) return [];
     const day = w.start.day;
     const was = standing(recordsOf(this.st)).name;
+    const held = new Set(keepsakes(standing(recordsOf(this.st)), this.st.orders.total).map((k) => k.id));
     const had = keepsakes({ grade: 0 }, this.st.orders.total).length;
     let book = this.st.orders;
     const out: OrderStamp[] = [];
@@ -1510,6 +1516,15 @@ export class GullGame {
     const grade = standing(recordsOf(this.st)).name;
     if (grade !== was && out.length) out[out.length - 1]!.grade = grade;
     if (out.length && keepsakes({ grade: 0 }, book.total).length > had) out[out.length - 1]!.kept = true;
+    // handoff: (firstweek) And what it has left at the nest, by name: a grade's and a tenth order's thing was put there and nobody was told.
+    const left = keepsakes(standing(recordsOf(this.st)), book.total).filter((k) => !held.has(k.id));
+    if (left.length && out.length) out[out.length - 1]!.nest = left.map((k) => k.name).join('; ');
+    // It is there now, for a player who goes to look: the lid had it only from the next flight.
+    const lid = left.length && this.mission instanceof FreeFlight ? this.mission.props.find((p) => p.id === 'keepsakes') : undefined;
+    if (lid) {
+      lid.data = { ...lid.data, ids: [...held, ...left.map((k) => k.id)] };
+      this.missionView?.redraw(lid);
+    }
     return out;
   }
 
@@ -2132,6 +2147,8 @@ export class GullGame {
 
   private applySettings(s: Settings): void {
     this.audio.setVolumes(s.muted ? 0 : s.master, s.music, s.effects);
+    this.audio.setListening(s.listening);
+    this.audio.setEven(s.evenSound);
     this.audio.onCaption = s.soundCaptions ? (text) => this.messages.toast(`[${text}]`, 'info') : undefined; // handoff: (sound) sound captions.
     const v = this.view;
     if (!v) return;
@@ -2587,7 +2604,8 @@ export class GullGame {
         // The plain ring (where a drop would land) only in flight, with something to drop, from 3 m or more: on a perch or
         // on the water it lay at the gull's feet and said nothing (review 1210, the pale rings). ON TARGET always shows.
         // (Nor in File 1's lessons: a drop is not one of them, and the first flight has enough to read.)
-        const worth = pred && (pred.onTarget || (!m.inLessons() && g.isAirborne() && g.payload > 0 && g.pos.h - pred.point.h >= 3));
+        // handoff: (firstweek) a file where nothing is for hitting shows no drop ring (Mission.dropMatters).
+        const worth = pred && (pred.onTarget || (m.dropMatters() && !m.inLessons() && g.isAirborne() && g.payload > 0 && g.pos.h - pred.point.h >= 3));
         if (pred && worth) {
           v.toScene(pred.point.e, pred.point.n, pred.point.h + 0.05, this.dropRing.position);
           const d = Math.hypot(pred.point.e - g.pos.e, pred.point.n - g.pos.n, pred.point.h - g.pos.h);
@@ -2609,27 +2627,29 @@ export class GullGame {
         }
       }
       // handoff: (sound) the wind and the rush of air are the soundscape's beds now (sound/driver.ts), not setWind.
-      this.audio.listenerYaw = pose.yaw; // handoff: (sound) left and right follow the view.
     }
     if (!m) this.trainsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), 0, dt, v.camera.position); // handoff: (trains) under the title too
     // (the lead, O-67) The Old Battery's gun stands as File 8 has it: put out of true by the gull, squared by Pichugin.
     if (this.dart?.batteryInside) traverseGun(this.dart.batteryInside, m instanceof Mission8 ? m.gunTurn : 0);
-    this.sound.step(playing ? m : undefined, dt); // handoff: (sound)
+    this.sound.step(playing ? m : undefined, dt, this.st.screen === 'results' || this.st.screen === 'briefing' ? this.st.screen : 'title'); // handoff: (sound)
     const cam = v.camera.position;
-    this.audio.listener = { e: cam.x, n: -cam.z, h: cam.y + wl };
+    // (soundstage) The ear: between the camera's eye and the gull, facing as the picture does, and never banked (sound/stage/ear.ts).
+    const look = v.camera.getWorldDirection(this.lookDir);
+    this.audio.ear = earOf({ e: cam.x, n: -cam.z, h: cam.y + wl }, { e: look.x, n: -look.z, h: look.y }, m ? pose : undefined, this.audio.ear.yaw);
     // handoff: (parade2) File 2's music is its band's: the brass is fuller near it (within 20 m) and half as loud 150 m off.
-    const band = playing ? m?.musicSource() : undefined;
+    const bandAt = m?.musicSource();
+    const band = playing ? bandAt : undefined;
     // handoff: (parade2) the town turns out for File 2, behind its rope, and stirs when the parade breaks.
     const occ = m?.occasion();
     this.dart?.setOccasion(occ ? m!.id : undefined, occ?.stirred);
-    this.audio.setMusicSource(band ? 1 - Math.min(1, Math.max(0, (Math.hypot(band.e - cam.x, band.n + cam.z) - 20) / 130)) : undefined);
+    this.audio.setMusicSource(band ? 1 - Math.min(1, Math.max(0, (Math.hypot(band.e - cam.x, band.n + cam.z) - 20) / 130)) : undefined, bandAt);
     // (the lead, O-43) The garrison's folk ensemble on the bandstand, in the files it plays in: whole within
     // BAND.full m, gone at BAND.earshot.
     const folk = playing && m && folkBandIn(m.id) ? 1 - Math.min(1, Math.max(0, (Math.hypot(BAND.at[0] - cam.x, BAND.at[1] + cam.z) - BAND.full) / (BAND.earshot - BAND.full))) : 0;
-    this.audio.setFolkBand(folk);
-    // handoff: (score67) the wirelesses about the harbour (sound/scoreWatch.ts), by the nearest of them.
+    this.audio.setFolkBand(folk, { e: BAND.at[0], n: BAND.at[1], h: BAND.floor + 1.3 });
+    // (score67) the wirelesses about the harbour (sound/scoreWatch.ts), by the nearest of them.
     const set = playing && m ? wirelessAt({ e: cam.x, n: -cam.z, h: cam.y + wl }, pose?.yaw ?? 0, folkBandIn(m.id)) : undefined;
-    this.audio.setWireless(set?.near ?? 0, set?.pan ?? 0);
+    this.audio.setWireless(set?.near ?? 0, set?.pan ?? 0, set?.at);
     // (the lead, O-82) The five on the bandstand play by the tune's own beat: the clock the music is on, or with no
     // sound running the frame's (the tune is then only seen). Out of play they keep the pose they had.
     if (playing && m && folkBandIn(m.id)) this.dart?.streetLife?.setBandMoment(folkMoment(this.audio.musicClock() ?? t));
@@ -3025,7 +3045,8 @@ export class GullGame {
     const d = t ? Math.hypot(t.e - g.pos.e, t.n - g.pos.n, t.h - g.pos.h) : 0;
     const bw = el.offsetWidth;
     const bh = el.offsetHeight;
-    if (!t || d < MARKER_NEAR || bw <= 0) {
+    // handoff: (firstweek) File 9's targets lie a step apart: Mission.markerNear.
+    if (!t || d < (m.markerNear() ?? MARKER_NEAR) || bw <= 0) {
       el.style.visibility = 'hidden';
       return;
     }

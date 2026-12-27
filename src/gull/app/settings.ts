@@ -6,6 +6,7 @@
  * pause menu.)
  */
 
+import { LISTENINGS, type Listening } from './sound/stage/ear';
 import { DEFAULT_FLIGHT, FLIGHT_STYLES, type FlightStyle } from '../game/gull';
 
 export const SETTINGS_VERSION = 2;
@@ -24,6 +25,10 @@ export interface Settings {
   muted: boolean;
   music: number;
   effects: number;
+  /** (soundstage, D495) What the sound comes out of: speakers, headphones (heard all round), or everything in both for one ear. */
+  listening: Listening;
+  /** (soundstage, D497) Loud things less loud and quiet ones less quiet. */
+  evenSound: boolean;
   /** The predicted-impact ring under the gull. */
   dropMarker: boolean;
   /** Every operation playable without finishing the one before. */
@@ -80,6 +85,8 @@ export const DEFAULT_SETTINGS: Settings = {
   muted: false,
   music: 0.6,
   effects: 0.9,
+  listening: 'speakers',
+  evenSound: false,
   dropMarker: true,
   unlockAll: false,
   hudScale: 1,
@@ -113,7 +120,7 @@ export const RANGES: Partial<Record<keyof Settings, [number, number]>> = {
 };
 
 /** The allowed values of each setting that is a choice of words. */
-const CHOICES: Partial<Record<keyof Settings, readonly string[]>> = { subtitleBg: SUBTITLE_BGS, flight: FLIGHT_STYLES };
+const CHOICES: Partial<Record<keyof Settings, readonly string[]>> = { subtitleBg: SUBTITLE_BGS, flight: FLIGHT_STYLES, listening: LISTENINGS };
 
 const KEY = 'gull-britannia.settings.v2';
 const OLD_KEY = 'gull-britannia.settings';

@@ -119,6 +119,13 @@ export interface Objective {
   state: ObjectiveState;
 }
 
+/** handoff: (parade; firstweek) A line for the HUD's watch plate; `live` while it is the moment itself, and its tone when that is not good news. */
+export interface WatchCue {
+  text: string;
+  live: boolean;
+  tone?: 'warn' | 'bad';
+}
+
 export interface DropPoint {
   id: string;
   label: string;
@@ -2593,11 +2600,21 @@ export abstract class Mission implements GullHost, GuardHost {
     return false;
   }
 
+  /** handoff: (firstweek) Whether a drop can matter in this file: where nothing is for hitting, its ring is not shown. */
+  dropMatters(): boolean {
+    return true;
+  }
+
+  /** handoff: (firstweek) How near its target the marker is still shown (m), where a file's targets lie a step apart; the controller's own distance by default. */
+  markerNear(): number | undefined {
+    return undefined;
+  }
+
   /**
    * handoff: (parade) A line for the HUD's watch plate while it holds, and whether it is the moment itself (shown as
    * such): File 2's column at the stand. None by default.
    */
-  cue(): { text: string; live: boolean } | undefined {
+  cue(): WatchCue | undefined {
     return undefined;
   }
 

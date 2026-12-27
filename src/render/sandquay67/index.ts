@@ -5,6 +5,7 @@ import { Kit } from '../landmarks';
 import { VARIANTS_1967 } from '../afloat/fleet1967';
 import { PARKED } from '../layout67/carparks'; // Gull Britannia (agent afloat2): the yard's lorry, a boat on her bed
 import { hull, Kit as VesselKit } from '../vessels';
+import { NOSS_BRIDGE, NOSS_QUAY, berthOf } from '../layout67/nossShore'; // (noss2)
 import { buildPlant, lattice } from '../plant'; // Gull Britannia (agent noss): the yard's plant as machines
 import {
   BOLLARDS,
@@ -22,11 +23,15 @@ import {
   APRON_WORK,
   YARD_WORK,
   apron,
+  LOWER_NOSS_SLIPS,
   NOSS_BERTH,
+  NOSS_BRIDGE_LENGTH,
+  NOSS_PARAPET,
+  bridgeAt,
   NOSS_HULL,
   NOSS_JETTY,
   NOSS_PLANT,
-  NOSS_QUAY,
+  NOSS_PENS,
   NOSS_RAILS,
   NOSS_SHEDS,
   berthAt,
@@ -50,13 +55,15 @@ import {
  * dinghies, the sheds' doors, laid-up yachts on cradles; and at Noss the working yard seen from the river.
  *
  * Cost: at Sandquay one vertex-coloured mesh and the laid-up boats merged into one mesh per material (two or three);
- * at Noss the same again. Built once at load. Visual only: the gull meets what the collision bake reads from this
+ * at Noss the same again (its shore and quay are the ground's: src/render/layout67/nossShore.ts). Built once at load. Visual only: the gull meets what the collision bake reads from this
  * picture (Sandquay lies in the harbour grid; Noss lies outside the fine grids, so it is never solid).
  */
 
 export interface Sandquay67Input {
   /** Ground (m ODN) at (e, n), as the picture draws it. */
   ground: (e: number, n: number) => number;
+  /** Gull Britannia: (noss2) the ground's drawn surface, triangles and all, for rails laid on it (else `ground`). */
+  drawn?: (e: number, n: number) => number;
   detail?: 'high' | 'low';
   /** Gull Britannia: (fronts) the near level's kit (../landmarks67/close.ts). */
   close?: Kit;
@@ -911,6 +918,12 @@ const NC = {
   block: 0x5b4a38,
   staging: 0x7d6a52,
   plank: 0x9a8566,
+  sash: 0xb9b5a6,
+  pane: 0x26313c,
+  bar: 0x4a4f4e,
+  stone: 0x7a756a,
+  cope: 0x8f897c,
+  track: 0x7c7468,
 };
 
 /** A darker tone of a colour (k < 1). */
@@ -921,8 +934,9 @@ function shade(hex: number, k: number): number {
 
 /**
  * A shed of corrugated sheeting: walls down to the lowest ground under it, a ridged roof with roof lights, the
- * corrugations as shadowed ribs, and on the gable that faces the quay (its south-west end; `doors`) tall sliding doors
- * under a lintel. Solid as baked (the walls and the roof); the ribs, lights and door frames are a hand proud.
+ * corrugations as shadowed ribs, a band of shop windows under the eaves of the long ones, and tall sliding doors under a
+ * lintel in the gable its plan names (`doors`). (noss2) Or of brick with sash windows, or of tarred boards (`build`).
+ * Solid as baked (the walls and the roof); the ribs, lights, windows and door frames are a hand proud.
  */
 function gabled(kit: Kit, fine: Kit, s: (typeof NOSS_SHEDS)[number], ground: (e: number, n: number) => number): void {
   const t = (s.bearing * Math.PI) / 180;
@@ -934,19 +948,23 @@ function gabled(kit: Kit, fine: Kit, s: (typeof NOSS_SHEDS)[number], ground: (e:
     const p = at(a * s.len, c * s.wid);
     lo = Math.min(lo, ground(p[0], p[1]) - 0.3);
   }
+  const sheet = !s.build;
+  const wallsOf = kit.dressed ? (s.build === 'brick' ? DRESS.brick : s.build === 'boards' ? DRESS.boards : DRESS.sheet) : 0;
+  kit.surface = wallsOf;
   kit.box(s.at[0], lo, s.at[1], s.wid, s.eaves - lo, s.len, s.bearing, s.walls);
+  kit.surface = kit.dressed && sheet ? DRESS.sheet : 0;
   const rise = s.ridge - s.eaves;
   const half = s.wid / 2 + 0.4;
   const slope = Math.hypot(half, rise);
   const ang = Math.atan2(rise, half);
   for (const side of [-1, 1]) {
     const [ce, cn] = at(0, (side * half) / 2);
-    const m = new THREE.Matrix4().compose(V3(ce, s.eaves + rise / 2, cn), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -t, side * ang, 'YXZ')), new THREE.Vector3(1, 1, 1));
+    const m = new THREE.Matrix4().compose(V3(ce, s.eaves + rise / 2, cn), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -t, -side * ang, 'YXZ')), new THREE.Vector3(1, 1, 1));
     kit.add(new THREE.BoxGeometry(slope, 0.15, s.len + 0.6), m, s.roof);
     // Roof lights: a pale band of glazed sheets along each slope, a third of the way up.
-    if (s.len > 20) {
+    if (s.len > 20 && sheet) {
       const [le, ln] = at(0, (side * half) * 0.62);
-      const lm = new THREE.Matrix4().compose(V3(le, s.eaves + rise * 0.38 + 0.1, ln), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -t, side * ang, 'YXZ')), new THREE.Vector3(1, 1, 1));
+      const lm = new THREE.Matrix4().compose(V3(le, s.eaves + rise * 0.38 + 0.1, ln), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -t, -side * ang, 'YXZ')), new THREE.Vector3(1, 1, 1));
       fine.add(new THREE.BoxGeometry(slope * 0.22, 0.04, s.len - 4), lm, NC.roofLight);
     }
   }
@@ -959,30 +977,71 @@ function gabled(kit: Kit, fine: Kit, s: (typeof NOSS_SHEDS)[number], ground: (e:
     gab.tri(V3(l[0], s.eaves, l[1]), V3(r[0], s.eaves, r[1]), V3(top[0], s.ridge, top[1]));
     gab.tri(V3(r[0], s.eaves, r[1]), V3(l[0], s.eaves, l[1]), V3(top[0], s.ridge, top[1]));
   }
+  kit.surface = wallsOf;
   put(kit, gab, s.walls);
+  kit.surface = 0;
+  // Sash windows in a brick building: every 2.8 m along both sides, on each floor, with a stone sill.
+  if (s.build === 'brick') {
+    const floors = s.floors ?? 1;
+    const rise = (s.eaves - s.base) / floors;
+    for (let f = 0; f < floors; f++) {
+      const sill = s.base + f * rise + 1.0;
+      const k = Math.floor((s.len - 1.6) / 2.8);
+      for (let i = 0; i < k; i++) {
+        const a = (i - (k - 1) / 2) * 2.8;
+        for (const side of [-1, 1]) {
+          const p = at(a, side * (s.wid / 2 + 0.03));
+          if (sill < ground(p[0], p[1]) + 0.4) continue; // the hill is over it
+          fine.box(p[0], sill, p[1], 0.05, 1.5, 1.05, s.bearing, NC.sash);
+          fine.box(p[0], sill + 0.05, p[1], 0.07, 1.4, 0.95, s.bearing, NC.pane);
+          fine.box(p[0], sill + 0.72, p[1], 0.09, 0.06, 0.95, s.bearing, NC.sash);
+          fine.box(p[0], sill + 0.05, p[1], 0.09, 1.4, 0.05, s.bearing, NC.sash);
+          fine.box(p[0], sill - 0.12, p[1], 0.16, 0.12, 1.25, s.bearing, NC.coping);
+        }
+      }
+    }
+  }
+  // Shop windows: a band of panes under the eaves of a long shed, in iron bars.
+  if (sheet && s.len > 25) {
+    const high = Math.min(1.7, (s.eaves - s.base) * 0.3);
+    for (let a = -s.len / 2 + 3; a <= s.len / 2 - 3; a += 4.5) {
+      for (const side of [-1, 1]) {
+        const p = at(a, side * (s.wid / 2 + 0.03));
+        const foot = s.eaves - 0.7 - high;
+        if (foot < ground(p[0], p[1]) + 1) continue;
+        fine.box(p[0], foot, p[1], 0.06, high, 3.0, s.bearing, NC.pane);
+        for (const m of [-1.5, -0.75, 0, 0.75, 1.5]) {
+          const q = at(a + m, side * (s.wid / 2 + 0.05));
+          fine.box(q[0], foot, q[1], 0.06, high, 0.07, s.bearing, NC.bar);
+        }
+      }
+    }
+  }
   // Corrugations: shadowed ribs every 1.2 m along the long walls (every 2.4 m on the lower preset's far sheds).
   const rib = shade(s.walls, 0.72);
   // Gull Britannia: (fronts) and not where the sheet has its own (landmarks67/surfaces.ts).
-  if (!kit.dressed) for (let a = -s.len / 2 + 0.8; a < s.len / 2 - 0.4; a += 1.2) {
+  if (!kit.dressed && sheet) for (let a = -s.len / 2 + 0.8; a < s.len / 2 - 0.4; a += 1.2) {
     for (const side of [-1, 1]) {
       const p = at(a, side * (s.wid / 2 + 0.02));
       fine.box(p[0], lo, p[1], 0.04, s.eaves - lo, 0.22, s.bearing + 90, rib);
     }
   }
-  // The south-west gable (the end at -len/2, towards the quay and the berth): tall doors under a lintel.
-  if (s.id.startsWith('works-')) {
-    const g = at(-s.len / 2 - 0.05, 0);
-    const dw = Math.min(s.wid - 3, 9 + (s.wid > 20 ? 5 : 0));
-    const dh = Math.min(s.eaves - s.base - 1.2, s.wid > 20 ? 9 : 6);
-    kit.box(g[0], s.base, g[1], dw, dh, 0.12, s.bearing, NC.doors);
+  // The doors' gable: tall sliding doors under a lintel and their runner.
+  if (s.doors) {
+    const end = s.doors * (s.len / 2);
+    const g = at(end + s.doors * 0.05, 0);
+    const foot = Math.max(s.base, ground(...at(end + s.doors * 0.6, 0)));
+    const dw = Math.min(s.wid - 3, s.wid > 20 ? 14 : 9);
+    const dh = Math.min(s.eaves - foot - 0.9, s.wid > 20 ? 9 : 6);
+    kit.box(g[0], foot, g[1], dw, dh, 0.12, s.bearing, NC.doors);
     for (const c of [-dw / 2, 0, dw / 2]) {
-      const p = at(-s.len / 2 - 0.12, c);
-      fine.box(p[0], s.base, p[1], 0.25, dh, 0.1, s.bearing, NC.doorFrame);
+      const p = at(end + s.doors * 0.12, c);
+      fine.box(p[0], foot, p[1], 0.25, dh, 0.1, s.bearing, NC.doorFrame);
     }
-    const lt = at(-s.len / 2 - 0.12, 0);
-    fine.box(lt[0], s.base + dh, lt[1], dw + 0.8, 0.35, 0.14, s.bearing, NC.doorFrame);
-    // The door's runner rail above, carried past the opening.
-    fine.box(lt[0], s.base + dh + 0.45, lt[1], dw * 2, 0.12, 0.12, s.bearing, NC.doorFrame);
+    const lt = at(end + s.doors * 0.12, 0);
+    fine.box(lt[0], foot + dh, lt[1], dw + 0.8, 0.35, 0.14, s.bearing, NC.doorFrame);
+    // The runner rail above, carried past the opening as far as the wall goes.
+    fine.box(lt[0], foot + dh + 0.45, lt[1], Math.min(dw * 2, s.wid - 0.6), 0.12, 0.12, s.bearing, NC.doorFrame);
   }
 }
 
@@ -1000,66 +1059,74 @@ function along2(line: readonly Pt[], step: number): Pt[] {
 }
 
 /**
- * The quay wall along the yard's river face: a face of masonry down into the mud, the coping, a level apron behind it
- * over the bank, timber fenders, bollards and iron ladders. Leaves a gap where the berth's ways run down to the water.
+ * What the yard's quay has that a town's has not: timber fenders down its face every 4 m, clear of the ladders. The wall,
+ * its coping, bollards, rings and ladders are the quays' own (src/render/quays.ts), as is the ground behind it.
  */
-function nossQuay(kit: Kit, fine: Kit, ground: (e: number, n: number) => number, low: boolean): void {
-  const { line, coping } = NOSS_QUAY;
-  const pts = along2(line, 2);
-  const face = new Tris();
-  const top = new Tris();
-  const weed = new Tris();
-  const inBerth = (e: number, n: number) => {
-    const t = (NOSS_BERTH.bearing * Math.PI) / 180;
-    const de = e - NOSS_BERTH.head[0];
-    const dn = n - NOSS_BERTH.head[1];
-    const c = de * Math.cos(t) - dn * Math.sin(t);
-    return Math.abs(c) < NOSS_BERTH.width / 2 + 1;
-  };
-  let bollard = 0;
-  for (let i = 1; i < pts.length; i++) {
-    const a = pts[i - 1]!;
-    const b = pts[i]!;
-    const m: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    if (inBerth(m[0], m[1])) continue;
-    const de = b[0] - a[0];
-    const dn = b[1] - a[1];
-    const l = Math.hypot(de, dn);
-    // Landward: to the left of the line's direction (it runs south-east with the river on its right).
-    const le = -dn / l;
-    const ln = de / l;
-    const back = 6;
-    const foot = Math.min(ground(a[0] - le * 3, a[1] - ln * 3), -1.5) - 1;
-    face.quad(V3(a[0], coping, a[1]), V3(a[0], 0.6, a[1]), V3(b[0], 0.6, b[1]), V3(b[0], coping, b[1]));
-    weed.quad(V3(a[0], 0.6, a[1]), V3(a[0], foot, a[1]), V3(b[0], foot, b[1]), V3(b[0], 0.6, b[1]));
-    top.quad(V3(a[0], coping, a[1]), V3(b[0], coping, b[1]), V3(b[0] + le * back, coping, b[1] + ln * back), V3(a[0] + le * back, coping, a[1] + ln * back));
-    // The coping: granite blocks a hand proud of the face.
-    const bearing = (Math.atan2(de, dn) * 180) / Math.PI;
-    kit.box(m[0] - le * 0.25, coping - 0.05, m[1] - ln * 0.25, 0.9, 0.3, l + 0.02, bearing, NC.coping);
-    // Fenders every 4 m, bollards every 12 m, a ladder every 30 m.
-    bollard += l;
-    if (Math.round(bollard) % 4 === 0) fine.box(m[0] - le * -0.0 + -le * 0.2, -1.0, m[1] - ln * 0.2, 0.3, coping - 0.6 + 1.0, 0.3, bearing, NC.fender);
-    if (Math.round(bollard) % 12 === 0) {
-      const p: Pt = [m[0] + le * 0.9, m[1] + ln * 0.9];
-      const c = new THREE.Matrix4().compose(V3(p[0], coping + 0.35, p[1]), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1));
-      kit.add(new THREE.CylinderGeometry(0.2, 0.24, 0.7, low ? 6 : 10), c, C.bollard);
-      kit.add(new THREE.CylinderGeometry(0.3, 0.3, 0.08, low ? 6 : 10), new THREE.Matrix4().compose(V3(p[0], coping + 0.72, p[1]), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1)), C.bollard);
+function nossFenders(fine: Kit): void {
+  const { line, top } = NOSS_QUAY;
+  let s = 0;
+  for (let k = 1; k < line.length; k++) {
+    const [ae, an] = line[k - 1]!;
+    const [be, bn] = line[k]!;
+    const len = Math.hypot(be - ae, bn - an);
+    const ue = (be - ae) / len;
+    const un = (bn - an) / len;
+    for (let x = Math.ceil(s / 4) * 4; x < s + len; x += 4) {
+      const d = x - s;
+      if (Math.abs(((x - 20) % 48 + 48) % 48) < 1) continue;
+      fine.box(ae + ue * d + un * 0.2, -1.2, an + un * d - ue * 0.2, 0.3, top + 1.1, 0.3, (Math.atan2(ue, un) * 180) / Math.PI, NC.fender);
     }
-    if (Math.round(bollard) % 30 === 0) {
-      for (const sgn of [-0.22, 0.22]) {
-        const p: Pt = [m[0] - le * 0.12 + (de / l) * sgn, m[1] - ln * 0.12 + (dn / l) * sgn];
-        fine.box(p[0], -1.5, p[1], 0.05, coping + 1.5 + 0.9, 0.05, bearing, 0x2a2a2a);
-      }
-      for (let h = -1.2; h < coping; h += 0.35) fine.box(m[0] - le * 0.12, h, m[1] - ln * 0.12, 0.03, 0.03, 0.44, bearing, 0x2a2a2a);
+    s += len;
+  }
+}
+
+/** The open bays beside the bank's shop: brick walls, with timber in one and plate in the next (solid). */
+function nossPens(kit: Kit, ground: (e: number, n: number) => number): void {
+  const P = NOSS_PENS;
+  const t = (P.bearing * Math.PI) / 180;
+  const at = (a: number, c: number): Pt => [P.at[0] + Math.sin(t) * a + Math.cos(t) * c, P.at[1] + Math.cos(t) * a - Math.sin(t) * c];
+  const long = P.bays * P.bay;
+  const wall = (a: number, c: number, along: number, across: number) => {
+    const p = at(a, c);
+    let lo = Infinity;
+    for (const [x, y] of [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]] as const) lo = Math.min(lo, ground(...at(a + x * along, c + y * across)));
+    kit.surface = kit.dressed ? DRESS.brick : 0;
+    kit.box(p[0], lo - 0.4, p[1], across, P.base + P.high - lo + 0.4, along, P.bearing, 0x7d5344);
+    kit.surface = 0;
+  };
+  for (let i = 0; i <= P.bays; i++) wall((i - P.bays / 2) * P.bay, 0, 0.35, P.deep);
+  wall(0, -P.deep / 2, long + 0.35, 0.35);
+  for (let i = 0; i < P.bays; i++) {
+    const a = (i + 0.5 - P.bays / 2) * P.bay;
+    for (const c of i % 2 ? [-5.2, -2.6] : [-5, -1.4]) {
+      const p = at(a, c);
+      const g = ground(p[0], p[1]);
+      if (i % 2) kit.box(p[0], g - 0.2, p[1], 2.1, 0.5 + 0.2 * i, 3.4, P.bearing, C.rust);
+      else for (let row = 0; row < 4; row++) kit.box(p[0], g - 0.1 + row * 0.32, p[1], 3.0 - row * 0.15, 0.28, 3.8 - row * 0.3, P.bearing, row % 2 ? 0x8f7250 : 0xa38660);
     }
   }
-  put(kit, face, NC.quay);
-  put(kit, top, C.concrete);
-  put(kit, weed, C.weed);
+}
+
+/** The slips at Lower Noss: two timber ways each on a strip of concrete laid down the foreshore (drawing only). */
+function lowerNossSlips(fine: Kit, ground: (e: number, n: number) => number): void {
+  for (const { from, to } of LOWER_NOSS_SLIPS) {
+    const pts = along2([from, to], 4);
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1]!;
+      const b = pts[i]!;
+      const ha = ground(a[0], a[1]) + 0.18;
+      const hb = ground(b[0], b[1]) + 0.18;
+      slab(fine, a, b, 2.4, ha, hb, 0.4, NC.groundway);
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const re = (b[1] - a[1]) / l;
+      const rn = -(b[0] - a[0]) / l;
+      for (const c of [-0.7, 0.7]) slab(fine, [a[0] + re * c, a[1] + rn * c], [b[0] + re * c, b[1] + rn * c], 0.28, ha + 0.16, hb + 0.16, 0.18, NC.ways);
+    }
+  }
 }
 
 /** Rails on sleepers along a polyline (drawing only): `gauge` m between the two rails. */
-function rails(fine: Kit, line: readonly Pt[], gauge: number, ground: (e: number, n: number) => number, level?: number): void {
+function rails(fine: Kit, line: readonly Pt[], gauge: number, ground: (e: number, n: number) => number, level?: number, skip?: (e: number, n: number) => boolean): void {
   const pts = along2(line, 3);
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1]!;
@@ -1069,13 +1136,16 @@ function rails(fine: Kit, line: readonly Pt[], gauge: number, ground: (e: number
     const l = Math.hypot(de, dn);
     const bearing = (Math.atan2(de, dn) * 180) / Math.PI;
     const m: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    const h = level ?? ground(m[0], m[1]);
+    if (skip?.(m[0], m[1])) continue;
+    // (noss2) Pitched with the ground, and lifted where it rises between: laid level, the rails sank in it by turns.
+    const [ha, hb] = level === undefined ? [ground(a[0], a[1]), ground(b[0], b[1])] : [level, level];
+    const over = level === undefined ? Math.max(0, ground(m[0], m[1]) - (ha + hb) / 2) : 0;
     for (const sgn of [-1, 1]) {
       const re = (dn / l) * (sgn * gauge) / 2;
       const rn = (-de / l) * (sgn * gauge) / 2;
-      fine.box(m[0] + re, h + 0.02, m[1] + rn, 0.09, 0.13, l + 0.02, bearing, C.rail);
+      slab(fine, [a[0] + re, a[1] + rn], [b[0] + re, b[1] + rn], 0.09, ha + over + 0.15, hb + over + 0.15, 0.2, C.rail);
     }
-    if (gauge < 3) fine.box(m[0], h - 0.02, m[1], gauge + 0.9, 0.06, 0.6, bearing, 0x3a332c);
+    if (gauge < 3) fine.box(m[0], (ha + hb) / 2 + over - 0.02, m[1], gauge + 0.9, 0.08, 0.6, bearing, 0x3a332c);
   }
 }
 
@@ -1193,30 +1263,94 @@ function nossBerth(kit: Kit, fine: Kit, vessels: { root: THREE.Object3D; m: THRE
   kit.add(new THREE.CylinderGeometry(0.5, 0.5, 0.12, 12), new THREE.Matrix4().compose(V3(cp.e, cp.h + 0.95, cp.n), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1)), C.soot);
 }
 
-function nossYard(kit: Kit, fine: Kit, ground: (e: number, n: number) => number, low: boolean): { vessels: THREE.Group; plant: THREE.Object3D } {
+/**
+ * The way in: the bridge over the railway, two stone abutments with solid ramps behind them and a flat span of iron
+ * girders between stone parapets, and a field gate standing open at its west end. The stone is solid by being drawn; the
+ * span is drawn in the fine work and is solid by its plan, with the air under it (`nossSpanBoxes`).
+ */
+function nossBridge(kit: Kit, fine: Kit, ground: (e: number, n: number) => number): void {
+  const B = NOSS_BRIDGE;
+  const L = NOSS_BRIDGE_LENGTH;
+  const bearing = (Math.atan2(B.west[0] - B.east[0], B.west[1] - B.east[1]) * 180) / Math.PI;
+  const topAt = (s: number) => (s <= B.from ? B.eastTop + ((B.deck - B.eastTop) * s) / B.from : s <= B.to ? B.deck : B.deck + ((B.westTop - B.deck) * (s - B.to)) / (L - B.to));
+  const o = B.width / 2 - NOSS_PARAPET.thick / 2;
+  const stone = kit.dressed ? DRESS.ashlar : 0;
+  for (const [s0, s1] of [[0, B.from], [B.to, L]] as const) {
+    const n = Math.max(2, Math.round((s1 - s0) / 3));
+    for (let i = 0; i < n; i++) {
+      const a = s0 + ((s1 - s0) * i) / n;
+      const b = s0 + ((s1 - s0) * (i + 1)) / n;
+      const m = bridgeAt((a + b) / 2);
+      const top = topAt((a + b) / 2);
+      let lo = Infinity;
+      for (const s of [a, b]) for (const c of [-1, 1]) lo = Math.min(lo, ground(...bridgeAt(s, (c * B.width) / 2)));
+      kit.surface = stone;
+      kit.box(m[0], lo - 0.5, m[1], B.width, top - 0.25 - lo + 0.5, b - a, bearing, NC.stone);
+      kit.surface = 0;
+      slab(kit, bridgeAt(a), bridgeAt(b), B.width - 2 * NOSS_PARAPET.thick, topAt(a), topAt(b), 0.4, NC.track);
+      kit.surface = stone;
+      for (const k of [-1, 1]) {
+        slab(kit, bridgeAt(a, k * o), bridgeAt(b, k * o), NOSS_PARAPET.thick, topAt(a) + NOSS_PARAPET.high, topAt(b) + NOSS_PARAPET.high, NOSS_PARAPET.high + 0.4, NC.stone);
+        slab(fine, bridgeAt(a, k * o), bridgeAt(b, k * o), NOSS_PARAPET.thick + 0.14, topAt(a) + NOSS_PARAPET.high + 0.1, topAt(b) + NOSS_PARAPET.high + 0.1, 0.12, NC.cope);
+      }
+      kit.surface = 0;
+    }
+  }
+  const [a, b] = [bridgeAt(B.from - 0.3), bridgeAt(B.to + 0.3)];
+  slab(fine, a, b, B.width - 0.1, B.deck, B.deck, 0.2, NC.track);
+  for (const c of [-1.7, -0.6, 0.6, 1.7]) slab(fine, bridgeAt(B.from - 0.3, c), bridgeAt(B.to + 0.3, c), 0.22, B.deck - 0.2, B.deck - 0.2, B.thick - 0.2, C.ironGrey);
+  for (const k of [-1, 1]) slab(fine, bridgeAt(B.from, k * o), bridgeAt(B.to, k * o), 0.08, B.deck + NOSS_PARAPET.high, B.deck + NOSS_PARAPET.high, NOSS_PARAPET.high + 0.1, C.ironGrey);
+  // The gate: two oak posts and five white bars, swung back against the bank.
+  const gate: Pt = [-49.2, 1942.6];
+  for (const k of [-1, 1]) {
+    const p: Pt = [gate[0] + k * 2.1 * 0.88, gate[1] + k * 2.1 * 0.47];
+    fine.box(p[0], ground(p[0], p[1]) - 0.4, p[1], 0.22, 1.9, 0.22, 28, C.timberDark);
+  }
+  const hinge: Pt = [gate[0] - 2.1 * 0.88, gate[1] - 2.1 * 0.47];
+  const end: Pt = [hinge[0] - 1.9, hinge[1] + 3];
+  for (let i = 0; i < 5; i++) slab(fine, hinge, end, 0.05, ground(...hinge) + 0.4 + i * 0.23, ground(...hinge) + 0.4 + i * 0.23, 0.09, 0xd8d5ca);
+}
+
+function nossYard(kit: Kit, fine: Kit, ground: (e: number, n: number) => number, low: boolean, drawn = ground): { vessels: THREE.Group; plant: THREE.Object3D } {
   for (const s of NOSS_SHEDS) {
-    kit.surface = kit.dressed ? DRESS.sheet : 0; // Gull Britannia: (fronts) walls and roof are the corrugated sheet they are
     gabled(kit, fine, s, ground);
-    kit.surface = 0;
   }
   const vessels: { root: THREE.Object3D; m: THREE.Matrix4 }[] = [];
   nossBerth(kit, fine, vessels, ground, low);
-  nossQuay(kit, fine, ground, low);
-  for (const r of NOSS_RAILS) rails(fine, r.line, r.gauge, ground, r.gauge > 3 ? NOSS_PLANT.find((m) => m.id === 'noss-portal-crane')?.base : undefined);
+  nossFenders(fine);
+  nossBridge(kit, fine, ground);
+  nossPens(kit, ground);
+  lowerNossSlips(fine, ground);
+  for (const r of NOSS_RAILS) rails(fine, r.line, r.gauge, drawn, r.gauge > 3 ? NOSS_PLANT.find((m) => m.id === 'noss-portal-crane')?.base : undefined, (e, n) => { const [a, c] = berthOf(e, n); return a > -2 && Math.abs(c) < NOSS_BERTH.width / 2 + 0.5; });
   // The plant: cranes, the derrick and the sheerlegs as machines (src/render/plant/), solid by their plan.
   const plant = buildPlant(NOSS_PLANT, { low, ground, name: 'plant' });
-  // The jetty at Higher Noss Point: timber on piles.
-  for (let i = 1; i < NOSS_JETTY.length; i++) {
-    const a = NOSS_JETTY[i - 1]!;
-    const b = NOSS_JETTY[i]!;
-    slab(kit, a, b, 6, 3.4, 3.4, 0.5, C.timber);
+  // The jetty on the point's river face: a timber deck on piles braced in pairs, a kerb along its edges and fenders.
+  {
+    const [a, b] = [NOSS_JETTY.line[0]!, NOSS_JETTY.line[1]!];
+    const { width, deck } = NOSS_JETTY;
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    for (let x = 0; x <= len; x += 5) {
-      for (const side of [-1, 1]) {
-        const ue = (b[0] - a[0]) / len;
-        const un = (b[1] - a[1]) / len;
-        kit.box(a[0] + ue * x + un * side * 2.7, -4, a[1] + un * x - ue * side * 2.7, 0.35, 7.0, 0.35, 0, C.timberDark);
+    const ue = (b[0] - a[0]) / len;
+    const un = (b[1] - a[1]) / len;
+    const bearing = (Math.atan2(ue, un) * 180) / Math.PI;
+    slab(kit, a, b, width, deck, deck, 0.35, 0x5c5247);
+    // (noss2) Its planks across it, weathered, no two beside each other the same (drawing only, a hand proud).
+    const board = low ? 2.4 : 1.2;
+    for (let x = board / 2, i = 0; x < len; x += board, i++) {
+      fine.box(a[0] + ue * x, deck, a[1] + un * x, width - 0.6, 0.03, board - 0.07, bearing, [0x857a6b, 0x786d60, 0x8d8272, 0x7f7466, 0x73695c][(i * 7 + (i >> 2)) % 5]!);
+    }
+    for (const side of [-1, 1]) {
+      const o = side * (width / 2 - 0.15);
+      kit.box((a[0] + b[0]) / 2 + un * o, deck, (a[1] + b[1]) / 2 - ue * o, 0.3, 0.25, len, bearing, C.timberDark);
+    }
+    for (let x = 1; x <= len; x += 4.5) {
+      const c: Pt = [a[0] + ue * x, a[1] + un * x];
+      fine.box(c[0], deck - 0.75, c[1], 0.3, 0.4, width, bearing + 90, C.timberDark);
+      for (const side of [-1, 0, 1]) kit.box(c[0] + un * side * (width / 2 - 0.5), -7, c[1] - ue * side * (width / 2 - 0.5), 0.35, 7 + deck - 0.35, 0.35, 0, C.timberDark);
+      if (!low) for (const side of [-1, 1]) {
+        const p = (o: number, h: number) => V3(c[0] + un * o, h, c[1] - ue * o);
+        beam(fine, p(side * (width / 2 - 0.5), -1), p(0, deck - 0.8), 0.18, C.timberDark);
       }
+      fine.box(c[0] - un * (width / 2 + 0.15), -1.5, c[1] + ue * (width / 2 + 0.15), 0.3, deck + 1.9, 0.3, bearing, NC.fender);
     }
   }
   return { vessels: mergeByMaterial(vessels, 'noss67-vessels'), plant: plant.group };
@@ -1251,7 +1385,7 @@ export function buildSandquay67(input: Sandquay67Input): Sandquay67 {
   const nfine = new Kit(); // (noss) drawing only: ribs, door frames, fenders, ladders, rails, shores and staging
   nkit.dress(input.close); // Gull Britannia: (fronts)
   nfine.dress(input.close);
-  const noss = nossYard(nkit, nfine, input.ground, low);
+  const noss = nossYard(nkit, nfine, input.ground, low, input.drawn);
   const nfineMesh = nfine.mesh('landmark-fine');
   nfineMesh.castShadow = false;
   group.add(nkit.mesh('noss67'), noss.vessels, nfineMesh, noss.plant);
