@@ -232,7 +232,10 @@ const mirrorHolds = (page) =>
     const titleAt = await page.evaluate(() => performance.timeOrigin + performance.getEntriesByName('gb:title')[0].startTime);
     const early = photos.filter((p) => p.at < titleAt);
     const tiles = await page.evaluate(async () => { await window.__gull.game.groundsCame; return window.__gull.game.groundTiles(); });
-    if (preset === 'balanced') check('balanced: the photographed grounds were asked for after the title, and are laid', tiles.length === 6 && Math.abs(tiles[5] - 1) < 1e-3 && photos.length === 5 && !early.length, `tiles ${tiles}; ${photos.map((p) => `${p.file} ${Math.round(p.at - titleAt)} ms`).join(', ')}`);
+    // handoff: (canopy) the five grounds and, after them, the one sheet of leaves.
+    const grounds = photos.filter((p) => p.file.startsWith('ground-'));
+    const inOrder = photos.length === 6 && grounds.length === 5 && photos[5].file === 'leaves.webp';
+    if (preset === 'balanced') check('balanced: the photographed grounds and leaves were asked for after the title, and the grounds are laid', tiles.length === 6 && Math.abs(tiles[5] - 1) < 1e-3 && inOrder && !early.length, `tiles ${tiles}; ${photos.map((p) => `${p.file} ${Math.round(p.at - titleAt)} ms`).join(', ')}`);
     else check('performance: no photograph is asked for, and the made ground lies', photos.length === 0 && Math.abs(tiles[5] - 1.7) < 1e-3, `tiles ${tiles}; ${photos.map((p) => p.file).join(' ')}`);
     check(`${preset}: no page or shader errors, and no draw refused`, errors.length === 0, errors.join(' | ').slice(0, 300));
     await page.context().close();
