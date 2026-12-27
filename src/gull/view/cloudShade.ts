@@ -14,7 +14,7 @@ import { noiseTile } from '../../render/noiseTile';
 /** Turns of the noise to a metre of the cloud layer (which is a kilometre up: skyDome.ts). */
 export const CLOUD_PER_M = 0.125 / 1000;
 /** What a cloud's shadow takes of the sun's light, at most. */
-export const CLOUD_SHADE = 0.62;
+export const CLOUD_SHADE = 0.82;
 /** How far into a cloud (in the noise's own height) the shade is whole: its edge, some 60 m of ground. */
 const EDGE = 0.2;
 

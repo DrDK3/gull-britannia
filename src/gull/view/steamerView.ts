@@ -23,7 +23,7 @@ const SMOKE_LIFE = 15;
 const SMOKE_EVERY = SMOKE_LIFE / SMOKE_N;
 const SMOKE_EVERY_LYING = 2.5;
 /** (trifles) Each is drawn out by this share of the way to the next, so that the trail is one thing. */
-const SMOKE_DRAWN = 0.62;
+const SMOKE_DRAWN = 0.86;
 /** A puff rises this far in all (m), most of it at first, and grows from and to these radii (m). */
 const SMOKE_RISE = 9;
 const SMOKE_R0 = 0.7;
@@ -234,7 +234,7 @@ export class SteamerView {
       if (u < 0 || u >= 1) return;
       // Up fast out of the funnel, then slowly on; each puff a little to one side of the last, higher or lower, bigger
       // or smaller, and more so as it ages.
-      const rise = SMOKE_RISE * (1 - Math.exp(-age / 3.5)) + 0.3 * age + (jb - 0.5) * 3.2 * u;
+      const rise = SMOKE_RISE * (1 - Math.exp(-age / 3.5)) + 0.3 * age + (jb - 0.5) * 2.2 * u;
       const ws = Math.hypot(we, wn) || 1;
       const side = (ja - 0.5) * (1 + 6 * u);
       // It grows as it ages, and thins all the way: a coal smoke is thick for its first few lengths and then a stain.

@@ -604,7 +604,7 @@ function buildNest(m: Mesher): void {
   m.add(tinted(heap, (x, y, z) => {
     const r = Math.hypot(x, z);
     const n = speck(Math.round(x * 41), Math.round(z * 41));
-    return r < 0.36 ? mix(mix(0x8d7743, 0xb7a067, n), 0x4a3c22, r > 0.3 ? 0.35 : 0.1) : mix(mix(0x241b10, 0x54432a, n * 0.8), 0x120d08, y < 0.05 ? 0.5 : 0);
+    return r < 0.36 ? mix(mix(0x776a49, 0x9a8d6c, n), 0x4a3c22, r > 0.3 ? 0.35 : 0.1) : mix(mix(0x241b10, 0x54432a, n * 0.8), 0x120d08, y < 0.05 ? 0.5 : 0);
   }), null);
   // Sticks: bent, tapering, grey ones and brown, across each other two and three deep.
   const BARK = [0x6b5136, 0x7d6241, 0x5a4a38, 0x8a7a63, 0x4b3a29, 0x94876f];
@@ -660,7 +660,7 @@ function buildNest(m: Mesher): void {
     const turn = (0.5 + 0.7 * q) * (i % 2 ? 1 : -1) * Math.min(1, 0.2 / r);
     const y = (x: number) => 0.072 + 0.075 * Math.max(0, (x - 0.2) / 0.17) ** 1.6 + 0.01 * k;
     const r2 = Math.min(0.37, r + 0.07 * (k - 0.35));
-    m.add(sweep([at(a - turn * 0.5, r, y(r)), at(a, r * 1.02 + 0.006, y(r) + 0.012 * q), at(a + turn * 0.5, r2, y(r2) + 0.012 * p)], (u) => 0.0034 * (1 - 0.7 * u), 3, { caps: false }), mix(0xcdb67a, 0x94803f, q));
+    m.add(sweep([at(a - turn * 0.5, r, y(r)), at(a, r * 1.02 + 0.006, y(r) + 0.012 * q), at(a + turn * 0.5, r2, y(r2) + 0.012 * p)], (u) => 0.0034 * (1 - 0.7 * u), 3, { caps: false }), mix(0xb8aa82, 0x82774f, q));
   }
   // Down, her own: white and a pale grey, curled, caught where the grass holds it.
   for (let i = 0; i < 13; i++) {

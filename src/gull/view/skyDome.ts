@@ -19,8 +19,7 @@ varying vec3 vRay;
 void main() {
 	vRay = ( modelMatrix * vec4( position, 1.0 ) ).xyz - cameraPosition;
 	gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
-	// (trifles) A hair inside the far plane: on it, one triangle of the box's face could round past it and leave a hole.
-	gl_Position.z = gl_Position.w * 0.999999;
+	gl_Position.z = gl_Position.w;
 }
 `;
 

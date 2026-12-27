@@ -30,4 +30,20 @@ window.T = {
     const d = g.mission.world.movers.driver(name);
     return d && d.movers.find((m) => m.active && test(m));
   },
+  /** Every program made so far with the texture units it takes, the fullest first (said on the page's console). */
+  units() {
+    const r = g.view.renderer, gl = r.getContext();
+    const kinds = new Set([gl.SAMPLER_2D, gl.SAMPLER_CUBE, gl.SAMPLER_2D_SHADOW, gl.SAMPLER_3D, gl.SAMPLER_2D_ARRAY]);
+    const list = r.info.programs.map((p) => {
+      let n = 0;
+      for (let i = 0; i < gl.getProgramParameter(p.program, gl.ACTIVE_UNIFORMS); i++) {
+        const u = gl.getActiveUniform(p.program, i);
+        if (kinds.has(u.type)) n += u.size;
+      }
+      return [n, p.name || p.type];
+    });
+    list.sort((a, b) => b[0] - a[0]);
+    console.warn(`units of ${gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS)}: ${list.map(([n, k]) => `${k}=${n}`).join(' ')}`);
+    return `${list.length} programs, most ${list[0][0]}`;
+  },
 };

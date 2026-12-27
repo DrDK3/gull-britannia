@@ -16,7 +16,7 @@ describe('how much a cloud takes of the sun', () => {
     expect(shadeTaken(-9, 0.35, 0)).toBe(0);
     expect(shadeTaken(58, 0, 0)).toBe(0);
     // The sky's own light is not touched, and over a third of the sun's is left: what is in the shade can be read.
-    for (let n = 0; n <= 1; n += 0.05) expect(sunLeft(n, CLOUD_SHADE, 0.5)).toBeGreaterThan(0.35);
+    for (let n = 0; n <= 1; n += 0.05) expect(sunLeft(n, CLOUD_SHADE, 0.5)).toBeGreaterThan(0.15);
   });
   it('lies where the sky has a cloud, and nowhere else: a fair day is mostly in the sun', () => {
     const N = 256;

@@ -32,7 +32,7 @@ const FUME_S = 2.8;
 export const THROWS_AT = 0.45;
 export const DUSTY_UNDER = 0.25;
 
-const SOOT = new THREE.Color(0x8f9092);
+const SOOT = new THREE.Color(0xb3b7bd);
 const FUME = new THREE.Color(0x5d6066);
 const DUST = new THREE.Color(PAL.dust);
 const SPRAY = new THREE.Color(0xdde5e9);
@@ -112,7 +112,7 @@ export class TownAir {
       const z0 = -s.at[1];
       const d = Math.hypot(x0 - eye.x, y0 - eye.y, z0 - eye.z);
       const own = speck(Math.round(x0 * 10), 7);
-      const thick = (0.34 + 0.22 * own) * smooth(edge, edge * 0.75, d);
+      const thick = (0.62 + 0.26 * own) * smooth(edge, edge * 0.75, d);
       if (thick < 0.01) continue;
       const clock = (now.still ? 5 : t) + own * PLUME_S;
       const first = Math.floor(clock / every);
@@ -124,13 +124,13 @@ export class TownAir {
         const rise = 2.6 * (1 - Math.exp(-age * 0.42));
         const away = 0.62 * (age - 0.9 * (1 - Math.exp(-age / 0.9)));
         const [a, b] = [speck(k, 3) - 0.5, speck(k, 4) - 0.5];
-        const wide = 0.11 + 0.13 * age;
+        const wide = 0.2 + 0.19 * age;
         const vy = 2.6 * 0.42 * Math.exp(-age * 0.42);
         const go = 0.62 * (1 - Math.exp(-age / 0.9));
         this.look.axis.set(now.wind.x * go, vy, now.wind.z * go).multiplyScalar(every * 0.62);
         const near = smooth(0.8, 3.5, d);
         p3.set(x0 + now.wind.x * away + a * wide * 0.8, y0 + 0.05 + rise + b * wide * 0.5, z0 + now.wind.z * away + b * wide * 0.8);
-        this.puffs.put(p3.x, p3.y, p3.z, wide, thick * (0.4 + 0.6 * near) * smooth(0, 0.05, life) * (1 - life) ** 1.4, speck(k, 5) * 9 + age * 0.012, SOOT, this.look);
+        this.puffs.put(p3.x, p3.y, p3.z, wide, thick * (0.4 + 0.6 * near) * smooth(0, 0.05, life) * (1 - life) ** 1.15, speck(k, 5) * 9 + age * 0.012, SOOT, this.look);
       }
     }
   }
