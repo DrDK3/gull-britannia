@@ -332,6 +332,8 @@ vec3 gTiltBy(vec3 n, vec2 dH) {
 export const wetFringe = (dip: string, noise: string, p: string): string => `if (uWet > 0.0) ${dip} += uWet * (0.13 * (${noise}(${p} * 2.7 + 11.0) - 0.5) + 0.06 * (${noise}(${p} * 7.9 + 4.0) - 0.5));`;
 /** GLSL: how low a place must lie to be dry of water: lower after rain. */
 export const WET_BRIM = '(0.8 - 0.165 * uWet)';
+/** GLSL: a film of water levels the small of the pattern: without this a wet pavement glittered under a lamp. */
+export const WET_LEVELS = '(1.0 - 0.5 * uWet * gPaved)';
 /** How a wet ground shines (step 2): a film's roughness in the hollows of its pattern and on its crowns, and standing water's. */
 export const WET = { low: 0.42, high: 0.66, pool: 0.07 } as const;
 /** GLSL, after the roughness is known: the film and the pools (finish.ts MATT then gives them the sky). */

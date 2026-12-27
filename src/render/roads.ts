@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { ROAD_WIDTH, TOWNS, type RoadsData } from './population';
 import { inBayardsFort } from './bayards'; // Gull Britannia: (the lead) the footpath through the fort's yard
 import { openGroundGlsl, stonesGlsl } from './ground67/grain'; // Gull Britannia: (groundeye)
-import { CONTACT_AO, CONTACT_GLSL, DETAIL_GLSL, detailNear, readDetail, TILT_BY_GLSL, WET_BRIM, WET_GROUND, wetFringe } from './ground67/detail'; // Gull Britannia: (paving)
+import { CONTACT_AO, CONTACT_GLSL, DETAIL_GLSL, detailNear, readDetail, TILT_BY_GLSL, WET_BRIM, WET_GROUND, WET_LEVELS, wetFringe } from './ground67/detail'; // Gull Britannia: (paving)
 import { PARKED_GLSL } from './ground67/parked'; // Gull Britannia: (paving)
 import { rubbleGlsl } from './ground67/grain'; // Gull Britannia: (ground11)
 import { GROUND_UNIFORMS } from './ground67/uniforms';
@@ -3351,7 +3351,14 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
               float kfw = fwidth(ks);
               diffuseColor.rgb *= (0.9 + 0.14 * rHash(vec2(floor(ks), 3.0))) * (0.92 + 0.16 * rNoise(xz * 23.0) * (1.0 - smoothstep(0.02, 0.05, kfw)));
               diffuseColor.rgb *= 1.0 - 0.5 * aaLine(abs(fract(ks + 0.5) - 0.5), 0.0, 0.008);
-              // Gull Britannia: (paving) the channel's dirt splashed up its foot is left to the contact's dark.
+              // Gull Britannia: (paving) the granite's speckle, laid on the face as it stands; the channel's dirt splashed up its foot is
+              // left to the contact's dark.
+              vec2 kp = vec2(s, vRoadWorld.y);
+              vec2 kpx = dFdx(kp);
+              vec2 kpy = dFdy(kp);
+              if (gNear > 0.0) {
+                diffuseColor.rgb *= 1.0 + 1.3 * gNear * ${readDetail('stone', 'kp', 'kpx', 'kpy')}.w;
+              }
               gContact *= 0.8;
             } else if (kind < 2.5) {
               // Concrete paving flags in staggered courses, thin joints; here and there a flag replaced by a patch of
@@ -3386,11 +3393,13 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
               diffuseColor.rgb *= 1.0 - 0.35 * step(0.92, rHash(floor(g) + 13.0)) * (1.0 - smoothstep(0.0, 0.012 + fwidth(fcr), fcr)) * fineP * rNearP;
               // Gull Britannia: (groundeye) near to, a flag's own sand and grit, a stain or two and its worn arrises; paler down
               // the walked line, grimed toward the channel and along the house's foot, where weed stands in the joint.
+              float faceP = 0.0;
               if (rNearP > 0.0) {
                 float pm = length(fwidth(xz));
                 float pf1 = rNearP * (1.0 - smoothstep(0.05, 0.2, pm));
                 // Gull Britannia: (paving) its grain stands, its arrises are worn round, and no two flags lie quite in one plane.
                 vec4 df = ${readDetail('stone', 'gAt', 'gDx', 'gDy')};
+                faceP = df.w * rNearP;
                 diffuseColor.rgb *= 1.0 + (0.9 * df.w + 0.2 * (rNoise(xz * 5.1 + floor(g) * 0.7) - 0.5)) * pf1;
                 vec2 fe = vec2(fract(g.x + 0.5) - 0.5, fract(g.y + 0.5) - 0.5);
                 vec2 fs = 0.3 * sign(fe) * (1.0 - smoothstep(vec2(0.01, 0.015), vec2(0.03, 0.045), abs(fe))) * (1.0 - smoothstep(vec2(0.03), vec2(0.09), gfw));
@@ -3414,7 +3423,7 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
               float ks = s / ${KERB_STONE_M.toFixed(2)} + 0.3 * rHash(vec2(floor(s / ${KERB_STONE_M.toFixed(2)}), 5.0));
               vec3 granite = vec3(0.3, 0.295, 0.28) * (0.88 + 0.16 * rHash(vec2(floor(ks), 3.0))) * (1.0 + 0.16 * (rNoise(xz * 23.0) - 0.5) * (1.0 - smoothstep(0.02, 0.05, fwidth(ks))) * rNearP);
               granite *= 1.0 - 0.5 * aaLine(abs(fract(ks + 0.5) - 0.5), 0.0, 0.008);
-              granite *= 1.0 - 0.12 * smoothstep(0.08, 0.0, off);
+              granite *= (1.0 - 0.12 * smoothstep(0.08, 0.0, off)) * (1.0 + 1.3 * faceP); // Gull Britannia: (paving) its own speckle
               diffuseColor.rgb = mix(diffuseColor.rgb, granite, kt);
               diffuseColor.rgb *= 1.0 - 0.5 * aaLine(off, KERB_TOP, 0.008) * (1.0 - smoothstep(0.02, 0.06, fwidth(off)));
               // Coal-hole plates, 0.35 m round cast iron, 0.4 m from the house; and now and then a rectangular cover.
@@ -3490,7 +3499,7 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
           '#include <normal_fragment_maps>',
           `#include <normal_fragment_maps>
           if (gNear > 0.0) {
-            normal = gTilt(normal, gSlope * gNear);
+            normal = gTilt(normal, gSlope * gNear * ${WET_LEVELS});
             normal = gTiltBy(normal, gNear * vec2(dot(rSV, dFdx(vRoad.xy)), dot(rSV, dFdy(vRoad.xy))));
           }`,
         )

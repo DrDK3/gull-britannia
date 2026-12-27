@@ -112,7 +112,7 @@ import { castOnlyInto } from './shadowCull'; // Gull Britannia (the lead)
 // Gull Britannia: the towns' open ground of 1967 (src/render/ground67/: quays, squares, forecourts, yards, slips).
 import { slipMaterial } from './ground67/slips'; // Gull Britannia: (groundeye)
 import { flushRails, GROUND_DAMP, GROUND_GRAIN, GROUND_HEAD, GROUND_PAINT, GROUND_UNIFORMS, startTownGround } from './ground67';
-import { CONTACT_AO, WET_GROUND } from './ground67/detail'; // Gull Britannia: (paving)
+import { CONTACT_AO, WET_GROUND, WET_LEVELS } from './ground67/detail'; // Gull Britannia: (paving)
 import { setShelves, SHELF_HEAD, SHELF_PAINT, SHELF_UNIFORMS } from './ground67/shelves';
 import { QUAY_TAR_M } from './ground67/mask';
 import { inRing, LAWNS } from './green/greenMask';
@@ -2980,7 +2980,7 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask): void {
         // Gull Britannia: (surfaces) and nearly flat on wet mud: its glossy tussocks caught the sky as blue speckle.
         ${bumpBlock('(tNoise(vGround.xz * 1.6) * 0.55 + tNoise(vGround.xz * 5.5) * 0.3 + smoothstep(0.8, 0.58, vUpright) * tNoise(vGround.xz * 0.7 + vGround.y) * 1.5) * (1.0 - gPaved) * (1.0 - 0.85 * fsWet) + gBumpH', 1.2, 30, 260)}
         // Gull Britannia: (paving) the ground's own lie, so that the sun and the lamps light it as a surface (ground67/detail.ts).
-        if (gNear > 0.0) normal = gTilt(normal, gSlope);`,
+        if (gNear > 0.0) normal = gTilt(normal, gSlope * ${WET_LEVELS});`,
       )
       .replace(
         '#include <map_fragment>',
