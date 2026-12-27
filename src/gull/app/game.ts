@@ -42,6 +42,8 @@ import { Mission9, type Stage9 } from '../game/m9';
 import { conditionsFor, createMission } from '../game/operations';
 import type { Sitting } from '../game/story';
 import { PlaceWatch } from '../game/places';
+import { titleFor } from './sound/score';
+import { ScoreWatch, wirelessAt } from './sound/scoreWatch';
 import { AllyState } from '../game/parade';
 import { KNOT } from '../game/flight/wind';
 import { gustPatches, readWind, type GustPatch, type WeatherId } from '../game/weather';
@@ -434,6 +436,8 @@ export interface OrderStamp {
   pence: number;
   week?: boolean;
   grade?: string;
+  /** (score67) It is the tenth, or the like, and has left something at the nest (service.ts keepsakes). */
+  kept?: boolean;
 }
 /** How long the stamp is on show (s). */
 const ORDER_S = 5;
@@ -549,6 +553,8 @@ export class GullGame {
   coach?: Coach;
   /** Names the place under the gull (game/places.ts), on the mission's clock. */
   private places = new PlaceWatch();
+  /** (score67) When a turn or a place has its music, for the mission it is watching. */
+  private scoreWatch?: { m: Mission; w: ScoreWatch };
   private placeT = 0;
   /** Mother notices: the reactive moments, the voices, the file's own beats (rebuilt with each mission). */
   narrator?: Narrator;
@@ -925,7 +931,7 @@ export class GullGame {
     performance.mark('gb:drawn', { detail: view.renderer.info.programs?.length });
     this.lastFrame = performance.now();
     this.raf = requestAnimationFrame(this.frame);
-    this.audio.music('title');
+    this.audio.music(titleFor(this.st.saved.done)); // handoff: (score67) the theme, or its other dress from File 4 on
     this.publish({ screen: 'title', progress: '', loaded: 1 });
     performance.mark('gb:title');
   }
@@ -1410,7 +1416,7 @@ export class GullGame {
     if (document.pointerLockElement) document.exitPointerLock();
     this.applyConditions(M1_CONDITIONS);
     this.audio.setPaused(false);
-    this.audio.music('title');
+    this.audio.music(titleFor(this.st.saved.done)); // handoff: (score67) the theme, or its other dress from File 4 on
     this.messages.clear();
     this.publish({ screen: 'title', gate: 'ready', paused: false, results: undefined, msg: this.messages.view, overlays: [], surveyMemo: undefined, decode: undefined, print: undefined, medal: undefined, runMedals: undefined, sighting: undefined, runBook: undefined });
   }
@@ -1452,6 +1458,7 @@ export class GullGame {
     if (!done.length && !credits.length) return [];
     const day = w.start.day;
     const was = standing(recordsOf(this.st)).name;
+    const had = keepsakes({ grade: 0 }, this.st.orders.total).length;
     let book = this.st.orders;
     const out: OrderStamp[] = [];
     for (const key of done) {
@@ -1474,6 +1481,7 @@ export class GullGame {
     this.publish({ orders: book });
     const grade = standing(recordsOf(this.st)).name;
     if (grade !== was && out.length) out[out.length - 1]!.grade = grade;
+    if (out.length && keepsakes({ grade: 0 }, book.total).length > had) out[out.length - 1]!.kept = true;
     return out;
   }
 
@@ -1498,7 +1506,10 @@ export class GullGame {
     if (busy || this.st.medal || !this.orderQueue.length) return;
     this.orderLeft = ORDER_S;
     this.audio.play('orderstamp', undefined, -2);
-    this.publish({ orderUp: this.orderQueue.shift() });
+    // handoff: (score67) and the score's figure for it: a grade given, a thing left at the nest, or the stamp alone.
+    const up = this.orderQueue.shift()!;
+    this.audio.figure(up.grade ? `grade:${standing(recordsOf(this.st)).grade + 1}` : up.kept ? 'keepsake' : 'orders', -3);
+    this.publish({ orderUp: up });
   }
 
   /** Start the operation again, and take control at once (the click on Restart or Try again allows it). */
@@ -1543,7 +1554,7 @@ export class GullGame {
     const runOrders = ow ? [...this.runStamps, ...this.enterOrders(ow)] : undefined;
     this.wantCapture = false;
     if (document.pointerLockElement) document.exitPointerLock();
-    this.audio.finish(r.outcome, r.missionId); // handoff: (sound) a sting, then the review's music (the epilogue after File 6).
+    this.audio.finish(r.outcome, r.missionId, !!m?.carriedOff); // handoff: (sound) a sting, then the review's music (the epilogue after File 6).
     this.messages.clear(true);
     // The end sheets' prints, as the file stands at its end: taken now, in the last frame of play, before the sheet
     // goes up, so that the sheet opens with them (review 3, T-15: taken once the sheet was up, they read "Developing"
@@ -2147,6 +2158,7 @@ export class GullGame {
     if (flying) this.stepOrders(Math.min(Math.max(raw, 0), 0.25));
     if (flying) this.stepMedals(Math.min(Math.max(raw, 0), 0.25));
     if (flying) this.stepSightings(Math.min(Math.max(raw, 0), 0.25));
+    if (flying) this.stepScore(Math.min(Math.max(raw, 0), 0.25));
     this.watchPicture(Math.max(raw, 0), flying);
     if (this.scaleDue !== undefined) {
       this.view?.setDynamicScale(this.scaleDue);
@@ -2586,6 +2598,9 @@ export class GullGame {
     // BAND.full m, gone at BAND.earshot.
     const folk = playing && m && folkBandIn(m.id) ? 1 - Math.min(1, Math.max(0, (Math.hypot(BAND.at[0] - cam.x, BAND.at[1] + cam.z) - BAND.full) / (BAND.earshot - BAND.full))) : 0;
     this.audio.setFolkBand(folk);
+    // handoff: (score67) the wirelesses about the harbour (sound/scoreWatch.ts), by the nearest of them.
+    const set = playing && m ? wirelessAt({ e: cam.x, n: -cam.z, h: cam.y + wl }, pose?.yaw ?? 0, folkBandIn(m.id)) : undefined;
+    this.audio.setWireless(set?.near ?? 0, set?.pan ?? 0);
     // (the lead, O-82) The five on the bandstand play by the tune's own beat: the clock the music is on, or with no
     // sound running the frame's (the tune is then only seen). Out of play they keep the pose they had.
     if (playing && m && folkBandIn(m.id)) this.dart?.streetLife?.setBandMoment(folkMoment(this.audio.musicClock() ?? t));
@@ -2754,6 +2769,30 @@ export class GullGame {
   }
 
   /**
+   * (score67) A file's turn and a place of free flight have a few bars of their own (sound/scoreWatch.ts), in the quiet
+   * an award waits for: never over a lesson, a warning, a turn still to be said, or trouble.
+   */
+  private stepScore(dt: number): void {
+    const m = this.mission;
+    if (!m) return;
+    if (this.scoreWatch?.m !== m) this.scoreWatch = { m, w: new ScoreWatch() };
+    const quiet = m.running && !m.completed && !m.inLessons() && this.st.msg.prompt?.kind !== 'lesson' && !m.jets.cue() && !m.helis.cue() && !m.sam.cue() && !m.garrison.cue() && !m.turnWaiting() && m.alert.level === 0;
+    this.scoreWatch.w.step(
+      dt,
+      { file: m.id, done: (o) => m.objectiveState(o) === 'done', place: this.st.hud.place?.id, dark: (m.darkness() ?? 0) > 0.3, quiet },
+      (cue) => this.audio.entry(cue),
+      () => this.audio.giveWay(),
+    );
+  }
+
+  /** (score67) The credits have their music while they are read at the title; the theme comes back after a rest. */
+  creditsShown(on: boolean): void {
+    if (this.st.screen !== 'title') return;
+    if (on) this.audio.music('credits');
+    else this.audio.music(titleFor(this.st.saved.done), 30);
+  }
+
+  /**
    * (medals, O-64) An award in play: taken from the watch as it is earned, then shown one at a time for MEDAL_S, with a
    * small sound, when the screen allows: never over a lesson or its prompt, the jets' or a helicopter's warning, a
    * story's turn waiting to be said, a print, or an alert or banner. One on show gives way to any of them, and comes
@@ -2818,7 +2857,10 @@ export class GullGame {
     if (badge < 0 && this.sightingGap > 0) return;
     const show = badge >= 0 ? q.splice(badge, 1) : q.splice(0);
     this.sightingLeft = SIGHTING_S;
-    if (badge >= 0) this.audio.play('medal', undefined, -8);
+    // handoff: (score67) a badge has a figure of its own, and a common find a page turned, seldom.
+    if (badge >= 0) {
+      if (!this.audio.figure('badge', -3)) this.audio.play('medal', undefined, -8);
+    } else this.audio.figure('book', -5);
     this.publish({ sighting: show.map((x) => x.f) });
   }
 

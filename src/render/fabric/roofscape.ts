@@ -1,3 +1,4 @@
+import { patinaUniforms } from '../patina'; // Gull Britannia: (patina)
 import * as THREE from 'three';
 import { STONE } from './facade';
 import { hash01 } from './streetFit';
@@ -42,6 +43,7 @@ export const STACK_KIND = { other: 0, shaft: 1, brick: 2, cap: 3, lead: 4, pot: 
 function stackMaterial(): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, envMapIntensity: 0.35 });
   mat.onBeforeCompile = (shader) => {
+    patinaUniforms(shader); // (patina)
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 aStack;\nvarying vec3 vStack;\nvarying vec3 vSPos;\nvarying vec3 vSNrm;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvStack = aStack;\nvSPos = transformed;\nvSNrm = objectNormal;');
@@ -52,6 +54,8 @@ function stackMaterial(): THREE.MeshStandardMaterial {
         varying vec3 vStack;
         varying vec3 vSPos;
         varying vec3 vSNrm;
+        uniform sampler2D uTile;
+        uniform float uWet;
         float sHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`,
       )
       .replace(
@@ -63,6 +67,9 @@ function stackMaterial(): THREE.MeshStandardMaterial {
           float side = abs(vSNrm.y) < 0.5 ? 1.0 : 0.0;
           vec2 tg = normalize(vec2(-vSNrm.z, vSNrm.x) + 1e-5);
           float u = dot(vSPos.xz, tg);
+          // (patina) runs down the shaft, crusts on it, soot in tongues: by the town's one tile (patina.ts).
+          vec4 sA = texture2D(uTile, vec2(u, y) * 0.31 + vStack.y * 0.17);
+          vec4 sB = texture2D(uTile, vec2(u * 0.6, y * 0.045) + vStack.y * 0.31);
           if ((kind > 0.5 && kind < 2.5 || kind > 5.5) && side > 0.5) {
             float fromTop = vStack.y - 0.12 - y;
             float up = y - vStack.z;
@@ -87,8 +94,10 @@ function stackMaterial(): THREE.MeshStandardMaterial {
             // Under the oversailing course, its shadow; damp just above the flashing; soot towards the top.
             diffuseColor.rgb *= 1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.06, fromTop));
             diffuseColor.rgb *= 1.0 - 0.15 * (1.0 - smoothstep(0.55, 0.9, up));
-            float soot = smoothstep(0.9, 0.05, fromTop) * (0.55 + 0.45 * sHash(vec2(floor(u * 3.0), 1.0)));
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.028, 0.026), soot * 0.55);
+            diffuseColor.rgb *= 0.84 + 0.32 * sA.r;
+            diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.27, 0.275, 0.25), vec3(0.3, 0.2, 0.05), step(0.55, sA.g)), 0.45 * smoothstep(0.8, 0.88, sA.b));
+            float soot = smoothstep(0.35 + 1.6 * sB.r, 0.0, fromTop) * (0.5 + 0.5 * sB.g);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.028, 0.026), soot * 0.72);
           } else if (kind > 2.5 && kind < 3.5) {
             if (side < 0.5) diffuseColor.rgb = vec3(0.3, 0.29, 0.27) * (0.8 + 0.25 * sHash(floor(vSPos.xz * 8.0)));
             else diffuseColor.rgb *= 0.85;
@@ -99,8 +108,9 @@ function stackMaterial(): THREE.MeshStandardMaterial {
             float rim = 1.0 - smoothstep(0.04, 0.09, h);
             float band = smoothstep(0.09, 0.11, h) * (1.0 - smoothstep(0.13, 0.15, h));
             diffuseColor.rgb *= 1.0 + 0.25 * rim - 0.35 * band;
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.025, 0.022, 0.02), smoothstep(len * 0.4, 0.1, h) * 0.6 * (1.0 - rim));
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.025, 0.022, 0.02), smoothstep(len * (0.25 + 0.6 * sB.r), 0.08, h) * 0.7 * (1.0 - rim));
           }
+          diffuseColor.rgb *= 1.0 - 0.3 * uWet;
         }`,
       );
   };

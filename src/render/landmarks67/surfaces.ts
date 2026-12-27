@@ -210,11 +210,16 @@ export const DRESS_PARS = /* glsl */ `
         uniform float uKitNight;
         float kitGloss = 0.0;
         vec3 kitLit = vec3(0.0);
+        vec3 kitPane = vec3(0.0);
+        float kitPaned = 0.0;
+        float kitRough = 1.0;
+        // Gull Britannia: (patina) the tile by the face's own metres (patina.ts): at 5 m, in runs down it, and broad.
+        vec4 kA;
+        vec4 kB;
+        vec4 kC;
         // Weather on a wall by place: broad patches, and streaks that run down it.
         float kWeather(vec2 p, vec2 fw) {
-          float broad = kNoise(p * vec2(0.5, 0.36) + 3.7);
-          float run = mix(0.5, kNoise(p * vec2(3.4, 0.24) + 17.0), 1.0 - smoothstep(0.1, 0.3, fw.x));
-          return 0.86 + 0.16 * broad + 0.1 * run;
+          return (0.84 + 0.3 * mix(kC.r, kA.r, 0.35)) * (1.0 - 0.26 * smoothstep(0.55, 0.95, 0.7 * kB.r + 0.3 * kC.g));
         }
         // Courses of blocks l long and h high, every other one shifted: x the block's own number, y its joint (0 to 1).
         vec2 kBond(vec2 p, vec2 fw, float l, float h, float shift, float j) {
@@ -258,12 +263,7 @@ export const DRESS_GLSL = /* glsl */ `
               }
               // The head's and one side's shade on the glass, for the reveal it stands in.
               room *= 1.0 - 0.45 * smoothstep(0.86, 0.97, q.y);
-              float kFac = abs(dot(normalize(vViewPosition), normalize(vNormal)));
-#if defined( USE_CSM )
               vec3 pane = room;
-#else
-              vec3 pane = mix(room, mix(vec3(0.3, 0.37, 0.45), vec3(0.55, 0.63, 0.72), q.y) * 0.85, 0.1 + 0.6 * pow(1.0 - kFac, 4.0));
-#endif
               float came = 0.0;
               if (vFaceK > 6.5) {
                 // Lead: small squares in a house, lozenges in a church.
@@ -280,6 +280,22 @@ export const DRESS_GLSL = /* glsl */ `
               }
               diffuseColor.rgb = pane;
               kitGloss = 1.0 - came;
+              // Gull Britannia: (patina) what it mirrors, as the houses' panes do (patina.ts paneLight): a church's lozenges each their
+              // own way off true, which is what makes old glass twinkle.
+              if (kn.y < 0.7) {
+                vec2 qn = vFaceK > 6.5 ? floor(home ? kp / vec2(0.14, 0.18) : vec2(kp.x / 0.16 + kp.y / 0.22, kp.x / 0.16 - kp.y / 0.22)) : floor(q * 2.0);
+                float kh1 = kHash(qn + vColor.z * 31.0);
+                float kFine = 1.0 - smoothstep(0.02, 0.08, max(kfw.x, kfw.y));
+                vec3 kT = vec3(kn.z, 0.0, -kn.x);
+                vec3 kN = kn + (kT * (kh1 - 0.5) + vec3(0.0, fract(kh1 * 91.3) - 0.5, 0.0)) * (vFaceK > 6.5 ? 0.2 * kFine : 0.065);
+                kN = normalize(kN + (kT * (kA.r - 0.5) + vec3(0.0, kA.g - 0.5, 0.0)) * (0.05 * kFine));
+                vec3 kLook = inverseTransformDirection(normalize(vViewPosition), viewMatrix);
+                float kShare = paneFresnel(max(dot(kLook, kN), 0.0)) * (1.0 - came);
+                vec3 kLevel = normalize(vec3(kn.x, 0.0, kn.z) + 1e-5);
+                kitPane = kShare * paneLight(kLook, kLevel, kN, clamp(vKitP.y - 4.0, 1.5, 12.0), kp.x, patOpen(vKitP, kLevel), kFine);
+                diffuseColor.rgb *= 1.0 - kShare;
+                kitPaned = 1.0 - came;
+              }
               // Gull Britannia: (finish12) a lit window is a room, as the houses' (fabric/facade.ts): the lamp hangs somewhere in
               // it, one room in four has it far back, and one in three has its curtains drawn before it.
               if (home && uKitNight > 0.0 && w2 > 0.58) {
