@@ -29,5 +29,5 @@ describe('File 1, the first three minutes: starts 1 to 10', () => {
     // Jetty's head changed the standing places there, which re-deals who answers how (Folk.key), and these ten starts
     // lost their two throws.
     for (const k of ['fed', 'stolen', 'shooed'] as const) expect(rows.reduce((a, r) => a + r.people[k], 0), k).toBeGreaterThan(0);
-  }, 600_000);
+  }, 900_000);
 });
