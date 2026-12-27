@@ -33,9 +33,15 @@ export class NoteCache {
     return this.bytes;
   }
 
+  /** Forget every note (the recordings have come, and the next bar is to be played on them). */
+  clear(): void {
+    this.map.clear();
+    this.bytes = 0;
+  }
+
   note(s: Sounding): Float32Array {
     const ins = INSTRUMENTS[s.inst];
-    const durQ = ins.sustained ? Math.round(s.dur * 40) / 40 : Math.round(Math.min(s.dur, 6) * 20) / 20;
+    const durQ = ins.struck ? 0 : ins.sustained ? Math.round(s.dur * 40) / 40 : Math.round(Math.min(s.dur, 6) * 20) / 20;
     const velQ = Math.round(s.vel * 16) / 16;
     const variant = s.seed % 3;
     const key = `${s.inst}:${ins.unpitched ? 0 : s.midi}:${durQ}:${velQ}:${variant}`;

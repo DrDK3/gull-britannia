@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { barSoundings, cueSeconds, type Cue } from '../../src/gull/app/sound/music/arrange';
-import { CUES, STING_NAMES, cadence, sting, tension } from '../../src/gull/app/sound/music/cues';
+import { CUES, GRADES, STING_NAMES, TAKES, cadence, promotion, retake, sting, tension } from '../../src/gull/app/sound/music/cues';
 import { hz } from '../../src/gull/app/sound/music/dsp';
 import { INSTRUMENTS, INST_NAMES } from '../../src/gull/app/sound/music/instruments';
 import { fundamental, lufs, spectrum } from '../../src/gull/app/sound/music/meter';
@@ -13,10 +13,14 @@ import { chordAt, inChord, nameOf } from '../../src/gull/app/sound/music/notatio
 import { MUSIC_BUS_SHARE, SCORE_TRIM_DB } from '../../src/gull/app/sound/music/player';
 
 const SR = 48000;
-const FILES = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'free'];
+const FILES = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'm9out', 'free'];
 /** Every cue the game can play: the written ones, each file's trouble and cadence, and every sting in every key. */
-const ALL: Cue[] = [...Object.values(CUES), ...FILES.flatMap((f) => [tension(f), cadence(f), ...STING_NAMES.map((s) => sting(s, f))]), ...STING_NAMES.map((s) => sting(s, 'title'))];
-const DRUMS = new Set(['brush', 'tap', 'snare', 'bassdrum', 'tamb']);
+/** (score67) A cue that comes round changed, as the cue it then is. */
+const rounds = (c: Cue): Cue[] => (c.again ?? []).map((parts, k) => ({ ...c, name: `${c.name} round ${k + 2}`, parts }));
+const FIRST: Cue[] = [...Object.values(CUES), ...Object.values(CUES).flatMap(rounds), ...FILES.flatMap((f) => [tension(f), cadence(f), ...STING_NAMES.map((s) => sting(s, f))]), ...STING_NAMES.map((s) => sting(s, 'title')), ...['title', ...FILES].flatMap((f) => Array.from({ length: GRADES }, (_, k) => promotion(k + 1, f)))];
+/** (score67) And every other take of each. */
+const ALL: Cue[] = [...FIRST, ...FIRST.filter((c) => !c.loop).flatMap((c) => Array.from({ length: TAKES - 1 }, (_, k) => retake(c, k + 1)))];
+const DRUMS = new Set(INST_NAMES.filter((n) => INSTRUMENTS[n].unpitched));
 /** A typical effect's level, through the engine at 0 dB (the objective's and the delivery's, measure-sound). */
 const TYPICAL_EFFECT_DB = -25;
 

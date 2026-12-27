@@ -314,7 +314,7 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
             >
               Settings
             </button>
-            <button className="gb-half gb-third" onClick={() => setView('credits')} data-autofocus={backTo('credits')}>
+            <button className="gb-half gb-third" onClick={() => { game.creditsShown(true); setView('credits'); }} data-autofocus={backTo('credits')}>
               Credits<span className="gb-fine">, licences and privacy</span>
             </button>
             <FeedbackLink where="title" />
@@ -348,7 +348,7 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
       {view === 'credits' && (
         <>
           <Credits />
-          <button data-autofocus onClick={() => setView('menu')}>
+          <button data-autofocus onClick={() => { game.creditsShown(false); setView('menu'); }}>
             Back
           </button>
         </>
