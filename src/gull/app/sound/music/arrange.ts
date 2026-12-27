@@ -46,6 +46,15 @@ export interface Cue {
   spbAt?: (bar: number) => number;
   /** Overall level of the cue. */
   level: number;
+  /** What a band that plays on plays the next times round (a second and a third performance): the parts of each. */
+  again?: Part[][];
+}
+
+/** The parts of the cue's time round that bar `bar` is in (a cue played once has only its own). */
+export function partsAt(cue: Cue, bar: number): Part[] {
+  const n = (cue.again?.length ?? 0) + 1;
+  const k = cue.loop && cue.again ? ((Math.floor(bar / cue.bars) % n) + n) % n : 0;
+  return k ? cue.again![k - 1]! : cue.parts;
 }
 
 // ------------------------------------------------------------------ helpers for writing
@@ -349,7 +358,7 @@ export function barSoundings(cue: Cue, bar: number, rung = 0, filter?: (p: Part)
   const to = from + cue.beatsPerBar;
   const s = spb(cue, b);
   const out: Sounding[] = [];
-  cue.parts.forEach((p, pi) => {
+  partsAt(cue, bar).forEach((p, pi) => {
     if (!plays(p, rung) || (filter && !filter(p))) return;
     for (let i = 0; i < p.evs.length; i++) {
       const e = p.evs[i]!;

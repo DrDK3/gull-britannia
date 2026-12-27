@@ -9,7 +9,7 @@ export function Credits() {
     <div className="gb-credits-full">
       <h2 className="gb-h">Credits and licences</h2>
       <Ownership />
-      <p>Gull Britannia is an original parody. The characters, the occupation and the operations are invented. The gulls, people, props, sounds and music are made in code.</p>
+      <p>Gull Britannia is an original parody. The characters, the occupation and the operations are invented. The gulls, people, props and sound effects are made in code.</p>
       <p>
         The scenery is the River Dart from{' '}
         <a href="https://drdk3.github.io/SailSim/" target="_blank" rel="noreferrer">
@@ -29,6 +29,16 @@ export function Credits() {
         <li>Contains modified Copernicus Sentinel data 2025.</li>
         <li>Mother’s handwriting: Cedarville Cursive by Kimberly Geswein, © 2010, SIL Open Font License 1.1.</li>
         <li>The typewriter: Courier Prime by Alan Dague-Greene for Quote-Unquote Apps, © 2015 The Courier Prime Project Authors, SIL Open Font License 1.1.</li>
+        {/* handoff: (swatch, D511) one line for the photographed surfaces, kept last in the list and apart from the music's. */}
+        <li>The ground and the leaves, as photographed: Poly Haven and ambientCG, both CC0 1.0. They ask for no thanks. They are thanked.</li>
+      </ul>
+      <h3 className="gb-h">Music and sound</h3>
+      <p>All the music was written for this game, and no tune in it is anybody else’s. Most of the band is made in code. Six of its instruments are played from recorded notes, given to the public domain by the people who made them (CC0 1.0):</p>
+      <ul data-credits-music>
+        <li>Drums: Virtuosity Drums, by Versilian Studios and Virtuosity Musical Instruments, played by Austin McMahon.</li>
+        <li>Electric guitar: Black And Green Guitars, by Karoryfer Lecolds, recorded by Brian Wood.</li>
+        <li>Electric bass: Pastabass, by Karoryfer Lecolds.</li>
+        <li>Trumpet, trombone and piano: Versilian Studios Chamber Orchestra 2, Community Edition, recorded by Sam Gossner and Simon Dalzell.</li>
       </ul>
       <p className="gb-fine">Built with three.js, React and Vite. Sources, and what was changed for 1967, are in SOURCES.md in the repository.</p>
       <Privacy />

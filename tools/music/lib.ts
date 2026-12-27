@@ -4,12 +4,23 @@
  * the compass, how long before a bar repeats).
  */
 import { execFileSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
-import { barSoundings, cueSeconds, type Cue } from '../../src/gull/app/sound/music/arrange';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { barSoundings, cueSeconds, partsAt, type Cue } from '../../src/gull/app/sound/music/arrange';
+import { INSTRUMENTS } from '../../src/gull/app/sound/music/instruments';
 import type { Stereo } from '../../src/gull/app/sound/music/mix';
 import { SCORE_TRIM_DB } from '../../src/gull/app/sound/music/player';
+import { PACK_NAMES, takePacks } from '../../src/gull/app/sound/music/recorded';
 
 export const SR = 48000;
+
+/** (score67) The recorded notes, from this checkout's public/music (the band plays on its models without them). */
+export function takeNotes(): void {
+  const dir = join(dirname(fileURLToPath(import.meta.url)), '../../public/music');
+  const n = takePacks(Object.fromEntries(PACK_NAMES.map((p) => [p, new Uint8Array(readFileSync(join(dir, `${p}.wav`)))])));
+  if (n !== PACK_NAMES.length) throw new Error(`only ${n} of ${PACK_NAMES.length} packs of notes`);
+}
 
 /**
  * The gain from a cue's own samples to the output at the default settings: the score's trim (player.ts), the
@@ -66,18 +77,20 @@ export function noteFacts(cue: Cue, rung = 0, bars = cue.bars): { leadPerSec: nu
   let prevKey = '';
   for (let b = 0; b < bars; b++) {
     const ss = barSoundings(cue, b, rung);
-    const leadParts = new Set(cue.parts.filter((p) => p.role === 'lead').map((p) => p.inst));
+    const leadParts = new Set(partsAt(cue, b).filter((p) => p.role === 'lead').map((p) => p.inst));
     for (const s of ss) {
       all++;
       if (leadParts.has(s.inst)) lead++;
     }
     for (const s of ss) {
-      if (['brush', 'tap', 'snare', 'bassdrum', 'tamb'].includes(s.inst)) continue;
+      if (INSTRUMENTS[s.inst].unpitched) continue;
       lo = Math.min(lo, s.midi);
       hi = Math.max(hi, s.midi);
     }
+    const spb = (cue.spbAt ? cue.spbAt(b) : 60 / cue.tempo) || 1;
+    // A bar is the same if the same instruments have the same notes at the same eighths of a beat.
     const key = ss
-      .map((s) => `${s.inst}${s.midi}@${Math.round(s.t * 20)}`)
+      .map((s) => `${s.inst}${s.midi}@${Math.round((s.t / spb) * 8)}`)
       .sort()
       .join(',');
     if (key && seen.has(key) && firstRepeatS === Infinity) firstRepeatS = t;

@@ -107,13 +107,21 @@ guessed.
 
 ## Assets and attribution
 
-No third-party art or sound files are included. Two fonts are:
+The photographed surfaces of the ground and the leaves are other people's, all under CC0 1.0 ("Photographed surfaces", below), and so are the notes of six recorded instruments, all under CC0 1.0 too (below). The other third-party files are two fonts:
 
 - **Mother's handwriting** (her notes on Form 7G, and the minutes added to intercepted reports) is *Cedarville Cursive* by Kimberly Geswein, copyright 2010, under the SIL Open Font License 1.1. The font and its licence are in `src/gull/ui/fonts/`. Added on 1 December 2026 at the owner's request, so that the hand is the same on every machine.
 - **The typewriter** (every card, the Ready gate, the HUD in flight, the landing page and the result cards) is *Courier Prime* by Alan Dague-Greene for Quote-Unquote Apps, copyright 2015 The Courier Prime Project Authors, under the SIL Open Font License 1.1 (no Reserved Font Name). Taken from the `@fontsource/courier-prime` 5.3.1 package (its Latin subset, regular and bold), cut down with fontTools to the characters the game writes (Basic Latin, Latin-1, Œ œ, dashes, quotes, the bullet, the ellipsis, €, ™, the minus sign) and kept as woff2: 18.0 KB and 18.7 KB. The files and the licence (`OFL-Courier-Prime.txt`) are in `src/gull/ui/fonts/`. Added on 8 December 2026, so that the typewriter is the same on every machine (Courier New is missing on Android and most Linux).
 
 - **Gull, people, props and effects** are built in code from three.js primitives (`src/gull/view`).
-- **Sound and music** are synthesised in the browser with Web Audio from original note data (`src/gull/app/audio.ts`).
+- **Music** was all written for this game, and is played in the browser from its own note data (`src/gull/app/sound/music/`). Most of the band is modelled in code. Six of its instruments are played from recorded notes that their makers have put in the public domain, under CC0 1.0 (no credit is required; it is given gladly):
+  - the drum kit, bongos and tambourine: *Virtuosity Drums*, by Versilian Studios and Virtuosity Musical Instruments, played by Austin McMahon (`github.com/sfzinstruments/virtuosity_drums`);
+  - the electric guitar: *Black And Green Guitars*, by Karoryfer Lecolds, recorded by Brian Wood (`github.com/sfzinstruments/karoryfer.black-and-green-guitars`);
+  - the electric bass: *Pastabass*, by Karoryfer Lecolds (`github.com/sfzinstruments/karoryfer.pastabass`);
+  - the trumpet, trombone and upright piano: *Versilian Studios Chamber Orchestra 2, Community Edition*, recorded by Sam Gossner and Simon Dalzell (`github.com/sgossner/VSCO-2-CE`).
+
+  The notes were cut, levelled and packed by `tools/music/pack-notes.ts` into `public/music/` (1.7 MB), each set's licence kept beside them in `public/music/licences/`. Added on 27 December 2026.
+- **Sound effects** are all modelled in code (`src/gull/app/sound/fx/`): no recording.
+- **The ledger** of every piece, instrument, effect and sound file, with its origin and licence, is `docs/sound/ledger.md` (`src/gull/app/sound/ledger.ts`).
 - **Scenery and rendering** come from SailSim (`src/render`, `src/sim`, `src/app`, `public/geo`), vendored as recorded in `VENDORED.md`. SailSim's data carries these attributions:
 
 | Data | Attribution and licence |
@@ -123,6 +131,37 @@ No third-party art or sound files are included. Two fonts are:
 | Satellite colour (the terrain's drape, and where woods grow) | Contains modified Copernicus Sentinel data 2025 |
 
 The game removes and adds features (above), so the map as shown is a derivative of these sources.
+
+## Photographed surfaces
+
+Added on 27 December 2026 at the owner's request (D511). 24 photographed materials, 14 from Poly Haven (https://polyhaven.com/) and 10 from ambientCG (https://ambientcg.com/), each under CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/) by its library's licence page (https://polyhaven.com/license, https://docs.ambientcg.com/license/), with its own page read too. CC0 asks for no credit; here it is. The grounds are used for their height and their light and dark only: the colour of the town's ground is the game's own. A tree whose own leaf was not to be had has the nearest there was. What was fetched, what was done to it and the files that ship, with their hashes: `docs/assets/photographed.md`; the table behind it: `src/render/photo/ledger.json`.
+
+| Asset | Library | By | For | Page |
+| --- | --- | --- | --- | --- |
+| Worn Asphalt (`worn_asphalt`) | Poly Haven | Amal Kumar | ground: tar | https://polyhaven.com/a/worn_asphalt |
+| Rock 08 (`rock_08`) | Poly Haven | Rob Tuytel | ground: stone | https://polyhaven.com/a/rock_08 |
+| Gravel (`gravel`) | Poly Haven | Dimitrios Savva | ground: loose | https://polyhaven.com/a/gravel |
+| Forest Ground 05 (`forest_ground_05`) | Poly Haven | Charlotte Baglioni | ground: earth | https://polyhaven.com/a/forest_ground_05 |
+| Leafy Grass (`leafy_grass`) | Poly Haven | Charlotte Baglioni | ground: turf | https://polyhaven.com/a/leafy_grass |
+| Clean Pebbles (`clean_pebbles`) | Poly Haven | Dario Barresi, Charlotte Baglioni | ground: shingle | https://polyhaven.com/a/clean_pebbles |
+| Leaves Forest Ground (`leaves_forest_ground`) | Poly Haven | Dario Barresi, Dimitrios Savva | ground: litter | https://polyhaven.com/a/leaves_forest_ground |
+| Paving Stones 070 (`PavingStones070`) | ambientCG | no person named | ground: setts | https://ambientcg.com/a/PavingStones070 |
+| Brown Mud 03 (`brown_mud_03`) | Poly Haven | Rob Tuytel | ground: mud | https://polyhaven.com/a/brown_mud_03 |
+| Shrub 01 (`shrub_01`) | Poly Haven | Rico Cilliers | leaves | https://polyhaven.com/a/shrub_01 |
+| Nettle Plant (`nettle_plant`) | Poly Haven | Rob Tuytel, Rico Cilliers | leaves | https://polyhaven.com/a/nettle_plant |
+| Fern 02 (`fern_02`) | Poly Haven | Rob Tuytel, Rico Cilliers | leaves | https://polyhaven.com/a/fern_02 |
+| Pine Tree 01 (`pine_tree_01`) | Poly Haven | Rob Tuytel, Rico Cilliers | leaves | https://polyhaven.com/a/pine_tree_01 |
+| Grass Medium 01 (`grass_medium_01`) | Poly Haven | Rob Tuytel, Rico Cilliers | leaves | https://polyhaven.com/a/grass_medium_01 |
+| Grass Medium 02 (`grass_medium_02`) | Poly Haven | Rico Cilliers | leaves | https://polyhaven.com/a/grass_medium_02 |
+| Leaf Set 001 (`LeafSet001`) | ambientCG | no person named | leaves | https://ambientcg.com/a/LeafSet001 |
+| Leaf Set 003 (`LeafSet003`) | ambientCG | no person named | leaves | https://ambientcg.com/a/LeafSet003 |
+| Leaf Set 009 (`LeafSet009`) | ambientCG | no person named | leaves | https://ambientcg.com/a/LeafSet009 |
+| Leaf Set 010 (`LeafSet010`) | ambientCG | no person named | leaves | https://ambientcg.com/a/LeafSet010 |
+| Leaf Set 014 (`LeafSet014`) | ambientCG | no person named | leaves | https://ambientcg.com/a/LeafSet014 |
+| Leaf Set 016 (`LeafSet016`) | ambientCG | no person named | leaves | https://ambientcg.com/a/LeafSet016 |
+| Leaf Set 017 (`LeafSet017`) | ambientCG | no person named | leaves | https://ambientcg.com/a/LeafSet017 |
+| Leaf Set 019 (`LeafSet019`) | ambientCG | no person named | leaves | https://ambientcg.com/a/LeafSet019 |
+| Leaf Set 024 (`LeafSet024`) | ambientCG | no person named | leaves | https://ambientcg.com/a/LeafSet024 |
 
 ## Sources
 
