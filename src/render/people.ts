@@ -763,6 +763,20 @@ void personPose(inout vec3 p, inout vec3 n) {
     bool left = part < 5.5;
     pBend = clamp((left ? elbL : elbR) / 1.6, 0.0, 1.0);
     float sx = left ? -${PERSON.shoulderX.toFixed(3)} : ${PERSON.shoulderX.toFixed(3)};
+    // (portrait) Fingers close on what is held: at the knuckles and again at the middle joint, towards the palm (which faces the
+    // thigh); the thumb stays along the other side of it. Both hands on a rod, the glasses or a rail; one round a cup or a paper.
+    float grip = max(max(fish, watch), max(lean * 0.6, left ? 0.0 : max(hold, off * 0.7)));
+    if (grip > 0.0 && aRole > 2.5 && aRole < 3.5 && restY < 0.8215 && p.z > -0.045) {
+      float c1 = (left ? 1.0 : -1.0) * grip;
+      if (restY < 0.79) {
+        vec2 j = vec2(sx, 0.79);
+        p.xy = j + pRotZ(vec3(p.xy - j, 0.0), c1 * 1.15).xy;
+        n = pRotZ(n, c1 * 1.15);
+      }
+      vec2 j1 = vec2(sx, 0.8215);
+      p.xy = j1 + pRotZ(vec3(p.xy - j1, 0.0), c1 * 1.2).xy;
+      n = pRotZ(n, c1 * 1.2);
+    }
     if (restY < ${(LEG.elbow - 0.005).toFixed(3)}) {
       vec3 ep = vec3(sx, ${LEG.elbow.toFixed(3)}, 0.0);
       float ea = left ? elbL : elbR;
@@ -1166,7 +1180,7 @@ export function peopleMaterial(look = 0, far = false): THREE.MeshStandardMateria
   // Gull Britannia (agent closeup): v7 has the close-to detail (was people-v5); v8 dissolves beside the camera.
   // (faces) v11: the face, the lapels and the buttons drawn where the new shape has them (was v10).
   // (the lead) v10: the joints of the walk come as instance attributes (iGaitA to iGaitD), the part's kind as one.
-  m.customProgramCacheKey = () => `people-v15-${look}${far ? '-far' : ''}`;
+  m.customProgramCacheKey = () => `people-v16-${look}${far ? '-far' : ''}`;
   drawNormalsWith(m, normalsMaterial(look));
   return m;
 }

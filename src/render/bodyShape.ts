@@ -503,6 +503,28 @@ export function hand(x: number, wrist: number, z: number, side: number, k = 1, f
   return out;
 }
 
+/**
+ * (portrait) The same hand closed on something: the fingers turned towards the palm at the knuckles and again at the middle joint,
+ * as the street's shader closes them (people.ts, `grip`); the thumb is left along the other side of what is held.
+ */
+export function closed(parts: THREE.BufferGeometry[], x: number, wrist: number, z: number, side: number, k = 1): THREE.BufferGeometry[] {
+  const bend = (g: THREE.BufferGeometry, y0: number, by: number) => {
+    const [p, n] = [g.getAttribute('position'), g.getAttribute('normal')];
+    const [c, s] = [cos(-side * by), sin(-side * by)];
+    for (let i = 0; i < p.count; i++) {
+      if (p.getY(i) >= y0 || p.getZ(i) < z - 0.047 * k) continue;
+      const [dx, dy] = [p.getX(i) - x, p.getY(i) - y0];
+      p.setXY(i, x + dx * c - dy * s, y0 + dx * s + dy * c);
+      if (n) n.setXY(i, n.getX(i) * c - n.getY(i) * s, n.getX(i) * s + n.getY(i) * c);
+    }
+  };
+  for (const g of parts) {
+    bend(g, wrist - 0.103 * k, 1.1);
+    bend(g, wrist - 0.07 * k, 1.1);
+  }
+  return parts;
+}
+
 /** Hairlines (heads up from the chin) round the head from the front to the back. */
 export const SHORT: Hair['line'] = [[0, 0.845], [0.45, 0.86], [0.75, 0.83], [0.98, 0.72], [1.2, 0.6], [1.32, 0.5], [1.45, 0.52], [1.55, 0.685], [1.85, 0.66], [2.1, 0.45], [2.5, 0.3], [PI, 0.25]];
 export const SET: Hair['line'] = [[0, 0.835], [0.4, 0.83], [0.75, 0.74], [1.0, 0.52], [1.2, 0.36], [1.6, 0.31], [2.2, 0.24], [PI, 0.22]];

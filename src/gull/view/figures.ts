@@ -21,7 +21,7 @@ import { PAL } from './palette';
 import { RigBatch, RigBuilder, RigDef, RigPose, castMaterial, type BatchSlot, type RigGeometry, type Skin, type SkinOut } from './rig';
 import { ball, box, flip, mirrorX, place, post, tube, type Ring } from './shapes';
 import { paint } from './skin';
-import { FACE, FACE_COLUMNS, FACE_ROWS, HAIR_COLUMNS, SCARF, SET, SHORT, angleOf, bothSides, drape, ear, ease, evenly, fitted, hairOver, hand as handShape, hatter, headAt, headSurface, laid, limb, mirror, outside, pad, pinch, ribbon, rifle, setThick, shoe, shortThick, skinOver, through, wrap, type Hair, type Head, type LimbRing, type P3 } from '../../render/bodyShape';
+import { FACE, FACE_COLUMNS, FACE_ROWS, HAIR_COLUMNS, SCARF, SET, SHORT, angleOf, bothSides, closed, drape, ear, ease, evenly, fitted, hairOver, hand as handShape, hatter, headAt, headSurface, laid, limb, mirror, outside, pad, pinch, ribbon, rifle, setThick, shoe, shortThick, skinOver, through, wrap, type Hair, type Head, type LimbRing, type P3 } from '../../render/bodyShape';
 import { CLOTH } from '../../render/closeDetail';
 import { castWholeOnlyInto } from '../../render/shadowCull';
 
@@ -1100,7 +1100,11 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
     if (left && L.armband !== undefined) put(over(1.285, 1.375, 0.0035), L.armband, arm);
     // A hand: the palm towards the thigh, the fingers a little curled, the thumb forward.
     const skinOrGlove = L.goggles ? 0x5a4630 : L.skin;
-    for (const g of handShape(s * (X + 0.022), 0.905, SHOULDER[2] - 0.006, s, woman ? 0.98 : 1.1, fine)) b.add(g, skinOrGlove, handBone);
+    // (portrait) Closed, if there is always something in it.
+    const [hx, hz, hk] = [s * (X + 0.022), SHOULDER[2] - 0.006, woman ? 0.98 : 1.1];
+    const open = handShape(hx, 0.905, hz, s, hk, fine);
+    const holds = left ? L.left !== undefined && L.left !== 'boxfile' : L.right !== undefined && L.right !== 'mug';
+    for (const g of holds && fine ? closed(open, hx, 0.905, hz, s, hk) : open) b.add(g, skinOrGlove, handBone);
   }
 
   // ---------------------------------------------------------------- neck and head
