@@ -6,6 +6,7 @@ import { LOOPS, RECIPES } from '../../src/gull/app/sound/recipes';
 import { LOUD, busOf } from '../../src/gull/app/sound/fx/mix';
 import { rng } from '../../src/gull/app/sound/fx/rng';
 import { CLOSES_MOST_DB, Hearing, MIX, moveTime, stateOf, type Facts, type MixState } from '../../src/gull/app/sound/stage/states';
+import { Placer, hasHrtf } from '../../src/gull/app/sound/stage/placer';
 import { FALL, RISE, nextPiece } from '../../src/gull/app/sound/stage/strand';
 
 const DEG = Math.PI / 180;
@@ -182,5 +183,38 @@ describe('a strand of pieces', () => {
       }
     }
     for (let i = 0; i < RISE.length; i++) expect(RISE[i]! ** 2 + FALL[i]! ** 2).toBeCloseTo(1);
+  });
+});
+
+describe('a browser that has less', () => {
+  const param = () => ({ value: 0, setTargetAtTime(v: number) { this.value = v; }, setValueAtTime(v: number) { this.value = v; }, cancelScheduledValues() {} });
+  const node = (more: object = {}) => ({ gain: param(), frequency: param(), connect: (x: unknown) => x, disconnect() {}, ...more });
+  const base = { createGain: () => node(), createBiquadFilter: () => node() };
+  const right = placeFor('speakers', aboutEar(from(90, 0, 30), ME));
+  const on = (ctx: object, how: 'speakers' | 'headphones') => {
+    const p = new Placer(ctx as BaseAudioContext, how);
+    p.set(right, -6, 0, 0);
+    return p;
+  };
+  it('has a panner that does not take the distance a second time', () => {
+    const made: Record<string, unknown>[] = [];
+    const ctx = { ...base, createPanner: () => made[made.push(node({ positionX: param(), positionY: param(), positionZ: param() }) as Record<string, unknown>) - 1] };
+    const p = on(ctx, 'headphones');
+    expect(made.at(-1)!['rolloffFactor']).toBe(0);
+    expect(made.at(-1)!['panningModel']).toBe('HRTF');
+    expect(p.input.gain.value).toBeCloseTo(0.5, 1);
+    expect(hasHrtf(ctx as unknown as BaseAudioContext)).toBe(true);
+  });
+  it('is moved the old way, panned the old way, or not at all, and still sounds', () => {
+    let put: number[] = [];
+    on({ ...base, createPanner: () => node({ setPosition: (...a: number[]) => (put = a) }) }, 'speakers');
+    expect(put[0]).toBeGreaterThan(0.8);
+    const side = { pan: param() };
+    on({ ...base, createStereoPanner: () => node(side) }, 'speakers');
+    expect(side.pan.value).toBeCloseTo(0.75);
+    const none = on(base, 'speakers');
+    expect(none.out).toBeDefined();
+    expect(none.input.gain.value).toBeGreaterThan(0.4);
+    expect(hasHrtf(base as unknown as BaseAudioContext)).toBe(false);
   });
 });

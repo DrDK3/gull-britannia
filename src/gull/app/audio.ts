@@ -417,12 +417,13 @@ export class GameAudio {
   }
 
   /** Counts for tests and the sound board: one-shots sounding, beds playing, nodes alive and the most at once. */
-  stats(): { mix: MixState; voices: number; beds: number; nodes: number; peakNodes: number; bedNames: string[]; track: string; baked: number; waiting: number; bytes: number; longestBakeMs: number; longestMainMs: number; room: string; music: MusicStats } {
+  stats(): { mix: MixState; /** Ways looked along for what stands between, since sound began. */ rays: number; voices: number; beds: number; nodes: number; peakNodes: number; bedNames: string[]; track: string; baked: number; waiting: number; bytes: number; longestBakeMs: number; longestMainMs: number; room: string; music: MusicStats } {
     const e = this.engine;
     const s = this.store;
     const music = this.player.stats();
     return {
       mix: this.state,
+      rays: e?.barriers.rays ?? 0,
       voices: e?.voicesNow ?? 0,
       beds: e?.bedCount ?? 0,
       nodes: (this.synth?.alive ?? 0) + (e?.alive ?? 0) + music.nodes,
