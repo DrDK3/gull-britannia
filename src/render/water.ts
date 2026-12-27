@@ -73,7 +73,7 @@ export function toDisplay(c: readonly number[], exposure: number): [number, numb
  * (E, from the usual measured figures: four to seven per cent for an estuary full of silt, one to three for a clear shelf
  * sea): grey-green in the channel, brown-green over the mud by the banks, bluer past the castles.
  */
-export const GIVES: Record<'channel' | 'bank' | 'sea', Rgb> = { channel: [0.038, 0.052, 0.042], bank: [0.066, 0.067, 0.038], sea: [0.013, 0.031, 0.038] };
+export const GIVES: Record<'channel' | 'bank' | 'sea', Rgb> = { channel: [0.034, 0.055, 0.046], bank: [0.066, 0.067, 0.038], sea: [0.013, 0.031, 0.038] };
 const glv = (c: Rgb): string => `vec3(${c.map((x) => x.toFixed(4)).join(', ')})`;
 
 /** The share of the light that open water mirrors at a look whose cosine off the upright is `c`, its slopes' mean square `s2`: the shader's rule, for tests. */
@@ -85,6 +85,10 @@ export function mirrorShare(c: number, s2: number): number {
 export function downLight(s: SkyLight, up: number): Rgb {
   return [0, 1, 2].map((k) => (s.sun * s.sunCol[k]! * Math.max(0, up) + s.skyE[k]!) / Math.PI) as Rgb;
 }
+
+/** Gull Britannia (agent tide): how far a lamp's streak is looked for (m), and how far off its bearing (radians). */
+const LAMP_FAR = 1500;
+const LAMP_WIDE = 0.055;
 
 /** Gull Britannia: compass directions in the skyline the water reflects (setSkyline). */
 export const SKYLINE_N = 64;
@@ -386,7 +390,7 @@ void main() {
   vec2 g = vec2(0.0);          // slopes added to the drawn surface
   float white = 0.0;           // churned water
   float calmed = 0.0;          // the lane a wake leaves
-  float seaR = 0.0;
+  float signal = 0.0;          // File 9's feather: seen from 60 m up at dusk, whatever the sky in the water
   for (int i = 0; i < ${N_WAKE}; i++) {
     if (float(i) >= uWakeCount) break;
     vec4 wa = uWakeA[i];
@@ -445,15 +449,22 @@ void main() {
     float coreW = 0.34 * wb.z + 0.045 * aftS + 0.25;
     float core = exp(-pow(mid / coreW, 2.0)) * smoothstep(-0.6, 0.8, astern);
     vec4 torn = tile(vPlanar + vec2(3.0 * float(i), 0.0), 23.0);
-    float lace = smoothstep(0.15, 0.95, torn.g * 0.65 + tile(vPlanar.yx, 7.0).g * 0.5);
+    // Torn into lines along her track, and those into rags.
+    float lace = smoothstep(0.3, 0.85, tile(vec2(back * 0.3, lat) + 5.0 * float(i), 17.0).r * 0.55 + tile(vPlanar.yx, 9.0).r * 0.45);
     float age = astern / (8.0 + 11.0 * wb.x);
-    white += spd * core * tail * (exp(-age * 2.6) * (0.5 + 0.6 * lace) + 0.5 * exp(-age * 0.8) * smoothstep(0.62, 1.0, lace));
+    white += spd * core * tail * (exp(-age * 2.6) * (0.5 + 0.6 * lace) + 0.35 * exp(-age * 0.8) * lace * lace);
     g += (torn.ba - 0.5) * (0.5 * spd * core * exp(-age));
     float laneHalf = 0.5 * wb.z + 0.05 * aftS;
     float inLane = (1.0 - smoothstep(0.7, 1.15, ac / laneHalf)) * smoothstep(0.0, 6.0, astern) * tail;
     calmed += inLane * min(spd * 1.4, 1.0);
     // The lane's two edges are drawn by what gathers there.
     white += 0.16 * spd * tail * exp(-pow((ac / laneHalf - 1.0) / 0.16, 2.0)) * smoothstep(4.0, 20.0, astern) * exp(-aftS / 90.0) * smoothstep(0.55, 0.9, torn.g);
+    if (wc.y > 2.5) {
+      float armW = 0.55 + 0.035 * aftS;
+      float arms = exp(-pow((ac - 0.354 * aftS - 0.25) / armW, 2.0)) * (1.0 - smoothstep(0.0, 58.0, aftS));
+      signal += smoothstep(-0.5, 0.5, astern) * (0.62 * arms + 0.75 * core * exp(-aftS / 16.0)) * (0.55 + 0.6 * lace);
+      continue;
+    }
     // Against her sides, and thrown off her stem.
     float hullR = length(vec2((fore + 0.1 * wb.y) / (0.5 * wb.y + 0.9), ac / (half_ + 0.7)));
     white += 0.7 * spd * smoothstep(0.75, 1.0, hullR) * (1.0 - smoothstep(1.0, 1.35, hullR)) * smoothstep(-0.7 * wb.y, 0.35 * wb.y, fore) * (0.4 + 0.6 * lace);
@@ -494,6 +505,8 @@ void main() {
   float lost = 0.0;
   // Each train's slope waxes and wanes from place to place, so the chop does not lie in long, even rows across the river.
   vec4 gm = tile(vPlanar, 640.0);
+  // And their fronts are bent, by less than half their length over a few of them: eight straight trains drew a lattice.
+  vec2 bentAt = vPlanar + min(0.4 * vField.y, 3.0) * (tile(vPlanar, 26.0 * clamp(vField.y, 2.0, 16.0)).rg - 0.5) * 2.0;
   for (int i = 0; i < ${N_COMP}; i++) {
     float lambda = uComp[i].z;
     float a = i < 4 ? vAmpA[i] : vAmpB[i - 4];
@@ -502,7 +515,7 @@ void main() {
     float fade = 1.0 - smoothstep(lambda * 0.1, lambda * 0.4, max(reach(uComp[i].xy, pdx, pdy), foot));
     lost += 0.5 * slope * slope * (1.0 - fade);
     if (fade <= 0.0) continue;
-    float ph = phaseOf(i, vPlanar);
+    float ph = phaseOf(i, bentAt);
     float qi = min(q / (k * max(a, 1e-4) * ${N_COMP}.0), 1.0);
     float c = cos(ph);
     float s = sin(ph);
@@ -725,8 +738,11 @@ void main() {
       float d2 = dot(to, to);
       // (Only water this side of the lamp.)
       float before = smoothstep(0.0, 4.0, dot(to.xz, flat_));
-      float lg = glitter(n, viewDir, to * inversesqrt(d2), clamp(left2, 0.004, 0.05));
-      col += vec3(1.0, 0.7, 0.38) * (uLampsOn * lt.w / max(d2, 30.0) * before * min(lg * broken, 30.0));
+      vec2 toLamp = normalize(uLampsAt + lt.xz - cameraPosition.xz);
+      float off = 1.0 - smoothstep(0.0, ${glf(LAMP_WIDE)}, abs(toLamp.x * flat_.y - toLamp.y * flat_.x));
+      before *= off * off * step(0.0, dot(toLamp, flat_));
+      float lg = glitter(n, viewDir, to * inversesqrt(d2), clamp(left2, 0.003, 0.014));
+      col += vec3(1.0, 0.7, 0.38) * (uLampsOn * lt.w / max(d2, 30.0) * before * min(lg * broken * broken, 30.0));
     }
   }
 
@@ -742,12 +758,14 @@ void main() {
   float breakup = bk1.g * 0.6 + tile(turn(-1.06) * vPlanar, 11.0).g * 0.4;
   // White horses only on waves long enough to carry them; the river's chop breaks in flecks.
   float longWaves = smoothstep(6.0, 12.0, vField.y);
-  float foam = crest * min(cover * 2.5, mix(0.35, 1.0, longWaves)) * smoothstep(0.35, 0.8, breakup);
+  // They come in drifts, where the gusts are, not evenly over the water.
+  float drift = smoothstep(0.62, 0.95, tile(vPlanar - along * uTime * 1.1 * uDrift, 150.0).r * 0.75 + 0.25 * gust + 0.3 * cover);
+  float foam = crest * drift * min(cover * 2.5, mix(0.5, 1.0, longWaves)) * smoothstep(0.55, 0.9, breakup);
   if (cover > 0.01) {
     // The wind's streaks: long, thin and wandering, in drifts with clear water between.
     vec2 stq = vec2(dot(vPlanar, along) * 0.16, dot(vPlanar, acrossW) + 9.0 * gm.r + 3.0 * bk1.r);
     float streaks = tile(stq, 38.0).g * (0.55 + 0.6 * gm.g);
-    foam = max(foam, cover * 0.3 * smoothstep(0.6, 0.95, streaks) * steep * (1.0 - smoothstep(0.3, 1.2, gPx)));
+    foam = max(foam, cover * 0.16 * drift * smoothstep(0.62, 1.0, streaks) * steep * (1.0 - smoothstep(0.3, 1.2, gPx)));
   }
   if (longWaves * cover > 0.002) {
     vec2 hq = vPlanar - along * uTime * 1.1;
@@ -778,6 +796,7 @@ void main() {
   col *= 1.0 - 0.35 * bodyDark;
   foam = clamp(foam, 0.0, 1.0) * (0.35 + 0.65 * near);
   col = mix(col, uDown * vec3(0.8, 0.83, 0.82), foam);
+  col = mix(col, max(uDown * 0.95, 2.4 * col), min(signal, 0.85));
   float through = dot(pass, vec3(0.25, 0.55, 0.2)) * keep * (1.0 - foam);
   // The bed's own light as the water tints it (greener than it is), against what the one figure of the blending lets by.
   vec3 bedLit = vec3(0.115, 0.1, 0.07) * uDown;
@@ -883,18 +902,13 @@ export interface WakeOf {
 
 /** Gull Britannia (agent tide): compass bearings in the picture of the lamps round the eye. */
 export const LAMPS_N = 720;
-/** How far a lamp's streak is looked for (m), and how far off its bearing (radians). */
-const LAMP_FAR = 1500;
-const LAMP_WIDE = 0.1;
-
 /**
- * For each bearing from (x, z), north round by east, the two lamps nearest to it: the way to each (x, height above datum,
- * z) and its strength (0: none). `out` is two rows of LAMPS_N texels. Nearest by angle, so that between two streaks,
- * where both are faint, the one gives way to the other without an edge.
+ * For each bearing from (x, z), north round by east, the two lamps that light it most: the way to each (x, height above datum,
+ * z) and its strength (0: none). `out` is two rows of LAMPS_N texels.
  */
 export function lampCompass(lamps: readonly { e: number; n: number; h: number; power: number }[], x: number, z: number, out: Float32Array): void {
   out.fill(0);
-  const near = new Float32Array(LAMPS_N * 2).fill(1e9);
+  const most = new Float32Array(LAMPS_N * 2);
   const step = (2 * Math.PI) / LAMPS_N;
   for (const l of lamps) {
     const dx = l.e - x;
@@ -904,28 +918,28 @@ export function lampCompass(lamps: readonly { e: number; n: number; h: number; p
     const a = Math.atan2(dx, -dz);
     const mid = a / step - 0.5;
     const r = Math.ceil(LAMP_WIDE / step);
-    // Far lamps give way to near ones that are nearly as close in angle.
-    const weigh = Math.sqrt(d2 / l.power);
     for (let i = Math.floor(mid) - r; i <= mid + r + 1; i++) {
-      const w = (Math.abs(i - mid) * step + 0.004) * weigh;
+      const off = Math.max(0, 1 - ((Math.abs(i - mid) * step) / LAMP_WIDE) ** 2);
+      const w = ((l.power / (d2 + 30)) * off) * off;
+      if (!(w > 0)) continue;
       const k = ((i % LAMPS_N) + LAMPS_N) % LAMPS_N;
       const put = (row: number, from?: number) => {
         const o = (row * LAMPS_N + k) * 4;
         if (from !== undefined) {
           out.copyWithin(o, from, from + 4);
-          near[LAMPS_N + k] = near[k]!;
+          most[LAMPS_N + k] = most[k]!;
           return;
         }
         out[o] = dx;
         out[o + 1] = l.h;
         out[o + 2] = dz;
         out[o + 3] = l.power;
-        near[row * LAMPS_N + k] = w;
+        most[row * LAMPS_N + k] = w;
       };
-      if (w < near[k]!) {
+      if (w > most[k]!) {
         put(1, k * 4);
         put(0);
-      } else if (w < near[LAMPS_N + k]!) put(1);
+      } else if (w > most[LAMPS_N + k]!) put(1);
     }
   }
 }
@@ -1209,7 +1223,7 @@ export class Water {
   /**
    * Gull Britannia (agent water): vessels under way, nearest first (Three.js x, z; heading as a unit xz vector; speed
    * m/s; length and beam m; `bend` her track's, 1/m, to her starboard; `run` how far she has come, m; `kind` 0 a screw, 1
-   * paddles, 2 a chain ferry). Up to N_WAKE are drawn.
+   * paddles, 2 a chain ferry, 3 File 9's feather). Up to N_WAKE are drawn.
    */
   setWakes(list: readonly WakeOf[]): void {
     const u = this.material.uniforms;

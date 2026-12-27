@@ -83,11 +83,11 @@ describe('the ripples’ tile (tide)', () => {
 describe('the lamps on the water (tide)', () => {
   it('knows for each bearing the lamp that stands there, and the one next to it', () => {
     const out = new Float32Array(LAMPS_N * 8);
-    lampCompass([{ e: 100, n: 0, h: 9, power: 95 }, { e: 100, n: 8, h: 9, power: 95 }, { e: 4000, n: 0, h: 9, power: 95 }], 0, 0, out);
+    lampCompass([{ e: 100, n: 0, h: 9, power: 95 }, { e: 100, n: 4, h: 9, power: 95 }, { e: 4000, n: 0, h: 9, power: 95 }], 0, 0, out);
     const at = (deg: number, row: number) => out.subarray((row * LAMPS_N + Math.floor((deg / 360) * LAMPS_N)) * 4).slice(0, 4);
     expect([...at(90, 0)]).toEqual([100, 9, -0, 95].map((x) => (x === 0 ? expect.closeTo(0, 6) : x)));
-    expect(at(90, 1)[2]).toBeCloseTo(-8, 5);
-    expect(at(85, 0)[2]).toBeCloseTo(-8, 5);
+    expect(at(90, 1)[2]).toBeCloseTo(-4, 5);
+    expect(at(87, 0)[2]).toBeCloseTo(-4, 5);
     // Nothing behind, and none for a lamp out in the Channel.
     expect(at(270, 0)[3]).toBe(0);
   });
