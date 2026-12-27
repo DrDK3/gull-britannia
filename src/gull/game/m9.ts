@@ -181,6 +181,7 @@ export class Mission9 extends Mission {
   /** The light that is on her now, bare, and for how long (s). */
   bare = 0;
   caughtBy: Eye | undefined;
+  private passingAt = -9;
   /** How she was lost, if she was. */
   lostTo: '' | 'lights' | 'flood' | 'ebb' = '';
   wing = false;
@@ -710,7 +711,12 @@ export class Mission9 extends Mission {
       d['at'] = y.lamp.busyWith === 'scope' ? Math.hypot(p.e - y.lamp.pos.e, p.n - y.lamp.pos.n) : 0;
       // On her: in the beam as it passes, or followed by it once it has stopped on her.
       if (this.led && y.lamp.on && !jets && (y.lamp.lights(p) || (y.lamp.busyWith === 'scope' && this.eta(y) === 0))) {
-        if (this.showing()) on = y;
+        // (firstweek) One that has not been named is only passing: "The light has her" once stood on the screen for a fifth of
+        // a second, three times in half a minute, over lights that could do her no harm.
+        if (this.showing()) {
+          if (y.named > NAMED_S || this.sub.held) on = y;
+          else this.passingAt = this.elapsed;
+        }
         else if (this.ridden() && this.elapsed - this.litSince > 6) {
           this.litSince = this.elapsed;
           this.tally.saved++;
@@ -726,7 +732,7 @@ export class Mission9 extends Mission {
     if (on) {
       if (!this.caughtBy) this.sfx('huh', on.lamp.pos, -4);
       this.caughtBy = on;
-      if (!this.sub.held && on.named > NAMED_S) this.bare += dt; // told to stop, she is losing her way: that is the answer, and it counts
+      if (!this.sub.held) this.bare += dt; // told to stop, she is losing her way: that is the answer, and it counts
       if (this.bare > GRACE_S) this.incident();
     } else {
       this.caughtBy = undefined;
@@ -1312,6 +1318,7 @@ export class Mission9 extends Mission {
     if (this.ridden()) return { text: this.waited > IDLE_S ? 'Waiting for her pilot' : 'A gull on a post', live: false };
     if (!this.sub.feather) return { text: 'Stopped: only a post', live: false };
     if (this.sub.held) return { text: 'Stopping', live: false };
+    if (this.elapsed - this.passingAt < 1) return { text: 'Feather showing. A light, passing', live: true, tone: 'warn' };
     const t = this.nextLight();
     return t < WARN_S ? { text: `Feather showing. Light in ${Math.ceil(t)} s`, live: true, tone: 'warn' } : { text: 'Feather showing. No light near', live: false };
   }

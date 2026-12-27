@@ -136,7 +136,7 @@ const aOr = (s: string) => `${/^[aeiou]/.test(s) ? 'an' : 'a'} ${s}`;
 /** (firstweek) A pair's two haunts lie this far apart (m): one creature was fourteen seconds' work, and two in one tree would be. */
 const PAIR_M = [160, 550] as const;
 /** Ordered alone once, and too long to look for beside another: the pilot was four to six minutes over them. */
-const ALONE: ReadonlySet<string> = new Set(['buzzard', 'cat-tortoiseshell', 'blackbird']);
+const ALONE: ReadonlySet<string> = new Set(['buzzard', 'cat-tortoiseshell', 'blackbird', 'horse', 'kestrel']);
 const PAIRED = (a: string, b: string): string => `Confirm one ${speciesName(a)} and one ${speciesName(b)}`;
 /** The creatures of a sighting, by its param: two ("jackdaw+mute-swan"), or one, as orders were dealt before there were pairs. */
 export const creaturesOf = (p: string): string[] => p.split('+');
@@ -157,12 +157,12 @@ const PAIRS: readonly string[] = (() => {
 
 /**
  * (firstweek) What carries a gull for nothing, and by what the watch knows it: a mover's group (riverTraffic.ts,
- * steamer.ts). Not the Totnes boat, who is gone up the river, nor the two that lie at their landings.
+ * steamer.ts). Not the Totnes boat, who is gone up the river, nor the
+ * two that lie at their landings, nor the Lower Ferry, who lies three minutes at her slip for one of crossing.
  */
 export const RIDE_FOR_S = 30;
 export const RIDES: readonly { id: string; group: string; name: string; how: string }[] = [
   { id: 'higher', group: 'Dartmouth Higher Ferry', name: 'the Higher Ferry', how: 'The fare for a gull has been under review since 1963.' },
-  { id: 'lower', group: 'Dartmouth Lower Ferry', name: 'the Lower Ferry', how: 'If asked for a ticket, look at the river.' },
   { id: 'duke', group: 'steamer', name: 'the Duke of Devonshire', how: 'She goes round the river and comes back to where she was, as policy does.' },
 ];
 const rideOf = (id: string) => RIDES.find((r) => r.id === id);

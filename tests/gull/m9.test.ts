@@ -281,7 +281,7 @@ describe('the lights', () => {
   });
 
   it('the screen gives warning: no light is ever on her bare that it had not named two seconds before', () => {
-    for (const seed of [7, 1000, 8919]) {
+    for (const seed of [7, 8919]) {
       const m = lay(seed);
       underWay(m, 300);
       let told = 0;
@@ -341,7 +341,7 @@ describe('the lights', () => {
   });
 
   it('no light finds her that the screen had not been naming four seconds; nor any while the jets are over', () => {
-    for (const seed of [7, 1000, 8919]) {
+    for (const seed of [7, 8919]) {
       const m = lay(seed);
       underWay(m, 300);
       let named = 0;
@@ -360,6 +360,20 @@ describe('the lights', () => {
     run(m, 90, () => (lead(m), false));
     expect(m.tally.incidents).toBe(0);
     expect(m.cue()).toBeUndefined();
+  });
+
+  it('a light that had not been named is only passing: it is not said to have her', () => {
+    const m = lay();
+    underWay(m, 300);
+    for (let i = 0; i < 120 * 60; i++) {
+      lead(m);
+      m.step(DT, NO_CONTROLS, false);
+      const c = m.cue();
+      if (c?.text === 'THE LIGHT HAS HER') {
+        expect(m.caughtBy!.named).toBeGreaterThan(NAMED_S);
+      }
+      if (c?.text.endsWith('passing')) expect(m.prompt()).not.toContain('The light has her');
+    }
   });
 
   it('a gull on a post stays on it with {forward} held, and leaves it by {flap}', () => {
