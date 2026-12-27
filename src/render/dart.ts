@@ -2978,7 +2978,11 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask): void {
         `#include <normal_fragment_maps>
         // Grass tussocks and bare rock where it is steep. Gull Britannia: flat where it is paved, setts domed (ground67).
         // Gull Britannia: (surfaces) and nearly flat on wet mud: its glossy tussocks caught the sky as blue speckle.
-        ${bumpBlock('(tNoise(vGround.xz * 1.6) * 0.55 + tNoise(vGround.xz * 5.5) * 0.3 + smoothstep(0.8, 0.58, vUpright) * tNoise(vGround.xz * 0.7 + vGround.y) * 1.5) * (1.0 - gPaved) * (1.0 - 0.85 * fsWet) + gBumpH', 1.2, 30, 260)}
+        // Gull Britannia: (paving) each size of tussock is gone before it is finer than a pixel: left in to 260 m, a field under a low
+        // sun broke into black dashes.
+        float tussockW = length(fwidth(vGround.xz));
+        vec3 tussockK = 1.0 - smoothstep(vec3(0.2), vec3(0.6), tussockW * vec3(1.6, 5.5, 0.7));
+        ${bumpBlock('(tNoise(vGround.xz * 1.6) * 0.55 * tussockK.x + tNoise(vGround.xz * 5.5) * 0.3 * tussockK.y + smoothstep(0.8, 0.58, vUpright) * tNoise(vGround.xz * 0.7 + vGround.y) * 1.5 * tussockK.z) * (1.0 - gPaved) * (1.0 - 0.85 * fsWet) + gBumpH', 1.2, 30, 260)}
         // Gull Britannia: (paving) the ground's own lie, so that the sun and the lamps light it as a surface (ground67/detail.ts).
         if (gNear > 0.0) normal = gTilt(normal, gSlope * ${WET_LEVELS});`,
       )
