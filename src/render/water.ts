@@ -752,6 +752,7 @@ void main() {
   // air, scattered white horses at about 10 kn, frequent from 15 kn, many at 20 kn and more.
   float near = exp(-dist / 450.0);
   float cover = clamp((sqrt(vField.z) - 0.02) * 5.0, 0.0, 0.9);
+  float gale = smoothstep(9.0, 15.0, uWindSpeed); // (m/s)
   float crest = smoothstep(0.85, 0.15, jac) * smoothstep(0.0, 0.5, h / max(vField.x * 0.5, 0.02));
   vec2 along = uComp[4].xy;
   vec2 acrossW = vec2(-along.y, along.x);
@@ -761,12 +762,12 @@ void main() {
   float longWaves = smoothstep(6.0, 12.0, vField.y);
   // They come in drifts, where the gusts are, not evenly over the water.
   float drift = smoothstep(0.62, 0.95, tile(vPlanar - along * uTime * 1.1 * uDrift, 150.0).r * 0.75 + 0.25 * gust + 0.3 * cover);
-  float foam = crest * drift * min(cover * 2.5, mix(0.5, 1.0, longWaves)) * smoothstep(mix(0.55, 0.3, cover), 0.9, breakup);
+  float foam = crest * drift * min(cover * 2.5, mix(0.5, 1.0, longWaves)) * smoothstep(mix(0.55, 0.3, gale), 0.9, breakup);
   if (cover > 0.01) {
     // The wind's streaks: long, thin and wandering, in drifts with clear water between.
     vec2 stq = vec2(dot(vPlanar, along) * 0.16, dot(vPlanar, acrossW) + 9.0 * gm.r + 3.0 * bk1.r);
     float streaks = tile(stq, 38.0).g * (0.55 + 0.6 * gm.g);
-    foam = max(foam, cover * mix(0.09, 0.4, cover * cover) * drift * smoothstep(0.62, 1.0, streaks) * steep * (1.0 - smoothstep(0.3, 1.2, gPx)));
+    foam = max(foam, cover * mix(0.05, 0.36, gale) * drift * smoothstep(0.62, 1.0, streaks) * steep * (1.0 - smoothstep(0.3, 1.2, gPx)));
   }
   if (longWaves * cover > 0.002) {
     vec2 hq = vPlanar - along * uTime * 1.1;
