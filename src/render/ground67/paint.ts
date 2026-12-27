@@ -91,6 +91,13 @@ if (uGroundBox.z > 0.0) {
     // Signed distance (m) to the edge of each surface, negative inside; cut at zero, anti-aliased by the pixel.
     vec4 gs = texture2D(uGround, guv) * (255.0 / 32.0) - 4.0;
     vec4 gw = max(fwidth(gs), vec4(0.004));
+    // Gull Britannia: (paving) near to, tar and loose ground end ragged by a hand's width, not along a ruled line: the one
+    // gives where the other takes, and neither moves where it is laid up to setts or flags.
+    if (gNear > 0.0 && min(abs(gs.r), abs(gs.a)) < 0.6) {
+      float rag = ((tNoise(gp * 2.3 + 3.0) - 0.5) * 0.3 + (tNoise(gp * 9.0) - 0.5) * 0.12) * gNear * smoothstep(0.25, 0.7, min(gs.g, gs.b));
+      gs.r += rag;
+      gs.a -= rag;
+    }
     vec4 gc = clamp(0.5 - gs / gw, 0.0, 1.0);
     float cover = min(1.0, gc.r + gc.g + gc.b + gc.a);
     // Gull Britannia: (surfaces) no paving on the river's side of a quay below its top (a hand-drawn quay reaches past
@@ -336,7 +343,10 @@ if (uGroundBox.z > 0.0) {
       gPool = uWet * puddle * (gc.r + gc.a);
       // Gull Britannia: (groundeye) weed at a wall's foot, in the joint nobody treads: broken along the wall, none in a
       // working doorway's width here and there. On every surface but a slip.
-      float footW = smoothstep(0.34, 0.02, wallD + 0.16 * (tNoise(gp * 4.3 + 2.0) - 0.5)) * smoothstep(0.42, 0.6, tNoise(gp * 0.7 + 23.0)) * (1.0 - slope) * midN * mid;
+      // Gull Britannia: (paving) where the wall stands to the south the sun never comes: the moss there is wider and all but unbroken.
+      float northK = 0.0;
+      if (gNear > 0.0 && wallD < 1.0) northK = gNear * smoothstep(0.35, 0.8, (texture2D(uCourse, guv + vec2(0.0, 1.0 / uGroundBox.w)).b - cf.b) * (255.0 / 32.0));
+      float footW = smoothstep(0.34 + 0.3 * northK, 0.02, wallD + 0.16 * (tNoise(gp * 4.3 + 2.0) - 0.5)) * smoothstep(0.42 - 0.2 * northK, 0.6 - 0.12 * northK, tNoise(gp * 0.7 + 23.0)) * (1.0 - slope) * midN * mid;
       vec3 pave = (tarC * gc.r + settsC * gc.g + flagC * gc.b + looseC * gc.a) / max(cover, 1e-3);
       // Edges: a line where each surface's distance is near zero. Where two surfaces meet it is a dark joint (a
       // channel); where paving meets earth, an edging of granite or concrete just inside it.
@@ -344,7 +354,7 @@ if (uGroundBox.z > 0.0) {
       float e2 = max(max(min(ge.r, ge.g), min(ge.r, ge.b)), max(max(min(ge.r, ge.a), min(ge.g, ge.b)), max(min(ge.g, ge.a), min(ge.b, ge.a))));
       vec4 gk = (1.0 - smoothstep(vec4(0.08), 0.08 + gw, abs(gs + 0.1))) * step(gs, vec4(0.0));
       // Gull Britannia: (groundeye) no edging round loose ground: gravel and cinders run out into the earth.
-      float kerb = max(max(gk.r, gk.g), gk.b) * (1.0 - gc.a) * (1.0 - e2) * (1.0 - weed);
+      float kerb = max(max(gk.r * (1.0 - 0.85 * gNear), gk.g), gk.b) * (1.0 - gc.a) * (1.0 - e2) * (1.0 - weed);
       pave = mix(pave, vec3(0.62, 0.6, 0.56) * (0.9 + 0.15 * tn), kerb * mid);
       pave *= 1.0 - 0.55 * e2 * mid * (1.0 - 0.8 * step(abs(gs.a), 0.4));
       pave = mix(pave, vec3(0.17, 0.225, 0.085) * (0.7 + 0.6 * tNoise(gp * 9.0)), footW * 0.75);

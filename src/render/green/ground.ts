@@ -375,6 +375,15 @@ ${HILL_LINES_GLSL}
       diffuseColor.rgb *= 1.0 + bareK * dn.w * mix(1.1, 1.7 * shortK, isTurf);
       gSlope += bareK * dn.xy * mix(1.0, 0.9 * shortK, isTurf);
       gHigh = mix(gHigh, dn.z, bareK);
+      if (lawn > 0.01) {
+        // The mower lays the blades one way and then the other: each stripe leans, and takes the sun by it. And June's daisies, in companies.
+        gSlope += lawn * gNear * (mow - 0.5) * 0.16 * vec2(0.62, 0.78);
+        vec2 daC = floor(gp / 0.17);
+        float daH = tHash(daC + 173.0);
+        vec2 daP = fract(gp / 0.17) - 0.5 - (vec2(fract(daH * 13.0), fract(daH * 37.0)) - 0.5) * 0.6;
+        float daisy = step(daH, 0.2 * smoothstep(0.5, 0.75, tNoise(gp * 0.45 + 60.0))) * (1.0 - smoothstep(0.06, 0.1, length(daP))) * (1.0 - smoothstep(0.02, 0.06, length(gDx) + length(gDy)));
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(0.62, 0.62, 0.55), daisy * lawn * gNear);
+      }
     }
     litOn = (1.0 - turfed) * (1.0 - lawn) * (1.0 - gPaved) * (1.0 - max(mud, fsWet)) * smoothstep(2.6, 3.6, vGround.y);
   }

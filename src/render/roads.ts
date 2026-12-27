@@ -3139,6 +3139,7 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
               // Gull Britannia (roads): a patch of newer or older tar, laid in rectangles by the council's gang; the
               // paint does not cross it. 0 off a patch.
               float pin = 0.0;
+              float grainAt = 0.0;
               if (hasFlag(flags, 16.0)) {
                 // Granite setts, about 0.22 by 0.13 m, in courses across the street, worn smooth; dark joints. Gull
                 // Britannia (roads): the same stone and tone as the ground's painted setts (src/render/ground67/paint.ts)
@@ -3193,6 +3194,7 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
                   grain = rNear * (3.4 * dt.w + 0.7 * (rNoise(xz * 4.7 + 1.3) - 0.5) * (1.0 - smoothstep(0.08, 0.22, mppR)));
                   gSlope += dt.xy;
                   gHigh = dt.z;
+                  grainAt = grain;
                   chipC = vec3(1.22, 1.0, 0.82);
                 }
                 if (rMid > 0.0) {
@@ -3259,6 +3261,16 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
                 diffuseColor.rgb = mix(tar0, diffuseColor.rgb, rMid);
                 pin *= step(0.5, rMid);
                 }
+              }
+              // Gull Britannia: (paving) a road with no kerb frays into its verge: earth and washed grit over the tar's edge, by a hand or two; and
+              // down the middle of a lane too narrow for two cars, the dirt and moss that no wheel wears off.
+              if (kind < 0.5 && !hasFlag(flags, 8.0) && !hasFlag(flags, 16.0)) {
+                float farE = 1.0 - smoothstep(50.0, 80.0, length(vViewPosition));
+                float fray = w - abs(v) + (rNoise(gAt * 1.9 + 3.0) - 0.5) * 0.5 + (rNoise(gAt * 7.0) - 0.5) * 0.16;
+                float earthK = (1.0 - smoothstep(0.06, 0.3, fray)) * farE;
+                float midK = (1.0 - smoothstep(1.7, 2.1, w)) * smoothstep(0.32, 0.08, abs(v) + 0.3 * (rNoise(gAt * 2.3) - 0.5)) * smoothstep(0.35, 0.6, rNoise(gAt * 0.31 + 5.0)) * farE;
+                vec3 earthC = mix(vec3(0.1, 0.078, 0.052), vec3(0.052, 0.06, 0.026), smoothstep(0.35, 0.65, rNoise(gAt * 3.1 + 7.0)));
+                diffuseColor.rgb = mix(diffuseColor.rgb, earthC * (1.0 + 0.5 * grainAt), max(earthK * 0.9, midK * 0.6));
               }
               // Markings, worn, clear of junctions; none where a patch was laid over them. Gull Britannia (roads): the
               // centre line is 100 mm, about 3 m of line to 6 m of gap (docs/1967/fabric.md), worn patchy.
