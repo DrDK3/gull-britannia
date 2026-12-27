@@ -99,7 +99,7 @@ const LIGHT_NEAR = 1;
 const LIGHT_FAR = 4000;
 /** What casts from more than this (m, along the sunlight) throws a soft edge, and how wide in the nearest map's texels. */
 const SOFT_FROM_M = 2.5;
-const SOFT_TEXELS = 3.2;
+const SOFT_TEXELS = 2.4;
 
 /**
  * Gull Britannia (cinema): a shadow is sharp where the thing stands and soft where it comes from a height. Where a map's
@@ -116,6 +116,7 @@ export function softHeads(chunk: string): string {
   return chunk.replace(own, () => `if ( shadowRadius > 1.5 ) {
 					float farZ = shadowCoord.z + shadowBias * ${(SOFT_FROM_M / CASCADE_BIAS[0].light).toFixed(2)};
 					float tight = texelSize.x;
+					phi = 0.7; // (turned pixel by pixel, a wide edge was a stipple; at this width the map's own filter closes the gaps)
 					float farLit = ( ${[0, 1, 2, 3, 4].map((i) => tap(i, 5, 'radius', 'farZ')).join(' + ')} ) * 0.2;
 					float nearDark = max( ( ${[0, 1].map((i) => `${tap(i, 2, 'tight', 'farZ')} - ${tap(i, 2, 'tight', 'shadowCoord.z')}`).join(' + ')} ) * 0.5, 0.0 );
 					shadow = max( farLit - nearDark, 0.0 );
