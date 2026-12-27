@@ -39,11 +39,34 @@ Rule: a model where nobody could tell, a recording where a model would be heard 
 
 ## The ledger
 
-LEDGER
+| Kind | Rows | Licence |
+| --- | ---: | --- |
+| Compositions | 50 (28 new, 6 reworked, 16 kept) | the repository's own, MIT; no old tune among them |
+| Instruments modelled | 29 | MIT |
+| Instruments from recorded notes | 22, out of 6 files | CC0 1.0 |
+| Sets of recordings | 4 | CC0 1.0, each text kept in `public/music/licences/` |
+| Effect families, halls | 9, 4 | MIT |
+| Sound files shipped | 8 (6 of notes, 2 films) | 6 CC0, 2 MIT |
+
+"Nothing copied" is by how it was written: no piece was used as a model, and none is quoted knowingly. No tune was checked against a database of recordings.
 
 ## Cost
 
-COST
+| | Before | Now |
+| --- | --- | --- |
+| Soonest repeat of a bar in trouble, rung 1 | 9.2 s | none in 180 s or more, any rung, any file |
+| the same, rungs 2 and 3 | 18.5 s | the same |
+| File 2's band | 17.1 s | none in the 206 s of its two rounds |
+| Bandstand: one performance before it is heard again | 77 s | 231 s |
+| Own loudness, calm cues | −21.9 to −23.5 LUFS | −21.8 to −23.7 |
+| Trouble, File 1, rungs 1, 2, 3 | −28.9, −28.1, −26.5 | −29.3, −27.4, −24.9 |
+| Music held in memory, most at once | 21.6 MB | 21.5 MB in the sound suite (budget 24) |
+| Longest work on the main thread | 1.1 ms | 1.1 ms in the sound suite; 5 ms in another run with 17 browser processes about |
+| Longest bar in the worker | 93 ms, cold | 170 ms cold; 415 to 489 ms in a burst, on the same busy machine, so not like for like |
+| Downloaded from the link to the title | | 7.11 MB (the page says 7); the notes come after |
+| Notes on the wire | 0 | 1.66 MB |
+
+Load time was not measured by itself: nothing of this runs before the first press.
 
 ## How much of a file has music (D504)
 
@@ -51,7 +74,9 @@ Worked from the cues' lengths and the rules, not measured in play. A ten-minute 
 
 ## Tests
 
-TESTS
+Each file run alone: `music` 11, `music67` 16, `audioLedger` 7, `sound` 37, `foley` 14, `folkBand` 8, `bandPlay` 13, `soundStore` 1, `soundPlaces` 4, `ownership` 6, `playbill` 5, `text` 6, `story` 16: all pass. Type check and lint pass. In the browser: `sound` 14 of 14, `touch` 29 of 29. A run of the board by script had the notes arrive, the chase, trouble at rung 3 and back, the wireless and a grade, with no error on the console. The whole of `npm test` was not run here; CI runs it.
+
+Two tests changed what they ask: `folkBand` (the second round is now another tune, and the fourth is the first again) and `sound` (the title's track is asked for by `titleFor`, not by a literal).
 
 ## Decisions, each built as recommended and open
 
