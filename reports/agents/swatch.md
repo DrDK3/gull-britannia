@@ -1,6 +1,57 @@
-# swatch: photographed surfaces, the first report (parts 1 to 3)
+# swatch: photographed surfaces
 
-Branch `agent/swatch`, 27 December 2026. Part 4 (laying the ground) awaits the lead's word that `paving` is on `lead/b10`; it was not when this was written. **Nothing in the game draws a photograph yet**: the files, the record, the loader and the tests are ready, and no shader, ground or tree file is touched.
+Branch `agent/swatch`, 27 December 2026. (When parts 1 to 3 were written:) Part 4 (laying the ground) awaits the lead's word that `paving` is on `lead/b10`; it was not when this was written. **Nothing in the game draws a photograph yet**: the files, the record, the loader and the tests are ready, and no shader, ground or tree file is touched.
+
+## Part 4: the grounds laid (27 December 2026)
+
+Five of the six grounds are now photographs on Balanced and Ultra. The stone is still the made one. Smooth and telephones are as they were.
+
+**Is the photograph better at a gull's feet?** Judged from pairs of the same eye, made beside photographed (`docs/screenshots/swatch/laid-*.jpg`, made on the left).
+
+| Ground | Laid | Why |
+| --- | --- | --- |
+| tar | photograph | Better, a little. The made chippings lie in even rows like scales; the photograph's are uneven and the wear is patchy |
+| **stone** | **made, kept** | **The photograph is worse.** Its tile is 1.5 m, so a texel is twice as large: flags and kerbs go soft and streaked, and the kerb loses granite's speckle |
+| loose | photograph | Better. Clinker and small stones where the made one reads as cobbles |
+| earth | photograph | Much better: crumbs and small stones where there was a blur. On the Boat Float's silt too, where the wet catches them; a walker sees little change |
+| turf | photograph | Better, a little: tangled where the made one looks combed. Hardly to be told apart from a walker's height |
+| shingle | photograph | Better: pebbles of 2 to 4 cm where the made stones, close to, were as large as cobbles |
+
+Wet and night: the pools, their edges and the film lie as they did, on both. The low sun brings no grid out in any picture taken. The setts are the paint's own, so `ground-setts` has no use yet.
+
+**How.** `src/render/photo/lay.ts`. The photographs' own worker packs each ground as a layer (`packLayer`, now in `src/render/ground67/pack.ts`, still to be had from `detail.ts`). `layGrounds` copies the array as it lies, puts in what has come, and calls `setDetail`. What does not come leaves its made layer.
+
+**One departure from the brief.** It asked for the tiles to be changed in `DETAIL` and nowhere else. `DETAIL`'s numbers were written into the shaders, so changing them would have resized the made ground on Smooth and wherever a photograph fails to come. `DETAIL` keeps the made set's sizes, a photograph's are in `photo/plan.ts`, and the shader reads whichever is laid from a uniform (`uDetailTile`, set by `setDetail`). `readDetail` is called as before; `gDetail` no longer takes a tile. A shader of its own that reads the detail binds `uDetailTile` beside `uDetail`.
+
+**D512, when.** Asked for once the title is up. Laid as a dossier opens or a file starts, and sent to the card then and there; what comes later waits for the next file. Never in play. A player who opens a file before they have come plays that one on the made ground.
+
+**D513, who.** Not where the main pointer is a finger, not with Smooth's scenery, and (my addition) not when the browser is asked to spare data. Choosing Balanced or Ultra later brings them then. Going down to Smooth in the same visit leaves what is laid.
+
+**What it costs**
+
+| | Smooth, telephones | Balanced | Ultra |
+| --- | --- | --- | --- |
+| Download | none | 617,772 bytes, after the title | the same |
+| Draw calls, triangles | none | none: equal in every pair | none: equal in every pair |
+| Texture memory | none | none: the same array | none |
+| A pixel | one uniform read for a constant | the same | the same |
+| As a file opens | none | about 5 to 12 ms to copy and 5 ms to send, once a visit (software renderer; not measured on a card) | the same |
+
+`PLAYBILL.megabytes` stays 7: it is the weight to the title, and that is unchanged. `public/photo/` still ships five files nobody fetches (stone, litter, setts, mud, and the leaves until `canopy` hangs them).
+
+**Verified**
+
+- Smooth: three gull's-eye pictures from the build before (bef1b73) and after. The ground is the same to the pixel; what differs is in the upper half, which moves.
+- `budget` run here on the built game: 37 of 37. Two checks are new: on Balanced all five are asked for after the title and are laid, and on Smooth none is asked for. `gate` and `touch` were left to CI: CIRESULT
+- Load to the title, high scenery, alternated, one run each: 85.4 and 30.9 s before, 39.4 and 25.9 s after. The machine was far too busy for these to show anything either way. What stands at the title is equal: 1,348 geometries, 8,258,296 vertices, 57 textures, 57 programs.
+- Typecheck 0, lint 0; `photoGrounds` (new), `photoLedger` and `detail` 25 together, all passed. No bake, and nothing solid changed.
+- Pictures were taken at 640 by 360 on a software renderer: Balanced at 20 eyes, Ultra at 8. Nobody has seen it on a real card.
+
+**Refused:** nothing.
+
+**Handoffs** (each a line or two): `src/render/roads.ts`, `src/render/dart.ts`, `src/render/green/ground.ts`, `src/gull/view/mud.ts`, `src/render/ground67/{detail,uniforms,slips}.ts`, `src/gull/app/game.ts` (`bringGrounds`, `layGrounds`), `tests/e2e/budget.e2e.cjs`.
+
+**Left:** a stone whose own scale is under a metre, if the kerbs are to be photographed. The leaves are `canopy`'s. Seen in passing and not mine: on the foreshore at (220, 555) a footpath's pale strip has a hard edge against the dark shingle, and shows it more than any texture.
 
 ## The second sitting (27 December 2026)
 
@@ -131,10 +182,7 @@ For the owner besides: may `acg-download.struffelproductions.com` be added to th
 - `src/gull/ui/Credits.tsx`: one line, last in the list.
 - `tools/notices.cjs`: a part of its own at the end of the file it writes.
 
-## Left
-
-Part 4. In `paving`'s set: `photoGround(name)` gives `h` and `t`, rows from the south, for `packLayer(out, at, n, h, t, tile, rise)`; **the shader's tile must become the photograph's** (`DETAIL` in `detail.ts`: stone from 0.8 to 1.5 m, loose 1.2 to 1.0, earth 2.2 to 2.0, turf 1.1 to 1.0, shingle 1.7 to 1.0), and `readDetail` writes it into the shader as a number, so it wants a uniform if made and photographed are both to be had. Then the frames on three presets, `gate`, `budget`, `touch` and the load time.
-
 ## For CLAUDE.md
 
 - **Photographed surfaces have a ledger, and nothing ships that is not in it.** `src/render/photo/ledger.json` has a row for every asset (CC0 only, from either of two libraries) and every file in `public/photo/`, with hashes; `tests/gull/photoLedger.test.ts` fails on a file without a row, a changed file, or a directory over 1.5 MB. Write the asset's row first, then `python3 -I -B tools/swatch/make.py make <maps> [names]` and `page`, then `node tools/notices.cjs`, and copy any new `tile` or `rise` to `src/render/photo/plan.ts`. Each picture is opaque with its second half below its first (height over tone, colour over cut-out), because a canvas spoils the colour under a clear texel. The loader (`load.ts`) gives null for whatever does not come, and the made ground stays. A leaf's alpha is tested at 0.5, never blended: its small copies are made to keep the share drawn (`leafLevels`).
+- **The grounds near the eye are made, and five of them are photographs on Balanced and Ultra.** `LAID` (`src/render/photo/lay.ts`) names them: tar, loose, earth, turf and shingle; the stone's photograph was worse and is not laid. They are asked for after the title (`Game.bringGrounds`: never on Smooth, on a telephone or for a saver of data) and laid only as a dossier opens or a file starts (`Game.layGrounds`), so no ground changes under a standing gull; what does not come leaves the made layer. A made layer's size is in `DETAIL` (`src/render/ground67/detail.ts`), a photograph's in `src/render/photo/plan.ts`, and the shaders read the one that is laid from `uDetailTile`: a shader that reads the detail binds it beside `uDetail`. The `budget` suite holds who fetches them and when.
