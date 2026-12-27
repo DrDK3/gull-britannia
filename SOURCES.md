@@ -107,13 +107,21 @@ guessed.
 
 ## Assets and attribution
 
-No third-party art or sound files are included. Two fonts are:
+No third-party art files are included. Two fonts are, and the notes of six recorded instruments (below):
 
 - **Mother's handwriting** (her notes on Form 7G, and the minutes added to intercepted reports) is *Cedarville Cursive* by Kimberly Geswein, copyright 2010, under the SIL Open Font License 1.1. The font and its licence are in `src/gull/ui/fonts/`. Added on 1 December 2026 at the owner's request, so that the hand is the same on every machine.
 - **The typewriter** (every card, the Ready gate, the HUD in flight, the landing page and the result cards) is *Courier Prime* by Alan Dague-Greene for Quote-Unquote Apps, copyright 2015 The Courier Prime Project Authors, under the SIL Open Font License 1.1 (no Reserved Font Name). Taken from the `@fontsource/courier-prime` 5.3.1 package (its Latin subset, regular and bold), cut down with fontTools to the characters the game writes (Basic Latin, Latin-1, Œ œ, dashes, quotes, the bullet, the ellipsis, €, ™, the minus sign) and kept as woff2: 18.0 KB and 18.7 KB. The files and the licence (`OFL-Courier-Prime.txt`) are in `src/gull/ui/fonts/`. Added on 8 December 2026, so that the typewriter is the same on every machine (Courier New is missing on Android and most Linux).
 
 - **Gull, people, props and effects** are built in code from three.js primitives (`src/gull/view`).
-- **Sound and music** are synthesised in the browser with Web Audio from original note data (`src/gull/app/audio.ts`).
+- **Music** was all written for this game, and is played in the browser from its own note data (`src/gull/app/sound/music/`). Most of the band is modelled in code. Six of its instruments are played from recorded notes that their makers have put in the public domain, under CC0 1.0 (no credit is required; it is given gladly):
+  - the drum kit, bongos and tambourine: *Virtuosity Drums*, by Versilian Studios and Virtuosity Musical Instruments, played by Austin McMahon (`github.com/sfzinstruments/virtuosity_drums`);
+  - the electric guitar: *Black And Green Guitars*, by Karoryfer Lecolds, recorded by Brian Wood (`github.com/sfzinstruments/karoryfer.black-and-green-guitars`);
+  - the electric bass: *Pastabass*, by Karoryfer Lecolds (`github.com/sfzinstruments/karoryfer.pastabass`);
+  - the trumpet, trombone and upright piano: *Versilian Studios Chamber Orchestra 2, Community Edition*, recorded by Sam Gossner and Simon Dalzell (`github.com/sgossner/VSCO-2-CE`).
+
+  The notes were cut, levelled and packed by `tools/music/pack-notes.ts` into `public/music/` (1.7 MB), each set's licence kept beside them in `public/music/licences/`. Added on 27 December 2026.
+- **Sound effects** are all modelled in code (`src/gull/app/sound/fx/`): no recording.
+- **The ledger** of every piece, instrument, effect and sound file, with its origin and licence, is `docs/sound/ledger.md` (`src/gull/app/sound/ledger.ts`).
 - **Scenery and rendering** come from SailSim (`src/render`, `src/sim`, `src/app`, `public/geo`), vendored as recorded in `VENDORED.md`. SailSim's data carries these attributions:
 
 | Data | Attribution and licence |

@@ -9,7 +9,9 @@ import { GameAudio } from '../audio';
 import { measureAll, type Measured } from './measure';
 import { LADDER, LOOPS, RECIPES, type Group } from './recipes';
 import { TRACKS } from './score';
-import { STING_NAMES, type StingName } from './music/cues';
+import { GRADES, STING_NAMES, type StingName } from './music/cues';
+import { INST_NAMES } from './music/instruments';
+import { PACK_BYTES } from './music/recorded';
 import './board.css';
 
 const GROUPS: [Group, string][] = [
@@ -25,28 +27,9 @@ const GROUPS: [Group, string][] = [
   ['music', 'Stings'],
 ];
 
-const TRACK_LABEL: Record<string, string> = {
-  title: 'Title',
-  m1: 'File 1, morning on the quay',
-  m2: 'File 2, the parade',
-  m3: 'File 3, noon on the mud',
-  m4: 'File 4, a submarine at night',
-  m5: 'File 5, dawn in the mist',
-  m6: 'File 6, the gale',
-  m7: 'File 7, the Range',
-  m8: 'File 8, the archive',
-  m9: 'File 9, a periscope at dusk',
-  m9out: 'File 9, outward bound',
-  folk: 'The bandstand: balalaikas',
-  free: 'Free flight',
-  results: 'The review',
-  results_lost: 'The review, compromised',
-  epilogue: 'Epilogue',
-};
-
-/** The score's stings, and the recipe the game asks for that each answers. */
-const STING_RECIPE: Record<StingName, string> = { objective: 'objective', deliver: 'deliver', medal: 'medal', complete: 'sting_complete', lost: 'sting_lost' };
-const STING_LABEL: Record<StingName, string> = { objective: 'an order done', deliver: 'a delivery', medal: 'an award', complete: 'a file done', lost: 'a file lost' };
+/** The score's stings that answer a recipe the game asks for; the others are asked for by name. */
+const STING_RECIPE: Partial<Record<StingName, string>> = { objective: 'objective', deliver: 'deliver', medal: 'medal', complete: 'sting_complete', lost: 'sting_lost' };
+const STING_LABEL: Record<StingName, string> = { objective: 'an order done', deliver: 'a delivery', medal: 'an award', orders: 'an order of the day', badge: 'a badge', book: 'the field book', keepsake: 'a keepsake', complete: 'a file done', lost: 'a file lost' };
 
 const WEATHER = ['bed_wind', 'bed_gale', 'bed_rigging'];
 
@@ -54,6 +37,7 @@ function Board({ audio }: { audio: GameAudio }) {
   const [beds, setBeds] = useState<Set<string>>(new Set());
   const [track, setTrack] = useState('');
   const [tension, setTension] = useState(0);
+  const [wireless, setWireless] = useState(0);
   const [wind, setWind] = useState(12);
   const [weather, setWeather] = useState(false);
   const [stats, setStats] = useState(audio.stats());
@@ -79,6 +63,10 @@ function Board({ audio }: { audio: GameAudio }) {
   const play = (name: string) => {
     audio.unlock();
     audio.play(name);
+  };
+  const figure = (name: Parameters<GameAudio['figure']>[0]) => {
+    audio.unlock();
+    audio.figure(name);
   };
   const toggleBed = (name: string) => {
     audio.unlock();
@@ -113,8 +101,8 @@ function Board({ audio }: { audio: GameAudio }) {
       <header className="sb-head">
         <h1>Section G: sound board</h1>
         <p>
-          Every sound in the game, made in code. Press a button to hear it. Beds and music run until pressed again. Nothing here is loaded from a file, and
-          the town is not loaded at all.
+          Every sound in the game. Press a button to hear it. Beds and music run until pressed again. Everything is made in code but the notes of the band’s
+          recorded instruments ({(PACK_BYTES / 1e6).toFixed(1)} MB, public domain, fetched after the first press; docs/sound/ledger.md). The town is not loaded at all.
         </p>
         <p className="sb-stats" aria-live="off">
           Sounding: {stats.voices} one-shots, {stats.beds} beds; {stats.nodes} audio nodes in use (most at once: {stats.peakNodes}). Baked: {stats.baked} ({(stats.bytes / 1e6).toFixed(1)} MB),{' '}
@@ -123,7 +111,7 @@ function Board({ audio }: { audio: GameAudio }) {
         <p className="sb-stats" aria-live="off" data-music-now>
           Music: {stats.music.playing.length ? stats.music.playing.join('; ') : 'silent'}. Held {(stats.music.bytes / 1048576).toFixed(1)} MB (most{' '}
           {(stats.music.peakBytes / 1048576).toFixed(1)} MB); longest bar {stats.music.longestBarMs.toFixed(0)} ms in the worker, longest slice here{' '}
-          {stats.music.longestSliceMs.toFixed(1)} ms; {stats.music.late} bars late.
+          {stats.music.longestSliceMs.toFixed(1)} ms; {stats.music.late} bars late. The band is on {stats.music.recorded ? 'its recorded notes' : 'its models'}.
         </p>
       </header>
 
@@ -170,7 +158,7 @@ function Board({ audio }: { audio: GameAudio }) {
         <div className="sb-grid">
           {Object.keys(TRACKS).map((n) => (
             <button key={n} type="button" aria-pressed={track === n} data-track={n} onClick={() => toggleTrack(n)}>
-              {TRACK_LABEL[n] ?? n}
+              {TRACKS[n]!.label}
             </button>
           ))}
         </div>
@@ -202,10 +190,40 @@ function Board({ audio }: { audio: GameAudio }) {
               onClick={() => {
                 audio.unlock();
                 audio.setFile(track && TRACKS[track] ? track : '');
-                audio.play(STING_RECIPE[n]);
+                const recipe = STING_RECIPE[n];
+                if (recipe) audio.play(recipe);
+                else audio.figure(n);
               }}
             >
               Sting: {STING_LABEL[n]}
+            </button>
+          ))}
+          {Array.from({ length: GRADES }, (_, k) => (
+            <button key={k} type="button" data-grade={k + 1} onClick={() => figure(`grade:${k + 1}`)}>
+              Raised to grade {k + 1}
+            </button>
+          ))}
+        </div>
+        <label className="sb-range">
+          How near a wireless is {wireless}{' '}
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.1}
+            value={wireless}
+            onChange={(e) => {
+              audio.unlock();
+              setWireless(+e.target.value);
+              audio.setWireless(+e.target.value, 0);
+            }}
+          />
+        </label>
+        <h3>The instruments, by themselves</h3>
+        <div className="sb-grid">
+          {INST_NAMES.map((n) => (
+            <button key={n} type="button" data-inst={n} onClick={() => figure(`inst:${n}`)}>
+              {n}
             </button>
           ))}
         </div>

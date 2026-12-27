@@ -6,6 +6,7 @@
  */
 import { NoteCache, mixNotes } from './mix';
 import { soundingsFor } from './catalogue';
+import { PACKS, PACK_NAMES, takePacks } from './recorded';
 
 export interface BarJob {
   name: string;
@@ -24,8 +25,31 @@ export interface BarResult {
 /** The note cache's budget in the worker (bytes). */
 export const CACHE_BYTES = 6 * 1024 * 1024;
 
+/**
+ * (agent score67) Fetch the recorded notes' packs from `base` (public/music/) and take them all at once; false if any
+ * did not come, and then the band plays on its models. The notes made on the models are forgotten, so the next bar
+ * worked out is on the recordings. Where it is called, the bytes stay: they are kept packed (recorded.ts).
+ */
+export async function fetchPacks(base: string, cache: NoteCache): Promise<boolean> {
+  try {
+    const files: Record<string, Uint8Array> = {};
+    for (const name of PACK_NAMES) {
+      const r = await fetch(`${base}${name}.wav?v=${PACKS[name]!.sha256.slice(0, 8)}`, { priority: 'low' } as RequestInit);
+      if (!r.ok) return false;
+      files[name] = new Uint8Array(await r.arrayBuffer());
+    }
+    if (takePacks(files) !== PACK_NAMES.length) return false;
+    cache.clear();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export interface Renderer {
   render(job: BarJob): Promise<BarResult>;
+  /** Fetch the recorded notes from this address; whether they came. */
+  bring(base: string): Promise<boolean>;
   /** The longest piece of work done on the main thread in one go (ms). */
   longestSliceMs: number;
   /** Bytes held by the note cache. */
@@ -46,11 +70,16 @@ class WorkerRenderer implements Renderer {
   private next = 1;
   private waiting = new Map<number, (r: BarResult) => void>();
   private bytes = 0;
+  private brought?: (ok: boolean) => void;
   longestSliceMs = 0;
 
   constructor(private readonly w: Worker, sr: number) {
-    w.onmessage = (e: MessageEvent<{ id: number; left: Float32Array; right: Float32Array; ms: number; cache: number }>) => {
+    w.onmessage = (e: MessageEvent<{ id: number; left: Float32Array; right: Float32Array; ms: number; cache: number; packs?: boolean }>) => {
       const d = e.data;
+      if (d.packs !== undefined) {
+        this.brought?.(d.packs);
+        return;
+      }
       this.bytes = d.cache;
       const done = this.waiting.get(d.id);
       this.waiting.delete(d.id);
@@ -64,6 +93,13 @@ class WorkerRenderer implements Renderer {
     return new Promise((resolve) => {
       this.waiting.set(id, resolve);
       this.w.postMessage({ id, job });
+    });
+  }
+
+  bring(base: string): Promise<boolean> {
+    return new Promise((resolve) => {
+      this.brought = resolve;
+      this.w.postMessage({ packs: base });
     });
   }
 
@@ -92,6 +128,10 @@ class SlicedRenderer implements Renderer {
       this.queue.push({ job, resolve });
       if (!this.busy) this.pump();
     });
+  }
+
+  bring(base: string): Promise<boolean> {
+    return fetchPacks(base, this.cache);
   }
 
   private pump(): void {

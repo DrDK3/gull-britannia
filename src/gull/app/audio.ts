@@ -2,7 +2,8 @@
  * Sound, made in the browser (Web Audio). Every effect and every bed is a model of the thing that makes it, written as
  * code in sound/fx/ and baked into buffers by a worker after the first gesture (never on the loading screen), then
  * played by the effects engine (sound/fx/engine.ts) through a mix of buses, a hall and a glue compressor; the music is
- * agent maestro's (sound/music/player.ts). No audio files.
+ * agent maestro's (sound/music/player.ts). No audio files but the band's recorded notes (public/music, sound/ledger.ts),
+ * fetched once sound is on.
  *
  * The mix:   effects engine (gull · near · world · people · mission, the hall) ─ effects ─┐
  *            music ──────────────────────────────────────────────────────────── music ───┴─ master ─ headroom ─ limiter ─ out
@@ -95,7 +96,7 @@ export class GameAudio {
       // (jets5) Last of all, the aircraft: the first pass of any file is most of a minute off.
       this.store.warm('tex', Object.values(JET_TEX));
       this.applyVolumes();
-      this.player.attach({ ctx, bus: this.musicBus });
+      this.player.attach({ ctx, bus: this.musicBus, packs: new URL(`${import.meta.env.BASE_URL}music/`, document.baseURI).href });
       // (the lead, O-78) The score has a short room of its own (music/room.ts); its tail is the hall the effects are
       // in, MUSIC_HALL_DB under the dry music. The hall's return passes the effects' trim, which is taken off here.
       const toHall = ctx.createGain();
@@ -202,8 +203,8 @@ export class GameAudio {
   // ------------------------------------------------------------------ music (sound/music/player.ts)
 
   /** The music: 'title', 'results', 'epilogue', or 'mission' and 'chase' (the file's own bed). */
-  music(name: string): void {
-    this.player.music(name);
+  music(name: string, restS = 0): void {
+    this.player.music(name, restS);
   }
 
   /** The operation now (its music bed). */
@@ -239,10 +240,32 @@ export class GameAudio {
     this.engine?.setBandPresent(this.player.folkPresent());
   }
 
+  /**
+   * (agent score67) A wireless in the scene: how near the nearest set is (0 to 1) and which side it is on (-1 to 1).
+   * handoff: (soundstage) placed as the folk band is, by nearness on the music's bus; it wants the stage's own placing.
+   */
+  setWireless(near: number, pan: number): void {
+    this.player.onCaption = this.onCaption;
+    this.player.setWireless(near, pan);
+  }
+
+  /** (agent score67) A turn's or a place's few bars (scoreWatch.ts), if the score has rested; and its giving way. */
+  entry(name: string): boolean {
+    return this.player.entry(name);
+  }
+  giveWay(): void {
+    this.player.giveWay();
+  }
+
+  /** (agent score67) One of the score's figures by name; false when the music is off, or it is too soon. */
+  figure(name: Parameters<MusicPlayer['figure']>[0], gainDb = 0): boolean {
+    return this.player.figure(name, gainDb);
+  }
+
   /** The end of an operation: the beds stop, and the music has its sting and then the review's music. */
-  finish(outcome: 'complete' | 'compromised', missionId: string): void {
+  finish(outcome: 'complete' | 'compromised', missionId: string, carried = false): void {
     this.stopAll();
-    this.player.finish(outcome, missionId);
+    this.player.finish(outcome, missionId, carried);
   }
 
   /** In the pause menu: effects and beds fall silent; the music carries on quietly. */

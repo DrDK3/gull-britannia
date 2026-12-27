@@ -15,9 +15,10 @@
  * cadence when it comes down. The end sheets each have a proper ending that plays once and stops.
  */
 import { arp, bars, bassLine, brushes, chordLine, comp, pad, part, transpose, type Cue, type Part } from './arrange';
-import type { InstName } from './instruments';
-
-const PCS: Record<string, number> = { C: 0, Db: 1, D: 2, Eb: 3, E: 4, F: 5, Gb: 6, G: 7, Ab: 8, A: 9, Bb: 10, B: 11 };
+import { bassRiffs, drums, hands } from './groove';
+import { INSTRUMENTS, type InstName } from './instruments';
+import { CUES67 } from './cues67';
+import { TITLE_A, TITLE_A2, TITLE_B, m7A, m7A2, m9A, m9B, make, rests } from './tunes';
 
 /** The two motifs, written out (for the paper and the tests). */
 export const MOTIFS = {
@@ -25,37 +26,7 @@ export const MOTIFS = {
   garrison: { degrees: '1 5 4 b6 5', inDm: 'D4:h A4:q. G4:e Bb4:h A4:h', note: 'The garrison: mock-solemn, fond.' },
 } as const;
 
-interface Made {
-  name: string;
-  label: string;
-  key: string;
-  tempo: number;
-  bars: number;
-  form: string;
-  chords: string;
-  parts: (cs: ReturnType<typeof chordLine>) => Part[];
-  rit?: number;
-  level?: number;
-  loop?: boolean;
-  bpb?: number;
-}
-
-function make(m: Made): Cue {
-  const [tonicName, mode] = m.key.split(' ');
-  const cs = chordLine(m.chords, m.bpb ?? 4);
-  const parts = m.parts(cs);
-  const cue: Cue = { name: m.name, label: m.label, key: m.key, tonic: PCS[tonicName!]!, minor: mode === 'minor', tempo: m.tempo, beatsPerBar: m.bpb ?? 4, bars: m.bars, rit: m.rit, chords: cs, parts, form: m.form, loop: m.loop, level: m.level ?? 1 };
-  const written = Math.max(...cs.map((c) => c.beat + c.dur)) / cue.beatsPerBar;
-  if (Math.abs(written - m.bars) > 1e-6) throw new Error(`${m.name}: the chords are ${written} bars, not ${m.bars}`);
-  return cue;
-}
-
 // ------------------------------------------------------------------ the title
-
-const TITLE_A = ['r:q Bb4:e F4:e G4:e C5:q.', 'Bb4:h. r:q', 'r:q C5:e G4:e A4:e D5:q.', 'C5:q A4:q F4:q r:q', 'r:q Bb4:e F4:e G4:e C5:e D5:e Eb5:e', 'G5:h. F5:q', 'Eb5:q D5:q C5:q A4:q', 'Bb4:h r:h'];
-const TITLE_A2 = [...TITLE_A.slice(0, 4), 'r:q Bb4:e F4:e G4:e Ab4:q.', 'G4:h r:e G4:e Bb4:e Eb5:e', 'D5:q C5:e Bb4:e C5:q F4:q', 'Bb4:h. r:q'];
-const TITLE_B = ['D5:q. Bb4:e G4:h', 'r:e A4:e Bb4:e C5:e D5:h', 'Eb5:q. D5:e Bb4:h', 'r:q C5:e D5:e Eb5:e D5:e C5:q', 'C5:q. A4:e Eb5:h', 'D5:q C5:q F#4:q A4:q', 'Bb4:q. G4:e E4:q G4:q', 'A4:q C5:q Eb5:h'];
-const rests = (n: number) => Array.from({ length: n }, () => 'r:w');
 
 const title = make({
   name: 'title',
@@ -65,20 +36,22 @@ const title = make({
   level: 0.92,
   bars: 36,
   rit: 0.25,
-  form: 'intro 2, A 8 (flugelhorn), A′ 8, B 8 (clarinet, strings), A″ 8 (flugelhorn and celesta), tag 2 (the bleep has the last word)',
+  form: 'intro 2, A 8 (flugelhorn), A′ 8, B 8 (clarinet, strings), A″ 8 (flugelhorn and celesta, the kit and the electric guitar in since the middle), tag 2 (the bleep has the last word)',
   chords: bars('Bb6', 'Cm7 F7', 'Bb6', 'Gm7', 'F6/C', 'F7', 'Bb6', 'Eb', 'Cm7 F7', 'Bb', 'Bb6', 'Gm7', 'F6/C', 'F7', 'Bb7', 'Eb', 'Cm7 F7', 'Bb', 'Gm', 'Gm/F', 'Ebmaj7', 'Cm7', 'Am7b5', 'D7', 'Gm7 C7', 'F7', 'Bb6', 'Gm7', 'F6/C', 'F7', 'Bb6', 'Eb', 'Cm7 F7', 'Bb', 'Ebm6', 'Bb69'),
   parts: (cs) => [
     { ...part('flugel', bars(...rests(2), ...TITLE_A, ...TITLE_A2, ...rests(8), ...TITLE_A, ...rests(2)), { pan: -0.05, vel: 0.62 }), role: 'lead' },
     part('clarinet', bars(...rests(18), ...TITLE_B, ...rests(10)), { pan: 0.25, vel: 0.6 }),
     part('celesta', bars(...rests(26), ...TITLE_A, ...rests(2)).replace(/([A-G][#b]?)(\d)/g, (_, n, o) => `${n}${Number(o) + 1}`), { pan: 0.3, vel: 0.45, gain: 0.55 }),
     { ...bassLine('bass', cs, 'two', { lo: 33, hi: 50, vel: 0.62, to: 72 }), role: 'bass' },
-    { ...bassLine('bass', cs, 'walk', { lo: 33, hi: 50, vel: 0.6, from: 72, to: 136 }), role: 'bass' },
+    { ...bassLine('ebass', cs, 'walk', { lo: 33, hi: 50, vel: 0.62, from: 72, to: 136 }), role: 'bass' },
     { ...part('bass', bars(...rests(34), 'Eb2:h. r:q', 'Bb1:w'), { vel: 0.65 }), role: 'bass' },
     comp('vibes', cs, [[1, 0.45, 0.42], [2.5, 1.2, 0.38]], { lo: 57, hi: 74, n: 4, pan: 0.35, to: 72 }),
     comp('vibes', cs, [[1, 0.45, 0.4], [2.5, 1.2, 0.36]], { lo: 57, hi: 74, n: 4, pan: 0.35, from: 104, to: 136 }),
     comp('vibes', cs, [[0, 3.6, 0.45]], { lo: 57, hi: 76, n: 4, pan: 0.35, from: 136 }),
     pad('strings', cs, { lo: 50, hi: 70, n: 3, vel: 0.45, pan: -0.25, gain: 0.8, from: 72, to: 144 }),
-    ...brushes(2, 34, { sweep: 0.34, tap: 0.32 }),
+    ...brushes(2, 18, { sweep: 0.34, tap: 0.32 }),
+    ...drums('beat', 18, 34, { seed: 30, gain: 0.75, last: true }),
+    hands('chop', 'egtr', cs, { lo: 53, hi: 70, seed: 30, from: 18, to: 34, pan: 0.42, gain: 0.55 }),
     part('bleep', bars(...rests(34), 'r:h Bb5:e F5:e G5:e C6:e', 'Bb5:q r:q r:h'), { pan: 0.45, vel: 0.5, gain: 0.7 }),
   ],
 });
@@ -186,16 +159,15 @@ const m6 = make({
   chords: bars('Dm6', 'Bb', 'Gm6', 'A7', 'Dm', 'Bb', 'Gm6 A7', 'Dm', 'Dm6', 'Bb', 'Gm6', 'A7', 'F', 'C/E', 'Bb A7', 'Dm', 'Dm', 'Bb', 'Gm', 'Eb A7', 'Dm6', 'Bb', 'Gm A7', 'Dm'),
   parts: (cs) => [
     { ...part('flugel', bars(...m6A, ...m6A2, ...m6B), { pan: -0.05, vel: 0.66 }), role: 'lead' },
-    { ...arp('bass', cs, [0, 0, 1, 0, 0, 0, 1, 1], { lo: 33, hi: 52, n: 2, step: 0.5, ring: 0.42, vel: 0.62 }), role: 'bass' },
+    { ...arp('ebass', cs, [0, 0, 1, 0, 0, 0, 1, 1], { lo: 33, hi: 52, n: 2, step: 0.5, ring: 0.42, vel: 0.64 }), role: 'bass' },
     part('strings', bars(...rests(16), 'D3:h A3:q. G3:e', 'Bb3:h A3:h', 'G2:h D3:q. C3:e', 'Eb3:h C#3:h', 'D3:w', ...rests(3)), { pan: 0.2, vel: 0.6, gain: 0.9 }),
     pad('strings', cs, { lo: 55, hi: 74, n: 3, vel: 0.42, pan: -0.3, gain: 0.75, from: 32 }),
-    ...brushes(0, 24, { sweep: 0.42, tap: 0.48 }),
+    ...drums('beat', 0, 24, { seed: 6, gain: 0.8 }),
+    hands('chop', 'egtr', cs, { lo: 53, hi: 70, seed: 6, from: 8, pan: 0.42, gain: 0.6 }),
     part('timp', bars('D3:q r:h.', ...rests(7), 'D3:q r:h.', ...rests(7), 'D3:q r:h.', ...rests(6), 'D3:q r:h.'), { vel: 0.45 }),
   ],
 });
 
-const m7A = ['r:q Ab4:e Eb4:e F4:e Bb4:q.', 'Ab4:e. C5:s Eb5:e. C5:s Ab4:q r:q', 'r:q Db5:e Ab4:e Bb4:e Eb5:q.', 'Db5:e. Bb4:s G4:e. Eb4:s Bb4:q r:q', 'C5:e. Eb5:s Ab5:e. Eb5:s C5:e. Ab4:s Eb4:q', 'F5:e. C5:s Ab4:e. F4:s C5:h', 'Db5:q Bb4:q G4:q Bb4:q', 'Ab4:h r:h'];
-const m7A2 = [...m7A.slice(0, 4), 'C5:e. Eb5:s Gb5:e. Eb5:s C5:q Ab4:q', 'F5:q. Eb5:e Db5:h', 'C5:q Ab4:q Bb4:e. G4:s Eb4:q', 'Ab4:q r:q r:h'];
 
 const m7 = make({
   name: 'm7',
@@ -239,8 +211,6 @@ const m8 = make({
   ],
 });
 
-const m9A = ['E4:q. G4:e B4:h', 'A4:q. G4:e E4:h', 'G4:q. A4:e C5:q B4:q', 'F#4:h. r:q', 'E4:q. G4:e B4:h', 'D5:q. C5:e A4:h', 'B4:q G4:q F#4:q D#4:q', 'E4:h. r:q'];
-const m9B = ['C5:h B4:q A4:q', 'G4:h E4:h', 'A4:q. B4:e C5:q D5:q', 'B4:h. r:q', 'E5:h D5:q C5:q', 'C5:h A4:h', 'G4:q F#4:q A4:q D#4:q', 'E4:h. r:q'];
 
 const m9 = make({
   name: 'm9',
@@ -262,26 +232,6 @@ const m9 = make({
   ],
 });
 
-/** The way out: the same tune at twice the pace, and the whole harbour looking for it. */
-const m9out = make({
-  name: 'm9out',
-  label: 'File 9: outward bound',
-  key: 'E minor',
-  tempo: 126,
-  level: 0.9,
-  bars: 16,
-  form: 'A 8 (flugelhorn over a running bass), B 8 (strings and timpani)',
-  chords: bars('Em', 'Am', 'C', 'B7', 'Em', 'D', 'G B7', 'Em', 'Am', 'Em', 'F', 'B7', 'C', 'Am', 'G B7', 'Em'),
-  parts: (cs) => [
-    { ...part('flugel', bars(...m9A, ...m9B), { pan: -0.05, vel: 0.62 }), role: 'lead' },
-    { ...arp('bass', cs, [0, 0, 1, 0, 0, 0, 1, 1], { lo: 31, hi: 50, n: 2, step: 0.5, ring: 0.4, vel: 0.6 }), role: 'bass' },
-    comp('guitar', cs, [[1, 0.3, 0.45], [3, 0.3, 0.45]], { lo: 52, hi: 67, n: 3, pan: 0.3 }),
-    pad('strings', cs, { lo: 52, hi: 71, n: 3, vel: 0.42, pan: -0.3, gain: 0.75, from: 32 }),
-    part('timp', bars('E3:q r:h.', ...rests(3), 'E3:q r:h.', ...rests(3), 'A2:q r:h.', 'E3:q r:h.', ...rests(1), 'B2:q r:h B2:q', ...rests(2), 'r:h B2:q B2:q', 'E3:q r:h.'), { vel: 0.4 }),
-    ...brushes(0, 16, { sweep: 0.36, tap: 0.42 }),
-  ],
-});
-
 const free = make({
   name: 'free',
   label: 'Free flight',
@@ -294,9 +244,9 @@ const free = make({
   chords: bars('Bb6', 'Ebmaj7', 'Dm6', 'Gm7', 'Cm7', 'F7', 'Bbmaj7', 'C7', 'Cm6', 'F7', 'Dm7', 'G7', 'Cm7', 'F7', 'Bb6', 'Bb'),
   parts: (cs) => [
     { ...part('vibes', bars('r:q Bb4:e F4:e G4:e C5:q.', 'Bb4:h. r:q', 'r:q D5:e A4:e B4:e E5:q.', 'D5:h. r:q', 'Eb5:q. D5:e C5:q G4:q', 'A4:q C5:q Eb5:q D5:q', 'D5:h. C5:e Bb4:e', 'Bb4:q. G4:e E4:h', 'r:q C5:e G4:e A4:e D5:q.', 'C5:h. r:q', 'r:q F5:q E5:e D5:e C5:q', 'B4:h. D5:q', 'Eb5:q D5:q C5:q Bb4:q', 'A4:h C5:h', 'D5:h. C5:q', 'Bb4:w'), { pan: -0.05, vel: 0.6 }), role: 'lead' },
-    comp('guitar', cs, [[1, 0.45, 0.4], [3, 0.45, 0.4]], { lo: 52, hi: 67, n: 3, pan: 0.3 }),
+    hands('off', 'guitar', cs, { lo: 52, hi: 67, seed: 7, pan: 0.35, gain: 0.95 }),
     { ...bassLine('bass', cs, 'walk', { lo: 33, hi: 50, vel: 0.55 }), role: 'bass' },
-    ...brushes(0, 16, { sweep: 0.3, tap: 0.3 }),
+    ...drums('bossa', 0, 16, { seed: 7, gain: 0.85 }),
     part('bleep', bars(...rests(15), 'r:h Bb5:e F5:e G5:e C6:e'), { pan: 0.45, vel: 0.45, gain: 0.7 }),
   ],
 });
@@ -362,32 +312,47 @@ const epilogue = make({
 
 // ------------------------------------------------------------------ the garrison's bands, in the scene
 
+const MARCH = ['G4:q D5:q. C5:e E5:q', 'D5:h. r:q', 'E5:q. D5:e C5:q G4:q', 'A4:h F#4:q r:q', 'B4:q. C5:e D5:q G5:q', 'G5:q. F#5:e E5:q B4:q', 'C5:q E5:q D5:q F#5:q', 'G5:h G4:h', 'G4:q D5:q. C5:e E5:q', 'D5:h. r:q', 'E5:q. F#5:e G5:q E5:q', 'C#5:h A4:q r:q', 'D5:q B4:q G4:q B4:q', 'C5:q E5:q G5:h', 'F#5:q. E5:e D5:q C5:q', "B4:q G4:q r:h"];
+const MARCH_TRIO = ['E4:h G4:q. A4:e', 'B4:h. G4:q', 'F5:q. D5:e B4:h', 'C5:h. r:q', 'E5:h G4:q. C5:e', 'A4:q. C5:e F#4:h', 'G4:q B4:q D5:q F5:q', 'E5:h C5:h', 'G4:h C5:q. E5:e', 'A4:h. C5:q', 'F5:q. E5:e C5:h', 'G4:h. r:q', 'A4:q C5:q E5:h', 'D5:q F5:q B4:q D5:q', 'C5:h E5:h', 'C5:h r:h'];
+const MARCH_CHORDS = ['G', 'D', 'C', 'D7', 'G', 'Em', 'Am7 D7', 'G', 'G', 'D', 'C', 'A7', 'G/D', 'C', 'D7', 'G'];
+
+/** The march, and what is different the second time it comes round: a piccolo over the tune, and the drums' own notions. */
+const marchParts = (cs: ReturnType<typeof chordLine>, round: number): Part[] => [
+  { ...part('cornet', bars(...MARCH, ...MARCH_TRIO, ...MARCH), { pan: -0.1, vel: 0.72 }), role: 'lead' },
+  ...(round ? [part('flute', bars('r:q B5:e D6:e G5:q r:q', 'r:w', 'r:q C6:e E6:e G5:q r:q', 'r:q F#5:e A5:e D6:h', ...rests(4), 'r:q D6:e B5:e G5:q r:q', 'r:w', 'r:q E6:e C6:e G5:q r:q', 'r:q E5:e G5:e C#6:h', ...rests(20), 'r:q B5:e D6:e G5:q r:q', 'r:w', 'r:q G5:e C6:e E6:q r:q', 'r:q A5:e F#5:e D6:h', ...rests(8)), { pan: 0.3, vel: 0.5 })] : []),
+  comp('euph', cs, [[1, 0.42, 0.55], [3, 0.42, 0.55]], { lo: 52, hi: 67, n: 3, pan: 0.25 }),
+  part('trombone', bars(...rests(16), 'C3:h E3:q. F3:e', 'G3:h. r:q', 'B3:q. G3:e F3:h', 'E3:h. r:q', ...rests(4), 'C3:h E3:q. C3:e', 'F3:h. r:q', 'A3:q. G3:e F3:h', 'E3:h. r:q', ...rests(20)), { pan: 0.2, vel: 0.55, gain: 0.8 }),
+  { ...bassLine('tuba', cs, 'two', { lo: 31, hi: 50, vel: 0.68 }), role: 'bass' },
+  // One run of the drums over both times round, cut in two, so that he does not play a bar of the first in the second.
+  ...drums('parade', 0, 96, { seed: 2, last: true }).map((p) => ({ ...p, evs: p.evs.filter((e) => Math.floor(e.beat / 192) === round).map((e) => ({ ...e, beat: e.beat - 192 * round })) })),
+];
+
 const m2 = make({
   name: 'm2',
   label: 'File 2: the garrison’s band on parade',
   key: 'G major',
   tempo: 112,
   level: 0.72,
-  bars: 16,
+  bars: 48,
   loop: true,
-  form: 'a march of 16 bars, round and round while the band stands in the scene: the garrison’s motif in the major, on cornets',
-  chords: bars('G', 'D', 'C', 'D7', 'G', 'Em', 'Am7 D7', 'G', 'G', 'D', 'C', 'A7', 'G/D', 'C', 'D7', 'G'),
-  parts: (cs) => [
-    { ...part('cornet', bars('G4:q D5:q. C5:e E5:q', 'D5:h. r:q', 'E5:q. D5:e C5:q G4:q', 'A4:h F#4:q r:q', 'B4:q. C5:e D5:q G5:q', 'G5:q. F#5:e E5:q B4:q', 'C5:q E5:q D5:q F#5:q', 'G5:h G4:h', 'G4:q D5:q. C5:e E5:q', 'D5:h. r:q', 'E5:q. F#5:e G5:q E5:q', 'C#5:h A4:q r:q', 'D5:q B4:q G4:q B4:q', 'C5:q E5:q G5:h', 'F#5:q. E5:e D5:q C5:q', "B4:q G4:q r:h"), { pan: -0.1, vel: 0.72 }), role: 'lead' },
-    comp('euph', cs, [[1, 0.42, 0.55], [3, 0.42, 0.55]], { lo: 52, hi: 67, n: 3, pan: 0.25 }),
-    { ...bassLine('tuba', cs, 'two', { lo: 31, hi: 50, vel: 0.68 }), role: 'bass' },
-    part('snare', bars(...Array.from({ length: 16 }, (_, i) => (i % 4 === 3 ? "r:q C4:e' C4:e' C4:s' C4:s' C4:e' C4:q'" : "r:q C4:q' r:q C4:q'"))), { pan: 0.1, vel: 0.45 }),
-    part('bassdrum', bars(...Array.from({ length: 16 }, () => "C2:q' r:q C2:q' r:q")), { vel: 0.55 }),
-  ],
+  form: 'a march of 16 bars (the garrison’s motif in the major, on cornets), a trio of 16 in C, and the march again; round and round while the band stands in the scene, with a piccolo over it every other time',
+  chords: bars(...MARCH_CHORDS, 'C', 'G7', 'G7', 'C', 'C', 'D7', 'G7', 'C', 'C', 'F', 'F', 'C', 'Am', 'Dm G7', 'C', 'C', ...MARCH_CHORDS),
+  parts: (cs) => marchParts(cs, 0),
 });
+m2.again = [marchParts(m2.chords, 1)];
 
 /** The folk ensemble's performance (O-43): the tune eight bars, played FOLK.rounds.length times, each at its tempo. */
 export const FOLK = { rounds: [88, 108, 132, 160], tune: 8 } as const;
-const FOLK_TUNE = ['D5:e D5:e F5:e E5:e D5:e C#5:e D5:e A4:e', 'A4:e Bb4:e A4:e G4:e A4:q D5:q', 'G5:e G5:e F5:e E5:e D5:q Bb4:q', 'D5:e C#5:e D5:e E5:e A4:h', 'E5:e E5:e G5:e F5:e E5:e D5:e C#5:e E5:e', 'A5:q. G5:e E5:e F5:e E5:q', 'D5:e F5:e A5:e F5:e D5:e C#5:e D5:e E5:e', 'D5:h. r:q'];
+/** Three tunes on the one set of chords, a performance each, so that it is four minutes before one comes round. */
+const FOLK_TUNES = [
+  ['D5:e D5:e F5:e E5:e D5:e C#5:e D5:e A4:e', 'A4:e Bb4:e A4:e G4:e A4:q D5:q', 'G5:e G5:e F5:e E5:e D5:q Bb4:q', 'D5:e C#5:e D5:e E5:e A4:h', 'E5:e E5:e G5:e F5:e E5:e D5:e C#5:e E5:e', 'A5:q. G5:e E5:e F5:e E5:q', 'D5:e F5:e A5:e F5:e D5:e C#5:e D5:e E5:e', 'D5:h. r:q'],
+  ['A4:e D5:e D5:e D5:e F5:q D5:q', 'A5:e F5:e D5:e F5:e A5:h', 'Bb5:e A5:e G5:e F5:e G5:q D5:q', 'F5:e E5:e D5:e E5:e F5:h', 'E5:e F5:e G5:e E5:e C#5:q E5:q', 'A4:e C#5:e E5:e G5:e A5:q E5:q', 'F5:e E5:e D5:e C#5:e D5:e E5:e F5:e E5:e', 'D5:q A4:q D5:h'],
+  ['D5:q F5:e D5:e A5:q F5:q', 'D5:e E5:e F5:e E5:e D5:q A4:q', 'G5:q Bb5:e G5:e D5:q G5:q', 'F5:e G5:e F5:e E5:e D5:h', 'C#5:e D5:e E5:e D5:e C#5:q A4:q', 'E5:e F5:e G5:e F5:e E5:q A5:q', 'A5:e G5:e F5:e E5:e D5:q F5:q', 'D5:e E5:e F5:e E5:e D5:h'],
+];
 
-function folkParts(cs: ReturnType<typeof chordLine>): Part[] {
+function folkParts(cs: ReturnType<typeof chordLine>, which = 0): Part[] {
   const rounds = FOLK.rounds.length;
-  const tune = part('bala', bars(...Array.from({ length: rounds }, () => FOLK_TUNE).flat(), 'r:w', 'r:w', 'r:w', 'r:w'), { vel: 0.8 });
+  const tune = part('bala', bars(...Array.from({ length: rounds }, () => FOLK_TUNES[which]!).flat(), 'r:w', 'r:w', 'r:w', 'r:w'), { vel: 0.8 });
   // A long note is a tremolo, as it is on the instrument.
   const prima: Part = { ...tune, pan: -0.15, role: 'lead', evs: tune.evs.flatMap((e) => (e.dur < 0.8 ? [e] : Array.from({ length: Math.floor(e.dur / 0.25) }, (_, k) => ({ ...e, beat: e.beat + k * 0.25, dur: 0.22, vel: e.vel * (k % 2 ? 0.7 : 1) })))) };
   // The second balalaika a third under, from the second time round.
@@ -421,7 +386,7 @@ function folkParts(cs: ReturnType<typeof chordLine>): Part[] {
   const end = last * 4;
   const fin: Part[] = [
     { inst: 'balabass', pan: 0, gain: 1, evs: [{ beat: end, midi: 38, dur: 1.5, vel: 0.9 }] },
-    { inst: 'bala', pan: 0, gain: 0.8, evs: [62, 65, 69, 74].map((m, i) => ({ beat: end + i * 0.03, midi: m, dur: 1, vel: 0.85 })) },
+    { inst: 'bala', pan: 0, gain: 0.8, evs: [[62, 65, 69, 74], [65, 69, 74, 77], [69, 74, 77, 81]][which]!.map((m, i) => ({ beat: end + i * 0.03, midi: m, dur: 1, vel: 0.85 })) },
     { inst: 'bayan', pan: -0.3, gain: 1, evs: [50, 57, 62, 65].map((m) => ({ beat: end, midi: m, dur: 2, vel: 0.8 })) },
     { inst: 'tamb', pan: 0.35, gain: 0.8, evs: [...Array.from({ length: 8 }, (_, i) => ({ beat: end + i * 0.25, midi: 60, dur: 0.1, vel: 0.5 + i * 0.05 })), { beat: end + 2, midi: 60, dur: 0.1, vel: 0.9 }] },
   ];
@@ -437,10 +402,11 @@ const folk: Cue = (() => {
     bars: 36,
     loop: true,
     level: 1,
-    form: 'eight bars four times round, faster each time (88, 108, 132, 160), a last chord, three bars to get their breath',
+    form: 'eight bars four times round, faster each time (88, 108, 132, 160), a last chord, three bars to get their breath; and then another tune: there are three',
     chords: bars(...Array.from({ length: FOLK.rounds.length }, () => ['Dm', 'Dm', 'Gm', 'Dm', 'A7', 'A7', 'Dm', 'Dm']).flat(), 'Dm', 'Dm', 'Dm', 'Dm'),
-    parts: folkParts,
+    parts: (cs) => folkParts(cs),
   });
+  c.again = [folkParts(c.chords, 1), folkParts(c.chords, 2)];
   c.spbAt = (bar: number) => {
     const b = ((bar % c.bars) + c.bars) % c.bars;
     return 60 / (FOLK.rounds[Math.floor(b / FOLK.tune)] ?? FOLK.rounds[0]);
@@ -449,10 +415,10 @@ const folk: Cue = (() => {
 })();
 
 /** Every cue the player knows, by name. */
-export const CUES: Record<string, Cue> = { title, m1, m2, m3, m4, m5, m6, m7, m8, m9, m9out, free, results, results_lost: resultsLost, epilogue, folk };
+export const CUES: Record<string, Cue> = { title, m1, m2, m3, m4, m5, m6, m7, m8, m9, free, results, results_lost: resultsLost, epilogue, folk, ...CUES67 };
 
 /** The cues that end a file or the game (they play once and stop). */
-export const END_CUES = ['results', 'results_lost', 'epilogue'];
+export const END_CUES = ['results', 'results_lost', 'results_m9', 'results_carried', 'epilogue', 'credits'];
 
 // ------------------------------------------------------------------ trouble: the tension figure and its cadence
 
@@ -467,29 +433,75 @@ const fromD = (tonic: number) => {
 
 const tensionCache = new Map<string, Cue>();
 
+/** Three ways round for the trouble's chords (D minor), eight bars each, and what the worrier plays over each, twice told. */
+const WORRY: { chords: string[]; tunes: [string[], string[]] }[] = [
+  {
+    chords: ['Dm', 'Bb/C', 'Bb', 'A7', 'Dm', 'Bb/C', 'Bb', 'A7'],
+    tunes: [
+      ['r:w', 'r:q D5:e A4:e Bb4:q. r:e', 'r:w', 'r:q C#5:e A4:e Bb4:q A4:q', 'A4:w', 'r:q D5:e A4:e Bb4:q. r:e', 'r:w', 'r:q E5:e C#5:e E5:h'],
+      ['r:q A4:e D5:e F5:q. r:e', 'r:w', 'r:q F5:e D5:e Bb4:h', 'C#5:q. E5:e A4:h', 'r:w', 'r:q D5:e Bb4:e F5:h', 'r:w', 'r:q E5:e C#5:e A4:h'],
+    ],
+  },
+  {
+    chords: ['Dm', 'Gm6', 'Dm/F', 'A7', 'Dm', 'Gm6', 'Eb', 'A7'],
+    tunes: [
+      ['r:q D5:e A4:e Bb4:q A4:q', 'r:w', 'r:q F5:e D5:e A4:h', 'E5:e C#5:e A4:e C#5:e E5:h', 'F5:q. E5:e D5:h', 'r:w', 'r:q Eb5:e D5:e Bb4:h', 'C#5:h. r:q'],
+      ['A4:w', 'Bb4:h G4:h', 'r:w', 'r:q A4:e C#5:e E5:h', 'F5:e D5:e A4:e D5:e F5:h', 'r:w', 'G4:q Bb4:q Eb5:h', 'r:w'],
+    ],
+  },
+  {
+    chords: ['Dm', 'Dm/C', 'Bbmaj7', 'Gm7', 'Em7b5', 'A7', 'Dm', 'A7'],
+    tunes: [
+      ['r:w', 'r:q F5:e D5:e A4:h', 'r:w', 'r:q D5:e Bb4:e F5:h', 'E5:q. D5:e Bb4:h', 'A4:h C#5:h', 'r:q D5:e A4:e D5:h', 'r:w'],
+      ['D5:q. A4:e F4:h', 'r:w', 'r:q A4:e D5:e F5:h', 'r:w', 'r:q E5:e D5:e Bb4:h', 'E5:q. C#5:e A4:h', 'r:w', 'r:q G4:e C#5:e E5:h'],
+    ],
+  },
+];
+/** Who takes the tune the second time through, and the bass that suits the file: a plectrum, or the light orchestra's. */
+const SECOND: Partial<Record<InstName, InstName>> = { clarinet: 'epiano', flute: 'mutetpt', flugel: 'cimbalom', vibes: 'twang' };
+const PLECTRUM = new Set(['m1', 'm6', 'm7', 'm9', 'm9out', 'free', 'title']);
+/** The trouble's length in bars, and the bars between places it may be come in at. */
+export const TROUBLE = { bars: 96, chorus: 8 } as const;
+
 /**
- * The tension figure for a file (the alert ladder up): eight bars round and round, in the file's tonic minor and at
- * its tempo. Rung 1: the bass, pizzicato, and brushes. Rung 2: the file's own lead instrument worries at the first
- * three notes of Section G's motif and never finishes it; the vibraphone holds a chord now and then. Rung 3: strings
- * underneath and the timpani on the bar. Quiet throughout: it must be bearable for three minutes.
+ * The tension figure for a file (the alert ladder up): twelve choruses of eight bars, in the file's tonic minor and at
+ * its tempo, about four minutes of it without a bar twice (the drummer and the bass player see to that: groove.ts).
+ * Rung 1: the bass, and bongos with a foot on the hi-hat. Rung 2: the file's own lead instrument worries at Section
+ * G's motif and never finishes it, an electric piano holds a chord now and then, and the guitar chops. Rung 3: the
+ * ride and the stick across the rim, strings, timpani, and the brass, seldom. A rung adds and never takes away.
  */
 export function tension(file: string): Cue {
   const hit = tensionCache.get(file);
   if (hit) return hit;
   const base = CUES[file] ?? CUES.free!;
   const t = fromD(base.tonic);
-  const tempo = Math.max(76, Math.min(112, base.tempo));
-  const cs = chordLine(bars('Dm', 'Bb/C', 'Bb', 'A7', 'Dm', 'Bb/C', 'Bb', 'A7'));
+  const tempo = Math.max(76, Math.min(126, base.tempo));
+  const choruses = TROUBLE.bars / TROUBLE.chorus;
+  const plan = Array.from({ length: choruses }, (_, k) => ({ w: WORRY[k % WORRY.length]!, tune: Math.floor(k / 3) % 2, second: k >= choruses / 2 }));
+  const cs = chordLine(bars(...plan.flatMap((p) => p.w.chords)));
   const worrier = WORRIER[file] ?? 'clarinet';
+  const second = SECOND[worrier] ?? 'epiano';
+  const seed = [...file].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 9973;
+  const line = (late: boolean) => bars(...plan.flatMap((p) => (p.second === late ? p.w.tunes[p.tune]! : rests(TROUBLE.chorus))));
+  const n = TROUBLE.bars;
+  const timps: string[] = Array.from({ length: n }, (_, b) => {
+    const r = cs.find((c) => c.beat === b * 4)!.bass;
+    const name = ({ 2: 'D3', 0: 'C3', 10: 'Bb2', 9: 'A2', 7: 'G2', 5: 'F2', 3: 'Eb3', 4: 'E3' } as Record<number, string>)[r]!;
+    return b % 4 === 3 ? `${name}:q r:h ${name}:e ${name}:e` : b % 2 ? 'r:w' : `${name}:q r:h.`;
+  });
   const parts: Part[] = [
-    { ...part('bass', bars('D2:q. A1:e D2:q r:q', 'D2:q. A1:e C2:q r:q', 'Bb1:q. Bb1:e F2:q r:q', 'A1:q. A1:e C#2:q E2:q', 'D2:q. A1:e D2:q r:q', 'D2:q. A1:e F2:q E2:q', 'Bb1:q. C2:e D2:q Bb1:q', 'A1:q. A1:e A1:q r:q'), { vel: 0.55, rung: 1 }), role: 'bass' },
-    ...brushes(0, 8, { sweep: 0.26, tap: 0.24 }).map((p) => ({ ...p, rung: 1 })),
-    { ...part(worrier, bars('r:w', 'r:q D5:e A4:e Bb4:q. r:e', 'r:w', 'r:q C#5:e A4:e Bb4:h', 'A4:w', 'r:q D5:e A4:e Bb4:q. r:e', 'r:w', 'r:q E5:e C#5:e E5:h'), { vel: 0.45, rung: 2, pan: -0.15, gain: worrier === 'vibes' ? 1.2 : 0.9 }), role: 'lead' },
-    { ...comp('vibes', cs, [[0, 3.4, 0.3]], { lo: 55, hi: 70, n: 3, pan: 0.35, skip: [1, 3, 5, 7] }), rung: 2 },
-    { ...pad('strings', cs, { lo: 50, hi: 66, n: 3, vel: 0.36, pan: -0.3, gain: 0.7 }), rung: 3 },
-    part('timp', bars('D3:q r:h.', 'D3:q r:h.', 'Bb2:q r:h.', 'A2:q r:h A2:e A2:e', 'D3:q r:h.', 'D3:q r:h.', 'Bb2:q r:h.', 'A2:q r:h A2:e A2:e'), { vel: 0.32, rung: 3 }),
+    bassRiffs('worry', cs, { lo: 33, hi: 48, inst: PLECTRUM.has(file) ? 'ebass' : 'bass', seed, rung: 1, vel: 0.9, gain: PLECTRUM.has(file) ? 1 : 0.8 }),
+    ...drums('hush', 0, n, { seed, rung: 1, gain: 0.75 }),
+    { ...part(worrier, line(false), { vel: 0.45, rung: 2, pan: -0.15, gain: worrier === 'vibes' ? 1.2 : 0.9 }), role: 'lead' },
+    { ...part(second, line(true), { vel: 0.5, rung: 2, pan: -0.15, gain: 0.9 }), role: 'lead' },
+    hands('now', 'epiano', cs, { lo: 55, hi: 70, seed: seed + 1, rung: 2, pan: 0.35, gain: 0.8 }),
+    hands('chop', 'egtr', cs, { lo: 53, hi: 69, seed: seed + 2, rung: 2, pan: 0.42, gain: 0.4 }),
+    ...drums('spy', 0, n, { seed: seed + 3, rung: 3, gain: 0.7 }),
+    { ...pad('strings', cs, { lo: 50, hi: 66, n: 3, vel: 0.38, pan: -0.3, gain: 0.8 }), rung: 3 },
+    hands('brass', 'trombone', cs, { lo: 46, hi: 62, n: 3, seed: seed + 4, rung: 3, pan: 0.2, gain: 0.5 }),
+    part('timp', bars(...timps), { vel: 0.3, rung: 3 }),
   ];
-  const cue: Cue = { name: `tension:${file}`, label: `Trouble, in ${base.key}`, key: `${base.key.split(' ')[0]} minor`, tonic: base.tonic, minor: true, tempo, beatsPerBar: 4, bars: 8, chords: cs.map((c) => ({ ...c, root: (c.root + t + 12) % 12, bass: (c.bass + t + 12) % 12 })), parts: parts.map((p) => (p.inst === 'brush' || p.inst === 'tap' ? p : transpose(p, t))), form: 'eight bars round: bass and brushes; the worried lead; strings and timpani', loop: true, level: 0.67 };
+  const cue: Cue = { name: `tension:${file}`, label: `Trouble, in ${base.key}`, key: `${base.key.split(' ')[0]} minor`, tonic: base.tonic, minor: true, tempo, beatsPerBar: 4, bars: n, chords: cs.map((c) => ({ ...c, root: (c.root + t + 12) % 12, bass: (c.bass + t + 12) % 12 })), parts: parts.map((p) => (INSTRUMENTS[p.inst].unpitched ? p : transpose(p, t))), form: 'twelve choruses of eight bars on three sets of chords: bass and bongos; the worried lead, electric piano and guitar; the ride, strings, brass and timpani', loop: true, level: 0.67 };
   tensionCache.set(file, cue);
   return cue;
 }
@@ -501,7 +513,7 @@ export function tension(file: string): Cue {
 export function cadence(file: string): Cue {
   const base = CUES[file] ?? CUES.free!;
   const t = fromD(base.tonic);
-  const tempo = Math.max(76, Math.min(112, base.tempo));
+  const tempo = Math.max(76, Math.min(126, base.tempo));
   const cs = chordLine(bars('A7', 'D'));
   const worrier = WORRIER[file] ?? 'clarinet';
   const parts: Part[] = [
@@ -510,12 +522,12 @@ export function cadence(file: string): Cue {
     { ...part(worrier, bars('r:h. E5:q', 'D5:h r:h'), { vel: 0.45, pan: -0.15, gain: worrier === 'vibes' ? 1.2 : 0.9 }), role: 'lead' },
     { ...part('tap', bars('r:w', 'C4:q r:h.'), { vel: 0.25 }) },
   ];
-  return { name: `cadence:${file}`, label: 'Trouble passes', key: base.key, tonic: base.tonic, minor: false, tempo, beatsPerBar: 4, bars: 2, rit: 0.2, ritBars: 1, chords: cs.map((c) => ({ ...c, root: (c.root + t + 12) % 12, bass: (c.bass + t + 12) % 12 })), parts: parts.map((p) => (p.inst === 'tap' ? p : transpose(p, t))), form: 'two bars: dominant, tonic', level: 1.15 };
+  return { name: `cadence:${file}`, label: 'Trouble passes', key: base.key, tonic: base.tonic, minor: false, tempo, beatsPerBar: 4, bars: 2, rit: 0.2, ritBars: 1, chords: cs.map((c) => ({ ...c, root: (c.root + t + 12) % 12, bass: (c.bass + t + 12) % 12 })), parts: parts.map((p) => (INSTRUMENTS[p.inst].unpitched ? p : transpose(p, t))), form: 'two bars: dominant, tonic', level: 1.15 };
 }
 
 // ------------------------------------------------------------------ stings
 
-export type StingName = 'objective' | 'deliver' | 'medal' | 'complete' | 'lost';
+export type StingName = 'objective' | 'deliver' | 'medal' | 'orders' | 'badge' | 'book' | 'keepsake' | 'complete' | 'lost';
 
 /** The stings, written in C (major and minor) and put into the file's key. */
 const STING_C: Record<StingName, { chords: [string, string]; parts: (minor: boolean, cs: ReturnType<typeof chordLine>) => Part[]; label: string; bars: number; level: number }> = {
@@ -555,6 +567,51 @@ const STING_C: Record<StingName, { chords: [string, string]; parts: (minor: bool
       part('glock', bars('r:w', 'r:h G5:e C6:e E6:q'), { vel: 0.4, pan: 0.35 }),
       part('timp', bars('r:w', 'C3:q r:h.'), { vel: 0.35 }),
       { ...part('bass', bars('C2:h. r:q', 'C2:h r:h'), { vel: 0.5 }), role: 'bass' },
+    ],
+  },
+  // The day's order carried out: a stamp's two raps on the rim, and an electric piano that initials it.
+  orders: {
+    level: 0.95,
+    label: 'An order of the day: stamped and initialled',
+    bars: 1,
+    chords: ['F6 C', 'F6 C'],
+    parts: () => [
+      { ...part('epiano', 'A4:e C5:e D5:e F5:e E5:h', { vel: 0.6, pan: 0.2 }), role: 'lead' },
+      part('epiano', 'r:h [G4,C5]:h', { vel: 0.42, pan: 0.2 }),
+      part('xstick', 'C4:e C4:e r:q r:h', { vel: 0.5, pan: -0.25 }),
+      { ...part('ebass', 'F2:h C2:h', { vel: 0.6 }), role: 'bass' },
+    ],
+  },
+  // A badge for the field book: a cuckoo's third and a spring on a guitar.
+  badge: {
+    level: 0.95,
+    label: 'A badge: two notes from a hedge and the guitar’s spring',
+    bars: 2,
+    chords: ['G7 | C6', 'G7 | C6'],
+    parts: () => [
+      { ...part('flute', bars('F5:e D5:e r:q F5:e D5:e r:q', 'E5:h. r:q'), { vel: 0.5, pan: -0.15 }), role: 'lead' },
+      part('twang', bars('r:h G4:e B4:e D5:q', '[E4,A4]:h r:h'), { vel: 0.5, pan: 0.3 }),
+      { ...part('bass', bars('G2:h G2:h', 'C2:h r:h'), { vel: 0.5 }), role: 'bass' },
+    ],
+  },
+  // An entry in the field book: a harpsichord turning a page.
+  book: {
+    level: 1.1,
+    label: 'The field book: a page turned',
+    bars: 1,
+    chords: ['C', 'C'],
+    parts: () => [{ ...part('harpsi', 'G4:s A4:s C5:s D5:s E5:h. ', { vel: 0.6, pan: 0.2 }), role: 'lead' }, { ...part('bass', 'r:q C2:h.', { vel: 0.4 }), role: 'bass' }],
+  },
+  // A keepsake on the ledge of the nest: a music box that has been at sea.
+  keepsake: {
+    level: 1.15,
+    label: 'A keepsake: a music box that has been at sea',
+    bars: 3,
+    chords: ['F | Fm6 | C', 'F | Fm6 | C'],
+    parts: () => [
+      { ...part('celesta', bars('A4:e C5:e F5:q. E5:e C5:q', 'Ab4:e D5:e F5:q. D5:e Ab4:q', 'G4:h. r:q'), { vel: 0.55, pan: 0.15 }), role: 'lead' },
+      part('harp', bars('F3:e C4:e A4:h.', 'F3:e C4:e Ab4:h.', 'C3:e G3:e E4:h.'), { vel: 0.42, pan: 0.3 }),
+      { ...part('bass', bars('F2:w', 'F2:w', 'C2:h. r:q'), { vel: 0.4 }), role: 'bass' },
     ],
   },
   // A file done: the motif whole on the flugelhorn, a cadence, a chord with its sixth and ninth, and the bleep's wink.
@@ -598,6 +655,87 @@ export function sting(name: StingName, keyOf: string): Cue {
   })();
   const minor = base.minor && (name === 'objective' || name === 'deliver');
   const cs = chordLine(minor ? s.chords[1] : s.chords[0]);
-  const parts = s.parts(minor, cs).map((p) => (p.inst === 'tap' || p.inst === 'brush' ? p : transpose(p, t)));
+  const parts = s.parts(minor, cs).map((p) => (INSTRUMENTS[p.inst].unpitched ? p : transpose(p, t)));
   return { name: `sting:${name}:${keyOf}`, label: s.label, key: base.key, tonic: base.tonic, minor, tempo: Math.max(88, Math.min(116, base.tempo)), beatsPerBar: 4, bars: s.bars, chords: cs.map((c) => ({ ...c, root: (c.root + t + 12) % 12, bass: (c.bass + t + 12) % 12 })), parts, form: s.label, level: s.level };
+}
+
+/** How many grades there are (src/gull/game/service.ts). */
+export const GRADES = 11;
+
+/**
+ * Raised a grade: Section G's motif in the file's key, and the higher the grade the more of the band that has been
+ * told. The first grade has one finger on the public bar's piano; the eleventh has everybody, and a clock.
+ */
+export function promotion(grade: number, keyOf: string): Cue {
+  const base = CUES[keyOf] ?? CUES.title!;
+  const g = Math.max(1, Math.min(GRADES, Math.round(grade)));
+  const x = base.tonic % 12;
+  const t = x > 6 ? x - 12 : x;
+  const long = g >= 9 ? 4 : g >= 5 ? 3 : 2;
+  const cs = chordLine(long === 4 ? 'C6 | F6 | Dm7 G7 | C69' : long === 3 ? 'C6 | Dm7 G7 | C69' : 'C6 G7 | C69');
+  const tune = long === 4 ? bars('C5:e G4:e A4:e D5:q. C5:q', 'F5:q. D5:e A4:h', 'D5:q F5:q E5:q D5:q', 'C5:w') : long === 3 ? bars('C5:e G4:e A4:e D5:q. C5:q', 'F5:q D5:q B4:q D5:q', 'C5:w') : bars('C5:e G4:e A4:e D5:e D5:q B4:q', 'C5:w');
+  const last = long - 1;
+  const all: Part[][] = [
+    [part('piano', tune, { vel: 0.6 })],
+    [{ ...bassLine('ebass', cs, 'roots', { lo: 31, hi: 50, vel: 0.62 }), role: 'bass' }],
+    [comp('guitar', cs, [[0, 1.8, 0.4], [2, 1.8, 0.36]], { lo: 50, hi: 67, n: 3, pan: 0.35 })],
+    [part('hatp', bars(...Array.from({ length: last }, () => "r:q C4:q' r:q C4:q'"), 'r:w'), { vel: 0.5, pan: -0.4 })],
+    [pad('combo', cs, { lo: 55, hi: 72, n: 3, vel: 0.42, pan: -0.4, gain: 0.7 })],
+    drums('beat', 0, last, { seed: 70 + g, phrase: last, last: true, gain: 0.8 }),
+    [part('mutetpt', tune, { vel: 0.5, pan: 0.15, gain: 0.8 })],
+    [pad('trombone', cs, { lo: 46, hi: 62, n: 2, vel: 0.42, pan: 0.2, gain: 0.7 })],
+    [pad('strings', cs, { lo: 53, hi: 72, n: 3, vel: 0.5, pan: -0.3 })],
+    [part('trumpet', tune, { vel: 0.56, pan: -0.1, gain: 0.9 }), { inst: 'crash', pan: -0.4, gain: 1, evs: [{ beat: last * 4, midi: 60, dur: 2, vel: 0.6 }] }],
+    [part('timp', bars(...rests(last - 1), 'G2:e G2:e G2:q r:h', 'C3:q r:h.'), { vel: 0.5 }), part('bell', bars(...rests(last), 'C5:w'), { vel: 0.4, pan: -0.4 }), part('bleep', bars(...rests(last), 'r:h C6:e G5:e A5:e D6:e'), { vel: 0.45, pan: 0.45, gain: 0.7 })],
+  ];
+  const parts = all.slice(0, g).flat();
+  const tuned = parts.map((p) => (INSTRUMENTS[p.inst].unpitched ? p : transpose(p, t)));
+  tuned[0] = { ...tuned[0]!, role: 'lead' };
+  return { name: `grade:${g}:${keyOf}`, label: `Raised to grade ${g}`, key: base.key, tonic: base.tonic, minor: false, tempo: Math.max(96, Math.min(120, base.tempo)), beatsPerBar: 4, bars: long, chords: cs.map((c) => ({ ...c, root: (c.root + t + 12) % 12, bass: (c.bass + t + 12) % 12 })), parts: tuned, form: `${long} bars, ${g} of the band's eleven told`, level: 1.1 - 0.05 * g };
+}
+
+/** Who takes a part over when a cue is heard again (`retake`), first choice and second. */
+const HANDOVER: Partial<Record<InstName, [InstName, InstName]>> = {
+  clarinet: ['epiano', 'mutetpt'],
+  flugel: ['mutetpt', 'epiano'],
+  flute: ['harpsi', 'epiano'],
+  vibes: ['epiano', 'harpsi'],
+  mutetpt: ['flugel', 'epiano'],
+  harpsi: ['cimbalom', 'epiano'],
+  twang: ['trumpet', 'combo'],
+  combo: ['twang', 'trumpet'],
+  tone: ['trumpet', 'epiano'],
+  cimbalom: ['harpsi', 'twang'],
+  trumpet: ['flugel', 'twang'],
+  epiano: ['vibes', 'harpsi'],
+  celesta: ['vibes', 'harpsi'],
+  piano: ['epiano', 'harpsi'],
+};
+/** How many takes of a cue there are. */
+export const TAKES = 3;
+
+/**
+ * Another take of a cue, for when it is heard again in one sitting: the same notes with the tune in another man's
+ * hands, and everybody's timing and touch their own (the name is what seeds them: arrange.ts `humanise`).
+ */
+export function retake(c: Cue, take: number): Cue {
+  const k = ((take % TAKES) + TAKES) % TAKES;
+  if (!k) return c;
+  const swap = (p: Part): Part => {
+    const to = p.role === 'lead' ? HANDOVER[p.inst]?.[k - 1] : undefined;
+    if (!to) return p;
+    const [lo, hi] = INSTRUMENTS[to].range;
+    return p.evs.every((e) => e.midi >= lo && e.midi <= hi) ? { ...p, inst: to } : p;
+  };
+  return { ...c, name: `${c.name}#${k}`, parts: c.parts.map(swap) };
+}
+
+/** One instrument tried by itself (the sound board and the tools): four notes up its compass and a held one. */
+export function tryout(inst: InstName): Cue | undefined {
+  const i = INSTRUMENTS[inst];
+  if (!i) return undefined;
+  const [lo, hi] = i.range;
+  const step = [0.2, 0.4, 0.6, 0.8, 0.5];
+  const evs = step.map((u, k) => ({ beat: k === 4 ? 4 : k, midi: i.unpitched ? 60 : Math.round(lo + (hi - lo) * u), dur: k === 4 ? 3 : 0.9, vel: 0.45 + 0.1 * k }));
+  return { name: `inst:${inst}`, label: inst, key: '', tonic: 0, minor: false, tempo: 100, beatsPerBar: 4, bars: 2, chords: [], parts: [{ inst, pan: 0, gain: 1, evs }], form: 'four notes and a held one', level: 1 };
 }
