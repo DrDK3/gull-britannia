@@ -371,8 +371,8 @@ ${HILL_LINES_GLSL}
       float sure = smoothstep(0.0, 0.3, abs(shoreK - 0.5)) * mix(smoothstep(0.0, 0.3, abs(grassy - 0.5)), 1.0, isShore);
       float bareK = (1.0 - gPaved) * (1.0 - rock) * gNear * sure;
       // A mown lawn's blades are short, and lie the way the mower went.
-      float shortK = mix(1.0, 0.55, lawn);
-      diffuseColor.rgb *= 1.0 + bareK * dn.w * mix(1.1, 1.7 * shortK, isTurf);
+      float shortK = mix(1.0, 0.7, lawn);
+      diffuseColor.rgb *= 1.0 + bareK * dn.w * mix(1.1, mix(1.9, 1.6, lawn), isTurf);
       gSlope += bareK * dn.xy * mix(1.0, 0.9 * shortK, isTurf);
       gHigh = mix(gHigh, dn.z, bareK);
       if (lawn > 0.01) {
