@@ -1,6 +1,6 @@
 # swatch: photographed surfaces
 
-Branch `agent/swatch`, 27 December 2026. (When parts 1 to 3 were written:) Part 4 (laying the ground) awaits the lead's word that `paving` is on `lead/b10`; it was not when this was written. **Nothing in the game draws a photograph yet**: the files, the record, the loader and the tests are ready, and no shader, ground or tree file is touched.
+Branch `agent/swatch`, 27 December 2026. Part 4 comes first, then the second sitting, then the first.
 
 ## Part 4: the grounds laid (27 December 2026)
 
@@ -42,10 +42,10 @@ Wet and night: the pools, their edges and the film lie as they did, on both. The
 **Verified**
 
 - Smooth: three gull's-eye pictures from the build before (bef1b73) and after. The ground is the same to the pixel; what differs is in the upper half, which moves.
-- `budget` run here on the built game: 37 of 37. Two checks are new: on Balanced all five are asked for after the title and are laid, and on Smooth none is asked for. `gate` and `touch` were left to CI: CIRESULT
+- `budget` run here on the built game: 37 of 37. Two checks are new: on Balanced all five are asked for after the title and are laid, and on Smooth none is asked for. `gate` and `touch` were left to CI (its result is in the hand-back).
 - Load to the title, high scenery, alternated, one run each: 85.4 and 30.9 s before, 39.4 and 25.9 s after. The machine was far too busy for these to show anything either way. What stands at the title is equal: 1,348 geometries, 8,258,296 vertices, 57 textures, 57 programs.
 - Typecheck 0, lint 0; `photoGrounds` (new), `photoLedger` and `detail` 25 together, all passed. No bake, and nothing solid changed.
-- Pictures were taken at 640 by 360 on a software renderer: Balanced at 20 eyes, Ultra at 8. Nobody has seen it on a real card.
+- Pictures were taken at 640 by 360 on a software renderer: Balanced at 21 eyes, Ultra at 8. Nobody has seen it on a real card.
 
 **Refused:** nothing.
 
