@@ -67,13 +67,32 @@ The houses' material old and new, turn about on the same built town, nine frames
 ×1.02, Higher Street ×1.05, low over the roofs ×0.98, the Butterwalk ×1.09. Those compare the houses alone; the kits, quays
 and stacks were not timed apart.
 
-SUITES
+**The suites, on CI** (before: run 52048279528; after: run 52066305157; both green from end to end, unit tests included; that second
+run is of everything here but the last change to the flakes, and the last commit's run is in the hand-back):
+
+| | before | after |
+| --- | --- | --- |
+| `budget` | 35 of 35 | 35 of 35, and every draw call and triangle the same |
+| `gate` | 31 of 31; 1326 made, 7,338,994 vertices, 53 programs | 31 of 31; the same three figures |
+| `settings`, `launch`, `a11y`, `a11yends`, `a11yfiles`, `a11ylast` | all passed | all passed, the same counts |
+| Load to the title, `gate` | 18.8 s | 21.0 s, on a runner that built every part of the town some 1.4 times slower |
+
+`tools/measure-load.cjs` here, after: 22.6, 20.8 and 22.0 s (median 22.0). **There is no figure of mine for before**: the machine was
+restarted before that run had its turn. Cinema's, on another day, was 20.8 s. So a second more is possible and not shown.
 
 ## Verified
 
-TESTS
+Type check, lint and build: exit 0. Unit tests, each file alone, all exit 0: `facadeAudit` 14, `streetFit` 8, `roofs` 4,
+`sideWalls` 8, `wallPlan` 7, `walls12` 6, `terrace` 15, `streets67` 8, `trades67` 8, `housesSame` 1, `shops` 6, `nearThings` 14, `shade` 10,
+`finish` 9, `patina` 5 (new), `listed` 12, `photographs` 26, `camera` 27, `skylight` 8, `lamplight` 6, `churches` 7, `college` 5, `bayards` 9,
+`besidecamera` 3, `kingswear5` 7, `creek67` 6, `mirrorShadows` 4, `oldtown` 3, `market` 8, `landmarks67` 6, `fronts` 9, `signsFit` 12,
+`boatfloat` 8. After the last change to the flakes `patina`, `finish`, `skylight`, `bayards` and `facadeAudit` were run again.
 
-**Looked at on Ultra**, for its occlusion and bloom: ULTRA. No pane bloomed by day; the lit shop and windows at dusk bloom as they
+Pictures. Smooth: all 44 frames before and after. Balanced: before, my 20 and cinema's 01 to 06; after, my 20 and cinema's 01 to 11.
+Ultra: before, my p01 to p14; after, all of mine and cinema's 01, 02, 04, 06, 16, 18, 19 and 20. The browser's queue on this machine did not
+allow the rest. On Ultra every one of mine but p03, p12, p15 and p18, and cinema's 01, is from before the last change to the flakes. No shader warning on any preset.
+
+**Looked at on Ultra**, for its occlusion and bloom: p01 to p03, p05, p07, p09, p10b, p10c, p11, p12, p13, p15, p18, and cinema's 02, 04, 06, 16, 18 and 19. No pane bloomed by day; the lit shop and windows at dusk bloom as they
 did before.
 
 ## How the next sitting takes part
