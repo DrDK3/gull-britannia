@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 const { CSMShader } = csmShader as unknown as { CSMShader: { lights_fragment_begin: string } };
 // three.js's own chunk, before the game's module is loaded.
 const own = THREE.ShaderChunk.lights_fragment_begin;
-const { SunLight, shineLines, withShine } = await import('../../src/render/sunlight');
+const { CASCADE_ENDS_M, SunLight, shineLines, softHeads, withShine } = await import('../../src/render/sunlight');
 
 const has = (chunk: string) => {
   expect(chunk.match(/material\.dfg = texture2D\( dfgLUT, /g)).toHaveLength(1);
@@ -73,5 +73,44 @@ describe('the shine under the cascades', () => {
       expect(set(0)).toEqual({ all: 0, casting: 0 });
       expect(set(2.2).casting).toBe(lights.length);
     }
+  });
+});
+
+/** (agent cinema) Where a shadow meets what casts it: a map fine enough near by, and a bias of its own texel's size. */
+describe('the cascades’ shadows', () => {
+  const made = (mapSize: number) => {
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 12000);
+    camera.updateMatrixWorld();
+    const sun = new SunLight(scene, camera, 'high', mapSize);
+    sun.resize();
+    return scene.children.filter((o): o is THREE.DirectionalLight => (o as THREE.DirectionalLight).isDirectionalLight).map((l) => {
+      const c = l.shadow.camera;
+      return { texel: (c.right - c.left) / mapSize, light: -l.shadow.bias * (c.far - c.near), normal: l.shadow.normalBias, radius: l.shadow.radius };
+    });
+  };
+
+  it('are drawn at 6 cm a texel near by on Balanced and 3 on Ultra, and start within a hand of the thing that throws them', () => {
+    const [near, mid, far] = made(2048) as [ReturnType<typeof made>[0], ReturnType<typeof made>[0], ReturnType<typeof made>[0]];
+    expect(near.texel).toBeLessThan(0.06);
+    expect(made(4096)[0]!.texel).toBeLessThan(0.03);
+    // It was 0.8 m along the light on every map.
+    expect(near.light + near.normal).toBeLessThan(0.16);
+    expect(mid.light + mid.normal).toBeLessThan(0.55);
+    expect(far.texel).toBeLessThan(1.5);
+    // Soft heads on the nearest map alone.
+    expect([near.radius > 1.5, mid.radius > 1.5, far.radius > 1.5]).toEqual([true, false, false]);
+  });
+
+  it('reach as far as they did', () => {
+    expect(CASCADE_ENDS_M[2]).toBe(1100);
+    expect([...CASCADE_ENDS_M].sort((a, b) => a - b)).toEqual([...CASCADE_ENDS_M]);
+  });
+
+  it('are read twice where they may be soft, from three.js’s own chunk, and it says so if that changes', () => {
+    const c = THREE.ShaderChunk.shadowmap_pars_fragment;
+    expect(c).toContain('if ( shadowRadius > 1.5 )');
+    expect(c.match(/#if/g)!.length).toBe(c.match(/#endif/g)!.length);
+    expect(() => softHeads('float getShadow() { return 1.0; }')).toThrow(/chunk changed/);
   });
 });

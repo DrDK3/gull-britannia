@@ -66,6 +66,7 @@ uniform float uDrift;
 uniform vec2 uWeather;    // xz direction the weather comes from (wind or stream), unit, scene frame
 uniform vec3 fogColor;
 uniform float fogDensity;
+uniform vec4 uAirSun;     // (agent cinema) the air's haze: z is its strength per metre (src/gull/view/air.ts)
 varying vec2 vLocal;
 varying vec4 vHull;
 varying vec2 vCamL;
@@ -135,7 +136,7 @@ void main() {
   // Fade with the edge of the quad and with the haze.
   float edge = (1.0 - smoothstep(0.8, 1.0, abs(vUV.x))) * (1.0 - smoothstep(0.85, 1.0, abs(vUV.y)));
   a *= edge;
-  float fog = 1.0 - exp(-pow(fogDensity * camDist, 2.0));
+  float fog = 1.0 - exp(-pow(fogDensity * camDist, 2.0) - uAirSun.z * camDist);
   a *= (1.0 - fog);
   if (a < 0.004) discard;
   gl_FragColor = vec4(col, clamp(a, 0.0, 0.85));

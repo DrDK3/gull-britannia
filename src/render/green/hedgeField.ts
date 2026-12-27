@@ -122,7 +122,7 @@ export class HedgeField {
         hedgeSkin(m, l.line, form, this.rules);
         l.mesh = this.mesh(m, true);
         l.mesh.castShadow = true;
-        castOnlyInto(l.mesh, 0b001);
+        castOnlyInto(l.mesh, 0b011); // handoff: (cinema) the nearest map now ends at 45 m (sunlight.ts)
         l.triangles = m.index.length / 3;
       }
       if (sum + l.triangles > triangles) break;

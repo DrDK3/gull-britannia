@@ -223,7 +223,7 @@ const mirrorHolds = (page) =>
       const m = await mirrorHolds(page);
       const said = JSON.stringify(m).slice(0, 260);
       check('balanced: a thing too bright for a half float is in the mirror’s scene', m.ok && m.before.bad === 0 && (m.scene.bad > 0 || m.scene.max > 1000), said);
-      check(`balanced: the picture the water reads holds no texel past ${MIRROR_MAX}, and none that is not a number`, m.ok && m.picture.bad === 0 && m.picture.max <= MIRROR_MAX + 0.01 && m.picture.max > 1 && m.after.bad === 0, said);
+      check(`balanced: the picture the water reads holds no texel past ${MIRROR_MAX}, and none that is not a number`, m.ok && m.picture.bad === 0 && m.picture.max <= MIRROR_MAX + 0.01 && m.picture.max > 0.3 && m.after.bad === 0, said); // handoff: (cinema) something is in it: the sky, 0.98 at its brightest (it was 4.38, a sky brighter than sunlit paint)
     }
     check(`${preset}: no page or shader errors, and no draw refused`, errors.length === 0, errors.join(' | ').slice(0, 300));
     await page.context().close();

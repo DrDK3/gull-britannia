@@ -26,7 +26,7 @@ export const PAL = {
   leg: 0xeaa7a6,
   web: 0xd98f90,
   // (the lead) The gull's hairline: a slate, the colour of the mantle in shade. It was near-black (0x2a2f38).
-  outline: 0x454f5c,
+  outline: 0x667383, // handoff: (cinema) lighter (it was 454f5c): the line is lit like the rest, and shade is now shade
 
   // The garrison: a 1960s summer field uniform in khaki cotton. (These are darker than the cloth: the game's sky
   // light is strong and lifts every colour, and a true khaki reads as pale green under it.)
