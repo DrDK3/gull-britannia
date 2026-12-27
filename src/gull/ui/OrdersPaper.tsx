@@ -279,6 +279,7 @@ export function OrderPlate({ o }: { o: OrderStamp }) {
     </div>
   );
 }
+// handoff: (firstweek) with what it has left at the nest (OrderStamp.nest).
 export const orderSaid = (o: OrderStamp): string => `${o.week ? 'Standing order of the week' : 'Order of the day'} carried out: ${o.title}. ${o.item}, ${money(o.pence)}.${o.grade ? ` Regraded: ${o.grade}.` : ''}${o.nest ? ` Left at the nest: ${o.nest}.` : ''}`;
 
 /** What the run on the end sheet carried out. */
