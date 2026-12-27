@@ -29,9 +29,12 @@ const inside = (r: readonly (readonly [number, number])[], e: number, n: number)
   }
   return c;
 };
+/** Is the baked list this plan's? (Between a change to the plan and the lead's bake it is the plan before.) */
+const baked = () => realScenery().find((l) => l.kind === 'plant');
+const isBaked = () => JSON.stringify(baked()?.things) === JSON.stringify(JSON.parse(JSON.stringify(plantList(NOSS_PLANT).things)));
 /** The real town with the plant's solids in it (the bake lists them; before a bake, from the plan). */
 function withPlant(w: World): World {
-  if (!realScenery().some((l) => l.kind === 'plant')) w.addScenery(listSolids(plantList(NOSS_PLANT)));
+  if (!isBaked()) w.addScenery(listSolids(plantList(NOSS_PLANT)));
   return w;
 }
 
@@ -83,8 +86,6 @@ describe('the yard’s plant at Noss', () => {
       expect(l.things.filter((t) => t.group === m.id).length, m.id).toBe(boxes.length + posts.length);
     }
     expect(listSolids(l).length).toBe(parts);
-    const baked = realScenery().find((x) => x.kind === 'plant');
-    if (baked) expect(baked.things.length).toBe(l.things.length);
   });
 
   it('stands every machine on open ground, clear of the sheds, the hull and every kept building', () => {
@@ -97,7 +98,7 @@ describe('the yard’s plant at Noss', () => {
       for (const p of feet) {
         expect(nossShedAt(p.e, p.n, 1), `${m.id} (${p.e.toFixed(1)}, ${p.n.toFixed(1)})`).toBe(false);
         for (const b of kept) expect(inside(b.r, p.e, p.n), `${m.id} in a kept building`).toBe(false);
-        expect(Math.abs(t.groundAt(p.e, p.n) - m.base), `${m.id} on its ground`).toBeLessThan(1.2);
+        expect(Math.abs(t.noss.drawnAt(p.e, p.n)! - m.base), `${m.id} on its ground`).toBeLessThan(0.7);
       }
       // Nothing of it inside the hull's box on the berth.
       for (const b of boxes) {
@@ -110,13 +111,13 @@ describe('the yard’s plant at Noss', () => {
         expect(inHull, `${m.id} in the hull at (${b.e.toFixed(1)}, ${b.n.toFixed(1)})`).toBe(false);
       }
     }
-    // The derrick's boom reaches over the hull, the portal crane's jib too.
+    // The derrick's boom reaches over the hull, the portal crane's jib over the quay's edge and the river.
     const d = derrickFrame(byId('noss-derrick') as never);
     const mid = berthAt(H.from + H.length / 2, 0);
     expect(Math.hypot(d.head.e - mid[0], d.head.n - mid[1])).toBeLessThan(10);
     const c = jibCraneFrame(byId('noss-portal-crane') as JibCraneSpec);
-    expect(Math.hypot(c.head.e - mid[0], c.head.n - mid[1])).toBeLessThan(12);
-    expect(NOSS_SHEDS.filter((s) => s.id.startsWith('works-bay') || s.id === 'works-big-shed').every((s) => s.bearing === 49)).toBe(true);
+    expect(t.groundAt(c.head.e, c.head.n), 'the portal crane\'s head').toBeLessThan(0);
+    expect(NOSS_SHEDS.filter((s) => s.id.startsWith('works-bay') || s.id === 'works-big-shed').every((s) => s.bearing === 49.8)).toBe(true);
   });
 
   it('keeps the berth’s ways on the ground to the quay, and on into the river', () => {

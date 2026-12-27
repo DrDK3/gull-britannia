@@ -21,6 +21,7 @@ import { BUILDINGS_1967, COLLEGE, SLATED_BLOCKS, inKingswear, kingswearParts, on
 import { SANDQUAY_BUILDINGS } from './sandquay67/plan'; // Gull Britannia: (terraces) never split
 import { acrossCut, planTerrace, roofAt, type House, type Terrace } from './fabric/terrace'; // Gull Britannia: (terraces) E-25
 import { ROOF_SLOGAN, WALL_ANCHORS } from './dressing/plan'; // Gull Britannia: (terraces) outlines the dressing hangs things on stay whole
+import { nossSpanBoxes } from './sandquay67/plan'; // Gull Britannia: (noss2)
 import { buildSandquay67 } from './sandquay67'; // Gull Britannia: (sandquay)
 import { buildBatteries, practiceLaunchers, updateBatteries, type PracticeDrawn } from './battery'; // Gull Britannia: (battery) the garrison's missile batteries
 import { insideBatteryWire } from '../gull/game/battery'; // Gull Britannia: (battery) nobody walks inside the wire
@@ -73,6 +74,7 @@ import { StreetLife, TOWNS, type RoadsData } from './population';
 import type { ClearArea } from './period/crowd'; // Gull Britannia (agent townsfolk)
 import { MOORED_SHIPS, layEmbankmentAprons, standingHouses } from './period/street'; // Gull Britannia: the Embankments' parking aprons
 import { quayMesh } from './quays';
+import { NOSS_PATCH, nossMaskCells, nossPatch, nossTideGrey, type NossPatch } from './layout67/nossShore'; // Gull Britannia: (noss2)
 import { fillBehindQuays, type QuayWall } from '../sim/env/quays';
 import { RoadNetwork } from './roads';
 import { layKingswearFormation } from './layout67/kingswearFormation'; // Gull Britannia (kingswear3)
@@ -413,10 +415,11 @@ export class DartScene {
     if (input.roads) {
       const base = input;
       const t = base.town;
-      const raw = (e: number, n: number) => rdycPlatformAt(e, n) ?? townGround(base, e, n) ?? base.geo.bedElevation(n, e);
+      const noss = (this.noss = base.era === '1967' ? nossPatch((e, n) => base.geo.bedElevation(n, e)) : undefined); // Gull Britannia: (noss2)
+      const raw = (e: number, n: number) => rdycPlatformAt(e, n) ?? townGround(base, e, n) ?? noss?.at(e, n) ?? base.geo.bedElevation(n, e);
       // Gull Britannia: (ways) beyond the grid a road is draped on the terrain's own triangles (src/render/farGround.ts).
       const farTri = farGround(base.geo.elevation);
-      const far = (e: number, n: number) => rdycPlatformAt(e, n) ?? townGround(base, e, n) ?? farTri(e, n);
+      const far = (e: number, n: number) => rdycPlatformAt(e, n) ?? townGround(base, e, n) ?? noss?.drawnAt(e, n) ?? farTri(e, n);
       this.roadNet = new RoadNetwork(base.roads!, raw, t?.spec ? { e0: t.spec.e0, n0: t.spec.n0, cell: t.spec.cell, nx: t.spec.nx, ny: t.spec.ny } : undefined, far);
       // handoff: (roads) Gull Britannia: each road's kerbs and pavements kept out of the house fronts beside it, before the cut.
       if (base.features) this.roadNet.fitToBuildings(standingHouses(base.features.buildings.filter((b) => !overThePavement(b.r))));
@@ -439,6 +442,8 @@ export class DartScene {
         this.roadNet.clearTar(values, railBed);
         // Gull Britannia: (hollows) and no turf over the tar between the grid's points (RoadNetwork.clearStrips).
         this.roadNet.clearStrips(values, railBed);
+        // Gull Britannia: (noss2) nor on Noss's patch.
+        this.noss?.clearLanes(base.roads!.roads, (e, n) => this.roadNet!.surfaceAt(e, n, true));
         shelves = { uncut: carved, cut: values };
         input = { ...base, town: { ...t, values } };
       }
@@ -464,6 +469,7 @@ export class DartScene {
       input = { ...input, town: { ...input.town, values } };
     }
     this.input = input;
+    if (input.era === '1967') this.noss ??= nossPatch((e, n) => input.geo.bedElevation(n, e)); // Gull Britannia: (noss2)
     // Gull Britannia: (the lead, O-44) the ground without the houses' shelves, for the terrace rule alone.
     // Gull Britannia: (castleway) and without St Petrox's yard, which the roads were given cut: what the trees' plan reads.
     if (shelves && input.town) this.streetInput = { ...input, town: { ...input.town, values: petroxCut ? withoutPetroxYard(withoutShelves(shelves.uncut, shelves.cut, input.town.values), petroxCut) : withoutShelves(shelves.uncut, shelves.cut, input.town.values) } };
@@ -477,7 +483,7 @@ export class DartScene {
     this.fixed.name = 'dart-fixed';
     this.floating.name = 'dart-floating';
     this.features = input.features;
-    const wm = input.waterMask;
+    const wm = input.waterMask && nossMask(input.waterMask, input.era === '1967'); // Gull Britannia: (noss2)
     if (wm) {
       const texture = new THREE.Texture(wm.image);
       texture.colorSpace = THREE.NoColorSpace;
@@ -550,7 +556,7 @@ export class DartScene {
       if (net.bridge && input.era === '1967') {
         const drawn = (e: number, n: number) => this.drawnGroundAt(e, n);
         const plan = warfleetBridgePlan(net.bridge, drawn, (e, n) => net.stepsTop(e, n));
-        this.bridgeSolids = plan.boxes;
+        this.bridgeSolids = [...plan.boxes, ...nossSpanBoxes()]; // (noss2) and the span over the railway at Noss
         this.fixed.add(buildWarfleetBridge(net.bridge, plan, drawn));
       }
       this.step('roads-mesh');
@@ -709,8 +715,11 @@ export class DartScene {
   private streetInput?: DartSceneInput;
   streetGroundAt(e: number, n: number): number {
     if (!this.streetInput) return this.groundAt(e, n);
-    return rdycPlatformAt(e, n) ?? townGround(this.streetInput, e, n) ?? this.input.geo.bedElevation(n, e);
+    return rdycPlatformAt(e, n) ?? townGround(this.streetInput, e, n) ?? this.noss?.at(e, n) ?? this.input.geo.bedElevation(n, e);
   }
+
+  /** Gull Britannia: (noss2) Noss's own patch of 4 m ground, with the shore of 1967 (src/render/layout67/nossShore.ts). */
+  private noss?: NossPatch;
 
   /** Ground (m ODN) as the picture draws it: the towns' 4 m grid where there is one, else the 8 m grid. */
   groundAt(e: number, n: number): number {
@@ -719,7 +728,7 @@ export class DartScene {
     if (terrace !== undefined) return terrace;
     const g = townGround(this.input, e, n);
     if (g !== undefined) return g;
-    return this.input.geo.bedElevation(n, e);
+    return this.noss?.at(e, n) ?? this.input.geo.bedElevation(n, e);
   }
 
   private get townBox(): { eMin: number; eMax: number; nMin: number; nMax: number } | undefined {
@@ -766,7 +775,7 @@ export class DartScene {
   drawnGroundAt(e: number, n: number): number {
     const terrace = rdycPlatformAt(e, n);
     if (terrace !== undefined) return terrace;
-    return this.townDrawing()?.at(e, n) ?? this.groundAt(e, n);
+    return this.townDrawing()?.at(e, n) ?? this.noss?.drawnAt(e, n) ?? this.groundAt(e, n);
   }
 
   /**
@@ -935,6 +944,55 @@ export class DartScene {
       }
     }
     if (this.input.drape) this.buildTownTerrain(material);
+    if (this.noss) this.buildNossTerrain(material);
+  }
+
+  /** Gull Britannia: (noss2) Noss's patch of 4 m ground, its points by the quay drawn at the wall, with a skirt round it. */
+  private buildNossTerrain(material: THREE.Material): void {
+    const { spec: s, values, snap } = this.noss!;
+    const d = this.input.manifest.drape;
+    const z = (i: number, j: number) => values[Math.max(0, Math.min(j, s.ny - 1)) * s.nx + Math.max(0, Math.min(i, s.nx - 1))]!;
+    const pos: number[] = [];
+    const nor: number[] = [];
+    const uv: number[] = [];
+    const put = (i: number, j: number, drop: number) => {
+      const m = snap.get(j * s.nx + i);
+      const e = m?.[0] ?? s.e0 + (i + 0.5) * s.cell;
+      const n = m?.[1] ?? s.n0 + (j + 0.5) * s.cell;
+      pos.push(e, (m?.[2] ?? z(i, j)) - drop, -n);
+      const v = new THREE.Vector3(-(z(i + 1, j) - z(i - 1, j)) / (2 * s.cell), 1, (z(i, j + 1) - z(i, j - 1)) / (2 * s.cell)).normalize();
+      nor.push(v.x, v.y, v.z);
+      uv.push((e - d.e0) / (d.nx * d.cell), (n - d.n0) / (d.ny * d.cell));
+      return pos.length / 3 - 1;
+    };
+    for (let j = 0; j < s.ny; j++) for (let i = 0; i < s.nx; i++) put(i, j, 0);
+    const idx: number[] = [];
+    for (let j = 0; j < s.ny - 1; j++) {
+      for (let i = 0; i < s.nx - 1; i++) {
+        const a = j * s.nx + i;
+        idx.push(a, a + 1, a + s.nx, a + 1, a + s.nx + 1, a + s.nx);
+      }
+    }
+    const edge: [number, number][] = [];
+    for (let i = 0; i < s.nx; i++) edge.push([i, 0]);
+    for (let j = 1; j < s.ny; j++) edge.push([s.nx - 1, j]);
+    for (let i = s.nx - 2; i >= 0; i--) edge.push([i, s.ny - 1]);
+    for (let j = s.ny - 2; j >= 0; j--) edge.push([0, j]);
+    for (let q = 1; q < edge.length; q++) {
+      const [a, b] = [edge[q - 1]!, edge[q]!];
+      const [ka, kb] = [a[1] * s.nx + a[0], b[1] * s.nx + b[0]];
+      const [la, lb] = [put(a[0], a[1], 3), put(b[0], b[1], 3)];
+      idx.push(ka, la, kb, kb, la, lb, ka, kb, la, kb, lb, la);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    geo.computeBoundingSphere();
+    const mesh = shadowed(new THREE.Mesh(geo, material));
+    mesh.name = 'terrain-noss';
+    this.fixed.add(mesh);
   }
 
   private chunkGeometry(i0: number, j0: number, i1: number, j1: number, step: number, width: number, height: number, colours: boolean): THREE.BufferGeometry {
@@ -961,7 +1019,9 @@ export class DartScene {
       const e = g.e0 + (i + 0.5) * g.cell;
       const n = g.n0 + (j + 0.5) * g.cell;
       // Inside the town the finer ground is drawn instead: sink the coarse surface out of sight there.
-      const under = tb && e > tb.eMin + g.cell && e < tb.eMax - g.cell && n > tb.nMin + g.cell && n < tb.nMax - g.cell ? 60 : 0;
+      const P = NOSS_PATCH; // Gull Britannia: (noss2) and under Noss's own patch
+      const nossUnder = this.noss && e > P.e0 + 12 && n > P.n0 + 12 && e < P.e0 + P.nx * P.cell - 12 && n < P.n0 + P.ny * P.cell - 12;
+      const under = nossUnder ? 60 : tb && e > tb.eMin + g.cell && e < tb.eMax - g.cell && n > tb.nMin + g.cell && n < tb.nMax - g.cell ? 60 : 0;
       const h = zi(i, j) - under;
       pos.set([e, h - drop, -n], k * 3);
       const dzde = (zi(i + 1, j) - zi(i - 1, j)) / (2 * g.cell);
@@ -2329,7 +2389,7 @@ export class DartScene {
         }).group,
       );
       // Gull Britannia: (sandquay) Sandquay's yard and Noss's shipyard as they were in 1967 (src/render/sandquay67/).
-      this.fixed.add(buildSandquay67({ ground: (e, n) => this.groundAt(e, n), detail: this.input.detail, close: this.closeKit }).group);
+      this.fixed.add(buildSandquay67({ ground: (e, n) => this.groundAt(e, n), drawn: (e, n) => this.drawnGroundAt(e, n), detail: this.input.detail, close: this.closeKit }).group);
       // Gull Britannia: (battery) the garrison's missile batteries on the hill and in Coronation Park (src/render/battery/),
       // solid by their plan (src/gull/game/battery.ts, the bake's `battery` list).
       this.batteries = buildBatteries({ ground: (e, n) => this.groundAt(e, n), low: this.input.detail === 'low' }).group;
@@ -3255,6 +3315,27 @@ export function walkKeepOut(o: {
 }): (e: number, n: number) => boolean {
   // Gull Britannia: (battery) nor inside a missile battery's wire (src/gull/game/battery.ts).
   return (e, n) => o.club(e, n) || rdycYardKeepOut(e, n) || insideBatteryWire(e, n) || (o.deckAt(e, n) === undefined && (o.tidal?.(e, n) ?? true) && o.standAt(e, n) < WALK_DRY_ODN);
+}
+
+/**
+ * Gull Britannia: (noss2) the water's mask with the tidal water of 1967 at Noss in it (src/render/layout67/nossShore.ts):
+ * today's outline keeps the river off the marina's made ground, which was mud then. The same image back without a canvas.
+ */
+function nossMask<T extends { spec: { cell: number; nx: number; ny: number; e0: number; n0: number }; image: TexImageSource }>(wm: T, then: boolean): T {
+  if (!then || typeof document === 'undefined') return wm;
+  const canvas = document.createElement('canvas');
+  canvas.width = wm.spec.nx;
+  canvas.height = wm.spec.ny;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return wm;
+  ctx.drawImage(wm.image as CanvasImageSource, 0, 0, wm.spec.nx, wm.spec.ny);
+  const px = ctx.getImageData(0, 0, wm.spec.nx, wm.spec.ny);
+  for (const c of nossMaskCells(wm.spec)) {
+    const v = nossTideGrey(c.e, c.n, px.data[c.k * 4]!);
+    px.data[c.k * 4] = px.data[c.k * 4 + 1] = px.data[c.k * 4 + 2] = v;
+  }
+  ctx.putImageData(px, 0, 0);
+  return { ...wm, image: canvas };
 }
 
 /**
