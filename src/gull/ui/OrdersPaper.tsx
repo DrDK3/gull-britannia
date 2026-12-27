@@ -90,7 +90,8 @@ export function OrdersPaper({ game, st, onRecord, back }: { game: GullGame; st: 
       <Rung st={st} />
       <div className="gb-paper-buttons">
         {flown && (
-          <button onClick={() => game.startOperation('free', st.weather ?? 'breeze')} data-fly-orders>
+          // (Not in the gale of the last free flight: the pilot could not walk a round in one.)
+          <button onClick={() => game.startOperation('free', st.weather === 'calm' ? 'calm' : 'breeze')} data-fly-orders>
             Fly them now
           </button>
         )}
@@ -107,6 +108,7 @@ export function OrdersPage7({ st }: { st: GameState }) {
   return (
     <div className="gb-orders-inpause">
       <OrderList st={st} how />
+      {st.weather === 'gale' && <p className="gb-fine">There is a gale. The orders were written indoors. They will keep for a quieter flight today.</p>}
       <Week st={st} />
       <Rung st={st} />
     </div>
