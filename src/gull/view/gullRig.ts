@@ -15,6 +15,7 @@
  */
 import * as THREE from 'three';
 import { PAL } from './palette';
+import { PLUME } from './plumage';
 import { RigBuilder, RigDef, type RigGeometry, type RigPose } from './rig';
 import { ball, mirrorX, place, slab, tube, type Ring } from './shapes';
 
@@ -144,19 +145,30 @@ const under = (c: number) => (c === G ? PAL.wingUnder : c === K ? 0x3a3d45 : c);
  * One flight feather: root at the origin, lying along +z, top up. A shallow ridge down the middle catches the light.
  * `bands` colours it along its length; the underside is paler.
  */
-function feather(len: number, width: number, bands: readonly Band[], fine: boolean): THREE.BufferGeometry {
+function feather(len: number, width: number, bands: readonly Band[], fine: boolean, kind: number = PLUME.flight, id = 0): THREE.BufferGeometry {
   const us = new Set<number>([0, 0.8, 1]);
-  if (fine) us.add(0.93);
+  if (fine) for (const u of [0.93, 0.975]) us.add(u);
   for (const b of bands) us.add(b[0]);
   const st = [...us].sort((a, b) => a - b);
-  const w = (u: number) => width * (0.72 + 0.28 * Math.min(1, u / 0.25)) * (u <= 0.8 ? 1 : u <= 0.93 ? 1 - ((u - 0.8) / 0.13) * 0.25 : 0.75 - ((u - 0.93) / 0.07) * 0.45);
+  const w = (u: number) => width * (0.72 + 0.28 * Math.min(1, u / 0.25)) * (u <= 0.8 ? 1 : fine ? Math.sqrt(Math.max(0.03, 1 - ((u - 0.8) / 0.2) ** 2)) : u <= 0.93 ? 1 - ((u - 0.8) / 0.13) * 0.25 : 0.75 - ((u - 0.93) / 0.07) * 0.45);
   const ridge = (u: number) => width * 0.09 * (1 - u * 0.7);
   const pos: number[] = [];
   const col: number[] = [];
-  const tri = (a: number[], b: number[], c: number[], colour: number) => {
+  // (portrait) The hero's vanes are cambered, not folded along the shaft: their slope goes round from edge to edge.
+  const nor: number[] = [];
+  const plume: number[] = [];
+  const tri = (a: number[], b: number[], c: number[], colour: number, up = 1) => {
     pos.push(...a, ...b, ...c);
     COL.setHex(colour, THREE.SRGBColorSpace);
     for (let i = 0; i < 3; i++) col.push(COL.r, COL.g, COL.b);
+    if (!fine) return;
+    for (const p of [a, b, c]) {
+      const u = p[2]! / len;
+      const v = p[0]! / (w(u) / 2);
+      const l = Math.hypot(v * 0.3, 1);
+      nor.push((v * 0.3) / l, up / l, 0);
+      plume.push(u, v, id, kind);
+    }
   };
   for (let i = 0; i < st.length - 1; i++) {
     const u0 = st[i]!;
@@ -174,24 +186,27 @@ function feather(len: number, width: number, bands: readonly Band[], fine: boole
     tri(m0, l1, m1, c);
     tri(m0, m1, r0, c);
     tri(r0, m1, r1, c);
-    tri(l0, r0, l1, under(c));
-    tri(r0, r1, l1, under(c));
+    tri(l0, r0, l1, under(c), -1);
+    tri(r0, r1, l1, under(c), -1);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.computeVertexNormals();
+  if (fine) {
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('plume', new THREE.Float32BufferAttribute(plume, 4));
+  } else g.computeVertexNormals();
   return g;
 }
 
 export type GullDetail = 'hero' | 'flock';
 
-/** Build the gull. 'hero' is the player's (finer feathers, a thin dark rim); 'flock' is for the others. */
+/** Build the gull. 'hero' is the player's (finer feathers, and what each is for plumage.ts); 'flock' is for the others. */
 export function buildGullGeometry(detail: GullDetail = 'hero'): RigGeometry<GullBone> {
   const b = new RigBuilder(GULL_RIG);
   const hero = detail === 'hero';
-  // (the lead) The hero is rounder (18 for 14): with a hairline for an outline its facets show.
-  const seg = hero ? 18 : 10;
+  // (the lead) The hero is rounder (18 for 14): with a hairline for an outline its facets show. (portrait) And 24 with none.
+  const seg = hero ? 24 : 10;
 
   // ---------------------------------------------------------------- body
   const BODY: Ring[] = [
@@ -206,9 +221,12 @@ export function buildGullGeometry(detail: GullDetail = 'hero'): RigGeometry<Gull
     [0.228, 0.006, 0.005, 0, 0.006],
   ];
   b.add(tube('z', BODY, { seg, smooth: hero ? 2 : 1 }), PAL.gullWhite, 'body', {
-    // (the lead) The hero's belly and flanks are a shade off white underneath, so the body reads as round in flat light.
-    paint: (_x, _y, z, _nx, ny) => (ny > 0.42 && z > -0.092 && z < 0.128 ? PAL.mantle : hero && ny < -0.45 ? PAL.gullShade : undefined),
+    // (portrait) The hero's back is laid on by the shader, feather by feather, by how far the surface looks up.
+    paint: hero ? undefined : (_x, _y, z, _nx, ny) => (ny > 0.42 && z > -0.092 && z < 0.128 ? PAL.mantle : undefined),
+    plume: hero ? { kind: PLUME.body, at: (_x, _y, _z, _nx, ny) => [ny, 0, 0] } : undefined,
   });
+  const skinOf = (kind: number) => (hero ? { kind } : undefined);
+  const nap = hero ? { kind: PLUME.head } : undefined;
 
   // ---------------------------------------------------------------- neck and head
   const NECK: Ring[] = [
@@ -222,7 +240,7 @@ export function buildGullGeometry(detail: GullDetail = 'hero'): RigGeometry<Gull
     const upper = b.along('neck', 'head', 'z', -0.145, -0.195);
     return (x: number, y: number, z: number, out: Parameters<typeof lower>[3]) => (z > -0.135 ? lower(x, y, z, out) : upper(x, y, z, out));
   })();
-  b.add(tube('z', NECK, { seg, smooth: 1, open: 'both' }), PAL.gullWhite, neckSkin);
+  b.add(tube('z', NECK, { seg, smooth: 1, open: 'both' }), PAL.gullWhite, neckSkin, { plume: nap });
   const HEAD: Ring[] = [
     [-0.158, 0.026, 0.026, 0, 0.03],
     [-0.185, 0.039, 0.038, 0, 0.036],
@@ -231,32 +249,44 @@ export function buildGullGeometry(detail: GullDetail = 'hero'): RigGeometry<Gull
     [-0.258, 0.024, 0.022, 0, 0.033],
     [-0.268, 0.012, 0.012, 0, 0.03],
   ];
-  b.add(tube('z', HEAD, { seg, smooth: hero ? 2 : 1 }), PAL.gullWhite, 'head');
+  b.add(tube('z', HEAD, { seg, smooth: hero ? 2 : 1 }), PAL.gullWhite, 'head', { plume: nap });
 
   // Bill: the upper mandible with its hooked tip, on the head; the lower, deepest at the gonys, on the jaw.
-  b.add(tube('z', BILL_UPPER, { seg: 8, smooth: 1 }), PAL.bill, 'head', {
+  const horn = hero ? { kind: PLUME.bill } : undefined;
+  b.add(tube('z', BILL_UPPER, { seg: hero ? 14 : 8, smooth: hero ? 2 : 1 }), PAL.bill, 'head', {
+    plume: horn,
     paint: (x, y, z, _nx, ny) => (ny < -0.8 ? PAL.mouth : z < -0.323 ? PAL.billPale : nostril(x, y, z) ? PAL.nostril : undefined),
   });
-  b.add(tube('z', BILL_LOWER, { seg: 8, smooth: 1 }), PAL.bill, 'jaw', {
+  b.add(tube('z', BILL_LOWER, { seg: hero ? 14 : 8, smooth: hero ? 2 : 1 }), PAL.bill, 'jaw', {
+    plume: horn,
     paint: (_x, y, z, _nx, ny) => (ny > 0.8 ? PAL.mouth : z < -0.29 && z > -0.315 && y < 0.019 ? PAL.gonys : undefined),
   });
   // Eyes: a pale iris in a yellow-orange ring, a small dark pupil. A size up from life, to read.
   for (const s of [-1, 1]) {
     const ex = s * 0.0362;
-    b.add(ball(0.0098, ex, 0.047, -0.226, 0.42, 1, 1, 8), PAL.orbital, 'head', { noOutline: true });
-    b.add(ball(0.0078, ex + s * 0.0022, 0.047, -0.226, 0.42, 1, 1, 8), PAL.iris, 'head', { noOutline: true });
-    b.add(ball(0.0042, ex + s * 0.0042, 0.047, -0.2265, 0.42, 1, 1, 6), PAL.pupil, 'head', { noOutline: true });
+    if (hero) {
+      // (portrait) One ball: the ring, the iris, the pupil and the lid are the shader's, so that the eye can turn and blink.
+      const r = 0.0102;
+      b.add(ball(r, ex, 0.047, -0.226, 0.5, 1, 1, 14), PAL.iris, 'head', { plume: { kind: PLUME.eye, at: (_x, y, z) => [-(z + 0.226) / r, (y - 0.047) / r, 0] } });
+      continue;
+    }
+    b.add(ball(0.0098, ex, 0.047, -0.226, 0.42, 1, 1, 8), PAL.orbital, 'head');
+    b.add(ball(0.0078, ex + s * 0.0022, 0.047, -0.226, 0.42, 1, 1, 8), PAL.iris, 'head');
+    b.add(ball(0.0042, ex + s * 0.0042, 0.047, -0.2265, 0.42, 1, 1, 6), PAL.pupil, 'head');
   }
 
   // ---------------------------------------------------------------- tail
   const tailRoot: [number, number] = [0, 0.168];
-  for (let k = -3; k <= 3; k++) {
+  // (portrait) The hero has the bird's own twelve, the middle pair on top; the flock seven.
+  const tail = hero ? [-5.5, -4.5, -3.5, -2.5, -1.5, -0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5] : [-3, -2, -1, 0, 1, 2, 3];
+  for (const place12 of tail) {
+    const k = hero ? place12 * (3 / 5.5) : place12;
     const len = 0.142 - Math.abs(k) * 0.005;
-    const f = feather(len, 0.042, [[1, PAL.gullWhite]], hero);
+    const f = feather(len, hero ? 0.034 : 0.042, [[1, PAL.gullWhite]], hero, PLUME.tail, place12 + 20);
     place(f, 0, 0, 0, 0, 0, k * 0.03);
     place(f, tailRoot[0] + k * 0.008, 0.006 - Math.abs(k) * 0.0012, tailRoot[1], 0, k * 0.085, 0);
     const wgt = Math.abs(k) / 3;
-    b.add(f, null, k === 0 ? 'tail' : b.mix('tail', k < 0 ? 'tailL' : 'tailR', () => wgt), { noOutline: true });
+    b.add(f, null, k === 0 ? 'tail' : b.mix('tail', k < 0 ? 'tailL' : 'tailR', () => wgt));
   }
 
   // ---------------------------------------------------------------- wings
@@ -288,7 +318,16 @@ export function buildGullGeometry(detail: GullDetail = 'hero'): RigGeometry<Gull
       const front = x <= 0.49 ? le : -0.088 + (x - 0.49) * 0.5;
       rings.push([x, half, thick, front + half, SHOULDER[1] + 0.002, thick * 0.55]);
     }
-    b.add(fit(tube('x', rings, { seg: hero ? 10 : 8 })), PAL.mantle, wingSkin, {
+    b.add(fit(tube('x', rings, { seg: hero ? 14 : 8, smooth: hero ? 1 : 0 })), PAL.mantle, wingSkin, {
+      plume: hero ? {
+        kind: PLUME.coverts,
+        at: (x, _y, z) => {
+          const ax = Math.abs(x);
+          const { le, chord } = plan(Math.min(ax, 0.49));
+          const out = Math.max(0, (ax - 0.43) / 0.165);
+          return [(z - (ax <= 0.49 ? le : -0.088 + (ax - 0.49) * 0.5)) / Math.max(0.01, chord * 0.6 * (1 - out * 0.86)), ax, 0];
+        },
+      } : undefined,
       paint: (x, _y, z, _nx, ny) => {
         const ax = Math.abs(x);
         if (ny < -0.25) return ax > 0.5 ? 0x4a4d55 : PAL.wingUnder;
@@ -299,7 +338,7 @@ export function buildGullGeometry(detail: GullDetail = 'hero'): RigGeometry<Gull
     });
 
     // Secondaries and tertials: along the arm, pointing aft, white-tipped (the wing's white trailing edge).
-    const nSec = 10;
+    const nSec = hero ? 17 : 10;
     for (let i = 0; i < nSec; i++) {
       const x = 0.062 + (0.3 * i) / (nSec - 1);
       const { le, chord } = plan(x);
@@ -307,10 +346,10 @@ export function buildGullGeometry(detail: GullDetail = 'hero'): RigGeometry<Gull
       const drift = 0.006 + 0.022 * (i / (nSec - 1));
       const tipZ = plan(x + drift).le + plan(x + drift).chord;
       const len = Math.hypot(drift, tipZ - rootZ);
-      const f = feather(len, 0.048, SECONDARY_BANDS, hero);
+      const f = feather(len, hero ? 0.031 : 0.048, SECONDARY_BANDS, hero, PLUME.flight, i + 30 * (s + 2));
       place(f, 0, 0, 0, 0, 0, -0.06);
       place(f, x, SHOULDER[1] - 0.001 + (i % 2) * 0.0012, rootZ, 0, Math.atan2(drift, tipZ - rootZ), 0);
-      b.add(fit(f), null, wingSkin, { noOutline: true });
+      b.add(fit(f), null, wingSkin);
     }
     // Primaries: fanning from the short hand, the outer five black with white mirrors and tips.
     for (let j = 0; j < 10; j++) {
@@ -319,10 +358,10 @@ export function buildGullGeometry(detail: GullDetail = 'hero'): RigGeometry<Gull
       const rz = plan(Math.min(rx, 0.49)).le + 0.04 - 0.012 * u;
       const [tx, tz] = PRIMARY_TIPS[j]!;
       const len = Math.hypot(tx - rx, tz - rz);
-      const f = feather(len, 0.046 - 0.008 * u, PRIMARY_BANDS[j]!, hero);
+      const f = feather(len, 0.046 - 0.008 * u, PRIMARY_BANDS[j]!, hero, PLUME.flight, j + 50 + 30 * (s + 2));
       place(f, 0, 0, 0, 0, 0, -0.07);
       place(f, rx, SHOULDER[1] - 0.002 - j * 0.0007, rz, 0, Math.atan2(tx - rx, tz - rz), 0);
-      b.add(fit(f), null, wingSkin, { noOutline: true });
+      b.add(fit(f), null, wingSkin);
     }
 
     // The folded wing, for standing: grey along the flank, then the black primaries with their white spots,
@@ -347,7 +386,8 @@ export function buildGullGeometry(detail: GullDetail = 'hero'): RigGeometry<Gull
       const f = (z - p0[0]) / (p1[0] - p0[0]);
       return [z, p0[1] + (p1[1] - p0[1]) * f, p0[2] + (p1[2] - p0[2]) * f, p0[3]! + (p1[3]! - p0[3]!) * f, p0[4]! + (p1[4]! - p0[4]!) * f] as const;
     });
-    b.add(fit(tube('z', FOLD, { seg: 8 })), PAL.mantle, L ? 'foldL' : 'foldR', {
+    b.add(fit(tube('z', FOLD, { seg: hero ? 12 : 8 })), PAL.mantle, L ? 'foldL' : 'foldR', {
+      plume: hero ? { kind: PLUME.folded } : undefined,
       paint: (_x, y, z, _nx, ny) => {
         if (z < 0.118) return y < -0.012 && z > -0.03 ? PAL.mantleEdge : undefined;
         if (z < 0.136) return PAL.gullWhite;
@@ -361,16 +401,15 @@ export function buildGullGeometry(detail: GullDetail = 'hero'): RigGeometry<Gull
     const leg = L ? 'legL' : 'legR';
     const shank = L ? 'shankL' : 'shankR';
     const foot = L ? 'footL' : 'footR';
-    b.add(fit(tube('y', [[-0.045, 0.02, 0.022, HIP[0], HIP[2]], [-0.075, 0.016, 0.018, HIP[0], 0.038], [-0.1, 0.008, 0.009, HOCK[0], HOCK[2]]], { seg: 6 })), PAL.gullWhite, leg);
-    b.add(fit(tube('y', [[-0.094, 0.0068, 0.0075, HOCK[0], HOCK[2]], [-0.13, 0.0052, 0.0058, HOCK[0], 0.039], [-0.166, 0.006, 0.0065, ANKLE[0], ANKLE[2]]], { seg: 6 })), PAL.leg, shank);
+    b.add(fit(tube('y', [[-0.045, 0.02, 0.022, HIP[0], HIP[2]], [-0.075, 0.016, 0.018, HIP[0], 0.038], [-0.1, 0.008, 0.009, HOCK[0], HOCK[2]]], { seg: hero ? 10 : 6 })), PAL.gullWhite, leg, { plume: nap });
+    b.add(fit(tube('y', [[-0.094, 0.0068, 0.0075, HOCK[0], HOCK[2]], [-0.13, 0.0052, 0.0058, HOCK[0], 0.039], [-0.166, 0.006, 0.0065, ANKLE[0], ANKLE[2]]], { seg: hero ? 9 : 6 })), PAL.leg, shank, { plume: skinOf(PLUME.leg) });
     const web = slab([[0, 0.012], [0.011, 0.004], [0.036, -0.047], [0.021, -0.046], [0, -0.066], [-0.021, -0.046], [-0.036, -0.047], [-0.011, 0.004]], 0.005);
-    b.add(fit(place(web, ANKLE[0], SOLE_Y + 0.0035, ANKLE[2])), PAL.web, foot);
+    b.add(fit(place(web, ANKLE[0], SOLE_Y + 0.0035, ANKLE[2])), PAL.web, foot, { plume: skinOf(PLUME.web) });
     for (const [tx, tz] of [[0.033, -0.047], [0, -0.066], [-0.033, -0.047]] as const) {
-      b.add(fit(tube('z', [[tz, 0.0028, 0.0026, tx, 0], [tz * 0.5, 0.0042, 0.004, tx * 0.5, 0], [0.004, 0.005, 0.0048, 0, 0]], { seg: 5 }).translate(ANKLE[0], SOLE_Y + 0.005, ANKLE[2])), PAL.leg, foot, { noOutline: true });
+      b.add(fit(tube('z', [[tz, 0.0028, 0.0026, tx, 0], [tz * 0.5, 0.0042, 0.004, tx * 0.5, 0], [0.004, 0.005, 0.0048, 0, 0]], { seg: 5 }).translate(ANKLE[0], SOLE_Y + 0.005, ANKLE[2])), PAL.leg, foot, { plume: skinOf(PLUME.leg) });
     }
   }
 
-  if (hero) b.outline(0.003, PAL.outline);
   return b.build();
 }
 
@@ -458,6 +497,9 @@ export interface GullAnim {
   /** Where the gull is looking: right of the way its body points, and above the horizon (rad). */
   lookYaw?: number;
   lookPitch?: number;
+  /** (portrait) Standing: how the ground under it falls, forward (nose up positive) and to the right (right side down positive), rad. */
+  slopeAhead?: number;
+  slopeAside?: number;
   /** The long call: head thrown back, bill wide. */
   calling?: boolean;
   /** Swallowing something. */
@@ -718,7 +760,9 @@ export function poseGull(pose: RigPose<GullBone>, st: GullState, a: GullAnim, pi
     pose.rot(leg, legRot, 0, s * 0.02);
     pose.move(leg, -s * 0.008 * (1 - st.legs), 0.014 * (1 - st.legs), 0);
     pose.rot(shank, shankRot, 0, 0);
-    pose.rot(foot, flat, 0, 0);
+    // (portrait) The soles lie on what it stands on: a slate roof's pitch, a slip.
+    const down1 = ground * (1 - st.walk * 0.5);
+    pose.rot(foot, flat + down1 * (a.slopeAhead ?? 0), 0, -down1 * (a.slopeAside ?? 0));
     // Toes closed when tucked; and nothing shows below the waterline.
     const toes = mix(0.4, 1, st.legs);
     const drawnIn = mix(0.7, 1, st.legs);

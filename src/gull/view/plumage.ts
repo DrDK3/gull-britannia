@@ -1,0 +1,339 @@
+/**
+ * The player's gull close to (agent portrait, O-118): feathers, light through them, a living eye. One material in the place
+ * of the outlined one (D456: the hairline is gone), so it is no program more and, with no shell of a second skin round the bird, a third
+ * fewer triangles. Everything is drawn on the model gullRig.ts builds, by what each vertex is (`PLUME`) and where it is on
+ * the bird at rest. Drawing only.
+ *
+ * - **Feathers.** A flight feather is its own blade: a shaft, a vane lighter and darker by its number, a fine dark edge where
+ *   the next one lies on it. The coverts, the back and the breast are coats of overlapping feathers worked in the shader
+ *   (`plShingle`), each with its tip's edge, its own shade and the slope of its vane. All of it fades out before it is finer
+ *   than a pixel, to the same mean colour.
+ * - **Light through the wing.** The sun on the far side of a vane shows on this one: warm, most at the tips, less where two
+ *   feathers lie double, none through the bones along the leading edge. It is `skyLight()`'s sun (materialFx.ts SUN_THROUGH), and none when a roof
+ *   stands between (`GULL_LIGHT.sunlit`: the wing would always read as in its own shadow, so the shadow map cannot say).
+ * - **Held apart from what is behind it** by light and shade: a grey back's edge takes a rim of the sky, a white side's edge
+ *   turns to shade, and the underside takes the bounce of what is under the bird: the street's warm, the river's cool.
+ */
+import * as THREE from 'three';
+import { tiltGLSL } from '../../render/closeDetail';
+import { SUN_THROUGH } from '../../render/materialFx';
+import { shared } from '../../render/dispose';
+import { RIG_LAMP, RIG_WRAP } from './rig';
+
+/** What a vertex of the hero is (`aPlume.w`), and what its other three numbers are for each. */
+export const PLUME = {
+  /** Nothing drawn on it. */
+  plain: 0,
+  /** A flight feather of the wing, and of the tail: how far along, how far across (−1 … 1, outward positive), its number. */
+  flight: 1,
+  tail: 2,
+  /** The wing's coverts: how far back from the leading edge (0 … 1 of the panel), how far out (m). */
+  coverts: 3,
+  /** Body: how far its surface looks up (−1 … 1): the mantle is where it does. */
+  body: 4,
+  /** The folded wing. */
+  folded: 5,
+  /** Head and neck: short, soft, white. */
+  head: 6,
+  bill: 7,
+  leg: 8,
+  /** Webs: thin enough for the sun. */
+  web: 9,
+  /** An eye: along the head and up from its middle, in its radii. */
+  eye: 10,
+} as const;
+
+/** What the game tells the bird's skin each frame. */
+export const GULL_LIGHT = {
+  /** 1 with the sun on the bird, 0 with something between. */
+  sunlit: { value: 1 },
+  /** What lies under it: 0 a street or a roof, 1 the river. */
+  overWater: { value: 0 },
+  /** The lid: 0 open … 1 shut. */
+  blink: { value: 0 },
+  /** Where the eye is turned in the head: forward, up (each −1 … 1). */
+  gaze: { value: new THREE.Vector2() },
+};
+
+/** How the bird's own edges are lit, in place of a line: from this much turned away (1 − |n·v|) to edge on. */
+export const GULL_EDGE = {
+  from: 0.42,
+  /** A white edge turned from the sky goes to shade: by this much, towards this tint. */
+  shade: 0.46,
+  tint: [0.5, 0.58, 0.7] as const,
+  /** A grey back's edge takes this much of the sky's light as a rim. */
+  rim: 0.6,
+} as const;
+
+/** How much of the sun a vane lets through at its tip, before the feather's own colour (E: a white primary passes about a third). */
+export const THROUGH = { flight: 0.62, tail: 0.72, coverts: 0.2, web: 0.5 } as const;
+
+const f = (x: number) => x.toFixed(4);
+
+const PARS = /* glsl */ `
+uniform float uRigWrap;
+uniform mat4 uRigLampBox;
+uniform vec3 uRigLamp;
+uniform vec3 uSunDirView;
+uniform vec3 uSunLight;
+uniform float uGullSunlit;
+uniform float uGullWater;
+uniform float uGullBlink;
+uniform vec2 uGullGaze;
+varying vec3 vRigWorld;
+varying vec3 vRest;
+varying vec4 vPlume;
+float plThrough = 0.0; // how much of the sun comes through here
+float plRise = 0.0;    // how high the feather stands here (m), for its slope
+float plRough = 0.82;
+float plHash( vec2 q ) { return fract( sin( dot( q, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+float plNoise( vec2 q ) {
+	vec2 i = floor( q );
+	vec2 w = fract( q );
+	w = w * w * ( 3.0 - 2.0 * w );
+	return mix( mix( plHash( i ), plHash( i + vec2( 1.0, 0.0 ) ), w.x ), mix( plHash( i + vec2( 0.0, 1.0 ) ), plHash( i + vec2( 1.0, 1.0 ) ), w.x ), w.y );
+}
+// 1 on a line of half-width w; thinner than a pixel it is drawn a pixel wide and as much fainter.
+float plLine( float d, float w, float px ) { float W = max( w, 0.6 * px ); return ( w / W ) * ( 1.0 - smoothstep( W, W + 1.4 * px, abs( d ) ) ); }
+
+// A coat of overlapping feathers. p counts feathers: x across, y towards their tips. Gives how far inside its own tip's edge
+// the point is, how far across the feather (-0.5 to 0.5), how far past the edge of the feather lying on it (1 when clear of it), and its number.
+vec4 plShingle( vec2 p ) {
+	float r = floor( p.y ) - 1.0;
+	float s = p.x + 0.5 * mod( r, 2.0 );
+	float x = fract( s ) - 0.5;
+	float tip = 1.2 + 0.66 * sqrt( max( 0.0, 1.0 - 4.0 * x * x ) );
+	float y = p.y - r;
+	float past = 1.0;
+	if ( y > tip ) {
+		past = y - tip;
+		r += 1.0;
+		s = p.x + 0.5 * mod( r, 2.0 );
+		x = fract( s ) - 0.5;
+		y -= 1.0;
+		tip = 1.2 + 0.66 * sqrt( max( 0.0, 1.0 - 4.0 * x * x ) );
+	}
+	return vec4( tip - y, x, past, plHash( vec2( floor( s ), r ) ) );
+}
+// The coat's shade at p, for feathers of size (m) seen at fw m a pixel; "deep" is how plain the edges are.
+float plCoat( vec2 p, float size, float fw, float deep, float shaft ) {
+	float seen = 1.0 - smoothstep( 0.22, 0.6, fw / size );
+	vec4 c = plShingle( p / size );
+	float px = fw / size;
+	float k = 1.0 + ( c.w - 0.5 ) * 0.22 * deep;
+	k *= 1.0 - deep * 0.62 * exp( -c.z * 8.0 ) * step( c.z, 0.99 );   // the shade under the one that lies on it
+	k *= 1.0 + deep * 0.24 * ( 1.0 - smoothstep( 0.05, 0.2, c.x ) );  // its own tip, worn pale
+	k *= 1.0 - deep * shaft * 0.3 * plLine( c.y, 0.035, px ) * smoothstep( 0.1, 0.4, c.x );
+	plRise += seen * size * ( 0.09 * ( 1.0 - smoothstep( 0.0, 1.5, c.x ) ) - 0.16 * c.y * c.y );
+	return mix( 1.0 - 0.07 * deep, k, seen );
+}
+
+vec3 plumage( vec3 col ) {
+	float fw = max( length( fwidth( vRest ) ) * 0.7, 1e-5 ); // metres a pixel
+	vec2 fp = fwidth( vPlume.xy );
+	float kind = floor( vPlume.w + 0.5 );
+	vec3 p = vRest;
+	float k = 1.0;
+	if ( kind < 0.5 ) return col;
+	if ( kind < 2.5 ) {
+		// ---- a flight feather: u along it, v across, its number
+		float u = vPlume.x;
+		float v = vPlume.y;
+		float n = plHash( vec2( vPlume.z, 7.0 ) );
+		float dark = 1.0 - smoothstep( 0.02, 0.2, col.g );
+		float seen = 1.0 - smoothstep( 0.35, 1.0, fp.y );
+		float quiet = kind > 1.5 ? 0.6 : 1.0;
+		k *= 1.0 + ( n - 0.5 ) * 0.2 * quiet;
+		float rim = smoothstep( 0.86 - fp.y, 1.0, abs( v ) );
+		k *= 1.0 - 0.42 * quiet * seen * rim * ( 1.0 - 0.5 * dark );
+		float shaft = plLine( v - 0.12, 0.045 * ( 1.2 - u ), fp.y );
+		col = mix( col, dark > 0.5 ? col * 2.4 + 0.012 : col * 0.7, 0.8 * quiet * seen * shaft );
+		// The barbs run out from the shaft: streaks at a slant, a few to a feather, where a pixel is under a millimetre or two.
+		float barb = plNoise( vec2( ( u * 5.0 + abs( v - 0.12 ) * 0.9 ) * 13.0, vPlume.z * 3.7 + step( 0.12, v ) * 9.0 ) );
+		k *= 1.0 + ( barb - 0.5 ) * 0.2 * ( 1.0 - smoothstep( 0.0012, 0.004, fw ) );
+		// Its root lies under the coverts.
+		k *= mix( 0.76, 1.0, smoothstep( 0.02, 0.4, u ) );
+		plThrough = ( kind > 1.5 ? ${f(THROUGH.tail)} : ${f(THROUGH.flight)} ) * smoothstep( 0.08, 0.9, u ) * ( 1.0 - 0.5 * smoothstep( 0.45, 0.95, abs( v ) ) ) * ( 1.0 - 0.7 * seen * shaft );
+		plRise = seen * 0.0035 * ( 1.0 - v * v );
+		plRough = mix( 0.8, 0.58, dark );
+	} else if ( kind < 3.5 ) {
+		// ---- the wing's coverts: small on the arm, then a row of long ones over the flight feathers' roots
+		float t = vPlume.x;
+		float x = vPlume.y;
+		float pale = 1.0 - 0.45 * smoothstep( 0.55, 0.8, col.g );
+		float greater = smoothstep( 0.56, 0.6, t );
+		if ( greater < 0.5 ) k *= plCoat( vec2( x * 0.95, t * 0.085 ), 0.0125, fw, 0.7 * pale, 0.2 );
+		else {
+			float s = x / 0.0185;
+			float a = fract( s ) - 0.5;
+			float px = fw / 0.0185;
+			float seen = 1.0 - smoothstep( 0.25, 0.7, px );
+			k *= 1.0 + ( plHash( vec2( floor( s ), 3.0 ) ) - 0.5 ) * 0.16;
+			k *= 1.0 - 0.42 * seen * pale * plLine( 0.5 - abs( a ), 0.06, px );
+			k *= 1.0 - 0.25 * seen * pale * plLine( a, 0.03, px );
+			k *= 1.0 - 0.3 * pale * ( 1.0 - smoothstep( 0.6, 0.68, t ) );
+			k *= 1.0 + 0.22 * smoothstep( 0.86, 0.96, t );
+			plRise = seen * 0.003 * ( 1.0 - 4.0 * a * a );
+		}
+		// The bones and the muscle along the leading edge are dark to the sun; behind them it begins to show.
+		plThrough = ${f(THROUGH.coverts)} * smoothstep( 0.42, 0.95, t );
+	} else if ( kind < 4.5 ) {
+		// ---- the body: white, and the grey mantle and its long scapulars over the back, whose edge is the feathers' own
+		vec2 q = vec2( atan( p.x, p.y ) * 0.078, p.z );
+		vec4 c = plShingle( q / 0.021 );
+		float edge = 0.4 + 0.09 * ( c.w - 0.5 ) + 0.26 * c.y * c.y;
+		float ends = 0.008 * ( c.w - 0.5 ) + 0.03 * c.y * c.y;
+		float soft = 0.02 + 3.0 * fw;
+		float mantle = smoothstep( edge - soft, edge + soft, vPlume.x ) * smoothstep( -0.094 - fw, -0.09 + fw, p.z - ends ) * ( 1.0 - smoothstep( 0.125 - fw, 0.13 + fw, p.z + ends ) );
+		col = mix( col, MANTLE, mantle );
+		if ( mantle > 0.5 ) k *= plCoat( q, 0.021, fw, 0.95, 0.9 );
+		else {
+			k *= plCoat( q, 0.0145, fw, 0.2, 0.0 );
+			k *= 1.0 + ( plNoise( vec2( q.x * 420.0, q.y * 130.0 ) ) - 0.5 ) * 0.09 * ( 1.0 - smoothstep( 0.002, 0.006, fw ) );
+			plRise *= 0.45;
+			plRough = 0.92;
+		}
+	} else if ( kind < 5.5 ) {
+		// ---- the wing folded: coverts, the tertials long and grey, and the black primaries laid one on another
+		if ( p.z < 0.136 ) {
+			float size = mix( 0.012, 0.03, smoothstep( -0.04, 0.09, p.z ) );
+			float far = smoothstep( 0.0, 0.03, p.z );
+			k *= mix( plCoat( vec2( p.y * 1.1, p.z ), 0.014, fw, 0.85, 0.5 ), plCoat( vec2( p.y * 1.5 + p.z * 0.25, p.z * 0.62 ), 0.023, fw, 0.85, 0.9 ), step( 0.5, far ) );
+		} else {
+			float s = ( p.y - 0.03 + ( p.z - 0.136 ) * 0.04 ) * 105.0;
+			float seen = 1.0 - smoothstep( 0.0025, 0.006, fw );
+			float a = fract( s ) - 0.5;
+			col += 0.03 * seen * plLine( a, 0.09, fw * 105.0 );
+			k *= 1.0 + 0.25 * ( plHash( vec2( floor( s ), 5.0 ) ) - 0.5 );
+			plRough = 0.58;
+		}
+	} else if ( kind < 6.5 ) {
+		// ---- the head and the neck: too fine for feathers, a nap that lies back
+		vec2 q = vec2( atan( p.x, p.y - 0.035 ) * 0.04, p.z );
+		float nap = plNoise( vec2( q.x * 900.0, q.y * 260.0 ) ) * 0.6 + plNoise( vec2( q.x * 300.0, q.y * 110.0 ) ) * 0.4;
+		k *= 1.0 + ( nap - 0.5 ) * 0.12 * ( 1.0 - smoothstep( 0.0015, 0.005, fw ) );
+		// The hollow about the eye, and the feathers' dark edge where the bill begins.
+		vec2 e = vec2( p.z + 0.2275, p.y - 0.0475 ) / 0.0165;
+		k *= 1.0 - 0.3 * exp( -dot( e, e ) * 1.1 ) * step( 0.02, abs( p.x ) );
+		k *= 1.0 - 0.25 * smoothstep( -0.252, -0.262, p.z );
+		plRough = 0.92;
+	} else if ( kind < 7.5 ) {
+		// ---- the bill: horn. Paler at the hook, a little darker at the base, and the line between the mandibles.
+		k *= 0.86 + 0.14 * smoothstep( -0.252, -0.275, p.z );
+		k *= 1.0 - 0.35 * plLine( p.y - 0.0203, 0.0006, fw ) * step( p.z, -0.262 );
+		k *= 1.0 + ( plNoise( vec2( p.z * 900.0, p.y * 260.0 ) ) - 0.5 ) * 0.1 * ( 1.0 - smoothstep( 0.0008, 0.003, fw ) );
+		plRough = 0.4;
+		plThrough = 0.08;
+	} else if ( kind < 8.5 ) {
+		// ---- the leg: scutes down the front of the shank
+		float ring = fract( p.y * 260.0 ) - 0.5;
+		k *= 1.0 - 0.3 * plLine( ring, 0.08, fw * 260.0 ) * ( 1.0 - smoothstep( 0.0012, 0.003, fw ) );
+		plRough = 0.55;
+	} else if ( kind < 9.5 ) {
+		// ---- the web between the toes: thin, wrinkled, darker by the toes
+		float w = plNoise( vec2( p.x * 420.0, p.z * 160.0 ) );
+		k *= 1.0 + ( w - 0.5 ) * 0.28 * ( 1.0 - smoothstep( 0.0012, 0.004, fw ) );
+		plRough = 0.5;
+		plThrough = ${f(THROUGH.web)};
+	} else {
+		// ---- the eye: a pale iris in its yellow ring, the pupil turned to where the bird looks, and the lid that comes up from below
+		vec2 e = vPlume.xy;
+		float px = max( fp.x, fp.y );
+		float r = length( e );
+		vec2 g = e - uGullGaze * vec2( 0.2, 0.17 );
+		float iris = 1.0 - smoothstep( 0.76 - px, 0.76 + px, r );
+		float pupil = 1.0 - smoothstep( 0.37 - px, 0.37 + px, length( g ) );
+		vec3 eye = mix( ORBITAL, IRIS * ( 0.72 + 0.28 * smoothstep( 0.35, 0.7, r ) ) * ( 1.0 - 0.45 * smoothstep( 0.62, 0.76, r ) ), iris );
+		eye = mix( eye, vec3( 0.004 ), pupil );
+		// A brow over it: the top of the eye is in the head's own shade.
+		eye *= 1.0 - 0.4 * smoothstep( 0.25, 0.85, e.y );
+		float lid = 1.0 - smoothstep( -px, px, e.y - mix( -1.3, 1.2, uGullBlink ) );
+		col = mix( eye, vec3( 0.52, 0.5, 0.46 ), lid );
+		plRough = mix( 0.12, 0.8, lid );
+		return col;
+	}
+	return col * k;
+}
+
+${tiltGLSL('plTilt', 'plRise', 0.004)}`;
+
+const colour = (hex: number) => {
+  const c = new THREE.Color().setHex(hex, THREE.SRGBColorSpace);
+  return `vec3( ${f(c.r)}, ${f(c.g)}, ${f(c.b)} )`;
+};
+
+/** The colours the shader lays on for itself (sRGB hex): the rest are the vertices'. */
+export interface PlumageColours {
+  mantle: number;
+  iris: number;
+  orbital: number;
+}
+
+let GULL: THREE.MeshStandardMaterial | undefined;
+/** The hero's material: rigMaterial()'s light, and all of the above. One for the page; never disposed with a gull. */
+export function gullMaterial(c: PlumageColours): THREE.MeshStandardMaterial {
+  if (GULL) return GULL;
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 });
+  m.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, {
+      uRigWrap: RIG_WRAP, uRigLampBox: RIG_LAMP.box, uRigLamp: RIG_LAMP.colour,
+      uSunDirView: SUN_THROUGH.uSunDirView, uSunLight: SUN_THROUGH.uSunLight,
+      uGullSunlit: GULL_LIGHT.sunlit, uGullWater: GULL_LIGHT.overWater, uGullBlink: GULL_LIGHT.blink, uGullGaze: GULL_LIGHT.gaze,
+    });
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec4 aPlume;\nvarying vec3 vRigWorld;\nvarying vec3 vRest;\nvarying vec4 vPlume;')
+      .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n\tvRigWorld = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;\n\tvRest = position;\n\tvPlume = aPlume;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\n#define MANTLE ${colour(c.mantle)}\n#define IRIS ${colour(c.iris)}\n#define ORBITAL ${colour(c.orbital)}\n${PARS}`)
+      .replace('#include <color_fragment>', '#include <color_fragment>\n\tdiffuseColor.rgb = plumage( diffuseColor.rgb );')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = plRough;')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n\tnormal = plTilt( normal );')
+      .replace(
+        '#include <lights_fragment_end>',
+        /* glsl */ `#include <lights_fragment_end>
+#if ( NUM_HEMI_LIGHTS > 0 )
+	{
+		// Feathers pass and scatter light: every face has some of the sky's; what looks down has what comes back up, off the
+		// street its warm share, off the river the sky's own light given back cool.
+		float down = 0.5 - 0.5 * dot( normal, hemisphereLights[ 0 ].direction );
+		vec3 street = hemisphereLights[ 0 ].groundColor * 0.75 + hemisphereLights[ 0 ].skyColor * 0.42;
+		vec3 river = hemisphereLights[ 0 ].skyColor * vec3( 0.74, 0.95, 1.02 ) + uSunLight * 0.006;
+		vec3 back = mix( street, river, uGullWater ) * uRigWrap - hemisphereLights[ 0 ].groundColor * ( 0.5 * uGullWater );
+		reflectedLight.indirectDiffuse += max( vec3( 0.0 ), mix( hemisphereLights[ 0 ].skyColor * uRigWrap * 0.3, back, down ) ) * BRDF_Lambert( material.diffuseColor );
+	}
+#endif
+	if ( plThrough > 0.0 ) {
+		// The sun on the vane's far face, seen through it: warm, and brighter as the eye looks to the sun.
+		float far = saturate( - dot( normal, uSunDirView ) );
+		float into = saturate( - dot( normalize( vViewPosition ), uSunDirView ) );
+		into *= into;
+		vec3 vane = pow( max( material.diffuseColor, vec3( 0.0 ) ), vec3( 0.62 ) ) * vec3( 1.0, 0.86, 0.62 );
+		reflectedLight.directDiffuse += uSunLight * uGullSunlit * RECIPROCAL_PI * far * plThrough * ( 1.0 + 0.8 * into * into ) * vane;
+	}
+	if ( uRigLamp.x + uRigLamp.y + uRigLamp.z > 0.0 ) {
+		vec3 rigBox = ( uRigLampBox * vec4( vRigWorld, 1.0 ) ).xyz;
+		float rigIn = step( max( abs( rigBox.x ), max( abs( rigBox.y ), abs( rigBox.z ) ) ), 1.0 );
+		reflectedLight.indirectDiffuse += uRigLamp * rigIn * ( 0.55 + 0.45 * normal.y ) * material.diffuseColor;
+	}`,
+      )
+      .replace(
+        '#include <opaque_fragment>',
+        /* glsl */ `{
+		// The bird's own edges, in place of a line round it (GULL_EDGE).
+		float turned = smoothstep( ${f(GULL_EDGE.from)}, 1.0, 1.0 - abs( dot( normalize( vViewPosition ), normalize( vNormal ) ) ) );
+		float white = smoothstep( 0.2, 0.6, diffuseColor.g );
+#if ( NUM_HEMI_LIGHTS > 0 )
+		float lift = saturate( dot( normal, hemisphereLights[ 0 ].direction ) + 0.25 ) * ( 1.0 - white );
+		outgoingLight += hemisphereLights[ 0 ].skyColor * ( ${f(GULL_EDGE.rim)} * RECIPROCAL_PI * turned * lift );
+#else
+		float lift = 0.0;
+#endif
+		outgoingLight *= mix( vec3( 1.0 ), vec3( ${GULL_EDGE.tint.map(f).join(', ')} ), ${f(GULL_EDGE.shade)} * turned * ( 1.0 - lift ) * ( 1.0 - saturate( plThrough * 2.0 ) ) );
+	}
+	#include <opaque_fragment>`,
+      );
+  };
+  m.customProgramCacheKey = () => 'gull-plumage-1';
+  GULL = shared(m);
+  return m;
+}

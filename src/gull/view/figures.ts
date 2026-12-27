@@ -22,6 +22,7 @@ import { RigBatch, RigBuilder, RigDef, RigPose, castMaterial, type BatchSlot, ty
 import { ball, box, flip, mirrorX, place, post, tube, type Ring } from './shapes';
 import { paint } from './skin';
 import { FACE, FACE_COLUMNS, FACE_ROWS, HAIR_COLUMNS, SCARF, SET, SHORT, angleOf, bothSides, drape, ear, ease, evenly, fitted, hairOver, hand as handShape, hatter, headAt, headSurface, laid, limb, mirror, outside, pad, pinch, ribbon, rifle, setThick, shoe, shortThick, skinOver, through, wrap, type Hair, type Head, type LimbRing, type P3 } from '../../render/bodyShape';
+import { CLOTH } from '../../render/closeDetail';
 import { castWholeOnlyInto } from '../../render/shadowCull';
 
 export type FigBone =
@@ -610,12 +611,17 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
   const b = new RigBuilder(FIG_RIG);
   // Gull Britannia (agent closeup): what each part is, by its colour, for the cloth drawn close to (rig.ts castMaterial).
   const byColour = (c: number | null) => (c === null ? 0 : c === L.skin ? 3 : c === L.hair ? 4 : c === L.coatColour || c === L.coatDark ? 1 : c === L.legColour ? 2 : 0);
-  b.tagOf = byColour;
+  // (portrait) And in tenths what sort: the cloth of the coat and of the legs, and how much shade a hat keeps on a face.
+  const woven = L.coat === 'greatcoat' ? CLOTH.greatcoat : L.coat === 'jersey' ? CLOTH.knit : L.coat === 'smock' || L.coatColour === PAL.mac ? CLOTH.oilskin : L.coat === 'jacket' && L.boards === undefined ? CLOTH.tweed : L.coat === 'flanelka' || L.coat === 'overcoat' || L.boards !== undefined ? CLOTH.serge : CLOTH.cotton;
+  const underBrim = ({ peaked: 9, trilby: 9, flat: 8, skipcap: 9, felt: 6, helmet: 4 } as Partial<Record<string, number>>)[L.hat ?? 'none'] ?? 0;
+  const sorted = (tag: number) => tag + 0.1 * (tag === 1 ? woven : tag === 2 ? CLOTH.serge : tag === 3 ? underBrim : 0);
+  const byColourAndSort = (c: number | null) => sorted(byColour(c));
+  b.tagOf = byColourAndSort;
   /** Add a part that brings its own colours, as this kind of thing (rig.ts cloth). */
   const addAs = (tag: number, geo: THREE.BufferGeometry, skin: FigBone | Skin) => {
-    b.tagOf = () => tag;
+    b.tagOf = () => sorted(tag);
     b.add(geo, null, skin);
-    b.tagOf = byColour;
+    b.tagOf = byColourAndSort;
   };
   // (faces) A body is one surface from the neck to its hem, an arm one from the shoulder's cap to the cuff, a head one
   // with its nose, brow, sockets and lips in it (src/render/bodyShape.ts, shared with the street's people); what is worn

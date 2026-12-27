@@ -10,8 +10,8 @@ import { plumage, type GullWear } from './fauna/flockPlumage';
 import * as THREE from 'three';
 import { BILL_GRIP, GULL_RIG, VIEW_BILL_LENGTH, buildGullGeometry, buildViewBill, newGullState, poseGull, type GullAnim, type GullBone, type GullState } from './gullRig';
 import { PAL } from './palette';
-import { RIG_SHELL, RigBatch, RigPose, outlinedRigMaterial, rigMaterial, type RigGeometry } from './rig';
-import { VIEWPORT } from '../../render/materialFx';
+import { GULL_LIGHT, gullMaterial } from './plumage';
+import { RigBatch, RigPose, rigMaterial, type RigGeometry } from './rig';
 import { castWholeOnlyInto } from '../../render/shadowCull';
 
 export type { GullAnim, GullIdle } from './gullRig';
@@ -42,21 +42,11 @@ export function gullGeometry(detail: 'hero' | 'flock'): RigGeometry<GullBone> {
 export const PLAYER_BILL = { yaw: 0, pitch: 0, holding: false };
 
 /**
- * How the player's gull is kept apart from what is behind it (fresh-eyes review, rank 1: pale on pale walls). The
- * outline shell, the hero's alone, is a hairline: GULL_RIM_1080 pixels wide on a picture 1080 lines high, and never
- * under GULL_RIM_MIN_PX of the drawing buffer's own; no wider than GULL_RIM_MAX_M metres far off. Its colour is a
- * slate (PAL.outline), not black. With it the gull's own edges are shaded (rig.ts RIG_RIM), and a soft, dark contact
- * shadow lies on the roof, the ground or the water under it, darkest when it stands there and fading out by
- * CONTACT_FADE metres up.
- *
- * (the lead; the owner, 16 Dec 2026: "the thick black outline is distracting") It was 2.2 drawing-buffer pixels of
- * near-black: three on the glass at the lower preset, six or seven when the frame rate's scaling had the buffer at a
- * third, and as wide as a far gull's wing. The line is also lighter close to and darkens with distance (rig.ts
- * RIG_SHELL.far): near, the shaded edges and the shadow do the work; far off, a small pale bird needs its line.
+ * How the player's gull is kept apart from what is behind it (fresh-eyes review, rank 1: pale on pale walls): by its own light
+ * and shade (plumage.ts GULL_EDGE), and by a soft, dark contact shadow on the roof, the ground or the water under it, darkest when it
+ * stands there and fading out by CONTACT_FADE metres up. (portrait, D456) There is no line round it: the owner, 16 Dec 2026,
+ * "the thick black outline is distracting"; the lead's hairline of slate was the last of it.
  */
-export const GULL_RIM_1080 = 1.5;
-export const GULL_RIM_MIN_PX = 1.3;
-export const GULL_RIM_MAX_M = 0.05;
 export const CONTACT_FADE = 14;
 const CONTACT_ALPHA = 0.5;
 
@@ -124,14 +114,18 @@ export class GullModel {
   /** The soft shadow under the gull, and the surface it lies on (scene y; NaN when there is none to lie on). */
   private readonly contact: THREE.Mesh;
   private groundY = NaN;
+  /** (portrait) The sun on the bird, and what is under it, eased (GULL_LIGHT). */
+  private sunWant = 1;
+  private waterWant = 0;
+  private lidClock = 0;
+  private lit = false;
+  /** Reduced motion: the lid does not blink. */
+  still = false;
 
   constructor() {
     this.root.name = 'player-gull';
-    this.batch = new RigBatch([{ geo: gullGeometry('hero'), copies: 1 }], outlinedRigMaterial(VIEWPORT.uViewportH), 'player-gull-mesh');
+    this.batch = new RigBatch([{ geo: gullGeometry('hero'), copies: 1 }], gullMaterial(PAL), 'player-gull-mesh');
     this.root.add(this.batch.mesh);
-    RIG_SHELL.px.value = GULL_RIM_MIN_PX;
-    RIG_SHELL.per1080.value = GULL_RIM_1080;
-    RIG_SHELL.maxM.value = GULL_RIM_MAX_M;
     const mat = new THREE.MeshBasicMaterial({ map: contactTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, fog: true });
     this.contact = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), mat);
     this.contact.name = 'player-gull-contact';
@@ -201,6 +195,32 @@ export class GullModel {
     this.groundY = y;
   }
 
+  /** (portrait) Is the sun on it, and is the river under it (or a street, a roof)? The model eases from one to the other. */
+  setLight(sunlit: boolean, overWater: boolean): void {
+    this.sunWant = sunlit ? 1 : 0;
+    this.waterWant = overWater ? 1 : 0;
+  }
+
+  /** The light on it, its lid and its eye, for the shader (plumage.ts). */
+  private face(an: GullAnim, dt: number): void {
+    const k = this.lit ? 1 - Math.exp(-5 * dt) : 1;
+    this.lit = true;
+    const L = GULL_LIGHT;
+    L.sunlit.value += (this.sunWant - L.sunlit.value) * k;
+    L.overWater.value += (this.waterWant - L.overWater.value) * k * 0.6;
+    // A gull blinks about every five seconds, for a fifth of one; its lid is shut through a tumble and half down over a swallow or a preen.
+    this.lidClock += dt;
+    const n = Math.floor(this.lidClock / 4.7);
+    const at = (this.lidClock / 4.7 - n) * 4.7 - (0.6 + 3.2 * ((n * 0.618) % 1));
+    const wink = this.still || at < 0 || at > 0.2 ? 0 : Math.sin((at / 0.2) * Math.PI);
+    L.blink.value = Math.max(wink, this.state.tumble > 0.5 ? 0.9 : 0, this.state.preen * 0.45, this.state.eat * 0.35);
+    // The eye gets there before the head does, and is turned a little ahead: a gull going somewhere looks where it is going.
+    const c = (x: number) => Math.max(-1, Math.min(1, x));
+    const up = an.lookPitch ?? 0;
+    const going = an.airborne || an.attentive ? 0.4 : 0.1;
+    L.gaze.value.set(c(going + 0.3 * Math.abs((an.lookYaw ?? 0) - this.state.headYaw)), c((up - this.state.headPitch) * 2.5 + up * 0.7));
+  }
+
   /** Place the gull: centre (scene coordinates), compass heading and pitch (rad). */
   pose(pos: THREE.Vector3, yaw: number, pitch: number, a: GullAnim, dt: number): void {
     const w = this.watched;
@@ -257,7 +277,10 @@ export class GullModel {
       this.contact.scale.setScalar(0.85 + 1.6 * f);
       (this.contact.material as THREE.MeshBasicMaterial).opacity = CONTACT_ALPHA * (1 - f) * (1 - f);
     }
+    an.slopeAhead = a.slopeAhead;
+    an.slopeAside = a.slopeAside;
     poseGull(this.rig, this.state, an, pitch, dt);
+    this.face(an, dt);
     this.rig.solve();
     this.rig.write(this.batch.matrices, 0);
     this.batch.commit();
