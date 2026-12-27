@@ -184,7 +184,30 @@ export interface NossPatch {
   at(e: number, n: number): number | undefined;
   drawnAt(e: number, n: number): number | undefined;
 }
+/**
+ * The branch's centre line past the bridge, as the data has it (src/sim/env/railway.ts), a point every 16 m. The ground
+ * is DRAWN down to it for TRACK_DRAWN_M either side (the hill's side lay over the near rail, under the bridge above all);
+ * `at`, which the track's own levels are read from, is left alone, so no rail moves.
+ */
+export const NOSS_TRACK: readonly Pt[] = [[-87.6, 1844.9], [-78.8, 1858.3], [-70.1, 1871.7], [-61.3, 1885.1], [-52.6, 1898.5], [-44.2, 1912.1], [-36.3, 1926], [-28.3, 1939.9], [-20.4, 1953.8], [-12.4, 1967.7], [-4.8, 1981.7], [-1.4, 1997.3], [2, 2013], [5.4, 2028.6], [7.7, 2044.4], [8.5, 2060.3], [9, 2076.3], [8.6, 2092.3], [7.4, 2108.2], [3.1, 2123.6], [-1.2, 2139.1], [-6.6, 2154.1], [-11.9, 2169.2], [-17.2, 2184.3], [-23.1, 2199.2], [-26.4, 2206.5]];
+const TRACK_DRAWN_M = 6;
+const TRACK_UNDER_M = 0.15;
+
 export const NOSS_PATCH: Grid = { e0: -312, n0: 1840, cell: 4, nx: 78, ny: 93 };
+
+/** The point of a line nearest (e, n), and how far off it is. */
+function nearestOn(line: readonly Pt[], e: number, n: number): { e: number; n: number; d: number } {
+  let best = { e, n, d: Infinity };
+  for (let k = 1; k < line.length; k++) {
+    const [a, b] = [line[k - 1]!, line[k]!];
+    const [de, dn] = [b[0] - a[0], b[1] - a[1]];
+    const f = Math.max(0, Math.min(1, ((e - a[0]) * de + (n - a[1]) * dn) / (de * de + dn * dn)));
+    const [pe, pn] = [a[0] + de * f, a[1] + dn * f];
+    const d = Math.hypot(e - pe, n - pn);
+    if (d < best.d) best = { e: pe, n: pn, d };
+  }
+  return best;
+}
 
 /** The patch over the ground given (the 8 m grid's, with the shore already laid in it). */
 export function nossPatch(base: (e: number, n: number) => number): NossPatch {
@@ -198,23 +221,30 @@ export function nossPatch(base: (e: number, n: number) => number): NossPatch {
     }
   }
   const snap = snapToWalls(s, values, [], [NOSS_QUAY, NOSS_NORTH_WALL].map((w) => ({ line: w.line, top: w.top })));
+  const at = (e: number, n: number): number => {
+    const x = Math.max(0, Math.min(s.nx - 1.001, (e - s.e0) / s.cell - 0.5));
+    const y = Math.max(0, Math.min(s.ny - 1.001, (n - s.n0) / s.cell - 0.5));
+    const i = Math.floor(x);
+    const j = Math.floor(y);
+    const fx = x - i;
+    const fy = y - j;
+    const k = j * s.nx + i;
+    return (values[k]! * (1 - fx) + values[k + 1]! * fx) * (1 - fy) + (values[k + s.nx]! * (1 - fx) + values[k + s.nx + 1]! * fx) * fy;
+  };
+  for (let k = 0; k < values.length; k++) {
+    const [e, n] = [s.e0 + ((k % s.nx) + 0.5) * s.cell, s.n0 + (Math.floor(k / s.nx) + 0.5) * s.cell];
+    const c = nearestOn(NOSS_TRACK, e, n);
+    if (c.d > TRACK_DRAWN_M || snap.has(k)) continue;
+    const cap = at(c.e, c.n) - TRACK_UNDER_M;
+    if (values[k]! > cap) snap.set(k, [e, n, cap]);
+  }
   const drawn = drawnGround(s, (i, j) => values[Math.max(0, Math.min(j, s.ny - 1)) * s.nx + Math.max(0, Math.min(i, s.nx - 1))]!, snap);
   const on = (e: number, n: number) => e >= s.e0 + s.cell / 2 && n >= s.n0 + s.cell / 2 && e < s.e0 + (s.nx - 0.5) * s.cell && n < s.n0 + (s.ny - 0.5) * s.cell;
   return {
     spec: s,
     values,
     snap,
-    at: (e, n) => {
-      if (!on(e, n)) return undefined;
-      const x = (e - s.e0) / s.cell - 0.5;
-      const y = (n - s.n0) / s.cell - 0.5;
-      const i = Math.floor(x);
-      const j = Math.floor(y);
-      const fx = x - i;
-      const fy = y - j;
-      const k = j * s.nx + i;
-      return (values[k]! * (1 - fx) + values[k + 1]! * fx) * (1 - fy) + (values[k + s.nx]! * (1 - fx) + values[k + s.nx + 1]! * fx) * fy;
-    },
+    at: (e, n) => (on(e, n) ? at(e, n) : undefined),
     drawnAt: (e, n) => (on(e, n) ? drawn(e, n) : undefined),
   };
 }

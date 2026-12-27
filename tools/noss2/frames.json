@@ -7,6 +7,10 @@
   { "name": "n6_creek", "file": "free", "weather": "breeze", "cam": [[-20, 2205, 26], [-150, 2085, 3]] },
   { "name": "n7_woods", "file": "free", "weather": "breeze", "cam": [[-60, 2330, 90], [-180, 2060, 2]] },
   { "name": "n8_sandquay", "file": "free", "weather": "breeze", "cam": [[-400, 1240, 22], [-200, 2040, 10]] },
+  { "name": "m1_bridge", "file": "free", "weather": "breeze", "cam": [[-78, 1912, 26], [-32, 1930, 15]] },
+  { "name": "m2_jetty", "file": "free", "weather": "breeze", "cam": [[-335, 2150, 24], [-240, 2085, 5]] },
+  { "name": "m3_creek", "file": "free", "weather": "breeze", "cam": [[-62, 2150, 26], [-130, 2070, 5]] },
+  { "name": "m4_bank", "file": "free", "weather": "breeze", "cam": [[-20, 1985, 44], [-170, 2050, 4]] },
   { "name": "u1_near", "file": "free", "weather": "breeze", "cam": [[-290, 2108, 12], [-225, 2105, 6]] },
   { "name": "u2_hazy", "file": "free", "weather": "breeze", "cam": [[-345, 2000, 10], [-200, 2070, 9]], "sun": [7, 285], "evening": 0.9 },
   { "name": "u3_dusk", "file": "free", "weather": "breeze", "cam": [[-300, 1990, 16], [-205, 2060, 6]], "sun": [-3, 300], "evening": 1, "dark": 0.7 }

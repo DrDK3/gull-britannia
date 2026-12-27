@@ -62,6 +62,8 @@ import {
 export interface Sandquay67Input {
   /** Ground (m ODN) at (e, n), as the picture draws it. */
   ground: (e: number, n: number) => number;
+  /** Gull Britannia: (noss2) the ground's drawn surface, triangles and all, for rails laid on it (else `ground`). */
+  drawn?: (e: number, n: number) => number;
   detail?: 'high' | 'low';
   /** Gull Britannia: (fronts) the near level's kit (../landmarks67/close.ts). */
   close?: Kit;
@@ -957,12 +959,12 @@ function gabled(kit: Kit, fine: Kit, s: (typeof NOSS_SHEDS)[number], ground: (e:
   const ang = Math.atan2(rise, half);
   for (const side of [-1, 1]) {
     const [ce, cn] = at(0, (side * half) / 2);
-    const m = new THREE.Matrix4().compose(V3(ce, s.eaves + rise / 2, cn), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -t, side * ang, 'YXZ')), new THREE.Vector3(1, 1, 1));
+    const m = new THREE.Matrix4().compose(V3(ce, s.eaves + rise / 2, cn), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -t, -side * ang, 'YXZ')), new THREE.Vector3(1, 1, 1));
     kit.add(new THREE.BoxGeometry(slope, 0.15, s.len + 0.6), m, s.roof);
     // Roof lights: a pale band of glazed sheets along each slope, a third of the way up.
     if (s.len > 20 && sheet) {
       const [le, ln] = at(0, (side * half) * 0.62);
-      const lm = new THREE.Matrix4().compose(V3(le, s.eaves + rise * 0.38 + 0.1, ln), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -t, side * ang, 'YXZ')), new THREE.Vector3(1, 1, 1));
+      const lm = new THREE.Matrix4().compose(V3(le, s.eaves + rise * 0.38 + 0.1, ln), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -t, -side * ang, 'YXZ')), new THREE.Vector3(1, 1, 1));
       fine.add(new THREE.BoxGeometry(slope * 0.22, 0.04, s.len - 4), lm, NC.roofLight);
     }
   }
@@ -1135,13 +1137,15 @@ function rails(fine: Kit, line: readonly Pt[], gauge: number, ground: (e: number
     const bearing = (Math.atan2(de, dn) * 180) / Math.PI;
     const m: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     if (skip?.(m[0], m[1])) continue;
-    const h = level ?? ground(m[0], m[1]);
+    // (noss2) Pitched with the ground, and lifted where it rises between: laid level, the rails sank in it by turns.
+    const [ha, hb] = level === undefined ? [ground(a[0], a[1]), ground(b[0], b[1])] : [level, level];
+    const over = level === undefined ? Math.max(0, ground(m[0], m[1]) - (ha + hb) / 2) : 0;
     for (const sgn of [-1, 1]) {
       const re = (dn / l) * (sgn * gauge) / 2;
       const rn = (-de / l) * (sgn * gauge) / 2;
-      fine.box(m[0] + re, h + 0.02, m[1] + rn, 0.09, 0.13, l + 0.02, bearing, C.rail);
+      slab(fine, [a[0] + re, a[1] + rn], [b[0] + re, b[1] + rn], 0.09, ha + over + 0.15, hb + over + 0.15, 0.2, C.rail);
     }
-    if (gauge < 3) fine.box(m[0], h - 0.02, m[1], gauge + 0.9, 0.06, 0.6, bearing, 0x3a332c);
+    if (gauge < 3) fine.box(m[0], (ha + hb) / 2 + over - 0.02, m[1], gauge + 0.9, 0.08, 0.6, bearing, 0x3a332c);
   }
 }
 
@@ -1307,7 +1311,7 @@ function nossBridge(kit: Kit, fine: Kit, ground: (e: number, n: number) => numbe
   for (let i = 0; i < 5; i++) slab(fine, hinge, end, 0.05, ground(...hinge) + 0.4 + i * 0.23, ground(...hinge) + 0.4 + i * 0.23, 0.09, 0xd8d5ca);
 }
 
-function nossYard(kit: Kit, fine: Kit, ground: (e: number, n: number) => number, low: boolean): { vessels: THREE.Group; plant: THREE.Object3D } {
+function nossYard(kit: Kit, fine: Kit, ground: (e: number, n: number) => number, low: boolean, drawn = ground): { vessels: THREE.Group; plant: THREE.Object3D } {
   for (const s of NOSS_SHEDS) {
     gabled(kit, fine, s, ground);
   }
@@ -1317,7 +1321,7 @@ function nossYard(kit: Kit, fine: Kit, ground: (e: number, n: number) => number,
   nossBridge(kit, fine, ground);
   nossPens(kit, ground);
   lowerNossSlips(fine, ground);
-  for (const r of NOSS_RAILS) rails(fine, r.line, r.gauge, ground, r.gauge > 3 ? NOSS_PLANT.find((m) => m.id === 'noss-portal-crane')?.base : undefined, (e, n) => { const [a, c] = berthOf(e, n); return a > -2 && Math.abs(c) < NOSS_BERTH.width / 2 + 0.5; });
+  for (const r of NOSS_RAILS) rails(fine, r.line, r.gauge, drawn, r.gauge > 3 ? NOSS_PLANT.find((m) => m.id === 'noss-portal-crane')?.base : undefined, (e, n) => { const [a, c] = berthOf(e, n); return a > -2 && Math.abs(c) < NOSS_BERTH.width / 2 + 0.5; });
   // The plant: cranes, the derrick and the sheerlegs as machines (src/render/plant/), solid by their plan.
   const plant = buildPlant(NOSS_PLANT, { low, ground, name: 'plant' });
   // The jetty on the point's river face: a timber deck on piles braced in pairs, a kerb along its edges and fenders.
@@ -1328,7 +1332,12 @@ function nossYard(kit: Kit, fine: Kit, ground: (e: number, n: number) => number,
     const ue = (b[0] - a[0]) / len;
     const un = (b[1] - a[1]) / len;
     const bearing = (Math.atan2(ue, un) * 180) / Math.PI;
-    slab(kit, a, b, width, deck, deck, 0.35, C.timber);
+    slab(kit, a, b, width, deck, deck, 0.35, 0x5c5247);
+    // (noss2) Its planks across it, weathered, no two beside each other the same (drawing only, a hand proud).
+    const board = low ? 2.4 : 1.2;
+    for (let x = board / 2, i = 0; x < len; x += board, i++) {
+      fine.box(a[0] + ue * x, deck, a[1] + un * x, width - 0.6, 0.03, board - 0.07, bearing, [0x857a6b, 0x786d60, 0x8d8272, 0x7f7466, 0x73695c][(i * 7 + (i >> 2)) % 5]!);
+    }
     for (const side of [-1, 1]) {
       const o = side * (width / 2 - 0.15);
       kit.box((a[0] + b[0]) / 2 + un * o, deck, (a[1] + b[1]) / 2 - ue * o, 0.3, 0.25, len, bearing, C.timberDark);
@@ -1376,7 +1385,7 @@ export function buildSandquay67(input: Sandquay67Input): Sandquay67 {
   const nfine = new Kit(); // (noss) drawing only: ribs, door frames, fenders, ladders, rails, shores and staging
   nkit.dress(input.close); // Gull Britannia: (fronts)
   nfine.dress(input.close);
-  const noss = nossYard(nkit, nfine, input.ground, low);
+  const noss = nossYard(nkit, nfine, input.ground, low, input.drawn);
   const nfineMesh = nfine.mesh('landmark-fine');
   nfineMesh.castShadow = false;
   group.add(nkit.mesh('noss67'), noss.vessels, nfineMesh, noss.plant);

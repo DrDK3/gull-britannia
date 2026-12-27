@@ -355,6 +355,15 @@ export const NOSS_SHEDS: readonly NossShed[] = [
 /** The open bays beside the bank's shop on the sheet: walls 1.9 m high round and between them, open to the sky (E). */
 export const NOSS_PENS = { at: [-70, 2013] as Pt, bearing: 49, bays: 4, bay: 5.4, deep: 16, base: 13.1, high: 1.9 } as const;
 
+/** Whether (e, n) is in the pens. */
+function nossPensAt(e: number, n: number, margin: number): boolean {
+  const [de, dn, t] = [e - NOSS_PENS.at[0], n - NOSS_PENS.at[1], (NOSS_PENS.bearing * Math.PI) / 180];
+  if (Math.abs(de) + Math.abs(dn) > 40) return false;
+  const a = de * Math.sin(t) + dn * Math.cos(t);
+  const c = de * Math.cos(t) - dn * Math.sin(t);
+  return Math.abs(a) <= (NOSS_PENS.bays * NOSS_PENS.bay) / 2 + margin && Math.abs(c) <= NOSS_PENS.deep / 2 + margin;
+}
+
 /** The bridge's stone and its span: the point `s` m along it from its east end, and what is solid of the span (air under). */
 export function bridgeAt(s: number, c = 0): Pt {
   const [ue, un] = [NOSS_BRIDGE.west[0] - NOSS_BRIDGE.east[0], NOSS_BRIDGE.west[1] - NOSS_BRIDGE.east[1]];
@@ -382,6 +391,7 @@ export function nossSpanBoxes(): { e: number; n: number; heading: number; hx: nu
 
 /** Is (e, n) under one of the works' sheds, or within `margin` m of its walls? (No tree is planted there.) */
 export function nossShedAt(e: number, n: number, margin = 2): boolean {
+  if (nossPensAt(e, n, margin)) return true;
   return NOSS_SHEDS.some((s) => {
     // (loadtime) Plainly too far for it to be under this shed: no angle worked (every tree asks this of every shed).
     if (Math.abs(e - s.at[0]) + Math.abs(n - s.at[1]) > s.len + s.wid + 3 * margin) return false;
@@ -399,7 +409,8 @@ export function nossShedAt(e: number, n: number, margin = 2): boolean {
  * the works and round the south shed (the 1967 layout's area 'noss-works', src/render/layout67/plan.ts).
  */
 export const NOSS_GROUND: Ring = [
-  [-265.5, 2120], [-264, 2089], [-246, 2070.5], [-214, 2034.5], [-199, 2019], [-177, 1996], [-159, 1980.5], [-149, 1976],
+  // (The river's side a few metres past the wall's face, so that the paint's soft edge falls in the water, not on the quay.)
+  [-270, 2121], [-269, 2087], [-249, 2067.5], [-217, 2031.6], [-202, 2016], [-180, 1993], [-161, 1976.5], [-149, 1971.5],
   [-139, 1942], [-136, 1908], [-116, 1897], [-104, 1886], [-82, 1880], [-66, 1912], [-65, 1944], [-74, 1964], [-90, 1977], [-118, 1985],
   [-142, 2002], [-150, 2030], [-140, 2060], [-124, 2066], [-110, 2076], [-111, 2132], [-128, 2148], [-150, 2149], [-190, 2156], [-222, 2172], [-243, 2133],
 ];

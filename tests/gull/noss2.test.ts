@@ -5,12 +5,14 @@
  * bridge over the railway clear of the trains and the way in over it, the vessel at the jetty afloat and clear of every
  * boat, and that taking the marina's ways out moves nobody.
  */
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { buildSandquay67 } from '../../src/render/sandquay67/index';
 import { TrackProfile, trackGround } from '../../src/render/railway';
 import { Railway, pathPoint } from '../../src/sim/env/railway';
 import { LATER_AT, laterAt, roads1967 } from '../../src/gull/view/era1967';
 import { FIXED_AFLOAT_1967 } from '../../src/gull/view/river1967';
-import { NOSS_BRIDGE, NOSS_NORTH_WALL, NOSS_PATCH, NOSS_QUAY, berthAt, berthTop, nossGroundAt, nossShoreBox } from '../../src/render/layout67/nossShore';
+import { NOSS_BRIDGE, NOSS_NORTH_WALL, NOSS_PATCH, NOSS_QUAY, NOSS_TRACK, berthAt, berthTop, nossGroundAt, nossShoreBox } from '../../src/render/layout67/nossShore';
 import { YARD_HANDS, YARD_HANDS_GROUP } from '../../src/render/period/yardHands';
 import { machineSolids } from '../../src/gull/game/plant';
 import { WALK_GHOSTS } from '../../src/render/population';
@@ -168,5 +170,40 @@ describe('the vessel at the jetty', () => {
     expect(face - (v.e + v.beam / 2)).toBeLessThan(2);
     for (let s = -0.45; s <= 0.45; s += 0.1) expect(t.groundAt(v.e, v.n + s * v.length), `${s}`).toBeLessThan(-3);
     for (const m of planScenery('high').find((l) => l.kind === 'moorings')!.things) expect(Math.hypot(m.at[0]! - v.e, m.at[1]! - v.n)).toBeGreaterThan(v.length / 2 + 15);
+  });
+});
+
+describe('the sheds and the rails', () => {
+  it('roofs every shed with its ridge up the middle and its eaves down each side', () => {
+    const g = buildSandquay67({ ground: t.groundAt, detail: 'high' }).group;
+    g.updateMatrixWorld(true);
+    const solid = g.children.filter((o) => o.name === 'noss67');
+    expect(solid.length).toBe(1);
+    const ray = new THREE.Raycaster();
+    const top = (e: number, n: number) => {
+      ray.set(new THREE.Vector3(e, 90, -n), new THREE.Vector3(0, -1, 0));
+      return ray.intersectObjects(solid, true)[0]?.point.y ?? -Infinity;
+    };
+    for (const s of NOSS_SHEDS) {
+      const b = (s.bearing * Math.PI) / 180;
+      const at = (a: number, c: number) => top(s.at[0] + Math.sin(b) * a + Math.cos(b) * c, s.at[1] + Math.cos(b) * a - Math.sin(b) * c);
+      expect(Math.abs(at(1, 0.1) - s.ridge), `${s.id}: its ridge`).toBeLessThan(0.4);
+      // (A neighbour's higher roof may lie over one side of a bay; never over both.)
+      const eaves = Math.min(at(1, s.wid / 2 - 0.4), at(1, 0.4 - s.wid / 2));
+      expect(Math.abs(eaves - s.eaves), `${s.id}: its eaves`).toBeLessThan(0.7);
+    }
+  });
+
+  it('draws the hill down beside the running line, and moves no rail', () => {
+    for (let k = 1; k < NOSS_TRACK.length; k++) {
+      const [a, b] = [NOSS_TRACK[k - 1]!, NOSS_TRACK[k]!];
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      for (const c of [-1, 0, 1]) {
+        const [e, n] = [(a[0] + b[0]) / 2 + ((b[1] - a[1]) / l) * c, (a[1] + b[1]) / 2 - ((b[0] - a[0]) / l) * c];
+        const drawn = t.noss.drawnAt(e, n);
+        if (drawn === undefined || e > -8) continue;
+        expect(drawn - t.groundAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), `at (${e.toFixed(0)}, ${n.toFixed(0)})`).toBeLessThan(0.15);
+      }
+    }
   });
 });

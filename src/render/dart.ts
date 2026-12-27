@@ -2386,7 +2386,7 @@ export class DartScene {
         }).group,
       );
       // Gull Britannia: (sandquay) Sandquay's yard and Noss's shipyard as they were in 1967 (src/render/sandquay67/).
-      this.fixed.add(buildSandquay67({ ground: (e, n) => this.groundAt(e, n), detail: this.input.detail, close: this.closeKit }).group);
+      this.fixed.add(buildSandquay67({ ground: (e, n) => this.groundAt(e, n), drawn: (e, n) => this.drawnGroundAt(e, n), detail: this.input.detail, close: this.closeKit }).group);
       // Gull Britannia: (battery) the garrison's missile batteries on the hill and in Coronation Park (src/render/battery/),
       // solid by their plan (src/gull/game/battery.ts, the bake's `battery` list).
       this.batteries = buildBatteries({ ground: (e, n) => this.groundAt(e, n), low: this.input.detail === 'low' }).group;
