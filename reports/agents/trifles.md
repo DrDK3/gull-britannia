@@ -56,7 +56,33 @@ Pictures: `docs/screenshots/trifles/` (before left, after right). (M) is measure
 
 ## 3. What it costs
 
-COSTS
+All (M) unless marked. Before is main with the photographed grounds; after is this branch.
+
+| | Before | After |
+| --- | --- | --- |
+| Title on Smooth: programs | 53 of 56 | 53 |
+| Title on Smooth: vertices | 7,508,530 of 7,730,000 | 7,507,602 |
+| Title on Smooth: things made | 1,328 of 1,726 | 1,330 |
+| `budget`, Smooth, File 1's opening | 584 calls, 3.87 M triangles | 580, 3.89 M |
+| `budget`, Smooth, the Lower Ferry | 668 calls | 661 |
+| `budget`, Balanced, File 1's opening | 1,575 calls, 10.55 M | 1,567, 10.57 M |
+| `budget`, Balanced, the Lower Ferry | 1,198 calls | 1,185 |
+| `budget`, File 6's opening, Smooth and Balanced | 462; 1,605 calls | 463; 1,606 |
+| Ultra (own frame, PS Duke of Devonshire at noon) | 2,350 calls, 15.24 M | 2,343, 15.25 M |
+| Fullest material's texture units | not counted | 13 on Smooth, 15 on Balanced and Ultra (of the 16 every card has) |
+
+No cap was raised and no program is new at the title. By step, on every preset:
+
+- **Smoke**: one draw a set of puffs, as before; File 7's vents nine draws to one; the town's own one draw more where a chimney, the tank or a wet wheel is near. A puff is 2 triangles
+  where it was up to 80. One texture reading and some 60 instructions a pixel of smoke (E), and fewer pixels, since fewer puffs lie over each other.
+- **A cloud's shadow**: no draw and no triangle. One reading and some 15 instructions a lit pixel (E); one texture unit more in a lit material that had not the tile
+  already (walls, roofs, stone and water had it).
+- **Panes**: a ferry's cars two or more draws fewer a pass; the boats nothing.
+- **The nest**: some 7,000 triangles more a pass that draws it. **Beasts**: triangles as before, about a third of the vertices.
+- **Texture bytes**: none. Nothing is fetched.
+
+The steps were not timed one at a time on a card: there is none here. The whole frame on the software renderer is within its own noise (own frames, Smooth and Balanced, same eyes: between x0.8 and x1.2).
+The load to the title on CI's `gate` job: 17.0 s before, 16.6 s after. LOADHERE
 
 ## 4. How the next sitting takes part
 
@@ -73,7 +99,7 @@ COSTS
 3. A car is a block of dark glass: nobody sits in one that is parked or driven.
 4. A chimney's smoke casts no shadow, and no plume darkens the ground under it.
 5. The clouds' shade has one edge for every cloud; a real one is softer from a higher cloud.
-6. The spray behind a wheel was seen in its test and not in a picture: no frame of mine is a wet street with a car at speed.
+6. The spray behind a wheel is faint at 7 m, and a standing puddle does not splash apart from the rest of a wet road.
 
 ## 6. For the owner to decide
 
@@ -95,7 +121,20 @@ COSTS
 
 ## 8. How it was checked
 
-CHECKS
+- Type check, lint and build clean. CI green on 47503f5 (run 52174802670): all twenty browser suites, `budget`, `gate`, `settings`, `launch` and the four `a11y` among them, and the
+  unit tests in eight parts. The same suites were green on main before (run 52161935785).
+- Here, before and after: `gate` 31 of 31 both times; `budget` 37 of 37 both times.
+- Unit tests, each file alone, all exit 0: puff 9, cloudShade 5, townAir 5, tankGun 12, jetsLights 5, moverShapes 2, solids 24, keepsakes 3, propsView 9, heldProps 8, faunaView 4, crew 17,
+  afloat 11, fleet67 9, finish 9, skylight 8, photographs 26, camera 27, deckLoad 4, steamer 17, trains 7, helicopters 19, samCrew 7, samPractice 20, m9view 6, additionsAlive 13, vessels 10,
+  afloatModels 4, flotilla 19, craft 12, fittings 11, flagsWind 5, looseCraft 11, cruiser 15, patina 5, waterSkyline 12, waterTone 7, cascadeShine 7, riverTraffic 8, m7walkin 12.
+- `deckLoad.test.ts` was changed with the thing it holds: one mesh a type of car, not two.
+- Nothing was baked, nothing solid touched, `moverShapes` as it was. The lead's trial bake should change no cell and no list.
+- Pictures: every frame of `tools/trifles/frames.json` before and after on Smooth and Balanced, and after on Ultra (all 25), with 13 of them before on Ultra. No shader warning in any run.
+  On Ultra each was looked at: the ferry, the tug, the Duke at noon and dusk, the train, the chimneys at three hours, the hills, the tank, the nest, cow and sheep, the car park, File 9's shot and smoke, the gun, the wet road.
+  Before and after the eyes of a06 to a09 and a16 to a19 differ (nearer now), so their figures are not to be compared.
+CINHERE
+- Not seen in a picture: the additions' fires (the field kitchen in my frame has no smoke, before or after), the missiles', jets' and helicopters' smoke, File 7's vents, the
+  HUD over any of it, and reduced motion, which is held by tests only.
 
 ## 9. A paragraph for `CLAUDE.md`
 
