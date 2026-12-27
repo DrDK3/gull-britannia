@@ -763,10 +763,10 @@ export class M9Effects {
   }
 
   /** Her way through the water, as the water's shader draws a small vessel's wake (GullScene.alsoUnderWay). */
-  underWay(): { x: number; z: number; hx: number; hz: number; speed: number; length: number; beam: number } | undefined {
+  underWay(): { x: number; z: number; hx: number; hz: number; speed: number; length: number; beam: number; kind: number } | undefined {
     const s = this.mission.sub;
     if (!(s.v > 0.5) || s.down > SUB.scope) return undefined;
-    return { x: this.p.scope.pos.e, z: -this.p.scope.pos.n, hx: Math.sin(s.yaw), hz: -Math.cos(s.yaw), speed: s.v, length: 4.5, beam: 0.5 };
+    return { x: this.p.scope.pos.e, z: -this.p.scope.pos.n, hx: Math.sin(s.yaw), hz: -Math.cos(s.yaw), speed: s.v, length: 4.5, beam: 0.5, kind: 3 };
   }
 
   dispose(): void {

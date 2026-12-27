@@ -1,0 +1,881 @@
+{
+  "licence": {
+    "name": "CC0 1.0 Universal (public domain dedication)",
+    "text": "https://creativecommons.org/publicdomain/zero/1.0/legalcode"
+  },
+  "libraries": [
+    {
+      "name": "Poly Haven",
+      "address": "https://polyhaven.com/",
+      "licence": "https://polyhaven.com/license",
+      "read": "2026-12-27"
+    },
+    {
+      "name": "ambientCG",
+      "address": "https://ambientcg.com/",
+      "licence": "https://docs.ambientcg.com/license/",
+      "read": "2026-12-27"
+    }
+  ],
+  "budget": 1500000,
+  "assets": [
+    {
+      "library": "Poly Haven",
+      "id": "worn_asphalt",
+      "title": "Worn Asphalt",
+      "authors": [
+        "Amal Kumar"
+      ],
+      "page": "https://polyhaven.com/a/worn_asphalt",
+      "licence": "CC0 1.0",
+      "fetched": "2026-12-27",
+      "for": "ground: tar",
+      "across": "2.00 m across by its page.",
+      "maps": [
+        {
+          "map": "colour",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_asphalt/worn_asphalt_diff_1k.jpg",
+          "bytes": 914719,
+          "sha256": "3bf71ad290730092ad2aee85e246b2e43318bc1f32261826ba91250e815b5f72"
+        },
+        {
+          "map": "displacement",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/worn_asphalt/worn_asphalt_disp_1k.png",
+          "bytes": 1903739,
+          "sha256": "dce05d74a278c1a4f4d4f5bace8e6ca30c11d9002bd3aea9495e10cd7b88760b"
+        }
+      ]
+    },
+    {
+      "library": "Poly Haven",
+      "id": "rock_08",
+      "title": "Rock 08",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "page": "https://polyhaven.com/a/rock_08",
+      "licence": "CC0 1.0",
+      "fetched": "2026-12-27",
+      "for": "ground: stone",
+      "across": "1.50 m across by its page.",
+      "maps": [
+        {
+          "map": "colour",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_08/rock_08_diff_1k.jpg",
+          "bytes": 660234,
+          "sha256": "653c407f1effd9df8ee9366c0f85b585770856121d8810efd11e54e8707a8031"
+        },
+        {
+          "map": "displacement",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rock_08/rock_08_disp_1k.png",
+          "bytes": 2036609,
+          "sha256": "3a44026cbc3138de45699de44fcb7241dda4b940a003526d9cf21c6d24a2194f"
+        }
+      ]
+    },
+    {
+      "library": "Poly Haven",
+      "id": "gravel",
+      "title": "Gravel",
+      "authors": [
+        "Dimitrios Savva"
+      ],
+      "page": "https://polyhaven.com/a/gravel",
+      "licence": "CC0 1.0",
+      "fetched": "2026-12-27",
+      "for": "ground: loose",
+      "across": "2.00 m across by its page.",
+      "maps": [
+        {
+          "map": "colour",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravel/gravel_diff_1k.jpg",
+          "bytes": 925640,
+          "sha256": "9f668e7926d2e8347eddc9090360da26848b55a12ba306e332cd08ac98c534cf"
+        },
+        {
+          "map": "displacement",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/gravel/gravel_disp_1k.png",
+          "bytes": 1865704,
+          "sha256": "8e6e1490b81373b5e8af8d9e450ec7c6acbef9bb2e9b0ff16769820841637c3e"
+        }
+      ]
+    },
+    {
+      "library": "Poly Haven",
+      "id": "forest_ground_05",
+      "title": "Forest Ground 05",
+      "authors": [
+        "Charlotte Baglioni"
+      ],
+      "page": "https://polyhaven.com/a/forest_ground_05",
+      "licence": "CC0 1.0",
+      "fetched": "2026-12-27",
+      "for": "ground: earth",
+      "across": "2.00 m across by its page.",
+      "maps": [
+        {
+          "map": "colour",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_ground_05/forest_ground_05_diff_1k.jpg",
+          "bytes": 655934,
+          "sha256": "9a2c6d085f05cee45d9dbc4b771829d2ad2116ed8a8dd528c5dee62bdbb00558"
+        },
+        {
+          "map": "displacement",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/forest_ground_05/forest_ground_05_disp_1k.png",
+          "bytes": 1716800,
+          "sha256": "f0ba7272eed7a9f9264a5de73cf8cd81a4e684e587f5524f70596a2db323123c"
+        }
+      ]
+    },
+    {
+      "library": "Poly Haven",
+      "id": "leafy_grass",
+      "title": "Leafy Grass",
+      "authors": [
+        "Charlotte Baglioni"
+      ],
+      "page": "https://polyhaven.com/a/leafy_grass",
+      "licence": "CC0 1.0",
+      "fetched": "2026-12-27",
+      "for": "ground: turf",
+      "across": "2.00 m across by its page.",
+      "maps": [
+        {
+          "map": "colour",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leafy_grass/leafy_grass_diff_1k.jpg",
+          "bytes": 1195394,
+          "sha256": "cfa40bc9d9417d1852db8753a8d5917f110c40101179f63543c382e39bc05e4a"
+        },
+        {
+          "map": "displacement",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/leafy_grass/leafy_grass_disp_1k.png",
+          "bytes": 1896460,
+          "sha256": "6e77cbd0c745bf02700dc235ac107083be788c23ac1d8a9d86e56863eecbc537"
+        }
+      ]
+    },
+    {
+      "library": "Poly Haven",
+      "id": "clean_pebbles",
+      "title": "Clean Pebbles",
+      "authors": [
+        "Dario Barresi",
+        "Charlotte Baglioni"
+      ],
+      "page": "https://polyhaven.com/a/clean_pebbles",
+      "licence": "CC0 1.0",
+      "fetched": "2026-12-27",
+      "for": "ground: shingle",
+      "across": "2.00 m across by its page.",
+      "maps": [
+        {
+          "map": "colour",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clean_pebbles/clean_pebbles_diff_1k.jpg",
+          "bytes": 820570,
+          "sha256": "902b115c4c0ace069862368b751e4799f338164cee62b53b61df3b6994165d95"
+        },
+        {
+          "map": "displacement",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/clean_pebbles/clean_pebbles_disp_1k.png",
+          "bytes": 1820230,
+          "sha256": "29e3ee65608e5c7e3365a9f0713811e7f9aae31a02a5500f53fdd91572cfa50a"
+        }
+      ]
+    },
+    {
+      "library": "Poly Haven",
+      "id": "leaves_forest_ground",
+      "title": "Leaves Forest Ground",
+      "authors": [
+        "Dario Barresi",
+        "Dimitrios Savva"
+      ],
+      "page": "https://polyhaven.com/a/leaves_forest_ground",
+      "licence": "CC0 1.0",
+      "fetched": "2026-12-27",
+      "for": "ground: litter",
+      "across": "1.26 m across by its page.",
+      "maps": [
+        {
+          "map": "colour",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leaves_forest_ground/leaves_forest_ground_diff_1k.jpg",
+          "bytes": 1135712,
+          "sha256": "e4aa2be8f80192378bc8aca363fc01b1f01639ebea5a87a3973c549861a01b7a"
+        },
+        {
+          "map": "displacement",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/leaves_forest_ground/leaves_forest_ground_disp_1k.png",
+          "bytes": 1758686,
+          "sha256": "989f21997f1b1303e31db4885924ef8e140baf010a67815e28a9b7fabae5f6bb"
+        }
+      ]
+    },
+    {
+      "library": "ambientCG",
+      "id": "PavingStones070",
+      "title": "Paving Stones 070",
+      "authors": [],
+      "page": "https://ambientcg.com/a/PavingStones070",
+      "licence": "CC0 1.0",
+      "fetched": "2026-12-27",
+      "for": "ground: setts",
+      "across": "1.15 m across by its catalogue entry.",
+      "archive": {
+        "url": "https://ambientcg.com/get?file=PavingStones070_1K-JPG.zip",
+        "bytes": 9046803,
+        "sha256": "84be05ad935c2a8ea0dd3b82dd18c9e1faf7eeae222b85d96beb14ed16276132"
+      },
+      "maps": [
+        {
+          "map": "colour",
+          "name": "PavingStones070_1K-JPG_Color.jpg",
+          "bytes": 1758823,
+          "sha256": "4dd55b7eaf648810c88f3c3ea96028bb9c99b3c448b3800416f9f2af1a84a57d"
+        },
+        {
+          "map": "displacement",
+          "name": "PavingStones070_1K-JPG_Displacement.jpg",
+          "bytes": 459878,
+          "sha256": "c2692de2264a81169b4b2f38e2f632ccbef2d14f9e6f9f4163f655e49ba8ad99"
+        }
+      ]
+    },
+    {
+      "library": "Poly Haven",
+      "id": "brown_mud_03",
+      "title": "Brown Mud 03",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "page": "https://polyhaven.com/a/brown_mud_03",
+      "licence": "CC0 1.0",
+      "fetched": "2026-12-27",
+      "for": "ground: mud",
+      "across": "1.30 m across by its page.",
+      "maps": [
+        {
+          "map": "colour",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_03/brown_mud_03_diff_1k.jpg",
+          "bytes": 526262,
+          "sha256": "6da4fbd6fc5d21044dcbdbd96e098fb464ed544b42c982e72ce8ccd1d53686c5"
+        },
+        {
+          "map": "displacement",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/brown_mud_03/brown_mud_03_disp_1k.png",
+          "bytes": 2261996,
+          "sha256": "f2809248e8e11a6a43f89570732396e0c47be4d0b471312c400dfd19447bfcce"
+        }
+      ]
+    },
+    {
+      "library": "Poly Haven",
+      "id": "shrub_01",
+      "title": "Shrub 01",
+      "authors": [
+        "Rico Cilliers"
+      ],
+      "page": "https://polyhaven.com/a/shrub_01",
+      "licence": "CC0 1.0",
+      "fetched": "2026-12-27",
+      "for": "leaves",
+      "across": "",
+      "maps": [
+        {
+          "map": "cut-out",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/shrub_01/shrub_01_alpha_1k.jpg",
+          "bytes": 144757,
+          "sha256": "c6fffa5d39ee57c19ba894b7845e7631252ba85569ecaf7873a9414def60e9b3"
+        },
+        {
+          "map": "colour",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/shrub_01/shrub_01_diff_1k.jpg",
+          "bytes": 502162,
+          "sha256": "fe60e639d694e1807c0a3ae97dd1d5a7e7b3f84e5fc32d0610b868ce48f36331"
+        }
+      ]
+    },
+    {
+      "library": "Poly Haven",
+      "id": "nettle_plant",
+      "title": "Nettle Plant",
+      "authors": [
+        "Rob Tuytel",
+        "Rico Cilliers"
+      ],
+      "page": "https://polyhaven.com/a/nettle_plant",
+      "licence": "CC0 1.0",
+      "fetched": "2026-12-27",
+      "for": "leaves",
+      "across": "",
+      "maps": [
+        {
+          "map": "cut-out",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/nettle_plant/nettle_plant_alpha_1k.jpg",
+          "bytes": 278291,
+          "sha256": "74af35d39ee342de74ac9d8b83fdf2ba93532d35a8f18314193e60a9c190d9e1"
+        },
+        {
+          "map": "colour",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/nettle_plant/nettle_plant_diff_1k.jpg",
+          "bytes": 388629,
+          "sha256": "7172a9971818a18a7cb7ebaa144d9d2313b83d2a6180c9582000f7260542ea7b"
+        }
+      ]
+    },
+    {
+      "library": "Poly Haven",
+      "id": "fern_02",
+      "title": "Fern 02",
+      "authors": [
+        "Rob Tuytel",
+        "Rico Cilliers"
+      ],
+      "page": "https://polyhaven.com/a/fern_02",
+      "licence": "CC0 1.0",
+      "fetched": "2026-12-27",
+      "for": "leaves",
+      "across": "",
+      "maps": [
+        {
+          "map": "cut-out",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_alpha_1k.jpg",
+          "bytes": 246038,
+          "sha256": "4d8c4d57373651e500f1a3b2071cd59d2d9cc031bc30ff73bc8a5d2b2c91571a"
+        },
+        {
+          "map": "colour",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_diff_1k.jpg",
+          "bytes": 315705,
+          "sha256": "a828a6e7b4c01c826911e2eac4b3afc7457dab7b3b392a31c681ed88b7d50029"
+        }
+      ]
+    },
+    {
+      "library": "Poly Haven",
+      "id": "pine_tree_01",
+      "title": "Pine Tree 01",
+      "authors": [
+        "Rob Tuytel",
+        "Rico Cilliers"
+      ],
+      "page": "https://polyhaven.com/a/pine_tree_01",
+      "licence": "CC0 1.0",
+      "fetched": "2026-12-27",
+      "for": "leaves",
+      "across": "",
+      "maps": [
+        {
+          "map": "cut-out",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_twig_alpha_1k.jpg",
+          "bytes": 195206,
+          "sha256": "bee10734c529a874570da6e4091758de5cc7dee17a359eeacd9c67fde1cb0947"
+        },
+        {
+          "map": "colour",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_twig_diff_1k.jpg",
+          "bytes": 510932,
+          "sha256": "e649f0f9bc74d1af5f1a45eaf2fe7a29adaaddfab251f746b983da301e4b80e1"
+        }
+      ]
+    },
+    {
+      "library": "Poly Haven",
+      "id": "grass_medium_01",
+      "title": "Grass Medium 01",
+      "authors": [
+        "Rob Tuytel",
+        "Rico Cilliers"
+      ],
+      "page": "https://polyhaven.com/a/grass_medium_01",
+      "licence": "CC0 1.0",
+      "fetched": "2026-12-27",
+      "for": "leaves",
+      "across": "",
+      "maps": [
+        {
+          "map": "cut-out",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_medium_01/grass_medium_01_alpha_1k.jpg",
+          "bytes": 447537,
+          "sha256": "90ad8db2b471de6b61597c60bc218d1295c4bf68230be9083aa2001b9067b2e2"
+        },
+        {
+          "map": "colour",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_medium_01/grass_medium_01_diff_1k.jpg",
+          "bytes": 395673,
+          "sha256": "71495bd6a11fddcab0aaff38246fea1a7b802a705483f1c7cbca53955daa8050"
+        }
+      ]
+    },
+    {
+      "library": "Poly Haven",
+      "id": "grass_medium_02",
+      "title": "Grass Medium 02",
+      "authors": [
+        "Rico Cilliers"
+      ],
+      "page": "https://polyhaven.com/a/grass_medium_02",
+      "licence": "CC0 1.0",
+      "fetched": "2026-12-27",
+      "for": "leaves",
+      "across": "",
+      "maps": [
+        {
+          "map": "cut-out",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_medium_02/grass_medium_02_alpha_1k.jpg",
+          "bytes": 114863,
+          "sha256": "5d832bb55433c8f401b314d5b7676b427e86ed74f4feb124bfae1581e38a772c"
+        },
+        {
+          "map": "colour",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_medium_02/grass_medium_02_diff_1k.jpg",
+          "bytes": 161235,
+          "sha256": "91ae99005b449011aceb207a68a937258fd9bfd66ff367d344c50398b1df389c"
+        }
+      ]
+    },
+    {
+      "library": "ambientCG",
+      "id": "LeafSet001",
+      "title": "Leaf Set 001",
+      "authors": [],
+      "page": "https://ambientcg.com/a/LeafSet001",
+      "licence": "CC0 1.0",
+      "fetched": "2026-12-27",
+      "for": "leaves",
+      "across": "",
+      "archive": {
+        "url": "https://ambientcg.com/get?file=LeafSet001_1K-JPG.zip",
+        "bytes": 3319979,
+        "sha256": "8ed9935aa00f0d0a1b8671db4406e424fb4b41f1d2f290971d14968280a52199"
+      },
+      "maps": [
+        {
+          "map": "colour",
+          "name": "LeafSet001_1K-JPG_Color.jpg",
+          "bytes": 343912,
+          "sha256": "69131ebfbdb37c6b9d2ebef6a96f9ca77a045f3a5194bbfbc69877d334568f69"
+        },
+        {
+          "map": "cut-out",
+          "name": "LeafSet001_1K-JPG_Opacity.jpg",
+          "bytes": 64757,
+          "sha256": "73eb2588e7931a200e37d225e66b5e80d1bee03bc0a41d8763a833707213f57d"
+        }
+      ]
+    },
+    {
+      "library": "ambientCG",
+      "id": "LeafSet003",
+      "title": "Leaf Set 003",
+      "authors": [],
+      "page": "https://ambientcg.com/a/LeafSet003",
+      "licence": "CC0 1.0",
+      "fetched": "2026-12-27",
+      "for": "leaves",
+      "across": "",
+      "archive": {
+        "url": "https://ambientcg.com/get?file=LeafSet003_1K-JPG.zip",
+        "bytes": 4672961,
+        "sha256": "612e8fbf71d8ac559d8c74cd4c39b6746dfb73e6481ad34c5f7d18b45c6dadb7"
+      },
+      "maps": [
+        {
+          "map": "colour",
+          "name": "LeafSet003_1K-JPG_Color.jpg",
+          "bytes": 328638,
+          "sha256": "0df3caee330fcdc84673c0dbefb50d3653a024cba78679520a76c019c5b63599"
+        },
+        {
+          "map": "cut-out",
+          "name": "LeafSet003_1K-JPG_Opacity.jpg",
+          "bytes": 55715,
+          "sha256": "7aa13e0419c61a15230378f4eb8f20e485e01f245b215e13a782acd0c4b307a3"
+        }
+      ]
+    },
+    {
+      "library": "ambientCG",
+      "id": "LeafSet009",
+      "title": "Leaf Set 009",
+      "authors": [],
+      "page": "https://ambientcg.com/a/LeafSet009",
+      "licence": "CC0 1.0",
+      "fetched": "2026-12-27",
+      "for": "leaves",
+      "across": "",
+      "archive": {
+        "url": "https://ambientcg.com/get?file=LeafSet009_1K-JPG.zip",
+        "bytes": 5021446,
+        "sha256": "3de484d3b44366611751526eb5c69c52b260dc54f45b581272ac05e748721d2f"
+      },
+      "maps": [
+        {
+          "map": "colour",
+          "name": "LeafSet009_1K-JPG_Color.jpg",
+          "bytes": 805329,
+          "sha256": "864b0e5cbd8e238b8f707138da1b4c05a4ca82b43c8cd637996d9f7538eba136"
+        },
+        {
+          "map": "cut-out",
+          "name": "LeafSet009_1K-JPG_Opacity.jpg",
+          "bytes": 105576,
+          "sha256": "4455b65952a8e1547bb2fe0b3be995c3b1182f65771d29c52604fbdf0afd242c"
+        }
+      ]
+    },
+    {
+      "library": "ambientCG",
+      "id": "LeafSet010",
+      "title": "Leaf Set 010",
+      "authors": [],
+      "page": "https://ambientcg.com/a/LeafSet010",
+      "licence": "CC0 1.0",
+      "fetched": "2026-12-27",
+      "for": "leaves",
+      "across": "",
+      "archive": {
+        "url": "https://ambientcg.com/get?file=LeafSet010_1K-JPG.zip",
+        "bytes": 3862076,
+        "sha256": "b72dbfeac10c42cbe17d34b4d744c19acdc818c064159ee9258e7e77648f3792"
+      },
+      "maps": [
+        {
+          "map": "colour",
+          "name": "LeafSet010_1K-JPG_Color.jpg",
+          "bytes": 507696,
+          "sha256": "562b5ebfd28c6c1f16bbeab73e34b13266a43199ede4a0ebc4bd42b3a8116de0"
+        },
+        {
+          "map": "cut-out",
+          "name": "LeafSet010_1K-JPG_Opacity.jpg",
+          "bytes": 79134,
+          "sha256": "b20118efddeb54595ab642a5ec3e7288bf0277f9b361fb5819340197797c8afe"
+        }
+      ]
+    },
+    {
+      "library": "ambientCG",
+      "id": "LeafSet014",
+      "title": "Leaf Set 014",
+      "authors": [],
+      "page": "https://ambientcg.com/a/LeafSet014",
+      "licence": "CC0 1.0",
+      "fetched": "2026-12-27",
+      "for": "leaves",
+      "across": "",
+      "archive": {
+        "url": "https://ambientcg.com/get?file=LeafSet014_1K-JPG.zip",
+        "bytes": 3868150,
+        "sha256": "6608b4ebfc74fad675adea30ec1a23a53dd8905b2d9cc9435653aa7bcc00da31"
+      },
+      "maps": [
+        {
+          "map": "colour",
+          "name": "LeafSet014_1K-JPG_Color.jpg",
+          "bytes": 560570,
+          "sha256": "3f7b799e43ea2cca95ebdaa0414a85ea9c8a9149a055f2792166c417431750b4"
+        },
+        {
+          "map": "cut-out",
+          "name": "LeafSet014_1K-JPG_Opacity.jpg",
+          "bytes": 86753,
+          "sha256": "b5f869bf0748b5d886ffe6e91eeded222169aeb20ddfb5ffe0189c3c59cb4493"
+        }
+      ]
+    },
+    {
+      "library": "ambientCG",
+      "id": "LeafSet016",
+      "title": "Leaf Set 016",
+      "authors": [],
+      "page": "https://ambientcg.com/a/LeafSet016",
+      "licence": "CC0 1.0",
+      "fetched": "2026-12-27",
+      "for": "leaves",
+      "across": "",
+      "archive": {
+        "url": "https://ambientcg.com/get?file=LeafSet016_1K-JPG.zip",
+        "bytes": 4151038,
+        "sha256": "c624926d28eeabc266ee942a1a0dc4aa559b10d575f3a37ecaa71915cde02220"
+      },
+      "maps": [
+        {
+          "map": "colour",
+          "name": "LeafSet016_1K-JPG_Color.jpg",
+          "bytes": 610591,
+          "sha256": "ea8d6ca36f8d9b5cab2a93d3fd3d3692f96efdab9558471f57d9f6ce11122ac9"
+        },
+        {
+          "map": "cut-out",
+          "name": "LeafSet016_1K-JPG_Opacity.jpg",
+          "bytes": 91872,
+          "sha256": "2e949862f101eb14e19d2ea7a6db862487cc4d9c1d977f3fbb0ed58ebe0ce9c0"
+        }
+      ]
+    },
+    {
+      "library": "ambientCG",
+      "id": "LeafSet017",
+      "title": "Leaf Set 017",
+      "authors": [],
+      "page": "https://ambientcg.com/a/LeafSet017",
+      "licence": "CC0 1.0",
+      "fetched": "2026-12-27",
+      "for": "leaves",
+      "across": "",
+      "archive": {
+        "url": "https://ambientcg.com/get?file=LeafSet017_1K-JPG.zip",
+        "bytes": 3906793,
+        "sha256": "3538337e27f448572a019050370cb9b454f07bffc7cc6627b89d2cc9d1f7b3fb"
+      },
+      "maps": [
+        {
+          "map": "colour",
+          "name": "LeafSet017_1K-JPG_Color.jpg",
+          "bytes": 550122,
+          "sha256": "8ca7e8af7758eeb8af127f83dd9871ff872b382936cf46494365f6fac67b0f59"
+        },
+        {
+          "map": "cut-out",
+          "name": "LeafSet017_1K-JPG_Opacity.jpg",
+          "bytes": 72019,
+          "sha256": "f2b10c392c9c6a555c3f60978d530243b7dac2d3a6e4854f7de0df0f75a22775"
+        }
+      ]
+    },
+    {
+      "library": "ambientCG",
+      "id": "LeafSet019",
+      "title": "Leaf Set 019",
+      "authors": [],
+      "page": "https://ambientcg.com/a/LeafSet019",
+      "licence": "CC0 1.0",
+      "fetched": "2026-12-27",
+      "for": "leaves",
+      "across": "",
+      "archive": {
+        "url": "https://ambientcg.com/get?file=LeafSet019_1K-JPG.zip",
+        "bytes": 5544781,
+        "sha256": "3654e5cd156ee99192ca0d006f08bdb6d1470f6a9686be2dfad625b37a135d55"
+      },
+      "maps": [
+        {
+          "map": "colour",
+          "name": "LeafSet019_1K-JPG_Color.jpg",
+          "bytes": 648963,
+          "sha256": "106f26456e5dd12061216b84963ee792132297c3fdc499c87bd770cd9861bc92"
+        },
+        {
+          "map": "cut-out",
+          "name": "LeafSet019_1K-JPG_Opacity.jpg",
+          "bytes": 380804,
+          "sha256": "81eb93064509f8f0be67c4988488c172cee69784eb8da9d962f4653ceb959895"
+        }
+      ]
+    },
+    {
+      "library": "ambientCG",
+      "id": "LeafSet024",
+      "title": "Leaf Set 024",
+      "authors": [],
+      "page": "https://ambientcg.com/a/LeafSet024",
+      "licence": "CC0 1.0",
+      "fetched": "2026-12-27",
+      "for": "leaves",
+      "across": "",
+      "archive": {
+        "url": "https://ambientcg.com/get?file=LeafSet024_1K-JPG.zip",
+        "bytes": 4744373,
+        "sha256": "5038f0dfb53647b2eed16adb9043f530f82a4fde3321f91ae59df74ba2f7ace1"
+      },
+      "maps": [
+        {
+          "map": "colour",
+          "name": "LeafSet024_1K-JPG_Color.jpg",
+          "bytes": 873195,
+          "sha256": "f5c6cbf36de217af8ae06cf5d7badd035e04c341594aa618abacc2a9d8dbb8c8"
+        },
+        {
+          "map": "cut-out",
+          "name": "LeafSet024_1K-JPG_Opacity.jpg",
+          "bytes": 88675,
+          "sha256": "1b8e15edfc3b28f7f7607097499768cc7110345a3611d9b75d4bf70c54faef0b"
+        }
+      ]
+    }
+  ],
+  "files": [
+    {
+      "file": "ground-tar.webp",
+      "kind": "ground",
+      "from": [
+        "worn_asphalt"
+      ],
+      "stands": "tar",
+      "tile": 1.0,
+      "rise": 0.0065,
+      "done": "512 by 512 at the photograph's own scale from row 100, column 450, joined to repeat along the way of least difference; height from the displacement and tone from the colour's lightness, each with everything broader than 40 texels taken out; tone brought to a mean of a half and a spread of 0.15",
+      "encoding": "WebP, grey, quality 62: 512 by 1024, the height above and the tone below, rows from the north",
+      "by": "tools/swatch/make.py (relief.py)",
+      "used": "the ground's detail set, once it is laid",
+      "bytes": 140352,
+      "sha256": "b0ec8bd364c72fa18a4cba68d32e01a2b9da6b7fd89a5e90cdf9f2112d518b41"
+    },
+    {
+      "file": "ground-stone.webp",
+      "kind": "ground",
+      "from": [
+        "rock_08"
+      ],
+      "stands": "stone",
+      "tile": 1.5,
+      "rise": 0.0046,
+      "done": "the whole map, halved; height from the displacement and tone from the colour's lightness, each with everything broader than 16 texels taken out; tone brought to a mean of a half and a spread of 0.15",
+      "encoding": "WebP, grey, quality 62: 512 by 1024, the height above and the tone below, rows from the north",
+      "by": "tools/swatch/make.py (relief.py)",
+      "used": "the ground's detail set, once it is laid",
+      "bytes": 107576,
+      "sha256": "ac37fc9d593437feff186c3d4e711beb7e38660a9908c1bfa0c46d1837c3697a"
+    },
+    {
+      "file": "ground-loose.webp",
+      "kind": "ground",
+      "from": [
+        "gravel"
+      ],
+      "stands": "loose",
+      "tile": 1.0,
+      "rise": 0.0085,
+      "done": "512 by 512 at the photograph's own scale from row 0, column 0, joined to repeat along the way of least difference; height from the displacement and tone from the colour's lightness, each with everything broader than 40 texels taken out; tone brought to a mean of a half and a spread of 0.126",
+      "encoding": "WebP, grey, quality 62: 512 by 1024, the height above and the tone below, rows from the north",
+      "by": "tools/swatch/make.py (relief.py)",
+      "used": "the ground's detail set, once it is laid",
+      "bytes": 120424,
+      "sha256": "b279f8e732f8778a0a07c6f378c06ada54779a50a2a610d1c11a8c62d87d5b13"
+    },
+    {
+      "file": "ground-earth.webp",
+      "kind": "ground",
+      "from": [
+        "forest_ground_05"
+      ],
+      "stands": "earth",
+      "tile": 2.0,
+      "rise": 0.0092,
+      "done": "the whole map, halved; height from the displacement and tone from the colour's lightness, each with everything broader than 40 texels taken out; tone brought to a mean of a half and a spread of 0.109",
+      "encoding": "WebP, grey, quality 62: 512 by 1024, the height above and the tone below, rows from the north",
+      "by": "tools/swatch/make.py (relief.py)",
+      "used": "the ground's detail set, once it is laid",
+      "bytes": 114704,
+      "sha256": "4bbe72f0e16f770e0eeb51a417ec1b436420f204e77c32c7148e5c3b18219208"
+    },
+    {
+      "file": "ground-turf.webp",
+      "kind": "ground",
+      "from": [
+        "leafy_grass"
+      ],
+      "stands": "turf",
+      "tile": 1.0,
+      "rise": 0.0079,
+      "done": "512 by 512 at the photograph's own scale from row 0, column 0, joined to repeat along the way of least difference; height from the displacement and tone from the colour's lightness, each with everything broader than 40 texels taken out; tone brought to a mean of a half and a spread of 0.136",
+      "encoding": "WebP, grey, quality 62: 512 by 1024, the height above and the tone below, rows from the north",
+      "by": "tools/swatch/make.py (relief.py)",
+      "used": "the ground's detail set, once it is laid",
+      "bytes": 145232,
+      "sha256": "fd98986676686e284d7b64cec8f160c4a0b7ea58107bd673fcadcb3dd5082ec5"
+    },
+    {
+      "file": "ground-shingle.webp",
+      "kind": "ground",
+      "from": [
+        "clean_pebbles"
+      ],
+      "stands": "shingle",
+      "tile": 1.0,
+      "rise": 0.0117,
+      "done": "512 by 512 at the photograph's own scale from row 450, column 450, joined to repeat along the way of least difference; height from the displacement and tone from the colour's lightness, each with everything broader than 40 texels taken out; tone brought to a mean of a half and a spread of 0.139",
+      "encoding": "WebP, grey, quality 62: 512 by 1024, the height above and the tone below, rows from the north",
+      "by": "tools/swatch/make.py (relief.py)",
+      "used": "the ground's detail set, once it is laid",
+      "bytes": 97060,
+      "sha256": "29c916617696d2b25759e02c94feb0f2b8ede15289894e8e902dbac7e5cdd52a"
+    },
+    {
+      "file": "ground-litter.webp",
+      "kind": "ground",
+      "from": [
+        "leaves_forest_ground"
+      ],
+      "stands": "litter",
+      "tile": 1.26,
+      "rise": 0.0131,
+      "done": "the whole map, halved; height from the displacement and tone from the colour's lightness, each with everything broader than 40 texels taken out; tone brought to a mean of a half and a spread of 0.13",
+      "encoding": "WebP, grey, quality 62: 512 by 1024, the height above and the tone below, rows from the north",
+      "by": "tools/swatch/make.py (relief.py)",
+      "used": "the ground's detail set, once it is laid",
+      "bytes": 99496,
+      "sha256": "8fcc68cb77967ab6c8ea9683daf2414e4a71c387c7b2475e843a489301c17c7b"
+    },
+    {
+      "file": "ground-setts.webp",
+      "kind": "ground",
+      "from": [
+        "PavingStones070"
+      ],
+      "stands": "setts",
+      "tile": 1.15,
+      "rise": 0.0127,
+      "done": "the whole map, halved; height from the displacement and tone from the colour's lightness, each with everything broader than 40 texels taken out; tone brought to a mean of a half and a spread of 0.12",
+      "encoding": "WebP, grey, quality 62: 512 by 1024, the height above and the tone below, rows from the north",
+      "by": "tools/swatch/make.py (relief.py)",
+      "used": "the ground's detail set, once it is laid",
+      "bytes": 88798,
+      "sha256": "781c7e1bf4da94be5e8326ddf955f4ca6b7996ac28416fa053d1789c103cf893"
+    },
+    {
+      "file": "ground-mud.webp",
+      "kind": "ground",
+      "from": [
+        "brown_mud_03"
+      ],
+      "stands": "mud",
+      "tile": 1.3,
+      "rise": 0.0128,
+      "done": "the whole map, halved; height from the displacement and tone from the colour's lightness, each with everything broader than 40 texels taken out; tone brought to a mean of a half and a spread of 0.11",
+      "encoding": "WebP, grey, quality 62: 512 by 1024, the height above and the tone below, rows from the north",
+      "by": "tools/swatch/make.py (relief.py)",
+      "used": "the ground's detail set, once it is laid",
+      "bytes": 66760,
+      "sha256": "8ca75539bf4a325720c69664bb636337a6357f19c9ce81e5304f4f65fba5f8bd"
+    },
+    {
+      "file": "leaves.webp",
+      "kind": "leaves",
+      "from": [
+        "LeafSet001",
+        "LeafSet003",
+        "LeafSet009",
+        "LeafSet010",
+        "LeafSet014",
+        "LeafSet016",
+        "LeafSet017",
+        "LeafSet019",
+        "LeafSet024",
+        "fern_02",
+        "grass_medium_01",
+        "grass_medium_02",
+        "nettle_plant",
+        "pine_tree_01",
+        "shrub_01"
+      ],
+      "stands": "sycamore, oak, ash, beech, elm, hawthorn, blackthorn, hazel, bramble, ivy, pine, yew, cypress, palm, grass, bracken",
+      "done": "single leaves cut out of the colour and alpha maps, set on drawn twigs as sixteen sprigs of 256 by 256, their greens brought to June's by the gains in SPRIGS",
+      "encoding": "WebP, colour, quality 86: 1024 by 2048, the colour above and the cut-out below as a grey",
+      "by": "tools/swatch/make.py (leaves.py)",
+      "used": "the leaf cards, once they are hung",
+      "bytes": 150406,
+      "sha256": "a71cac7db27ede9acbf28ee033e5d3a794d1a568e53592088d1a9f9a857dba9b"
+    }
+  ]
+}

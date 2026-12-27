@@ -1,3 +1,4 @@
+import { skyLight } from '../gull/view/skylight'; // Gull Britannia: (tide)
 import { lambertOf, loadFix, measureMaterials, saveFix, type MaterialCheck, type MaterialFix } from './gpuCheck';
 import * as THREE from 'three';
 import { disposeObject } from './dispose';
@@ -370,7 +371,6 @@ export class SceneView {
     this.water = new Water(sunDir, FOG, FOG_DENSITY);
     this.scene.add(this.water.mesh, this.water.farMesh);
     this.water.setDetail(this.graphics.water);
-    this.water.setEnv(this.envMap ?? null);
 
     this.boat = new SquibModel(params);
     this.boatRoot.add(this.boat.group);
@@ -447,8 +447,6 @@ export class SceneView {
     this.envMap = this.pmrem.fromScene(skyScene, 0.02).texture;
     if (disc) disc.value = shown;
     this.scene.environment = this.materialFix === 'no-reflections' ? null : this.envMap;
-    // The water reflects the same sky (so a golden or grey sky shows in it); set before the old map goes.
-    this.water?.setEnv(this.envMap);
     old?.dispose();
     const gen = ++this.horizonGen;
     readHorizon(this.renderer, this.envMap)
@@ -502,7 +500,9 @@ export class SceneView {
     fog.density = density;
     this.fogMix = { overcast: Math.min(1, cloud * 0.9 + (visibilityM < 3000 ? 0.3 : 0)), night: 1 - (0.03 + 0.97 * day) };
     this.updateFogColour();
-    this.water.setSky({ sunDir: this.sunDir, fogColor: fog.color, fogDensity: density, cloud, day, glint: Math.max(0, sunVis), sunColor: SUN_COLOUR });
+    // Gull Britannia: (tide) the water takes the light from the game's own table (src/gull/view/skylight.ts).
+    this.water.setFog(density);
+    this.water.setLight(skyLight((Math.asin(Math.min(1, Math.max(-1, this.sunDir.y))) * 180) / Math.PI, cloud, lowCloud, visibilityM), cloud, 0, this.sunDir, day);
     const light = this.water.light;
     this.wake.setLight(light);
     this.hullFoam.setLight(light);
@@ -551,7 +551,6 @@ export class SceneView {
       fog.color.setRGB(r / wsum, g / wsum, b / wsum, THREE.SRGBColorSpace);
     } else fog.color.copy(FOG);
     fog.color.lerp(FOG_OVERCAST, this.fogMix.overcast).lerp(NIGHT, this.fogMix.night);
-    this.water.setFogColour(fog.color);
     this.clouds.setFogColour(fog.color);
   }
 

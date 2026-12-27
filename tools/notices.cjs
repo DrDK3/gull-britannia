@@ -30,6 +30,20 @@ const RECORDINGS = [
   { name: 'Versilian Studios Chamber Orchestra 2, Community Edition; recorded by Sam Gossner and Simon Dalzell (CC0 1.0): music/trumpet.wav, trombone.wav and piano.wav', file: 'public/music/licences/vsco-2-ce.txt' },
 ];
 
+/** The photographed surfaces (swatch, D511): CC0 asks for no notice, and the game gives one. */
+const PHOTOS = path.join(root, 'src/render/photo/ledger.json');
+
+function photographs() {
+  const { libraries, licence, assets } = JSON.parse(fs.readFileSync(PHOTOS, 'utf8'));
+  return [
+    `${RULE}\nPhotographed surfaces of the ground and the leaves (${licence.name})\n${RULE}`,
+    `They ask for nothing in return. The dedication: ${licence.text}`,
+    ...libraries.map((l) =>
+      [`From ${l.name}, ${l.address}:`, ...assets.filter((a) => a.library === l.name).map((a) => `  ${a.title} (${a.id})${a.authors.length ? `, by ${a.authors.join(', ')}` : ''}: ${a.page}`)].join('\n'),
+    ),
+  ].join('\n\n');
+}
+
 const text = (file) => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n').trim();
 
 function licenceOf(lib) {
@@ -63,6 +77,7 @@ function build() {
   }
   for (const f of FONTS) parts.push(`${RULE}\n${f.name}\n${RULE}\n\n${text(path.join(root, f.file))}`);
   for (const f of RECORDINGS) parts.push(`${RULE}\n${f.name}\n${RULE}\n\n${text(path.join(root, f.file))}`);
+  parts.push(photographs());
   return parts.join('\n\n\n') + '\n';
 }
 
