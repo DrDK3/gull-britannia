@@ -129,7 +129,7 @@ Reading waiting: 10.2 s at worst. The van was never within two minutes.
 | **G-13** | A line cut off by an urgent one is said again from the start, each time: where to drop it, up to five times, and on 2 starts in 20 after the drop was made | File 7, and every file by its rule | **Yes**, for every file: heard again once, and not when its order is done |
 | **G-14** | The van is never felt | File 8, every run | **No**: see section 6 |
 | **G-15** | "Wait for the light to go by", and no light on the screen: the drawn beam ends 260 m out and she waits 400 to 700 m from it | File 6, my own first version of the gaps | **Yes**: the light is seen on the ground as it crosses the gap |
-| **G-16** | "Look at him", and a wall on the screen: the gull comes to his doorway looking along the passage | File 8, every run | **Yes**: said only from before his doorway, and the marker is then on him, to say which way to look |
+| **G-16** | "Look at him", and a wall on the screen (`m8_look_at_him.jpg`): the gull comes to his doorway looking along the passage | File 8, every run | **Yes**: said only from before his doorway, and the marker is then on him, to say which way to look |
 | **G-17** | On a telephone the alert's rungs run under the orders and its reason breaks a word to a line | File 6, all of it: the only file whose alert gives a standing reason | **Yes**: the reason has its own line |
 
 The one change that would do most: File 6, G-1 (made). File 7, a way of seeing the hit on a second pass. File 8, a longer file.
