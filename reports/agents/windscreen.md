@@ -75,6 +75,8 @@ A sitter is 1,038 to 1,182. A near car with a driver is therefore about 2,900 tr
 - **No measured shape changed.** `moverShapes.json` is untouched and `moverShapes.test.ts`, which measures every model again, passes. `tools/movers-shapes.ts` itself does not run here: it stops at `import.meta.env` in `src/render/photo/load.ts`, which came with the photographed grounds and is not in my change. The lead may want it mended.
 - **Nothing here should change the bake.** The parked buses take a finish but keep their triangles, and no parked car's place, model or paint moved. I baked nothing, so this is argued from the tests and not seen in a bake.
 
+**The start of a file.** The first two runs after the merge failed one check, `onboarding` a (File 1 to the first input, under 10 s): 10.8 s and 12.0 s, where some fifty runs without this work lie between 4.8 and 9.8 s. The near models are made in the moment before a file begins (`later.ts`), and this work had doubled that. The cuts, the rubbers and the merge now write straight into arrays of their size (every model hashed: not a bit of any differs).
+
 @@CI@@
 
 ## What is left, in the order a player would notice
