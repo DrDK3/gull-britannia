@@ -203,7 +203,7 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
       <Fragment key={o.id}>
         {firstLocked && (
           <p className="gb-fine gb-locked-note" id="gb-locked-note">
-            {st.thumbsOnly ? 'The other files want a keyboard. Section G has asked for longer thumbs and been refused.' : 'Finish the previous operation to open the next file.'}
+            {!forThumb(o.id) ? 'This file wants a keyboard. Section G has asked for longer thumbs and been refused.' : 'Finish the previous operation to open the next file.'}
           </p>
         )}
         <button className={open ? (i === first ? 'gb-primary' : '') : 'gb-locked'} data-autofocus={i === first && !back ? true : undefined} disabled={!open} aria-describedby={open ? undefined : 'gb-locked-note'} data-next={next || undefined} onClick={() => game.showBriefing(o.id)}>
@@ -221,7 +221,7 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
           )}
         </button>
         {/* (sitting, D174) A file that has been closed can be sat again: beside it, with a best of its own. */}
-        {done.includes(o.id) && hasSecondSitting(o.id) && !st.thumbsOnly && (
+        {done.includes(o.id) && hasSecondSitting(o.id) && forThumb(o.id) && (
           <div className="gb-again">
             <button data-again={o.id} aria-label={`File ${OPERATIONS.indexOf(o) + 1}, second sitting${again ? ` ${again.grade}: your best, ${again.total}` : ''}`} onClick={() => game.showBriefing(o.id, 2)}>
               Second sitting{again && ' '}
@@ -473,7 +473,7 @@ function ReadyGate({ game, st }: { game: GullGame; st: GameState }) {
             </button>
           )}
           {/* A tablet with a trackpad as well: the thumbs are one of its ways, not the first. */}
-          {st.finger && !thumbs && GLASS_FILES.has(st.operation ?? '') && !st.again && <button onClick={() => game.begin('touch')}>Thumbs</button>}
+          {st.finger && !thumbs && GLASS_FILES.has(st.operation ?? '') && <button onClick={() => game.begin('touch')}>Thumbs</button>}
           <button onClick={() => game.begin('keys')} aria-describedby="gb-ready-how">
             Keyboard only
           </button>

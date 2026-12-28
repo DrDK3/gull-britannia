@@ -74,7 +74,7 @@ async function thumbs(context, page) {
 
   /** Hold the picture, step the clock with whatever thumbs are down, and say what a player sees and would do. */
   const step = (seconds) =>
-    page.evaluate((n) => {
+    page.evaluate(async (n) => {
       const g = window.__gull.game;
       cancelAnimationFrame(g.raf);
       g.frozen = true;
@@ -110,6 +110,9 @@ async function thumbs(context, page) {
       }
       const near = m.guards.filter((x) => !x.civilian).sort((p, q) => Math.hypot(p.pos.e - b.pos.e, p.pos.n - b.pos.n) - Math.hypot(q.pos.e - b.pos.e, q.pos.n - b.pos.n))[0];
       if (near) out.guard = see({ e: near.pos.e, n: near.pos.n, h: near.pos.h + 1.5 });
+      // The buttons as the page has drawn them for this moment, not for the one before.
+      await new Promise((r) => setTimeout(r, 0));
+      await new Promise((r) => setTimeout(r, 0));
       out.buttons = {};
       for (const el of document.querySelectorAll('.gb-thumb')) {
         const r = el.getBoundingClientRect();

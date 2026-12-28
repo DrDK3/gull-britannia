@@ -24,8 +24,11 @@ import { shapeAxis } from './input';
 /** What a thumb can do. */
 export const GLASS: ReadonlySet<ActionId> = new Set<ActionId>(['look', 'flap', 'land', 'scout', 'forward', 'interact', 'eat', 'poop', 'signal', 'call', 'pause', 'accept', 'cancel', 'smooth']);
 
-/** The files a thumb can finish (measured: the stranger with these buttons, tests/gull/touch.test.ts). */
-export const GLASS_FILES: ReadonlySet<string> = new Set(['m1', 'free']);
+/**
+ * The files a thumb can finish, in either sitting (measured: the stranger with these buttons on twenty starts of each,
+ * tests/gull/touchFiles*.test.ts). A new file is not offered to a thumb until it is flown there and named here.
+ */
+export const GLASS_FILES: ReadonlySet<string> = new Set(['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'free']);
 
 /** How far the thumb goes from the middle of its stick for a full turn (CSS px). */
 export const STICK_R = 56;
