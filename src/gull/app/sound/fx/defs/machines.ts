@@ -515,6 +515,33 @@ function railJoints(sr: number, r: Rng): Buf {
   return out;
 }
 
+/** (goods) Buffers running up down a rake of loose wagons: a heavy clank, then the next and the next, each less. */
+function buffersClank(sr: number, r: Rng): Buf {
+  const out = buf(sr, 1.7);
+  const BUFFER: Material = { modes: [{ f: 205, tau: 0.12, amp: 1 }, { f: 470, tau: 0.1, amp: 0.8 }, { f: 1130, tau: 0.06, amp: 0.5 }, { f: 2350, tau: 0.03, amp: 0.3 }], grit: 0.15, hard: 0.9 };
+  let t = 0;
+  for (let i = 0; i < 5; i++) {
+    const g = 1 - 0.16 * i;
+    mixInto(out, thump(sr, r, between(r, 75, 95), 0.07), t * sr, 4 * g);
+    mixInto(out, knock(sr, 0.45, BUFFER, 1, r), t * sr, g);
+    // The coupling's links falling back.
+    mixInto(out, knock(sr, 0.1, LINK, 0.4, r), (t + between(r, 0.05, 0.09)) * sr, 0.25 * g);
+    t += between(r, 0.17, 0.27);
+  }
+  return out;
+}
+
+/** (goods) A wagon's side brake dropped and pinned: the lever's weight in its guide, then two teeth of the rack. */
+function wagonBrake(sr: number, r: Rng): Buf {
+  const out = buf(sr, 0.9);
+  const LEVER: Material = { modes: [{ f: 620, tau: 0.09, amp: 1 }, { f: 1480, tau: 0.06, amp: 0.7 }, { f: 2900, tau: 0.03, amp: 0.4 }], grit: 0.15, hard: 0.95 };
+  mixInto(out, thump(sr, r, 130, 0.04), 0, 2);
+  mixInto(out, knock(sr, 0.4, LEVER, 1, r), 0, 0.9);
+  const a = between(r, 0.26, 0.32);
+  for (const t of [a, a + between(r, 0.14, 0.18)]) mixInto(out, knock(sr, 0.14, LINK, 0.8, r), t * sr, 0.55);
+  return out;
+}
+
 /** Brakes coming on: the blocks' squeal, then the hiss of air let out. */
 function trainBrakes(sr: number, r: Rng): Buf {
   const out = buf(sr, 2.0);
@@ -826,6 +853,8 @@ export const MACHINE_FX: Record<string, FxDef> = {
   ferry_signal: { len: 3.4, takes: 3, sr: 22050, loud: -16, spread: { rate: 0.01, gain: 1 }, make: (sr, r) => ferrySignal(sr, r) },
   doors_slam: { len: 1.3, takes: 4, loud: -16, spread: { rate: 0.05, gain: 1.5 }, make: (sr, r) => doorsSlam(sr, r) },
   rail_joints: { len: 0.8, takes: 5, loud: -18, spread: { rate: 0.05, gain: 1.5 }, make: (sr, r) => railJoints(sr, r) },
+  buffers_clank: { len: 1.7, takes: 5, loud: -17, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => buffersClank(sr, r) },
+  wagon_brake: { len: 0.9, takes: 4, loud: -21, spread: { rate: 0.05, gain: 1.5 }, make: (sr, r) => wagonBrake(sr, r) },
   train_brakes: { sr: 22050, len: 2.0, takes: 3, loud: -20, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => trainBrakes(sr, r) },
   station_bell: { sr: 22050, len: 2.0, takes: 3, loud: -18, spread: { rate: 0.01, gain: 1 }, make: (sr, r) => stationBell(sr, r) },
   trolley: { len: 2.5, takes: 3, sr: 22050, loud: -26, spread: { rate: 0.05, gain: 2 }, make: (sr, r) => trolley(sr, r) },

@@ -69,6 +69,8 @@ export interface TrainsInput {
   crossing: { e: number; n: number; roadBearing: number; width: number };
   /** Each kind's shape, measured from the drawn model (src/gull/game/moverShapes.json `stock`). */
   shapes: Readonly<Record<string, ShapeData>>;
+  /** handoff: (goods) The goods yard's roads (./goodsYard.ts), each from its station end. */
+  yard?: { wharfRoad: readonly Pt[]; wharf: readonly Pt[]; wharfSide: readonly Pt[] };
 }
 
 /** Line speeds (m/s, E): 10 mph in the station and its throat, 25 mph along the river and over the crossing, 40 mph beyond. */
@@ -153,6 +155,21 @@ export class RailPath {
     const x = Math.max(0, Math.min(this.tops.length - 1.001, s));
     const i = Math.floor(x);
     return this.tops[i]! + (this.tops[i + 1]! - this.tops[i]!) * (x - i);
+  }
+
+  /** handoff: (goods) Even out the rail top over `w` m each way: two roads' profiles meet with a step of up to 0.1 m. */
+  even(w: number): this {
+    const was = this.tops.slice();
+    for (let i = 0; i < was.length; i++) {
+      let sum = 0;
+      let c = 0;
+      for (let k = Math.max(0, i - w); k <= Math.min(was.length - 1, i + w); k++) {
+        sum += was[k]!;
+        c++;
+      }
+      this.tops[i] = sum / c;
+    }
+    return this;
   }
 
   /** The nearest point's s, and how far (e, n) is from the line. */
@@ -306,6 +323,8 @@ export class Trains implements MoverDriver {
   /** How far open the platform side's doors are drawn (0 shut to 1 open). */
   ajar = 0;
   private rng = new Rng(1967);
+  /** handoff: (goods) Somebody else's train wants the crossing's gates across the road too (./goodsYard.ts). It can only hold them shut longer. */
+  alsoShut?: () => boolean;
   /** Each signal passed at danger (a test's tripwire; it never happens). */
   readonly spads: string[] = [];
 
@@ -768,6 +787,7 @@ export class Trains implements MoverDriver {
       const a = this.arms[k]!;
       this.arms[k] = snap ? to : to > a ? Math.min(to, a + dt / ARM_S) : Math.max(to, a - dt / ARM_S);
     }
+    if (this.alsoShut?.()) shut = true;
     const to = shut ? 1 : 0;
     this.gate = snap ? to : to > this.gate ? Math.min(to, this.gate + dt / GATE_SWING_S) : Math.max(to, this.gate - dt / GATE_SWING_S);
   }

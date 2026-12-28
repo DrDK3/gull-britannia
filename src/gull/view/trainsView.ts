@@ -21,7 +21,7 @@ const DOOR_OPEN_RAD = 1.7;
 type ToScene = (e: number, n: number, h: number, out?: THREE.Vector3) => THREE.Vector3;
 
 /** The stock's material: vertex colours, and the windows (`aPaint`) dark glass by day, lit after dark. */
-function stockMaterial(lit: { value: number }): THREE.MeshStandardMaterial {
+export function stockMaterial(lit: { value: number }): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.1 });
   m.onBeforeCompile = (shader) => {
     shader.uniforms['uLit'] = lit;

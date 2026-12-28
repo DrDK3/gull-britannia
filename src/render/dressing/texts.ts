@@ -311,6 +311,19 @@ export const ORDERS: readonly Face[] = [
     ],
     'G. BOROVSKY, Private, the Anti-Gull Section',
   ),
+  // Gull Britannia: (goods) by the wharf's line in Kingswear's goods yard.
+  order(
+    'order-goods',
+    'ВНИМАНИЕ',
+    'KINGSWEAR GOODS · TRANSPORT SECTION',
+    [
+      'Forms, blank, travel in open wagons.',
+      'Forms, completed, travel sheeted.',
+      'A wagon marked RETURN EMPTY will be returned.',
+      'It will be counted first. It counts as one.',
+    ],
+    'For the Commandant: the Transport Section',
+  ),
   // Gull Britannia (agent battery, O-54): at the gates of the missile batteries (src/gull/game/battery.ts).
   {
     ...order(

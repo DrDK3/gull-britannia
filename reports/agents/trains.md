@@ -17,6 +17,11 @@ is 3.9 m; the exhaust rises above that but is not solid):
 | The release road (3.4 m on the river side of platform 1's) | the crossover's end at (103.2, 131.1) | (226.5, 361.8), where the second road over the bridge begins |
 | The road over the bridge | (226.5, 361.8) | (224.8, 451.9), on the Hoodown road |
 | The Hoodown road | its points on the running line at (229.7, 408.6) | (220.9, 481.9), where the engine stops (the road runs on, 8 m off the running line, back into it at (233.2, 590.0)) |
+| The wharf's line and its rails in the setts (goods, 28 December 2026: goods stock only) | (30, 107), in the setts | (100, 153), then (224, 320), where it joins the release road |
+| The wharf-side siding, the goods train's road (goods) | the buffers at (82.1, 121.3) | (196, 230), on the release road |
+
+The last two are the goods yard's (`src/gull/game/goodsYard.ts`): nothing solid within 2.5 m of their centre lines to
+4.2 m over the rail either, and no person within 2.6 m (`tests/gull/goodsYard.test.ts`). A wagon is 2.5 m wide.
 
 Gull Britannia (kingswear6): the roads of 1967 are laid by rule (`src/render/layout67/kingswearRoads67.ts`) and the
 rows above are theirs; the release road no longer runs through the shed's outer wall.
@@ -95,6 +100,11 @@ station (to 430 m from the buffers), 25 mph along the river (to 1520 m), 40 mph 
 | `loco` | 18.3 m | maroon Warship type, raked noses, four-figure headcode, yellow panels | 25 boxes |
 | `coach-maroon`, `coach-bg` | 20.4 m | maroon lined; blue with pearl-grey window band | 31 boxes each |
 | `van` | 20.4 m | maroon, luggage doors, tail lamp | 17 boxes |
+| `shunter` (goods) | 7.9 m | green diesel shunter, red coupling rods, striped ends | 29 boxes |
+| `mineral`, `open`, `sheeted` (goods) | 6.2 m | steel mineral wagon with coal; plank-sided open with crates; the same under a roped sheet | 41 / 35 / 38 boxes |
+| `goods-van`, `container` (goods) | 6.4 m | planked van; a box container on a flat | 23 / 14 boxes |
+| `tank`, `bolster` (goods) | 6.6 m, 8.2 m | tank wagon; bolster wagon with timber | 48 / 51 boxes |
+| `brake` (goods) | 8.4 m | brake van with a veranda and a stove pipe | 30 boxes |
 
 The models are in `src/gull/view/trainModels.ts` (Kit geometry, no outside assets, no numbers, plates or emblems);
 their shapes are measured into `src/gull/game/moverShapes.json` (`stock`) by `tools/movers-shapes.ts`. Each vehicle is

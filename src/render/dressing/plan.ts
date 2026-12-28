@@ -573,6 +573,9 @@ const ON_GROUND: readonly GroundAsk[] = [
   // Gull Britannia: (trains) the garrison's timetable before the booking office, clear of the forecourt kept for the
   // sentries (src/render/layout67/kingswearTrack.ts KEEP_CLEAR).
   ['board', 25, 61, 'road', 'timetable-kingswear'],
+  // Gull Britannia: (goods) the Transport Section's notice (./texts.ts) by the wharf's line, facing whoever
+  // comes along the wharf from the station (src/render/layout67/goodsPlan.ts yardAt).
+  ['lowsign', 107.7, 155.2, 236, 'order-goods'],
   // The North Embankment's north end: the box, the barrier, the Anti-Gull Section's notice, a loudspeaker.
   ['sentry', -265, 739, 'road'],
   ['barrier', -262, 726, 'road'],

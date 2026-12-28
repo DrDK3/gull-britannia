@@ -65,6 +65,8 @@ export const INN_LINES: readonly (typeof PLACE_LINES)[number][] = [
   { id: 'dolphin', at: [[-473, 444]], r: 40, line: 'The Dolphin. Headquarters. I am in the back room, behind the darts. Do not wave at the window, Scrumpy.' },
   { id: 'floatingbridge', at: [[-269, 957]], r: 60, line: 'The Floating Bridge Inn. The ferry’s queue has always waited in it. Since 1963 the garrison waits its turn like anyone.' },
 ];
+/** (goods) Kingswear's goods yard at work (./goodsYard.ts), likewise, the first time a flight comes near it. */
+export const GOODS_PLACE: (typeof PLACE_LINES)[number] = { id: 'goods-yard', at: [[118, 165], [175, 225]], r: 45, line: 'Kingswear goods yard, Scrumpy. A wagon of blank forms in, a wagon of completed forms out. It is the same wagon.' };
 /** (flotilla, O-57) The garrison's patrol vessels and their crabbers: said the first time a flight comes near either
  * group, as a place's line (kept out of PLACE_LINES, which a flight over the hill and the creek hears in full). */
 export const FLOTILLA_PLACE: (typeof PLACE_LINES)[number] = { id: 'flotilla', at: FLOTILLA.filter((v) => v.kind !== 'crabber').map((v) => [v.e, v.n] as const), r: FLOTILLA_SAID_M, line: FLOTILLA_LINE };
@@ -539,7 +541,7 @@ export class FreeFlight extends Mission {
       this.cruiserSaid = true;
       this.say(mother, CRUISER_LINE, 6, 'normal');
     }
-    for (const p of [...PLACE_LINES, FLOTILLA_PLACE, ...INN_LINES, ...ADDITION_LINES]) {
+    for (const p of [...PLACE_LINES, FLOTILLA_PLACE, GOODS_PLACE, ...INN_LINES, ...ADDITION_LINES]) {
       if (this.placesSaid.has(p.id) || !p.at.some(([e, n]) => Math.hypot(g.pos.e - e, g.pos.n - n) < p.r)) continue;
       this.placesSaid.add(p.id);
       this.say(mother, p.line, 6, 'normal');
