@@ -56,8 +56,16 @@ could next be wanted, and starts a move over the lead only if it can be clear wi
 | Shunter, train engine, eight wagons, brake van | W, M, lead, running line | Movers, measured shapes |
 | Stored wagons on the turntable's spokes | As now, redrawn | Cells, as now |
 | Wagons on the wharf and the setts | Taken out of `WAGONS` | A bake takes their cells out |
-| Yard crane, loading gauge, cabin, hut, lamps, coal | Beside W, at 2.5 m or more from every road | Cells and posts: a bake |
-| Ten or so men | Off every road by 2.6 m | The street's people |
+| Yard crane (3 t kind, on its own short road) | W s 134, 6.3 m to the river's side | The plan's boxes: the bake's list `goods-plant` |
+| Loading gauge | W s 214, 3.1 m | A post; its arm and iron drawing only |
+| Shunters' cabin with its stove, lamp hut, weighbridge office, platelayers' trolley | W s 98, 88, 62 and 172, 5 to 9.4 m to the land's side | Cells |
+| Weighbridge plate, sacks and scales, parcels before the shed, point levers, the crane's rails, the yard's five lamps' light | Beside W | Drawing only |
+| Coal merchant's lorry | W s 204.6, 6.9 m, by the coal bays | The bake's `cars` list |
+| Two notices | by the weighbridge and the lamp hut | As any board |
+| Thirteen men (eleven of the railway's and the merchant's, two of the garrison's) | Off every road by 2.6 m | The street's people |
+
+The jetty is left alone: the garrison's submarine chaser and her crabbers lie at its head (`src/gull/game/flotilla.ts`).
+The ground discs do not move: a hand-worked yard's moves are given by the shunter, with a whistle and an arm.
 
 ## The files near it
 

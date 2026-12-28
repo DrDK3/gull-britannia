@@ -126,7 +126,7 @@ describe('layout 1967: Kingswear goods yard', () => {
 
   it('builds without a document, in one mesh, within its budget', () => {
     const y = buildLayout67({ ground: () => 4, detail: 'high' });
-    expect(y.group.children.length).toBe(3); // (grounds) the merged yard, its drawing-only small things, the parked cars
+    expect(y.group.children.length).toBe(4); // (goods) and the yard's crane; (grounds) the merged yard, its drawing-only small things, the parked cars
     expect(y.stats.wagons).toBe(WAGONS.length);
     expect(y.stats.sidingsM).toBeGreaterThan(300);
     expect(y.stats.triangles).toBeLessThan(40000);

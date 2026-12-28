@@ -8,6 +8,7 @@
  */
 import * as THREE from 'three';
 import { later } from '../../render/later';
+import { CABIN_PIPE } from '../../render/layout67/goodsYard67';
 import { Exhaust } from '../../render/railway';
 import { GOODS_STOCK, type GoodsKind, type GoodsYard } from '../game/goodsYard';
 import type { MoverPose } from '../game/movers';
@@ -27,6 +28,8 @@ export class GoodsView {
   private readonly made = new Set<Kind>();
   private readonly near = new Set<Kind>();
   private readonly exhaust = new Exhaust();
+  /** The shunters' cabin's stove (src/render/layout67/goodsYard67.ts), lit all day: a thread of smoke, seen from the yard. */
+  private readonly stove = new Exhaust();
   private readonly drift = new THREE.Vector3();
   private readonly pose: MoverPose = { e: 0, n: 0, h: 0, heading: 0, pitch: 0, roll: 0 };
   private readonly m4 = new THREE.Matrix4();
@@ -64,7 +67,7 @@ export class GoodsView {
       stockNearGeometry('loco');
       made.add('loco');
     });
-    this.group.add(this.exhaust.group);
+    this.group.add(this.exhaust.group, this.stove.group);
   }
 
   sync(alpha: number, toScene: ToScene, dark: number, dt: number, eye?: THREE.Vector3): void {
@@ -108,6 +111,8 @@ export class GoodsView {
       const g = kind === 'loco' ? (near ? stockNearGeometry('loco') : stockGeometry('loco')) : near ? goodsNearGeometry(kind) : goodsGeometry(kind);
       if (im.geometry !== g) im.geometry = g;
     }
+    const near = eye && CABIN_PIPE.h > 0 && eye.distanceTo(toScene(CABIN_PIPE.e, CABIN_PIPE.n, CABIN_PIPE.h, this.v)) < 220;
+    this.stove.update(dt, near ? this.v.clone() : undefined, near ? 1.1 : 0, true, this.drift.copy(this.blow).setY(-0.9));
     this.exhaust.update(dt, at, at ? 3 : 0, true, this.drift.copy(this.blow).setY(0.3));
   }
 }

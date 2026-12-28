@@ -56,7 +56,7 @@ export function measureMoverShapes(vehicles: readonly VehicleId[], vessels: read
   const out: MoverShapesData = { vehicles: {}, vessels: {}, tugs: {}, stock: {} };
   for (const kind of Object.keys(STOCK).sort() as StockKind[]) out.stock[kind] = shapeToData(shapeOf(stockGeometry(kind), STOCK_SHAPE));
   // handoff: (goods) The yard's vehicles, finer: a wagon's sides are 8 cm of plank with a well between them.
-  for (const kind of Object.keys(GOODS_STOCK).sort() as GoodsKind[]) out.stock[kind] = shapeToData(shapeOf(goodsGeometry(kind), GOODS_SHAPE));
+  for (const kind of Object.keys(GOODS_STOCK).sort() as GoodsKind[]) out.stock[kind] = JSON.parse(JSON.stringify(shapeToData(shapeOf(goodsGeometry(kind), GOODS_SHAPE)))) as ShapeData; // (as the file has it: no -0)
   for (const id of [...new Set(vehicles)].sort()) out.vehicles[id] = shapeToData(id === 'tank' ? shapeOf(vehicleShapeGeometry(id), TANK_SHAPE) : VEHICLE[id].kind === 'small' ? shapeOf(vehicleShapeGeometry(id), SMALL_SHAPE) : trimEnds(shapeOf(vehicleShapeGeometry(id), CAR_SHAPE)));
   for (const v of [...vessels].sort((a, b) => a.id.localeCompare(b.id))) {
     if (out.vessels[v.id]) continue;
