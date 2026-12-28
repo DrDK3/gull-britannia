@@ -1061,6 +1061,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             lobCol = mix(lobCol, vec3(0.5, 0.36, 0.13) * (0.7 + 0.6 * ptA.g), brass);
             lobCol = mix(work * 0.8, lobCol, aaBox(lob.x, -0.46, 0.46, wx));
             lobCol *= 1.0 - 0.6 * near * (1.0 - smoothstep(0.0, 0.03, abs(abs(lob.x) - 0.46)));
+#ifndef FAB_LOW
             if (lobOn > 2.5) lobCol = vec3(0.5, 0.47, 0.4);
             else if (lobOn > 1.5) {
               // Small tiles, black and buff, with a plain border.
@@ -1070,6 +1071,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
               if (abs(lob.x) > 0.54 || lobZ < 0.08) lobCol = vec3(0.36, 0.2, 0.12);
               lobCol *= 1.0 - 0.3 * uWet;
             }
+#endif
             lobCol *= 1.0 - (lobOn > 2.5 ? 0.5 : 0.62) * smoothstep(0.0, 0.75, lobZ);
             float lobWood = lobBox * (1.0 - doorGlass);
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.45, 0.37) * (1.0 - 0.3 * uWet), stepTile);

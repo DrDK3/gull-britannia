@@ -94,10 +94,11 @@ describe('the shop windows (src/render/fabric/goods.ts)', () => {
     expect(statSync(at('public/photo/windows.webp')).size).toBeLessThan(2.5e6);
     expect(statSync(at('public/photo/windows-half.webp')).size).toBeLessThan(0.9e6);
     expect(existsSync(at('tools/vitrine/trace.cpp'))).toBe(true);
-    // The depth never reaches 0, and the look's steps end at the window's back.
+    // The depth never reaches 0, and the look's steps reach the window's back with some to spare.
     expect(GOODS_DEPTH.least).toBeGreaterThan(64);
-    expect(SHOP_STEPS.at(-1)).toBe(GOODS_DEPTH.deep);
-    for (let i = 1; i < SHOP_STEPS.length; i++) expect(SHOP_STEPS[i]!).toBeGreaterThan(SHOP_STEPS[i - 1]!);
+    let z = 0;
+    for (let i = 0; i < SHOP_STEPS - 2; i++) z = z * 1.55 + 0.06;
+    expect(z).toBeGreaterThan(GOODS_DEPTH.deep);
     // Until it comes: a few colours a display, eight by four.
     expect(atob(SHEET.blur).length).toBe(SHEET.cols * SHEET.blurred[0]! * SHEET.rows * SHEET.blurred[1]! * 3);
   });

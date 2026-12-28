@@ -18,11 +18,11 @@ import { OVER_THE_WAY } from './../patina';
 const f = (x: number, n = 3) => x.toFixed(n);
 
 /** How much of the street a shop's glass shows at a square look: the cleanest pane in the street, so less than a house's. */
-export const SHOP_FACE = 0.075;
+export const SHOP_FACE = 0.09;
 /** The display as it is lit against the wall about it: it was traced with a white wall in the street's shade as 1. */
 export const SHOP_LIGHT = 1.35;
-/** The depths a look is tried at (m behind the glass): close by the glass, where the small things stand, then wider. */
-export const SHOP_STEPS = [0.05, 0.13, 0.25, 0.4, 0.6, GOODS_DEPTH.deep] as const;
+/** The most steps a look takes behind the glass (each 1.55 times the last and 6 cm; the back is met in six). */
+export const SHOP_STEPS = 9;
 /** The trades that had their word on the glass (the signwriter's gilt, or white on a cafe's): the rest have a clear pane. From memory (E). */
 export const ON_GLASS: readonly string[] = ['BANK', 'JEWELLER', 'CHEMIST', 'TEA ROOMS', 'TOBACCONIST', 'BOOKSELLER', 'CAFE', 'RESTAURANT', 'PRIVATE HOTEL', 'HAIRDRESSER', 'ESTATE AGENT', 'OUTFITTER', 'ANTIQUES'];
 /** The cards in the shops' doors, after the trades' words in the lettering's sheet (facade.ts tradeAtlas). */
@@ -67,36 +67,45 @@ export const SHOP_PARS_GLSL = /* glsl */ `
 #ifndef FAB_LOW
           if (deep > 0.0 && c.a > 0.012) {
             vec2 run = clamp(vec2(go.x, go.y + ${f(GOODS_FALL)}), -2.6, 2.6) * deep;
-            float steps[${SHOP_STEPS.length}] = float[${SHOP_STEPS.length}](${SHOP_STEPS.map((z) => f(z)).join(', ')});
+            // A step at a time, longer as it goes, and never past what it is looking at. Coming upon something nearer, it goes back to
+            // where that began: a face it has reached is what is seen; an edge a hand's breadth in front of it has been passed behind,
+            // and what stands there is what was last seen beside the edge (the sheet has nothing behind a thing).
             float z0 = 0.0;
             float over0 = c.a;
-            for (int i = 0; i < ${SHOP_STEPS.length}; i++) {
-              float z = steps[i];
-              vec4 d = goodsRead(tileAt, p + run * z);
-              float over = d.a - z;
-              c = d;
-              if (over <= 0.004) {
-                // Met between the last step and this one: twice nearer, by the slope of the two, then the colour there.
-                float z1 = z;
+            vec4 last = c;
+            for (int i = 0; i < ${SHOP_STEPS}; i++) {
+              float z = min(over0 > 0.0 ? z0 + over0 : ${f(GOODS_DEPTH.deep)}, min(z0 * 1.55 + 0.06, ${f(GOODS_DEPTH.deep)}));
+              c = goodsRead(tileAt, p + run * z);
+              float over = c.a - z;
+              if (abs(over) < 0.012) break;
+              if (over < 0.0 && over0 > 0.0) {
+                float a0 = z0;
+                float a1 = z;
+                float o1 = over;
+                vec4 m = c;
                 float at = z;
-                for (int k = 0; k < 3; k++) {
-                  at = mix(z0, z1, clamp(over0 / max(over0 - over, 1e-4), 0.08, 0.92));
-                  c = goodsRead(tileAt, p + run * at);
-                  float here = c.a - at;
-                  if (here > 0.004) {
-                    z0 = at;
-                    over0 = here;
+                for (int k = 0; k < 2; k++) {
+                  at = mix(a0, a1, clamp(over0 / max(over0 - o1, 1e-4), 0.06, 0.94));
+                  m = goodsRead(tileAt, p + run * at);
+                  if (m.a > at) {
+                    a0 = at;
+                    over0 = m.a - at;
+                    last = m;
                   } else {
-                    z1 = at;
-                    over = here;
+                    a1 = at;
+                    o1 = m.a - at;
                   }
                 }
-                c.a = at;
-                break;
+                if (abs(m.a - at) < 0.05) {
+                  c = m;
+                  break;
+                }
               }
-              c.a = z;
+              if (over > 0.0) last = c;
+              else c = last;
               z0 = z;
               over0 = over;
+              if (z >= ${f(GOODS_DEPTH.deep - 0.001)}) break;
             }
           }
 #endif
@@ -105,7 +114,7 @@ export const SHOP_PARS_GLSL = /* glsl */ `
 
 /** GLSL, after the patina's: what a shop's pane mirrors. The arguments are paneLight's (patina.ts). */
 export const SHOP_PANE_GLSL = /* glsl */ `
-        float shopFresnel(float cosA) { float g = 1.0 - clamp(cosA, 0.0, 1.0); g *= g; return ${f(SHOP_FACE)} + ${f(1 - SHOP_FACE)} * g * g * (1.0 - 0.35 * g); }
+        float shopFresnel(float cosA) { float g = 1.0 - clamp(cosA, 0.0, 1.0); g *= g; return ${f(SHOP_FACE)} + ${f(1 - SHOP_FACE)} * g * g; }
         vec3 shopPane(vec3 look, vec3 wn, vec3 n, float up, float along, float open, float night) {
           vec3 r = reflect(-look, n);
           float out1 = max(dot(r, wn), 0.03);

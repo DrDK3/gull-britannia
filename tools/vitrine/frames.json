@@ -66,5 +66,9 @@
 {"name": "p_wool_shop", "file": "free", "weather": "breeze", "js": "window.S.stand(-326.87,240.95,-326.9,242.95);window.CAM=undefined", "sun": [52, 215]},
 {"name": "p_bank", "file": "free", "weather": "breeze", "js": "window.S.stand(-347.85,327.92,-349.85,327.95);window.CAM=undefined", "sun": [52, 215]},
 {"name": "p_tobacconist", "file": "free", "weather": "breeze", "js": "window.S.stand(-376.62,414.45,-376.36,412.47);window.CAM=undefined", "sun": [52, 215]},
-{"name": "p_butcher", "file": "free", "weather": "breeze", "js": "window.S.stand(-351.95,222.07,-349.95,222.1);window.CAM=undefined", "sun": [52, 215]}
+{"name": "p_butcher", "file": "free", "weather": "breeze", "js": "window.S.stand(-351.95,222.07,-349.95,222.1);window.CAM=undefined", "sun": [52, 215]},
+{"name": "o_walk", "file": "free", "weather": "breeze", "cam": [[-386.2, 414.2, 3.7], [-388.8, 419.4, 3.1]], "sun": [52, 215]},
+{"name": "o_walk_night", "file": "free", "weather": "breeze", "cam": [[-386.2, 414.2, 3.7], [-388.8, 419.4, 3.1]], "sun": [-12, 320], "evening": 1, "dark": 0.95},
+{"name": "o_market", "file": "free", "weather": "breeze", "camG": [-481, 379, 1.6, -485, 391, 1.6], "sun": [52, 215]},
+{"name": "o_kingswear", "file": "free", "weather": "breeze", "camG": [55, -3, 1.6, 48, 6, 1.6], "sun": [52, 215]}
 ]
