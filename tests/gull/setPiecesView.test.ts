@@ -178,6 +178,21 @@ describe('the set pieces of Files 4 to 6', () => {
     expect(patch.visible).toBe(false);
   });
 
+  it('(latefiles) the light on the ground at a gap: along the beam, as far as the gap, as bright as the beam is near', () => {
+    const o = buildM6Prop(prop('searchlight'));
+    o.position.set(0, 6.4, 0);
+    const wash = o.getObjectByName('wash') as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+    const beam = { on: true, pitch: -0.1, lo: -0.14, hi: -0.06, len: 700, half: 0.035 };
+    syncM6Prop(o, prop('searchlight', beam), 1 / 60, 1, camera);
+    expect(wash.visible).toBe(false);
+    syncM6Prop(o, prop('searchlight', { ...beam, wash: { d: 420, up: 12, a: 1 } }), 1 / 60, 1, camera);
+    expect(wash.visible).toBe(true);
+    expect(wash.position.toArray()).toEqual([0, 12, -420]);
+    const full = wash.material.opacity;
+    syncM6Prop(o, prop('searchlight', { ...beam, wash: { d: 420, up: 12, a: 0.5 } }), 1 / 60, 1, camera);
+    expect(wash.material.opacity).toBeCloseTo(full / 2, 5);
+  });
+
   it('the boom, the College wing, the ferry and the moon build and sync', () => {
     const boom = buildM6Prop(prop('boom', { len: 200, up: 0 }));
     syncM6Prop(boom, prop('boom', { len: 200, up: 0.8 }), 1 / 60, 1, camera);

@@ -128,6 +128,8 @@ interface QueuedRadio extends RadioView {
   priority: RadioPriority;
   /** Cut off by an urgent line, and waiting to be heard again. */
   cut?: boolean;
+  /** (latefiles) Its order is done, or its moment past: a line cut off is not heard again then. */
+  moot?: () => boolean;
   /** Seconds spent waiting in the queue. */
   waited: number;
 }
@@ -171,8 +173,8 @@ export class MessageBus {
   // ------------------------------------------------------------------ radio
 
   /** A line on the radio. Urgent lines are heard at once; the rest in turn. */
-  radio(speaker: string, text: string, priority: RadioPriority = 'normal'): void {
-    const line: QueuedRadio = { id: ++this.seq, speaker, text, repeat: false, priority, waited: 0 };
+  radio(speaker: string, text: string, priority: RadioPriority = 'normal', moot?: () => boolean): void {
+    const line: QueuedRadio = { id: ++this.seq, speaker, text, repeat: false, priority, waited: 0, ...(moot ? { moot } : {}) };
     this.log.push({ id: line.id, t: this.now, kind: 'radio', speaker, text });
     this.lastRadio = line;
     this.enqueueRadio(line);
@@ -192,7 +194,8 @@ export class MessageBus {
     }
     if (cur && line.priority === 'urgent' && cur.item.priority !== 'urgent') {
       // Interrupt. A line cut off in its first two thirds is heard again afterwards.
-      if (cur.left > cur.total / 3) this.insertRadio({ ...cur.item, waited: 0, cut: true }, true);
+      // (latefiles) Once: where to drop it was said five times over the cruiser, and twice more after the drop.
+      if (cur.left > cur.total / 3 && !cur.item.cut) this.insertRadio({ ...cur.item, waited: 0, cut: true }, true);
       this.showRadio(line);
       this.makeRoom();
       return;
@@ -415,6 +418,7 @@ export class MessageBus {
       if (this.radioGap > 0) return;
     }
     // (Colour, at the head of the queue, only when nothing that teaches is waiting: it waits for a quiet radio.)
+    while (this.radioQueue[0]?.cut && this.radioQueue[0].moot?.()) this.radioQueue.shift();
     const head = this.radioQueue[0];
     if (head && (head.priority !== 'flavour' || this.colourMay())) this.showRadio(this.radioQueue.shift()!);
   }

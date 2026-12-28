@@ -2416,7 +2416,7 @@ export class GullGame {
         // The line's own priority, as the story wrote it ('urgent', 'normal', 'flavour'). A line that comes with an
         // alert, or in the last minutes of the clock, is heard at once unless it is only flavour.
         const said = this.worded(e.text);
-        if (said) this.messages.radio(e.speaker, said, radioPriorityOf(e.priority, urgent));
+        if (said) this.messages.radio(e.speaker, said, radioPriorityOf(e.priority, urgent), e.moot);
         break;
       }
       case 'toast':
