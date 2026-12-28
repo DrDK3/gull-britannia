@@ -160,7 +160,7 @@ async function thumbs(context, page) {
     const size = page.viewportSize();
     LEFT = { x: Math.round(size.width * 0.16), y: size.height - 130 };
     let s = await step(0);
-    const st = { ground: 0, wait: 0, scouted: 0, landing: 0, stuck: 0, near: 0, on: 0, onFor: '', crab: 0, at: undefined, empty: false };
+    const st = { ground: 0, wait: 0, scouted: 0, landing: 0, stuck: 0, near: 0, at0: 0, crab: 0, at: undefined, empty: false };
     const t0 = s.t;
     while (s.running && s.gate === 'flying' && s.t - t0 < cap && !done(s)) {
       seen = s.buttons;
@@ -192,19 +192,18 @@ async function thumbs(context, page) {
           await look(face);
           await hold(Math.abs(face.yaw) > 0.7 ? undefined : 'forward', p);
         } else if (s.flat !== undefined && (/\{(forward|land)\}/.test(p) || st.near > 4) && (s.flat < 12 || (/\b(walk|paddle)/i.test(p) && s.flat < 40 && s.level))) {
-          // (Standing on the marker and still told to walk, it walks straight on: at the head of File 8's stair.
-          // Once for each thing it is told: a marker that has moved on is turned to.)
-          if (s.flat < 0.6 && st.onFor !== p) Object.assign(st, { on: 1.5, onFor: p });
-          else st.on -= dt;
-          const there = st.on > 0;
-          await look(there ? undefined : face);
+          // (At the marker and still told the same, it does the other thing it is told: {flap}, at the head of File 8's
+          // stair, under the sky.)
+          st.at0 = s.flat < 1 && /\{flap\}/.test(p) ? st.at0 + dt : 0;
+          const off = st.at0 > 1.5;
+          await look(face);
           // (It turns to the marker before it walks: a walk begun looking the other way goes the other way.)
-          const turning = !there && !!face && Math.abs(face.yaw) > 0.7;
+          const turning = !!face && Math.abs(face.yaw) > 0.7;
           st.stuck = s.speed < 0.2 && !turning ? st.stuck + dt : 0;
           // (Stopped, it hops, and is walking again before it is down: up a stair is a hop and a step at a time.)
           const hop = st.stuck > 0.9 && !/Don.t flap/.test(p) && (/\{flap\}/.test(p) || st.near > 4 || s.dh < 2.4);
           if (hop) st.stuck = 0;
-          await hold(hop ? 'flap' : turning ? undefined : 'forward', p);
+          await hold(hop || off ? 'flap' : turning ? undefined : 'forward', p);
         } else {
           await look(face);
           st.ground = /\bWait\b/.test(p) ? 0 : st.ground + dt;
