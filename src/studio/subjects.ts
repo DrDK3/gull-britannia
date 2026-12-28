@@ -45,6 +45,8 @@ import { ITEM_KINDS, type ItemKind } from '../gull/game/items';
 import { buildPayoffProp, syncPayoffProp } from '../gull/view/payoffProps';
 import { armGeometry, gateGeometry, leafGeometry, stockGeometry, stockNearGeometry, type LeafLivery } from '../gull/view/trainModels';
 import type { StockKind } from '../gull/game/trains';
+import { GOODS_STOCK, type GoodsKind } from '../gull/game/goodsYard';
+import { goodsGeometry, goodsNearGeometry } from '../gull/view/goodsModels';
 import { ACT, PeopleDraw, dressAs, type DrawnPerson } from '../render/people';
 import { GAIT_FLOATS, gaitInto, strideFor } from '../render/gait';
 import { carryInto, doingAt, IDLE_FLOATS, idleExtra, idleInto, idlePose, type IdleKind, type IdleWho } from '../render/idle';
@@ -695,7 +697,7 @@ function carSubject(arg: string, pose: string): Subject {
 
 /** train:<dmu-motor|dmu-trailer|loco|coach-maroon|coach-bg|van|leaf|gate|arm>. The glass is lit or dark by the game's own material, so here it is plain; pose `plain`: as drawn from beyond TRAIN_NEAR_M. */
 function trainSubject(arg: string, pose = ''): Subject {
-  const geo = arg === 'gate' ? gateGeometry(7) : arg === 'arm' ? armGeometry() : arg === 'leaf' ? leafGeometry('green' as LeafLivery) : (pose === 'plain' ? stockGeometry : stockNearGeometry)((arg || 'dmu-motor') as StockKind);
+  const geo = arg in GOODS_STOCK ? (pose === 'plain' ? goodsGeometry : goodsNearGeometry)(arg as GoodsKind) : arg === 'gate' ? gateGeometry(7) : arg === 'arm' ? armGeometry() : arg === 'leaf' ? leafGeometry('green' as LeafLivery) : (pose === 'plain' ? stockGeometry : stockNearGeometry)((arg || 'dmu-motor') as StockKind);
   const mesh = new THREE.InstancedMesh(geo, paintMaterial(), 1);
   mesh.setMatrixAt(0, new THREE.Matrix4());
   mesh.setColorAt(0, new THREE.Color(0x2a3238));

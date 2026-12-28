@@ -13,6 +13,8 @@ import type { VesselKind } from '../../sim/env/traffic';
 import { shapeToData, type ShapeData } from '../game/scenery';
 import { STOCK, type StockKind } from '../game/trains';
 import { stockGeometry } from './trainModels';
+import { GOODS_STOCK, type GoodsKind } from '../game/goodsYard';
+import { goodsGeometry } from './goodsModels';
 import { shapeOf, trimEnds, type ShapeOpts } from './solidShapes';
 
 /** As src/gull/view/heightCapture.ts reads the parked vehicles and the vessels lying still. */
@@ -39,6 +41,8 @@ export interface MoverShapesData {
 /** The railway's stock: a coach is long, so a coarser cell; the gaps between vehicles are not part of it. */
 const STOCK_SHAPE: ShapeOpts = { cell: 0.1, open: 0.3, slice: 0.5, floor: 0.05, bottom: 0, tol: 0.06 };
 
+const GOODS_SHAPE: ShapeOpts = { cell: 0.08, open: 0, slice: 0.4, floor: 0.05, bottom: 0, tol: 0.1 };
+
 /** Leave out what is not solid: the wake on the water, the lights, a label. */
 function solidOnly(g: THREE.Object3D): THREE.Object3D {
   g.traverse((o) => {
@@ -51,6 +55,8 @@ function solidOnly(g: THREE.Object3D): THREE.Object3D {
 export function measureMoverShapes(vehicles: readonly VehicleId[], vessels: readonly { id: string; kind: VesselKind; label: string; length: number; beam: number }[]): MoverShapesData {
   const out: MoverShapesData = { vehicles: {}, vessels: {}, tugs: {}, stock: {} };
   for (const kind of Object.keys(STOCK).sort() as StockKind[]) out.stock[kind] = shapeToData(shapeOf(stockGeometry(kind), STOCK_SHAPE));
+  // handoff: (goods) The yard's vehicles, finer: a wagon's sides are 8 cm of plank with a well between them.
+  for (const kind of Object.keys(GOODS_STOCK).sort() as GoodsKind[]) out.stock[kind] = shapeToData(shapeOf(goodsGeometry(kind), GOODS_SHAPE));
   for (const id of [...new Set(vehicles)].sort()) out.vehicles[id] = shapeToData(id === 'tank' ? shapeOf(vehicleShapeGeometry(id), TANK_SHAPE) : VEHICLE[id].kind === 'small' ? shapeOf(vehicleShapeGeometry(id), SMALL_SHAPE) : trimEnds(shapeOf(vehicleShapeGeometry(id), CAR_SHAPE)));
   for (const v of [...vessels].sort((a, b) => a.id.localeCompare(b.id))) {
     if (out.vessels[v.id]) continue;

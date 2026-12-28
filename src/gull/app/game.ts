@@ -85,6 +85,8 @@ import { EVENING_UTC_H } from '../game/crew'; // (crew)
 import { Trains } from '../game/trains'; // handoff: (trains)
 import { trainsInput } from '../view/trainPlan'; // handoff: (trains)
 import { TrainsView } from '../view/trainsView'; // handoff: (trains)
+import { GoodsYard } from '../game/goodsYard'; // handoff: (goods)
+import { GoodsView } from '../view/goodsView'; // handoff: (goods)
 import { semaphoreArms } from '../../render/landmarks67/kingswearYard'; // handoff: (trains)
 import { MissionView } from '../view/missionView';
 import { GameAudio } from './audio';
@@ -557,6 +559,7 @@ export class GullGame {
   private readonly sitting = typeof navigator !== 'undefined' && navigator.webdriver ? 0 : (Math.random() * 0x100000000) >>> 0;
   /** handoff: (trains) Kingswear's trains, gates and moving signal arms, drawn where the game has them. */
   private trainsView?: TrainsView;
+  private goodsView?: GoodsView; // handoff: (goods)
   /** (movers) Half the day's tidal range (m), for the moorings' stream. */
   private halfRange = 1.5;
 
@@ -1227,6 +1230,14 @@ export class GullGame {
       world.movers.add(trains);
       this.trainsView = new TrainsView(trains, semaphoreArms((e, n) => dart.groundAt(e, n)), trains.gateLen);
       this.view.game.add(this.trainsView.group);
+      // handoff: (goods) Kingswear's goods yard at work beside them (src/gull/game/goodsYard.ts), the same on both presets.
+      if (tin?.yard) {
+        const goods = new GoodsYard({ ...tin, yard: tin.yard }, trains);
+        trains.alsoShut = () => goods.wantsGates();
+        world.movers.add(goods);
+        this.goodsView = new GoodsView(goods);
+        this.view.game.add(this.goodsView.group);
+      }
     }
     if (!world || !street || !traffic) return;
     const road = new RoadTraffic({ plan: traffic, shapes: moverShapes.vehicles, roadAt: (e, n, going) => street.roadAt(e, n, going) });
@@ -1325,6 +1336,7 @@ export class GullGame {
     let seed = 0;
     for (const ch of id) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
     world.movers.driver<Trains>('trains')?.reset(seed);
+    world.movers.driver<GoodsYard>('goods')?.reset(seed, id); // handoff: (goods) after the trains, whose timetable it reads
     // (people) Everyone back where they were planned, off the file's own ground, and the file's occasion turned out.
     world.movers.driver<Townsfolk>('people')?.reset(missionGround(id, m), m.occasion() ? m.id : undefined, world.waterLevel);
     // (garrison) The tank: off its timetable's first round, and not out at all in a file whose own ground it would cross.
@@ -2646,6 +2658,8 @@ export class GullGame {
       }
       this.townAir?.sync({ t: m.elapsed, still, wind: { x: Math.sin(down) * (spec?.speed ?? 0), z: -Math.cos(down) * (spec?.speed ?? 0) }, wet: PATINA.uWet.value, level: wl, eye: v.camera.position }, m.world.movers.driver('road')?.movers ?? NO_MOVERS, m.world.movers.driver('garrison')?.movers[0]); // handoff: (trifles)
       if (this.trainsView && spec) this.trainsView.blow.set(Math.sin(down) * spec.speed * 0.35, 0, -Math.cos(down) * spec.speed * 0.35); // handoff: (trifles) an engine's exhaust goes down the wind
+      if (this.trainsView) this.goodsView?.blow.copy(this.trainsView.blow); // handoff: (goods)
+      this.goodsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.darkness() ?? 0, dt, v.camera.position); // handoff: (goods)
       this.trainsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.darkness() ?? 0, dt, v.camera.position); // handoff: (trains) (craft3: the eye, for the insides near to)
       if (playing && (this.settings.dropMarker || dropHelp)) {
         const pred = m.dropPrediction();
@@ -2676,6 +2690,7 @@ export class GullGame {
       }
       // handoff: (sound) the wind and the rush of air are the soundscape's beds now (sound/driver.ts), not setWind.
     }
+    if (!m) this.goodsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), 0, dt, v.camera.position); // handoff: (goods)
     if (!m) this.trainsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), 0, dt, v.camera.position); // handoff: (trains) under the title too
     // (the lead, O-67) The Old Battery's gun stands as File 8 has it: put out of true by the gull, squared by Pichugin.
     if (this.dart?.batteryInside) traverseGun(this.dart.batteryInside, m instanceof Mission8 ? m.gunTurn : 0);
