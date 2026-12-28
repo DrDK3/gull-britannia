@@ -123,7 +123,7 @@ def bakery(w, alt):
             cake_stand(w, x, 0, 0.43, 0.17, 0.12)
             cake(w, x, 0.127, 0.43, k, 0.14)
         card(w, [('TINNED LOAF', 2), ('1/2½', 3, 'show', RED)], 1.42, 0.02, 0.4, 0.24)
-        card(w, [('YESTERDAY’S', 2), ('ALSO AVAILABLE', 1.4)], 2.0, 0.03, 0.36, 0.3)
+        card(w, [('YESTERDAY’S', 2), ('ALSO AVAILABLE', 1.4)], 2.78, 0.03, 0.36, 0.27)
     else:
         for i in range(6):
             loaf(w, 0.25 + i * 0.5, 0.0, 0.42, ['bloomer', 'cob', 'cottage'][i % 3], ry=w.r.uniform(-20, 20), s=1.35)
@@ -604,7 +604,7 @@ HEADLINES = ['TEA: LATEST', 'QUEUE FORMS', 'FERRY LATE', 'GULL SOUGHT', 'WEATHER
 
 def newspaper(w, text, i):
     im, d = paper(220, 300, '#ebe6d6')
-    letters(d, ['THE DART NEWS', 'EVENING NOTICE'][i % 2], 110, 24, 26, 'serif', '#141414', 200)
+    letters(d, ['THE MORNING PAPER', 'THE EVENING PAPER'][i % 2], 110, 24, 26, 'serif', '#141414', 200)
     d.line([(10, 42), (210, 42)], fill='#141414', width=2)
     letters(d, text, 110, 66, 38, 'sans', '#141414', 200)
     for c in range(3):
@@ -1205,7 +1205,7 @@ def ironmonger(w):
         for j in range(26):
             a = w.r.uniform(0, 180)
             w.add(cyl(0.0035, 0.045, 5).at(rz=90 + w.r.uniform(-14, 14), ry=a).at(x + w.r.uniform(-0.05, 0.06), 0.044 + w.r.uniform(0, 0.012), 0.075 + w.r.uniform(-0.035, 0.035)), w.metal(['#c8cac8', '#c89a4a'][i % 2], 0.3))
-    card(w, [('LOCKS FITTED', 1.6, 'serif'), ('ALSO REMOVED', 1.2, 'show', RED)], 0.95, 0.0, 0.03, 0.34, aspect=0.5)
+    card(w, [('LOCKS FITTED', 1.6, 'serif'), ('ALSO REMOVED', 1.2, 'show', RED)], 0.95, 0.07, 0.03, 0.34, aspect=0.5)
     card(w, [('CANDLES', 1.7, 'serif'), ('BOTH ENDS INCLUDED', 1)], 2.72, 0.6, 0.36, 0.3, aspect=0.5, hang=1)
     tk(w, '18/6', 0.32, 0.03, 0.06, 0.13), tk(w, '7/11', 2.1, 0.42, 0.36, 0.12)
 
@@ -1796,12 +1796,14 @@ def hairdresser(w):
         w.add(cyl(0.014, 0.95, 12).at(x, 0, 0.62), ch), w.add(ell(0.15, 0.16, 0.16, 24).at(x, 0.98, 0.58), w.mat('#d8e0dc', 1, 0.08)), w.add(ring(0.13, 0.014).at(rx=70).at(x, 0.885, 0.53), ch)
     for i in range(22):
         x = 0.07 + i * WIDE / 22
+        if min(abs(x - 0.75), abs(x - 2.25)) < 0.2:  # the cards
+            continue
         if i % 6 < 4:
             bottle(w, x, 0, 0.1, ['#d88a9a', '#8ab0a8', '#d8c078', '#5a2a10'][i % 4], 0.8, 1, None, cap='#e8d8a8', prof=SQUARE if i % 2 else None)
         else:
             w.add(cyl(0.014, 0.07, 12, False).at(rz=90).at(x + 0.03, 0.016, 0.08), w.mat('#d86a7a', 0.3)), w.add(rbox(0.16, 0.012, 0.03, 0.005).at(ry=10).at(x + 0.02, 0, 0.14), w.mat('#6a3a1a', 1, 0.1))
-    card(w, [('SHAMPOO AND SET', 1.4, 'serif'), ('7/6', 1.5, 'show', '#a83a5a')], 0.75, 0.0, 0.17, 0.3, aspect=0.6, ink='#5a2a3a', edge='#a83a5a')
-    card(w, [('THE MOSCOW BOB', 1.4, 'serif'), ('EVERYBODY IS HAVING IT', 1, 'show', '#a83a5a')], 2.25, 0.0, 0.17, 0.36, aspect=0.5, ink='#5a2a3a', edge='#a83a5a')
+    card(w, [('SHAMPOO AND SET', 1.4, 'serif'), ('7/6', 1.5, 'show', '#a83a5a')], 0.75, 0.0, 0.06, 0.3, aspect=0.6, ink='#5a2a3a', edge='#a83a5a')
+    card(w, [('THE MOSCOW BOB', 1.4, 'serif'), ('EVERYBODY IS HAVING IT', 1, 'show', '#a83a5a')], 2.25, 0.0, 0.06, 0.36, aspect=0.5, ink='#5a2a3a', edge='#a83a5a')
 
 
 # ----------------------------------------------------------------------------------------------- offices, works, services

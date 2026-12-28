@@ -6,8 +6,7 @@ import { BUMP_GLSL } from '../bump';
 import { BAY, STOREY, hash01 } from './streetFit';
 import { BAYS_GLSL } from './bays';
 import { GOODS_DEPTH, GOODS_SLIDE, GOODS_WIDE, goodsAtlas } from './goods';
-import { DOOR_CARD_SLOT, DOOR_CARDS, SHOP_LIGHT, SHOP_PANE_GLSL, SHOP_PARS_GLSL } from './shopWindow';
-import { TRADE_LIST } from './shops';
+import { DOOR_CARD_SLOT, DOOR_CARDS, SHOP_LAMP_GLSL, SHOP_LIGHT, SHOP_PANE_GLSL, SHOP_PARS_GLSL } from './shopWindow';
 import { DEPTH, DEPTH_PARS_GLSL, FRAME_GLSL, MIRROR_GLSL, SUN_GLSL } from './depth'; // Gull Britannia: (houses)
 import { SIDES_GLSL } from './sideWalls'; // Gull Britannia: (sides)
 import { ROOF_GLSL, ROOF_PARS_GLSL } from './roofs';
@@ -1018,6 +1017,8 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             }
             // The sill's shade on what is under it, and the street's dirt at the foot.
             riserCol *= (1.0 - 0.45 * near * smoothstep(0.43, 0.55, sv)) * (0.8 + 0.2 * smoothstep(footS > -1.0 ? 0.0 : footS, 0.16, sv)) * (1.0 - 0.25 * uWet);
+            // (vitrine) The front's own timber under everything drawn on it: the house's wall showed as a pale line at every joint.
+            diffuseColor.rgb = mix(diffuseColor.rgb, work, aaBox(sv, footS, 2.08, wy));
             float riser = max(aaBox(sv, footS, 0.55, wy) * (1.0 - inDoorway), aaBox(sv, footS, -0.16, wy) * inDoorway);
             diffuseColor.rgb = mix(diffuseColor.rgb, riserCol, riser);
             float cill = aaBox(sv, 0.55, 0.63, wy) * (1.0 - inDoorway);
@@ -1182,14 +1183,14 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             }
             // The return of the window seen in the doorway's side: its riser, its post, its glass with the display behind.
             if (lobOn > 0.5 && lobOn < 1.5) {
-              vec3 inSide = goodsRead(tileAt, vec2(bw * 0.5 + sign(lob.x) * 0.85 + slide, lob.y - 0.63 + 0.25 * lobZ)).rgb * 1.1 + 0.02;
+              vec3 inSide = goodsRead(tileAt, vec2(bw * 0.5 + sign(lob.x) * (0.75 + 0.9 * (${DEPTH.shopDoorway.toFixed(1)} - lobZ)) + slide, lob.y - 0.63 + 0.07)).rgb * 1.1 + 0.02;
               float sideGlass = aaBox(lob.y, 0.63, 1.94, wy) * aaBox(lobZ, 0.05, 0.64, wx);
               lobCol = mix(work * (1.0 - 0.5 * smoothstep(0.0, 0.75, lobZ)), inSide, sideGlass);
             }
             diffuseColor.rgb = mix(diffuseColor.rgb, lobCol, lobWood);
-            shopCol = mix(shown, transCol, tlights);
-            shopCol = mix(shopCol, doorGlassCol, doorGlass);
+            shopCol = doorGlass > 0.0 ? doorGlassCol : sv > 1.75 ? transCol : shown;
             shopGlass = clamp(paneG + tlights * (1.0 - inDoorway) + doorGlass, 0.0, 1.0) * (1.0 - pil);
+            facShop = shopGlass;
             // The sun comes in under the board on the front of the display alone: it was traced by the street's light.
             facSun *= 1.0 - 0.72 * shopGlass * (1.0 - word);
             // ---- Lit at night: about a shop in four, its whole window: a row of lamps behind the head, so the goods are lit from above and
@@ -1487,7 +1488,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
       // Gull Britannia: (houses) glass is smooth where there is a sky to mirror, and the sun is kept out of the reveals.
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = mix(facRough, 0.13, facGloss); // (patina) on every preset')
       .replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>\n${SUN_GLSL}`)
-      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FOOT_SHADE_GLSL}\n${MIRROR_GLSL}`);
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FOOT_SHADE_GLSL}\n${MIRROR_GLSL}\n${SHOP_LAMP_GLSL}`);
   };
   return mat;
 }

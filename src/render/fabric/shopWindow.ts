@@ -1,4 +1,4 @@
-import { GOODS_ALT, GOODS_BLIND, GOODS_COLS, GOODS_DEALT, GOODS_DEPTH, GOODS_EDGE, GOODS_EXTRA, GOODS_FALL, GOODS_FIRST, GOODS_NAMED, GOODS_ROWS, GOODS_SEEN, GOODS_SLIDE, GOODS_WIDE, goodsTile } from './goods';
+import { GOODS_ALT, GOODS_BLIND, GOODS_COLS, GOODS_DEALT, GOODS_DEPTH, GOODS_EDGE, GOODS_EXTRA, GOODS_FALL, GOODS_FIRST, GOODS_NAMED, GOODS_ROWS, GOODS_SEEN, GOODS_WIDE, goodsTile } from './goods';
 import { TRADES, TRADE_LIST } from './shops';
 import { OVER_THE_WAY } from './../patina';
 
@@ -47,6 +47,7 @@ export const SHOP_PARS_GLSL = /* glsl */ `
           ${TRADE_LIST.map((x, i) => (ON_GLASS.includes(x.word) ? `if (abs(t - ${f(i, 1)}) < 0.5) return ${x.word === 'CAFE' || x.word === 'TEA ROOMS' || x.word === 'HAIRDRESSER' ? '2.0' : '1.0'};` : '')).filter(Boolean).join('\n          ')}
           return 0.0;
         }
+        float facShop = 0.0; // how much of the pixel is a shop's glass
         // The pixel's footprint on the wall (m), taken before any branch: a reading inside one has none of its own.
         vec2 wallDx = vec2(0.0);
         vec2 wallDy = vec2(0.0);
@@ -75,9 +76,22 @@ export const SHOP_PARS_GLSL = /* glsl */ `
               float over = d.a - z;
               c = d;
               if (over <= 0.004) {
-                z = mix(z0, z, over0 / max(over0 - over, 1e-4));
-                c = goodsRead(tileAt, p + run * z);
-                c.a = z;
+                // Met between the last step and this one: twice nearer, by the slope of the two, then the colour there.
+                float z1 = z;
+                float at = z;
+                for (int k = 0; k < 3; k++) {
+                  at = mix(z0, z1, clamp(over0 / max(over0 - over, 1e-4), 0.08, 0.92));
+                  c = goodsRead(tileAt, p + run * at);
+                  float here = c.a - at;
+                  if (here > 0.004) {
+                    z0 = at;
+                    over0 = here;
+                  } else {
+                    z1 = at;
+                    over = here;
+                  }
+                }
+                c.a = at;
                 break;
               }
               c.a = z;
@@ -118,3 +132,10 @@ export const SHOP_PANE_GLSL = /* glsl */ `
           float clear1 = step(0.02, uPaneSun.y) * mix(smoothstep(roofs - 1.0, roofs + 1.0, hit), smoothstep(0.02, 0.08, r.y), open);
           return c + uPane[6] * (5.0 * s + 40.0 * s * s * s * s) * clear1;
         }`;
+
+/**
+ * GLSL, after `lights_fragment_end`: a lamp in the street lies in the glass as shopPane draws it, a light with a glow. The light's own
+ * highlight on so smooth a plate was a hard white disc on the goods (the owner's lit windows of December had one each).
+ */
+export const SHOP_LAMP_GLSL = /* glsl */ `
+	reflectedLight.directSpecular *= 1.0 - 0.9 * facShop * uNight;`;
