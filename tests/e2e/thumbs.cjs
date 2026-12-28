@@ -158,14 +158,15 @@ async function thumbs(context, page) {
     const size = page.viewportSize();
     LEFT = { x: Math.round(size.width * 0.16), y: size.height - 130 };
     let s = await step(0);
-    const st = { ground: 0, wait: 0, scouted: 0, landing: 0, stuck: 0, crab: 0, at: undefined, empty: false };
+    const st = { ground: 0, wait: 0, scouted: 0, landing: 0, stuck: 0, near: 0, crab: 0, at: undefined, empty: false };
     const t0 = s.t;
     while (s.running && s.gate === 'flying' && s.t - t0 < cap && !done(s)) {
       seen = s.buttons;
       const p = s.prompt;
       const flying = s.mode === 1 || s.mode === 4;
-      // (Told to get closer, it does that first.)
-      const verb = /get closer/.test(p) ? undefined : /^[^{]*\{(interact|eat|signal|call|poop)\}/.exec(p)?.[1];
+      // (Told to get closer and press, it presses; and gets closer when that has done nothing for four seconds.)
+      st.near = /get closer/.test(p) ? st.near + CHUNK : 0;
+      const verb = st.near > 4 ? undefined : /^[^{]*\{(interact|eat|signal|call|poop)\}/.exec(p)?.[1];
       st.wait -= CHUNK;
       if (!/\{scout\}/.test(p)) st.scouted = 0;
       if (s.mode === 3) {
@@ -182,7 +183,7 @@ async function thumbs(context, page) {
           await look(undefined);
           await press(verb, p);
           st.wait = 2.5;
-        } else if (s.flat !== undefined && /\{(forward|land)\}|get closer/.test(p) && (s.flat < 12 || (/\b(walk|paddle)/i.test(p) && s.flat < 40 && s.level))) {
+        } else if (s.flat !== undefined && (/\{(forward|land)\}/.test(p) || st.near > 4) && (s.flat < 12 || (/\b(walk|paddle)/i.test(p) && s.flat < 40 && s.level))) {
           await look(face);
           st.stuck = s.speed < 0.2 ? st.stuck + CHUNK : 0;
           await hold(st.stuck > 0.9 && /\{flap\}/.test(p) ? 'flap' : 'forward', p);
@@ -321,14 +322,21 @@ async function readSignal(page, t, picture) {
   const stage = (x) => waitFor(page, (w) => window.__gull.game.state.decode?.stage === w, x, 20000);
   // Nothing here needs the picture to move: each frame of it is seconds on a software renderer.
   await page.evaluate(() => cancelAnimationFrame(window.__gull.game.raf));
-  await t.tap('[data-decode-work]');
+  // (A tap that lands while the page is still putting the sheet up is not a click: another, as anyone would.)
+  const work = async () => {
+    for (let k = 0; k < 4; k++) {
+      await t.tap('[data-decode-work]');
+      if (await waitFor(page, () => !document.querySelector('[data-decode-work]'), null, 3000)) return;
+    }
+  };
+  await work();
   for (let i = 0; i < 26 && !(await page.evaluate(() => window.__gull.game.state.decode.crib)); i++) {
     await t.tap('On one');
     await page.waitForTimeout(80);
   }
   await t.tap('That is it');
   await stage('mime');
-  await t.tap('[data-decode-work]');
+  await work();
   await page.waitForTimeout(300);
   const seen = await page.evaluate(() => {
     const el = document.querySelector('.gb-decode-mime').getBoundingClientRect();
