@@ -84,7 +84,10 @@ export const PANE_FACE = 0.13;
 export const paneFresnel = (cos: number): number => PANE_FACE + (1 - PANE_FACE) * (1 - Math.min(1, Math.abs(cos))) ** 4;
 
 export const PATINA_PARS_GLSL = /* glsl */ `
-        uniform sampler2D uTile;
+        #ifndef TILE_DECLARED
+        #define TILE_DECLARED
+        uniform sampler2D uTile; // (a cloud's shadow reads it too: src/gull/view/cloudShade.ts)
+        #endif
         uniform float uWet;
         uniform vec3 uPane[8];
         uniform vec4 uPaneSun;

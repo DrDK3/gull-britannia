@@ -57,6 +57,9 @@ export class TrainsView {
   /** (craft3) The inner faces of the leaves of the carriages near the eye, one mesh for every livery. */
   private readonly linings: THREE.InstancedMesh | undefined;
   private readonly near = new Set<StockKind>();
+  /** (trifles) What carries the exhaust off (the scene, m/s): the file's wind, a part of it, as low down as this. */
+  readonly blow = new THREE.Vector3();
+  private readonly drift = new THREE.Vector3();
   private readonly lineM = new THREE.Matrix4();
   private readonly carM = new THREE.Matrix4();
   private readonly leafM = new THREE.Matrix4();
@@ -211,6 +214,6 @@ export class TrainsView {
         at = toScene(this.pose.e, this.pose.n, this.pose.h + 4.0, new THREE.Vector3());
       }
     }
-    this.exhaust.update(dt, at, at ? 2 : 0, true, new THREE.Vector3(0, 0.3, 0));
+    this.exhaust.update(dt, at, at ? 4 : 0, true, this.drift.copy(this.blow).setY(0.3));
   }
 }

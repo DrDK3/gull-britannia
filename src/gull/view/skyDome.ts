@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { noiseTile } from '../../render/noiseTile';
 import { AIR_SHARE } from './air';
+import { CLOUD_PER_M } from './cloudShade';
 import { GLOW_FALL, SKY_FALL, type Rgb, type SkyLight } from './skylight';
 
 /**
@@ -111,8 +112,11 @@ export { cloudNoise } from '../../render/noiseTile';
 
 export class SkyDome {
   readonly mesh: THREE.Mesh<THREE.BoxGeometry, THREE.ShaderMaterial>;
-  /** (agent tide) Where the clouds have drifted to: the water mirrors them (render/water.ts). */
+  /** (trifles) Where the clouds have drifted to over the ground: their shadows go with it (cloudShade.ts). */
+  readonly over = new THREE.Vector2();
+  /** (agent tide) The same as this eye sees them (they stay over the ground as it goes): the water mirrors them (render/water.ts). */
   readonly drift = new THREE.Vector2();
+  private readonly at = new THREE.Vector2();
   private readonly u;
 
   constructor() {
@@ -150,7 +154,8 @@ export class SkyDome {
   /** Clouds move with the wind aloft, about twice the wind below, on a layer a kilometre up (scene x and z, m/s). */
   update(camera: THREE.Camera, dt: number, windToX: number, windToZ: number): void {
     this.mesh.position.copy(camera.position);
-    this.drift.x -= (windToX * 2 * dt * 0.125) / 1000;
-    this.drift.y -= (windToZ * 2 * dt * 0.125) / 1000;
+    this.over.x -= windToX * 2 * dt * CLOUD_PER_M;
+    this.over.y -= windToZ * 2 * dt * CLOUD_PER_M;
+    this.drift.copy(this.over).addScaledVector(this.at.set(camera.position.x, camera.position.z), CLOUD_PER_M);
   }
 }

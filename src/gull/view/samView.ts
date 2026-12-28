@@ -17,6 +17,7 @@
 import * as THREE from 'three';
 import type { PracticeDrawn } from '../../render/battery';
 import { glowPoints } from './jetsView';
+import { Puffs, type PuffLook } from '../../render/puff';
 import type { SamBurst } from '../game/samPlay';
 import type { SamPractice, SamRun } from '../game/samPractice';
 import type { V3 } from '../game/world';
@@ -26,9 +27,9 @@ type ToScene = (e: number, n: number, h: number, out?: THREE.Vector3) => THREE.V
 /** Puffs drawn at once, at most. */
 const PUFFS = 220;
 /** The round's smoke: a puff every this many metres of its way, each lasting this long (s); kept at most. */
-const TRAIL_EVERY_M = 5;
+const TRAIL_EVERY_M = 7;
 const TRAIL_S = 5;
-const TRAIL_MOST = 96;
+const TRAIL_MOST = 70;
 /** The smoke at the launcher: how many puffs, and how long (s). */
 const LAUNCH_N = 9;
 const LAUNCH_S = 4.5;
@@ -66,14 +67,12 @@ interface Site {
 export class SamView {
   readonly group = new THREE.Group();
   private readonly sites: Site[];
-  private readonly puffs: THREE.InstancedMesh;
-  private readonly m = new THREE.Matrix4();
+  private readonly puffs = new Puffs(PUFFS, 'sam-puffs');
+  private readonly look = { axis: new THREE.Vector3() };
   private readonly q = new THREE.Quaternion();
   private readonly v = new THREE.Vector3();
   private readonly a = new THREE.Vector3();
   private readonly b = new THREE.Vector3();
-  private readonly s = new THREE.Vector3();
-  private readonly c = new THREE.Color();
   /** (launchers) The lamps' glows, a point a site (put far below the world when its site sleeps). */
   private readonly lamps: THREE.Points;
   /** Each site's lamp in the scene while lit. */
@@ -82,14 +81,7 @@ export class SamView {
   /** `drawn`: each site's practice launcher as the battery drew it (DartScene.practiceLaunchers). */
   constructor(sam: SamPractice, drawn: readonly PracticeDrawn[]) {
     this.group.name = 'sam';
-    const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false });
-    this.puffs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), mat, PUFFS);
-    this.puffs.name = 'sam-puffs';
-    this.puffs.count = 0;
-    this.puffs.frustumCulled = false;
-    this.puffs.castShadow = false;
-    this.puffs.setColorAt(0, this.c.set(0xffffff));
-    this.group.add(this.puffs);
+    this.group.add(this.puffs.mesh);
     const flameGeo = new THREE.ConeGeometry(0.34, 3.2, 8, 1, true);
     // Its point aft: the cone's axis along +z (the round flies along −z), its mouth at the tail.
     flameGeo.rotateX(Math.PI / 2);
@@ -146,12 +138,8 @@ export class SamView {
     }
   }
 
-  private put(i: number, at: THREE.Vector3, r: number, colour: THREE.Color): number {
-    if (i >= PUFFS || r <= 0.01) return i;
-    this.m.compose(at, this.q.identity(), this.s.set(r, r * 0.85, r));
-    this.puffs.setMatrixAt(i, this.m);
-    this.puffs.setColorAt(i, colour);
-    return i + 1;
+  private put(at: THREE.Vector3, r: number, thick: number, own: number, colour: THREE.Color, look?: PuffLook): void {
+    this.puffs.put(at.x, at.y, at.z, r, thick, own, colour, look);
   }
 
   /**
@@ -164,7 +152,7 @@ export class SamView {
     const drift = still || !wind ? 0 : Math.min(3, wind.speed * 0.35);
     const we = Math.sin(blow) * drift;
     const wn = Math.cos(blow) * drift;
-    let i = 0;
+    this.puffs.begin();
     let anyLit = false;
     this.sites.forEach((site, k) => {
       const r = site.run;
@@ -228,10 +216,13 @@ export class SamView {
       site.trail.forEach((p, j) => {
         const age = clock - p.t;
         const life = age / TRAIL_S;
-        const id = k * 1000 + j;
-        const rad = (0.55 + part(id, 1) * 0.3 + (still ? 0.5 : age * 0.5)) * (life < 0.6 ? 1 : 1 - (life - 0.6) / 0.4);
+        const id = Math.round(p.t * 613) % 9973; // (its own, by when it was left: its place in the list changes)
+        const rad = 0.6 + part(id, 1) * 0.3 + (still ? 0.5 : age * 0.55);
+        // Drawn out to the next: one white line that goes to rags, not beads.
+        const q = site.trail[j + 1] ?? site.trail[j - 1] ?? p;
+        this.look.axis.set((q.at.e - p.at.e) * 0.6, (q.at.h - p.at.h) * 0.6, -(q.at.n - p.at.n) * 0.6);
         toScene(p.at.e + we * age, p.at.n + wn * age, p.at.h + (still ? 0 : age * 0.25), this.v);
-        i = this.put(i, this.v, rad, SMOKE);
+        this.put(this.v, rad, 0.95 * (1 - life) ** 0.9, part(id, 2) + age * 0.02, SMOKE, this.look);
       });
       // The smoke at the launcher: back from the tail it left, rolling out over the ground, away with the wind.
       const since = clock - r.firedAt;
@@ -241,9 +232,9 @@ export class SamView {
           const id = k * 77 + j + 500;
           const ang = part(id, 1) * Math.PI * 2;
           const out = still ? 1.2 + part(id, 2) * 2 : (1 + part(id, 2) * 3.2) * (1 - Math.exp(-since * 2.4));
-          const rad = (0.6 + part(id, 3) * 0.5 + (still ? 0.6 : since * 0.6)) * (life < 0.65 ? 1 : 1 - (life - 0.65) / 0.35);
+          const rad = (0.6 + part(id, 3) * 0.5 + (still ? 0.6 : since * 0.65)) * 1.15;
           toScene(r.firedFrom.e + Math.sin(ang) * out + we * since, r.firedFrom.n + Math.cos(ang) * out + wn * since, r.firedFrom.h - 0.4 + part(id, 4) * 0.8 + (still ? 0 : since * 0.35), this.v);
-          i = this.put(i, this.v, rad, LAUNCH);
+          this.put(this.v, rad, 0.95 * (1 - life), part(id, 5) + since * 0.02, LAUNCH);
         }
       }
     });
@@ -262,17 +253,18 @@ export class SamView {
           const rad = (0.45 + part(id, 4) * 0.5) * (1 - life * 0.7);
           const spread = 0.6 + part(id, 5) * 1.8;
           toScene(bst.at.e + Math.sin(ang) * spread * (0.4 + life), bst.at.n + Math.cos(ang) * spread * (0.4 + life), bst.at.h + up * 0.6, this.v);
-          i = this.put(i, this.v, rad, SPRAY);
+          this.look.axis.set(0, still ? 0.6 : 1.1 * (1 - life), 0);
+          this.put(this.v, rad, 0.85 * (1 - life), part(id, 6), SPRAY, this.look);
         } else {
           const out = still ? 1.6 : (1 + part(id, 3) * 2.6) * (1 - Math.exp(-since * 3));
-          const rad = (0.7 + part(id, 4) * 0.6 + (still ? 0.6 : since * 0.45)) * (life < 0.6 ? 1 : 1 - (life - 0.6) / 0.4);
+          const rad = (0.7 + part(id, 4) * 0.6 + (still ? 0.6 : since * 0.5)) * 1.1;
           toScene(
             bst.at.e + Math.sin(ang) * Math.cos(tilt) * out + we * since,
             bst.at.n + Math.cos(ang) * Math.cos(tilt) * out + wn * since,
             bst.at.h + Math.sin(tilt) * out + (still ? 0 : since * 0.2),
             this.v,
           );
-          i = this.put(i, this.v, rad, CHALK);
+          this.put(this.v, rad, 0.97 * (1 - life * life), part(id, 6) + since * 0.02, CHALK);
         }
       }
     });
@@ -281,17 +273,11 @@ export class SamView {
       const u = (this.lamps.material as THREE.ShaderMaterial).uniforms;
       u.uAlpha!.value = still ? 0.9 : LAMP_LOW + (1 - LAMP_LOW) * (0.5 + 0.5 * Math.cos((clock * 2 * Math.PI) / LAMP_TURN_S));
     }
-    this.puffs.count = i;
-    this.puffs.visible = i > 0;
-    if (i > 0) {
-      this.puffs.instanceMatrix.needsUpdate = true;
-      if (this.puffs.instanceColor) this.puffs.instanceColor.needsUpdate = true;
-    }
+    this.puffs.end();
   }
 
   dispose(): void {
-    this.puffs.geometry.dispose();
-    (this.puffs.material as THREE.Material).dispose();
+    this.puffs.dispose();
     this.lamps.geometry.dispose();
     (this.lamps.material as THREE.Material).dispose();
     for (const s of this.sites) {

@@ -64,6 +64,17 @@ const SHIP_FINISH = new Map<THREE.Material, readonly [number, number]>([
   [VMAT.glass, [-0.72, 0.2]],
   [VMAT.steel, [-0.42, 0.6]],
 ]);
+/**
+ * Gull Britannia: (trifles) the same for a `flat` kit, which keeps its paint as it was (0.55 for paint, 0.86 for a warship's
+ * grey) and has its panes for panes: they were drawn as dark paint, and no wheelhouse of the garrison's took the sun.
+ */
+const FLAT_FINISH = new Map<THREE.Material, readonly [number, number]>([
+  [VMAT.paint, [-0.32, 0.02]],
+  [VMAT.matt, [-0.01, 0.02]],
+  [VMAT.glass, [-0.72, 0.2]],
+  [VMAT.steel, [-0.42, 0.6]],
+  [VMAT.rubber, [0.03, -0.02]],
+]);
 let glassApplied = false;
 function applyGlass(): void {
   if (glassApplied) return;
@@ -145,6 +156,9 @@ export class Kit {
 
   /** Add a part (its transform baked in); painted materials take `colour` as vertex colour unless it has one. */
   add(geo: THREE.BufferGeometry, material: THREE.Material, colour?: number, m?: THREE.Matrix4): this {
+    // (trifles) Its paint is VMAT.ship's, so that a pane of it may shine: one draw as before.
+    let finish: readonly [number, number] | undefined;
+    if (this.flat && !this.ship) finish = FLAT_FINISH.get(material === VMAT.paint ? (this.paint ?? material) : material);
     if (this.flat && (material === VMAT.glass || material === VMAT.steel || material === VMAT.rubber)) {
       const c = material === VMAT.glass ? FLAT_GLASS : (colour ?? (material as THREE.MeshStandardMaterial).color.getHex(THREE.SRGBColorSpace));
       material = VMAT.paint;
@@ -156,7 +170,7 @@ export class Kit {
     }
     if (this.paint && material === VMAT.paint) material = this.paint;
     // Gull Britannia: (ships) one material for a whole ship: what the part was given is its finish and its own colour.
-    let finish: readonly [number, number] | undefined;
+    if (finish) material = VMAT.ship;
     if (this.ship) {
       finish = SHIP_FINISH.get(material) ?? [0, 0];
       if (material === VMAT.glass || material === VMAT.steel || material === VMAT.rubber) {
