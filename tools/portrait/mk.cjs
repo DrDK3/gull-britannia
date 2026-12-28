@@ -27,6 +27,8 @@ const L = [
   { name: 'g07_night_dark', file: 'm6', ...night, js: 'S.at(-150,250,12,-230,700,-0.06);' + G + eye(2.3, 0.7, 0.75) },
   { name: 'g08_face', file: 'free', js: 'S.stand(-298.75,105,-280,90);S.run(90);' + G + eye(-0.62, 0.42, 0.3, 0.2) },
   { name: 'g09_under', file: 'free', js: 'S.at(-170,250,16,-230,700,0.02);' + G + eye(-0.5, 1.3, -1.1) },
+  { name: 'g10_wall_low', file: 'free', js: 'S.stand(-298.75,105,-280,90);S.run(90);' + G + eye(-1.3, 1.1, -0.06, 0.12) },
+  { name: 'g11_wall_air', file: 'free', js: 'S.at(-298.75,105,6.5,-280,90,0);' + G + eye(-1.5, 1.3, 0.05, 0.05) },
   { name: 'p01_deckchairs', file: 'free', js: folk('F.filter((f)=>f.act===5).sort((a,b)=>a.i-b.i)[0]', front(3, 0.5, 1.3, 0.55)) },
   { name: 'p02_guard_4m', file: 'm1', js: guard('borovsky', 4, 0.4, 1.6, 1.1) },
   { name: 'p03_guard_20m', file: 'm1', js: guard('borovsky', 20, 1.2, 3, 1) },
