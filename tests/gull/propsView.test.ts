@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import { ANNEX_A } from '../../src/gull/game/m3';
 import { PropShop, boatLookOf, buildArtProp, buildBoat, propTexts } from '../../src/gull/view/props';
 import { MudFlat } from '../../src/gull/view/mud';
-import { gullGeometry } from '../../src/gull/view/gullModel';
 import { Effects, LampGlows } from '../../src/gull/view/effects';
 
 /** Every mesh under an object, its geometry's bounds in the object's frame. */
@@ -117,17 +116,6 @@ describe('mud', () => {
     for (let k = 0; k < 200; k++) mud.print(-315 + k * 0.1, 392, -1.05, 0, k % 2 ? 1 : -1);
     expect(mud.prints.count).toBe(160);
     mud.dispose();
-  });
-});
-
-describe('the player gull reads', () => {
-  it('has an outline shell, marked for the outline material, and the flock has none', () => {
-    const hero = gullGeometry('hero');
-    expect(hero.shell).toBeDefined();
-    let shell = 0;
-    for (const s of hero.shell!) shell += s;
-    expect(shell).toBeGreaterThan(500);
-    expect(gullGeometry('flock').shell).toBeUndefined();
   });
 });
 

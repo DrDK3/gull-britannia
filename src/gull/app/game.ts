@@ -122,6 +122,8 @@ import type { SurveyRecord, Threshold } from '../game/survey';
 import { loadSettings, saveSettings, type Settings } from './settings';
 
 const DT = STEP;
+/** (portrait) A floor for the gull's feet. */
+const LEVEL = { ahead: 0, aside: 0 };
 /** How far the title's view turns off the harbour, as a share of the half-width: the town stands right of the folder. */
 const TITLE_SHIFT = 0.38;
 /** The same on a short, wide screen, where the folder is two columns and three-fifths of the width (gull.css). */
@@ -2492,6 +2494,34 @@ export class GullGame {
 
   // ------------------------------------------------------------------ drawing
 
+  /** handoff: (portrait) How the ground lies under the gull's feet (rad); a step or an edge is no slope. */
+  private lieOf(world: World, p: GullPose): { ahead: number; aside: number } {
+    const [s, c] = [Math.sin(p.yaw) * 0.3, Math.cos(p.yaw) * 0.3];
+    const h = world.footAt(p.e, p.n);
+    const fall = (e: number, n: number): number => {
+      const [a, b] = [world.footAt(p.e + e, p.n + n), world.footAt(p.e - e, p.n - n)];
+      return Math.abs(a - h) > 0.3 || Math.abs(b - h) > 0.3 || (a - h) * (h - b) < 0 ? 0 : Math.atan2(a - b, 0.6);
+    };
+    this.lie.ahead += (fall(s, c) - this.lie.ahead) * 0.2;
+    this.lie.aside += (-fall(c, -s) - this.lie.aside) * 0.2;
+    return this.lie;
+  }
+  private readonly lie = { ahead: 0, aside: 0 };
+
+  /**
+   * handoff: (portrait) Whether the sun is on the gull (a ray towards it, a few times a second: light through its wing cannot ask the
+   * shadow map) and whether the river is under it.
+   */
+  private lightGull(world: World, p: GullPose, wl: number): void {
+    if (this.sunLook-- > 0) return;
+    this.sunLook = 9;
+    const d = this.view!.sunAt;
+    const from = { e: p.e + d.x, n: p.n - d.z, h: p.h + d.y };
+    const lit = d.y > 0 && !world.raycast(from, { e: p.e + d.x * 50, n: p.n - d.z * 50, h: p.h + d.y * 50 });
+    this.model.setLight(lit, world.cellTop(p.e, p.n) < wl + 0.05);
+  }
+  private sunLook = 0;
+
   private pose(alpha: number): GullPose {
     const g = this.mission!.gull;
     const p = this.prev;
@@ -2558,8 +2588,10 @@ export class GullGame {
     const alpha = this.frozen ? 1 : Math.min(1, this.clock.acc / DT);
     this.drawAlpha = alpha; // (movers) the traffic is drawn between the same two steps as the gull
     this.model.root.visible = (!!m && !(playing && this.st.camera === 'first')) || (!m && !!this.titleGull && this.st.screen === 'title');
+    this.model.still = this.settings.reducedMotion; // handoff: (portrait) no blink under reduced motion
     if (!m && this.titleGull && this.st.screen === 'title') {
       const tg = this.titleGull;
+      this.model.setLight(true, true);
       this.model.watch(undefined);
       this.model.setGround(Number.NaN);
       // Gliding, with a slow beat now and then (none under reduced motion).
@@ -2584,7 +2616,9 @@ export class GullGame {
       const flatSpeed = Math.hypot(g.vel.e, g.vel.n);
       // The surface under the gull, for its soft contact shadow (roof, ground or water, in the scene's frame).
       this.model.setGround(Math.max(world.cellTop(pose.e, pose.n), wl) - wl);
-      this.model.pose(at, pose.yaw, g.mode === Mode.Air ? Math.atan2(g.flyDir.h, Math.hypot(g.flyDir.e, g.flyDir.n)) : 0, { time: t, airborne: g.isAirborne(), flapPhase: g.flapPhase, flapping: g.wingbeat, beatDepth: g.beatDepth * (this.settings.reducedMotion ? 0.6 : 1), braking: g.braking, diving: g.diving, tumbling: g.mode === Mode.Tumble, walk: grounded ? Math.min(1, flatSpeed / 2.4) : 0, walkPhase: g.walkPhase, floating, yawRate: g.yawRate, speed: g.speed() }, dt);
+      this.lightGull(world, pose, wl);
+      const lie = grounded ? this.lieOf(world, pose) : LEVEL; // handoff: (portrait) the soles lie on the ground's slope
+      this.model.pose(at, pose.yaw, g.mode === Mode.Air ? Math.atan2(g.flyDir.h, Math.hypot(g.flyDir.e, g.flyDir.n)) : 0, { time: t, airborne: g.isAirborne(), flapPhase: g.flapPhase, flapping: g.wingbeat, beatDepth: g.beatDepth * (this.settings.reducedMotion ? 0.6 : 1), braking: g.braking, diving: g.diving, tumbling: g.mode === Mode.Tumble, walk: grounded ? Math.min(1, flatSpeed / 2.4) : 0, walkPhase: g.walkPhase, floating, yawRate: g.yawRate, speed: g.speed(), slopeAhead: lie.ahead, slopeAside: lie.aside }, dt);
       // handoff: m6. A file after dark says how dark it is: the lamps and lit windows follow.
       if (this.missionView) this.missionView.lampLight = m.darkness() ?? 0;
       v.lampLight = m.darkness() ?? 0; // handoff: (light) lit windows and ships' lights follow the operation's dark too.

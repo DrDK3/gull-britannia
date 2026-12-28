@@ -14,6 +14,7 @@
  * have no rest rotation.
  */
 import * as THREE from 'three';
+import { CLOSE_GLSL } from '../../render/closeDetail';
 import { shared } from '../../render/dispose';
 
 export interface BoneDef {
@@ -156,11 +157,12 @@ export interface RigGeometry<B extends string = string> {
   skinIndex: Uint16Array;
   skinWeight: Float32Array;
   index: Uint32Array;
-  /** 1 for a vertex of the outline shell (see RigBuilder.outline), 0 otherwise; absent when there is no shell. */
-  shell?: Float32Array;
+  /** (portrait) What each vertex is of the player's gull, four numbers (plumage.ts PLUME); absent when no part was given any. */
+  plume?: Float32Array;
   /**
    * Gull Britannia (agent closeup): what each vertex is, for the close-to shading of the cast (castMaterial): 0 other,
-   * 1 coat or shirt, 2 trousers or skirt, 3 skin, 4 hair; absent when the builder was given no `tagOf`.
+   * 1 coat or shirt, 2 trousers or skirt, 3 skin, 4 hair, and in tenths what sort (portrait: the cloth it is woven of, or how
+   * much of a hat's brim is over a face); absent when the builder was given no `tagOf`.
    */
   cloth?: Float32Array;
 }
@@ -172,8 +174,8 @@ export interface AddOptions {
   soft?: boolean;
   /** Faceted rather than smooth. */
   flat?: boolean;
-  /** Leave this part out of the outline shell. */
-  noOutline?: boolean;
+  /** (portrait) What this part is (plumage.ts PLUME) and its three numbers at a vertex; else the geometry's own `plume` attribute. */
+  plume?: { kind: number; at?: (x: number, y: number, z: number, nx: number, ny: number, nz: number) => readonly [number, number, number] };
 }
 
 const C = new THREE.Color();
@@ -187,8 +189,8 @@ export class RigBuilder<B extends string = string> {
   private readonly si: number[] = [];
   private readonly sw: number[] = [];
   private readonly idx: number[] = [];
-  private readonly outlined: boolean[] = [];
-  private readonly shellOf: number[] = [];
+  private readonly plumeOf: number[] = [];
+  private plumed = false;
   private readonly clothOf: number[] = [];
   private readonly so: SkinOut = { a: 0, b: 0, w: 0 };
   /** Gull Britannia (agent closeup): what a part is, by its colour (RigGeometry.cloth); unset, no cloth channel. */
@@ -232,6 +234,9 @@ export class RigBuilder<B extends string = string> {
     const so = this.so;
     const fixed = typeof skin === 'string' ? this.def.index[skin] : -1;
     const tag = this.tagOf ? this.tagOf(colour) : 0;
+    const pl = opts.plume;
+    const laid = g.getAttribute('plume');
+    if (pl || laid) this.plumed = true;
     if (typeof skin === 'string' && fixed === undefined) throw new Error(`rig: no bone ${skin}`);
     const push = (i: number, r: number, gg: number, b: number) => {
       const x = p.getX(i);
@@ -248,8 +253,9 @@ export class RigBuilder<B extends string = string> {
         this.si.push(so.a, so.b, 0, 0);
         this.sw.push(1 - so.w, so.w, 0, 0);
       }
-      this.outlined.push(!opts.noOutline);
-      this.shellOf.push(0);
+      if (laid) this.plumeOf.push(laid.getX(i), laid.getY(i), laid.getZ(i), laid.getW(i));
+      else if (pl) this.plumeOf.push(...(pl.at?.(x, y, z, n.getX(i), n.getY(i), n.getZ(i)) ?? [0, 0, 0]), pl.kind);
+      else this.plumeOf.push(0, 0, 0, 0);
       this.clothOf.push(tag);
     };
     C.setHex(colour ?? 0xffffff, THREE.SRGBColorSpace);
@@ -292,44 +298,6 @@ export class RigBuilder<B extends string = string> {
     return this;
   }
 
-  /**
-   * A thin dark shell round the model (the same triangles turned inside out and pushed out along their normals), so
-   * that only its rim shows: an outline that costs no draw call. `width` in metres.
-   */
-  outline(width: number, colour: number): this {
-    C.setHex(colour, THREE.SRGBColorSpace);
-    const n0 = this.pos.length / 3;
-    const map = new Int32Array(n0).fill(-1);
-    const tris = this.idx.length / 3;
-    const copy = (i: number): number => {
-      if (map[i]! >= 0) return map[i]!;
-      const v = this.pos.length / 3;
-      const nx = this.nor[i * 3]!;
-      const ny = this.nor[i * 3 + 1]!;
-      const nz = this.nor[i * 3 + 2]!;
-      this.pos.push(this.pos[i * 3]! + nx * width, this.pos[i * 3 + 1]! + ny * width, this.pos[i * 3 + 2]! + nz * width);
-      this.nor.push(-nx, -ny, -nz);
-      this.col.push(C.r, C.g, C.b);
-      for (let k = 0; k < 4; k++) {
-        this.si.push(this.si[i * 4 + k]!);
-        this.sw.push(this.sw[i * 4 + k]!);
-      }
-      this.outlined.push(false);
-      this.shellOf.push(1);
-      this.clothOf.push(0);
-      map[i] = v;
-      return v;
-    };
-    for (let t = 0; t < tris; t++) {
-      const a = this.idx[t * 3]!;
-      const b = this.idx[t * 3 + 1]!;
-      const c = this.idx[t * 3 + 2]!;
-      if (!this.outlined[a] || !this.outlined[b] || !this.outlined[c]) continue;
-      this.idx.push(copy(a), copy(c), copy(b));
-    }
-    return this;
-  }
-
   get triangles(): number {
     return this.idx.length / 3;
   }
@@ -343,7 +311,7 @@ export class RigBuilder<B extends string = string> {
       skinIndex: new Uint16Array(this.si),
       skinWeight: new Float32Array(this.sw),
       index: new Uint32Array(this.idx),
-      shell: this.shellOf.some((x) => x > 0) ? new Float32Array(this.shellOf) : undefined,
+      plume: this.plumed ? new Float32Array(this.plumeOf) : undefined,
       cloth: this.tagOf ? new Float32Array(this.clothOf) : undefined,
     };
   }
@@ -411,82 +379,6 @@ export function rigMaterial(): THREE.MeshStandardMaterial {
   return m;
 }
 
-/**
- * The outline shell's width on screen: `per1080` pixels of a picture 1080 lines high, whatever the distance and
- * whatever the drawing buffer's size, but never under `px` drawing-buffer pixels (a thinner line breaks into dashes),
- * never thinner than the shell is built (a few millimetres, close to) nor wider than `maxM` metres (so that a far gull
- * is not a blot). `viewportH` is the drawing buffer's height; the game's scene keeps it current (materialFx VIEWPORT).
- *
- * (the lead; the owner, 16 Dec 2026: "the thick black outline is distracting") The width was a fixed count of buffer
- * pixels, so on a machine that draws at a third of the screen's size (the frame rate's own scaling) a line of 2.2
- * pixels was six or seven on the glass.
- */
-export const RIG_SHELL = { px: { value: 1 }, per1080: { value: 1.25 }, maxM: { value: 0.08 }, far: { value: new THREE.Vector3(0.55, 2.5, 7) } };
-/**
- * (the lead) How the outlined model's own edges are shaded, in place of a heavy line: where a face turns away from
- * the eye (from `from` to edge-on, by 1 − |n·v|) its light is taken down towards `tint` by `by`. Round forms get a
- * soft, cool edge that parts a white bird from a white wall, and the model reads as a solid thing.
- */
-export const RIG_RIM = { from: { value: 0.45 }, by: { value: 0.4 }, tint: { value: new THREE.Vector3(0.52, 0.6, 0.72) } };
-
-let OUTLINED: THREE.MeshStandardMaterial | undefined;
-/**
- * The rig material for a model with an outline shell (RigBuilder.outline): the shell's vertices are pushed out
- * further, in view space, so that its rim is a steady line on screen at any distance (the player's gull against a
- * white house, a grey sky or the glare off the water). Everything else is as rigMaterial. Shared.
- */
-export function outlinedRigMaterial(viewportH: { value: number }): THREE.MeshStandardMaterial {
-  if (OUTLINED) return OUTLINED;
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 });
-  const base = rigMaterial().onBeforeCompile;
-  m.onBeforeCompile = (shader, r) => {
-    base.call(m, shader, r);
-    shader.uniforms.uShellPx = RIG_SHELL.px;
-    shader.uniforms.uShell1080 = RIG_SHELL.per1080;
-    shader.uniforms.uShellMax = RIG_SHELL.maxM;
-    shader.uniforms.uShellViewH = viewportH;
-    shader.uniforms.uRimFrom = RIG_RIM.from;
-    shader.uniforms.uRimBy = RIG_RIM.by;
-    shader.uniforms.uRimTint = RIG_RIM.tint;
-    shader.uniforms.uShellFar = RIG_SHELL.far;
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float shell;\nuniform float uShellPx;\nuniform float uShell1080;\nuniform float uShellMax;\nuniform float uShellViewH;\nvarying float vRigShell;')
-      .replace(
-        '#include <project_vertex>',
-        /* glsl */ `#include <project_vertex>
-	vRigShell = shell;
-	if ( shell > 0.5 ) {
-		// The shell's normals point inwards (it is the model turned inside out): out is the other way.
-		float depth = max( 0.05, -mvPosition.z );
-		float viewH = max( 1.0, uShellViewH );
-		float px = max( uShellPx, uShell1080 * viewH / 1080.0 );
-		float w = min( uShellMax, px * 2.0 * depth / ( projectionMatrix[ 1 ][ 1 ] * viewH ) );
-		mvPosition.xyz -= normalize( transformedNormal ) * w;
-		gl_Position = projectionMatrix * mvPosition;
-	}`,
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uRimFrom;\nuniform float uRimBy;\nuniform vec3 uRimTint;\nuniform vec3 uShellFar;\nvarying float vRigShell;')
-      .replace(
-        '#include <opaque_fragment>',
-        /* glsl */ `{
-		// The model's own edges, shaded (RIG_RIM); the shell is the line and is left as lit.
-		float rigTurn = 1.0 - abs( dot( normalize( vViewPosition ), normal ) );
-		float rigEdge = smoothstep( uRimFrom, 1.0, rigTurn ) * uRimBy * ( 1.0 - step( 0.5, vRigShell ) );
-		outgoingLight *= mix( vec3( 1.0 ), uRimTint, rigEdge );
-		// The line itself darkens with distance (RIG_SHELL.far: to x of its light between y and z metres): close to, a
-		// slate hairline; at the chase camera's distance, where it is a pixel wide and the bird a sliver seen from
-		// behind, dark enough to hold a white gull off a white boat.
-		outgoingLight *= mix( 1.0, uShellFar.x, step( 0.5, vRigShell ) * smoothstep( uShellFar.y, uShellFar.z, length( vViewPosition ) ) );
-	}
-	#include <opaque_fragment>`,
-      );
-  };
-  m.customProgramCacheKey = () => 'rig-wrap-4-shell-rim';
-  OUTLINED = shared(m);
-  return m;
-}
-
 export interface BatchSlot {
   /** First bone of this model in the batch. */
   bone: number;
@@ -519,7 +411,7 @@ export class RigBatch {
     const skinIndex = new Uint16Array(verts * 4);
     const skinWeight = new Float32Array(verts * 4);
     const index = verts > 65535 ? new Uint32Array(indices) : new Uint16Array(indices);
-    const shell = models.some((m) => m.geo.shell) ? new Float32Array(verts) : undefined;
+    const plume = models.some((m) => m.geo.plume) ? new Float32Array(verts * 4) : undefined;
     const cloth = models.some((m) => m.geo.cloth) ? new Float32Array(verts) : undefined;
     let v = 0;
     let ix = 0;
@@ -532,7 +424,7 @@ export class RigBatch {
         normal.set(g.normal, v * 3);
         color.set(g.color, v * 3);
         skinWeight.set(g.skinWeight, v * 4);
-        if (shell && g.shell) shell.set(g.shell, v);
+        if (plume && g.plume) plume.set(g.plume, v * 4);
         if (cloth && g.cloth) cloth.set(g.cloth, v);
         for (let i = 0; i < g.skinIndex.length; i++) skinIndex[v * 4 + i] = g.skinIndex[i]! + bone;
         for (let i = 0; i < g.index.length; i++) index[ix + i] = g.index[i]! + v;
@@ -548,7 +440,7 @@ export class RigBatch {
     geo.setAttribute('color', new THREE.BufferAttribute(color, 3));
     geo.setAttribute('skinIndex', new THREE.BufferAttribute(skinIndex, 4));
     geo.setAttribute('skinWeight', new THREE.BufferAttribute(skinWeight, 4));
-    if (shell) geo.setAttribute('shell', new THREE.BufferAttribute(shell, 1));
+    if (plume) geo.setAttribute('aPlume', new THREE.BufferAttribute(plume, 4));
     if (cloth) geo.setAttribute('aCloth', new THREE.BufferAttribute(cloth, 1));
     geo.setIndex(new THREE.BufferAttribute(index, 1));
     this.triangles = indices / 3;
@@ -597,61 +489,73 @@ export function castMaterial(): THREE.MeshStandardMaterial {
   m.onBeforeCompile = (shader, renderer) => {
     base.onBeforeCompile(shader, renderer);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aCloth;\nvarying vec3 vCastRest;\nvarying float vCloth;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCastRest = position;\nvCloth = aCloth;');
+      .replace('#include <common>', '#include <common>\nattribute float aCloth;\nvarying vec3 vCastRest;\nvarying float vCloth;\nvarying float vCastBend;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCastRest = position;\nvCloth = aCloth;')
+      // (portrait) A joint is bent by the angle between the two bones its cloth hangs from.
+      .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n\tvCastBend = clamp( 1.3 * ( 1.0 - dot( normalize( boneMatX[ 1 ].xyz + vec3( 0.0, 1e-6, 0.0 ) ), normalize( boneMatY[ 1 ].xyz + vec3( 0.0, 1e-6, 0.0 ) ) ) ), 0.0, 1.0 );');
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
         /* glsl */ `#include <common>
 varying vec3 vCastRest;
 varying float vCloth;
-float cdHash(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
-float cdNoise(vec2 q) {
-  vec2 i = floor(q);
-  vec2 f = fract(q);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(cdHash(i), cdHash(i + vec2(1.0, 0.0)), f.x), mix(cdHash(i + vec2(0.0, 1.0)), cdHash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-float cdLine(float d, float w, float fw) { float W = max(w, 0.6 * fw); return (w / W) * (1.0 - smoothstep(W, W + 1.5 * fw, abs(d))); }
+varying float vCastBend;
+${CLOSE_GLSL}
 vec3 castDetail(vec3 c) {
   vec3 p = vCastRest;
   float fw = max(length(fwidth(p)), 1e-5);
   float near = 1.0 - smoothstep(0.011, 0.035, fw);
-  if (near <= 0.0 || vCloth < 0.5) return c;
+  pdRise = 0.0;
+  pdRough = 0.86;
+  if (near <= 0.0) return c;
   float fine = 1.0 - smoothstep(0.004, 0.012, fw);
+  // (portrait) What it is, and after the point what sort: a cloth (closeDetail.ts CLOTH), a face under a brim.
+  float what = floor(vCloth + 0.05);
+  float sort = floor((vCloth - what) * 10.0 + 0.5);
   float k = 1.0;
-  if (vCloth < 2.5) {
-    vec2 st = vec2(p.x * 0.8 + p.z * 0.6, p.y);
-    float weave = cdNoise(st * 420.0) * 0.5 + cdNoise(st * 140.0) * 0.5;
-    k *= 1.0 + (weave - 0.5) * 0.16 * fine;
+  if (what < 0.5) {
+    // Boots, shoes, belts and straps are leather where they are dark and low.
+    if (p.y < 0.48 && c.r < 0.06 && abs(p.x) < 0.2) c = pdLeather(c, p, fw, near);
+  } else if (what < 2.5) {
+    c = pdWeave(c, vec2(p.x * 0.8 + p.z * 0.6, p.y), sort, fine, near);
     bool arm = abs(p.x) > 0.165 && p.y > 0.86 && p.y < 1.46;
+    float seed = fract(sort * 0.37 + 0.2);
     if (arm) {
-      float elbow = smoothstep(0.07, 0.0, abs(p.y - 1.165));
-      k *= 1.0 - 0.22 * near * elbow * smoothstep(0.55, 0.95, sin(p.y * 260.0 + p.x * 90.0));
-      k *= 1.0 - 0.28 * near * cdLine(p.y - 0.94, 0.003, fw);
-    } else if (vCloth < 1.5) {
-      if (abs(p.x) > 0.11 && p.y > 0.9) k *= 1.0 - 0.25 * near * cdLine(p.z - 0.01, 0.0018, fw);
+      float x = p.x - sign(p.x) * 0.215;
+      k *= pdCrook(p.y - 1.165, x, vCastBend, p.z < 0.0 ? 1.0 : 0.0, near);
+      k *= pdCrook((p.y - 1.4) * 0.8, x, 0.35, 1.0, near);
+      k *= 1.0 - 0.28 * near * pdLine(p.y - 0.94, 0.003, fw);
+    } else if (what < 1.5) {
+      k *= p.y < 1.0 ? pdHang(p, 1.0, 0.36, 0.0075, seed, near) : pdDrag(p, seed, near);
+      k *= 1.0 - 0.22 * near * smoothstep(0.13, 0.18, abs(p.x)) * smoothstep(1.22, 1.34, p.y) * smoothstep(1.5, 1.42, p.y);
+      k *= 1.0 - 0.2 * near * smoothstep(1.475, 1.505, p.y);
+      if (abs(p.x) > 0.11 && p.y > 0.9) k *= 1.0 - 0.25 * near * pdLine(p.z - 0.01, 0.0018, fw);
     }
-    if (vCloth > 1.5 && p.y < 0.93) {
+    if (what > 1.5 && p.y < 0.93) {
       float lx = p.x < 0.0 ? -0.097 : 0.097;
-      if (p.z < -0.03) c = mix(c, c * 1.3 + 0.02, 0.5 * near * cdLine(p.x - lx, 0.0016, fw));
-      float knee = smoothstep(0.08, 0.0, abs(p.y - 0.5)) * (p.z > 0.0 ? 1.0 : 0.5);
-      k *= 1.0 - 0.2 * near * knee * smoothstep(0.5, 0.95, sin(p.y * 210.0 + (p.x - lx) * 120.0));
+      if (p.z < -0.03) c = mix(c, c * 1.3 + 0.02, 0.5 * near * pdLine(p.x - lx, 0.0016, fw));
+      k *= pdCrook(p.y - 0.5, p.x - lx, vCastBend, p.z > 0.0 ? 1.0 : 0.0, near);
+      k *= pdCrook((p.y - 0.19) * 0.9, p.x - lx, 0.45, p.z < 0.0 ? 1.0 : 0.3, near);
+      k *= pdCrook((p.y - 0.86) * 0.8, p.x - lx, 0.4, p.z < 0.0 ? 1.0 : 0.2, near);
     }
-  } else if (vCloth > 3.5) {
-    float a = atan(p.x, p.z);
-    float strands = cdNoise(vec2(a * 46.0, p.y * 90.0)) * 0.6 + cdNoise(vec2(a * 140.0, p.y * 30.0)) * 0.4;
-    k *= 0.82 + 0.36 * mix(0.5, strands, near);
   } else {
-    // Skin: a little warmth and unevenness.
-    k *= 1.0 + (cdNoise(p.xy * 60.0 + p.z * 40.0) - 0.5) * 0.06 * near;
+    // The head's own skin and hair by the street's head: the same shape, a little larger (figures.ts, H).
+    vec3 q = p.y > 1.45 ? vec3(p.x, p.y - 1.776, p.z - 0.004) * ${(0.216 / 0.242).toFixed(4)} + vec3(0.0, 1.682, 0.002) : p;
+    if (what > 3.5) c = pdHair(c, q, 1.0, fw, near);
+    else {
+      c = pdSkin(c, p, near);
+      if (p.y > 1.45) c = pdHead(c, q, sort * 0.1, fw, near);
+      else if (p.y < 0.92) c = pdHand(c, p, p.x < 0.0 ? -0.212 : 0.212, 0.905, 1.1, fw, near);
+    }
   }
   return c * k;
 }`,
       )
-      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = castDetail(diffuseColor.rgb);');
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = castDetail(diffuseColor.rgb);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = pdRough;')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = pdTilt(normal, vec2(dFdx(pdRise), dFdy(pdRise)));');
   };
-  m.customProgramCacheKey = () => 'rig-wrap-3-cast-2';
+  m.customProgramCacheKey = () => 'rig-wrap-3-cast-3';
   CAST = shared(m);
   return m;
 }
