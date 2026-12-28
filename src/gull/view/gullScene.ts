@@ -638,7 +638,7 @@ export class GullScene {
   private readonly skylineAt = new THREE.Vector3(NaN, NaN, NaN);
   private readonly skylineBuf = new Uint8Array(SKYLINE_N * 4 * 2); // Gull Britannia (agent water2): far and near shore rows
   /** (ships2) A vessel under way that the scenery's traffic does not know of, for the water's wakes (scene coordinates). */
-  alsoUnderWay?: () => WakeOf | undefined;
+  alsoUnderWay?: () => WakeOf | readonly WakeOf[] | undefined; // handoff: (floats) one or several
   /** (tide) What stands in the stream and never moves: buoys and piles (scene x and z, and how wide). */
   private inStream: readonly { x: number; z: number; size: number }[] | undefined;
   /** (tide) How far each vessel under way has come since she set off, and how her track bends. */
@@ -719,10 +719,10 @@ export class GullScene {
       if (d < 1500) wakes.push({ d, x: v.e, z: -v.n, hx: Math.sin(v.heading), hz: -Math.cos(v.heading), speed: v.sog, length: v.length, beam: v.beam, ...this.track(v.id, v.e, -v.n, v.heading, env.time), kind: v.kind === 'floating-bridge' ? 2 : 0 });
     }
     // handoff: (ships2) and a vessel the traffic does not know of: PS Duke of Devonshire on her round (steamerView.ts).
-    const also = this.alsoUnderWay?.();
-    if (also) {
+    const others = this.alsoUnderWay?.();
+    for (const also of others === undefined ? [] : 'length' in others && 'x' in others ? [others] : (others as readonly WakeOf[])) {
       const d = Math.hypot(also.x - fe, -also.z - fn);
-      const t = this.track('also', also.x, also.z, Math.atan2(also.hx, -also.hz), env.time);
+      const t = this.track(`also:${also.length}`, also.x, also.z, Math.atan2(also.hx, -also.hz), env.time);
       if (d < 1500) wakes.push({ d, run: t.run, bend: t.bend, ...also });
     }
     wakes.sort((a, b) => a.d - b.d);

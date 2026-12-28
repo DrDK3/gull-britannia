@@ -28,6 +28,8 @@ export interface CrewSource {
   /** A timetabled vessel as drawn now (DartScene.drawnVessel); the steamer (SteamerView.drawn). */
   vessel(id: string): { body: THREE.Object3D; tug?: THREE.Object3D; load?: DeckLoad } | undefined;
   duke(): THREE.Object3D | undefined;
+  /** handoff: (floats) vessels the timetable does not know of (the courier seaplane, her launch): where each is drawn, and her moment. */
+  more?: { vessels: readonly CrewVessel[]; drawn(mover: string): THREE.Object3D | undefined; now(t: number, calm: boolean): VesselNow };
   /** Between the game's last two steps, and the mission's clock then. */
   alpha(): number;
   clock(): number;
@@ -89,7 +91,7 @@ export class CrewView implements Aboard {
 
   constructor(private readonly from: CrewSource) {
     const c = new THREE.Color();
-    this.vessels = crews().map((v) => ({
+    this.vessels = [...crews(), ...(from.more?.vessels ?? [])].map((v) => ({
       v,
       drawn: false,
       people: v.people.map((m): Aboard1 => {
@@ -140,6 +142,9 @@ export class CrewView implements Aboard {
           ({ body, tug, load } = d);
           if (this.near(d.body, f, v.length)) now = riverNow(s, from.river!.phaseFor(v.id, alpha), headingOf(d.body), t, f.calm);
         }
+      } else if (from.more?.vessels.includes(v)) {
+        body = from.more.drawn(v.mover);
+        if (body && this.near(body, f, v.length)) now = from.more.now(t, f.calm);
       } else if (from.steamer) {
         body = from.duke();
         if (body && this.near(body, f, v.length)) now = steamerNow(from.steamer, t, f.calm, alpha, from.evening());

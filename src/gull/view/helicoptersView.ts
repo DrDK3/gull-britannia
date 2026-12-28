@@ -40,7 +40,7 @@ const BLUR_RAD = 0.5;
  * motion), or darkest behind each blade and thinning round to the next, so that a turning blade is a blur and not a
  * plank. Geometry of radius `r`; it turns with its rotor.
  */
-function discGeometry(r: number, cone: number, blades: number, turn: 1 | -1): THREE.BufferGeometry {
+export function discGeometry(r: number, cone: number, blades: number, turn: 1 | -1): THREE.BufferGeometry {
   const [N, M] = [96, 6];
   const pos: number[] = [];
   const col: number[] = [];
