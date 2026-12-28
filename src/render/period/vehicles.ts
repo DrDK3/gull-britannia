@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { arcStrip, bicycle, handcart, pram } from './cycles';
 import { Kit, bodyShape, clipAbove, extrudeSide, inSet, mergeParts, polyShape, type Part, type PartSet, type Role, type Taper } from './geom';
+import { busInside, glazeBus, seenIntoBus } from './busGlass'; // (windscreen)
 import { LIP, cutOpen, flatPane, insideParts, markPane, rubbers, seatsOf, sitterParts, split, windowed, type Cab, type Sitter } from './inside'; // (windscreen)
 import { loftProfile, roadDirt, weather, type LoftOptions } from './loft';
 // Gull Britannia: (craft3) the four plain vehicles as drawn near; their forms here are measured and drawn far off.
@@ -2358,6 +2359,7 @@ function cabBuilt(id: VehicleId): Cab | undefined {
 
 /** Gull Britannia: (windscreen) the parts of a vehicle's inside, near to: drawing only, and none of vehicleParts' sets. */
 export function vehicleInside(id: VehicleId, drive?: 1 | -1): Part[] {
+  if (seenIntoBus(id)) return busInside(id, glazeBus(id, vehicleParts(id), VEHICLE[id].L, VEHICLE[id].W), VEHICLE[id].L, VEHICLE[id].W);
   const c = cabOf(id, drive);
   if (!c) return [];
   const s = SPECS[id];
@@ -2381,6 +2383,9 @@ export function insideGeometry(id: VehicleId): THREE.BufferGeometry {
 export function sitterGeometry(who: Sitter): THREE.BufferGeometry {
   return cached(`sitter:${who}`, () => sitterParts(who));
 }
+
+/** Whatever is seen into: a cab, or a bus. */
+export const seenInto = (id: VehicleId): boolean => seenIntoBus(id) || cabOf(id) !== undefined;
 
 /**
  * Gull Britannia: (windscreen) a near vehicle all in one geometry, for whoever draws one by itself (a deck's cars, File 5's
@@ -2417,7 +2422,9 @@ export function vehicleGeometry(id: VehicleId, far = false, two = false): THREE.
   let g = cache.get(key);
   if (!g) {
     // (the lead) the garrison's transport and its tank are in matt service paint (geom.ts MATT_PAINT).
-    g = mergeParts(panesLast(vehicleParts(id, far, two)), true, id === 'tank' || VEHICLE[id].kind === 'military' ? 'matt' : true);
+    // (windscreen) A bus of the street's, near to, has its windows cut (busGlass.ts).
+    const parts = vehicleParts(id, far, two);
+    g = mergeParts(!far && seenIntoBus(id) ? glazeBus(id, parts, VEHICLE[id].L, VEHICLE[id].W) : panesLast(parts), true, id === 'tank' || VEHICLE[id].kind === 'military' ? 'matt' : true);
     cache.set(key, g);
   }
   return g;

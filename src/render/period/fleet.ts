@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { later } from '../later'; // (loadtime)
 import { COACH_ORDER, coachMaterial } from './geom';
+import { busAboard, seenIntoBus } from './busGlass';
 import { SITTERS, TRIMS, aboard, lot, seatsOf, type Manned } from './inside';
-import { VEHICLE, bodyPaint, cabOf, insideGeometry, isTwoTone, sitterGeometry, tankPartGeometry, vehicleGeometry, type VehicleId } from './vehicles';
+import { VEHICLE, bodyPaint, cabOf, insideGeometry, isTwoTone, seenInto, sitterGeometry, tankPartGeometry, vehicleGeometry, type VehicleId } from './vehicles';
 
 /**
  * Gull Britannia (agent closeup): the small things on the pavement (bicycles, the pram, the hand cart) have their near
@@ -118,7 +119,7 @@ export class Fleet {
     // (loadtime) The detailed models after the title is up (later.ts): one a step, then all into the batch at once, which
     // grows for them. Until then a vehicle is drawn plain at any distance.
     const { mesh, geo, items, insides } = this;
-    const cabs = unique.filter((id) => cabOf(id));
+    const cabs = unique.filter(seenInto);
     later('vehicles, near', function* () {
       let detailed = 0;
       for (const f of forms) {
@@ -178,6 +179,11 @@ export class Fleet {
       const garrison = VEHICLE[it.id].kind === 'military';
       want.push({ it, geo, colour: garrison ? 0x3b3f30 : TRIMS[Math.floor(lot(n, 0) * TRIMS.length)]! });
       if (!it.manned) continue;
+      if (seenIntoBus(it.id)) {
+        const v = VEHICLE[it.id];
+        for (const p of busAboard(it.id, n, v.L, v.W)) want.push({ it, geo: insides.get(p.who)!, colour: p.coat, at: new THREE.Matrix4().makeTranslation(p.at.x, p.at.y, p.at.z - v.L / 2) });
+        continue;
+      }
       const cab = cabOf(it.id)!;
       const seats = seatsOf(cab);
       for (const p of aboard(n, it.manned, garrison, !!seats.back)) {

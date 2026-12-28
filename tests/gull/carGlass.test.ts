@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { PANE } from '../../src/render/period/geom';
 import { Fleet } from '../../src/render/period/fleet';
 import { SITTERS, aboard, seatsOf } from '../../src/render/period/inside';
-import { VEHICLES, cabOf, insideGeometry, sitterGeometry, vehicleGeometry, vehicleInside, vehicleParts, vehicleShapeGeometry, type VehicleId } from '../../src/render/period/vehicles';
+import { busAboard } from '../../src/render/period/busGlass';
+import { VEHICLE, VEHICLES, cabOf, insideGeometry, sitterGeometry, vehicleGeometry, vehicleInside, vehicleParts, vehicleShapeGeometry, type VehicleId } from '../../src/render/period/vehicles';
 
 /** Gull Britannia: (windscreen; the owner: "Please improve graphics for car windows") what is behind a road vehicle's glass. */
 const tris = (g: THREE.BufferGeometry) => g.getAttribute('position').count / 3;
@@ -79,6 +80,31 @@ describe('a car is seen into', () => {
       const body = vehicleParts(v.id).filter((p) => p.role === 'body' && !p.geo.getAttribute('aPane')).map((p) => new THREE.Mesh(p.geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })));
       const hit = ray.intersectObjects(body)[0];
       expect(hit === undefined || hit.point.y < c.floor + 0.05, v.id).toBe(true);
+    }
+  });
+});
+
+describe('a moving bus is seen into', () => {
+  it('its windows are cut out of its own skin, with seats, a wheel on the right and people behind them, all inside it', () => {
+    for (const id of ['single', 'decker'] as const) {
+      const v = VEHICLE[id];
+      const near = vehicleGeometry(id, false);
+      expect([...(near.getAttribute('aFinish').array as Float32Array)].some((x) => x === PANE.through), id).toBe(true);
+      expect(tris(near), id).toBeLessThan(5500);
+      expect(tris(insideGeometry(id)), id).toBeLessThan(4500);
+      const b = vehicleShapeGeometry(id).boundingBox!.clone().expandByScalar(0.002);
+      expect(b.containsBox(insideGeometry(id).boundingBox!), id).toBe(true);
+      const wheel = vehicleInside(id).find((p) => p.geo.type === 'TorusGeometry')!.geo;
+      wheel.computeBoundingBox();
+      expect(wheel.boundingBox!.min.x, id).toBeGreaterThan(0);
+      for (let n = 0; n < 20; n++) {
+        const all = busAboard(id, n, v.L, v.W);
+        expect(all[0]!.who).toBe('capDrives');
+        expect(new Set(all.map((p) => `${p.at.x},${p.at.y},${p.at.z}`)).size).toBe(7);
+        for (const p of all) expect(b.containsBox(sitterGeometry(p.who).boundingBox!.clone().translate(new THREE.Vector3(p.at.x, p.at.y, p.at.z - v.L / 2))), `${id} ${p.who}`).toBe(true);
+      }
+      // A parked one is baked as it is drawn: it keeps its closed body.
+      expect(vehicleParts(id, false, false, 'fixed').some((p) => p.geo.getAttribute('aPane')), id).toBe(false);
     }
   });
 });

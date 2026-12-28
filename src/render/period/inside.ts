@@ -197,7 +197,7 @@ function shade(parts: readonly Part[], low: number, high: number): void {
 }
 
 /** The inner face of a skin: the same triangles, turned about and `by` m in from it. */
-function inner(g: THREE.BufferGeometry, by: number): THREE.BufferGeometry {
+export function inner(g: THREE.BufferGeometry, by: number): THREE.BufferGeometry {
   const p = g.getAttribute('position');
   const n = g.getAttribute('normal');
   const pos = new Float32Array(p.count * 3);
@@ -336,11 +336,12 @@ export function markPane(g: THREE.BufferGeometry, L: number, foot: readonly [num
   return g;
 }
 
-/** A skin (position and normal) cut in two by a line: where `f` (of a point in the vehicle's frame) is 0 and over, and the rest. */
-export function split(g: THREE.BufferGeometry, f: (x: number, y: number, z: number) => number): [THREE.BufferGeometry, THREE.BufferGeometry] {
-  const p = g.getAttribute('position');
-  const n = g.getAttribute('normal');
-  const sides: [number[], number[]][] = [[[], []], [[], []]];
+/** A skin, with whatever attributes it has, cut in two by a line: where `f` (of a point in the vehicle's frame) is 0 and over, and the rest. `whole`: no triangle is cut, each goes by its middle. */
+export function split(g: THREE.BufferGeometry, f: (x: number, y: number, z: number) => number, whole = false): [THREE.BufferGeometry, THREE.BufferGeometry] {
+  const names = ['position', ...Object.keys(g.attributes).filter((a) => a !== 'position')];
+  const from = names.map((a) => g.getAttribute(a));
+  const p = from[0]!;
+  const sides: number[][][] = [names.map(() => []), names.map(() => [])];
   type Pt = { v: number[]; f: number };
   const cross = (a: Pt, b: Pt): number[] => {
     // From the same end whichever triangle asks, so that two neighbours meet to the last digit.
@@ -350,10 +351,15 @@ export function split(g: THREE.BufferGeometry, f: (x: number, y: number, z: numb
   };
   for (let i = 0; i < p.count; i += 3) {
     const tri = [0, 1, 2].map((k): Pt => {
-      const v = [p.getX(i + k), p.getY(i + k), p.getZ(i + k), n.getX(i + k), n.getY(i + k), n.getZ(i + k)];
+      const v: number[] = [];
+      for (const a of from) for (let e = 0; e < a.itemSize; e++) v.push(a.array[(i + k) * a.itemSize + e]!);
       const d = f(v[0]!, v[1]!, v[2]!);
       return { v, f: Math.abs(d) < 1e-5 ? 0 : d };
     });
+    if (whole) {
+      const side = tri[0]!.f + tri[1]!.f + tri[2]!.f >= 0 ? 1 : -1;
+      for (const q of tri) q.f = side;
+    }
     for (const [k, s] of [1, -1].entries()) {
       if (tri.every((q) => q.f * s <= 0) && !(k === 0 && tri.every((q) => q.f === 0))) continue;
       const poly: number[][] = [];
@@ -363,16 +369,21 @@ export function split(g: THREE.BufferGeometry, f: (x: number, y: number, z: numb
         if (a.f * s >= 0) poly.push(a.v);
         if (a.f * b.f < 0) poly.push(cross(a, b));
       }
-      for (let e = 1; e + 1 < poly.length; e++) for (const v of [poly[0]!, poly[e]!, poly[e + 1]!]) {
-        sides[k]![0].push(v[0]!, v[1]!, v[2]!);
-        sides[k]![1].push(v[3]!, v[4]!, v[5]!);
+      for (let e = 1; e + 1 < poly.length; e++) {
+        // A sliver under a tenth of a square millimetre is nothing to look at.
+        const [p0, p1, p2] = [poly[0]!, poly[e]!, poly[e + 1]!];
+        const [ax, ay, az, bx, by, bz] = [p1[0]! - p0[0]!, p1[1]! - p0[1]!, p1[2]! - p0[2]!, p2[0]! - p0[0]!, p2[1]! - p0[1]!, p2[2]! - p0[2]!];
+        if (Math.hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx) < 2e-7) continue;
+        for (const v of [p0, p1, p2]) {
+        let o = 0;
+        for (const [j, a] of from.entries()) for (let q = 0; q < a.itemSize; q++) sides[k]![j]!.push(v[o++]!);
+        }
       }
     }
   }
-  return sides.map(([pos, nor]) => {
+  return sides.map((side) => {
     const q = new THREE.BufferGeometry();
-    q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    q.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    side.forEach((list, j) => q.setAttribute(names[j]!, new THREE.Float32BufferAttribute(list, from[j]!.itemSize)));
     return q;
   }) as [THREE.BufferGeometry, THREE.BufferGeometry];
 }
@@ -389,7 +400,7 @@ export function windowed(g: THREE.BufferGeometry, windows: readonly (readonly ((
       inn = a;
     }
     rest = new THREE.BufferGeometry();
-    for (const name of ['position', 'normal']) rest.setAttribute(name, new THREE.Float32BufferAttribute(kept.flatMap((q) => [...q.getAttribute(name).array]), 3));
+    for (const [name, a] of Object.entries(inn.attributes)) rest.setAttribute(name, new THREE.Float32BufferAttribute(kept.flatMap((q) => [...q.getAttribute(name).array]), a.itemSize));
   }
   return rest;
 }
