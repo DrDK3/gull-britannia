@@ -525,7 +525,7 @@ export function mergeParts(parts: readonly Part[], paintWhite = true, finish: bo
     const hex = p.colour ?? (p.role === 'body' ? 0xffffff : ROLE_COLOUR[p.role]);
     c.setHex(paintWhite || p.role !== 'body' ? hex : 0xbfbfbf, THREE.SRGBColorSpace);
     // (windscreen) A solid pane is the tone of an inside seen from far off, not a blue of its own: the blue is the sky's.
-    if (finish && p.role === 'glass') c.setHex(SOLID_TONE, THREE.SRGBColorSpace);
+    if (finish && p.role === 'glass') c.setHex(p.colour ?? SOLID_TONE, THREE.SRGBColorSpace);
     const ps = g.getAttribute('position');
     const ns = g.getAttribute('normal');
     const isPaint = p.role === 'body' && p.colour === undefined ? 1 : 0;
