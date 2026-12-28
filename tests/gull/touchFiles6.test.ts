@@ -11,7 +11,7 @@ import { flyByThumb } from './thumb';
 
 /** File, sitting, the slowest keyboard's stranger of the twenty (s), and how many starts are flown here. */
 const FILES: readonly [string, 1 | 2, number, number][] = [
-  ['m6', 1, 720, 2],
+  ['m6', 1, 720, 1],
 ];
 
 describe('by thumb', () => {

@@ -65,6 +65,11 @@ const HEAVY = {
   'tests/gull/peopleTown.test.ts': 87,
   'tests/gull/m5.test.ts': 82,
   'tests/gull/touch.test.ts': 82,
+  'tests/gull/touchFiles234.test.ts': 370, // (glass) this and the next four: estimated from runs here among others
+  'tests/gull/touchFiles578.test.ts': 280,
+  'tests/gull/touchFiles6.test.ts': 180,
+  'tests/gull/touchFiles9.test.ts': 170,
+  'tests/gull/touchAgain.test.ts': 330,
   'tests/gull/gale6.test.ts': 80,
   'tests/gull/jets.test.ts': 71,
   'tests/gull/stray1.test.ts': 70,
