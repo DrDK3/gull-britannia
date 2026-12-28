@@ -511,49 +511,58 @@ export const SOLID_TONE = 0x5a5851;
  * paint shows) and `aPaint` (1 on the body).
  */
 export function mergeParts(parts: readonly Part[], paintWhite = true, finish: boolean | 'matt' = false): THREE.BufferGeometry {
-  const pos: number[] = [];
-  // Gull Britannia: (motors) `aFinish`, each vertex's roughness and metalness against the material's (ROLE_FINISH):
-  // every merged geometry has it (zero unless `finish`), so that one batch can hold any of them.
-  const fin: number[] = [];
-  const nor: number[] = [];
-  const col: number[] = [];
-  const paint: number[] = [];
-  const c = new THREE.Color();
-  for (const p of parts) {
+  const flat = parts.map((p) => {
     const g = p.geo.index ? p.geo.toNonIndexed() : p.geo;
     if (!g.getAttribute('normal')) g.computeVertexNormals();
+    return g;
+  });
+  // (windscreen) Written straight into arrays of their full size: these models are all made in the moment before a file begins.
+  const total = flat.reduce((n, g) => n + g.getAttribute('position').count, 0);
+  const pos = new Float32Array(total * 3);
+  // Gull Britannia: (motors) `aFinish`, each vertex's roughness and metalness against the material's (ROLE_FINISH):
+  // every merged geometry has it (zero unless `finish`), so that one batch can hold any of them.
+  const fin = new Float32Array(total * 2);
+  const nor = new Float32Array(total * 3);
+  const col = new Float32Array(total * 3);
+  const paint = new Float32Array(total);
+  const c = new THREE.Color();
+  let o = 0;
+  for (const [n, p] of parts.entries()) {
+    const g = flat[n]!;
     const hex = p.colour ?? (p.role === 'body' ? 0xffffff : ROLE_COLOUR[p.role]);
     c.setHex(paintWhite || p.role !== 'body' ? hex : 0xbfbfbf, THREE.SRGBColorSpace);
     // (windscreen) A solid pane is the tone of an inside seen from far off, not a blue of its own: the blue is the sky's.
     if (finish && p.role === 'glass') c.setHex(p.colour ?? SOLID_TONE, THREE.SRGBColorSpace);
-    const ps = g.getAttribute('position');
-    const ns = g.getAttribute('normal');
+    const count = g.getAttribute('position').count;
+    pos.set(g.getAttribute('position').array.subarray(0, count * 3), o * 3);
+    nor.set(g.getAttribute('normal').array.subarray(0, count * 3), o * 3);
     const isPaint = p.role === 'body' && p.colour === undefined ? 1 : 0;
     // Gull Britannia: (coachwork) `aTint` on a part's geometry darkens its colour (or the paint) vertex by vertex: road dirt.
-    const tint = g.getAttribute('aTint');
+    const tint = g.getAttribute('aTint')?.array;
     // (windscreen) A pane let through carries its own place on the screen where a colour would be.
     // Without a finish (a mesh with a plain material of its own) it is the dark glass it was.
-    const pane = finish ? g.getAttribute('aPane') : undefined;
-    for (let i = 0; i < ps.count; i++) {
-      pos.push(ps.getX(i), ps.getY(i), ps.getZ(i));
-      nor.push(ns.getX(i), ns.getY(i), ns.getZ(i));
-      if (pane) col.push(pane.getX(i), pane.getY(i), pane.getZ(i));
-      else if (tint) col.push(c.r * tint.getX(i), c.g * tint.getY(i), c.b * tint.getZ(i));
-      else col.push(c.r, c.g, c.b);
-      paint.push(isPaint);
-      const f = finish ? (finish === 'matt' && p.role === 'body' ? MATT_PAINT : ROLE_FINISH[p.role]) : undefined;
-      if (pane) fin.push(PANE.through, 0);
-      else if (f && p.role === 'glass') fin.push(PANE.solid, 0);
-      else if (p.inside) fin.push(PANE.inside + ROLE_FINISH[p.role][0], ROLE_FINISH[p.role][1]);
-      else fin.push(f ? f[0] : 0, f ? f[1] : 0);
+    const pane = finish ? g.getAttribute('aPane')?.array : undefined;
+    const f = finish ? (finish === 'matt' && p.role === 'body' ? MATT_PAINT : ROLE_FINISH[p.role]) : undefined;
+    let [rough, metal] = [f ? f[0] : 0, f ? f[1] : 0];
+    if (pane) [rough, metal] = [PANE.through, 0];
+    else if (f && p.role === 'glass') [rough, metal] = [PANE.solid, 0];
+    else if (p.inside) [rough, metal] = [PANE.inside + ROLE_FINISH[p.role][0], ROLE_FINISH[p.role][1]];
+    for (let i = 0; i < count; i++, o++) {
+      const [k, q] = [o * 3, i * 3];
+      col[k] = pane ? pane[q]! : tint ? c.r * tint[q]! : c.r;
+      col[k + 1] = pane ? pane[q + 1]! : tint ? c.g * tint[q + 1]! : c.g;
+      col[k + 2] = pane ? pane[q + 2]! : tint ? c.b * tint[q + 2]! : c.b;
+      paint[o] = isPaint;
+      fin[o * 2] = rough;
+      fin[o * 2 + 1] = metal;
     }
   }
   const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  out.setAttribute('aPaint', new THREE.Float32BufferAttribute(paint, 1));
-  out.setAttribute('aFinish', new THREE.Float32BufferAttribute(fin, 2));
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  out.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  out.setAttribute('aPaint', new THREE.BufferAttribute(paint, 1));
+  out.setAttribute('aFinish', new THREE.BufferAttribute(fin, 2));
   out.computeBoundingSphere();
   out.computeBoundingBox();
   return out;

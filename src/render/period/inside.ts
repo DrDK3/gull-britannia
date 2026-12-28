@@ -341,7 +341,9 @@ export function split(g: THREE.BufferGeometry, f: (x: number, y: number, z: numb
   const names = ['position', ...Object.keys(g.attributes).filter((a) => a !== 'position')];
   const from = names.map((a) => g.getAttribute(a));
   const p = from[0]!;
-  const sides: number[][][] = [names.map(() => []), names.map(() => [])];
+  // A cut triangle gives two at the most to either side: arrays of that size, and cut to length at the end.
+  const sides = [0, 1].map(() => from.map((a) => new Float32Array(p.count * 2 * a.itemSize)));
+  const used = [0, 0];
   type Pt = { v: number[]; f: number };
   const cross = (a: Pt, b: Pt): number[] => {
     // From the same end whichever triangle asks, so that two neighbours meet to the last digit.
@@ -359,10 +361,12 @@ export function split(g: THREE.BufferGeometry, f: (x: number, y: number, z: numb
     // Most triangles lie wholly on one side, and go over as they are.
     const all = whole ? (d0 + d1 + d2 >= 0 ? 0 : 1) : d0 >= 0 && d1 >= 0 && d2 >= 0 ? 0 : d0 <= 0 && d1 <= 0 && d2 <= 0 ? 1 : -1;
     if (all >= 0) {
-      from.forEach((a, j) => {
+      for (let j = 0; j < from.length; j++) {
+        const a = from[j]!;
         const to = sides[all]![j]!;
-        for (let k = i * a.itemSize; k < (i + 3) * a.itemSize; k++) to.push(a.array[k]!);
-      });
+        for (let k = 0; k < 3 * a.itemSize; k++) to[used[all]! * a.itemSize + k] = a.array[i * a.itemSize + k]!;
+      }
+      used[all]! += 3;
       continue;
     }
     const tri = [d0, d1, d2].map((d, k): Pt => {
@@ -385,14 +389,15 @@ export function split(g: THREE.BufferGeometry, f: (x: number, y: number, z: numb
         if (Math.hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx) < 2e-7) continue;
         for (const v of [p0, p1, p2]) {
           let q = 0;
-          for (const [j, a] of from.entries()) for (let n = 0; n < a.itemSize; n++) sides[k]![j]!.push(v[q++]!);
+          for (const [j, a] of from.entries()) for (let n = 0; n < a.itemSize; n++) sides[k]![j]![used[k]! * a.itemSize + n] = v[q++]!;
+          used[k]!++;
         }
       }
     }
   }
-  return sides.map((side) => {
+  return sides.map((side, k) => {
     const q = new THREE.BufferGeometry();
-    side.forEach((list, j) => q.setAttribute(names[j]!, new THREE.Float32BufferAttribute(list, from[j]!.itemSize)));
+    side.forEach((list, j) => q.setAttribute(names[j]!, new THREE.BufferAttribute(list.slice(0, used[k]! * from[j]!.itemSize), from[j]!.itemSize)));
     return q;
   }) as [THREE.BufferGeometry, THREE.BufferGeometry];
 }
