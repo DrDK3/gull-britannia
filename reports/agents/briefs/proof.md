@@ -73,6 +73,13 @@ differ by twenty minutes from run to run, so the drift is not proved, and nobody
 3. Where the time goes on Smooth and on Balanced: which pass and which material (turn each off in the page, one a
    run, and time the frame). If one thing costs more than a tenth of a frame for less than it shows, say so; if it
    can be had cheaper with the same picture, do it, a commit for each, with the frames before and after.
+   Begin with what is known (the lead, 28 December; C-23): the woods' near leaves. With the two builds taken turn
+   about in one sitting on Balanced, a frame under a crown took 2.58 s before `canopy` and 4.39 s after, a wood's
+   edge that fills the frame 2.37 s and 3.47 s, and a street with no tree near 4.42 s and 4.03 s. Every card reads
+   the leaves' sheet three times (`leafSpray`, `src/render/green/leafCards.ts`): see whether a layer can fall away
+   with distance, or the cards behind be had cheaper, with the same picture. And two sittings hours apart cannot
+   be compared (frames with no tree in them rose 10 to 80 per cent between two of the lead's): your tool must take
+   the builds it compares turn about in one sitting.
 4. A paragraph for `CLAUDE.md` giving the rule a later sitting must keep (what to run, and what rise it must
    report).
 
