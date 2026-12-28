@@ -31,8 +31,8 @@ import { floatingBridge1967, prowGate, setGate } from '../../render/afloat/float
 import { flagMotionReduced } from '../../render/flagMotion';
 import { steamer1967 } from '../../render/afloat/paddlers1967';
 import { SOLID_SLICE } from '../../render/afloat/shipwright';
-import { mergeParts, paintMaterial } from '../../render/period/geom';
-import { PERIOD_PAINT, vehicleParts } from '../../render/period/vehicles';
+import { COACH_ORDER, coachMaterial, mergeParts } from '../../render/period/geom';
+import { PERIOD_PAINT, furnishedParts } from '../../render/period/vehicles';
 
 export const M5_PROPS = new Set(['floating_bridge', 'kulik_net', 'dachshund', 'paddle_steamer', 'staff_car', 'ferry_gate', 'halt', 'dmu']);
 
@@ -270,7 +270,7 @@ function makeMats() {
     black: M(0x141516, 0.4),
     iron: M(0x2b2d30, 0.5),
     // (review 10) The staff car's coachwork, in the street fleet's material (paint, chrome and glass by `aFinish`).
-    coach: paintMaterial(),
+    coach: coachMaterial(),
     net: new THREE.MeshStandardMaterial({ color: 0x5c5340, roughness: 0.9, wireframe: true }),
   });
 }
@@ -734,7 +734,8 @@ const CAR_TOP = 1.5;
  */
 function buildCar(g: THREE.Group): void {
   const geo = mergeParts(
-    vehicleParts('rover', false).map((p) => (p.role === 'body' ? { ...p, colour: PERIOD_PAINT.black } : p)),
+    // (windscreen) with its inside, driven from the left as the Marshal's own are, his driver at the wheel.
+    furnishedParts('rover', { trim: 0x4a4038, drive: -1, aboard: [{ who: 'soldierDrives', seat: 'driver', coat: 0x5a5f3e }] }).map((p) => (p.role === 'body' && p.colour === undefined ? { ...p, colour: PERIOD_PAINT.black } : p)),
     true,
     true,
   );
@@ -742,6 +743,7 @@ function buildCar(g: THREE.Group): void {
   geo.scale(k, k, k);
   const car = new THREE.Mesh(geo, MAT().coach);
   car.name = 'car';
+  car.renderOrder = COACH_ORDER;
   car.castShadow = car.receiveShadow = true;
   g.add(car);
   // The pennant, on a chromed staff on the near-side wing.

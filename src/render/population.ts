@@ -824,9 +824,12 @@ export class StreetLife {
     const ids = [...new Set<VehicleId>([...movingIds, ...parked.map((p) => p.id), 'tank'])];
     this.fleet = new Fleet(ids, movingIds.length + parked.length + 3, low);
     this.fleet.mesh.name = 'cars';
-    movingIds.forEach((id, k) => this.fleet.add(id, moving0[k]!));
+    // Gull Britannia: (windscreen) whatever drives has a driver, and somebody waits in the cars of a ferry's queue; a parked
+    // one is empty, but for the lorry on the South Embankment, whose driver is asleep.
+    const waits = (p: { e: number; n: number; id: VehicleId }) => queueing.some((q) => Math.hypot(q.e - p.e, q.n - p.n) < 1.6);
+    movingIds.forEach((id, k) => this.fleet.add(id, moving0[k]!, undefined, 'driven'));
     for (const p of parked) {
-      const i = this.fleet.add(p.id, p.paint);
+      const i = this.fleet.add(p.id, p.paint, undefined, p.id === 'zil6' && p.e > -300 && p.n < 200 ? 'asleep' : waits(p) ? 'waiting' : undefined);
       // Gull Britannia: on the road under its wheels (restOn), not level at the height under its middle: on a hill
       // that sank one axle in the tar. What leans on a wall (a bicycle) keeps its lean and takes the street's pitch.
       const info = VEHICLE[p.id];
@@ -859,7 +862,7 @@ export class StreetLife {
       const geos = this.plan.buses.map((b) => {
         const body = VEHICLE[b.id].paints[0]!;
         // Gull Britannia: (craft) as fixed scenery (baked): without the loose details a moving bus has (its mirrors).
-        const g = mergeParts(vehicleParts(b.id, low, false, 'fixed').map((p) => (p.role === 'body' ? { ...p, colour: body } : p)));
+        const g = mergeParts(vehicleParts(b.id, low, false, 'fixed').map((p) => (p.role === 'body' ? { ...p, colour: body } : p)), true, true); // (windscreen) finished, so that its glass is the fleet's
         this.q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -b.yaw);
         return g.clone().applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(b.e, stand(b.e, b.n) + 0.02, -b.n), this.q, this.sc));
       });

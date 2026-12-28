@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { later } from '../later'; // (loadtime)
-import { paintMaterial } from './geom';
-import { VEHICLE, bodyPaint, isTwoTone, tankPartGeometry, vehicleGeometry, type VehicleId } from './vehicles';
+import { COACH_ORDER, coachMaterial } from './geom';
+import { SITTERS, TRIMS, aboard, lot, seatsOf, type Manned } from './inside';
+import { VEHICLE, bodyPaint, cabOf, insideGeometry, isTwoTone, sitterGeometry, tankPartGeometry, vehicleGeometry, type VehicleId } from './vehicles';
 
 /**
  * Gull Britannia (agent closeup): the small things on the pavement (bicycles, the pram, the hand cart) have their near
@@ -21,12 +22,44 @@ const small = (id: VehicleId) => VEHICLE[id].kind === 'small' && id !== 'combo' 
  * the camera, the plain one beyond `nearRange`), one instance per vehicle, its paint in the batch colour (shown only
  * on the body: paintMaterial). Moving and parked vehicles share it. On a renderer without WEBGL_multi_draw three.js
  * falls back to one draw per visible instance (still culled per instance).
+ *
+ * Gull Britannia: (windscreen) a near model's panes are let through (geom.ts), so whoever is near has an inside and those
+ * aboard (inside.ts), each an instance more in the same draw, shown only while the vehicle is in its near form. What is
+ * behind a pane must be drawn before it: insides and sitters first, then the vehicles from the farthest to the nearest, and
+ * the whole mesh after every solid thing of the scene (COACH_ORDER). A shadow map has no use for an inside and leaves it out.
  */
+interface Behind {
+  inst: number;
+  /** Its place in the vehicle's own frame. */
+  at: THREE.Matrix4 | undefined;
+}
+interface Item {
+  id: VehicleId;
+  key: string;
+  inst: number;
+  e: number;
+  y: number;
+  n: number;
+  shown: boolean;
+  lod: 0 | 1;
+  phase: number;
+  manned?: Manned;
+  behind?: Behind[];
+}
+/** The order in the one draw: behind the glass, drawn plain, drawn near. */
+const LAYER = { behind: 0, plain: 1, near: 2 } as const;
 export class Fleet {
   readonly mesh: THREE.BatchedMesh;
   /** By a vehicle's id; the tank's turret and gun under 'tank:turret' and 'tank:gun' (Gull Britannia: O-30). */
   private readonly geo = new Map<string, { near: number; far: number; range2: number; phases?: number[] }>();
-  private readonly items: { id: VehicleId; key: string; e: number; y: number; n: number; shown: boolean; lod: 0 | 1; phase: number }[] = [];
+  private readonly items: Item[] = [];
+  /** (windscreen) Each instance's LAYER; the near geometry of the insides and the sitters, once they are made. */
+  private readonly layer: number[] = [];
+  private readonly insides = new Map<string, number>();
+  private furnished = 0;
+  private shadowing = false;
+  private readonly m = new THREE.Matrix4();
+  private readonly m2 = new THREE.Matrix4();
   private readonly c = new THREE.Color();
 
   constructor(
@@ -57,15 +90,35 @@ export class Fleet {
     }
     const count = (g: THREE.BufferGeometry) => g.getAttribute('position').count;
     const plain = forms.reduce((a, f) => a + count(f.far()), 0);
-    this.mesh = new THREE.BatchedMesh(Math.max(1, capacity), Math.max(3, plain), 0, paintMaterial());
-    this.mesh.sortObjects = false;
+    this.mesh = new THREE.BatchedMesh(Math.max(1, capacity), Math.max(3, plain), 0, coachMaterial());
+    this.mesh.renderOrder = COACH_ORDER;
+    this.mesh.sortObjects = true;
+    this.mesh.setCustomSort((ranges) => {
+      const list = ranges as unknown as { index: number; z: number }[]; // (each is an instance's range: three.js's types leave out which)
+      const { layer } = this;
+      if (this.shadowing) {
+        let k = 0;
+        for (const it of list) if (layer[it.index] !== LAYER.behind) list[k++] = it;
+        list.length = k;
+        return;
+      }
+      list.sort((a, b) => layer[a.index]! - layer[b.index]! || (layer[a.index] === LAYER.near ? b.z - a.z : a.index - b.index));
+    });
+    const batch = this.mesh;
+    const shadow = batch.onBeforeShadow;
+    batch.onBeforeShadow = (...args) => {
+      this.shadowing = true;
+      shadow.apply(batch, args);
+      this.shadowing = false;
+    };
     for (const f of forms) {
       const far = this.mesh.addGeometry(f.far());
       this.geo.set(f.key, { near: far, far, range2: f.range2 });
     }
     // (loadtime) The detailed models after the title is up (later.ts): one a step, then all into the batch at once, which
     // grows for them. Until then a vehicle is drawn plain at any distance.
-    const { mesh, geo, items } = this;
+    const { mesh, geo, items, insides } = this;
+    const cabs = unique.filter((id) => cabOf(id));
     later('vehicles, near', function* () {
       let detailed = 0;
       for (const f of forms) {
@@ -75,6 +128,11 @@ export class Fleet {
         }
       }
       if (!forms.length) return;
+      for (const id of cabs) {
+        detailed += count(insideGeometry(id));
+        yield;
+      }
+      if (cabs.length) for (const who of SITTERS) detailed += count(sitterGeometry(who));
       mesh.setGeometrySize(plain + detailed, 0);
       for (const f of forms) {
         const phases = f.near.map((near) => mesh.addGeometry(near()));
@@ -82,6 +140,8 @@ export class Fleet {
         g.near = phases[0]!;
         if (phases.length > 1) g.phases = phases;
       }
+      for (const id of cabs) insides.set(id, mesh.addGeometry(insideGeometry(id)));
+      if (cabs.length) for (const who of SITTERS) insides.set(who, mesh.addGeometry(sitterGeometry(who)));
       // Whoever is close already takes the detailed form the next time the distances are read (`lod`).
       for (const it of items) it.lod = 1;
     });
@@ -89,18 +149,67 @@ export class Fleet {
 
   /**
    * A new vehicle (hidden until placed). Gull Britannia: (O-30) `part`: the tank's turret or its gun, each an instance
-   * of its own beside the tank's hull.
+   * of its own beside the tank's hull. (windscreen) `manned`: why somebody is in it, if anybody is.
    */
-  add(id: VehicleId, paint: number, part?: 'turret' | 'gun'): number {
+  add(id: VehicleId, paint: number, part?: 'turret' | 'gun', manned?: Manned): number {
     // Gull Britannia: (motors) a two-tone paint (TWO_TONE) takes the model's two-tone shape.
     const key = part ? `${id}:${part}` : isTwoTone(paint) && this.geo.has(`${id}:two`) ? `${id}:two` : id;
     const g = this.geo.get(key);
     if (!g) throw new Error(`fleet has no ${key}`);
-    const i = this.mesh.addInstance(g.far);
-    this.mesh.setColorAt(i, this.c.setHex(bodyPaint(paint)));
-    this.mesh.setVisibleAt(i, false);
-    this.items[i] = { id, key, e: 0, y: 0, n: 0, shown: false, lod: 1, phase: 0 };
-    return i;
+    const inst = this.mesh.addInstance(g.far);
+    this.mesh.setColorAt(inst, this.c.setHex(bodyPaint(paint)));
+    this.mesh.setVisibleAt(inst, false);
+    this.layer[inst] = LAYER.plain;
+    return this.items.push({ id, key, inst, e: 0, y: 0, n: 0, shown: false, lod: 1, phase: 0, manned }) - 1;
+  }
+
+  /** (windscreen) An inside, and whoever is aboard, for every vehicle that has none yet: once the near models are made. */
+  private furnish(): void {
+    const { mesh, insides } = this;
+    if (!insides.size || this.furnished === this.items.length) return;
+    type Want = { it: Item; geo: number; colour: number; at?: THREE.Matrix4 };
+    const want: Want[] = [];
+    for (; this.furnished < this.items.length; this.furnished++) {
+      const n = this.furnished;
+      const it = this.items[n]!;
+      const geo = insides.get(it.id);
+      if (geo === undefined || it.key.startsWith('tank')) continue;
+      it.behind = [];
+      const garrison = VEHICLE[it.id].kind === 'military';
+      want.push({ it, geo, colour: garrison ? 0x3b3f30 : TRIMS[Math.floor(lot(n, 0) * TRIMS.length)]! });
+      if (!it.manned) continue;
+      const cab = cabOf(it.id)!;
+      const seats = seatsOf(cab);
+      for (const p of aboard(n, it.manned, garrison, !!seats.back)) {
+        const s = seats[p.seat];
+        if (s) want.push({ it, geo: insides.get(p.who)!, colour: p.coat, at: new THREE.Matrix4().makeTranslation(s.x, s.y, s.z - cab.L / 2) });
+      }
+    }
+    const room = this.items.length + this.layer.filter((l) => l === LAYER.behind).length + want.length;
+    if (room > mesh.maxInstanceCount) mesh.setInstanceCount(room);
+    for (const w of want) {
+      const inst = mesh.addInstance(w.geo);
+      this.layer[inst] = LAYER.behind;
+      mesh.setColorAt(inst, this.c.setHex(w.colour));
+      mesh.setVisibleAt(inst, false);
+      w.it.behind!.push({ inst, at: w.at });
+    }
+  }
+
+  /** (windscreen) What is behind a vehicle's glass: where the vehicle is, and shown only while it is near. */
+  private follow(it: Item, on: boolean): void {
+    if (!it.behind) return;
+    if (on) this.mesh.getMatrixAt(it.inst, this.m);
+    for (const b of it.behind) {
+      if (this.mesh.getVisibleAt(b.inst) !== on) this.mesh.setVisibleAt(b.inst, on);
+      if (on) this.mesh.setMatrixAt(b.inst, b.at ? this.m2.multiplyMatrices(this.m, b.at) : this.m);
+    }
+  }
+
+  /** (windscreen) How many insides and sitters are shown now, and how many are aboard (for the tests and the tools). */
+  get aboard(): { insides: number; sitters: number; shown: number } {
+    const all = this.items.flatMap((it) => it.behind ?? []);
+    return { insides: all.filter((b) => !b.at).length, sitters: all.filter((b) => b.at).length, shown: all.filter((b) => this.mesh.getVisibleAt(b.inst)).length };
   }
 
   get count(): number {
@@ -114,11 +223,12 @@ export class Fleet {
   /** Place a vehicle (scene matrix) and show it. */
   set(i: number, m: THREE.Matrix4): void {
     const it = this.items[i]!;
-    this.mesh.setMatrixAt(i, m);
+    this.mesh.setMatrixAt(it.inst, m);
     it.e = m.elements[12]!;
     it.y = m.elements[13]!;
     it.n = m.elements[14]!;
     it.shown = true;
+    if (it.lod === 0) this.follow(it, true);
   }
 
   /** Gull Britannia: (garrison) a tank's tracks at phase 0, 1 or 2 (near only): they seem to run as it goes. */
@@ -127,28 +237,33 @@ export class Fleet {
     const g = this.geo.get(it.key)!;
     if (!g.phases || it.phase === phase) return;
     it.phase = phase;
-    if (it.lod === 0) this.mesh.setGeometryIdAt(i, g.phases[phase]!);
+    if (it.lod === 0) this.mesh.setGeometryIdAt(it.inst, g.phases[phase]!);
   }
 
   hide(i: number): void {
-    this.items[i]!.shown = false;
-    this.mesh.setVisibleAt(i, false);
+    const it = this.items[i]!;
+    it.shown = false;
+    this.mesh.setVisibleAt(it.inst, false);
+    this.follow(it, false);
   }
 
   /** Detailed or plain by distance from the camera; nothing beyond farRange. `from`/`to`: a range of instances. */
   lod(cam: THREE.Vector3, from = 0, to = this.items.length): void {
+    this.furnish();
     const f2 = this.farRange * this.farRange;
     for (let i = from; i < to; i++) {
       const it = this.items[i]!;
       if (!it.shown) continue;
       const d2 = (it.e - cam.x) ** 2 + (it.n - cam.z) ** 2;
       const vis = d2 < f2;
-      if (this.mesh.getVisibleAt(i) !== vis) this.mesh.setVisibleAt(i, vis);
+      if (this.mesh.getVisibleAt(it.inst) !== vis) this.mesh.setVisibleAt(it.inst, vis);
       const g = this.geo.get(it.key)!;
       const lod: 0 | 1 = d2 < g.range2 ? 0 : 1;
       if (lod !== it.lod) {
-        this.mesh.setGeometryIdAt(i, lod === 0 ? (g.phases?.[it.phase] ?? g.near) : g.far);
+        this.mesh.setGeometryIdAt(it.inst, lod === 0 ? (g.phases?.[it.phase] ?? g.near) : g.far);
         it.lod = lod;
+        this.layer[it.inst] = lod === 0 ? LAYER.near : LAYER.plain;
+        this.follow(it, lod === 0);
       }
     }
   }

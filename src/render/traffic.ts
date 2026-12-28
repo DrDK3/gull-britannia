@@ -1327,6 +1327,7 @@ export class TrafficView {
         // Gull Britannia: (review 8, Y-11) her cars cast shadows only for a camera near her.
         const eye = camera.matrixWorld.elements;
         e.load.castShadows(Math.hypot(eye[12]! - s.e, eye[14]! + s.n) < DECK_SHADOW_M);
+        e.load.seenFrom(eye[12]!, eye[13]!, eye[14]!); // Gull Britannia: (windscreen)
       }
       if (wind) {
         // The true wind where she is, less her own way: the apparent wind on her deck.

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PATINA_PARS_GLSL, patinaUniforms } from '../patina'; // (windscreen)
 
 /**
  * Small geometry kit for the 1967 street (vehicles, furniture): parts with a role (which fixes their colour, or lets
@@ -67,6 +68,13 @@ export const ROLE_COLOUR: Record<Exclude<Role, 'body'>, number> = {
  * green wherever the sky lit them more than the sun (the performance preset, which has no shadow on them).
  */
 export const MATT_PAINT: readonly [number, number] = [0.38, -0.15];
+
+/**
+ * Gull Britannia: (windscreen) what a pane and an inside are to the shader (paintMaterial), said in `aFinish.x` beyond any
+ * roughness: a pane that is let through (a near model's, its geometry marked `aPane`: inside.ts markPane), a pane drawn
+ * solid (every other piece of glass: a far model's, a mirror's), and what is behind the glass (its roughness on top).
+ */
+export const PANE = { through: -3, solid: -2, inside: 2 } as const;
 
 export const ROLE_FINISH: Record<Role, readonly [number, number]> = {
   body: [-0.08, 0],
@@ -147,6 +155,8 @@ export interface Part {
    * one baked as fixed scenery and off the measured shape (a mirror on its arm).
    */
   use?: PartUse;
+  /** Gull Britannia: (windscreen) behind the glass (inside.ts): lit by what comes in at the windows. */
+  inside?: boolean;
 }
 
 /** Gull Britannia: (craft) see Part.use. */
@@ -516,14 +526,21 @@ export function mergeParts(parts: readonly Part[], paintWhite = true, finish: bo
     const isPaint = p.role === 'body' && p.colour === undefined ? 1 : 0;
     // Gull Britannia: (coachwork) `aTint` on a part's geometry darkens its colour (or the paint) vertex by vertex: road dirt.
     const tint = g.getAttribute('aTint');
+    // (windscreen) A pane let through carries its own place on the screen where a colour would be.
+    // Without a finish (a mesh with a plain material of its own) it is the dark glass it was.
+    const pane = finish ? g.getAttribute('aPane') : undefined;
     for (let i = 0; i < ps.count; i++) {
       pos.push(ps.getX(i), ps.getY(i), ps.getZ(i));
       nor.push(ns.getX(i), ns.getY(i), ns.getZ(i));
-      if (tint) col.push(c.r * tint.getX(i), c.g * tint.getY(i), c.b * tint.getZ(i));
+      if (pane) col.push(pane.getX(i), pane.getY(i), pane.getZ(i));
+      else if (tint) col.push(c.r * tint.getX(i), c.g * tint.getY(i), c.b * tint.getZ(i));
       else col.push(c.r, c.g, c.b);
       paint.push(isPaint);
       const f = finish ? (finish === 'matt' && p.role === 'body' ? MATT_PAINT : ROLE_FINISH[p.role]) : undefined;
-      fin.push(f ? f[0] : 0, f ? f[1] : 0);
+      if (pane) fin.push(PANE.through, 0);
+      else if (f && p.role === 'glass') fin.push(PANE.solid, 0);
+      else if (p.inside) fin.push(PANE.inside + ROLE_FINISH[p.role][0], ROLE_FINISH[p.role][1]);
+      else fin.push(f ? f[0] : 0, f ? f[1] : 0);
     }
   }
   const out = new THREE.BufferGeometry();
@@ -540,6 +557,59 @@ export function mergeParts(parts: readonly Part[], paintWhite = true, finish: bo
 /** Bake a transform into a geometry's copy (for placing parts of fixed furniture). */
 export function placed(geo: THREE.BufferGeometry, m: THREE.Matrix4): THREE.BufferGeometry {
   return geo.clone().applyMatrix4(m);
+}
+
+/**
+ * Gull Britannia: (windscreen) a vehicle's glass, by the law of the houses' panes (patina.ts: the same share by the angle,
+ * the same table of sky). What it mirrors is the sky over the roofs round about, the fronts under it and the road; the
+ * environment's own mirror is not added to it. A pane let through leaves the rest of its light to what is behind it (alpha,
+ * under `coachMaterial`'s blending): 1967's glass is clear, so it keeps back a fifteenth, and the dust that the two wipers
+ * have not swept off the screen. A solid pane has the tone of an inside in its place. An inside has only the light that
+ * comes in at the windows, whether or not a shadow map says so.
+ */
+const GLASS_PARS_GLSL = /* glsl */ `
+vec3 roundAbout( vec3 at, vec3 r ) {
+	float roofs = textureLod( uTile, vec2( atan( r.z, r.x ) * 0.42 + at.x * 0.003, at.z * 0.003 ), 3.0 ).g;
+	vec3 fronts = ( uPane[6] * ( 0.35 * step( 0.0, uPaneSun.y ) ) + uPane[7] * 0.55 ) * 0.13;
+	vec3 c = mix( uPane[5] * 0.55, fronts, smoothstep( -0.05, 0.03, r.y ) );
+	float top = 0.05 + 0.34 * roofs;
+	return mix( c, paneSky( r ), smoothstep( top - 0.02, top + 0.03, r.y ) );
+}`;
+const GLASS_GLSL = /* glsl */ `
+if ( vFinish.x < -1.5 ) {
+	vec3 paneAt = ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xyz;
+	vec3 paneN = normalize( ( vec4( normal, 0.0 ) * viewMatrix ).xyz );
+	vec3 paneLook = normalize( paneAt );
+	float share = paneFresnel( dot( paneLook, paneN ) );
+	vec3 light = share * roundAbout( cameraPosition - paneAt, reflect( -paneLook, paneN ) ) + reflectedLight.directSpecular;
+	if ( vFinish.x < -2.5 ) {
+		float dust = 0.035 + 0.06 * textureLod( uTile, vColor.xy * 0.7, 1.0 ).r;
+		// The screen: two arcs swept clean, their edges a line of what was pushed there.
+		if ( vColor.z > 0.5 ) {
+			float arc = min( length( vColor.xy - vec2( -0.27, 0.0 ) ), length( vColor.xy - vec2( 0.27, 0.0 ) ) );
+			dust += 0.07 * smoothstep( 0.37, 0.385, arc ) + 0.09 * smoothstep( 0.02, 0.0, abs( arc - 0.38 ) );
+		}
+		dust *= 1.0 - 0.7 * uWet;
+		light += dust * totalDiffuse;
+		float kept = clamp( max( share + ( 1.0 - share ) * ( 0.065 + dust ), dot( reflectedLight.directSpecular, vec3( 0.33 ) ) ), 0.0, 1.0 );
+		#ifdef OPAQUE
+		outgoingLight = light;
+		#else
+		outgoingLight = light / kept;
+		diffuseColor.a = kept;
+		#endif
+	} else outgoingLight = light + ( 1.0 - share ) * totalDiffuse;
+} else if ( vFinish.x > 1.5 ) outgoingLight = 0.3 * reflectedLight.directDiffuse + 0.62 * reflectedLight.indirectDiffuse + 0.12 * totalSpecular;`;
+
+/** The order the coachwork is drawn in: after every solid thing and the river, so that a pane has them behind it. */
+export const COACH_ORDER = 90;
+/**
+ * Gull Britannia: (windscreen) paintMaterial for vehicles whose panes are let through (PANE.through). It stays in the list
+ * of solid things (as the river's does) and writes depth; only its panes' alpha is under 1. Its mesh is drawn at COACH_ORDER,
+ * insides first, then the vehicles from the farthest to the nearest (fleet.ts).
+ */
+export function coachMaterial(): THREE.MeshStandardMaterial {
+  return paintMaterial({ blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
 }
 
 /**
@@ -566,10 +636,14 @@ export function paintMaterial(opts: THREE.MeshStandardMaterialParameters = {}): 
         '#endif',
       ].join('\n'),
     );
+    patinaUniforms(shader);
     shader.fragmentShader = 'varying vec2 vFinish;\n' + shader.fragmentShader
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp( roughnessFactor + vFinish.x, 0.06, 1.0 );')
+      .replace('#include <common>', `#include <common>\n${PATINA_PARS_GLSL}\n${GLASS_PARS_GLSL}`)
+      .replace('#include <color_fragment>', '#include <color_fragment>\nif ( vFinish.x < -2.5 ) diffuseColor.rgb = vec3( 0.42, 0.39, 0.34 );') // its dust
+      .replace('#include <opaque_fragment>', `${GLASS_GLSL}\n#include <opaque_fragment>`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = vFinish.x < -1.5 ? 0.09 : clamp( roughnessFactor + vFinish.x - ( vFinish.x > 1.5 ? 2.0 : 0.0 ), 0.06, 1.0 );')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = clamp( metalnessFactor + vFinish.y, 0.0, 1.0 );');
   };
-  m.customProgramCacheKey = () => 'period-paint-v2';
+  m.customProgramCacheKey = () => 'period-paint-v3';
   return m;
 }
