@@ -61,3 +61,78 @@ The place a person is drawn at is the game's. The way they are drawn facing lags
 Not done of the brief: new 1967 acts for those standing (a newspaper, a pram rocked, a headscarf tied, a bicycle
 held); a child led by the hand; anything new for an occasion's crowd.
 
+## 4. Measures
+
+`tests/gull/drawnFigure.ts` works a person back from what the shader is given, on the real street. Five places (from the
+South Embankment to Bayard's Cove, and one in Kingswear), 40 s each with the gull away and 40 s with it on its feet among them; people
+before the camera and within 45 m. The bearing foot is whichever of a shoe's two ends is stiller.
+
+| | before, quiet / gull about | after, quiet / gull about |
+| --- | --- | --- |
+| Bearing foot slides, mm a second | 59.3 / 59.5 | 7.0 / 13.9 |
+| ... walking straight on | 11.7 / 13.2 | 3.2 / 6.2 |
+| ... turning | 771 / 805 | 13 / 49 |
+| Slid at each start or stop, mm | 48 / 57 | 6 / 11 |
+| Head more than 0.25 rad off the way | 0.0 % / 0.0 % | 25 % / 25 % of the time, 17 / 12 looks a minute |
+| Two walkers' joints apart, 5th / middle / 95th percentile | 0.11° / 1.27° / 3.40° | 3.4° / 11.9° / 31.5° |
+| A joint in one frame, 99th / 99.9th percentile (rad) | 0.152 / 0.286 | 0.179 / 0.333 |
+| The body's turn in one frame, most (rad) | 0.067 / 0.150 | 0.066 / 0.083 |
+| Worst slide in any one frame, mm | 44.9 / 60.6 | 70.0 / 56.9 |
+| The cast (a 20 s beat with a turn about) | 561 mm a second | 21 |
+
+Two are worse and are what a real first step costs: a quicker joint at the 99th percentile, and one frame in two minutes of walking where a
+knee held to 21 rad/s leaves its foot 70 mm out.
+
+### Cost
+
+`tools/manner/cost.cjs`: `StreetLife.update` on the South Embankment, four readings of 240 steps, two builds turn about, on a shared machine with a software renderer.
+
+| | before | after |
+| --- | --- | --- |
+| Balanced, ms a frame | 1.28, 1.28 | 1.35, 1.42 |
+| Smooth, ms a frame | 1.11, 1.16 | 1.10, 1.31 |
+| Draw calls, Balanced / Smooth | 594 / 298 | 594 / 298 |
+| Programs, Balanced / Smooth | 123 / 71 | 123 / 71 |
+
+About a tenth of a millisecond. Whole-frame times on this machine ran from 26 to 227 ms from one frame to the next in either build, so they
+say nothing either way; what the card is asked for is the same.
+
+## 5. Pictures
+
+`docs/screenshots/manner/`: strips, `before_` and `after_` the same people at the same moments. Made by
+`tools/manner/strip.cjs` from the list in `tools/manner/strips.cjs`. PICTURES
+
+## 6. Checks
+
+CHECKS
+
+## 7. For the owner (all open, built as recommended)
+
+- **D553** Nobody's walk is a limp or a joke; an old person's is shorter, lower and a little bent, no more.
+- **D554** A walker looks at something about a quarter of the time, and at a gull only within 13 m.
+- **D555** The drilled stay drilled: the salute is the same for everyone, and File 2's march is one step.
+- **D556** The body may be drawn up to a fifth of a second behind the way the game has turned it; the place never is.
+- **D557** Anybody the game moves faster than 2.6 m/s is drawn running, whatever it calls it.
+- **D558** Past the near form (60 m, 35 on Smooth) and behind the camera nobody's feet are kept, for the cost's sake.
+
+## 8. Handoffs
+
+- `src/gull/app/game.ts`, one line: the street's `gaze` is told where the gull is.
+- `src/render/bodyShape.ts` was not touched.
+
+## 9. Left
+
+The band's and the march's feet; the new standing acts of section 3; a pair of friends walking together who are not a patrol talk
+to nobody; the gestures of the cast (one `shoo` for all of them).
+
+## 10. A paragraph for `CLAUDE.md`
+
+- **Everybody walks a walk of their own, and a foot put down stays where it is.** `mannerOf` (`src/render/manner.ts`) gives a
+  person some twenty figures from who they are and their own number, and `gaitInto` takes them (`EVEN` is nobody's in particular). `Footwork`
+  (`src/render/footwork.ts`) keeps each planted foot at its place in the world and answers with the way to draw them facing, which lags the
+  game's in a turn (`stepped.yaw`): place what they hold by that, never by the game's heading. A shoe's turn and place aside ride in
+  the fractions of `iTone`, so keep its whole numbers whole; one attribute slot is still free. `Gaze` (`gaze.ts`) turns heads and `Answers`
+  (`answers.ts`) gives each their own shoo, both by the street's clock and changing nobody's place. The files' cast (`walkOn`, `figures.ts`) and the
+  vessels' people (`crewView.ts`, in the vessel's frame) take the same walk: a mover of people hands `Footwork` where they are each frame, and
+  `carried` when what they stand on moves. `HURRY`: past 2.6 m/s they are drawn running. `tests/gull/manner.test.ts` and
+  `figuresView.test.ts` hold the feet; look at any change in a strip (`tools/manner/strip.cjs`), not a still.
