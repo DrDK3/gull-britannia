@@ -1331,20 +1331,6 @@ export const BRITISH: readonly Face[] = [
     ],
   },
   {
-    // Gull Britannia: (goods) by the weighbridge.
-    id: 'railway-goods',
-    voice: 'railway',
-    style: 'notice',
-    w: 1.3,
-    h: 0.8,
-    ppm: 260,
-    lines: [
-      { text: 'GOODS YARD', size: 1, font: 'sans' },
-      { text: 'All loads to be weighed.', size: 0.6, font: 'sans', bold: false },
-      { text: 'Drivers to stay off the plate.', size: 0.6, font: 'sans', bold: false },
-    ],
-  },
-  {
     id: 'railway-ferry',
     voice: 'railway',
     style: 'notice',

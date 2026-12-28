@@ -61,7 +61,7 @@ could next be wanted, and starts a move over the lead only if it can be clear wi
 | Shunters' cabin with its stove, lamp hut, weighbridge office, platelayers' trolley | W s 98, 88, 62 and 172, 5 to 9.4 m to the land's side | Cells |
 | Weighbridge plate, sacks and scales, parcels before the shed, point levers, the crane's rails, the yard's five lamps' light | Beside W | Drawing only |
 | Coal merchant's lorry | W s 204.6, 6.9 m, by the coal bays | The bake's `cars` list |
-| Two notices | by the weighbridge and the lamp hut | As any board |
+| The Transport Section's notice | by the lamp hut | As any board |
 | Thirteen men (eleven of the railway's and the merchant's, two of the garrison's) | Off every road by 2.6 m | The street's people |
 
 The jetty is left alone: the garrison's submarine chaser and her crabbers lie at its head (`src/gull/game/flotilla.ts`).
