@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { shaderArms } from '../../src/render/answers';
 import { describe, expect, it } from 'vitest';
 import { G, GAIT_FLOATS, LEG } from '../../src/render/gait';
 import { carryInto, doingAt, handOf, IDLE, IDLE_FLOATS, idleExtra, idleInto, idlePose, packTurns, reachTo, SWAY, type IdleKind, type IdleWho } from '../../src/render/idle';
@@ -290,7 +291,10 @@ describe('the street with it', () => {
       for (let i = 0; i < n; i++) {
         t += DT;
         s.life.update(t, s.cam);
-        const now = s.gait(k);
+        const now = Float32Array.from(s.gait(k));
+        // (manner) The arms as drawn: the shader adds an answer's to these.
+        const act = s.does.get(k);
+        if (act?.act === ACTS.point) now[G.armR]! += shaderArms(ACTS.point, act.phase ?? 0, t, 0)[0]!;
         for (let j = 0; j < GAIT_FLOATS; j++) expect(Math.abs(now[j]! - was[j]!), `figure ${j} at ${(t - 300).toFixed(2)} s`).toBeLessThan(limit);
         was.set(now);
       }
@@ -300,7 +304,9 @@ describe('the street with it', () => {
     expect(was[G.amount]).toBe(1);
     s.does.set(k, { act: ACTS.point, phase: 0.5 });
     step(20, 0.35);
-    expect([...was].every((x) => Math.abs(x) < 1e-6)).toBe(true);
+    // (manner) What is left is their own way of pointing (src/render/answers.ts), over the shader's.
+    for (const j of [G.hipR, G.kneeR, G.hipL, G.kneeL, G.rise, G.roll]) expect(Math.abs(was[j]!)).toBeLessThan(1e-6);
+    expect(was[G.armR]!).toBeGreaterThan(1.6);
     s.does.delete(k);
     step(60, 0.25);
     expect(was[G.amount]).toBe(1);

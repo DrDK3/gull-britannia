@@ -8,6 +8,7 @@ import { CAR_TRIM, carParts, type CarType } from './carShape';
 import { ACT, childScale, dissolveBesideCamera, dressAs, dressPerson, GARRISON, HAIR, optionOf, PeopleDraw, peopleIdle, peopleTime, statureScale, type DrawnPerson } from './people';
 import { G, GAIT_FLOATS } from './gait';
 import { Footwork, stepped, type Stepping } from './footwork';
+import { Answers } from './answers';
 import { Gaze } from './gaze';
 import { EVEN, headCarried, mannerOf, walkTurns, type Manner } from './manner';
 import { carryInto, IDLE_FLOATS, idleExtra, idleInto, idlePose, packTurns, type Carry, type IdleKind, type IdleWho } from './idle';
@@ -1687,6 +1688,8 @@ export class StreetLife {
   private readonly footwork = new Footwork();
   /** Gull Britannia: (manner) where the walkers have their eyes (./gaze.ts); the game says where a gull is that they may look at. */
   readonly gaze = new Gaze();
+  /** ... and how each answers a gull (./answers.ts). */
+  private readonly answers = new Answers();
   private readonly stepping: Stepping = { manner: EVEN, scale: 1, running: false, pace: 0, near: false, calm: false };
   private manners: Manner[] = [];
 
@@ -1696,6 +1699,7 @@ export class StreetLife {
     if (this.manners.length === total) return;
     this.gaitBuf = new Float32Array(total * GAIT_FLOATS);
     this.gaze.room(total);
+    this.answers.room(total);
     this.footwork.room(total, (k) => this.walkers[k]?.phase ?? 0);
     this.footwork.ground = (e, n) => this.drawnFoot?.(e, n);
     this.idleRoom();
@@ -1962,6 +1966,11 @@ export class StreetLife {
             if (look.act < 8.5 || look.act > 17.5) look.phase += idleExtra.nod;
             inL += idleExtra.inL;
             inR += idleExtra.inR;
+          }
+          // Gull Britannia: (manner) an answer to a gull is their own, and an arm comes back from it.
+          if (d2 <= idleReach2 && this.answers.lay(k, this.idleWho[k]!.key, look.act === who.act ? 0 : look.act, look.phase, calm ? 0 : time, Math.abs(who.seed) % 1, who.seed < 0, dtGait, fresh, this.gaitBuf, look.gaitAt, G)) {
+            inL += this.answers.turns.l;
+            inR += this.answers.turns.r;
           }
           if (inL || inR) look.turns = packTurns(inL, inR);
           if (going && (look.act < 8.5 || look.act > 17.5)) look.phase += headCarried(this.manners[k]!, this.gaitBuf, look.gaitAt, calm);

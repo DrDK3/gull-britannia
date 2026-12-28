@@ -63,6 +63,8 @@ export interface Stepping {
   calm: boolean;
   /** Their feet are not theirs to move: sitting, or aboard something. */
   seated?: boolean;
+  /** Standing, whatever is under them moves: a deck carries them, feet and all. */
+  carried?: boolean;
   /** Which foot goes first when neither way of turning says (their own number). */
   left?: boolean;
 }
@@ -295,11 +297,21 @@ export class Footwork {
     this.seen[k] = this.frame;
     const legs = 1 / sqrt(scale);
     let moved = 0;
-    const cut = !fresh || dt > 0.3;
+    let cut = !fresh || dt > 0.3;
     if (fresh && dt > 0) {
       moved = hypot(e - st[o + B.e]!, n - st[o + B.n]!);
       // Put somewhere else (a file's restart, a rider set down) is not a step.
-      if (moved > 1.5 + 6 * dt) moved = 0;
+      if (moved > 0.3 + 8 * dt) {
+        moved = 0;
+        cut = true;
+      }
+    }
+    if (w.carried && moved > 0) {
+      for (const f of [o + BODY, o + BODY + FOOT]) if (st[f + F.down]) {
+        st[f + F.e] = st[f + F.e]! + e - st[o + B.e]!;
+        st[f + F.n] = st[f + F.n]! + n - st[o + B.n]!;
+      }
+      moved = 0;
     }
     // (A walker held up in a crowd goes on in every second frame: that is a slow walk, not thirty stops a second.)
     const v = !fresh ? w.pace : st[o + B.speed]! + (dt > 0 ? (moved / dt - st[o + B.speed]!) * (1 - exp(-dt / SPEED_S)) : 0);

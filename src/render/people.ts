@@ -672,7 +672,9 @@ void personPose(inout vec3 p, inout vec3 n) {
   footR += duck * 0.4;
   // Standing still: the weight shifts from foot to foot now and then.
   float still = (1.0 - walking) * (1.0 - sitting);
-  float shift = still * 0.05 * sin(ti * 0.37 + seed * 7.0);
+  // (manner) Each at their own measure and by their own amount, or a far crowd sways as one.
+  float own = fract(seed * 17.31);
+  float shift = still * (0.02 + 0.05 * own) * sin(ti * (0.24 + 0.3 * fract(seed * 5.37)) + seed * 47.0);
   // Gull Britannia: (standing) the forearms' turns in towards the body's middle (left, right), from one number.
   vec2 turnIn = iTone.w > 0.5 ? vec2(floor(iTone.w) / 256.0 - 4.0, fract(iTone.w) * 8.001 - 4.0) : vec2(0.0);
   pBend = part < 0.5 ? sitting : (part < 4.5 ? clamp(-(part < 1.5 || (part > 2.5 && part < 3.5) ? kneeL : kneeR) / 1.4, 0.0, 1.0) : 0.0);
@@ -739,8 +741,8 @@ void personPose(inout vec3 p, inout vec3 n) {
   float talk = chat * (1.0 - walking) * smoothstep(-0.3, 0.3, sin(ti * 0.31 + seed * 3.0));
   float lap = sitting * ${SIT.arm.toFixed(3)} + lounge * ${(LOUNGE.arm - SIT.arm).toFixed(3)};
   float lapElbow = sitting * ${SIT.elbow.toFixed(3)} + lounge * ${(LOUNGE.elbow - SIT.elbow).toFixed(3)};
-  float armL = still * 0.04 * sin(ti * 0.5 + seed) + lean * 0.9 + lap + fish * 0.85;
-  float armR = still * 0.04 * sin(ti * 0.45 + seed * 2.0) + lean * 0.9 + lap + fish * 0.95 + hold * 0.8
+  float armL = still * (0.07 * own + 0.04 * sin(ti * (0.3 + 0.4 * own) + seed * 31.0)) + lean * 0.9 + lap + fish * 0.85;
+  float armR = still * (0.07 - 0.12 * own + 0.04 * sin(ti * (0.6 - 0.3 * own) + seed * 23.0)) + lean * 0.9 + lap + fish * 0.95 + hold * 0.8
     + talk * (0.32 + 0.16 * sin(ti * 1.9 + seed * 5.0));
   float elbL = lapElbow;
   float elbR = lapElbow + talk * (1.05 + 0.35 * sin(ti * 1.9 + seed * 5.0 + 0.9));
@@ -827,7 +829,7 @@ void personPose(inout vec3 p, inout vec3 n) {
       p = np + pRotX(p - np, iMotion.x);
       n = pRotX(n, iMotion.x);
     }
-    float yaw = iMotion.y + (1.0 - walking) * (still + sitting) * (1.0 - fish) * (1.0 - answering) * 0.5 * sin(ti * 0.21 + seed * 11.0) * smoothstep(0.2, 0.8, sin(ti * 0.13 + seed * 2.0));
+    float yaw = iMotion.y + (1.0 - walking) * (still + sitting) * (1.0 - fish) * (1.0 - answering) * 0.6 * sin(ti * (0.15 + 0.14 * own) + seed * 41.0) * smoothstep(0.1, 0.7, sin(ti * (0.1 + 0.09 * own) + seed * 29.0));
     p = np + pRotY(p - np, yaw);
     n = pRotY(n, yaw);
     // Gull Britannia: (people) up at the gull (looking, pointing, waving at it), down behind the shoulders (shielding, ducking).
