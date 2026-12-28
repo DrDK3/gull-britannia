@@ -32,7 +32,8 @@ Own frames, the line on the left: `docs/screenshots/portrait/`.
 | Against | Frame | Presets looked at | Verdict |
 | --- | --- | --- | --- |
 | the river at noon | `g01` | all three | plain |
-| a white wall | `g02` (Bayard's Cove, its fronts cream), `g08` | all three | plain; the back and wing tips do it, the white head is held by its shaded edge |
+| a white wall | `g10` standing, `g11` flying (`white-wall.jpg`, no before) | all three | reads, and is the weakest of the five: the grey back, the bill and the black tips do it; the white breast is held only by its shade |
+| the quay and its fronts | `g02` | all three | plain |
 | slate roofs | `g03` | all three | plain; the feathers show from above |
 | the sun | `g04` | all three | paler than before on Ultra, where the haze is thick; the silhouette holds |
 | File 6's night, afloat and by a lamp | `g07`, `g06` | all three | plain, and quieter than with the line |
@@ -56,6 +57,7 @@ Counted on a software renderer. Draws and triangles are the whole frame's.
 | Draws, 20 cinema frames | same but the title (3 fewer) and File 6's night (2 more: who is about) | same but File 6's night (2 more) | same in the 18 taken |
 | Programs in play | the same or 1 fewer | not to be compared: 6 fewer, by the order the frames were taken | 1 or 2 more once settled, up to 7 (own) and 12 (cinema) more on the way there |
 | Texture units, readings, bytes | none added | none added | none added |
+| Units used, with the lead's cloud shade merged | gull and cast 6, people 5 (fullest of all 13) | gull and cast 8, people 7 (fullest 15) | see below |
 
 The steps were built in one piece and pushed as such, so **the cost is the whole sitting's, not each step's**. By step, reckoned (E): steps 1 to 3 are the gull's own pixels and take about 2,000 vertices off (7,508,530 to 7,506,498 at the title); steps 4 and 5 are the pixels of people within 8 m; the fault's mending is Ultra's alone, up to three small programs and no more draws. (E) Instructions a pixel: the gull's paint about 250 more; a person's within 8 m about 200 more; nil beyond.
 
