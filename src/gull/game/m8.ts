@@ -69,11 +69,19 @@ export const PEN_AT = [2, 5] as const;
 export const READ_S = [12, 26] as const;
 export const TEA_S = [5, 10] as const;
 export const ENTRY_S = 6;
+/** (latefiles) He must be this far from the gun for it to be shoved again (m): out of its casemate. */
+const SHOVE_CLEAR_M = 4;
 /** A loose file in the battery is filed again after this long in his sight (s). */
 const REFILE_S = 2;
 /** The gun goes out of true in this long (a shove), and he heaves it square again in this long of his squaring (s). */
 export const SHOVE_S = 0.6;
 export const HEAVE_S = 9;
+/**
+ * (latefiles) Shoved again while he is back at his table for his pen, the gun takes him this much longer to square (s):
+ * the file's one wait was half a minute of standing by the gun with nothing to do, and what the player does in it now is
+ * a longer window at the table.
+ */
+export const SECOND_SHOVE_S = 9;
 /** A step's worth of slack on the shove's time, so that it reaches all the way out (s). */
 const DT_SLACK = 0.05;
 
@@ -216,6 +224,9 @@ export class Mission8 extends Mission {
   penDue = true;
   penTrip = false;
   penFoundAt = -1;
+  /** (latefiles) The gun shoved a second time while he was gone for his pen; and the step of his errand it lengthens. */
+  secondShove = false;
+  private squaring: DistractionStep | undefined;
 
   constructor(world: World, seed = 1967) {
     super(world, seed);
@@ -351,8 +362,10 @@ export class Mission8 extends Mission {
         ...out.map((p) => via(p, false)),
       );
     }
+    const squaring: DistractionStep = { e: g.e, n: g.n, yaw: ALONG, anim: 'scrub', wait: scrub - first, busy: true, rapt: true };
+    this.squaring = squaring;
     steps.push(
-      { e: g.e, n: g.n, yaw: ALONG, anim: 'scrub', wait: scrub - first, busy: true, rapt: true },
+      squaring,
       { anim: 'read', yaw: ALONG, wait: ENTRY_S, busy: true, rapt: true, say: B('entry', this.gunUses % 3) },
       ...[...out].reverse().map((p) => via(p, false)),
     );
@@ -767,6 +780,10 @@ export class Mission8 extends Mission {
         this.putGunOut();
         return;
       }
+      if (this.canShoveAgain()) {
+        this.shoveAgain();
+        return;
+      }
       if (this.away()) {
         this.toast(T('already'), 'info');
         return;
@@ -775,6 +792,28 @@ export class Mission8 extends Mission {
       return;
     }
     super.interact();
+  }
+
+  /** (latefiles) He is gone for his pen, or on his way back with it, and the gun is as his hands left it: once. */
+  canShoveAgain(): boolean {
+    return this.onPenTrip() && !this.secondShove && this.atGunSpot() && !this.beak && this.archivistOff() > SHOVE_CLEAR_M;
+  }
+
+  /** How far he is from the gun (m). */
+  private archivistOff(): number {
+    const a = this.archivist.pos;
+    const g = this.at(M8.gun);
+    return Math.hypot(a.e - g.e, a.n - g.n);
+  }
+
+  private shoveAgain(): void {
+    this.secondShove = true;
+    this.gunOut = true;
+    this.shoveUntil = this.elapsed + SHOVE_S + DT_SLACK;
+    if (this.squaring) this.squaring.wait = (this.squaring.wait ?? 0) + SECOND_SHOVE_S;
+    this.sfx('bonk', this.at(M8.gun, 0.4), -2, 0.5);
+    this.toast(T('again'), 'good');
+    this.sayLine('m8.again');
   }
 
   /** The gun is put out of true: he goes to it. */
@@ -848,6 +887,7 @@ export class Mission8 extends Mission {
     }
     if (d.state === ItemState.Loose) return 'The file is on the floor. Walk to it: hold {forward}.';
     // The window is open: go.
+    if (this.canShoveAgain()) return 'He is gone for his pen. {interact}: the gun again. It will take him longer.';
     if (this.onPenTrip()) return this.penFoundAt >= 0 ? 'Wait. Let him by again.' : 'Wait. He has gone back for his pen.';
     if (this.away()) {
       // (finder, Y-6) The first time he reaches the gun he has not got his pen: not yet.
