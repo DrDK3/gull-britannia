@@ -34,7 +34,7 @@ const ON_THE_GLASS: readonly [ActionId, string][] = [
   ['flap', 'hold to take off and to climb'],
   ['land', 'hold to land on what you are looking at'],
   ['scout', 'in the same place once you are down: hold to look closer, and to read a guard’s routine'],
-  ['forward', 'hold to fly faster, to walk where you look, or to paddle'],
+  ['forward', 'hold to fly faster, to walk where you look, or to paddle; roll on to Flap for both at once'],
   ['interact', 'take, deliver or set down: whatever the prompt says'],
   ['eat', 'in the same place, when there is lunch in the beak'],
   ['poop', 'in the same place, on the wing, when nothing else is asked of the beak'],

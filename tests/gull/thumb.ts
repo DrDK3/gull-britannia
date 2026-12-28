@@ -2,7 +2,7 @@
  * (glass) The literal stranger with a telephone's glass in its hands: the buttons that are there and no others
  * (`glassButtons`, src/gull/app/touch.ts, told what the controller tells it), the words the glass says, the stick's rate
  * of turn, and one right thumb. That thumb is on one button at a time, takes THUMB_MOVE_S from one to the next, and
- * lets go of what it holds to press Beak: a keyboard's player holds two keys at once a tenth of a file or more.
+ * lets go of what it holds to press Beak; rolled from Go to Flap it has both: a keyboard's player holds two keys at once a tenth of a file or more.
  */
 import { PAD_LOOK_RATE } from '../../src/gull/app/input';
 import { GLASS, contextButton, glassButtons, glassWords, schooled, type GlassButtons } from '../../src/gull/app/touch';
@@ -37,6 +37,8 @@ export const lacks = (text: string): ActionId[] => actionsIn(text).filter((id) =
 export function glove(m: Mission, there: (a: ActionId) => boolean, presses: ThumbRun['presses'] = {}): void {
   let held: ActionId | undefined;
   let freeAt = 0;
+  /** Rolled from Go on to Flap: both (ROLL_MS; the thumb is quicker than that). */
+  let both = false;
   const count = (a: ActionId) => void (presses[a] = (presses[a] ?? 0) + 1);
   const { press, interact, eat, signal, step } = m;
   let within = false;
@@ -56,6 +58,8 @@ export function glove(m: Mission, there: (a: ActionId) => boolean, presses: Thum
   m.press = (k) => tap(k, () => press.call(m, k));
   m.step = (dt, c, poop) => {
     const want: ActionId | undefined = poop ? 'poop' : c.flap ? 'flap' : c.land ? 'land' : c.scout ? 'scout' : c.forward ? 'forward' : undefined;
+    if (held !== 'flap') both = held === 'forward' && want === 'flap' ? true : both && want === 'flap';
+    else if (want !== 'flap') both = false;
     if (held && held !== want) {
       held = undefined;
       freeAt = m.elapsed + THUMB_MOVE_S;
@@ -68,6 +72,7 @@ export function glove(m: Mission, there: (a: ActionId) => boolean, presses: Thum
     const d = { ...c } as unknown as Record<string, unknown>;
     for (const k of ACTION_IDS) if (d[k] === true) d[k] = false;
     if (held && held !== 'poop') d[held] = true;
+    if (held === 'flap' && both) d.forward = true;
     within = true;
     try {
       return step.call(m, dt, d as unknown as typeof c, held === 'poop');

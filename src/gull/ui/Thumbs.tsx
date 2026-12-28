@@ -10,30 +10,47 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { GameState, GullGame } from '../app/game';
 import { TOUCH_LABELS } from '../app/input';
-import { STICK_R, followStick, touchStick } from '../app/touch';
+import { ROLL_MS, STICK_R, followStick, touchStick } from '../app/touch';
 import type { ActionId } from '../game/actions';
 
 /** What a press by a screen reader (a click with no finger behind it) holds a held button for (ms). */
 const PRESS_MS = 400;
 
+/** When a thumb last let go of Go (ms, the page's clock): Flap pressed next keeps it (ROLL_MS). There is one glass. */
+let goUpAt = -Infinity;
+
 function Thumb({ game, id, className, does, live = true }: { game: GullGame; id: ActionId; className: string; does?: string; live?: boolean }) {
   // What went down is what comes up, whatever the button has become meanwhile.
   const held = useRef<ActionId | undefined>(undefined);
+  const both = useRef(false);
   const [on, setOn] = useState<{ id: ActionId; does?: string } | undefined>();
   const down = () => {
     if (!live || held.current) return;
     held.current = id;
     setOn({ id, does });
+    both.current = id === 'flap' && performance.now() - goUpAt < ROLL_MS;
+    if (both.current) game.touchDown('forward');
     game.touchDown(id);
+  };
+  const letGo = () => {
+    if (!held.current) return;
+    game.touchUp(held.current);
+    if (both.current) game.touchUp('forward');
+    if (held.current === 'forward') goUpAt = performance.now();
+    held.current = undefined;
+    both.current = false;
   };
   const up = () => {
     if (!held.current) return;
-    game.touchUp(held.current);
-    held.current = undefined;
+    letGo();
     setOn(undefined);
   };
   // Put away while a thumb is on it (a pause, a turn): let go.
-  useEffect(() => () => void (held.current && game.touchUp(held.current)), [game]);
+  const away = useRef(letGo);
+  useEffect(() => {
+    away.current = letGo;
+  });
+  useEffect(() => () => away.current(), []);
   // And it says so while it is held: Land held on to the roof is Land until the thumb lifts, and Scout after.
   const is = on ?? { id, does };
   return (

@@ -8,6 +8,7 @@
  *           comes down, and pressing again, would walk it off the perch.)
  *   Go      {forward}: faster in the air, a walk on its feet, a paddle afloat. It comes with the file's own lesson, and
  *           in the air it gives its place to Scout while the prompt asks for a closer look.
+ *           Rolled from Go on to Flap, the thumb has them both (ROLL_MS): up a stair, or up the hill into a gale.
  *   Beak    what the prompt names: Beak, Eat, Drop, Signal or Call. With nothing asked it is Drop on the wing and the
  *           Wing's Signal (or a Call) on its feet, once the player has been told of them; dashed otherwise.
  *
@@ -29,6 +30,13 @@ export const GLASS: ReadonlySet<ActionId> = new Set<ActionId>(['look', 'flap', '
  * tests/gull/touchFiles*.test.ts). A new file is not offered to a thumb until it is flown there and named here.
  */
 export const GLASS_FILES: ReadonlySet<string> = new Set(['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'free']);
+
+/**
+ * One thumb cannot hold two buttons, and a keyboard's player holds {forward} and {flap} together whenever there is a
+ * climb ahead: File 6's gale blew one thumb in ten back down the same hill until the file was lost. So Flap pressed
+ * within this of letting go of Go (ms) keeps Go with it, until Flap is let go.
+ */
+export const ROLL_MS = 350;
 
 /** How far the thumb goes from the middle of its stick for a full turn (CSS px). */
 export const STICK_R = 56;
