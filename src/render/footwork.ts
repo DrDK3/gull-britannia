@@ -29,6 +29,10 @@ const SHUFFLES_PER_S = 1.45;
 const SPEED_S = 0.04;
 /** How long the body takes to come round after the way it goes (s), and how far behind it may be (rad). */
 const TURN_S = 0.11;
+/** ... and how fast somebody standing turns about (rad/s). */
+const STAND_TURN = 5;
+/** ... and how long the head and the shoulders take to go before it (s). */
+const LEAD_S = 0.06;
 const TURN_BEHIND = 0.75;
 /** A foot this near its place (m, rad) is there. */
 const HOME_M = 0.02;
@@ -43,12 +47,16 @@ const SINK_M = 0.1;
 const TWIST_MOST = 1.2;
 const HIP_X = 0.09;
 
-const BODY = 18;
+/** No knee turns faster than this (rad/s). */
+const KNEE_RATE = 21;
+const BODY = 21;
 const FOOT = 17;
 const FLOATS = BODY + FOOT * 2;
 /** The body's figures and a foot's, in one person's state. */
-const B = { e: 0, n: 1, phase: 2, stride: 3, run: 4, yaw: 5, busy: 6, tip: 7, tipV: 8, speed: 9, bank: 10, sink: 11, slope: 12, near: 13, go: 14, owed: 15, turnR: 16, turnL: 17 } as const;
+const B = { e: 0, n: 1, phase: 2, stride: 3, run: 4, yaw: 5, busy: 6, tip: 7, tipV: 8, speed: 9, bank: 10, sink: 11, slope: 12, near: 13, go: 14, owed: 15, turnR: 16, turnL: 17, ahead: 18, kneeR: 19, kneeL: 20 } as const;
 const F = { down: 0, e: 1, n: 2, h: 3, yaw: 4, x: 5, l: 6, turn: 7, up: 8, pitch: 9, x0: 10, h1: 11, pitch1: 12, up0: 13, heel: 14, ax: 15, ay: 16 } as const;
+
+const KNEES = [[G.hipR, G.kneeR, G.footR, B.kneeR], [G.hipL, G.kneeL, G.footL, B.kneeL]] as const;
 
 /** What a frame needs of somebody besides their place. */
 export interface Stepping {
@@ -361,7 +369,9 @@ export class Footwork {
       const was = st[o + B.yaw]!;
       const off = wrap(facing - was);
       yaw = was + off * (1 - exp(-dt / TURN_S));
-      if (abs(wrap(facing - yaw)) > TURN_BEHIND) yaw = facing - Math.sign(off) * TURN_BEHIND;
+      // Standing, they come round no faster than their feet step; going, they are never far behind their way.
+      if (v < 0.12) yaw = was + max(-STAND_TURN * dt, min(STAND_TURN * dt, wrap(yaw - was)));
+      else if (abs(wrap(facing - yaw)) > TURN_BEHIND) yaw = facing - Math.sign(off) * TURN_BEHIND;
       if (abs(wrap(facing - yaw)) < 0.002) yaw = facing;
       if (dt > 0) turning = wrap(yaw - was) / dt;
     }
@@ -395,8 +405,11 @@ export class Footwork {
         if (moving) {
           begin = true;
           // A short step to begin with, and all that goes with a walk coming in over it.
+          const had = S;
           S = max(S, want * 0.62);
-          st[o + B.go] = 0;
+          // (Setting off again before the last walk had died away, from as much of it as was left.)
+          const left = (had / S) * soft(st[o + B.go]!);
+          st[o + B.go] = left > 0.999 ? 1 : 0.5 - sin(Math.asin(1 - 2 * left) / 3);
         }
       }
       const stride = S * scale;
@@ -416,11 +429,15 @@ export class Footwork {
     going = moving ? v : 0;
     steps = busy;
     stepped.yaw = yaw;
-    stepped.ahead = behind;
+    // The head goes first, and no quicker than a head goes.
+    const lead = near && !cut ? st[o + B.ahead]! + (max(-1.1, min(1.1, behind)) - st[o + B.ahead]!) * (1 - exp(-dt / LEAD_S)) : 0;
+    st[o + B.ahead] = lead;
+    stepped.ahead = lead;
     const live = S > 0 || busy > 0 || stray || moving;
     if (!live) {
       out.fill(0, at, at + GAIT_FLOATS);
       walkTurns.r = walkTurns.l = 0;
+      st[o + B.sink] = 0;
       // Standing still, whatever is left of a step's last centimetre goes.
       if (near && (first || dt > 0)) for (const f of [right, leftFoot]) {
         if (first) st.fill(0, f, f + FOOT);
@@ -448,7 +465,20 @@ export class Footwork {
       out[at + G.roll]! += st[o + B.bank]!;
       out[at + G.lean]! += st[o + B.tip]! + max(-0.05, min(0.16, st[o + B.slope]! * 0.45));
       // The shoulders go half way before the hips.
-      out[at + G.twist]! += behind * 0.3;
+      out[at + G.twist]! += lead * 0.3;
+    }
+    // A leg stretched to its last centimetre bends in a frame by half a right angle; a knee does not.
+    if (near) for (const [hip, knee, foot, was] of KNEES) {
+      const now = out[at + knee]!;
+      const last = st[o + was]!;
+      const most = KNEE_RATE * dt;
+      const d = fresh && !first && dt > 0 ? max(last - most, min(last + most, now)) - now : 0;
+      if (d) {
+        out[at + knee] = now + d;
+        out[at + hip]! -= d / 2;
+        out[at + foot]! -= d / 2;
+      }
+      st[o + was] = now + d;
     }
     const amount = out[at + G.amount]!;
     out[at + G.amount] = max(amount, busy);
