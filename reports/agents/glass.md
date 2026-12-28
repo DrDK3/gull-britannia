@@ -98,7 +98,7 @@ By an emulated finger in the browser, whole files, real touches:
 | File 1, and free flight | 844×390 | finished, on CI every run (`touch`) |
 | File 2 | both | finished, 152 s and 100 to 231 s; on CI every run (`touch2`, 667×375) |
 | File 3 | both | finished, 135 s and 124 s |
-| File 4 | both | finished, 157 s and 158 s; on CI every run (`touch3`, 844×390) |
+| File 4 | both | finished, 157 s and 158 s, and **lost or stuck at the hatch on the way out about as often** (below); on CI every run (`touch3`, 844×390) |
 | File 5 | 667×375 | finished, 288 s |
 | File 6 | 667×375 | finished, 645 s, with 18 tumbles; lost once before, to the ledge below |
 | File 7 | 667×375 | finished, 130 s, its signal read by finger; on CI every run (`touch4`) |
@@ -122,7 +122,7 @@ Nothing asked for a button that was not there, and no plate lay on another or un
 
 **Findings that are not the glass's, left for the lead** (they are the same on the keyboard, and the brief changes nothing there):
 
-- *File 4, half way out of the hatch.* If Osipov notices the gull on the ramp, the screen says "Somebody on deck is watching you. Wait until he looks away." The marker goes back under the casing, but the words do not say so. A literal player stands in the open, and four men stand round it for ever: they cannot reach it on the ramp, and it is told to wait for as long as the clock lasts (seen to 700 s, five times). "Back down the ramp" would mend it (`outSeen`, `src/gull/game/story/m4.ts`).
+- *File 4, half way out of the hatch: the one a thumb will meet most.* "Go" is said with 3.2 s of Borovsky's back left, and the walk out takes 3. If Osipov notices the gull on the ramp, the screen says "Somebody on deck is watching you. Wait until he looks away." The marker goes back under the casing, but the words do not say so. A literal player stands in the open, and four men stand round it for ever: they cannot reach it on the ramp, and it is told to wait for as long as the clock lasts (seen to 700 s, five times). "Back down the ramp" would mend it (`outSeen`, `src/gull/game/story/m4.ts`).
 - *File 4, the wheel.* "Cipher wheel nearby — get closer and press" covers the plan while Golubev is at his set.
 - *File 3 again is hard for the literal stranger by thumb: 9 of 20, against 17 on the keyboard.* It is a matter of when it arrives: the thumb is on the station roof 2.7 s sooner and meets the glass at the wrong moment of its round. Started 2 s later it finishes, 1 s later it does not. The turn rate alone changes nothing. The file's own test asks for half (`secondStarts3.test.ts`).
 - *File 2 again: 17 of 20, against 20.* The three lost are lost to the alert.
@@ -181,23 +181,25 @@ The order: toast, an award, the last words, the smoother picture, the stamp, the
 
 ## 7. The suites, on CI, before and after
 
-Before: run 52225533870. After: run 52361605299 (`8fa041e`), every job green; run 52376964585 (`385987c`, with Kingswear's goods yard merged) was green throughout as well. Since then: the suites' own thumbs, this report and its pictures, and a merge of `lead/b10` (the cars' windows). Seconds.
+Before: run 52225533870. After: run 52395245743, every job green, with `lead/b10` merged as far as the cars' windows. Only this report has changed since. Seconds.
 
 | | Before | After | | Before | After |
 | --- | --- | --- | --- | --- | --- |
-| `touch` | pass 521 | pass 568 | `keyboard` | pass 154 | pass 136 |
-| `touch2` (stacks, words, File 2) | – | pass 293 | `padmenus` | pass 239 | pass 175 |
-| `touch3` (File 4) | – | pass 308 | `onboarding` | pass 342 | pass 195 |
-| `touch4` (File 7) | – | pass 320 | `a11y` | pass 774 | pass 977 |
-| `layout` | pass 312 | pass 340 | `a11yends` | pass 1133 | pass 868 |
-| `fold` | pass 587 | pass 482 | `a11yfiles` | pass 681 | pass 795 |
-| `budget` | pass 959 | pass 895 | `a11ylast` | pass 672 | pass 669 |
-| `gate` | pass 796 | pass 1016 | `settings` | pass 556 | pass 573 |
-| `launch` | pass 438 | pass 615 | | | |
+| `touch` | pass 521 | pass 445 | `keyboard` | pass 154 | pass 177 |
+| `touch2` (stacks, words, File 2) | – | pass 190 | `padmenus` | pass 239 | pass 180 |
+| `touch3` (File 4) | – | pass 383 | `onboarding` | pass 342 | pass 277 |
+| `touch4` (File 7) | – | pass 246 | `a11y` | pass 774 | pass 958 |
+| `layout` | pass 312 | pass 436 | `a11yends` | pass 1133 | pass 574 |
+| `fold` | pass 587 | pass 771 | `a11yfiles` | pass 681 | pass 876 |
+| `budget` | pass 959 | pass 807 | `a11ylast` | pass 672 | pass 824 |
+| `gate` | pass 796 | pass 840 | `settings` | pass 556 | pass 978 |
+| `launch` | pass 438 | pass 428 | | | |
+
+`touch3` failed five times on the way, always at File 4's hatch (§3): a finger that turns before it walks uses up the 3.2 s that "go" leaves there. The last failure was on run 52387204691. The suite now holds the clock from the first step, so that every run is the same flight, and it passed on 52395245743. If it fails again, look at `OUT_GO` in `src/gull/game/m4.ts` first.
 
 `padmenus` failed once on the way ("holding B binds B", on a machine that took 52 s over it) and passed on every run since. The brief asked for one second suite; three files in one ran to 21 minutes, so there are three, of one file each.
 
-**Cost.** `budget`'s 44 checks give the same draw calls on both presets; the shadow triangles differ by 166 of some 230,000, from the people's work merged from `lead/b10`. `gate` loads to the title in 25.9 s against 22.4 (two different machines, 800×450, software), at 7,505,791 vertices against 7,507,823. The glass draws nothing in the scene.
+**Cost.** `budget`'s 44 checks give the same draw calls on both presets; the shadow triangles differ by 166 of some 230,000, from the people's work merged from `lead/b10`. `gate` loaded to the title in 25.9 s against 22.4 (run 52361605299; two different machines, 800×450, software), at 7,505,791 vertices against 7,507,823, before the later merges. The glass draws nothing in the scene.
 
 **Unit tests.** `touch.test.ts` (18), `touchFiles234` (3), `touchFiles578` (3), `touchFiles6` (1), `touchFiles9` (1), `touchAgain` (4), `ordersDesk` (4), `playbill` (5), `text` (6): all pass. `THUMBS_ALL=1` flies the twenty. On CI: 4 starts each for Files 2, 3, 4, 7 and 8, fewer for the long ones. Type check and lint pass.
 
@@ -211,7 +213,7 @@ A keyboard, trackpad or pad player sees nothing different: every rule is under `
 
 1. **A real telephone in a real hand**, and its frame rate. Nothing here says anything about either.
 2. File 3's second sitting is lost more often than won by a literal thumb.
-3. File 4's "wait" on the ramp (§3).
+3. File 4's way out by the hatch: a tight "go", then a "wait" that cannot come good (§3).
 4. Going out through a train's doors was not flown by thumb.
 5. File 6: a gull can come down on the ledge above the Colonel's window (at 76.4 m; the sill is 74), and is still told "In at his window with {forward}". Walking does nothing there; a hop off does. It was met by finger, and nothing in it is the glass's own.
 6. A grade A, or a quiet file, by thumb was not tried for.
