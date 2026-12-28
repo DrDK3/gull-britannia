@@ -100,7 +100,7 @@ station (to 430 m from the buffers), 25 mph along the river (to 1520 m), 40 mph 
 | `loco` | 18.3 m | maroon Warship type, raked noses, four-figure headcode, yellow panels | 25 boxes |
 | `coach-maroon`, `coach-bg` | 20.4 m | maroon lined; blue with pearl-grey window band | 31 boxes each |
 | `van` | 20.4 m | maroon, luggage doors, tail lamp | 17 boxes |
-| `shunter` (goods) | 7.9 m | black diesel shunter, coupling rods, striped ends | 29 boxes |
+| `shunter` (goods) | 7.9 m | green diesel shunter, red coupling rods, striped ends | 29 boxes |
 | `mineral`, `open`, `sheeted` (goods) | 6.2 m | steel mineral wagon with coal; plank-sided open with crates; the same under a roped sheet | 41 / 35 / 38 boxes |
 | `goods-van`, `container` (goods) | 6.4 m | planked van; a box container on a flat | 23 / 14 boxes |
 | `tank`, `bolster` (goods) | 6.6 m, 8.2 m | tank wagon; bolster wagon with timber | 48 / 51 boxes |

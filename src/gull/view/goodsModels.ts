@@ -571,7 +571,8 @@ function shunter(k: Kit): void {
       // Handrails, cab steps, tool lockers on the running plate.
       k.cyl('body', 0.018, 0.018, nt - nf - 0.4, 'z', x * 0.76, 2.5, (nf + nt) / 2, 6, C.white);
       for (const z of [cf - 0.03, ct + 0.03]) k.cyl('body', 0.018, 0.018, 1.3, 'y', x * 1.21, 2.1, z, 6, C.white);
-      for (const y of [0.45, 0.85]) k.box('body', 0.22, 0.04, 0.5, x * 1.12, y, ct - 0.2, C.step);
+      for (const y of [0.45, 0.85]) k.box('body', 0.22, 0.04, 0.5, x * 1.12, y, ct - 0.27, C.step);
+      for (const z of [ct - 0.5, ct - 0.04]) k.box('body', 0.03, 0.75, 0.04, x * 1.02, 0.84, z, C.frame);
       k.box('body', 0.4, 0.42, 0.9, x * 0.96, 1.53, 1.6, G);
     }
     for (const z of [cf + 0.02, ct - 0.02]) {
