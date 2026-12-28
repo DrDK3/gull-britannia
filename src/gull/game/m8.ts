@@ -327,7 +327,7 @@ export class Mission8 extends Mission {
     this.deadline = { label: T('plate'), clock: '15.28', at: VAN_S };
 
     // (latefiles) Where he is seen from, the marker is on him: the gull comes to his doorway looking along the passage.
-    this.addObjective('scout', O('scout'), () => (this.place() === 'passage' && this.seesHim() ? { ...this.archivist.pos } : this.route(this.scoutGoal())));
+    this.addObjective('scout', O('scout'), () => (this.pointedOut() ? { ...this.archivist.pos } : this.route(this.scoutGoal())));
     this.addObjective('gun', O('gun'), () => this.route(['casemate-1', M8.gunSpot]), false, 'hidden');
     this.addObjective('file', O('file'), () => this.fileTarget(), false, 'hidden');
     this.addObjective('out', O('out'), () => this.outTarget(), false, 'hidden');
@@ -498,6 +498,15 @@ export class Mission8 extends Mission {
     if (this.place() === 'passage' && Math.abs(passageUI(g.pos.e, g.pos.n)[0] - M8.scoutSpot[0]) > SCOUT_ALONG_M) return false;
     const h = this.archivist.headPosition();
     return Math.hypot(h.e - g.pos.e, h.n - g.pos.n) < 9 && this.world.lineOfSight(g.eye(), h);
+  }
+
+  private pointedOut(): boolean {
+    return this.objectiveState('scout') === 'active' && this.place() === 'passage' && this.seesHim();
+  }
+
+  /** He is 5 m off: the marker stays up on him till he is looked at. */
+  override markerNear(): number | undefined {
+    return this.pointedOut() ? 1 : undefined;
   }
 
   private scoutGoal(): [M8Place, readonly [number, number]] {

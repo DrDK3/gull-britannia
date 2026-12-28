@@ -82,6 +82,7 @@ describe('File 8: the archivist pointed out', () => {
       const t = m.currentTarget()!;
       const h = m.archivist.pos;
       expect(Math.hypot(t.e - h.e, t.n - h.n) < 0.1, `the marker, ${u} m`).toBe(seen);
+      expect(m.markerNear(), 'shown, though he is near').toBe(seen ? 1 : undefined);
     }
   });
 });
