@@ -213,7 +213,7 @@ describe('the courier seaplane: the cadence', () => {
     figures('day', { flights: flights / 100, least: Math.min(...all), tenth: [...all].sort((x, y) => x - y)[Math.floor(all.length / 10)], middle: mid(all), ninety: [...all].sort((x, y) => x - y)[Math.floor(all.length * 0.9)], most: Math.max(...all), morning: mid(by.morning!), dinner: mid(by.dinner!), evening: mid(by.evening!) });
   });
 
-  it('twenty minutes of free flight sees one whole visit and, nine times in ten, the start of another; a file sees one at most', () => {
+  it('twenty minutes of free flight sees one whole visit and, four times in five at least, the start of another; a file sees one at most', () => {
     let [whole, second, rounds, m1] = [0, 0, 0, 0];
     const firsts: number[] = [];
     const days = 100;
