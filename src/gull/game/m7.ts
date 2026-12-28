@@ -1355,14 +1355,14 @@ export class Mission7 extends Mission {
   private downFor = 0;
 
   /**
-   * (latefiles) The file's moment: the ventilator, and what came up it. The gull that did it is past the funnel and going
+   * (latefiles) The file's moment: the ventilator (the print has it without its steam). The gull that did it is past the funnel and going
    * for the water with her own gulls behind it, and never sees it; the print is taken for it.
    */
   override moment(): Moment {
     const at = this.ventTop();
     return {
       at: v3(at.e, at.n, at.h + 2.2),
-      // From off her port quarter, over the lighters: the after funnel's foot, the tub, the steam.
+      // From off her port quarter, over the lighters: the after funnel's foot, the tub, the ventilator.
       from: CRUISER.heading + Math.PI + 0.9,
       frame: 11,
       dist: 24,

@@ -78,6 +78,10 @@ describe('File 8: the archivist pointed out', () => {
       m.gull.spawn(v3(m.at([u, 7.35]).e, m.at([u, 7.35]).n, m.at([u, 7.35]).h + RADIUS + 0.03), 0);
       expect(m.place()).toBe('passage');
       expect(/^Look at him/.test(m.prompt()), `${u} m`).toBe(seen);
+      // And then the marker is on the man, to say which way to look.
+      const t = m.currentTarget()!;
+      const h = m.archivist.pos;
+      expect(Math.hypot(t.e - h.e, t.n - h.n) < 0.1, `the marker, ${u} m`).toBe(seen);
     }
   });
 });

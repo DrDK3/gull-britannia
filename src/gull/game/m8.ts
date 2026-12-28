@@ -326,7 +326,8 @@ export class Mission8 extends Mission {
 
     this.deadline = { label: T('plate'), clock: '15.28', at: VAN_S };
 
-    this.addObjective('scout', O('scout'), () => this.route(this.scoutGoal()));
+    // (latefiles) Where he is seen from, the marker is on him: the gull comes to his doorway looking along the passage.
+    this.addObjective('scout', O('scout'), () => (this.place() === 'passage' && this.seesHim() ? { ...this.archivist.pos } : this.route(this.scoutGoal())));
     this.addObjective('gun', O('gun'), () => this.route(['casemate-1', M8.gunSpot]), false, 'hidden');
     this.addObjective('file', O('file'), () => this.fileTarget(), false, 'hidden');
     this.addObjective('out', O('out'), () => this.outTarget(), false, 'hidden');
