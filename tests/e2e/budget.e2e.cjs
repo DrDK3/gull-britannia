@@ -34,6 +34,9 @@ const { check, finish } = tally();
  *
  * 27 December 2026 (agent encore): File 9's lighter off Warfleet, the frame its shot is watched in, is capped too, 10% over
  * what this suite measured there on CI: 533 calls and 3.44 M on Performance, 1,882 and 13.33 M on Balanced.
+ *
+ * 28 December 2026 (agent windscreen): the New Ground's cars from a gull's height, 10% over what the view cost before the
+ * cars had insides: 472 calls and 3.01 M on Performance, 883 and 6.32 M on Balanced.
  */
 const CAPS = {
   performance: {
@@ -42,6 +45,7 @@ const CAPS = {
     m1_opening: { calls: 595, tris: 4.2e6 },
     m6_opening: { calls: 520, tris: 4.05e6 },
     m9_lighter: { calls: 585, tris: 3.78e6 },
+    x4_new_ground_near: { calls: 520, tris: 3.31e6 },
   },
   balanced: {
     s05_town_roofs_oblique: { calls: 1000, tris: 8.8e6 },
@@ -49,6 +53,7 @@ const CAPS = {
     m1_opening: { calls: 1750, tris: 11.65e6 },
     m6_opening: { calls: 1990, tris: 13.9e6 },
     m9_lighter: { calls: 2070, tris: 14.65e6 },
+    x4_new_ground_near: { calls: 970, tris: 6.95e6 },
   },
 };
 /** The view itself draws at least this much (a town with no houses is cheap and wrong). */

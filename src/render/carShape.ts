@@ -40,6 +40,7 @@ export function carParts(type: CarType, light = false): CarPart[] {
   // have the same attributes: the road dirt's `aTint` (loft.ts) is left out here.
   return vehicleParts(CAR_TYPE_VEHICLE[type], light).map((p) => {
     if (p.geo.getAttribute('aTint')) p.geo.deleteAttribute('aTint');
+    if (p.geo.getAttribute('aPane')) p.geo.deleteAttribute('aPane'); // (windscreen) and a pane's marks: here it is a plain one
     return { geo: p.geo, role: p.role };
   });
 }

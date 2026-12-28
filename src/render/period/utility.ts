@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { arcStrip, rod } from './cycles';
 import { Kit, bodyShape, polyShape, type Role } from './geom';
+import { cutOpen, flatPane, markPane, windowed, type Cab } from './inside'; // (windscreen)
+
+/** Gull Britannia: (windscreen) the Land Rover's cab under its tilt. */
+export const LANDROVER_CAB: Cab = { L: 3.62, z0: 1.28, z1: 2.16, half: 0.73, deck: () => 1.1, floor: 0.6, roof: 1.93, drive: 1, bulkhead: true, head: [1.27, 1.55] };
 import { loftProfile, roadDirt, spanAt } from './loft';
 
 /**
@@ -190,21 +194,21 @@ export function landRoverForm(k: Kit): void {
   // The body behind the bulkhead: doors and tub in one line, the flanks rolled at the waist, the arch over the back wheel.
   const tub = bodyShape([[1.25, 1.1], [3.59, 1.1]], 3.6, [axles[1]], r + 0.09, 0.54, { start: 1.24, noseY: 0.7, tailY: 0.7, smooth: false, archY: r });
   const body = loftProfile(tub, { L: k.L, width: W - 0.01, W, shoulder: 0.06, crown: 0.004, tuck: 0.015, endRound: 0.025, step: 0.4, dense: [[axles[1] - 0.52, axles[1] + 0.52]], fine: 0.1, under: true, caps: true, tint: roadDirt(0.54, axles, r) });
-  k.add('body', body.get('body')!);
+  // (windscreen) Open under the tilt, as far as the wall behind the seats.
+  k.add('body', cutOpen(body.get('body')!, LANDROVER_CAB.half, k.z(LANDROVER_CAB.z0), k.z(LANDROVER_CAB.z1), 1.0));
   k.add('black', body.get('under')!);
   k.add('body', body.get('cap')!);
   // The bulkhead's flaps under the screen, the screen's frame in two panes, its hinges, the wipers.
   for (const sx of [-1, 1]) {
     k.box('body', 0.52, 0.09, 0.02, sx * 0.34, 1.115, 1.222);
     k.box('trim', 0.5, 0.008, 0.024, sx * 0.34, 1.16, 1.22);
-    k.box('glass', 0.66, 0.34, 0.02, sx * 0.365, 1.36, 1.235);
+    k.add('glass', markPane(flatPane(0.66, 0.36, sx * 0.365, 1.36, k.z(1.23), 0), k.L, [1.23, 1.18], true));
     k.box('body', 0.055, 0.44, 0.05, sx * 0.735, 1.355, 1.24);
     k.box('steel', 0.04, 0.07, 0.03, sx * 0.76, 1.13, 1.215);
     rod(k, 'black', [sx * 0.22, 1.53, 1.215], [sx * 0.4, 1.28, 1.217], 0.006, 4);
   }
   k.box('body', 0.05, 0.38, 0.045, 0, 1.36, 1.235);
   for (const y of [1.17, 1.555]) k.box('body', 1.52, 0.05, 0.055, 0, y, 1.24);
-  k.box('black', 1.4, 0.36, 0.01, 0, 1.36, 1.262);
   // Doors: shut lines, strap hinges, a sunk handle; over them the door tops, a frame with two sliding panes.
   for (const sx of [-1, 1]) {
     const x = sx * (W / 2 - 0.003);
@@ -214,7 +218,7 @@ export function landRoverForm(k: Kit): void {
     k.box('black', 0.012, 0.07, 0.12, x, 0.93, 1.95);
     k.box('steel', 0.02, 0.016, 0.1, x + sx * 0.008, 0.945, 1.95);
     const xt = sx * (W / 2 - 0.045);
-    k.box('glass', 0.012, 0.4, 0.68, xt, 1.35, 1.675);
+    k.add('glass', markPane(flatPane(0.72, 0.4, xt, 1.35, k.z(1.675), sx < 0 ? -1 : 1), k.L, [1.23, 1.18], false));
     for (const y of [1.135, 1.565]) k.box('body', 0.03, 0.04, 0.76, xt, y, 1.675);
     for (const z of [1.31, 1.68, 2.04]) k.box('body', 0.03, 0.42, 0.035, xt, 1.35, z);
     // The galvanised capping along the tub's top and down its corner, and its rivets' line.
@@ -235,15 +239,18 @@ export function landRoverForm(k: Kit): void {
       v.x -= Math.sign(v.x) * Math.min(Math.abs(v.x), sag * 0.018 * Math.min(1, high * 2));
     },
   });
-  k.add('canvas', tilt.get('body')!);
-  k.add('canvas', tilt.get('cap')!);
+  // (windscreen) Open behind the screen and beside the door tops' panes.
+  const m = (z: number) => z + k.L / 2;
+  const front = [(_x: number, _y: number, z: number) => 1.5 - m(z), (x: number) => 0.7 - x, (x: number) => 0.7 + x, (_x: number, y: number) => 1.54 - y];
+  const sides = [-1, 1].map((sx) => [(x: number) => x * sx - W / 2 + 0.12, (_x: number, y: number) => y - 1.15, (_x: number, y: number) => 1.55 - y, (_x: number, _y: number, z: number) => m(z) - 1.325, (_x: number, _y: number, z: number) => 2.025 - m(z)]);
+  for (const g of ['body', 'cap']) k.add('canvas', windowed(tilt.get(g)!, [front, ...sides]));
   const outline = polyShape([[1.275, 1.08], [3.6, 1.08], [3.6, 1.9], [1.29, 1.9]]).getPoints(1);
   if (spanAt(outline, 2.8)) for (const sx of [-1, 1]) {
     // A window laced into the side, hemmed; the cords down to the hooks under the capping; the hoop's ridge.
     k.box('canvas', 0.03, 0.34, 0.74, sx * (W / 2 - 0.054), 1.42, 2.82, 0x5f5b44);
     k.box('glass', 0.03, 0.26, 0.66, sx * (W / 2 - 0.05), 1.42, 2.82);
-    for (let i = 0; i < 8; i++) {
-      const z = 2.14 + i * 0.195;
+    for (let i = 0; i < 5; i++) {
+      const z = 2.14 + i * 0.335;
       rod(k, 'cream', [sx * (W / 2 - 0.036), 1.18, z], [sx * (W / 2 + 0.004), 1.03, z + 0.05], 0.006, 3, 0xb9ab84);
       k.box('steel', 0.012, 0.03, 0.014, sx * (W / 2 + 0.002), 1.025, z + 0.05);
     }
