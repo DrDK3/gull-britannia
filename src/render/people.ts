@@ -3,6 +3,7 @@ import { CLOSE_GLSL, CLOTH } from './closeDetail';
 import { shared } from './dispose';
 import { drawNormalsWith } from './occlusion';
 import { GAIT_FLOATS, LEG } from './gait';
+import { FEET_ASIDE, FEET_TURN } from './footwork';
 import { LOUNGE, SIT } from './sitting';
 import { FACE_COLUMNS, FACE_ROWS, HAIR_COLUMNS, STREET_HEAD, SCARF, SET, SHORT, bothSides, ear, ease, evenly, frontOf, hairOver, hand, headAt, headSurface, hatter, laid, limb, outside, pinch, ribbon, rifle, setThick, shoe, shortThick, through, wrap, type Hair, type P3, type Section, type Surface } from './bodyShape';
 // Gull Britannia: (faces) the same knife that cuts a star into a helicopter's belly cuts a shirt front into a trunk.
@@ -683,6 +684,14 @@ void personPose(inout vec3 p, inout vec3 n) {
     bool left = part < 3.5;
     // The foot turns at the ankle: it lies flat while the shin goes over it, and rolls from the heel to the toe.
     if (restY < ${LEG.footTop.toFixed(3)}) {
+      // Gull Britannia: (manner) and it is turned out, or stays as it was put while its owner turns over it.
+      float fq = fract(left ? iTone.y : iTone.x);
+      vec3 av = vec3(left ? -${PERSON.hipX.toFixed(3)} : ${PERSON.hipX.toFixed(3)}, 0.0, 0.0);
+      if (fq > 0.0005) {
+        float fy = (fq * 2.0 - 1.0) * ${FEET_TURN.toFixed(3)};
+        p = av + pRotY(p - av, -fy);
+        n = pRotY(n, -fy);
+      }
       vec3 ap = vec3(left ? -${PERSON.hipX.toFixed(3)} : ${PERSON.hipX.toFixed(3)}, ${LEG.ankle.toFixed(3)}, 0.0);
       float fa = left ? footL : footR;
       p = ap + pRotX(p - ap, fa);
@@ -701,7 +710,13 @@ void personPose(inout vec3 p, inout vec3 n) {
     n = pRotX(n, ha);
     // Gull Britannia: (standing) the pelvis over one foot: the legs lean from soles that stay where they are. Sitting,
     // the same figure is the right leg going over the left, from the knee down.
-    if (sitting < 0.5) p.x += iGaitC.w * clamp((p.y - ${LEG.footTop.toFixed(3)}) / ${(PERSON.hipY - LEG.footTop).toFixed(3)}, 0.0, 1.0);
+    if (sitting < 0.5) {
+      float lt = clamp((p.y - ${LEG.footTop.toFixed(3)}) / ${(PERSON.hipY - LEG.footTop).toFixed(3)}, 0.0, 1.0);
+      p.x += iGaitC.w * lt;
+      // (manner) The foot is not always under its hip: how far to the side it is put.
+      float fx = fract(iTone.z) * 1024.0;
+      if (fx > 0.001) p.x += (((left ? fract(fx) : floor(fx) / 1024.0) * 2.0 - 1.0) * ${FEET_ASIDE.toFixed(3)}) * (1.0 - lt);
+    }
     else if (!left) p.x += iGaitC.w * clamp((${PERSON.hipY.toFixed(3)} - restY) / 0.4, 0.0, 1.4);
   }
 #if PEOPLE_LOOK == 1
@@ -1234,6 +1249,10 @@ export interface DrawnPerson {
   rate: number;
   /** Gull Britannia: (standing) the forearms' turns in, packed (./idle.ts packTurns); none: nought. */
   turns?: number;
+  /** Gull Britannia: (manner) the shoes' turns and their places aside, packed (./footwork.ts); they go in the fractions of the tones, which are whole numbers. None: nought. */
+  footR?: number;
+  footL?: number;
+  footPlaces?: number;
   act: number;
   /** In [0, 1); negative for a child. */
   seed: number;
@@ -1341,7 +1360,7 @@ export class PeopleDraw {
       const from = p.gaitAt ?? 0;
       for (let k = 0; k < GAIT_FLOATS; k++) ga[go + k] = p.gait[from + k]!;
     } else ga.fill(0, go, go + GAIT_FLOATS);
-    to[i * 4] = p.tone[0]; to[i * 4 + 1] = p.tone[1]; to[i * 4 + 2] = p.tone[2]; to[i * 4 + 3] = p.turns ?? 0;
+    to[i * 4] = p.tone[0] + (p.footR ?? 0); to[i * 4 + 1] = p.tone[1] + (p.footL ?? 0); to[i * 4 + 2] = p.tone[2] + (p.footPlaces ?? 0); to[i * 4 + 3] = p.turns ?? 0;
   }
 
   end(): void {

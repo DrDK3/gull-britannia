@@ -169,7 +169,7 @@ describe('people where they stand', () => {
     const was = gait.slice();
     idleInto(p, 0, 0, 1, gait, 0);
     expect(gait).toEqual(was);
-    expect(idleExtra).toEqual({ yaw: 0, nod: 0, turns: 0 });
+    expect(idleExtra).toEqual({ yaw: 0, nod: 0, turns: 0, inL: 0, inR: 0 });
   });
 
   it('take turns in a talk: one at a time talks with a hand, the others look at them, and it goes round', () => {
@@ -316,7 +316,8 @@ describe('the street with it', () => {
       d.e += 1.3 * DT;
       s.life.update((t += DT), s.cam);
       expect(life.idleW[0]).toBe(0);
-      expect(s.gait(0)[SWAY]).toBe(0);
+      // (manner) What is there is the walk's own: the pelvis over each foot in turn.
+      expect(Math.abs(s.gait(0)[SWAY]!)).toBeLessThan(0.037);
     }
     d.act = ACTS.idle;
     for (let i = 0; i < 180; i++) s.life.update((t += DT), s.cam);
