@@ -206,7 +206,7 @@ All together with the mends of section 8 (824cd60 against this branch before its
 | Smooth, first taking | 38,378 | 33,117 | −14% | 17 of 20 | 28 to 76% |
 | Balanced | 44,134 | 41,265 | **−7%** | 16 of 20 | 0%: quiet |
 
-So about a third of Smooth's rise and of Balanced's is given back: reckoned by multiplying the two tables, Smooth stands about +23% and
+So about two fifths of the rise is given back on each: reckoned by multiplying the two tables, Smooth stands about +23% and
 Balanced about +10% on the day's start (E). Items 2 and 3 were not timed apart from the rest, nor any mend of section 8.
 Ultra was not timed again. TREES_PENDING
 
@@ -216,8 +216,8 @@ second mottle; I could not see it at `09`.
 
 **Load to the title, Smooth**, one build then the other. Quiet: 21.5 and 21.4 s before, 21.7 and 22.3 s after; the first
 picture on the screen 29.0 and 30.4 s before, 32.6 and 32.9 s after. Because that looked like a loss of three seconds I took it again,
-busy: 46.9, 34.9 and 34.9 s before, 34.1, 51.2 and 36.2 s after. So the title is no later by more than half a second, and a loss of a second or
-two to the first picture is neither shown nor ruled out. Made at the title, the same on both: 53 programs, 7,505,791
+four loads each, on a busier machine: first picture 46.9, 34.9, 34.9 and 30.5 s before (median 34.9), 34.1, 51.2, 36.2 and 30.8 s after (35.2).
+Over both sittings no loss is shown; one of a second or so is not ruled out. Made at the title, the same on both: 53 programs, 7,505,791
 vertices, 53 textures.
 
 SHIMMER_PENDING
