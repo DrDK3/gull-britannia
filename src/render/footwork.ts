@@ -418,7 +418,14 @@ export class Footwork {
       }
       const stride = S * scale;
       let on = 0;
-      if (moving && stride > 0.03) on = min(moved / stride, most * dt);
+      if (moving && stride > 0.03) {
+        on = min(moved / stride, most * dt);
+        // A foot left further behind than the walk leaves one (they turned over it) is brought through sooner.
+        if (near && !first) {
+          const left = max(st[right + F.down] ? -st[right + F.x]! : 0, st[leftFoot + F.down] ? -st[leftFoot + F.x]! : 0) - 0.04;
+          if (left > 0) on = min(on * (1 + min(2, (left / S) * 6)), 2.6 * legs * dt);
+        }
+      }
       else if (shuffle) on = min(2.1, SHUFFLES_PER_S + 0.25 * abs(turning)) * legs * dt;
       else if (stride > 0.05 && moved > 0) on = min(moved / stride, most * dt);
       cadence = on / dt;

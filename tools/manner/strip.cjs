@@ -59,8 +59,8 @@ const [W, H] = [+(process.env.W || 240), +(process.env.H || 300)];
       window.TICK = undefined;
       window.EYE = undefined;
       if (o.run) S.run(o.run);
-      // The street is stepped with the game, or a walk would be seen to jump from one frame of the strip to the next.
-      window.STEP = (n) => { for (let i = 0; i < n; i++) { S.run(1); g.dart.streetLife.update(g.time, g.view.camera, g.world.waterLevel); window.TICK?.(); } };
+      // The street and the file's own people are stepped with the game, or a walk would be seen to jump from one frame of the strip to the next.
+      window.STEP = (n) => { for (let i = 0; i < n; i++) { S.run(1); g.dart.streetLife.update(g.time, g.view.camera, g.world.waterLevel); g.missionView.sync(1 / 60, g.view.camera); window.TICK?.(); } };
       const v = new Function(o.js)();
       return String(v ?? '');
     }, s);
