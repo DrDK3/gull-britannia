@@ -17,8 +17,8 @@
  * It prints the draw calls and triangles (window.__studio, for scripts).
  */
 import * as THREE from 'three';
-import { paintMaterial } from './geom';
-import { VEHICLE, VEHICLES, bodyPaint, isTwoTone, vehicleGeometry, type VehicleId } from './vehicles';
+import { coachMaterial, mergeParts } from './geom';
+import { VEHICLE, VEHICLES, bodyPaint, furnishedParts, isTwoTone, vehicleGeometry, type VehicleId } from './vehicles';
 import { FURNITURE, furnitureGeometry, type FurnitureId } from './furniture';
 import { LOOKS, peopleMesh, setMotion, ACT } from '../people';
 
@@ -83,7 +83,7 @@ const grid = new THREE.GridHelper(40, 40, 0x000000, 0x000000);
 grid.position.y = 0.002;
 scene.add(grid);
 
-const material = paintMaterial();
+const material = coachMaterial();
 const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 2000);
 
 interface Subject {
@@ -102,7 +102,7 @@ function subject(id: string): Subject {
     const v = VEHICLE[name as VehicleId];
     // Gull Britannia: (motors) `paint`: which of the model's paints (two-tone ones last in its list).
     const paint = v.paints[(q.get('paint') !== null ? Number(q.get('paint')) : subjectIndex * 5) % v.paints.length]!;
-    const mesh = new THREE.InstancedMesh(vehicleGeometry(v.id, far, isTwoTone(paint)), material, 1);
+    const mesh = new THREE.InstancedMesh(far ? vehicleGeometry(v.id, true, isTwoTone(paint)) : mergeParts(furnishedParts(v.id, { trim: 0x7a2620, twoTone: isTwoTone(paint) }), true, true), material, 1);
     mesh.setMatrixAt(0, new THREE.Matrix4().makeRotationY(turn));
     mesh.setColorAt(0, new THREE.Color(bodyPaint(paint)));
     label = `${v.name} · ${v.L.toFixed(2)} × ${v.W.toFixed(2)} × ${v.H.toFixed(2)} m`;
