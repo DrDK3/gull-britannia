@@ -179,6 +179,20 @@ describe('feet that stay where they are put', () => {
     expect(x.jump).toBeLessThan(0.7);
   });
 
+  it('in a hurry, no leg is left behind: past a walking pace they run', () => {
+    for (const speed of [1.8, 2.4, 3.2]) {
+      const f = new Footwork();
+      f.room(1, () => 1);
+      const out = new Float32Array(16);
+      let far = 0;
+      for (let i = 0; i < 300; i++) {
+        f.next();
+        f.step(0, (i * speed) / 60, 0, 0, Math.PI / 2, { manner: mannerOf({ key: 7, look: 0 }), scale: 1, running: false, pace: 0, near: true, calm: false }, 1 / 60, out, 0);
+        far = Math.min(far, out[G.hipR]!, out[G.hipL]!);
+      }
+      expect(far, `${speed} m/s`).toBeGreaterThan(-0.8);
+    }
+  });
   it('round a corner', () => {
     const x = all((t) => ({ v: 1.3, w: t > 2 && t < 2.5 ? 3 : 0 }), 6);
     expect(x.slid * 6).toBeLessThan(0.1);

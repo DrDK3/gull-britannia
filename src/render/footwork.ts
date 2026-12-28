@@ -23,6 +23,8 @@ const RUN_EASE_S = 0.15;
 /** The most strides a second legs make, walking and running, at the figure's stature (shorter legs are quicker, by the root of their length). */
 const STRIDES_PER_S = 1.35;
 const RUN_STRIDES_PER_S = 2.2;
+/** A walk becomes a run over the second of these, and is one again under the first (m/s). */
+const HURRY = [2.1, 2.6] as const;
 /** ... and stepping round or bringing the feet together. */
 const SHUFFLES_PER_S = 1.45;
 /** Their speed is read over this long (s). */
@@ -350,13 +352,15 @@ export class Footwork {
     if (moved === 0 && v < 0.004) v = 0;
     st[o + B.e] = e;
     st[o + B.n] = n;
+    // Quicker than anybody walks, they run, whatever they are said to be doing (or their legs trail behind them).
+    const running = w.running || (fresh && w.near && v > (st[o + B.run]! > 0.5 ? HURRY[0] : HURRY[1]));
     const near = w.near && !w.seated;
     const slope = st[o + B.slope]!;
     // Shorter steps uphill and down.
-    const want = (min(1.7, (strideFor(v, scale, w.running) / scale) * (w.running ? 1 : manner.reach)) || 0) * (1 - min(0.22, abs(slope) * 0.5));
+    const want = (min(1.7, (strideFor(v, scale, running) / scale) * (running ? 1 : manner.reach)) || 0) * (1 - min(0.22, abs(slope) * 0.5));
     if (!fresh) {
       st[o + B.stride] = want;
-      st[o + B.run] = w.running ? 1 : 0;
+      st[o + B.run] = running ? 1 : 0;
       st[o + B.yaw] = facing;
       st[o + B.busy] = st[o + B.tip] = st[o + B.tipV] = st[o + B.bank] = st[o + B.sink] = st[o + B.slope] = 0;
     }
@@ -381,7 +385,7 @@ export class Footwork {
     let S = st[o + B.stride]!;
     if (fresh && dt > 0) {
       S += (want - S) * (1 - exp(-dt / STRIDE_EASE_S));
-      st[o + B.run] = st[o + B.run]! + ((w.running ? 1 : 0) - st[o + B.run]!) * (1 - exp(-dt / RUN_EASE_S));
+      st[o + B.run] = st[o + B.run]! + ((running ? 1 : 0) - st[o + B.run]!) * (1 - exp(-dt / RUN_EASE_S));
     }
     const run = st[o + B.run]!;
     const right = o + BODY;
@@ -394,7 +398,7 @@ export class Footwork {
     // Standing, a foot not yet where it belongs is brought there: by the clock, a step at a time.
     const stray = near && !first && (astray(right) || astray(leftFoot));
     const shuffle = near && !moving && (S > 0.05 || stray || abs(behind) > 0.05);
-    const most = (STRIDES_PER_S + (RUN_STRIDES_PER_S - STRIDES_PER_S) * run) * legs;
+    const most = (near ? RUN_STRIDES_PER_S : STRIDES_PER_S + (RUN_STRIDES_PER_S - STRIDES_PER_S) * run) * legs;
     if (fresh && dt > 0) {
       const both = !!st[right + F.down]! && !!st[leftFoot + F.down]!;
       if (near && !first && ((moving && !wasGoing) || (shuffle && !st[o + B.busy]! && S < 0.2)) && both) {
