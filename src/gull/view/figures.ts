@@ -1629,6 +1629,12 @@ function stand(p: P, t: number, seed: number, stiff: number): void {
 
 /** This rig's leg over the street figure's (hip to ankle), whose walk it takes. */
 const LEG_K = (HIP[1] - ANKLE[1]) / (STREET_LEG.link * 2);
+/** Thigh and shin, how far each lies back of plumb at rest (rad), and the ankle over the sole beyond the street figure's. */
+const THIGH = Math.hypot(HIP[1] - KNEE[1], KNEE[2]);
+const CALF = Math.hypot(KNEE[1] - ANKLE[1], ANKLE[2] - KNEE[2]);
+const THIGH_BACK = Math.atan2(KNEE[2], HIP[1] - KNEE[1]);
+const CALF_BACK = Math.atan2(ANKLE[2] - KNEE[2], KNEE[1] - ANKLE[1]);
+const SOLE_MORE = ANKLE[1] - STREET_LEG.ankle * LEG_K;
 const UNIFORM = new Set<Coat>(['tunic', 'kitel', 'reefer', 'greatcoat', 'flanelka']);
 const WALK = new Float32Array(GAIT_FLOATS);
 const STEP: Stepping = { manner: EVEN, scale: 1, running: false, pace: 0, near: true, calm: false };
@@ -1645,9 +1651,20 @@ function walkOn(p: P, g: ArrayLike<number>, yawR: number, yawL: number, putR: nu
   for (let i = 0; i < 2; i++) {
     const right = i === 1;
     const [yaw, put] = right ? [yawR, putR] : [yawL, putL];
-    leg(p, i, g[right ? G.hipR : G.hipL]!, sgn(i) * ((put - sway) / (STREET_LEG.link * 2)), -sgn(i) * yaw);
-    shin(p, i, -g[right ? G.kneeR : G.kneeL]!);
-    foot(p, i, g[right ? G.footR : G.footL]!);
+    // The ankle where the street figure's is, by this rig's own thigh and shin.
+    const thigh = g[right ? G.hipR : G.hipL]!;
+    const calf = thigh + g[right ? G.kneeR : G.kneeL]!;
+    const sole = calf + g[right ? G.footR : G.footL]!;
+    const x = STREET_LEG.link * LEG_K * (Math.sin(thigh) + Math.sin(calf)) - SOLE_MORE * Math.sin(sole);
+    const y = STREET_LEG.link * LEG_K * (Math.cos(thigh) + Math.cos(calf)) + SOLE_MORE * (1 - Math.cos(sole));
+    const d = Math.min(THIGH + CALF - 1e-6, Math.hypot(x, y));
+    const h = Math.atan2(x, y) + Math.acos(Math.min(1, (THIGH * THIGH + d * d - CALF * CALF) / (2 * THIGH * d)));
+    const k = Math.atan2(x - THIGH * Math.sin(h), y - THIGH * Math.cos(h));
+    leg(p, i, h + THIGH_BACK, Math.atan2(sgn(i) * (put - sway) * LEG_K, y + ANKLE[1]), 0);
+    shin(p, i, h + THIGH_BACK - k - CALF_BACK);
+    // The shoe turned about the plumb line, not about a bent leg's own: that swept it sideways over the ground.
+    p.rot(FOOT[i]!, -k - CALF_BACK, -yaw, 0);
+    p.nudge(FOOT[i]!, sole);
     arm(p, i, g[right ? G.armR : G.armL]!, 0.08, 0.2);
     fore(p, i, g[right ? G.elbR : G.elbL]!);
     hand(p, i, 0.2);
