@@ -231,6 +231,14 @@ export function cutOpen(g: THREE.BufferGeometry, half: number, z0: number, z1: n
     for (let i = 1; i + 1 < poly.length; i++) out.push(poly[0]!, poly[i]!, poly[i + 1]!);
   };
   const n = src.getAttribute('position').count;
+  const pa = src.getAttribute('position').array;
+  /** Wholly under the hole, or wholly beyond one side of it: left as it is. */
+  const clear = (o: number) =>
+    (pa[o + 1]! < y && pa[o + 4]! < y && pa[o + 7]! < y) ||
+    (pa[o]! + half <= 1e-6 && pa[o + 3]! + half <= 1e-6 && pa[o + 6]! + half <= 1e-6) ||
+    (half - pa[o]! <= 1e-6 && half - pa[o + 3]! <= 1e-6 && half - pa[o + 6]! <= 1e-6) ||
+    (pa[o + 2]! - z0 <= 1e-6 && pa[o + 5]! - z0 <= 1e-6 && pa[o + 8]! - z0 <= 1e-6) ||
+    (z1 - pa[o + 2]! <= 1e-6 && z1 - pa[o + 5]! <= 1e-6 && z1 - pa[o + 8]! <= 1e-6);
   for (let i = 0; i < n; i += 3) {
     let poly: Pt[] = [0, 1, 2].map((k) => {
       const v: Pt = [];
@@ -241,7 +249,7 @@ export function cutOpen(g: THREE.BufferGeometry, half: number, z0: number, z1: n
       return v;
     });
     const whole = poly;
-    if (poly.every((p) => p[op + 1]! < y) || planes.some((f) => poly.every((p) => f(p) <= 1e-6))) {
+    if (clear(i * 3)) {
       out.push(...poly);
       continue;
     }
@@ -289,14 +297,21 @@ export function cutOpen(g: THREE.BufferGeometry, half: number, z0: number, z1: n
 export function rubbers(glass: THREE.BufferGeometry, w = 0.017, lift = 0.003, from = 0): THREE.BufferGeometry {
   const p = glass.getAttribute('position');
   const n = glass.getAttribute('normal');
-  const key = (i: number) => `${Math.round(p.getX(i) * 5000)},${Math.round(p.getY(i) * 5000)},${Math.round(p.getZ(i) * 5000)}`;
-  const seen = new Map<string, number>();
-  const each = (fn: (a: number, b: number, c: number, k: string) => void) => {
+  // Corners in the same place (to a fifth of a millimetre) have one number.
+  const places = new Map<string, number>();
+  const key = Array.from({ length: p.count }, (_, i) => {
+    const at = `${Math.round(p.getX(i) * 5000)},${Math.round(p.getY(i) * 5000)},${Math.round(p.getZ(i) * 5000)}`;
+    const known = places.get(at) ?? places.size;
+    places.set(at, known);
+    return known;
+  });
+  const seen = new Map<number, number>();
+  const each = (fn: (a: number, b: number, c: number, k: number) => void) => {
     for (let i = 0; i < p.count; i += 3) for (let e = 0; e < 3; e++) {
       const a = i + e;
       const b = i + ((e + 1) % 3);
-      const [ka, kb] = [key(a), key(b)];
-      if (ka !== kb) fn(a, b, i + ((e + 2) % 3), ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`);
+      const [ka, kb] = [key[a]!, key[b]!];
+      if (ka !== kb) fn(a, b, i + ((e + 2) % 3), Math.min(ka, kb) * p.count + Math.max(ka, kb));
     }
   };
   each((_a, _b, _c, k) => seen.set(k, (seen.get(k) ?? 0) + 1));
