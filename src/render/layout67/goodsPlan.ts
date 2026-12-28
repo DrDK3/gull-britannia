@@ -58,6 +58,13 @@ export const CRANE_ROAD = { ...crane, length: 9 };
 /** The coal merchant's lorry at the end of the bays: one of the street's own, its tail to the sacks and the bays. */
 export const COAL_LORRY = yardAt(204.6, 6.9);
 
+/**
+ * Today's footpath from Waterhead bridge comes south along the wharf's own line, between the rails, to `from`. With the
+ * line at work nobody walks on it: whoever was dealt to that path keeps north of `n`, clear of every road by 2.6 m
+ * (src/render/population.ts, after the draw, so that no other walker in the town moves).
+ */
+export const WHARF_PATH = { from: [183.6, 227.5], n: 312 } as const;
+
 export interface GoodsHand {
   role: string;
   e: number;

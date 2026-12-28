@@ -66,6 +66,11 @@ have the station, the night or the last train as their own ground.
 | A gull on its feet on the rails | The rake whistles, stops and waits nine seconds, then comes on at a walk, as the trains do |
 | A gull on the van of the train that leaves | Put off, inside the play area, before the tunnel |
 | Anything solid within 2.5 m, or anyone of the whole street within 2.6 m, of the yard's roads | None |
+| A walker's way within 2.4 m of the wharf's line, either preset | None |
+
+One thing the pictures showed and no test had: today's footpath from Waterhead bridge runs down the wharf's line, between
+the rails, and the two walkers dealt to it met the wagons there. They keep to its north end now (`WHARF_PATH`, applied after
+the draw: no other walker moves).
 
 The wharf's track used to meet the rails in its setts with a step of 0.3 m, and the release road met Waterhead bridge with
 one of 0.38 m, which no wagon could take: both are eased over 24 m (`easeToSetts`, `src/render/railway.ts`).
@@ -106,13 +111,15 @@ The yard's step is 3 microseconds (the trains' is 6), sixty times a second, the 
 Smooth: 7,505,791 → 7,538,271 vertices (the cap is 7,730,000), 53 programs of 56, as before. The near models are made
 after the title (`later`): about 5,500 triangles each, drawn within 55 m; the plain ones 390 to 680.
 
-LOADTIME
+Load to the title, median of three (`tools/measure-load.cjs`): 49.6 s before, 24.8 s after. The two are not to be compared:
+the first was taken with other agents' work and my own tests running beside it, the second on a quiet machine. The yard
+adds nothing to the title but the plain models and 32,000 vertices.
 
 ## How it was verified
 
 SUITES
 
-- Unit files run alone, each exit 0: `goodsYard` (10 tests), `trains`, `trainsPilot`, `trainShed`, `carriage`, `moverShapes`,
+- Unit files run alone, each exit 0: `goodsYard` (11 tests), `trains`, `trainsPilot`, `trainShed`, `carriage`, `moverShapes`,
   `layout67`, `platformFolk`, `kingswear`, `kingswear3` to `5`, `kingswear7`, `kingswearHall`, `permits`, `lookouts`, `folkBand`,
   `kommandatura`, `noss2`, `peopleTown`, `people`, `townsfolk`, `tankPatrol`, `streams`, `motors`, `ferryQueues`, `newGround`,
   `monuments`, `survey`, `places`, `story`, `text`, `sound`, `soundPlaces`, `stage`, `stagePlaces`, `signsFit`, `battery`, `flotilla`,
@@ -130,7 +137,7 @@ the filmstrip of one shunt (`shunt.jpg`).
 - `src/gull/view/trainsView.ts`: `stockMaterial` is exported. `src/gull/view/moverShapes.ts`: the yard's stock.
 - `src/gull/app/game.ts`: the driver, its reset after the trains' and its view.
 - `src/gull/view/heightCapture.ts`: the gauge's post and the crane's list.
-- `src/render/railway.ts` and `layout67/index.ts`: `easeToSetts`. `src/render/population.ts`: the men and the lorry.
+- `src/render/railway.ts` and `layout67/index.ts`: `easeToSetts`. `src/render/population.ts`: the men, the lorry and the two walkers.
 - `src/render/dart.ts`: a lamp's power goes by its height, so that the yard's lamps light the ground as the platform's do.
 - `src/gull/app/sound/recipes.ts` and `fx/defs/machines.ts`: two sounds. `free.ts`, `survey.ts`, `places.ts`, `texts.ts`, `plan.ts`: words.
 - Five tests that count the street's people from the end of the list now leave these thirteen out.
@@ -146,7 +153,9 @@ the filmstrip of one shunt (`shunt.jpg`).
 3. No engine note under the shunter, no crane's ratchet, no coal falling: only the two sounds above.
 4. The ground discs do not turn for a move, and the hand points are not thrown.
 5. The goods shed's doors are shut behind the porters' parcels.
-6. No words chalked on the wagons beyond a painted panel.
+6. The strip of that old footpath is still drawn beside and across the wharf's line. To take it out is a change to the roads,
+   which are read by the ground's cut and by every seeded walker.
+7. No words chalked on the wagons beyond a painted panel.
 
 ## Decisions for the owner
 

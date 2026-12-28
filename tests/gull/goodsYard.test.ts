@@ -251,6 +251,24 @@ describe('what stands in the yard', () => {
     }
   });
 
+  it('has nobody walking on the yard’s roads: every walker’s way keeps 2.4 m from them, on both presets', () => {
+    let near = 0;
+    for (const d of ['high', 'low'] as const) {
+      const s = street(d);
+      for (const w of s.peoplePlan().walkers) {
+        for (let x = 0; x < 400; x += 1) {
+          const p = s.routeAt(w.seg, x);
+          // The yard and the wharf: south of the bridge, on the river's side of Fore Street and its footbridge.
+          if (p.e < 60 || p.n < 90 || p.n > 400 || Math.hypot(p.e - 130, p.n - 180) > 260) continue;
+          const goods = roads.at(-1)!.project(p.e, p.n);
+          if (goods.s > 5 && goods.s < 290 && goods.d < 30) near++;
+          if (goods.s > 5 && goods.s < 290) expect(goods.d, `at (${p.e.toFixed(1)}, ${p.n.toFixed(1)})`).toBeGreaterThan(2.4);
+        }
+      }
+    }
+    expect(near).toBeGreaterThan(0);
+  });
+
   it('parks the coal merchant’s lorry by the bays on both presets', () => {
     for (const d of ['high', 'low'] as const) expect(street(d).parkedRest.filter((p) => p.id === 'coal' && Math.hypot(p.e - COAL_LORRY.e, p.n - COAL_LORRY.n) < 0.1).length, d).toBe(1);
   });
