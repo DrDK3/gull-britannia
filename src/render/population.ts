@@ -5,9 +5,13 @@ import { plotWallRings } from './layout67/plotWalls'; // Gull Britannia: (plots1
 import { gardenWallRings } from './kingswearShore'; // Gull Britannia: (kingswear7, O-83)
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CAR_TRIM, carParts, type CarType } from './carShape';
-import { ACT, childScale, dissolveBesideCamera, dressAs, dressPerson, GARRISON, optionOf, PeopleDraw, peopleIdle, peopleTime, statureScale, type DrawnPerson } from './people';
-import { G, GAIT_FLOATS, gaitInto, strideFor } from './gait';
-import { carryInto, IDLE_FLOATS, idleExtra, idleInto, idlePose, type Carry, type IdleKind, type IdleWho } from './idle';
+import { ACT, childScale, dissolveBesideCamera, dressAs, dressPerson, GARRISON, HAIR, optionOf, PeopleDraw, peopleIdle, peopleTime, statureScale, type DrawnPerson } from './people';
+import { G, GAIT_FLOATS } from './gait';
+import { Footwork, stepped, type Stepping } from './footwork';
+import { Answers } from './answers';
+import { Gaze } from './gaze';
+import { EVEN, headCarried, mannerOf, walkTurns, type Manner } from './manner';
+import { carryInto, IDLE_FLOATS, idleExtra, idleInto, idlePose, packTurns, type Carry, type IdleKind, type IdleWho } from './idle';
 import { createRng } from '../sim/math/rng';
 // Gull Britannia: the street of 1967 (src/render/period/).
 import { Fleet } from './period/fleet';
@@ -314,12 +318,8 @@ export interface PersonDrawn {
   rate?: number;
 }
 
-/**
- * Gull Britannia: (the lead) the walk's keeping (StreetLife.stepGait): five figures a person; how long a stride takes
- * to follow a change of speed, and a walk to become a run (s); and the most strides a second legs make, walking and
- * running (a child at a run is the quickest: about two).
- */
-const GAIT_STATE = 5;
+/** Gull Britannia: (manner) grey hair, among ./people.ts HAIR: somebody old, whose walk is an old person's. */
+const GREY = 4;
 /** Gull Britannia: (standing) those of a group within this of each other (m) talk together. */
 const TALK_M = 2.2;
 /** ... how long the idle pose takes to come in and to go (s), and the cosine off the camera's way beyond which nobody is worked. */
@@ -328,13 +328,8 @@ const IDLE_OUT_S = 0.25;
 const IDLE_SEEN = 0.35;
 /** The chess players of Royal Avenue Gardens (src/gull/game/additions67.ts). */
 const CHESS_GROUP = ADDITION_GROUP + [...new Set(ADDITION_FOLK.map((x) => x.of))].indexOf('chess');
-const STRIDE_EASE_S = 0.2;
 /** Gull Britannia: (the lead, O-82) the band's instruments are moved with their players within this of the camera (m). */
 const BAND_PROPS_M = 160;
-const RUN_EASE_S = 0.15;
-const STRIDES_PER_S = 1.3;
-const RUN_STRIDES_PER_S = 2.2;
-const TAU = Math.PI * 2;
 
 /** One person standing, sitting or waiting (not walking): where, facing (compass), drawn as, cleared with (group). */
 interface Still {
@@ -575,12 +570,10 @@ export class StreetLife {
   private peopled?: (k: number) => PersonDrawn | undefined;
   /**
    * Gull Britannia: (the lead; owner, 12 December 2026: "more natural and less stunted") each person's walk as it
-   * stands. `gaitBuf` is what the shader is given (sixteen figures a person: src/render/gait.ts); `gaitState` is where
-   * they were last frame (e, n), the gait's phase, the stride (m at the figure's built stature) and how far the going
-   * is a run; `gaitSeen` the frame they were last drawn in.
+   * stands. `gaitBuf` is what the shader is given (sixteen figures a person: src/render/gait.ts); what is kept of
+   * a person's walk between frames is `footwork`'s (./footwork.ts).
    */
   private gaitBuf = new Float32Array(0);
-  private gaitState = new Float64Array(0);
   // Gull Britannia: (standing) who everyone is to ./idle.ts, how much of their idle pose shows, the pose as last worked
   // and how many frames ago.
   private idleWho: IdleWho[] = [];
@@ -591,8 +584,6 @@ export class StreetLife {
   private readonly idleOne = new Float32Array(IDLE_FLOATS);
   private readonly carry = new Float64Array(12);
   private readonly camAhead = new THREE.Vector3();
-  private gaitSeen = new Int32Array(0);
-  private gaitFrame = 0;
   private gaitTime?: number;
 
   constructor(private readonly o: StreetLifeOptions) {
@@ -1666,54 +1657,61 @@ export class StreetLife {
   }
 
   /**
-   * Gull Britannia: (the lead) one person's walk for this frame, from where they are now. The gait's phase goes on
-   * by the distance they have covered (a stride's length to a turn), not by the clock, so a planted foot stays where
-   * it was put whatever their pace does; the stride follows their speed over a fifth of a second, so they set off
-   * and pull up through shorter steps, and someone standing has a stride of nothing. `pace` is what a walker first
-   * seen in mid-street is taken to be walking at (0: standing).
+   * Gull Britannia: (the lead; manner) one person's walk for this frame, from where they are now and in their own manner
+   * (./manner.ts), each foot staying where it was put (./footwork.ts). `pace` is what a walker first seen in mid-street
+   * is taken to be walking at (0: standing). `stepped` has which way they are drawn facing.
    */
-  private stepGait(k: number, e: number, n: number, scale: number, running: boolean, pace: number, dt: number, answers = false): void {
-    const st = this.gaitState;
-    const o = k * GAIT_STATE;
-    const fresh = this.gaitSeen[k] === this.gaitFrame - 1;
-    this.gaitSeen[k] = this.gaitFrame;
-    if (!fresh) {
-      st[o] = e;
-      st[o + 1] = n;
-      st[o + 3] = strideFor(pace, scale) / scale;
-      st[o + 4] = running ? 1 : 0;
-    } else if (dt > 0) {
-      const dist = Math.hypot(e - st[o]!, n - st[o + 1]!);
-      st[o] = e;
-      st[o + 1] = n;
-      // Put somewhere else (a file's restart, a rider set down) is not a step.
-      const moved = dist < 1.5 + 6 * dt ? dist : 0;
-      st[o + 3] = st[o + 3]! + (strideFor(moved / dt, scale, running) / scale - st[o + 3]!) * (1 - Math.exp(-dt / STRIDE_EASE_S));
-      st[o + 4] = st[o + 4]! + ((running ? 1 : 0) - st[o + 4]!) * (1 - Math.exp(-dt / RUN_EASE_S));
-      const stride = st[o + 3]! * scale;
-      // No quicker than legs go (setting off, the stride is still short: for a moment the feet give a little).
-      if (stride > 0.05 && moved > 0) st[o + 2] = (st[o + 2]! + Math.min((moved / stride) * TAU, (STRIDES_PER_S + (RUN_STRIDES_PER_S - STRIDES_PER_S) * st[o + 4]!) * TAU * dt)) % TAU;
-      if (st[o + 3]! < 0.004) st[o + 3] = 0;
-    }
+  private stepGait(k: number, e: number, n: number, h: number, facing: number, scale: number, act: number, own: number, pace: number, d2: number, dt: number, calm: boolean): void {
+    const w = this.stepping;
+    w.manner = this.manners[k]!;
+    w.scale = scale;
+    w.running = act === ACT.run;
+    w.pace = pace;
+    w.near = d2 <= this.people.nearRange ** 2;
+    w.calm = calm;
+    w.seated = act === ACT.sit || act === ACT.lounge;
+    w.left = (this.idleWho[k]!.key & 1) === 1;
     const g = k * GAIT_FLOATS;
-    if (st[o + 3]! > 0) {
-      gaitInto(this.gaitBuf, g, st[o + 2]!, st[o + 3]!, st[o + 4]!);
-      // Gull Britannia: (standing) the shader has the idle pose's shift of the weight there now (./idle.ts SWAY).
-      this.gaitBuf[g + G.run] = 0;
-      // ... and an answer's arms are the answer's own (the shader took the walk's off there before).
-      if (answers) for (let i = G.armR; i <= G.elbL; i++) this.gaitBuf[g + i] = 0;
-    } else this.gaitBuf.fill(0, g, g + GAIT_FLOATS);
+    this.footwork.step(k, e, n, h, facing, w, dt, this.gaitBuf, g);
+    // An answer's arms are the answer's own (the shader took the walk's off there before).
+    if (act > 8.5 && act !== own) {
+      for (let i = G.armR; i <= G.elbL; i++) this.gaitBuf[g + i] = 0;
+      walkTurns.r = walkTurns.l = 0;
+    }
   }
+  /** Gull Britannia: (manner) the head and the shoulders of somebody on their feet, after `stepGait`: the way they turn first, and as they walk what they look at. */
+  private eyes(p: DrawnPerson, k: number, e: number, n: number, h: number, walking: boolean, near: boolean, time: number, dt: number, calm: boolean): void {
+    p.rate = -stepped.ahead;
+    if (!near) return;
+    const f = this.gaze.look(k, this.idleWho[k]!.key, e, n, h, stepped.yaw, stepped.ahead, walking ? 1 : 0, time, dt, calm, k >= this.patrolFrom && k < this.walkers.length ? this.patrolFrom + ((k - this.patrolFrom) ^ 1) : -1);
+    p.rate = f.yaw;
+    p.phase += f.nod;
+    this.gaitBuf[k * GAIT_FLOATS + G.twist]! += f.twist;
+  }
+  private readonly footwork = new Footwork();
+  /** Gull Britannia: (manner) where the walkers have their eyes (./gaze.ts); the game says where a gull is that they may look at. */
+  readonly gaze = new Gaze();
+  /** ... and how each answers a gull (./answers.ts). */
+  private readonly answers = new Answers();
+  private readonly stepping: Stepping = { manner: EVEN, scale: 1, running: false, pace: 0, near: false, calm: false };
+  private manners: Manner[] = [];
 
   /** (the lead) Room for everyone's walk, each walker beginning on the foot the plan gave them. */
   private gaitRoom(): void {
     const total = this.walkers.length + this.still.length;
-    if (this.gaitSeen.length === total) return;
+    if (this.manners.length === total) return;
     this.gaitBuf = new Float32Array(total * GAIT_FLOATS);
-    this.gaitState = new Float64Array(total * GAIT_STATE);
-    this.gaitSeen = new Int32Array(total).fill(-9);
-    this.walkers.forEach((w, k) => (this.gaitState[k * GAIT_STATE + 2] = w.phase));
+    this.gaze.room(total);
+    this.answers.room(total);
+    this.footwork.room(total, (k) => this.walkers[k]?.phase ?? 0);
+    this.footwork.ground = (e, n) => this.drawnFoot?.(e, n);
     this.idleRoom();
+    // Gull Britannia: (manner) and everyone's own way of walking, from who they are.
+    this.manners = this.idleWho.map((who, k) => {
+      const p = this.walkerLook[k] ?? this.still[k - this.walkers.length]!.person;
+      const seed = Math.abs(p.seed);
+      return mannerOf({ key: who.key, look: p.look, child: who.child, armed: who.armed, old: p.tone[2] % HAIR.length === GREY, bag: p.look === 1 && optionOf(seed) === 3, holds: who.prop !== undefined });
+    });
   }
 
   /**
@@ -1904,7 +1902,8 @@ export class StreetLife {
     const peopled = this.peopled;
     // (the lead) The walk goes by the time since the last frame as it was (a script may step seconds at once).
     this.gaitRoom();
-    this.gaitFrame++;
+    this.footwork.next();
+    this.gaze.next();
     const dtGait = this.gaitTime === undefined ? 0 : Math.max(0, time - this.gaitTime);
     this.gaitTime = time;
     // Gull Britannia: (the lead, O-82) the band plays by the tune's own beat, and holds still under reduced motion;
@@ -1943,11 +1942,20 @@ export class StreetLife {
         look.seed = who.seed;
         look.act = p.act ?? who.act;
         look.phase = look.act > 8.5 ? (p.phase ?? who.phase) : 0;
-        look.rate = 0;
         look.turns = 0;
-        const fresh = this.gaitSeen[k] === this.gaitFrame - 1;
+        const fresh = this.footwork.fresh(k);
         // (the lead) Whoever is moving walks or runs by how far they have come, whatever the game has them doing.
-        this.stepGait(k, p.e, p.n, who.scale, look.act === ACT.run, k < nw && look.act === ACT.walk ? this.walkers[k]!.v : 0, dtGait, look.act > 8.5);
+        // (manner) Behind the camera, where only a shadow may be seen, they walk plainly.
+        const seen = d2 <= idleReach2 && before(p.e - cam.x, p.h - cam.y, -p.n - cam.z) >= 0;
+        this.stepGait(k, p.e, p.n, p.h, p.facing, who.scale, look.act, who.act, k < nw && look.act === ACT.walk ? this.walkers[k]!.v : 0, seen ? d2 : Infinity, dtGait, calm);
+        const facing = stepped.yaw;
+        const going = stepped.walking;
+        look.footR = stepped.right;
+        look.footL = stepped.left;
+        look.footPlaces = stepped.places;
+        if (seen) this.gaze.here(k, p.e, p.n, facing);
+        this.eyes(look, k, p.e, p.n, p.h, going && look.act === ACT.walk, seen && (look.act < 8.5 || look.act > 17.5), time, dtGait, calm);
+        let [inL, inR] = [walkTurns.l, walkTurns.r];
         look.gait = this.gaitBuf;
         look.gaitAt = k * GAIT_FLOATS;
         // (the lead, O-82) A bandsman at his instrument plays it.
@@ -1959,16 +1967,24 @@ export class StreetLife {
         if (man < 0) {
           shows = this.stepIdle(k, look.act, k < nw ? ACT.idle : who.act, d2, d2 > idleReach2 ? -1 : before(p.e - cam.x, p.h - cam.y, -p.n - cam.z), time, dtGait, fresh, calm);
           if (shows) {
-            look.rate = idleExtra.yaw;
-            if (look.act < 8.5 || look.act > 17.5) look.phase = idleExtra.nod;
-            look.turns = idleExtra.turns;
+            look.rate += idleExtra.yaw;
+            if (look.act < 8.5 || look.act > 17.5) look.phase += idleExtra.nod;
+            inL += idleExtra.inL;
+            inR += idleExtra.inR;
           }
+          // Gull Britannia: (manner) an answer to a gull is their own, and an arm comes back from it.
+          if (seen && this.answers.lay(k, this.idleWho[k]!.key, look.act === who.act ? 0 : look.act, look.phase, calm ? 0 : time, Math.abs(who.seed) % 1, who.seed < 0, dtGait, fresh, this.gaitBuf, look.gaitAt, G)) {
+            inL += this.answers.turns.l;
+            inR += this.answers.turns.r;
+          }
+          if (inL || inR) look.turns = packTurns(inL, inR);
+          if (going && (look.act < 8.5 || look.act > 17.5)) look.phase += headCarried(this.manners[k]!, this.gaitBuf, look.gaitAt, calm);
         }
         if (mine >= 0) {
           if (shows && look.act !== ACT.watch) carryInto(this.idleBuf, k * IDLE_FLOATS, this.idleShown, who.act, this.carry);
-          held!.place(mine, p.e, p.h, -p.n, p.facing, look.act === who.act, shows && look.act !== ACT.watch ? this.carry : undefined);
+          held!.place(mine, p.e, p.h, -p.n, facing, look.act === who.act, shows && look.act !== ACT.watch ? this.carry : undefined);
         }
-        this.people.push(look, p.e, p.h, -p.n, p.facing, d2);
+        this.people.push(look, p.e, p.h, -p.n, facing, d2);
       }
       this.drawAboard(time, dtGait, cam, before, calm);
       held?.flush();
@@ -1991,10 +2007,18 @@ export class StreetLife {
       const dy = yTo - (w.y ?? yTo);
       w.y = dt > 0 && Math.abs(dy) < 1.5 ? yTo - dy + Math.max(-2 * CLIMB_MPS * dt, Math.min(CLIMB_MPS * dt, dy)) : yTo;
       const wl = this.walkerLook[i]!;
-      this.stepGait(i, at.e, at.n, wl.scale, false, w.v, dtGait);
+      this.stepGait(i, at.e, at.n, w.y, Math.atan2(at.de, at.dn), wl.scale, ACT.walk, ACT.walk, w.v, d2, dtGait, calm);
+      wl.footR = stepped.right;
+      wl.footL = stepped.left;
+      wl.footPlaces = stepped.places;
+      if (d2 <= idleReach2) this.gaze.here(i, at.e, at.n, stepped.yaw);
+      wl.phase = 0;
+      this.eyes(wl, i, at.e, at.n, w.y, true, d2 <= idleReach2, time, dtGait, calm);
+      wl.phase += headCarried(this.manners[i]!, this.gaitBuf, i * GAIT_FLOATS, calm);
+      wl.turns = packTurns(walkTurns.l, walkTurns.r);
       wl.gait = this.gaitBuf;
       wl.gaitAt = i * GAIT_FLOATS;
-      this.people.push(wl, at.e, w.y, -at.n, Math.atan2(at.de, at.dn), d2);
+      this.people.push(wl, at.e, w.y, -at.n, stepped.yaw, d2);
     });
     const home = 1 - day;
     const nw = this.walkers.length;

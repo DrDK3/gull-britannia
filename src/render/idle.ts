@@ -579,7 +579,7 @@ export function idlePose(w: IdleWho, t: number, calm: boolean, out: Float32Array
 }
 
 /** What a frame's person is given beside the sixteen: the head's turn and nod, and the forearms' turns in one number. */
-export const idleExtra = { yaw: 0, nod: 0, turns: 0 };
+export const idleExtra = { yaw: 0, nod: 0, turns: 0, inL: 0, inR: 0 };
 
 /**
  * `pose` (at `from`) laid by `w` (0 to 1) over the walk at `at` in `gait`, for somebody drawn in `act`: the act's own
@@ -601,7 +601,9 @@ export function idleInto(pose: Float32Array, from: number, w: number, act: numbe
   gait[at + G.amount] = max(going, w);
   idleExtra.yaw = pose[from + IDLE.yaw]! * w;
   idleExtra.nod = pose[from + IDLE.nod]! * w + 0;
-  idleExtra.turns = packTurns(pose[from + IDLE.inL]! * w, pose[from + IDLE.inR]! * w);
+  idleExtra.inL = pose[from + IDLE.inL]! * w;
+  idleExtra.inR = pose[from + IDLE.inR]! * w;
+  idleExtra.turns = packTurns(idleExtra.inL, idleExtra.inR);
 }
 
 /** Two turns (rad, within 3.9 either way) as one number the shader takes apart (./people.ts); none is nought. */
