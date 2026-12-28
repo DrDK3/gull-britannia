@@ -38,11 +38,11 @@ Branch `agent/windscreen`, from `lead/b10` at 63f27dd and merged with it since. 
 | --- | --- | --- |
 | Programs at the title, Smooth (`gate`, cap 56) | 53 | 53 |
 | Vertices at the title (cap 7,730,000) | 7,505,791 | 7,505,791 |
-| Draw calls, the ten views `budget` already held | the same | the same in nine; `m9_lighter` on Balanced 1,832 here and 1,876 on CI |
+| Draw calls, the ten views `budget` already held | the same | the same |
 | New Ground from a gull's height, Smooth | 472 calls, 3.01 M | 473, 3.02 M |
 | The same, Balanced | 883 calls, 6.32 M | 885, 6.37 M |
 
-- The "before" column is from this machine and the "after" from CI (the run on the commit that added the view). The counts are not supposed to depend on the machine, but `m9_lighter` is a moving scene and I have not run it both ways on one machine, so I cannot say what its 44 calls are.
+- The "before" column is from this machine and the "after" from CI. `m9_lighter` on Balanced moved from 1,832 calls to 1,876 between them; `main` without this work reads 1,876 on CI, so that came with the merge.
 - No cap was raised. `budget` gained one view, `x4_new_ground_near`, capped at 10% over what it cost before my change.
 
 | Near model, triangles | Before | After | Its inside |
@@ -56,7 +56,21 @@ Branch `agent/windscreen`, from `lead/b10` at 63f27dd and merged with it since. 
 
 A sitter is 1,038 to 1,182. A near car with a driver is therefore about 2,900 triangles dearer in the main view (an 1100: 4,206 before, 7,492 now). The new view has about 0.3 M triangles in hand on Smooth and 0.6 M on Balanced: room for some 100 and 200 more such cars. The far models have the triangles they had.
 
-@@TIME@@
+### Frame time
+
+The start commit's build and mine turn about at 640×360, one full frame drawn by the software renderer, in ms. The machine was shared and its load moved between readings (4 to 12), so one build's own readings differ by up to 1.8 times.
+
+| Frame | Smooth, before | Smooth, after | Balanced, before | Balanced, after |
+| --- | --- | --- | --- | --- |
+| New Ground, gull's height | 4832, 6438, 4688, 5063 | 7433, 7037, 4377, 4085 | 4974, 7260, 6590 | 4740, –, 5442 |
+| Kerb, 3 m | 2682, 2674, 3566, 3078 | 4873, 4033, 2976, 2639 | 3292, 4935, 4165 | 3412, –, 4030 |
+| Steep, from above | 2767, 2847, 2481, 2719 | 2791, 4690, 3176, 2266 | 2833, –, 2750 | 2493, –, 3085 |
+
+- On Smooth the medians are higher after (4.9 to 5.7 s, 2.9 to 3.5 s, 2.7 to 3.0 s) and the best readings a little lower (4.7 to 4.1, 2.67 to 2.64, 2.5 to 2.3). In the first two rounds mine was the slower and in the last two mostly the quicker. **So no cost is shown, and none is ruled out below about a fifth of a frame.** The counts are the firmer evidence: the same calls, and 5,000 to 30,000 triangles more in a frame.
+- Balanced has three rounds and not the four asked for. The dashes ran out of their three minutes on a loaded machine, and the fourth never got the browser.
+- On Ultra there are single readings only, before and after hours apart. They are not a comparison and I give none.
+- Load to the title, seven pairs turn about, s: before 71.6, 72.0, 76.6, 39.1, 41.0, 39.5, 30.2; after 74.7, 123.8, 69.7, 43.7, 43.7, 31.7, 30.8. The 123.8 stands alone; without that pair the means are 49.7 and 49.1. This was read in the start-of-file probe, not with `tools/measure-load.cjs`, which I ran only on the start commit (median 32.3 s).
+- My Smooth timing held the browser for about half an hour in one go, which is past the ten minutes the brief allows. The Balanced one went in rounds, each queueing afresh.
 
 ## Which vehicles
 
@@ -65,19 +79,32 @@ A sitter is 1,038 to 1,182. A near car with a driver is therefore about 2,900 tr
 | Seen into, with an inside | The twelve cars, the Minor van, both other vans, both lorries, the Land Rover, the garrison's four types, the two moving buses, the ferries' deck cars within 40 m, File 5's staff car |
 | Solid pane with the mirror | Every far model, the parked buses and coach, the milk float, the combination, the tank |
 
-@@PICS@@
+## Pictures
+
+In `docs/screenshots/windscreen/`, 960×540, before and after from the same eye, named by frame, preset and side:
+
+- Balanced: `ground_gull` (the New Ground from a gull's height), `kerb_3m`, `drive_at`, `drive_past`, `queue`, `garrison69`, `ground_evening`, `kerb_wet`, `ground_night`, `decker`; after only: `deck` (the ferry), `single`.
+- Smooth: `ground_gull`, `kerb_3m`, `ground_night`. Ultra: `ground_gull`, `kerb_3m`, `ground_evening`, `ground_night`.
+- Looked at on Ultra: those four, the car driving at the eye and the ferry queue. Nothing wrong seen in them.
+- File 5's staff car was photographed only from low down and far off: that it is drawn with glass and somebody in it can be seen, no more. Its picture is not kept.
 
 ## Verified
 
 - `npm run typecheck` and `npm run lint`: clean.
 - `tests/gull/carGlass.test.ts` (new): insides under a named cap and within the measured shape, the wheel's side, a driver in all that drives, a look in at the screen that meets the pane first, the far tone, the buses.
-- `moverShapes`, `solids`, `motors`, `craft`, `later`, `closeup`, `crew`, `deckLoad`, `street1967`, `signsFit`, `m5`, `finish`, `peopleTown`, `townsfolk`: all pass, each file run by name. I did not run the whole of `npm test` here; CI did, in its eight parts.
+- `moverShapes`, `solids` (its timing test failed once with seven other files beside it, 484 ms against 444, and passed alone), `motors`, `craft`, `later`, `closeup`, `crew`, `deckLoad`, `street1967`, `signsFit`, `m5`, `finish`, `peopleTown`, `townsfolk`: all pass, each file run by name. I did not run the whole of `npm test` here; CI did, in its eight parts.
 - **No measured shape changed.** `moverShapes.json` is untouched and `moverShapes.test.ts`, which measures every model again, passes. `tools/movers-shapes.ts` itself does not run here: it stops at `import.meta.env` in `src/render/photo/load.ts`, which came with the photographed grounds and is not in my change. The lead may want it mended.
 - **Nothing here should change the bake.** The parked buses take a finish but keep their triangles, and no parked car's place, model or paint moved. I baked nothing, so this is argued from the tests and not seen in a bake.
 
-**The start of a file.** The first two runs after the merge failed one check, `onboarding` a (File 1 to the first input, under 10 s): 10.8 s and 12.0 s, where some fifty runs without this work lie between 4.8 and 9.8 s. The near models are made in the moment before a file begins (`later.ts`), and this work had doubled that. The cuts, the rubbers and the merge now write straight into arrays of their size (every model hashed: not a bit of any differs).
+**The start of a file: a slowdown I made, and mended.** After the merge two CI runs in a row (b7eef75, fa472c6) failed one check, `onboarding` a (File 1 to the first input, under 10 s): 10.8 s and 12.0 s. Some fifty runs without this work lie between 4.8 and 9.8 s, so I took it for mine. In the first of those runs `touch` was also cancelled at its 30-minute limit; it passed in the next.
 
-@@CI@@
+- What was mine: the near models are made in the moment before a file begins (`later.ts`), and my cuts had more than doubled that, by a test that makes every near model and inside (about 0.85 s to 2.3 s).
+- The mend: the cuts, the rubbers and `mergeParts` write straight into arrays of their size, and a skin is lofted once for a car and its inside. For the last three steps every near, far and inside model was hashed before and after, and none differs by a bit.
+- What is left: about 0.35 s more than the start commit in that test, and about 0.5 s more in the browser here (`flushBuilds` 1.60, 1.09, 1.11 s before; 2.04, 1.56, 1.65 s after; three pairs turn about).
+- The check read 5.9 s on the next CI run (4bc5a3b). The runners differ by a factor of two, so one pass is not proof of a margin: **if `onboarding` a fails again, look here first.** The limit was not touched.
+
+The last run on CI is in my hand-back: it runs on the commit that holds this report.
+
 
 ## What is left, in the order a player would notice
 
