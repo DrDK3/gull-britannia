@@ -22,6 +22,7 @@ import { TankPatrol } from '../gull/game/tankPatrol'; // Gull Britannia: (the le
 import moverShapes from '../gull/game/moverShapes.json'; // Gull Britannia: (the lead)
 import { kingswearPlatformFolk } from './period/platformFolk';
 import { YARD_HANDS, YARD_HANDS_GROUP } from './period/yardHands'; // Gull Britannia: (noss2)
+import { COAL_LORRY, GOODS_HANDS, GOODS_HANDS_GROUP } from './layout67/goodsPlan'; // Gull Britannia: (goods)
 import { LOOKOUT_GROUP, LOOKOUTS } from './period/lookouts'; // Gull Britannia: (the lead, O-47)
 import { BATTERY_CREW, BATTERY_CREW_GROUP, crewAt } from '../gull/game/battery'; // Gull Britannia: (battery) the batteries' crews
 import { MARKET_FOLK_GROUP, marketAt, marketFolk } from '../gull/game/market'; // handoff: (market) the market day's people
@@ -810,6 +811,8 @@ export class StreetLife {
     // for them, nothing of the plan gives way to them, and the crowd is told of them as of any parked car (standAt).
     this.newGroundParked = newGroundCars();
     for (const c of this.newGroundParked) fitted.push({ ...c, home: false });
+    // Gull Britannia: (goods) and the coal merchant's lorry by Kingswear's coal bays (./layout67/goodsPlan.ts), likewise.
+    if (o.railway) fitted.push({ id: 'coal', e: COAL_LORRY.e, n: COAL_LORRY.n, yaw: (COAL_LORRY.bearing * Math.PI) / 180, paint: VEHICLE.coal.paints[0]!, home: false });
     // Gull Britannia: (motors) no two neighbours at a kerb the same model in the same paint, where the model has more:
     // a paint drawn again beside its twin moves on along the model's list (after every draw: no stream is touched).
     fitted.forEach((p, k) => {
@@ -1313,6 +1316,20 @@ export class StreetLife {
         const scale = statureScale(yrng.next());
         const worn = (({ r, g, b }) => ({ r, g, b }))(new THREE.Color(x.dress));
         this.still.push({ e: x.e, n: x.n, y: x.y ?? o.groundAt(x.e, x.n), floating: false, facing: (x.facing * Math.PI) / 180, person: { look: LOOK.man, scale, ...dressPerson(LOOK.man, yrng), ...worn, phase: 0, rate: 0, act: DO[x.act], seed }, group: YARD_HANDS_GROUP + x.group, home: 0, cleared: false });
+      }
+    }
+    // Gull Britannia: (goods) the men of Kingswear's goods yard (./layout67/goodsPlan.ts), likewise, after everyone else.
+    if (o.railway) {
+      const grng = createRng((o.seed ?? 4242) + 2812);
+      for (const x of GOODS_HANDS) {
+        const seed = 0.05 + grng.next() * 0.3;
+        const scale = statureScale(grng.next());
+        const worn = x.dress === undefined ? {} : (({ r, g, b }) => ({ r, g, b }))(new THREE.Color(x.dress));
+        const y = o.groundAt(x.e, x.n);
+        const facing = (x.facing * Math.PI) / 180;
+        const g = GOODS_HANDS_GROUP + x.group;
+        this.still.push({ e: x.e, n: x.n, y, floating: false, facing, person: { look: x.look, scale, ...dressPerson(x.look, grng), ...worn, phase: 0, rate: 0, act: DO[x.act], seed }, group: g, home: 0, cleared: false });
+        if (x.prop) this.crowdProps.push({ id: x.prop, e: x.e, n: x.n, y, yaw: facing, scale, group: g });
       }
     }
     // Gull Britannia: (edge) kept for keepAboveTide, once what is drawn is known (setDrawnFoot).

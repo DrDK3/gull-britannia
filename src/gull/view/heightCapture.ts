@@ -33,6 +33,8 @@ import { VEHICLE, vehicleShapeGeometry, type VehicleId } from '../../render/peri
 import { VARIANTS_1967 } from '../../render/afloat/fleet1967';
 import { mooringTrot } from '../../sim/env/trots';
 import { berthType } from '../game/fleet67'; // Gull Britannia (agent afloat2)
+import { GOODS_PLANT } from '../../render/layout67/goodsPlan'; // handoff: (goods)
+import { GOODS_POSTS } from '../../render/layout67/goodsYard67'; // handoff: (goods)
 import { HARD_POSTS } from '../../render/sandquay67/index'; // handoff: (afloat2) the masts on Sandquay's hard
 import { mooredPoses } from './river1967';
 import { shapeOf, trimEnds, type ShapeOpts } from './solidShapes';
@@ -325,6 +327,7 @@ export function gatherPosts(dart: DartScene): Post[] {
   // handoff: (churches) the churches' pinnacles' spirelets, finials, vanes and flagstaff, drawn in landmark-fine.
   for (const p of churchPosts()) put(p.e, p.n, p.ground, p.ground + p.height, p.radius);
   // handoff: (afloat2) the masts of the boats on Sandquay's hard, filled when the yard is built (before any bake).
+  for (const p of GOODS_POSTS) put(p.e, p.n, p.ground, p.ground + p.height, p.radius); // handoff: (goods) the loading gauge
   for (const p of HARD_POSTS) put(p.e, p.n, p.h0, p.h1, p.r);
   const [fe, fn] = rdycToEN(RDYC_FLAGSTAFF.frame[0], RDYC_FLAGSTAFF.frame[1]);
   put(fe, fn, RDYC_FRAME.floorOdn, RDYC_FRAME.floorOdn + 0.5, 0.24);
@@ -630,6 +633,7 @@ export function sceneryLists(input: SceneryInput): SceneryList[] {
   // (noss) the yard's plant at Noss: cranes, the derrick and the sheerlegs, as level boxes with the air under them and
   // posts, from the plan that draws them (src/gull/game/plant.ts, src/render/sandquay67/plan.ts NOSS_PLANT).
   out.push(plantList(NOSS_PLANT));
+  out.push(plantList(GOODS_PLANT, 'goods-plant')); // handoff: (goods) the crane in Kingswear's goods yard, likewise
   // (battery) the garrison's missile batteries: launchers, missiles on their rails, revetments, cabins and vans, as level
   // boxes and posts, from the plan that draws them (src/gull/game/battery.ts), each on the ground under it as drawn.
   out.push(batteryList(input.ground));

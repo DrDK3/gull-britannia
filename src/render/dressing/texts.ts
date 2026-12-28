@@ -311,6 +311,19 @@ export const ORDERS: readonly Face[] = [
     ],
     'G. BOROVSKY, Private, the Anti-Gull Section',
   ),
+  // Gull Britannia: (goods) by the wharf's line in Kingswear's goods yard.
+  order(
+    'order-goods',
+    'ВНИМАНИЕ',
+    'KINGSWEAR GOODS · TRANSPORT SECTION',
+    [
+      'Forms, blank, travel in open wagons.',
+      'Forms, completed, travel sheeted.',
+      'A wagon marked RETURN EMPTY will be returned.',
+      'It will be counted first. It counts as one.',
+    ],
+    'For the Commandant: the Transport Section',
+  ),
   // Gull Britannia (agent battery, O-54): at the gates of the missile batteries (src/gull/game/battery.ts).
   {
     ...order(
@@ -1315,6 +1328,20 @@ export const BRITISH: readonly Face[] = [
       { text: 'Newton Abbot 6s. 0d.', size: 0.6, font: 'sans', bold: false },
       { text: 'Passengers must show tickets', size: 0.5, font: 'sans', bold: false },
       { text: 'and travel permits on demand.', size: 0.5, font: 'sans', bold: false },
+    ],
+  },
+  {
+    // Gull Britannia: (goods) by the weighbridge.
+    id: 'railway-goods',
+    voice: 'railway',
+    style: 'notice',
+    w: 1.3,
+    h: 0.8,
+    ppm: 260,
+    lines: [
+      { text: 'GOODS YARD', size: 1, font: 'sans' },
+      { text: 'All loads to be weighed.', size: 0.6, font: 'sans', bold: false },
+      { text: 'Drivers to stay off the plate.', size: 0.6, font: 'sans', bold: false },
     ],
   },
   {

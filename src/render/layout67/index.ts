@@ -3,6 +3,9 @@ import { Kit } from '../landmarks';
 import { buildCarParks } from './carparks';
 import { AREAS, FIELD_HEDGES, inside, jettyParts, LAMPS, SIDINGS, TURNTABLE, WHARF_JETTY, WAGONS, WHARF_ROAD, YARD_THINGS, along, lineLength, type Pt, type WagonKind } from './plan';
 import { kingswearTrackPlan, type MapLine } from './kingswearTrack'; // Gull Britannia (kingswear6)
+import { buildGoodsYard } from './goodsYard67'; // Gull Britannia: (goods)
+import { GOODS_PLANT } from './goodsPlan'; // Gull Britannia: (goods)
+import { buildPlant } from '../plant/index'; // Gull Britannia: (goods)
 import { goodsParts } from '../../gull/view/goodsModels'; // Gull Britannia: (goods)
 import type { GoodsKind } from '../../gull/game/goodsYard'; // Gull Britannia: (goods)
 import { TrackProfile, easeToSetts, trackGround } from '../railway';
@@ -402,6 +405,7 @@ export function buildLayout67(input: Layout67Input): Layout67 {
   });
   for (const [e, n] of LAMPS) lamp(kit, e, n, ground(e, n));
   jetty(kit, fine, ground); // Gull Britannia (kingswear3)
+  buildGoodsYard(kit, fine, ground); // Gull Britannia: (goods)
   let hedgeM = 0;
   for (const a of AREAS) {
     if (a.ground !== 'field' || a.hedged === false) continue; // handoff: (roads) Gull Britannia: hedged
@@ -426,6 +430,8 @@ export function buildLayout67(input: Layout67Input): Layout67 {
   // Gull Britannia (agent grounds): the small things (drums, fish boxes, crates, the barrow): drawing only, left out of
   // the collision bake by name (src/gull/view/heightCapture.ts).
   if (fine.pos.length) group.add(fine.mesh('layout67-fine'));
+  // Gull Britannia: (goods) the yard's crane, solid by its plan (the bake's list `goods-plant`) and not by its drawing.
+  group.add(buildPlant(GOODS_PLANT, { low, ground, name: 'plant' }).group);
   // Gull Britannia (agent grounds): cars parked in rows on a forecourt (./carparks.ts), drawing only.
   const cars = buildCarParks(ground, low);
   if (cars) group.add(cars);
