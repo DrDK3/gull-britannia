@@ -216,7 +216,7 @@ describe('the courier seaplane: the cadence', () => {
   it('twenty minutes of free flight sees one whole visit and, nine times in ten, the start of another; a file sees one at most', () => {
     let [whole, second, rounds, m1] = [0, 0, 0, 0];
     const firsts: number[] = [];
-    const days = 40;
+    const days = 100;
     for (let seed = 1; seed <= days; seed++) {
       const s = new Seaplanes();
       s.stream = streamOf(seed % 2 ? 0.3 : -0.3);

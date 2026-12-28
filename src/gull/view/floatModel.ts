@@ -113,7 +113,32 @@ function fuselage(a: Airframe, near: boolean): void {
   paint(g, { at: V(0, 0, -4.4), u: V(-1, 0, 0), v: V(0, 1, 0) }, [-0.42, 0, 0.42].map((x) => ({ pts: [[x - 0.02, 3.5], [x + 0.02, 3.5], [x + 0.02, 4.4], [x - 0.02, 4.4]], rgb: GREY, gloss: G.paint })), 0);
   g.shine = G.paint;
   g.box(-0.62, 0.62, 4.27, 4.32, -3.75, -2.8, GREY);
-  a.add(g);
+  a.add(near ? glazed(g) : g);
+  if (near) {
+    // What is seen through the panes: two seats, the coaming, the wheel on its column, the bulkhead. (The two in them are
+    // the crew's: src/gull/game/floatCrew.ts.)
+    a.shine = G.matt;
+    a.box(-0.8, 0.8, 3.5, 4.2, -2.82, -2.78, hex(0x39413f));
+    for (const s of [1, -1]) a.box(s * 0.4 - 0.2, s * 0.4 + 0.2, 3.6, 4.02, -3.1, -3.02, hex(0x4a3524));
+    a.box(-0.7, 0.7, 3.62, 3.86, -4.0, -3.84, DARK);
+    a.tube(Array.from({ length: 9 }, (_, k) => V(-0.4 + Math.cos((k / 8) * Math.PI) * 0.15, 3.86 + Math.sin((k / 8) * Math.PI) * 0.12, -3.74)), 0.014, 5, DARK);
+  }
+}
+
+/** A framed glasshouse with the panes let out and the frames seen from both sides. */
+function glazed(g: Airframe): Airframe {
+  const o = new Airframe();
+  for (let i = 0; i < g.gloss.length; i += 3) {
+    if (g.gloss[i]! > 0.9) continue;
+    for (const [order, k] of [[[0, 1, 2], 1], [[0, 2, 1], -1]] as const) for (const c of order) {
+      const j = 3 * (i + c);
+      o.pos.push(g.pos[j]!, g.pos[j + 1]!, g.pos[j + 2]!);
+      o.col.push(g.col[j]!, g.col[j + 1]!, g.col[j + 2]!);
+      o.nor.push(k * g.nor[j]!, k * g.nor[j + 1]!, k * g.nor[j + 2]!);
+      o.gloss.push(g.gloss[i + c]!);
+    }
+  }
+  return o;
 }
 
 function engine(a: Airframe, near: boolean): void {
