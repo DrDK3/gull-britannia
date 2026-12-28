@@ -54,6 +54,7 @@ export const M8_STORY: FileStory = {
     plate: 'Van for Plymouth',
     van: 'The van will leave without it',
     gun: 'The exhibit: six degrees out of true',
+    again: 'The exhibit: eleven degrees out of true',
     busy: 'He is at the gun, with the book',
     back: 'He has finished his entry',
     caught: 'He has it back. He thanked you',
@@ -97,6 +98,7 @@ export const M8_STORY: FileStory = {
       when: 'The first time at the gun, a few seconds in (seeded): he has not got his pen, and goes back to his table for it (Y-6).',
       lines: [aloud('pichugin', 'My pen. Who has moved my pen?'), say('mother', 'He has gone back for his pen. Stay by the gun and let him by. He will not enter a thing without it.')],
     },
+    { id: 'm8.again', when: '(latefiles) The gun shoved a second time, while he is back at his table for his pen.', lines: [say('mother', 'Eleven degrees. That is a second entry, and he rules his own lines. Now let him by.')] },
     { id: 'm8.penfound', when: 'He has his pen, at his table, and goes back to the gun.', lines: [aloud('pichugin', 'There. Under File Number One. Of course.')] },
     { id: 'm8.back', when: 'He starts back from the gun with the file still on his table.', lines: [say('mother', 'He has finished his entry. The gun again, Scrumpy. He will not mind. He never minds.')] },
     {
@@ -307,6 +309,16 @@ export const M8_STORY: FileStory = {
         when: 'The van took the file.',
         body: ['15.24 Exhibit found out of true. Squared. Entered.', '15.25 Visitor, one, gull. Stayed some time.', '15.28 Van. Out-tray: File No. 1 (Gulls). Signed for, with regret.'],
         footnote: 'Minute by the Adjutant: Relief for Jr Sgt Pichugin to be considered. Considered.',
+      },
+      {
+        when: '(latefiles) The gun was put out of true again while he was gone for his pen.',
+        body: [
+          '15.24 Exhibit (gun, 64-pdr, 1861) found six degrees out of true. Pen not to hand. Pen found.',
+          '15.25 Exhibit found eleven degrees out of true. Own measurement doubted. Squared. Entered twice, Form 64/1861.',
+          '15.26 File No. 1, Gulls (HERRING, ONE) not on table. Table searched. Under the table searched.',
+          '15.28 Van. Out-tray: nil. Driver signed for nil.',
+        ],
+        footnote: 'Minute by the Adjutant: Guns do not move by themselves. Minute below, in the day book’s hand: This one had a visitor.',
       },
     ],
   },

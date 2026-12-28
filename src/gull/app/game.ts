@@ -2424,7 +2424,7 @@ export class GullGame {
         // alert, or in the last minutes of the clock, is heard at once unless it is only flavour.
         const said = this.worded(e.text);
         for (const id of actionsIn(said)) this.glassNamed.add(id);
-        if (said) this.messages.radio(e.speaker, said, radioPriorityOf(e.priority, urgent));
+        if (said) this.messages.radio(e.speaker, said, radioPriorityOf(e.priority, urgent), e.moot);
         break;
       }
       case 'toast':

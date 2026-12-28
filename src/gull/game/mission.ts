@@ -93,7 +93,7 @@ export interface MissionConditions {
 }
 
 export type MissionEvent =
-  | { type: 'radio'; speaker: string; text: string; dur: number; priority?: Priority }
+  | { type: 'radio'; speaker: string; text: string; dur: number; priority?: Priority; moot?: () => boolean }
   | { type: 'toast'; text: string; tone: Tone }
   | { type: 'banner'; text: string; tone: Tone; dur: number }
   | { type: 'sfx'; name: string; at?: V3; gain?: number; rate?: number; /** (fauna2) The creature that says it (Creature.id). */ by?: string }
@@ -853,7 +853,7 @@ export abstract class Mission implements GullHost, GuardHost {
       this.held.push({ speaker, text, dur, priority, moot });
       return;
     }
-    this.air(speaker, text, dur, priority);
+    this.air(speaker, text, dur, priority, moot);
   }
 
   /** When the radio will have read every line that teaches said so far, as the bus will have it (the mission's time, s). */
@@ -863,8 +863,9 @@ export abstract class Mission implements GullHost, GuardHost {
     return q.length ? q[q.length - 1]!.end : this.elapsed;
   }
 
-  private air(speaker: string, text: string, dur: number, priority: Priority | undefined): void {
-    this.events.push({ type: 'radio', speaker, text, dur, priority });
+  private air(speaker: string, text: string, dur: number, priority: Priority | undefined, moot?: () => boolean): void {
+    // (latefiles) The test goes with the line: one cut off on the air is not said again once its order is done.
+    this.events.push({ type: 'radio', speaker, text, dur, priority, ...(moot ? { moot } : {}) });
     // When the radio will be quiet again, read at 15 characters a second one line after another (the message bus's
     // pace: src/gull/app/messages.ts), for a line that waits for a quiet radio (radioQuiet). Urgent lines interrupt.
     const read = readSecs(text);
@@ -876,13 +877,14 @@ export abstract class Mission implements GullHost, GuardHost {
     this.teachWaiting();
     const q = this.teachLines;
     const urgent = priority === 'urgent';
-    const line = { read, end: 0, urgent };
+    const line = { read, end: 0, urgent, moot };
     const cur = q[0];
     if (urgent && cur && !cur.urgent && cur.end - cur.read <= now) {
       const left = cur.end - now;
       q.shift();
       q.unshift(line);
-      if (left > cur.read / 3) q.splice(1, 0, { ...cur });
+      // (latefiles) Once: a line cut off a second time is not heard again (the bus's rule).
+      if (left > cur.read / 3 && !cur.cut) q.splice(1, 0, { ...cur, cut: true });
       line.end = now + read;
     } else {
       let i = q.length;
@@ -961,12 +963,26 @@ export abstract class Mission implements GullHost, GuardHost {
   /** Lines that teach, waiting for room on the radio (U-3). */
   private readonly held: { speaker: string; text: string; dur: number; priority?: Priority; moot?: () => boolean }[] = [];
   /** The radio's lines that teach, said and not yet read, as the bus will read them: each one's reading and end (s). */
-  private readonly teachLines: { read: number; end: number; urgent: boolean }[] = [];
+  private readonly teachLines: { read: number; end: number; urgent: boolean; moot?: () => boolean; cut?: boolean; heard?: boolean }[] = [];
 
   /** Reading that teaches waiting behind the line on the air (s, at 15 characters a second), as the bus will have it. */
   teachWaiting(): number {
     const now = this.elapsed;
-    while (this.teachLines.length && this.teachLines[0]!.end <= now) this.teachLines.shift();
+    const q = this.teachLines;
+    while (q.length) {
+      const l = q[0]!;
+      // (latefiles) As the bus does: a line that was cut off goes when its turn comes, if its order is done by then.
+      if (l.cut && !l.heard && l.end - l.read <= now) {
+        if (l.moot?.()) {
+          for (const x of q) x.end -= l.read;
+          q.shift();
+          continue;
+        }
+        l.heard = true;
+      }
+      if (l.end > now) break;
+      q.shift();
+    }
     let s = 0;
     for (const l of this.teachLines) if (l.end - l.read > now) s += l.read;
     return s;
@@ -994,6 +1010,7 @@ export abstract class Mission implements GullHost, GuardHost {
 
   /** Held lines go on the air as room is made, in turn; a moot one is let go. */
   private releaseHeld(): void {
+    this.teachWaiting();
     while (this.held.length) {
       const h = this.held[0]!;
       if (h.moot?.()) {
@@ -1004,7 +1021,7 @@ export abstract class Mission implements GullHost, GuardHost {
       // (W-10) A line that may be moot goes on only when it will be read at once: until then it can still be let go.
       if (this.running && !this.completed && !this.urgentMoment() && h.moot && this.teachFree() > this.elapsed + MOOT_LEAD_S) return;
       this.held.shift();
-      this.air(h.speaker, h.text, h.dur, h.priority);
+      this.air(h.speaker, h.text, h.dur, h.priority, h.moot);
     }
   }
 
