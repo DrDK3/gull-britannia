@@ -1372,7 +1372,7 @@ export class Mission9 extends Mission {
       if (this.nearHer()) return '{call}. That white line is a periscope: she will answer a gull.';
       const g = this.gull;
       if (!g.isAirborne()) return '{flap}, and fly south. Go up: from high up she is a white line on the water.';
-      return 'Fly high, towards the marker. Look for a white line on the water.';
+      return 'Fly high, towards the marker. Look for a white line.';
     }
     if (this.objectiveState('board') === 'active') return '{land} on her periscope, at the marker.';
     if (this.objectiveState('mug') === 'active') {
