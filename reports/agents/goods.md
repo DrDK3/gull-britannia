@@ -93,3 +93,85 @@ one of 0.38 m, which no wagon could take: both are eased over 24 m (`easeToSetts
 
 Until the bake the moving wagons pass through what was baked of the old ones.
 
+## What it costs
+
+| View, preset | Calls | Triangles | Programs |
+| --- | --- | --- | --- |
+| `s06_kingswear_station`, Balanced | 805 → 828 | 5.59 M → 5.62 M | 120 → 120 |
+| `g2_kingswear_yard`, Balanced | 766 → 781 | 5.65 M → 5.71 M | 124 → 124 |
+| `s06_kingswear_station`, Smooth | 417 → 427 | 2.75 M → 2.77 M | 68 → 68 |
+| `g2_kingswear_yard`, Smooth | 423 → 425 | 2.66 M → 2.67 M | 73 → 73 |
+
+The yard's step is 3 microseconds (the trains' is 6), sixty times a second, the same on both presets. At the title on
+Smooth: 7,505,791 → 7,538,271 vertices (the cap is 7,730,000), 53 programs of 56, as before. The near models are made
+after the title (`later`): about 5,500 triangles each, drawn within 55 m; the plain ones 390 to 680.
+
+LOADTIME
+
+## How it was verified
+
+SUITES
+
+- Unit files run alone, each exit 0: `goodsYard` (10 tests), `trains`, `trainsPilot`, `trainShed`, `carriage`, `moverShapes`,
+  `layout67`, `platformFolk`, `kingswear`, `kingswear3` to `5`, `kingswear7`, `kingswearHall`, `permits`, `lookouts`, `folkBand`,
+  `kommandatura`, `noss2`, `peopleTown`, `people`, `townsfolk`, `tankPatrol`, `streams`, `motors`, `ferryQueues`, `newGround`,
+  `monuments`, `survey`, `places`, `story`, `text`, `sound`, `soundPlaces`, `stage`, `stagePlaces`, `signsFit`, `battery`, `flotilla`,
+  `ensigns`, `additions`, `additionsStreet`, `inns`, `m1take`, `m5pilot`, `dressing/plan`, `dressing/texts`, `fabric/terrace`.
+  `solids` fails on the one test named at the head, until the bake.
+- Type check, lint and build: exit 0.
+
+Pictures: `docs/screenshots/goods/`. Before and after from the wharf, the gull's height, the footbridge and the platform's
+end on Balanced and Smooth; dawn (File 5) and dusk (File 6); the stock, the cabin, the crane and the coal near to on Ultra;
+the filmstrip of one shunt (`shunt.jpg`).
+
+## Changes outside this ground (`handoff: (goods)`)
+
+- `src/gull/game/trains.ts`: `alsoShut`, `TrainsInput.yard`, `RailPath.even`. `src/gull/view/trainPlan.ts`: the yard's lines.
+- `src/gull/view/trainsView.ts`: `stockMaterial` is exported. `src/gull/view/moverShapes.ts`: the yard's stock.
+- `src/gull/app/game.ts`: the driver, its reset after the trains' and its view.
+- `src/gull/view/heightCapture.ts`: the gauge's post and the crane's list.
+- `src/render/railway.ts` and `layout67/index.ts`: `easeToSetts`. `src/render/population.ts`: the men and the lorry.
+- `src/render/dart.ts`: a lamp's power goes by its height, so that the yard's lamps light the ground as the platform's do.
+- `src/gull/app/sound/recipes.ts` and `fx/defs/machines.ts`: two sounds. `free.ts`, `survey.ts`, `places.ts`, `texts.ts`, `plan.ts`: words.
+- Five tests that count the street's people from the end of the list now leave these thirteen out.
+
+`tools/movers-shapes.ts` does not run (`import.meta.env` is undefined under tsx in `src/render/photo/load.ts`, reached through
+`tests/fabric/realData.ts`): it was so before this work. The shapes were measured by the same function under Vitest.
+
+## Left, in the order a player would notice
+
+1. Nobody moves his arms at the work. Acts wanted: a coupling pole swung, a brake pinned down, a flag shown, a lamp held
+   up, a sack carried on the back. The men stand, talk, hold a board or a mug.
+2. The crane does not turn, and nothing is lifted: a jib that moves wants a mover, as the tank's gun is.
+3. No engine note under the shunter, no crane's ratchet, no coal falling: only the two sounds above.
+4. The ground discs do not turn for a move, and the hand points are not thrown.
+5. The goods shed's doors are shut behind the porters' parcels.
+6. No words chalked on the wagons beyond a painted panel.
+
+## Decisions for the owner
+
+| No. | Question | As built |
+| --- | --- | --- |
+| D559 | The yard works in June 1967, though the real one closed in 1964 and 1965 | It works, for the garrison, with the railway's men |
+| D560 | Which files have it at work | Free flight and Files 1, 3 and 4; still in the rest |
+| D561 | A goods train once a round of the timetable (about 49 minutes), and small moves between | So |
+| D562 | The train's engine is the maroon main-line one of the through train | So: no second engine was drawn |
+| D563 | The types of wagon, engine and crane, none recorded here | The common ones of the time |
+| D564 | The jetty's berth stays the submarine chaser's; no coaster | So |
+| D565 | A crane that turns and lifts, as the next piece of work | Open |
+| D566 | New acts for men at work (list above) | Open |
+
+## For `CLAUDE.md`
+
+- **Kingswear's goods yard works beside the timetable, and must never write to it.** `GoodsYard` (`src/gull/game/goodsYard.ts`,
+  the 'goods' driver, added after `Trains` and reset after it) shunts a goods train a round and two wagons of its own
+  between, in free flight and Files 1, 3 and 4 (`YARD_WORKS`; still elsewhere). It reads the trains' leg and works out the
+  soonest their engine could want the release road (`soonest`): a move over the lead starts only if it can be done with a
+  minute to lose. A change to `TIMES` or to a leg of `trains.ts` is a change to `soonest`. Its one hook is `Trains.alsoShut`,
+  which holds the crossing's gates shut. The stock is drawn by `src/gull/view/goodsModels.ts` (a plain model, which is
+  measured into `moverShapes.json`, and a near one made after the title), as movers and, for the eleven wagons stored on the
+  spokes, as fixed scenery (a bake). What stands in the yard and its thirteen men are one plan, `src/render/layout67/goodsPlan.ts`
+  (metres along the wharf's line and to its left): the men are the last of the street's standing people, so a new list
+  goes after them and the tests that count from the end leave both out. The crane is the bake's list `goods-plant`. The
+  dressing is within ten triangles of its cap of 60,000. `tests/gull/goodsYard.test.ts` holds the timetable to the step, an hour on twenty
+  seeds clear, the envelope and the men.
