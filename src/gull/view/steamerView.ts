@@ -229,7 +229,7 @@ export class SteamerView {
     this.prevTop.n = top.n;
     this.prevNow = now;
     this.smoke.begin();
-    const lay = (e: number, n: number, h: number, age: number, we: number, wn: number, ve: number, vn: number, thin: number, ja: number, jb: number, jc: number) => {
+    const lay = (e: number, n: number, h: number, age: number, we: number, wn: number, ve: number, vn: number, thin: number, gap: number, ja: number, jb: number, jc: number) => {
       const u = age / SMOKE_LIFE;
       if (u < 0 || u >= 1) return;
       // Up fast out of the funnel, then slowly on; each puff a little to one side of the last, higher or lower, bigger
@@ -242,18 +242,22 @@ export class SteamerView {
       const pace = 0.72 + 0.16 * jc;
       const drift = age * pace;
       toScene(e + we * drift + (wn / ws) * side, n + wn * drift - (we / ws) * side, h + rise, this.v);
-      // Drawn out towards the next, as the wind and her own way part them.
-      const half = SMOKE_DRAWN * every;
+      // Drawn out towards the next, as the wind and her own way part them: by the time between this puff and the next
+      // (`gap`, s), which for a standing plume is not the time between puffs made.
+      const half = SMOKE_DRAWN * gap;
       this.look.axis.set((we * pace - ve) * half, ((SMOKE_RISE / 3.5) * Math.exp(-age / 3.5) + 0.3) * half, -(wn * pace - vn) * half);
       const thick = 0.92 * Math.min(1, age * 4) * (1 - u) ** 1.35;
       this.smoke.put(this.v.x, this.v.y, this.v.z, r, thick, ja + age * 0.004, this.tint.copy(SMOKE_NEW).lerp(SMOKE_OLD, Math.min(1, u * 1.25)), this.look);
     };
     if (still) {
       // A standing plume from where the funnel is now: every puff at its own fixed age.
+      // (the lead) Each is drawn out by the standing puffs' own spacing: lying, eight stand 0.94 s apart, and drawn out
+      // for the 2.5 s between puffs made they lay three deep in one hard dark ribbon up the hill.
       const n = Math.round((run.underWay ? SMOKE_N : 8) * PUFF_DETAIL.share);
-      for (let i = 0; i < n; i++) lay(top.e, top.n, top.h, ((i + 0.5) / n) * SMOKE_LIFE * (run.underWay ? 1 : 0.5), wind.e, wind.n, 0, 0, run.underWay ? 1 : 0.6, frac(i, 1), frac(i, 2), frac(i, 3));
+      const span = SMOKE_LIFE * (run.underWay ? 1 : 0.5);
+      for (let i = 0; i < n; i++) lay(top.e, top.n, top.h, ((i + 0.5) / n) * span, wind.e, wind.n, 0, 0, run.underWay ? 1 : 0.6, span / n, frac(i, 1), frac(i, 2), frac(i, 3));
     } else {
-      for (const puff of this.puffs) lay(puff.e, puff.n, puff.h, now - puff.t, puff.we, puff.wn, puff.ve, puff.vn, 1, puff.a, puff.b, puff.c);
+      for (const puff of this.puffs) lay(puff.e, puff.n, puff.h, now - puff.t, puff.we, puff.wn, puff.ve, puff.vn, 1, every, puff.a, puff.b, puff.c);
     }
     this.smoke.end();
   }
