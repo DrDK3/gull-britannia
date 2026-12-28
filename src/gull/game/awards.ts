@@ -187,8 +187,9 @@ export const RULES: Partial<Record<FileId, FileRules>> = {
   },
   m8: {
     awards: Object.fromEntries(STORY.m8.personnel.map((p) => [p.id, earned8(p.id)])),
-    // The archive's day book: as written, or, when the van took the file, the other afternoon's.
-    intercept: (_m, _f, r) => (r.outcome === 'compromised' ? 0 : undefined),
+    // The archive's day book: as written, or, when the van took the file, the other afternoon's; (latefiles) or, the gun
+    // shoved again behind his back, with both entries.
+    intercept: (m, _f, r) => (r.outcome === 'compromised' ? 0 : (m as Mission8).secondShove ? 1 : undefined),
     // The mission's own review carries the Committee's remarks (Mission8.remarks).
     remarks: () => ({ first: [], last: [] }),
   },

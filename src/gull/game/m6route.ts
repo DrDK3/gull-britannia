@@ -304,10 +304,21 @@ export const WIMBUSH_STOPS: readonly { e: number; n: number }[] = [
 ];
 /** Her speed between stops (m/s), out in the open and on the moon side; how long she stops at each (s). */
 export const WIMBUSH_SPEED = 9.6;
-export const WIMBUSH_MOON_SPEED = 9;
+export const WIMBUSH_MOON_SPEED = 9.6;
 export const WIMBUSH_STOP = 2.5;
 /** After the light has held her, she stays down this long (s). */
 export const WIMBUSH_HIDE = 28;
+/**
+ * (latefiles) The gaps on the moon side: from this stop on there is open water before the next, with no trees over it,
+ * and the light is near enough to matter. She stops at each and goes over on the gull's word (Mission6.onSignal).
+ * `speed` over a gap (m/s); `call`: how near her the gull must be for its word to reach her (m); `clear`: sent with the
+ * light this long or longer from coming back over her she is over in the dark (s: most of a crossing); `none`: with
+ * none coming for this long there is nothing to wait for (s); `wait`: without a word she goes by herself this long after
+ * she could have been sent, or `most` after she stopped, once the light is `gone` s from her (s); `duck`: sent into the
+ * light, she is back on the rock this long (s); `wash`: the beam's light is seen on the ground at the gap from this far
+ * off it (degrees).
+ */
+export const GAPS = { from: 7, speed: 14, call: 90, clear: 9, none: 14, gone: 3, wait: 5, most: 13.5, duck: 8, wash: 9 } as const;
 
 /** The last train's line through Kingswear station (from features.json), south-west to north-east. */
 export const STATION_LINE = new Track([

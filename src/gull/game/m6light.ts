@@ -201,6 +201,28 @@ export class Searchlight {
     return undefined;
   }
 
+  /**
+   * (latefiles) Seconds until the sweep next comes over a point, looking `ahead` s on (that much if it does not): what
+   * the player reads off the drawn beam. Nothing to wait for while the lamp is out or blinded, or is held on the Wing.
+   */
+  clearFor(p: V3, ahead: number): number {
+    if (!this.on || (this.held && this.t < this.held.until)) return ahead;
+    const de = p.e - this.pos.e;
+    const dn = p.n - this.pos.n;
+    if (Math.hypot(de, dn) < 1) return ahead;
+    const at = Math.atan2(de, dn);
+    const near = (this.widthDeg / 2 + 2) * DEG;
+    if (this.stopped && this.t < this.stopped.until) return Math.abs(wrap(at - this.yaw)) < near ? 0 : ahead;
+    for (let s = 0; s < ahead; s += 0.2) {
+      const t = this.sweepT + s;
+      if (Math.floor((t / this.period) * 2) % 3 === 2) continue;
+      const ph = (t % this.period) / this.period;
+      const off = (ph < 0.5 ? -1 + 4 * ph : 3 - 4 * ph) * this.sweep * DEG;
+      if (Math.abs(wrap(at - this.heading - off)) < near) return s;
+    }
+    return ahead;
+  }
+
   private aimAt(p: V3, dt: number, rate: number): void {
     const de = p.e - this.pos.e;
     const dn = p.n - this.pos.n;
