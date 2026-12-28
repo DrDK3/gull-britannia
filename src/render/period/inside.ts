@@ -349,19 +349,28 @@ export function split(g: THREE.BufferGeometry, f: (x: number, y: number, z: numb
     const t = q.f / (q.f - r.f);
     return q.v.map((v, i) => v + (r.v[i]! - v) * t);
   };
+  const at = p.array;
+  const near0 = (d: number) => (d < 1e-5 && d > -1e-5 ? 0 : d);
   for (let i = 0; i < p.count; i += 3) {
-    const tri = [0, 1, 2].map((k): Pt => {
+    const o = i * 3;
+    const d0 = near0(f(at[o]!, at[o + 1]!, at[o + 2]!));
+    const d1 = near0(f(at[o + 3]!, at[o + 4]!, at[o + 5]!));
+    const d2 = near0(f(at[o + 6]!, at[o + 7]!, at[o + 8]!));
+    // Most triangles lie wholly on one side, and go over as they are.
+    const all = whole ? (d0 + d1 + d2 >= 0 ? 0 : 1) : d0 >= 0 && d1 >= 0 && d2 >= 0 ? 0 : d0 <= 0 && d1 <= 0 && d2 <= 0 ? 1 : -1;
+    if (all >= 0) {
+      from.forEach((a, j) => {
+        const to = sides[all]![j]!;
+        for (let k = i * a.itemSize; k < (i + 3) * a.itemSize; k++) to.push(a.array[k]!);
+      });
+      continue;
+    }
+    const tri = [d0, d1, d2].map((d, k): Pt => {
       const v: number[] = [];
       for (const a of from) for (let e = 0; e < a.itemSize; e++) v.push(a.array[(i + k) * a.itemSize + e]!);
-      const d = f(v[0]!, v[1]!, v[2]!);
-      return { v, f: Math.abs(d) < 1e-5 ? 0 : d };
+      return { v, f: d };
     });
-    if (whole) {
-      const side = tri[0]!.f + tri[1]!.f + tri[2]!.f >= 0 ? 1 : -1;
-      for (const q of tri) q.f = side;
-    }
     for (const [k, s] of [1, -1].entries()) {
-      if (tri.every((q) => q.f * s <= 0) && !(k === 0 && tri.every((q) => q.f === 0))) continue;
       const poly: number[][] = [];
       for (let e = 0; e < 3; e++) {
         const a = tri[e]!;
@@ -375,8 +384,8 @@ export function split(g: THREE.BufferGeometry, f: (x: number, y: number, z: numb
         const [ax, ay, az, bx, by, bz] = [p1[0]! - p0[0]!, p1[1]! - p0[1]!, p1[2]! - p0[2]!, p2[0]! - p0[0]!, p2[1]! - p0[1]!, p2[2]! - p0[2]!];
         if (Math.hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx) < 2e-7) continue;
         for (const v of [p0, p1, p2]) {
-        let o = 0;
-        for (const [j, a] of from.entries()) for (let q = 0; q < a.itemSize; q++) sides[k]![j]!.push(v[o++]!);
+          let q = 0;
+          for (const [j, a] of from.entries()) for (let n = 0; n < a.itemSize; n++) sides[k]![j]!.push(v[q++]!);
         }
       }
     }
@@ -399,10 +408,25 @@ export function windowed(g: THREE.BufferGeometry, windows: readonly (readonly ((
       kept.push(b);
       inn = a;
     }
-    rest = new THREE.BufferGeometry();
-    for (const [name, a] of Object.entries(inn.attributes)) rest.setAttribute(name, new THREE.Float32BufferAttribute(kept.flatMap((q) => [...q.getAttribute(name).array]), a.itemSize));
+    rest = joined(kept);
   }
   return rest;
+}
+
+/** Geometries of the same attributes end to end. */
+export function joined(list: readonly THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  for (const [name, a] of Object.entries(list[0]!.attributes)) {
+    const out = new Float32Array(list.reduce((n, q) => n + q.getAttribute(name).array.length, 0));
+    let at = 0;
+    for (const q of list) {
+      const from = q.getAttribute(name).array;
+      out.set(from, at);
+      at += from.length;
+    }
+    g.setAttribute(name, new THREE.BufferAttribute(out, a.itemSize));
+  }
+  return g;
 }
 
 /** A flat pane w by h about (x, y, z) in the vehicle's frame, facing ahead (`to` 0) or out to one side (-1, 1). */

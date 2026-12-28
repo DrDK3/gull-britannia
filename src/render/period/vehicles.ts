@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { arcStrip, bicycle, handcart, pram } from './cycles';
 import { Kit, bodyShape, clipAbove, extrudeSide, inSet, mergeParts, polyShape, type Part, type PartSet, type Role, type Taper } from './geom';
 import { busInside, glazeBus, seenIntoBus } from './busGlass'; // (windscreen)
-import { LIP, cutOpen, flatPane, insideParts, markPane, rubbers, seatsOf, sitterParts, split, windowed, type Cab, type Sitter } from './inside'; // (windscreen)
+import { LIP, cutOpen, flatPane, insideParts, joined, markPane, rubbers, seatsOf, sitterParts, split, windowed, type Cab, type Sitter } from './inside'; // (windscreen)
 import { loftProfile, roadDirt, weather, type LoftOptions } from './loft';
 // Gull Britannia: (craft3) the four plain vehicles as drawn near; their forms here are measured and drawn far off.
 import { LANDROVER_CAB, comboForm, landRoverForm, milkFloatForm, scooterForm } from './utility';
@@ -340,15 +340,13 @@ function glasshouse(s: CarSpec, over: number, gw: number): { panes: THREE.Buffer
     side = keep(rest, (_y, z) => z - b - 0.032);
   }
   panes.push(side);
-  return { panes: panes.filter((q) => q.getAttribute('position').count > 0), skin: joined(skin) };
+  const whole = joined(skin);
+  skins.set(s, whole.clone());
+  return { panes: panes.filter((q) => q.getAttribute('position').count > 0), skin: whole };
 }
 
-/** Geometries of the same attributes (position and normal) end to end. */
-function joined(list: readonly THREE.BufferGeometry[]): THREE.BufferGeometry {
-  const g = new THREE.BufferGeometry();
-  for (const name of ['position', 'normal']) g.setAttribute(name, new THREE.Float32BufferAttribute(list.flatMap((q) => [...q.getAttribute(name).array]), 3));
-  return g;
-}
+/** A car's or a cab's painted skin as last cut, kept for its inside (whose lining it is), which is made straight after. */
+const skins = new Map<CarSpec | Shell, THREE.BufferGeometry>();
 
 /** Gull Britannia: (windscreen) a car's top line at a place along it. */
 function lineAt(top: readonly (readonly [number, number])[], z: number): number {
@@ -879,7 +877,9 @@ function shellOf(id: VehicleId): { shell: Shell; panes: THREE.BufferGeometry[]; 
   const [y0, y1, z0, z1, lean] = o.side;
   const side = keep(keep(keep(keep(g.get('flank')!, (_x, y) => y - y0), (_x, y) => y1 - y), (_x, _y, z) => z1 - z), (_x, y, z) => z - z0 - (lean * (y - y0)) / (y1 - y0));
   panes.push(side);
-  return { shell: o, panes, skin: joined(skin), under: g.get('under'), caps: g.get('cap') };
+  const whole = joined(skin);
+  skins.set(o, whole.clone());
+  return { shell: o, panes, skin: whole, under: g.get('under'), caps: g.get('cap') };
 }
 
 /** Add a shell to a model: painted, glazed, its rubbers in. */
@@ -2359,19 +2359,27 @@ function cabBuilt(id: VehicleId): Cab | undefined {
 
 /** Gull Britannia: (windscreen) the parts of a vehicle's inside, near to: drawing only, and none of vehicleParts' sets. */
 export function vehicleInside(id: VehicleId, drive?: 1 | -1): Part[] {
-  if (seenIntoBus(id)) return busInside(id, glazeBus(id, vehicleParts(id), VEHICLE[id].L, VEHICLE[id].W), VEHICLE[id].L, VEHICLE[id].W);
+  if (seenIntoBus(id)) return busInside(id, glazed(id), VEHICLE[id].L, VEHICLE[id].W);
   const c = cabOf(id, drive);
   if (!c) return [];
   const s = SPECS[id];
-  const o = shellOf(id);
+  const o = SHELLS[id];
   if (id === 'gaz69') return insideParts(c, split(gazHoodNear(c.L, VEHICLE.gaz69.W - 0.12), (_x, _y, z) => c.z1 - z - c.L / 2)[0]);
   if (!s && !o) return insideParts(c);
   if (o) {
     // The skin's inner face, as far as the bulkhead and over the waist.
-    const near = split(o.skin, (_x, _y, z) => c.z1 - z - c.L / 2)[0];
+    const near = split(skins.get(o) ?? shellOf(id)!.skin, (_x, _y, z) => c.z1 - z - c.L / 2)[0];
     return insideParts(c, split(near, (_x, y) => y - c.deck(0) + 0.06)[0]);
   }
-  return insideParts(c, s && glasshouse(s, s.W, (s.bodyW ?? s.W) - 2 * (s.inset ?? 0.13)).skin);
+  return insideParts(c, s && (skins.get(s) ?? glasshouse(s, s.W, (s.bodyW ?? s.W) - 2 * (s.inset ?? 0.13)).skin));
+}
+
+/** A bus with its windows cut, made once for the bus and for its inside. */
+const glazedBuses = new Map<VehicleId, Part[]>();
+function glazed(id: VehicleId): Part[] {
+  let g = glazedBuses.get(id);
+  if (!g) glazedBuses.set(id, (g = glazeBus(id, vehicleParts(id), VEHICLE[id].L, VEHICLE[id].W)));
+  return g;
 }
 
 const cache = new Map<string, THREE.BufferGeometry>();
@@ -2423,8 +2431,7 @@ export function vehicleGeometry(id: VehicleId, far = false, two = false): THREE.
   if (!g) {
     // (the lead) the garrison's transport and its tank are in matt service paint (geom.ts MATT_PAINT).
     // (windscreen) A bus of the street's, near to, has its windows cut (busGlass.ts).
-    const parts = vehicleParts(id, far, two);
-    g = mergeParts(!far && seenIntoBus(id) ? glazeBus(id, parts, VEHICLE[id].L, VEHICLE[id].W) : panesLast(parts), true, id === 'tank' || VEHICLE[id].kind === 'military' ? 'matt' : true);
+    g = mergeParts(!far && seenIntoBus(id) ? glazed(id) : panesLast(vehicleParts(id, far, two)), true, id === 'tank' || VEHICLE[id].kind === 'military' ? 'matt' : true);
     cache.set(key, g);
   }
   return g;
