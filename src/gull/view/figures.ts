@@ -23,6 +23,10 @@ import { ball, box, flip, mirrorX, place, post, tube, type Ring } from './shapes
 import { paint } from './skin';
 import { FACE, FACE_COLUMNS, FACE_ROWS, HAIR_COLUMNS, SCARF, SET, SHORT, angleOf, bothSides, closed, drape, ear, ease, evenly, fitted, hairOver, hand as handShape, hatter, headAt, headSurface, laid, limb, mirror, outside, pad, pinch, ribbon, rifle, setThick, shoe, shortThick, skinOver, through, wrap, type Hair, type Head, type LimbRing, type P3 } from '../../render/bodyShape';
 import { CLOTH } from '../../render/closeDetail';
+import { flagMotionReduced } from '../../render/flagMotion';
+import { Footwork, footOf, stepped, type Stepping } from '../../render/footwork';
+import { G, GAIT_FLOATS, LEG as STREET_LEG } from '../../render/gait';
+import { EVEN, mannerOf, walkInto, type Manner } from '../../render/manner';
 import { castWholeOnlyInto } from '../../render/shadowCull';
 
 export type FigBone =
@@ -1548,12 +1552,26 @@ export interface FigureState {
   lift: THREE.Vector3;
   mug: number;
   cap: number;
+  /** (manner) Their own walk, their feet, where they were, and for how long they have gone without going anywhere (s). */
+  manner?: Manner;
+  feet?: Footwork;
+  e: number;
+  n: number;
+  held: number;
 }
+/** (manner) Where a person is (metres east and north, height) and the way they go; the way they are drawn facing is left in `yaw`. */
+export interface FigureFeet {
+  e: number;
+  n: number;
+  h: number;
+  yaw: number;
+}
+const FEET = { footR: 0, footL: 0, footPlaces: 0 };
 
 export function newFigureState(seed = 0): FigureState {
   const q: THREE.Quaternion[] = [];
   for (let i = 0; i < FIG_RIG.count; i++) q.push(new THREE.Quaternion());
-  return { seed, anim: '', moving: false, running: false, since: 9, seated: false, started: false, q, lift: new THREE.Vector3(), mug: 0, cap: 1 };
+  return { seed, anim: '', moving: false, running: false, since: 9, seated: false, started: false, q, lift: new THREE.Vector3(), mug: 0, cap: 1, e: 0, n: 0, held: 0 };
 }
 
 const ARM = ['armL', 'armR'] as const;
@@ -1609,34 +1627,56 @@ function stand(p: P, t: number, seed: number, stiff: number): void {
   }
 }
 
-/** Legs, hips and arm swing for a walk (`run` 0…1 turns it into a run). */
-function gait(p: P, phase: number, run: number, armSwing: number): void {
-  const s = Math.sin(phase);
-  const c = Math.cos(phase);
-  const amp = mix(0.46, 0.85, run);
-  p.move('pelvis', -s * 0.012, mix(0.022, 0.05, run) * Math.abs(c) - mix(0.03, 0.06, run), 0);
-  p.rot('pelvis', -mix(0.03, 0.1, run), -s * 0.1, s * 0.03, 'YXZ');
-  p.rot('spine', -mix(0.03, 0.14, run), 0, -s * 0.02);
-  p.rot('chest', -mix(0.02, 0.1, run), s * 0.16, 0, 'YXZ');
+/** This rig's leg over the street figure's (hip to ankle), whose walk it takes. */
+const LEG_K = (HIP[1] - ANKLE[1]) / (STREET_LEG.link * 2);
+/** Thigh and shin, how far each lies back of plumb at rest (rad), and the ankle over the sole beyond the street figure's. */
+const THIGH = Math.hypot(HIP[1] - KNEE[1], KNEE[2]);
+const CALF = Math.hypot(KNEE[1] - ANKLE[1], ANKLE[2] - KNEE[2]);
+const THIGH_BACK = Math.atan2(KNEE[2], HIP[1] - KNEE[1]);
+const CALF_BACK = Math.atan2(ANKLE[2] - KNEE[2], KNEE[1] - ANKLE[1]);
+const SOLE_MORE = ANKLE[1] - STREET_LEG.ankle * LEG_K;
+const UNIFORM = new Set<Coat>(['tunic', 'kitel', 'reefer', 'greatcoat', 'flanelka']);
+const WALK = new Float32Array(GAIT_FLOATS);
+const STEP: Stepping = { manner: EVEN, scale: 1, running: false, pace: 0, near: true, calm: false };
+
+/**
+ * (manner) The street's walk (src/render/gait.ts, each foot kept where it was put by ../../render/footwork.ts) on this
+ * rig: the cast walked on two sines, their feet sliding, all of them alike.
+ */
+function walkOn(p: P, g: ArrayLike<number>, yawR: number, yawL: number, putR: number, putL: number): void {
+  const sway = g[G.run]!;
+  p.move('pelvis', sway * LEG_K, g[G.rise]! * LEG_K, 0);
+  p.rot('spine', -g[G.lean]! * 0.55, -g[G.twist]! * 0.4, g[G.roll]! * 0.5, 'YXZ');
+  p.rot('chest', -g[G.lean]! * 0.45, -g[G.twist]! * 0.8, g[G.roll]! * 0.5, 'YXZ');
   for (let i = 0; i < 2; i++) {
-    const k = i === 0 ? 1 : -1;
-    const sw = k * s;
-    // The knee bends as the leg comes through, and a little as it takes the weight.
-    const through = Math.max(0, k * Math.cos(phase + 0.5));
-    leg(p, i, sw * amp + mix(0.06, 0.2, run), 0.02, 0.05);
-    shin(p, i, 0.1 + through * mix(0.85, 1.5, run) + Math.max(0, sw) * 0.1);
-    foot(p, i, Math.max(0, sw) * 0.28 - Math.max(0, -sw) * 0.3 * (1 - through));
-    arm(p, i, (-sw * mix(0.42, 0.85, run) + 0.05 + run * 0.15) * armSwing, 0.08, 0.2);
-    fore(p, i, mix(0.28, 1.45, run) + Math.max(0, -sw) * 0.25 * armSwing);
+    const right = i === 1;
+    const [yaw, put] = right ? [yawR, putR] : [yawL, putL];
+    // The ankle where the street figure's is, by this rig's own thigh and shin.
+    const thigh = g[right ? G.hipR : G.hipL]!;
+    const calf = thigh + g[right ? G.kneeR : G.kneeL]!;
+    const sole = calf + g[right ? G.footR : G.footL]!;
+    const x = STREET_LEG.link * LEG_K * (Math.sin(thigh) + Math.sin(calf)) - SOLE_MORE * Math.sin(sole);
+    const y = STREET_LEG.link * LEG_K * (Math.cos(thigh) + Math.cos(calf)) + SOLE_MORE * (1 - Math.cos(sole));
+    const d = Math.min(THIGH + CALF - 1e-6, Math.hypot(x, y));
+    const h = Math.atan2(x, y) + Math.acos(Math.min(1, (THIGH * THIGH + d * d - CALF * CALF) / (2 * THIGH * d)));
+    const k = Math.atan2(x - THIGH * Math.sin(h), y - THIGH * Math.cos(h));
+    leg(p, i, h + THIGH_BACK, Math.atan2(sgn(i) * (put - sway) * LEG_K, y + ANKLE[1]), 0);
+    shin(p, i, h + THIGH_BACK - k - CALF_BACK);
+    // The shoe turned about the plumb line, not about a bent leg's own: that swept it sideways over the ground.
+    p.rot(FOOT[i]!, -k - CALF_BACK, -yaw, 0);
+    p.nudge(FOOT[i]!, sole);
+    arm(p, i, g[right ? G.armR : G.armL]!, 0.08, 0.2);
+    fore(p, i, g[right ? G.elbR : G.elbL]!);
     hand(p, i, 0.2);
   }
 }
 
 /**
  * Pose a person. Fills `pose` (the caller solves and writes it); `st` carries the easing between poses.
- * Allocation-free.
+ * Allocation-free. (manner) `feet`: where they are and which way they go, for a walk by the ground they cover; without,
+ * a walk by `f.phase`.
  */
-export function poseFigure(pose: P, st: FigureState, f: FigurePose, look: FigureLook, dt: number): void {
+export function poseFigure(pose: P, st: FigureState, f: FigurePose, look: FigureLook, dt: number, feet?: FigureFeet): void {
   pose.reset();
   const first = !st.started;
   st.started = true;
@@ -1658,6 +1698,34 @@ export function poseFigure(pose: P, st: FigureState, f: FigurePose, look: Figure
   let headRoll = 0;
   const rifle = look.rifle === true;
 
+  // (manner) Their legs, if they are going or a foot is not yet home.
+  let stepping = f.moving && anim !== 'march' && !st.seated;
+  if (feet && !st.seated && anim !== 'march') {
+    STEP.manner = (st.manner ??= mannerOf({ key: Math.round(seed * 1e6), look: look.hemline !== undefined ? 1 : UNIFORM.has(look.coat) ? 4 : 0, holds: look.right === 'net' || look.right === 'towel' }));
+    STEP.scale = (look.height / REF) * LEG_K;
+    STEP.running = f.running;
+    STEP.carried = !f.moving;
+    STEP.calm = flagMotionReduced();
+    STEP.left = seed * 97 % 1 < 0.5;
+    const w = (st.feet ??= new Footwork());
+    w.room(1, () => seed * 6.28);
+    w.next();
+    // (Going, but not over the ground: the studio's bench.)
+    const on = Math.hypot(feet.e - st.e, feet.n - st.n) > 1e-5;
+    st.held = on || !f.moving ? 0 : st.held + dt;
+    st.e = feet.e;
+    st.n = feet.n;
+    stepping = w.step(0, feet.e, feet.n, feet.h, feet.yaw, STEP, dt, WALK, 0);
+    feet.yaw = stepped.yaw;
+    headYaw += stepped.ahead;
+    FEET.footR = stepped.right;
+    FEET.footL = stepped.left;
+    FEET.footPlaces = stepped.places;
+    if (st.held > 0.3) {
+      walkInto(WALK, 0, f.phase + Math.PI / 2, f.running ? 2 : 1.35, f.running ? 1 : 0, STEP.manner);
+      stepping = true;
+    }
+  } else if (stepping) walkInto(WALK, 0, f.phase + Math.PI / 2, f.running ? 2 : 1.35, f.running ? 1 : 0, EVEN);
   // ---- the base: sitting, walking, running or standing
   if (st.seated) {
     pose.move('pelvis', 0, -0.375, 0.03);
@@ -1670,8 +1738,12 @@ export function poseFigure(pose: P, st: FigureState, f: FigurePose, look: Figure
       arm(pose, i, 0.35, 0.1, 0.3);
       fore(pose, i, 0.95);
     }
-  } else if (f.moving && anim !== 'march') gait(pose, f.phase, f.running ? 1 : 0, 1);
-  else stand(pose, t, seed, anim === 'attention' || anim === 'salute' || anim === 'march' || anim === 'play' ? 1 : 0);
+  } else if (stepping) {
+    if (feet) {
+      const [fr, fl] = [footOf(FEET, false), footOf(FEET, true)];
+      walkOn(pose, WALK, fr.yaw, fl.yaw, fr.x, fl.x);
+    } else walkOn(pose, WALK, 0, 0, 0, 0);
+  } else stand(pose, t, seed, anim === 'attention' || anim === 'salute' || anim === 'march' || anim === 'play' ? 1 : 0);
 
   // ---- what he is doing
   switch (anim) {
@@ -2066,10 +2138,12 @@ export function poseFigure(pose: P, st: FigureState, f: FigurePose, look: Figure
   } else {
     const k = since >= 0.35 ? 1 : 1 - Math.exp(-dt * (7 + 90 * smooth(since / 0.35)));
     for (let i = 0; i < FIG_RIG.count; i++) {
-      if (k < 1) pose.q[i]!.copy(st.q[i]!.slerp(pose.q[i]!, k));
+      // (manner) Legs that are stepping are where the ground has them, all but at once.
+      const kk = stepping && i >= I.legL ? Math.max(k, 1 - Math.exp(-dt * 40)) : k;
+      if (kk < 1) pose.q[i]!.copy(st.q[i]!.slerp(pose.q[i]!, kk));
       else st.q[i]!.copy(pose.q[i]!);
     }
-    pose.t[I.pelvis]!.copy(st.lift.lerp(pose.t[I.pelvis]!, k));
+    pose.t[I.pelvis]!.copy(st.lift.lerp(pose.t[I.pelvis]!, stepping ? Math.max(k, 1 - Math.exp(-dt * 40)) : k));
   }
 
   // ---- things that appear and go: the mug in his hand, the cap on his head
@@ -2102,6 +2176,7 @@ export class Figure {
   /** Where the cap sits and how it is turned (in the cast's frame), after `pose`: for what lands on it. */
   readonly hatMatrix = new THREE.Matrix4();
   private shown = false;
+  private readonly at: FigureFeet = { e: 0, n: 0, h: 0, yaw: 0 };
 
   constructor(
     private readonly cast: Cast,
@@ -2115,9 +2190,13 @@ export class Figure {
   /** Place and pose: feet at `pos` (in the frame of the cast's mesh), compass heading. */
   pose(pos: THREE.Vector3, yaw: number, p: FigurePose, dt: number): void {
     const c = this.cast;
-    poseFigure(c.rig, this.state, p, this.look, dt);
+    this.at.e = pos.x;
+    this.at.n = -pos.z;
+    this.at.h = pos.y;
+    this.at.yaw = yaw;
+    poseFigure(c.rig, this.state, p, this.look, dt, this.at);
     const k = this.look.height / REF;
-    c.root.compose(pos, c.q.setFromAxisAngle(UP, -yaw), c.s.set(k, k, k));
+    c.root.compose(pos, c.q.setFromAxisAngle(UP, -this.at.yaw), c.s.set(k, k, k));
     c.rig.solve(c.root);
     c.rig.write(c.batch.matrices, this.slot.bone);
     c.rig.point('handR', GRIP[0], GRIP[1], GRIP[2], this.hand);

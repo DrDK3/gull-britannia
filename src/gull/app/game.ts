@@ -1257,6 +1257,7 @@ export class GullGame {
     const was = { e: 0, n: 0, h: 0, heading: 0, pitch: 0, roll: 0 };
     const drawn: PersonDrawn = { e: 0, n: 0, h: 0, facing: 0, act: 0 };
     street.peopleFrom((k) => {
+      if (k === 0) street.gaze.gull = this.mission?.gull.pos; // handoff: (manner) walkers glance at a gull that is near
       const f = folk.folk[k];
       if (!f?.mover.active) return undefined;
       const d = f.mover.drawn(this.drawAlpha, was);

@@ -3,6 +3,7 @@ import { CLOSE_GLSL, CLOTH } from './closeDetail';
 import { shared } from './dispose';
 import { drawNormalsWith } from './occlusion';
 import { GAIT_FLOATS, LEG } from './gait';
+import { FEET_ASIDE, FEET_TURN } from './footwork';
 import { LOUNGE, SIT } from './sitting';
 import { FACE_COLUMNS, FACE_ROWS, HAIR_COLUMNS, STREET_HEAD, SCARF, SET, SHORT, bothSides, ear, ease, evenly, frontOf, hairOver, hand, headAt, headSurface, hatter, laid, limb, outside, pinch, ribbon, rifle, setThick, shoe, shortThick, through, wrap, type Hair, type P3, type Section, type Surface } from './bodyShape';
 // Gull Britannia: (faces) the same knife that cuts a star into a helicopter's belly cuts a shirt front into a trunk.
@@ -671,7 +672,9 @@ void personPose(inout vec3 p, inout vec3 n) {
   footR += duck * 0.4;
   // Standing still: the weight shifts from foot to foot now and then.
   float still = (1.0 - walking) * (1.0 - sitting);
-  float shift = still * 0.05 * sin(ti * 0.37 + seed * 7.0);
+  // (manner) Each at their own measure and by their own amount, or a far crowd sways as one.
+  float own = fract(seed * 17.31);
+  float shift = still * (0.02 + 0.05 * own) * sin(ti * (0.24 + 0.3 * fract(seed * 5.37)) + seed * 47.0);
   // Gull Britannia: (standing) the forearms' turns in towards the body's middle (left, right), from one number.
   vec2 turnIn = iTone.w > 0.5 ? vec2(floor(iTone.w) / 256.0 - 4.0, fract(iTone.w) * 8.001 - 4.0) : vec2(0.0);
   pBend = part < 0.5 ? sitting : (part < 4.5 ? clamp(-(part < 1.5 || (part > 2.5 && part < 3.5) ? kneeL : kneeR) / 1.4, 0.0, 1.0) : 0.0);
@@ -683,6 +686,14 @@ void personPose(inout vec3 p, inout vec3 n) {
     bool left = part < 3.5;
     // The foot turns at the ankle: it lies flat while the shin goes over it, and rolls from the heel to the toe.
     if (restY < ${LEG.footTop.toFixed(3)}) {
+      // Gull Britannia: (manner) and it is turned out, or stays as it was put while its owner turns over it.
+      float fq = fract(left ? iTone.y : iTone.x);
+      vec3 av = vec3(left ? -${PERSON.hipX.toFixed(3)} : ${PERSON.hipX.toFixed(3)}, 0.0, 0.0);
+      if (fq > 0.0005) {
+        float fy = (fq * 2.0 - 1.0) * ${FEET_TURN.toFixed(3)};
+        p = av + pRotY(p - av, -fy);
+        n = pRotY(n, -fy);
+      }
       vec3 ap = vec3(left ? -${PERSON.hipX.toFixed(3)} : ${PERSON.hipX.toFixed(3)}, ${LEG.ankle.toFixed(3)}, 0.0);
       float fa = left ? footL : footR;
       p = ap + pRotX(p - ap, fa);
@@ -701,7 +712,13 @@ void personPose(inout vec3 p, inout vec3 n) {
     n = pRotX(n, ha);
     // Gull Britannia: (standing) the pelvis over one foot: the legs lean from soles that stay where they are. Sitting,
     // the same figure is the right leg going over the left, from the knee down.
-    if (sitting < 0.5) p.x += iGaitC.w * clamp((p.y - ${LEG.footTop.toFixed(3)}) / ${(PERSON.hipY - LEG.footTop).toFixed(3)}, 0.0, 1.0);
+    if (sitting < 0.5) {
+      float lt = clamp((p.y - ${LEG.footTop.toFixed(3)}) / ${(PERSON.hipY - LEG.footTop).toFixed(3)}, 0.0, 1.0);
+      p.x += iGaitC.w * lt;
+      // (manner) The foot is not always under its hip: how far to the side it is put.
+      float fx = fract(iTone.z) * 1024.0;
+      if (fx > 0.001) p.x += (((left ? fract(fx) : floor(fx) / 1024.0) * 2.0 - 1.0) * ${FEET_ASIDE.toFixed(3)}) * (1.0 - lt);
+    }
     else if (!left) p.x += iGaitC.w * clamp((${PERSON.hipY.toFixed(3)} - restY) / 0.4, 0.0, 1.4);
   }
 #if PEOPLE_LOOK == 1
@@ -724,8 +741,8 @@ void personPose(inout vec3 p, inout vec3 n) {
   float talk = chat * (1.0 - walking) * smoothstep(-0.3, 0.3, sin(ti * 0.31 + seed * 3.0));
   float lap = sitting * ${SIT.arm.toFixed(3)} + lounge * ${(LOUNGE.arm - SIT.arm).toFixed(3)};
   float lapElbow = sitting * ${SIT.elbow.toFixed(3)} + lounge * ${(LOUNGE.elbow - SIT.elbow).toFixed(3)};
-  float armL = still * 0.04 * sin(ti * 0.5 + seed) + lean * 0.9 + lap + fish * 0.85;
-  float armR = still * 0.04 * sin(ti * 0.45 + seed * 2.0) + lean * 0.9 + lap + fish * 0.95 + hold * 0.8
+  float armL = still * (0.07 * own + 0.04 * sin(ti * (0.3 + 0.4 * own) + seed * 31.0)) + lean * 0.9 + lap + fish * 0.85;
+  float armR = still * (0.07 - 0.12 * own + 0.04 * sin(ti * (0.6 - 0.3 * own) + seed * 23.0)) + lean * 0.9 + lap + fish * 0.95 + hold * 0.8
     + talk * (0.32 + 0.16 * sin(ti * 1.9 + seed * 5.0));
   float elbL = lapElbow;
   float elbR = lapElbow + talk * (1.05 + 0.35 * sin(ti * 1.9 + seed * 5.0 + 0.9));
@@ -812,7 +829,7 @@ void personPose(inout vec3 p, inout vec3 n) {
       p = np + pRotX(p - np, iMotion.x);
       n = pRotX(n, iMotion.x);
     }
-    float yaw = iMotion.y + (1.0 - walking) * (still + sitting) * (1.0 - fish) * (1.0 - answering) * 0.5 * sin(ti * 0.21 + seed * 11.0) * smoothstep(0.2, 0.8, sin(ti * 0.13 + seed * 2.0));
+    float yaw = iMotion.y + (1.0 - walking) * (still + sitting) * (1.0 - fish) * (1.0 - answering) * 0.6 * sin(ti * (0.15 + 0.14 * own) + seed * 41.0) * smoothstep(0.1, 0.7, sin(ti * (0.1 + 0.09 * own) + seed * 29.0));
     p = np + pRotY(p - np, yaw);
     n = pRotY(n, yaw);
     // Gull Britannia: (people) up at the gull (looking, pointing, waving at it), down behind the shoulders (shielding, ducking).
@@ -1234,6 +1251,10 @@ export interface DrawnPerson {
   rate: number;
   /** Gull Britannia: (standing) the forearms' turns in, packed (./idle.ts packTurns); none: nought. */
   turns?: number;
+  /** Gull Britannia: (manner) the shoes' turns and their places aside, packed (./footwork.ts); they go in the fractions of the tones, which are whole numbers. None: nought. */
+  footR?: number;
+  footL?: number;
+  footPlaces?: number;
   act: number;
   /** In [0, 1); negative for a child. */
   seed: number;
@@ -1341,7 +1362,7 @@ export class PeopleDraw {
       const from = p.gaitAt ?? 0;
       for (let k = 0; k < GAIT_FLOATS; k++) ga[go + k] = p.gait[from + k]!;
     } else ga.fill(0, go, go + GAIT_FLOATS);
-    to[i * 4] = p.tone[0]; to[i * 4 + 1] = p.tone[1]; to[i * 4 + 2] = p.tone[2]; to[i * 4 + 3] = p.turns ?? 0;
+    to[i * 4] = p.tone[0] + (p.footR ?? 0); to[i * 4 + 1] = p.tone[1] + (p.footL ?? 0); to[i * 4 + 2] = p.tone[2] + (p.footPlaces ?? 0); to[i * 4 + 3] = p.turns ?? 0;
   }
 
   end(): void {

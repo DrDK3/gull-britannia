@@ -13,8 +13,10 @@ import { CREW_SEEN_M, WORN, crewPose, crews, poseOf, riverNow, steamerNow, type 
 import type { RiverMovers } from '../game/riverTraffic';
 import type { SteamerRun } from '../game/steamer';
 import type { DeckLoad } from '../../render/deckLoad';
-import { G, GAIT_FLOATS, gaitInto, strideFor } from '../../render/gait';
-import { IDLE, IDLE_FLOATS, carryInto, idleExtra, idleInto, idlePose, reachTo, type IdleWho } from '../../render/idle';
+import { G, GAIT_FLOATS } from '../../render/gait';
+import { Footwork, stepped, type Stepping } from '../../render/footwork';
+import { EVEN, mannerOf, walkTurns, type Manner } from '../../render/manner';
+import { IDLE, IDLE_FLOATS, carryInto, idleExtra, idleInto, idlePose, packTurns, reachTo, type IdleWho } from '../../render/idle';
 import { ACT, PERSON, type DrawnPerson } from '../../render/people';
 import type { HeldPlan } from '../../render/period/heldProps';
 import type { Aboard, AboardFrame } from '../../render/population';
@@ -35,11 +37,7 @@ export interface CrewSource {
   gull(): THREE.Vector3 | undefined;
 }
 
-const TAU = Math.PI * 2;
 const HAT = { 1: 0.2, 2: 0.55, 3: 0.85 } as const;
-/** (As the street's: src/render/population.ts.) */
-const STRIDE_EASE_S = 0.2;
-const STRIDES_PER_S = 1.4;
 /** Hands and eyes take this long to go to something else (s). */
 const EASE_S = 0.28;
 
@@ -50,11 +48,11 @@ interface Aboard1 {
   idle: IdleWho;
   /** Their things' places in the list, the worn ones first. */
   things: { i: number; worn: boolean }[];
-  /** Their walk, in their vessel's frame: where they were, the phase and the stride. */
+  /** Their walk, in their vessel's frame: where they were, their manner and their feet. */
   x: number;
   z: number;
-  phase: number;
-  stride: number;
+  manner: Manner;
+  feet: Footwork;
   frame: number;
   /** Which way they faced, how far their hands and eyes are on what they are at, and where. */
   yaw: number;
@@ -67,10 +65,18 @@ interface Aboard1 {
   shown: boolean;
 }
 
+/** One person's feet, beginning on a foot of their own. */
+function feetOf(key: number): Footwork {
+  const f = new Footwork();
+  f.room(1, () => key % 6.28);
+  return f;
+}
+
 export class CrewView implements Aboard {
   readonly things: HeldPlan[] = [];
   private readonly vessels: { v: CrewVessel; people: Aboard1[]; drawn: boolean }[];
   private readonly gait = new Float32Array(GAIT_FLOATS);
+  private readonly step: Stepping = { manner: EVEN, scale: 1, running: false, pace: 0, near: false, calm: false };
   private readonly pose = new Float32Array(IDLE_FLOATS);
   private readonly trunk = new Float32Array(IDLE_FLOATS);
   private readonly carry = new Float64Array(12);
@@ -105,7 +111,7 @@ export class CrewView implements Aboard {
         return {
           m, idle, things,
           person: { look: m.look, scale: m.scale, r: c.r, g: c.g, b: c.b, tone: m.tone, phase: 0, rate: 0, turns: 0, act: ACT[m.act], seed: m.child ? -seed : seed, gait: this.gait, gaitAt: 0 },
-          x: 0, z: 0, phase: 0, stride: 0, frame: -9, yaw: 0, right: { x: 0, y: 0, z: 0, w: 0 }, left: { x: 0, y: 0, z: 0, w: 0 }, lean: 0, gaze: 0, gazeYaw: 0, gazeNod: 0, shown: false,
+          x: 0, z: 0, manner: mannerOf({ key: m.key, look: m.look, child: m.child, old: m.tone[2] === 4, bag: m.look === 1 && seed >= 0.7, holds: !!held }), feet: feetOf(m.key), frame: -9, yaw: 0, right: { x: 0, y: 0, z: 0, w: 0 }, left: { x: 0, y: 0, z: 0, w: 0 }, lean: 0, gaze: 0, gazeYaw: 0, gazeNod: 0, shown: false,
         };
       }),
     }));
@@ -190,30 +196,32 @@ export class CrewView implements Aboard {
     const fresh = p.frame === this.frame - 1 && Math.hypot(o.x - p.x, o.z - p.z) < 1.5 + 6 * f.dt;
     p.frame = this.frame;
     const ease = !fresh || f.calm ? 1 : 1 - Math.exp(-f.dt / EASE_S);
-    // The walk, by the deck gone over.
-    if (!fresh) p.stride = 0;
-    else if (f.dt > 0) {
-      const gone = Math.hypot(o.x - p.x, o.z - p.z);
-      p.stride += (strideFor(gone / f.dt, m.scale) / m.scale - p.stride) * (1 - Math.exp(-f.dt / STRIDE_EASE_S));
-      const stride = p.stride * m.scale;
-      if (stride > 0.05 && gone > 0) p.phase = (p.phase + Math.min((gone / stride) * TAU, STRIDES_PER_S * TAU * f.dt)) % TAU;
-      if (p.stride < 0.004) p.stride = 0;
-    }
     p.x = o.x;
     p.z = o.z;
     const { gait, pose } = this;
-    if (p.stride > 0) {
-      gaitInto(gait, 0, p.phase, p.stride, 0);
-      gait[G.run] = 0;
-    } else gait.fill(0);
-    // Facing: at once when first seen; turned to, never snapped round.
-    p.yaw = fresh && !f.calm ? p.yaw + Math.atan2(Math.sin(o.yaw - p.yaw), Math.cos(o.yaw - p.yaw)) * (1 - Math.exp(-f.dt / 0.18)) : o.yaw;
+    // (manner) The walk, by the deck gone over, in their own manner, each foot kept on the plank it was put on; and
+    // turned to face, never snapped round (at once when first seen).
+    const near = f.before(dx, dy, dz) > 0 && d2 + dy * dy < f.near * f.near;
+    this.step.manner = p.manner;
+    this.step.scale = m.scale;
+    this.step.near = near;
+    this.step.calm = f.calm;
+    this.step.seated = m.act === 'sit';
+    if (!fresh) p.feet.next();
+    p.feet.next();
+    p.feet.step(0, o.x, -o.z, o.y, f.calm ? o.yaw : near ? o.yaw : (p.yaw += Math.atan2(Math.sin(o.yaw - p.yaw), Math.cos(o.yaw - p.yaw)) * (fresh ? 1 - Math.exp(-f.dt / 0.18) : 1)), this.step, f.dt, gait, 0);
+    p.yaw = stepped.yaw;
+    person.footR = stepped.right;
+    person.footL = stepped.left;
+    person.footPlaces = stepped.places;
+    const ahead = -stepped.ahead;
     const yaw = headingOf(on) + p.yaw;
 
     const act = o.act === 'point' ? ACT.point : ACT[m.act];
     person.act = act;
     person.phase = o.act === 'point' ? o.phase : 0;
-    person.rate = person.turns = 0;
+    person.rate = ahead;
+    person.turns = packTurns(walkTurns.l, walkTurns.r);
     const seen = f.before(dx, dy, dz) > 0;
     const reach = f.near;
     const d = Math.sqrt(d2 + dy * dy);
@@ -249,9 +257,9 @@ export class CrewView implements Aboard {
         }
       }
       idleInto(pose, 0, w, act, gait, 0);
-      person.rate = idleExtra.yaw;
+      person.rate = idleExtra.yaw + ahead;
       person.phase = idleExtra.nod;
-      person.turns = idleExtra.turns;
+      person.turns = packTurns(idleExtra.inL + walkTurns.l, idleExtra.inR + walkTurns.r);
       for (const h of p.things) {
         const from = h.worn ? this.trunk : pose;
         if (h.worn) {
