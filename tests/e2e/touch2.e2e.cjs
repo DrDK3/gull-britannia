@@ -30,7 +30,11 @@ const FLOWN = process.env.FILES ? process.env.FILES.split(' ').map((f) => [f, 66
     await page.screenshot({ path: `${process.env.SHOTS}/${name}.jpg`, type: 'jpeg', quality: 60, timeout: 300000 });
   };
 
+  // Nothing here needs the picture to move: each frame of it is seconds on a software renderer.
+  const hold = () => page.evaluate(() => cancelAnimationFrame(window.__gull.game.raf));
+
   // ---------------------------------------------------------------- the settings and the list of controls
+  await hold();
   await t.tap('Controls');
   const list = await page.evaluate(() => document.querySelector('.gb-controls-list')?.innerText ?? '');
   check('the controls a thumb is shown are the glass’s, and no keys', /Left thumb/.test(list) && /Go/.test(list) && !/Space|Shift|Mouse/.test(list), list.slice(0, 60));
@@ -47,6 +51,7 @@ const FLOWN = process.env.FILES ? process.env.FILES.split(' ').map((f) => [f, 66
     await page.evaluate(() => window.__gull.game.toTitle());
     await t.start(id);
     t.missing.clear();
+    t.trail.length = 0;
     const meetings = new Map();
     const used = new Set();
     const prompts = new Set();
@@ -72,6 +77,7 @@ const FLOWN = process.env.FILES ? process.env.FILES.split(' ').map((f) => [f, 66
     });
     const size = `at ${width}×${height}`;
     check(`${id} is finished with two thumbs, ${size}`, !s.running && s.outcome === 'complete', `${s.running ? 'still flying' : s.outcome}, ${s.t.toFixed(0)} s of the file's clock, ${s.tumbles} tumbles, at ${s.pos}; the last prompt "${s.prompt}"`);
+    if (s.running || s.outcome !== 'complete') console.log(`   how it went:\n     ${t.trail.slice(-60).join('\n     ')}`);
     check(`${id}: no button was asked for that is not there`, t.missing.size === 0, [...t.missing].join(' | '));
     check(`${id}: five buttons at most, each 64 px or more`, most <= 5 && !small, `${most} at most; seen ${[...used].join(' ')} ${small}`);
     check(`${id}: no plate lay on another or under a button`, meetings.size === 0, [...meetings].map((m) => m.join(' ')).join(' | ').slice(0, 500));
@@ -112,6 +118,7 @@ const FLOWN = process.env.FILES ? process.env.FILES.split(' ').map((f) => [f, 66
     check('what he does for a word is on the glass without a scroll', seen.foot <= seen.line + 1, JSON.stringify(seen));
     await picture('decode_667');
     await scan('File 7’s signal');
+    await hold(); // (the scan set it going again)
     for (let i = 0; i < 40 && (await page.evaluate(() => window.__gull.game.state.decode?.stage === 'mime')); i++) {
       await page.evaluate(() => {
         document.querySelectorAll('[data-pick]').forEach((e) => delete e.dataset.pick);
@@ -126,6 +133,7 @@ const FLOWN = process.env.FILES ? process.env.FILES.split(' ').map((f) => [f, 66
 
     // ---------------------------------------------------------------- the tallest stacks
     // [what it is, the cue, a clock, the ladder and why, Mother, the prompt]: the longest each file can put up together.
+    await hold();
     const MOTHER = 'The Embankment is watched from the station roof, so keep to the lee of the lamp and do not, on any account, stop to eat on the way back.';
     const STACKS = [
       ['the jets over File 3’s plan', 'Jets from the sea: go low · 12 s', true, false, 'The glass has moved on, but Osipov is watching the pot. {call}: he counts the gulls.'],
@@ -156,7 +164,7 @@ const FLOWN = process.env.FILES ? process.env.FILES.split(' ').map((f) => [f, 66
               alert: alert ? { ...g.state.hud.alert, level: 2, name: 'Suspicious', why: 'seen at the table by the sentry on the quay', progress: 0.5 } : { ...g.state.hud.alert, level: 0 },
             };
             g.publish({ msg: M.view, hud });
-            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+            await new Promise((r) => setTimeout(r, 60));
             const shown = (k) => {
               const e = document.querySelector(`.gb-hudroot [data-hud="${k}"]`);
               return !!e && !e.dataset.gaveWay && e.getBoundingClientRect().height > 2;
@@ -166,7 +174,7 @@ const FLOWN = process.env.FILES ? process.env.FILES.split(' ').map((f) => [f, 66
           { cue, clock, alert, prompt, mother: MOTHER },
         );
         const a = await t.apart();
-        check(`${name}, at ${w}×${h}: nothing lies on anything, the watch and the prompt whole`, a.bad.length === 0 && c.watch && c.prompt, `${a.bad.join(', ') || 'apart'}; gave way: ${c.gone || 'nothing'}`);
+        check(`${name}, at ${w}×${h}: nothing lies on anything, the watch and the prompt whole`, a.bad.length === 0 && c.watch && c.prompt, `${a.bad.join(', ') || 'apart'}; gave way: ${c.gone || 'nothing'}; Mother ${c.radio ? 'up' : 'put away'}`);
         await picture(`stack_${w}_${STACKS.findIndex((x) => x[0] === name)}`);
       }
     }

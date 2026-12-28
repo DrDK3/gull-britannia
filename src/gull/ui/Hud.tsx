@@ -124,6 +124,15 @@ const CLEAR_PX = 4;
 
 /** Put away what would lie on the prompt (or run off the glass). Worked on the page as laid out, before it is painted. */
 function giveWay(root: HTMLElement): void {
+  // The left column first, on the shortest glass: the status over the wind reached the corner of a prompt of four lines.
+  const prompted = root.querySelector<HTMLElement>('.gb-row-bottom [data-hud="prompt"]')?.getBoundingClientRect();
+  const left = [root.querySelector<HTMLElement>('.gb-col-left .gb-place'), root.querySelector<HTMLElement>('.gb-col-left [data-hud="wind"]')];
+  for (const p of left) if (p) delete p.dataset.gaveWay;
+  const meets = (r: DOMRect) => !!prompted && r.right > prompted.left && r.bottom > prompted.top - CLEAR_PX;
+  for (const p of left) {
+    if (![...root.querySelectorAll<HTMLElement>('.gb-col-left > [data-hud]')].some((q) => !q.dataset.gaveWay && meets(q.getBoundingClientRect()))) break;
+    if (p) p.dataset.gaveWay = '1';
+  }
   const plates = [...root.querySelectorAll<HTMLElement>('.gb-col-mid [data-hud]')];
   const why = root.querySelector<HTMLElement>('.gb-col-mid .gb-alert-why');
   if (why) delete why.dataset.gaveWay;

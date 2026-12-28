@@ -3450,7 +3450,7 @@ html:has(.gb-touch) {
 
 /* A plate of the middle column that would lie on the prompt gives way to it (Hud.tsx, giveWay): put away as .gb-sr
    is, so that it is still read out, and the plates above it close up. */
-.gb-touch .gb-col-mid [data-gave-way] {
+.gb-touch :is(.gb-col-mid, .gb-col-left) [data-gave-way] {
   position: absolute;
   width: 1px;
   height: 1px;

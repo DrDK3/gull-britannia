@@ -131,6 +131,8 @@ async function thumbs(context, page) {
   let seen = {};
   /** What was wanted and not on the glass, with the prompt that asked for it. */
   const missing = new Set();
+  /** Each prompt as it came, and where the gull was: what a flight that went wrong can be read by. */
+  const trail = [];
   const hold = async (id, prompt = '') => {
     if (id === holding) return;
     if (holding) await lift('right');
@@ -162,7 +164,8 @@ async function thumbs(context, page) {
       seen = s.buttons;
       const p = s.prompt;
       const flying = s.mode === 1 || s.mode === 4;
-      const verb = /^[^{]*\{(interact|eat|signal|call|poop)\}/.exec(p)?.[1];
+      // (Told to get closer, it does that first.)
+      const verb = /get closer/.test(p) ? undefined : /^[^{]*\{(interact|eat|signal|call|poop)\}/.exec(p)?.[1];
       st.wait -= CHUNK;
       if (!/\{scout\}/.test(p)) st.scouted = 0;
       if (s.mode === 3) {
@@ -179,7 +182,7 @@ async function thumbs(context, page) {
           await look(undefined);
           await press(verb, p);
           st.wait = 2.5;
-        } else if (s.flat !== undefined && /\{(forward|land)\}/.test(p) && (s.flat < 12 || (/\b(walk|paddle)/i.test(p) && s.flat < 40 && s.level))) {
+        } else if (s.flat !== undefined && /\{(forward|land)\}|get closer/.test(p) && (s.flat < 12 || (/\b(walk|paddle)/i.test(p) && s.flat < 40 && s.level))) {
           await look(face);
           st.stuck = s.speed < 0.2 ? st.stuck + CHUNK : 0;
           await hold(st.stuck > 0.9 && /\{flap\}/.test(p) ? 'flap' : 'forward', p);
@@ -213,7 +216,9 @@ async function thumbs(context, page) {
           await hold(undefined);
         }
       }
+      const before = s.prompt;
       s = await step(CHUNK);
+      if (s.prompt !== before) trail.push(`${s.t.toFixed(0)} s, ${['feet', 'air', 'afloat', 'tumbling', 'landing'][s.mode]} at ${s.pos}, ${s.beak ? 'with it' : 'empty'}, ${Object.keys(s.buttons).join(' ')}: ${s.prompt}`);
       await each(s);
     }
     await hold(undefined);
@@ -253,7 +258,7 @@ async function thumbs(context, page) {
     await drawn(page, 2);
   };
 
-  return { put, lift, tap, drag, step, fly, apart, wake, start, missing, hold: (id) => hold(id) };
+  return { put, lift, tap, drag, step, fly, apart, wake, start, missing, trail, still: () => step(0), hold: (id) => hold(id) };
 }
 
 module.exports = { openGlass, thumbs, TOUCH, CHUNK, waitScreen };

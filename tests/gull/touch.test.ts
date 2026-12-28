@@ -7,9 +7,11 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { InputMap, PAD_LOOK_RATE, TOUCH_LABELS, touchCode } from '../../src/gull/app/input';
-import { ACT_REST_S, GLASS, STICK_R, contextButton, followStick, glassButtons, glassWords, touchStick, type GlassMoment } from '../../src/gull/app/touch';
+import { ACT_REST_S, GLASS, GLASS_FILES, STICK_R, contextButton, followStick, glassButtons, glassWords, touchStick, type GlassMoment } from '../../src/gull/app/touch';
 import { type ActionId } from '../../src/gull/game/actions';
 import { Coach, NO_SENSE, tokenise } from '../../src/gull/game/coach';
+import { Mode, NO_CONTROLS } from '../../src/gull/game/gull';
+import { JetsPlay } from '../../src/gull/game/jetsPlay';
 import { REVIEW_SEEDS, layFile } from './stranger';
 import { flyByThumb, lacks } from './thumb';
 
@@ -154,17 +156,36 @@ describe('what a thumb is told', () => {
   });
 
   it('gives no lesson and no hint that asks for what is not there', () => {
-    for (const id of ['m1']) {
+    for (const id of GLASS_FILES) {
       const { m } = layFile(id);
       const coach = new Coach(m);
       coach.can = (a) => GLASS.has(a);
       const given = coach.lessons.filter((l) => !l.needs || l.needs.every((a) => GLASS.has(a)));
-      expect(given.length).toBeGreaterThan(0);
+      if (id === 'm1') expect(given.length).toBeGreaterThan(0);
       for (const l of given) {
         const words = [typeof l.text === 'function' ? l.text(m, NO_SENSE) : l.text, typeof l.nudge === 'function' ? l.nudge(m, NO_SENSE) : l.nudge];
         for (const w of words) if (w) expect(lacks(glassWords(tokenise(w))), `${id} ${l.id}: ${w}`).toEqual([]);
       }
     }
+  });
+});
+
+describe('a warning can be taken by thumb', () => {
+  it('"go low" by the stick alone, inside the jets’ twelve seconds, with no dive on the glass', () => {
+    const { m } = layFile('free', { weather: 'breeze', seed: 3 });
+    m.start();
+    const g = m.gull;
+    const wl = m.world.waterLevel;
+    Object.assign(g.pos, { e: -60, n: 700, h: wl + 80 });
+    Object.assign(g.vel, { e: 0, n: -12, u: 0 });
+    Object.assign(g, { mode: Mode.Air, yaw: Math.PI, launched: true });
+    let t = 0;
+    while (!JetsPlay.safeLow(g.pos, wl) && t < 12) {
+      g.look(0, Math.max((-PAD_LOOK_RATE * 0.7) / 60, Math.min(0, -0.9 - g.pitch)));
+      m.step(1 / 60, NO_CONTROLS);
+      t += 1 / 60;
+    }
+    expect(t).toBeLessThan(8);
   });
 });
 
