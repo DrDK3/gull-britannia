@@ -489,7 +489,7 @@ function ReadyGate({ game, st }: { game: GullGame; st: GameState }) {
           {st.captureRefused > 1
             ? 'The browser will not hand over the mouse here. Wait a second and try again, or fly with the keyboard alone.'
             : thumbs
-              ? 'Left thumb, anywhere on the left: slide it to turn, lift it to fly straight. Right thumb: Flap, Land and Scout, held. Beak does what the prompt says.'
+              ? 'Left thumb, anywhere on the left: slide it to turn, lift it to fly straight. Right thumb: Flap, and Land in the air or Scout on your feet, held. Beak does what the prompt says.'
               : `The mouse steers. Keyboard only: the arrow keys look. ${game.input.label('pause', 'keys')} pauses. ${TRACKPAD_NOTE}`}
         </div>
         <PadHints back={false} />

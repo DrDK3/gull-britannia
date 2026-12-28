@@ -3392,7 +3392,7 @@ html:has(.gb-touch) {
   color: var(--hud-soft);
 }
 
-.gb-thumb-scout {
+.gb-thumb-high {
   right: calc(var(--edge) + var(--flap) + var(--between) + 6px);
   bottom: calc(var(--edge) + var(--land) + var(--between));
   width: var(--scout);
