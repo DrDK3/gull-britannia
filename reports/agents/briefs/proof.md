@@ -77,7 +77,11 @@ differ by twenty minutes from run to run, so the drift is not proved, and nobody
    about in one sitting on Balanced, a frame under a crown took 2.58 s before `canopy` and 4.39 s after, a wood's
    edge that fills the frame 2.37 s and 3.47 s, and a street with no tree near 4.42 s and 4.03 s. Every card reads
    the leaves' sheet three times (`leafSpray`, `src/render/green/leafCards.ts`): see whether a layer can fall away
-   with distance, or the cards behind be had cheaper, with the same picture. And two sittings hours apart cannot
+   with distance, or the cards behind be had cheaper, with the same picture. The second known cost is the clouds'
+   shadow and the smoke (`trifles`; C-23): five frames on Balanced turn about, 18.94 s on the build before and
+   21.21 s after, with fewer draw calls and the same triangles, so it is paid in the pixels: `CLOUDS` reads the
+   noise tile once in every lit pixel (`src/gull/view/cloudShade.ts`). Find which part is the shadow's (switch it
+   off alone) and whether it can be had cheaper with the same picture. And two sittings hours apart cannot
    be compared (frames with no tree in them rose 10 to 80 per cent between two of the lead's): your tool must take
    the builds it compares turn about in one sitting.
 4. A paragraph for `CLAUDE.md` giving the rule a later sitting must keep (what to run, and what rise it must
