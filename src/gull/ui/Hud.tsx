@@ -113,17 +113,20 @@ export function Speaker({ name }: { name: string }) {
  * toast lying on it, once in several runs. The prompt is what to do now, so what would lie on it gives way, in this
  * order and only as far as is needed: the toast, an award, the last words, the offer of a smoother picture, and last
  * of all the stamp (on the smallest glass, 667 by 375, the ladder, a stamp and four lines of Mother's do not fit over
- * a four-line prompt; the ladder still says the alert). The watch and the radio never give way. What gives way is put
- * away as `.gb-sr` is (gull.css, `data-gave-way`): still there for a screen reader, in the log, and back as soon as
- * there is room.
+ * a four-line prompt; the ladder still says the alert). (glass) Then the reason beside the alert, and only then Mother:
+ * a warning with its count, the clock and the ladder over four lines of hers leave no room on that glass for four lines
+ * of what to do. The watch itself never gives way. What gives way is put away as `.gb-sr` is (gull.css,
+ * `data-gave-way`): still there for a screen reader, in the log, and back as soon as there is room.
  */
-const GIVES_WAY = ['toast', 'orderdone', 'medal', 'sighting', 'debrief', 'smooth', 'stamp'];
+const GIVES_WAY = ['toast', 'orderdone', 'medal', 'sighting', 'debrief', 'smooth', 'stamp', 'why', 'radio'];
 /** Clear glass kept between the stack and the prompt, px. */
 const CLEAR_PX = 4;
 
 /** Put away what would lie on the prompt (or run off the glass). Worked on the page as laid out, before it is painted. */
 function giveWay(root: HTMLElement): void {
   const plates = [...root.querySelectorAll<HTMLElement>('.gb-col-mid [data-hud]')];
+  const why = root.querySelector<HTMLElement>('.gb-col-mid .gb-alert-why');
+  if (why) delete why.dataset.gaveWay;
   for (const p of plates) delete p.dataset.gaveWay;
   if (!plates.length) return;
   const prompt = root.querySelector<HTMLElement>('.gb-row-bottom [data-hud="prompt"]');
@@ -131,6 +134,7 @@ function giveWay(root: HTMLElement): void {
   const foot = () => plates.reduce((b, p) => (p.dataset.gaveWay ? b : Math.max(b, p.getBoundingClientRect().bottom)), 0);
   for (const kind of GIVES_WAY) {
     if (foot() <= line) return;
+    if (kind === 'why' && why) why.dataset.gaveWay = '1';
     for (const p of plates) if (p.dataset.hud === kind) p.dataset.gaveWay = '1';
   }
 }

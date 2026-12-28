@@ -30,45 +30,11 @@ export interface ThumbRun {
 /** Every action a line names that the glass has no button for. */
 export const lacks = (text: string): ActionId[] => actionsIn(text).filter((id) => !GLASS.has(id));
 
-export function layThumb(id: string, o: { seed: number; sitting?: 1 | 2 }): ThumbRun {
-  const { m } = layFile(id, o);
-  const s = new Stranger(m);
-  s.turn = { yaw: PAD_LOOK_RATE, pitch: PAD_LOOK_RATE * 0.7 };
-  s.coach.can = (a) => GLASS.has(a);
-  const prompt = s.coach.prompt.bind(s.coach);
-  const asked = new Set<string>();
-  const missing = new Map<string, number>();
-  const presses: ThumbRun['presses'] = {};
-  const named = new Set<ActionId>();
-  s.coach.prompt = () => {
-    const p = prompt();
-    if (!p) return undefined;
-    const text = glassWords(tokenise(p.text));
-    for (const a of lacks(text)) asked.add(`${a}: ${text}`);
-    return text ? { ...p, text, actions: actionsIn(text) } : undefined;
-  };
-
-  let actAt = -Infinity;
-  let heard = 0;
-  const buttons = (): GlassButtons => {
-    const text = s.coach.prompt()?.text;
-    for (const a of actionsIn(text ?? '')) named.add(a);
-    for (; heard < s.said.length; heard++) if (s.said[heard]!.type === 'radio') for (const a of actionsIn(glassWords(s.said[heard]!.text))) named.add(a);
-    if (contextButton(text).live) actAt = m.elapsed;
-    const mode = m.gull.mode;
-    return glassButtons({ stance: mode === Mode.Ground ? 'feet' : mode === Mode.Water ? 'afloat' : 'air', prompt: text, named, schooled: schooled(m), since: m.elapsed - actAt });
-  };
-  const there = (a: ActionId): boolean => {
-    const b = buttons();
-    if (a === 'flap' || a === b.low || a === b.high?.id || (a === b.act.id && b.act.live)) return true;
-    // (It holds {forward} whenever it is slow, asked or not: only what the screen asks for is a button missed.)
-    const text = s.coach.prompt()?.text ?? '';
-    if (!text.includes(`{${a}}`)) return false;
-    const k = `${a}: ${text}`;
-    missing.set(k, (missing.get(k) ?? 0) + 1);
-    return false;
-  };
-
+/**
+ * One right thumb between the player and the game: whatever is asked of `m` from here on goes through the buttons
+ * `there` says are on the glass, one at a time; what the glass has no button for (the brake, the dive) goes nowhere.
+ */
+export function glove(m: Mission, there: (a: ActionId) => boolean, presses: ThumbRun['presses'] = {}): void {
   let held: ActionId | undefined;
   let freeAt = 0;
   const count = (a: ActionId) => void (presses[a] = (presses[a] ?? 0) + 1);
@@ -109,6 +75,48 @@ export function layThumb(id: string, o: { seed: number; sitting?: 1 | 2 }): Thum
       within = false;
     }
   };
+}
+
+export function layThumb(id: string, o: { seed: number; sitting?: 1 | 2 }): ThumbRun {
+  const { m } = layFile(id, o);
+  const s = new Stranger(m);
+  s.turn = { yaw: PAD_LOOK_RATE, pitch: PAD_LOOK_RATE * 0.7 };
+  s.coach.can = (a) => GLASS.has(a);
+  const prompt = s.coach.prompt.bind(s.coach);
+  const asked = new Set<string>();
+  const missing = new Map<string, number>();
+  const presses: ThumbRun['presses'] = {};
+  const named = new Set<ActionId>();
+  s.coach.prompt = () => {
+    const p = prompt();
+    if (!p) return undefined;
+    const text = glassWords(tokenise(p.text));
+    for (const a of lacks(text)) asked.add(`${a}: ${text}`);
+    return text ? { ...p, text, actions: actionsIn(text) } : undefined;
+  };
+
+  let actAt = -Infinity;
+  let heard = 0;
+  const buttons = (): GlassButtons => {
+    const text = s.coach.prompt()?.text;
+    for (const a of actionsIn(text ?? '')) named.add(a);
+    for (; heard < s.said.length; heard++) if (s.said[heard]!.type === 'radio') for (const a of actionsIn(glassWords(s.said[heard]!.text))) named.add(a);
+    if (contextButton(text).live) actAt = m.elapsed;
+    const mode = m.gull.mode;
+    return glassButtons({ stance: mode === Mode.Ground ? 'feet' : mode === Mode.Water ? 'afloat' : 'air', prompt: text, named, schooled: schooled(m), since: m.elapsed - actAt });
+  };
+  const there = (a: ActionId): boolean => {
+    const b = buttons();
+    if (a === 'flap' || a === b.low || a === b.high?.id || (a === b.act.id && b.act.live)) return true;
+    // (It holds {forward} whenever it is slow, asked or not: only what the screen asks for is a button missed.)
+    const text = s.coach.prompt()?.text ?? '';
+    if (!text.includes(`{${a}}`)) return false;
+    const k = `${a}: ${text}`;
+    missing.set(k, (missing.get(k) ?? 0) + 1);
+    return false;
+  };
+
+  glove(m, there, presses);
   return { m, s, asked, missing, presses, buttons };
 }
 

@@ -88,7 +88,7 @@ async function thumbs(context, page) {
       const b = m.gull;
       const T = m.currentTarget();
       const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-      const out = { t: m.elapsed, running: m.running, outcome: m.outcome, gate: g.state.gate, mode: b.mode, air: b.airSpeed, speed: b.speed(), tumbles: m.stats.tumbles, prompt: g.state.msg.prompt?.text ?? '', beak: !!m.beak?.isMission, pitch: b.pitch, slip: 0, perch: b.perch?.id, pos: [b.pos.e, b.pos.n, b.pos.h].map((x) => +x.toFixed(1)) };
+      const out = { t: m.elapsed, running: m.running, outcome: m.outcome, gate: g.state.gate, mode: b.mode, air: b.airSpeed, speed: b.speed(), tumbles: m.stats.tumbles, prompt: g.state.msg.prompt?.text ?? '', beak: !!m.beak?.isMission, pitch: b.pitch, slip: 0, fixed: g.state.survey.fixed.length, perch: b.perch?.id, pos: [b.pos.e, b.pos.n, b.pos.h].map((x) => +x.toFixed(1)) };
       const see = (p) => {
         const eye = b.eye();
         return { yaw: wrap(Math.atan2(p.e - eye.e, p.n - eye.n) - b.yaw), pitch: Math.atan2(p.h - eye.h, Math.max(0.1, Math.hypot(p.e - eye.e, p.n - eye.n))) - b.pitch };
