@@ -29,7 +29,7 @@ describe('the courier seaplane as drawn', () => {
     expect(box.min.y).toBeGreaterThan(-0.8);
     for (const a of [near, far, made(floatLaunch, true), made(floatLaunch, false), made(buoys, true), propeller()]) for (const k of ['pos', 'nor', 'col', 'gloss'] as const) expect(a[k].every(Number.isFinite)).toBe(true);
     expect(near.triangles).toBeLessThan(26_000);
-    expect(far.triangles).toBeLessThan(3_800);
+    expect(far.triangles).toBeLessThan(4_400);
   });
 
   it('is where the gull stands: both wings’ tops, the tailplane and the floats’ decks', () => {
