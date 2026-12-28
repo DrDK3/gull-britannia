@@ -100,11 +100,20 @@ say nothing either way; what the card is asked for is the same.
 ## 5. Pictures
 
 `docs/screenshots/manner/`: strips, `before_` and `after_` the same people at the same moments. Made by
-`tools/manner/strip.cjs` from the list in `tools/manner/strips.cjs`. PICTURES
+`tools/manner/strip.cjs` from the list in `tools/manner/strips.cjs`. Balanced
+unless the name says `smooth` or `ultra`. `w07_turn` and `w08_stop_start` show most; `f01` (File 1), `f06` (File 6, evening) and `c01` (the castle's lookout)
+are the cast, for which no strip was taken before (the machine's one browser was in demand): their before is the measure. On Ultra: near, and a hazy evening.
 
 ## 6. Checks
 
-CHECKS
+- `npm run typecheck`, `npm run lint`, `npm run build`: clean.
+- Each alone, all passed: manner 12, gait 9, idle 15, sitting 6, salute 4, people 17, peopleTown 6, townsfolk 10, heldProps 8, crew 17,
+  patrols 5, bandPlay 13, bodies 4, footing 12, platformFolk 4, castleFolk 8, figuresView 10, streams 4, parade 6, photographs 27.
+  Three expectations of `idle.test.ts` were changed to match: a walker now has a sway of their own (up to 37 mm), the forearms' turns come back apart, and a
+  pointing arm is read through `shaderArms`.
+- CI on 22ce070 (everything but the last two small changes to the feet): all jobs passed. Minutes there, and on `lead/b10` at 6de1fd4: `gate` 9.7 (13.3),
+  `budget` 16.1 (16.0), `settings` 8.8 (9.3), `launch` 11.7 (7.3), `a11y` 16.5 (12.9). No cap was raised. The browser suites were not run here.
+- Programs at the title: 53, as before. Load to the title here, three runs: 25.8 s at the middle.
 
 ## 7. For the owner (all open, built as recommended)
 
