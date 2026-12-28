@@ -3,6 +3,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OCCLUSION_LAYER, normalsOf } from './occlusion';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 /**
@@ -76,6 +77,41 @@ export class PostPipeline {
           pass._visibilityCache.push(m);
         }
       });
+    };
+    // Gull Britannia: (portrait) and draws what has normals of its own (occlusion.ts) in a second drawing of only those.
+    const over = this.gtao as unknown as { _renderOverride(r: THREE.WebGLRenderer, m: THREE.Material, t: THREE.WebGLRenderTarget, c: number, a: number): void };
+    const renderBase = over._renderOverride.bind(this.gtao);
+    const own: { mesh: THREE.Mesh; material: THREE.Material | THREE.Material[] }[] = [];
+    over._renderOverride = (r, material, target, colour, alpha) => {
+      own.length = 0;
+      scene.traverseVisible((o) => {
+        const mesh = o as THREE.Mesh;
+        if (mesh.isMesh && normalsOf(mesh.material)) own.push({ mesh, material: mesh.material });
+      });
+      for (const { mesh } of own) mesh.visible = false;
+      renderBase(r, material, target, colour, alpha);
+      if (!own.length) return;
+      const [mask, clear, shadows] = [camera.layers.mask, r.autoClear, r.shadowMap.autoUpdate];
+      for (const o of own) {
+        o.mesh.visible = true;
+        o.mesh.layers.enable(OCCLUSION_LAYER);
+        o.mesh.material = normalsOf(o.material)!;
+      }
+      camera.layers.set(OCCLUSION_LAYER);
+      r.autoClear = false;
+      r.shadowMap.autoUpdate = false;
+      const background = scene.background;
+      scene.background = null;
+      r.setRenderTarget(target);
+      r.render(scene, camera);
+      scene.background = background;
+      r.shadowMap.autoUpdate = shadows;
+      r.autoClear = clear;
+      camera.layers.mask = mask;
+      for (const o of own) {
+        o.mesh.layers.disable(OCCLUSION_LAYER);
+        o.mesh.material = o.material;
+      }
     };
     this.composer.addPass(this.gtao);
     (this.bloom.highPassUniforms as Record<string, THREE.IUniform>).smoothWidth!.value = 0.8; // (no step at the threshold: a glint crossing it would blink)

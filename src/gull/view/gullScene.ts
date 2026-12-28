@@ -200,6 +200,10 @@ export class GullScene {
   private readonly pmrem: THREE.PMREMGenerator;
   private envMap?: THREE.Texture;
   private readonly sunDir = sunVector((38 * Math.PI) / 180, (200 * Math.PI) / 180);
+  /** handoff: (portrait) The way to the sun, in the scene's frame. */
+  get sunAt(): Readonly<THREE.Vector3> {
+    return this.sunDir;
+  }
   private readonly rain = new Rain();
   private readonly reflection = new PlanarReflection();
   private post?: PostPipeline;
