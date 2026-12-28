@@ -7,7 +7,8 @@ has seen any of this on a real card.
 Judged on `lead/b10` at 824cd60. Three things were in other hands on the day and are **not judged** here: the glass of
 road vehicles, how people move, and Kingswear's yard.
 
-Part 1 (sections 1 to 5) was written and committed before a line of source was changed.
+Part 1 (sections 1 to 6) was written and committed (18e1026) before a line of source was changed. The list's items 1, 6 and
+13 have been mended since: section 8.
 
 ## 1. In one paragraph
 
@@ -68,7 +69,7 @@ nothing on it, a wood of smooth lumps, a cloud with a torn-paper edge.
 | n05 quay's foot, low water | Stone, weed and lichen good. The mud reads as a gravel yard: no wet, no shine, no line of wrack. (The mud lies bare at the wall at this tide, so the frame shows no water) |
 | n06 lamp and bench | The tar's grain good; a man 2 m away is half gone in a screen of dots |
 | n07 churchyard | Bank wall good. Moss is soft green clouds that ignore the stones; the drain hangs clear of the wall |
-| n08 platform | Slabs about two metres wide with thick black joints and no wear; canopy good |
+| n08 platform | Slabs about two metres wide with thick black joints and no wear; canopy good. On Ultra the platform lies in the canopy's shade; on Balanced and Smooth it lies in full sun under a roof |
 | n09 person, 1.5 m | Nothing left but dots: people dissolve from 2.2 m to 1.2 m by design, so nobody can be seen from here at all |
 | n10 guard, 3 m | Setts, quay and light very good; the guard a smooth doll in good cloth |
 | n11 gull, chase | A white bird, well feathered, standing well. The plain ground round it is half the picture |
@@ -143,8 +144,133 @@ Costs: (M) measured, (E) reckoned.
     *Remedy:* a worn, rounded step; damp that fades upward; slabs of 0.9 m. Little (E). The step is solid: a bake if its shape changes.
 13. **The slip's wire-frame ribs.** New, from `paving`. *Remedy:* ribs at a fixed rise, gone before they alias. None. Drawing
     only. **Mine to mend (Part 3).**
-14. Small: the hedge's brown foot (10); confetti at the tide line (09); black ground between lamps (19); Mrs Wimbush's
+14. **No shade under the canopy at Kingswear** on Balanced and Smooth (n08): Ultra has it. Not looked into.
+15. Small: the hedge's brown foot (10); confetti at the tide line (09); black ground between lamps (19); Mrs Wimbush's
     print (h3).
 
 The lead's four notes: the ground, **true**, and the first fault of all. The window, **true**. The low clouds, **true**. The
 gull as a toy, **half true**: not standing by day; yes from behind in flight.
+
+## 7. What it costs to draw
+
+`tools/proof/times.cjs <preset> <out.json> <label=url> ...` opens every build in one browser and draws each frame by each
+build turn about, there and back, four readings each, and prints the share of the four processors that others were
+using. All figures are milliseconds on the software renderer at 960×540, the twenty frames, medians of four. They
+say what a software renderer pays, which is mostly pixels; a real card was never asked.
+
+### The day: the tree at 3352474 (before the first sitting) against 824cd60
+
+| Preset | Before, all twenty | After | The day's cost | Frames dearer | Others had |
+| --- | --- | --- | --- | --- | --- |
+| Smooth | 25,270 (19 frames) | 35,033 | **+39%** | 19 of 19 | 70% |
+| Balanced | 44,475 | 52,330 | **+18%** | 16 of 20 | 55% |
+| Ultra | 59,014 | 56,782 | **−4%** (no change to speak of) | 9 of 20 | 51% |
+
+The machine was busy in all three, so the last figure or two of each is not to be trusted; the order of the three is, and
+on Smooth every frame agrees. **The preset for telephones paid the most.** Ultra's old build had dearer things that the
+day took out. Ultra's `17_river_cloud` (1,963 against 3,940) is a stray reading.
+
+### Where the time goes (824cd60; each part switched off in the page; 02, 05, 09, 12, 15)
+
+| Part | Smooth | Balanced |
+| --- | --- | --- |
+| Ground and roads | 29% | 25% |
+| Water | 22% | 18% |
+| Woods | 13% | 19% |
+| The clouds' shade | 11% | 11% |
+| Houses, roofs, landmarks | 8% | 9% |
+| Shadow maps drawn | 4% | 16% |
+| The river's mirror | (none; reads 4%) | 3% |
+| People | 2% | 0 to 1% |
+| Sky | nothing measurable | 3% |
+
+Others had 73% of the processors in both. Smooth has no mirror and still "saves" 4% by it: that is the size of the noise, so read
+nothing under 5%. Shares do not add up: what is behind a hidden part is then drawn.
+
+**Over a tenth of a frame for less than it shows: the clouds' shade.** One reading in every lit pixel, for a soft patch on
+a hill. It is the first thing I would take off Smooth (D531).
+
+### What was made cheaper, with the same picture
+
+1. **The order of drawing.** three.js draws the nearest origin first, and the ground, roads, houses and sky all have
+   theirs at the scene's middle: so the ground and the sky, the dearest pixels, were worked out whole and then covered by the town. Now
+   what stands is drawn first, then roads, ground, sky (`drawGroundLast`, `src/render/tiles.ts`). Tried in the page alone, on Smooth, seven frames: 26,737 to 21,034, **−21%**, six of the seven cheaper, others at 79%.
+2. **The trees' noise**: eight hashes a reading, seven readings a pixel on a leaf card that shows two. Now only where it shows.
+3. **The clouds' shade** is not read where the sun has lit nothing.
+
+All together with the mends of section 8 (824cd60 against this branch before its last merge):
+
+| Preset | Before | Now | | Frames cheaper | Others had |
+| --- | --- | --- | --- | --- | --- |
+| Smooth | 31,359 | 27,821 | **−11%** | 18 of 20 | 1 to 61% |
+| Smooth, first taking | 38,378 | 33,117 | −14% | 17 of 20 | 28 to 76% |
+| Balanced | 44,134 | 41,265 | **−7%** | 16 of 20 | 0%: quiet |
+
+So about a third of Smooth's rise and of Balanced's is given back: reckoned by multiplying the two tables, Smooth stands about +23% and
+Balanced about +10% on the day's start (E). Items 2 and 3 were not timed apart from the rest, nor any mend of section 8.
+Ultra was not timed again. TREES_PENDING
+
+**The same picture?** On Smooth, before against after: `04` differs by 0.02 of 255 on average, `07`, `09` and `20` by 0.6 to 1.8,
+all of it in the river's ripples and in walkers a step on; nothing on land by more than 40. The leaf cards lost a faint
+second mottle; I could not see it at `09`.
+
+**Load to the title, Smooth**, one build then the other. Quiet: 21.5 and 21.4 s before, 21.7 and 22.3 s after; the first
+picture on the screen 29.0 and 30.4 s before, 32.6 and 32.9 s after. Because that looked like a loss of three seconds I took it again,
+busy: 46.9, 34.9 and 34.9 s before, 34.1, 51.2 and 36.2 s after. So the title is no later by more than half a second, and a loss of a second or
+two to the first picture is neither shown nor ruled out. Made at the title, the same on both: 53 programs, 7,505,791
+vertices, 53 textures.
+
+SHIMMER_PENDING
+
+## 8. What was mended
+
+Drawing only; no bake; nothing solid touched. Pictures: `mend_paths`, `mend_aerials`, `mend_slip` (before on the left),
+`order_same`.
+
+- **Paths across open tar (item 1).** `src/render/roads.ts`: a path asks the ground's mask what it lies on. On tar it is the
+  tar, to the terrain's own noise in the same place, a shade paler down its middle; its few centimetres of raised edge are
+  tar too, by day and wet by night. Elsewhere it ends ragged; on flags and setts it is as it was. Looked at on Balanced (03, 05, 13, x3), Smooth (03) and Ultra (03).
+  *Left:* the pale quay strip beside the Boat Float's setts (05), and the park's flat greens (item 8).
+- **Aerials (item 6).** `src/render/fabric/roofscape.ts`: a line takes the share of its pixel that a rod 45 mm thick would. The
+  windmills are gone from 04, 07, 09, x4; near ones stand as before (x2). Smooth has none.
+- **The slip's ribs (item 13).** `src/render/ground67/paint.ts`: one to 45 mm of rise, gone before they alias. A small thing, seen on
+  the pale ramp at the left of `mend_slip`: I ranked it by a frame that made it look larger than it is.
+
+Tried and taken out: nothing. Not tried: fewer layers in `leafSpray` with distance, and leaving out the cards at a crown's
+back; the order of drawing gave more for less. They are the next thing for the woods.
+
+## 9. Decisions, built as recommended and open
+
+- **D530** The path across open ground is not drawn as paving, though today's map has a footway there. Built: trodden tar.
+- **D531** Smooth keeps the clouds' shade, at about a tenth of its frame. Recommended: take it off Smooth in the next sitting; not done, because the pictures must stay the same.
+- **D532** An aerial's rod is drawn 45 mm thick, a little over life, so that near roofs keep them.
+- **D533** A later sitting reports its cost turn about on Smooth and Balanced; over 3% on Smooth it says what it gives back.
+- **D534** People still dissolve from 2.2 m. Recommended: 1.2 m to 0.6 m. Not touched (the people's agent).
+- **D535** The next sittings, in order: woods beyond 55 m, clouds, the openings' roofs.
+
+## 10. How it was checked, and what was not
+
+CHECKS_PENDING
+
+- **Not had:** how anything moves on a real card; `n11` and `x4` are missing from some sheets (Smooth has no `x4`, Ultra's twelve have no
+  `n11`: it stands in `new` frames taken after the mends); the three presets under equal quiet.
+- Twice my browser was killed for want of memory while others' ran; those frames were taken again.
+- No command was refused.
+
+## 11. Handoffs
+
+None. Files outside `tools/proof/`: `src/render/roads.ts`, `tiles.ts`, `dart.ts`, `fabric/roofscape.ts`, `ground67/paint.ts`, `green/treeShapes.ts`;
+`src/gull/view/cloudShade.ts`, `skyDome.ts`; new test `tests/gull/drawOrder.test.ts`.
+
+## 12. For CLAUDE.md
+
+- **What a picture costs is measured turn about, and what is dear is drawn last.** `tools/proof/times.cjs <preset> <out.json>
+  before=<url> now=<url>` (through `tools/cinema/quiet.sh`) draws the twenty frames of `tools/cinema/frames.json` by two builds in one browser, there and
+  back, four readings each, and says how much of the machine others had: readings of two sittings, or of two hours, cannot be compared. The
+  sittings of 27 and 28 December cost Smooth about 39 per cent and Balanced 18. A sitting that touches a shader, the sky, the water or
+  the ground runs it on Smooth and on Balanced against the build it began from, and reports both figures; over 3 per cent on Smooth it says what it
+  gives back. `PARTS=tools/proof/parts.js` switches the parts of a frame off one at a time. Look at the twelve near frames of
+  `tools/proof/frames.json` as well as the views. The opaque things are drawn in an order (`DRAW_ORDER`, `drawGroundLast`, `src/render/tiles.ts`): what stands,
+  the roads, the ground, the sky, then the water and its masks (1 and up). A new ground or road mesh keeps to it, on the
+  mesh and never on a group (three.js sorts by a group's order before all else). A footpath across open tar is drawn as the tar by the ground's mask
+  (`pathOn`, `src/render/roads.ts`), and an aerial's line takes the share of its pixel a rod would (`AERIAL_ROD_M`).
