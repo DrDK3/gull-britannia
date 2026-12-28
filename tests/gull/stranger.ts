@@ -183,7 +183,7 @@ export class Stranger {
       for (const e of batch) {
         if (e.type === 'radio') {
           this.said.push({ t: m.elapsed, type: e.type, who: e.speaker, text: e.text, priority: e.priority });
-          this.bus.radio(e.speaker, e.text, radioPriorityOf(e.priority, urgent));
+          this.bus.radio(e.speaker, e.text, radioPriorityOf(e.priority, urgent), e.moot);
         } else if (e.type === 'toast') {
           this.said.push({ t: m.elapsed, type: e.type, who: e.tone, text: e.text });
           this.bus.toast(e.text, e.tone);

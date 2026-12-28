@@ -1367,7 +1367,7 @@ export class Mission7 extends Mission {
       frame: 11,
       dist: 24,
       up: 7,
-      stage: [{ who: { prop: 'steam' }, pos: { ...at }, yaw: 0, data: { on: true, since: 0 } }],
+      stage: [{ who: { prop: 'steam' }, pos: { ...at }, yaw: 0 }],
     };
   }
   override momentDue(): boolean {

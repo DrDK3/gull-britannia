@@ -114,11 +114,12 @@ export const M6_SUN_RATE = 6.5;
  */
 export const RUN_ON = { after: 2, rate: 9, stop: 5 } as const;
 /**
- * (latefiles) The view held beside Mrs Wimbush while the evening runs on (closeView): from up the ridge, over the two of
- * them, down the river to the ferry and Kingswear's lights. The chase camera had the chimney stack at her tail and
- * showed neither her nor the river. `turn`: a player who turns the view this far (rad) has it back.
+ * (latefiles) The view held beside Mrs Wimbush while the evening runs on (closeView): from over the river's side of the
+ * roofs, the gull at its chimney and her on the next ridge down, the lit windows of the back street behind the two of
+ * them. The chase camera had the chimney stack at the gull's tail and showed her nowhere. `turn`: a player who turns the
+ * view this far (rad) has it back.
  */
-const OFFICE_VIEW = { eye: { e: -4.2, n: 4.6, h: 2.3 }, at: { e: 2.6, n: -0.4, h: 0.1 }, turn: 0.25 } as const;
+const OFFICE_VIEW = { eye: { e: 4.9, n: 3.3, h: 3.4 }, at: { e: 0, n: 0.4, h: 0.3 }, turn: 0.25 } as const;
 /** The wind through the file: when it changes, to what, over how long (s), and what is said. */
 export const WIND_STEPS = [
   // (W-1) From 150 s, not 40: the one leg up the wind is the first, to the College, and a first-time player learns
@@ -1481,6 +1482,21 @@ export class Mission6 extends Mission {
   }
   private gapStopAt = 0;
 
+  /**
+   * (latefiles) The light on the ground at the gap she waits at, for the view: how far from the lamp it falls (m), how
+   * high over the lamp, and how bright by how near the gap the beam points (0 to 1). The drawn beam ends 260 m out, and
+   * the player was asked to wait for a light the screen did not show.
+   */
+  gapWash(): { d: number; up: number; a: number } | undefined {
+    const L = this.light;
+    if (!this.atGap || !L.on) return undefined;
+    const w = this.wimbush.pos;
+    const at = Math.atan2(w.e - L.pos.e, w.n - L.pos.n);
+    const off = Math.abs(Math.atan2(Math.sin(at - L.yaw), Math.cos(at - L.yaw))) * (180 / PI) - L.widthDeg / 2;
+    const a = Math.min(1, Math.max(0, 1 - off / GAPS.wash));
+    return a > 0 ? { d: dist2d(w, L.pos), up: w.h + 1 - L.pos.h, a } : undefined;
+  }
+
   /** (latefiles) At a gap: she watches the light go by; with no word from the gull she goes by herself, later. */
   private tickGap(): void {
     if (!this.atGap) return;
@@ -2155,7 +2171,7 @@ export class Mission6 extends Mission {
     bp.pos = { ...L.pos };
     bp.yaw = L.yaw;
     bp.visible = this.boatProp.visible !== false;
-    bp.data = { moving: true, on: L.on, pitch: L.pitch, lo: L.wedge.lo, hi: L.wedge.hi, len: 700, half: (L.widthDeg / 2) * (PI / 180) };
+    bp.data = { moving: true, on: L.on, pitch: L.pitch, lo: L.wedge.lo, hi: L.wedge.hi, len: 700, half: (L.widthDeg / 2) * (PI / 180), wash: this.gapWash() };
     // The Sergeant turns with his lamp.
     this.sorokin.headYaw = Math.atan2(Math.sin(L.yaw - this.sorokin.bodyYaw), Math.cos(L.yaw - this.sorokin.bodyYaw));
     this.sorokin.headPitch = L.pitch;

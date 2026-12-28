@@ -315,9 +315,10 @@ export const WIMBUSH_HIDE = 28;
  * light this long or longer from coming back over her she is over in the dark (s: most of a crossing); `none`: with
  * none coming for this long there is nothing to wait for (s); `wait`: without a word she goes by herself this long after
  * she could have been sent, or `most` after she stopped, once the light is `gone` s from her (s); `duck`: sent into the
- * light, she is back on the rock this long (s).
+ * light, she is back on the rock this long (s); `wash`: the beam's light is seen on the ground at the gap from this far
+ * off it (degrees).
  */
-export const GAPS = { from: 7, speed: 14, call: 90, clear: 9, none: 14, gone: 3, wait: 5, most: 13.5, duck: 8 } as const;
+export const GAPS = { from: 7, speed: 14, call: 90, clear: 9, none: 14, gone: 3, wait: 5, most: 13.5, duck: 8, wash: 9 } as const;
 
 /** The last train's line through Kingswear station (from features.json), south-west to north-east. */
 export const STATION_LINE = new Track([

@@ -93,7 +93,7 @@ export interface MissionConditions {
 }
 
 export type MissionEvent =
-  | { type: 'radio'; speaker: string; text: string; dur: number; priority?: Priority }
+  | { type: 'radio'; speaker: string; text: string; dur: number; priority?: Priority; moot?: () => boolean }
   | { type: 'toast'; text: string; tone: Tone }
   | { type: 'banner'; text: string; tone: Tone; dur: number }
   | { type: 'sfx'; name: string; at?: V3; gain?: number; rate?: number; /** (fauna2) The creature that says it (Creature.id). */ by?: string }
@@ -853,7 +853,7 @@ export abstract class Mission implements GullHost, GuardHost {
       this.held.push({ speaker, text, dur, priority, moot });
       return;
     }
-    this.air(speaker, text, dur, priority);
+    this.air(speaker, text, dur, priority, moot);
   }
 
   /** When the radio will have read every line that teaches said so far, as the bus will have it (the mission's time, s). */
@@ -863,8 +863,9 @@ export abstract class Mission implements GullHost, GuardHost {
     return q.length ? q[q.length - 1]!.end : this.elapsed;
   }
 
-  private air(speaker: string, text: string, dur: number, priority: Priority | undefined): void {
-    this.events.push({ type: 'radio', speaker, text, dur, priority });
+  private air(speaker: string, text: string, dur: number, priority: Priority | undefined, moot?: () => boolean): void {
+    // (latefiles) The test goes with the line: one cut off on the air is not said again once its order is done.
+    this.events.push({ type: 'radio', speaker, text, dur, priority, ...(moot ? { moot } : {}) });
     // When the radio will be quiet again, read at 15 characters a second one line after another (the message bus's
     // pace: src/gull/app/messages.ts), for a line that waits for a quiet radio (radioQuiet). Urgent lines interrupt.
     const read = readSecs(text);
@@ -1004,7 +1005,7 @@ export abstract class Mission implements GullHost, GuardHost {
       // (W-10) A line that may be moot goes on only when it will be read at once: until then it can still be let go.
       if (this.running && !this.completed && !this.urgentMoment() && h.moot && this.teachFree() > this.elapsed + MOOT_LEAD_S) return;
       this.held.shift();
-      this.air(h.speaker, h.text, h.dur, h.priority);
+      this.air(h.speaker, h.text, h.dur, h.priority, h.moot);
     }
   }
 

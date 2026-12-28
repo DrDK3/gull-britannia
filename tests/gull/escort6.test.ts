@@ -22,7 +22,7 @@ function escort(how: How) {
   // As after the hand-over: the key is the order in hand.
   m.objective('warrant')!.state = 'done';
   m.objective('key')!.state = 'active';
-  const n = { go: 0, wait: 0, goInLight: 0, bad: 0, stops: new Set<number>() };
+  const n = { go: 0, wait: 0, goInLight: 0, lit: 0, bad: 0, stops: new Set<number>() };
   for (let i = 0; i < 230 * 60 && m.chainAt < 0; i++) {
     const w = m.wimbush.pos;
     m.gull.pos = v3(w.e + 6, w.n + 6, w.h + 4);
@@ -38,6 +38,7 @@ function escort(how: How) {
       if (how === 'well') m.signal();
     } else if (/^Wait for the light to go by/.test(p)) {
       n.wait++;
+      if (m.gapWash()?.a === 1) n.lit++;
       if (how === 'badly' && n.bad < 1 && !m.gapClear()) {
         m.signal();
         n.bad++;
@@ -62,6 +63,7 @@ describe('File 6: down the river with Mrs Wimbush (latefiles)', () => {
     }
     expect(well.m.keyAt).toBeLessThan(silent.m.keyAt - 10);
     expect(silent.n.wait, 'there was a light to wait for').toBeGreaterThan(60);
+    expect(silent.n.lit, 'and it was drawn at the gap').toBeGreaterThan(10);
   }, 300_000);
 
   it('sent into the light she is back on the rock, it is counted, and the key is still in time', () => {
