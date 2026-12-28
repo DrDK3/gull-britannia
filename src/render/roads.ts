@@ -3111,6 +3111,7 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
           float gContact = 1.0;
           float gPaved = 1.0;
           float gWallD = 4.0;
+          float onTarEdge = 0.0;
           vec4 pathOn = vec4(1.0); // Gull Britannia: (proof) how far out of each painted ground a path's fragment lies (m: tar, setts, flags, loose), negative on it
           vec2 gAt = vec2(vRoadWorld.x, -vRoadWorld.z);
           vec2 gDx = dFdx(gAt);
@@ -3121,7 +3122,7 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
             if (uGroundBox.z > 0.0 && cuv.x > 0.0 && cuv.y > 0.0 && cuv.x < 1.0 && cuv.y < 1.0) {
               gWallD = texture2D(uCourse, cuv).b * (255.0 / 32.0) - 4.0;
               gContact = gSkySeen(gWallD) * gParked(gAt);
-              if (abs(vKind.x - 4.0) < 0.5) pathOn = texture2D(uGround, cuv) * (255.0 / 32.0) - 4.0;
+              if (abs(vKind.x - 4.5) < 1.0) pathOn = texture2D(uGround, cuv) * (255.0 / 32.0) - 4.0;
             }
           }
           {
@@ -3516,6 +3517,12 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
               gContact = 1.0;
               gPaved = 0.0;
             }
+            // Gull Britannia: (proof) the few centimetres of face at a path's edge on open tar are the tar too, and lit as it is.
+            if (kind > 4.5 && kind < 5.5 && vKind.y < 0.15 && pathOn.r < -0.3) {
+              diffuseColor.rgb = 0.254 * vec3(0.355, 0.335, 0.307);
+              onTarEdge = 1.0;
+              gPaved = 1.0;
+            }
             // Gull Britannia: (paving) under the kerb's face the channel sees less of the sky; wet, all of it is darker.
             if (kind < 0.5 && hasFlag(floor(vKind.z + 0.5), 8.0)) gContact *= 1.0 - 0.4 * exp(min(abs(v) - w, 0.0) * 8.0); // (the mesh runs on past the kerb in places: no more than whole there)
             diffuseColor.rgb *= 1.0 - gDrench * gPaved * (0.36 + 0.16 * (1.0 - gHigh));
@@ -3532,6 +3539,7 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
         .replace(
           '#include <normal_fragment_maps>',
           `#include <normal_fragment_maps>
+          if (onTarEdge > 0.5) normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
           if (gNear > 0.0) {
             normal = gTilt(normal, gSlope * gNear * ${WET_LEVELS});
             normal = gTiltBy(normal, gNear * vec2(dot(rSV, dFdx(vRoad.xy)), dot(rSV, dFdy(vRoad.xy))));
