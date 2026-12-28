@@ -232,6 +232,9 @@ export const RECIPES: Record<string, Recipe> = {
   morse_tin: { group: 'mission', note: 'File 7: a spoon on a paint tin, in Morse: long, short, long, short.', len: 1.3, ref: 28, caption: 'Tapping on a tin, in code', layers: [0, 0.36, 0.54, 0.9].flatMap((at, i) => [...bell(i % 2 ? 1720 : 1480, at, i % 2 ? 0.12 : 0.26, 0.07), hiss(0.001, 0.03, 0.1, bp(3400, 2), { at })]) },
   // Gull Britannia: (helicopters) under a helicopter's rotor (src/gull/game/helicoptersPlay.ts).
   heli_wash: { group: 'world', note: 'Under a helicopter’s rotor: a heavy, beating gust.', len: 1.2, ref: 30, caption: 'Rotor downwash', layers: [hiss(0.04, 1.1, 0.4, bp(360, 0.7, 150), { color: 'brown' }), hiss(0.02, 0.6, 0.14, hp(1500))] },
+  // handoff: (floats) the courier seaplane (src/gull/game/seaplanesPlay.ts): her touch on the water, and her propeller's wash.
+  float_touch: { group: 'world', note: 'The courier seaplane alighting: two floats slap the water, a moment apart, and it hisses along them.', len: 2.6, ref: 60, caption: 'Seaplane alighting', layers: [tone('sine', [[0, 170], [0.2, 60]], 0.003, 0.25, 0.25), hiss(0.004, 0.3, 0.22, lp(1500)), hiss(0.08, 1.8, 0.24, bp(2400, 0.7, 1100), { at: 0.1 })] },
+  prop_wash: { group: 'world', note: 'Behind a seaplane’s propeller: a hard, fluttering push of air.', len: 1.2, ref: 30, caption: 'Propeller wash', layers: [hiss(0.03, 1.0, 0.4, bp(460, 0.7, 190), { color: 'brown' }), hiss(0.02, 0.4, 0.14, hp(1700))] },
   jet_strike: { group: 'world', note: 'A bird strike: a thump on the airframe, the engine coughing twice, feathers.', len: 2.2, ref: 120, caption: 'Bird strike', layers: [tone('sine', [[0, 120], [0.2, 45]], 0.003, 0.3, 0.4), hiss(0.002, 0.12, 0.3, lp(1200)), ...[0.45, 0.9].flatMap((at) => [hiss(0.01, 0.22, 0.3, lp(500), { at, color: 'brown' }), tone('square', [[0, 90], [0.15, 60]], 0.005, 0.2, 0.08, { at, filter: lp(700) })]), hiss(0.05, 0.9, 0.08, bp(4200, 2), { at: 1.1 })] },
   feathers: { group: 'world', note: 'A puff of feathers and an indignant gull.', len: 0.95, ref: 25, caption: 'Feathers fly', layers: [...[0, 0.12, 0.27].map((at) => hiss(0.01, 0.16, 0.16, bp(3800, 1.6), { at })), tone('triangle', [[0, 1250], [0.4, 900]], 0.02, 0.4, 0.08, { at: 0.3 })] },
   // handoff: (trains) the Kingswear branch (src/gull/game/trains.ts): the guard's whistle before the off, the doors
@@ -546,6 +549,15 @@ export const LOOPS: Record<string, LoopRecipe> = {
       { src: 'noise', filter: { type: 'bandpass', f: 1700, q: 1.1 }, gain: 0.005, gainTone: 0.009, lfo: { hz: 12, depth: 0.95, on: 'gain' } },
     ],
   },
+  // handoff: (floats) the courier seaplane: one radial engine and its propeller; and her floats on the water.
+  src_seaplane: {
+    group: 'world',
+    note: 'The courier seaplane: a nine-cylinder radial engine, from a lumpy tick-over to flat out (tone: its throttle).',
+    ref: 70,
+    caption: 'Seaplane engine',
+    layers: [],
+  },
+  src_floats: { group: 'world', note: 'Two floats running over the water: a hiss, and slaps (tone: her speed).', ref: 22, layers: [] },
   src_boom: {
     group: 'file6',
     note: 'The boom being raised: the drum turning, chain coming up.',

@@ -72,6 +72,9 @@ export class SeaplanesPlay {
           m.sayLineOnce('floats_round', 'floats.round_gull');
         } else if (m.radioQuiet()) m.sayLineOnce(`floats_round_${ev.why}`, `floats.round_${ev.why}`);
         return;
+      case 'touch':
+        m.sfx('float_touch', ev.at, 0);
+        return;
       case 'long':
         this.stats.long++;
         m.sayLineOnce('floats_long', 'floats.long');
@@ -105,7 +108,7 @@ export class SeaplanesPlay {
         if (g.mode !== Mode.Ground) return;
         this.stats.putOff++;
         g.shove(ev.push);
-        m.sfx('jet_wash', g.pos, -6);
+        m.sfx('prop_wash', g.pos, 0);
         m.sfx('squawk', g.pos, -6, 1.25);
         m.sayLineOnce('floats_putoff', 'floats.putoff');
         return;
@@ -114,7 +117,7 @@ export class SeaplanesPlay {
         this.stats.washes++;
         const push = FLOAT_WASH[0] + (FLOAT_WASH[1] - FLOAT_WASH[0]) * ev.close;
         g.shove(v3(ev.away.e * push, ev.away.n * push, 0.5));
-        m.sfx('jet_wash', g.pos, -9);
+        m.sfx('prop_wash', g.pos, -3);
         m.sayLineOnce('floats_wash', 'floats.wash');
         return;
       }

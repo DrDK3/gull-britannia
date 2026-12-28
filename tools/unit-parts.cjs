@@ -28,6 +28,7 @@ const HEAVY = {
   'tests/gull/strangerFinds8.test.ts': 347,
   'tests/gull/strangerFinishes7b.test.ts': 343,
   'tests/gull/strangerFinishes7a.test.ts': 326,
+  'tests/gull/seaplanes.test.ts': 240, // an estimate, from 157 s here
   'tests/gull/ordersPilot.test.ts': 540, // from CI's 725 for thirteen flights, with three of them gone
   'tests/gull/openings.test.ts': 320, // (File 9) with an eighth file's opening: estimated
   'tests/gull/strangerFinishes9.test.ts': 420, // estimated

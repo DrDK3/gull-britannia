@@ -352,6 +352,11 @@ export const TEXTURES: Record<string, Texture> = {
   tank: eng(3.3, 11025, 32, 70, 12, 0.25),
   tracks: { len: 2.6, sr: 16000, make: (s, r, n) => tracks(s, r, n) },
   heli: { len: 2.5, sr: 11025, make: (s, r, n) => blades(s, r, n) },
+  // handoff: (floats) The courier seaplane's nine-cylinder radial, ticking over at 700 turns a minute (52 firings a second)
+  // and at 2,200 flat out; its propeller tearing the air; the water under two floats.
+  radial: eng(3.4, 11025, 52, 105, 9, 0.3),
+  airscrew: air(5.9, 16000, 'pink', 2.2, 0.55),
+  floats_run: air(4.7, 32000, 'white', 1.4, 0.35),
   // (jets5) A low pass (jets.ts): each aircraft plays all three, from its own place in each.
   jet_rumble: { len: 9.7, sr: 8000, make: (s, r, n) => jetRumble(s, r, n) },
   jet_whine: { len: 5.3, sr: 22050, make: (s, r, n) => jetWhine(s, r, n) },
@@ -477,6 +482,17 @@ export const BED_DEFS: Record<string, BedDef> = {
     events: [{ name: 'track_squeal', every: [3, 9], gainDb: -6, rate: [0.9, 1.1], toneMin: 0.2 }],
   },
   src_heli: { layers: [{ tex: 'heli', db: -14, rateTone: 1.08 }] },
+  // handoff: (floats) her engine by its throttle (tone), and her floats by her speed on the water.
+  src_seaplane: {
+    layers: [
+      { tex: 'radial', db: -21, dbTone: -13, rateTone: 2.6, filter: { type: 'lowpass', f: 520, fTone: 2600 } },
+      { tex: 'airscrew', db: -60, dbTone: -19, filter: { type: 'bandpass', f: 260, fTone: 620, q: 0.8 } },
+    ],
+  },
+  src_floats: {
+    layers: [{ tex: 'floats_run', db: -46, dbTone: -20, filter: { type: 'bandpass', f: 900, fTone: 2600, q: 0.6 } }],
+    events: [{ name: 'lap_hull', every: [0.35, 1.1], gainDb: -7, rate: [0.9, 1.5], pan: 0.3 }],
+  },
   // (jets5) One aircraft standing still, for the sound board and the film (tone: far off to overhead). In play the engine
   // flies each aircraft by itself (engine.ts setAircraft, by jets.ts hearJet).
   src_jet: {
