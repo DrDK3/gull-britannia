@@ -57,6 +57,8 @@ export interface RealTown {
   town: { spec: { e0: number; n0: number; cell: number; nx: number; ny: number }; values: Float32Array };
   geo: DartGeo;
   noss: NossPatch;
+  /** Where a hardstanding was laid (src/app/pads.ts): the game's own, under today's buildings. */
+  pads: readonly { e: number; n: number }[];
 }
 
 let cached: RealTown | undefined;
@@ -67,6 +69,10 @@ export function realTownData(): RealTown {
   const geo = new DartGeo(manifest, grid(manifest.elevation), grid(manifest.current));
   layNossShore(geo.elevation); // As src/app/geoLoader.ts: the shore at Noss of 1967, before anything reads the ground.
   const features = features1967(withBayardsFort(JSON.parse(read('features.json').toString()) as DartFeatures));
+  // Today's buildings, as the game's loader has them when it lays the hardstandings (src/app/geoLoader.ts, before
+  // src/gull/view/era1967.ts makes them 1967's): the pads were laid here under 1967's buildings, and the tests' town
+  // had seven at Sandquay and two under the pontoons' huts that the game has not (reports/backlog.md, E-32).
+  const today = JSON.parse(read('features.json').toString()) as DartFeatures;
   // (roads) The roads of 1967, as the game has them (src/gull/view/era1967.ts data1967): today's were read here, so the
   // tests' town carved and planned College Way, Mount Boone Way and the other roads the game takes out.
   const roads = roads1967(JSON.parse(read('roads.json').toString()) as RoadsData);
@@ -75,7 +81,7 @@ export function realTownData(): RealTown {
   let town: { spec: typeof t; values: Float32Array } = { spec: t, values: Float32Array.from(raw, (v) => v * t.scale) };
   const quays = townQuays(town, features);
   town = { ...town, values: townWithoutWater(town, geo) };
-  const pads = layPads(padBuildings(features), town, geo, quays); // As src/app/geoLoader.ts: no hardstanding at Noss, or where 1967 leaves nothing.
+  const pads = layPads(padBuildings(today), town, geo, quays); // As src/app/geoLoader.ts: under today's buildings, none at Noss or where 1967 leaves nothing.
   if (pads.town) town = { ...town, values: pads.town };
   // As src/render/dart.ts: the quays filled behind, then the roads cut and filled.
   const filled = quays.length ? fillBehindQuays(town, quays) : Float32Array.from(town.values);
@@ -134,7 +140,7 @@ export function realTownData(): RealTown {
   // As src/render/dart.ts (`streetGroundAt`): the ground without the houses' shelves, which the terrace rule reads.
   const street = withoutPetroxYard(withoutShelves(uncut, cut, carved), petroxCut);
   const streetGroundAt = (e: number, n: number) => rdycPlatformAt(e, n) ?? sample(street, e, n) ?? noss.at(e, n) ?? geo.bedElevation(n, e);
-  cached = { features, roads, net, groundAt, streetGroundAt, quays, town: { spec: t, values: carved }, geo, noss };
+  cached = { features, roads, net, groundAt, streetGroundAt, quays, town: { spec: t, values: carved }, geo, noss, pads: pads.padded };
   return cached;
 }
 

@@ -1,0 +1,129 @@
+[
+ {
+  "name": "c1_edge_into_sun",
+  "file": "free",
+  "sun": [
+   14,
+   220
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e+s*-2,N=n+c*-2,X=E+s*20,Y=N+c*20;window.CAM=[[E,N,G(E,N)+1.7],[X,Y,G(X,Y)+5]];return JSON.stringify([e,n]);",
+  "fov": 70
+ },
+ {
+  "name": "c2_edge_sunlit",
+  "file": "free",
+  "sun": [
+   34,
+   95
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e+s*-2,N=n+c*-2,X=E+s*20,Y=N+c*20;window.CAM=[[E,N,G(E,N)+1.7],[X,Y,G(X,Y)+5]];return JSON.stringify([e,n]);",
+  "fov": 70
+ },
+ {
+  "name": "c3_kingswear_noon",
+  "file": "free",
+  "cam": [
+   [
+    -262,
+    405,
+    5.4
+   ],
+   [
+    200,
+    -40,
+    45
+   ]
+  ],
+  "fov": 30
+ },
+ {
+  "name": "c4_kingswear_evening",
+  "file": "free",
+  "sun": [
+   8,
+   300
+  ],
+  "evening": 1,
+  "cam": [
+   [
+    -262,
+    405,
+    5.4
+   ],
+   [
+    200,
+    -40,
+    45
+   ]
+  ],
+  "fov": 30
+ },
+ {
+  "name": "c5_hedge_gate",
+  "file": "free",
+  "js": "const f=g.dart.woodland.green.field; const G=(e,n)=>g.mission.world.groundAt(e,n); let b,bd=1e9; for(const l of f.lines){ if(!l.gate) continue; const e=(l.p0[0]+l.p1[0])/2,n=(l.p0[1]+l.p1[1])/2; const d=Math.hypot(e+1262,n+720); if(d<bd){bd=d;b=l;} } const e=(b.p0[0]+b.p1[0])/2,n=(b.p0[1]+b.p1[1])/2; const L=Math.hypot(b.p1[0]-b.p0[0],b.p1[1]-b.p0[1]),de=(b.p1[0]-b.p0[0])/L,dn=(b.p1[1]-b.p0[1])/L; const s=dn>0?-1:1; const x=e-s*dn*5+de*2.5,y=n+s*de*5+dn*2.5; window.CAM=[[x,y,G(x,y)+1.6],[e+de*-2,n-dn*2,G(e,n)+1.2]]; return JSON.stringify([e,n,bd]);",
+  "fov": 70
+ },
+ {
+  "name": "c6_castle_turf",
+  "file": "free",
+  "camG": [
+   536,
+   -668,
+   1.5,
+   488,
+   -655,
+   5
+  ],
+  "fov": 70
+ },
+ {
+  "name": "c7_gull_meadow",
+  "file": "free",
+  "js": "return JSON.stringify(window.S.stand(-1262,-720,-1300,-698));",
+  "fov": 70
+ },
+ {
+  "name": "c8_gardens_bench",
+  "file": "free",
+  "camG": [
+   -296,
+   478,
+   1.2,
+   -301,
+   520,
+   1.2
+  ],
+  "fov": 70
+ },
+ {
+  "name": "c9_lane_trees",
+  "file": "free",
+  "js": "const w=g.dart.woodland; const G=(e,n)=>g.mission.world.groundAt(e,n); let b,bs=-1; for(const y of w.input.ways){ if(y.e<-1600||y.e>900||y.n<-1400||y.n>1800) continue; let s=0; for(const a of [0,12,24]) for(const c of [-9,9]) s+=w.density(y.e+y.de*a+y.dn*c,y.n+y.dn*a-y.de*c)>0.5?1:0; s-=1e-5*Math.hypot(y.e-500,y.n+650); if(s>bs){bs=s;b=y;} } window.CAM=[[b.e,b.n,G(b.e,b.n)+1.6],[b.e+b.de*20,b.n+b.dn*20,G(b.e+b.de*20,b.n+b.dn*20)+1.8]]; return JSON.stringify([b,bs]);",
+  "fov": 70
+ },
+ {
+  "name": "c10_crown_close",
+  "file": "free",
+  "sun": [
+   34,
+   95
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e+s*14,N=n+c*14,X=E+s*20,Y=N+c*20;window.CAM=[[E,N,G(E,N)+1.7],[X,Y,G(X,Y)+7]];return JSON.stringify([e,n]);",
+  "fov": 70
+ },
+ {
+  "name": "c11_food_in_grass",
+  "file": "free",
+  "camG": [
+   -1262,
+   -720,
+   1.3,
+   -1259.5,
+   -718.5,
+   0.1
+  ],
+  "fov": 70,
+  "js": "const m=g.mission,h=(e,n)=>m.world.groundAt(e,n);[['chip',-1259.6,-718.7],['chip',-1259.2,-718.3],['pasty',-1258.6,-719.2]].forEach(([k,e,n])=>m.addItem(k,{e,n,h:h(e,n)+0.02},0.4));return m.items.length;"
+ }
+]
