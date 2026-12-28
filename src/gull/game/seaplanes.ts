@@ -89,9 +89,9 @@ export const FP = {
   tailplane: { half: 3.6, y: 3.36, z0: 4.55, z1: 5.95 },
   fin: { z0: 4.3, z1: 6.1, top: 5.75 },
 } as const;
-/** Her name and number, the game's own (no real machine's): "Copy", fourteen. */
+/** Her name and number, the game's own (no real machine's): "Copy", twenty-six. */
 export const FLOAT_NAME = 'КОПИЯ';
-export const FLOAT_NUMBER = '14';
+export const FLOAT_NUMBER = '26';
 /** How high the top of a wing is, `x` out. */
 export const wingTop = (w: 'upper' | 'lower', x: number) => FP[w].y + FP[w].rise * Math.abs(x) + FP[w].t / 2;
 

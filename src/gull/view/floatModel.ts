@@ -84,7 +84,7 @@ function fuselage(a: Airframe, near: boolean): void {
         p.push({ pts: [[u(1.7), 2.72], [u(1.5), 2.72], [u(1.5), 2.76], [u(1.7), 2.76]], rgb: DARK });
       }
     }
-    // Fourteen, a stencil two strokes thick, abaft the door.
+    // Her number, a stencil two strokes thick, abaft the door.
     for (const [dx, dy] of [[-0.018, -0.018], [0.018, -0.018], [-0.018, 0.018], [0.018, 0.018]] as const) {
       p.push(...numberPatches(FLOAT_NUMBER, 0.72, YELLOW).map((q) => ({ ...q, pts: q.pts.map(([x, y]) => [x + dx + u(3.0), y + dy + 2.95] as const) })));
     }
@@ -282,11 +282,12 @@ function float(a: Airframe, side: number, near: boolean): void {
     [F.step, H, F.deck, -0.3, F.keel], [F.step + 0.02, H * 0.98, F.deck, -0.2, -0.56], [0.8, H * 0.9, F.deck, -0.12, -0.42], [2.2, H * 0.66, F.deck - 0.02, 0, -0.18], [F.z1, H * 0.3, F.deck - 0.06, 0.18, 0.1],
   ];
   const pick = near ? cuts : cuts.filter((_, i) => i !== 1 && i !== 3 && i !== 7);
-  const wet = (p: THREE.Vector3): RGB => mix(mix(p.y > 0.05 ? PALE : hex(0x4a5a58), WEED, Math.max(0, 1 - Math.abs(p.y - 0.02) / 0.1) * 0.6), DARK, 0.04 + 0.03 * speck(p.x, p.y * 2, p.z));
+  const wet = (p: THREE.Vector3): RGB => mix(p.y > 0.09 ? PALE : p.y > 0 ? mix(PALE, WEED, 0.55) : hex(0x46544f), DARK, 0.04 + 0.03 * speck(p.x, p.y * 2, p.z));
   b.shine = G.paint;
   for (const s of [1, -1]) {
     const inside = (i: number) => V(0, 0.1, pick[i]![0]);
-    b.sheet(pick.map(([z, w, d, c]) => [V(s * w, c, z), V(s * w * 1.01, (c + d) / 2, z), V(s * w * 0.97, d, z)]), false, wet, inside);
+    // Her side, cut level at the water's edge and a hand over it, so that the weed's line is a line.
+    b.sheet(pick.map(([z, w, d, c]) => [c, Math.max(c, 0.0), Math.max(c, 0.09), d].map((y, i) => V(s * w * (i === 3 ? 0.97 : 1), y, z))), false, wet, inside);
     b.sheet(pick.map(([z, w, , c, k]) => [V(0, k, z), V(s * w * 0.55, k + (c - k) * 0.6, z), V(s * w, c, z)]), false, wet, inside);
     b.sheet(pick.map(([z, w, d]) => [V(0, d + 0.03, z), V(s * w * 0.97, d, z)]), false, (p) => mix(GREY, DARK, 0.06 + 0.04 * speck(p.x, 1, p.z)), () => V(0, -9, 0));
     if (near) b.tube(pick.slice(0, 6).map(([z, w, , c]) => V(s * (w + 0.012), c, z)), 0.02, 5, SEAM);
@@ -297,7 +298,7 @@ function float(a: Airframe, side: number, near: boolean): void {
     b.shine = G.matt;
     for (const z of [-4.9, -3.4, -0.6, 1.1]) b.turn(V(0, F.deck + 0.02, z), V(0, 1, 0), [[0, 0.13], [0.035, 0.13], [0.04, 0.11], [0.04, 0.001]], 12, SEAM);
     // A strip to walk on, a cleat at each end, a rubber on the nose.
-    b.box(-0.17, 0.17, F.deck + 0.025, F.deck + 0.034, -2.9, 0.6, DARK);
+    b.box(-0.17, 0.17, F.deck + 0.01, F.deck + 0.036, -2.9, 0.6, hex(0x2f3536));
     b.shine = G.metal;
     for (const z of [F.z0 + 0.7, 2.4]) {
       b.tube([V(-0.09, F.deck + 0.09, z), V(0.09, F.deck + 0.09, z)], 0.018, 5, METAL);
@@ -412,7 +413,7 @@ export function* floatLaunch(near: boolean): Generator<unknown, Airframe> {
   const h = lines({ L: D.length, B: D.beam, sheer: D.rail, bow: 0.3, stern: 0.06, draft: 0.42, transom: 0.76, bilge: 0.34 });
   const GREEN = hex(0x4c5a44);
   b.shine = G.paint;
-  planks(b, h, near ? 7 : 2, near ? 18 : 7, near ? 0.013 : 0, (k, p) => mix(p.y < 0.06 ? hex(0x33211d) : k >= (near ? 6 : 1) ? hex(0xb9b7a4) : GREEN, DARK, 0.05 + 0.05 * speck(p.x, p.y, p.z)));
+  planks(b, h, near ? 7 : 2, near ? 18 : 7, near ? 0.013 : 0, (k, p) => mix(p.y < 0.06 ? hex(0x33211d) : near && k >= 6 ? hex(0xb9b7a4) : GREEN, DARK, 0.05 + 0.05 * speck(p.x, p.y, p.z)));
   transom(b, h, GREEN);
   b.shine = G.matt;
   planks(b, h, near ? 4 : 1, near ? 14 : 7, 0, () => hex(0x7a6f58), 0.05);

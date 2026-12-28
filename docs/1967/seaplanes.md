@@ -33,7 +33,7 @@ which is why she is the only one that fits the river. The big flying boat stays 
 Lower Ferry (D274): she has nowhere to run. A Soviet type rather than a British one because the record has no British
 one to draw.
 
-She is called «Копия» ("Copy") and numbered 14, both the game's own. Naval grey over pale blue-grey, red stars as the
+She is called «Копия» ("Copy") and numbered 26, both the game's own. Naval grey over pale blue-grey, red stars as the
 other machines wear them, the name in small letters below the cockpit.
 
 ## Her figures, and what was made of them
