@@ -96,7 +96,7 @@ import { SoundDriver, landFromTrees } from './sound/driver'; // handoff: (sound)
 import { BRIEFINGS, FREE_DATELINE, OPERATIONS, SECOND_BRIEFINGS, type Briefing } from './briefings';
 import { fingerOnly, mainFinger, readDevice } from './device';
 import { SlowPicture } from './slowPicture';
-import { GLASS, glassWords } from './touch';
+import { GLASS, contextButton, glassButtons, glassWords, schooled, type GlassButtons } from './touch';
 import { steerWords } from './steerWords';
 import { InputMap, PAD_LOOK_RATE, loadBindings, padChanges, readPad, saveBindings, touchCode, trackpadSteer, type Device, type InputProfile, type PadLike } from './input';
 import { intersects, placeBox, type Box } from './labels';
@@ -393,6 +393,8 @@ export interface GameState {
    * thumb can finish and says what the rest want. A key pressed, on a keyboard case say, puts an end to it.
    */
   thumbsOnly: boolean;
+  /** (glass) The buttons under the right thumb now (app/touch.ts glassButtons); read only on the glass. */
+  glass: GlassButtons;
   /** The window is taller than it is wide: a thumb's game waits until it is turned. */
   upright: boolean;
   /** The plate that offers the smooth picture is up (slowPicture.ts). */
@@ -625,6 +627,9 @@ export class GullGame {
    * For how long (operation time) the plain drop ring has been in the picture with its label this operation, and when
    * it was last so: the ring says what it marks for the first few seconds it is seen.
    */
+  /** (glass) What this file has named to a thumb so far, and when its prompt last lit the context button (mission s). */
+  private readonly glassNamed = new Set<ActionId>();
+  private glassActAt = -Infinity;
   private dropHintShown = 0;
   private dropHintLast = -1;
   /** When the drop ring was last in the picture (operation seconds). */
@@ -743,6 +748,7 @@ export class GullGame {
       device: this.hands.only ? 'touch' : 'keys',
       finger: this.hands.main,
       thumbsOnly: this.hands.only,
+      glass: glassButtons({ stance: 'feet', prompt: undefined, named: new Set(), schooled: false, since: Infinity }),
       upright: isUpright(),
       smoothOffer: false,
       pauseTab: 'orders',
@@ -1389,6 +1395,8 @@ export class GullGame {
     this.messages.clear();
     this.coach = new Coach(m);
     this.coach.can = (id) => !this.onGlass || GLASS.has(id);
+    this.glassNamed.clear();
+    this.glassActAt = -Infinity;
     this.places = new PlaceWatch();
     this.placeT = m.elapsed;
     if (this.narrator?.m !== m) this.narrator = new Narrator(m, this.narratorMemory).attach();
@@ -2428,6 +2436,7 @@ export class GullGame {
         // The line's own priority, as the story wrote it ('urgent', 'normal', 'flavour'). A line that comes with an
         // alert, or in the last minutes of the clock, is heard at once unless it is only flavour.
         const said = this.worded(e.text);
+        for (const id of actionsIn(said)) this.glassNamed.add(id);
         if (said) this.messages.radio(e.speaker, said, radioPriorityOf(e.priority, urgent), e.moot);
         break;
       }
@@ -2481,6 +2490,23 @@ export class GullGame {
     if (!p) return undefined;
     const text = this.worded(steerWords(p.id, p.text, p.nudged, this.input.device === 'keys' ? this.input.profile : 'pad'));
     return text === p.text ? p : text ? { ...p, text, actions: actionsIn(text) } : undefined;
+  }
+
+  /** (glass) The buttons for this moment, told to the interface when they change. */
+  private setGlass(m: Mission): void {
+    if (!this.onGlass) return;
+    const prompt = this.promptNow()?.text;
+    for (const id of actionsIn(prompt ?? '')) this.glassNamed.add(id);
+    if (contextButton(prompt).live) this.glassActAt = m.elapsed;
+    const mode = m.gull.mode;
+    const now = glassButtons({
+      stance: mode === Mode.Ground ? 'feet' : mode === Mode.Water ? 'afloat' : 'air',
+      prompt,
+      named: this.glassNamed,
+      schooled: schooled(m),
+      since: m.elapsed - this.glassActAt,
+    });
+    if (JSON.stringify(now) !== JSON.stringify(this.st.glass)) this.publish({ glass: now });
   }
 
   /** Announce changes of orders: an objective done or failed, and a new one to act on. */
@@ -3257,6 +3283,7 @@ export class GullGame {
     this.gustCued = gusting;
     // The one prompt on show is the coach's choice: a lesson, a reminder, or the mission's own prompt.
     this.messages.setPrompt(this.st.gate === 'flying' ? this.promptNow() : undefined);
+    this.setGlass(m);
     this.messages.step(0);
     // File 1's flying lessons: only what the lesson needs (the prompt and Mother; the orders once airborne). The rest
     // comes in as they end: the gull's status, the wind and the courier's clock, which starts then (m1watch.ts).

@@ -97,7 +97,7 @@ const PAD_LABELS: Record<string, string> = {
  * The names of the glass's controls, as they are painted on them (ui/Thumbs.tsx draws these same words). The beak's
  * button is one name whatever it does: the prompt after it says which ("[Beak] Snatch the chip", "[Beak] Deliver").
  */
-export const TOUCH_LABELS: Partial<Record<ActionId, string>> = { look: 'Left thumb', flap: 'Flap', land: 'Land', scout: 'Scout', interact: 'Beak', eat: 'Eat', pause: 'Pause', smooth: 'Yes' };
+export const TOUCH_LABELS: Partial<Record<ActionId, string>> = { look: 'Left thumb', flap: 'Flap', land: 'Land', scout: 'Scout', forward: 'Go', interact: 'Beak', eat: 'Eat', poop: 'Drop', signal: 'Signal', call: 'Call', pause: 'Pause', smooth: 'Yes' };
 /** The code of a button on the glass. */
 export const touchCode = (id: ActionId): string => `Touch:${id}`;
 export const isTouch = (code: string) => code.startsWith('Touch:');

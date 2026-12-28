@@ -15,7 +15,7 @@ A free, single-player seagull stealth comedy that plays in the browser. You are 
 
 **https://drdk3.github.io/gull-britannia/** (press kit: [`press/`](https://drdk3.github.io/gull-britannia/press/))
 
-A computer with a browser that has WebGL 2 (current Chrome, Edge, Firefox or Safari). A mouse and keyboard is best; keyboard alone, a trackpad and a controller all work. The first visit downloads about 4 MB and lays the town out in a few seconds. A phone, or a window narrower than 560 px, is shown a landing page first (the premise, pictures, "send yourself the link", and "Try anyway"); nothing of the town is fetched until the player chooses to.
+A computer with a browser that has WebGL 2 (current Chrome, Edge, Firefox or Safari). A mouse and keyboard is best; keyboard alone, a trackpad and a controller all work. The first visit downloads about 4 MB and lays the town out in a few seconds. On a telephone or tablet held on its side every file can be flown with two thumbs: the left steers, the right has the buttons. A phone, or a window narrower than 560 px, is shown a landing page first (the premise, pictures, "send yourself the link", and "Try anyway"); nothing of the town is fetched until the player chooses to.
 
 Each operation opens on the scene with a **Click to fly** card: nothing moves and the clock does not start until you take control. Click to capture the mouse, or choose **Keyboard only** (look with the arrow keys) or **Trackpad** (point to steer, tap to act). Esc pauses and releases the mouse.
 

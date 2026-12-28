@@ -34,7 +34,7 @@ export function openedNow(st: Pick<GameState, 'saved' | 'settings' | 'thumbsOnly
     // found File 8 and could not yet open File 9.
     return st.settings.unlockAll || i === 0 || done.includes(o.after ?? OPERATIONS[i - 1]!.id);
   });
-  return { files, done: done.filter((id) => files.includes(id)), again: !st.thumbsOnly && files.some(hasSecondSitting) };
+  return { files, done: done.filter((id) => files.includes(id)), again: files.some(hasSecondSitting) };
 }
 
 export function recordsOf(st: Saves): Records {

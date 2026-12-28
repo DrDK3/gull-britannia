@@ -160,8 +160,10 @@ function board(f: Flown, o: Order): void {
 }
 
 /** Carry out one order. */
-export function flyOrder(key: string, how: Parameters<typeof layOrders>[1] = {}): Flown {
+/** `glass` puts a hand between the pilot and the mission: a thumb's (thumb.ts glove). */
+export function flyOrder(key: string, how: NonNullable<Parameters<typeof layOrders>[1]> & { glass?: (m: FreeFlight) => void } = {}): Flown {
   const f = layOrders([key], how);
+  how.glass?.(f.m);
   const o = orderOf(key)!;
   const { m, p } = f;
   const press = (c: Partial<GullControls> = {}) => {
