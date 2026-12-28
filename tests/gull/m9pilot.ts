@@ -222,8 +222,9 @@ export function farewell(r: Run9): boolean {
 }
 
 /** The whole file. */
-export function play9(seed: number, style: Style = 'careful'): Run9 & { ok: boolean; why: string } {
+export function play9(seed: number, style: Style = 'careful', watch?: (m: Mission9) => void): Run9 & { ok: boolean; why: string } {
   const r = fresh9(seed);
+  watch?.(r.m);
   const acts: [string, () => boolean][] = [
     ['find', () => findHer(r)],
     ['in', () => lead(r, style)],

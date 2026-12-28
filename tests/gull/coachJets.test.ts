@@ -1,9 +1,11 @@
 /**
  * (V-16, the fifth review) In free flight, while the jets' warning was up ("Jets up-river: go low"), the coach's prompt
- * said "Wind enough to kite. Turn to face it". Now every coach prompt is held while a warning or a pass is on
- * (Coach.jetsOn: the watch plate's cue), and comes back after.
+ * said "Wind enough to kite. Turn to face it". Every lesson and reminder is held while a warning or a pass is on
+ * (Coach.jetsOn: the watch plate's cue), and comes back after. (encore, F-15) A file's own prompt, the one thing to do, is
+ * held only while the warning is read (JETS_READ_S): held to the end of the pass it was away up to 44 s of File 9.
  */
 import { describe, expect, it } from 'vitest';
+import { JETS_READ_S } from '../../src/gull/game/coach';
 import { Mode } from '../../src/gull/game/gull';
 import type { Mission1 } from '../../src/gull/game/m1';
 import { SAFE_LOW } from '../../src/gull/game/jets';
@@ -11,7 +13,7 @@ import { v3 } from '../../src/gull/game/world';
 import { layFile, Stranger } from './stranger';
 
 describe('the coach against the jets (V-16)', () => {
-  it('free flight in a breeze, a pass forced: no prompt while the warning or the pass is on, prompts before and after', () => {
+  it('free flight in a breeze, a pass forced: nothing taught while the warning or the pass is on, prompts before and after', () => {
     const { m, jets } = layFile('free', { weather: 'breeze' });
     // handoff (middles): the stranger now does {call} when a prompt names it, so by 25 s it had done every lesson free
     // flight has; at 15 s the call and walk lessons are still to come when the pass is over.
@@ -28,7 +30,8 @@ describe('the coach against the jets (V-16)', () => {
       if (cue) {
         cueSteps++;
         // (seventh, X-3) Held for a gull the aircraft could touch: in the air, or on its feet above SAFE_LOW.
-        if (p && s.coach.jetsOn()) shownUnderCue.push(`${m.elapsed.toFixed(1)} ${p}`);
+        const q = s.coach.prompt();
+        if (q && s.coach.jetsOn() && (q.kind !== 'action' || s.coach.jetsHold())) shownUnderCue.push(`${m.elapsed.toFixed(1)} ${p}`);
       } else if (p) {
         if (cueSteps === 0) before++;
         else after++;
@@ -68,6 +71,20 @@ describe('the coach against the jets (V-16)', () => {
     expect(!!m.jets.cue()).toBe(true);
     expect(s.coach.jetsOn()).toBe(true);
     expect(s.coach.prompt()).toBeUndefined();
+    // (encore, F-15) Read, it stands aside for the one thing to do, and only for that; a new pass is read afresh.
+    const own = m.prompt;
+    m.prompt = () => 'Fly on, to the marker.';
+    let held = 0;
+    for (let i = 0; i < 9 * 60 && !s.coach.prompt(); i++) {
+      s.coach.step(1 / 60);
+      held += 1 / 60;
+    }
+    expect(m.jets.cue(), 'the warning is still on').toBeTruthy();
+    expect(held).toBeCloseTo(JETS_READ_S, 0);
+    expect(s.coach.prompt()).toMatchObject({ kind: 'action', text: 'Fly on, to the marker.' });
+    m.prompt = () => '';
+    expect(s.coach.prompt()).toBeUndefined();
+    m.prompt = own;
   }, 300_000);
 
   // (the ninth review, Z-9) "Wind enough to kite" was on the screen with a battery's round two seconds off. Under any

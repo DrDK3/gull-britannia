@@ -373,6 +373,13 @@ export function buildM9Prop(p: Prop): THREE.Object3D {
   return new THREE.Group();
 }
 
+/** (encore) The lighter afloat again and level, after a photograph of her going down. */
+export function levelLighter(o: THREE.Object3D): void {
+  const hull = o.children[0]!;
+  hull.rotation.set(0, 0, 0);
+  hull.position.y = 0;
+}
+
 /** What changes: her painter, the lighter going down, the lights. */
 export function syncM9Prop(o: THREE.Object3D, p: Prop, dt: number, still: boolean, camera: THREE.Camera, burstAge: number): void {
   if (p.kind === 'water_light') syncLight(o, p, dt, still, camera);

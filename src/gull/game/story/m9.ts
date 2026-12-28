@@ -150,6 +150,7 @@ export const M9_STORY: FileStory = {
     { id: 'm9.offline', when: 'Called off the line.', lines: [say('merriman', 'Not on, pilot. I have the one. From me to her, and call when you are on it.')] },
     { id: 'm9.fire', when: 'She fires.', lines: [say('merriman', 'Pilot is on. Fire one. There is only one. Fire it.', 'urgent')] },
     { id: 'm9.wait', when: 'The torpedo has reached the lighter, and nothing.', lines: [say('merriman', 'Made in 1944. One must give it a moment.', 'urgent')] },
+    { id: 'm9.look', when: 'Eight seconds more, and the gull has not looked at the lighter (once).', lines: [say('merriman', 'Pilot is looking the other way. There is only the one. One would rather he saw it.')] },
     {
       id: 'm9.burst',
       when: 'The lighter goes up.',
