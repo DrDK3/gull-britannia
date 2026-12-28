@@ -160,7 +160,7 @@ async function thumbs(context, page) {
     const size = page.viewportSize();
     LEFT = { x: Math.round(size.width * 0.16), y: size.height - 130 };
     let s = await step(0);
-    const st = { ground: 0, wait: 0, scouted: 0, landing: 0, stuck: 0, near: 0, on: 0, crab: 0, at: undefined, empty: false };
+    const st = { ground: 0, wait: 0, scouted: 0, landing: 0, stuck: 0, near: 0, on: 0, onFor: '', crab: 0, at: undefined, empty: false };
     const t0 = s.t;
     while (s.running && s.gate === 'flying' && s.t - t0 < cap && !done(s)) {
       seen = s.buttons;
@@ -192,8 +192,10 @@ async function thumbs(context, page) {
           await look(face);
           await hold(Math.abs(face.yaw) > 0.7 ? undefined : 'forward', p);
         } else if (s.flat !== undefined && (/\{(forward|land)\}/.test(p) || st.near > 4) && (s.flat < 12 || (/\b(walk|paddle)/i.test(p) && s.flat < 40 && s.level))) {
-          // (Standing on the marker and still told to walk, it walks straight on: at the head of File 8's stair.)
-          st.on = s.flat < 0.6 && st.on <= 0 ? 1.5 : st.on - dt;
+          // (Standing on the marker and still told to walk, it walks straight on: at the head of File 8's stair.
+          // Once for each thing it is told: a marker that has moved on is turned to.)
+          if (s.flat < 0.6 && st.onFor !== p) Object.assign(st, { on: 1.5, onFor: p });
+          else st.on -= dt;
           const there = st.on > 0;
           await look(there ? undefined : face);
           // (It turns to the marker before it walks: a walk begun looking the other way goes the other way.)
