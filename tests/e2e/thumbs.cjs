@@ -199,7 +199,7 @@ async function thumbs(context, page) {
         }
       } else {
         st.ground = 0;
-        const flyOn = verb === 'poop' ? /^\{poop\}/.test(p) : /^Fly\b/.test(p) && !/\{land\}/.test(p);
+        const flyOn = /^\{poop\}/.test(p) || (/^Fly\b/.test(p) && !/\{land\}/.test(p));
         if (flyOn) st.landing = 0;
         if (/^\{poop\}/.test(p) && st.wait <= 0) {
           await press('poop', p);
