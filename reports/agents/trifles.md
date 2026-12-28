@@ -81,8 +81,10 @@ No cap was raised and no program is new at the title. By step, on every preset:
 - **The nest**: some 7,000 triangles more a pass that draws it. **Beasts**: triangles as before, about a third of the vertices.
 - **Texture bytes**: none. Nothing is fetched.
 
-The steps were not timed one at a time on a card: there is none here. The whole frame on the software renderer is within its own noise (own frames, Smooth and Balanced, same eyes: between x0.8 and x1.2).
-The load to the title on CI's `gate` job: 17.0 s before, 16.6 s after. LOADHERE
+The steps were not timed one at a time on a card: there is none here. The whole frame on the software renderer is within its own noise (own frames, Smooth and Balanced, same eyes: between x0.8 and x1.3).
+The load to the title on CI's `gate` job: 17.0 s before, 16.6 s after. Here, three loads each, the title's median was 32.3 s before and 19.6 s after
+(29 to 39 s, and 19 to 22 s): that difference is how busy the machine was, not this work; CI's is the fairer pair. After the merge of `canopy` the title holds 53 programs, 1,331 made and 7,507,823 vertices.
+The cinema's 24 frames together: Smooth 10,907 calls and 77.16 M triangles before, 10,824 and 77.19 M after; Balanced 22,215 and 161.46 M, then 22,112 and 161.50 M.
 
 ## 4. How the next sitting takes part
 
@@ -129,10 +131,15 @@ The load to the title on CI's `gate` job: 17.0 s before, 16.6 s after. LOADHERE
   afloatModels 4, flotilla 19, craft 12, fittings 11, flagsWind 5, looseCraft 11, cruiser 15, patina 5, waterSkyline 12, waterTone 7, cascadeShine 7, riverTraffic 8, m7walkin 12.
 - `deckLoad.test.ts` was changed with the thing it holds: one mesh a type of car, not two.
 - Nothing was baked, nothing solid touched, `moverShapes` as it was. The lead's trial bake should change no cell and no list.
-- Pictures: every frame of `tools/trifles/frames.json` before and after on Smooth and Balanced, and after on Ultra (all 25), with 13 of them before on Ultra. No shader warning in any run.
+- Pictures: `tools/trifles/frames.json`, a01 to a24 before and after on Smooth and Balanced, and a01 to a25 after on Ultra, with 13 of them before. The wet road (a25) has no before; the minute of cloud (m0 to m5) is on Balanced only. No shader warning in any run.
   On Ultra each was looked at: the ferry, the tug, the Duke at noon and dusk, the train, the chimneys at three hours, the hills, the tank, the nest, cow and sheep, the car park, File 9's shot and smoke, the gun, the wet road.
-  Before and after the eyes of a06 to a09 and a16 to a19 differ (nearer now), so their figures are not to be compared.
-CINHERE
+  The eyes of a06 to a09, a16 to a19 and a22 were moved between before and after, and the tank (a13) stands elsewhere on Ultra, so those pairs show the thing, not the cost. The grey wedge in a21's before is the frame's own fault (section 2).
+- The cinema's frames: before and after on Smooth and Balanced, all 24, as above. On Ultra the before set is the lead's own (taken on the same main), and the after set was taken once
+  `canopy` was merged, 21 of 24 (the last three ran out of time: `x2`, `x3`, `x4`). It is 50 M triangles lighter, which is `canopy`'s taking the trees out of Ultra's occlusion and not this sitting's: do not read it as my cost.
+- After the merge of `canopy`: type check, lint, build, puff 9, cloudShade 5, townAir 5, finish 9 and CI (run 52202651833, commit f7b5d5b) all green; Ultra still has 15 texture units in its fullest material.
+- `settings`, `launch` and `a11y` were run before and after on CI only, not here.
+- `listed` 12 and `ferryQueues` 4 also pass alone. The other suites of the list above were run before the merge.
+- No command was refused by a permission or safety check.
 - Not seen in a picture: the additions' fires (the field kitchen in my frame has no smoke, before or after), the missiles', jets' and helicopters' smoke, File 7's vents, the
   HUD over any of it, and reduced motion, which is held by tests only.
 
