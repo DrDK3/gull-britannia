@@ -114,6 +114,8 @@ const { check, finish } = tally();
   // on a day that began with a ride or a sighting no station was fixed.
   await page.evaluate(() => window.__gull.game.updateSettings({ ordersPin: false }));
   check('and File 2 is what it offers', await page.evaluate(() => /Proceed to File 2/.test(document.querySelector('.gb-sheet-foot .gb-primary')?.textContent ?? '')));
+  // The title and the weather with the picture held: every frame behind them is seconds on a software renderer.
+  await page.evaluate(() => cancelAnimationFrame(window.__gull.game.raf));
   await tap('Title screen');
   await waitScreen(page, 'title', 30000);
   check('the title has File 2 open, and File 1 for a second sitting', await waitFor(page, () => !document.querySelectorAll('.gb-menu-files button')[2]?.disabled && !!document.querySelector('[data-again="m1"]'), null, 10000));

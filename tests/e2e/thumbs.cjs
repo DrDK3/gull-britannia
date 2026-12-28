@@ -80,7 +80,7 @@ async function thumbs(context, page) {
       g.frozen = true;
       for (let i = 0; i < n && g.state.gate === 'flying' && g.mission.running; i++) {
         g.step(1 / 60);
-        if (i % 6 === 5) g.publishHud(g.mission);
+        if (i % 6 === 5 && i < n - 1) g.publishHud(g.mission);
       }
       const m = g.mission;
       g.showMessages(n / 60);
