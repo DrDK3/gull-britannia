@@ -233,6 +233,12 @@ export const MOMENT_PRINTS: Record<string, { caption: string; kept: string; lost
     lost: 'Off Warfleet, 21.36. One lighter. The rest was entered as weather.',
     line: ['merriman', 'The pilot was looking the other way. One has enclosed a photograph.'],
   },
+  // (latefiles) In play five seconds after the hit, on the way home from it; on the sheet for whoever hit it.
+  m7: {
+    caption: 'The galley ventilator, Protokol. One. Forty litres.',
+    kept: 'The galley ventilator, Protokol. One. Forty litres.',
+    lost: 'The galley ventilator, Protokol. One, late.',
+  },
 };
 
 /** Which way `who` faces (compass, rad), where that is known: a portrait is taken from the front. */
