@@ -67,8 +67,11 @@ const M = [
       const s = window.F;
       const ok = new Function('f', 's', `return ${w}`);
       let i = 0;
+      let view;
       for (; i < 60 * 1500 && !(s.flight && ok(s.flight, s)); i += 1) {
         window.S.run(1);
+        // The spray is laid as the frames go by; here they go by undrawn.
+        if (s.flight && i % 2 === 0) { view ||= g.floatsView; view.sync(1, (e, n, h, o) => g.view.toScene(e, n, h, o), g.mission.world.waterLevel, 0, g.mission.elapsed, false); }
         if (s.flight) s.flight.fussy = false;
         // The gull out of the way, unless the picture is the player's.
         if (i % 30 === 0 && !hud) { const q = g.mission.gull; q.pos = { e: -262, n: 60, h: 40 }; q.vel = { e: 0, n: 0, h: 0 }; }
@@ -76,6 +79,12 @@ const M = [
       const p = s.plane.pose;
       const wl = g.mission.world.waterLevel;
       const of = (v) => [p.e + v[0] * Math.cos(p.heading) - v[2] * Math.sin(p.heading), p.n - v[0] * Math.sin(p.heading) - v[2] * Math.cos(p.heading), Math.max(wl + 0.7, p.h + v[1])];
+      if (hud) {
+        // The player's own picture: the gull on the wing beside her, looking at her, for the last second of it.
+        const [e, n, h] = of([-24, 9, 16]);
+        window.S.at(e, n, h, Math.atan2(p.e - e, p.n - n), -0.22, 9);
+        window.S.run(45);
+      }
       const w0 = g.sceneWeather();
       if (sun) g.view.setWeather(sun === 'eve' ? { ...w0, sunElevationDeg: 7, sunAzimuthDeg: 300, evening: 1 } : { ...w0, sunElevationDeg: -9, sunAzimuthDeg: 325 });
       if (sun) g.mission.lightsUp = () => 1;

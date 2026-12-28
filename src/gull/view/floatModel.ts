@@ -120,7 +120,7 @@ function fuselage(a: Airframe, near: boolean): void {
     a.shine = G.matt;
     a.box(-0.8, 0.8, 3.5, 4.2, -2.82, -2.78, hex(0x39413f));
     for (const s of [1, -1]) a.box(s * 0.4 - 0.2, s * 0.4 + 0.2, 3.6, 4.02, -3.1, -3.02, hex(0x4a3524));
-    a.box(-0.7, 0.7, 3.62, 3.86, -4.0, -3.84, DARK);
+    a.box(-0.42, 0.42, 3.62, 3.86, -3.98, -3.86, DARK);
     a.tube(Array.from({ length: 9 }, (_, k) => V(-0.4 + Math.cos((k / 8) * Math.PI) * 0.15, 3.86 + Math.sin((k / 8) * Math.PI) * 0.12, -3.74)), 0.014, 5, DARK);
   }
 }

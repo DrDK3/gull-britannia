@@ -26,6 +26,8 @@ export interface FloatWake { x: number; z: number; hx: number; hz: number; speed
 
 export const PLANE_FAR_M = 130;
 export const LAUNCH_FAR_M = 90;
+/** Below this much engine the propeller's blades are seen. */
+export const BLADES_BELOW = 0.1;
 const NAME = 'seaplanes';
 /** Puffs of spray and smoke: how many, how long one lasts (s), how often a pair leaves the floats at speed (s). */
 const SPRAY_N = 72;
@@ -90,8 +92,20 @@ export class SeaplanesView {
       return [];
     });
     // What the eye sees of a turning propeller: a thin dark disc, and the blades' blur in it (the helicopters' own).
-    const smoke = new THREE.MeshBasicMaterial({ color: 0x1c1f1a, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide });
-    const disc = (blades: number) => mesh(discGeometry(FP.prop.r, 0, blades, 1).rotateX(Math.PI / 2), smoke, this.plane);
+    const smoke = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    const disc = (blades: number) => {
+      const g = discGeometry(FP.prop.r, 0, blades, 1).rotateX(Math.PI / 2);
+      // A small disc seen against bright water wants more body than a rotor's; and its tips' yellow draws a ring.
+      const c = g.getAttribute('color') as THREE.BufferAttribute;
+      const at = g.getAttribute('position');
+      const [dark, tip] = [new THREE.Color(0x1c1f1a), new THREE.Color(0xc99a1c)];
+      for (let i = 0; i < c.count; i++) {
+        const rim = Math.hypot(at.getX(i), at.getY(i)) > FP.prop.r * 0.95;
+        const k = rim ? tip : dark;
+        c.setXYZW(i, k.r, k.g, k.b, Math.min(0.75, c.getW(i) * (rim ? 3.4 : 2.1)));
+      }
+      return mesh(g, smoke, this.plane);
+    };
     this.discs = { blur: disc(4), plain: disc(0) };
     for (const d of [this.discs.blur, this.discs.plain]) {
       d.position.copy(this.prop.position);
@@ -172,8 +186,8 @@ export class SeaplanesView {
       const on = game.hull.active;
       const turning = game.engine > 0.02;
       this.prop.rotation.z = still ? 0.3 : propAngle(game.turned);
-      // Flat out the eye has only the blur; the blades are for an engine idling or stopped.
-      this.prop.visible = still || game.engine < 0.5;
+      // From a tick-over up the eye has only the blur; the blades are for an engine stopped, stopping or being started.
+      this.prop.visible = still || game.engine < BLADES_BELOW;
       this.discs.blur.visible = turning && !still;
       this.discs.plain.visible = turning && still;
       this.discs.blur.rotation.z = this.prop.rotation.z;
