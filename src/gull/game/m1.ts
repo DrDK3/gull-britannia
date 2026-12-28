@@ -137,6 +137,15 @@ export function friendPose(t: number): { door: number; reach: number; holds: '' 
 const OWN_WAY_M = 100;
 
 /**
+ * (O-125) The station's roof for the order "Land on the station roof": the building's rectangle on the map about
+ * `M1.stationRoof` (m east and west of it, south, north: a metre or two generous, since the height does the telling)
+ * and how far under the flat's level a gull's middle may be (m): the slopes, the canopy over the pavement and the
+ * covered approach's roof are the station's roof to whoever lands on them; the pavement under the canopy, 3 m lower
+ * still, is not. `settled` is how long on its feet (s), so a bounce off the slates is not a landing.
+ */
+export const STATION_ROOF = { e: 7, s: 16.5, n: 10.5, below: 2.4, settled: 0.25 };
+
+/**
  * (W-18) When the plan may say "go" (Mission1.outOfEarshot): each man this far from the table (m; a metre beyond where a
  * wingbeat is heard) and with this long still to look away (s; the gull needs a second to come down and one to go).
  */
@@ -497,6 +506,9 @@ export class Mission1 extends Mission {
       this.stationPerch.highlight = true;
       this.sayLine('m1.takeoff');
     }
+    // (O-125) Down anywhere on the station's roof: landed. The owner came down on the roof away from the marker,
+    // walked to it, and nothing knew: only a glide onto the marked spot itself had ended the lesson.
+    if (this.objectiveState('perch') === 'active' && this.onStationRoof()) this.endLessons(false);
     if (this.objectiveState('perch') === 'active' && this.hintTimer > 40) this.sayLineOnce('perch_hint', 'm1.perch_hint');
     // A gull that makes its own way to the cove has finished its lessons too: the orders, the HUD and the clock follow.
     if (!this.lessonsOver && this.objectiveState('takeoff') === 'done' && Math.hypot(g.pos.e - M1.table.e, g.pos.n - M1.table.n) < OWN_WAY_M) this.endLessons(true);
@@ -621,6 +633,15 @@ export class Mission1 extends Mission {
     const g = this.gull.pos;
     const p = this.mackerel.pos;
     return Math.hypot(p.e - g.e, p.n - g.n) > 20 || this.elapsed - this.mackerelAt >= FRIEND.holdForFish;
+  }
+
+  /** (O-125) On its feet on the station's roof: the flat, its slopes, the canopy or the covered approach (STATION_ROOF). */
+  onStationRoof(): boolean {
+    const g = this.gull;
+    if (g.mode !== Mode.Ground || g.riding || g.timeInMode < STATION_ROOF.settled) return false;
+    const de = g.pos.e - M1.stationRoof.e;
+    const dn = g.pos.n - M1.stationRoof.n;
+    return Math.abs(de) <= STATION_ROOF.e && dn >= -STATION_ROOF.s && dn <= STATION_ROOF.n && g.pos.h >= this.stationPerch.pos.h - STATION_ROOF.below;
   }
 
   protected override onPerchedHook(p: Perch): void {
