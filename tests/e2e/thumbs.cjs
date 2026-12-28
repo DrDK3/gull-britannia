@@ -261,4 +261,95 @@ async function thumbs(context, page) {
   return { put, lift, tap, drag, step, fly, apart, wake, start, missing, trail, still: () => step(0), hold: (id) => hold(id) };
 }
 
-module.exports = { openGlass, thumbs, TOUCH, CHUNK, waitScreen };
+/**
+ * A whole file by finger, for a suite: from its Ready card to its last sheet with every rule of the glass held on the
+ * way (never a button asked for that is not there, five at most and none under 64 px, no plate on another or under a
+ * button), an axe scan once Go is up, and File 7's signal read on its sheet when it comes. SHOTS=<dir> keeps a picture
+ * of every prompt.
+ */
+async function playFile({ page, t, check, scan }, id, { width, height, sitting = 1, cap = 500, started = false }) {
+  const picture = async (name) => {
+    if (!process.env.SHOTS) return;
+    await page.evaluate(() => window.__gull.game.renderFrame(0));
+    await page.screenshot({ path: `${process.env.SHOTS}/${name}.jpg`, type: 'jpeg', quality: 60, timeout: 300000 });
+  };
+  await page.setViewportSize({ width, height });
+  if (!started) await t.start(id, sitting);
+  const meetings = new Map();
+  const used = new Set();
+  const prompts = new Set();
+  let most = 0;
+  let small = '';
+  let n = 0;
+  const each = async (now) => {
+    const ids = Object.keys(now.buttons);
+    most = Math.max(most, ids.length);
+    ids.forEach((b) => used.add(b));
+    const fresh = now.prompt && !prompts.has(now.prompt);
+    if (fresh) {
+      prompts.add(now.prompt);
+      await picture(`${id}_${width}_${String(prompts.size).padStart(2, '0')}`);
+    }
+    if (scan && used.has('forward') && now.t > 10 && now.prompt) {
+      const once = scan;
+      scan = undefined;
+      await once('the glass with Go on it');
+    }
+    if (!fresh && n++ % 7) return;
+    for (const b of (await t.apart()).bad) if (!meetings.has(b)) meetings.set(b, `at ${now.t.toFixed(0)} s, "${now.prompt}"`);
+    small ||= await page.evaluate(() => [...document.querySelectorAll('.gb-thumb')].filter((b) => b.offsetWidth < 64 || b.offsetHeight < 64).map((b) => `${b.dataset.touch} ${b.offsetWidth}`).join(', '));
+  };
+  let s = await t.fly(cap, () => false, each);
+  while (s.running && (await page.evaluate(() => !!window.__gull.game.state.decode))) {
+    const r = await readSignal(page, t, () => picture(`${id}_${width}_signal`));
+    check(`${id}: what he does for a word is on the glass without a scroll`, r.seen.foot <= r.seen.line + 1, JSON.stringify(r.seen));
+    check(`${id}: the signal is read by finger, and the file goes on`, r.on);
+    s = await t.fly(cap, () => false, each);
+  }
+  const size = `at ${width}×${height}`;
+  check(`${id} is finished with two thumbs, ${size}`, !s.running && s.outcome === 'complete', `${s.running ? 'still flying' : s.outcome}, ${s.t.toFixed(0)} s of the file's clock, ${s.tumbles} tumbles, at ${s.pos}; the last prompt "${s.prompt}"`);
+  if (s.running || s.outcome !== 'complete') console.log(`   how it went:\n     ${t.trail.slice(-60).join('\n     ')}`);
+  check(`${id}: no button was asked for that is not there`, t.missing.size === 0, [...t.missing].join(' | '));
+  check(`${id}: five buttons at most, each 64 px or more`, most <= 5 && !small, `${most} at most; seen ${[...used].join(' ')} ${small}`);
+  check(`${id}: no plate lay on another or under a button`, meetings.size === 0, [...meetings].map((m) => m.join(' ')).join(' | ').slice(0, 500));
+  console.log(`   ${id}'s prompts: ${[...prompts].join(' | ')}`);
+  return s;
+}
+
+/** File 7's signal, on its sheet, by finger: the wheel a notch at a time, then each word's scraps in their order. */
+async function readSignal(page, t, picture) {
+  const stage = (x) => waitFor(page, (w) => window.__gull.game.state.decode?.stage === w, x, 20000);
+  // Nothing here needs the picture to move: each frame of it is seconds on a software renderer.
+  await page.evaluate(() => cancelAnimationFrame(window.__gull.game.raf));
+  await t.tap('[data-decode-work]');
+  for (let i = 0; i < 26 && !(await page.evaluate(() => window.__gull.game.state.decode.crib)); i++) {
+    await t.tap('On one');
+    await page.waitForTimeout(80);
+  }
+  await t.tap('That is it');
+  await stage('mime');
+  await t.tap('[data-decode-work]');
+  await page.waitForTimeout(300);
+  const seen = await page.evaluate(() => {
+    const el = document.querySelector('.gb-decode-mime').getBoundingClientRect();
+    const body = document.querySelector('.gb-decode .gb-sheet-body');
+    const b = body.getBoundingClientRect();
+    const more = body.querySelector('.gb-more-below')?.getBoundingClientRect();
+    return { foot: Math.round(el.bottom), line: Math.round(Math.min(b.bottom, more?.top ?? Infinity)) };
+  });
+  await picture();
+  for (let i = 0; i < 40 && (await page.evaluate(() => window.__gull.game.state.decode?.stage === 'mime')); i++) {
+    await page.evaluate(() => {
+      document.querySelectorAll('[data-pick]').forEach((e) => delete e.dataset.pick);
+      const o = [...document.querySelectorAll('[data-decode-option]')].find((e) => !e.disabled);
+      if (o) o.dataset.pick = '1';
+    });
+    await t.tap('[data-pick]');
+    await page.waitForTimeout(80);
+  }
+  await t.tap('[data-decode-go]');
+  const on = await waitFor(page, () => !window.__gull.game.state.decode && window.__gull.game.mission.decoder.solved && window.__gull.game.state.gate === 'flying', null, 20000);
+  return { seen, on: !!on };
+}
+
+module.exports = { openGlass, thumbs, playFile, readSignal, TOUCH, CHUNK, waitScreen };
