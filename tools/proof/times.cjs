@@ -81,6 +81,7 @@ function cpu() {
     if (swap) await page.evaluate(fs.readFileSync(swap, 'utf8'));
     if (process.env.PARTS) await page.evaluate(fs.readFileSync(path.join(root, 'budget/probe.js'), 'utf8'));
     if (process.env.PARTS) b.parts = await page.evaluate(`${fs.readFileSync(process.env.PARTS, 'utf8')};Object.keys(window.PARTS)`);
+    if (process.env.PARTS) console.log(JSON.stringify(await page.evaluate('KEYS()')));
     console.log(`${b.label}: title after ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   }
   const t1 = Date.now();
@@ -120,10 +121,8 @@ function cpu() {
     for (let i = 0; i < N; i++) for (const r of i % 2 ? [...runs].reverse() : runs) got[r.label].push(+(await r.b.page.evaluate((p) => {
       if (!p) return window.DRAW();
       window.PARTS[p].off();
-      window.DRAW();
       const ms = window.DRAW();
       window.PARTS[p].on();
-      window.DRAW();
       return ms;
     }, r.part)).toFixed(0));
     const z = cpu();

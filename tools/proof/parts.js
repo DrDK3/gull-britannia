@@ -25,12 +25,12 @@
     shadowMapsDrawn: { off() { r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = false; }, on() { r.shadowMap.autoUpdate = true; } },
     mirrorDrawn: { off() { mirror = v.reflection.render; v.reflection.render = () => true; }, on() { delete v.reflection.render; if (v.reflection.render !== mirror) v.reflection.render = mirror; } },
     cloudShade: { off() { const u = clouds(); cloud = u.z; u.z = 0; }, on() { clouds().z = cloud; } },
-    woods: hide((k) => /woodland|tree/i.test(k)),
-    ground: hide((k, o) => /terrain|ground/i.test(k + o.name)),
-    water: hide((k, o) => /water|river/i.test(k + o.name)),
-    sky: hide((k, o) => /sky|cloud/i.test(k + o.name)),
-    houses: hide((k, o) => /building|town|facade|wall|roof/i.test(k + o.name)),
-    people: hide((k, o) => /people|street|folk|crowd/i.test(k + o.name)),
+    woods: hide((k) => /woodland|hedges|tufts|\/green/.test(k)),
+    ground: hide((k) => /terrain|\/roads|\/mud/.test(k)),
+    water: hide((k, o) => /water/.test(k + o.name)),
+    sky: hide((k, o) => /^sky|\/sky|clouds/.test(k) || o.name === 'sky'),
+    houses: hide((k) => /buildings|roofscape|landmark|layout67|fronts|sandquay/.test(k)),
+    people: hide((k) => /townspeople|crowd/.test(k)),
   };
   window.KEYS = () => { const q = {}; for (const o of meshes(() => true)) { const k = window.__budget.groupKey(o); q[k] = (q[k] || 0) + 1; } return q; };
 })();
