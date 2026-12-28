@@ -192,7 +192,10 @@ async function thumbs(context, page) {
           // (It turns to the marker before it walks: a walk begun looking the other way goes the other way.)
           const turning = !!face && Math.abs(face.yaw) > 0.7;
           st.stuck = s.speed < 0.2 && !turning ? st.stuck + dt : 0;
-          await hold(st.stuck > 0.9 && (/\{flap\}/.test(p) || st.near > 4) ? 'flap' : turning ? undefined : 'forward', p);
+          // (Stopped, it hops, and is walking again before it is down: up a stair is a hop and a step at a time.)
+          const hop = st.stuck > 0.9 && (/\{flap\}/.test(p) || st.near > 4);
+          if (hop) st.stuck = 0;
+          await hold(hop ? 'flap' : turning ? undefined : 'forward', p);
         } else {
           await look(face);
           st.ground = /\bWait\b/.test(p) ? 0 : st.ground + dt;
