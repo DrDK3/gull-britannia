@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { PANE } from '../../src/render/period/geom';
+import { PANE, SOLID_TONE, mergeParts } from '../../src/render/period/geom';
 import { Fleet } from '../../src/render/period/fleet';
 import { SITTERS, aboard, seatsOf } from '../../src/render/period/inside';
 import { busAboard } from '../../src/render/period/busGlass';
@@ -78,6 +78,34 @@ describe('a car is seen into', () => {
   it('none of it is ever measured or baked: no solid shape moves', () => {
     for (const v of CABS) for (const p of vehicleInside(v.id)) expect(p.use, v.id).toBe('draw');
     for (const v of VEHICLES) for (const p of vehicleParts(v.id, false, false, 'measure')) expect(p.geo.getAttribute('aPane'), v.id).toBeUndefined();
+  });
+
+  it('far off, its solid pane is within a tone of what is seen through the near one', () => {
+    const lum = (hex: number) => { const c = new THREE.Color(hex); return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; };
+    const means: number[] = [];
+    for (const id of ['ado16', 'minor', 'cortina', 'victor', 'rover'] as const) {
+      const v = VEHICLE[id];
+      const inside = mergeParts(vehicleInside(id), true, true);
+      const col = inside.getAttribute('color');
+      const mesh = new THREE.Mesh(inside, new THREE.MeshBasicMaterial());
+      let sum = 0;
+      let n = 0;
+      // A gull's look down at the side windows; what gets through to the road is the road.
+      for (let z = 1.6; z < v.L - 1.2; z += 0.1) for (let y = cabOf(id)!.roof - 0.32; y < cabOf(id)!.roof - 0.1; y += 0.05) {
+        const ray = new THREE.Raycaster(new THREE.Vector3(v.W / 2, y, z - v.L / 2), new THREE.Vector3(-1, -0.45, 0).normalize());
+        const h = ray.intersectObject(mesh)[0];
+        const i = h?.face?.a;
+        const trim = lum(0x6d6c68);
+        const at = i === undefined ? 0.2 : 0.62 * (inside.getAttribute('aPaint').getX(i) ? trim : 0.2126 * col.getX(i) + 0.7152 * col.getY(i) + 0.0722 * col.getZ(i));
+        sum += at;
+        n++;
+      }
+      means.push(sum / n);
+    }
+    const mean = means.reduce((p, q) => p + q, 0) / means.length;
+    // A tone: within a factor of two, in light.
+    expect(lum(SOLID_TONE) / mean).toBeGreaterThan(0.5);
+    expect(lum(SOLID_TONE) / mean).toBeLessThan(2);
   });
 
   it('near, its panes are let through; far, they are solid; and nothing under a pane is the car’s own paint', () => {

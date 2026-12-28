@@ -100,6 +100,9 @@ export function glazeBus(id: VehicleId, parts: readonly Part[], L: number, W: nu
 }
 
 const LINO = 0x4c3a31;
+/** The company's seats, the same in every bus: a dull red cushion, a darker back with a rail along it. */
+const MOQUETTE = 0x74403a;
+const MOQUETTE_BACK = 0x4b2c2b;
 const CEILING = 0xd8d0b6;
 
 /** The decks, the seats, the driver's wheel, and the inner face of the skin (the glazed bus's own painted parts). */
@@ -117,8 +120,8 @@ export function busInside(id: VehicleId, glazed: readonly Part[], L: number, W: 
     box('black', W - 0.14, 0.03, d.z1 - d.z0, 0, d.floor, (d.z0 + d.z1) / 2, LINO);
     for (let z = d.rows[0]; z <= d.rows[1] + 1e-6; z += d.rows[2]) for (const sx of [-1, 1]) {
       const x = sx * (W / 2 - 0.55);
-      box('body', 0.86, 0.12, 0.42, x, d.floor + 0.34, z - 0.12);
-      box('body', 0.86, 0.5, 0.08, x, d.floor + 0.62, z + 0.18);
+      box('body', 0.86, 0.12, 0.42, x, d.floor + 0.34, z - 0.12, MOQUETTE);
+      box('body', 0.86, 0.5, 0.08, x, d.floor + 0.62, z + 0.18, MOQUETTE_BACK);
       box('chrome', 0.86, 0.025, 0.03, x, d.floor + 0.89, z + 0.18);
     }
   }

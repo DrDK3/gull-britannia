@@ -504,7 +504,7 @@ export function extrudeSide(shape: THREE.Shape, width: number, L: number, bevel:
 }
 
 /** The mean of what is seen through a near car's panes (measured from pictures: reports/agents/windscreen.md). */
-export const SOLID_TONE = 0x35332f;
+export const SOLID_TONE = 0x5a5851;
 
 /**
  * Parts merged into one non-indexed geometry with `position`, `normal`, `color` (the role's colour; white where the
