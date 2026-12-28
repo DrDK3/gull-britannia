@@ -170,6 +170,8 @@ export interface RigGeometry<B extends string = string> {
 export interface AddOptions {
   /** A colour for each face, by its centre (undefined keeps the part's colour). Faces get their own vertices. */
   paint?: (x: number, y: number, z: number, nx: number, ny: number, nz: number) => number | undefined;
+  /** (trifles) `paint` asked at each corner and run between them, the corners shared: a coat, not a sheet of patches. */
+  soft?: boolean;
   /** Faceted rather than smooth. */
   flat?: boolean;
   /** (portrait) What this part is (plumage.ts PLUME) and its three numbers at a vertex; else the geometry's own `plume` attribute. */
@@ -261,7 +263,14 @@ export class RigBuilder<B extends string = string> {
     const g0 = C.g;
     const b0 = C.b;
     const tris = index ? index.count / 3 : p.count / 3;
-    if (opts.paint) {
+    if (opts.paint && opts.soft) {
+      for (let i = 0; i < p.count; i++) {
+        C.setHex(opts.paint(p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i)) ?? colour ?? 0xffffff, THREE.SRGBColorSpace);
+        push(i, C.r, C.g, C.b);
+      }
+      if (index) for (let i = 0; i < index.count; i++) this.idx.push(base + index.getX(i));
+      else for (let i = 0; i < p.count; i++) this.idx.push(base + i);
+    } else if (opts.paint) {
       for (let t = 0; t < tris; t++) {
         const i0 = index ? index.getX(t * 3) : t * 3;
         const i1 = index ? index.getX(t * 3 + 1) : t * 3 + 1;

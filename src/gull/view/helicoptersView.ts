@@ -9,6 +9,7 @@
  * bake never sees it (`helicopters` in heightCapture's SKIP).
  */
 import * as THREE from 'three';
+import { Puffs } from '../../render/puff';
 import type { Helicopters } from '../game/helicopters';
 import type { MoverPose } from '../game/movers';
 import { HELI_FAR_M, HELI_PARTS, coneAt, heliFar, heliModel, rotorFar, rotorGeometry, tailRotorGeometry } from './heliModels';
@@ -20,6 +21,7 @@ type ToScene = (e: number, n: number, h: number, out?: THREE.Vector3) => THREE.V
 const SMOKE_N = 24;
 const SMOKE_S = 2.6;
 const SMOKE_EVERY = 0.14;
+const SMOKE_COLOUR = new THREE.Color(0x323438);
 /** The spray's ring is this many rotor radii across at its outer edge, and is raised only by a machine slower than this (m/s). */
 const SPRAY_R = 1.6;
 const SPRAY_V = 9;
@@ -96,7 +98,7 @@ export class HelicoptersView {
   private discShapes: { blur: THREE.BufferGeometry; plain: THREE.BufferGeometry }[] = [];
   private readonly lights: THREE.Points;
   private readonly spray: THREE.Mesh;
-  private readonly smoke: THREE.InstancedMesh;
+  private readonly smoke = new Puffs(SMOKE_N, 'helicopters');
   private readonly smokeAt: { p: THREE.Vector3; t: number }[] = [];
   private smokeNext = 0;
   private smokeLast = -1e9;
@@ -159,11 +161,7 @@ export class HelicoptersView {
     this.lights.frustumCulled = false;
     this.lights.visible = false;
     this.group.add(this.lights);
-    this.smoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ color: 0x323438, transparent: true, opacity: 0.55, depthWrite: false }), SMOKE_N);
-    this.smoke.name = 'helicopters';
-    this.smoke.count = 0;
-    this.smoke.frustumCulled = false;
-    this.group.add(this.smoke);
+    this.group.add(this.smoke.mesh);
     for (let i = 0; i < SMOKE_N; i++) this.smokeAt.push({ p: new THREE.Vector3(), t: -1 });
     this.group.visible = false;
   }
@@ -286,18 +284,13 @@ export class HelicoptersView {
       }
     }
     // The smoke: grows and thins as it ages, and falls behind in the rotor's wash.
-    let k = 0;
-    for (const sp of this.smokeAt) {
+    this.smoke.begin();
+    this.smokeAt.forEach((sp, i) => {
       const age = now - sp.t;
-      if (sp.t < 0 || age < 0 || age > SMOKE_S) continue;
-      const r = (0.5 + age * 1.5) * (1 - 0.5 * (age / SMOKE_S));
-      this.v.copy(sp.p);
-      this.v.y -= age * 1.2;
-      this.m4.compose(this.v, this.q.identity(), this.s.set(r, r, r));
-      this.smoke.setMatrixAt(k++, this.m4);
-    }
-    this.smoke.count = k;
-    this.smoke.instanceMatrix.needsUpdate = k > 0;
-    this.group.visible = about || k > 0;
+      if (sp.t < 0 || age < 0 || age > SMOKE_S) return;
+      this.smoke.put(sp.p.x, sp.p.y - age * 1.2, sp.p.z, 0.55 + age * 1.3, 0.9 * (1 - age / SMOKE_S), (i * 0.618) % 1, SMOKE_COLOUR);
+    });
+    this.smoke.end();
+    this.group.visible = about || this.smoke.count > 0;
   }
 }

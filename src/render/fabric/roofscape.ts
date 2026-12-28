@@ -54,7 +54,10 @@ function stackMaterial(): THREE.MeshStandardMaterial {
         varying vec3 vStack;
         varying vec3 vSPos;
         varying vec3 vSNrm;
-        uniform sampler2D uTile;
+        #ifndef TILE_DECLARED
+        #define TILE_DECLARED
+        uniform sampler2D uTile; // (a cloud's shadow reads it too: src/gull/view/cloudShade.ts)
+        #endif
         uniform float uWet;
         float sHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`,
       )

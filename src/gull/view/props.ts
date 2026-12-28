@@ -13,6 +13,7 @@ import { buildKeepsakes } from './keepsakes';
 import { PAL } from './palette';
 import { ball, box, post, rod, slab, tube } from './shapes';
 import { shared } from '../../render/dispose';
+import { mix, speck, sweep, tinted } from '../../render/period/smallShapes';
 import { fitFont } from '../../render/lettering'; // Gull Britannia: (signs)
 
 // ------------------------------------------------------------------ the shop: one material, one small texture
@@ -580,24 +581,105 @@ function badge(m: Mesher, x: number, y: number, z: number, s: number, ry = 0): v
   m.add(new THREE.CylinderGeometry(s * 0.17, s * 0.17, 0.03, 10).rotateX(Math.PI / 2), PAL.badgePip, M4(x, y, z, 0, ry, 0));
 }
 
-/** File 1's nest on a flat roof: a ring of sticks, wrack and rope, a lining of grass, and the Resistance's pantry. */
+/**
+ * File 1's nest on a flat roof, and the Resistance's pantry: (trifles) a herring gull's own, a heap pulled about by the beak.
+ * Sticks bent and laid across each other round the rim, bladder wrack dried black on it, an end of blue rope with its
+ * strands come apart, a cup of dead grass pressed round, and her own down caught in it. Each thing takes its place and its
+ * bend from its number.
+ */
 function buildNest(m: Mesher): void {
-  m.add(new THREE.CylinderGeometry(0.42, 0.36, 0.07, 14), PAL.straw, M4(0, 0.035, 0));
-  m.add(new THREE.TorusGeometry(0.4, 0.12, 6, 16).rotateX(Math.PI / 2).scale(1, 0.75, 1), 0x9a8350, M4(0, 0.1, 0));
-  for (let i = 0; i < 22; i++) {
-    const a = (i / 22) * Math.PI * 2 + (i % 3) * 0.2;
-    const r = 0.4 + ((i * 7) % 5) * 0.025;
-    const len = 0.28 + ((i * 11) % 4) * 0.05;
-    const t = a + Math.PI / 2 + ((i % 2) * 2 - 1) * 0.5;
-    const cx = Math.cos(a) * r;
-    const cz = Math.sin(a) * r;
-    m.rod(i % 4 === 0 ? 0x5a6b3a : PAL.withy, 0.012, [cx - Math.cos(t) * len * 0.5, 0.1 + (i % 3) * 0.04, cz - Math.sin(t) * len * 0.5], [cx + Math.cos(t) * len * 0.5, 0.14 + ((i + 1) % 3) * 0.03, cz + Math.sin(t) * len * 0.5], 4);
+  const T = Math.PI * 2;
+  type P = readonly [number, number, number];
+  const at = (a: number, r: number, y: number): P => [Math.cos(a) * r, y, Math.sin(a) * r];
+  // The heap itself: dark in its depths, where the sticks leave gaps, and paler in the cup.
+  const heap = lathe([[0, 0.066], [0.17, 0.068], [0.27, 0.084], [0.33, 0.118], [0.375, 0.142], [0.415, 0.134], [0.455, 0.092], [0.475, 0.04], [0.49, 0]].reverse() as [number, number][], 26);
+  const hp = heap.getAttribute('position');
+  for (let i = 0; i < hp.count; i++) {
+    const r = Math.hypot(hp.getX(i), hp.getZ(i));
+    // (By its bearing, so the seam where the lathe closes stays closed.)
+    const k = r < 0.3 ? 0 : 0.055 * Math.sin(Math.atan2(hp.getZ(i), hp.getX(i)) * 9 + hp.getY(i) * 60) + 0.03 * Math.sin(Math.atan2(hp.getZ(i), hp.getX(i)) * 5);
+    hp.setXYZ(i, hp.getX(i) * (1 + k), hp.getY(i) * (1 + 1.4 * k), hp.getZ(i) * (1 + k));
   }
-  m.rod(0x2f5d7a, 0.015, [-0.3, 0.18, 0.3], [0.25, 0.16, 0.38], 5);
-  // The pantry: a tin of sardines (opened) and a crust.
-  m.box(0xb9bcbf, 0.11, 0.025, 0.07, 0.17, 0.085, 0.04, 0, 0.4, 0);
-  m.box(0xd8c79a, 0.1, 0.004, 0.06, 0.12, 0.13, 0.1, 0.9, 0.4, 0);
-  m.box(PAL.crust, 0.08, 0.03, 0.05, -0.14, 0.09, -0.08, 0, 1.1, 0);
+  heap.computeVertexNormals();
+  m.add(tinted(heap, (x, y, z) => {
+    const r = Math.hypot(x, z);
+    const n = speck(Math.round(x * 41), Math.round(z * 41));
+    return r < 0.36 ? mix(mix(0x776a49, 0x9a8d6c, n), 0x4a3c22, r > 0.3 ? 0.35 : 0.1) : mix(mix(0x241b10, 0x54432a, n * 0.8), 0x120d08, y < 0.05 ? 0.5 : 0);
+  }), null);
+  // Sticks: bent, tapering, grey ones and brown, across each other two and three deep.
+  const BARK = [0x6b5136, 0x7d6241, 0x5a4a38, 0x8a7a63, 0x4b3a29, 0x94876f];
+  for (let i = 0; i < 80; i++) {
+    const [p, q, k] = [speck(i, 1), speck(i, 2), speck(i, 3)];
+    const a = (i / 80) * T * 4.13 + p * 0.5;
+    const deep = i % 4;
+    const r = 0.4 + deep * 0.032 + (q - 0.5) * 0.05;
+    const len = 0.17 + 0.2 * k;
+    // Along the rim, and across it by a third of a turn one way and the other.
+    const t = a + Math.PI / 2 + (i % 2 ? 1 : -1) * (0.18 + 0.5 * p);
+    const y = 0.158 - deep * 0.038 + q * 0.024;
+    const c = at(a, r, y);
+    const e = (s: number, up: number): P => {
+      const x = c[0] + Math.cos(t) * len * s;
+      const z = c[2] + Math.sin(t) * len * s;
+      // No end of one sticks out past the roof's own ring of space, nor into the cup.
+      const d = Math.hypot(x, z);
+      const g = Math.min(1.12, Math.max(0.33, d) / d);
+      return [x * g, Math.max(0.012, y + up), z * g];
+    };
+    const r0 = 0.0062 + 0.0052 * speck(i, 4);
+    const bark = BARK[i % BARK.length]!;
+    m.add(tinted(sweep([e(-0.95, -0.012 - 0.02 * q), [c[0] * (1 + 0.03 * (k - 0.3)), y + 0.01 + 0.012 * p, c[2] * (1 + 0.03 * (k - 0.3))], e(1, -0.02 + 0.03 * k)], (u) => r0 * (1 - 0.45 * u), 5), (_x, vy) => mix(0x2a2018, bark, 0.35 + 0.65 * Math.min(1, Math.max(0, (vy - 0.03) / 0.09)))), null);
+  }
+  // Bladder wrack, dried: flat straps over the rim, their edges curled, a bladder here and there.
+  for (let i = 0; i < 7; i++) {
+    const a = 0.5 + i * 0.93 + 0.3 * speck(i, 6);
+    const w = 0.03 + 0.014 * speck(i, 7);
+    m.add(tinted(sweep([at(a, 0.35, 0.128), at(a + 0.12, 0.41, 0.186), at(a + 0.2, 0.47, 0.15), at(a + 0.33, 0.52, 0.05), at(a + 0.42, 0.55, 0.012)], (u) => w * (0.5 + 0.8 * Math.sin(Math.PI * Math.min(0.94, u + 0.1))), 6, { extra: 1, flat: 0.16 }), (x, y, z) => mix(0x23240f, 0x59511f, speck(Math.round(x * 55), Math.round(z * 55 + y * 30)))), null);
+    for (let k = 0; k < 3; k++) m.add(new THREE.SphereGeometry(0.0095, 5, 4), 0x4b4a1c, M4(...at(a + 0.13 + k * 0.05, 0.425 + k * 0.026, 0.186 - k * 0.022)));
+  }
+  // The rope's end: two of its strands wound, then come apart.
+  const line = (u: number): P => at(0.62 + u * 1.25, 0.405 + 0.05 * Math.sin(u * 5), 0.186 - 0.018 * Math.sin(u * 3.1));
+  for (const s of [0, 1, 2]) {
+    const path: P[] = Array.from({ length: 22 }, (_, i) => {
+      const [x, y, z] = line(i / 21);
+      const w = i * 1.15 + (s * T) / 3;
+      return [x * (1 + 0.016 * Math.cos(w)), y + 0.0066 * Math.sin(w), z * (1 + 0.016 * Math.cos(w))];
+    });
+    m.add(tinted(sweep(path, () => 0.0072, 5), (x, _y, z) => mix(0x2b5068, 0x6d8791, 0.55 * speck(Math.round(x * 90), Math.round(z * 90)))), null);
+    const [x, y, z] = line(1);
+    for (let k = 0; k < 3; k++) {
+      const b = 1.95 + 0.35 * (s - 1) + 0.16 * (k - 1);
+      m.add(sweep([[x, y, z], [x + Math.cos(b) * 0.04, y + 0.012 * (k - 0.5), z + Math.sin(b) * 0.035], [x + Math.cos(b + 0.3) * 0.075, y - 0.02 - 0.01 * k, z + Math.sin(b + 0.3) * 0.06]], (u) => 0.0034 * (1 - 0.7 * u), 4), 0x6d8c9b);
+    }
+  }
+  // The lining: dead grass, bent round the cup.
+  for (let i = 0; i < 92; i++) {
+    const [p, q, k] = [speck(i, 11), speck(i, 12), speck(i, 13)];
+    const a = i * 2.399;
+    const r = 0.09 + 0.27 * Math.sqrt(p);
+    const turn = (0.5 + 0.7 * q) * (i % 2 ? 1 : -1) * Math.min(1, 0.2 / r);
+    const y = (x: number) => 0.072 + 0.075 * Math.max(0, (x - 0.2) / 0.17) ** 1.6 + 0.01 * k;
+    const r2 = Math.min(0.37, r + 0.07 * (k - 0.35));
+    m.add(sweep([at(a - turn * 0.5, r, y(r)), at(a, r * 1.02 + 0.006, y(r) + 0.012 * q), at(a + turn * 0.5, r2, y(r2) + 0.012 * p)], (u) => 0.0034 * (1 - 0.7 * u), 3, { caps: false }), mix(0xb8aa82, 0x82774f, q));
+  }
+  // Down, her own: white and a pale grey, curled, caught where the grass holds it.
+  for (let i = 0; i < 13; i++) {
+    const a = i * 2.05 + 0.4;
+    const r = 0.17 + 0.23 * speck(i, 21);
+    const y = r < 0.36 ? 0.09 + 0.08 * Math.max(0, (r - 0.2) / 0.16) ** 1.6 : 0.176;
+    const l = 0.034 + 0.026 * speck(i, 22);
+    const b = a + 1.1 + speck(i, 23);
+    const [x, , z] = at(a, r, 0);
+    m.add(sweep([[x, y, z], [x + Math.cos(b) * l * 0.5, y + 0.012, z + Math.sin(b) * l * 0.5], [x + Math.cos(b + 0.4) * l, y + 0.026, z + Math.sin(b + 0.4) * l]], (u) => 0.0125 * Math.sin(Math.PI * (0.08 + 0.87 * u)), 4, { extra: 1, flat: 0.2 }), i % 3 ? 0xeceae2 : 0xb9bdbf);
+  }
+  // The pantry: a tin of sardines, its lid rolled back on the key, three left; and a crust.
+  const tin = M4(0.17, 0.078, 0.04, 0, 0.4, 0);
+  m.add(tube('y', [[0, 0.054, 0.034], [0.022, 0.056, 0.036], [0.025, 0.058, 0.038], [0.024, 0.053, 0.033], [0.008, 0.052, 0.032]], { seg: 24, sq: 5 }), 0xb9bcbf, tin);
+  m.add(new THREE.BoxGeometry(0.098, 0.002, 0.058), 0x7a6a35, tin.clone().multiply(M4(0, 0.012, 0)));
+  for (let i = 0; i < 3; i++) m.add(tinted(sweep([[-0.045, 0.017, 0], [-0.02, 0.0185, 0], [0.02, 0.0185, 0], [0.044, 0.0165, 0]], (u) => 0.0088 * Math.sin(Math.PI * (0.16 + 0.76 * u)), 7, { extra: 1, flat: 0.7 }), (_x, y) => mix(0x9aa3a8, 0x3b4850, (y - 0.014) / 0.01)), null, tin.clone().multiply(M4(0, 0, -0.018 + i * 0.018)));
+  m.add(new THREE.CylinderGeometry(0.0085, 0.0085, 0.064, 12).rotateX(Math.PI / 2), 0xd8c79a, tin.clone().multiply(M4(-0.056, 0.031, 0)));
+  m.add(new THREE.TorusGeometry(0.0085, 0.0016, 5, 12).rotateX(Math.PI / 2), 0x8e9296, tin.clone().multiply(M4(-0.056, 0.031, 0.046)));
+  m.add(tinted(new THREE.SphereGeometry(1, 14, 9), (x, y, z) => (z > 0.35 ? mix(0xe2c993, 0xc9a765, speck(Math.round(x * 9), Math.round(y * 9))) : mix(PAL.crust, 0x6f4419, 0.5 + 0.5 * y))).scale(0.046, 0.021, 0.034), null, M4(-0.14, 0.094, -0.08, 0.35, 1.1, 0));
 }
 
 /** The quay lamp: a Victorian cast-iron post on a fluted base, a ladder bar, a four-sided lantern under a cap. */

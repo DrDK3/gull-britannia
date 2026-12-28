@@ -9,6 +9,7 @@
  */
 import * as THREE from 'three';
 import type { Shot } from '../game/garrisonPlay';
+import { Puffs, type PuffLook } from '../../render/puff';
 
 type ToScene = (e: number, n: number, h: number, out?: THREE.Vector3) => THREE.Vector3;
 
@@ -36,43 +37,29 @@ function part(k: number, j: number): number {
 
 export class GunneryView {
   readonly group = new THREE.Group();
-  private readonly puffs: THREE.InstancedMesh;
+  private readonly puffs = new Puffs(PUFFS, 'gunnery-puffs');
   private readonly flash: THREE.Mesh;
   private readonly streak: THREE.Mesh;
-  private readonly m = new THREE.Matrix4();
-  private readonly q = new THREE.Quaternion();
   private readonly v = new THREE.Vector3();
   private readonly a = new THREE.Vector3();
   private readonly b = new THREE.Vector3();
   private readonly s = new THREE.Vector3();
-  private readonly c = new THREE.Color();
+  private readonly look = { axis: new THREE.Vector3() };
 
   constructor() {
     this.group.name = 'gunnery';
-    // Matt and soft-edged enough at the sizes they are seen: lit by the scene, so smoke is grey in shade.
-    const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.82, depthWrite: false });
-    this.puffs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), mat, PUFFS);
-    this.puffs.name = 'gunnery-puffs';
-    this.puffs.count = 0;
-    this.puffs.frustumCulled = false;
-    this.puffs.castShadow = false;
-    this.puffs.setColorAt(0, this.c.set(0xffffff));
     this.flash = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xfff2c4, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending }));
     this.flash.name = 'gunnery-flash';
     this.flash.visible = false;
     this.streak = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 1), new THREE.MeshBasicMaterial({ color: 0xf3efe2, transparent: true, opacity: 0.7, depthWrite: false }));
     this.streak.name = 'gunnery-streak';
     this.streak.visible = false;
-    this.group.add(this.puffs, this.flash, this.streak);
+    this.group.add(this.puffs.mesh, this.flash, this.streak);
     this.group.visible = false;
   }
 
-  private put(i: number, at: THREE.Vector3, r: number, colour: THREE.Color): number {
-    if (i >= PUFFS || r <= 0.01) return i;
-    this.m.compose(at, this.q.identity(), this.s.set(r, r * 0.85, r));
-    this.puffs.setMatrixAt(i, this.m);
-    this.puffs.setColorAt(i, colour);
-    return i + 1;
+  private put(at: THREE.Vector3, r: number, thick: number, own: number, colour: THREE.Color, look?: PuffLook): void {
+    this.puffs.put(at.x, at.y, at.z, r, thick, own, colour, look);
   }
 
   /**
@@ -84,7 +71,7 @@ export class GunneryView {
     this.streak.visible = false;
     if (!shots.length) {
       this.group.visible = false;
-      this.puffs.count = 0;
+      this.puffs.clear();
       return;
     }
     this.group.visible = true;
@@ -93,7 +80,7 @@ export class GunneryView {
     const drift = still || !wind ? 0 : Math.min(3, wind.speed * 0.35);
     const we = Math.sin(blow) * drift;
     const wn = Math.cos(blow) * drift;
-    let i = 0;
+    this.puffs.begin();
     shots.forEach((sh, k) => {
       const age = now - sh.t;
       if (age < 0) return;
@@ -126,13 +113,16 @@ export class GunneryView {
         for (let j = 0; j < SMOKE_N; j++) {
           const id = k * 31 + j;
           const out = still ? 0.6 + j * 0.55 : (0.6 + j * 0.55) * (1 - Math.exp(-age * 3.2)) * 1.6;
-          const r = (0.34 + part(id, 1) * 0.3 + (still ? 0.5 : age * 0.55)) * (life < 0.7 ? 1 : 1 - (life - 0.7) / 0.3);
+          const r = 0.45 + part(id, 1) * 0.35 + (still ? 0.5 : age * 0.62);
           this.v.set(
             this.a.x + dx * out + (part(id, 2) - 0.5) * 0.5 + we * age,
             this.a.y + dy * out + (part(id, 3) - 0.3) * 0.4 + (still ? 0 : age * 0.45),
             this.a.z + dz * out + (part(id, 4) - 0.5) * 0.5 - wn * age,
           );
-          i = this.put(i, this.v, r, SMOKE);
+          // Rolled out along the gun's line at first, and thick; then a haze going down the wind.
+          const jet = still ? 0.3 : 0.7 * Math.exp(-age * 2.2);
+          this.look.axis.set(dx * jet, dy * jet, dz * jet);
+          this.put(this.v, r, 0.95 * (1 - life) ** 0.8, part(id, 5) + age * 0.02, SMOKE, this.look);
         }
       }
       // Where it landed, once it has got there: chalk off a wall or the ground, spray off the water.
@@ -149,29 +139,27 @@ export class GunneryView {
             const up = still ? 1.2 + part(id, 3) * 2 : Math.max(0, (5 + part(id, 3) * 4) * since - 4.9 * since * since);
             const r = (0.3 + part(id, 4) * 0.35) * (1 - life * 0.7);
             this.v.set(this.b.x + Math.cos(ang) * spread * (0.4 + life), this.b.y + up * 0.6, this.b.z + Math.sin(ang) * spread * (0.4 + life));
-            i = this.put(i, this.v, r, SPRAY);
+            this.look.axis.set(0, still ? 0.4 : 0.7 * (1 - life), 0);
+            this.put(this.v, r, 0.85 * (1 - life), part(id, 6), SPRAY, this.look);
           } else {
             // Back off what it met, the way it came, and up; swelling, drifting, thinning.
             const back = still ? 0.7 : (0.5 + part(id, 3) * 1.3) * (1 - Math.exp(-since * 2.6)) * 1.5;
-            const r = (0.3 + part(id, 4) * 0.3 + (still ? 0.45 : since * 0.5)) * (life < 0.65 ? 1 : 1 - (life - 0.65) / 0.35);
+            const r = 0.42 + part(id, 4) * 0.35 + (still ? 0.45 : since * 0.5);
             this.v.set(
               this.b.x - dx * back + Math.cos(ang) * spread * 0.6 + we * since,
               this.b.y - dy * back + 0.2 + part(id, 5) * 0.8 + (still ? 0 : since * 0.3),
               this.b.z - dz * back + Math.sin(ang) * spread * 0.6 - wn * since,
             );
-            i = this.put(i, this.v, r, CHALK);
+            this.put(this.v, r, 0.97 * (1 - life * life), part(id, 6) + since * 0.02, CHALK);
           }
         }
       }
     });
-    this.puffs.count = i;
-    this.puffs.instanceMatrix.needsUpdate = true;
-    if (this.puffs.instanceColor) this.puffs.instanceColor.needsUpdate = true;
+    this.puffs.end();
   }
 
   dispose(): void {
-    this.puffs.geometry.dispose();
-    (this.puffs.material as THREE.Material).dispose();
+    this.puffs.dispose();
     this.flash.geometry.dispose();
     (this.flash.material as THREE.Material).dispose();
     this.streak.geometry.dispose();

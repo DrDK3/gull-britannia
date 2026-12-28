@@ -71,6 +71,8 @@ import moverShapes from '../game/moverShapes.json'; // (movers) read from the dr
 import { Jets } from '../game/jets'; // handoff: (jets)
 import { JetsView } from '../view/jetsView'; // handoff: (jets)
 import { AdditionsView } from '../view/additionsView'; // (enrich3)
+import { TownAir, type Goer } from '../view/townAir'; // handoff: (trifles)
+import { PATINA } from '../../render/patina'; // handoff: (trifles)
 import { GunneryView } from '../view/gunneryView'; // (the lead, O-30) the tank's practice rounds
 import { Helicopters } from '../game/helicopters'; // (helicopters)
 import { HelicoptersView } from '../view/helicoptersView'; // (helicopters)
@@ -477,6 +479,7 @@ const isUpright = () => typeof window !== 'undefined' && window.innerHeight > wi
 
 /** (review 11, C-4) The smooth picture is offered once a visit, however often the page is loaded in it. */
 const OFFERED_KEY = 'gull-britannia:smooth-offered';
+const NO_MOVERS: readonly Goer[] = []; // handoff: (trifles)
 function smoothOffered(): boolean {
   try {
     return sessionStorage.getItem(OFFERED_KEY) === '1';
@@ -538,6 +541,7 @@ export class GullGame {
   /** handoff: (jets) The Air Regiment's low passes, drawn where the game has them; and how many files have been laid (each its own sortie). */
   private jetsView?: JetsView;
   private gunneryView?: GunneryView;
+  private townAir?: TownAir; // handoff: (trifles) chimneys' smoke, the tank's exhaust and dust, wheels on a wet road
   /** (enrich3) Smoke from the additions' fires. */
   private additionsView?: AdditionsView;
   /** (helicopters) The Air Regiment's helicopter on the river, drawn where the game has it. */
@@ -1176,6 +1180,8 @@ export class GullGame {
       // (the lead, O-30) The tank's practice rounds in the air: the flash, the smoke, the chalk.
       this.gunneryView = new GunneryView();
       this.view.game.add(this.gunneryView.group);
+      this.townAir = new TownAir(dart.stackTops);
+      this.view.game.add(this.townAir.puffs.mesh);
       // (enrich3) What goes up from the field kitchen, the tar boiler, the roller and the watchman's fire.
       const more = dart.additions;
       if (more) {
@@ -2638,6 +2644,8 @@ export class GullGame {
         const wv = ws?.speed ?? 0;
         this.steamerView.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.elapsed, this.settings.reducedMotion, { e: Math.sin(wr) * wv, n: Math.cos(wr) * wv });
       }
+      this.townAir?.sync({ t: m.elapsed, still, wind: { x: Math.sin(down) * (spec?.speed ?? 0), z: -Math.cos(down) * (spec?.speed ?? 0) }, wet: PATINA.uWet.value, level: wl, eye: v.camera.position }, m.world.movers.driver('road')?.movers ?? NO_MOVERS, m.world.movers.driver('garrison')?.movers[0]); // handoff: (trifles)
+      if (this.trainsView && spec) this.trainsView.blow.set(Math.sin(down) * spec.speed * 0.35, 0, -Math.cos(down) * spec.speed * 0.35); // handoff: (trifles) an engine's exhaust goes down the wind
       this.trainsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.darkness() ?? 0, dt, v.camera.position); // handoff: (trains) (craft3: the eye, for the insides near to)
       if (playing && (this.settings.dropMarker || dropHelp)) {
         const pred = m.dropPrediction();

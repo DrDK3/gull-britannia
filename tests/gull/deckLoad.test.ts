@@ -28,9 +28,9 @@ describe('a ferry deck’s load', () => {
       d.update({ set }, false, 1, 1, false);
       const want = d.count(set);
       expect(want.cars).toBeGreaterThan(8);
-      // Bodies and trim are two meshes a type: each draws every car of the set once.
-      expect(drawn(d, 'deck-cars-trim-')).toBe(want.cars);
-      expect(drawn(d, 'deck-cars-') - drawn(d, 'deck-cars-trim-')).toBe(want.cars);
+      // (trifles) One mesh a type, paint, chrome and panes: each draws every car of the set once.
+      expect(drawn(d, 'deck-cars-')).toBe(want.cars);
+      for (const m of meshes(d, 'deck-cars-')) expect(Object.keys(m.geometry.attributes)).toEqual(expect.arrayContaining(['aPaint', 'aFinish', 'color']));
       expect(drawn(d, 'deck-people-')).toBe(want.people);
     }
   });
@@ -41,12 +41,12 @@ describe('a ferry deck’s load', () => {
     expect(drawn(d, 'deck-')).toBe(0);
     // Twelve seconds after she stops: the first lanes are driving off, nobody of the other set is aboard yet.
     d.update({ set: 0, since: 12, left: 200 }, true, 1, 1, false);
-    const early = drawn(d, 'deck-cars-trim-');
+    const early = drawn(d, 'deck-cars-');
     expect(early).toBeGreaterThan(0);
     expect(early).toBeLessThanOrEqual(d.count(0).cars);
     // Just before she leaves: the other set is in its places.
     d.update({ set: 0, since: 190, left: 10 }, true, 1, 1, false);
-    expect(drawn(d, 'deck-cars-trim-')).toBe(d.count(1).cars);
+    expect(drawn(d, 'deck-cars-')).toBe(d.count(1).cars);
   });
 
   it('a car keeps its paint whichever place of the mesh it is drawn from', () => {
@@ -54,7 +54,6 @@ describe('a ferry deck’s load', () => {
     const paints = (set: 0 | 1) => {
       d.update({ set }, false, 1, 1, false);
       return meshes(d, 'deck-cars-')
-        .filter((m) => !m.name.includes('trim'))
         .map((m) => Array.from({ length: m.count }, (_, i) => colourAt(m, i)).join());
     };
     const a0 = paints(0);
