@@ -7,6 +7,7 @@
 import type * as THREE from 'three';
 import type { Creature } from '../../game/wildlife';
 import { RigBuilder, RigDef, RigPose, type RigGeometry } from '../rig';
+import { mix } from '../../../render/period/smallShapes';
 import { ball, mirrorX, place, tube, type Ring } from '../shapes';
 
 type Coat = (part: 'body' | 'head' | 'leg' | 'tail', u: number, v: number, x: number) => number;
@@ -40,11 +41,12 @@ interface BeastSpec {
   mane?: number;
 }
 
+// (trifles) Stripes as wide as its corners can carry: finer ones came out as triangles.
 const tabby = (base: number, dark: number, pale: number): Coat => (part, u, v) => {
-  if (part === 'body') return v < -0.55 ? pale : Math.sin(u * 44 + v * 2) > 0.35 ? dark : base;
-  if (part === 'head') return v > 0.45 && Math.sin(u * 30) > 0.2 ? dark : u < 0.22 && v < 0.2 ? pale : base;
+  if (part === 'body') return v < -0.55 ? pale : Math.sin(u * 27 + v * 0.9) > -0.1 ? dark : base;
+  if (part === 'head') return v > 0.45 && Math.sin(u * 16) > 0.2 ? dark : u < 0.22 && v < 0.2 ? pale : base;
   if (part === 'leg') return u > 0.86 ? pale : Math.sin(u * 26) > 0.45 ? dark : base;
-  return Math.sin(u * 32) > 0.1 || u > 0.86 ? dark : base;
+  return Math.sin(u * 21) > 0.1 || u > 0.86 ? dark : base;
 };
 const blotch = (cols: readonly number[], k: number): Coat => (part, u, v, x) => {
   const n = Math.sin(u * 9 + k) + Math.sin(v * 5 + x * 7 + k * 2) + Math.sin(u * 17 + x * 5);
@@ -74,7 +76,7 @@ export const BEASTS: Readonly<Record<string, BeastSpec>> = {
   rabbit: { len: 0.4, high: 0.17, trunk: 0.29, wide: 0.066, deep: 0.075, neck: 0.04, neckR: 0.045, carry: 0.6, head: 0.09, headR: 0.038, muzzle: 0.4, ear: 0.078, ears: 'long', tail: 0.05, tailR: 0.026, legR: 0.014, haunch: 1.4, coat: (p, u, v) => (p === 'tail' ? (v < 0.3 ? 0xf2efe8 : 0x6b5c49) : p === 'body' && v < -0.6 ? 0xd8cfc0 : p === 'body' && u < 0.16 ? 0x9a6f48 : Math.sin(u * 60 + v * 23) > 0.5 ? 0x574939 : 0x6e5d49), eye: 0x1c1310, nose: 0x5a4a40 },
   otter: { len: 0.72, high: 0.24, trunk: 0.52, wide: 0.075, deep: 0.075, neck: 0.1, neckR: 0.06, carry: 0.25, head: 0.12, headR: 0.055, muzzle: 0.4, ear: 0.018, ears: 'round', tail: 0.42, tailR: 0.032, legR: 0.022, haunch: 1, coat: (p, _u, v) => ((p === 'head' || p === 'body') && v < -0.35 ? 0xb8a489 : 0x51392a), eye: 0x120d0b, nose: 0x1a1512 },
   'south-devon-cattle': { len: 2.3, high: 1.38, trunk: 1.6, wide: 0.33, deep: 0.38, neck: 0.68, neckR: 0.2, carry: 0.5, head: 0.5, headR: 0.125, muzzle: 0.45, ear: 0.17, ears: 'side', tail: 0.95, tailR: 0.022, legR: 0.066, haunch: 1.02, coat: (p, u, v) => (p === 'leg' ? (u > 0.93 ? 0x2c2018 : u > 0.55 ? 0x6a4734 : 0x5e3b29) : p === 'tail' ? (u > 0.78 ? 0xa98a64 : 0x5e3b29) : p === 'head' && u < 0.16 ? 0xb08a6e : v < -0.6 ? 0x7a5640 : Math.sin(u * 13 + v * 5) > 0.82 ? 0x694332 : 0x603c2a), eye: 0x17100c, nose: 0xc39a88, horns: true },
-  sheep: { len: 1.15, high: 0.72, trunk: 0.84, wide: 0.245, deep: 0.25, neck: 0.3, neckR: 0.13, carry: 0.85, head: 0.25, headR: 0.072, muzzle: 0.42, ear: 0.1, ears: 'side', tail: 0.2, tailR: 0.04, legR: 0.032, haunch: 1, coat: (p, u, v) => (p === 'head' ? (u < 0.7 ? 0xe6ddcc : 0xd8cfba) : p === 'leg' ? (u > 0.9 ? 0x3a322a : 0xd8cdb8) : Math.sin(u * 47 + v * 19) * Math.sin(u * 23 - v * 31) > 0.35 ? 0xc7bda4 : 0xdad2bd), eye: 0x2a2118, nose: 0x6b4a42 },
+  sheep: { len: 1.15, high: 0.72, trunk: 0.84, wide: 0.245, deep: 0.25, neck: 0.3, neckR: 0.13, carry: 0.85, head: 0.25, headR: 0.072, muzzle: 0.42, ear: 0.1, ears: 'side', tail: 0.2, tailR: 0.04, legR: 0.032, haunch: 1, coat: (p, u, v) => (p === 'head' ? (u < 0.7 ? 0xcbc0ab : 0xb3a88f) : p === 'leg' ? (u > 0.9 ? 0x3a322a : 0xb5aa94) : mix(0xbcb29b, 0x857963, 0.5 + 0.5 * Math.sin(u * 47 + v * 19) * Math.sin(u * 23 - v * 31))), eye: 0x2a2118, nose: 0x6b4a42 },
   horse: { len: 2.2, high: 1.5, trunk: 1.35, wide: 0.27, deep: 0.33, neck: 0.84, neckR: 0.17, carry: 0.75, head: 0.56, headR: 0.115, muzzle: 0.5, ear: 0.13, ears: 'long', tail: 0.8, tailR: 0.05, legR: 0.058, haunch: 1.08, coat: (p, u, v) => (p === 'leg' ? (u > 0.6 ? (u > 0.93 ? 0x2a221c : 0xb9b0a2) : 0x47301f) : p === 'tail' ? 0x241b16 : p === 'head' && v > 0.55 && u < 0.8 ? 0xe8e0d2 : v < -0.6 ? 0x5a3a28 : 0x4a2e20), eye: 0x120d0b, nose: 0x3a2c26, mane: 0x241b16 },
 };
 
@@ -113,12 +115,26 @@ function rigOf(s: BeastSpec): RigDef<BeastBone> {
   ]);
 }
 
+/**
+ * (trifles) The light a round beast has on it beyond the sun's: shade under the belly, where the ground is close and the sky
+ * is not, and up between the legs; and along the back the paler sheen of a coat that lies flat. In the coat's own colour,
+ * a corner at a time, so it runs smoothly round the barrel.
+ */
+const SHADE = 0x120d0a;
+const SHEEN = 0xfff0dc;
+const ease = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+const round = (hex: number, v: number, sheen = 0.1): number => mix(mix(hex, SHADE, 0.52 * ease(0.1, -0.95, v)), SHEEN, sheen * ease(0.35, 0.95, v));
+
 const clamp = (x: number) => Math.max(-1, Math.min(1, x));
 
 function build(s: BeastSpec, def: RigDef<BeastBone>, fine: boolean): RigGeometry<BeastBone> {
   const b = new RigBuilder(def);
   const m = measure(s);
-  const seg = fine ? 10 : 5;
+  const big = s.high > 0.6;
+  const seg = fine ? (big ? 12 : 8) : big ? 6 : 5;
   const T = s.trunk;
   const Y = m.mid;
   // The trunk: chest, barrel, haunches.
@@ -133,7 +149,12 @@ function build(s: BeastSpec, def: RigDef<BeastBone>, fine: boolean): RigGeometry
     [0.46, 0.62 * h, 0.66 * h, 0, 0.12],
     [0.5, 0.24, 0.26, 0, 0.2],
   ].map(([z, rx, ry, , cy]) => [z! * T, rx! * s.wide, ry! * s.deep, 0, Y + cy! * s.deep] as const);
-  b.add(tube('z', TR, { seg, smooth: fine ? 1 : 0 }), 0xffffff, b.along('chest', 'body', 'z', -T * 0.12, T * 0.2), { paint: (x, y, z) => s.coat('body', z / T + 0.5, clamp((y - Y) / s.deep), x / s.wide) });
+  // Cattle are square: the line of the back level from the withers to the hooks, the flanks flat, the brisket hung low.
+  const cow = !!s.horns;
+  if (cow) TR.forEach(([z, rx, ry, , cy], i) => (TR[i] = [z, rx * (i === 5 ? 1.08 : 1), ry * (i > 0 && i < 7 ? 0.97 : 1), 0, cy!, ry * [0.6, 1.18, 1.12, 1.1, 1.05, 0.86, 0.6, 0.5][i]!] as const));
+  b.add(tube('z', TR, { seg, smooth: fine ? (big ? 1 : 2) : 0, sq: cow ? 2.6 : 2 }), 0xffffff, b.along('chest', 'body', 'z', -T * 0.12, T * 0.2), { soft: true, paint: (x, y, z) => round(s.coat('body', z / T + 0.5, clamp((y - Y) / s.deep), x / s.wide), (y - Y) / s.deep, big ? 0.13 : 0.08) });
+  // A cow's bag, between her hind legs.
+  if (fine && s.horns) b.add(ball(s.wide * 0.42, 0, Y - s.deep * 0.98, m.hind * 0.5, 0.95, 0.8, 1.1, 6), 0xa97a68, 'body', { soft: true, paint: (_x, y) => mix(0xb98a76, SHADE, 0.45 * ease(Y - s.deep * 0.8, Y - s.deep * 1.3, y)) });
   // The neck, along its bone's line (the pose lifts it), from the chest to the head.
   const ny = Y + s.deep * 0.35;
   const nz = m.front * 0.86;
@@ -146,8 +167,8 @@ function build(s: BeastSpec, def: RigDef<BeastBone>, fine: boolean): RigGeometry
   ];
   const lo = b.along('chest', 'neck', 'z', nz + T * 0.1, nz - s.neck * 0.2);
   const hi = b.along('neck', 'head', 'z', nz - s.neck * 0.7, hz);
-  b.add(tube('z', NK, { seg: fine ? 8 : 4, open: 'both' }), 0xffffff, (x, y, z, o) => (z > nz - s.neck * 0.4 ? lo(x, y, z, o) : hi(x, y, z, o)), { paint: (x, y, z) => s.coat('body', 0.02 + 0.1 * Math.max(0, (z - hz) / s.neck), clamp((y - ny) / s.neckR), x / s.neckR) });
-  if (s.mane !== undefined && fine) b.add(tube('z', [[nz + T * 0.06, 0.012, s.neckR * 0.3, 0.01, ny + s.neckR * 1.25], [nz - s.neck * 0.5, 0.02, s.neckR * 0.5, 0.02, ny + s.neckR * 0.95], [hz - s.headR * 0.3, 0.016, s.neckR * 0.3, 0.01, ny + s.headR * 0.95]], { seg: 5 }), s.mane, hi);
+  b.add(tube('z', NK, { seg: fine ? 8 : 5, open: 'both' }), 0xffffff, (x, y, z, o) => (z > nz - s.neck * 0.4 ? lo(x, y, z, o) : hi(x, y, z, o)), { soft: true, paint: (x, y, z) => round(s.coat('body', 0.02 + 0.1 * Math.max(0, (z - hz) / s.neck), clamp((y - ny) / s.neckR), x / s.neckR), (y - ny) / s.neckR, 0.08) });
+  if (s.mane !== undefined && fine) b.add(tube('z', [[nz + T * 0.06, 0.012, s.neckR * 0.3, 0.01, ny + s.neckR * 0.98], [nz - s.neck * 0.5, 0.02, s.neckR * 0.5, 0.02, ny + s.neckR * 0.72], [hz - s.headR * 0.3, 0.016, s.neckR * 0.3, 0.01, ny + s.headR * 0.6]], { seg: 5 }), s.mane, hi);
   // The head: a skull and a muzzle, the nose at its end.
   const H = s.head;
   const R = s.headR;
@@ -161,7 +182,7 @@ function build(s: BeastSpec, def: RigDef<BeastBone>, fine: boolean): RigGeometry
     [hz - H * 0.96, R * 0.38, R * 0.42, 0, ny - R * 0.3],
     [hz - H, R * 0.16, R * 0.2, 0, ny - R * 0.28],
   ];
-  b.add(tube('z', HD, { seg: fine ? 10 : 5, smooth: fine ? 1 : 0 }), 0xffffff, 'head', { paint: (x, y, z) => s.coat('head', (z - (hz - H)) / (H + R * 0.75), clamp((y - ny) / R), x / R) });
+  b.add(tube('z', HD, { seg: fine ? (big ? 9 : 10) : 5, smooth: fine ? 1 : 0 }), 0xffffff, 'head', { soft: true, paint: (x, y, z) => mix(s.coat('head', (z - (hz - H)) / (H + R * 0.75), clamp((y - ny) / R), x / R), SHADE, 0.35 * ease(-0.1, -0.9, (y - ny) / R)) });
   b.add(ball(R * 0.2, 0, ny - R * 0.16, hz - H * 0.97, 1.3, 0.8, 0.8, fine ? 7 : 4), s.nose, 'head');
   for (const x of [-1, 1] as const) {
     if (fine) {
@@ -178,7 +199,7 @@ function build(s: BeastSpec, def: RigDef<BeastBone>, fine: boolean): RigGeometry
     ear = place(ear, ex, ey, hz + R * 0.05, s.ears === 'long' ? 0.25 : 0.05, 0, s.ears === 'side' ? -x * 1.45 : -x * (s.ears === 'long' ? 0.16 : 0.28));
     b.add(ear, s.coat('head', 0.8, 0.4, x), x < 0 ? 'earL' : 'earR');
     if (fine && s.ears === 'point') b.add(place(tube('y', [[0, er * 0.6, er * 0.2, 0, 0], [E * 0.7, er * 0.12, er * 0.1, 0, 0]], { seg: 5 }), ex, ey, hz + R * 0.05 - er * 0.3, 0.05, 0, -x * 0.28), 0xb58478, x < 0 ? 'earL' : 'earR');
-    if (s.horns) b.add(tube('x', [[x * R * 0.55, R * 0.2, R * 0.2, hz + R * 0.1, ny + R * 0.85], [x * R * 1.5, R * 0.14, R * 0.14, hz, ny + R * 1.05], [x * R * 1.9, R * 0.03, R * 0.03, hz - R * 0.45, ny + R * 1.2]], { seg: fine ? 6 : 4 }), 0xd8cbb0, 'head');
+    if (s.horns) b.add(tube('x', [[x * R * 0.55, R * 0.2, R * 0.2, hz + R * 0.1, ny + R * 0.85], [x * R * 1.5, R * 0.14, R * 0.14, hz, ny + R * 1.05], [x * R * 1.9, R * 0.03, R * 0.03, hz - R * 0.45, ny + R * 1.2]], { seg: fine ? 5 : 4 }), 0xd8cbb0, 'head');
   }
   // The tail, along its bones.
   const ty = Y + s.deep * 0.45;
@@ -191,7 +212,7 @@ function build(s: BeastSpec, def: RigDef<BeastBone>, fine: boolean): RigGeometry
     [tz + s.tail * 0.92, s.tailR * (s.tail > 0.9 ? 1.9 : 0.75), s.tailR * (s.tail > 0.9 ? 1.6 : 0.75), 0, ty],
     [tz + s.tail, s.tailR * 0.15, s.tailR * 0.15, 0, ty],
   ];
-  b.add(tube('z', TL, { seg: fine ? 7 : 4, smooth: fine ? 1 : 0 }), 0xffffff, b.along('tail1', 'tail2', 'z', tz + s.tail * 0.35, tz + s.tail * 0.65), { paint: (x, y, z) => s.coat('tail', (z - tz) / s.tail, clamp((y - ty) / s.tailR), x) });
+  b.add(tube('z', TL, { seg: fine ? 7 : 4, smooth: fine ? 1 : 0 }), 0xffffff, b.along('tail1', 'tail2', 'z', tz + s.tail * 0.35, tz + s.tail * 0.65), { soft: true, paint: (x, y, z) => s.coat('tail', (z - tz) / s.tail, clamp((y - ty) / s.tailR), x) });
   // Legs: an upper part into the trunk, a lower, and a paw or a hoof.
   const lx = s.wide * 0.62;
   for (const x of [-1, 1] as const) {
@@ -211,7 +232,7 @@ function build(s: BeastSpec, def: RigDef<BeastBone>, fine: boolean): RigGeometry
         [0, r * 0.7, r, lx, z - r * 0.3],
       ];
       const g = tube('y', fine ? LG : LG.filter((_, i) => i !== 1 && i !== 4 && i !== 6), { seg: fine ? 7 : 3 });
-      b.add(x < 0 ? mirrorX(g) : g, 0xffffff, b.along(d, u, 'y', m.knee * 0.9, m.knee * 1.12), { paint: (_x, y) => s.coat('leg', 1 - y / m.legTop, 0, x * (fore ? 1 : 0.5)) });
+      b.add(x < 0 ? mirrorX(g) : g, 0xffffff, b.along(d, u, 'y', m.knee * 0.9, m.knee * 1.12), { soft: true, paint: (px, y) => mix(s.coat('leg', 1 - y / m.legTop, 0, x * (fore ? 1 : 0.5)), SHADE, 0.5 * ease(m.legTop * 0.55, m.legTop * 1.05, y) * ease(lx + r, lx - r, px * x)) });
     }
   }
   return b.build();

@@ -7,6 +7,7 @@
  * Puff). Nothing is drawn while nothing flies; nothing here is in the fixed scenery, and the bake never sees it.
  */
 import * as THREE from 'three';
+import { Puffs } from '../../render/puff';
 import { JETS_MOST, type Jets } from '../game/jets';
 import type { MoverPose } from '../game/movers';
 import { JetsPlay, type Puff } from '../game/jetsPlay';
@@ -21,6 +22,7 @@ const SMOKE_N = 48;
 const SMOKE_S = 2.4;
 /** A puff of smoke every this many metres of a smoking aircraft's way. */
 const SMOKE_STEP = 5;
+const SMOKE_COLOUR = new THREE.Color(0x323438);
 /**
  * Gull Britannia (the lead): the exhaust every aircraft trails. The engines of 1967 smoke at full power, and a thin
  * dark line 240 m long is what lets a gull across the harbour (or one the aircraft are coming straight at) see a pale
@@ -214,7 +216,8 @@ export class JetsView {
   private readonly slots: Slot[] = [];
   private readonly glow: THREE.InstancedMesh;
   private readonly lights: THREE.Points;
-  private readonly smoke: THREE.InstancedMesh;
+  private readonly smoke = new Puffs(SMOKE_N, 'jets');
+  private readonly smokeLook = { axis: new THREE.Vector3() };
   private readonly smokeAt: { p: THREE.Vector3; t: number }[] = [];
   private smokeNext = 0;
   private readonly feathers: THREE.InstancedMesh;
@@ -290,11 +293,7 @@ export class JetsView {
     this.lights.frustumCulled = false;
     this.lights.visible = false;
     this.group.add(this.lights);
-    this.smoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ color: 0x323438, transparent: true, opacity: 0.6, depthWrite: false }), SMOKE_N);
-    this.smoke.name = 'jets';
-    this.smoke.count = 0;
-    this.smoke.frustumCulled = false;
-    this.group.add(this.smoke);
+    this.group.add(this.smoke.mesh);
     for (let i = 0; i < SMOKE_N; i++) this.smokeAt.push({ p: new THREE.Vector3(), t: -1 });
     const fg = new THREE.PlaneGeometry(0.14, 0.05);
     this.feathers = new THREE.InstancedMesh(fg, new THREE.MeshLambertMaterial({ color: 0xf2f0ea, side: THREE.DoubleSide }), FEATHERS * 6);
@@ -474,18 +473,18 @@ export class JetsView {
     this.lamps.geometry.setDrawRange(0, pi);
     this.lamps.visible = pi > 0;
     // The smoke: grows and thins as it ages; drawn while any of it is young.
-    let k = 0;
-    for (const sp of this.smokeAt) {
+    this.smoke.begin();
+    this.smokeAt.forEach((sp, i) => {
       const age = now - sp.t;
-      if (sp.t < 0 || age < 0 || age > SMOKE_S) continue;
-      const r = 0.8 + age * 2.2;
-      this.v.copy(sp.p);
-      this.v.y += age * 0.6;
-      this.m4.compose(this.v, this.q.identity(), this.s.set(r, r, r));
-      this.smoke.setMatrixAt(k++, this.m4);
-    }
-    this.smoke.count = k;
-    this.smoke.instanceMatrix.needsUpdate = k > 0;
+      if (sp.t < 0 || age < 0 || age > SMOKE_S) return;
+      // (trifles) Drawn out along the aircraft's way, to the next: a streamer.
+      const q = this.smokeAt[(i + SMOKE_N - 1) % SMOKE_N]!;
+      const near = q.t >= 0 && q.p.distanceToSquared(sp.p) < (SMOKE_STEP * 2) ** 2;
+      if (near) this.smokeLook.axis.copy(sp.p).sub(q.p).multiplyScalar(0.6);
+      else this.smokeLook.axis.set(0, 0, 0);
+      this.smoke.put(sp.p.x, sp.p.y + age * 0.6, sp.p.z, 0.8 + age * 2.2, 0.92 * (1 - age / SMOKE_S), (i * 0.618) % 1, SMOKE_COLOUR, this.smokeLook);
+    });
+    this.smoke.end();
     // The exhaust: thin at the nozzle, spreading as it ages and drifting downwind, its alpha (TRAIL_VERT) thinning to
     // nothing by TRAIL_S. Each length keeps its slot's seed, so the line's patches stay where they were laid.
     let tk = 0;
@@ -538,6 +537,6 @@ export class JetsView {
     }
     this.feathers.count = f;
     this.feathers.instanceMatrix.needsUpdate = f > 0;
-    this.group.visible = any || k > 0 || f > 0 || tk > 0;
+    this.group.visible = any || this.smoke.count > 0 || f > 0 || tk > 0;
   }
 }

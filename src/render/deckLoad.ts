@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { CAR_TRIM, carParts, type CarType } from './carShape';
+import { carParts, type CarType } from './carShape';
 import { CAR_COLOURS, VMAT } from './vessels';
+import { sharedAll } from './dispose';
+import { mergeParts, paintMaterial } from './period/geom';
 import { bakedPerson } from './crew';
 import type { VesselState } from '../sim/env/traffic';
 
@@ -71,26 +72,16 @@ const hash = (a: number, b: number, c: number) => {
   return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
 };
 
-function bodyAndRest(type: CarType): { body: THREE.BufferGeometry; rest: THREE.BufferGeometry } {
-  const colourise = (g: THREE.BufferGeometry, hex: number) => {
-    const ng = g.index ? g.toNonIndexed() : g;
-    ng.deleteAttribute('uv');
-    ng.computeVertexNormals();
-    const c = new THREE.Color().setHex(hex, THREE.SRGBColorSpace);
-    const col = new Float32Array(ng.getAttribute('position').count * 3);
-    for (let i = 0; i < col.length; i += 3) col.set([c.r, c.g, c.b], i);
-    ng.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    return ng;
-  };
-  const parts = carParts(type, true);
-  const body = mergeGeometries(parts.filter((p) => p.role === 'body').map((p) => colourise(p.geo, 0xffffff)))!;
-  const rest = mergeGeometries(parts.filter((p) => p.role !== 'body').map((p) => colourise(p.geo, CAR_TRIM[p.role as Exclude<typeof p.role, 'body'>])))!;
-  return { body, rest };
-}
+/**
+ * Gull Britannia: (trifles) a deck's car in one draw, in the street fleet's own finish: its paint takes the light, its chrome
+ * and its panes the sky, its tyres neither. It was two draws, and its glass was the trim's flat paint.
+ */
+const carGeometry = (type: CarType): THREE.BufferGeometry => mergeParts(carParts(type, true), true, true);
+const CAR_COAT = sharedAll({ car: paintMaterial() });
 
-let shared: { cars: { body: THREE.BufferGeometry; rest: THREE.BufferGeometry }[]; people: THREE.BufferGeometry[] } | undefined;
+let shared: { cars: THREE.BufferGeometry[]; people: THREE.BufferGeometry[] } | undefined;
 function geometries() {
-  shared ??= { cars: TYPES.map(bodyAndRest), people: PERSON_SEEDS.map((s) => bakedPerson(s, false)) };
+  shared ??= { cars: TYPES.map(carGeometry), people: PERSON_SEEDS.map((s) => bakedPerson(s, false)) };
   return shared;
 }
 
@@ -124,7 +115,7 @@ export class DeckLoad {
   readonly group = new THREE.Group();
   private readonly cars: Car[] = [];
   private readonly people: Person[] = [];
-  private readonly carMeshes: { body: THREE.InstancedMesh; rest: THREE.InstancedMesh }[] = [];
+  private readonly carMeshes: THREE.InstancedMesh[] = [];
   private readonly personMeshes: THREE.InstancedMesh[] = [];
   private readonly m = new THREE.Matrix4();
   private readonly v = new THREE.Vector3();
@@ -170,19 +161,15 @@ export class DeckLoad {
       }
     }
     TYPES.forEach((_, t) => {
-      const body = new THREE.InstancedMesh(g.cars[t]!.body, VMAT.gloss, Math.max(1, counts[t]!));
-      const rest = new THREE.InstancedMesh(g.cars[t]!.rest, VMAT.paint, Math.max(1, counts[t]!));
-      body.name = `deck-cars-${t}`;
-      rest.name = `deck-cars-trim-${t}`;
-      for (const im of [body, rest]) {
-        im.count = counts[t]!;
-        im.frustumCulled = false;
-        im.castShadow = true;
-        this.group.add(im);
-      }
-      this.carMeshes.push({ body, rest });
+      const im = new THREE.InstancedMesh(g.cars[t]!, CAR_COAT.car, Math.max(1, counts[t]!));
+      im.name = `deck-cars-${t}`;
+      im.count = counts[t]!;
+      im.frustumCulled = false;
+      im.castShadow = true;
+      this.group.add(im);
+      this.carMeshes.push(im);
     });
-    for (const c of this.cars) this.carMeshes[c.type]!.body.setColorAt(c.index, c.colour);
+    for (const c of this.cars) this.carMeshes[c.type]!.setColorAt(c.index, c.colour);
     TYPES.forEach(() => this.placed.push([]));
     PERSON_SEEDS.forEach((_, k) => {
       const im = new THREE.InstancedMesh(g.people[k]!, VMAT.paint, Math.max(1, pcounts[k]!));
@@ -282,12 +269,11 @@ export class DeckLoad {
       if (!show) continue;
       const k = slots[c.type]!++;
       this.m.compose(this.v.set(x, y, z), q, this.one);
-      mesh.body.setMatrixAt(k, this.m);
-      mesh.rest.setMatrixAt(k, this.m);
+      mesh.setMatrixAt(k, this.m);
       const placed = this.placed[c.type]!;
       if (placed[k] !== c) {
         placed[k] = c;
-        mesh.body.setColorAt(k, c.colour);
+        mesh.setColorAt(k, c.colour);
         repainted[c.type] = true;
       }
     }
@@ -326,11 +312,9 @@ export class DeckLoad {
       mesh.setMatrixAt(pslots[p.kind]!++, this.m);
     }
     this.carMeshes.forEach((mm, t) => {
-      mm.body.count = slots[t]!;
-      mm.rest.count = slots[t]!;
-      mm.body.instanceMatrix.needsUpdate = true;
-      mm.rest.instanceMatrix.needsUpdate = true;
-      if (repainted[t] && mm.body.instanceColor) mm.body.instanceColor.needsUpdate = true;
+      mm.count = slots[t]!;
+      mm.instanceMatrix.needsUpdate = true;
+      if (repainted[t] && mm.instanceColor) mm.instanceColor.needsUpdate = true;
     });
     this.personMeshes.forEach((im, k) => {
       im.count = pslots[k]!;
@@ -340,10 +324,7 @@ export class DeckLoad {
 
   /** Gull Britannia: (review 8, Y-11) whether the cars cast shadows: for a camera near the deck (DECK_SHADOW_M). */
   castShadows(on: boolean): void {
-    for (const mm of this.carMeshes) {
-      mm.body.castShadow = on;
-      mm.rest.castShadow = on;
-    }
+    for (const mm of this.carMeshes) mm.castShadow = on;
   }
 
   /**

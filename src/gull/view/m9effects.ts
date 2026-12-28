@@ -17,6 +17,8 @@ import type { Mission9 } from '../game/m9';
 import { DANS, LIGHTER9 } from '../game/m9';
 import { SUB } from '../game/m9sub';
 import type { Prop } from '../game/mission';
+import { noiseTile } from '../../render/noiseTile';
+import { Puffs } from '../../render/puff';
 import { Pile } from '../../render/period/smallShapes';
 import { GullFlock } from './gullModel';
 
@@ -83,23 +85,6 @@ function foamTexture(): THREE.DataTexture {
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.generateMipmaps = true;
   t.anisotropy = 4;
-  t.needsUpdate = true;
-  return t;
-}
-
-/** Cloud: three octaves of noise in the alpha, for the smoke's and the spray's edges. */
-function cloudTexture(): THREE.DataTexture {
-  const N = 128;
-  const data = new Uint8Array(N * N * 4);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const n = tileNoise(x / N, y / N, 4, 5) * 0.5 + tileNoise(x / N, y / N, 9, 6) * 0.3 + tileNoise(x / N, y / N, 21, 7) * 0.2;
-    data.fill(Math.round(n * 255), (y * N + x) * 4, (y * N + x) * 4 + 4);
-  }
-  const t = new THREE.DataTexture(data, N, N);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.magFilter = THREE.LinearFilter;
-  t.minFilter = THREE.LinearMipmapLinearFilter;
-  t.generateMipmaps = true;
   t.needsUpdate = true;
   return t;
 }
@@ -210,87 +195,6 @@ class FoamStrip {
   dispose(): void {
     this.mesh.geometry.dispose();
     this.mesh.material.dispose();
-  }
-}
-
-// ------------------------------------------------------------------ billows: smoke, spray, fire
-
-/** Soft lit balls of smoke or spray: one draw, sorted from the far side, each a hemisphere to the light with a torn edge. */
-class Billows {
-  readonly mesh: THREE.InstancedMesh<THREE.PlaneGeometry, THREE.MeshLambertMaterial>;
-  private readonly extra: THREE.InstancedBufferAttribute;
-  private readonly list: { x: number; y: number; z: number; r: number; a: number; seed: number; glow: number; c: number; d: number }[] = [];
-  private readonly m = new THREE.Matrix4();
-  private readonly tone = new THREE.Color();
-
-  constructor(readonly max: number, map: THREE.Texture, name: string) {
-    const geo = new THREE.PlaneGeometry(2, 2);
-    this.extra = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3).setUsage(THREE.DynamicDrawUsage);
-    geo.setAttribute('aPuff', this.extra);
-    const mat = new THREE.MeshLambertMaterial({ transparent: true, depthWrite: false });
-    mat.onBeforeCompile = (s) => {
-      s.uniforms['uCloud'] = { value: map };
-      s.vertexShader = s.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec3 aPuff; varying vec3 vPuff; varying vec2 vC;')
-        .replace(
-          '#include <project_vertex>',
-          `vPuff = aPuff;
-          vC = position.xy;
-          vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-          mvPosition.xy += position.xy * length(instanceMatrix[0].xyz);
-          gl_Position = projectionMatrix * mvPosition;`,
-        );
-      s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform sampler2D uCloud; varying vec3 vPuff; varying vec2 vC;')
-        .replace(
-          '#include <map_fragment>',
-          `float rr = dot(vC, vC);
-          vec2 cu = vC * 0.33 + vec2(vPuff.y * 7.31, vPuff.y * 3.17);
-          float cl = texture2D(uCloud, cu).a * 0.65 + texture2D(uCloud, cu * 2.7 + 0.37).a * 0.35;
-          float body = smoothstep(0.0, 0.42, 1.0 - rr - (1.0 - cl) * 0.72);
-          diffuseColor.a *= body * vPuff.x;
-          if (diffuseColor.a < 0.004) discard;
-          diffuseColor.rgb *= 0.66 + 0.62 * cl;`,
-        )
-        .replace('#include <normal_fragment_maps>', 'normal = normalize(vec3(vC + (cl - 0.5) * 0.9, sqrt(max(0.08, 1.0 - rr))));')
-        .replace('#include <emissivemap_fragment>', `// Fire is seen through the folds of its own soot: white where it is hottest, then yellow, then a dull red.
-          float hot = vPuff.z * clamp((cl - 0.36) * 2.6, 0.0, 1.2) * (1.0 - 0.7 * rr);
-          totalEmissiveRadiance += vec3(1.0, 0.16, 0.015) * hot + vec3(0.9, 0.62, 0.12) * hot * hot * 0.6 + vec3(0.5, 0.5, 0.4) * hot * hot * hot * 0.2;`);
-    };
-    this.mesh = new THREE.InstancedMesh(geo, mat, max);
-    this.mesh.name = name;
-    this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = 5;
-    this.mesh.count = 0;
-    this.mesh.visible = false;
-    this.mesh.setColorAt(0, this.tone.set(0xffffff));
-  }
-
-  begin(): void {
-    this.list.length = 0;
-  }
-  /** A billow: its middle, radius, how thick (0 to 1), its own number, how much it glows, its colour. */
-  put(x: number, y: number, z: number, r: number, a: number, seed: number, c: number, glow = 0): void {
-    if (this.list.length < this.max && r > 0.02 && a > 0.004) this.list.push({ x, y, z, r, a, seed, c, glow, d: 0 });
-  }
-  end(eye: THREE.Vector3): void {
-    for (const p of this.list) p.d = (p.x - eye.x) ** 2 + (p.y - eye.y) ** 2 + (p.z - eye.z) ** 2;
-    this.list.sort((a, b) => b.d - a.d);
-    this.list.forEach((p, i) => {
-      this.mesh.setMatrixAt(i, this.m.makeScale(p.r, p.r, p.r).setPosition(p.x, p.y, p.z));
-      this.mesh.setColorAt(i, this.tone.set(p.c));
-      this.extra.setXYZ(i, p.a, p.seed, p.glow);
-    });
-    this.mesh.count = this.list.length;
-    this.mesh.visible = this.list.length > 0;
-    if (!this.mesh.visible) return;
-    this.mesh.instanceMatrix.needsUpdate = this.extra.needsUpdate = true;
-    this.mesh.instanceColor!.needsUpdate = true;
-  }
-  dispose(): void {
-    this.mesh.geometry.dispose();
-    this.mesh.material.dispose();
-    this.mesh.dispose();
   }
 }
 
@@ -440,14 +344,13 @@ const GRAVITY = 9.8;
 export class M9Effects {
   readonly group = new THREE.Group();
   private readonly foam = foamTexture();
-  private readonly cloud = cloudTexture();
   private readonly wake = new FoamStrip(TRAIL + 1, this.foam, 'feather-wake');
   private readonly arms = [new FoamStrip(TRAIL + 1, this.foam, 'feather-port'), new FoamStrip(TRAIL + 1, this.foam, 'feather-starboard')];
   private readonly track = new FoamStrip(40, this.foam, 'torpedo-track');
   private readonly ring = new FoamStrip(65, this.foam, 'burst-ring');
   private readonly patch = new FoamStrip(24, this.foam, 'burst-foam');
-  private readonly spray = new Billows(130, this.cloud, 'm9-spray');
-  private readonly smoke = new Billows(110, this.cloud, 'm9-smoke');
+  private readonly spray = new Puffs(130, 'm9-spray');
+  private readonly smoke = new Puffs(110, 'm9-smoke');
   private readonly paper = new Paper();
   private readonly planks: THREE.InstancedMesh;
   private readonly flash: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
@@ -492,12 +395,12 @@ export class M9Effects {
     this.glow = new THREE.Mesh(
       new THREE.PlaneGeometry(2, 2, 1, 1).rotateX(-Math.PI / 2),
       new THREE.ShaderMaterial({
-        uniforms: { uK: { value: 0 }, uTime: { value: 0 }, uCloud: { value: this.cloud } },
+        uniforms: { uK: { value: 0 }, uTime: { value: 0 }, uCloud: { value: noiseTile() } },
         vertexShader: 'varying vec2 vC; varying vec3 vW; void main() { vC = position.xz; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
         fragmentShader: `uniform float uK, uTime; uniform sampler2D uCloud; varying vec2 vC; varying vec3 vW;
           void main() {
             float r = length(vC);
-            float w = texture2D(uCloud, vW.xz * 0.06 + uTime * vec2(0.02, 0.031)).a * texture2D(uCloud, vW.xz * 0.21 - uTime * vec2(0.05, 0.02)).a;
+            float w = texture2D(uCloud, vW.xz * 0.06 + uTime * vec2(0.02, 0.031)).r * texture2D(uCloud, vW.xz * 0.21 - uTime * vec2(0.05, 0.02)).r;
             float k = (exp(-r * 5.0) + 0.25 * exp(-r * 2.2)) * smoothstep(1.0, 0.55, r) * (0.25 + 3.2 * w);
             gl_FragColor = vec4(vec3(1.0, 0.42, 0.1) * k * uK, 1.0);
           }`,
@@ -598,7 +501,7 @@ export class M9Effects {
         const back = -0.12 + u * (0.5 + 1.5 * k);
         const out = side * (0.07 + u * (0.16 + 0.34 * k) * (0.6 + part(i, 3) * 0.7));
         const up = (0.1 + 0.62 * k * (0.55 + part(i, 4) * 0.6)) * 4 * u * (1 - u);
-        this.spray.put(at.x - fx * back - fz * out, 0.04 + up, at.z - fz * back + fx * out, 0.08 + u * 0.2 * (0.6 + k), (1 - u) * 0.75 * k, part(i, 5), 0xf4f8f8);
+        this.puff(this.spray, at.x - fx * back - fz * out, 0.04 + up, at.z - fz * back + fx * out, 0.08 + u * 0.2 * (0.6 + k), (1 - u) * 0.75 * k, part(i, 5), 0xf4f8f8);
       }
     }
   }
@@ -624,6 +527,14 @@ export class M9Effects {
     }
     this.track.commit(on);
   }
+
+  /** A billow: its middle, radius, how thick, its own number, its colour, and how it glows. */
+  private puff(of: Puffs, x: number, y: number, z: number, r: number, thick: number, own: number, colour: number, hot = 0): void {
+    this.fire.hot = hot;
+    of.put(x, y, z, r, thick, own, this.tone.set(colour), this.fire);
+  }
+  private readonly fire = { hot: 0 };
+  private readonly tone = new THREE.Color();
 
   /** Up she goes. */
   private goUp(w: { x: number; z: number }, camera: THREE.Camera, still: boolean): void {
@@ -661,12 +572,12 @@ export class M9Effects {
           const r = (1.6 + f * 3.4) * (0.5 + 1.1 * Math.sqrt(Math.min(1.8, t)));
           const a = part(i, 1) * 6.28;
           const off = part(i, 2) * (0.6 + t * (0.8 + f * 1.2));
-          if (y > -r) this.spray.put(from.x + Math.cos(a) * off * 1.6, Math.max(0.6, y), from.z + Math.sin(a) * off * 1.6, r, clamp01(t * 9) * (1 - smooth(2.4, 6.5, t)) * 0.92, part(i, 3), 0xe9f0f0, Math.max(0, 0.8 - t * 2.2) * (1 - f));
+          if (y > -r) this.puff(this.spray, from.x + Math.cos(a) * off * 1.6, Math.max(0.6, y), from.z + Math.sin(a) * off * 1.6, r, clamp01(t * 9) * (1 - smooth(2.4, 6.5, t)) * 0.92, part(i, 3), 0xe9f0f0, Math.max(0, 0.8 - t * 2.2) * (1 - f));
         }
         for (let i = 0; i < 18; i++) {
           const a = (i / 18) * 6.28 + part(i, 6);
           const out = 5 + 20 * (1 - Math.exp(-t * 1.3)) * (0.7 + part(i, 7) * 0.6);
-          this.spray.put(from.x + Math.cos(a) * out, 1 + part(i, 8) * 1.8, from.z + Math.sin(a) * out, 2.2 + t * 1.1, clamp01(t * 5) * (1 - smooth(2, 7.5, t)) * 0.6, part(i, 9), 0xe4ecec);
+          this.puff(this.spray, from.x + Math.cos(a) * out, 1 + part(i, 8) * 1.8, from.z + Math.sin(a) * out, 2.2 + t * 1.1, clamp01(t * 5) * (1 - smooth(2, 7.5, t)) * 0.6, part(i, 9), 0xe4ecec);
         }
       }
       // The fire: gone in two seconds, into the smoke.
@@ -675,7 +586,7 @@ export class M9Effects {
           const a = part(i, 21) * 6.28;
           const out = (2 + part(i, 22) * 7) * (1 - Math.exp(-t * 3.4));
           const y = 2 + (4 + part(i, 23) * 9) * (1 - Math.exp(-t * 1.9));
-          this.smoke.put(from.x + Math.cos(a) * out, y, from.z + Math.sin(a) * out, 2.2 + 4.4 * (1 - Math.exp(-t * 3)), clamp01(t * 12) * (1 - smooth(1.6, 3.2, t)) * 0.95, part(i, 24), 0x2c2420, 3.4 * Math.exp(-t * 1.5));
+          this.puff(this.smoke, from.x + Math.cos(a) * out, y, from.z + Math.sin(a) * out, 2.2 + 4.4 * (1 - Math.exp(-t * 3)), clamp01(t * 12) * (1 - smooth(1.6, 3.2, t)) * 0.95, part(i, 24), 0x2c2420, 3.4 * Math.exp(-t * 1.5));
         }
       }
       this.throwPlanks(t, from);
@@ -697,7 +608,7 @@ export class M9Effects {
         const dark = clamp01(1 - age / 38);
         const c = dark > 0.6 ? 0x35312e : dark > 0.3 ? 0x4b4743 : 0x625f5b;
         const heat = still ? 0 : Math.max(0, 0.55 - age * 0.4) * (born < 9 ? 1 : 0.35);
-        this.smoke.put(from.x + Math.cos(a) * out + w.x * lean, 1.5 + rise, from.z + Math.sin(a) * out + w.z * lean, r, clamp01(age * 1.6) * (1 - smooth(20, 74, age)) * thin * 0.62, part(i, 35), c, heat);
+        this.puff(this.smoke, from.x + Math.cos(a) * out + w.x * lean, 1.5 + rise, from.z + Math.sin(a) * out + w.z * lean, r, clamp01(age * 1.6) * (1 - smooth(20, 74, age)) * thin * 0.62, part(i, 35), c, heat);
       }
     }
     // On the river: a ring running out, and the boil where she was.
@@ -735,7 +646,7 @@ export class M9Effects {
       this.e.set(t < land ? spin : 0.05, a * 3, t < land ? spin * 0.7 : 0.04);
       const gone = 1 - smooth(28, 40, t);
       this.planks.setMatrixAt(i, this.m.compose(this.s.set(from.x + Math.cos(a) * vh * f, y, from.z + Math.sin(a) * vh * f), this.q.setFromEuler(this.e), this.a.set(0.16 + part(i, 46) * 0.12, 0.04, size).multiplyScalar(Math.max(0.001, gone))));
-      if (t > land && t < land + 0.5) this.spray.put(this.s.x, 0.4, this.s.z, 0.5 + (t - land) * 2, (1 - (t - land) * 2) * 0.7, part(i, 47), 0xe9f0f0);
+      if (t > land && t < land + 0.5) this.puff(this.spray, this.s.x, 0.4, this.s.z, 0.5 + (t - land) * 2, (1 - (t - land) * 2) * 0.7, part(i, 47), 0xe9f0f0);
     }
     this.planks.instanceMatrix.needsUpdate = true;
   }
@@ -778,7 +689,7 @@ export class M9Effects {
 
   dispose(): void {
     for (const s of [this.wake, ...this.arms, this.track, this.ring, this.patch, this.spray, this.smoke, this.paper]) s.dispose();
-    for (const t of [this.foam, this.cloud]) t.dispose();
+    this.foam.dispose();
     for (const m of [this.planks, this.dans]) {
       m.geometry.dispose();
       (m.material as THREE.Material).dispose();

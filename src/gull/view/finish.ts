@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { installAir } from './air';
+import { installCloudShade } from './cloudShade';
 import { installLamps } from './lamplight';
 
 /**
@@ -230,6 +231,7 @@ export function installFinish(): void {
   installed = true;
   installAir();
   installLamps();
+  installCloudShade();
   const C = THREE.ShaderChunk as unknown as Record<string, string>;
   const tm = C.tonemapping_pars_fragment!;
   const fit = /vec3 RRTAndODTFit\( vec3 v \) \{[\s\S]*?\n\}/;
