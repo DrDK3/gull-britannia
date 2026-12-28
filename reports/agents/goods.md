@@ -40,6 +40,18 @@ a stream of its own, the last of the street's standing people, the same on both 
 
 The jetty is left alone: submarine chaser 138 and two crabbers lie at its head already (`src/gull/game/flotilla.ts`).
 
+## The stock
+
+| Kind | Length | What | Solid shape |
+| --- | --- | --- | --- |
+| `shunter` | 7.9 m | Green diesel shunter, red coupling rods, striped ends | 29 boxes |
+| `mineral`, `open`, `sheeted` | 6.2 m | Steel mineral wagon with coal; plank-sided open with crates; the same under a roped sheet | 41, 35, 38 |
+| `goods-van`, `container` | 6.4 m | Planked van; a box container on a flat | 23, 14 |
+| `tank`, `bolster` | 6.6 m, 8.2 m | Tank wagon; bolster wagon with timber | 48, 51 |
+| `brake` | 8.4 m | Brake van with a veranda and a stove pipe | 30 |
+
+The goods train's engine is the through train's `loco`. All drawn here, with no maker, number or emblem.
+
 ## The shunt
 
 A round is one round of the passenger timetable (two units and the through train, about 49 minutes). A goods train comes
@@ -117,8 +129,9 @@ adds nothing to the title but the plain models and 32,000 vertices.
 
 ## How it was verified
 
-SUITES
-
+- Browser suites. Before (the branch's base, here): `gate`, `budget`, `settings`, `launch` and `a11y` each passed. After: not
+  run here; on CI, all of them and the three other accessibility suites passed on `d16cbe6` (run 52280512374). What came
+  after that commit is checked by the last commit's own run.
 - Unit files run alone, each exit 0: `goodsYard` (11 tests), `trains`, `trainsPilot`, `trainShed`, `carriage`, `moverShapes`,
   `layout67`, `platformFolk`, `kingswear`, `kingswear3` to `5`, `kingswear7`, `kingswearHall`, `permits`, `lookouts`, `folkBand`,
   `kommandatura`, `noss2`, `peopleTown`, `people`, `townsfolk`, `tankPatrol`, `streams`, `motors`, `ferryQueues`, `newGround`,
@@ -129,7 +142,8 @@ SUITES
 
 Pictures: `docs/screenshots/goods/`. Before and after from the wharf, the gull's height, the footbridge and the platform's
 end on Balanced and Smooth; dawn (File 5) and dusk (File 6); the stock, the cabin, the crane and the coal near to on Ultra;
-the filmstrip of one shunt (`shunt.jpg`).
+the filmstrip of one shunt (`shunt.jpg`); a yard lamp's pool of light at dusk (`balanced-dusk-lamp.jpg`). No picture was
+taken at full dark: File 6's opening is the darkest seen. The shed-end picture has no "before".
 
 ## Changes outside this ground (`handoff: (goods)`)
 
@@ -138,7 +152,9 @@ the filmstrip of one shunt (`shunt.jpg`).
 - `src/gull/app/game.ts`: the driver, its reset after the trains' and its view.
 - `src/gull/view/heightCapture.ts`: the gauge's post and the crane's list.
 - `src/render/railway.ts` and `layout67/index.ts`: `easeToSetts`. `src/render/population.ts`: the men, the lorry and the two walkers.
-- `src/render/dart.ts`: a lamp's power goes by its height, so that the yard's lamps light the ground as the platform's do.
+- `src/render/dart.ts`: a lamp's power goes by its height, so that the yard's taller lamps are as strong at the ground as the platform's.
+  `src/render/landmarks67/kingswear.ts`: the five are lit, each pool laid
+  on the highest ground under it (laid at the lamp's foot it was half under the cinders).
 - `src/gull/app/sound/recipes.ts` and `fx/defs/machines.ts`: two sounds. `free.ts`, `survey.ts`, `places.ts`, `texts.ts`, `plan.ts`: words.
 - Five tests that count the street's people from the end of the list now leave these thirteen out.
 
