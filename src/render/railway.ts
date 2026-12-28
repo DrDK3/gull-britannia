@@ -3,6 +3,7 @@ import { Puffs } from './puff'; // Gull Britannia: (agent trifles) one rule for 
 import { Railway, TRAIN, pathPoint, type RailPath, type RailwayFeatures, type TrainState } from '../sim/env/railway';
 import { Kit, VMAT, place } from './vessels';
 import { Kit as BlockKit } from './landmarks';
+import { WHARF_ROAD } from './layout67/plan'; // Gull Britannia: (goods)
 
 /**
  * The Dartmouth Steam Railway in the picture: track (ballast, sleepers, rails) on OpenStreetMap's lines at the
@@ -312,6 +313,42 @@ export class TrackProfile {
   }
 }
 
+/** Gull Britannia: (goods) the rails in the wharf's setts stand this far proud of the ground (m). */
+export const SETTS_TOP = 0.02;
+/** And the wharf line comes up off them onto its ballast over this length (m). */
+const SETTS_RAMP = 24;
+
+/**
+ * Gull Britannia: (goods) Kingswear's wharf line runs on from the rails set flush in the wharf's setts, whose top is the
+ * ground's, and its own track stands 0.3 m higher: a step no wagon could take. Its first lengths are eased down to
+ * them. Every other line is left as it is. Used wherever a line's rail top is wanted: the drawing, the trains, the yard.
+ */
+export function easeToSetts(prof: TrackProfile, ground: Ground): TrackProfile {
+  const end = WHARF_ROAD[WHARF_ROAD.length - 1]!;
+  const p0 = prof.path.pts[0];
+  // The release road likewise comes up onto Waterhead bridge's deck, where the second road over it begins: their two
+  // profiles met there with a step of 0.38 m.
+  const b = WATERHEAD_BRIDGE;
+  const p1 = prof.path.pts[prof.path.pts.length - 1];
+  if (p0 && p1 && p1[1] > b.n0 && p1[1] < b.n0 + 10 && Math.abs(p1[0] - b.e) < b.width / 2 && p0[1] < b.n0 - 100) {
+    const deck = b.formation + RAIL_TOP;
+    for (let i = prof.h.length - 1; i >= 0; i--) {
+      const f = (prof.path.length - i * prof.step) / SETTS_RAMP;
+      if (f >= 1) break;
+      const k = Math.max(0, f) ** 2 * (3 - 2 * Math.max(0, f));
+      prof.h[i] = deck * (1 - k) + prof.h[i]! * k;
+    }
+  }
+  if (!p0 || Math.hypot(p0[0] - end[0], p0[1] - end[1]) > 0.8) return prof;
+  const foot = ground(end[0], end[1]) + SETTS_TOP;
+  for (let i = 0; i * prof.step < SETTS_RAMP && i < prof.h.length; i++) {
+    const f = (i * prof.step) / SETTS_RAMP;
+    const k = f * f * (3 - 2 * f);
+    prof.h[i] = foot * (1 - k) + prof.h[i]! * k;
+  }
+  return prof;
+}
+
 const MAT = {
   ballast: new THREE.MeshStandardMaterial({ color: 0x7c766c, roughness: 1 }),
   sleeper: new THREE.MeshStandardMaterial({ color: 0x4a3a2c, roughness: 0.95 }),
@@ -592,7 +629,7 @@ export class RailwayView {
         return { pts, cum, length: cum[cum.length - 1]!, tunnels: [] };
       })();
       if (path.length < 4) continue;
-      roads.push({ path, prof: new TrackProfile(path, ground) });
+      roads.push({ path, prof: easeToSetts(new TrackProfile(path, ground), ground) });
     }
     const all = [...(r.main && this.mainProfile ? [{ path: r.main, prof: this.mainProfile }] : []), ...roads];
     const junctions = findTurnouts(all.map((x) => x.path));

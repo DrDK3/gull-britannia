@@ -3,7 +3,12 @@ import { Kit } from '../landmarks';
 import { buildCarParks } from './carparks';
 import { AREAS, FIELD_HEDGES, inside, jettyParts, LAMPS, SIDINGS, TURNTABLE, WHARF_JETTY, WAGONS, WHARF_ROAD, YARD_THINGS, along, lineLength, type Pt, type WagonKind } from './plan';
 import { kingswearTrackPlan, type MapLine } from './kingswearTrack'; // Gull Britannia (kingswear6)
-import { TrackProfile, trackGround } from '../railway';
+import { buildGoodsYard } from './goodsYard67'; // Gull Britannia: (goods)
+import { GOODS_PLANT } from './goodsPlan'; // Gull Britannia: (goods)
+import { buildPlant } from '../plant/index'; // Gull Britannia: (goods)
+import { goodsParts } from '../../gull/view/goodsModels'; // Gull Britannia: (goods)
+import type { GoodsKind } from '../../gull/game/goodsYard'; // Gull Britannia: (goods)
+import { TrackProfile, easeToSetts, trackGround } from '../railway';
 
 /**
  * Gull Britannia: what stood in June 1967 where today's map has something else (docs/1967/layout.md), drawn from
@@ -48,9 +53,6 @@ const C = {
   girder: 0x2d2d2b,
   bufferBeam: 0x6e2a1f,
   bufferPost: 0x3a3632,
-  wagonGrey: 0x7f7b72,
-  wagonBauxite: 0x6b3d2c,
-  wagonFrame: 0x262422,
   vanRoof: 0x5d5a55,
   coal: 0x1c1b1a,
   sheet: 0x24272a, // a black tarpaulin, greyed by the weather
@@ -142,53 +144,15 @@ function bufferStop(kit: Kit, e: number, n: number, de: number, dn: number, top:
   kit.box(e, top + 0.75, n, 2.6, 0.32, 0.3, b, C.bufferBeam);
 }
 
+/** Gull Britannia: (goods) which of the yard's models a stored wagon is (src/gull/view/goodsModels.ts, its plain form). */
+const MODEL: Readonly<Record<WagonKind, GoodsKind>> = { open: 'open', coal: 'mineral', sheeted: 'sheeted', van: 'goods-van', brake: 'brake' };
+
+/** A wagon standing for good: the working yard's own model, turned end for end one time in two. */
 function wagon(kit: Kit, e: number, n: number, de: number, dn: number, top: number, kind: WagonKind, tone: number): void {
-  const b = deg(de, dn);
-  const body = tone > 0.5 ? C.wagonBauxite : C.wagonGrey;
-  // Underframe, four wheels (as blocks) and buffers at each end, then the body. Gull Britannia (agent grounds): coal
-  // heaped in an open, a tarpaulin over one, a brake van with its veranda ends and stove pipe.
-  kit.box(e, top + 0.45, n, 2.3, 0.35, 5.6, b, C.wagonFrame);
-  for (const s of [-1.5, 1.5]) {
-    for (const side of [-1, 1]) {
-      const off = (side * GAUGE) / 2;
-      kit.box(e + de * s + dn * off, top, n + dn * s - de * off, 0.12, 0.9, 0.9, b, C.wagonFrame);
-    }
-  }
-  for (const s of [-1, 1]) {
-    for (const side of [-1, 1]) {
-      const off = side * 0.87;
-      kit.box(e + de * s * 3.0 + dn * off, top + 0.62, n + dn * s * 3.0 - de * off, 0.3, 0.3, 0.45, b, C.wagonFrame);
-    }
-  }
-  if (kind === 'open' || kind === 'coal' || kind === 'sheeted') {
-    kit.box(e, top + 0.8, n, 2.4, 1.05, 5.8, b, body);
-    if (kind === 'open') kit.box(e, top + 1.3, n, 2.2, 0.6, 5.6, b, 0x2e2a26); // the empty well
-    else if (kind === 'coal') {
-      kit.box(e, top + 1.75, n, 2.25, 0.25, 5.6, b, C.coal);
-      kit.box(e, top + 1.95, n, 1.6, 0.3, 4.6, b, C.coal);
-      kit.box(e, top + 2.2, n, 0.9, 0.2, 3.2, b, C.coal);
-    } else {
-      // A tarpaulin over a ridge pole: a low pitched roof, its sides hanging over the planks.
-      kit.box(e, top + 1.25, n, 2.55, 0.65, 5.9, b, C.sheet);
-      kit.box(e, top + 1.85, n, 1.6, 0.35, 5.9, b, C.sheet);
-      kit.box(e, top + 2.15, n, 0.6, 0.2, 5.9, b, C.sheet);
-    }
-  } else if (kind === 'van') {
-    kit.box(e, top + 0.8, n, 2.5, 2.0, 5.6, b, body);
-    kit.box(e, top + 2.8, n, 2.6, 0.18, 5.7, b, C.vanRoof);
-    kit.box(e, top + 2.95, n, 1.6, 0.12, 5.7, b, C.vanRoof);
-  } else {
-    // Brake van: a body short of each end (the verandas), duckets on its sides, a stove pipe through the roof.
-    kit.box(e, top + 0.8, n, 2.5, 0.12, 6.0, b, C.wagonFrame);
-    kit.box(e, top + 0.9, n, 2.45, 2.0, 3.8, b, C.brake);
-    for (const side of [-1, 1]) kit.box(e + dn * side * 1.32, top + 1.5, n - de * side * 1.32, 0.22, 0.9, 1.0, b, C.brake);
-    kit.box(e, top + 2.9, n, 2.6, 0.16, 6.0, b, C.vanRoof);
-    for (const s of [-1, 1]) for (const side of [-1, 1]) kit.box(e + de * s * 2.85 + dn * side * 1.15, top + 0.9, n + dn * s * 2.85 - de * side * 1.15, 0.08, 2.0, 0.08, b, C.wagonFrame);
-    kit.box(e + de * 0.8, top + 3.0, n + dn * 0.8, 0.16, 0.55, 0.16, b, 0x1a1a1a);
-  }
+  const at = new THREE.Matrix4().makeRotationY(-Math.atan2(de, dn) + (tone > 0.5 ? Math.PI : 0)).setPosition(e, top, -n);
+  for (const p of goodsParts(MODEL[kind])) kit.add(p.geo, at, p.colour);
 }
 
-/** Gull Britannia (agent grounds): what lies about the yard (./plan.ts YARD_THINGS); small things into `fine` (drawing only). */
 function yardThing(kit: Kit, fine: Kit, kind: (typeof YARD_THINGS)[number]['kind'], e: number, n: number, b: number, g: number, seed: number): void {
   const rad = (b * Math.PI) / 180;
   const ue = Math.sin(rad);
@@ -380,7 +344,7 @@ export function buildLayout67(input: Layout67Input): Layout67 {
       const pts = line.map((p) => [p[0], p[1]] as [number, number]);
       const cum = [0];
       for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1]! + Math.hypot(pts[i]![0] - pts[i - 1]![0], pts[i]![1] - pts[i - 1]![1]));
-      const prof = new TrackProfile({ pts, cum, length: cum[cum.length - 1]!, tunnels: [] }, tg);
+      const prof = easeToSetts(new TrackProfile({ pts, cum, length: cum[cum.length - 1]!, tunnels: [] }, tg), tg);
       const len = lineLength(line);
       const lv = { s: [] as number[], h: [] as number[] };
       for (let x = 0; x <= len + 1e-6; x += 1) {
@@ -441,6 +405,7 @@ export function buildLayout67(input: Layout67Input): Layout67 {
   });
   for (const [e, n] of LAMPS) lamp(kit, e, n, ground(e, n));
   jetty(kit, fine, ground); // Gull Britannia (kingswear3)
+  buildGoodsYard(kit, fine, ground); // Gull Britannia: (goods)
   let hedgeM = 0;
   for (const a of AREAS) {
     if (a.ground !== 'field' || a.hedged === false) continue; // handoff: (roads) Gull Britannia: hedged
@@ -465,6 +430,8 @@ export function buildLayout67(input: Layout67Input): Layout67 {
   // Gull Britannia (agent grounds): the small things (drums, fish boxes, crates, the barrow): drawing only, left out of
   // the collision bake by name (src/gull/view/heightCapture.ts).
   if (fine.pos.length) group.add(fine.mesh('layout67-fine'));
+  // Gull Britannia: (goods) the yard's crane, solid by its plan (the bake's list `goods-plant`) and not by its drawing.
+  group.add(buildPlant(GOODS_PLANT, { low, ground, name: 'plant' }).group);
   // Gull Britannia (agent grounds): cars parked in rows on a forecourt (./carparks.ts), drawing only.
   const cars = buildCarParks(ground, low);
   if (cars) group.add(cars);

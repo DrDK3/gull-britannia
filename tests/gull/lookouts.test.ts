@@ -19,6 +19,7 @@ import { realTown } from './realtown';
 import { drawnFootInput, realTownData } from '../fabric/realData';
 import { BATTERY_CREW } from '../../src/gull/game/battery';
 import { YARD_HANDS } from '../../src/render/period/yardHands';
+import { GOODS_HANDS } from '../../src/render/layout67/goodsPlan'; // (goods) Kingswear's goods yard's men, after them all
 import { ADDITION_FOLK } from '../../src/gull/game/additions67';
 import { COLLEGE_GUARD } from '../../src/render/period/collegeGuard';
 import { marketFolk } from '../../src/gull/game/market';
@@ -39,7 +40,7 @@ describe('the lookouts on the two church towers', () => {
     // (O-43, O-59) Only the garrison's band on the bandstand (src/render/period/band.ts: five) and the permit checks'
     // people (src/gull/game/checkpoints.ts) come after them.
     // (O-54) and after them the missile batteries' crews (src/gull/game/battery.ts).
-    const n = plan.standing.length - CHECKPOINT_PEOPLE - BATTERY_CREW.length - marketFolk().length - COLLEGE_GUARD.length - ADDITION_FOLK.length - YARD_HANDS.length; // (enrich: the additions’ people after them all) (market) (ramparts: the College's guard last of all)
+    const n = plan.standing.length - CHECKPOINT_PEOPLE - BATTERY_CREW.length - marketFolk().length - COLLEGE_GUARD.length - ADDITION_FOLK.length - YARD_HANDS.length - GOODS_HANDS.length; // (enrich: the additions’ people after them all) (market) (ramparts: the College's guard last of all)
     expect(men.map((m) => m.i)).toEqual([n - 7, n - 6]);
     expect(lookouts('low').men).toEqual(men);
     for (const [k, m] of men.entries()) {
