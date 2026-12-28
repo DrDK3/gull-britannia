@@ -1675,6 +1675,16 @@ body,
     max-width: 30vw;
   }
 
+  /* (latefiles) File 6's alert says why: in one row the three broke a word to a line and the rungs ran under the orders. */
+  .gb-ladder {
+    flex-wrap: wrap;
+  }
+
+  .gb-alert-why {
+    order: 3;
+    flex-basis: 100%;
+  }
+
   .gb-hudroot .gb-status,
   .gb-hudroot .gb-orders {
     padding: 0.45em 0.7em;
