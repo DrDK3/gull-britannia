@@ -50,6 +50,7 @@ const HEAVY = {
   'tests/gull/carsAndPeople.test.ts': 159,
   'tests/gull/keptcolour.test.ts': 158,
   'tests/gull/strangerFinishes6.test.ts': 148,
+  'tests/gull/escort6.test.ts': 90, // estimated (latefiles)
   'tests/gull/secondStarts3.test.ts': 136,
   'tests/gull/unseen1.test.ts': 130,
   'tests/gull/hails.test.ts': 116,
