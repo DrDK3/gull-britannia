@@ -187,10 +187,16 @@ async function thumbs(context, page) {
           await look(undefined);
           await press(verb, p);
           st.wait = 2.5;
-        } else if (s.flat !== undefined && (/\{(forward|land)\}/.test(p) || st.near > 4) && (s.flat < 12 || (/\b(walk|paddle)/i.test(p) && s.flat < 40 && s.level))) {
+        } else if (/watching you\. Wait/.test(p) && s.flat > 0.6 && s.flat < 8) {
+          // Seen half way out of File 4's hatch, it waits where the marker is: back under the casing, not in the open.
           await look(face);
+          await hold(Math.abs(face.yaw) > 0.7 ? undefined : 'forward', p);
+        } else if (s.flat !== undefined && (/\{(forward|land)\}/.test(p) || st.near > 4) && (s.flat < 12 || (/\b(walk|paddle)/i.test(p) && s.flat < 40 && s.level))) {
+          // (Standing on the marker and still told to walk, it walks straight on: at the head of File 8's stair.)
+          const there = s.flat < 0.6;
+          await look(there ? undefined : face);
           // (It turns to the marker before it walks: a walk begun looking the other way goes the other way.)
-          const turning = !!face && Math.abs(face.yaw) > 0.7;
+          const turning = !there && !!face && Math.abs(face.yaw) > 0.7;
           st.stuck = s.speed < 0.2 && !turning ? st.stuck + dt : 0;
           // (Stopped, it hops, and is walking again before it is down: up a stair is a hop and a step at a time.)
           const hop = st.stuck > 0.9 && (/\{flap\}/.test(p) || st.near > 4);
@@ -280,7 +286,9 @@ async function thumbs(context, page) {
 async function playFile({ page, t, check, scan }, id, { width, height, sitting = 1, cap = 500, started = false }) {
   const picture = async (name) => {
     if (!process.env.SHOTS) return;
-    await page.evaluate(() => window.__gull.game.renderFrame(0));
+    await page.evaluate(() => {
+      for (let i = 0; i < 4; i++) window.__gull.game.renderFrame(0.25);
+    });
     await page.screenshot({ path: `${process.env.SHOTS}/${name}.jpg`, type: 'jpeg', quality: 60, timeout: 300000 });
   };
   await page.setViewportSize({ width, height });
