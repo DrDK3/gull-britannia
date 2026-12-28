@@ -746,37 +746,25 @@ export const TURNTABLE = { e: 232, n: 244, r: 9.9 };
 export type WagonKind = 'open' | 'coal' | 'sheeted' | 'van' | 'brake';
 
 /**
- * Wagons standing on the sidings in June 1967 (assumed: the yard closed to goods in 1965, but the research expects
- * "stored wagons" on the idle sidings; Gull Britannia (agent grounds): rakes rather than four on their own, so the yard
- * reads from the air as a yard). Stored and empty, as the yard was two years after its last goods train: wooden-bodied
- * opens, some sheeted against the rain; a rake of vans; a brake van at the end of each rake. (The `coal` kind is kept
- * for a loaded open but none is placed: no coal came by rail after the wharf closed to freight in 1964.) `wharf-road` is the line of rails flush in the wharf
- * road's setts (src/render/ground67/areas.ts WHARF_RAILS). Distance along the line (m), about 6.4 m a wagon.
+ * Wagons standing on the turntable's spokes in June 1967, waiting for a load, a form or a fitter. Gull Britannia: (goods)
+ * the yard works again (docs/1967/kingswear-yard.md): what stood on the wharf line and in the setts moves now
+ * (src/gull/game/goodsYard.ts) and is no part of the fixed scenery; these ten stay. Distance along the line (m), about
+ * 6.4 m a wagon.
  */
 export const WAGONS: readonly { siding: string; s: number; kind: WagonKind }[] = [
   // Gull Britannia (kingswear6): the yard's roads are spokes of the turntable now (./kingswearRoads67.ts), measured
   // from its rim; no wagon stands within 5 m of the rim, where the spokes are closer than 3.3 m.
-  { siding: 'yard-1', s: 10.5, kind: 'open' },
+  { siding: 'yard-1', s: 10.5, kind: 'coal' },
   { siding: 'yard-1', s: 16.9, kind: 'open' },
   { siding: 'yard-1', s: 23.3, kind: 'van' },
   { siding: 'yard-1', s: 29.6, kind: 'brake' },
-  { siding: 'wharf', s: 49, kind: 'open' },
-  { siding: 'wharf', s: 55.4, kind: 'sheeted' },
-  { siding: 'wharf', s: 61.8, kind: 'open' },
-  { siding: 'wharf', s: 68.2, kind: 'sheeted' },
-  { siding: 'wharf', s: 79, kind: 'open' },
-  { siding: 'wharf', s: 85.4, kind: 'sheeted' },
-  { siding: 'wharf', s: 125, kind: 'brake' },
   { siding: 'carriage-1', s: 14, kind: 'van' },
   { siding: 'carriage-1', s: 20.4, kind: 'van' },
   { siding: 'carriage-1', s: 26.8, kind: 'van' },
   { siding: 'carriage-1', s: 33.6, kind: 'brake' },
   { siding: 'carriage-2', s: 12, kind: 'sheeted' },
-  { siding: 'carriage-2', s: 18.4, kind: 'open' },
+  { siding: 'carriage-2', s: 18.4, kind: 'coal' },
   { siding: 'carriage-2', s: 24.8, kind: 'open' },
-  { siding: 'wharf-road', s: 55, kind: 'sheeted' },
-  { siding: 'wharf-road', s: 61.4, kind: 'open' },
-  { siding: 'wharf-road', s: 67.8, kind: 'open' },
 ];
 
 /** The wharf road's flush rails (as src/render/ground67/areas.ts WHARF_RAILS): wagons stand on them, no track is drawn. */

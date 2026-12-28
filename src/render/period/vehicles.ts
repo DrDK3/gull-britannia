@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { arcStrip, bicycle, handcart, pram } from './cycles';
-import { Kit, bodyShape, clipAbove, inSet, mergeParts, polyShape, type Part, type PartSet, type Role, type Taper } from './geom';
-import { loftProfile, roadDirt, weather } from './loft';
+import { Kit, bodyShape, clipAbove, extrudeSide, inSet, mergeParts, polyShape, type Part, type PartSet, type Role, type Taper } from './geom';
+import { busInside, glazeBus, seenIntoBus } from './busGlass'; // (windscreen)
+import { LIP, cutOpen, flatPane, insideParts, joined, markPane, rubbers, seatsOf, sitterParts, split, windowed, type Cab, type Sitter } from './inside'; // (windscreen)
+import { loftProfile, roadDirt, weather, type LoftOptions } from './loft';
 // Gull Britannia: (craft3) the four plain vehicles as drawn near; their forms here are measured and drawn far off.
-import { comboForm, landRoverForm, milkFloatForm, scooterForm } from './utility';
+import { LANDROVER_CAB, comboForm, landRoverForm, milkFloatForm, scooterForm } from './utility';
 
 /**
  * The vehicles of a Devon street in June 1967 (docs/1967/wheels.md): a dozen cars, vans, lorries, a milk float,
@@ -253,44 +255,129 @@ function tone(k: Kit): { role: Role; colour?: number } {
  */
 function loftCar(k: Kit, s: CarSpec, side: THREE.Shape, W: number, sill: number, gw: number): void {
   const { L, r } = s;
+  const c = carCab(s);
   const t2 = tone(k);
   const dense = s.axles.map((a) => [a - r - 0.18, a + r + 0.18] as const);
   const body = loftProfile(side, {
     L, width: W, W: k.W, shoulder: 0.085, crown: 0.028, tuck: 0.03, endRound: 0.13, step: 0.21, dense, fine: 0.095,
     at: s.top.map(([z]) => z), taper: s.taper, under: true, caps: true, tint: roadDirt(sill, s.axles, r),
   });
-  k.add('body', body.get('body')!);
+  // Gull Britannia: (windscreen) its top cut open under the glasshouse: there is an inside (inside.ts).
+  k.add('body', cutOpen(body.get('body')!, c.half, k.z(c.z0 + LIP), k.z(c.z1 - LIP), Math.min(c.deck(c.z0), c.deck(c.z1)) - 0.14));
   k.add('black', body.get('under')!);
   k.add('body', body.get('cap')!);
-  // The glasshouse: its belt let down 4 cm into the body (the body's crown falls away under the glass's foot).
+  const house = glasshouse(s, k.W, gw);
+  for (const [i, pane] of house.panes.entries()) k.add('glass', markPane(pane, L, s.cabin[0]!, i === 0));
+  k.add(t2.role, house.skin, t2.colour);
+  // The rubber the glass is let into, and the plated strip in it where the model had one; the quarter-light's bar in each
+  // front window, thin and plated.
+  for (const pane of house.panes) {
+    k.add('black', rubbers(pane), RUBBER);
+    if (!PLAIN_RUBBERS.has(s)) k.add('chrome', rubbers(pane, 0.006, 0.0055, 0.006));
+  }
+  const [az, ay] = s.cabin[1]!;
+  const by = c.deck(az);
+  const up = (y: number) => gw / 2 - 0.075 * Math.min(1, Math.max(0, (y - by) / (s.roofY - by))) ** 2 + 0.002;
+  const qz = Math.max(az, s.cabin[0]![0] + 0.42) + 0.09;
+  const top = Math.min(ay, s.roofY) - 0.012;
+  const mid = (by + top) / 2;
+  for (const sx of [-1, 1]) for (const [y0, y1] of [[by + 0.01, mid], [mid, top]] as const) k.add('chrome', new THREE.BoxGeometry(0.008, Math.hypot(y1 - y0, up(y1) - up(y0)) + 0.004, 0.014).rotateZ(Math.atan2(sx * (up(y0) - up(y1)), y1 - y0)).translate((sx * (up(y0) + up(y1))) / 2, (y0 + y1) / 2, k.z(qz)));
+}
+
+/** Gull Britannia: (windscreen) the rubber round a pane, perished a little grey. */
+const RUBBER = 0x17181a;
+
+/**
+ * Gull Britannia: (windscreen) the glasshouse, lofted, and cut in the side view into its panes (the screen first) and the
+ * skin round them. A side window is what is left of the flank under the roof's edge and over the waist, behind the screen's
+ * pillar and ahead of the rear quarter, less the pillars between; each cut is a straight line, so a window has an edge and
+ * not the loft's steps. The screens are what the loft calls its top, below the roof's edge.
+ */
+function glasshouse(s: CarSpec, over: number, gw: number): { panes: THREE.BufferGeometry[]; skin: THREE.BufferGeometry } {
+  const { L } = s;
+  // Its belt let down 4 cm into the body (the body's crown falls away under the glass's foot).
   const belt = Math.min(s.cabin[0]![1], s.cabin[s.cabin.length - 1]![1]);
   const cabin = s.cabin.map(([z, y]) => [z, y <= belt + 0.005 ? y - 0.04 : y] as [number, number]);
-  const roof = clipAbove(s.cabin, s.roofY);
-  const rz0 = Math.min(...roof.map(([z]) => z));
-  const rz1 = Math.max(...roof.map(([z]) => z));
-  const lastB = Math.max(rz0, ...s.bPillars);
   const plan = s.taper ? { nose: s.taper.nose, noseLen: s.taper.noseLen, tail: s.taper.tail, tailLen: s.taper.tailLen } : undefined;
-  const glass = loftProfile(polyShape(cabin, 0.025), {
-    L, width: gw, W: k.W, shoulder: 0.055, crown: 0.025, topIn: 0.075, step: 0.18,
-    at: [...s.cabin.map(([z]) => z), ...s.bPillars.flatMap((b) => [b - 0.045, b + 0.045]), rz0 + 0.03, rz1 - 0.03, rz1 + 0.02], taper: plan, under: true, caps: true,
-    classify: (z, y, band) => {
-      if (y > s.roofY + 0.004) return 'roof';
-      const screen = z < rz0 + 0.03;
-      const rear = z > rz1 - 0.03;
-      if (band === 'shoulder' && (screen || rear)) return 'roof';
-      if (band === 'flank' || band === 'foot') {
-        for (const b of s.bPillars) if (Math.abs(z - b) < 0.045) return 'roof';
-        // The rear quarter: behind the rear side window, the C pillar is the body's (not a saloon whose glass runs on).
-        if (z > rz1 + 0.02 && z > lastB && s.bPillars.length) return 'roof';
-      }
-      return 'glass';
-    },
+  const last = s.cabin[s.cabin.length - 1]!;
+  const undercut = Math.max(...s.cabin.map(([z]) => z)) > last[0] + 0.05;
+  const g = loftProfile(polyShape(cabin, 0.025), {
+    L, width: gw, W: over, shoulder: 0.055, crown: 0.025, topIn: 0.075, step: 0.24, at: s.cabin.map(([z]) => z), taper: plan, under: undercut,
+    classify: (_z, _y, band) => (band === 'shoulder' ? 'skin' : band === 'top' ? 'top' : 'flank'),
   });
-  k.add('glass', glass.get('glass')!);
-  if (glass.get('roof')) k.add(t2.role, glass.get('roof')!, t2.colour);
-  if (glass.get('under')) k.add('glass', glass.get('under')!);
-  if (glass.get('cap')) k.add('glass', glass.get('cap')!);
+  const skin = [g.get('skin')!];
+  const keep = (q: THREE.BufferGeometry, inside: (y: number, z: number) => number): THREE.BufferGeometry => {
+    const [a, b] = split(q, (_x, y, z) => inside(y, z + L / 2));
+    skin.push(b);
+    return a;
+  };
+  const under = (y: number) => s.roofY - y;
+  const waist = (y: number, z: number) => y - lineAt(s.top, z) - 0.014;
+  const middle = (s.cabin[1]![0] + last[0]) / 2;
+  const panes: THREE.BufferGeometry[] = [];
+  // The screen and the rear window (the Anglia's is under its roof's overhang).
+  const [front, back] = split(keep(keep(g.get('top')!, under), waist), (_x, _y, z) => middle - z - L / 2);
+  panes.push(front, back);
+  if (undercut) panes.push(keep(keep(split(g.get('under')!, (_x, _y, z) => z + L / 2 - last[0])[0], under), waist));
+  // The sides: the outline's own edges, front and back, drawn in by the pillars' widths.
+  let side = keep(keep(g.get('flank')!, under), waist);
+  const high = s.cabin.map(([, y]) => y >= s.roofY - 0.02);
+  const [i0, i1] = [high.indexOf(true), high.lastIndexOf(true)];
+  const edges: [number, number, number][] = [];
+  for (let i = 0; i + 1 < s.cabin.length; i++) if (i < i0 || i >= i1) edges.push([i, i + 1, i < i0 ? 0.05 : s.bPillars.length ? 0.1 : 0.04]);
+  const at = [middle, (belt + s.roofY) / 2] as const;
+  for (const [i, j, w] of edges) {
+    const [z0, y0] = s.cabin[i]!;
+    const [z1, y1] = s.cabin[j]!;
+    const l = Math.hypot(z1 - z0, y1 - y0);
+    const d = (y: number, z: number) => ((y1 - y0) * (z - z0) - (z1 - z0) * (y - y0)) / l;
+    const to = Math.sign(d(at[1], at[0]));
+    side = keep(side, (y, z) => d(y, z) * to - w);
+  }
+  for (const b of [...s.bPillars].sort((p, q) => p - q)) {
+    const [ahead, rest] = split(side, (_x, _y, z) => b - 0.032 - z - L / 2);
+    panes.push(ahead);
+    side = keep(rest, (_y, z) => z - b - 0.032);
+  }
+  panes.push(side);
+  const whole = joined(skin);
+  skins.set(s, whole.clone());
+  return { panes: panes.filter((q) => q.getAttribute('position').count > 0), skin: whole };
 }
+
+/** A car's or a cab's painted skin as last cut, kept for its inside (whose lining it is), which is made straight after. */
+const skins = new Map<CarSpec | Shell, THREE.BufferGeometry>();
+
+/** Gull Britannia: (windscreen) a car's top line at a place along it. */
+function lineAt(top: readonly (readonly [number, number])[], z: number): number {
+  for (let i = 1; i < top.length; i++) {
+    const [z0, y0] = top[i - 1]!;
+    const [z1, y1] = top[i]!;
+    if (z <= z1) return y0 + ((y1 - y0) * Math.max(0, z - z0)) / (z1 - z0);
+  }
+  return top[top.length - 1]![1];
+}
+
+/** Gull Britannia: (windscreen) a car's cab (inside.ts), from its own figures. */
+/** Where a car's screen runs under its roof's edge. */
+function headOf(s: CarSpec): readonly [number, number] {
+  const i = s.cabin.findIndex(([, y]) => y >= s.roofY - 0.02);
+  const [z, y] = s.cabin[Math.max(1, i)]!;
+  return [z, Math.min(y, s.roofY)];
+}
+
+function carCab(s: CarSpec): Cab {
+  const gw = (s.bodyW ?? s.W) - 2 * (s.inset ?? 0.13);
+  const last = s.cabin[s.cabin.length - 1]!;
+  const estate = last[0] - s.bPillars[s.bPillars.length - 1]! > 1.5;
+  return {
+    L: s.L, z0: s.cabin[0]![0], z1: s.bPillars.length ? last[0] : last[0] - 0.02, half: gw / 2 - 0.045, deck: (z) => lineAt(s.top, z),
+    floor: (s.sill ?? 0.26) + 0.03, roof: Math.max(...s.cabin.map(([, y]) => y)) - 0.03, drive: 1,
+    head: headOf(s),
+    rear: s.bPillars.length > 0, rearZ: estate ? 2.78 : undefined,
+  };
+}
+
 
 function carFromSpec(k: Kit, s: CarSpec): void {
   const { L, r } = s;
@@ -613,8 +700,7 @@ function minor(k: Kit): void {
   minorRearWings(k, SPECS.minor!.L);
 }
 
-function traveller(k: Kit): void {
-  const s: CarSpec = {
+SPECS.traveller = {
     ...SPECS.minor!,
     L: 3.78,
     top: [[0.04, 0.5], [0.3, 0.6], [0.9, 0.7], [1.15, 0.84], [3.7, 0.88], [3.77, 0.86]],
@@ -624,7 +710,10 @@ function traveller(k: Kit): void {
     tailY: 0.8,
     rearPlateY: 0.54,
     taper: { ...SPECS.minor!.taper, tail: 0.03, tailLen: 0.4 },
-  };
+};
+
+function traveller(k: Kit): void {
+  const s = SPECS.traveller!;
   carFromSpec(k, s);
   minorFront(k);
   minorRearWings(k, s.L);
@@ -639,8 +728,7 @@ function traveller(k: Kit): void {
   k.box('wood', 0.06, 0.6, 0.04, 0, 1.18, 3.78);
 }
 
-function minorVan(k: Kit): void {
-  const s: CarSpec = {
+SPECS.minorvan = {
     ...SPECS.minor!,
     L: 3.78,
     top: [[0.04, 0.5], [0.3, 0.6], [0.9, 0.7], [1.15, 0.84], [1.95, 0.88]],
@@ -650,7 +738,13 @@ function minorVan(k: Kit): void {
     tailY: 0.6,
     rearPlateY: 0.5,
     taper: { nose: 0.14, noseLen: 0.9, top: 0.05, belt: 0.5, crown: 0.88 },
-  };
+};
+
+/** Gull Britannia: (windscreen) the cars whose glass was let into plain black rubber, without a bright strip. */
+const PLAIN_RUBBERS = new Set([SPECS.minor, SPECS.traveller, SPECS.minorvan, SPECS.mini, SPECS.imp]);
+
+function minorVan(k: Kit): void {
+  const s = SPECS.minorvan!;
   carFromSpec(k, s);
   minorFront(k);
   // The box body behind the cab: tall, square, rounded at the roof's edge; two doors at the back.
@@ -688,8 +782,127 @@ function landRover(k: Kit): void {
   k.plate(3.65, 0.7, false, 0.36, 0.1, 5);
 }
 
+/**
+ * Gull Britannia: (windscreen) a van's body or a lorry's cab near to, lofted from its side profile in one skin and cut in the
+ * side view for its panes: the screen out of the loft's top between two heights, a window out of each flank. Behind them is
+ * its cab (inside.ts): a bulkhead behind the seats, the skin's own inner face.
+ */
+interface Shell {
+  shape: () => THREE.Shape;
+  width: number;
+  loft: Omit<LoftOptions, 'L' | 'W' | 'width' | 'classify' | 'taper'>;
+  /** The screen's foot and head (m up), and the last z it is ever at. */
+  screen: readonly [number, number, number];
+  /** The side window: its foot and head, its front and back (z), and how far its front edge leans back over its height. */
+  side: readonly [y0: number, y1: number, z0: number, z1: number, lean: number];
+  /** Two flat panes with a pillar between, this wide. */
+  pillar?: number;
+  cab: Omit<Cab, 'L' | 'deck'>;
+}
+
+const VAN_LOFT = { shoulder: 0.09, crown: 0.02, tuck: 0.03, endRound: 0.16, step: 0.24, fine: 0.1 } as const;
+const vanShell = (L: number, W: number, top: [number, number][], screen: [number, number][], axles: [number, number], r: number, roof: number): Shell => {
+  const [z0, y0] = screen[0]!;
+  const [z1, y1] = screen[1]!;
+  const back = screen[2]![0];
+  return {
+    shape: () => bodyShape(top, L, axles, r + 0.05, 0.3, { noseY: 0.5, smooth: true, archY: r }),
+    width: W,
+    loft: { ...VAN_LOFT, dense: axles.map((a) => [a - r - 0.15, a + r + 0.15] as const), at: top.map(([z]) => z), under: true, caps: true },
+    screen: [y0 + 0.02, y1, z1 + 0.05],
+    side: [y0 + 0.03, y1 - 0.02, z0 + 0.13, back, z1 - z0],
+    cab: { z0, z1: back + 0.24, half: W / 2 - 0.07, floor: 0.45, roof: roof - 0.04, drive: 1, bulkhead: true, head: [z1, y1] },
+  };
+};
+const lorryCab = (): Shell => ({
+  shape: () => bodyShape([[0.0, 1.55], [0.14, 2.42], [0.3, 2.5], [1.75, 2.5]], 1.75, [0.9], 0.53, 0.62, { smooth: false, noseY: 1.55, archY: 0.46 }),
+  width: 2.29,
+  loft: { shoulder: 0.08, crown: 0.015, endRound: 0.05, step: 0.3, dense: [[0.0, 0.15]], fine: 0.045, at: [0.38, 0.44, 0.56, 0.72, 0.9, 1.08, 1.24, 1.36, 1.42], under: true, caps: true, lean: true },
+  screen: [1.64, 2.32, 0.2], side: [1.68, 2.26, 0.22, 1.24, 0.1], pillar: 0.06,
+  cab: { z0: -0.02, z1: 1.76, half: 2.29 / 2 - 0.07, floor: 0.95, roof: 2.46, drive: 1, bulkhead: true, bench: true, head: [0.14, 2.34] },
+});
+const ARMY_LOFT = (dense: readonly [number, number]): Shell['loft'] => ({ shoulder: 0.06, crown: 0.01, endRound: 0.04, step: 0.3, dense: [dense], fine: 0.03, under: true, caps: true, lean: true });
+const zilShell = (): Shell => ({
+  shape: () => polyShape([[1.88, 0.95], [1.88, 1.72], [1.98, 2.28], [2.08, 2.36], [2.95, 2.36], [2.95, 0.95]], 0.02),
+  width: 2.06, loft: ARMY_LOFT([1.88, 1.99]),
+  screen: [1.79, 2.24, 2.06], side: [1.79, 2.23, 2.06, 2.66, 0.08], pillar: 0.07,
+  cab: { z0: 1.87, z1: 2.95, half: 0.96, floor: 0.98, roof: 2.33, drive: -1, bulkhead: true, head: [1.98, 2.26] },
+});
+const SHELLS: Partial<Record<VehicleId, Shell>> = {
+  // The pug nose: a short snub bonnet under a deep one-piece screen, the box behind.
+  bedford: vanShell(3.91, 1.78, [[0.03, 0.62], [0.14, 0.8], [0.42, 0.93], [0.56, 1.0], [1.02, 1.76], [1.3, 1.88], [3.82, 1.9], [3.9, 1.84]], [[0.56, 1.0], [1.0, 1.74], [1.55, 1.74], [1.55, 1.0]], [0.56, 2.85], 0.3, 1.88),
+  // A wide, rounded nose with a two-part flat screen and the lamps low in its face.
+  thames: { ...vanShell(4.27, 1.85, [[0.03, 0.7], [0.05, 1.02], [0.2, 1.18], [0.28, 1.22], [0.62, 1.8], [0.95, 1.96], [4.2, 1.98], [4.26, 1.9]], [[0.28, 1.22], [0.6, 1.78], [1.3, 1.78], [1.3, 1.22]], [0.62, 3.2], 0.32, 1.96), pillar: 0.04 },
+  flatbed: lorryCab(),
+  coal: lorryCab(),
+  // The garrison's, driven from the left (their figures: ZIL, gaz66).
+  zil6: zilShell(),
+  zilbox: zilShell(),
+  gaz66: {
+    shape: () => polyShape([[0.06, 0.9], [0.06, 1.55], [0.12, 2.3], [0.26, 2.44], [1.66, 2.44], [1.66, 0.9]], 0.02),
+    width: 2.04, loft: ARMY_LOFT([0.06, 0.13]),
+    screen: [1.62, 2.22, 0.2], side: [1.65, 2.15, 0.26, 1.14, 0.05], pillar: 0.07,
+    cab: { z0: 0.04, z1: 1.66, half: 0.95, floor: 0.95, roof: 2.4, drive: -1, bulkhead: true, head: [0.13, 2.26] },
+  },
+};
+
+/** Gull Britannia: (windscreen) the open cars' cabs, under a hood or a tilt: their tubs are cut open and their canvas has windows. */
+const OPEN_CABS: Partial<Record<VehicleId, Cab>> = {
+  gaz69: { L: 3.85, z0: 1.36, z1: 2.55, half: 0.72, deck: () => 1.04, floor: 0.55, roof: 1.92, drive: -1, bulkhead: true, head: [1.36, 1.53] },
+  landrover: LANDROVER_CAB,
+};
+
+/** A shell's panes (the screen first) and its other pieces; `skin` is all of its painted surface. */
+function shellOf(id: VehicleId): { shell: Shell; panes: THREE.BufferGeometry[]; skin: THREE.BufferGeometry; under?: THREE.BufferGeometry; caps?: THREE.BufferGeometry } | undefined {
+  const o = SHELLS[id];
+  if (!o) return undefined;
+  const { L, W } = VEHICLE[id];
+  const g = loftProfile(o.shape(), { ...o.loft, L, W, width: o.width, classify: (_z, _y, band) => (band === 'top' ? 'top' : band === 'shoulder' ? 'skin' : 'flank') });
+  const skin = [g.get('skin')!];
+  const keep = (q: THREE.BufferGeometry, inside: (x: number, y: number, z: number) => number): THREE.BufferGeometry => {
+    const [a, b] = split(q, (x, y, z) => inside(x, y, z + L / 2));
+    skin.push(b);
+    return a;
+  };
+  const [ya, yb, zs] = o.screen;
+  let screen = keep(keep(keep(g.get('top')!, (_x, _y, z) => zs - z), (_x, y) => yb - y), (_x, y) => y - ya);
+  const panes: THREE.BufferGeometry[] = [];
+  if (o.pillar) {
+    const p = o.pillar / 2;
+    const [left, rest] = split(screen, (x) => -p - x);
+    panes.push(left);
+    screen = keep(rest, (x) => x - p);
+  }
+  panes.push(screen);
+  const [y0, y1, z0, z1, lean] = o.side;
+  const side = keep(keep(keep(keep(g.get('flank')!, (_x, y) => y - y0), (_x, y) => y1 - y), (_x, _y, z) => z1 - z), (_x, y, z) => z - z0 - (lean * (y - y0)) / (y1 - y0));
+  panes.push(side);
+  const whole = joined(skin);
+  skins.set(o, whole.clone());
+  return { shell: o, panes, skin: whole, under: g.get('under'), caps: g.get('cap') };
+}
+
+/** Add a shell to a model: painted, glazed, its rubbers in. */
+function addShell(k: Kit, id: VehicleId, tint?: (z: number, y: number) => readonly [number, number, number] | undefined): void {
+  const { shell, panes, skin, under, caps } = shellOf(id)!;
+  if (tint) {
+    const p = skin.getAttribute('position');
+    const t = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) t.set(tint(p.getZ(i) + k.L / 2, p.getY(i)) ?? [1, 1, 1], i * 3);
+    skin.setAttribute('aTint', new THREE.BufferAttribute(t, 3));
+  }
+  k.add('body', skin);
+  if (under) k.add('black', under);
+  if (caps) k.add('body', caps);
+  const front = shell.pillar ? 2 : 1;
+  for (const [i, pane] of panes.entries()) {
+    k.add('black', rubbers(pane, 0.024), RUBBER);
+    k.add('glass', markPane(pane, k.L, [shell.cab.z0, shell.screen[0]], i < front));
+  }
+}
+
 /** A forward-control van's body (Bedford CA, Thames 400E): side profile, glass, sliding-door line. */
-function fcVan(k: Kit, top: [number, number][], screen: [number, number][], axles: [number, number], r: number, lamps: { y: number; x: number }, grille: { w: number; h: number; y: number; slats: number }): void {
+function fcVan(k: Kit, id: 'bedford' | 'thames', top: [number, number][], screen: [number, number][], axles: [number, number], r: number, lamps: { y: number; x: number }, grille: { w: number; h: number; y: number; slats: number }): void {
   const W = k.W;
   const side = bodyShape(top, k.L, axles, r + 0.05, 0.3, { noseY: 0.5, smooth: true, archY: r });
   // Gull Britannia: (coachwork) near, the body is lofted (loft.ts): the roof's edges rolled, the nose's corners rounded
@@ -698,23 +911,24 @@ function fcVan(k: Kit, top: [number, number][], screen: [number, number][], axle
   k.fine(
     () => k.profile('body', side, W, 0.08),
     () => {
-      const g = loftProfile(side, {
-        L: k.L, width: W, W, shoulder: 0.09, crown: 0.02, tuck: 0.03, endRound: 0.16, step: 0.24, dense: axles.map((a) => [a - r - 0.15, a + r + 0.15] as const), fine: 0.1,
-        at: top.map(([z]) => z), under: true, caps: true, tint: roadDirt(0.3, axles, r),
-      });
-      k.add('body', g.get('body')!);
-      k.add('black', g.get('under')!);
-      k.add('body', g.get('cap')!);
+      // (windscreen) with its panes cut out of it, and a cab behind them.
+      addShell(k, id, roadDirt(0.3, axles, r));
       const z0 = screen[2]![0] + 0.2;
       for (const y of [0.95, 1.35]) k.pair('body', 0.02, 0.035, k.L - z0 - 0.25, W / 2 + 0.004, y, (z0 + k.L - 0.25) / 2);
     },
   );
-  // The screen, set just proud of the body's face, and the cab's side windows.
-  k.profile('glass', polyShape(screen.map(([z, y]) => [z - 0.06, y + 0.02] as [number, number])), W - 0.22, 0.01);
+  // The screen, set just proud of the body's face, and the cab's side windows (far, and as measured; near, they are cut
+  // out of the shell).
   const sz = screen[2]![0];
   const sy0 = screen[0]![1] + 0.04;
   const sy1 = screen[1]![1] - 0.04;
-  k.pair('glass', 0.02, sy1 - sy0, Math.max(0.2, sz - screen[1]![0] - 0.15), W / 2 + 0.002, (sy0 + sy1) / 2, (screen[1]![0] + sz) / 2 + 0.05);
+  k.fine(
+    () => {
+      k.profile('glass', polyShape(screen.map(([z, y]) => [z - 0.06, y + 0.02] as [number, number])), W - 0.22, 0.01);
+      k.pair('glass', 0.02, sy1 - sy0, Math.max(0.2, sz - screen[1]![0] - 0.15), W / 2 + 0.002, (sy0 + sy1) / 2, (screen[1]![0] + sz) / 2 + 0.05);
+    },
+    () => undefined,
+  );
   for (const a of axles) k.axle(a, r, W - 0.22, 0.2);
   k.bumper(0.02, 0.4, W - 0.04, true);
   k.bumper(k.L - 0.02, 0.4, W - 0.04, false);
@@ -735,12 +949,12 @@ function fcVan(k: Kit, top: [number, number][], screen: [number, number][], axle
 
 function bedford(k: Kit): void {
   // The pug nose: a short snub bonnet under a deep one-piece screen, the box behind.
-  fcVan(k, [[0.03, 0.62], [0.14, 0.8], [0.42, 0.93], [0.56, 1.0], [1.02, 1.76], [1.3, 1.88], [3.82, 1.9], [3.9, 1.84]], [[0.56, 1.0], [1.0, 1.74], [1.55, 1.74], [1.55, 1.0]], [0.56, 2.85], 0.3, { y: 0.78, x: 0.62 }, { w: 0.6, h: 0.26, y: 0.72, slats: 4 });
+  fcVan(k, 'bedford', [[0.03, 0.62], [0.14, 0.8], [0.42, 0.93], [0.56, 1.0], [1.02, 1.76], [1.3, 1.88], [3.82, 1.9], [3.9, 1.84]], [[0.56, 1.0], [1.0, 1.74], [1.55, 1.74], [1.55, 1.0]], [0.56, 2.85], 0.3, { y: 0.78, x: 0.62 }, { w: 0.6, h: 0.26, y: 0.72, slats: 4 });
 }
 
 function thames(k: Kit): void {
   // A wide, rounded nose with a two-part flat screen and the lamps low in its face.
-  fcVan(k, [[0.03, 0.7], [0.05, 1.02], [0.2, 1.18], [0.28, 1.22], [0.62, 1.8], [0.95, 1.96], [4.2, 1.98], [4.26, 1.9]], [[0.28, 1.22], [0.6, 1.78], [1.3, 1.78], [1.3, 1.22]], [0.62, 3.2], 0.32, { y: 0.74, x: 0.64 }, { w: 0.9, h: 0.22, y: 0.98, slats: 3 });
+  fcVan(k, 'thames', [[0.03, 0.7], [0.05, 1.02], [0.2, 1.18], [0.28, 1.22], [0.62, 1.8], [0.95, 1.96], [4.2, 1.98], [4.26, 1.9]], [[0.28, 1.22], [0.6, 1.78], [1.3, 1.78], [1.3, 1.22]], [0.62, 3.2], 0.32, { y: 0.74, x: 0.64 }, { w: 0.9, h: 0.22, y: 0.98, slats: 3 });
   if (!k.far) k.box('trim', 0.03, 0.56, 0.02, 0, 1.5, 0.42);
 }
 
@@ -805,12 +1019,14 @@ function lorryForm(k: Kit, coal: boolean): void {
   const r = 0.46;
   const cabL = 1.75;
   const fa = 0.9;
-  k.profile('body', bodyShape([[0.0, 1.55], [0.14, 2.42], [0.3, 2.5], [cabL, 2.5]], cabL, [fa], r + 0.07, 0.62, { smooth: false, noseY: 1.55, archY: r }), W, 0.05);
+  if (!k.far) addShell(k, coal ? 'coal' : 'flatbed');
+  else {
+    k.profile('body', bodyShape([[0.0, 1.55], [0.14, 2.42], [0.3, 2.5], [cabL, 2.5]], cabL, [fa], r + 0.07, 0.62, { smooth: false, noseY: 1.55, archY: r }), W, 0.05);
   // The split screen, raked, with its centre pillar; the cab's side windows and the quarter lights.
-  k.profile('glass', polyShape([[-0.02, 1.62], [0.12, 2.3], [0.3, 2.34], [0.3, 1.62]]), W - 0.2, 0.01);
-  if (!k.far) k.strut('body', 0.0, 1.63, 0.13, 2.32, 0.07, 0.05, 0);
-  k.pair('glass', 0.02, 0.58, 0.72, W / 2 + 0.002, 1.97, 0.86);
-  if (!k.far) k.pair('body', 0.022, 0.6, 0.04, W / 2 + 0.006, 1.97, 0.62);
+    k.profile('glass', polyShape([[-0.02, 1.62], [0.12, 2.3], [0.3, 2.34], [0.3, 1.62]]), W - 0.2, 0.01);
+    k.pair('glass', 0.02, 0.58, 0.72, W / 2 + 0.002, 1.97, 0.86);
+  }
+  if (!k.far) k.pair('black', 0.012, 0.58, 0.025, W / 2 - 0.004, 1.97, 0.62, RUBBER);
   // The front: a grille panel of slats, lamps in the corners, indicators over them, the bumper with its plate.
   k.box('trim', 1.1, 0.36, 0.04, 0, 1.02, 0.0);
   if (!k.far) for (let i = 0; i < 5; i++) k.box('chrome', 1.02, 0.03, 0.02, 0, 0.88 + i * 0.07, -0.022);
@@ -1691,10 +1907,12 @@ function zilFront(k: Kit, num: string): void {
   for (const sx of [-1, 1]) k.cyl('body', 0.12, 0.13, 0.26, 'z', sx * 0.72, 1.44, 0.5, 12);
   k.headlamps(0.37, 1.44, 0.72, 0.1);
   // The cab: upright, square, a flat roof; two flat panes in front, the door's window, a step under it.
-  k.profile('body', polyShape([[Z.cab0, 0.95], [Z.cab0, 1.72], [Z.cab0 + 0.1, 2.28], [Z.cab0 + 0.2, Z.cabTop], [Z.cab1, Z.cabTop], [Z.cab1, 0.95]], 0.02), Z.cabW, 0.04);
-  k.profile('glass', polyShape([[Z.cab0 - 0.005, 1.78], [Z.cab0 + 0.09, 2.24], [Z.cab0 + 0.14, 2.24], [Z.cab0 + 0.14, 1.78]]), Z.cabW - 0.22, 0.01);
-  k.strut('body', Z.cab0 + 0.005, 1.76, Z.cab0 + 0.1, 2.26, 0.07, 0.05, 0);
-  k.pair('glass', 0.02, 0.44, 0.5, Z.cabW / 2 + 0.002, 2.0, Z.cab0 + 0.55);
+  k.fine(() => {
+    k.profile('body', polyShape([[Z.cab0, 0.95], [Z.cab0, 1.72], [Z.cab0 + 0.1, 2.28], [Z.cab0 + 0.2, Z.cabTop], [Z.cab1, Z.cabTop], [Z.cab1, 0.95]], 0.02), Z.cabW, 0.04);
+    k.profile('glass', polyShape([[Z.cab0 - 0.005, 1.78], [Z.cab0 + 0.09, 2.24], [Z.cab0 + 0.14, 2.24], [Z.cab0 + 0.14, 1.78]]), Z.cabW - 0.22, 0.01);
+    k.strut('body', Z.cab0 + 0.005, 1.76, Z.cab0 + 0.1, 2.26, 0.07, 0.05, 0);
+    k.pair('glass', 0.02, 0.44, 0.5, Z.cabW / 2 + 0.002, 2.0, Z.cab0 + 0.55);
+  }, () => addShell(k, 'zil6'));
   k.pair('black', 0.26, 0.05, 0.42, W / 2 - 0.2, 0.86, Z.cab0 + 0.5);
   // Gull Britannia: (review 10) each step on two straps from the cab's floor (it hung under the door in the air).
   if (!k.far) k.as('draw', () => { for (const dz of [-0.17, 0.17]) k.pair('black', 0.03, 0.12, 0.03, W / 2 - 0.3, 0.91, Z.cab0 + 0.5 + dz); });
@@ -1881,10 +2099,12 @@ function gaz66(k: Kit): void {
   const cab1 = 1.66;
   k.box('black', 0.9, 0.24, L - 0.4, 0, 0.92, L / 2);
   // The cab: a flat face leaning back a little, rounded into the roof.
-  k.profile('body', polyShape([[0.06, 0.9], [0.06, 1.55], [0.12, 2.3], [0.26, 2.44], [cab1, 2.44], [cab1, 0.9]], 0.02), cabW, 0.05);
-  k.profile('glass', polyShape([[0.05, 1.62], [0.11, 2.22], [0.2, 2.22], [0.2, 1.62]]), cabW - 0.24, 0.01);
-  k.strut('body', 0.06, 1.6, 0.12, 2.24, 0.08, 0.05, 0);
-  k.pair('glass', 0.02, 0.5, 0.55, cabW / 2 + 0.002, 1.9, 0.75);
+  k.fine(() => {
+    k.profile('body', polyShape([[0.06, 0.9], [0.06, 1.55], [0.12, 2.3], [0.26, 2.44], [cab1, 2.44], [cab1, 0.9]], 0.02), cabW, 0.05);
+    k.profile('glass', polyShape([[0.05, 1.62], [0.11, 2.22], [0.2, 2.22], [0.2, 1.62]]), cabW - 0.24, 0.01);
+    k.strut('body', 0.06, 1.6, 0.12, 2.24, 0.08, 0.05, 0);
+    k.pair('glass', 0.02, 0.5, 0.55, cabW / 2 + 0.002, 1.9, 0.75);
+  }, () => addShell(k, 'gaz66'));
   // Below the screen the grille's slots; the wings at the lower corners, the lamps in their faces; the bumper.
   k.box('body', 1.3, 0.5, 0.05, 0, 1.18, 0.04);
   for (let i = 0; i < (k.far ? 3 : 8); i++) k.box('black', k.far ? 0.16 : 0.06, 0.36, 0.02, -0.5 + (i * 1.0) / (k.far ? 2 : 7), 1.18, 0.01);
@@ -1915,6 +2135,13 @@ function gaz66(k: Kit): void {
 }
 
 /** The GAZ-69's kind: a field car, flat-sided tub, flared front wings with the lamps in them, a canvas hood. */
+const gazHood = (L: number): THREE.Shape => polyShape([[1.36, 1.02], [1.36, 1.86], [1.46, 1.95], [L - 0.18, 1.95], [L - 0.1, 1.86], [L - 0.1, 1.02]], 0.02);
+/** (windscreen) The hood near to: open behind the screen, a window in each side. */
+const gazHoodNear = (L: number, tub: number): THREE.BufferGeometry =>
+  windowed(extrudeSide(gazHood(L), tub + 0.02, L, 0.04, 5, 2), [
+    [(_x, _y, z) => 1.44 - z - L / 2, (x) => tub / 2 - 0.08 - x, (x) => tub / 2 - 0.08 + x, (_x, y) => 1.53 - y],
+    ...[-1, 1].map((sx) => [(x: number) => x * sx - tub / 2 + 0.05, (_x: number, y: number) => y - 1.42, (_x: number, y: number) => 1.68 - y, (_x: number, _y: number, z: number) => z + L / 2 - 1.75, (_x: number, _y: number, z: number) => 2.25 - z - L / 2]),
+  ]);
 function gaz69(k: Kit): void {
   const W = k.W;
   const L = k.L;
@@ -1922,7 +2149,10 @@ function gaz69(k: Kit): void {
   const tub = W - 0.12;
   k.box('black', 0.8, 0.16, L - 0.3, 0, 0.5, L / 2);
   // The tub, the bonnet between the wings, and the wings flared out over the front wheels with the lamps in their fronts.
-  k.profile('body', polyShape([[0.1, 0.48], [0.1, 0.96], [1.3, 1.04], [L - 0.04, 1.04], [L - 0.04, 0.48]], 0.02), tub, 0.04);
+  const tubShape = polyShape([[0.1, 0.48], [0.1, 0.96], [1.3, 1.04], [L - 0.04, 1.04], [L - 0.04, 0.48]], 0.02);
+  // (windscreen) Near, its cab is open under the hood (OPEN_CABS): the tub's top, and windows in the canvas.
+  const cab = OPEN_CABS.gaz69!;
+  k.fine(() => k.profile('body', tubShape, tub, 0.04), () => k.add('body', cutOpen(extrudeSide(tubShape, tub, L, 0.04, 5, 2), cab.half, k.z(cab.z0), k.z(cab.z1), 1.0)));
   const wing = polyShape([[0.0, 0.62], [0.03, 0.9], [0.2, 0.98], [1.0, 1.0], [1.3, 0.8], [1.3, 0.6], [1.12, 0.6], [1.06, 0.74], [0.42, 0.74], [0.36, 0.62]], 0.02);
   for (const sx of [-1, 1]) k.profile('body', wing, 0.3, 0.04, sx * (W / 2 - 0.15));
   k.headlamps(-0.02, 0.86, W / 2 - 0.15, 0.085);
@@ -1930,11 +2160,19 @@ function gaz69(k: Kit): void {
   for (let i = 0; i < (k.far ? 3 : 7); i++) k.box('black', k.far ? 0.1 : 0.04, 0.28, 0.02, -0.24 + (i * 0.48) / (k.far ? 2 : 6), 0.82, 0.055);
   k.box('body', W - 0.1, 0.12, 0.1, 0, 0.52, 0.0);
   // The flat screen in its frame, and the canvas hood over all of the back.
-  k.box('glass', tub - 0.16, 0.42, 0.04, 0, 1.3, 1.32);
+  k.fine(() => k.box('glass', tub - 0.16, 0.42, 0.04, 0, 1.3, 1.32), () => {
+    k.add('glass', markPane(flatPane(tub - 0.16, 0.42, 0, 1.3, k.z(1.31), 0), L, [1.31, 1.09], true));
+    k.box('body', 0.04, 0.44, 0.03, 0, 1.3, 1.315);
+  });
   k.box('body', tub, 0.05, 0.06, 0, 1.53, 1.32);
   k.pair('body', 0.05, 0.5, 0.06, tub / 2 - 0.03, 1.3, 1.32);
-  k.profile('canvas', polyShape([[1.36, 1.02], [1.36, 1.86], [1.46, 1.95], [L - 0.18, 1.95], [L - 0.1, 1.86], [L - 0.1, 1.02]], 0.02), tub + 0.02, 0.04, 0, TILT);
-  if (!k.far) k.pair('glass', 0.02, 0.26, 0.5, tub / 2 + 0.012, 1.55, 2.0);
+  k.fine(() => {
+    k.profile('canvas', gazHood(L), tub + 0.02, 0.04, 0, TILT);
+    if (!k.far) k.pair('glass', 0.02, 0.26, 0.5, tub / 2 + 0.012, 1.55, 2.0);
+  }, () => {
+    k.add('canvas', gazHoodNear(L, tub), TILT);
+    for (const sx of [-1, 1] as const) k.add('glass', markPane(flatPane(0.5, 0.26, sx * (tub / 2 + 0.004), 1.55, k.z(2.0), sx), L, [1.31, 1.09], false));
+  });
   for (const sx of [-1, 1]) {
     doorNumber(k, '057', sx, tub / 2 + 0.003, 0.78, 1.85, 0.2);
     doorLozenge(k, sx, tub / 2 + 0.003, 0.78, 2.4, 0.07);
@@ -2105,7 +2343,83 @@ export function vehicleParts(id: VehicleId, far = false, two = false, set: PartS
   return k.parts.filter((p) => inSet(p, set));
 }
 
+/**
+ * Gull Britannia: (windscreen) a vehicle's cab, for those that have an inside (inside.ts); undefined for the rest, whose
+ * panes are drawn solid.
+ */
+export function cabOf(id: VehicleId, drive?: 1 | -1): Cab | undefined {
+  const c = cabBuilt(id);
+  return c && drive ? { ...c, drive } : c;
+}
+function cabBuilt(id: VehicleId): Cab | undefined {
+  const s = SPECS[id];
+  const o = SHELLS[id];
+  return s ? carCab(s) : o ? { ...o.cab, L: VEHICLE[id].L, deck: () => o.side[0] - 0.02 } : OPEN_CABS[id];
+}
+
+/** Gull Britannia: (windscreen) the parts of a vehicle's inside, near to: drawing only, and none of vehicleParts' sets. */
+export function vehicleInside(id: VehicleId, drive?: 1 | -1): Part[] {
+  if (seenIntoBus(id)) return busInside(id, glazed(id), VEHICLE[id].L, VEHICLE[id].W);
+  const c = cabOf(id, drive);
+  if (!c) return [];
+  const s = SPECS[id];
+  const o = SHELLS[id];
+  if (id === 'gaz69') return insideParts(c, split(gazHoodNear(c.L, VEHICLE.gaz69.W - 0.12), (_x, _y, z) => c.z1 - z - c.L / 2)[0]);
+  if (!s && !o) return insideParts(c);
+  if (o) {
+    // The skin's inner face, as far as the bulkhead and over the waist.
+    const near = split(skins.get(o) ?? shellOf(id)!.skin, (_x, _y, z) => c.z1 - z - c.L / 2)[0];
+    return insideParts(c, split(near, (_x, y) => y - c.deck(0) + 0.06)[0]);
+  }
+  return insideParts(c, s && (skins.get(s) ?? glasshouse(s, s.W, (s.bodyW ?? s.W) - 2 * (s.inset ?? 0.13)).skin));
+}
+
+/** A bus with its windows cut, made once for the bus and for its inside. */
+const glazedBuses = new Map<VehicleId, Part[]>();
+function glazed(id: VehicleId): Part[] {
+  let g = glazedBuses.get(id);
+  if (!g) glazedBuses.set(id, (g = glazeBus(id, vehicleParts(id), VEHICLE[id].L, VEHICLE[id].W)));
+  return g;
+}
+
 const cache = new Map<string, THREE.BufferGeometry>();
+
+/** Gull Britannia: (windscreen) that inside as one geometry (the instance's colour its trim), and a sitter's (their coat): cached. */
+export function insideGeometry(id: VehicleId): THREE.BufferGeometry {
+  return cached(`${id}:inside`, () => vehicleInside(id));
+}
+export function sitterGeometry(who: Sitter): THREE.BufferGeometry {
+  return cached(`sitter:${who}`, () => sitterParts(who));
+}
+
+/** Whatever is seen into: a cab, or a bus. */
+export const seenInto = (id: VehicleId): boolean => seenIntoBus(id) || cabOf(id) !== undefined;
+
+/**
+ * Gull Britannia: (windscreen) a near vehicle all in one geometry, for whoever draws one by itself (a deck's cars, File 5's
+ * staff car, the studio) under coachMaterial: its inside with a trim of its own, whoever is in it, then its coachwork and,
+ * last, its panes.
+ */
+export function furnishedParts(id: VehicleId, o: { trim: number; drive?: 1 | -1; aboard?: readonly { who: Sitter; seat: 'driver' | 'front'; coat: number }[]; twoTone?: boolean }): Part[] {
+  const c = cabOf(id, o.drive);
+  const painted = (parts: Part[], colour: number) => parts.map((p) => (p.role === 'body' && p.colour === undefined ? { ...p, colour } : p));
+  const out = painted(vehicleInside(id, o.drive), o.trim);
+  for (const a of c ? (o.aboard ?? []) : []) {
+    const s = seatsOf(c!)[a.seat];
+    for (const p of painted(sitterParts(a.who), a.coat)) out.push({ ...p, geo: p.geo.translate(s.x, s.y, s.z - c!.L / 2) });
+  }
+  return [...out, ...panesLast(vehicleParts(id, false, o.twoTone))];
+}
+
+function cached(key: string, parts: () => Part[]): THREE.BufferGeometry {
+  let g = cache.get(key);
+  if (!g) cache.set(key, (g = mergeParts(parts(), true, true)));
+  return g;
+}
+
+/** Gull Britannia: (windscreen) its panes last, so that what is behind them in the same draw is there first. */
+const panesLast = (parts: Part[]): Part[] => [...parts.filter((p) => !p.geo.getAttribute('aPane')), ...parts.filter((p) => p.geo.getAttribute('aPane'))];
+
 
 /**
  * A vehicle merged into one geometry (colour + aPaint + aFinish), cached: share it, do not dispose it. Gull Britannia:
@@ -2116,7 +2430,8 @@ export function vehicleGeometry(id: VehicleId, far = false, two = false): THREE.
   let g = cache.get(key);
   if (!g) {
     // (the lead) the garrison's transport and its tank are in matt service paint (geom.ts MATT_PAINT).
-    g = mergeParts(vehicleParts(id, far, two), true, id === 'tank' || VEHICLE[id].kind === 'military' ? 'matt' : true);
+    // (windscreen) A bus of the street's, near to, has its windows cut (busGlass.ts).
+    g = mergeParts(!far && seenIntoBus(id) ? glazed(id) : panesLast(vehicleParts(id, far, two)), true, id === 'tank' || VEHICLE[id].kind === 'military' ? 'matt' : true);
     cache.set(key, g);
   }
   return g;

@@ -286,7 +286,8 @@ export class DartScene {
       const lamp = f.id === 'column' ? [7.35, 95, 1.35] : f.id === 'lampFloat' ? [3.4, 26, 0] : f.id === 'lampBayard' ? [3.4, 24, 0] : f.id === 'k6' ? [2.0, 3, 0.75] : undefined;
       if (lamp) out.push({ e: f.e + Math.sin(f.yaw) * lamp[2]!, n: f.n + Math.cos(f.yaw) * lamp[2]!, h: f.foot + lamp[0]!, power: lamp[1]! });
     }
-    for (const l of LAMP_GLASS) out.push({ e: l.e, n: l.n, h: l.y + 0.2, power: 18 });
+    // Gull Britannia: (goods) a platform lamp's 18 at 3.2 m; the yard's, twice as high, are as bright on the ground.
+    for (const l of LAMP_GLASS) out.push({ e: l.e, n: l.n, h: l.y + 0.2, power: Math.round(18 * Math.max(1, (l.y - l.ground) / 3.2) ** 2) });
     return out;
   }
   /**

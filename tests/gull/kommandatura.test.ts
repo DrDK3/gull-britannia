@@ -13,6 +13,7 @@ import { KOMMANDATURA } from '../../src/render/dressing/kommandatura';
 import { planDressing } from '../../src/render/dressing/plan';
 import { GUNPIT, SENTRY_W, SIGNALS, TOWER, drawnPiece } from '../../src/render/dressing/build';
 import { YARD_HANDS } from '../../src/render/period/yardHands';
+import { GOODS_HANDS } from '../../src/render/layout67/goodsPlan'; // (goods) Kingswear's goods yard's men, after them all
 import { ADDITION_FOLK } from '../../src/gull/game/additions67';
 import { COLLEGE_GUARD, COLLEGE_GUARD_GROUP } from '../../src/render/period/collegeGuard';
 import { CRICKET, MAST, SALUTING_BASE, groundsTrees, inEstate } from '../../src/render/green/grounds';
@@ -204,7 +205,7 @@ describe('the men of the Kommandatura', () => {
 
   it('are the last of the street’s standing people, the same on both presets', () => {
     expect(men.length).toBe(COLLEGE_GUARD.length);
-    const n = p.standing.length - ADDITION_FOLK.length - YARD_HANDS.length; // (enrich) the additions’ people after them
+    const n = p.standing.length - ADDITION_FOLK.length - YARD_HANDS.length - GOODS_HANDS.length; // (enrich) the additions’ people after them
     expect(men.map((m) => m.i)).toEqual(COLLEGE_GUARD.map((_, k) => n - COLLEGE_GUARD.length + k));
     expect(guard('low').men).toEqual(men);
   }, 300_000);

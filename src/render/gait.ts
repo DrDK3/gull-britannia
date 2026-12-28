@@ -24,6 +24,14 @@
  * than from a source fetched for this file). tests/gull/gait.test.ts holds the feet to the ground.
  */
 
+import type { Manner } from './manner';
+
+/** (manner) The walk as it was before anybody had one of their own: every other manner is about this one (./manner.ts). */
+export const EVEN: Readonly<Manner> = {
+  reach: 1, dwell: 0, wide: 0, toe: 0, soft: 0, give: 1, heel: 1, push: 1, lift: 1, twist: 1, roll: 1, lean: 0, sway: 0,
+  swingR: 1, swingL: 1, bendR: 0, bendL: 0, curl: 1, lag: 0, handR: 'free', handL: 'free', nod: 0, bob: 0,
+};
+
 /** The leg and the foot as the figure is built (src/render/people.ts PERSON; m). */
 export const LEG = {
   /** Hip to knee, and knee to ankle. */
@@ -64,6 +72,8 @@ export const GAIT_FLOATS = 16;
 const { sin, cos, sqrt, acos, atan2, min, max, PI } = Math;
 const TAU = PI * 2;
 const L2 = LEG.link * 2;
+/** A leg all but straight, squared (m²). */
+const REACH2 = L2 ** 2;
 const ANK = LEG.ankle;
 const HEEL = LEG.heel;
 const TOE = LEG.toe;
@@ -76,7 +86,7 @@ const ease = (a: number, b: number, x: number) => {
 };
 
 /** One leg through the working: where it is in its cycle, its foot's pitch (toe up), its ankle, its joints. */
-interface Leg {
+export interface Leg {
   u: number;
   /** In the stance (1) or the swing (0), and how far through the swing. */
   st: number;
@@ -163,23 +173,44 @@ function reach(g: Leg): void {
   g.foot = g.p - g.hip - g.knee;
 }
 
+/** ... and it is told the stride, where the flat foot is at the strike (strides ahead of the hip), the stance's share and how far in stride they are. */
+export type LegFix = (right: Leg, left: Leg, pelvis: number, stride: number, flat: number, stance: number, amount: number) => number;
+
 /**
  * One person's joints into `out` at `o` (sixteen figures: `G`), for the gait's phase `ph` (radians), the stride
- * `stride` (m at the figure's built stature) and `run` (0 walking to 1 running).
+ * `stride` (m at the figure's built stature) and `run` (0 walking to 1 running), in the manner `m` (./manner.ts; a run
+ * takes less of it). `fix` is given the two legs, their ankles worked out and their joints not yet, and the pelvis's
+ * height: it may move the ankles and answers with the height to use (./footwork.ts keeps a planted foot where it is).
  */
-export function gaitInto(out: { [i: number]: number }, o: number, ph: number, stride: number, run: number): void {
+export function gaitInto(out: { [i: number]: number }, o: number, ph: number, stride: number, run: number, m: Readonly<Manner> = EVEN, fix?: LegFix): void {
   S = max(0, stride);
   RUNNING = unit(run);
   A = ease(0, 0.45, S);
   // The stance's share of the cycle (less at a long stride), where the flat foot is at the strike (in strides ahead
   // of the hip), the foot's pitch at the strike (toe up) and at its leaving (heel up), when the heel begins to rise,
   // and the ankle's lift in the swing.
-  SF = mix(0.62 - 0.04 * ease(1.2, 1.7, S), 0.36, RUNNING);
+  SF = mix(0.62 + m.dwell - 0.04 * ease(1.2, 1.7, S), 0.36, RUNNING);
+  // (manner) The knees' own bend, half of it at each of the thigh and the shin.
+  const soft = 0.035 + m.soft / 2;
   F0 = mix(0.25, 0.136, RUNNING);
-  PON = mix(0.31, 0.1, RUNNING) * A;
-  POFF = mix(mix(0.8, 1.12, ease(0.9, 1.7, S)), 1.05, RUNNING) * A;
-  HEEL_UP = mix(SF - 0.17, 0.12, RUNNING);
-  LIFT = mix(0.06, 0.24, RUNNING) * A;
+  PON = mix(0.31 * m.heel, 0.1, RUNNING) * A;
+  POFF = mix(mix(0.8, 1.12, ease(0.9, 1.7, S)) * m.push, 1.05, RUNNING) * A;
+  HEEL_UP = mix(SF - 0.17 - 1.3 * max(0, m.dwell) - 0.09 * max(0, 1 - m.push), 0.12, RUNNING);
+  // (manner) However little somebody pushes off, the heel is up by the toe's leaving as far as the leg needs to reach the
+  // ground it leaves from the height the other leg has the pelvis at by then.
+  if (RUNNING < 1 && m !== EVEN) {
+    const u = SF - 0.5;
+    const x = S * (F0 - u);
+    const bend = L2 * cos(0.5 * A * (2 * soft + 0.2 * m.give * (1 - ease(0.12, 0.32, u))));
+    const h = ANK + sqrt(max(0.01, bend * bend - x * x));
+    for (let k = 0; k < 14; k++) {
+      const ax = S * (F0 - SF) + TOE - TOE * cos(POFF) + ANK * sin(POFF);
+      const dy = h - ANK * cos(POFF) - TOE * sin(POFF);
+      if (ax * ax + dy * dy < REACH2 * 0.99) break;
+      POFF += 0.04 * (1 - RUNNING);
+    }
+  }
+  LIFT = mix(0.06 * m.lift, 0.24, RUNNING) * A;
   const uR = ph / TAU - Math.floor(ph / TAU);
   const uL = uR + 0.5 - Math.floor(uR + 0.5);
   // The ankle at the heel's strike and at the toe's leaving, ahead of the hip and above the ground.
@@ -194,9 +225,9 @@ export function gaitInto(out: { [i: number]: number }, o: number, ph: number, st
   // as the body passes over the foot, and by the other heel's strike the pelvis is down where the new leg can reach.
   const lead = uR < 0.5 ? RIGHT : LEFT;
   const ul = lead.u;
-  const r0 = L2 * cos(0.035 * A);
+  const r0 = L2 * cos(soft * A);
   const hsW = A1Y + sqrt(max(0.01, r0 * r0 - A1X * A1X));
-  const flexA = A * (0.07 + 0.2 * ease(0, 0.12, ul) * (1 - ease(0.12, 0.32, ul)));
+  const flexA = A * (2 * soft + 0.2 * m.give * ease(0, 0.12, ul) * (1 - ease(0.12, 0.32, ul)));
   // By the other heel's strike (half a stride on) this knee has bent as far as brings the pelvis down to where the new
   // leg can reach; it begins gently, since a nearly straight leg shortens very little as it starts to bend.
   const p5 = -POFF * ease(HEEL_UP, SF, 0.5);
@@ -204,7 +235,7 @@ export function gaitInto(out: { [i: number]: number }, o: number, ph: number, st
   const y5 = ANK * cos(p5) - TOE * sin(p5);
   const flex5 = 2 * acos(min(1, sqrt(x5 * x5 + (hsW - y5) * (hsW - y5)) / L2));
   const t5 = unit((ul - 0.3) / 0.2);
-  const flexW = ul < 0.3 ? flexA : mix(0.0756 * A, flex5, t5 * t5);
+  const flexW = ul < 0.3 ? flexA : mix((2 * soft + 0.0056 * m.give) * A, flex5, t5 * t5);
   const rw = L2 * cos(0.5 * flexW);
   const hw = lead.sy + sqrt(max(0.01, rw * rw - lead.sx * lead.sx));
   // Running: the knee is a little bent at the strike, gives at once and deeply through the short stance, and
@@ -220,10 +251,13 @@ export function gaitInto(out: { [i: number]: number }, o: number, ph: number, st
   const fl = unit((ul - SF) / max(1e-3, 0.5 - SF));
   const hrun = ul < SF ? lead.sy + sqrt(max(0.01, rr * rr - lead.sx * lead.sx)) : mix(HTR, HSR, fl) + (HTR - HSR + 0.03 * A) * fl * (1 - fl);
   H = mix(hw, hrun, RUNNING);
+  // (manner) Never higher than a leg on the ground reaches (a foot that pushes off less is left further behind).
+  for (const g of [RIGHT, LEFT]) if (g.st) H = min(H, g.sy + sqrt(max(0.01, REACH2 - g.sx * g.sx)));
   // The farthest a swinging leg reaches is what it reaches at its strike.
   RS = mix(r0, rr1, RUNNING);
   swing(RIGHT);
   swing(LEFT);
+  if (fix) H = fix(RIGHT, LEFT, H, S, F0, SF, A);
   reach(RIGHT);
   reach(LEFT);
   out[o + G.hipR] = RIGHT.hip;
@@ -238,16 +272,19 @@ export function gaitInto(out: { [i: number]: number }, o: number, ph: number, st
   // standing leg and into its going.
   const step = min(1, S / 1.4);
   const cu = cos(TAU * uR);
-  out[o + G.twist] = A * step * mix(0.08, 0.13, RUNNING) * cu;
-  out[o + G.roll] = -A * 0.035 * sin(TAU * (uR - 0.05));
-  out[o + G.lean] = A * mix(0.03 + 0.035 * step, 0.2, RUNNING);
+  const own = 1 - 0.6 * RUNNING;
+  out[o + G.twist] = A * step * mix(0.08, 0.13, RUNNING) * (1 + (m.twist - 1) * own) * cu;
+  out[o + G.roll] = -A * 0.035 * (1 + (m.roll - 1) * own) * sin(TAU * (uR - 0.05));
+  out[o + G.lean] = A * (mix(0.03 + 0.035 * step, 0.2, RUNNING) + m.lean);
   out[o + G.run] = RUNNING;
   // The arms swing against the legs from the shoulder, the elbow bending as the hand comes forward.
+  const ca = cos(TAU * uR - m.lag * own);
   const reachOf = step * mix(0.36, 0.6, RUNNING);
-  out[o + G.armR] = A * (-reachOf * cu - 0.04 + 0.25 * RUNNING);
-  out[o + G.armL] = A * (reachOf * cu - 0.04 + 0.25 * RUNNING);
-  out[o + G.elbR] = A * mix(0.2 + 0.34 * (0.5 - 0.5 * cu), 1.35 + 0.3 * (0.5 - 0.5 * cu), RUNNING);
-  out[o + G.elbL] = A * mix(0.2 + 0.34 * (0.5 + 0.5 * cu), 1.35 + 0.3 * (0.5 + 0.5 * cu), RUNNING);
+  const curl = 0.34 * (1 + (m.curl - 1) * own);
+  out[o + G.armR] = A * (-reachOf * (1 + (m.swingR - 1) * own) * ca - 0.04 + 0.25 * RUNNING);
+  out[o + G.armL] = A * (reachOf * (1 + (m.swingL - 1) * own) * ca - 0.04 + 0.25 * RUNNING);
+  out[o + G.elbR] = A * mix(0.2 + m.bendR + curl * (0.5 - 0.5 * ca), 1.35 + 0.3 * (0.5 - 0.5 * ca), RUNNING);
+  out[o + G.elbL] = A * mix(0.2 + m.bendL + curl * (0.5 + 0.5 * ca), 1.35 + 0.3 * (0.5 + 0.5 * ca), RUNNING);
   const t = gaitTrace;
   t.pR = RIGHT.p;
   t.pL = LEFT.p;

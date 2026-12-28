@@ -45,16 +45,18 @@ import { ITEM_KINDS, type ItemKind } from '../gull/game/items';
 import { buildPayoffProp, syncPayoffProp } from '../gull/view/payoffProps';
 import { armGeometry, gateGeometry, leafGeometry, stockGeometry, stockNearGeometry, type LeafLivery } from '../gull/view/trainModels';
 import type { StockKind } from '../gull/game/trains';
+import { GOODS_STOCK, type GoodsKind } from '../gull/game/goodsYard';
+import { goodsGeometry, goodsNearGeometry } from '../gull/view/goodsModels';
 import { ACT, PeopleDraw, dressAs, type DrawnPerson } from '../render/people';
 import { GAIT_FLOATS, gaitInto, strideFor } from '../render/gait';
 import { carryInto, doingAt, IDLE_FLOATS, idleExtra, idleInto, idlePose, type IdleKind, type IdleWho } from '../render/idle';
-import { VEHICLE, bodyPaint, isTwoTone, vehicleGeometry, type VehicleId } from '../render/period/vehicles';
+import { VEHICLE, bodyPaint, furnishedParts, isTwoTone, vehicleGeometry, type VehicleId } from '../render/period/vehicles';
 import { furnitureGeometry, type FurnitureId } from '../render/period/furniture';
 import { stallGeometry } from '../render/landmarks67/stallGoods';
 import { STALLS } from '../gull/game/market';
 import { propGeometry } from '../render/period/crowdProps';
 import type { PropId } from '../render/period/crowd';
-import { paintMaterial } from '../render/period/geom';
+import { coachMaterial, mergeParts, paintMaterial } from '../render/period/geom';
 import { VARIANTS_1967 } from '../render/afloat/fleet1967';
 import { buildBatteries } from '../render/battery';
 import { BATTERY_SITES } from '../gull/game/battery';
@@ -685,7 +687,11 @@ function payoffSubject(kind: string): Subject {
 function carSubject(arg: string, pose: string): Subject {
   const v = VEHICLE[(arg || 'minor') as VehicleId];
   const paint = v.paints[(Number(pose) || 0) % v.paints.length]!;
-  const mesh = new THREE.InstancedMesh(vehicleGeometry(v.id, pose === 'far', isTwoTone(paint)), paintMaterial(), 1);
+  const mesh = new THREE.InstancedMesh(
+    pose === 'far' ? vehicleGeometry(v.id, true, isTwoTone(paint)) : mergeParts(furnishedParts(v.id, { trim: 0x7a2620, aboard: [{ who: v.kind === 'military' ? 'soldierDrives' : 'capDrives', seat: 'driver', coat: 0x3a4250 }], twoTone: isTwoTone(paint) }), true, true),
+    coachMaterial(),
+    1,
+  );
   mesh.setMatrixAt(0, new THREE.Matrix4());
   mesh.setColorAt(0, new THREE.Color(bodyPaint(paint)));
   const object = new THREE.Group();
@@ -695,7 +701,7 @@ function carSubject(arg: string, pose: string): Subject {
 
 /** train:<dmu-motor|dmu-trailer|loco|coach-maroon|coach-bg|van|leaf|gate|arm>. The glass is lit or dark by the game's own material, so here it is plain; pose `plain`: as drawn from beyond TRAIN_NEAR_M. */
 function trainSubject(arg: string, pose = ''): Subject {
-  const geo = arg === 'gate' ? gateGeometry(7) : arg === 'arm' ? armGeometry() : arg === 'leaf' ? leafGeometry('green' as LeafLivery) : (pose === 'plain' ? stockGeometry : stockNearGeometry)((arg || 'dmu-motor') as StockKind);
+  const geo = arg in GOODS_STOCK ? (pose === 'plain' ? goodsGeometry : goodsNearGeometry)(arg as GoodsKind) : arg === 'gate' ? gateGeometry(7) : arg === 'arm' ? armGeometry() : arg === 'leaf' ? leafGeometry('green' as LeafLivery) : (pose === 'plain' ? stockGeometry : stockNearGeometry)((arg || 'dmu-motor') as StockKind);
   const mesh = new THREE.InstancedMesh(geo, paintMaterial(), 1);
   mesh.setMatrixAt(0, new THREE.Matrix4());
   mesh.setColorAt(0, new THREE.Color(0x2a3238));

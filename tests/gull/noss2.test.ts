@@ -14,6 +14,7 @@ import { LATER_AT, laterAt, roads1967 } from '../../src/gull/view/era1967';
 import { FIXED_AFLOAT_1967 } from '../../src/gull/view/river1967';
 import { NOSS_BRIDGE, NOSS_NORTH_WALL, NOSS_PATCH, NOSS_QUAY, NOSS_TRACK, berthAt, berthOf, berthTop, nossGroundAt, nossShoreBox, withoutNossPads } from '../../src/render/layout67/nossShore';
 import { YARD_HANDS, YARD_HANDS_GROUP } from '../../src/render/period/yardHands';
+import { GOODS_HANDS } from '../../src/render/layout67/goodsPlan'; // (goods) Kingswear's goods yard's men, after these
 import { machineSolids } from '../../src/gull/game/plant';
 import { WALK_GHOSTS } from '../../src/render/population';
 import { NOSS_BERTH, NOSS_BRIDGE_LENGTH, NOSS_JETTY, NOSS_PENS, NOSS_PLANT, NOSS_SHEDS, bridgeAt, nossShedAt, nossSpanBoxes } from '../../src/render/sandquay67/plan';
@@ -194,7 +195,7 @@ describe('the way in to Noss', () => {
 
 describe('the hands in the yard', () => {
   it('are ten men, the last in the list and the same on both presets, each on open ground', () => {
-    const men = (d: 'high' | 'low') => street(d).peoplePlan().standing.slice(-YARD_HANDS.length);
+    const men = (d: 'high' | 'low') => street(d).peoplePlan().standing.slice(-YARD_HANDS.length - GOODS_HANDS.length, -GOODS_HANDS.length);
     expect(men('low')).toEqual(men('high'));
     men('high').forEach((m, i) => {
       const x = YARD_HANDS[i]!;

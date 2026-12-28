@@ -1,8 +1,10 @@
 import * as THREE from 'three';
-import { carParts, type CarType } from './carShape';
+import { CAR_TYPE_VEHICLE, carParts, type CarType } from './carShape';
 import { CAR_COLOURS, VMAT } from './vessels';
 import { sharedAll } from './dispose';
-import { mergeParts, paintMaterial } from './period/geom';
+import { COACH_ORDER, coachMaterial, mergeParts } from './period/geom';
+import { later } from './later';
+import { furnishedParts } from './period/vehicles';
 import { bakedPerson } from './crew';
 import type { VesselState } from '../sim/env/traffic';
 
@@ -77,7 +79,24 @@ const hash = (a: number, b: number, c: number) => {
  * and its panes the sky, its tyres neither. It was two draws, and its glass was the trim's flat paint.
  */
 const carGeometry = (type: CarType): THREE.BufferGeometry => mergeParts(carParts(type, true), true, true);
-const CAR_COAT = sharedAll({ car: paintMaterial() });
+const CAR_COAT = sharedAll({ car: coachMaterial() });
+/**
+ * Gull Britannia: (windscreen) near to, a deck's cars are the street's near models with their insides, and their drivers
+ * sitting the crossing out: within this of the eye (m). Made after the title (later.ts).
+ */
+export const DECK_NEAR_M = 40;
+let nearCars: THREE.BufferGeometry[] | undefined;
+function makeNearCars(): void {
+  later('deck cars, near', function* () {
+    if (nearCars) return;
+    const made: THREE.BufferGeometry[] = [];
+    for (const [t, who, trim, coat] of [[TYPES[0]!, 'capWaits', 0x6d6c68, 0x3a4250], [TYPES[1]!, 'setRides', 0x7a2620, 0x5d7f9c]] as const) {
+      made.push(mergeParts(furnishedParts(CAR_TYPE_VEHICLE[t], { trim, aboard: [{ who, seat: 'driver', coat }] }), true, true));
+      yield;
+    }
+    nearCars = made;
+  });
+}
 
 let shared: { cars: THREE.BufferGeometry[]; people: THREE.BufferGeometry[] } | undefined;
 function geometries() {
@@ -123,6 +142,8 @@ export class DeckLoad {
   /** Gull Britannia: which car is drawn from each place of each type's instanced mesh (see `update`). */
   private readonly placed: (Car | undefined)[][] = [];
   private readonly up = new THREE.Vector3(0, 1, 0);
+  /** (windscreen) Where the eye is in the model's frame while it is near. */
+  private eye: THREE.Vector3 | undefined;
 
   /**
    * Gull Britannia: (crew) the foot passengers are the game's (src/gull/game/crew.ts), drawn with the street's people:
@@ -141,6 +162,7 @@ export class DeckLoad {
 
   constructor(private readonly layout: DeckLayout, seed: number, fill = 0.85) {
     this.group.name = 'deck-load';
+    makeNearCars();
     const g = geometries();
     const counts = TYPES.map(() => 0);
     const pcounts = PERSON_SEEDS.map(() => 0);
@@ -166,6 +188,7 @@ export class DeckLoad {
       im.count = counts[t]!;
       im.frustumCulled = false;
       im.castShadow = true;
+      im.renderOrder = COACH_ORDER;
       this.group.add(im);
       this.carMeshes.push(im);
     });
@@ -236,7 +259,11 @@ export class DeckLoad {
     const toShore = turn(shore < 0);
     const fromShore = turn(shore > 0);
     const ahead = turn(travel < 0);
-    for (const c of this.cars) {
+    // (windscreen) Near to, the farthest car first: the next is seen through its panes.
+    const { eye } = this;
+    const off = (c: Car) => (c.x - eye!.x) ** 2 + (c.z - eye!.z) ** 2;
+    const cars = eye ? [...this.cars].sort((a, b) => off(b) - off(a)) : this.cars;
+    for (const c of cars) {
       const mesh = this.carMeshes[c.type]!;
       let x = c.x;
       let z = c.z;
@@ -320,6 +347,14 @@ export class DeckLoad {
       im.count = pslots[k]!;
       im.instanceMatrix.needsUpdate = true;
     });
+  }
+
+  /** Gull Britannia: (windscreen) the eye (the scene's frame): within DECK_NEAR_M the cars are the near ones. */
+  seenFrom(x: number, y: number, z: number): void {
+    const at = this.group.worldToLocal(this.v.set(x, y, z));
+    const near = nearCars && Math.hypot(at.x, at.z) < DECK_NEAR_M;
+    this.eye = near ? (this.eye ?? new THREE.Vector3()).copy(at) : undefined;
+    this.carMeshes.forEach((mm, t) => (mm.geometry = near ? nearCars![t]! : geometries().cars[t]!));
   }
 
   /** Gull Britannia: (review 8, Y-11) whether the cars cast shadows: for a camera near the deck (DECK_SHADOW_M). */
