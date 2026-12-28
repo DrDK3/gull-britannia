@@ -81,7 +81,8 @@ export function contextButton(prompt: string | undefined): ContextButton {
   const after = prompt!.slice(prompt!.indexOf(`{${id}}`) + id.length + 2);
   const word = /^\s+(?:to\s+)?([A-Za-z]+)(\s+down\b)?/.exec(after);
   const verb = word && !/^(for|on|until|and|or|then|now|twice)$/i.test(word[1]!) ? word[1]! + (word[2] ? ' down' : '') : '';
-  const does = id === 'interact' ? verb || 'Take' : '';
+  // "{interact}: the gun again." is not a thing to take: a bare Beak will do.
+  const does = id === 'interact' ? verb || (/^\s*[:.]/.test(after) ? '' : 'Take') : '';
   return { id, does: does.charAt(0).toUpperCase() + does.slice(1), live: true };
 }
 
@@ -136,7 +137,6 @@ const REWORDED: readonly [RegExp, string][] = [
   // Lunch in the beak: one button, and it eats.
   [/^(\{eat\} Eat .+?)\s+\{interact\} Set down\s+\(or stash it at the nest\)$/, '$1 (or stash it at the nest)'],
   [/^Steady\. Brake with \{back\} before you touch down, or hold \{land\} and let the wings do the work\.$/, 'Steady. Hold {land} before you touch down and let the wings do the work.'],
-  [/^File 8 found: \{signal\} to open it now\. Or fly on: it keeps in the cabinet\.$/, 'File 8 found. Fly on: it keeps in the cabinet.'],
 ];
 
 /**

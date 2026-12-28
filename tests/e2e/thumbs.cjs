@@ -121,9 +121,11 @@ async function thumbs(context, page) {
       return out;
     }, Math.round(seconds * 60));
 
+  // How long until the thumbs are thought about again: half as long on foot, where a step too many is off a pipe.
+  let dt = CHUNK;
   const look = async (d) => {
-    const x = d ? slideFor(d.yaw / (LOOK_RATE * CHUNK)) : 0;
-    const y = d ? slideFor(d.pitch / (LOOK_RATE * 0.7 * CHUNK)) : 0;
+    const x = d ? slideFor(d.yaw / (LOOK_RATE * dt)) : 0;
+    const y = d ? slideFor(d.pitch / (LOOK_RATE * 0.7 * dt)) : 0;
     if (!down.has('left')) await put('left', LEFT.x, LEFT.y);
     await put('left', Math.round(LEFT.x + x), Math.round(LEFT.y - y));
   };
@@ -164,10 +166,11 @@ async function thumbs(context, page) {
       seen = s.buttons;
       const p = s.prompt;
       const flying = s.mode === 1 || s.mode === 4;
+      dt = s.mode === 0 && /\{forward\}/.test(p) ? CHUNK / 2 : CHUNK;
       // (Told to get closer and press, it presses; and gets closer when that has done nothing for four seconds.)
-      st.near = /get closer/.test(p) ? st.near + CHUNK : 0;
+      st.near = /get closer/.test(p) ? st.near + dt : 0;
       const verb = st.near > 4 ? undefined : /^[^{]*\{(interact|eat|signal|call|poop)\}/.exec(p)?.[1];
-      st.wait -= CHUNK;
+      st.wait -= dt;
       if (!/\{scout\}/.test(p)) st.scouted = 0;
       if (s.mode === 3) {
         await look(undefined);
@@ -176,7 +179,7 @@ async function thumbs(context, page) {
         st.landing = 0;
         const face = s.over && { yaw: s.over.yaw, pitch: 0.1 - s.pitch };
         if (/\{scout\}/.test(p) && st.scouted < 6 && s.guard) {
-          st.scouted += CHUNK;
+          st.scouted += dt;
           await look(s.guard);
           await hold('scout', p);
         } else if (verb && !/\bWait\b[^{]*, or \{/.test(p) && st.wait <= 0) {
@@ -185,12 +188,14 @@ async function thumbs(context, page) {
           st.wait = 2.5;
         } else if (s.flat !== undefined && (/\{(forward|land)\}/.test(p) || st.near > 4) && (s.flat < 12 || (/\b(walk|paddle)/i.test(p) && s.flat < 40 && s.level))) {
           await look(face);
-          st.stuck = s.speed < 0.2 ? st.stuck + CHUNK : 0;
-          await hold(st.stuck > 0.9 && /\{flap\}/.test(p) ? 'flap' : 'forward', p);
+          // (It turns to the marker before it walks: a walk begun looking the other way goes the other way.)
+          const turning = !!face && Math.abs(face.yaw) > 0.7;
+          st.stuck = s.speed < 0.2 && !turning ? st.stuck + dt : 0;
+          await hold(st.stuck > 0.9 && /\{flap\}/.test(p) ? 'flap' : turning ? undefined : 'forward', p);
         } else {
           await look(face);
-          st.ground = /\bWait\b/.test(p) ? 0 : st.ground + CHUNK;
-          await hold((st.ground > 2 || (/^[^{]*\{flap\}/.test(p) && st.ground > 0)) && Math.round(st.ground / CHUNK) % 8 ? 'flap' : undefined, p);
+          st.ground = /\bWait\b/.test(p) ? 0 : st.ground + dt;
+          await hold((st.ground > 2 || (/^[^{]*\{flap\}/.test(p) && st.ground > 0)) && Math.round(st.ground / dt) % 8 ? 'flap' : undefined, p);
         }
       } else {
         st.ground = 0;
@@ -204,12 +209,12 @@ async function thumbs(context, page) {
           st.wait = 2.5;
         } else if (s.at && !flyOn && (s.flat < 20 || st.landing > 0)) {
           if (!st.landing) Object.assign(st, { at: s.T, empty: !s.beak });
-          st.landing = st.landing > 12 ? 0 : st.landing + CHUNK;
+          st.landing = st.landing > 12 ? 0 : st.landing + dt;
           if (st.empty && s.beak && s.flat >= 20 && Math.hypot(s.T.e - st.at.e, s.T.n - st.at.n) > 25) st.landing = 0;
           await look(s.at);
           await hold(/\{scout\}/.test(p) ? 'scout' : 'land', p);
         } else if (s.over) {
-          st.crab = flyOn && Math.abs(s.slip) < 0.5 ? Math.max(-0.6, Math.min(0.6, st.crab + s.slip * 2 * CHUNK)) : 0;
+          st.crab = flyOn && Math.abs(s.slip) < 0.5 ? Math.max(-0.6, Math.min(0.6, st.crab + s.slip * 2 * dt)) : 0;
           await look({ yaw: s.over.yaw + st.crab, pitch: s.over.pitch });
           await hold(s.dh > 1.5 && s.air < 15 ? 'flap' : s.air < 12.5 || /[Hh]old \{forward\}/.test(p) ? 'forward' : undefined, p);
         } else {
@@ -218,7 +223,7 @@ async function thumbs(context, page) {
         }
       }
       const before = s.prompt;
-      s = await step(CHUNK);
+      s = await step(dt);
       if (s.prompt !== before) trail.push(`${s.t.toFixed(0)} s, ${['feet', 'air', 'afloat', 'tumbling', 'landing'][s.mode]} at ${s.pos}, ${s.beak ? 'with it' : 'empty'}, ${Object.keys(s.buttons).join(' ')}: ${s.prompt}`);
       await each(s);
     }
