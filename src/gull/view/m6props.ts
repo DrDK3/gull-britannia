@@ -178,6 +178,8 @@ function makeMats() {
     // was applied to each, so that the shaft came out a solid white wedge with nothing seen through it.
     beam: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, toneMapped: false }),
     patch: new THREE.MeshBasicMaterial({ map: soft, color: 0xfff0cc, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    // (latefiles) The light on the ground at a gap in the trees: seen over what stands in it, as a flood of light is.
+    wash: new THREE.MeshBasicMaterial({ map: soft, color: 0xfff0cc, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0 }),
     glitter: new THREE.MeshBasicMaterial({ map: soft, color: 0xc8d6ec, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0 }),
     lampFace: new THREE.MeshBasicMaterial({ color: 0xfff6dc }),
     moon: new THREE.MeshBasicMaterial({ color: 0xf3efd8, fog: false, depthWrite: false }),
@@ -699,6 +701,13 @@ function buildBeam(g: THREE.Group): void {
   glow.name = 'glow';
   glow.renderOrder = 7;
   g.add(glow);
+  // (latefiles) Where the light falls at the gap Mrs Wimbush waits at (Mission6.gapWash).
+  const wash = new THREE.Mesh(atlas().mapInto(new THREE.PlaneGeometry(WASH.w, WASH.h), 'soft'), T.wash);
+  wash.name = 'wash';
+  wash.renderOrder = 7;
+  wash.frustumCulled = false;
+  wash.visible = false;
+  g.add(wash);
 }
 
 let BP: Float32Array = new Float32Array(0);
@@ -718,6 +727,22 @@ const DIR = new THREE.Vector3();
 const HIT = new THREE.Vector3();
 const EUL = new THREE.Euler();
 const QQ = new THREE.Quaternion();
+
+/** (latefiles) The light at the gap: its width and height (m), and its strength at the brightest. */
+const WASH = { w: 34, h: 16, opacity: 0.5 } as const;
+
+/** (latefiles) The wash of light swept across the gap, square to the camera, at the gap's distance along the beam. */
+function syncWash(o: THREE.Object3D, d: Record<string, unknown>, camera: THREE.Camera): void {
+  const m = o.getObjectByName('wash') as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | undefined;
+  if (!m) return;
+  const w = d['wash'] as { d: number; up: number; a: number } | undefined;
+  m.visible = !!w && !!d['on'];
+  if (!w || !m.visible) return;
+  m.position.set(0, w.up, -w.d);
+  o.getWorldQuaternion(QQ).invert();
+  m.quaternion.copy(QQ).multiply(camera.quaternion);
+  m.material.opacity = WASH.opacity * w.a;
+}
 
 /** Point the drum and rebuild the cone, cut at the water; place the patch where the middle of it lands. */
 function syncBeam(o: THREE.Object3D, d: Record<string, unknown>, camera: THREE.Camera): void {
@@ -915,6 +940,7 @@ export function syncM6Prop(o: THREE.Object3D, p: Prop, dt: number, lit: number, 
     if (drum) drum.rotation.x = -((d['turn'] as number) ?? 0);
   } else if (p.kind === 'searchlight') {
     syncBeam(o, d, camera);
+    syncWash(o, d, camera);
   } else if (p.kind === 'moon') {
     syncMoon(o, camera, lit, dt);
   } else if (p.kind === 'pavilion' || p.kind === 'launch') {

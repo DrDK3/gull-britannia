@@ -44,6 +44,7 @@ import { Mode, RADIUS, type GullProfile } from './gull';
 import { ItemState, type Item } from './items';
 import { Mission, type DropPoint, type GradeBand, type MissionConditions, type Npc, type Poop, type PoopTarget, type Prop } from './mission';
 import { CHASE, COOKS_PLATFORM_Y, COOKS_ROOST, HOME, ShipGull, Wingman } from './m7home';
+import type { Moment } from './photographs';
 import { Rng } from './rng';
 import { M7_STORY, barks, beat, objectiveText, perch, remark, tagOf, toast, type CastId } from './story';
 import { dist as dist3, v3, type Solid, type V3, type World } from './world';
@@ -226,6 +227,12 @@ export const NOW = { lead: 0.3, hold: 0.45 } as const;
 const O = (id: string) => objectiveText('m7', id);
 const P = (id: string) => perch('m7', id);
 const T = (key: string) => toast('m7', key);
+
+/** (latefiles) Seen from the lane: too high in it. How long on its feet or afloat before the way home says "take off" (s). */
+export const LANE_SEEN = 'Seen: too high. Down, below her deck, and on to the ladder.';
+const DOWN_S = 1.5;
+/** (latefiles) How long after the hit its print is on the screen (s): the way home has begun and the cook has been heard. */
+const PRINT_AFTER_S = 5;
 
 /** (seventh, X-1) What the screen names at the ventilator (Mission7.ventKey). */
 export type VentKey = 'deck' | 'deckOff' | 'climb' | 'over' | 'now';
@@ -1032,6 +1039,7 @@ export class Mission7 extends Mission {
   // ------------------------------------------------------------------ the step
 
   protected override tick(dt: number): void {
+    this.downFor = this.gull.isAirborne() ? 0 : this.downFor + dt;
     const g = this.gull;
     this.steam.pos = this.ventTop();
     this.tickWing(dt);
@@ -1343,12 +1351,40 @@ export class Mission7 extends Mission {
     if (this.tally.cuffed > 1) this.sayLine('m7.cuff', (this.tally.cuffed - 2) % beat('m7.cuff').lines.length);
   }
 
+  /** (latefiles) How long the gull has been on its feet or afloat (s). */
+  private downFor = 0;
+
+  /**
+   * (latefiles) The file's moment: the ventilator (the print has it without its steam). The gull that did it is past the funnel and going
+   * for the water with her own gulls behind it, and never sees it; the print is taken for it.
+   */
+  override moment(): Moment {
+    const at = this.ventTop();
+    return {
+      at: v3(at.e, at.n, at.h + 2.2),
+      // From off her port quarter, over the lighters: the after funnel's foot, the tub, the ventilator.
+      from: CRUISER.heading + Math.PI + 0.9,
+      frame: 11,
+      dist: 24,
+      up: 7,
+      stage: [{ who: { prop: 'steam' }, pos: { ...at }, yaw: 0 }],
+    };
+  }
+  override momentDue(): boolean {
+    return this.hit && !this.completed && this.elapsed - this.hitAt > PRINT_AFTER_S;
+  }
+  override momentKept(): boolean {
+    return this.hit;
+  }
+
   /** (homeward) What the screen names on the way home. */
   homeKey(): HomeKey | undefined {
     if (!this.running || !this.hit || this.completed || this.homeAt >= 0) return undefined;
     const g = this.gull;
     if (g.mode === Mode.Tumble) return undefined;
-    if (!g.isAirborne()) return 'up';
+    // (latefiles) A gull told to fly low touches the water and is off again: under a second and a half of it is not news
+    // (the plate went to and fro between two lines eight times in seventeen seconds).
+    if (!g.isAirborne() && this.downFor > DOWN_S) return 'up';
     const near = this.nearHer();
     if (this.chase === 'over') return near ? 'offAfter' : Math.hypot(g.pos.e - this.house.e, g.pos.n - this.house.n) > HOME.landM ? 'fly' : 'land';
     if (near) return 'off';
@@ -1397,6 +1433,8 @@ export class Mission7 extends Mission {
     const vent = this.ventKey();
     if (vent) return VENT_PROMPT[vent];
     if (g.isAirborne()) {
+      // (latefiles) In the lane already and over her deck edge: how far down, not "get under her side".
+      if (this.sight === 'seen' && this.read && this.inLane()) return LANE_SEEN;
       if (this.sight === 'seen') return this.read ? 'Seen. Get low, dead ahead of her, or under her side.' : 'Seen. Get low, and dead ahead of her.';
       if (!this.read) return this.sight === 'ahead' && this.beak === this.chips && !this.dropInRange(this.chips) ? 'Under seven metres, her stem dead ahead. The punt is under her bows: hold {land} at the marker.' : super.prompt();
       if (this.inLane()) {

@@ -114,6 +114,28 @@ describe('radio at reading speed', () => {
     expect(c.radioBacklog).toBeLessThanOrEqual(RADIO_BACKLOG_S);
   });
 
+  it('(latefiles) a line cut off is heard again once, and not at all when its order is done by then', () => {
+    for (const done of [false, true]) {
+      const bus = new MessageBus();
+      let moot = false;
+      let heard = 0;
+      let up = '';
+      const count = () => {
+        const now = bus.view.radio?.text ?? '';
+        if (now !== up && now === LONG) heard++;
+        up = now;
+      };
+      bus.radio('MOTHER', LONG, 'normal', () => moot);
+      run(bus, 1, count);
+      bus.radio('MOTHER', 'Down.', 'urgent');
+      moot = done;
+      run(bus, 5, count);
+      bus.radio('MOTHER', 'Down again.', 'urgent');
+      run(bus, 30, count);
+      expect(heard, done ? 'its order done' : 'its order still open').toBe(done ? 1 : 2);
+    }
+  });
+
   it('(U-3) under urgent lines, a line they cut off goes first, then the oldest that teaches, while the reading does not fit', () => {
     const bus = new MessageBus();
     bus.radio('Mother', 'a'.repeat(100)); // on the air, 6.7 s
