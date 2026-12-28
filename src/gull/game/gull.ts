@@ -60,6 +60,12 @@ const POST_OUT = 0.3;
 /** Settling on an edge: how near the drop the feet may stand (m), and how briskly it steps back from it (m/s). */
 const EDGE_ROOM = 0.12;
 const EDGE_STEP = 0.5;
+/**
+ * (O-125) A gull on its feet this near a perch's point (m) has walked onto it. Nearer than the reach of a landing
+ * beside one (Mission.perchAt, 1.6 m) and of leaving one on foot (1.5 m), so that a gull at the edge of a perch's reach
+ * is not on and off it at every step.
+ */
+export const WALK_ON_M = 1.2;
 const WATER_LAND_SPEED = 17;
 const SKIM_IMPACT = 4;
 const TUMBLE_IMPACT = 9;
@@ -504,6 +510,8 @@ export class Gull {
   faced = 0;
   /** handoff: m5. The platform the gull is standing on (a ferry's deck): it is carried with it. */
   riding: Platform | undefined;
+  /** (O-125) On its feet beyond every perch's reach since it was last put down or last on one: so it can walk onto one. */
+  private offPerches = false;
   events: GullEvents = noEvents();
 
   private payloadTimer = 0;
@@ -561,6 +569,7 @@ export class Gull {
     this.payload = this.profile.maxPayload;
     this.breath = 1;
     this.riding = undefined;
+    this.offPerches = false;
     this.setMode(Mode.Ground);
   }
 
@@ -799,6 +808,21 @@ export class Gull {
     const res = this.move(dt, world);
     if (dl > 0.1) this.walkPhase += dt * (onWater ? 6 : 13);
     if (this.perch && dist(this.pos, this.perch.pos) > 1.5) this.perch = undefined;
+    // (O-125) Walked onto a perch: it is on it as if it had glided there, and the mission is told. The owner came down
+    // on File 1's station roof, walked to the marker and "it doesn't recognise I'm there": only the glide told anybody.
+    // The view is left alone (faceSubject is for an arrival by air): the player is walking where they look.
+    // Walked on, not found standing there: a gull put down at a perch (the nest, at a file's first second) has been
+    // told nothing and is told nothing until it has been off every perch and come back (`offPerches`). Nor is one
+    // carried past a perch on a deck it is standing still on.
+    if (!this.perch && !onWater && !this.hopping) {
+      const p = host.perchAt(this.pos);
+      if (!p) this.offPerches = true;
+      else if (this.offPerches && (dl > 0.1 || !this.riding) && dist(this.pos, p.pos) < WALK_ON_M) {
+        this.perch = p;
+        this.offPerches = false;
+        host.onPerched(p);
+      }
+    }
     if (this.hopping) {
       // handoff: m4. A hop under a roof: up and down on the feet, never a take-off; it lands on whatever it meets.
       this.hopTime += dt;
@@ -1418,7 +1442,12 @@ export class Gull {
     this.events.flap = true;
   }
 
-  land(water: boolean, host?: GullHost): void {
+  /**
+   * Down, on the ground or the water. Beside a perch (Mission.perchAt) it is on that perch, and (O-125) the mission is
+   * told so whatever way it came down: by its own wings, or by the assist's glide to a flat spot beside the perch.
+   * `told` is the glide onto a perch itself, which tells the mission when it has set the gull on it (snapStep).
+   */
+  land(water: boolean, host?: GullHost, told = false): void {
     this.flapBlocked = this.flapHeld;
     this.vel = v3();
     this.airSpeed = 0;
@@ -1433,6 +1462,7 @@ export class Gull {
     if (host && !water) this.perch = host.perchAt(this.pos);
     if (this.perch && this.perch !== was) this.faceSubject(this.perch);
     host?.onLanded(water);
+    if (!told && host && this.perch && this.perch !== was) host.onPerched(this.perch);
   }
 
   /**
@@ -1598,7 +1628,7 @@ export class Gull {
     this.pos = p;
     if (s.t >= 1) {
       this.pos = { ...s.to };
-      this.land(false, host);
+      this.land(false, host, !!s.perch);
       if (s.perch) {
         if (this.perch !== s.perch) this.faceSubject(s.perch);
         this.perch = s.perch;

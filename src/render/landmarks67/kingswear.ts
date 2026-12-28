@@ -11,6 +11,7 @@ import { Front, ccw, prismOf } from './front';
 import { STYLE, type Placed } from './signs';
 import { BOOKING_OFFICE, openings } from './bookingOffice'; // Gull Britannia (signs)
 import { FORMATION_ODN, WALL, retainingWall } from '../layout67/kingswearFormation'; // Gull Britannia (kingswear3)
+import { LAMPS } from '../layout67/plan'; // Gull Britannia: (goods)
 import { ALOFT, LAMP_GLASS, buildFootbridge, buildGoodsShed, buildSignalBox, buildSignals, platformBarrow, platformLamp, platformSeat, POSTS, waterCrane } from './kingswearYard';
 
 /**
@@ -412,6 +413,14 @@ export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, groun
   buildFootbridge(kit, ground);
   // Gull Britannia (kingswear4): the goods shed on the river side of the train shed (./kingswearYard.ts GOODS_SHED).
   buildGoodsShed(kit, at, ground);
+  // Gull Britannia: (goods) the goods yard's five lamps (../layout67/plan.ts LAMPS, drawn there) are lit with the platforms'.
+  // Each pool lies flat on the highest ground within its 4 m: the yard is not level, and a pool laid at the lamp's foot was
+  // half under the cinders.
+  for (const [e, n] of LAMPS) {
+    let top = ground(e, n);
+    for (let k = 0; k < 16; k++) for (const r of [2, 4]) top = Math.max(top, ground(e + r * Math.cos((k * Math.PI) / 8), n + r * Math.sin((k * Math.PI) / 8)));
+    LAMP_GLASS.push({ e, n, y: ground(e, n) + 6.42, ground: top });
+  }
   buildSignals(kit, ground);
   // Lamps down the platform's middle beyond the canopy; seats against its back under the canopy and beyond; barrows.
   for (let s = 112; s <= 250; s += 20) {

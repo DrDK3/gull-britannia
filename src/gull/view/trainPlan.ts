@@ -5,7 +5,7 @@
  * wheel stands on the drawn rail. Used by the controller (src/gull/app/game.ts) and the tests' real town alike.
  */
 import { kingswearTrackPlan, BRITANNIA_CROSSING, SIGNALS } from '../../render/layout67/kingswearTrack';
-import { TrackProfile, trackGround } from '../../render/railway';
+import { SETTS_TOP, TrackProfile, easeToSetts, trackGround } from '../../render/railway';
 import { Railway, type RailPath, type RailwayFeatures } from '../../sim/env/railway';
 import type { TrainsInput } from '../game/trains';
 import type { ShapeData } from '../game/scenery';
@@ -71,6 +71,22 @@ function nearest(p: RailPath, e: number, n: number): { s: number; d: number } {
   return best;
 }
 
+/** The top of the rails set flush in the wharf's setts, s m along: the ground's, smoothed over a wagon's length. */
+function settsTop(line: readonly (readonly [number, number])[], ground: Ground, s: number): number {
+  const p = pathOf(line);
+  let sum = 0;
+  for (const d of [-3, -1.5, 0, 1.5, 3]) {
+    const x = Math.max(0, Math.min(p.length, s + d));
+    let i = 1;
+    while (i < p.cum.length - 1 && p.cum[i]! < x) i++;
+    const f = (x - p.cum[i - 1]!) / (p.cum[i]! - p.cum[i - 1]!);
+    const a = p.pts[i - 1]!;
+    const b = p.pts[i]!;
+    sum += ground(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f);
+  }
+  return sum / 5 + SETTS_TOP;
+}
+
 /** The trains' input; undefined when the map has no Kingswear or its roads are not found. */
 export function trainsInput(railway: RailwayFeatures, groundAt: Ground, shapes: Readonly<Record<string, ShapeData>>, roads?: readonly { c: string; pts: readonly (readonly [number, number])[] }[], widths?: Readonly<Record<string, number>>): TrainsInput | undefined {
   const r = new Railway(railway);
@@ -86,14 +102,17 @@ export function trainsInput(railway: RailwayFeatures, groundAt: Ground, shapes: 
   if (!crossover || !release || !overBridge || !hoodown) return undefined;
   // As src/render/railway.ts RailwayView: the main line's profile, and each other line's own.
   const ground = trackGround(groundAt);
-  const profiles: { path: RailPath; prof: TrackProfile }[] = [{ path: main, prof: new TrackProfile(main, ground) }];
+  const profiles: { path: RailPath; prof: { at(s: number): number } }[] = [{ path: main, prof: new TrackProfile(main, ground) }];
   const inMain = (l: { line: [number, number][] }) => l.line.every(([e, n]) => main.pts.some(([pe, pn]) => Math.hypot(pe - e, pn - n) < 0.5));
   for (const l of railway.lines) {
     if (l.tunnel || inMain(l)) continue;
     const p = pathOf(l.line);
     if (p.length < 4) continue;
-    profiles.push({ path: p, prof: new TrackProfile(p, ground) });
+    profiles.push({ path: p, prof: easeToSetts(new TrackProfile(p, ground), ground) });
   }
+  // handoff: (goods) The rails flush in the wharf's setts are no line of the map's: their top is the ground's.
+  const setts = road('wharf-road');
+  if (setts) profiles.push({ path: pathOf(setts), prof: { at: (s: number) => settsTop(setts, ground, s) } });
   const railTop = (e: number, n: number): number => {
     let best: { d: number; h: number } = { d: Infinity, h: ground(e, n) + 0.32 };
     for (const { path, prof } of profiles) {
@@ -131,5 +150,6 @@ export function trainsInput(railway: RailwayFeatures, groundAt: Ground, shapes: 
     signals: SIGNALS.map((s) => ({ id: s.id, e: s.e, n: s.n, facing: s.facing })),
     crossing: { e: cx.e, n: cx.n, roadBearing, width },
     shapes,
+    ...(setts && road('wharf') && road('wharf-side') ? { yard: { wharfRoad: setts, wharf: road('wharf')!, wharfSide: road('wharf-side')! } } : {}),
   };
 }

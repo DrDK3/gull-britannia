@@ -78,7 +78,7 @@ export const PLACES: readonly Place[] = [
   P('royal-dart', 'The Royal Dart Hotel', 'kingswear', 14, [13, 57]),
   P('ferry-pontoon', 'The station pontoon', 'kingswear', 18, [-18, 79]),
   P('kingswear-station', 'Kingswear Station', 'kingswear', 26, [40, 76], [190, 160]),
-  // The sidings and turntable east of the running line, idle since goods traffic ended in 1965 (docs/1967/layout.md).
+  // The sidings and turntable east of the running line, at work again under the garrison (docs/1967/kingswear-yard.md).
   P('goods-yard', 'The goods yard', 'kingswear', 32, [205, 215], [240, 255], [275, 300]),
   P('railway-wharf', 'The railway wharf', 'kingswear', 95, [110, 275]),
   P('waterhead', 'Waterhead Creek', 'kingswear', 105, [370, 392]),
