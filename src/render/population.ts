@@ -1942,14 +1942,16 @@ export class StreetLife {
         look.turns = 0;
         const fresh = this.footwork.fresh(k);
         // (the lead) Whoever is moving walks or runs by how far they have come, whatever the game has them doing.
-        this.stepGait(k, p.e, p.n, p.h, p.facing, who.scale, look.act, who.act, k < nw && look.act === ACT.walk ? this.walkers[k]!.v : 0, d2, dtGait, calm);
+        // (manner) Behind the camera, where only a shadow may be seen, they walk plainly.
+        const seen = d2 <= idleReach2 && before(p.e - cam.x, p.h - cam.y, -p.n - cam.z) >= 0;
+        this.stepGait(k, p.e, p.n, p.h, p.facing, who.scale, look.act, who.act, k < nw && look.act === ACT.walk ? this.walkers[k]!.v : 0, seen ? d2 : Infinity, dtGait, calm);
         const facing = stepped.yaw;
         const going = stepped.walking;
         look.footR = stepped.right;
         look.footL = stepped.left;
         look.footPlaces = stepped.places;
-        if (d2 <= idleReach2) this.gaze.here(k, p.e, p.n, facing);
-        this.eyes(look, k, p.e, p.n, p.h, going && look.act === ACT.walk, d2 <= idleReach2 && (look.act < 8.5 || look.act > 17.5), time, dtGait, calm);
+        if (seen) this.gaze.here(k, p.e, p.n, facing);
+        this.eyes(look, k, p.e, p.n, p.h, going && look.act === ACT.walk, seen && (look.act < 8.5 || look.act > 17.5), time, dtGait, calm);
         let [inL, inR] = [walkTurns.l, walkTurns.r];
         look.gait = this.gaitBuf;
         look.gaitAt = k * GAIT_FLOATS;
@@ -1968,7 +1970,7 @@ export class StreetLife {
             inR += idleExtra.inR;
           }
           // Gull Britannia: (manner) an answer to a gull is their own, and an arm comes back from it.
-          if (d2 <= idleReach2 && this.answers.lay(k, this.idleWho[k]!.key, look.act === who.act ? 0 : look.act, look.phase, calm ? 0 : time, Math.abs(who.seed) % 1, who.seed < 0, dtGait, fresh, this.gaitBuf, look.gaitAt, G)) {
+          if (seen && this.answers.lay(k, this.idleWho[k]!.key, look.act === who.act ? 0 : look.act, look.phase, calm ? 0 : time, Math.abs(who.seed) % 1, who.seed < 0, dtGait, fresh, this.gaitBuf, look.gaitAt, G)) {
             inL += this.answers.turns.l;
             inR += this.answers.turns.r;
           }

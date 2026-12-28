@@ -43,11 +43,11 @@ const SINK_M = 0.1;
 const TWIST_MOST = 1.2;
 const HIP_X = 0.09;
 
-const BODY = 15;
+const BODY = 18;
 const FOOT = 17;
 const FLOATS = BODY + FOOT * 2;
 /** The body's figures and a foot's, in one person's state. */
-const B = { e: 0, n: 1, phase: 2, stride: 3, run: 4, yaw: 5, busy: 6, tip: 7, tipV: 8, speed: 9, bank: 10, sink: 11, slope: 12, near: 13, go: 14 } as const;
+const B = { e: 0, n: 1, phase: 2, stride: 3, run: 4, yaw: 5, busy: 6, tip: 7, tipV: 8, speed: 9, bank: 10, sink: 11, slope: 12, near: 13, go: 14, owed: 15, turnR: 16, turnL: 17 } as const;
 const F = { down: 0, e: 1, n: 2, h: 3, yaw: 4, x: 5, l: 6, turn: 7, up: 8, pitch: 9, x0: 10, h1: 11, pitch1: 12, up0: 13, heel: 14, ax: 15, ay: 16 } as const;
 
 /** What a frame needs of somebody besides their place. */
@@ -288,9 +288,33 @@ export class Footwork {
   step(k: number, e: number, n: number, h: number, facing: number, w: Readonly<Stepping>, dtNow: number, out: Float32Array, at: number): boolean {
     st = this.state;
     o = k * FLOATS;
+    // Most of a town stands still far off: nothing is worked for them.
+    if (!w.near && st[o + B.speed] === 0 && st[o + B.stride] === 0 && st[o + B.busy] === 0 && st[o + B.e] === e && st[o + B.n] === n && !w.running && w.pace === 0) {
+      this.seen[k] = this.frame;
+      st[o + B.near] = 0;
+      if (out[at + G.amount] !== 0 || out[at] !== 0) out.fill(0, at, at + GAIT_FLOATS);
+      walkTurns.r = walkTurns.l = 0;
+      stepped.yaw = st[o + B.yaw] = facing;
+      stepped.ahead = stepped.right = stepped.left = stepped.places = 0;
+      stepped.walking = false;
+      return false;
+    }
+    // Far off, a walk is worked every other frame, half of them in each.
+    const owed = st[o + B.owed]!;
+    if (!w.near && !w.running && st[o + B.near] === 0 && owed === 0 && dtNow > 0 && dtNow < 0.05 && this.fresh(k) && ((this.frame + k) & 1)) {
+      this.seen[k] = this.frame;
+      st[o + B.owed] = dtNow;
+      walkTurns.r = st[o + B.turnR]!;
+      walkTurns.l = st[o + B.turnL]!;
+      stepped.yaw = facing;
+      stepped.ahead = stepped.right = stepped.left = stepped.places = 0;
+      stepped.walking = true;
+      return true;
+    }
+    st[o + B.owed] = 0;
     manner = w.manner;
     scale = w.scale;
-    dt = dtNow;
+    dt = dtNow + owed;
     bodyH = h;
     look = w.near && !w.seated ? this.ground : undefined;
     const fresh = this.fresh(k);
@@ -314,7 +338,8 @@ export class Footwork {
       moved = 0;
     }
     // (A walker held up in a crowd goes on in every second frame: that is a slow walk, not thirty stops a second.)
-    const v = !fresh ? w.pace : st[o + B.speed]! + (dt > 0 ? (moved / dt - st[o + B.speed]!) * (1 - exp(-dt / SPEED_S)) : 0);
+    let v = !fresh ? w.pace : st[o + B.speed]! + (dt > 0 ? (moved / dt - st[o + B.speed]!) * (1 - exp(-dt / SPEED_S)) : 0);
+    if (moved === 0 && v < 0.004) v = 0;
     st[o + B.e] = e;
     st[o + B.n] = n;
     const near = w.near && !w.seated;
@@ -429,11 +454,17 @@ export class Footwork {
     out[at + G.amount] = max(amount, busy);
     stepped.walking = live;
     // ---- the feet, for the shader.
+    if (!near) {
+      st[o + B.turnR] = walkTurns.r;
+      st[o + B.turnL] = walkTurns.l;
+      stepped.right = stepped.left = stepped.places = 0;
+      return live;
+    }
     const bend = near && run < 0.5 ? 1 : 0;
     const t = manner.toe * (1 - 0.6 * run);
     stepped.right = one(t + bend * st[right + F.turn]!, FEET_TURN);
     stepped.left = one(-t + bend * st[leftFoot + F.turn]!, FEET_TURN);
-    stepped.places = w.seated ? 0 : two(manner.wide + bend * st[right + F.l]!, -manner.wide + bend * st[leftFoot + F.l]!);
+    stepped.places = two(manner.wide + bend * st[right + F.l]!, -manner.wide + bend * st[leftFoot + F.l]!);
     return live;
   }
 
