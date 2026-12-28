@@ -69,6 +69,8 @@ export const PEN_AT = [2, 5] as const;
 export const READ_S = [12, 26] as const;
 export const TEA_S = [5, 10] as const;
 export const ENTRY_S = 6;
+/** (latefiles) He is pointed out from within this of his doorway's middle, along the passage (m). */
+const SCOUT_ALONG_M = 0.7;
 /** (latefiles) He must be this far from the gun for it to be shoved again (m): out of its casemate. */
 const SHOVE_CLEAR_M = 4;
 /** A loose file in the battery is filed again after this long in his sight (s). */
@@ -491,6 +493,8 @@ export class Mission8 extends Mission {
   /** The gull can see him (for the scout's prompt): a clear line to his head within his room's reach. */
   seesHim(): boolean {
     const g = this.gull;
+    // (latefiles) From the passage, at his doorway: a metre short of it the gull's eye had him and the screen had a wall.
+    if (this.place() === 'passage' && Math.abs(passageUI(g.pos.e, g.pos.n)[0] - M8.scoutSpot[0]) > SCOUT_ALONG_M) return false;
     const h = this.archivist.headPosition();
     return Math.hypot(h.e - g.pos.e, h.n - g.pos.n) < 9 && this.world.lineOfSight(g.eye(), h);
   }

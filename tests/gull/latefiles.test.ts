@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { NO_CONTROLS, RADIUS } from '../../src/gull/game/gull';
+import { RULES } from '../../src/gull/game/awards';
 import { ItemState } from '../../src/gull/game/items';
 import { M7_WATER, Mission7, HOME_PROMPT } from '../../src/gull/game/m7';
 import { M8, M8_WATER, Mission8, SECOND_SHOVE_S } from '../../src/gull/game/m8';
@@ -69,6 +70,18 @@ describe('File 7: after the hit', () => {
   });
 });
 
+describe('File 8: the archivist pointed out', () => {
+  it('only from before his doorway, where he is on the screen: not a metre and a half short of it, along the passage', () => {
+    const m = new Mission8(realTown(M8_WATER), 1967).init();
+    m.start();
+    for (const [u, seen] of [[4.0, false], [4.7, false], [5.6, true]] as const) {
+      m.gull.spawn(v3(m.at([u, 7.35]).e, m.at([u, 7.35]).n, m.at([u, 7.35]).h + RADIUS + 0.03), 0);
+      expect(m.place()).toBe('passage');
+      expect(/^Look at him/.test(m.prompt()), `${u} m`).toBe(seen);
+    }
+  });
+});
+
 describe('File 8: while he is gone for his pen', () => {
   function toTheGun(second: boolean): { away: number; m: Mission8; p: ArchivePilot } {
     const m = new Mission8(realTown(M8_WATER), 1967).init();
@@ -94,6 +107,8 @@ describe('File 8: while he is gone for his pen', () => {
     const at = m.elapsed;
     expect(p.wait(80, () => !m.away())).toBe(true);
     if (second) expect(p.said).toContain(beat('m8.again').lines[0]!.text);
+    // The day book has the entries this player gave him.
+    expect(RULES.m8!.intercept!(m, {} as never, { outcome: 'complete' } as never)).toBe(second ? 1 : undefined);
     return { away: m.elapsed - at, m, p };
   }
 

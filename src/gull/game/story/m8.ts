@@ -310,6 +310,16 @@ export const M8_STORY: FileStory = {
         body: ['15.24 Exhibit found out of true. Squared. Entered.', '15.25 Visitor, one, gull. Stayed some time.', '15.28 Van. Out-tray: File No. 1 (Gulls). Signed for, with regret.'],
         footnote: 'Minute by the Adjutant: Relief for Jr Sgt Pichugin to be considered. Considered.',
       },
+      {
+        when: '(latefiles) The gun was put out of true again while he was gone for his pen.',
+        body: [
+          '15.24 Exhibit (gun, 64-pdr, 1861) found six degrees out of true. Pen not to hand. Pen found.',
+          '15.25 Exhibit found eleven degrees out of true. Own measurement doubted. Squared. Entered twice, Form 64/1861.',
+          '15.26 File No. 1, Gulls (HERRING, ONE) not on table. Table searched. Under the table searched.',
+          '15.28 Van. Out-tray: nil. Driver signed for nil.',
+        ],
+        footnote: 'Minute by the Adjutant: Guns do not move by themselves. Minute below, in the day book’s hand: This one had a visitor.',
+      },
     ],
   },
 
