@@ -238,3 +238,45 @@ describe('the people as drawn', () => {
     cast.dispose();
   });
 });
+
+describe('the cast on the same feet', () => {
+  /** A man walks 9 m, stands, turns about and walks back: the worse of his feet's slides while each bears him (mm/s), and how far his soles are off the ground. */
+  function beat(look: FigureLook): { slid: number; low: number; high: number } {
+    const cast = new Cast([look]);
+    const f = cast.figures[0]!;
+    const pos = new THREE.Vector3();
+    let [e, yaw, phase] = [0, Math.PI / 2, 0];
+    const soles = () => [-1, 1].flatMap((s) => [0.159, -0.0945].map((z) => cast.rig.point(s < 0 ? 'footL' : 'footR', s * 0.097, 0, -z, new THREE.Vector3())));
+    let was: THREE.Vector3[] | undefined;
+    let [slid, frames, low, high] = [0, 0, 1, 0];
+    for (let i = 0; i < 60 * 20; i++) {
+      const t = i / 60;
+      const v = t < 1 ? 0 : t < 8 ? 1.25 : t < 11 ? 0 : t < 18 ? 1.25 : 0;
+      if (t > 9.5) yaw = Math.min(Math.PI * 1.5, yaw + 3 / 60);
+      e += (v / 60) * Math.sin(yaw);
+      phase += (v / 60) * 3.6;
+      f.pose(pos.set(e, 0, 0), yaw, { ...BASE, moving: v > 0, phase, time: t }, 1 / 60);
+      const now = soles();
+      if (was && t > 1) {
+        const moved = now.map((p, k) => p.distanceTo(was![k]!));
+        slid += Math.min(...moved);
+        frames++;
+        const least = Math.min(...now.map((p) => p.y));
+        low = Math.min(low, least);
+        high = Math.max(high, least);
+      }
+      was = now;
+    }
+    cast.dispose();
+    return { slid: (slid / frames) * 60_000, low, high };
+  }
+  // (On the two sines they walked on before: 560 mm/s.)
+  it('a soldier, an officer and a townsman each keep a foot where it is put, on the ground', () => {
+    for (const look of [LOOKS.soldier!, LOOKS.voronova!, LOOKS.skipper!]) {
+      const b = beat(look);
+      expect(b.slid, look.id).toBeLessThan(30);
+      expect(b.low, look.id).toBeGreaterThan(-0.015);
+      expect(b.high, look.id).toBeLessThan(0.01);
+    }
+  });
+});
