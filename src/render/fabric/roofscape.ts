@@ -1,3 +1,4 @@
+import { VIEWPORT } from '../materialFx';
 import { patinaUniforms } from '../patina'; // Gull Britannia: (patina)
 import * as THREE from 'three';
 import { STONE } from './facade';
@@ -122,6 +123,26 @@ function stackMaterial(): THREE.MeshStandardMaterial {
 
 /** Weathered aluminium tube against the sky, by day. */
 const AERIAL = 0x55585c;
+/** (proof) How thick an aerial's rod is drawn (m): a little over life, a mast and its elements being 25 to 40 mm. */
+export const AERIAL_ROD_M = 0.045;
+/**
+ * (proof) A line is one pixel wide at any distance, and a rod of an aerial is a pixel wide only at some 20 m: from the river the roofs
+ * stood in a black thicket of crosses ten times too heavy. A line takes the share of its pixel that the rod would.
+ */
+function aerialMaterial(): THREE.LineBasicMaterial {
+  const m = new THREE.LineBasicMaterial({ color: AERIAL, transparent: true, depthWrite: false });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uViewportH = VIEWPORT.uViewportH;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uViewportH;\nvarying float vRod;')
+      .replace('#include <project_vertex>', `#include <project_vertex>\nvRod = ${AERIAL_ROD_M} * 0.5 * uViewportH * projectionMatrix[1][1] / max(-mvPosition.z, 0.1);`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vRod;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a *= min(vRod, 1.0);');
+  };
+  m.customProgramCacheKey = () => 'aerials';
+  return m;
+}
 
 export class Roofscape {
   readonly pos: number[] = [];
@@ -340,7 +361,7 @@ export class Roofscape {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(this.lines, 3));
       geo.computeBoundingSphere();
-      this.aerialMaterial = new THREE.LineBasicMaterial({ color: AERIAL });
+      this.aerialMaterial = aerialMaterial();
       const lines = new THREE.LineSegments(geo, this.aerialMaterial);
       lines.name = 'roofscape-aerials';
       g.add(lines);
