@@ -271,6 +271,10 @@ async function thumbs(context, page) {
   const start = async (id, sitting) => {
     await page.evaluate(([f, s]) => window.__gull.game.startOperation(f, undefined, s), [id, sitting]);
     if (!(await waitGate(page, 'ready', 90000))) throw new Error(`${id} did not come to its Ready card`);
+    // The clock is the script's from the first step: a few frames' real time before it, and each run was another flight.
+    await page.evaluate(() => {
+      window.__gull.game.frozen = true;
+    });
     await tap('Tap to fly');
     if (!(await waitGate(page, 'flying', 30000))) throw new Error(`${id} did not begin`);
     await drawn(page, 2);
