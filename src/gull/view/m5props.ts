@@ -734,7 +734,7 @@ const CAR_TOP = 1.5;
  */
 function buildCar(g: THREE.Group): void {
   const geo = mergeParts(
-    // (windscreen) with its inside, driven from the left as the Marshal's own are, his driver at the wheel.
+    // handoff: (windscreen) with its inside, driven from the left as the Marshal's own are, his driver at the wheel.
     furnishedParts('rover', { trim: 0x4a4038, drive: -1, aboard: [{ who: 'soldierDrives', seat: 'driver', coat: 0x5a5f3e }] }).map((p) => (p.role === 'body' && p.colour === undefined ? { ...p, colour: PERIOD_PAINT.black } : p)),
     true,
     true,
