@@ -2139,8 +2139,8 @@ const gazHood = (L: number): THREE.Shape => polyShape([[1.36, 1.02], [1.36, 1.86
 /** (windscreen) The hood near to: open behind the screen, a window in each side. */
 const gazHoodNear = (L: number, tub: number): THREE.BufferGeometry =>
   windowed(extrudeSide(gazHood(L), tub + 0.02, L, 0.04, 5, 2), [
-    [(_x, _y, z) => 1.44 - z - L / 2, (x) => tub / 2 - 0.08 - Math.abs(x), (_x, y) => 1.53 - y],
-    [(x) => Math.abs(x) - tub / 2 + 0.05, (_x, y) => 0.13 - Math.abs(y - 1.55), (_x, _y, z) => 0.25 - Math.abs(z + L / 2 - 2.0)],
+    [(_x, _y, z) => 1.44 - z - L / 2, (x) => tub / 2 - 0.08 - x, (x) => tub / 2 - 0.08 + x, (_x, y) => 1.53 - y],
+    ...[-1, 1].map((sx) => [(x: number) => x * sx - tub / 2 + 0.05, (_x: number, y: number) => y - 1.42, (_x: number, y: number) => 1.68 - y, (_x: number, _y: number, z: number) => z + L / 2 - 1.75, (_x: number, _y: number, z: number) => 2.25 - z - L / 2]),
   ]);
 function gaz69(k: Kit): void {
   const W = k.W;

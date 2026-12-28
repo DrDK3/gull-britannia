@@ -388,14 +388,14 @@ export function split(g: THREE.BufferGeometry, f: (x: number, y: number, z: numb
   }) as [THREE.BufferGeometry, THREE.BufferGeometry];
 }
 
-/** A skin with windows in it: what is inside every one of the conditions of a window (each 0 and over) is taken out. */
+/** A skin with windows in it (a window's first condition picks whole triangles by their middles, the rest cut): what is inside every one of the conditions of a window (each 0 and over; each a flat cut, never an |x|, which a triangle can span) is taken out. */
 export function windowed(g: THREE.BufferGeometry, windows: readonly (readonly ((x: number, y: number, z: number) => number)[])[]): THREE.BufferGeometry {
   let rest = g.index ? g.toNonIndexed() : g;
   for (const w of windows) {
     const kept: THREE.BufferGeometry[] = [];
     let inn = rest;
-    for (const f of w) {
-      const [a, b] = split(inn, f);
+    for (const [i, f] of w.entries()) {
+      const [a, b] = split(inn, f, i === 0);
       kept.push(b);
       inn = a;
     }

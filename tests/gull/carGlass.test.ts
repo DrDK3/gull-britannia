@@ -53,6 +53,18 @@ describe('a car is seen into', () => {
     }
   });
 
+  it('a look in at the screen meets the pane, and nothing painted before the seats', () => {
+    for (const v of CABS) {
+      const c = cabOf(v.id)!;
+      const s = seatsOf(c).driver;
+      const ray = new THREE.Raycaster(new THREE.Vector3(-s.x * 0.55, c.head[1] - 0.17, c.z0 - v.L / 2 - 0.4), new THREE.Vector3(0, 0, 1));
+      const hits = [...vehicleParts(v.id), ...vehicleInside(v.id)].flatMap((p) => ray.intersectObject(new THREE.Mesh(p.geo, new THREE.MeshBasicMaterial())).map((h) => ({ h, p }))).sort((a, b) => a.h.distance - b.h.distance);
+      expect(hits[0]?.p.role, v.id).toBe('glass');
+      const next = hits.find((x) => x.p.role !== 'glass' && !x.p.inside);
+      expect(!next || next.h.point.z > s.z - v.L / 2, `${v.id} ${next?.p.role} at ${next?.h.point.z}`).toBe(true);
+    }
+  });
+
   it('the wheel is on the side its country drives from', () => {
     for (const v of CABS) {
       const wheel = vehicleInside(v.id).filter((p) => p.geo.type === 'TorusGeometry');

@@ -503,6 +503,9 @@ export function extrudeSide(shape: THREE.Shape, width: number, L: number, bevel:
   return g;
 }
 
+/** The mean of what is seen through a near car's panes (measured from pictures: reports/agents/windscreen.md). */
+export const SOLID_TONE = 0x35332f;
+
 /**
  * Parts merged into one non-indexed geometry with `position`, `normal`, `color` (the role's colour; white where the
  * paint shows) and `aPaint` (1 on the body).
@@ -521,6 +524,8 @@ export function mergeParts(parts: readonly Part[], paintWhite = true, finish: bo
     if (!g.getAttribute('normal')) g.computeVertexNormals();
     const hex = p.colour ?? (p.role === 'body' ? 0xffffff : ROLE_COLOUR[p.role]);
     c.setHex(paintWhite || p.role !== 'body' ? hex : 0xbfbfbf, THREE.SRGBColorSpace);
+    // (windscreen) A solid pane is the tone of an inside seen from far off, not a blue of its own: the blue is the sky's.
+    if (finish && p.role === 'glass') c.setHex(SOLID_TONE, THREE.SRGBColorSpace);
     const ps = g.getAttribute('position');
     const ns = g.getAttribute('normal');
     const isPaint = p.role === 'body' && p.colour === undefined ? 1 : 0;
@@ -565,7 +570,7 @@ export function placed(geo: THREE.BufferGeometry, m: THREE.Matrix4): THREE.Buffe
  * environment's own mirror is not added to it. A pane let through leaves the rest of its light to what is behind it (alpha,
  * under `coachMaterial`'s blending): 1967's glass is clear, so it keeps back a fifteenth, and the dust that the two wipers
  * have not swept off the screen. A solid pane has the tone of an inside in its place. An inside has only the light that
- * comes in at the windows, whether or not a shadow map says so.
+ * comes in at the windows, whether or not a shadow map says so; after sunset that is next to none.
  */
 const GLASS_PARS_GLSL = /* glsl */ `
 vec3 roundAbout( vec3 at, vec3 r ) {
@@ -599,7 +604,7 @@ if ( vFinish.x < -1.5 ) {
 		diffuseColor.a = kept;
 		#endif
 	} else outgoingLight = light + ( 1.0 - share ) * totalDiffuse;
-} else if ( vFinish.x > 1.5 ) outgoingLight = 0.3 * reflectedLight.directDiffuse + 0.62 * reflectedLight.indirectDiffuse + 0.12 * totalSpecular;`;
+} else if ( vFinish.x > 1.5 ) outgoingLight = ( 0.3 * reflectedLight.directDiffuse + 0.62 * reflectedLight.indirectDiffuse + 0.12 * totalSpecular ) * mix( 0.3, 1.0, smoothstep( -0.12, 0.06, uPaneSun.y ) );`;
 
 /** The order the coachwork is drawn in: after every solid thing and the river, so that a pane has them behind it. */
 export const COACH_ORDER = 90;

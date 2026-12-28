@@ -241,8 +241,9 @@ export function landRoverForm(k: Kit): void {
   });
   // (windscreen) Open behind the screen and beside the door tops' panes.
   const m = (z: number) => z + k.L / 2;
-  k.add('canvas', windowed(tilt.get('body')!, [[(x) => Math.abs(x) - W / 2 + 0.12, (_x, y) => 0.2 - Math.abs(y - 1.35), (_x, _y, z) => 0.35 - Math.abs(m(z) - 1.675)]]));
-  k.add('canvas', windowed(tilt.get('cap')!, [[(_x, _y, z) => 1.5 - m(z), (x) => 0.7 - Math.abs(x), (_x, y) => 1.54 - y]]));
+  const front = [(_x: number, _y: number, z: number) => 1.5 - m(z), (x: number) => 0.7 - x, (x: number) => 0.7 + x, (_x: number, y: number) => 1.54 - y];
+  const sides = [-1, 1].map((sx) => [(x: number) => x * sx - W / 2 + 0.12, (_x: number, y: number) => y - 1.15, (_x: number, y: number) => 1.55 - y, (_x: number, _y: number, z: number) => m(z) - 1.325, (_x: number, _y: number, z: number) => 2.025 - m(z)]);
+  for (const g of ['body', 'cap']) k.add('canvas', windowed(tilt.get(g)!, [front, ...sides]));
   const outline = polyShape([[1.275, 1.08], [3.6, 1.08], [3.6, 1.9], [1.29, 1.9]]).getPoints(1);
   if (spanAt(outline, 2.8)) for (const sx of [-1, 1]) {
     // A window laced into the side, hemmed; the cords down to the hooks under the capping; the hoop's ridge.
