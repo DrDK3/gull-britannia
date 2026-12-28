@@ -167,8 +167,9 @@ async function thumbs(context, page) {
       const p = s.prompt;
       const flying = s.mode === 1 || s.mode === 4;
       dt = s.mode === 0 && /\{forward\}/.test(p) ? CHUNK / 2 : CHUNK;
-      // (Told to get closer and press, it presses; and gets closer when that has done nothing for four seconds.)
-      st.near = /get closer/.test(p) ? st.near + dt : 0;
+      // (Told to get closer and press, it presses; gets closer when that has done nothing for four seconds, with a hop
+      // over what stops it; and after ten tries the press again.)
+      st.near = /get closer/.test(p) && st.near < 10 ? st.near + dt : 0;
       const verb = st.near > 4 ? undefined : /^[^{]*\{(interact|eat|signal|call|poop)\}/.exec(p)?.[1];
       st.wait -= dt;
       if (!/\{scout\}/.test(p)) st.scouted = 0;
@@ -191,7 +192,7 @@ async function thumbs(context, page) {
           // (It turns to the marker before it walks: a walk begun looking the other way goes the other way.)
           const turning = !!face && Math.abs(face.yaw) > 0.7;
           st.stuck = s.speed < 0.2 && !turning ? st.stuck + dt : 0;
-          await hold(st.stuck > 0.9 && /\{flap\}/.test(p) ? 'flap' : turning ? undefined : 'forward', p);
+          await hold(st.stuck > 0.9 && (/\{flap\}/.test(p) || st.near > 4) ? 'flap' : turning ? undefined : 'forward', p);
         } else {
           await look(face);
           st.ground = /\bWait\b/.test(p) ? 0 : st.ground + dt;

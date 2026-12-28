@@ -3436,6 +3436,11 @@ html:has(.gb-touch) {
   max-width: 100%;
 }
 
+/* A long name in the beak takes a second line on a narrow plate: it ran out over its edge on the smallest glass. */
+.gb-touch .gb-beak {
+  white-space: normal;
+}
+
 .gb-touch .gb-col-right {
   margin-top: 72px;
 }
