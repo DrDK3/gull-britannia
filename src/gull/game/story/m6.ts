@@ -93,6 +93,16 @@ export const M6_STORY: FileStory = {
     // (ninth, Z-10) The clock on the plate is running on while she sits (RUN_ON).
     waitRunsOn: 'Wait here. The evening runs on. {flap} off, and it goes at its own pace again.',
     waitChain: 'Wait here. S-197 is coming down the river to the chain.',
+    // (latefiles) Down the river beside Mrs Wimbush: the way, and at each gap in the trees when to send her over.
+    escort: 'Fly low down the river with Mrs Wimbush. The light is behind you, and coming.',
+    escortOpen: 'Catch Mrs Wimbush up. She is in the open, and the light is coming down the river.',
+    escortLow: 'Mrs Wimbush is lying low from the light. Take it off her: its glass, or the Wing.',
+    gapFar: 'Mrs Wimbush is waiting at a gap for your word. Go to her, at the marker.',
+    gapWait: 'Wait for the light to go by. Then send Mrs Wimbush over.',
+    gapGo: '{signal}: send Mrs Wimbush over. The light has gone by.',
+    gapOver: 'Fly low to the next gap with Mrs Wimbush. She will want your word again.',
+    gapLow: 'Mrs Wimbush is lying low. She will be ready again directly.',
+    toChain: 'Go on to the castle, for the chain. Hold {land} at the marker.',
   },
 
   radio: [
@@ -145,6 +155,25 @@ export const M6_STORY: FileStory = {
       when: 'Settled beside Mrs Wimbush before the broadcast: the evening runs on (ninth, Z-10).',
       lines: [say('wimbush', 'Nothing till half past ten, dear. Shut your eyes. It goes quicker.', 'flavour')],
     },
+    { id: 'm6.park', when: '(latefiles) Half way up to the College against the gale.', lines: [say('mother', 'The Committee is sitting late to dissolve us. It has sent out for sandwiches. That is item four.')] },
+    { id: 'm6.hill', when: '(latefiles) Under the College hill, on the way up.', lines: [say('mother', 'That is their hill. Stay under it and go round. The Colonel dines at the west end, and dozes.')] },
+    { id: 'm6.light_near', when: '(latefiles) Half way down the river: the boat comes round Kingswear behind them.', lines: [say('wimbush', 'There’s that light, dear, coming round after us. I had hoped it was a bus.', 'flavour')] },
+    {
+      id: 'm6.gap',
+      when: '(latefiles) Mrs Wimbush at the first gap in the trees, on the moon side: she wants the gull’s word.',
+      lines: [say('wimbush', 'No trees from here, dear, and I don’t see as I did. Say when it’s dark.')],
+    },
+    {
+      id: 'm6.over',
+      when: '(latefiles) Sent over a gap in the dark: one line a gap.',
+      lines: [
+        say('wimbush', 'Over. I was quicker in the war, dear, but so was the light.', 'flavour'),
+        say('wimbush', 'Over. That one was damp.', 'flavour'),
+        say('wimbush', 'Over. You have a clear voice, dear. I shall tell people.', 'flavour'),
+      ],
+    },
+    { id: 'm6.too_soon', when: '(latefiles) Sent over with the light on the gap.', lines: [say('wimbush', 'That was the light, dear. I did notice. Next time after it.')] },
+    { id: 'm6.rail_seen', when: '(latefiles) Seen on the queue’s rail with the warrant, where waiting is right.', lines: [say('mother', '%who% has seen you. Stay on the rail. He has tickets to read, and he will read them.', 'urgent')] },
     { id: 'm6.lit', when: 'Mrs Wimbush in the searchlight.', lines: [say('mother', 'She’s in the light. Get it off her.', 'urgent')] },
     { id: 'm6.gristle', when: 'The Wing over S-197’s bridge without being signalled.', lines: [say('gristle', 'Lead. …No. Nothing. Carry on.'), say('mother', 'You didn’t signal them. They came. I shan’t mention it either.')] },
     { id: 'm6.glass', when: 'A hit on the searchlight’s glass.', lines: [aloud('sorokin', 'The glass! I cannot see! …Neither can it.'), say('mother', 'Fifteen seconds of dark. Use them.', 'urgent')] },

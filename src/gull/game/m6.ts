@@ -57,11 +57,12 @@ import {
   WAY,
   WIMBUSH_STOPS,
   clockAt,
+  GAPS,
   ferryAt,
   s197At,
   tOf,
 } from './m6route';
-import { Mission, type DropPoint, type GradeBand, type MissionConditions, type MissionEvent, type Npc, type PoopTarget, type Prop, type StealthDirector } from './mission';
+import { Mission, type CloseView, type DropPoint, type GradeBand, type MissionConditions, type MissionEvent, type Npc, type PoopTarget, type Prop, type StealthDirector } from './mission';
 import { AllyGull, AllyState } from './parade';
 import { EMBRASURES, PASSAGES, inPassages, passageAt, passageUI } from './passages';
 import { APPROACHES, type Approach } from './scoring';
@@ -109,8 +110,15 @@ export const M6_SUN_RATE = 6.5;
  * there with nothing to do, `after` s and a quiet radio later, the evening runs on at `rate` times its pace (the plate's
  * clock, the sun, the wind and the hour, all of which are the mission's clock) until `stop` s before the broadcast.
  * Up and away from her it runs as it did, so nobody loses a minute they would have used.
+ * (latefiles) It ran at five times, from the fifth second: 35 to 45 s of a chimney stack. Now at nine, from the second.
  */
-export const RUN_ON = { after: 5, rate: 5, stop: 8 } as const;
+export const RUN_ON = { after: 2, rate: 9, stop: 5 } as const;
+/**
+ * (latefiles) The view held beside Mrs Wimbush while the evening runs on (closeView): from up the ridge, over the two of
+ * them, down the river to the ferry and Kingswear's lights. The chase camera had the chimney stack at her tail and
+ * showed neither her nor the river. `turn`: a player who turns the view this far (rad) has it back.
+ */
+const OFFICE_VIEW = { eye: { e: -4.2, n: 4.6, h: 2.3 }, at: { e: 2.6, n: -0.4, h: 0.1 }, turn: 0.25 } as const;
 /** The wind through the file: when it changes, to what, over how long (s), and what is said. */
 export const WIND_STEPS = [
   // (W-1) From 150 s, not 40: the one leg up the wind is the first, to the College, and a first-time player learns
@@ -118,7 +126,8 @@ export const WIND_STEPS = [
   { at: 150, kn: 28, over: 120, say: 'The wind is getting up. Low is quickest upwind: on the water, or close over the roofs.' },
   { at: T_BROADCAST - 30, kn: 34, over: 150, say: 'Gale, thirty-four knots. Downriver is with it. Mind your drops: they carry.' },
   // (lastfiles, V-3) After the chain it drops quickly: the ring is 100 m up the wind from the castle now, not 1.4 km.
-  { at: T_CHAIN + 2, kn: 14, over: 20, say: 'The wind is easing. It usually does, afterwards.' },
+  // (latefiles) To ten, in ten seconds: a stranger took 55 to 86 s over it, most of them with nothing said.
+  { at: T_CHAIN + 2, kn: 10, over: 10, say: 'The wind is easing. It usually does, afterwards.' },
 ] as const;
 /** How long the Wing over the bridge holds the light (s): they mob it, and he cannot take it off them. */
 export const WING_HOLD = 40;
@@ -230,6 +239,9 @@ export type WimbushState = 'waiting' | 'going' | 'held' | 'hiding' | 'arrived';
 /** (play10, B-19) Seconds under the gale's prompt before its second line; and how near the pot the ring's order says how to leave it (m). */
 const GALE_MORE_S = 30;
 const RING_NEAR_M = 25;
+/** (latefiles) Mrs Wimbush this far up the wind (m) and the gale's line comes before hers; how many lines she has for a gap well crossed. */
+const ESCORT_FAR_M = 120;
+const GAP_LINES = 3;
 
 /** A person who rides a platform (the ferry's passengers, the boat's crew). */
 type Rider = { pos: V3 };
@@ -396,6 +408,8 @@ export class Mission6 extends Mission {
       optional: true,
       when: (m) => (m as Mission6).wimbushState !== 'waiting' && (m as Mission6).keyAt < 0,
       text: 'The light: a hit on its glass blinds it; the Wing over the bridge holds it; or {signal} beside her for the moon side.',
+      // (latefiles) It stood for as long as she flew, over everything else (201 s): the prompt has her way from here.
+      showFor: 15,
       done: (m) => (m as Mission6).keyAt >= 0 || (m as Mission6).moonSide || (m as Mission6).glassHits > 0 || (m as Mission6).wingPass,
     },
     {
@@ -499,8 +513,6 @@ export class Mission6 extends Mission {
     this.director = this.directorFor();
 
     // Objectives, in the story's order.
-    // (Each marker gives way when the gull is close: the prompt and the people take over.)
-    const away = (p: V3, r: number) => (dist(this.gull.pos, p) > r ? p : undefined);
     // (W-1) Until the gull has been up to the College the marker stands on the way there, mark by mark (tickWay).
     // Then it stands on his window, the way in, and on the warrant for a gull at the window or in the office (warrantMark).
     // While the Adjutant has gone next door for it, on her window, where she will pin it.
@@ -511,9 +523,11 @@ export class Mission6 extends Mission {
     this.addObjective('given', O('given'), () => this.givenMark(), false, 'hidden');
     // (W-1) While she waits for the broadcast the marker is the roof beside her, and does not give way: within 25 m
     // of her it gave way to the castle's behind it, and a gull went to and fro between the two for two and a half
-    // minutes. On her way it gives way as before (the castle is where she is going).
-    this.addObjective('key', O('key'), () => (this.wimbushState === 'waiting' ? this.perchOf('office').pos : away(this.wimbush.pos, 25)), false, 'hidden');
-    this.addObjective('chain', O('chain'), v3(M6.castle.e, M6.castle.n, 24), false, 'hidden');
+    // minutes.
+    this.addObjective('key', O('key'), () => (this.wimbushState === 'waiting' ? this.perchOf('office').pos : this.goAhead() ? this.perchOf('castle').pos : { ...this.wimbush.pos }), false, 'hidden');
+    // (latefiles) And the castle has the marker only once the key is there (or lost): giving way within 25 m of her, it
+    // went from her to the castle, a kilometre off, and back, a dozen times on her way.
+    this.addObjective('chain', O('chain'), () => (this.escorting() ? undefined : v3(M6.castle.e, M6.castle.n, 24)), false, 'hidden');
     this.addObjective('ring', O('ring'), this.pot.pos, false, 'hidden');
     this.addObjective('chip', O('chip'), () => (this.chip.state === ItemState.Placed ? this.chip.pos : undefined), true, 'hidden');
     this.addObjective('blessing', O('blessing'), () => this.perchOf('ferry:rail').pos, true, 'active');
@@ -744,10 +758,12 @@ export class Mission6 extends Mission {
     this.addPerch('office', of, P('office').name, P('office').hint);
     this.lampProp('office-lamp', v3(-289.5, 196, W.groundAt(-289.5, 196)));
     // Mrs Wimbush on the Harbour Office's roof, with the key (it was handed in there in 1945).
-    this.wimbush = new AllyGull('Mrs Wimbush', v3(of.e + 1.1, of.n + 0.4, of.h + 0.25), { x: 0, y: 0, z: 0 }, this.rng);
+    // (latefiles) Along the ridge from the perch, in the open: she stood against the chimney stack, out of every view.
+    const mw = v3(of.e + 0.2, of.n + 1.7, W.cellTop(of.e + 0.2, of.n + 1.7) + 0.25);
+    this.wimbush = new AllyGull('Mrs Wimbush', mw, { x: 0, y: 0, z: 0 }, this.rng);
     this.wimbush.yaw = PI * 0.75;
     this.allies.push(this.wimbush);
-    this.keyProp = this.addProp({ id: 'winch-key', kind: 'winch_key', pos: v3(of.e + 1.1, of.n + 0.2, of.h + 0.05), yaw: 0.5 });
+    this.keyProp = this.addProp({ id: 'winch-key', kind: 'winch_key', pos: v3(mw.e, mw.n - 0.2, mw.h - 0.2), yaw: 0.5 });
     this.wimbushFrom = { ...this.wimbush.pos };
     // The Dorothy May at her mooring, the pot on her afterdeck: the last drop.
     const dm = M6.dorothy;
@@ -1182,7 +1198,13 @@ export class Mission6 extends Mission {
         if (dist2d(g.pos, this.wimbush.pos) < 12) return planText('m6', this.clockRunsOn ? 'waitRunsOn' : 'waitKey');
       } else if (!this.upwindShown()) return planText('m6', 'toOffice');
     }
-    if (this.objectiveState('chain') === 'active' && this.keyAt >= 0 && this.chainAt < 0 && !g.isAirborne() && dist2d(g.pos, M6.castle) < 40) return planText('m6', 'waitChain');
+    // (latefiles) Beside her down the river: what she waits for and when to send her, in place of the gale's line and
+    // nothing by turns for three minutes. (Far down the wind of her, the way back up it comes first.)
+    if (this.objectiveState('key') === 'active' && this.escorting() && !this.beak && !(this.upwindShown() && dist2d(g.pos, this.wimbush.pos) > ESCORT_FAR_M)) return planText('m6', this.escortKey());
+    if (this.objectiveState('chain') === 'active' && this.keyAt >= 0 && this.chainAt < 0) {
+      if (!g.isAirborne() && dist2d(g.pos, M6.castle) < 40) return planText('m6', 'waitChain');
+      if (g.isAirborne() && !this.upwindShown()) return planText('m6', 'toChain');
+    }
     // The Adjutant's way, step by step: wait while she fetches it, then walk to where she has pinned it.
     if (this.onErrand() && this.nearOffice(PLAN_6.near) && !g.isAirborne()) return planText('m6', 'errand');
     const base = super.prompt();
@@ -1394,10 +1416,15 @@ export class Mission6 extends Mission {
       this.callVoronova();
       return true;
     }
+    // (latefiles) At a gap: over, on the gull's word.
+    if (this.atGap && dist2d(g.pos, this.wimbush.pos) < GAPS.call) {
+      this.sendOver();
+      return true;
+    }
     // Beside Mrs Wimbush on her way: the moon side.
     if (!this.moonSide && this.wimbushState !== 'waiting' && this.wimbushState !== 'arrived' && dist(g.pos, this.wimbush.pos) < 30) {
       this.moonSide = true;
-      this.toast('Mrs Wimbush takes the moon side: low, under the trees. Slower, and out of the light.', 'good');
+      this.toast('Mrs Wimbush takes the moon side: low, under the trees, as far as the gaps.', 'good');
       this.say(tagOf('wimbush'), 'The moon side. Very well, dear. Mind, it’s further than it looks.', 5);
       return true;
     }
@@ -1410,6 +1437,119 @@ export class Mission6 extends Mission {
       return true;
     }
     return false;
+  }
+
+  /** (latefiles) She has the key and is on her way with it, or lying low from the light. */
+  escorting(): boolean {
+    return this.wimbushState === 'going' || this.wimbushState === 'held' || this.wimbushState === 'hiding';
+  }
+
+  /**
+   * (latefiles) She is over the last gap and has no more need of the gull: it goes on ahead of her to the castle. Left
+   * to follow her in, a stranger was blown past it, and met the chain in the air with its back to it, clawing up the wind.
+   */
+  goAhead(): boolean {
+    return this.wimbushState === 'going' && this.moonSide && !this.atGap && !WIMBUSH_STOPS[this.wimbushStop + 2];
+  }
+
+  /** (latefiles) She stands at a gap in the trees, waiting for the gull's word (GAPS); how many it has sent her over clean. */
+  private atGap = false;
+  private gapQuick = false;
+  sentOver = 0;
+
+  /** (latefiles) The light has been over the gap since she stopped at it, or none is coming (tickGap); since when she could go. */
+  private gapPassed = false;
+  private gapOpenAt = -1;
+
+  /** (latefiles) Sent now, she is over before the light comes back (GAPS.clear). */
+  gapClear(): boolean {
+    return this.light.clearFor(this.wimbush.pos, GAPS.clear) >= GAPS.clear;
+  }
+
+  /** (latefiles) The light has gone by and will not be back for a crossing: what "go" on the screen means. */
+  gapOpen(): boolean {
+    return this.atGap && this.gapPassed && this.gapClear();
+  }
+
+  /** (latefiles) She stops at a gap, and asks. */
+  private stopAtGap(): void {
+    this.atGap = true;
+    this.gapPassed = false;
+    this.gapOpenAt = -1;
+    this.gapStopAt = this.elapsed;
+    this.beatOnce('m6.gap');
+  }
+  private gapStopAt = 0;
+
+  /** (latefiles) At a gap: she watches the light go by; with no word from the gull she goes by herself, later. */
+  private tickGap(): void {
+    if (!this.atGap) return;
+    const t = this.elapsed;
+    const next = this.light.clearFor(this.wimbush.pos, GAPS.none);
+    if (next < 0.2 || next >= GAPS.none) this.gapPassed = true;
+    if (this.gapOpenAt < 0 && this.gapOpen()) this.gapOpenAt = t;
+    const late = (this.gapOpenAt >= 0 && t - this.gapOpenAt > GAPS.wait) || t - this.gapStopAt > GAPS.most;
+    if (late && next >= GAPS.gone) {
+      this.atGap = false;
+      this.gapQuick = true;
+    }
+  }
+
+  /** (latefiles) The gull's word at a gap: over in the dark, or into the light and back on the rock. */
+  private sendOver(): void {
+    const w = this.wimbush;
+    this.atGap = false;
+    if (this.gapClear()) {
+      const n = this.sentOver++;
+      this.gapQuick = true;
+      this.toast('Over the gap, in the dark.', 'good');
+      if (n < GAP_LINES) this.sayLine('m6.over', n);
+      return;
+    }
+    this.heldCount++;
+    this.wimbushState = 'hiding';
+    this.wimbushUntil = this.elapsed + GAPS.duck;
+    this.wimbushFrom = { ...w.pos };
+    this.beatOnce('m6.too_soon');
+    this.toast('Into the light. Mrs Wimbush is back on the rock, and losing time.', 'bad');
+  }
+
+  /** (latefiles) The way down the river beside her, said: one thing to do at a time, by where she is and what she waits for. */
+  private escortKey(): string {
+    const g = this.gull;
+    const off = dist2d(g.pos, this.wimbush.pos);
+    if (this.wimbushState !== 'going') return this.moonSide ? 'gapLow' : 'escortLow';
+    if (this.atGap) return off > GAPS.call ? 'gapFar' : this.gapOpen() ? 'gapGo' : 'gapWait';
+    if (!this.moonSide) return 'escortOpen';
+    if (this.goAhead()) return g.isAirborne() || dist2d(g.pos, M6.castle) > 40 ? 'toChain' : 'waitChain';
+    return this.wimbushStop >= GAPS.from ? 'gapOver' : 'escort';
+  }
+
+  /** (latefiles) The view beside her is held (OFFICE_VIEW; kept in tick), and the way the player looked when it was taken. */
+  private officeView: { yaw: number; pitch: number } | undefined;
+  private officeLeft = false;
+
+  override closeView(): CloseView | undefined {
+    if (!this.officeView) return undefined;
+    const p = this.perchOf('office').pos;
+    const { eye, at } = OFFICE_VIEW;
+    return { eye: { e: p.e + eye.e, n: p.n + eye.n, h: p.h + eye.h }, at: { e: p.e + at.e, n: p.n + at.n, h: p.h + at.h } };
+  }
+
+  private keepOfficeView(): void {
+    const g = this.gull;
+    if (!this.clockRunsOn || dist2d(g.pos, this.perchOf('office').pos) > 2.5) {
+      this.officeView = undefined;
+      if (g.isAirborne()) this.officeLeft = false;
+      return;
+    }
+    if (this.officeLeft) return;
+    this.officeView ??= { yaw: g.yaw, pitch: g.pitch };
+    const turned = Math.hypot(Math.atan2(Math.sin(g.yaw - this.officeView.yaw), Math.cos(g.yaw - this.officeView.yaw)), g.pitch - this.officeView.pitch);
+    if (turned > OFFICE_VIEW.turn) {
+      this.officeView = undefined;
+      this.officeLeft = true;
+    }
   }
 
   /** The Adjutant goes next door, takes the warrant from the tray and pins it to her own window frame. */
@@ -1647,6 +1787,16 @@ export class Mission6 extends Mission {
     return super.emitNoise(at, radius, kind, source);
   }
 
+  /**
+   * (latefiles) Seen on the queue's rail, she is told to stay on it: Mother's "break the line of sight, over the rooftops"
+   * was said over a prompt that says to wait there, and waiting there is right. And "Lost you" is not for a gull that has
+   * just handed it over (it cut across "Delivered", which was then said twice).
+   */
+  override sayLine(id: string, n = 0, vars?: Record<string, string | number>, moot?: () => boolean): void {
+    if (id === 'common.lost' && this.givenAt >= 0 && this.elapsed - this.givenAt < 20) return;
+    super.sayLine(id === 'common.spotted' && this.beak === this.warrant && this.onQueueRail() ? 'm6.rail_seen' : id, n, vars, moot);
+  }
+
   /** (ninth, Z-10) How long she has been settled beside Mrs Wimbush with nothing to do (s), and whether the clock runs on. */
   private settledFor = 0;
   clockRunsOn = false;
@@ -1726,6 +1876,7 @@ export class Mission6 extends Mission {
 
   protected override tick(dt: number): void {
     this.runOn(dt);
+    this.keepOfficeView();
     const t = this.elapsed;
     const g = this.gull;
     this.windSteps();
@@ -1825,6 +1976,9 @@ export class Mission6 extends Mission {
     }
     while (at < M6_WAY.length && Math.hypot(M6_WAY[at]!.e - g.e, M6_WAY[at]!.n - g.n) < WAY.reach) at++;
     if (at >= this.wayAt || offPiece(this.wayAt) > WAY.back) this.wayAt = at;
+    // (latefiles) A minute and a half of gale under the gale's two lines: a word at the park, and one under the hill.
+    if (this.wayAt >= 2) this.beatOnce('m6.park');
+    if (this.wayAt >= 4) this.beatOnce('m6.hill');
     const p = M6_WAY[this.wayAt];
     if (p) this.wayTo = v3(p.e, p.n, this.world.footAt(p.e, p.n) + 1);
   }
@@ -2079,9 +2233,13 @@ export class Mission6 extends Mission {
       this.wimbushState = 'going';
       this.wimbushLeg = 0;
       this.wimbushFrom = { ...w.pos };
+      // (latefiles) Back on the rock at a gap: she asks again.
+      if (this.moonSide && this.wimbushStop >= GAPS.from) this.stopAtGap();
     }
     // Going: a stop, then a leg to the next stop.
-    if (t < this.wimbushUntil) {
+    // (latefiles) At a gap on the moon side she waits for the gull's word, or, without it, goes when she sees it clear.
+    this.tickGap();
+    if (this.atGap || t < this.wimbushUntil) {
       w.flapping = false;
       return;
     }
@@ -2093,7 +2251,7 @@ export class Mission6 extends Mission {
     const to = v3(next.e, next.n, W.cellTop(next.e, next.n) + 0.25);
     const from = this.wimbushFrom;
     const len = Math.max(1, dist2d(from, to));
-    const speed = this.moonSide ? WIMBUSH_MOON_SPEED : WIMBUSH_SPEED;
+    const speed = this.gapQuick ? GAPS.speed : this.moonSide ? WIMBUSH_MOON_SPEED : WIMBUSH_SPEED;
     this.wimbushLeg = Math.min(len, this.wimbushLeg + speed * dt);
     const k = this.wimbushLeg / len;
     const e = from.e + (to.e - from.e) * k;
@@ -2115,6 +2273,9 @@ export class Mission6 extends Mission {
       this.wimbushFrom = { ...to };
       this.wimbushUntil = t + WIMBUSH_STOP;
       w.flapping = false;
+      this.gapQuick = false;
+      if (this.wimbushStop === 5) this.beatOnce('m6.light_near');
+      if (this.moonSide && this.wimbushStop >= GAPS.from && WIMBUSH_STOPS[this.wimbushStop + 1]) this.stopAtGap();
       if (!WIMBUSH_STOPS[this.wimbushStop + 1]) this.arriveKey();
     }
   }
@@ -2350,6 +2511,7 @@ export class Mission6 extends Mission {
     if (this.warrantAt >= 0) lines.push(['The warrant taken from the in-tray', 150]);
     if (this.givenAt >= 0) lines.push(['Into Borovsky’s hand before the last ferry', 400]);
     if (this.keyAt >= 0) lines.push([this.heldCount === 0 ? 'The key to the castle, never in the light' : `The key to the castle (held by the light ${this.heldCount === 1 ? 'once' : `${this.heldCount} times`})`, this.heldCount === 0 ? 300 : 200]);
+    if (this.sentOver > 0) lines.push([`Sent over the gaps in the dark: ${this.sentOver} of ${WIMBUSH_STOPS.length - 1 - GAPS.from}`, 25 * this.sentOver]);
     if (this.chainAt >= 0) lines.push(['S-197 met the boom', 200]);
     if (this.atCastle) lines.push(['At the castle when she met it', 100]);
     if (this.ringAt >= 0) lines.push(['The ring returned to the pot', 100]);

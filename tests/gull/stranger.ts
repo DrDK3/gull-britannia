@@ -123,7 +123,7 @@ export class Stranger {
   /** The most reading waiting in the bus's queue (s), and when. */
   worstWait = 0;
   worstAt = 0;
-  private st = { ground: 0, scout: 0, scoutAt: undefined as { e: number; n: number; h: number } | undefined, scouted: false, pressed: 0, landing: 0, landAt: undefined as { e: number; n: number } | undefined, landEmpty: false, stuck: 0, react: 0, crab: 0 };
+  private st = { ground: 0, scout: 0, scoutAt: undefined as { e: number; n: number; h: number } | undefined, scouted: false, pressed: 0, landing: 0, landAt: undefined as { e: number; n: number } | undefined, landEmpty: false, stuck: 0, react: 0, word: 0, crab: 0 };
   private onAir?: number;
   /** (ninth) When the last order that is not optional was done (the mission's time, s), or -1: the tail begins there. */
   easyAt = -1;
@@ -317,6 +317,15 @@ export class Stranger {
         m.press('call');
         st.pressed = 2.5;
       }
+      // (latefiles) And one that begins with {signal}, a reaction's time after it is read: File 6's gaps.
+      if (/^\{signal\}/.test(pr) && st.pressed <= 0) {
+        st.word += DT;
+        if (st.word >= REACTION_S) {
+          m.signal();
+          st.pressed = 2.5;
+          st.word = 0;
+        }
+      } else st.word = 0;
       // (W-3) A prompt that begins with {poop}, in the air (File 2's "{poop} now."): pressed a reaction's time after it
       // is read. (Only at the head of the line: File 4's "From the pipe over his desk, {poop} on his log" is not an
       // order to a gull on the wing.)
