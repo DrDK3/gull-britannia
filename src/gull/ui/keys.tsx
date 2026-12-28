@@ -50,7 +50,7 @@ const ON_THE_GLASS: readonly [ActionId, string][] = [
 export function ControlsList({ game }: { game: GullGame }) {
   return (
     <div className="gb-controls-list">
-      {game.state.inputMode === 'touch' && (
+      {(game.state.inputMode === 'touch' || game.state.thumbsOnly) && (
         <section>
           <h3 className="gb-h">On the glass</h3>
           <dl>
@@ -65,7 +65,7 @@ export function ControlsList({ game }: { game: GullGame }) {
           </dl>
         </section>
       )}
-      {actionGroups().map((g) => (
+      {(game.state.thumbsOnly ? [] : actionGroups()).map((g) => (
         <section key={g.title}>
           <h3 className="gb-h">{g.title}</h3>
           <dl>

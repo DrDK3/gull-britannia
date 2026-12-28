@@ -1,0 +1,256 @@
+// Two emulated thumbs on the glass, for the suites and the pictures (agent glass): real touches from the browser
+// (Input.dispatchTouchEvent), the game's clock stepped by the script while they are down, and a player who knows only
+// what the glass shows: the prompt's words, the marker, and which buttons are there. It is the literal stranger of
+// tests/gull/stranger.ts, with one right thumb.
+const { waitFor, waitGate, waitScreen, drawn } = require('./lib.cjs');
+
+/** The stick's reach, its dead middle and its curve (src/gull/app/touch.ts), read backwards: how far to slide for a turn. */
+const slideFor = (v) => (Math.abs(v) < 0.02 ? 0 : Math.sign(v) * 56 * (0.15 + 0.85 * Math.pow(Math.min(1, Math.abs(v)), 1 / 1.6)));
+const LOOK_RATE = 2.2;
+const CHUNK = 0.2;
+const TOUCH = { hasTouch: true, isMobile: true, deviceScaleFactor: 1 };
+
+/** A page on a telephone's glass, past the landing page, at the title. */
+async function openGlass(browser, url, viewport = { width: 844, height: 390 }) {
+  const context = await browser.newContext({ viewport, ...TOUCH });
+  const page = await context.newPage();
+  await page.goto(url);
+  await waitFor(page, () => !!document.querySelector('[data-try-anyway]'), null, 20000);
+  await page.tap('[data-try-anyway]');
+  await waitFor(page, () => ['title', 'error'].includes(window.__gull?.game.state.screen), null, 360000, 200);
+  await page.waitForTimeout(500);
+  return { context, page };
+}
+
+async function thumbs(context, page) {
+  const cdp = await context.newCDPSession(page);
+  const down = new Map();
+  const FINGER = { tap: 1, left: 2, right: 3 };
+  const points = () => [...down].map(([id, p]) => ({ x: p.x, y: p.y, id: FINGER[id] }));
+  const send = (type) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : points() });
+  const put = async (id, x, y) => {
+    const had = down.get(id);
+    if (had && had.x === x && had.y === y) return;
+    down.set(id, { x, y });
+    await send(had ? 'touchMove' : 'touchStart');
+  };
+  let LEFT = { x: 130, y: 250 };
+  // The protocol can only lift every finger at once: the one that stays comes down again where it was.
+  const lift = async (id) => {
+    if (!down.delete(id)) return;
+    const stay = [...down];
+    down.clear();
+    await send('touchEnd');
+    for (const [k, p] of stay) {
+      if (k === 'left') await put(k, LEFT.x, LEFT.y);
+      await put(k, p.x, p.y);
+    }
+  };
+  /** Tap a button by its words or a selector ('#x', '.x', '[x]'), as soon as it is there. */
+  const tap = async (what, ms = 90000) => {
+    const at = await waitFor(
+      page,
+      (w) => {
+        const css = /^[.#[]/.test(w);
+        const b = css ? document.querySelector(w) : [...document.querySelectorAll('button, a, summary, [role="tab"]')].find((el) => el.textContent.includes(w) && !el.disabled && el.getBoundingClientRect().height > 0);
+        if (!b) return null;
+        b.scrollIntoView({ block: 'nearest' });
+        const r = b.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      },
+      what,
+      ms,
+    );
+    if (!at) throw new Error(`nothing "${what}" to tap: ${await page.evaluate(() => document.body.innerText.slice(0, 300))}`);
+    await put('tap', at.x, at.y);
+    await lift('tap');
+  };
+  /** Drag up the glass inside a card, as a reader scrolls (px). */
+  const drag = async (x, y, dy) => {
+    await put('tap', x, y);
+    for (let i = 1; i <= 8; i++) await put('tap', x, y + (dy * i) / 8);
+    await lift('tap');
+  };
+
+  /** Hold the picture, step the clock with whatever thumbs are down, and say what a player sees and would do. */
+  const step = (seconds) =>
+    page.evaluate((n) => {
+      const g = window.__gull.game;
+      cancelAnimationFrame(g.raf);
+      g.frozen = true;
+      for (let i = 0; i < n && g.state.gate === 'flying' && g.mission.running; i++) {
+        g.step(1 / 60);
+        if (i % 6 === 5) g.publishHud(g.mission);
+      }
+      const m = g.mission;
+      g.showMessages(n / 60);
+      g.publishHud(m);
+      const b = m.gull;
+      const T = m.currentTarget();
+      const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+      const out = { t: m.elapsed, running: m.running, outcome: m.outcome, gate: g.state.gate, mode: b.mode, air: b.airSpeed, speed: b.speed(), tumbles: m.stats.tumbles, prompt: g.state.msg.prompt?.text ?? '', beak: !!m.beak?.isMission, pitch: b.pitch, slip: 0, perch: b.perch?.id, pos: [b.pos.e, b.pos.n, b.pos.h].map((x) => +x.toFixed(1)) };
+      const see = (p) => {
+        const eye = b.eye();
+        return { yaw: wrap(Math.atan2(p.e - eye.e, p.n - eye.n) - b.yaw), pitch: Math.atan2(p.h - eye.h, Math.max(0.1, Math.hypot(p.e - eye.e, p.n - eye.n))) - b.pitch };
+      };
+      if (T) {
+        const de = T.e - b.pos.e;
+        const dn = T.n - b.pos.n;
+        const flat = Math.hypot(de, dn);
+        let top = -Infinity;
+        for (let s = 2; s <= Math.min(flat, 30); s += 1.5) top = Math.max(top, m.world.cellTop(b.pos.e + (de / flat) * s, b.pos.n + (dn / flat) * s));
+        const low = /^Fly low\b/.test(out.prompt);
+        const dh = (low && flat > 40 ? top + 2.5 : Math.max(T.h + 4, top + 2.5)) - b.pos.h;
+        const path = Math.max(-0.5, Math.min(0.45, Math.atan2(dh, Math.max(flat, 12))));
+        let view = path !== 0 ? Math.sign(path) * (Math.abs(path) * 0.75 + 0.08) : 0;
+        if (low && dh < -1) view = Math.min(view, -0.22);
+        const bearing = Math.atan2(de, dn);
+        if (Math.hypot(b.vel.e, b.vel.n) > 4) out.slip = wrap(bearing - Math.atan2(b.vel.e, b.vel.n));
+        Object.assign(out, { T: { e: T.e, n: T.n }, flat, dh, level: Math.abs(T.h - b.pos.h) < 2.5, at: see(T), over: { yaw: wrap(bearing - b.yaw), pitch: view - b.pitch } });
+      }
+      const near = m.guards.filter((x) => !x.civilian).sort((p, q) => Math.hypot(p.pos.e - b.pos.e, p.pos.n - b.pos.n) - Math.hypot(q.pos.e - b.pos.e, q.pos.n - b.pos.n))[0];
+      if (near) out.guard = see({ e: near.pos.e, n: near.pos.n, h: near.pos.h + 1.5 });
+      out.buttons = {};
+      for (const el of document.querySelectorAll('.gb-thumb')) {
+        const r = el.getBoundingClientRect();
+        out.buttons[el.dataset.touch] = { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), live: !el.getAttribute('aria-disabled'), rest: el.classList.contains('gb-thumb-act') && !el.classList.contains('gb-thumb-live') };
+      }
+      return out;
+    }, Math.round(seconds * 60));
+
+  const look = async (d) => {
+    const x = d ? slideFor(d.yaw / (LOOK_RATE * CHUNK)) : 0;
+    const y = d ? slideFor(d.pitch / (LOOK_RATE * 0.7 * CHUNK)) : 0;
+    if (!down.has('left')) await put('left', LEFT.x, LEFT.y);
+    await put('left', Math.round(LEFT.x + x), Math.round(LEFT.y - y));
+  };
+  let holding;
+  let seen = {};
+  /** What was wanted and not on the glass, with the prompt that asked for it. */
+  const missing = new Set();
+  const hold = async (id, prompt = '') => {
+    if (id === holding) return;
+    if (holding) await lift('right');
+    holding = undefined;
+    const b = id && seen[id];
+    if (id && !b?.live) {
+      if (prompt.includes(`{${id}}`)) missing.add(`${id}: ${prompt}`);
+      return;
+    }
+    if (!id) return;
+    holding = id;
+    await put('right', b.x, b.y);
+  };
+  const press = async (id, prompt) => {
+    await hold(undefined);
+    await hold(id, prompt);
+    // A drop is held over the next step, or the trigger is up again before the clock has moved.
+    if (id !== 'poop') await hold(undefined);
+  };
+
+  /** Fly by the prompt and the marker until `done(s)`, or `cap` seconds of the file's clock. */
+  const fly = async (cap, done = () => false, each = async () => {}) => {
+    const size = page.viewportSize();
+    LEFT = { x: Math.round(size.width * 0.16), y: size.height - 130 };
+    let s = await step(0);
+    const st = { ground: 0, wait: 0, scouted: 0, landing: 0, stuck: 0, crab: 0, at: undefined, empty: false };
+    const t0 = s.t;
+    while (s.running && s.gate === 'flying' && s.t - t0 < cap && !done(s)) {
+      seen = s.buttons;
+      const p = s.prompt;
+      const flying = s.mode === 1 || s.mode === 4;
+      const verb = /^[^{]*\{(interact|eat|signal|call|poop)\}/.exec(p)?.[1];
+      st.wait -= CHUNK;
+      if (!/\{scout\}/.test(p)) st.scouted = 0;
+      if (s.mode === 3) {
+        await look(undefined);
+        await hold(undefined);
+      } else if (!flying) {
+        st.landing = 0;
+        const face = s.over && { yaw: s.over.yaw, pitch: 0.1 - s.pitch };
+        if (/\{scout\}/.test(p) && st.scouted < 6 && s.guard) {
+          st.scouted += CHUNK;
+          await look(s.guard);
+          await hold('scout', p);
+        } else if (verb && !/\bWait\b[^{]*, or \{/.test(p) && st.wait <= 0) {
+          await look(undefined);
+          await press(verb, p);
+          st.wait = 2.5;
+        } else if (s.flat !== undefined && /\{(forward|land)\}/.test(p) && (s.flat < 12 || (/\b(walk|paddle)/i.test(p) && s.flat < 40 && s.level))) {
+          await look(face);
+          st.stuck = s.speed < 0.2 ? st.stuck + CHUNK : 0;
+          await hold(st.stuck > 0.9 && /\{flap\}/.test(p) ? 'flap' : 'forward', p);
+        } else {
+          await look(face);
+          st.ground = /\bWait\b/.test(p) ? 0 : st.ground + CHUNK;
+          await hold((st.ground > 2 || (/^[^{]*\{flap\}/.test(p) && st.ground > 0)) && Math.round(st.ground / CHUNK) % 8 ? 'flap' : undefined, p);
+        }
+      } else {
+        st.ground = 0;
+        const flyOn = verb === 'poop' ? /^\{poop\}/.test(p) : /^Fly\b/.test(p) && !/\{land\}/.test(p);
+        if (flyOn) st.landing = 0;
+        if (/^\{poop\}/.test(p) && st.wait <= 0) {
+          await press('poop', p);
+          st.wait = 2.5;
+        } else if (((verb === 'interact' || verb === 'eat') || /^\{call\}/.test(p)) && st.wait <= 0) {
+          await press(verb, p);
+          st.wait = 2.5;
+        } else if (s.at && !flyOn && (s.flat < 20 || st.landing > 0)) {
+          if (!st.landing) Object.assign(st, { at: s.T, empty: !s.beak });
+          st.landing = st.landing > 12 ? 0 : st.landing + CHUNK;
+          if (st.empty && s.beak && s.flat >= 20 && Math.hypot(s.T.e - st.at.e, s.T.n - st.at.n) > 25) st.landing = 0;
+          await look(s.at);
+          await hold(/\{scout\}/.test(p) ? 'scout' : 'land', p);
+        } else if (s.over) {
+          st.crab = flyOn && Math.abs(s.slip) < 0.5 ? Math.max(-0.6, Math.min(0.6, st.crab + s.slip * 2 * CHUNK)) : 0;
+          await look({ yaw: s.over.yaw + st.crab, pitch: s.over.pitch });
+          await hold(s.dh > 1.5 && s.air < 15 ? 'flap' : s.air < 12.5 || /[Hh]old \{forward\}/.test(p) ? 'forward' : undefined, p);
+        } else {
+          await look({ yaw: 0.3, pitch: -s.pitch });
+          await hold(undefined);
+        }
+      }
+      s = await step(CHUNK);
+      await each(s);
+    }
+    await hold(undefined);
+    await lift('left');
+    return s;
+  };
+
+  /** Every plate and every button apart from every other, and on the glass. */
+  const apart = () =>
+    page.evaluate(() => {
+      const boxes = [...document.querySelectorAll('[data-hud]')].filter((e) => e.dataset.hud !== 'noticer').map((e) => ({ k: e.dataset.touch ?? e.dataset.hud, r: e.getBoundingClientRect() })).filter((b) => b.r.width && b.r.height);
+      const bad = [];
+      for (let i = 0; i < boxes.length; i++) {
+        const a = boxes[i];
+        if (a.r.left < -1 || a.r.top < -1 || a.r.right > innerWidth + 1 || a.r.bottom > innerHeight + 1) bad.push(`${a.k} off the glass`);
+        for (const b of boxes.slice(i + 1)) if (Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 1 && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 1) bad.push(`${a.k} over ${b.k}`);
+      }
+      return { bad, seen: boxes.map((b) => b.k) };
+    });
+
+  /** The picture moves by itself again. */
+  const wake = () =>
+    page.evaluate(() => {
+      const g = window.__gull.game;
+      g.frozen = false;
+      cancelAnimationFrame(g.raf);
+      g.lastFrame = performance.now();
+      g.raf = requestAnimationFrame(g.frame);
+    });
+
+  /** A file from its Ready card, whatever the door says of it, and the first frames. */
+  const start = async (id, sitting) => {
+    await page.evaluate(([f, s]) => window.__gull.game.startOperation(f, undefined, s), [id, sitting]);
+    if (!(await waitGate(page, 'ready', 90000))) throw new Error(`${id} did not come to its Ready card`);
+    await tap('Tap to fly');
+    if (!(await waitGate(page, 'flying', 30000))) throw new Error(`${id} did not begin`);
+    await drawn(page, 2);
+  };
+
+  return { put, lift, tap, drag, step, fly, apart, wake, start, missing, hold: (id) => hold(id) };
+}
+
+module.exports = { openGlass, thumbs, TOUCH, CHUNK, waitScreen };
