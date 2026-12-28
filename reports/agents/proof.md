@@ -208,7 +208,8 @@ All together with the mends of section 8 (824cd60 against this branch before its
 
 So about two fifths of the rise is given back on each: reckoned by multiplying the two tables, Smooth stands about +23% and
 Balanced about +10% on the day's start (E). Items 2 and 3 were not timed apart from the rest, nor any mend of section 8.
-Ultra was not timed again. TREES_PENDING
+Ultra was not timed again. Three eyes close under the trees (`tools/canopy/eyes.json`: c2, c9, c10), everything together:
+Smooth 4,307 to 3,731, −13% (others 35%); Balanced 7,076 to 6,465, −9% (others 62%); all six readings cheaper.
 
 **The same picture?** On Smooth, before against after: `04` differs by 0.02 of 255 on average, `07`, `09` and `20` by 0.6 to 1.8,
 all of it in the river's ripples and in walkers a step on; nothing on land by more than 40. The leaf cards lost a faint
@@ -220,7 +221,8 @@ four loads each, on a busier machine: first picture 46.9, 34.9, 34.9 and 30.5 s 
 Over both sittings no loss is shown; one of a second or so is not ruled out. Made at the title, the same on both: 53 programs, 7,505,791
 vertices, 53 textures.
 
-SHIMMER_PENDING
+**The river's shimmer** (`tools/water`, breeze, Balanced; mean change of brightness in a thirtieth of a second), before
+and after: 1.37 and 1.37; 0.29 and 0.30; 0.76 and 0.75. Contrast and mean the same to the last figure given. No change.
 
 ## 8. What was mended
 
@@ -250,7 +252,17 @@ back; the order of drawing gave more for less. They are the next thing for the w
 
 ## 10. How it was checked, and what was not
 
-CHECKS_PENDING
+- `npm run typecheck`, `npm run lint`, `npm run build`: exit 0, again after the last merge.
+- Unit tests, each file alone, exit 0, after the merge of the people and the yard: drawOrder 1, shadowCull 10, cloudShade 5, streets 2, roofs12 8, treeShapes 2,
+  treeKinds 6, groundeye 11, courses 11, mask 16, roadJoints 4, looseKerbs 2 (78). photoGrounds 5 passed before that merge.
+- The browser suites were run by CI, not here. Before: run 52349623420 (`main` at 062c211). After: run 52391093865 (this branch with the people, the yard and the car
+  windows merged). `budget`, `gate`, `settings`, `launch`, `a11y`, `a11yends`, `a11yfiles`, `a11ylast` passed in both, and the whole of both
+  runs. `budget` 44 of 44 and then 51 of 51 (the lead's branch had added an eye); draw calls are the same at every eye the two logs share, on both presets. `gate` 31 of 31
+  both times: 53 programs of 56 and 7,538,271 vertices of 7,730,000 at the title, both times. No cap was touched.
+- After the last merge I looked at 03, 05, 13, x2 and x3 (night) on Balanced and Smooth, and 03 and x4 (hazy evening) on Ultra: the mends stand, and no
+  mesh is missing.
+- The timings, the shimmer and the load times are of the branch before the people, the yard and the car windows were merged.
+- The mends' commits say "not yet looked at" in their subjects: they were looked at afterwards, before this was written.
 
 - **Not had:** how anything moves on a real card; `n11` and `x4` are missing from some sheets (Smooth has no `x4`, Ultra's twelve have no
   `n11`: it stands in `new` frames taken after the mends); the three presets under equal quiet.
