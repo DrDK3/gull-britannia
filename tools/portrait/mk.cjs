@@ -45,7 +45,6 @@ const L = [
   { name: 's06_call', file: 'free', js: 'S.stand(-298.75,105,-280,90);S.run(90);' + G + state({ calling: true }) + eye(-0.9, 0.8, 0.3, 0.12) },
   { name: 's07_eat', file: 'free', js: 'S.stand(-298.75,105,-280,90);S.run(90);' + G + state({ eating: true }) + eye(-0.9, 0.8, 0.3, 0.12) },
   { name: 's08_pasty', file: 'm1', js: 'S.at(-292,62,9,-318,44,-0.05);' + G + state({}) + bill('pasty') + eye(-0.8, 1.0, 0.25, 0.05) },
-  { name: 's09_carbon', file: 'm3', js: 'S.at(-170,250,16,-230,700,0);' + G + state({}) + bill('carbon') + eye(-0.8, 1.0, 0.25, 0.05) },
   { name: 's10_film', file: 'm5', js: 'S.at(-292,62,9,-318,44,-0.05);' + G + state({}) + bill('film') + eye(-0.8, 1.0, 0.25, 0.05) },
 ];
 fs.writeFileSync(path.join(__dirname, 'frames.json'), '[\n' + L.map((x) => '  ' + JSON.stringify(x)).join(',\n') + '\n]\n');
