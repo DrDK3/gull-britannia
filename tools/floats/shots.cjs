@@ -82,7 +82,7 @@ const M = [
       if (hud) {
         // The player's own picture: the gull on the wing beside her, looking at her, for the last second of it.
         const [e, n, h] = of([-24, 9, 16]);
-        window.S.at(e, n, h, Math.atan2(p.e - e, p.n - n), -0.22, 9);
+        window.S.at(e, n, h, p.e, p.n, -0.22);
         window.S.run(45);
       }
       const w0 = g.sceneWeather();
@@ -94,6 +94,24 @@ const M = [
     await frames(2);
     await page.screenshot({ path: path.join(out, `${name}.jpg`), type: 'jpeg', quality: 84, timeout: 240000 });
     console.log(name, JSON.stringify(got));
+    // What she costs a frame: the same one with her group drawn and not (draw calls and triangles over every pass).
+    if (/^(6_|7_)/.test(name)) {
+      const cost = await page.evaluate(async () => {
+        const group = window.__gull.game.floatsView.group;
+        const total = async () => {
+          const r = await window.__budget.frame();
+          const t = { calls: 0, triangles: 0 };
+          for (const q of Object.values(r.passes)) { t.calls += q.calls; t.triangles += q.tris; }
+          return { ...t, programs: r.info?.programs };
+        };
+        const drawn = await total();
+        group.visible = false;
+        const without = await total();
+        group.visible = true;
+        return { drawn, without };
+      });
+      console.log('  cost', JSON.stringify(cost));
+    }
   }
   await browser.close();
 })();

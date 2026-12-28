@@ -147,7 +147,11 @@ export class SeaplanesView {
       out.push({ x: o.position.x, z: o.position.z, hx: Math.sin(a), hz: -Math.cos(a), speed, length, beam, kind: 0 });
     };
     const f = this.game.flight;
-    if (f && this.game.hull.active && f.phase !== 'slip') add(this.plane, f.v, 9.4, 4.4);
+    if (f && this.game.hull.active && f.phase !== 'slip') {
+      // Taxiing, her floats lie deep and part the water quietly; up on the step they tear it, and both wakes run together.
+      const k = Math.min(1, Math.max(0, (f.v - 6) / 6));
+      add(this.plane, f.v * (0.5 + 0.5 * k), 9.4, 1.6 + 2.8 * k);
+    }
     if (!this.game.launchBacking) add(this.launch, this.game.launchV, FLOAT_LAUNCH.length, FLOAT_LAUNCH.beam);
     return out;
   }

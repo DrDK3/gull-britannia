@@ -1586,7 +1586,7 @@ export class GullGame {
     const got = this.enterOrders(w);
     this.orderQueue.push(...got);
     this.runStamps.push(...got);
-    const busy = m.inLessons() || this.st.msg.prompt?.kind === 'lesson' || !!m.jets.cue() || !!m.helis.cue() || !!m.sam.cue() && !m.floats.cue() || !!m.floats.cue() || m.turnWaiting() || !!this.st.print || !!this.st.msg.stamp;
+    const busy = m.inLessons() || this.st.msg.prompt?.kind === 'lesson' || !!m.jets.cue() || !!m.helis.cue() || !!m.sam.cue() || !!m.floats.cue() || m.turnWaiting() || !!this.st.print || !!this.st.msg.stamp;
     if (this.st.orderUp) {
       this.orderLeft -= dt;
       if (busy && this.orderLeft > 1) this.orderQueue.unshift(this.st.orderUp);
@@ -2937,7 +2937,7 @@ export class GullGame {
     const w = this.medalWatch;
     if (!m || !w || w.m !== m) return;
     this.enterMedals(w.take(), m.id);
-    const busy = m.inLessons() || this.st.msg.prompt?.kind === 'lesson' || !!m.jets.cue() || !!m.helis.cue() || !!m.sam.cue() && !m.floats.cue() || !!m.floats.cue() || m.turnWaiting() || !!this.st.print || !!this.st.msg.stamp;
+    const busy = m.inLessons() || this.st.msg.prompt?.kind === 'lesson' || !!m.jets.cue() || !!m.helis.cue() || !!m.sam.cue() || !!m.floats.cue() || m.turnWaiting() || !!this.st.print || !!this.st.msg.stamp;
     if (this.st.medal) {
       this.medalLeft -= dt;
       if (busy && this.medalLeft > 0) this.medalQueue.unshift(this.st.medal);
@@ -2972,7 +2972,7 @@ export class GullGame {
     if (!m || !w || w.m !== m) return;
     for (const f of this.enterBook(w)) this.sightingQueue.push({ f, at: m.elapsed });
     const h = this.st.hud;
-    const busy = m.inLessons() || this.st.msg.prompt?.kind === 'lesson' || !!h.arriving || !!h.climax || !!m.jets.cue() || !!m.helis.cue() || !!m.sam.cue() && !m.floats.cue() || !!m.floats.cue() || m.turnWaiting() || !!this.st.print || !!this.st.msg.stamp || !!this.st.medal || this.medalQueue.length > 0;
+    const busy = m.inLessons() || this.st.msg.prompt?.kind === 'lesson' || !!h.arriving || !!h.climax || !!m.jets.cue() || !!m.helis.cue() || !!m.sam.cue() || !!m.floats.cue() || m.turnWaiting() || !!this.st.print || !!this.st.msg.stamp || !!this.st.medal || this.medalQueue.length > 0;
     const up = this.st.sighting;
     if (up) {
       this.sightingLeft -= dt;
