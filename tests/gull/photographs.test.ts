@@ -12,7 +12,7 @@ import { M5_WATER } from '../../src/gull/game/m5';
 import { M6_WATER, type Mission6 } from '../../src/gull/game/m6';
 import { M7_WATER } from '../../src/gull/game/m7';
 import { M8_WATER } from '../../src/gull/game/m8';
-import { M9_WATER } from '../../src/gull/game/m9';
+import { M9_WATER, Mission9 } from '../../src/gull/game/m9';
 import { createMission } from '../../src/gull/game/operations';
 import { CAST_PRINTS, END_PRINTS, GAP_S, Photographer, REVEAL_PRINTS, SIGHTED_M, clearLine, findShot, type Print } from '../../src/gull/game/photographs';
 import { insideSolid2d, v3, type World } from '../../src/gull/game/world';
@@ -95,6 +95,12 @@ describe('the file’s photographs: who, from where', () => {
       expect(new Photographer(m).endPrints('complete')).toEqual(won);
     });
   }
+
+  it('says what is left of the lighter when File 9 is lost on the way out: it is not intact by then', () => {
+    const lost = (from: 'inside' | 'after') => new Photographer(new Mission9(realTown(M9_WATER), 1, from).init()).endPrints('compromised').find((p) => p.kind === 'end')!.caption;
+    expect(lost('inside')).toMatch(/intact/);
+    expect(lost('after')).not.toMatch(/intact/);
+  });
 
   it('falls back to a shot from above when nothing round the subject has a clear line', () => {
     const w = realTown();
@@ -216,7 +222,7 @@ describe('the file’s photographs: when', () => {
 });
 
 describe('the file’s photographs: the words', () => {
-  const all = [...Object.values(CAST_PRINTS).flatMap((c) => c.map((s) => s.caption)), ...Object.values(END_PRINTS).flatMap((p) => [p.caption, p.lost ?? '']), ...Object.values(REVEAL_PRINTS).map((p) => p.caption)].filter(Boolean);
+  const all = [...Object.values(CAST_PRINTS).flatMap((c) => c.map((s) => s.caption)), ...Object.values(END_PRINTS).flatMap((p) => [p.caption, p.lost ?? '', p.lostLate?.caption ?? '']), ...Object.values(REVEAL_PRINTS).map((p) => p.caption)].filter(Boolean);
   it('captions are short, typed and in the house voice: no exclamation marks, no key letters', () => {
     for (const c of all) {
       expect(c.length, c).toBeLessThanOrEqual(70);

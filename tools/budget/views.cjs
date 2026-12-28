@@ -38,7 +38,7 @@ const VIEWS = {
   m5_opening: { op: 'm5' },
   m6_opening: { op: 'm6' },
   // File 9 (O-116): its opening in the bay, and the lighter off Warfleet with the town lit behind it, which is the
-  // frame the burst is watched in. Not in the e2e caps: read with tools/budget.cjs.
+  // frame the burst is watched in. The lighter's is in the e2e caps; the opening is read with tools/budget.cjs.
   m9_opening: { op: 'm9' },
   m9_lighter: { op: 'm9', cam: [[60, -385, 9], [-60, -330, 14]] },
 };

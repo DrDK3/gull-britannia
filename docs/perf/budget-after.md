@@ -220,3 +220,12 @@ are `craft`'s models alone.
 (Before: `ways` and `craft` merged, the same build without the three changes; the same machine, game frozen,
 640×360.) The pinch now is the lower preset at the Lower Ferry: 4.116 M of 4.15 M, with the ferries' own detail still
 to come. A ship that is detailed needs a plain far shape, and on the lower preset the fleet's near range is 14 m.
+
+## 28 December 2026: the lighter's frame is capped (agent encore)
+
+`m9_lighter` (File 9: the frame the shot is watched in) is in the `budget` suite, 10% over what the suite measured on
+CI, by the rule above. No other cap was touched.
+
+| view | Performance calls | Performance triangles | cap | Balanced calls | Balanced triangles | cap |
+|---|---|---|---|---|---|---|
+| m9_lighter | 533 | 3.44 M | 585 / 3.78 M | 1882 | 13.33 M | 2070 / 14.65 M |

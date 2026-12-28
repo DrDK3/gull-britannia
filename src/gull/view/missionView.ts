@@ -33,7 +33,7 @@ import { M5_PROPS, buildM5Prop, syncM5Prop } from './m5props';
 import { M6_PROPS, buildM6Prop, syncM6Prop } from './m6props';
 import { M7_PROPS, buildM7Prop, syncM7Prop } from './m7props';
 import { M9Effects } from './m9effects';
-import { M9_PROPS, buildM9Prop, syncM9Prop } from './m9props';
+import { M9_PROPS, buildM9Prop, levelLighter, syncM9Prop } from './m9props';
 import { M9_CONDITIONS, Mission9 } from '../game/m9';
 import { GRIP_AHEAD, SEEN, buildItem, buildOpenTin, holdItem, seenScale, showOpenTin, type ThrownKind } from './items';
 import { buildPayoffProp, syncPayoffProp } from './payoffProps';
@@ -645,6 +645,8 @@ export class MissionView {
   /** Splats on people's caps: one instanced mesh, placed on each cap every frame. */
   private readonly worn: WornSplat[] = [];
   private readonly nine?: M9Effects;
+  /** What its effects were last drawn with (`stage` draws them again for a photograph, and puts them back). */
+  private nineAir?: [camera: THREE.Camera, still: boolean, air: { speed: number; fromDeg: number }];
   private readonly wornMesh: THREE.InstancedMesh;
   private readonly wm = new THREE.Matrix4();
   private readonly wm2 = new THREE.Matrix4();
@@ -1012,7 +1014,7 @@ export class MissionView {
    * (farewell, W-4) Put people and props where a posed photograph wants them (photographs.ts `Staged`), for the one frame
    * it is taken in: drawing only, the mission is not told. Call the function it returns once the frame is drawn.
    */
-  stage(list: readonly Staged[]): () => void {
+  stage(list: readonly Staged[], eye?: { e: number; n: number; h: number }): () => void {
     const back: (() => void)[] = [this.cast.keep()];
     const at = new THREE.Vector3();
     for (const s of list) {
@@ -1035,8 +1037,29 @@ export class MissionView {
       for (const [p, f] of this.figures) {
         if (p.id !== who.person) continue;
         this.toScene(s.pos.e, s.pos.n, s.pos.h, at);
-        f.poseStill(at, s.yaw, { anim: s.anim ?? 'idle', phase: 0, moving: false, running: false, time: 0, headYaw: s.headYaw ?? 0, headPitch: 0, mug: false, capOff: false });
+        f.poseStill(at, s.yaw, { anim: s.anim ?? 'idle', phase: 0, moving: false, running: false, time: 0, headYaw: s.headYaw ?? 0, headPitch: 0, mug: s.mug ?? false, capOff: false });
       }
+    }
+    // (encore, F-14) A prop's own state for this frame (File 9's burst, a second old), and what is drawn from it. Drawn in
+    // full under reduced motion too: a photograph does not move.
+    if (this.nine && this.nineAir && list.some((x) => x.data)) {
+      const [cam, still, air] = this.nineAir;
+      const posed = [...this.props].filter(([p]) => list.some((x) => x.data && 'prop' in x.who && x.who.prop === p.id)).map(([p, o]) => ({ p, o, was: p.data }));
+      for (const x of posed) x.p.data = { ...x.was, ...list.find((q) => 'prop' in q.who && q.who.prop === x.p.id)!.data };
+      const age = Math.max(0, ...posed.map((x) => (x.p.kind === 'paper_burst' ? (x.p.data!['since'] as number) : 0)));
+      const draw = (from: Pick<THREE.Camera, 'position'>, frozen: boolean, t: number) => {
+        for (const x of posed) if (M9_PROPS.has(x.p.kind)) syncM9Prop(x.o, x.p, 0, frozen, cam, t);
+        this.nine!.sync(0, from, frozen, air);
+      };
+      draw({ position: eye ? this.toScene(eye.e, eye.n, eye.h, new THREE.Vector3()) : cam.position }, false, age);
+      back.push(() => {
+        for (const x of posed) {
+          x.p.data = x.was;
+          if (x.p.kind === 'records_lighter') levelLighter(x.o);
+        }
+        const m = this.mission;
+        draw(cam, still, m instanceof Mission9 && m.times.burst >= 0 ? m.elapsed - m.times.burst : 0);
+      });
     }
     this.cast.commit();
     return () => {
@@ -1210,7 +1233,10 @@ export class MissionView {
         if (peg) peg.rotation.z = pulls >= 2 ? 1.4 : pulls === 1 ? 0.35 : 0;
       }
     }
-    this.nine?.sync(dt, camera, this.still, { speed: M9_CONDITIONS.windKn * 0.514, fromDeg: M9_CONDITIONS.windFromDeg });
+    if (this.nine) {
+      this.nineAir = [camera, this.still, { speed: M9_CONDITIONS.windKn * 0.514, fromDeg: M9_CONDITIONS.windFromDeg }];
+      this.nine.sync(dt, ...this.nineAir);
+    }
     // (O-100) File 3's tin, open on the ledge: it and what has come out of it lie there, and the bill is empty the while.
     const open = this.openTin ? (m as unknown as TinOpener).tinOpen() : undefined;
     if (this.openTin) {

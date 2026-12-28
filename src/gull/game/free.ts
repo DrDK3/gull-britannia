@@ -491,6 +491,8 @@ export class FreeFlight extends Mission {
     }
     const flat = Math.hypot(t.e - g.pos.e, t.n - g.pos.n);
     if (flat > PIN_ABOVE.within || t.h - g.pos.h < PIN_ABOVE.over) return '';
+    // (encore, F-15) Not while the jets' plate says to go low: a prompt is shown beside it now, and must not say the opposite.
+    if (this.jets.cue()) return '';
     return g.isAirborne() ? 'Fly up over the roof first: hold {flap}. The pin is above you.' : 'The pin is on the roof above you. Hold {flap} to take off and climb over it.';
   }
 

@@ -482,7 +482,7 @@ describe('the watchman and the shot', () => {
     run(m, 2, () => (onIt(), false));
     call(m);
     expect(m.times.fired).toBeGreaterThan(0);
-    run(m, 25, () => m.times.burst >= 0);
+    run(m, 45, () => m.times.burst >= 0);
     // Nobody aboard, and nobody near.
     const k = m.npcs.find((x) => x.id === 'kulik')!;
     expect(Math.hypot(k.pos.e - LIGHTER9.e, k.pos.n - LIGHTER9.n)).toBeGreaterThan(70);

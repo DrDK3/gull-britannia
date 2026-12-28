@@ -189,6 +189,9 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
   // (game.ts BILL_CHANGE_S, on the mission's clock: it followed the note of the change, which lingers on a slow frame
   // clock, and stood at seven lines: review 3, T-2).
   const bill = !calm || !!h.bill;
+  // (encore) With nothing open there is nothing to act on: the plate stood with a title and no order in it once the
+  // orders of the day were done. It is put away, and says "Nothing outstanding" when the bill is asked for.
+  const none = !order && !also.length;
   // The moment that matters (HudState.climax): on the quiet HUD only the clock, the alert, Mother, and what can be done
   // now (an action's prompt, the pin). What is put away is still read out, and every toast is in the log. The bill
   // still comes up on {orders} and for a change of orders.
@@ -392,7 +395,7 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
               ))}
             </ul>
           )}
-          {st.objectives.length > 0 && showOrders && (!climax || h.bill) && (
+          {st.objectives.length > 0 && showOrders && (!climax || h.bill) && (!none || bill || !!m.order) && (
             <div className={`gb-plate gb-ruled gb-orders gb-arrive ${bill ? '' : 'gb-orders-calm'}`} data-hud="orders" data-bill={bill ? 'all' : 'one'}>
               {/* The quiet HUD: the order to act on alone, the title and the rest for a screen reader (and on {orders}). */}
               <div className={bill || !order ? 'gb-orders-title' : 'gb-sr'}>{st.operationTitle}</div>
@@ -415,6 +418,11 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
                   <Keys text={o.text} label={label} />
                 </div>
               ))}
+              {none && bill && !m.order && (
+                <div className="gb-order-note gb-order-done">
+                  <Sign id="tick" /> Nothing outstanding
+                </div>
+              )}
               {!bill && also.length > 0 && (
                 <div className="gb-orders-more" aria-hidden="true">
                   {touch ? `+${also.length} more` : <Keys text={`+${also.length} more · {orders}`} label={label} />}

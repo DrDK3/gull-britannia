@@ -23,7 +23,7 @@
  * world's sight lines, from the mission's state. Nothing a player must know is only in a print: the caption is the
  * print's text alternative, and each line is said elsewhere too.
  */
-import { LIGHTER9 } from './m9';
+import { LIGHTER9, type Mission9 } from './m9';
 import { MARKET_PLAN, marketAt } from './market';
 import { PASSAGES_YAW, passageAt } from './passages';
 import type { Mission } from './mission';
@@ -66,6 +66,10 @@ export interface Staged {
   anim?: string;
   /** Where the head is turned, right of the heading (rad). */
   headYaw?: number;
+  /** (encore) A mug in the hand. */
+  mug?: boolean;
+  /** (encore) What a prop's own drawing reads (`Prop.data`), as it is to be for this frame: File 9's burst, a second old. */
+  data?: Readonly<Record<string, unknown>>;
 }
 
 /** What a file says of its moment (`Mission.moment`): the picture. Its words are `MOMENT_PRINTS`. */
@@ -102,6 +106,8 @@ interface Place {
   /** Caption for a complete run, and for a compromised one (the same if not given). */
   caption: string;
   lost?: string;
+  /** (encore) And for one lost after the deed was done, when what the place shows has changed. */
+  lostLate?: { when: (m: Mission) => boolean; caption: string };
   /** How much of the scene the print takes in at the subject (m, top to bottom). */
   frame: number;
   /** How far off the camera stands (m) and how far above the subject. */
@@ -188,7 +194,7 @@ export const END_PRINTS: Record<string, Place> = {
   m5: { who: { prop: 'ferry', up: 1.5 }, caption: 'The Floating Bridge. One fisherman returned.', lost: 'The Floating Bridge. One fisherman returned, regardless.', frame: 20, dist: 40, up: 10 },
   m6: { who: { prop: 's197', up: 2 }, caption: 'The harbour mouth. S-197 at the boom.', lost: 'The harbour mouth. S-197 outward bound.', frame: 30, dist: 60, up: 14 },
   m7: { who: { prop: 'steam', up: 3 }, caption: 'Cruiser Protokol, the Range. 10.58 hrs. Tea: nil.', lost: 'Cruiser Protokol, the Range. 11.00 hrs. Practice as ordered.', frame: 30, dist: 62, up: 16 },
-  m9: { who: { at: (m) => v3(LIGHTER9.e, LIGHTER9.n, m.world.waterLevel + LIGHTER9.stack + 1) }, caption: 'Off Warfleet, 21.45 hrs. Paper.', lost: 'Off Warfleet, 21.45 hrs. One lighter, fines, intact.', frame: 26, dist: 55, up: 13 },
+  m9: { who: { at: (m) => v3(LIGHTER9.e, LIGHTER9.n, m.world.waterLevel + LIGHTER9.stack + 1) }, caption: 'Off Warfleet, 21.45 hrs. Paper.', lost: 'Off Warfleet, 21.45 hrs. One lighter, fines, intact.', lostLate: { when: (m) => (m as Mission9).stage === 'after', caption: 'Off Warfleet, 21.45 hrs. Paper. One stick, still about.' }, frame: 26, dist: 55, up: 13 },
   // (archive) The Old Battery's seaward face, its three embrasures, from the water off it.
   m8: { who: { at: () => v3(...passageAt(6.4, 0), 17.6) }, caption: 'The Old Battery, 15.28 hrs. Out-tray: nil.', lost: 'The Old Battery, 15.28 hrs. One file to Plymouth.', frame: 14, dist: 32, up: 4, from: Math.round(((PASSAGES_YAW + Math.PI / 2) * 180) / Math.PI) },
 };
@@ -219,6 +225,13 @@ export const MOMENT_PRINTS: Record<string, { caption: string; kept: string; lost
     caption: 'The last ferry, 22.45. Mrs Yeo aboard. One suitcase.',
     kept: 'The last ferry, 22.45. Mrs Yeo aboard. Single ticket.',
     lost: 'The last ferry, 22.45. Mrs Yeo aboard. That part went to plan.',
+  },
+  // (encore, F-14) In play only for one who had her back to it (`Mission9.momentDue`); on the sheet for all who sank it.
+  m9: {
+    caption: 'Off Warfleet, 21.36. One lighter. Pte Kulik clear, with tea.',
+    kept: 'Off Warfleet, 21.36. One lighter. Pte Kulik clear, with tea.',
+    lost: 'Off Warfleet, 21.36. One lighter. The rest was entered as weather.',
+    line: ['merriman', 'The pilot was looking the other way. One has enclosed a photograph.'],
   },
 };
 
@@ -423,7 +436,7 @@ export class Photographer {
       if (!pl || !at) continue;
       // From the side the operative is on, if she is near: else from the south-east, the river's side of the town.
       const from = pl.from !== undefined ? (pl.from * Math.PI) / 180 : Math.hypot(g.e - at.e, g.n - at.n) > 3 && Math.hypot(g.e - at.e, g.n - at.n) < 200 ? bearing(at, g) : (135 * Math.PI) / 180;
-      out.push({ id: `${m.id}:${kind}`, file: m.id, kind, caption: outcome === 'compromised' ? (pl.lost ?? pl.caption) : pl.caption, shot: findShot(m.world, at, from, pl.frame, pl.dist, pl.up, kind === 'end') });
+      out.push({ id: `${m.id}:${kind}`, file: m.id, kind, caption: outcome !== 'compromised' ? pl.caption : pl.lostLate?.when(m) ? pl.lostLate.caption : (pl.lost ?? pl.caption), shot: findShot(m.world, at, from, pl.frame, pl.dist, pl.up, kind === 'end') });
     }
     const words = MOMENT_PRINTS[m.id];
     if (this.moment && words && m.momentKept()) out.push({ ...this.moment, caption: outcome === 'compromised' ? words.lost : words.kept, line: undefined });
