@@ -374,7 +374,7 @@ function bandsOf(L: Float32Array, R: Float32Array, i0: number, n = 16384): numbe
 
 /**
  * How far each thing that must be heard stands over a state's mix: the scene rendered with it and without it; over the
- * 370 ms after it begins, the most any third of an octave rises (dB), and what the loudness rises (LU).
+ * 370 ms after it begins (a siren's first three seconds), the most any third of an octave rises (dB), and what the loudness rises (LU).
  */
 export async function overBed(scenes: string[], cues = MUST_HEAR, phone = false): Promise<{ scene: string; cue: string; band: number; loud: number }[]> {
   const out: { scene: string; cue: string; band: number; loud: number }[] = [];
@@ -388,7 +388,8 @@ export async function overBed(scenes: string[], cues = MUST_HEAR, phone = false)
       const w = as(await renderScene(sc, { extra: { ...c, t: T } }));
       let band = -99;
       let loud = -99;
-      for (let j = 0; j < 3; j++) {
+      // (mixdown) A siren takes a second or two to wind up: a long sound is listened to for as long as that.
+      for (let j = 0; j < (c.name === 'sam_siren' ? 14 : 3); j++) {
         const i0 = Math.round((T + 0.02 + 0.2 * j) * RATE);
         const a = bandsOf(w.L, w.R, i0);
         const b = bandsOf(without.L, without.R, i0);
@@ -640,6 +641,29 @@ export async function reel(how: Listening): Promise<{ pcm: string; rate: number;
     return row;
   });
   return { pcm: pcm(L, R), rate: RATE, parts: table };
+}
+
+/** (mixdown) Some scenes one after another, for an ear (tools/measure-stage.cjs wav). */
+export async function scenesInARow(names: string[], how?: Listening): Promise<{ pcm: string; rate: number; parts: { name: string; at: number }[] }> {
+  const gap = Math.round(0.8 * RATE);
+  const takes: Take[] = [];
+  for (const n of names) takes.push(await renderScene(STAGE_SCENES[n]!, { how }));
+  const n = takes.reduce((x, t) => x + t.L.length + gap, 0);
+  const L = new Float32Array(n);
+  const R = new Float32Array(n);
+  let at = 0;
+  const parts = takes.map((t, k) => {
+    const fade = Math.round(0.3 * RATE);
+    for (let i = 0; i < t.L.length; i++) {
+      const g = Math.min(1, i / fade, (t.L.length - i) / fade);
+      L[at + i] = t.L[i]! * g;
+      R[at + i] = t.R[i]! * g;
+    }
+    const row = { name: names[k]!, at: at / RATE };
+    at += t.L.length + gap;
+    return row;
+  });
+  return { pcm: pcm(L, R), rate: RATE, parts };
 }
 
 /** Two channels as 16-bit PCM in base64, for a page to hand to Node. */
