@@ -390,6 +390,8 @@ function buildPavilion(g: THREE.Group): void {
   span(ins, C.red, a0 + 0.61, a0 + 0.65, 7.4, 7.65, F + 1.93, F + 1.97);
   span(ins, C.red, a0 + 0.61, a0 + 0.65, 7.508, 7.542, F + 1.8, F + 2.1);
   span(ins, 0xf2c14e, a0 + 0.616, a0 + 0.644, 7.72, 7.84, F + 1.6, F + 1.78);
+  // (interiors) The brackets of the lamps over the windows: they were asked for after the wing was built, and never drawn.
+  for (const win of [L.window, L.window2]) ext.rod(C.iron, 0.015, A(a1 - 0.05, (win.c0 + win.c1) / 2, F + 3.05), A(a1 + 0.35, (win.c0 + win.c1) / 2, F + 3.05), 4);
   g.add(meshOf(ext.build(), T.paint, 'wing'));
   const inside = INSIDE(ins);
   const im = meshOf(inside.geometry, inside.material, 'inside', false);
@@ -399,7 +401,6 @@ function buildPavilion(g: THREE.Group): void {
   const lights = new Mesher();
   for (const win of [L.window, L.window2]) {
     lights.add(coloured(new THREE.CylinderGeometry(0.07, 0.11, 0.2, 8).translate((win.c0 + win.c1) / 2, F + 2.95, -(a1 + 0.35)), [3, 2.7, 2.1]), null);
-    ext.rod(C.iron, 0.015, A(a1, (win.c0 + win.c1) / 2, F + 3.05), A(a1 + 0.35, (win.c0 + win.c1) / 2, F + 3.05), 4);
   }
   const lm = meshOf(lights.build(), T.lights, 'outerLamps', false);
   g.add(lm);

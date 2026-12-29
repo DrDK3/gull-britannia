@@ -327,7 +327,7 @@ function things(m: Mesher, a: Atlas): void {
       m.rod(legs, 0.018, F(x + s * 0.22, c - 0.21, y + 0.42), F(x + s * 0.22, c - 0.2, y + 0.65), 5);
       m.rod(legs, 0.018, F(x + s * 0.22, c - 0.2, y + 0.65), F(x + s * 0.21, c + 0.25, y + 0.67), 5);
     }
-    plate('reserved', x, c - 0.04, y + 0.6, 0.36, 0.2, -quarter, -0.5);
+    plate('reserved', x, c + 0.2, y + 0.76, 0.36, 0.2, -quarter, -0.12);
   }
   // 4. Kapitänleutnant Krull's luggage: three of his, matched, and the dog's.
   {
@@ -414,8 +414,8 @@ function things(m: Mesher, a: Atlas): void {
     for (let k = 0; k < 3; k++) m.rod(0x6b4f33, 0.014, F(x + 0.08 * Math.cos(k * 2.1), c + 0.08 * Math.sin(k * 2.1), up + 0.38), F(x + 0.14 * Math.cos(k * 2.1), c + 0.14 * Math.sin(k * 2.1), up), 4);
     mug(x + 0.03, c + 0.02, up + 0.415);
   }
-  // 8. The notice on the tower's after side, and two chocks nobody has moved since the last lorry.
-  plate('feed', TOWER.x0 - 0.02, (TOWER.c0 + TOWER.c1) / 2, 0.95, 0.6, 0.4, 0);
+  // 8. The notice on the tower's after side, over the paddle box, and two chocks nobody has moved since the last lorry.
+  plate('feed', TOWER.x0 - 0.02, (TOWER.c0 + TOWER.c1) / 2, 3.12, 0.93, 0.62, 0);
   for (const x of [-6.3, -6.75]) {
     const s = new THREE.Shape([[-0.14, 0], [0.14, 0], [-0.14, 0.13]].map(([p, q]) => new THREE.Vector2(p, q)));
     m.add(new THREE.ExtrudeGeometry(s, { depth: 0.13, bevelEnabled: false }).rotateY(quarter).translate(...F(x, WALK - 0.4, PLATE)), 0xd8b23c, undefined, { flat: true });
@@ -450,6 +450,8 @@ function deck(m: Mesher, a: Atlas): void {
   const c1 = CIRCLE.c + 1.8;
   const c0 = Math.max(CIRCLE.c - 1.8, -WALK + 0.08);
   flat('chalked', CIRCLE.x - 1.8, CIRCLE.x + 1.8, c0, c1, PLATE + 0.006, [(c0 - CIRCLE.c + 1.8) / 3.6, 0, 1, 1]);
+  // The circle itself (in the other files the bridge has none, and in this one it was a mesh of its own: m5props.ts).
+  m.add(new THREE.RingGeometry(CIRCLE.r - 0.07, CIRCLE.r, 40).rotateX(-quarter).translate(...F(CIRCLE.x, CIRCLE.c, 0.065)), 0xf4f3ee);
   flat('days', -11.35, -10.65, 1.55, 3.09, PLATE + 0.006);
 }
 

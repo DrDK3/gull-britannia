@@ -700,13 +700,13 @@ export function leaveThings(m: Mesher, ia: Atlas, small: Box[]): void {
     on(a, c, co, co + 0.1, 0.032);
   }
   // The caddy.
-  m.box(0x8a2a20, 0.12, 0.17, 0.12, -1.48, Y(co) + 0.085, 16.75);
-  m.box(BRASS, 0.125, 0.012, 0.125, -1.48, Y(co) + 0.176, 16.75);
+  m.box(0x8a2a20, 0.12, 0.17, 0.12, -1.48, Y(co) + 0.085, 16.33);
+  m.box(BRASS, 0.125, 0.012, 0.125, -1.48, Y(co) + 0.176, 16.33);
   {
-    const g = ia.mapInto(new THREE.PlaneGeometry(0.118, 0.05), 'tea').rotateY(Math.PI / 2).translate(-1.419, Y(co) + 0.1, 16.75);
+    const g = ia.mapInto(new THREE.PlaneGeometry(0.118, 0.05), 'tea').rotateY(Math.PI / 2).translate(-1.419, Y(co) + 0.1, 16.33);
     m.add(g, 0xffffff, undefined, { uv: 'own' });
   }
-  on(-16.75, -1.48, co, co + 0.17, 0.06);
+  on(-16.33, -1.48, co, co + 0.17, 0.06);
   // A bread knife in the loaf that is already there; a string of onions down the wall.
   m.rod(0x3a2418, 0.011, [-1.2, Y(co) + 0.17, 16.52], [-1.17, Y(co) + 0.26, 16.5], 6);
   m.box(0xc6cacb, 0.004, 0.1, 0.028, -1.21, Y(co) + 0.11, 16.53, 0, 0, 0.3);
