@@ -102,12 +102,12 @@ export function App({ game }: { game: GullGame }) {
 }
 
 /** A card that takes the screen: a dialog for assistive technology, with the keyboard kept inside it. */
-function Card({ label, className = '', overlay = '', onClose, adjust = false, children }: { label: string; className?: string; overlay?: string; onClose?: () => void; adjust?: boolean; children: ReactNode }) {
+function Card({ label, view, className = '', overlay = '', onClose, adjust = false, children }: { label: string; /** Which view of a card of several this is (sounds.ts). */ view?: string; className?: string; overlay?: string; onClose?: () => void; adjust?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useDialog(ref, onClose);
   return (
     <div className={`gb-overlay ${overlay}`}>
-      <div ref={ref} className={`gb-card ${className}`} role="dialog" aria-modal="true" aria-label={label}>
+      <div ref={ref} className={`gb-card ${className}`} role="dialog" aria-modal="true" aria-label={label} data-view={view}>
         {children}
         <PadHints back={!!onClose} adjust={adjust} />
       </div>
@@ -243,7 +243,7 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
   if (view === 'carbon') return <LastCarbon st={st} onClose={() => setView('menu')} />;
   return (
     // A new view is a new card, so that the focus moves into it (to its data-autofocus control).
-    <Card key={view} label="Gull Britannia" className="gb-menu" overlay="gb-title" adjust={view === 'settings'} onClose={view === 'menu' ? undefined : () => setView('menu')}>
+    <Card key={view} view={view} label="Gull Britannia" className="gb-menu" overlay="gb-title" adjust={view === 'settings'} onClose={view === 'menu' ? undefined : () => setView('menu')}>
       <div className="gb-headrow">
         <div className="gb-stamp">Section G · Most secret</div>
         <MuteButton game={game} st={st} />

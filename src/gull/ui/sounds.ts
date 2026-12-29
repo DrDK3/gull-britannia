@@ -109,15 +109,18 @@ export function watchSounds(root: HTMLElement, game: Watched): () => void {
   };
   const quiet = () => performance.now() < hush;
 
-  /** The card on top, by its name and its heading: two views of one card are two sheets. */
+  /** The card on top, by its name, its view and its heading: two views of one card are two sheets. */
   const cardNow = (): string | undefined => {
     const all = root.querySelectorAll<HTMLElement>(CARD);
     const top = all[all.length - 1];
-    return top && `${top.getAttribute('aria-label') ?? ''}|${top.querySelector('h1, h2')?.textContent ?? ''}`;
+    return top && `${top.getAttribute('aria-label') ?? ''}|${top.dataset['view'] ?? ''}|${top.querySelector('h1, h2')?.textContent ?? ''}`;
   };
+  /** A file has been begun: the card that comes of it, however long the town takes, is part of that. */
+  let begun = false;
   const look = () => {
     const turn = trail.to(cardNow());
-    if (turn && !quiet()) say(turn);
+    if (turn && begun) begun = false;
+    else if (turn && !quiet()) say(turn);
   };
 
   /** The first gesture turns the sound on, whatever it lands on, but not while the town is being laid out. (A finger's gesture is its click; a mouse's is the press.) */
@@ -141,7 +144,10 @@ export function watchSounds(root: HTMLElement, game: Watched): () => void {
     const own = el.getAttribute('data-sound');
     if (own === 'none') return;
     // Said at once: what follows may take a second (a file being laid out). The card it brings adds nothing.
-    if (own) return say(own as UiSound, 0, 1, own === 'begin' ? 1500 : HUSH_MS);
+    if (own) {
+      begun = own === 'begin';
+      return say(own as UiSound, 0, 1, begun ? 1500 : HUSH_MS);
+    }
     // A choice among several is a switch.
     if (el.hasAttribute('aria-pressed')) return say('tick');
     // Anything else is a key pressed, unless it brings a card or a pause: seen when the click is done.

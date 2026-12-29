@@ -2,7 +2,7 @@
 // (audio nodes in use) without an error, the voice cap holds under a burst, and every recipe measures clean.
 // (mixdown, O-127) Then the game itself: the interface's sounds by mouse, keyboard and pad (each act one sound, the
 // right one, none for a pointer that crosses), and each volume and the mute, measured where the sound goes out.
-const { launch, openGame, still, tally, waitFor, waitGate, waitScreen } = require('./lib.cjs');
+const { launch, openGame, reload, still, tally, waitFor, waitGate, waitScreen } = require('./lib.cjs');
 
 const url = process.argv[2] || 'http://127.0.0.1:4173/';
 
@@ -32,7 +32,7 @@ const levels = (page, act = '', ms = 700) =>
   page.evaluate(async ([a, wait]) => {
     const g = window.__gull.game;
     const s = g.audio;
-    window.__taps ??= Object.fromEntries(Object.entries({ out: s.last, fx: s.fxBus, music: s.musicBus, desk: s.deskBus }).map(([k, n]) => {
+    window.__taps ??= Object.fromEntries(Object.entries({ out: s.headroom, fx: s.fxBus, music: s.musicBus, desk: s.deskBus }).map(([k, n]) => {
       const m = s.ctx.createAnalyser();
       m.fftSize = 8192;
       n.connect(m);
@@ -71,7 +71,8 @@ async function inTheGame(browser, t) {
     await press(page, 'File 3');
     t.check('ui: a locked file is refused', (await said(page)) === 'refuse');
     await press(page, 'Settings');
-    t.check('ui: a sheet opened is a folder', (await said(page)) === 'open');
+    const sheet = await said(page);
+    t.check('ui: a sheet opened is a folder', sheet === 'open', sheet);
     await press(page, 'Sound');
     const tab = await said(page);
     t.check('ui: a tab is a key', tab === 'press', tab);
@@ -109,9 +110,9 @@ async function inTheGame(browser, t) {
     t.check('ui: a briefing opened is a folder', (await said(page)) === 'open');
   });
   await still(page, () => page.evaluate(() => document.querySelector('[data-sound="begin"]').click()));
-  t.check('ui: a file begun is the stamp and its drawer', (await said(page)) === 'begin');
   await waitGate(page, 'ready', 120000);
-  await said(page);
+  const begun = await said(page);
+  t.check('ui: a file begun is the stamp and its drawer, and the card it brings says nothing', begun === 'begin', begun);
   await page.evaluate(() => window.__gull.game.begin('keys'));
   await waitGate(page, 'flying', 60000);
   await waitFor(page, () => window.__gull.game.audio.stats().beds > 0 && window.__gull.game.audio.stats().waiting === 0, undefined, 60000);
@@ -148,7 +149,7 @@ async function inTheGame(browser, t) {
     await page.evaluate(() => window.__gull.game.toggleMute());
   });
   // Muted, and the page loaded again: it is still muted.
-  await page.reload({ waitUntil: 'commit', timeout: 120000 });
+  await reload(page);
   await waitScreen(page, 'title', 360000);
   await still(page, async () => {
     await page.keyboard.press('Tab');
