@@ -161,3 +161,20 @@ export function standTint(e: number, n: number): [number, number, number] {
   const warm = noise(31) - 0.5;
   return [light * (1 + 0.14 * warm), light, light * (1 - 0.2 * warm)];
 }
+
+/**
+ * Gull Britannia (farwood): the leaf of a wood's sycamores by the 40 m of wood they stand in, as the close form's sprigs
+ * have it (GROW, ./treeShapes.ts): sycamore, ash or beech. (x, z) is the scene's. The stand's green over the kind's, so that
+ * from across the river the stands are the greens their leaves are: ash pale and a little grey, beech fresh and yellow.
+ */
+export type Stand = 'sycamore' | 'ash' | 'beech';
+export function standOf(x: number, z: number): Stand {
+  const d = Math.floor(x / 40) * 0.3719 + Math.floor(z / 40) * 0.7243;
+  const s = d - Math.floor(d);
+  return s < 0.4 ? 'sycamore' : s < 0.72 ? 'ash' : 'beech';
+}
+export const STAND_LEAF: Record<Stand, readonly [number, number, number]> = {
+  sycamore: [0.88, 0.92, 0.86],
+  ash: [1.2, 1.16, 1.12],
+  beech: [1.26, 1.14, 0.78],
+};
