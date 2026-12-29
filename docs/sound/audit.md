@@ -127,7 +127,53 @@ What SoundWatch reads at twenty-one places of the real town and the beds that ma
 - **What was wrong**: a gale blew in the rigging (−41 dB) at Townstal, on the hill’s top and in the woods, a mile from the nearest mast. It now needs water or a shore about (`soundscape.ts`, a description only: no guard hears a bed).
 - **What is thin**: a hill street at night is the wind and an owl twelve decibels under it. A town asleep is nearly that; it is left, and written down here in case the owner finds it empty.
 
-## Every effect
+## After (agent mixdown)
+
+The same measure over the same 163 effects and the 14 new ones: harsh 21 → 9, short 26 → 7, uneven 18 → 6, too few takes 49 → 31, alike 6 → 3. The birds of "tone" are birds and are left. 39 sounds were made again:
+
+| Sound | Takes | LUFS | Centroid | Faults | Takes now | LUFS now | Centroid now | Faults now |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | --- |
+| `squawk` | 10 | −16.0 | 2163 | harsh | 10 | −16.0 | 1500 | none |
+| `long_call` | 5 | −16.0 | 2042 | harsh | 7 | −16.0 | 1465 | none |
+| `flock` | 4 | −16.0 | 1671 | none | 4 | −16.0 | 1613 | harsh |
+| `gull_far` | 14 | −24.0 | 1921 | harsh | 14 | −24.0 | 1545 | none |
+| `takeoff` | 10 | −21.6 | 1249 | short, uneven | 10 | −21.0 | 970 | none |
+| `land` | 8 | −22.0 | 1066 | none | 8 | −21.0 | 842 | none |
+| `bonk` | 4 | −22.4 | 172 | dull, alike, short, uneven | 6 | −18.0 | 881 | none |
+| `tumble` | 3 | −18.0 | 1298 | thin, few | 5 | −18.0 | 1284 | none |
+| `grab` | 4 | −23.4 | 3809 | harsh, short, uneven | 6 | −23.0 | 1592 | none |
+| `gulp` | 3 | −22.6 | 962 | harsh, few, short, uneven | 5 | −21.0 | 584 | none |
+| `poop` | 4 | −26.0 | 1641 | none | 6 | −26.0 | 1478 | none |
+| `splat` | 5 | −25.2 | 630 | short, uneven | 8 | −19.0 | 1151 | none |
+| `step_roof` | 10 | −30.0 | 2492 | harsh, alike | 12 | −30.0 | 1334 | none |
+| `step_quay` | 10 | −31.0 | 1449 | harsh | 12 | −31.0 | 864 | alike |
+| `step_wood` | 10 | −30.0 | 323 | dull, alike | 12 | −30.0 | 326 | dull |
+| `step_steel` | 10 | −30.0 | 1473 | none | 12 | −30.0 | 1457 | none |
+| `boot` | 12 | −26.1 | 1499 | harsh, short, uneven | 12 | −24.0 | 607 | none |
+| `stomp` | 4 | −27.0 | 1522 | harsh, short | 4 | −21.1 | 576 | none |
+| `jet_strike` | 3 | −16.7 | 826 | harsh, few, short, uneven | 4 | −15.1 | 757 | none |
+| `tank_gun` | 3 | −21.3 | 195 | few, short | 4 | −13.7 | 616 | none |
+| `sam_launch` | 3 | −20.6 | 387 | few, short | 4 | −14.3 | 444 | none |
+| `sam_pass` | 3 | −17.2 | 2821 | few, short | 4 | −15.0 | 2784 | none |
+| `trolley` | 3 | −26.0 | 510 | few | 3 | −26.0 | 428 | few |
+| `cart_far` | 6 | −30.0 | 345 | none | 6 | −30.0 | 365 | none |
+| `spotted` | 3 | −21.2 | 2364 | harsh, few, short | 4 | −17.1 | 395 | none |
+| `deliver` | 4 | −21.2 | 229 | dull, alike, short, uneven | 5 | −16.6 | 580 | none |
+| `objective` | 5 | −21.1 | 503 | slow, short, uneven | 7 | −19.1 | 1036 | slow |
+| `tag` | 4 | −21.0 | 3271 | harsh, short, uneven | 6 | −18.1 | 1228 | none |
+| `orderstamp` | 3 | −19.5 | 317 | dull, few, short | 4 | −16.2 | 583 | none |
+| `medal` | 3 | −17.0 | 3013 | tone, few | 4 | −17.0 | 1399 | none |
+| `alert` | 3 | −14.0 | 1290 | few | 4 | −14.0 | 1296 | none |
+| `lost` | 3 | −21.2 | 707 | few, short | 4 | −18.1 | 605 | none |
+| `rung_up_1` | 3 | −18.9 | 860 | few, short, uneven | 4 | −16.1 | 857 | none |
+| `rung_up_2` | 3 | −19.0 | 1242 | harsh, few, short | 4 | −15.1 | 886 | none |
+| `rung_up_3` | 3 | −14.0 | 1113 | few | 4 | −14.0 | 1089 | none |
+| `rung_top` | 3 | −13.0 | 1180 | thin, few | 4 | −13.0 | 1193 | thin |
+| `rung_down_2` | 3 | −19.0 | 687 | few | 4 | −19.0 | 546 | none |
+| `rung_down_1` | 3 | −19.0 | 470 | dull, few | 4 | −19.1 | 434 | dull |
+| `rung_down_0` | 3 | −19.0 | 494 | dull, few, uneven | 4 | −19.0 | 407 | dull |
+
+## Every effect, as it was
 
 "Asked" is the loudness the effect was asked for and "reached" what its takes came to. The faults are `tools/foley/audit.ts`'s: **thin**, **harsh**, **dull** and **slow** (a struck thing with its centre under 500 Hz, or over 10 ms to its strike), **alike** (two takes over 0.8), **few** (under four takes), **short** (3 dB or more under what was asked), **uneven** (2 dB or more between takes), and **tone**, which is no fault: one note by nature.
 
