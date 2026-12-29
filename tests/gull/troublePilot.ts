@@ -143,8 +143,42 @@ export function troubledRun(f: Flight): boolean {
   p.circle(60, 30, () => calm(f) && m.trouble!.log.has('pasty.watch'));
   bomb(f, v3(K.e, K.n, K.h), 9, 5, true);
   behind(f);
-  p.circle(35, 30);
+  p.circle(100, 30, () => calm(f) && m.alert.level === 0);
   offTheCove(f);
   // And the dispatch, when the corporal has gone back to his tea and the round comes to the river.
   return takeTheDispatch(f, 200);
+}
+
+/**
+ * A run over `to` along compass `along` with nothing marked there: let go when the ring (which every drop has) is on it.
+ * For free flight, where a sentry's list is nobody's target but the player's.
+ */
+export function bombByEye(p: Flight['p'], to: V3, along: number, over = 12, tries = 6): boolean {
+  const { g, m } = p;
+  const de = Math.sin(along);
+  const dn = Math.cos(along);
+  const runH = to.h + over;
+  for (let k = 0; k < tries; k++) {
+    p.climbOut(p.g.yaw, runH + 10, 8);
+    p.cruiseTo(v3(to.e - de * 50, to.n - dn * 50, runH + 2), 6, 60, runH + 8);
+    for (let i = 0; i < 14 * 60; i++) {
+      const ahead = (to.e - g.pos.e) * de + (to.n - g.pos.n) * dn;
+      if (ahead < -8) break;
+      const mark = m.dropPrediction()?.point;
+      const at = mark ?? g.pos;
+      const off = (to.e - at.e) * dn - (to.n - at.n) * de;
+      // The ring is steered at the place, not the bird.
+      const left = (to.e - at.e) * de + (to.n - at.n) * dn;
+      const aim = along + clamp(Math.atan2(off * 1.6, Math.max(left, 5)), -0.7, 0.7);
+      p.look(aim, clamp((runH - g.pos.h) * 0.08, -0.35, 0.35));
+      const press = !!mark && Math.hypot(mark.e - to.e, mark.n - to.n) < 0.45;
+      const before = m.stats.drops;
+      p.step({ forward: g.airSpeed < 11, flap: g.pos.h < runH - 1 }, press);
+      if (m.stats.drops > before) {
+        p.climbOut(p.g.yaw, runH + 8, 4);
+        return true;
+      }
+    }
+  }
+  return false;
 }

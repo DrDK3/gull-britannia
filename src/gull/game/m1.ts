@@ -906,7 +906,7 @@ export class Mission1 extends Mission {
       this.sfx('huh', this.clerk.pos, 0, 0.8);
     }
     if (it === this.dispatch && this.objectiveState('dispatch') === 'active') {
-      this.trouble?.log.note(this.elapsed, [this.sentry, this.watch.corporal].some((x) => x.noticing && !x.offDuty && !x.isBusy()) ? 'dispatch.seen' : 'dispatch.gone', 'borovsky');
+      this.trouble?.log.note(this.elapsed, [this.sentry, this.watch.corporal].some((x) => x.noticing && !x.offDuty && !x.isBusy()) ? 'dispatch.seen' : 'dispatch.gone', 'borovsky', this.sentry.distractionKind() === 'water' ? 1 : 2);
       this.completeObjective('dispatch');
       this.setObjective('deliver', 'active');
       this.sayLine('m1.got_dispatch');

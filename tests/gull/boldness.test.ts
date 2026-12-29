@@ -7,18 +7,46 @@
  *   seed     7  1967  11  23  42
  *   seen     1     1   1   4   2
  *   rung     1     1   1   3   1
+ *
+ * Now he remembers (Grudge, src/gull/game/trouble.ts; M1Trouble.remember). The run writes its table to the message of a
+ * failure; reports/agents/mischief.md has it.
  */
 import { describe, expect, it } from 'vitest';
+import { Grudge, VISIT, WARY } from '../../src/gull/game/trouble';
 import { boldLine, boldRun } from './boldPilot';
 import { realTown } from './realtown';
 
 const SEEDS = [7, 1967, 11, 23, 42];
 
 describe('eight dives at the courier’s table (O-129)', () => {
-  it('as it was: seen once or twice on most starts, and no further than the first rung', () => {
+  it('are forgiven once and paid for by the end: seen at least three times, and most starts to the top but one', () => {
     const rows = SEEDS.map((s) => boldRun(realTown(), s));
     const all = rows.map(boldLine).join('\n');
-    expect(rows.filter((r) => r.spotted <= 3 && r.peak <= 1).length, all).toBeGreaterThanOrEqual(4);
+    if (process.env['BOLD_OUT']) process.stderr.write(`${all}\n`);
     expect(rows.every((r) => r.dives.length === 8), all).toBe(true);
+    // The first is the wind.
+    expect(rows.every((r) => r.dives[0]!.seen <= 1 && r.dives[0]!.level <= 1), all).toBe(true);
+    expect(rows.every((r) => r.spotted >= 3), all).toBe(true);
+    expect(rows.filter((r) => r.peak === 3).length, all).toBeGreaterThanOrEqual(4);
+    // And it is still one incident, one rung: at the worst the courier is sent for, and that on the eighth.
+    expect(rows.filter((r) => r.over).length, all).toBeLessThanOrEqual(1);
   }, 600_000);
+
+  it('count as visits, and each makes him quicker', () => {
+    const g = new Grudge();
+    const got: number[] = [];
+    for (let k = 0; k < 9; k++) {
+      got.push(g.wary);
+      g.step(0.1, 2, 2);
+      // Quicker for the next one, not for this.
+      expect(g.wary).toBe(got[k]);
+      for (let t = 0; t <= VISIT.away + 0.2; t += 0.1) g.step(0.1, 30, 20);
+    }
+    expect(got.slice(0, 8)).toEqual([...WARY]);
+    expect(got[8]).toBe(WARY[7]);
+    expect(g.visits).toBe(9);
+    // High over it is not a visit.
+    g.step(0.1, 1, VISIT.up + 1);
+    expect(g.visits).toBe(9);
+  });
 });

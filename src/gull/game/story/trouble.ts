@@ -66,6 +66,8 @@ interface Author {
   lines: Lines;
   end: (log: TroubleLog) => string;
   footnote: string;
+  /** The minute for a run its own would not be true of. */
+  otherwise?: { unless: string; footnote: string };
 }
 
 const DAY = '3.6.67';
@@ -124,6 +126,7 @@ const REPORTS: Record<'borovsky' | 'dunayev' | 'cook' | 'filin', Author> = {
     },
     end: () => 'TEA: cold. Third stripe: see previous correspondence.',
     footnote: 'Minute by Lt Voronova: Two men took one statement about one pasty. Who was watching the table? See me, both.',
+    otherwise: { unless: 'pasty.statement', footnote: 'Minute by Lt Voronova: This is a statement without a statement. See me.' },
   },
   cook: {
     heading: `FIELD KITCHEN, BAYARD’S COVE · RETURN OF STORES · Starshina Pirogov, cook · ${DAY}`,
@@ -140,6 +143,7 @@ const REPORTS: Record<'borovsky' | 'dunayev' | 'cook' | 'filin', Author> = {
     },
     end: () => 'REQUISITION: ladles, 1. Lids, all sizes. Sugar.',
     footnote: 'Minute by Lt Voronova: The courier was to be back at half past one. He had lunch twice because of a gull. See me.',
+    otherwise: { unless: 'mob.kitchen', footnote: 'Minute by Lt Voronova: The lid is noted. It is the only success this afternoon. See me.' },
   },
   filin: {
     heading: `NO. 4 SECTION · DEFAULTERS’ BOOK · Starshina M. Filin (off duty) · ${DAY}`,
@@ -153,7 +157,7 @@ const REPORTS: Record<'borovsky' | 'dunayev' | 'cook' | 'filin', Author> = {
       'kerb.board': 'Board put up: WET PAINT. The bird has moved on. It can read, or it has finished.',
       'visit.4': 'Pte Borovsky sitting down on sentry. Said nothing. He looked comfortable.',
       seen: 'Pte Borovsky ran after a gull. I did not.',
-      'dispatch.gone': 'The dispatch went while the sentry was carrying a bucket. Those two facts are one fact.',
+      'dispatch.gone': ['The dispatch went while the sentry was carrying a bucket. Those two facts are one fact.', 'The dispatch went. Pte Borovsky had no bucket at the time. I cannot blame the bucket.'],
       'dispatch.seen': 'The bird left with the dispatch. In no hurry.',
       'courier.recalled': 'Courier sent for. A little late, I think.',
     },
@@ -202,7 +206,8 @@ export function troubleReport(log: TroubleLog, from: number): { heading: string;
     out.push(`${same === 0 ? clock : same % 2 ? 'Same minute.' : `Still ${clock}.`} ${text}`);
   }
   const body = out.length > MOST_LINES ? [...out.slice(0, MOST_LINES - 1), out[out.length - 1]!] : out;
-  return { heading: a.heading, body: [...body, a.end(log)], footnote: a.footnote, author };
+  const footnote = a.otherwise && !log.has(a.otherwise.unless) ? a.otherwise.footnote : a.footnote;
+  return { heading: a.heading, body: [...body, a.end(log)], footnote, author };
 }
 
 /** Every line of it, for the tests of the words. */
