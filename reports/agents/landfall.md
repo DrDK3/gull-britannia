@@ -22,7 +22,24 @@ This is wider than the owner's finding (they saw the short holds land): it locks
 
 **After:** `tests/gull/firstlanding.test.ts`, 32 tests on the real town: eight holds, looking or not, hands off (told within 3 s of the reach; told to come round once over; never told to fly faster away from it), and the same sixteen then doing as told (down on the roof in under 30 s). The table is at the end of this section.
 
-TABLE1A
+| {flap} held | Looking about | In reach at | Told to land, after that | Hands off: told to come round at | Doing as told: down on the roof at |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 0.5 s | no | 4.5 s | 0.00 s | 7.0 s | 6.6 s |
+| 0.5 s | yes | 4.7 s | 0.00 s | 7.4 s | 6.8 s |
+| 1 s | no | 4.6 s | 0.00 s | 7.1 s | 6.8 s |
+| 1 s | yes | 5.0 s | 0.00 s | 7.5 s | 7.0 s |
+| 1.5 s | no | 4.6 s | 0.00 s | 7.0 s | 6.8 s |
+| 1.5 s | yes | 5.0 s | 0.00 s | 7.4 s | 7.0 s |
+| 2 s | no | 4.6 s | 0.00 s | 7.0 s | 6.8 s |
+| 2 s | yes | 4.9 s | 0.00 s | 7.3 s | 6.9 s |
+| 2.75 s | no | 4.6 s | 0.00 s | 7.0 s | 6.9 s |
+| 2.75 s | yes | 4.9 s | 0.00 s | 7.3 s | 7.0 s |
+| 3.5 s | no | 4.7 s | 0.00 s | 7.0 s | 7.3 s |
+| 3.5 s | yes | 5.0 s | 0.00 s | 7.4 s | 7.1 s |
+| 4.5 s | no | 4.7 s | 0.00 s | 7.1 s | 9.1 s |
+| 4.5 s | yes | 5.0 s | 0.00 s | 7.4 s | 8.0 s |
+| 6 s | no | 4.7 s | 0.00 s | 7.2 s | 21.2 s |
+| 6 s | yes | 5.1 s | 0.00 s | 7.5 s | 18.1 s |
 
 `tests/gull/coach.test.ts`: in the stand-in town the roof is 40 m off, so natural flight's order there is now take off, steer, land, look; "flap" from further out has a test of its own.
 
@@ -42,7 +59,23 @@ TABLE1A
 
 **Counted** when File 1's sentry first grows suspicious, lunch a few metres off (Balanced, quiet HUD; `docs/screenshots/landfall/`):
 
-COUNTS
+| Element | Where drawn | Before, 960×540 | After | Before, 667×375 | After |
+| --- | --- | :-: | :-: | :-: | :-: |
+| Beak and breath | `Hud.tsx`, status plate | yes | yes | yes | yes |
+| Height and speed | status plate (`gb-nw`) | yes | **away** | yes | **away** |
+| CONSPICUOUS | status plate | yes | yes | yes | yes |
+| Place | status plate (`gb-place`) | yes | **away** | yes | **away** |
+| The courier's clock | watch plate | yes | yes | yes | yes |
+| Ladder, "Alert: suspicious" | watch plate (`gb-warn`) | yes | yes | yes | yes |
+| Stamp, "ALERT: SUSPICIOUS" | `gb-stamp`, from `Mission`'s toast | yes | **to the log** | yes | **to the log** |
+| Orders | orders plate | yes | yes | yes | yes |
+| Prompt, "Get beak-close…" | coach's `snatch` lesson | yes | **away** | yes | **away** |
+| Mother's line | radio | yes | yes | yes | yes |
+| The sentry's "?" | the noticers' ring | yes | yes | yes | yes |
+| The baker's words | label over her head | yes | yes | covered | yes |
+| **In all** | | **12** | **8** | **11** | **8** |
+
+The glass's five buttons are extra, before and after alike. Counted in the browser from the visible elements, and checked against the pictures. A second stamp, "SUSPICIOUS", was queued behind the first (seen in the code's events, not in the picture). The wind was not up in this scene, so its going is held by the unit test alone. Smooth shows the same 12 and 8.
 
 **The danger, and when it has passed** (`src/gull/game/danger.ts`, one test for every file): it is on when a soldier is roused (suspicious, looking into it, searching, sure) or an incident reaches the ladder; it **has passed when nobody has been roused and nothing has happened for 6 s**. Not the rung: the ladder remembers a mistake for the rest of the file, and File 6 stands on "searching" all night. A mere glance has its mark on the ring; a long call is what the player means to do.
 
@@ -50,7 +83,7 @@ COUNTS
 - **A lesson that no longer fits** is put away while the danger lasts, and comes back when it has passed if it still fits and was never learnt; so are reminders, "nearby, get closer", a perch's description and the way to the next order. What is in reach or in the beak is still prompted. An order's own next step stays (`Lesson.pressing`): File 2 `strike`; File 3 `glass`, `tin`, `annex`, `shiny`, `peg`; File 4 `hatch`, `hop`, `tiptoe`; File 5 `circle`, `nose`, `collar`; File 6 `upwind`, `low`, `light`, `ring`. No award comes up in it either.
 - **Height, place and wind** are put away on the quiet HUD and fade back; they are still read aloud. A gust on its way is still shown. A player who asked for the full HUD keeps them.
 
-**After:** `tests/gull/danger.test.ts`, 9 tests (the test itself; File 1's lunch lesson away and back; the HUD as drawn, in danger and out of it).
+**After:** `tests/gull/danger.test.ts`, 7 tests (the test itself; File 1's lunch lesson away and back; the HUD as drawn, in danger and out of it).
 
 ## 1e. Who, and since when
 
@@ -58,7 +91,7 @@ COUNTS
 2. "In October 1962 somebody blinked; it was us, and the Soviet garrison has been assisting since 1963."
 3. "Since the Treaty of Torbay (1963) the Soviet garrison has been here as fraternal assistance, which nobody can find the request for."
 
-On the title, under the line that raises the question (`WHO_AND_SINCE`, `src/gull/app/briefings.ts`): the title is where a stranger asks it, and somebody who goes straight to free flight never opens a briefing. The first is used because it says who, by what and since when, and the joke is the forms. The bible has the treaty, 1963, the paper and the assistance; nothing in it is contradicted. It began as "by the Treaty of Torbay": two lines at 960×540, where the `fold` suite then found the last file's row cut off with the campaign complete. So it is one line, and goes when the campaign is closed, when the title says that instead. Nothing else on the title is changed. `text.test.ts` holds it.
+On the title, under the line that raises the question (`WHO_AND_SINCE`, `src/gull/app/briefings.ts`): the title is where a stranger asks it, and somebody who goes straight to free flight never opens a briefing. The first is used because it says who, by what and since when, and the joke is the forms. The bible has the treaty, 1963, the paper and the assistance; nothing in it is contradicted. It began as "by the Treaty of Torbay": two lines at 960×540, where the `fold` suite then found the last file's row cut off with the campaign complete. Shortened, it still wraps to a second line of three words at 960×540, so it is also taken away once File 6 is done, when the title needs the room for its later files; `fold` and `campaign` pass so. Nothing else on the title is changed. `text.test.ts` holds it.
 
 ## Handoffs
 
@@ -81,7 +114,22 @@ On the title, under the line that raises the question (`WHO_AND_SINCE`, `src/gul
 
 ## Checks
 
-CHECKS
+- Type check, lint and build: exit 0.
+- Each alone here, all exit 0: `firstlanding` 32, `beak` 22, `danger` 7, `coach` 16, `coachvoice` 1, `landlesson` 3, `coachJets` 3, `coachair` 7, `text` 7, `story` 16, `landhold` 10, `roofLanding` 10, `openings` 11, `delivery` 6, `beakfull` 2, `messages` 15, `foley` 14, `sound` 37, `audioLedger` 7, `m1` 16, `m1sugar` 6, `night6` 13, `standdown` 4, `stray1` 4, `m4` 25, `stealth` 32, `keptcolour` 8, `withdrawn` 3.
+- CI's first run (cc1f1f0) failed, and rightly: five unit parts, on tests that snatched and set down again within 0.2 s; `layout`, whose staged worst case wanted a prompt during an alert; `fold` and `campaign`, on 1e's two lines.
+- **Tests changed for that:** `m1`, `m1sugar`, `night6`, `standdown`, `stray1`, `m4`, `stealth` now wait 0.9 s before setting down (no expectation changed). `layout.e2e.cjs` holds `Mission.danger` off in its staged state, so that it still measures the fullest screen there can be: the prompt with the alert's plates, which play no longer shows together.
+- CI's second run (8971ff3, 52577714931): **success**, every unit part and browser suite.
+
+## Pictures
+
+`docs/screenshots/landfall/`: `before-` and `after-`, `balanced` and `smooth` at 960×540, `phone` at 667×375 on Balanced: `suspicious` for each, `near-lunch` (the item's mark) for Balanced and Smooth, `title` after only, and `after-phone-passed`, the plates back. Smooth's were taken under reduced motion.
+
+## Left
+
+- The browser crashed on the last Balanced picture ("Target crashed", at the danger-passed scene; the software renderer on a shared machine). The same scene came out on the telephone's size, so it was not taken again.
+- No picture of 1a (it is timing: the table is its evidence), nor of the item's mark behind something: that has unit tests only.
+- The devices of 1b are tested through their input code, not on real hardware.
+- The Landing page (`src/gull/ui/Landing.tsx`) has the title's tag line and not the new sentence.
 
 ## For CLAUDE.md
 
