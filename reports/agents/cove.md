@@ -1,6 +1,6 @@
 # cove: Bayard's Cove, a district worth exploring (O-130)
 
-Design: `docs/design/cove.md`. What each place should sound like: `docs/design/sound-geography.md`. The logic is `src/gull/game/cove.ts`, the drawing `src/gull/view/coveProps.ts`, the test `tests/gull/cove.test.ts` (11 tests, a player's inputs only on the real town). Free flight only. Pictures: `docs/screenshots/cove/`.
+Design: `docs/design/cove.md`. What each place should sound like: `docs/design/sound-geography.md`. The logic is `src/gull/game/cove.ts`, the drawing `src/gull/view/coveProps.ts`, the test `tests/gull/cove.test.ts` (12 tests, a player's inputs only on the real town). Free flight only. Pictures: `docs/screenshots/cove/`.
 
 ## The story, in ten lines
 
@@ -27,6 +27,8 @@ It can be followed without reading or hearing anything. It runs whether or not t
 | Test | `1. looking` | `2. nerve` (and set down on the quay, it is tied on again) | `3. patience` |
 
 Each is tested as found, done, saved (`gull-britannia.cove.v1`) and there on the next visit. The other tests hold: any order works; no marker, order, medal, field-book line or survey entry; a damaged save costs nothing else; nobody walks through anybody or off the ground; the numbered files have none of it. Mother says one line, once ever, for each.
+
+**The ring on things within 6 m does not show them.** Phase 1 marks the nearest thing with a ring and says which way it lies after a missed press. For these two that would be the marker you asked not to have, so while the red man and the ticket lie where they are to be found they are not marked, named or pointed at until they are in reach (`Mission.keepsQuiet`, `Cove.toBeFound`). In reach they are offered as anything else is; once moved, they are marked like any other thing. The third discovery is not a thing to take.
 
 Pictures: `strip-1.jpg`, `strip-2.jpg`, `strip-3.jpg`: found, done, and the quay afterwards.
 

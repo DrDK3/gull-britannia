@@ -8,6 +8,7 @@ import { loadCove, saveCove } from '../../src/gull/app/progress';
 import { cleanCove, COVE, COVE_LINES, Cove, noCove, type CoveRecord } from '../../src/gull/game/cove';
 import { FreeFlight } from '../../src/gull/game/free';
 import { ItemState } from '../../src/gull/game/items';
+import { itemToMark, missWords } from '../../src/gull/game/miss';
 import type { MissionEvent } from '../../src/gull/game/mission';
 import { createMission } from '../../src/gull/game/operations';
 import { v3, wrapAngle, type V3 } from '../../src/gull/game/world';
@@ -130,6 +131,7 @@ describe('the cove', () => {
     m.interact();
     p.step();
     expect(m.beak).toBe(t);
+    p.hold(1);
     m.interact();
     p.step();
     expect(m.beak).toBeUndefined();
@@ -272,5 +274,25 @@ describe('the cove’s people', () => {
       cove.step(DT);
     }
     expect(cove.bird.airborne).toBe(false);
+  });
+
+  it('is never pointed at: no mark, no prompt and no answer to a miss names the red man or the ticket until it is in reach', () => {
+    for (const which of ['piece', 'ticket'] as const) {
+      const { m, cove } = visit();
+      const it = cove[which];
+      it.locked = false;
+      for (const off of [2.6, 4, 5.5]) {
+        m.gull.pos = v3(it.pos.e + off, it.pos.n, it.pos.h);
+        expect(itemToMark(m)?.item).not.toBe(it);
+        expect(missWords(m)).not.toMatch(/draughtsman|ticket/i);
+        expect(m.prompt()).not.toMatch(/draughtsman|ticket/i);
+      }
+      m.gull.pos = v3(it.pos.e + 0.6, it.pos.n, it.pos.h);
+      expect(itemToMark(m)).toEqual({ item: it, reach: true });
+      // Once it has been moved it is a thing like any other.
+      it.state = ItemState.Loose;
+      m.gull.pos = v3(it.pos.e + 4, it.pos.n, it.pos.h);
+      expect(m.nearestItem(6)).toBe(it);
+    }
   });
 });

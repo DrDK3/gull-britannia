@@ -263,6 +263,11 @@ export class Cove {
     this.host.say(tagOf('mother'), COVE_LINES[k], 6, 'normal');
   }
 
+  /** Whether this is one of its two things and nobody has moved it yet: noticing it is the player's part (free.ts). */
+  toBeFound(it: Item): boolean {
+    return (it === this.piece || it === this.ticket) && it.state === ItemState.Placed;
+  }
+
   /** The red cloth is up: the lieutenant is out, or about to be. */
   get warned(): boolean {
     return this.mode === 'out' || this.mode === 'look' || (this.mode === 'back' && this.lieutenant.path.length > 2) || (this.mode === 'fold' && this.still === 0 && this.modeT > FOLDS_S - WARNING_S);
