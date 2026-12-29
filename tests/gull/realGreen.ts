@@ -17,7 +17,11 @@ import { realTownData } from '../fabric/realData';
 
 let green: TownGreen | undefined;
 export function realGreen(): TownGreen {
-  if (green) return green;
+  return (green ??= realWoodland(false).green);
+}
+
+/** handoff: (farwood) The woods themselves, as the Smooth preset has them (`blocks` false) or the others (true). */
+export function realWoodland(blocks: boolean): Woodland {
   const t = realTownData();
   const require = createRequire(import.meta.url);
   const { jpegjs } = require('playwright-core/lib/utilsBundle') as { jpegjs: { decode(b: Buffer, o: object): { data: Uint8Array } } };
@@ -26,7 +30,7 @@ export function realGreen(): TownGreen {
   const { drape } = JSON.parse(readFileSync(new URL('../../public/geo/manifest.json', import.meta.url), 'utf8')) as { drape: { nx: number; ny: number; cell: number; e0: number; n0: number } };
   repaintDrape(pixels, drape);
   const onRails = nearRails((t.features.railway?.lines ?? []).filter((l) => !l.tunnel && (l as { id?: string }).id !== undefined).map((l) => l.line), RAIL_TREES_M);
-  const wood = new Woodland({
+  return new Woodland({
     pixels,
     drape,
     groundAt: t.groundAt,
@@ -36,7 +40,6 @@ export function realGreen(): TownGreen {
     keepOff: (e, n) => onKingswearHill(e, n) && t.net.surfaceAt(e, n) !== undefined,
     ways: waysOf(t.net.profiles),
     towns: TOWNS,
-    blocks: false,
+    blocks,
   });
-  return (green = wood.green);
 }

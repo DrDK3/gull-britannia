@@ -64,7 +64,7 @@ export interface RefLayer {
 
 export type Layer = ToneLayer | NoiseLayer | RefLayer;
 
-export type Group = 'gull' | 'people' | 'mission' | 'alert' | 'world' | 'file3' | 'file4' | 'file5' | 'file6' | 'music';
+export type Group = 'gull' | 'people' | 'mission' | 'alert' | 'world' | 'file3' | 'file4' | 'file5' | 'file6' | 'interface' | 'music';
 
 export interface Recipe {
   layers: Layer[];
@@ -147,16 +147,16 @@ const bell = (f: number, at: number, d: number, peak: number): ToneLayer[] =>
 export const RECIPES: Record<string, Recipe> = {
   // ---- the gull
   flap: { group: 'gull', note: 'One wingbeat: a soft whump of air.', len: 0.4, layers: [hiss(0.01, 0.13, 0.45, bp(700, 1.2)), tone('sine', [[0, 120], [0.1, 80]], 0.01, 0.1, 0.12)] },
-  land: { group: 'gull', note: 'Touching down.', len: 0.55, layers: [tone('sine', [[0, 140], [0.12, 60]], 0.005, 0.12, 0.45), hiss(0.005, 0.08, 0.22, lp(900))] },
+  land: { group: 'gull', note: 'Touching down.', len: 0.62, layers: [tone('sine', [[0, 140], [0.12, 60]], 0.005, 0.12, 0.45), hiss(0.005, 0.08, 0.22, lp(900))] },
   splash: { group: 'gull', note: 'Into the water.', len: 1.3, layers: [hiss(0.01, 0.45, 0.45, lp(2500, 0.8, 400)), tone('sine', [[0, 500], [0.15, 150]], 0.005, 0.15, 0.2)] },
   paddle: { group: 'gull', note: 'A paddle of webbed feet on the surface.', len: 0.3, layers: [hiss(0.01, 0.12, 0.18, bp(900, 1.5, 500)), tone('sine', [[0, 420], [0.08, 260]], 0.004, 0.07, 0.06)] },
   plop: { group: 'gull', note: 'A dropping into the water.', len: 0.45, layers: [tone('sine', [[0, 900], [0.09, 250]], 0.003, 0.09, 0.35)] },
   bonk: { group: 'gull', note: 'Hitting something solid.', len: 0.5, layers: [tone('square', [[0, 320], [0.16, 110]], 0.003, 0.16, 0.28, { filter: lp(1400, 1) }), hiss(0.002, 0.05, 0.25)] },
   skim: { group: 'gull', note: 'Feet skimming the water.', len: 0.55, layers: [hiss(0.02, 0.3, 0.26, hp(2500))] },
-  poop: { group: 'gull', note: 'Bombs away (a modest sound).', len: 0.13, layers: [tone('sine', [[0, 950], [0.06, 480]], 0.003, 0.06, 0.22)] },
-  splat: { group: 'gull', note: 'A hit.', len: 0.35, layers: [hiss(0.002, 0.15, 0.5, { type: 'lowpass', f: 1100, q: 1, track: true }), tone('sine', [[0, 220], [0.12, 70]], 0.002, 0.12, 0.35)] },
-  grab: { group: 'gull', note: 'Picking something up.', len: 0.2, layers: [tone('triangle', [[0, 520], [0.08, 920]], 0.003, 0.08, 0.32)] },
-  gulp: { group: 'gull', note: 'Swallowing.', len: 0.5, layers: [tone('sine', [[0, 320], [0.28, 110]], 0.01, 0.27, 0.42, { vib: { hz: 18, depth: 40 } })] },
+  poop: { group: 'gull', note: 'Bombs away (a modest sound).', len: 0.22, layers: [tone('sine', [[0, 950], [0.06, 480]], 0.003, 0.06, 0.22)] },
+  splat: { group: 'gull', note: 'A hit.', len: 0.52, layers: [hiss(0.002, 0.15, 0.5, { type: 'lowpass', f: 1100, q: 1, track: true }), tone('sine', [[0, 220], [0.12, 70]], 0.002, 0.12, 0.35)] },
+  grab: { group: 'gull', note: 'Picking something up.', len: 0.26, layers: [tone('triangle', [[0, 520], [0.08, 920]], 0.003, 0.08, 0.32)] },
+  gulp: { group: 'gull', note: 'Swallowing.', len: 0.57, layers: [tone('sine', [[0, 320], [0.28, 110]], 0.01, 0.27, 0.42, { vib: { hz: 18, depth: 40 } })] },
   squawk: { group: 'gull', note: 'The long call: kyow-kyow-kyow.', len: 1.6, layers: [kyow(0), kyow(0.19), kyow(0.38)] },
   flock: { group: 'gull', note: 'Gulls answering.', len: 2, layers: [ref('squawk', 0, 0.85, -3), ref('squawk', 0.13, 0.94, -4), ref('squawk', 0.26, 1.03, -5), ref('squawk', 0.39, 1.12, -6)] },
   gull_far: { group: 'world', note: 'Another gull, some way off.', len: 3.2, ref: 40, layers: [kyow(0, 0.14), kyow(0.21, 0.12), kyow(0.42, 0.1)] },
@@ -191,15 +191,15 @@ export const RECIPES: Record<string, Recipe> = {
   bark: { group: 'file5', note: 'Comrade Coco the dachshund: two short yaps, in German.', len: 0.45, ref: 20, caption: 'Dog barks, nobody listens', layers: [0, 0.17].flatMap((at) => [tone('sawtooth', [[0, 620], [0.1, 380]], 0.005, 0.09, 0.4, { at, filter: { type: 'bandpass', f: 1100, q: 2.5, track: true } }), hiss(0.003, 0.05, 0.12, bp(1800, 1.5), { at })]) },
 
   // ---- the mission's own cues
-  deliver: { group: 'mission', note: 'Delivered.', len: 0.53, layers: [660, 990].map((f, i) => tone('triangle', f, 0.005, 0.4, 0.3, { at: i * 0.12 })) },
+  deliver: { group: 'mission', note: 'Delivered.', len: 0.65, layers: [660, 990].map((f, i) => tone('triangle', f, 0.005, 0.4, 0.3, { at: i * 0.12 })) },
   objective: { group: 'mission', note: 'An order done: a little rising arpeggio.', len: 0.95, layers: [523.3, 659.3, 784, 1046.5].map((f, i) => tone('triangle', f, 0.005, 0.35, 0.2, { at: i * 0.08 })) },
-  medal: { group: 'mission', note: '(medals) An award: a small bell twice over a quiet brass chord, for the Committee’s grudging pleasure.', len: 1.4, layers: [...bell(midi(79), 0, 0.9, 0.06), ...bell(midi(84), 0.16, 1.2, 0.06), ...brass([60, 64, 67], 0.16, 0.03, 0.35, 0.6, 0.035, 1400)] },
-  orderstamp: { group: 'mission', note: '(orders) An order of the day stamped: the ink pad, then a date stamp brought down hard.', len: 0.7, caption: 'Rubber stamp', layers: [hiss(0.002, 0.03, 0.12, lp(900)), hiss(0.002, 0.07, 0.5, lp(500), { at: 0.24 }), tone('sine', [[0, 150], [0.08, 80]], 0.002, 0.1, 0.4, { at: 0.24 })] },
-  tag: { group: 'mission', note: 'Someone tagged.', len: 0.25, layers: [1200, 1600].map((f, i) => tone('sine', f, 0.003, 0.07, 0.25, { at: i * 0.09 })) },
+  medal: { group: 'mission', note: '(medals) An award: a small bell twice over a quiet brass chord, for the Committee’s grudging pleasure.', len: 1.85, layers: [...bell(midi(79), 0, 0.9, 0.06), ...bell(midi(84), 0.16, 1.2, 0.06), ...brass([60, 64, 67], 0.16, 0.03, 0.35, 0.6, 0.035, 1400)] },
+  orderstamp: { group: 'mission', note: '(orders) An order of the day stamped: the ink pad, then a date stamp brought down hard.', len: 0.82, caption: 'Rubber stamp', layers: [hiss(0.002, 0.03, 0.12, lp(900)), hiss(0.002, 0.07, 0.5, lp(500), { at: 0.24 }), tone('sine', [[0, 150], [0.08, 80]], 0.002, 0.1, 0.4, { at: 0.24 })] },
+  tag: { group: 'mission', note: 'Someone tagged.', len: 0.42, layers: [1200, 1600].map((f, i) => tone('sine', f, 0.003, 0.07, 0.25, { at: i * 0.09 })) },
   gust: { group: 'world', note: 'A gust on its way: a rush that swells over a second and a half, rising.', len: 2, caption: 'Gust coming', layers: [hiss(1.1, 0.7, 0.32, bp(300, 0.8, 1100), { color: 'brown' }), hiss(1.2, 0.6, 0.1, hp(2000))] },
   alert: { group: 'alert', note: 'Spotted: a stab of muted brass (also the submarine’s klaxon, three times).', len: 0.55, caption: 'Alarm sounds', layers: brass([58, 61, 65, 70], 0, 0.01, 0, 0.5, 0.11, 1800) },
   lost: { group: 'alert', note: 'Line of sight broken.', len: 0.55, layers: [tone('triangle', [[0, 620], [0.45, 300]], 0.01, 0.45, 0.32)] },
-  spotted: { group: 'file6', note: 'The searchlight finds you: a relay’s snap and a bright electric zing.', len: 0.6, caption: 'Searchlight on you', layers: [hiss(0.001, 0.03, 0.45, hp(1500)), tone('square', [[0, 90], [0.05, 60]], 0.002, 0.05, 0.22, { filter: lp(600) }), tone('sawtooth', [[0, 1800], [0.5, 2400]], 0.01, 0.5, 0.06, { at: 0.02, filter: bp(2200, 4) })] },
+  spotted: { group: 'file6', note: 'The searchlight finds you: a relay’s snap and a bright electric zing.', len: 0.72, caption: 'Searchlight on you', layers: [hiss(0.001, 0.03, 0.45, hp(1500)), tone('square', [[0, 90], [0.05, 60]], 0.002, 0.05, 0.22, { filter: lp(600) }), tone('sawtooth', [[0, 1800], [0.5, 2400]], 0.01, 0.5, 0.06, { at: 0.02, filter: bp(2200, 4) })] },
   light_lost: { group: 'file6', note: 'The searchlight lets you go: the relay drops out.', len: 0.3, caption: 'Searchlight loses you', layers: [hiss(0.001, 0.025, 0.3, hp(1200)), tone('square', [[0, 70], [0.15, 45]], 0.002, 0.15, 0.12, { filter: lp(400) })] },
 
   // ---- the alert ladder: each rung its own cue. Up is bells and then the alarm; down is wood blocks, falling.
@@ -229,6 +229,22 @@ export const RECIPES: Record<string, Recipe> = {
   // Gull Britannia: (File 9) her torpedo, and the records lighter (src/gull/game/m9.ts).
   torpedo_away: { group: 'world', note: 'A torpedo leaving under water: a cough of air, a boil at the surface, and a hum going away.', len: 3.2, ref: 60, caption: 'Torpedo away', layers: [tone('sine', [[0, 90], [0.25, 42]], 0.01, 0.3, 0.34), hiss(0.05, 1.2, 0.3, bp(500, 0.7, 240), { at: 0.1, color: 'brown' }), tone('triangle', [[0, 190], [2.6, 165]], 0.4, 1.4, 0.05, { at: 0.5, hold: 0.8, filter: lp(700, 1) })] },
   lighter_burst: { group: 'world', note: 'The records lighter going up: a crack, a boom that rolls round the harbour, water falling, planks after it.', len: 6.5, ref: 420, caption: 'The lighter goes up', layers: [hiss(0.001, 0.12, 0.25, hp(1200)), tone('sine', [[0, 95], [0.7, 26]], 0.002, 1.1, 0.42), hiss(0.004, 1.3, 0.31, lp(520, 0.8, 110), { color: 'brown' }), hiss(0.3, 2.6, 0.18, lp(300, 0.8, 90), { at: 0.9, color: 'brown' }), hiss(0.6, 1.8, 0.09, bp(1800, 0.6, 900), { at: 2.0 })] },
+  // ---- (mixdown, O-127) what comes up on the glass in play (ui/sounds.ts watchPlates)
+  radio_open: { group: 'mission', note: 'The radio opens round one of Mother’s lines: a relay, and the breath of the carrier.', len: 0.17, layers: [] },
+  radio_close: { group: 'mission', note: 'The radio closes after it: the breath cut off.', len: 0.17, layers: [] },
+  slip: { group: 'mission', note: 'A line in the feed: a slip of paper into the tray.', len: 0.2, layers: [] },
+  typed: { group: 'mission', note: 'A headline that is no alarm: a run of typewriter keys.', len: 0.65, layers: [] },
+  photo: { group: 'mission', note: 'A photograph developed: drawn wet out of the dish, and pegged on the line.', len: 0.62, layers: [] },
+  // ---- (mixdown, O-127) the interface: Section G's desk (fx/defs/desk.ts); played by GameAudio.desk, asked for by ui/sounds.ts
+  ui_move: { group: 'interface', note: 'The focus moves: a card’s edge.', len: 0.07, layers: [] },
+  ui_press: { group: 'interface', note: 'A button: a typewriter’s key.', len: 0.12, layers: [] },
+  ui_back: { group: 'interface', note: 'Back, or a sheet shut: paper laid down.', len: 0.12, layers: [] },
+  ui_open: { group: 'interface', note: 'A sheet or a briefing: a folder opened.', len: 0.12, layers: [] },
+  ui_begin: { group: 'interface', note: 'A file chosen and begun: the stamp, then its drawer.', len: 0.5, layers: [] },
+  ui_tick: { group: 'interface', note: 'A switch, or a slider’s step: a pencil’s tick, a little higher as the slider goes up.', len: 0.08, layers: [] },
+  ui_refuse: { group: 'interface', note: 'A locked file: a knuckle on the drawer, and no answer.', len: 0.12, layers: [] },
+  ui_pause: { group: 'interface', note: 'Paused: the teacup down.', len: 0.12, layers: [] },
+  ui_resume: { group: 'interface', note: 'Flying again: the teacup up.', len: 0.12, layers: [] },
   morse_tin: { group: 'mission', note: 'File 7: a spoon on a paint tin, in Morse: long, short, long, short.', len: 1.3, ref: 28, caption: 'Tapping on a tin, in code', layers: [0, 0.36, 0.54, 0.9].flatMap((at, i) => [...bell(i % 2 ? 1720 : 1480, at, i % 2 ? 0.12 : 0.26, 0.07), hiss(0.001, 0.03, 0.1, bp(3400, 2), { at })]) },
   // Gull Britannia: (helicopters) under a helicopter's rotor (src/gull/game/helicoptersPlay.ts).
   heli_wash: { group: 'world', note: 'Under a helicopter’s rotor: a heavy, beating gust.', len: 1.2, ref: 30, caption: 'Rotor downwash', layers: [hiss(0.04, 1.1, 0.4, bp(360, 0.7, 150), { color: 'brown' }), hiss(0.02, 0.6, 0.14, hp(1500))] },
@@ -276,7 +292,7 @@ export const RECIPES: Record<string, Recipe> = {
   boom_chain: { group: 'file6', note: 'The boom coming up: chain over the drum.', len: 1.4, ref: 120, caption: 'Boom chain rattles', layers: [0, 0.09, 0.2, 0.28, 0.4, 0.51, 0.6, 0.72, 0.83, 0.95].flatMap((at, i) => [hiss(0.001, 0.05, 0.12, bp(1800 + (i % 3) * 400, 2), { at }), tone('triangle', 700 + (i % 4) * 60, 0.001, 0.15, 0.03, { at })]) },
 
   // ---- (foley) made as code only (sound/fx/): no old self, so a play waits a moment for its bake
-  long_call: { group: 'gull', note: 'The herring gull’s long call: head down, then head up, kyow after kyow.', len: 3.2, layers: [] },
+  long_call: { group: 'gull', note: 'The herring gull’s long call: head down, then head up, kyow after kyow.', len: 3.45, layers: [] },
   gull_mew: { group: 'gull', note: 'A mew: one long, plaintive, falling note.', len: 0.8, layers: [] },
   gull_alarm: { group: 'gull', note: 'The alarm: ha-ha-ha, harsh and quick.', len: 1.2, layers: [] },
   gull_beg: { group: 'gull', note: 'Begging: thin, high, piping.', len: 1.3, layers: [] },

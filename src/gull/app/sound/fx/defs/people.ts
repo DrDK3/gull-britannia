@@ -4,7 +4,7 @@
  * a shout lifts the first formant and the voice. Boots, kicks and the tea are things struck and things poured.
  */
 import type { FxDef } from '../bake';
-import { Reson, brown, buf, filter, mixInto, shape, soften, white, type Buf } from '../dsp';
+import { Reson, brown, buf, filter, mixInto, normalise, shape, soften, white, type Buf } from '../dsp';
 import { MATERIAL, bubbles, grains, knock, whoosh, type Material } from '../physical';
 import { between, near, pick, type Rng } from '../rng';
 import { VOWEL, arc, between as join, breathe, ease, throat, voice } from '../voice';
@@ -241,15 +241,16 @@ function guardWhistle(sr: number, r: Rng): Buf {
 
 /** A boot on stone: the heel, the nails in it scraping, the sole. */
 function boot(sr: number, r: Rng, m: Material = MATERIAL['stone']!, nails = 1): Buf {
+  // (mixdown) A man's weight on a heel, rolled on to the sole: it had been a click at 3 kHz with nobody in it.
   const out = buf(sr, 0.4);
-  const heel: Material = { ...m, hard: 0.55, body: 0 };
-  mixInto(out, knock(sr, 0.35, heel, 1, r), 0, 1);
-  const low = brown(Math.ceil(0.06 * sr), r);
-  soften(low, sr, 180);
-  shape(low, sr, 0.002, 0.012);
-  mixInto(out, low, 0, 1.5);
-  if (nails) grains(out, sr, r, 0.003, 0.03, 6, 3000, 7000, 0.25 * nails, 0.002);
-  mixInto(out, knock(sr, 0.2, { ...heel, hard: 0.35 }, 0.6, r), between(r, 0.05, 0.08) * sr, 0.6);
+  const f = between(r, 95, 135);
+  const heel: Material = { modes: [{ f, tau: 0.02, amp: 1 }, { f: f * between(r, 2.3, 2.9), tau: 0.014, amp: 0.9 }, { f: between(r, 620, 820), tau: 0.008, amp: 0.6 }], grit: 0, hard: 0.5 };
+  mixInto(out, normalise(knock(sr, 0.2, heel, 1, r), 0.5), 0, 1);
+  mixInto(out, normalise(knock(sr, 0.35, { ...m, hard: 0.6, grit: 0, body: 0 }, 1, r, 0.12), 0.5), 0, m === MATERIAL['stone'] ? 0.5 : 0.8);
+  if (nails) mixInto(out, whoosh(sr, 0.05, between(r, 2000, 2800), 1700, 0.8, 0.006, 0.9, r), 0.004 * sr, 0.35 * nails);
+  const sole = between(r, 0.075, 0.115);
+  mixInto(out, normalise(knock(sr, 0.12, { ...heel, hard: 0.3 }, 1, r), 0.5), sole * sr, between(r, 0.3, 0.5));
+  mixInto(out, whoosh(sr, 0.07, between(r, 1300, 1800), 1000, 0.7, 0.02, 0.8, r), (sole - 0.01) * sr, 0.12);
   return out;
 }
 
@@ -396,9 +397,9 @@ export const PEOPLE_FX: Record<string, FxDef> = {
   whistle: { sr: 32000, len: 0.9, takes: 5, loud: -18, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => whistle(sr, r) },
   whistle_far: { sr: 32000, len: 0.6, takes: 4, loud: -24, spread: { rate: 0.03, gain: 2 }, make: (sr, r) => whistleFar(sr, r) },
   guard_whistle: { sr: 32000, len: 1.15, takes: 3, loud: -18, spread: { rate: 0.02, gain: 1 }, make: (sr, r) => guardWhistle(sr, r) },
-  boot: { sr: 32000, len: 0.3, takes: 12, loud: -24, spread: { rate: 0.06, gain: 2, bright: 0.2 }, make: (sr, r) => boot(sr, r) },
+  boot: { sr: 32000, len: 0.3, takes: 12, loud: -24, hold: 6, spread: { rate: 0.06, gain: 2, bright: 0.2 }, make: (sr, r) => boot(sr, r) },
   boot_steel: { len: 0.45, takes: 6, loud: -24, spread: { rate: 0.06, gain: 2 }, make: (sr, r) => bootSteel(sr, r) },
-  stomp: { sr: 32000, len: 0.3, takes: 4, loud: -20, spread: { rate: 0.05, gain: 1.5 }, make: (sr, r) => stomp(sr, r) },
+  stomp: { sr: 32000, len: 0.3, takes: 4, loud: -21, hold: 9, spread: { rate: 0.05, gain: 1.5 }, make: (sr, r) => stomp(sr, r) },
   kick: { sr: 32000, len: 0.35, takes: 4, loud: -22, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => kick(sr, r) },
   throw: { sr: 32000, len: 0.5, takes: 4, loud: -21, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => thrown(sr, r) },
   bark: { len: 0.45, takes: 4, loud: -17, spread: { rate: 0.04, gain: 1.5 }, make: (sr, r) => bark(sr, r) },

@@ -278,6 +278,33 @@ export function peakOf(b: Buf): number {
   return p;
 }
 
+/**
+ * (mixdown) Hold these channels, together, under `cap`: the gain comes down over the 1.2 ms before a peak and is let go
+ * over 12, so that a crack is held and what follows it is left as it was. In place.
+ */
+export function holdUnder(chans: readonly Buf[], sr: number, cap: number): void {
+  const n = chans[0]!.length;
+  const w = Math.max(1, Math.round(0.0012 * sr));
+  const need = new Float32Array(n).fill(1);
+  for (const c of chans) for (let i = 0; i < n; i++) need[i] = Math.min(need[i]!, cap / Math.max(cap, Math.abs(c[i]!)));
+  // The least of the next `w` samples, let go slowly, then its mean over the last `w`: at the peak itself it is whole.
+  const back = Math.exp(-1 / (0.012 * sr));
+  const least = new Float32Array(n);
+  let g = 1;
+  for (let i = 0; i < n; i++) {
+    let m = 1;
+    for (let j = i; j < Math.min(n, i + w); j++) if (need[j]! < m) m = need[j]!;
+    g = Math.min(m, 1 - (1 - g) * back);
+    least[i] = g;
+  }
+  let sum = w * least[0]!;
+  for (let i = 0; i < n; i++) {
+    sum += least[i]! - least[Math.max(0, i - w)]!;
+    const k = Math.min(need[i]!, sum / w);
+    for (const c of chans) c[i]! *= k;
+  }
+}
+
 export function rmsOf(b: Buf, from = 0, to = b.length): number {
   let s = 0;
   for (let i = from; i < to; i++) s += b[i]! * b[i]!;

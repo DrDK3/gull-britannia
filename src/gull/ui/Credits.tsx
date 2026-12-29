@@ -40,6 +40,9 @@ export function Credits() {
         <li>Electric bass: Pastabass, by Karoryfer Lecolds.</li>
         <li>Trumpet, trombone and piano: Versilian Studios Chamber Orchestra 2, Community Edition, recorded by Sam Gossner and Simon Dalzell.</li>
       </ul>
+      <p data-credits-sound>
+        The sounds are made in code. Section G’s desk has some real things on it, given away in the same manner (CC0 1.0): the typewriter is from Typewriter sounds, by Cassie-OrbitGames; the paper and the camera are from 202 More Sound Effects, by OwlishMedia.
+      </p>
       <p className="gb-fine">Built with three.js, React and Vite. Sources, and what was changed for 1967, are in SOURCES.md in the repository.</p>
       <Privacy />
     </div>

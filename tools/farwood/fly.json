@@ -1,0 +1,262 @@
+[
+ {
+  "name": "fly_00",
+  "file": "free",
+  "sun": [
+   34,
+   95
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e-s*130+c*0,N=n-c*130-s*0,X=e+s*20,Y=n+c*20;window.CAM=[[E,N,G(E,N)+16],[X,Y,G(X,Y)+7]];return JSON.stringify([E,N]);",
+  "fov": 60
+ },
+ {
+  "name": "fly_01",
+  "file": "free",
+  "sun": [
+   34,
+   95
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e-s*124+c*0,N=n-c*124-s*0,X=e+s*20,Y=n+c*20;window.CAM=[[E,N,G(E,N)+16],[X,Y,G(X,Y)+7]];return JSON.stringify([E,N]);",
+  "fov": 60
+ },
+ {
+  "name": "fly_02",
+  "file": "free",
+  "sun": [
+   34,
+   95
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e-s*118+c*0,N=n-c*118-s*0,X=e+s*20,Y=n+c*20;window.CAM=[[E,N,G(E,N)+16],[X,Y,G(X,Y)+7]];return JSON.stringify([E,N]);",
+  "fov": 60
+ },
+ {
+  "name": "fly_03",
+  "file": "free",
+  "sun": [
+   34,
+   95
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e-s*112+c*0,N=n-c*112-s*0,X=e+s*20,Y=n+c*20;window.CAM=[[E,N,G(E,N)+16],[X,Y,G(X,Y)+7]];return JSON.stringify([E,N]);",
+  "fov": 60
+ },
+ {
+  "name": "fly_04",
+  "file": "free",
+  "sun": [
+   34,
+   95
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e-s*106+c*0,N=n-c*106-s*0,X=e+s*20,Y=n+c*20;window.CAM=[[E,N,G(E,N)+16],[X,Y,G(X,Y)+7]];return JSON.stringify([E,N]);",
+  "fov": 60
+ },
+ {
+  "name": "fly_05",
+  "file": "free",
+  "sun": [
+   34,
+   95
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e-s*100+c*0,N=n-c*100-s*0,X=e+s*20,Y=n+c*20;window.CAM=[[E,N,G(E,N)+16],[X,Y,G(X,Y)+7]];return JSON.stringify([E,N]);",
+  "fov": 60
+ },
+ {
+  "name": "fly_06",
+  "file": "free",
+  "sun": [
+   34,
+   95
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e-s*94+c*0,N=n-c*94-s*0,X=e+s*20,Y=n+c*20;window.CAM=[[E,N,G(E,N)+16],[X,Y,G(X,Y)+7]];return JSON.stringify([E,N]);",
+  "fov": 60
+ },
+ {
+  "name": "fly_07",
+  "file": "free",
+  "sun": [
+   34,
+   95
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e-s*88+c*0,N=n-c*88-s*0,X=e+s*20,Y=n+c*20;window.CAM=[[E,N,G(E,N)+16],[X,Y,G(X,Y)+7]];return JSON.stringify([E,N]);",
+  "fov": 60
+ },
+ {
+  "name": "fly_08",
+  "file": "free",
+  "sun": [
+   34,
+   95
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e-s*82+c*0,N=n-c*82-s*0,X=e+s*20,Y=n+c*20;window.CAM=[[E,N,G(E,N)+16],[X,Y,G(X,Y)+7]];return JSON.stringify([E,N]);",
+  "fov": 60
+ },
+ {
+  "name": "fly_09",
+  "file": "free",
+  "sun": [
+   34,
+   95
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e-s*76+c*0,N=n-c*76-s*0,X=e+s*20,Y=n+c*20;window.CAM=[[E,N,G(E,N)+16],[X,Y,G(X,Y)+7]];return JSON.stringify([E,N]);",
+  "fov": 60
+ },
+ {
+  "name": "fly_10",
+  "file": "free",
+  "sun": [
+   34,
+   95
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e-s*70+c*0,N=n-c*70-s*0,X=e+s*20,Y=n+c*20;window.CAM=[[E,N,G(E,N)+16],[X,Y,G(X,Y)+7]];return JSON.stringify([E,N]);",
+  "fov": 60
+ },
+ {
+  "name": "fly_11",
+  "file": "free",
+  "sun": [
+   34,
+   95
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e-s*64+c*0,N=n-c*64-s*0,X=e+s*20,Y=n+c*20;window.CAM=[[E,N,G(E,N)+16],[X,Y,G(X,Y)+7]];return JSON.stringify([E,N]);",
+  "fov": 60
+ },
+ {
+  "name": "fly_12",
+  "file": "free",
+  "sun": [
+   34,
+   95
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e-s*58+c*0,N=n-c*58-s*0,X=e+s*20,Y=n+c*20;window.CAM=[[E,N,G(E,N)+16],[X,Y,G(X,Y)+7]];return JSON.stringify([E,N]);",
+  "fov": 60
+ },
+ {
+  "name": "fly_13",
+  "file": "free",
+  "sun": [
+   34,
+   95
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e-s*52+c*0,N=n-c*52-s*0,X=e+s*20,Y=n+c*20;window.CAM=[[E,N,G(E,N)+16],[X,Y,G(X,Y)+7]];return JSON.stringify([E,N]);",
+  "fov": 60
+ },
+ {
+  "name": "fly_14",
+  "file": "free",
+  "sun": [
+   34,
+   95
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e-s*46+c*0,N=n-c*46-s*0,X=e+s*20,Y=n+c*20;window.CAM=[[E,N,G(E,N)+16],[X,Y,G(X,Y)+7]];return JSON.stringify([E,N]);",
+  "fov": 60
+ },
+ {
+  "name": "fly_15",
+  "file": "free",
+  "sun": [
+   34,
+   95
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e-s*40+c*0,N=n-c*40-s*0,X=e+s*20,Y=n+c*20;window.CAM=[[E,N,G(E,N)+16],[X,Y,G(X,Y)+7]];return JSON.stringify([E,N]);",
+  "fov": 60
+ },
+ {
+  "name": "fly_16",
+  "file": "free",
+  "sun": [
+   34,
+   95
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e-s*34+c*0,N=n-c*34-s*0,X=e+s*20,Y=n+c*20;window.CAM=[[E,N,G(E,N)+16],[X,Y,G(X,Y)+7]];return JSON.stringify([E,N]);",
+  "fov": 60
+ },
+ {
+  "name": "fly_17",
+  "file": "free",
+  "sun": [
+   34,
+   95
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e-s*28+c*0,N=n-c*28-s*0,X=e+s*20,Y=n+c*20;window.CAM=[[E,N,G(E,N)+16],[X,Y,G(X,Y)+7]];return JSON.stringify([E,N]);",
+  "fov": 60
+ },
+ {
+  "name": "fly_18",
+  "file": "free",
+  "sun": [
+   34,
+   95
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e-s*22+c*0,N=n-c*22-s*0,X=e+s*20,Y=n+c*20;window.CAM=[[E,N,G(E,N)+16],[X,Y,G(X,Y)+7]];return JSON.stringify([E,N]);",
+  "fov": 60
+ },
+ {
+  "name": "fly_19",
+  "file": "free",
+  "sun": [
+   34,
+   95
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e-s*16+c*0,N=n-c*16-s*0,X=e+s*20,Y=n+c*20;window.CAM=[[E,N,G(E,N)+16],[X,Y,G(X,Y)+7]];return JSON.stringify([E,N]);",
+  "fov": 60
+ },
+ {
+  "name": "fly_20",
+  "file": "free",
+  "sun": [
+   34,
+   95
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e-s*10+c*0,N=n-c*10-s*0,X=e+s*20,Y=n+c*20;window.CAM=[[E,N,G(E,N)+16],[X,Y,G(X,Y)+7]];return JSON.stringify([E,N]);",
+  "fov": 60
+ },
+ {
+  "name": "fly_21",
+  "file": "free",
+  "sun": [
+   34,
+   95
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e-s*4+c*0,N=n-c*4-s*0,X=e+s*20,Y=n+c*20;window.CAM=[[E,N,G(E,N)+16],[X,Y,G(X,Y)+7]];return JSON.stringify([E,N]);",
+  "fov": 60
+ },
+ {
+  "name": "fly_22",
+  "file": "free",
+  "sun": [
+   34,
+   95
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e-s*-2+c*0,N=n-c*-2-s*0,X=e+s*20,Y=n+c*20;window.CAM=[[E,N,G(E,N)+16],[X,Y,G(X,Y)+7]];return JSON.stringify([E,N]);",
+  "fov": 60
+ },
+ {
+  "name": "fly_23",
+  "file": "free",
+  "sun": [
+   34,
+   95
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e-s*-8+c*0,N=n-c*-8-s*0,X=e+s*20,Y=n+c*20;window.CAM=[[E,N,G(E,N)+16],[X,Y,G(X,Y)+7]];return JSON.stringify([E,N]);",
+  "fov": 60
+ },
+ {
+  "name": "fly_24",
+  "file": "free",
+  "sun": [
+   34,
+   95
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e-s*-14+c*0,N=n-c*-14-s*0,X=e+s*20,Y=n+c*20;window.CAM=[[E,N,G(E,N)+16],[X,Y,G(X,Y)+7]];return JSON.stringify([E,N]);",
+  "fov": 60
+ },
+ {
+  "name": "fly_25",
+  "file": "free",
+  "sun": [
+   34,
+   95
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e-s*-20+c*0,N=n-c*-20-s*0,X=e+s*20,Y=n+c*20;window.CAM=[[E,N,G(E,N)+16],[X,Y,G(X,Y)+7]];return JSON.stringify([E,N]);",
+  "fov": 60
+ }
+]

@@ -103,6 +103,8 @@ export const SOURCES: readonly Source[] = [
   { id: 'greenguitar', title: 'Black And Green Guitars', by: 'Karoryfer Lecolds; recorded by Brian Wood', from: 'github.com/sfzinstruments/karoryfer.black-and-green-guitars', at: `branch master, ${READ}`, licence: 'cc0', text: 'public/music/licences/black-and-green-guitars.txt' },
   { id: 'pastabass', title: 'Pastabass', by: 'Karoryfer Lecolds', from: 'github.com/sfzinstruments/karoryfer.pastabass', at: `branch master, ${READ}`, licence: 'cc0', text: 'public/music/licences/pastabass.txt' },
   { id: 'vsco', title: 'Versilian Studios Chamber Orchestra 2, Community Edition', by: 'Versilian Studios; recorded by Sam Gossner and Simon Dalzell, cut by Elan Hickler', from: 'github.com/sgossner/VSCO-2-CE', at: `tag 1.1.0, ${READ}`, licence: 'cc0', text: 'public/music/licences/vsco-2-ce.txt' },
+  { id: 'typewriter', title: 'Typewriter sounds', by: 'Cassie-OrbitGames', from: 'opengameart.org/content/typewriter-sounds', at: 'read 29 December 2026', licence: 'cc0', text: 'public/sound/licences/typewriter-sounds.txt' },
+  { id: 'more202', title: '202 More Sound Effects', by: 'OwlishMedia', from: 'opengameart.org/content/202-more-sound-effects', at: 'read 29 December 2026', licence: 'cc0', text: 'public/sound/licences/202-more-sound-effects.txt' },
 ];
 
 /** A sound file that goes out with the game. */
@@ -115,6 +117,7 @@ export interface Shipped {
   what: string;
 }
 const CUT = 'trimmed, made mono, levelled, tuned by measurement, ended at zero and coded as IMA ADPCM (tools/music/pack-notes.ts)';
+const SHORT = 'cut, high-passed, levelled (tools/foley/desk.ts); a layer of the effects that use it (fx/recorded.ts)';
 const FILM = 'the film’s sound: the game’s own effects and score rendered by the game (tools/promo/sound.cjs); no recording';
 export const SHIPPED: readonly Shipped[] = [
   { file: 'public/music/kit.wav', sha256: '5e59ae48784dcf0548bb4d208b23b9009e67baae0eea003277c461cb43480d33', source: 'virtuosity', licence: 'cc0', what: `39 strokes on a drum kit, bongos and a tambourine: ${CUT}` },
@@ -123,6 +126,8 @@ export const SHIPPED: readonly Shipped[] = [
   { file: 'public/music/trumpet.wav', sha256: 'b828a0e2d04a4bdb5f713311d9a11e876b837cfc319d9694c6f1f3e21a474946', source: 'vsco', licence: 'cc0', what: `9 held notes of a trumpet: ${CUT}` },
   { file: 'public/music/trombone.wav', sha256: 'b9068741c8bc3cef160aaf54bc983621e44f45b311c62fb862267dd3e02f1afb', source: 'vsco', licence: 'cc0', what: `6 held notes of a tenor trombone: ${CUT}` },
   { file: 'public/music/piano.wav', sha256: 'e2985bb509de7c5b973119866d622c2e25dacf5998f257e6cb7d66cf66510122', source: 'vsco', licence: 'cc0', what: `13 notes of an upright piano: ${CUT}` },
+  { file: 'public/sound/keys.wav', sha256: '924b44f144d09225df792ce6d96c5ddf6209632f5225c5ae1dcb7ce2a0819756', source: 'typewriter', licence: 'cc0', what: `8 strokes of a typewriter’s keys: ${SHORT}` },
+  { file: 'public/sound/paper.wav', sha256: '05fae5d578dcab593924572ec543885ac628885cb08f73e61a7c413a0987d2b8', source: 'more202', licence: 'cc0', what: `8 sheets of paper handled and 2 strokes of a camera’s shutter: ${SHORT}` },
   { file: 'public/film/gull-britannia-wide.mp4', sha256: 'f882d39993ad8f5d1f78c087bcdb8bac4a0a6430ea113b26836230d29f83b55d', licence: 'own', what: FILM },
   { file: 'public/film/gull-britannia-tall.mp4', sha256: 'e49bc67b5d8f0719747fe9e3b510e1a24f996a47702f379d26e7c8b58cc069e8', licence: 'own', what: FILM },
 ];
@@ -156,6 +161,7 @@ export const EFFECT_ROWS: readonly { id: string; code: string; what: string }[] 
   { id: 'people', code: 'fx/defs/people.ts', what: 'people: wordless voices, boots, tea' },
   { id: 'machines', code: 'fx/defs/machines.ts', what: 'engines, bells, whistles, timber and steel' },
   { id: 'cues', code: 'fx/defs/cues.ts', what: 'the mission’s own cues: stamp, pencil, shutter, blocks' },
+  { id: 'desk', code: 'fx/defs/desk.ts', what: 'the interface’s own, on Section G’s desk: paper, a typewriter’s key, the stamp, a pencil, a teacup' },
   { id: 'birds', code: 'fx/defs/birds.ts', what: 'the birds of a Devon June' },
   { id: 'places', code: 'fx/defs/places.ts', what: 'what the places make of themselves' },
   { id: 'wildlife', code: 'fx/defs/wildlife.ts', what: 'what the wildlife says' },
