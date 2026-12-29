@@ -1299,7 +1299,7 @@ export class MissionView {
       const lying = it.state === ItemState.Placed || it.state === ItemState.Loose;
       const far = camera.position.distanceTo(obj.position);
       // (O-105) Tossed food is no smaller to the eye for being further off (items.ts `seenScale`).
-      const seen = it.tossed && lying ? seenScale(far) : 1;
+      const seen = (it.tossed || it.kind === 'draughtsman' || it.kind === 'ticket') && lying ? seenScale(far) : 1; // handoff: (cove) the last two
       obj.scale.setScalar(it.state === ItemState.Held ? it.heldScale : seen);
       holdItem(obj, it.state === ItemState.Held);
       if (shade) {

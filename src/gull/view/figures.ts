@@ -1958,8 +1958,8 @@ export function poseFigure(pose: P, st: FigureState, f: FigurePose, look: Figure
     // over what is his to mind; and folding a form small in both hands.
     case 'ponder':
       pose.rot('spine', -0.22, 0, 0);
-      arm(pose, 1, 0.72, 0.02, 0.42);
-      fore(pose, 1, 2.05 + Math.sin(t * 0.7 + seed * 5) * 0.03);
+      arm(pose, 1, 0.5, 0.02, 0.46);
+      fore(pose, 1, 2.3 + Math.sin(t * 0.7 + seed * 5) * 0.03);
       arm(pose, 0, 0.5, 0.05, 0.5);
       fore(pose, 0, 1.15);
       headPitch -= 0.26;

@@ -71,7 +71,7 @@ function dinghy(m: Mesher, at: THREE.Matrix4, inside: boolean): void {
   const strake = (j: number) => Math.min(j, STRAKES * 2 - 1 - j);
   m.add(skin(outer, (i, j) => {
     const k = strake(j);
-    const paint = k === 0 ? 0xe9e4d4 : k <= 2 ? BLUE : OXIDE;
+    const paint = k === 0 ? BLUE : k === 1 ? 0xe9e4d4 : OXIDE;
     return mix(paint, 0x6d5a44, 0.28 * speck(i * 3 + 1, j) + (k % 2) * 0.1);
   }, -1), null, at.clone(), { flat: true });
   // The transom, varnished once.
@@ -79,7 +79,7 @@ function dinghy(m: Mesher, at: THREE.Matrix4, inside: boolean): void {
   const mid: P3 = [0, 0, last[0]![2]];
   m.add(skin([last, last.map(() => mid)], () => 0x7a5730, -1), null, at.clone(), { flat: true });
   // The keel and the rubbing strakes.
-  m.add(new THREE.BoxGeometry(0.05, 0.06, LEN - 0.35), 0x6e3a2a, at.clone().multiply(M4(0, DEEP + 0.02, 0.1)), { flat: true });
+  m.add(new THREE.BoxGeometry(0.05, 0.06, LEN - 0.35), 0x6e3a2a, at.clone().multiply(M4(0, DEEP - 0.025, 0.1)), { flat: true });
   for (const s of [0, STRAKES * 2]) m.add(sweep(outer.map((r) => [r[s]![0] * 1.02, r[s]![1] + 0.03, r[s]![2]] as P3), () => 0.022, 5), WOOD, at.clone());
   if (!inside) return;
   m.add(skin(sections(-0.03), (i, j) => mix(0xb08b5a, 0x7d5f3c, speck(i, j) * 0.7), 1), null, at.clone(), { flat: true });
@@ -223,7 +223,7 @@ export function buildCoveProp(p: Prop, shop: PropShop): THREE.Object3D | undefin
       // The washing in one piece, blown together about the line.
       parts['washing'] = { at: [0, Y - 0.1, 0], make: (m) => hang.forEach(([u, w, h, k, s], i) => m.add(cloth(w, h, k, i * 1.7, s), null, M4(0, y(u * L) - Y + 0.1, u * L, 0, Math.PI / 2))) };
       // The red cloth goes up on the pole itself, over everything: it is meant to be seen from the fort.
-      parts['red'] = { at: [0, 0, L / 2], make: (m) => m.add(cloth(1.2, 0.85, RED, 2.2, 0xc9382e), null, M4(0, 0, 0.62, 0, Math.PI / 2)) };
+      parts['red'] = { at: [0, 0, L / 2], make: (m) => m.add(cloth(1.5, 1.1, RED, 2.2, 0xc9382e), null, M4(0, 0, 0.78, 0, Math.PI / 2)) };
       return one((m) => {
         m.rod(0x6e5a40, 0.035, [0, 0, -L / 2], [0, 2.15, -L / 2]);
         m.rod(0x6e5a40, 0.04, [0, 0, L / 2], [0, 3.7, L / 2]);
@@ -247,6 +247,9 @@ export function buildCoveProp(p: Prop, shop: PropShop): THREE.Object3D | undefin
 /** How far off each is drawn (m): the dinghy and the washing are landmarks from the river. */
 const SEEN_M: Readonly<Record<string, number>> = { cove_hull: 320, cove_afloat: 320, cove_line: 320, cove_box: 160, cove_tablecloth: 220, cove_paper: 170, cove_nest: 90, cove_chain: 60 };
 
+const PAPER_NEAR_M = 13;
+const PAPER_MOST = 4;
+
 /** Each frame: whose man is on the board, how high the red cloth is, and the washing in the breeze. */
 export function syncCoveProp(o: THREE.Object3D, p: Prop, t: number, windMs: number, still: boolean, far = 0): void {
   // The small things are nothing to the eye from over the river, and cost no draw there.
@@ -254,7 +257,9 @@ export function syncCoveProp(o: THREE.Object3D, p: Prop, t: number, windMs: numb
     o.visible = false;
     return;
   }
-  if (p.kind === 'cove_board') {
+  // A paper boat is no smaller to the eye for being across the river: white on dark water is what leads to the fort.
+  if (p.kind === 'cove_paper') o.scale.setScalar(Math.min(PAPER_MOST, Math.max(1, far / PAPER_NEAR_M)));
+  else if (p.kind === 'cove_board') {
     const whole = p.data?.['whole'] === true;
     for (const c of o.children) if (c.name === 'whole' || c.name === 'short') c.visible = (c.name === 'whole') === whole;
   } else if (p.kind === 'cove_line') {
