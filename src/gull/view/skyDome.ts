@@ -197,7 +197,7 @@ void main() {
 			// Seen against the light a cloud shows its dark side, but for its edge.
 			float against = 1.0 - 0.6 * a * a * a * a;
 			near = nearClouds( d, inv, glare, against );
-			if ( near.a < 0.98 ) far = farClouds( d, up, low, glare, against );
+			if ( near.a < 0.98 ) far = farClouds( d, up, low, glare, against * ( 1.0 - min( 3.0 * uMoon.b, 0.7 ) ) ); // (by night the far ones are shapes before the afterglow)
 		}
 		float shows = ( 1.0 - near.a ) * ( 1.0 - far.a );
 		if ( uCloud.w > 0.0 && shows > 0.02 ) {
@@ -290,7 +290,7 @@ export class SkyDome {
     }
     put(u.uShade.value, s.cloudShade);
     u.uSunDir.value.copy(sunDir).normalize();
-    u.uCloud.value.set(Math.min(cover, 0.75), s.lid, mist, 0.34 * (1 - s.lid));
+    u.uCloud.value.set(Math.min(cover, 0.75), s.lid, mist, 0.26 * (1 - s.lid));
   }
 
   /** The sun's own face: off while the sky is drawn as the light of the town (its light is the sun's lamp). */
