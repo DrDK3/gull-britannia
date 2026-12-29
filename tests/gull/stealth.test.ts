@@ -703,7 +703,7 @@ describe('Loose ends', () => {
     run(m, 0.2);
     m.interact();
     m.gull.spawn(v3(-305, 64, 3.8), 0);
-    run(m, 0.2);
+    run(m, 0.9); // (landfall) longer than a second tap: miss.ts SET_DOWN_AFTER_S
     m.interact();
     expect(m.dispatch.state).toBe(ItemState.Loose);
     farAway(m);

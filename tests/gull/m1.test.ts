@@ -220,7 +220,7 @@ describe('Mission 1 on Bayard’s Cove', () => {
     run(m2, 0.2);
     m2.interact();
     m2.gull.spawn(v3(-305, 64, 3.8), 0);
-    run(m2, 0.2);
+    run(m2, 0.9); // (landfall) longer than a second tap: miss.ts SET_DOWN_AFTER_S
     m2.interact();
     expect(m2.dispatch.state).toBe(ItemState.Loose);
     m2.gull.spawn(v3(-380, 60, 40), -Math.PI / 2);
@@ -301,7 +301,7 @@ describe('Mission 1 on Bayard’s Cove', () => {
     expect(Math.hypot(t.e - m.pot.pos.e, t.n - m.pot.pos.n)).toBeLessThan(0.01);
     // Set it down, and lunch is the order again.
     m.gull.spawn(v3(-305, 64, 3.8), 0);
-    run(m, 0.2);
+    run(m, 0.9); // (landfall) longer than a second tap: miss.ts SET_DOWN_AFTER_S
     m.interact();
     expect(m.beak).toBeUndefined();
     expect(m.carriedOrder()).toBeUndefined();

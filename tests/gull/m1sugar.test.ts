@@ -47,6 +47,7 @@ function takeTheSugar(m: Mission1): void {
   expect(m.beak).toBe(m.sugar);
   m.gull.spawn(v3(-345, 95, m.world.groundAt(-345, 95) + 0.05), 0);
   m.gull.setMode(Mode.Ground);
+  for (let i = 0; i < 54; i++) m.step(DT, NO_CONTROLS); // (landfall) longer than a second tap: miss.ts SET_DOWN_AFTER_S
   m.interact();
   expect(m.beak).toBeUndefined();
 }

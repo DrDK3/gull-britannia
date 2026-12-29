@@ -11,6 +11,8 @@ import { AmbientFlock, type AmbientGull } from './ambient';
 import { Wildlife } from './wildlife';
 import { BENEATH_NOTICE, JUST_A_GULL, NOTE_PER_CONSPICUOUS, STARE_DIST, conspicuousLevel, conspicuousness, type Conspicuousness, type GullFacts } from './conspicuous';
 import { dropStep } from './flight/drop';
+import { Danger } from './danger'; // (landfall, O-128 1c)
+import { MISS_GAP_S, MISS_WORDS_S, meansSetDown, missWords } from './miss'; // (landfall, O-128 1b)
 import { DROP_IMPACT, Gull, Mode, RADIUS as GULL_R, type GullControls, type GullHost, type GullProfile, type Perch } from './gull';
 import { CAR, CARS, carRoom, inCar, isCar, type CarKind } from './carriage';
 import type { Trains } from './trains';
@@ -95,8 +97,9 @@ export interface MissionConditions {
 
 export type MissionEvent =
   | { type: 'radio'; speaker: string; text: string; dur: number; priority?: Priority; moot?: () => boolean }
-  | { type: 'toast'; text: string; tone: Tone }
-  | { type: 'banner'; text: string; tone: Tone; dur: number }
+  /** (landfall, O-128 1c) `rung`: it says only what the alert ladder's own plate says, which the interface shows once, there. */
+  | { type: 'toast'; text: string; tone: Tone; rung?: true }
+  | { type: 'banner'; text: string; tone: Tone; dur: number; rung?: true }
   | { type: 'sfx'; name: string; at?: V3; gain?: number; rate?: number; /** (fauna2) The creature that says it (Creature.id). */ by?: string }
   | { type: 'loop'; name: string; on: boolean; gain?: number }
   | { type: 'music'; name: string }
@@ -502,6 +505,13 @@ export abstract class Mission implements GullHost, GuardHost {
   };
 
   private grabBuffer = 0;
+  /** (landfall, O-128 1b) When the beak last closed on something, and when {interact} was last pressed (mission time). */
+  private grabbedAt = -1e9;
+  private pressedAt = -1e9;
+  private missedAt = -1e9;
+  private missToldAt = -1e9;
+  /** (landfall, O-128 1c) Whether the gull is in trouble just now (danger.ts). */
+  readonly danger = new Danger();
   private lastSetDown: Item | undefined;
   private setDownTimer = 0;
   private eatingItem: Item | undefined;
@@ -1233,7 +1243,7 @@ export abstract class Mission implements GullHost, GuardHost {
         if (it) {
           this.grab(it);
           this.grabBuffer = 0;
-        }
+        } else if (this.grabBuffer <= 0) this.beakMissed(); // (landfall)
       }
     }
     if (this.eatingItem && this.gull.eatingTimer <= 0) this.finishEating();
@@ -1855,6 +1865,8 @@ export abstract class Mission implements GullHost, GuardHost {
   interact(): void {
     if (!this.running || this.eatingItem) return;
     const it = this.beak;
+    const since = this.elapsed - this.pressedAt;
+    this.pressedAt = this.elapsed;
     if (it) {
       const dp = this.dropInRange(it);
       if (dp) {
@@ -1872,12 +1884,30 @@ export abstract class Mission implements GullHost, GuardHost {
         this.toast(`Closer. Walk up to ${wanted.label}.`, 'warn');
         return;
       }
-      this.putDown(it);
+      // (landfall, O-128 1b) The second of two quick presses is never "drop it" (miss.ts).
+      if (meansSetDown(this.elapsed - this.grabbedAt, since)) this.putDown(it);
       return;
     }
     const g = this.findGrabbable();
     if (g) this.grab(g);
-    else this.grabBuffer = 0.45;
+    else {
+      this.grabBuffer = 0.45;
+      if (this.elapsed - this.missedAt >= MISS_GAP_S) this.gull.peck(); // the reach for it, at once
+    }
+  }
+
+  /**
+   * (landfall, O-128 1b) The press has taken nothing, and its short wait is over: the beak is heard to close on air,
+   * once a second at most, and a word says how far the nearest thing is and which way. Not a word about the thing just
+   * put down, nor in a tumble.
+   */
+  private beakMissed(): void {
+    if (this.elapsed - this.missedAt < MISS_GAP_S || this.gull.mode === Mode.Tumble) return;
+    this.missedAt = this.elapsed;
+    this.sfx('snap', undefined, -4);
+    if (this.setDownTimer > 0 || this.elapsed - this.missToldAt < MISS_WORDS_S) return;
+    this.missToldAt = this.elapsed;
+    this.toast(missWords(this), 'info');
   }
 
   private grab(it: Item): void {
@@ -1896,6 +1926,7 @@ export abstract class Mission implements GullHost, GuardHost {
     it.hold();
     this.lostFromBeak.delete(it);
     this.beak = it;
+    this.grabbedAt = this.elapsed;
     this.sfx('grab', undefined, -2);
     if (it.isFood) this.toast(`Snatched: ${it.name}`, 'food');
     else this.toast(`${wasLoose ? 'Recovered' : 'Got it'}: ${it.name}`, 'good');
@@ -2324,6 +2355,7 @@ export abstract class Mission implements GullHost, GuardHost {
     }
     const now = this.alert.update(dt, stirred && !easy);
     if (now !== prev) this.alertChanged(prev, now);
+    this.danger.step(this);
   }
 
   /** A word for the conspicuousness now: 'just a gull', 'odd', 'conspicuous' or 'very conspicuous'. */
@@ -2353,7 +2385,7 @@ export abstract class Mission implements GullHost, GuardHost {
     this.stats.alertPeak = this.alert.peak;
     for (const g of this.guards) if (!g.civilian) g.vigilance = now;
     if (now > prev) {
-      this.banner(`ALERT: ${ALERT_LEVEL_NAMES[now].toUpperCase()}`, now >= 2 ? 'bad' : 'warn', 2.2);
+      this.events.push({ type: 'banner', text: `ALERT: ${ALERT_LEVEL_NAMES[now].toUpperCase()}`, tone: now >= 2 ? 'bad' : 'warn', dur: 2.2, rung: true });
       // handoff: (sound) each rung's own cue, up and down, is played by the soundscape (soundscape.ts SoundWatch).
       // The last rung before the top: Mother warns, once a climb (alert.ts: one incident, one rung).
       // Its other lines (what the level does about it) are said the first time only.
@@ -2362,7 +2394,7 @@ export abstract class Mission implements GullHost, GuardHost {
         this.sayLine(id);
         for (let i = 1; i < beat(id).lines.length; i++) if (this.alarmedLineApplies(i)) this.sayLineOnce(`${id}:${i}`, id, i);
       }
-    } else this.toast(`Alert: ${ALERT_LEVEL_NAMES[now]}`, 'info');
+    } else this.events.push({ type: 'toast', text: `Alert: ${ALERT_LEVEL_NAMES[now]}`, tone: 'info', ...(now > AlertLevel.Calm ? { rung: true as const } : {}) });
     this.onAlertLevel(now, prev);
   }
 
@@ -2452,7 +2484,7 @@ export abstract class Mission implements GullHost, GuardHost {
       this.sayLineOnce('lost_1', 'common.lost');
     } else if (prev === GuardState.Search && now === GuardState.Return) this.toast(`${g.name} gave up the search`, 'good');
     else if (now === GuardState.Suspicious && (prev === GuardState.Routine || prev === GuardState.Return || prev === GuardState.Distracted)) {
-      if (!this.alert.hasHad('question', this.elapsed) && !this.alert.hasHad('spotted', this.elapsed)) this.banner('SUSPICIOUS', 'warn', 1.2);
+      if (!this.alert.hasHad('question', this.elapsed) && !this.alert.hasHad('spotted', this.elapsed)) this.events.push({ type: 'banner', text: 'SUSPICIOUS', tone: 'warn', dur: 1.2, rung: true });
       this.stats.questions++;
       this.raiseAlert('question', HEAT.question);
     }
@@ -2704,6 +2736,7 @@ export abstract class Mission implements GullHost, GuardHost {
     }
     const g = this.findGrabbable();
     if (g) return `[E] Snatch ${bareName(g.name)}`;
+    if (this.danger.on) return ''; // (landfall, O-128 1c) what is not in reach, and what a perch is for, wait
     const n = this.nearestItem(PROMPT_RANGE);
     if (n) return `${n.name} nearby — get closer and press [E]`;
     if (this.gull.isPerched() && this.gull.perch?.hint) return `${this.gull.perch.name} — ${this.gull.perch.hint}`;

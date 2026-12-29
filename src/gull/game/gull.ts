@@ -94,6 +94,8 @@ export const HELD_FLAP_S = 1;
 const KITE_SPILL = 5;
 /** How long the long call lasts (s). */
 const CALL_TIME = 1.3;
+/** (landfall) How long a peck at nothing takes (s). */
+export const PECK_S = 0.32;
 /** How far the landing assist reaches for a spot the view rests on (m). */
 const LAND_ASSIST_REACH = 18;
 /** Under a roof: how much clear air overhead (m) a take-off needs, else {flap} hops; and a plain hop's rise (m). */
@@ -500,6 +502,8 @@ export class Gull {
   breath = 1;
   /** The long call: seconds left of it (head thrown back, bill open), 0 when quiet. */
   callTimer = 0;
+  /** (landfall, O-128 1b) A peck at nothing: seconds left of it, for the drawing alone (a miss: Mission.interact). */
+  peckTimer = 0;
   /** Hopping under a roof (see jump), and for how long; the highest a hop can rise (m): less with a heavy load. */
   hopping = false;
   hopTime = 0;
@@ -762,6 +766,7 @@ export class Gull {
       }
     } else this.payloadTimer = 0;
     if (this.eatingTimer > 0) this.eatingTimer -= dt;
+    if (this.peckTimer > 0) this.peckTimer -= dt;
     this.boundsStep(dt, world, host);
     const dy = wrapAngle(this.yaw - this.prevYaw);
     this.yawRate += (dy / Math.max(dt, 1e-4) - this.yawRate) * (1 - Math.exp(-8 * dt));
@@ -1652,6 +1657,11 @@ export class Gull {
     this.callCooldown = CALL_TIME + 0.3;
     this.callPending = true;
     return true;
+  }
+
+  /** (landfall) The beak darts out at something and closes on nothing. It changes nothing in how the gull moves. */
+  peck(): void {
+    if (this.mode !== Mode.Tumble) this.peckTimer = PECK_S;
   }
 
   refillPayload(): void {
