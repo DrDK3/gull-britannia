@@ -10,7 +10,8 @@
     const r = g.view.renderer;
     const own = Object.hasOwn(r, 'render') ? r.render : undefined;
     r.render = () => undefined;
-    try { frame(dt); } finally { if (own) r.render = own; else delete r.render; }
+    g.takeDue = () => undefined; // a file's print taken with nothing drawn is a blank one: it waits for a frame that is drawn
+    try { frame(dt); } finally { delete g.takeDue; if (own) r.render = own; else delete r.render; }
   };
   window.L = {
     /** n steps of play, by the stranger's own inputs if `brain`; the camera follows. */
