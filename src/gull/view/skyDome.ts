@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { noiseTile } from '../../render/noiseTile';
 import { DRAW_ORDER } from '../../render/tiles';
 import { AIR_SHARE } from './air';
-import { CLOUD_PER_M } from './cloudShade';
+import { cloudFormTile } from './cloudForm';
+import { CLOUD_PER_M, CLOUD_TURN } from './cloudShade';
 import { GLOW_FALL, SKY_FALL, type Rgb, type SkyLight } from './skylight';
 
 /**
@@ -10,10 +11,13 @@ import { GLOW_FALL, SKY_FALL, type Rgb, type SkyLight } from './skylight';
  * whose horizon was a band of white by day and black at dusk, and a dome of flat smears over it. The colours are the light
  * table's (skylight.ts), so the haze, the shade and the sky agree with no reading back from the card.
  *
- * The clouds are fair-weather cumulus: flat bases at one height, heaped tops, worked as six levels of a layer seen from
- * below, each a look-up in one small picture of noise made here (no download). A level is inside a cloud where the noise
- * there stands higher than the level; the side turned from the sun is shaded by how much more cloud stands that way. Far
- * ones shrink, crowd and are lost in the haze. A closed sky is the same noise as a lid of rolls and rags.
+ * The clouds (agent skies) are fair-weather cumulus, in two parts that share one light:
+ *   near   heaps on flat bases a kilometre up, out to some 4 km: five steps through the layer, each reading how high a heap
+ *          stands there (the noise tile's red, at the place their shadows and the river's mirror read it) and the puffs on it
+ *          (cloudForm.ts), so an edge is a cloud's own edge and not a slice's.
+ *   far    four rows seen from the side, each cloud a heap on a flat base at its own bearing, on drums round the middle of the
+ *          river. A layer looked along so low has only streaks to show; and these keep their places as the gull flies.
+ * Over them, mares' tails. A closed sky is a high sheet with rags of scud under it. By night the light is the moon's.
  */
 const vertex = /* glsl */ `
 varying vec3 vRay;
@@ -24,7 +28,9 @@ void main() {
 }
 `;
 
-const LEVELS = 6;
+/** The nearest row of the far clouds: the drum they stand on, round the middle of the river (km). The eye is always well inside it. */
+export const NEAREST_ROW_KM = 5.2;
+const TURN = CLOUD_TURN.toFixed(4);
 const fragment = /* glsl */ `
 uniform vec3 uZen;
 uniform vec3 uAway;
@@ -32,14 +38,136 @@ uniform vec3 uToward;
 uniform vec3 uGlow;
 uniform vec3 uGround;
 uniform vec3 uSunDir;
+uniform vec3 uBy;         // where the clouds' light comes from: the sun, or by night the moon
+uniform vec3 uMoon;      // the moon's light
 uniform vec3 uSunCol;    // the sun's light, its colour by its strength
 uniform float uDisc;     // 1: the sun's face is drawn; 0 in the picture the town is lit by
 uniform vec3 uLit;
 uniform vec3 uShade;
-uniform vec3 uCloud;     // cover, lid, how far mist hides the sky
+uniform vec4 uCloud;     // cover, lid, how far mist hides the sky, mares' tails
 uniform vec2 uDrift;
+uniform vec2 uFrom;      // the way the weather comes from
+uniform vec3 uEye;       // where the eye is over the river (km)
 uniform sampler2D uNoise;
+uniform sampler2D uForm;    // the puffs (cloudForm.ts)
 varying vec3 vRay;
+
+const float TAU = 6.2831853;
+const float NEAR_END = 4.6;
+const int STEPS = 5;
+const float HIGH = 0.6;
+const int ROWS = 4;
+float gPx; // a pixel's width (radians)
+// Where the heaps stand: the noise's broad shape alone, or a flank is torn along the look.
+float heapsAt( vec2 p, float far ) { return textureLod( uNoise, p * ${TURN}, max( 2.2, log2( max( gPx * far * ${(256 * CLOUD_TURN).toFixed(1)}, 1.0 ) ) ) ).r; }
+// The puffs, 'reps' tiles to a cloud's height, at the level that suits a pixel 'far' cloud heights off: height, slope, wisps.
+vec4 puffs( vec2 p, float reps, float far ) {
+	vec4 t = textureLod( uForm, p * reps, log2( max( gPx * far * 256.0 * reps, 1.0 ) ) );
+	t.yz = ( t.yz - 0.502 ) * 2.0;
+	return t;
+}
+vec4 hash4( vec2 p ) {
+	vec4 q = fract( p.xyxy * vec4( 0.1031, 0.1030, 0.0973, 0.1099 ) );
+	q += dot( q, q.wzxy + 33.33 );
+	return fract( ( q.xxyz + q.yzzw ) * q.zywx );
+}
+// How high a heap stands over a place (in cloud heights over its base; under nought there is none).
+float heap( float n ) {
+	float s = ( n - 1.0 + uCloud.x ) / ( 0.3 + 0.7 * uCloud.x );
+	return s > 0.0 ? 0.5 * s * ( 1.8 - 0.8 * s ) : 0.9 * s;
+}
+// The light on a cloud: 'lit' of the sun, 'high' its height in the heap, 'thin' how much shines through.
+vec3 cloudColour( float lit, float high, float deep, float thin, vec3 glare, vec3 low ) {
+	vec3 shade = uShade * mix( 1.0, 0.55, deep * ( 1.0 - high ) );
+	return mix( shade, uLit, lit ) + glare * ( 1.4 * thin );
+}
+
+// The clouds overhead: a layer of heaps on flat bases a cloud height up, marched through.
+vec4 nearClouds( vec3 d, float inv, vec3 low, vec3 glare, float against ) {
+	if ( inv > NEAR_END ) return vec4( 0.0 );
+	const vec2 lean = vec2( 1.0, 0.7 ); // the height goes in, so that the puffs do not run down a flank
+	float left = 1.0;
+	vec4 q = vec4( 0.0 );    // where the look meets cloud: place, height, depth
+	vec4 big = vec4( 0.0 );  // and the puffs there
+	for ( int i = 0; i < STEPS; i ++ ) {
+		float h = HIGH * ( float( i ) + 0.3 ) / float( STEPS );
+		float r = inv * ( 1.0 + h );
+		vec2 p = d.xz * r + uDrift * ${(1 / CLOUD_TURN).toFixed(4)};
+		float in_ = heap( heapsAt( p, inv ) ) - h;
+		if ( in_ < - 0.28 ) continue; // (no puff reaches so far out of its heap)
+		vec4 t = puffs( p + h * lean, 0.4, inv );
+		in_ += 0.55 * ( t.x - 0.58 );
+		float a = smoothstep( - 0.07, 0.2, in_ ) * ( 1.0 - smoothstep( NEAR_END * 0.72, NEAR_END, r ) );
+		q += vec4( p, h, in_ ) * ( a * left );
+		big += t * ( a * left );
+		left *= 1.0 - a;
+		if ( left < 0.02 ) break;
+	}
+	float a = 1.0 - left;
+	if ( a < 0.004 ) return vec4( 0.0 );
+	q /= a;
+	big /= a;
+	vec4 small = puffs( ( q.xy + q.z * lean ).yx + 0.37, 1.7, inv );
+	float puff = 0.7 * big.x + 0.3 * small.x;
+	float high = clamp( q.z * 2.5, 0.0, 1.0 );
+	// Hard and heaped up in the sun's light, torn and drying at the sides and under the base.
+	float rag = mix( small.w, small.x, high );
+	float solid = smoothstep( 0.0, mix( 0.8, 0.4, high ), a * 1.35 - ( 1.0 - rag ) * 0.75 );
+	float facing = - dot( big.yz + small.zy * 0.4, uBy.xz + uBy.y * lean );
+	float there = heap( heapsAt( q.xy + uBy.xz * 0.35, inv ) ) - q.z;
+	float over = 0.5 * ( max( q.w, 0.0 ) + max( there, 0.0 ) );
+	float lit = exp( - 8.0 * max( over - 0.02, 0.0 ) ) * clamp( 0.6 + 0.35 * high + 1.3 * facing + 0.8 * ( puff - 0.6 ), 0.0, 1.0 ) * mix( against, 1.0, 0.6 * ( 1.0 - solid ) );
+	vec3 c = cloudColour( lit, high, smoothstep( 0.0, 0.5, q.w ), 1.0 - solid, glare, low );
+	return vec4( c, solid );
+}
+
+// The clouds far off: rows of them seen from the side, each standing on its flat base at its own bearing.
+vec4 farClouds( vec3 d, float up, vec3 low, vec3 glare, float against ) {
+	vec4 sum = vec4( 0.0 );
+	float flat_ = max( length( d.xz ), 1e-3 );
+	float el = up / flat_;
+	vec2 u = d.xz / flat_;
+	for ( int i = 0; i < ROWS; i ++ ) {
+		float k = float( i );
+		float R = ${NEAREST_ROW_KM.toFixed(1)} * exp2( 0.6 * k ); // km
+		float base = 1.0 / R - 0.018 - 0.003 * k;
+		float cells = floor( 11.0 * exp2( 0.5 * k ) );
+		if ( el < base * 0.6 || el > base * 3.2 + 0.03 || sum.a > 0.98 ) continue;
+		// The look meets a drum of radius R round the middle of the river: a cloud on it keeps its bearing as the gull goes.
+		float b = dot( uEye.xz, u );
+		float s = sqrt( max( b * b + R * R - dot( uEye.xz, uEye.xz ), 0.01 ) ) - b;
+		vec2 at = uEye.xz + u * s;
+		float y0 = ( uEye.y + el * s ) / R;
+		float x0 = ( atan( at.y, at.x ) / TAU + 0.5 ) * cells + 0.37 * k;
+		float cell = floor( x0 );
+		vec4 seed = hash4( vec2( mod( cell, cells ) + 1.7, k * 7.3 + 2.1 ) );
+		if ( seed.x > 2.6 * uCloud.x - 0.1 ) continue;
+		float half_ = mix( 0.22, 0.48, seed.y );
+		float mid = 0.5 + ( seed.z - 0.5 ) * ( 1.0 - 2.0 * half_ );
+		float x = ( x0 - cell - mid ) / half_;       // -1 to 1 across the cloud
+		float size = half_ * TAU / cells;            // its half width (radians)
+		float y = ( y0 - base * mix( 0.85, 1.12, seed.w ) ) / size;  // over its base, in half widths
+		float over = 1.0 - x * x;
+		if ( over <= 0.0 || y < - 0.25 || y > 1.4 ) continue;
+		vec2 p = vec2( x, y ) * size * R;
+		vec2 off = seed.zw * 7.0;
+		vec4 big = puffs( p + off, 0.42, R );
+		vec4 small = puffs( p + off.yx, 1.5, R );
+		float lump = textureLod( uForm, vec2( x * 0.15, 0.0 ) + off, 3.0 ).x;
+		float top = sqrt( over ) * mix( 0.1, 1.2, lump ) * mix( 0.6, 1.0, seed.w );
+		float puff = 0.72 * big.x + 0.28 * small.x;
+		float in_ = top - y - ( 1.0 - puff ) * 0.5;
+		float a = smoothstep( 0.0, 0.1, in_ ) * smoothstep( - 0.1, 0.1, y - 0.12 * ( 1.0 - small.w ) );
+		vec2 sun = vec2( dot( uBy.xz, vec2( - u.y, u.x ) ), uBy.y );
+		float facing = - dot( big.yz + small.yz * 0.4, sun );
+		float lit = clamp( smoothstep( 0.0, 0.75, y / max( top, 0.3 ) ) * 0.95 - 0.05 + 0.35 * sun.x * x + 1.3 * facing + 0.7 * ( puff - 0.6 ), 0.0, 1.0 ) * against;
+		vec3 c = cloudColour( lit, clamp( y * 1.5, 0.0, 1.0 ), 1.0, 1.0 - a, glare, low );
+		c = mix( low, c, exp( - R * 0.045 ) );
+		sum.rgb += c * ( a * ( 1.0 - sum.a ) );
+		sum.a += a * ( 1.0 - sum.a );
+	}
+	return vec4( sum.rgb / max( sum.a, 1e-4 ), sum.a );
+}
 
 void main() {
 	vec3 d = normalize( vRay );
@@ -53,46 +181,46 @@ void main() {
 	float a8 = a * a; a8 *= a8; a8 *= a8;
 	float open = 1.0 - uCloud.y;
 	vec3 glare = uSunCol * ( 0.05 * a8 + 0.16 * pow( a, 90.0 ) + uDisc * ( 0.9 * pow( a, 2200.0 ) + 14.0 * smoothstep( 0.99995, 0.99998, a ) ) ) * open;
+	if ( uMoon.b > 0.0 ) {
+		float m = max( dot( d, uBy ), 0.0 );
+		glare += uMoon * ( 0.06 * pow( m, 24.0 ) + 0.3 * pow( m, 900.0 ) ) * open; // (its face is File 6's own: m6props.ts)
+	}
 	sky += glare;
 
-	if ( up > 0.012 ) {
-		// (The layer goes down to the horizon with the curve of the earth, so the farthest clouds are small, not lines.)
+	if ( up > 0.002 ) {
+		gPx = max( length( fwidth( d ) ) * 0.7, 1e-5 );
 		float inv = 1.0 / ( up + 0.055 );
-		vec2 sunXZ = uSunDir.xz * 0.11;
-		if ( uCloud.y < 0.99 ) {
-			float left = 1.0;
-			vec3 sum = vec3( 0.0 );
-			float thr = 1.0 - uCloud.x;
-			float fine = texture2D( uNoise, d.xz * inv * 0.61 + uDrift * 4.7 ).g - 0.5;
-			float soft = 0.05 + 0.02 * min( inv, 12.0 );
-			for ( int i = 0; i < ${LEVELS}; i ++ ) {
-				float lev = ( float( i ) + 0.5 ) / ${LEVELS.toFixed(1)};
-				vec2 p = d.xz * ( inv * ( 1.0 + 0.42 * lev ) ) * 0.125 + uDrift;
-				float n = texture2D( uNoise, p ).r + fine * ( 0.09 + 0.1 * lev );
-				float tall = ( n - thr ) / ( 0.35 + 0.65 * uCloud.x );
-				float in_ = smoothstep( 0.0, soft + 0.12, tall - lev * 0.62 );
-				if ( in_ > 0.001 ) {
-					float there = texture2D( uNoise, p + sunXZ * 0.125 * 4.0 ).r;
-					// Lit by how high in the cloud it is, and by how much less cloud stands between it and the sun.
-					float lit = clamp( 0.12 + 0.95 * lev + 1.7 * ( n - there ), 0.0, 1.0 );
-					// Grey under its base, where it is deep.
-					vec3 c = mix( uShade, uLit, lit ) * ( 1.0 - 0.34 * smoothstep( 0.05, 0.55, tall ) * ( 1.0 - lev ) );
-					// Thin edges towards the sun are lit through.
-					c += glare * 0.8 * ( 1.0 - in_ );
-					sum += c * ( in_ * left );
-					left *= 1.0 - in_;
-				}
+		// Mares' tails, eight kilometres up: they hardly go by.
+		vec2 v = d.xz / ( up + 0.14 );
+		if ( uCloud.w > 0.0 ) {
+			v = vec2( 0.79 * v.x + 0.61 * v.y, 0.79 * v.y - 0.61 * v.x ) + uDrift * 0.6;
+			float bend = textureLod( uNoise, v * 0.05, 2.5 ).r;
+			if ( bend > 0.3 ) {
+				float w = textureLod( uForm, v * vec2( 0.035, 0.16 ) + vec2( 0.0, 0.11 * bend ), 0.0 ).w * 0.65 + textureLod( uForm, v * vec2( 0.09, 0.55 ) + 0.4 * bend, 0.5 ).w * 0.35;
+				sky = mix( sky, uLit, uCloud.w * smoothstep( 0.42, 0.85, w ) * smoothstep( 0.3, 0.75, bend ) * smoothstep( 0.02, 0.2, up ) );
 			}
-			float far = exp( - inv * 0.05 ) * smoothstep( 0.012, 0.06, up );
-			sum = mix( sky * ( 1.0 - left ), sum, far );
-			sky = mix( sky, sky * left + sum, open );
+		}
+		if ( uCloud.y < 0.99 && uCloud.x > 0.0 ) {
+			// Seen against the light a cloud shows its dark side, but for its edge.
+			float against = 1.0 - 0.6 * a * a * a * a;
+			vec4 far = farClouds( d, up, low, glare, against );
+			sky = mix( sky, far.rgb, far.a * open );
+			vec4 near = nearClouds( d, inv, low, glare, against );
+			sky = mix( sky, near.rgb, near.a * open );
 		}
 		if ( uCloud.y > 0.01 ) {
-			// A lid: long rolls, paler where it thins.
+			// A closed sky: a high sheet that thins to a paler gap here and there, and rags of scud under it, lower and
+			// faster, all of it darker the way the weather comes from.
 			vec2 q = d.xz / ( up + 0.12 );
-			float n = texture2D( uNoise, q * vec2( 0.06, 0.09 ) + uDrift * 0.7 ).r * 0.65 + texture2D( uNoise, q.yx * 0.21 + uDrift ).g * 0.35;
-			float roll = mix( 1.0, 0.68 + 0.64 * n, smoothstep( 0.0, 0.25, up ) );
-			sky *= mix( 1.0, roll, uCloud.y );
+			float sheet = textureLod( uNoise, q * vec2( 0.06, 0.09 ) + uDrift * 0.6, 1.5 ).r;
+			float gap = smoothstep( 0.7, 0.97, textureLod( uNoise, q * 0.03 + uDrift * 0.3 + 0.21, 3.0 ).r );
+			vec2 s = q * 0.24 + uDrift * 2.1;
+			vec4 rag = textureLod( uForm, s, log2( max( gPx * 61.0 * inv, 1.0 ) ) );
+			float bank = textureLod( uNoise, s * 0.31, 2.0 ).r;
+			float scud = smoothstep( 0.42, 0.78, 0.55 * bank + 0.7 * rag.w - 0.2 * gap );
+			float roll = ( 0.84 + 0.42 * sheet + 0.4 * gap ) * mix( 1.0, 0.5 + 0.36 * rag.x, scud );
+			roll *= 1.0 - 0.24 * dot( d.xz, uFrom );
+			sky *= mix( 1.0, mix( 1.0, roll, smoothstep( 0.0, 0.2, up ) ), uCloud.y );
 		}
 	}
 	sky = mix( sky, ( low + uGlow * ( t2 * t2 ) ) * ${AIR_SHARE.toFixed(2)}, uCloud.z ); // what a hill is lost in (air.ts)
@@ -111,6 +239,9 @@ void main() {
 // handoff: (patina) the tile is made in src/render/noiseTile.ts now, where the walls and the roofs read it too.
 export { cloudNoise } from '../../render/noiseTile';
 
+/** What a cloud gives back of the moon's light, beside the sun's 0.82 / pi in the table: held down, or by night the clouds are the brightest thing there is. */
+const MOON_ON_CLOUD = 0.16;
+
 export class SkyDome {
   readonly mesh: THREE.Mesh<THREE.BoxGeometry, THREE.ShaderMaterial>;
   /** (trifles) Where the clouds have drifted to over the ground: their shadows go with it (cloudShade.ts). */
@@ -122,7 +253,7 @@ export class SkyDome {
 
   constructor() {
     const c = () => ({ value: new THREE.Vector3() });
-    this.u = { uZen: c(), uAway: c(), uToward: c(), uGlow: c(), uGround: c(), uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: c(), uDisc: { value: 1 }, uLit: c(), uShade: c(), uCloud: c(), uDrift: { value: this.drift }, uNoise: { value: noiseTile() } };
+    this.u = { uZen: c(), uAway: c(), uToward: c(), uGlow: c(), uGround: c(), uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uBy: { value: new THREE.Vector3(0, 1, 0) }, uMoon: c(), uSunCol: c(), uDisc: { value: 1 }, uLit: c(), uShade: c(), uCloud: { value: new THREE.Vector4() }, uDrift: { value: this.drift }, uEye: c(), uFrom: { value: new THREE.Vector2(-0.7, 0.7) }, uNoise: { value: noiseTile() }, uForm: { value: cloudFormTile() } };
     const material = new THREE.ShaderMaterial({ name: 'sky', vertexShader: vertex, fragmentShader: fragment, uniforms: this.u, side: THREE.BackSide, depthWrite: false, fog: false });
     this.mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), material);
     this.mesh.scale.setScalar(20000);
@@ -133,7 +264,7 @@ export class SkyDome {
   }
 
   /** The light, the cloud (0 … 1), and how far mist hides the sky (0 … 1). */
-  set(s: SkyLight, cover: number, mist: number, sunDir: THREE.Vector3): void {
+  set(s: SkyLight, cover: number, mist: number, sunDir: THREE.Vector3, moon?: { dir: THREE.Vector3; light: number; colour: THREE.Color }): void {
     const u = this.u;
     const put = (v: THREE.Vector3, k: Rgb, f = 1) => v.set(k[0] * f, k[1] * f, k[2] * f);
     put(u.uZen.value, s.zen);
@@ -142,10 +273,20 @@ export class SkyDome {
     put(u.uGlow.value, s.glow);
     put(u.uGround.value, s.ground);
     put(u.uSunCol.value, s.sunCol, s.sun);
+    const night = Math.min(1, (moon?.light ?? 0) / 0.2);
+    u.uMoon.value.set(0, 0, 0);
+    u.uBy.value.copy(sunDir).normalize();
     put(u.uLit.value, s.cloudLit);
+    if (moon && night > 0) {
+      u.uMoon.value.set(moon.colour.r, moon.colour.g, moon.colour.b).multiplyScalar(moon.light);
+      u.uLit.value.addScaledVector(u.uMoon.value, MOON_ON_CLOUD);
+      u.uBy.value.lerp(moon.dir, night);
+      u.uBy.value.y += 1e-3; // (never nought, were the two ever opposite)
+      u.uBy.value.normalize();
+    }
     put(u.uShade.value, s.cloudShade);
     u.uSunDir.value.copy(sunDir).normalize();
-    u.uCloud.value.set(Math.min(cover, 0.75), s.lid, mist);
+    u.uCloud.value.set(Math.min(cover, 0.75), s.lid, mist, 0.34 * (1 - s.lid));
   }
 
   /** The sun's own face: off while the sky is drawn as the light of the town (its light is the sun's lamp). */
@@ -156,6 +297,9 @@ export class SkyDome {
   /** Clouds move with the wind aloft, about twice the wind below, on a layer a kilometre up (scene x and z, m/s). */
   update(camera: THREE.Camera, dt: number, windToX: number, windToZ: number): void {
     this.mesh.position.copy(camera.position);
+    this.u.uEye.value.copy(camera.position).multiplyScalar(0.001).clampLength(0, 0.7 * NEAREST_ROW_KM);
+    const wind = Math.hypot(windToX, windToZ);
+    if (wind > 0.5) this.u.uFrom.value.set(-windToX / wind, -windToZ / wind);
     this.over.x -= windToX * 2 * dt * CLOUD_PER_M;
     this.over.y -= windToZ * 2 * dt * CLOUD_PER_M;
     this.drift.copy(this.over).addScaledVector(this.at.set(camera.position.x, camera.position.z), CLOUD_PER_M);

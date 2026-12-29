@@ -11,11 +11,13 @@ import { noiseTile } from '../../render/noiseTile';
  * material: walls, roofs and stone hold that texture already (patina.ts, `uTile`), and share it. Drawing only.
  */
 
-/** Turns of the noise to a metre of the cloud layer (which is a kilometre up: skyDome.ts). */
-export const CLOUD_PER_M = 0.125 / 1000;
+/** Turns of the noise to a cloud's height, which is a kilometre: the sky (skyDome.ts), its shadows and the river's mirror (render/water.ts) all read it so. */
+export const CLOUD_TURN = 0.19;
+/** And to a metre of the layer. */
+export const CLOUD_PER_M = CLOUD_TURN / 1000;
 /** What a cloud's shadow takes of the sun's light, at most. */
 export const CLOUD_SHADE = 0.82;
-/** How far into a cloud (in the noise's own height) the shade is whole: its edge, some 60 m of ground. */
+/** How far into a cloud (in the noise's own height) the shade is whole: its edge, some 40 m of ground. */
 const EDGE = 0.2;
 
 const tile = Object.create(null) as { value?: THREE.Texture };
@@ -58,7 +60,7 @@ export function setCloudShade(elevationDeg: number, cover: number, lid: number, 
   u.z = shadeTaken(elevationDeg, cover, lid);
   u.w = Math.min(cover, 0.75);
   // (As the sky itself has it, so that whoever stands in the shade sees the cloud before the sun.)
-  const inv = 0.125 / (Math.max(sunDir.y, 0) + 0.055);
+  const inv = CLOUD_TURN / (Math.max(sunDir.y, 0) + 0.055);
   lean.x = sunDir.x * inv;
   lean.y = sunDir.z * inv;
 }
