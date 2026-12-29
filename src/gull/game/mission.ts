@@ -589,6 +589,8 @@ export abstract class Mission implements GullHost, GuardHost {
   protected onFoodSecured(_it: Item, _how: string): void {}
   protected onTargetHit(_t: PoopTarget, _p: Poop): void {}
   protected onSplat(_at: V3): void {}
+  /** handoff: (O-129) The gull has given its long call: a file's gulls may come to it (m1trouble.ts). */
+  protected onLongCall(): void {}
   protected onTagged(_g: Guard): void {}
   protected onPerchedHook(_p: Perch): void {}
   /** G: signal (Mission 2's flock). True if it did something; otherwise the gull gives a long call. */
@@ -2412,6 +2414,7 @@ export abstract class Mission implements GullHost, GuardHost {
     this.sfx(whole ? 'long_call' : 'squawk', undefined, -2, 0.95 + ((this.stats.calls * 7) % 15) / 100);
     this.flock.answerCall(this.gull.pos, 40);
     if (this.emitNoise(this.gull.pos, 25, 'call') > 0) this.raiseAlert('call', HEAT.call);
+    this.onLongCall();
   }
 
   // ------------------------------------------------------------------ guard callbacks
