@@ -1,8 +1,8 @@
 # The effects: how each family is made, what it measures, and the mix
 
 Every effect, bed and room in Gull Britannia is a model of the thing that makes it, written in TypeScript in
-`src/gull/app/sound/fx/` and baked into buffers after the first gesture by a worker (never on the loading screen). No
-samples, no outside audio, no dependency. The music is agent maestro's and is not described here.
+`src/gull/app/sound/fx/` and baked into buffers after the first gesture by a worker (never on the loading screen). Two
+small files of recordings (a typewriter, paper and a shutter: `fx/recorded.ts`, CC0, 186 KB) are layers in a dozen of them; nothing else is outside audio. The music is agent maestro's and is not described here.
 
 Nobody building this can listen. Each sound was made by craft that is known to work, then measured against what the
 real thing measures, and every family is rendered to files a person can play: `tools/foley/audition.sh <outdir>`.
@@ -39,11 +39,41 @@ cues and the gull's own: `hold`, `tests/gull/soundStore.test.ts`). Five minutes 
 | Family | Made as | Checked against the world |
 | --- | --- | --- |
 | The gull's calls | kyow notes (a head-down note, then three or four kyows rising to a break and falling), the long call, mew, alarm (harsh, with subharmonics), begging, a flock in stereo, a far gull that is one of seven things a gull says (the air dulls it, not the model) | energy 1 to 4 kHz over 60 per cent of every take; a kyow 0.2 to 0.34 s |
-| Wings and feet | a wingbeat as a push of air (low thump and a band of noise that sweeps with the stroke); take-off as a hop, scrabble and hard beats; feet as a pad and a claw on each surface's modes | slate's centroid over 2 kHz, planks' under 1 kHz |
+| Wings and feet | a wingbeat as a push of air (low thump and a band of noise that sweeps with the stroke); take-off as a hop, scrabble and hard beats; feet as a pad and a claw on each surface's modes | slate's centroid 0.9 to 2.5 kHz (it was over 2 kHz, and harsh), planks' under three-quarters of it |
 | Water | splash: a slap, a low thump first, a cavity's bubble, spray 20 to 35 ms later, a slosh and seventy bubbles; plop, paddle, skim, laps at a quay and a hull, drip, mud's pops | broadband, the first 30 ms lower in centroid than the rest |
 | People | wordless voices through a man's or a woman's formants (D152); "Oi" a shout; talk too far for words; pea whistles with the pea's warble; boots, a kick, a throw; a dog; tea, a samovar, a kettle; the wireless as a band and a voice through a small speaker | a man's shout f0 140 to 260 Hz, energy 400 Hz to 3 kHz over 60 per cent |
 | Machines | car horn (a buzzing diaphragm), a jet's wash and a strike (the jets themselves are loops flown past the ear: below); the tank's turret and gun (crack, blast, echoes off the hills); a hand siren; a missile's launch and pass; steam whistles; the diesel's two-tone horn; doors slammed along a train, rail joints, brakes; bells (a cast bell's partials, a handbell's); halyards, creaks, a yard's mallet, saw and plate; S-197's crate, winch, hatch, pump; chains, a ramp, the searchlight's arc | each by its own physics; see the table below |
-| Cues | delivered: a rubber stamp; an order done: a pencil's tick and two taps of its end; tagged: a camera's shutter; award: medals and a handbell; the ladder up: wood blocks rising, a drum under the klaxon, the klaxon twice; down: wood blocks falling, and at calm a shuffle of paper | none is in a key, so none fights the music; none that play repeats rings a bell (the lead, O-80: an order is done seven times in File 1's first 99 s), and `tests/gull/foley.test.ts` measures the ring after the strike |
+| Cues | delivered: the desk's own stamp brought down with an arm behind it; an order done: a pencil's tick on paper and two taps of its end, the desk under the second; tagged: a camera's shutter, recorded, with the camera's body modelled behind it and the film wound on; award: medals pinned to a coat and a handbell; the ladder up: wood blocks rising, a drum under the klaxon, the klaxon twice; down: wood blocks falling, and at calm a shuffle of paper | none is in a key, so none fights the music; none that play repeats rings a bell (the lead, O-80: an order is done seven times in File 1's first 99 s), and `tests/gull/foley.test.ts` measures the ring after the strike |
+
+## The interface: Section G's desk (`fx/defs/desk.ts`, `src/gull/ui/sounds.ts`, O-127)
+
+| What happens | What is heard | Loudest 400 ms (LUFS) | Length (s) |
+| --- | --- | ---: | ---: |
+| The focus moves (keys, a pad) | `ui_move`: a card's edge | −44 | 0.05 |
+| A button | `ui_press`: a typewriter's key | −34 | 0.10 |
+| Back, or a sheet shut | `ui_back`: paper laid down | −35 | 0.12 |
+| A sheet or a briefing opens | `ui_open`: a folder opened | −34 | 0.12 |
+| A file begun | `ui_begin`: the stamp, then its drawer | −29 | 0.45 |
+| A switch, or a slider's step | `ui_tick`: a pencil's tick, its pitch with the slider | −38 | 0.07 |
+| A locked file | `ui_refuse`: a dry knock and no answer | −34 | 0.10 |
+| Paused; flying again | `ui_pause`, `ui_resume`: a teacup down, and up | −34, −36 | 0.12 |
+
+One listener at the root hears every press, focus and slider and gives one act one sound; a prompt says so where the rule
+would guess wrong (`data-sound="begin"`, `"tick"`). Runs are thinned (`Run`), a pointer crossing a card says nothing, and
+nothing sounds on the loading screen or before the browser allows it. The desk has a bus of its own beside the effects':
+their volume, the mute, and heard in the pause menu, where the effects are not.
+
+**What comes up on the glass in play** is the same desk's, very small, asked for by the same listener from the interface's
+own state (`platesSaid`): `radio_open` and `radio_close` round a run of the radio's lines (not between two), `slip` for a
+line in the feed (not when the mission's own cue came with it), `typed` for a headline that is no alarm, `photo` for a
+print. Nothing steps back for them. −28 to −37 LUFS.
+
+**One stamp** (`stamp(sr, r, size, k)`): 0.6 begins a file, 1 is Delivered, 1.5 an order of the day.
+
+## Nothing is doubled (`Engine.twice`)
+
+The same effect asked for again within 50 ms from within 4 m is played once; a wingbeat not within 160 ms (the audit
+counted 1,615 of them within 50 ms of another in ten minutes). Sounds scattered by a bed are exempt.
 
 ## Beds (`fx/beds.ts`, `fx/strew.ts`)
 
@@ -251,6 +281,51 @@ What must be heard, over the bed of a state (`overBed`; the most any third of an
 
 The least is the delivery's stamp, a low thump, in a street and at the third rung; with the music on, the score's sting is played in its place (not measured here).
 
+### With the music at its new level (O-127)
+
+The tables above are the stage's own, of December 2026 before O-127, with the score as quiet as it then was. With a stand-in at the new score's levels (the title −19 LUFS, a calm bed −26, −21 at the third rung), old mix and new:
+
+| State | As found (LUFS, loudest 400 ms, dBTP) | Old mix, music at its new level | New mix | Telephone: old, new (LUFS) |
+| --- | ---: | ---: | ---: | ---: |
+| title | −46.6, −42.8, −32.3 | −19.0, −15.5, −5.1 | −19.0, −15.5, −5.0 | −21.7, −21.7 |
+| briefing | −21.4, −18.6, −4.0 | −20.7, −17.1, −4.1 | −20.7, −16.0, −3.5 | −23.6, −23.4 |
+| calm | −23.0, −13.6, −6.8 | −21.4, −13.2, −5.8 | −21.2, −12.6, −5.8 | −23.0, −22.7 |
+| street | −20.5, −19.3, −5.9 | −19.9, −18.7, −5.7 | −19.9, −18.7, −5.1 | −28.0, −28.0 |
+| afloat | −25.5, −20.0, −9.1 | −25.5, −20.0, −9.1 | −25.5, −20.0, −9.2 | −29.1, −29.1 |
+| inside | −17.7, −14.8, −4.2 | −17.7, −14.8, −4.2 | −17.7, −14.9, −4.2 | −27.8, −27.7 |
+| carrying | −24.1, −20.1, −3.0 | −21.5, −17.9, −3.0 | −21.3, −15.8, −3.3 | −24.2, −23.9 |
+| watched1 | −20.4, −17.4, −4.1 | −18.8, −16.5, −4.1 | −18.7, −15.5, −4.1 | −28.1, −27.5 |
+| watched2 | −20.1, −13.2, −3.9 | −17.9, −11.9, −4.5 | −17.9, −13.0, −4.1 | −22.5, −22.7 |
+| watched3 | −19.9, −12.2, −4.1 | −16.8, −11.6, −3.9 | −17.2, −12.3, −3.9 | −20.4, −21.1 |
+| seen | −19.6, −11.4, −4.0 | −16.8, −11.4, −4.0 | −16.6, −10.5, −4.1 | −20.2, −20.1 |
+| warning | −18.9, −13.5, −5.9 | −18.6, −13.4, −5.7 | −18.7, −13.5, −5.7 | −23.1, −23.3 |
+| pass | −19.0, −12.8, −4.2 | −18.9, −12.8, −4.2 | −18.9, −12.8, −4.2 | −22.0, −22.0 |
+| gun | −20.9, −18.9, −4.3 | −20.9, −18.9, −4.3 | −20.4, −15.9, −3.9 | −32.4, −29.0 |
+| end | −15.9, −13.7, −4.9 | −17.6, −13.0, −4.1 | −17.9, −13.9, −5.0 | −19.7, −20.2 |
+| paused | −57.4, −54.1, −43.2 | −35.4, −32.0, −21.2 | −35.4, −32.0, −21.2 | −37.1, −37.1 |
+
+What must be heard, old mix → new (dB):
+
+| Cue | calm | street | afloat | inside | carrying | watched1 | watched2 | watched3 | Telephone, the least: old, new |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `objective` | 17.6 → 19.0 | 15.9 → 16.7 | 14.7 → 19.7 | 30.5 → 36.5 | 13.9 → 19.6 | 15.4 → 18.6 | 14.9 → 18.3 | 10.6 → 16.6 | 11.8, 17.4 |
+| `tag` | 12.0 → 14.0 | 25.3 → 18.0 | 18.2 → 20.5 | 45.3 → 38.7 | 15.7 → 15.7 | 20.9 → 16.7 | 23.0 → 16.7 | 17.0 → 13.1 | 12.4, 13.5 |
+| `deliver` | 13.4 → 11.7 | 2.9 → 14.7 | 7.3 → 17.7 | 27.0 → 34.7 | 5.8 → 13.9 | 1.3 → 12.8 | 3.4 → 17.7 | 3.4 → 14.0 | 3.4, 12.7 |
+| `rung_up_1` | 22.6 → 25.5 | 23.1 → 26.1 | 21.4 → 29.8 | 34.1 → 26.4 | 22.8 → 24.1 | 21.7 → 31.1 | 21.4 → 26.4 | 16.8 → 22.5 | 18.0, 23.0 |
+| `rung_up_2` | 21.7 → 18.2 | 29.3 → 25.4 | 25.2 → 25.6 | 38.6 → 42.3 | 21.2 → 21.2 | 22.6 → 21.1 | 22.1 → 20.5 | 17.8 → 17.2 | 19.1, 17.6 |
+| `alert` | 23.5 → 23.5 | 23.4 → 26.5 | 27.7 → 27.7 | 43.3 → 44.9 | 25.4 → 25.5 | 29.5 → 30.4 | 27.9 → 25.2 | 20.3 → 20.3 | 20.7, 20.7 |
+| `whistle` | 28.7 → 28.7 | 35.2 → 35.4 | 34.1 → 34.1 | 33.2 → 33.2 | 27.0 → 27.0 | 36.9 → 37.0 | 29.5 → 29.4 | 27.4 → 27.3 | 27.2, 27.2 |
+| `oi` | 21.2 → 21.4 | 23.2 → 23.3 | 22.9 → 23.1 | 35.7 → 35.8 | 21.5 → 21.8 | 24.7 → 23.2 | 23.9 → 24.2 | 18.0 → 18.0 | 18.6, 18.6 |
+| `sam_siren` | 18.1 → 18.1 | 20.7 → 20.7 | 22.0 → 22.1 | 35.5 → 35.7 | 18.2 → 18.1 | 25.1 → 25.0 | 16.3 → 16.2 | 14.7 → 14.8 | 17.5, 17.1 |
+| `lost` | 21.7 | 18.2 | 20.5 | 26.8 | 21.1 | 16.8 | 19.5 | 16.1 |  , 16.9 |
+| `spotted` | 13.8 | 7.0 | 12.3 | 26.9 | 11.2 | 11.1 | 9.9 | 5.9 |  , 6.3 |
+| `tank_gun` | 14.5 | 23.8 | 19.1 | 23.9 | 13.2 | 16.3 | 19.6 | 14.7 |  , 12.4 |
+| `radio_open` | 3.9 | 2.7 | 8.5 | 33.1 | 5.2 | 6.2 | 1.6 | 0.3 |  , 4.2 |
+| `slip` | 8.8 | 7.2 | 14.8 | 26.9 | 7.6 | 12.1 | 3.8 | 6.7 |  , 7.8 |
+| `typed` | 17.9 | 23.1 | 23.2 | 37.3 | 19.9 | 20.0 | 17.1 | 14.9 |  , 15.4 |
+| `photo` | 13.1 | 27.0 | 20.9 | 47.6 | 15.3 | 22.5 | 20.6 | 16.5 |  , 13.5 |
+
+
 **Even sound** (Settings, off by default): a soft three to one before the limiter. The three quietest and the three loudest as heard: title −46.6 to −35.9 LUFS, calm flight −23.0 to −21.9, afloat −25.5 to −22.8; loudest 400 ms at rung 3 −12.2 to −15.2, five jets −12.8 to −16.4, inside −14.8 to −18.7.
 
 **Beds that never come round** (`strand.ts`). A layer's texture is played as pieces of 0.9 to 7.5 s, each from somewhere
@@ -293,6 +368,23 @@ within 1 dB beside it of what it was when it was placed nowhere (`besideMusic`; 
 Buses by kind: the gull 0 dB, the room the gull is in (a hull) −1, the world −2, people −1, mission cues +1, the loud things −2 (the balance of calm flight: `MIX` moves it). The world
 and the people step back 4 dB for 0.6 s under a mission cue. All of it is lifted 12 dB (`FX_TRIM_DB`) into a glue
 compressor (2:1 from −20 dB), then the effects volume, the master volume and the master chain's limiter.
+
+### The music makes room (`stage/room.ts`)
+
+What tells the player something is heard over the music because the music gives way, not because the cue is louder. When a
+cue, a guard's call or a siren begins, the score steps back within 25 ms and comes back over a third of a second once it is
+over, and further in the band where cues live (two shallow dips, about 1.4 and 2.8 kHz): a cue −5 dB and −5 in the band for
+0.7 s, a call −6 and −6 for 1.1 s, an alarm −8 and −6 for 1.6 s, the missiles' siren −8 and −6 for 6 s. One cue inside another never lets it
+up early. The states' own share is `MIX`'s music column.
+
+### The limiter (`limit/`)
+
+The browser's compressor before the end lets the first 2 ms of a crack through. After it now stands a limiter that does
+not: it looks 2 ms ahead, reads the true peak (four times oversampled) and turns down before the peak comes, so nothing
+leaves over −1.3 dBTP; under that it is a 2 ms delay and nothing else. It is an AudioWorklet (1.8 KB, fetched with the
+first gesture), so off the main thread; until it has come, and where a browser has none, a curve that bends under the same ceiling
+stands in. `tests/gull/limiter.test.ts` gives it noise 12 dB over, a sine whose peaks fall between samples, one crack, a gun and
+a square: none passes −1 dBTP.
 
 Measured (`tools/foley/audition.sh`, the scene renderer mixing as the engine does, at the default volumes, before the
 glue and limiter):

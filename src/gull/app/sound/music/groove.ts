@@ -36,44 +36,12 @@ interface Feel {
 }
 
 const FEELS = {
-  /** Four to the bar with the back beat: the beat groups' own. */
-  beat: {
-    time: [[['hat', 'm.s.m.s.m.s.m.s.']], [['hat', 'm.s.m.s.m.s.m...'], ['hato', '..............s.']], [['hat', 'm.s.m...m.s.m.s.'], ['hato', '......s.........']]],
-    kick: ['h.....m.h.......', 'h.......h.m.....', 'h.....m.h.....s.', 'h...m...h.m.....'],
-    back: [['snr', '....h.......h...']],
-    ghosts: [3, 7, 9, 11, 15],
-    ghost: 'ghost',
-  },
   /** Faster and busier, tambourine and all: the shake. */
   shake: {
     time: [[['hat', 'm.m.m.m.m.m.m.m.'], ['jingle', '....m.......m...']], [['ride', 'm.s.m.s.m.s.m.s.'], ['jingle', 's.s.m.s.s.s.m.s.']], [['hat', 'm.m.m.m.m.m...m.'], ['hato', '............m...'], ['jingle', '....m.......m...']]],
     kick: ['h..m..m.h.......', 'h.....m...h.....', 'h..m....h.m.....', 'h.....m.h.m.....'],
     back: [['snr', '....h.......h...']],
     ghosts: [1, 7, 9, 11, 13, 15],
-    ghost: 'ghost',
-  },
-  /** A man being followed: the ride, the rim, bongos running underneath. */
-  spy: {
-    time: [
-      [['ride', 'm...s...m...s...'], ['bongohi', 'm.ss..s.m.ss..s.'], ['bongolo', '....m.......m...']],
-      [['ride', 'm...s...m...s.s.'], ['bongohi', 'm.s.s.ssm.s.s...'], ['bongolo', '......m.......ms']],
-      [['ride', 'm...s.s.m...s...'], ['bongohi', 's.sm..s.s.sm..s.'], ['bongolo', '....m..s....m...']],
-    ],
-    kick: ['m.....s.m.......', 'm.........m.....', 'm.....s...m.....'],
-    back: [['xstick', '....m.......m...']],
-    ghosts: [3, 7, 9, 13, 15],
-    ghost: 'ghost',
-  },
-  /** The same man, running. */
-  chase: {
-    time: [
-      [['ride', 'm.m.m.m.m.m.m.m.'], ['bongohi', 'm.ssm.ssm.ssm.ss'], ['bongolo', '..m...m...m...m.']],
-      [['ride', 'm.m.m.m.m.m.m.m.'], ['bongohi', 'mss.mss.mss.ms.s'], ['bongolo', '...m...m...m..m.']],
-      [['hat', 'msmsmsmsmsmsmsms'], ['bongohi', 'm..sm..sm..sm.ss'], ['bongolo', '..m...m...m..m..']],
-    ],
-    kick: ['h.....m.h.m.....', 'h..m....h.....m.', 'h.....m.h..m..m.', 'h...m...h...m...'],
-    back: [['snr', '....h.......h...']],
-    ghosts: [1, 7, 9, 11, 15],
     ghost: 'ghost',
   },
   /** The stick across the rim: borrowed from a beach a long way from Slapton. */
@@ -83,28 +51,6 @@ const FEELS = {
     back: [['xstick', 'm.....m.....m...'], ['xstick', '....m.....m.....'], ['xstick', 'm.....m...m.....']],
     ghosts: [3, 9, 11, 15],
     ghost: 'ghost',
-  },
-  /** The foot on the hat and a finger on the bongos: a room with somebody else in it. */
-  hush: {
-    time: [
-      [['hatp', '....m.......m...'], ['bongohi', 'm..s..s.........'], ['bongolo', '..........m.....']],
-      [['hatp', '....m.......m...'], ['bongohi', '..s...m.....s...'], ['bongolo', 'm.............s.']],
-      [['hatp', '....m.......m...'], ['bongohi', 's...........s.s.'], ['bongolo', '......m.........']],
-      [['hatp', '....m.......m...'], ['bongohi', '......s.s.m.....'], ['bongolo', 'm...........s...']],
-      [['hatp', '....m.......m...'], ['bongohi', '...s....m.......'], ['bongolo', '.s........m...s.']],
-    ],
-    kick: ['................'],
-    back: [],
-    ghosts: [1, 3, 5, 7, 9, 11, 13, 15],
-    ghost: 'bongohi',
-  },
-  /** A train, or a boat-train at the least: the snare running and leaning on two and four. */
-  train: {
-    time: [[['ghost', 'mssmmssmmssmmssm'], ['hatp', '....m.......m...']], [['ghost', 'mssmmssmmssmmmmm'], ['hatp', '....m.......m...']], [['ghost', 'msmsmssmmsmsmssm'], ['hatp', '....m.......m...']]],
-    kick: ['m.......m.......', 'm.......m.....s.', 'm.....s.m.......'],
-    back: [['snr', '....m.......m...']],
-    ghosts: [2, 6, 10, 14],
-    ghost: 'xstick',
   },
   /** The garrison's side drum and its bass drum. */
   parade: {
@@ -134,12 +80,6 @@ const FILLS: [number, [InstName, string][]][] = [
   [12, [['snr', '............m.H.'], ['kick', '.............m..']]],
   [8, [['ghost', '........smsmsm..'], ['snr', '..............hh']]],
 ];
-/** For the bongos and the hat alone: a fill that is only a flurry. */
-const HUSHED: [number, [InstName, string][]][] = [
-  [8, [['bongohi', '........m.s.mms.'], ['bongolo', '..............mm']]],
-  [12, [['bongohi', '............mss.'], ['bongolo', '...............m']]],
-  [8, [['bongolo', '........m..m....'], ['bongohi', '............smsm']]],
-];
 
 /** A roll into the next strain, over the bass drum. */
 const ROLLS: [number, [InstName, string][]][] = [
@@ -150,7 +90,7 @@ const ROLLS: [number, [InstName, string][]][] = [
 ];
 
 /** Where each piece of the kit stands: over to the left, as a desk of three tracks left it. */
-const SEAT: Partial<Record<InstName, number>> = { kick: -0.12, snr: -0.25, ghost: -0.25, xstick: -0.25, hat: -0.42, hato: -0.42, hatp: -0.42, ride: -0.1, crash: -0.4, tomhi: -0.2, tomlo: -0.05, bongohi: 0.42, bongolo: 0.34, jingle: 0.5, snare: 0.1 };
+const SEAT: Partial<Record<InstName, number>> = { kick: -0.12, snr: -0.25, ghost: -0.25, xstick: -0.25, hat: -0.42, hato: -0.42, hatp: -0.42, ride: -0.1, crash: -0.4, tomhi: -0.2, tomlo: -0.05, jingle: 0.5, snare: 0.1 };
 
 /**
  * The drummer, from bar `from` to bar `to`. He fills at the end of every `phrase` bars, and strikes the crash on the
@@ -163,7 +103,7 @@ export function drums(feel: FeelName, from: number, to: number, o: { seed: numbe
   const seen = new Set<string>();
   const phrase = o.phrase ?? 8;
   const pick = <T>(xs: readonly T[]): T => xs[Math.floor(r() * xs.length) % xs.length]!;
-  const fills = feel === 'hush' ? HUSHED : feel === 'parade' ? ROLLS : FILLS;
+  const fills = feel === 'parade' ? ROLLS : FILLS;
   let lastFill = -1;
   for (let bar = from; bar < to; bar++) {
     if (o.skip?.includes(bar)) continue;
@@ -222,36 +162,10 @@ const RIFFS = {
     [[0, 1.4, 'r', 0.75], [1.5, 0.45, '5', 0.6], [2, 0.45, '8', 0.68], [2.5, 0.45, '5', 0.55], [3, 0.9, '<', 0.6]],
     [[0, 0.45, 'r', 0.75], [0.5, 0.45, 'r', 0.55], [1.5, 0.45, 'r', 0.62], [2, 0.9, '3', 0.66], [3, 0.9, '5', 0.62]],
   ],
-  spy: [
-    [[0, 0.9, 'r', 0.72], [1.5, 0.4, 'r', 0.55], [2, 0.45, '7', 0.6], [2.5, 0.9, 'r', 0.62]],
-    [[0, 0.45, 'r', 0.72], [0.5, 0.45, 'r', 0.5], [1.5, 0.45, '5', 0.6], [2.5, 0.45, '7', 0.6], [3.5, 0.45, '<', 0.55]],
-    [[0, 1.4, 'r', 0.72], [2, 0.45, '5', 0.58], [2.5, 0.45, '7', 0.6], [3, 0.9, '8', 0.62]],
-    [[0, 0.9, 'r', 0.72], [1.5, 0.45, '3', 0.58], [2, 0.9, '5', 0.62], [3.5, 0.45, '>', 0.55]],
-    [[0, 0.45, 'r', 0.72], [1, 0.45, 'r', 0.55], [2.5, 0.45, 'r', 0.6], [3, 0.45, '5', 0.55], [3.5, 0.45, '<', 0.55]],
-  ],
-  chase: [
-    [[0, 0.4, 'r', 0.78], [0.5, 0.4, 'r', 0.58], [1, 0.4, '8', 0.66], [1.5, 0.4, 'r', 0.58], [2, 0.4, 'r', 0.7], [2.5, 0.4, '7', 0.6], [3, 0.4, '5', 0.64], [3.5, 0.4, '<', 0.6]],
-    [[0, 0.4, 'r', 0.78], [0.5, 0.4, 'r', 0.58], [1, 0.4, 'r', 0.6], [1.5, 0.4, '5', 0.62], [2, 0.4, 'r', 0.7], [2.5, 0.4, 'r', 0.58], [3, 0.4, '7', 0.64], [3.5, 0.4, '8', 0.6]],
-    [[0, 0.4, 'r', 0.78], [0.5, 0.4, '8', 0.62], [1, 0.4, 'r', 0.6], [1.5, 0.4, '7', 0.6], [2, 0.4, 'r', 0.7], [2.5, 0.4, '5', 0.6], [3, 0.4, 'r', 0.62], [3.5, 0.4, '>', 0.6]],
-  ],
   bossa: [
     [[0, 1.4, 'r', 0.66], [1.5, 0.45, '5', 0.5], [2, 1.4, '5', 0.6], [3.5, 0.45, 'r', 0.5]],
     [[0, 1.4, 'r', 0.66], [1.5, 0.45, 'r', 0.5], [2, 1.4, '5', 0.6], [3.5, 0.45, '<', 0.5]],
     [[0, 1.4, 'r', 0.66], [2, 1.4, '8', 0.58], [3.5, 0.45, '5', 0.5]],
-  ],
-  soul: [
-    [[0, 0.7, 'r', 0.76], [0.75, 0.22, 'r', 0.5], [1.5, 0.45, '7', 0.62], [2.5, 0.45, 'r', 0.66], [3, 0.45, '5', 0.58], [3.5, 0.45, '7', 0.6]],
-    [[0, 0.45, 'r', 0.76], [1, 0.45, '8', 0.62], [1.5, 0.45, '7', 0.58], [2.5, 0.45, '5', 0.64], [3.5, 0.45, '<', 0.58]],
-    [[0, 0.7, 'r', 0.76], [1.5, 0.45, 'r', 0.62], [1.75, 0.22, 'r', 0.46], [2.5, 0.45, '3', 0.6], [3, 0.9, '5', 0.62]],
-  ],
-  /** The trouble's: little, and a different little each time. */
-  worry: [
-    [[0, 1.3, 'r', 0.62], [1.5, 0.45, '5', 0.5], [2, 0.9, 'r', 0.56]],
-    [[0, 0.9, 'r', 0.62], [2.5, 0.45, '7', 0.5], [3, 0.9, 'r', 0.54]],
-    [[0, 1.3, 'r', 0.62], [2, 0.45, '3', 0.52], [2.5, 0.45, '5', 0.5]],
-    [[0, 0.45, 'r', 0.62], [0.5, 0.45, 'r', 0.45], [2, 0.9, '5', 0.55], [3.5, 0.45, '<', 0.48]],
-    [[0, 1.9, 'r', 0.62], [3, 0.45, '5', 0.5], [3.5, 0.45, '>', 0.48]],
-    [[0, 0.9, 'r', 0.62], [1.5, 0.45, 'r', 0.46], [3, 0.9, '7', 0.52]],
   ],
 } satisfies Record<string, Riff[]>;
 export type RiffName = keyof typeof RIFFS;
@@ -326,18 +240,6 @@ const HANDS = {
     [[0, 0.3, 0.62], [2.5, 0.3, 0.55], [3.5, 0.3, 0.5]],
     [[1.5, 0.3, 0.6], [2.5, 0.3, 0.55]],
   ],
-  /** The brass: seldom, and all at once. */
-  brass: [
-    [[0, 0.3, 0.72]],
-    [[2.5, 0.25, 0.62], [3, 0.6, 0.72]],
-    [[0, 0.25, 0.68], [0.5, 0.25, 0.6], [3.5, 0.4, 0.7]],
-    [[1.5, 0.9, 0.7]],
-    [],
-  ],
-  /** Held, breathing once a bar. */
-  held: [[[0, 3.6, 0.42]], [[0, 1.8, 0.42], [2, 1.7, 0.36]], [[0.5, 3.2, 0.4]]],
-  /** The trouble's chord, now and then. */
-  now: [[[0, 3, 0.36]], [], [[1.5, 2, 0.34]], [], [[2.5, 1.2, 0.34]]],
 } satisfies Record<string, [number, number, number][][]>;
 export type HandsName = keyof typeof HANDS;
 

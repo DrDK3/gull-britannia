@@ -91,7 +91,7 @@ export function OrdersPaper({ game, st, onRecord, back }: { game: GullGame; st: 
       <div className="gb-paper-buttons">
         {flown && (
           // (Not in the gale of the last free flight: the pilot could not walk a round in one.)
-          <button onClick={() => game.startOperation('free', st.weather === 'calm' ? 'calm' : 'breeze')} data-fly-orders>
+          <button data-sound="begin" onClick={() => game.startOperation('free', st.weather === 'calm' ? 'calm' : 'breeze')} data-fly-orders>
             Fly them now
           </button>
         )}

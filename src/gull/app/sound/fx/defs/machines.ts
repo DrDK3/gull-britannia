@@ -4,7 +4,7 @@
  * by their modes, whistles and horns as air through a pipe. Each made from a seed, so every take differs.
  */
 import type { FxDef } from '../bake';
-import { Delay, Reson, brown, buf, comb, filter, mixInto, normalise, pink, resonate, saturate, shape, soften, white, wander, type Buf, type Mode } from '../dsp';
+import { Delay, Reson, brown, buf, comb, filter, mixInto, normalise, peakOf, pink, resonate, saturate, shape, soften, white, wander, type Buf, type Mode } from '../dsp';
 import { MATERIAL, grains, knock, type Material } from '../physical';
 import { between, near, type Rng } from '../rng';
 import { arc, ease, voice, type Formant } from '../voice';
@@ -214,6 +214,27 @@ function report(sr: number, r: Rng, dur: number, crack: number, echoes: number[]
     mixInto(out, echo, e * near(r, 1, 0.08) * sr, 1.2 / (i + 1));
   }
   return out;
+}
+
+/**
+ * (mixdown) The tank's own: the report, and in the middle of it the bark, 300 Hz to 1.5 kHz, that a small loudspeaker can
+ * say. It was nine parts in ten under 250 Hz and its crack held it down: sixty metres off it was no louder than the quay.
+ */
+function tankGun(sr: number, r: Rng): Buf {
+  const out = report(sr, r, 2.8, 1, [0.7, 1.5]);
+  const top = peakOf(out);
+  const bark = white(Math.ceil(0.5 * sr), r);
+  filter(bark, sr, 'bp', near(r, 620, 0.08), 0.5);
+  shape(bark, sr, 0.0015, 0.075);
+  mixInto(out, normalise(bark, top), 0, 0.9);
+  // And it comes back off the hills with some of its middle left.
+  for (const [at, g] of [[0.7, 0.16], [1.5, 0.08]] as const) {
+    const far = white(Math.ceil(0.8 * sr), r);
+    filter(far, sr, 'bp', near(r, 430, 0.1), 0.6);
+    shape(far, sr, 0.05, 0.2);
+    mixInto(out, normalise(far, top), near(r, at, 0.08) * sr, g);
+  }
+  return saturate(normalise(out, 1), 1.6);
 }
 
 /** (File 9) A torpedo away: the tube's air let go under water, the boil of it coming up, and the motor going off. */
@@ -744,19 +765,31 @@ function ramp(sr: number, r: Rng): Buf {
 }
 
 /** The searchlight's arc striking: a relay's snap and the carbons' fizz. */
-function arcStrike(sr: number, r: Rng, zing = 0): Buf {
-  const out = buf(sr, zing ? 0.6 : 0.4);
+function arcStrike(sr: number, r: Rng): Buf {
+  const out = buf(sr, 0.4);
   mixInto(out, knock(sr, 0.08, LINK, 1, r), 0, 1);
   const fizz = white(out.length, r);
   filter(fizz, sr, 'hp', 2500, 0.7);
   // The arc's own hum: the supply's ripple, rough.
   for (let i = 0; i < fizz.length; i++) fizz[i] = fizz[i]! * (0.5 + 0.5 * Math.sign(Math.sin((2 * Math.PI * 100 * i) / sr)));
-  shape(fizz, sr, 0.005, zing ? 0.2 : 0.12);
+  shape(fizz, sr, 0.005, 0.12);
   mixInto(out, fizz, 0, 0.3);
-  if (zing) {
-    const z = voice(sr, { dur: 0.45, f0: (k) => 1800 * (1 + 0.3 * k), amp: arc(0.05, 0.6), tilt: () => 6, formants: () => [[2200, 800, 1]], breath: () => 0.2, jitter: 0.01 }, r);
-    mixInto(out, z, 0.02 * sr, 0.2);
-  }
+  return out;
+}
+
+/** (mixdown) Caught in the light: the big contactor thrown over, the arc's fizz and the supply's growl swelling as the beam finds her. */
+function caught(sr: number, r: Rng): Buf {
+  const out = buf(sr, 0.7);
+  const box: Material = { modes: [{ f: near(r, 165, 0.05), tau: 0.05, amp: 1 }, { f: near(r, 395, 0.05), tau: 0.035, amp: 0.9 }, { f: 960, tau: 0.02, amp: 0.6 }, { f: 1650, tau: 0.01, amp: 0.3 }], grit: 0.1, hard: 0.7 };
+  mixInto(out, knock(sr, 0.3, box, 1, r), 0, 1);
+  mixInto(out, knock(sr, 0.2, box, 0.5, r), between(r, 0.045, 0.06) * sr, 0.6);
+  const growl = voice(sr, { dur: 0.62, f0: (k) => 100 * (1 + 0.04 * k), amp: arc(0.12, 0.75), tilt: () => 4, formants: () => [[700, 300, 1], [1500, 500, 0.7]], breath: () => 0.15, jitter: 0.01 }, r);
+  mixInto(out, growl, 0.02 * sr, 0.55);
+  const fizz = white(Math.ceil(0.55 * sr), r);
+  filter(fizz, sr, 'bp', 1900, 0.5);
+  for (let i = 0; i < fizz.length; i++) fizz[i]! *= 0.55 + 0.45 * Math.sin((2 * Math.PI * 100 * i) / sr);
+  shape(fizz, sr, 0.03, 0.2);
+  mixInto(out, fizz, 0.02 * sr, 0.35);
   return out;
 }
 
@@ -836,17 +869,17 @@ export const MACHINE_FX: Record<string, FxDef> = {
   jet_wash: { len: 1.2, takes: 3, sr: 22050, loud: -14, spread: { rate: 0.05, gain: 1 }, make: (sr, r) => buffet(sr, r, 0, 450) },
   prop_wash: { len: 1.2, takes: 3, sr: 22050, loud: -15, spread: { rate: 0.05, gain: 1 }, make: (sr, r) => buffet(sr, r, 26, 380) }, // handoff: (floats)
   heli_wash: { len: 1.2, takes: 3, sr: 22050, loud: -15, spread: { rate: 0.05, gain: 1 }, make: (sr, r) => buffet(sr, r, 12, 300) },
-  jet_strike: { len: 2.2, takes: 3, loud: -14, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => jetStrike(sr, r) },
+  jet_strike: { len: 2.2, takes: 4, loud: -15, hold: 6, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => jetStrike(sr, r) },
   tank_turret: { len: 1.5, takes: 3, loud: -20, spread: { rate: 0.04, gain: 1 }, make: (sr, r) => tankTurret(sr, r) },
-  tank_gun: { len: 2.8, takes: 3, sr: 22050, loud: -10, spread: { rate: 0.04, gain: 1 }, make: (sr, r) => report(sr, r, 2.8, 1, [0.7, 1.5]) },
+  tank_gun: { len: 2.8, takes: 4, sr: 22050, loud: -13, hold: 10, spread: { rate: 0.04, gain: 1 }, make: tankGun },
   torpedo_away: { len: 3.2, takes: 3, sr: 22050, loud: -17, spread: { rate: 0.02, gain: 1 }, make: (sr, r) => torpedoAway(sr, r) },
   lighter_burst: { len: 6.5, takes: 3, sr: 22050, loud: -10, spread: { rate: 0.02, gain: 1 }, make: (sr, r) => lighterBurst(sr, r) },
   chalk_puff: { len: 0.8, takes: 4, loud: -16, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => chalkPuff(sr, r) },
   sam_siren: { len: SIREN_S, takes: 3, sr: 22050, loud: -16, spread: { rate: 0.02, gain: 1 }, make: (sr, r) => siren(sr, r) },
   sam_klaxon: { len: KLAXON_S, takes: 3, sr: 22050, loud: -16, spread: { rate: 0.02, gain: 1 }, make: (sr, r) => standTo(sr, r) },
   sam_traverse: { len: 1.5, takes: 3, sr: 22050, loud: -22, spread: { rate: 0.04, gain: 1 }, make: (sr, r) => traverse(sr, r) },
-  sam_launch: { len: 3.4, takes: 3, sr: 22050, loud: -10, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => samLaunch(sr, r) },
-  sam_pass: { sr: 32000, len: 0.9, takes: 3, loud: -14, spread: { rate: 0.05, gain: 1 }, make: (sr, r) => samPass(sr, r) },
+  sam_launch: { len: 3.4, takes: 4, sr: 22050, loud: -14, hold: 9, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => samLaunch(sr, r) },
+  sam_pass: { sr: 32000, len: 0.9, takes: 4, loud: -15, hold: 6, spread: { rate: 0.05, gain: 1 }, make: (sr, r) => samPass(sr, r) },
   steamer_astern: { len: 2.4, takes: 3, sr: 22050, loud: -16, spread: { rate: 0.01, gain: 1 }, make: (sr, r) => steamWhistle(sr, r, [[0, 0.5], [0.75, 0.5], [1.5, 0.5]], 2.4) },
   steamer_whistle: { len: 2.8, takes: 3, sr: 22050, loud: -16, spread: { rate: 0.01, gain: 1 }, make: (sr, r) => steamWhistle(sr, r, [[0, 2.5]], 2.8) },
   train_horn: { len: 1.5, takes: 3, loud: -15, spread: { rate: 0.01, gain: 1 }, make: (sr, r) => trainHorn(sr, r) },
@@ -876,7 +909,7 @@ export const MACHINE_FX: Record<string, FxDef> = {
   chain: { sr: 32000, len: 0.8, takes: 4, loud: -20, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => chain(sr, r) },
   ramp: { len: 0.9, takes: 3, loud: -16, spread: { rate: 0.05, gain: 1 }, make: (sr, r) => ramp(sr, r) },
   light_on: { sr: 32000, len: 0.4, takes: 3, loud: -20, spread: { rate: 0.04, gain: 1 }, make: (sr, r) => arcStrike(sr, r) },
-  spotted: { sr: 32000, len: 0.6, takes: 3, loud: -15, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => arcStrike(sr, r, 1) },
+  spotted: { sr: 32000, len: 0.7, takes: 4, loud: -16, hold: 10, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => caught(sr, r) },
   light_lost: { len: 0.3, takes: 3, loud: -20, spread: { rate: 0.04, gain: 1 }, make: (sr, r) => lightLost(sr, r) },
   bell_buoy: { sr: 16000, len: 1.6, takes: 4, loud: -20, spread: { rate: 0.02, gain: 2 }, make: (sr, r) => bellBuoy(sr, r) },
   boom_chain: { sr: 22050, len: 1.4, takes: 4, loud: -18, spread: { rate: 0.05, gain: 1.5 }, make: (sr, r) => boomChain(sr, r) },

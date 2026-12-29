@@ -1,82 +1,137 @@
 /**
- * The music's plan (agent maestro; the lead's rule of O-78 kept and made stricter): which cue sounds when. The notes
- * themselves are in music/cues.ts, the instruments in music/instruments.ts, and the player that schedules them in
- * music/player.ts. Pure: the tests read it in Node.
+ * The music's plan (agent overture): what is played when. The music itself is recorded (tools/score, public/music/score);
+ * the player that schedules it is music/player.ts. Pure: the tests read it in Node.
  *
- * Music is punctuation, not wallpaper (the owner, 22 December: "The soundtrack is irritating and may put people off
- * playing the game."). A file opens with its cue, once; after that the harbour is the soundtrack, and music comes back
- * only as punctuation: a sting when an order is done, the tension figure while the alert ladder is up (trouble has a
- * tune) with a cadence when it comes down, and a band that stands in the scene (File 2's parade, the bandstand). The
- * title's theme plays once and rests `REST.title` seconds before it comes round again. The end sheets and the
- * epilogue play once and stop, and after the epilogue, a rest, the credits.
+ * The rule (docs/sound/music.md, "When music plays"; it replaces O-78's "punctuation"):
+ * - Play has a suite, by day or by night, whose sections follow one another with a rest of some bars between, longer
+ *   every third time: present for more than half of play and never all of it (`restBars`).
+ * - No section is heard twice in six minutes while another has not been heard (`chooseSection`).
+ * - While somebody has something to teach or to warn of, only the sections with no tune (`Held`).
+ * - The alert ladder lays its rungs over whatever section is playing, bar for bar; where a file has a run under fire
+ *   (`ACTION`), the top of the ladder is the action music.
+ * - After a file's turn the music rests, so that the turn is heard (`TURN_REST_BARS`).
+ * - The title's theme goes round twice and rests; the end sheets are once, and stop.
  *
- * (agent score67) Three more kinds of punctuation, each a single short cue and then the harbour again: a file's turn
- * (`turn_m4`), a place of free flight (`place_castle`, and `:late` after dark), and a wireless somebody has on, which
- * is in the scene and not over it. scoreWatch.ts says when the first two are asked for; `ENTRY_REST_S` is the least
- * silence before either.
+ * The bands that stand in the scene (File 2's parade, the bandstand, the wirelesses) are still played live from written
+ * notes (music/scene.ts), and have the floor when they are near.
  */
 import { barSeconds, cueSeconds } from './music/arrange';
-import { CUES, END_CUES, FOLK } from './music/cues';
-import { RADIO } from './music/cues67';
+import { CUES, FOLK, RADIO } from './music/cues';
 
 export { FOLK };
 
-/** Seconds the title's theme rests before it comes round again. */
-export const REST = { title: 120, credits: 8 } as const;
+export type Suite = 'day' | 'night';
 
-/** The least quiet (s, no music of the score's) before a file's turn or a place may have its own. */
-export const ENTRY_REST_S = 90;
-
-/** What the board, the tests and the engine need of a cue. */
+/** What the board, the tests and the engine need of a track the game asks for by name. */
 export interface TrackInfo {
-  tempo: number;
-  bars: number;
-  key: string;
   label: string;
-  seconds: number;
-  loop: boolean;
+  /** The recorded piece it is played from, and which of its clips, if it is one of them. */
+  piece?: string;
+  clip?: string;
+  /** A band in the scene: the written tune it plays, live and round and round. */
+  cue?: string;
 }
 
-export const TRACKS: Record<string, TrackInfo> = Object.fromEntries(Object.entries(CUES).map(([n, c]) => [n, { tempo: c.tempo, bars: c.bars, key: c.key, label: c.label, seconds: cueSeconds(c), loop: !!c.loop }]));
+/** The files' suites: by the hour each is played at, and whether it is a file that creeps. */
+export const SUITE_OF: Readonly<Record<string, Suite>> = { m1: 'day', m2: 'day', m3: 'day', m4: 'night', m5: 'day', m6: 'night', m7: 'day', m8: 'night', m9: 'night', free: 'day' };
+
+const file = (n: number, name: string): [string, TrackInfo] => [`m${n}`, { label: `File ${n}: ${name}`, piece: SUITE_OF[`m${n}`] }];
+
+export const TRACKS: Readonly<Record<string, TrackInfo>> = {
+  title: { label: 'The main theme', piece: 'theme' },
+  free: { label: 'Free flight', piece: 'day' },
+  ...Object.fromEntries([file(1, 'by day'), file(2, 'until the band strikes up'), file(3, 'by day'), file(4, 'at dusk'), file(5, 'early'), file(6, 'the gale'), file(7, 'by day'), file(8, 'below ground'), file(9, 'the way in')]),
+  m9out: { label: 'File 9: the way out', piece: 'action' },
+  results: { label: 'A file done', piece: 'ends', clip: 'won' },
+  results_m9: { label: 'File 9 brought home', piece: 'ends', clip: 'won' },
+  results_lost: { label: 'A file compromised', piece: 'ends', clip: 'lost' },
+  results_carried: { label: 'Carried off by the train', piece: 'ends', clip: 'lost' },
+  epilogue: { label: 'The epilogue', piece: 'ends', clip: 'won' },
+  credits: { label: 'The credits', piece: 'theme' },
+  parade: { label: 'File 2: the garrison’s band', cue: 'm2' },
+  folk: { label: 'The bandstand', cue: 'folk' },
+};
 
 export const TRACK_NAMES = Object.keys(TRACKS);
 
-/** The tracks that end a file or the game (once, and stop). */
-export const END_TRACKS = END_CUES;
+/** The tracks that end a file or the game (once, and stop; after the epilogue, the credits). */
+export const END_TRACKS: readonly string[] = ['results', 'results_m9', 'results_lost', 'results_carried', 'epilogue'];
 
-/** Whether a track is a file's own (its cue once, then rests; trouble and a band play on). */
+/** Whether a track is a file's own. */
 export const isFileTrack = (track: string): boolean => !!TRACKS[track] && /^(m\d+(out)?|free)$/.test(track);
-/** The title's theme, in either of its two dresses. */
-export const isTitle = (track: string): boolean => track === 'title' || track === 'title2';
-/** Which the title screen plays: from File 4 done, the one with the beat group. */
-export const titleFor = (filesDone: readonly string[]): string => (filesDone.includes('m4') ? 'title2' : 'title');
+export const isTitle = (track: string): boolean => track === 'title';
+/** Which the title screen plays. (The theme had a second dress from File 4 on; the recorded one is one.) */
+export const titleFor = (_filesDone: readonly string[]): string => 'title';
+
+// ------------------------------------------------------------------ when music plays
+
+/** Seconds of rest: the title's theme after it has gone round `TITLE_ROUNDS` times; before the credits. */
+export const REST = { title: 60, credits: 6 } as const;
+export const TITLE_ROUNDS = 2;
+/** The bars of rest after a section: from and to; and after every third. */
+export const REST_BARS = { short: [5, 9], long: [15, 19], every: 3 } as const;
+/** The bars of rest after a file's turn. */
+export const TURN_REST_BARS = 10;
+/** No section again within this (s) while another is unheard. */
+export const AGAIN_S = 360;
+/** Files whose run under fire has the action music when the ladder is at this rung. */
+export const ACTION: Readonly<Record<string, number>> = { m6: 3, m7: 3, m9: 3 };
+
+/** The rest after the `n`th section of a file (from 1), in bars; `chance` is 0 to 1. */
+export function restBars(n: number, chance: number): number {
+  const [a, b] = n % REST_BARS.every ? REST_BARS.short : REST_BARS.long;
+  return a + Math.min(b - a, Math.floor(chance * (b - a + 1)));
+}
+
+export interface SectionFacts {
+  name: string;
+  tune: boolean;
+  plan: string;
+}
 
 /**
- * Whether bar `bar` of a track sounds, counted from the track's start (`band`: the file's music has a place in the
- * scene; `tension`: the alert ladder's rung, whose figure takes over from a file's cue). A file's cue plays once; the
- * title once and then after a rest of `REST.title`, at its first bar; the end sheets once; the bandstand round and round.
+ * The next section of a suite. `heard`: when each was last begun (s, any clock); `plain`: only one without a tune will
+ * do; `wish`: the one a place would like, if it may be had. Undefined: nothing may be played now, so rest.
  */
-export function barSounds(track: string, bar: number, tension: number, band: boolean): boolean {
-  const t = TRACKS[track];
-  if (!t || bar < 0) return false;
-  if (t.loop && !isFileTrack(track)) return true;
-  if (isTitle(track)) {
-    const rest = Math.ceil(REST.title / t.seconds) * t.bars;
-    return bar % (t.bars + rest) < t.bars;
-  }
-  if (!isFileTrack(track)) return bar < t.bars;
-  return bar < t.bars || tension >= 1 || band;
+export function chooseSection(all: readonly SectionFacts[], heard: ReadonlyMap<string, number>, now: number, o: { plain?: boolean; wish?: string; last?: string; chance?: number } = {}): string | undefined {
+  const unheard = (s: SectionFacts) => now - (heard.get(s.name) ?? -Infinity) >= AGAIN_S;
+  const someUnheard = all.some(unheard);
+  const may = all.filter((s) => (!o.plain || !s.tune) && s.name !== o.last && (!someUnheard || unheard(s)));
+  if (!may.length) return undefined;
+  if (o.wish && may.some((s) => s.name === o.wish)) return o.wish;
+  // Those longest unheard, and among equals the other set of chords than the last one's.
+  const plan = all.find((s) => s.name === o.last)?.plan;
+  const at = (s: SectionFacts) => heard.get(s.name) ?? -Infinity;
+  const first = Math.min(...may.map(at));
+  let best = may.filter((s) => at(s) === first);
+  if (plan && best.some((s) => s.plan !== plan)) best = best.filter((s) => s.plan !== plan);
+  return best[Math.min(best.length - 1, Math.floor((o.chance ?? 0) * best.length))]!.name;
 }
 
-/** Seconds per beat of a track (its tempo; the folk tune's first round). */
-export function beatSeconds(track: string): number {
-  return 60 / (TRACKS[track]?.tempo ?? 100);
-}
+/** The section each place of free flight would like (scoreWatch.ts says where the gull is). */
+export const PLACE_WISH: Readonly<Record<string, string>> = {
+  place_town: 'errand',
+  place_kingswear: 'washing',
+  place_college: 'lookout',
+  place_castle: 'lookout',
+  place_creek: 'washing',
+  place_range: 'sidle',
+  place_yard: 'gossip',
+  'place_town:late': 'lamps',
+  'place_kingswear:late': 'moon',
+  'place_college:late': 'ledger',
+  'place_castle:late': 'watch',
+  'place_creek:late': 'moon',
+  'place_range:late': 'tide',
+  'place_yard:late': 'cat',
+};
 
-/** Seconds per beat in bar `bar` of a track: the folk tune gets faster each time round. */
+// ------------------------------------------------------------------ the bands in the scene
+
+/** Seconds a beat in bar `bar` of a band's tune: the folk tune gets faster each time round. */
 export function beatSecondsAt(track: string, bar: number): number {
   const c = CUES[track];
-  if (!c) return beatSeconds(track);
+  if (!c) return 0.6;
   return barSeconds(c, bar) / c.beatsPerBar;
 }
 

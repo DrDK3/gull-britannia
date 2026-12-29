@@ -31,12 +31,6 @@
    "lofi_htom_center_vl14.flac": "15152fae5a41ec2fb34af08114aea1ebdea2215127467a175fa97f28472c3161",
    "lofi_ltom_center_vl11.flac": "9ea3ce54f14b8da82cfa8cfac470b013bc0be806665e81158aadb805b1597f73",
    "lofi_ltom_center_vl14.flac": "a7c96dc3d6e708d769c984f6293f38e35747814b3729833d1cf988934d08dd83",
-   "BongoH_Hit1_v2_rr1_Close.wav": "2b87bc8a0a82317d51d14825c3ffd2419cc68cd9430fd9f50a1dfe8acf8eb641",
-   "BongoH_Hit1_v2_rr2_Close.wav": "fba875a2d70be2234f434f0997efc37a445e4c25e9725fa085fdef3c02fc6ea6",
-   "BongoH_Hit1_v2_rr3_Close.wav": "537d01e0d5e06f32da75b43306a3087f65ae38a128b3568b7825ec026be165df",
-   "BongoL_Hit1_v2_rr1_Close.wav": "248e64e5c45fd38f051766656dbb20a796ede9e522345c8c57952c746489a3db",
-   "BongoL_Hit1_v2_rr2_Close.wav": "ca209896d4a8c18142bae7035d518df61e7b9f9931d945af81536075f64d9625",
-   "BongoL_Hit1_v2_rr3_Close.wav": "b24e89649ce59d36f4ac45ffeff71b96f511cf6a6c11e80c9dac4c6d639087fa",
    "Tamb1_Shake_rr1_Close.wav": "14f76ae3873d766b9f0632e8bca5ce106f94515d070def4d7c1bf24836ddd83d",
    "Tamb1_Shake_rr2_Close.wav": "c4f8859e04efc5ba253a89058838a4dcbc114f8014c74905eab42b411b96ed69",
    "Tamb1_Shake_rr3_Close.wav": "5a9c5ca43aaf03653d8631ed579dc3578c27e30680c0f315239a1d8797422b61",
@@ -98,24 +92,6 @@
    "tenortbn_sus_F2_v2_1.wav": "9d4d0eeef23a823416724e150deebb141f85d5ff1a90226e947bc4ba13c00597",
    "tenortbn_sus_C3_v2_1.wav": "6858987188e6e87a24ea6b37d0f3c07921e8f891adafbdbd2c72bb8f7241e8ab",
    "tenortbn_sus_F3_v2_1.wav": "3ef29a754b2cfcaa8c27b5a8a3c807247d606c8cf95650941cee295e8011cfeb"
-  }
- },
- "piano": {
-  "set": "vsco-piano",
-  "files": {
-   "Player_dyn2_rr1_008.wav": "52be11ac2a57389f2d12cbd82df9b175da7b60e423d8a1154e1d7fc3340ecd6e",
-   "Player_dyn2_rr1_010.wav": "324c53abf03b2b32ff74f52886806ab5d4a7a37f6eb9c746558799037d7e12da",
-   "Player_dyn2_rr1_012.wav": "9accd92b779985736589d7bf25b93f1d6d508830d2f2aad3e76a481549cc1ca2",
-   "Player_dyn2_rr1_014.wav": "0bdf66b89c2cd8042118b2cf9898aab334820fff7538b8553655a3d11d2ba107",
-   "Player_dyn2_rr1_016.wav": "87b90b8161b5ddac5f1e81cce7895c726aff220e735586059c7ed684a5ae82dc",
-   "Player_dyn2_rr1_018.wav": "fb39ae501f7dde4aa3626d2e382b3709962cbe5d48b6c001ba7c911d1ffb6aeb",
-   "Player_dyn2_rr1_020.wav": "dc314226819e7af0768cd7fc08933f5e5b550083145e05af630fd7556f4d3913",
-   "Player_dyn2_rr1_022.wav": "9a4e03fa389b7e59ea6b3a6719eef52be8d607844283c7163662030f57b60942",
-   "Player_dyn2_rr1_024.wav": "a00ae1a2b2a78c154b067a9709afc1ce2d3be9f08d9f4ad3c9c869a7db80eb75",
-   "Player_dyn2_rr1_026.wav": "4e668e75c3922c79ef06bd46806224dbf8dbfa0be1569847a1cd17e573a967ec",
-   "Player_dyn2_rr1_028.wav": "84fe87bd24dc93d354213f730517a29f485c40715d5959af97976b364110b70a",
-   "Player_dyn2_rr1_030.wav": "4b558995c108f7f1dcede12c7e0444caa2658205fea34a314abf485dc6b7e710",
-   "Player_dyn2_rr1_032.wav": "8a4b127b8420c276d8935495d13b4e493c3eaa8f8aaef75bbc4f74d6437160f2"
   }
  }
 }

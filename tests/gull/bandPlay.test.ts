@@ -9,10 +9,11 @@
 import { describe, expect, it } from 'vitest';
 import { BAND_DUCK_DB, bandDuck } from '../../src/gull/app/sound/fx/mix';
 import { integrated, momentaryMax, samplePeak, truePeak } from '../../src/gull/app/sound/fx/loudness';
+import { cueSeconds } from '../../src/gull/app/sound/music/arrange';
 import { CUES } from '../../src/gull/app/sound/music/cues';
 import { NoteCache, renderCue } from '../../src/gull/app/sound/music/mix';
 import { FOLK_DB, FOLK_KNEE, kneeCurve } from '../../src/gull/app/sound/music/player';
-import { FOLK, TRACKS, folkMoment, folkPlace } from '../../src/gull/app/sound/score';
+import { FOLK, folkMoment, folkPlace } from '../../src/gull/app/sound/score';
 import { G, GAIT_FLOATS, LEG } from '../../src/render/gait';
 import { BANDSTAND } from '../../src/render/landmarks67/bandstand';
 import { BAND, BANDSMEN, CONTRABASS, bandsmanAt, type Bandsman } from '../../src/render/period/band';
@@ -21,7 +22,7 @@ import { BandProps, instrumentAt } from '../../src/render/period/bandProps';
 import { PERSON } from '../../src/render/people';
 
 const man = (id: Bandsman['id']) => BANDSMEN.find((x) => x.id === id)!;
-const SECONDS = TRACKS.folk!.seconds;
+const SECONDS = cueSeconds(CUES.folk!);
 /** The whole performance, sixty times a second. */
 const moments = (step = 1 / 60): { t: number; m: BandMoment }[] => {
   const out: { t: number; m: BandMoment }[] = [];

@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LADDER, LOOPS, RECIPES, distanceGain, recipeEnd } from '../../src/gull/app/sound/recipes';
-import { END_TRACKS, REST, TRACKS, TRACK_NAMES, barSounds, isFileTrack } from '../../src/gull/app/sound/score';
+import { END_TRACKS, REST, REST_BARS, SUITE_OF, TITLE_ROUNDS, TRACKS, TRACK_NAMES, isFileTrack, restBars } from '../../src/gull/app/sound/score';
 import { PLACES, SCAPE_BEDS, SoundWatch, WATCH_CUES, airCutoff, bedsFor, placeOf, surfaceUnder, type SceneState, type SoundSubject } from '../../src/gull/game/soundscape';
 import { FX } from '../../src/gull/app/sound/fx/index';
 import { BED_DEFS, TEXTURES, bakeTexture } from '../../src/gull/app/sound/fx/beds';
@@ -569,47 +569,27 @@ describe('the sound watch', () => {
 // ------------------------------------------------------------------ the music (agent maestro: more in music.test.ts)
 
 describe('the music', () => {
-  it('(O-78) is punctuation: a file’s cue plays once, the title once and then rests, the endings once; trouble and a band play on', () => {
+  // (overture) It was punctuation by O-78 and D502: a file's cue once, and then only what happened. The owner has asked for a
+  // soundtrack, so it is a suite with rests; tests/gull/scorePlayer.test.ts plays the rule through.
+  it('is a suite in every file, with a rest after each section: more than half of play and never all of it; the title rests, the endings are once', () => {
     for (const name of TRACK_NAMES) {
       const t = TRACKS[name]!;
-      const barS = t.seconds / t.bars;
-      const sounding = (tension: number, band: boolean) => {
-        const out: boolean[] = [];
-        for (let bar = 0; bar < 2000; bar++) out.push(barSounds(name, bar, tension, band));
-        return out;
-      };
-      const calm = sounding(0, false);
-      // It opens with its cue, whole.
-      expect(calm.slice(0, t.bars).every(Boolean), name).toBe(true);
-      if (name === 'folk') {
-        // The bandstand's band plays on: it stands in the scene.
-        expect(calm.every(Boolean), name).toBe(true);
-        continue;
+      expect(!!t.piece !== !!t.cue, name).toBe(true);
+      if (isFileTrack(name)) expect(name === 'm9out' ? 'action' : SUITE_OF[name], name).toBe(t.piece);
+      if (END_TRACKS.includes(name)) expect(t.piece, name).toBe('ends');
+    }
+    expect(TITLE_ROUNDS).toBe(2);
+    expect(REST.title).toBeGreaterThanOrEqual(45);
+    // Sixteen bars and a rest, three and three: at the shortest rests and at the longest.
+    for (const chance of [0, 0.999]) {
+      let rests = 0;
+      for (let n = 1; n <= REST_BARS.every; n++) {
+        expect(restBars(n, chance)).toBeGreaterThanOrEqual(5);
+        rests += restBars(n, chance);
       }
-      if (isFileTrack(name) || END_TRACKS.includes(name)) {
-        // Once, and never again of itself.
-        expect(calm.slice(t.bars).some(Boolean), name).toBe(false);
-      } else {
-        // The title: every rest at least the stated seconds, and the tune back at its top.
-        let rest = 0;
-        for (let bar = t.bars; bar < calm.length; bar++) {
-          if (!calm[bar]) {
-            rest++;
-            continue;
-          }
-          if (rest) {
-            expect(rest * barS, `${name} rest before bar ${bar}`).toBeGreaterThanOrEqual(REST.title);
-            expect(bar % (t.bars + rest), name).toBe(0);
-          }
-          rest = 0;
-        }
-        expect(calm.filter(Boolean).length / calm.length, name).toBeLessThan(0.45);
-      }
-      // With the ladder up, or a band standing in the scene, a file plays on.
-      if (isFileTrack(name)) {
-        expect(sounding(1, false).every(Boolean), name).toBe(true);
-        expect(sounding(0, true).every(Boolean), name).toBe(true);
-      }
+      const share = (16 * REST_BARS.every) / (16 * REST_BARS.every + rests);
+      expect(share).toBeGreaterThan(0.5);
+      expect(share).toBeLessThan(0.75);
     }
   });
 });

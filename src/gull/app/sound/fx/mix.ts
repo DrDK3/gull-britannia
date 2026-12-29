@@ -46,7 +46,7 @@ export function busOf(group: Group, name: string): Bus {
   if (NEAR_BEDS.has(name)) return 'near';
   if (group === 'gull') return name === 'gull_far' ? 'world' : 'gull';
   if (group === 'people') return 'people';
-  if (group === 'mission' || group === 'alert') return 'mission';
+  if (group === 'mission' || group === 'alert' || group === 'interface') return 'mission';
   return 'world';
 }
 
