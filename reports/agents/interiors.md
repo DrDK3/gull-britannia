@@ -1,6 +1,6 @@
 # interiors: the four rooms, brought up to the town (O-131)
 
-Branch `agent/interiors`, off `lead/b10` at `c0c567e`. Drawing only: nothing is solid that was not, no perch, route,
+Branch `agent/interiors`, off `lead/b10` at `c0c567e`, with `29a035f` merged since. Drawing only: nothing is solid that was not, no perch, route,
 sight line or sound rule is touched, and **nothing here wants a bake**.
 
 ## What the rooms share
@@ -112,7 +112,24 @@ only when he is at his own step, standing, in the ordinary way: a startled or se
 
 ## What a frame costs
 
-COSTS
+| View | Smooth: calls | M triangles | Balanced: calls | M triangles |
+| --- | --- | --- | --- | --- |
+| S-197, way in | 397 → 397 | 2.864 → 2.874 | 731 → 731 | 5.719 → 5.730 |
+| the crew space | 383 → 383 | 2.810 → 2.820 | 729 → 729 | 5.755 → 5.765 |
+| over the set | 519 → 519 | 3.160 → 3.170 | 1200 → 1201 | 7.801 → 7.817 |
+| the wheel | 382 → 382 | 2.856 → 2.866 | 796 → 800 | 6.459 → 6.470 |
+| the lever | 340 → 338 | 2.947 → 2.956 | 630 → 634 | 5.399 → 5.409 |
+| the wing, sill | 404 → 404 | 3.562 → 3.575 | 1462 → 1462 | 10.555 → 10.568 |
+| the tray | 545 → 545 | 3.779 → 3.792 | 1597 → 1597 | 10.662 → 10.676 |
+| the room | 417 → 417 | 4.063 → 4.076 | 1572 → 1572 | 11.669 → 11.683 |
+| the battery, start | 766 → 766 | 4.781 → 4.782 | 2130 → 2130 | 12.846 → 12.847 |
+| the passage | 420 → 420 | 2.871 → 2.872 | 1162 → 1162 | 7.537 → 7.538 |
+| the table | 239 → 239 | 2.173 → 2.173 | 674 → 674 | 5.385 → 5.386 |
+| the ferry, ramp | 429 → 427 | 2.795 → 2.795 | 1089 → 1089 | 7.718 → 7.722 |
+| the circle | 409 → 409 | 2.788 → 2.792 | 1045 → 1045 | 7.390 → 7.394 |
+| the dog | 386 → 386 | 2.757 → 2.761 | 982 → 982 | 6.970 → 6.974 |
+
+Over all 35 frames on Smooth the change is -2 to +1 calls and -549 to +12,404 triangles; over 19 on Balanced, 0 to +4 and +470 to +16,158. A frame's time on the software renderer, after over before, has a median of 0.82 and 0.86, but the machine's load differed between the runs: read it as no slower, not as a saving. (An earlier build's `f4_dog` once counted 545 calls; retaken it is 386, as before.)
 
 Measured with the pictures (`costs.json` of the same tool, all passes), not with `tools/budget.cjs`, which has no
 view inside these rooms. No budget, gate or test cap was raised. **The load to the title was not compared**: the
@@ -121,9 +138,9 @@ file is built (the battery's in small jobs as the gull comes near), not before t
 
 ## The tests, before and after
 
-No file under `src/gull/game/` or `public/` differs from `c0c567e` (`git diff c0c567e -- src/gull/game public` is
+No file under `src/gull/game/` or `public/` differs from the lead's (`git diff 29a035f -- src/gull/game public` is
 empty), which is the strongest proof that no sound rule, route, perch, solid or sight line moved. Each alone,
-the same counts before and after, all exit 0:
+the same counts before and after (on `c0c567e`; the merge is left to CI), all exit 0:
 
 m4 25, m4pilot 7, planprompt34 15, hatchOut 10, wayout4 7, strangerFinishes34 2; m6 32, m6pilot 6, m6end 4, night6 13;
 m5 31, m5pilot 8, crossing5 1, strangerFinishes5 1; m8 11, m8pilot 1, strangerFinishes8 2, tableView 5, passages 18;
@@ -144,7 +161,7 @@ deck, and so lies flat.
 ## What is left
 
 - **The camera** (`chaseCam.ts` is another's): at `o6_way_out` it stands behind the gramophone's table, which hides
-  half the picture; at `s3_crew_hammock` it looks straight down from the hammocks; at `o3_tray` it looks through an open leaf
+  half the picture; at `s1_way_in` it stands so close under the deckhead that the crates fill the picture; at `s3_crew_hammock` it looks straight down from the hammocks; at `o3_tray` it looks through an open leaf
   of the French window.
 - **Fixed scenery that would want a bake**: the plain grey outer face round the battery's gunports (`b3_embrasure`)
   and the stair's bare walls. Not touched.
