@@ -72,12 +72,13 @@ export const LAWN_GLSL = /* glsl */ `
     vec3 lawnCol = vec3(0.095, 0.18, 0.045);
     if (lawn > 0.01) {
       float mowW = 2.2;
-      ${MOWN.map((m) => `if (${inBox(m.box, 'gp')}) { mowA = vec2(${f(m.across[0])}, ${f(m.across[1])}); mowW = ${f(m.width)}; }`).join('\n      ')}
+      float mown = 0.0; // (a churchyard or a verge is scythed: no stripes)
+      ${MOWN.map((m) => `if (${inBox(m.box, 'gp')}) { mowA = vec2(${f(m.across[0])}, ${f(m.across[1])}); mowW = ${f(m.width)}; mown = 1.0; }`).join('\n      ')}
       // The man on the mower is not a ruler: his line wanders a hand or two, slowly.
       float mowX = dot(gp, mowA) / mowW + 0.22 * (tNoise(gp * 0.09 + 21.0) - 0.5);
       // (The pixel's size across the stripes alone: along them it may be as long as it likes.)
       float mowP = (abs(dot(gDx, mowA)) + abs(dot(gDy, mowA))) / mowW;
-      mowK = 1.0 - smoothstep(0.3, 0.95, mowP);
+      mowK = mown * (1.0 - smoothstep(0.3, 0.95, mowP));
       float mowS = clamp(0.5 * mowP, 0.03, 0.25);
       mow = smoothstep(0.25 - mowS, 0.25 + mowS, abs(fract(0.5 * mowX) - 0.5));
       // One pass is a week older than the next, or the blade was set lower.
