@@ -173,6 +173,32 @@ for (const seed of [7, 11]) {
   });
 }
 
+describe('on the screen, while the danger is on (O-128 1c)', () => {
+  // The sentry tagged already (that order is not what is tested), so that the plan may speak.
+  for (const [name, start] of [
+    ['the pasty', (f: Flight) => (stealPasty(f), eat(f))],
+    ['the kerb', (f: Flight) => void bomb(f, kerbOf(f))],
+    ['the mob', (f: Flight) => (chip(f), callTheMob(f, { e: -334.5, n: 81.5 }), away(f))],
+  ] as const) {
+    it(`${name}: the plan says go while the table is alone`, () => {
+      const f = flight(7);
+      f.m.completeObjective('scout');
+      const go = { danger: 0, calm: 0 };
+      const inner = f.p.onStep!;
+      f.p.onStep = () => {
+        inner();
+        if (f.m.sentry.isBusy() && /His back is turned/.test(f.m.prompt())) go[f.m.danger.on ? 'danger' : 'calm'] += 1 / 60;
+      };
+      start(f);
+      offTheCove(f);
+      f.p.circle(25, 16);
+      expect(go.danger + go.calm, JSON.stringify(go)).toBeGreaterThan(5);
+      // Her shout is an incident: the plan is said through the danger, not after it.
+      if (name === 'the pasty') expect(go.danger).toBeGreaterThan(1);
+    }, 120_000);
+  }
+});
+
 describe('a trick wears out', () => {
   it('one: a colander over the next, and only a head turned', () => {
     const f = flight(7);
