@@ -487,7 +487,7 @@ export class GullScene {
     // still darker than day but the town can be read (backlog F-11). The sky is in the same light and needs no holding back.
     this.renderer.toneMappingExposure = L.exposure;
     const mist = Math.min(1, Math.max(0, (6000 - visibilityM) / 5000));
-    this.sky.set(L, cloud, mist, this.sunDir);
+    this.sky.set(L, cloud, mist, this.sunDir, { dir: this.moonDir, light: moon, colour: MOON.colour }); // (skies) by night the clouds have the moon's light
     // Lit windows, ships' lights and lamps: on with the dusk (the square of the daylight) or the operation's dark.
     // A summer evening lights its windows before the sun is down.
     const lampDay = Math.min(day * day, 0.55 - 0.42 * Math.min(1, Math.max(0, this.lampLight, 0.45 * ev)));
