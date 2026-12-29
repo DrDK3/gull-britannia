@@ -567,7 +567,7 @@ function inner(): Atlas {
     }
   });
   paintBelow(a);
-  whiteTexel(a);
+  whiteTexel(a.bleed());
   INNER = a;
   return a;
 }
@@ -1420,7 +1420,7 @@ function BELOW(): Below {
   const glass = new Mesher();
   glowBulbs(glass, true);
   const lit = lightBelow(layShell(ia), m.build(), glass.build(), small);
-  const material = roomMaterial(ia.texture(), lit.sheet);
+  const material = roomMaterial(ia.texture(), lit.sheet, 1, 0.03);
   material.name = 's197-below';
   BELOW_DECKS = { geometry: shared(lit.geometry), material: shared(material), lit: lit.part, along: lit.along };
   return BELOW_DECKS;

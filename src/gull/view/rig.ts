@@ -388,10 +388,13 @@ export function rigMaterial(): THREE.MeshStandardMaterial {
 		float rigUp = 0.55 + 0.45 * normal.y;
 		${RIG_ALONG}
 		reflectedLight.indirectDiffuse += rigLight * rigIn * rigUp * material.diffuseColor;
+		// (The shadow map is coarse and the hull is thin: strips of sun lay across a man below decks.)
+		reflectedLight.directDiffuse *= 1.0 - 0.9 * rigIn;
+		reflectedLight.directSpecular *= 1.0 - 0.9 * rigIn;
 	}`,
     );
   };
-  m.customProgramCacheKey = () => 'rig-wrap-4';
+  m.customProgramCacheKey = () => 'rig-wrap-5';
   RIG_MATERIAL = shared(m);
   return m;
 }

@@ -311,7 +311,7 @@ function paintJobs(a: Atlas): (() => void)[] {
       ['FORMS, BLANK', 0.3, 'rgba(28,24,20,0.88)', STENCIL],
     ], 0.12);
   });
-  jobs.push(() => whiteTexel(a));
+  jobs.push(() => whiteTexel(a.bleed()));
   return jobs;
 }
 
@@ -355,7 +355,9 @@ function laySurfaces(a: Atlas): Shell {
   /** A wall along u at i (facing `z`), with openings (from, to, foot, head). */
   const wallU = (u0: number, u1: number, i: number, z: number, high: number, holes: readonly (readonly [number, number, number, number])[]) => {
     let x = u0;
-    for (const [a0, a1, h0, h1] of [...holes].sort((p, q) => p[0] - q[0])) {
+    // (To the skins of the opening's own sides: short of them, a line of the bare wall showed down every corner.)
+    for (const [b0, b1, k0, k1] of [...holes].sort((p, q) => p[0] - q[0])) {
+      const [a0, a1, h0, h1] = [b0 + g, b1 - g, k0 && k0 + g, k1 - g];
       up(x, i, a0, i, 0, high, [0, 0, z]);
       up(a0, i, a1, i, 0, h0, [0, 0, z]);
       up(a0, i, a1, i, h1, high, [0, 0, z]);
@@ -400,16 +402,16 @@ function laySurfaces(a: Atlas): Shell {
   }
   for (const d of PASSAGE_DOORS) {
     flat(d.u0, d.u1, d.i0, d.i1, g, true);
-    flat(d.u0, d.u1, d.i0, d.i1, HEAD - g, false, 'lime');
-    up(d.u0 + g, d.i0, d.u0 + g, d.i1, 0, HEAD, [1, 0, 0]);
-    up(d.u1 - g, d.i0, d.u1 - g, d.i1, 0, HEAD, [-1, 0, 0]);
+    flat(d.u0, d.u1, d.i0 - g, d.i1 + g, HEAD - g, false, 'lime');
+    up(d.u0 + g, d.i0 - g, d.u0 + g, d.i1 + g, 0, HEAD, [1, 0, 0]);
+    up(d.u1 - g, d.i0 - g, d.u1 - g, d.i1 + g, 0, HEAD, [-1, 0, 0]);
   }
   // The ports: sill, head and cheeks, to a hand from the face.
   for (const e of EMBRASURES) {
-    flat(e.u0, e.u1, 0.03, S.front, SILL + g, true);
-    flat(e.u0, e.u1, 0.03, S.front, PORT - g, false, 'lime');
-    up(e.u0 + g, 0.03, e.u0 + g, S.front, SILL, PORT, [1, 0, 0]);
-    up(e.u1 - g, 0.03, e.u1 - g, S.front, SILL, PORT, [-1, 0, 0]);
+    flat(e.u0, e.u1, 0.03, S.front + g, SILL + g, true);
+    flat(e.u0, e.u1, 0.03, S.front + g, PORT - g, false, 'lime');
+    up(e.u0 + g, 0.03, e.u0 + g, S.front + g, SILL, PORT, [1, 0, 0]);
+    up(e.u1 - g, 0.03, e.u1 - g, S.front + g, SILL, PORT, [-1, 0, 0]);
   }
   // The stair's foot.
   flat(STAIR.u0, STAIR.u1, STAIR.i1, STAIR.landing, g, true);
@@ -663,9 +665,9 @@ function dress(m: Mesher, glass: Mesher, a: Atlas): void {
     sagging(m, 0xd8ccb0, 0.003, [6.94, 0.95, -4.22], [6.8, 0.975, -4.24], 0.12, 5, 3);
     // His greatcoat and cap on the pier, and a geranium on the sill that is doing better than anyone.
     m.rod(IRON, 0.01, [4.8, 1.62, -3.8], [4.88, 1.64, -3.8], 5);
-    m.add(new THREE.CylinderGeometry(0.17, 0.23, 0.92, 9, 1, true).scale(0.42, 1, 1), 0x6b6446, M(4.9, 1.1, -3.8), { flat: true });
+    m.add(new THREE.CylinderGeometry(0.165, 0.21, 0.92, 9, 1, true).scale(0.42, 1, 1), 0x6b6446, M(4.9, 1.1, -3.8));
     m.add(new THREE.CylinderGeometry(0.06, 0.17, 0.1, 9, 1, true).scale(0.42, 1, 1), 0x6b6446, M(4.9, 1.61, -3.8));
-    for (const sd of [-1, 1]) m.rod(0x5f583e, 0.05, [4.91, 1.52, -3.8 + sd * 0.17], [4.92, 0.98, -3.8 + sd * 0.21], 6, 0.042);
+    for (const sd of [-1, 1]) m.rod(0x635c41, 0.036, [4.905, 1.6, -3.8 + sd * 0.1], [4.925, 0.96, -3.8 + sd * 0.185], 6, 0.05);
     for (let k = 0; k < 4; k++) B(4.978, 4.985, 3.79, 3.81, 0.98 + k * 0.13, 1.0 + k * 0.13, BRASS);
     m.add(new THREE.CylinderGeometry(0.12, 0.1, 0.05, 12), 0x5c5a40, M(4.92, 1.72, -3.8, 0, 0, -0.35));
     B(4.99, 5.0, 3.76, 3.84, 1.69, 1.73, 0xa3281f);

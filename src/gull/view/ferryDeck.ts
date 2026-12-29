@@ -166,7 +166,7 @@ function atlas(): Atlas {
       c.stroke();
     }
   });
-  whiteTexel(a);
+  whiteTexel(a.bleed());
   return (ATLAS = a);
 }
 

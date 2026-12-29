@@ -332,6 +332,8 @@ export function gullMaterial(c: PlumageColours): THREE.MeshStandardMaterial {
 		float rigIn = step( max( abs( rigBox.x ), max( abs( rigBox.y ), abs( rigBox.z ) ) ), 1.0 );
 		${RIG_ALONG}
 		reflectedLight.indirectDiffuse += rigLight * rigIn * ( 0.55 + 0.45 * normal.y ) * material.diffuseColor;
+		reflectedLight.directDiffuse *= 1.0 - 0.9 * rigIn;
+		reflectedLight.directSpecular *= 1.0 - 0.9 * rigIn;
 	}`,
       )
       .replace(
@@ -353,7 +355,7 @@ export function gullMaterial(c: PlumageColours): THREE.MeshStandardMaterial {
 	#include <opaque_fragment>`,
       );
   };
-  m.customProgramCacheKey = () => 'gull-plumage-2';
+  m.customProgramCacheKey = () => 'gull-plumage-3';
   GULL = shared(m);
   return m;
 }

@@ -161,7 +161,7 @@ function atlas(): Atlas {
     c.fillRect(0, 0, w, h);
   });
   paintOffices(a);
-  whiteTexel(a);
+  whiteTexel(a.bleed());
   ATLAS = a;
   return a;
 }
