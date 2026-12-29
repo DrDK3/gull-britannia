@@ -66,6 +66,11 @@ const HEAVY = {
   'tests/gull/peopleTown.test.ts': 87,
   'tests/gull/m5.test.ts': 82,
   'tests/gull/touch.test.ts': 82,
+  'tests/gull/touchFiles234.test.ts': 297, // (glass) this and the next four: from a CI run, scaled as touch.test.ts is
+  'tests/gull/touchFiles578.test.ts': 190,
+  'tests/gull/touchFiles6.test.ts': 100,
+  'tests/gull/touchFiles9.test.ts': 154,
+  'tests/gull/touchAgain.test.ts': 375,
   'tests/gull/gale6.test.ts': 80,
   'tests/gull/jets.test.ts': 71,
   'tests/gull/stray1.test.ts': 70,

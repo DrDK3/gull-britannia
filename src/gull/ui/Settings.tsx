@@ -90,21 +90,24 @@ export function SettingsTabs({ game, st, inPause = false, top = false }: { game:
       <div className="gb-tabpanel" id="gb-stabpanel" role="tabpanel" aria-labelledby={`gb-stab-${tab}`}>
         {tab === 'controls' && (
           <>
-            <label>
-              Mouse sensitivity <input type="range" min={0.5} max={6} step={0.1} value={s.sensitivity} aria-valuetext={s.sensitivity.toFixed(1)} onChange={(e) => set({ sensitivity: +e.target.value })} />
-            </label>
+            {/* (glass) With nothing but a thumb there is no mouse to set, no brake to toggle and no key to change. */}
+            {!st.thumbsOnly && (
+              <label>
+                Mouse sensitivity <input type="range" min={0.5} max={6} step={0.1} value={s.sensitivity} aria-valuetext={s.sensitivity.toFixed(1)} onChange={(e) => set({ sensitivity: +e.target.value })} />
+              </label>
+            )}
             <label className="gb-check">
               <input type="checkbox" checked={s.invertY} onChange={(e) => set({ invertY: e.target.checked })} /> Invert the view up and down
             </label>
             <fieldset className="gb-hold">
               <legend>Hold or toggle</legend>
-              {(['scout', 'back'] as const).map((id) => (
+              {(st.thumbsOnly ? (['scout'] as const) : (['scout', 'back'] as const)).map((id) => (
                 <label className="gb-check" key={id}>
                   <input type="checkbox" checked={!!game.input.toggle[id]} data-toggle={id} onChange={(e) => game.setToggle(id, e.target.checked)} /> {id === 'scout' ? 'Scout' : 'Brake'}: press once to start, again to stop (instead of holding)
                 </label>
               ))}
             </fieldset>
-            <Remap game={game} rev={st.bindingsRev} />
+            {!st.thumbsOnly && <Remap game={game} rev={st.bindingsRev} />}
           </>
         )}
         {tab === 'camera' && (
@@ -146,12 +149,15 @@ export function SettingsTabs({ game, st, inPause = false, top = false }: { game:
             <label>
               HUD size {pct(s.hudScale)} <input type="range" min={1} max={1.5} step={0.05} value={s.hudScale} aria-valuetext={pct(s.hudScale)} onChange={(e) => set({ hudScale: +e.target.value })} />
             </label>
-            <label className="gb-check">
-              <input type="checkbox" checked={s.fullHud} data-setting="fullHud" onChange={(e) => set({ fullHud: e.target.checked })} />{' '}
-              <span>
-                <Keys text="Full HUD: every plate, all the time (off: the order in hand, and all of them on {orders})" label={game.label} />
-              </span>
-            </label>
+            {/* (The glass has room for the quiet one alone: Hud.tsx.) */}
+            {!st.thumbsOnly && (
+              <label className="gb-check">
+                <input type="checkbox" checked={s.fullHud} data-setting="fullHud" onChange={(e) => set({ fullHud: e.target.checked })} />{' '}
+                <span>
+                  <Keys text="Full HUD: every plate, all the time (off: the order in hand, and all of them on {orders})" label={game.label} />
+                </span>
+              </label>
+            )}
             <label className="gb-check">
               <input type="checkbox" checked={s.dropMarker} onChange={(e) => set({ dropMarker: e.target.checked })} /> Drop marker
             </label>

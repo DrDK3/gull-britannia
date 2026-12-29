@@ -3268,6 +3268,11 @@ body.gb-hud-paper .gb-ruled {
 
 /* ---------------------------------------------------------------- the glass (review 11, C-1; Thumbs.tsx) */
 
+/* A slider is as tall as a finger wants, and a switch's whole line is the switch. */
+.gb-touch .gb-card input[type='range'] {
+  height: 40px;
+}
+
 /* A finger on the picture is the game's: no zoom, no pull to refresh, no selecting, no menu on a long press. */
 html:has(.gb-touch) {
   overscroll-behavior: none;
@@ -3402,7 +3407,7 @@ html:has(.gb-touch) {
   color: var(--hud-soft);
 }
 
-.gb-thumb-scout {
+.gb-thumb-high {
   right: calc(var(--edge) + var(--flap) + var(--between) + 6px);
   bottom: calc(var(--edge) + var(--land) + var(--between));
   width: var(--scout);
@@ -3431,6 +3436,11 @@ html:has(.gb-touch) {
   max-width: 100%;
 }
 
+/* A long name in the beak takes a second line on a narrow plate: it ran out over its edge on the smallest glass. */
+.gb-touch .gb-beak {
+  white-space: normal;
+}
+
 .gb-touch .gb-col-right {
   margin-top: 72px;
 }
@@ -3445,7 +3455,7 @@ html:has(.gb-touch) {
 
 /* A plate of the middle column that would lie on the prompt gives way to it (Hud.tsx, giveWay): put away as .gb-sr
    is, so that it is still read out, and the plates above it close up. */
-.gb-touch .gb-col-mid [data-gave-way] {
+.gb-touch :is(.gb-col-mid, .gb-col-left) [data-gave-way] {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -3496,6 +3506,22 @@ html:has(.gb-touch) {
   /* The survey's count alone, while the marker is on an order: no room for it over the buttons, and it is on the pause card. */
   .gb-touch .gb-survey:has(> .gb-orders-title:only-child) {
     display: none;
+  }
+
+  /* File 7's signal on a telephone: the stamp and the title give their room to the word in hand and what he does. */
+  .gb-touch .gb-decode [data-decode]:has([data-decode-live]) > :is(.gb-stamp, h2, .gb-decode-head) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .gb-touch .gb-decode .gb-decode-word,
+  .gb-touch .gb-decode .gb-decode-mime,
+  .gb-touch .gb-decode .gb-decode-label {
+    margin-block: 4px;
   }
 
   /* The Ready card on a telephone: the whole of it in view, its buttons first. */
