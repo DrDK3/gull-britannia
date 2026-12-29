@@ -35,8 +35,12 @@ function fadeOcclusion(material: THREE.ShaderMaterial): void {
  * three.js's own shader the guard is put after: `tests/gull/finish.test.ts` holds that it is still there.
  */
 export const BLOOM_FIRST_LINE = 'vec4 texel = texture2D( tDiffuse, vUv );';
-/** The guard: by the test, and again by the order of `max`, which gives its first argument when the second is no number. */
-export const BLOOM_GUARD = 'if ( any( isnan( texel ) ) || any( isinf( texel ) ) ) texel = vec4( 0.0 );\n\t\t\ttexel = min( max( vec4( 0.0 ), texel ), vec4( 1.0e4 ) );';
+/**
+ * The guard, by the number's own bits (every bit of the exponent set: not a number, or infinite). A first guard by `isnan`,
+ * `isinf`, `min` and `max` did not hold on the software renderer here: with bad numbers put back into the rocks on purpose
+ * the picture came out nearly white.
+ */
+export const BLOOM_GUARD = 'if ( any( equal( floatBitsToUint( texel ) & uvec4( 0x7F800000u ), uvec4( 0x7F800000u ) ) ) ) texel = vec4( 0.0 );';
 
 /** The bloom's first step (what is bright enough to glow) with the guard in it. */
 export function guardedBloomShader(fragment: string): string {

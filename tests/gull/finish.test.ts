@@ -142,7 +142,8 @@ describe('the bloom (Ultra)', () => {
     expect(out.indexOf(BLOOM_GUARD)).toBeGreaterThan(out.indexOf(BLOOM_FIRST_LINE));
     // Before the pixel is weighed for its brightness.
     expect(out.indexOf(BLOOM_GUARD)).toBeLessThan(out.indexOf('float v = luminance( texel.xyz );'));
-    expect(out).toContain('isnan( texel )');
-    expect(out).toContain('max( vec4( 0.0 ), texel )');
+    // By the bits of the number, which no shortcut of a compiler's arithmetic can reason away.
+    expect(out).toContain('floatBitsToUint( texel ) & uvec4( 0x7F800000u )');
+    expect(out).not.toContain('isnan');
   });
 });
