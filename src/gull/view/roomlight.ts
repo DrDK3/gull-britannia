@@ -186,14 +186,12 @@ export class RoomLight {
     const p = g.getAttribute('position');
     const n = g.getAttribute('normal');
     const c = g.getAttribute('color');
-    let l: [number, number, number] = [0, 0, 0];
     // Six corners meet at most points of a part, and each was asked for alone: once is enough.
     const known = new Map<string, [number, number, number]>();
     for (let i = 0; i < p.count; i++) {
       const key = `${Math.round(p.getX(i) * 250)},${Math.round(p.getY(i) * 250)},${Math.round(p.getZ(i) * 250)},${Math.round(n.getX(i) * 4)},${Math.round(n.getY(i) * 4)},${Math.round(n.getZ(i) * 4)}`;
-      const had = known.get(key);
-      if (had) l = had;
-      else {
+      let l = known.get(key);
+      if (!l) {
         l = [0, 0, 0];
         this.at(p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i), l, true);
         known.set(key, l);
@@ -440,4 +438,39 @@ export function cutFine(g: THREE.BufferGeometry, most: number): THREE.BufferGeom
   (['position', 'normal', 'color', 'uv'] as const).forEach((n, k) => r.setAttribute(n, new THREE.Float32BufferAttribute(out[k]!, n === 'uv' ? 2 : 3)));
   g.dispose();
   return r;
+}
+
+/** Light a room: its shell to the picture of light, its things at their corners (`glass` glows already), and all of it as one. */
+export function lightRoom(shell: Shell, things: THREE.BufferGeometry, glass: THREE.BufferGeometry, light: RoomLight, perMetre: number, width: number, fine = 0.7): { geometry: THREE.BufferGeometry; sheet: THREE.DataTexture; white: [number, number] } {
+  const sheet = new LightSheet(shell.patches, perMetre, width);
+  const rest = cutFine(things, fine);
+  light.shade(rest);
+  return { geometry: shell.join(sheet, joinPlain(rest, glass)), sheet: sheet.paint(light), white: sheet.white() };
+}
+
+/** Give a geometry that glows, or was lit by hand, the texel of plain light. */
+export function plainLight(g: THREE.BufferGeometry, white: readonly [number, number]): THREE.BufferGeometry {
+  const n = g.getAttribute('position').count;
+  const uv = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) uv.set(white, i * 2);
+  g.setAttribute('aRoomUv', new THREE.BufferAttribute(uv, 2));
+  return g;
+}
+
+/** Light for the people in a room (rig.ts RIG_LAMP.along) at `n` places: the mean over a few points about each and all ways round. */
+export function lightAlong(light: RoomLight, n: number, about: (k: number) => readonly V[]): THREE.Vector3[] {
+  const l: [number, number, number] = [0, 0, 0];
+  return Array.from({ length: n }, (_, i) => {
+    const v = new THREE.Vector3();
+    const at = about((i + 0.5) / n);
+    for (const p of at)
+      for (const f of [[0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]] as const) {
+        light.at(p[0], p[1], p[2], f[0], f[1], f[2], l);
+        v.x += l[0];
+        v.y += l[1];
+        v.z += l[2];
+      }
+    // (A figure's own shading takes a third of it off again: rig.ts, rigUp.)
+    return v.multiplyScalar(1.5 / (at.length * 5));
+  });
 }

@@ -39,8 +39,8 @@ export function pixels(c: CanvasRenderingContext2D, w: number, h: number, f: (u:
       im.data[k + 3] = 255;
     }
   // (putImageData takes no transform: the region's own corner is read from it.)
-  const m = c.getTransform();
-  c.putImageData(im, m.e, m.f);
+  const m = c.getTransform() as DOMMatrix | undefined;
+  if (m) c.putImageData(im, m.e, m.f);
 }
 
 const LEAD: RGB = [122, 56, 38];
@@ -227,4 +227,112 @@ export function oilcloth(a: RGB, b: RGB): (c: CanvasRenderingContext2D, w: numbe
       c.stroke();
     }
   };
+}
+
+/** Oak blocks laid herringbone, a tile `side` m square: waxed, and each block its own. */
+export function herringbone(base: RGB, seed: number): (c: CanvasRenderingContext2D, w: number, h: number) => void {
+  // Blocks four long by one wide on a grid of sixteen: a column steps one across for each one up.
+  const N = 16;
+  return (c, w, h) =>
+    pixels(c, w, h, (u, v) => {
+      const x = u * N;
+      const y = v * N;
+      const i = Math.floor(x);
+      const j = Math.floor(y);
+      const k = (((i - j) % 8) + 8) % 8;
+      // Lying (k 0 to 3) or standing.
+      const lying = k < 4;
+      const run = lying ? k + (x - i) : 7 - k + (y - j);
+      const acr = lying ? y - j : x - i;
+      const id = lying ? ((i - k + N) % N) * 31 + j * 7 : ((j - (7 - k) + N) % N) * 17 + i * 53 + 900;
+      const own = hash(id + seed);
+      const grain = noise(run * 1.1 + own * 30, acr * 4 + own * 9, 999, 999, seed) * 0.6 + noise(run * 7, acr * 16 + own * 40, 999, 999, seed + 1) * 0.4;
+      const t = 0.7 + 0.3 * grain + 0.3 * (own - 0.5);
+      let q: RGB = [base[0] * t, base[1] * t, base[2] * t];
+      const e = Math.min(acr, 1 - acr, run, 4 - run);
+      if (e < 0.05) q = mixRgb(q, [26, 16, 9], 0.75);
+      return q;
+    });
+}
+
+/**
+ * A panelled wall `long` m of it from the skirting up: a painted or oak dado to `dadoAt` with panels in it, and over that
+ * a striped paper gone brown at the top, or plain distemper.
+ */
+export function panelled(o: { long: number; high: number; dadoAt: number; oak: RGB; paper: RGB; stripe?: RGB; panels: number; grain: number }): (c: CanvasRenderingContext2D, w: number, h: number) => void {
+  return (c, w, h) =>
+    pixels(c, w, h, (u, v) => {
+      const up = (1 - v) * o.high;
+      const broad = noise(u * 4, v * 9, 4, 99, 61);
+      const fine = noise(u * 120, v * 260, 120, 999, 62);
+      if (up > o.dadoAt) {
+        let q = o.paper;
+        if (o.stripe) {
+          const s = (u * 10) % 1;
+          if (s < 0.5) q = o.stripe;
+          // A sprig in every other stripe.
+          const sy = ((up * 6 + (Math.floor(u * 10) % 2) * 0.5) % 1) - 0.5;
+          const sx = (s - 0.25) * 2;
+          if (s < 0.5 && Math.abs(sx) * 1.6 + Math.abs(sy) < 0.3 && Math.abs(sx) + Math.abs(sy) * 0.4 > 0.05) q = mixRgb(q, o.paper, 0.75);
+          if (s < 0.03 || Math.abs(s - 0.5) < 0.03) q = mixRgb(q, [220, 200, 150], 0.25);
+        }
+        const t = 0.88 + 0.14 * broad + 0.06 * (fine - 0.5);
+        q = [q[0] * t, q[1] * t, q[2] * t];
+        q = mixRgb(q, [122, 96, 60], 0.3 * smooth(o.high - 0.7, o.high, up) * (0.5 + broad));
+        return mixRgb(q, [96, 78, 56], 0.2 * smooth(o.dadoAt + 0.25, o.dadoAt, up));
+      }
+      const g = noise(u * 40, up * 3, 40, 99, 63) * 0.6 + noise(u * 150, up * 9, 150, 99, 64) * 0.4;
+      const t = 1 - o.grain * 0.5 + o.grain * g + 0.08 * (broad - 0.5);
+      let q: RGB = [o.oak[0] * t, o.oak[1] * t, o.oak[2] * t];
+      // A panel: a moulding lit from over it, and what is inside it set back.
+      const px = Math.abs((((u * o.panels) % 1) + 1) % 1 - 0.5) * (o.long / o.panels);
+      const wide = 0.5 * (o.long / o.panels) - 0.075;
+      const mid = (o.dadoAt - 0.06 + 0.16) / 2;
+      const dy = up - mid;
+      const tall = (o.dadoAt - 0.06 - 0.16) / 2 - 0.05;
+      const out = Math.max(px - wide, Math.abs(dy) - tall);
+      if (Math.abs(out) < 0.016) q = mixRgb(q, dy > 0 === out < 0 ? [18, 11, 6] : [236, 206, 160], dy > 0 === out < 0 ? 0.55 : 0.22);
+      if (up < 0.14) q = mixRgb(q, [20, 14, 10], 0.35 + 0.25 * smooth(0.14, 0, up));
+      if (Math.abs(up - 0.14) < 0.008) q = mixRgb(q, [230, 200, 150], 0.25);
+      if (up > o.dadoAt - 0.045) q = mixRgb(q, [240, 210, 160], up > o.dadoAt - 0.02 ? 0.3 : 0.05);
+      return mixRgb(q, [30, 22, 16], 0.35 * smooth(0.5, 0, up) * fine);
+    });
+}
+
+/** Plaster overhead, distempered. */
+export function plaster(base: RGB, seed: number): (c: CanvasRenderingContext2D, w: number, h: number) => void {
+  return (c, w, h) =>
+    pixels(c, w, h, (u, v) => {
+      const broad = noise(u * 4, v * 4, 4, 4, seed);
+      const t = 0.9 + 0.12 * broad + 0.05 * (noise(u * 90, v * 90, 90, 90, seed + 3) - 0.5);
+      return [base[0] * t, base[1] * t, base[2] * t * (0.95 + 0.05 * broad)];
+    });
+}
+
+/** A carpet: a border, a field of lozenges, worn to the string where chairs and boots go (`thin`: across and down, 0 to 1). */
+export function carpet(field: RGB, border: RGB, light: RGB, thin: (u: number, v: number) => number): (c: CanvasRenderingContext2D, w: number, h: number) => void {
+  return (c, w, h) =>
+    pixels(c, w, h, (u, v) => {
+      const a = h / w;
+      const e = Math.min(u, 1 - u, (v * a), a - v * a);
+      const knot = noise(u * 160, v * 160 * a, 999, 999, 71);
+      let q = field;
+      if (e < 0.012) q = [200, 184, 146];
+      else if (e < 0.03) q = border;
+      else if (e < 0.04) q = light;
+      else if (e < 0.12) {
+        const s = ((u + v * a) * 22) % 1;
+        q = s < 0.5 ? border : mixRgb(border, field, 0.7);
+        if (Math.abs(e - 0.08) < 0.012 && s < 0.25) q = light;
+      } else if (e < 0.13) q = light;
+      else {
+        const p = Math.abs(((u * 6) % 1) - 0.5) + Math.abs(((v * a * 6) % 1) - 0.5);
+        if (p < 0.1) q = light;
+        else if (p < 0.22) q = border;
+        else if (Math.abs(p - 0.42) < 0.03) q = mixRgb(light, field, 0.4);
+      }
+      const t = 0.72 + 0.42 * knot;
+      q = [q[0] * t, q[1] * t, q[2] * t];
+      return mixRgb(q, [150, 134, 104], 0.62 * Math.min(1, thin(u, v)) * (0.6 + 0.6 * noise(u * 40, v * 40 * a, 999, 999, 72)));
+    });
 }

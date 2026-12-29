@@ -19,7 +19,7 @@ import { BRIDGE, CEIL, COMPARTMENTS, DECK, FITTINGS, FLOOR, HATCH, INSIDE, M4_WA
 import { letter, sagging, steps, type Atlas } from './art4';
 import type { Mesher } from './props';
 import { MEN_LIGHT } from './rig';
-import { LightSheet, RoomLight, Shell, cutFine, joinPlain, type Box, type Lamp, type Patch, type V } from './roomlight';
+import { RoomLight, Shell, lightAlong, lightRoom, plainLight, type Box, type Lamp, type V } from './roomlight';
 import { boards, chequerPlate, lagging, leather, oilcloth, pixels, rgb, noise, mixRgb, steelWall, type RGB } from './roomPaint';
 
 const Y = (h: number) => h - M4_WATER;
@@ -433,40 +433,18 @@ export interface Lit {
 /** Light the shell and the things: the picture of light, and the one geometry to draw with it (`glass` glows already). */
 export function lightBelow(shell: Shell, things: THREE.BufferGeometry, glass: THREE.BufferGeometry, small: readonly Box[]): Lit {
   const light = new RoomLight({ lamps: lampsBelow(), boxes: [...fittingBoxes(), ...small], walls: steel, ambient: (_x, _y, z) => ambientBelow(-z) });
-  const sheet = new LightSheet(shell.patches as Patch[], 11, 492);
-  const rest = cutFine(things, 0.7);
-  light.shade(rest);
-  const white = sheet.white();
+  const room = lightRoom(shell, things, glass, light, 11, 492);
   // The men: at the passage and at a table's edge, at chest and shin, from over them and from each side.
-  const along: THREE.Vector3[] = [];
-  const l: [number, number, number] = [0, 0, 0];
-  for (let i = 0; i < MEN_LIGHT; i++) {
-    const a = -20 + (44 * (i + 0.5)) / MEN_LIGHT;
-    const v = new THREE.Vector3();
-    let n = 0;
-    for (const c of [-0.6, 0, 0.6]) for (const h of [0.6, 1.3]) for (const f of [[0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]] as const) {
-      light.at(c, Y(FLOOR + h), -a, f[0], f[1], f[2], l);
-      v.x += l[0];
-      v.y += l[1];
-      v.z += l[2];
-      n++;
-    }
-    // (A figure's own shading takes a third of it off again: rig.ts, rigUp.)
-    along.push(v.multiplyScalar(1.5 / n));
-  }
+  const along = lightAlong(light, MEN_LIGHT, (k) => [-0.6, 0, 0.6].flatMap((c) => [0.6, 1.3].map((h): V => [c, Y(FLOOR + h), 20 - 44 * k])));
   return {
-    geometry: shell.join(sheet, joinPlain(rest, glass)),
-    sheet: sheet.paint(light),
+    geometry: room.geometry,
+    sheet: room.sheet,
     along,
     part(g, at) {
       g.translate(at.x, at.y, at.z);
       light.shade(g);
       g.translate(-at.x, -at.y, -at.z);
-      const n = g.getAttribute('position').count;
-      const uv = new Float32Array(n * 2);
-      for (let i = 0; i < n; i++) uv.set(white, i * 2);
-      g.setAttribute('aRoomUv', new THREE.BufferAttribute(uv, 2));
-      return g;
+      return plainLight(g, room.white);
     },
   };
 }

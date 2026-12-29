@@ -1402,6 +1402,7 @@ function glowBulbs(m: Mesher, inside: boolean): void {
 
 /** (interiors) Her inside as it is drawn: laid, lit and painted once for the page, and kept. */
 interface Below {
+  along: readonly THREE.Vector3[];
   geometry: THREE.BufferGeometry;
   material: THREE.MeshStandardMaterial;
   /** A part built about its own origin, lit where it stands (`at`, in her frame). */
@@ -1419,10 +1420,9 @@ function BELOW(): Below {
   const glass = new Mesher();
   glowBulbs(glass, true);
   const lit = lightBelow(layShell(ia), m.build(), glass.build(), small);
-  setMenLight(lit.along);
   const material = roomMaterial(ia.texture(), lit.sheet);
   material.name = 's197-below';
-  BELOW_DECKS = { geometry: shared(lit.geometry), material: shared(material), lit: lit.part };
+  BELOW_DECKS = { geometry: shared(lit.geometry), material: shared(material), lit: lit.part, along: lit.along };
   return BELOW_DECKS;
 }
 
@@ -1728,6 +1728,7 @@ export function syncM4Prop(o: THREE.Object3D, p: Prop, dt: number): void {
       RIG_LAMP.box.value.copy(BOX);
       // (interiors) By where he stands in her: the light of his own compartment (RIG_LAMP.along).
       RIG_LAMP.colour.value.set(1, 1, 1);
+      if (BELOW_DECKS) setMenLight(BELOW_DECKS.along);
     }
   } else if (p.kind === 'stores') {
     const n = (d['n'] as number) ?? 24;

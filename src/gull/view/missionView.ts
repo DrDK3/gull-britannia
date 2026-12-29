@@ -26,6 +26,7 @@ import { placeLamps, type Lamp } from './lamplight';
 import { Mode, type Gull, type GullEvents } from '../game/gull';
 import { M4_PROPS, buildM4Prop, m4CrateGeometry, m4PropsMaterial, syncM4Prop } from './m4props';
 import { RIG_LAMP } from './rig';
+import { drawnAnim, taskOf } from './tasks';
 import { MistLayer } from './mistLayer';
 import { PAL } from './palette';
 import { BASE_POSTS, ParadeDressing } from './paradeDressing'; // handoff: (parade2)
@@ -1331,7 +1332,8 @@ export class MissionView {
         const g = who as Guard;
         const yaw = this.yawAt(g, g.bodyYaw, alpha);
         if (near) {
-          P.anim = g.anim;
+          P.anim = drawnAnim(m.id, g);
+          P.task = taskOf(m.id, g);
           P.phase = g.phase;
           P.moving = g.moving;
           P.running = g.runningNow;
@@ -1376,6 +1378,7 @@ export class MissionView {
         }
       } else if (near) {
         const n = who as Npc;
+        P.task = undefined;
         P.anim = n.anim;
         P.phase = n.phase;
         P.moving = n.moving;
@@ -1400,6 +1403,7 @@ export class MissionView {
         continue;
       }
       anyNear = true;
+      P.task = undefined;
       P.anim = mm.anim;
       P.phase = mm.phase;
       P.moving = mm.moving;
