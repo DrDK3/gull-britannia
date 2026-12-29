@@ -66,6 +66,8 @@ export const LEAF_CARD_GLSL = /* glsl */ `
     p += dot(p, p.zyx + 31.32);
     return fract((p.x + p.y) * p.z);
   }
+  /** (farwood) How many rows of sprigs are read on a card: fewer far off (a tree's own shader sets it). */
+  int leafRows = 3;
   /** One sprig: \`f\` from its foot's middle, 0 … 1 both ways; the alpha tested. */
   bool leafAt(vec2 f, float kind, vec2 dx, vec2 dy, out vec3 tone) {
     if (f.x <= 0.004 || f.y <= 0.004 || f.x >= 0.996 || f.y >= 0.996) return false;
@@ -78,7 +80,7 @@ export const LEAF_CARD_GLSL = /* glsl */ `
   }
   bool leafSpray(vec2 p, float r, float kind, float seed, vec2 dx, vec2 dy, float size, out vec3 tone, out vec2 tilt) {
     tilt = vec2(0.0);
-    for (int g = 0; g < 3; g++) {
+    for (int g = 0; g < leafRows; g++) {
       float fg = float(g);
       float ga = seed * 2.7 + fg * 1.05;
       mat2 G = mat2(cos(ga), -sin(ga), sin(ga), cos(ga));

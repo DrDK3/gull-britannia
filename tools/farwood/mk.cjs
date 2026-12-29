@@ -31,3 +31,7 @@ const out = [
   { name: 'f7_night', file: 'm6', cam: [[-110, 930, 32], [330, 1120, 45]], sun: [-9, 325], dark: 0.9, fov: 50 },
 ];
 fs.writeFileSync(path.join(__dirname, 'eyes.json'), JSON.stringify(out, null, 1) + '\n');
+// A gull's flight at 12 m/s at that wood's edge, over it and down the other side: a frame every half second (fly.json).
+const fly = [];
+for (let i = 0; i < 26; i++) fly.push({ name: `fly_${String(i).padStart(2, '0')}`, file: 'free', sun: [34, 95], js: edge(130 - i * 6, 16), fov: 60 });
+fs.writeFileSync(path.join(__dirname, 'fly.json'), JSON.stringify(fly, null, 1) + '\n');
