@@ -89,3 +89,52 @@ The kerb alone is Starshina Filin's (the defaulters' book), the mob alone the co
 **Where it sits.** The carbon's present place, unchanged. I would want it first after the file ends, before any figure: it is the joke's payoff and the player's own doing.
 
 **For another file.** One line in its rules, `report: (m, facts) => ...` (`FileRules.report`, `awards.ts`), and `log.note(t, what, who)` where things happen. The cruiser's gunnery log in `docs/design/exercise.md` would be one `TroubleLog`, one author in `REPORTS` with a line per entry, and `troubleReport` as it stands, except that its clock starts at 13.20 (`FROM_MIN`), which would become an argument.
+
+## 5. Checks
+
+Files' timings (seconds here, on a loaded machine, so read them as "no slower", not as a benchmark):
+
+| Test file | Before | After | |
+| --- | --- | --- | --- |
+| m1pilot | 21 | 15 | 6 pass |
+| unseen1 | 315 | 201 | 2 pass |
+| strangerFinishes1 | 225 | 167 | 1 pass |
+| m1 | 5 | 4 | 16 pass |
+| m1sugar | 10 | 8 | 6 pass |
+| m1take | 2 | 1 | 4 pass |
+
+No clean baseline for `firststarts1` and `openings`: my edits began while they ran. That run of `firststarts1` failed on its own 900 s limit.
+
+Also alone, exit 0: troubleReports 5, trouble4 5, story 16, text 6, m1friend 6, awards 14, narrator 13, voices 13, sitting 6, delivery 6, planprompt34 15, permits 7, people 17, withdrawn 3, playbill 5, turns 7, second 28, secondStarts1 2, openings 11 (479 s), m2 6, m2real 3, standeasy 5, hails 4.
+
+
+## 6. Decisions for the owner (each built as recommended, each open)
+
+- **D633.** Mrs Pascoe's shout stays an incident on the ladder: the pasty's chain costs a rung, the kerb's and the mob's cost none.
+- **D634.** One chain is reported by the man it happened to (corporal, cook, Starshina); two or more by Borovsky, who saw a little of each.
+- **D635.** He is up to 3.8 times quicker by the eighth visit. A gentler ladder is one line (`WARY`).
+- **D636.** The fourth visit takes the bakery corner out of his round for good; the river wall is never taken.
+- **D637.** The courier's second lunch gives 75 s, a third 30 s, then no more.
+- **D638.** The chains are in File 1's first sitting only; the second sitting is as it was.
+- **D639.** A report with trouble in it replaces the file's carbon, not joins it.
+- **D640.** Free flight's entry is read by Mother, once a flight for each of its three outcomes.
+- **D641.** The permits have no marker and no lesson: they are for finding.
+- **D642.** The fifth chain (File 2, "the count") is left, not half built: four that are tested were worth more.
+
+## 7. Changes outside my files
+
+- `mission.ts`: `onLongCall`, an empty hook after the long call (`// handoff:`).
+- `townsfolkPlay.ts`: `lies`, food a townsperson has put down (`// handoff:`).
+- Additions marked O-129, each doing nothing until a chain uses it: `guard.ts` (`wary`), `ambient.ts` (`mob`), `m1watch.ts` (`post`, `lend`, `serveAgain`), `m1.ts`, `awards.ts` (`FileRules.report`), `free.ts`, `story/m1.ts`, `story/common.ts`, `missionView.ts`, `tools/unit-parts.cjs`.
+
+## 8. Left, and known limits
+
+- The fifth chain; and nothing in Files 3 to 9 keeps a log yet.
+- A player is taught none of this. Mother says one line the first time each runs, so the first is always found by accident.
+- Seed 23 (section 3): boldness still goes unpaid on some afternoons.
+- The report's clock is in minutes, and a chain is over in one, hence "Same minute" and "Still 13.20".
+- No new sound: what is heard is shouts, squawks and calls the game had. Nobody has listened to it.
+
+## 9. For CLAUDE.md
+
+- **Trouble is a log, and the report is written from it.** `src/gull/game/trouble.ts` has the one mechanism for chains of cause and effect: `TroubleLog` (what, when, who suffered, which time round), `Grudge` (one man's memory of visits; `WARY` is how much quicker each makes him, through `Guard.wary`) and `send` (an errand by distraction steps). File 1's three are in `m1trouble.ts` (the pasty, the kerb, the mob; first sitting only), free flight's in `permits.ts`; the words and the four reports are `story/trouble.ts`, and `FileRules.report` (`awards.ts`) puts one in place of the file's carbon when a chain ran or the table was visited three times. A new link notes itself in the log, and every author who would have seen it gets a line, or it is left out of his report. The mechanism draws no random number, so a quiet run plays as it did. A trick must wear out, go wrong by the player's own hand and show with the sound off: `tests/gull/trouble1.test.ts`, `trouble4.test.ts` and `troubleReports.test.ts` fly each with the player's inputs, and `boldness.test.ts` holds what eight dives at the table cost.
