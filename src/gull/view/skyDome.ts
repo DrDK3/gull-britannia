@@ -206,7 +206,7 @@ void main() {
 			v = vec2( 0.79 * v.x + 0.61 * v.y, 0.79 * v.y - 0.61 * v.x ) + uDrift * 0.6;
 			float bend = textureLod( uNoise, v * 0.05, 3.0 ).r;
 			if ( bend > 0.32 ) {
-				float w = textureLod( uForm, v * vec2( 0.045, 0.3 ) + vec2( 0.0, 0.2 * bend ), 0.0 ).w;
+				float w = textureLod( uForm, v * vec2( 0.045, 0.3 ) + vec2( 0.0, 0.2 * sin( 0.6 * v.x + 1.4 * sin( 0.33 * v.y ) ) ), 0.0 ).w;
 				sky = mix( sky, uLit, uCloud.w * smoothstep( 0.38, 0.8, w ) * smoothstep( 0.32, 0.75, bend ) * smoothstep( 0.02, 0.2, up ) );
 			}
 		}
