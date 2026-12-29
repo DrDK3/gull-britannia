@@ -4,7 +4,7 @@
  * by their modes, whistles and horns as air through a pipe. Each made from a seed, so every take differs.
  */
 import type { FxDef } from '../bake';
-import { Delay, Reson, brown, buf, comb, filter, mixInto, normalise, pink, resonate, saturate, shape, soften, white, wander, type Buf, type Mode } from '../dsp';
+import { Delay, Reson, brown, buf, comb, filter, mixInto, normalise, peakOf, pink, resonate, saturate, shape, soften, white, wander, type Buf, type Mode } from '../dsp';
 import { MATERIAL, grains, knock, type Material } from '../physical';
 import { between, near, type Rng } from '../rng';
 import { arc, ease, voice, type Formant } from '../voice';
@@ -214,6 +214,27 @@ function report(sr: number, r: Rng, dur: number, crack: number, echoes: number[]
     mixInto(out, echo, e * near(r, 1, 0.08) * sr, 1.2 / (i + 1));
   }
   return out;
+}
+
+/**
+ * (mixdown) The tank's own: the report, and in the middle of it the bark, 300 Hz to 1.5 kHz, that a small loudspeaker can
+ * say. It was nine parts in ten under 250 Hz and its crack held it down: sixty metres off it was no louder than the quay.
+ */
+function tankGun(sr: number, r: Rng): Buf {
+  const out = report(sr, r, 2.8, 1, [0.7, 1.5]);
+  const top = peakOf(out);
+  const bark = white(Math.ceil(0.5 * sr), r);
+  filter(bark, sr, 'bp', near(r, 620, 0.08), 0.5);
+  shape(bark, sr, 0.0015, 0.075);
+  mixInto(out, normalise(bark, top), 0, 0.9);
+  // And it comes back off the hills with some of its middle left.
+  for (const [at, g] of [[0.7, 0.16], [1.5, 0.08]] as const) {
+    const far = white(Math.ceil(0.8 * sr), r);
+    filter(far, sr, 'bp', near(r, 430, 0.1), 0.6);
+    shape(far, sr, 0.05, 0.2);
+    mixInto(out, normalise(far, top), near(r, at, 0.08) * sr, g);
+  }
+  return saturate(normalise(out, 1), 1.6);
 }
 
 /** (File 9) A torpedo away: the tube's air let go under water, the boil of it coming up, and the motor going off. */
@@ -848,17 +869,17 @@ export const MACHINE_FX: Record<string, FxDef> = {
   jet_wash: { len: 1.2, takes: 3, sr: 22050, loud: -14, spread: { rate: 0.05, gain: 1 }, make: (sr, r) => buffet(sr, r, 0, 450) },
   prop_wash: { len: 1.2, takes: 3, sr: 22050, loud: -15, spread: { rate: 0.05, gain: 1 }, make: (sr, r) => buffet(sr, r, 26, 380) }, // handoff: (floats)
   heli_wash: { len: 1.2, takes: 3, sr: 22050, loud: -15, spread: { rate: 0.05, gain: 1 }, make: (sr, r) => buffet(sr, r, 12, 300) },
-  jet_strike: { len: 2.2, takes: 3, loud: -14, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => jetStrike(sr, r) },
+  jet_strike: { len: 2.2, takes: 4, loud: -15, hold: 6, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => jetStrike(sr, r) },
   tank_turret: { len: 1.5, takes: 3, loud: -20, spread: { rate: 0.04, gain: 1 }, make: (sr, r) => tankTurret(sr, r) },
-  tank_gun: { len: 2.8, takes: 3, sr: 22050, loud: -10, spread: { rate: 0.04, gain: 1 }, make: (sr, r) => report(sr, r, 2.8, 1, [0.7, 1.5]) },
+  tank_gun: { len: 2.8, takes: 4, sr: 22050, loud: -13, hold: 10, spread: { rate: 0.04, gain: 1 }, make: tankGun },
   torpedo_away: { len: 3.2, takes: 3, sr: 22050, loud: -17, spread: { rate: 0.02, gain: 1 }, make: (sr, r) => torpedoAway(sr, r) },
   lighter_burst: { len: 6.5, takes: 3, sr: 22050, loud: -10, spread: { rate: 0.02, gain: 1 }, make: (sr, r) => lighterBurst(sr, r) },
   chalk_puff: { len: 0.8, takes: 4, loud: -16, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => chalkPuff(sr, r) },
   sam_siren: { len: SIREN_S, takes: 3, sr: 22050, loud: -16, spread: { rate: 0.02, gain: 1 }, make: (sr, r) => siren(sr, r) },
   sam_klaxon: { len: KLAXON_S, takes: 3, sr: 22050, loud: -16, spread: { rate: 0.02, gain: 1 }, make: (sr, r) => standTo(sr, r) },
   sam_traverse: { len: 1.5, takes: 3, sr: 22050, loud: -22, spread: { rate: 0.04, gain: 1 }, make: (sr, r) => traverse(sr, r) },
-  sam_launch: { len: 3.4, takes: 3, sr: 22050, loud: -10, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => samLaunch(sr, r) },
-  sam_pass: { sr: 32000, len: 0.9, takes: 3, loud: -14, spread: { rate: 0.05, gain: 1 }, make: (sr, r) => samPass(sr, r) },
+  sam_launch: { len: 3.4, takes: 4, sr: 22050, loud: -14, hold: 9, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => samLaunch(sr, r) },
+  sam_pass: { sr: 32000, len: 0.9, takes: 4, loud: -15, hold: 6, spread: { rate: 0.05, gain: 1 }, make: (sr, r) => samPass(sr, r) },
   steamer_astern: { len: 2.4, takes: 3, sr: 22050, loud: -16, spread: { rate: 0.01, gain: 1 }, make: (sr, r) => steamWhistle(sr, r, [[0, 0.5], [0.75, 0.5], [1.5, 0.5]], 2.4) },
   steamer_whistle: { len: 2.8, takes: 3, sr: 22050, loud: -16, spread: { rate: 0.01, gain: 1 }, make: (sr, r) => steamWhistle(sr, r, [[0, 2.5]], 2.8) },
   train_horn: { len: 1.5, takes: 3, loud: -15, spread: { rate: 0.01, gain: 1 }, make: (sr, r) => trainHorn(sr, r) },
