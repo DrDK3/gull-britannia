@@ -11,7 +11,7 @@
 //     shots: [{ name, at, gain?, rate?, pan? }] }
 // Times are seconds from the film's start; a bar is the cue's own (its tempo, metre and slowing at the end).
 // (agent maestro) The film was cut to the old score at ff86827: a track named here is now the new score's cue of that
-// name, and 'tension' is the file's trouble figure at that rung.
+// name (only the scene's bands are left here: README.md says how the film's own sound is made again).
 // The page is the sound board's (?soundboard), which loads none of the town. Never beside another browser.
 const fs = require('fs');
 const path = require('path');
@@ -31,7 +31,6 @@ async function render(cue) {
   const { FxStore } = await import('/src/gull/app/sound/fx/store.ts');
   const { cueByName } = await import('/src/gull/app/sound/music/catalogue.ts');
   const { NoteCache, renderCue } = await import('/src/gull/app/sound/music/mix.ts');
-  const { SCORE_TRIM_DB } = await import('/src/gull/app/sound/music/player.ts');
   const notes = new NoteCache(cue.rate, 256 << 20);
   const R = cue.rate;
   const ctx = new OfflineAudioContext(2, Math.ceil(cue.seconds * R), R);
@@ -49,13 +48,13 @@ async function render(cue) {
   };
   for (const m of cue.music || []) {
     const bus = ctx.createGain();
-    const g = 0.5 * Math.pow(10, SCORE_TRIM_DB / 20) * (m.gain ?? 1); // the game's music bus at full volume is 0.5
-    const c = cueByName(m.tension ? `tension:${m.track}` : m.track);
+    const g = 0.5 * Math.pow(10, -7 / 20) * (m.gain ?? 1); // the score's level at full volume when the film was cut
+    const c = m.tension ? undefined : cueByName(m.track); // (overture) only the scene's bands are cues now
     if (!c) {
       missing.push(m.track);
       continue;
     }
-    const st = renderCue(c, notes, { from: m.fromBar ?? 0, count: m.bars, rung: m.tension ?? 0 });
+    const st = renderCue(c, notes, { from: m.fromBar ?? 0, count: m.bars, rung: 0 });
     const end = m.at + st.seconds;
     bus.gain.setValueAtTime(m.fadeIn ? 0.0001 : g, Math.max(0, m.at - 0.01));
     if (m.fadeIn) bus.gain.linearRampToValueAtTime(g, m.at + m.fadeIn);

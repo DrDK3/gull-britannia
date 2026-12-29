@@ -9,8 +9,10 @@ import { GameAudio } from '../audio';
 import { measureAll, type Measured } from './measure';
 import { LADDER, LOOPS, RECIPES, type Group } from './recipes';
 import { TRACKS } from './score';
-import { GRADES, STING_NAMES, type StingName } from './music/cues';
-import { INST_NAMES } from './music/instruments';
+// handoff: (overture) the recorded score: every piece, section, rung, sting, and the player's changes
+import { scorePieces } from './music/catalogue';
+import type { Piece } from './music/manifest';
+import { STING_NAMES, type StingName } from './music/player';
 import { PACK_BYTES } from './music/recorded';
 import './board.css';
 
@@ -44,6 +46,8 @@ function Board({ audio }: { audio: GameAudio }) {
   const [stats, setStats] = useState(audio.stats());
   const [rows, setRows] = useState<Measured[] | undefined>();
   const [busy, setBusy] = useState(false);
+  const [score, setScore] = useState<Record<string, Piece>>({});
+  useEffect(() => void scorePieces().then(setScore), []);
   const ladder = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   useEffect(() => {
@@ -64,10 +68,6 @@ function Board({ audio }: { audio: GameAudio }) {
   const play = (name: string) => {
     audio.unlock();
     audio.play(name);
-  };
-  const figure = (name: Parameters<GameAudio['figure']>[0]) => {
-    audio.unlock();
-    audio.figure(name);
   };
   const toggleBed = (name: string) => {
     audio.unlock();
@@ -102,8 +102,9 @@ function Board({ audio }: { audio: GameAudio }) {
       <header className="sb-head">
         <h1>Section G: sound board</h1>
         <p>
-          Every sound in the game. Press a button to hear it. Beds and music run until pressed again. Everything is made in code but the notes of the band’s
-          recorded instruments and a few cuts of a typewriter, paper and a camera ({(PACK_BYTES / 1e6 + 0.19).toFixed(1)} MB, public domain, fetched after the first press; docs/sound/ledger.md). The town is not loaded at all.
+          Every sound in the game. Press a button to hear it. Beds and music run until pressed again. The effects are made in code, but for a few cuts of a
+          typewriter, paper and a camera; the score is recorded (tools/score; each piece is fetched when it is first pressed), and the bands in the town are
+          played live from recorded notes ({(PACK_BYTES / 1e6 + 0.19).toFixed(1)} MB with the cuts, public domain; docs/sound/ledger.md). The town is not loaded at all.
         </p>
         <p className="sb-stats" aria-live="off">
           Sounding: {stats.voices} one-shots, {stats.beds} beds; {stats.nodes} audio nodes in use (most at once: {stats.peakNodes}). Baked: {stats.baked} ({(stats.bytes / 1e6).toFixed(1)} MB),{' '}
@@ -111,8 +112,9 @@ function Board({ audio }: { audio: GameAudio }) {
         </p>
         <p className="sb-stats" aria-live="off" data-music-now>
           Music: {stats.music.playing.length ? stats.music.playing.join('; ') : 'silent'}. Held {(stats.music.bytes / 1048576).toFixed(1)} MB (most{' '}
-          {(stats.music.peakBytes / 1048576).toFixed(1)} MB); longest bar {stats.music.longestBarMs.toFixed(0)} ms in the worker, longest slice here{' '}
-          {stats.music.longestSliceMs.toFixed(1)} ms; {stats.music.late} bars late. The band is on {stats.music.recorded ? 'its recorded notes' : 'its models'}.
+          {(stats.music.peakBytes / 1048576).toFixed(1)} MB), coded {(stats.music.codedBytes / 1048576).toFixed(1)} MB as {stats.music.format}; longest slice here{' '}
+          {stats.music.longestSliceMs.toFixed(1)} ms; {stats.music.late} parts late. A band’s longest bar {stats.music.longestBarMs.toFixed(0)} ms in the worker, on{' '}
+          {stats.music.recorded ? 'its recorded notes' : 'its models'}.
         </p>
       </header>
 
@@ -179,9 +181,29 @@ function Board({ audio }: { audio: GameAudio }) {
           />
         </label>
         <p>
-          A file’s music plays its tune once and then keeps quiet; with the tension up its trouble comes in on the next bar line, and when it falls to calm
-          the trouble resolves. The stings are in the key of the file chosen (the title’s when none is).
+          A file’s music is a suite: a section, some bars’ rest, another. With the tension up its rungs come in over the section on the next bar line, each over a
+          bar, and go over two when it has been calm a moment; at the top, Files 6, 7 and 9 have the action music. The stings are on the next beat.
         </p>
+        <div className="sb-grid">
+          <button type="button" data-music-do="turn" onClick={() => audio.entry('turn_m1')}>
+            A story’s turn: the music rests
+          </button>
+          <button type="button" data-music-do="warning" onClick={() => audio.giveWay()}>
+            A warning: no tune over it
+          </button>
+          <button type="button" data-music-do="evening" onClick={() => audio.entry('place_kingswear:late')}>
+            Free flight: it grows dark
+          </button>
+          <button type="button" data-music-do="morning" onClick={() => audio.entry('place_town')}>
+            Free flight: it is day
+          </button>
+          <button type="button" data-music-do="done" onClick={() => audio.finish('complete', 'm1')}>
+            A file ends: done
+          </button>
+          <button type="button" data-music-do="lost" onClick={() => audio.finish('compromised', 'm1')}>
+            A file ends: compromised
+          </button>
+        </div>
         <div className="sb-grid">
           {STING_NAMES.map((n) => (
             <button
@@ -190,7 +212,6 @@ function Board({ audio }: { audio: GameAudio }) {
               data-sting={n}
               onClick={() => {
                 audio.unlock();
-                audio.setFile(track && TRACKS[track] ? track : '');
                 const recipe = STING_RECIPE[n];
                 if (recipe) audio.play(recipe);
                 else audio.figure(n);
@@ -199,11 +220,20 @@ function Board({ audio }: { audio: GameAudio }) {
               Sting: {STING_LABEL[n]}
             </button>
           ))}
-          {Array.from({ length: GRADES }, (_, k) => (
-            <button key={k} type="button" data-grade={k + 1} onClick={() => figure(`grade:${k + 1}`)}>
-              Raised to grade {k + 1}
-            </button>
-          ))}
+        </div>
+        <h3>Each section, rung and sting by itself, round and round</h3>
+        <div className="sb-grid">
+          {Object.entries(score).flatMap(([p, x]) =>
+            Object.entries(x.clips).map(([c, v]) => {
+              const n = `clip:${p}/${c}`;
+              return (
+                <button key={n} type="button" aria-pressed={track === n} data-clip={n} onClick={() => toggleTrack(n)}>
+                  {p}: {c}
+                  {v.rung ? ` (rung ${v.rung}, plan ${v.plan ?? ''})` : v.plan ? ` (plan ${v.plan})` : ''}, {v.bars} bars
+                </button>
+              );
+            }),
+          )}
         </div>
         <label className="sb-range">
           How near a wireless is {wireless}{' '}
@@ -220,14 +250,6 @@ function Board({ audio }: { audio: GameAudio }) {
             }}
           />
         </label>
-        <h3>The instruments, by themselves</h3>
-        <div className="sb-grid">
-          {INST_NAMES.map((n) => (
-            <button key={n} type="button" data-inst={n} onClick={() => figure(`inst:${n}`)}>
-              {n}
-            </button>
-          ))}
-        </div>
       </section>
 
       <section aria-labelledby="sb-beds">

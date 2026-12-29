@@ -59,8 +59,6 @@ const PACKS: Pack[] = [
       ...n('crash', ['lofi_crash_crash_vl2_rr1.flac', 'lofi_crash_crash_vl3_rr1.flac'], 2.6),
       ...n('tomhi', ['lofi_htom_center_vl11.flac', 'lofi_htom_center_vl14.flac'], 0.6),
       ...n('tomlo', ['lofi_ltom_center_vl11.flac', 'lofi_ltom_center_vl14.flac'], 0.8),
-      ...n('bongohi', ['BongoH_Hit1_v2_rr1_Close.wav', 'BongoH_Hit1_v2_rr2_Close.wav', 'BongoH_Hit1_v2_rr3_Close.wav'], 0.3),
-      ...n('bongolo', ['BongoL_Hit1_v2_rr1_Close.wav', 'BongoL_Hit1_v2_rr2_Close.wav', 'BongoL_Hit1_v2_rr3_Close.wav'], 0.4),
       ...n('jingle', ['Tamb1_Shake_rr1_Close.wav', 'Tamb1_Shake_rr2_Close.wav', 'Tamb1_Shake_rr3_Close.wav', 'Tamb1_Shake_rr4_Close.wav'], 0.32),
     ],
   },
@@ -91,13 +89,6 @@ const PACKS: Pack[] = [
     sr: 24000,
     hp: 50,
     takes: pitched('trombone', 2.2, [['tenortbn_sus_F1_v2_1.wav', 41], ['tenortbn_sus_A#1_v2_1.wav', 46], ['tenortbn_sus_D2_v2_1.wav', 50], ['tenortbn_sus_F2_v2_1.wav', 53], ['tenortbn_sus_C3_v2_1.wav', 60], ['tenortbn_sus_F3_v2_1.wav', 65]]),
-  },
-  {
-    name: 'piano',
-    set: 'vsco-piano',
-    sr: 24000,
-    hp: 60,
-    takes: pitched('piano', 1.9, ['008', '010', '012', '014', '016', '018', '020', '022', '024', '026', '028', '030', '032'].map((x, i) => [`Player_dyn2_rr1_${x}.wav`, 37 + 4 * i])),
   },
 ];
 

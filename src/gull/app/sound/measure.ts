@@ -10,12 +10,13 @@ import { LOOPS, RECIPES } from './recipes';
 import { TRACKS } from './score';
 import { cueByName } from './music/catalogue';
 import { NoteCache, renderCue } from './music/mix';
-import { FOLK_DB, FOLK_KNEE, kneeCurve, SCORE_TRIM_DB } from './music/player';
+import { recorded } from './music/offline'; // handoff: (overture) the score is recorded; only the scene's bands are cues
+import { FOLK_DB, FOLK_KNEE, kneeCurve, PARADE_DB, SCORE_TRIM_DB, STING_CLIPS } from './music/player';
 import { Synth, masterChain, seeded } from './synth';
 import { bakeAll } from './fx/bake';
 import { Engine } from './fx/engine';
 import { FX } from './fx/index';
-import { integrated } from './fx/loudness';
+import { integrated, momentaryMax, truePeak } from './fx/loudness'; // handoff: (overture)
 import { FxStore } from './fx/store';
 
 export interface Measured {
@@ -121,28 +122,37 @@ async function bedFor(name: string, secs: number): Promise<Measured> {
 }
 
 /**
- * (agent maestro) Four bars of a cue (a file's tension figure at a rung: 'tension:m4'), mixed by the score's own code
- * (music/mix.ts), at the score's trim and as the music bus plays it at full volume (0.5).
+ * handoff: (overture) The music as it is heard, at the default volumes through the master chain: sixteen seconds and more of
+ * a recorded track with the ladder's rungs over it, or eight bars of a band in the scene (File 2's, the bandstand's).
  */
-function scoreBuffer(ctx: BaseAudioContext, name: string, rung: number, bars = 4): AudioBuffer {
-  const cue = cueByName(name)!;
-  const st = renderCue(cue, new NoteCache(ctx.sampleRate), { count: Math.min(bars, cue.bars), rung });
-  const g = 0.5 * Math.pow(10, SCORE_TRIM_DB / 20);
+async function scoreBuffer(ctx: BaseAudioContext, name: string, rung: number, secs = 40): Promise<AudioBuffer> {
+  const cue = TRACKS[name]?.cue;
+  const st = cue ? renderCue(cueByName(cue)!, new NoteCache(ctx.sampleRate), { count: 8 }) : await recorded(name, rung, secs, ctx.sampleRate);
+  if (!st) throw new Error(`the music for ${name} did not come`);
+  const g = Math.pow(10, (cue === 'folk' ? FOLK_DB : cue ? PARADE_DB : SCORE_TRIM_DB) / 20);
   const buf = ctx.createBuffer(2, st.left.length, ctx.sampleRate);
   buf.copyToChannel(Float32Array.from(st.left, (x) => x * g), 0);
   buf.copyToChannel(Float32Array.from(st.right, (x) => x * g), 1);
   return buf;
 }
 
-async function music(name: string, tension: number): Promise<Measured> {
+async function music(name: string, tension: number, label = tension ? `${name} (tension ${tension})` : name, secs?: number): Promise<Measured> {
   const probe = new OfflineAudioContext(2, RATE, RATE);
-  const buf = scoreBuffer(probe, tension ? `tension:${name}` : name, tension);
+  const buf = await scoreBuffer(probe, name, tension, secs);
   const ctx = new OfflineAudioContext(2, buf.length + RATE, RATE);
+  const vol = ctx.createGain();
+  vol.gain.value = DEFAULT_MUSIC * DEFAULT_MASTER;
+  vol.connect(masterChain(ctx));
   const src = ctx.createBufferSource();
   src.buffer = buf;
-  src.connect(ctx.destination);
+  src.connect(vol);
   src.start(0.05);
-  return rowOf('music', tension ? `${name} (tension ${tension})` : name, chansOf(await ctx.startRendering()), RATE);
+  const out = chansOf(await ctx.startRendering());
+  const row = rowOf('music', label, out, RATE);
+  // handoff: (overture) the true peak, and a sting by its loudest 400 ms.
+  row.peakDb = truePeak(out);
+  if (name.startsWith('clip:stings/')) row.lufs = momentaryMax(out, RATE);
+  return row;
 }
 
 /**
@@ -155,7 +165,6 @@ async function mix(): Promise<{ row: Measured; nodes: number }> {
   const synth = new Synth(ctx, seeded(5));
   const headroom = masterChain(ctx);
   const musicBus = ctx.createGain();
-  musicBus.gain.value = 0.5;
   musicBus.connect(headroom);
   const store = new FxStore(ctx, 'sync');
   const fx = ctx.createGain();
@@ -167,10 +176,9 @@ async function mix(): Promise<{ row: Measured; nodes: number }> {
   scene.sources = ['submarine', 'launch', 'searchlight', 'boom', 'dmu'].map((kind) => ({ kind, id: kind, pos: at, speed: 1, visible: true, data: { on: true, under_way: true } }));
   engine.setBeds(bedsFor(scene).map((b) => ({ name: b.name, key: b.key ?? b.name, gain: b.gain, tone: b.tone ?? 0.5, at: b.at })));
   const src = ctx.createBufferSource();
-  src.buffer = scoreBuffer(ctx, 'tension:m6', 3, 2);
+  src.buffer = await scoreBuffer(ctx, 'm6', 3, secs);
   src.connect(musicBus);
   src.start(0);
-  musicBus.gain.value = 1;
   // The loudest calls the game makes, all at once, at their call sites' gains.
   for (const [name, g] of [['rung_up_3', -4], ['alert', -4], ['splat', 2], ['squawk', -2], ['hatch', 0], ['train_horn', 0], ['whistle', 2], ['bonk', 2]] as const) engine.play(name, undefined, g, 1, undefined, 1);
   for (let t = 0; t < secs; t += 0.1) engine.tick(t);
@@ -256,7 +264,9 @@ export async function measureAll(): Promise<{ rows: Measured[]; mixNodes: number
   for (const n of Object.keys(RECIPES)) rows.push(await oneShot(n));
   for (const n of Object.keys(LOOPS)) rows.push(await bed(n));
   for (const n of Object.keys(TRACKS)) rows.push(await music(n, 0));
-  for (const n of ['m4', 'm6']) rows.push(await music(n, 3));
+  for (const n of ['m1', 'm4']) for (const rung of [1, 2, 3]) rows.push(await music(n, rung));
+  rows.push(await music('title', 0, 'title, the whole round', 100));
+  for (const c of STING_CLIPS) rows.push(await music(`clip:stings/${c}`, 0, `sting ${c} (its loudest 400 ms)`, 6));
   const m = await mix();
   rows.push(m.row);
   // (the lead, O-82) As heard: whole passes of the jets, a helicopter for scale, the band.

@@ -1,16 +1,15 @@
 /**
- * When a file's turn or a place of free flight has a few bars of its own (agent score67). Pure: it is told what stands
- * (which orders are done, where the gull is, whether the moment is quiet) and says what to play; whether it may be
- * played is the player's rule as well (music/player.ts `entry`: nothing over anything, and `ENTRY_REST_S` of quiet
- * before it). Nothing of the game's reads it.
+ * When a file turns, and which place of free flight the gull is in, for the music (agent score67; agent overture). Pure:
+ * it is told what stands (which orders are done, where the gull is, whether the moment is quiet) and tells the player,
+ * which does what the plan has (score.ts): after a turn the music rests, and a place asks for its own section of the
+ * suite next, the late one after dark. Nothing of the game's reads it.
  *
  * - A file's turn (`TURNS`): the one order after which the file is a different file. Once; asked for while it is
- *   news (`TURN_NEWS_S`), in the first quiet moment, and otherwise let go: a turn's music a minute late is only music.
+ *   news (`TURN_NEWS_S`), in the first quiet moment, and otherwise let go.
+ * - The hour (free flight only): day or night, when it changes ('hour', 'hour:late').
  * - A place (`PLACES_WITH_MUSIC`, free flight only): when the gull has been in it `SETTLE_S`; the first time, and then
- *   not again for `PLACE_AGAIN_S`; and no two places' music within `PLACES_APART_S`. After dark, the late version.
+ *   not again for `PLACE_AGAIN_S`; and no two places' wishes within `PLACES_APART_S`.
  */
-import { TRACKS } from './score';
-
 /** The order at which each file turns. File 2 has none: its band is on the lawn, and is the music. */
 export const TURNS: Readonly<Record<string, readonly string[]>> = {
   m1: ['lunch', 'dispatch'],
@@ -27,7 +26,7 @@ export const SETTLE_S = 4;
 export const PLACE_AGAIN_S = 600;
 export const PLACES_APART_S = 150;
 
-/** Which of the gazetteer's places (src/gull/game/places.ts) are in which piece of music's country. */
+/** Which of the gazetteer's places (src/gull/game/places.ts) are in which wish's country (score.ts PLACE_WISH). */
 export const PLACES_WITH_MUSIC: Readonly<Record<string, readonly string[]>> = {
   place_town: ['bayards-fort', 'bayards-cove', 'lower-ferry-dartmouth', 'st-saviours', 'butterwalk', 'market', 'foss-street', 'higher-street', 'seven-stars', 'cherub', 'newcomen-road', 'above-town'],
   place_kingswear: ['rdyc', 'lower-ferry-kingswear', 'royal-dart', 'ferry-pontoon', 'kingswear-station', 'goods-yard', 'railway-wharf'],
@@ -58,6 +57,8 @@ export class ScoreWatch {
   private was?: string;
   private since = 0;
   private placed = -1e9;
+  /** Which hour's suite the player was last told of: the day's until it is told. */
+  private late = false;
   private readonly heard = new Map<string, number>();
 
   /** A step of play. `ask` plays an entry and says whether it could; `giveWay` tells the player to give way. */
@@ -74,14 +75,14 @@ export class ScoreWatch {
       }
     }
     if (f.file !== 'free') return;
+    if (f.dark !== this.late && ask(f.dark ? 'hour:late' : 'hour')) this.late = f.dark;
     const cue = f.place ? COUNTRY.get(f.place) : undefined;
     if (cue !== this.was) {
       this.was = cue;
       this.since = this.t;
     }
     if (!cue || !f.quiet || this.t - this.since < SETTLE_S || this.t - this.placed < PLACES_APART_S || this.t - (this.heard.get(cue) ?? -1e9) < PLACE_AGAIN_S) return;
-    const late = `${cue}:late`;
-    if (ask(f.dark && TRACKS[late] ? late : cue)) {
+    if (ask(f.dark ? `${cue}:late` : cue)) {
       this.heard.set(cue, this.t);
       this.placed = this.t;
     }

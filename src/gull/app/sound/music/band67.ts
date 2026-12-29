@@ -2,13 +2,12 @@
  * The band of 1967 (agent score67): what the session men brought that the light orchestra (instruments.ts) had not.
  * Two kinds, and which is which is in the ledger (../ledger.ts):
  *
- * - recordings, where a model would be heard as one: the stick kit, the bongos and the shaken tambourine, the
- *   hollow-bodied electric guitar (clean, with its amplifier's spring and tremolo, and through a fuzz box), the
- *   muted flat-wound bass played with a plectrum, the trumpet (open, and with a cup in it), the tenor trombone and
- *   the public bar's upright. Each has a model behind it, played until the recording has come, or for good if it
+ * - recordings, where a model would be heard as one: the stick kit and the shaken tambourine, the
+ *   hollow-bodied electric guitar (clean, and with its amplifier's spring and tremolo), the muted flat-wound bass
+ *   played with a plectrum, the trumpet and the tenor trombone. Each has a model behind it, played until the recording has come, or for good if it
  *   never does;
  * - models, where the real thing was itself a machine or a row of plucked strings: the transistor organ, the
- *   tonewheel organ and its turning speaker, the reed electric piano, the harpsichord and the cimbalom.
+ *   tonewheel organ and its turning speaker, the reed electric piano and the cimbalom.
  */
 import type { Instrument, NoteIn } from './instruments';
 import { Biquad, edges, hz, readTable, rng, touch, wavetable } from './dsp';
@@ -98,34 +97,6 @@ function amp(x: Float32Array, sr: number, o: { spring: number; tremolo?: number;
     out[i] = d + wet * o.spring;
   }
   return edges(out, sr, 0.0005, 0.12);
-}
-
-/** A fuzz box: the string driven until it is nearly square, its top taken off by a small speaker. */
-function fuzzed(x: Float32Array, sr: number, level: number): Float32Array {
-  let peak = 1e-6;
-  for (const v of x) peak = Math.max(peak, Math.abs(v));
-  const hp = new Biquad('highpass', 110, 0.7, sr);
-  const lp = new Biquad('lowpass', 2300, 0.8, sr);
-  const lp2 = new Biquad('lowpass', 3000, 0.7, sr);
-  for (let i = 0; i < x.length; i++) {
-    const v = x[i]! / peak;
-    // Leaning one way, so that it has the even harmonics of one tired transistor; and shut when the string has gone.
-    const gate = Math.min(1, Math.abs(v) * 40);
-    x[i] = lp2.run(lp.run(hp.run((Math.tanh(9 * v + 0.35) - Math.tanh(0.35)) * gate))) * level * peak * 2.2;
-  }
-  return edges(x, sr, 0.0015, 0.03);
-}
-
-/** A cup in a trumpet's bell: the bottom gone, a nose at a kilohertz and a half, the top shut. */
-function cupped(x: Float32Array, sr: number, level: number): Float32Array {
-  const hp = new Biquad('highpass', 420, 0.7, sr);
-  const nose = new Biquad('bandpass', 1350, 1.1, sr);
-  const lp = new Biquad('lowpass', 3200, 0.7, sr);
-  for (let i = 0; i < x.length; i++) {
-    const v = x[i]!;
-    x[i] = lp.run(0.55 * hp.run(v) + 0.9 * nose.run(v)) * level;
-  }
-  return edges(x, sr, 0.002, 0.02);
 }
 
 // ------------------------------------------------------------------ the modelled ones
@@ -228,11 +199,10 @@ const struck =
 
 const steel = struck({ partials: (v) => Array.from({ length: 9 }, (_, k) => [(k + 1) * (1 + 0.0004 * k * k), Math.pow(0.42 + 0.3 * v, k) * (0.4 + Math.abs(Math.sin((k + 1) * 0.55))), 2.4 / (1 + 0.6 * k)]), damp: 0.07, noise: 0.15, noiseHz: 2200, max: 2.4, level: 0.2 });
 const lowString = struck({ partials: (v) => Array.from({ length: 6 }, (_, k) => [k + 1, Math.pow(0.4 + 0.2 * v, k), 1.1 / (1 + 0.8 * k)]), damp: 0.06, noise: 0.3, noiseHz: 1300, max: 1.5, level: 0.32 });
-const hammered = struck({ partials: (v) => Array.from({ length: 8 }, (_, k) => [(k + 1) * (1 + 0.0005 * k * k), Math.pow(0.35 + 0.28 * v, k), 2.2 / (1 + 0.5 * k)]), damp: 0.16, noise: 0.2, noiseHz: 900, course: 0.0006, max: 2, level: 0.2 });
 
 const egtrRec: Take = { voice: 'egtr', max: 2.1, release: 0.07, tone: [1700, 4300], level: 0.62 };
 
-export type Band67 = 'kick' | 'snr' | 'ghost' | 'xstick' | 'hat' | 'hato' | 'hatp' | 'ride' | 'crash' | 'tomhi' | 'tomlo' | 'bongohi' | 'bongolo' | 'jingle' | 'egtr' | 'twang' | 'fuzz' | 'ebass' | 'trumpet' | 'mutetpt' | 'trombone' | 'piano' | 'combo' | 'tone' | 'epiano' | 'harpsi' | 'cimbalom';
+export type Band67 = 'kick' | 'snr' | 'ghost' | 'xstick' | 'hat' | 'hato' | 'hatp' | 'ride' | 'crash' | 'tomhi' | 'tomlo' | 'jingle' | 'egtr' | 'twang' | 'ebass' | 'trumpet' | 'trombone' | 'combo' | 'tone' | 'epiano' | 'cimbalom';
 
 /** What stands in for the recorded drums and brass: the light orchestra's own models, handed in by instruments.ts. */
 export interface StandIns {
@@ -264,25 +234,18 @@ export function band67(s: StandIns): Record<Band67, Instrument> {
     crash: D(drum('crash', 2.5, 0.2, 5000, brass(2, 0.5, 1)), 'Kit: crash cymbal'),
     tomhi: D(drum('tomhi', 0.6, 0.46, 3000, skin(150, 0.5, 0.45)), 'Kit: small tom-tom'),
     tomlo: D(drum('tomlo', 0.75, 0.52, 2500, skin(92, 0.7, 0.5)), 'Kit: floor tom-tom'),
-    bongohi: D(drum('bongohi', 0.3, 0.26, 4000, skin(390, 0.2, 0.34)), 'Bongos: the small one'),
-    bongolo: D(drum('bongolo', 0.36, 0.28, 4000, skin(270, 0.28, 0.36)), 'Bongos: the large one'),
     jingle: D(drum('jingle', 0.3, 0.11, 5000, brass(0.2, 0.05, 0.8)), 'Tambourine, shaken'),
     egtr: P(clean, 'Electric guitar', false, [40, 86]),
     twang: P((n, sr) => amp(clean({ ...n, vel: Math.min(1, n.vel * 1.05) }, sr), sr, { spring: 0.2, tremolo: 0.32, seed: n.seed }), 'Electric guitar: spring and tremolo', false, [40, 86]),
-    fuzz: P((n, sr) => fuzzed(note({ ...egtrRec, tone: [4000, 5000] }, steel)(n, sr), sr, 0.2), 'Electric guitar: through a fuzz box', false, [40, 81]),
     ebass: P(note({ voice: 'ebass', max: 1.5, release: 0.05, tone: [700, 2600], level: 0.62 }, lowString), 'Electric bass (plectrum)', false, [28, 55]),
     trumpet: P(open, 'Trumpet', true, [55, 84]),
-    mutetpt: P((n, sr) => cupped(open(n, sr), sr, 0.95), 'Trumpet, muted', true, [55, 84]),
     trombone: P(note({ voice: 'trombone', hold: true, max: 6, release: 0.1, tone: [900, 3000], level: 0.5 }, s.euph), 'Trombone', true, [40, 69]),
-    piano: P(note({ voice: 'piano', max: 1.8, release: 0.16, tone: [1300, 4800], level: 0.5 }, hammered), 'Upright piano (the public bar’s)', false, [36, 86]),
     // A transistor organ: dividers' near-square waves, an eight and a four foot and a reed, a quick vibrato.
     combo: P(organ({ stops: [[1, 1, true], [2, 0.55, true], [4, 0.16, true]], turn: [6.6, 9, 0.12], wave: [1, 0, 0.3, 0, 0.16, 0, 0.1, 0, 0.06], click: 0.12, top: 3000, level: 0.085 }), 'Transistor organ', true, [48, 91]),
     // A tonewheel organ: sines by the drawbar, the key's click, the horn turning above and the drum below.
     tone: P(organ({ stops: [[1, 1, false], [2, 0.75, true], [3, 0.5, true], [4, 0.22, true], [6, 0.12, true]], turn: [6.2, 14, 0.42], wave: [1, 0.03, 0.02], click: 0.3, top: 3600, level: 0.095 }), 'Tonewheel organ, its speaker turning', true, [40, 86]),
     // A reed electric piano: a steel reed by a pick-up, so that a hard note leans and barks.
     epiano: P(struck({ partials: (v) => [[1, 1, 2.6], [2, 0.12 + 0.35 * v, 1.5], [3, 0.03 + 0.2 * v, 0.9], [4, 0.12 * v, 0.6], [5, 0.07 * v, 0.4], [7.1, 0.03, 0.08]], damp: 0.12, noise: 0.12, noiseHz: 1200, tremolo: [5.6, 0.3], max: 2.6, level: 0.23 }), 'Electric piano', false, [40, 88]),
-    // A harpsichord: a quill's snap on brass, every partial there from the first and nothing to be done about how loud.
-    harpsi: P(struck({ partials: (_v, f) => Array.from({ length: 16 }, (_, k) => [(k + 1) * (1 + 0.00006 * k * k), (0.35 + 0.65 * Math.abs(Math.sin((k + 1) * 0.42))) / (1 + 0.32 * k) / (1 + ((k + 1) * f) / 4200), 1.5 / (1 + 0.12 * k)]), damp: 0.09, noise: 0.35, noiseHz: 3000, course: 0.0004, max: 1.5, level: 0.13 }), 'Harpsichord', false, [41, 88]),
     // A cimbalom: courses of wire under cotton-wrapped beaters, ringing into one another.
     cimbalom: P(struck({ partials: (v) => Array.from({ length: 9 }, (_, k) => [(k + 1) * (1 + 0.0009 * k * k), Math.pow(0.52 + 0.2 * v, k) * (k === 1 ? 1.2 : 1), 2.6 / (1 + 0.45 * k)]), damp: 0.5, noise: 0.22, noiseHz: 1900, course: 0.0011, max: 2.2, level: 0.15 }), 'Cimbalom', false, [45, 88]),
   };

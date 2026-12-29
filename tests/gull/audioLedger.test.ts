@@ -17,19 +17,21 @@ import { PLACE_FX } from '../../src/gull/app/sound/fx/defs/places';
 import { WATER_FX } from '../../src/gull/app/sound/fx/defs/water';
 import { WILDLIFE_FX } from '../../src/gull/app/sound/fx/defs/wildlife';
 import { ROOMS } from '../../src/gull/app/sound/fx/hall';
-import { EFFECT_ROWS, INSTRUMENT_ROWS, LICENCES, PIECES, ROOM_ROWS, SHIPPED, SOURCES, pieceOf } from '../../src/gull/app/sound/ledger';
-import { CUES, STING_NAMES } from '../../src/gull/app/sound/music/cues';
+import { EFFECT_ROWS, INSTRUMENT_ROWS, LICENCES, PIECES, ROOM_ROWS, SCORE_SETS, SHIPPED, SOURCES, pieceOf } from '../../src/gull/app/sound/ledger';
+import { CUES } from '../../src/gull/app/sound/music/cues';
 import { INST_NAMES } from '../../src/gull/app/sound/music/instruments';
+import type { ScoreManifest } from '../../src/gull/app/sound/music/manifest';
 import { PACKS } from '../../src/gull/app/sound/music/recorded';
 import { page } from '../../tools/music/ledger';
 
 const root = join(__dirname, '..', '..');
 const read = (f: string) => readFileSync(join(root, f), 'utf8');
+const score = JSON.parse(read('public/music/score/score.json')) as ScoreManifest;
 const sorted = (x: Iterable<string>) => [...x].sort();
 
 describe('the ledger of the audio', () => {
   it('has one line for every piece of music, and no line for a piece that is not there', () => {
-    const wanted = new Set([...Object.keys(CUES).map(pieceOf), 'tension', 'cadence', 'grade', ...STING_NAMES.map((s) => `sting:${s}`)]);
+    const wanted = new Set([...Object.keys(CUES), ...Object.entries(score.pieces).flatMap(([p, x]) => Object.entries(x.clips).map(([c, i]) => pieceOf(p, c, i.rung)))]);
     expect(sorted(PIECES.map((p) => p.id))).toEqual(sorted(wanted));
   });
 
@@ -58,6 +60,11 @@ describe('the ledger of the audio', () => {
     expect(sorted(SHIPPED.map((s) => s.file))).toEqual(sorted(found));
     for (const s of SHIPPED) expect(createHash('sha256').update(readFileSync(join(root, s.file))).digest('hex'), s.file).toBe(s.sha256);
     for (const [pack, p] of Object.entries(PACKS)) expect(SHIPPED.find((s) => s.file === `public/music/${pack}.wav`)!.sha256, pack).toBe(p.sha256);
+    // The recorded score's are the ones its manifest was written with, and the sets named are sets we have, at a commit.
+    for (const [f, x] of Object.entries(score.files)) expect(SHIPPED.find((s) => s.file === `public/music/score/${f}`)!.sha256, f).toBe(x.sha256);
+    const sets = SHIPPED.flatMap((s) => s.sets ?? []);
+    expect(sorted(new Set(sets))).toEqual(sorted(Object.keys(SCORE_SETS)));
+    for (const id of sets) expect(SOURCES.some((s) => s.id === id), id).toBe(true);
   });
 
   it('is under licences the game may use, each recording’s text kept beside it', () => {
@@ -68,7 +75,7 @@ describe('the ledger of the audio', () => {
       const t = read(s.text);
       expect(t, s.title).toContain(s.licence === 'cc0' ? 'CC0 1.0 Universal' : 'Attribution');
       expect(t, s.title).not.toMatch(/ShareAlike|NonCommercial/i);
-      expect(SHIPPED.some((f) => f.source === s.id), `${s.title} is used`).toBe(true);
+      expect(SHIPPED.some((f) => f.source === s.id || f.sets?.includes(s.id)), `${s.title} is used`).toBe(true);
     }
     for (const f of SHIPPED) if (f.source) expect(SOURCES.find((s) => s.id === f.source)?.licence, f.file).toBe(f.licence);
   });

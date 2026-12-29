@@ -33,12 +33,17 @@ export function Credits() {
         <li>The ground and the leaves, as photographed: Poly Haven and ambientCG, both CC0 1.0. They ask for no thanks. They are thanked.</li>
       </ul>
       <h3 className="gb-h">Music and sound</h3>
-      <p>All the music was written for this game, and no tune in it is anybody else’s. Most of the band is made in code. Six of its instruments are played from recorded notes, given to the public domain by the people who made them (CC0 1.0):</p>
+      {/* handoff: (overture) the recorded score's sets, by their titles as the ledger has them (src/gull/app/sound/ledger.ts). */}
+      <p>All the music was written for this game, and no tune in it is anybody else’s. The players are recordings, note by note, given to the public domain by the people who made them (CC0 1.0). The bandstand and the wirelesses have some instruments made in code as well.</p>
       <ul data-credits-music>
+        <li>Strings, winds, brass and an upright piano: Versilian Studios Chamber Orchestra 2, Community Edition, recorded by Sam Gossner and Simon Dalzell.</li>
+        <li>Harp, vibraphone, grand piano, harpsichord, timpani, tenor saxophone and much that is struck: Versilian Community Sample Library, by Versilian Studios and its contributors.</li>
         <li>Drums: Virtuosity Drums, by Versilian Studios and Virtuosity Musical Instruments, played by Austin McMahon.</li>
-        <li>Electric guitar: Black And Green Guitars, by Karoryfer Lecolds, recorded by Brian Wood.</li>
+        <li>Brushes: Swirly Drums, by Karoryfer Lecolds.</li>
+        <li>Double bass: Meatbass, by Karoryfer Lecolds, played by Drogomir Smolken, recorded by Ludwik Zamenhof.</li>
         <li>Electric bass: Pastabass, by Karoryfer Lecolds.</li>
-        <li>Trumpet, trombone and piano: Versilian Studios Chamber Orchestra 2, Community Edition, recorded by Sam Gossner and Simon Dalzell.</li>
+        <li>Electric guitar: Black And Green Guitars, by Karoryfer Lecolds, recorded by Brian Wood.</li>
+        <li>Alto saxophone: Weresax, by Karoryfer Lecolds.</li>
       </ul>
       <p data-credits-sound>
         The sounds are made in code. Section G’s desk has some real things on it, given away in the same manner (CC0 1.0): the typewriter is from Typewriter sounds, by Cassie-OrbitGames; the paper and the camera are from 202 More Sound Effects, by OwlishMedia.
