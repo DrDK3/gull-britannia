@@ -29,8 +29,11 @@ export function noise(x: number, y: number, px: number, py: number, seed = 0): n
 
 /** Work a region a pixel at a time: `f` is given how far across and down it is (0 to 1). */
 export function pixels(c: CanvasRenderingContext2D, w: number, h: number, f: (u: number, v: number, x: number, y: number) => RGB): void {
-  const im = c.createImageData(w, h);
-  for (let y = 0, k = 0; y < h; y++)
+  const y0 = Math.floor(h * STRIP[0]);
+  const y1 = Math.floor(h * STRIP[1]);
+  if (y1 <= y0) return;
+  const im = c.createImageData(w, y1 - y0);
+  for (let y = y0, k = 0; y < y1; y++)
     for (let x = 0; x < w; x++, k += 4) {
       const q = f((x + 0.5) / w, (y + 0.5) / h, x, y);
       im.data[k] = q[0];
@@ -40,7 +43,21 @@ export function pixels(c: CanvasRenderingContext2D, w: number, h: number, f: (u:
     }
   // (putImageData takes no transform: the region's own corner is read from it.)
   const m = c.getTransform() as DOMMatrix | undefined;
-  if (m) c.putImageData(im, m.e, m.f);
+  if (m) c.putImageData(im, m.e, m.f + y0);
+}
+
+/** The share of a picture that `pixels` is working, top to bottom: all of it, unless a picture is done a strip at a time. */
+const STRIP: [number, number] = [0, 1];
+/** Work only the strip of `draw`'s pictures from `from` to `to` (0 the top, 1 the foot). What it draws on them goes over them each time. */
+export function inStrip(from: number, to: number, draw: () => void): void {
+  STRIP[0] = from;
+  STRIP[1] = to;
+  try {
+    draw();
+  } finally {
+    STRIP[0] = 0;
+    STRIP[1] = 1;
+  }
 }
 
 const LEAD: RGB = [122, 56, 38];
@@ -334,5 +351,96 @@ export function carpet(field: RGB, border: RGB, light: RGB, thin: (u: number, v:
       const t = 0.72 + 0.42 * knot;
       q = [q[0] * t, q[1] * t, q[2] * t];
       return mixRgb(q, [150, 134, 104], 0.62 * Math.min(1, thin(u, v)) * (0.6 + 0.6 * noise(u * 40, v * 40 * a, 999, 999, 72)));
+    });
+}
+
+/**
+ * A casemate's wall: limewash laid on with a wide brush over stone, blown off here and there, over a dado of green paint
+ * with a black line; damp up from the floor, and where the lime has run. The picture is `long` by `high` metres and
+ * meets itself along.
+ */
+export function limewash(o: { long: number; high: number; dadoAt: number; lime: RGB; dado: RGB; stone: RGB }): (c: CanvasRenderingContext2D, w: number, h: number) => void {
+  return (c, w, h) =>
+    pixels(c, w, h, (u, v) => {
+      const x = u * o.long;
+      const y = (1 - v) * o.high;
+      const L = o.long;
+      // The stone under it: courses 0.3 m high, felt through the lime rather than seen.
+      const row = Math.floor(y / 0.3);
+      const n = Math.max(2, Math.round(L / 0.6));
+      const sx = ((x / L) * n) + (row % 2) * 0.5;
+      const ex = Math.min(sx - Math.floor(sx), 1 - sx + Math.floor(sx)) * (L / n);
+      const ey = Math.min(y - row * 0.3, (row + 1) * 0.3 - y);
+      const joint = 1 - smooth(0.006, 0.022, Math.min(ex, ey) + 0.01 * noise(u * 60, y * 30, 60, 9999, 3));
+      const own = hash((Math.floor(sx) % n) * 5.1 + row * 9.7);
+      const brush = noise(u * 5 * L, y * 46, 5 * L, 9999, 11) * 0.5 + noise(u * 25 * L, y * 9, 25 * L, 9999, 12) * 0.5;
+      const broad = noise(u * 1.5 * L, y * 1.4, 1.5 * L, 9999, 13);
+      let tone = 0.86 + 0.12 * brush + 0.1 * (broad - 0.5) + 0.05 * (own - 0.5) - 0.12 * joint;
+      let q: RGB = [o.lime[0] * tone, o.lime[1] * tone, o.lime[2] * tone];
+      const inDado = y < o.dadoAt + 0.006 * Math.sin(u * 6.2832 * 3) + 0.004 * noise(u * 40, 0, 40, 9, 5);
+      if (inDado) {
+        tone = 0.84 + 0.2 * brush - 0.16 * joint;
+        q = [o.dado[0] * tone, o.dado[1] * tone, o.dado[2] * tone];
+        if (y > o.dadoAt - 0.028) q = [34, 34, 32];
+      }
+      // Blown patches: the stone shows, with a lit edge under them.
+      const blown = noise(u * 1.75 * L, y * 1.7, 1.75 * L, 9999, 21) * 0.6 + noise(u * 6 * L, y * 5.6, 6 * L, 9999, 22) * 0.27 + noise(u * 23 * L, y * 21, 23 * L, 9999, 24) * 0.13;
+      const bare = smooth(0.735, 0.75, blown + 0.06 * smooth(0.5, 0.05, y));
+      const st = 0.7 + 0.35 * noise(u * 35 * L, y * 36, 35 * L, 9999, 23) - 0.3 * joint + 0.12 * (own - 0.5);
+      q = mixRgb(q, [o.stone[0] * st, o.stone[1] * st, o.stone[2] * st], bare);
+      if (blown > 0.722 && bare < 0.5) q = mixRgb(q, [92, 84, 66], 0.25);
+      // Damp: a tide mark a hand or two up, green at the very foot; runs from the top.
+      const tide = 0.2 + 0.22 * noise(u * 2 * L, 1, 2 * L, 9, 31);
+      if (y < tide) q = mixRgb(q, [84, 82, 58], 0.4 * smooth(tide, tide * 0.3, y));
+      if (y < 0.09) q = mixRgb(q, [58, 72, 40], 0.45 * noise(u * 30, y * 40, 30, 99, 32));
+      const run = noise(u * 13 * L, y * 0.35, 13 * L, 9999, 33);
+      if (y > o.dadoAt) q = mixRgb(q, [128, 104, 66], 0.42 * smooth(0.74, 0.92, run) * smooth(0.5, 0.95, y / o.high));
+      return q;
+    });
+}
+
+/** Brickwork that was limewashed once: courses along the picture (`rows` of them, `n` bricks long), sooty joints. */
+export function washedBrick(n: number, rows: number, seed: number): (c: CanvasRenderingContext2D, w: number, h: number) => void {
+  return (c, w, h) =>
+    pixels(c, w, h, (u, v) => {
+      const r = Math.floor(v * rows);
+      const sx = u * n + (r % 2) * 0.5;
+      const k = ((Math.floor(sx) % n) + n) % n;
+      const own = hash(k * 3.7 + r * 11.3 + seed);
+      const ex = Math.min(sx - Math.floor(sx), 1 - sx + Math.floor(sx)) / n * (w / h) * rows;
+      const ey = Math.min(v * rows - r, r + 1 - v * rows);
+      const grain = noise(u * 60, v * 60, 60, 60, seed + 1);
+      let q: RGB = mixRgb([150, 84, 62], [104, 56, 46], own);
+      q = [q[0] * (0.82 + 0.3 * grain), q[1] * (0.82 + 0.3 * grain), q[2] * (0.82 + 0.3 * grain)];
+      if (Math.min(ex, ey) < 0.09) q = [128 + 30 * grain, 118 + 28 * grain, 102 + 24 * grain];
+      // What is left of the lime.
+      const lime = smooth(0.42, 0.62, noise(u * 4, v * 4, 4, 4, seed + 3) * 0.6 + noise(u * 17, v * 17, 17, 17, seed + 4) * 0.4);
+      q = mixRgb(q, [206 + 20 * grain, 199 + 18 * grain, 182 + 16 * grain], 0.72 * lime);
+      return mixRgb(q, [40, 34, 28], 0.35 * smooth(0.6, 0.9, noise(u * 3, v * 3, 3, 3, seed + 6)));
+    });
+}
+
+/** Flagstones: three rows of slabs of unequal length, dished and polished where feet go, grit in the joints. */
+export function flagstones(base: RGB, seed: number): (c: CanvasRenderingContext2D, w: number, h: number) => void {
+  const cuts = [[0, 0.36, 0.7], [0.14, 0.44, 0.83], [0, 0.29, 0.62]];
+  return (c, w, h) =>
+    pixels(c, w, h, (u, v) => {
+      const r = Math.min(2, Math.floor(v * 3));
+      const row = cuts[r]!;
+      let k = row.length - 1;
+      for (let i = 0; i < row.length; i++) if (u >= row[i]!) k = i;
+      if (u < row[0]!) k = row.length - 1;
+      const a = row[k]!;
+      const b = k + 1 < row.length ? row[k + 1]! : 1 + row[0]!;
+      const uu = u < a ? u + 1 : u;
+      const wob = 0.006 * (noise(u * 24, v * 24, 24, 24, seed + 9) - 0.5);
+      const e = Math.min(uu - a, b - uu, v - r / 3, (r + 1) / 3 - v) + wob;
+      const own = hash(k * 7.1 + r * 3.3 + seed);
+      const grain = noise(u * 90, v * 90, 90, 90, seed + 1) * 0.5 + noise(u * 14, v * 14, 14, 14, seed + 2) * 0.5;
+      let tone = 0.76 + 0.3 * grain + 0.24 * (own - 0.5) + 0.14 * smooth(0.02, 0.13, e);
+      if (e > 0.006 && e < 0.012) tone += 0.12;
+      let q: RGB = [base[0] * tone, base[1] * tone, base[2] * tone * (0.96 + 0.08 * own)];
+      if (e < 0.006) q = [38, 34, 27];
+      return mixRgb(q, [64, 56, 40], 0.3 * smooth(0.62, 0.9, noise(u * 6, v * 6, 6, 6, seed + 5)));
     });
 }

@@ -260,6 +260,11 @@ export class LightSheet {
     return [(q.x + 0.5 + cl(s / p.lu) * (q.w - 1)) / this.width, (q.y + 0.5 + cl(t / p.lv) * (q.h - 1)) / this.height];
   }
 
+  /** Where patch `i` is in the picture (texels). */
+  place(i: number): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } {
+    return this.places[i]!;
+  }
+
   /** The texel of plain light: what is lit at its corners is pointed at it. */
   white(): [number, number] {
     return [2 / this.width, 2 / this.height];
@@ -322,6 +327,11 @@ export class Shell {
   private readonly nor: number[] = [];
   private readonly uv: number[] = [];
   private readonly on: number[] = [];
+
+  /** How many corners it has. */
+  get count(): number {
+    return this.on.length / 3;
+  }
 
   patch(p: Patch): number {
     return this.patches.push(p) - 1;
@@ -473,4 +483,143 @@ export function lightAlong(light: RoomLight, n: number, about: (k: number) => re
     // (A figure's own shading takes a third of it off again: rig.ts, rigUp.)
     return v.multiplyScalar(1.5 / (at.length * 5));
   });
+}
+
+// ------------------------------------------------------------------ a room with a window
+
+/**
+ * A room that has the day in it as well as lamps, in the fixed scenery: its light is worked out twice, once for the lamps
+ * and once for a whole clear day at its openings, and the day's share is turned up and down with the day outside
+ * (`day`). It is worked out in small jobs (`work`), because the town is built with the page and nobody is near yet: until
+ * they are done the room is evenly lit.
+ */
+export class DayRoom {
+  readonly geometry: THREE.BufferGeometry;
+  readonly material: THREE.MeshStandardMaterial;
+  /** The day at the openings: its colour, linear, times how bright it is. */
+  readonly day = { value: new THREE.Vector3(1, 1, 1) };
+  private readonly tex: THREE.DataTexture;
+  private readonly lit: { geometry: THREE.BufferGeometry; attribute: THREE.BufferAttribute; from: number }[] = [];
+  private readonly jobs: (() => void)[] = [];
+  private readonly sheet: LightSheet;
+
+  /** `things` and `glass` stand still; what moves is given to `part`. `paint` is the room's paint, a job a picture. */
+  constructor(
+    private readonly shell: Shell,
+    things: THREE.BufferGeometry,
+    private readonly lamps: RoomLight,
+    private readonly sky: RoomLight,
+    map: THREE.Texture | null,
+    paint: readonly (() => void)[],
+    perMetre: number,
+    width: number,
+  ) {
+    this.sheet = new LightSheet(shell.patches, perMetre, width);
+    const data = new Uint8Array(width * this.sheet.height * 4).fill(110);
+    for (let y = 0; y < 5; y++) data.fill(0, y * width * 4, (y * width + 5) * 4);
+    this.tex = shared(new THREE.DataTexture(data, width, this.sheet.height, THREE.RGBAFormat));
+    this.tex.colorSpace = THREE.SRGBColorSpace;
+    this.tex.minFilter = this.tex.magFilter = THREE.LinearFilter;
+    this.tex.needsUpdate = true;
+    const own = shell.count;
+    this.geometry = shell.join(this.sheet, things);
+    this.light(this.geometry, own);
+    this.material = dayMaterial(map, this.tex, this.day);
+    for (const p of paint) this.jobs.push(p);
+    if (paint.length && map) this.jobs.push(() => (map.needsUpdate = true));
+    shell.patches.forEach((_, i) => this.jobs.push(() => this.lay(i)));
+  }
+
+  /** A part that is moved by itself, lit where it stands now (its geometry in the room's own frame). */
+  part(g: THREE.BufferGeometry): THREE.BufferGeometry {
+    plainLight(g, this.sheet.white());
+    this.light(g, 0);
+    return g;
+  }
+
+  /** The corners of `g` from `from` on are lit one by one, whatever part of them is a lamp's glass (coloured over 1) apart. */
+  private light(g: THREE.BufferGeometry, from: number): void {
+    const n = g.getAttribute('position').count;
+    const a = new Float32Array(n * 4);
+    for (let i = from; i < n; i++) a.set([0.2, 0.2, 0.2, 0.2], i * 4);
+    const attribute = new THREE.BufferAttribute(a, 4);
+    g.setAttribute('aLit', attribute);
+    this.lit.push({ geometry: g, attribute, from });
+    // (The places are read as the geometry is now: a part moved into its own frame afterwards keeps its light.)
+    const p = (g.getAttribute('position').array as Float32Array).slice();
+    const q = (g.getAttribute('normal').array as Float32Array).slice();
+    const c = g.getAttribute('color');
+    const [l, d]: [[number, number, number], [number, number, number]] = [[0, 0, 0], [0, 0, 0]];
+    for (let i0 = from; i0 < n; i0 += 300)
+      this.jobs.push(() => {
+        const known = new Map<string, readonly number[]>();
+        for (let i = i0; i < Math.min(n, i0 + 300); i++) {
+          const k = i * 3;
+          if (Math.max(c.getX(i), c.getY(i)) > 1) {
+            a.set([1, 1, 1, 0], i * 4);
+            continue;
+          }
+          const key = `${Math.round(p[k]! * 200)},${Math.round(p[k + 1]! * 200)},${Math.round(p[k + 2]! * 200)},${Math.round(q[k]! * 4)},${Math.round(q[k + 1]! * 4)},${Math.round(q[k + 2]! * 4)}`;
+          let v = known.get(key);
+          if (!v) {
+            this.lamps.at(p[k]!, p[k + 1]!, p[k + 2]!, q[k]!, q[k + 1]!, q[k + 2]!, l, true);
+            this.sky.at(p[k]!, p[k + 1]!, p[k + 2]!, q[k]!, q[k + 1]!, q[k + 2]!, d, true);
+            known.set(key, (v = [Math.min(MOST, l[0]), Math.min(MOST, l[1]), Math.min(MOST, l[2]), Math.min(MOST, d[0])]));
+          }
+          a.set(v, i * 4);
+        }
+        attribute.needsUpdate = true;
+      });
+  }
+
+  private lay(i: number): void {
+    const q = this.sheet.place(i);
+    const p = this.shell.patches[i]!;
+    const data = this.tex.image.data as Uint8Array;
+    const [l, d]: [[number, number, number], [number, number, number]] = [[0, 0, 0], [0, 0, 0]];
+    for (let y = 0; y < q.h; y++)
+      for (let x = 0; x < q.w; x++) {
+        const s = Math.min(p.lu - 0.02, Math.max(0.02, (p.lu * x) / (q.w - 1)));
+        const t = Math.min(p.lv - 0.02, Math.max(0.02, (p.lv * y) / (q.h - 1)));
+        const [px, py, pz] = [0, 1, 2].map((k) => p.o[k]! + p.u[k]! * s + p.v[k]! * t) as [number, number, number];
+        this.lamps.at(px, py, pz, p.n[0], p.n[1], p.n[2], l);
+        this.sky.at(px, py, pz, p.n[0], p.n[1], p.n[2], d);
+        data.set([encode(l[0]), encode(l[1]), encode(l[2]), Math.round(255 * Math.sqrt(Math.min(1, d[0] / MOST)))], ((q.y + y) * this.sheet.width + q.x + x) * 4);
+      }
+    this.tex.needsUpdate = true;
+  }
+
+  get ready(): boolean {
+    return this.jobs.length === 0;
+  }
+
+  /** Do some of what is left, for about `ms` thousandths of a second (all of it if none is given). */
+  work(ms = Infinity): void {
+    const end = performance.now() + ms;
+    while (this.jobs.length && performance.now() < end) this.jobs.shift()!();
+  }
+}
+
+/** The paint of a DayRoom: as roomMaterial, with the day's share of the light in the picture's fourth figure. */
+function dayMaterial(map: THREE.Texture | null, light: THREE.Texture, day: { value: THREE.Vector3 }): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, map, roughness: 0.92, metalness: 0, emissive: new THREE.Color(0xffffff) });
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms['uRoomLight'] = { value: light };
+    shader.uniforms['uRoomDay'] = day;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec2 aRoomUv;\nattribute vec4 aLit;\nvarying vec2 vRoomUv;\nvarying vec4 vRoomLit;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvRoomUv = aRoomUv;\n\tvRoomLit = aLit;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uRoomLight;\nuniform vec3 uRoomDay;\nvarying vec2 vRoomUv;\nvarying vec4 vRoomLit;')
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+	vec4 roomTex = texture2D( uRoomLight, vRoomUv );
+	diffuseColor.rgb *= roomTex.rgb * ${MOST.toFixed(1)} + vRoomLit.rgb + ( roomTex.a * roomTex.a * ${MOST.toFixed(1)} + vRoomLit.a ) * uRoomDay;
+	totalEmissiveRadiance *= diffuseColor.rgb;
+	diffuseColor.rgb *= 0.06;`,
+      );
+  };
+  m.customProgramCacheKey = () => 'room-day-1';
+  return shared(m);
 }
