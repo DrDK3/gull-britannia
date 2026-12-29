@@ -94,6 +94,39 @@ The end of the chain is a compressor (20:1 over −6 dBFS, 2 ms), not a limiter:
 
 The worst there can be (24 voices, 12 beds, five jets) takes 924 ms of rendering a second on speakers and 771 on headphones on this machine as it was that morning, with four other agents on it (`cost`; the difference between the two is the machine's, so a comparison is made side by side, never with these).
 
+## The harbour and the weather, by place
+
+What SoundWatch reads at twenty-one places of the real town and the beds that makes, each at its level at the ear before the effects and master volumes (dB RMS, reckoned as `tests/gull/soundPlaces.test.ts` does; the loudest five over −56). The day, dusk and night are three darknesses; 34 knots is a full gale.
+
+| Place | By day, 6 kn | At dusk, 9 kn | At night, 6 kn | By day in a gale, 34 kn |
+| --- | --- | --- | --- | --- |
+| The Embankment’s rail | town −28, water −36, wind −42, post:station −43, gulls −44 | town −30, water −35, wind −41, post:station −43, gulls −47 | town −34, water −36, wind −42, post:station −43, quay −54 | gale −25, town −28, wind −28, water −30, rigging −31 |
+| Bayard’s Cove’s quay | wind −42, water −43, gulls −44, quay −56 | wind −41, water −42, gulls −47, quay −56 | wind −42, water −43, gulls −54, quay −56 | gale −25, wind −28, rigging −31, water −37, gulls −44 |
+| The Boat Float’s mud, low water | town −28, water −42, wind −42, post:station −48, gulls −49 | town −30, wind −41, water −42, post:station −48, gulls −53 | town −34, water −42, wind −42, post:station −48, quay −56 | gale −25, town −28, wind −28, rigging −33, water −36 |
+| The Boat Float’s rail, high water | town −28, wind −42, gulls −48, jackdaws:saviours −52, water −52 | town −30, wind −41, gulls −51, water −52, post:station −53 | town −34, wind −42, water −52, post:station −53 | gale −25, town −28, wind −28, rigging −37, water −46 |
+| Foss Street | town −32, wind −42, gulls −52, jackdaws:saviours −53, roofs −53 | town −34, wind −41, gulls −55 | town −38, wind −42 | gale −25, wind −28, town −32, gulls −52, jackdaws:saviours −53 |
+| The market | wind −42, gardens −44, town −45, gulls −52, roofs −53 | wind −41, town −47, gardens −49, gulls −55 | wind −42, town −51, night −54 | gale −25, wind −28, gardens −44, town −45, gulls −52 |
+| St Saviour’s roof | gardens −39, jackdaws:saviours −42, wind −42, gulls −52, roofs −53 | wind −41, gardens −44, jackdaws:saviours −47, gulls −55 | wind −42, night −54 | gale −25, wind −28, gardens −39, jackdaws:saviours −42, gulls −52 |
+| A lane on the hill | gardens −40, wind −42, gulls −52, roofs −53 | wind −41, gardens −44, gulls −55 | wind −42, night −54 | gale −25, wind −28, gardens −40, gulls −52, roofs −53 |
+| Townstal | gardens −38, wind −42, roofs −53 | wind −41, gardens −43 | wind −42, night −54 | gale −25, wind −28, gardens −38, roofs −53 |
+| The College’s terrace | gardens −38, jackdaws:college −42, wind −42, roofs −53, gulls −54 | wind −41, gardens −43, jackdaws:college −47 | wind −42, night −54 | gale −25, wind −28, gardens −38, jackdaws:college −42, roofs −53 |
+| Sandquay’s yard | yard −42, wind −42, post:sandquay −47, gardens −48, gulls −52 | wind −41, yard −42, post:sandquay −47, gardens −53, gulls −55 | wind −42, post:sandquay −47 | gale −25, wind −28, rigging −41, yard −42, post:sandquay −47 |
+| Mid-river off the station, 3 m | wind −42, gulls −44, reach −51, river −55 | wind −41, gulls −47, river −51, reach −54 | wind −42, gulls −54, river −55 | gale −25, wind −28, rigging −31, river −40, gulls −44 |
+| Mid-river, 60 m up | wind −42, gulls −44, reach −51 | wind −41, gulls −47, reach −54 | wind −42, gulls −55 | gale −25, wind −28, rigging −34, gulls −44, reach −51 |
+| Off the Embankment, afloat | wind −42, gulls −44, reach −51, river −55 | wind −41, gulls −47, river −51, reach −54 | wind −42, gulls −54, river −55 | gale −25, wind −28, rigging −31, river −40, gulls −44 |
+| Kingswear station | town −28, station −41, jackdaws:thomas −42, post:kingswear −42, wind −42 | town −30, wind −41, station −41, post:kingswear −42, jackdaws:thomas −47 | town −34, station −41, post:kingswear −42, wind −42 | gale −25, town −28, wind −28, station −41, rigging −41 |
+| The wood above Kingswear | wood −39, wind −42, trees −45 | wind −41, trees −41, wood −44 | wind −42, night −45, trees −45 | gale −25, wind −28, trees −30, wood −39 |
+| Gallants Bower | wood −39, wind −42, trees −45, gulls −52, surf −56 | wind −41, trees −41, wood −44, gulls −55, surf −56 | wind −42, night −45, trees −45, surf −56 | gale −25, wind −28, trees −30, wood −39, gulls −52 |
+| The hill’s top | fields −38, wind −42 | fields −40, wind −41 | wind −42, fields −47, night −53 | gale −25, wind −28, fields −32 |
+| Old Mill Creek, low water | creek −38, wind −42, gulls −51 | wind −41, creek −41, gulls −54 | wind −42, creek −46 | gale −25, wind −28, rigging −34, creek −38, water −51 |
+| The rocks under the Old Battery | surf −33, wood −39, wind −42, trees −45, gulls −47 | surf −33, wind −41, trees −41, wood −44, gulls −50 | surf −33, wind −42, night −45, trees −45, swell −52 | gale −25, wind −28, trees −30, rigging −33, surf −33 |
+| The Range | swell −35, wind −42, gulls −44, river −55 | swell −35, wind −41, gulls −47, river −51 | swell −35, wind −42, gulls −54, river −55 | gale −25, wind −28, rigging −31, swell −32, river −40 |
+
+- **What is the same everywhere**: the wind (−42 dB in a light air), by design, and in a gale the gale itself (−25), which stands 3 dB or more over everything but the crowd. The wind and the gull’s own rush are the only beds in every place.
+- **O-80 holds**: water leads nowhere; it is second on the Embankment and at Bayard’s Cove, 8 dB under the town at the first and level with the wind at the second. No bell is in any bed but the boom’s buoy.
+- **What was wrong**: a gale blew in the rigging (−41 dB) at Townstal, on the hill’s top and in the woods, a mile from the nearest mast. It now needs water or a shore about (`soundscape.ts`, a description only: no guard hears a bed).
+- **What is thin**: a hill street at night is the wind and an owl twelve decibels under it. A town asleep is nearly that; it is left, and written down here in case the owner finds it empty.
+
 ## Every effect
 
 "Asked" is the loudness the effect was asked for and "reached" what its takes came to. The faults are `tools/foley/audit.ts`'s: **thin**, **harsh**, **dull** and **slow** (a struck thing with its centre under 500 Hz, or over 10 ms to its strike), **alike** (two takes over 0.8), **few** (under four takes), **short** (3 dB or more under what was asked), **uneven** (2 dB or more between takes), and **tone**, which is no fault: one note by nature.
