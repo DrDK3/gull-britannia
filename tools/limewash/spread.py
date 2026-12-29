@@ -61,6 +61,29 @@ def fronts(d, name):
     return out
 
 
+def built(d, name):
+    # The built part of the frame as a whole (walls and roofs, no sky, water, street or tree), in blocks of 6 pixels so that
+    # a slate's own grain is not counted: the spread of lightness and of hue, how much of it is grey, and how far apart two places are.
+    view = np.asarray(Image.open(os.path.join(d, name + '_view.png')).convert('RGB')).astype(float)
+    i = np.asarray(Image.open(os.path.join(d, name + '_id.png')).convert('RGB')).astype(int)
+    some = (i[..., 0] > 0) & (i[..., 0] < 102)
+    roof = some & (i[..., 1] == 100) & (i[..., 2] == 100)
+    wall = some & (i[..., 1] >= 128) & ((i[..., 2] == 200) | (i[..., 2] == 0))
+    h, w = (view.shape[0] // 6) * 6, (view.shape[1] // 6) * 6
+    cut = lambda m: m[:h, :w].reshape(h // 6, 6, w // 6, 6, -1).mean((1, 3))
+    for tag, m in (('built', roof | wall), ('roofs', roof), ('walls', wall)):
+        k = cut(m[..., None].astype(float))[..., 0]
+        c = cut(view * m[..., None]) / np.maximum(k, 1e-6)[..., None]
+        v = lab(c[k > 0.7])
+        if len(v) < 60:
+            continue
+        rng = np.random.default_rng(7)
+        a, b = v[rng.integers(0, len(v), 20000)], v[rng.integers(0, len(v), 20000)]
+        ch = np.hypot(v[:, 1], v[:, 2])
+        print('  %s %5.1f%% of the frame  L* mean %.1f sd %.1f | hue: a* sd %.1f, b* sd %.1f, together %.1f | grey (chroma under 5) %3.0f%% | two places apart %.1f, in hue alone %.1f'
+              % (tag, 100 * m.mean(), v[:, 0].mean(), v[:, 0].std(), v[:, 1].std(), v[:, 2].std(), np.hypot(v[:, 1].std(), v[:, 2].std()), 100 * np.mean(ch < 5), np.median(np.linalg.norm(a - b, axis=1)), np.median(np.linalg.norm(a[:, 1:] - b[:, 1:], axis=1))))
+
+
 def say(tag, fs, k):
     if len(fs) < 5:
         return
@@ -91,4 +114,5 @@ for d in sys.argv[1:]:
             say('painted', painted, 'seen')
             say('painted', painted, 'paint')
             say('all', fs, 'seen')
+            built(d, name)
     json.dump(allf, open(os.path.join(d, 'fronts.json'), 'w'))
