@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { track } from '../app/analytics';
-import { BRIEFINGS, OPERATIONS } from '../app/briefings';
+import { BRIEFINGS, OPERATIONS, WHO_AND_SINCE } from '../app/briefings';
 import { hasSecondSitting } from '../game/operations';
 import type { GameState, GullGame, PauseTab } from '../app/game';
 import type { ActionId } from '../game/actions';
@@ -250,6 +250,12 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
       </div>
       <h1>Gull Britannia</h1>
       <p className="gb-tag">Dartmouth, Devon, 1967. The town is under occupation. The gulls are not.</p>
+      {/* (landfall, O-128 1e) Until the campaign is closed: then the short screen's room is its last word's, and the reader knows. */}
+      {view === 'menu' && !done.includes('m6') && (
+        <p className="gb-tag gb-since" data-since>
+          {WHO_AND_SINCE}
+        </p>
+      )}
       {/* (orders, O-117) Today's three, beside the folder (gull.css), and before the files for the Tab key only where they are read first. */}
       {view === 'menu' && <OrdersPaper game={game} st={st} onRecord={() => { setByPaper(true); setView('personnel'); }} back={byPaper ? backTo('personnel') : undefined} />}
       {view === 'menu' && (

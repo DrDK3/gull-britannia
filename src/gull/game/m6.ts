@@ -375,6 +375,7 @@ export class Mission6 extends Mission {
       // (W-1) The first leg, in words, for as long as the gull is on the way up (tickWay): steady, where the mission's
       // own line for a marker up the wind (upwindShown) comes and goes with the gusts. On its feet, the take-off.
       id: 'upwind',
+      pressing: true,
       optional: true,
       air: true,
       when: (m) => (m as Mission6).onTheWay(),
@@ -386,6 +387,7 @@ export class Mission6 extends Mission {
     },
     {
       id: 'low',
+      pressing: true,
       optional: true,
       // (Not above 40 m, where Mother says as much herself: story/reactive.ts, night_high.)
       when: (m) => m.gull.isAirborne() && !(m as Mission6).batteryWay() && m.elapsed < 90 && m.gull.pos.h - m.world.waterLevel < 40,
@@ -406,6 +408,7 @@ export class Mission6 extends Mission {
     // the warrant down over the town. The mission's prompt says the next thing to do, by where the gull is (handKey).
     {
       id: 'light',
+      pressing: true,
       optional: true,
       when: (m) => (m as Mission6).wimbushState !== 'waiting' && (m as Mission6).keyAt < 0,
       text: 'The light: a hit on its glass blinds it; the Wing over the bridge holds it; or {signal} beside her for the moon side.',
@@ -415,6 +418,7 @@ export class Mission6 extends Mission {
     },
     {
       id: 'ring',
+      pressing: true,
       optional: true,
       // (play10, B-19) Said over the pot, not from the far side of the castle; and not to a gull in or under the Old
       // Battery, where the way out is the thing to say (batteryWay).
