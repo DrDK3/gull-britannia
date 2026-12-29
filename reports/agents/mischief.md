@@ -1,0 +1,91 @@
+# Agent mischief: trouble on purpose (O-129)
+
+Branch `agent/mischief`, from `lead/b10`. Brief: `reports/agents/briefs/mischief.md`; the design, written first, is `docs/design/trouble.md`. I read `CLAUDE.md`'s paragraphs about play, the radio, people, guards and tests in full, and the drawing and scenery ones by their headlines.
+
+**Built:** four chains (three in File 1, one in free flight), two of which one other feeds; a log every report is written from, with four men to write it; and a sentry who remembers. **Left:** the fifth chain (File 2, "the count"), and what is at the foot.
+
+## 1. The mechanism
+
+`src/gull/game/trouble.ts`: `TroubleLog` (when, what, who suffered, which time round), `Grudge` (one man's memory of visits) and `send` (a man off on an errand by the distraction steps his tea and tunic already use). It draws no random number, so a run without trouble plays as it did. File 1's chains are `m1trouble.ts`, free flight's `permits.ts`, the words `story/trouble.ts`, the pilots `tests/gull/troublePilot.ts`.
+
+## 2. The chains as built
+
+| | The pasty | The kerb | The mob | The permits |
+| --- | --- | --- | --- | --- |
+| Where | File 1 | File 1 | File 1 | Free flight, five checks |
+| Player | takes the pasty in Mrs Pascoe's sight | drops one on the wet whitewash | sets food down and gives the long call | drops one on a sentry's list |
+| Seen, sound off | she runs out waving and points; Borovsky looks up, then trots to her; the corporal leaves his tea and writes | Lapin throws up his hands, the Starshina points, then looks at the roofs; Borovsky goes up to the pump, scrubs a bucket full, carries it | four gulls come down; the cook goes at them with the ladle; the courier stands up; Borovsky goes to the lane's foot to look | he wipes himself, writes the list again; the front of the queue shouts; a bun is put down at the back |
+| Gain | both men away from the table until the form is full (over 15 s of nobody watching in the test) | over 12 s of an unwatched table, nothing on the ladder | the courier's clock goes back 75 s, and the sentry is away 14 s | lunch, unattended |
+| Risk | the shout is an incident; the corporal, once up, watches the table for 75 s | the Starshina looks up, 1.4 s after the drop, for 1.8 s | the food is gone; a calling gull is conspicuous | another gull has it after about 12 s |
+| Goes wrong | come back near with the pasty in the bill: "That is the bird", both men after you. Drop it by her: she has it back and all go home | be within 17 m of him in plain view, no other gull about: "Not the kerb. The roof." | call by the table: they bring the sentry to it, and the clock does not move | hit the queue: lunches go away for the flight |
+| Wears out | the next pasty has a colander on it; then only a head turns | 2nd: Lapin fetches his own water. 3rd: a WET PAINT board, and it is no target after | 2nd: two gulls and 30 s. 3rd: the lid is on | 2nd: the list is inside his coat. 3rd: nothing |
+| Test | `trouble1` | `trouble1` | `trouble1` | `trouble4` |
+
+**What feeds what.** The mob is the feeder. Called down by the bakery sill, a gull of the town takes the pasty, and the pasty's chain runs with nothing in the operative's bill (`pasty.gulls`, then `pasty.statement`). Called down by the kerb, they walk through the whitewash and the kerb's chain runs with nobody asking where the bird is (`kerb.prints`, then `kerb.water`). Both are tested on two seeds, dispatch taken unseen each time.
+
+**Against the design.** As written, except: the sentry sees only visits that happen, not ones he finds later by a feather; the mob at the kitchen does not also spoil the kerb (the player has to choose the kerb); the coat is shown by the sentry turning his back, not by the clipboard leaving his hand; the fifth chain is not built.
+
+## 3. The price of boldness
+
+Eight dives, 2.5 m over the table without stopping, 52 s apart, on the real town (`boldPilot.ts`). Seen, questions asked, highest rung (0 to 3):
+
+| Seed | Before | After | After, seen by the 2nd, 4th and 8th dive | Rung after the 2nd, 4th, 8th |
+| --- | --- | --- | --- | --- |
+| 7 | 1 / 4 / 1 | 5 / 10 / 3, and the courier sent for on the eighth | 1, 2, 5 | 1, 1, 3 |
+| 1967 | 1 / 5 / 1 | 6 / 12 / 3 | 1, 2, 6 | 1, 1, 3 |
+| 11 | 1 / 4 / 1 | 4 / 7 / 3 | 2, 2, 4 | 2, 2, 3 |
+| 23 | 4 / 6 / 3 | 3 / 4 / 1 | 1, 2, 3 | 1, 1, 0 |
+| 42 | 2 / 4 / 1 | 6 / 10 / 3 | 1, 2, 6 | 1, 2, 3 |
+
+Mean sightings 1.8 before, 4.8 after; the third rung on one start in five before, four in five after. **Seed 23 got milder, not dearer** (4 sightings to 3, rung 3 to 1): a changed sentry's round is a different afternoon, and one start in five still gets away with it.
+
+He is sure of the gull 1.25 times as fast on the 2nd visit, 2.2 on the 4th, 3.8 on the 8th (`WARY`). And he does something each time, which is the comic half:
+
+- **1st:** the wind. Nothing.
+- **2nd:** he looks up. "You again. It is you, yes?"
+- **3rd:** a notice on the table: gulls are not to sit.
+- **4th:** he takes the courier's chair and watches from it. One of the two times his back is turned is gone from his round; the river wall stays, so waiting still works.
+- **6th:** his mug goes on the dispatch.
+- **8th:** he sends for the corporal, who stays.
+
+It is still one incident, one rung (`alert.ts` is untouched). `boldness.test.ts` holds the table.
+
+## 4. Three reports
+
+All on seed 7, player's inputs only (`troubleReports.test.ts`; `REPORT_OUT=1` prints them).
+
+**Quiet** (`unseenRoute`; complete, unseen). The log holds only "dispatch gone", so it is the file's own carbon, as before:
+
+> KOMMANDATURA DARTMOUTH · INCIDENT REPORT · Pte G. Borovsky · 3.6.67
+> 13.20 to 13.29 Nothing to report.
+> 13.30 Courier returned. Table present. Dispatch absent.
+> 13.31 Nothing unusual, apart from the gulls.
+> RECOMMENDATION: None. Perhaps fewer gulls.
+> *Minute by Lt Voronova: A dispatch absent is unusual. The gulls are not. See me.*
+
+**One chain**, the pasty (117 s, complete, unseen, first rung):
+
+> NO. 4 SECTION · STATEMENT OF LOSS (CIVILIAN) · Cpl Y. Dunayev · 3.6.67
+> 13.20 Off duty. Tea. Shouting, one. Left tea.
+> Same minute. Item: pasty. Number: one. Value: one shilling and threepence. Suspect: gull. Address of suspect: roofs.
+> Still 13.20. Table: one. Dispatch: none. This was not on my form.
+> 13.21 Table watched. River. Roofs. Pump. Nothing on the list.
+> TEA: cold. Third stripe: see previous correspondence.
+> *Minute by Lt Voronova: Two men took one statement about one pasty. Who was watching the table? See me, both.*
+
+**Two that fed each other, and one that went wrong** (`troubledRun`: the gulls called down at the sill, the statement, then the kerb hit from in plain view; 267 s, complete, seen once, first rung):
+
+> KOMMANDATURA DARTMOUTH · INCIDENT REPORT · Pte G. Borovsky · 3.6.67
+> 13.20 Baker robbed of pasty by gulls (4). Baker audible.
+> Same minute. Assisted corporal to take statement. Corporal took the gull's description. I held the pencil.
+> 13.21 Starshina told me to look up. Looked up. Gull looked down.
+> 13.23 Dispatch left with gull. I saw it go. It is a large dispatch for a gull.
+> Same minute. Observed gull. Gull observed me. Threw what I had.
+> RECOMMENDATION: That these are written down as one incident. I believe it was one gull.
+> *Minute by Lt Voronova: I believe so too. Nobody is to laugh at this report. See me.*
+
+The kerb alone is Starshina Filin's (the defaulters' book), the mob alone the cook's (a return of stores).
+
+**Where it sits.** The carbon's present place, unchanged. I would want it first after the file ends, before any figure: it is the joke's payoff and the player's own doing.
+
+**For another file.** One line in its rules, `report: (m, facts) => ...` (`FileRules.report`, `awards.ts`), and `log.note(t, what, who)` where things happen. The cruiser's gunnery log in `docs/design/exercise.md` would be one `TroubleLog`, one author in `REPORTS` with a line per entry, and `troubleReport` as it stands, except that its clock starts at 13.20 (`FROM_MIN`), which would become an argument.
