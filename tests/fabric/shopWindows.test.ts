@@ -88,11 +88,11 @@ describe('the shop windows (src/render/fabric/goods.ts)', () => {
   it('is a sheet a card can hold, whole and by halves, with the depth in its alpha', () => {
     const [w, h] = [SHEET.cols * SHEET.tile[0]!, SHEET.rows * SHEET.tile[1]!];
     expect(Math.max(w, h)).toBeLessThanOrEqual(SIDE_CAP);
-    expect(webpSize(at('public/photo/windows.webp'))).toEqual([w, h]);
-    expect(webpSize(at('public/photo/windows-half.webp'))).toEqual([w / 2, h / 2]);
+    expect(webpSize(at('public/windows/displays.webp'))).toEqual([w, h]);
+    expect(webpSize(at('public/windows/displays-half.webp'))).toEqual([w / 2, h / 2]);
     // What a player fetches after the title: the whole sheet, or its half on Smooth.
-    expect(statSync(at('public/photo/windows.webp')).size).toBeLessThan(3.0e6);
-    expect(statSync(at('public/photo/windows-half.webp')).size).toBeLessThan(1.1e6);
+    expect(statSync(at('public/windows/displays.webp')).size).toBeLessThan(3.0e6);
+    expect(statSync(at('public/windows/displays-half.webp')).size).toBeLessThan(1.1e6);
     expect(existsSync(at('tools/vitrine/trace.cpp'))).toBe(true);
     // The depth never reaches 0, and the look's steps reach the window's back with some to spare.
     expect(GOODS_DEPTH.least).toBeGreaterThan(8);

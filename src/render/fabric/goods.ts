@@ -87,7 +87,7 @@ export function goodsPlace(tile: number, along: number, up: number): [number, nu
   return [((tile % GOODS_COLS) + u) / GOODS_COLS, (Math.floor(tile / GOODS_COLS) + v) / GOODS_ROWS];
 }
 
-const fileOf = (half: boolean) => `${import.meta.env?.BASE_URL ?? '/'}photo/${half ? 'windows-half' : 'windows'}.webp`;
+const fileOf = (half: boolean) => `${import.meta.env?.BASE_URL ?? '/'}windows/${half ? 'displays-half' : 'displays'}.webp`;
 
 /**
  * The sheet, for the shader. It is asked for when the town has first been drawn, so it holds up neither the load nor the title;

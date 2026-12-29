@@ -1,7 +1,7 @@
 """Gull Britannia: (vitrine) the shop windows' displays, from their scenes to the sheet that ships.
 
     python3 -I -B tools/vitrine/make.py draw <folder> [TRADE ...] [--quick]   traces the displays (all, or those named) into <folder>
-    python3 -I -B tools/vitrine/make.py pack <folder>                         the sheets in public/photo/ from them
+    python3 -I -B tools/vitrine/make.py pack <folder>                         the sheets in public/windows/ from them
 
 It needs g++, numpy and Pillow (all on the machine that made the sheet; nothing here runs in the game or in CI). About a
 minute a display on four slow cores. The layout is goods.ts's: src/render/fabric/windowSheet.json, which tests/fabric/shopWindows.test.ts reads too.
@@ -118,14 +118,14 @@ def pack(folder, missing_ok=False):
         al = np.clip(255 - (255 - LAY['least']) * np.clip(z / DEPTH, 0, 1) + 0.5, LAY['least'], 255).astype(np.uint8)
         # Every step kept (4 mm): the format's own saving on the alpha left twelve depths in all, and a ticket with two depths
         # down its face came out twice.
-        out = os.path.join(kit.ROOT, 'public/photo', name)
+        out = os.path.join(kit.ROOT, 'public/windows', name)
         Image.fromarray(np.dstack([rgb, al]), 'RGBA').save(out, quality=82, alpha_quality=100, method=6, exact=True)
         print(name, os.path.getsize(out) // 1024, 'kB', c.shape[1], 'by', c.shape[0])
-    save(c, z, 'windows.webp')
+    save(c, z, 'displays.webp')
     half = lambda q: q.reshape(q.shape[0] // 2, 2, q.shape[1] // 2, 2, -1).mean((1, 3))
     # A half's depth is the nearest of its four: a mean of near and far is a thing that is not there.
     zh = z.reshape(z.shape[0] // 2, 2, z.shape[1] // 2, 2).min((1, 3))
-    save(half(c), zh, 'windows-half.webp')
+    save(half(c), zh, 'displays-half.webp')
     bw, bh = LAY['blurred']
     b = c.reshape(rows * bh, TH // bh, COLS * bw, TW // bw, 3).mean((1, 3))
     LAY['blur'] = base64.b64encode((srgb(b) * 255 + 0.5).astype(np.uint8).tobytes()).decode()
