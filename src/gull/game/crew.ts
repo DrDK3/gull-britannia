@@ -19,6 +19,7 @@
  */
 import { CRUISER } from './cruiser';
 import { steamerRound, steamerWay, type SteamerRun } from './steamer';
+import type { FloatNow } from './floatCrew'; // handoff: (floats)
 import type { VesselState } from '../../sim/env/traffic';
 
 /** A looks' number (src/render/people.ts LOOKS): a jacket, a dress, shirtsleeves or a jersey, a uniform, the garrison off duty. */
@@ -81,6 +82,8 @@ export interface VesselNow {
   end: 1 | -1;
   /** Which side the tug is on (+1 starboard). */
   tugSide: 1 | -1;
+  /** handoff: (floats) the courier seaplane's moment, aboard her and her launch (floatCrew.ts). */
+  float?: FloatNow;
   /** The set of foot passengers she carries, or, at a slip, that goes ashore; none: nobody is aboard overnight. */
   set: 0 | 1 | undefined;
 }
@@ -230,7 +233,8 @@ const NAVY = 0x26304a;
 const REEFER = 0x23304a;
 const BOILER = 0x34486a;
 const GARRISON_COAT = 0x6f6b47;
-const crewman = (d: Partial<Draft>): Draft => ({
+// handoff: (floats) these three are exported for floatCrew.ts.
+export const crewman = (d: Partial<Draft>): Draft => ({
   on: 'body', look: CREW_LOOK.jersey, colour: NAVY, tone: [5, 1, 1], hat: 2, scale: 1.0, child: false, kind: 'stand', act: 'idle', things: [], late: true, points: false, room: 0.25, role: 'crew', ...d,
 });
 const DRESSES = [0x8fb1cf, 0xd8775f, 0xe7dcc2, 0xc9a23a, 0x9cbf9a, 0xd99aa5, 0xa697c2, 0xb0302a];
@@ -248,12 +252,12 @@ function passenger(id: string, act: CrewAct, d: Partial<Draft> = {}): Draft {
     kind: act === 'sit' ? 'sit' : act === 'lean' ? 'lean' : act === 'chat' ? 'chat' : 'stand', act, things: [], late: hash(k, 8) < 0.45, points: false, room: act === 'sit' ? 0 : 0.3, role: 'passenger', ...d,
   };
 }
-const member = (id: string, d: Draft, at: (v: VesselNow, o: CrewPose, me: CrewMember) => void): CrewMember => {
+export const member = (id: string, d: Draft, at: (v: VesselNow, o: CrewPose, me: CrewMember) => void): CrewMember => {
   const me: CrewMember = { id, key: keyOf(id), ...d, at: (v, o) => at(v, o, me) };
   return me;
 };
 /** Somebody who keeps one place. */
-const fixed = (id: string, d: Draft, x: number, y: number, z: number, yaw: number, also?: (v: VesselNow, o: CrewPose, me: CrewMember) => void) =>
+export const fixed = (id: string, d: Draft, x: number, y: number, z: number, yaw: number, also?: (v: VesselNow, o: CrewPose, me: CrewMember) => void) =>
   member(id, d, (v, o, me) => {
     Object.assign(o, { x, y, z, yaw });
     also?.(v, o, me);

@@ -128,7 +128,7 @@ export class SoundDriver {
     if (rung > this.rung && rung >= 2) this.seenFor = SEEN_S;
     else this.seenFor = Math.max(0, this.seenFor - dt);
     this.rung = rung;
-    const cue = m.jets.cue() ?? m.helis.cue() ?? m.sam.cue() ?? m.garrison.cue();
+    const cue = m.jets.cue() ?? m.helis.cue() ?? m.sam.cue() ?? m.floats.cue() ?? m.garrison.cue();
     return stateOf({
       screen: 'playing',
       paused: false,
