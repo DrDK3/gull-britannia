@@ -164,15 +164,15 @@ function photo(sr: number, r: Rng, k: number): Buf {
 
 /** An award: two medals clinking as one is pinned to a thick coat, and a small handbell twice, a fourth lower than it was and rounder (mixdown: it was all in 2 to 5 kHz). */
 function medal(sr: number, r: Rng): Buf {
-  const out = buf(sr, 1.4);
+  const out = buf(sr, 1.8);
   const coin: Material = { modes: [{ f: between(r, 3800, 4200), tau: 0.15, amp: 1 }, { f: 6100, tau: 0.08, amp: 0.5 }, { f: 9300, tau: 0.05, amp: 0.3 }], grit: 0, hard: 1 };
   const coat: Material = { modes: [{ f: near(r, 190, 0.05), tau: 0.03, amp: 1 }, { f: 420, tau: 0.02, amp: 0.7 }, { f: 910, tau: 0.01, amp: 0.4 }], grit: 0.2, hard: 0.35 };
   mixInto(out, normalise(knock(sr, 0.2, coat, 1, r), 0.5), 0, 0.9);
   mixInto(out, knock(sr, 0.4, coin, 1, r), 0.004 * sr, 0.3);
   mixInto(out, knock(sr, 0.4, coin, 0.6, r), 0.06 * sr, 0.2);
   const f = near(r, 1180, 0.01);
-  bell(out, sr, r, 0.18, f, 0.9, 1.5, true);
-  bell(out, sr, r, 0.42, f * 1.19, 1, 1.3, true);
+  bell(out, sr, r, 0.18, f, 0.3, 1.5, true);
+  bell(out, sr, r, 0.42, f * 1.19, 0.32, 1.3, true);
   Biquad.make('highshelf', 2300, 0.7, sr, -9).run(out);
   return out;
 }
@@ -252,7 +252,7 @@ export const CUE_FX: Record<string, FxDef> = {
   typed: { sr: 32000, len: 0.62, takes: 5, loud: -29, spread: { rate: 0.02, gain: 1 }, make: typed },
   photo: { sr: 32000, len: 0.6, takes: 4, loud: -28, spread: { rate: 0.03, gain: 1 }, make: photo },
   orderstamp: { sr: 32000, len: 0.8, takes: 4, loud: -16, hold: 6, spread: { rate: 0.03, gain: 1 }, make: orderstamp },
-  medal: { len: 1.4, takes: 4, sr: 32000, loud: -17, hold: 6, spread: { rate: 0.01, gain: 1 }, make: (sr, r) => medal(sr, r) },
+  medal: { len: 1.8, takes: 4, sr: 32000, loud: -17, hold: 6, spread: { rate: 0.01, gain: 1 }, make: (sr, r) => medal(sr, r) },
   alert: { len: 0.55, takes: 4, loud: -14, hold: 6, spread: { rate: 0.02, gain: 1 }, make: (sr, r) => klaxon(sr, r) },
   lost: { sr: 32000, len: 0.55, takes: 4, loud: -18, hold: 6, spread: { rate: 0.02, gain: 1 }, make: (sr, r) => lost(sr, r) },
   rung_up_1: { sr: 32000, len: 0.75, takes: 4, loud: -16, hold: 9, spread: { rate: 0.01, gain: 1 }, make: (sr, r) => rungUp(sr, r, 1) },
