@@ -53,7 +53,8 @@ player's own aim before the touch (a stranger still steering lost 5 s in File 2:
 ## 3. Pictures (`docs/screenshots/leads/`, base on the left)
 
 `pairs_balanced.jpg`, `pairs_smooth.jpg`, `pairs_ultra.jpg` (noon, File 4's dusk, File 6's evening), `pairs_wet.jpg`,
-`pairs_air.jpg` (frames 01, 04, 15: no pattern to be seen), `pairs_interface.jpg` (four sizes), `strip_first_seconds.jpg`.
+`pairs_air.jpg` (frames 01, 04, 15: no pattern to be seen), `pairs_interface.jpg` (four sizes), `closer_look.jpg`,
+`strip_first_seconds.jpg` (File 1 by a stranger's inputs, the base above).
 
 On Ultra I looked at File 1's nest (near) and File 6 (hazy evening) once, on the finished shaders, not after each step. Steps 2 to 5 were built
 together and are one commit and its corrections, not a commit each. File 6 is seen at its opening, before full dark; its night on
@@ -84,14 +85,17 @@ Software renderer, base and mine turn about, the median of four readings (`tools
 Nothing was given back. Single frames swing by more than a tenth either way, so this says "no cost that can be measured", not "faster".
 In my six, File 1's touch and the second after it look a different way from the base's by design, so those two compare views,
 not shaders. Steps were not timed one by one: the figure is for all of them together. Ultra was not timed. The asphalt's colour (two
-constants) was changed after these runs.
+constants) and the closer look's view were changed after these runs.
 
 `gate` on CI, base 9580975 (before the shop windows) → mine: made 1,345 → 1,358 of 1,726, vertices 7,538,271 → 7,552,011 of 7,730,000,
 programs 53 → 53 of 56. Against my true base, measured here: 1,358 → 1,358, 7,552,131 → 7,552,011, 53 → 53. `budget` and `layout` pass before
 and after. Load to the title here, turn about: base 28.5, 22.9, 24.4 s; mine 26.4, 24.6, 27.2 s. No difference beyond the spread.
 
-`onboarding` failed once, on my first push (b20ab1c: 11.3 s from the click to the first input, limit 10), and passed on the next two (6.4
-and 6.7 s). Nine runs of other branches and the base were 5.6 to 9.6 s. The code between was a few shader constants, so I take it for a slow runner; I did not prove it.
+`onboarding` failed on two of my CI runs, on one check: from the click on File 1 to the first input in under 10 s (b20ab1c 11.3 s, 8ea8e17
+10.4 s). It passed on the two between (6.4 and 6.7 s); ten runs of other branches took 5.6 to 9.6 s. The two failing jobs took 336 and 386 s
+in all, where the passing ones I looked at took 214 to 303 s, so those runners were slow throughout. Measured here, turn about, that step takes mine
+20.9, 22.1, 21.4 s and the base 20.9, 22.9 s once the machine had settled; before that a base run crashed, and mine took 57.6 s and the base
+32.7 s. I find no cost of mine in it, but the check has little room on a slow runner.
 
 ## 6. Tests
 
