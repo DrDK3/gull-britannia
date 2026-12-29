@@ -2,7 +2,7 @@ import * as THREE from 'three';
 // Gull Britannia: the trees are drawn by kind (oak, elm, sycamore, garden tree, shrub, pine, yew) from the same
 // plan; shapes, kinds and the swaying material live in src/render/green/.
 import { flagMotionReduced } from './flagMotion';
-import { crownShape, isConiferKind, KIND_LEAF, kindTint, standTint, TreeKind, treeKind } from './green/treeKinds';
+import { crownShape, isConiferKind, KIND_LEAF, kindTint, STAND_LEAF, standOf, standTint, TreeKind, treeKind } from './green/treeKinds';
 import { GREEN_WIND } from './green/leafCards';
 import { broadleafShape, CLOSE_M, coniferShape, treeDepthMaterial, treeMaterial, WOOD_PACK, type TreeUniforms } from './green/treeShapes';
 import { buildTownGreen, type TownGreen } from './green/townGreen';
@@ -354,7 +354,8 @@ export class Woodland {
     // Agent green3: the stand's own green over the tree's (several greens to a hillside).
     const [sr, sg, sb] = kind === TreeKind.Yew || kind === TreeKind.Shrub ? [1, 1, 1] : standTint(list[o]!, list[o + 1]!);
     c.setHex(KIND_LEAF[kind]!, THREE.SRGBColorSpace);
-    c.setRGB(c.r * tr * sr, c.g * tg * sg, c.b * tb * sb);
+    const [lr, lg, lb] = kind === TreeKind.Sycamore ? STAND_LEAF[standOf(list[o]!, -list[o + 1]!)] : [1, 1, 1]; // Gull Britannia (farwood)
+    c.setRGB(c.r * tr * sr * lr, c.g * tg * sg * lg, c.b * tb * sb * lb);
     m.setColorAt(k, c);
   }
 
