@@ -56,6 +56,9 @@ player's own aim before the touch (a stranger still steering lost 5 s in File 2:
 `pairs_air.jpg` (frames 01, 04, 15: no pattern to be seen), `pairs_interface.jpg` (four sizes), `closer_look.jpg`,
 `strip_first_seconds.jpg` (File 1 by a stranger's inputs, the base above).
 
+Every pair was taken with both sides under the old sky, before the new clouds were merged. `new_sky_balanced.jpg` is mine on the merged base,
+under the new one, with no before. The times in section 5 are from before that merge too.
+
 On Ultra I looked at File 1's nest (near) and File 6 (hazy evening) once, on the finished shaders, not after each step. Steps 2 to 5 were built
 together and are one commit and its corrections, not a commit each. File 6 is seen at its opening, before full dark; its night on
 these roofs was timed (`19_m6_night`) but I did not look at a picture of it.
@@ -102,7 +105,8 @@ my code, tells the runners apart:
 (10.5 is a re-run of the same commit as 10.3.) On a slow runner all of mine are over all of theirs, so it may be a real second or two of mine there, and I
 could not find it. Here, six pairs of the suite's own steps, turn about: mine 17.6 to 25.0 s, median 20.4; base 18.0 to 24.9 s, median 22.0; the one
 heavy frame 3.1 and 3.2 s; the same programs at every step. The first version of the branch had it already (b20ab1c). The limit was
-not touched. The base itself has 0.4 s to spare on such a runner.
+not touched. The base itself has 0.4 s to spare on such a runner. (The lead has since seen the same check fail at 10.2 to 10.3 s on two other
+branches while CI's queue was full, and puts it down to the machine.)
 
 ## 6. Tests
 
