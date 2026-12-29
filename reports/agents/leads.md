@@ -20,3 +20,110 @@ the picture is bare roof and for how long.
 | 9 | Files 7, 8, 9 and free flight | a wheelhouse, a casemate, the air | no roof of the town's; left |
 
 At the touch, in every file, the view looks where it did in the glide: down at the spot. It then took 0.9 s to come round.
+
+## 2. What was built
+
+Nothing solid moved, no mesh, draw call, pass, target or download was added. (The bank's drawn roll boxes were taken out: 120
+vertices fewer; they were drawing only.)
+
+- **Roofs near to** (`src/render/fabric/roofs.ts`, `leadFlat.ts`, `facade.ts`). Lead lies in bays of 0.66 m between rolls, with a drip
+  every 2.35 m; a roll has its lit and its shaded side from where the sun is. Felt has bitumen beads at its laps, grit, blisters, bleached
+  strips. Asphalt is a weathered grey with joints, fine crazing, a worn path and a darker skirt. All have silt along the edge, green in
+  the damp corner, and droppings of a gull's size. The relief is in metres and gone before it can shimmer (28 mm a pixel).
+- **The landmarks' flats** (`dart.ts`, `landmarks.ts`, `landmarks67/surfaces.ts`). File 4's hotel and File 6's Royal Castle Hotel now have
+  the town's rule and not the old grey with ruled lines. The station's flat and the bank's (Files 1, 2, 3) are sheet lead by the same
+  function. File 4's parapet has coping lengths, mortar joints and drip stains (`DRESS.coping`).
+- **The first second after a landing** (`gull.ts` `LANDED_LOOK`, `turningTo`; `mission.ts` `liftsLook`; `gullScene.ts`). The view sets out for
+  the perch's subject 0.45 s before the feet are down, on the same curve, and arrives half a second after. At a perch with no subject
+  a look steeper than 20 degrees comes up to 7 on its own bearing. It never does so with something in the beak, in a room, or with the marker
+  within 25 m (`LOOK_KEPT_M`). The early turn is the drawing's alone: the player's aim is untouched until the feet are down, and a moved
+  mouse wins. Under reduced motion it is a cut.
+- **Prompt and bird, B-30** (`gullScene.ts` `tipForFeet`). The bird moves, not the plate: the view tips until her feet, not her middle, stand
+  over the plates at the foot. Both in the chase and in a gate's view held into play.
+
+Tried and taken out: relief by pixel differences for rolls (rows of teeth); mended patches on lead (read as an outline drawn on the
+screen); strong soft relief (a rippled sheet in File 6's low sun on Smooth); near-black asphalt (File 4 at dusk was a hole); and turning the
+player's own aim before the touch (a stranger still steering lost 5 s in File 2: `strangerFinishes2` failed, and passes now).
+
+## 3. Pictures (`docs/screenshots/leads/`, base on the left)
+
+`pairs_balanced.jpg`, `pairs_smooth.jpg`, `pairs_ultra.jpg` (noon, File 4's dusk, File 6's evening), `pairs_wet.jpg`,
+`pairs_air.jpg` (frames 01, 04, 15: no pattern to be seen), `pairs_interface.jpg` (four sizes), `strip_first_seconds.jpg`.
+
+On Ultra I looked at File 1's nest (near) and File 6 (hazy evening) once, on the finished shaders, not after each step. Steps 2 to 5 were built
+together and are one commit and its corrections, not a commit each. File 6 is seen at its opening, before full dark; its night on
+these roofs was timed (`19_m6_night`) but I did not look at a picture of it.
+
+## 4. Her feet and the plates
+
+Pixels her feet stand above the plate over them after two seconds of play (`tools/leads/feet.cjs`; minus is hidden):
+
+| | 960×540 | 1280×720 | 667×375 | 844×390 |
+| --- | --- | --- | --- | --- |
+| File 1 | 104 → 107 | 139 → 139 | 72 → 72 | 20 → 20 |
+| File 2 | −7 → 14 | 41 → 41 | 28 → 28 | 26 → 26 |
+| File 4 | −47 → 13 | −25 → 18 | −6 → 9 | −9 → 9 |
+| File 9 | −7 → 14 | 47 → 47 | 22 → 22 | 41 → 41 |
+
+Files 3 and 6 are clear at all four sizes too; the base was not measured there.
+
+## 5. Cost
+
+Software renderer, base and mine turn about, the median of four readings (`tools/proof/times.cjs`); under 1 is faster than the base.
+
+| | Smooth | Balanced | others on the machine |
+| --- | --- | --- | --- |
+| The review's twenty frames | 0.960 (0.83 to 1.11) | 1.005 (0.79 to 1.17) | 5% and 3% |
+| My six (File 1's gate, opening, touch, a second after; Files 4 and 6 opening) | 0.961 (0.86 to 1.09) | 0.993 (0.86 to 1.09) | 22% and 0% |
+
+Nothing was given back. Single frames swing by more than a tenth either way, so this says "no cost that can be measured", not "faster".
+In my six, File 1's touch and the second after it look a different way from the base's by design, so those two compare views,
+not shaders. Steps were not timed one by one: the figure is for all of them together. Ultra was not timed. The asphalt's colour (two
+constants) was changed after these runs.
+
+`gate` on CI, base 9580975 (before the shop windows) → mine: made 1,345 → 1,358 of 1,726, vertices 7,538,271 → 7,552,011 of 7,730,000,
+programs 53 → 53 of 56. Against my true base, measured here: 1,358 → 1,358, 7,552,131 → 7,552,011, 53 → 53. `budget` and `layout` pass before
+and after. Load to the title here, turn about: base 28.5, 22.9, 24.4 s; mine 26.4, 24.6, 27.2 s. No difference beyond the spread.
+
+`onboarding` failed once, on my first push (b20ab1c: 11.3 s from the click to the first input, limit 10), and passed on the next two (6.4
+and 6.7 s). Nine runs of other branches and the base were 5.6 to 9.6 s. The code between was a few shader constants, so I take it for a slow runner; I did not prove it.
+
+## 6. Tests
+
+New: `tests/gull/openingRoofs.test.ts` (7, about 35 s): the roofs Files 1, 2, 3, 4 and 6 open on have the new coverings; the shader's constants are
+finite and use no reserved word; the landing's turn starts before the feet are down, leaves the player's aim alone until then,
+and is not made with something in the beak or the marker close by.
+No existing test was changed. Scripted flights run here on the landing as it now is: `strangerFinishes1, 2, 34, 5, 6, 9`, `m1pilot`,
+`m3pilot`, `m4pilot`. `strangerFinishes7a, 7b, 8`, the other pilots, `openings`, `firststarts` were run here on the earlier version of the
+rule, and on the present one by CI's eight unit parts.
+
+## 7. Left, in the order a player would notice
+
+1. File 2's stand canopy: a stranger who lands there has two thirds of the picture in blank cream. It is a prop's, not a roof.
+2. The station's slates beside the lead still have the old white pools of droppings, half a metre long, on pitched slate.
+3. The balusters' stars on the station's flat are plain black shapes near to.
+4. The covers of the vents on that flat are one colour.
+5. Free flight's landing on the station keeps its steep look (31 degrees down), because the survey's next station is 19 m away.
+
+## 8. Decisions for the owner (open rows; not in `reports/backlog.md`)
+
+- **D591** The view sets out for the town 0.45 s before the feet are down, as drawing alone. Or wait for the feet.
+- **D592** Where a perch has no subject, a steep look comes up to 7 degrees down on its own bearing. Or leave it as the player had it.
+- **D593** Not within 25 m of the marker's thing, nor with something in the beak. The distance is a guess.
+- **D594** For B-30 the view tips and the plates stay. In File 4 at 960×540 that is about 6 degrees more roof in the opening view.
+- **D595** File 4's hotel roof is asphalt and File 6's lead, by the town's own rule by number; no source says what either was.
+- **D596** Dimensions of the lead (bays 0.66 m, drips 2.35 m) are ordinary practice as I know it, not a measurement of these roofs.
+
+## 9. Handoffs
+
+No `// handoff:` line was needed. Files outside those the brief gives me, changed as little as would do and marked `(leads)`: `dart.ts`, `facade.ts`
+(flat roofs only), `landmarks.ts`, `landmarks67/surfaces.ts`, `listed.ts`, `sandquay67/index.ts`, `gull.ts`, `mission.ts`, `game.ts`.
+
+## For `CLAUDE.md`
+
+- **A flat roof a gull stands on is paint, and so is its relief.** `leadFlat` (`src/render/fabric/leadFlat.ts`) is the one rule for sheet lead, used by the
+  town's flats (`roofs.ts`) and, as `DRESS.leadFlat`, by the station's and the bank's; `DRESS.coping` is a jointed parapet. Relief is in metres
+  (`flatRelief`); anything as sharp as a roll gives its own tilt, since pixel differences draw it as teeth. Marks fade before 28 mm a pixel. A
+  landing's view sets out for the perch's subject 0.45 s before the feet are down (`LANDED_LOOK`, `Gull.turningTo`: drawing only; turning the player's own
+  aim early lost a steering stranger 5 s in File 2). `tipForFeet` (`gullScene.ts`) keeps her feet over the plates; `tools/leads/feet.cjs` measures it at four
+  sizes. A script that steps the game with nothing drawn must hold back `takeDue`, or a file's print is taken blank. `tests/gull/openingRoofs.test.ts`.
