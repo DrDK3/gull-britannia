@@ -1067,10 +1067,7 @@ export class GullScene {
       // (review 8, Y-5) Held into play, the gate's view has the prompt and the radio at its foot, and at 960×540 a radio
       // line of three rows stood the prompt over the gull on her nest. The view tips down, eased, until her feet stand
       // above them (the chase's own rule, below); at the Ready gate there are no such plates and nothing tips.
-      this.camera.updateMatrixWorld(true);
-      const gp = this.toScene(g.e, g.n, g.h).project(this.camera);
-      const t = Math.tan((this.camera.fov * Math.PI) / 360);
-      const want = gp.z < 1 && gp.y < this.plateFloor ? Math.atan(gp.y * t) - Math.atan(this.plateFloor * t) : 0;
+      const want = this.tipForFeet(g); // Gull Britannia: (leads) her feet, not her middle: File 4's prompt lay over her legs
       this.gateTip += (want - this.gateTip) * (reduced ? 1 : 1 - Math.exp(-4 * dt));
       this.camera.rotateX(this.gateTip);
     } else if (this.mode === 'chase') {
@@ -1140,10 +1137,7 @@ export class GullScene {
       }
       // Gull Britannia: (leads, B-30) That is her middle. On her feet two metres off, her feet hang a tenth of the picture lower,
       // behind the prompt: they stand over the plates that are there now, eased as the plates come and go.
-      this.camera.updateMatrixWorld(true);
-      const fp = this.toScene(g.e, g.n, g.h - FEET_M).project(this.camera);
-      const ft = Math.tan((this.camera.fov * Math.PI) / 360);
-      const lift = fp.z < 1 && fp.y < this.plateFloor && !scout ? (Math.atan(fp.y * ft) - Math.atan(this.plateFloor * ft)) * this.groundK : 0;
+      const lift = scout ? 0 : this.tipForFeet(g) * this.groundK;
       this.feetTip += (lift - this.feetTip) * (reduced || snap ? 1 : 1 - Math.exp(-4 * dt));
       this.camera.rotateX(this.feetTip);
       if (scout) wantFov = 30;
@@ -1193,6 +1187,15 @@ export class GullScene {
       if (t >= 1) this.blend = undefined;
     }
     this.camVel.set(0, 0, 0);
+  }
+
+  /** Gull Britannia: (leads) How far the view has to tip down for the gull's feet to stand over the plates at its foot (rad; 0 or less). */
+  private tipForFeet(g: GullPose): number {
+    this.camera.updateMatrixWorld(true);
+    const p = this.toScene(g.e, g.n, g.h - FEET_M).project(this.camera);
+    if (p.z >= 1 || p.y >= this.plateFloor) return 0;
+    const t = Math.tan((this.camera.fov * Math.PI) / 360);
+    return Math.atan(p.y * t) - Math.atan(this.plateFloor * t);
   }
 
   /** Where a game point is on screen (x, y in −1…1, y up) and whether it is behind the camera. */
