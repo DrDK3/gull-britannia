@@ -88,6 +88,9 @@ export const COVE_LINES: Record<keyof CoveRecord, string> = {
   boats: 'He has inspected the cove and found it satisfactory. He has reported this by sitting down.',
 };
 
+/** The gull's turn over the roofs: seconds up and down, how wide, how high, and how near is too near to leave the nest. */
+export const WHEEL = { rests: 26, flies: 30, r: 13, up: 13, turn: 0.62, shy: 24 } as const;
+
 /** The rounds' clock (s): folding in the yard, then out along the quay, a look at the ticket, and back. */
 const FOLDS_S = 70;
 const LOOKS_S = 9;
@@ -134,6 +137,7 @@ export class Cove {
   readonly lieutenant: Folk;
   /** The gull of the family, by its nest. */
   readonly bird: AmbientGull;
+  private readonly stackH: number;
   readonly piece: Item;
   readonly ticket: Item;
   /** Set when something is done: the controller saves the record and clears it. */
@@ -199,6 +203,7 @@ export class Cove {
     this.piece = host.addItem('draughtsman', v3(nest.e, nest.n, nest.h + 0.12), 0.3, 'an old nest');
     this.ticket = host.addItem('ticket', at(COVE.ticket, 0.42), Y, 'the dinghy');
     host.addPerch('cove:nest', at(COVE.nest, 0.1), 'An old nest');
+    this.stackH = w.footAt(...COVE.stack);
     this.bird = { id: 'cove-gull', pos: at(COVE.stack, STAND), yaw: 1.2, airborne: false, flapping: false, flapPhase: 0, calling: false };
     this.show(this.done);
   }
@@ -277,7 +282,7 @@ export class Cove {
     this.inspector(dt);
     this.washing(dt);
     this.afloat();
-    this.family(g.pos);
+    this.family(g.pos, dt);
     this.astray(dt);
   }
 
@@ -501,11 +506,35 @@ export class Cove {
     d.yaw = COVE.along + Math.sin(this.t * 0.23) * 0.05;
   }
 
-  private family(g: V3): void {
+  /**
+   * The gull on the stack: up for a turn or two over the roofs every so often, white against the hill, for whoever is
+   * across the water or up the town; on its feet and calling when one is near.
+   */
+  private wheelT = 0;
+  private family(g: V3, dt: number): void {
     const b = this.bird;
-    const d = Math.hypot(g.e - b.pos.e, g.n - b.pos.n);
-    b.calling = d < 70 && this.t % 11 < 1.6;
-    if (d < 25 && !b.calling) b.yaw += wrapAngle(Math.atan2(g.e - b.pos.e, g.n - b.pos.n) - b.yaw) * 0.04;
+    const d = Math.hypot(g.e - COVE.stack[0], g.n - COVE.stack[1]);
+    const t = (this.wheelT += dt);
+    if (!b.airborne) {
+      b.calling = d < 70 && this.t % 11 < 1.6;
+      if (d < 25 && !b.calling) b.yaw += wrapAngle(Math.atan2(g.e - b.pos.e, g.n - b.pos.n) - b.yaw) * 0.04;
+      if (t < WHEEL.rests || d < WHEEL.shy) return;
+      this.wheelT = 0;
+      b.airborne = true;
+      b.calling = false;
+      return;
+    }
+    const k = Math.min(1, t / 5, (WHEEL.flies - t) / 5);
+    const out = k <= 0 ? 0 : k * k * (3 - 2 * k);
+    const a = t * WHEEL.turn;
+    const next = { e: COVE.stack[0] + Math.sin(a) * WHEEL.r * out, n: COVE.stack[1] + Math.cos(a) * WHEEL.r * out, h: this.stackH + STAND + WHEEL.up * Math.sqrt(out) };
+    if (out > 0.02) b.yaw = Math.atan2(next.e - b.pos.e, next.n - b.pos.n);
+    b.flapping = t < 6 || t % 9 < 2.5 || t > WHEEL.flies - 3;
+    if (b.flapping) b.flapPhase += dt * 2.8;
+    b.pos = next;
+    if (t < WHEEL.flies) return;
+    b.airborne = b.flapping = false;
+    this.wheelT = 0;
   }
 
   /** The draughtsman dropped anywhere else finds its way back to the nest: gulls have always taken it there. */

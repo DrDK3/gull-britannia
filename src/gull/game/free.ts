@@ -85,7 +85,7 @@ export const GUNPORT_LINE = 'Those gunports in the Old Battery have no glass in 
 /** (finder, Y-1) The gunport's gull is listed among the town's gulls within this of the battery (m). */
 export const GUNPORT_GULL_SEEN_M = 450;
 /** (cove) The gull by the old nest over Bayard's Cove is among the town's gulls within this of it (m). */
-export const COVE_GULL_SEEN_M = 260;
+export const COVE_GULL_SEEN_M = 340;
 const GUNPORT_AT = passageAt(7.7, 0);
 /** (finder, Y-17) A station's own line is not said if the find was said this recently (s): it would say it twice. */
 const FIND_FRESH_S = 30;

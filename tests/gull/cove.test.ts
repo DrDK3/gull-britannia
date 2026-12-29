@@ -247,4 +247,30 @@ describe('the cove’s people', () => {
       else expect(out).toBeGreaterThan(20);
     }
   });
+
+  it('has a gull over the roofs for the eye across the river, clear of every roof, and on its stack when one is near', () => {
+    const { m, p, cove } = visit();
+    p.flyTo(v3(-255, 70, 25), 12, 40);
+    let up = 0;
+    let fastest = 0;
+    let was = { ...cove.bird.pos };
+    for (let k = 0; k < 62 * 60; k++) {
+      p.step();
+      const b = cove.bird;
+      if (b.airborne) {
+        up++;
+        expect(b.pos.h - m.world.cellTop(b.pos.e, b.pos.n), `${b.pos.e.toFixed(1)}, ${b.pos.n.toFixed(1)}`).toBeGreaterThan(0.1);
+      }
+      fastest = Math.max(fastest, Math.hypot(b.pos.e - was.e, b.pos.n - was.n, b.pos.h - was.h) / DT);
+      was = { ...b.pos };
+    }
+    expect(up / 60).toBeGreaterThan(25);
+    expect(fastest).toBeLessThan(15);
+    m.gull.pos = v3(-303, 22, 24);
+    for (let k = 0; k < 40 * 60; k++) {
+      m.gull.pos = v3(-303, 22, 24);
+      cove.step(DT);
+    }
+    expect(cove.bird.airborne).toBe(false);
+  });
 });
