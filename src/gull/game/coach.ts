@@ -45,6 +45,8 @@ export interface CoachSense {
   /** Whether the gull has been on its feet or afloat while the lesson was up (1 or 0), and its time in the air since. */
   downs: number;
   aloft: number;
+  /** (landfall, O-128) How long the lesson's own place has been within reach (`Lesson.atOnce`), since it went up. */
+  reached: number;
 }
 
 export interface Lesson {
@@ -61,6 +63,18 @@ export interface Lesson {
   done: (m: Mission, s: CoachSense) => boolean;
   /** Later lessons do not wait for this one. */
   optional?: boolean;
+  /**
+   * (landfall, O-128 1a) Where this holds the lesson is shown whatever came before it, and stays until it is done: the
+   * place it is about is within reach now. The lessons it passes over are ticked off with it (choose: `past`). File 1's
+   * landing waited behind "steer", which a gull that flew straight over the roof never finished.
+   */
+  atOnce?: (m: Mission) => boolean;
+  /**
+   * (landfall, O-128 1c) It stays while the gull is in trouble (danger.ts): an order's own next step, or how to get away
+   * with it. Every other lesson is taught in passing, and is put away until the danger has passed; it comes back then, if
+   * it still fits and was never learnt.
+   */
+  pressing?: boolean;
   /**
    * The prompt is only a wait just now (File 5's "Wait on her until mid-river"): colour may be said over it (W-12).
    * Under any other lesson's prompt the radio keeps its colour back, and File 5's whole first crossing was silent.
@@ -134,7 +148,7 @@ export function tokenise(text: string): string {
     .replace(/\b(with|hold|press|tap|hit) ([A-Z])\b(?![’'-])/g, (whole, verb: string, key: string) => (BY_KEY[key] ? `${verb} {${BY_KEY[key]}}` : whole));
 }
 
-const ZERO: CoachSense = { shown: 0, turned: 0, flapped: 0, climbed: 0, braked: 0, scouted: 0, airborne: 0, onMarker: 0, kited: 0, intoWind: 0, downs: 0, aloft: 0 };
+const ZERO: CoachSense = { shown: 0, turned: 0, flapped: 0, climbed: 0, braked: 0, scouted: 0, airborne: 0, onMarker: 0, kited: 0, intoWind: 0, downs: 0, aloft: 0, reached: 0 };
 /** A lesson that has only just come up: for whoever reads a lesson's text outside play (a test, a list of what is taught). */
 export const NO_SENSE: Readonly<CoachSense> = ZERO;
 const RELAUNCH = 'Hold {flap} to take off.';
@@ -148,6 +162,41 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 function flatDistanceToPerch(m: Mission, id: string): number {
   const p = m.perches.find((x) => x.id === id);
   return p ? Math.hypot(p.pos.e - m.gull.pos.e, p.pos.n - m.gull.pos.n) : Infinity;
+}
+
+/**
+ * (landfall, O-128 1a) Within reach of the station's roof: this near its marked spot on the plan (m), and with the roof
+ * no more than ROOF_OVER_M above the gull ({land} never climbs; from lower down the lesson is the climb). 25 m is where
+ * {land} may be named: held from there at a cruise, the gull has slowed and is inside the landing assist's 18 m
+ * (Gull.airStep) about when it has turned its look to the roof; named sooner, the brake stops it short.
+ */
+export const LAND_REACH_M = 25;
+export const ROOF_OVER_M = 3;
+export function roofInReach(m: Mission): boolean {
+  const p = m.perches.find((x) => x.id === 'station');
+  return !!p && m.gull.isAirborne() && flatDistanceToPerch(m, 'station') < LAND_REACH_M && p.pos.h - m.gull.pos.h <= ROOF_OVER_M;
+}
+/** Said to a gull that has been within reach of the roof and has it behind or beside it: this is also the steering lesson. */
+export const COME_ROUND = 'You have gone over the roof. Come round with {look} to the yellow marker.';
+/** Further off the middle of the view than this (rad) the roof is something to come round to. */
+const ROUND_RAD = 0.6;
+const roofBehind = (m: Mission): boolean => {
+  const p = m.perches.find((x) => x.id === 'station');
+  return !!p && Math.abs(wrap(Math.atan2(p.pos.e - m.gull.pos.e, p.pos.n - m.gull.pos.n) - m.gull.yaw)) > ROUND_RAD;
+};
+/** What the landing lesson says now. The landing key also brakes: it is named only once the roof is within its reach. */
+function landWords(m: Mission, s: CoachSense): string {
+  if (climbFirst(m, s)) return LAND_CLIMB;
+  if (flatDistanceToPerch(m, 'station') < LAND_REACH_M && !(s.reached > 0 && roofAbove(m) > ROOF_OVER_M)) return 'Hold {land} and look at the roof to land.';
+  if (s.reached > 0) {
+    if (roofBehind(m)) return COME_ROUND;
+    if (roofAbove(m) > ROOF_OVER_M) return LAND_CLIMB;
+  }
+  return 'Fly to the yellow marker: the station roof.';
+}
+function roofAbove(m: Mission): number {
+  const p = m.perches.find((x) => x.id === 'station');
+  return p ? p.pos.h - m.gull.pos.h : 0;
 }
 
 /**
@@ -309,9 +358,9 @@ export const LESSONS: Record<string, Lesson[]> = {
     {
       id: 'land',
       air: true,
-      // The landing key also brakes: it is named only once the roof is within its reach, or the gull would stop short.
-      text: (m, s) => (climbFirst(m, s) ? LAND_CLIMB : flatDistanceToPerch(m, 'station') < 25 ? 'Hold {land} and look at the roof to land.' : 'Fly to the yellow marker: the station roof.'),
-      nudge: (m, s) => (climbFirst(m, s) ? undefined : 'Close to the roof, hold {land} and look at it.'),
+      atOnce: (m) => m.inLessons() && m.objectiveState('takeoff') === 'done' && roofInReach(m),
+      text: landWords,
+      nudge: (m, s) => (climbFirst(m, s) || s.reached > 0 ? undefined : 'Close to the roof, hold {land} and look at it.'),
       patience: 45,
       // On the station roof, or the lessons ended by the gull's own road (Mission1.endLessons).
       done: (m) => !m.inLessons(),
@@ -359,6 +408,7 @@ export const LESSONS: Record<string, Lesson[]> = {
     },
     {
       id: 'strike',
+      pressing: true,
       optional: true,
       // (W-3, the sixth review) The strike's plan, in the mission's words (Mission2.strikeWords): it names {poop} only
       // at the moment a drop would break the formation, and is learnt by the strike, not by any drop anywhere. (It was
@@ -404,6 +454,8 @@ export class Coach {
   private readonly doneIds = new Set<string>();
   private current: Lesson | undefined;
   private sense: CoachSense = { ...ZERO };
+  /** The lesson brought up by its place (`atOnce`), kept until it is done. */
+  private brought: Lesson | undefined;
   private prevYaw = 0;
   private prevPitch = 0;
   /** How long the gull has been down while an in-air lesson is on show. */
@@ -481,6 +533,7 @@ export class Coach {
         s.downs = 1;
         s.aloft = 0;
       } else if (g.isAirborne()) s.aloft += dt;
+      if (this.current.atOnce?.(m)) s.reached += dt;
       if (this.markerAhead()) s.onMarker += dt;
       else s.onMarker = 0;
     }
@@ -490,7 +543,7 @@ export class Coach {
     this.grounded = this.current?.air && down ? this.grounded + dt : 0;
     // (W-12) The mission keeps its colour back while a lesson is on the screen, unless the lesson is only a wait.
     m.lessonShowing = !!this.current && !this.current.idle?.(m);
-    this.stepReminders(dt);
+    if (!m.danger.on) this.stepReminders(dt); // (landfall, O-128 1c) their clocks stand still
   }
 
   /** A lesson shown long enough for now (showFor) rests, and the next one, if any, is chosen. */
@@ -537,20 +590,30 @@ export class Coach {
     const m = this.mission;
     // A lesson the player has got past by other means takes the ones before it with it (the tutorial skipped, say).
     let past = -1;
+    // (landfall) The lesson brought forward is done: so are those it was brought past, in the same step.
+    if (this.brought?.done(m, this.brought === this.current ? this.sense : ZERO)) {
+      this.doneIds.add(this.brought.id);
+      past = this.lessons.indexOf(this.brought);
+      this.brought = undefined;
+    }
     this.lessons.forEach((l, i) => {
-      if (!l.optional && !this.doneIds.has(l.id) && l !== this.current && l.done(m, ZERO)) past = i;
+      if (!l.optional && !this.doneIds.has(l.id) && l !== this.current && l.done(m, ZERO)) past = Math.max(past, i);
     });
     for (let i = 0; i <= past; i++) {
       const l = this.lessons[i]!;
       if (!l.optional || l.done(m, ZERO)) this.doneIds.add(l.id);
     }
     let next: Lesson | undefined;
-    for (const l of this.lessons) {
+    // (landfall, O-128 1a) What is within reach now goes before whatever it waited behind.
+    for (const l of this.lessons) if (l.atOnce && l !== this.brought && !this.doneIds.has(l.id) && this.within(l) && l.atOnce(m)) this.brought = l;
+    if (this.brought) next = this.brought;
+    else for (const l of this.lessons) {
       if (this.doneIds.has(l.id) || !this.within(l)) continue;
       if (l.done(m, l === this.current ? this.sense : ZERO)) {
         this.doneIds.add(l.id);
         continue;
       }
+      if (m.danger.on && !l.pressing) continue; // (landfall, O-128 1c)
       if (!l.when || l.when(m)) {
         if (l.optional && l !== this.current && this.resting(l)) continue;
         next = l;
@@ -560,7 +623,7 @@ export class Coach {
     }
     if (next !== this.current) {
       this.current = next;
-      this.sense = { ...ZERO };
+      this.sense = { ...ZERO, reached: next && next === this.brought ? 1e-6 : 0 };
       this.grounded = 0;
     }
   }
@@ -628,6 +691,7 @@ export class Coach {
     const m = this.mission;
     if (!m.running || this.jetsHold()) return undefined;
     const quiet = m.standingEasy() || this.jetsOn() || this.hazardOn();
+    // (landfall, O-128 1c) In trouble the lesson on show is a pressing one (choose), and nothing below it is said.
     const l = quiet ? undefined : this.current;
     if (l) {
       if (l.air && this.grounded > 0.8) return this.make('relaunch', m.gull.mode === Mode.Water ? 'Hold {flap} to take off from the water.' : RELAUNCH, 'lesson', false);
@@ -643,7 +707,7 @@ export class Coach {
     const own = tokenise(m.prompt());
     if (own) return this.make('action', own, 'action', false);
     // (beats, Y-18) Standing easy, nothing is taught: the debrief plate says the job is done. Nor under a hazard's warning.
-    if (quiet) return undefined;
+    if (quiet || m.danger.on) return undefined;
     if (this.reminder) return this.make(this.reminder.id, this.within(this.reminder) ? this.reminder.text : this.reminder.without!, 'reminder', false);
     // (ninth, Z-17) With nothing nearer to say: the way to the next order, where a file has a long one.
     const way = m.wayPrompt();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ACTIONS, actionsIn, isAction } from '../../src/gull/game/actions';
 import { TRACKPAD_LESSON, TRACKPAD_NOTE, TRACKPAD_NUDGE, steerWords } from '../../src/gull/app/steerWords';
-import { Coach, LAND_CLIMB, LESSONS, NO_SENSE, REMINDERS, tokenise } from '../../src/gull/game/coach';
+import { COME_ROUND, Coach, LAND_CLIMB, LESSONS, NO_SENSE, REMINDERS, tokenise } from '../../src/gull/game/coach';
 import { Mode, type FlightStyle, type GullControls } from '../../src/gull/game/gull';
 import { Mission1 } from '../../src/gull/game/m1';
 import { Mission2 } from '../../src/gull/game/m2';
@@ -98,19 +98,38 @@ describe('the coach', () => {
     expect(p.coach.prompt()?.id).not.toBe('takeoff');
   });
 
-  it('teaches take off, steer, flap, land, then look: one at a time, in that order', () => {
+  it('teaches take off, steer, land, then look: one at a time, in that order', () => {
     const p = new Pupil(m1());
     flyTheLesson(p);
     expect(p.m.objectiveState('perch')).toBe('done');
     p.hold(1);
     const lessons = p.seen.filter((id) => id && id !== 'action');
-    expect(lessons).toEqual(['takeoff', 'steer', 'flap', 'land', 'look']);
-    expect(p.coach.learned()).toEqual(['takeoff', 'steer', 'flap', 'land']);
+    // (landfall, O-128 1a) The stand-in's roof is 40 m off, so it is within reach while the steering is still up: the
+    // landing comes before the flapping it waited behind. From further out the flapping is taught (the next test).
+    expect(lessons).toEqual(['takeoff', 'steer', 'land', 'look']);
+    expect(p.coach.learned()).toEqual(expect.arrayContaining(['takeoff', 'steer', 'land']));
     // On the roof: a closer look. Holding scout for a moment finishes it.
     expect(p.coach.prompt()?.id).toBe('look');
     p.hold(1, { scout: true });
     expect(p.coach.learned()).toContain('look');
     expect(p.coach.prompt()?.id).not.toBe('look');
+  });
+
+  it('teaches flapping, as nature intended, to a gull with the roof still a way off', () => {
+    const p = new Pupil(m1());
+    const st = (p.m as Mission1).stationPerch.pos;
+    p.takeOff();
+    p.hold(0.5, { flap: true });
+    airAt(p, v3(st.e - 120, st.n, st.h + 20));
+    for (let i = 0; i < 40; i++) {
+      p.look(Math.PI / 2 + 0.8, 0);
+      p.step();
+    }
+    for (let i = 0; i < 60; i++) {
+      p.lookAt(v3(st.e, st.n, st.h + 6));
+      p.step();
+    }
+    expect(p.coach.lessonId()).toBe('flap');
   });
 
   it('in steady flight, teaches take off, steer and land, and faster or climb only as they come up', () => {
@@ -300,7 +319,7 @@ describe('the coach', () => {
 
   it('writes every lesson as one short instruction that names actions, never keys', () => {
     const m = m1();
-    const texts: string[] = [...REMINDERS.map((r) => r.text), LAND_CLIMB];
+    const texts: string[] = [...REMINDERS.map((r) => r.text), LAND_CLIMB, COME_ROUND];
     const none = NO_SENSE;
     for (const list of Object.values(LESSONS)) {
       for (const l of list) {

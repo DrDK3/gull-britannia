@@ -52,7 +52,7 @@ describe('a soldier takes back only what he can reach (Z-1)', () => {
     const m = withDispatch();
     const g = m.gutterPerch.pos;
     m.gull.spawn(v3(g.e, g.n, g.h), 0);
-    run(m, 0.2);
+    run(m, 0.9); // (landfall) longer than a second tap: miss.ts SET_DOWN_AFTER_S
     m.interact();
     expect(m.dispatch.state).toBe(ItemState.Loose);
     expect(m.dispatch.pos.h - m.sentry.pos.h, 'the gutter is well over his head').toBeGreaterThan(4);
