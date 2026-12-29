@@ -32,7 +32,7 @@ function fromStory(f: FileStory): Briefing {
  * that says by whom and how it came about (docs/story/bible.md, The world). On the title, not in File 1's briefing:
  * the title raises the question, and a player who goes straight to free flight never opens a briefing.
  */
-export const WHO_AND_SINCE = 'The Soviet garrison came by the Treaty of Torbay in 1963, to assist, and has stayed to finish the forms.';
+export const WHO_AND_SINCE = 'The Soviet garrison came by treaty in 1963, to assist, and has stayed to finish the forms.';
 
 /** Free flight has no dossier; the Ready gate still says where and when. */
 export const FREE_DATELINE = 'DARTMOUTH, DEVON · JUNE 1967';

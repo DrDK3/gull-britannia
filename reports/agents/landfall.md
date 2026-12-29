@@ -54,11 +54,11 @@ COUNTS
 
 ## 1e. Who, and since when
 
-1. "The Soviet garrison came by the Treaty of Torbay in 1963, to assist, and has stayed to finish the forms." **(used)**
+1. "The Soviet garrison came by treaty in 1963, to assist, and has stayed to finish the forms." **(used)**
 2. "In October 1962 somebody blinked; it was us, and the Soviet garrison has been assisting since 1963."
 3. "Since the Treaty of Torbay (1963) the Soviet garrison has been here as fraternal assistance, which nobody can find the request for."
 
-On the title, under the line that raises the question (`WHO_AND_SINCE`, `src/gull/app/briefings.ts`): the title is where a stranger asks it, and somebody who goes straight to free flight never opens a briefing. The first is used because it says who, by what and since when, and the joke is the forms. The bible has the treaty, 1963, the paper and the assistance; nothing in it is contradicted. Nothing else on the title is changed. `text.test.ts` holds it.
+On the title, under the line that raises the question (`WHO_AND_SINCE`, `src/gull/app/briefings.ts`): the title is where a stranger asks it, and somebody who goes straight to free flight never opens a briefing. The first is used because it says who, by what and since when, and the joke is the forms. The bible has the treaty, 1963, the paper and the assistance; nothing in it is contradicted. It began as "by the Treaty of Torbay": two lines at 960×540, where the `fold` suite then found the last file's row cut off with the campaign complete. So it is one line, and goes when the campaign is closed, when the title says that instead. Nothing else on the title is changed. `text.test.ts` holds it.
 
 ## Handoffs
 

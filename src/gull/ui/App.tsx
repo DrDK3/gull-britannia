@@ -250,7 +250,8 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
       </div>
       <h1>Gull Britannia</h1>
       <p className="gb-tag">Dartmouth, Devon, 1967. The town is under occupation. The gulls are not.</p>
-      {view === 'menu' && (
+      {/* (landfall, O-128 1e) Until the campaign is closed: then the short screen's room is its last word's, and the reader knows. */}
+      {view === 'menu' && !done.includes('m6') && (
         <p className="gb-tag gb-since" data-since>
           {WHO_AND_SINCE}
         </p>

@@ -49,6 +49,9 @@ function stage() {
   // The longest line the rules allow: 140 characters.
   m.say('Mother', 'Private Borovsky. Creature of habit: post, tea, river, fort, and round again. Note when his back is turned. Note also: he loves his tea. Do.');
   for (let i = 0; i < 3; i++) g.step(1 / 60);
+  // (landfall, O-128 1c) In danger the lesson's prompt is put away: held out of danger here, for the most the screen can hold.
+  Object.defineProperty(m.danger, 'on', { get: () => false, set: () => {} });
+  for (let i = 0; i < 2; i++) g.step(1 / 60);
   // Two men taking an interest, one of them sure, on the ring; and the sentry giving his tell, on his label.
   m.sentry.telling = 'Hm. The table.';
   m.noticers = [

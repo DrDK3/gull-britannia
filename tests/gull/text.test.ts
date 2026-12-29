@@ -179,11 +179,11 @@ describe('player-facing text', () => {
 
   it('the title says who the occupation is and since when, in one dry sentence', () => {
     expect(WHO_AND_SINCE).toMatch(/Soviet/);
-    expect(WHO_AND_SINCE).toMatch(/Treaty of Torbay/);
+    expect(WHO_AND_SINCE).toMatch(/treaty/);
     expect(WHO_AND_SINCE).toMatch(/\b1963\b/);
     expect(WHO_AND_SINCE).not.toMatch(/!/);
     expect(WHO_AND_SINCE.match(/\./g)).toHaveLength(1);
-    expect(WHO_AND_SINCE.length).toBeLessThanOrEqual(110);
+    expect(WHO_AND_SINCE.length).toBeLessThanOrEqual(95);
     expect(readFileSync(new URL('../../src/gull/ui/App.tsx', import.meta.url), 'utf8')).toContain('{WHO_AND_SINCE}');
   });
 });

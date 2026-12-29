@@ -269,6 +269,12 @@ body,
   margin-top: -8px;
 }
 
+@media (max-height: 600px) {
+  .gb-title .gb-since {
+    margin-top: -4px;
+  }
+}
+
 .gb-credits {
   margin-top: 14px;
 }
