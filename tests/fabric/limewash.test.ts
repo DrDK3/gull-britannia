@@ -46,6 +46,7 @@ describe('what the years do to a colour', () => {
       const L = [0.05, 0.5, 1, 1.4, 1.8].map((a) => lab(yearsOf(paintOf(w.hex), a)).L);
       for (let i = 1; i < L.length; i++) expect(L[i]!).toBeLessThan(L[i - 1]!);
       expect(L[0]! - L[4]!).toBeGreaterThan(8);
+      expect(L[0]!, "no paler than the palette").toBeLessThan(lab(paintOf(w.hex)).L + 0.5);
     }
   });
 

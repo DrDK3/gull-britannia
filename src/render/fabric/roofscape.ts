@@ -26,7 +26,8 @@ const POTS = [0x9c5638, 0xa8603f, 0xb89a6c, 0x8d4b33, 0xa98f66, 0x4a4442].map((h
 const SOOT = lin(0x151413);
 const LEAD = lin(0x6f7378);
 const CAP = lin(0x8d8a84);
-const RIDGE = lin(0x5d5148, 0.8);
+// Gull Britannia: (limewash) clay ridges by the roof: grey-brown on half, the red of the county's own brickyards on three in ten, near black on the rest (E).
+const RIDGES = [0x5d5148, 0x5d5148, 0x5d5148, 0x5d5148, 0x5d5148, 0x86543f, 0x7a4c3b, 0x86543f, 0x45403c, 0x45403c].map((h) => lin(h, 0.8));
 /** Bearing from the town to North Hessary Tor and Caradon Hill (deg, compass; E: about 300 and 285). */
 const BBC_DEG = 300;
 const ITV_DEG = 285;
@@ -338,7 +339,7 @@ export class Roofscape {
   ridge(a: readonly [number, number], b: readonly [number, number], y: number): void {
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (l < 0.5) return;
-    this.box((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, y - 0.06, (b[0] - a[0]) / l, (b[1] - a[1]) / l, l / 2 + 0.05, 0.13, 0.13, RIDGE);
+    this.box((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, y - 0.06, (b[0] - a[0]) / l, (b[1] - a[1]) / l, l / 2 + 0.05, 0.13, 0.13, RIDGES[Math.floor(hash01(Math.round(a[0] * 8) * 977 + Math.round(a[1] * 8), 7) * RIDGES.length)]!);
   }
 
   /** The mesh and the aerials' lines, as a group named 'roofscape'. */

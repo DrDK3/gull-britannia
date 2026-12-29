@@ -89,7 +89,12 @@ const WALL_SUM = WALLS.reduce((a, x) => a + x.w, 0);
 
 /** Roofs: weathered blue-grey slate, a few plain clay tiles (docs/1967/fabric.md, "Roofs"). */
 // Read under a blue sky, a bluish slate turns navy: kept near neutral, a little warm (the old palette's lesson).
-const ROOFS = [0x4c4b48, 0x55534f, 0x4a4a49, 0x5c5a55, 0x474645, 0x52514d, 0x5a5955, 0x4e4d4b];
+// Gull Britannia: (limewash) eight greys a shade apart made one grey of a town of roofs seen from over it. A quarry a roof: the blue-grey of
+// north Cornwall (two and a dark one), the heather and plum of north Wales, a green-grey, old slate bleached and lichened, and the neutral ones
+// of before. (Every one keeps red under 1.4 times blue: over 1.5 is tile, src/render/dart.ts.)
+const ROOFS = [0x4a4f56, 0x565b60, 0x3f4247, 0x5d5157, 0x4d4246, 0x545a4e, 0x676862, 0x6d6a5f, 0x4c4b48, 0x5c5a55, 0x3a3a3b, 0x52514d];
+/** Red tile, "rare: fewer than one in twenty" (docs/1967/fabric.md, "Roofs"); an outline's under this, a terrace's one house in five. */
+const TILED = 0.045;
 const TILE = 0x8a5040;
 
 /** The rubble and slate the finishes are drawn in (linear, albedo scaled): exposed side walls take these. */
@@ -205,7 +210,7 @@ function townFacade(idx: number, o: FacadeOf): FacadeChoice {
   // Slate above a ground floor needs two storeys; never a shop's or a garage's front.
   if (finish === FINISH.slateAbove && (o.storeys < 2 || o.shop || o.garage)) finish = FINISH.paint;
   const wall = finish === FINISH.slateAbove ? lin(w.hex, ALBEDO) : lin(w.hex, ALBEDO);
-  const roof = lin(h(2) < 0.025 ? TILE : ROOFS[Math.floor(h(3) * ROOFS.length)]!);
+  const roof = lin(h(2) < TILED ? TILE : ROOFS[Math.floor(h(3) * ROOFS.length)]!);
   let flags = 0;
   if (finish === FINISH.stucco) flags |= (h(4) < 0.7 ? FLAG.quoins : 0) | (h(5) < 0.6 ? FLAG.strings : 0) | (h(6) < 0.5 ? FLAG.rustic : 0);
   else if (finish === FINISH.paint && h(4) < 0.18) flags |= FLAG.quoins;
@@ -268,7 +273,7 @@ export function rowPaint(row: readonly number[], i: number, finish: number): num
  * only where the terrace's outline drew tile, and then on one house in five (by the house's number).
  */
 export function terraceRoof(parent: number, own: number): [number, number, number] {
-  const tiled = hash01(parent, 2) < 0.025;
+  const tiled = hash01(parent, 2) < TILED;
   if (tiled && hash01(own, 12) < 0.2) return lin(TILE);
   return lin(ROOFS[Math.floor(hash01(own, 3) * ROOFS.length)]!);
 }
@@ -338,10 +343,11 @@ export function coatAge(seed: number): number {
   return 1.3 + (0.5 * (u - 1 + COAT.old)) / COAT.old;
 }
 /**
- * What those years do to a painted front as a whole: lightness this spring, at one (some ten years) and at the worst; and the
+ * What those years do to a painted front as a whole: lightness this spring (the palette's own, and no paler: a
+ * white gull must stand out against it), at one (some ten years) and at the worst; and the
  * strength of its own colour, new and at the worst (lime and pigment wash out together; a new wash is the palette's, no stronger).
  */
-export const COAT_YEARS = { light: [1.17, 0.95, 0.74], colour: [1.15, 0.8] } as const;
+export const COAT_YEARS = { light: [1, 0.87, 0.64], colour: [1.15, 0.8] } as const;
 /** A painted front's colour (linear) after its years: the shader's rule, for tests. */
 export function yearsOf(c: readonly [number, number, number], age: number): [number, number, number] {
   const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -558,6 +564,8 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             float broad = bNoise(vec2(vWall.x, storeyY) * 0.7 + seed);
             vec3 stone = base * (0.88 + 0.16 * tone + 0.2 * (broad - 0.5)) * mix(vec3(1.0), vec3(1.04, 1.0, 0.94), step(0.8, bHash(c.zy)));
             diffuseColor.rgb = mix(stone, base * 1.16, c.x * 0.5);
+            // Gull Britannia: (limewash) "from grey to brown" (docs/1967/fabric.md): one house's stone is not the next one's.
+            if (!underWall) diffuseColor.rgb *= (0.86 + 0.26 * fract(seed * 0.618)) * mix(vec3(0.95, 0.99, 1.05), vec3(1.1, 1.0, 0.84), fract(seed * 0.377));
           } else if (fin > 6.5) {
             float masonH;
             diffuseColor.rgb = rubbleWall(vec2(vWall.x + seed * 3.7, storeyY), vec2(wx, wy), base, masonH);
@@ -574,6 +582,8 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             if (slateTop && mod(c.z, 10.0) < 3.0) sl = mix(sl, vec3(0.135, 0.103, 0.11), 0.75 * (1.0 - farY));
             float edge = smoothstep(0.0, 0.2, fract(storeyY / 0.13));
             diffuseColor.rgb = sl * mix(0.72 + 0.28 * edge, 0.9, farY) * (1.0 - 0.06 * c.x);
+            // Gull Britannia: (limewash) a quarry a house, as on the roofs: blue-grey, plum, green-grey or plain, darker or bleached.
+            if (!hasBit(flags, ${FLAG.limed.toFixed(1)})) diffuseColor.rgb *= (0.78 + 0.5 * fract(seed * 0.618)) * (ageU < 0.3 ? vec3(0.92, 0.98, 1.08) : ageU < 0.55 ? vec3(1.1, 0.95, 1.02) : ageU < 0.7 ? vec3(0.97, 1.03, 0.94) : vec3(1.0));
           } else if (fin > 3.5 && fin < 4.5) {
             // Flemish bond brick, 0.225 by 0.075 m with lighter joints.
             vec3 c = courses(vec2(vWall.x, storeyY), 0.225, 0.075, 0.13, fwidth(vec2(vWall.x, storeyY)));
@@ -1267,7 +1277,9 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
           }
           // ---------------------------------------------------------------- plinth, eaves, colours of the openings
           if (hasBit(flags, ${FLAG.plinth.toFixed(1)}) && !(shopFloor && vWall.w > 0.5)) {
-            float pl = step(storeyY, vGround.x + (hasBit(flags, ${FLAG.cottage.toFixed(1)}) ? 0.6 : 0.42)) * (1.0 - doorStorey * step(0.0, storeyY));
+            // Gull Britannia: (limewash) a plinth is painted to a level line, stepped by 0.4 m where the street has climbed that far: it copied every
+            // kerb and slab of the ground under it, a hand up from each.
+            float pl = step(storeyY, 0.4 * floor(vGround.x / 0.4 + 0.75) + (hasBit(flags, ${FLAG.cottage.toFixed(1)}) ? 0.6 : 0.42)) * (1.0 - doorStorey * step(0.0, storeyY));
             diffuseColor.rgb = mix(diffuseColor.rgb, hasBit(flags, ${FLAG.cottage.toFixed(1)}) ? vec3(0.028) : vec3(0.09, 0.09, 0.09), pl * (hasBit(flags, ${FLAG.cottage.toFixed(1)}) ? 0.95 : 0.85));
           }
           // Under the eaves the wall is in the roof's shade; along the top a board (white on most, dark on the rest).
@@ -1361,10 +1373,10 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             wc = mix(wc, wc * vec3(0.55, 0.51, 0.44) + vec3(0.004, 0.004, 0.003), min(0.2 + 0.6 * old1, 0.9) * splash * (hung ? 0.4 : 1.0));
             wc *= 0.86 + 0.14 * smoothstep(-0.1, 1.5, low1);
             // Rising damp on some, and on most that stand by the river: dark to a line, and salt along the line.
-            float damp = 0.55 + 1.1 * ptB.r + 0.35 * ptA.g;
+            float damp = 0.5 + 0.85 * ptC.r + 0.35 * ptB.r; // (limewash) by the broad cloud: by the runs it stood in fingers with hard sides
             float rises = smoothstep(0.1, 0.7, age) * step(fract(seed * 0.531 + 0.1), 0.26 + 0.4 * riverside) * (stony || hung ? 0.0 : 1.0);
-            wc *= 1.0 - 0.17 * rises * smoothstep(0.05, -0.12, low1 - damp);
-            wc = mix(wc, wc * 1.1 + 0.05, 0.45 * rises * smoothstep(0.1, 0.0, abs(low1 - damp - 0.03)) * ptA.g * (1.0 - farY));
+            wc *= 1.0 - 0.17 * rises * smoothstep(0.32, -0.5, low1 - damp);
+            wc = mix(wc, wc * 1.1 + 0.05, 0.45 * rises * smoothstep(0.24, 0.0, abs(low1 - damp - 0.12)) * ptA.g * (1.0 - farY));
             // Green: from the ground up on what looks north, and in the runs.
             float moist = northW * (0.4 + 0.6 * step(0.4, fract(seed * 0.123 + 0.2)));
             float green = moist * (smoothstep(0.7 + 2.6 * ptC.r, 0.0, low1) + 0.6 * spill) * smoothstep(0.15, 0.75, ptA.g * 0.5 + ptB.r * 0.5) + 0.5 * splash * smoothstep(0.6, 0.95, ptC.r);
