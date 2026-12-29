@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { WATER_MASK_ORDER } from './squibModel';
 import { TONE } from '../gull/view/finish'; // Gull Britannia: the display's curve (toDisplay, fromDisplay below)
 import { AIR, AIR_GLSL, AIR_SHARE } from '../gull/view/air'; // Gull Britannia (agent cinema): the haze over the river
-import { CLOUD_PARS_GLSL, CLOUDS } from '../gull/view/cloudShade'; // Gull Britannia: (trifles) a cloud's shadow on the river
+import { CLOUD_PARS_GLSL, CLOUD_TURN, CLOUDS } from '../gull/view/cloudShade'; // Gull Britannia: (trifles) a cloud's shadow on the river
 import { GLOW_FALL, SKY_FALL, type Rgb, type SkyLight } from '../gull/view/skylight'; // Gull Britannia (agent tide): the light of the day
 import { noiseTile } from './noiseTile'; // Gull Britannia (agent tide): the clouds' own noise
 import { rippleTexture, SLOPE_UNIT } from './rippleTile'; // Gull Britannia (agent tide)
@@ -298,12 +298,15 @@ vec3 skyIn(vec3 r, float rough) {
   vec3 sky = mix(uZen, low, exp(-up * ${glf(SKY_FALL)})) + glow * exp(-up * ${glf(GLOW_FALL)});
   if (uCloud.y < 0.99 && uCloud.x > 0.0) {
     float inv = 1.0 / (up + 0.055);
-    float n = textureLod(uTile, r.xz * (inv * 0.15) + uCloudAt, 3.2 + 9.0 * rough).r;
+    float n = textureLod(uTile, r.xz * (inv * ${glf(CLOUD_TURN)}) + uCloudAt, 3.5 + 9.0 * rough).r; // handoff: (skies) at the sky's own place
     float in_ = smoothstep(-0.12 - rough, 0.22 + rough, n - (1.0 - uCloud.x));
+    // handoff: (skies) the layer ends there in the sky too: far water has the clouds' mean, not streaks of them. (the lead, O-94) Sooner than the sky's
+    // own end, 1.8 to 5 for 3 to 9: looked along, a breezy sea drew each small cloud as a hard pale streak, and read as a mirror again.
+    in_ = mix(in_, 0.8 * uCloud.x, smoothstep(1.8, 5.0, inv));
     sky = mix(sky, mix(uShade, uLit, 0.35 + 0.3 * in_), in_ * exp(-inv * 0.05) * (1.0 - uCloud.y));
   }
   if (uCloud.y > 0.01) {
-    float n = textureLod(uTile, r.xz / (up + 0.12) * 0.075 + uCloudAt * 0.7, 3.2 + 6.0 * rough).r;
+    float n = textureLod(uTile, r.xz / (up + 0.12) * 0.075 + uCloudAt * 0.6, 3.2 + 6.0 * rough).r;
     sky *= mix(1.0, mix(1.0, 0.72 + 0.56 * n, smoothstep(0.0, 0.25, up)), uCloud.y);
   }
   return mix(sky, low * ${glf(AIR_SHARE)}, uCloud.z);
