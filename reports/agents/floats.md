@@ -172,20 +172,26 @@ after (`1040143e`, all of this but the last changes to the picture):
 
 `budget`, `gate`, `settings`, `launch` and `a11y` passed before and after. No cap was raised.
 
+She adds no program when she is drawn (the same count with her and without, on each preset).
 The same frame with her and her launch drawn and not, over every pass:
 
 | | Draw calls | Triangles |
 | --- | ---: | ---: |
 | Balanced, on the run, near | 756 against 742 | 6,217,857 against 6,176,593 (+41,264) |
 | Balanced, at the buoy with the launch alongside | 588 against 579 | 5,438,507 against 5,389,871 (+48,636) |
-@@SMOOTH@@
-| Ultra, on the run, near | @@ULTRA@@
+| Smooth, on the run, near | 382 against 372 | 3,244,419 against 3,220,874 (+23,545) |
+| Smooth, at the buoy with the launch alongside | 279 against 274 | 2,505,145 against 2,480,966 (+24,179) |
+| Ultra, on the run, near | 1,274 against 1,251 | 9,776,873 against 9,690,285 (+86,588) |
 
 @@LOAD@@
 
 ## Tests
 
-@@TESTS@@
+Type check and lint clean. Each run alone here on the merged tree, every one exit 0: `seaplanes` 12, `seaplanesFiles` 6,
+`seaplanesView` 4 (new, 22 tests); `story` 16, `text` 6, `sound` 37, `loops` 4, `audioLedger` 7, `foley` 14, `crew` 17,
+`jets` 49, `jetsFiles` 16, `helicopters` 19, `samPractice` 20, `solids` 24, `movers` 8, `steamer` 17, `afloat` 11. Before the
+merge also `soundStore` 1, `stage` 20, `samWake` 13, `jetSound` 10, `coachJets` 3, `townsfolk` 10. The full `npm test` was not
+run here; CI ran it in its eight parts on `1040143e`, with every browser suite, all green.
 
 ## For the lead to bake
 
