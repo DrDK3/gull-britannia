@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { KIT_FACE, Kit } from '../landmarks';
 import { DRESS } from './surfaces';
 import { Front, prismOf } from './front';
+import { GOODS_WIDE } from '../fabric/goods'; // Gull Britannia: (vitrine)
+import SHEET from '../fabric/windowSheet.json';
 import type { Placed } from './signs';
 
 /**
@@ -112,11 +114,11 @@ export function buildWalkShops(rings: readonly (readonly [number, number])[][]):
  * No. 6). The directory has a chemist at No. 12 and a wool shop at No. 8 (docs/1967/trades.md; the lead: the wool was
  * next door at No. 6 until the record was read); the other two, and every colour, are no source's (A).
  */
-const WALK_SHOPS: readonly { paint: number; trim: number; goods: 'books' | 'tins' | 'china' | 'wool'; board: number }[] = [
-  { paint: 0x27402f, trim: 0xd9cfae, goods: 'tins', board: 0xb9a27a },
-  { paint: 0x5a2329, trim: 0xe4dcc4, goods: 'books', board: 0x6f5a40 },
-  { paint: 0x22324a, trim: 0xe9e4d4, goods: 'wool', board: 0xd8d2c2 },
-  { paint: 0x4a3a26, trim: 0xcbb98f, goods: 'china', board: 0xcfc4a8 },
+const WALK_SHOPS: readonly { paint: number; trim: number; goods: readonly string[]; board: number }[] = [
+  { paint: 0x27402f, trim: 0xd9cfae, goods: ['CHEMIST', 'chemistAlt'], board: 0xb9a27a },
+  { paint: 0x5a2329, trim: 0xe4dcc4, goods: ['BOOKSELLER'], board: 0x6f5a40 },
+  { paint: 0x22324a, trim: 0xe9e4d4, goods: ['WOOL SHOP'], board: 0xd8d2c2 },
+  { paint: 0x4a3a26, trim: 0xcbb98f, goods: ['CHINA SHOP'], board: 0xcfc4a8 },
 ];
 
 /**
@@ -172,37 +174,12 @@ function walkShop(thin: Kit, F: Front, u0: number, u1: number, i: number): void 
   box(mid, y, v, b - a, 0.55, 0.22, S.paint, 't');
   for (let k = 0; k < 3; k++) box(a + ((b - a) * (k + 0.5)) / 3, y + 0.12, v + 0.22, (b - a) / 3 - 0.2, 0.3, 0.015, S.trim);
   box(mid, y + 0.55, v, b - a, 0.02, 0.2, S.board, 't');
-  // The goods: two shelves and the floor, each with its row, no two spaced alike.
-  let q = 1967 + i * 71;
-  const r = () => ((q = (q * 16807) % 2147483647) % 1000) / 1000;
-  const TONE = {
-    books: [0x5b2f2a, 0x33463d, 0x3a4458, 0x8c7446, 0x4b3a2e, 0x8d8369, 0x6b5d4a],
-    tins: [0x8a4236, 0xa88c50, 0x4a6a5c, 0xcfc8b4, 0x50647c, 0x9a7048, 0x77806a],
-    china: [0xd8d5ca, 0xaebcc4, 0x5f7890, 0xc4b795, 0xcfcdc4, 0x8c9c8c],
-    wool: [0x8a5058, 0x5c7a70, 0xb39d68, 0x6a6d88, 0xc9c0ae, 0x7d5a44],
-  }[S.goods];
-  for (let s = 0; s < 3; s++) {
-    const y0 = y + 0.57 + s * 0.44;
-    if (s) box(mid, y0 - 0.02, v + 0.01, b - a - 0.04, 0.02, 0.13, 0x6f5a40, 't');
-    let u = a + 0.12 + 0.1 * r();
-    while (u < b - 0.16) {
-      const hex = TONE[Math.floor(r() * TONE.length)]!;
-      if (S.goods === 'books') {
-        const n = 0.16 + 0.22 * r();
-        box(u + n / 2, y0, v + 0.03, n, 0.2 + 0.07 * r(), 0.1, hex, 't');
-        u += n + (r() < 0.3 ? 0.14 : 0.012);
-      } else if (S.goods === 'china') {
-        const n = 0.12 + 0.1 * r();
-        const plate = r() < 0.45;
-        thin.add(plate ? new THREE.CircleGeometry(n * 0.8, 10).rotateX(-0.15).translate(0, n * 0.8, 0) : new THREE.CylinderGeometry(n * 0.42, n * 0.3, n * 1.2, 6, 1, true).translate(0, n * 0.6, 0), F.m(u + n / 2, y0, v + 0.09), hex);
-        u += n * (plate ? 1.6 : 0.9) + 0.09;
-      } else {
-        const n = S.goods === 'tins' ? 0.1 : 0.17;
-        const up = s === 0 && r() < 0.5 ? 3 : 1 + Math.floor(2 * r());
-        for (let k = 0; k < up; k++) box(u + n / 2, y0 + k * n * 1.15, v + 0.04, n, n * 1.08, 0.1, k % 2 && S.goods === 'wool' ? S.board : hex, k === up - 1 ? 't' : '');
-        u += n + 0.03 + 0.05 * r();
-      }
-    }
+  // The goods: the trade's display, a window's width of it or two (vitrine).
+  const [first, second] = S.goods.map((t) => SHEET.tiles.indexOf(t)) as [number, number?];
+  const parts = Math.ceil((b - a) / GOODS_WIDE);
+  for (let k = 0; k < parts; k++) {
+    const pw = (b - a) / parts;
+    thin.display(F.m(a + pw * (k + 0.5), y + 0.57, v + 0.03), pw, 1.66, k % 2 ? (second ?? first) : first, k % 2 ? GOODS_WIDE - pw : 0, WALK_LIT.includes(i));
   }
   // The joinery before it: cill, bars, transom with its top lights, the head.
   box(mid, y + 0.5, v + 0.16, b - a + 0.1, 0.07, 0.1, S.paint, 't');
