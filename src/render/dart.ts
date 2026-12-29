@@ -3099,6 +3099,8 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask): void {
         // Gull Britannia: (surfaces) the foreshore's detail: a weed line of wrack along the top of the mud, broken; rills
         // meandering down it, dark and wet; scattered stones, paler. Each pattern fades to its mean near the pixel's size.
         float wrack = smoothstep(0.3, 0.1, abs(vGround.y - 2.1 - 0.35 * (tNoise(vGround.xz * 0.3 + 4.0) - 0.5))) * smoothstep(0.35, 0.6, tNoise(vGround.xz * 1.2 + 8.0)) * mud;
+        // Gull Britannia: (limewash) and the last tide's own line, narrower and lower, in tangles.
+        wrack = max(wrack, 1.4 * smoothstep(0.13, 0.03, abs(vGround.y - 1.62 - 0.3 * (tNoise(vGround.xz * 0.21 + 14.0) - 0.5))) * smoothstep(0.42, 0.62, tNoise(vGround.xz * 1.9 + 5.0)) * mud);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(0.05, 0.045, 0.022) * (0.8 + 0.4 * tn), wrack * 0.45);
         float rillN = 1.0 - abs(2.0 * tNoise(vGround.xz * vec2(0.35, 0.5) + 2.0) - 1.0);
         float rillW = max(fwidth(rillN), 1e-3);
@@ -3116,7 +3118,13 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask): void {
         float wetBand = (1.0 - smoothstep(0.0, 0.7, aboveTide - 0.5 * (edgeN - 0.5))) * tidal;
         diffuseColor.rgb *= 1.0 - 0.3 * wetBand;
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(0.04, 0.055, 0.04), wetBand * (1.0 - smoothstep(-0.1, 0.25, aboveTide)) * 0.7);
-        float fsWet = max(mud * (0.6 + 0.4 * rill) * (1.0 - stone), wetBand);
+        // Gull Britannia: (limewash) by its height above the water there now, whatever the tide: where the water has just left, mud is dark,
+        // smooth and shining; it dries paler up the bank, last of all in its rills and hollows. (It was one wetness from the water to the wall.)
+        float justLeft = (1.0 - smoothstep(0.1, 1.9, aboveTide + 1.1 * (edgeN - 0.5) - 0.5 * rill)) * mud;
+        float driedOut = smoothstep(0.9, 2.6, aboveTide + 1.4 * (edgeN - 0.5)) * mud * (1.0 - rill);
+        diffuseColor.rgb *= 1.0 - 0.24 * justLeft;
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.24, 1.21, 1.14), driedOut);
+        float fsWet = max(mud * mix(0.25 + 0.4 * rill, 1.0, justLeft) * (1.0 - stone), wetBand);
         // Gull Britannia: the towns' open ground of 1967 (src/render/ground67/paint.ts).
         ${GROUND_PAINT}`,
       )
