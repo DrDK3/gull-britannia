@@ -19,7 +19,7 @@ const BARK = 0x2a2018;
 
 /** How far the close form reaches (m from the eye to a tree's foot), and where its leaf sprays are full grown. */
 export const CLOSE_M = 60;
-export const CLOSE_FULL_M = 36;
+export const CLOSE_FULL_M = 46;
 /** Gull Britannia (canopy): a tree's depth in its wood (0 … 1) rides on `aShape.w` as this much of a whole number (under a half, or the missing tier is misread). */
 export const WOOD_PACK = 0.4;
 /** Gull Britannia (canopy): how far a clump of the close form draws in under its sprigs as they come (share of its size). */
@@ -94,8 +94,8 @@ class Builder {
       if (fromCrown.length() < 0.16) continue;
       // (farwood) Nor in the next clump, which stands before them.
       const skin = own.clone().add(dir.clone().multiplyScalar(l.r).multiply(new THREE.Vector3(1, l.sy ?? 0.88, 1)));
-      if (l.own === undefined && nextBough(skin, l, others) < 0.72) continue;
-      const open = l.own === undefined ? Math.max(0.7, betweenBoughs(skin, l, others)) : 1;
+      if (l.own === undefined && nextBough(skin, l, others) < 0.4) continue;
+      const open = l.own === undefined ? Math.max(0.8, betweenBoughs(skin, l, others)) : 1;
       const crownDir = fromCrown.clone().normalize();
       const n = dir.clone().multiplyScalar(0.35).add(crownDir.clone().multiplyScalar(0.65)).normalize();
       const up = 0.5 + 0.5 * n.y;
@@ -526,7 +526,12 @@ const MORPH = /* glsl */ `
  */
 const GROW = /* glsl */ `
   #ifdef TREE_CLOSE
-  treeGrow = 1.0 - smoothstep(${(CLOSE_FULL_M - 4).toFixed(1)}, ${(CLOSE_M - 5).toFixed(1)}, length((modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz));
+  #ifdef TREE_SPRIGS
+  // (farwood) Grown sooner where the sprigs are photographed: no smooth crown stands inside the sphere's edge.
+  treeGrow = 1.0 - smoothstep(${(CLOSE_FULL_M - 4).toFixed(1)}, ${(CLOSE_M - 2).toFixed(1)}, length((modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz));
+  #else
+  treeGrow = 1.0 - smoothstep(32.0, ${(CLOSE_M - 5).toFixed(1)}, length((modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz));
+  #endif
   if (aPart > 0.5 && aCard.z <= 0.0) transformed = mix(transformed, aPad.xyz, ${RECEDE.toFixed(2)} * treeGrow);
   float stand = fract(dot(floor(instanceMatrix[3].xz / 40.0), vec2(0.3719, 0.7243)));
   float own = fract(dot(instanceMatrix[3].xz, vec2(0.137, 0.291)));
@@ -625,7 +630,7 @@ export function treeMaterial(u: TreeUniforms, close = false, low = false): THREE
         vec3 dc = instanceMatrix[3].xyz - uClose.xyz;
         if (dot(dc, dc) >= uClose.w) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
         // (farwood) A card on the far side of its crown is behind the clumps: not drawn at all.
-        else if (aCard.z > 0.0 && dot(normalize(transformedNormal), normalize(mvPosition.xyz)) > 0.6) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
+        else if (aCard.z > 0.0 && dot(normalize(transformedNormal), normalize(mvPosition.xyz)) > 0.75) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
         else if (aCard.z > 0.0) {
           // Gull Britannia (canopy): by the tree's foot, as its sphere is, so a crown seen from above does not change at the
           // sphere's edge; and the card turned so that its sprigs reach out of the crown, half its size in metres kept.
@@ -722,6 +727,7 @@ export function treeMaterial(u: TreeUniforms, close = false, low = false): THREE
           float leafA = 0.0;
           float leafS = 0.0;
           for (int g = 0; g < 3; g++) {
+            if (g == 2 && leafDist > 30.0) break; // (farwood)
             float fg = float(g);
             vec2 q = vCard.xy * 5.0 + vec2(fg * 0.37 + vCard.w, fg * 0.61);
             vec2 cell = floor(q);
@@ -773,7 +779,7 @@ export function treeMaterial(u: TreeUniforms, close = false, low = false): THREE
         float leafT = leafDist < 700.0 ? mix(lNoise(vLeafW * 1.7 + 3.3), 0.5, smoothstep(300.0, 700.0, leafDist)) : 0.5;
         float clump = leafB * 0.6 + leafT * 0.4;
         diffuseColor.rgb *= mix(1.0, vCard.z > 0.0 ? 0.66 + 0.48 * clump : 0.42 + 1.16 * smoothstep(0.25, 0.75, clump), vPart);
-        diffuseColor.rgb *= mix(mix(1.0, 0.7 + 0.55 * barkH, leafNear), mix(1.0, 0.62 + 0.72 * leafFine * leafFine, leafNear), vPart);`,
+        diffuseColor.rgb *= mix(mix(1.0, 0.7 + 0.55 * barkH, leafNear), mix(1.0, vCard.z > 0.0 ? 0.62 + 0.72 * leafFine * leafFine : 0.46 + 0.8 * smoothstep(0.28, 0.7, leafFine), leafNear), vPart);`,
       )
       .replace(
         '#include <normal_fragment_begin>',

@@ -35,3 +35,5 @@ fs.writeFileSync(path.join(__dirname, 'eyes.json'), JSON.stringify(out, null, 1)
 const fly = [];
 for (let i = 0; i < 26; i++) fly.push({ name: `fly_${String(i).padStart(2, '0')}`, file: 'free', sun: [34, 95], js: edge(130 - i * 6, 16), fov: 60 });
 fs.writeFileSync(path.join(__dirname, 'fly.json'), JSON.stringify(fly, null, 1) + '\n');
+// What a frame costs: the review's twenty and three eyes close under trees (times.json, for tools/proof/times.cjs).
+fs.writeFileSync(path.join(__dirname, 'times.json'), JSON.stringify([...cin.filter((s) => /^\d\d_/.test(s.name)), ...pick(can, 'c2', 'c9', 'c10')], null, 1) + '\n');
