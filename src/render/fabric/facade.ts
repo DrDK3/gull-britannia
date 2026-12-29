@@ -1158,11 +1158,11 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             vec3 transCol = amber ? goods * vec3(1.1, 0.72, 0.26) + vec3(0.05, 0.032, 0.01) : shown;
             // The door's glass: the shop's dim inside, and the card.
             vec3 doorGlassCol = vec3(0.075, 0.066, 0.052) * (0.6 + 0.8 * ptA.r);
-            float shopIsLit = step(fract(seed * 0.377 + 0.11), 0.27);
+            shopLit = step(fract(seed * 0.377 + 0.11), 0.27); // which shops are lit: the old chance (tests/gull/patina.test.ts)
             float cardOn = 0.0;
             vec3 cardCol = vec3(0.0);
             if (doorGlass > 0.0 && near > 0.0) {
-              float slotC = ${DOOR_CARD_SLOT.toFixed(1)} + (uNight > 0.5 && shopIsLit < 0.5 ? 1.0 : fract(seed * 0.59) < 0.2 ? 2.0 : 0.0);
+              float slotC = ${DOOR_CARD_SLOT.toFixed(1)} + (uNight > 0.5 && shopLit < 0.5 ? 1.0 : fract(seed * 0.59) < 0.2 ? 2.0 : 0.0);
               vec2 q = vec2(lob.x / 0.56 + 0.5, (lob.y - 1.42) / 0.07 + 0.5);
               cardOn = aaBox(lob.x, -0.18, 0.18, wx) * aaBox(lob.y, 1.36, 1.48, wy) * near;
               float a = 0.0;
@@ -1201,7 +1201,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             facSun *= 1.0 - 0.72 * shopGlass * (1.0 - word);
             // ---- Lit at night: about a shop in four, its whole window: a row of lamps behind the head, so the goods are lit from above and
             // before, best on the top shelf, with a pool of light under each on the bed; the door's glass takes what is left.
-            shopLit = shopIsLit * shopGlass;
+            shopLit *= shopGlass;
             float hUp = clamp((sv - 0.63 - ${(0.25).toFixed(2)} * met.a) / 1.31, 0.0, 1.0);
             float pool = 0.5 + 0.5 * cos((xb + slide - 0.5) * 6.28318);
             float lamps = (0.5 + 0.95 * hUp * hUp + 0.4 * pool * (1.0 - 0.5 * hUp)) * (1.0 - 0.45 * smoothstep(0.35, 0.95, met.a));
