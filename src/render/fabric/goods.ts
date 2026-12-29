@@ -77,6 +77,16 @@ function blurred(): { data: Uint8Array; w: number; h: number } {
   return { data, w, h: n / w };
 }
 
+/** The sheet the town was built with, for the kit's shader too (landmarks67/surfaces.ts DRESS.goods). */
+export const GOODS_SHEET: { value: THREE.Texture | null } = { value: null };
+
+/** Where a point of a display is in the sheet: `along` it (m; the caller keeps inside one tile's width), and up it (0 to 1). */
+export function goodsPlace(tile: number, along: number, up: number): [number, number] {
+  const u = GOODS_EDGE[0] + (along / GOODS_WIDE) * (1 - 2 * GOODS_EDGE[0]);
+  const v = GOODS_EDGE[1] + (1 - up) * (1 - 2 * GOODS_EDGE[1]);
+  return [((tile % GOODS_COLS) + u) / GOODS_COLS, (Math.floor(tile / GOODS_COLS) + v) / GOODS_ROWS];
+}
+
 const fileOf = (half: boolean) => `${import.meta.env?.BASE_URL ?? '/'}photo/${half ? 'windows-half' : 'windows'}.webp`;
 
 /**
@@ -85,12 +95,15 @@ const fileOf = (half: boolean) => `${import.meta.env?.BASE_URL ?? '/'}photo/${ha
  */
 export function goodsAtlas(half = false): THREE.Texture | null {
   if (typeof document === 'undefined') return null;
+  if (GOODS_SHEET.value && GOODS_SHEET.value.userData.half === half) return GOODS_SHEET.value;
   const small = blurred();
   const tex = new THREE.DataTexture(small.data, small.w, small.h, THREE.RGBAFormat) as THREE.Texture;
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.minFilter = THREE.LinearFilter;
   tex.magFilter = THREE.LinearFilter;
   tex.needsUpdate = true;
+  tex.userData.half = half;
+  GOODS_SHEET.value = tex;
   tex.onUpdate = () => {
     tex.onUpdate = null;
     void bring(tex, fileOf(half));

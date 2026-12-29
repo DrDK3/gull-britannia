@@ -91,11 +91,11 @@ describe('the shop windows (src/render/fabric/goods.ts)', () => {
     expect(webpSize(at('public/photo/windows.webp'))).toEqual([w, h]);
     expect(webpSize(at('public/photo/windows-half.webp'))).toEqual([w / 2, h / 2]);
     // What a player fetches after the title: the whole sheet, or its half on Smooth.
-    expect(statSync(at('public/photo/windows.webp')).size).toBeLessThan(2.5e6);
-    expect(statSync(at('public/photo/windows-half.webp')).size).toBeLessThan(0.9e6);
+    expect(statSync(at('public/photo/windows.webp')).size).toBeLessThan(3.0e6);
+    expect(statSync(at('public/photo/windows-half.webp')).size).toBeLessThan(1.1e6);
     expect(existsSync(at('tools/vitrine/trace.cpp'))).toBe(true);
     // The depth never reaches 0, and the look's steps reach the window's back with some to spare.
-    expect(GOODS_DEPTH.least).toBeGreaterThan(64);
+    expect(GOODS_DEPTH.least).toBeGreaterThan(8);
     let z = 0;
     for (let i = 0; i < SHOP_STEPS - 2; i++) z = z * SHOP_STRIDE[0] + SHOP_STRIDE[1];
     expect(z).toBeGreaterThan(GOODS_DEPTH.deep);

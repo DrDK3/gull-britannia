@@ -6,7 +6,7 @@ import { BUMP_GLSL } from '../bump';
 import { BAY, STOREY, hash01 } from './streetFit';
 import { BAYS_GLSL } from './bays';
 import { GOODS_DEPTH, GOODS_SLIDE, GOODS_WIDE, goodsAtlas } from './goods';
-import { DOOR_CARD_SLOT, DOOR_CARDS, SHOP_LAMP_GLSL, SHOP_LIGHT, SHOP_PANE_GLSL, SHOP_PARS_GLSL } from './shopWindow';
+import { DOOR_CARD_SLOT, DOOR_CARDS, SHOP_LAMP_GLSL, SHOP_LIGHT, SHOP_PANE_GLSL, SHOP_PARS_GLSL, SHOP_SLANT } from './shopWindow';
 import { DEPTH, DEPTH_PARS_GLSL, FRAME_GLSL, MIRROR_GLSL, SUN_GLSL } from './depth'; // Gull Britannia: (houses)
 import { SIDES_GLSL } from './sideWalls'; // Gull Britannia: (sides)
 import { ROOF_GLSL, ROOF_PARS_GLSL } from './roofs';
@@ -1127,7 +1127,10 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
 #ifdef FAB_LOW
             vec4 met = goodsRead(tileAt, vec2(xb + slide, sv - 0.63));
 #else
-            vec4 met = goodsLook(tileAt, vec2(xb + slide, sv - 0.63), -vO, near);
+            // Aslant, a look goes along no more than SHOP_SLANT for each metre in: the sheet has nothing behind a thing, and past that the
+            // gaps behind the goods are wider than the goods.
+            vec2 gO = vO / sqrt(1.0 + dot(vO, vO) * ${(1 / (SHOP_SLANT * SHOP_SLANT)).toFixed(3)});
+            vec4 met = goodsLook(tileAt, vec2(xb + slide, sv - 0.63), -gO, near);
             // The window's own cheeks, at the front's ends and beside its doorway, and its ceiling: they stop the look first.
             float wayL2 = bay < 0.5 || floor((bay - 1.0) * nU / nB + 1e-3) < unitOf ? 0.12 : -1e3;
             float wayR2 = bay > nB - 1.5 || floor((bay + 1.0) * nU / nB + 1e-3) > unitOf ? bw - 0.12 : 1e3;
@@ -1135,8 +1138,8 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
               if (dc < 0.0) wayR2 = bw * 0.5 - 0.62;
               else wayL2 = bw * 0.5 + 0.62;
             }
-            float zc = (vO.x > 0.0 ? xb - wayL2 : wayR2 - xb) / max(abs(vO.x), 1e-3);
-            float zt = vO.y < 0.0 ? (1.32 - (sv - 0.63)) / max(-vO.y, 1e-3) : 1e3;
+            float zc = (gO.x > 0.0 ? xb - wayL2 : wayR2 - xb) / max(abs(gO.x), 1e-3);
+            float zt = gO.y < 0.0 ? (1.32 - (sv - 0.63)) / max(-gO.y, 1e-3) : 1e3;
             float zw = max(min(zc, zt), 0.0);
             if (near > 0.0 && zw < met.a * near) {
               vec3 inPaint = (zt < zc ? vec3(0.4, 0.38, 0.33) : mix(vec3(0.34, 0.27, 0.18), vec3(0.42, 0.4, 0.34), step(0.5, fract(seed * 0.47)))) * (1.0 - 0.75 * smoothstep(0.0, ${GOODS_DEPTH.deep.toFixed(2)}, zw));

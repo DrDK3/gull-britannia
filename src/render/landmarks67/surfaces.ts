@@ -47,6 +47,8 @@ export const DRESS = {
   shop: 20,
   /** Gull Britannia: an inn's frosted glass: pale by day, and after dark the bar's light through it, warm and never white. */
   frosted: 21,
+  /** Gull Britannia: (vitrine) a shop's display out of the windows' sheet (fabric/goods.ts): its vertices say where on it they are, and whether a lamp is lit over it. */
+  goods: 22,
 } as const;
 
 /** The colours the landmarks' builders draw in, and what each is. Read only by a kit that is `dressed`. */
@@ -208,6 +210,7 @@ export function paneColour(p: THREE.BufferAttribute | THREE.InterleavedBufferAtt
 /** GLSL: before the kit's own functions' use (after kHash and kNoise). */
 export const DRESS_PARS = /* glsl */ `
         uniform float uKitNight;
+        uniform sampler2D uGoods;
         float kitGloss = 0.0;
         vec3 kitLit = vec3(0.0);
         vec3 kitPane = vec3(0.0);
@@ -366,6 +369,11 @@ export const DRESS_GLSL = /* glsl */ `
               }
               diffuseColor.rgb = kc;
               kitGloss = 0.7;
+            } else if (vFaceK > 21.5) {
+              // Gull Britannia: (vitrine) a display in a real window: under its head's shade by day, under its own lamp by night.
+              vec3 kg = textureGrad(uGoods, vColor.xy, kGx, kGy).rgb;
+              diffuseColor.rgb = kg;
+              kitLit = kg * vec3(1.0, 0.7, 0.4) * step(0.5, vColor.z);
             } else if (vFaceK > 20.5) {
               // Gull Britannia: frosted glass spreads the bar's lamps: an even amber, a little brighter where one hangs
               // behind it. As a lantern's glass (below) a whole window of it burnt out to white.

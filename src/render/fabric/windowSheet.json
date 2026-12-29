@@ -14,7 +14,7 @@
  "seen": 1.44,
  "fall": 0.25,
  "depth": 0.9,
- "least": 96,
+ "least": 16,
  "blurred": [
   8,
   4

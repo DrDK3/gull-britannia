@@ -19,6 +19,7 @@ import { ROW, YORK_HOUSE } from './landmarks67/embankmentPlan'; // Gull Britanni
 import { closeBayFace, cottageHospitalFront } from './landmarks67/fronts';
 import { fourEmbankmentFront, oneTheQuayFront, raleighFront, threeEmbankmentFront, twoEmbankmentFront, yorkHouseFront } from './landmarks67/embankment'; // Gull Britannia: (fronts)
 import { DRESS, DRESS_GLSL, DRESS_PARS, DRESSED, KIT_NIGHT, isPane, paneColour, panelColour } from './landmarks67/surfaces'; // Gull Britannia: (fronts)
+import { GOODS_SHEET, goodsPlace } from './fabric/goods'; // Gull Britannia: (vitrine)
 import { PATINA_PARS_GLSL, patinaUniforms } from './patina'; // Gull Britannia: (patina)
 
 /**
@@ -1121,6 +1122,8 @@ function kitFaces(mat: THREE.MeshStandardMaterial, close = false): void {
           kB = texture2D(uTile, kq * vec2(0.27, 0.019) + 0.17);
           kC = texture2D(uTile, kq * 0.037 + 0.31);
           float kNear = 1.0 - smoothstep(16.0, 26.0, length(vViewPosition));
+          vec2 kGx = dFdx(vColor.xy); // Gull Britannia: (vitrine) a display's footprint (DRESS.goods), taken outside every branch
+          vec2 kGy = dFdy(vColor.xy);
           ${DRESS_GLSL} if (vFaceK > 0.5 && vFaceK < 1.5) {
             float kh;
             if (abs(kn.y) < 0.7) diffuseColor.rgb = rubbleWall(kp, kfw, diffuseColor.rgb, kh);
@@ -1237,6 +1240,7 @@ function kitFaces(mat: THREE.MeshStandardMaterial, close = false): void {
       // Gull Britannia: (patina) a pane has its own image (paneLight), so not the sky's blurred one over it.
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n\treflectedLight.indirectSpecular *= 1.0 - kitPaned;');
     shader.uniforms.uKitNight = KIT_NIGHT;
+    shader.uniforms.uGoods = GOODS_SHEET; // Gull Britannia: (vitrine)
     patinaUniforms(shader);
     if (close) shader.uniforms.uCloseEye = KIT_CLOSE_EYE;
   };
@@ -1324,6 +1328,21 @@ export class Kit {
       this.nor.push(nn.getX(i), nn.getY(i), nn.getZ(i));
       this.col.push(...(pane ? pane(i) : c));
       this.face.push(face);
+    }
+  }
+
+  /**
+   * Gull Britannia: (vitrine) a shop's display (fabric/goods.ts) in a real window: a sheet w across and h up, its foot's middle at
+   * m, showing the display's tile from `at` metres along it; `lit` when a lamp is left on over it.
+   */
+  display(m: THREE.Matrix4, w: number, h: number, tile: number, at: number, lit: boolean): void {
+    const g = new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0).toNonIndexed().applyMatrix4(m);
+    const [p, n, uv] = [g.getAttribute('position'), g.getAttribute('normal'), g.getAttribute('uv')];
+    for (let i = 0; i < p.count; i++) {
+      this.pos.push(p.getX(i), p.getY(i), p.getZ(i));
+      this.nor.push(n.getX(i), n.getY(i), n.getZ(i));
+      this.col.push(...goodsPlace(tile, at + uv.getX(i) * w, uv.getY(i)), lit ? 1 : 0);
+      this.face.push(DRESS.goods);
     }
   }
 

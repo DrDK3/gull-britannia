@@ -116,9 +116,8 @@ def pack(folder, missing_ok=False):
     def save(c, z, name):
         rgb = np.clip(srgb(c) * 255 + r.uniform(-0.5, 0.5, c.shape[:2] + (1,)) + 0.5, 0, 255).astype(np.uint8)
         al = np.clip(255 - (255 - LAY['least']) * np.clip(z / DEPTH, 0, 1) + 0.5, LAY['least'], 255).astype(np.uint8)
-        # Whole steps of two (1.1 cm) and no fewer: the format's own saving on the alpha left twelve depths in all, and a ticket
-        # with two depths down its face came out twice.
-        al = np.maximum(al & 254, LAY['least'])
+        # Every step kept (4 mm): the format's own saving on the alpha left twelve depths in all, and a ticket with two depths
+        # down its face came out twice.
         out = os.path.join(kit.ROOT, 'public/photo', name)
         Image.fromarray(np.dstack([rgb, al]), 'RGBA').save(out, quality=82, alpha_quality=100, method=6, exact=True)
         print(name, os.path.getsize(out) // 1024, 'kB', c.shape[1], 'by', c.shape[0])

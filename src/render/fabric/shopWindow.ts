@@ -21,6 +21,8 @@ const f = (x: number, n = 3) => x.toFixed(n);
 export const SHOP_FACE = 0.09;
 /** The display as it is lit against the wall about it: it was traced with a white wall in the street's shade as 1. */
 export const SHOP_LIGHT = 1.35;
+/** The most a look goes along the window for each metre in (facade.ts). */
+export const SHOP_SLANT = 0.6;
 /** A look's stride behind the glass: each step ends this many times as far in as the last and this much more (m). */
 export const SHOP_STRIDE = [1.25, 0.03] as const;
 /** The most steps a look takes: the back is met in ten, and a thing in front takes a few more to come up to. */
@@ -80,7 +82,7 @@ export const SHOP_PARS_GLSL = /* glsl */ `
           vec4 c = goodsRead(tileAt, p);
 #ifndef FAB_LOW
           if (deep > 0.0 && c.a > 0.012) {
-            vec2 run = clamp(vec2(go.x, go.y + ${f(GOODS_FALL)}), -2.6, 2.6) * deep;
+            vec2 run = vec2(go.x, go.y + ${f(GOODS_FALL)}) * deep;
             // A step at a time, longer as it goes, and never past what it is looking at. Coming upon something nearer, it goes back to
             // where that began. A face it has reached is what is seen; an edge a hand's breadth in front of it has been passed
             // behind, and what shows there is the farthest thing seen beside it (the sheet has nothing behind a thing).
@@ -106,7 +108,8 @@ export const SHOP_PARS_GLSL = /* glsl */ `
                   if (m.a > at) { a0 = at; past = m; } else { a1 = at; met = m; }
                 }
                 if (a1 - met.a < 0.012 || past.a - met.a < 0.05) {
-                  c = vec4(goodsRead(tileAt, p + run * a1).rgb, a1);
+                  float at = clamp(met.a, a0, a1); // the thing's own depth: the step's end left a slanted ticket in slices
+                  c = vec4(goodsRead(tileAt, p + run * at).rgb, at);
                   break;
                 }
                 if (past.a >= far.a) far = past;
