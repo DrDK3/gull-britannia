@@ -39,6 +39,36 @@ const p = (id: string, title: string, how: Piece['how'] = 'recorded', date = '29
 export const PIECES: readonly Piece[] = [
   p('theme', 'The main theme'),
   p('action', 'Action: the way out'),
+  p('briefing', 'The briefing sheet'),
+  p('m1/open', 'File 1: its opening'),
+  p('m1/own', 'File 1: a section of its own in its suite'),
+  p('m2/open', 'File 2: its opening'),
+  p('m2/own', 'File 2: a section of its own in its suite'),
+  p('m3/open', 'File 3: its opening'),
+  p('m3/own', 'File 3: a section of its own in its suite'),
+  p('m4/open', 'File 4: its opening'),
+  p('m4/own', 'File 4: a section of its own in its suite'),
+  p('m5/open', 'File 5: its opening'),
+  p('m5/own', 'File 5: a section of its own in its suite'),
+  p('m6/open', 'File 6: its opening'),
+  p('m6/own', 'File 6: a section of its own in its suite'),
+  p('m7/open', 'File 7: its opening'),
+  p('m7/own', 'File 7: a section of its own in its suite'),
+  p('m8/open', 'File 8: its opening'),
+  p('m8/own', 'File 8: a section of its own in its suite'),
+  p('m9/open', 'File 9: its opening'),
+  p('m9/own', 'File 9: a section of its own in its suite'),
+  p('free/open', 'Free flight: its opening'),
+  p('places/town', 'Free flight: the town'),
+  p('places/kingswear', 'Free flight: Kingswear'),
+  p('places/college', 'Free flight: the College'),
+  p('places/castle', 'Free flight: the castle'),
+  p('places/creek', 'Free flight: the creek'),
+  p('places/range', 'Free flight: the Range'),
+  p('places/yard', 'Free flight: the yard'),
+  p('places/evening', 'Free flight: the evening'),
+  p('epilogue', 'The epilogue'),
+  p('credits', 'The credits'),
   p('day/amble', 'The day suite: a stroll with nothing in mind'),
   p('day/errand', 'The day suite: an errand'),
   p('day/washing', 'The day suite: washing on the line'),
@@ -65,7 +95,7 @@ export const PIECES: readonly Piece[] = [
 
 /** Which line a recorded clip is under: a suite's layers are one piece, and so are the stings. */
 export function pieceOf(piece: string, clip: string, rung?: number): string {
-  if (piece === 'stings' || clip === piece || piece === 'action') return piece;
+  if (piece === 'stings' || clip === 'theme') return piece;
   return `${piece}/${rung ? 'trouble' : clip}`;
 }
 
@@ -124,12 +154,26 @@ export const SCORE_SETS: Readonly<Record<string, string>> = {
 };
 /** The recorded score's files: what each holds, the sets it is played from, and its two codings' SHA-256 (tools/score/make.py --ship writes them to score.json). */
 const SCORE: readonly { file: string; what: string; sets: readonly string[]; opus: string; mp3: string }[] = [
-  { file: 'theme', what: 'the main theme', sets: ['vsco', 'vcsl', 'virtuosity', 'greenguitar', 'meatbass', 'weresax'], opus: 'ea5dcf9958765cf6724d06509f193694b57014c1371d16fe0f2285a473c20e1d', mp3: '6747cba5ed9b2926b5f749c092790909373fa4b9d414e3464bf3179e37fc6077' },
-  { file: 'day', what: 'the day suite and its trouble', sets: ['vsco', 'vcsl', 'virtuosity', 'swirly', 'greenguitar', 'meatbass', 'pastabass'], opus: '178015b9eae25c58b67b4e3742fd1200c0193438b955dc71274fb92a0cb04c34', mp3: '4343f53d6f76850c33e78726e460555bd1b88b68d4a11050fa32bc7504d14555' },
-  { file: 'night', what: 'the night suite and its trouble', sets: ['vsco', 'vcsl', 'virtuosity', 'swirly', 'greenguitar', 'meatbass', 'pastabass'], opus: '81719fb37cf931c423f4cf04b1754b4933f0b93b3789081427e157a65cc5381f', mp3: 'a497d240bcbf751e8e76b1e095156a26af6d24e60b8662a2707f5c02d5374cd3' },
-  { file: 'action', what: 'the action', sets: ['vsco', 'vcsl', 'virtuosity', 'greenguitar', 'pastabass', 'weresax'], opus: '7d1820f3acfdbf583e243e342a15f671b01c650c31898b20f6848666b37f0dd6', mp3: 'f42a769ca2c241eadb20f1445f4ed8277982b2191c18308d2b8ca96236c81ada' },
-  { file: 'ends', what: 'the end sheets’ two pieces', sets: ['vsco', 'vcsl', 'virtuosity', 'greenguitar', 'meatbass'], opus: 'cc980cc519d296557671a443d50d432cf4e1fed4a96679a41e619cb7587a29a3', mp3: '8d46a8073d2dc951810d1ea96e5efe64d2126553e49b2c903242cdb45ca818a5' },
-  { file: 'stings', what: 'the stings', sets: ['vsco', 'vcsl', 'virtuosity', 'swirly', 'greenguitar', 'meatbass', 'pastabass', 'weresax'], opus: '6a7b404732e1b31706eeaa02fb851a14fc266c66f8eb633ee9ed8e0d6f5afd22', mp3: '91c1848a8dd86261710eb014646bcc8ae5783fd12a734567b51232af96de6342' },
+  { file: 'theme', what: 'the main theme', sets: ['vsco', 'vcsl', 'virtuosity', 'greenguitar', 'meatbass', 'weresax'], opus: 'ea5dcf9958765cf6724d06509f193694b57014c1371d16fe0f2285a473c20e1d', mp3: 'ec6b089d7fe6cfbf339d0d64f1bc34d3d91d7e3e05d88efa0aa66d6652ec228b' },
+  { file: 'day', what: 'the day suite and its trouble', sets: ['vsco', 'vcsl', 'virtuosity', 'swirly', 'greenguitar', 'meatbass', 'pastabass'], opus: '178015b9eae25c58b67b4e3742fd1200c0193438b955dc71274fb92a0cb04c34', mp3: '7c55ed5b8c86842b6c1ecb16f75a0e62f37b31d8fa1b7ef3ab58c5e2e02cd2df' },
+  { file: 'night', what: 'the night suite and its trouble', sets: ['vsco', 'vcsl', 'virtuosity', 'swirly', 'greenguitar', 'meatbass', 'pastabass'], opus: '81719fb37cf931c423f4cf04b1754b4933f0b93b3789081427e157a65cc5381f', mp3: '756c09b8d48b6fbfd165b4016d2fa2bae3e264647b72039a4d63b8dfafa0ba15' },
+  { file: 'action', what: 'the action', sets: ['vsco', 'vcsl', 'virtuosity', 'greenguitar', 'pastabass', 'weresax'], opus: '7d1820f3acfdbf583e243e342a15f671b01c650c31898b20f6848666b37f0dd6', mp3: '00e31faa21e1d186974f78ec61da683cd13905ac1f4d676ae3a4c39a16765c6d' },
+  { file: 'ends', what: 'the end sheets’ two pieces', sets: ['vsco', 'vcsl', 'virtuosity', 'greenguitar', 'meatbass'], opus: 'cc980cc519d296557671a443d50d432cf4e1fed4a96679a41e619cb7587a29a3', mp3: 'fc17a3cec4138bf61bc4bd31482d2d1f6425c95d5b88d1cda270dfbb12f273f0' },
+  { file: 'stings', what: 'the stings', sets: ['vsco', 'vcsl', 'virtuosity', 'swirly', 'greenguitar', 'meatbass', 'pastabass', 'weresax'], opus: '6a7b404732e1b31706eeaa02fb851a14fc266c66f8eb633ee9ed8e0d6f5afd22', mp3: '53425ac0c748fd136b5e56304666ca6b5ee897d093ea698ec125caccbfc033ce' },
+  { file: 'briefing', what: 'the briefing sheet’s music', sets: ['vsco', 'vcsl', 'virtuosity', 'swirly', 'greenguitar', 'meatbass'], opus: '7cc5a11470eefb404e24404f38b04c6852e4c83d503bd3712d4327239ee6e1df', mp3: '47cd134532275f8f4490357133ce32c692525575196733cfc2824bf5840f3094' },
+  { file: 'm1', what: 'File 1’s opening and its own section', sets: ['vsco', 'vcsl', 'virtuosity', 'swirly', 'greenguitar', 'meatbass'], opus: '7137f6b475486615505064dff343d4019322dba15cfcba2123da4c7a49d646a6', mp3: 'd6ad64ce99e92a066b9e291cd61442c7db279807ac65306290d9ec1fd1011376' },
+  { file: 'm2', what: 'File 2’s opening and its own section', sets: ['vsco', 'vcsl', 'swirly'], opus: 'c122b79afb78c79afb502d0c2be033b46ebdf6eda7258d86a494281a003ee33c', mp3: '98d1f892350e1d6064d631ac1a49490c52b0c944f5387878df297f8b18137a63' },
+  { file: 'm3', what: 'File 3’s opening and its own section', sets: ['vsco', 'vcsl', 'virtuosity', 'swirly', 'greenguitar', 'meatbass'], opus: '179ce5c311be7092c5fca0efe1d0fbb5525f15ff8295eef440821d20d15d4ef9', mp3: '2b5fc514c0dfd739bbe61015d846ae696bcb221e1318aced33e792cffacf2746' },
+  { file: 'm4', what: 'File 4’s opening and its own section', sets: ['vsco', 'vcsl', 'virtuosity', 'swirly', 'greenguitar', 'meatbass'], opus: '0b01a65d5494dbf09003e9f3ce47be8ee030a9a777a9b8278780edd1984ff4b3', mp3: '511af9e4742fdc8910ac01529c0e4357e2b8d464a3868b50ab720ca6bdbaca02' },
+  { file: 'm5', what: 'File 5’s opening and its own section', sets: ['vsco', 'vcsl', 'virtuosity', 'swirly', 'meatbass'], opus: '41aad08bf9cc2cf7771c63ebd4e44ed7dae11b374308c64aa8fd4cdf95682d48', mp3: 'ca7f284e64fac5d79e9fc78f7f48c4290cb30dea8d74ab17910370a59f569711' },
+  { file: 'm6', what: 'File 6’s opening and its own section', sets: ['vsco', 'vcsl', 'swirly', 'meatbass'], opus: '6c7e4453be4148fedde34a34e0fadcde052a5eb6d43bf827edb2d15e5f210a51', mp3: '8e6b257ddfe22c5e8c33416fc1768386caf897e8344411a8dd1b9135291fe9c4' },
+  { file: 'm7', what: 'File 7’s opening and its own section', sets: ['vsco', 'vcsl', 'virtuosity', 'swirly', 'greenguitar', 'meatbass', 'weresax'], opus: '6f4bf1d34e8eefc71c75e6b04bce4e0909a6861018d6d8dfd4b63906684688bf', mp3: 'b635afa519a9ef3cf5a2cd150987670b8fdb0e3e30c5036a50501c2ed31e866b' },
+  { file: 'm8', what: 'File 8’s opening and its own section', sets: ['vsco', 'vcsl', 'swirly', 'meatbass'], opus: '1a775a399d03466cb1e59fab5d725cc7ea11786fa174d65c97f86a736af50f2f', mp3: '2be9947c46e100a1373e4b6700fbb83da2332da61dce7bff86d86f57de21c500' },
+  { file: 'm9', what: 'File 9’s opening and its own section', sets: ['vsco', 'vcsl', 'swirly', 'greenguitar', 'meatbass', 'pastabass', 'weresax'], opus: '0d8d62a26d29bb1002a83dc1c6a1e3a5a296adfbb29e80fe0c989184c0055a43', mp3: 'f83e7baa86ace48a6cf9de28d32543e24b5b844a58a573148778173d3de18d40' },
+  { file: 'free', what: 'free flight’s opening', sets: ['vsco', 'vcsl', 'virtuosity', 'greenguitar', 'meatbass'], opus: '783491f715b6cd3110476389569a60f7a96b6a2b9a6cd0758b0d20e9ce32ee0f', mp3: '8c94c4d40eb4e90a1bd5097f7863ce3b75f36d26a289f288c5e9c404f040e3a2' },
+  { file: 'places', what: 'free flight’s seven places and its evening', sets: ['vsco', 'vcsl', 'virtuosity', 'swirly', 'greenguitar', 'meatbass', 'weresax'], opus: '99b7681037c4400eedc32df54473117b4d5d497f767b9dd69db557c24df9a3f9', mp3: '907913e5055d999186964f860c2aa1efdd31ef08be07a0ceca1096fbf1b8c382' },
+  { file: 'epilogue', what: 'the epilogue', sets: ['vsco', 'vcsl'], opus: '194689697c6edd49b4139d3b80707d0e59cb5886297f2918ff061c2608ddd8bc', mp3: '3d7a14ed10b2f5c911cde2220cb9f6f026fff4011472a5d59c46b75618faa37a' },
+  { file: 'credits', what: 'the credits', sets: ['vsco', 'vcsl', 'virtuosity', 'swirly', 'greenguitar', 'meatbass', 'weresax'], opus: '0ad928ef3d4b17566e532e93ff71dabd72fc64126bfd09fedde425229aef441f', mp3: '0260f7084775ec9ebde50897eeb9fee14908ef831f0ee3ec5304a852a61cd755' },
 ];
 export const SHIPPED: readonly Shipped[] = [
   ...SCORE.flatMap((x) => (['opus', 'mp3'] as const).map((kind): Shipped => ({ file: `public/music/score/${x.file}.${kind}`, sha256: x[kind], sets: x.sets, licence: 'own', what: `${x.what}, ${kind === 'opus' ? 'in Opus' : 'in MP3, for a browser that has no Opus'}: written for the game and played from the sets by tools/score` }))),

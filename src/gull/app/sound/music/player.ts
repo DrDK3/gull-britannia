@@ -11,12 +11,14 @@
  * - **Play** has a suite: section, rest, section. The ladder's rungs are lines of their own over the section playing, on
  *   the same bars to the sample; each comes up over a bar and goes down over two. A run under fire (score.ts ACTION) has
  *   the action music, from a bar line and back at one, with a figure over the join.
+ * - **A file's opening** is played as the file is entered, over the Ready slip, and makes way when something is to be said.
+ *   Its own section, and a place's in free flight, are of the suite's own chords, tempo and length, and take their turn in it.
  * - **Stings** come on the next beat of whatever is playing.
  * - What has not come yet is not heard yet, and comes in on a bar when it has.
  * - The bands in the scene are scene.ts's, and have the floor.
  */
 import { rng, seedOf } from '../fx/rng';
-import { ACTION, END_TRACKS, PLACE_WISH, REST, TITLE_ROUNDS, TRACKS, TURN_REST_BARS, chooseSection, isFileTrack, restBars, type SectionFacts } from '../score';
+import { ACTION, END_TRACKS, EVENING, OPENING_NEWS_S, PLACE_WISH, REST, TRACKS, TURN_REST_BARS, AGAIN_S, chooseSection, isFileTrack, pieceOfFile, restBars, roundsOf, SUITE_OF, type SectionFacts } from '../score';
 import { barOf, beatOf, type Clip, type Piece } from './manifest';
 import { SceneBands } from './scene';
 import { Shelf, decoderFor, isLean, likelyFormat, savesData } from './shelf';
@@ -34,6 +36,8 @@ export const SCORE_TRIM_DB = 8.2;
 
 /** Seconds ahead of its bar line that a part is asked for, and the least left of one that is worth joining late. */
 const AHEAD_S = 2.5;
+/** Once a part has come late the machine is slow, and every part is asked for this far ahead from then on (s). */
+const AHEAD_SLOW_S = 6;
 const LATE_LEAST_S = 0.6;
 /** The ladder must be down this long before the rungs go (s); a rung comes up over a bar and goes over two. */
 const CALM_S = 2;
@@ -66,6 +70,9 @@ export const STING_NAMES = ['objective', 'deliver', 'medal', 'orders', 'badge', 
 export type StingName = (typeof STING_NAMES)[number];
 /** A short figure by name: a sting, or a grade given ('grade:7'). */
 export type Figure = StingName | `grade:${number}`;
+
+/** The files let go when nothing now playing or soon to be wanted is in them (the stings and the ends are kept). */
+const LET_GO = ['theme', 'briefing', 'day', 'night', 'action', 'places', 'free', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'epilogue', 'credits'];
 
 /** What the engine gives the player at unlock. */
 export interface MusicHost {
@@ -189,6 +196,13 @@ export class MusicPlayer {
   private readonly heard = new Map<string, number>();
   private last?: string;
   private wish?: string;
+  /** The file's opening: asked for at this time and not yet begun; and the evening, due at the next rest. */
+  private openAt?: number;
+  private evening = false;
+  /** When the track was begun (context time). */
+  private since = 0;
+  /** A track that will take over from what is playing when it has come. */
+  private after?: string;
   private late_: boolean | undefined;
   private action = false;
   private actionDone = false;
@@ -273,10 +287,17 @@ export class MusicPlayer {
     this.chase = name === 'chase';
     // A file's second track (File 9's way out) is still the file's: the ladder going up and down in it does not take it
     // back to the first.
+    this.after = undefined;
     const own = isFileTrack(this.track) && !!this.file && this.track.startsWith(this.file);
     const resolved = name === 'mission' || name === 'chase' ? (own ? this.track : TRACKS[this.file] ? this.file : 'free') : name;
     if (resolved === this.track) return;
     const was = this.track;
+    // The briefing's and the credits' music is brought when it is asked for: what is playing goes on till it is here.
+    if ((resolved === 'briefing' || resolved === 'credits') && this.main && !this.here(resolved)) {
+      this.after = resolved;
+      this.bring();
+      return;
+    }
     this.track = resolved;
     // (The sound board's.)
     if (was === 'folk' || resolved === 'folk') this.scene.setFolk(resolved === 'folk' ? 1 : 0);
@@ -288,8 +309,33 @@ export class MusicPlayer {
     }
     this.stopAll(0.5);
     if (!isFileTrack(resolved)) this.late_ = undefined;
-    this.restart(0.25 + restS);
+    this.restart((resolved === 'briefing' || resolved === 'credits' ? 0.6 : 0.25) + restS);
     this.bring();
+  }
+
+  /** Whether a track's first bars have come. */
+  private here(track: string): boolean {
+    const t = TRACKS[track];
+    const c = t?.piece && Object.values(this.shelf?.piece(t.piece)?.clips ?? {})[0];
+    return !!c && this.shelf!.has(t.piece!, c.parts[0]!);
+  }
+
+  /** The briefing sheet of a file is up: its music, and what the file will want is brought meanwhile. */
+  briefing(file: string): void {
+    this.file = file;
+    this.music('briefing');
+    this.bring();
+  }
+
+  /** A file is entered, at the Ready slip: its opening, unless it was heard lately (a file taken again). */
+  opening(file: string): void {
+    this.file = file;
+    this.late_ = undefined;
+    // (Afresh, whatever it was at: File 9 entered again is on its way in.)
+    this.track = '';
+    this.music('mission');
+    const at = this.heard.get(`${pieceOfFile(this.track)}/open`);
+    this.openAt = this.host && (at === undefined || this.now - at > AGAIN_S) ? this.now : undefined;
   }
 
   /** The operation now. */
@@ -345,7 +391,10 @@ export class MusicPlayer {
     const wish = PLACE_WISH[name];
     if ((!wish && !name.startsWith('hour')) || this.track !== 'free') return false;
     this.wish = wish ?? this.wish;
-    this.late_ = name.endsWith(':late');
+    const late = name.endsWith(':late');
+    if (late && !this.late_ && this.now - this.since > EVENING.after) this.evening = true;
+    if (!late) this.evening = false;
+    this.late_ = late;
     this.bring();
     return true;
   }
@@ -421,13 +470,20 @@ export class MusicPlayer {
     const want: string[] = [];
     if (isFileTrack(this.track)) {
       if (this.track === 'm9out') want.push('action');
+      else want.push(pieceOfFile(this.track));
       want.push(this.suite(), 'stings');
+      if (this.track === 'free') want.push('places');
       if (ACTION[this.file]) want.push('action');
       want.push('ends');
-    } else if (this.track.startsWith('clip:')) want.push(this.track.slice(5).split('/')[0]!);
+      if (this.file === 'm6') want.push('epilogue');
+    } else if (this.track === 'briefing') want.push('briefing', pieceOfFile(this.file), 'stings', SUITE_OF[this.file] ?? 'day');
+    else if (this.track.startsWith('clip:')) want.push(this.track.slice(5).split('/')[0]!);
     else if (TRACKS[this.track]?.piece) want.push(TRACKS[this.track]!.piece!);
     if (this.track === 'title') want.push('stings');
-    for (const p of ['theme', 'day', 'night', 'action']) if (!want.includes(p) && !this.uses(p)) s.drop(p);
+    if (this.track === 'epilogue') want.push('credits');
+    if (this.after === 'briefing') want.push('briefing', pieceOfFile(this.file), SUITE_OF[this.file] ?? 'day');
+    else if (this.after) want.push(this.after);
+    for (const p of LET_GO) if (!want.includes(p) && !this.uses(p)) s.drop(p);
     for (const p of want) s.want(p);
   }
 
@@ -442,6 +498,7 @@ export class MusicPlayer {
     const h = this.host;
     if (!h) return;
     const began = performance.now();
+    if (this.after && this.here(this.after)) this.music(this.after);
     const file = isFileTrack(this.track);
     // File 2's band has the floor from when the mission places it (on the board, it is beside the listener).
     const parade = !this.silent && ((file && this.scene.parading) || this.track === 'parade');
@@ -486,7 +543,7 @@ export class MusicPlayer {
           this.rounds = 0;
           this.bring();
         } else this.onceDone = true;
-      } else this.nextAt = one || this.rounds % TITLE_ROUNDS ? end : end + REST.title;
+      } else this.nextAt = one || this.rounds % roundsOf(this.track) ? end : end + REST.title;
     }
     if (this.onceDone || this.nextAt - now > AHEAD_S) return;
     const piece = this.shelf!.piece(t.piece);
@@ -512,8 +569,10 @@ export class MusicPlayer {
       return;
     }
     const suite = this.suite();
-    if (m && m.piece !== suite) this.leave(m, 2);
-    if (m && this.held && m.c.tune && m.until === undefined && rung < 1) this.leave(m, 1);
+    const front = !!m && !m.c.plan;
+    if (m && !front && this.planOf(suite, m.c) !== m.c.plan) this.leave(m, 2);
+    // What is in front (an opening, the evening) goes over the bars left of its phrase; a section's tune, over one.
+    if (m && m.until === undefined && (front ? this.held || rung >= 1 : this.held && m.c.tune && rung < 1)) this.leave(m, front ? this.phraseLeft(m) : 1);
     if (this.main && (this.main.i >= this.main.c.parts.length || this.main.until !== undefined) && endOf(this.main) - now < AHEAD_S) {
       const x = this.main;
       if (x.until === undefined) this.nextAt = endOf(x) + (rung ? 0 : restBars(this.sections, this.dice()) * x.bar);
@@ -522,8 +581,42 @@ export class MusicPlayer {
     }
     // Trouble does not wait for the end of a rest: the section comes in on the next bar.
     if (!this.main && rung && this.nextAt > now + this.barNow()) this.nextAt = this.nextBar(now + 0.3);
-    if (!this.main && this.nextAt - now <= AHEAD_S && !this.old.some((l) => l.piece !== suite && !l.gone && endOf(l) > this.nextAt)) this.nextSection(now, suite, rung);
+    if (!this.main && this.nextAt - now <= AHEAD_S && !this.old.some((l) => (!l.c.plan || this.planOf(suite, l.c) !== l.c.plan) && !l.gone && endOf(l) > this.nextAt) && !this.inFront(now, rung)) this.nextSection(now, suite, rung);
     this.ladder(now, rung);
+  }
+
+  /** The plan a clip lies over, if the suite has it. */
+  private planOf(suite: string, c: Clip): string | undefined {
+    return Object.values(this.shelf!.piece(suite)?.clips ?? {}).some((x) => x.plan === c.plan) ? c.plan : undefined;
+  }
+
+  /** The bars left of the four it is in, but no fewer than two: from the next bar line. */
+  private phraseLeft(m: Line): number {
+    const bar = Math.ceil((this.now + 0.05 - m.t0) / m.bar);
+    const left = 4 - (bar % 4);
+    return left < 2 ? left + 4 : left;
+  }
+
+  /** The opening, or the evening, if one is due: it has the floor until it has been played or is no longer news. */
+  private inFront(now: number, rung: number): boolean {
+    const s = this.shelf!;
+    const opening = this.openAt !== undefined;
+    if (!opening && !this.evening) return false;
+    const [piece, clip] = opening ? [pieceOfFile(this.track), 'open'] : [EVENING.piece, EVENING.clip];
+    if (rung || (opening && (this.held || now - this.openAt! > OPENING_NEWS_S))) {
+      this.openAt = undefined;
+      this.evening = false;
+      return false;
+    }
+    if (this.held) return false;
+    const c = s.clip(piece, clip);
+    if (!c || !s.has(piece, c.parts[0]!)) return opening;
+    this.main = this.line(piece, clip, Math.max(this.nextAt, now + 0.1));
+    if (!this.main) return false;
+    this.heard.set(`${piece}/${clip}`, this.main.t0);
+    if (opening) this.openAt = undefined;
+    else this.evening = false;
+    return true;
   }
 
   private nextSection(now: number, suite: string, rung: number): void {
@@ -532,11 +625,18 @@ export class MusicPlayer {
     const all: SectionFacts[] = Object.entries(p.clips)
       .filter(([, c]) => !c.rung)
       .map(([name, c]) => ({ name, tune: !!c.tune, plan: c.plan ?? '' }));
+    // With them the file's own section, or the place's where the gull is.
+    const more = this.track === 'free' ? this.wish : `${pieceOfFile(this.track)}/own`;
+    const [where, which] = more?.includes('/') ? more.split('/') : [];
+    const x = where ? this.shelf!.clip(where, which!) : undefined;
+    // (Not the first of all: the opening has just said it.)
+    if (x && (this.sections || this.track === 'free') && this.planOf(suite, x) && this.shelf!.hasClip(where!, which!)) all.push({ name: more!, tune: !!x.tune, plan: x.plan! });
     // The first section a file opens with is one without a tune: something is about to be said.
     const plain = (this.held || !this.sections) && !rung;
-    const name = chooseSection(all.filter((s) => this.shelf!.hasClip(suite, s.name)), this.heard, now, { plain, wish: this.wish, last: this.last, chance: this.dice() });
+    const wish = this.track === 'free' ? this.wish : this.heard.has(more!) ? undefined : more;
+    const name = chooseSection(all.filter((s) => s.name.includes('/') || this.shelf!.hasClip(suite, s.name)), this.heard, now, { plain, wish, last: this.last, chance: this.dice() });
     if (!name) return;
-    const l = this.line(suite, name, Math.max(this.nextAt, now + 0.1));
+    const l = this.line(name.includes('/') ? where! : suite, name.includes('/') ? which! : name, Math.max(this.nextAt, now + 0.1));
     if (!l) return;
     if (name === this.wish) this.wish = undefined;
     this.main = l;
@@ -566,9 +666,11 @@ export class MusicPlayer {
       }
       if (!m) continue;
       if (want >= k && !l) {
-        const name = Object.entries(this.shelf!.piece(m.piece)?.clips ?? {}).find(([, c]) => c.rung === k && c.plan === m.c.plan)?.[0];
-        if (!name || !this.shelf!.hasClip(m.piece, name)) continue;
-        l = this.line(m.piece, name, m.t0);
+        // (The board plays a suite's section by itself, whatever the file.)
+        const from = this.shelf!.piece(m.piece)?.clips && Object.values(this.shelf!.piece(m.piece)!.clips).some((c) => c.rung) ? m.piece : this.suite();
+        const name = m.c.plan && Object.entries(this.shelf!.piece(from)?.clips ?? {}).find(([, c]) => c.rung === k && c.plan === m.c.plan)?.[0];
+        if (!name || !this.shelf!.hasClip(from, name)) continue;
+        l = this.line(from, name, m.t0);
         if (!l) continue;
         this.rungs[k] = l;
         l.until = m.until;
@@ -645,7 +747,7 @@ export class MusicPlayer {
       const p = l.c.parts[l.i]!;
       let t = l.t0 + p.bar * l.bar;
       if (l.until !== undefined && t >= l.until - 0.01) return;
-      if (t - now > AHEAD_S) return;
+      if (t - now > (this.late ? AHEAD_SLOW_S : AHEAD_S)) return;
       const r = s.part(l.piece, l.clip, l.i);
       const t1 = t + p.bars * l.bar;
       if (!r) {
@@ -781,6 +883,9 @@ export class MusicPlayer {
     this.onceDone = false;
     this.sections = 0;
     this.wish = undefined;
+    this.openAt = undefined;
+    this.evening = false;
+    this.since = this.now;
     this.bring();
   }
 

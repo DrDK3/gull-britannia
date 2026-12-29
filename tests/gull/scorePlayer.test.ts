@@ -51,6 +51,12 @@ function made(): Made {
     action: one('action', ['run'], 24, 140),
     stings: one('stings', ['objective', 'deliver', 'tag', 'orderstamp', 'medal', 'complete', 'compromised', 'lost', 'alert', 'up1', 'up2', 'up3', 'down'], 1, 100),
     ends: one('ends', ['won', 'lost'], 12, 116),
+    briefing: one('briefing', ['briefing'], 32, 92),
+    epilogue: one('epilogue', ['epilogue'], 20, 72),
+    credits: one('credits', ['credits'], 24, 116),
+    free: one('free', ['open'], 16, 120),
+    places: { ...one('places', [], 16, 100), clips: { evening: clip('places', 'evening', 16, 240 / 84, { tune: true, bpm: 84 }), ...Object.fromEntries([['town', 'X'], ['kingswear', 'X'], ['college', 'Y'], ['castle', 'Y'], ['creek', 'X'], ['range', 'Y'], ['yard', 'Y']].map(([n, plan]) => [n!, clip('places', n!, 16, bar, { plan, tune: true })])) } },
+    ...Object.fromEntries(Object.entries({ m1: 'X', m2: 'X', m3: 'Y', m4: 'N', m5: 'Y', m6: 'M', m7: 'X', m8: 'N', m9: 'M' }).map(([f, plan]) => [f, { ...one(f, ['open'], 12, 112), clips: { open: clip(f, 'open', 12, 240 / 112, { tune: true }), own: clip(f, 'own', 16, bar, { plan, tune: true, bpm: 100 }) } }])),
   };
   const files = Object.fromEntries(Object.values(pieces).flatMap((p) => Object.values(p.files).map((f) => [f, { bytes: index.length * 4, sha256: '' }])));
   return {
@@ -227,7 +233,7 @@ describe('when music plays', () => {
         const again = heard.slice(0, i).filter(([q]) => q === s).at(-1);
         if (!again || t - again[1] > AGAIN_S - 6) continue;
         const since = new Set(heard.filter(([, u]) => u > t - AGAIN_S + 6 && u < t).map(([q]) => q));
-        expect(since.size, `${s} at ${t.toFixed(0)}`).toBe(6);
+        expect(since.size, `${s} at ${t.toFixed(0)}`).toBe(7); // the suite's six and the file's own
       }
     }
   });
@@ -317,7 +323,7 @@ describe('when music plays', () => {
     expect(section(r)).toBe('action/run');
     r.player.setTension(0);
     await r.go(20);
-    expect(section(r) ?? 'night/').toMatch(/^night\//);
+    expect(section(r) ?? 'night/').toMatch(/^(night\/|m6\/own)/);
   });
 
   it('File 9’s way out has it once through whatever the ladder says', async () => {
@@ -380,10 +386,128 @@ describe('when music plays', () => {
     await r.go(5);
     expect(r.sim.sounding).toBe(0);
     await r.go(12);
-    expect(section(r)).toBe('ends/won');
-    await r.go(12 * (240 / 116) + 8);
+    expect(section(r)).toBe('epilogue/epilogue');
+    await r.go(20 * (240 / 72) + 1);
     expect(r.player.trackNow).toBe('credits');
-    expect(section(r)).toBe('theme/theme');
+    expect(section(r)).toBe('credits/credits');
+    // Once round, and then a rest.
+    await r.go(24 * (240 / 116) + 6);
+    expect(r.sim.sounding).toBe(0);
+  });
+});
+
+describe('a file’s own music, and a place’s', () => {
+  it('the briefing sheet has its own music, and the title’s goes on till it has come', async () => {
+    const r = rig();
+    r.player.music('title');
+    await r.go(4);
+    r.player.briefing('m4');
+    expect(r.player.trackNow).toBe('title');
+    await r.go(2);
+    expect(section(r)).toBe('briefing/briefing');
+    // What the file will want is brought while the sheet is read, and nothing of another file's.
+    for (const f of ['m4', 'night']) expect(r.asked).toContain(`${f}.opus`);
+    for (const f of ['day', 'm1', 'places', 'credits']) expect(r.asked).not.toContain(`${f}.opus`);
+    // Back to the title before it had come: it does not take over later.
+    const q = rig();
+    q.player.music('title');
+    await q.go(4);
+    q.player.briefing('m1');
+    q.player.music('title');
+    await q.go(4);
+    expect(section(q)).toBe('theme/theme');
+  });
+
+  it('a file opens with its own opening, whole if nobody speaks, and then its suite after a rest', async () => {
+    const r = rig();
+    r.player.briefing('m3');
+    await r.go(3);
+    r.player.opening('m3');
+    await r.go(2);
+    expect(section(r)).toBe('m3/open');
+    r.player.music('mission');
+    await r.go(12 * (240 / 112) - 3);
+    expect(section(r)).toBe('m3/open');
+    await r.go(40);
+    expect(section(r)).toMatch(/^day\//);
+    // Its own section is the first with a tune.
+    let first = '';
+    await r.go(200, () => {
+      const s = section(r) ?? '';
+      if (!first && s && !['m3/open', 'day/amble', 'day/sidle'].includes(s)) first = s;
+    });
+    expect(first).toBe('m3/own');
+  });
+
+  it('an opening makes way for a lesson by the end of a phrase, for trouble too, and is not heard again when the file is taken again at once', async () => {
+    const r = rig();
+    r.player.opening('m1');
+    await r.go(5);
+    expect(section(r)).toBe('m1/open');
+    await r.go(6 * (240 / 112) + 0.2, () => r.player.giveWay());
+    expect(section(r)).not.toBe('m1/open');
+    const x = await r.go(1, () => r.player.giveWay(), true);
+    expect(loudest(x)).toBeLessThan(0.01);
+    r.player.opening('m1');
+    let again = false;
+    await r.go(40, () => (again ||= section(r) === 'm1/open'));
+    expect(again).toBe(false);
+    const q = rig();
+    q.player.opening('m1');
+    await q.go(5);
+    q.player.setTension(2);
+    await q.go(6 * (240 / 112) + 5);
+    expect(section(q)).toMatch(/^day\//);
+    expect(rungsUp(q)).toBe(2);
+  });
+
+  it('an opening that has not come in time is let go', async () => {
+    const r = rig({ slow: 14 });
+    r.player.opening('m1');
+    await r.go(18);
+    expect(section(r)).toMatch(/^day\//);
+  });
+
+  it('the ladder lies over a file’s own section and over a place’s to the sample', async () => {
+    const r = rig();
+    r.player.setFile('m1');
+    r.player.music('mission');
+    let t = 0;
+    while (section(r) !== 'm1/own' && t++ < 200) await r.go(1);
+    expect(section(r)).toBe('m1/own');
+    r.player.setTension(3);
+    await r.go(5);
+    expect(section(r)).toBe('m1/own');
+    expect(rungsUp(r)).toBe(3);
+    expect(r.player.stats().playing.some((p) => p.includes('day/X3'))).toBe(true);
+    expect(r.player.stats().late).toBe(0);
+  });
+
+  it('a place has its own section while the gull is there, and the evening is heard once as the light goes', async () => {
+    const r = rig();
+    r.player.opening('free');
+    await r.go(3);
+    expect(section(r)).toBe('free/open');
+    await r.go(40);
+    expect(r.player.entry('place_castle')).toBe(true);
+    let t = 0;
+    while (section(r) !== 'places/castle' && t++ < 120) await r.go(1);
+    expect(section(r)).toBe('places/castle');
+    r.player.entry('hour:late');
+    t = 0;
+    while (section(r) !== 'places/evening' && t++ < 90) await r.go(1);
+    expect(section(r)).toBe('places/evening');
+    const heard = new Set<string>();
+    await r.go(46);
+    await r.go(120, () => heard.add(section(r) ?? ''));
+    expect([...heard].filter((s) => s && !s.startsWith('night/'))).toEqual([]);
+    // One who sets out after dark has the opening and the night's suite, and no evening.
+    const q = rig();
+    q.player.opening('free');
+    q.player.entry('hour:late');
+    let evening = false;
+    await q.go(200, () => (evening ||= section(q) === 'places/evening'));
+    expect(evening).toBe(false);
   });
 });
 

@@ -3,6 +3,11 @@
  * the player that schedules it is music/player.ts. Pure: the tests read it in Node.
  *
  * The rule (docs/sound/music.md, "When music plays"; it replaces O-78's "punctuation"):
+ * - The briefing sheet has a piece of its own under the reading (`briefing`).
+ * - A file opens with its own opening, in front, while it waits at the Ready slip (`openingOf`); it makes way within a few
+ *   bars of anything to be said. Its own section (`ownOf`) then takes its turn in the suite, first of those with a tune.
+ * - Free flight has an opening too; each place's own section when the gull is there (`PLACE_WISH`), and once, as the
+ *   light goes, the evening (`EVENING`).
  * - Play has a suite, by day or by night, whose sections follow one another with a rest of some bars between, longer
  *   every third time: present for more than half of play and never all of it (`restBars`).
  * - No section is heard twice in six minutes while another has not been heard (`chooseSection`).
@@ -40,14 +45,15 @@ const file = (n: number, name: string): [string, TrackInfo] => [`m${n}`, { label
 export const TRACKS: Readonly<Record<string, TrackInfo>> = {
   title: { label: 'The main theme', piece: 'theme' },
   free: { label: 'Free flight', piece: 'day' },
+  briefing: { label: 'The briefing sheet', piece: 'briefing' },
   ...Object.fromEntries([file(1, 'by day'), file(2, 'until the band strikes up'), file(3, 'by day'), file(4, 'at dusk'), file(5, 'early'), file(6, 'the gale'), file(7, 'by day'), file(8, 'below ground'), file(9, 'the way in')]),
   m9out: { label: 'File 9: the way out', piece: 'action' },
   results: { label: 'A file done', piece: 'ends', clip: 'won' },
   results_m9: { label: 'File 9 brought home', piece: 'ends', clip: 'won' },
   results_lost: { label: 'A file compromised', piece: 'ends', clip: 'lost' },
   results_carried: { label: 'Carried off by the train', piece: 'ends', clip: 'lost' },
-  epilogue: { label: 'The epilogue', piece: 'ends', clip: 'won' },
-  credits: { label: 'The credits', piece: 'theme' },
+  epilogue: { label: 'The epilogue', piece: 'epilogue' },
+  credits: { label: 'The credits', piece: 'credits' },
   parade: { label: 'File 2: the garrison’s band', cue: 'm2' },
   folk: { label: 'The bandstand', cue: 'folk' },
 };
@@ -68,6 +74,14 @@ export const titleFor = (_filesDone: readonly string[]): string => 'title';
 /** Seconds of rest: the title's theme after it has gone round `TITLE_ROUNDS` times; before the credits. */
 export const REST = { title: 60, credits: 6 } as const;
 export const TITLE_ROUNDS = 2;
+/** The credits are once round (three minutes and a quarter), and then rest as the theme does. */
+export const roundsOf = (track: string): number => (track === 'credits' ? 1 : TITLE_ROUNDS);
+/** The piece a file has to itself (its opening, and a section of its own for the suite), and free flight's. */
+export const pieceOfFile = (file: string): string => (/^m[1-9]$/.test(file) ? file : 'free');
+/** An opening that could not begin within this long of the file's being entered is let go (s): the file is under way. */
+export const OPENING_NEWS_S = 10;
+/** Free flight's evening: the clip, and how long there must have been flying for it to be news that the light goes (s). */
+export const EVENING = { piece: 'places', clip: 'evening', after: 60 } as const;
 /** The bars of rest after a section: from and to; and after every third. */
 export const REST_BARS = { short: [5, 9], long: [15, 19], every: 3 } as const;
 /** The bars of rest after a file's turn. */
@@ -108,15 +122,17 @@ export function chooseSection(all: readonly SectionFacts[], heard: ReadonlyMap<s
   return best[Math.min(best.length - 1, Math.floor((o.chance ?? 0) * best.length))]!.name;
 }
 
-/** The section each place of free flight would like (scoreWatch.ts says where the gull is). */
+/**
+ * The section each place of free flight would like (scoreWatch.ts says where the gull is): by day a piece of its own
+ * ('places/…'), after dark one of the night suite's. */
 export const PLACE_WISH: Readonly<Record<string, string>> = {
-  place_town: 'errand',
-  place_kingswear: 'washing',
-  place_college: 'lookout',
-  place_castle: 'lookout',
-  place_creek: 'washing',
-  place_range: 'sidle',
-  place_yard: 'gossip',
+  place_town: 'places/town',
+  place_kingswear: 'places/kingswear',
+  place_college: 'places/college',
+  place_castle: 'places/castle',
+  place_creek: 'places/creek',
+  place_range: 'places/range',
+  place_yard: 'places/yard',
   'place_town:late': 'lamps',
   'place_kingswear:late': 'moon',
   'place_college:late': 'ledger',

@@ -23,7 +23,8 @@ PRE = 0.12           # s of a piece's own beginning before its first beat
 FLOOR = -72          # dB: a tail ends when it has fallen this far under full scale
 
 #          Opus and MP3, bit/s
-RATES = {'theme': (66e3, 128e3), 'section': (43e3, 96e3), 'layer1': (24e3, 48e3), 'layer': (32e3, 72e3), 'action': (40e3, 96e3), 'sting': (52e3, 112e3), 'end': (64e3, 112e3)}
+RATES = {'theme': (66e3, 112e3), 'section': (43e3, 80e3), 'layer1': (24e3, 40e3), 'layer': (32e3, 56e3), 'action': (40e3, 80e3), 'sting': (52e3, 96e3), 'end': (64e3, 96e3), 'sheet': (52e3, 88e3), 'open': (56e3, 88e3), 'credits': (58e3, 104e3)}
+ROLES = {'theme': 'theme', 'credits': 'credits', 'epilogue': 'open', 'briefing': 'sheet', 'action': 'action', 'ends': 'end', 'stings': 'sting'}
 
 
 def mark():
@@ -95,7 +96,7 @@ def ship(work, out, only=None):
         piece = dict(bpm=clips[0]['bpm'], beats=clips[0]['beats'], key=clips[0]['key'], clips={})
         for i in clips:
             x, _ = sf.read(os.path.join(mdir, i['name'] + '.wav'), dtype='float32', always_2d=True)
-            role = i.get('role') or ('theme' if pack == 'theme' else 'action' if pack == 'action' else 'end' if pack == 'ends' else 'sting' if pack == 'stings' else 'layer1' if i.get('rung') == 1 else 'layer' if i.get('rung') else 'section')
+            role = i.get('role') or ROLES.get(pack) or ('layer1' if i.get('rung') == 1 else 'layer' if i.get('rung') else 'section')
             mono = role == 'layer1'
             spb = 60 / i['bpm']
             cuts = i['cuts']

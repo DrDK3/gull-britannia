@@ -396,6 +396,14 @@ export class GameAudio {
     this.player.music(name, restS);
   }
 
+  // handoff: (overture) the briefing sheet's own music, and a file's opening at its Ready slip (music/player.ts).
+  briefing(file: string): void {
+    this.player.briefing(file);
+  }
+  opening(file: string): void {
+    this.player.opening(file);
+  }
+
   /** The operation now (its music bed). */
   setFile(file: string): void {
     this.player.setFile(file);
