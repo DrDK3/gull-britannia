@@ -161,7 +161,7 @@ class Kits:
                 report.count += 1
         return out
 
-    def flat(self, hits, bpm, seconds, who, table, pans=None, swing=STRAIGHT, hand=Hand(0, 5), lead=0.25, tune=None, depth=14.0, report=None):
+    def flat(self, hits, bpm, seconds, who, table, pans=None, swing=STRAIGHT, hand=Hand(0, 5), lead=0.25, tune=None, depth=14.0, report=None, ring=None):
         """Strokes with one microphone each: the brush kit, hand percussion, the office. `table`: name to (set, files)."""
         n = int(seconds * SR)
         out = np.zeros((n, 2), np.float32)
@@ -181,6 +181,8 @@ class Kits:
             g = 10 ** ((-20 + depth * (v - 1) - z[1]['loud']) / 20)
             a = 40
             y[:a] *= np.linspace(0, 1, a)[:, None]
+            if ring:   # a hand laid on it: s to fall by two thirds
+                y = y * np.exp(-np.arange(len(y)) / (ring * SR))[:, None].astype(np.float32)
             y[-400:] *= np.linspace(1, 0, min(400, len(y)))[:, None]
             y = dsp.pan(y[:, 0] if y.shape[1] == 1 else y, (pans or {}).get(p, 0)) * g
             i0 = int(round(t * SR))
@@ -192,6 +194,37 @@ class Kits:
                 u[1] += 1
                 report.count += 1
                 report.off.setdefault(who, []).append(hand.late + drift)
+        return out
+
+    def typewriter(self, hits, bpm, seconds, who, swing=STRAIGHT, lead=0.25, report=None):
+        """A machine nobody has recorded for us: each key a small wooden click, a scrap of iron and the desk under it, no two
+        keys at one pitch, the touch of somebody who learned on another machine."""
+        r = rng('typist', who)
+        keys = [(b, 'click', v) for b, _, v in hits]
+        n = int(seconds * SR)
+        out = np.zeros((n, 2), np.float32)
+        parts = [('click', 9.0, 2.5, 0.0, ('hp', 1500), 0.030), ('brake', 15.0, 3.0, -9.0, ('hp', 3800), 0.022), ('log', -4.0, 1.5, -5.0, ('lp', 420), 0.05)]
+        for i, (b, _, v) in enumerate(keys):
+            t = swing(b) * 60 / bpm + r.normal(-1, 5) / 1000 + lead
+            side = r.uniform(-0.12, 0.12)
+            for name, tune, spread, lev, f, long in parts:
+                zs = self.strokes(*HAND[name])
+                z = zs[int(r.integers(len(zs)))]
+                x, sr = self.lib.audio(f'{HAND[name][0]}/{z[0]}')
+                y = dsp.read(x, max(0, z[1]['on'] - 20), sr / SR * 2 ** ((tune + r.normal(0, spread)) / 12), int(long * 5 * SR))
+                m = np.arange(len(y)) / SR
+                y = dsp.eq(y[:, :1].repeat(2, 1), f) * np.exp(-m / long)[:, None].astype(np.float32)
+                y *= np.minimum(1, m / 0.0004)[:, None].astype(np.float32)
+                e = np.sqrt((y[: int(0.02 * SR)] ** 2).mean()) + 1e-9
+                g = 10 ** ((-20 + lev + 12 * (v - 1) + r.normal(0, 1.2)) / 20) / e
+                y = dsp.pan(y, side) * np.float32(g)
+                i0 = int(t * SR)
+                k = min(len(y), n - i0)
+                out[i0: i0 + k] += y[:k]
+                if report is not None:
+                    report.used.setdefault(f'{HAND[name][0]}/{z[0]}', [None, 0, 0])[1] += 1
+            if report is not None:
+                report.count += 1
         return out
 
     def brushes(self, hits, bpm, seconds, who, swing=STRAIGHT, hand=Hand(2, 5), lead=0.25, stir=None, report=None):
@@ -225,5 +258,5 @@ class Kits:
                 t += 1.0
         return out
 
-    def hands(self, hits, bpm, seconds, who, pans=None, swing=STRAIGHT, hand=Hand(1, 5), lead=0.25, tune=None, depth=14.0, report=None):
-        return self.flat(hits, bpm, seconds, who, HAND, pans, swing, hand, lead, tune, depth, report)
+    def hands(self, hits, bpm, seconds, who, pans=None, swing=STRAIGHT, hand=Hand(1, 5), lead=0.25, tune=None, depth=14.0, report=None, ring=None):
+        return self.flat(hits, bpm, seconds, who, HAND, pans, swing, hand, lead, tune, depth, report, ring)

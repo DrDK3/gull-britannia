@@ -45,7 +45,7 @@ P = {
 
 # the desk for each: what is always done to that instrument
 D = {
-    'upbass':   dict(stand='bass', eq=(('hp', 34), ('peak', 95, 0.8, 1.5), ('peak', 260, 1.0, -4), ('peak', 900, 0.8, 2.5), ('peak', 2400, 0.9, 2.5), ('lp', 7500)), comp=dict(thresh=-19, ratio=3.5, attack=22, release=130), sat=1.6, width=0.3, room=-16, studio=-24),
+    'upbass':   dict(stand='bass', eq=(('hp', 36), ('peak', 80, 1.2, -5.5), ('peak', 250, 1.0, -2.5), ('peak', 800, 0.8, 3), ('peak', 2400, 0.9, 4), ('lp', 8500)), comp=dict(thresh=-19, ratio=3.5, attack=22, release=130), sat=1.6, width=0.3, room=-16, studio=-24),
     'arcobass': dict(stand='basses', eq=(('hp', 32), ('peak', 300, 1, -3)), room=-10, studio=-18, hall=-17, width=0.6),
     'ebass':    dict(stand='bass', eq=(('hp', 34), ('peak', 80, 0.8, 1.5), ('peak', 250, 1.0, -3), ('peak', 1100, 0.8, 3), ('lp', 6000)), comp=dict(thresh=-20, ratio=4, attack=18, release=110), sat=1.8, room=-22, studio=-30),
     'pickbass': dict(stand='bass', eq=(('hp', 36), ('peak', 90, 0.8, 1), ('peak', 250, 1.0, -3), ('peak', 1600, 0.8, 3), ('lp', 7000)), comp=dict(thresh=-20, ratio=4, attack=18, release=110), sat=2.0, room=-20, studio=-28),
@@ -82,6 +82,7 @@ D = {
 }
 
 
+STEMS = None
 DRY = False  # the parts read and checked, and nothing played (make.py --dry)
 
 
@@ -94,9 +95,12 @@ class Session:
         self.length = bars * bar * 60 / bpm
         self.seconds = self.length + lead + tail
         self.desk = Desk(self.seconds, lead)
+        self.desk.every = 4 * bar * 60 / bpm
+        self.desk.stems = STEMS and f'{STEMS}/{name}'
         self.report = Report()
         self.kits = Kits(lib)
         self.score = {}
+        self.chart = []   # the chords, for the page's own check
 
     def sec(self, bar, beat=0.0):
         return self.lead + (bar * self.bar + beat) * 60 / self.bpm
@@ -140,14 +144,21 @@ class Session:
         d = dict(stand='kit', eq=(('hp', 35), ('peak', 70, 0.9, 3), ('peak', 380, 1, -3), ('hs', 9000, 1.5)), comp=dict(thresh=-19, ratio=2.5, attack=12, release=110, mix=0.7), room=-8, studio=-16, plate=-26)
         return self.desk.add(name, x, level, group, **{**d, **desk})
 
-    def hands(self, hits, level, group='bed', name='hands', pans=None, tune=None, depth=14.0, late=1, loose=5, **desk):
+    def hands(self, hits, level, group='bed', name='hands', pans=None, tune=None, depth=14.0, late=1, loose=5, ring=None, **desk):
         if DRY:
             self.score.setdefault(group, {})[name] = hits
             return None
-        x = self.kits.hands(hits, self.bpm, self.seconds, f'{self.name}/{name}', pans, self.swing, Hand(late, loose), self.lead, tune, depth, self.report)
+        x = self.kits.hands(hits, self.bpm, self.seconds, f'{self.name}/{name}', pans, self.swing, Hand(late, loose), self.lead, tune, depth, self.report, ring)
         self.score.setdefault(group, {})[name] = hits
         d = dict(stand='hands', eq=(('hp', 120),), room=-9, studio=-16)
         return self.desk.add(name, x, level, group, **{**d, **desk})
+
+    def typewriter(self, hits, level, group='bed', name='typewriter', **desk):
+        self.score.setdefault(group, {})[name] = hits
+        if DRY:
+            return None
+        x = self.kits.typewriter(hits, self.bpm, self.seconds, f'{self.name}/{name}', self.swing, self.lead, self.report)
+        return self.desk.add(name, x, level, group, **{**dict(stand='office', pan=-0.45, eq=(('hp', 90), ('peak', 3000, 0.8, 3), ('lp', 11000)), room=-6, studio=-15), **desk})
 
     def bed(self, inst, art, pitches, a, b, level, group='bed', name='bed', times=6.0, lp=2600, hp=160, fade=3.0, move=0.5, **desk):
         """A still, wide thing made from recordings of notes drawn out many times their length, from bar `a` to bar `b`."""

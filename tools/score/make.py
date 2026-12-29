@@ -22,6 +22,7 @@ ap.add_argument('--work', required=True)
 ap.add_argument('--out', default=os.path.join(HERE, '..', '..', 'public', 'music', 'score'))
 ap.add_argument('--ship', action='store_true')
 ap.add_argument('--only')
+ap.add_argument('--stems', help='keep every channel by itself in this directory')
 ap.add_argument('--dry', action='store_true', help='read and check the parts, play nothing')
 a = ap.parse_args()
 if a.py:
@@ -36,6 +37,7 @@ from studio import works  # noqa: E402
 from studio import band  # noqa: E402
 
 band.DRY = a.dry
+band.STEMS = a.stems
 lib = Library(a.sets, a.work)
 for p in (works.ALL if a.pieces == ['all'] else a.pieces):
     works.make(lib, p, a.work, only=a.only.split(',') if a.only else None)

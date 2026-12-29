@@ -82,11 +82,13 @@ def measure(x):
     mono = x.mean(axis=1)
     m['mono'] = dsp.lufs(np.stack([mono, mono], 1)) - m['LUFS']
     m['harsh'] = 10 * np.log10(band(2000, 5000) / 3000 / ((band(1000, 2000) / 1000 * band(5000, 10000) / 5000) ** 0.5))
-    # a click is a step far over the steps about it
+    # a click is a step far over every step in the millisecond before it and after it
     st = np.abs(np.diff(mono, 2))
-    loc = signal.lfilter(np.ones(480) / 480, 1, st)
-    m['click'] = float((st[480:] / (np.maximum(loc[:-480], 1e-4))).max())
-    return m
+    from scipy.ndimage import maximum_filter1d
+    near = maximum_filter1d(st, 40)
+    either = np.maximum(near[: -46], near[46:])  # the 40 samples before and the 40 after, whichever is livelier
+    m['click'] = float((st[23:-23] / np.maximum(either, 2e-3)).max())
+    return {k: (v if isinstance(v, list) else float(v)) for k, v in m.items()}
 
 
 def picture(x, path, title, info):

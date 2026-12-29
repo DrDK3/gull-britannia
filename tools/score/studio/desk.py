@@ -23,6 +23,9 @@ class Desk:
         self.groups = {}
         self.sends = {}
         self.notes = []
+        self.every = None   # seconds a meter reading covers: the loudness of every channel, part by part
+        self.meter = {}
+        self.stems = None   # a directory, to keep every channel by itself
 
     def add(self, name, x, level, group='bed', pan=0.0, eq=(), comp=None, sat=None, width=None, stand=None, room=-9.0, studio=-20.0, plate=None, hall=None, spring=None, trem=None, echo=None, ride=None):
         """One channel. Sends are in dB against the channel; `room` is its own first reflections; `ride`: [(second, dB)…]."""
@@ -77,6 +80,7 @@ class Desk:
             x = x + rooms.convolve(np.repeat(x.mean(axis=1, keepdims=True), 2, axis=1), _early[s]) * np.float32(dsp.db(room))
         self.groups.setdefault(group, np.zeros((self.n, 2), np.float32))
         self.groups[group] += x
+        self._read(name, x)
         for r, d in (('studio', studio), ('plate', plate), ('hall', hall)):
             if d is not None:
                 k = (group, r)
@@ -86,9 +90,9 @@ class Desk:
 
     def kit(self, mics, level, group='bed', crush=-9.0, room=-7.0, close=0.0, studio=None, plate=-26.0, bright=0.0, ride=None):
         """The kit's microphones to one drum bus: the close ones shaped, the room behind, and a crushed copy underneath."""
-        k = dsp.eq(mics['kickmic'].mean(axis=1), ('hp', 32), ('peak', 62, 0.9, 3.5), ('peak', 330, 1.0, -5), ('peak', 3200, 0.9, 5), ('lp', 7500))
-        s = dsp.eq(mics['snaremic'].mean(axis=1), ('hp', 95), ('peak', 195, 1.0, 2), ('peak', 520, 1.2, -3), ('peak', 4800, 0.8, 2.5))
-        oh = dsp.eq(mics['oh'], ('hp2', 140), ('hs', 8500, 1.5 + bright))
+        k = dsp.eq(mics['kickmic'].mean(axis=1), ('hp', 32), ('peak', 58, 1.0, 2.5), ('peak', 330, 1.0, -5), ('peak', 3200, 0.9, 6), ('lp', 9000))
+        s = dsp.eq(mics['snaremic'].mean(axis=1), ('hp', 95), ('peak', 195, 1.0, 2), ('peak', 520, 1.2, -3), ('peak', 4800, 0.8, 4))
+        oh = dsp.eq(mics['oh'], ('hp2', 140), ('hs', 6500, 3 + bright))
         mid = dsp.eq(mics['mid'], ('hp', 45))
         rm = dsp.eq(mics['room'], ('hp', 60), ('lp', 11000))
         k, _ = dsp.compress(k, -34, 4, 12, 90)
@@ -98,11 +102,11 @@ class Desk:
         dry += rm * np.float32(dsp.db(room))
         l = dsp.lufs(dry)
         dry = dry * np.float32(dsp.db(-20 - l))
-        hard, gr = dsp.compress(dry + rm * np.float32(dsp.db(-20 - l - 2)), -34, 8, 2.5, 140, knee=4)
+        hard, gr = dsp.compress(dry + rm * np.float32(dsp.db(-20 - l - 2)), -30, 8, 3, 140, knee=4)
         hard = dsp.eq(dsp.saturate(hard, 2.0), ('ls', 90, 3), ('hs', 7000, -2))
         h = dsp.lufs(hard)
         x = dry + hard * np.float32(dsp.db(-20 - h + crush))
-        x, g2 = dsp.compress(x, -16, 2.2, 18, 110)
+        x, g2 = dsp.compress(dsp.eq(x, ('peak', 82, 1.3, -4)), -16, 2.2, 18, 110)
         g = level - dsp.lufs(x)
         x = x * np.float32(dsp.db(g))
         if ride:
@@ -111,11 +115,22 @@ class Desk:
         self.notes.append(('kit', group, round(l, 1), round(g, 1), round(gr, 1)))
         self.groups.setdefault(group, np.zeros((self.n, 2), np.float32))
         self.groups[group] += x[: self.n]
+        self._read('kit', x[: self.n])
         for r, d in (('studio', studio), ('plate', plate)):
             if d is not None:
                 self.sends.setdefault((group, r), np.zeros((self.n, 2), np.float32))
                 self.sends[(group, r)] += dsp.eq(x[: self.n], ('hp', 300)) * np.float32(dsp.db(d))
         return x
+
+    def _read(self, name, x):
+        if self.every:
+            i0, k = int(self.lead * SR), int(self.every * SR)
+            self.meter[name] = [round(max(-70, dsp.lufs(x[i: i + k])), 1) for i in range(i0, self.n - k // 2, k)]
+        if self.stems:
+            import os
+            import soundfile as sf
+            os.makedirs(self.stems, exist_ok=True)
+            sf.write(os.path.join(self.stems, name.replace(' ', '_') + '.flac'), x, SR, subtype='PCM_16')
 
     def mix(self, group='bed'):
         x = self.groups[group].copy()

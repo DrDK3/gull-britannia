@@ -17,12 +17,14 @@ INTRO, A1, A2, B1, A3, GAR, RISE, A4, B2, TAG = 0, 8, 16, 24, 32, 40, 48, 52, 60
 A_CH = 'Gm7 | C9 | Gm7 | C9 | Ebmaj9 | Cm7 F13 | Am7b5 D7b9 | Gm6 |'
 A_OUT = 'Gm7 | C9 | Gm7 | C9 | Ebmaj9 | Cm7 F13 | Cm7 | F9sus F13 |'
 A_BACK = 'Gm7 | C9 | Gm7 | C9 | Ebmaj9 | Cm7 F13 | Am7b5 D7b9 | Gm6 D7#9 |'
-B_CH = 'Bbmaj9 | Gm9 | Cm9 | F13 | Dm7 | G7b9 | Cm7 Ebm6 | Am7b5 D7alt |'
+B_CH = 'Bbmaj9 | Gm9 | Cm9 | F13 | Dm7 | G7b9 | Cm7 Ebm6 | Am7b5 D7b9 |'
 B_END = 'Bbmaj9 | Gm9 | Cm9 | F13 | Dm7 | G7b9 | Cm7 Ebm6 | Bb69 |'
+
+GAR_CH = 'Gm | Cm D7 | Cm7 D7 | Gm |'
 
 # the tune, first strain (written at the pitch the guitar plays it)
 TUNE = ('Bb3:e F3:e G3:e C4:q.- Bb3:q+q r:q r:h | Bb3:e F3:e G3:e D4:q.- C4:q+q r:q r:h |'
-        ' Bb3:e F3:e G3:e F4:q.- Eb4:e D4:e | C4:q. Bb3:e C4:q A3:q | D4:e C4:e Bb3:e A3:q.- G3:q+h r:h |')
+        ' Bb3:e F3:e G3:e F4:q.- Eb4:e D4:e | C4:q. Bb3:e C4:q A3:q | D4:e C4:e Bb3:e A3:h+e- G3:h~ r:h |')
 TUNE_OUT = ('Bb3:e F3:e G3:e C4:q.- Bb3:q+q r:q r:h | Bb3:e F3:e G3:e D4:q.- C4:q+q r:q r:h |'
             ' Bb3:e F3:e G3:e F4:q.- Eb4:e D4:e | C4:q. Bb3:e C4:q A3:q | G3:e Bb3:e C4:e Eb4:q.- D4:q | C4:h.~ r:q |')
 
@@ -63,19 +65,20 @@ def record(lib):
     ch = lambda at, text, up=0: changes(text, at * 4, up=up)
     N = lambda at, text, vel=0.6, up=0, art='': notes(text, vel, at * 4, up=up, art=art)
 
+    s.chart = (ch(0, 'Gm6 | C9 | Gm6 | C9 | Gm6 | C9 | Gm6 | C9 |') + ch(A1, A_CH) + ch(A2, A_OUT) + ch(B1, B_CH) + ch(A3, A_BACK) + ch(GAR, GAR_CH) + ch(44, GAR_CH)
+               + ch(RISE, 'E7sus | E7b9 | E7sus E7b9 | E7 |') + ch(A4, A_BACK, 2) + ch(B2, B_END, 2) + ch(TAG, 'Am7 | D9 | Gm6 | C9 |'))
+
     # ---------------------------------------------------------------- the office: the first thing heard, and the last
-    key = lambda v: v
-    desk1 = 'c.cc.c.c.cc.ccc.'
     hits = []
     typ = [(0, '7.45.6.4.65.3.4.'), (1, '6.4.75.4.4.65...'), (2, '7.45.6.4.65.3.4.'), (3, '6.4.7.4.33446...'), (4, '7.45.6.4.65.3.4.'), (5, '6.4.75.4.4.65...'), (6, '7.45.6.4.65.445.'), (7, '6.4.7.4.........'),
            (40, '7.45.6.4.65.3.4.'), (41, '6.4.75.4.4.65...'), (42, '5...6...5.......'), (44, '6.45.6.4.65.3.4.'), (45, '6.4.7.4.33446...'), (70, '7.45.6.4.65.3.4.'), (71, '6.4.75.4.4.65...')]
     for b, row in typ:
         hits += steps({'click': row}, b * 4)
-    s.hands(hits, -30, name='typewriter', stand='office', pan=-0.5, tune={'click': 7}, late=-1, loose=6, eq=(('hp', 500), ('peak', 2600, 0.9, 4), ('lp', 9500)), room=-6, studio=-15)
-    s.hands([(b * 4 + 3, 'tri', .6) for b in (1, 3, 5, 41, 45, 71)], -35, name='typewriter bell', stand='office', pan=-0.4, tune={'tri': -3}, room=-8, studio=-14, plate=-16)
+    s.typewriter(hits, -29)
+    s.hands([(b * 4 + 3, 'tri', .6) for b in (1, 3, 5, 41, 45, 71)], -35, name='typewriter bell', ring=0.5, stand='office', pan=-0.4, tune={'tri': -3}, room=-8, studio=-14, plate=-16)
     stamp = [(b * 4 + 1.5, 'stampdrum', .8) for b in (1, 3, 5, 41, 45, 71)] + [(43 * 4 + 3, 'stampdrum', .9)]
     s.hands(stamp, -27, name='rubber stamp', stand='office', pan=-0.15, tune={'stampdrum': 9}, eq=(('hp', 70), ('peak', 180, 1, 3), ('lp', 3200)), room=-8)
-    s.hands([(b * 4 + x, 'fingcym', v) for b in (3, 7, 43, 71) for x, v in ((2.5, .5), (3.0, .35))], -40, name='teacup', stand='office', pan=0.5, tune={'fingcym': -5}, eq=(('hp', 900), ('hs', 9000, -4)), studio=-12)
+    s.hands([(b * 4 + x, 'fingcym', v) for b in (3, 7, 43, 71) for x, v in ((2.5, .5), (3.0, .35))], -40, name='teacup', ring=0.35, stand='office', pan=0.5, tune={'fingcym': -5}, eq=(('hp', 900), ('hs', 9000, -4)), studio=-12)
 
     # ---------------------------------------------------------------- drums
     strut = [{'K': '9.....7.......5.', 'X': '....7.......8...', 'H': '6.4.7.4.6.4.7.4.', 'G': '.........2.....2'},
@@ -124,7 +127,7 @@ def record(lib):
     b += walk(ch(A4, A_CH, 2), 28, 50, 'theme-w2', .74, 33)
     b += shift(N(B2, 'Bb1:q. F2:e Bb2:q A2:q | G2:q. D2:e G1:q B1:q | C2:q. G2:e C3:q Bb2:q | A2:q. F2:e C2:q E2:q | D2:q. A2:e D2:q F2:q | G2:q. F2:e D2:q B1:q | C2:q G2:q Eb2:q Gb2:q | F2:q. F1:e Bb1:q A1:q |', .72), 0, 2)
     b += N(TAG, 'C2:q. G2:e A2:q E2:q | D2:q. D2:e r:h | G1:q. G1:e r:e D2:e F2:q | C2:q. C2:e r:e E2:e G2:q |', .66)
-    s.play('upbass', b, -24)
+    s.play('upbass', b, -25)
     # a low drum under the first beat of each strain: the weight of the record
     s.hands([(x * 4, 'bdrum', .5) for x in (A1, A2, B1, A3, GAR, A4, B2, TAG)], -29, name='bass drum', stand='timpani', tune={'bdrum': -2}, eq=(('hp', 30), ('lp', 160)), room=None, studio=None, hall=-20)
 
@@ -135,8 +138,8 @@ def record(lib):
     s.play('tenor', tune(A2, TUNE_OUT, vel=.75), -23.5, ride=None)
     s.play('harmon', tune(A2, TUNE_OUT, up=12, vel=.7), -27.5)
     strs = N(B1, LONG, .62) + shift(N(B2, LONG_END, .82), 0, 2)
-    s.play('violins', strs + shift(strs, 0, 12)[:0], -24.5)
-    s.play('violins', shift(N(B1, LONG, .5), 0, 0) + shift(N(B2, LONG_END, .75), 0, 14), -28, name='violins above', patch=dict(hand=None), pan=-0.5)
+    s.play('violins', strs, -22.5)
+    s.play('violins', N(B1, LONG, .5) + shift(N(B2, LONG_END, .75), 0, 14), -27, name='violins above', patch=dict(hand=None), pan=-0.5)
     s.play('violas', N(B1, LONG, .6, up=0) + shift(N(B2, LONG_END, .75), 0, 2), -30, name='violas with the tune')
     s.play('horn', N(B1, UNDER, .55) + shift(N(B2, UNDER_END, .75), 0, 2), -28.5)
     s.play('celli', N(B1, UNDER, .5, up=-12) + shift(N(B2, UNDER_END, .7, up=-12), 0, 2), -30.5)
@@ -156,8 +159,8 @@ def record(lib):
     # round the garrison's ears
     imp = "r:h. Bb5:s F5:s G5:e' | C6:q.- Bb5:e' r:h | r:h. Bb5:s F5:s G5:e' | D6:q.- C6:e' r:q Bb5:s F5:s G5:s F6:s | Eb6:e' D6:e' C6:q' r:e Bb5:s F5:s G5:e' C6:e' | Bb5:q' r:q Bb5:e3' F5:e3' G5:e3' D6:q' | C6:s Bb5:s A5:s G5:s F#5:e' A5:e' r:q C6:s Bb5:s A5:s F#5:s | G5:e' r:e r:q r:h |"
     fl += N(GAR, imp, .66)
-    s.play('flute', fl, -26)
-    s.play('clarinet', N(A1, a1b, .6) + N(A2, a2, .6, up=-12), -28)
+    s.play('flute', fl, -28)
+    s.play('clarinet', N(A1, a1b, .6) + N(A2, a2, .6, up=-12), -29.5)
     s.play('piccolo', N(44, " | ".join(imp.split(' | ')[4:]), .6, up=12) + shift(N(A4, a2, .6, up=12)[:5], 0, 0), -31)
 
     # ---------------------------------------------------------------- the garrison
@@ -167,28 +170,28 @@ def record(lib):
     s.play('celli', N(GAR, 'r:q [G3 Bb3]:q r:q [G3 Bb3]:q | r:q [G3 C4]:q r:q [F#3 A3]:q | r:q [G3 C4]:q r:q [F#3 C4]:q | r:q [G3 Bb3]:q r:q [G3 Bb3]:q | r:q [G3 Bb3]:q r:q [G3 Bb3]:q | r:q [G3 C4]:q r:q [F#3 A3]:q | r:q [G3 C4]:q r:q [F#3 C4]:q | r:q [G3 Bb3]:q r:h |', .7, art='pizz'), -29, name='celli plucked', patch=dict(ring=True))
     # the brass answers in the shouts
     stabs = "r:e [G4 Bb4 E5]:e'> r:h. | r:q r:e [Bb4 D5 E5]:e'> r:h | r:h. r:e [F4 Bb4 D5]:e'> | r:q [E4 Bb4 D5]:e' r:e r:h | [G4 Bb4 D5]:h. r:q | [G4 Bb4 Eb5]:q' r:q [A4 Eb5 G5]:q' r:q | [G4 C5 Eb5]:q. [F#4 C5 Eb5]:e'> r:h | [E4 Bb4 D5]:q'> r:h. |"
-    s.play('straight', N(A2, stabs, .6)[6:] + N(A3, stabs, .72) + shift(N(A4, stabs, .8), 0, 2), -28.5, name='trumpets answering')
+    s.play('straight', [x for x in N(A2, stabs, .6)[6:] if x.beat < 23 * 4] + N(A3, stabs, .72) + shift(N(A4, stabs, .8), 0, 2), -28.5, name='trumpets answering')
     s.play('trombone', shift(N(A3, stabs, .72), 0, -12) + shift(N(A4, stabs, .82), 0, -10), -28.5, name='trombones answering')
 
     # ---------------------------------------------------------------- the rhythm section's chords
     vb = [Note(x.beat, x.dur, x.midi, x.vel) for x in comp(ch(4, 'Gm6 | C9 | Gm6 | C9 D7#9 |') + ch(A1, A_CH), [[(0.5, .8, .4), (2.5, .6, .4)], [(1.0, .7, .4), (3.5, .7, .6)]], 60, 79, 3, .55, seed='tv')]
-    s.play('vibes', vb + comp(ch(GAR, 'Gm6 | Cm6 D7 | Cm6 D7 | Gm6 |'), [[(3.5, .5, .4)]], 62, 80, 3, .4, seed='tv2') + comp(ch(70, 'Gm6 | C9 |'), [[(0.5, .8, .4), (2.5, .6, .4)], [(1.0, .7, .4)]], 60, 79, 3, .5, seed='tv3'), -31)
+    s.play('vibes', vb + comp(ch(GAR, 'Gm6 | Cm D7 | Cm7 D7 | Gm6 |'), [[(3.5, .5, .4)]], 62, 80, 3, .4, seed='tv2') + comp(ch(70, 'Gm6 | C9 |'), [[(0.5, .8, .4), (2.5, .6, .4)], [(1.0, .7, .4)]], 60, 79, 3, .5, seed='tv3'), -31)
     s.play('chop', comp(ch(A1, A_CH) + ch(A2, A_OUT) + ch(B1, B_CH) + ch(A3, A_BACK) + ch(A4, A_BACK, 2)[:0], [[(1, .8, .2), (3, .9, .2)], [(1, .8, .2), (2.5, .5, .15), (3, .9, .2)]], 58, 77, 3, .7, seed='tc') + comp(ch(A4, A_BACK, 2) + ch(B2, B_END, 2), [[(1, .8, .2), (3, .9, .2)], [(1, .8, .2), (2.5, .5, .15), (3, .9, .2)]], 58, 77, 3, .75, seed='tc2'), -33.5)
     pn = comp(ch(A2, A_OUT) + ch(B1, B_CH) + ch(A3, A_BACK), [[(0.5, .7, .3), (2.5, .8, .6)], [(1.5, .7, .4), (3.5, .75, .6)], [(0, .75, .7), (2.5, .7, .4)], [(1.0, .6, .3), (2.5, .8, .4), (3.5, .6, .5)]], 55, 76, 4, .6, seed='tp')
     pn += comp(ch(A4, A_BACK, 2) + ch(B2, B_END, 2), [[(0.5, .7, .3), (2.5, .8, .6)], [(1.5, .7, .4), (3.5, .75, .6)], [(0, .75, .7), (2.5, .7, .4)]], 55, 78, 4, .72, seed='tp2')
-    pn += N(TAG, '[E4 A4 C5 G5]:q. [G4 C5 D5 E5]:e r:h | [F4 A4 C5 D5]:q. [F#4 Bb4 C5 F5]:e> r:h |', .7)
+    pn += N(TAG, '[E4 A4 C5 G5]:q. [G4 C5 D5 E5]:e r:h | [F#4 A4 C5 E5]:q. [F#4 Bb4 C5 F5]:e> r:h |', .7)
     s.play('piano', pn, -30.5)
     # strings behind: the held chords, and the bite in the shout
     s.play('violas', pads(ch(A2, A_OUT), 53, 72, 3, .42) + pads(ch(A3, A_BACK), 53, 74, 3, .55) + pads(ch(A4, A_BACK, 2), 54, 76, 3, .65), -32, name='violas held')
     spic = "r:h r:e G5:e D6:e Bb5:e | r:w | r:h r:e G5:e D6:e Bb5:e | r:w | G5:s Ab5:s Bb5:s C6:s D6:q r:h | r:w | r:h. D5:s Eb5:s F#5:s A5:s | Bb5:e' r:e r:h. |"
     s.play('violins', N(A3, spic, .7, art='spic') + shift(N(A4, spic, .85, art='spic'), 0, 2), -29.5, name='violins biting')
     # the countermelody over the last chorus
-    ctr = 'D5:h.- E5:q- | E5:h- D5:q- C5:q- | D5:h.- G5:q- | E5:h.- D5:q- | G5:h- F5:h- | Eb5:h- D5:h- | C5:h- Eb5:q- F#5:q- | G5:h.+e r:e |'
+    ctr = 'D5:h.- F5:q- | E5:h- D5:q- C5:q- | D5:h.- G5:q- | E5:h.- D5:q- | G5:h- F5:h- | Eb5:h- D5:h- | C5:h- Eb5:q- F#5:q- | G5:h.+e r:e |'
     s.play('violins', shift(N(A4, ctr, .75), 0, 14), -28.5, name='violins over')
     # the rise: tremolo on the new key's fifth, a third at a time
     s.play('violins', N(RISE, '@.25 [B4 F5]:w- | [D5 G#5]:w- | [F5 B5]:h- [G#5 D6]:h- /@.95 | [E5 B5]:q r:q r:h |', .25, art='trem'), -28, name='violins trembling')
     s.play('violas', N(RISE, '@.25 [E4 B4]:w- | [F4 B4]:w- | [G#4 D5]:h- [B4 F5]:h- /@.95 | [G#4 E5]:q r:q r:h |', .25, art='trem'), -30, name='violas trembling')
-    calls = "r:q C5:e G4:e A4:e D5:q.- | C5:q r:q D5:e A4:e B4:e E5:e- | E5:q D5:e A4:e B4:e E5:e r:e F5:e | E5:q'> r:q r:h |"
+    calls = "r:q C5:e G4:e A4:e D5:q.- | B4:q r:q D5:e A4:e B4:e E5:e- | E5:q D5:e A4:e B4:e E5:e r:e F5:e | E5:q'> r:q r:h |"
     s.play('horn', N(RISE, calls, .75), -27, name='horn calling')
     s.play('tenor', N(RISE, calls, .7)[4:], -28.5, name='tenor calling')
     s.play('timpani', N(GAR, 'G2:q r:h. | r:w | r:w | r:h G2:q r:q | G2:q r:h. | r:w | r:w | r:h G2:q r:q |', .5) + N(RISE, 'E3:q r:h. | E3:q r:h. | @.3 E3:s E3:s E3:s E3:s E3:s E3:s E3:s E3:s E3:s E3:s E3:s E3:s E3:s E3:s E3:s E3:s /@.95 | E3:q r:h. |', .5) + N(B2, 'C3:q r:h. |', .6), -29)
@@ -207,4 +210,4 @@ def record(lib):
     return s
 
 
-MASTER = dict(target=-16.0, ceiling=-1.5, tilt=(('peak', 260, 0.7, -1.5), ('hs', 9000, 1.5)))
+MASTER = dict(target=-16.0, ceiling=-1.5, tilt=(('peak', 80, 1.3, -3.5), ('peak', 280, 0.7, -1.5), ('hs', 4500, 2.5), ('hs', 10000, 1.5)))

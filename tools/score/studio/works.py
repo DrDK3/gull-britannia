@@ -5,7 +5,7 @@ import os
 import time
 import numpy as np
 import soundfile as sf
-from . import band, dsp
+from . import band, dsp, harmony
 from .desk import master
 
 ALL = ['theme', 'day', 'night', 'action', 'stings', 'ends']
@@ -26,6 +26,21 @@ def report(s):
                 used=sorted(r.used))
 
 
+def readings(desk, part):
+    """The balance, a column to every part: each channel against the whole."""
+    whole = desk.meter.get('all')
+    for n, v in desk.meter.items():
+        print('  %-24s' % n, ' '.join('%5s' % ('.' if q <= -60 else f'{q - w:.0f}' if n != 'all' else f'{q:.0f}') for q, w in zip(v, whole)))
+
+
+def page(s):
+    """What the page says of itself: how many notes, and which held ones rub against their chord."""
+    parts = {n: v for g in s.score.values() for n, v in g.items()}
+    print(f'{s.name}: {len(parts)} parts, {sum(len(v) for v in parts.values())} notes and strokes')
+    for line in harmony.check(parts, s.chart, s.bar):
+        print('  ' + line)
+
+
 def make(lib, piece, work, only=None):
     t = time.time()
     mod = importlib.import_module(f'pieces.{piece}')
@@ -34,12 +49,13 @@ def make(lib, piece, work, only=None):
     else:
         s = mod.record(lib)
         if band.DRY:
-            print(piece, 'reads')
+            page(s)
             return
         x = s.desk.mix('bed')
+        s.desk.stems = None
+        s.desk._read('all', x)
         y, said = master(x, **mod.MASTER)
         save(work, piece, y, dict(name=piece, bpm=s.bpm, beats=s.bar, bars=s.bars, lead=s.lead, cuts=mod.CUTS, master=said, channels=s.desk.notes, **report(s)))
         print(piece, 'LUFS', round(dsp.lufs(y), 2), 'TP', round(dsp.true_peak_db(y), 2), said)
-        for n in s.desk.notes:
-            print('  %-24s %s %s' % (n[0], n[1], n[2:]))
+        readings(s.desk, 4)
     print(f'{piece}: {time.time() - t:.0f} s')

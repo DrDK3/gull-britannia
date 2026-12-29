@@ -91,6 +91,29 @@ def _biquad(kind, f, q=0.707, db=0.0):
     return np.concatenate([b, a])
 
 
+@njit(cache=True, fastmath=True)
+def _cascade(x, sos):
+    out = np.empty_like(x)
+    n, chans = x.shape
+    for c in range(chans):
+        for k in range(sos.shape[0]):
+            b0, b1, b2, _, a1, a2 = sos[k]
+            z1 = z2 = 0.0
+            for i in range(n):
+                v = float(x[i, c] if k == 0 else out[i, c])
+                y = b0 * v + z1
+                z1 = b1 * v - a1 * y + z2 + 1e-25
+                z2 = b2 * v - a2 * y
+                out[i, c] = y
+    return out
+
+
+def filt(x, sos):
+    y = x if x.ndim == 2 else x[:, None]
+    out = _cascade(np.ascontiguousarray(y), np.asarray(sos, np.float64))
+    return out if x.ndim == 2 else out[:, 0]
+
+
 def eq(x, *bands):
     """Bands: ('hp', 80), ('lp', 9000), ('hp2', 80) for a steeper one, ('peak', f, q, db), ('ls', f, db), ('hs', f, db)."""
     sos = []
@@ -108,7 +131,7 @@ def eq(x, *bands):
             sos.append(_biquad(k, b[1], 0.707, b[2]))
     if not sos:
         return x
-    return signal.sosfilt(np.array(sos), x, axis=0).astype(np.float32)
+    return filt(x.astype(np.float32), np.array(sos))
 
 
 # ------------------------------------------------------------------ dynamics
@@ -278,11 +301,12 @@ def stretch(x, times, rng, window=0.25):
 
 # ------------------------------------------------------------------ loudness (ITU-R BS.1770)
 
+_KW = np.array([[1.53512485958697, -2.69169618940638, 1.19839281085285, 1.0, -1.69065929318241, 0.73248077421585],
+                [1.0, -2.0, 1.0, 1.0, -1.99004745483398, 0.99007225036621]])
+
+
 def _k(x):
-    b1 = np.array([1.53512485958697, -2.69169618940638, 1.19839281085285])
-    a1 = np.array([1.0, -1.69065929318241, 0.73248077421585])
-    y = signal.lfilter(b1, a1, x, axis=0)
-    return signal.lfilter([1.0, -2.0, 1.0], [1.0, -1.99004745483398, 0.99007225036621], y, axis=0)
+    return filt(x.astype(np.float64), _KW)
 
 
 def _blocks(x, block, hop):
