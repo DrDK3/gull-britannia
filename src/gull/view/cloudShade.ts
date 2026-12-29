@@ -84,7 +84,8 @@ uniform sampler2D uTile;
 #endif
 uniform vec4 uCloudShade;
 float cloudLeft( vec2 p, float far ) {
-	float n = textureLod( uTile, p * ${CLOUD_PER_M.toFixed(7)} + uCloudShade.xy, min( 0.6 + far * 0.0004, 3.0 ) ).r;
+	// (As softly as the sky reads its heaps: a shadow has its cloud's own broad edge, not the noise's rags.)
+	float n = textureLod( uTile, p * ${CLOUD_PER_M.toFixed(7)} + uCloudShade.xy, min( 2.2 + far * 0.0004, 3.6 ) ).r;
 	return 1.0 - uCloudShade.z * smoothstep( 0.0, ${EDGE.toFixed(2)}, ( n - 1.0 + uCloudShade.w ) / ( 0.35 + 0.65 * uCloudShade.w ) );
 }
 `;
