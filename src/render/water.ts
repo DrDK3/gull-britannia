@@ -300,7 +300,9 @@ vec3 skyIn(vec3 r, float rough) {
     float inv = 1.0 / (up + 0.055);
     float n = textureLod(uTile, r.xz * (inv * ${glf(CLOUD_TURN)}) + uCloudAt, 3.5 + 9.0 * rough).r; // handoff: (skies) at the sky's own place
     float in_ = smoothstep(-0.12 - rough, 0.22 + rough, n - (1.0 - uCloud.x));
-    in_ = mix(in_, 0.8 * uCloud.x, smoothstep(3.0, 9.0, inv)); // handoff: (skies) the layer ends there in the sky too: far water has the clouds' mean, not streaks of them
+    // handoff: (skies) the layer ends there in the sky too: far water has the clouds' mean, not streaks of them. (the lead, O-94) Sooner than the sky's
+    // own end, 1.8 to 5 for 3 to 9: looked along, a breezy sea drew each small cloud as a hard pale streak, and read as a mirror again.
+    in_ = mix(in_, 0.8 * uCloud.x, smoothstep(1.8, 5.0, inv));
     sky = mix(sky, mix(uShade, uLit, 0.35 + 0.3 * in_), in_ * exp(-inv * 0.05) * (1.0 - uCloud.y));
   }
   if (uCloud.y > 0.01) {
