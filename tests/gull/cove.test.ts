@@ -3,10 +3,10 @@
  * discoveries is found, done, kept, and there on the next visit; none has a marker, an order, a medal or a book line;
  * and the four people keep to the ground they are drawn on (docs/design/cove.md).
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { loadCove, saveCove } from '../../src/gull/app/progress';
 import { cleanCove, COVE, COVE_LINES, Cove, noCove, type CoveRecord } from '../../src/gull/game/cove';
 import { FreeFlight } from '../../src/gull/game/free';
-import { Mode } from '../../src/gull/game/gull';
 import { ItemState } from '../../src/gull/game/items';
 import type { MissionEvent } from '../../src/gull/game/mission';
 import { createMission } from '../../src/gull/game/operations';
@@ -201,6 +201,22 @@ describe('the cove', () => {
   it('reads any record it is given, and only a plain yes counts', () => {
     for (const raw of [null, undefined, 3, 'yes', [], { piece: 1, ticket: 'true' }]) expect(cleanCove(raw)).toEqual(noCove());
     expect(cleanCove({ piece: true, other: 1 })).toEqual({ piece: true, ticket: false, boats: false });
+  });
+
+  it('is kept under a key of its own: a save from before it loads whole, and a damaged one costs nothing else', () => {
+    const store = new Map([['gull-britannia.survey.v1', 'as it was'], ['gull-britannia.progress.v1', 'as it was']]);
+    vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) });
+    try {
+      expect(loadCove()).toEqual(noCove());
+      saveCove({ piece: true, ticket: false, boats: true });
+      expect(loadCove()).toEqual({ piece: true, ticket: false, boats: true });
+      store.set('gull-britannia.cove.v1', '{not json');
+      expect(loadCove()).toEqual(noCove());
+      expect(store.get('gull-britannia.survey.v1')).toBe('as it was');
+      expect(store.get('gull-britannia.progress.v1')).toBe('as it was');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

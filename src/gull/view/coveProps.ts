@@ -11,7 +11,6 @@ import { PAL } from './palette';
 import { buildCrate, buildNest, Mesher, propGroup, type PropShop } from './props';
 
 const M4 = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')).setPosition(x, y, z);
-const flat = (y: number) => () => y;
 
 export const COVE_PROPS = new Set(['cove_hull', 'cove_afloat', 'cove_box', 'cove_tablecloth', 'cove_chain', 'cove_board', 'cove_seat', 'cove_line', 'cove_nest', 'cove_paper']);
 
