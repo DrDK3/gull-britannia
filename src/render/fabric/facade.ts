@@ -64,7 +64,7 @@ const ALBEDO = 0.74;
  * Wall colours of 1967 with their shares (docs/1967/fabric.md, "Walls"): mostly off-white, cream and grey render,
  * weathered; bare grey-brown rubble; a few pale washes; very little strong paint.
  */
-const WALLS: { hex: number; w: number; finish: number }[] = [
+export const WALLS: { hex: number; w: number; finish: number }[] = [
   { hex: 0xe6e1d3, w: 9, finish: FINISH.paint },
   { hex: 0xddd6c4, w: 9, finish: FINISH.paint },
   { hex: 0xd9d3c6, w: 8, finish: FINISH.paint },
@@ -324,6 +324,43 @@ const FOOT_SHADE_GLSL = /* glsl */ `
 if (vWall.z > 0.0) reflectedLight.indirectDiffuse *= mix(${FOOT_SHADE.street.toFixed(2)}, 1.0, smoothstep(-0.5, 7.0, vWall.y)) * mix(${FOOT_SHADE.joint.toFixed(2)}, 1.0, smoothstep(-0.05, 0.45, vWall.y));
 `;
 
+/**
+ * Gull Britannia: (limewash) how long ago a front was painted, by the house's seed (0 to 96): 0.05 this spring, 0.5 to 1 some
+ * years since, up to 1.8 not since before the war. Not even: `fresh` of the houses are new, `old` of them long neglected, and the
+ * rest between. Next-door numbers are far apart in it, so a row has all three. Every stain and flake is scaled by it, and so is
+ * the paint's own lightness (`COAT_YEARS`), which is what tells from the river.
+ */
+export const COAT = { fresh: 0.24, old: 0.2 } as const;
+export function coatAge(seed: number): number {
+  const u = (seed * 0.387 + 0.21) % 1;
+  if (u < COAT.fresh) return 0.05 + (0.13 * u) / COAT.fresh;
+  if (u < 1 - COAT.old) return 0.5 + (0.5 * (u - COAT.fresh)) / (1 - COAT.old - COAT.fresh);
+  return 1.3 + (0.5 * (u - 1 + COAT.old)) / COAT.old;
+}
+/**
+ * What those years do to a painted front as a whole: lightness this spring, at one (some ten years) and at the worst; and the
+ * strength of its own colour, new and at the worst (lime and pigment wash out together; a new wash is the palette's, no stronger).
+ */
+export const COAT_YEARS = { light: [1.17, 0.95, 0.74], colour: [1.15, 0.8] } as const;
+/** A painted front's colour (linear) after its years: the shader's rule, for tests. */
+export function yearsOf(c: readonly [number, number, number], age: number): [number, number, number] {
+  const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+  const on = Math.max(age - 1, 0) * 1.25;
+  const l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const k = mix(COAT_YEARS.colour[0], COAT_YEARS.colour[1], Math.min(age * 0.6, 1));
+  const light = mix(mix(COAT_YEARS.light[0], COAT_YEARS.light[1], Math.min(age, 1)), COAT_YEARS.light[2], on);
+  return c.map((x, i) => Math.max(mix(l, x, k), 0) * light * mix(1, YEARS_TINT[i]!, on)) as [number, number, number];
+}
+const YEARS_TINT = [1.02, 0.985, 0.91] as const;
+const COAT_GLSL = /* glsl */ `
+          float ageU = fract(seed * 0.387 + 0.21);
+          float age = ageU < ${COAT.fresh.toFixed(2)} ? 0.05 + ${(0.13 / COAT.fresh).toFixed(4)} * ageU
+            : ageU < ${(1 - COAT.old).toFixed(2)} ? 0.5 + ${(0.5 / (1 - COAT.old - COAT.fresh)).toFixed(4)} * (ageU - ${COAT.fresh.toFixed(2)})
+            : 1.3 + ${(0.5 / COAT.old).toFixed(4)} * (ageU - ${(1 - COAT.old).toFixed(2)});
+          // Nobody paints a blank side or a gable for the look of it.
+          if (sided || gableWall) age = max(age, 0.6);
+`;
+
 /** The buildings' material (one for all; `uNight` 0 by day … 1 at night lights some windows). */
 export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?: { value: THREE.Vector4 } }, low = false): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, envMapIntensity: 0.35 });
@@ -492,9 +529,9 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             plBreast = gableWall && sideOps > 262143.5;
             sideOps = mod(sideOps, 262144.0);
           }
-          // Gull Britannia: (patina) how long since this front was painted (0.3 last spring … 1.3 before the war), and whether it looks
-          // over the river: salt in its paint, and the weather on it.
-          float age = 0.3 + fract(seed * 0.387 + 0.21);
+          // Gull Britannia: (patina; limewash) how long since this front was painted (coatAge, above), and whether it looks over the
+          // river: salt in its paint, and the weather on it.
+          ${COAT_GLSL}
           float riverside = patOpen(vBWorld, wN);
           float shopZoneK = 0.0;
           float sillRun = 0.0;
@@ -558,17 +595,21 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
           bool bareSlate = (fin > 5.5 && fin < 6.5 && storeyY > ${S} - 0.05 || slateTop) && !hasBit(flags, ${FLAG.limed.toFixed(1)});
           if ((wstyle > 0.5 || sided) && !underWall && !bareSlate && (fin < 1.5 || fin > 4.5 && fin < 6.5)) {
             diffuseColor.rgb *= 1.0 + 0.15 * coat + vec3(0.035, 0.0, -0.055) * (fract(seed * 0.377) - 0.5) * 2.0;
+            // Gull Britannia: (limewash) the years, on the whole front: chalk white this spring, dull and grey-brown at the last.
+            float yearsOn = max(age - 1.0, 0.0) * 1.25;
+            diffuseColor.rgb = max(mix(vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))), diffuseColor.rgb, mix(${COAT_YEARS.colour[0].toFixed(2)}, ${COAT_YEARS.colour[1].toFixed(2)}, min(age * 0.6, 1.0))), 0.0);
+            diffuseColor.rgb *= mix(mix(${COAT_YEARS.light[0].toFixed(2)}, ${COAT_YEARS.light[1].toFixed(2)}, min(age, 1.0)), ${COAT_YEARS.light[2].toFixed(2)}, yearsOn) * mix(vec3(1.0), vec3(${YEARS_TINT.map((x) => x.toFixed(3)).join(', ')}), yearsOn);
             // Gull Britannia: (patina) limewash and paint gone thin: what is under it shows, grey and patchy, more on an old coat;
             // and nearer to, where it has lifted, a flake with an edge.
             float gone = 0.5 * ptA.r + 0.5 * ptC.g + 0.16 * (age - 0.8);
-            diffuseColor.rgb = mix(diffuseColor.rgb, base * vec3(0.76, 0.735, 0.69), 0.55 * smoothstep(0.6, 0.98, gone));
+            diffuseColor.rgb = mix(diffuseColor.rgb, base * vec3(0.76, 0.735, 0.69), 0.55 * smoothstep(0.1, 0.6, age) * smoothstep(0.6, 0.98, gone));
             float flake = 0.62 * ptA.g + 0.38 * ptC.r + 0.13 * (age - 1.15) + 0.03 * riverside - 0.05 * step(4.5, fin) + 0.1 * (ptB.a - 0.5) + 0.05 * (ptA.b - 0.5); // (few houses, and most of them a little; its edge crumbled)
             float fw1 = 0.25 * wx + 0.012;
             float lifted = smoothstep(0.8 - fw1, 0.8 + fw1, flake);
             diffuseColor.rgb = mix(diffuseColor.rgb, base * vec3(0.6, 0.565, 0.51), 0.36 * lifted);
             diffuseColor.rgb *= 1.0 - 0.18 * (smoothstep(0.765, 0.8, flake) - lifted) * (1.0 - farY);
             // The front done again to a man's reach off a chair, and never above it.
-            if (fract(seed * 0.437) < 0.17 && fin < 1.5 && !gableWall) {
+            if (fract(seed * 0.437) < 0.17 && fin < 1.5 && !gableWall && age > 0.4) {
               float reach = 2.35 + 0.5 * ptB.g + 0.1 * ptA.g;
               float below = 1.0 - smoothstep(reach - 0.04 - wy, reach + 0.04 + wy, storeyY - vGround.x);
               diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.9, 0.885, 0.85), base * 1.05, below);
@@ -578,7 +619,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             vec2 pq = vec2(vWall.x / 3.7 + seed * 0.31, storeyY / 3.1 + seed * 0.17);
             float pw = bHash(floor(pq) + seed);
             vec2 pv = fract(pq) + 0.03 * (bNoise(vec2(vWall.x, storeyY) * 3.0) - 0.5);
-            float newer = step(pw, 0.1) * inBox(pv, vec2(0.2), vec2(0.5 + 3.0 * pw, 0.48 + 2.0 * fract(pw * 57.0) * 0.18), vec2(0.02));
+            float newer = step(0.4, age) * step(pw, 0.1) * inBox(pv, vec2(0.2), vec2(0.5 + 3.0 * pw, 0.48 + 2.0 * fract(pw * 57.0) * 0.18), vec2(0.02));
             diffuseColor.rgb = mix(diffuseColor.rgb, base * vec3(0.86, 0.87, 0.87), 0.75 * newer);
 #endif
           }
@@ -1317,17 +1358,17 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             wc = mix(wc, bricks ? wc * 0.75 + vec3(0.1, 0.095, 0.085) : wc * vec3(0.5, 0.485, 0.445), clamp((stony || hung ? 0.4 : 0.72) * old1 * sillRun, 0.0, 0.75));
             // The foot: what a wet road throws up, thickest in the last hand's breadth, its edge as uneven as the splashes.
             float splash = smoothstep(0.28 + 0.75 * ptA.r + 0.3 * ptB.g, 0.0, low1);
-            wc = mix(wc, wc * vec3(0.55, 0.51, 0.44) + vec3(0.004, 0.004, 0.003), (0.42 + 0.4 * old1) * splash * (hung ? 0.4 : 1.0));
+            wc = mix(wc, wc * vec3(0.55, 0.51, 0.44) + vec3(0.004, 0.004, 0.003), min(0.2 + 0.6 * old1, 0.9) * splash * (hung ? 0.4 : 1.0));
             wc *= 0.86 + 0.14 * smoothstep(-0.1, 1.5, low1);
             // Rising damp on some, and on most that stand by the river: dark to a line, and salt along the line.
             float damp = 0.55 + 1.1 * ptB.r + 0.35 * ptA.g;
-            float rises = step(fract(seed * 0.531 + 0.1), 0.26 + 0.4 * riverside) * (stony || hung ? 0.0 : 1.0);
+            float rises = smoothstep(0.1, 0.7, age) * step(fract(seed * 0.531 + 0.1), 0.26 + 0.4 * riverside) * (stony || hung ? 0.0 : 1.0);
             wc *= 1.0 - 0.17 * rises * smoothstep(0.05, -0.12, low1 - damp);
             wc = mix(wc, wc * 1.1 + 0.05, 0.45 * rises * smoothstep(0.1, 0.0, abs(low1 - damp - 0.03)) * ptA.g * (1.0 - farY));
             // Green: from the ground up on what looks north, and in the runs.
             float moist = northW * (0.4 + 0.6 * step(0.4, fract(seed * 0.123 + 0.2)));
             float green = moist * (smoothstep(0.7 + 2.6 * ptC.r, 0.0, low1) + 0.6 * spill) * smoothstep(0.15, 0.75, ptA.g * 0.5 + ptB.r * 0.5) + 0.5 * splash * smoothstep(0.6, 0.95, ptC.r);
-            wc = mix(wc, vec3(0.105, 0.118, 0.052), 0.52 * clamp(green, 0.0, 1.0));
+            wc = mix(wc, vec3(0.105, 0.118, 0.052), 0.52 * min(0.15 + age, 1.15) * clamp(green, 0.0, 1.0)); // (limewash) a new coat has none yet
             // Off the river: a chalky bloom on the paint, in patches.
             wc = mix(wc, wc * 1.12 + 0.03, 0.5 * riverside * smoothstep(0.55, 0.95, ptC.b * 0.5 + ptA.r * 0.5) * (stony ? 0.4 : 1.0));
             // Crazing in old render, near to.
@@ -1451,7 +1492,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.08, 0.2), max(mix(sur, surA, far) - inWin, 0.0));
           }
           // Gull Britannia: (patina) gloss paint, gone yellow and dirty in its corners by the front's age.
-          frameCol *= 1.0 - (0.1 + 0.12 * ptA.g) * age * vec3(0.8, 0.95, 1.3);
+          frameCol *= 1.0 - (0.1 + 0.12 * ptA.g) * (shopFloor ? 0.3 + ageU : min(age * 1.3, 2.0)) * vec3(0.8, 0.95, 1.3);
           diffuseColor.rgb = mix(diffuseColor.rgb, frameCol, frame);
           diffuseColor.rgb = mix(diffuseColor.rgb, glassCol, glass);
           float standsOut = clamp(sillBand + sillLit, 0.0, 1.0);

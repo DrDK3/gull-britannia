@@ -1,8 +1,8 @@
 # python3 -I tools/limewash/spread.py <dir> [<dir> ...]: how far apart the town's fronts stand, from the pictures of
 # FRONTS=1 SWAP=tools/limewash/fronts.js tools/cinema/frames.cjs. Needs Pillow and numpy.
-# A front is a patch of one house's plain walling that looks one way, 30 pixels or more, no pixel beside another thing.
-# For the picture ("seen") and for the paint with no light on it ("paint"), over the painted fronts (render, roughcast,
-# stucco) and over all: L*, the mean, the standard deviation, how many in a hundred lie within a tenth of the mean, the
+# A front is a patch of one house's plain walling that looks one way, 8 pixels or more, no pixel beside another thing.
+# For the picture ("seen") and for the paint with no light on it ("paint"), over the painted fronts (render, roughcast
+# and stucco; not hung slate) and over all: L*, the mean, the standard deviation, how many in a hundred lie within a tenth of the mean, the
 # palest and the darkest twentieth from it; and the spread of a* and b* (the hue), with how many are cool or pink.
 import json
 import os
@@ -11,7 +11,7 @@ from collections import deque
 import numpy as np
 from PIL import Image
 
-MIN = 30
+MIN = 8
 
 
 def lab(rgb):
@@ -68,9 +68,10 @@ def say(tag, fs, k):
     L = v[:, 0]
     m = L.mean()
     lo, hi = np.percentile(L, [5, 95])
+    mid = [(np.percentile(v[:, i], 84) - np.percentile(v[:, i], 16)) / 2 for i in range(3)]
     chroma = np.hypot(v[:, 1], v[:, 2])
-    print('  %-14s %3d fronts  L* mean %.1f sd %.1f; within a tenth %3.0f%%; darkest twentieth %+.1f, palest %+.1f | a* sd %.2f, b* sd %.2f; chroma %.1f; cool or pink %2.0f%%'
-          % (tag + ' ' + k, len(fs), m, L.std(), 100 * np.mean(np.abs(L - m) <= 0.1 * m), lo - m, hi - m, v[:, 1].std(), v[:, 2].std(), chroma.mean(), 100 * np.mean((v[:, 2] - np.median(v[:, 2]) < -5) | (v[:, 1] - np.median(v[:, 1]) > 3))))
+    print('  %-14s %3d fronts  L* mean %.1f sd %.1f; within a tenth %3.0f%%; darkest twentieth %+.1f, palest %+.1f | two thirds lie within L* %.1f, a* %.1f, b* %.1f; chroma %.1f; cool or pink %2.0f%%'
+          % (tag + ' ' + k, len(fs), m, L.std(), 100 * np.mean(np.abs(L - m) <= 0.1 * m), lo - m, hi - m, *mid, chroma.mean(), 100 * np.mean((v[:, 2] - np.median(v[:, 2]) < -5) | (v[:, 1] - np.median(v[:, 1]) > 3))))
 
 
 for d in sys.argv[1:]:
@@ -81,7 +82,7 @@ for d in sys.argv[1:]:
             name = f[:-7]
             fs = allf[name] = fronts(d, name)
             print(' ' + name)
-            painted = [x for x in fs if x['fin'] in (0, 1, 5, 6)]
+            painted = [x for x in fs if x['fin'] in (0, 1, 5)]
             # One way the light falls: the bearing most fronts look, with its two neighbours.
             if painted:
                 b = np.bincount([x['bear'] for x in painted], minlength=16)
