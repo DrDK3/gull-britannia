@@ -82,7 +82,7 @@ export interface Material {
 
 export const MATERIAL: Record<string, Material> = {
   // A slate roof: thin, stiff, light, in small pieces; a dry tick that rings high and briefly.
-  slate: { modes: [{ f: 1310, tau: 0.013, amp: 1 }, { f: 1930, tau: 0.011, amp: 0.7 }, { f: 2870, tau: 0.006, amp: 0.3 }, { f: 4870, tau: 0.004, amp: 0.2 }, { f: 640, tau: 0.012, amp: 0.7 }], grit: 0.2, hard: 0.9 },
+  slate: { modes: [{ f: 1310, tau: 0.013, amp: 1 }, { f: 1720, tau: 0.01, amp: 0.55 }, { f: 2870, tau: 0.006, amp: 0.3 }, { f: 4870, tau: 0.004, amp: 0.2 }, { f: 640, tau: 0.012, amp: 0.7 }], grit: 0.2, hard: 0.9 },
   // Granite and limestone setts: dead, with a little grit; the energy is the contact itself.
   stone: { modes: [{ f: 1240, tau: 0.005, amp: 0.6 }, { f: 2150, tau: 0.003, amp: 0.3 }, { f: 560, tau: 0.007, amp: 0.7 }], grit: 0.6, hard: 0.8 },
   // Planks over a void: low, hollow, a little longer.

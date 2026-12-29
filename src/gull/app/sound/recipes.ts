@@ -199,7 +199,7 @@ export const RECIPES: Record<string, Recipe> = {
   gust: { group: 'world', note: 'A gust on its way: a rush that swells over a second and a half, rising.', len: 2, caption: 'Gust coming', layers: [hiss(1.1, 0.7, 0.32, bp(300, 0.8, 1100), { color: 'brown' }), hiss(1.2, 0.6, 0.1, hp(2000))] },
   alert: { group: 'alert', note: 'Spotted: a stab of muted brass (also the submarine’s klaxon, three times).', len: 0.55, caption: 'Alarm sounds', layers: brass([58, 61, 65, 70], 0, 0.01, 0, 0.5, 0.11, 1800) },
   lost: { group: 'alert', note: 'Line of sight broken.', len: 0.55, layers: [tone('triangle', [[0, 620], [0.45, 300]], 0.01, 0.45, 0.32)] },
-  spotted: { group: 'file6', note: 'The searchlight finds you: a relay’s snap and a bright electric zing.', len: 0.6, caption: 'Searchlight on you', layers: [hiss(0.001, 0.03, 0.45, hp(1500)), tone('square', [[0, 90], [0.05, 60]], 0.002, 0.05, 0.22, { filter: lp(600) }), tone('sawtooth', [[0, 1800], [0.5, 2400]], 0.01, 0.5, 0.06, { at: 0.02, filter: bp(2200, 4) })] },
+  spotted: { group: 'file6', note: 'The searchlight finds you: a relay’s snap and a bright electric zing.', len: 0.72, caption: 'Searchlight on you', layers: [hiss(0.001, 0.03, 0.45, hp(1500)), tone('square', [[0, 90], [0.05, 60]], 0.002, 0.05, 0.22, { filter: lp(600) }), tone('sawtooth', [[0, 1800], [0.5, 2400]], 0.01, 0.5, 0.06, { at: 0.02, filter: bp(2200, 4) })] },
   light_lost: { group: 'file6', note: 'The searchlight lets you go: the relay drops out.', len: 0.3, caption: 'Searchlight loses you', layers: [hiss(0.001, 0.025, 0.3, hp(1200)), tone('square', [[0, 70], [0.15, 45]], 0.002, 0.15, 0.12, { filter: lp(400) })] },
 
   // ---- the alert ladder: each rung its own cue. Up is bells and then the alarm; down is wood blocks, falling.

@@ -744,19 +744,31 @@ function ramp(sr: number, r: Rng): Buf {
 }
 
 /** The searchlight's arc striking: a relay's snap and the carbons' fizz. */
-function arcStrike(sr: number, r: Rng, zing = 0): Buf {
-  const out = buf(sr, zing ? 0.6 : 0.4);
+function arcStrike(sr: number, r: Rng): Buf {
+  const out = buf(sr, 0.4);
   mixInto(out, knock(sr, 0.08, LINK, 1, r), 0, 1);
   const fizz = white(out.length, r);
   filter(fizz, sr, 'hp', 2500, 0.7);
   // The arc's own hum: the supply's ripple, rough.
   for (let i = 0; i < fizz.length; i++) fizz[i] = fizz[i]! * (0.5 + 0.5 * Math.sign(Math.sin((2 * Math.PI * 100 * i) / sr)));
-  shape(fizz, sr, 0.005, zing ? 0.2 : 0.12);
+  shape(fizz, sr, 0.005, 0.12);
   mixInto(out, fizz, 0, 0.3);
-  if (zing) {
-    const z = voice(sr, { dur: 0.45, f0: (k) => 1800 * (1 + 0.3 * k), amp: arc(0.05, 0.6), tilt: () => 6, formants: () => [[2200, 800, 1]], breath: () => 0.2, jitter: 0.01 }, r);
-    mixInto(out, z, 0.02 * sr, 0.2);
-  }
+  return out;
+}
+
+/** (mixdown) Caught in the light: the big contactor thrown over, the arc's fizz and the supply's growl swelling as the beam finds her. */
+function caught(sr: number, r: Rng): Buf {
+  const out = buf(sr, 0.7);
+  const box: Material = { modes: [{ f: near(r, 165, 0.05), tau: 0.05, amp: 1 }, { f: near(r, 395, 0.05), tau: 0.035, amp: 0.9 }, { f: 960, tau: 0.02, amp: 0.6 }, { f: 1650, tau: 0.01, amp: 0.3 }], grit: 0.1, hard: 0.7 };
+  mixInto(out, knock(sr, 0.3, box, 1, r), 0, 1);
+  mixInto(out, knock(sr, 0.2, box, 0.5, r), between(r, 0.045, 0.06) * sr, 0.6);
+  const growl = voice(sr, { dur: 0.62, f0: (k) => 100 * (1 + 0.04 * k), amp: arc(0.12, 0.75), tilt: () => 4, formants: () => [[700, 300, 1], [1500, 500, 0.7]], breath: () => 0.15, jitter: 0.01 }, r);
+  mixInto(out, growl, 0.02 * sr, 0.55);
+  const fizz = white(Math.ceil(0.55 * sr), r);
+  filter(fizz, sr, 'bp', 1900, 0.5);
+  for (let i = 0; i < fizz.length; i++) fizz[i]! *= 0.55 + 0.45 * Math.sin((2 * Math.PI * 100 * i) / sr);
+  shape(fizz, sr, 0.03, 0.2);
+  mixInto(out, fizz, 0.02 * sr, 0.35);
   return out;
 }
 
@@ -876,7 +888,7 @@ export const MACHINE_FX: Record<string, FxDef> = {
   chain: { sr: 32000, len: 0.8, takes: 4, loud: -20, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => chain(sr, r) },
   ramp: { len: 0.9, takes: 3, loud: -16, spread: { rate: 0.05, gain: 1 }, make: (sr, r) => ramp(sr, r) },
   light_on: { sr: 32000, len: 0.4, takes: 3, loud: -20, spread: { rate: 0.04, gain: 1 }, make: (sr, r) => arcStrike(sr, r) },
-  spotted: { sr: 32000, len: 0.6, takes: 3, loud: -15, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => arcStrike(sr, r, 1) },
+  spotted: { sr: 32000, len: 0.7, takes: 4, loud: -17, hold: 8, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => caught(sr, r) },
   light_lost: { len: 0.3, takes: 3, loud: -20, spread: { rate: 0.04, gain: 1 }, make: (sr, r) => lightLost(sr, r) },
   bell_buoy: { sr: 16000, len: 1.6, takes: 4, loud: -20, spread: { rate: 0.02, gain: 2 }, make: (sr, r) => bellBuoy(sr, r) },
   boom_chain: { sr: 22050, len: 1.4, takes: 4, loud: -18, spread: { rate: 0.05, gain: 1.5 }, make: (sr, r) => boomChain(sr, r) },

@@ -6,7 +6,8 @@
  * fetched once sound is on.
  *
  * The mix:   effects engine (gull · near · world · people · mission, the hall) ─ effects ─┐
- *            music ──────────────────────────────────────────────────────────── music ───┴─ master ─ headroom ─ limiter ─ out
+ *            the desk's own (the interface) ─────────────────────────────────────────────┤
+ *            music ─ music ─ room for the cues (stage/room.ts) ──────────────────────────┴─ master ─ headroom ─ compressor ─ limiter ─ out
  *
  * Nothing exists until the first user gesture (unlock), so nothing can play on the loading screen. Voices are capped
  * (VOICE_CAP one-shots at once; BED_CAP beds), and every graph is taken apart when it ends (`stats()` counts the nodes
@@ -29,6 +30,7 @@ import type { Moving, StandOptions } from './sound/fx/engine';
 import { whereSaid, type About, type Ear, type Listening } from './sound/stage/ear';
 import { MIX, moveTime, type MixState } from './sound/stage/states';
 import type { Face } from './sound/stage/place';
+import { RoomForCues, backFor } from './sound/stage/room';
 import { fingerOnly, readDevice } from './device';
 export { FOLK_CAPTION } from './sound/music/player';
 export { VOICE_CAP, BED_CAP } from './sound/fx/engine';
@@ -79,6 +81,8 @@ export class GameAudio {
   private master?: GainNode;
   private fxBus?: GainNode;
   private musicBus?: GainNode;
+  /** (mixdown) The music's way out, which makes room for what tells the player something (stage/room.ts). */
+  private room?: RoomForCues;
   /** (mixdown) The interface's own sounds: the effects' volume, and heard in the pause menu, where the effects are not. */
   private deskBus?: GainNode;
   /** (mixdown) The last sound asked of the desk while it could not answer yet (the press that turns the sound on), until when (ms). */
@@ -130,12 +134,18 @@ export class GameAudio {
       this.fxBus = ctx.createGain();
       this.fxBus.connect(this.master);
       this.musicBus = ctx.createGain();
-      this.musicBus.connect(this.master);
+      this.room = new RoomForCues(ctx);
+      this.musicBus.connect(this.room.input);
+      this.room.out.connect(this.master);
       this.deskBus = ctx.createGain();
       this.deskBus.connect(this.master);
       this.store = new FxStore(ctx);
       this.engine = new Engine(ctx, this.store, this.fxBus, this.synth, Math.floor(Math.random() * 2 ** 31));
       this.engine.onPlayed = (name, at) => this.caption(name, at);
+      this.engine.onTelling = (name, cue, t) => {
+        const b = backFor(name, cue);
+        if (b) this.room!.back(b, t);
+      };
       this.engine.callers = this.callers;
       this.engine.movingAt = (at) => this.movingAt?.(at);
       this.engine.roomed = (at) => this.roomed?.(at);
@@ -169,7 +179,7 @@ export class GameAudio {
       // in, MUSIC_HALL_DB under the dry music. The hall's return passes the effects' trim, which is taken off here.
       const toHall = ctx.createGain();
       toHall.gain.value = Math.pow(10, (MUSIC_HALL_DB - FX_TRIM_DB) / 20);
-      this.musicBus.connect(toHall).connect(this.engine.hallIn);
+      this.room.out.connect(toHall).connect(this.engine.hallIn);
       this.timer = setInterval(() => this.schedule(), 40);
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();

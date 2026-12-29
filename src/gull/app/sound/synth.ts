@@ -3,6 +3,7 @@
  * (tools/measure-sound.cjs renders through the latter). Every node made is counted (`Synth.alive`), and every graph is
  * taken apart when its last source ends, so the count is the number of nodes in use now.
  */
+import { limit } from './limit/node';
 import { LOOPS, RECIPES, type FilterSpec, type Layer, type LoopRecipe, type Recipe } from './recipes';
 
 const SILENT = 0.0001;
@@ -17,15 +18,15 @@ export function seeded(seed: number): () => number {
 }
 
 /**
- * The end of the mix: 5 dB of headroom, a limiter (a fast compressor, hard above −6 dBFS) and a trim into `out`. Returns
- * the node to feed. The game and the measuring tool both use it, so what is measured is what is heard.
+ * The end of the mix: 5 dB of headroom, a fast compressor (hard above −6 dBFS), a trim, and (mixdown) the limiter that
+ * lets nothing over the line whatever comes (limit/node.ts), into `out`. Returns the node to feed. The game and the measuring tool both use it, so what is measured is what is heard.
  */
 export function masterChain(ctx: BaseAudioContext, out: AudioNode = ctx.destination): GainNode {
   return masterParts(ctx, out).input;
 }
 
 /** (soundstage) The same, with its limiter in hand, so that what it takes off can be read (sound/stage/bench.ts). */
-export function masterParts(ctx: BaseAudioContext, out: AudioNode = ctx.destination): { input: GainNode; limiter: DynamicsCompressorNode } {
+export function masterParts(ctx: BaseAudioContext, out: AudioNode = ctx.destination): { input: GainNode; limiter: DynamicsCompressorNode; trim: GainNode } {
   const limiter = ctx.createDynamicsCompressor();
   limiter.threshold.value = -6;
   limiter.knee.value = 3;
@@ -35,11 +36,12 @@ export function masterParts(ctx: BaseAudioContext, out: AudioNode = ctx.destinat
   // The compressor adds its own make-up gain; a trim after it keeps the peak under −1 dBFS with room to spare.
   const trim = ctx.createGain();
   trim.gain.value = Math.pow(10, -2.5 / 20);
-  limiter.connect(trim).connect(out);
+  limiter.connect(trim);
+  void limit(ctx, trim, out);
   const headroom = ctx.createGain();
   headroom.gain.value = Math.pow(10, -5 / 20);
   headroom.connect(limiter);
-  return { input: headroom, limiter };
+  return { input: headroom, limiter, trim };
 }
 
 export interface LoopHandle {

@@ -4,6 +4,7 @@
 //
 //   PORT=5430 node tools/measure-stage.cjs states
 //   PORT=5430 node tools/measure-stage.cjs overBed '["calm","watched3"]'
+//   PORT=5430 node tools/measure-stage.cjs jobs <outdir> '[["a","states",[]],["b","overBed",[["calm"]]]]'   (several in one browser, each to <outdir>/<name>.json)
 //   PORT=5430 node tools/measure-stage.cjs wav <outdir> <name> <job> '<args>'     (a job that returns { pcm, rate })
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs');
@@ -11,12 +12,13 @@ const http = require('http');
 const path = require('path');
 const { chromium } = require('playwright');
 
-const root = path.resolve(__dirname, '..');
+const root = path.resolve(process.env.ROOT || path.join(__dirname, '..'));
 const PORT = +(process.env.PORT || 5430);
 const argv = process.argv.slice(2);
 const wav = argv[0] === 'wav' ? { dir: argv[1], name: argv[2] } : undefined;
+const many = argv[0] === 'jobs' ? { dir: argv[1], list: JSON.parse(argv[2]) } : undefined;
 const [job, args = '[]'] = wav ? argv.slice(3) : argv;
-if (!job || (wav && !fs.existsSync(wav.dir || ''))) {
+if (!job || ((wav || many) && !fs.existsSync((wav ?? many).dir || ''))) {
   console.error('usage: node tools/measure-stage.cjs [wav <existing outdir> <name>] <job> [args as JSON]');
   process.exit(2);
 }
@@ -38,6 +40,13 @@ const up = (url) => new Promise((res) => http.get(url, (r) => (r.resume(), res(r
     page.setDefaultTimeout(0);
     await page.goto(url + '?soundboard');
     await page.waitForFunction(() => !!window.__sound, null, { timeout: 60000 });
+    const tidy = (k, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v);
+    for (const [name, j, a] of many?.list ?? []) {
+      const x = await page.evaluate(async ([jj, aa]) => (await window.__sound.bench())[jj](...aa.map((q) => q ?? undefined)), [j, a]);
+      fs.writeFileSync(path.join(many.dir, `${name}.json`), JSON.stringify(x ?? null, tidy));
+      console.log(name);
+    }
+    if (many) return;
     const out = await page.evaluate(async ([j, a]) => (await window.__sound.bench())[j](...JSON.parse(a)), [job, args]);
     if (wav) {
       const file = path.join(wav.dir, `${wav.name}.wav`);
@@ -50,7 +59,7 @@ const up = (url) => new Promise((res) => http.get(url, (r) => (r.resume(), res(r
       delete out.pcm;
       console.log(file);
     }
-    console.log(JSON.stringify(out, (k, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v)));
+    console.log(JSON.stringify(out, tidy));
   } catch (e) {
     console.error(e);
     code = 1;

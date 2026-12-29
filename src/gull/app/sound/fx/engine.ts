@@ -277,6 +277,8 @@ export class Engine {
   cueAt = -Infinity;
   /** (mixdown) When each effect was last heard on its bus, and where: the same again at once is not two sounds (`twice`). */
   private readonly lately = new Map<string, { t: number; at?: V3 }>();
+  /** (mixdown) Something that may tell the player something begins at `t`: the music makes room for it (stage/room.ts). */
+  onTelling?: (name: string, cue: boolean, t: number) => void;
   /** Called when a sound is heard (for captions). */
   onPlayed?: (name: string, at?: About) => void;
 
@@ -571,7 +573,8 @@ export class Engine {
     if (bus === this.buses.mission && !into && !SMALL.has(name)) {
       this.cueAt = ctx.currentTime;
       this.duckFor(t);
-    }
+      this.onTelling?.(name, true, t);
+    } else if (!into && at && worth > -46) this.onTelling?.(name, false, t);
     if (into?.again) return true;
     if (!into && COMES_BACK.has(name) && ANSWERS.has(this.roomWanted)) this.answer(name, at ?? this.ear.at, g, rate, take, t);
     this.onPlayed?.(name, at && about);
@@ -1203,8 +1206,11 @@ export class Engine {
       this.pending = [];
       for (const p of wait) {
         if (p.until < now) continue;
-        if (this.store.has('fx', p.name)) this.play(p.name, p.at, p.gainDb, p.rate);
-        else this.pending.push(p);
+        if (this.store.has('fx', p.name)) {
+          // (mixdown) The asking was counted when it was made (`twice`).
+          this.lately.delete(p.name);
+          this.play(p.name, p.at, p.gainDb, p.rate);
+        } else this.pending.push(p);
       }
     }
     for (const a of this.beds.values()) {

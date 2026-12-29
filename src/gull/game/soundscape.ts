@@ -154,7 +154,9 @@ export function bedsFor(s: SceneState): Bed[] {
   if (s.airborne) out.push({ name: 'bed_air', gain: (0.3 + 0.7 * rush) * end, tone: rush });
   // A gale in the rigging, and its howl over the river.
   if (gale > 0.05 && !inside) {
-    out.push({ name: 'bed_rigging', gain: gale * clamp01(s.waterNear + 0.3) * ground, tone: gale });
+    // (mixdown) Where there are masts: it once blew in the rigging on a hilltop a mile inland.
+    const masts = clamp01(1.3 * Math.max(s.waterNear, shore));
+    if (masts > 0.05) out.push({ name: 'bed_rigging', gain: gale * masts * ground, tone: gale });
     out.push({ name: 'bed_gale', gain: gale * end, tone: gale });
   }
   // Other gulls: fewer at night, fewer inland (they are the harbour's), and none once it is over.
