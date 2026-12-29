@@ -301,6 +301,14 @@ export class LightSheet {
 }
 
 /**
+ * No sun indoors. The shadow map is coarse and a hull is thin, so stripes of the sun lay on the walls below decks; and
+ * it was its gleam, not its colour, which the share of the day (`sky`) does not touch.
+ */
+const NO_SUN = `#include <lights_fragment_end>
+	reflectedLight.directDiffuse *= 0.0;
+	reflectedLight.directSpecular *= 0.0;`;
+
+/**
  * The paint of a room lit by its own light: the colour (the sheet's paint times the corner's) times the light. `sky` is
  * the share of the day outside that reaches it as well: very little, or a cabin at dusk is as blue as the river.
  */
@@ -314,9 +322,10 @@ export function roomMaterial(map: THREE.Texture | null, light: THREE.Texture, gl
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvRoomUv = aRoomUv;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform sampler2D uRoomLight;\nuniform float uRoomSky;\nvarying vec2 vRoomUv;')
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n\tdiffuseColor.rgb *= texture2D( uRoomLight, vRoomUv ).rgb * ${MOST.toFixed(1)};\n\ttotalEmissiveRadiance *= diffuseColor.rgb;\n\tdiffuseColor.rgb *= uRoomSky;`);
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n\tdiffuseColor.rgb *= texture2D( uRoomLight, vRoomUv ).rgb * ${MOST.toFixed(1)};\n\ttotalEmissiveRadiance *= diffuseColor.rgb;\n\tdiffuseColor.rgb *= uRoomSky;`)
+      .replace('#include <lights_fragment_end>', NO_SUN);
   };
-  m.customProgramCacheKey = () => 'room-1';
+  m.customProgramCacheKey = () => 'room-2';
   return m;
 }
 
@@ -618,8 +627,9 @@ function dayMaterial(map: THREE.Texture | null, light: THREE.Texture, day: { val
 	diffuseColor.rgb *= roomTex.rgb * ${MOST.toFixed(1)} + vRoomLit.rgb + ( roomTex.a * roomTex.a * ${MOST.toFixed(1)} + vRoomLit.a ) * uRoomDay;
 	totalEmissiveRadiance *= diffuseColor.rgb;
 	diffuseColor.rgb *= 0.06;`,
-      );
+      )
+      .replace('#include <lights_fragment_end>', NO_SUN);
   };
-  m.customProgramCacheKey = () => 'room-day-1';
+  m.customProgramCacheKey = () => 'room-day-2';
   return shared(m);
 }
