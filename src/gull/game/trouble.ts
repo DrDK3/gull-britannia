@@ -34,7 +34,7 @@ export class TroubleLog {
   }
 
   /** The player has played this trick once more: which time it is. */
-  play(trick: string): number {
+  tally(trick: string): number {
     const n = (this.played.get(trick) ?? 0) + 1;
     this.played.set(trick, n);
     return n;

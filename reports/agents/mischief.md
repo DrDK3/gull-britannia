@@ -103,10 +103,12 @@ Files' timings (seconds here, on a loaded machine, so read them as "no slower", 
 | m1sugar | 10 | 8 | 6 pass |
 | m1take | 2 | 1 | 4 pass |
 
-No clean baseline for `firststarts1` and `openings`: my edits began while they ran. That run of `firststarts1` failed on its own 900 s limit.
+No clean baseline for `firststarts1` and `openings`: my edits began while they ran. `firststarts1` ran out of its own 900 s limit here both during that run and after the changes; on CI, with the changes, it passed.
 
 Also alone, exit 0: troubleReports 5, trouble4 5, story 16, text 6, m1friend 6, awards 14, narrator 13, voices 13, sitting 6, delivery 6, planprompt34 15, permits 7, people 17, withdrawn 3, playbill 5, turns 7, second 28, secondStarts1 2, openings 11 (479 s), m2 6, m2real 3, standeasy 5, hails 4.
 
+
+**The first CI run failed (e8fa748), in four tests, all mine to fix:** `seatView` and `tossedFood` (the notices were lettered on a canvas where a test has no page), `sound` (it reads any `.play('…')` as a sound: the log's counter is now `tally`), and `stealth`, which held the old answer to a stolen pasty (the sentry suspicious, walking over). That behaviour is changed on purpose, so I changed the test: it now expects the chain, and keeps its price as it was (one shout, one question, no sighting, the Ghost gone). All four pass here.
 
 ## 6. Decisions for the owner (each built as recommended, each open)
 
@@ -125,7 +127,7 @@ Also alone, exit 0: troubleReports 5, trouble4 5, story 16, text 6, m1friend 6, 
 
 - `mission.ts`: `onLongCall`, an empty hook after the long call (`// handoff:`).
 - `townsfolkPlay.ts`: `lies`, food a townsperson has put down (`// handoff:`).
-- Additions marked O-129, each doing nothing until a chain uses it: `guard.ts` (`wary`), `ambient.ts` (`mob`), `m1watch.ts` (`post`, `lend`, `serveAgain`), `m1.ts`, `awards.ts` (`FileRules.report`), `free.ts`, `story/m1.ts`, `story/common.ts`, `missionView.ts`, `tools/unit-parts.cjs`.
+- Additions marked O-129, each doing nothing until a chain uses it: `guard.ts` (`wary`), `ambient.ts` (`mob`), `m1watch.ts` (`post`, `lend`, `serveAgain`), `m1.ts`, `awards.ts` (`FileRules.report`), `free.ts`, `story/m1.ts`, `story/common.ts`, `missionView.ts`, `tools/unit-parts.cjs`; and the pasty's expectations in `tests/gull/stealth.test.ts`.
 
 ## 8. Left, and known limits
 

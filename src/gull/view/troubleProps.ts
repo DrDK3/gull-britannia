@@ -23,6 +23,8 @@ function mesh(p: Pile, m: THREE.Material, name = ''): THREE.Mesh {
 
 /** A board with words on it, facing −z. */
 function sign(lines: [string, number][], w: number, h: number, ink: string): THREE.Mesh {
+  // (A test's view has no page to letter it on.)
+  if (typeof document === 'undefined') return new THREE.Mesh(new THREE.PlaneGeometry(w, h), MATT);
   const c = document.createElement('canvas');
   c.width = 512;
   c.height = Math.round((512 * h) / w);

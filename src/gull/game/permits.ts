@@ -61,7 +61,7 @@ export class PermitsTrouble {
   }
 
   private list(c: Checkpoint, k: number, spots: CheckpointSpot[]): void {
-    const n = this.log.play(c.id);
+    const n = this.log.tally(c.id);
     const [sentry, bearer, ...rest] = spots as [CheckpointSpot, CheckpointSpot, ...CheckpointSpot[]];
     if (n > 2) return;
     this.log.note(this.m.elapsed, n === 1 ? 'permits.list' : 'permits.coat', 'sentry', n);

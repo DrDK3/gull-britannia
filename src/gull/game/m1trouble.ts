@@ -202,7 +202,7 @@ export class M1Trouble {
     const m = this.m;
     const b = m.watch.baker;
     if (this.form) return;
-    const n = this.log.play('pasty');
+    const n = this.log.tally('pasty');
     const say = TROUBLE_SAID;
     this.note(n > 1 ? 'pasty.again' : by === 'gull' ? 'pasty.robbed' : 'pasty.gulls', 'pascoe', n);
     if (by === 'gulls') {
@@ -340,7 +340,7 @@ export class M1Trouble {
   /** Something has come down on the wet whitewash: the player's drop, or four pairs of feet. */
   spoil(by: 'gull' | 'gulls'): void {
     if (this.kerb.data!['spoilt'] || this.board.visible) return;
-    const n = this.log.play('kerb');
+    const n = this.log.tally('kerb');
     this.kerb.data = { spoilt: true, feet: by === 'gulls' };
     this.note(by === 'gull' ? 'kerb.hit' : 'kerb.prints', 'filin', n);
     this.lapin.anim = 'outrage';
@@ -550,7 +550,7 @@ export class M1Trouble {
     const food = this.foodBy();
     if (!food) return;
     const where = this.whereIs(food.pos);
-    const n = this.log.play('mob');
+    const n = this.log.tally('mob');
     const count = TROUBLE.mob[Math.min(n, TROUBLE.mob.length) - 1]!;
     const at = { ...food.pos };
     this.mob = { birds: m.flock.mob(at, count, TROUBLE.mobS), food, where, at, from: this.now, landed: false, n };
