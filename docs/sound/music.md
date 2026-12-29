@@ -16,6 +16,29 @@ Nobody who made it can hear. Everything said of its sound here is a measurement,
 | The stings (`stings`) | the five notes F G A C D | 100 | thirteen, 1 to 5 s | an order done, a delivery, a tag, an order stamped, an award, seen, lost, a rung up (three) and down, a file done, a file compromised |
 | The end sheets (`ends`) | B-flat; G minor | 116; 80 | 12 bars (25 s); 8 bars (24 s) | `won`: the theme's second strain and tail, once; `lost`: the garrison's motif alone, a form being filled in |
 
+| The briefing sheet (`briefing`) | C minor | 92, swung | 32 bars (1 min 23), round | the office at half past eight: a typewriter, brushes, a bass, a clarinet reading out Section G's motif as item one. Every other bar of the tune is left for the reader |
+| Each file (`m1` to `m9`): `open` | F, B-flat, D minor, D minor, G minor, G minor, F, D minor, B-flat | 112, 108, 86, 125 in five, 138 in three, 92, 132, 84, 80 | 12 or 16 bars (21 to 36 s) | a tune that is the file's and no other's, whole and in front. 1: guitar and clarinet, light-fingered. 2: a parade, and something overhead. 3: a tenor saxophone at low tide. 4: a bell under water and muted brass, in fives. 5: a waltz. 6: the gale, for strings. 7: a tea dance. 8: cellos and a drum in the wall. 9: a dance band across the water |
+| The same: `own` | one of its suite's two sets of changes | the suite's | 16 bars (38 s) | the same tune as a section of the suite |
+| Free flight (`free/open`) | F | 120 | 16 bars (32 s) | what it is to be a gull with nothing on its file: strings, horn, trumpet |
+| Free flight's places (`places`) | F and D minor | 100 | seven sections of 16 bars (38 s) | below |
+| The evening (`places/evening`) | F | 84 | 16 bars (46 s) | once, as the light goes and the day's suite gives way to the night's |
+| The epilogue (`epilogue`) | B-flat | 72 | 22 bars (1 min 13) | an upright piano finds the theme's tune by itself; strings; the garrison's motif in the major on one horn, and a flute that answers it with Section G's |
+| The credits (`credits`) | G minor, F, B-flat, D minor; a tone up | 116 | 96 bars (3 min 19) | everybody once more: the theme, the files' tunes handed round in the order they were met, the garrison with a gull about its ears, the shout, both motifs at once, and the office alone to put the file away |
+
+**The places** are meant to be known with the eyes shut, within two bars: who leads, how high, and what keeps time.
+
+| Place | Leads | Keeps time | Its first two bars: centre of the sound; attacks a second |
+| --- | --- | --- | --- |
+| The town and the cove | an upright piano in octaves, a clarinet answering | plucked strings, bongos | 355 Hz; 7.9 |
+| Kingswear | an alto saxophone, later a horn | brushes as a train on its rails | 226 Hz; 6.7 |
+| The College | one horn over trombones | a side drum, solemn | 403 Hz; 2.7 |
+| The castle | cellos, low; an oboe far off | a drum in the wall | 198 Hz; 4.4 |
+| The creek | a flute | a harp | 254 Hz; 4.6 |
+| The Range | high violins, a horn below | a slow surge, kettledrums | 315 Hz; 2.9 |
+| The yard | tenor saxophone and trombone by turns | a hammer and a mallet | 218 Hz; 6.7 |
+
+None of the seven has a bell, a wireless or a voice in it: those are the scene's, and draw the player on. In each, what lies between 1 and 4 kHz, where such a sound is known, is 14 dB or more under the whole.
+
 **The two motifs are kept**, so the game still sounds like one score. Section G's: 1 5 6 2 · 1, three quick notes and a lean on the second that falls home. The garrison's: 1 5 4 ♭6 5, mock-solemn and fond.
 
 **How it is made.** `tools/score/`: the parts are written in note names (`pieces/`); each player has a seeded hand (where it sits against the beat, its touch, never the same recording twice running: `studio/player.py`); each note is a recording, tuned, trimmed and levelled by measurement (`library.py`); every player has a place in one modelled studio, with a plate, a hall and a guitar's spring (`rooms.py`); faders are set to a loudness written down, groups are compressed, and the master has a bus compressor and a limiter (`desk.py`). `tools/score/setup.md` has the sets and the one command.
@@ -25,13 +48,15 @@ Nobody who made it can hear. Everything said of its sound here is a measurement,
 It replaces "punctuation, not wallpaper" (O-78, D149, D502), at the owner's request. The rule is `score.ts`; `tests/gull/scorePlayer.test.ts` plays it through.
 
 - **Play has a suite**, by the file's hour (`SUITE_OF`; free flight's by the hour it is, and it changes with it). A section of 38 s, then a rest of 5 to 9 bars (12 to 22 s); after every third, 15 to 19 bars (36 to 46 s). So there is music for 60 to 70 per cent of play, and never all of it. It begins after the briefing, on a bar.
-- **No section is heard twice in six minutes while another is unheard**, and the next is on the other set of changes where it can be. In free flight a place has a section it would like (`PLACE_WISH`).
+- **No section is heard twice in six minutes while another is unheard**, and the next is on the other set of changes where it can be. A file's own section is the first with a tune, and then takes its turn. In free flight a place has a section of its own by day and one of the night suite's it would like after dark (`PLACE_WISH`), and it is the next to be heard.
+- **A file opens with its own opening**, at its Ready slip, once (`MusicPlayer.opening`: not again within six minutes, for a file taken again; not at all if it has not come within 10 s). It is whole if nobody speaks. A lesson, a warning or the ladder sends it off by the end of the four bars it is in, faded over what is left of them and never over fewer than two.
+- **Free flight's evening** is heard once, at the next rest after the hour turns late, by someone who has been flying for a minute.
 - **A lesson's prompt, a warning or a turn still to be said** holds the tunes back: only the two bare sections may begin (`giveWay`). How far the music also steps down is the mix's (`MIX`, `stage/states.ts`).
 - **The alert ladder** lays its layers over the section that is playing, or one that begins at once, in step to the sample; each comes in over a bar, and goes over two when the ladder has been down for 2 s. The rungs have a sting on the beat.
 - **The action** takes over at the ladder's top in Files 6, 7 and 9 (`ACTION`) and is File 9's way out. It comes in at a bar line and leaves at the end of a phrase of four.
 - **After a file's turn** (`TURNS`, `scoreWatch.ts`) the section ends and ten bars are left quiet.
-- **The title**: the theme, twice round, then a minute's rest. **An end sheet**: the sting of how it went, then its own piece, whose first beat is the one after the sting's last bar; once, and then nothing. After the last file: seven seconds of river, `won`, and the theme for the credits.
-- **The briefing** has nothing of its own (D508): the title's theme, if it is playing, goes on under it, 2 dB down, and the suite takes over as the file starts.
+- **The title**: the theme, twice round, then a minute's rest. **An end sheet**: the sting of how it went, then its own piece, whose first beat is the one after the sting's last bar; once, and then nothing. After the last file: seven seconds of river, the epilogue, and the credits, once round and then a minute's rest.
+- **The briefing sheet** has its own piece, twice round and a minute's rest. What was playing goes on until it has come, so choosing a file never makes a hole. What the file will want is fetched behind it.
 - **A band in the scene has the floor**: File 2's parade, the bandstand's balalaikas and the four wirelesses are still played live from written notes (`music/scene.ts`, `cues.ts`), because they stand somewhere, falter when the gull is among them, and are seen to play in time (`folkMoment`, `bandPlay.ts`). The score is faded out under them. The drums, guitar, bass and brass of those bands are recorded notes (1.1 MB, `tools/music/pack-notes.ts`).
 - **With the music off** the stings are refused, and the effect of the same name is heard.
 
@@ -40,9 +65,9 @@ It replaces "punctuation, not wallpaper" (O-78, D149, D502), at the owner's requ
 `music/player.ts` schedules, `shelf.ts` fetches and decodes, `manifest.ts` says what is where. Each piece is one file in Opus and one in MP3; within it each section is cut on bar lines into parts of four bars, coded separately, so that a part is decoded a few seconds before it is wanted and forgotten after.
 
 - **Seamless by construction.** A coded file's length is not trusted. Every part begins with a mark, a 4 ms burst of 3 kHz that is never played; the player finds it in what was decoded and counts from it, so a coder's delay does not matter. Parts overlap by 12 ms, the fade out of one and the fade in of the next adding up to the music as it was. A loop is the same thing done again: the last bar's ringing is a tail that lies over the next beginning.
-- **Everything is on the audio clock**, 2.5 s ahead, at bar lines worked out from the beginning, so nothing drifts. A page too busy to ask in time joins a part late, at the right place in it, eased in.
+- **Everything is on the audio clock**, 2.5 s ahead (6 s from the first part that came late), at bar lines worked out from the beginning, so nothing drifts. A page too busy to ask in time joins a part late, at the right place in it, eased in.
 - **Opus first, MP3 if it cannot be decoded.** The browser is asked first; if the first part will not decode, the piece is fetched again as MP3 and Opus is not tried again (`scorePlayer.test.ts` forces it).
-- **Loading.** Nothing is asked for until sound is unlocked, after the title is up: by the player's first press anywhere with `mixdown`'s `ui/sounds.ts`, by the press on a file's briefing without it. Then the theme; when a file is chosen, its suite, then the stings, then its action and the end sheets. A piece that has not come is not heard, and comes in on a bar when it has. **Where the browser asks for data to be spared** nothing of the score is fetched: the stings are the effects of the same name, and the bands in the scene play on their models.
+- **Loading.** Nothing is asked for until sound is unlocked, after the title is up: by the player's first press anywhere with `mixdown`'s `ui/sounds.ts`, by the press on a file's briefing without it. Then the theme and the stings; on a briefing sheet its music, the file's own piece and its suite; once the file is entered its places (free flight), its action if it has one, and the end sheets; the epilogue with File 6, and the credits with the epilogue. A piece that has not come is not heard, and comes in on a bar when it has. **Where the browser asks for data to be spared** nothing of the score is fetched: the stings are the effects of the same name, and the bands in the scene play on their models.
 
 ## Measured
 
@@ -148,4 +173,4 @@ The sound board (`?soundboard`) plays every section, layer and sting alone and t
 
 ## Next
 
-Each file's own theme and opening; free flight's places as pieces of their own; the briefing's music; an epilogue and credits of their own; the bands in the scene, which are still models and recorded notes played live.
+New recordings of the bands in the scene, which are still recorded notes and models played live, if the owner wants them.

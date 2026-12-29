@@ -4,8 +4,8 @@
  *
  * The rule (docs/sound/music.md, "When music plays"; it replaces O-78's "punctuation"):
  * - The briefing sheet has a piece of its own under the reading (`briefing`).
- * - A file opens with its own opening, in front, while it waits at the Ready slip (`openingOf`); it makes way within a few
- *   bars of anything to be said. Its own section (`ownOf`) then takes its turn in the suite, first of those with a tune.
+ * - A file opens with its own opening, in front, while it waits at the Ready slip (`OPENING_NEWS_S`); it makes way within a few
+ *   bars of anything to be said. Its own section then takes its turn in the suite, first of those with a tune.
  * - Free flight has an opening too; each place's own section when the gull is there (`PLACE_WISH`), and once, as the
  *   light goes, the evening (`EVENING`).
  * - Play has a suite, by day or by night, whose sections follow one another with a rest of some bars between, longer
