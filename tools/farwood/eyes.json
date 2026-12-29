@@ -1,0 +1,291 @@
+[
+ {
+  "name": "01_title",
+  "file": "title"
+ },
+ {
+  "name": "08_college_water",
+  "file": "free",
+  "cam": [
+   [
+    -120,
+    905,
+    14
+   ],
+   [
+    -640,
+    1000,
+    44
+   ]
+  ],
+  "fov": 70
+ },
+ {
+  "name": "09_castle_mouth",
+  "file": "free",
+  "cam": [
+   [
+    330,
+    -470,
+    34
+   ],
+   [
+    560,
+    -760,
+    8
+   ]
+  ],
+  "fov": 70
+ },
+ {
+  "name": "15_river_noon",
+  "file": "free",
+  "cam": [
+   [
+    -60,
+    -120,
+    120
+   ],
+   [
+    -330,
+    800,
+    0
+   ]
+  ],
+  "fov": 70
+ },
+ {
+  "name": "18_m4_dusk",
+  "file": "m4",
+  "chase": true
+ },
+ {
+  "name": "c1_edge_into_sun",
+  "file": "free",
+  "sun": [
+   14,
+   220
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e+s*-2,N=n+c*-2,X=E+s*20,Y=N+c*20;window.CAM=[[E,N,G(E,N)+1.7],[X,Y,G(X,Y)+5]];return JSON.stringify([e,n]);",
+  "fov": 70
+ },
+ {
+  "name": "c2_edge_sunlit",
+  "file": "free",
+  "sun": [
+   34,
+   95
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e+s*-2,N=n+c*-2,X=E+s*20,Y=N+c*20;window.CAM=[[E,N,G(E,N)+1.7],[X,Y,G(X,Y)+5]];return JSON.stringify([e,n]);",
+  "fov": 70
+ },
+ {
+  "name": "c6_castle_turf",
+  "file": "free",
+  "camG": [
+   536,
+   -668,
+   1.5,
+   488,
+   -655,
+   5
+  ],
+  "fov": 70
+ },
+ {
+  "name": "c9_lane_trees",
+  "file": "free",
+  "js": "const w=g.dart.woodland; const G=(e,n)=>g.mission.world.groundAt(e,n); let b,bs=-1; for(const y of w.input.ways){ if(y.e<-1600||y.e>900||y.n<-1400||y.n>1800) continue; let s=0; for(const a of [0,12,24]) for(const c of [-9,9]) s+=w.density(y.e+y.de*a+y.dn*c,y.n+y.dn*a-y.de*c)>0.5?1:0; s-=1e-5*Math.hypot(y.e-500,y.n+650); if(s>bs){bs=s;b=y;} } window.CAM=[[b.e,b.n,G(b.e,b.n)+1.6],[b.e+b.de*20,b.n+b.dn*20,G(b.e+b.de*20,b.n+b.dn*20)+1.8]]; return JSON.stringify([b,bs]);",
+  "fov": 70
+ },
+ {
+  "name": "f1_west_noon",
+  "file": "free",
+  "cam": [
+   [
+    400,
+    -400,
+    32
+   ],
+   [
+    330,
+    -800,
+    48
+   ]
+  ],
+  "fov": 50
+ },
+ {
+  "name": "f1_west_evening",
+  "file": "free",
+  "cam": [
+   [
+    400,
+    -400,
+    32
+   ],
+   [
+    330,
+    -800,
+    48
+   ]
+  ],
+  "fov": 50,
+  "sun": [
+   8,
+   300
+  ],
+  "evening": 1
+ },
+ {
+  "name": "f1_west_cloud",
+  "file": "free",
+  "cam": [
+   [
+    400,
+    -400,
+    32
+   ],
+   [
+    330,
+    -800,
+    48
+   ]
+  ],
+  "fov": 50,
+  "weather": "gale"
+ },
+ {
+  "name": "f2_east_noon",
+  "file": "free",
+  "cam": [
+   [
+    -110,
+    930,
+    32
+   ],
+   [
+    330,
+    1120,
+    45
+   ]
+  ],
+  "fov": 50
+ },
+ {
+  "name": "f2_east_evening",
+  "file": "free",
+  "cam": [
+   [
+    -110,
+    930,
+    32
+   ],
+   [
+    330,
+    1120,
+    45
+   ]
+  ],
+  "fov": 50,
+  "sun": [
+   8,
+   300
+  ],
+  "evening": 1
+ },
+ {
+  "name": "f3_castle_wood",
+  "file": "free",
+  "camG": [
+   536,
+   -668,
+   1.7,
+   430,
+   -775,
+   12
+  ],
+  "fov": 60
+ },
+ {
+  "name": "f4_station_evening",
+  "file": "free",
+  "cam": [
+   [
+    -20,
+    200,
+    8
+   ],
+   [
+    -500,
+    1150,
+    45
+   ]
+  ],
+  "fov": 40,
+  "sun": [
+   8,
+   300
+  ],
+  "evening": 1
+ },
+ {
+  "name": "f5_edge_80",
+  "file": "free",
+  "sun": [
+   34,
+   95
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e-s*75+c*0,N=n-c*75-s*0,X=e+s*20,Y=n+c*20;window.CAM=[[E,N,G(E,N)+9],[X,Y,G(X,Y)+7]];return JSON.stringify([E,N]);",
+  "fov": 50
+ },
+ {
+  "name": "f5_edge_into_sun",
+  "file": "free",
+  "sun": [
+   14,
+   220
+  ],
+  "js": "const w=g.dart.woodland,G=(e,n)=>g.mission.world.groundAt(e,n),D=(e,n)=>w.density(e,n);const a=220*Math.PI/180,s=Math.sin(a),c=Math.cos(a);let b,bd=1e9;for(let e=-1500;e<900;e+=15)for(let n=-1300;n<1700;n+=15){let ok=true;for(const [k,l] of [[0,0],[-14,0],[4,12],[4,-12]])if(D(e+s*k+c*l,n+c*k-s*l)>0.1||w.input.onRoad(e+s*k+c*l,n+c*k-s*l))ok=false;if(!ok)continue;for(const [k,l] of [[26,0],[26,14],[26,-14],[38,0],[38,14],[38,-14],[50,0]])if(D(e+s*k+c*l,n+c*k-s*l)<0.6){ok=false;break;}if(!ok||G(e,n)<8||Math.abs(G(e+s*30,n+c*30)-G(e,n))>7)continue;const d=Math.hypot(e+500,n+300);if(d<bd){bd=d;b=[e,n];}}const [e,n]=b,E=e-s*75+c*0,N=n-c*75-s*0,X=e+s*20,Y=n+c*20;window.CAM=[[E,N,G(E,N)+9],[X,Y,G(X,Y)+7]];return JSON.stringify([E,N]);",
+  "fov": 50
+ },
+ {
+  "name": "f6_mist",
+  "file": "m5",
+  "cam": [
+   [
+    400,
+    -400,
+    32
+   ],
+   [
+    330,
+    -800,
+    48
+   ]
+  ],
+  "fov": 50
+ },
+ {
+  "name": "f7_night",
+  "file": "m6",
+  "cam": [
+   [
+    -110,
+    930,
+    32
+   ],
+   [
+    330,
+    1120,
+    45
+   ]
+  ],
+  "sun": [
+   -9,
+   325
+  ],
+  "dark": 0.9,
+  "fov": 50
+ }
+]
