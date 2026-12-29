@@ -1,12 +1,15 @@
 """The seven places of free flight, by day: a section of sixteen bars each, over the day suite's own two sets of changes, so that a
 place's music comes in the suite's turn and the ladder of trouble lies over it like any other. Each has players the suite does not
 lead with, and a tune of its own (the river's edge of the town, the trains, the College being solemn, the castle remembering, the
-creek with nobody in it, the open sea, and a yard at work).
+creek with nobody in it, the open sea, and a yard at work). Each is told from the others in its first two bars, by who leads, how high,
+and what keeps time: an upright piano in octaves over plucked strings; a saxophone over a train; one horn and a side drum; cellos
+over a drum in the wall; a flute over a harp; high violins over a surge; low brass and a hammer. Nothing in any of them is a bell or
+a wireless: those are the scene's, and are left to it.
 """
 from studio.band import Note, comp, notes, pads, walk
 from studio.kit import drummer, steps
 from pieces import day
-from pieces.files import TICKS, record, rolled
+from pieces.files import record, rolled
 
 PLAN = {'town': 'X', 'kingswear': 'X', 'college': 'Y', 'castle': 'Y', 'creek': 'X', 'range': 'Y', 'yard': 'Y'}
 
@@ -24,20 +27,21 @@ def low(ch, held=True):
 
 
 def town(s, N, ch):
-    day.rhythm(s, 'pl-town', walk(ch, 28, 46, 'pl-t', .52, 29), fills={3: day.B_FILL2, 7: day.B_FILL, 11: day.B_FILL2, 15: day.B_FILL})
+    s.play('upbass', low(ch, held=False), -35)
     t = ("r:q A4:e C5:e D5:q' C5:q' | A4:e G4:e F4:q D4:h | r:q F4:e Ab4:e D5:q' Bb4:q' | Ab4:e F4:e D4:q Bb3:h | r:q A4:e C5:e F5:q' D5:q' | C5:e A4:e F#4:q Eb4:q D4:q | r:q Bb4:e D5:e F5:q' D5:q' | E5:e C5:e A4:q G4:h |"
          " r:q C5:e E5:e G5:q' E5:q' | Eb5:e C5:e A4:q F#4:h | r:q D5:e Bb4:e G4:q' F4:q' | G4:e Bb4:e Db5:q F5:h | C5:e A4:e G4:q F4:q D4:q | F#4:e A4:e C5:q Eb5:h | D5:q' Bb4:q' E4:q' G4:q' | F4:q' r:q [A4 D5]:q'* r:q |")
-    s.play('piano', N(t, .6) + [n for n in N(t, .42, up=12) if n.beat >= 32] + comp(ch, [[(0, .5, .3), (2.5, .5, .3)], [(1.5, .5, .3)]], 46, 58, 2, .42, seed='pl-tl'), -27.5)
+    s.play('upright', N(t, .62) + N(t, .5, up=12), -27)
+    s.play('celli', comp(ch, [[(1, .5, .4), (3, .5, .4)], [(1, .5, .4), (2.5, .4, .4), (3, .5, .4)]], 48, 62, 2, .5, seed='pl-tl', art='pizz'), -36, name='plucked low', patch=dict(ring=True))
+    s.play('violas', comp(ch, [[(0.5, .5, .4), (1.5, .5, .4), (3.5, .5, .4)], [(0.5, .5, .4), (2.5, .5, .4)]], 60, 76, 2, .5, seed='pl-tv', art='pizz'), -30, name='plucked', patch=dict(ring=True))
     s.play('clarinet', N("r:w | r:h r:e F4:e' A4:e' C5:e' | r:w | r:h r:e F4:e' Ab4:e' D5:e' | r:w | r:w | r:w | r:h r:e C5:e' Bb4:e' G4:e' | r:w | r:h r:e C5:e' A4:e' F#4:e' | r:w | r:w | r:h r:e C5:e' D5:e' F5:e' | r:w | r:w | r:q C5:e' A4:e' r:h |", .5), -32)
-    s.play('chop', comp(ch, TICKS, 57, 75, 3, .55, seed='pl-tc'), -36)
-    s.hands([(b * 4 + x, n, v) for b in range(16) for x, n, v in ((0.5, 'bongoH', .4), (1, 'bongoL', .5), (2.5, 'bongoH', .5), (3, 'bongoL', .45))], -39, name='bongos', pan=.4, eq=(('hp', 150),))
+    s.hands([(b * 4 + x, n, v) for b in range(16) for x, n, v in ((0.5, 'bongoH', .4), (1, 'bongoL', .5), (2.5, 'bongoH', .5), (3, 'bongoL', .45))], -37, name='bongos', pan=.4, eq=(('hp', 150),))
     s.play('violas', pads(ch[8:], 53, 70, 3, .33), -37)
 
 
 def kingswear(s, N, ch):
     # the line: eight to the bar, the second and sixth of them leaned on
     row = {'S': '4.52443.4.52443.', 'K': '6.........4.....', 'P': '....4.......4...'}
-    s.brushes(drummer('pl-king', [row], 16, ghosts=.2, push=0, fills={7: {**row, 'S': '4.52443.4.525566'}, 15: {**row, 'S': '4.52443.5.......'}}), -32, stir=(0, 60, -38))
+    s.brushes(drummer('pl-king', [row], 16, ghosts=.2, push=0, fills={7: {**row, 'S': '4.52443.4.525566'}, 15: {**row, 'S': '4.52443.5.......'}}), -29.5, stir=(0, 60, -38))
     s.play('upbass', low(ch), -28)
     t = ('C4:h.- A3:q- | F3:h. r:q | D4:h.- Bb3:q- | Ab3:h. r:q | C4:q.- D4:e- F4:h- | Eb4:q.- C4:e- A3:h | Bb3:q.- D4:e- F4:h- | E4:h. r:q | G4:h.- E4:q- | Eb4:h- C4:h | D4:h.- Bb3:q- | Db4:h- G3:h |'
          ' A3:q.- C4:e- F4:h- | D4:q- C4:q- A3:q- F#3:q- | G3:q- Bb3:q- A3:q- E3:q- | F3:h.+e r:e |')
@@ -67,10 +71,9 @@ def castle(s, N, ch):
     s.play('celli', N(t, .5), -27.5)
     s.play('violins', [n for n in N(t, .42, up=12) if n.beat >= 32], -31)
     s.play('arcobass', [Note(c.beat, c.dur, min(m for m in range(28, 40) if m % 12 == c.bass), .4, '', '-') for c in ch], -32)
-    s.play('harp', rolled(ch, 50, 82, .4, .5, 5), -32)
     s.play('oboe', N("r:w | r:w | r:w | r:h r:e A4:e- B4:e- D5:e- | r:w | r:w | r:w | r:h r:e G4:e- Bb4:e- E5:e- | r:w | r:w | r:w | r:h r:e Bb4:e- D5:e- G5:e- | r:w | r:w | r:w | r:w |", .42), -34)
     s.play('violas', pads(ch, 55, 69, 2, .33), -34)
-    s.hands([(b * 4 + x, 'bdrum', v) for b in range(16) for x, v in ((0, .4), (2.5, .22))], -36, name='a drum in the wall', stand='timpani', eq=(('hp', 32), ('lp', 260)), room=-10, hall=-14)
+    s.hands([(b * 4 + x, 'bdrum', v) for b in range(16) for x, v in ((0, .4), (2.5, .22))], -32, name='a drum in the wall', stand='timpani', eq=(('hp', 32), ('lp', 260)), room=-10, hall=-14)
     s.bed('glass', 'sus', [69, 74], 0, 16, -42, name='glasses', lp=3500, hp=400)
 
 
@@ -106,11 +109,10 @@ def yard(s, N, ch):
     s.play('tenor', [n for n in N(t, .55) if n.beat % 8 < 4 or n.beat >= 56], -28)
     s.play('trombone', [n for n in N(t, .5) if n.beat % 8 >= 4 and n.beat < 56], -29.5)
     s.play('upbass', walk(ch, 28, 45, 'pl-y', .55, 26 + 12), -28)
-    s.brushes(drummer('pl-yard', day.BRUSH, 16, ghosts=.4, push=.2, fills={7: day.B_FILL2, 15: day.B_FILL}), -34)
-    s.hands([(b * 4 + x, 'brake', v) for b in range(16) for x, v in ((1, .6), (3, .75))] + [(b * 4 + 3.5, 'brake', .35) for b in range(1, 16, 2)], -36, name='hammer', pan=-.45, ring=.5, eq=(('hp', 500), ('hs', 6000, -5)), room=-4)
-    s.hands([(b * 4 + x, 'log', .6) for b in range(16) for x in (0, 2.5)], -36, name='mallet', pan=.35, eq=(('hp', 90), ('lp', 3000)))
-    s.play('marimba', comp(ch, [[(0.5, .6, .4), (1.5, .6, .4), (2.5, .6, .4)], [(0, .6, .4), (2, .6, .4), (3.5, .6, .4)]], 57, 74, 2, .5, seed='pl-ym'), -32)
-    s.play('chop', comp(ch, TICKS, 57, 75, 3, .55, seed='pl-yc'), -36)
+    s.brushes(drummer('pl-yard', day.BRUSH, 16, ghosts=.4, push=.2, fills={7: day.B_FILL2, 15: day.B_FILL}), -37)
+    s.hands([(b * 4 + x, 'brake', v) for b in range(16) for x, v in ((1, .6), (3, .75))] + [(b * 4 + 3.5, 'brake', .35) for b in range(1, 16, 2)], -31, name='hammer', pan=-.45, ring=.5, eq=(('hp', 500), ('hs', 6000, -5)), room=-4)
+    s.hands([(b * 4 + x, 'log', .6) for b in range(16) for x in (0, 2.5)], -33, name='mallet', pan=.35, eq=(('hp', 90), ('lp', 3000)))
+    s.play('marimba', comp(ch, [[(0.5, .6, .4), (1.5, .6, .4), (2.5, .6, .4)], [(0, .6, .4), (2, .6, .4), (3.5, .6, .4)]], 57, 74, 2, .5, seed='pl-ym'), -30)
     s.play('harmon', N("r:w | r:w | r:h. A4:e' B4:e' | r:w | r:w | r:w | r:w | r:h. E5:e' G5:e' | r:w | r:w | r:w | r:h. C5:e' E5:e' | r:w | r:w | r:w | r:w |", .5), -34)
 
 

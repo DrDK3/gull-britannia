@@ -217,7 +217,7 @@ def m4_own(s, N, ch):
     s.play('violas', pads(ch, 53, 69, 2, .3), -36)
 
 
-# ------------------------------------------------------------------ 5: The Dachshund Exchange
+# ------------------------------------------------------------------ 5
 
 CH5 = 'Gm | Gm | D7 | D7 | D7b9 | D7 | Gm | Gm | G7 | G7 | Cm | Cm | Cm6 | Gm | D7 | Gm |'
 T5 = ("G2:e' A2:e' Bb2:q' D3:q' | G3:q F#3:e G3:e D3:q | C3:e' D3:e' Eb3:q' C3:q' | A2:h F#2:q | Eb3:e' D3:e' C3:q' A2:q' | F#2:q A2:q C3:q | Bb2:q. A2:e Bb2:e C3:e | D3:h r:q | B2:e' D3:e' F3:q' Ab3:q' | G3:q. F3:e D3:q |"
