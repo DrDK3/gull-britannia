@@ -29,6 +29,21 @@ function fadeOcclusion(material: THREE.ShaderMaterial): void {
 }
 
 /**
+ * Gull Britannia: (the lead) the bloom takes no pixel that is not a number. Its blur goes down to a few pixels across the
+ * whole picture and back, so one such pixel in the scene (a fault in some material: the coast's boulders had one) came out
+ * as a blank screen. Read in the bloom's first step, such a pixel gives no glow and stays the one pixel it was. The line of
+ * three.js's own shader the guard is put after: `tests/gull/finish.test.ts` holds that it is still there.
+ */
+export const BLOOM_FIRST_LINE = 'vec4 texel = texture2D( tDiffuse, vUv );';
+/** The guard: by the test, and again by the order of `max`, which gives its first argument when the second is no number. */
+export const BLOOM_GUARD = 'if ( any( isnan( texel ) ) || any( isinf( texel ) ) ) texel = vec4( 0.0 );\n\t\t\ttexel = min( max( vec4( 0.0 ), texel ), vec4( 1.0e4 ) );';
+
+/** The bloom's first step (what is bright enough to glow) with the guard in it. */
+export function guardedBloomShader(fragment: string): string {
+  return fragment.replace(BLOOM_FIRST_LINE, `${BLOOM_FIRST_LINE}\n\t\t\t${BLOOM_GUARD}`);
+}
+
+/**
  * Finishing effects (review, 11 Nov 2026, step 2): ambient occlusion, the soft darkening where surfaces meet (under
  * eaves, between houses, round the crew in the cockpit, a hull at the water), from three.js's GTAO pass (ground-truth
  * ambient occlusion, Jimenez et al. 2016, as three.js implements it). The scene is drawn into a 4× multisampled
@@ -115,6 +130,8 @@ export class PostPipeline {
     };
     this.composer.addPass(this.gtao);
     (this.bloom.highPassUniforms as Record<string, THREE.IUniform>).smoothWidth!.value = 0.8; // (no step at the threshold: a glint crossing it would blink)
+    this.bloom.materialHighPassFilter.fragmentShader = guardedBloomShader(this.bloom.materialHighPassFilter.fragmentShader);
+    this.bloom.materialHighPassFilter.needsUpdate = true;
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
     this.resize();

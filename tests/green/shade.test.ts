@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { rockFacet, coastRockMaterial } from '../../src/render/coastRocks';
+import { buildCoastRocks, rockFacet, coastRockMaterial } from '../../src/render/coastRocks';
 import { LITTER, litterLight, litterShare } from '../../src/render/green/ground';
 import { Kit, landmarkFor, type Extra } from '../../src/render/landmarks';
 import { Front, ccw } from '../../src/render/landmarks67/front';
@@ -57,6 +57,36 @@ describe("the coast's rock (Z-16)", () => {
     const c = new THREE.Color();
     expect(rockFacet(c, 0, 12, 0, 0.95, 13).g).toBeGreaterThan(0.7);
     expect(rockFacet(c, 0, 2, 0, 0.95, 13).g).toBe(0);
+  });
+  it('gives a boulder, which has no cliff top, a colour at every height and slope (it was not a number over 3.3 m)', () => {
+    const c = new THREE.Color();
+    for (let y = -2; y <= 40; y += 0.7) {
+      for (let up = 0; up <= 1; up += 0.125) {
+        rockFacet(c, 377 + y, y, 120 - up, up, Infinity);
+        expect(Number.isFinite(c.r) && Number.isFinite(c.g) && Number.isFinite(c.b)).toBe(true);
+        expect(c.g).toBeGreaterThanOrEqual(0);
+        expect(c.g).toBeLessThanOrEqual(0.55);
+      }
+    }
+    // Level, and over high water: grass can hold on it. Under high water, none.
+    expect(rockFacet(c, 0, 5, 0, 0.95, Infinity).g).toBeGreaterThan(0.5);
+    expect(rockFacet(c, 0, 2, 0, 0.95, Infinity).g).toBe(0);
+  });
+  it('builds boulders whose every number is a number, high on the shore as well as low', () => {
+    const boulders = [0, 1, 2, 3, 4, 5].map((k) => ({ e: 370 + 3 * k, n: -119, size: 1.5 + 0.5 * k, base: 1 + 1.5 * k, seed: 11 + k }));
+    const group = buildCoastRocks({ runs: [], boulders }, { ground: () => 4 });
+    let seen = 0;
+    group.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      for (const name of ['position', 'color', 'normal']) {
+        const a = mesh.geometry.getAttribute(name);
+        expect(a, name).toBeTruthy();
+        for (let i = 0; i < a.array.length; i++) if (!Number.isFinite(a.array[i]!)) throw new Error(`${mesh.name}: ${name}[${i}] is ${a.array[i]}`);
+        seen += a.count;
+      }
+    });
+    expect(seen).toBeGreaterThan(6 * 20 * 3);
   });
   it('is matt and flat-shaded: the edge-on rule of E-29 still reaches it', () => {
     const m = coastRockMaterial();
