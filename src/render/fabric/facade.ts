@@ -82,7 +82,7 @@ export const WALLS: { hex: number; w: number; finish: number }[] = [
   { hex: 0x958a76, w: 4, finish: FINISH.rubble },
   { hex: 0xd8b3a4, w: 3, finish: FINISH.paint },
   { hex: 0xbcc8a6, w: 3, finish: FINISH.paint },
-  { hex: 0xb2c3cd, w: 3, finish: FINISH.paint },
+  { hex: 0xb8c3c6, w: 3, finish: FINISH.paint },
   { hex: 0xd6bd86, w: 3, finish: FINISH.paint },
   { hex: 0x8e4a3c, w: 2, finish: FINISH.brick },
   { hex: 0xdcd6c8, w: 5, finish: FINISH.slateAbove },
@@ -1279,9 +1279,9 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
           }
           // ---------------------------------------------------------------- plinth, eaves, colours of the openings
           if (hasBit(flags, ${FLAG.plinth.toFixed(1)}) && !(shopFloor && vWall.w > 0.5)) {
-            // Gull Britannia: (limewash) a plinth is painted to a level line, stepped by 0.4 m where the street has climbed that far: it copied every
+            // Gull Britannia: (limewash) a plinth is painted to a level line, stepped by 0.6 m where the street has climbed that far: it copied every
             // kerb and slab of the ground under it, a hand up from each.
-            float pl = step(storeyY, 0.4 * floor(vGround.x / 0.4 + 0.75) + (hasBit(flags, ${FLAG.cottage.toFixed(1)}) ? 0.6 : 0.42)) * (1.0 - doorStorey * step(0.0, storeyY));
+            float pl = step(storeyY, 0.6 * floor(vGround.x / 0.6 + 0.9) + (hasBit(flags, ${FLAG.cottage.toFixed(1)}) ? 0.6 : 0.42)) * (1.0 - doorStorey * step(0.0, storeyY));
             diffuseColor.rgb = mix(diffuseColor.rgb, hasBit(flags, ${FLAG.cottage.toFixed(1)}) ? vec3(0.028) : vec3(0.09, 0.09, 0.09), pl * (hasBit(flags, ${FLAG.cottage.toFixed(1)}) ? 0.95 : 0.85));
           }
           // Under the eaves the wall is in the roof's shade; along the top a board (white on most, dark on the rest).

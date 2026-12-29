@@ -49,7 +49,7 @@ const C = {
   white: 0xf2efe6,
   // Gull Britannia: (limewash) the courses' shades, in no order (two turn about read as a pattern), and joints with soot and moss in them.
   paving: [0x938d81, 0x857f74, 0x8d8576, 0x817d75, 0x979084],
-  pavingJoint: 0x565548,
+  pavingJoint: 0x74705f,
 };
 
 /** A flat quad (scene space from e, y, n), wound to face up. */
