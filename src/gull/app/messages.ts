@@ -170,6 +170,11 @@ export class MessageBus {
   private prompt: PromptView | undefined;
   private dirty = false;
 
+  /** (landfall, O-128 1c) Into the log and nowhere else: what another plate on the screen already says. */
+  note(kind: LogEntry['kind'], text: string): void {
+    this.log.push({ id: ++this.seq, t: this.now, kind, text });
+  }
+
   // ------------------------------------------------------------------ radio
 
   /** A line on the radio. Urgent lines are heard at once; the rest in turn. */
