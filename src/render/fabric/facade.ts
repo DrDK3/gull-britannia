@@ -297,7 +297,7 @@ function tradeAtlas(): THREE.Texture | null {
     g.fillText(word, 256 + 512 * Math.floor(i / 16), (i % 16) * 64 + 34);
   });
   // Gull Britannia: (vitrine) and the cards in the shops' doors, in the last cells of the sheet.
-  g.font = "bold 46px Arial, 'Liberation Sans', sans-serif";
+  g.font = 'bold 46px Arial, sans-serif';
   DOOR_CARDS.forEach((t, k) => {
     const i = DOOR_CARD_SLOT + k;
     g.fillText(t, 256 + 512 * Math.floor(i / 16), (i % 16) * 64 + 34, 490);
