@@ -252,6 +252,8 @@ export class GullScene {
   private early = 0;
   /** Gull Britannia: (leads) and how far the chase's view is, for her feet (rad, eased; 0 or less). */
   private feetTip = 0;
+  /** Gull Britannia: (leads) How far the view has come round to a scouting gull's own look, on her feet (0 to 1). */
+  private scoutK = 0;
   /** Field of view for chase and first person (deg; the settings change it). */
   baseFov = 70;
   /** Camera motion (roll with banking, head bob): off with reduced motion. */
@@ -1118,7 +1120,10 @@ export class GullScene {
         wantFov += 8;
       }
       this.camera.position.copy(eye);
-      const ga = groundAim(r.aimAhead, this.groundK, this.rig.rise);
+      // Gull Britannia: (leads) Scouting on her feet, the view is where she looks. Drawn in to stand her over the plates in a lens of
+      // 30 degrees it looked at the roof under her, and whoever she was scouting was off the top of the picture.
+      this.scoutK += ((scout && !g.room && !g.airborne && !g.tumbling ? 1 : 0) - this.scoutK) * (reduced || snap ? 1 : 1 - Math.exp(-7 * dt));
+      const ga = groundAim(r.aimAhead, this.groundK * (1 - this.scoutK), this.rig.rise);
       const to = asideEye(target, way, aside * ASIDE_AIM, this.groundK);
       const aim = this.toScene(to.e, to.n, target.h - ga.drop).addScaledVector(look, ga.ahead);
       // handoff: (wayin) Beside her in a room (standOffInRoom), the view turns most of the way to her, so both are in it.
@@ -1133,7 +1138,7 @@ export class GullScene {
       const gp = this.toScene(g.e, g.n, g.h).project(this.camera);
       if (gp.z < 1 && gp.y < this.gullFloor) {
         const t = Math.tan((this.camera.fov * Math.PI) / 360);
-        this.camera.rotateX(Math.atan(gp.y * t) - Math.atan(this.gullFloor * t));
+        this.camera.rotateX((Math.atan(gp.y * t) - Math.atan(this.gullFloor * t)) * (1 - this.scoutK));
       }
       // Gull Britannia: (leads, B-30) That is her middle. On her feet two metres off, her feet hang a tenth of the picture lower,
       // behind the prompt: they stand over the plates that are there now, eased as the plates come and go.

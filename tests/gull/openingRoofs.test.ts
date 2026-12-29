@@ -1,3 +1,4 @@
+import { chaseBoom, groundAim } from '../../src/gull/view/chaseCam';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { LANDED_LOOK, Mode, NO_CONTROLS } from '../../src/gull/game/gull';
@@ -152,5 +153,22 @@ describe('the first second after a landing (Gull.faceSubject)', () => {
     expect(m.liftsLook(target)).toBe(false);
     m.beak = m.items[0];
     expect(m.beak && m.liftsLook(at)).toBe(false);
+  });
+});
+
+describe('a closer look, on her feet', () => {
+  // The lens is 30 degrees; y is 1 at the top of the picture. What she looks at, 60 m off, from the camera's own place and aim.
+  const lookedAt = (ground: number): number => {
+    const b = chaseBoom(5, 1, true, 0);
+    const a = groundAim(8, ground);
+    const down = Math.atan2(b.up + a.drop, b.dist + a.ahead);
+    const to = Math.atan2(-b.up, b.dist + 60);
+    return Math.tan(down + to) / Math.tan((15 * Math.PI) / 180);
+  };
+  it('has what she looks at in the picture, over the plates', () => {
+    expect(lookedAt(0)).toBeGreaterThan(0);
+    expect(lookedAt(0)).toBeLessThan(0.4);
+    // The resting view's aim, at her feet, has it at the top edge, before any tip for the plates.
+    expect(lookedAt(1)).toBeGreaterThan(0.7);
   });
 });

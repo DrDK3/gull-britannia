@@ -40,6 +40,11 @@ vertices fewer; they were drawing only.)
   mouse wins. Under reduced motion it is a cut.
 - **Prompt and bird, B-30** (`gullScene.ts` `tipForFeet`). The bird moves, not the plate: the view tips until her feet, not her middle, stand
   over the plates at the foot. Both in the chase and in a gate's view held into play.
+- **A closer look shows what is looked at** (`gullScene.ts` `scoutK`). Found late, in the strip of File 1's first seconds. The first landing's lesson is
+  "hold for a closer look", and a player who held it saw five seconds of bare roof: in the scout's lens of 30 degrees the view was still tipped to
+  stand the gull over the plates, and the point looked at was off the top of the picture (y 1.58 where 1 is the edge). It is an old fault, on every
+  perch. On her feet the view now goes where she looks (y 0.19); she herself is out of the picture while the key is held. In the air, in a room
+  and unheld, nothing changed. `closer_look.jpg`.
 
 Tried and taken out: relief by pixel differences for rolls (rows of teeth); mended patches on lead (read as an outline drawn on the
 screen); strong soft relief (a rippled sheet in File 6's low sun on Smooth); near-black asphalt (File 4 at dusk was a hole); and turning the
@@ -90,15 +95,16 @@ and 6.7 s). Nine runs of other branches and the base were 5.6 to 9.6 s. The code
 
 ## 6. Tests
 
-New: `tests/gull/openingRoofs.test.ts` (7, about 35 s): the roofs Files 1, 2, 3, 4 and 6 open on have the new coverings; the shader's constants are
+New: `tests/gull/openingRoofs.test.ts` (8, about 35 s): the roofs Files 1, 2, 3, 4 and 6 open on have the new coverings; the shader's constants are
 finite and use no reserved word; the landing's turn starts before the feet are down, leaves the player's aim alone until then,
-and is not made with something in the beak or the marker close by.
+and is not made with something in the beak or the marker close by; a closer look has its subject in the picture.
 No existing test was changed. Scripted flights run here on the landing as it now is: `strangerFinishes1, 2, 34, 5, 6, 9`, `m1pilot`,
 `m3pilot`, `m4pilot`. `strangerFinishes7a, 7b, 8`, the other pilots, `openings`, `firststarts` were run here on the earlier version of the
 rule, and on the present one by CI's eight unit parts.
 
 ## 7. Left, in the order a player would notice
 
+0. Scouting in the air goes by the old rule still, and by its arithmetic has the same fault; the brief kept me off the air's camera. Not measured.
 1. File 2's stand canopy: a stranger who lands there has two thirds of the picture in blank cream. It is a prop's, not a roof.
 2. The station's slates beside the lead still have the old white pools of droppings, half a metre long, on pitched slate.
 3. The balusters' stars on the station's flat are plain black shapes near to.
@@ -111,8 +117,9 @@ rule, and on the present one by CI's eight unit parts.
 - **D592** Where a perch has no subject, a steep look comes up to 7 degrees down on its own bearing. Or leave it as the player had it.
 - **D593** Not within 25 m of the marker's thing, nor with something in the beak. The distance is a guess.
 - **D594** For B-30 the view tips and the plates stay. In File 4 at 960×540 that is about 6 degrees more roof in the opening view.
-- **D595** File 4's hotel roof is asphalt and File 6's lead, by the town's own rule by number; no source says what either was.
-- **D596** Dimensions of the lead (bays 0.66 m, drips 2.35 m) are ordinary practice as I know it, not a measurement of these roofs.
+- **D595** File 4's hotel roof is asphalt and File 6's lead, by the town's own rule by number, and lead lies in bays of 0.66 m with drips at
+  2.35 m: no source says so of these roofs; the sizes are ordinary practice as I know it.
+- **D596** Scouting on her feet, the gull is out of the picture and what she looks at is in it. Or keep her and widen the lens.
 
 ## 9. Handoffs
 
@@ -125,5 +132,5 @@ No `// handoff:` line was needed. Files outside those the brief gives me, change
   town's flats (`roofs.ts`) and, as `DRESS.leadFlat`, by the station's and the bank's; `DRESS.coping` is a jointed parapet. Relief is in metres
   (`flatRelief`); anything as sharp as a roll gives its own tilt, since pixel differences draw it as teeth. Marks fade before 28 mm a pixel. A
   landing's view sets out for the perch's subject 0.45 s before the feet are down (`LANDED_LOOK`, `Gull.turningTo`: drawing only; turning the player's own
-  aim early lost a steering stranger 5 s in File 2). `tipForFeet` (`gullScene.ts`) keeps her feet over the plates; `tools/leads/feet.cjs` measures it at four
+  aim early lost a steering stranger 5 s in File 2). Scouting on her feet, the view follows her look and nothing tips it (`scoutK`). `tipForFeet` (`gullScene.ts`) keeps her feet over the plates; `tools/leads/feet.cjs` measures it at four
   sizes. A script that steps the game with nothing drawn must hold back `takeDue`, or a file's print is taken blank. `tests/gull/openingRoofs.test.ts`.
