@@ -285,8 +285,10 @@ if (uGroundBox.z > 0.0) {
           flagsC *= 1.0 - 0.14 * max(gJoint(fx, 0.035, qfw.x / 0.9), gJoint(q.y / 0.6, 0.05, qfw.y / 0.6)) * fine;
           float fcr = abs(tNoise(q * vec2(2.2, 3.1) + fid) - 0.5);
           flagsC *= 1.0 - 0.35 * step(0.93, tHash(fid + 3.0)) * (1.0 - smoothstep(0.0, 0.015 + 2.2 * qfw.x + 3.1 * qfw.y, fcr)) * fine;
-          float tanA = sqrt(max(1.0 - vUpright * vUpright, 0.0)) / max(vUpright, 0.2);
-          float rib = smoothstep(0.75, 0.95, fract(vGround.y / (0.3 * max(tanA, 0.02)))) * fine;
+          // Gull Britannia: (proof) level ribs, one to each 45 mm of rise (0.3 m apart on a slip of one in seven), gone before two are a
+          // pixel. Spaced by the slope at each fragment they bunched and forked where the ground bends, like a wire frame.
+          float ribY = vGround.y / 0.045;
+          float rib = smoothstep(0.7, 0.85, fract(ribY)) * smoothstep(1.0, 0.95, fract(ribY)) * (1.0 - smoothstep(0.25, 0.5, fwidth(ribY))) * fine;
           vec3 slipC = flagC * 0.85 * (0.85 + 0.25 * tNoise(gp * 1.7)) * (1.0 - 0.3 * rib);
           flagC = mix(flagsC, slipC, slope);
         } else {

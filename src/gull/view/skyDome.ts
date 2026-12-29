@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { noiseTile } from '../../render/noiseTile';
+import { DRAW_ORDER } from '../../render/tiles';
 import { AIR_SHARE } from './air';
 import { CLOUD_PER_M } from './cloudShade';
 import { GLOW_FALL, SKY_FALL, type Rgb, type SkyLight } from './skylight';
@@ -127,6 +128,7 @@ export class SkyDome {
     this.mesh.scale.setScalar(20000);
     this.mesh.frustumCulled = false;
     this.mesh.name = 'sky';
+    this.mesh.renderOrder = DRAW_ORDER.sky; // (proof) only where nothing hides it
     this.mesh.userData.noAO = true;
   }
 

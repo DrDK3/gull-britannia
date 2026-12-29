@@ -108,7 +108,7 @@ import { LAMP_GLASS } from './landmarks67/kingswearYard'; // Gull Britannia: (ci
 import { KIT_NIGHT } from './landmarks67/surfaces'; // Gull Britannia: (fronts)
 import { nearWorld } from './fabric/nearWorld';
 import { bedBehindQuays, drawnGround, snapToWalls } from './fabric/groundFit'; // Gull Britannia: (surfaces) the ground drawn up to walls
-import { tileLargeMeshes } from './tiles'; // Gull Britannia (agent budget)
+import { drawGroundLast, tileLargeMeshes } from './tiles'; // Gull Britannia (agent budget)
 import { loadStep } from './loadMarks'; // Gull Britannia: (loadtime)
 import { castOnlyInto } from './shadowCull'; // Gull Britannia (the lead)
 // Gull Britannia: the towns' open ground of 1967 (src/render/ground67/: quays, squares, forecourts, yards, slips).
@@ -660,6 +660,7 @@ export class DartScene {
     // shadow cascade, the reflection) draws only the tiles it sees (src/render/tiles.ts). Same triangles.
     this.told.clear();
     this.tiled = tileLargeMeshes(this.fixed);
+    drawGroundLast(this.fixed); // Gull Britannia: (proof)
     loadStep('tiles');
     // Gull Britannia (the lead, 16 December 2026): what is drawn fine (`landmark-fine`: a landmark's joinery, framing,
     // glazing bars, railings and headstones, nothing more than a hand proud of its wall) casts only into the two nearer

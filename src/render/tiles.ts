@@ -164,3 +164,22 @@ export function tileLargeMeshes(root: THREE.Object3D, keep: ReadonlySet<THREE.Ob
   }
   return out;
 }
+
+/**
+ * Gull Britannia: (proof) The order in which the opaque things are drawn where it matters what is drawn first. three.js draws
+ * them nearest first by where each object's own origin lies, and the town's ground, streets, houses and sky all have theirs
+ * at the scene's middle or the eye: so the sky and the ground, the dearest pixels there are, were worked out whole and then drawn over by
+ * the houses, the woods and the boats. Now what stands is drawn first, then the roads, then the ground they lie on, then
+ * the sky, each only where nothing hides it. The picture is the same; the water and its masks (1 and up) still come after.
+ */
+export const DRAW_ORDER = { roads: 0.5, ground: 0.6, sky: 0.7 } as const;
+const GROUND = new Set(['terrain', 'terrain-town', 'terrain-noss']);
+/** Put the roads and the ground under `root` after what stands on them. */
+export function drawGroundLast(root: THREE.Object3D): void {
+  const walk = (o: THREE.Object3D, order: number) => {
+    const k = GROUND.has(o.name) ? DRAW_ORDER.ground : o.name === 'roads' ? DRAW_ORDER.roads : order;
+    if (k && (o as THREE.Mesh).isMesh && o.renderOrder === 0) o.renderOrder = k; // (never on a group: three.js sorts by a group's before all else)
+    for (const c of o.children) walk(c, k);
+  };
+  walk(root, 0);
+}

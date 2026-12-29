@@ -79,7 +79,8 @@ float cloudLeft( vec2 p, float far ) {
 /** GLSL: at the head of `lights_fragment_end`, when only the sun has lit the surface yet (lamplight.ts comes after). */
 const CLOUD_GLSL = /* glsl */ `
 #if defined( RE_Direct )
-if ( uCloudShade.z > 0.0 ) {
+// (proof) Where the sun has lit nothing (a wall turned from it, whatever is in shadow) there is nothing for a cloud to take.
+if ( uCloudShade.z > 0.0 && max( reflectedLight.directDiffuse.g, reflectedLight.directSpecular.g ) > 0.0 ) {
 	float cloudK = cloudLeft( ( cameraPosition - ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xyz ).xz, length( vViewPosition ) );
 	reflectedLight.directDiffuse *= cloudK;
 	reflectedLight.directSpecular *= cloudK;
