@@ -10,6 +10,7 @@ import { DOOR_CARD_SLOT, DOOR_CARDS, SHOP_LAMP_GLSL, SHOP_LIGHT, SHOP_PANE_GLSL,
 import { DEPTH, DEPTH_PARS_GLSL, FRAME_GLSL, MIRROR_GLSL, SUN_GLSL } from './depth'; // Gull Britannia: (houses)
 import { SIDES_GLSL } from './sideWalls'; // Gull Britannia: (sides)
 import { ROOF_GLSL, ROOF_PARS_GLSL } from './roofs';
+import { flatRelief } from './leadFlat'; // Gull Britannia: (leads)
 import { LARDER, PEAK, PLAN_GLSL } from './wallPlan';
 import { NEAR, NEAR_RANGE } from './nearPlan'; // Gull Britannia: (houses2)
 import { FADE_M, NEAR_LOW_REACH } from './nearThings';
@@ -414,6 +415,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             // sheet's corrugations, already faded where they near the pixel's size (a flat roof has none: S-4).
             bumpH = rfH;
             bumpK = vec3(1.1 * rfK, 25.0, 220.0);
+            if (rfFlat > 0.5) bumpK = vec3(rfK, 10.0, 40.0); // Gull Britannia: (leads)
           } else if (vWall.z > 0.0) {
             // Gull Britannia: the retaining wall under a house, and the river wall under one at the tide (below)
             float fin = vWall.y < -2.0 * ${S} || (hasBit(floor(vFace.y + 0.5), ${FLAG.riverWall.toFixed(1)}) && vWall.y < vGround.x) ? 2.0 : floor(vFace.x + 0.5);
@@ -426,6 +428,9 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             if (length(vViewPosition) < bumpK.z) bumpH = rub || rough ? bNoise(vWall.xy * bf.x) * 0.7 + bNoise(vWall.xy * bf.y) * 0.35 : 0.6 * ptA.g + 0.25 * ptA.a;
           }
           vec2 bumpD = vec2(dFdx(bumpH), dFdy(bumpH));
+          vec2 bumpM = ${flatRelief('bumpH', '1.0')};
+          // Gull Britannia: (leads) metres, and the tilt of what is too sharp to difference
+          if (rfFlat > 0.5) bumpD = bumpM + vec2(dot(rfTilt, wallDx) / max(length(dFdx(vViewPosition)), 1e-5), dot(rfTilt, wallDy) / max(length(dFdy(vViewPosition)), 1e-5));
           float bumpS = bumpK.x * bumpFade(bumpK.y, bumpK.z);
           if (bumpS > 0.0) normal = bumpTilt(-vViewPosition, normal, bumpD * bumpS, faceDirection);
         }
