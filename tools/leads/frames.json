@@ -40,5 +40,7 @@
  {"name": "free_three", "file": "free", "js": "return L.play(180)"},
  {"name": "wet_nest", "file": "m1", "js": "L.gate('m1'); return L.begin(1)", "wet": 1},
  {"name": "wet_station", "file": "m1", "js": "return L.first(1)", "wet": 1},
- {"name": "wet_m6", "file": "m6", "js": "L.gate('m6'); return L.begin(1)", "wet": 1}
+ {"name": "wet_m6", "file": "m6", "js": "L.gate('m6'); return L.begin(1)", "wet": 1},
+ {"name": "round_touch", "file": "m1", "js": "L.gate('m1'); L.begin(1); return L.land('station',0,[1, 11])"},
+ {"name": "round_one", "file": "m1", "js": "return L.play(60)"}
 ]

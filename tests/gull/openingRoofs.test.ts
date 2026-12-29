@@ -95,12 +95,12 @@ describe('the roofs the files open on', () => {
 
 describe('the first second after a landing (Gull.faceSubject)', () => {
   /** In to a perch with the view on it, as a landing is made; the pitch and bearing when the feet come down. */
-  const landOn = (id: string, perch: string) => {
+  const landOn = (id: string, perch: string, from: readonly [number, number] = [6, 6]) => {
     const m = createMission(id, realTown(), 1);
     m.start();
     const g = m.gull;
     const p = m.perches.find((q) => q.id === perch)!;
-    g.spawn(v3(p.pos.e + 6, p.pos.n + 6, p.pos.h + 6), Math.atan2(-6, -6), -0.75);
+    g.spawn(v3(p.pos.e + from[0], p.pos.n + from[1], p.pos.h + 6), Math.atan2(-from[0], -from[1]), -0.75);
     g.setMode(Mode.Air);
     expect(g.startSnap(p)).toBe(true);
     let first: number | undefined;
@@ -123,6 +123,18 @@ describe('the first second after a landing (Gull.faceSubject)', () => {
     expect(g.pitch).toBeGreaterThan(-0.2);
     for (let i = 0; i < 120; i++) m.step(1 / 60, NO_CONTROLS);
     expect(g.faced).toBe(1);
+  });
+
+  it('straight in from the nest or come round after going over it, the station’s landing ends on the same view', () => {
+    // From the south (the nest), from the north (over it and back), and from either side.
+    const ends = ([[0, -9], [0, 9], [9, 0], [-9, 0], [3, 8]] as const).map((from) => landOn('m1', 'station', from));
+    for (const { g, lead, aimed } of ends) {
+      expect(aimed).toBe(true);
+      expect(g.faced).toBe(1);
+      expect(lead).toBeGreaterThan(0.3);
+      expect(g.pitch).toBeGreaterThan(-0.2);
+      expect(Math.abs(Math.atan2(Math.sin(g.yaw - ends[0]!.g.yaw), Math.cos(g.yaw - ends[0]!.g.yaw)))).toBeLessThan(0.05);
+    }
   });
 
   it('a perch with no subject lifts the look off the roof, on its own bearing', () => {
