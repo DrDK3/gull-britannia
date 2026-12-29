@@ -12,7 +12,7 @@ import { GLOW_FALL, SKY_FALL, type Rgb, type SkyLight } from './skylight';
  * table's (skylight.ts), so the haze, the shade and the sky agree with no reading back from the card.
  *
  * The clouds (agent skies) are fair-weather cumulus, in two parts that share one light:
- *   near   heaps on flat bases a kilometre up, out to some 4 km: five steps through the layer, each reading how high a heap
+ *   near   heaps on flat bases a kilometre up, out to some 4 km: four steps through the layer, each reading how high a heap
  *          stands there (the noise tile's red, at the place their shadows and the river's mirror read it) and the puffs on it
  *          (cloudForm.ts), so an edge is a cloud's own edge and not a slice's.
  *   far    four rows seen from the side, each cloud a heap on a flat base at its own bearing, on drums round the middle of the
@@ -54,7 +54,7 @@ varying vec3 vRay;
 
 const float TAU = 6.2831853;
 const float NEAR_END = 4.6;
-const int STEPS = 5;
+const int STEPS = 4;
 const float HIGH = 0.6;
 const int ROWS = 4;
 float gPx; // a pixel's width (radians)
@@ -77,13 +77,13 @@ float heap( float n ) {
 	return s > 0.0 ? 0.5 * s * ( 1.8 - 0.8 * s ) : 0.9 * s;
 }
 // The light on a cloud: 'lit' of the sun, 'high' its height in the heap, 'thin' how much shines through.
-vec3 cloudColour( float lit, float high, float deep, float thin, vec3 glare, vec3 low ) {
+vec3 cloudColour( float lit, float high, float deep, float thin, vec3 glare ) {
 	vec3 shade = uShade * mix( 1.0, 0.55, deep * ( 1.0 - high ) );
 	return mix( shade, uLit, lit ) + glare * ( 1.4 * thin );
 }
 
 // The clouds overhead: a layer of heaps on flat bases a cloud height up, marched through.
-vec4 nearClouds( vec3 d, float inv, vec3 low, vec3 glare, float against ) {
+vec4 nearClouds( vec3 d, float inv, vec3 glare, float against ) {
 	if ( inv > NEAR_END ) return vec4( 0.0 );
 	const vec2 lean = vec2( 1.0, 0.7 ); // the height goes in, so that the puffs do not run down a flank
 	float left = 1.0;
@@ -97,7 +97,7 @@ vec4 nearClouds( vec3 d, float inv, vec3 low, vec3 glare, float against ) {
 		if ( in_ < - 0.28 ) continue; // (no puff reaches so far out of its heap)
 		vec4 t = puffs( p + h * lean, 0.4, inv );
 		in_ += 0.55 * ( t.x - 0.58 );
-		float a = smoothstep( - 0.07, 0.2, in_ ) * ( 1.0 - smoothstep( NEAR_END * 0.72, NEAR_END, r ) );
+		float a = smoothstep( - 0.09, 0.24, in_ ) * ( 1.0 - smoothstep( NEAR_END * 0.72, NEAR_END, r ) );
 		q += vec4( p, h, in_ ) * ( a * left );
 		big += t * ( a * left );
 		left *= 1.0 - a;
@@ -107,17 +107,17 @@ vec4 nearClouds( vec3 d, float inv, vec3 low, vec3 glare, float against ) {
 	if ( a < 0.004 ) return vec4( 0.0 );
 	q /= a;
 	big /= a;
-	vec4 small = puffs( ( q.xy + q.z * lean ).yx + 0.37, 1.7, inv );
+	vec4 small = puffs( ( q.xy + q.z * 0.4 * lean ).yx + 0.37, 1.3, inv );
 	float puff = 0.7 * big.x + 0.3 * small.x;
 	float high = clamp( q.z * 2.5, 0.0, 1.0 );
 	// Hard and heaped up in the sun's light, torn and drying at the sides and under the base.
 	float rag = mix( small.w, small.x, high );
-	float solid = smoothstep( 0.0, mix( 0.8, 0.4, high ), a * 1.35 - ( 1.0 - rag ) * 0.75 );
+	float solid = smoothstep( 0.0, mix( 1.0, 0.6, high ), a * 1.6 - ( 1.0 - rag ) * 0.8 );
 	float facing = - dot( big.yz + small.zy * 0.4, uBy.xz + uBy.y * lean );
 	float there = heap( heapsAt( q.xy + uBy.xz * 0.35, inv ) ) - q.z;
 	float over = 0.5 * ( max( q.w, 0.0 ) + max( there, 0.0 ) );
-	float lit = exp( - 8.0 * max( over - 0.02, 0.0 ) ) * clamp( 0.6 + 0.35 * high + 1.3 * facing + 0.8 * ( puff - 0.6 ), 0.0, 1.0 ) * mix( against, 1.0, 0.6 * ( 1.0 - solid ) );
-	vec3 c = cloudColour( lit, high, smoothstep( 0.0, 0.5, q.w ), 1.0 - solid, glare, low );
+	float lit = exp( - 13.0 * max( over - 0.03, 0.0 ) ) * clamp( 0.6 + 0.35 * high + 1.3 * facing + 0.8 * ( puff - 0.6 ), 0.0, 1.0 ) * mix( against, 1.0, 0.6 * ( 1.0 - solid ) );
+	vec3 c = cloudColour( lit, high, smoothstep( 0.0, 0.5, q.w ), 1.0 - solid, glare );
 	return vec4( c, solid );
 }
 
@@ -161,7 +161,7 @@ vec4 farClouds( vec3 d, float up, vec3 low, vec3 glare, float against ) {
 		vec2 sun = vec2( dot( uBy.xz, vec2( - u.y, u.x ) ), uBy.y );
 		float facing = - dot( big.yz + small.yz * 0.4, sun );
 		float lit = clamp( smoothstep( 0.0, 0.75, y / max( top, 0.3 ) ) * 0.95 - 0.05 + 0.35 * sun.x * x + 1.3 * facing + 0.7 * ( puff - 0.6 ), 0.0, 1.0 ) * against;
-		vec3 c = cloudColour( lit, clamp( y * 1.5, 0.0, 1.0 ), 1.0, 1.0 - a, glare, low );
+		vec3 c = cloudColour( lit, clamp( y * 1.5, 0.0, 1.0 ), 1.0, 1.0 - a, glare );
 		c = mix( low, c, exp( - R * 0.045 ) );
 		sum.rgb += c * ( a * ( 1.0 - sum.a ) );
 		sum.a += a * ( 1.0 - sum.a );
@@ -190,24 +190,28 @@ void main() {
 	if ( up > 0.002 ) {
 		gPx = max( length( fwidth( d ) ) * 0.7, 1e-5 );
 		float inv = 1.0 / ( up + 0.055 );
-		// Mares' tails, eight kilometres up: they hardly go by.
-		vec2 v = d.xz / ( up + 0.14 );
-		if ( uCloud.w > 0.0 ) {
-			v = vec2( 0.79 * v.x + 0.61 * v.y, 0.79 * v.y - 0.61 * v.x ) + uDrift * 0.6;
-			float bend = textureLod( uNoise, v * 0.05, 2.5 ).r;
-			if ( bend > 0.3 ) {
-				float w = textureLod( uForm, v * vec2( 0.035, 0.16 ) + vec2( 0.0, 0.11 * bend ), 0.0 ).w * 0.65 + textureLod( uForm, v * vec2( 0.09, 0.55 ) + 0.4 * bend, 0.5 ).w * 0.35;
-				sky = mix( sky, uLit, uCloud.w * smoothstep( 0.42, 0.85, w ) * smoothstep( 0.3, 0.75, bend ) * smoothstep( 0.02, 0.2, up ) );
-			}
-		}
+		// From the front: what is behind a whole cloud is not worked.
+		vec4 near = vec4( 0.0 );
+		vec4 far = vec4( 0.0 );
 		if ( uCloud.y < 0.99 && uCloud.x > 0.0 ) {
 			// Seen against the light a cloud shows its dark side, but for its edge.
 			float against = 1.0 - 0.6 * a * a * a * a;
-			vec4 far = farClouds( d, up, low, glare, against );
-			sky = mix( sky, far.rgb, far.a * open );
-			vec4 near = nearClouds( d, inv, low, glare, against );
-			sky = mix( sky, near.rgb, near.a * open );
+			near = nearClouds( d, inv, glare, against );
+			if ( near.a < 0.98 ) far = farClouds( d, up, low, glare, against );
 		}
+		float shows = ( 1.0 - near.a ) * ( 1.0 - far.a );
+		if ( uCloud.w > 0.0 && shows > 0.02 ) {
+			// Mares' tails, eight kilometres up: they hardly go by.
+			vec2 v = d.xz / ( up + 0.14 );
+			v = vec2( 0.79 * v.x + 0.61 * v.y, 0.79 * v.y - 0.61 * v.x ) + uDrift * 0.6;
+			float bend = textureLod( uNoise, v * 0.05, 3.0 ).r;
+			if ( bend > 0.32 ) {
+				float w = textureLod( uForm, v * vec2( 0.045, 0.3 ) + vec2( 0.0, 0.2 * bend ), 0.0 ).w;
+				sky = mix( sky, uLit, uCloud.w * smoothstep( 0.38, 0.8, w ) * smoothstep( 0.32, 0.75, bend ) * smoothstep( 0.02, 0.2, up ) );
+			}
+		}
+		sky = mix( sky, far.rgb, far.a * open );
+		sky = mix( sky, near.rgb, near.a * open );
 		if ( uCloud.y > 0.01 ) {
 			// A closed sky: a high sheet that thins to a paler gap here and there, and rags of scud under it, lower and
 			// faster, all of it darker the way the weather comes from.
