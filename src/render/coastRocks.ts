@@ -106,7 +106,11 @@ function along(s: number, k: number): number {
 export function rockFacet(out: THREE.Color, x: number, y: number, z: number, up: number, top: number): THREE.Color {
   const light = 1 + 0.07 * Math.sin(x * 0.31 + z * 0.23) * Math.cos(y * 0.9 + x * 0.05);
   const edge = (a: number, b: number, v: number) => Math.min(1, Math.max(0, (v - a) / (b - a)));
-  const ledge = y < 3.3 ? 0 : Math.max(edge(0.55, 0.75, up) * edge(top - 4, top - 1.5, y) * 0.8, edge(0.65, 0.9, up) * 0.55);
+  // (the lead) A boulder, and a top drawn as rock, has no cliff top (`top` is Infinity): then there is no brow. Worked from
+  // Infinity it came out as not a number, a boulder standing over 3.3 m took that as its colour and was drawn black, and on
+  // Ultra the bloom's blur spread one such pixel over the whole picture: the screen went blank while a boulder was in view.
+  const brow = Number.isFinite(top) ? edge(top - 4, top - 1.5, y) : 0;
+  const ledge = y < 3.3 ? 0 : Math.max(edge(0.55, 0.75, up) * brow * 0.8, edge(0.65, 0.9, up) * 0.55);
   return out.setRGB(light, ledge, 0, THREE.LinearSRGBColorSpace);
 }
 

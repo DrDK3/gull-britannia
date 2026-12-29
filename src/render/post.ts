@@ -29,6 +29,29 @@ function fadeOcclusion(material: THREE.ShaderMaterial): void {
 }
 
 /**
+ * Gull Britannia: (the lead) the bloom takes no pixel that is not a number. Its blur goes down to a few pixels across the
+ * whole picture and back, so one such pixel in the scene (a fault in some material: the coast's boulders had one) came out
+ * as a blank screen. Read in the bloom's first step, such a pixel gives no glow and stays the one pixel it was. The line of
+ * three.js's own shader the guard is put after: `tests/gull/finish.test.ts` holds that it is still there.
+ */
+export const BLOOM_FIRST_LINE = 'vec4 texel = texture2D( tDiffuse, vUv );';
+/** Brighter than any light in the game by far: the brightest the lead read back was 36 times white (a low sun's glint on the river) and 12 at a lamp close to. */
+export const BLOOM_NO_LIGHT = 1024;
+/**
+ * The guard. A bad pixel comes to the bloom in two shapes, by what the lead read back from the buffers on the software
+ * renderer with bad numbers put into the rocks on purpose: as a number that is not one (every bit of the exponent set,
+ * which is asked of the bits themselves: a first guard by `isnan` and `isinf` was not trusted to hold), and as the largest
+ * number the half-float buffer holds (65,504), which read at half size between four pixels is still 16,376 or more. Both
+ * give no glow. Nothing under `BLOOM_NO_LIGHT` is touched, so no picture without a fault changes.
+ */
+export const BLOOM_GUARD = `if ( any( equal( floatBitsToUint( texel ) & uvec4( 0x7F800000u ), uvec4( 0x7F800000u ) ) ) || max( texel.r, max( texel.g, texel.b ) ) > ${BLOOM_NO_LIGHT}.0 ) texel = vec4( 0.0 );`;
+
+/** The bloom's first step (what is bright enough to glow) with the guard in it. */
+export function guardedBloomShader(fragment: string): string {
+  return fragment.replace(BLOOM_FIRST_LINE, `${BLOOM_FIRST_LINE}\n\t\t\t${BLOOM_GUARD}`);
+}
+
+/**
  * Finishing effects (review, 11 Nov 2026, step 2): ambient occlusion, the soft darkening where surfaces meet (under
  * eaves, between houses, round the crew in the cockpit, a hull at the water), from three.js's GTAO pass (ground-truth
  * ambient occlusion, Jimenez et al. 2016, as three.js implements it). The scene is drawn into a 4× multisampled
@@ -115,6 +138,8 @@ export class PostPipeline {
     };
     this.composer.addPass(this.gtao);
     (this.bloom.highPassUniforms as Record<string, THREE.IUniform>).smoothWidth!.value = 0.8; // (no step at the threshold: a glint crossing it would blink)
+    this.bloom.materialHighPassFilter.fragmentShader = guardedBloomShader(this.bloom.materialHighPassFilter.fragmentShader);
+    this.bloom.materialHighPassFilter.needsUpdate = true;
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
     this.resize();

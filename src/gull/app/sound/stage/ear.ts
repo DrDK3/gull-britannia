@@ -146,6 +146,7 @@ export const SIZE_M: Readonly<Record<string, number>> = {
   src_paddles: 26,
   src_diesel: 18,
   src_launch: 9,
+  src_floats: 9, // handoff: (floats)
   src_boom: 40,
   bed_halyards: 36,
   bed_yard: 40,

@@ -125,6 +125,20 @@ export const COMMON_RADIO: RadioBeat[] = [
   { id: 'heli.at_embankment', when: 'A helicopter comes to a stand off the Embankment, once a file, into a quiet radio.', lines: [say('mother', 'It is counting the boats on the moorings. It counted them yesterday. The numbers did not agree.', 'flavour')] },
   { id: 'heli.at_kingswear', when: 'A helicopter comes to a stand off Kingswear station, once a file, into a quiet radio.', lines: [say('mother', 'It is checking the train against the timetable, from above. The train is the 10.15. It is always the 10.15.', 'flavour')] },
   { id: 'heli.at_sandquay', when: 'A helicopter comes to a stand off Sandquay, once a file, into a quiet radio.', lines: [say('mother', 'It is inspecting the boom. The boom is where it was. This will be confirmed in writing.', 'flavour')] },
+  // handoff: (floats) The garrison's courier seaplane (src/gull/game/seaplanesPlay.ts).
+  { id: 'floats.warn', when: 'The courier seaplane first comes in from the sea in a file.', lines: [say('mother', 'Their courier seaplane, in past the castles. Keep off its propeller and out of its run. Sit on the run and it must go round.')] },
+  { id: 'floats.round_gull', when: 'The gull sits on the water in the seaplane’s run and she goes round again, the first time in a file.', lines: [say('mother', 'It has gone round again, on account of one gull. That is two minutes of their petrol. Well sat, Scrumpy.')] },
+  { id: 'floats.round_boat', when: 'A boat in the run sends the seaplane round, into a quiet radio.', lines: [say('mother', 'It has gone round again, for a boat. The boat has not noticed.', 'flavour')] },
+  { id: 'floats.round_pilot', when: 'The seaplane goes round for no reason but her pilot’s, into a quiet radio.', lines: [say('mother', 'It has gone round again. Nothing was in the way. The pilot did not care for the look of it. There is a box for that.', 'flavour')] },
+  { id: 'floats.long', when: 'The gull is still in the run at the second approach and the seaplane lands past it, once a file.', lines: [say('mother', 'It has landed long, to go round you. It asked once. It will not ask again.')] },
+  { id: 'floats.late', when: 'The seaplane has been kept waiting, once a file, into a quiet radio.', lines: [say('mother', 'Their seaplane is late. The timetable has been corrected to agree with it.', 'flavour')] },
+  { id: 'floats.moored', when: 'The seaplane has picked up her buoy with the gull near, once a file, into a quiet radio.', lines: [say('mother', 'It brings this week’s forms and takes away last week’s, corrected. The launch signs for both.', 'flavour')] },
+  { id: 'floats.ride', when: 'The gull stands on the seaplane as she lies, once a file, into a quiet radio.', lines: [say('mother', 'You are standing on their post. It is a good view and a safe one, until the engine starts.', 'flavour')] },
+  { id: 'floats.putoff', when: 'The gull is blown off the seaplane as she opens her engine, the first time in a file.', lines: [say('mother', 'It is leaving, and you are not on the manifest. Off behind, and no harm done.')] },
+  { id: 'floats.wash', when: 'Blown about in the wash of the seaplane’s propeller, the first time in a file.', lines: [say('mother', 'That was its wash. A thousand horses, all breathing out. Beside it, not behind it.')] },
+  { id: 'floats.strike', when: 'The gull meets the seaplane’s propeller, or the seaplane at speed, the first time in a file.', lines: [say('mother', 'You have flown into the post. It had four blades and right of way. Shake it off, Scrumpy.', 'urgent')] },
+  { id: 'floats.strike_again', when: 'The gull meets the seaplane again in the same file.', lines: [say('mother', 'Again. They now keep a form for it with your description already typed.', 'urgent')] },
+  { id: 'floats.gone', when: 'The seaplane has gone out to sea, once a file, into a quiet radio.', lines: [say('mother', 'It has gone, with last week’s mistakes. There will be more. There is always a next week.', 'flavour')] },
   { id: 'heli.at_castle', when: 'A helicopter comes to a stand between the castles, once a file, into a quiet radio.', lines: [say('mother', 'It is watching the sea for the Royal Navy. There is a form for sighting one. It has never been used.', 'flavour')] },
 ];
 
@@ -159,5 +173,8 @@ export const COMMON_REMARKS = {
   sam_missed: { when: 'Fired on by a battery, never marked.', text: 'The missile battery fired on the operative (rounds, practice: %n%) and missed. Each round is a week of forms, which the Section counts a success.' },
   sam_hid: { when: 'Tracked by a battery, which lost the gull and stood down.', text: 'The missile battery tracked the operative (occasions: %n%) and lost it among the rooftops. Its radar operator has been spoken to.' },
   // (helicopters) a helicopter met at close quarters (helicoptersPlay.ts remarks).
+  // handoff: (floats) the courier seaplane met, or sent round (seaplanesPlay.ts remarks).
+  float_strike: { when: 'Struck by the courier seaplane.', text: 'The operative met the garrison’s courier seaplane (occasions: %n%). The post was not delayed. The Committee finds this the most worrying part.' },
+  float_round: { when: 'The courier seaplane was sent round by a gull in its run.', text: 'The garrison’s courier was sent round again by a gull sitting on the river. The pilot’s report gives its position exactly, and its attitude at length.' },
   heli_strike: { when: 'Among a helicopter’s blades.', text: 'The operative met a helicopter of the Air Regiment at close quarters (occasions: %n%). Its crew describe the gull as ‘deliberate’. The Committee makes no comment.' },
 } satisfies Record<string, CommitteeRemark>;

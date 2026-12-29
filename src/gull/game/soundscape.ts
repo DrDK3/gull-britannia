@@ -7,6 +7,7 @@
 import { KNOT } from './flight/wind';
 import type { MoverDriver } from './movers';
 import type { TankPatrol } from './tankPatrol';
+import type { Seaplanes } from './seaplanes'; // handoff: (floats)
 import type { Helicopters } from './helicopters';
 import type { SteamerRun } from './steamer';
 import { inRoom, type Room, type V3 } from './world';
@@ -208,6 +209,13 @@ export function bedsFor(s: SceneState): Bed[] {
         // (helicopters) The blades and the engine: louder and higher as it gathers way.
         out.push({ name: 'src_heli', key: `heli:${src.id}`, gain: 0.9 * outside * end, tone: clamp01(0.35 + src.speed / 60), at });
         break;
+      // handoff: (floats) The courier seaplane: her engine by its throttle, and her floats when she runs on the water.
+      case 'seaplane': {
+        const throttle = clamp01((src.data['engine'] as number | undefined) ?? 0);
+        if (throttle > 0.02) out.push({ name: 'src_seaplane', key: `seaplane:${src.id}`, gain: 0.95 * Math.min(1, throttle * 8) * outside * end, tone: throttle, at });
+        if (src.data['afloat'] === true && src.speed > 2) out.push({ name: 'src_floats', key: `floats:${src.id}`, gain: 0.9 * clamp01((src.speed - 2) / 6) * outside * end, tone: clamp01(src.speed / 24), at });
+        break;
+      }
       case 'boom': {
         out.push({ name: 'src_buoy', key: `buoy:${src.id}`, gain: 0.8 * outside * end, at });
         if (src.speed > 0.001) out.push({ name: 'src_boom', key: `boom:${src.id}`, gain: outside, at });
@@ -630,6 +638,16 @@ export class SoundWatch {
       const q = heli.mover.pose;
       sources.push({ kind: 'helicopter', id: 'heli', pos: { e: q.e, n: q.n, h: q.h }, speed: heli.flight.v, visible: true, data: {} });
     }
+    // handoff: (floats) The courier seaplane while her engine turns, and her launch while it is under way.
+    const floats = w.movers?.driver<Seaplanes>('floats');
+    if (floats?.flight && floats.engine > 0) {
+      const q = floats.plane.pose;
+      sources.push({ kind: 'seaplane', id: 'courier', pos: { e: q.e, n: q.n, h: q.h + 2 }, speed: floats.flight.v, visible: true, data: { engine: floats.engine, afloat: floats.hull.active } });
+    }
+    if (floats?.launch.active && floats.launchPhase !== 'lying' && (floats.launchPhase !== 'alongside' || floats.launchT < 4)) {
+      const q = floats.launch.pose;
+      sources.push({ kind: 'launch', id: 'courier', pos: { e: q.e, n: q.n, h: q.h + 0.5 }, speed: floats.launchV, visible: true, data: {} });
+    }
     // handoff: (trains) The branch's units and engines near the gull, as beds where they are (their horns, whistles and
     // joints are the trains' own cues, through the mission).
     for (const mv of w.movers?.all ?? []) {
@@ -777,4 +795,4 @@ export const WATCH_CUES = [
 ];
 
 /** Every bed name bedsFor can ask for. */
-export const SCAPE_BEDS = ['bed_water', 'bed_town', 'bed_wind', 'bed_air', 'bed_rigging', 'bed_gale', 'bed_gulls', 'bed_hull', 'bed_mud', 'bed_search', 'bed_fog', 'bed_boots', 'bed_boots_steel', 'src_sub', 'src_paddles', 'src_diesel', 'src_launch', 'src_motor', 'src_buoy', 'src_boom', 'src_tank', 'src_heli', 'src_road', 'bed_halyards', 'bed_stream', 'bed_yard', 'bed_station', 'bed_post', 'bed_river', 'bed_trees', 'bed_gardens', 'bed_roofs', 'bed_towers', 'bed_wood', 'bed_night', 'bed_fields', 'bed_creek', 'bed_quay', 'bed_reach', 'bed_surf', 'bed_swell', 'bed_dawn'];
+export const SCAPE_BEDS = ['bed_water', 'bed_town', 'bed_wind', 'bed_air', 'bed_rigging', 'bed_gale', 'bed_gulls', 'bed_hull', 'bed_mud', 'bed_search', 'bed_fog', 'bed_boots', 'bed_boots_steel', 'src_sub', 'src_paddles', 'src_diesel', 'src_launch', 'src_motor', 'src_buoy', 'src_boom', 'src_tank', 'src_heli', 'src_seaplane', 'src_floats', 'src_road', 'bed_halyards', 'bed_stream', 'bed_yard', 'bed_station', 'bed_post', 'bed_river', 'bed_trees', 'bed_gardens', 'bed_roofs', 'bed_towers', 'bed_wood', 'bed_night', 'bed_fields', 'bed_creek', 'bed_quay', 'bed_reach', 'bed_surf', 'bed_swell', 'bed_dawn'];

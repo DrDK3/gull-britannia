@@ -27,6 +27,7 @@ import { JetsPlay } from './jetsPlay'; // handoff: (jets)
 import type { Jets } from './jets'; // handoff: (jets)
 import { HelicoptersPlay } from './helicoptersPlay'; // (helicopters)
 import type { Helicopters } from './helicopters'; // (helicopters)
+import { SeaplanesPlay } from './seaplanesPlay'; // handoff: (floats) the courier seaplane
 import { STEAMER_LYING, type SteamerRun } from './steamer'; // (the lead, O-38)
 import { FOLK_BAND, folkBandIn } from './folkBand'; // (the lead, O-43)
 import type { TankPatrol } from './tankPatrol'; // (U-6)
@@ -423,6 +424,8 @@ export abstract class Mission implements GullHost, GuardHost {
   readonly jets = new JetsPlay(this);
   /** (helicopters) What a helicopter's visit does to the gull (helicoptersPlay.ts; its driver is helicopters.ts). */
   readonly helis = new HelicoptersPlay(this);
+  /** handoff: (floats) What the courier seaplane and the gull do to each other (seaplanesPlay.ts; the driver is seaplanes.ts). */
+  readonly floats = new SeaplanesPlay(this);
   /** (O-74) What a missile battery's practice firing does to the gull (samPlay.ts; its driver is samPractice.ts). */
   readonly sam = new SamPlay(this);
   /** The garrison's memory of the gull: calm, suspicious, searching, alarmed (alert.ts). */
@@ -1240,6 +1243,7 @@ export abstract class Mission implements GullHost, GuardHost {
     this.garrison.step(); // (U-6) the tank in the player's view, and Mother's line when the radio is quiet
     this.jets.step(dt); // handoff: (jets) the flock answers a pass
     this.helis.step(dt); // (helicopters) the downwash on a gull under the rotor
+    this.floats.step(dt); // handoff: (floats)
     this.additions.step(); // (enrich3, D278) what may be taken from the additions, and whose it was
     this.updateTagging(dt);
     this.updateTension(dt);
@@ -1281,6 +1285,14 @@ export abstract class Mission implements GullHost, GuardHost {
     // (helicopters) nor a helicopter's visit; and neither begins while the other is about.
     const hd = mv.driver<Helicopters>('helicopters');
     if (hd) hd.allowed = this.helis.allowed();
+    // handoff: (floats) nor the courier seaplane; she flies in the file's own wind.
+    const fd = this.floats.driver;
+    if (fd) {
+      fd.allowed = this.floats.allowed();
+      const ws = this.world.windSpec;
+      const down = (((ws?.fromDeg ?? 235) + 180) * Math.PI) / 180;
+      fd.wind = { e: Math.sin(down) * (ws?.speed ?? 0), n: Math.cos(down) * (ws?.speed ?? 0) };
+    }
     // (the lead, O-38) The paddle steamer sails in this file: the scenery's ship lying at her buoy is left out, and
     // Mother remarks on her once, into a quiet radio, when the gull is where it can see her go.
     const sd = mv.driver<SteamerRun>('steamer');
@@ -1314,6 +1326,7 @@ export abstract class Mission implements GullHost, GuardHost {
       else if (ev.type === 'jet') this.jets.onEvent(ev);
       // (helicopters) a helicopter's arrival, its blades and its downwash.
       else if (ev.type === 'heli') this.helis.onEvent(ev);
+      else if (ev.type === 'float') this.floats.onEvent(ev); // handoff: (floats)
       // (O-74) a battery's practice: its siren, its round, where the round burst.
       else if (ev.type === 'sam') {
         if (this.running) this.sam.onEvent(ev);
@@ -2826,6 +2839,7 @@ export abstract class Mission implements GullHost, GuardHost {
     if (s.knocked > 0) r.push(fill(REMARK.headwear.text, { n: s.knocked }));
     r.push(...this.jets.remarks()); // handoff: (jets)
     r.push(...this.helis.remarks()); // (helicopters)
+    r.push(...this.floats.remarks()); // handoff: (floats)
     r.push(...this.garrison.remarks()); // (owner, 14 Dec 2026) the tank's gunnery
     r.push(...this.sam.remarks()); // (O-74) the batteries' practice firings
     return r;
