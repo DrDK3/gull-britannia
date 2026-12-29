@@ -293,7 +293,7 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
         ) : (
           <>
             {noKeys ? (
-              <button className="gb-primary" data-autofocus onClick={() => game.startOperation('free', 'breeze')}>
+              <button className="gb-primary" data-autofocus data-sound="begin" onClick={() => game.startOperation('free', 'breeze')}>
                 Free flight, off duty
               </button>
             ) : nextOp ? (

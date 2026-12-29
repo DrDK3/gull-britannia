@@ -103,11 +103,15 @@ describe('the gull', () => {
     expect(k.length / sr).toBeLessThanOrEqual(0.34);
   });
 
-  it('walks on slate that rings above 2 kHz and planks that sound below 1 kHz', () => {
+  it('walks on slate that rings above 1 kHz, and not in the harsh band, and planks that sound well under it', () => {
     const roof = bakeAll('step_roof', FX['step_roof']!);
     const wood = bakeAll('step_wood', FX['step_wood']!);
-    for (const t of roof) expect(centroid(t.chans[0]!, t.sr)).toBeGreaterThan(2000);
-    for (const t of wood) expect(centroid(t.chans[0]!, t.sr)).toBeLessThan(1000);
+    // (mixdown) It had to be over 2 kHz: the audit found that harsh, 10 dB proud at 2.5 kHz.
+    const roofs = roof.map((t) => centroid(t.chans[0]!, t.sr));
+    const woods = wood.map((t) => centroid(t.chans[0]!, t.sr));
+    expect(Math.min(...roofs)).toBeGreaterThan(900);
+    expect(Math.max(...roofs)).toBeLessThan(2500);
+    expect(Math.max(...woods)).toBeLessThan(0.75 * Math.min(...roofs));
   });
 
   it('splashes broadband, with a low thump first', () => {

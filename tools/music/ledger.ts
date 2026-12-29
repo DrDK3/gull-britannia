@@ -17,7 +17,7 @@ export function page(): string {
 
 Written from \`src/gull/app/sound/ledger.ts\` by \`npx tsx tools/music/ledger.ts\`; do not edit it by hand. \`tests/gull/audioLedger.test.ts\` holds it to the code and to the files: every cue, instrument, family of effects, hall and shipped sound file has one line, and each file is the one whose SHA-256 is given.
 
-**In short.** ${PIECES.length} compositions, all written for this game (${count(PIECES, (x) => x.was === 'new')} new in the score of 1967, ${count(PIECES, (x) => x.was === 'reworked')} reworked in it, ${count(PIECES, (x) => x.was === 'kept')} kept), none an old tune or an arrangement of one. ${INSTRUMENT_ROWS.length} instruments: ${INSTRUMENT_ROWS.length - cut} modelled in code, ${cut} played from recorded notes in ${count(SHIPPED, (s) => !!s.source)} files, all of them CC0 1.0. ${EFFECT_ROWS.length} families of effects and ${ROOM_ROWS.length} halls, all modelled. Nothing in the game's audio is under a share-alike or a non-commercial licence, and nothing is owed a fee.
+**In short.** ${PIECES.length} compositions, all written for this game (${count(PIECES, (x) => x.was === 'new')} new in the score of 1967, ${count(PIECES, (x) => x.was === 'reworked')} reworked in it, ${count(PIECES, (x) => x.was === 'kept')} kept), none an old tune or an arrangement of one. ${INSTRUMENT_ROWS.length} instruments: ${INSTRUMENT_ROWS.length - cut} modelled in code, ${cut} played from recorded notes in ${count(SHIPPED, (s) => !!s.source && s.file.startsWith('public/music/'))} files, all of them CC0 1.0. ${EFFECT_ROWS.length} families of effects and ${ROOM_ROWS.length} halls, modelled in code; a few of the interface's and the orders' have a recording for a layer, CC0 1.0 as well (\`src/gull/app/sound/fx/recorded.ts\`). Nothing in the game's audio is under a share-alike or a non-commercial licence, and nothing is owed a fee.
 
 ## The music
 
@@ -43,7 +43,7 @@ ${table(['Name in the code', 'Instrument', 'Origin', 'Made in'], INSTRUMENT_ROWS
 
 ## The effects and the halls
 
-All made by the program, no recording. Licence: ${LICENCES.own}.
+All made by the program, but for the layers cut from \`public/sound/keys.wav\` and \`paper.wav\` (above). Licence: ${LICENCES.own}.
 
 ${table(['Family', 'What', 'Made in'], [...EFFECT_ROWS.map((e) => [e.id, e.what, `\`${e.code}\``]), ...ROOM_ROWS.map((r) => [`hall: ${r.id}`, r.what, `\`${r.code}\``])])}
 `;

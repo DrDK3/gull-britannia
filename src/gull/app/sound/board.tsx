@@ -24,6 +24,7 @@ const GROUPS: [Group, string][] = [
   ['file4', 'File 4: S-197'],
   ['file5', 'File 5: the floating bridge and the 07.05'],
   ['file6', 'File 6: the gale and the last ferry'],
+  ['interface', 'The interface: Section G’s desk'],
   ['music', 'Stings'],
 ];
 
@@ -102,7 +103,7 @@ function Board({ audio }: { audio: GameAudio }) {
         <h1>Section G: sound board</h1>
         <p>
           Every sound in the game. Press a button to hear it. Beds and music run until pressed again. Everything is made in code but the notes of the band’s
-          recorded instruments ({(PACK_BYTES / 1e6).toFixed(1)} MB, public domain, fetched after the first press; docs/sound/ledger.md). The town is not loaded at all.
+          recorded instruments and a few cuts of a typewriter, paper and a camera ({(PACK_BYTES / 1e6 + 0.19).toFixed(1)} MB, public domain, fetched after the first press; docs/sound/ledger.md). The town is not loaded at all.
         </p>
         <p className="sb-stats" aria-live="off">
           Sounding: {stats.voices} one-shots, {stats.beds} beds; {stats.nodes} audio nodes in use (most at once: {stats.peakNodes}). Baked: {stats.baked} ({(stats.bytes / 1e6).toFixed(1)} MB),{' '}
@@ -117,7 +118,7 @@ function Board({ audio }: { audio: GameAudio }) {
 
       <section aria-labelledby="sb-ladder">
         <h2 id="sb-ladder">The alert ladder, in order</h2>
-        <p>Up is a handbell, two bells and a rattle, the alarm bell and a drum, then the alarm bell and the klaxon. Down is wood blocks, falling, and at calm a shuffle of paper.</p>
+        <p>Up is wood blocks rising, three of them and a rattle, a drum under the klaxon, then the klaxon twice. Down is wood blocks, falling, and at calm a shuffle of paper.</p>
         <button type="button" onClick={playLadder}>
           Play the ladder: up to the top, then down to calm
         </button>

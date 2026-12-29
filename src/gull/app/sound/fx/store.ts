@@ -4,6 +4,7 @@
  * sound asked for that is not baked yet is queued at the front; the engine plays its old self meanwhile, or waits.
  */
 import { runJob, type Done, type Job, type JobKind } from './jobs';
+import { LAYERED, fetchRecorded } from './recorded';
 
 /** The most the store holds (bytes of sample data); past it the least lately used go. (habitat) It was 36 MB, before there were birds. */
 export const CAP_BYTES = 64e6;
@@ -47,12 +48,36 @@ export class FxStore {
     }
   }
 
+  private recorded?: string;
+  /** (mixdown) Whether the recordings some effects are layered with have come. */
+  recordedHere = false;
+
+  /** (mixdown) Fetch the recordings from this address, and make what is layered with them again when they come. */
+  bring(base: string): void {
+    this.recorded = base;
+    if (this.worker) this.worker.postMessage({ bring: base });
+    else void fetchRecorded(base).then((came) => came && this.receive({ kind: 'rec', name: '', takes: [], ms: 0 }));
+  }
+
+  /** (mixdown) They have come: what was baked on its model alone is baked again behind everything waiting, and played as it is till then. */
+  private layeredAgain(): void {
+    this.recordedHere = true;
+    for (const name of LAYERED) {
+      const k = this.key('fx', name);
+      if (!this.bufs.has(k) || this.queued.has(k)) continue;
+      this.queued.add(k);
+      this.queue.push({ kind: 'fx', name, sr: this.ctx.sampleRate });
+    }
+    this.pump();
+  }
+
   private fallBack(): void {
     this.worker?.terminate();
     this.worker = undefined;
     this.mode = 'idle';
     if (this.inFlight) this.queue.unshift(this.inFlight);
     this.inFlight = undefined;
+    if (this.recorded !== undefined && !this.recordedHere) this.bring(this.recorded);
     this.pump();
   }
 
@@ -129,6 +154,7 @@ export class FxStore {
   }
 
   private receive(d: Done): void {
+    if (d.kind === 'rec') return this.layeredAgain();
     const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
     const k = this.key(d.kind, d.name);
     if (this.inFlight && this.key(this.inFlight.kind, this.inFlight.name) === k) this.inFlight = undefined;
@@ -142,6 +168,7 @@ export class FxStore {
         return b;
       });
       const size = d.takes.reduce((s, t) => s + t.chans.reduce((a, c) => a + c.byteLength, 0), 0);
+      this.bytes -= this.sizes.get(k) ?? 0;
       this.bufs.set(k, list);
       this.sizes.set(k, size);
       this.used.set(k, ++this.clock);
