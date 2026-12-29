@@ -113,7 +113,7 @@ Music at nought: the music's way −200, the effects −5. Effects at nought: ef
 
 - New: `uiSounds` (9), `limiter` (8), `room` (3). Changed: `foley` (slate's centroid was held over 2 kHz, which the audit found harsh: now 0.9 to 2.5), `audioLedger` (the desk's family).
 - Run here, exit 0: those five and `sound`, `soundStore`, `stage`, `story`, `text`, `playbill`: 126 tests; `soundPlaces` and `jetSound` besides. Type check and lint clean. The full `npm test` was left to CI.
-- CI on 8443a06: every job passed; `sound` 39 of 39 in 6.6 minutes. Two of those checks proved less than they said (the interface was listened to after its tenth of a second was over; after the reload nothing was playing), and were made to prove it in the commit after. The last commit's result is in the hand-back.
+- CI on 8443a06: every job passed; `sound` 39 of 39 in 6.6 minutes. Two of those checks proved less than they said (the interface was listened to after its tenth of a second was over; after the reload nothing was playing), and were made to prove it in the commit after. CI on 1e38237 passed both, and failed a third that depended on the machine's speed (twelve key presses inside one sound's 70 ms are rightly one sound); that one is paced now and held to the time it took. The last commit's result is in the hand-back.
 
 ## Left
 

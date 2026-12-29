@@ -65,9 +65,15 @@ async function inTheGame(browser, t) {
     await page.keyboard.press('Tab');
     const first = await said(page);
     t.check('ui: the first key turns the sound on, and moves the focus', first === 'move' && (await waitFor(page, () => window.__gull.game.audio.running, undefined, 5000)), first);
-    for (let k = 0; k < 12; k++) await page.keyboard.press('Tab');
+    // Paced, or a quick machine sends all twelve inside one sound's 70 ms (RUN_MS.move), and one is then right.
+    const from = Date.now();
+    for (let k = 0; k < 12; k++) {
+      await page.keyboard.press('Tab');
+      await page.waitForTimeout(25);
+    }
+    const most = Math.min(12, Math.floor((Date.now() - from) / 70) + 1);
     const run = (await said(page)).split(' ');
-    t.check('ui: a run through the list is a run, thinned', run.length >= 2 && run.length <= 12 && run.every((x) => x === 'move'), `${run.length} for 12`);
+    t.check('ui: a run through the list is a run, thinned', run.length >= 2 && run.length <= most && run.every((x) => x === 'move'), `${run.length} for 12, ${most} at the most`);
     await press(page, 'File 3');
     t.check('ui: a locked file is refused', (await said(page)) === 'refuse');
     await press(page, 'Settings');
