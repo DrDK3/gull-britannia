@@ -78,6 +78,9 @@ export const M4_STORY: FileStory = {
     letterOn: 'He has seen you. On along the pipe to the hatch: hold {forward} to walk.',
     outWait: 'Borovsky is watching the hatch. Wait for his back.',
     outSeen: 'Somebody on deck is watching you. Wait until he looks away.',
+    // (B-27) Caught past the waiting place as an eye comes back to the hatch: not "wait", but which way.
+    outBack: 'An eye is on the hatch. Back along the pipe, under the casing: hold {forward} to walk.',
+    outOn: 'Too late to stop. On up the ramp and over her side: hold {forward}.',
     outGo: 'His back is turned. Walk up the ramp and out with {forward}.',
     outPort: 'Over her port side into the river: hold {forward} to walk.',
     outPaddle: 'Paddle out from her side, beyond his eye, and on past her bow: hold {forward}.',

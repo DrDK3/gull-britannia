@@ -151,6 +151,8 @@ export type WayKey =
   | 'outAlong'
   | 'outWait'
   | 'outSeen'
+  | 'outBack'
+  | 'outOn'
   | 'outGo'
   | 'outPort'
   | 'outPaddle'
@@ -901,7 +903,14 @@ export class Mission4 extends Mission {
       if (this.onPipes() && FRAME.local(g.pos).a <= OUT_WAIT_A - 0.4) return 'outAlong';
       // Past where it waits the gull is on its way: go while his back is turned at all.
       const waiting = this.onPipes() && FRAME.local(g.pos).a < OUT_WAIT_A + 0.6;
-      if (this.atHatchFoot()) return this.hatchClear(waiting ? OUT_GO : 0.01) ? 'outGo' : this.gullWatched() ? 'outSeen' : 'outWait';
+      if (this.atHatchFoot()) {
+        if (this.hatchClear(waiting ? OUT_GO : 0.01)) return 'outGo';
+        // (B-27) Past where it waits, with an eye come back to the hatch, "wait" is the one thing not to do: a player
+        // who did as it said stood in the hatch's mouth with every man aboard looking at it, to the end of the clock.
+        // On the ramp it is a step from the casing, and quicker out than back; on the pipe's end, back under the casing.
+        if (!waiting) return this.onRamp() ? 'outOn' : 'outBack';
+        return this.gullWatched() ? 'outSeen' : 'outWait';
+      }
       return undefined;
     }
     if (this.onCasing()) return 'outPort';
@@ -1026,7 +1035,9 @@ export class Mission4 extends Mission {
       case 'outAlong':
       case 'outWait':
       case 'outSeen':
+      case 'outBack':
         return this.inside({ a: OUT_WAIT_A, c: PIPE_MID_C }, PIPES.top);
+      case 'outOn':
       case 'outGo':
         // Along the pipe to its end, up the ramp to its top step, level with the casing, and over the side.
         if (onPipe !== undefined && onPipe < PIPE_END_A - 0.4) return pipeEnd;

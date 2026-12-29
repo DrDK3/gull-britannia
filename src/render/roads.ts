@@ -3051,6 +3051,7 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
     mat.onBeforeCompile = (shader) => {
       // Gull Britannia: (groundeye) the courses' field holds how far a house wall is (ground67/mask.ts).
       shader.uniforms.uCourse = GROUND_UNIFORMS.uCourse;
+      shader.uniforms.uGround = GROUND_UNIFORMS.uGround; // Gull Britannia: (proof) what a path lies on
       shader.uniforms.uGroundBox = GROUND_UNIFORMS.uGroundBox;
       shader.uniforms.uDetail = GROUND_UNIFORMS.uDetail; // Gull Britannia (paving): the grounds' detail (ground67/detail.ts)
       shader.uniforms.uDetailTile = GROUND_UNIFORMS.uDetailTile; // Gull Britannia (swatch)
@@ -3081,6 +3082,7 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
           ${PARKED_GLSL}
           ${TILT_BY_GLSL}
           uniform sampler2D uCourse;
+          uniform sampler2D uGround;
           uniform vec4 uGroundBox;
           bool hasFlag(float flags, float bit) { return mod(floor(flags / bit), 2.0) > 0.5; }
           // Gull Britannia (roads): granite setts, as the ground's painted setts (paint.ts settsC times the terrain's colour).
@@ -3109,6 +3111,8 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
           float gContact = 1.0;
           float gPaved = 1.0;
           float gWallD = 4.0;
+          float onTarEdge = 0.0;
+          vec4 pathOn = vec4(1.0); // Gull Britannia: (proof) how far out of each painted ground a path's fragment lies (m: tar, setts, flags, loose), negative on it
           vec2 gAt = vec2(vRoadWorld.x, -vRoadWorld.z);
           vec2 gDx = dFdx(gAt);
           vec2 gDy = dFdy(gAt);
@@ -3118,6 +3122,7 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
             if (uGroundBox.z > 0.0 && cuv.x > 0.0 && cuv.y > 0.0 && cuv.x < 1.0 && cuv.y < 1.0) {
               gWallD = texture2D(uCourse, cuv).b * (255.0 / 32.0) - 4.0;
               gContact = gSkySeen(gWallD) * gParked(gAt);
+              if (abs(vKind.x - 4.5) < 1.0) pathOn = texture2D(uGround, cuv) * (255.0 / 32.0) - 4.0;
             }
           }
           {
@@ -3464,6 +3469,32 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
                 gSlope = (0.75 - 0.4 * trod) * dp.xy;
                 gHigh = dp.z;
               }
+              // Gull Britannia: (proof) across open tar it is the tar, trodden: the terrain's own (ground67/paint.ts, to the same place, so
+              // there is no edge), a shade paler where feet go. Today's map draws a way across every open quay, and laid in pale paving
+              // it lay on the Embankment as a ruled zigzag. Elsewhere it ends ragged in the turf or the earth beside it.
+              float pd = length(vViewPosition);
+              float farP = 1.0 - smoothstep(50.0, 80.0, pd);
+              float onTar = smoothstep(0.1, -0.1, pathOn.r);
+              if (onTar < 1.0 && min(pathOn.g, pathOn.b) > 0.3) {
+                float frayP = w - abs(v) + ((rNoise(gAt * 1.9 + 3.0) - 0.5) * 0.4 + (rNoise(gAt * 7.0) - 0.5) * 0.2) * farP;
+                vec3 vergeC = mix(vec3(0.1, 0.082, 0.056), vec3(0.052, 0.066, 0.026), smoothstep(0.3, 0.6, rNoise(gAt * 3.1 + 7.0)));
+                diffuseColor.rgb = mix(diffuseColor.rgb, vergeC, 0.85 * (1.0 - onTar) * (1.0 - smoothstep(0.02, 0.24, frayP)) * farP);
+              }
+              if (onTar > 0.0) {
+                float mppP = length(abs(gDx) + abs(gDy));
+                vec3 tarP = 0.254 * vec3(0.355, 0.335, 0.307);
+                vec3 tar1 = tarP * (0.82 + 0.34 * rNoise(gAt * 0.45)) * (1.0 + 0.24 * (rNoise(gAt * 1.7 + 2.0) - 0.5) * (1.0 - smoothstep(0.2, 0.45, mppP)));
+                tar1 *= 1.0 + 0.1 * smoothstep(0.55, 0.85, rNoise(gAt * 0.11 + 4.0));
+                float nearP = 1.0 - smoothstep(16.0, 26.0, pd);
+                if (nearP > 0.0) {
+                  vec4 dt = ${readDetail('tar', 'gAt', 'gDx', 'gDy')};
+                  tar1 *= 1.0 + 1.5 * dt.w * nearP;
+                  gSlope = mix(gSlope, dt.xy, onTar);
+                  gHigh = mix(gHigh, dt.z, onTar);
+                }
+                float feet = smoothstep(0.95, 0.2, abs(v) / w + 0.5 * (rNoise(gAt * 0.7 + 11.0) - 0.5));
+                diffuseColor.rgb = mix(diffuseColor.rgb, mix(tarP, tar1, farP) * (1.0 + 0.12 * feet), onTar);
+              }
             } else {
               // A stone retaining wall. Gull Britannia: (ground11, C-17) the squared rubble of the wall under Fore Street
               // (KIT_FACE.block, ./landmarks.ts) in place of one grey block 0.7 by 0.28 m over and over. The courses run
@@ -3486,6 +3517,12 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
               gContact = 1.0;
               gPaved = 0.0;
             }
+            // Gull Britannia: (proof) the few centimetres of face at a path's edge on open tar are the tar too, and lit as it is.
+            if (kind > 4.5 && kind < 5.5 && vKind.y < 0.15 && pathOn.r < -0.3) {
+              diffuseColor.rgb = 0.254 * vec3(0.355, 0.335, 0.307);
+              onTarEdge = 1.0;
+              gPaved = 1.0;
+            }
             // Gull Britannia: (paving) under the kerb's face the channel sees less of the sky; wet, all of it is darker.
             if (kind < 0.5 && hasFlag(floor(vKind.z + 0.5), 8.0)) gContact *= 1.0 - 0.4 * exp(min(abs(v) - w, 0.0) * 8.0); // (the mesh runs on past the kerb in places: no more than whole there)
             diffuseColor.rgb *= 1.0 - gDrench * gPaved * (0.36 + 0.16 * (1.0 - gHigh));
@@ -3502,6 +3539,7 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
         .replace(
           '#include <normal_fragment_maps>',
           `#include <normal_fragment_maps>
+          if (onTarEdge > 0.5) normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
           if (gNear > 0.0) {
             normal = gTilt(normal, gSlope * gNear * ${WET_LEVELS});
             normal = gTiltBy(normal, gNear * vec2(dot(rSV, dFdx(vRoad.xy)), dot(rSV, dFdy(vRoad.xy))));

@@ -644,10 +644,15 @@ export function treeMaterial(u: TreeUniforms, close = false, low = false): THREE
         // Close: leaf sprays about 30 cm across, and finer; and bark furrowed up the trunk.
         float leafNear = 1.0 - smoothstep(25.0, 110.0, leafDist);
         vec3 leafP = vLeafW * 3.3;
-        float leafFine = leafNear > 0.0 ? lNoise(leafP) * 0.62 + lNoise(leafP * 2.9 + 7.1) * 0.38 : 0.5;
         bool sprigs = false;
+        // Gull Britannia (proof): each noise is eight hashes, and only what shows it pays for it: a card has its own
+        // leaves, a leaf no bark and a bole no leaves. The picture is the same.
+        float leafFine = 0.5;
         #ifdef TREE_SPRIGS
         sprigs = uLeavesOn > 0.5;
+        #endif
+        if (leafNear > 0.0 && vPart > 0.0 && vCard.z <= 0.0) leafFine = lNoise(leafP) * 0.62 + lNoise(leafP * 2.9 + 7.1) * 0.38;
+        #ifdef TREE_SPRIGS
         if (sprigs && vCard.z > 0.0) {
           vec2 cp = vCard.xy * vCard.z;
           vec3 tone;
@@ -690,7 +695,7 @@ export function treeMaterial(u: TreeUniforms, close = false, low = false): THREE
           if (leafA <= 0.0) discard;
           leafFine = 0.2 + 0.46 * leafS + 0.12 * leafA;
         }
-        float barkH = lNoise(vec3(vLeafW.x * 11.0, vLeafW.y * 1.3, vLeafW.z * 11.0));
+        float barkH = vPart < 1.0 && leafNear > 0.0 ? lNoise(vec3(vLeafW.x * 11.0, vLeafW.y * 1.3, vLeafW.z * 11.0)) : 0.5;
         #ifdef TREE_CLOSE
         if (vPart < 0.5) {
           // Gull Britannia (canopy): bark in ridges that run up the trunk, part and meet, dark in the cracks between; and the ivy.
@@ -720,7 +725,8 @@ export function treeMaterial(u: TreeUniforms, close = false, low = false): THREE
           }
         }
         #endif
-        diffuseColor.rgb *= mix(1.0, 0.66 + 0.48 * (lNoise(vLeaf) * 0.65 + lNoise(vLeaf * 2.7) * 0.35), vPart);
+        float clump = lNoise(vLeaf) * 0.65 + lNoise(vLeaf * 2.7) * 0.35;
+        diffuseColor.rgb *= mix(1.0, 0.66 + 0.48 * clump, vPart);
         diffuseColor.rgb *= mix(mix(1.0, 0.7 + 0.55 * barkH, leafNear), mix(1.0, 0.62 + 0.72 * leafFine * leafFine, leafNear), vPart);`,
       )
       .replace(
@@ -753,7 +759,7 @@ export function treeMaterial(u: TreeUniforms, close = false, low = false): THREE
       .replace(
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
-        ${bumpBlock('lNoise(vLeaf) * 0.65 + lNoise(vLeaf * 2.7) * 0.35', 1.6, 15, 450)}
+        ${bumpBlock('clump', 1.6, 15, 450)}
         ${bumpBlock('mix(barkH * 0.6, leafFine * 0.9, vPart) * step(vCard.z, 0.0)', 0.6, 6, 70)}`,
       )
       .replace(
