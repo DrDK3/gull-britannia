@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { DRESS } from './landmarks67/surfaces'; // Gull Britannia: (leads)
 import { Kit, longAxisDeg, prism } from './landmarks';
 
 /**
@@ -268,7 +269,9 @@ export function buildStation(ring: readonly [number, number][], ground: number, 
   const fl = RL / 2 - run; // the flat's half length
   const fw = RW / 2 - run; // and half width
   const flat = y0 + rise;
+  kit.surface = DRESS.leadFlat; // Gull Britannia: (leads) File 1's first landing: sheets, rolls and all, in paint (fabric/leadFlat.ts)
   box(2 * fw + 0.1, 0.05, 2 * fl + 0.1, 0, flat - 0.01, 0, LEAD);
+  kit.surface = 0;
   // Two louvred ventilators on the flat, clear of the middle (where a gull lands: M1.stationRoof).
   for (const z of [-fl + 2.4, fl - 3.4]) {
     box(0.9, 0.42, 2.0, 0, flat + 0.04, z, ZINC);

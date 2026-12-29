@@ -45,6 +45,8 @@ export const CAMERA_LABEL: Record<GullCamera, string> = { chase: 'Chase', first:
 const NEAR_FIRST = 0.05;
 const NEAR = 0.25;
 const BLEND_S = 0.6;
+/** Gull Britannia: (leads) From a standing gull's middle to under her feet (m). */
+const FEET_M = 0.36;
 /** How long the view takes to turn to what a perch is for (s). */
 const PERCH_TURN_S = 0.9;
 /** handoff: (wayin) In a room, how far the chase camera keeps from the gull when the walls press it in (m). */
@@ -151,6 +153,8 @@ export interface GullPose {
    * from where it was to the new look over PERCH_TURN_S (a cut under reduced motion).
    */
   faced?: number;
+  /** Gull Britannia: (leads) In the last of a glide, the look the landing will end with (Gull.turningTo). */
+  turnTo?: { yaw: number; pitch: number };
 }
 
 export interface GullSceneEnv {
@@ -244,6 +248,10 @@ export class GullScene {
   plateFloor = -1;
   /** How far a held gate's view is tipped down for the plates (rad, eased; 0 or less). */
   private gateTip = 0;
+  /** Gull Britannia: (leads) How long the view has been on its way before the feet are down (s). */
+  private early = 0;
+  /** Gull Britannia: (leads) and how far the chase's view is, for her feet (rad, eased; 0 or less). */
+  private feetTip = 0;
   /** Field of view for chase and first person (deg; the settings change it). */
   baseFov = 70;
   /** Camera motion (roll with banking, head bob): off with reduced motion. */
@@ -992,7 +1000,10 @@ export class GullScene {
     if (g.faced !== this.faced) {
       if (this.faced !== undefined && !reduced && !g.gate) {
         const dy = Math.atan2(Math.sin(this.lastLook.yaw - g.yaw), Math.cos(this.lastLook.yaw - g.yaw));
-        this.turn = { yaw: dy, pitch: this.lastLook.pitch - g.pitch, t: 0 };
+        // Gull Britannia: (leads) One that set out in the glide goes on along the same curve: no stop as the feet come down.
+        const t = this.early / PERCH_TURN_S;
+        const left = 1 - t * t * (3 - 2 * t);
+        this.turn = { yaw: dy / left, pitch: (this.lastLook.pitch - g.pitch) / left, t: this.early };
       } else cut = this.faced !== undefined;
       this.faced = g.faced;
     }
@@ -1006,6 +1017,14 @@ export class GullScene {
       pitch += this.turn.pitch * left;
       if (t >= 1 || reduced) this.turn = undefined;
     }
+    // Gull Britannia: (leads) The last of a glide in to a perch: the view sets out for what it will rest on (Gull.turningTo).
+    if (g.turnTo && !reduced && !g.gate) {
+      this.early = Math.min(this.early + dt, PERCH_TURN_S * 0.6);
+      const t = this.early / PERCH_TURN_S;
+      const k = t * t * (3 - 2 * t);
+      yaw += Math.atan2(Math.sin(g.turnTo.yaw - yaw), Math.cos(g.turnTo.yaw - yaw)) * k;
+      pitch += (g.turnTo.pitch - pitch) * k;
+    } else this.early = 0;
     this.lastLook = { yaw, pitch };
     const c = Math.cos(pitch);
     const look = new THREE.Vector3(Math.sin(yaw) * c, Math.sin(pitch), -Math.cos(yaw) * c);
@@ -1119,6 +1138,14 @@ export class GullScene {
         const t = Math.tan((this.camera.fov * Math.PI) / 360);
         this.camera.rotateX(Math.atan(gp.y * t) - Math.atan(this.gullFloor * t));
       }
+      // Gull Britannia: (leads, B-30) That is her middle. On her feet two metres off, her feet hang a tenth of the picture lower,
+      // behind the prompt: they stand over the plates that are there now, eased as the plates come and go.
+      this.camera.updateMatrixWorld(true);
+      const fp = this.toScene(g.e, g.n, g.h - FEET_M).project(this.camera);
+      const ft = Math.tan((this.camera.fov * Math.PI) / 360);
+      const lift = fp.z < 1 && fp.y < this.plateFloor && !scout ? (Math.atan(fp.y * ft) - Math.atan(this.plateFloor * ft)) * this.groundK : 0;
+      this.feetTip += (lift - this.feetTip) * (reduced || snap ? 1 : 1 - Math.exp(-4 * dt));
+      this.camera.rotateX(this.feetTip);
       if (scout) wantFov = 30;
     } else if (this.mode === 'first') {
       const eye = body.clone().add(new THREE.Vector3(0, 0.14, 0));

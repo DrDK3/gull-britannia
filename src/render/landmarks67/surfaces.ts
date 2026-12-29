@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { leadFlatGlsl } from '../fabric/leadFlat';
 
 /**
  * Gull Britannia: (fronts) what the landmarks' kits are made of. The town's houses have their walls, glass and slates
@@ -49,6 +50,10 @@ export const DRESS = {
   frosted: 21,
   /** Gull Britannia: (vitrine) a shop's display out of the windows' sheet (fabric/goods.ts): its vertices say where on it they are, and whether a lamp is lit over it. */
   goods: 22,
+  /** Gull Britannia: (leads) a parapet's coping in lengths: its vertices say how far along it and up or across it they are. */
+  coping: 23,
+  /** Gull Britannia: (leads) a flat of sheet lead a gull stands on (fabric/leadFlat.ts): its vertices say where on it they are, and its size. */
+  leadFlat: 24,
 } as const;
 
 /** The colours the landmarks' builders draw in, and what each is. Read only by a kit that is `dressed`. */
@@ -177,6 +182,28 @@ export function panelColour(p: THREE.BufferAttribute | THREE.InterleavedBufferAt
   return (i) => at[index ? index.getX(i) : i]!;
 }
 
+/** Gull Britannia: (leads) what a coping's box carries in place of a colour: metres along its longest side, and up and across it. */
+export function copingColour(p: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, index: THREE.BufferAttribute | null): (i: number) => [number, number, number] {
+  const box = new THREE.Box3().setFromBufferAttribute(p as THREE.BufferAttribute);
+  const s = box.getSize(new THREE.Vector3());
+  const alongZ = s.z > s.x;
+  const at = Array.from({ length: p.count }, (_, i) => [alongZ ? p.getZ(i) - box.min.z : p.getX(i) - box.min.x, p.getY(i) - box.min.y, alongZ ? p.getX(i) - box.min.x : p.getZ(i) - box.min.z] as [number, number, number]);
+  return (i) => at[index ? index.getX(i) : i]!;
+}
+
+/** Gull Britannia: (leads) what a lead flat's vertices carry: its place along the longer side and across it (m), and the flat's size as one number. */
+export function leadFlatColour(p: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, index: THREE.BufferAttribute | null): (i: number) => [number, number, number] {
+  const box = new THREE.Box3().setFromBufferAttribute(p as THREE.BufferAttribute);
+  const s = box.getSize(new THREE.Vector3());
+  const alongZ = s.z > s.x;
+  const [long, wide] = alongZ ? [s.z, s.x] : [s.x, s.z];
+  const size = packFlat(long, wide);
+  const at = Array.from({ length: p.count }, (_, i) => [alongZ ? p.getZ(i) - box.min.z : p.getX(i) - box.min.x, alongZ ? p.getX(i) - box.min.x : p.getZ(i) - box.min.z, size] as [number, number, number]);
+  return (i) => at[index ? index.getX(i) : i]!;
+}
+/** The size in 5 cm steps, wide + 512 long: whole numbers a float holds exactly (the shader takes them apart). */
+export const packFlat = (long: number, wide: number): number => Math.round(wide * 20) + 512 * Math.round(long * 20);
+
 /** What a pane's vertices carry in place of a colour: across, up, and the window's own number. */
 export function paneColour(p: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, at: THREE.Matrix4, index: THREE.BufferAttribute | null = null): (i: number) => [number, number, number] {
   let x0 = Infinity;
@@ -216,6 +243,10 @@ export const DRESS_PARS = /* glsl */ `
         vec3 kitPane = vec3(0.0);
         float kitPaned = 0.0;
         float kitRough = 1.0;
+        float kitH = 0.0; // Gull Britannia: (leads) relief (m), and how much of it is felt
+        vec2 kitTilt = vec2(0.0);
+        float kitHK = 0.0;
+        ${leadFlatGlsl('kHash', 'kNoise')}
         // Gull Britannia: (patina) the tile by the face's own metres (patina.ts): at 5 m, in runs down it, and broad.
         vec4 kA;
         vec4 kB;
@@ -238,6 +269,12 @@ export const DRESS_PARS = /* glsl */ `
           float jy = 1.0 - smoothstep(j, j + fw.y, dy);
           return vec2(id, max(mix(2.0 * j / l, jx, kX), mix(2.0 * j / h, jy, kY)));
         }`;
+
+/** The hotel wing's cream (src/render/sandquay67/index.ts), as a kit writes it (landmarks.ts Kit.rgb). */
+const COPING_RGB = (() => {
+  const c = new THREE.Color().setHex(0xe9dfc0, THREE.SRGBColorSpace);
+  return [c.r, c.g, c.b].map((x) => (x * 0.72).toFixed(4)).join(', ');
+})();
 
 /** GLSL: the surfaces, in kitFaces' block: kn the normal, kp the place on the face (m), kfw its footprint, kNear. */
 export const DRESS_GLSL = /* glsl */ `
@@ -369,6 +406,39 @@ export const DRESS_GLSL = /* glsl */ `
               }
               diffuseColor.rgb = kc;
               kitGloss = 0.7;
+            } else if (vFaceK > 23.5) {
+              // Gull Britannia: (leads) the flat's own metres: the bays run along it, the fall across.
+              float ks = floor(vColor.z + 0.5);
+              vec2 ksz = vec2(floor(ks / 512.0), mod(ks, 512.0)) / 20.0;
+              diffuseColor.rgb = leadFlat(vColor.xy, ksz, max(fwidth(vColor.xy), vec2(1e-4)), 7.0, kA, kB, kC, kitH, kitTilt);
+              kitHK = 1.0 - smoothstep(0.012, 0.05, kmpp);
+              kitRough = mix(0.74, 0.44, uWet * smoothstep(0.3, 0.6, kA.g));
+              diffuseColor.rgb *= 1.0 - 0.35 * uWet;
+            } else if (vFaceK > 22.5) {
+              // Gull Britannia: (leads) coping in lengths of 0.9 m, painted once and weathered since: a joint in mortar, the stain that
+              // comes through it and runs down the face, soot along the drip, crusts on top; the paint has gone to the cement in places.
+              float cx = vColor.x / 0.9;
+              float cfw = max(fwidth(vColor.x), 1e-4);
+              float cn = 1.0 - smoothstep(0.02, 0.07, cfw);
+              float cl = kHash(vec2(floor(cx), 11.0));
+              float cj = abs(cx - floor(cx + 0.5)) * 0.9;
+              vec3 cc = vec3(${COPING_RGB}) * (0.86 + 0.2 * mix(0.5, cl, 1.0 - smoothstep(0.2, 0.5, cfw)));
+              float gone = smoothstep(0.5, 0.78, 0.4 * kA.g + 0.3 * kA.b + 0.3 * kNoise(vec2(vColor.x * 6.1, vColor.y * 9.0 + vColor.z * 7.0)) + 0.1 * kn.y);
+              cc = mix(cc, vec3(0.3, 0.285, 0.25), 0.5 * gone);
+              float foot = kWall ? vColor.y : 0.4;
+              float weep = (1.0 - smoothstep(0.0, 0.02 + 0.09 * kNoise(vec2(vColor.y * 7.0, floor(cx + 0.5))), cj)) * smoothstep(0.35, 0.8, kHash(vec2(floor(cx + 0.5), 5.0)) + 0.2);
+              float runs = smoothstep(0.55, 0.85, kNoise(vec2(vColor.x * 9.0, 3.0))) * (kWall ? 1.0 : 0.25);
+              cc *= 1.0 - 0.5 * max(weep * (kWall ? 1.0 : 0.4), 0.6 * runs) * cn;
+              cc *= 1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.07, foot));
+              cc = mix(cc, cc * vec3(0.62, 0.66, 0.44), 0.7 * smoothstep(0.5, 0.75, kA.r + (kWall ? 0.0 : 0.08)) * smoothstep(0.3, 0.6, kC.g));
+              cc = mix(cc, vec3(0.08, 0.075, 0.065), 0.85 * flLine(cj, -1.0, 0.006, cfw));
+              cc = stoneAge(cc, kA, kB, kC, vKitP, kn, kmpp);
+              vec2 cg = flDropped(vec2(vColor.x, vColor.z), vec2(max(kmpp, 1e-4)), 5.0, 0.3) * step(0.7, kn.y);
+              cc = mix(cc, vec3(0.5, 0.5, 0.47), 0.8 * cg.x);
+              diffuseColor.rgb = mix(cc, vec3(0.085, 0.08, 0.055), 0.7 * cg.y);
+              kitH = 0.006 * kNoise(vColor.xy * 14.0 + vColor.zz * 9.0) - 0.005 * (1.0 - smoothstep(0.004, 0.012, cj));
+              kitHK = 1.0 - smoothstep(0.01, 0.04, kmpp);
+              kitRough = 0.85 - 0.25 * uWet;
             } else if (vFaceK > 21.5) {
               // Gull Britannia: (vitrine) a display in a real window: under its head's shade by day, under its own lamp by night.
               vec3 kg = textureGrad(uGoods, vColor.xy, kGx, kGy).rgb;

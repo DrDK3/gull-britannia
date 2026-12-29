@@ -337,6 +337,8 @@ export const MOOT_LEAD_S = 0.5;
 export const KEPT = { gap: 12, life: 180, clock: 30 } as const;
 
 /** (U-15) A perch's "Perched: …" toast is not shown again for that perch within this (s). */
+/** Gull Britannia: (leads) How near the marker's thing keeps the view of a gull that lands (m): it is what the gull came for. */
+const LOOK_KEPT_M = 25;
 export const PERCH_TOAST_S = 60;
 
 /** An item's name in a sentence: "the courier’s dispatch", "the Inspection Order" (a title keeps its capitals), "Annex A". */
@@ -2526,6 +2528,13 @@ export abstract class Mission implements GullHost, GuardHost {
 
   perchAt(pos: V3): Perch | undefined {
     return this.perches.find((p) => dist(p.pos, pos) < 1.6);
+  }
+
+  /** Gull Britannia: (leads) Not with something in the beak, in a room, or with what the order is about close by: that is what the gull is looking at. */
+  liftsLook(at: V3): boolean {
+    if (this.beak || this.world.roomAt(at.e, at.n, at.h)) return false;
+    const t = this.currentTarget();
+    return !t || dist(t, at) > LOOK_KEPT_M;
   }
 
   onLanded(_water: boolean): void {}
