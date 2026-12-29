@@ -416,17 +416,17 @@ export const CAST: Record<CastId, CastMember> = {
     flaw: 'The dog.',
     arc: 'Reads labels (4). Loses the post, to a gull, by way of a pasty (5).',
     voice: 'Precise, weary, courteous. German to the dog, English to everybody, complaints to Rostock.',
-    samples: ['Nobody reads the manual. I am the manual.', 'Coco. Sitz. …She was in the Woofen SS. She does not sit for the Navy.', 'It planned for the dog. Nobody plans for the dog.'],
+    samples: ['Nobody reads the manual. I am the manual.', 'Coco. Sitz. …The travel permit is in her name. She does not sit for an escort.', 'It planned for the dog. Nobody plans for the dog.'],
     files: ['m4', 'm5'],
   },
   // Comrade Coco (the owner's name for her, 14 December 2026: O-35). Her id is her old name, Oberst: saved logbooks
   // and the files' props know her by it.
   oberst: {
     id: 'oberst',
-    name: 'Comrade Coco (dachshund), formerly of the Woofen SS',
+    name: 'Comrade Coco (dachshund), holder of the travel permit',
     tag: 'Comrade Coco',
     side: 'boat',
-    role: 'Krull’s dog. Formerly of the Woofen SS; a comrade since, on paper. She barks in German, which means nobody listens to her. Carries the post.',
+    role: 'Krull’s dog. The travel permit is in her name and he is entered as accompanying her. She barks in German, which means nobody listens to her. Carries the post.',
     wants: 'Pastry.',
     flaw: 'Pastry.',
     arc: 'Asleep on the only cushion in S-197 (4). Carries the film, and trades it for a pasty without knowing (5).',

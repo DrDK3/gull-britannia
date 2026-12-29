@@ -144,15 +144,15 @@ describe('the radio says colour over a lesson that is only a wait (W-12)', () =>
     const a = new MessageBus();
     a.setPrompt({ id: 'circle', text: 'Mid-river: {land} in the chalk circle.', kind: 'lesson', nudged: false });
     run(a, COLOUR_QUIET_S + 0.5);
-    a.radio('Mother', 'She was in the Woofen SS.', 'flavour');
+    a.radio('Mother', 'The permit is in the dog’s name.', 'flavour');
     run(a, 4);
     expect(a.view.radio).toBeUndefined();
     const b = new MessageBus();
     b.setPrompt({ id: 'circle', text: 'Wait on her until mid-river; the protocol says so.', kind: 'lesson', nudged: false, idle: true });
     run(b, COLOUR_QUIET_S + 0.5);
-    b.radio('Mother', 'She was in the Woofen SS.', 'flavour');
+    b.radio('Mother', 'The permit is in the dog’s name.', 'flavour');
     let heard = false;
-    run(b, 2, () => (heard ||= b.view.radio?.text === 'She was in the Woofen SS.'));
+    run(b, 2, () => (heard ||= b.view.radio?.text === 'The permit is in the dog’s name.'));
     expect(heard).toBe(true);
     // The same lesson, no longer a wait: the prompt is a new one, and colour is kept back again.
     b.setPrompt({ id: 'circle', text: 'Wait on her until mid-river; the protocol says so.', kind: 'lesson', nudged: false });
