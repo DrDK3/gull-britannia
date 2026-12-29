@@ -134,8 +134,8 @@ export function steelWall(L: SteelLook): (c: CanvasRenderingContext2D, w: number
   };
 }
 
-/** Chequered steel plates, `long` along (across the picture) by `wide`: painted grey at the sides, worn bright down the middle. */
-export function chequerPlate(long: number, wide: number): (c: CanvasRenderingContext2D, w: number, h: number) => void {
+/** Chequered steel plates, `long` along (across the picture) by `wide`: painted grey at the sides, worn bright down the middle (or, with `even`, by so much all over). */
+export function chequerPlate(long: number, wide: number, even?: number): (c: CanvasRenderingContext2D, w: number, h: number) => void {
   return (c, w, h) => {
     const bar = 0.05;
     pixels(c, w, h, (u, v) => {
@@ -143,7 +143,7 @@ export function chequerPlate(long: number, wide: number): (c: CanvasRenderingCon
       const t = (v - 0.5) * wide;
       const broad = noise(u * 6, v * 8, 6, 8, 11);
       const fine = noise(u * 150, v * 200, 150, 200, 12);
-      const worn = smooth(0.78, 0.18, Math.abs(t) + (broad - 0.5) * 0.5);
+      const worn = even === undefined ? smooth(0.78, 0.18, Math.abs(t) + (broad - 0.5) * 0.5) : even + (broad - 0.5) * 0.4;
       let q: RGB = mixRgb([74, 72, 68], [118, 114, 106], worn);
       const tone = 0.82 + 0.22 * broad + 0.12 * (fine - 0.5);
       q = [q[0] * tone, q[1] * tone, q[2] * tone];

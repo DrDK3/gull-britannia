@@ -20,6 +20,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CIRCLE, FREEBOARD, HALF_BEAM, HALF_LEN, PADDLE_PORT, PADDLE_STBD, PARTS, RAMP_END, RAMP_HALF, TOWER } from '../game/m5ferry';
 import type { Prop } from '../game/mission';
 import { Mesher } from './props';
+import { ferryDeck } from './ferryDeck';
 import { DOG_COLOURS, buildDachshund, furMaterial, leadClip, poseDachshund, wetMaterial } from './dachshund';
 import { Atlas, cellGrid, hash, letter, lattice, lifebelt, meshOf, paintedMaterial, quad, sagging, steps, whiteTexel } from './art4';
 import { shared, sharedAll } from '../../render/dispose';
@@ -535,6 +536,12 @@ function buildFerry(g: THREE.Group, crewed = false): void {
   boards.userData = { solidCount: 0, farCount: lettered.far };
   g.add(boards);
   g.add(ferryEnsign(at, T.paint));
+  if (!crewed) {
+    // (interiors) File 5 is played on this deck: its plates, their wear and shadow, her lamps' light and what lies about.
+    const { mesh, flame } = ferryDeck();
+    g.add(mesh);
+    light(lit, flame, 0.05, [3.4, 2.3, 1.1]);
+  }
   g.add(meshOf(lit.build(), T.lights, 'lights', false));
   // The ramps (they move): steel, with ribs across and side cheeks, hinged at her ends.
   for (const p of PARTS) {
