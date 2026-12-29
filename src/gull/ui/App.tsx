@@ -30,9 +30,13 @@ import { Sign } from './Sign';
 import { ControlsList, Keys, PadContext, PadHints } from './keys';
 import { PadMenus } from './padNav';
 import { SheetBody } from './SheetBody';
+import { watchSounds } from './sounds';
 
 export function App({ game }: { game: GullGame }) {
   const host = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLElement>(null);
+  // (mixdown) The interface's sounds: one listener here, and no screen need know of it.
+  useEffect(() => (root.current ? watchSounds(root.current, game) : undefined), [game]);
   const st = useSyncExternalStore(
     (fn) => game.subscribe(fn),
     () => game.state,
@@ -65,7 +69,7 @@ export function App({ game }: { game: GullGame }) {
   const scale = { '--hud-scale': s.hudScale, '--text-scale': s.textScale, '--sub-scale': s.subtitleSize } as CSSProperties;
   return (
     <PadContext.Provider value={padHints}>
-    <main className={`gb-root gb-sub-${s.subtitleBg} ${s.reducedMotion ? 'gb-reduced' : ''} ${pad ? 'gb-pad' : ''} ${touch ? 'gb-touch' : ''}`} style={scale}>
+    <main ref={root} className={`gb-root gb-sub-${s.subtitleBg} ${s.reducedMotion ? 'gb-reduced' : ''} ${pad ? 'gb-pad' : ''} ${touch ? 'gb-touch' : ''}`} style={scale}>
       <div ref={host} className="gb-canvas" />
       {/* At the Ready gate there is the scene and one card: the HUD comes up with control. */}
       {playing && st.gate !== 'ready' && <Hud game={game} st={st} />}
@@ -371,7 +375,7 @@ function WeatherChoice({ game, st, onBack }: { game: GullGame; st: GameState; on
         {WEATHER_IDS.map((id) => {
           const w = WEATHERS[id];
           return (
-            <button key={id} className={`gb-weather-${id}`} data-weather={id} data-autofocus={id === last ? true : undefined} onClick={() => game.startOperation('free', id)}>
+            <button key={id} className={`gb-weather-${id}`} data-weather={id} data-sound="begin" data-autofocus={id === last ? true : undefined} onClick={() => game.startOperation('free', id)}>
               <b>{w.name}</b> <span className="gb-weather-kn">{w.windKn} knots</span>
               <span className="gb-fine"> — {w.line}</span>
             </button>
@@ -424,7 +428,7 @@ function BriefingCard({ game, st }: { game: GullGame; st: GameState }) {
         )}
       </SheetBody>
       <div className="gb-actions gb-sheet-foot">
-        <button className="gb-primary" data-autofocus onClick={() => game.startOperation(st.operation!, undefined, st.again)}>
+        <button className="gb-primary" data-autofocus data-sound="begin" onClick={() => game.startOperation(st.operation!, undefined, st.again)}>
           Begin operation
         </button>
         <button onClick={() => game.toTitle()}>Back</button>
@@ -512,7 +516,7 @@ function surveyOrder(st: GameState): string {
  */
 function MuteButton({ game, st }: { game: GullGame; st: GameState }) {
   return (
-    <button className="gb-mute" data-aside data-mute onClick={() => game.toggleMute()}>
+    <button className="gb-mute" data-aside data-mute data-sound="tick" onClick={() => game.toggleMute()}>
       {st.settings.muted ? 'Sound: off' : 'Sound: on'}
     </button>
   );

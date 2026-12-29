@@ -4,7 +4,7 @@
  * take, trims it, ramps its edges and sets its level. Pure: the worker (worker.ts), the tests and tools/foley/ all
  * call it.
  */
-import { dcBlock, fadeEdges, peakOf, scale, type Buf } from './dsp';
+import { dcBlock, fadeEdges, holdUnder, peakOf, scale, type Buf } from './dsp';
 import { momentaryMax } from './loudness';
 import { rng, seedOf, type Rng } from './rng';
 
@@ -28,6 +28,8 @@ export interface FxDef {
   stereo?: boolean;
   /** The loudest 400 ms of a take, LUFS: like things alike. */
   loud: number;
+  /** (mixdown) How far its cracks may be held (dB) for the whole of it to be as loud as it is asked to be; none, and the peak has the last word. */
+  hold?: number;
   /** How much each play varies. */
   spread?: Spread;
   /** Make one take (sound at the start of the buffer; its length is trimmed to `len`). */
@@ -65,8 +67,20 @@ export function bakeTake(name: string, def: FxDef, take: number): Baked {
   let g = Number.isFinite(m) ? Math.pow(10, (def.loud - m) / 20) : 1;
   const p = Math.max(...chans.map(peakOf)) * g;
   const cap = Math.pow(10, TAKE_PEAK_DB / 20);
-  if (p > cap) g *= cap / p;
+  if (p > cap && !def.hold) g *= cap / p;
   for (const c of chans) scale(c, g);
+  if (p > cap && def.hold) {
+    // Held, and brought up by what the holding cost, as far as it is allowed.
+    const most = Math.pow(10, def.hold / 20) * cap;
+    if (p > most) for (const c of chans) scale(c, most / p);
+    for (let pass = 0; pass < 3; pass++) {
+      holdUnder(chans, sr, cap);
+      const short = def.loud - momentaryMax(chans, sr);
+      if (!(short > 0.2) || p > most) break;
+      for (const c of chans) scale(c, Math.pow(10, Math.min(short, 2) / 20));
+    }
+    holdUnder(chans, sr, cap);
+  }
   return { sr, chans };
 }
 

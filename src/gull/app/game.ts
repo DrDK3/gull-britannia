@@ -2424,7 +2424,9 @@ export class GullGame {
       const t = m.elapsed;
       this.flapRun = t - this.flapAt < FLAP_RUN_GAP_S && t >= this.flapAt ? this.flapRun + 1 : 0;
       this.flapAt = t;
-      this.audio.play('flap', undefined, FLAP_DB - FLAP_SINK_DB * Math.min(1, this.flapRun / FLAP_SINK_BEATS), 0.9 + Math.random() * 0.2);
+      // handoff: (mixdown, O-127) and the beat is the work it is doing: slower, lower and nearer in a climb, light and quick on the level or down.
+      const work = Math.max(-1, Math.min(1, m.gull.vel.h / 3));
+      this.audio.play('flap', undefined, FLAP_DB + 2 * Math.max(0, work) - FLAP_SINK_DB * Math.min(1, this.flapRun / FLAP_SINK_BEATS), 1 - 0.1 * work + (Math.random() - 0.5) * 0.12);
     }
     if (ev.land) this.audio.play('land', undefined, -6);
     if (ev.splash) this.audio.play('splash', undefined, -4);

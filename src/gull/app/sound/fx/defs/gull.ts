@@ -8,10 +8,11 @@
  * about 1 and 4 kHz (docs/sound/effects.md has the sources and the measured figures).
  */
 import type { FxDef } from '../bake';
-import { brown, buf, filter, mixInto, shape, soften, white, type Buf } from '../dsp';
+import { Biquad, brown, buf, filter, mixInto, normalise, peakOf, shape, soften, white, type Buf } from '../dsp';
 import { MATERIAL, bubble, grains, knock, whoosh, type Material } from '../physical';
 import { between, near, type Rng } from '../rng';
 import { arc, ease, voice, type Formant } from '../voice';
+import { rounded } from './desk';
 
 // ------------------------------------------------------------------ calls
 
@@ -31,8 +32,8 @@ export function kyow(sr: number, r: Rng, dur: number, pitch: number, brk: number
         const o = Math.sin(Math.PI * Math.min(1, k * 1.3)) * open;
         return [
           [1250 + 650 * o, 420, 1],
-          [2600 + 700 * o, 650, 0.7],
-          [4200 + 300 * o, 900, 0.28],
+          [2450 + 550 * o, 650, 0.46],
+          [4200 + 300 * o, 900, 0.17],
         ];
       },
       breath: (k) => 0.05 + 0.08 * (1 - k),
@@ -82,6 +83,15 @@ function kyowRun(out: Buf, sr: number, r: Rng, at: number, count: number, pitch:
 }
 
 /**
+ * (mixdown) A call as it leaves the bird: the edge between 2.5 and 4 kHz eased, where an ear tires, and the throat's own
+ * resonance under it, so that it carries by its body and not by its bite.
+ */
+function throat(b: Buf, sr: number): Buf {
+  Biquad.make('peak', 3150, 1.1, sr, -4.5).run(b);
+  return Biquad.make('peak', 1050, 0.8, sr, 2.5).run(b);
+}
+
+/**
  * The player's call. (habitat) Eight that differ in what is said, not only in pitch: a head-down note and three or
  * four kyows; a run with no low note; one long kyow and two short; a call that climbs; two, a breath, and two more.
  */
@@ -119,17 +129,30 @@ function squawk(sr: number, r: Rng, take: number): Buf {
   return out;
 }
 
-/** The whole long call: two or three head-down notes, then a run of five to eight, quickening. */
+/**
+ * The whole long call, the game's signature, given a shape. (mixdown) The head goes down for two or three low notes, each
+ * a little longer and lower; it comes up through one drawn-out rising cry; then the run, thrown at the sky, quick and
+ * loudest in its middle; and as the head comes down the last two or three are slower, lower and further apart.
+ */
 export function longCall(sr: number, r: Rng, pitch = near(r, 1, 0.05)): Buf {
-  const out = buf(sr, 3.2);
+  const out = buf(sr, 3.4);
   let t = 0;
   const lows = 2 + (r() < 0.4 ? 1 : 0);
   for (let i = 0; i < lows; i++) {
-    const d = between(r, 0.22, 0.32);
-    mixInto(out, headDown(sr, r, d, pitch * (1 - 0.03 * i)), t * sr, 0.5 + 0.1 * i);
-    t += d + between(r, 0.08, 0.14);
+    const d = between(r, 0.2, 0.27) + 0.03 * i;
+    mixInto(out, headDown(sr, r, d, pitch * (1 - 0.04 * i)), t * sr, 0.4 + 0.12 * i);
+    t += d + between(r, 0.07, 0.11);
   }
-  kyowRun(out, sr, r, t, 5 + Math.floor(r() * 4), pitch);
+  const cry = between(r, 0.36, 0.46);
+  mixInto(out, kyow(sr, r, cry, pitch * 1.03, between(r, 0.2, 0.5), 1.15), t * sr, 0.9);
+  t += cry + between(r, 0.05, 0.08);
+  t = kyowRun(out, sr, r, t, 4 + Math.floor(r() * 3), pitch);
+  const falls = 2 + (r() < 0.4 ? 1 : 0);
+  for (let i = 0; i < falls && t < 3.02; i++) {
+    const d = between(r, 0.24, 0.29) + 0.02 * i;
+    mixInto(out, kyow(sr, r, d, pitch * (0.95 - 0.05 * i), between(r, 0, 0.2), 0.9 - 0.1 * i), t * sr, 0.72 - 0.17 * i);
+    t += d + between(r, 0.08, 0.12) + 0.04 * i;
+  }
   return out;
 }
 
@@ -327,26 +350,38 @@ function takeoff(sr: number, r: Rng): Buf {
   return out;
 }
 
-/** Landing: the wings flared (a broad push that falls), the feet down, the wings folded. */
+/**
+ * Landing. (mixdown) The feet are down first, for that is when it is asked for: the slap of two webs and the bird's
+ * weight in the first hundredth of a second, then the wings spill their air and are folded, and a last small step.
+ */
 function land(sr: number, r: Rng): Buf {
-  const out = buf(sr, 0.55);
-  mixInto(out, whoosh(sr, 0.22, between(r, 900, 1100), between(r, 260, 340), 0.6, 0.06, 0.5, r), 0, 1);
-  const thump = brown(Math.ceil(0.08 * sr), r);
-  soften(thump, sr, 220);
-  shape(thump, sr, 0.004, 0.025);
-  mixInto(out, thump, 0.17 * sr, 2.2);
-  grains(out, sr, r, 0.25, 0.42, 9, 2500, 6000, 0.05, 0.006);
+  const out = buf(sr, 0.6);
+  const second = between(r, 0.025, 0.06);
+  for (const [at, g] of [[0, 1], [second, 0.7]] as const) {
+    const web = white(Math.ceil(0.03 * sr), r);
+    filter(web, sr, 'bp', between(r, 950, 1300), 0.7);
+    mixInto(out, normalise(shape(web, sr, 0.0015, 0.007), 0.5), at * sr, 0.7 * g);
+    mixInto(out, normalise(knock(sr, 0.14, { modes: [{ f: between(r, 118, 150), tau: 0.03, amp: 1 }, { f: between(r, 260, 330), tau: 0.018, amp: 0.6 }], grit: 0, hard: 0.35 }, 1, r), 0.5), at * sr, g);
+  }
+  mixInto(out, whoosh(sr, 0.24, between(r, 850, 1050), between(r, 260, 340), 0.6, 0.03, 0.5, r), 0.012 * sr, 0.75);
+  const fold = between(r, 0.24, 0.3);
+  for (let i = 0; i < 2; i++) mixInto(out, whoosh(sr, 0.09, between(r, 1500, 2100), between(r, 900, 1200), 0.8, 0.02, 0.8, r), (fold + i * between(r, 0.07, 0.1)) * sr, 0.2 - 0.06 * i);
   return out;
 }
 
 /** A webbed foot set down: a soft pad through the surface, and on a hard one a claw's tick. */
 function padStep(sr: number, r: Rng, m: Material, force: number): Buf {
-  const soft: Material = { ...m, hard: Math.min(0.5, m.hard * between(r, 0.35, 0.55)), body: m.body ? m.body * between(r, 0.8, 1.25) : 0 };
-  const out = knock(sr, 0.4, soft, force, r, 0.06);
+  const soft: Material = { ...m, modes: m.modes.map((x) => ({ ...x, amp: x.amp * between(r, 0.35, 1.3) })), hard: Math.min(0.5, m.hard * between(r, 0.35, 0.55)), body: m.body ? m.body * between(r, 0.8, 1.25) : 0 };
+  const out = knock(sr, 0.4, soft, force, r, 0.2);
+  // The web's own flap on the ground.
+  const web = white(Math.ceil(0.02 * sr), r);
+  filter(web, sr, 'bp', between(r, 700, 1150), 0.8);
+  mixInto(out, normalise(shape(web, sr, 0.002, between(r, 0.004, 0.008)), 0.5), 0, between(r, 0.12, 0.3) * peakOf(out) * 2);
   if (m.hard > 0.5) {
     const claw = knock(sr, 0.05, { ...m, hard: 1, grit: 0 }, force * 0.5, r, 0.08);
     filter(claw, sr, 'hp', 2500, 0.7);
-    mixInto(out, claw, between(r, 0.004, 0.012) * sr, m.hard >= 0.85 ? 1.4 : 0.8);
+    // (mixdown) A tick, not the step: the claw had been the whole of it, all of it at 3 kHz.
+    mixInto(out, claw, between(r, 0.004, 0.018) * sr, between(r, 0.15, 0.4));
   }
   return out;
 }
@@ -365,17 +400,20 @@ function mudStep(sr: number, r: Rng): Buf {
   return out;
 }
 
-/** Hitting something: the body's thump, a puff of feathers, a small indignant "kek". */
+/** Hitting something: the body's thump (what is hit answers over it), a puff of feathers, a small indignant "kek". */
 function bonk(sr: number, r: Rng): Buf {
   const out = buf(sr, 0.5);
-  const body = knock(sr, 0.2, { modes: [{ f: between(r, 95, 160), tau: between(r, 0.015, 0.04), amp: 1.5 }, { f: between(r, 500, 1000), tau: 0.008, amp: between(r, 0.3, 1) }, { f: between(r, 1600, 2600), tau: 0.004, amp: between(r, 0.1, 0.5) }], grit: 0.1, hard: between(r, 0.3, 0.6) }, 1, r);
-  mixInto(out, body, 0, 1);
-  grains(out, sr, r, 0.01, 0.2, 14, 2500, 7000, 0.07, 0.006);
+  const f = between(r, 105, 165);
+  mixInto(out, normalise(knock(sr, 0.3, { modes: [{ f, tau: between(r, 0.03, 0.05), amp: 1.3 }, { f: f * between(r, 2, 2.8), tau: 0.02, amp: 0.8 }, { f: between(r, 620, 980), tau: between(r, 0.008, 0.014), amp: between(r, 0.5, 0.9) }, { f: between(r, 1500, 2100), tau: 0.005, amp: between(r, 0.2, 0.5) }], grit: 0, hard: between(r, 0.5, 0.75) }, 1, r), 0.6), 0, 1);
+  const slap = white(Math.ceil(0.03 * sr), r);
+  filter(slap, sr, 'bp', between(r, 800, 1300), 0.6);
+  mixInto(out, normalise(shape(slap, sr, 0.001, 0.008), 0.6), 0, 0.6);
+  mixInto(out, whoosh(sr, 0.2, 1900, 1100, 0.7, 0.02, 0.8, r), 0.015 * sr, 0.3);
   if (r() < 0.8) {
-    const kek = voice(sr, { dur: 0.08, f0: (k) => 900 * (1 + 0.2 * Math.sin(Math.PI * k)), amp: arc(0.2, 0.5), formants: () => [[1500, 500, 1], [2900, 700, 0.6]], tilt: () => 7, breath: () => 0.15, jitter: 0.02, sub: () => 0.4 }, r);
-    mixInto(out, kek, between(r, 0.12, 0.2) * sr, 0.4);
+    const kek = voice(sr, { dur: 0.09, f0: (k) => 820 * (1 + 0.2 * Math.sin(Math.PI * k)), amp: arc(0.2, 0.5), formants: () => [[1400, 500, 1], [2700, 700, 0.4]], tilt: () => 8, breath: () => 0.15, jitter: 0.02, sub: () => 0.4 }, r);
+    mixInto(out, normalise(kek, 0.5), between(r, 0.13, 0.2) * sr, between(r, 0.3, 0.5));
   }
-  return out;
+  return rounded(out, 1.8);
 }
 
 /** Tumbling: wings beating anyhow, feathers, and an alarm. */
@@ -401,87 +439,98 @@ function feathers(sr: number, r: Rng): Buf {
   return out;
 }
 
-/** The beak closing on something: two hard clicks of horn and a rustle of what it took. */
+/** The beak closing on something. (mixdown) Horn on horn is a dry tock with a hollow head behind it, not a click; then what it took, dragged off. */
 function grab(sr: number, r: Rng): Buf {
-  const out = buf(sr, 0.2);
-  const horn: Material = { modes: [{ f: between(r, 3200, 3800), tau: 0.004, amp: 1 }, { f: between(r, 5200, 6000), tau: 0.003, amp: 0.6 }], grit: 0, hard: 1 };
-  mixInto(out, knock(sr, 0.03, horn, 1, r), 0, 1);
-  mixInto(out, knock(sr, 0.03, horn, 1, r), between(r, 0.035, 0.05) * sr, 0.6);
-  grains(out, sr, r, 0.02, 0.14, 12, 1500, 6000, 0.08, 0.008);
-  return out;
+  const out = buf(sr, 0.24);
+  const f = between(r, 1250, 1600);
+  const horn: Material = { modes: [{ f, tau: 0.007, amp: 1 }, { f: f * 1.83, tau: 0.004, amp: 0.45 }, { f: between(r, 480, 600), tau: 0.012, amp: 0.8 }], grit: 0, hard: 0.85 };
+  mixInto(out, normalise(knock(sr, 0.06, horn, 1, r), 0.6), 0, 1);
+  mixInto(out, normalise(knock(sr, 0.06, horn, 1, r), 0.6), between(r, 0.04, 0.06) * sr, between(r, 0.4, 0.6));
+  for (let i = 0; i < 2; i++) mixInto(out, whoosh(sr, between(r, 0.06, 0.09), between(r, 1500, 2300), between(r, 1000, 1500), 0.8, 0.012, 0.85, r), (0.03 + i * between(r, 0.05, 0.08)) * sr, 0.45 - 0.15 * i);
+  return rounded(out, 1.6);
 }
 
-/** Swallowing: a wet gulp down the throat, twice, and the beak clacked shut. */
+/** Swallowing: down the throat, once or twice, each a wet gulp that rises as the throat shuts, and the beak put straight. */
 function gulp(sr: number, r: Rng): Buf {
-  const out = buf(sr, 0.5);
+  const out = buf(sr, 0.55);
   let t = 0;
-  for (let i = 0; i < 2; i++) {
-    const d = between(r, 0.12, 0.16);
-    const g = voice(sr, { dur: d, f0: (k) => between(r, 140, 160) * (1 - 0.35 * k), amp: arc(0.2, 0.5), tilt: () => 14, formants: (k) => [[420 - 180 * k, 120, 1], [1100 - 300 * k, 200, 0.3]], breath: () => 0.3, jitter: 0.02 }, r);
-    mixInto(out, g, t * sr, 1);
-    bubble(out, sr, t + d * 0.6, between(r, 300, 450), 0.05, 0.8);
-    t += d + between(r, 0.04, 0.08);
+  const n = r() < 0.35 ? 1 : 2;
+  for (let i = 0; i < n; i++) {
+    const d = between(r, 0.11, 0.15);
+    const f = between(r, 170, 205);
+    const g = voice(sr, { dur: d, f0: (k) => f * (1 - 0.3 * Math.sin(Math.PI * k)), amp: arc(0.12, 0.4), tilt: () => 9, formants: (k) => [[380 + 260 * k, 130, 1], [900 + 500 * k, 220, 0.5]], breath: () => 0.25, jitter: 0.02 }, r);
+    mixInto(out, normalise(g, 0.5), t * sr, 1 - 0.2 * i);
+    const wet = buf(sr, 0.12);
+    bubble(wet, sr, 0, between(r, 420, 560), 0.5, 1.2);
+    bubble(wet, sr, 0.02, between(r, 700, 950), 0.3, 1);
+    mixInto(out, normalise(wet, 0.5), (t + d * 0.55) * sr, 0.6);
+    t += d + between(r, 0.05, 0.09);
   }
-  const horn: Material = { modes: [{ f: 3400, tau: 0.003, amp: 1 }], grit: 0, hard: 1 };
-  mixInto(out, knock(sr, 0.02, horn, 0.4, r), (t + 0.02) * sr, 0.6);
+  mixInto(out, normalise(knock(sr, 0.03, { modes: [{ f: between(r, 1250, 1500), tau: 0.005, amp: 1 }], grit: 0, hard: 0.8 }, 1, r), 0.5), (t + 0.02) * sr, 0.25);
   return out;
 }
 
-/** Bombs away: a small wet "pfft" of air. */
+/** Bombs away: a small wet "pfft" of air, and it is gone. */
 function poop(sr: number, r: Rng): Buf {
   const w = white(Math.ceil(0.12 * sr), r);
   filter(w, sr, 'bp', (t) => 900 + 1500 * t * 8, 1.3);
   shape(w, sr, 0.008, 0.025);
-  const out = buf(sr, 0.13);
+  const out = buf(sr, 0.2);
   mixInto(out, w, 0, 1);
-  bubble(out, sr, 0.01, between(r, 500, 700), 0.12, 0.3);
+  bubble(out, sr, 0.01, between(r, 480, 700), 0.2, 0.9);
+  if (r() < 0.6) bubble(out, sr, between(r, 0.05, 0.08), between(r, 800, 1100), 0.1, 0.6);
+  mixInto(out, whoosh(sr, 0.11, 1300, 600, 1, 0.02, 0.4, r), 0.05 * sr, 0.12);
   return out;
 }
 
-/** A hit: a wet slap, its body, and the spatter (many tiny drops). */
+/** A hit. (mixdown) The slap, wet through; the weight of it landing; and it goes on landing: drops, then a slide and a drip. */
 function splat(sr: number, r: Rng): Buf {
-  const out = buf(sr, 0.35);
-  const slap = white(Math.ceil(0.02 * sr), r);
-  shape(slap, sr, 0.0008, 0.004);
-  filter(slap, sr, 'lp', 5000, 0.7);
-  mixInto(out, slap, 0, 1);
-  const body = brown(Math.ceil(0.1 * sr), r);
-  soften(body, sr, 400);
-  shape(body, sr, 0.002, 0.02);
-  mixInto(out, body, 0, 2.5);
-  grains(out, sr, r, 0.002, 0.06, 26, 1800, 7000, 0.25, 0.002, 2);
-  for (let i = 0; i < 3; i++) bubble(out, sr, between(r, 0.01, 0.08), between(r, 900, 2200), 0.05, 0.3);
-  return out;
+  const out = buf(sr, 0.5);
+  const slap = white(Math.ceil(0.05 * sr), r);
+  const f0 = between(r, 1500, 2100);
+  filter(slap, sr, 'bp', (t) => f0 * Math.exp(-t * 28) + 420, 0.6);
+  mixInto(out, normalise(shape(slap, sr, 0.0012, 0.014), 0.6), 0, 1);
+  mixInto(out, normalise(knock(sr, 0.16, { modes: [{ f: between(r, 125, 165), tau: 0.028, amp: 1 }, { f: between(r, 290, 360), tau: 0.018, amp: 0.8 }], grit: 0, hard: 0.4 }, 1, r), 0.6), 0, 0.8);
+  const wet = buf(sr, 0.4);
+  for (let i = 0; i < 5; i++) bubble(wet, sr, between(r, 0.004, 0.05), between(r, 380, 900), between(r, 0.3, 0.7), between(r, 0.4, 1.4));
+  for (let i = 0; i < 9; i++) bubble(wet, sr, 0.03 + 0.22 * r() * r(), between(r, 900, 2100), between(r, 0.08, 0.3), 0.5);
+  if (r() < 0.6) bubble(wet, sr, between(r, 0.26, 0.34), between(r, 620, 900), 0.3, 1);
+  mixInto(out, normalise(wet, 0.5), 0, 0.75);
+  const slide = white(Math.ceil(0.18 * sr), r);
+  filter(slide, sr, 'bp', (t) => 900 - 2200 * t, 1.2);
+  mixInto(out, normalise(shape(slide, sr, 0.05, 0.05), 0.5), 0.05 * sr, 0.16);
+  return rounded(out, 1.8);
 }
 
 // ------------------------------------------------------------------ the table
 
 const step = (m: string, len: number, force: number, loud: number): FxDef => ({
   len,
-  takes: 10,
+  takes: 12,
   loud,
+  hold: 4,
   spread: { rate: 0.06, gain: 2, bright: 0.3 },
   make: (sr, r) => padStep(sr, r, MATERIAL[m]!, force),
 });
 
 export const GULL_FX: Record<string, FxDef> = {
-  squawk: { sr: 32000, len: 1.6, takes: 10, loud: -16, spread: { rate: 0.03, gain: 1 }, make: (sr, r, k) => squawk(sr, r, k) },
-  long_call: { sr: 32000, len: 3.2, takes: 5, loud: -16, spread: { rate: 0.04, gain: 1 }, make: (sr, r) => longCall(sr, r) },
+  squawk: { sr: 32000, len: 1.6, takes: 10, loud: -16, spread: { rate: 0.03, gain: 1 }, make: (sr, r, k) => throat(squawk(sr, r, k), sr) },
+  long_call: { sr: 32000, len: 3.4, takes: 7, loud: -16, spread: { rate: 0.04, gain: 1 }, make: (sr, r) => throat(longCall(sr, r), sr) },
   gull_mew: { sr: 32000, len: 0.8, takes: 8, loud: -18, spread: { rate: 0.05, gain: 1.5 }, make: (sr, r) => mew(sr, r) },
   gull_alarm: { sr: 32000, len: 1.2, takes: 4, loud: -17, spread: { rate: 0.04, gain: 1.5 }, make: (sr, r) => alarm(sr, r) },
   gull_beg: { sr: 32000, len: 1.3, takes: 3, loud: -22, spread: { rate: 0.04, gain: 1.5 }, make: (sr, r) => beg(sr, r) },
   flock: { len: 2.0, takes: 4, stereo: true, loud: -16, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => flock(sr, r, 4 + Math.floor(r() * 3), 2.0) },
-  gull_far: { sr: 32000, len: 3.2, takes: 14, loud: -24, spread: { rate: 0.06, gain: 2, bright: 0.3 }, make: (sr, r, k) => farCall(sr, r, k) },
+  gull_far: { sr: 32000, len: 3.2, takes: 14, loud: -24, spread: { rate: 0.06, gain: 2, bright: 0.3 }, make: (sr, r, k) => throat(farCall(sr, r, k), sr) },
   flap: { sr: 32000, len: 0.4, takes: 16, loud: -24, spread: { rate: 0.08, gain: 1.5, bright: 0.3 }, make: (sr, r) => wingbeat(sr, r, 0) },
-  takeoff: { sr: 32000, len: 1.2, takes: 10, loud: -20, spread: { rate: 0.05, gain: 1 }, make: (sr, r) => takeoff(sr, r) },
-  land: { len: 0.55, takes: 8, loud: -22, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => land(sr, r) },
-  bonk: { sr: 32000, len: 0.5, takes: 4, loud: -18, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => bonk(sr, r) },
-  tumble: { sr: 32000, len: 1.5, takes: 3, loud: -18, spread: { rate: 0.04, gain: 1 }, make: (sr, r) => tumble(sr, r) },
+  takeoff: { sr: 32000, len: 1.2, takes: 10, loud: -21, hold: 6, spread: { rate: 0.05, gain: 1 }, make: (sr, r) => takeoff(sr, r) },
+  land: { sr: 32000, len: 0.6, takes: 8, loud: -21, hold: 5, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => land(sr, r) },
+  bonk: { sr: 32000, len: 0.5, takes: 6, loud: -18, hold: 5, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => bonk(sr, r) },
+  tumble: { sr: 32000, len: 1.5, takes: 5, loud: -18, spread: { rate: 0.04, gain: 1 }, make: (sr, r) => tumble(sr, r) },
   feathers: { sr: 32000, len: 0.95, takes: 3, loud: -20, spread: { rate: 0.05, gain: 1.5 }, make: (sr, r) => feathers(sr, r) },
-  grab: { sr: 32000, len: 0.2, takes: 4, loud: -22, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => grab(sr, r) },
-  gulp: { len: 0.5, takes: 3, loud: -20, spread: { rate: 0.05, gain: 1 }, make: (sr, r) => gulp(sr, r) },
-  poop: { sr: 32000, len: 0.13, takes: 4, loud: -26, spread: { rate: 0.08, gain: 1.5 }, make: (sr, r) => poop(sr, r) },
-  splat: { sr: 32000, len: 0.35, takes: 5, loud: -18, spread: { rate: 0.08, gain: 1.5, bright: 0.2 }, make: (sr, r) => splat(sr, r) },
+  grab: { sr: 32000, len: 0.24, takes: 6, loud: -23, hold: 6, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => grab(sr, r) },
+  gulp: { len: 0.55, takes: 5, loud: -21, hold: 4, spread: { rate: 0.05, gain: 1 }, make: (sr, r) => gulp(sr, r) },
+  poop: { sr: 32000, len: 0.2, takes: 6, loud: -26, spread: { rate: 0.08, gain: 1.5 }, make: (sr, r) => poop(sr, r) },
+  splat: { sr: 32000, len: 0.5, takes: 8, loud: -19, hold: 5, spread: { rate: 0.08, gain: 1.5, bright: 0.2 }, make: (sr, r) => splat(sr, r) },
   step_roof: step('slate', 0.12, 0.8, -30),
   step_quay: step('stone', 0.1, 0.8, -31),
   step_wood: step('wood', 0.16, 0.8, -30),

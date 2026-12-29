@@ -60,6 +60,11 @@ const PHONE_HRTF = 6;
 
 /** Baked first, in this order, as soon as sound starts: the gull, the cues, the commonest beds' textures and calls. */
 const WARM_FX = ['flap', 'land', 'takeoff', 'squawk', 'long_call', 'splash', 'paddle', 'skim', 'step_roof', 'step_quay', 'step_wood', 'grab', 'gulp', 'poop', 'splat', 'bonk', 'tumble', 'deliver', 'objective', 'tag', 'alert', 'lost', 'rung_up_1', 'rung_up_2', 'rung_up_3', 'rung_top', 'rung_down_2', 'rung_down_1', 'rung_down_0', 'orderstamp', 'medal', 'gull_far', 'boot', 'halyard', 'oi', 'shoo', 'huh', 'whistle', 'gust'];
+/** (mixdown) The interface's sounds: before anything else, since the first press asks for one. */
+const DESK_NAMES = Object.keys(RECIPES).filter((n) => RECIPES[n]!.group === 'interface');
+const DESK_WAIT_MS = 500;
+/** (mixdown) A volume put to nought is silent within a tenth of a second, without a click (s: the time constant). */
+const MUTE_TC = 0.012;
 const WARM_BEDS = ['bed_wind', 'bed_air', 'bed_water', 'bed_town', 'bed_gulls'];
 
 /** (soundstage) The places of the score's own that are in the world, and how long one is kept with nothing playing from it (s): a last note's ringing. */
@@ -74,6 +79,10 @@ export class GameAudio {
   private master?: GainNode;
   private fxBus?: GainNode;
   private musicBus?: GainNode;
+  /** (mixdown) The interface's own sounds: the effects' volume, and heard in the pause menu, where the effects are not. */
+  private deskBus?: GainNode;
+  /** (mixdown) The last sound asked of the desk while it could not answer yet (the press that turns the sound on), until when (ms). */
+  private deskWaits?: { name: string; gainDb: number; rate: number; until: number };
   private vol = { master: 0.8, music: 0.6, effects: 0.9 };
   /** Beds a mission asked for itself (the 'loop' event), on top of the soundscape's. */
   private manual = new Map<string, { gain: number; tone?: number }>();
@@ -122,6 +131,8 @@ export class GameAudio {
       this.fxBus.connect(this.master);
       this.musicBus = ctx.createGain();
       this.musicBus.connect(this.master);
+      this.deskBus = ctx.createGain();
+      this.deskBus.connect(this.master);
       this.store = new FxStore(ctx);
       this.engine = new Engine(ctx, this.store, this.fxBus, this.synth, Math.floor(Math.random() * 2 ** 31));
       this.engine.onPlayed = (name, at) => this.caption(name, at);
@@ -133,9 +144,12 @@ export class GameAudio {
       if (fingerOnly(readDevice())) this.engine.hrtfMost = PHONE_HRTF;
       this.applyListening();
       // Bake ahead: the halls, then what is heard first.
+      this.store.warm('fx', DESK_NAMES);
+      this.store.hold('fx', DESK_NAMES);
       this.store.warm('hall', ['open', 'street']);
       this.store.warm('fx', WARM_FX);
       this.store.hold('fx', WARM_FX);
+      this.store.bring(new URL(`${import.meta.env.BASE_URL}sound/`, document.baseURI).href);
       for (const b of WARM_BEDS) this.store.warm('tex', texturesOf(b));
       this.store.warm('hall', ['quay', 'water', 'hull', 'stone']);
       // (jets5) Last of all, the aircraft: the first pass of any file is most of a minute off.
@@ -175,9 +189,11 @@ export class GameAudio {
     this.player.setLevels(this.vol.master, this.vol.music);
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    this.master!.gain.setTargetAtTime(this.vol.master, t, 0.05);
-    this.musicTo(t, 0.05);
-    this.fxBus!.gain.setTargetAtTime(this.pausedNow ? 0 : this.vol.effects, t, 0.05);
+    // (mixdown) To nought in a tenth of a second (72 dB down), tails and halls and all: everything goes through here.
+    this.master!.gain.setTargetAtTime(this.vol.master, t, this.vol.master ? 0.05 : MUTE_TC);
+    this.musicTo(t, this.vol.music ? 0.05 : MUTE_TC);
+    this.fxBus!.gain.setTargetAtTime(this.pausedNow ? 0 : this.vol.effects, t, this.vol.effects ? 0.05 : MUTE_TC);
+    this.deskBus!.gain.setTargetAtTime(this.vol.effects * Math.pow(10, FX_TRIM_DB / 20), t, 0.02);
   }
 
   /** (soundstage) What moves at a place, if anything does: the driver sets it. */
@@ -252,6 +268,11 @@ export class GameAudio {
     return (this.ctx?.currentTime ?? 0) - this.loudAt;
   }
 
+  /** (mixdown) How long since the mission last gave a cue of its own (s). */
+  get sinceCue(): number {
+    return (this.ctx?.currentTime ?? 0) - (this.engine?.cueAt ?? -Infinity);
+  }
+
   get inPause(): boolean {
     return this.pausedNow;
   }
@@ -263,6 +284,7 @@ export class GameAudio {
   /** Play an effect; `at` (game position) places it: quieter, duller and wetter with distance, to the left or right. */
   play(name: string, at?: V3, gainDb = 0, rate = 1): void {
     const ctx = this.ctx;
+    if (RECIPES[name]?.group === 'interface') return this.desk(name, gainDb, rate);
     if (!ctx || !this.engine || !RECIPES[name] || ctx.state !== 'running' || this.pausedNow) return;
     if (name === 'band_falter') this.player.bandFalter();
     // (agent maestro) The score answers an order done, a delivery, an award with a sting of its own, in key and on
@@ -274,6 +296,16 @@ export class GameAudio {
     this.sync();
     if (LOUD.has(name)) this.loudAt = ctx.currentTime;
     this.engine.play(name, at, gainDb, rate);
+  }
+
+  /**
+   * (mixdown, O-127) One of the interface's sounds (ui/sounds.ts asks): dry, close, on a bus of its own beside the
+   * effects', so that the pause menu has them; at the effects' volume, and silent with the mute. Asked for by the very
+   * press that turns the sound on, it waits a moment to be baked.
+   */
+  desk(name: string, gainDb = 0, rate = 1, until = performance.now() + DESK_WAIT_MS): void {
+    if (this.engine && this.deskBus && this.ctx?.state === 'running' && this.engine.play(name, undefined, gainDb, rate, { node: this.deskBus, level: 1 })) this.deskWaits = undefined;
+    else this.deskWaits = { name, gainDb, rate, until };
   }
 
   private caption(name: string, at?: About): void {
@@ -460,6 +492,11 @@ export class GameAudio {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running') return;
     const now = ctx.currentTime;
+    const w = this.deskWaits;
+    if (w) {
+      this.deskWaits = undefined;
+      if (performance.now() < w.until) this.desk(w.name, w.gainDb, w.rate, w.until);
+    }
     // The beds' scattered one-shots, and sounds waiting to be baked.
     if (!this.pausedNow) this.engine?.tick();
     // (soundstage) The score steps back under a jet as the harbour does, half as far, and comes back with it.

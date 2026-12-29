@@ -15,7 +15,8 @@ export interface Job {
   sr?: number;
 }
 export interface Done {
-  kind: JobKind;
+  /** (mixdown) 'rec': the recordings have come (recorded.ts). */
+  kind: JobKind | 'rec';
   name: string;
   takes: { sr: number; chans: Float32Array[] }[];
   ms: number;

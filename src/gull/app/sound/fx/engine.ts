@@ -37,6 +37,12 @@ export const VOICE_CAP = 24;
 export const BED_CAP = 12;
 /** A sound asked for before it is baked waits this long (s) for it, then is dropped. */
 const PEND_S = 0.3;
+/** (mixdown) The same effect twice within this long and this near is one (s, m); a wing's own gap. */
+export const TWICE_S = 0.05;
+const TWICE_M = 4;
+export const LEAST_GAP_S: Record<string, number> = { flap: 0.16 };
+/** (mixdown) The plates' small sounds: on the mission's bus, and nothing steps back for them. */
+const SMALL: ReadonlySet<string> = new Set(['radio_open', 'radio_close', 'slip', 'typed', 'photo']);
 
 const dB = (g: number) => Math.pow(10, g / 20);
 
@@ -267,6 +273,10 @@ export class Engine {
   private readonly standIn = new Map<string, GainNode>();
   /** (soundstage) How a sound's room and the ear's stand to each other: in the ear's own room, in some other, or neither in any. */
   roomed?: (at: V3) => 'same' | 'other' | undefined;
+  /** (mixdown) When the mission last gave a cue. */
+  cueAt = -Infinity;
+  /** (mixdown) When each effect was last heard on its bus, and where: the same again at once is not two sounds (`twice`). */
+  private readonly lately = new Map<string, { t: number; at?: V3 }>();
   /** Called when a sound is heard (for captions). */
   onPlayed?: (name: string, at?: About) => void;
 
@@ -460,6 +470,7 @@ export class Engine {
     const r = RECIPES[name];
     const def = FX[name];
     if (!r) return false;
+    if (!into && this.twice(name, at)) return false;
     let g = dB(gainDb);
     let about: About | undefined = into?.from && this.aboutFrom(into.from);
     let vel: V3 | undefined;
@@ -557,11 +568,27 @@ export class Engine {
       this.count(-nodes.length);
     };
     src.start(t);
-    if (bus === this.buses.mission && !into) this.duckFor(t);
+    if (bus === this.buses.mission && !into && !SMALL.has(name)) {
+      this.cueAt = ctx.currentTime;
+      this.duckFor(t);
+    }
     if (into?.again) return true;
     if (!into && COMES_BACK.has(name) && ANSWERS.has(this.roomWanted)) this.answer(name, at ?? this.ear.at, g, rate, take, t);
     this.onPlayed?.(name, at && about);
     return true;
+  }
+
+  /**
+   * (mixdown, O-127) Nothing is doubled. The same effect asked for again within 50 ms from the same place is one sound
+   * said twice (a cue from the beak and one from the errand; a corporal's two boots in one step of a slow machine): it is
+   * played once. A wing cannot beat twice in 160 ms, though a tapped key starts its beat again up to thirty times a second.
+   */
+  private twice(name: string, at?: V3): boolean {
+    const t = this.ctx.currentTime;
+    const was = this.lately.get(name);
+    if (was && t - was.t < (LEAST_GAP_S[name] ?? TWICE_S) && t >= was.t && (!at || !was.at || Math.hypot(at.e - was.at.e, at.n - was.at.n, at.h - was.at.h) < TWICE_M)) return true;
+    this.lately.set(name, { t, at });
+    return false;
   }
 
   /** What the way from `at` to the ear does to a sound beginning now. Cues always come whole; a man never falls so far that he is not heard. */

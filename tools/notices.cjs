@@ -22,12 +22,14 @@ const FONTS = [
   { name: 'Courier Prime (the typewriter)', file: 'src/gull/ui/fonts/OFL-Courier-Prime.txt' },
 ];
 
-/** The recorded notes of the band (src/gull/app/sound/ledger.ts), each set with its licence as published with it. */
+/** The recorded notes of the band and the few recordings in the effects (src/gull/app/sound/ledger.ts), each set with its licence as published with it. */
 const RECORDINGS = [
   { name: 'Virtuosity Drums, by Versilian Studios and Virtuosity Musical Instruments; played by Austin McMahon (CC0 1.0): music/kit.wav', file: 'public/music/licences/virtuosity-drums.txt' },
   { name: 'Black And Green Guitars, by Karoryfer Lecolds; recorded by Brian Wood (CC0 1.0): music/guitar.wav', file: 'public/music/licences/black-and-green-guitars.txt' },
   { name: 'Pastabass, by Karoryfer Lecolds (CC0 1.0): music/bass.wav', file: 'public/music/licences/pastabass.txt' },
   { name: 'Versilian Studios Chamber Orchestra 2, Community Edition; recorded by Sam Gossner and Simon Dalzell (CC0 1.0): music/trumpet.wav, trombone.wav and piano.wav', file: 'public/music/licences/vsco-2-ce.txt' },
+  { name: 'Typewriter sounds, by Cassie-OrbitGames (CC0 1.0): sound/keys.wav', file: 'public/sound/licences/typewriter-sounds.txt' },
+  { name: '202 More Sound Effects, by OwlishMedia (CC0 1.0): sound/paper.wav', file: 'public/sound/licences/202-more-sound-effects.txt' },
 ];
 
 /** The photographed surfaces (swatch, D511): CC0 asks for no notice, and the game gives one. */

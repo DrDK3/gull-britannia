@@ -7,6 +7,8 @@
  *   npx tsx tools/foley/audit.ts --md                       the same as a Markdown table
  *   npx tsx tools/foley/audit.ts --thirds [name…]           each sound's thirds of an octave, 50 Hz to 10 kHz
  *
+ * (`--models`: without the recordings, as it is until they come.)
+ *
  * The faults: THIN, a thing with weight and under 5 per cent of its power below 250 Hz; HARSH, a third between 2 and
  * 5 kHz more than 6 dB over the thirds about it and within 6 dB of the loudest third; DULL, a struck thing with its
  * centre under 500 Hz; SLOW, a struck thing not at nine-tenths of its peak within 10 ms of its first sound; CLICK, a
@@ -18,6 +20,7 @@ import { bakeAll, type Baked } from '../../src/gull/app/sound/fx/bake';
 import { FX } from '../../src/gull/app/sound/fx/index';
 import { BIRD_FX } from '../../src/gull/app/sound/fx/defs/birds';
 import { likeness, momentaryMax, spectrum, truePeak } from '../../src/gull/app/sound/fx/loudness';
+import { bringRecorded } from './rec';
 
 /** The thirds of an octave, 50 Hz to 10 kHz (centres). */
 export const THIRDS: readonly number[] = Array.from({ length: 24 }, (_, k) => 1000 * Math.pow(2, (k - 13) / 3));
@@ -25,7 +28,7 @@ export const THIRDS: readonly number[] = Array.from({ length: 24 }, (_, k) => 10
 /** What has weight: struck, stamped, landed on, driven or falling, and heavier than a beak. */
 const WEIGHTY = new Set(['deliver', 'orderstamp', 'land', 'bonk', 'tumble', 'takeoff', 'splat', 'rung_up_3', 'rung_top', 'crate_land', 'tank_gun', 'splash', 'hatch', 'door', 'carriage_door', 'barrel']);
 /** What is struck: its attack is the point of it. */
-const STRUCK = new Set(['deliver', 'objective', 'tag', 'orderstamp', 'grab', 'bonk', 'splat', 'rung_up_1', 'rung_up_2', 'rung_down_2', 'rung_down_1', 'rung_down_0', 'medal', 'step_roof', 'step_quay', 'step_wood', 'step_steel', 'band_resume', 'halyard']);
+const STRUCK = new Set(['deliver', 'objective', 'tag', 'orderstamp', 'grab', 'bonk', 'splat', 'rung_up_1', 'rung_up_2', 'rung_down_2', 'rung_down_1', 'rung_down_0', 'medal', 'step_roof', 'step_quay', 'step_wood', 'step_steel', 'band_resume', 'halyard', 'ui_press', 'ui_begin', 'ui_refuse', 'ui_pause']);
 
 /** One note by nature. */
 const TONE = new Set([...Object.keys(BIRD_FX), 'gull_beg', 'gull_mew', 'whistle', 'whistle_far', 'guard_whistle', 'samovar', 'kettle', 'tea', 'station_bell', 'train_brakes', 'track_squeal', 'medal', 'sam_klaxon', 'wireless', 'drip', 'kingfisher_whistle', 'peregrine_scold', 'owl_screech']);
@@ -124,6 +127,7 @@ export function audit(name: string): Audited {
 
 if (process.argv[1]?.endsWith('audit.ts')) {
   const args = process.argv.slice(2);
+  if (!args.includes('--models')) bringRecorded();
   const named = args.filter((a) => !a.startsWith('--'));
   const rows = Object.keys(FX).filter((n) => !named.length || named.includes(n)).map(audit);
   const f1 = (x: number) => x.toFixed(1);
