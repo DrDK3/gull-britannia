@@ -150,6 +150,7 @@ async function inTheGame(browser, t) {
   });
   // Muted, and the page loaded again: it is still muted.
   await reload(page);
+  await waitFor(page, () => !!window.__gull, undefined, 120000);
   await waitScreen(page, 'title', 360000);
   await still(page, async () => {
     await page.keyboard.press('Tab');
