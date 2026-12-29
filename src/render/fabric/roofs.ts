@@ -177,7 +177,7 @@ export const ROOF_GLSL = /* glsl */ `
               vec2 bo = (fract(bg) - 0.3 - 0.4 * vec2(b1, fract(b1 * 53.0))) * 1.7;
               float bubble = step(b1, 0.42) * smoothstep(1.0, 0.0, length(bo * vec2(1.0, 1.0 + b1)) / (0.12 + 0.2 * fract(b1 * 17.0)));
               rfTilt.y = -0.45 * aaLine(ly, 0.0, 0.012, fw2.y) * kLap;
-              rfH = 0.03 * bubble + 0.012 * ptA.g + 0.0024 * bNoise(fp * 27.0);
+              rfH = 0.03 * bubble + 0.004 * ptA.g + 0.0012 * bNoise(fp * 27.0);
               vec3 felt = fr1 < 0.3 ? vec3(0.125, 0.128, 0.118) : fr1 < 0.55 ? vec3(0.1, 0.112, 0.094) : fr1 < 0.8 ? vec3(0.085, 0.084, 0.082) : vec3(0.135, 0.118, 0.105);
               col = felt * (0.8 + 0.34 * one + 0.18 * (grain - 0.5)) * (1.0 - min(0.42 * lap, 0.8)) * (1.0 - 0.45 * end);
               // Its mineral facing, green or grey, as grains; worn off to the black where water and feet go.
@@ -216,7 +216,7 @@ export const ROOF_GLSL = /* glsl */ `
               col = mix(col, col * 1.45 + 0.012, 0.55 * smoothstep(0.24, 0.02, abs(fp.y / max(vGround.y, 0.5) - 0.45 - 0.16 * bNoise(vec2(fp.x * 0.35, rSeed)))) * smoothstep(0.3, 0.7, ptA.r));
               col *= 1.0 - 0.36 * smoothstep(0.62 + 0.12 * bNoise(fp * 3.0), 0.55, edgeD);
               col *= 1.0 + 0.34 * (bHash(floor(fp / 0.009)) - 0.5) * (1.0 - smoothstep(0.004, 0.012, edgeW));
-              rfH = 0.014 * ptA.g + 0.0018 * bNoise(fp * 33.0);
+              rfH = 0.004 * ptA.g;
             }
             // A patch or two of new felt, squarish, its edge tarred.
             vec2 pc = fp / vec2(5.2, 4.1) + rSeed * 0.31;
@@ -230,7 +230,7 @@ export const ROOF_GLSL = /* glsl */ `
               col = mix(col, ph < 0.11 ? vec3(0.066, 0.068, 0.07) : vec3(0.115, 0.12, 0.105), 0.9 * pin);
             }
             rfFlat = 1.0;
-            rfK = 1.0 - smoothstep(0.012, 0.05, edgeW);
+            rfK = 1.0 - smoothstep(0.006, 0.028, edgeW);
             bool sheetLead = flatK > 1.5 && flatK < 2.5; // Gull Britannia: (leads) it has its own silt, upstand and droppings
             // Where the water stands: darker, green in the middle, with a pale rim of silt where it has dried back.
             // (One or two to a roof, soft, and more on the side it falls to: more, or sharper, and a roof reads as camouflage.)

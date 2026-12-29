@@ -411,7 +411,7 @@ export const DRESS_GLSL = /* glsl */ `
               float ks = floor(vColor.z + 0.5);
               vec2 ksz = vec2(floor(ks / 512.0), mod(ks, 512.0)) / 20.0;
               diffuseColor.rgb = leadFlat(vColor.xy, ksz, max(fwidth(vColor.xy), vec2(1e-4)), 7.0, kA, kB, kC, kitH, kitTilt);
-              kitHK = 1.0 - smoothstep(0.012, 0.05, kmpp);
+              kitHK = 1.0 - smoothstep(0.006, 0.028, kmpp);
               kitRough = mix(0.74, 0.44, uWet * smoothstep(0.3, 0.6, kA.g));
               diffuseColor.rgb *= 1.0 - 0.35 * uWet;
             } else if (vFaceK > 22.5) {

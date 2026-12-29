@@ -56,9 +56,9 @@ export const leadFlatGlsl = (hash: string, noise: string): string => /* glsl */ 
           float two = fract(one * 17.3);
           vec2 t2 = clamp(vec2((abs(r) - 0.006) / 0.032, up / 0.03), 0.0, 1.0);
           t2 = 6.0 * t2 * (1.0 - t2);
-          tilt = vec2(-sign(r) * ${f(LEAD_FLAT.roll / 0.032)} * t2.x * (1.0 - smoothstep(0.012, 0.04, fw.x)), ${f(LEAD_FLAT.step / 0.03)} * t2.y * (1.0 - smoothstep(0.01, 0.03, fw.y)));
+          tilt = vec2(-sign(r) * ${f(LEAD_FLAT.roll / 0.032)} * t2.x * (1.0 - smoothstep(0.012, 0.04, fw.x)), ${f(LEAD_FLAT.step / 0.03)} * t2.y * (1.0 - smoothstep(0.01, 0.03, fw.y))) * step(${f(LEAD_FLAT.upstand)}, edge);
           // Dressed by hand and lifted by sixty summers: it has never been quite flat.
-          h = 0.016 * a.g + 0.0018 * ${noise}(p * 15.0) * fine;
+          h = 0.004 * a.g;
           // The sheet: dull grey, a white bloom in clouds, the brown skin of soot where nobody treads; no two laid the same year.
           vec3 col = mix(vec3(0.118, 0.123, 0.13), vec3(0.158, 0.164, 0.17), one);
           col *= 0.8 + 0.3 * c.r + 0.16 * a.r;
