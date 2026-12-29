@@ -10,7 +10,8 @@ from studio.library import VCSL, VSCO
 
 BPM, BARS = 116, 72
 # where it may be cut (bar lines); it loops from the end to bar 0
-CUTS = [0, 16, 32, 52, 72]
+CUTS = list(range(0, 73, 4))
+KEY = 'G minor, B flat; A minor, C'
 
 INTRO, A1, A2, B1, A3, GAR, RISE, A4, B2, TAG = 0, 8, 16, 24, 32, 40, 48, 52, 60, 68
 

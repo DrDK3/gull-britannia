@@ -15,12 +15,13 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ap = argparse.ArgumentParser()
-ap.add_argument('pieces', nargs='+')
+ap.add_argument('pieces', nargs='*')
 ap.add_argument('--sets', action='append', default=[])
 ap.add_argument('--py')
 ap.add_argument('--work', required=True)
 ap.add_argument('--out', default=os.path.join(HERE, '..', '..', 'public', 'music', 'score'))
 ap.add_argument('--ship', action='store_true')
+ap.add_argument('--coded', action='store_true', help='code the masters that are there; play nothing')
 ap.add_argument('--only')
 ap.add_argument('--stems', help='keep every channel by itself in this directory')
 ap.add_argument('--dry', action='store_true', help='read and check the parts, play nothing')
@@ -39,8 +40,8 @@ from studio import band  # noqa: E402
 band.DRY = a.dry
 band.STEMS = a.stems
 lib = Library(a.sets, a.work)
-for p in (works.ALL if a.pieces == ['all'] else a.pieces):
+for p in [] if a.coded else (works.ALL if a.pieces == ['all'] else a.pieces):
     works.make(lib, p, a.work, only=a.only.split(',') if a.only else None)
 if a.ship:
     from studio import ship
-    ship.ship(a.work, a.out)
+    ship.ship(a.work, a.out, a.pieces if a.pieces and a.pieces != ['all'] else None)

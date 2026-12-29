@@ -8,6 +8,8 @@ import soundfile as sf
 from . import band, dsp, harmony
 from .desk import master
 
+# the order a piece's clips lie in, in its file: what is wanted first comes first
+ORDER = {'day': ['amble', 'sidle', 'errand', 'gossip', 'x1', 'y1', 'washing', 'lookout', 'x2', 'y2', 'x3', 'y3'], 'night': ['lamps', 'watch', 'cat', 'tide', 'n1', 'm1', 'moon', 'ledger', 'n2', 'm2', 'n3', 'm3']}
 ALL = ['theme', 'day', 'night', 'action', 'stings', 'ends']
 
 
@@ -55,7 +57,7 @@ def make(lib, piece, work, only=None):
         s.desk.stems = None
         s.desk._read('all', x)
         y, said = master(x, **mod.MASTER)
-        save(work, piece, y, dict(name=piece, bpm=s.bpm, beats=s.bar, bars=s.bars, lead=s.lead, cuts=mod.CUTS, master=said, channels=s.desk.notes, **report(s)))
+        save(work, piece, y, dict(name=piece, bpm=s.bpm, beats=s.bar, bars=s.bars, lead=s.lead, cuts=mod.CUTS, key=mod.KEY, master=said, channels=s.desk.notes, **report(s)))
         print(piece, 'LUFS', round(dsp.lufs(y), 2), 'TP', round(dsp.true_peak_db(y), 2), said)
         readings(s.desk, 4)
     print(f'{piece}: {time.time() - t:.0f} s')
