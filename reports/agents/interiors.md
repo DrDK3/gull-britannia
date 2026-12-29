@@ -95,3 +95,93 @@ sight line or sound rule is touched, and **nothing here wants a bake**.
 `figures.ts`: a standing man's weight stays where he has put it and then goes over (a plain sine rocked everyone like
 a boat); hands hang, clasp behind or before, hook a belt, go to the back of a neck. `tasks.ts` says whose hands are on what,
 only when he is at his own step, standing, in the ordinary way: a startled or sent-for man has none.
+
+## The pairs
+
+`docs/screenshots/interiors/before/` and `after/`, the same file name in each: `smooth` (all 35 frames), `balanced`
+(the way in, the middle, the thing that matters and the way out of each room), and after only: `ultra` and
+`reduced`. All are the chase camera in play at 960 by 540, settled, taken by `tools/cinema/frames.cjs` with
+`tools/interiors/rooms.js` and `tools/interiors/frames.json`. Both sides are on `c0c567e`'s clouds.
+
+| Room | The way in | The middle | The thing that matters | The way out |
+| --- | --- | --- | --- | --- |
+| S-197 | `s1_way_in` | `s2_crew`, `s4_wardroom` | `s5_pipe_over_set`, `s6_wheel`, `s8_lever` | `s9_galley`, `s10_way_out` |
+| The wing | `o2_sill` | `o5_room` | `o3_tray` | `o6_way_out` |
+| The battery | `b1_start` | `b4_passage`, `b5_doorway` | `b6_table` | `b9_stair` |
+| The ferry | `f1_ramp` | `f4_dog` | `f2_circle` | `f6_way_off` |
+
+## What a frame costs
+
+COSTS
+
+Measured with the pictures (`costs.json` of the same tool, all passes), not with `tools/budget.cjs`, which has no
+view inside these rooms. No budget, gate or test cap was raised. **The load to the title was not compared**: the
+machine was shared by six agents and no pair of runs could be had turn about. The rooms' light is worked out when a
+file is built (the battery's in small jobs as the gull comes near), not before the title.
+
+## The tests, before and after
+
+No file under `src/gull/game/` or `public/` differs from `c0c567e` (`git diff c0c567e -- src/gull/game public` is
+empty), which is the strongest proof that no sound rule, route, perch, solid or sight line moved. Each alone,
+the same counts before and after, all exit 0:
+
+m4 25, m4pilot 7, planprompt34 15, hatchOut 10, wayout4 7, strangerFinishes34 2; m6 32, m6pilot 6, m6end 4, night6 13;
+m5 31, m5pilot 8, crossing5 1, strangerFinishes5 1; m8 11, m8pilot 1, strangerFinishes8 2, tableView 5, passages 18;
+camera 27, photographs 27, moverShapes 2, solids 24, steamer 17.
+
+(`strangerFinishes34` ran past its time limit once in the **before** run, beside other agents' work; alone it passes, before and after.)
+New: `tests/gull/interiors.test.ts` (7). `signsFit.test.ts` has one more known sign: «ОБМЕН ЗДЕСЬ» is chalked on the
+deck, and so lies flat.
+
+## Faults found on the way and put right (drawing only)
+
+- The wing: pilasters in the French windows, quoins in the rooms, a string course over the floor; and the brackets of
+  the lamps over those windows, which were asked for after the mesh was made and never drawn.
+- S-197: the control room's ten gauges hung in the crew space, and their board was blank and cut in four by the frames.
+- Both rooms' paint showed the sheet's white between tiles as dotted lines (`Atlas.bleed`), and the sun gleamed on
+  walls below decks through the coarse shadow map.
+
+## What is left
+
+- **The camera** (`chaseCam.ts` is another's): at `o6_way_out` it stands behind the gramophone's table, which hides
+  half the picture; at `s3_crew_hammock` it looks straight down from the hammocks; at `o3_tray` it looks through an open leaf
+  of the French window.
+- **Fixed scenery that would want a bake**: the plain grey outer face round the battery's gunports (`b3_embrasure`)
+  and the stair's bare walls. Not touched.
+- PS Duke of Devonshire's saloon roof (`f7_steamer`) is as it was: she is one ship in two files, with a measured shape.
+- The gramophone table and the desks are as plain as their solid boxes underneath.
+
+## Decisions taken for the owner (each built as recommended, each open)
+
+- **D652.** A room has its own light, worked out once, and next to none of the sun's. (Otherwise: real lamps, at
+  a shadow map each.)
+- **D653.** The brightest thing in each room is what the file is about: the cipher wheel, the in-tray, the prisoner's
+  file, the chalk circle. The crew space and the passage are darker than they were for it.
+- **D654.** The Old Battery is lit by the hour outside, so a room seen at dusk is dimmer than one seen at noon.
+- **D655.** Everyone the gull sees close to, in every file, has the new held weight and idle hands, not only those indoors.
+- **D656.** File 5's deck is dressed for that morning alone; the same ferry in other files is bare.
+- **D657.** The rooms' jokes are in the things (notices in Russian with the English under or beside where it matters),
+  and none is pointed out by Mother or marked.
+
+## Changes outside my files
+
+- `src/gull/app/game.ts`, `// handoff: (interiors)`: the battery's light, beside the gun's traverse.
+- `src/render/dart.ts`, `// Gull Britannia: (interiors)`: `daylight` can be read.
+- `src/render/landmarks67/passages.ts`: calls `batteryInside.ts` for the drawing of the inside; its solids are as they were.
+- `src/render/afloat/ferries1967.ts`: two lines that hid the old chalk ring, now dead, are gone.
+- `src/gull/view/figures.ts`, `missionView.ts`, `rig.ts`, `plumage.ts`, `art4.ts`: idle hands, tasks, the rooms' light on people and
+  the gull, the paint sheet's bleed.
+
+## A paragraph for `CLAUDE.md`
+
+- **A room is lit by its own light, worked out once, and it must lead somewhere.** `src/gull/view/roomlight.ts` takes a
+  room's shell (`Shell`), its things and a table of lamps, and paints their light and contact shadow into a small
+  picture (`LightSheet`) and the things' corners; `roomMaterial` draws paint times that light and takes no direct sun
+  (`NO_SUN`: the shadow map is too coarse for a hull), so a lamp costs nothing to draw. `DayRoom` keeps the lamps and the
+  day apart for a room with a port (the Old Battery: `DartScene.daylight`). The rooms are `s197Below.ts`,
+  `pavilionInside.ts`, `batteryInside.ts` and File 5's `ferryDeck.ts`; their paint is `roomPaint.ts` and their people and the gull
+  take the same light through `RIG_LAMP`. The brightest thing in a room is what the file wants (the wheel, the tray,
+  the file, the circle): `tests/gull/interiors.test.ts` holds the submarine to it. Move a solid fitting in a plan and move its box in the
+  room's light with it, or the thing is lit from inside. A paint sheet laid in tiles calls `Atlas.bleed`, or white
+  dotted lines show between them. All of it is drawing only: no bake. Whose hands are on what is
+  `tasks.ts`, by file and man, at his own step only. Pictures: `docs/screenshots/interiors/`.
