@@ -4,7 +4,7 @@ import { FLAT_NORMAL_THREE, MATT, PAINT_MIRROR, SHADE, acesFit, flatNormal, shad
 import { DEFAULT_SETTINGS, cleanSettings } from '../../src/gull/app/settings';
 import { GTAOShader } from 'three/examples/jsm/shaders/GTAOShader.js';
 import { LuminosityHighPassShader } from 'three/examples/jsm/shaders/LuminosityHighPassShader.js';
-import { BLOOM_FIRST_LINE, BLOOM_GUARD, OCCLUSION_FADE_M, OCCLUSION_LAST_LINE, fadedOcclusionShader, guardedBloomShader } from '../../src/render/post';
+import { BLOOM_FIRST_LINE, BLOOM_GUARD, OCCLUSION_FADE_M, OCCLUSION_LAST_LINE, fadedOcclusionShader, guardedBloomShader, BLOOM_NO_LIGHT } from '../../src/render/post';
 
 /** sRGB encoding of a display-linear value, as 0 … 255. */
 const srgb = (y: number) => 255 * (y <= 0.0031308 ? 12.92 * y : 1.055 * Math.pow(Math.min(1, y), 1 / 2.4) - 0.055);
@@ -145,5 +145,9 @@ describe('the bloom (Ultra)', () => {
     // By the bits of the number, which no shortcut of a compiler's arithmetic can reason away.
     expect(out).toContain('floatBitsToUint( texel ) & uvec4( 0x7F800000u )');
     expect(out).not.toContain('isnan');
+    // And nothing brighter than any light: a bad pixel also comes as the largest number the buffer holds.
+    expect(out).toContain(`> ${BLOOM_NO_LIGHT}.0 ) texel = vec4( 0.0 );`);
+    expect(BLOOM_NO_LIGHT).toBeGreaterThanOrEqual(256);
+    expect(BLOOM_NO_LIGHT).toBeLessThan(16376);
   });
 });

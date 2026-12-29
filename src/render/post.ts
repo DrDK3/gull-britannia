@@ -35,12 +35,16 @@ function fadeOcclusion(material: THREE.ShaderMaterial): void {
  * three.js's own shader the guard is put after: `tests/gull/finish.test.ts` holds that it is still there.
  */
 export const BLOOM_FIRST_LINE = 'vec4 texel = texture2D( tDiffuse, vUv );';
+/** Brighter than any light in the game by far: a real glint or lamp is a few times white, a few tens at the most. */
+export const BLOOM_NO_LIGHT = 1024;
 /**
- * The guard, by the number's own bits (every bit of the exponent set: not a number, or infinite). A first guard by `isnan`,
- * `isinf`, `min` and `max` did not hold on the software renderer here: with bad numbers put back into the rocks on purpose
- * the picture came out nearly white.
+ * The guard. A bad pixel comes to the bloom in two shapes, by what the lead read back from the buffers on the software
+ * renderer with bad numbers put into the rocks on purpose: as a number that is not one (every bit of the exponent set,
+ * which is asked of the bits themselves: a first guard by `isnan` and `isinf` was not trusted to hold), and as the largest
+ * number the half-float buffer holds (65,504), which read at half size between four pixels is still 16,376 or more. Both
+ * give no glow. Nothing under `BLOOM_NO_LIGHT` is touched, so no picture without a fault changes.
  */
-export const BLOOM_GUARD = 'if ( any( equal( floatBitsToUint( texel ) & uvec4( 0x7F800000u ), uvec4( 0x7F800000u ) ) ) ) texel = vec4( 0.0 );';
+export const BLOOM_GUARD = `if ( any( equal( floatBitsToUint( texel ) & uvec4( 0x7F800000u ), uvec4( 0x7F800000u ) ) ) || max( texel.r, max( texel.g, texel.b ) ) > ${BLOOM_NO_LIGHT}.0 ) texel = vec4( 0.0 );`;
 
 /** The bloom's first step (what is bright enough to glow) with the guard in it. */
 export function guardedBloomShader(fragment: string): string {
