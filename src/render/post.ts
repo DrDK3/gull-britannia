@@ -35,7 +35,7 @@ function fadeOcclusion(material: THREE.ShaderMaterial): void {
  * three.js's own shader the guard is put after: `tests/gull/finish.test.ts` holds that it is still there.
  */
 export const BLOOM_FIRST_LINE = 'vec4 texel = texture2D( tDiffuse, vUv );';
-/** Brighter than any light in the game by far: a real glint or lamp is a few times white, a few tens at the most. */
+/** Brighter than any light in the game by far: the brightest the lead read back was 36 times white (a low sun's glint on the river) and 12 at a lamp close to. */
 export const BLOOM_NO_LIGHT = 1024;
 /**
  * The guard. A bad pixel comes to the bloom in two shapes, by what the lead read back from the buffers on the software
