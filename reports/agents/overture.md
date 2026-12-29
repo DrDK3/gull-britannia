@@ -18,7 +18,7 @@ All of stage 1. Each piece is composed for this game, played from recordings of 
 | The stings | thirteen, 1 to 5 s | F G A C D, on the beat of what is playing | by sting |
 | The end sheets | 25 s (done), 24 s (compromised) | B-flat, 116; G minor, 80 | a small band; bassoon, tuba and a flute |
 
-**Left for stage 2:** each file's own theme and opening; free flight's places as pieces of their own (they choose a section of the suite now); the briefing's music (silent, D508); an epilogue and credits of their own (they use `won` and the theme). The bandstand, File 2's band and the wirelesses are still played live, on purpose: they stand somewhere, falter, and are seen to play in time.
+**Left for stage 2:** each file's own theme and opening; free flight's places as pieces of their own (they choose a section of the suite now); the briefing's music (the title's theme goes on under it); an epilogue and credits of their own (they use `won` and the theme). The bandstand, File 2's band and the wirelesses are still played live, on purpose: they stand somewhere, falter, and are seen to play in time.
 
 ## How the player loops and changes
 
@@ -48,6 +48,7 @@ At the output, default volumes, mix calm, the music alone (`PORT=5450 node tools
 | The theme | under 1.5 MB | 1.44 (2.50 in MP3) |
 | One file's music | under 3 MB | **not met whole**: the suite and the stings are 2.9 MB, and that is what a file waits for; with the end sheets 3.4, with the action 4.0 in Files 6 and 9. The suites are fetched once for all the files that share them |
 | Decoded sound at once | under 40 MB; 24 on a small machine | 33.2 MB at most at 48 kHz; 22 on a small machine (32 kHz) |
+| Main thread | no work over 2 ms in a frame | **nearly**: of 2,001 turns of the clock on the sound board (this machine, shared by five agents) the middle one is under 0.05 ms and 7 are over 2 ms, 5.2 at most; five of the seven are the browser's own `decodeAudioData` call (18 made, one a part), one the start. Finding a part's mark took 8.4 ms once, not explained |
 | First load | must not grow | nothing of it is fetched before the first press, after the title is up |
 
 The old score is gone: its cues, the piano's notes, the tension figures, their tools. 1.1 MB of recorded notes stays for the bands in the scene.
@@ -73,7 +74,7 @@ Tools (free, open source, none shipped): Python, numpy, scipy, soundfile, pyloud
 
 `src/gull/app/audio.ts` (the score no longer goes to the place's hall; the header), `sound/measure.ts` and `sound/stage/bench.ts`, `scenes.ts` (the recorded score in place of cues; true peak, layers and stings measured), `sound/board.tsx` (the score's buttons), `sound/fx/engine.ts` (one comment), `src/gull/ui/Credits.tsx` (four sets). Shared, without a mark: `ledger.ts`, `tools/music/ledger.ts`, `tools/notices.cjs`, `SOURCES.md`, `audioLedger.test.ts`, `sound.test.ts`, `tools/promo/sound.cjs` and its README.
 
-**At the merge with `mixdown`** both change `ledger.ts`, `audioLedger.test.ts`, `tools/music/ledger.ts`, `tools/notices.cjs`, `Credits.tsx`, `SOURCES.md`, `audio.ts`, `bench.ts` and `board.tsx`: keep both sides, then run `npx tsx tools/music/ledger.ts` and `node tools/notices.cjs`. In `audio.ts` their line `this.room.out.connect(toHall)…` goes with the send it belongs to: the recorded score has its own hall.
+**At the merge with `mixdown`** both change `ledger.ts`, `audioLedger.test.ts`, `tools/music/ledger.ts`, `tools/notices.cjs`, `Credits.tsx`, `SOURCES.md`, `audio.ts`, `bench.ts` and `board.tsx`: keep both sides, then run `npx tsx tools/music/ledger.ts` and `node tools/notices.cjs`. **The theme is heard on the title only with their `ui/sounds.ts`**, which turns the sound on at the first press anywhere: on this branch alone, as on `main`, sound begins with the press that opens a briefing. In `audio.ts` their line `this.room.out.connect(toHall)…` goes with the send it belongs to: the recorded score has its own hall.
 
 ## For the owner (open)
 
@@ -81,7 +82,7 @@ Tools (free, open source, none shipped): Python, numpy, scipy, soundfile, pyloud
 - **D598, how much of play has music.** Built: 60 to 70 per cent, in sections of 38 s with rests between (replaces D149, D504). *Recommend: as built; the rests are two numbers (`REST_BARS`).*
 - **D599, the two motifs stay.** Built: Section G's and the garrison's, as they were, in new music. *Recommend: keep.*
 - **D600, where data is to be spared.** Built: none of the score is fetched; the effects answer in place of the stings. *Recommend: as built.*
-- **D601, the briefing sheet.** Built: silent; the suite begins seconds after. *Recommend: a piece of its own in stage 2.*
+- **D601, the briefing sheet.** Built: nothing of its own; the title's theme goes on under it and gives way as the file starts. *Recommend: a piece of its own in stage 2.*
 - **D602, the download.** Built: up to 7.8 MB over a whole campaign, 1.4 at the title and 2.9 at a first file, none of it before the first press; a file's whole music is 3.4 to 4.0 MB against the 3 asked. *Recommend: accept; the alternative is lower rates.*
 - **D603, the bands in the scene stay live.** *Recommend: yes, and new recordings of them in stage 2 if the reel is liked.*
 - **D604, the theme no longer changes its dress after File 4** (replaces D506). *Recommend: as built, until stage 2.*
@@ -92,7 +93,10 @@ In `/tmp/claude-0/s/115872963749/scratchpad/agents/overture/reels/`: `00-hand-ba
 
 ## Verified
 
-Browser checks and CI: to follow.
+- **CI** on `b27d1b8` (every suite, the unit tests in eight parts, type check, lint, build): all jobs passed, `gate`, `budget`, `layout`, `touch` and `sound` among them. What followed is this report and `docs/sound/music.md`.
+- **Here, each alone, exit 0:** `scorePlayer` 23, `music` 13, `music67` 14, `sound` 37, `folkBand` 8, `bandPlay` 13, `audioLedger` 7, `ownership` 6, `story` 16, `text` 6, `playbill` 5, `stage` 20, `stagePlaces` 9, `soundPlaces` 4, `soundStore` 1, `foley` 14, `jetSound` 10; `npm run typecheck`, `npm run lint`, `npm run build`.
+- **In a browser, the real page:** nothing of the music is asked for before sound is unlocked; then the theme and the stings, and on choosing File 9 the night suite, the action and the ends. The theme plays on the title; in File 9 a section, two rungs over it bar for bar, the action at the third rung, and the suite again as the ladder came down. With Opus made to fail and `deviceMemory` 4: the theme and the stings were asked for in Opus once, then everything in MP3, and the same walk played at 11.9 MB at most. With data to be spared: no request at all.
+- On this machine, where the town is drawn at about a frame a second, 5 parts in 66 s joined late (each at its right place). On the sound board's page, without the town, none did.
 
 Nothing was refused by a permission or safety check.
 

@@ -31,7 +31,7 @@ It replaces "punctuation, not wallpaper" (O-78, D149, D502), at the owner's requ
 - **The action** takes over at the ladder's top in Files 6, 7 and 9 (`ACTION`) and is File 9's way out. It comes in at a bar line and leaves at the end of a phrase of four.
 - **After a file's turn** (`TURNS`, `scoreWatch.ts`) the section ends and ten bars are left quiet.
 - **The title**: the theme, twice round, then a minute's rest. **An end sheet**: the sting of how it went, then its own piece, whose first beat is the one after the sting's last bar; once, and then nothing. After the last file: seven seconds of river, `won`, and the theme for the credits.
-- **The briefing** is silent, as before (D508): the suite begins seconds after it.
+- **The briefing** has nothing of its own (D508): the title's theme, if it is playing, goes on under it, 2 dB down, and the suite takes over as the file starts.
 - **A band in the scene has the floor**: File 2's parade, the bandstand's balalaikas and the four wirelesses are still played live from written notes (`music/scene.ts`, `cues.ts`), because they stand somewhere, falter when the gull is among them, and are seen to play in time (`folkMoment`, `bandPlay.ts`). The score is faded out under them. The drums, guitar, bass and brass of those bands are recorded notes (1.1 MB, `tools/music/pack-notes.ts`).
 - **With the music off** the stings are refused, and the effect of the same name is heard.
 
@@ -42,7 +42,7 @@ It replaces "punctuation, not wallpaper" (O-78, D149, D502), at the owner's requ
 - **Seamless by construction.** A coded file's length is not trusted. Every part begins with a mark, a 4 ms burst of 3 kHz that is never played; the player finds it in what was decoded and counts from it, so a coder's delay does not matter. Parts overlap by 12 ms, the fade out of one and the fade in of the next adding up to the music as it was. A loop is the same thing done again: the last bar's ringing is a tail that lies over the next beginning.
 - **Everything is on the audio clock**, 2.5 s ahead, at bar lines worked out from the beginning, so nothing drifts. A page too busy to ask in time joins a part late, at the right place in it, eased in.
 - **Opus first, MP3 if it cannot be decoded.** The browser is asked first; if the first part will not decode, the piece is fetched again as MP3 and Opus is not tried again (`scorePlayer.test.ts` forces it).
-- **Loading.** Nothing is asked for until sound is unlocked by the player's first press, after the title is up. Then the theme; when a file is chosen, its suite, then the stings, then its action and the end sheets. A piece that has not come is not heard, and comes in on a bar when it has. **Where the browser asks for data to be spared** nothing of the score is fetched: the stings are the effects of the same name, and the bands in the scene play on their models.
+- **Loading.** Nothing is asked for until sound is unlocked, after the title is up: by the player's first press anywhere with `mixdown`'s `ui/sounds.ts`, by the press on a file's briefing without it. Then the theme; when a file is chosen, its suite, then the stings, then its action and the end sheets. A piece that has not come is not heard, and comes in on a bar when it has. **Where the browser asks for data to be spared** nothing of the score is fetched: the stings are the effects of the same name, and the bands in the scene play on their models.
 
 ## Measured
 
@@ -136,7 +136,7 @@ With all three layers in, a suite's master is -18.0 LUFS and its true peak at mo
 | The action; the ends; the stings | 0.58; 0.51; 0.54 MB | 1.27; 0.81; 0.98 MB |
 | Everything | 7.84 MB | 15.41 MB |
 
-A file asks for its suite and the stings (2.9 MB) and, later, the ends (3.4) and the action if it has one (4.0). Decoded sound held at once is 33.2 MB at most with all three layers in and a section changing (48 kHz); a machine with 4 GB or less, or a telephone, keeps it at 32 kHz, 22 MB.
+A file asks for its suite and the stings (2.9 MB) and, later, the ends (3.4) and the action if it has one (4.0). Decoded sound held at once is 33.2 MB at most with all three layers in and a section changing (48 kHz); a machine with 4 GB or less, or a telephone, keeps it at 32 kHz, 22 MB. On the main thread, of 2,001 turns of the player's clock in a browser on a shared machine, 7 took over 2 ms and none over 5.2: the browser's own call to decode a part, for the most part.
 
 ## The tools and their licences
 
