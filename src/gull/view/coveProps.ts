@@ -73,16 +73,16 @@ function dinghy(m: Mesher, at: THREE.Matrix4, inside: boolean): void {
     const k = strake(j);
     const paint = k === 0 ? 0xe9e4d4 : k <= 2 ? BLUE : OXIDE;
     return mix(paint, 0x6d5a44, 0.28 * speck(i * 3 + 1, j) + (k % 2) * 0.1);
-  }, 1), null, at.clone(), { flat: true });
+  }, -1), null, at.clone(), { flat: true });
   // The transom, varnished once.
   const last = outer[outer.length - 1]!;
   const mid: P3 = [0, 0, last[0]![2]];
-  m.add(skin([last, last.map(() => mid)], () => 0x7a5730, 1), null, at.clone(), { flat: true });
+  m.add(skin([last, last.map(() => mid)], () => 0x7a5730, -1), null, at.clone(), { flat: true });
   // The keel and the rubbing strakes.
   m.add(new THREE.BoxGeometry(0.05, 0.06, LEN - 0.35), 0x6e3a2a, at.clone().multiply(M4(0, DEEP + 0.02, 0.1)), { flat: true });
   for (const s of [0, STRAKES * 2]) m.add(sweep(outer.map((r) => [r[s]![0] * 1.02, r[s]![1] + 0.03, r[s]![2]] as P3), () => 0.022, 5), WOOD, at.clone());
   if (!inside) return;
-  m.add(skin(sections(-0.03), (i, j) => mix(0xb08b5a, 0x7d5f3c, speck(i, j) * 0.7), -1), null, at.clone(), { flat: true });
+  m.add(skin(sections(-0.03), (i, j) => mix(0xb08b5a, 0x7d5f3c, speck(i, j) * 0.7), 1), null, at.clone(), { flat: true });
   for (const z of [-0.65, 0.25, 1.15]) m.add(new THREE.BoxGeometry(1.0, 0.035, 0.24), WOOD, at.clone().multiply(M4(0, 0.2, z)), { flat: true });
   for (const x of [-0.17, 0.17]) {
     m.add(sweep([[x, 0.13, -1.05], [x * 1.2, 0.13, 1.25]], () => 0.022, 6), 0xc9a36a, at.clone());
@@ -184,8 +184,8 @@ export function buildCoveProp(p: Prop, shop: PropShop): THREE.Object3D | undefin
       return one((m) => buildCrate(m, 0.84, 0.58, 0.72));
     case 'cove_tablecloth':
       return one((m) => {
-        const hang = (w: number, x: number, z: number, ry: number) => m.add(cloth(w, 0.34, RED, x * 3 + z, 0xe9dfc6), null, M4(x, 0.598, z, 0.06, ry));
-        m.add(tinted(new THREE.BoxGeometry(0.9, 0.012, 0.78, 12, 1, 10), (x, _y, z) => (Math.round(x * 8 + 100) + Math.round(z * 8 + 100)) % 2 ? RED : 0xe9dfc6), null, M4(0, 0.596, 0));
+        const hang = (w: number, x: number, z: number, ry: number) => m.add(cloth(w, 0.34, RED, x * 3 + z), null, M4(x, 0.598, z, 0.06, ry));
+        m.add(new THREE.BoxGeometry(0.9, 0.012, 0.78), RED, M4(0, 0.596, 0), { flat: true });
         hang(0.88, 0, 0.395, 0);
         hang(0.88, 0, -0.395, Math.PI);
         hang(0.76, 0.455, 0, Math.PI / 2);
