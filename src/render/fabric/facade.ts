@@ -1130,7 +1130,8 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
             // Aslant, a look goes along no more than SHOP_SLANT for each metre in: the sheet has nothing behind a thing, and past that the
             // gaps behind the goods are wider than the goods.
             vec2 gO = vO / sqrt(1.0 + dot(vO, vO) * ${(1 / (SHOP_SLANT * SHOP_SLANT)).toFixed(3)});
-            vec4 met = goodsLook(tileAt, vec2(xb + slide, sv - 0.63), -gO, near);
+            // (Looked for only where there is glass: the riser, the board and the bars are most of a shop floor's pixels.)
+            vec4 met = goodsLook(tileAt, vec2(xb + slide, sv - 0.63), -gO, glassV + tlights > 0.0 ? near : 0.0);
             // The window's own cheeks, at the front's ends and beside its doorway, and its ceiling: they stop the look first.
             float wayL2 = bay < 0.5 || floor((bay - 1.0) * nU / nB + 1e-3) < unitOf ? 0.12 : -1e3;
             float wayR2 = bay > nB - 1.5 || floor((bay + 1.0) * nU / nB + 1e-3) > unitOf ? bw - 0.12 : 1e3;

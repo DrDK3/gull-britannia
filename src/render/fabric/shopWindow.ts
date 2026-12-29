@@ -71,23 +71,27 @@ export const SHOP_PARS_GLSL = /* glsl */ `
         vec4 goodsRead(vec2 tileAt, vec2 p) { return goodsTexel(goodsAt(tileAt, p)); }
 #ifndef FAB_LOW
         // The same at the middle of a texel: between two, the sheet gives a depth where nothing stands, and every edge had a fringe of it.
-        vec4 goodsFeel(vec2 tileAt, vec2 p) {
-          vec2 size = vec2(textureSize(uGoods, 0));
-          return goodsTexel((floor(goodsAt(tileAt, p) * size) + 0.5) / size);
+        // (One plain read at the pixel's own size: a dozen of them drawn as the picture is, along the slant, cost a tenth of a street's frame.)
+        vec4 goodsFeel(vec2 tileAt, vec2 p, vec2 size, float lod) {
+          vec4 c = textureLod(uGoods, (floor(goodsAt(tileAt, p) * size) + 0.5) / size, lod);
+          c.a = (1.0 - c.a) * ${f((GOODS_DEPTH.deep * 255) / (255 - GOODS_DEPTH.least), 4)};
+          return c;
         }
 #endif
         // What a look meets behind the glass. p: where it goes in (m along the display, m up from the bed); go: how far it moves along
         // and up for each metre in; deep: 1 near … 0 far. Gives the colour, and how far in it was met.
         vec4 goodsLook(vec2 tileAt, vec2 p, vec2 go, float deep) {
-          vec4 c = goodsRead(tileAt, p);
 #ifndef FAB_LOW
-          if (deep > 0.0 && c.a > 0.012) {
+          vec2 size = vec2(textureSize(uGoods, 0));
+          float lod = floor(max(0.0, log2(max(length(wallDx), length(wallDy)) * size.y * ${f((1 - 2 * GOODS_EDGE[1]) / GOODS_SEEN / GOODS_ROWS, 5)})));
+          vec4 was = deep > 0.0 ? goodsFeel(tileAt, p, size, lod) : vec4(0.0);
+          if (was.a > 0.012) {
+            vec4 c;
             vec2 run = vec2(go.x, go.y + ${f(GOODS_FALL)}) * deep;
             // A step at a time, longer as it goes, and never past what it is looking at. Coming upon something nearer, it goes back to
             // where that began. A face it has reached is what is seen; an edge a hand's breadth in front of it has been passed
             // behind, and what shows there is the farthest thing seen beside it (the sheet has nothing behind a thing).
             float z0 = 0.0;
-            vec4 was = goodsFeel(tileAt, p);
             vec4 far = was;
             c.a = -1.0;
             for (int i = 0; i < ${SHOP_STEPS}; i++) {
@@ -95,7 +99,7 @@ export const SHOP_PARS_GLSL = /* glsl */ `
               float z = z0 * ${f(SHOP_STRIDE[0])} + ${f(SHOP_STRIDE[1])};
               if (over0 > 0.0) z = min(z, z0 + max(over0, 0.012));
               z = min(z, ${f(GOODS_DEPTH.deep)});
-              vec4 now = goodsFeel(tileAt, p + run * z);
+              vec4 now = goodsFeel(tileAt, p + run * z, size, lod);
               if (now.a <= z && over0 > 0.0) {
                 float a0 = z0;
                 float a1 = z;
@@ -104,7 +108,7 @@ export const SHOP_PARS_GLSL = /* glsl */ `
                 for (int k = 0; k < 2; k++) {
                   float o0 = past.a - a0;
                   float at = mix(a0, a1, clamp(o0 / max(o0 + a1 - met.a, 1e-4), 0.15, 0.85));
-                  vec4 m = goodsFeel(tileAt, p + run * at);
+                  vec4 m = goodsFeel(tileAt, p + run * at, size, lod);
                   if (m.a > at) { a0 = at; past = m; } else { a1 = at; met = m; }
                 }
                 if (a1 - met.a < 0.012 || past.a - met.a < 0.05) {
@@ -119,10 +123,10 @@ export const SHOP_PARS_GLSL = /* glsl */ `
               z0 = z;
               was = now;
             }
-            if (c.a < 0.0) c = far;
+            return c.a < 0.0 ? far : c;
           }
 #endif
-          return c;
+          return goodsRead(tileAt, p);
         }`;
 
 /** GLSL, after the patina's: what a shop's pane mirrors. The arguments are paneLight's (patina.ts). */
