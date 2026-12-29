@@ -21,8 +21,10 @@ const f = (x: number, n = 3) => x.toFixed(n);
 export const SHOP_FACE = 0.09;
 /** The display as it is lit against the wall about it: it was traced with a white wall in the street's shade as 1. */
 export const SHOP_LIGHT = 1.35;
-/** The most steps a look takes behind the glass (each 1.55 times the last and 6 cm; the back is met in six). */
-export const SHOP_STEPS = 9;
+/** A look's stride behind the glass: each step ends this many times as far in as the last and this much more (m). */
+export const SHOP_STRIDE = [1.25, 0.03] as const;
+/** The most steps a look takes: the back is met in ten, and a thing in front takes a few more to come up to. */
+export const SHOP_STEPS = 14;
 /** The trades that had their word on the glass (the signwriter's gilt, or white on a cafe's): the rest have a clear pane. From memory (E). */
 export const ON_GLASS: readonly string[] = ['BANK', 'JEWELLER', 'CHEMIST', 'TEA ROOMS', 'TOBACCONIST', 'BOOKSELLER', 'CAFE', 'RESTAURANT', 'PRIVATE HOTEL', 'HAIRDRESSER', 'ESTATE AGENT', 'OUTFITTER', 'ANTIQUES'];
 /** The cards in the shops' doors, after the trades' words in the lettering's sheet (facade.ts tradeAtlas). */
@@ -51,15 +53,27 @@ export const SHOP_PARS_GLSL = /* glsl */ `
         // The pixel's footprint on the wall (m), taken before any branch: a reading inside one has none of its own.
         vec2 wallDx = vec2(0.0);
         vec2 wallDy = vec2(0.0);
-        // A display, p metres along its window and up it (as it was drawn): its colour, and how far back it stands (m).
-        vec4 goodsRead(vec2 tileAt, vec2 p) {
-          const vec2 k = vec2(${f((1 - 2 * GOODS_EDGE[0]) / GOODS_WIDE, 5)}, ${f(-(1 - 2 * GOODS_EDGE[1]) / GOODS_SEEN, 5)}) / vec2(GOODS_COLS, GOODS_ROWS);
+        // Where a display is read in the sheet, p metres along its window and up it (as it was drawn).
+        vec2 goodsAt(vec2 tileAt, vec2 p) {
           vec2 t = vec2(fract(p.x / ${f(GOODS_WIDE)}), 1.0 - clamp(p.y / ${f(GOODS_SEEN)}, 0.0, 1.0));
           t = vec2(${f(GOODS_EDGE[0], 5)}, ${f(GOODS_EDGE[1], 5)}) + t * vec2(${f(1 - 2 * GOODS_EDGE[0], 5)}, ${f(1 - 2 * GOODS_EDGE[1], 5)});
-          vec4 c = textureGrad(uGoods, (tileAt + t) / vec2(GOODS_COLS, GOODS_ROWS), wallDx * k, wallDy * k);
+          return (tileAt + t) / vec2(GOODS_COLS, GOODS_ROWS);
+        }
+        // Its colour there, and how far back it stands (m).
+        vec4 goodsTexel(vec2 at) {
+          const vec2 k = vec2(${f((1 - 2 * GOODS_EDGE[0]) / GOODS_WIDE, 5)}, ${f(-(1 - 2 * GOODS_EDGE[1]) / GOODS_SEEN, 5)}) / vec2(GOODS_COLS, GOODS_ROWS);
+          vec4 c = textureGrad(uGoods, at, wallDx * k, wallDy * k);
           c.a = (1.0 - c.a) * ${f((GOODS_DEPTH.deep * 255) / (255 - GOODS_DEPTH.least), 4)};
           return c;
         }
+        vec4 goodsRead(vec2 tileAt, vec2 p) { return goodsTexel(goodsAt(tileAt, p)); }
+#ifndef FAB_LOW
+        // The same at the middle of a texel: between two, the sheet gives a depth where nothing stands, and every edge had a fringe of it.
+        vec4 goodsFeel(vec2 tileAt, vec2 p) {
+          vec2 size = vec2(textureSize(uGoods, 0));
+          return goodsTexel((floor(goodsAt(tileAt, p) * size) + 0.5) / size);
+        }
+#endif
         // What a look meets behind the glass. p: where it goes in (m along the display, m up from the bed); go: how far it moves along
         // and up for each metre in; deep: 1 near … 0 far. Gives the colour, and how far in it was met.
         vec4 goodsLook(vec2 tileAt, vec2 p, vec2 go, float deep) {
@@ -68,45 +82,41 @@ export const SHOP_PARS_GLSL = /* glsl */ `
           if (deep > 0.0 && c.a > 0.012) {
             vec2 run = clamp(vec2(go.x, go.y + ${f(GOODS_FALL)}), -2.6, 2.6) * deep;
             // A step at a time, longer as it goes, and never past what it is looking at. Coming upon something nearer, it goes back to
-            // where that began: a face it has reached is what is seen; an edge a hand's breadth in front of it has been passed behind,
-            // and what stands there is what was last seen beside the edge (the sheet has nothing behind a thing).
+            // where that began. A face it has reached is what is seen; an edge a hand's breadth in front of it has been passed
+            // behind, and what shows there is the farthest thing seen beside it (the sheet has nothing behind a thing).
             float z0 = 0.0;
-            float over0 = c.a;
-            vec4 last = c;
+            vec4 was = goodsFeel(tileAt, p);
+            vec4 far = was;
+            c.a = -1.0;
             for (int i = 0; i < ${SHOP_STEPS}; i++) {
-              float z = min(over0 > 0.0 ? z0 + over0 : ${f(GOODS_DEPTH.deep)}, min(z0 * 1.55 + 0.06, ${f(GOODS_DEPTH.deep)}));
-              c = goodsRead(tileAt, p + run * z);
-              float over = c.a - z;
-              if (abs(over) < 0.012) break;
-              if (over < 0.0 && over0 > 0.0) {
+              float over0 = was.a - z0;
+              float z = z0 * ${f(SHOP_STRIDE[0])} + ${f(SHOP_STRIDE[1])};
+              if (over0 > 0.0) z = min(z, z0 + max(over0, 0.012));
+              z = min(z, ${f(GOODS_DEPTH.deep)});
+              vec4 now = goodsFeel(tileAt, p + run * z);
+              if (now.a <= z && over0 > 0.0) {
                 float a0 = z0;
                 float a1 = z;
-                float o1 = over;
-                vec4 m = c;
-                float at = z;
+                vec4 past = was;
+                vec4 met = now;
                 for (int k = 0; k < 2; k++) {
-                  at = mix(a0, a1, clamp(over0 / max(over0 - o1, 1e-4), 0.06, 0.94));
-                  m = goodsRead(tileAt, p + run * at);
-                  if (m.a > at) {
-                    a0 = at;
-                    over0 = m.a - at;
-                    last = m;
-                  } else {
-                    a1 = at;
-                    o1 = m.a - at;
-                  }
+                  float o0 = past.a - a0;
+                  float at = mix(a0, a1, clamp(o0 / max(o0 + a1 - met.a, 1e-4), 0.15, 0.85));
+                  vec4 m = goodsFeel(tileAt, p + run * at);
+                  if (m.a > at) { a0 = at; past = m; } else { a1 = at; met = m; }
                 }
-                if (abs(m.a - at) < 0.05) {
-                  c = m;
+                if (a1 - met.a < 0.012 || past.a - met.a < 0.05) {
+                  c = vec4(goodsRead(tileAt, p + run * a1).rgb, a1);
                   break;
                 }
+                if (past.a >= far.a) far = past;
               }
-              if (over > 0.0) last = c;
-              else c = last;
-              z0 = z;
-              over0 = over;
+              if (now.a > z && now.a >= far.a) far = now;
               if (z >= ${f(GOODS_DEPTH.deep - 0.001)}) break;
+              z0 = z;
+              was = now;
             }
+            if (c.a < 0.0) c = far;
           }
 #endif
           return c;

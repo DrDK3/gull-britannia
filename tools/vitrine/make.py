@@ -103,6 +103,10 @@ def pack(folder, missing_ok=False):
         if not os.path.exists(p) and missing_ok:
             p = os.path.join(folder, 'BAKER.npz')
         a = np.load(p)['arr_0'].astype(np.float32)[::-1]
+        # The lamp's tube at the window's head, 5 mm of white, was a broken line through every transom light: only its light is wanted.
+        tube = np.where((a[:IH // 6, :, 3] < 0.12).mean(1) > 0.6)[0]
+        if len(tube):
+            a[max(tube[0] - 1, 0):tube[-1] + 2] = a[tube[-1] + 2]
         ys, xs = np.clip(np.arange(TH) - GY, 0, IH - 1), (np.arange(TW) - GX) % IW
         a = a[ys][:, xs]
         y, x = i // COLS * TH, i % COLS * TW
@@ -112,12 +116,17 @@ def pack(folder, missing_ok=False):
     def save(c, z, name):
         rgb = np.clip(srgb(c) * 255 + r.uniform(-0.5, 0.5, c.shape[:2] + (1,)) + 0.5, 0, 255).astype(np.uint8)
         al = np.clip(255 - (255 - LAY['least']) * np.clip(z / DEPTH, 0, 1) + 0.5, LAY['least'], 255).astype(np.uint8)
+        # Whole steps of two (1.1 cm) and no fewer: the format's own saving on the alpha left twelve depths in all, and a ticket
+        # with two depths down its face came out twice.
+        al = np.maximum(al & 254, LAY['least'])
         out = os.path.join(kit.ROOT, 'public/photo', name)
-        Image.fromarray(np.dstack([rgb, al]), 'RGBA').save(out, quality=82, alpha_quality=60, method=6, exact=True)
+        Image.fromarray(np.dstack([rgb, al]), 'RGBA').save(out, quality=82, alpha_quality=100, method=6, exact=True)
         print(name, os.path.getsize(out) // 1024, 'kB', c.shape[1], 'by', c.shape[0])
     save(c, z, 'windows.webp')
     half = lambda q: q.reshape(q.shape[0] // 2, 2, q.shape[1] // 2, 2, -1).mean((1, 3))
-    save(half(c), half(z)[..., 0], 'windows-half.webp')
+    # A half's depth is the nearest of its four: a mean of near and far is a thing that is not there.
+    zh = z.reshape(z.shape[0] // 2, 2, z.shape[1] // 2, 2).min((1, 3))
+    save(half(c), zh, 'windows-half.webp')
     bw, bh = LAY['blurred']
     b = c.reshape(rows * bh, TH // bh, COLS * bw, TW // bw, 3).mean((1, 3))
     LAY['blur'] = base64.b64encode((srgb(b) * 255 + 0.5).astype(np.uint8).tobytes()).decode()

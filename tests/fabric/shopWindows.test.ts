@@ -8,7 +8,7 @@ import SHEET from '../../src/render/fabric/windowSheet.json';
 import WORDS from '../../src/render/fabric/windowWords.json';
 import { bayPicture, GOODS_ALT, GOODS_COLS, GOODS_DEPTH, GOODS_EXTRA, GOODS_ROWS, GOODS_WIDE, goodsTile } from '../../src/render/fabric/goods';
 import { TRADES } from '../../src/render/fabric/shops';
-import { DOOR_CARD_SLOT, DOOR_CARDS, ON_GLASS, SHOP_STEPS } from '../../src/render/fabric/shopWindow';
+import { DOOR_CARD_SLOT, DOOR_CARDS, ON_GLASS, SHOP_STEPS, SHOP_STRIDE } from '../../src/render/fabric/shopWindow';
 import { TRADES_1967 } from '../../src/render/fabric/trades67';
 import { RUSSIAN } from '../../src/render/dressing/texts';
 
@@ -97,7 +97,7 @@ describe('the shop windows (src/render/fabric/goods.ts)', () => {
     // The depth never reaches 0, and the look's steps reach the window's back with some to spare.
     expect(GOODS_DEPTH.least).toBeGreaterThan(64);
     let z = 0;
-    for (let i = 0; i < SHOP_STEPS - 2; i++) z = z * 1.55 + 0.06;
+    for (let i = 0; i < SHOP_STEPS - 2; i++) z = z * SHOP_STRIDE[0] + SHOP_STRIDE[1];
     expect(z).toBeGreaterThan(GOODS_DEPTH.deep);
     // Until it comes: a few colours a display, eight by four.
     expect(atob(SHEET.blur).length).toBe(SHEET.cols * SHEET.blurred[0]! * SHEET.rows * SHEET.blurred[1]! * 3);
