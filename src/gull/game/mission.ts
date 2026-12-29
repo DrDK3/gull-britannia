@@ -180,6 +180,8 @@ export interface Npc {
   /** (castlefolk) The mug is in his hand; and what he has with him (a box file, a handset) is in his other. */
   mug?: boolean;
   held?: boolean;
+  /** handoff: (cove) His cap is off (cove.ts: a lieutenant who has sat down). */
+  capOff?: boolean;
   speech?: { text: string; t: number };
 }
 
