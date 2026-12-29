@@ -72,7 +72,15 @@ It is lost in one place: against cloud and the far pale town, seen level from be
 
 ## What a frame costs
 
-@@COST@@
+Draw calls and triangles over all passes, in free flight with everybody in place, and then with the cove's people and things taken away at the same instant (`tools/cinema/frames.cjs` with `tools/budget/probe.js`, the counter `tools/budget.cjs` uses; both presets in one build).
+
+| View | Balanced, with | Without | Added | Smooth, with | Without | Added |
+| --- | --- | --- | --- | --- | --- | --- |
+| `s05_town_roofs_oblique` | 877 calls, 7.74M | 878 calls, 7.75M | -1 calls, -10k | 411 calls, 3.47M | 411 calls, 3.47M | +0 calls, +0k |
+| `s16_bayards_cove` | 939 calls, 7.64M | 911 calls, 7.62M | +28 calls, +25k | 456 calls, 3.62M | 446 calls, 3.61M | +10 calls, +12k |
+| Over the cove, 60 m up | 626 calls, 5.75M | 593 calls, 5.71M | +33 calls, +35k | 186 calls, 1.96M | 177 calls, 1.94M | +9 calls, +11k |
+
+The programs are unchanged: everything is drawn in the props' one material. The dinghy and the washing are drawn to 320 m, the smaller things less, so the title and the other districts pay nothing.
 
 ## For you to check locally
 
