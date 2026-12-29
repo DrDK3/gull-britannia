@@ -108,7 +108,13 @@ No clean baseline for `firststarts1` and `openings`: my edits began while they r
 Also alone, exit 0: troubleReports 5, trouble4 5, story 16, text 6, m1friend 6, awards 14, narrator 13, voices 13, sitting 6, delivery 6, planprompt34 15, permits 7, people 17, withdrawn 3, playbill 5, turns 7, second 28, secondStarts1 2, openings 11 (479 s), m2 6, m2real 3, standeasy 5, hails 4.
 
 
-**The first CI run failed (e8fa748), in four tests, all mine to fix:** `seatView` and `tossedFood` (the notices were lettered on a canvas where a test has no page), `sound` (it reads any `.play('…')` as a sound: the log's counter is now `tally`), and `stealth`, which held the old answer to a stolen pasty (the sentry suspicious, walking over). That behaviour is changed on purpose, so I changed the test: it now expects the chain, and keeps its price as it was (one shout, one question, no sighting, the Ghost gone). All four pass here.
+**The first CI run failed (e8fa748), in four tests, all mine to fix:** `seatView` and `tossedFood` (the notices were lettered on a canvas where a test has no page), `sound` (it reads any `.play('…')` as a sound: the log's counter is now `tally`), and `stealth`, which held the old answer to a stolen pasty (the sentry suspicious, walking over). That behaviour is changed on purpose, so I changed the test: it now expects the chain, and keeps its price as it was (one shout, one question, no sighting, the Ghost gone). All four pass here, and on the second run (45dc0d1), where every unit part passed. That run failed one browser check, `onboarding`'s "from clicking File 1 to the first possible input: under 10 seconds", at 10.5 s. The same check took 6.9 s on the run before with the same work in it, and 6.3 to 7.1 s on the last five green runs of other branches, so I read it as a slow machine; the last commit's run is the check on that.
+
+## Pictures
+
+`docs/screenshots/mischief/`, each link on Balanced and on Smooth (`-balanced`, `-smooth`), 960 by 540, **posed**: a script set off each link in the real town and placed the camera; they are not from the player's own flight. What they show: 1 the statement on the quay (Mrs Pascoe points, the corporal writes, the sentry stands by); 2 the colander on the second pasty; 3 the spoilt kerb, Lapin's arms up and the Starshina pointing; 4 the sentry at the pump with the bucket; 5 four gulls at the field kitchen, the cook over them and the courier up on his crate; 6 the notice, and the sentry in the courier's chair; 6b his mug on the dispatch; 7 the WET PAINT board; 8 the permit queue, with a bun on the pavement at its tail.
+
+One flaw seen: in 6b the sentry, up from the chair, stands with a leg against the table's edge.
 
 ## 6. Decisions for the owner (each built as recommended, each open)
 
