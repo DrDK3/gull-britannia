@@ -15,7 +15,6 @@ import { fetchPacks } from '../music/renderer';
 import { Synth, masterParts, seeded } from '../synth';
 import { ONE_EAR_DB, evenPress } from '../../audio';
 import { Engine } from '../fx/engine';
-import { FX_TRIM_DB } from '../fx/mix';
 import { FxStore } from '../fx/store';
 import { fft, integrated, momentaryMax, samplePeak, truePeak } from '../fx/loudness';
 import { texturesOf } from '../fx/beds';
@@ -28,7 +27,6 @@ import { MUST_HEAR, STAGE_SCENES, STILL, type StageScene } from './scenes';
 
 export const RATE = 44100;
 const VOL = { master: 0.8, music: 0.6, effects: 0.9 };
-const MUSIC_HALL_DB = -14;
 const dB = (x: number) => Math.pow(10, x / 20);
 const toDb = (x: number) => (x > 1e-9 ? 20 * Math.log10(x) : -180);
 const STEP_S = 0.1;
@@ -122,9 +120,6 @@ function rig(secs: number, how: Listening = 'speakers', even = false, seed = 7):
   music.connect(master);
   const engine = new Engine(ctx, new FxStore(ctx, 'sync'), fx, new Synth(ctx, seeded(2)), seed);
   engine.setListening(how);
-  const toHall = ctx.createGain();
-  toHall.gain.value = dB(MUSIC_HALL_DB - FX_TRIM_DB);
-  music.connect(toHall).connect(engine.hallIn);
   let state: MixState = 'calm';
   let shut = 0;
   const musicTo = (t: number, tc: number) => {

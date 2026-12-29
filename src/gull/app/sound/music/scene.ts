@@ -25,8 +25,8 @@ const FOLK_CAPTION_NEAR = 0.3;
 export const FOLK_CAPTION = 'A balalaika band, getting faster';
 /** The music's volume as the settings ship it (../../settings.ts): the band's presence is counted against it. */
 const DEFAULT_MUSIC_VOL = 0.6;
-/** File 2's band: its level against its cue's samples, beside it (dB, of the music's volume at full). */
-export const PARADE_DB = -13;
+/** File 2's band: its level against its cue's samples, beside it (dB, of the music's volume at full): the suite's own loudness and a little over. */
+export const PARADE_DB = 8.5;
 /** A caption for the same sound is not repeated within this many seconds. */
 const CAPTION_GAP = 8;
 

@@ -30,7 +30,7 @@ export const MUSIC_BUS_SHARE = 1;
  * a suite's bed −23, a sting's loudest 400 ms −14); this brings them, at the default volumes and through the master chain,
  * to −19, −26 and −17 at the output (docs/sound/music.md, the measured table).
  */
-export const SCORE_TRIM_DB = 10.9;
+export const SCORE_TRIM_DB = 8.2;
 
 /** Seconds ahead of its bar line that a part is asked for, and the least left of one that is worth joining late. */
 const AHEAD_S = 2.5;

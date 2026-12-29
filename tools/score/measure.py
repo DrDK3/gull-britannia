@@ -121,7 +121,7 @@ def picture(x, path, title, info):
         for c in info.get('cuts', []):
             for q in ax:
                 q.axvline(info['lead'] + c * bar, color='#2a9', lw=0.8, ls=':')
-    fig.savefig(path, dpi=80)
+    fig.savefig(path, dpi=64, pil_kwargs=dict(quality=70, optimize=True))
     plt.close(fig)
 
 
@@ -151,5 +151,5 @@ for n in names:
                 print(f'  bars {b + 1:2d}-{b + 4:2d} {dsp.lufs(s):6.1f} LUFS  sub {g(25, 80):6.1f} bass {g(100, 250):6.1f} low mid {g(315, 800):6.1f} mid {g(1000, 2000):6.1f} pres {g(2500, 5000):6.1f} air {g(6300, 16000):6.1f}')
     if a.pictures:
         os.makedirs(a.pictures, exist_ok=True)
-        picture(x, os.path.join(a.pictures, n + '.png'), f"{info.get('title', n)}: {m['LUFS']:.1f} LUFS, {m['TP']:.1f} dBTP", info)
+        picture(x, os.path.join(a.pictures, n + '.jpg'), f"{info.get('title', n)}: {m['LUFS']:.1f} LUFS, {m['TP']:.1f} dBTP", info)
 json.dump(out, open(os.path.join(a.work, 'measured.json'), 'w'), indent=1)
