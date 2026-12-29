@@ -272,6 +272,7 @@ export class Mission4 extends Mission {
     // (Kiting is coach.ts's own lesson, KITE_LESSON: offered here because the wind allows it.)
     {
       id: 'hatch',
+      pressing: true,
       optional: true,
       // (wayin) Until the hatch has been watched from the lamp (the marker's first place): after that the plan says when.
       when: (m) => (m as Mission4).nearBoat(30) && !(m as Mission4).aboardEver && !(m as Mission4).watchedHatch,
@@ -280,6 +281,7 @@ export class Mission4 extends Mission {
     },
     {
       id: 'hop',
+      pressing: true,
       optional: true,
       // With the wheel in reach the snatch is the prompt, not the lesson.
       // (middles) Nor on the pipes, where the plan's line is the one to read.
@@ -293,6 +295,7 @@ export class Mission4 extends Mission {
     },
     {
       id: 'tiptoe',
+      pressing: true,
       optional: true,
       when: (m) => (m as Mission4).onPlates() && m.gull.speed() > 0.3,
       text: 'The deck plates ring. Hold {land} as you walk to tiptoe.',

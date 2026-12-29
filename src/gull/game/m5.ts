@@ -193,6 +193,7 @@ export class Mission5 extends Mission {
     },
     {
       id: 'circle',
+      pressing: true,
       optional: true,
       when: (m) => m.beak === (m as Mission5).wheel && (m as Mission5).nearFerry(25),
       text: (m) => ((m as Mission5).midRiver() ? ((m as Mission5).atCircle() ? 'Mid-river: set the wheel in the chalk circle with {interact}.' : 'Mid-river: {land} in the chalk circle by the port paddle box.') : (m as Mission5).crossingPrompt()),
@@ -202,6 +203,7 @@ export class Mission5 extends Mission {
     },
     {
       id: 'nose',
+      pressing: true,
       optional: true,
       when: (m) => (m as Mission5).exchangeAt >= 0 && (m as Mission5).dogDistance() < 25,
       text: 'The dog cannot look up, but he smells food in your beak, and follows it.',
@@ -209,6 +211,7 @@ export class Mission5 extends Mission {
     },
     {
       id: 'collar',
+      pressing: true,
       optional: true,
       // (the lead, D51) With the collar in reach the snatch is the prompt, not the lesson: the literal stranger stood
       // beside the held dog at the gate, on every start, with this lesson on the screen over the action.
