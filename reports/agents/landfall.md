@@ -134,3 +134,69 @@ On the title, under the line that raises the question (`WHO_AND_SINCE`, `src/gul
 ## For CLAUDE.md
 
 - **The first minutes have rules of their own.** A lesson whose place is within reach goes before whatever it waited behind (`Lesson.atOnce`, `src/gull/game/coach.ts`): File 1's landing comes up within 25 m of the station's roof, and a gull that has flown over it is told to come round (`COME_ROUND`); the lessons passed over are learnt with it (`tests/gull/firstlanding.test.ts`). A press of `{interact}` that takes nothing is answered (`src/gull/game/miss.ts`: a peck, `snap`, a toast with how far and which way), the thing itself is marked inside 6 m (`itemToMark`; hidden things stay hidden because it asks `nearestItem`, so a file that hides a thing overrides that), and a press sets a thing down only 0.8 s after the snatch and 0.4 s after the last press: a test that snatches and sets down must wait. `Mission.danger` (`src/gull/game/danger.ts`) is the one test of trouble in every file: a soldier roused, or an incident, until 6 s after the last of either. While it is on the coach shows only lessons marked `pressing` (an order's own next step: mark a new one that is), the mission's prompt keeps to what is in reach, and the quiet HUD puts away height, place and wind. A banner or toast that only names the ladder's rung carries `rung: true` and goes to the log: the ladder's plate says it, once.
+
+
+---
+
+# Second stage: fewer papers (O-130)
+
+**The rule in one sentence:** the title offers a paper once File 1 is done, or as soon as that paper has something in it.
+
+## The title before File 1 is done
+
+- `papersOffered` (`src/gull/app/papers.ts`) is a pure function of the saves; the title, the results page and the added line all ask it. A first visit has the files, Free flight, Controls, Settings and Credits, and Free flight's line stops at "the harbour in the weather you choose".
+- **"Something in it"** is a station fixed, a medal held, a creature entered other than the operative (who is on the book's first page from the start), and for Form 7G a file closed or any seniority, since the service record on it is reckoned from all of those.
+- Orders of the day: unchanged. `hasOrders` shows them only when some are issued, and `openOrders` issues none before File 1 is done; "Orders of the day follow File 1." stays.
+- **Where things stand:** the order and the column are the same. With two rows gone, Controls, Settings and Credits close up under Free flight rather than leave a hole. That is the one thing that moves, and only for somebody who has never seen it elsewhere.
+- The weather card behind Free flight still names the survey, since it is what one finds in the air.
+- Nothing is read again or written by any of this. It is worked out when the title is drawn, from what is already in memory.
+
+## After a file
+
+1. **The intercepted report**, as it was (its text untouched), with "On to the results" and "Try again".
+2. **One results page**: the grade and how it ended; Mother's debrief with its photograph; the figures; the Committee's remarks; **New on file**, a line each for the medal case, Form 7G and the field book, each a button that opens its paper; any order carried out; the share row. One primary button with the focus on it. Nothing is called "skip".
+
+What moved or went:
+
+- A medal, a citation and a species are now named on the page, and what each says in full is in its paper, one press away. The page used to print it and then the paper printed it again.
+- The page lists only medals **new** to the case. The buttons to the case and the book are there when there is something new in them; both are on the title always, after File 1. In the foot, Form 7G stays.
+- A first File 1 that is lost offers no Form 7G: there is nothing on it.
+- **File 6 when lost:** the brief says the epilogue is never shown then. The game has always shown a lost File 6 two lines of its own (`epilogue.compromised`: the ferry crosses, Voronova closes the file) and none of the ending's. That is kept, at the head of its results, and `papers.test.ts` holds it.
+- File 6's credits are at the foot of its results page, after the buttons to share.
+
+## The three small things from stage 1
+
+1. **The telephone's front page** now has the sentence too, under the tag. It is in a file of its own (`src/gull/app/since.ts`), so that page still fetches none of the story. LANDING
+2. **Handoffs** are marked `// handoff: (landfall)` in `gullRig.ts`, `gullModel.ts`, `recipes.ts`, `fx/defs/gull.ts`, `audio.ts` and `App.tsx`.
+3. **The item's mark.** MARK
+
+## Tests
+
+TESTS
+
+## Every line a player reads that is new or changed
+
+- "On to the results" (was "On to the debrief", "On to the review", "Afterwards" and "Skip to the review").
+- "Debrief", "Afterwards" and "New on file", as headings on the results.
+- "Medal case: …", "Form 7G: Citation, …; Reprimand, …", "Field book: …. Badge earned: …", as lines.
+- "Nothing this time. The Committee notes the operative’s attendance." (as before, now for the three papers together; "None this time. The case is not going anywhere." and "The operative was looking at the garrison." are no longer said).
+- "Added to your folder, now that there is something to put in it: the orders of the day, Form 7G, Form 27G, the medal case and the field book." (Only what the title had not shown is named.)
+- Free flight on the title, for a stranger: "— the harbour in the weather you choose".
+- The front page: "The Soviet garrison came by treaty in 1963, to assist, and has stayed to finish the forms."
+
+## Pictures
+
+PICTURES
+
+## Decisions, built as recommended and open
+
+| | Question | Built | The other choice |
+| --- | --- | --- | --- |
+| D664 | A player who has used a paper before File 1 is done? | Sees that paper at once | Hold all of them back until File 1: a cleaner title, and a medal won that cannot be found |
+| D665 | The orders of the day and Form 7G? | The same rule for Form 7G; the orders were already held back | Form 7G always there: one empty form on the first screen |
+| D666 | How is their arrival told? | One sentence on File 1's results, the first time | Nothing said: they are simply there |
+| D667 | Where is File 6's epilogue? | At the head of its results, in full | A page of its own between the two, for File 6 alone (pictured) |
+
+## For CLAUDE.md
+
+- **The title offers a stranger no paper, and a file ends in two pages.** `papersOffered` (`src/gull/app/papers.ts`) decides which of the orders, Form 7G, Form 27G, the medal case and the field book are offered: all once `m1` is done, before that only one with something in it. A new paper on the title goes through it. It decides what is shown and writes nothing. A browser test that wants a paper on a fresh profile publishes a save with something in it. The end of a file (`EndOfFile`) is the intercepted report, then one results page (sheet kinds `intercept` and `review` in `tests/e2e/lib.cjs`): something new earned in a run is a line under "New on file" that opens its paper, not a section or a sheet. File 6's epilogue heads its results. `tests/gull/papers.test.ts` and the `papers` suite hold the pages, the four saves and that no record loses anything.

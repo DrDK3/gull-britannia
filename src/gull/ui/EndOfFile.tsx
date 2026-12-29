@@ -221,7 +221,8 @@ export function EndOfFile({ game, st, page = 1 }: { game: GullGame; st: GameStat
                   return (
                     <span key={a.id} data-medal={a.id} data-fresh={a.fresh}>
                       {k > 0 && '; '}
-                      <RibbonBar m={md} cls={a.cls} height={14} /> {titleOf(md, a.cls)}
+                      <RibbonBar m={md} cls={a.cls} height={14} />
+                      {titleOf(md, a.cls)}
                     </span>
                   );
                 })}
@@ -248,7 +249,8 @@ export function EndOfFile({ game, st, page = 1 }: { game: GullGame; st: GameStat
                     {badges.map((f, k) => (
                       <span key={`${f.kind}-${f.id}`}>
                         {k > 0 && '; '}
-                        <FoundBadge f={f} size={26} /> {nameOf(f)}
+                        <FoundBadge f={f} size={26} />
+                        {nameOf(f)}
                       </span>
                     ))}
                   </>

@@ -937,6 +937,13 @@ body,
   margin: 6px 0;
 }
 
+/* (landfall) A telephone on its side: the front page has just said it, and here it put File 1 under the fold. */
+@media (max-height: 500px) and (max-width: 899px) {
+  .gb-title .gb-since {
+    display: none;
+  }
+}
+
 /* (landfall, O-130) The one results page: the debrief holds its photograph; what is new, a line each that opens its paper. */
 .gb-results-debrief {
   display: flow-root;
@@ -952,6 +959,7 @@ body,
 
 .gb-new-line svg {
   display: inline-block;
+  margin-right: 6px;
   vertical-align: middle;
 }
 
