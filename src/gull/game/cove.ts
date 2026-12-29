@@ -534,11 +534,14 @@ export class Cove {
     const a = t * WHEEL.turn;
     const next = { e: COVE.stack[0] + Math.sin(a) * WHEEL.r * out, n: COVE.stack[1] + Math.cos(a) * WHEEL.r * out, h: this.stackH + STAND + WHEEL.up * Math.sqrt(out) };
     if (out > 0.02) b.yaw = Math.atan2(next.e - b.pos.e, next.n - b.pos.n);
-    b.flapping = t < 6 || t % 9 < 2.5 || t > WHEEL.flies - 3;
+    // Over on one wing in the turn: a gull seen edge on is nothing at all from across the river.
+    b.bank = 0.6 * out;
+    b.flapping = t < 6 || t % 7 < 3 || t > WHEEL.flies - 3;
     if (b.flapping) b.flapPhase += dt * 2.8;
     b.pos = next;
     if (t < WHEEL.flies) return;
     b.airborne = b.flapping = false;
+    b.bank = 0;
     this.wheelT = 0;
   }
 
