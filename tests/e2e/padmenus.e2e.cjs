@@ -13,6 +13,7 @@
 //  p6. The end of File 1 (finished for the test, as a11yends does): intercept → results, each with A; the
 //      share card saved with A; Form 7G opened with A and closed with B; B on the review goes to the title, where
 //      File 2 is now open and the D-pad reaches it.
+//  At the title, before and after File 1, and on both pages of its end, the D-pad reaches every button (O-130).
 //  p7. The remapping screen: A on a pad binding waits (that A is not taken); a tap of B leaves it as it was; another
 //      button binds; holding B binds B.
 //  p8. A real key press hands the prompts back to the keyboard (sent last, after every no-key check).
@@ -149,6 +150,48 @@ const RIGHT = 15;
     console.log(`  (looking for ${re} with button ${dir}, the focus went: ${trail.join(' > ')})`);
     return false;
   };
+  /**
+   * (landfall, O-130) Every button of the card on top, each reached with the D-pad alone: towards it, the long way of
+   * the two first, and the other way where that does not move the focus. The names of those not reached.
+   */
+  const sweep = async () => {
+    const n = await page.evaluate(() => {
+      const top = [...document.querySelectorAll('[role="dialog"]')].filter((c) => c.getClientRects().length).pop();
+      window.__sweep = [...top.querySelectorAll('button')].filter((b) => !b.disabled && b.getClientRects().length);
+      return window.__sweep.length;
+    });
+    const missed = [];
+    const trail = [];
+    const got = new Set();
+    const here = (k) =>
+      page.evaluate((k) => {
+        const r = (e) => e.getBoundingClientRect();
+        const a = r(document.activeElement);
+        const b = r(window.__sweep[k]);
+        return { at: window.__sweep.indexOf(document.activeElement), dx: b.left + b.width / 2 - a.left - a.width / 2, dy: b.top + b.height / 2 - a.top - a.height / 2, name: window.__sweep[k].textContent.trim().slice(0, 24) };
+      }, k);
+    for (let k = 0; k < n; k++) {
+      let h = await here(k);
+      for (let i = 0; i < 24 && h.at !== k && !got.has(k); i++) {
+        const down = h.dy > 0 ? DOWN : UP;
+        const side = h.dx > 0 ? RIGHT : LEFT;
+        const was = h.at;
+        // Rows first; the last few tries go along the row first.
+        const ways = Math.abs(h.dy) > 12 && i % 6 < 4 ? [down, side] : [side, down];
+        for (const w of ways) {
+          await tap(w);
+          h = await here(k);
+          trail.push(`${['up', 'down', 'left', 'right'][w - UP]}:${h.at}`);
+          if (h.at >= 0) got.add(h.at);
+          if (h.at !== was) break;
+        }
+      }
+      if (h.at === k) got.add(k);
+      if (!got.has(k)) missed.push(h.name);
+    }
+    if (missed.length) console.log(`  (the sweep went: ${trail.join(' ')})`);
+    return { n, missed };
+  };
   const state = (fn) => page.evaluate(fn);
   const TABS = ['controls', 'camera', 'display', 'sound', 'access', 'assists'];
   const tabNow = () => state(() => document.querySelector('.gb-settings')?.dataset.tab);
@@ -180,6 +223,9 @@ const RIGHT = 15;
   await tap(UP);
   f = await ok('p2. title, D-pad up');
   check('p2. title: up comes back to File 1', /File 1/.test(f.name), f.name);
+  const stranger = await sweep();
+  check('p2. title before File 1: the D-pad reaches every button, and there are only six', stranger.n === 6 && stranger.missed.length === 0, `${stranger.n}; missed: ${stranger.missed.join(', ')}`);
+  await focusTo(/File 1/, UP, 8);
   // Credits: A opens, the right stick scrolls, B closes.
   // (badges) Controls, Settings and Credits are three to a row, at the foot: down to Controls, and along the row.
   check('p2. the D-pad reaches Credits', !!((await focusTo(/^Controls/, DOWN, 16)) && (await focusTo(/^Credits/, RIGHT, 3))));
@@ -306,11 +352,17 @@ const RIGHT = 15;
     check(`p6. the ${kind}`, await sheetIs(page, kind));
     f = await ok(`p6. ${kind}`);
     check(`p6. ${kind}: its way on has the focus, with the prompt line`, /On to the/.test(f.name) && f.hints && /go back/.test(f.hintText), `${f.name} | ${f.hintText}`);
+    const all = await sweep();
+    check(`p6. ${kind}: the D-pad reaches every button`, all.n === 2 && all.missed.length === 0, `${all.n}; missed: ${all.missed.join(', ')}`);
+    await focusTo(/On to the results/, LEFT, 3);
     await tap(A);
   }
   check('p6. the review', await sheetIs(page, 'review'));
   f = await ok('p6. review');
   check('p6. review: Proceed to File 2 has the focus', /Proceed to File 2/.test(f.name), f.name);
+  const onResults = await sweep();
+  check('p6. review: the D-pad reaches every button', onResults.n >= 6 && onResults.missed.length === 0, `${onResults.n}; missed: ${onResults.missed.join(', ')}`);
+  await focusTo(/Proceed to File 2/, DOWN, 12);
   check('p6. the D-pad reaches Save card (up to the share row, then right)', !!(await focusTo(/^Copy result$/, UP, 4)) && !!(await focusTo(/^Save card$/, RIGHT, 2)));
   await tap(A);
   check('p6. A saves the share card', await waitFor(page, () => !!window.__gull.lastCard, null, 60000));
@@ -326,6 +378,9 @@ const RIGHT = 15;
   await tap(B);
   check('p6. B on the review goes to the title', await waitScreen(page, 'title', 30000));
   await ok('p6. title after the file');
+  const onTitle = await sweep();
+  check('p6. title after File 1: the D-pad reaches every button', onTitle.n >= 11 && onTitle.missed.length === 0, `${onTitle.n}; missed: ${onTitle.missed.join(', ')}`);
+  await focusTo(/File 1: /, UP, 14);
   check('p6. the next file is open and the D-pad reaches it', !!(await focusTo(/File 2/, DOWN, 3)));
   // (sitting, D174) The file just closed can be sat again: its button is beside it, and A opens the second briefing.
   check('p6. the D-pad reaches File 1’s second sitting', !!(await focusTo(/File 1\b/, UP, 3)) && !!(await focusTo(/^File 1, second sitting/, RIGHT, 2)), (await focus()).name);
