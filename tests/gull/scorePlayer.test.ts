@@ -408,6 +408,15 @@ describe('a file’s own music, and a place’s', () => {
     // What the file will want is brought while the sheet is read, and nothing of another file's.
     for (const f of ['m4', 'night']) expect(r.asked).toContain(`${f}.opus`);
     for (const f of ['day', 'm1', 'places', 'credits']) expect(r.asked).not.toContain(`${f}.opus`);
+    // From a file still being played: what the next one waits for, and not yet what it asks for later.
+    const p = rig();
+    p.player.setFile('m1');
+    p.player.music('mission');
+    await p.go(6);
+    p.player.briefing('m6');
+    await p.go(4);
+    for (const f of ['m6', 'night']) expect(p.asked).toContain(`${f}.opus`);
+    for (const f of ['action', 'epilogue', 'm3']) expect(p.asked).not.toContain(`${f}.opus`);
     // Back to the title before it had come: it does not take over later.
     const q = rig();
     q.player.music('title');

@@ -468,7 +468,8 @@ export class MusicPlayer {
     const s = this.shelf;
     if (!s || !this.track || this.silent) return;
     const want: string[] = [];
-    if (isFileTrack(this.track)) {
+    // (Not while the sheet of another file is up and its music on the way: `after` below asks for what that wants.)
+    if (isFileTrack(this.track) && !this.after) {
       if (this.track === 'm9out') want.push('action');
       else want.push(pieceOfFile(this.track));
       want.push(this.suite(), 'stings');
