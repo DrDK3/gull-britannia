@@ -937,6 +937,24 @@ body,
   margin: 6px 0;
 }
 
+/* (landfall, O-130) The one results page: the debrief holds its photograph; what is new, a line each that opens its paper. */
+.gb-results-debrief {
+  display: flow-root;
+  margin-bottom: 12px;
+}
+
+.gb-new > .gb-new-line {
+  display: block;
+  width: 100%;
+  margin: 6px 0;
+  text-align: left;
+}
+
+.gb-new-line svg {
+  display: inline-block;
+  vertical-align: middle;
+}
+
 .gb-debrief {
   border-left: 3px solid var(--stamp);
   padding-left: 10px;
@@ -3135,25 +3153,6 @@ body.gb-hud-paper .gb-ruled {
 }
 
 /* The end sheet's "Honours and awards": one line each, the ribbon at its head. */
-.gb-honours-list {
-  list-style: none;
-  padding: 0;
-  margin: 6px 0 8px;
-}
-
-.gb-honours-list li {
-  display: flex;
-  gap: 8px;
-  align-items: baseline;
-  margin: 4px 0;
-}
-
-.gb-honours-list .gb-ribbon-bar {
-  flex: none;
-  align-self: flex-start;
-  margin-top: 0.2em;
-}
-
 /* The award in play: an ink plate under the watch, its ribbon at the left. It fades in; under reduced motion it simply appears. */
 .gb-hudroot .gb-medal-toast {
   display: flex;
@@ -3733,13 +3732,6 @@ html:has(.gb-touch) {
 }
 
 /* The end sheet's line. */
-.gb-run-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 6px 0;
-}
-
 /* The plate in play: the award's place and manner. */
 .gb-hudroot .gb-sighting {
   display: flex;

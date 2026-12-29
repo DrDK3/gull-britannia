@@ -78,6 +78,10 @@ function measure() {
 
   // a. From the title, by keyboard alone.
   await drawn(page, 1);
+  // (landfall, O-130) A stranger's title has no field book yet; with File 1 done it has.
+  check('a. before File 1 is done the title does not offer it', !(await page.$('[data-book]')));
+  await page.evaluate(() => { const g = window.__gull.game; g.publish({ saved: { ...g.state.saved, done: ['m1'] } }); });
+  await waitFor(page, () => !!document.querySelector('[data-book]'), null, 20000);
   const cut = await page.evaluate(() => [...document.querySelectorAll('.gb-menu-more button')].filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent));
   check('a. the title’s buttons hold their words at 960×540', cut.length === 0, cut.join(' | '));
   check('a. the title offers the field book', await tabTo('[data-book]'));
@@ -123,6 +127,7 @@ function measure() {
   await page.keyboard.press('Escape');
   await shut();
   check('a. Escape closes it, and the focus is back on its button', await focusIs('[data-book]'));
+  await page.evaluate(() => { const g = window.__gull.game; g.publish({ saved: { ...g.state.saved, done: [] } }); });
 
   // b. Free flight: the plate in play, beside as much else as may be up with it.
   await page.evaluate(() => {
@@ -255,12 +260,10 @@ function measure() {
   });
   await waitScreen(page, 'results', 30000);
   await sheetIs(page, 'intercept');
-  await clickNow(page, 'On to the debrief');
-  await sheetIs(page, 'debrief');
-  await clickNow(page, 'On to the review');
+  await clickNow(page, 'On to the results');
   await sheetIs(page, 'review');
   const said = await page.evaluate(() => ({ t: document.querySelector('[data-run-book]')?.textContent ?? '', art: document.querySelectorAll('[data-run-book] [data-badge-art="held"]').length }));
-  check('d. the review says what the file entered, with the badge', /Entered this file: .*Fox/.test(said.t) && /Mute Swan/.test(said.t) && /Badge earned: Fox/.test(said.t) && said.art >= 1, JSON.stringify(said));
+  check('d. the review says what the file entered, with the badge', /Field book: .*Fox/.test(said.t) && /Mute Swan/.test(said.t) && /Badge earned: Fox/.test(said.t) && said.art >= 1, JSON.stringify(said));
   await page.evaluate(() => document.querySelector('[data-open-book]')?.focus());
   await page.keyboard.press('Enter');
   await open();

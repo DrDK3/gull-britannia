@@ -10,7 +10,7 @@
 //  p4. Ready gate: B does nothing there (as Escape); A takes control with the pad.
 //  p5. Pause (Menu) → the Settings page → a slider and a choice changed with left and right → B to the Ready gate
 //      → A flies again; Menu pauses and Menu resumes.
-//  p6. The end of File 1 (finished for the test, as a11yends does): intercept → debrief → review, each with A; the
+//  p6. The end of File 1 (finished for the test, as a11yends does): intercept → results, each with A; the
 //      share card saved with A; Form 7G opened with A and closed with B; B on the review goes to the title, where
 //      File 2 is now open and the D-pad reaches it.
 //  p7. The remapping screen: A on a pad binding waits (that A is not taken); a tap of B leaves it as it was; another
@@ -198,6 +198,9 @@ const RIGHT = 15;
   // The survey's logbook (Form 27G): A opens it, the right stick scrolls it, B closes it.
   // On a short screen the two forms share a row (review 1210, S-1: the title fits 960×540), so the logbook may be to the
   // right of Form 7G.
+  // (landfall, O-130) It is offered once there is something in it: a station fixed, for the test.
+  await page.evaluate(() => window.__gull.game.publish({ survey: { fixed: ['pontoon'], memos: [] } }));
+  await waitFor(page, () => !!document.querySelector('[data-logbook]'), null, 15000);
   check('p2. the D-pad reaches the survey’s logbook', !!((await focusTo(/^Form 27G/, DOWN, 16)) || (await focusTo(/^Form 27G/, UP, 16)) || ((await focusTo(/^Form 7G/, UP, 16)) && (await focusTo(/^Form 27G/, RIGHT, 2)))));
   await tap(A);
   check('p2. A opens the logbook', await waitFor(page, () => !!document.querySelector('.gb-logbook-sheet [data-station]'), null, 15000));
@@ -212,6 +215,7 @@ const RIGHT = 15;
   await tap(B);
   check('p2. B closes the logbook', await waitFor(page, () => !document.querySelector('.gb-logbook-sheet') && !!document.querySelector('.gb-menu'), null, 15000));
   await ok('p2. back from the logbook');
+  await page.evaluate(() => window.__gull.game.publish({ survey: { fixed: [], memos: [] } }));
   check('p2. the D-pad reaches File 1 again', !!(await focusTo(/File 1/, UP)));
   await tap(A);
 
@@ -298,7 +302,7 @@ const RIGHT = 15;
     g.frozen = false;
   });
   check('p6. the end of the file comes up', await waitScreen(page, 'results', 30000));
-  for (const kind of ['intercept', 'debrief']) {
+  for (const kind of ['intercept']) {
     check(`p6. the ${kind}`, await sheetIs(page, kind));
     f = await ok(`p6. ${kind}`);
     check(`p6. ${kind}: its way on has the focus, with the prompt line`, /On to the/.test(f.name) && f.hints && /go back/.test(f.hintText), `${f.name} | ${f.hintText}`);

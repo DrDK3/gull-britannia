@@ -230,6 +230,7 @@ export class GullModel {
     this.callFor = Math.max(0, this.callFor - dt);
     an.calling = a.calling ?? (this.callFor > 0 || (w ? isCalling(w) : false));
     an.eating = a.eating ?? (w ? (num(w.eatingTimer) ?? 0) > 0 : undefined);
+    // handoff: (landfall) the peck at nothing (gull.ts peckTimer).
     const pecking = w ? (num(w.peckTimer) ?? 0) : 0;
     an.peck = a.peck ?? (pecking > 0 ? 1 - pecking / PECK_S : undefined);
     if (w) {

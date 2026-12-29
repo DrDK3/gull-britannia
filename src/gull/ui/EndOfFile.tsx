@@ -1,11 +1,10 @@
 /**
- * The end of a file, one screen at a time: the intercept (the other side's memorandum about what just happened, as a
- * typed carbon copy), Mother's debrief, (after the last file, an epilogue with the credits over the river), then the
- * performance review, then the next file. Every screen can be skipped,
- * and "Try again" is on every one of them: a retry is never more than one action away. A Compromised run goes the same
- * way with its own debrief, and offers "Try again" first.
+ * The end of a file, two pages (landfall, O-130): the intercept (the other side's memorandum about what just happened, as
+ * a typed carbon copy), then one results page: (after File 6, the epilogue first) how it ended, Mother's debrief, the
+ * figures, what is new on file, a line each that opens its paper, and the way on. "Try again" is on both, first when
+ * the file was lost.
  *
- * And Form 7G, the operative's personnel file: from the review and from the title menu.
+ * And Form 7G, the operative's personnel file: from the results and from the title menu.
  */
 import { RunOrders, ServiceRecord } from './OrdersPaper';
 import { GLASS_FILES } from '../app/touch';
@@ -23,13 +22,16 @@ import { STATIONS, rankFor } from '../game/survey';
 import { Credits } from './Credits';
 import { useDialog } from './dialog';
 import { PadHints } from './keys';
-import { FieldBookSheet, RunBook } from './FieldBook';
-import { MedalCaseSheet, RunHonours } from './MedalCase';
+import { FieldBookSheet, FoundBadge } from './FieldBook';
+import { MedalCaseSheet } from './MedalCase';
+import { RibbonBar } from './MedalArt';
+import { isBadge, nameOf } from '../game/fieldbook';
+import { medalById, titleOf } from '../game/medals';
+import { recordsOf } from '../app/ordersDesk';
+import { addedLine, papersOffered } from '../app/papers';
 import { PrintFigure } from './Print';
 import { SheetBody } from './SheetBody';
 import { FeedbackLink, ShareRow } from './Share';
-
-type Step = 'intercept' | 'debrief' | 'epilogue' | 'review';
 
 /** A card that takes the screen, described by its body so that a screen reader reads it on opening. */
 export function Sheet({ label, className = '', onClose, body, foot }: { label: string; className?: string; onClose?: () => void; body: ReactNode; foot: ReactNode }) {
@@ -52,57 +54,30 @@ export function Sheet({ label, className = '', onClose, body, foot }: { label: s
   );
 }
 
-export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
+/** `page`: the page it opens at (the tests ask for the second). */
+export function EndOfFile({ game, st, page = 1 }: { game: GullGame; st: GameState; page?: 1 | 2 }) {
   const r = st.results;
   const rec = st.record;
   const story = rec ? STORY[rec.file] : undefined;
-  const steps: Step[] = rec ? (story?.epilogue ? ['intercept', 'debrief', 'epilogue', 'review'] : ['intercept', 'debrief', 'review']) : ['review'];
-  const [at, setAt] = useState(0);
+  // The first page is up until it is turned; a run with no report has the results only.
+  const [turned, setTurned] = useState(page === 2);
   const [form, setForm] = useState(false);
   const [cased, setCased] = useState(false);
   const [booked, setBooked] = useState(false);
   if (!r) return null;
-  const step = steps[Math.min(at, steps.length - 1)]!;
   const lost = r.outcome === 'compromised';
   // (sitting, D174) The sheets of a second sitting say so, and lead back to the cabinet, not on to a file long closed.
   const again = r.sitting === 2;
-  const next = () => setAt(at + 1);
-  const review = () => setAt(steps.length - 1);
+  const turn = () => setTurned(true);
+  // The papers are held back from a stranger here as on the title (app/papers.ts): a first file lost has no Form 7G yet.
+  const papers = papersOffered({ ...recordsOf(st), personnel: st.personnel });
   const retry = (
     <button key="retry" className={lost ? 'gb-primary' : ''} data-autofocus={lost ? true : undefined} onClick={() => game.restart()}>
       Try again
     </button>
   );
-  /**
-   * The foot of the intercept, the debrief and the epilogue: on, skip, and try again. When the next sheet is the review,
-   * "skip" would do what "on" does, so there is only the one.
-   */
-  const onward = (what: string) => {
-    const skip =
-      at + 1 < steps.length - 1 ? (
-        <button key="skip" onClick={review}>
-          Skip to the review
-        </button>
-      ) : null;
-    return lost
-      ? [
-          retry,
-          <button key="on" onClick={next}>
-            {what}
-          </button>,
-          skip,
-        ]
-      : [
-          <button key="on" className="gb-primary" data-autofocus onClick={next}>
-            {what}
-          </button>,
-          skip,
-          retry,
-        ];
-  };
-
   if (form) return <Form7G st={st} record={rec} onClose={() => setForm(false)} />;
-  // (medals) The medal case, from the review's "Honours and awards".
+  // (medals, badges) The medal case and the field book, from their lines on the results.
   if (cased) return <MedalCaseSheet st={st} onClose={() => setCased(false)} />;
   if (booked) return <FieldBookSheet st={st} onClose={() => setBooked(false)} />;
 
@@ -111,14 +86,14 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
   const endPrint = rec ? st.prints.find((p) => p.id === `${rec.file}:end`) : undefined;
   const revealPrint = rec ? st.prints.find((p) => p.id === `${rec.file}:reveal`) : undefined;
 
-  if (step === 'intercept' && rec) {
+  if (!turned && rec) {
     const i = rec.intercept;
     return (
       <Sheet
         key="intercept"
         label={`Intercepted: ${rec.title}`}
         className="gb-dossier gb-carbon"
-        onClose={review}
+        onClose={turn}
         body={
           <>
             <div className="gb-stamp">Intercepted · carbon copy{again && ' · Second sitting'}</div>
@@ -132,58 +107,15 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
             {i.footnote && <p className="gb-carbon-foot">{i.footnote}</p>}
           </>
         }
-        foot={onward('On to the debrief')}
-      />
-    );
-  }
-
-  if (step === 'debrief' && rec) {
-    return (
-      <Sheet
-        key="debrief"
-        label={`Debrief: ${rec.title}`}
-        className="gb-dossier"
-        onClose={review}
-        body={
+        foot={
           <>
-            <div className="gb-stamp">
-              {lost ? 'Debrief · compromised' : 'Debrief'}
-              {again && ' · Second sitting'}
-            </div>
-            <h2>{rec.title}</h2>
-            {revealPrint && <PrintFigure print={revealPrint} size="sheet" tilt={-1.8} />}
-            <p className="gb-debrief">{rec.debrief.replace(/^DEBRIEF\.\s*/, '')}</p>
-            <p className="gb-signed">{story?.signs ?? 'MOTHER, for the Committee'}</p>
+            {lost && retry}
+            <button className={lost ? undefined : 'gb-primary'} data-autofocus={lost ? undefined : true} onClick={turn}>
+              On to the results
+            </button>
+            {!lost && retry}
           </>
         }
-        foot={onward(story?.epilogue ? 'Afterwards' : 'On to the review')}
-      />
-    );
-  }
-
-  if (step === 'epilogue' && rec && story?.epilogue) {
-    const e = story.epilogue;
-    return (
-      <Sheet
-        key="epilogue"
-        label={`Afterwards: ${rec.title}`}
-        className="gb-dossier gb-epilogue"
-        onClose={review}
-        body={
-          <>
-            <div className="gb-stamp">Afterwards</div>
-            <h2>{rec.title}</h2>
-            {(lost ? e.compromised : e.standard).map((l, k) => (
-              <p key={k} className="gb-debrief" data-epilogue-line>
-                {l}
-              </p>
-            ))}
-            <p className="gb-signed">{e.signed}</p>
-            <hr />
-            <Credits />
-          </>
-        }
-        foot={onward('On to the review')}
       />
     );
   }
@@ -198,6 +130,14 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
   const postscript = !lost && !again && idx >= 0 && !nextOp ? OPERATIONS.find((o) => o.playable && o.postscript && o.after === r.missionId) : undefined;
   const remarks = [...(rec?.remarks.first ?? []), ...r.remarks, ...(rec?.remarks.last ?? [])];
   const share = shareResult(r, rec, SITE_URL);
+  const epilogue = story?.epilogue;
+  const medals = (st.runMedals ?? []).filter((a) => a.fresh);
+  const species = (st.runBook?.fresh ?? []).filter((f) => f.kind === 'species');
+  const badges = (st.runBook?.fresh ?? []).filter(isBadge);
+  const entries = !lost && rec ? rec.awarded : [];
+  const added = st.addedPapers ?? [];
+  const sittable = !lost && !again && hasSecondSitting(r.missionId);
+  const nothing = !lost && !medals.length && !species.length && !badges.length && !entries.length && !added.length;
   return (
     <Sheet
       key="review"
@@ -211,6 +151,18 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
             {again && ' · Second sitting'}
           </div>
           <h2>{r.title}</h2>
+          {/* (D667) File 6 ends the story: what became of everybody comes first, before a word of figures. */}
+          {epilogue && (
+            <section className="gb-epilogue" data-epilogue={lost ? 'lost' : 'won'}>
+              <h3 className="gb-h">Afterwards</h3>
+              {(lost ? epilogue.compromised : epilogue.standard).map((l, k) => (
+                <p key={k} className="gb-debrief" data-epilogue-line>
+                  {l}
+                </p>
+              ))}
+              <p className="gb-signed">{epilogue.signed}</p>
+            </section>
+          )}
           <div className="gb-grade">
             <span className="gb-grade-letter">{r.grade}</span>
             <span>
@@ -228,13 +180,15 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
               <b>Approach: {r.approach.title}.</b> {r.approach.citation}.
             </p>
           )}
-          {!lost && !again && hasSecondSitting(r.missionId) && (
-            <p className="gb-approach" data-again-open>
-              The garrison has read the report on this file. It can be sat again: “Second sitting”, beside it in the cabinet.
-            </p>
+          {(rec || r.debrief) && (
+            <section className="gb-results-debrief" data-debrief>
+              <h3 className="gb-h">Debrief</h3>
+              {revealPrint && <PrintFigure print={revealPrint} size="sheet" tilt={-1.8} />}
+              <p className="gb-debrief">{(rec?.debrief ?? r.debrief ?? '').replace(/^DEBRIEF\.\s*/, '')}</p>
+              {rec && <p className="gb-signed">{story?.signs ?? 'MOTHER, for the Committee'}</p>}
+            </section>
           )}
-          {/* The score first, then the way out: at 960×540 the table is not under the foot. */}
-          <table>
+          <table data-figures>
             <tbody>
               {r.lines.map(([label, pts], i) => (
                 <tr key={i}>
@@ -248,47 +202,83 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
               </tr>
             </tbody>
           </table>
-          {/* launch: the way out. A line for the clipboard and a card to save, won or lost. */}
-          <ShareRow text={shareText(share)} card={() => ({ kind: 'file', result: share })} fileName={cardFileName(fileName(share))} onShared={(w) => track(w === 'copied' ? 'share-copied' : 'card-saved', { file: r.missionId })} />
           <h3 className="gb-h">Remarks of the Committee</h3>
           {remarks.map((x, i) => (
             <p key={i} className="gb-remark">
               {x}
             </p>
           ))}
-          {rec ? (
-            <>
-              <h3 className="gb-h">Entered on Form 7G</h3>
-              {lost ? (
-                <p className="gb-fine">Nothing is entered for a Compromised operation.</p>
-              ) : rec.awarded.length ? (
-                <ul className="gb-entries" data-entries>
-                  {rec.awarded.map((a) => (
-                    <Entry key={a.id} a={a} />
-                  ))}
-                </ul>
-              ) : (
-                <p className="gb-fine">Nothing this time. The Committee notes the operative’s attendance.</p>
-              )}
-            </>
-          ) : (
-            r.debrief && <p className="gb-debrief">{r.debrief}</p>
-          )}
+          <section className="gb-new" data-new>
+            <h3 className="gb-h">New on file</h3>
+            {lost && <p className="gb-fine">Nothing is entered for a Compromised operation.</p>}
+            {nothing && <p className="gb-fine">Nothing this time. The Committee notes the operative’s attendance.</p>}
+            {/* A line each, and the line opens its paper: what it says in full is there. */}
+            {medals.length > 0 && (
+              <button className="gb-new-line" onClick={() => setCased(true)} data-open-medals data-honours={medals.length}>
+                <b>Medal case:</b>{' '}
+                {medals.map((a, k) => {
+                  const md = medalById(a.id)!;
+                  return (
+                    <span key={a.id} data-medal={a.id} data-fresh={a.fresh}>
+                      {k > 0 && '; '}
+                      <RibbonBar m={md} cls={a.cls} height={14} /> {titleOf(md, a.cls)}
+                    </span>
+                  );
+                })}
+              </button>
+            )}
+            {entries.length > 0 && (
+              <button className="gb-new-line" onClick={() => setForm(true)} data-open-form data-entries>
+                <b>Form 7G:</b>{' '}
+                {entries.map((a, k) => (
+                  <span key={a.id} data-entry={a.id}>
+                    {k > 0 && '; '}
+                    {a.kind === 'citation' ? 'Citation' : 'Reprimand'}, {a.title}
+                  </span>
+                ))}
+              </button>
+            )}
+            {(species.length > 0 || badges.length > 0) && (
+              <button className="gb-new-line" onClick={() => setBooked(true)} data-open-book data-run-book={species.length}>
+                <b>Field book:</b> {species.map(nameOf).join(', ')}
+                {badges.length > 0 && (
+                  <>
+                    {species.length > 0 && '. '}
+                    {badges.length > 1 ? 'Badges' : 'Badge'} earned:{' '}
+                    {badges.map((f, k) => (
+                      <span key={`${f.kind}-${f.id}`}>
+                        {k > 0 && '; '}
+                        <FoundBadge f={f} size={26} /> {nameOf(f)}
+                      </span>
+                    ))}
+                  </>
+                )}
+              </button>
+            )}
+            {sittable && (
+              <p data-again-open>The garrison has read the report on this file. It can be sat again: “Second sitting”, beside it in the cabinet.</p>
+            )}
+            {added.length > 0 && <p data-added-papers={added.join(' ')}>{addedLine(added)}</p>}
+          </section>
           {/* (orders, O-117) Any order of the day this run carried out. */}
           {st.runOrders && <RunOrders run={st.runOrders} />}
-          {/* (medals, O-64) What this run earned, the new ones marked; the whole case a button away. */}
-          {st.runMedals && <RunHonours run={st.runMedals} onOpen={() => setCased(true)} />}
-          {/* (badges, O-114) What this run entered in the field book, with any badge; the book a button away. */}
-          {st.runBook && <RunBook run={st.runBook} onOpen={() => setBooked(true)} />}
+          {/* launch: the way out. A line for the clipboard and a card to save, won or lost. */}
+          <ShareRow text={shareText(share)} card={() => ({ kind: 'file', result: share })} fileName={cardFileName(fileName(share))} onShared={(w) => track(w === 'copied' ? 'share-copied' : 'card-saved', { file: r.missionId })} />
           <FeedbackLink where="review" />
+          {epilogue && (
+            <>
+              <hr />
+              <Credits />
+            </>
+          )}
         </>
       }
       foot={
         lost ? (
           <>
             {retry}
-            {rec && <button onClick={() => setForm(true)}>Form 7G</button>}
             <button onClick={() => game.toTitle()}>Back to the files</button>
+            {rec && papers.includes('form7g') && <button onClick={() => setForm(true)}>Form 7G</button>}
           </>
         ) : (
           <>
@@ -310,9 +300,9 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
                 Postscript: {postscript.title}
               </button>
             )}
-            {retry}
-            {rec && <button onClick={() => setForm(true)}>Form 7G</button>}
             {nextOp && <button onClick={() => game.toTitle()}>Title screen</button>}
+            {retry}
+            {rec && papers.includes('form7g') && <button onClick={() => setForm(true)}>Form 7G</button>}
           </>
         )
       }

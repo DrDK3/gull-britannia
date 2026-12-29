@@ -9,7 +9,7 @@
  */
 import { OPERATIONS } from '../app/briefings';
 import type { GameState } from '../app/game';
-import { MEDALS, className, classCount, heldCount, medalById, titleOf, FORM_RU, type Award, type Medal, type MedalCase as Case, type RunAward } from '../game/medals';
+import { MEDALS, className, classCount, heldCount, medalById, titleOf, FORM_RU, type Award, type Medal, type MedalCase as Case } from '../game/medals';
 import { Sheet } from './EndOfFile';
 import { MedalFigure, RibbonBar } from './MedalArt';
 
@@ -145,35 +145,5 @@ export function MedalToast({ a }: { a: Award }) {
         <b>{titleOf(m, a.cls)}</b>
       </span>
     </div>
-  );
-}
-
-/** The end sheet's "Honours and awards": what this run earned, compactly, the new ones marked. */
-export function RunHonours({ run, onOpen }: { run: RunAward[]; onOpen: () => void }) {
-  return (
-    <section className="gb-honours" data-honours={run.length}>
-      <h3 className="gb-h">Honours and awards</h3>
-      {run.length ? (
-        <ul className="gb-honours-list">
-          {run.map((a) => {
-            const m = medalById(a.id)!;
-            return (
-              <li key={a.id} data-medal={a.id} data-fresh={a.fresh}>
-                <RibbonBar m={m} cls={a.cls} height={16} />
-                <span>
-                  <b>{titleOf(m, a.cls)}.</b> {m.citation}
-                  {a.fresh && <span className="gb-entry-new"> (new)</span>}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <p className="gb-fine">None this time. The case is not going anywhere.</p>
-      )}
-      <button onClick={onOpen} data-open-medals>
-        Open the medal case
-      </button>
-    </section>
   );
 }
