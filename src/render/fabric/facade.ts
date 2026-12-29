@@ -63,25 +63,27 @@ const ALBEDO = 0.74;
 /**
  * Wall colours of 1967 with their shares (docs/1967/fabric.md, "Walls"): mostly off-white, cream and grey render,
  * weathered; bare grey-brown rubble; a few pale washes; very little strong paint.
+ * (limewash) The creams and the four washes hold a little more of their earth than they did, so that the river's air and a grey day leave
+ * some of it: still pale, still about one front in eight, as the retouched card of the 1960s has them (cream, yellow, pink, a light blue).
  */
 export const WALLS: { hex: number; w: number; finish: number }[] = [
   { hex: 0xe6e1d3, w: 9, finish: FINISH.paint },
   { hex: 0xddd6c4, w: 9, finish: FINISH.paint },
-  { hex: 0xd9d3c6, w: 8, finish: FINISH.paint },
+  { hex: 0xcfc3ab, w: 8, finish: FINISH.paint },
   { hex: 0xe2ddd0, w: 6, finish: FINISH.stucco },
-  { hex: 0xe3d6b4, w: 6, finish: FINISH.paint },
-  { hex: 0xd8c79f, w: 5, finish: FINISH.paint },
-  { hex: 0xdccfae, w: 4, finish: FINISH.stucco },
+  { hex: 0xe3d09f, w: 6, finish: FINISH.paint },
+  { hex: 0xd6c194, w: 5, finish: FINISH.paint },
+  { hex: 0xdbc89b, w: 4, finish: FINISH.stucco },
   { hex: 0xc4c1b8, w: 6, finish: FINISH.roughcast },
   { hex: 0xb4b1a8, w: 5, finish: FINISH.roughcast },
   { hex: 0xbdb9ae, w: 4, finish: FINISH.paint },
   { hex: 0x8c857a, w: 6, finish: FINISH.rubble },
   { hex: 0x7d776d, w: 5, finish: FINISH.rubble },
   { hex: 0x958a76, w: 4, finish: FINISH.rubble },
-  { hex: 0xd9c2b8, w: 3, finish: FINISH.paint },
-  { hex: 0xc9cfbb, w: 3, finish: FINISH.paint },
-  { hex: 0xc3cbcf, w: 3, finish: FINISH.paint },
-  { hex: 0xd9c38e, w: 3, finish: FINISH.paint },
+  { hex: 0xd8b3a4, w: 3, finish: FINISH.paint },
+  { hex: 0xbcc8a6, w: 3, finish: FINISH.paint },
+  { hex: 0xb2c3cd, w: 3, finish: FINISH.paint },
+  { hex: 0xd6bd86, w: 3, finish: FINISH.paint },
   { hex: 0x8e4a3c, w: 2, finish: FINISH.brick },
   { hex: 0xdcd6c8, w: 5, finish: FINISH.slateAbove },
 ];
@@ -92,7 +94,7 @@ const WALL_SUM = WALLS.reduce((a, x) => a + x.w, 0);
 // Gull Britannia: (limewash) eight greys a shade apart made one grey of a town of roofs seen from over it. A quarry a roof: the blue-grey of
 // north Cornwall (two and a dark one), the heather and plum of north Wales, a green-grey, old slate bleached and lichened, and the neutral ones
 // of before. (Every one keeps red under 1.4 times blue: over 1.5 is tile, src/render/dart.ts.)
-const ROOFS = [0x4a4f56, 0x565b60, 0x3f4247, 0x5d5157, 0x4d4246, 0x545a4e, 0x676862, 0x6d6a5f, 0x4c4b48, 0x5c5a55, 0x3a3a3b, 0x52514d];
+const ROOFS = [0x4a4f56, 0x565b60, 0x3f4247, 0x5d524f, 0x4d4340, 0x545a4e, 0x676862, 0x6d6a5f, 0x4c4b48, 0x5c5a55, 0x3a3a3b, 0x52514d];
 /** Red tile, "rare: fewer than one in twenty" (docs/1967/fabric.md, "Roofs"); an outline's under this, a terrace's one house in five. */
 const TILED = 0.045;
 const TILE = 0x8a5040;
@@ -246,7 +248,7 @@ export function terraceFacadeFor(parent: number, own: number, o: FacadeOf, row: 
 /** Gull Britannia: (blocks) what a paint of WALLS is called from across the river: off-white, cream, grey or a pale wash. */
 const paintKind = (hex: number): number => {
   const [r, g, b] = [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
-  return r - b > 40 ? 1 : g > r || b > g || r - g > 18 ? 3 : r < 0xc8 ? 2 : 0;
+  return r - g > 30 ? 3 : r - b > 40 ? 1 : g > r || b > g || r - g > 18 ? 3 : r < 0xc8 ? 2 : 0;
 };
 
 /**
@@ -347,7 +349,7 @@ export function coatAge(seed: number): number {
  * white gull must stand out against it), at one (some ten years) and at the worst; and the
  * strength of its own colour, new and at the worst (lime and pigment wash out together; a new wash is the palette's, no stronger).
  */
-export const COAT_YEARS = { light: [1, 0.87, 0.64], colour: [1.15, 0.8] } as const;
+export const COAT_YEARS = { light: [1, 0.87, 0.64], colour: [1.15, 0.85] } as const;
 /** A painted front's colour (linear) after its years: the shader's rule, for tests. */
 export function yearsOf(c: readonly [number, number, number], age: number): [number, number, number] {
   const mix = (a: number, b: number, t: number) => a + (b - a) * t;

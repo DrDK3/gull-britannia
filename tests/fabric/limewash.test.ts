@@ -66,7 +66,7 @@ describe('what the years do to a colour', () => {
 
   it('leaves the town cream, stone and white with a few pale washes (docs/1967/fabric.md)', () => {
     // A wash is a hue of its own: pink, green, blue or ochre; about one front in six, and never saturated.
-    const washes = new Set([0xd9c2b8, 0xc9cfbb, 0xc3cbcf, 0xd9c38e].map((x) => paintOf(x).join()));
+    const washes = new Set([0xd8b3a4, 0xbcc8a6, 0xb2c3cd, 0xd6bd86].map((x) => paintOf(x).join()));
     let washed = 0;
     const N = 4000;
     for (let i = 0; i < N; i++) if (washes.has(facadeFor(i, { storeys: 2, shop: false, garage: false }).wall.join())) washed++;
