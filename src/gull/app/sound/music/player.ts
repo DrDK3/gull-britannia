@@ -575,7 +575,7 @@ export class MusicPlayer {
     if (m && m.until === undefined && (front ? this.held || rung >= 1 : this.held && m.c.tune && rung < 1)) this.leave(m, front ? this.phraseLeft(m) : 1);
     if (this.main && (this.main.i >= this.main.c.parts.length || this.main.until !== undefined) && endOf(this.main) - now < AHEAD_S) {
       const x = this.main;
-      if (x.until === undefined) this.nextAt = endOf(x) + (rung ? 0 : restBars(this.sections, this.dice()) * x.bar);
+      if (x.until === undefined) this.nextAt = endOf(x) + (rung ? 0 : restBars(Math.max(1, this.sections), this.dice()) * x.bar);
       this.old.push(x);
       this.main = undefined;
     }
@@ -631,8 +631,9 @@ export class MusicPlayer {
     const x = where ? this.shelf!.clip(where, which!) : undefined;
     // (Not the first of all: the opening has just said it.)
     if (x && (this.sections || this.track === 'free') && this.planOf(suite, x) && this.shelf!.hasClip(where!, which!)) all.push({ name: more!, tune: !!x.tune, plan: x.plan! });
-    // The first section a file opens with is one without a tune: something is about to be said.
-    const plain = (this.held || !this.sections) && !rung;
+    // The first section a file opens with is one without a tune: something is about to be said. (Not in a place that has
+    // its own: nobody gives orders in free flight.)
+    const plain = (this.held || (!this.sections && !all.some((s) => s.name === this.wish))) && !rung;
     const wish = this.track === 'free' ? this.wish : this.heard.has(more!) ? undefined : more;
     const name = chooseSection(all.filter((s) => s.name.includes('/') || this.shelf!.hasClip(suite, s.name)), this.heard, now, { plain, wish, last: this.last, chance: this.dice() });
     if (!name) return;

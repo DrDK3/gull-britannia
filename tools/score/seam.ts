@@ -75,7 +75,7 @@ async function loops(piece: string, times: number): Promise<Seam> {
   }
   const t0 = player.beganAt!;
   // What it should be: the master laid down on the audio clock as often, its tail over the next one's start.
-  const m = pcm(['-i', join(masters!, `${piece === clip ? piece : `${piece}-${clip}`}.wav`)]);
+  const m = pcm(['-i', join(masters!, `${clip === 'theme' ? piece : `${piece}-${clip}`}.wav`)]);
   const g = Math.pow(10, SCORE_TRIM_DB / 20);
   const lead = 0.25;
   const want = [new Float32Array(total), new Float32Array(total)];
@@ -163,7 +163,7 @@ function bands(x: Float32Array): Float32Array[] {
 const f1 = (x: number) => x.toFixed(1);
 
 /** The player's own doors, in the order a game would knock on them: [second, what]. */
-const WALKS: Record<string, { file: string; secs: number; from?: number; do: [number, (p: MusicPlayer) => void][] }> = {
+const WALKS: Record<string, { file: string; secs: number; from?: string; do: [number, (p: MusicPlayer) => void][] }> = {
   // A suite with the ladder up and down, a sting on the way, a warning, a turn.
   suite: { file: 'm1', secs: 205, do: [[62, (p) => p.sting('objective')], [92, (p) => (p.sting('rung_up_1'), p.setTension(1))], [107, (p) => (p.sting('rung_up_2'), p.setTension(2))], [122, (p) => (p.sting('rung_up_3'), p.setTension(3))], [146, (p) => (p.sting('rung_down_0'), p.setTension(0))], [176, (p) => p.sting('medal')]] },
   // The night suite into the action music and back again.
@@ -171,6 +171,10 @@ const WALKS: Record<string, { file: string; secs: number; from?: number; do: [nu
   // A file done, and one that is not.
   done: { file: 'm1', secs: 48, do: [[14, (p) => p.finish('complete', 'm1')]] },
   lost: { file: 'm1', secs: 48, do: [[14, (p) => p.finish('compromised', 'm1')]] },
+  // From the title to File 1: the sheet, the opening over the Ready slip, and a lesson that it makes way for.
+  opening: { file: 'm1', from: 'title', secs: 170, do: [[12, (p) => p.briefing('m1')], [42, (p) => p.opening('m1')], ...Array.from({ length: 150 }, (_, i): [number, (p: MusicPlayer) => void] => [54 + i * 0.1, (p) => p.giveWay()])] },
+  // Free flight from its opening round three places and into the evening.
+  free: { file: 'free', from: 'title', secs: 330, do: [[2, (p) => p.opening('free')], [40, (p) => void p.entry('place_castle')], [110, (p) => void p.entry('place_range')], [180, (p) => void p.entry('place_kingswear')], [225, (p) => void p.entry('hour:late')]] },
   // Eleven sections one straight after another (the ladder up, so no rests), for tools/score/changes.py.
   changes: { file: 'm1', secs: 420, do: [[0, (p) => p.setTension(1)]] },
   // A quarter of an hour with nothing asked of it: the rests.
@@ -204,8 +208,11 @@ async function walk(name: string, to: string): Promise<void> {
   const sim = new Sim(SR);
   const player = new MusicPlayer(Number(process.env.SEED ?? 11));
   player.attach({ ctx: sim as unknown as BaseAudioContext, bus: sim.destination as unknown as AudioNode, shelf: realShelf(fmt as Format) });
-  player.setFile(w.file);
-  player.music('mission');
+  if (w.from) player.music(w.from);
+  else {
+    player.setFile(w.file);
+    player.music('mission');
+  }
   const total = Math.round(w.secs * SR);
   const L = new Float32Array(total);
   const R = new Float32Array(total);
@@ -234,7 +241,9 @@ async function walk(name: string, to: string): Promise<void> {
 const rows: Record<string, unknown> = {};
 void (async () => {
   if (process.env.WALK) return walk(process.env.WALK, out!);
-  const r = (rows.theme = await loops('theme', Number(process.env.TIMES ?? 10)));
-  console.log(`theme, ${fmt}, ${r.joins} joins: difference from the master under 1.5 kHz ${f1(r.seam)} dB at the worst join, ${f1(r.inside)} dB at the worst place inside a part; level within ${r.level.map(f1).join(' / ')} dB of it by band at the joins, ${r.levelInside.map(f1).join(' / ')} inside; at most ${r.lag.toFixed(2)} samples off its place`);
+  // PIECE=briefing: another piece that goes round.
+  const piece = process.env.PIECE ?? 'theme';
+  const r = (rows[piece] = await loops(piece, Number(process.env.TIMES ?? 10)));
+  console.log(`${piece}, ${fmt}, ${r.joins} joins: difference from the master under 1.5 kHz ${f1(r.seam)} dB at the worst join, ${f1(r.inside)} dB at the worst place inside a part; level within ${r.level.map(f1).join(' / ')} dB of it by band at the joins, ${r.levelInside.map(f1).join(' / ')} inside; at most ${r.lag.toFixed(2)} samples off its place`);
   if (out) writeFileSync(out, JSON.stringify(rows, undefined, 1));
 })();

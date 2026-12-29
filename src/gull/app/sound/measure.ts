@@ -7,7 +7,7 @@
 import { Jets, type JetFrom } from '../../game/jets';
 import { bedsFor, type SceneState } from '../../game/soundscape';
 import { LOOPS, RECIPES } from './recipes';
-import { TRACKS } from './score';
+import { EVENING, PLACE_WISH, SUITE_OF, TRACKS } from './score';
 import { cueByName } from './music/catalogue';
 import { NoteCache, renderCue } from './music/mix';
 import { recorded } from './music/offline'; // handoff: (overture) the score is recorded; only the scene's bands are cues
@@ -265,7 +265,14 @@ export async function measureAll(): Promise<{ rows: Measured[]; mixNodes: number
   for (const n of Object.keys(LOOPS)) rows.push(await bed(n));
   for (const n of Object.keys(TRACKS)) rows.push(await music(n, 0));
   for (const n of ['m1', 'm4']) for (const rung of [1, 2, 3]) rows.push(await music(n, rung));
-  rows.push(await music('title', 0, 'title, the whole round', 100));
+  // A file's opening whole, its own section, and that with all three rungs; the places; the evening.
+  for (const f of [...Object.keys(SUITE_OF).filter((id) => id !== 'free'), 'free']) {
+    rows.push(await music(`clip:${f}/open`, 0, `${f}, its opening`, 40));
+    if (f !== 'free') for (const rung of [0, 3]) rows.push(await music(`clip:${f}/own`, rung, `${f}, its own section${rung ? ' (tension 3)' : ''}`));
+  }
+  for (const [place, w] of Object.entries(PLACE_WISH)) if (!place.endsWith(':late')) rows.push(await music(`clip:${w}`, 0, `free flight, ${w}`));
+  rows.push(await music(`clip:${EVENING.piece}/${EVENING.clip}`, 0, 'free flight, the evening', 48));
+  for (const [n, s] of [['title', 100], ['briefing', 84], ['epilogue', 76], ['credits', 202]] as const) rows.push(await music(n, 0, `${n}, the whole round`, s));
   for (const c of STING_CLIPS) rows.push(await music(`clip:stings/${c}`, 0, `sting ${c} (its loudest 400 ms)`, 6));
   const m = await mix();
   rows.push(m.row);
