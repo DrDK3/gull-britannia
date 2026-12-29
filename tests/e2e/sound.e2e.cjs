@@ -139,6 +139,23 @@ async function inTheGame(browser, t) {
     const d1 = await levels(page, "g.audio.desk('ui_press')", 120);
     t.check('controls: effects at nought silences the effects and the interface, and not the music’s own way', e0.fx < -90 && e0.music > -70 && d0.desk < -90 && d1.desk > -70, JSON.stringify([e0, d0, d1]));
     t.check('controls: music at nought silences the music and nothing else', u0.music < -90 && u0.fx > -60, JSON.stringify(u0));
+    // (the lead, D612) What tells the player something is the effect itself, with the music on as with it off: the
+    // score's sting answers it and does not stand in its place.
+    const CUES = ['objective', 'deliver', 'tag', 'rung_up_1'];
+    const asked = await page.evaluate((cues) => {
+      const g = window.__gull.game;
+      const e = g.audio.engine;
+      const play = e.play.bind(e);
+      const got = [];
+      e.play = (name, ...more) => {
+        got.push(name);
+        return play(name, ...more);
+      };
+      for (const n of cues) g.audio.play(n);
+      e.play = play;
+      return got;
+    }, CUES);
+    t.check('with the music on a cue is still the effect itself', CUES.every((n) => asked.includes(n)), asked.join(' '));
     for (const how of ['headphones', 'one', 'speakers']) {
       const h = await levels(page, `g.updateSettings({ listening: '${how}' }); g.audio.play('deliver');`, 600);
       t.check(`controls: listening on ${how} is heard`, h.out > -60, JSON.stringify(h));

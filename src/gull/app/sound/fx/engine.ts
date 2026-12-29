@@ -392,7 +392,7 @@ export class Engine {
     if (this.roomWanted !== this.room) this.setRoom(this.roomWanted);
   }
 
-  /** (the lead, O-78) The hall's way in, for what is not an effect: the score's tail (audio.ts MUSIC_HALL_DB). */
+  /** (the lead, O-78) The hall's way in, for what is not an effect. (Nothing of the music's: the score has its own hall, and a band its stand's.) */ // handoff: (overture)
   get hallIn(): AudioNode {
     return this.revIn;
   }

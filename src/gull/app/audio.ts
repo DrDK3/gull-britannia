@@ -2,8 +2,8 @@
  * Sound, made in the browser (Web Audio). Every effect and every bed is a model of the thing that makes it, written as
  * code in sound/fx/ and baked into buffers by a worker after the first gesture (never on the loading screen), then
  * played by the effects engine (sound/fx/engine.ts) through a mix of buses, a hall and a glue compressor; the music is
- * agent maestro's (sound/music/player.ts). No audio files but the band's recorded notes (public/music, sound/ledger.ts),
- * fetched once sound is on.
+ * recorded (public/music/score, made by tools/score) and scheduled by sound/music/player.ts, which fetches it once
+ * sound is on. handoff: (overture) this paragraph.
  *
  * The mix:   effects engine (gull · near · world · people · mission, the hall) ─ effects ─┐
  *            the desk's own (the interface) ─────────────────────────────────────────────┤
@@ -38,12 +38,6 @@ export { VOICE_CAP, BED_CAP } from './sound/fx/engine';
 /** A caption for the same sound is not repeated within this many seconds. */
 const CAPTION_GAP = 8;
 
-/**
- * (the lead, O-78) How far under the dry music its share of the hall is (dB): the level agent maestro wrote the score
- * for (reports/agents/maestro.md). The hall is the place the gull is in (fx/hall.ts), so the score sits in the same
- * air as the harbour; its return follows the effects' volume and falls silent in the pause menu, where the music is dry.
- */
-export const MUSIC_HALL_DB = -14;
 
 /** (soundstage) Half the sum of two sides that are partly strangers is this much under the pair (measured, docs/sound/effects.md): put back (dB). */
 export const ONE_EAR_DB = 0.5;
@@ -175,11 +169,8 @@ export class GameAudio {
           return p && this.musicStand(key, p.at, { falls: false });
         },
       });
-      // (the lead, O-78) The score has a short room of its own (music/room.ts); its tail is the hall the effects are
-      // in, MUSIC_HALL_DB under the dry music. The hall's return passes the effects' trim, which is taken off here.
-      const toHall = ctx.createGain();
-      toHall.gain.value = Math.pow(10, (MUSIC_HALL_DB - FX_TRIM_DB) / 20);
-      this.room.out.connect(toHall).connect(this.engine.hallIn);
+      // handoff: (overture) The score is recorded in a hall of its own, so none of it goes to the place's; a band in the
+      // scene has its place's from its stand.
       this.timer = setInterval(() => this.schedule(), 40);
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
@@ -297,9 +288,11 @@ export class GameAudio {
     if (RECIPES[name]?.group === 'interface') return this.desk(name, gainDb, rate);
     if (!ctx || !this.engine || !RECIPES[name] || ctx.state !== 'running' || this.pausedNow) return;
     if (name === 'band_falter') this.player.bandFalter();
-    // (agent maestro) The score answers an order done, a delivery, an award with a sting of its own, in key and on
-    // the beat, through the music's bus; with the music off the effect below is heard instead.
-    if (!at && this.player.sting(name, gainDb)) {
+    // (the lead, O-127, D612) What tells the player something (an order done, a delivery, a tag, a rung, seen, lost)
+    // is always the effect: at once, at the effects' volume, and what the music steps back for. The score answers it
+    // with a sting of its own, in key and on its beat, and stands in for nothing but a file's last word, where the
+    // effect of that name is for when the music cannot be heard.
+    if (!at && this.player.sting(name, gainDb) && name.startsWith('sting_')) {
       this.caption(name);
       return;
     }

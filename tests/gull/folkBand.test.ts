@@ -8,9 +8,9 @@
  */
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { barSoundings } from '../../src/gull/app/sound/music/arrange';
+import { barSoundings, cueSeconds } from '../../src/gull/app/sound/music/arrange';
 import { CUES } from '../../src/gull/app/sound/music/cues';
-import { FOLK, TRACKS, beatSecondsAt, folkPlace } from '../../src/gull/app/sound/score';
+import { FOLK, beatSecondsAt, folkPlace } from '../../src/gull/app/sound/score';
 import { FOLK_BAND, folkBandIn } from '../../src/gull/game/folkBand';
 import { FreeFlight } from '../../src/gull/game/free';
 import { NO_CONTROLS } from '../../src/gull/game/gull';
@@ -207,8 +207,8 @@ describe('the garrison’s folk ensemble on the bandstand', () => {
 
 describe('the folk tune', () => {
   // (the lead, O-78) The tune is now a cue of the written score (agent maestro: music/cues.ts), asked for a bar at a time.
-  const t = TRACKS.folk!;
   const cue = CUES.folk!;
+  const t = { bars: cue.bars, seconds: cueSeconds(cue) };
   const last = FOLK.rounds.length * FOLK.tune;
   const bar = (b: number) => barSoundings(cue, b);
   /** D, the tune's home (a pitch class). */
@@ -222,9 +222,9 @@ describe('the folk tune', () => {
       expect(beatSecondsAt('folk', r * FOLK.tune)).toBeLessThan(beatSecondsAt('folk', r * FOLK.tune - 1));
     }
     for (let b = 0; b < last; b++) expect(beatSecondsAt('folk', b)).toBeCloseTo(60 / FOLK.rounds[Math.floor(b / FOLK.tune)]!, 9);
-    // The last chord and the rests are at the first tempo again; and a file's tune keeps one tempo.
+    // The last chord and the rests are at the first tempo again; and the parade's march keeps one tempo.
     for (let b = last; b < t.bars; b++) expect(beatSecondsAt('folk', b)).toBeCloseTo(60 / FOLK.rounds[0]!, 9);
-    expect(beatSecondsAt('m1', 0)).toBe(beatSecondsAt('m1', 5));
+    expect(beatSecondsAt('m2', 0)).toBe(beatSecondsAt('m2', 5));
     expect(bar(last).length).toBeGreaterThan(10);
     for (let b = last + 1; b < t.bars; b++) expect(bar(b)).toEqual([]);
     let secs = 0;
