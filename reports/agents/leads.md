@@ -76,6 +76,10 @@ Pixels her feet stand above the plate over them after two seconds of play (`tool
 
 Files 3 and 6 are clear at all four sizes too; the base was not measured there.
 
+Measured again for Files 1 and 4 on the merge with the first minutes' rules: the same to a pixel or two. The item's new mark and the plates cannot meet:
+`placeMark` puts it clear of the fixed plates or does not draw it, and step 5 moves the view, not a plate. After an overshoot and "come round" the station's
+landing ends on the same view as a straight one (`openingRoofs.test.ts`, from five sides; `come_round.jpg`).
+
 ## 5. Cost
 
 Software renderer, base and mine turn about, the median of four readings (`tools/proof/times.cjs`); under 1 is faster than the base.
@@ -110,7 +114,7 @@ branches while CI's queue was full, and puts it down to the machine.)
 
 ## 6. Tests
 
-New: `tests/gull/openingRoofs.test.ts` (8, about 35 s): the roofs Files 1, 2, 3, 4 and 6 open on have the new coverings; the shader's constants are
+New: `tests/gull/openingRoofs.test.ts` (9, about 35 s): the roofs Files 1, 2, 3, 4 and 6 open on have the new coverings; the shader's constants are
 finite and use no reserved word; the landing's turn starts before the feet are down, leaves the player's aim alone until then,
 and is not made with something in the beak or the marker close by; a closer look has its subject in the picture.
 No existing test was changed. Scripted flights run here on the landing as it now is: `strangerFinishes1, 2, 34, 5, 6, 9`, `m1pilot`,
