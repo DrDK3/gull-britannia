@@ -91,11 +91,18 @@ constants) and the closer look's view were changed after these runs.
 programs 53 → 53 of 56. Against my true base, measured here: 1,358 → 1,358, 7,552,131 → 7,552,011, 53 → 53. `budget` and `layout` pass before
 and after. Load to the title here, turn about: base 28.5, 22.9, 24.4 s; mine 26.4, 24.6, 27.2 s. No difference beyond the spread.
 
-`onboarding` failed on two of my CI runs, on one check: from the click on File 1 to the first input in under 10 s (b20ab1c 11.3 s, 8ea8e17
-10.4 s). It passed on the two between (6.4 and 6.7 s); ten runs of other branches took 5.6 to 9.6 s. The two failing jobs took 336 and 386 s
-in all, where the passing ones I looked at took 214 to 303 s, so those runners were slow throughout. Measured here, turn about, that step takes mine
-20.9, 22.1, 21.4 s and the base 20.9, 22.9 s once the machine had settled; before that a base run crashed, and mine took 57.6 s and the base
-32.7 s. I find no cost of mine in it, but the check has little room on a slow runner.
+**Open: `onboarding` fails on CI's slow runners.** One check, from the click on File 1 to the first input in under 10 s. `npm ci`, which runs none of
+my code, tells the runners apart:
+
+| Runner | mine | other branches |
+| --- | --- | --- |
+| ordinary (`npm ci` 36 s or less) | 5.5, 6.4, 6.7 s | 4.5 to 8.1 s |
+| slow (`npm ci` 41 s or more) | 10.3, 10.4, 10.5, 11.3 s | 8.4, 8.7, 9.3, 9.6 s |
+
+(10.5 is a re-run of the same commit as 10.3.) On a slow runner all of mine are over all of theirs, so it may be a real second or two of mine there, and I
+could not find it. Here, six pairs of the suite's own steps, turn about: mine 17.6 to 25.0 s, median 20.4; base 18.0 to 24.9 s, median 22.0; the one
+heavy frame 3.1 and 3.2 s; the same programs at every step. The first version of the branch had it already (b20ab1c). The limit was
+not touched. The base itself has 0.4 s to spare on such a runner.
 
 ## 6. Tests
 
