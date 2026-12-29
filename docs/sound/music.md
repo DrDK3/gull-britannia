@@ -136,7 +136,7 @@ With all three layers in, a suite's master is -18.0 LUFS and its true peak at mo
 | The action; the ends; the stings | 0.58; 0.51; 0.54 MB | 1.27; 0.81; 0.98 MB |
 | Everything | 7.84 MB | 15.41 MB |
 
-A file asks for its suite and the stings (2.9 MB) and, later, the ends (3.4) and the action if it has one (4.0). @@MEMORY@@
+A file asks for its suite and the stings (2.9 MB) and, later, the ends (3.4) and the action if it has one (4.0). Decoded sound held at once is 33.2 MB at most with all three layers in and a section changing (48 kHz); a machine with 4 GB or less, or a telephone, keeps it at 32 kHz, 22 MB.
 
 ## The tools and their licences
 
