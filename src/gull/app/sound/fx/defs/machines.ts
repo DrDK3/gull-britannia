@@ -834,6 +834,7 @@ function morseTin(sr: number, r: Rng): Buf {
 export const MACHINE_FX: Record<string, FxDef> = {
   car_horn: { len: 0.7, takes: 4, loud: -16, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => carHorn(sr, r) },
   jet_wash: { len: 1.2, takes: 3, sr: 22050, loud: -14, spread: { rate: 0.05, gain: 1 }, make: (sr, r) => buffet(sr, r, 0, 450) },
+  prop_wash: { len: 1.2, takes: 3, sr: 22050, loud: -15, spread: { rate: 0.05, gain: 1 }, make: (sr, r) => buffet(sr, r, 26, 380) }, // handoff: (floats)
   heli_wash: { len: 1.2, takes: 3, sr: 22050, loud: -15, spread: { rate: 0.05, gain: 1 }, make: (sr, r) => buffet(sr, r, 12, 300) },
   jet_strike: { len: 2.2, takes: 3, loud: -14, spread: { rate: 0.03, gain: 1 }, make: (sr, r) => jetStrike(sr, r) },
   tank_turret: { len: 1.5, takes: 3, loud: -20, spread: { rate: 0.04, gain: 1 }, make: (sr, r) => tankTurret(sr, r) },

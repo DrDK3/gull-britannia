@@ -144,7 +144,7 @@ export class SamPlay {
     const m = this.m;
     if (!m.running || m.completed || m.finished || !SAM_POLICY[m.id] || m.inLessons() || m.primaryDone()) return false;
     if (this.lessonsOverAt === undefined || m.elapsed - this.lessonsOverAt < (SAM_QUIET_S[m.id] ?? 60)) return false;
-    return !m.jets.cue() && !m.helis.cue() && !m.helis.about() && !m.garrison.cue();
+    return !m.jets.cue() && !m.helis.cue() && !m.helis.about() && !m.floats.busy() /* handoff: (floats) */ && !m.garrison.cue();
   }
 
   /** A battery is tracking, or its round is in the air: no aircraft's pass and no helicopter's visit begins meanwhile. */

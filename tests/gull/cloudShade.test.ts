@@ -2,11 +2,12 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import '../../src/gull/view/finish';
-import { CLOUDS, CLOUD_PARS_GLSL, CLOUD_PER_M, CLOUD_SHADE, installCloudShade, moveCloudShade, setCloudShade, shadeTaken, sunLeft } from '../../src/gull/view/cloudShade';
+import { CLOUDS, CLOUD_PARS_GLSL, CLOUD_PER_M, CLOUD_SHADE, installCloudShade, moveCloudShade, setCloudShade, shadeCover, shadeTaken, sunLeft } from '../../src/gull/view/cloudShade';
 import { installFinish } from '../../src/gull/view/finish';
 import { SkyDome } from '../../src/gull/view/skyDome';
 import { cloudNoise } from '../../src/render/noiseTile';
 import { PATINA_PARS_GLSL } from '../../src/render/patina';
+import { PRESETS } from '../../src/render/graphics';
 
 describe('how much a cloud takes of the sun', () => {
   it('none under a lid, with the sun low, at night or in a clear sky; and never all of it', () => {
@@ -45,6 +46,18 @@ describe('where it lies', () => {
   const wrap = (x: number) => ((x % 1) + 1) % 1;
   /** Where the sky draws the cloud before the sun, for an eye at (x, z): the noise's place (skyDome.ts, its lowest level). */
   const before = (sky: SkyDome) => ({ x: (sun.x * 0.125) / (sun.y + 0.055) + sky.drift.x, y: (sun.z * 0.125) / (sun.y + 0.055) + sky.drift.y });
+  it('is not worked on the Smooth setting, and is on the others (D531)', () => {
+    expect(shadeCover('low', 0.35)).toBe(0);
+    expect(shadeCover('high', 0.35)).toBe(0.35);
+    setCloudShade(58, shadeCover('low', 0.35), 0, sun);
+    expect(CLOUDS.uCloudShade.value.z).toBe(0);
+    setCloudShade(58, shadeCover('high', 0.35), 0, sun);
+    expect(CLOUDS.uCloudShade.value.z).toBeGreaterThan(0.1);
+    // Smooth is the preset whose scenery is low, and the only one.
+    expect(PRESETS.performance.scenery).toBe('low');
+    expect(PRESETS.balanced.scenery).toBe('high');
+    expect(PRESETS.ultra.scenery).toBe('high');
+  });
   it('whoever stands in it sees the cloud before the sun, wherever they go, and it goes with the wind', () => {
     const sky = new SkyDome();
     setCloudShade(58, 0.35, 0, sun);

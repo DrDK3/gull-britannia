@@ -26,7 +26,7 @@ import { FOG, FOG_DENSITY, FOG_DENSITY_DART, sunVector, type SceneWeather } from
 import { setFlagMotionReduced, type WindAt } from '../../render/flagMotion';
 import type { Room } from '../game/world';
 import { dismiss, likeScreen, stand, WARM_EACH_MS, warmKey, type Drawn } from './warm';
-import { moveCloudShade, setCloudShade } from './cloudShade';
+import { moveCloudShade, setCloudShade, shadeCover } from './cloudShade';
 import { installFinish, toneMappingFor } from './finish';
 import { PUFF_DETAIL, setPuffEye, setPuffLight } from '../../render/puff';
 import { hazeDisplay, mistDensity, setAir } from './air';
@@ -483,7 +483,7 @@ export class GullScene {
     const lampDay = Math.min(day * day, 0.55 - 0.42 * Math.min(1, Math.max(0, this.lampLight, 0.45 * ev)));
     this.lampFor = this.lampLight;
     this.dart?.setDaylight(lampDay);
-    setCloudShade(elev, cloud, L.lid, this.sunDir);
+    setCloudShade(elev, shadeCover(this.graphics.scenery, cloud), L.lid, this.sunDir); // (D531) none on Smooth
     setPuffLight(L, this.sunDir, { dir: this.moonDir, light: moon, colour: MOON.colour }); // (trifles) and on what hangs in the air
     PUFF_DETAIL.share = this.graphics.scenery === 'low' ? 0.7 : 1;
     // Gull Britannia (agent water): the shore's lit windows in the water come on as the town's do (dart.ts setDaylight).
@@ -638,7 +638,7 @@ export class GullScene {
   private readonly skylineAt = new THREE.Vector3(NaN, NaN, NaN);
   private readonly skylineBuf = new Uint8Array(SKYLINE_N * 4 * 2); // Gull Britannia (agent water2): far and near shore rows
   /** (ships2) A vessel under way that the scenery's traffic does not know of, for the water's wakes (scene coordinates). */
-  alsoUnderWay?: () => WakeOf | undefined;
+  alsoUnderWay?: () => WakeOf | readonly WakeOf[] | undefined; // handoff: (floats) one or several
   /** (tide) What stands in the stream and never moves: buoys and piles (scene x and z, and how wide). */
   private inStream: readonly { x: number; z: number; size: number }[] | undefined;
   /** (tide) How far each vessel under way has come since she set off, and how her track bends. */
@@ -719,10 +719,10 @@ export class GullScene {
       if (d < 1500) wakes.push({ d, x: v.e, z: -v.n, hx: Math.sin(v.heading), hz: -Math.cos(v.heading), speed: v.sog, length: v.length, beam: v.beam, ...this.track(v.id, v.e, -v.n, v.heading, env.time), kind: v.kind === 'floating-bridge' ? 2 : 0 });
     }
     // handoff: (ships2) and a vessel the traffic does not know of: PS Duke of Devonshire on her round (steamerView.ts).
-    const also = this.alsoUnderWay?.();
-    if (also) {
+    const others = this.alsoUnderWay?.();
+    for (const also of others === undefined ? [] : 'length' in others && 'x' in others ? [others] : (others as readonly WakeOf[])) {
       const d = Math.hypot(also.x - fe, -also.z - fn);
-      const t = this.track('also', also.x, also.z, Math.atan2(also.hx, -also.hz), env.time);
+      const t = this.track(`also:${also.length}`, also.x, also.z, Math.atan2(also.hx, -also.hz), env.time);
       if (d < 1500) wakes.push({ d, run: t.run, bend: t.bend, ...also });
     }
     wakes.sort((a, b) => a.d - b.d);

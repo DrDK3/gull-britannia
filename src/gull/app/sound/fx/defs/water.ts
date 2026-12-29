@@ -48,6 +48,22 @@ function splash(sr: number, r: Rng, big = 1): Buf {
   return out;
 }
 
+/** A seaplane's touch: each float's slap and thump, a skip, and spray hissing off the chines as the water takes her. */
+function alight(sr: number, r: Rng): Buf {
+  const out = buf(sr, 2.6);
+  for (const [at, big] of [[0, 1], [between(r, 0.07, 0.13), 0.8], [between(r, 0.34, 0.46), 0.55]] as const) {
+    mixInto(out, slap(sr, r, 4, 1900), at * sr, 0.4 * big);
+    mixInto(out, thump(sr, r, 150, 0.06), at * sr, 3 * big);
+    bubbles(out, sr, r, at + 0.02, at + 0.5, 30, 400, 2400, 0.12, 2);
+  }
+  const hiss = white(Math.ceil(2.5 * sr), r);
+  filter(hiss, sr, 'bp', (t) => 2600 - 520 * t, 0.7);
+  shape(hiss, sr, 0.12, 0.75);
+  mixInto(out, hiss, 0.03 * sr, 0.42);
+  grains(out, sr, r, 0.15, 1.9, 90, 2500, 8000, 0.05, 0.002);
+  return out;
+}
+
 /** A small thing into the water: a tiny slap, one ringing bubble, a few more, a drop or two. */
 function plop(sr: number, r: Rng): Buf {
   const out = buf(sr, 0.45);
@@ -150,6 +166,8 @@ function mudPop(sr: number, r: Rng): Buf {
 
 export const WATER_FX: Record<string, FxDef> = {
   splash: { sr: 32000, len: 1.3, takes: 4, loud: -16, spread: { rate: 0.06, gain: 1.5, bright: 0.2 }, make: (sr, r) => splash(sr, r) },
+  // handoff: (floats) two floats meeting the water a moment apart, and the long hiss as she runs on.
+  float_touch: { sr: 32000, len: 2.6, takes: 3, loud: -17, spread: { rate: 0.05, gain: 1 }, make: (sr, r) => alight(sr, r) },
   plop: { sr: 32000, len: 0.45, takes: 5, loud: -22, spread: { rate: 0.1, gain: 2, bright: 0.2 }, make: (sr, r) => plop(sr, r) },
   paddle: { len: 0.3, takes: 6, loud: -28, spread: { rate: 0.08, gain: 2, bright: 0.2 }, make: (sr, r) => paddle(sr, r) },
   skim: { sr: 32000, len: 0.55, takes: 4, loud: -22, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => skim(sr, r) },

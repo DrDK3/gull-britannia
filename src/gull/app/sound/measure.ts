@@ -261,6 +261,7 @@ export async function measureAll(): Promise<{ rows: Measured[]; mixNodes: number
   rows.push(m.row);
   // (the lead, O-82) As heard: whole passes of the jets, a helicopter for scale, the band.
   for (const [shape, from, what] of [['singleton', 'river', 'one jet'], ['vic', 'river', 'three jets'], ['vic of five', 'river', 'five jets'], ['vic of five', 'sea', 'five jets from the sea']] as const) rows.push(await heardPass(shape, from, `${what} passing the Embankment (default volumes)`));
+  rows.push(await heardShot('prop_wash', 0, 'the courier seaplane’s wash (default volumes)')); // handoff: (floats)
   rows.push(await heardShot('heli_wash', 0, 'a helicopter’s wash, for scale (default volumes)'));
   rows.push(await heardBand(false));
   rows.push(await heardBand(true));

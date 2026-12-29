@@ -8,7 +8,7 @@ import { roundOf } from '../../tools/foley/loops';
 
 /** What the family may come to: engines and blades have a beat of their own; the swell breaks every eight seconds or so. */
 const CEILING: Record<string, { most: number; beds: string[] }> = {
-  engines: { most: 0.2, beds: ['src_motor', 'src_diesel', 'src_heli', 'src_tank'] },
+  engines: { most: 0.2, beds: ['src_motor', 'src_diesel', 'src_heli', 'src_tank', 'src_seaplane'] },
   air: { most: 0.42, beds: ['bed_air', 'bed_trees', 'bed_gale'] },
   water: { most: 0.42, beds: ['bed_stream', 'bed_river', 'bed_swell'] },
   streets: { most: 0.2, beds: ['src_road', 'bed_town'] },

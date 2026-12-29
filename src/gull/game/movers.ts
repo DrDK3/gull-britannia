@@ -24,6 +24,7 @@
  */
 import type { JetEvent } from './jets';
 import type { HeliEvent } from './helicopters'; // (helicopters) what a helicopter's visit says (helicopters.ts)
+import type { FloatEvent } from './seaplanes'; // handoff: (floats) what the courier seaplane says (seaplanes.ts)
 import type { SamEvent } from './samPractice'; // (O-74) what a battery's practice firing says (samPractice.ts)
 import type { Shape } from './scenery';
 import type { Platform, ScenerySolid, V3 } from './world';
@@ -79,7 +80,7 @@ export function isAlive(s: ScenerySolid): boolean {
  * handoff: (trains) A horn may name its own sound ('train_horn', 'rail_joints', the guard's whistle); a driver may
  * have a radio line said (by its id).
  */
-export type MoverEvent = { type: 'horn'; at: V3; mover: string; sound?: string } | { type: 'line'; at: V3; mover: string; line: string } | PersonEvent | GarrisonEvent | JetEvent | HeliEvent | SamEvent;
+export type MoverEvent = { type: 'horn'; at: V3; mover: string; sound?: string } | { type: 'line'; at: V3; mover: string; line: string } | PersonEvent | GarrisonEvent | JetEvent | HeliEvent | SamEvent | FloatEvent;
 
 
 /**

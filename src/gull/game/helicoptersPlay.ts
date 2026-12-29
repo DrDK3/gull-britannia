@@ -62,6 +62,7 @@ export class HelicoptersPlay {
     if (!(m.running && !m.completed && !m.finished && !m.inLessons() && !!HELI_POLICY[m.id])) return false;
     // (O-74) Nor while a battery is tracking or its practice round is in the air (samPlay.ts).
     if (m.sam.busy()) return false;
+    if (m.floats.busy()) return false; // handoff: (floats) one kind of aircraft at a time
     const jets = m.jets.driver;
     return !jets || (!jets.flight && jets.dueIn > 20);
   }

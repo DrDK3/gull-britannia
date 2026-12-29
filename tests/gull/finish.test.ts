@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { FLAT_NORMAL_THREE, MATT, PAINT_MIRROR, SHADE, acesFit, flatNormal, shadeIrradiance, installFinish, skyMirror, toneCurve, toneMappingFor } from '../../src/gull/view/finish';
 import { DEFAULT_SETTINGS, cleanSettings } from '../../src/gull/app/settings';
 import { GTAOShader } from 'three/examples/jsm/shaders/GTAOShader.js';
-import { OCCLUSION_FADE_M, OCCLUSION_LAST_LINE, fadedOcclusionShader } from '../../src/render/post';
+import { LuminosityHighPassShader } from 'three/examples/jsm/shaders/LuminosityHighPassShader.js';
+import { BLOOM_FIRST_LINE, BLOOM_GUARD, OCCLUSION_FADE_M, OCCLUSION_LAST_LINE, fadedOcclusionShader, guardedBloomShader, BLOOM_NO_LIGHT } from '../../src/render/post';
 
 /** sRGB encoding of a display-linear value, as 0 … 255. */
 const srgb = (y: number) => 255 * (y <= 0.0031308 ? 12.92 * y : 1.055 * Math.pow(Math.min(1, y), 1 / 2.4) - 0.055);
@@ -128,5 +129,25 @@ describe('the occlusion ends before the far town (Ultra)', () => {
     expect(OCCLUSION_FADE_M.near).toBeGreaterThanOrEqual(60);
     expect(OCCLUSION_FADE_M.far).toBeGreaterThan(OCCLUSION_FADE_M.near + 100);
     expect(OCCLUSION_FADE_M.far).toBeLessThanOrEqual(300);
+  });
+});
+
+describe('the bloom (Ultra)', () => {
+  it('takes no pixel that is not a number: one in the scene stays one pixel and never blanks the picture', () => {
+    const src = LuminosityHighPassShader.fragmentShader;
+    // The line the guard is put after is there once: an upgrade of three.js that moves it fails here, not as a blank screen.
+    expect(src.split(BLOOM_FIRST_LINE).length - 1).toBe(1);
+    const out = guardedBloomShader(src);
+    expect(out.split(BLOOM_GUARD).length - 1).toBe(1);
+    expect(out.indexOf(BLOOM_GUARD)).toBeGreaterThan(out.indexOf(BLOOM_FIRST_LINE));
+    // Before the pixel is weighed for its brightness.
+    expect(out.indexOf(BLOOM_GUARD)).toBeLessThan(out.indexOf('float v = luminance( texel.xyz );'));
+    // By the bits of the number, which no shortcut of a compiler's arithmetic can reason away.
+    expect(out).toContain('floatBitsToUint( texel ) & uvec4( 0x7F800000u )');
+    expect(out).not.toContain('isnan');
+    // And nothing brighter than any light: a bad pixel also comes as the largest number the buffer holds.
+    expect(out).toContain(`> ${BLOOM_NO_LIGHT}.0 ) texel = vec4( 0.0 );`);
+    expect(BLOOM_NO_LIGHT).toBeGreaterThanOrEqual(256);
+    expect(BLOOM_NO_LIGHT).toBeLessThan(16376);
   });
 });
