@@ -159,14 +159,14 @@ three with the interface on. They were taken with `tools/floats/shots.cjs`.
 ## What it costs
 
 CI, the same suites on the same code before (`4a3bbfdf`, whose `src/` and `public/` are those of my base `f92a80d`) and
-after (`1040143e`, all of this but the last changes to the picture):
+after (`28f16d94`, the final code, before the last merge of `lead/b10`):
 
 | | Before | After | Cap |
 | --- | ---: | ---: | ---: |
 | `gate`: made at the title | 1,345 | 1,358 | 1,726 |
 | `gate`: vertices at the title | 7,538,271 | 7,556,367 | 7,730,000 |
 | `gate`: programs at the title | 53 | 53 | 56 |
-| `gate`: loads to the title | 21.0 s | 22.4 s | |
+| `gate`: loads to the title (another machine each time) | 21.0 s | 19.8 s | |
 | `budget`, Smooth, draw calls at the six views | 409, 673, 589, 463, 530, 473 | 409, 673, 589, 463, 531, 473 | |
 | `budget`, Balanced, draw calls at the six views | 872, 1217, 1586, 1626, 1885, 885 | 872, 1217, 1586, 1627, 1890, 885 | |
 
@@ -183,7 +183,9 @@ The same frame with her and her launch drawn and not, over every pass:
 | Smooth, at the buoy with the launch alongside | 279 against 274 | 2,505,145 against 2,480,966 (+24,179) |
 | Ultra, on the run, near | 1,274 against 1,251 | 9,776,873 against 9,690,285 (+86,588) |
 
-@@LOAD@@
+Load to the title here (`tools/measure-load.cjs`, three loads each, the machine shared): 33.5, 32.4 and 30.1 s before, 33.6,
+28.9 and 28.3 s after. The difference is the machine's, not hers: nothing of her is made before the title but the far forms
+and the buoys.
 
 ## Tests
 
@@ -191,7 +193,7 @@ Type check and lint clean. Each run alone here on the merged tree, every one exi
 `seaplanesView` 4 (new, 22 tests); `story` 16, `text` 6, `sound` 37, `loops` 4, `audioLedger` 7, `foley` 14, `crew` 17,
 `jets` 49, `jetsFiles` 16, `helicopters` 19, `samPractice` 20, `solids` 24, `movers` 8, `steamer` 17, `afloat` 11. Before the
 merge also `soundStore` 1, `stage` 20, `samWake` 13, `jetSound` 10, `coachJets` 3, `townsfolk` 10. The full `npm test` was not
-run here; CI ran it in its eight parts on `1040143e`, with every browser suite, all green.
+run here; CI ran it in its eight parts on `1040143e` and on `28f16d94`, with every browser suite, all green.
 
 ## For the lead to bake
 
