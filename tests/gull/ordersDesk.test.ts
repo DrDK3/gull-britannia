@@ -29,9 +29,9 @@ describe('the files the orders may name are the files the title opens', () => {
     expect(openedNow(st(SIX)).files).not.toContain('m8');
     expect(openedNow(st(SIX, ['m8'])).files).toContain('m8');
   });
-  it('offers thumbs their own files and no second sitting', () => {
+  it('offers thumbs every file the glass can finish, and second sittings of them (agent glass)', () => {
     const o = openedNow(st([...SIX, 'm7'], [], true));
-    expect(o.files).toEqual(['m1']);
-    expect(o.again).toBe(false);
+    expect(o.files).toEqual(openedNow(st([...SIX, 'm7'])).files);
+    expect(o.again).toBe(true);
   });
 });
