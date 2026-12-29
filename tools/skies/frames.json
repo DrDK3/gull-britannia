@@ -1,0 +1,9 @@
+[
+  { "name": "s1_overhead", "file": "free", "cam": [[-100, 300, 12], [-40, 340, 110]] },
+  { "name": "s2_sea_noon", "file": "free", "cam": [[470, -640, 60], [900, -2000, 210]] },
+  { "name": "s3_sea_evening_with", "file": "free", "cam": [[470, -640, 60], [900, -2000, 210]], "sun": [8, 300], "evening": 1 },
+  { "name": "s4_evening_into", "file": "free", "cam": [[60, 60, 45], [-800, 520, 260]], "sun": [8, 300], "evening": 1 },
+  { "name": "s5_roofs_noon", "file": "free", "cam": [[-396, 346, 42], [-330, 900, 130]] },
+  { "name": "s6_lid", "file": "free", "weather": "gale", "cam": [[200, -300, 40], [600, -1200, 260]] },
+  { "name": "s7_night", "file": "m6", "cam": [[-250, 250, 34], [-450, 700, 170]], "sun": [-9, 325], "dark": 0.9 }
+]
