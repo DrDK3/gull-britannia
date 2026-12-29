@@ -73,15 +73,18 @@ It replaces "punctuation, not wallpaper" (O-78, D149, D502), at the owner's requ
 
 ### The joins
 
-`tools/score/seam.ts` plays the shipped files through the game's own player on a mixer in Node and compares what comes out with the master, bar for bar, over ten rounds of the theme (180 joins). The difference is what a coder does to music, so what counts is whether a join has more of it than the middle of a part.
+`tools/score/seam.ts` plays the shipped files through the game's own player on a mixer in Node and compares what comes out with the master, bar for bar, over ten rounds of the theme (180 joins). (`PIECE=briefing`, `credits` for the others.) The difference is what a coder does to music, so what counts is whether a join has more of it than the middle of a part.
 
-| | Opus | MP3 |
-| --- | ---: | ---: |
-| Difference from the master under 1.5 kHz, worst join | -14.7 dB | -18.4 dB |
-| The same, worst place inside a part | -9.8 dB | -20.1 dB |
-| Level against the master at a join (low, middle, high band), at most | 0.9, 0.5, 1.8 dB | 0.5, 0.7, 3.3 dB |
-| The same inside a part | 0.6, 0.7, 1.8 dB | 0.7, 0.7, 2.9 dB |
-| Off its place, at most | 0.52 of a sample | 0.08 of a sample |
+| | Theme, Opus | MP3 | Briefing, Opus | MP3 | Credits, Opus | MP3 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Rounds; joins | 10; 180 | 10; 180 | 6; 48 | 6; 48 | 2; 48 | 2; 48 |
+| Difference from the master under 1.5 kHz, worst join | -14.7 dB | -12.5 dB | -19.7 dB | -22.0 dB | -13.4 dB | -14.7 dB |
+| The same, worst place inside a part | -9.9 dB | -18.8 dB | -12.4 dB | -17.6 dB | -11.5 dB | -18.2 dB |
+| Level against the master at a join (low, middle, high band), at most | 0.9, 0.5, 1.7 dB | 0.6, 0.7, 2.8 dB | 0.3, 0.5, 0.8 dB | 0.5, 0.5, 0.7 dB | 0.5, 0.5, 1.4 dB | 0.6, 0.8, 4.1 dB |
+| The same inside a part | 0.6, 0.7, 1.8 dB | 0.8, 0.7, 3.0 dB | 0.6, 0.8, 1.6 dB | 0.7, 0.8, 3.8 dB | 0.8, 0.5, 1.6 dB | 0.6, 1.0, 3.8 dB |
+| Off its place, at most (samples) | 0.52 | 0.20 | 0.65 | 0.08 | 0.29 | 0.07 |
+
+In Opus no join is as far from the master as the worst place inside a part. In the MP3 fallback, whose rate came down in stage 2, the theme's and the credits' worst joins are 3 to 6 dB further from it than the worst place inside, with the level still within 0.8 dB under 6 kHz.
 
 Ten changes of section in the suites (`changes.py`), against 163 bar lines inside sections: the level moves by 4.6 dB across the line at the middle and 6.4 at most (inside 3.1 and 8.9); the sharpest bend between samples is 0.20 (inside 0.94), so there is no click; the quietest 20 ms about the line is 5.3 dB down at the middle and 10.2 at most (inside 5.2 and 12.2), so there is no hole.
 
@@ -93,6 +96,12 @@ Ten changes of section in the suites (`changes.py`), against 163 bar lines insid
 | --- | ---: | ---: | --- |
 | The theme, its first 100 s (its first 40 s, the quiet opening) | -19.9 (-21.4) LUFS | -4.5 dBTP | -19 ±1, under -3 |
 | An end sheet, `won`; `lost` | -19.0; -18.9 | -4.7; -5.9 | -19 ±1, under -3 |
+| The files' nine openings and free flight's, whole | -19.1 to -18.9 | at most -4.6 | -19 ±1, under -3 |
+| The credits, whole | -19.0 | -4.4 | -19 ±1, under -3 |
+| The epilogue, whole; the evening | -19.9; -20.9 | -6.5; -9.6 | |
+| The briefing sheet, whole | -23.0 | -5.4 | |
+| The files' own sections; the places | -26.1 to -25.9; -26.0 to -25.9 | at most -9.4 | -26 ±1.5, under -6 |
+| A file's own section with all three | -21.1 to -21.0 | at most -4.7 | -21 ±1.5, under -4 |
 | The day suite; the night suite, calm | -25.9; -26.2 | -11.5; -10.6 | -26 ±1.5, under -6 |
 | With one layer of trouble, day; night | -25.1; -25.4 | -11.1; -10.9 | |
 | With two | -22.7; -22.8 | -7.5; -6.4 | |
@@ -109,6 +118,8 @@ Ten changes of section in the suites (`changes.py`), against 163 bar lines insid
 | Master | Length (s) | LUFS | LRA (LU) | True peak (dBTP) | Loudest 0.4 s | Crest (dB) | Under 120 Hz | its sides (dB) | L with R, whole and worst | In one ear (LU) | 2–5 kHz (dB) | Step | Bands over the curve by 4 dB |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | action | 107.1 | -17.0 | 4.2 | -1.9 | -14.1 | 18.1 | 14 % | -22 | 0.65, 0.31 | -1.0 | +0.6 | 7 | none |
+| briefing | 87.7 | -20.0 | 2.2 | -2.5 | -17.2 | 20.1 | 27 % | -26 | 0.75, 0.26 | -0.7 | +1.2 | 3 | none |
+| credits | 203.9 | -16.0 | 5.6 | -1.6 | -11.8 | 17.6 | 12 % | -22 | 0.56, -0.23 | -1.3 | +1.3 | 6 | none |
 | day-amble | 42.2 | -23.0 | 1.1 | -7.0 | -20.6 | 18.3 | 53 % | -31 | 0.88, -0.22 | -0.4 | +1.4 | 2 | none |
 | day-errand | 42.2 | -23.0 | 1.5 | -9.1 | -20.8 | 16.3 | 36 % | -25 | 0.80, 0.19 | -0.6 | -1.0 | 2 | 500 Hz +4.4 |
 | day-gossip | 42.2 | -23.0 | 0.8 | -7.2 | -20.5 | 18.2 | 44 % | -26 | 0.76, 0.32 | -0.7 | +0.5 | 3 | 630 Hz +4.3 |
@@ -123,6 +134,27 @@ Ten changes of section in the suites (`changes.py`), against 163 bar lines insid
 | day-y3 | 42.2 | -23.0 | 3.5 | -7.5 | -16.6 | 18.9 | 1 % | -9 | 0.39, -0.33 | -1.7 | +1.1 | 6 | 80 Hz +7.8, 100 Hz +6.1, 125 Hz +6.7, 160 Hz +5.8, 200 Hz +4.6 |
 | ends-lost | 29.2 | -16.0 | 2.3 | -2.0 | -13.7 | 17.1 | 4 % | -12 | 0.52, -0.06 | -1.2 | +1.5 | 2 | 100 Hz +4.4, 630 Hz +6.0, 10000 Hz +4.8 |
 | ends-won | 30.1 | -16.0 | 3.7 | -1.6 | -13.6 | 18.2 | 14 % | -27 | 0.54, 0.06 | -1.4 | +3.0 | 6 | none |
+| epilogue | 80.6 | -17.0 | 5.7 | -4.3 | -12.5 | 15.9 | 6 % | -15 | 0.34, -0.57 | -1.8 | +4.5 | 2 | 63 Hz +5.9 |
+| free-evening | 51.0 | -18.0 | 2.0 | -6.2 | -15.1 | 14.9 | 6 % | -16 | 0.33, -0.27 | -1.8 | +1.7 | 2 | 63 Hz +4.5 |
+| free-open | 37.2 | -16.0 | 1.5 | -1.7 | -14.2 | 17.9 | 14 % | -28 | 0.44, 0.03 | -1.7 | +3.0 | 2 | none |
+| m1-open | 31.0 | -16.1 | 3.2 | -1.7 | -12.6 | 17.9 | 22 % | -31 | 0.71, 0.17 | -0.9 | +0.4 | 4 | none |
+| m1-own | 42.2 | -23.0 | 1.6 | -8.2 | -21.1 | 17.2 | 44 % | -31 | 0.81, 0.61 | -0.6 | +0.6 | 4 | none |
+| m2-open | 31.9 | -16.0 | 1.6 | -1.7 | -12.6 | 17.9 | 4 % | -13 | 0.64, 0.24 | -1.0 | -0.9 | 4 | 80 Hz +5.4, 125 Hz +5.4, 630 Hz +4.2 |
+| m2-own | 42.2 | -23.0 | 1.7 | -8.6 | -20.9 | 17.5 | 13 % | -21 | 0.73, 0.07 | -0.7 | -3.8 | 3 | 630 Hz +4.6, 10000 Hz +4.9 |
+| m3-open | 38.7 | -16.0 | 1.2 | -2.8 | -13.3 | 16.5 | 22 % | -26 | 0.58, -0.01 | -1.4 | +3.2 | 3 | none |
+| m3-own | 42.2 | -23.0 | 1.7 | -9.0 | -20.8 | 16.6 | 41 % | -30 | 0.79, -0.01 | -0.6 | +1.4 | 2 | none |
+| m4-open | 34.0 | -16.0 | 2.7 | -1.7 | -13.6 | 18.4 | 16 % | -21 | 0.59, -0.33 | -1.1 | +0.6 | 3 | 1250 Hz +4.7 |
+| m4-own | 42.2 | -23.0 | 1.0 | -8.6 | -20.8 | 16.8 | 30 % | -24 | 0.75, 0.27 | -0.7 | -3.5 | 6 | 630 Hz +7.1, 800 Hz +6.8, 10000 Hz +5.1 |
+| m5-open | 26.1 | -16.0 | 2.4 | -4.2 | -14.3 | 15.5 | 8 % | -18 | 0.51, 0.15 | -1.3 | +1.6 | 2 | none |
+| m5-own | 42.2 | -23.0 | 1.7 | -8.2 | -20.0 | 17.2 | 32 % | -24 | 0.75, 0.15 | -0.7 | -1.8 | 2 | 500 Hz +4.3, 630 Hz +5.8, 10000 Hz +4.0 |
+| m6-open | 36.6 | -16.0 | 4.2 | -4.0 | -13.1 | 15.5 | 5 % | -13 | 0.35, -0.25 | -1.8 | +3.7 | 3 | 63 Hz +6.9 |
+| m6-own | 42.2 | -23.0 | 2.0 | -9.1 | -20.3 | 16.5 | 31 % | -26 | 0.63, 0.13 | -1.1 | +1.9 | 2 | none |
+| m7-open | 34.3 | -16.1 | 3.0 | -1.7 | -13.7 | 18.2 | 17 % | -29 | 0.64, 0.16 | -1.1 | +0.0 | 5 | none |
+| m7-own | 42.2 | -23.0 | 1.5 | -7.3 | -19.4 | 18.6 | 35 % | -30 | 0.82, -0.21 | -0.5 | -2.7 | 4 | none |
+| m8-open | 39.5 | -16.0 | 1.8 | -3.7 | -13.6 | 15.4 | 15 % | -13 | 0.39, -0.27 | -1.7 | +3.0 | 3 | 80 Hz +4.4 |
+| m8-own | 42.2 | -23.0 | 1.3 | -8.9 | -20.3 | 16.7 | 18 % | -15 | 0.50, -0.40 | -1.4 | -1.5 | 2 | 630 Hz +4.1, 10000 Hz +5.3 |
+| m9-open | 41.2 | -16.0 | 3.1 | -2.0 | -13.3 | 17.3 | 17 % | -31 | 0.51, -0.20 | -1.4 | +1.7 | 3 | 630 Hz +5.0 |
+| m9-own | 42.2 | -23.0 | 1.8 | -8.2 | -20.4 | 17.5 | 43 % | -32 | 0.76, 0.06 | -0.8 | +2.4 | 2 | 2500 Hz +4.0 |
 | night-cat | 42.2 | -23.0 | 2.2 | -8.7 | -20.4 | 18.1 | 34 % | -24 | 0.79, -0.10 | -0.7 | +3.3 | 3 | 2500 Hz +4.6 |
 | night-lamps | 42.2 | -23.0 | 1.2 | -7.5 | -19.8 | 17.8 | 47 % | -30 | 0.84, -0.21 | -0.4 | -0.1 | 2 | 630 Hz +4.1 |
 | night-ledger | 42.2 | -23.0 | 1.8 | -7.7 | -20.1 | 17.7 | 35 % | -26 | 0.77, 0.10 | -0.6 | +0.9 | 3 | 500 Hz +4.9, 630 Hz +4.1 |
@@ -135,6 +167,13 @@ Ten changes of section in the suites (`changes.py`), against 163 bar lines insid
 | night-n3 | 42.2 | -23.0 | 4.1 | -6.9 | -18.2 | 19.4 | 3 % | -10 | 0.42, -0.16 | -1.6 | +1.5 | 4 | 100 Hz +9.5, 125 Hz +9.8, 160 Hz +7.3, 200 Hz +4.9 |
 | night-tide | 42.2 | -23.0 | 1.4 | -9.5 | -20.7 | 16.5 | 29 % | -27 | 0.58, 0.08 | -1.3 | +3.2 | 2 | none |
 | night-watch | 42.2 | -23.0 | 1.4 | -6.9 | -19.8 | 18.2 | 43 % | -22 | 0.79, -0.22 | -0.6 | -3.3 | 3 | 630 Hz +4.3, 10000 Hz +4.7 |
+| places-castle | 42.2 | -23.0 | 2.0 | -8.9 | -20.7 | 17.0 | 26 % | -18 | 0.48, -0.51 | -1.5 | +5.0 | 2 | 80 Hz +6.2 |
+| places-college | 42.2 | -23.0 | 1.1 | -11.0 | -20.9 | 14.8 | 4 % | -11 | 0.51, 0.04 | -1.3 | -0.9 | 2 | 630 Hz +4.8 |
+| places-creek | 42.2 | -23.0 | 0.9 | -9.9 | -21.1 | 15.7 | 20 % | -22 | 0.52, 0.13 | -1.3 | +3.5 | 3 | 63 Hz +4.3 |
+| places-kingswear | 42.2 | -23.0 | 1.3 | -8.1 | -20.7 | 17.5 | 40 % | -30 | 0.87, 0.33 | -0.3 | -0.6 | 3 | none |
+| places-range | 42.2 | -23.0 | 1.6 | -11.8 | -20.7 | 14.7 | 19 % | -15 | 0.37, -0.26 | -1.9 | +5.1 | 2 | 63 Hz +4.0, 80 Hz +7.3, 3150 Hz +4.9 |
+| places-town | 42.2 | -23.0 | 1.6 | -9.0 | -19.9 | 17.0 | 11 % | -19 | 0.27, -0.37 | -2.0 | +3.0 | 3 | 63 Hz +5.3 |
+| places-yard | 42.2 | -23.0 | 1.1 | -7.7 | -19.9 | 17.9 | 37 % | -29 | 0.73, 0.47 | -0.9 | -0.2 | 3 | 315 Hz +4.4 |
 | stings-alert | 5.7 | -19.7 | 22.8 | -2.6 | -14.2 | 24.5 | 17 % | -15 | 0.66, 0.19 | -0.8 | +3.0 | 2 | 80 Hz +11.3, 100 Hz +4.3 |
 | stings-complete | 7.4 | -17.2 | 5.0 | -3.5 | -14.0 | 18.3 | 18 % | -24 | 0.74, 0.21 | -0.6 | +1.6 | 7 | 80 Hz +5.2 |
 | stings-compromised | 8.7 | -18.0 | 13.4 | -4.3 | -14.0 | 18.2 | 11 % | -12 | 0.54, 0.21 | -1.2 | +2.4 | 3 | 80 Hz +8.7, 10000 Hz +5.0 |
@@ -154,14 +193,20 @@ With all three layers in, a suite's master is -18.0 LUFS and its true peak at mo
 
 ### What it weighs
 
-| | Opus | MP3 |
+| MB | Opus | MP3 |
 | --- | ---: | ---: |
-| The theme | 1.44 MB | 2.50 MB |
-| The day suite; the night suite | 2.36; 2.40 MB | 4.96; 4.89 MB |
-| The action; the ends; the stings | 0.58; 0.51; 0.54 MB | 1.27; 0.81; 0.98 MB |
-| Everything | 7.84 MB | 15.41 MB |
+| The theme | 1.44 | 2.17 |
+| The briefing sheet | 0.60 | 0.96 |
+| The day suite; the night suite | 2.36; 2.40 | 4.12; 4.05 |
+| A file’s own (opening and section), Files 1 to 9 | 0.45 to 0.57 | 0.69 to 0.84 |
+| Free flight’s opening; its places and evening | 0.29; 2.11 | 0.41; 3.40 |
+| The action; the ends; the stings | 0.58; 0.51; 0.54 | 1.06; 0.69; 0.85 |
+| The epilogue; the credits | 0.63; 1.72 | 0.85; 2.64 |
+| Everything | 17.84 | 28.25 |
 
-A file asks for its suite and the stings (2.9 MB) and, later, the ends (3.4) and the action if it has one (4.0). Decoded sound held at once is 33.2 MB at most with all three layers in and a section changing (48 kHz); a machine with 4 GB or less, or a telephone, keeps it at 32 kHz, 22 MB. On the main thread, of 2,001 turns of the player's clock in a browser on a shared machine, 7 took over 2 ms and none over 5.2: the browser's own call to decode a part, for the most part.
+What a file waits for is its own piece and its suite: 2.65 to 2.97 MB, asked for while its briefing is read, and the suite only once for all the files that share it (another file of the same hour: about half a megabyte). The briefing sheet's own music comes before it, once. The ends, the action and the places come while the suite plays.
+
+MP3 is for a browser that will not decode Opus. Its rates were lowered in stage 2 (the theme and the credits 112 and 104 kbit/s, the openings 88, a section 80, a layer 40 to 56): at stage 1's rates the whole would have been about a fifth more. There a file waits for 4.5 to 5.0 MB.
 
 ## The tools and their licences
 
