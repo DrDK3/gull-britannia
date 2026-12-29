@@ -1185,7 +1185,8 @@ export class Engine {
     };
     const last = a.layers[0]?.piece?.srcs[0];
     if (last) last.addEventListener('ended', done);
-    else setTimeout(done, a.old ? 1300 : 0);
+    // (mixdown) A bed of scattered calls alone has nothing that ends: it was unplugged at once, and a bird cut off in its note.
+    else setTimeout(done, a.old ? 1300 : 1000);
   }
 
   /** The beds' scattered one-shots, and sounds waiting to be baked: called often (every 40 ms or so). */

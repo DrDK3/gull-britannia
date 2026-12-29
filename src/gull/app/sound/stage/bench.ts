@@ -643,6 +643,35 @@ export async function reel(how: Listening): Promise<{ pcm: string; rate: number;
   return { pcm: pcm(L, R), rate: RATE, parts: table };
 }
 
+/** (mixdown) Ten minutes of play as busy as the audit's log had it, from place to place: what is alive each minute, and the most there ever was. */
+export async function tenMinutes(minutes = 10): Promise<{ minute: number; alive: number; voices: number; beds: number; peak: number }[]> {
+  const secs = minutes * 60 + 20;
+  const r = await rig(secs);
+  const e = r.engine;
+  const rand = seeded(3);
+  const names = ['calm', 'street', 'afloat', 'carrying', 'watched2', 'warning'];
+  const rows: { minute: number; alive: number; voices: number; beds: number; peak: number }[] = [];
+  let voices = 0;
+  let beds = 0;
+  await run(r, secs, (t) => {
+    const play = t < minutes * 60;
+    const sc = STAGE_SCENES[names[Math.floor(t / 25) % names.length]!]!;
+    e.ear = { at: sc.me, yaw: sc.yaw + t / 7, pitch: 0 };
+    if (play) {
+      e.setRoom(roomOf(sc.state!, {}, e.roomNow));
+      e.setBeds(bedsFor(sc.state!).map((b) => ({ name: b.name, key: b.key ?? b.name, gain: b.gain, tone: b.tone, at: b.at })));
+      r.mix(sc.mix[0]![1], t);
+      if (rand() < 0.6) e.play('flap', undefined, -10);
+      if (rand() < 0.04) e.play('boot', { e: 9 * rand(), n: 9 * rand(), h: 4 });
+      if (rand() < 0.01) e.play(['objective', 'tag', 'deliver', 'squawk', 'long_call', 'land', 'whistle', 'oi'][Math.floor(rand() * 8)]!, undefined, 0);
+    } else e.stopAll();
+    voices = Math.max(voices, e.voicesNow);
+    beds = Math.max(beds, e.bedCount);
+    if (Math.abs(t % 60) < 0.05 || t > secs - 0.2) rows.push({ minute: Math.round(t / 6) / 10, alive: e.alive, voices, beds, peak: e.peakAlive });
+  });
+  return rows;
+}
+
 /** (mixdown) Some scenes one after another, for an ear (tools/measure-stage.cjs wav). */
 export async function scenesInARow(names: string[], how?: Listening): Promise<{ pcm: string; rate: number; parts: { name: string; at: number }[] }> {
   const gap = Math.round(0.8 * RATE);
