@@ -58,8 +58,8 @@ export function Landing({ onTry, onEvent, visitor = 'desk' }: { onTry: () => voi
       <h2 id="gb-landing-try-h">{finger ? 'Fly it here, with your thumbs' : visitor === 'narrow' ? 'Or make this window wider' : 'Or try it here'}</h2>
       {finger ? (
         <>
-          <p>Turn the telephone or tablet on its side. Two parts of it can be flown on the glass: File 1, the dispatch and the guard at his tea, and free flight over the whole harbour.</p>
-          <p>The other files want a keyboard, and will say so. An older telephone may draw the town slowly. It is a download of about {PLAYBILL.megabytes}&nbsp;MB.</p>
+          <p>Turn the telephone or tablet on its side. Every file can be flown on the glass, and free flight over the whole harbour: the left thumb steers, and the right has the buttons.</p>
+          <p>An older telephone may draw the town slowly. It is a download of about {PLAYBILL.megabytes}&nbsp;MB.</p>
         </>
       ) : (
         <p>
@@ -98,7 +98,7 @@ export function Landing({ onTry, onEvent, visitor = 'desk' }: { onTry: () => voi
           <h2 id="gb-landing-send-h">Best on a computer: send yourself the link</h2>
           <p>
             {finger
-              ? 'All of it is flown with a keyboard and a mouse, a trackpad, or a controller, on a computer of the last ten years or so. A tablet with a keyboard will do too: choose “Keyboard only”.'
+              ? 'There the picture is larger, and it is flown with a keyboard and a mouse, a trackpad, or a controller, on a computer of the last ten years or so. A tablet with a keyboard will do too: choose “Keyboard only”.'
               : 'It is flown with a keyboard and a mouse, a trackpad, the keyboard alone, or a controller.'}
           </p>
           <p className="gb-landing-url">{SITE_URL}</p>

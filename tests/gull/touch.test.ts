@@ -7,13 +7,15 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { InputMap, PAD_LOOK_RATE, TOUCH_LABELS, touchCode } from '../../src/gull/app/input';
-import { GLASS, STICK_R, contextButton, followStick, glassWords, touchStick } from '../../src/gull/app/touch';
-import { ACTION_IDS, actionsIn, type ActionId } from '../../src/gull/game/actions';
+import { ACT_REST_S, GLASS, GLASS_FILES, STICK_R, contextButton, followStick, glassButtons, glassWords, touchStick, type GlassMoment } from '../../src/gull/app/touch';
+import { type ActionId } from '../../src/gull/game/actions';
 import { Coach, NO_SENSE, tokenise } from '../../src/gull/game/coach';
-import { REVIEW_SEEDS, Stranger, layFile } from './stranger';
+import { Mode, NO_CONTROLS } from '../../src/gull/game/gull';
+import { JetsPlay } from '../../src/gull/game/jetsPlay';
+import { REVIEW_SEEDS, layFile } from './stranger';
+import { flyByThumb, lacks } from './thumb';
 
 const ROOT = join(__dirname, '../..');
-const lacks = (text: string) => actionsIn(text).filter((id) => !GLASS.has(id));
 
 describe('the stick under the left thumb', () => {
   it('turns nothing in its middle, and all the way at its edge', () => {
@@ -73,10 +75,59 @@ describe('the one button that changes', () => {
     expect(contextButton('{interact} Set down')).toEqual({ id: 'interact', does: 'Set down', live: true });
     expect(contextButton('{interact} Deliver: the dispatch')).toEqual({ id: 'interact', does: 'Deliver', live: true });
     expect(contextButton('{eat} Eat chip')).toEqual({ id: 'eat', does: '', live: true });
+    expect(contextButton('{poop} now.')).toEqual({ id: 'poop', does: '', live: true });
+    expect(contextButton('{signal} calls the Wing.')).toMatchObject({ id: 'signal', live: true });
+    expect(contextButton('{call}. The light has her: stop her.')).toMatchObject({ id: 'call', live: true });
     // The scout's button is its own, and lights by itself.
     expect(contextButton('Hold {scout} on him.')).toMatchObject({ live: false });
     // Of two, the first said.
     expect(contextButton('Hold {land} at the table, then {interact} for the dispatch.')).toEqual({ id: 'interact', does: 'Take', live: true });
+  });
+});
+
+describe('which button is where', () => {
+  const at = (o: Partial<GlassMoment>, named: ActionId[] = []) => glassButtons({ stance: 'air', prompt: undefined, schooled: true, since: 60, ...o, named: new Set(named) });
+
+  it('is Land in the air and Scout on its feet, in the one place, so that a thumb still on Land walks nobody off a perch', () => {
+    expect(at({}).low).toBe('land');
+    expect(at({ stance: 'feet' }).low).toBe('scout');
+    expect(at({ stance: 'afloat' }).low).toBe('scout');
+    // Unless its feet are asked to land.
+    expect(at({ stance: 'feet', prompt: '{land} on her: a light is coming. Or {call}, and she stops.' })).toMatchObject({ low: 'land', act: { id: 'call' } });
+    for (const stance of ['air', 'feet', 'afloat'] as const) expect(at({ stance }).high?.id).toBe('forward');
+  });
+
+  it('Go says what it would do, and gives way to Scout on the wing when the prompt asks for a look', () => {
+    expect(at({}).high).toEqual({ id: 'forward', does: 'faster' });
+    expect(at({ stance: 'feet' }).high).toEqual({ id: 'forward', does: 'walk' });
+    expect(at({ stance: 'afloat' }).high).toEqual({ id: 'forward', does: 'paddle' });
+    expect(at({ prompt: 'Keep {scout} on Lt Voronova until she is tagged.' }).high?.id).toBe('scout');
+    expect(at({ stance: 'feet', prompt: 'Hold {scout} for a closer look.' })).toMatchObject({ low: 'scout', high: { id: 'forward' } });
+  });
+
+  it('nothing comes before it has been taught', () => {
+    const first = { schooled: false } as const;
+    expect(at(first)).toEqual({ low: 'land', high: undefined, act: { id: 'interact', does: '', live: false } });
+    expect(at(first, ['forward']).high?.id).toBe('forward');
+    expect(at(first, ['poop']).act).toMatchObject({ id: 'poop', rest: true });
+    expect(at({ stance: 'feet' }).act.live).toBe(false);
+    expect(at({ stance: 'feet' }, ['call', 'signal']).act).toMatchObject({ id: 'signal', rest: true });
+  });
+
+  it('Beak is not Drop the moment the thing to take has gone from the screen', () => {
+    expect(at({ since: ACT_REST_S / 2 }).act).toMatchObject({ id: 'interact', live: false });
+    expect(at({ since: ACT_REST_S + 0.1 }).act).toMatchObject({ id: 'poop', rest: true });
+    expect(at({ since: 0, prompt: '{interact} Snatch the chip' }).act).toEqual({ id: 'interact', does: 'Snatch', live: true });
+  });
+
+  it('is four buttons at most and Pause, whatever the moment', () => {
+    for (const stance of ['air', 'feet', 'afloat'] as const)
+      for (const prompt of [undefined, '{poop} now.', 'Hold {forward} to walk to the wheel, then {interact}.', 'Keep {scout} on him.', '{land} on her. Or {call}.']) {
+        const b = at({ stance, prompt }, ['signal', 'call', 'poop']);
+        const ids = ['flap', b.low, b.high?.id, b.act.id, 'pause'].filter(Boolean);
+        expect(new Set(ids).size, JSON.stringify(ids)).toBe(ids.length);
+        expect(ids.length).toBeLessThanOrEqual(5);
+      }
   });
 });
 
@@ -86,12 +137,9 @@ describe('what a thumb is told', () => {
   });
 
   it('has a way of its own to say the lines that name a missing action, and each is still said by the game', () => {
-    const walk = 'Hold {forward} to walk to the nest, then {interact}.';
-    expect(glassWords(walk)).toBe('Hold {flap} to take off, then {land} at the nest.');
     expect(glassWords('{eat} Eat chip   {interact} Set down   (or stash it at the nest)')).toBe('{eat} Eat chip (or stash it at the nest)');
     const src = ['mission.ts', 'free.ts', 'story/common.ts'].map((f) => readFileSync(join(ROOT, 'src/gull/game', f), 'utf8')).join('\n');
     // The lines as they stand in the game: change one there and this says so.
-    expect(src).toMatch(/Hold \{forward\} to walk to \$\{/);
     expect(src).toContain('(or stash it at the nest)');
     const tumble = 'Steady. Brake with {back} before you touch down, or hold {land} and let the wings do the work.';
     const found = 'File 8 found: {signal} to open it now. Or fly on: it keeps in the cabinet.';
@@ -103,17 +151,17 @@ describe('what a thumb is told', () => {
   });
 
   it('drops the sentence that names what is not there, and keeps the rest', () => {
-    expect(glassWords('Food is ammunition. Drop with {poop}.')).toBe('Food is ammunition.');
-    expect(glassWords('Hold {forward} to go faster.')).toBe('');
+    expect(glassWords('Food is ammunition. Read it with {log}.')).toBe('Food is ammunition.');
+    expect(glassWords('Hold {back} to hang in the wind.')).toBe('');
   });
 
   it('gives no lesson and no hint that asks for what is not there', () => {
-    for (const id of ['m1']) {
+    for (const id of GLASS_FILES) {
       const { m } = layFile(id);
       const coach = new Coach(m);
       coach.can = (a) => GLASS.has(a);
       const given = coach.lessons.filter((l) => !l.needs || l.needs.every((a) => GLASS.has(a)));
-      expect(given.length).toBeGreaterThan(0);
+      if (id === 'm1') expect(given.length).toBeGreaterThan(0);
       for (const l of given) {
         const words = [typeof l.text === 'function' ? l.text(m, NO_SENSE) : l.text, typeof l.nudge === 'function' ? l.nudge(m, NO_SENSE) : l.nudge];
         for (const w of words) if (w) expect(lacks(glassWords(tokenise(w))), `${id} ${l.id}: ${w}`).toEqual([]);
@@ -122,45 +170,33 @@ describe('what a thumb is told', () => {
   });
 });
 
-describe('the stranger on the glass', () => {
-  /** File 1 with only the glass's actions wired and only its words read, at the thumb's rate of turn. */
-  function fly(seed: number) {
-    const { m } = layFile('m1', { seed });
-    const asked = new Set<ActionId>();
-    const has = (k: string) => GLASS.has(k as ActionId);
-    const { press, interact, eat, signal, step } = m;
-    m.interact = () => interact.call(m);
-    m.eat = () => eat.call(m);
-    m.signal = () => void (has('signal') && signal.call(m));
-    m.press = (k) => void (has(k) && press.call(m, k));
-    m.step = (dt, c, poop) => {
-      const d = { ...c } as Record<string, unknown>;
-      for (const k of ACTION_IDS) if (d[k] === true && !has(k)) d[k] = false;
-      return step.call(m, dt, d as unknown as typeof c, poop && has('poop'));
-    };
-    const s = new Stranger(m);
-    s.turn = { yaw: PAD_LOOK_RATE, pitch: PAD_LOOK_RATE * 0.7 };
-    s.coach.can = has;
-    const prompt = s.coach.prompt.bind(s.coach);
-    s.coach.prompt = () => {
-      const p = prompt();
-      if (!p) return undefined;
-      const text = glassWords(p.text);
-      for (const id of lacks(text)) asked.add(id);
-      return text ? { ...p, text, actions: actionsIn(text) } : undefined;
-    };
+describe('a warning can be taken by thumb', () => {
+  it('"go low" by the stick alone, inside the jets’ twelve seconds, with no dive on the glass', () => {
+    const { m } = layFile('free', { weather: 'breeze', seed: 3 });
     m.start();
-    while (m.running && !m.finished && m.elapsed < 620) s.play(Math.min(620, m.elapsed + 5));
-    return { seed, outcome: m.outcome, t: Math.round(m.elapsed), asked: [...asked] };
-  }
+    const g = m.gull;
+    const wl = m.world.waterLevel;
+    Object.assign(g.pos, { e: -60, n: 700, h: wl + 80 });
+    Object.assign(g.vel, { e: 0, n: -12, u: 0 });
+    Object.assign(g, { mode: Mode.Air, yaw: Math.PI, launched: true });
+    let t = 0;
+    while (!JetsPlay.safeLow(g.pos, wl) && t < 12) {
+      g.look(0, Math.max((-PAD_LOOK_RATE * 0.7) / 60, Math.min(0, -0.9 - g.pitch)));
+      m.step(1 / 60, NO_CONTROLS);
+      t += 1 / 60;
+    }
+    expect(t).toBeLessThan(8);
+  });
+});
 
+describe('the stranger on the glass', () => {
   // Four of the review's twenty here; all twenty with THUMBS_ALL=<file for the runs> (20 of 20: reports/agents/thumbs.md).
   it('finishes File 1 with the look and the buttons that are there, and is never asked for another', () => {
-    const runs = REVIEW_SEEDS.slice(0, process.env.THUMBS_ALL ? 20 : 4).map(fly);
+    const runs = REVIEW_SEEDS.slice(0, process.env.THUMBS_ALL ? 20 : 4).map((seed) => flyByThumb('m1', seed, 620));
     if (process.env.THUMBS_ALL) writeFileSync(process.env.THUMBS_ALL, JSON.stringify(runs));
     for (const r of runs) {
       expect(r.outcome, JSON.stringify(r)).toBe('complete');
-      expect(r.asked, JSON.stringify(r)).toEqual([]);
+      expect([r.asked, r.missing], JSON.stringify(r)).toEqual([[], []]);
       expect(r.t).toBeLessThan(560);
     }
   }, 1_800_000);

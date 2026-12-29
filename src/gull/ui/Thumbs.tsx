@@ -1,7 +1,7 @@
 /**
  * The buttons on the glass, for a finger (review 11, C-1; the rules are app/touch.ts). The left half of the picture is a
- * stick that appears under the thumb wherever it comes down; on the right are Flap and Land (held), Scout (held), and
- * one button that is whatever the prompt names; Pause is in the corner. They are up while the thumbs are the way to fly.
+ * stick that appears under the thumb wherever it comes down; on the right are five buttons at most, Pause in the corner
+ * among them, and which they are at this moment is glassButtons' to say. They are up while the thumbs are the way to fly.
  *
  * Real buttons, so that a screen reader has their names; each follows its own finger (pointer capture), so a thumb that
  * slides off its button still holds it. The plates keep off them (gull.css, `.gb-touch`), and the labels pinned to the
@@ -10,30 +10,49 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { GameState, GullGame } from '../app/game';
 import { TOUCH_LABELS } from '../app/input';
-import { STICK_R, contextButton, followStick, touchStick } from '../app/touch';
+import { ROLL_MS, STICK_R, followStick, touchStick } from '../app/touch';
 import type { ActionId } from '../game/actions';
 
 /** What a press by a screen reader (a click with no finger behind it) holds a held button for (ms). */
 const PRESS_MS = 400;
 
+/** When a thumb last let go of Go (ms, the page's clock): Flap pressed next keeps it (ROLL_MS). There is one glass. */
+let goUpAt = -Infinity;
+
 function Thumb({ game, id, className, does, live = true }: { game: GullGame; id: ActionId; className: string; does?: string; live?: boolean }) {
   // What went down is what comes up, whatever the button has become meanwhile.
   const held = useRef<ActionId | undefined>(undefined);
-  const [on, setOn] = useState(false);
+  const both = useRef(false);
+  const [on, setOn] = useState<{ id: ActionId; does?: string } | undefined>();
   const down = () => {
     if (!live || held.current) return;
     held.current = id;
-    setOn(true);
+    setOn({ id, does });
+    both.current = id === 'flap' && performance.now() - goUpAt < ROLL_MS;
+    if (both.current) game.touchDown('forward');
     game.touchDown(id);
+  };
+  const letGo = () => {
+    if (!held.current) return;
+    game.touchUp(held.current);
+    if (both.current) game.touchUp('forward');
+    if (held.current === 'forward') goUpAt = performance.now();
+    held.current = undefined;
+    both.current = false;
   };
   const up = () => {
     if (!held.current) return;
-    game.touchUp(held.current);
-    held.current = undefined;
-    setOn(false);
+    letGo();
+    setOn(undefined);
   };
   // Put away while a thumb is on it (a pause, a turn): let go.
-  useEffect(() => () => void (held.current && game.touchUp(held.current)), [game]);
+  const away = useRef(letGo);
+  useEffect(() => {
+    away.current = letGo;
+  });
+  useEffect(() => () => away.current(), []);
+  // And it says so while it is held: Land held on to the roof is Land until the thumb lifts, and Scout after.
+  const is = on ?? { id, does };
   return (
     <button
       type="button"
@@ -41,7 +60,7 @@ function Thumb({ game, id, className, does, live = true }: { game: GullGame; id:
       tabIndex={-1}
       aria-disabled={!live || undefined}
       data-hud="thumb"
-      data-touch={id}
+      data-touch={is.id}
       onPointerDown={(e: PointerEvent<HTMLButtonElement>) => {
         e.preventDefault();
         e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -57,8 +76,8 @@ function Thumb({ game, id, className, does, live = true }: { game: GullGame; id:
         setTimeout(up, PRESS_MS);
       }}
     >
-      {TOUCH_LABELS[id]}
-      {does && <span className="gb-thumb-does">{does}</span>}
+      {TOUCH_LABELS[is.id]}
+      {is.does && <span className="gb-thumb-does">{is.does}</span>}
     </button>
   );
 }
@@ -114,15 +133,16 @@ function Look({ game }: { game: GullGame }) {
 }
 
 export function Thumbs({ game, st }: { game: GullGame; st: GameState }) {
-  const prompt = st.msg.prompt?.text;
-  const c = contextButton(prompt);
+  const { low, high, act } = st.glass;
+  // A button the prompt names is ringed in the accent's colour, and thicker: a ring's weight, not its colour alone.
+  const asked = (id: ActionId) => (st.msg.prompt?.text.includes(`{${id}}`) ? 'gb-thumb-live' : '');
   return (
     <div className="gb-thumbs" data-thumbs>
       <Look game={game} />
       <Thumb game={game} id="flap" className="gb-thumb-flap" />
-      <Thumb game={game} id="land" className="gb-thumb-land" />
-      <Thumb game={game} id={c.id} className={`gb-thumb-act ${c.live ? 'gb-thumb-live' : 'gb-thumb-idle'}`} does={c.does} live={c.live} />
-      <Thumb game={game} id="scout" className={`gb-thumb-scout ${prompt?.includes('{scout}') ? 'gb-thumb-live' : ''}`} />
+      <Thumb game={game} id={low} className={`gb-thumb-land ${low === 'scout' ? asked(low) : ''}`} />
+      <Thumb game={game} id={act.id} className={`gb-thumb-act ${act.rest ? '' : act.live ? 'gb-thumb-live' : 'gb-thumb-idle'}`} does={act.does} live={act.live} />
+      {high && <Thumb game={game} id={high.id} className={`gb-thumb-high ${asked(high.id)}`} does={high.does} />}
       <Thumb game={game} id="pause" className="gb-thumb-pause" />
     </div>
   );
