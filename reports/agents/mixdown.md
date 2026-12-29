@@ -7,7 +7,7 @@ Branch `agent/mixdown` from `lead/b10` f13925c, with `lead/b10` fdfb14f merged. 
 - 166 one-shots, 45 beds, and none for the interface. 96 of 163 baked effects had at least one fault by measure; 71 of 177 have now (28 of them birds and bells that are one note by nature).
 - The commonest: a wingbeat, asked for 3,503 times in ten minutes, 30 in a second at the most; then a passer-by's boot, 205; a far gull, 90.
 - The rewards were 2 to 8 dB quieter than the bake was told to make them, because a hard crack met the peak limit first. `hold` (a look-ahead hold in the bake) and a body behind the crack mend that.
-- **36 sounds were made again** (three more changed with a shared material): the thirty of the audit's list, and the tank's gun, a missile's launch and pass, a jet's strike and a stomp. Harsh 21 → 9, too short to reach their level 26 → 7, uneven 18 → 6. `flap` had no fault and keeps its model: its rule changed (one beat in 160 ms) and it follows the work (a climb is lower and nearer).
+- **39 of the 163 were made again**, a few of them only through a shared material (the table is in the audit): everything on the audit's list of the thirty most met, and the tank's gun, a missile's launch and pass, a jet's strike and a stomp. Harsh 21 → 9, too short to reach their level 26 → 7, uneven 18 → 6. Of the audit's worst by measure, `torpedo_away`, `crate_land` and `chalk_puff` are **not** done. `flap` had no fault and keeps its model: its rule changed (one beat in 160 ms) and it follows the work (a climb is lower and nearer).
 - Five new small ones for what was silent: the radio opening and closing round Mother's lines, a slip in the feed, a headline typed, a photograph developed.
 
 ## The interface: Section G's desk
@@ -31,7 +31,7 @@ One listener (`src/gull/ui/sounds.ts`); a pointer that only crosses says nothing
 
 Buses: the gull; `near` (the room it is in); the world; people; the mission's cues; the loud things (aircraft, guns, missiles); the interface; the music.
 
-`node tools/measure-stage.cjs states`, default volumes. "Old mix, music at its new level" is the code of f13925c with the same stand-in music, so the last two columns differ by this work alone. The stand-ins, in the bench only: title and end sheet −19 LUFS, a calm bed −26, all three rungs −21.
+`node tools/measure-stage.cjs states`, default volumes. "Old mix, music at its new level" is the code of f13925c with the same stand-in music, so the last two columns differ by this work alone. The stand-ins, in the bench only: title and end sheet −19 LUFS, a calm bed −26, and up by a third of 5 dB with each rung to −21 at the third.
 
 | State | As found (LUFS, loudest 400 ms, dBTP) | Old mix, music at its new level | New mix | Telephone: old, new (LUFS) |
 | --- | ---: | ---: | ---: | ---: |
@@ -48,12 +48,12 @@ Buses: the gull; `near` (the room it is in); the world; people; the mission's cu
 | seen | −19.6, −11.4, −4.0 | −16.8, −11.4, −4.0 | −16.6, −10.5, −4.1 | −20.2, −20.1 |
 | warning | −18.9, −13.5, −5.9 | −18.6, −13.4, −5.7 | −18.7, −13.5, −5.7 | −23.1, −23.3 |
 | pass | −19.0, −12.8, −4.2 | −18.9, −12.8, −4.2 | −18.9, −12.8, −4.2 | −22.0, −22.0 |
-| gun | −20.9, −18.9, −4.3 | −20.9, −18.9, −4.3 | −20.9, −18.8, −4.3 | −32.4, −32.3 |
-| end | −15.9, −13.7, −4.9 | −17.6, −13.0, −4.1 | −17.9, −13.8, −3.8 | −19.7, −20.3 |
+| gun | −20.9, −18.9, −4.3 | −20.9, −18.9, −4.3 | −20.4, −15.9, −3.9 | −32.4, −29.0 |
+| end | −15.9, −13.7, −4.9 | −17.6, −13.0, −4.1 | −17.9, −13.9, −5.0 | −19.7, −20.2 |
 | paused | −57.4, −54.1, −43.2 | −35.4, −32.0, −21.2 | −35.4, −32.0, −21.2 | −37.1, −37.1 |
 
 - Calm play with music in it is −21.2 in the air, −19.9 in a street, −21.3 on an errand: inside −20 ±1.5. The two scenes without music (afloat, inside) are −25.5 and −17.7.
-- No loudest 400 ms is over −10; the highest true peak is under −3 dBTP. The aircraft's pass and the band have not moved (D162).
+- No loudest 400 ms is over −10; the highest true peak at the output is −3.3 dBTP. (The bench's telephone filter comes after the limiter and rings: through it a peak reads up to +0.3. That is the model of a loudspeaker, not what the game puts out.) The aircraft's pass and the band have not moved (D162).
 - **The limiter is one now** (`src/gull/app/sound/limit/`): an AudioWorklet that looks 2 ms ahead at the true peak and holds −1.3 dBTP, after the browser's compressor, which lets the first 2 ms of a crack by. In these scenes nothing reaches it: it is there for what the scenes do not have. Its unit test gives it noise 12 dB over, inter-sample peaks, a crack, a gun and a square; none passes −1.
 - **The music makes room** (`stage/room.ts`): under a cue −5 dB, and −5 more about 1.4 and 2.8 kHz, for 0.7 s; a guard's call −6 and −6 for 1.1 s; an alarm −8 and −6 for 1.6 s; the missiles' siren −8 and −6 for 6 s.
 
@@ -72,9 +72,14 @@ Buses: the gull; `near` (the room it is in); the world; people; the mission's cu
 | `sam_siren` | 18.1 → 18.1 | 20.7 → 20.7 | 22.0 → 22.1 | 35.5 → 35.7 | 18.2 → 18.1 | 25.1 → 25.0 | 16.3 → 16.2 | 14.7 → 14.8 | 17.5, 17.1 |
 | `lost` | 21.7 | 18.2 | 20.5 | 26.8 | 21.1 | 16.8 | 19.5 | 16.1 |  , 16.9 |
 | `spotted` | 13.8 | 7.0 | 12.3 | 26.9 | 11.2 | 11.1 | 9.9 | 5.9 |  , 6.3 |
+| `tank_gun` | 14.5 | 23.8 | 19.1 | 23.9 | 13.2 | 16.3 | 19.6 | 14.7 |  , 12.4 |
+| `radio_open` | 3.9 | 2.7 | 8.5 | 33.1 | 5.2 | 6.2 | 1.6 | 0.3 |  , 4.2 |
+| `slip` | 8.8 | 7.2 | 14.8 | 26.9 | 7.6 | 12.1 | 3.8 | 6.7 |  , 7.8 |
+| `typed` | 17.9 | 23.1 | 23.2 | 37.3 | 19.9 | 20.0 | 17.1 | 14.9 |  , 15.4 |
+| `photo` | 13.1 | 27.0 | 20.9 | 47.6 | 15.3 | 22.5 | 20.6 | 16.5 |  , 13.5 |
 
 
-The last column is the least of the eight states through a telephone's band (350 Hz to 8 kHz, one channel). The delivery was the one that failed: 1.3 dB at the first rung, 12.8 now. The siren is listened to over its first three seconds in both. The new effects have no old figure. The small sounds of the plates are told by the plate as well, and are meant to be small.
+The last column is the least of the eight states through a telephone's band (350 Hz to 8 kHz, one channel). The delivery was the one that failed: 1.3 dB at the first rung, 12.8 now. The siren is listened to over its first three seconds in both: it winds up slowly, and over its first 0.6 s alone it stands only 0.5 dB up at the third rung. `spotted` was raised 1 dB and a little more after this run, and has not been measured in the mix since. **The radio's click does not reach 6** in five of the eight states (0.3 at the third rung): the line it opens is read, so it was not made louder. The tag stands less high than it did at the rungs: its 15 dB spike at 5 kHz is what stood there. The new effects have no old figure. The small sounds of the plates are told by the plate as well, and are meant to be small.
 
 **Found on the way**: the tank's gun sixty metres off was no louder than the quay (90 per cent of it under 250 Hz, −21 LUFS where −10 was asked) and all but silent on a telephone; it has a bark at 0.3 to 1.5 kHz now and is 7 dB louder.
 
@@ -86,7 +91,7 @@ The last column is the least of the eight states through a telephone's band (350
 
 ## The controls, proved (`tests/e2e/sound.e2e.cjs`, on CI, dB RMS where the sound goes out)
 
-Music at nought: the music's way −200, the effects −5. Effects at nought: effects and interface −200, the music still −39 out. Master at nought: −115. The mute, tails and halls and all: −118 within 0.3 s of the press, all of the window past the first tenth of a second; let go, −15. It holds after a reload, on the title before a file: −200. Listening on headphones, speakers and one ear, and Even sound: each heard, and Even sound through its own node. In the pause menu the effects are −200 and the interface is heard. By key, by mouse and by the pad's layer. **Not proved in a browser**: a thumb (the rule goes by the click, which a thumb makes; the `touch` suites pass).
+Music at nought: the music's way −200, the effects −5. Effects at nought: effects and interface −200, the music still there. Master at nought: −115. The mute, tails and halls and all: −118 within 0.3 s of the press, all of the window past the first tenth of a second; let go, −15. It holds after a reload, on the title before a file: −200. Listening on headphones, speakers and one ear, and Even sound: each heard, and Even sound through its own node. In the pause menu the effects are −200 and the interface is heard. By key, by mouse and by the pad's layer. **Not proved in a browser**: a thumb (the rule goes by the click, which a thumb makes; the `touch` suites pass).
 
 ## Cost
 
@@ -101,15 +106,14 @@ Music at nought: the music's way −200, the effects −5. Effects at nought: ef
 ## Tools and recordings
 
 - Made with the repository's own code, `ffmpeg` (LGPL/GPL, already here) for decoding and MP3, and numpy (BSD) for looking at spectra. No package installed, no dependency added.
-- **Recordings, both CC0, from opengameart.org, read 29 December 2026** (licence texts and the SHA-256 of the files as fetched in `public/sound/licences/`): *Typewriter sounds* by Cassie-OrbitGames (`/content/typewriter-sounds`), eight keys in `keys.wav`, 51 KB; *202 More Sound Effects* by OwlishMedia (`/content/202-more-sound-effects`), eight sheets of paper and two shutters in `paper.wav`, 135 KB. They are layers: the key under `ui_press` and a headline, paper in the desk's sheets, the stamps, an order done, a slip and a photograph, the shutter in the tag. Better than the model by measure for paper (the modelled shutter alone is 11 dB proud at 3.2 kHz, the recorded one with the camera's body is not proud anywhere); for the key by its many small parts. Without them (a failed fetch) every sound falls back to a whole model.
+- **Recordings, both CC0, from opengameart.org, read 29 December 2026** (licence texts and the SHA-256 of the files as fetched in `public/sound/licences/`): *Typewriter sounds* by Cassie-OrbitGames (`/content/typewriter-sounds`), eight keys in `keys.wav`, 51 KB; *202 More Sound Effects* by OwlishMedia (`/content/202-more-sound-effects`), eight sheets of paper and two shutters in `paper.wav`, 135 KB. They are layers: the key under `ui_press` and a headline, paper in the desk's sheets, the stamps, an order done, a slip and a photograph, the shutter in the tag. **By measure only one is plainly better than its model** (`audit.ts --models` makes them without): the shutter, 11 dB proud at 3.2 kHz as a model and proud nowhere with the recording. The keys have more top (a headline's centroid 1.0 kHz as a model, 2.1 with them). For the paper, the stamps and an order done, the figures are the same either way: there the case for a recording is only that paper is hard to model, and nobody here can hear whether it is made. Without them (a failed fetch) every sound falls back to a whole model.
 - Kenney's packs were not used: the download asks a question on the page that would have had to be answered by script. The CC0 orchestral library was not used.
 
 ## Tests
 
 - New: `uiSounds` (9), `limiter` (8), `room` (3). Changed: `foley` (slate's centroid was held over 2 kHz, which the audit found harsh: now 0.9 to 2.5), `audioLedger` (the desk's family).
 - Run here, exit 0: those five and `sound`, `soundStore`, `stage`, `story`, `text`, `playbill`: 126 tests; `soundPlaces` and `jetSound` besides. Type check and lint clean. The full `npm test` was left to CI.
-- `sound` browser suite on CI: 39 of 39, 6.6 minutes.
-- CI on 8443a06: every job passed. The last commit's result is in the hand-back.
+- CI on 8443a06: every job passed; `sound` 39 of 39 in 6.6 minutes. Two of those checks proved less than they said (the interface was listened to after its tenth of a second was over; after the reload nothing was playing), and were made to prove it in the commit after. The last commit's result is in the hand-back.
 
 ## Left
 
@@ -122,7 +126,7 @@ Music at nought: the music's way −200, the effects −5. Effects at nought: ef
 - **D605** The interface has no volume of its own: it follows the effects' and the mute. Recommended: leave it.
 - **D606** How far the music steps back under a cue, a call, an alarm and a warning: the figures above.
 - **D607** The game as a whole sits at about −20 LUFS in play, music in.
-- **D608** Recordings under the typewriter's key, paper and the shutter; everything else is still made in code.
+- **D608** Recordings under the typewriter's key, paper and the shutter; everything else is still made in code. By measure only the shutter needs one: the reel is the judge of the other two.
 - **D609** Sound begins at the first gesture on the title, not at the first briefing.
 - **D610** The radio's click, a slip for a line in the feed and a typed headline are heard in play. If they tire, they are one line each in `platesSaid`.
 - **D611** The tank's gun, the missiles and a jet's strike are 2 to 8 dB louder than they were, under the pass. A pass itself is as approved.

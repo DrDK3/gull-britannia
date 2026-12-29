@@ -283,7 +283,7 @@ The least is the delivery's stamp, a low thump, in a street and at the third run
 
 ### With the music at its new level (O-127)
 
-The tables above are the stage's own, of December 2026 before O-127, with the score as quiet as it then was. With a stand-in at the new score's levels (the title −19 LUFS, a calm bed −26, all three rungs −21), old mix and new:
+The tables above are the stage's own, of December 2026 before O-127, with the score as quiet as it then was. With a stand-in at the new score's levels (the title −19 LUFS, a calm bed −26, −21 at the third rung), old mix and new:
 
 | State | As found (LUFS, loudest 400 ms, dBTP) | Old mix, music at its new level | New mix | Telephone: old, new (LUFS) |
 | --- | ---: | ---: | ---: | ---: |
@@ -300,8 +300,8 @@ The tables above are the stage's own, of December 2026 before O-127, with the sc
 | seen | −19.6, −11.4, −4.0 | −16.8, −11.4, −4.0 | −16.6, −10.5, −4.1 | −20.2, −20.1 |
 | warning | −18.9, −13.5, −5.9 | −18.6, −13.4, −5.7 | −18.7, −13.5, −5.7 | −23.1, −23.3 |
 | pass | −19.0, −12.8, −4.2 | −18.9, −12.8, −4.2 | −18.9, −12.8, −4.2 | −22.0, −22.0 |
-| gun | −20.9, −18.9, −4.3 | −20.9, −18.9, −4.3 | −20.9, −18.8, −4.3 | −32.4, −32.3 |
-| end | −15.9, −13.7, −4.9 | −17.6, −13.0, −4.1 | −17.9, −13.8, −3.8 | −19.7, −20.3 |
+| gun | −20.9, −18.9, −4.3 | −20.9, −18.9, −4.3 | −20.4, −15.9, −3.9 | −32.4, −29.0 |
+| end | −15.9, −13.7, −4.9 | −17.6, −13.0, −4.1 | −17.9, −13.9, −5.0 | −19.7, −20.2 |
 | paused | −57.4, −54.1, −43.2 | −35.4, −32.0, −21.2 | −35.4, −32.0, −21.2 | −37.1, −37.1 |
 
 What must be heard, old mix → new (dB):
@@ -319,6 +319,11 @@ What must be heard, old mix → new (dB):
 | `sam_siren` | 18.1 → 18.1 | 20.7 → 20.7 | 22.0 → 22.1 | 35.5 → 35.7 | 18.2 → 18.1 | 25.1 → 25.0 | 16.3 → 16.2 | 14.7 → 14.8 | 17.5, 17.1 |
 | `lost` | 21.7 | 18.2 | 20.5 | 26.8 | 21.1 | 16.8 | 19.5 | 16.1 |  , 16.9 |
 | `spotted` | 13.8 | 7.0 | 12.3 | 26.9 | 11.2 | 11.1 | 9.9 | 5.9 |  , 6.3 |
+| `tank_gun` | 14.5 | 23.8 | 19.1 | 23.9 | 13.2 | 16.3 | 19.6 | 14.7 |  , 12.4 |
+| `radio_open` | 3.9 | 2.7 | 8.5 | 33.1 | 5.2 | 6.2 | 1.6 | 0.3 |  , 4.2 |
+| `slip` | 8.8 | 7.2 | 14.8 | 26.9 | 7.6 | 12.1 | 3.8 | 6.7 |  , 7.8 |
+| `typed` | 17.9 | 23.1 | 23.2 | 37.3 | 19.9 | 20.0 | 17.1 | 14.9 |  , 15.4 |
+| `photo` | 13.1 | 27.0 | 20.9 | 47.6 | 15.3 | 22.5 | 20.6 | 16.5 |  , 13.5 |
 
 
 **Even sound** (Settings, off by default): a soft three to one before the limiter. The three quietest and the three loudest as heard: title −46.6 to −35.9 LUFS, calm flight −23.0 to −21.9, afloat −25.5 to −22.8; loudest 400 ms at rung 3 −12.2 to −15.2, five jets −12.8 to −16.4, inside −14.8 to −18.7.

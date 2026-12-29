@@ -125,10 +125,13 @@ async function inTheGame(browser, t) {
     t.check('controls: the mute is silence within a tenth of a second, tails and all, and lets go', a.out > -60 && muted.out < -90 && back.out > -60, JSON.stringify([a, muted, back]));
     const m0 = await levels(page, `${LOUD} g.updateSettings({ master: 0 })`, 300);
     const e0 = await levels(page, `g.updateSettings({ master: 0.8, effects: 0 }); ${LOUD} g.audio.desk('ui_press');`, 500);
+    // The press is a tenth of a second long, so the interface is listened to at once, at nought and then turned up.
+    const d0 = await levels(page, "g.audio.desk('ui_press')", 120);
     const u0 = await levels(page, `g.updateSettings({ effects: 0.9, music: 0 }); ${LOUD}`, 500);
     await page.evaluate(() => window.__gull.game.updateSettings({ music: 0.6 }));
     t.check('controls: the master at nought silences everything', m0.out < -90, JSON.stringify(m0));
-    t.check('controls: effects at nought silences the effects and the interface, and not the music’s own way', e0.fx < -90 && e0.desk < -90, JSON.stringify(e0));
+    const d1 = await levels(page, "g.audio.desk('ui_press')", 120);
+    t.check('controls: effects at nought silences the effects and the interface, and not the music’s own way', e0.fx < -90 && e0.music > -70 && d0.desk < -90 && d1.desk > -70, JSON.stringify([e0, d0, d1]));
     t.check('controls: music at nought silences the music and nothing else', u0.music < -90 && u0.fx > -60, JSON.stringify(u0));
     for (const how of ['headphones', 'one', 'speakers']) {
       const h = await levels(page, `g.updateSettings({ listening: '${how}' }); g.audio.play('deliver');`, 600);
@@ -155,9 +158,12 @@ async function inTheGame(browser, t) {
   await still(page, async () => {
     await page.keyboard.press('Tab');
     await waitFor(page, () => window.__gull.game.audio.running, undefined, 5000);
-    const m = await levels(page, "g.audio.play('deliver'); g.audio.desk('ui_press');", 2500);
-    t.check('controls: the mute holds after a reload, on the title', (await page.evaluate(() => window.__gull.game.state.settings.muted)) && m.out < -90, JSON.stringify(m));
-    await page.evaluate(() => window.__gull.game.toggleMute());
+    // Once what is played has been baked: it sounds, and nothing of it goes out; let go, it does.
+    await levels(page, "g.audio.play('deliver'); g.audio.desk('ui_press');", 4000);
+    const muted = await page.evaluate(() => window.__gull.game.state.settings.muted);
+    const m = await levels(page, "g.audio.desk('ui_press')", 120);
+    const free = await levels(page, "g.toggleMute(); g.audio.desk('ui_press');", 120);
+    t.check('controls: the mute holds after a reload, on the title', muted && m.desk > -70 && m.out < -90 && free.out > -70, JSON.stringify([m, free]));
   });
   t.check('no page errors in the game', errors.length === 0, errors.slice(0, 3).join(' | '));
 }
