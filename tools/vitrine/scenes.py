@@ -539,7 +539,7 @@ def tobacconist(w):
     for i in range(14):
         x = 0.11 + i * WIDE / 14
         if i % 3:
-            jar(w, x, 0.8, 0.62, [['#3a2010', '#5a3418'], ['#6a4420', '#4a2a12']][i % 2], 1.35, 'SHAG' if i % 2 else 'FLAKE', n=90, big=0.012, lid='#c79a4a')
+            jar(w, x, 0.8, 0.62, [['#3a2010', '#5a3418'], ['#6a4420', '#4a2a12']][i % 2], 1.35, 'TWIST' if i % 2 else 'FLAKE', n=90, big=0.012, lid='#c79a4a')
         else:
             tin(w, x, 0.8, 0.62, 0.075, 0.19, ['#2f5a3a', '#7a1c1c', '#223a6a'][i // 3 % 3], 'SNUFF', band='#d8b860')
     cols = [('#f0e8d4', '#a8231c'), ('#223a6a', '#f0e6c8'), ('#a8231c', '#f0e6c8'), ('#2f5a3a', '#d8b860'), ('#d8b040', '#5a1c14')]
