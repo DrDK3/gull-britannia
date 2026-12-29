@@ -59,13 +59,53 @@ So a shop's glass has its own image (`shopPane`, `src/render/fabric/shopWindow.t
 - **Two neighbouring bays never match:** each bay is 1.1 m further along its display, and turn about with the second one where the trade has it.
 - **On the card** the sheet takes about 78 MB on Balanced and Ultra (32 MB before) and 20 MB on Smooth (8 MB before). This is worked out from the sizes, not measured.
 
-@@FIGURES@@
+## What it costs
+
+**A frame** (row C-23's way: the old shader and the new turn about in one page, 960 by 540, software renderer, milliseconds, the mean of four readings):
+
+| Preset | Eye | Old | New | Ratio |
+| --- | --- | --- | --- | --- |
+| Smooth | Wool shop, windows about a third of the picture | 3,817 | 3,819 | 1.00 |
+| Smooth | Jeweller | 3,508 | 3,557 | 1.01 |
+| Smooth | Along Fairfax Place | 3,372 | 3,602 | 1.07 |
+| Balanced | Wool shop | 4,880 | 4,539 | 0.93 |
+| Balanced | Jeweller | 4,042 | 3,926 | 0.97 |
+| Balanced | Along Fairfax Place (**two old readings and one new**: the time ran out) | 3,923 | 4,096 | 1.04 |
+| Ultra | Not timed | | | |
+
+- The Balanced readings scatter widely (the wool shop's old ones run from 3,945 to 6,060), so they say "no more than the noise", not "faster".
+- The first version cost 24 to 33 per cent more on Balanced. It read the sheet wherever there was a wall; the one shipped reads it only at glass, and one texel a step. The Smooth readings are of the first version, whose flat path is the same.
+- **Per preset:** Smooth, one read of the sheet and no steps. Balanced and Ultra, up to 14 steps and two halvings within the near distance, one read beyond it. None of this was timed on a real graphics card.
+
+**The start.** `tools/measure-load.cjs`, three runs each, turn about, seconds to the title:
+
+| | Runs | Median |
+| --- | --- | --- |
+| Before (`lead/b10` at 9eb8509) | 38.8, 37.3, 37.6 | 37.6 |
+| After | 44.1, 36.5, 38.1 | 38.1 |
+
+Another agent's browsers ran beside most of these six, so half a second between the medians proves nothing either way. On CI, one run each and nothing beside it, the gate's own title came at 17.7 s before and 16.3 s after.
+
+| At the title, on Smooth | Before | After | Cap |
+| --- | --- | --- | --- |
+| Programs | 53 | 53 | 56 |
+| Vertices | 7,538,271 | 7,534,035 | 7,730,000 |
+| Things made | 1,345 | 1,345 | 1,726 |
+
+No cap was raised. The displays are asked for after the town's first drawing and are not in the title's count.
+
 
 ## Pictures (`docs/screenshots/vitrine/`)
 
 `sheet-before.jpg` and `sheet-after.jpg` are every display. `blotches-one-term-a-run.jpg` is the test above. The pairs are before on the left, after on the right, at one eye:
 
-@@PICTURES@@
+| Preset | Pairs |
+| --- | --- |
+| Balanced | From the pavement `balanced-pavement-noon`, `-pavement-wool`; across the street `-across-wool`, `-across-jeweller`, `-across-tobacconist`; along a street `-street-noon`, `-street-evening`, `-street-night`, `-victoria-road`; from a gull's height `-gulls-height`; `-close-night`; `-quay-wet`; the Butterwalk `-butterwalk`, `-butterwalk-night` |
+| Smooth | `smooth-pavement-noon`, `-street-noon`, `-street-evening`, `-close-night`, `-quay-wet` |
+| Ultra | `ultra-pavement-noon`, `-close-noon`, `-street-evening`, `-close-night` (no wet pair was taken) |
+
+In `balanced-gulls-height` both halves are the new build with the old wall's shader put back on the left. Every other pair is two builds.
 
 ## The other shop windows
 
@@ -119,7 +159,23 @@ Every word is in `src/render/fabric/windowWords.json`, which the tool reads and 
 - `src/render/landmarks.ts`: `Kit.display`, two derivatives and the sheet's uniform in the kit's shader. `src/render/landmarks67/surfaces.ts`: `DRESS.goods`. `src/render/landmarks67/butterwalk.ts`: the goods. Marked `(vitrine)`.
 - Nothing solid changed. The Butterwalk's near shops are drawing only. A trial bake should change no cell and no list.
 
-@@TESTS@@
+## What was run
+
+- **Type check and lint:** clean, before and after the merge with `lead/b10`.
+- **Unit tests here, each file alone:** shopWindows 5 (new), shops 6, trades67 8, housesSame 1, facadeAudit 14, nearThings 14, nightLamps 3, signsFit 12, finish 9, landmarks67 6, threeFronts 3, patina 5, carGlass 11, mirrorShadows 4, weather 16, survey 44, places 13, photoLedger 9, photoGrounds 5. All pass. The full `npm test` was left to CI.
+- **CI caught three faults of mine**, all mended: the patina's test holds the words of the line that lights a shop; the photographs' ledger and the `budget` suite both count every file in `public/photo/` (hence `public/windows/`).
+- **CI, run 52434045967 on 9b8ada6: every job green**, 23 browser suites and the unit tests in 8 parts. `budget` took 22.6 minutes there against 10.2 on `lead/b10`; run again on the same commit it took 13.3. The added time was spread over the Balanced views. It may be the machine, and it is worth watching.
+
+| Suite | Before (`lead/b10`, 52425525655), minutes | After, minutes |
+| --- | --- | --- |
+| budget (51 of 51 both) | 10.2 | 22.6, then 13.3 |
+| gate | 8.1 | 7.8 |
+| onboarding (47 of 47 both) | 4.3 | 3.8 |
+| settings | 7.2 | 9.8 |
+| launch | 8.7 | 8.2 |
+| a11y | 16.6 | 11.8 |
+
+- **Browsers:** two of my own jobs overlapped for under a minute on the 28th, and my last loading runs ran beside other agents' browsers. No command was refused. Nothing was baked, installed or downloaded.
 
 ## For `CLAUDE.md`
 
