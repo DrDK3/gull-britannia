@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import '../../src/gull/view/finish';
-import { CLOUDS, CLOUD_PARS_GLSL, CLOUD_PER_M, CLOUD_SHADE, installCloudShade, moveCloudShade, setCloudShade, shadeCover, shadeTaken, sunLeft } from '../../src/gull/view/cloudShade';
+import { CLOUDS, CLOUD_PARS_GLSL, CLOUD_PER_M, CLOUD_SHADE, CLOUD_TURN, installCloudShade, moveCloudShade, setCloudShade, shadeCover, shadeTaken, sunLeft } from '../../src/gull/view/cloudShade';
 import { installFinish } from '../../src/gull/view/finish';
 import { SkyDome } from '../../src/gull/view/skyDome';
 import { cloudNoise } from '../../src/render/noiseTile';
@@ -45,7 +45,7 @@ describe('where it lies', () => {
   };
   const wrap = (x: number) => ((x % 1) + 1) % 1;
   /** Where the sky draws the cloud before the sun, for an eye at (x, z): the noise's place (skyDome.ts, its lowest level). */
-  const before = (sky: SkyDome) => ({ x: (sun.x * 0.125) / (sun.y + 0.055) + sky.drift.x, y: (sun.z * 0.125) / (sun.y + 0.055) + sky.drift.y });
+  const before = (sky: SkyDome) => ({ x: (sun.x * CLOUD_TURN) / (sun.y + 0.055) + sky.drift.x, y: (sun.z * CLOUD_TURN) / (sun.y + 0.055) + sky.drift.y });
   it('is not worked on the Smooth setting, and is on the others (D531)', () => {
     expect(shadeCover('low', 0.35)).toBe(0);
     expect(shadeCover('high', 0.35)).toBe(0.35);
