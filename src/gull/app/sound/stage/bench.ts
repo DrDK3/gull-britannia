@@ -9,7 +9,8 @@ import type { V3 } from '../../../game/world';
 import { cueSeconds } from '../music/arrange';
 import { cueByName } from '../music/catalogue';
 import { NoteCache, renderCue } from '../music/mix';
-import { FOLK_DB, FOLK_KNEE, kneeCurve, MUSIC_BUS_SHARE, RADIO_DB, RADIO_SPEAKER, SCORE_TRIM_DB } from '../music/player';
+import { recorded } from '../music/offline'; // handoff: (overture) the score is recorded; only the scene's bands are cues
+import { FOLK_DB, FOLK_KNEE, kneeCurve, MUSIC_BUS_SHARE, PARADE_DB, RADIO_DB, RADIO_SPEAKER, SCORE_TRIM_DB } from '../music/player';
 import { fetchPacks } from '../music/renderer';
 import { Synth, masterParts, seeded } from '../synth';
 import { ONE_EAR_DB, evenPress } from '../../audio';
@@ -75,6 +76,15 @@ function musicOf(cue: string, rung: number, secs: number): { left: Float32Array;
     musicCache.set(key, (st = { left: Float32Array.from(x.left), right: Float32Array.from(x.right) }));
   }
   return st;
+}
+
+/** handoff: (overture) Have a recorded track's sound ready for `musicOf`. */
+async function bringTrack(cue: string, rung: number, secs: number): Promise<void> {
+  const key = `${cue}:${rung}`;
+  if (musicCache.has(key)) return;
+  const st = await recorded(cue, rung, secs + 4, RATE);
+  if (!st) throw new Error(`the music for ${cue} did not come`);
+  musicCache.set(key, st);
 }
 
 interface Rig {
@@ -201,6 +211,7 @@ function playMusic(r: Rig, cue: string, rung: number, secs: number, into: AudioN
 /** Render a scene: its beds, its music and its shots, with one shot more, or its shots alone (`bare`). */
 export async function renderScene(sc: StageScene, o: { how?: Listening; even?: boolean; extra?: { name: string; gainDb: number; t: number }; bare?: boolean; seed?: number } = {}): Promise<Take> {
   await bringPacks();
+  if (sc.music && !o.bare) await bringTrack(sc.music.cue, sc.music.rung, sc.secs);
   const r = rig(sc.secs, o.how, o.even, o.seed);
   const { engine } = r;
   if (sc.music && !o.bare) playMusic(r, sc.music.cue, sc.music.rung, sc.secs, r.music);
@@ -421,7 +432,7 @@ export async function besideMusic(hows: Listening[] = ['speakers', 'headphones',
   const secs = 14;
   const kinds = [
     { key: 'bandstand', cue: 'folk', db: FOLK_DB - toDb(MUSIC_BUS_SHARE), knee: FOLK_KNEE as number | undefined, box: false },
-    { key: 'parade', cue: 'm2', db: SCORE_TRIM_DB, knee: undefined, box: false },
+    { key: 'parade', cue: 'm2', db: PARADE_DB - toDb(MUSIC_BUS_SHARE), knee: undefined, box: false },
     { key: 'wireless', cue: 'radio_beat', db: RADIO_DB - toDb(MUSIC_BUS_SHARE), knee: undefined, box: true },
   ];
   const level = async (k: (typeof kinds)[number], how: Listening, yaw?: number): Promise<number> => {
@@ -511,7 +522,7 @@ export async function reel(how: Listening): Promise<{ pcm: string; rate: number;
     // File 2's band on the lawn, from the air: over it and away.
     const secs = 16;
     const r = rig(secs, how);
-    playMusic(r, 'm2', 0, secs, r.engine.stand('parade', { e: 0, n: 0, h: 5 }, r.music, { falls: false }), SCORE_TRIM_DB, 4);
+    playMusic(r, 'm2', 0, secs, r.engine.stand('parade', { e: 0, n: 0, h: 5 }, r.music, { falls: false }), PARADE_DB - toDb(MUSIC_BUS_SHARE), 4);
     parts.push({ name: 'over the parade’s band and away', t: await run(r, secs, (t) => {
       const me = { e: 5, n: -55 + 8 * t, h: 17 };
       r.engine.ear = { at: me, yaw: 0, pitch: 0 };
@@ -554,6 +565,7 @@ export async function reel(how: Listening): Promise<{ pcm: string; rate: number;
     const secs = 22;
     const r = rig(secs, how);
     const me = { e: 0, n: 0, h: 6 };
+    await bringTrack('m1', 0, secs);
     playMusic(r, 'm1', 0, secs, r.music);
     parts.push({ name: 'three jets over the quay, and the ear coming back', t: await run(r, secs, (t) => {
       const n = 900 - 110 * t;

@@ -7,6 +7,7 @@
 import { barSoundings, type Cue, type Part } from './arrange';
 import { CUES, cadence, promotion, retake, sting, tension, tryout, type StingName } from './cues';
 import type { InstName } from './instruments';
+import type { Piece, ScoreManifest } from './manifest';
 
 const made = new Map<string, Cue>();
 
@@ -42,4 +43,14 @@ export function soundingsFor(name: string, bar: number, rung: number, filter?: s
   const cue = cueByName(name);
   if (!cue) return [];
   return barSoundings(cue, bar, rung, filter ? FILTERS[filter] : undefined);
+}
+
+/** The recorded score's pieces, by the shipped manifest (the sound board's list). Nothing if it cannot be had. */
+export async function scorePieces(): Promise<Record<string, Piece>> {
+  try {
+    const r = await fetch(new URL(`${import.meta.env.BASE_URL}music/score/score.json`, document.baseURI));
+    return r.ok ? ((await r.json()) as ScoreManifest).pieces : {};
+  } catch {
+    return {};
+  }
 }

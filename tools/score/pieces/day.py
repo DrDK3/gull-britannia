@@ -183,7 +183,7 @@ def rung(s, k, plan):
         s.play('timpani', [Note(c.beat, 1, next(m for m in range(40, 52) if m % 12 == c.bass), .6) for i, c in enumerate(ch) if i % 2 == 0], -33)
 
 
-BED = dict(target=-23.0, ceiling=-3.2, tilt=(('peak', 280, 0.7, -1.5), ('hs', 4500, 2.0), ('hs', 10000, 1.5)))
+BED = dict(target=-23.0, ceiling=-3.2, tilt=(('peak', 280, 0.7, -2), ('peak', 580, 0.9, -2), ('hs', 4500, 2.0), ('hs', 10000, 0.5)))
 LAYER = {1: -28.5, 2: -23.5, 3: -23.0}
 
 

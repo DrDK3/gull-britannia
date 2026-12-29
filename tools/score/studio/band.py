@@ -212,12 +212,11 @@ class Session:
         return self.desk.add(name, full, level, group, **{**dict(eq=(('hp', 180),), room=None, studio=-18, plate=-14), **desk})
 
 
-def comp(chs, pattern, lo, hi, n, vel=0.5, dur=0.4, root=False, seed='comp', art=''):
+def comp(chs, pattern, lo, hi, n, vel=0.5, dur=0.4, root=False, seed='comp', art='', bar=4.0):
     """Chords struck where a pattern of (beat in the bar, touch, length) says, led smoothly from one to the next."""
     out, last = [], None
     r = rng(seed)
     end = chs[-1].beat + chs[-1].dur
-    bar = 4.0
     b = chs[0].beat
     k = 0
     while b < end - 1e-6:

@@ -23,7 +23,7 @@ PRE = 0.12           # s of a piece's own beginning before its first beat
 FLOOR = -72          # dB: a tail ends when it has fallen this far under full scale
 
 #          Opus and MP3, bit/s
-RATES = {'theme': (66e3, 128e3), 'section': (52e3, 96e3), 'layer1': (26e3, 48e3), 'layer': (40e3, 80e3), 'action': (52e3, 96e3), 'sting': (64e3, 112e3), 'end': (64e3, 112e3)}
+RATES = {'theme': (66e3, 128e3), 'section': (43e3, 96e3), 'layer1': (24e3, 48e3), 'layer': (32e3, 72e3), 'action': (40e3, 96e3), 'sting': (52e3, 112e3), 'end': (64e3, 112e3)}
 
 
 def mark():
