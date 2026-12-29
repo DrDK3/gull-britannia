@@ -261,6 +261,12 @@ back; the order of drawing gave more for less. They are the next thing for the w
   both times: 53 programs of 56 and 7,538,271 vertices of 7,730,000 at the title, both times. No cap was touched.
 - After the last merge I looked at 03, 05, 13, x2 and x3 (night) on Balanced and Smooth, and 03 and x4 (hazy evening) on Ultra: the mends stand, and no
   mesh is missing.
+- **One check failed twice on CI and is not explained away here**: `onboarding`, "from clicking File 1 to the first possible input: under 10
+  seconds", 10.2 s and then 10.3 s on the rerun (run 52410850014 at 1de6aac; its other 46 checks passed, and every other job). The same
+  source read 8.5 s in run 52391093865, and the mends without the people and the yard 5.5 s in run 52361460718. Other branches' runs of
+  the day read 5.8 to 8.8 s, and `main` at f24a754, without this branch, 9.6 s. Timed here turn about against the lead's tree at d1a705d, four readings each, the machine full
+  (87 to 100% busy): 30.8, 20.2, 24.2, 19.6 s for the lead's (median 22.2), 21.5, 22.5, 21.9, 20.1 s for this branch (21.7). So no slowing is shown, the figure follows
+  the runner, and the limit has little room left. The limit was not touched. The run of the last commit, after merging f24a754, is in the hand-back.
 - The timings, the shimmer and the load times are of the branch before the people, the yard and the car windows were merged.
 - The mends' commits say "not yet looked at" in their subjects: they were looked at afterwards, before this was written.
 
