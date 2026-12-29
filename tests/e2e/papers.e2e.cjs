@@ -103,7 +103,8 @@ function kept(was, now, at = '') {
         b.scrollIntoView({ block: 'center' });
         const r = b.getBoundingClientRect();
         const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-        if (r.height < 36 || r.left < 0 || r.right > innerWidth + 0.5 || r.top < 0 || r.bottom > innerHeight + 0.5 || !(top === b || b.contains(top))) out.push(`${b.textContent.trim().slice(0, 24)} ${Math.round(r.width)}×${Math.round(r.height)} at ${Math.round(r.top)}, under ${top?.className || top?.tagName}`);
+        // (The sound's switch in the card's corner is smaller than the rest: 24 px is the least a target may be, WCAG 2.5.8.)
+        if (r.height < (b.classList.contains('gb-mute') ? 24 : 36) || r.left < 0 || r.right > innerWidth + 0.5 || r.top < 0 || r.bottom > innerHeight + 0.5 || !(top === b || b.contains(top))) out.push(`${b.textContent.trim().slice(0, 24)} ${Math.round(r.width)}×${Math.round(r.height)} at ${Math.round(r.top)}, under ${top?.className || top?.tagName}`);
       }
       return { n: all.length, out };
     }, sel);

@@ -1949,6 +1949,11 @@ body,
   text-align: center;
 }
 
+/* (landfall) On the results page there is a paragraph or more of it, beside its rule: set as type, not as a notice. */
+.gb-results .gb-debrief {
+  text-align: left;
+}
+
 /* A mission's cue (File 2's column at the stand): bold while it is the moment (its words come in capitals, so that
    the unit after the number stays a small s). */
 .gb-cue {
