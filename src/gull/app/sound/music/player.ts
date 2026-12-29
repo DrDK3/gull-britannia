@@ -199,7 +199,7 @@ export class MusicPlayer {
   private actionCalm?: number;
   /** When the last sting is done, and what stepped back for it comes back. */
   private duckedTill = 0;
-  private stings: { clip: string; at: number; asked: number; gain: number; step: number }[] = [];
+  private stings: { clip: string; at: number; asked: number; gain: number; step: number; then?: boolean }[] = [];
   private readonly figureAt = new Map<string, number>();
   private live = 0;
   private late = 0;
@@ -331,7 +331,8 @@ export class MusicPlayer {
 
   /**
    * What scoreWatch.ts has seen: a file's turn ('turn_m4': the music rests, so that the turn is heard), or a place of free
-   * flight ('place_castle', ':late' after dark: the section played next is one that suits it, and the suite is the hour's).
+   * flight ('place_castle', ':late' after dark: the section played next is one that suits it, and the suite is the hour's),
+   * or the hour itself ('hour', 'hour:late').
    * False if nothing came of it.
    */
   entry(name: string): boolean {
@@ -342,8 +343,8 @@ export class MusicPlayer {
       return true;
     }
     const wish = PLACE_WISH[name];
-    if (!wish || this.track !== 'free') return false;
-    this.wish = wish;
+    if ((!wish && !name.startsWith('hour')) || this.track !== 'free') return false;
+    this.wish = wish ?? this.wish;
     this.late_ = name.endsWith(':late');
     this.bring();
     return true;
@@ -396,9 +397,12 @@ export class MusicPlayer {
     this.track = '';
     this.tension = 0;
     this.chase = false;
-    if (!last) this.play(outcome === 'complete' ? 'complete' : 'compromised', 0, 1);
+    const said = outcome === 'complete' ? 'complete' : 'compromised';
+    const sting = !last && this.play(said, 0, 1);
     this.track = last ? 'epilogue' : outcome === 'complete' ? (missionId === 'm9' ? 'results_m9' : 'results') : carried ? 'results_carried' : 'results_lost';
     this.restart(last ? 7 : 4.2);
+    // The sheet's music has its first beat on the one after the sting's last bar (`startStings`).
+    if (sting) Object.assign(this.stings.at(-1)!, { at: this.now + 0.2, step: 0, then: true });
     this.bring();
   }
 
@@ -835,6 +839,10 @@ export class MusicPlayer {
       };
       src.start(x.at - pre, r.mark + p.at - pre);
       const long = p.bars * barOf(s.piece('stings')!, c);
+      if (x.then) {
+        this.nextAt = x.at + long;
+        return false;
+      }
       this.under!.to(gainOf(STING_DUCK_DB), now, x.at - 0.04 > now ? x.at - 0.04 : now, 0.04);
       this.duckedTill = Math.max(this.duckedTill, x.at + long);
       return false;

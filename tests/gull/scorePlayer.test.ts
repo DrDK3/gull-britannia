@@ -342,7 +342,7 @@ describe('when music plays', () => {
     r.player.music('free');
     await r.go(8);
     expect(section(r)).toMatch(/^day\//);
-    r.player.entry('place_town:late');
+    expect(r.player.entry('hour:late')).toBe(true);
     let t = 0;
     while (!/^night/.test(section(r) ?? '') && t++ < 60) await r.go(1);
     expect(section(r)).toMatch(/^night\//);
@@ -359,12 +359,16 @@ describe('when music plays', () => {
     expect(r.sim.sounding).toBe(0);
     await r.go(12);
     expect(section(r)).toBe('theme/theme');
+    const n = r.sim.starts.length;
     r.player.finish('complete', 'm1');
     await r.go(1);
     expect(r.player.trackNow).toBe('results');
     expect(section(r)).toBeUndefined();
     await r.go(8);
     expect(section(r)).toBe('ends/won');
+    // The sheet's first beat is the one after the sting's last bar (a bar of 2.4 s here), to the sample.
+    const [sting, end] = r.sim.starts.slice(n);
+    expect(Math.abs(end!.when - sting!.when - 2.4)).toBeLessThan(1.5 / SR);
     await r.go(12 * (240 / 116) + 60);
     expect(r.sim.sounding).toBe(0);
   });

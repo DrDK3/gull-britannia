@@ -69,9 +69,6 @@ export function part(inst: InstName, line: string, o: { pan?: number; gain?: num
 /** Bars joined into one line. */
 export const bars = (...xs: string[]): string => xs.join(' | ');
 
-/** Repeat a bar's text n times. */
-export const times = (n: number, bar: string): string[] => Array.from({ length: n }, () => bar);
-
 /** Chords line read (exported for cues). */
 export const chordLine = readChords;
 
@@ -181,39 +178,6 @@ export function comp(inst: InstName, cs: Chord[], pattern: [number, number, numb
   return { inst, pan: o.pan ?? 0, gain: o.gain ?? 1, evs };
 }
 
-/**
- * An arpeggio: the chord's voicing (low to high) played one note at a time on a written order (`order`: indices into
- * the voicing, −1 a rest), one note every `step` beats, each ringing `ring` beats.
- */
-export function arp(inst: InstName, cs: Chord[], order: number[], o: { lo: number; hi: number; n?: number; step?: number; ring?: number; vel?: number; pan?: number; gain?: number; from?: number; to?: number; skip?: number[]; bpb?: number }): Part {
-  const step = o.step ?? 0.5;
-  const bpb = o.bpb ?? 4;
-  const evs: Ev[] = [];
-  let prev: number[] | undefined;
-  const end = Math.max(...cs.map((c) => c.beat + c.dur));
-  let lastChord: Chord | undefined;
-  let v: number[] = [];
-  for (let i = 0; i * step < end - 1e-6; i++) {
-    const beat = i * step;
-    if (o.from !== undefined && beat < o.from) continue;
-    if (o.to !== undefined && beat >= o.to) continue;
-    if (o.skip?.includes(Math.floor(beat / bpb))) continue;
-    const c = chordAt(cs, beat);
-    if (!c) continue;
-    if (c !== lastChord) {
-      v = voiceLead(c, prev, o.n ?? 4, o.lo, o.hi);
-      prev = v;
-      lastChord = c;
-    }
-    const k = order[Math.round((beat - c.beat) / step) % order.length]!;
-    if (k < 0 || k >= v.length) continue;
-    const onBeat = Math.abs(beat - Math.round(beat)) < 1e-6;
-    // A harpist damps the strings when the harmony changes: a note rings to the chord's end and a little over.
-    evs.push({ beat, midi: v[k]!, dur: Math.min(o.ring ?? step * 1.5, c.beat + c.dur - beat + 0.15), vel: (o.vel ?? 0.55) * (onBeat ? 1 : 0.85) });
-  }
-  return { inst, pan: o.pan ?? 0, gain: o.gain ?? 1, evs };
-}
-
 /** The pitch of pitch class `pc` nearest to `near`, inside [lo, hi]. */
 function nearest(pc: number, near: number, lo: number, hi: number): number {
   let best = lo;
@@ -274,32 +238,6 @@ export function bassLine(inst: InstName, cs: Chord[], style: 'two' | 'walk' | 'r
     }
   });
   return { inst, pan: o.pan ?? 0, gain: o.gain ?? 1, evs };
-}
-
-/**
- * Brushes: a sweep through every beat and the tap on two and four, from bar `from` to bar `to` (bar numbers),
- * leaving out `skip`.
- */
-export function brushes(fromBar: number, toBar: number, o: { sweep?: number; tap?: number; skip?: number[]; pan?: number; gain?: number; bpb?: number } = {}): Part[] {
-  const bpb = o.bpb ?? 4;
-  const sw: Ev[] = [];
-  const tp: Ev[] = [];
-  for (let bar = fromBar; bar < toBar; bar++) {
-    if (o.skip?.includes(bar)) continue;
-    for (let b = 0; b < bpb; b++) {
-      sw.push({ beat: bar * bpb + b, midi: 60, dur: 0.8, vel: (o.sweep ?? 0.4) * (b % 2 ? 0.8 : 1) });
-      if (b % 2 === 1) tp.push({ beat: bar * bpb + b, midi: 60, dur: 0.2, vel: o.tap ?? 0.4 });
-    }
-  }
-  return [
-    { inst: 'brush', pan: (o.pan ?? 0.15) * 1, gain: o.gain ?? 1, evs: sw },
-    { inst: 'tap', pan: (o.pan ?? 0.15) * 1, gain: o.gain ?? 1, evs: tp },
-  ];
-}
-
-/** Every note of a part moved by `semis` (a tension figure or a sting put into another key). */
-export function transpose(p: Part, semis: number): Part {
-  return { ...p, evs: p.evs.map((e) => ({ ...e, midi: e.midi + semis })) };
 }
 
 // ------------------------------------------------------------------ time

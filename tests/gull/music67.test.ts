@@ -1,28 +1,26 @@
 /**
- * (score67) The score of 1967: no bar heard twice within three minutes in anything that plays on, no cue the same twice
- * running, the recorded notes, and when a turn, a place and a wireless are heard. docs/sound/music.md has the why.
+ * (score67; overture) The bands in the scene: no bar heard twice within three minutes in anything that plays on, no number
+ * the same twice running, their recorded notes; and what the music is told of a file's turn, a place and a wireless.
+ * docs/sound/music.md has the why.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { barSeconds, barSoundings, cueSeconds, type Cue } from '../../src/gull/app/sound/music/arrange';
+import { barSeconds, barSoundings, type Cue } from '../../src/gull/app/sound/music/arrange';
 import { cueByName } from '../../src/gull/app/sound/music/catalogue';
-import { CUES, GRADES, STING_NAMES, TAKES, TROUBLE, promotion, tension } from '../../src/gull/app/sound/music/cues';
-import { PLACE_CUES, RADIO, TURN_CUES } from '../../src/gull/app/sound/music/cues67';
+import { CUES, RADIO, TAKES } from '../../src/gull/app/sound/music/cues';
 import { hz } from '../../src/gull/app/sound/music/dsp';
 import { INSTRUMENTS, type InstName } from '../../src/gull/app/sound/music/instruments';
 import { fundamental, lufs } from '../../src/gull/app/sound/music/meter';
 import { NoteCache, renderCue } from '../../src/gull/app/sound/music/mix';
 import { MusicPlayer, RADIO_CAPTIONS } from '../../src/gull/app/sound/music/player';
 import { PACKS, PACK_BYTES, PACK_NAMES, dropPacks, hasVoice, packsHere, takePacks } from '../../src/gull/app/sound/music/recorded';
-import { END_TRACKS, TRACKS, barSounds, isFileTrack, radioPlace, titleFor } from '../../src/gull/app/sound/score';
+import { END_TRACKS, PLACE_WISH, TRACKS, isFileTrack, radioPlace, titleFor } from '../../src/gull/app/sound/score';
 import { PLACES_APART_S, PLACES_WITH_MUSIC, PLACE_AGAIN_S, ScoreWatch, TURNS, TURN_NEWS_S, WIRELESSES, WIRELESS_EARSHOT, wirelessAt, type ScoreFacts } from '../../src/gull/app/sound/scoreWatch';
-import { GRADES as SERVICE_GRADES } from '../../src/gull/game/service';
 import { PLACES, SHORE_NAME } from '../../src/gull/game/places';
 import { OPERATION_IDS } from '../../src/gull/game/operations';
 
 const SR = 48000;
-const FILES = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'm9out', 'free'];
 
 /** A bar as it is heard: who plays what, at which eighth of which beat. */
 const heardAs = (c: Cue, bar: number, rung = 0): string => {
@@ -48,15 +46,6 @@ describe('no bar twice', () => {
     return least;
   };
 
-  it('within three minutes of trouble, at any rung, in any file, across its own join', () => {
-    for (const f of FILES) {
-      const t = tension(f);
-      expect(cueSeconds(t), f).toBeGreaterThan(180);
-      expect(t.bars).toBe(TROUBLE.bars);
-      for (const rung of [1, 2, 3]) expect(soonest(t, t.bars * 2, rung), `${f} rung ${rung}`).toBeGreaterThanOrEqual(180);
-    }
-  });
-
   it('within three minutes of a band that plays on in the scene', () => {
     for (const name of ['m2', 'folk']) {
       const c = CUES[name]!;
@@ -64,12 +53,12 @@ describe('no bar twice', () => {
     }
   });
 
-  it('nor at all in the new pieces, which are played once', () => {
-    for (const name of ['title2', 'm9out', 'credits', ...RADIO, ...TURN_CUES, ...PLACE_CUES]) expect(soonest(CUES[name]!, CUES[name]!.bars), name).toBe(Infinity);
+  it('nor at all in the wireless’s numbers, which are played once', () => {
+    for (const name of RADIO) expect(soonest(CUES[name]!, CUES[name]!.bars), name).toBe(Infinity);
   });
 
-  it('and a cue heard again is another take of it, three before the first comes back', () => {
-    for (const name of ['title', 'm1', 'm9', 'cadence:m4', 'results', ...STING_NAMES.map((s) => `sting:${s}:m3`), ...TURN_CUES]) {
+  it('and a number heard again is another take of it, three before the first comes back', () => {
+    for (const name of RADIO) {
       const takes = Array.from({ length: TAKES }, (_, k) => cueByName(k ? `${name}#${k}` : name)!);
       const as = takes.map((c) => barSoundings(c, 0, 0).map((s) => `${s.inst}${s.midi} ${s.t.toFixed(4)} ${s.vel.toFixed(3)}`).join());
       expect(new Set(as).size, name).toBe(TAKES);
@@ -91,7 +80,7 @@ describe('the recorded notes', () => {
   });
 
   it('are in tune, begin and end at nothing, do not click, and are the same every time', () => {
-    for (const name of [...voices, 'twang', 'fuzz', 'mutetpt'] as InstName[]) {
+    for (const name of [...voices, 'twang'] as InstName[]) {
       const ins = INSTRUMENTS[name];
       const [lo, hi] = ins.range;
       for (const midi of ins.unpitched ? [60] : [lo + 2, Math.round((lo + hi) / 2), hi - 2]) {
@@ -113,7 +102,7 @@ describe('the recorded notes', () => {
   it('are not taken if they are not what they should be, and then the models play as loud, within 3 LU', () => {
     expect(hasVoice('ebass')).toBe(true);
     const on = (n: string) => lufs(renderCue(CUES[n]!, new NoteCache(SR, 64 << 20), { count: 8 }), SR);
-    const names = ['radio_beat', 'turn_m6', 'place_kingswear'];
+    const names = ['radio_beat', 'radio_polka', 'radio_late'];
     const real = names.map(on);
     dropPacks();
     expect(takePacks({ bass: file('bass').subarray(100), nothing: new Uint8Array(9) })).toBe(0);
@@ -123,34 +112,27 @@ describe('the recorded notes', () => {
 });
 
 describe('what is heard when', () => {
-  it('a file’s two tracks are the file’s, and the other new ones play once', () => {
+  it('a file’s two tracks are the file’s, the ends and the title are not, and the title is the one theme', () => {
     expect(['m9', 'm9out', 'free', 'm1'].every(isFileTrack)).toBe(true);
-    for (const n of Object.keys(TRACKS)) if (/^(turn|place|radio|results|credits|epilogue)/.test(n)) {
-      expect(isFileTrack(n), n).toBe(false);
-      expect(barSounds(n, TRACKS[n]!.bars - 1, 0, false), n).toBe(true);
-      expect(barSounds(n, TRACKS[n]!.bars, 0, false), n).toBe(false);
-    }
+    for (const n of Object.keys(TRACKS)) if (/^(title|results|credits|epilogue|parade|folk)/.test(n)) expect(isFileTrack(n), n).toBe(false);
     expect(END_TRACKS).toContain('results_m9');
-    expect(titleFor(['m1', 'm3'])).toBe('title');
-    expect(titleFor(['m1', 'm2', 'm3', 'm4'])).toBe('title2');
+    expect(titleFor([])).toBe('title');
+    expect(titleFor(['m1', 'm2', 'm3', 'm4'])).toBe('title');
   });
 
-  it('every file but the parade has a turn, by an order it has, twelve to twenty-five seconds long', () => {
+  it('every file but the parade has a turn, by an order it has', () => {
     for (const id of OPERATION_IDS) if (/^m\d$/.test(id) && id !== 'm2') {
       expect(TURNS[id]?.length, id).toBeGreaterThan(0);
       const src = readFileSync(join(__dirname, `../../src/gull/game/${id}.ts`), 'utf8');
       for (const o of TURNS[id]!) expect(src, `${id} ${o}`).toContain(`addObjective('${o}'`);
-      expect(cueSeconds(CUES[`turn_${id}`]!), id).toBeGreaterThan(12);
-      expect(cueSeconds(CUES[`turn_${id}`]!), id).toBeLessThan(25);
     }
   });
 
-  it('every place with music is in the gazetteer, in one country only, and has an evening', () => {
+  it('every place with music is in the gazetteer, in one country only, and has a section it would like, by day and after dark', () => {
     const known = new Set([...PLACES.map((p) => p.id), ...Object.keys(SHORE_NAME)]);
     const seen = new Set<string>();
-    expect(Object.keys(PLACES_WITH_MUSIC).sort()).toEqual([...PLACE_CUES].sort());
-    for (const [cue, ids] of Object.entries(PLACES_WITH_MUSIC)) {
-      expect(cueSeconds(CUES[`${cue}:late`]!), cue).toBeGreaterThan(cueSeconds(CUES[cue]!));
+    expect(Object.keys(PLACE_WISH).sort()).toEqual(Object.keys(PLACES_WITH_MUSIC).flatMap((c) => [c, `${c}:late`]).sort());
+    for (const ids of Object.values(PLACES_WITH_MUSIC)) {
       for (const id of ids) {
         expect(known, id).toContain(id);
         expect(seen, id).not.toContain(id);
@@ -186,7 +168,7 @@ describe('what is heard when', () => {
     // Two places' music are never close together.
     const v = new ScoreWatch();
     expect(run(v, 10, facts({ place: 'butterwalk' })).played).toEqual(['place_town']);
-    expect(run(v, PLACES_APART_S - 20, facts({ place: 'college', dark: true })).played).toEqual([]);
+    expect(run(v, PLACES_APART_S - 20, facts({ place: 'college', dark: true })).played).toEqual(['hour:late']); // The hour is told as it changes: the suite is the night's.
     expect(run(v, 30, facts({ place: 'college', dark: true })).played).toEqual(['place_college:late']);
     expect(run(new ScoreWatch(), 60, facts({ file: 'm3', place: 'butterwalk' })).played).toEqual([]);
   });
@@ -215,18 +197,6 @@ describe('what is heard when', () => {
     }
     expect(heard.slice(0, 5)).toEqual([`${RADIO[0]}#0`, `${RADIO[1]}#0`, `${RADIO[2]}#0`, `${RADIO[0]}#1`, `${RADIO[1]}#1`]);
     for (const n of RADIO) expect(RADIO_CAPTIONS[n], n).toMatch(/^A wireless: [^!]+$/);
-  });
-
-  it('a grade tells one more of the band than the last', () => {
-    expect(GRADES).toBe(SERVICE_GRADES.length);
-    let was = 0;
-    for (let g = 1; g <= GRADES; g++) {
-      // The kit is one player; two parts of one instrument are two.
-      const parts = promotion(g, 'title').parts;
-      const n = parts.filter((p) => !INSTRUMENTS[p.inst].unpitched).length + (parts.some((p) => INSTRUMENTS[p.inst].unpitched) ? 1 : 0) + parts.length / 100 + (parts.some((p) => p.inst === 'kick') ? 0.5 : 0);
-      expect(n, `grade ${g}`).toBeGreaterThan(was);
-      was = n;
-    }
   });
 
   it('the ladder going up and down on File 9’s way out does not take it back to the opening', () => {

@@ -16,8 +16,7 @@
  * notes (music/scene.ts), and have the floor when they are near.
  */
 import { barSeconds, cueSeconds } from './music/arrange';
-import { CUES, FOLK } from './music/cues';
-import { RADIO } from './music/cues67';
+import { CUES, FOLK, RADIO } from './music/cues';
 
 export { FOLK };
 

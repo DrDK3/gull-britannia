@@ -1,32 +1,98 @@
 /**
- * The score (agent maestro): the instruments' models, the written cues' craft, and their levels.
- * docs/sound/music.md says what each rule is for.
+ * The music as it is made (agent overture; the bands' tunes and instruments from agent maestro): the recorded score's
+ * files as they ship, by their manifest (what they weigh, how loud they are, that they fit one another bar for bar),
+ * and the live bands' instruments and written tunes. What is played when is scorePlayer.test.ts's; docs/sound/music.md
+ * says what each rule is for.
  */
+import { readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { barSoundings, cueSeconds, type Cue } from '../../src/gull/app/sound/music/arrange';
-import { CUES, GRADES, STING_NAMES, TAKES, cadence, promotion, retake, sting, tension } from '../../src/gull/app/sound/music/cues';
+import { CUES, TAKES, retake } from '../../src/gull/app/sound/music/cues';
 import { hz } from '../../src/gull/app/sound/music/dsp';
 import { INSTRUMENTS, INST_NAMES } from '../../src/gull/app/sound/music/instruments';
-import { fundamental, lufs, spectrum } from '../../src/gull/app/sound/music/meter';
-import { NoteCache, renderBar, renderCue } from '../../src/gull/app/sound/music/mix';
+import { barOf, type ScoreManifest } from '../../src/gull/app/sound/music/manifest';
+import { fundamental } from '../../src/gull/app/sound/music/meter';
+import { NoteCache, renderBar } from '../../src/gull/app/sound/music/mix';
 import { chordAt, inChord, nameOf } from '../../src/gull/app/sound/music/notation';
-import { MUSIC_BUS_SHARE, SCORE_TRIM_DB } from '../../src/gull/app/sound/music/player';
+import { STING_CLIPS } from '../../src/gull/app/sound/music/player';
+import { ACTION, PLACE_WISH, SUITE_OF, TRACKS } from '../../src/gull/app/sound/score';
 
 const SR = 48000;
-const FILES = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'm9out', 'free'];
-/** Every cue the game can play: the written ones, each file's trouble and cadence, and every sting in every key. */
-/** (score67) A cue that comes round changed, as the cue it then is. */
+/** (score67) A tune that comes round changed, as the tune it then is; and every other take of each. */
 const rounds = (c: Cue): Cue[] => (c.again ?? []).map((parts, k) => ({ ...c, name: `${c.name} round ${k + 2}`, parts }));
-const FIRST: Cue[] = [...Object.values(CUES), ...Object.values(CUES).flatMap(rounds), ...FILES.flatMap((f) => [tension(f), cadence(f), ...STING_NAMES.map((s) => sting(s, f))]), ...STING_NAMES.map((s) => sting(s, 'title')), ...['title', ...FILES].flatMap((f) => Array.from({ length: GRADES }, (_, k) => promotion(k + 1, f)))];
-/** (score67) And every other take of each. */
+const FIRST: Cue[] = [...Object.values(CUES), ...Object.values(CUES).flatMap(rounds)];
 const ALL: Cue[] = [...FIRST, ...FIRST.filter((c) => !c.loop).flatMap((c) => Array.from({ length: TAKES - 1 }, (_, k) => retake(c, k + 1)))];
 const DRUMS = new Set(INST_NAMES.filter((n) => INSTRUMENTS[n].unpitched));
-/** A typical effect's level, through the engine at 0 dB (the objective's and the delivery's, measure-sound). */
-const TYPICAL_EFFECT_DB = -25;
 
 const rms = (x: Float32Array) => Math.sqrt(x.reduce((a, v) => a + v * v, 0) / x.length);
 
-describe('the instruments', () => {
+describe('the recorded score, as it ships', () => {
+  const dir = join(__dirname, '../../public/music/score');
+  const man = JSON.parse(readFileSync(join(dir, 'score.json'), 'utf8')) as ScoreManifest;
+  const { theme, day, night, action, stings, ends } = man.pieces as Record<string, ScoreManifest['pieces'][string]>;
+  const mb = (piece: string, kind: 'opus' | 'mp3' = 'opus') => man.files[`${piece}.${kind}`]!.bytes / 1e6;
+
+  it('weighs what a download may: the theme under 1.5 MB, a suite under 2.6 and with all a file asks for under 4.1, the whole under 9 (17 in the fallback)', () => {
+    for (const [f, x] of Object.entries(man.files)) expect(statSync(join(dir, f)).size, f).toBe(x.bytes);
+    expect(mb('theme')).toBeLessThan(1.5);
+    // The suite is what a file waits for; the stings, the action and the ends come after it, while it plays.
+    for (const s of ['day', 'night']) expect(mb(s), s).toBeLessThan(2.6);
+    for (const id of Object.keys(SUITE_OF)) expect(mb(SUITE_OF[id]!) + mb('stings') + mb('ends') + (ACTION[id] ? mb('action') : 0), id).toBeLessThan(4.1);
+    const all = (kind: 'opus' | 'mp3') => Object.keys(man.pieces).reduce((a, p) => a + mb(p, kind), 0);
+    expect(all('opus')).toBeLessThan(9);
+    expect(all('mp3')).toBeLessThan(17);
+  });
+
+  it('is at its levels: the theme and the ends −16 LUFS, a section −23, each layer of trouble its own, and nothing over −1.5 dBTP', () => {
+    for (const [p, x] of Object.entries(man.pieces)) for (const [n, c] of Object.entries(x.clips)) expect(c.peak, `${p}/${n}`).toBeLessThan(-1.5);
+    expect(theme!.clips.theme!.lufs).toBeCloseTo(-16, 0);
+    for (const c of Object.values(ends!.clips)) expect(Math.abs(c.lufs + 16)).toBeLessThan(0.3);
+    expect(Math.abs(action!.clips.theme!.lufs + 17)).toBeLessThan(0.3);
+    for (const s of [day!, night!]) for (const [n, c] of Object.entries(s.clips)) expect(Math.abs(c.lufs - (c.rung ? [-28.5, -23.5, -23][c.rung - 1]! : -23)), n).toBeLessThan(0.3);
+  });
+
+  it('has suites whose sections and layers fit bar for bar, two sets of changes each, and in each something without a tune', () => {
+    expect(barOf(day!, day!.clips.amble!)).toBeCloseTo(barOf(night!, night!.clips.lamps!), 9);
+    for (const s of [day!, night!]) {
+      const all = Object.values(s.clips);
+      const sections = all.filter((c) => !c.rung);
+      const plans = [...new Set(sections.map((c) => c.plan))];
+      expect(sections.length).toBe(6);
+      expect(plans.length).toBe(2);
+      for (const c of all) expect([c.bars, barOf(s, c)]).toEqual([16, barOf(s, all[0]!)]);
+      for (const plan of plans) {
+        expect(sections.some((c) => c.plan === plan && !c.tune), plan).toBe(true);
+        expect(all.filter((c) => c.plan === plan && c.rung).map((c) => c.rung).sort()).toEqual([1, 2, 3]);
+      }
+    }
+  });
+
+  it('is cut on bar lines into parts of a few bars that follow one another without a gap', () => {
+    for (const [p, x] of Object.entries(man.pieces)) for (const [n, c] of Object.entries(x.clips)) {
+      let bar = 0;
+      for (const [i, part] of c.parts.entries()) {
+        expect(part.bar, `${p}/${n}`).toBe(bar);
+        bar += part.bars;
+        // Long enough to reach the next one's join, whatever its place.
+        if (i < c.parts.length - 1) expect(man.mark.at + part.at + part.bars * barOf(x, c) + man.join / 2 - part.long, `${p}/${n} ${i}`).toBeLessThan(0.0015);
+        for (const kind of ['opus', 'mp3'] as const) expect(part[kind]![0] + part[kind]![1]).toBeLessThanOrEqual(man.files[`${p}.${kind}`]!.bytes);
+      }
+      expect(bar, `${p}/${n}`).toBe(c.bars);
+    }
+  });
+
+  it('has everything the player and the plan ask of it by name', () => {
+    for (const c of STING_CLIPS) expect(Object.keys(stings!.clips), c).toContain(c);
+    for (const [t, i] of Object.entries(TRACKS)) if (i.piece) {
+      expect(man.pieces[i.piece], t).toBeDefined();
+      if (i.clip) expect(man.pieces[i.piece]!.clips[i.clip], t).toBeDefined();
+    }
+    for (const [place, w] of Object.entries(PLACE_WISH)) expect((place.endsWith(':late') ? night! : day!).clips[w], place).toBeDefined();
+  });
+});
+
+describe('the live bands’ instruments', () => {
   it('play the pitch asked for (by autocorrelation), low, middle and high in their range', () => {
     for (const name of INST_NAMES) {
       const ins = INSTRUMENTS[name];
@@ -37,8 +103,7 @@ describe('the instruments', () => {
         const want = hz(midi);
         const got = fundamental(x, SR, want / 1.6, want * 1.6, 0.15);
         const cents = 1200 * Math.log2(got / want);
-        // A bell's strike note is heard from its partials, and its hum an octave down leads the autocorrelation.
-        expect(Math.abs(cents), `${name} ${nameOf(midi)}: ${got.toFixed(1)} Hz for ${want.toFixed(1)}`).toBeLessThan(name === 'bell' ? 60 : 12);
+        expect(Math.abs(cents), `${name} ${nameOf(midi)}: ${got.toFixed(1)} Hz for ${want.toFixed(1)}`).toBeLessThan(12);
       }
     }
   });
@@ -74,12 +139,12 @@ describe('the instruments', () => {
   });
 });
 
-describe('the written score', () => {
+describe('the live bands’ tunes', () => {
   it('keeps the lead between C4 and C6 and the bass between E1 and G3, and nothing sustained above 2 kHz', () => {
     for (const c of ALL) {
       for (const p of c.parts) {
         for (const e of p.evs) {
-          if (p.role === 'lead') expect(e.midi, `${c.name} lead ${p.inst} ${nameOf(e.midi)}`).toBeGreaterThanOrEqual(c.name.startsWith('sting:') ? 58 : 60);
+          if (p.role === 'lead') expect(e.midi, `${c.name} lead ${p.inst} ${nameOf(e.midi)}`).toBeGreaterThanOrEqual(60);
           if (p.role === 'lead') expect(e.midi, `${c.name} lead ${p.inst} ${nameOf(e.midi)}`).toBeLessThanOrEqual(84);
           if (p.role === 'bass') expect(e.midi, `${c.name} bass ${nameOf(e.midi)}`).toBeGreaterThanOrEqual(28);
           if (p.role === 'bass') expect(e.midi, `${c.name} bass ${nameOf(e.midi)}`).toBeLessThanOrEqual(55);
@@ -146,46 +211,10 @@ describe('the written score', () => {
   });
 
   it('humanises the same way every time', () => {
-    const c = CUES.m1!;
+    const c = CUES.radio_beat!;
     expect(barSoundings(c, 3, 0)).toEqual(barSoundings(c, 3, 0));
     const a = renderBar(c, 3, new NoteCache(SR));
     const b = renderBar(c, 3, new NoteCache(SR));
     expect(b.left).toEqual(a.left);
   });
-
-  it('brings trouble in by the rung: each rung adds, and none takes away', () => {
-    for (const f of FILES) {
-      const t = tension(f);
-      const count = (rung: number) => Array.from({ length: t.bars }, (_, b) => barSoundings(t, b, rung).length).reduce((a, n) => a + n, 0);
-      expect(count(1), f).toBeGreaterThan(0);
-      expect(count(2), f).toBeGreaterThan(count(1));
-      expect(count(3), f).toBeGreaterThan(count(2));
-    }
-  });
-});
-
-describe('the score’s sound', () => {
-  // Eight bars of a calm cue, the first trouble rung and a sting, rendered by the game's own mix.
-  const heard = (c: Cue, rung = 0) => renderCue(c, new NoteCache(SR, 64 << 20), { count: Math.min(8, c.bars), rung });
-  const bus = SCORE_TRIM_DB + 20 * Math.log10(MUSIC_BUS_SHARE);
-
-  it('sits at least 10 LU under a typical effect, calm, with the trouble rising by rung', () => {
-    for (const name of ['title', 'm1', 'm3', 'm4', 'm6', 'free', 'epilogue']) {
-      const l = lufs(heard(CUES[name]!), SR) + bus;
-      expect(l, name).toBeLessThan(TYPICAL_EFFECT_DB - 10);
-      expect(l, name).toBeGreaterThan(TYPICAL_EFFECT_DB - 20);
-    }
-    const t = tension('m4');
-    const r = [1, 2, 3].map((rung) => lufs(heard(t, rung), SR));
-    expect(r[1]!).toBeGreaterThanOrEqual(r[0]! - 0.5);
-    expect(r[2]!).toBeGreaterThan(r[0]!);
-  }, 120_000);
-
-  it('falls away above 500 Hz and keeps the 2 to 5 kHz band under a fifth of the energy', () => {
-    for (const name of ['title', 'm1', 'm4', 'm7']) {
-      const s = spectrum(heard(CUES[name]!), SR);
-      expect(s.harsh, name).toBeLessThan(0.2);
-      expect(s.slope, name).toBeLessThan(-3);
-    }
-  }, 120_000);
 });

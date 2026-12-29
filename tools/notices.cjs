@@ -24,10 +24,14 @@ const FONTS = [
 
 /** The recorded notes of the band (src/gull/app/sound/ledger.ts), each set with its licence as published with it. */
 const RECORDINGS = [
-  { name: 'Virtuosity Drums, by Versilian Studios and Virtuosity Musical Instruments; played by Austin McMahon (CC0 1.0): music/kit.wav', file: 'public/music/licences/virtuosity-drums.txt' },
-  { name: 'Black And Green Guitars, by Karoryfer Lecolds; recorded by Brian Wood (CC0 1.0): music/guitar.wav', file: 'public/music/licences/black-and-green-guitars.txt' },
-  { name: 'Pastabass, by Karoryfer Lecolds (CC0 1.0): music/bass.wav', file: 'public/music/licences/pastabass.txt' },
-  { name: 'Versilian Studios Chamber Orchestra 2, Community Edition; recorded by Sam Gossner and Simon Dalzell (CC0 1.0): music/trumpet.wav, trombone.wav and piano.wav', file: 'public/music/licences/vsco-2-ce.txt' },
+  { name: 'Virtuosity Drums, by Versilian Studios and Virtuosity Musical Instruments; played by Austin McMahon (CC0 1.0): music/kit.wav and the recorded score', file: 'public/music/licences/virtuosity-drums.txt' },
+  { name: 'Black And Green Guitars, by Karoryfer Lecolds; recorded by Brian Wood (CC0 1.0): music/guitar.wav and the recorded score', file: 'public/music/licences/black-and-green-guitars.txt' },
+  { name: 'Pastabass, by Karoryfer Lecolds (CC0 1.0): music/bass.wav and the recorded score', file: 'public/music/licences/pastabass.txt' },
+  { name: 'Versilian Studios Chamber Orchestra 2, Community Edition; recorded by Sam Gossner and Simon Dalzell (CC0 1.0): music/trumpet.wav, trombone.wav and the recorded score', file: 'public/music/licences/vsco-2-ce.txt' },
+  { name: 'Versilian Community Sample Library, by Versilian Studios and its contributors (CC0 1.0): the recorded score', file: 'public/music/licences/vcsl.txt' },
+  { name: 'Swirly Drums, by Karoryfer Lecolds (CC0 1.0): the recorded score', file: 'public/music/licences/swirly-drums.txt' },
+  { name: 'Meatbass, by Karoryfer Lecolds; played by Drogomir Smolken, recorded by Ludwik Zamenhof (CC0 1.0): the recorded score', file: 'public/music/licences/meatbass.txt' },
+  { name: 'Weresax, by Karoryfer Lecolds (CC0 1.0): the recorded score', file: 'public/music/licences/weresax.txt' },
 ];
 
 /** The photographed surfaces (swatch, D511): CC0 asks for no notice, and the game gives one. */
