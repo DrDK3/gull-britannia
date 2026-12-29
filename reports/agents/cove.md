@@ -36,12 +36,39 @@ Pictures: `strip-1.jpg`, `strip-2.jpg`, `strip-3.jpg`: found, done, and the quay
 
 `strip-led.jpg`, frames from the air above the Embankment to the fort.
 
-- **Movement.** The family's gull goes up for half a minute at a time and wheels 13 m over the stack; it comes down before a visitor is near. It is what is seen first, and it stands beside the nest.
+- **Movement.** The family's gull goes up for half a minute at a time and wheels 13 m over the stack, and stays on the stack when a visitor is near, beside the nest. It is a small thing: some ten pixels wide from the river. It says where, to an eye already on the cove; it does not bring one from up the town.
 - **Colour.** The dinghy's red bottom is the strongest colour on the quay. The red cloth, 1.5 m by 1.1 on a 3.7 m pole, is seen from across the river, and says when to be bold.
 - **The way on.** The lieutenant is followed back to the fort by anyone who watches him. From the river, the paper boats lead there: they are drawn up to four times their size with distance, as food tossed to the gull already is.
 - **Not led from File 1's nest.** The cove is 280 m away round the end of the houses, and no true thing in it can be seen from there. The player meets it from about halfway down the Embankment, or from the river.
 
-@@MEASURES@@
+## The two measurements
+
+Balanced, free flight, 960 × 540, under the new clouds.
+
+**The town from above** (`above.jpg`: ten views; the numbers are over the roofs, walls and streets only, in L*a*b*).
+
+| | Spread of lightness | Mean colour strength | Spread of colour | Strongly coloured |
+| --- | --- | --- | --- | --- |
+| Ten views | 16.6 | 5.0 | 5.2 | 1.2% |
+| The five that see the cove, without my work | 17.0 | 5.1 | 5.2 | 0.9% |
+| The same, with it | 16.9 | 5.1 | 5.2 | 1.0% |
+
+So the town does not lack light and dark; it lacks colour. A colour strength of 5 is what a grey card has under a warm lamp. What I added is a few square metres of red and blue and does not move these numbers, nor should it: the mend is the houses' paint, which is `limewash`'s. Run the same ten views after that work and compare (`tools/cove/views.json`, `tools/cove/measure.py`).
+
+**The white gull against pale things** (`gull-against.jpg`: each view drawn with and without the bird, so the bird's own pixels are known).
+
+| Behind the gull | Bird, L* | Behind it, L* | Difference | Outline within 10 of its ground |
+| --- | --- | --- | --- | --- |
+| The fort | 73 | 36 | +37 | 6% |
+| Open water | 71 | 43 | +29 | 19% |
+| The Embankment's fronts | 74 | 46 | +28 | 15% |
+| The station and the quay's edge | 65 | 39 | +27 | 35% |
+| The Custom House's pale front | 75 | 52 | +23 | 18% |
+| Roofs, from above | 73 | 51 | +22 | 24% |
+| The quay's setts in sun, standing (its shadow counted with it) | 50 | 57 | −7 | 59% |
+| **White cloud and the far town, from below** | 67 | 65 | **+2** | **52%** |
+
+It is lost in one place: against cloud and the far pale town, seen level from behind. The cause can be seen in the pictures: from behind, the bird shows almost no grey. Its back is `PAL.mantle` (0x8a95a4) and should read clearly darker than its head and tail, but the whole bird as drawn averages L* 73, near white, and the black wing tips are thin dashes. A herring gull seen from above is a grey bird with black ends. **For the lead:** a darker mantle as drawn, and more of the black in the primaries, would part it from cloud without an outline and closer to the truth. I have not touched `gullModel.ts` or the palette: the bird is in every file and every picture.
 
 ## What a frame costs
 
@@ -81,7 +108,14 @@ Nothing. The dinghy and the box are free flight's own solids, and no file under 
 
 ## Changes outside my files
 
-@@HANDOFFS@@
+Each is marked `// handoff: (cove)`.
+
+- `src/gull/app/game.ts` (two): the record loaded with a free flight, and saved as it changes.
+- `src/gull/game/mission.ts` (two): `Npc.capOff`; `keepsQuiet`, by which a mission leaves a thing out of `nearestItem`.
+- `src/gull/view/missionView.ts` (four): the props' import and sync, a bare head, and the red man and the ticket drawn larger with distance.
+- `src/gull/view/figures.ts` (two): four looks and four seated poses.
+- `tests/gull/castleFolk.test.ts` (one): the count of free flight's people leaves the cove's four out.
+- Not marked, one line each: three kinds in `items.ts` (game and view), `loadCove` and `saveCove` in `progress.ts`, `propGroup` and `buildNest` exported from `props.ts`, and the lists in `items.test.ts` and `figuresView.test.ts`.
 
 ## Left
 
