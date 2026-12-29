@@ -1187,6 +1187,9 @@ function kitFaces(mat: THREE.MeshStandardMaterial, close = false): void {
             // Paving: grit, stains and drips, and a paler line where people walk up and down it.
             float kb = kNoise(vKitP.xz * 0.5);
             diffuseColor.rgb *= 0.88 + 0.24 * kb;
+            // Gull Britannia: (limewash) sixty years of boots: grey bloom in drifts, and damp green where nobody walks.
+            diffuseColor.rgb *= 0.86 + 0.28 * kC.r;
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.075, 0.085, 0.045), 0.3 * smoothstep(0.58, 0.9, 0.6 * kC.g + 0.4 * kA.r));
             if (kNear > 0.0) {
               diffuseColor.rgb *= gGrain(vKitP.xz * 90.0, 0.12, kNear * (1.0 - smoothstep(0.35, 0.9, kmpp * 90.0)));
               float kf = kNear * (1.0 - smoothstep(0.05, 0.2, kmpp));
