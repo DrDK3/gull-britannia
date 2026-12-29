@@ -82,6 +82,13 @@ const v = o.js ? new Function(o.js)() : '';
     await page.evaluate(() => { const gl = g.view.renderer.getContext(); gl.finish(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); });
     const ms = Date.now() - a;
     await page.screenshot({ path: path.join(out, `${s.name}.jpg`), type: 'jpeg', quality: 88, timeout: 240000 });
+    // (limewash) the same frame three times over, without loss: the picture, which front each pixel is, and its paint alone (tools/limewash/fronts.js).
+    if (process.env.FRONTS) for (const [mode, as] of [[0, 'view'], [1, 'id'], [2, 'paint']]) {
+      await page.evaluate((m) => window.LW(m), mode);
+      await frame();
+      await page.screenshot({ path: path.join(out, `${s.name}_${as}.png`), timeout: 240000 });
+      if (mode === 2) await page.evaluate(() => window.LW(0));
+    }
     const tot = Object.values(r.passes).reduce((x, p) => [x[0] + p.calls, x[1] + p.tris], [0, 0]);
     costs[s.name] = { calls: tot[0], tris: tot[1], passes: Object.fromEntries(Object.entries(r.passes).map(([p, q]) => [p, [q.calls, q.tris]])), programs: r.programs, ms };
     fs.writeFileSync(costFile, JSON.stringify(costs, null, 1));
