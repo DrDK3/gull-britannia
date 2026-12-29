@@ -41,6 +41,7 @@ import { Coach, type CoachPrompt, KITE_TEACH_WIND, tokenise } from '../game/coac
 import { GuardState } from '../game/guard';
 import { Mode, NO_CONTROLS, type GullControls } from '../game/gull';
 import { M1_CONDITIONS } from '../game/m1';
+import { itemToMark } from '../game/miss';
 import type { Mission, MissionConditions, MissionEvent, ObjectiveState, Results, WatchCue } from '../game/mission';
 import { Mission9, type Stage9 } from '../game/m9';
 import { conditionsFor, createMission } from '../game/operations';
@@ -256,6 +257,13 @@ export interface HudState {
    * action's prompt, the pin); the rest is for a screen reader and the log (review 3, T-2).
    */
   climax?: boolean;
+  /**
+   * (landfall, O-128 1c) The gull is in trouble (game/danger.ts): the quiet HUD puts away the height, the place and the
+   * wind, unless a gust is on its way, until the danger has passed. They are still there for a screen reader.
+   */
+  danger?: boolean;
+  /** (landfall, O-128 1b) The thing to take, marked where it lies: `reach`, a press would take it; `behind`, something hides it. */
+  mark?: { name: string; reach: boolean; behind: boolean };
   /** Where the gull is, by the name the place had in 1967, and the town it is in when it is in one (places.ts). */
   place?: { id: string; name: string; town?: string };
   /**
@@ -1595,7 +1603,7 @@ export class GullGame {
     const got = this.enterOrders(w);
     this.orderQueue.push(...got);
     this.runStamps.push(...got);
-    const busy = m.inLessons() || this.st.msg.prompt?.kind === 'lesson' || !!m.jets.cue() || !!m.helis.cue() || !!m.sam.cue() || !!m.floats.cue() || m.turnWaiting() || !!this.st.print || !!this.st.msg.stamp;
+    const busy = m.danger.on || m.inLessons() || this.st.msg.prompt?.kind === 'lesson' || !!m.jets.cue() || !!m.helis.cue() || !!m.sam.cue() || !!m.floats.cue() || m.turnWaiting() || !!this.st.print || !!this.st.msg.stamp;
     if (this.st.orderUp) {
       this.orderLeft -= dt;
       if (busy && this.orderLeft > 1) this.orderQueue.unshift(this.st.orderUp);
@@ -2466,10 +2474,12 @@ export class GullGame {
       case 'toast':
         // "Done: …" is announced in the orders card (noteObjectives), not as a toast as well.
         if (e.tone === 'good' && e.text.startsWith('Done: ')) break;
-        if (this.worded(e.text)) this.messages.toast(this.worded(e.text), e.tone);
+        if (e.rung) this.messages.note('toast', e.text); // (landfall, O-128 1c) the ladder's plate says it
+        else if (this.worded(e.text)) this.messages.toast(this.worded(e.text), e.tone);
         break;
       case 'banner':
-        if (e.tone === 'bad' || e.tone === 'warn') this.messages.alert(e.text, e.tone, e.dur);
+        if (e.rung) this.messages.note('alert', e.text);
+        else if (e.tone === 'bad' || e.tone === 'warn') this.messages.alert(e.text, e.tone, e.dur);
         else this.messages.banner(e.text, e.tone, e.dur);
         break;
       case 'sfx':
@@ -3111,6 +3121,7 @@ export class GullGame {
       const p = this.dropRing.position;
       place('drop', this.dropRing.visible && (this.dropOnTarget || this.dropHint) ? { e: p.x, n: -p.z, h: p.y + this.world!.waterLevel } : undefined, true);
     }
+    this.placeMark(m, view, taken);
     const marker = this.anchors.get('marker');
     if (marker) this.placeMarker(m, marker, view, taken, gull);
     for (const id of this.anchorOrder) {
@@ -3205,6 +3216,44 @@ export class GullGame {
     }
     const mode = on ? 'pin' : 'edge';
     if (el.dataset.mode !== mode) el.dataset.mode = mode;
+    if (!box) {
+      el.style.visibility = 'hidden';
+      return;
+    }
+    taken.push(box);
+    el.style.visibility = 'visible';
+    el.style.transform = `translate3d(${box.x.toFixed(1)}px, ${box.y.toFixed(1)}px, 0)`;
+  }
+
+  /** (landfall, O-128 1b) The thing marked where it lies, and whether something stands between the camera and it. */
+  private markHud(m: Mission): HudState['mark'] {
+    const k = this.st.gate === 'flying' ? itemToMark(m) : undefined;
+    const v = this.view;
+    if (!k || !v) return undefined;
+    // Within the objective's marker's own distance the marker is still on it (File 9's targets lie a step apart).
+    const t = m.currentTarget();
+    const near = m.markerNear();
+    if (near !== undefined && t && Math.hypot(t.e - m.gull.pos.e, t.n - m.gull.pos.n, t.h - m.gull.pos.h) >= near && Math.hypot(t.e - k.item.pos.e, t.n - k.item.pos.n) < 0.5) return undefined;
+    const c = v.camera.position;
+    const world = this.world!;
+    const p = k.item.pos;
+    const seen = world.lineOfSight({ e: c.x, n: -c.z, h: c.y + world.waterLevel }, { e: p.e, n: p.n, h: p.h + 0.15 });
+    return { name: k.item.name, reach: k.reach, behind: !seen };
+  }
+
+  /**
+   * (landfall, O-128 1b) Pin the item's mark to the item, every frame. It is drawn over the scene, so a bench or the gull
+   * itself never hides it; it moves a little clear of a fixed plate, and is not drawn where it would have to go further.
+   */
+  private placeMark(m: Mission, view: { w: number; h: number }, taken: Box[]): void {
+    const el = this.anchors.get('mark');
+    if (!el) return;
+    const k = itemToMark(m);
+    const s = k ? this.view!.screenOf(k.item.pos.e, k.item.pos.n, k.item.pos.h + 0.2) : undefined;
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    const at = s && !s.behind && Math.abs(s.x) <= 1 && Math.abs(s.y) <= 1 && w > 0 ? { x: (s.x * 0.5 + 0.5) * view.w - w / 2, y: (0.5 - s.y * 0.5) * view.h - h, w, h } : undefined;
+    const box = at && placeBox(at, this.hudBoxes, view, 4, 60);
     if (!box) {
       el.style.visibility = 'hidden';
       return;
@@ -3331,6 +3380,8 @@ export class GullGame {
     this.publish({
       hud: {
         climax,
+        danger: m.danger.on,
+        mark: this.markHud(m),
         speedKmh: g.speed() * 3.6,
         height: Math.max(0, g.pos.h - world.waterLevel),
         altitude: Math.max(0, g.pos.h - Math.max(ground, world.waterLevel) - 0.3),

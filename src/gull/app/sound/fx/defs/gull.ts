@@ -450,6 +450,15 @@ function grab(sr: number, r: Rng): Buf {
   return rounded(out, 1.6);
 }
 
+/** (landfall, O-128 1b) The beak closing on nothing: one dry tock, higher and shorter than a catch, and nothing dragged after it. */
+function snap(sr: number, r: Rng): Buf {
+  const out = buf(sr, 0.1);
+  const f = between(r, 1700, 2050);
+  const horn: Material = { modes: [{ f, tau: 0.005, amp: 1 }, { f: f * 1.83, tau: 0.003, amp: 0.35 }, { f: between(r, 640, 760), tau: 0.009, amp: 0.8 }], grit: 0, hard: 0.8 };
+  mixInto(out, normalise(knock(sr, 0.06, horn, 1, r), 0.6), 0, 1);
+  return out;
+}
+
 /** Swallowing: down the throat, once or twice, each a wet gulp that rises as the throat shuts, and the beak put straight. */
 function gulp(sr: number, r: Rng): Buf {
   const out = buf(sr, 0.55);
@@ -528,6 +537,7 @@ export const GULL_FX: Record<string, FxDef> = {
   tumble: { sr: 32000, len: 1.5, takes: 5, loud: -18, spread: { rate: 0.04, gain: 1 }, make: (sr, r) => tumble(sr, r) },
   feathers: { sr: 32000, len: 0.95, takes: 3, loud: -20, spread: { rate: 0.05, gain: 1.5 }, make: (sr, r) => feathers(sr, r) },
   grab: { sr: 32000, len: 0.24, takes: 6, loud: -23, hold: 6, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => grab(sr, r) },
+  snap: { sr: 32000, len: 0.1, takes: 4, loud: -27, hold: 4, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => snap(sr, r) },
   gulp: { len: 0.55, takes: 5, loud: -21, hold: 4, spread: { rate: 0.05, gain: 1 }, make: (sr, r) => gulp(sr, r) },
   poop: { sr: 32000, len: 0.2, takes: 6, loud: -26, spread: { rate: 0.08, gain: 1.5 }, make: (sr, r) => poop(sr, r) },
   splat: { sr: 32000, len: 0.5, takes: 8, loud: -19, hold: 5, spread: { rate: 0.08, gain: 1.5, bright: 0.2 }, make: (sr, r) => splat(sr, r) },

@@ -283,7 +283,7 @@ describe('File 4: steel carries sound', () => {
     run(m, 0.2);
     m.interact();
     expect(m.beak).toBe(m.wheel);
-    run(m, 0.1);
+    run(m, 0.9); // (landfall) longer than a second tap: miss.ts SET_DOWN_AFTER_S
     const heard = m.noises.length;
     m.interact();
     run(m, 0.5);

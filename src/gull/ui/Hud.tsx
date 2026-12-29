@@ -209,6 +209,9 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
   // now (an action's prompt, the pin). What is put away is still read out, and every toast is in the log. The bill
   // still comes up on {orders} and for a change of orders.
   const climax = calm && !!h.climax;
+  // (landfall, O-128 1c) In trouble (HudState.danger): the height, the place and the wind are put away until it has passed,
+  // on the quiet HUD, and fade back in where they were. Beak, orders and what a guard makes of the gull stay.
+  const trouble = calm && !!h.danger;
   const promptShown = !!m.prompt && (!climax || m.prompt.kind === 'action');
   const plainLook = h.conspicuous.level === 'just a gull' && h.conspicuous.reason === h.conspicuous.level;
   // The ring: whoever is noticing, each in a place of its own.
@@ -272,7 +275,7 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
                   </span>
                 )}
                 {calm && (
-                  <span className="gb-readout gb-nw">
+                  <span className={trouble ? 'gb-sr' : 'gb-readout gb-nw gb-arrive'}>
                     <span className="gb-label">Height</span> <b>{Math.round(h.height)}</b> m<span className="gb-sr"> · {Math.round(h.speedKmh)} km/h</span>
                   </span>
                 )}
@@ -298,7 +301,7 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
               {/* Where the gull is, by the name the place had in 1967 (game/places.ts). The line wraps on its plate,
                   the town whole on the next line, rather than being cut (review 3: "The Boat Float · Dartmo…"). */}
               {h.place && (
-                <div className="gb-place" data-place={h.place.id}>
+                <div className={trouble ? 'gb-sr' : 'gb-place gb-arrive'} data-place={h.place.id}>
                   <Sign id="target" /> <b>{h.place.name}</b>
                   {h.place.town && (
                     <>
@@ -310,7 +313,7 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
               )}
             </div>
           )}
-          {h.wind && !quiet && windIn && <WindMark w={h.wind} hidden={(calm && !h.wind.worth) || climax} />}
+          {h.wind && !quiet && windIn && <WindMark w={h.wind} hidden={(calm && !h.wind.worth) || climax || (trouble && h.wind.gustIn === undefined)} />}
           {/* The file's photographs: a print of someone who has just come to matter, for a few seconds, under the status
               plate (a corner no other plate uses), then it goes to the file. The live region below reads its caption. */}
           {flying && st.print && !climax && (
@@ -346,7 +349,7 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
                 </div>
               )}
               {rung && (
-                <div className={`gb-ladder ${TONE_CLASS[rung.tone]}`} data-level={h.alert.level}>
+                <div key={h.alert.level} className={`gb-ladder ${TONE_CLASS[rung.tone]}`} data-level={h.alert.level}>
                   <span aria-hidden="true">{rung.sign}</span> Alert: {h.alert.name}
                   {h.alert.why && <span className="gb-alert-why"> · {h.alert.why}</span>}
                   <span className="gb-rungs" role="img" aria-label={`Rung ${h.alert.level} of 3`}>
@@ -475,6 +478,10 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
           {!touch && radio}
         </div>
       </div>
+      {/* (landfall, O-128 1c) The alert is on the screen once, on the ladder's plate; this is that plate, said once a change. */}
+      <div className="gb-sr" role="alert" data-alert-said>
+        {flying && rung ? `Alert: ${h.alert.name}` : ''}
+      </div>
       <div className="gb-sr" role="status" aria-live="polite" data-order-said>
         {flying && st.orderUp ? orderSaid(st.orderUp) : ''}
       </div>
@@ -509,6 +516,17 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
           <span className="gb-marker-arrow" aria-hidden="true">
             <i />
           </span>
+        </div>
+      )}
+      {/* (landfall, O-128 1b) The thing to take, marked where it lies, over whatever hides it: a ring and a point, open while
+          it is out of reach and filled when a press would take it; named only when something hides it. */}
+      {flying && h.mark && (
+        <div className={`gb-mark-item${h.mark.reach ? ' gb-mark-reach' : ''}`} data-mark={h.mark.reach ? 'reach' : 'near'} data-behind={h.mark.behind || undefined} ref={(el) => game.setAnchor('mark', el)}>
+          {h.mark.behind && <div className="gb-plate gb-mark-name">{h.mark.name}</div>}
+          <svg viewBox="0 0 24 30" aria-hidden="true">
+            <path d="M12 28.5 L6.2 19 H17.8 Z" />
+            <circle cx="12" cy="10.5" r="7.6" />
+          </svg>
         </div>
       )}
       {st.overlays.map((o) => {
