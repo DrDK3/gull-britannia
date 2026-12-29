@@ -3,13 +3,27 @@
 (() => {
   const g = window.g;
   const run = (n) => window.S.run(n);
+  // The camera's easing, the gull's folding wings and the figures' poses are given a second and a half, drawing nothing.
+  const settle = () => {
+    const r = g.view.renderer;
+    const draw = r.render;
+    g.setCamera('chase');
+    r.render = () => {};
+    try {
+      for (let i = 0; i < 45; i++) {
+        run(2);
+        g.renderFrame(1 / 30);
+      }
+    } finally {
+      r.render = draw;
+    }
+  };
   const spawn = (e, n, h, yaw, pitch) => {
     const u = g.mission.gull;
     u.spawn({ e, n, h: h + 0.32 }, yaw, pitch);
     run(40);
     u.pitch = pitch;
-    // The camera's easing is given its time, whatever a frame costs here.
-    for (let i = 0; i < 3; i++) run(1);
+    settle();
     return [u.pos.e, u.pos.n, u.pos.h, u.yaw, g.coach?.prompt()?.text].map((x) => (typeof x === 'number' ? +x.toFixed(2) : x)).join(' ');
   };
   window.R = {
@@ -20,15 +34,13 @@
       u.spawn({ e: p.pos.e, n: p.pos.n, h: p.pos.h + 0.3 }, yaw, pitch);
       u.perch = p;
       run(40);
+      settle();
       return id;
     },
-    /** S-197: a along her (bow +), c across, h over the datum of the hull's floor (1.46). */
-    m4: (a, c, h, yaw, pitch) => spawn(-222 - c, 1169.5 - a, h, yaw, pitch),
-    /** The Commandant's wing: a east, c south, `up` over the first floor. */
-    m6(a, c, up, yaw, pitch) {
-      const p = g.mission.pavilionProp.pos;
-      return spawn(p.e + a, p.n - c, 72.6 + up, yaw, pitch);
-    },
+    /** S-197: a along her (bow +), c across, h her floor (1.46); looking at (a2, c2). */
+    m4: (a, c, h, a2, c2, pitch) => spawn(-222 - c, 1169.5 - a, h, Math.atan2(c - c2, a - a2), pitch),
+    /** The Commandant's wing: a out through its front (south), c to its right (west), looking at (a2, c2). */
+    m6: (a, c, a2, c2, pitch) => spawn(-745 - c, 1008 - a, 72.6, Math.atan2(c - c2, a - a2), pitch),
     /** The Old Battery: (u, i) of its plan, looking at (u2, i2). */
     m8(u, i, h, u2, i2, pitch) {
       const o = [545.3, -696.8], q = [557.5, -687.3];
