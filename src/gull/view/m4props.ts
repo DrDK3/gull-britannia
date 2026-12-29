@@ -1343,9 +1343,10 @@ function buildInside(m: Mesher, ia: Atlas): void {
     handwheel(m, C.iron, r, [w - 0.36, fy + 1.0, -a], 'x', 6);
     gauge(m, ia, [w - 0.06, fy + 1.75, -a], 0.17, 'x-', a > -13);
   }
-  // The gauge board along the starboard wall.
-  m.box(0x4a5446, 0.06, 1.0, 3.2, w - 0.04, fy + 1.65, 10.4);
-  for (let q = 0; q < 10; q++) gauge(m, ia, [w - 0.08, fy + 1.4 + (q % 2) * 0.4, -(9.0 + Math.floor(q / 2) * 0.62)], q % 3 === 0 ? 0.13 : 0.09, 'x-', q % 4 === 1);
+  // The gauge board along the starboard wall, proud of the frames, with its ten gauges on it (interiors: they hung in the
+  // crew space, a sign the wrong way about, and the frames cut the blank board in four).
+  m.box(0x4a5446, 0.12, 1.0, 3.2, w - 0.06, fy + 1.65, 10.4);
+  for (let q = 0; q < 10; q++) gauge(m, ia, [w - 0.13, fy + 1.4 + (q % 2) * 0.4, 9.15 + Math.floor(q / 2) * 0.62], q % 3 === 0 ? 0.13 : 0.09, 'x-', q % 4 === 1);
   // The lever marked ALARM (its handle moves: separate), its base and its sign.
   const lv = SPOT.lever;
   m.box(C.red, 0.08, 0.3, 0.2, lv.c - 0.04, Y(lv.h), -lv.a);

@@ -414,7 +414,7 @@ function fittingBoxes(): Box[] {
   }
   // The lockers, the gauge board, the periscope, the planes' pedestals, the ramp of crates (a step at a time).
   box(4.4, 11.9, w - 0.17, w, FLOOR, FLOOR + 0.95);
-  box(-12, -8.8, w - 0.07, w, FLOOR + 1.15, FLOOR + 2.15);
+  box(-12, -8.8, w - 0.12, w, FLOOR + 1.15, FLOOR + 2.15);
   box(-8.15, -7.85, 0.2, 0.5, FLOOR, CEIL);
   for (const a of [-13.5, -12.85]) box(a - 0.12, a + 0.12, w - 0.32, w - 0.08, FLOOR, FLOOR + 1.0);
   for (let k = 0; k < 8; k++) box(HATCH.a0 + 0.3 * k, k === 7 ? HATCH.a1 : HATCH.a0 + 0.3 * (k + 1), HATCH.c0, HATCH.c1, FLOOR, FLOOR + 0.36 * (k + 1));
