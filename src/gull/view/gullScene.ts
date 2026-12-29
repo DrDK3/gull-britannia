@@ -26,7 +26,7 @@ import { FOG, FOG_DENSITY, FOG_DENSITY_DART, sunVector, type SceneWeather } from
 import { setFlagMotionReduced, type WindAt } from '../../render/flagMotion';
 import type { Room } from '../game/world';
 import { dismiss, likeScreen, stand, WARM_EACH_MS, warmKey, type Drawn } from './warm';
-import { moveCloudShade, setCloudShade } from './cloudShade';
+import { moveCloudShade, setCloudShade, shadeCover } from './cloudShade';
 import { installFinish, toneMappingFor } from './finish';
 import { PUFF_DETAIL, setPuffEye, setPuffLight } from '../../render/puff';
 import { hazeDisplay, mistDensity, setAir } from './air';
@@ -483,7 +483,7 @@ export class GullScene {
     const lampDay = Math.min(day * day, 0.55 - 0.42 * Math.min(1, Math.max(0, this.lampLight, 0.45 * ev)));
     this.lampFor = this.lampLight;
     this.dart?.setDaylight(lampDay);
-    setCloudShade(elev, cloud, L.lid, this.sunDir);
+    setCloudShade(elev, shadeCover(this.graphics.scenery, cloud), L.lid, this.sunDir); // (D531) none on Smooth
     setPuffLight(L, this.sunDir, { dir: this.moonDir, light: moon, colour: MOON.colour }); // (trifles) and on what hangs in the air
     PUFF_DETAIL.share = this.graphics.scenery === 'low' ? 0.7 : 1;
     // Gull Britannia (agent water): the shore's lit windows in the water come on as the town's do (dart.ts setDaylight).

@@ -42,6 +42,16 @@ export function shadeTaken(elevationDeg: number, cover: number, lid: number): nu
   return CLOUD_SHADE * smooth(5, 16, elevationDeg) * (1 - lid) ** 2 * smooth(0, 0.08, cover);
 }
 
+/**
+ * (the lead, D531) The cover the shade is worked from: none where the scenery is low, which is the Smooth setting. With no
+ * cover nothing is taken of the sun and the shader reads no cloud. On a software renderer a Smooth frame then costs 0.95
+ * times what it did over ten frames (four readings each, the two builds turn about), and 0.89 where hills fill the view;
+ * what goes is the soft patch that drifts over the far hills.
+ */
+export function shadeCover(scenery: 'low' | 'high', cover: number): number {
+  return scenery === 'low' ? 0 : cover;
+}
+
 /** The day's clouds (GullScene.applyWeather). */
 export function setCloudShade(elevationDeg: number, cover: number, lid: number, sunDir: { x: number; y: number; z: number }): void {
   const u = CLOUDS.uCloudShade.value;
