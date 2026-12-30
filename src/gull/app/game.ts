@@ -111,12 +111,8 @@ import { Photographer, type Print } from '../game/photographs';
 import { develop } from './darkroom';
 import { enterOnFile, fileRecord, type File7G, type FileRecord } from '../game/awards';
 import { loadNarratorMemory, loadPersonnel, saveNarratorMemory, savePersonnel } from './storyStore';
-<<<<<<< HEAD
 import { papersOffered, type Paper } from './papers';
-import { loadBook, loadMedals, loadOrders, loadProgress, loadSurvey, saveBook, saveMedals, saveOrders, saveProgress, saveSurvey, withFound, withRun, type Progress } from './progress';
-=======
 import { loadBook, loadCove, loadMedals, loadOrders, loadProgress, loadSurvey, saveBook, saveCove, saveMedals, saveOrders, saveProgress, saveSurvey, withFound, withRun, type Progress } from './progress';
->>>>>>> 64389c372073f8a66d518b6151a89752086e099c
 import { MedalWatch, enterAwards, type Award, type MedalCase, type RunAward } from '../game/medals';
 import { FieldWatch, isBadge, type FieldBook, type Found } from '../game/fieldbook';
 import { drawOrders, enterCredit, enterOrder, orderOf, ordersOpen, payFor, today, weekGot, weeklyFor, weekOf, WEEK_PAY, type OrdersBook } from '../game/orders';
