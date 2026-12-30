@@ -398,9 +398,9 @@ function buildPavilion(g: THREE.Group): void {
   const inside = INSIDE(ins);
   const im = meshOf(inside.geometry, inside.material, 'inside', false);
   im.receiveShadow = true;
-  // handoff: (nearlens) what hangs, and the gramophone on its table (drawn, and no solid): thin before the lens (closeFade.ts).
+  // handoff: (nearlens) what hangs, and the gramophone on its table (drawn, and no solid): thin before the lens (closeFade.ts). First the flag on its pole.
   const by = a1 - w;
-  fadeSoft(im, [[7.38, 7.92, F + 1.48, F + 2.12, -(a0 + 0.66), -(a0 + 0.59)], [5.68, 6.52, F, F + 1.6, 3.1, 3.7], ...[L.window, L.window2].flatMap((v) => [v.c0 - 0.17, v.c1 + 0.17].map((c) => [c - 0.26, c + 0.26, F, F + 2.56, -(by + 0.02), -(by - 0.14)] as const))]);
+  fadeSoft(im, [[7.24, 7.95, F - 0.05, F + 2.3, 3.2, 3.62], [5.6, 6.6, F - 0.05, F + 1.6, 2.95, 3.83], ...[L.window, L.window2].flatMap((v) => [v.c0 - 0.17, v.c1 + 0.17].map((c) => [c - 0.26, c + 0.26, F, F + 2.56, -(by + 0.02), -(by - 0.14)] as const))]);
   g.add(im);
   // The lamps over the windows: lit after dark (the lights mesh), and the panes of the outer windows.
   const lights = new Mesher();
