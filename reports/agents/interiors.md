@@ -1,6 +1,6 @@
 # interiors: the four rooms, brought up to the town (O-131)
 
-Branch `agent/interiors`, off `lead/b10` at `c0c567e`, with `29a035f` merged since. Drawing only: nothing is solid that was not, no perch, route,
+Branch `agent/interiors`, off `lead/b10` at `c0c567e`, with `64389c3` merged since. Drawing only: nothing is solid that was not, no perch, route,
 sight line or sound rule is touched, and **nothing here wants a bake**.
 
 ## What the rooms share
@@ -138,7 +138,7 @@ file is built (the battery's in small jobs as the gull comes near), not before t
 
 ## The tests, before and after
 
-No file under `src/gull/game/` or `public/` differs from the lead's (`git diff 29a035f -- src/gull/game public` is
+No file under `src/gull/game/` or `public/` differs from the lead's (`git diff 64389c3 -- src/gull/game public` is
 empty), which is the strongest proof that no sound rule, route, perch, solid or sight line moved. Each alone,
 the same counts before and after (on `c0c567e`; the merge is left to CI), all exit 0:
 
