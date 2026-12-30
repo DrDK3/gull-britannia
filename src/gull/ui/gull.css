@@ -3586,6 +3586,17 @@ html:has(.gb-touch) {
     overflow: hidden;
   }
 
+  /* (B-33) The one order over the buttons: a closer plate, and a note of a new order takes no more room than the order
+     it stands in for. With them four lines fit at 390 px, three at 374 and two at 357; without, the plate's foot (and
+     at 360 px half a line) was cut by the column, and its box lay on the button over Flap. */
+  .gb-touch .gb-orders-calm {
+    padding-block: 0.25em;
+  }
+
+  .gb-touch .gb-orders-calm .gb-order-note {
+    margin: 0;
+  }
+
   .gb-touch .gb-survey .gb-order {
     -webkit-line-clamp: 2;
     line-clamp: 2;
@@ -3622,7 +3633,7 @@ html:has(.gb-touch) {
   }
 }
 
-@media (max-height: 386px) {
+@media (max-height: 389px) {
   .gb-touch .gb-orders .gb-order,
   .gb-touch .gb-orders .gb-order-note {
     -webkit-line-clamp: 3;
@@ -3632,6 +3643,15 @@ html:has(.gb-touch) {
   .gb-touch .gb-survey .gb-order {
     -webkit-line-clamp: 1;
     line-clamp: 1;
+  }
+}
+
+/* (B-33) Between a telephone with its bars up (356 px, below) and 374 px there is room for two lines over the buttons. */
+@media (max-height: 373px) {
+  .gb-touch .gb-orders .gb-order,
+  .gb-touch .gb-orders .gb-order-note {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
 }
 
