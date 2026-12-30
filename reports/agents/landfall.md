@@ -177,7 +177,7 @@ What moved or went:
 - `papers2` (new): every button of both titles and of both pages, won and lost, pressed by the keyboard alone and then by a tap, at 667×375 (55 of 55 here).
 - `padmenus` gains a round of the D-pad over every button of the title before and after File 1, the report and the results (105 of 105 on CI). On this machine, with other agents' work running, a tap of the fake pad moved two places and some of the suite's checks failed, the settings' tabs among them, which this work does not touch; on CI's machines it has passed both times.
 - `campaign`, `fold`, `a11y`, `a11yends`, `a11yfiles`, `a11ylast`, `book`, `medals`, `launch`: the steps changed, no check taken away. Those that were made of the debrief's own sheet are made of the results; `a11ylast` also holds the epilogue before the debrief and the debrief before the figures; `campaign` that only File 6 has one.
-- **The onboarding check** (first possible input, under 10 s) read 5.1 s and 5.4 s on this branch's two full runs. Nothing was added between the title and that input.
+- **The onboarding check** (first possible input, under 10 s) read 5.1, 5.4 and 9.6 s on this branch's three full runs with the same source: the machine, not the game. Nothing was added between the title and that input.
 - **CI:** run 52637210145 (the source as handed over, without `papers2` and the pad's round) passed whole. On run 52641442953 every job passed but `papers2`, whose own step was wrong (it took the title for the Ready gate); that is put right, and the last run is named in the hand-back. The longest suites touched took 8 to 13 minutes.
 
 ## Every line a player reads that is new or changed
@@ -205,7 +205,7 @@ The points and times in them are a file finished by a script, not a flight.
 
 - On a telephone on its side the results' foot takes two rows, so little of the page shows at once, as with the sheets before it. "More below" says so.
 - Old picture scripts under `tools/` still press "On to the debrief" and "Skip to the review"; they are not part of any check.
-- `EndOfFile.tsx` had not moved on `lead/b10` when this was finished; the report's text comes from the record as before, so new words for it need nothing here.
+- `lead/b10` with the chains and the roofs is merged (f211734): `EndOfFile.tsx` had not moved there, and the report's new lines come through the record as before.
 - No command was refused.
 
 ## Decisions, built as recommended and open
