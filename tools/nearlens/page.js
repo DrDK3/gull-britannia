@@ -10,7 +10,8 @@
     open(tape, shots, every, from, to, count) {
       Object.assign(this, { tape, shots, every, from, to, count });
       g.flushBuilds?.();
-      g.startOperation(tape.file, tape.file === 'free' ? 'breeze' : undefined);
+      g.startOperation(tape.file, tape.weather);
+      if (tape.wind) g.mission.world.setWind(tape.wind); // (one day's flight under another's sky)
       g.frozen = true;
       g.begin('keys');
       g.setCamera('chase');
@@ -25,6 +26,7 @@
       const env = g.cameraWorld ? g.cameraWorld(pose) : { groundAt: (e, n) => w.cellTop(e, n), solidAt: g.solidsNear([...w.solids, ...w.sceneryNear(pose.e, pose.n, 42)], pose) };
       g.view.updateCamera(pose, { ...env, time: 0, frameDt: 1 / 60, waterLevel: w.waterLevel, windFromDir: 0, windSpeed: 0 });
       g.view.camera.updateMatrixWorld(true);
+      this.pose = pose;
     },
     // Her pixels in the scene and alone, from the camera as it stands.
     see() {
@@ -50,6 +52,7 @@
         for (let i = 0; i < T.px.length; i += 4) if (T.px[i] > 240 && T.px[i + 1] < 12 && T.px[i + 2] > 240) n++;
         return n;
       };
+      v.thin?.(this.pose, new cam.position.constructor(this.pose.e, this.pose.h - g.mission.world.waterLevel, -this.pose.n));
       const seen = read();
       const mask = cam.layers.mask;
       for (const o of meshes) o.layers.enable(28);

@@ -23,11 +23,12 @@ export const FADE_WHOLE_M = 2.2;
 export const FADE_GONE_M = 1.2;
 
 export const LINE = {
-  /** Off the line by this share of the way along it (m a metre-long line at the gull): a ghost within, whole beyond. */
+  /** A ghost within this of the line (m): so much at the gull, in proportion on the way there, and never less than so much. */
   ghostR: 0.34,
-  wholeR: 0.62,
-  /** Never narrower than this (m), at the lens's own end. */
   least: 0.12,
+  /** Whole this much further out (m): the same way. Never so narrow that somebody pops. */
+  soft: 0.3,
+  softLeast: 0.19,
   /** Nearer her than this along the line: beside her, and whole; the ghost's whole share by the second (m). */
   besideM: 0.22,
   beforeM: 0.5,
@@ -83,7 +84,8 @@ float closeKeep(vec3 v) {
   if (along <= 0.0 || along >= l) return keep;
   float t = along / l;
   float off = abs(p.x * way.y - p.z * way.x);
-  float line = smoothstep(max(${f(LINE.least)}, ${f(LINE.ghostR)} * t), max(${f(LINE.least * 2.6)}, ${f(LINE.wholeR)} * t), off);
+  float r = max(${f(LINE.least)}, ${f(LINE.ghostR)} * t);
+  float line = smoothstep(r, r + max(${f(LINE.softLeast)}, ${f(LINE.soft)} * t), off);
   float before = smoothstep(${f(LINE.besideM)}, ${f(LINE.beforeM)}, l - along) * smoothstep(-${f(LINE.underM)}, -${f(LINE.under1M)}, p.y - g.y * t);
   return min(keep, 1.0 - before * (1.0 - max(line, ${f(LINE.ghost)})));
 }
@@ -109,7 +111,8 @@ export function keepAt(p: { x: number; y: number; z: number }, lens: { x: number
   if (along <= 0 || along >= l) return keep;
   const t = along / l;
   const off = Math.abs(q.x * g.z - q.z * g.x) / l;
-  const line = step(Math.max(LINE.least, LINE.ghostR * t), Math.max(LINE.least * 2.6, LINE.wholeR * t), off);
+  const r = Math.max(LINE.least, LINE.ghostR * t);
+  const line = step(r, r + Math.max(LINE.softLeast, LINE.soft * t), off);
   const before = step(LINE.besideM, LINE.beforeM, l - along) * step(-LINE.underM, -LINE.under1M, q.y - g.y * t);
   return Math.min(keep, 1 - before * (1 - Math.max(line, LINE.ghost)));
 }

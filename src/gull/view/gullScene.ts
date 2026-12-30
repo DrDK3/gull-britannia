@@ -619,9 +619,7 @@ export class GullScene {
     const seaE = free ? this.camera.position.x : g.e;
     if (env.sea) this.water.updateField(env.sea, this.camera.position.x, this.camera.position.z, env.time, env.sea(seaN, seaE), env.current ?? { n: 0, e: 0 });
     if (g && this.mode !== 'free') this.updateCamera(g, env);
-    // (nearlens) Whoever stands before her or against the lens is drawn thin (src/render/closeFade.ts).
-    if (g && this.mode === 'chase' && !g.scouting) setCloseFade(this.camera.position, focus);
-    else plainCloseFade(this.mode === 'first' || (this.mode === 'chase' && !!g));
+    this.thin(g, focus);
     this.updateFogColour();
     setLamps(this.lampsUp, this.waterLevel);
     SUN_THROUGH.uSunDirView.value.copy(this.sunDir).transformDirection(this.camera.matrixWorldInverse);
@@ -1231,6 +1229,12 @@ export class GullScene {
       if (t >= 1) this.blend = undefined;
     }
     this.camVel.set(0, 0, 0);
+  }
+
+  /** (nearlens) Whoever stands before her or against the lens is drawn thin in the frame to come (src/render/closeFade.ts). */
+  private thin(g: GullPose | undefined, gull: THREE.Vector3): void {
+    if (g && this.mode === 'chase' && !g.scouting) setCloseFade(this.camera.position, gull);
+    else plainCloseFade(this.mode === 'first' || (this.mode === 'chase' && !!g));
   }
 
   /** (nearlens) Turn the view by the least that has the gull within HELD_IN of half its height of the middle, when the lens is near her. */

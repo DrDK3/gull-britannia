@@ -13,6 +13,7 @@ import type { Mission } from '../../src/gull/game/mission';
 import type { Mover } from '../../src/gull/game/movers';
 import { PAV, PAV_FLOOR, PAV_PLAN } from '../../src/gull/game/m6';
 import { Trains } from '../../src/gull/game/trains';
+import type { WeatherId } from '../../src/gull/game/weather';
 import { v3, wrapAngle, type V3 } from '../../src/gull/game/world';
 import { kingswearPlatform } from '../../src/render/landmarks67/kingswear';
 import { shedFrame } from '../../src/render/railway';
@@ -332,6 +333,26 @@ export function shops(reduced = false, watch?: Watch): Walk {
     lookRound(p, 4);
   }
   return { place: 'awnings: the shops', cam, ok: got >= 5, why: `${got} of ${near.length}` };
+}
+
+/**
+ * A flight at the height people play at: from the river over the Embankment and the lower town's roofs, up Duke Street,
+ * back by the Boat Float and out along the water. For the gull against what is behind her (tools/nearlens/against.cjs).
+ */
+export function flight(weather: WeatherId, watch?: Watch): Walk {
+  const w = realTown();
+  const m = new FreeFlight(w, weather).init();
+  m.start();
+  const cam = start(m, false, watch);
+  const p = new Pilot(m);
+  const way: [number, number, number][] = [[-215, 300, 12], [-262, 380, 9], [-300, 470, 16], [-345, 440, 20], [-420, 400, 26], [-470, 330, 34], [-400, 300, 24], [-330, 300, 15], [-300, 200, 13], [-285, 90, 11], [-230, 60, 6], [-120, 200, 4], [-60, 400, 14], [-150, 600, 26]];
+  // Off the nest and out over the water first, not followed.
+  let got = 0;
+  for (const [i, [e, n, h]] of way.entries()) {
+    cam.on = i > 0;
+    if (p.flyTo(v3(e, n, h), 12, 40)) got++;
+  }
+  return { place: `a flight over the lower town and the river (${weather})`, cam, ok: got >= way.length - 2, why: `${got} of ${way.length}` };
 }
 
 export const WALKS = { ferryExchange, ferryDeck, submarine, office, battery, carriage, canopy, market, shops } as const;

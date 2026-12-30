@@ -36,7 +36,7 @@ const PRESETS = {
     await page.addStyleTag({ content: 'body, body * { visibility: hidden !important } body canvas.held, body .gb-lens { visibility: visible !important }' });
     await page.evaluate(fs.readFileSync(path.join(__dirname, 'page.js'), 'utf8'));
     await page.evaluate((o) => window.N.open(o.tape, o.shots, o.every, o.from, o.to, o.count), {
-      tape: { file: tape.file, steps: tape.steps },
+      tape: { file: tape.file, weather: tape.weather, wind: tape.wind, steps: tape.steps },
       shots: shots ? shots.split(',').map(Number) : [],
       every: +(process.env.EVERY || 6),
       from: +(process.env.FROM || 0),
