@@ -55,7 +55,8 @@ export function evenPress(ctx: BaseAudioContext): DynamicsCompressorNode {
 const PHONE_HRTF = 6;
 
 /** Baked first, in this order, as soon as sound starts: the gull, the cues, the commonest beds' textures and calls. */
-const WARM_FX = ['flap', 'land', 'takeoff', 'squawk', 'long_call', 'splash', 'paddle', 'skim', 'step_roof', 'step_quay', 'step_wood', 'grab', 'gulp', 'poop', 'splat', 'bonk', 'tumble', 'deliver', 'objective', 'tag', 'alert', 'lost', 'rung_up_1', 'rung_up_2', 'rung_up_3', 'rung_top', 'rung_down_2', 'rung_down_1', 'rung_down_0', 'orderstamp', 'medal', 'gull_far', 'boot', 'halyard', 'oi', 'shoo', 'huh', 'whistle', 'gust'];
+// handoff: (landfall) `snap` is among them: a miss is answered at once.
+const WARM_FX = ['flap', 'land', 'takeoff', 'squawk', 'long_call', 'splash', 'paddle', 'skim', 'step_roof', 'step_quay', 'step_wood', 'grab', 'snap', 'gulp', 'poop', 'splat', 'bonk', 'tumble', 'deliver', 'objective', 'tag', 'alert', 'lost', 'rung_up_1', 'rung_up_2', 'rung_up_3', 'rung_top', 'rung_down_2', 'rung_down_1', 'rung_down_0', 'orderstamp', 'medal', 'gull_far', 'boot', 'halyard', 'oi', 'shoo', 'huh', 'whistle', 'gust'];
 /** (mixdown) The interface's sounds: before anything else, since the first press asks for one. */
 const DESK_NAMES = Object.keys(RECIPES).filter((n) => RECIPES[n]!.group === 'interface');
 const DESK_WAIT_MS = 500;

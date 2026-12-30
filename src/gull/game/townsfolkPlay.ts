@@ -170,6 +170,11 @@ export class TownsfolkPlay {
     return true;
   }
 
+  /** handoff: (mischief, O-129) food somebody has put down of their own accord: another gull comes for it after `s`. */
+  lies(item: Item, s: number): void {
+    this.fed.push({ item, t: 0, thiefAt: s });
+  }
+
   /** The gull's droppings came down on (e, n, h): a townsperson there answers it. */
   splat(at: V3): void {
     this.driver?.splatAt(at);

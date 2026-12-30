@@ -703,7 +703,7 @@ describe('Loose ends', () => {
     run(m, 0.2);
     m.interact();
     m.gull.spawn(v3(-305, 64, 3.8), 0);
-    run(m, 0.2);
+    run(m, 0.9); // (landfall) longer than a second tap: miss.ts SET_DOWN_AFTER_S
     m.interact();
     expect(m.dispatch.state).toBe(ItemState.Loose);
     farAway(m);
@@ -1015,18 +1015,18 @@ describe('Private Borovsky', () => {
     snatchPasty(m);
     expect(m.gullFacts().thieving).toBe(true);
     // She sees it go, and says so. The sentry hears her and comes to look.
-    expect(run(m, 4, { forward: true, flap: true }, () => b.state === GuardState.Alert)).toBe(true);
-    expect(b.speech?.text).toMatch(/pasty|bird/i);
+    // (O-129) And she is out on the quay after it: the pasty's chain (m1trouble.ts, trouble1.test.ts).
+    expect(run(m, 4, { forward: true, flap: true }, () => b.distractionKind() === 'chase')).toBe(true);
     expect(m.stats.shouts).toBe(1);
     expect(m.noises.some((n) => n.kind === 'shout')).toBe(true);
-    expect(s.state === GuardState.Suspicious || s.state === GuardState.Investigate).toBe(true);
-    expect(m.stats.questions).toBe(1);
+    expect(s.distractionKind()).toBe('statement');
     expect(m.alert.level).toBeGreaterThanOrEqual(AlertLevel.Suspicious);
     // A baker is not the garrison: it is a question, not a sighting. But the Ghost is gone.
+    expect(m.stats.questions).toBe(1);
     expect(m.stats.spotted).toBe(0);
     expect(m.approach().id).toBe('shadow');
     // And it is an opening: he leaves his round to see about it.
-    expect(run(m, 12, { forward: true, flap: true }, () => s.state === GuardState.Investigate && s.moving)).toBe(true);
+    expect(run(m, 12, { forward: true, flap: true }, () => s.isBusy() && s.moving)).toBe(true);
 
     // The same pasty while she is at the oven and he is at the river wall: nobody the wiser.
     const q = m1();

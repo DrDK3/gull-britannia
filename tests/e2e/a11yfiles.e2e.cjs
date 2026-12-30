@@ -2,8 +2,8 @@
 //
 //  h. No serious or critical violation on File 3's briefing (full dossier open), its intercept and Form 7G with its
 //     page, and on the briefings of Files 4 and 5 (full dossier open).
-//  And File 3's end in order: the intercept is the OTLIV return, then the debrief and the review, which files it and
-//  enters its citations on Form 7G.
+//  And File 3's end in order: the intercept is the OTLIV return, then the results, which file it and
+//  enter its citations on Form 7G.
 //
 // File 3 is built once; the operation is ended for the test (the missions suite flies it). File 6 is in
 // a11ylast.e2e.cjs: with both files built in one page load this suite took up to 14 minutes on CI.
@@ -30,7 +30,7 @@ const { check, finish } = tally();
   await scan('File 3 briefing, full dossier');
 
   // File 3's end: the tin home (the operation is finished for the test; the missions suite flies it), then the
-  // intercept, the debrief and the review in order, and Form 7G with a page for File 3.
+  // intercept and the results in order, and Form 7G with a page for File 3.
   await clickNow(page, 'Begin operation');
   await waitGate(page, 'ready');
   await clickNow(page, 'Keyboard only');
@@ -48,8 +48,7 @@ const { check, finish } = tally();
   check('File 3: the end of the file comes up', await waitScreen(page, 'results', 15000));
   const order3 = [];
   for (const [kind, next] of [
-    ['intercept', 'On to the debrief'],
-    ['debrief', 'On to the review'],
+    ['intercept', 'On to the results'],
     ['review', null],
   ]) {
     const ok = await sheetIs(page, kind);
@@ -60,10 +59,10 @@ const { check, finish } = tally();
     }
     if (next) await clickNow(page, next);
   }
-  check('File 3: intercept, debrief and review, in that order', order3.join(' > ') === 'intercept > debrief > review', order3.join(' > '));
+  check('File 3: the intercept, then the results, and no more', order3.join(' > ') === 'intercept > review', order3.join(' > '));
   let rv = await sheet(page);
   check('File 3: the review files it and enters Under the Wall', rv.outcome === 'complete' && rv.done.includes('m3') && rv.entries.includes('m3.under_the_wall'), `${rv.done} | ${rv.entries.join(', ')}`);
-  // (The debrief and review are the same screens File 1's scans cover, in a11yends.)
+  // (The results are the same page File 1's scans cover, in a11yends.)
   await clickNow(page, 'Form 7G');
   check('File 3: Form 7G from its review', await sheetIs(page, 'form'));
   const page3 = await page.evaluate(() => !!document.querySelector('[data-file="m3"]'));

@@ -94,6 +94,8 @@ export const HELD_FLAP_S = 1;
 const KITE_SPILL = 5;
 /** How long the long call lasts (s). */
 const CALL_TIME = 1.3;
+/** (landfall) How long a peck at nothing takes (s). */
+export const PECK_S = 0.32;
 /** How far the landing assist reaches for a spot the view rests on (m). */
 const LAND_ASSIST_REACH = 18;
 /** Under a roof: how much clear air overhead (m) a take-off needs, else {flap} hops; and a plain hop's rise (m). */
@@ -373,6 +375,12 @@ export interface Perch {
 
 /** The furthest a gull turned to a perch's subject looks down or up (rad). */
 export const FACE_PITCH = { down: -0.75, up: 0.35 };
+/**
+ * Gull Britannia: (leads) A landing is looked at to be made, so the feet came down with the view on bare roof. The view sets out
+ * for a perch's subject `lead` seconds before they do (turningTo: the drawing's alone), and is there half a second after; and
+ * where the perch has no subject, a look steeper than `from` comes up to `to` on its own bearing: the roofs ahead and the river.
+ */
+export const LANDED_LOOK = { lead: 0.45, from: -0.35, to: -0.12 } as const;
 
 /** What the gull asks of the mission it is in. */
 export interface GullHost {
@@ -390,6 +398,11 @@ export interface GullHost {
    * gull still comes down where it is flown; only the assist's glide is refused. None by default.
    */
   refuseSpot?(at: V3): boolean;
+  /**
+   * Gull Britannia: (leads) Whether a landing may lift the view from the roof it came down on to the town (Gull.faceSubject):
+   * not where what the gull came for is at its feet. Without it, never.
+   */
+  liftsLook?(at: V3): boolean;
 }
 
 /** Things that happened in a step, for sound and pictures. */
@@ -500,6 +513,8 @@ export class Gull {
   breath = 1;
   /** The long call: seconds left of it (head thrown back, bill open), 0 when quiet. */
   callTimer = 0;
+  /** (landfall, O-128 1b) A peck at nothing: seconds left of it, for the drawing alone (a miss: Mission.interact). */
+  peckTimer = 0;
   /** Hopping under a roof (see jump), and for how long; the highest a hop can rise (m): less with a heavy load. */
   hopping = false;
   hopTime = 0;
@@ -550,7 +565,7 @@ export class Gull {
    * takeOff; a test that puts the gull straight into the air at speed sets it to fly steady from the first step.
    */
   launched = false;
-  private snap = { from: v3(), ctrl: v3(), to: v3(), t: 0, dur: 1, perch: undefined as Perch | undefined };
+  private snap = { from: v3(), ctrl: v3(), to: v3(), t: 0, dur: 1, perch: undefined as Perch | undefined, look: undefined as { yaw: number; pitch: number } | undefined };
 
   setProfile(p: Partial<GullProfile>): void {
     this.profile = { ...STANDARD_PROFILE, ...p };
@@ -762,6 +777,7 @@ export class Gull {
       }
     } else this.payloadTimer = 0;
     if (this.eatingTimer > 0) this.eatingTimer -= dt;
+    if (this.peckTimer > 0) this.peckTimer -= dt;
     this.boundsStep(dt, world, host);
     const dy = wrapAngle(this.yaw - this.prevYaw);
     this.yawRate += (dy / Math.max(dt, 1e-4) - this.yawRate) * (1 - Math.exp(-8 * dt));
@@ -1460,7 +1476,7 @@ export class Gull {
     else this.events.land = true;
     const was = this.perch;
     if (host && !water) this.perch = host.perchAt(this.pos);
-    if (this.perch && this.perch !== was) this.faceSubject(this.perch);
+    if (this.perch && this.perch !== was) this.faceSubject(this.perch, host);
     host?.onLanded(water);
     if (!told && host && this.perch && this.perch !== was) host.onPerched(this.perch);
   }
@@ -1469,17 +1485,32 @@ export class Gull {
    * Settled on a perch that is there to watch something: look at it (the view's heading and pitch; the body follows in
    * the drawing). Once, on arrival: after that the player's look is the player's own.
    */
-  faceSubject(p: Perch): void {
-    if (!p.look) return;
-    const e = this.eye();
-    const de = p.look.e - e.e;
-    const dn = p.look.n - e.n;
-    const flat = Math.hypot(de, dn);
-    if (flat < 0.5) return;
-    this.yaw = Math.atan2(de, dn);
+  faceSubject(p: Perch | undefined, host?: GullHost): void {
+    const w = this.landedLook(p, this.pos, host);
+    if (!w) return;
+    this.yaw = w.yaw;
     this.prevYaw = this.yaw;
-    this.pitch = Math.max(FACE_PITCH.down, Math.min(FACE_PITCH.up, Math.atan2(p.look.h - e.h, flat)));
+    this.pitch = w.pitch;
     this.faced++;
+  }
+
+  /** Gull Britannia: (leads) The look a landing at `at` ends with: at the perch's subject; or up off the roof; or as it is. */
+  private landedLook(p: Perch | undefined, at: V3, host?: GullHost): { yaw: number; pitch: number } | undefined {
+    if (!p?.look) return this.pitch < LANDED_LOOK.from && host?.liftsLook?.(at) ? { yaw: this.yaw, pitch: LANDED_LOOK.to } : undefined;
+    const e = this.eye();
+    const de = p.look.e - (e.e + at.e - this.pos.e);
+    const dn = p.look.n - (e.n + at.n - this.pos.n);
+    const flat = Math.hypot(de, dn);
+    if (flat < 0.5) return undefined;
+    return { yaw: Math.atan2(de, dn), pitch: Math.max(FACE_PITCH.down, Math.min(FACE_PITCH.up, Math.atan2(p.look.h - (e.h + at.h - this.pos.h), flat))) };
+  }
+
+  /**
+   * Gull Britannia: (leads) In the last of a glide onto something, the look it will end with. For the drawing alone, which sets
+   * out for it early: the player's aim is the player's until the feet are down.
+   */
+  get turningTo(): { yaw: number; pitch: number } | undefined {
+    return this.mode === Mode.Snap ? this.snap.look : undefined;
   }
 
   private startTumble(pre: V3, n: V3, into: number, host: GullHost): void {
@@ -1604,7 +1635,7 @@ export class Gull {
         ctrl = mid;
       }
     }
-    this.snap = { from, ctrl, to, t: 0, dur: Math.min(1.8, Math.max(0.35, d / 9)), perch: p };
+    this.snap = { from, ctrl, to, t: 0, dur: Math.min(1.8, Math.max(0.35, d / 9)), perch: p, look: undefined };
     this.setMode(Mode.Snap);
     return true;
   }
@@ -1626,11 +1657,13 @@ export class Gull {
     const p = add(a, scale(sub(b, a), t));
     this.vel = scale(sub(p, this.pos), 1 / Math.max(dt, 1e-4));
     this.pos = p;
+    if ((1 - s.t) * s.dur <= LANDED_LOOK.lead && (!s.perch || s.perch !== this.perch)) s.look = this.landedLook(s.perch, s.to, host);
     if (s.t >= 1) {
       this.pos = { ...s.to };
       this.land(false, host, !!s.perch);
+      if (!s.perch && !this.perch) this.faceSubject(undefined, host);
       if (s.perch) {
-        if (this.perch !== s.perch) this.faceSubject(s.perch);
+        if (this.perch !== s.perch) this.faceSubject(s.perch, host);
         this.perch = s.perch;
         host.onPerched(s.perch);
       }
@@ -1652,6 +1685,11 @@ export class Gull {
     this.callCooldown = CALL_TIME + 0.3;
     this.callPending = true;
     return true;
+  }
+
+  /** (landfall) The beak darts out at something and closes on nothing. It changes nothing in how the gull moves. */
+  peck(): void {
+    if (this.mode !== Mode.Tumble) this.peckTimer = PECK_S;
   }
 
   refillPayload(): void {

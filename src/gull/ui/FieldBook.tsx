@@ -4,7 +4,7 @@
  * outline and, unless it is rare, where to look. Reached from the title, from the pause sheet (a page of its notebook)
  * and from the end of a file. Its pages turn by two buttons, so the keyboard, the trackpad and the pad all have them.
  *
- * And the two smaller views: a sighting's plate in play (SightingPlate) and the end sheet's line (RunBook).
+ * And the smaller view: a sighting's plate in play (SightingPlate). (The end sheet's line is in EndOfFile.)
  */
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { GameState } from '../app/game';
@@ -189,7 +189,7 @@ export function FieldBookSheet({ st, onClose }: { st: GameState; onClose: () => 
 }
 
 /** A badge, by what earned it. */
-function FoundBadge({ f, size, named }: { f: Found; size: number; named?: boolean }) {
+export function FoundBadge({ f, size, named }: { f: Found; size: number; named?: boolean }) {
   const s = f.kind === 'species' ? speciesOf(f.id) : undefined;
   const set = f.kind === 'set' ? setById(f.id) : undefined;
   return s ? <RareBadge s={s} held size={size} named={!!named} /> : set ? <SetBadge set={set} held size={size} named={!!named} /> : null;
@@ -227,34 +227,5 @@ function PlateFigure({ s }: { s: Species }) {
     <span className="gb-sighting-slip">
       <SpeciesFigure s={s} seen size={46} />
     </span>
-  );
-}
-
-/** The end sheet's line: what this run entered, with any badge earned. */
-export function RunBook({ run, onOpen }: { run: { fresh: Found[]; seen: string[] }; onOpen: () => void }) {
-  const kinds = run.fresh.filter((f) => f.kind === 'species');
-  const sewn = run.fresh.filter(isBadge);
-  return (
-    <section className="gb-run-book" data-run-book={kinds.length}>
-      <h3 className="gb-h">The field book</h3>
-      <p>
-        <b>Entered this file:</b> {kinds.length ? `${kinds.map(nameOf).join(', ')}.` : run.seen.length ? 'nothing new.' : 'nothing. The operative was looking at the garrison.'}
-      </p>
-      {sewn.length > 0 && (
-        <>
-          <p>
-            <b>{sewn.length > 1 ? 'Badges' : 'Badge'} earned:</b> {sewn.map(nameOf).join('; ')}.
-          </p>
-          <div className="gb-run-badges">
-            {sewn.map((f) => (
-              <FoundBadge key={`${f.kind}-${f.id}`} f={f} size={84} named />
-            ))}
-          </div>
-        </>
-      )}
-      <button onClick={onOpen} data-open-book>
-        Open the field book
-      </button>
-    </section>
   );
 }

@@ -327,6 +327,7 @@ export class Mission3 extends Mission {
   lessons: Lesson[] = [
     {
       id: 'glass',
+      pressing: true,
       optional: true,
       // (middles) Beside the Dorothy May with Osipov's eyes on her pot, the call is the prompt, unless the glass is on
       // the gull this moment.
@@ -352,6 +353,7 @@ export class Mission3 extends Mission {
     },
     {
       id: 'tin',
+      pressing: true,
       optional: true,
       when: (m) => (m as Mission3).lidOpen && !m.beak && (m as Mission3).nearDorothy(8),
       text: 'The lid is up: get beak-close to the pot and {interact}.',
@@ -359,6 +361,7 @@ export class Mission3 extends Mission {
     },
     {
       id: 'annex',
+      pressing: true,
       optional: true,
       when: (m) => m.beak?.kind === 'annex',
       text: 'Over the river, {interact} lets the list go.',
@@ -366,6 +369,7 @@ export class Mission3 extends Mission {
     },
     {
       id: 'shiny',
+      pressing: true,
       optional: true,
       when: (m) => m.beak?.kind === 'lid',
       text: 'Over a roof in his sweep, {interact} drops the lid.',
@@ -373,6 +377,7 @@ export class Mission3 extends Mission {
     },
     {
       id: 'peg',
+      pressing: true,
       optional: true,
       when: (m) => (m as Mission3).nearPeg() && !(m as Mission3).watch.wingFree,
       text: '{interact} pulls the peg. It takes two.',

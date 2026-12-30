@@ -504,6 +504,9 @@ export interface GullAnim {
   calling?: boolean;
   /** Swallowing something. */
   eating?: boolean;
+  // handoff: (landfall) the peck at nothing, posed below.
+  /** (landfall, O-128 1b) How far through a peck at nothing (0 to 1), or undefined. */
+  peck?: number;
   /** Busy with the player (looking, scouting): no preening or stretching by the clock. */
   attentive?: boolean;
   /** Play this stand-still idle now, `idleT` (0…1) of the way through; otherwise idles come and go by the clock. */
@@ -817,6 +820,14 @@ export function poseGull(pose: RigPose<GullBone>, st: GullState, a: GullAnim, pi
     neckPitch += st.eat * (-dip * 0.75 + toss * 0.35);
     headAim += st.eat * (-dip * 1.1 + toss * 0.75);
     jaw += st.eat * (dip * 0.25 + toss * (0.3 + Math.sin(t * 30) * 0.12));
+  }
+  if (a.peck !== undefined) {
+    // (landfall) A dart of the head and a snap, over in a third of a second.
+    const p = Math.sin(Math.PI * Math.max(0, Math.min(1, a.peck)));
+    neckPitch -= p * 0.42;
+    neckZ -= p * 0.03;
+    headAim -= p * 0.3;
+    jaw += Math.sin(Math.PI * Math.min(1, a.peck * 1.6)) * 0.3;
   }
   if (st.call > 0.01) {
     // The long call: bow, then the head thrown up and back, bill wide, a cry on each beat.

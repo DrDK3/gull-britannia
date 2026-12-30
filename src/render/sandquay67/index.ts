@@ -453,7 +453,9 @@ function hotelDetails(kit: Kit): void {
     if (i === 3) continue; // against the main block
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const bearing = (Math.atan2(b[0] - a[0], b[1] - a[1]) * 180) / Math.PI;
+    kit.surface = DRESS.coping; // Gull Britannia: (leads) in lengths, jointed and stained
     kit.box((a[0] + b[0]) / 2, h.wingTop - 0.05, (a[1] + b[1]) / 2, 0.35, 0.45, len + 0.35, bearing, C.cream);
+    kit.surface = 0;
   }
   // A canopy over the hotel's door on the forecourt (its river side), on two posts.
   const [e, n] = sq((h.s0 + h.s1) / 2, h.c1 + 1.2);
