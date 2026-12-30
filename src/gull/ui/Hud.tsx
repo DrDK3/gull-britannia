@@ -205,6 +205,10 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
   // (encore) With nothing open there is nothing to act on: the plate stood with a title and no order in it once the
   // orders of the day were done. It is put away, and says "Nothing outstanding" when the bill is asked for.
   const none = !order && !also.length;
+  // (lead, B-33) A note of a new order stands in for the order's own line only while it is about the order in hand. The
+  // notes wait their turn (messages.ts), so "New order: …" can come up after that order is done: with nothing in hand it
+  // stood under the title, taller than the room over a thumb's buttons, and with another in hand it hid that one.
+  const fresh = m.order?.change === 'new' && !!order && m.order.text === order.text;
   // The moment that matters (HudState.climax): on the quiet HUD only the clock, the alert, Mother, and what can be done
   // now (an action's prompt, the pin). What is put away is still read out, and every toast is in the log. The bill
   // still comes up on {orders} and for a change of orders.
@@ -417,13 +421,13 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
               <div className={bill || !order ? 'gb-orders-title' : 'gb-sr'}>{st.operationTitle}</div>
               {/* A note of the change: on the quiet HUD only while the bill is up for it (a "Done" that outstayed it, on a
                   slow frame clock, made the one line three: review 3, t48). A new order stands in for its own line. */}
-              {m.order && (bill || m.order.change === 'new') && (
+              {m.order && (bill || fresh) && (
                 <div className={`gb-order-note gb-order-${m.order.change}`} key={m.order.id}>
                   <Sign id={m.order.change === 'done' ? 'tick' : m.order.change === 'failed' ? 'cross' : 'pointer'} /> {m.order.change === 'done' ? 'Done: ' : m.order.change === 'failed' ? 'Failed: ' : 'New order: '}
                   <Keys text={m.order.text} label={label} />
                 </div>
               )}
-              {order && m.order?.change !== 'new' && (
+              {order && !fresh && (
                 <div className="gb-order">
                   <Keys text={order.text} label={label} />
                   {h.distance !== undefined && h.distance > 8 && <span className="gb-distance"> · {Math.round(h.distance)} m</span>}
