@@ -47,6 +47,15 @@ const RIGHT = 15;
     window.__padAsked = 0;
     navigator.getGamepads = () => {
       window.__padAsked++;
+      // (the lead, B-39) A tapped button is down for one read and up at the next: see `tap`.
+      for (const b of pad.buttons) {
+        if (b.tap === 2) {
+          b.pressed = false;
+          b.value = 0;
+          b.tap = 0;
+          pad.timestamp++;
+        } else if (b.tap === 1) b.tap = 2;
+      }
       return [pad, null, null, null];
     };
     window.__inputs = { keys: 0, mouse: 0, what: [] };
@@ -83,12 +92,25 @@ const RIGHT = 15;
     const t = await page.evaluate(() => performance.now());
     return waitFor(page, (at) => window.__gull.game.padPolledAt > at, t, 60000, 15);
   };
-  const tap = async (i) => {
-    await setButton(i, true);
-    await polled();
-    await setButton(i, false);
-    await polled();
-  };
+  /**
+   * A tap: down for one of the game's reads of the pad and up at the next, whatever the frames take. (the lead, B-39)
+   * Pressed and let go from here, with the page asked in between whether it had polled, a tap lasted as long as the
+   * page took to answer: where frames took a second the game read the D-pad as held past its repeat delay (0.4 s) and
+   * moved the focus twice (`main` de1675b's first attempt, 30 December 2026: from Controls past Settings to the day's
+   * orders, where A began a flight; on the lead's machine 32 of 105 checks failed so). Letting go from a timer in the
+   * page was not enough either: two long frames can come before the timer does. So the stand-in pad lets go itself.
+   * A button held on purpose (the binding by a held B, the sweeps) still uses `setButton`.
+   */
+  const tap = (i) =>
+    page.evaluate(async (i) => {
+      const b = window.__pad.buttons[i];
+      b.pressed = true;
+      b.value = 1;
+      b.tap = 1;
+      window.__pad.timestamp++;
+      for (let k = 0; k < 12000 && b.tap; k++) await new Promise((ok) => setTimeout(ok, 5));
+      return !b.tap;
+    }, i);
   /** What has the focus, whether it is on the card on top with a ring, and what input has reached the page. */
   const focus = () =>
     page.evaluate(() => {
