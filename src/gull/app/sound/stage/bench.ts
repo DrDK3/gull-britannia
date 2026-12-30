@@ -654,8 +654,8 @@ export async function tenMinutes(minutes = 10): Promise<{ minute: number; alive:
 /** (earshot) A rig on a walk's ground, and what sets it to a moment of the walk. */
 async function onTheWalk(w: PlaceWalk, secs: number, how?: Listening): Promise<{ r: Rig; at: (i: number, beds?: boolean) => void }> {
   const r = await rig(secs, how);
-  const { e0, n0, w: wide, h, v } = w.top;
-  r.engine.barriers.top = (e, n) => v[Math.max(0, Math.min(h - 1, Math.floor(n - n0))) * wide + Math.max(0, Math.min(wide - 1, Math.floor(e - e0)))]!;
+  const { e0, n0, w: wide, h, v, cell = 1 } = w.top;
+  r.engine.barriers.top = (e, n) => v[Math.max(0, Math.min(h - 1, Math.floor((n - n0) / cell))) * wide + Math.max(0, Math.min(wide - 1, Math.floor((e - e0) / cell)))]!;
   return {
     r,
     at: (i, beds = true) => {
@@ -695,11 +695,12 @@ export async function placeWalk(w: PlaceWalk, how?: Listening): Promise<{ pcm: s
 
 /**
  * (earshot) What sounds at each place of the walk until the next, and how far each stands over the bed there: the bed
- * alone for four seconds where the gull is as the sound comes, and the sound alone, both as the engine has them (the
- * loudest 400 ms of each, LU). `phone`: on a telephone's loudspeaker.
+ * alone for ten seconds where the gull is as the sound comes, and the sound alone, both as the engine has them. `over`:
+ * the sound's loudest 400 ms over the bed's loudness (LU); `band`: the third of an octave it stands furthest out in, over
+ * the bed's average there (dB), which is how it is heard: a click is a fortieth of a second. `phone`: on a telephone's loudspeaker.
  */
-export async function placeTable(w: PlaceWalk, how?: Listening, phone = false): Promise<{ place: string; sound: string; times: number; d: number; bed: number; over: number }[]> {
-  const out: { place: string; sound: string; times: number; d: number; bed: number; over: number }[] = [];
+export async function placeTable(w: PlaceWalk, how?: Listening, phone = false): Promise<{ place: string; sound: string; times: number; d: number; bed: number; over: number; band: number }[]> {
+  const out: { place: string; sound: string; times: number; d: number; bed: number; over: number; band: number }[] = [];
   const as = (t: Take) => (phone ? telephone(t) : t);
   for (const [k, p] of w.places.entries()) {
     const until = w.places[k + 1]?.t ?? w.secs;
@@ -712,16 +713,24 @@ export async function placeTable(w: PlaceWalk, how?: Listening, phone = false): 
       };
       const best = all.reduce((a, b) => (b.gain - 0.15 * far(b) > a.gain - 0.15 * far(a) ? b : a));
       const i = Math.round(best.t / 0.1);
-      const bed = await onTheWalk(w, 4, how);
-      const b = as(await run(bed.r, 4, () => bed.at(i)));
+      const bed = await onTheWalk(w, 10, how);
+      const b = as(await run(bed.r, 10, () => bed.at(i)));
       const one = await onTheWalk(w, 4, how);
       const s = as(await run(one.r, 4, (t) => {
         one.at(i, false);
         if (Math.abs(t - 0.5) < 0.05) one.r.engine.play(name, best.at, best.gain, best.rate, undefined, 0, true);
       }));
       const half = 2 * RATE;
-      const loud = momentaryMax([b.L.subarray(half), b.R.subarray(half)], RATE);
-      out.push({ place: p.name, sound: name, times: all.length, d: far(best), bed: loud, over: momentaryMax([s.L, s.R], RATE) - loud });
+      const loud = integrated([b.L.subarray(half), b.R.subarray(half)], RATE);
+      const under = new Array<number>(20).fill(0);
+      for (let j = 0; j < 20; j++) bandsOf(b.L, b.R, half + j * 16384).forEach((x, q) => (under[q]! += x / 20));
+      let band = -99;
+      for (let i0 = Math.round(0.4 * RATE); i0 < 1.6 * RATE; i0 += 4410) {
+        const a = bandsOf(s.L, s.R, i0);
+        const tot = a.reduce((x, y) => x + y, 0);
+        a.forEach((x, q) => (band = x > 0.02 * tot ? Math.max(band, 10 * Math.log10(x / (under[q]! + 1e-12))) : band));
+      }
+      out.push({ place: p.name, sound: name, times: all.length, d: far(best), bed: loud, over: momentaryMax([s.L, s.R], RATE) - loud, band });
     }
   }
   return out;
@@ -742,26 +751,20 @@ export async function placeAlone(name: string, gainDb = 0, secs = 12, d = 5): Pr
   return { pcm: pcm(t.L, t.R), rate: RATE, loudest: momentaryMax([t.L, t.R], RATE), peak: truePeak([t.L, t.R]) };
 }
 
-/** (earshot) How far a place's sound steps back under a cue that matters, and how soon: a steady run of it with and without the cue, heard alone (dB, by tenths of a second from the cue). */
-export async function stepsBack(cue = 'tell', teller = 'ferry_lip'): Promise<{ t: number; db: number }[]> {
-  const one = async (withCue: boolean) => {
-    const r = await rig(5, 'speakers');
-    let next = 0;
-    return run(r, 5, (t) => {
-      r.engine.ear = { at: { e: 0, n: 0, h: 4 }, yaw: 0, pitch: 0 };
-      r.engine.setRoom('open');
-      for (; next <= t; next += 0.2) r.engine.play(teller, { e: next % 0.4 < 0.2 ? 5 : -5, n: 5, h: 4 }, -20, 1, undefined, 0, true);
-      // The cue is all but silent: only what it does to the rest is measured.
-      if (withCue && Math.abs(t - 2) < 0.05) r.engine.play(cue, { e: 0, n: 9, h: 4 }, -60);
-    });
-  };
-  const [a, b] = [await one(false), await one(true)];
+/** (earshot) How far the places' own sounds step back under a cue that matters, and how soon: the level of their share of the world's bus (dB), by twentieths of a second from the cue. */
+export async function stepsBack(cue = 'tell'): Promise<{ t: number; db: number }[]> {
   const out: { t: number; db: number }[] = [];
-  for (let t = -0.2; t < 2.6; t += 0.1) {
-    const i0 = Math.round((2 + t) * RATE);
-    const e = (x: Take) => x.L.subarray(i0, i0 + RATE / 10).reduce((s, v) => s + v * v, 1e-12);
-    out.push({ t, db: 10 * Math.log10(e(b) / e(a)) });
-  }
+  const r = await rig(8, 'speakers');
+  const aside = (r.engine as unknown as { aside: GainNode }).aside.gain;
+  const tick = r.tick;
+  r.tick = (t) => {
+    tick(t);
+    if (t >= 1.95) out.push({ t: t - 2, db: toDb(aside.value) });
+  };
+  await run(r, 8, (t) => {
+    r.engine.ear = { at: { e: 0, n: 0, h: 4 }, yaw: 0, pitch: 0 };
+    if (Math.abs(t - 2) < 0.05) r.engine.play(cue, { e: 0, n: 9, h: 4 }, -8);
+  });
   return out;
 }
 

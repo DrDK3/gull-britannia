@@ -4,6 +4,7 @@
  * Or a walk written out for the sound board to render with the game's own engine (stage/bench.ts placeWalk).
  *
  *   npx tsx tools/foley/places.ts levels
+ *   npx tsx tools/foley/places.ts half <out.json>
  *   npx tsx tools/foley/places.ts walk <out.json>
  */
 import { writeFileSync } from 'node:fs';
@@ -13,7 +14,9 @@ import { reckonBed } from '../../src/gull/app/sound/fx/reckon';
 import { LOOPS, RECIPES } from '../../src/gull/app/sound/recipes';
 import { detour, lossOf } from '../../src/gull/app/sound/stage/between';
 import { COVE } from '../../src/gull/game/cove';
-import { bedsFor, SoundWatch, type SceneState } from '../../src/gull/game/soundscape';
+import { roomOf } from '../../src/gull/app/sound/stage/place';
+import type { PlaceWalk } from '../../src/gull/app/sound/stage/walk';
+import { airCutoff, bedsFor, SoundWatch, type SceneState } from '../../src/gull/game/soundscape';
 import { BUGLE, BUGLE_DB, CLICK_DB, RAMP_DB, CASTLE_FLAG, CLICK_REACH, CLOCK, HILL, SLIP, TELLERS } from '../../src/gull/game/tellers';
 import { v3, type V3, type World } from '../../src/gull/game/world';
 import { listenAt } from '../../tests/gull/soundPlaces';
@@ -47,9 +50,16 @@ function at(name: string, from: V3, ear: V3, gain: number, level = 2): { db: num
   return { db: FX[name]!.loud + gain + db(fallOff(d, RECIPES[name]!.ref!)) + loss, loss };
 }
 
-function levels(): void {
+interface Row {
+  id: string;
+  sound: string;
+  at: V3;
+  reach: number;
+  db: number;
+}
+function all(): Row[] {
   const w = listenAt(2).world as World;
-  const rows: { id: string; sound: string; at: V3; reach: number; db: number }[] = TELLERS.filter((x) => !/^port-[1-4]/.test(x.id)).map((x) => {
+  const rows: Row[] = TELLERS.filter((x) => !/^port-[1-4]/.test(x.id)).map((x) => {
     const p = typeof x.at === 'function' ? (x.id === 'ticket' ? v3(-296, 44, 3) : x.id === 'crease' ? v3(COVE.yard[0], COVE.yard[1], 4.6) : v3(...CASTLE_FLAG)) : v3(x.at[0], x.at[1], Math.max(2, w.groundAt(x.at[0], x.at[1])) + x.at[2]);
     return { id: x.id, sound: x.sound, at: p, reach: x.reach, db: x.db };
   });
@@ -58,6 +68,12 @@ function levels(): void {
   rows.push({ id: 'click', sound: 'draughtsman', at: cove, reach: CLICK_REACH, db: CLICK_DB }, { id: 'ramp', sound: 'ramp', at: slip, reach: SLIP.ramp, db: RAMP_DB }, { id: 'lip', sound: 'ferry_lip', at: slip, reach: SLIP.lip, db: 0 });
   rows.push({ id: 'hill', sound: 'change_down', at: v3(HILL.at[0], HILL.at[1], w.groundAt(HILL.at[0], HILL.at[1]) + 0.8), reach: HILL.reach, db: 0 });
   rows.push({ id: 'bugle', sound: 'bugle_far', at: v3(BUGLE.at[0], BUGLE.at[1], w.groundAt(BUGLE.at[0], BUGLE.at[1]) + BUGLE.at[2]), reach: BUGLE.reach, db: BUGLE_DB });
+  return rows;
+}
+
+function levels(): void {
+  const w = listenAt(2).world as World;
+  const rows = all();
   console.log('id            sound              reach   open  [least..most] dB over the bed at half its reach (open: no wall between; n of 12 bearings)');
   for (const r of rows) {
     const got: { over: number; loss: number }[] = [];
@@ -88,8 +104,37 @@ function levels(): void {
   }
 }
 
+/** Each at half its reach where the least stands between, and the clock at 50, 150 and 250 m: written out as a walk of one frame a place, for the engine's own measure (bench.ts placeTable). */
+function half(): PlaceWalk {
+  const w = listenAt(2).world as World;
+  const top3 = { e0: -900, n0: -1150, w: 700, h: 760, cell: 3, v: [] as number[] };
+  for (let j = 0; j < top3.h; j++) for (let i = 0; i < top3.w; i++) top3.v.push(Math.round(10 * w.drawnTop(top3.e0 + 3 * i + 1.5, top3.n0 + 3 * j + 1.5)) / 10);
+  const out: PlaceWalk = { secs: 0, from: 0, top: top3, frames: [], shots: [], places: [], log: [] };
+  const bell = v3(CLOCK.at[0], CLOCK.at[1], CLOCK.h);
+  const spots = all().map((r) => ({ ...r, d: r.reach / 2, up: 3 }));
+  for (const d of [50, 150, 250]) for (const sound of ['clock_quarter', 'clock_hour']) spots.push({ id: `${sound} at ${d} m`, sound, at: bell, reach: CLOCK.reach, db: d > 240 ? -0.02 : 0, d, up: 6 });
+  for (const r of spots) {
+    let best: { ear: V3; loss: number } | undefined;
+    for (let k = 0; k < 12; k++) {
+      const a = (k * Math.PI) / 6;
+      const [e, n] = [r.at.e + r.d * Math.sin(a), r.at.n + r.d * Math.cos(a)];
+      const ear = v3(e, n, Math.max(2, w.drawnTop(e, n)) + r.up);
+      const s = at(r.sound, r.at, ear, r.db);
+      if (ear.h < r.at.h + Math.max(14, 0.5 * r.d) && (!best || s.loss > best.loss + 0.5)) best = { ear, loss: s.loss };
+    }
+    const { scene } = settled(best!.ear);
+    const t = out.frames.length * 0.1;
+    out.frames.push({ t, me: best!.ear, yaw: 0, room: roomOf(scene), air: airCutoff(scene), beds: bedsFor(scene) });
+    out.places.push({ t, name: `${r.id}, ${r.d.toFixed(0)} m, wall ${best!.loss.toFixed(0)}` });
+    out.shots.push({ t, id: 'place', name: r.sound, at: r.at, gain: r.db, rate: 1, teller: true });
+  }
+  out.secs = out.frames.length * 0.1;
+  return out;
+}
+
 const [what = 'levels', out = ''] = process.argv.slice(2);
 if (what === 'levels') levels();
+else if (what === 'half') writeFileSync(out, JSON.stringify(half()));
 else {
   const w = (await import('./placesWalk')).walkOut();
   writeFileSync(out, JSON.stringify(w));

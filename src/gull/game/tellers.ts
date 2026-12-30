@@ -120,31 +120,31 @@ export const TELLERS: readonly Teller[] = [
     reach: 32,
     every: [6, 11],
     run: { n: [5, 6], every: [0.8, 1.7] },
-    db: 3,
+    db: 0,
     calls: { rest: 12 },
     seen: 'the lieutenant folding his forms into boats',
     cove: true,
   },
-  { id: 'slip-low', sound: 'slip_weed', at: [-293, 104, 0.2], reach: 28, every: [4, 9], db: 0, when: low, seen: 'the weed on the slip’s foot' },
-  { id: 'crate', sound: 'bottle_crate', at: [-374, 262, 0.6], reach: 34, every: [25, 60], db: 1, calls: { rest: 45 }, when: between(9, 18), seen: 'the Cherub and its door' },
+  { id: 'slip-low', sound: 'slip_weed', at: [-293, 104, 0.2], reach: 28, every: [4, 9], db: 3, when: low, seen: 'the weed on the slip’s foot' },
+  { id: 'crate', sound: 'bottle_crate', at: [-374, 262, 0.6], reach: 34, every: [25, 60], db: 5, calls: { rest: 45 }, when: between(9, 18), seen: 'the Cherub and its door' },
   { id: 'rowlock', sound: 'rowlock', at: [-317, 396, 0.8], reach: 30, every: [9, 20], db: 5, calls: { rest: 30 }, when: (c) => !low(c), seen: 'the dinghies in the Boat Float' },
   { id: 'counter', sound: 'counter_stamp', at: [-279, 371, 1.2], reach: 26, every: [9, 24], db: 5, calls: { rest: 30 }, when: between(7, 20), seen: 'the booking office and its queue' },
   // The rest of the town, coarser.
   { id: 'ferry-inn', sound: 'inn_door', at: [-266, 957, 1.4], reach: 55, every: [20, 50], db: 0, calls: { rest: 40 }, when: open, seen: 'the Floating Bridge Inn’s door' },
   { id: 'patter', sound: 'market_patter', at: [-476, 404, 1.6], reach: 60, every: [9, 20], db: 2, calls: { rest: 26 }, when: between(8, 16), seen: 'the market’s stalls' },
   { id: 'shop-foss', sound: 'shop_bell', at: [-446, 458, 2.2], reach: 24, every: [35, 90], db: 6, calls: { rest: 70 }, when: between(9, 17.5), seen: 'the shops of Foss Street' },
-  { id: 'mower', sound: 'hand_mower', at: [-430, 178, 0.4], reach: 45, every: [2.5, 6], run: { n: [4, 7], every: [2.3, 3.1] }, db: 0, when: between(9, 19.5), seen: 'the gardens of Above Town' },
+  { id: 'mower', sound: 'hand_mower', at: [-430, 178, 0.4], reach: 45, every: [2.5, 6], run: { n: [4, 7], every: [2.3, 3.1] }, db: 2, when: between(9, 19.5), seen: 'the gardens of Above Town' },
   {
     id: 'castle-flag',
     sound: 'cloth_snap',
     at: () => v3(...CASTLE_FLAG),
     reach: 40,
     every: (c) => [Math.max(0.8, 7 - 0.4 * c.windKn), Math.max(2, 14 - 0.7 * c.windKn)],
-    db: 3,
+    db: 4,
     when: (c) => c.windKn > 4,
     seen: 'the garrison’s flag on the castle’s turret',
   },
-  { id: 'pipe', sound: 'bosun_pipe', at: [930, -1000, 14], reach: 300, every: [70, 160], db: 5, calls: { rest: 110 }, when: between(6, 22), seen: 'the cruiser' },
+  { id: 'pipe', sound: 'bosun_pipe', at: [930, -1000, 14], reach: 300, every: [70, 160], db: 0, calls: { rest: 110 }, when: between(6, 22), seen: 'the cruiser' },
 ];
 
 /** St Saviour's clock: in the tower, under the lookout. */
@@ -162,6 +162,7 @@ const RAMP_DOWN_S = 8;
 const LANE_S = 4;
 /** Her ramp on the slip (dB): six over the bed at half its reach; and what a click and the bugle are given. */
 export const RAMP_DB = -7;
+export const LIP_DB = 5;
 export const CLICK_DB = 2;
 export const BUGLE_DB = 2.5;
 /** Newcomen Road's hill, and what is heavy enough to change down for it (roadTraffic.ts: the movers' ids end in the kind). */
@@ -411,7 +412,7 @@ export class Tellers {
       // Two wheels, then two: a lane at a time, and three lanes of cars.
       if (now.down && now.lips < 3 && since > RAMP_DOWN_S + 1.5 + LANE_S * now.lips) {
         now.lips++;
-        if (!hush && d <= SLIP.lip) this.say('lip', 'ferry_lip', at, 0, d, SLIP.lip);
+        if (!hush && d <= SLIP.lip) this.say('lip', 'ferry_lip', at, LIP_DB, d, SLIP.lip);
       }
     }
   }
