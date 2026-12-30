@@ -437,7 +437,11 @@ export function theReturn(f: Flight): boolean {
     return v3(c.e + ((c.e - kp.e) / d) * k, c.n + ((c.n - kp.n) / d) * k, c.h);
   };
   if (!p.settleAt(far(2.5), 15)) return fail(p, 'could not land by the dog');
-  if (!p.walkTo(far(0.7), 0.5, 8)) return fail(p, 'not at the collar');
+  // (secondlook) And takes what the prompt offers as soon as it is offered: he circled the loose dog past it on one seed.
+  const offered = () => /film/.test(m.prompt());
+  let there = false;
+  for (let i = 0; i < 80 && !there && !offered(); i++) there = p.walkTo(far(0.7), 0.5, 0.1);
+  if (!there && !offered()) return fail(p, 'not at the collar');
   if (!p.wait(10, () => /film/.test(m.prompt()) || (p.walkTo(() => w.dog.collar(), 1.0, 0.1) && false), () => w.dog.collar())) return fail(p, `no prompt for the film: ${m.prompt()}`);
   if (!p.press(/film/)) return fail(p, 'could not take the film');
   p.note(`film taken (${m.filmHow})`);

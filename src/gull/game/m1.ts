@@ -189,6 +189,10 @@ const B = (key: string) => bark('m1', 'borovsky', key);
 const TABLE_REACH = 36;
 /** (ninth) Nearer than this to the courier's table the gull is in the cove (m). */
 const COVE_NEAR_M = 30;
+/** (secondlook) Once there, this far from it before it is told the way again (m): it came back on the turn between two dives. */
+const COVE_LEFT_M = 80;
+/** (secondlook) No first sight of anything is remarked on for this long after the dispatch is in the pot (s). */
+const POT_QUIET_S = 8;
 /** (shakedown) "There's your sentry": said once he has been in the view this near (m), this near its middle (degrees), this long (s). */
 const SENTRY_SAID = { m: 80, cone: 35, s: 0.7 };
 /** (shakedown) Fed, and this far from where it ate (m), the gull is offered food again. */
@@ -230,6 +234,8 @@ export class Mission1 extends Mission {
   /** (shakedown) How long the untagged sentry has been in the view (s), and when the gull first came near the cove. */
   private sentrySeen = 0;
   private coveAt = Infinity;
+  /** (secondlook) Within COVE_NEAR_M of the table since the lessons (wayPrompt). */
+  private beenIn = false;
   delivered = false;
   private distractionSaid = '';
   /** The friend in the wheelhouse (beat m1.mackerel): his door and arm (drawn), the mackerel he leaves. */
@@ -562,6 +568,7 @@ export class Mission1 extends Mission {
       }
     }
     if (this.coveAt === Infinity && this.lessonsOver && this.nearCove()) this.coveAt = this.elapsed;
+    if (this.lessonsOver && Math.hypot(g.pos.e - M1.table.e, g.pos.n - M1.table.n) < COVE_NEAR_M) this.beenIn = true;
     // Scouting is taught where it can work: within sight and range of the sentry.
     if (this.objectiveState('scout') === 'active' && !s.tagged && !this.hasSaid('scout_now')) {
       const d = Math.hypot(s.pos.e - g.pos.e, s.pos.n - g.pos.n, s.pos.h - g.pos.h);
@@ -690,7 +697,7 @@ export class Mission1 extends Mission {
     if (!this.running || this.beak) return '';
     if (this.objectiveState('lunch') !== 'done' || this.objectiveState('scout') !== 'active' || this.objectiveState('dispatch') !== 'active') return '';
     const g = this.gull;
-    if (g.mode === Mode.Tumble || g.mode === Mode.Water || Math.hypot(g.pos.e - M1.table.e, g.pos.n - M1.table.n) < COVE_NEAR_M) return '';
+    if (g.mode === Mode.Tumble || g.mode === Mode.Water || Math.hypot(g.pos.e - M1.table.e, g.pos.n - M1.table.n) < (this.beenIn ? COVE_LEFT_M : COVE_NEAR_M)) return '';
     return M1_STORY.toasts![this.gull.isAirborne() ? 'toCoveAir' : 'toCove']!;
   }
 
@@ -717,8 +724,9 @@ export class Mission1 extends Mission {
 
   /** (shakedown) Nor is the first look at the sentry shared with an aircraft: the warning began as a stranger came in to him. */
   override quietSky(): boolean {
-    // (secondlook) Nor is the way home with the dispatch: a first sight of anything can wait for the pot.
-    if (this.sitting === 1 && !this.delivered && this.objectiveState('dispatch') === 'done') return true;
+    // (secondlook) Nor is the way home with the dispatch: a first sight of anything can wait for the pot, and for the friend's hand there.
+    const home = this.delivered && this.elapsed - (this.deliveredAt ?? this.elapsed) > POT_QUIET_S;
+    if (this.sitting === 1 && !home && this.objectiveState('dispatch') === 'done') return true;
     return this.sitting === 1 && this.objectiveState('scout') === 'active' && this.elapsed - this.coveAt < FIRST_LOOK_S && this.elapsed >= this.coveAt;
   }
 

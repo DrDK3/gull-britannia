@@ -145,8 +145,9 @@ describe('File 1 as a stranger meets it (shakedown)', () => {
       expect(p.m.lineOfSight(eye, h)).toBe(true);
     };
     const at = v3(ROOF.e, ROOF.n, p.m.world.footAt(ROOF.e, ROOF.n));
-    p.flyTo(v3(at.e, at.n, at.h + 5), 14, 60, check);
-    p.down(at);
+    // (secondlook) Set down there with its back to him: flown there the radio is now free on the way in, he is in the view,
+    // and she says it then.
+    p.g.spawn(v3(at.e, at.n, at.h + 0.4), 0);
     // Looking the other way, up the river, he is not pointed out; turned to, he is.
     for (let i = 0; i < 25 * 60; i++) {
       p.look(0, 0);

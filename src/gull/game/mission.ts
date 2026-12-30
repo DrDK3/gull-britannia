@@ -381,6 +381,9 @@ const PROMPT_RANGE = 4.5;
  */
 export const REST_ASIDE = { out: 1.75, side: 1, whole: 0.5, gone: 1.1 } as const;
 
+/** (secondlook) In File 1's quiet after the theft a gull on its feet is told that it is discovered when this near him (m). */
+const THEFT_TOLD_M = 40;
+
 /** (secondlook) On the wing, a thing nobody wants is offered to be set down for this long after it is taken (s). */
 const SET_DOWN_SAID_S = 10;
 
@@ -2554,7 +2557,8 @@ export abstract class Mission implements GullHost, GuardHost {
     for (const o of this.guards) if (!o.civilian && o.guardedItem === g.guardedItem) o.discoveredTheft = true;
     if (!first) return;
     this.banner('THEFT DISCOVERED', 'warn', 2.5);
-    this.sayLine('common.theft', 0, { who: g.name });
+    // (secondlook) "Any gull near will draw the eye" is no use to a gull on the wing with it, on its way home: the banner tells it.
+    if (!this.quietSky() || (!this.gull.isAirborne() && dist2d(g.pos, this.gull.pos) < THEFT_TOLD_M)) this.sayLine('common.theft', 0, { who: g.name });
     this.raiseAlert('theft', HEAT.theft);
   }
 

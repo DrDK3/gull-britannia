@@ -8,7 +8,7 @@ import { Coach } from '../../src/gull/game/coach';
 import { FreeFlight } from '../../src/gull/game/free';
 import { MessageBus } from '../../src/gull/app/messages';
 import type { MissionEvent } from '../../src/gull/game/mission';
-import type { Mission1 } from '../../src/gull/game/m1';
+import { M1, type Mission1 } from '../../src/gull/game/m1';
 import { M1_STORY } from '../../src/gull/game/story/m1';
 import type { Mission5 } from '../../src/gull/game/m5';
 import { createMission } from '../../src/gull/game/operations';
@@ -306,5 +306,24 @@ describe('what is said when its moment has passed (rows 24, 25 and 27)', () => {
     expect(m.gull.isAirborne()).toBe(true);
     expect(m.beak).toBe(t);
     expect(m.prompt()).toBe('');
+  });
+
+  it('File 1: between two dives at the sentry the prompt does not send the gull to the cove it is in', () => {
+    const m = layFile('m1', { seed: 1000 }).m as Mission1;
+    m.start();
+    m.skipTutorial();
+    m.completeObjective('lunch');
+    const p = new Pilot(m);
+    const at = (d: number) => {
+      m.gull.spawn(v3(M1.table.e + d, M1.table.n, 14), Math.PI / 2, 9);
+      m.gull.setMode(Mode.Air);
+      p.step({});
+      return m.wayPrompt();
+    };
+    // On the way in, to 30 m; and then not again within 80 m.
+    expect(at(60)).toMatch(/^South along the river/);
+    expect(at(20)).toBe('');
+    expect(at(60)).toBe('');
+    expect(at(120)).toMatch(/^South along the river/);
   });
 });

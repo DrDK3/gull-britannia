@@ -2333,8 +2333,8 @@ export class GullGame {
     if (flying) this.showMessages(Math.min(Math.max(raw, 0), 0.25));
     if (flying) this.stepPrint(Math.min(Math.max(raw, 0), 0.25));
     if (flying) this.stepOrders(Math.min(Math.max(raw, 0), 0.25));
-    if (flying) this.stepMedals(Math.min(Math.max(raw, 0), 0.25));
     if (flying) this.stepSightings(Math.min(Math.max(raw, 0), 0.25));
+    if (flying) this.stepMedals(Math.min(Math.max(raw, 0), 0.25));
     if (flying) this.stepScore(Math.min(Math.max(raw, 0), 0.25));
     this.watchPicture(Math.max(raw, 0), flying);
     if (this.scaleDue !== undefined) {
@@ -3091,6 +3091,8 @@ export class GullGame {
     }
     const next = this.medalQueue[0];
     if (!next || busy || this.st.orderUp) return;
+    // (secondlook) The Field Glasses are for the creature just entered: its plate comes first. Put up over it, the award was for nothing just done.
+    if (next.id === 'fieldbook' && (this.st.sighting || this.sightingQueue.length)) return;
     this.medalQueue.shift();
     this.medalLeft = MEDAL_S;
     this.audio.play('medal', undefined, -4);
@@ -3117,7 +3119,7 @@ export class GullGame {
     if (!m || !w || w.m !== m) return;
     for (const f of this.enterBook(w)) this.sightingQueue.push({ f, at: m.elapsed });
     const h = this.st.hud;
-    const busy = m.inLessons() || this.st.msg.prompt?.kind === 'lesson' || !!h.arriving || !!h.climax || !!m.jets.cue() || !!m.helis.cue() || !!m.sam.cue() || !!m.floats.cue() || m.turnWaiting() || !!this.st.print || !!this.st.msg.stamp || !!this.st.medal || this.medalQueue.length > 0;
+    const busy = m.inLessons() || this.st.msg.prompt?.kind === 'lesson' || !!h.arriving || !!h.climax || !!m.jets.cue() || !!m.helis.cue() || !!m.sam.cue() || !!m.floats.cue() || m.turnWaiting() || !!this.st.print || !!this.st.msg.stamp || !!this.st.medal || this.medalQueue.some((a) => a.id !== 'fieldbook');
     const up = this.st.sighting;
     if (up) {
       this.sightingLeft -= dt;
