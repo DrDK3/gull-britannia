@@ -340,9 +340,9 @@ export const MOOT_LEAD_S = 0.5;
 export const KEPT = { gap: 12, life: 180, clock: 30 } as const;
 
 /** (U-15) A perch's "Perched: …" toast is not shown again for that perch within this (s). */
+export const PERCH_TOAST_S = 60;
 /** Gull Britannia: (leads) How near the marker's thing keeps the view of a gull that lands (m): it is what the gull came for. */
 const LOOK_KEPT_M = 25;
-export const PERCH_TOAST_S = 60;
 
 /** An item's name in a sentence: "the courier’s dispatch", "the Inspection Order" (a title keeps its capitals), "Annex A". */
 export function theName(name: string): string {
