@@ -52,7 +52,7 @@ alone also has one of the desk's CC0 paper cuts under it, already credited. No p
 Pitches are the score's: the quarters D and A, the hour a low D, the bugle in G, the pipe A to D, the shop bell D.
 
 **The audit** (`npx tsx tools/foley/audit.ts <names>`): every sound has 4 to 10 takes, no two over 0.72 alike, true peak at
-−2.9 dB or under, loudness within 0.5 dB of its figure. Two flags are left standing: `slip_weed` "harsh" (9 dB proud at
+−2.9 dB or under, loudness within 0.6 dB of its figure. Two flags are left standing: `slip_weed` "harsh" (9 dB proud at
 3.2 kHz: its small stones) and `counter_stamp` "dull". An ear should settle both. The takes are dealt from the engine's
 bag, so none is heard twice running.
 
@@ -108,9 +108,9 @@ hush between the click and the boots lasts 53 s.
 flag 6.2, pipe 17.8, click 16.3, ramp 9.1, wheels 11.4, hill 11.0, bugle 13.9. By loudness most are between −4 and +3 LU.
 So "6 dB over" is met by the band and **not** by loudness. A wall between takes up to 12 dB more.
 
-**The lee**, worked out with the real street's people: beside the board and at the cove's end about 4 to 5 dB off the town's
-murmur, the fort's yard more than 6; the Embankment, the Boat Float, Foss Street and Newcomen Road within 1 dB of before
-(held by the test). The brief asked for about 6 in the cove. Forty of the street's people stand on that quay in plain sight,
+**The lee**, worked out with the real street's people, off the town's murmur: beside the board 4.5 dB, the cove's end 4.4,
+the ferry's slip 3.3, the fort's yard 12.9; the Embankment 0.6, the nest 0.4, the Boat Float none, and streets untouched
+(the test holds all but the slip, the cove's end and the nest). The brief asked for about 6 in the cove. Forty of the street's people stand on that quay in plain sight,
 and they are heard.
 
 ## What must be heard
@@ -154,6 +154,16 @@ Under the tenth allowed, but not by much, and in all three runs. The worst case 
 has one gain node more, so I expected less; other agents were using the machine and I cannot say how much of it is theirs.
 The voice and bed caps are as they were. Nothing is made before the first gesture, and each new sound only when the gull is near.
 
+## Checks
+
+Type check and lint exit 0. Run singly on the merge with `lead/b10`, each exit 0: `tellers` 17 (new), `cove` 13, `sound` 37,
+`soundPlaces` 4, `foley` 14, `audioLedger` 7, `stage` 20, `stagePlaces` 9, `wildlifeCalls` 13, `music67` 14, `story` 16,
+`text` 7, `playbill` 5: 176 tests. The full `npm test` was left to CI. `sound.test.ts`'s list of long far sounds was widened
+by three (the clock's two and the bugle).
+
+The reel: `/tmp/claude-0/s/115872963749/scratchpad/agents/earshot/reel/` (not committed): the walk in 86 s, cut in four
+places, the walk uncut, and each of the 20 sounds alone, three takes 5 m off (the clock, the bugle and the pipe at 30 m).
+
 ## Left
 
 Not made, for want of anything seen beside them or of time: a mallet and a kettle from the slip to the cove, the sentry's
@@ -165,7 +175,7 @@ licensing hours are a custom assumed. The lieutenant comes out without a sound, 
 
 - **D668** How often the clock strikes: quarters, and the hour alone. The other choice is the hour only.
 - **D669** Whether callers can be turned off: no setting now. They are under the effects volume.
-- **D670** How far the cove's lee goes: 4 to 5 dB with its own people heard. A full 6 wants fewer people on that quay.
+- **D670** How far the cove's lee goes: 4.5 dB, with its own people heard. A full 6 wants fewer people on that quay.
 - **D671** Whether the board should call from the end of the quay (it would have to be some 6 dB louder, and is a small sound).
 - **D672** Whether 53 s of hush in the cove is right now that there is something to miss.
 
