@@ -3,9 +3,11 @@
  * the tests' real town: each at half its reach from where a gull comes at it, and St Saviour's clock over the roofs.
  * Or a walk written out for the sound board to render with the game's own engine (stage/bench.ts placeWalk).
  *
- *   npx tsx tools/foley/places.ts levels
- *   npx tsx tools/foley/places.ts half <out.json>
- *   npx tsx tools/foley/places.ts walk <out.json>
+ *   node tools/foley/vrun.mjs tools/foley/places.ts levels
+ *   node tools/foley/vrun.mjs tools/foley/places.ts half <out.json>
+ *   node tools/foley/vrun.mjs tools/foley/places.ts walk <out.json>
+ *
+ * (lead, B-37) Through `vrun.mjs`, not `npx tsx`: the tests' real town reads `import.meta.env`, which only Vite gives.
  */
 import { writeFileSync } from 'node:fs';
 import { FX } from '../../src/gull/app/sound/fx/index';

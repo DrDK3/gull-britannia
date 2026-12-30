@@ -3,6 +3,7 @@
  * wireless and the ferry's slip into Bayard's Cove and the fort, over the tests' real town with the river's and the
  * road's own movers and the cove's own people, everything read by the game's SoundWatch. Written out as frames for the
  * sound board, which renders them with the game's engine (stage/bench.ts placeWalk, placeTable).
+ * (lead, B-37) It is run by `places.ts walk`, through `node tools/foley/vrun.mjs` (the real town wants Vite's transform).
  */
 import { airCutoff, bedsFor, SoundWatch, type Behind, type SoundSubject } from '../../src/gull/game/soundscape';
 import type { Spoke } from '../../src/gull/game/tellers';

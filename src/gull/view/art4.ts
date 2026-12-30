@@ -32,6 +32,13 @@ export class Atlas {
   readonly canvas?: HTMLCanvasElement;
   private readonly ctx?: CanvasRenderingContext2D;
   private tex?: THREE.CanvasTexture;
+  /**
+   * (lead, B-35) While set, a region's picture is kept back until `paintHeld`: its place, and so every uv, is known at
+   * once. A sheet is shared by things of very different cost (a bucket, and a submarine's rooms at 2.8 s of painting),
+   * and whoever asks first must not pay for the dearest.
+   */
+  hold = false;
+  private readonly held: (() => void)[] = [];
 
   constructor(
     readonly w: number,
@@ -54,15 +61,32 @@ export class Atlas {
     this.regions.set(name, { x, y, w, h });
     const c = this.ctx;
     if (c && draw) {
-      c.save();
-      c.beginPath();
-      c.rect(x, y, w, h);
-      c.clip();
-      c.translate(x, y);
-      draw(c, w, h);
-      c.restore();
+      const paint = () => {
+        c.save();
+        c.beginPath();
+        c.rect(x, y, w, h);
+        c.clip();
+        c.translate(x, y);
+        draw(c, w, h);
+        c.restore();
+      };
+      if (this.hold) this.held.push(paint);
+      else paint();
     }
     return this;
+  }
+
+  /** How many pictures are kept back. */
+  get waiting(): number {
+    return this.held.length;
+  }
+
+  /** Paint what was kept back, in the order it was asked for; true if there was anything (the card is sent the sheet again). */
+  paintHeld(): boolean {
+    if (!this.held.length) return false;
+    for (const paint of this.held.splice(0)) paint();
+    if (this.tex) this.tex.needsUpdate = true;
+    return true;
   }
 
   /**

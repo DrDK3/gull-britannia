@@ -15,16 +15,56 @@ const smooth = (a: number, b: number, x: number) => {
 };
 export const rgb = (hex: number): RGB => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
 
+/**
+ * (lead, B-35) A noise's corners, worked once each. A picture asks for the same few thousand corners millions of times,
+ * and four sines a sample were three quarters of the 2.8 s S-197's rooms took to paint, in the click on their file. A corner
+ * is kept by where it is asked for (before it is wrapped), so the sum is the very one worked before and the numbers are
+ * the same to the last bit (`tests/gull/startPaint.test.ts`); a corner beyond the table is worked as before. `pixels`
+ * lets the tables go when its picture is done.
+ */
+interface Corners {
+  px: number;
+  py: number;
+  seed: number;
+  rows: (Float64Array | undefined)[];
+}
+const CORNERS: Corners[] = [];
+const CORNERS_ALONG = 512;
+const CORNERS_DOWN = 4096;
+function cornersOf(px: number, py: number, seed: number): Corners {
+  for (let k = 0; k < CORNERS.length; k++) {
+    const c = CORNERS[k]!;
+    if (c.px === px && c.py === py && c.seed === seed) return c;
+  }
+  if (CORNERS.length >= 24) CORNERS.length = 0;
+  const c: Corners = { px, py, seed, rows: [] };
+  CORNERS.push(c);
+  return c;
+}
+const cornerSum = (c: Corners, a: number, b: number) => hash((((a % c.px) + c.px) % c.px) * 57.3 + (((b % c.py) + c.py) % c.py) * 131.7 + c.seed * 17.9);
+function corner(c: Corners, a: number, b: number): number {
+  if (!(a >= 0 && a < CORNERS_ALONG && b >= 0 && b < CORNERS_DOWN)) return cornerSum(c, a, b);
+  let row = c.rows[b];
+  if (!row) row = c.rows[b] = new Float64Array(CORNERS_ALONG).fill(NaN);
+  let q = row[a]!;
+  if (q !== q) q = row[a] = cornerSum(c, a, b);
+  return q;
+}
+/** How many noises' corners are kept at the moment (a test reads it: none between pictures). */
+export function cornersKept(): number {
+  return CORNERS.length;
+}
+
 /** Noise between 0 and 1 that meets itself after `px` by `py` cells. */
 export function noise(x: number, y: number, px: number, py: number, seed = 0): number {
   const i = Math.floor(x);
   const j = Math.floor(y);
   const u = x - i;
   const v = y - j;
-  const at = (a: number, b: number) => hash((((a % px) + px) % px) * 57.3 + (((b % py) + py) % py) * 131.7 + seed * 17.9);
+  const c = cornersOf(px, py, seed);
   const su = u * u * (3 - 2 * u);
   const sv = v * v * (3 - 2 * v);
-  return mix(mix(at(i, j), at(i + 1, j), su), mix(at(i, j + 1), at(i + 1, j + 1), su), sv);
+  return mix(mix(corner(c, i, j), corner(c, i + 1, j), su), mix(corner(c, i, j + 1), corner(c, i + 1, j + 1), su), sv);
 }
 
 /** Work a region a pixel at a time: `f` is given how far across and down it is (0 to 1). */
@@ -33,14 +73,18 @@ export function pixels(c: CanvasRenderingContext2D, w: number, h: number, f: (u:
   const y1 = Math.floor(h * STRIP[1]);
   if (y1 <= y0) return;
   const im = c.createImageData(w, y1 - y0);
-  for (let y = y0, k = 0; y < y1; y++)
-    for (let x = 0; x < w; x++, k += 4) {
-      const q = f((x + 0.5) / w, (y + 0.5) / h, x, y);
-      im.data[k] = q[0];
-      im.data[k + 1] = q[1];
-      im.data[k + 2] = q[2];
-      im.data[k + 3] = 255;
-    }
+  try {
+    for (let y = y0, k = 0; y < y1; y++)
+      for (let x = 0; x < w; x++, k += 4) {
+        const q = f((x + 0.5) / w, (y + 0.5) / h, x, y);
+        im.data[k] = q[0];
+        im.data[k + 1] = q[1];
+        im.data[k + 2] = q[2];
+        im.data[k + 3] = 255;
+      }
+  } finally {
+    CORNERS.length = 0; // (lead, B-35) the picture's noises are done with
+  }
   // (putImageData takes no transform: the region's own corner is read from it.)
   const m = c.getTransform() as DOMMatrix | undefined;
   if (m) c.putImageData(im, m.e, m.f + y0);

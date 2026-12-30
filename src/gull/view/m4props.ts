@@ -566,10 +566,19 @@ function inner(): Atlas {
       c.fillRect(hash(i) * w, hash(i + 3) * h, 2, 20 + 40 * hash(i + 5));
     }
   });
+  // (lead, B-35) Her rooms' pictures are painted when a file has her inside (BELOW), not when a bucket, a crate or the
+  // jetty asks for this sheet: at 2.8 s of painting on the machines that test this, they stood in the click on File 1.
+  a.hold = true;
   paintBelow(a);
+  a.hold = false;
   whiteTexel(a.bleed());
   INNER = a;
   return a;
+}
+
+/** (lead, B-35) Whether her rooms' pictures are still to paint: true until a file has drawn her inside (a test reads it). */
+export function s197BelowUnpainted(): boolean {
+  return inner().waiting > 0;
 }
 
 let MATS: ReturnType<typeof makeMats> | undefined;
@@ -1414,6 +1423,8 @@ function BELOW(): Below {
   if (BELOW_DECKS) return BELOW_DECKS;
   const m = new Mesher();
   const ia = inner();
+  // (lead, B-35) The rooms' pictures, kept back until now; the edges are drawn out again round what was painted.
+  if (ia.paintHeld()) whiteTexel(ia.bleed());
   buildInside(m, ia);
   hangLamps(m);
   const small: Box[] = [];
