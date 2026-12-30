@@ -10,7 +10,7 @@ import { BATTERY_LINES } from './battery';
 import { MARKET_LINE, inMarketYard, marketPerches } from './market';
 import type { AmbientGull } from './ambient';
 import { CastleFolk } from './castleFolk';
-import { Cove, hasCove } from './cove';
+import { Cove, COVE, hasCove } from './cove';
 import { gunportGull } from './gunportGull';
 import { EMBRASURES, PASSAGES, PASSAGE_MOUTHS, inPassages, passageAt, passagePerches, passageUI } from './passages';
 import { CRUISER } from './cruiser';
@@ -21,14 +21,15 @@ import { M1_CONDITIONS } from './m1';
 import { STEAMER_BERTH, STEAMER_LYING, STEAMER_ROOF, steamerSolids, type SteamerRun } from './steamer';
 import type { Item } from './items';
 import { ItemState } from './items';
-import { Mission, type DropPoint, type Objective } from './mission';
+import { DELIVERY_REACH, Mission, type DropPoint, type Objective } from './mission';
+import { isAlive } from './movers';
 import { DOLPHIN_BACK, dropAt, type Order } from './orders';
 import { keepsakesProp, NEST } from './nest';
 import type { OrdersWatch } from './ordersWatch';
 import { tagOf } from './story';
 import { STATIONS, Survey, type Point, type Station, type SurveyRecord, type Threshold } from './survey';
 import { WEATHERS, weatherWind, type WeatherId } from './weather';
-import { insideSolid2d, v3, type V3, type World } from './world';
+import { dist2d, insideSolid2d, v3, type V3, type World } from './world';
 
 /** How far in from the edge of the play area the weather slackens (world.windEdge, m). */
 export const WIND_EDGE = 220;
@@ -85,6 +86,12 @@ export const GUNPORT_SAID_M = 40;
 export const GUNPORT_LINE = 'Those gunports in the Old Battery have no glass in them, Scrumpy. Somebody is in there with a lamp.';
 /** (finder, Y-1) The gunport's gull is listed among the town's gulls within this of the battery (m). */
 export const GUNPORT_GULL_SEEN_M = 450;
+/** (secondlook) A look at the fort's yard and not at its wall: how far off the line of sight the parapet may be and still be what is meant, and how far off the floor may be (m). */
+const YARD_NOT_WALL_M = 1.2;
+const YARD_LOOK_M = 26;
+/** Its floor (m), and how near the place looked at the wall's rim may stand in the way. */
+const YARD_H = 3.8;
+const YARD_RIM_M = 9;
 /** (cove) The gull by the old nest over Bayard's Cove is among the town's gulls within this of it (m). */
 export const COVE_GULL_SEEN_M = 340;
 const GUNPORT_AT = passageAt(7.7, 0);
@@ -342,6 +349,36 @@ export class FreeFlight extends Mission {
   /** (cove) The two things to be found in Bayard's Cove, while they lie where they are to be found. */
   protected override keepsQuiet(it: Item): boolean {
     return !!this.cove?.toBeFound(it);
+  }
+
+  /** (secondlook) A press at the impound ticket with the private's hand over it. */
+  override missNote(): string | undefined {
+    return this.cove?.underHand(this.gull.pos) ? 'The private has a hand on it. He needs that hand to play.' : undefined;
+  }
+
+  /**
+   * (secondlook) {land} held at the fort's yard comes down in the yard: the parapet over it, a perch with a name, won
+   * from anywhere outside the wall, and without it the gull sank behind the wall before the yard was in reach. Looked
+   * at itself (within YARD_NOT_WALL_M of the line of sight) the parapet still wins.
+   */
+  override findPerch(from: V3, look: V3, maxDist: number, maxAngleDeg: number): Perch | undefined {
+    const p = super.findPerch(from, look, maxDist, maxAngleDeg);
+    if (!this.cove || maxDist < DELIVERY_REACH || dist2d(from, v3(COVE.yard[0], COVE.yard[1], 0)) > YARD_LOOK_M + 9) return p;
+    if (p) {
+      const to = v3(p.pos.e - from.e, p.pos.n - from.n, p.pos.h + 0.4 - from.h);
+      const along = to.e * look.e + to.n * look.n + to.h * look.h;
+      if (Math.hypot(to.e, to.n, to.h) ** 2 - along ** 2 < YARD_NOT_WALL_M ** 2) return p;
+    }
+    // Where the look comes down to the floor. The rim of the wall may be in its way: the camera sees over it from
+    // behind and above the gull, and the glide goes over it too. Nothing else may be.
+    const k = (from.h - YARD_H) / Math.max(-look.h, 1e-3);
+    if (k > YARD_LOOK_M || k < 0) return p;
+    const at = v3(from.e + look.e * k, from.n + look.n * k, YARD_H);
+    at.h = this.world.footAt(at.e, at.n);
+    if (!this.cove.inYard(at)) return p;
+    const hit = this.world.raycast(from, at, 0, isAlive);
+    if (hit && dist2d(hit.point, at) > YARD_RIM_M) return p;
+    return { id: 'drop:yard', name: 'The yard', hint: '', pos: at };
   }
 
   /** (cove) The town's gulls, with the one by the old nest first while the gull is near enough to see it. */

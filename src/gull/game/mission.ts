@@ -375,6 +375,16 @@ const GRAB_RANGE_GROUND = 1.5;
 const GRAB_RANGE_AIR = 2.6;
 const PROMPT_RANGE = 4.5;
 /**
+ * (V-2) A thing the landing assist comes down beside: where it is, where the gull stands to take it, and (secondlook)
+ * from how far off (m), where a file says so: the assist's own 18 m if not.
+ */
+export interface SnatchPlace {
+  mark: V3;
+  place: Perch | undefined;
+  reach?: number;
+}
+
+/**
  * (V-1, the fifth review) A delivery lands. With what an order wants in the beak, {land} within this reach (m) of where
  * it is wanted comes down at that drop's own standing place, over any other perch; and a gull on its feet hands it
  * over from anywhere within HAND_OVER_M on the same level (HAND_OVER_DH), not only from one point.
@@ -1764,6 +1774,11 @@ export abstract class Mission implements GullHost, GuardHost {
     return false;
   }
 
+  /** (secondlook) What a press that takes nothing is told, where a mission knows better than "Nothing in reach". */
+  missNote(): string | undefined {
+    return undefined;
+  }
+
   nearestItem(maxDist: number): Item | undefined {
     let best: Item | undefined;
     let bd = maxDist;
@@ -1802,7 +1817,7 @@ export abstract class Mission implements GullHost, GuardHost {
    * (`mark`) and where the gull stands to take it (`place`): the file's own thing gone astray (strayItem), or the
    * one the marker is on; File 1 stands the gull on the table beside its dispatch.
    */
-  snatchPlace(from: V3): { mark: V3; place: Perch | undefined } | undefined {
+  snatchPlace(from: V3): SnatchPlace | undefined {
     // The thing the marker stands on: one astray, or the order's own (File 3's tin once the lid is up).
     let it = this.strayItem();
     const t = it ? undefined : this.currentTarget();
@@ -2557,9 +2572,9 @@ export abstract class Mission implements GullHost, GuardHost {
     // other perch: there. Only for the assist's look, not the slow settle beside a perch.
     if (maxDist >= DELIVERY_REACH) {
       const d = this.wantedDrop();
-      const want = d && this.dropTakesNow(d) ? { mark: d.pos, place: this.standingPlace(d) } : this.beak ? undefined : this.snatchPlace(from);
+      const want: SnatchPlace | undefined = d && this.dropTakesNow(d) ? { mark: d.pos, place: this.standingPlace(d) } : this.beak ? undefined : this.snatchPlace(from);
       const p = want?.place;
-      if (want && p && p !== best && dist(from, want.mark) < maxDist) {
+      if (want && p && p !== best && dist(from, want.mark) < Math.max(maxDist, want.reach ?? 0)) {
         const k = dist(from, p.pos);
         // Right over the drop it is "in view" whatever the look; a thing to take is only where the gull looks (just
         // up from beside it, going elsewhere, it is not taken back down to it: File 5's pasty on the paddle box).

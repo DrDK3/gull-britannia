@@ -21,7 +21,7 @@ import { Mode, RADIUS as GULL_RADIUS, type Perch } from './gull';
 import { ItemState, type Item } from './items';
 import { M1Trouble } from './m1trouble';
 import { M1Watch } from './m1watch';
-import { Mission, type DropPoint, type MissionConditions, type Npc, type PoopTarget, type Prop } from './mission';
+import { Mission, type DropPoint, type MissionConditions, type Npc, type PoopTarget, type Prop, type SnatchPlace } from './mission';
 import { APPROACHES, type Approach } from './scoring';
 import type { Lesson } from './coach';
 import { M1_STORY, bark, fill, guardLines, perch, pool, remark, secondBark, secondOf, sittingObjective, type Sitting } from './story';
@@ -181,6 +181,12 @@ export const M1_SECOND = {
 const P = (id: string) => perch('m1', id);
 const B = (key: string) => bark('m1', 'borovsky', key);
 
+/**
+ * (secondlook) While his back is turned and his ears are out of it, {land} at the dispatch takes the gull to the table
+ * from this far (m): from a roof across the cove the lamp, 9 m short of it, came within the assist's 18 m first, and
+ * "go" was over before a second try.
+ */
+const TABLE_REACH = 36;
 /** (ninth) Nearer than this to the courier's table the gull is in the cove (m). */
 const COVE_NEAR_M = 30;
 /** (shakedown) "There's your sentry": said once he has been in the view this near (m), this near its middle (degrees), this long (s). */
@@ -881,7 +887,7 @@ export class Mission1 extends Mission {
    * (V-2) The dispatch on its table: {land} looking at its marker brings the gull down on the table beside it, within
    * a beak's reach, rather than on the gutter or the lamp it was also looking past.
    */
-  override snatchPlace(from: V3): { mark: V3; place: Perch | undefined } | undefined {
+  override snatchPlace(from: V3): SnatchPlace | undefined {
     const d = this.dispatch;
     const wanted = this.objectiveState('dispatch') === 'active' || this.strayItem() === d;
     // (sitting) With the marker on the gutter, {land} goes to the gutter.
@@ -891,7 +897,7 @@ export class Mission1 extends Mission {
     const at = { e: tb.e, n: tb.n - 0.3 };
     const top = this.world.supportUnder(v3(at.e, at.n, d.pos.h + 0.6), GULL_RADIUS).h;
     if (!Number.isFinite(top) || Math.abs(top - (d.pos.h - 0.01)) > 0.3) return { mark: d.pos, place: undefined };
-    return { mark: d.pos, place: { id: 'drop:table', name: 'The courier’s table', hint: '', pos: v3(at.e, at.n, top) } };
+    return { mark: d.pos, place: { id: 'drop:table', name: 'The courier’s table', hint: '', pos: v3(at.e, at.n, top) }, reach: this.sitting === 1 && this.objectiveState('scout') === 'done' && this.backTurned() && this.goNow() !== 'near' ? TABLE_REACH : undefined };
   }
 
   /**
