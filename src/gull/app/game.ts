@@ -668,6 +668,14 @@ export class GullGame {
   private fpsAcc = { n: 0, t: 0, fps: 0 };
   private publishT = 0;
   private weatherT = 0;
+  /**
+   * (the lead, D662) Frames still to be drawn under a file's sheet before the file's sky is given to the scene. A new light
+   * can want every lit program made again (File 6's dusk casts no shadow: 33 programs, nine seconds on a software
+   * renderer), and the sheet is not on the screen until the frame after the click is drawn: so the sheet goes up under
+   * the sky that was there, and the programs are made while it is read.
+   */
+  private skyDue = 0;
+  private skyLater = false;
   private resizeObs?: ResizeObserver;
   /** Objective states as last seen, and the id of the current order, to announce changes. */
   private readonly objSeen = new Map<string, ObjectiveState>();
@@ -1132,7 +1140,17 @@ export class GullGame {
     this.publish({ screen: 'briefing', operation: id, operationTitle: op.title, briefing: sitting === 2 ? SECOND_BRIEFINGS[id] : BRIEFINGS[id], again: sitting === 2 ? 2 : undefined, results: undefined, record: undefined });
     this.layGrounds();
     // Build the operation and compile what it draws while the dossier is being read, so it starts without a stall.
+    this.skyLater = true;
     this.buildMission(id, undefined, sitting);
+    this.skyLater = false;
+    if (!this.skyDue) void this.warmMission();
+  }
+
+  /** (the lead, D662) The file's sky, if it was being kept for the sheet's third frame, now. */
+  private giveSky(): void {
+    if (!this.skyDue) return;
+    this.skyDue = 0;
+    this.view?.setWeather(this.sceneWeather());
     void this.warmMission();
   }
 
@@ -1173,8 +1191,9 @@ export class GullGame {
     // (the lead, D662) The file's sky, now that its mission is there to ask: File 6's night, File 5's mist and File 9's
     // late sun are the mission's own. Given before the mission, the sheet and the Ready card stood under File 6's old
     // evening, the night came in at the click, and the first frames stalled making every program again for a light that
-    // casts no shadow; now those are made while the dossier is read (warmMission).
-    view.setWeather(this.sceneWeather());
+    // casts no shadow; now those are made while the dossier is read (warmMission), from the sheet's third frame (skyDue).
+    if (this.skyLater && !this.frozen) this.skyDue = 3;
+    else view.setWeather(this.sceneWeather());
     this.builtFor = id;
     this.builtWeather = w;
     this.puffsAt = -1e9;
@@ -1447,6 +1466,7 @@ export class GullGame {
     const w = id === 'free' ? (weather ?? this.st.weather) : undefined;
     if (id === 'free' && w !== this.st.weather) this.publish({ weather: w });
     if (this.builtFor !== id || this.builtWeather !== w || this.started || this.mission?.sitting !== sitting) this.buildMission(id, w, sitting);
+    this.giveSky(); // (the lead, D662) a sheet left before its third frame
     const m = this.mission;
     if (!m) return;
     // handoff: (townsfolk) the town's crowd keeps off the operation's ground: its fixed places, people, rounds and props.
@@ -1514,6 +1534,7 @@ export class GullGame {
   }
 
   private endMission(): void {
+    this.skyDue = 0;
     this.missionView?.dispose();
     this.missionView = undefined;
     this.mission = undefined;
@@ -2297,6 +2318,8 @@ export class GullGame {
       }
     } else if (!this.frozen && (screen === 'title' || screen === 'briefing' || screen === 'results')) {
       this.titleCamera(dt);
+      if (this.skyDue === 1) this.giveSky();
+      else if (this.skyDue > 1) this.skyDue--;
       // (loadtime) What was held back while the town was raised: a few milliseconds of it a frame, then the graphics side's.
       if (!pumpLater(BUILD_MS)) this.view?.warmLater();
       // (movers) The town's traffic goes about its business under the title too (a file starts it again from its plan).

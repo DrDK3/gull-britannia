@@ -56,6 +56,8 @@ const CAPS = {
     x4_new_ground_near: { calls: 970, tris: 6.95e6 },
   },
 };
+/** (the lead, D662) Views whose light casts no shadow: File 6's late dusk (src/gull/view/night6.ts; SunLight.set). */
+const NO_SHADOW = new Set(['m6_opening']);
 /** The view itself draws at least this much (a town with no houses is cheap and wrong). */
 const FLOOR = { calls: 150, tris: 1e6 };
 
@@ -228,7 +230,12 @@ const mirrorHolds = (page) =>
       check(`${preset} ${name}: triangles within ${fmt(cap.tris)}`, t.tris <= cap.tris, fmt(t.tris));
       const main = r.passes.main ?? { calls: 0, tris: 0 };
       check(`${preset} ${name}: the view draws the town`, main.calls >= FLOOR.calls && main.tris >= FLOOR.tris, `${main.calls} calls, ${fmt(main.tris)}`);
-      if (preset === 'balanced') check(`${preset} ${name}: three shadow cascades drawn`, ['shadow0', 'shadow1', 'shadow2'].every((p) => r.passes[p]?.calls > 0), Object.keys(r.passes).join(' '));
+      if (preset === 'balanced') {
+        const cascades = ['shadow0', 'shadow1', 'shadow2'].filter((p) => r.passes[p]?.calls > 0).length;
+        // (the lead, D662) File 6 opens under late dusk, the owner's choice: its light casts no shadow, and no map is drawn.
+        if (NO_SHADOW.has(name)) check(`${preset} ${name}: no shadow map drawn under a light that casts none`, cascades === 0, Object.keys(r.passes).join(' '));
+        else check(`${preset} ${name}: three shadow cascades drawn`, cascades === 3, Object.keys(r.passes).join(' '));
+      }
     }
     if (preset === 'balanced') {
       // From over the river, looking down at the water.

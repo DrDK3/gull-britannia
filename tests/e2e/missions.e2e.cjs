@@ -400,6 +400,10 @@ function suite() {
 
   // ---------------------------------------------------------------- File 6, The Last Ferry
   game.startOperation('m6');
+  // (the lead, D662) The Ready card stands under the file's own sky, late dusk, which is the first flying frame's. Given
+  // to the scene before the mission existed it was the old evening's, and the night came in at the click.
+  const sky6 = game.view.weather.sunElevationDeg;
+  check('m6: the Ready card stands under late dusk, the sky of the first flying frame', sky6 < -4 && sky6 === game.sceneWeather().sunElevationDeg, `${sky6} ${game.sceneWeather().sunElevationDeg}`);
   game.begin('keys');
   m = game.mission;
   const W6 = game.world;

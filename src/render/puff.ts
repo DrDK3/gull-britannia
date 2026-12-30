@@ -30,8 +30,9 @@ export const PUFF_LIGHT = {
 };
 /**
  * (the lead, D662) What is left of the light through a thin smoke when its lamp is the moon. The game's moon is far brighter
- * than the sky's, so that roofs have an edge; through a chimney's plume it stood beside the gull as a pale fan on a dark
- * sky, in the file where a searchlight is the danger.
+ * than the sky's, so that roofs have an edge, and through a plume that is a light nobody would see. Measured at Mrs
+ * Wimbush's chimney under File 6's dusk it is the smaller part of a plume's pallor (5 to 7 levels in 255): the rest is the
+ * dusk sky's own light on the smoke (uPuffSky), seen against the dark side of the sky, and that is left as it is.
  */
 export const MOON_THROUGH = 0.2;
 type V = { x: number; y: number; z: number };
