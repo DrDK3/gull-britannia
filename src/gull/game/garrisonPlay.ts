@@ -448,7 +448,8 @@ export class GarrisonPlay {
       this.lastSeenAt = m.elapsed;
     }
     if (this.lastSeenAt === undefined || m.elapsed - this.lastSeenAt > SEEN_FRESH_S) return;
-    if (!m.inLessons() && m.radioQuiet()) m.sayLineOnce('garrison_seen', 'common.garrison_tank');
+    // handoff: (secondlook) Nor while the file wants the player's ear (File 1's way home: its ranging shot says it there).
+    if (!m.inLessons() && !m.quietSky() && m.radioQuiet()) m.sayLineOnce('garrison_seen', 'common.garrison_tank');
   }
 
   get driver(): TankPatrol | undefined {

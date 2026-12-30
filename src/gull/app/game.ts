@@ -2209,7 +2209,8 @@ export class GullGame {
   private billShown(m: Mission, overlays: readonly GuardOverlay[]): boolean {
     if (this.input.profile === 'touch') return false; // no room between two thumbs: the pause card has them all
     if (this.billUntil <= m.elapsed) this.billAsked = false;
-    return this.billUntil > m.elapsed && (this.billAsked || !overlays.some((o) => o.routine && (o.routineStep ?? -1) >= 0));
+    // (secondlook) Nor in trouble: at 960 by 540 it ran down behind the prompt under File 6's "SEARCHING".
+    return this.billUntil > m.elapsed && (this.billAsked || (!m.danger.on && !overlays.some((o) => o.routine && (o.routineStep ?? -1) >= 0)));
   }
 
   /** The full bill of orders on the quiet HUD: for BILL_S of the mission's clock, or put away by a second press. */

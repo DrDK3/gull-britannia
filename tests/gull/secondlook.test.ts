@@ -6,14 +6,16 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { COVE, COVE_LINES, COVE_MORE, noCove, type CoveRecord } from '../../src/gull/game/cove';
 import { Coach } from '../../src/gull/game/coach';
 import { FreeFlight } from '../../src/gull/game/free';
+import { MessageBus } from '../../src/gull/app/messages';
 import type { MissionEvent } from '../../src/gull/game/mission';
 import type { Mission1 } from '../../src/gull/game/m1';
 import { M1_STORY } from '../../src/gull/game/story/m1';
+import type { Mission5 } from '../../src/gull/game/m5';
 import { createMission } from '../../src/gull/game/operations';
 import { Mode } from '../../src/gull/game/gull';
 import { dist, v3, wrapAngle, type V3 } from '../../src/gull/game/world';
 import { Pilot } from './pilot';
-import { layFile, REVIEW_SEEDS } from './stranger';
+import { layFile, REVIEW_SEEDS, Stranger } from './stranger';
 import { realTown } from './realtown';
 
 const world = realTown();
@@ -188,4 +190,121 @@ describe('File 1: the table can be had from a roof (row 18)', () => {
     expect(landed, log.join('\n')).toBeGreaterThanOrEqual(19);
     expect(had, log.join('\n')).toBeGreaterThanOrEqual(19);
   }, 900_000);
+});
+
+describe('File 5: the wait for mid-river (row 20)', () => {
+  it('the stranger has a thing to do within a minute, and the exchange soon after two', () => {
+    for (const k of [0, 7]) {
+      const { m } = layFile('m5', { seed: REVIEW_SEEDS[k]! });
+      const m5 = m as Mission5;
+      const s = new Stranger(m);
+      let called = -1;
+      s.each = () => {
+        if (called < 0 && m5.watch.netSlow) called = m.elapsed;
+      };
+      m.start();
+      while (m.running && m5.exchangeAt < 0 && m.elapsed < 200) s.think();
+      // (Before: the call at 78 s and mid-river at 149 s.)
+      expect(called).toBeGreaterThan(0);
+      expect(called).toBeLessThan(62);
+      expect(m5.exchangeAt).toBeGreaterThan(0);
+      expect(m5.exchangeAt).toBeLessThan(135);
+    }
+  }, 300_000);
+
+  it('the circle is before the gull when the screen asks for it, and the look is the player’s after that', () => {
+    const { m } = layFile('m5', { seed: 1000 });
+    const m5 = m as Mission5;
+    m.start();
+    const p = new Pilot(m);
+    p.hold(12, {}, () => false);
+    m.interact();
+    p.hold(1);
+    expect(m.beak?.kind).toBe('wheel');
+    p.hold(20);
+    const box = m.perches.find((x) => x.id === 'paddlebox')!;
+    m.gull.spawn(v3(box.pos.e, box.pos.n, box.pos.h + 0.4), 0, 0.2);
+    const off = () => {
+      const eye = m.gull.eye();
+      const c = m5.circle.pos;
+      const d = v3(c.e - eye.e, c.n - eye.n, c.h - eye.h);
+      const l = m.gull.lookDir();
+      return Math.acos((d.e * l.e + d.n * l.n + d.h * l.h) / Math.hypot(d.e, d.n, d.h));
+    };
+    // Up the river, away from it, for the whole of the wait.
+    p.hold(120, {}, () => {
+      if (!m5.midRiver()) p.look(m5.watch.dog.yaw - Math.PI / 2, 0.1);
+      return m5.midRiver();
+    });
+    p.hold(0.2);
+    expect(m5.midRiver()).toBe(true);
+    expect(off()).toBeLessThan(0.4);
+    const faced = m.gull.faced;
+    p.hold(6, {}, () => (p.look(m.gull.yaw + 2, 0), false));
+    expect(m.gull.faced).toBe(faced);
+  }, 300_000);
+});
+
+describe('what is said when its moment has passed (rows 24, 25 and 27)', () => {
+  it('a line whose point goes while it is being read comes down after two seconds, and is in the log', () => {
+    const bus = new MessageBus();
+    let done = false;
+    const text = 'That banner is held up by one rope and a clove hitch. The Army ties a poor clove hitch. {interact} would see to it.';
+    bus.radio('Mother', text, 'normal', () => done);
+    for (let i = 0; i < 60; i++) bus.step(1 / 60);
+    expect(bus.view.radio?.text).toBe(text);
+    done = true;
+    bus.step(1 / 60);
+    // Up a second: never a flash of words.
+    expect(bus.view.radio?.text).toBe(text);
+    for (let i = 0; i < 65; i++) bus.step(1 / 60);
+    expect(bus.view.radio).toBeUndefined();
+    expect(bus.log.some((l) => l.text === text)).toBe(true);
+    // Not one whose point stands.
+    bus.radio('Mother', text, 'normal', () => false);
+    for (let i = 0; i < 5 * 60; i++) bus.step(1 / 60);
+    expect(bus.view.radio?.text).toBe(text);
+  });
+
+  it('File 1: the pasty is not offered to a gull with a chip in its beak', () => {
+    for (const chip of [false, true]) {
+      const m = layFile('m1', { seed: 1000 }).m as Mission1;
+      m.start();
+      m.skipTutorial();
+      const p = new Pilot(m);
+      const said: string[] = [];
+      const run = (s: number) => {
+        for (let i = 0; i < s * 60; i++) {
+          p.step({});
+          for (const e of m.takeEvents()) if (e.type === 'radio' && !e.moot?.()) said.push(e.text);
+        }
+      };
+      run(4);
+      if (chip) {
+        const c = m.chips[0]!;
+        m.gull.spawn(v3(c.pos.e + 0.4, c.pos.n, c.pos.h + 0.3), 0, 0);
+        run(0.5);
+        m.interact();
+        expect(m.beak?.kind).toBe('chip');
+      }
+      run(18);
+      expect(said.some((x) => /pasty cooling on her sill/.test(x)), `chip ${chip}`).toBe(!chip);
+    }
+  });
+
+  it('a thing nobody wants is offered to be set down when it is taken, and not all the way across the town', () => {
+    const { m, p } = visit();
+    const t = m.cove!.ticket;
+    m.gull.spawn(v3(t.pos.e, t.pos.n, t.pos.h + 9), 0, 0);
+    t.locked = false;
+    t.pos = v3(m.gull.pos.e, m.gull.pos.n, m.gull.pos.h - 0.3);
+    m.gull.setMode(Mode.Air);
+    m.interact();
+    expect(m.beak).toBe(t);
+    expect(m.prompt()).toMatch(/Set down/);
+    p.hold(14, { flap: true });
+    expect(m.gull.isAirborne()).toBe(true);
+    expect(m.beak).toBe(t);
+    expect(m.prompt()).toBe('');
+  });
 });

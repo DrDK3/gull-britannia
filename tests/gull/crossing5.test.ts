@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { CIRCLE_TIME, type Mission5 } from '../../src/gull/game/m5';
-import { T_MID0 } from '../../src/gull/game/m5ferry';
+import { T_MID_OUT } from '../../src/gull/game/m5ferry';
 import { NET_FOLD } from '../../src/gull/game/m5watch';
 import { REVIEW_SEEDS, Stranger, layFile } from './stranger';
 
@@ -37,13 +37,13 @@ describe('File 5: the way to mid-river (ninth, Z-10)', () => {
         from = m.elapsed;
       } else if (p && m.elapsed - from > longest.t) longest = { t: m.elapsed - from, text: p };
     };
-    s.play(T_MID0 + 45);
+    s.play(T_MID_OUT + 45);
     expect(longest.t, longest.text).toBeLessThan(75);
     expect(m5.watch.netSlow, 'it called, and Kulik lost count').toBe(true);
     expect(m.stats.calls).toBeGreaterThanOrEqual(1);
     expect(after, 'the paddles are loud: a call to Kulik is no incident').toBe(0);
     expect(seen, 'nor does anybody spot the gull for it').toBe(seenAtCall);
-    expect(m5.exchangeAt, 'and the exchange is made mid-river').toBeGreaterThan(T_MID0);
+    expect(m5.exchangeAt, 'and the exchange is made mid-river').toBeGreaterThan(T_MID_OUT);
     // Mother says what the call was worth.
     expect(s.said.some((x) => /two seconds more for you/.test(x.text))).toBe(true);
     // The net: later by two seconds for a gull that stands in the circle.

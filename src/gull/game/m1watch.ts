@@ -213,7 +213,8 @@ export class M1Watch implements StealthDirector {
   onAlertLevel(level: AlertLevelId, prev: AlertLevelId): void {
     const m = this.m;
     if (level <= prev) return;
-    if (level >= AlertLevel.Suspicious) m.sayLineOnce('alert_1', 'm1.alert_suspicious');
+    // (secondlook) Not on top of "has noticed it's gone", which raised it, to a gull on its way home: said at the next rise.
+    if (level >= AlertLevel.Suspicious && !m.quietSky()) m.sayLineOnce('alert_1', 'm1.alert_suspicious');
     if (level >= AlertLevel.Searching) this.post(level);
     // Mother says so with her warning (the base mission's `m1.alarmed`).
     if (level >= AlertLevel.Alarmed && !this.coverOrdered) this.coverOrdered = true;

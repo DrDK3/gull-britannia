@@ -375,6 +375,16 @@ const GRAB_RANGE_GROUND = 1.5;
 const GRAB_RANGE_AIR = 2.6;
 const PROMPT_RANGE = 4.5;
 /**
+ * (ninth, Z-23) The resting camera on the Dorothy May's wheelhouse (Mission.restAside): `out` metres to one side of her
+ * line, `side` when she looks dead aft (1 her right, -1 her left); whole while the mast is within `whole` of behind her,
+ * gone at `gone` (rad).
+ */
+export const REST_ASIDE = { out: 1.75, side: 1, whole: 0.5, gone: 1.1 } as const;
+
+/** (secondlook) On the wing, a thing nobody wants is offered to be set down for this long after it is taken (s). */
+const SET_DOWN_SAID_S = 10;
+
+/**
  * (V-2) A thing the landing assist comes down beside: where it is, where the gull stands to take it, and (secondlook)
  * from how far off (m), where a file says so: the assist's own 18 m if not.
  */
@@ -694,13 +704,30 @@ export abstract class Mission implements GullHost, GuardHost {
   closeView(): CloseView | undefined {
     return undefined;
   }
+  /** (ninth, Z-23) The side the resting camera has gone to, kept while the mast is behind her (restAside). */
+  private asideTo = 0;
+
   /**
-   * (ninth, Z-23) How far to the right of her line of sight the resting chase camera stands (m; left below 0): 0, but
-   * where something thin stands right behind her perch and would be drawn through her (File 7's wheelhouse, and the mast
-   * before it).
+   * (ninth, Z-23) How far to the right of her line of sight the resting chase camera stands (m; left below 0). On the
+   * Dorothy May's wheelhouse roof, looking aft, it stood 2 m behind her on the boat's middle line: in the mast and the
+   * derrick for the pots, which were drawn through her and across the picture. While the mast is behind her the camera
+   * stands REST_ASIDE.out to one side of it, less as she turns away. (secondlook) File 7 alone had it, and Files 1, 3 and
+   * 5 come down on the same roof to deliver, looking at the pot: every file that has the boat has it.
    */
   restAside(): number {
-    return 0;
+    const g = this.gull;
+    if (g.isAirborne()) return (this.asideTo = 0);
+    const boat = this.props.find((p) => p.id === 'dorothy');
+    const house = boat && this.perches.find((p) => p.id === 'dorothy:wheelhouse')?.pos;
+    if (!boat || !house) return 0;
+    const near = g.pos.h > house.h - 0.2 && dist2d(g.pos, house) < 1.6;
+    const back = g.yaw + Math.PI - boat.yaw;
+    const off = Math.atan2(Math.sin(back), Math.cos(back));
+    const k = near ? Math.max(0, Math.min(1, (REST_ASIDE.gone - Math.abs(off)) / (REST_ASIDE.gone - REST_ASIDE.whole))) : 0;
+    if (k === 0) return (this.asideTo = 0);
+    // To the side the camera already leans to, and there until she has turned right away.
+    if (this.asideTo === 0) this.asideTo = off < -0.1 ? 1 : off > 0.1 ? -1 : REST_ASIDE.side;
+    return this.asideTo * REST_ASIDE.out * k;
   }
   debriefText(): string {
     return '';
@@ -1328,14 +1355,14 @@ export abstract class Mission implements GullHost, GuardHost {
     const sd = mv.driver<SteamerRun>('steamer');
     if (sd?.sails) {
       if (!this.hidden.includes(STEAMER_LYING)) this.hiddenVessels = [...this.hidden, STEAMER_LYING];
-      if (sd.underWay && this.running && !this.completed && !this.inLessons() && !this.said.has('steamer_off') && this.radioQuiet()) {
+      if (sd.underWay && this.running && !this.completed && !this.inLessons() && !this.said.has('steamer_off') && !this.quietSky() && this.radioQuiet()) {
         const sp = sd.ship.pose;
         if (Math.hypot(sp.e - g.pos.e, sp.n - g.pos.n) < STEAMER_SEEN_M) this.sayLineOnce('steamer_off', 'steamer.off');
       }
     }
     // (the lead, O-43) The garrison's folk ensemble on the bandstand: Mother's one remark, into a quiet radio, the
     // first time the gull comes within earshot of it in a file it plays in.
-    if (folkBandIn(this.id) && this.running && !this.completed && !this.inLessons() && !this.said.has('folk_band') && this.radioQuiet()) {
+    if (folkBandIn(this.id) && this.running && !this.completed && !this.inLessons() && !this.said.has('folk_band') && !this.quietSky() && this.radioQuiet()) {
       if (Math.hypot(FOLK_BAND.e - g.pos.e, FOLK_BAND.n - g.pos.n) < FOLK_BAND.heardM) this.sayLineOnce('folk_band', 'folk.band');
     }
     // (U-6) Nor does the tank set out in a file's lessons, unless its first round is brought forward (GarrisonPlay.allowed).
@@ -2770,13 +2797,15 @@ export abstract class Mission implements GullHost, GuardHost {
         return `${goes} Hold {land} at the marker.`;
       }
       if (it.isFood) return `[F] Eat ${bareName(it.name)}   [E] Set down   (or stash it at the nest)`;
+      // (secondlook) A thing nobody wants: how to be rid of it is said when it is taken, and on the ground; not all the way across the town.
+      if (!it.isMission && this.gull.isAirborne() && this.elapsed - this.grabbedAt > SET_DOWN_SAID_S) return '';
       return `[E] Set down ${bareName(it.name)}`;
     }
     const g = this.findGrabbable();
     if (g) return `[E] Snatch ${bareName(g.name)}`;
     const lost = this.lostWords();
     if (lost) return lost;
-    if (this.danger.on) return ''; // (landfall, O-128 1c) what is not in reach, and what a perch is for, wait
+    if (this.danger.on || this.standingEasy()) return ''; // (landfall, O-128 1c) what is not in reach, and what a perch is for, wait; (secondlook) and under "Stand easy" are nothing to do
     const n = this.nearestItem(PROMPT_RANGE);
     if (n) return `${n.name} nearby — get closer and press [E]`;
     if (this.gull.isPerched() && this.gull.perch?.hint) return `${this.gull.perch.name} — ${this.gull.perch.hint}`;
@@ -2801,7 +2830,10 @@ export abstract class Mission implements GullHost, GuardHost {
     return `Hold {flap} to take off. ${what.charAt(0).toUpperCase()}${what.slice(1)} ${is} ${where}.`;
   }
 
-  /** (shakedown) A moment with no room for aircraft (JetsPlay.allowed): File 1's first look at its sentry. */
+  /**
+   * (shakedown) A moment with no room for aircraft (JetsPlay.allowed): File 1's first look at its sentry. (secondlook)
+   * And its way home with the dispatch, when nothing that flies begins and the first sight of a thing waits to be told.
+   */
   quietSky(): boolean {
     return false;
   }

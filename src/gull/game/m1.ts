@@ -717,6 +717,8 @@ export class Mission1 extends Mission {
 
   /** (shakedown) Nor is the first look at the sentry shared with an aircraft: the warning began as a stranger came in to him. */
   override quietSky(): boolean {
+    // (secondlook) Nor is the way home with the dispatch: a first sight of anything can wait for the pot.
+    if (this.sitting === 1 && !this.delivered && this.objectiveState('dispatch') === 'done') return true;
     return this.sitting === 1 && this.objectiveState('scout') === 'active' && this.elapsed - this.coveAt < FIRST_LOOK_S && this.elapsed >= this.coveAt;
   }
 
@@ -1118,7 +1120,8 @@ export class Mission1 extends Mission {
     this.sayLine(ownWay ? 'm1.own_way' : 'm1.perched');
     this.after(9, () => {
       if (ownWay) this.sayLine('m1.perched', 1);
-      this.sayLine('m1.perched', 2);
+      // (secondlook) Not to a gull with its lunch in its beak: the pasty was offered while the chip was being eaten.
+      this.sayLine('m1.perched', 2, undefined, () => !!this.beak?.isFood || this.gull.eatingTimer > 0 || this.lunchDone);
     });
   }
 
