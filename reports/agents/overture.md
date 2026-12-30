@@ -122,7 +122,7 @@ Nothing was refused by a permission or safety check.
 - **It was there before the score.** From the end of the pause's check to the title again after the reload took 150 s on `mixdown`'s 8443a06, before my score was joined, and 78 to 177 s on the runs since. The limit was always a few seconds off.
 - **Memory.** At the reload the page is 1.7 to 1.9 GB, of a CI machine's 16 with 12 free; over 15 reloads here it touched 3.5 GB with the old page and the new together, and never died. The effects hold 26 to 45 MB decoded, **the music 7 at most** (four bars of what is playing and what is next, never a whole piece) and 4 to 5 MB still coded. Closing the sound on `pagehide` was not built: nothing measured asks for it.
 - **Here** it never failed: 15 reloads from inside File 1, and 2 of the whole suite, before the mend.
-- **The mend** (`tests/e2e/lib.cjs`): before the reload the suite puts a fence behind the frames already asked for and waits for it, with a limit of its own (five minutes), then reloads with the same 120 s as before. So the reload is now a check of the page alone: its scripts, workers and sound letting go. It no longer tries three times, since the second and third never could go through, and one that hangs says what the browser was doing. @RELOAD@
+- **The mend** (`tests/e2e/lib.cjs`): before the reload the suite puts a fence behind the frames already asked for and waits for it, with a limit of its own (five minutes), then reloads with the same 120 s as before. So the reload is now a check of the page alone: its scripts, workers and sound letting go. It no longer tries three times, since the second and third never could go through, and one that hangs says what the browser was doing. **With it:** on CI every run of the suite since has gone through (six), the reload itself in 0.13 to 0.15 s after 50 to 171 s for the frames; the three over 120 s would have failed before. Here, ten times running from inside File 1 with the music on: 0.12 to 0.18 s each. (An earlier try at the ten ended at its second round: the machine's shared memory ran out, with three towns open in it at once, and the kernel's log has the browser killed at that second. Not at a reload.)
 
 **A player could meet it**, but only without a graphics card: leaving or reloading in the first moments of a file is slow by as many frames as the browser has let the page queue. The mend for that is in the frame loop (ask for no frame until the last but one is drawn), which is the picture's and not mine.
 
@@ -196,11 +196,11 @@ Changed in what they ask: `sound.test.ts` (the epilogue is its own piece), `scor
 
 Each alone, exit 0: `scorePlayer` 29, `music` 14, `music67` 14, `sound` 37, `audioLedger` 7, `ownership` 6, `folkBand` 8, `bandPlay` 13, `story` 16, `text` 6, `playbill` 5, `stage` 20, `stagePlaces` 9, `soundPlaces` 4, `soundStore` 1, `foley` 14, `jetSound` 10; `npm run typecheck`, `npm run lint`, `npm run build`.
 
-**CI.** @CI@
+**CI.** `ab8c9dc`, with `lead/b10` merged in: every job passed, `sound`, `gate`, `budget`, `layout` and `fold` among them. What follows it is this report. Before the mend f479c93 also failed `padmenus` once ("holding B binds B"); it passed on the next run and nothing of mine is near it.
 
 ### `// handoff:` in others' files
 
-`src/gull/app/audio.ts` (two doors: `briefing`, `opening`), `src/gull/app/game.ts` (one line in `showBriefing`, one in `startOperation`), `src/gull/app/sound/measure.ts` (rows for the new pieces). Shared: `ledger.ts`, `sound.test.ts`. No new set, no new tool, no new licence. Nothing was refused by a permission or safety check.
+`src/gull/app/audio.ts` (two doors: `briefing`, `opening`), `src/gull/app/game.ts` (one line in `showBriefing`, one in `startOperation`), `src/gull/app/sound/measure.ts` (rows for the new pieces), `tests/e2e/lib.cjs` (the reload). Shared: `ledger.ts`, `sound.test.ts`. No new set, no new tool, no new licence. Nothing was refused by a permission or safety check.
 
 ### For the owner (stage 2; D601 and D604 are answered by it)
 
