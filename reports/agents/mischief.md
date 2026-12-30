@@ -115,9 +115,9 @@ Also alone, exit 0: troubleReports 5, trouble4 5, story 16, text 6, m1friend 6, 
 
 ## Pictures
 
-`docs/screenshots/mischief/`, each link on Balanced and on Smooth (`-balanced`, `-smooth`), 960 by 540, **posed**: a script set off each link in the real town and placed the camera; they are not from the player's own flight. What they show: 1 the statement on the quay (Mrs Pascoe points, the corporal writes, the sentry stands by); 2 the colander on the second pasty; 3 the spoilt kerb, Lapin's arms up and the Starshina pointing; 4 the sentry at the pump with the bucket; 5 four gulls at the field kitchen, the cook over them and the courier up on his crate; 6 the notice, and the sentry in the courier's chair; 6b his mug on the dispatch; 7 the WET PAINT board; 8 the permit queue, with a bun on the pavement at its tail.
+*(The first sitting's. Three pairs are kept as `posed-*`; the rest gave way to flown ones: Second sitting, E.)* `docs/screenshots/mischief/`, each link on Balanced and on Smooth (`-balanced`, `-smooth`), 960 by 540, **posed**: a script set off each link in the real town and placed the camera; they are not from the player's own flight. What they show: 1 the statement on the quay (Mrs Pascoe points, the corporal writes, the sentry stands by); 2 the colander on the second pasty; 3 the spoilt kerb, Lapin's arms up and the Starshina pointing; 4 the sentry at the pump with the bucket; 5 four gulls at the field kitchen, the cook over them and the courier up on his crate; 6 the notice, and the sentry in the courier's chair; 6b his mug on the dispatch; 7 the WET PAINT board; 8 the permit queue, with a bun on the pavement at its tail.
 
-One flaw seen: in 6b the sentry, up from the chair, stands with a leg against the table's edge.
+One flaw seen, since mended: in 6b the sentry, up from the chair, stands with a leg against the table's edge.
 
 ## 6. Decisions for the owner (each built as recommended, each open)
 
@@ -231,3 +231,37 @@ Each is one line of colour through the mission's own `say`: into a quiet radio, 
 - **D676.** With the count in it, File 2's paper is her return of gulls, in place of "The Gull Question"; any other File 2 run keeps the memorandum.
 - **D677.** The other sentry takes 13 s to turn to the lectern (`COUNT.lateS`). Shorter is harder; much longer and there is no risk.
 - **D678.** Three lines of colour are the only hints. If the owner wants the chains found wholly by accident, they can go without touching anything else.
+
+## E. Pictures from the player's flight
+
+`docs/screenshots/mischief/`, 960 by 540, Balanced and Smooth (and two on Ultra). The tests' own pilots play the built game by key events and the mouse's look; the camera and the screen are the player's. Nothing is placed. `tools/mischief/` makes them.
+
+- **1a to 1c**, the pasty: the snatch, the statement from the crabber's mast, the table alone.
+- **3b to 3d**, the kerb: the sentry at the pump, the bucket delivered ("May I go back to my table?"), the WET PAINT board. 3c and 3d on Ultra too: bucket, wet kerb and board.
+- **5a, 5b**, the mob: the chip set down with its mark, and the call; the cook among the gulls, the courier on his feet, his clock put back.
+- **6a, 6b, 6d**, boldness: the notice, the chair, the mug.
+- **8b**, the permit queue after the list was spoilt.
+- **9a to 9d**, the count: the crust, "One. Two. Three.", "Six! Seven!", and "Not YOU! The BIRDS!" with her arms up as the last men shout "Eleven! Twelve!".
+- **posed-2, posed-3, posed-8** are the first sitting's, with a camera placed: the colander, the Starshina pointing and the bun close to.
+
+**What looking showed:**
+
+- The mark on bait is clear and small: a ring over the thing, beside the gull (5a, 9a).
+- From the cove's own chimney perch the chimney hides the kerb. The chain is seen from the river side.
+- **From the air the notice and the mug are small.** At 11 m the notice is a white speck on the table and the mug cannot be made out; his chair and his words carry it. I have no picture from closer.
+- The first pictures of the count had her shout crowded off the screen by the men's (three speech plates at most are shown). The men now speak for 0.8 s and she waits 2.2 s, so they reach ten before she hears them.
+- In 8b the bun cannot be picked out; the queue and the sentry can.
+
+## F. Checks
+
+Each file alone, exit 0, on the lead's branch as merged (838c37d): trouble1 27, trouble2 9, trouble4 5, troubleReports 5, leadins 3, stealth 32, story 16, voices 13, text 7, m2 6. Before that merge, with the count in: boldness 2, m2real 3, m2pilot 5, m2samovar 5, m2banner 7, m2miss 2, m2occasion 7, m2strike 4, strangerFinishes1 1, strangerFinishes2 1, openings 11, second 28, awards 14, narrator 13, turns 7, columnline 3, sound 37, playbill 5, permits 7, planprompt34 15, m1 16, m1pilot 6, danger 7, beak 22. Type check, lint and build clean. No bake.
+
+Seconds here: m1pilot 10 to 12 (15 at the end of the first sitting), m1 3, m2real 52 to 58, m2pilot 13, openings 446 (479), strangerFinishes1 195 (167, on a busier machine), trouble2 20 to 26, boldness 68.
+
+CI: run 52656081346 (fcbdd35, the count in, before the table and shout changes) green. The last run is in the hand-back.
+
+**Not checked:** nobody has listened to it, and no person has played the count.
+
+## G. Changes outside my files, this sitting
+
+`m2.ts` (`say2` and `pose2` made public, `quietRanks`, `orderInReach`, the count's hooks), `awards.ts` (File 2's `report`), `beats.ts` and `story/m1.ts`, `story/m2.ts`, `story/common.ts` (the lead-ins and Mother's lines), `permits.ts` (its lead-in), `trouble.ts` (new sufferers and chain), `tools/unit-parts.cjs`. New: `m2count.ts`, `tests/gull/trouble2.test.ts`, `leadins.test.ts`, `tools/mischief/`.

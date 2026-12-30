@@ -22,7 +22,7 @@ const SHOTS = {
   kerb: ['3b-kerb-water', '3c-kerb-carried', '3d-kerb-board'],
   mob: ['5a-mob-bait-and-call', '5b-mob-cook'],
   bold: ['6a-bold-notice', '6b-bold-chair', '6d-bold-mug'],
-  permits: ['8a-permits-again', '8b-permits-lunch'],
+  permits: ['8b-permits-lunch'],
   count: ['9a-count-the-crust', '9b-count-she-counts', '9c-count-they-number-off', '9d-count-not-you'],
 };
 esbuild
