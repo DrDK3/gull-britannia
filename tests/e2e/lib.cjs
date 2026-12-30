@@ -162,11 +162,65 @@ async function still(page, fn) {
 }
 
 /**
+ * What the browser's processes are doing, for the log of a reload that hangs: each renderer's memory, and each of its
+ * threads with its state and the processor time it took in a second (hundredths). Linux alone.
+ */
+function browserAtWork() {
+  try {
+    const { execSync } = require('child_process');
+    const out = [];
+    const read = (pid) =>
+      Object.fromEntries(
+        fs.readdirSync(`/proc/${pid}/task`).map((x) => {
+          const s = fs.readFileSync(`/proc/${pid}/task/${x}/stat`, 'utf8');
+          const r = s.slice(s.lastIndexOf(')') + 2).split(' ');
+          let at = '';
+          try {
+            at = fs.readFileSync(`/proc/${pid}/task/${x}/wchan`, 'utf8');
+          } catch {
+            // Not ours to read.
+          }
+          return [x, { name: s.slice(s.indexOf('(') + 1, s.lastIndexOf(')')), state: r[0], cpu: +r[11] + +r[12], at }];
+        }),
+      );
+    const all = execSync("ps -eo pid,rss,args | grep -E 'type=(renderer|gpu-process|utility)' | grep -v grep || true").toString().trim().split('\n').filter(Boolean);
+    for (const l of all) {
+      const [pid, rss] = l.trim().split(/\s+/);
+      const a = read(pid);
+      execSync('sleep 1');
+      const b = read(pid);
+      out.push(`${/type=([\w-]+)/.exec(l)[1]} ${pid}, ${Math.round(+rss / 1024)} MB: ${Object.entries(b).filter(([k, v]) => k === pid || v.cpu > (a[k]?.cpu ?? 0) || /Audio|Worker/.test(v.name)).map(([k, v]) => `${v.name} ${v.state} ${v.at} +${v.cpu - (a[k]?.cpu ?? 0)}`).join('; ')}`);
+    }
+    return [execSync('free -m').toString().split('\n')[1], ...out].join('\n      ');
+  } catch (e) {
+    return `(could not be read: ${e.message})`;
+  }
+}
+
+/**
  * Reload the page. The picture is stopped first: on a software renderer a frame holds the page's main thread for
  * seconds, and a navigation waits its turn behind it. If a reload does not go through it is tried again, and the
  * log says how long the page took to answer, so a failure tells something.
  */
 async function reload(page, ms = 120000) {
+  const crashed = () => console.log('note: the page crashed');
+  const went = (f) => f === page.mainFrame() && console.log(`note: the reload was committed after ${Date.now() - began} ms`);
+  let began = Date.now();
+  page.on('crash', crashed);
+  try {
+    await reloading(page, ms, () => {
+      began = Date.now();
+      page.off('framenavigated', went);
+      page.on('framenavigated', went);
+      return setTimeout(() => console.log(`note: a reload has not gone through in 40 s; the browser:\n      ${browserAtWork()}`), 40000);
+    });
+  } finally {
+    page.off('crash', crashed);
+    page.off('framenavigated', went);
+  }
+}
+
+async function reloading(page, ms, watch) {
   for (let attempt = 1; ; attempt++) {
     const t0 = Date.now();
     const stopped = await Promise.race([
@@ -180,6 +234,7 @@ async function reload(page, ms = 120000) {
       new Promise((r) => setTimeout(() => r(false), 30000)),
     ]);
     const answered = Date.now() - t0;
+    const slow = watch();
     try {
       await page.reload({ waitUntil: 'commit', timeout: ms });
       if (attempt > 1) console.log(`note: the reload went through on try ${attempt}`);
@@ -187,6 +242,8 @@ async function reload(page, ms = 120000) {
     } catch (e) {
       console.log(`note: reload ${attempt} did not go through in ${ms} ms (the page ${stopped ? `stopped its picture in ${answered} ms` : 'did not answer in 30 s'}): ${String(e.message).split('\n')[0]}`);
       if (attempt >= 3) throw e;
+    } finally {
+      clearTimeout(slow);
     }
   }
 }
