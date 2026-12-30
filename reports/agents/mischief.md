@@ -166,11 +166,11 @@ Built as designed, with one change. **You** stand by the crust on the pavement a
 | 5 | Lt Voronova | throws up her arms: "Not YOU! The BIRDS!" And starts again. |
 | 6 | the other sentry | turns round to the lectern at last, 13 s after being told |
 
-- **Gain:** the lectern has nobody's eye on it for 13.6 s, before any strike. In the test the Order is in the bill 12 s after the call, and the file is finished in 58 s with no strike, unseen, at no rung.
+- **Gain:** the lectern has nobody's eye on it for about 13 s, before any strike. In the test the Order is in the bill 12 s after the call, and the file is finished in 58 s with no strike, unseen, at no rung.
 - **Risk:** the window has an end you can see coming (his head turns), and the call gives away where you are.
 - **Goes wrong by your own hand:** stay among them, and she counts five, the fifth not eating: she is after you (one sighting, one rung at most). Take the food back, and there is nothing to count and she goes home. Call by the stand, and the gulls come to her and she stays.
 - **Wears out:** the second time she has the number and sends the sentry; the third, they are on the list.
-- **The change:** as designed she left the lectern to nobody for as long as she counted, about 22 s, with no risk but the caller's own. That was a gift, so the other sentry is told to watch it and is slow.
+- **The change:** as designed she left the lectern to nobody for as long as she counted, over 20 s, with no risk but the caller's own. That was a gift, so the other sentry is told to watch it and is slow.
 - **File 2 still cannot be lost**, its quiet way is as it was (a run without the call has no entry of the count, and the memorandum it always had), and the count is in the first sitting only. It draws no random number.
 
 **Her return, in full** (seed 7, the run above):

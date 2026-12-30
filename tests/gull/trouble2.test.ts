@@ -149,8 +149,9 @@ for (const seed of [7, 1000]) {
 describe('the count goes wrong', () => {
   it('by the caller staying to be counted: five', () => {
     const f = begin(7);
-    call(f, 27);
-    expect(what(f)).toContain('count.five');
+    call(f);
+    expect(f.p.wait(30, () => what(f).includes('count.five'))).toBe(true);
+    f.p.wait(1, () => false);
     expect(f.m.stats.spotted).toBe(1);
     expect(f.m.alert.level).toBeLessThanOrEqual(1);
     const r = troubleReport(f.m.count!.log, 0, HALF_PAST_SIX)!;
