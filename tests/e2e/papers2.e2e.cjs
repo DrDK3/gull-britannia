@@ -4,7 +4,7 @@
 // The pad's round of the same pages is in padmenus.
 //
 //   node tests/e2e/papers2.e2e.cjs <url>
-const { launch, watchShaders, tally, waitGate, waitScreen, waitFor, drawn, sheetIs } = require('./lib.cjs');
+const { launch, watchShaders, tally, waitGate, waitScreen, waitFor, drawn, reload, sheetIs } = require('./lib.cjs');
 const url = process.argv[2] || 'http://127.0.0.1:4173/';
 const { check, finish } = tally();
 
@@ -123,7 +123,7 @@ const { check, finish } = tally();
       await page.evaluate(() => {
         for (const k of Object.keys(localStorage)) if (k.startsWith('gull-britannia.')) localStorage.removeItem(k);
       });
-      await page.reload();
+      await reload(page);
       await page.waitForFunction(() => window.__gull?.game.state.screen === 'title', null, { timeout: 360000, polling: 200 });
       await page.evaluate(() => window.__gull.game.view.setDynamicScale(0.3));
       await title('before File 1');
